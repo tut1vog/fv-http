@@ -125,7 +125,7 @@ Section Sound.
     destruct (field_values s_transfer_encoding fs) as [|e te] eqn:Ete.
     - destruct (field_values s_content_length fs) as [|e cl] eqn:Ecl.
       + intros H; inversion H; subst. apply B_none; auto.
-      + set (els := list_elems (e :: cl)).
+      + set (els := cl_elems (e :: cl)).
         destruct (is_nil_list els) eqn:N; [discriminate|].
         destruct (negb (forallb (matchb content_length) els)) eqn:F; [discriminate|].
         set (n := decimal_value (hd [] els)).

@@ -6,4 +6,5 @@
 (library
  (name http_spec)
  (modules http_spec)
+ (libraries zarith)
  (flags (:standard -w -a)))
