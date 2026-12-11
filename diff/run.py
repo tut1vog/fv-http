@@ -129,9 +129,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--targets", default=DEFAULT_TARGETS)
     ap.add_argument("--out", default=os.path.join(ROOT, "diff/results"))
+    ap.add_argument("--lean-pc", metavar="HTTPHEAD",
+                    help="also compare the Proven-Commons/http Lean parser (path to its httphead binary)")
     args = ap.parse_args()
     targets = [(n, int(p)) for n, p in (t.split("=") for t in args.targets.split(","))]
     os.makedirs(args.out, exist_ok=True)
+    offline = {}
+    if args.lean_pc:
+        from lean_pc import LeanPC
+        offline["lean-pc"] = LeanPC(args.lean_pc)
 
     results = []
     for name, payload in PAYLOADS:
@@ -146,12 +152,17 @@ def main():
             cls, ps = classify(st, outcomes)
             row["targets"][tname] = {"stream": st, "class": cls,
                                      "profiles": ps if cls == "match" else []}
+        for tname, tgt in offline.items():
+            st = tgt.stream(payload)
+            cls, ps = classify(st, outcomes)
+            row["targets"][tname] = {"stream": st, "class": cls,
+                                     "profiles": ps if cls == "match" else []}
         results.append(row)
         print(name, " ".join(f"{t}:{r['class']}" for t, r in row["targets"].items()))
 
     with open(os.path.join(args.out, "results.json"), "w") as f:
         json.dump(results, f, indent=1)
-    write_report(results, [t for t, _ in targets], os.path.join(args.out, "report.md"))
+    write_report(results, [t for t, _ in targets] + list(offline), os.path.join(args.out, "report.md"))
 
 
 def write_report(results, tnames, path):

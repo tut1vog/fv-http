@@ -117,3 +117,15 @@ hyper 的两个 Host 问题可能是 echo 服务器层面的：hyper 把 Host �
   - trailer 里有 obs-fold 时，Garden 的 hyper 不回应就断开连接：属于提前停止，是安全的。
 - **Host 值语法**：Host 里有 0xAE 这样的 obs-text，规范接受，nginx、Go 拒绝（新增载荷 `host-obs-text`）。这就是已知近似第 5 条（`host_ok` 只数行数，不检查 `uri-host [":" port]`），而且有实现差异作证，应当收紧。
 - **超大长度**：对于 `cl-huge` 和 `chunk-size-overflow`，fvh 正确解析出 10^23 字节，然后一直等 body；nginx 和 Go 直接回 400。规范允许这两种行为（`ONeedMore` 没有活性要求，见已知近似第 7 条）。设不设上限是部署策略，不属于分帧规范。
+
+## 对照：Proven-Commons/http（Lean 4）
+
+[Proven-Commons/http](https://github.com/Proven-Commons/http)（main `5a3f280`，2026-11-20）用 Lean 4 写了 RFC 9112 请求头解析和分帧，并带有证明。按宪章它只作参考，fv-http 不依赖它的任何定义或证明。这里只把它的可执行程序 `httphead` 当作又一个差分目标。
+
+- **构建**：用 nixpkgs 的 `lean4` 4.35.0（与它的 `lean-toolchain` 一致）和 nixpkgs 的 gcc 运行 `lake build httphead`。
+- **接入**：`diff/lean_pc.py` 是离线目标，用 `run.py --lean-pc <httphead>` 启用。它把 `httphead serve` 的 `head`、`chunk` 两个问答拼成请求流。持久连接规则（RFC 9112 §9.3）由适配器补上，因为那个库只管分帧。适配器是测试代码，不在任何证明里。
+- **结果（84 个载荷）**：82 个一致，2 个提前停止，**0 个分歧**。能解释它的最佳固定 Profile 只开了 `skip_leading_empty`，其余开关全关。这与它 README 里「凡是 RFC 允许修复的地方一律拒绝」的说法一致。它接受请求行之前的空行，这是 RFC 9112 §2.2 的 SHOULD。
+- **两处提前停止**，都是它比我们的 strict 更严：
+  - `host-obs-text`：它按 `uri-host [":" port]` 检查 Host 的值，我们不检查（已知近似第 5 条）。这是第三个独立证据，说明近似第 5 条应当收紧。
+  - `te-param`（`chunked;a=b`）：它拒绝，我们接受。RFC 9112 §7 的 transfer-coding 文法允许参数，但 chunked 没有定义任何参数，所以拒绝也在 RFC 允许的范围内。可以考虑加一个 Profile 开关，或者在 strict 下直接拒绝。
+- **另外两种独立写法给出相同的结论**：`target-obs-text` 两边都拒绝，`host-empty` 两边都接受。对超大的 Content-Length 和 chunk-size，它直接停止；我们的规范在等更多输入。两者都被 `Allowed` 允许。
