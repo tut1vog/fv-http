@@ -2,92 +2,92 @@
 
 Each cell: number of requests the target framed, then ✓ (some profile of the spec produces exactly that stream), ◐ (early stop: a proper prefix of some profile's stream), ✗ (divergent: no profile frames it this way) or ? (unreachable).
 
-| payload | fvh-strict | fvh-lenient | nginx | node | go | hyper | gunicorn |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| get | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| cl | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| chunked | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| http10-close | 1 ✓ | 1 ✓ | 1 ✓ | 0 ◐ | 1 ✓ | 1 ✓ | 1 ✓ |
-| http10-keepalive | 2 ✓ | 2 ✓ | 1 ◐ | 1 ◐ | 2 ✓ | 2 ✓ | 2 ✓ |
-| connection-close | 1 ✓ | 1 ✓ | 1 ✓ | 0 ◐ | 1 ✓ | 1 ✓ | 1 ✓ |
-| bare-lf-head | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ |
-| bare-lf-field | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ |
-| bare-lf-chunk-size | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| bare-lf-chunk-data | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| bare-lf-last-chunk | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| bare-lf-trailer-end | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ |
-| bare-lf-trailer-end-pipelined | 0 ✓ | 3 ✓ | 0 ✓ | 0 ✓ | 3 ✓ | 0 ✓ | 0 ✓ |
-| bare-cr-field | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| leading-crlf | 0 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 2 ✓ |
-| leading-2crlf | 0 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 0 ✓ |
-| reqline-double-sp | 0 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| reqline-tab | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| reqline-trailing-sp | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| reqline-lower-http | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| version-1.2 | 2 ✓ | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 0 ◐ | 2 ✓ |
-| version-2.0 | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| version-0.9 | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| version-11 | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| method-weird | 2 ✓ | 2 ✓ | 0 ◐ | 0 ◐ | 2 ✓ | 2 ✓ | 2 ✓ |
-| method-lowercase | 2 ✓ | 2 ✓ | 0 ◐ | 0 ◐ | 2 ✓ | 2 ✓ | 0 ◐ |
-| target-obs-text | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 2 ✗ | 0 ✓ | 0 ✓ |
-| no-host-11 | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 2 ✗ | 2 ✗ |
-| host-empty | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| host-obs-text | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 0 ◐ | 2 ✓ | 2 ✓ |
-| two-hosts | 0 ✓ | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 2 ✗ | 0 ✓ |
-| space-before-colon | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| ws-line-after-start | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| obs-fold | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ |
-| no-colon | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| empty-name | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| nul-in-value | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| vt-in-value | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| obs-text-value | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| cl-zero | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| cl-leading-zeros | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| cl-plus | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| cl-minus | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| cl-hex | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| cl-space-inside | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| cl-dup-same | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ |
-| cl-list-same | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| cl-dup-differ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| cl-empty | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| cl-trailing-comma | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| cl-huge | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| cl-obs-fold | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ |
-| cl-on-get | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| te-uppercase | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| te-trailing-sp | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| te-xchunked | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| te-chunked-gzip | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| te-gzip-chunked | 0 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 1 ◐ |
-| te-identity | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| te-chunked-twice | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ |
-| te-two-lines | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| te-empty-elems | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 0 ◐ | 2 ✓ | 0 ◐ |
-| te-obs-fold | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ |
-| te-param | 2 ✓ | 2 ✓ | 0 ◐ | 0 ◐ | 0 ◐ | 0 ◐ | 0 ◐ |
-| te-cl | 0 ✓ | 1 ✓ | 0 ✓ | 0 ✓ | 2 ✗ | 1 ✓ | 0 ✓ |
-| cl-te | 0 ✓ | 1 ✓ | 0 ✓ | 0 ✓ | 2 ✗ | 1 ✓ | 0 ✓ |
-| te-http10 | 0 ✓ | 1 ✓ | 0 ✓ | 1 ✓ | 1 ✗ | 0 ✓ | 0 ✓ |
-| chunk-uppercase-hex | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| chunk-leading-zeros | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| chunk-size-0x | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| chunk-size-sp | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 2 ✗ | 2 ✗ | 0 ✓ |
-| chunk-size-overflow | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| chunk-ext | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| chunk-ext-bws | 2 ✓ | 2 ✓ | 2 ✓ | 0 ◐ | 0 ◐ | 2 ✓ | 2 ✓ |
-| chunk-ext-quoted | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| chunk-ext-bare-lf | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| chunk-ext-no-name | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 2 ✗ | 2 ✗ | 0 ✓ |
-| chunk-data-too-long | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| chunk-data-cr-only | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| chunk-trailer | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
-| chunk-trailer-cl | 2 ✓ | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 2 ✓ | 0 ◐ |
-| chunk-trailer-obs-fold | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ |
-| chunk-no-last | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
-| chunk-negative | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| payload | fvh-strict | fvh-lenient | nginx | node | go | hyper | gunicorn | lean-pc |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| get | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| cl | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| chunked | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| http10-close | 1 ✓ | 1 ✓ | 1 ✓ | 0 ◐ | 1 ✓ | 1 ✓ | 1 ✓ | 1 ✓ |
+| http10-keepalive | 2 ✓ | 2 ✓ | 1 ◐ | 1 ◐ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| connection-close | 1 ✓ | 1 ✓ | 1 ✓ | 0 ◐ | 1 ✓ | 1 ✓ | 1 ✓ | 1 ✓ |
+| bare-lf-head | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 0 ✓ |
+| bare-lf-field | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 0 ✓ |
+| bare-lf-chunk-size | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| bare-lf-chunk-data | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| bare-lf-last-chunk | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| bare-lf-trailer-end | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| bare-lf-trailer-end-pipelined | 0 ✓ | 3 ✓ | 0 ✓ | 0 ✓ | 3 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| bare-cr-field | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| leading-crlf | 0 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| leading-2crlf | 0 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 2 ✓ |
+| reqline-double-sp | 0 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| reqline-tab | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| reqline-trailing-sp | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| reqline-lower-http | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| version-1.2 | 2 ✓ | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 0 ◐ | 2 ✓ | 2 ✓ |
+| version-2.0 | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| version-0.9 | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| version-11 | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| method-weird | 2 ✓ | 2 ✓ | 0 ◐ | 0 ◐ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| method-lowercase | 2 ✓ | 2 ✓ | 0 ◐ | 0 ◐ | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ |
+| target-obs-text | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 2 ✗ | 0 ✓ | 0 ✓ | 0 ✓ |
+| no-host-11 | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 2 ✗ | 2 ✗ | 0 ✓ |
+| host-empty | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| host-obs-text | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 0 ◐ | 2 ✓ | 2 ✓ | 0 ◐ |
+| two-hosts | 0 ✓ | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 2 ✗ | 0 ✓ | 0 ✓ |
+| space-before-colon | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| ws-line-after-start | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| obs-fold | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| no-colon | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| empty-name | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| nul-in-value | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| vt-in-value | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| obs-text-value | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| cl-zero | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| cl-leading-zeros | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| cl-plus | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| cl-minus | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| cl-hex | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| cl-space-inside | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| cl-dup-same | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 0 ✓ |
+| cl-list-same | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| cl-dup-differ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| cl-empty | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| cl-trailing-comma | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| cl-huge | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| cl-obs-fold | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| cl-on-get | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| te-uppercase | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| te-trailing-sp | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| te-xchunked | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| te-chunked-gzip | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| te-gzip-chunked | 0 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 1 ◐ | 0 ✓ |
+| te-identity | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| te-chunked-twice | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ |
+| te-two-lines | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| te-empty-elems | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 0 ◐ | 2 ✓ | 0 ◐ | 2 ✓ |
+| te-obs-fold | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| te-param | 2 ✓ | 2 ✓ | 0 ◐ | 0 ◐ | 0 ◐ | 0 ◐ | 0 ◐ | 0 ◐ |
+| te-cl | 0 ✓ | 1 ✓ | 0 ✓ | 0 ✓ | 2 ✗ | 1 ✓ | 0 ✓ | 0 ✓ |
+| cl-te | 0 ✓ | 1 ✓ | 0 ✓ | 0 ✓ | 2 ✗ | 1 ✓ | 0 ✓ | 0 ✓ |
+| te-http10 | 0 ✓ | 1 ✓ | 0 ✓ | 1 ✓ | 1 ✗ | 0 ✓ | 0 ✓ | 0 ✓ |
+| chunk-uppercase-hex | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| chunk-leading-zeros | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| chunk-size-0x | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| chunk-size-sp | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 2 ✗ | 2 ✗ | 0 ✓ | 0 ✓ |
+| chunk-size-overflow | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| chunk-ext | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| chunk-ext-bws | 2 ✓ | 2 ✓ | 2 ✓ | 0 ◐ | 0 ◐ | 2 ✓ | 2 ✓ | 2 ✓ |
+| chunk-ext-quoted | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| chunk-ext-bare-lf | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| chunk-ext-no-name | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 2 ✗ | 2 ✗ | 0 ✓ | 0 ✓ |
+| chunk-data-too-long | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| chunk-data-cr-only | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| chunk-trailer | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| chunk-trailer-cl | 2 ✓ | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ |
+| chunk-trailer-obs-fold | 0 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| chunk-no-last | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
+| chunk-negative | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
 
 ## Inferred profiles
 
@@ -122,6 +122,9 @@ For each target: how its streams classify, and the fixed profile that explains t
   - matched by some profile, but not the best one: leading-crlf
   - divergent: no-host-11
   - early-stop: method-lowercase, te-gzip-chunked, te-empty-elems, te-param, chunk-trailer-cl
+- **lean-pc**: 82 match, 2 early stop, 0 divergent
+  - best fixed profile explains 82/84 payloads (1 such profiles): bare_lf=off, skip_leading_empty=on, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=off, cl_duplicates=off, te_in_http10=off, other_codings=off
+  - early-stop: host-obs-text, te-param
 
 ## Streams no profile produces exactly
 
@@ -202,6 +205,7 @@ b'GET /1 HTTP/1.1\r\nHost: \xae\r\n\r\nGET /2 HTTP/1.1\r\nHost: a\r\n\r\n'
 - spec (512 profiles): GET /1 1.1 body='' | GET /2 1.1 body=''
 - **nginx** (early-stop): (none)
 - **go** (early-stop): (none)
+- **lean-pc** (early-stop): (none)
 
 ### two-hosts
 ```
@@ -245,6 +249,7 @@ b'POST /1 HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked;a=b\r\n\r\n3\r\nabc\
 - **go** (early-stop): (none)
 - **hyper** (early-stop): (none)
 - **gunicorn** (early-stop): (none)
+- **lean-pc** (early-stop): (none)
 
 ### te-cl
 ```
