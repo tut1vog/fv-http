@@ -1,5 +1,49 @@
 # fv-http
 
-HTTP/1.1 报文分帧（RFC 9112）的 Rocq 主规范。M1（请求方向）见第一个 PR。
+HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master spec），以及可执行的参考解析器。
 
 设计文档：<https://claude.ai/artifact/2d5Enbz1v9etTDz4sY9STV>
+
+## 结构
+
+| 文件 | 内容 |
+| --- | --- |
+| `theories/Bytes.v` | 字节串与辅助函数（行切分、trim、分割） |
+| `theories/Abnf.v` | L0：ABNF 深嵌入 `rule`、语义 `matches`、判定过程 `matchb` 及其可靠性与完备性 |
+| `theories/Grammar.v` | RFC 5234 / 9110 / 9112 的 ABNF 规则转写 |
+| `theories/Spec.v` | `Profile`（具名自由点）、`Req p`（L1–L3 关系）、`Allowed`（RFC 层非确定关系） |
+| `theories/Exec.v` | 可执行层 `spec p`（固定 Profile 的确定性解析器） |
+| `theories/Mono.v` | `Req` 对 Profile 单调 |
+| `theories/Sound.v` / `Complete.v` | 可执行层相对 `Req p` 的可靠性与完备性 |
+| `theories/Prefix.v` | 前缀单调性 |
+| `theories/Main.v` | 主定理 |
+| `extraction/` | 抽取到 OCaml |
+| `tests/run.ml` | 回归语料（抽取出的解析器） |
+| `docs/traceability.md` | RFC 条款追溯表与已知近似 |
+
+## 主定理（均不含 Admitted，且不依赖任何公理）
+
+```coq
+Theorem spec_sound : forall p x, Allowed x (spec p x).
+Theorem spec_complete : forall p x r rest close,
+  Req p x r rest close -> exists close', spec p x = OAccept r rest close'.
+Theorem spec_prefix_accept : forall p x y r rest close,
+  spec p x = OAccept r rest close -> spec p (x ++ y) = OAccept r (rest ++ y) close.
+Theorem spec_prefix_reject : forall p x y s,
+  spec p x = OReject s -> spec p (x ++ y) = OReject s.
+```
+
+`Allowed x o` 的含义：
+
+- `OAccept`：存在某种 RFC 允许的宽松选择，使输入切出这条请求。
+- `OReject`：输入的任何延长都不是严格合法的请求。
+- `ONeedMore`：输入中还没有完整的严格合法请求。
+
+## 构建
+
+```sh
+nix develop            # Rocq 9.3、stdlib、stdpp、dune、OCaml（版本由 flake.lock 固定）
+dune build             # 编译全部证明与抽取
+dune test --force      # 跑回归语料
+scripts/check-assumptions.sh   # 检查没有 Admitted / 公理
+```
