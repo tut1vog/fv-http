@@ -25,6 +25,9 @@ PAYLOADS = [
     ("bare-lf-chunk-data", post(b"Transfer-Encoding: chunked\r\n", b"3\r\nabc\n0\r\n\r\n")),
     ("bare-lf-last-chunk", post(b"Transfer-Encoding: chunked\r\n", b"3\r\nabc\r\n0\n\r\n")),
     ("bare-lf-trailer-end", post(b"Transfer-Encoding: chunked\r\n", b"3\r\nabc\r\n0\r\n\n")),
+    # Garden fuzz: with two pipelined requests after "0\r\n\n", a parser that does
+    # not end the trailer section at the bare LF swallows /2 as trailer lines
+    ("bare-lf-trailer-end-pipelined", post(b"Transfer-Encoding: chunked\r\n", b"3\r\nabc\r\n0\r\n\n") + b"GET /3 HTTP/1.1\r\nHost: a\r\n\r\n"),
     ("bare-cr-field", b"GET /1 HTTP/1.1\r\nHost: a\r\nX: a\rb\r\n\r\n" + G2),
     ("leading-crlf", b"\r\nGET /1 HTTP/1.1\r\n" + H + b"\r\n" + G2),
     ("leading-2crlf", b"\r\n\r\nGET /1 HTTP/1.1\r\n" + H + b"\r\n" + G2),
@@ -45,6 +48,8 @@ PAYLOADS = [
     ("no-host-11", b"GET /1 HTTP/1.1\r\n\r\n" + G2),
     # an empty Host is valid (RFC 9112 §3.2: sent when the authority is undefined)
     ("host-empty", b"GET /1 HTTP/1.1\r\nHost:\r\n\r\n" + G2),
+    # uri-host has no obs-text (RFC 3986 reg-name); the spec does not check Host syntax (approximation 5)
+    ("host-obs-text", b"GET /1 HTTP/1.1\r\nHost: \xae\r\n\r\n" + G2),
     ("two-hosts", b"GET /1 HTTP/1.1\r\n" + H + b"Host: b\r\n\r\n" + G2),
     ("space-before-colon", b"GET /1 HTTP/1.1\r\n" + H + b"X : y\r\n\r\n" + G2),
     ("ws-line-after-start", b"GET /1 HTTP/1.1\r\n X: y\r\n" + H + b"\r\n" + G2),

@@ -16,6 +16,7 @@ Each cell: number of requests the target framed, then ✓ (some profile of the s
 | bare-lf-chunk-data | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
 | bare-lf-last-chunk | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
 | bare-lf-trailer-end | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ |
+| bare-lf-trailer-end-pipelined | 0 ✓ | 3 ✓ | 0 ✓ | 0 ✓ | 3 ✓ | 0 ✓ | 0 ✓ |
 | bare-cr-field | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
 | leading-crlf | 0 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 2 ✓ |
 | leading-2crlf | 0 ✓ | 2 ✓ | 2 ✓ | 2 ✓ | 0 ✓ | 2 ✓ | 0 ✓ |
@@ -32,6 +33,7 @@ Each cell: number of requests the target framed, then ✓ (some profile of the s
 | target-obs-text | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 2 ✗ | 0 ✓ | 0 ✓ |
 | no-host-11 | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 2 ✗ | 2 ✗ |
 | host-empty | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 2 ✓ | 2 ✓ | 2 ✓ |
+| host-obs-text | 2 ✓ | 2 ✓ | 0 ◐ | 2 ✓ | 0 ◐ | 2 ✓ | 2 ✓ |
 | two-hosts | 0 ✓ | 0 ✓ | 0 ✓ | 2 ✗ | 0 ✓ | 2 ✗ | 0 ✓ |
 | space-before-colon | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
 | ws-line-after-start | 0 ✓ | 2 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
@@ -91,32 +93,32 @@ Each cell: number of requests the target framed, then ✓ (some profile of the s
 
 For each target: how its streams classify, and the fixed profile that explains the most payloads exactly.
 
-- **fvh-strict**: 82 match, 0 early stop, 0 divergent
-  - best fixed profile explains 82/82 payloads (1 such profiles): bare_lf=off, skip_leading_empty=off, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=off, cl_duplicates=off, te_in_http10=off, other_codings=off
-- **fvh-lenient**: 82 match, 0 early stop, 0 divergent
-  - best fixed profile explains 82/82 payloads (1 such profiles): bare_lf=on, skip_leading_empty=on, lenient_request_line=on, consume_ws_lines=on, unfold_obs_fold=on, te_with_cl=on, cl_duplicates=on, te_in_http10=on, other_codings=on
-- **nginx**: 72 match, 6 early stop, 4 divergent
-  - best fixed profile explains 69/82 payloads (1 such profiles): bare_lf=on, skip_leading_empty=on, lenient_request_line=on, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=off, cl_duplicates=off, te_in_http10=off, other_codings=off
-  - matched by some profile, but not the best one: bare-lf-trailer-end, reqline-tab, chunk-trailer-obs-fold
+- **fvh-strict**: 84 match, 0 early stop, 0 divergent
+  - best fixed profile explains 84/84 payloads (1 such profiles): bare_lf=off, skip_leading_empty=off, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=off, cl_duplicates=off, te_in_http10=off, other_codings=off
+- **fvh-lenient**: 84 match, 0 early stop, 0 divergent
+  - best fixed profile explains 84/84 payloads (1 such profiles): bare_lf=on, skip_leading_empty=on, lenient_request_line=on, consume_ws_lines=on, unfold_obs_fold=on, te_with_cl=on, cl_duplicates=on, te_in_http10=on, other_codings=on
+- **nginx**: 73 match, 7 early stop, 4 divergent
+  - best fixed profile explains 69/84 payloads (2 such profiles): bare_lf=any, skip_leading_empty=on, lenient_request_line=on, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=off, cl_duplicates=off, te_in_http10=off, other_codings=off
+  - matched by some profile, but not the best one: bare-lf-head, bare-lf-field, reqline-tab, chunk-trailer-obs-fold
   - divergent: target-obs-text, vt-in-value, chunk-size-sp, chunk-ext-no-name
-  - early-stop: http10-keepalive, method-weird, method-lowercase, host-empty, te-empty-elems, te-param
-- **node**: 72 match, 9 early stop, 1 divergent
-  - best fixed profile explains 70/82 payloads (2 such profiles): bare_lf=off, skip_leading_empty=on, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=off, cl_duplicates=off, te_in_http10=on, other_codings=any
+  - early-stop: http10-keepalive, method-weird, method-lowercase, host-empty, host-obs-text, te-empty-elems, te-param
+- **node**: 74 match, 9 early stop, 1 divergent
+  - best fixed profile explains 72/84 payloads (2 such profiles): bare_lf=off, skip_leading_empty=on, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=off, cl_duplicates=off, te_in_http10=on, other_codings=any
   - matched by some profile, but not the best one: reqline-double-sp, te-gzip-chunked
   - divergent: two-hosts
   - early-stop: http10-close, http10-keepalive, connection-close, version-1.2, method-weird, method-lowercase, te-param, chunk-ext-bws, chunk-trailer-cl
-- **go**: 73 match, 3 early stop, 6 divergent
-  - best fixed profile explains 72/82 payloads (8 such profiles): bare_lf=on, skip_leading_empty=off, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=on, te_with_cl=any, cl_duplicates=any, te_in_http10=any, other_codings=off
+- **go**: 74 match, 4 early stop, 6 divergent
+  - best fixed profile explains 73/84 payloads (8 such profiles): bare_lf=on, skip_leading_empty=off, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=on, te_with_cl=any, cl_duplicates=any, te_in_http10=any, other_codings=off
   - matched by some profile, but not the best one: cl-dup-same
   - divergent: target-obs-text, te-cl, cl-te, te-http10, chunk-size-sp, chunk-ext-no-name
-  - early-stop: te-empty-elems, te-param, chunk-ext-bws
-- **hyper**: 76 match, 2 early stop, 4 divergent
-  - best fixed profile explains 74/82 payloads (2 such profiles): bare_lf=on, skip_leading_empty=on, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=on, cl_duplicates=any, te_in_http10=off, other_codings=on
-  - matched by some profile, but not the best one: bare-lf-trailer-end, cl-dup-same
+  - early-stop: host-obs-text, te-empty-elems, te-param, chunk-ext-bws
+- **hyper**: 78 match, 2 early stop, 4 divergent
+  - best fixed profile explains 75/84 payloads (4 such profiles): bare_lf=any, skip_leading_empty=on, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=on, cl_duplicates=any, te_in_http10=off, other_codings=on
+  - matched by some profile, but not the best one: bare-lf-head, bare-lf-field, cl-dup-same
   - divergent: no-host-11, two-hosts, chunk-size-sp, chunk-ext-no-name
   - early-stop: version-1.2, te-param
-- **gunicorn**: 76 match, 5 early stop, 1 divergent
-  - best fixed profile explains 75/82 payloads (2 such profiles): bare_lf=off, skip_leading_empty=any, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=off, cl_duplicates=off, te_in_http10=off, other_codings=off
+- **gunicorn**: 78 match, 5 early stop, 1 divergent
+  - best fixed profile explains 77/84 payloads (2 such profiles): bare_lf=off, skip_leading_empty=any, lenient_request_line=off, consume_ws_lines=off, unfold_obs_fold=off, te_with_cl=off, cl_duplicates=off, te_in_http10=off, other_codings=off
   - matched by some profile, but not the best one: leading-crlf
   - divergent: no-host-11
   - early-stop: method-lowercase, te-gzip-chunked, te-empty-elems, te-param, chunk-trailer-cl
@@ -192,6 +194,14 @@ b'GET /1 HTTP/1.1\r\nHost:\r\n\r\nGET /2 HTTP/1.1\r\nHost: a\r\n\r\n'
 ```
 - spec (512 profiles): GET /1 1.1 body='' | GET /2 1.1 body=''
 - **nginx** (early-stop): (none)
+
+### host-obs-text
+```
+b'GET /1 HTTP/1.1\r\nHost: \xae\r\n\r\nGET /2 HTTP/1.1\r\nHost: a\r\n\r\n'
+```
+- spec (512 profiles): GET /1 1.1 body='' | GET /2 1.1 body=''
+- **nginx** (early-stop): (none)
+- **go** (early-stop): (none)
 
 ### two-hosts
 ```
