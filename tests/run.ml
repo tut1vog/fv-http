@@ -1,0 +1,102 @@
+(* Regression corpus for the extracted reference parser.
+   Each case: profile, raw input, expected outcome summary. *)
+open Http_spec
+
+let explode s = List.init (String.length s) (String.get s)
+let implode l = String.init (List.length l) (List.nth l)
+
+let show_fields fs =
+  String.concat ";" (List.map (fun (n, v) -> implode n ^ "=" ^ implode v) fs)
+
+let show = function
+  | OAccept (r, rest, close) ->
+      let (maj, mn) = r.req_version in
+      Printf.sprintf "ACCEPT %s %s %d.%d [%s] body=%S tr=[%s] rest=%S close=%b"
+        (implode r.req_method) (implode r.req_target) maj mn (show_fields r.req_fields)
+        (implode r.req_body) (show_fields r.req_trailers) (implode rest) close
+  | OReject s -> Printf.sprintf "REJECT %d" s
+  | ONeedMore -> "MORE"
+
+let with_ ?(bare_lf=false) ?(skip_leading_empty=false) ?(lenient_request_line=false)
+    ?(consume_ws_lines=false) ?(unfold_obs_fold=false) ?(te_with_cl=false)
+    ?(cl_duplicates=false) ?(te_in_http10=false) ?(other_codings=false) () =
+  { bare_lf; skip_leading_empty; lenient_request_line; consume_ws_lines; unfold_obs_fold;
+    te_with_cl; cl_duplicates; te_in_http10; other_codings }
+
+let s = strict
+let l = lenient
+
+let cases = [
+  (* basic *)
+  "get", s, "GET / HTTP/1.1\r\nHost: a\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "pipelined", s, "GET / HTTP/1.1\r\nHost: a\r\n\r\nGET /2 HTTP/1.1\r\n",
+    "ACCEPT GET / 1.1 [Host=a] body=\"\" tr=[] rest=\"GET /2 HTTP/1.1\\r\\n\" close=false";
+  "incomplete", s, "GET / HTTP/1.1\r\nHost: a\r\n", "MORE";
+  "no-host-11", s, "GET / HTTP/1.1\r\n\r\n", "REJECT 400";
+  "no-host-10", s, "GET / HTTP/1.0\r\n\r\n",
+    "ACCEPT GET / 1.0 [] body=\"\" tr=[] rest=\"\" close=true";
+  "two-hosts", s, "GET / HTTP/1.1\r\nHost: a\r\nhost: b\r\n\r\n", "REJECT 400";
+  "version-2", s, "GET / HTTP/2.0\r\nHost: a\r\n\r\n", "REJECT 505";
+  "ows-trim", s, "GET / HTTP/1.1\r\nHost: \t a b \r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a b] body=\"\" tr=[] rest=\"\" close=false";
+  "space-before-colon", l, "GET / HTTP/1.1\r\nHost : a\r\n\r\n", "REJECT 400";
+  "connection-close", s, "GET / HTTP/1.1\r\nHost: a\r\nConnection: Close\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a;Connection=Close] body=\"\" tr=[] rest=\"\" close=true";
+  (* Content-Length *)
+  "cl", s, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3\r\n\r\nabcGET",
+    "ACCEPT POST / 1.1 [Host=a;Content-Length=3] body=\"abc\" tr=[] rest=\"GET\" close=false";
+  "cl-short", s, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3\r\n\r\nab", "MORE";
+  "cl-bad", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: +3\r\n\r\nabc", "REJECT 400";
+  "cl-differ", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3\r\nContent-Length: 4\r\n\r\nabcd", "REJECT 400";
+  "cl-dup-strict", s, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3, 3\r\n\r\nabc", "REJECT 400";
+  "cl-dup-lenient", with_ ~cl_duplicates:true (), "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3, 3\r\n\r\nabc",
+    "ACCEPT POST / 1.1 [Host=a;Content-Length=3, 3] body=\"abc\" tr=[] rest=\"\" close=false";
+  "cl-empty", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: \r\n\r\n", "REJECT 400";
+  (* chunked *)
+  "chunked", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\nX",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked] body=\"abc\" tr=[] rest=\"X\" close=false";
+  "chunked-ext-trailer", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: Chunked\r\n\r\nA;x=\"y\"\r\n0123456789\r\n00;z\r\nT: 1\r\n\r\n",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=Chunked] body=\"0123456789\" tr=[T=1] rest=\"\" close=false";
+  "chunked-bare-lf-size", l, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3\nabc\r\n0\r\n\r\n", "REJECT 400";
+  "chunked-bad-data-end", l, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabcd\r\n0\r\n\r\n", "REJECT 400";
+  "chunked-not-final", l, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked, gzip\r\n\r\n", "REJECT 400";
+  "te-gzip-chunked-strict", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip, chunked\r\n\r\n0\r\n\r\n", "REJECT 501";
+  "te-cl-strict", s, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n", "REJECT 400";
+  "te-cl-lenient", with_ ~te_with_cl:true (), "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\nGET",
+    "ACCEPT POST / 1.1 [Host=a;Content-Length=4;Transfer-Encoding=chunked] body=\"\" tr=[] rest=\"GET\" close=true";
+  "te-http10-strict", s, "POST / HTTP/1.0\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n", "REJECT 400";
+  "chunk-size-space", l, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3 \r\nabc\r\n0\r\n\r\n", "REJECT 400";
+  "chunk-ext-bws", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3 ; a = b\r\nabc\r\n0\r\n\r\n",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked] body=\"abc\" tr=[] rest=\"\" close=false";
+  "chunked-incomplete", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nab", "MORE";
+  (* line endings and leniencies *)
+  "bare-lf-strict", s, "GET / HTTP/1.1\nHost: a\n\n", "REJECT 400";
+  "bare-lf-lenient", with_ ~bare_lf:true (), "GET / HTTP/1.1\nHost: a\r\n\n",
+    "ACCEPT GET / 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "leading-crlf-strict", s, "\r\nGET / HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "leading-crlf-lenient", with_ ~skip_leading_empty:true (), "\r\n\r\nGET / HTTP/1.1\r\nHost: a\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "reqline-strict", s, "GET  / HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "reqline-lenient", with_ ~lenient_request_line:true (), " GET\t/  HTTP/1.1 \r\nHost: a\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "ws-line-strict", s, "GET / HTTP/1.1\r\n X: y\r\nHost: a\r\n\r\n", "REJECT 400";
+  "ws-line-lenient", with_ ~consume_ws_lines:true (), "GET / HTTP/1.1\r\n X: y\r\nHost: a\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "obs-fold-strict", s, "GET / HTTP/1.1\r\nHost: a\r\nX: b\r\n  c\r\n\r\n", "REJECT 400";
+  "obs-fold-lenient", with_ ~unfold_obs_fold:true (), "GET / HTTP/1.1\r\nHost: a\r\nX: b \r\n  c\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a;X=b c] body=\"\" tr=[] rest=\"\" close=false";
+  "obs-fold-cl", with_ ~unfold_obs_fold:true (), "POST / HTTP/1.1\r\nHost: a\r\nContent-Length:\r\n 2\r\n\r\nabc",
+    "ACCEPT POST / 1.1 [Host=a;Content-Length=2] body=\"ab\" tr=[] rest=\"c\" close=false";
+]
+
+let () =
+  let fails = ref 0 in
+  List.iter (fun (name, p, input, expected) ->
+      let got = show (spec p (explode input)) in
+      if got <> expected then begin
+        incr fails;
+        Printf.printf "FAIL %s\n  expected: %s\n  got:      %s\n" name expected got
+      end) cases;
+  Printf.printf "%d/%d cases passed\n" (List.length cases - !fails) (List.length cases);
+  if !fails > 0 then exit 1

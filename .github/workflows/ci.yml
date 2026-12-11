@@ -1,0 +1,16 @@
+name: build
+on:
+  push:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Build proofs and extraction
+        run: nix develop --command dune build
+      - name: Regression corpus (extracted parser)
+        run: nix develop --command dune test --force
+      - name: No Admitted, no axioms
+        run: nix develop --command scripts/check-assumptions.sh

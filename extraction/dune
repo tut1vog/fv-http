@@ -1,0 +1,9 @@
+(rocq.extraction
+ (prelude Extract)
+ (extracted_modules Http_spec)
+ (theories FvHttp Stdlib))
+
+(library
+ (name http_spec)
+ (modules http_spec)
+ (flags (:standard -w -a)))
