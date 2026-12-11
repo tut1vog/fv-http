@@ -4,7 +4,7 @@
 
 - **规范这一侧**：`garden/fvh_explain` 对一个载荷枚举全部 512 个 Profile，用抽取出的 `spec p` 反复切分同一连接上的字节流，得到每个 Profile 下「依次分出的请求列表」（下称**流**）。
 - **实现这一侧**：每个目标是一个 Garden 风格的回显服务器（每个请求回 200 和 JSON 回显，与 HTTP Garden 的 origin 格式一致）。`diff/run.py` 把载荷整段写进一条连接，收集所有响应，得到目标的流。
-- **载荷**：`diff/payloads.py` 里 80 个，每个都是「被测请求 + 尾随的 `GET /2`」，这样能看出被测请求的边界划在哪里。
+- **载荷**：`diff/payloads.py` 里 82 个（M2 的 80 个，加上 Garden fuzz 提示的 `method-lowercase` 和 `host-empty`），每个都是「被测请求 + 尾随的 `GET /2`」，这样能看出被测请求的边界划在哪里。
 - **分类**：
   - **一致（✓）**：某个 Profile 的流与目标的流完全相同。
   - **提前停止（◐）**：目标的流是某个 Profile 流的真前缀。目标只是更早拒绝或关闭，没有按规范不允许的方式划分请求边界，对请求走私是安全的。
@@ -18,7 +18,7 @@
 | 目标 | 版本 | 端口 |
 | --- | --- | --- |
 | fvh-strict / fvh-lenient | 本仓库抽取，Profile 0 / 511 | 8001 / 8002 |
-| nginx + php-fpm（Garden 的 index.php） | nginx 1.31.10（release-1.31.10 源码构建），PHP 8.3.6 | 8010 |
+| nginx + php-fpm（自写的 PHP JSON 回显） | nginx 1.31.10（release-1.31.10 源码构建），PHP 8.3.6 | 8010 |
 | Node `http` | v22.23.5 | 8011 |
 | Go `net/http` | go1.24.7 | 8012 |
 | hyper（底层 httparse） | hyper 1.13.1，httparse 1.10.1 | 8013 |
@@ -30,13 +30,13 @@
 
 | 目标 | 一致 | 提前停止 | 分歧 | 最佳固定 Profile 解释的载荷数 |
 | --- | --- | --- | --- | --- |
-| fvh-strict | 80 | 0 | 0 | 80/80（Profile 0） |
-| fvh-lenient | 80 | 0 | 0 | 80/80（Profile 511） |
-| nginx 1.31.10 | 72 | 4 | 4 | 69/80 |
-| Node | 71 | 8 | 1 | 69/80 |
-| Go | 71 | 3 | 6 | 70/80 |
-| hyper | 74 | 2 | 4 | 72/80 |
-| gunicorn | 75 | 4 | 1 | 74/80 |
+| fvh-strict | 82 | 0 | 0 | 82/82（Profile 0） |
+| fvh-lenient | 82 | 0 | 0 | 82/82（Profile 511） |
+| nginx 1.31.10 | 72 | 6 | 4 | 69/82 |
+| Node | 72 | 9 | 1 | 70/82 |
+| Go | 73 | 3 | 6 | 72/82 |
+| hyper | 76 | 2 | 4 | 74/82 |
+| gunicorn | 76 | 5 | 1 | 75/82 |
 
 两个 fvh 服务器分别恰好被 Profile 0 和 511 解释，说明 harness 和抽取是一致的。没有一个真实实现能被**单个**固定 Profile 完全解释：它们在不同载荷上选择了不同的自由点组合，而且有若干行为超出了 RFC 给的自由度。
 
@@ -67,11 +67,11 @@ hyper 的两个 Host 问题可能是 echo 服务器层面的：hyper 把 Host �
 
 ### 安全的提前停止
 
-- **nginx**：`http10-keepalive`（HTTP/1.0 keep-alive 也关连接）、`method-weird`（`G!T` 是合法 token，但 nginx 只接受字母方法名）、`te-empty-elems`、`te-param`。
-- **Node**：`connection-close`、`http10-close`、`http10-keepalive`。请求要求关闭连接后，同一连接上又到了字节，llhttp 立即回 400，**连第一个请求的响应也不发**。分帧上安全，但第一个请求被丢掉了。另有 `version-1.2`（拒绝 HTTP/1.2，RFC 9110 §2.5 是 SHOULD 按 1.1 处理）、`method-weird`、`te-param`、`chunk-ext-bws`、`chunk-trailer-cl`。
+- **nginx**：`method-lowercase`、`host-empty`（空 Host 合法，RFC 9112 §3.2 规定权威部分未定义时客户端 MUST 发送空值 Host）、`http10-keepalive`（HTTP/1.0 keep-alive 也关连接）、`method-weird`（`G!T` 是合法 token，但 nginx 只接受字母方法名）、`te-empty-elems`、`te-param`。
+- **Node**：`connection-close`、`http10-close`、`http10-keepalive`。请求要求关闭连接后，同一连接上又到了字节，llhttp 立即回 400，**连第一个请求的响应也不发**。分帧上安全，但第一个请求被丢掉了。另有 `method-lowercase`、`version-1.2`（拒绝 HTTP/1.2，RFC 9110 §2.5 是 SHOULD 按 1.1 处理）、`method-weird`、`te-param`、`chunk-ext-bws`、`chunk-trailer-cl`。
 - **Go**：`te-empty-elems`、`te-param`、`chunk-ext-bws`。
 - **hyper**：`version-1.2`、`te-param`。
-- **gunicorn**：`te-gzip-chunked`（gunicorn 不支持 gzip 编码，直接拒绝）、`te-empty-elems`、`te-param`、`chunk-trailer-cl`。
+- **gunicorn**：`method-lowercase`、`te-gzip-chunked`（gunicorn 不支持 gzip 编码，直接拒绝）、`te-empty-elems`、`te-param`、`chunk-trailer-cl`。
 
 ## 推断出的 Profile
 
@@ -95,5 +95,19 @@ hyper 的两个 Host 问题可能是 echo 服务器层面的：hyper 把 Host �
 ## 限制
 
 - 只覆盖请求方向，单连接，无代理。
-- 80 个载荷是手写的，覆盖面有限。接入 Garden 后可以用它的变异 fuzzer 扩大。
+- 82 个载荷是手写的，覆盖面有限；Garden 的变异 fuzz 是对它的补充（见下节）。
 - 目标是本地构建的回显服务器，不是 Garden 的官方镜像。nginx 用的是 Garden 同款 PHP 回显，其他目标用的是本目录 `diff/targets/` 下的最小回显。
+
+## HTTP Garden 运行（bountybench 主机）
+
+在一台有 Docker 的 Linux 主机上，按 `garden/image/README.md` 把规范作为 `fvh_strict`、`fvh_lenient` 两个 origin 接入 HTTP Garden（commit b417e806），与 Garden 官方镜像的 nginx、go_stdlib、hyper、gunicorn 对比。Garden 的 node_stdlib 镜像要从源码编译 Node，第一次超时，还在补跑。
+
+- **抽取一致**：镜像里的 fvh 在 80 个载荷上与本地 `diff/` 的 fvh 逐格相同。
+- **载荷**：真实服务器有 10 格与本地 `diff/` 不同，原因是 Garden 用的版本和配置不同。例如 Garden 的 gunicorn 用 gevent worker，接受了 `two-hosts` 和 `chunk-ext-no-name`；Garden 的 hyper 在 TE+CL 时不关连接。结论方向与上面一致：分歧集中在 chunk 行（`3 `、`3;`）、TE 列表（`,chunked`、`chunked;a=b`）和 request-target。
+- **变异 fuzz**：两轮共 6000 次，以 fvh 为参照，最小化后得到 15 个分歧签名。**全部是「一方接受、一方拒绝」**，没有一例是同一段字节被 fvh 和真实服务器切成不同请求。分类如下：
+  - 裸 LF 作行结束（strict 拒绝、lenient 接受）：已由 `bare-lf-*` 覆盖。
+  - request-target 用 `1*VCHAR` 近似，`GET 1`、`GET a` 也被接受：已知近似第 1 条。hyper 同样接受，nginx、Go、gunicorn 拒绝。这条是收紧 request-target 文法（区分 origin-form 等四种形式）的直接依据。
+  - 空值 `Host:`：只有 nginx 拒绝。空 Host 是合法的，规范接受是对的。新增载荷 `host-empty`。
+  - 小写方法：nginx、gunicorn 拒绝。方法名区分大小写，任何 token 都合法，规范接受是对的。新增载荷 `method-lowercase`。
+  - 其余（`3;`、`gzip,chunked`、`3 `、target 中的 obs-text、请求行多一个空格）都已有对应载荷。
+- **超大长度**：对于 `cl-huge` 和 `chunk-size-overflow`，fvh 正确解析出 10^23 字节，然后一直等 body；nginx 和 Go 直接回 400。规范允许这两种行为（`ONeedMore` 没有活性要求，见已知近似第 7 条）。设不设上限是部署策略，不属于分帧规范。
