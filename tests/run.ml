@@ -11,10 +11,11 @@ let show_fields fs =
 let show = function
   | OAccept (r, rest, close) ->
       let (maj, mn) = r.req_version in
+      let maj = Z.to_int maj and mn = Z.to_int mn in
       Printf.sprintf "ACCEPT %s %s %d.%d [%s] body=%S tr=[%s] rest=%S close=%b"
         (implode r.req_method) (implode r.req_target) maj mn (show_fields r.req_fields)
         (implode r.req_body) (show_fields r.req_trailers) (implode rest) close
-  | OReject s -> Printf.sprintf "REJECT %d" s
+  | OReject s -> Printf.sprintf "REJECT %d" (Z.to_int s)
   | ONeedMore -> "MORE"
 
 let with_ ?(bare_lf=false) ?(skip_leading_empty=false) ?(lenient_request_line=false)
@@ -52,6 +53,9 @@ let cases = [
   "cl-dup-strict", s, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3, 3\r\n\r\nabc", "REJECT 400";
   "cl-dup-lenient", with_ ~cl_duplicates:true (), "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3, 3\r\n\r\nabc",
     "ACCEPT POST / 1.1 [Host=a;Content-Length=3, 3] body=\"abc\" tr=[] rest=\"\" close=false";
+  "cl-trailing-comma", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3,\r\n\r\nabc", "REJECT 400";
+  "cl-huge", s, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 99999999999999999999999\r\n\r\nabc", "MORE";
+  "chunk-size-huge", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n10000000000000003\r\nabc\r\n0\r\n\r\n", "MORE";
   "cl-empty", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: \r\n\r\n", "REJECT 400";
   (* chunked *)
   "chunked", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\nX",

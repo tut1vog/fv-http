@@ -190,6 +190,12 @@ Definition field_values (name : bytes) (fs : list field) : list bytes :=
 Definition list_elems (vals : list bytes) : list bytes :=
   filter (fun u => negb (is_nil u)) (map trim (flat_map (split_on COMMA) vals)).
 
+(** Content-Length is 1*DIGIT, not a list (RFC 9110 §8.6); the only list
+    form a recipient may accept is a repetition of one value ("42, 42"), so
+    every comma-separated piece must be a number: no empty elements. *)
+Definition cl_elems (vals : list bytes) : list bytes :=
+  map trim (flat_map (split_on COMMA) vals).
+
 Definition coding_name (el : bytes) : bytes := lower (fst (span is_tchar el)).
 
 Definition conn_options (fs : list field) : list bytes :=
@@ -224,10 +230,10 @@ Inductive Body (p : Profile) (minor : nat) (fs : list field) :
       (negb (is_nil_list (field_values s_content_length fs)) || (minor =? 0))
 | B_length x n body x' :
     field_values s_transfer_encoding fs = [] ->
-    list_elems (field_values s_content_length fs) <> [] ->
-    Forall (matches content_length) (list_elems (field_values s_content_length fs)) ->
-    Forall (fun e => decimal_value e = n) (list_elems (field_values s_content_length fs)) ->
-    (1 < length (list_elems (field_values s_content_length fs)) -> cl_duplicates p = true) ->
+    cl_elems (field_values s_content_length fs) <> [] ->
+    Forall (matches content_length) (cl_elems (field_values s_content_length fs)) ->
+    Forall (fun e => decimal_value e = n) (cl_elems (field_values s_content_length fs)) ->
+    (1 < length (cl_elems (field_values s_content_length fs)) -> cl_duplicates p = true) ->
     x = body ++ x' -> length body = n ->
     Body p minor fs x body [] x' false
 | B_none x :

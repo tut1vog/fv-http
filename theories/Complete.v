@@ -222,18 +222,18 @@ Section Complete.
       rewrite (chunk_loop_complete _ _ _ _ HC fuel Hlt). reflexivity.
     - rewrite Hte.
       destruct (field_values s_content_length fs) as [|e cl] eqn:Ecl; [exfalso; apply Hne; reflexivity|].
-      destruct (list_elems (e :: cl)) as [|el els] eqn:Els; [congruence|]. simpl is_nil_list. cbv iota.
+      destruct (cl_elems (e :: cl)) as [|el els] eqn:Els; [congruence|]. simpl is_nil_list. cbv iota.
       rewrite <- Els in *.
-      assert (Fa : forallb (matchb content_length) (list_elems (e :: cl)) = true).
+      assert (Fa : forallb (matchb content_length) (cl_elems (e :: cl)) = true).
       { apply forallb_forall. intros u Hu. apply matchb_spec. eapply Forall_forall; eauto. }
       rewrite Fa. simpl negb. cbv iota.
-      assert (Hn : decimal_value (hd [] (list_elems (e :: cl))) = length body).
+      assert (Hn : decimal_value (hd [] (cl_elems (e :: cl))) = length body).
       { rewrite Els. simpl. eapply Forall_forall in Heq; [exact Heq|]. rewrite Els. left; auto. }
       rewrite Hn.
-      assert (Fb : forallb (fun e0 => decimal_value e0 =? length body) (list_elems (e :: cl)) = true).
+      assert (Fb : forallb (fun e0 => decimal_value e0 =? length body) (cl_elems (e :: cl)) = true).
       { apply forallb_forall. intros u Hu. apply Nat.eqb_eq. eapply Forall_forall in Heq; eauto. }
       rewrite Fb. simpl negb. cbv iota.
-      assert (D : (1 <? length (list_elems (e :: cl))) && negb (cl_duplicates p) = false).
+      assert (D : (1 <? length (cl_elems (e :: cl))) && negb (cl_duplicates p) = false).
       { destruct (1 <? _) eqn:L; [|reflexivity]. apply Nat.ltb_lt in L. rewrite Hdup; auto. }
       rewrite D. rewrite length_app.
       assert (L : (length body + length x' <? length body) = false) by (apply Nat.ltb_ge; lia).
