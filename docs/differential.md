@@ -112,7 +112,7 @@ hyper 的两个 Host 问题可能是 echo 服务器层面的：hyper 把 Host �
   - 其余（`3;`、`gzip,chunked`、`3 `、target 中的 obs-text、请求行多一个空格）都已有对应载荷。
 - **Node**：Garden 的 node_stdlib 与本地 Node 在 80 个载荷上逐格相同。前两轮的 15 个 fuzz 签名放到 7 个目标上复核，分类不变。
 - **变异 fuzz（第 3 轮，7 个目标，3000 次）**：最小化后 27 个签名，24 个是接受和拒绝之分。值得记录的三个：
-  - **hyper 把流水线里的请求吞成 trailer**，这是 Garden 判定的唯一一条切分分歧。输入是 chunked 请求，以 `0\r\n\n` 结尾，后面紧跟两个流水线请求。lenient（裸 LF 结束 trailer 节）切出 `/1`、`/2`、`/3`，strict 回 400。Garden 的 hyper（master `cad38b7`，2026-05-22）看到的第二个请求却是第三个，也就是说 `/2` 被当作 trailer 行吞掉了。这正是请求走私的形状。本地的 hyper 1.13.1 对同一输入（新增载荷 `bare-lf-trailer-end-pipelined`）直接拒绝，所以这个行为可能已经修掉，也可能是两个版本的差异。要向上游报告，先要在当前 hyper master 上复现。
+  - **hyper 把流水线里的请求吞成 trailer**，这是 Garden 判定的唯一一条切分分歧。输入是 chunked 请求，以 `0\r\n\n` 结尾，后面紧跟两个流水线请求。lenient（裸 LF 结束 trailer 节）切出 `/1`、`/2`、`/3`，strict 回 400。Garden 的 hyper（master `cad38b7`，2026-05-22）看到的第二个请求却是第三个，也就是说 `/2` 被当作 trailer 行吞掉了。这正是请求走私的形状。上游已在 hyper PR #4282（`refactor(http1): reject bare LF in trailers`）修复。本地的 hyper 1.13.1 对同一输入（新增载荷 `bare-lf-trailer-end-pipelined`）直接拒绝，与修复一致，无需另行报告。Garden 固定的 hyper 版本早于这个修复。
   - nginx 把 `Host: a:` 改写为 `a`：属于语义层，与分帧无关。
   - trailer 里有 obs-fold 时，Garden 的 hyper 不回应就断开连接：属于提前停止，是安全的。
 - **Host 值语法**：Host 里有 0xAE 这样的 obs-text，规范接受，nginx、Go 拒绝（新增载荷 `host-obs-text`）。这就是已知近似第 5 条（`host_ok` 只数行数，不检查 `uri-host [":" port]`），而且有实现差异作证，应当收紧。
