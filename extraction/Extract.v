@@ -1,9 +1,27 @@
-(** Extraction of the executable layer to OCaml (test harness only). *)
-From Stdlib Require Import Extraction ExtrOcamlBasic ExtrOcamlChar ExtrOcamlNatInt.
+(** Extraction of the executable layer to OCaml (test harness only).
+    [nat] goes to arbitrary-precision [Z.t] (zarith), so Content-Length and
+    chunk sizes cannot overflow. *)
+From Stdlib Require Import Extraction ExtrOcamlBasic ExtrOcamlChar Arith.
 From FvHttp Require Import Spec Exec.
 
-Extract Inlined Constant Byte.to_nat => "Char.code".
-Extract Inlined Constant Byte.of_nat => "(fun n -> if n < 256 then Some (Char.chr n) else None)".
+Extract Inductive nat => "Z.t" ["Z.zero" "Z.succ"]
+  "(fun fO fS n -> if Z.sign n <= 0 then fO () else fS (Z.pred n))".
+Extract Constant Init.Nat.add => "Z.add".
+Extract Constant Init.Nat.mul => "Z.mul".
+Extract Constant Init.Nat.sub => "(fun a b -> Z.max Z.zero (Z.sub a b))".
+Extract Constant Init.Nat.eqb => "Z.equal".
+Extract Constant Init.Nat.leb => "Z.leq".
+Extract Constant Init.Nat.ltb => "Z.lt".
+(* PeanoNat.Nat re-exports these as separate constants. *)
+Extract Constant PeanoNat.Nat.add => "Z.add".
+Extract Constant PeanoNat.Nat.mul => "Z.mul".
+Extract Constant PeanoNat.Nat.sub => "(fun a b -> Z.max Z.zero (Z.sub a b))".
+Extract Constant PeanoNat.Nat.eqb => "Z.equal".
+Extract Constant PeanoNat.Nat.leb => "Z.leq".
+Extract Constant PeanoNat.Nat.ltb => "Z.lt".
+Extract Inlined Constant Byte.to_nat => "(fun c -> Z.of_int (Char.code c))".
+Extract Inlined Constant Byte.of_nat =>
+  "(fun n -> if Z.lt n (Z.of_int 256) then Some (Char.chr (Z.to_int n)) else None)".
 Extraction Language OCaml.
 Set Warnings "-extraction-default-directory".
 Extraction "Http_spec.ml" spec strict lenient mkProfile.

@@ -47,3 +47,12 @@ dune build             # 编译全部证明与抽取
 dune test --force      # 跑回归语料
 scripts/check-assumptions.sh   # 检查没有 Admitted / 公理
 ```
+
+## 差分验证（M2）
+
+```sh
+diff/start-targets.sh   # 本地启动 fvh、nginx、Node、Go、hyper、gunicorn 回显服务器
+diff/run.py             # 80 个载荷，结果写到 diff/results/report.md
+```
+
+结论与分诊见 [docs/differential.md](docs/differential.md)。把规范接进 HTTP Garden 的镜像目录在 [garden/image/](garden/image/README.md)。

@@ -1,4 +1,4 @@
-# RFC 追溯表（M1，请求方向）
+# RFC 追溯表（请求方向，M1–M2）
 
 每一行把 RFC 条款对应到 Rocq 定义。「自由点」一列指 `Profile` 里的哪个开关允许该宽松行为。
 
@@ -25,7 +25,7 @@
 | RFC 9112 §6.1 | HTTP/1.0 中出现 TE：按分帧有误处理，处理后关闭 | `Spec.B_chunked`（`minor = 0`） | `te_in_http10` |
 | RFC 9112 §6.3 | 同时有 TE 和 CL：MAY 拒绝或只按 TE 处理，之后 MUST 关闭 | `Spec.B_chunked`（强制关闭） | `te_with_cl` |
 | RFC 9112 §6.3 | CL 无效则 400；无 TE/CL 的请求 body 长度为 0 | `Spec.B_length`, `Spec.B_none` | |
-| RFC 9110 §8.6 | CL = 1*DIGIT；同值重复列表 MAY 拒绝或合并 | `Spec.B_length` | `cl_duplicates` |
+| RFC 9110 §8.6 | CL = 1*DIGIT；同值重复列表 MAY 拒绝或合并 | `Spec.B_length`；元素由 `Spec.cl_elems` 切分，空元素不忽略（`3,` 无效，M2 差分发现后修正） | `cl_duplicates` |
 | RFC 9112 §7.1 | chunked-body、chunk-size、chunk-ext、last-chunk、trailer-section | `Spec.Chunked`, `Grammar.chunk_ext`, `Grammar.zeros` | |
 | RFC 9112 §9.3 | 持久连接（非代理服务器） | `Spec.persistent`, `Spec.R_intro` | |
 | RFC 9112 §9.6 | 任何时候都可以关闭连接 | `Spec.R_intro`（`close = true` 总是允许） | |
@@ -42,3 +42,8 @@
 8. **拒绝状态码**：`Allowed` 允许任意 4xx/5xx；可执行层只用 400、501、505。
 9. **响应方向**不在 M1 范围内（M5）。
 10. **代理**的持久连接规则和转发义务没有建模。
+11. **字段值里的 CTL**（RFC 9110 §5.5：接收方 MAY 保留 CR/LF/NUL 以外的 CTL）：规范一律拒绝。M2 差分里 nginx 接受 VT，这是 RFC 允许、规范尚未覆盖的自由点，后续加 Profile 开关。
+
+## 抽取说明（M2）
+
+测试和差分用的 OCaml 抽取把 `nat` 映射为 zarith 的 `Z.t`，加减乘比较映射到 `Z` 运算（`extraction/Extract.v`）。因此 Content-Length 与 chunk-size 不会在抽取层溢出；M1 的 `int` 抽取会把超大 chunk-size 回绕成小数。这些映射是可信基的一部分，Rocq 证明不依赖它们。
