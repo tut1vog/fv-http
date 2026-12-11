@@ -38,9 +38,13 @@ PAYLOADS = [
     ("version-0.9", b"GET /1 HTTP/0.9\r\n" + H + b"\r\n" + G2),
     ("version-11", b"GET /1 HTTP/11\r\n" + H + b"\r\n" + G2),
     ("method-weird", b"G!T /1 HTTP/1.1\r\n" + H + b"\r\n" + G2),
+    # methods are case-sensitive tokens (RFC 9110 §9.1): "get" is a different, valid method
+    ("method-lowercase", b"get /1 HTTP/1.1\r\n" + H + b"\r\n" + G2),
     ("target-obs-text", b"GET /\xff HTTP/1.1\r\n" + H + b"\r\n" + G2),
     # --- fields ---
     ("no-host-11", b"GET /1 HTTP/1.1\r\n\r\n" + G2),
+    # an empty Host is valid (RFC 9112 §3.2: sent when the authority is undefined)
+    ("host-empty", b"GET /1 HTTP/1.1\r\nHost:\r\n\r\n" + G2),
     ("two-hosts", b"GET /1 HTTP/1.1\r\n" + H + b"Host: b\r\n\r\n" + G2),
     ("space-before-colon", b"GET /1 HTTP/1.1\r\n" + H + b"X : y\r\n\r\n" + G2),
     ("ws-line-after-start", b"GET /1 HTTP/1.1\r\n X: y\r\n" + H + b"\r\n" + G2),
