@@ -1,0 +1,44 @@
+# RFC 追溯表（M1，请求方向）
+
+每一行把 RFC 条款对应到 Rocq 定义。「自由点」一列指 `Profile` 里的哪个开关允许该宽松行为。
+
+| RFC 条款 | 要求 | Rocq 定义 | 自由点 |
+| --- | --- | --- | --- |
+| RFC 5234 §2–4, App. B.1 | ABNF 语法与核心规则 | `Abnf.rule`, `Abnf.matches`, `Grammar.ALPHA` 等 | |
+| RFC 9110 §5.6.2 | token / tchar | `Grammar.token`, `Grammar.tchar` | |
+| RFC 9110 §5.6.3 | OWS / RWS / BWS | `Grammar.OWS`, `RWS`, `BWS` | |
+| RFC 9110 §5.6.4 | quoted-string | `Grammar.quoted_string` | |
+| RFC 9110 §5.5 | field-value 不含首尾空白 | `Grammar.field_value`, `Spec.flush`（`trim`） | |
+| RFC 9110 §5.6.1.2 | 列表接收方：忽略空元素 | `Spec.list_elems` | |
+| RFC 9112 §2.2 | 行结束符 CRLF | `Spec.next_line` | |
+| RFC 9112 §2.2 | MAY 把裸 LF 当行结束（仅 start-line 与字段） | `Spec.next_line`；chunk 行固定用 `next_line false` | `bare_lf` |
+| RFC 9112 §2.2 | SHOULD 忽略请求行前的空行 | `Spec.H_skip_empty` | `skip_leading_empty` |
+| RFC 9112 §2.2 | start-line 后的空白行：MUST 拒绝或逐行消费 | `Spec.F_ws_line` | `consume_ws_lines` |
+| RFC 9112 §2.3 | HTTP-version，主版本必须为 1 | `Grammar.HTTP_version`, `Spec.R_intro`（`maj = 1`），否则 505 | |
+| RFC 9112 §3 | request-line = method SP request-target SP HTTP-version | `Spec.RL_strict` | |
+| RFC 9112 §3 | MAY 按空白分词（SP/HTAB/VT/FF/裸 CR） | `Spec.RL_lenient` | `lenient_request_line` |
+| RFC 9112 §3.2 | HTTP/1.1 恰好一个 Host；多于一个总是无效 | `Spec.host_ok` | |
+| RFC 9112 §5 | field-line = field-name ":" OWS field-value OWS；冒号前不得有空白 | `Spec.F_field`, `Grammar.field_line_rest` | |
+| RFC 9112 §5.2 | obs-fold：MUST 拒绝或替换为 SP | `Spec.F_obs_fold` | `unfold_obs_fold` |
+| RFC 9112 §6.1 | chunked 必须是最后一个编码，否则 400 | `Spec.B_chunked`（`last … = chunked`） | |
+| RFC 9112 §6.1 | 不认识的编码 SHOULD 501 | `Spec.B_chunked`，`Exec.body_exec` 返回 501 | `other_codings` |
+| RFC 9112 §6.1 | HTTP/1.0 中出现 TE：按分帧有误处理，处理后关闭 | `Spec.B_chunked`（`minor = 0`） | `te_in_http10` |
+| RFC 9112 §6.3 | 同时有 TE 和 CL：MAY 拒绝或只按 TE 处理，之后 MUST 关闭 | `Spec.B_chunked`（强制关闭） | `te_with_cl` |
+| RFC 9112 §6.3 | CL 无效则 400；无 TE/CL 的请求 body 长度为 0 | `Spec.B_length`, `Spec.B_none` | |
+| RFC 9110 §8.6 | CL = 1*DIGIT；同值重复列表 MAY 拒绝或合并 | `Spec.B_length` | `cl_duplicates` |
+| RFC 9112 §7.1 | chunked-body、chunk-size、chunk-ext、last-chunk、trailer-section | `Spec.Chunked`, `Grammar.chunk_ext`, `Grammar.zeros` | |
+| RFC 9112 §9.3 | 持久连接（非代理服务器） | `Spec.persistent`, `Spec.R_intro` | |
+| RFC 9112 §9.6 | 任何时候都可以关闭连接 | `Spec.R_intro`（`close = true` 总是允许） | |
+
+## 已知近似（M1 有意为之，后续收紧）
+
+1. **request-target** 用 `1*VCHAR` 过近似，没有展开 RFC 3986 的 URI 文法，也不区分 origin/absolute/authority/asterisk 四种形式。
+2. **transfer-parameter** 省略了 quoted-string 分支，因此列表元素内部不会有逗号，`list_elems` 可以直接按逗号切分。
+3. **obs-fold** 只允许替换为恰好一个 SP；RFC 允许「一个或多个 SP」。
+4. **裸 CR**（RFC 9112 §2.2：MUST 视为无效或替换为 SP）：只建模了「无效」这一支。
+5. **Host 字段值**的合法性没有检查，只检查了行数。
+6. **实现自定义的上限**（请求行长度、头部大小等）没有建模。
+7. **`ONeedMore`** 在「尚无严格合法的完整请求」时总是允许，没有规定活性（实现可以一直等待无效输入）。
+8. **拒绝状态码**：`Allowed` 允许任意 4xx/5xx；可执行层只用 400、501、505。
+9. **响应方向**不在 M1 范围内（M5）。
+10. **代理**的持久连接规则和转发义务没有建模。
