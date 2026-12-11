@@ -1,0 +1,15 @@
+; Differential-testing tools around the extracted parser.
+(library
+ (name fvh_common)
+ (modules fvh_common)
+ (libraries http_spec zarith))
+
+(executable
+ (name fvh_server)
+ (modules fvh_server)
+ (libraries fvh_common http_spec zarith unix))
+
+(executable
+ (name fvh_explain)
+ (modules fvh_explain)
+ (libraries fvh_common http_spec zarith))

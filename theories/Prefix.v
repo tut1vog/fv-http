@@ -103,16 +103,16 @@ Section Prefix.
     intros Hle Hs. unfold body_exec in *.
     destruct (field_values s_transfer_encoding fs) as [|e te].
     - destruct (field_values s_content_length fs) as [|e cl]; [reflexivity|].
-      destruct (is_nil_list (list_elems (e :: cl))); [reflexivity|].
-      destruct (negb (forallb (matchb content_length) (list_elems (e :: cl)))); [reflexivity|].
+      destruct (is_nil_list (cl_elems (e :: cl))); [reflexivity|].
+      destruct (negb (forallb (matchb content_length) (cl_elems (e :: cl)))); [reflexivity|].
       destruct (negb (forallb _ _)); [reflexivity|].
       destruct (_ && negb (cl_duplicates p)); [reflexivity|].
-      destruct (length x <? decimal_value (hd [] (list_elems (e :: cl)))) eqn:L; [destruct Hs|].
+      destruct (length x <? decimal_value (hd [] (cl_elems (e :: cl)))) eqn:L; [destruct Hs|].
       apply Nat.ltb_ge in L.
-      assert (L2 : (length (x ++ y) <? decimal_value (hd [] (list_elems (e :: cl)))) = false)
+      assert (L2 : (length (x ++ y) <? decimal_value (hd [] (cl_elems (e :: cl)))) = false)
         by (apply Nat.ltb_ge; rewrite length_app; lia).
       rewrite L2. simpl. rewrite firstn_app, skipn_app.
-      replace (decimal_value (hd [] (list_elems (e :: cl))) - length x) with 0 by lia.
+      replace (decimal_value (hd [] (cl_elems (e :: cl))) - length x) with 0 by lia.
       simpl. rewrite app_nil_r. reflexivity.
     - destruct (is_nil_list (list_elems (e :: te))); [reflexivity|].
       destruct (negb (forallb _ _)); [reflexivity|].

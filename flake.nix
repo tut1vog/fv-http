@@ -11,6 +11,7 @@
           packages = [
             pkgs.rocq-core pkgs.rocqPackages.stdlib pkgs.rocqPackages.stdpp
             pkgs.dune_3 pkgs.rocq-core.ocamlPackages.ocaml pkgs.rocq-core.ocamlPackages.findlib
+            pkgs.rocq-core.ocamlPackages.zarith
           ];
           # dune locates rocq-runtime through findlib
           shellHook = ''

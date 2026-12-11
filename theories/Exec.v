@@ -140,7 +140,7 @@ Definition body_exec (p : Profile) (fuel minor : nat) (fs : list field) (x : byt
       match cl with
       | [] => Ok ([], [], false) x
       | _ :: _ =>
-          let els := list_elems cl in
+          let els := cl_elems cl in
           if is_nil_list els then Err 400
           else if negb (forallb (matchb content_length) els) then Err 400
           else

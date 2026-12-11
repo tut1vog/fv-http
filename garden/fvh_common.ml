@@ -1,0 +1,66 @@
+(* Shared helpers: profiles, request streams, Garden-style JSON. *)
+open Http_spec
+
+let explode s = List.init (String.length s) (String.get s)
+let implode l = String.init (List.length l) (List.nth l)
+let implode l = let b = Buffer.create 64 in List.iter (Buffer.add_char b) l; ignore implode; Buffer.contents b
+
+let flag_names =
+  [| "bare_lf"; "skip_leading_empty"; "lenient_request_line"; "consume_ws_lines";
+     "unfold_obs_fold"; "te_with_cl"; "cl_duplicates"; "te_in_http10"; "other_codings" |]
+
+let n_profiles = 1 lsl Array.length flag_names
+
+let profile_of_bits n =
+  let f i = n land (1 lsl i) <> 0 in
+  { bare_lf = f 0; skip_leading_empty = f 1; lenient_request_line = f 2;
+    consume_ws_lines = f 3; unfold_obs_fold = f 4; te_with_cl = f 5;
+    cl_duplicates = f 6; te_in_http10 = f 7; other_codings = f 8 }
+
+let profile_of_string = function
+  | "strict" -> strict
+  | "lenient" -> lenient
+  | s -> profile_of_bits (int_of_string s)
+
+(* Run the one-request spec repeatedly over a connection's input.  Returns the
+   accepted requests and how the connection ends. *)
+type stop = Closed | Rejected of int | Waiting
+
+let stream p input =
+  let rec go x acc =
+    match spec p x with
+    | OAccept (r, rest, close) ->
+        if close then (List.rev (r :: acc), Closed) else go rest (r :: acc)
+    | OReject s -> (List.rev acc, Rejected (Z.to_int s))
+    | ONeedMore -> (List.rev acc, Waiting)
+  in
+  go (explode input) []
+
+(* Base64 (RFC 4648) *)
+let b64 s =
+  let tbl = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/" in
+  let n = String.length s in
+  let b = Buffer.create ((n + 2) / 3 * 4) in
+  let byte i = if i < n then Char.code s.[i] else 0 in
+  let i = ref 0 in
+  while !i < n do
+    let v = (byte !i lsl 16) lor (byte (!i + 1) lsl 8) lor byte (!i + 2) in
+    Buffer.add_char b tbl.[(v lsr 18) land 63];
+    Buffer.add_char b tbl.[(v lsr 12) land 63];
+    Buffer.add_char b (if !i + 1 < n then tbl.[(v lsr 6) land 63] else '=');
+    Buffer.add_char b (if !i + 2 < n then tbl.[v land 63] else '=');
+    i := !i + 3
+  done;
+  Buffer.contents b
+
+(* The JSON an HTTP Garden origin server returns for one request. *)
+let garden_json (r : request) =
+  let s = implode in
+  let (maj, mn) = r.req_version in
+  let headers =
+    String.concat ","
+      (List.map (fun (n, v) -> Printf.sprintf "[\"%s\",\"%s\"]" (b64 (s n)) (b64 (s v))) r.req_fields)
+  in
+  Printf.sprintf "{\"headers\":[%s],\"body\":\"%s\",\"method\":\"%s\",\"uri\":\"%s\",\"version\":\"%s\"}"
+    headers (b64 (s r.req_body)) (b64 (s r.req_method)) (b64 (s r.req_target))
+    (b64 (Printf.sprintf "%s.%s" (Z.to_string maj) (Z.to_string mn)))
