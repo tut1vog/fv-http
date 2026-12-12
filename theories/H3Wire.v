@@ -1,0 +1,267 @@
+(** * The HTTP/3 wire layer, and the two cross-version asymmetries.
+
+    Step 5 of [docs/h2-h3-design.md] §11.  Input is the bytes of one
+    client-initiated bidirectional QUIC stream, plus how it ended; QUIC
+    itself is trusted ([docs/h2-h3-design.md] §1).  Frames are a
+    variable-length integer type and a variable-length integer length
+    (RFC 9114 §7.1), so the boundary argument of [H2Wire] applies again
+    and is even shorter here.
+
+    Two things HTTP/3 contributes that HTTP/2 does not:
+
+    - [h3_at_most_one_request]: a client "MUST send only a single request
+      on a given stream" (§4.1), so the front end of an HTTP/3 hop cannot
+      produce a *sequence* of requests at all.  Smuggling on the H3 side
+      is ruled out by the shape of the protocol, not by a proof about
+      boundaries.
+    - [h3_conformance_stronger] and [h3_rejects_sp_path]: RFC 9114 leaves
+      less freedom than RFC 9113 at the two validation points
+      ([docs/h2-h3-design.md] §6.1, §6.4), so the routing witness that is
+      RFC-internal for HTTP/2 is not available in HTTP/3 -- while
+      implementations share one validator between the versions. *)
+
+From Stdlib Require Import List Bool Arith Lia.
+From FvHttp Require Import Bytes Abnf Grammar Spec Downgrade H2Wire H2Msg.
+Import ListNotations.
+
+(** ** Variable-length integers (RFC 9000 §16)
+    The two most significant bits of the first byte give the length. *)
+
+Definition vi_len (b : byte) : nat :=
+  match bnat b / 64 with
+  | 0 => 1
+  | 1 => 2
+  | 2 => 4
+  | _ => 8
+  end.
+
+Fixpoint be (u : bytes) : nat :=
+  match u with
+  | [] => 0
+  | b :: u' => bnat b * (256 ^ length u') + be u'
+  end.
+
+Definition varint (x : bytes) : option (nat * bytes) :=
+  match x with
+  | [] => None
+  | b :: _ =>
+      match take (vi_len b) x with
+      | None => None
+      | Some (u, rest) =>
+          match u with
+          | [] => None
+          | b0 :: u' => Some (be ((match Byte.of_nat (bnat b0 mod 64) with
+                                   | Some c => c
+                                   | None => b0
+                                   end) :: u'), rest)
+          end
+      end
+  end.
+
+Record h3frame := mkH3Frame {
+  h3_type : nat;
+  h3_payload : bytes;
+}.
+
+Definition H3_DATA := 0.
+Definition H3_HEADERS := 1.
+
+Inductive h3_result :=
+| HOk (fs : list h3frame)
+| HFrameErr                  (** H3_FRAME_ERROR or H3_FRAME_UNEXPECTED *)
+| HTrunc.                    (** the stream is not finished yet *)
+
+(** [reject] is the receiver's view of which frame types must not appear
+    on a request stream -- the [Downgrade.H3KnownFrameTypes] decision
+    point: a type it recognizes as control-only is an error, a type it
+    does not recognize at all MUST be ignored (RFC 9114 §4.1, §9). *)
+Fixpoint h3_frames_fuel (reject : nat -> bool) (fuel : nat) (x : bytes)
+  : h3_result :=
+  match fuel with
+  | 0 => HTrunc
+  | S fuel' =>
+      match x with
+      | [] => HOk []
+      | _ =>
+          match varint x with
+          | None => HTrunc
+          | Some (ty, x1) =>
+              if reject ty then HFrameErr
+              else
+                match varint x1 with
+                | None => HTrunc
+                | Some (len, x2) =>
+                    match take len x2 with
+                    | None => HTrunc    (** truncated last frame *)
+                    | Some (pl, rest) =>
+                        match h3_frames_fuel reject fuel' rest with
+                        | HOk fs => HOk (mkH3Frame ty pl :: fs)
+                        | r => r
+                        end
+                    end
+                end
+          end
+      end
+  end.
+
+Definition h3_frames (reject : nat -> bool) (x : bytes) : h3_result :=
+  h3_frames_fuel reject (S (length x)) x.
+
+Lemma h3_frames_fuel_reject_irrelevant r1 r2 fuel :
+  forall x fs1 fs2,
+    h3_frames_fuel r1 fuel x = HOk fs1 ->
+    h3_frames_fuel r2 fuel x = HOk fs2 ->
+    fs1 = fs2.
+Proof.
+  induction fuel as [|fuel IH]; intros x fs1 fs2 H1 H2; [discriminate|].
+  cbn [h3_frames_fuel] in H1, H2.
+  destruct x as [|b x']; [injection H1 as <-; injection H2 as <-; reflexivity|].
+  destruct (varint (b :: x')) as [[ty x1]|] eqn:V1; [|discriminate].
+  destruct (r1 ty) eqn:R1; [discriminate|].
+  destruct (r2 ty) eqn:R2; [discriminate|].
+  destruct (varint x1) as [[len x2]|] eqn:V2; [|discriminate].
+  destruct (take len x2) as [[pl rest]|] eqn:T; [|discriminate].
+  destruct (h3_frames_fuel r1 fuel rest) as [g1| |] eqn:E1; try discriminate.
+  destruct (h3_frames_fuel r2 fuel rest) as [g2| |] eqn:E2; try discriminate.
+  injection H1 as <-. injection H2 as <-. f_equal. apply (IH rest g1 g2 E1 E2).
+Qed.
+
+(** As in HTTP/2: the only wire-layer decision point cannot move a
+    boundary, it can only turn acceptance into a connection error. *)
+Theorem h3_frames_reject_irrelevant r1 r2 x fs1 fs2 :
+  h3_frames r1 x = HOk fs1 -> h3_frames r2 x = HOk fs2 -> fs1 = fs2.
+Proof. apply h3_frames_fuel_reject_irrelevant. Qed.
+
+(** ** One stream, one message (RFC 9114 §4.1)
+    Frames of unknown type are ignored wherever they appear; a DATA
+    frame before any HEADERS, or any frame after the trailing HEADERS,
+    is invalid. *)
+
+Record h3msg := mkH3Msg {
+  n_header : bytes;
+  n_data : list bytes;
+  n_trailer : option bytes;
+}.
+
+Inductive h3asm :=
+| NOk (m : h3msg)
+| NErr                       (** H3_FRAME_UNEXPECTED *)
+| NOpen.                     (** the stream has not ended yet *)
+
+Fixpoint h3_tail (hdr : bytes) (acc : list bytes) (fs : list h3frame)
+  : option h3msg * bool :=
+  match fs with
+  | [] => (Some (mkH3Msg hdr acc None), true)
+  | f :: fs' =>
+      if Nat.eqb (h3_type f) H3_DATA then h3_tail hdr (acc ++ [h3_payload f]) fs'
+      else if Nat.eqb (h3_type f) H3_HEADERS then
+        match fs' with
+        | [] => (Some (mkH3Msg hdr acc (Some (h3_payload f))), true)
+        | _ => (None, false)   (** a frame after the trailer section *)
+        end
+      else h3_tail hdr acc fs'   (** unknown type: ignored *)
+  end.
+
+(** [ended] is true when the stream was closed cleanly. *)
+Fixpoint h3_assemble (ended : bool) (fs : list h3frame) : h3asm :=
+  match fs with
+  | [] => if ended then NErr else NOpen   (** no HEADERS at all *)
+  | f :: fs' =>
+      if Nat.eqb (h3_type f) H3_HEADERS then
+        match h3_tail (h3_payload f) [] fs' with
+        | (Some m, _) => if ended then NOk m else NOpen
+        | (None, _) => NErr
+        end
+      else if Nat.eqb (h3_type f) H3_DATA then NErr   (** DATA before HEADERS *)
+      else h3_assemble ended fs'                      (** unknown: ignored *)
+  end.
+
+Definition h3_front (reject : nat -> bool) (ended : bool) (x : bytes) : h3asm :=
+  match h3_frames reject x with
+  | HOk fs => h3_assemble ended fs
+  | HFrameErr => NErr
+  | HTrunc => NOpen
+  end.
+
+(** Same conclusion as in HTTP/2, reached the same way: the wire-layer
+    decision point decides whether, not what. *)
+Theorem h3_front_profile_free r1 r2 ended x m1 m2 :
+  h3_front r1 ended x = NOk m1 -> h3_front r2 ended x = NOk m2 -> m1 = m2.
+Proof.
+  unfold h3_front.
+  destruct (h3_frames r1 x) as [fs1| |] eqn:F1; try discriminate.
+  destruct (h3_frames r2 x) as [fs2| |] eqn:F2; try discriminate.
+  assert (fs1 = fs2) as <- by (eapply h3_frames_reject_irrelevant; eassumption).
+  intros H1 H2. rewrite H1 in H2. injection H2 as <-. reflexivity.
+Qed.
+
+(** ** One stream carries one request
+    RFC 9114 §4.1: "A client MUST send only a single request on a given
+    stream."  So on the HTTP/3 side of a hop there is no request
+    sequence to disagree about -- the question [Stream.stream_comparable]
+    answers for HTTP/1.1 does not arise.  This is the structural reason
+    why H3 contributes no new framing risk ([docs/h2-h3-design.md] §4). *)
+Definition h3_requests (reject : nat -> bool) (ended : bool) (x : bytes)
+  : list h3msg :=
+  match h3_front reject ended x with
+  | NOk m => [m]
+  | _ => []
+  end.
+
+Theorem h3_at_most_one_request reject ended x :
+  length (h3_requests reject ended x) <= 1.
+Proof. unfold h3_requests. destruct (h3_front reject ended x); simpl; lia. Qed.
+
+(** ** The two cross-version asymmetries
+    RFC 9114 §4.2 with §10.3 asks for the full field check, and §4.1.2
+    lists invalid pseudo-header values among the malformed cases, so the
+    message-layer profiles that conform to RFC 9114 are a strict subset
+    of those that conform to RFC 9113 ([docs/h2-h3-design.md] §6.1).
+    Implementations nevertheless share one validator between the
+    versions (nginx's v3 validator is its v2 validator), which is why
+    the schema gives both versions the same choice type and separates
+    conformance into a predicate. *)
+
+Definition mp_h2_conforming (p : mprofile) : bool := true.
+
+Definition mp_h3_conforming (p : mprofile) : bool :=
+  match mp_name p, mp_value p, mp_pseudo p with
+  | VFull, VFull, PlSyntax => true
+  | _, _, _ => false
+  end.
+
+Theorem h3_conformance_stronger p :
+  mp_h3_conforming p = true -> mp_h2_conforming p = true.
+Proof. intros _. reflexivity. Qed.
+
+Theorem h3_conformance_strictly_stronger :
+  exists p, mp_h2_conforming p = true /\ mp_h3_conforming p = false.
+Proof. exists p_loose. split; reflexivity. Qed.
+
+(** The routing witness of [docs/h2-h3-design.md] §6.2 -- a [:path] that
+    contains SP, accepted by the weakest RFC 9113 reading -- is not
+    available in HTTP/3: every RFC 9114-conforming profile rejects it. *)
+Definition q_sp_path : h2req :=
+  mkH2Req [x47; x45; x54] [x68; x74; x74; x70] (Some [x61])
+          [x2f; x61; SP; x2f; x62] [] [] [].
+
+Lemma project_sp_path : project fl_sp_path [] [] = Some q_sp_path.
+Proof. vm_compute. reflexivity. Qed.
+
+Lemma pseudo_checks_sp_path_syntax : pseudo_checks PlSyntax q_sp_path = false.
+Proof. vm_compute. reflexivity. Qed.
+
+Theorem h3_rejects_sp_path p :
+  mp_h3_conforming p = true -> accept p fl_sp_path [] [] = None.
+Proof.
+  intros H. unfold mp_h3_conforming in H.
+  destruct (mp_name p), (mp_value p), (mp_pseudo p) eqn:Hps; try discriminate.
+  unfold accept. rewrite project_sp_path. unfold guards.
+  rewrite Hps, pseudo_checks_sp_path_syntax.
+  rewrite andb_false_r. cbn [andb]. reflexivity.
+Qed.
+
+(** By contrast it is accepted under the weakest reading, which is the
+    one Go implements -- so the asymmetry is not vacuous. *)
+Theorem h2_accepts_sp_path : accept p_loose fl_sp_path [] [] = Some q_sp_path.
+Proof. vm_compute. reflexivity. Qed.
