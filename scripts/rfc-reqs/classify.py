@@ -94,6 +94,7 @@ m_rows = {
  129: X('TLS 层的关闭流程'),
  130: X('TLS 层的关闭流程'),
  131: X('TLS 层的关闭流程'),
+ 22: F,  # Client206.host_field
  # S4d: the client sender model (Client.v); later keys win.
  12: X('协议降级的触发条件属于部署选择'), 13: X('协议降级的触发条件属于部署选择'),
  21: F, 48: F, 89: F, 90: F, 91: F, 99: F, 103: F, 117: F,
@@ -234,6 +235,11 @@ s_rows = {
  338: F, 340: F, 362: F, 363: F,
  70: X('时钟精度'), 147: X('资源何时变化属于应用语义'), 149: X('取值时机属于实现'),
  257: X('源服务器的缓存策略'),
+ # S4 leftovers and client range generation (Sender.v)
+ 16: F, 33: F, 85: F, 88: F, 190: F, 214: F, 305: F, 307: F, 315: F, 342: F, 364: F,
+ 17: X('服务器如何命名资源'),
+ # Client206.v
+ 330: F, 344: F, 345: F, 346: F, 347: F, 348: F,
 }
 
 def by_prefix(mp, sec):
@@ -261,7 +267,7 @@ c_rows.update({78: A('S4b-3'), 85: A('S4b-3'), 31: A('S4b-3'),
 for i in [14, 15, 16, 18, 19, 26, 30, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56,
           62, 64, 65, 66, 71, 75, 79, 86, 90, 96]:
     c_rows[i] = F
-c_rows.update({17: A('S4b-3b'), 20: A('S4b-3b'), 21: A('S4b-3b'), 76: A('S4b-3b')})
+c_rows.update({17: F, 20: F, 21: F, 76: A('S4b-3b')})  # 17/20/21: Client206.combine, combined_fields
 
 def load(p): return json.load(open(p))
 

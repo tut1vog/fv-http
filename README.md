@@ -40,6 +40,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Cache.v` | HTTP 缓存（RFC 9111）：Cache-Control 解析（未知指令忽略 `unknown_directive_ignored`）、新鲜度寿命（s-maxage > max-age > Expires > 启发式）、`current_age`、`may_store`（no-store、private、Authorization、206 需 Range 支持）、`reuse` 给出 服务/验证/转发/504（no-cache、must-revalidate、Vary、max-stale、无时钟、不安全方法直写）、Age 字段生成、304 字段更新、不安全方法的失效 |
 | `theories/CacheMore.v` | 缓存（续）：多份存储响应按 Date 选最新（`select_most_recent`）、验证请求带上 ETag/Last-Modified、缓存内只求值 If-None-Match/If-Modified-Since（缺 Last-Modified 用 Date）、转发 If-None-Match 时不加部分响应的标签、304 只更新验证器匹配的存储响应、HEAD 更新或失效、不完整响应只回答完全覆盖的范围（`from_piece_exact`）、指令的发送语法、代理透传 Cache-Control |
 | `theories/Origin.v` | 生成侧规则：IMF-fixdate 生成且能被解析器原样读回（`imf_render_roundtrip`）、Date 的生成与补全、Last-Modified 不晚于 Date、弱 ETag 标记与 ETag 往返、客户端 If-Range 规则、304 只带规定字段、206 单段带 Content-Range 而 multipart/byteranges 每段带 Content-Range 且头部不带、无效 Content-Range 不重组、请求中的 Content-Range |
+| `theories/Sender.v` | 其余发送方与中间方规则：同名字段合并成一行（Set-Cookie 除外）且保留全部值、Connection 列出全部连接专用字段且只列这些、隧道关闭时先转发已关闭一侧的数据、源服务器对 100-continue 立即回应、URI 规范化幂等、客户端请求的范围升序且合并（不能读 multipart 时只请求一个范围） |
+| `theories/Client206.v` | 客户端处理 206：目标 URI 没有 authority 时 Host 为空、按每段自己的 Content-Range 读出范围、强验证器相同且相接的两段合并后仍是同一表示的片段（`combine_true`）、合并结果覆盖全部时按带长度的 200 处理、合并时用新响应的字段（Content-Range 除外） |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |

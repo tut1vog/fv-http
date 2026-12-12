@@ -8,12 +8,12 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 89 | 8 | 2 | 1 | 3 | 30 | 133 |
-| RFC 9110 | 199 | 4 | 0 | 18 | 7 | 184 | 412 |
-| RFC 9111 | 75 | 0 | 7 | 0 | 0 | 15 | 97 |
-| 合计 | 363 | 12 | 9 | 19 | 10 | 229 | 642 |
+| RFC 9112 | 90 | 8 | 2 | 0 | 3 | 30 | 133 |
+| RFC 9110 | 216 | 4 | 0 | 0 | 7 | 185 | 412 |
+| RFC 9111 | 78 | 0 | 4 | 0 | 0 | 15 | 97 |
+| 合计 | 384 | 12 | 6 | 0 | 10 | 230 | 642 |
 
-范围内（不含范围外与实现上限）共 403 条，已形式化 375 条，约 93%。
+范围内（不含范围外与实现上限）共 402 条，已形式化 396 条，约 99%。
 
 ## 按阶段的待做条目
 
@@ -22,8 +22,8 @@
 | S1 | 1 |
 | S2 | 0 |
 | S3 | 1 |
-| S4 | 6 |
-| S4b | 13 |
+| S4 | 0 |
+| S4b | 0 |
 
 ## RFC 9112
 
@@ -51,7 +51,7 @@
 | 19 | 3.2 | SHOULD NOT | 已形式化 | A recipient SHOULD NOT attempt to autocorrect and then process the request without a redirect, since the invalid request-line might be deliberately crafted to bypass security filters along the request chain. |
 | 20 | 3.2 | MUST | 已形式化 | A client MUST send a Host header field () in all HTTP/1.1 request messages. |
 | 21 | 3.2 | MUST | 已形式化 | If the target URI includes an authority component, then a client MUST send a field value for Host that is identical to that authority component, excluding any userinfo subcomponent and its "@" delimiter (). |
-| 22 | 3.2 | MUST | 生成侧（S4 发送方模型） | If the authority component is missing or undefined for the target URI, then a client MUST send a Host header field with an empty field value. |
+| 22 | 3.2 | MUST | 已形式化 | If the authority component is missing or undefined for the target URI, then a client MUST send a Host header field with an empty field value. |
 | 23 | 3.2 | MUST | 已形式化 | A server MUST respond with a 400 (Bad Request) status code to any HTTP/1.1 request message that lacks a Host header field and to any request message that contains more than one Host header field line or a Host header field with an invalid field value. |
 | 24 | 3.2.1 | MUST | 生成侧（由严格文法体现） | When making a request directly to an origin server, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send only the absolute path and query components of the target URI as the request-target. |
 | 25 | 3.2.1 | MUST | 生成侧（由严格文法体现） | If the target URI's path component is empty, the client MUST send "/" as the path within the origin-form of request-target. |
@@ -183,8 +183,8 @@
 | 13 | 4.2.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate an "https" URI with an empty host identifier. |
 | 14 | 4.2.2 | MUST | 已形式化 | A recipient that processes such a URI reference MUST reject it as invalid. |
 | 15 | 4.2.2 | MUST | 范围外：TLS 安全通道的建立不属于报文语法、分帧或连接行为 | A client MUST ensure that its HTTP requests for an "https" resource are secured, prior to being communicated, and that it only accepts secured responses to those requests. |
-| 16 | 4.2.3 | MAY | 待做（S4b） | Two HTTP URIs that are equivalent after normalization (using any method) can be assumed to identify the same resource, and any HTTP component MAY perform normalization. |
-| 17 | 4.2.3 | SHOULD NOT | 待做（S4b） | As a result, distinct resources SHOULD NOT be identified by HTTP URIs that are equivalent after normalization (using any method defined in ). |
+| 16 | 4.2.3 | MAY | 已形式化 | Two HTTP URIs that are equivalent after normalization (using any method) can be assumed to identify the same resource, and any HTTP component MAY perform normalization. |
+| 17 | 4.2.3 | SHOULD NOT | 范围外：服务器如何命名资源 | As a result, distinct resources SHOULD NOT be identified by HTTP URIs that are equivalent after normalization (using any method defined in ). |
 | 18 | 4.2.4 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate the userinfo subcomponent (and its "@" delimiter) when an "http" or "https" URI reference is generated within a message as a target URI or field value. |
 | 19 | 4.2.4 | SHOULD | 已形式化 | Before making use of an "http" or "https" URI reference received from an untrusted source, a recipient SHOULD parse for userinfo and treat its presence as an error; it is likely being used to obscure the authority for the sake of phishing attacks. |
 | 20 | 4.3.2 | MAY | 范围外：源的信任与 TLS 证书校验，不属于报文语法、分帧或连接行为 | When an "http" URI is used within a context that calls for access to the indicated resource, a client MAY attempt access by resolving the host identifier to an IP address, establishing a TCP connection to that address on the indicated port, and sending over that connection an HTTP request message containing a request target that matches the client's target URI (). |
@@ -200,7 +200,7 @@
 | 30 | 5.1 | SHOULD | 已形式化 | Other recipients SHOULD ignore unrecognized header and trailer fields. |
 | 31 | 5.3 | MAY | 已形式化 | A recipient MAY combine multiple field lines within a field section that have the same field name into one field line, without changing the semantics of the message, by appending each subsequent field line value to the initial field line value in order, separated by a comma (",") and optional whitespace (OWS, defined in ). |
 | 32 | 5.3 | MUST NOT | 已形式化 | The order in which field lines with the same name are received is therefore significant to the interpretation of the field value; a proxy MUST NOT change the order of these field line values when forwarding a message. |
-| 33 | 5.3 | MUST NOT | 待做（S4） | This means that, aside from the well-known exception noted below, a sender MUST NOT generate multiple field lines with the same name in a message (whether in the headers or trailers) or append a field line when a field line of the same name already exists in the message, unless that field's definition allows multiple field line values to be recombined as a comma-separated list (i.e., at least one alternative of the field's definition allows a comma-separated list, such as an ABNF rule of #(values) defined in ). |
+| 33 | 5.3 | MUST NOT | 已形式化 | This means that, aside from the well-known exception noted below, a sender MUST NOT generate multiple field lines with the same name in a message (whether in the headers or trailers) or append a field line when a field line of the same name already exists in the message, unless that field's definition allows multiple field line values to be recombined as a comma-separated list (i.e., at least one alternative of the field's definition allows a comma-separated list, such as an ABNF rule of #(values) defined in ). |
 | 34 | 5.3 | MUST NOT | 已形式化 | A server MUST NOT apply a request to the target resource until it receives the entire request header section, since later header field lines might include conditionals, authentication credentials, or deliberately misleading duplicate header fields that could impact request processing. |
 | 35 | 5.4 | MUST | 实现上限（profile 上限字段） | A server that receives a request header field line, field value, or set of fields larger than it wishes to process MUST respond with an appropriate 4xx (Client Error) status code. |
 | 36 | 5.4 | MAY | 实现上限（profile 上限字段） | A client MAY discard or truncate received field lines that are larger than the client wishes to process if the field semantics are such that the dropped value(s) can be safely ignored without changing the message framing or response semantics. |
@@ -252,10 +252,10 @@
 | 82 | 7.5 | SHOULD | 范围外：客户端发送请求的时机 | A client that receives a response while it is still sending the associated request SHOULD continue sending that request unless it receives an explicit indication to the contrary (see, e.g., and ). |
 | 83 | 7.6 | MUST | 已形式化 | An intermediary not acting as a tunnel MUST implement the Connection header field, as specified in , and exclude fields from being forwarded that are only intended for the incoming connection. |
 | 84 | 7.6 | MUST NOT | 范围外：环路保护属于部署配置 | An intermediary MUST NOT forward a message to itself unless it is protected from an infinite request loop. |
-| 85 | 7.6.1 | MUST | 待做（S4） | When a field aside from Connection is used to supply control information for or about the current connection, the sender MUST list the corresponding field name within the Connection header field. |
+| 85 | 7.6.1 | MUST | 已形式化 | When a field aside from Connection is used to supply control information for or about the current connection, the sender MUST list the corresponding field name within the Connection header field. |
 | 86 | 7.6.1 | MUST | 已形式化 | Intermediaries MUST parse a received Connection header field before a message is forwarded and, for each connection-option in this field, remove any header or trailer field(s) from the message with the same name as the connection-option, and then remove the Connection header field itself (or replace it with the intermediary's own control options for the forwarded message). |
 | 87 | 7.6.1 | SHOULD | 已形式化 | Furthermore, intermediaries SHOULD remove or replace fields that are known to require removal before forwarding, whether or not they appear as a connection-option, after applying those fields' semantics. |
-| 88 | 7.6.1 | MUST NOT | 待做（S4） | A sender MUST NOT send a connection option corresponding to a field that is intended for all recipients of the content. |
+| 88 | 7.6.1 | MUST NOT | 已形式化 | A sender MUST NOT send a connection option corresponding to a field that is intended for all recipients of the content. |
 | 89 | 7.6.2 | MUST | 已形式化 | Each intermediary that receives a TRACE or OPTIONS request containing a Max-Forwards header field MUST check and update its value prior to forwarding the request. |
 | 90 | 7.6.2 | MUST NOT | 已形式化 | If the received value is zero (0), the intermediary MUST NOT forward the request; instead, the intermediary MUST respond as the final recipient. |
 | 91 | 7.6.2 | MUST | 已形式化 | If the received Max-Forwards value is greater than zero, the intermediary MUST generate an updated Max-Forwards field in the forwarded message with a field value that is the lesser of a) the received value decremented by one (1) or b) the recipient's maximum supported value for Max-Forwards. |
@@ -357,7 +357,7 @@
 | 187 | 9.3.6 | MUST | 生成侧（由严格文法体现） | There is no default port; a client MUST send the port number even if the CONNECT request is based on a URI reference that contains an authority component with an elided port (). |
 | 188 | 9.3.6 | MUST | 已形式化 | A server MUST reject a CONNECT request that targets an empty or invalid port number, typically by responding with a 400 (Bad Request) status code. |
 | 189 | 9.3.6 | MAY | 范围外：是否实现 CONNECT 属于部署选择 | An origin server MAY accept a CONNECT request, but most origin servers do not implement CONNECT. |
-| 190 | 9.3.6 | MUST | 待做（S4） | A tunnel is closed when a tunnel intermediary detects that either side has closed its connection: the intermediary MUST attempt to send any outstanding data that came from the closed side to the other side, close both connections, and then discard any remaining data left undelivered. |
+| 190 | 9.3.6 | MUST | 已形式化 | A tunnel is closed when a tunnel intermediary detects that either side has closed its connection: the intermediary MUST attempt to send any outstanding data that came from the closed side to the other side, close both connections, and then discard any remaining data left undelivered. |
 | 191 | 9.3.6 | SHOULD | 范围外：代理的端口策略属于部署配置 | Proxies that support CONNECT SHOULD restrict its use to a limited set of known ports or a configurable list of safe request targets. |
 | 192 | 9.3.6 | MUST NOT | 已形式化 | A server MUST NOT send any Transfer-Encoding or Content-Length header fields in a 2xx (Successful) response to CONNECT. |
 | 193 | 9.3.6 | MUST | 已形式化 | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in a successful response to CONNECT. |
@@ -381,7 +381,7 @@
 | 211 | 10.1.1 | SHOULD | 范围外：Expect 的等待时机与重试策略，不改变报文边界 | A server that responds with a final status code before reading the entire request content SHOULD indicate whether it intends to close the connection (e.g., see ) or continue reading the request content. |
 | 212 | 10.1.1 | MUST | 已形式化 | Upon receiving an HTTP/1.1 (or later) request that has a method, target URI, and complete header section that contains a 100-continue expectation and an indication that request content will follow, an origin server MUST send either: |
 | 213 | 10.1.1 | MUST NOT | 范围外：Expect 的等待时机与重试策略，不改变报文边界 | The origin server MUST NOT wait for the content before sending the 100 (Continue) response. |
-| 214 | 10.1.1 | MUST | 待做（S4） | Upon receiving an HTTP/1.1 (or later) request that has a method, target URI, and complete header section that contains a 100-continue expectation and indicates a request content will follow, a proxy MUST either: |
+| 214 | 10.1.1 | MUST | 已形式化 | Upon receiving an HTTP/1.1 (or later) request that has a method, target URI, and complete header section that contains a 100-continue expectation and indicates a request content will follow, a proxy MUST either: |
 | 215 | 10.1.1 | MAY | 范围外：Expect 的等待时机与重试策略，不改变报文边界 | If the proxy believes (from configuration or past interaction) that the next inbound server only supports HTTP/1.0, the proxy MAY generate an immediate 100 (Continue) response to encourage the client to begin sending the content. |
 | 216 | 10.1.2 | SHOULD NOT | 范围外：信息性请求字段 | A user agent SHOULD NOT send a From header field without explicit configuration by the user, since that might conflict with the user's privacy interests or their site's security policy. |
 | 217 | 10.1.2 | SHOULD | 范围外：信息性请求字段 | A robotic user agent SHOULD send a valid From header field so that the person responsible for running the robot can be contacted if problems occur on servers, such as if the robot is sending excessive, unwanted, or invalid requests. |
@@ -472,9 +472,9 @@
 | 302 | 14.2 | MUST | 已形式化 | An origin server MUST ignore a Range header field that contains a range unit it does not understand. |
 | 303 | 14.2 | MAY | 已形式化 | A proxy MAY discard a Range header field that contains a range unit it does not understand. |
 | 304 | 14.2 | MAY | 已形式化 | A server that supports range requests MAY ignore or reject a Range header field that contains an invalid ranges-specifier (), a ranges-specifier with more than two overlapping ranges, or a set of many small ranges that are not listed in ascending order, since these are indications of either a broken client or a deliberate denial-of-service attack (). |
-| 305 | 14.2 | SHOULD NOT | 待做（S4b） | A client SHOULD NOT request multiple ranges that are inherently less efficient to process and transfer than a single range that encompasses the same data. |
+| 305 | 14.2 | SHOULD NOT | 已形式化 | A client SHOULD NOT request multiple ranges that are inherently less efficient to process and transfer than a single range that encompasses the same data. |
 | 306 | 14.2 | MAY | 已形式化 | A server that supports range requests MAY ignore a Range header field when the selected representation has no content (i.e., the selected representation's data is of zero length). |
-| 307 | 14.2 | SHOULD | 待做（S4b） | A client that is requesting multiple ranges SHOULD list those ranges in ascending order (the order in which they would typically be received in a complete representation) unless there is a specific need to request a later part earlier. |
+| 307 | 14.2 | SHOULD | 已形式化 | A client that is requesting multiple ranges SHOULD list those ranges in ascending order (the order in which they would typically be received in a complete representation) unless there is a specific need to request a later part earlier. |
 | 308 | 14.2 | SHOULD | 已形式化 | If all of the preconditions are true, the server supports the Range header field for the target resource, the received Range field-value contains a valid ranges-specifier with a range-unit supported for that target resource, and that ranges-specifier is satisfiable with respect to the selected representation, the server SHOULD send a 206 (Partial Content) response with content containing one or more partial representations that correspond to the satisfiable range-spec(s) requested. |
 | 309 | 14.2 | SHOULD | 已形式化 | If all of the preconditions are true, the server supports the Range header field for the target resource, the received Range field-value contains a valid ranges-specifier, and either the range-unit is not supported for that target resource or the ranges-specifier is unsatisfiable with respect to the selected representation, the server SHOULD send a 416 (Range Not Satisfiable) response. |
 | 310 | 14.3 | MAY | 已形式化 | A client MAY generate range requests regardless of having received an Accept-Ranges field. |
@@ -482,7 +482,7 @@
 | 312 | 14.3 | MAY | 已形式化 | A server that does not support any kind of range request for the target resource MAY send |
 | 313 | 14.3 | MAY | 已形式化 | The Accept-Ranges field MAY be sent in a trailer section, but is preferred to be sent as a header field because the information is particularly useful for restarting large information transfers that have failed in mid-content (before the trailer section is received). |
 | 314 | 14.4 | MUST NOT | 已形式化 | If a 206 (Partial Content) response contains a Content-Range header field with a range unit () that the recipient does not understand, the recipient MUST NOT attempt to recombine it with a stored representation. |
-| 315 | 14.4 | SHOULD | 待做（S4b） | A proxy that receives such a message SHOULD forward it downstream. |
+| 315 | 14.4 | SHOULD | 已形式化 | A proxy that receives such a message SHOULD forward it downstream. |
 | 316 | 14.4 | MUST | 已形式化 | A server MUST ignore a Content-Range header field received in a request with a method for which Content-Range support is not defined. |
 | 317 | 14.4 | SHOULD | 已形式化 | For byte ranges, a sender SHOULD indicate the complete length of the representation from which the range has been extracted, unless the complete length is unknown or difficult to determine. |
 | 318 | 14.4 | MUST NOT | 已形式化 | The recipient of an invalid Content-Range MUST NOT attempt to recombine the received content with a stored representation. |
@@ -497,7 +497,7 @@
 | 327 | 15.2.2 | MUST | 已形式化 | The server MUST generate an Upgrade header field in the response that indicates which protocol(s) will be in effect after this response. |
 | 328 | 15.3.1 | SHOULD | 范围外：状态码的应用语义 | In 200 responses to GET or HEAD, an origin server SHOULD send any available validator fields () for the selected representation, with both a strong entity tag and a Last-Modified date being preferred. |
 | 329 | 15.3.6 | MUST NOT | 已形式化 | Since the 205 status code implies that no additional content will be provided, a server MUST NOT generate content in a 205 response. |
-| 330 | 15.3.7 | MUST | 待做（S4b） | A client MUST inspect a 206 response's Content-Type and Content-Range field(s) to determine what parts are enclosed and whether additional requests are needed. |
+| 330 | 15.3.7 | MUST | 已形式化 | A client MUST inspect a 206 response's Content-Type and Content-Range field(s) to determine what parts are enclosed and whether additional requests are needed. |
 | 331 | 15.3.7 | MUST | 已形式化 | A server that generates a 206 response MUST generate the following header fields, in addition to those required in the subsections below, if the field would have been sent in a 200 (OK) response to the same request: |
 | 332 | 15.3.7 | SHOULD NOT | 已形式化 | A sender that generates a 206 response to a request with an If-Range header field SHOULD NOT generate other representation header fields beyond those required because the client already has a prior response containing those header fields. |
 | 333 | 15.3.7 | MUST | 已形式化 | Otherwise, a sender MUST generate all of the representation header fields that would have been sent in a 200 (OK) response to the same request. |
@@ -509,13 +509,13 @@
 | 339 | 15.3.7.2 | MAY | 已形式化 | When multiple ranges are requested, a server MAY coalesce any of the ranges that overlap, or that are separated by a gap that is smaller than the overhead of sending multiple parts, regardless of the order in which the corresponding range-spec appeared in the received Range header field. |
 | 340 | 15.3.7.2 | MUST NOT | 已形式化 | A server MUST NOT generate a multipart response to a request for a single range, since a client that does not request multiple parts might not support multipart responses. |
 | 341 | 15.3.7.2 | MAY | 已形式化 | However, a server MAY generate a "multipart/byteranges" response with only a single body part if multiple ranges were requested and only one range was found to be satisfiable or only one range remained after coalescing. |
-| 342 | 15.3.7.2 | MUST NOT | 待做（S4b） | A client that cannot process a "multipart/byteranges" response MUST NOT generate a request that asks for multiple ranges. |
+| 342 | 15.3.7.2 | MUST NOT | 已形式化 | A client that cannot process a "multipart/byteranges" response MUST NOT generate a request that asks for multiple ranges. |
 | 343 | 15.3.7.2 | SHOULD | 已形式化 | A server that generates a multipart response SHOULD send the parts in the same order that the corresponding range-spec appeared in the received Range header field, excluding those ranges that were deemed unsatisfiable or that were coalesced into other ranges. |
-| 344 | 15.3.7.2 | MUST | 待做（S4b） | A client that receives a multipart response MUST inspect the Content-Range header field present in each body part in order to determine which range is contained in that body part; a client cannot rely on receiving the same ranges that it requested, nor the same order that it requested. |
-| 345 | 15.3.7.3 | MAY | 待做（S4b） | A client that has received multiple partial responses to GET requests on a target resource MAY combine those responses into a larger continuous range if they share the same strong validator. |
-| 346 | 15.3.7.3 | MUST | 待做（S4b） | If all of the matching stored responses are 206 responses, then the stored response with the most recent header fields is used as the source of header fields for the combined response, except that the client MUST use other header fields provided in the new response, aside from Content-Range, to replace all instances of the corresponding header fields in the stored response. |
-| 347 | 15.3.7.3 | MUST | 待做（S4b） | If the union consists of the entire range of the representation, then the client MUST process the combined response as if it were a complete 200 (OK) response, including a Content-Length header field that reflects the complete length. |
-| 348 | 15.3.7.3 | MUST | 待做（S4b） | Otherwise, the client MUST process the set of continuous ranges as one of the following: an incomplete 200 (OK) response if the combined response is a prefix of the representation, a single 206 (Partial Content) response containing "multipart/byteranges" content, or multiple 206 (Partial Content) responses, each with one continuous range that is indicated by a Content-Range header field. |
+| 344 | 15.3.7.2 | MUST | 已形式化 | A client that receives a multipart response MUST inspect the Content-Range header field present in each body part in order to determine which range is contained in that body part; a client cannot rely on receiving the same ranges that it requested, nor the same order that it requested. |
+| 345 | 15.3.7.3 | MAY | 已形式化 | A client that has received multiple partial responses to GET requests on a target resource MAY combine those responses into a larger continuous range if they share the same strong validator. |
+| 346 | 15.3.7.3 | MUST | 已形式化 | If all of the matching stored responses are 206 responses, then the stored response with the most recent header fields is used as the source of header fields for the combined response, except that the client MUST use other header fields provided in the new response, aside from Content-Range, to replace all instances of the corresponding header fields in the stored response. |
+| 347 | 15.3.7.3 | MUST | 已形式化 | If the union consists of the entire range of the representation, then the client MUST process the combined response as if it were a complete 200 (OK) response, including a Content-Length header field that reflects the complete length. |
+| 348 | 15.3.7.3 | MUST | 已形式化 | Otherwise, the client MUST process the set of continuous ranges as one of the following: an incomplete 200 (OK) response if the combined response is a prefix of the representation, a single 206 (Partial Content) response containing "multipart/byteranges" content, or multiple 206 (Partial Content) responses, each with one continuous range that is indicated by a Content-Range header field. |
 | 349 | 15.4 | MAY | 范围外：重定向的用户代理语义 | If a Location header field () is provided, the user agent MAY automatically redirect its request to the URI referenced by the Location field value, even if the specific status code is not understood. |
 | 350 | 15.4 | SHOULD | 范围外：重定向的用户代理语义 | When automatically following a redirected request, the user agent SHOULD resend the original request message with the following modifications: |
 | 351 | 15.4 | SHOULD | 范围外：重定向的用户代理语义 | A client SHOULD detect and intervene in cyclical redirections (i.e., "infinite" redirection loops). |
@@ -531,7 +531,7 @@
 | 361 | 15.4.3 | MAY | 范围外：重定向的用户代理语义 | For historical reasons, a user agent MAY change the request method from POST to GET for the subsequent request. |
 | 362 | 15.4.5 | MUST | 已形式化 | The server generating a 304 response MUST generate any of the following header fields that would have been sent in a 200 (OK) response to the same request: |
 | 363 | 15.4.5 | SHOULD NOT | 已形式化 | Since the goal of a 304 response is to minimize information transfer when the recipient already has one or more cached representations, a sender SHOULD NOT generate representation metadata other than the above listed fields unless said metadata exists for the purpose of guiding cache updates (e.g., Last-Modified might be useful if the response does not have an ETag field). |
-| 364 | 15.4.5 | SHOULD | 待做（S4b） | If the conditional request originated with an outbound client, such as a user agent with its own cache sending a conditional GET to a shared proxy, then the proxy SHOULD forward the 304 response to that client. |
+| 364 | 15.4.5 | SHOULD | 已形式化 | If the conditional request originated with an outbound client, such as a user agent with its own cache sending a conditional GET to a shared proxy, then the proxy SHOULD forward the 304 response to that client. |
 | 365 | 15.4.8 | MUST NOT | 范围外：重定向的用户代理语义 | The 307 (Temporary Redirect) status code indicates that the target resource resides temporarily under a different URI and the user agent MUST NOT change the request method if it performs an automatic redirection to that URI. |
 | 366 | 15.4.8 | SHOULD | 范围外：重定向的用户代理语义 | The server SHOULD generate a Location header field in the response containing a URI reference for the different URI. |
 | 367 | 15.4.8 | MAY | 范围外：重定向的用户代理语义 | The user agent MAY use the Location field value for automatic redirection. |
@@ -601,11 +601,11 @@
 | 14 | 3.3 | MAY | 已形式化 | If the request method is GET, the response status code is 200 (OK), and the entire response header section has been received, a cache MAY store a response that is not complete () provided that the stored response is recorded as being incomplete. |
 | 15 | 3.3 | MAY | 已形式化 | Likewise, a 206 (Partial Content) response MAY be stored as if it were an incomplete 200 (OK) response. |
 | 16 | 3.3 | MUST NOT | 已形式化 | However, a cache MUST NOT store incomplete or partial-content responses if it does not support the Range and Content-Range header fields or if it does not understand the range units used in those fields. |
-| 17 | 3.3 | MAY | 有意近似（S4b-3b 收紧） | A cache MAY complete a stored incomplete response by making a subsequent range request () and combining the successful response with the stored response, as defined in . |
+| 17 | 3.3 | MAY | 已形式化 | A cache MAY complete a stored incomplete response by making a subsequent range request () and combining the successful response with the stored response, as defined in . |
 | 18 | 3.3 | MUST NOT | 已形式化 | A cache MUST NOT use an incomplete response to answer requests unless the response has been made complete, or the request is partial and specifies a range wholly within the incomplete response. |
 | 19 | 3.3 | MUST NOT | 已形式化 | A cache MUST NOT send a partial response to a client without explicitly marking it using the 206 (Partial Content) status code. |
-| 20 | 3.4 | MAY | 有意近似（S4b-3b 收紧） | A cache MAY combine these ranges into a single stored response, and reuse that response to satisfy later requests, if they all share the same strong validator and the cache complies with the client requirements in . |
-| 21 | 3.4 | MUST | 有意近似（S4b-3b 收紧） | When combining the new response with one or more stored responses, a cache MUST update the stored response header fields using the header fields provided in the new response, as per . |
+| 20 | 3.4 | MAY | 已形式化 | A cache MAY combine these ranges into a single stored response, and reuse that response to satisfy later requests, if they all share the same strong validator and the cache complies with the client requirements in . |
+| 21 | 3.4 | MUST | 已形式化 | When combining the new response with one or more stored responses, a cache MUST update the stored response header fields using the header fields provided in the new response, as per . |
 | 22 | 3.5 | MUST NOT | 已形式化 | A shared cache MUST NOT use a cached response to a request with an Authorization header field () to satisfy any subsequent request unless the response contains a Cache-Control field with a response directive () that allows it to be stored by a shared cache, and the cache conforms to the requirements of that directive for that response. |
 | 23 | 4 | MUST NOT | 已形式化 | When presented with a request, a cache MUST NOT reuse a stored response unless: |
 | 24 | 4 | MUST | 已形式化 | When a stored response is used to satisfy a request without validation, a cache MUST generate an Age header field (), replacing any present in the response with a value equal to the stored response's current_age; see . |
