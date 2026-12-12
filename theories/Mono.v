@@ -354,8 +354,12 @@ Section Mono.
     - apply B_none; auto.
   Qed.
 
+  Lemma ReqBody_mono m minor fs x b tr x' f :
+    ReqBody p m minor fs x b tr x' f -> ReqBody q m minor fs x b tr x' f.
+  Proof. unfold ReqBody. destruct (bytes_eqb m s_CONNECT); [auto|apply Body_mono]. Qed.
+
   Lemma Req_mono x r x' c : Req p x r x' c -> Req q x r x' c.
   Proof.
-    intros H; inversion H; subst. econstructor; eauto using Head_mono, Body_mono, target_ok_mono.
+    intros H; inversion H; subst. econstructor; eauto using Head_mono, ReqBody_mono, target_ok_mono.
   Qed.
 End Mono.

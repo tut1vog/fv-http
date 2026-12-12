@@ -378,6 +378,15 @@ Inductive Body (p : Profile) (minor : nat) (fs : list field) :
     field_values s_content_length fs = [] ->
     Body p minor fs x [] [] x false.
 
+(** RFC 9110 §9.3.6: "A CONNECT request message does not have content."
+    Whatever follows its header section belongs to the tunnel (or, if the
+    server refuses the tunnel, to the next request), so Content-Length
+    and Transfer-Encoding in a CONNECT request do not frame anything. *)
+Definition ReqBody (p : Profile) (m : bytes) (minor : nat) (fs : list field)
+  (x body : bytes) (tr : list field) (x' : bytes) (forced : bool) : Prop :=
+  if bytes_eqb m s_CONNECT then body = [] /\ tr = [] /\ x' = x /\ forced = false
+  else Body p minor fs x body tr x' forced.
+
 (** ** One request (RFC 9112 §2.1: HTTP-message, request direction) *)
 Inductive Req (p : Profile) : bytes -> request -> bytes -> bool -> Prop :=
 | R_intro x m t maj minor fs x1 body tr x' forced close :
@@ -385,7 +394,7 @@ Inductive Req (p : Profile) : bytes -> request -> bytes -> bool -> Prop :=
     maj = 1 ->                         (* RFC 9112 §2.3: major version 1 *)
     target_ok p m t = true ->
     host_ok minor fs = true ->
-    Body p minor fs x1 body tr x' forced ->
+    ReqBody p m minor fs x1 body tr x' forced ->
     (* RFC 9112 §9.3: a connection may always be closed; it may stay open
        only if persistence applies and nothing forces a close. *)
     (close = false -> forced = false /\ persistent minor fs = true) ->

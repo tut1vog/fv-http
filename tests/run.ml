@@ -135,6 +135,10 @@ let cases = [
   "target-authority-get", l, "GET 192.0.2.1:443 HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
   "target-asterisk-get", l, "GET * HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
   "target-connect-no-port", l, "CONNECT a.example: HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "connect-cl-no-content", s, "CONNECT a:1 HTTP/1.1\r\nHost: a:1\r\nContent-Length: 1\r\n\r\nX",
+    "ACCEPT CONNECT a:1 1.1 [Host=a:1;Content-Length=1] body=\"\" tr=[] rest=\"X\" close=false";
+  "connect-te-no-content", l, "CONNECT a:1 HTTP/1.1\r\nHost: a:1\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    "ACCEPT CONNECT a:1 1.1 [Host=a:1;Transfer-Encoding=chunked] body=\"\" tr=[] rest=\"0\\r\\n\\r\\n\" close=false";
   "target-connect-origin", l, "CONNECT / HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
   "target-other-scheme", s, "GET ftp://x/ HTTP/1.1\r\nHost: a\r\n\r\n",
     "ACCEPT GET ftp://x/ 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
