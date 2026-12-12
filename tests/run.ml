@@ -573,6 +573,39 @@ let () =
   check "piece" (implode (from_piece p (z 4) (z 5))) "45";
   check "render-delta" (implode (render_dir { d_name = explode "max-age"; d_arg = Some (explode "60") })) "max-age=60";
   check "render-list" (implode (render_dir { d_name = explode "no-cache"; d_arg = Some (explode "set-cookie") })) "no-cache=\"set-cookie\"";
+  let civ y mo d h mi se = { c_year = z y; c_month = z mo; c_day = z d; c_hour = z h; c_min = z mi; c_sec = z se } in
+  check "imf-render" (implode (imf_render (civ 1994 11 6 8 49 37))) date;
+  check "imf-render-2024" (implode (imf_render (civ 2024 2 29 0 0 0))) "Thu, 29 Feb 2024 00:00:00 GMT";
+  check "imf-render-epoch" (implode (imf_render (civ 1970 1 1 0 0 0))) "Thu, 01 Jan 1970 00:00:00 GMT";
+  let shf fs = String.concat ";" (List.map (fun (a, b) -> implode a ^ ":" ^ implode b) fs) in
+  check "add-date-missing" (shf (add_date (z 2026) (civ 1994 11 6 8 49 37) (fl ["X", "1"]))) ("X:1;Date:" ^ date);
+  check "add-date-invalid" (shf (add_date (z 2026) (civ 1994 11 6 8 49 37) (fl ["Date", "junk"]))) ("Date:" ^ date);
+  check "add-date-kept" (shf (add_date (z 2026) (civ 2000 1 1 0 0 0) (fl ["Date", date]))) ("Date:" ^ date);
+  check "origin-no-clock" (shf (origin_date_fields false (z 200) (z 2026) (civ 2000 1 1 0 0 0) (fl ["Date", date]))) "";
+  check "origin-5xx" (shf (origin_date_fields true (z 503) (z 2026) (civ 2000 1 1 0 0 0) [])) "";
+  let lm c a l d = match lm_gen c a (Option.map z l) (z d) with Some t -> Z.to_string t | None -> "none" in
+  check "lm-future" (lm true false (Some 50) 10) "10";
+  check "lm-past" (lm true false (Some 5) 10) "5";
+  check "lm-no-clock" (lm false false (Some 5) 10) "none";
+  check "etag-render-weak" (implode (etag_render { weak = true; opaque = explode "a" })) "W/\"a\"";
+  let ir b e l = shf (client_if_range b e (Option.map explode l)) in
+  check "ir-no-range" (ir false (Some { weak = false; opaque = explode "a" }) None) "";
+  check "ir-weak" (ir true (Some { weak = true; opaque = explode "a" }) (Some lmd)) "";
+  check "ir-strong" (ir true (Some { weak = false; opaque = explode "a" }) (Some lmd)) "if-range:\"a\"";
+  check "ir-date" (ir true None (Some lmd)) ("if-range:" ^ lmd);
+  check "gen-304" (shf (gen_304 (fl ["ETag", "\"a\""; "Content-Length", "5"; "Content-Type", "x"; "Vary", "y"]))) "ETag:\"a\";Vary:y";
+  let r206 ranges = let (h, b) = resp_206 false (fl ["Content-Length", "10"]) (Some (explode "text/plain")) (explode "B")
+                        (explode "0123456789") (List.map (fun (a, b) -> (z a, z b)) ranges) in shf h ^ "|" ^ implode b in
+  check "206-single" (r206 [(2, 4)]) "Content-Type:text/plain;Content-Range:bytes 2-4/10|234";
+  check "206-multi" (r206 [(0, 0); (9, 9)])
+    ("Content-Type:multipart/byteranges; boundary=B|--B\r\nContent-Type: text/plain\r\nContent-Range: bytes 0-0/10\r\n\r\n0\r\n"
+     ^ "--B\r\nContent-Type: text/plain\r\nContent-Range: bytes 9-9/10\r\n\r\n9\r\n--B--\r\n");
+  check "recombine-ok" (string_of_bool (recombine_ok (explode "bytes 0-4/10") (z 10))) "true";
+  check "recombine-bad-len" (string_of_bool (recombine_ok (explode "bytes 0-4/11") (z 10))) "false";
+  check "recombine-unit" (string_of_bool (recombine_ok (explode "items 0-4/10") (z 10))) "false";
+  let rcr pp m fs = match request_content_range pp (explode m) (fl fs) with CRIgnore -> "ignore" | CRPartialPut -> "partial" | CR400 -> "400" in
+  check "cr-get-ignored" (rcr false "GET" ["Content-Range", "bytes 0-1/2"]) "ignore";
+  check "cr-put-400" (rcr false "PUT" ["Content-Range", "bytes 0-1/2"]) "400";
   Printf.printf "%d/%d cache cases passed\n" (!n - !fails) !n;
   if !fails > 0 then exit 1
 
