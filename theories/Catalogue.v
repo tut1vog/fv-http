@@ -31,7 +31,8 @@ Inductive Point :=
 | PtNulSp (pos : Pos)           (** RFC 9110 §5.5: NUL in a field value replaced by SP *)
 | PtCtl (pos : Pos)            (** RFC 9110 §5.5: other CTL retained in a field value *)
 | PtUserinfo                    (** RFC 9110 §4.2.4: userinfo in an http(s) target accepted *)
-| PtChunkedParams.              (** RFC 9112 §7: parameters on chunked accepted *)
+| PtChunkedParams               (** RFC 9112 §7: parameters on chunked accepted *)
+| PtWsColon.                    (** RFC 9112 §5.1: whitespace before a field colon removed (responses) *)
 
 (** The RFC choice at a point.  [unit] marks a position where the RFC leaves
     no freedom: there are no field lines in the start-line, so obs-fold has
@@ -75,6 +76,7 @@ Definition view (p : Profile) (k : Point) : RfcChoice k :=
   | PtCtl PTrailer => ctl_trailer p
   | PtUserinfo => userinfo_ok p
   | PtChunkedParams => chunked_params p
+  | PtWsColon => ws_colon p
   end.
 
 Definition build (c : forall k, RfcChoice k) : Profile :=
@@ -84,12 +86,12 @@ Definition build (c : forall k, RfcChoice k) : Profile :=
             (c PtTeWithCl) (c PtClDuplicates) (c PtTeInHttp10) (c PtOtherCodings)
             (c (PtBareCr PStart)) (c (PtBareCr PFields)) (c (PtBareCr PTrailer)) (c PtBareCrChunk)
             (c (PtNulSp PFields)) (c (PtNulSp PTrailer)) (c (PtCtl PFields)) (c (PtCtl PTrailer))
-            (c PtUserinfo) (c PtChunkedParams).
+            (c PtUserinfo) (c PtChunkedParams) (c PtWsColon).
 
 (** [view] loses nothing: the record is exactly the catalogue. *)
 Theorem view_build (c : forall k, RfcChoice k) k : view (build c) k = c k.
 Proof.
-  destruct k as [pos|pos| | | | | | | |pos| |pos|pos| | ]; try reflexivity;
+  destruct k as [pos|pos| | | | | | | |pos| |pos|pos| | | ]; try reflexivity;
     destruct pos; try reflexivity.
   (* the [unit] points: both sides are the unique element of [unit] *)
   - destruct (c (PtObsFold PStart)). reflexivity.
@@ -138,13 +140,14 @@ Theorem profile_le_pointwise (p q : Profile) :
   (forall pos, nul_sp p pos = true -> nul_sp q pos = true) /\
   (forall pos, ctl_ok p pos = true -> ctl_ok q pos = true) /\
   (userinfo_ok p = true -> userinfo_ok q = true) /\
-  (chunked_params p = true -> chunked_params q = true).
+  (chunked_params p = true -> chunked_params q = true) /\
+  (ws_colon p = true -> ws_colon q = true).
 Proof.
   unfold profile_le. split.
   - intros (H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11 & H12
-            & H13 & H14 & H15 & H16 & H17 & H18 & H19 & H20 & H21 & H22).
+            & H13 & H14 & H15 & H16 & H17 & H18 & H19 & H20 & H21 & H22 & H23).
     repeat split; auto; intros pos; destruct pos; simpl; auto; discriminate.
-  - intros (HL & HF & H4 & H5 & H6 & H9 & H10 & H11 & H12 & HC & H16 & HN & HT & HU & HP).
+  - intros (HL & HF & H4 & H5 & H6 & H9 & H10 & H11 & H12 & HC & H16 & HN & HT & HU & HP & HW).
     repeat split; auto;
       [apply (HL PStart)|apply (HL PFields)|apply (HL PTrailer)
       |apply (HF PFields)|apply (HF PTrailer)

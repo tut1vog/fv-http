@@ -48,11 +48,22 @@ Section Sound.
         * destruct (first && consume_ws_lines p) eqn:F; [|discriminate].
           apply andb_true_iff in F as [-> Hc]. eapply F_ws_line; eauto.
       + destruct (split_first COLON (b :: c)) as [[n0 r]|] eqn:Es; [|discriminate].
-        destruct (matchb field_name n0) eqn:Em; [|discriminate].
-        destruct (flush p pos cur) eqn:Ef; [|discriminate].
-        apply res_map_ok in H as [fs0 [Hr ->]].
-        apply split_first_spec in Es. rewrite Es in E.
-        eapply F_field; eauto. apply matchb_spec; auto.
+        destruct (matchb field_name n0) eqn:Em.
+        * destruct (flush p pos cur) eqn:Ef; [|discriminate].
+          apply res_map_ok in H as [fs0 [Hr ->]].
+          apply split_first_spec in Es. rewrite Es in E.
+          eapply F_field; eauto. apply matchb_spec; auto.
+        * destruct (ws_colon_at p pos && ws_name_ok n0) eqn:Ww; [|discriminate].
+          apply andb_true_iff in Ww as [Wc Wn].
+          destruct (flush p pos cur) eqn:Ef; [|discriminate].
+          apply res_map_ok in H as [fs0 [Hr ->]].
+          apply split_first_spec in Es.
+          unfold ws_name_ok in Wn. rewrite !andb_true_iff in Wn. destruct Wn as [[[Wm Wne] Wf] We].
+          apply bytes_eqb_eq in We.
+          rewrite Es, <- We, <- app_assoc in E.
+          eapply (F_field_ws p pos cur first x x1 (rtrim n0) (skipn (length (rtrim n0)) n0) r); eauto.
+          -- apply matchb_spec; auto.
+          -- destruct (skipn (length (rtrim n0)) n0); [discriminate|congruence].
   Qed.
 
   Lemma reqline_exec_sound c rl : reqline_exec p c = Some rl -> ReqLine p c rl.

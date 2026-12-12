@@ -7,6 +7,9 @@ Import ListNotations.
 Lemma profile_le_lenient p : profile_le p lenient.
 Proof. repeat split; auto. Qed.
 
+Lemma profile_le_lenient_req p : ws_colon p = false -> profile_le p lenient_req.
+Proof. intros H. repeat split; auto. rewrite H. discriminate. Qed.
+
 Lemma profile_le_strict p : profile_le strict p.
 Proof. repeat split; simpl; discriminate. Qed.
 
@@ -218,6 +221,12 @@ Section Mono.
     destruct pos; simpl; auto.
   Qed.
 
+  Lemma ws_colon_at_mono pos : ws_colon_at p pos = true -> ws_colon_at q pos = true.
+  Proof.
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & H23).
+    destruct pos; simpl; auto.
+  Qed.
+
   Lemma target_ok_mono m t : target_ok p m t = true -> target_ok q m t = true.
   Proof.
     destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & H21 & _).
@@ -272,6 +281,7 @@ Section Mono.
   Proof.
     destruct Hle as (_ & _ & _ & _ & _ & H6 & _).
     induction 1 as [cur first x x' o E Hf|cur first x x1 n r o fs x' E Hn Hf _ [IH Hr]
+                   |cur first x x1 n w r o fs x' Hwc E Hn Hw Hwf Hf _ [IH Hr]
                    |x x1 b c fs x' Hc E Hb _ [IH _]|first x x1 n r b c k fs x' Hu E Hb _ [IH Hr]].
     - split; [eapply F_end; [rewrite <- (qview_nil pos); exact (pline_mono _ _ _ _ E)|exact (flush_mono _ _ _ Hf)]|].
       intros n r ->. exact (flush_crfree _ _ _ _ _ Hf).
@@ -280,6 +290,14 @@ Section Mono.
         rewrite <- (qview_crfree pos (n ++ COLON :: r)); [exact (pline_mono _ _ _ _ E)|].
         apply crfree_app. split; [exact (crfree_of _ _ crf_field_name Hn)|].
         constructor; [reflexivity|exact (Hr n r eq_refl)].
+      + intros n0 r0 ->. exact (flush_crfree _ _ _ _ _ Hf).
+    - split.
+      + eapply F_field_ws; [exact (ws_colon_at_mono pos Hwc)| |exact Hn|exact Hw|exact Hwf|exact (flush_mono _ _ _ Hf)|exact IH].
+        rewrite <- (qview_crfree pos (n ++ w ++ COLON :: r)); [exact (pline_mono _ _ _ _ E)|].
+        apply crfree_app. split; [exact (crfree_of _ _ crf_field_name Hn)|].
+        apply crfree_app. split.
+        * apply sp_htab_crfree. apply Forall_forall. intros b Hb. eapply forallb_forall in Hwf; eauto.
+        * constructor; [reflexivity|exact (Hr n r eq_refl)].
       + intros n0 r0 ->. exact (flush_crfree _ _ _ _ _ Hf).
     - split; [|discriminate]. pose proof (pline_mono _ _ _ _ E) as E'. unfold qview in E'.
       destruct (_ && _).
@@ -347,7 +365,7 @@ Section Mono.
 
   Lemma Body_mono minor fs x b tr x' f : Body p minor fs x b tr x' f -> Body q minor fs x b tr x' f.
   Proof.
-    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _ & _ & _ & _ & _ & _ & _ & _ & _ & H22).
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _ & _ & _ & _ & _ & _ & _ & _ & _ & H22 & _).
     intros H; inversion H; subst.
     - apply B_chunked; auto using Chunked_mono.
     - eapply B_length; eauto.
@@ -356,7 +374,7 @@ Section Mono.
 
   Lemma Framing_mono minor fs f : Framing p minor fs f -> Framing q minor fs f.
   Proof.
-    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _ & _ & _ & _ & _ & _ & _ & _ & _ & H22).
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _ & _ & _ & _ & _ & _ & _ & _ & _ & H22 & _).
     intros H; inversion H; subst.
     - apply FR_chunked; auto.
     - eapply FR_length; eauto.

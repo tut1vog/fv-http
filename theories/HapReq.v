@@ -359,10 +359,12 @@ Proof.
   induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH]; intros cur first fs' r' HF.
   - destruct (pline_hap_inv tlr x [] x' E (Forall_nil _)) as (e & He & ->).
     inversion HF as [cur0 first0 x0 x0' o E' Ho | cur0 first0 x0 x1' n' r'' o fs0 x0' E' Hn' Ho _
+                    | cur0 first0 x0 x1' n' w r'' o fs0 x0' _ E' Hn' _ _ Ho _
                     | x0 x1' b c fs0 x0' _ E' _ _ | first0 x0 x1' n' r'' b c k fs0 x0' _ E' _ _]; subst;
       destruct (pline_any _ _ [] e x' (Forall_nil _) He _ _ E') as [Ec Ey]; try discriminate.
     + subst. eexists. split; [eassumption|]. rewrite app_nil_r. auto.
     + destruct n'; discriminate.
+    + destruct n', w; discriminate.
   - rewrite xline_rfc in E. assert (Hn0 : matches field_name n) by exact Hn.
     apply name_iff in Hn. apply value_ok_hap in Hv.
     pose proof (fline_nocrlf n r0 (proj2 Hn) Hv) as Hnc.
@@ -370,6 +372,7 @@ Proof.
     change ((if name_kept rfc_hdev n then [(n, vtrim rfc_hdev hap_profile (hpos tlr) r0)] else []) ++ fs)
       with ([(n, vtrim rfc_hdev hap_profile (hpos tlr) r0)] ++ fs). rewrite vtrim_hap.
     inversion HF as [cur0 first0 x0 x0' o E' Ho | cur0 first0 x0 x1' n' r'' o fs0 x0' E' Hn' Ho HF'
+                    | cur0 first0 x0 x1' n' w r'' o fs0 x0' _ E' Hn' Hw Hwf Ho HF'
                     | x0 x1' b c fs0 x0' _ E' Hb _ | first0 x0 x1' n' r'' b c k fs0 x0' _ E' Hb _]; subst;
       destruct (pline_any _ _ _ e x1 Hnc He _ _ E') as [Ec Ey].
     + destruct n; discriminate.
@@ -377,6 +380,17 @@ Proof.
       destruct (IH _ _ _ _ HF') as (o' & Ho' & -> & ->). exists o. split; [exact Ho|split; [|reflexivity]].
       simpl in Ho'. rewrite (fvalue_vb q _ r0 Hv) in Ho'. destruct (matchb (frule q (hpos tlr)) r0); [|discriminate].
       injection Ho' as <-. reflexivity.
+    + exfalso. subst x1'. rewrite app_assoc in Ec.
+      assert (Hcw : Forall (fun b => colf b = true) (n' ++ w)).
+      { apply Forall_app. split; [exact (alpha_ok_sound _ _ _ colf_name Hn')|].
+        apply Forall_forall. intros b Hb. eapply forallb_forall in Hwf; [|exact Hb].
+        unfold colf. destruct (byte_eqb b COLON) eqn:Eb; [|reflexivity].
+        apply byte_eqb_eq in Eb. subst b. discriminate Hwf. }
+      destruct (colon_split _ _ _ _ Hcw (alpha_ok_sound _ _ _ colf_name Hn0) Ec) as [En _].
+      pose proof (alpha_ok_sound _ _ _ token_not_sp_htab Hn0) as Hnw. rewrite <- En in Hnw.
+      apply Forall_app in Hnw as [_ Hnw]. destruct w as [|b w]; [congruence|].
+      inversion Hnw as [|? ? Hb _]; subst. simpl in Hwf. apply andb_true_iff in Hwf as [Hb' _].
+      unfold not_sp_htab in Hb. rewrite Hb' in Hb. discriminate.
     + rewrite (name_head_not_ws n r0 b c Hn0 Ec) in Hb. discriminate.
     + rewrite (name_head_not_ws n r0 b c Hn0 Ec) in Hb. discriminate.
 Qed.
@@ -767,8 +781,8 @@ Theorem connect_body_agrees :
   (forall p rq rest c, Req p w_connect rq rest c -> rest = s2b "X").
 Proof.
   assert (A : exists rq c, Req lenient w_connect rq (s2b "X") c /\ req_body rq = []).
-  { pose proof (spec_sound lenient w_connect) as H. unfold Allowed in H.
-    destruct (spec lenient w_connect) as [rq rest c| |] eqn:E; vm_compute in E; try discriminate.
+  { destruct (spec lenient w_connect) as [rq rest c| |] eqn:E; vm_compute in E; try discriminate.
+    pose proof (spec_accept lenient w_connect _ _ _ E) as H.
     injection E as Er Erest Ec. subst rest. exists rq, c. split; [exact H|]. rewrite <- Er. vm_compute. reflexivity. }
   split; [vm_compute; auto|split; [exact A|]].
   intros p rq rest c H. destruct A as (rq' & c' & H' & _).

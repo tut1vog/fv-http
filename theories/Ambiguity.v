@@ -32,14 +32,17 @@ Import ListNotations.
 
 Theorem allowed_accept_iff x r rest close :
   Allowed x (OAccept r rest close) <->
-  exists p, RfcProfile p /\ Req p x r rest close.
+  exists p, RfcProfile p /\ ws_colon p = false /\ Req p x r rest close.
 Proof.
   split.
-  - intros H. exists lenient. split; [apply every_profile_rfc|exact H].
-  - intros [p [_ H]]. apply (Req_mono p lenient (profile_le_lenient p) _ _ _ _ H).
+  - intros H. exists lenient_req. split; [apply every_profile_rfc|split; [reflexivity|exact H]].
+  - intros [p [_ [Hw H]]]. apply (Req_mono p lenient_req (profile_le_lenient_req p Hw) _ _ _ _ H).
 Qed.
 
-(** The witness above is [lenient], so the equivalence alone says little.
+(** [ws_colon] is a response-only choice: RFC 9112 §5.1 requires a server
+    to reject whitespace before a request field's colon.
+
+    The witness above is [lenient_req], so the equivalence alone says little.
     Its content is that [Allowed] introduces no leniency that no profile
     has: together with [Mono.Req_mono] (every profile is below [lenient])
     and [Main.spec_sound], the accept branch of the RFC relation and the
