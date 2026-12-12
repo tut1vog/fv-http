@@ -49,8 +49,21 @@ let cases = [
     "ACCEPT GET / 1.0 [] body=\"\" tr=[] rest=\"\" close=true";
   "two-hosts", s, "GET / HTTP/1.1\r\nHost: a\r\nhost: b\r\n\r\n", "REJECT 400";
   "version-2", s, "GET / HTTP/2.0\r\nHost: a\r\n\r\n", "REJECT 505";
-  "ows-trim", s, "GET / HTTP/1.1\r\nHost: \t a b \r\n\r\n",
-    "ACCEPT GET / 1.1 [Host=a b] body=\"\" tr=[] rest=\"\" close=false";
+  "ows-trim", s, "GET / HTTP/1.1\r\nHost: \t a \r\nX: \t b c \r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a;X=b c] body=\"\" tr=[] rest=\"\" close=false";
+  (* Host value syntax: Host = uri-host [ ":" port ] (RFC 9110 §7.2, RFC 9112 §3.2) *)
+  "host-inner-space", l, "GET / HTTP/1.1\r\nHost: a b\r\n\r\n", "REJECT 400";
+  "host-port", s, "GET / HTTP/1.1\r\nHost: a.example:8080\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a.example:8080] body=\"\" tr=[] rest=\"\" close=false";
+  "host-empty-port", s, "GET / HTTP/1.1\r\nHost: a:\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a:] body=\"\" tr=[] rest=\"\" close=false";
+  "host-ipv6", s, "GET / HTTP/1.1\r\nHost: [::1]:80\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=[::1]:80] body=\"\" tr=[] rest=\"\" close=false";
+  "host-empty-value", s, "GET / HTTP/1.1\r\nHost:\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=] body=\"\" tr=[] rest=\"\" close=false";
+  "host-obs-text", l, "GET / HTTP/1.1\r\nHost: a\xae\r\n\r\n", "REJECT 400";
+  "host-userinfo", l, "GET / HTTP/1.1\r\nHost: u@a\r\n\r\n", "REJECT 400";
+  "host-two-ports", l, "GET / HTTP/1.1\r\nHost: a:1:2\r\n\r\n", "REJECT 400";
   "space-before-colon", l, "GET / HTTP/1.1\r\nHost : a\r\n\r\n", "REJECT 400";
   "connection-close", s, "GET / HTTP/1.1\r\nHost: a\r\nConnection: Close\r\n\r\n",
     "ACCEPT GET / 1.1 [Host=a;Connection=Close] body=\"\" tr=[] rest=\"\" close=true";
