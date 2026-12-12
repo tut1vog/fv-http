@@ -351,7 +351,7 @@ Proof.
   change (filter (fun f => negb (hop (conn_options (req_fields r)) (lower (fst f)))) (req_fields r))
     with (kept (conn_options (req_fields r)) (req_fields r)).
   rewrite field_values_kept_gen, hop_cc by exact H.
-  replace (field_values s_cache_control [(s_via, [x31; x2e; x31; SP] ++ ps)]) with (@nil bytes) by reflexivity.
+  replace (field_values s_cache_control [(s_via, via_value (req_version r) ps)]) with (@nil bytes) by reflexivity.
   destruct (is_nil (req_body r)); [|replace (field_values s_cache_control [(s_Content_Length, dec (length (req_body r)))]) with (@nil bytes) by reflexivity];
     rewrite !app_nil_r; reflexivity.
 Qed.
@@ -372,7 +372,7 @@ Theorem rfwd_keeps_cache_control ps m r :
 Proof.
   intros H. unfold rfwd_fields. rewrite !Cache.field_values_app.
   rewrite field_values_kept_gen, hop_cc by exact H.
-  replace (field_values s_cache_control [(s_via, [x31; x2e; x31; SP] ++ ps)]) with (@nil bytes) by reflexivity.
+  replace (field_values s_cache_control [(s_via, via_value (rsp_version r) ps)]) with (@nil bytes) by reflexivity.
   destruct (bodiless m (rsp_status r)); [destruct (no_cl m (rsp_status r))|].
   - rewrite !app_nil_r. reflexivity.
   - replace (field_values s_cache_control (filter (fun f => bytes_eqb (lower (fst f)) s_content_length) (rsp_fields r)))
