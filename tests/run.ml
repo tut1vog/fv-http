@@ -340,6 +340,29 @@ let () =
   Printf.printf "%d/%d forwarding cases passed\n" (List.length forward_cases - !fails) (List.length forward_cases);
   if !fails > 0 then exit 1
 
+let client_cases = [
+  "client-host-matches", "GET http://a/ HTTP/1.1\r\nHost: a\r\n\r\n", true;
+  "client-host-mismatch", "GET http://a/ HTTP/1.1\r\nHost: b\r\n\r\n", false;
+  "client-te-chunked", "GET / HTTP/1.1\r\nHost: a\r\nConnection: TE\r\nTE: chunked\r\n\r\n", false;
+  "client-te-without-option", "GET / HTTP/1.1\r\nHost: a\r\nTE: trailers\r\n\r\n", false;
+  "client-te-with-option", "GET / HTTP/1.1\r\nHost: a\r\nConnection: TE\r\nTE: trailers\r\n\r\n", true;
+  "client-trace-content", "TRACE / HTTP/1.1\r\nHost: a\r\nContent-Length: 1\r\n\r\nx", false;
+  "client-expect-no-content", "GET / HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\n\r\n", false;
+  "client-expect-content", "POST / HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\nContent-Length: 1\r\n\r\nx", true;
+]
+
+let () =
+  let fails = ref 0 in
+  List.iter (fun (name, input, expected) ->
+      match spec strict (explode input) with
+      | OAccept (r, _, _) ->
+          let got = client_ok r in
+          if got <> expected then begin
+            incr fails; Printf.printf "FAIL %s: expected %b\n" name expected end
+      | o -> incr fails; Printf.printf "FAIL %s: %s\n" name (show o)) client_cases;
+  Printf.printf "%d/%d client cases passed\n" (List.length client_cases - !fails) (List.length client_cases);
+  if !fails > 0 then exit 1
+
 let mkr st reason fields body =
   { rsp_version = (Z.one, Z.one); rsp_status = Z.of_int st; rsp_reason = explode reason;
     rsp_fields = List.map (fun (n, v) -> (explode n, explode v)) fields;
