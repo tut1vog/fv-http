@@ -20,12 +20,12 @@ Definition res_map {A B} (f : A -> B) (r : res A) : res B :=
   | OutOfFuel => OutOfFuel
   end.
 
-Fixpoint fields_loop (p : Profile) (fuel : nat) (cur : option (bytes * bytes)) (first : bool)
-         (x : bytes) : res (list field) :=
+Fixpoint fields_loop (p : Profile) (pos : Pos) (fuel : nat) (cur : option (bytes * bytes))
+         (first : bool) (x : bytes) : res (list field) :=
   match fuel with
   | 0 => OutOfFuel
   | S fuel' =>
-      match next_line (bare_lf p) x with
+      match next_line (bare_lf p pos) x with
       | LMore => More
       | LBad => Err 400
       | LOk [] x1 =>
@@ -34,10 +34,11 @@ Fixpoint fields_loop (p : Profile) (fuel : nat) (cur : option (bytes * bytes)) (
           if is_sp_htab b then
             match cur with
             | None =>
-                if first && consume_ws_lines p then fields_loop p fuel' None true x1 else Err 400
+                if first && consume_ws_lines p then fields_loop p pos fuel' None true x1
+                else Err 400
             | Some (n, r) =>
-                if unfold_obs_fold p
-                then fields_loop p fuel' (Some (n, rtrim r ++ [SP] ++ ltrim (b :: c))) false x1
+                if unfold_obs_fold p pos
+                then fields_loop p pos fuel' (Some (n, rtrim r ++ [SP] ++ ltrim (b :: c))) false x1
                 else Err 400
             end
           else
@@ -45,7 +46,8 @@ Fixpoint fields_loop (p : Profile) (fuel : nat) (cur : option (bytes * bytes)) (
             | Some (n, r) =>
                 if matchb field_name n then
                   match flush cur with
-                  | Some o => res_map (fun fs => o ++ fs) (fields_loop p fuel' (Some (n, r)) false x1)
+                  | Some o =>
+                      res_map (fun fs => o ++ fs) (fields_loop p pos fuel' (Some (n, r)) false x1)
                   | None => Err 400
                   end
                 else Err 400
@@ -74,13 +76,13 @@ Fixpoint head_loop (p : Profile) (fuel : nat) (x : bytes) : res (reqline * list 
   match fuel with
   | 0 => OutOfFuel
   | S fuel' =>
-      match next_line (bare_lf p) x with
+      match next_line (bare_lf p PStart) x with
       | LMore => More
       | LBad => Err 400
       | LOk [] x1 => if skip_leading_empty p then head_loop p fuel' x1 else Err 400
       | LOk c x1 =>
           match reqline_exec p c with
-          | Some rl => res_map (fun fs => (rl, fs)) (fields_loop p fuel' None true x1)
+          | Some rl => res_map (fun fs => (rl, fs)) (fields_loop p PFields fuel' None true x1)
           | None => Err 400
           end
       end
@@ -98,7 +100,7 @@ Fixpoint chunk_loop (p : Profile) (fuel : nat) (x : bytes) : res (bytes * list f
           if negb (matchb chunk_size hs && matchb chunk_ext ext) then Err 400
           else if hex_value hs =? 0 then
             if matchb zeros hs
-            then res_map (fun tr => ([], tr)) (fields_loop p fuel' None false x1)
+            then res_map (fun tr => ([], tr)) (fields_loop p PTrailer fuel' None false x1)
             else Err 400
           else
             let n := hex_value hs in

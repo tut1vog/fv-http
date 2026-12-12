@@ -38,7 +38,8 @@ Lemma Forall_negb' P (u : bytes) :
   Forall (fun b => P b = true) u -> Forall (fun b => negb (P b) = false) u.
 Proof. apply Forall_impl. intros b H. rewrite H. reflexivity. Qed.
 
-Lemma Fields_length p cur first x fs x' : Fields p cur first x fs x' -> length x' < length x.
+Lemma Fields_length p pos cur first x fs x' :
+  Fields p pos cur first x fs x' -> length x' < length x.
 Proof.
   induction 1;
     match goal with E : next_line _ _ = LOk _ _ |- _ => pose proof (next_line_length _ _ _ _ E) end;
@@ -49,14 +50,15 @@ Lemma Head_length p x rl fs x' : Head p x rl fs x' -> length x' < length x.
 Proof.
   induction 1 as [x x1 rl fs x' _ E _ IH|x c x1 rl fs x' E _ HF].
   - pose proof (next_line_length _ _ _ _ E). lia.
-  - pose proof (next_line_length _ _ _ _ E). pose proof (Fields_length _ _ _ _ _ _ HF). lia.
+  - pose proof (next_line_length _ _ _ _ E). pose proof (Fields_length _ _ _ _ _ _ _ HF). lia.
 Qed.
 
 Section Complete.
   Variable p : Profile.
 
-  Lemma fields_loop_complete cur first x fs x' :
-    Fields p cur first x fs x' -> forall n, length x < n -> fields_loop p n cur first x = Ok fs x'.
+  Lemma fields_loop_complete pos cur first x fs x' :
+    Fields p pos cur first x fs x' ->
+    forall n, length x < n -> fields_loop p pos n cur first x = Ok fs x'.
   Proof.
     induction 1 as [cur first x x' o E Ef
                    |cur first x x1 n0 r o fs x' E Hn Ef HF IH
@@ -158,7 +160,7 @@ Section Complete.
     - rewrite Sk. apply IH. lia.
     - pose proof (ReqLine_nonempty _ _ Hr). destruct c as [|b c]; [congruence|].
       rewrite (reqline_exec_complete _ _ Hr).
-      rewrite (fields_loop_complete _ _ _ _ _ HF n); [reflexivity|lia].
+      rewrite (fields_loop_complete _ _ _ _ _ _ HF n); [reflexivity|lia].
   Qed.
 
   Lemma chunk_loop_complete x d tr x' :
@@ -180,7 +182,7 @@ Section Complete.
       2:{ eapply Forall_impl; [|exact (alpha_ok_sound _ _ _ zeros_zero Hz)].
           intros b Hb. apply byte_eqb_eq. exact Hb. }
       simpl. apply matchb_spec in Hz. rewrite Hz.
-      rewrite (fields_loop_complete _ _ _ _ _ HF n); [reflexivity|lia].
+      rewrite (fields_loop_complete _ _ _ _ _ _ HF n); [reflexivity|lia].
     - destruct (plus_charclass _ _ hexdig_cc Hh) as [_ Fh].
       rewrite span_take; [|exact Fh|].
       2:{ destruct ext as [|b ext]; [exact I|]. pose proof (first_ok_sound _ _ _ _ chunk_ext_first He).

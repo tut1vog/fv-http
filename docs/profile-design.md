@@ -144,22 +144,39 @@ Definition Ambiguous (x : bytes) := exists p q,
 
 诚实的两条限制：
 
-- **局部性引理本身要证。** 它是这整套设计里最重的一个证明，也是最可能不成立的一个：如果某些决策点会联动（比如行结束的选择影响 obs-fold 的解释），点集 K 就会变大。应该先在现有的 9 个开关上证它，再决定是否往下走。
+- **局部性引理本身要证。** 它是这整套设计里最重的一个证明，也是最可能不成立的一个：如果某些决策点会联动（比如行结束的选择影响 obs-fold 的解释），点集 K 就会变大。它的用处要等偏差进入 schema 之后才体现出来，因为 `req_unique` 已经说明当前片段里没有 RFC 层反例可搜。
 - **H2/H3 的 W 层没有字节级歧义，但 T 层的搜索空间不小。** 从 H2 的字段列表到 H1 字节流的翻译涉及字段名、字段值、伪头、CL 一致性等多个决策点，这里的搜索要靠对抽象报文（而不是字节流）做穷尽，可行性要到 H2 那一步才知道。
+
+## 已经证明的部分（M3 第 1、2 步）
+
+决策点按位置拆分已经落地，完备性按上面的第 2 步证了，结论比预期的强也比预期的窄，两边都要说清楚。
+
+| 结果 | Rocq | 含义 |
+| --- | --- | --- |
+| 目录与记录互转 | `Catalogue.view_build`、`build_view`、`view_inj` | `Profile` 记录与带类型的决策点目录是同一份数据；证明和抽取继续用记录，查询和后续版本扩展目录 |
+| 逐点序 | `Catalogue.profile_le_pointwise` | `profile_le` 等价于目录上的逐点序，`Mono.v` 的单调性就是沿这个序 |
+| 接受分支完备 | `Ambiguity.allowed_accept_iff` | `Allowed x (OAccept …) ↔ ∃ p, RfcProfile p ∧ Req p x …`，即 `spec_sound` 的反方向 |
+| 边界唯一 | `Ambiguity.req_unique`、`no_rfc_framing_ambiguity` | 同一段输入上，任何两个 profile 接受时切出的请求和剩余字节都相同 |
+| 拒绝分支不完备 | `Ambiguity.allowed_reject_not_complete` | `Allowed [LF] (OReject 403)` 成立，但没有 profile 产生 403 |
+
+两条要点：
+
+- **完备性只在接受分支成立。** 拒绝与等待分支上 `Allowed` 严格更宽，原因不是 RFC 覆盖面不够，而是已知近似第 7 条（`ONeedMore` 没有活性要求）和第 8 条（允许任意 4xx/5xx）。拒绝分支的反例已证；等待分支的反例要运行 `spec`，Rocq 里直接 `vm_compute` 会耗尽内存，所以记在 `docs/differential.md` 作为抽取层证据：对 `GET / HTTP/1.1\nHost: a\n\n`，4096 个 profile 里 1024 个接受、3072 个回 400，没有一个等待。
+- **在已形式化的片段里，RFC 没有留下分帧歧义。** `req_unique` 的证明很短：单调性把任意 profile 的接受提升到 `lenient`，`spec_complete` 再把它变成 `spec lenient x` 的值，而 `spec` 是函数，所以边界唯一。于是本来计划的「对每个影响边界的决策点给出 `Ambiguous` 见证」在这个片段里**一个也不存在**：12 个决策点上的分歧全部是「一方接受、一方拒绝」，外加 `te_with_cl`、`te_in_http10` 带来的强制关闭。换句话说，这个片段内的走私必须用到 RFC 之外的偏差，不能只用 RFC 允许的选择拼出来。
+- 这条结论的边界也要讲明：它只覆盖当前片段，而且是单个请求的层面。request-target、Host 值语法、代理与响应方向都还没形式化，H2/H3 的翻译层更没有；`Ambiguous` 很可能在扩大范围之后才出现，尤其是在 T 层。流级别（一条连接上多个请求）的对应结论还没证。
 
 ## 落地顺序
 
-建议先在现有的 9 个开关上把新 schema 和局部性引理跑通，再扩到完整 HTTP/1.1，最后才是 H2/H3；因为局部性引理如果不成立，后面的搜索部分都要重新设计。
+第 1、2 步已经完成（见上一节）。接下来先把边界唯一性提升到流级别，再扩到完整 HTTP/1.1，最后才是 H2/H3。
 
-1. **重构 Profile 为决策点目录**，把现有 9 个开关映射过去，把 `LineEnd`、`ObsFold`、`FieldCtl` 按位置拆开（这一步就能解释 M2 里 nginx 那几个单一 profile 解释不了的载荷）。保持现有四条主定理全部封闭。
-2. **证 `Allowed = ⋃ p ∈ RfcProfile, Sem p`**，即现有 `spec_sound` 的反方向。没有这条，「profile 上找到的分歧就是 RFC 的漏洞」这句话是没有依据的。
-3. **证局部性引理**，并把 `stream`、`Agree`、`Ambiguous` 写出来。对每个影响边界的决策点给出 `Ambiguous` 见证（这是 M3 的核心产出）。
+1. ~~**重构 Profile 为决策点目录**~~，已完成：`LineEnd` 与 `ObsFold` 按位置拆开，12 个决策点，四条主定理照旧封闭。`FieldCtl`（字段值 CTL）还没进目录，等收紧字段值语法时一起加。
+2. ~~**证 `Allowed = ⋃ p ∈ RfcProfile, Sem p`**~~，已完成（接受分支），见上一节。
+3. **把 `stream`、`Agree` 写出来，并把边界唯一性提升到流级别**：一条连接上多个请求时，两个 RFC 内 profile 的请求序列互为前缀。这一步之后再证局部性引理——`req_unique` 已经说明在当前片段里没有 RFC 层反例，所以局部性引理的用处要等偏差进入 schema 之后才体现出来。
 4. **扩到完整 HTTP/1.1**：收紧 request-target（四种形式）、Host 值语法、transfer-parameter 的 quoted-string，即 `traceability.md` 已知近似表里的第 1、2、5 条。
 5. **nginx 的精化证明**，按上一节的流程从 chunk 状态机开始（它最小，且已知有两条偏差）。
 6. **H2/H3** 按跨版本分层那一节加入，先 T 层（代理翻译），再 F 层（HPACK/QPACK）。
 
 ## 待确认的选择
 
-- **第 2 步的完备性要不要现在证。** 它是「RFC 漏洞」这个说法的全部分量，但当前设计文档把它列为「不作为第一阶段目标」。建议现在证，因为按位置拆分之后 `Allowed` 和 `Sem` 的结构几乎一致，此时代价最低。
 - **`Opaque` 要不要进 schema。** 它让 schema 能表达任意实现，代价是带 `Opaque` 的 profile 退出搜索。建议保留，并在 CI 里统计还有多少个 `Opaque`，把它当作欠债指标。
 - **差分测试的定位。** 不再用于发现偏差。现有的 `diff/` 和 Garden 接入建议保留为回归套件（保证规范改动不倒退）和复现工具（把证明中得到的最小见证跑在真实服务器上），不再做 fuzz。

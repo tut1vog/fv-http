@@ -34,16 +34,16 @@ Proof. apply charclass_star_of. Qed.
 Section Sound.
   Variable p : Profile.
 
-  Lemma fields_loop_sound n : forall cur first x fs x',
-    fields_loop p n cur first x = Ok fs x' -> Fields p cur first x fs x'.
+  Lemma fields_loop_sound pos n : forall cur first x fs x',
+    fields_loop p pos n cur first x = Ok fs x' -> Fields p pos cur first x fs x'.
   Proof.
     induction n as [|n IH]; intros cur first x fs x' H; cbn [fields_loop] in H; [discriminate|].
-    destruct (next_line (bare_lf p) x) as [c x1| |] eqn:E; try discriminate.
+    destruct (next_line (bare_lf p pos) x) as [c x1| |] eqn:E; try discriminate.
     destruct c as [|b c].
     - destruct (flush cur) eqn:Ef; inversion H; subst. eapply F_end; eauto.
     - destruct (is_sp_htab b) eqn:Ews.
       + destruct cur as [[n0 r]|].
-        * destruct (unfold_obs_fold p) eqn:U; [|discriminate].
+        * destruct (unfold_obs_fold p pos) eqn:U; [|discriminate].
           eapply F_obs_fold; eauto.
         * destruct (first && consume_ws_lines p) eqn:F; [|discriminate].
           apply andb_true_iff in F as [-> Hc]. eapply F_ws_line; eauto.
@@ -85,7 +85,7 @@ Section Sound.
     head_loop p n x = Ok (rl, fs) x' -> Head p x rl fs x'.
   Proof.
     induction n as [|n IH]; intros x rl fs x' H; cbn [head_loop] in H; [discriminate|].
-    destruct (next_line (bare_lf p) x) as [c x1| |] eqn:E; try discriminate.
+    destruct (next_line (bare_lf p PStart) x) as [c x1| |] eqn:E; try discriminate.
     destruct c as [|b c].
     - destruct (skip_leading_empty p) eqn:Sk; [|discriminate]. eapply H_skip_empty; eauto.
     - destruct (reqline_exec p (b :: c)) as [rl0|] eqn:R; [|discriminate].

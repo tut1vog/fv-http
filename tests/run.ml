@@ -18,10 +18,20 @@ let show = function
   | OReject s -> Printf.sprintf "REJECT %d" (Z.to_int s)
   | ONeedMore -> "MORE"
 
-let with_ ?(bare_lf=false) ?(skip_leading_empty=false) ?(lenient_request_line=false)
-    ?(consume_ws_lines=false) ?(unfold_obs_fold=false) ?(te_with_cl=false)
-    ?(cl_duplicates=false) ?(te_in_http10=false) ?(other_codings=false) () =
-  { bare_lf; skip_leading_empty; lenient_request_line; consume_ws_lines; unfold_obs_fold;
+(* [bare_lf] and [unfold_obs_fold] set every position at once; a per-position
+   argument overrides that position only. *)
+let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
+    ?(skip_leading_empty=false) ?(lenient_request_line=false) ?(consume_ws_lines=false)
+    ?(unfold_obs_fold=false) ?unfold_obs_fold_fields ?unfold_obs_fold_trailer
+    ?(te_with_cl=false) ?(cl_duplicates=false) ?(te_in_http10=false)
+    ?(other_codings=false) () =
+  let o d = function Some b -> b | None -> d in
+  { bare_lf_start = o bare_lf bare_lf_start;
+    bare_lf_fields = o bare_lf bare_lf_fields;
+    bare_lf_trailer = o bare_lf bare_lf_trailer;
+    skip_leading_empty; lenient_request_line; consume_ws_lines;
+    unfold_obs_fold_fields = o unfold_obs_fold unfold_obs_fold_fields;
+    unfold_obs_fold_trailer = o unfold_obs_fold unfold_obs_fold_trailer;
     te_with_cl; cl_duplicates; te_in_http10; other_codings }
 
 let s = strict
@@ -78,6 +88,23 @@ let cases = [
   "bare-lf-strict", s, "GET / HTTP/1.1\nHost: a\n\n", "REJECT 400";
   "bare-lf-lenient", with_ ~bare_lf:true (), "GET / HTTP/1.1\nHost: a\r\n\n",
     "ACCEPT GET / 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  (* per-position decision points: nginx accepts a bare LF in the request line
+     and the field section but not at the end of a trailer section *)
+  "bare-lf-nginx-head", with_ ~bare_lf_start:true ~bare_lf_fields:true (),
+    "GET / HTTP/1.1\nHost: a\n\n",
+    "ACCEPT GET / 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "bare-lf-nginx-trailer", with_ ~bare_lf_start:true ~bare_lf_fields:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\n",
+    "REJECT 400";
+  "bare-lf-trailer-on", with_ ~bare_lf:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\n",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked] body=\"\" tr=[] rest=\"\" close=false";
+  "obs-fold-trailer-only", with_ ~unfold_obs_fold_trailer:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nT: b\r\n c\r\n\r\n",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked] body=\"\" tr=[T=b c] rest=\"\" close=false";
+  "obs-fold-fields-not-trailer", with_ ~unfold_obs_fold_fields:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nT: b\r\n c\r\n\r\n",
+    "REJECT 400";
   "leading-crlf-strict", s, "\r\nGET / HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
   "leading-crlf-lenient", with_ ~skip_leading_empty:true (), "\r\n\r\nGET / HTTP/1.1\r\nHost: a\r\n\r\n",
     "ACCEPT GET / 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";

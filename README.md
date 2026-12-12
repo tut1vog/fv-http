@@ -11,11 +11,13 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Bytes.v` | 字节串与辅助函数（行切分、trim、分割） |
 | `theories/Abnf.v` | L0：ABNF 深嵌入 `rule`、语义 `matches`、判定过程 `matchb` 及其可靠性与完备性 |
 | `theories/Grammar.v` | RFC 5234 / 9110 / 9112 的 ABNF 规则转写 |
-| `theories/Spec.v` | `Profile`（具名自由点）、`Req p`（L1–L3 关系）、`Allowed`（RFC 层非确定关系） |
+| `theories/Spec.v` | `Pos`（报文位置）、`Profile`（12 个按位置索引的决策点）、`Req p`（L1–L3 关系）、`Allowed`（RFC 层非确定关系） |
 | `theories/Exec.v` | 可执行层 `spec p`（固定 Profile 的确定性解析器） |
 | `theories/Mono.v` | `Req` 对 Profile 单调 |
 | `theories/Sound.v` / `Complete.v` | 可执行层相对 `Req p` 的可靠性与完备性 |
 | `theories/Prefix.v` | 前缀单调性 |
+| `theories/Catalogue.v` | 决策点目录 `Point`、`RfcChoice`，与 `Profile` 记录互转 |
+| `theories/Ambiguity.v` | 接受分支的完备性、边界唯一性、拒绝分支的宽松性反例 |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
@@ -32,12 +34,26 @@ Theorem spec_prefix_accept : forall p x y r rest close,
   spec p x = OAccept r rest close -> spec p (x ++ y) = OAccept r (rest ++ y) close.
 Theorem spec_prefix_reject : forall p x y s,
   spec p x = OReject s -> spec p (x ++ y) = OReject s.
+
+(* 接受分支上，Allowed 恰好是所有 profile 的并 *)
+Theorem allowed_accept_iff : forall x r rest close,
+  Allowed x (OAccept r rest close) <-> exists p, RfcProfile p /\ Req p x r rest close.
+
+(* 同一输入上，任何两个 profile 接受时切出的边界相同 *)
+Theorem req_unique : forall p q x r1 rest1 c1 r2 rest2 c2,
+  Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> r1 = r2 /\ rest1 = rest2.
+
+(* 拒绝分支上 Allowed 严格更宽：403 被允许，但没有 profile 会产生 *)
+Theorem allowed_reject_not_complete :
+  Allowed [LF] (OReject 403) /\ ~ exists p, RfcProfile p /\ spec p [LF] = OReject 403.
 ```
+
+`req_unique` 的含义：在已形式化的片段里，RFC 没有留下分帧歧义。两个 RFC 内 profile 的分歧一定是「一方接受、一方拒绝」，不会是同一段字节被切成不同的请求。要构造走私，必须用到 RFC 之外的偏差。
 
 `Allowed x o` 的含义：
 
 - `OAccept`：存在某种 RFC 允许的宽松选择，使输入切出这条请求。
-- `OReject`：输入的任何延长都不是严格合法的请求。
+- `OReject`：输入的任何延长都不是严格合法的请求。状态码只要求落在 4xx/5xx（见已知近似第 8 条）。
 - `ONeedMore`：输入中还没有完整的严格合法请求。
 
 ## 构建
