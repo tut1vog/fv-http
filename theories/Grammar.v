@@ -168,6 +168,9 @@ Definition origin_form : rule := RSeq absolute_path (ROpt (RSeq (RChar x3f) quer
 Definition absolute_form : rule := absolute_URI.
 (** authority-form = uri-host ":" port *)
 Definition authority_form : rule := RSeq uri_host (RSeq (RChar x3a) port).
+(** RFC 9110 §9.3.6: "There is no default port"; a server MUST reject a
+    CONNECT request that targets an empty or invalid port number. *)
+Definition connect_authority : rule := RSeq uri_host (RSeq (RChar x3a) (RPlus DIGIT)).
 (** Host = uri-host [ ":" port ] (RFC 9110 §7.2) *)
 Definition host_value : rule := RSeq uri_host (ROpt (RSeq (RChar x3a) port)).
 (** A non-empty host: an http or https URI MUST NOT have an empty host
