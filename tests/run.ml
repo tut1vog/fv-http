@@ -296,14 +296,22 @@ let show_exchange = function
   | Err _ -> "REJECT"
   | More | OutOfFuel -> "MORE"
 
+(* A method written "GET+U" stands for a request that offered Upgrade. *)
+let method_up m = match String.index_opt m '+' with
+  | Some i -> (explode (String.sub m 0 i), true)
+  | None -> (explode m, false)
+
 let exchange_cases = [
   "xchg-final", "GET", false, rs, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\nX", "OK [200] rest=\"X\" keep";
   "xchg-100-200", "POST", false, rs,
     "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 103 Early Hints\r\nLink: </a>\r\n\r\nHTTP/1.1 201 Created\r\nContent-Length: 1\r\n\r\nzY",
     "OK [100;103;201] rest=\"Y\" keep";
   "xchg-100-pending", "POST", false, rs, "HTTP/1.1 100 Continue\r\n\r\n", "MORE";
-  "xchg-101", "GET", false, rs, "HTTP/1.1 101 Switching Protocols\r\n\r\nHTTP/1.1 200 OK\r\n\r\n",
+  "xchg-101", "GET+U", false, rs, "HTTP/1.1 101 Switching Protocols\r\n\r\nHTTP/1.1 200 OK\r\n\r\n",
     "OK [101] rest=\"HTTP/1.1 200 OK\\r\\n\\r\\n\" tunnel";
+  (* RFC 9110 §15.2: an unexpected 101 (no Upgrade offered) is ignored *)
+  "xchg-101-unexpected", "GET", false, rs, "HTTP/1.1 101 OK\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhiX",
+    "OK [101;200] rest=\"X\" keep";
   "xchg-bad-after-100", "GET", false, rs, "HTTP/1.1 100 Continue\r\n\r\nHTTP/9 200\r\n\r\n", "REJECT";
 ]
 
@@ -327,6 +335,10 @@ let rstream_cases = [
     "[200] close=\"HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\n\\r\\n\"";
   "rs-interim", ["POST"; "GET"], false, rs, "HTTP/1.1 100 Continue\r\n\r\n" ^ ok0 ^ ok0, "[100,200;200] extra=\"\"";
   "rs-wait", ["GET"; "GET"], false, rs, ok0, "[200] wait";
+  (* RFC 9112 §9.2: CRLF between responses is discarded *)
+  "rs-crlf-before", ["GET"], false, rs, "\r\n" ^ ok0, "[200] extra=\"\"";
+  "rs-crlf-between", ["GET"; "GET"], false, rs, ok0 ^ "\r\n\r\n" ^ ok0, "[200;200] extra=\"\"";
+  "rs-101-upgrade", ["GET+U"], false, rs, "HTTP/1.1 101 OK\r\n\r\nhi", "[101] tunnel=\"hi\"";
 ]
 
 (* Forwarding (RFC 9110 §7.6): the front end parses with [front], forwards,
@@ -705,7 +717,7 @@ let () =
       let got = match spec strict (explode input) with
         | OAccept (q, _, _) ->
             if server_ok q rs then
-              show_exchange (spec_exchange rl false q.req_method (List.concat_map rser rs @ explode "NEXT"))
+              show_exchange (spec_exchange rl false (offers_upgrade q) q.req_method (List.concat_map rser rs @ explode "NEXT"))
             else "REFUSED"
         | o -> "REQUEST " ^ show o in
       if got <> expected then begin
@@ -776,7 +788,7 @@ let () =
 let () =
   let fails = ref 0 in
   List.iter (fun (name, ms, eof, p, input, expected) ->
-      let got = show_rstream (rstream p eof (List.map explode ms) (explode input)) in
+      let got = show_rstream (rstream p eof (List.map method_up ms) (explode input)) in
       if got <> expected then begin
         incr fails;
         Printf.printf "FAIL %s\n  expected: %s\n  got:      %s\n" name expected got
@@ -787,7 +799,7 @@ let () =
 let () =
   let fails = ref 0 in
   List.iter (fun (name, m, eof, p, input, expected) ->
-      let got = show_exchange (spec_exchange p eof (explode m) (explode input)) in
+      let got = show_exchange (let (m, up) = method_up m in spec_exchange p eof up m (explode input)) in
       if got <> expected then begin
         incr fails;
         Printf.printf "FAIL %s\n  expected: %s\n  got:      %s\n" name expected got
