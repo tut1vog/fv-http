@@ -18,7 +18,7 @@
 | RFC 9112 §3 | request-line = method SP request-target SP HTTP-version | `Spec.RL_strict` | |
 | RFC 9112 §3.2，RFC 9110 §4.1，RFC 3986 §3 | request-target = origin-form / absolute-form / authority-form / asterisk-form，含 URI 的 scheme、authority（userinfo、IPv4、IPv6、IPvFuture、reg-name、port）、path、query | `Grammar.request_target`、`origin_form`、`absolute_URI`、`authority_form`、`IPv6address` 等 | |
 | RFC 9112 §3 | MAY 按空白分词（SP/HTAB/VT/FF/裸 CR） | `Spec.RL_lenient` | `lenient_request_line` |
-| RFC 9112 §3.2 | HTTP/1.1 恰好一个 Host；多于一个总是无效 | `Spec.host_ok` | |
+| RFC 9112 §3.2，RFC 9110 §7.2 | HTTP/1.1 恰好一个 Host；多于一个总是无效；Host 值必须是 `uri-host [ ":" port ]`，否则 MUST 回 400 | `Spec.host_ok`、`Grammar.host_value` | |
 | RFC 9112 §5 | field-line = field-name ":" OWS field-value OWS；冒号前不得有空白 | `Spec.F_field`, `Grammar.field_line_rest` | |
 | RFC 9112 §5.2 | obs-fold：MUST 拒绝或替换为 SP | `Spec.F_obs_fold` | `unfold_obs_fold _ PFields` / `PTrailer`（按位置拆成两个决策点） |
 | RFC 9112 §6.1 | chunked 必须是最后一个编码，否则 400 | `Spec.B_chunked`（`last … = chunked`） | |
@@ -41,7 +41,7 @@
 2. **transfer-parameter** 省略了 quoted-string 分支，因此列表元素内部不会有逗号，`list_elems` 可以直接按逗号切分。
 3. **obs-fold** 只允许替换为恰好一个 SP；RFC 允许「一个或多个 SP」。
 4. **裸 CR**（RFC 9112 §2.2：MUST 视为无效或替换为 SP）：只建模了「无效」这一支。
-5. **Host 字段值**的合法性没有检查，只检查了行数。
+5. **Host 与 absolute-form 的关系**：Host 值的语法已检查（M3 收紧，原先只数行数）。RFC 9112 §3.2.2 要求 absolute-form 时以 target 的 authority 为准、忽略 Host，这是语义层，没有建模，不影响分帧。
 6. **实现自定义的上限**（请求行长度、头部大小等）没有建模。
 7. **`ONeedMore`** 在「尚无严格合法的完整请求」时总是允许，没有规定活性（实现可以一直等待无效输入）。
 8. **拒绝状态码**：`Allowed` 允许任意 4xx/5xx；可执行层只用 400、501、505。
