@@ -11,7 +11,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Bytes.v` | 字节串与辅助函数（行切分、trim、分割） |
 | `theories/Abnf.v` | L0：ABNF 深嵌入 `rule`、语义 `matches`、判定过程 `matchb` 及其可靠性与完备性 |
 | `theories/Grammar.v` | RFC 5234 / 9110 / 9112 的 ABNF 规则转写 |
-| `theories/Spec.v` | `Pos`（报文位置）、`Profile`（12 个按位置索引的决策点）、`Req p`（L1–L3 关系）、`Allowed`（RFC 层非确定关系） |
+| `theories/Spec.v` | `Pos`（报文位置）、`Profile`（21 个按位置索引的决策点）、`Req p`（L1–L3 关系）、`Allowed`（RFC 层非确定关系） |
 | `theories/Exec.v` | 可执行层 `spec p`（固定 Profile 的确定性解析器） |
 | `theories/Mono.v` | `Req` 对 Profile 单调 |
 | `theories/Sound.v` / `Complete.v` | 可执行层相对 `Req p` 的可靠性与完备性 |
@@ -23,6 +23,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/NgxChunked.v` | nginx 1.31.10 `ngx_http_parse_chunked` 的函数模型及其精化、偏差必要性、与 RFC 接收方的分帧一致 |
 | `theories/NgxHeaders.v` | nginx 1.31.10 `ngx_http_parse_header_line` 的函数模型及其精化、四条偏差的必要性、与 RFC 接收方的字段节一致 |
 | `theories/NgxReqLine.v` | nginx 1.31.10 `ngx_http_parse_request_line` 的函数模型、与偏差文法 `NgxRL` 的精化、四条偏差的必要性 |
+| `theories/Response.v` | 响应方向：status-line、`Resp p eof m`（按请求方法与状态码定长度，含读到连接关闭）、`RAllowed`、可执行层 `spec_resp` 及其可靠性、完备性、单调性、边界唯一性 |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
@@ -61,6 +62,11 @@ Theorem allowed_reject_not_complete :
 Theorem stream_comparable : forall p q x,
   comparable (fst (stream p x)) (fst (stream q x)).
 Theorem agree_all : forall p q, Agree p q.
+
+(* 响应方向：可执行层留在 RFC 关系内，且任何两个 profile 对同一响应的切分相同 *)
+Theorem spec_resp_sound : forall p eof m x, RAllowed eof m x (spec_resp p eof m x).
+Theorem resp_unique : forall p q eof m x r1 rest1 c1 r2 rest2 c2,
+  Resp p eof m x r1 rest1 c1 -> Resp q eof m x r2 rest2 c2 -> rsp_sim r1 r2 /\ rest1 = rest2.
 ```
 
 ```coq

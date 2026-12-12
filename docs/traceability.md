@@ -71,7 +71,7 @@
 6. **实现自定义的上限**（请求行长度、头部大小等）没有建模。
 7. **`ONeedMore`** 在「尚无严格合法的完整请求」时总是允许，没有规定活性（实现可以一直等待无效输入）。
 8. **拒绝状态码**：`Allowed` 在没有严格合法延长时允许任意 4xx/5xx；S1c 又加了两支：头部带 Transfer-Encoding 且无 Content-Length 时可回 411（RFC 9112 §6.3），请求行无效时可回 301（§3.2）。可执行层只用 400、501、505。
-9. **响应方向**不在 M1 范围内（M5）。
+9. ~~**响应方向**不在 M1 范围内（M5）~~：S2a 已加 `Response.v`。长度按 RFC 9112 §6.3 由请求方法和状态码决定（HEAD、1xx、204、304 无内容；CONNECT 的 2xx 与 101 之后是隧道），没有长度字段时读到连接关闭，关系带 `eof` 参数。响应侧专有的决策点（status-line 的宽松空白、obs-fold 必须替换等）在 S2b，1xx 序列与请求/响应配对在 S2c/S3。
 10. **代理**的持久连接规则和转发义务没有建模。
 11. **完备性只在接受分支成立**：`Ambiguity.allowed_accept_iff` 证明接受分支上 `Allowed` 恰好是所有 profile 的并；拒绝与等待分支上 `Allowed` 严格更宽，原因就是下面第 7、8 条。`Ambiguity.allowed_reject_not_complete` 给出拒绝分支的反例（403 被允许，没有 profile 产生）。等待分支的反例需要运行 `spec`，记在 `docs/differential.md` 里作为抽取层证据。
 12. ~~**字段值里的 CTL** 一律拒绝~~：S1a 已加 `ctl_fields`/`ctl_trailer`（保留 CTL）与 `nul_sp_*`（NUL 换成 SP）决策点。
