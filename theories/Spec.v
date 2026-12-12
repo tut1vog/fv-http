@@ -75,14 +75,17 @@ Record Profile := mkProfile {
   ctl_trailer : bool;
     (** RFC 9110 §5.5: other CTL octets in a field value are invalid, but a
         recipient MAY retain them. *)
+  userinfo_ok : bool;
+    (** RFC 9110 §4.2.4: userinfo in an http or https target URI: a
+        recipient SHOULD treat it as an error, or MAY accept it. *)
 }.
 
 Definition strict : Profile :=
   mkProfile false false false false false false false false false false false false
-            false false false false false false false false.
+            false false false false false false false false false.
 Definition lenient : Profile :=
   mkProfile true true true true true true true true true true true true
-            true true true true true true true true.
+            true true true true true true true true true.
 
 (** The per-position views used by the relations below. *)
 Definition bare_lf (p : Profile) (pos : Pos) : bool :=
@@ -140,7 +143,8 @@ Definition profile_le (p q : Profile) : Prop :=
   (nul_sp_fields p = true -> nul_sp_fields q = true) /\
   (nul_sp_trailer p = true -> nul_sp_trailer q = true) /\
   (ctl_fields p = true -> ctl_fields q = true) /\
-  (ctl_trailer p = true -> ctl_trailer q = true).
+  (ctl_trailer p = true -> ctl_trailer q = true) /\
+  (userinfo_ok p = true -> userinfo_ok q = true).
 
 (** ** Messages *)
 Definition field := (bytes * bytes)%type.
@@ -256,6 +260,30 @@ Inductive ReqLine (p : Profile) : bytes -> reqline -> Prop :=
     matches method_r m -> matches request_target t -> matches HTTP_version v ->
     ReqLine p (w0 ++ m ++ w1 ++ t ++ w2 ++ v ++ w3) (m, t, version_of v).
 
+(** ** Request target and method (RFC 9112 §3.2) *)
+
+(** The part after the scheme of an http or https absolute-form target. *)
+Definition http_scheme (t : bytes) : option bytes :=
+  match split_first COLON t with
+  | Some (sc, rest) =>
+      if bytes_eqb (lower sc) s_http || bytes_eqb (lower sc) s_https then Some rest else None
+  | None => None
+  end.
+
+(** authority-form only, and always, with CONNECT (§3.2.3); asterisk-form
+    only with OPTIONS (§3.2.4); an http or https absolute-form target has
+    a non-empty host (RFC 9110 §4.2.1, §4.2.2) and userinfo only if the
+    profile accepts it (§4.2.4). *)
+Definition target_ok (p : Profile) (m t : bytes) : bool :=
+  if bytes_eqb m s_CONNECT then matchb authority_form t
+  else matchb origin_form t
+       || (matchb absolute_form t &&
+           match http_scheme t with
+           | Some rest => matchb (http_rest (userinfo_ok p)) rest
+           | None => true
+           end)
+       || (bytes_eqb m s_OPTIONS && matchb asterisk_form t).
+
 (** ** Request head *)
 Inductive Head (p : Profile) : bytes -> reqline -> list field -> bytes -> Prop :=
 | H_skip_empty x x1 rl fs x' :
@@ -355,6 +383,7 @@ Inductive Req (p : Profile) : bytes -> request -> bytes -> bool -> Prop :=
 | R_intro x m t maj minor fs x1 body tr x' forced close :
     Head p x (m, t, (maj, minor)) fs x1 ->
     maj = 1 ->                         (* RFC 9112 §2.3: major version 1 *)
+    target_ok p m t = true ->
     host_ok minor fs = true ->
     Body p minor fs x1 body tr x' forced ->
     (* RFC 9112 §9.3: a connection may always be closed; it may stay open
@@ -362,12 +391,82 @@ Inductive Req (p : Profile) : bytes -> request -> bytes -> bool -> Prop :=
     (close = false -> forced = false /\ persistent minor fs = true) ->
     Req p x (mkRequest m t (maj, minor) fs body tr) x' close.
 
+(** ** Effective authority (RFC 9112 §3.2.2, §3.3) *)
+
+(** The authority part of an http or https absolute-form target: what
+    follows "//", up to the first "/" or "?". *)
+Fixpoint authority_prefix (t : bytes) : bytes :=
+  match t with
+  | [] => []
+  | b :: t' => if byte_eqb b x2f || byte_eqb b x3f then [] else b :: authority_prefix t'
+  end.
+
+Definition target_authority (t : bytes) : option bytes :=
+  match http_scheme t with
+  | Some (s1 :: s2 :: rest) =>
+      if byte_eqb s1 x2f && byte_eqb s2 x2f then Some (authority_prefix rest)
+      else None
+  | _ => None
+  end.
+
+(** "When an origin server receives a request with an absolute-form of
+    request-target, the origin server MUST ignore the received Host header
+    field (if any) and instead use the host information of the
+    request-target."  So the authority used to reconstruct the target URI
+    comes from the target when there is one there, and from Host
+    otherwise. *)
+Definition effective_authority (r : request) : option bytes :=
+  match target_authority (req_target r) with
+  | Some a => Some a
+  | None =>
+      match field_values s_host (req_fields r) with
+      | [h] => Some h
+      | _ => None
+      end
+  end.
+
+(** ** Rejections that are allowed while a strict extension exists *)
+
+(** RFC 9112 §6.3: "A server MAY reject a request that contains a message
+    body but not a Content-Length by responding with 411 (Length
+    Required)."  This is decided once the head is in: it has a
+    Transfer-Encoding field line and no Content-Length. *)
+Definition LengthRequired (x : bytes) : Prop :=
+  exists rl fs x', Head lenient x rl fs x' /\
+    field_values s_transfer_encoding fs <> [] /\
+    field_values s_content_length fs = [].
+
+(** RFC 9112 §3.2: "A recipient of an invalid request-line SHOULD respond
+    with either a 400 (Bad Request) error or a 301 (Moved Permanently)
+    redirect".  Invalid here means that no extension of the input starts
+    with a line that is a strict request-line. *)
+Definition BadRequestLine (x : bytes) : Prop :=
+  ~ exists y c x1 rl, pline strict PStart (x ++ y) = LOk c x1 /\ ReqLine strict c rl.
+
 (** ** The RFC-level relation *)
 Definition Allowed (x : bytes) (o : outcome) : Prop :=
   match o with
   | OAccept r rest close => Req lenient x r rest close
   | OReject status =>
-      400 <= status <= 599 /\
-      ~ exists y r rest close, Req strict (x ++ y) r rest close
+      (400 <= status <= 599 /\
+       ~ exists y r rest close, Req strict (x ++ y) r rest close)
+      \/ (status = 411 /\ LengthRequired x)
+      \/ (status = 301 /\ BadRequestLine x)
   | ONeedMore => ~ exists r rest close, Req strict x r rest close
   end.
+
+(** The target's authority wins over Host (RFC 9112 §3.2.2). *)
+Example effective_authority_absolute :
+  effective_authority
+    (mkRequest [x47; x45; x54]
+       [x68; x74; x74; x70; x3a; x2f; x2f; x62; x2f]       (* http://b/ *)
+       (1, 1) [([x48; x6f; x73; x74], [x61])] [] [])          (* Host: a *)
+  = Some [x62].
+Proof. reflexivity. Qed.
+
+(** Without an http(s) authority in the target, Host gives it. *)
+Lemma effective_authority_host r h :
+  target_authority (req_target r) = None ->
+  field_values s_host (req_fields r) = [h] ->
+  effective_authority r = Some h.
+Proof. intros E H. unfold effective_authority. rewrite E, H. reflexivity. Qed.

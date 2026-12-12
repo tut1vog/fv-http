@@ -102,7 +102,7 @@ Theorem ngx_reqline_refines : forall x rl x',
 `Allowed x o` 的含义：
 
 - `OAccept`：存在某种 RFC 允许的宽松选择，使输入切出这条请求。
-- `OReject`：输入的任何延长都不是严格合法的请求。状态码只要求落在 4xx/5xx（见已知近似第 8 条）。
+- `OReject`：输入的任何延长都不是严格合法的请求。状态码只要求落在 4xx/5xx（见已知近似第 8 条）。另外两支：头部有 Transfer-Encoding、没有 Content-Length 时允许 411（RFC 9112 §6.3）；请求行无效时允许 301（§3.2）。
 - `ONeedMore`：输入中还没有完整的严格合法请求。
 
 ## 构建

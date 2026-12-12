@@ -8,22 +8,22 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 21 | 4 | 4 | 95 | 3 | 6 | 133 |
-| RFC 9110 | 33 | 0 | 0 | 237 | 6 | 136 | 412 |
+| RFC 9112 | 28 | 7 | 2 | 86 | 3 | 7 | 133 |
+| RFC 9110 | 37 | 3 | 0 | 217 | 7 | 148 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 54 | 4 | 4 | 428 | 9 | 143 | 642 |
+| 合计 | 65 | 10 | 2 | 399 | 10 | 156 | 642 |
 
-范围内（不含范围外与实现上限）共 490 条，已形式化 58 条，约 12%。
+范围内（不含范围外与实现上限）共 476 条，已形式化 75 条，约 16%。
 
 ## 按阶段的待做条目
 
 | 阶段 | 条目数 |
 | --- | --- |
-| S1 | 34 |
+| S1 | 1 |
 | S2 | 38 |
 | S3 | 96 |
-| S4 | 60 |
-| S4b | 204 |
+| S4 | 61 |
+| S4b | 205 |
 
 ## RFC 9112
 
@@ -47,24 +47,24 @@
 | 15 | 3 | SHOULD | 实现上限（profile 上限字段） | A server that receives a method longer than any that it implements SHOULD respond with a 501 (Not Implemented) status code. |
 | 16 | 3 | MUST | 实现上限（profile 上限字段） | A server that receives a request-target longer than any URI it wishes to parse MUST respond with a 414 (URI Too Long) status code (see ). |
 | 17 | 3 | RECOMMENDED | 实现上限（profile 上限字段） | It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets. |
-| 18 | 3.2 | SHOULD | 有意近似（S1 收紧） | Recipients of an invalid request-line SHOULD respond with either a 400 (Bad Request) error or a 301 (Moved Permanently) redirect with the request-target properly encoded. |
+| 18 | 3.2 | SHOULD | 已形式化 | Recipients of an invalid request-line SHOULD respond with either a 400 (Bad Request) error or a 301 (Moved Permanently) redirect with the request-target properly encoded. |
 | 19 | 3.2 | SHOULD NOT | 已形式化 | A recipient SHOULD NOT attempt to autocorrect and then process the request without a redirect, since the invalid request-line might be deliberately crafted to bypass security filters along the request chain. |
 | 20 | 3.2 | MUST | 生成侧（S4 发送方模型） | A client MUST send a Host header field () in all HTTP/1.1 request messages. |
 | 21 | 3.2 | MUST | 生成侧（S4 发送方模型） | If the target URI includes an authority component, then a client MUST send a field value for Host that is identical to that authority component, excluding any userinfo subcomponent and its "@" delimiter (). |
 | 22 | 3.2 | MUST | 生成侧（S4 发送方模型） | If the authority component is missing or undefined for the target URI, then a client MUST send a Host header field with an empty field value. |
 | 23 | 3.2 | MUST | 已形式化 | A server MUST respond with a 400 (Bad Request) status code to any HTTP/1.1 request message that lacks a Host header field and to any request message that contains more than one Host header field line or a Host header field with an invalid field value. |
-| 24 | 3.2.1 | MUST | 待做（S1） | When making a request directly to an origin server, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send only the absolute path and query components of the target URI as the request-target. |
-| 25 | 3.2.1 | MUST | 待做（S1） | If the target URI's path component is empty, the client MUST send "/" as the path within the origin-form of request-target. |
-| 26 | 3.2.2 | MUST | 待做（S1） | When making a request to a proxy, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send the target URI in absolute-form as the request-target. |
+| 24 | 3.2.1 | MUST | 生成侧（由严格文法体现） | When making a request directly to an origin server, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send only the absolute path and query components of the target URI as the request-target. |
+| 25 | 3.2.1 | MUST | 生成侧（由严格文法体现） | If the target URI's path component is empty, the client MUST send "/" as the path within the origin-form of request-target. |
+| 26 | 3.2.2 | MUST | 生成侧（由严格文法体现） | When making a request to a proxy, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send the target URI in absolute-form as the request-target. |
 | 27 | 3.2.2 | MUST | 生成侧（S4 发送方模型） | A client MUST send a Host header field in an HTTP/1.1 request even if the request-target is in the absolute-form, since this allows the Host information to be forwarded through ancient HTTP/1.0 proxies that might not have implemented Host. |
 | 28 | 3.2.2 | MUST | 待做（S4） | When a proxy receives a request with an absolute-form of request-target, the proxy MUST ignore the received Host header field (if any) and instead replace it with the host information of the request-target. |
 | 29 | 3.2.2 | MUST | 待做（S4） | A proxy that forwards such a request MUST generate a new Host field value based on the received request-target rather than forward the received Host field value. |
-| 30 | 3.2.2 | MUST | 待做（S1） | When an origin server receives a request with an absolute-form of request-target, the origin server MUST ignore the received Host header field (if any) and instead use the host information of the request-target. |
+| 30 | 3.2.2 | MUST | 已形式化 | When an origin server receives a request with an absolute-form of request-target, the origin server MUST ignore the received Host header field (if any) and instead use the host information of the request-target. |
 | 31 | 3.2.2 | MUST | 已形式化 | A server MUST accept the absolute-form in requests even though most HTTP/1.1 clients will only send the absolute-form to a proxy. |
-| 32 | 3.2.3 | MUST | 待做（S1） | When making a CONNECT request to establish a tunnel through one or more proxies, a client MUST send only the host and port of the tunnel destination as the request-target. |
-| 33 | 3.2.4 | MUST | 待做（S1） | When a client wishes to request OPTIONS for the server as a whole, as opposed to a specific named resource of that server, the client MUST send only "*" (%x2A) as the request-target. |
+| 32 | 3.2.3 | MUST | 已形式化 | When making a CONNECT request to establish a tunnel through one or more proxies, a client MUST send only the host and port of the tunnel destination as the request-target. |
+| 33 | 3.2.4 | MUST | 已形式化 | When a client wishes to request OPTIONS for the server as a whole, as opposed to a specific named resource of that server, the client MUST send only "*" (%x2A) as the request-target. |
 | 34 | 3.2.4 | MUST | 待做（S4） | If a proxy receives an OPTIONS request with an absolute-form of request-target in which the URI has an empty path and no query component, then the last proxy on the request chain MUST send a request-target of "*" when it forwards the request to the indicated origin server. |
-| 35 | 3.3 | MAY | 待做（S1） | A server that can uniquely identify an authority from the request context MAY use that identity as a default without this risk. |
+| 35 | 3.3 | MAY | 范围外：服务器从连接上下文推断 authority 属于部署配置 | A server that can uniquely identify an authority from the request context MAY use that identity as a default without this risk. |
 | 36 | 4 | OPTIONAL | 待做（S2） | The first line of a response message is the status-line, consisting of the protocol version, a space (SP), the status code, and another space and ending with an OPTIONAL textual phrase describing the status code. |
 | 37 | 4 | MAY | 待做（S2） | Although the status-line grammar rule requires that each of the component elements be separated by a single SP octet, recipients MAY instead parse on whitespace-delimited word boundaries and, aside from the line terminator, treat any form of whitespace as the SP separator while ignoring preceding or trailing whitespace; such whitespace includes one or more of the following octets: |
 | 38 | 4 | SHOULD | 待做（S2） | A client SHOULD ignore the reason-phrase content because it is not a reliable channel for information (it might be translated for a given locale, overwritten by intermediaries, or discarded when the message is forwarded via other versions of HTTP). |
@@ -83,12 +83,12 @@
 | 51 | 6.1 | MAY | 待做（S2） | Transfer-Encoding MAY be sent in a response to a HEAD request or in a 304 (Not Modified) response () to a GET request, neither of which includes a message body, to indicate that the origin server would have applied a transfer coding to the message body if the request had been an unconditional GET. |
 | 52 | 6.1 | MUST NOT | 待做（S2） | A server MUST NOT send a Transfer-Encoding header field in any response with a status code of 1xx (Informational) or 204 (No Content). |
 | 53 | 6.1 | MUST NOT | 待做（S2） | A server MUST NOT send a Transfer-Encoding header field in any 2xx (Successful) response to a CONNECT request (). |
-| 54 | 6.1 | SHOULD | 有意近似（S1 收紧） | A server that receives a request message with a transfer coding it does not understand SHOULD respond with 501 (Not Implemented). |
+| 54 | 6.1 | SHOULD | 已形式化 | A server that receives a request message with a transfer coding it does not understand SHOULD respond with 501 (Not Implemented). |
 | 55 | 6.1 | MUST NOT | 生成侧（S4 发送方模型） | A client MUST NOT send a request containing Transfer-Encoding unless it knows the server will handle HTTP/1.1 requests (or later minor revisions); such knowledge might be in the form of specific user configuration or by remembering the version of a prior received response. |
 | 56 | 6.1 | MUST NOT | 待做（S2） | A server MUST NOT send a response containing Transfer-Encoding unless the corresponding request indicates HTTP/1.1 (or later minor revisions). |
 | 57 | 6.1 | MAY | 已形式化 | A server MAY reject a request that contains both Content-Length and Transfer-Encoding or process such a request in accordance with the Transfer-Encoding alone. |
 | 58 | 6.1 | MUST | 待做（S3） | Regardless, the server MUST close the connection after responding to such a request to avoid the potential attacks. |
-| 59 | 6.1 | MUST | 待做（S1） | A server or client that receives an HTTP/1.0 message containing a Transfer-Encoding header field MUST treat the message as if the framing is faulty, even if a Content-Length is present, and close the connection after processing the message. |
+| 59 | 6.1 | MUST | 已形式化 | A server or client that receives an HTTP/1.0 message containing a Transfer-Encoding header field MUST treat the message as if the framing is faulty, even if a Content-Length is present, and close the connection after processing the message. |
 | 60 | 6.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT send a Content-Length header field in any message that contains a Transfer-Encoding header field. |
 | 61 | 6.3 | MUST | 待做（S2） | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in such a message. |
 | 62 | 6.3 | MUST | 待做（S4） | An intermediary that chooses to forward the message MUST first remove the received Content-Length field and process the Transfer-Encoding (as described below) prior to forwarding the message downstream. |
@@ -99,7 +99,7 @@
 | 67 | 6.3 | MUST | 待做（S2） | If it is in a response message received by a user agent, the user agent MUST close the connection to the server and discard the received response. |
 | 68 | 6.3 | MUST | 待做（S3） | If the sender closes the connection or the recipient times out before the indicated number of octets are received, the recipient MUST consider the message to be incomplete and close the connection. |
 | 69 | 6.3 | SHOULD | 生成侧（S2 发送方模型） | Since there is no way to distinguish a successfully completed, close-delimited response message from a partially received message interrupted by network failure, a server SHOULD generate encoding or length-delimited messages whenever possible. |
-| 70 | 6.3 | MAY | 待做（S1） | A server MAY reject a request that contains a message body but not a Content-Length by responding with 411 (Length Required). |
+| 70 | 6.3 | MAY | 已形式化 | A server MAY reject a request that contains a message body but not a Content-Length by responding with 411 (Length Required). |
 | 71 | 6.3 | SHOULD | 生成侧（S4 发送方模型） | Unless a transfer coding other than chunked has been applied, a client that sends a request containing a message body SHOULD use a valid Content-Length header field if the message body length is known in advance, rather than the chunked transfer coding, since some existing services respond to chunked with a 411 (Length Required) status code even though they understand the chunked transfer coding. |
 | 72 | 6.3 | MUST | 生成侧（S4 发送方模型） | A user agent that sends a request that contains a message body MUST send either a valid Content-Length header field or use the chunked transfer coding. |
 | 73 | 6.3 | MUST NOT | 生成侧（S4 发送方模型） | A client MUST NOT use the chunked transfer coding unless it knows the server will handle HTTP/1.1 (or later) requests; such knowledge can be in the form of specific user configuration or by remembering the version of a prior received response. |
@@ -177,16 +177,16 @@
 | 7 | 2.4 | MAY | 已形式化 | Unless noted otherwise, a recipient MAY attempt to recover a usable protocol element from an invalid construct. |
 | 8 | 3.3 | MUST NOT | 待做（S3） | As a result, a server MUST NOT assume that two requests on the same connection are from the same user agent unless the connection is secured and specific to that agent. |
 | 9 | 3.8 | MAY | 待做（S4b） | Any client or server MAY employ a cache, though a cache cannot be used while acting as a tunnel. |
-| 10 | 4.1 | RECOMMENDED | 待做（S1） | It is RECOMMENDED that all senders and recipients support, at a minimum, URIs with lengths of 8000 octets in protocol elements. |
-| 11 | 4.2.1 | MUST NOT | 待做（S1） | A sender MUST NOT generate an "http" URI with an empty host identifier. |
-| 12 | 4.2.1 | MUST | 待做（S1） | A recipient that processes such a URI reference MUST reject it as invalid. |
-| 13 | 4.2.2 | MUST NOT | 待做（S1） | A sender MUST NOT generate an "https" URI with an empty host identifier. |
-| 14 | 4.2.2 | MUST | 待做（S1） | A recipient that processes such a URI reference MUST reject it as invalid. |
-| 15 | 4.2.2 | MUST | 待做（S1） | A client MUST ensure that its HTTP requests for an "https" resource are secured, prior to being communicated, and that it only accepts secured responses to those requests. |
+| 10 | 4.1 | RECOMMENDED | 实现上限（profile 上限字段） | It is RECOMMENDED that all senders and recipients support, at a minimum, URIs with lengths of 8000 octets in protocol elements. |
+| 11 | 4.2.1 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate an "http" URI with an empty host identifier. |
+| 12 | 4.2.1 | MUST | 已形式化 | A recipient that processes such a URI reference MUST reject it as invalid. |
+| 13 | 4.2.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate an "https" URI with an empty host identifier. |
+| 14 | 4.2.2 | MUST | 已形式化 | A recipient that processes such a URI reference MUST reject it as invalid. |
+| 15 | 4.2.2 | MUST | 范围外：TLS 安全通道的建立不属于报文语法、分帧或连接行为 | A client MUST ensure that its HTTP requests for an "https" resource are secured, prior to being communicated, and that it only accepts secured responses to those requests. |
 | 16 | 4.2.3 | MAY | 待做（S4b） | Two HTTP URIs that are equivalent after normalization (using any method) can be assumed to identify the same resource, and any HTTP component MAY perform normalization. |
 | 17 | 4.2.3 | SHOULD NOT | 待做（S4b） | As a result, distinct resources SHOULD NOT be identified by HTTP URIs that are equivalent after normalization (using any method defined in ). |
-| 18 | 4.2.4 | MUST NOT | 待做（S1） | A sender MUST NOT generate the userinfo subcomponent (and its "@" delimiter) when an "http" or "https" URI reference is generated within a message as a target URI or field value. |
-| 19 | 4.2.4 | SHOULD | 待做（S1） | Before making use of an "http" or "https" URI reference received from an untrusted source, a recipient SHOULD parse for userinfo and treat its presence as an error; it is likely being used to obscure the authority for the sake of phishing attacks. |
+| 18 | 4.2.4 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate the userinfo subcomponent (and its "@" delimiter) when an "http" or "https" URI reference is generated within a message as a target URI or field value. |
+| 19 | 4.2.4 | SHOULD | 已形式化 | Before making use of an "http" or "https" URI reference received from an untrusted source, a recipient SHOULD parse for userinfo and treat its presence as an error; it is likely being used to obscure the authority for the sake of phishing attacks. |
 | 20 | 4.3.2 | MAY | 范围外：源的信任与 TLS 证书校验，不属于报文语法、分帧或连接行为 | When an "http" URI is used within a context that calls for access to the indicated resource, a client MAY attempt access by resolving the host identifier to an IP address, establishing a TCP connection to that address on the indicated port, and sending over that connection an HTTP request message containing a request target that matches the client's target URI (). |
 | 21 | 4.3.3 | MAY | 范围外：源的信任与 TLS 证书校验，不属于报文语法、分帧或连接行为 | When an "https" URI is used within a context that calls for access to the indicated resource, a client MAY attempt access by resolving the host identifier to an IP address, establishing a TCP connection to that address on the indicated port, securing the connection end-to-end by successfully initiating TLS over TCP with confidentiality and integrity protection, and sending over that connection an HTTP request message containing a request target that matches the client's target URI (). |
 | 22 | 4.3.4 | MUST | 范围外：源的信任与 TLS 证书校验，不属于报文语法、分帧或连接行为 | To establish a secured connection to dereference a URI, a client MUST verify that the service's identity is an acceptable match for the URI's origin server. |
@@ -244,7 +244,7 @@
 | 74 | 6.6.1 | MAY | 待做（S4b） | A recipient with a clock that receives a response with an invalid Date header field value MAY replace that value with the time that response was received. |
 | 75 | 6.6.1 | MAY | 待做（S4b） | A user agent MAY send a Date header field in a request, though generally will not do so unless it is believed to convey useful information to the server. |
 | 76 | 6.6.2 | SHOULD | 待做（S4） | A sender that intends to generate one or more trailer fields in a message SHOULD generate a Trailer header field in the header section of that message to indicate which fields might be present in the trailers. |
-| 77 | 7.1 | MUST NOT | 待做（S1） | These forms MUST NOT be used with other methods. |
+| 77 | 7.1 | MUST NOT | 已形式化 | These forms MUST NOT be used with other methods. |
 | 78 | 7.2 | MUST | 已形式化 | A user agent MUST generate a Host header field in a request unless it sends that information as an ":authority" pseudo-header field. |
 | 79 | 7.2 | SHOULD | 已形式化 | A user agent that sends Host SHOULD send it as the first field in the header section of a request. |
 | 80 | 7.4 | MUST | 范围外：421 只是路由层的拒绝方式，不改变分帧 | Unless the connection is from a trusted gateway, an origin server MUST reject a request if any scheme-specific requirements for the target URI are not met. |
@@ -323,18 +323,18 @@
 | 153 | 8.8.3 | MUST | 待做（S4b） | If an origin server provides an entity tag for a representation and the generation of that entity tag does not satisfy all of the characteristics of a strong validator (), then the origin server MUST mark the entity tag as weak by prefixing its opaque value with "W/" (case-sensitive). |
 | 154 | 8.8.3 | MAY | 待做（S4b） | A sender MAY send the ETag field in a trailer section (see ). |
 | 155 | 8.8.3.1 | SHOULD | 待做（S4b） | An origin server SHOULD send an ETag for any selected representation for which detection of changes can be reasonably and consistently determined, since the entity tag's use in conditional requests and evaluating cache freshness () can substantially reduce unnecessary transfers and significantly improve service availability, scalability, and reliability. |
-| 156 | 9.1 | MUST | 待做（S1） | All general-purpose servers MUST support the methods GET and HEAD. |
-| 157 | 9.1 | OPTIONAL | 待做（S1） | All other methods are OPTIONAL. |
-| 158 | 9.1 | SHOULD | 待做（S1） | An origin server that receives a request method that is unrecognized or not implemented SHOULD respond with the 501 (Not Implemented) status code. |
-| 159 | 9.1 | SHOULD | 待做（S1） | An origin server that receives a request method that is recognized and implemented, but not allowed for the target resource, SHOULD respond with the 405 (Method Not Allowed) status code. |
+| 156 | 9.1 | MUST | 范围外：方法的应用语义 | All general-purpose servers MUST support the methods GET and HEAD. |
+| 157 | 9.1 | OPTIONAL | 范围外：方法的应用语义 | All other methods are OPTIONAL. |
+| 158 | 9.1 | SHOULD | 范围外：方法的应用语义 | An origin server that receives a request method that is unrecognized or not implemented SHOULD respond with the 501 (Not Implemented) status code. |
+| 159 | 9.1 | SHOULD | 范围外：方法的应用语义 | An origin server that receives a request method that is recognized and implemented, but not allowed for the target resource, SHOULD respond with the 405 (Method Not Allowed) status code. |
 | 160 | 9.2.1 | SHOULD | 待做（S3） | A user agent SHOULD distinguish between safe and unsafe methods when presenting potential actions to a user, such that the user can be made aware of an unsafe action before it is requested. |
 | 161 | 9.2.1 | MUST | 待做（S3） | If the purpose of such a resource is to perform an unsafe action, then the resource owner MUST disable or disallow that action when it is accessed using a safe request method. |
 | 162 | 9.2.2 | SHOULD NOT | 待做（S3） | A client SHOULD NOT automatically retry a request with a non-idempotent method unless it has some means to know that the request semantics are actually idempotent, regardless of the method, or some means to detect that the original request was never applied. |
 | 163 | 9.2.2 | MUST NOT | 待做（S3） | A proxy MUST NOT automatically retry non-idempotent requests. |
 | 164 | 9.2.2 | SHOULD NOT | 待做（S3） | A client SHOULD NOT automatically retry a failed automatic retry. |
-| 165 | 9.3.1 | SHOULD NOT | 待做（S1） | A client SHOULD NOT generate content in a GET request unless it is made directly to an origin server that has previously indicated, in or out of band, that such a request has a purpose and will be adequately supported. |
-| 166 | 9.3.1 | SHOULD NOT | 待做（S1） | An origin server SHOULD NOT rely on private agreements to receive content, since participants in HTTP communication are often unaware of intermediaries along the request chain. |
-| 167 | 9.3.1 | MAY | 待做（S1） | The response to a GET request is cacheable; a cache MAY use it to satisfy subsequent GET and HEAD requests unless otherwise indicated by the Cache-Control header field (). |
+| 165 | 9.3.1 | SHOULD NOT | 范围外：方法的应用语义 | A client SHOULD NOT generate content in a GET request unless it is made directly to an origin server that has previously indicated, in or out of band, that such a request has a purpose and will be adequately supported. |
+| 166 | 9.3.1 | SHOULD NOT | 范围外：方法的应用语义 | An origin server SHOULD NOT rely on private agreements to receive content, since participants in HTTP communication are often unaware of intermediaries along the request chain. |
+| 167 | 9.3.1 | MAY | 待做（S4b） | The response to a GET request is cacheable; a cache MAY use it to satisfy subsequent GET and HEAD requests unless otherwise indicated by the Cache-Control header field (). |
 | 168 | 9.3.2 | MUST NOT | 待做（S2） | The HEAD method is identical to GET except that the server MUST NOT send content in the response. |
 | 169 | 9.3.2 | SHOULD | 待做（S2） | The server SHOULD send the same header fields in response to a HEAD request as it would have sent if the request method had been GET. |
 | 170 | 9.3.2 | MAY | 待做（S2） | However, a server MAY omit header fields for which a value is determined only while generating the content. |
@@ -361,10 +361,10 @@
 | 191 | 9.3.6 | SHOULD | 待做（S3） | Proxies that support CONNECT SHOULD restrict its use to a limited set of known ports or a configurable list of safe request targets. |
 | 192 | 9.3.6 | MUST NOT | 待做（S3） | A server MUST NOT send any Transfer-Encoding or Content-Length header fields in a 2xx (Successful) response to CONNECT. |
 | 193 | 9.3.6 | MUST | 待做（S3） | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in a successful response to CONNECT. |
-| 194 | 9.3.7 | SHOULD | 待做（S1） | A server generating a successful response to OPTIONS SHOULD send any header that might indicate optional features implemented by the server and applicable to the target resource (e.g., Allow), including potential extensions not defined by this specification. |
-| 195 | 9.3.7 | MAY | 待做（S1） | A client MAY send a Max-Forwards header field in an OPTIONS request to target a specific recipient in the request chain (see ). |
-| 196 | 9.3.7 | MUST NOT | 待做（S1） | A proxy MUST NOT generate a Max-Forwards header field while forwarding a request unless that request was received with a Max-Forwards field. |
-| 197 | 9.3.7 | MUST | 待做（S1） | A client that generates an OPTIONS request containing content MUST send a valid Content-Type header field describing the representation media type. |
+| 194 | 9.3.7 | SHOULD | 范围外：方法的应用语义 | A server generating a successful response to OPTIONS SHOULD send any header that might indicate optional features implemented by the server and applicable to the target resource (e.g., Allow), including potential extensions not defined by this specification. |
+| 195 | 9.3.7 | MAY | 范围外：方法的应用语义 | A client MAY send a Max-Forwards header field in an OPTIONS request to target a specific recipient in the request chain (see ). |
+| 196 | 9.3.7 | MUST NOT | 待做（S4） | A proxy MUST NOT generate a Max-Forwards header field while forwarding a request unless that request was received with a Max-Forwards field. |
+| 197 | 9.3.7 | MUST | 范围外：内容元数据 | A client that generates an OPTIONS request containing content MUST send a valid Content-Type header field describing the representation media type. |
 | 198 | 9.3.8 | SHOULD | 待做（S4） | The final recipient of the request SHOULD reflect the message received, excluding some fields described below, back to the client as the content of a 200 (OK) response. |
 | 199 | 9.3.8 | MUST NOT | 待做（S4） | A client MUST NOT generate fields in a TRACE request containing sensitive data that might be disclosed by the response. |
 | 200 | 9.3.8 | SHOULD | 待做（S4） | The final recipient of the request SHOULD exclude any request fields that are likely to contain sensitive data when that recipient generates the response content. |
@@ -552,7 +552,7 @@
 | 382 | 15.5.8 | MAY | 范围外：状态码的应用语义 | The client MAY repeat the request with a new or replaced Proxy-Authorization header field (). |
 | 383 | 15.5.9 | MAY | 待做（S3） | If the client has an outstanding request in transit, it MAY repeat that request. |
 | 384 | 15.5.10 | SHOULD | 范围外：状态码的应用语义 | The server SHOULD generate content that includes enough information for a user to recognize the source of the conflict. |
-| 385 | 15.5.12 | MAY | 待做（S1） | The client MAY repeat the request if it adds a valid Content-Length header field containing the length of the request content. |
+| 385 | 15.5.12 | MAY | 范围外：客户端重试策略 | The client MAY repeat the request if it adds a valid Content-Length header field containing the length of the request content. |
 | 386 | 15.5.14 | MAY | 实现上限（profile 上限字段） | The server MAY terminate the request, if the protocol version in use allows it; otherwise, the server MAY close the connection. |
 | 387 | 15.5.14 | SHOULD | 实现上限（profile 上限字段） | If the condition is temporary, the server SHOULD generate a Retry-After header field to indicate that it is temporary and after what time the client MAY try again. |
 | 388 | 15.5.17 | SHOULD | 待做（S4b） | A server that generates a 416 response to a byte-range request SHOULD generate a Content-Range header field specifying the current length of the selected representation (). |
@@ -562,7 +562,7 @@
 | 392 | 15.6 | SHOULD | 范围外：状态码的应用语义 | Except when responding to a HEAD request, the server SHOULD send a representation containing an explanation of the error situation, and whether it is a temporary or permanent condition. |
 | 393 | 15.6 | SHOULD | 范围外：状态码的应用语义 | A user agent SHOULD display any included representation to the user. |
 | 394 | 15.6.4 | MAY | 范围外：状态码的应用语义 | The server MAY send a Retry-After header field () to suggest an appropriate amount of time for the client to wait before retrying the request. |
-| 395 | 15.6.6 | SHOULD | 待做（S1） | The server SHOULD generate a representation for the 505 response that describes why that version is not supported and what other protocols are supported by that server. |
+| 395 | 15.6.6 | SHOULD | 范围外：状态码的应用语义 | The server SHOULD generate a representation for the 505 response that describes why that version is not supported and what other protocols are supported by that server. |
 | 396 | 16.1.1 | MUST | 范围外：注册表与编辑性条款 | HTTP method registrations MUST include the following fields: |
 | 397 | 16.2.1 | MUST | 范围外：注册表与编辑性条款 | A registration MUST include the following fields: |
 | 398 | 16.3.2.1 | SHOULD | 范围外：注册表与编辑性条款 | To be interoperable, new field names SHOULD constrain themselves to alphanumeric characters, "-", and ".", and SHOULD begin with a letter. |

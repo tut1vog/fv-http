@@ -26,7 +26,7 @@ let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
     ?(te_with_cl=false) ?(cl_duplicates=false) ?(te_in_http10=false)
     ?(other_codings=false) ?(bare_cr=false) ?bare_cr_start ?bare_cr_fields ?bare_cr_trailer
     ?bare_cr_chunk ?(nul_sp=false) ?nul_sp_fields ?nul_sp_trailer
-    ?(ctl=false) ?ctl_fields ?ctl_trailer () =
+    ?(ctl=false) ?ctl_fields ?ctl_trailer ?(userinfo_ok=false) () =
   let o d = function Some b -> b | None -> d in
   { bare_lf_start = o bare_lf bare_lf_start;
     bare_lf_fields = o bare_lf bare_lf_fields;
@@ -42,7 +42,7 @@ let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
     nul_sp_fields = o nul_sp nul_sp_fields;
     nul_sp_trailer = o nul_sp nul_sp_trailer;
     ctl_fields = o ctl ctl_fields;
-    ctl_trailer = o ctl ctl_trailer }
+    ctl_trailer = o ctl ctl_trailer; userinfo_ok }
 
 let s = strict
 let l = lenient
@@ -126,8 +126,17 @@ let cases = [
   (* request-target forms (RFC 9112 §3.2 over RFC 3986) *)
   "target-origin-query", s, "GET /a/b%20c?x=1&y=/z? HTTP/1.1\r\nHost: a\r\n\r\n",
     "ACCEPT GET /a/b%20c?x=1&y=/z? 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
-  "target-absolute", s, "GET http://u:p@a.example:8080/p?q HTTP/1.1\r\nHost: a\r\n\r\n",
+  "target-absolute", s, "GET http://a.example:8080/p?q HTTP/1.1\r\nHost: a\r\n\r\n",
+    "ACCEPT GET http://a.example:8080/p?q 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "target-userinfo-strict", s, "GET http://u:p@a.example/ HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-userinfo-ok", with_ ~userinfo_ok:true (), "GET http://u:p@a.example:8080/p?q HTTP/1.1\r\nHost: a\r\n\r\n",
     "ACCEPT GET http://u:p@a.example:8080/p?q 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "target-empty-host", l, "GET http:///p HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-authority-get", l, "GET 192.0.2.1:443 HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-asterisk-get", l, "GET * HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-connect-origin", l, "CONNECT / HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-other-scheme", s, "GET ftp://x/ HTTP/1.1\r\nHost: a\r\n\r\n",
+    "ACCEPT GET ftp://x/ 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
   "target-absolute-ipv6", s, "GET http://[2001:db8::1]:80/ HTTP/1.1\r\nHost: a\r\n\r\n",
     "ACCEPT GET http://[2001:db8::1]:80/ 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
   "target-authority", s, "CONNECT a.example:443 HTTP/1.1\r\nHost: a.example:443\r\n\r\n",
