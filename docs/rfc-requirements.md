@@ -9,11 +9,11 @@
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | RFC 9112 | 74 | 8 | 2 | 21 | 3 | 25 | 133 |
-| RFC 9110 | 59 | 4 | 0 | 181 | 7 | 161 | 412 |
+| RFC 9110 | 75 | 4 | 0 | 165 | 7 | 161 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 133 | 12 | 2 | 298 | 10 | 187 | 642 |
+| 合计 | 149 | 12 | 2 | 282 | 10 | 187 | 642 |
 
-范围内（不含范围外与实现上限）共 445 条，已形式化 145 条，约 33%。
+范围内（不含范围外与实现上限）共 445 条，已形式化 161 条，约 36%。
 
 ## 按阶段的待做条目
 
@@ -22,7 +22,7 @@
 | S1 | 1 |
 | S2 | 0 |
 | S3 | 2 |
-| S4 | 88 |
+| S4 | 72 |
 | S4b | 209 |
 
 ## RFC 9112
@@ -253,8 +253,8 @@
 | 83 | 7.6 | MUST | 已形式化 | An intermediary not acting as a tunnel MUST implement the Connection header field, as specified in , and exclude fields from being forwarded that are only intended for the incoming connection. |
 | 84 | 7.6 | MUST NOT | 待做（S4） | An intermediary MUST NOT forward a message to itself unless it is protected from an infinite request loop. |
 | 85 | 7.6.1 | MUST | 待做（S4） | When a field aside from Connection is used to supply control information for or about the current connection, the sender MUST list the corresponding field name within the Connection header field. |
-| 86 | 7.6.1 | MUST | 待做（S4） | Intermediaries MUST parse a received Connection header field before a message is forwarded and, for each connection-option in this field, remove any header or trailer field(s) from the message with the same name as the connection-option, and then remove the Connection header field itself (or replace it with the intermediary's own control options for the forwarded message). |
-| 87 | 7.6.1 | SHOULD | 待做（S4） | Furthermore, intermediaries SHOULD remove or replace fields that are known to require removal before forwarding, whether or not they appear as a connection-option, after applying those fields' semantics. |
+| 86 | 7.6.1 | MUST | 已形式化 | Intermediaries MUST parse a received Connection header field before a message is forwarded and, for each connection-option in this field, remove any header or trailer field(s) from the message with the same name as the connection-option, and then remove the Connection header field itself (or replace it with the intermediary's own control options for the forwarded message). |
+| 87 | 7.6.1 | SHOULD | 已形式化 | Furthermore, intermediaries SHOULD remove or replace fields that are known to require removal before forwarding, whether or not they appear as a connection-option, after applying those fields' semantics. |
 | 88 | 7.6.1 | MUST NOT | 待做（S4） | A sender MUST NOT send a connection option corresponding to a field that is intended for all recipients of the content. |
 | 89 | 7.6.2 | MUST | 已形式化 | Each intermediary that receives a TRACE or OPTIONS request containing a Max-Forwards header field MUST check and update its value prior to forwarding the request. |
 | 90 | 7.6.2 | MUST NOT | 已形式化 | If the received value is zero (0), the intermediary MUST NOT forward the request; instead, the intermediary MUST respond as the final recipient. |
@@ -278,17 +278,17 @@
 | 108 | 7.7 | MAY | 待做（S4） | A proxy MAY transform the content of a message that does not contain a no-transform cache directive. |
 | 109 | 7.7 | SHOULD NOT | 待做（S4） | A proxy SHOULD NOT modify header fields that provide information about the endpoints of the communication chain, the resource state, or the selected representation (other than the content) unless the field's definition specifically allows such modification or the modification is deemed necessary for privacy or security. |
 | 110 | 7.8 | MAY | 待做（S4） | A client MAY send a list of protocol names in the Upgrade header field of a request to invite the server to switch to one or more of the named protocols, in order of descending preference, before sending the final response. |
-| 111 | 7.8 | MAY | 待做（S4） | A server MAY ignore a received Upgrade header field if it wishes to continue using the current protocol on that connection. |
+| 111 | 7.8 | MAY | 已形式化 | A server MAY ignore a received Upgrade header field if it wishes to continue using the current protocol on that connection. |
 | 112 | 7.8 | SHOULD | 待做（S4） | Although protocol names are registered with a preferred case, recipients SHOULD use case-insensitive comparison when matching each protocol-name to supported protocols. |
-| 113 | 7.8 | MUST | 待做（S4） | A server that sends a 101 (Switching Protocols) response MUST send an Upgrade header field to indicate the new protocol(s) to which the connection is being switched; if multiple protocol layers are being switched, the sender MUST list the protocols in layer-ascending order. |
-| 114 | 7.8 | MUST NOT | 待做（S4） | A server MUST NOT switch to a protocol that was not indicated by the client in the corresponding request's Upgrade header field. |
-| 115 | 7.8 | MAY | 待做（S4） | A server MAY choose to ignore the order of preference indicated by the client and select the new protocol(s) based on other factors, such as the nature of the request or the current load on the server. |
-| 116 | 7.8 | MUST | 待做（S4） | A server that sends a 426 (Upgrade Required) response MUST send an Upgrade header field to indicate the acceptable protocols, in order of descending preference. |
-| 117 | 7.8 | MAY | 待做（S4） | A server MAY send an Upgrade header field in any other response to advertise that it implements support for upgrading to the listed protocols, in order of descending preference, when appropriate for a future request. |
+| 113 | 7.8 | MUST | 已形式化 | A server that sends a 101 (Switching Protocols) response MUST send an Upgrade header field to indicate the new protocol(s) to which the connection is being switched; if multiple protocol layers are being switched, the sender MUST list the protocols in layer-ascending order. |
+| 114 | 7.8 | MUST NOT | 已形式化 | A server MUST NOT switch to a protocol that was not indicated by the client in the corresponding request's Upgrade header field. |
+| 115 | 7.8 | MAY | 已形式化 | A server MAY choose to ignore the order of preference indicated by the client and select the new protocol(s) based on other factors, such as the nature of the request or the current load on the server. |
+| 116 | 7.8 | MUST | 已形式化 | A server that sends a 426 (Upgrade Required) response MUST send an Upgrade header field to indicate the acceptable protocols, in order of descending preference. |
+| 117 | 7.8 | MAY | 已形式化 | A server MAY send an Upgrade header field in any other response to advertise that it implements support for upgrading to the listed protocols, in order of descending preference, when appropriate for a future request. |
 | 118 | 7.8 | MUST NOT | 待做（S4） | A server MUST NOT switch protocols unless the received message semantics can be honored by the new protocol; an OPTIONS request can be honored by any protocol. |
-| 119 | 7.8 | MUST | 待做（S4） | A sender of Upgrade MUST also send an "Upgrade" connection option in the Connection header field () to inform intermediaries not to forward this field. |
-| 120 | 7.8 | MUST | 待做（S4） | A server that receives an Upgrade header field in an HTTP/1.0 request MUST ignore that Upgrade field. |
-| 121 | 7.8 | MUST | 待做（S4） | If a server receives both an Upgrade and an Expect header field with the "100-continue" expectation (), the server MUST send a 100 (Continue) response before sending a 101 (Switching Protocols) response. |
+| 119 | 7.8 | MUST | 已形式化 | A sender of Upgrade MUST also send an "Upgrade" connection option in the Connection header field () to inform intermediaries not to forward this field. |
+| 120 | 7.8 | MUST | 已形式化 | A server that receives an Upgrade header field in an HTTP/1.0 request MUST ignore that Upgrade field. |
+| 121 | 7.8 | MUST | 已形式化 | If a server receives both an Upgrade and an Expect header field with the "100-continue" expectation (), the server MUST send a 100 (Continue) response before sending a 101 (Switching Protocols) response. |
 | 122 | 8.3 | SHOULD | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | A sender that generates a message containing content SHOULD generate a Content-Type header field in that message unless the intended media type of the enclosed representation is unknown to the sender. |
 | 123 | 8.3 | MAY | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | If a Content-Type header field is not present, the recipient MAY either assume a media type of "application/octet-stream" () or examine the data to determine its type. |
 | 124 | 8.3.1 | MAY | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | The type/subtype MAY be followed by semicolon-delimited parameters () in the form of name/value pairs. |
@@ -375,9 +375,9 @@
 | 205 | 10.1.1 | MAY | 待做（S4） | A client that sends a 100-continue expectation is not required to wait for any specific length of time; such a client MAY proceed to send the content even if it has not yet received a response. |
 | 206 | 10.1.1 | SHOULD NOT | 待做（S4） | Furthermore, since 100 (Continue) responses cannot be sent through an HTTP/1.0 intermediary, such a client SHOULD NOT wait for an indefinite period before sending the content. |
 | 207 | 10.1.1 | SHOULD | 待做（S4） | A client that receives a 417 (Expectation Failed) status code in response to a request containing a 100-continue expectation SHOULD repeat that request without a 100-continue expectation, since the 417 response merely indicates that the response chain does not support expectations (e.g., it passes through an HTTP/1.0 server). |
-| 208 | 10.1.1 | MUST | 待做（S4） | A server that receives a 100-continue expectation in an HTTP/1.0 request MUST ignore that expectation. |
+| 208 | 10.1.1 | MUST | 已形式化 | A server that receives a 100-continue expectation in an HTTP/1.0 request MUST ignore that expectation. |
 | 209 | 10.1.1 | MAY | 待做（S4） | A server MAY omit sending a 100 (Continue) response if it has already received some or all of the content for the corresponding request, or if the framing indicates that there is no content. |
-| 210 | 10.1.1 | MUST | 待做（S4） | A server that sends a 100 (Continue) response MUST ultimately send a final status code, once it receives and processes the request content, unless the connection is closed prematurely. |
+| 210 | 10.1.1 | MUST | 已形式化 | A server that sends a 100 (Continue) response MUST ultimately send a final status code, once it receives and processes the request content, unless the connection is closed prematurely. |
 | 211 | 10.1.1 | SHOULD | 待做（S4） | A server that responds with a final status code before reading the entire request content SHOULD indicate whether it intends to close the connection (e.g., see ) or continue reading the request content. |
 | 212 | 10.1.1 | MUST | 待做（S4） | Upon receiving an HTTP/1.1 (or later) request that has a method, target URI, and complete header section that contains a 100-continue expectation and an indication that request content will follow, an origin server MUST send either: |
 | 213 | 10.1.1 | MUST NOT | 待做（S4） | The origin server MUST NOT wait for the content before sending the 100 (Continue) response. |
@@ -490,13 +490,13 @@
 | 320 | 14.5 | SHOULD | 待做（S4b） | An origin server SHOULD respond with a 400 (Bad Request) status code if it receives Content-Range on a PUT for a target resource that does not support partial PUT requests. |
 | 321 | 15 | MUST | 已形式化 | However, a client MUST understand the class of any status code, as indicated by the first digit, and treat an unrecognized status code as being equivalent to the x00 status code of that class. |
 | 322 | 15 | SHOULD | 已形式化 | A client that receives a response with an invalid status code SHOULD process the response as if it had a 5xx (Server Error) status code. |
-| 323 | 15.2 | MUST NOT | 生成侧（S4 发送方模型） | Since HTTP/1.0 did not define any 1xx status codes, a server MUST NOT send a 1xx response to an HTTP/1.0 client. |
+| 323 | 15.2 | MUST NOT | 已形式化 | Since HTTP/1.0 did not define any 1xx status codes, a server MUST NOT send a 1xx response to an HTTP/1.0 client. |
 | 324 | 15.2 | MUST | 已形式化 | A client MUST be able to parse one or more 1xx responses received prior to a final response, even if the client does not expect one. |
 | 325 | 15.2 | MAY | 已形式化 | A user agent MAY ignore unexpected 1xx responses. |
 | 326 | 15.2 | MUST | 待做（S4） | A proxy MUST forward 1xx responses unless the proxy itself requested the generation of the 1xx response. |
-| 327 | 15.2.2 | MUST | 待做（S4） | The server MUST generate an Upgrade header field in the response that indicates which protocol(s) will be in effect after this response. |
+| 327 | 15.2.2 | MUST | 已形式化 | The server MUST generate an Upgrade header field in the response that indicates which protocol(s) will be in effect after this response. |
 | 328 | 15.3.1 | SHOULD | 范围外：状态码的应用语义 | In 200 responses to GET or HEAD, an origin server SHOULD send any available validator fields () for the selected representation, with both a strong entity tag and a Last-Modified date being preferred. |
-| 329 | 15.3.6 | MUST NOT | 生成侧（S4 发送方模型） | Since the 205 status code implies that no additional content will be provided, a server MUST NOT generate content in a 205 response. |
+| 329 | 15.3.6 | MUST NOT | 已形式化 | Since the 205 status code implies that no additional content will be provided, a server MUST NOT generate content in a 205 response. |
 | 330 | 15.3.7 | MUST | 待做（S4b） | A client MUST inspect a 206 response's Content-Type and Content-Range field(s) to determine what parts are enclosed and whether additional requests are needed. |
 | 331 | 15.3.7 | MUST | 待做（S4b） | A server that generates a 206 response MUST generate the following header fields, in addition to those required in the subsections below, if the field would have been sent in a 200 (OK) response to the same request: |
 | 332 | 15.3.7 | SHOULD NOT | 待做（S4b） | A sender that generates a 206 response to a request with an If-Range header field SHOULD NOT generate other representation header fields beyond those required because the client already has a prior response containing those header fields. |
