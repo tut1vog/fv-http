@@ -267,6 +267,37 @@ let resp_cases = [
     "ACCEPT 1.1 200 \"OK\" [Content-Length=0] body=\"\" tr=[] rest=\"\" keep";
 ]
 
+(* Exchanges: interim 1xx responses, then a final one (RFC 9110 §15.2). *)
+let show_exchange = function
+  | Ok ((rs, c), rest) ->
+      Printf.sprintf "OK [%s] rest=%S %s"
+        (String.concat ";" (List.map (fun r -> string_of_int (Z.to_int r.rsp_status)) rs))
+        (implode rest) (show_conn c)
+  | Err _ -> "REJECT"
+  | More | OutOfFuel -> "MORE"
+
+let exchange_cases = [
+  "xchg-final", "GET", false, rs, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\nX", "OK [200] rest=\"X\" keep";
+  "xchg-100-200", "POST", false, rs,
+    "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 103 Early Hints\r\nLink: </a>\r\n\r\nHTTP/1.1 201 Created\r\nContent-Length: 1\r\n\r\nzY",
+    "OK [100;103;201] rest=\"Y\" keep";
+  "xchg-100-pending", "POST", false, rs, "HTTP/1.1 100 Continue\r\n\r\n", "MORE";
+  "xchg-101", "GET", false, rs, "HTTP/1.1 101 Switching Protocols\r\n\r\nHTTP/1.1 200 OK\r\n\r\n",
+    "OK [101] rest=\"HTTP/1.1 200 OK\\r\\n\\r\\n\" tunnel";
+  "xchg-bad-after-100", "GET", false, rs, "HTTP/1.1 100 Continue\r\n\r\nHTTP/9 200\r\n\r\n", "REJECT";
+]
+
+let () =
+  let fails = ref 0 in
+  List.iter (fun (name, m, eof, p, input, expected) ->
+      let got = show_exchange (spec_exchange p eof (explode m) (explode input)) in
+      if got <> expected then begin
+        incr fails;
+        Printf.printf "FAIL %s\n  expected: %s\n  got:      %s\n" name expected got
+      end) exchange_cases;
+  Printf.printf "%d/%d exchange cases passed\n" (List.length exchange_cases - !fails) (List.length exchange_cases);
+  if !fails > 0 then exit 1
+
 let () =
   let fails = ref 0 in
   List.iter (fun (name, m, eof, p, input, expected) ->
