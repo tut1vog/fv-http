@@ -53,13 +53,21 @@ Definition quoted_string : rule := RSeq DQUOTE (RSeq (RStar (RAlt qdtext quoted_
 Definition field_name : rule := token.
 (** field-vchar = VCHAR / obs-text *)
 Definition field_vchar : rule := RAlt VCHAR obs_text.
-(** field-content = field-vchar [ 1*( SP / HTAB / field-vchar ) field-vchar ] *)
-Definition field_content : rule :=
-  RSeq field_vchar (ROpt (RSeq (RPlus (RAlts [SP_r; HTAB_r; field_vchar])) field_vchar)).
+(** field-content = field-vchar [ 1*( SP / HTAB / field-vchar ) field-vchar ],
+    over a given class of visible octets. *)
+Definition field_content_g (vc : rule) : rule :=
+  RSeq vc (ROpt (RSeq (RPlus (RAlts [SP_r; HTAB_r; vc])) vc)).
+Definition field_content : rule := field_content_g field_vchar.
 (** field-value = *field-content *)
 Definition field_value : rule := RStar field_content.
 (** The part of a field line after the colon: OWS field-value OWS (RFC 9112 §5). *)
-Definition field_line_rest : rule := RSeq OWS (RSeq field_value OWS).
+Definition field_line_rest_g (vc : rule) : rule := RSeq OWS (RSeq (RStar (field_content_g vc)) OWS).
+Definition field_line_rest : rule := field_line_rest_g field_vchar.
+(** CTL octets other than NUL, HTAB, LF and CR: RFC 9110 §5.5 lets a
+    recipient retain them in a field value. *)
+Definition ctl_other : rule := RAlts [RRange x01 x08; RChar x0b; RChar x0c; RRange x0e x1f; RChar x7f].
+Definition field_vchar_ctl : rule := RAlt field_vchar ctl_other.
+Definition field_line_rest_ctl : rule := field_line_rest_g field_vchar_ctl.
 
 (** ** RFC 9112 §2.3, §3 *)
 (** HTTP-name = %s"HTTP" *)

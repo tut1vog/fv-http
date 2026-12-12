@@ -38,9 +38,9 @@ Section Sound.
     fields_loop p pos n cur first x = Ok fs x' -> Fields p pos cur first x fs x'.
   Proof.
     induction n as [|n IH]; intros cur first x fs x' H; cbn [fields_loop] in H; [discriminate|].
-    destruct (next_line (bare_lf p pos) x) as [c x1| |] eqn:E; try discriminate.
+    destruct (pline p pos x) as [c x1| |] eqn:E; try discriminate.
     destruct c as [|b c].
-    - destruct (flush cur) eqn:Ef; inversion H; subst. eapply F_end; eauto.
+    - destruct (flush p pos cur) eqn:Ef; inversion H; subst. eapply F_end; eauto.
     - destruct (is_sp_htab b) eqn:Ews.
       + destruct cur as [[n0 r]|].
         * destruct (unfold_obs_fold p pos) eqn:U; [|discriminate].
@@ -49,7 +49,7 @@ Section Sound.
           apply andb_true_iff in F as [-> Hc]. eapply F_ws_line; eauto.
       + destruct (split_first COLON (b :: c)) as [[n0 r]|] eqn:Es; [|discriminate].
         destruct (matchb field_name n0) eqn:Em; [|discriminate].
-        destruct (flush cur) eqn:Ef; [|discriminate].
+        destruct (flush p pos cur) eqn:Ef; [|discriminate].
         apply res_map_ok in H as [fs0 [Hr ->]].
         apply split_first_spec in Es. rewrite Es in E.
         eapply F_field; eauto. apply matchb_spec; auto.
@@ -85,7 +85,7 @@ Section Sound.
     head_loop p n x = Ok (rl, fs) x' -> Head p x rl fs x'.
   Proof.
     induction n as [|n IH]; intros x rl fs x' H; cbn [head_loop] in H; [discriminate|].
-    destruct (next_line (bare_lf p PStart) x) as [c x1| |] eqn:E; try discriminate.
+    destruct (pline p PStart x) as [c x1| |] eqn:E; try discriminate.
     destruct c as [|b c].
     - destruct (skip_leading_empty p) eqn:Sk; [|discriminate]. eapply H_skip_empty; eauto.
     - destruct (reqline_exec p (b :: c)) as [rl0|] eqn:R; [|discriminate].
@@ -97,7 +97,7 @@ Section Sound.
     chunk_loop p n x = Ok (d, tr) x' -> Chunked p x d tr x'.
   Proof.
     induction n as [|n IH]; intros x d tr x' H; cbn [chunk_loop] in H; [discriminate|].
-    destruct (next_line false x) as [c x1| |] eqn:E; try discriminate.
+    destruct (line false (bare_cr_chunk p) x) as [c x1| |] eqn:E; try discriminate.
     destruct (span is_hexdig c) as [hs ext] eqn:Sp.
     pose proof (span_spec _ _ _ _ Sp); subst c.
     destruct (matchb chunk_size hs && matchb chunk_ext ext) eqn:G; simpl in H; [|discriminate].

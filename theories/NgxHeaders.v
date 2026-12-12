@@ -15,8 +15,12 @@
     Main results:
     - [ngx_headers_refines]: nginx reads a field section exactly as
       [XFields nginx_hdev p PFields] does, for every profile with bare LF
-      allowed in fields;
-    - [ngx_*_needed]: each of the four deviations is used. *)
+      and CTLs allowed in fields and NUL not replaced;
+    - [ngx_*_needed]: the two deviations (names outside token dropped,
+      only SP trimmed) are used;
+    - [ngx_value_ctl_rfc], [ngx_cr_run_rfc]: retaining CTLs in values and
+      ending a line with CR+ LF are RFC choices (RFC 9110 §5.5, RFC 9112
+      §2.2), not deviations. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Facts Deviation NgxChunked.
@@ -100,7 +104,7 @@ Fixpoint hrun (fuel : nat) (st : hst) (x : bytes) : hres :=
 
 Definition ngx_headers (x : bytes) : hres := hrun (S (length x)) HStart x.
 
-Definition nginx_hdev : HeaderDev := mkHeaderDev true true true true.
+Definition nginx_hdev : HeaderDev := mkHeaderDev true true true.
 
 (** ** Step lemmas, by computation over all bytes *)
 
@@ -388,24 +392,116 @@ Proof. intros H Hin. apply (proj1 (Forall_forall _ _) H) in Hin. discriminate Hi
 Lemma name_nolf n : Forall (fun b => name_byte b = true) n -> ~ In LF n.
 Proof. intros H Hin. apply (proj1 (Forall_forall _ _) H) in Hin. discriminate Hin. Qed.
 
+(** nginx's values: any bytes but NUL, CR and LF.  With CTLs retained and
+    NUL not replaced (RFC 9110 §5.5), these are exactly the RFC values. *)
+Definition not_ctl_end (b : byte) : bool := negb (byte_eqb b x00 || byte_eqb b CR || byte_eqb b LF).
+
+Lemma vbyte_not_ctl_end b : vbyte b <-> not_ctl_end b = true.
+Proof.
+  unfold vbyte, not_ctl_end. rewrite negb_true_iff, !orb_false_iff. split.
+  - intros (H0 & H1 & H2). repeat split; apply byte_eqb_false; assumption.
+  - intros [[H0 H1] H2]. split; [|split]; apply byte_eqb_neq; assumption.
+Qed.
+
+Lemma ws_wsp b : is_sp_htab b = true -> matchb WSP [b] = true.
+Proof. destruct b; vm_compute; intros H; first [reflexivity | discriminate H]. Qed.
+Lemma vc_ctl b : not_ctl_end b = true -> is_sp_htab b = false -> matchb field_vchar_ctl [b] = true.
+Proof. destruct b; vm_compute; intros H1 H2; first [reflexivity | discriminate H1 | discriminate H2]. Qed.
+Lemma inner_ctl b : not_ctl_end b = true -> matchb (RAlts [SP_r; HTAB_r; field_vchar_ctl]) [b] = true.
+Proof. destruct b; vm_compute; intros H1; first [reflexivity | discriminate H1]. Qed.
+
+Lemma first_nonws r : Forall (fun b => is_sp_htab b = true) r \/
+  exists w b m, r = w ++ b :: m /\ Forall (fun b => is_sp_htab b = true) w /\ is_sp_htab b = false.
+Proof.
+  induction r as [|a r IH]; [left; constructor|].
+  destruct (is_sp_htab a) eqn:Ea.
+  - destruct IH as [H | (w & b & m & -> & Hw & Hb)]; [left; constructor; assumption|].
+    right. exists (a :: w), b, m. split; [reflexivity|split; [constructor; assumption|exact Hb]].
+  - right. exists [], a, r. split; [reflexivity|split; [constructor|exact Ea]].
+Qed.
+
+Lemma ows_of w : Forall (fun b => is_sp_htab b = true) w -> matches OWS w.
+Proof. intros H. apply charclass_star_of. eapply Forall_impl; [|exact H]. exact ws_wsp. Qed.
+
+Lemma vc_one b : not_ctl_end b = true -> is_sp_htab b = false -> matches (field_content_g field_vchar_ctl) [b].
+Proof.
+  intros H1 H2. change [b] with ([b] ++ []). constructor; [apply matchb_spec, vc_ctl; assumption|].
+  apply MAltR. constructor.
+Qed.
+
+Lemma flr_ctl_all r : Forall vbyte r -> matches field_line_rest_ctl r.
+Proof.
+  intros Hr. assert (Hr' : Forall (fun b => not_ctl_end b = true) r)
+    by (eapply Forall_impl; [|exact Hr]; intros b; apply vbyte_not_ctl_end).
+  clear Hr. unfold field_line_rest_ctl, field_line_rest_g.
+  destruct (first_nonws r) as [Hw | (w1 & b & m & -> & Hw1 & Hb)].
+  - rewrite <- (app_nil_r r). constructor; [apply ows_of; exact Hw|].
+    change (@nil byte) with (@nil byte ++ []). constructor; constructor.
+  - apply Forall_app in Hr' as [_ Hbm]. constructor; [apply ows_of; exact Hw1|].
+    destruct (first_nonws (rev (b :: m))) as [Hw | (w2 & e & m' & E & Hw2 & He)].
+    + exfalso. apply Forall_rev in Hw. rewrite rev_involutive in Hw.
+      inversion Hw; subst. congruence.
+    + apply (f_equal (@rev byte)) in E. rewrite rev_involutive, rev_app_distr in E. simpl in E.
+      rewrite E in Hbm |- *.
+      apply Forall_app in Hbm as [Hm' _]. apply Forall_app in Hm' as [Hm' He'].
+      inversion He' as [|? ? He1 _]; subst.
+      constructor; [|apply ows_of; apply Forall_rev; exact Hw2].
+      set (mr := rev m') in *. clearbody mr.
+      destruct mr as [|b0 mm].
+      * change ([] ++ [e]) with ([e] ++ []). constructor; [apply vc_one; assumption|constructor].
+      * simpl in E. injection E as Eb _. subst b. inversion Hm' as [|? ? Hb0 Hmm]; subst.
+        destruct mm as [|c mm'].
+        -- change ([b0] ++ [e]) with ([b0] ++ [e] ++ []).
+           constructor; [apply vc_one; assumption|].
+           constructor; [apply vc_one; assumption|constructor].
+        -- replace ((b0 :: c :: mm') ++ [e]) with (((b0 :: c :: mm') ++ [e]) ++ []) by apply app_nil_r.
+           constructor; [|constructor].
+           change ((b0 :: c :: mm') ++ [e]) with ([b0] ++ ((c :: mm') ++ [e])).
+           constructor; [apply matchb_spec, vc_ctl; assumption|].
+           apply MAltL. constructor; [|apply matchb_spec, vc_ctl; assumption].
+           apply plus_of; [discriminate|]. eapply Forall_impl; [|exact Hmm]. exact inner_ctl.
+Qed.
+
+Lemma field_rest_ctl_vbyte : alpha_ok not_ctl_end field_line_rest_ctl = true.
+Proof. vm_compute. reflexivity. Qed.
+
+Lemma value_ok_ngx p r : ctl_ok p PFields = true -> nul_sp p PFields = false ->
+  value_ok p PFields r <-> Forall vbyte r.
+Proof.
+  intros Hc Hn. unfold value_ok, frule, fvalue. rewrite Hc, Hn. split.
+  - intros H. pose proof (alpha_ok_sound _ _ _ field_rest_ctl_vbyte H) as Hf.
+    eapply Forall_impl; [|exact Hf]. intros b. apply vbyte_not_ctl_end.
+  - apply flr_ctl_all.
+Qed.
+
+Lemma vtrim_ngx p r : nul_sp p PFields = false -> vtrim nginx_hdev p PFields r = sp_trim r.
+Proof. intros Hn. unfold vtrim, fvalue. rewrite Hn. reflexivity. Qed.
+
+Lemma pline_nil p pos x x' : pline p pos x = LOk [] x' <-> next_line (bare_lf p pos) x = LOk [] x'.
+Proof.
+  unfold pline, line. destruct (next_line (bare_lf p pos) x) as [c y| |]; try (split; discriminate).
+  destruct (bare_cr p pos); [|reflexivity]. destruct c; simpl; split; intros H; inversion H; reflexivity.
+Qed.
+
 Lemma content_no c n s : c = n ++ COLON :: s -> ~ In CR n -> ~ In CR s -> ~ In LF n -> ~ In LF s ->
   ~ In CR c /\ ~ In LF c.
 Proof.
   intros -> H1 H2 H3 H4. split; intros H; apply in_app_or in H as [H|[H|H]]; auto; discriminate H.
 Qed.
 
-Lemma ngx_headers_complete p x fs x' : bare_lf p PFields = true ->
+Lemma ngx_headers_complete p x fs x' :
+  bare_lf p PFields = true -> ctl_ok p PFields = true -> nul_sp p PFields = false ->
   XFields nginx_hdev p PFields x fs x' -> forall f, length x < f -> hrun f HStart x = HDone fs x'.
 Proof.
-  intros Hb. induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ IH]; intros f Hf.
-  - rewrite Hb in E. apply next_line_true_empty in E as [->| ->];
+  intros Hb Hct Hnu. induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ IH]; intros f Hf.
+  - apply pline_nil in E. rewrite Hb in E. apply next_line_true_empty in E as [->| ->];
       destruct f as [|[|f]]; simpl in Hf; try lia; reflexivity.
   - unfold xline in E. rewrite Hb in E. cbn [cr_run nginx_hdev] in E.
     apply next_line_crs_inv in E as (k & -> & _).
-    destruct Hn as [Hne Hn]. unfold value_ok in Hv. simpl in Hv.
+    destruct Hn as [Hne Hn]. apply (value_ok_ngx p r Hct Hnu) in Hv.
     rewrite <- app_assoc in Hf. simpl in Hf |- *. rewrite <- app_assoc. simpl.
     destruct (line_fwd n r k x1 f Hne Hn Hv Hf) as (f' & Hl' & ->).
-    unfold name_kept, vtrim. simpl. rewrite (IH f' Hl').
+    rewrite vtrim_ngx by exact Hnu. unfold name_kept. simpl. rewrite (IH f' Hl').
     destruct (forallb alnum_dash n); simpl; rewrite ?rev_involutive; reflexivity.
 Qed.
 
@@ -512,14 +608,15 @@ Proof.
       split; [exact Ht|split; [exact E2|reflexivity]].
 Qed.
 
-Lemma ngx_headers_sound p : bare_lf p PFields = true ->
+Lemma ngx_headers_sound p :
+  bare_lf p PFields = true -> ctl_ok p PFields = true -> nul_sp p PFields = false ->
   forall f x fs r, hrun f HStart x = HDone fs r -> XFields nginx_hdev p PFields x fs r.
 Proof.
-  intros Hb f. induction f as [f IH] using lt_wf_ind. intros x fs r H.
+  intros Hb Hct Hnu f. induction f as [f IH] using lt_wf_ind. intros x fs r H.
   destruct (line_back _ _ _ _ H) as [[-> [-> | ->]] | (n & s & k & x1 & f' & fs' & Hf & -> & Hne & Hn & Hs & H' & ->)].
-  - apply XF_end. rewrite Hb. reflexivity.
-  - apply XF_end. rewrite Hb. reflexivity.
-  - apply (XF_line nginx_hdev p PFields _ x1 n s fs' r).
+  - apply XF_end. apply pline_nil. rewrite Hb. reflexivity.
+  - apply XF_end. apply pline_nil. rewrite Hb. reflexivity.
+  - rewrite <- (vtrim_ngx p s Hnu). apply (XF_line nginx_hdev p PFields _ x1 n s fs' r).
     + unfold xline. rewrite Hb. cbn [cr_run nginx_hdev].
       replace (n ++ COLON :: s ++ repeat CR k ++ LF :: x1) with ((n ++ COLON :: s) ++ repeat CR k ++ LF :: x1)
         by (rewrite <- app_assoc; reflexivity).
@@ -527,23 +624,24 @@ Proof.
                   (name_nolf n Hn) (vbyte_nolf s Hs)) as [Hc Hl].
       exact (next_line_crs_of _ k x1 Hl Hc).
     + split; assumption.
-    + exact Hs.
+    + apply value_ok_ngx; assumption.
     + exact (IH f' Hf x1 fs' r H').
 Qed.
 
 (** nginx reads a field section exactly as [XFields nginx_hdev]. *)
-Theorem ngx_headers_refines p x fs r : bare_lf p PFields = true ->
+Theorem ngx_headers_refines p x fs r :
+  bare_lf p PFields = true -> ctl_ok p PFields = true -> nul_sp p PFields = false ->
   ngx_headers x = HDone fs r <-> XFields nginx_hdev p PFields x fs r.
 Proof.
-  intros Hb. split.
-  - apply ngx_headers_sound. exact Hb.
-  - intros H. apply (ngx_headers_complete p x fs r Hb H). lia.
+  intros Hb Hct Hnu. split.
+  - apply ngx_headers_sound; assumption.
+  - intros H. apply (ngx_headers_complete p x fs r Hb Hct Hnu H). lia.
 Qed.
 
 (** ** Each deviation is used *)
 
 Lemma fields_first p pos first x fs x' : Fields p pos None first x fs x' ->
-  exists c x1, next_line (bare_lf p pos) x = LOk c x1 /\
+  exists c x1, pline p pos x = LOk c x1 /\
     (c = [] \/
      (exists n r, c = n ++ COLON :: r /\ matches field_name n /\ Fields p pos (Some (n, r)) false x1 fs x') \/
      (exists b c', c = b :: c' /\ is_sp_htab b = true)).
@@ -559,13 +657,13 @@ Proof.
 Qed.
 
 Lemma fields_pending p pos n r first x fs x' x1 :
-  Fields p pos (Some (n, r)) first x fs x' -> next_line (bare_lf p pos) x = LOk [] x1 ->
-  matchb field_line_rest r = true /\ exists fs', fs = (n, trim r) :: fs'.
+  Fields p pos (Some (n, r)) first x fs x' -> pline p pos x = LOk [] x1 ->
+  matchb (frule p pos) (fvalue p pos r) = true /\ exists fs', fs = (n, trim (fvalue p pos r)) :: fs'.
 Proof.
   intros H E0. remember (Some (n, r)) as cur eqn:Ec.
   destruct H as [cur first x x' o E Hfl | cur first x x2 n' r' o fs x' E Hn Hfl HF
                 | x x2 b c fs x' _ E Hb _ | first x x2 n' r' b c fs x' _ E _ _].
-  - subst cur. simpl in Hfl. destruct (matchb field_line_rest r); [|discriminate].
+  - subst cur. simpl in Hfl. destruct (matchb (frule p pos) (fvalue p pos r)); [|discriminate].
     injection Hfl as <-. split; [reflexivity|exists []; reflexivity].
   - rewrite E0 in E. injection E as E. destruct n'; discriminate E.
   - discriminate Ec.
@@ -587,8 +685,8 @@ Theorem ngx_ignore_bad_names_needed :
 Proof.
   split; [reflexivity|]. intros p fs x' H.
   apply fields_first in H as (c & x1 & E & Hc).
-  assert (E0 : next_line (bare_lf p PFields) w_name = LOk [x61; x40; x62; x3a; SP; x31] [CR; LF])
-    by (destruct (bare_lf p PFields); reflexivity).
+  assert (E0 : pline p PFields w_name = LOk [x61; x40; x62; x3a; SP; x31] [CR; LF])
+    by (unfold pline; destruct (bare_lf p PFields), (bare_cr p PFields); reflexivity).
   rewrite E0 in E. injection E as <- <-.
   destruct Hc as [Hc | [(n & r & Hc & Hn & _) | (b & c' & Hc & Hb)]].
   - discriminate Hc.
@@ -597,44 +695,67 @@ Proof.
   - injection Hc as <- _. discriminate Hb.
 Qed.
 
-(** "a: \x01": a CTL in a value. *)
+(** "a: \x01": a CTL in a value.  nginx keeps it.  This is not a
+    deviation: RFC 9110 §5.5 lets a recipient retain CTLs, and a profile
+    that does ([ctl_fields]) reads the same field; only profiles that do
+    not reject the line. *)
 Definition w_ctl : bytes := [x61; x3a; SP; x01; CR; LF; CR; LF].
 
-Theorem ngx_value_ctl_needed :
-  ngx_headers w_ctl = HDone [([x61], [x01])] [] /\ forall p fs x', ~ Fields p PFields None true w_ctl fs x'.
+Theorem ngx_value_ctl_rfc :
+  ngx_headers w_ctl = HDone [([x61], [x01])] [] /\
+  Fields lenient PFields None true w_ctl [([x61], [x01])] [] /\
+  forall p fs x', ctl_ok p PFields = false -> ~ Fields p PFields None true w_ctl fs x'.
 Proof.
-  split; [reflexivity|]. intros p fs x' H.
-  apply fields_first in H as (c & x1 & E & Hc).
-  assert (E0 : next_line (bare_lf p PFields) w_ctl = LOk [x61; x3a; SP; x01] [CR; LF])
-    by (destruct (bare_lf p PFields); reflexivity).
-  rewrite E0 in E. injection E as <- <-.
-  destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | (b & c' & Hc & Hb)]].
-  - discriminate Hc.
-  - pose proof (field_name_split _ _ _ Hn Hc) as Hs. vm_compute in Hs. injection Hs as <- <-.
-    assert (E1 : next_line (bare_lf p PFields) [CR; LF] = LOk [] [])
-      by (destruct (bare_lf p PFields); reflexivity).
-    destruct (fields_pending _ _ _ _ _ _ _ _ _ HF E1) as [M _]. vm_compute in M. discriminate M.
-  - injection Hc as <- _. discriminate Hb.
+  split; [reflexivity|split].
+  - change [([x61], [x01])] with ([] ++ [([x61], [x01])]).
+    apply (F_field lenient PFields None true w_ctl [CR; LF] [x61] [SP; x01]);
+      [reflexivity|apply matchb_spec; reflexivity|reflexivity|].
+    apply F_end; reflexivity.
+  - intros p fs x' Hct H.
+    apply fields_first in H as (c & x1 & E & Hc).
+    assert (E0 : pline p PFields w_ctl = LOk [x61; x3a; SP; x01] [CR; LF])
+      by (unfold pline; destruct (bare_lf p PFields), (bare_cr p PFields); reflexivity).
+    rewrite E0 in E. injection E as <- <-.
+    destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | (b & c' & Hc & Hb)]].
+    + discriminate Hc.
+    + pose proof (field_name_split _ _ _ Hn Hc) as Hs. vm_compute in Hs. injection Hs as <- <-.
+      assert (E1 : pline p PFields [CR; LF] = LOk [] [])
+        by (unfold pline; destruct (bare_lf p PFields), (bare_cr p PFields); reflexivity).
+      destruct (fields_pending _ _ _ _ _ _ _ _ _ HF E1) as [M _].
+      unfold frule, fvalue in M. rewrite Hct in M. destruct (nul_sp p PFields); vm_compute in M; discriminate M.
+    + injection Hc as <- _. discriminate Hb.
 Qed.
 
-(** "a: b" CR CR LF: a field line ending in two CRs. *)
+(** "a: b" CR CR LF: a field line ending in two CRs.  nginx reads value
+    "b".  Not a deviation either: RFC 9112 §2.2 lets a recipient replace a
+    bare CR by SP ([bare_cr_fields]), which gives the same field after
+    trimming; only profiles that treat bare CR as invalid reject it. *)
 Definition w_cr : bytes := [x61; x3a; SP; x62; CR; CR; LF; CR; LF].
 
-Theorem ngx_cr_run_needed :
-  ngx_headers w_cr = HDone [([x61], [x62])] [] /\ forall p fs x', ~ Fields p PFields None true w_cr fs x'.
+Theorem ngx_cr_run_rfc :
+  ngx_headers w_cr = HDone [([x61], [x62])] [] /\
+  Fields lenient PFields None true w_cr [([x61], [x62])] [] /\
+  forall p fs x', bare_cr p PFields = false -> ~ Fields p PFields None true w_cr fs x'.
 Proof.
-  split; [reflexivity|]. intros p fs x' H.
-  apply fields_first in H as (c & x1 & E & Hc).
-  assert (E0 : next_line (bare_lf p PFields) w_cr = LOk [x61; x3a; SP; x62; CR] [CR; LF])
-    by (destruct (bare_lf p PFields); reflexivity).
-  rewrite E0 in E. injection E as <- <-.
-  destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | (b & c' & Hc & Hb)]].
-  - discriminate Hc.
-  - pose proof (field_name_split _ _ _ Hn Hc) as Hs. vm_compute in Hs. injection Hs as <- <-.
-    assert (E1 : next_line (bare_lf p PFields) [CR; LF] = LOk [] [])
-      by (destruct (bare_lf p PFields); reflexivity).
-    destruct (fields_pending _ _ _ _ _ _ _ _ _ HF E1) as [M _]. vm_compute in M. discriminate M.
-  - injection Hc as <- _. discriminate Hb.
+  split; [reflexivity|split].
+  - change [([x61], [x62])] with ([] ++ [([x61], [x62])]).
+    apply (F_field lenient PFields None true w_cr [CR; LF] [x61] [SP; x62; SP]);
+      [reflexivity|apply matchb_spec; reflexivity|reflexivity|].
+    apply F_end; reflexivity.
+  - intros p fs x' Hcr H.
+    apply fields_first in H as (c & x1 & E & Hc).
+    assert (E0 : pline p PFields w_cr = LOk [x61; x3a; SP; x62; CR] [CR; LF])
+      by (unfold pline; rewrite Hcr; destruct (bare_lf p PFields); reflexivity).
+    rewrite E0 in E. injection E as <- <-.
+    destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | (b & c' & Hc & Hb)]].
+    + discriminate Hc.
+    + pose proof (field_name_split _ _ _ Hn Hc) as Hs. vm_compute in Hs. injection Hs as <- <-.
+      assert (E1 : pline p PFields [CR; LF] = LOk [] [])
+        by (unfold pline; rewrite Hcr; destruct (bare_lf p PFields); reflexivity).
+      destruct (fields_pending _ _ _ _ _ _ _ _ _ HF E1) as [M _].
+      unfold frule, fvalue in M.
+      destruct (ctl_ok p PFields), (nul_sp p PFields); vm_compute in M; discriminate M.
+    + injection Hc as <- _. discriminate Hb.
 Qed.
 
 (** "a:" HTAB "b": nginx keeps the HTAB in the value; every RFC profile
@@ -647,23 +768,25 @@ Theorem ngx_trim_sp_only_needed :
 Proof.
   split; [reflexivity|]. intros p fs x' H.
   apply fields_first in H as (c & x1 & E & Hc).
-  assert (E0 : next_line (bare_lf p PFields) w_tab = LOk [x61; x3a; HTAB; x62] [CR; LF])
-    by (destruct (bare_lf p PFields); reflexivity).
+  assert (E0 : pline p PFields w_tab = LOk [x61; x3a; HTAB; x62] [CR; LF])
+    by (unfold pline; destruct (bare_lf p PFields), (bare_cr p PFields); reflexivity).
   rewrite E0 in E. injection E as <- <-.
   destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | (b & c' & Hc & Hb)]].
   - discriminate Hc.
   - pose proof (field_name_split _ _ _ Hn Hc) as Hs. vm_compute in Hs. injection Hs as <- <-.
-    assert (E1 : next_line (bare_lf p PFields) [CR; LF] = LOk [] [])
-      by (destruct (bare_lf p PFields); reflexivity).
+    assert (E1 : pline p PFields [CR; LF] = LOk [] [])
+      by (unfold pline; destruct (bare_lf p PFields), (bare_cr p PFields); reflexivity).
     destruct (fields_pending _ _ _ _ _ _ _ _ _ HF E1) as [_ [fs' ->]].
-    intros E2. injection E2 as E2 _. vm_compute in E2. discriminate E2.
+    intros E2. injection E2 as E2 _. unfold fvalue in E2.
+    destruct (nul_sp p PFields); vm_compute in E2; discriminate E2.
   - injection Hc as <- _. discriminate Hb.
 Qed.
 
 (** ** Agreement with RFC receivers
 
-    When an RFC receiver that neither unfolds obs-fold nor consumes
-    whitespace-preceded lines in fields reads a field section, nginx reads
+    When an RFC receiver that neither unfolds obs-fold, consumes
+    whitespace-preceded lines, replaces bare CR nor replaces NUL in fields
+    reads a field section, nginx reads
     it too: it ends at the same byte, and after trimming HTAB nginx's
     fields are the RFC fields minus the lines whose names it ignores
     ([nginx_fields_agree]). *)
@@ -735,8 +858,6 @@ Proof.
   - destruct b; [|discriminate]. injection H as <- <-. split; [right; reflexivity|exact Hn].
 Qed.
 
-Definition not_ctl_end (b : byte) : bool := negb (byte_eqb b x00 || byte_eqb b CR || byte_eqb b LF).
-
 Lemma token_name_byte : alpha_ok name_byte token = true.
 Proof. vm_compute. reflexivity. Qed.
 Lemma field_rest_vbyte : alpha_ok not_ctl_end field_line_rest = true.
@@ -745,45 +866,59 @@ Proof. vm_compute. reflexivity. Qed.
 Definition nview (fs : list field) : list field :=
   filter (fun f => forallb alnum_dash (fst f)) fs.
 
-Lemma rfc_to_nginx_fields p p' x fs x' : bare_lf p' PFields = true ->
+Lemma rfc_to_nginx_fields p p' x fs x' :
+  bare_cr p PFields = false -> nul_sp p PFields = false ->
+  bare_lf p' PFields = true -> ctl_ok p' PFields = true -> nul_sp p' PFields = false ->
   XFields rfc_hdev p PFields x fs x' ->
   exists fsn, XFields nginx_hdev p' PFields x fsn x' /\
     map (fun f => (fst f, trim (snd f))) fsn = nview fs.
 Proof.
-  intros Hb'. induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ [fsn [HX Hm]]].
-  - exists []. split; [|reflexivity]. apply XF_end. rewrite Hb'.
-    apply next_line_any_inv in E as [[-> | ->] _]; reflexivity.
-  - unfold value_ok in Hv. simpl in Hv. unfold name_ok in Hn. simpl in Hn.
+  intros Hcr Hnu Hb' Hct' Hnu'. induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ [fsn [HX Hm]]].
+  - exists []. split; [|reflexivity]. apply XF_end. apply pline_nil. rewrite Hb'.
+    apply pline_nil in E. apply next_line_any_inv in E as [[-> | ->] _]; reflexivity.
+  - unfold value_ok, frule, fvalue in Hv. rewrite Hnu in Hv. unfold name_ok in Hn. simpl in Hn.
     pose proof (alpha_ok_sound _ _ _ token_name_byte Hn) as Hnb.
-    pose proof (alpha_ok_sound _ _ _ field_rest_vbyte Hv) as Hvb.
+    assert (Hvb : Forall (fun b => not_ctl_end b = true) r).
+    { destruct (ctl_ok p PFields).
+      - exact (alpha_ok_sound _ _ _ field_rest_ctl_vbyte Hv).
+      - exact (alpha_ok_sound _ _ _ field_rest_vbyte Hv). }
     assert (Hvb' : Forall vbyte r).
-    { eapply Forall_impl; [|exact Hvb]. intros b Hb. unfold not_ctl_end in Hb.
-      apply negb_true_iff in Hb. rewrite !orb_false_iff in Hb. destruct Hb as [[H0 H1] H2].
-      split; [|split]; apply byte_eqb_neq; assumption. }
+    { eapply Forall_impl; [|exact Hvb]. intros b. apply vbyte_not_ctl_end. }
     exists ((if forallb alnum_dash n then [(n, sp_trim r)] else []) ++ fsn). split.
-    + apply (XF_line nginx_hdev p' PFields x x1 n r fsn x'); [| |exact Hvb'|exact HX].
-      * unfold xline. rewrite Hb'. cbn [cr_run nginx_hdev]. unfold xline in E. simpl in E.
+    + rewrite <- (vtrim_ngx p' r Hnu').
+      apply (XF_line nginx_hdev p' PFields x x1 n r fsn x'); [| |apply value_ok_ngx; assumption|exact HX].
+      * unfold xline. rewrite Hb'. cbn [cr_run nginx_hdev]. unfold xline in E. cbn [cr_run rfc_hdev] in E.
+        unfold pline in E. rewrite Hcr, line_nocr in E.
         destruct (content_no (n ++ COLON :: r) n r eq_refl (name_nocr n Hnb) (vbyte_nocr r Hvb')
                     (name_nolf n Hnb) (vbyte_nolf r Hvb')) as [Hc Hl].
         apply next_line_any_inv in E as [[-> | ->] _].
         -- exact (next_line_crs_of _ 1 x1 Hl Hc).
         -- exact (next_line_crs_of _ 0 x1 Hl Hc).
       * split; [exact (not_nullable_nonempty _ _ token_nn Hn)|exact Hnb].
-    + unfold nview. simpl. destruct (forallb alnum_dash n) eqn:Ek; simpl; rewrite ?Ek; [|exact Hm].
+    + unfold vtrim, fvalue. rewrite Hnu. cbn [trim_sp_only rfc_hdev name_kept ignore_bad_names].
+      unfold nview. simpl. destruct (forallb alnum_dash n) eqn:Ek; simpl; rewrite ?Ek; [|exact Hm].
       rewrite trim_sp_trim. f_equal. exact Hm.
 Qed.
+
+(** A profile under which nginx's field reading is exact: bare LF and CTLs
+    accepted, NUL not replaced. *)
+Definition ngx_fields_profile : Profile :=
+  mkProfile true true true true true true true true true true true true
+            true true true true false true true true.
 
 (** When nginx and such an RFC receiver both read a field section, they
     stop at the same byte, and nginx's fields (HTAB trimmed) are the RFC's
     minus the names nginx ignores. *)
 Theorem nginx_fields_agree p x fs x' fsn r :
   unfold_obs_fold p PFields = false -> consume_ws_lines p = false ->
+  bare_cr p PFields = false -> nul_sp p PFields = false ->
   Fields p PFields None true x fs x' -> ngx_headers x = HDone fsn r ->
   r = x' /\ map (fun f => (fst f, trim (snd f))) fsn = nview fs.
 Proof.
-  intros Hu Hc HF Hn.
+  intros Hu Hc Hcr Hnu HF Hn.
   apply (xfields_rfc_iff p PFields x fs x' Hu Hc) in HF.
-  destruct (rfc_to_nginx_fields p lenient x fs x' eq_refl HF) as (fsn' & HX & Hm).
-  apply (ngx_headers_refines lenient x fsn' x' eq_refl) in HX.
+  destruct (rfc_to_nginx_fields p ngx_fields_profile x fs x' Hcr Hnu eq_refl eq_refl eq_refl HF)
+    as (fsn' & HX & Hm).
+  apply (ngx_headers_refines ngx_fields_profile x fsn' x' eq_refl eq_refl eq_refl) in HX.
   rewrite HX in Hn. injection Hn as <- <-. auto.
 Qed.

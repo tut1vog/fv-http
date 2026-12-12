@@ -20,7 +20,7 @@
     later VST step (see docs/profile-design.md). *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Facts Deviation.
+From FvHttp Require Import Bytes Abnf Grammar Spec Facts Deviation Mono.
 Import ListNotations.
 
 (** ** The model *)
@@ -498,10 +498,10 @@ Qed.
 
 (** ** Refinement *)
 
-Lemma ngx_sound lim p f : forall s x b r,
+Lemma ngx_sound lim p f : bare_cr_chunk p = false -> forall s x b r,
   ngx_run lim f StChunkStart s x = NDone b r -> XChunked (nginx_dev lim) p x b r.
 Proof.
-  induction f as [f IH] using lt_wf_ind. intros s x b r H.
+  intros Hcr. induction f as [f IH] using lt_wf_ind. intros s x b r H.
   apply run_done_inv in H as (f0 & h & x' & -> & -> & H); [|discriminate].
   unfold ngx_step in H. rewrite hexval_spec in H.
   destruct (is_hexdig h) eqn:Eh; cbv beta iota in H; [|destruct H].
@@ -524,11 +524,11 @@ Proof.
     right. exists c, u. split; [reflexivity|split; [exact Hc|exact (no_crlf_cr _ Hu)]]. }
   unfold after_size in H'. destruct (hex_value (h :: hs) =? 0) eqn:Ez.
   - apply Nat.eqb_eq in Ez. destruct (trailer_back lim p f' _ _ _ _ H') as [-> HT].
-    eapply XC_last; [exact Hnl| |exact Hext'|exact HT].
+    eapply XC_last; [rewrite Hcr, line_nocr; exact Hnl| |exact Hext'|exact HT].
     apply hex_zero_zeros; [discriminate|exact Hall|exact Ez].
   - apply Nat.eqb_neq in Ez.
     destruct (data_back lim f' (hex_value (h :: hs)) _ _ _ ltac:(lia) H') as (d & x2 & data & f'' & Hf' & Hd & Ex1 & -> & H'').
-    eapply XC_chunk; [exact Hnl| |exact Hext'|lia|exact Hlim|exact Hd|exact Ex1|].
+    eapply XC_chunk; [rewrite Hcr, line_nocr; exact Hnl| |exact Hext'|lia|exact Hlim|exact Hd|exact Ex1|].
     + apply plus_of; [discriminate|exact Hall].
     + exact (IH f'' ltac:(lia) 0 x2 data r H'').
 Qed.
@@ -540,11 +540,12 @@ Proof.
   apply no_crlf_of; [exact Hu|]. intros E. apply Hn. apply in_or_app. right. right. exact E.
 Qed.
 
-Lemma ngx_complete lim p x b r : XChunked (nginx_dev lim) p x b r ->
+Lemma ngx_complete lim p x b r : bare_cr_chunk p = false -> XChunked (nginx_dev lim) p x b r ->
   forall f s, length x < f -> ngx_run lim f StChunkStart s x = NDone b r.
 Proof.
+  intros Hcr.
   induction 1 as [x x1 zs ext x' E Hz He Ht | x x1 hs ext d x2 data x' E Hh He Hp Hw Hl Ex1 _ IH];
-    intros f s Hf.
+    intros f s Hf; rewrite Hcr, line_nocr in E.
   - apply next_line_inv in E as [-> Hn]. rewrite <- app_assoc in *.
     pose proof (alpha_ok_sound _ _ _ zeros_zero Hz) as Hz0.
     assert (Hv : hex_value zs = 0).
@@ -564,19 +565,21 @@ Proof.
 Qed.
 
 (** nginx's chunked parser is [XChunked] with nginx's deviations, for every
-    profile (the profile only matters for RFC trailers, which nginx skips). *)
-Theorem ngx_refines lim p x b r :
+    profile that, like nginx, treats a bare CR in a chunk line as invalid
+    (the rest of the profile only matters for RFC trailers, which nginx
+    skips). *)
+Theorem ngx_refines lim p x b r : bare_cr_chunk p = false ->
   ngx_chunked lim x = NDone b r <-> XChunked (nginx_dev lim) p x b r.
 Proof.
-  split.
-  - apply ngx_sound.
-  - intros H. apply (ngx_complete lim p x b r H). lia.
+  intros Hcr. split.
+  - apply ngx_sound. exact Hcr.
+  - intros H. apply (ngx_complete lim p x b r Hcr H). lia.
 Qed.
 
 (** ** Each deviation is used *)
 
 Lemma chunked_line p x d tr x' : Chunked p x d tr x' ->
-  exists hs ext x1, next_line false x = LOk (hs ++ ext) x1 /\
+  exists hs ext x1, line false (bare_cr_chunk p) x = LOk (hs ++ ext) x1 /\
     ((matches zeros hs /\ matches chunk_ext ext /\ Fields p PTrailer None false x1 tr x')
      \/ (matches chunk_size hs /\ 0 < hex_value hs)).
 Proof.
@@ -586,7 +589,7 @@ Proof.
 Qed.
 
 Lemma fields_line p pos cur first x fs x' : Fields p pos cur first x fs x' ->
-  exists c x1, next_line (bare_lf p pos) x = LOk c x1 /\
+  exists c x1, pline p pos x = LOk c x1 /\
     (c = [] \/ (exists n r, c = n ++ COLON :: r) \/ (cur = None /\ first = true)
      \/ (exists n r, cur = Some (n, r))).
 Proof.
@@ -616,7 +619,9 @@ Theorem ext_skip_needed lim :
 Proof.
   split; [reflexivity|]. intros p d tr x' H.
   apply chunked_line in H as (hs & ext & x1 & E & H).
-  change (next_line false w_ext) with (LOk [x30; SP] [CR; LF]) in E.
+  assert (E0 : line false (bare_cr_chunk p) w_ext = LOk [x30; SP] [CR; LF])
+    by (destruct (bare_cr_chunk p); reflexivity).
+  rewrite E0 in E.
   injection E as E _.
   destruct H as [(Hz & He & _) | (Hh & Hp)].
   - destruct hs as [|h [|h2 hs]].
@@ -639,12 +644,14 @@ Theorem trailer_skip_needed lim :
 Proof.
   split; [reflexivity|]. intros p d tr x' H.
   apply chunked_line in H as (hs & ext & x1 & E & H).
-  change (next_line false w_tr) with (LOk [x30] [x01; CR; LF; CR; LF]) in E.
+  assert (E0 : line false (bare_cr_chunk p) w_tr = LOk [x30] [x01; CR; LF; CR; LF])
+    by (destruct (bare_cr_chunk p); reflexivity).
+  rewrite E0 in E.
   injection E as E <-.
   destruct H as [(Hz & _ & HF) | (Hh & Hp)].
   - apply fields_line in HF as (c & x1 & E2 & Hc).
-    assert (E3 : next_line (bare_lf p PTrailer) [x01; CR; LF; CR; LF] = LOk [x01] [CR; LF])
-      by (destruct (bare_lf p PTrailer); reflexivity).
+    assert (E3 : pline p PTrailer [x01; CR; LF; CR; LF] = LOk [x01] [CR; LF])
+      by (unfold pline; destruct (bare_lf p PTrailer), (bare_cr p PTrailer); reflexivity).
     rewrite E3 in E2. injection E2 as <- _.
     destruct Hc as [Hc | [(n & r & Hc) | [(_ & Hc) | (n & r & Hc)]]]; try discriminate Hc.
     destruct n as [|a [|a2 n]]; simpl in Hc; injection Hc; intros; discriminate.
@@ -692,21 +699,21 @@ Qed.
 Lemma rtrim_cr u : In CR u -> In CR (rtrim u).
 Proof. intros H. unfold rtrim. apply (proj1 (in_rev _ _)), ltrim_cr, (proj1 (in_rev _ _)), H. Qed.
 
-Lemma flush_no_cr cur o : flush cur = Some o -> forall n r, cur = Some (n, r) -> ~ In CR r.
+Lemma flush_no_cr p pos cur o : flush p pos cur = Some o -> forall n r, cur = Some (n, r) -> ~ In CR r.
 Proof.
-  intros H n r ->. simpl in H. destruct (matchb field_line_rest r) eqn:M; [|discriminate].
-  apply matchb_spec in M. exact (no_cr_of_alpha _ _ field_rest_not_cr M).
+  intros H n r ->. pose proof (flush_crfree _ _ _ _ _ H) as Hc. intros Hin.
+  apply (proj1 (Forall_forall _ _) Hc) in Hin. vm_compute in Hin. discriminate Hin.
 Qed.
 
 Lemma fields_trailers lim p cur first x fs x' : Fields p PTrailer cur first x fs x' ->
-  bare_lf p PTrailer = false -> first = false ->
+  bare_lf p PTrailer = false -> bare_cr p PTrailer = false -> first = false ->
   (forall n r, cur = Some (n, r) -> ~ In CR r) /\ Trailers (nginx_dev lim) p x x'.
 Proof.
   induction 1 as [cur first x x' o E Hfl | cur first x x1 n r o fs x' E Hn Hfl _ IH
                  | x x1 b c fs x' _ E _ _ _ | first x x1 n r b c fs x' _ E Hb _ IH];
-    intros Hblf Hfirst.
-  - rewrite Hblf in E. split; [exact (flush_no_cr _ _ Hfl)|apply T_end; [reflexivity|exact E]].
-  - rewrite Hblf in E. destruct (IH Hblf eq_refl) as [Hr HT]. split; [exact (flush_no_cr _ _ Hfl)|].
+    intros Hblf Hbcr Hfirst; unfold pline in E; rewrite Hbcr, line_nocr in E.
+  - rewrite Hblf in E. split; [exact (flush_no_cr _ _ _ _ Hfl)|apply T_end; [reflexivity|exact E]].
+  - rewrite Hblf in E. destruct (IH Hblf Hbcr eq_refl) as [Hr HT]. split; [exact (flush_no_cr _ _ _ _ Hfl)|].
     assert (Hno : ~ In CR (n ++ COLON :: r)).
     { intros Hin. apply in_app_or in Hin as [Hin|[Hin|Hin]].
       - exact (no_cr_of_alpha _ _ token_not_cr Hn Hin).
@@ -715,7 +722,7 @@ Proof.
     destruct (n ++ COLON :: r) as [|b0 c0] eqn:Ec; [destruct n; discriminate|].
     apply (T_line _ _ _ x1 b0 c0); [reflexivity|exact E|apply forall_not_cr; exact Hno|exact HT].
   - discriminate Hfirst.
-  - rewrite Hblf in E. destruct (IH Hblf eq_refl) as [Hr HT].
+  - rewrite Hblf in E. destruct (IH Hblf Hbcr eq_refl) as [Hr HT].
     pose proof (Hr n (rtrim r ++ [SP] ++ ltrim (b :: c)) eq_refl) as Hr'. split.
     + intros n0 r0 E0. injection E0 as <- <-. intros Hin. apply Hr'. apply in_or_app. left.
       apply rtrim_cr. exact Hin.
@@ -733,12 +740,13 @@ Proof.
 Qed.
 
 Theorem rfc_to_nginx p x d tr x' : Chunked p x d tr x' -> bare_lf p PTrailer = false ->
+  bare_cr_trailer p = false ->
   exists L, forall lim, L <= lim -> XChunked (nginx_dev lim) p x d x'.
 Proof.
-  intros H Hb.
+  intros H Hb Hbcr.
   induction H as [x x1 zs ext tr x' E Hz He HF | x x1 hs ext d x2 data tr x' E Hh He Hp Hl Ex1 _ IH].
   - exists 0. intros lim _. eapply XC_last; [exact E|exact Hz|apply chunk_ext_tail; exact He|].
-    exact (proj2 (fields_trailers lim p _ _ _ _ _ HF Hb eq_refl)).
+    exact (proj2 (fields_trailers lim p _ _ _ _ _ HF Hb Hbcr eq_refl)).
   - destruct IH as [L IH]. exists (Nat.max (hex_value hs) L). intros lim Hlim.
     eapply XC_chunk; [exact E|exact Hh|apply chunk_ext_tail; exact He|exact Hp| |exact Hl|exact Ex1|].
     + unfold within. simpl. lia.
@@ -762,14 +770,16 @@ Proof.
     unfold within in *. simpl in *. lia.
 Qed.
 
-(** When nginx and an RFC receiver (trailer lines with CRLF) both accept a
-    chunked body, they agree on its content and on where it ends. *)
+(** When nginx and an RFC receiver (trailer lines with CRLF, bare CR
+    invalid in chunk and trailer lines) both accept a chunked body, they
+    agree on its content and on where it ends. *)
 Theorem nginx_rfc_agree lim p x b r d tr x' :
   ngx_chunked lim x = NDone b r -> Chunked p x d tr x' -> bare_lf p PTrailer = false ->
+  bare_cr_chunk p = false -> bare_cr_trailer p = false ->
   b = d /\ r = x'.
 Proof.
-  intros Hn Hc Hb. destruct (rfc_to_nginx p x d tr x' Hc Hb) as [L HL].
+  intros Hn Hc Hb Hcc Hct. destruct (rfc_to_nginx p x d tr x' Hc Hb Hct) as [L HL].
   pose proof (HL (Nat.max lim L) ltac:(lia)) as H1.
-  apply (ngx_refines lim p) in Hn. apply (xchunked_lim lim (Nat.max lim L)) in Hn; [|lia].
-  apply (ngx_refines _ p) in Hn, H1. rewrite Hn in H1. injection H1 as -> ->. auto.
+  apply (ngx_refines lim p) in Hn; [|exact Hcc]. apply (xchunked_lim lim (Nat.max lim L)) in Hn; [|lia].
+  apply (ngx_refines _ p) in Hn, H1; [|exact Hcc|exact Hcc]. rewrite Hn in H1. injection H1 as -> ->. auto.
 Qed.

@@ -25,11 +25,11 @@ Fixpoint fields_loop (p : Profile) (pos : Pos) (fuel : nat) (cur : option (bytes
   match fuel with
   | 0 => OutOfFuel
   | S fuel' =>
-      match next_line (bare_lf p pos) x with
+      match pline p pos x with
       | LMore => More
       | LBad => Err 400
       | LOk [] x1 =>
-          match flush cur with Some o => Ok o x1 | None => Err 400 end
+          match flush p pos cur with Some o => Ok o x1 | None => Err 400 end
       | LOk (b :: c) x1 =>
           if is_sp_htab b then
             match cur with
@@ -45,7 +45,7 @@ Fixpoint fields_loop (p : Profile) (pos : Pos) (fuel : nat) (cur : option (bytes
             match split_first COLON (b :: c) with
             | Some (n, r) =>
                 if matchb field_name n then
-                  match flush cur with
+                  match flush p pos cur with
                   | Some o =>
                       res_map (fun fs => o ++ fs) (fields_loop p pos fuel' (Some (n, r)) false x1)
                   | None => Err 400
@@ -76,7 +76,7 @@ Fixpoint head_loop (p : Profile) (fuel : nat) (x : bytes) : res (reqline * list 
   match fuel with
   | 0 => OutOfFuel
   | S fuel' =>
-      match next_line (bare_lf p PStart) x with
+      match pline p PStart x with
       | LMore => More
       | LBad => Err 400
       | LOk [] x1 => if skip_leading_empty p then head_loop p fuel' x1 else Err 400
@@ -92,7 +92,7 @@ Fixpoint chunk_loop (p : Profile) (fuel : nat) (x : bytes) : res (bytes * list f
   match fuel with
   | 0 => OutOfFuel
   | S fuel' =>
-      match next_line false x with
+      match line false (bare_cr_chunk p) x with
       | LMore => More
       | LBad => Err 400
       | LOk c x1 =>

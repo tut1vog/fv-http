@@ -13,7 +13,7 @@ let () =
   let input = In_channel.input_all stdin in
   let tbl = Hashtbl.create 16 in
   let order = ref [] in
-  for n = 0 to n_profiles - 1 do
+  for n = 0 to n_explain_profiles - 1 do
     let reqs, _ = stream (profile_of_bits n) input in
     let key = "[" ^ String.concat "," (List.map summary reqs) ^ "]" in
     (match Hashtbl.find_opt tbl key with
