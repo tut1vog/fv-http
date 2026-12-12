@@ -196,6 +196,37 @@ Definition Ambiguous (x : bytes) := exists p q,
 - **四条偏差都被用到。** 最小见证：`GET /a#b HTTP/1.1`（target 里有 `#`），`GET / HTTP/1.10`（两位次版本号，nginx 读成 1.10），`GET /`（HTTP/0.9），以及 `\r\r\nGET / HTTP/1.1`（方法前的 CR 不构成空行）。nginx 接受它们，任何 profile 的 `ReqLine`（最后一条是 `Head`）都不接受。证明经由最宽松的 profile 和可执行的请求行检查：`ReqLine_mono` 加 `reqline_exec_complete`。
 - **对分帧的意义。** 前两条只改变请求行的内容。HTTP/0.9 会改变分帧：nginx 认为这一行之后没有头部，请求到此结束；RFC 接收方拒绝这一行，而另一种偏差实现可能把后面的字节读成头部。方法前的裸 CR 也会让「请求从哪个字节开始」出现分歧。这两条要进偏差查询。
 
+## HAProxy 3.5.0 的 H1 profile 与精化
+
+第二个实现选了 HAProxy（GitHub tag v3.5.0，commit cf7df90c）。它是最常见的反向代理之一，正好处在走私链条的前端位置；它的 H1 解析器是单个函数 `h1_headers_to_hdr_list`（src/h1.c）加上 src/h1_htx.c 的请求体解析和 src/mux_h1.c 的几项检查，适合按阶段转写。建模的配置是 untrusted 加固集合（`HTTP_HRD_UNTRUSTED_DEFAULT`：拒绝小写方法、obs-fold、字段里的 CTL、CL 与 TE 并存、CL 前导零、重复 CL；丢弃名字带 `_` 的字段和 trailer）。默认的 `auto` 对非本机来源用这一套，对本机来源用不做任何拒绝的 trusted；没有打开 `accept-unsafe-violations-in-http-request`。
+
+方法和 nginx 一样：先按 C 代码手写函数模型，再对规范证精化，失败的局部目标就是偏差。四个文件：
+
+- **请求行**（`HapReqLine.v`）。`hap_reqline_refines`：模型恰好接受文法 `HapRL`（前导的 CRLF/LF 空行；方法是不含小写字母的 token；SP/HTAB 串；target 为 0x21–0x7E 中除 `#` 以外的字节；版本 token；CRLF 或 LF）。`hap_rl_agree`：HAProxy 读出的请求行与任何 profile 的 `Head` 给出的相同。HAProxy 的 RFC profile `hap_profile`：三处都接受裸 LF、跳过前导空行、请求行宽松空白、不展开 obs-fold、不吞空白开头的行、不接受裸 CR、NUL 和 CTL，不允许 CL 与 TE 并存、不允许重复 CL、不允许 chunked 以外的 coding，允许 HTTP/1.0 带 TE（强制关闭），接受 userinfo。
+- **字段节**（`HapHeaders.v`）。`hap_headers_refines`：字段机读出的字段，恰好是 `Fields hap_profile` 的字段再经过 `index_all`。`index_all` 转写了逐字段的处理：Transfer-Encoding 的分词与 chunked 位置检查、Content-Length 的单值检查、Connection 与 Upgrade 的改写、Host 的禁用字节检查与重复检查、带 `_` 的名字丢弃。字段语法本身没有偏差。
+- **chunked**（`HapChunked.v`）。`h1_parse_chunk_ext` 按 RFC 9112 §7.1.1 严格检查扩展；把它的控制流写成 7 个状态的自动机，`ext_refines` 证明自动机恰好接受 `chunk_ext`。`hap_chunked_refines`：解析器恰好接受 `HapChunked`，即 `Chunked hap_profile` 加两条限制（chunk-size 小于 2^52；trailer 不能是 Host、Content-Length、Connection、Proxy-Connection、Keep-Alive、Upgrade、TE、Transfer-Encoding）。`hap_chunked_agree`：与任何 profile 都接受时 body 和边界相同。这一段没有偏差。
+- **整条请求**（`HapReq.v`）。`hap_req` 把三段接起来，再加上头部读完后的检查：URI 格式与 authority（absolute-form 与 Host 不一致时拒绝、默认端口规则、没有 Host 时从 authority 补一个）、CL 与 TE 并存拒绝、TE 最后不是 chunked 拒绝、版本只认 HTTP/1.0 和 HTTP/1.1、CONNECT 没有内容，以及 `h1_handle_headers` 的三项（chunked 以外的 coding 回 422、HTTP/1.0 的 GET/HEAD/DELETE 带内容回 413、websocket 升级缺 24 字节的 Sec-WebSocket-Key 回 400）。`hap_req_agree`：HAProxy 与任何 profile 都接受同一输入时，方法、target、body 和剩余字节都相同。
+
+**偏差（HAProxy 接受，任何 profile 都不接受）**，每条都有见证定理，证明经由 `Req_mono` 归到最宽松的 profile，再由可执行层判定：
+
+| 见证 | 内容 | 定理 |
+| --- | --- | --- |
+| `GET /a"b HTTP/1.1` | target 字节只排除 CTL、SP、`#`，不检查 RFC 3986 | `hap_target_bytes_needed`（行级）、`hap_dev_target` |
+| `FOO * HTTP/1.1` | asterisk-form 只对 HAProxy 认识的非 OPTIONS 方法拒绝（为了 `PRI * HTTP/2.0`） | `hap_dev_asterisk` |
+| `Host: a:b:c` | Host 只检查禁用字节，不检查 `uri-host [ ":" port ]` | `hap_dev_host_value` |
+| HTTP/1.1 没有 Host | 不要求 Host（RFC 9112 §3.2 要求 400） | `hap_dev_host_missing` |
+| 两行相同的 Host | 第二行被丢弃（`reject-duplicate-host-header` 不在 untrusted 集合里） | `hap_dev_host_dup` |
+
+五条都只改变接受与否，不挪动边界（`hap_req_agree` 覆盖它们）。
+
+**在真实二进制上复现。** 从 tag 编译 haproxy 3.5.0（`TARGET=linux-glibc`，不带 SSL/PCRE/Lua），前端 `bind ... http-hardening untrusted`，后端是记录原始字节的服务器。五条见证都得到后端的 200，后端收到的请求行与字段和模型一致。同一轮还跑了对照：absolute-form 与 Host 不一致、CL 加 TE、HTTP/1.2、chunk-size 后带空格，都是 400，和模型一致。复现推翻了初版模型里的一条偏差：`Transfer-Encoding: a@b, chunked` 在字段机里被接受（只找 `chunked`，其他元素记为其他 coding），但 `h1_handle_headers` 随后回 422。初版模型漏了 mux 层的这一项和另外两项，补上后（`mux_ok`）这条见证改为限制（`hap_te_elem_rejected`），413 和 websocket 两项也各加了测试并在二进制上核对过。
+
+**CONNECT。** HAProxy 不为 CONNECT 读内容，Content-Length 之后的字节留在流里。规范原来按 CL/TE 给 CONNECT 定帧，这里一度证出了分帧分歧；转给补全语义的线程后，规范按 RFC 9110 §9.3.6 改为 CONNECT 没有内容（`Spec.ReqBody`，PR #36），现在 `connect_body_agrees` 证明两边一致。真实二进制上这个请求被前端接受，但后端连接拒绝发送带 Content-Length 的 CONNECT，客户端收到 502，后端收不到任何字节。
+
+**限制（HAProxy 拒绝更多，不是偏差）**：小写方法、HTTP/0.9 及 1.0/1.1 以外的版本、请求行里 SP/HTAB 以外的空白、chunked 以外的 coding、TE 的空元素和重复 chunked、CL 前导零和重复 CL、absolute-form 与 Host 不一致、CONNECT 的 authority 不是 `host:port`、HTTP/1.0 的 GET/HEAD/DELETE 带内容、websocket 缺 key、chunk-size 上限、禁用的 trailer 名、头部数量和缓冲区大小。
+
+**未建模**：`close` 标志只按 Connection 的 close/keep-alive 与版本粗略计算，没有定理；输出字段上的改写（CONNECT 时去掉 Host 的默认端口、没有 `Connection: upgrade` 时删掉 Upgrade）；HTX 转换里的大小检查；流层（src/http_ana.c）的规则。函数模型与 C 代码的一致性同 nginx，留给 VST。
+
 ## 落地顺序
 
 第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机、头部行和请求行。接下来是整条请求的组合，最后才是 H2/H3。
