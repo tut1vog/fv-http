@@ -102,3 +102,5 @@
 测试和差分用的 OCaml 抽取把 `nat` 映射为 zarith 的 `Z.t`，加减乘比较映射到 `Z` 运算（`extraction/Extract.v`）。因此 Content-Length 与 chunk-size 不会在抽取层溢出；M1 的 `int` 抽取会把超大 chunk-size 回绕成小数。这些映射是可信基的一部分，Rocq 证明不依赖它们。
 
 11. **条件请求**（RFC 9110 §5.6.7、§13）：S4b-1 加 `Conditional.v`。HTTP-date 三种格式都接受，rfc850 的两位年份按 50 年规则解析；实体标签列表单独解析，不复用通用的列表拆分（那个按 quoted-string 处理反斜杠转义，而 opaque-tag 里的反斜杠是普通字符）；前置条件按 §13.2.2 的顺序求值，If-Match 用强比较、If-None-Match 用弱比较。仍待做：发送方生成 IMF-fixdate、源服务器生成 ETag/Last-Modified 的规则（§8.8）、客户端的 If-Range 生成规则，以及资源不支持 Range 时忽略 If-Range。
+
+12. **Range 请求**（RFC 9110 §14、§15.3.7）：S4b-2 加 `Range.v`。仍待做：multipart/byteranges 的生成、客户端合并多个 206（§15.3.7.3）、接收方拒绝重组无效 Content-Range。
