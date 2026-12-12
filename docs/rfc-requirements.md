@@ -8,19 +8,19 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 34 | 8 | 2 | 79 | 3 | 7 | 133 |
+| RFC 9112 | 36 | 8 | 2 | 77 | 3 | 7 | 133 |
 | RFC 9110 | 40 | 3 | 0 | 210 | 7 | 152 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 74 | 11 | 2 | 385 | 10 | 160 | 642 |
+| 合计 | 76 | 11 | 2 | 383 | 10 | 160 | 642 |
 
-范围内（不含范围外与实现上限）共 472 条，已形式化 85 条，约 18%。
+范围内（不含范围外与实现上限）共 472 条，已形式化 87 条，约 18%。
 
 ## 按阶段的待做条目
 
 | 阶段 | 条目数 |
 | --- | --- |
 | S1 | 1 |
-| S2 | 23 |
+| S2 | 21 |
 | S3 | 95 |
 | S4 | 62 |
 | S4b | 206 |
@@ -66,7 +66,7 @@
 | 34 | 3.2.4 | MUST | 待做（S4） | If a proxy receives an OPTIONS request with an absolute-form of request-target in which the URI has an empty path and no query component, then the last proxy on the request chain MUST send a request-target of "*" when it forwards the request to the indicated origin server. |
 | 35 | 3.3 | MAY | 范围外：服务器从连接上下文推断 authority 属于部署配置 | A server that can uniquely identify an authority from the request context MAY use that identity as a default without this risk. |
 | 36 | 4 | OPTIONAL | 已形式化 | The first line of a response message is the status-line, consisting of the protocol version, a space (SP), the status code, and another space and ending with an OPTIONAL textual phrase describing the status code. |
-| 37 | 4 | MAY | 待做（S2） | Although the status-line grammar rule requires that each of the component elements be separated by a single SP octet, recipients MAY instead parse on whitespace-delimited word boundaries and, aside from the line terminator, treat any form of whitespace as the SP separator while ignoring preceding or trailing whitespace; such whitespace includes one or more of the following octets: |
+| 37 | 4 | MAY | 已形式化 | Although the status-line grammar rule requires that each of the component elements be separated by a single SP octet, recipients MAY instead parse on whitespace-delimited word boundaries and, aside from the line terminator, treat any form of whitespace as the SP separator while ignoring preceding or trailing whitespace; such whitespace includes one or more of the following octets: |
 | 38 | 4 | SHOULD | 已形式化 | A client SHOULD ignore the reason-phrase content because it is not a reliable channel for information (it might be translated for a given locale, overwritten by intermediaries, or discarded when the message is forwarded via other versions of HTTP). |
 | 39 | 4 | MUST | 生成侧（由严格文法体现） | A server MUST send the space that separates the status-code from the reason-phrase even when the reason-phrase is absent (i.e., the status-line would end with the space). |
 | 40 | 5.1 | MUST | 已形式化 | A server MUST reject, with a response status code of 400 (Bad Request), any received request message that contains whitespace between a header field name and colon. |
@@ -74,7 +74,7 @@
 | 42 | 5.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate a message that includes line folding (i.e., that has any field line value that contains a match to the obs-fold rule) unless the message is intended for packaging within the "message/http" media type. |
 | 43 | 5.2 | MUST | 已形式化 | A server that receives an obs-fold in a request message that is not within a "message/http" container MUST either reject the message by sending a 400 (Bad Request), preferably with a representation explaining that obsolete line folding is unacceptable, or replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream. |
 | 44 | 5.2 | MUST | 待做（S4） | A proxy or gateway that receives an obs-fold in a response message that is not within a "message/http" container MUST either discard the message and replace it with a 502 (Bad Gateway) response, preferably with a representation explaining that unacceptable line folding was received, or replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream. |
-| 45 | 5.2 | MUST | 待做（S2） | A user agent that receives an obs-fold in a response message that is not within a "message/http" container MUST replace each received obs-fold with one or more SP octets prior to interpreting the field value. |
+| 45 | 5.2 | MUST | 已形式化 | A user agent that receives an obs-fold in a response message that is not within a "message/http" container MUST replace each received obs-fold with one or more SP octets prior to interpreting the field value. |
 | 46 | 6.1 | MUST | 已形式化 | A recipient MUST be able to parse the chunked transfer coding () because it plays a crucial role in framing messages when the content size is not known in advance. |
 | 47 | 6.1 | MUST NOT | 生成侧（S4 发送方模型） | A sender MUST NOT apply the chunked transfer coding more than once to a message body (i.e., chunking an already chunked message is not allowed). |
 | 48 | 6.1 | MUST | 生成侧（S4 发送方模型） | If any transfer coding other than chunked is applied to a request's content, the sender MUST apply chunked as the final transfer coding to ensure that the message is properly framed. |

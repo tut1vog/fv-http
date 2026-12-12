@@ -215,43 +215,56 @@ let show_resp = function
   | RReject -> "REJECT"
   | RNeedMore -> "MORE"
 
+let rs = rstrict
+let rl = rlenient
+let rsl = { rp_base = strict; lenient_status_line = true }
+
 let resp_cases = [
-  "resp-cl", "GET", false, s, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhiX",
+  "resp-cl", "GET", false, rs, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhiX",
     "ACCEPT 1.1 200 \"OK\" [Content-Length=2] body=\"hi\" tr=[] rest=\"X\" keep";
-  "resp-empty-reason", "GET", false, s, "HTTP/1.1 204 \r\n\r\nX",
+  "resp-empty-reason", "GET", false, rs, "HTTP/1.1 204 \r\n\r\nX",
     "ACCEPT 1.1 204 \"\" [] body=\"\" tr=[] rest=\"X\" keep";
-  "resp-no-second-sp", "GET", false, s, "HTTP/1.1 204\r\n\r\n", "REJECT";
-  "resp-chunked", "GET", false, s,
+  "resp-no-second-sp", "GET", false, rs, "HTTP/1.1 204\r\n\r\n", "REJECT";
+  "resp-chunked", "GET", false, rs,
     "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n",
     "ACCEPT 1.1 200 \"OK\" [Transfer-Encoding=chunked] body=\"hi\" tr=[] rest=\"\" keep";
-  "resp-head-ignores-cl", "HEAD", false, s, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nX",
+  "resp-head-ignores-cl", "HEAD", false, rs, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nX",
     "ACCEPT 1.1 200 \"OK\" [Content-Length=5] body=\"\" tr=[] rest=\"X\" keep";
-  "resp-304-ignores-te", "GET", false, s, "HTTP/1.1 304 Not Modified\r\nTransfer-Encoding: chunked\r\n\r\n",
+  "resp-304-ignores-te", "GET", false, rs, "HTTP/1.1 304 Not Modified\r\nTransfer-Encoding: chunked\r\n\r\n",
     "ACCEPT 1.1 304 \"Not Modified\" [Transfer-Encoding=chunked] body=\"\" tr=[] rest=\"\" keep";
-  "resp-100", "GET", false, s, "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\n",
+  "resp-100", "GET", false, rs, "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\n",
     "ACCEPT 1.1 100 \"Continue\" [] body=\"\" tr=[] rest=\"HTTP/1.1 200 OK\\r\\n\" keep";
-  "resp-connect-2xx", "CONNECT", false, s, "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nabc",
+  "resp-connect-2xx", "CONNECT", false, rs, "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nabc",
     "ACCEPT 1.1 200 \"OK\" [Content-Length=3] body=\"\" tr=[] rest=\"abc\" tunnel";
-  "resp-101", "GET", false, s, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\n\r\nzz",
+  "resp-101", "GET", false, rs, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\n\r\nzz",
     "ACCEPT 1.1 101 \"Switching Protocols\" [Upgrade=x] body=\"\" tr=[] rest=\"zz\" tunnel";
-  "resp-eof-open", "GET", false, s, "HTTP/1.1 200 OK\r\n\r\nabc", "MORE";
-  "resp-eof-closed", "GET", true, s, "HTTP/1.1 200 OK\r\n\r\nabc",
+  "resp-eof-open", "GET", false, rs, "HTTP/1.1 200 OK\r\n\r\nabc", "MORE";
+  "resp-eof-closed", "GET", true, rs, "HTTP/1.1 200 OK\r\n\r\nabc",
     "ACCEPT 1.1 200 \"OK\" [] body=\"abc\" tr=[] rest=\"\" close";
-  "resp-te-gzip-closed", "GET", true, s, "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nabc",
+  "resp-te-gzip-closed", "GET", true, rs, "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nabc",
     "ACCEPT 1.1 200 \"OK\" [Transfer-Encoding=gzip] body=\"abc\" tr=[] rest=\"\" close";
-  "resp-cl-short-closed", "GET", true, s, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nab", "REJECT";
-  "resp-cl-short-open", "GET", false, s, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nab", "MORE";
-  "resp-close-field", "GET", false, s, "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
+  "resp-cl-short-closed", "GET", true, rs, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nab", "REJECT";
+  "resp-cl-short-open", "GET", false, rs, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nab", "MORE";
+  "resp-close-field", "GET", false, rs, "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
     "ACCEPT 1.1 200 \"OK\" [Connection=close;Content-Length=0] body=\"\" tr=[] rest=\"\" close";
-  "resp-http10", "GET", false, s, "HTTP/1.0 200 OK\r\nContent-Length: 0\r\n\r\n",
+  "resp-http10", "GET", false, rs, "HTTP/1.0 200 OK\r\nContent-Length: 0\r\n\r\n",
     "ACCEPT 1.0 200 \"OK\" [Content-Length=0] body=\"\" tr=[] rest=\"\" close";
-  "resp-te-cl-strict", "GET", false, s,
+  "resp-te-cl-strict", "GET", false, rs,
     "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Length: 3\r\n\r\n0\r\n\r\n", "REJECT";
-  "resp-te-cl-lenient", "GET", false, l,
+  "resp-te-cl-lenient", "GET", false, rl,
     "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Length: 3\r\n\r\n0\r\n\r\n",
     "ACCEPT 1.1 200 \"OK\" [Transfer-Encoding=chunked;Content-Length=3] body=\"\" tr=[] rest=\"\" close";
-  "resp-http2", "GET", false, s, "HTTP/2.0 200 OK\r\n\r\n", "REJECT";
-  "resp-bad-status", "GET", false, s, "HTTP/1.1 2000 OK\r\n\r\n", "REJECT";
+  "resp-http2", "GET", false, rs, "HTTP/2.0 200 OK\r\n\r\n", "REJECT";
+  "resp-bad-status", "GET", false, rs, "HTTP/1.1 2000 OK\r\n\r\n", "REJECT";
+  (* word-boundary parsing of the status-line (RFC 9112 §4) *)
+  "resp-ws-strict", "GET", false, rs, "HTTP/1.1  200\tOK \r\nContent-Length: 0\r\n\r\n", "REJECT";
+  "resp-ws-lenient", "GET", false, rsl, "HTTP/1.1  200\tOK \r\nContent-Length: 0\r\n\r\n",
+    "ACCEPT 1.1 200 \"OK\" [Content-Length=0] body=\"\" tr=[] rest=\"\" keep";
+  "resp-no-sp-lenient", "GET", false, rsl, "HTTP/1.1 204\r\n\r\n",
+    "ACCEPT 1.1 204 \"\" [] body=\"\" tr=[] rest=\"\" keep";
+  "resp-glued-reason", "GET", false, rl, "HTTP/1.1 200OK\r\n\r\n", "REJECT";
+  "resp-reason-trimmed", "GET", false, rs, "HTTP/1.1 200  OK \r\nContent-Length: 0\r\n\r\n",
+    "ACCEPT 1.1 200 \"OK\" [Content-Length=0] body=\"\" tr=[] rest=\"\" keep";
 ]
 
 let () =
