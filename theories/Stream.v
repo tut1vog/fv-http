@@ -141,7 +141,8 @@ Proof.
   inversion H as [? m t maj minor fs x1 body tr x' forced ? Hh ? ? ? Hb ?]; subst.
   pose proof (Head_length _ _ _ _ _ Hh) as HH.
   assert (length rest <= length x1) as HB.
-  { inversion Hb as [x2 body2 tr2 x2' ? ? ? ? ? ? ? Hc|x2 n body2 x2' ? ? ? ? ? Hsplit Hlen|x2 ? ?];
+  { unfold ReqBody in Hb. destruct (bytes_eqb m s_CONNECT); [destruct Hb as (_ & _ & -> & _); lia|].
+    inversion Hb as [x2 body2 tr2 x2' ? ? ? ? ? ? ? Hc|x2 n body2 x2' ? ? ? ? ? Hsplit Hlen|x2 ? ?];
       subst.
     - clear - Hc. induction Hc as [x2 x3 zs ext tr x' E2 ? ? HF|x2 x3 hs ext d x4 data tr x' E2 ? ? ? ? -> Hch IH].
       + pose proof (line_length _ _ _ _ _ E2).

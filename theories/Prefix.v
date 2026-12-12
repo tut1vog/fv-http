@@ -138,6 +138,13 @@ Section Prefix.
       rewrite extend_map. f_equal. apply chunk_loop_prefix; auto. eapply settled_map; eauto.
   Qed.
 
+  Lemma req_body_exec_prefix fuel fuel' mt minor fs x y : fuel <= fuel' ->
+    settled (req_body_exec p fuel mt minor fs x) ->
+    req_body_exec p fuel' mt minor fs (x ++ y) = extend y (req_body_exec p fuel mt minor fs x).
+  Proof.
+    unfold req_body_exec. destruct (bytes_eqb mt s_CONNECT); [reflexivity|apply body_exec_prefix].
+  Qed.
+
   Lemma exec_fuel_prefix n m x y : n <= m -> settled (exec_fuel p n x) ->
     exec_fuel p m (x ++ y) = extend y (exec_fuel p n x).
   Proof.
@@ -147,7 +154,7 @@ Section Prefix.
       destruct (negb (maj =? 1)); [reflexivity|].
       destruct (negb (target_ok p mt tt)); [reflexivity|].
       destruct (negb (host_ok minor fs)); [reflexivity|].
-      rewrite extend_map. f_equal. apply body_exec_prefix; auto. eapply settled_map; eauto.
+      rewrite extend_map. f_equal. apply req_body_exec_prefix; auto. eapply settled_map; eauto.
     - rewrite (head_loop_prefix _ _ _ y Hle) by (rewrite H; exact I). rewrite H. reflexivity.
   Qed.
 End Prefix.

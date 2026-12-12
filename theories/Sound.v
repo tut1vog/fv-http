@@ -170,6 +170,14 @@ Section Sound.
       + eapply chunk_loop_sound; eauto.
   Qed.
 
+  Lemma req_body_exec_sound fuel m minor fs x b tr x' f :
+    req_body_exec p fuel m minor fs x = Ok (b, tr, f) x' -> ReqBody p m minor fs x b tr x' f.
+  Proof.
+    unfold req_body_exec, ReqBody. destruct (bytes_eqb m s_CONNECT).
+    - intros H. injection H as <- <- <- <-. auto.
+    - apply body_exec_sound.
+  Qed.
+
   Theorem exec_fuel_sound n x r close x' :
     exec_fuel p n x = Ok (r, close) x' -> Req p x r x' close.
   Proof.
@@ -180,7 +188,7 @@ Section Sound.
     destruct (negb (host_ok minor fs)) eqn:Ho; [discriminate|].
     intros H. apply res_map_ok in H as [[[b tr] f] [Hb Heq]]. inversion Heq; subst.
     apply negb_false_iff in Mj, Tg, Ho. apply Nat.eqb_eq in Mj. subst.
-    econstructor; eauto using head_loop_sound, body_exec_sound.
+    econstructor; eauto using head_loop_sound, req_body_exec_sound.
     intros Hc. apply orb_false_iff in Hc as [-> Hp]. split; auto. apply negb_false_iff; auto.
   Qed.
 End Sound.
