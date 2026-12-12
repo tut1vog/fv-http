@@ -61,7 +61,7 @@ Theorem spec_sound (p : Profile) (x : bytes) : Allowed x (spec p x).
 Proof.
   unfold spec. destruct (exec_fuel p (S (length x)) x) as [[r close] rest|s| |] eqn:E; simpl.
   - eapply Req_mono; [apply profile_le_lenient|]. eapply exec_fuel_sound; eauto.
-  - split.
+  - left. split.
     + destruct (exec_fuel_status _ _ _ _ E) as [->|[->| ->]]; lia.
     + intros [y [r [rest [close HR]]]].
       apply (Req_mono strict p (profile_le_strict p)) in HR.

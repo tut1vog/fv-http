@@ -171,6 +171,14 @@ Proof.
   destruct (byte_eqb b CR); [discriminate|reflexivity].
 Qed.
 
+Lemma http_rest_false_true w : matches (http_rest false) w -> matches (http_rest true) w.
+Proof.
+  unfold http_rest. intros H.
+  inversion H as [| |? ? u1 v1 H1 H2| | | |]; subst. constructor; [exact H1|].
+  inversion H2 as [| |? ? u2 v2 H3 H4| | | |]; subst. inversion H3; subst.
+  change ([] ++ v2) with ([] ++ v2). constructor; [apply MAltR; constructor|exact H4].
+Qed.
+
 Section Mono.
   Variables p q : Profile.
   Hypothesis Hle : profile_le p q.
@@ -206,8 +214,20 @@ Section Mono.
 
   Lemma ctl_ok_mono pos : ctl_ok p pos = true -> ctl_ok q pos = true.
   Proof.
-    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & H19 & H20).
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & H19 & H20 & _).
     destruct pos; simpl; auto.
+  Qed.
+
+  Lemma target_ok_mono m t : target_ok p m t = true -> target_ok q m t = true.
+  Proof.
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & H21).
+    unfold target_ok. destruct (bytes_eqb m s_CONNECT); [auto|].
+    rewrite !orb_true_iff. intros [[H|H]|H]; [left; left; exact H| |right; exact H].
+    left; right. apply andb_true_iff in H as [Ha Hr]. rewrite Ha. simpl.
+    destruct (http_scheme t) as [rest|]; [|reflexivity].
+    destruct (userinfo_ok p) eqn:U; [rewrite (H21 eq_refl); exact Hr|].
+    apply matchb_spec in Hr. apply matchb_spec. destruct (userinfo_ok q); [|exact Hr].
+    exact (http_rest_false_true rest Hr).
   Qed.
 
   (** The content [q] sees for a line [p] reads as [c]. *)
@@ -336,6 +356,6 @@ Section Mono.
 
   Lemma Req_mono x r x' c : Req p x r x' c -> Req q x r x' c.
   Proof.
-    intros H; inversion H; subst. econstructor; eauto using Head_mono, Body_mono.
+    intros H; inversion H; subst. econstructor; eauto using Head_mono, Body_mono, target_ok_mono.
   Qed.
 End Mono.
