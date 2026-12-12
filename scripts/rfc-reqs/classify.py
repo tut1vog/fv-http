@@ -1,0 +1,134 @@
+"""Builds docs/rfc-requirements.md from the requirement lists that
+extract.py pulls out of the RFC 9110/9111/9112 XML sources.
+
+RFC 9112 rows are classified one by one.  RFC 9110 and 9111 rows are
+classified by section in S0; each stage refines the rows it touches."""
+import json, sys, collections
+
+F = '已形式化'
+G0 = '生成侧（由严格文法体现）'
+def A(s): return f'有意近似（{s} 收紧）'
+def T(s): return f'待做（{s}）'
+def GS(s): return f'生成侧（{s} 发送方模型）'
+LIM = '实现上限（profile 上限字段）'
+def X(r): return f'范围外：{r}'
+REG = X('注册表与编辑性条款')
+
+# RFC 9112, by row index of extract.py's output.
+m_rows = {
+ 0: REG, 1: F, 2: F, 3: G0, 4: A('S1'), 5: GS('S4'), 6: GS('S4'), 7: F, 8: G0, 9: F, 10: F,
+ 11: T('S4'), 12: T('S2'), 13: T('S2'), 14: F, 15: LIM, 16: LIM, 17: LIM, 18: A('S1'), 19: F,
+ 20: GS('S4'), 21: GS('S4'), 22: GS('S4'), 23: F, 24: T('S1'), 25: T('S1'), 26: T('S1'), 27: GS('S4'),
+ 28: T('S4'), 29: T('S4'), 30: T('S1'), 31: F, 32: T('S1'), 33: T('S1'), 34: T('S4'), 35: T('S1'),
+ 36: T('S2'), 37: T('S2'), 38: T('S2'), 39: T('S2'), 40: F, 41: T('S4'), 42: G0, 43: A('S1'),
+ 44: T('S4'), 45: T('S2'), 46: F, 47: GS('S4'), 48: GS('S4'), 49: GS('S2'), 50: T('S4'),
+ 51: T('S2'), 52: T('S2'), 53: T('S2'), 54: A('S1'), 55: GS('S4'), 56: T('S2'), 57: F, 58: T('S3'),
+ 59: T('S1'), 60: G0, 61: T('S2'), 62: T('S4'), 63: F, 64: F, 65: A('S3'), 66: T('S2'), 67: T('S2'),
+ 68: T('S3'), 69: GS('S2'), 70: T('S1'), 71: GS('S4'), 72: GS('S4'), 73: GS('S4'), 74: T('S3'),
+ 75: T('S3'), 76: F, 77: F, 78: F, 79: F, 80: F, 81: T('S4'), 82: T('S4'), 83: T('S4'), 84: A('S1'),
+ 85: REG, 86: REG, 87: REG, 88: REG, 89: T('S3'), 90: T('S3'), 91: T('S3'),
+ 132: X('message/http 媒体类型只在报文被当作内容封装时适用，不涉及连接上的分帧'),
+}
+def m_default(sec):
+    top = sec.split('.')[0]
+    if top in ('8', '9'): return T('S3')
+    return None
+
+# RFC 9110, by section prefix (longest match wins).
+s_map = {
+ '2.2': REG, '2.3': LIM, '2.4': F, '3.3': T('S3'), '3.8': T('S4b'),
+ '4.1': T('S1'), '4.2.1': T('S1'), '4.2.2': T('S1'), '4.2.3': T('S4b'), '4.2.4': T('S1'),
+ '4.3': X('源的信任与 TLS 证书校验，不属于报文语法、分帧或连接行为'),
+ '5.1': F, '5.3': T('S4'), '5.4': LIM, '5.5': T('S1'), '5.6.1': F, '5.6.3': F, '5.6.4': F,
+ '5.6.7': T('S4b'),
+ '6': F, '6.2': T('S2'), '6.5': T('S4'), '6.6.1': T('S4b'), '6.6.2': T('S4'),
+ '7.1': T('S1'), '7.2': F, '7.4': X('421 只是路由层的拒绝方式，不改变分帧'), '7.5': T('S3'),
+ '7.6': T('S4'), '7.6.1': T('S3'), '7.6.2': T('S4'), '7.6.3': T('S4'), '7.7': T('S4'), '7.8': T('S3'),
+ '8': X('内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为'),
+ '8.6': F, '8.8': T('S4b'),
+ '9.1': T('S1'), '9.2': T('S3'), '9.3.1': T('S1'), '9.3.2': T('S2'),
+ '9.3.3': X('方法的应用语义'), '9.3.4': X('方法的应用语义'), '9.3.5': X('方法的应用语义'),
+ '9.3.6': T('S3'), '9.3.7': T('S1'), '9.3.8': T('S4'),
+ '10.1.1': T('S3'), '10.1.2': X('信息性请求字段'), '10.1.3': X('信息性请求字段'),
+ '10.1.4': T('S3'), '10.1.5': X('信息性请求字段'), '10.2': X('信息性响应字段'),
+ '11': X('认证：按计划不做'), '12': X('内容协商：按计划不做'), '12.5.5': T('S4b'),
+ '13': T('S4b'), '14': T('S4b'),
+ '15': T('S2'), '15.2': T('S2'), '15.2.2': T('S3'), '15.3.1': X('状态码的应用语义'),
+ '15.3.6': T('S2'), '15.3.7': T('S4b'), '15.4': X('重定向的用户代理语义'), '15.4.5': T('S2'),
+ '15.5': X('状态码的应用语义'), '15.5.9': T('S3'), '15.5.12': T('S1'), '15.5.14': LIM,
+ '15.5.17': T('S4b'), '15.5.22': T('S3'), '15.6': X('状态码的应用语义'), '15.6.6': T('S1'),
+ '16': REG,
+}
+def by_prefix(mp, sec):
+    best = None
+    for k in mp:
+        if sec == k or sec.startswith(k + '.'):
+            if best is None or len(k) > len(best): best = k
+    return mp[best] if best else None
+
+def c_status(sec):
+    return REG if sec.startswith('1.1') else T('S4b')
+
+def load(p): return json.load(open(p))
+
+def main(mjson, sjson, cjson, out):
+    rfcs = []
+    m = load(mjson)
+    rows = []
+    for i, e in enumerate(m):
+        st = m_rows.get(i) or m_default(e['sec'])
+        assert st, (i, e['sec'])
+        rows.append((e, st))
+    rfcs.append(('RFC 9112', rows))
+    rows = []
+    for e in load(sjson):
+        st = by_prefix(s_map, e['sec']); assert st, e['sec']; rows.append((e, st))
+    rfcs.append(('RFC 9110', rows))
+    rows = [(e, c_status(e['sec'])) for e in load(cjson)]
+    rfcs.append(('RFC 9111', rows))
+
+    def bucket(st):
+        if st == F: return '已形式化'
+        if st.startswith('生成侧（由'): return '已形式化（生成侧）'
+        if st.startswith('有意近似'): return '有意近似'
+        if st.startswith('待做') or st.startswith('生成侧（S'): return '待做'
+        if st == LIM: return '实现上限'
+        return '范围外'
+    order = ['已形式化', '已形式化（生成侧）', '有意近似', '待做', '实现上限', '范围外']
+    o = []
+    o.append('# RFC 条款基线（S0）\n')
+    o.append('本表逐条列出 RFC 9112、RFC 9110、RFC 9111 中带 BCP 14 关键词的句子，并标注当前状态。'
+             '「100%」的分母是除「范围外」之外的全部条目：它们都变成「已形式化」时，HTTP/1.1 语义即补全。\n')
+    o.append('条目由 `scripts/rfc-reqs/extract.py` 从 httpwg/http-core 仓库的 XML 源文件抽取，'
+             '状态由 `scripts/rfc-reqs/classify.py` 给出。RFC 9112 逐条分类；RFC 9110、9111 在 S0 按小节分类，'
+             '每个阶段开始时细化它涉及的条目。「实现上限」交给 profile 的上限字段，不进标准语义。\n')
+    o.append('## 汇总\n')
+    o.append('| RFC | ' + ' | '.join(order) + ' | 合计 |')
+    o.append('| --- |' + ' --- |' * (len(order) + 1))
+    tot = collections.Counter()
+    for name, rows in rfcs:
+        c = collections.Counter(bucket(st) for _, st in rows); tot += c
+        o.append(f'| {name} | ' + ' | '.join(str(c[k]) for k in order) + f' | {len(rows)} |')
+    o.append('| 合计 | ' + ' | '.join(str(tot[k]) for k in order) + f' | {sum(tot.values())} |')
+    inscope = sum(tot[k] for k in order if k not in ('范围外', '实现上限'))
+    done = tot['已形式化'] + tot['已形式化（生成侧）']
+    o.append(f'\n范围内（不含范围外与实现上限）共 {inscope} 条，已形式化 {done} 条，约 {round(100*done/inscope)}%。\n')
+    o.append('## 按阶段的待做条目\n')
+    st_c = collections.Counter()
+    for _, rows in rfcs:
+        for _, st in rows:
+            for s in ('S1', 'S2', 'S3', 'S4b', 'S4'):
+                if f'（{s}' in st and not st.startswith('有意近似（') or st.startswith(f'有意近似（{s} '):
+                    st_c[s] += 1; break
+    o.append('| 阶段 | 条目数 |\n| --- | --- |')
+    for s in ('S1', 'S2', 'S3', 'S4', 'S4b'): o.append(f'| {s} | {st_c[s]} |')
+    for name, rows in rfcs:
+        o.append(f'\n## {name}\n')
+        o.append('| # | § | 关键词 | 状态 | 原文 |\n| --- | --- | --- | --- | --- |')
+        for i, (e, st) in enumerate(rows):
+            t = e['text'].replace('|', '\\|')
+            o.append(f"| {i} | {e['sec']} | {e['kw']} | {st} | {t} |")
+    open(out, 'w').write('\n'.join(o) + '\n')
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])

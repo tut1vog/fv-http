@@ -59,6 +59,8 @@
 
 `NgxChunked.ngx_refines` 证明函数模型与 `XChunked (nginx_dev lim)` 等价；函数模型是按 C 源码手写的，C 代码与模型的一致性留给 VST。请求体的 `client_max_body_size` 检查属于实现上限，不在模型里。`NgxHeaders.ngx_headers_refines` 对头部行做同样的事；头部缓冲区大小（`large_client_header_buffers`）和 `max_headers` 是实现上限。`NgxReqLine.ngx_reqline_refines` 对请求行做同样的事，比较对象是偏差文法 `NgxRL`；请求行长度（`client_header_buffer_size`）是实现上限。
 
+逐条的 RFC 条款基线（RFC 9112、9110、9111 全部 BCP 14 句子及其状态）见 [`rfc-requirements.md`](rfc-requirements.md)。
+
 ## 已知近似（M1 有意为之，后续收紧）
 
 1. **request-target 与方法的搭配**：四种形式已按 RFC 3986 展开（M3 收紧，原先是 `1*VCHAR`），但没有把形式和方法绑定（RFC 9112 §3.2.3、§3.2.4：authority-form 只用于 CONNECT，asterisk-form 只用于服务器级 OPTIONS）。这只影响接受与否，不影响分帧。
