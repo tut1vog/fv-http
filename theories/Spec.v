@@ -275,7 +275,7 @@ Definition http_scheme (t : bytes) : option bytes :=
     a non-empty host (RFC 9110 §4.2.1, §4.2.2) and userinfo only if the
     profile accepts it (§4.2.4). *)
 Definition target_ok (p : Profile) (m t : bytes) : bool :=
-  if bytes_eqb m s_CONNECT then matchb authority_form t
+  if bytes_eqb m s_CONNECT then matchb connect_authority t
   else matchb origin_form t
        || (matchb absolute_form t &&
            match http_scheme t with

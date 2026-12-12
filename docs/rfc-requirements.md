@@ -9,11 +9,11 @@
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | RFC 9112 | 49 | 8 | 2 | 46 | 3 | 25 | 133 |
-| RFC 9110 | 43 | 3 | 0 | 205 | 7 | 154 | 412 |
+| RFC 9110 | 44 | 4 | 0 | 196 | 7 | 161 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 92 | 11 | 2 | 347 | 10 | 180 | 642 |
+| 合计 | 93 | 12 | 2 | 338 | 10 | 187 | 642 |
 
-范围内（不含范围外与实现上限）共 452 条，已形式化 103 条，约 23%。
+范围内（不含范围外与实现上限）共 445 条，已形式化 105 条，约 24%。
 
 ## 按阶段的待做条目
 
@@ -21,8 +21,8 @@
 | --- | --- |
 | S1 | 1 |
 | S2 | 0 |
-| S3 | 46 |
-| S4 | 93 |
+| S3 | 2 |
+| S4 | 128 |
 | S4b | 209 |
 
 ## RFC 9112
@@ -249,13 +249,13 @@
 | 79 | 7.2 | SHOULD | 已形式化 | A user agent that sends Host SHOULD send it as the first field in the header section of a request. |
 | 80 | 7.4 | MUST | 范围外：421 只是路由层的拒绝方式，不改变分帧 | Unless the connection is from a trusted gateway, an origin server MUST reject a request if any scheme-specific requirements for the target URI are not met. |
 | 81 | 7.4 | MUST | 范围外：421 只是路由层的拒绝方式，不改变分帧 | In particular, a request for an "https" resource MUST be rejected unless it has been received over a connection that has been secured via a certificate valid for that target URI's origin, as defined by . |
-| 82 | 7.5 | SHOULD | 待做（S3） | A client that receives a response while it is still sending the associated request SHOULD continue sending that request unless it receives an explicit indication to the contrary (see, e.g., and ). |
+| 82 | 7.5 | SHOULD | 待做（S4） | A client that receives a response while it is still sending the associated request SHOULD continue sending that request unless it receives an explicit indication to the contrary (see, e.g., and ). |
 | 83 | 7.6 | MUST | 待做（S4） | An intermediary not acting as a tunnel MUST implement the Connection header field, as specified in , and exclude fields from being forwarded that are only intended for the incoming connection. |
 | 84 | 7.6 | MUST NOT | 待做（S4） | An intermediary MUST NOT forward a message to itself unless it is protected from an infinite request loop. |
-| 85 | 7.6.1 | MUST | 待做（S3） | When a field aside from Connection is used to supply control information for or about the current connection, the sender MUST list the corresponding field name within the Connection header field. |
-| 86 | 7.6.1 | MUST | 待做（S3） | Intermediaries MUST parse a received Connection header field before a message is forwarded and, for each connection-option in this field, remove any header or trailer field(s) from the message with the same name as the connection-option, and then remove the Connection header field itself (or replace it with the intermediary's own control options for the forwarded message). |
-| 87 | 7.6.1 | SHOULD | 待做（S3） | Furthermore, intermediaries SHOULD remove or replace fields that are known to require removal before forwarding, whether or not they appear as a connection-option, after applying those fields' semantics. |
-| 88 | 7.6.1 | MUST NOT | 待做（S3） | A sender MUST NOT send a connection option corresponding to a field that is intended for all recipients of the content. |
+| 85 | 7.6.1 | MUST | 待做（S4） | When a field aside from Connection is used to supply control information for or about the current connection, the sender MUST list the corresponding field name within the Connection header field. |
+| 86 | 7.6.1 | MUST | 待做（S4） | Intermediaries MUST parse a received Connection header field before a message is forwarded and, for each connection-option in this field, remove any header or trailer field(s) from the message with the same name as the connection-option, and then remove the Connection header field itself (or replace it with the intermediary's own control options for the forwarded message). |
+| 87 | 7.6.1 | SHOULD | 待做（S4） | Furthermore, intermediaries SHOULD remove or replace fields that are known to require removal before forwarding, whether or not they appear as a connection-option, after applying those fields' semantics. |
+| 88 | 7.6.1 | MUST NOT | 待做（S4） | A sender MUST NOT send a connection option corresponding to a field that is intended for all recipients of the content. |
 | 89 | 7.6.2 | MUST | 待做（S4） | Each intermediary that receives a TRACE or OPTIONS request containing a Max-Forwards header field MUST check and update its value prior to forwarding the request. |
 | 90 | 7.6.2 | MUST NOT | 待做（S4） | If the received value is zero (0), the intermediary MUST NOT forward the request; instead, the intermediary MUST respond as the final recipient. |
 | 91 | 7.6.2 | MUST | 待做（S4） | If the received Max-Forwards value is greater than zero, the intermediary MUST generate an updated Max-Forwards field in the forwarded message with a field value that is the lesser of a) the received value decremented by one (1) or b) the recipient's maximum supported value for Max-Forwards. |
@@ -277,18 +277,18 @@
 | 107 | 7.7 | MUST NOT | 待做（S4） | A proxy MUST NOT transform the content () of a response message that contains a no-transform cache directive (). |
 | 108 | 7.7 | MAY | 待做（S4） | A proxy MAY transform the content of a message that does not contain a no-transform cache directive. |
 | 109 | 7.7 | SHOULD NOT | 待做（S4） | A proxy SHOULD NOT modify header fields that provide information about the endpoints of the communication chain, the resource state, or the selected representation (other than the content) unless the field's definition specifically allows such modification or the modification is deemed necessary for privacy or security. |
-| 110 | 7.8 | MAY | 待做（S3） | A client MAY send a list of protocol names in the Upgrade header field of a request to invite the server to switch to one or more of the named protocols, in order of descending preference, before sending the final response. |
-| 111 | 7.8 | MAY | 待做（S3） | A server MAY ignore a received Upgrade header field if it wishes to continue using the current protocol on that connection. |
-| 112 | 7.8 | SHOULD | 待做（S3） | Although protocol names are registered with a preferred case, recipients SHOULD use case-insensitive comparison when matching each protocol-name to supported protocols. |
-| 113 | 7.8 | MUST | 待做（S3） | A server that sends a 101 (Switching Protocols) response MUST send an Upgrade header field to indicate the new protocol(s) to which the connection is being switched; if multiple protocol layers are being switched, the sender MUST list the protocols in layer-ascending order. |
-| 114 | 7.8 | MUST NOT | 待做（S3） | A server MUST NOT switch to a protocol that was not indicated by the client in the corresponding request's Upgrade header field. |
-| 115 | 7.8 | MAY | 待做（S3） | A server MAY choose to ignore the order of preference indicated by the client and select the new protocol(s) based on other factors, such as the nature of the request or the current load on the server. |
-| 116 | 7.8 | MUST | 待做（S3） | A server that sends a 426 (Upgrade Required) response MUST send an Upgrade header field to indicate the acceptable protocols, in order of descending preference. |
-| 117 | 7.8 | MAY | 待做（S3） | A server MAY send an Upgrade header field in any other response to advertise that it implements support for upgrading to the listed protocols, in order of descending preference, when appropriate for a future request. |
-| 118 | 7.8 | MUST NOT | 待做（S3） | A server MUST NOT switch protocols unless the received message semantics can be honored by the new protocol; an OPTIONS request can be honored by any protocol. |
-| 119 | 7.8 | MUST | 待做（S3） | A sender of Upgrade MUST also send an "Upgrade" connection option in the Connection header field () to inform intermediaries not to forward this field. |
-| 120 | 7.8 | MUST | 待做（S3） | A server that receives an Upgrade header field in an HTTP/1.0 request MUST ignore that Upgrade field. |
-| 121 | 7.8 | MUST | 待做（S3） | If a server receives both an Upgrade and an Expect header field with the "100-continue" expectation (), the server MUST send a 100 (Continue) response before sending a 101 (Switching Protocols) response. |
+| 110 | 7.8 | MAY | 待做（S4） | A client MAY send a list of protocol names in the Upgrade header field of a request to invite the server to switch to one or more of the named protocols, in order of descending preference, before sending the final response. |
+| 111 | 7.8 | MAY | 待做（S4） | A server MAY ignore a received Upgrade header field if it wishes to continue using the current protocol on that connection. |
+| 112 | 7.8 | SHOULD | 待做（S4） | Although protocol names are registered with a preferred case, recipients SHOULD use case-insensitive comparison when matching each protocol-name to supported protocols. |
+| 113 | 7.8 | MUST | 待做（S4） | A server that sends a 101 (Switching Protocols) response MUST send an Upgrade header field to indicate the new protocol(s) to which the connection is being switched; if multiple protocol layers are being switched, the sender MUST list the protocols in layer-ascending order. |
+| 114 | 7.8 | MUST NOT | 待做（S4） | A server MUST NOT switch to a protocol that was not indicated by the client in the corresponding request's Upgrade header field. |
+| 115 | 7.8 | MAY | 待做（S4） | A server MAY choose to ignore the order of preference indicated by the client and select the new protocol(s) based on other factors, such as the nature of the request or the current load on the server. |
+| 116 | 7.8 | MUST | 待做（S4） | A server that sends a 426 (Upgrade Required) response MUST send an Upgrade header field to indicate the acceptable protocols, in order of descending preference. |
+| 117 | 7.8 | MAY | 待做（S4） | A server MAY send an Upgrade header field in any other response to advertise that it implements support for upgrading to the listed protocols, in order of descending preference, when appropriate for a future request. |
+| 118 | 7.8 | MUST NOT | 待做（S4） | A server MUST NOT switch protocols unless the received message semantics can be honored by the new protocol; an OPTIONS request can be honored by any protocol. |
+| 119 | 7.8 | MUST | 待做（S4） | A sender of Upgrade MUST also send an "Upgrade" connection option in the Connection header field () to inform intermediaries not to forward this field. |
+| 120 | 7.8 | MUST | 待做（S4） | A server that receives an Upgrade header field in an HTTP/1.0 request MUST ignore that Upgrade field. |
+| 121 | 7.8 | MUST | 待做（S4） | If a server receives both an Upgrade and an Expect header field with the "100-continue" expectation (), the server MUST send a 100 (Continue) response before sending a 101 (Switching Protocols) response. |
 | 122 | 8.3 | SHOULD | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | A sender that generates a message containing content SHOULD generate a Content-Type header field in that message unless the intended media type of the enclosed representation is unknown to the sender. |
 | 123 | 8.3 | MAY | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | If a Content-Type header field is not present, the recipient MAY either assume a media type of "application/octet-stream" () or examine the data to determine its type. |
 | 124 | 8.3.1 | MAY | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | The type/subtype MAY be followed by semicolon-delimited parameters () in the form of name/value pairs. |
@@ -327,11 +327,11 @@
 | 157 | 9.1 | OPTIONAL | 范围外：方法的应用语义 | All other methods are OPTIONAL. |
 | 158 | 9.1 | SHOULD | 范围外：方法的应用语义 | An origin server that receives a request method that is unrecognized or not implemented SHOULD respond with the 501 (Not Implemented) status code. |
 | 159 | 9.1 | SHOULD | 范围外：方法的应用语义 | An origin server that receives a request method that is recognized and implemented, but not allowed for the target resource, SHOULD respond with the 405 (Method Not Allowed) status code. |
-| 160 | 9.2.1 | SHOULD | 待做（S3） | A user agent SHOULD distinguish between safe and unsafe methods when presenting potential actions to a user, such that the user can be made aware of an unsafe action before it is requested. |
-| 161 | 9.2.1 | MUST | 待做（S3） | If the purpose of such a resource is to perform an unsafe action, then the resource owner MUST disable or disallow that action when it is accessed using a safe request method. |
-| 162 | 9.2.2 | SHOULD NOT | 待做（S3） | A client SHOULD NOT automatically retry a request with a non-idempotent method unless it has some means to know that the request semantics are actually idempotent, regardless of the method, or some means to detect that the original request was never applied. |
-| 163 | 9.2.2 | MUST NOT | 待做（S3） | A proxy MUST NOT automatically retry non-idempotent requests. |
-| 164 | 9.2.2 | SHOULD NOT | 待做（S3） | A client SHOULD NOT automatically retry a failed automatic retry. |
+| 160 | 9.2.1 | SHOULD | 范围外：客户端重试与界面策略 | A user agent SHOULD distinguish between safe and unsafe methods when presenting potential actions to a user, such that the user can be made aware of an unsafe action before it is requested. |
+| 161 | 9.2.1 | MUST | 范围外：客户端重试与界面策略 | If the purpose of such a resource is to perform an unsafe action, then the resource owner MUST disable or disallow that action when it is accessed using a safe request method. |
+| 162 | 9.2.2 | SHOULD NOT | 范围外：客户端重试与界面策略 | A client SHOULD NOT automatically retry a request with a non-idempotent method unless it has some means to know that the request semantics are actually idempotent, regardless of the method, or some means to detect that the original request was never applied. |
+| 163 | 9.2.2 | MUST NOT | 范围外：客户端重试与界面策略 | A proxy MUST NOT automatically retry non-idempotent requests. |
+| 164 | 9.2.2 | SHOULD NOT | 范围外：客户端重试与界面策略 | A client SHOULD NOT automatically retry a failed automatic retry. |
 | 165 | 9.3.1 | SHOULD NOT | 范围外：方法的应用语义 | A client SHOULD NOT generate content in a GET request unless it is made directly to an origin server that has previously indicated, in or out of band, that such a request has a purpose and will be adequately supported. |
 | 166 | 9.3.1 | SHOULD NOT | 范围外：方法的应用语义 | An origin server SHOULD NOT rely on private agreements to receive content, since participants in HTTP communication are often unaware of intermediaries along the request chain. |
 | 167 | 9.3.1 | MAY | 待做（S4b） | The response to a GET request is cacheable; a cache MAY use it to satisfy subsequent GET and HEAD requests unless otherwise indicated by the Cache-Control header field (). |
@@ -354,11 +354,11 @@
 | 184 | 9.3.5 | SHOULD | 范围外：方法的应用语义 | If a DELETE method is successfully applied, the origin server SHOULD send |
 | 185 | 9.3.5 | SHOULD NOT | 范围外：方法的应用语义 | A client SHOULD NOT generate content in a DELETE request unless it is made directly to an origin server that has previously indicated, in or out of band, that such a request has a purpose and will be adequately supported. |
 | 186 | 9.3.5 | SHOULD NOT | 范围外：方法的应用语义 | An origin server SHOULD NOT rely on private agreements to receive content, since participants in HTTP communication are often unaware of intermediaries along the request chain. |
-| 187 | 9.3.6 | MUST | 待做（S3） | There is no default port; a client MUST send the port number even if the CONNECT request is based on a URI reference that contains an authority component with an elided port (). |
-| 188 | 9.3.6 | MUST | 待做（S3） | A server MUST reject a CONNECT request that targets an empty or invalid port number, typically by responding with a 400 (Bad Request) status code. |
-| 189 | 9.3.6 | MAY | 待做（S3） | An origin server MAY accept a CONNECT request, but most origin servers do not implement CONNECT. |
-| 190 | 9.3.6 | MUST | 待做（S3） | A tunnel is closed when a tunnel intermediary detects that either side has closed its connection: the intermediary MUST attempt to send any outstanding data that came from the closed side to the other side, close both connections, and then discard any remaining data left undelivered. |
-| 191 | 9.3.6 | SHOULD | 待做（S3） | Proxies that support CONNECT SHOULD restrict its use to a limited set of known ports or a configurable list of safe request targets. |
+| 187 | 9.3.6 | MUST | 生成侧（由严格文法体现） | There is no default port; a client MUST send the port number even if the CONNECT request is based on a URI reference that contains an authority component with an elided port (). |
+| 188 | 9.3.6 | MUST | 已形式化 | A server MUST reject a CONNECT request that targets an empty or invalid port number, typically by responding with a 400 (Bad Request) status code. |
+| 189 | 9.3.6 | MAY | 范围外：是否实现 CONNECT 属于部署选择 | An origin server MAY accept a CONNECT request, but most origin servers do not implement CONNECT. |
+| 190 | 9.3.6 | MUST | 待做（S4） | A tunnel is closed when a tunnel intermediary detects that either side has closed its connection: the intermediary MUST attempt to send any outstanding data that came from the closed side to the other side, close both connections, and then discard any remaining data left undelivered. |
+| 191 | 9.3.6 | SHOULD | 范围外：代理的端口策略属于部署配置 | Proxies that support CONNECT SHOULD restrict its use to a limited set of known ports or a configurable list of safe request targets. |
 | 192 | 9.3.6 | MUST NOT | 生成侧（S4 发送方模型） | A server MUST NOT send any Transfer-Encoding or Content-Length header fields in a 2xx (Successful) response to CONNECT. |
 | 193 | 9.3.6 | MUST | 已形式化 | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in a successful response to CONNECT. |
 | 194 | 9.3.7 | SHOULD | 范围外：方法的应用语义 | A server generating a successful response to OPTIONS SHOULD send any header that might indicate optional features implemented by the server and applicable to the target resource (e.g., Allow), including potential extensions not defined by this specification. |
@@ -369,20 +369,20 @@
 | 199 | 9.3.8 | MUST NOT | 待做（S4） | A client MUST NOT generate fields in a TRACE request containing sensitive data that might be disclosed by the response. |
 | 200 | 9.3.8 | SHOULD | 待做（S4） | The final recipient of the request SHOULD exclude any request fields that are likely to contain sensitive data when that recipient generates the response content. |
 | 201 | 9.3.8 | MUST NOT | 待做（S4） | A client MUST NOT send content in a TRACE request. |
-| 202 | 10.1.1 | MAY | 待做（S3） | A server that receives an Expect field value containing a member other than 100-continue MAY respond with a 417 (Expectation Failed) status code to indicate that the unexpected expectation cannot be met. |
-| 203 | 10.1.1 | MUST NOT | 待做（S3） | A client MUST NOT generate a 100-continue expectation in a request that does not include content. |
-| 204 | 10.1.1 | MUST | 待做（S3） | A client that will wait for a 100 (Continue) response before sending the request content MUST send an Expect header field containing a 100-continue expectation. |
-| 205 | 10.1.1 | MAY | 待做（S3） | A client that sends a 100-continue expectation is not required to wait for any specific length of time; such a client MAY proceed to send the content even if it has not yet received a response. |
-| 206 | 10.1.1 | SHOULD NOT | 待做（S3） | Furthermore, since 100 (Continue) responses cannot be sent through an HTTP/1.0 intermediary, such a client SHOULD NOT wait for an indefinite period before sending the content. |
-| 207 | 10.1.1 | SHOULD | 待做（S3） | A client that receives a 417 (Expectation Failed) status code in response to a request containing a 100-continue expectation SHOULD repeat that request without a 100-continue expectation, since the 417 response merely indicates that the response chain does not support expectations (e.g., it passes through an HTTP/1.0 server). |
-| 208 | 10.1.1 | MUST | 待做（S3） | A server that receives a 100-continue expectation in an HTTP/1.0 request MUST ignore that expectation. |
-| 209 | 10.1.1 | MAY | 待做（S3） | A server MAY omit sending a 100 (Continue) response if it has already received some or all of the content for the corresponding request, or if the framing indicates that there is no content. |
-| 210 | 10.1.1 | MUST | 待做（S3） | A server that sends a 100 (Continue) response MUST ultimately send a final status code, once it receives and processes the request content, unless the connection is closed prematurely. |
-| 211 | 10.1.1 | SHOULD | 待做（S3） | A server that responds with a final status code before reading the entire request content SHOULD indicate whether it intends to close the connection (e.g., see ) or continue reading the request content. |
-| 212 | 10.1.1 | MUST | 待做（S3） | Upon receiving an HTTP/1.1 (or later) request that has a method, target URI, and complete header section that contains a 100-continue expectation and an indication that request content will follow, an origin server MUST send either: |
-| 213 | 10.1.1 | MUST NOT | 待做（S3） | The origin server MUST NOT wait for the content before sending the 100 (Continue) response. |
-| 214 | 10.1.1 | MUST | 待做（S3） | Upon receiving an HTTP/1.1 (or later) request that has a method, target URI, and complete header section that contains a 100-continue expectation and indicates a request content will follow, a proxy MUST either: |
-| 215 | 10.1.1 | MAY | 待做（S3） | If the proxy believes (from configuration or past interaction) that the next inbound server only supports HTTP/1.0, the proxy MAY generate an immediate 100 (Continue) response to encourage the client to begin sending the content. |
+| 202 | 10.1.1 | MAY | 待做（S4） | A server that receives an Expect field value containing a member other than 100-continue MAY respond with a 417 (Expectation Failed) status code to indicate that the unexpected expectation cannot be met. |
+| 203 | 10.1.1 | MUST NOT | 待做（S4） | A client MUST NOT generate a 100-continue expectation in a request that does not include content. |
+| 204 | 10.1.1 | MUST | 待做（S4） | A client that will wait for a 100 (Continue) response before sending the request content MUST send an Expect header field containing a 100-continue expectation. |
+| 205 | 10.1.1 | MAY | 待做（S4） | A client that sends a 100-continue expectation is not required to wait for any specific length of time; such a client MAY proceed to send the content even if it has not yet received a response. |
+| 206 | 10.1.1 | SHOULD NOT | 待做（S4） | Furthermore, since 100 (Continue) responses cannot be sent through an HTTP/1.0 intermediary, such a client SHOULD NOT wait for an indefinite period before sending the content. |
+| 207 | 10.1.1 | SHOULD | 待做（S4） | A client that receives a 417 (Expectation Failed) status code in response to a request containing a 100-continue expectation SHOULD repeat that request without a 100-continue expectation, since the 417 response merely indicates that the response chain does not support expectations (e.g., it passes through an HTTP/1.0 server). |
+| 208 | 10.1.1 | MUST | 待做（S4） | A server that receives a 100-continue expectation in an HTTP/1.0 request MUST ignore that expectation. |
+| 209 | 10.1.1 | MAY | 待做（S4） | A server MAY omit sending a 100 (Continue) response if it has already received some or all of the content for the corresponding request, or if the framing indicates that there is no content. |
+| 210 | 10.1.1 | MUST | 待做（S4） | A server that sends a 100 (Continue) response MUST ultimately send a final status code, once it receives and processes the request content, unless the connection is closed prematurely. |
+| 211 | 10.1.1 | SHOULD | 待做（S4） | A server that responds with a final status code before reading the entire request content SHOULD indicate whether it intends to close the connection (e.g., see ) or continue reading the request content. |
+| 212 | 10.1.1 | MUST | 待做（S4） | Upon receiving an HTTP/1.1 (or later) request that has a method, target URI, and complete header section that contains a 100-continue expectation and an indication that request content will follow, an origin server MUST send either: |
+| 213 | 10.1.1 | MUST NOT | 待做（S4） | The origin server MUST NOT wait for the content before sending the 100 (Continue) response. |
+| 214 | 10.1.1 | MUST | 待做（S4） | Upon receiving an HTTP/1.1 (or later) request that has a method, target URI, and complete header section that contains a 100-continue expectation and indicates a request content will follow, a proxy MUST either: |
+| 215 | 10.1.1 | MAY | 待做（S4） | If the proxy believes (from configuration or past interaction) that the next inbound server only supports HTTP/1.0, the proxy MAY generate an immediate 100 (Continue) response to encourage the client to begin sending the content. |
 | 216 | 10.1.2 | SHOULD NOT | 范围外：信息性请求字段 | A user agent SHOULD NOT send a From header field without explicit configuration by the user, since that might conflict with the user's privacy interests or their site's security policy. |
 | 217 | 10.1.2 | SHOULD | 范围外：信息性请求字段 | A robotic user agent SHOULD send a valid From header field so that the person responsible for running the robot can be contacted if problems occur on servers, such as if the robot is sending excessive, unwanted, or invalid requests. |
 | 218 | 10.1.2 | SHOULD NOT | 范围外：信息性请求字段 | A server SHOULD NOT use the From header field for access control or authentication, since its value is expected to be visible to anyone receiving or observing the request and is often recorded within logfiles and error reports without any expectation of privacy. |
@@ -392,7 +392,7 @@
 | 222 | 10.1.3 | SHOULD NOT | 范围外：信息性请求字段 | A user agent SHOULD NOT send a Referer header field if the referring resource was accessed with a secure protocol and the request target has an origin differing from that of the referring resource, unless the referring resource explicitly allows Referer to be sent. |
 | 223 | 10.1.3 | MUST NOT | 范围外：信息性请求字段 | A user agent MUST NOT send a Referer header field in an unsecured HTTP request if the referring resource was accessed with a secure protocol. |
 | 224 | 10.1.3 | SHOULD NOT | 范围外：信息性请求字段 | An intermediary SHOULD NOT modify or delete the Referer header field when the field value shares the same scheme and host as the target URI. |
-| 225 | 10.1.4 | MUST | 待做（S3） | A sender of TE MUST also send a "TE" connection option within the Connection header field () to inform intermediaries not to forward this field. |
+| 225 | 10.1.4 | MUST | 待做（S4） | A sender of TE MUST also send a "TE" connection option within the Connection header field () to inform intermediaries not to forward this field. |
 | 226 | 10.1.5 | SHOULD | 范围外：信息性请求字段 | A user agent SHOULD send a User-Agent header field in each request unless specifically configured not to do so. |
 | 227 | 10.1.5 | SHOULD | 范围外：信息性请求字段 | A sender SHOULD limit generated product identifiers to what is necessary to identify the product; a sender MUST NOT generate advertising or other nonessential information within the product identifier. |
 | 228 | 10.1.5 | SHOULD NOT | 范围外：信息性请求字段 | A sender SHOULD NOT generate information in product-version that is not a version identifier (i.e., successive versions of the same product name ought to differ only in the product-version portion of the product identifier). |
@@ -494,7 +494,7 @@
 | 324 | 15.2 | MUST | 已形式化 | A client MUST be able to parse one or more 1xx responses received prior to a final response, even if the client does not expect one. |
 | 325 | 15.2 | MAY | 已形式化 | A user agent MAY ignore unexpected 1xx responses. |
 | 326 | 15.2 | MUST | 待做（S4） | A proxy MUST forward 1xx responses unless the proxy itself requested the generation of the 1xx response. |
-| 327 | 15.2.2 | MUST | 待做（S3） | The server MUST generate an Upgrade header field in the response that indicates which protocol(s) will be in effect after this response. |
+| 327 | 15.2.2 | MUST | 待做（S4） | The server MUST generate an Upgrade header field in the response that indicates which protocol(s) will be in effect after this response. |
 | 328 | 15.3.1 | SHOULD | 范围外：状态码的应用语义 | In 200 responses to GET or HEAD, an origin server SHOULD send any available validator fields () for the selected representation, with both a strong entity tag and a Last-Modified date being preferred. |
 | 329 | 15.3.6 | MUST NOT | 生成侧（S4 发送方模型） | Since the 205 status code implies that no additional content will be provided, a server MUST NOT generate content in a 205 response. |
 | 330 | 15.3.7 | MUST | 待做（S4b） | A client MUST inspect a 206 response's Content-Type and Content-Range field(s) to determine what parts are enclosed and whether additional requests are needed. |
@@ -558,7 +558,7 @@
 | 388 | 15.5.17 | SHOULD | 待做（S4b） | A server that generates a 416 response to a byte-range request SHOULD generate a Content-Range header field specifying the current length of the selected representation (). |
 | 389 | 15.5.20 | MAY | 范围外：状态码的应用语义 | A client that receives a 421 (Misdirected Request) response MAY retry the request, whether or not the request method is idempotent, over a different connection, such as a fresh connection specific to the target resource's origin, or via an alternative service . |
 | 390 | 15.5.20 | MUST NOT | 范围外：状态码的应用语义 | A proxy MUST NOT generate a 421 response. |
-| 391 | 15.5.22 | MUST | 待做（S3） | The server MUST send an Upgrade header field in a 426 response to indicate the required protocol(s) (). |
+| 391 | 15.5.22 | MUST | 待做（S4） | The server MUST send an Upgrade header field in a 426 response to indicate the required protocol(s) (). |
 | 392 | 15.6 | SHOULD | 范围外：状态码的应用语义 | Except when responding to a HEAD request, the server SHOULD send a representation containing an explanation of the error situation, and whether it is a temporary or permanent condition. |
 | 393 | 15.6 | SHOULD | 范围外：状态码的应用语义 | A user agent SHOULD display any included representation to the user. |
 | 394 | 15.6.4 | MAY | 范围外：状态码的应用语义 | The server MAY send a Retry-After header field () to suggest an appropriate amount of time for the client to wait before retrying the request. |
