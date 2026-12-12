@@ -744,25 +744,35 @@ Qed.
     101 is not interim: it ends HTTP/1.1 on the connection. *)
 Definition interim (st : nat) : bool := (100 <=? st) && (st <? 200) && negb (st =? 101).
 
-Inductive Exchange (rp : RProfile) (eof : bool) (m : bytes) :
+(** [up] says whether the request offered Upgrade.  A 101 to a request
+    that did not is unexpected; "A user agent MAY ignore unexpected 1xx
+    responses" (RFC 9110 §15.2), and since a server "MUST NOT switch to a
+    protocol that was not indicated by the client" (§7.8) the model reads
+    it as an ignored interim response and goes on to the final one. *)
+Definition interim_up (up : bool) (st : nat) : bool := interim st || (negb up && (st =? 101)).
+
+Lemma interim_up_true st : interim_up true st = interim st.
+Proof. unfold interim_up. simpl. apply orb_false_r. Qed.
+
+Inductive Exchange (rp : RProfile) (eof : bool) (up : bool) (m : bytes) :
   bytes -> list response -> bytes -> conn -> Prop :=
 | X_final x r x' c :
-    Resp rp eof m x r x' c -> interim (rsp_status r) = false ->
-    Exchange rp eof m x [r] x' c
+    Resp rp eof m x r x' c -> interim_up up (rsp_status r) = false ->
+    Exchange rp eof up m x [r] x' c
 | X_interim x r x1 c1 rs x' c :
-    Resp rp eof m x r x1 c1 -> interim (rsp_status r) = true ->
-    Exchange rp eof m x1 rs x' c ->
-    Exchange rp eof m x (r :: rs) x' c.
+    Resp rp eof m x r x1 c1 -> interim_up up (rsp_status r) = true ->
+    Exchange rp eof up m x1 rs x' c ->
+    Exchange rp eof up m x (r :: rs) x' c.
 
-Fixpoint exchange_exec (rp : RProfile) (eof : bool) (fuel : nat) (m x : bytes)
+Fixpoint exchange_exec (rp : RProfile) (eof : bool) (fuel : nat) (up : bool) (m x : bytes)
   : res (list response * conn) :=
   match fuel with
   | 0 => OutOfFuel
   | S f =>
       match resp_exec rp eof (S (length x)) m x with
       | Ok (r, c) x1 =>
-          if interim (rsp_status r)
-          then res_map (fun rc : list response * conn => (r :: fst rc, snd rc)) (exchange_exec rp eof f m x1)
+          if interim_up up (rsp_status r)
+          then res_map (fun rc : list response * conn => (r :: fst rc, snd rc)) (exchange_exec rp eof f up m x1)
           else Ok ([r], c) x1
       | Err s => Err s
       | More => More
@@ -793,22 +803,22 @@ Proof.
   pose proof (Body_rest_le _ _ _ _ _ _ _ _ HB). lia.
 Qed.
 
-Theorem exchange_exec_sound rp eof n m x rs x' c :
-  exchange_exec rp eof n m x = Ok (rs, c) x' -> Exchange rp eof m x rs x' c.
+Theorem exchange_exec_sound rp eof n up m x rs x' c :
+  exchange_exec rp eof n up m x = Ok (rs, c) x' -> Exchange rp eof up m x rs x' c.
 Proof.
   revert x rs x' c. induction n as [|n IH]; intros x rs x' c H; [discriminate|].
   cbn [exchange_exec] in H.
   destruct (resp_exec rp eof (S (length x)) m x) as [[r c1] x1| | |] eqn:E; try discriminate.
   apply resp_exec_sound in E.
-  destruct (interim (rsp_status r)) eqn:I.
+  destruct (interim_up up (rsp_status r)) eqn:I.
   - apply res_map_ok in H as [[rs0 c0] [Hr Heq]]. injection Heq as E1 E2. subst rs c.
     eapply X_interim; eauto.
   - injection H as <- <- <-. apply X_final; auto.
 Qed.
 
-Theorem exchange_exec_complete rp eof m x rs x' c :
-  Exchange rp eof m x rs x' c -> forall n, length x < n ->
-  exists rs' c', exchange_exec rp eof n m x = Ok (rs', c') x' /\ Forall2 rsp_sim rs rs'.
+Theorem exchange_exec_complete rp eof up m x rs x' c :
+  Exchange rp eof up m x rs x' c -> forall n, length x < n ->
+  exists rs' c', exchange_exec rp eof n up m x = Ok (rs', c') x' /\ Forall2 rsp_sim rs rs'.
 Proof.
   induction 1 as [x r x' c H I|x r x1 c1 rs x' c H I _ IH]; intros [|n] Hlt; try lia; cbn [exchange_exec].
   - destruct (resp_exec_complete rp _ _ _ _ _ _ H (S (length x))) as (r' & c' & E & Hs); [lia|].
@@ -821,14 +831,14 @@ Proof.
     exists (r' :: rs'), c''. split; [reflexivity|]. constructor; assumption.
 Qed.
 
-Definition spec_exchange (rp : RProfile) (eof : bool) (m x : bytes) : res (list response * conn) :=
-  exchange_exec rp eof (S (length x)) m x.
+Definition spec_exchange (rp : RProfile) (eof : bool) (up : bool) (m x : bytes) : res (list response * conn) :=
+  exchange_exec rp eof (S (length x)) up m x.
 
 (** No framing ambiguity across an exchange: two profiles that both read
     a complete exchange read the same responses and stop at the same
     byte. *)
-Theorem exchange_unique p q eof m x rs1 rest1 c1 rs2 rest2 c2 :
-  Exchange p eof m x rs1 rest1 c1 -> Exchange q eof m x rs2 rest2 c2 ->
+Theorem exchange_unique p q eof up m x rs1 rest1 c1 rs2 rest2 c2 :
+  Exchange p eof up m x rs1 rest1 c1 -> Exchange q eof up m x rs2 rest2 c2 ->
   Forall2 rsp_sim rs1 rs2 /\ rest1 = rest2.
 Proof.
   intros H1. revert q rs2 rest2 c2.
