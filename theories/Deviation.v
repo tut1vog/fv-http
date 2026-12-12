@@ -66,12 +66,12 @@ Inductive Trailers (dv : ChunkDev) (p : Profile) : bytes -> bytes -> Prop :=
     queries compare boundaries. *)
 Inductive XChunked (dv : ChunkDev) (p : Profile) : bytes -> bytes -> bytes -> Prop :=
 | XC_last x x1 zs ext x' :
-    next_line false x = LOk (zs ++ ext) x1 ->
+    line false (bare_cr_chunk p) x = LOk (zs ++ ext) x1 ->
     matches zeros zs -> chunk_ext_ok dv ext ->
     Trailers dv p x1 x' ->
     XChunked dv p x [] x'
 | XC_chunk x x1 hs ext d x2 data x' :
-    next_line false x = LOk (hs ++ ext) x1 ->
+    line false (bare_cr_chunk p) x = LOk (hs ++ ext) x1 ->
     matches chunk_size hs -> chunk_ext_ok dv ext ->
     0 < hex_value hs -> within dv (hex_value hs) -> length d = hex_value hs ->
     x1 = d ++ CR :: LF :: x2 ->
@@ -142,20 +142,22 @@ Record HeaderDev := mkHeaderDev {
         SP, DEL or ":") is dropped instead of rejected.  For names that are
         tokens this is the RFC's "ignore unrecognized fields"; for other
         names the RFC requires a token, so the line is invalid. *)
-  value_ctl : bool;
-    (** A value may hold any byte but NUL, CR and LF; the RFC excludes the
-        other CTLs and DEL. *)
   cr_run : bool;
     (** A field line may end in CR CR ... LF. *)
   trim_sp_only : bool
     (** Only SP is trimmed around a value, so a leading or trailing HTAB
         stays in it; the RFC trims OWS (SP and HTAB). *)
 }.
+(** A value holding CTL octets other than NUL is not a deviation: RFC 9110
+    §5.5 lets a recipient retain them ([ctl_ok]). *)
 
-Definition rfc_hdev : HeaderDev := mkHeaderDev false false false false.
+Definition rfc_hdev : HeaderDev := mkHeaderDev false false false.
 
-Definition xline (dv : HeaderDev) (blf : bool) (x : bytes) : line_result :=
-  if cr_run dv then next_line_crs blf x else next_line blf x.
+(** With [cr_run], the line is read by [next_line_crs]; the bare-CR choice
+    of the profile then plays no part (the deviation is only used for a
+    receiver that rejects bare CR). *)
+Definition xline (dv : HeaderDev) (p : Profile) (pos : Pos) (x : bytes) : line_result :=
+  if cr_run dv then next_line_crs (bare_lf p pos) x else pline p pos x.
 
 Definition name_ok (dv : HeaderDev) (n : bytes) : Prop :=
   if ignore_bad_names dv then n <> [] /\ Forall (fun b => name_byte b = true) n
@@ -164,45 +166,44 @@ Definition name_ok (dv : HeaderDev) (n : bytes) : Prop :=
 Definition name_kept (dv : HeaderDev) (n : bytes) : bool :=
   if ignore_bad_names dv then forallb alnum_dash n else true.
 
-Definition value_ok (dv : HeaderDev) (r : bytes) : Prop :=
-  if value_ctl dv then Forall (fun b => b <> x00 /\ b <> CR /\ b <> LF) r
-  else matches field_line_rest r.
+Definition value_ok (p : Profile) (pos : Pos) (r : bytes) : Prop :=
+  matches (frule p pos) (fvalue p pos r).
 
-Definition vtrim (dv : HeaderDev) (r : bytes) : bytes :=
-  if trim_sp_only dv then sp_trim r else trim r.
+Definition vtrim (dv : HeaderDev) (p : Profile) (pos : Pos) (r : bytes) : bytes :=
+  if trim_sp_only dv then sp_trim (fvalue p pos r) else trim (fvalue p pos r).
 
 Inductive XFields (dv : HeaderDev) (p : Profile) (pos : Pos) : bytes -> list field -> bytes -> Prop :=
 | XF_end x x' :
-    next_line (bare_lf p pos) x = LOk [] x' -> XFields dv p pos x [] x'
+    pline p pos x = LOk [] x' -> XFields dv p pos x [] x'
 | XF_line x x1 n r fs x' :
-    xline dv (bare_lf p pos) x = LOk (n ++ COLON :: r) x1 ->
-    name_ok dv n -> value_ok dv r -> XFields dv p pos x1 fs x' ->
-    XFields dv p pos x ((if name_kept dv n then [(n, vtrim dv r)] else []) ++ fs) x'.
+    xline dv p pos x = LOk (n ++ COLON :: r) x1 ->
+    name_ok dv n -> value_ok p pos r -> XFields dv p pos x1 fs x' ->
+    XFields dv p pos x ((if name_kept dv n then [(n, vtrim dv p pos r)] else []) ++ fs) x'.
 
 Lemma fields_xfields p pos cur first x fs x' :
   unfold_obs_fold p pos = false -> consume_ws_lines p = false ->
   Fields p pos cur first x fs x' ->
-  exists o fs', flush cur = Some o /\ fs = o ++ fs' /\ XFields rfc_hdev p pos x fs' x'.
+  exists o fs', flush p pos cur = Some o /\ fs = o ++ fs' /\ XFields rfc_hdev p pos x fs' x'.
 Proof.
   intros Hu Hc.
   induction 1 as [cur first x x' o E Hfl | cur first x x1 n r o fs x' E Hn Hfl _ IH
                  | x x1 b c fs x' Hws _ _ _ _ | first x x1 n r b c fs x' Hob _ _ _ _].
   - exists o, []. split; [exact Hfl|split; [rewrite app_nil_r; reflexivity|apply XF_end; exact E]].
   - destruct IH as (o2 & fs2 & Hfl2 & -> & HX). simpl in Hfl2.
-    destruct (matchb field_line_rest r) eqn:M; [|discriminate]. injection Hfl2 as <-.
-    exists o, ([(n, trim r)] ++ fs2). split; [exact Hfl|split; [reflexivity|]].
+    destruct (matchb (frule p pos) (fvalue p pos r)) eqn:M; [|discriminate]. injection Hfl2 as <-.
+    exists o, ([(n, trim (fvalue p pos r))] ++ fs2). split; [exact Hfl|split; [reflexivity|]].
     apply (XF_line rfc_hdev p pos x x1 n r fs2 x'); [exact E|exact Hn|apply matchb_spec; exact M|exact HX].
   - congruence.
   - congruence.
 Qed.
 
 Lemma xfields_fields p pos x fs x' : XFields rfc_hdev p pos x fs x' ->
-  forall cur first o, flush cur = Some o -> Fields p pos cur first x (o ++ fs) x'.
+  forall cur first o, flush p pos cur = Some o -> Fields p pos cur first x (o ++ fs) x'.
 Proof.
   induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ IH]; intros cur first o Hfl.
   - rewrite app_nil_r. eapply F_end; eauto.
   - eapply F_field; [exact E|exact Hn|exact Hfl|]. apply IH.
-    simpl. unfold value_ok in Hv. simpl in Hv. apply matchb_spec in Hv. rewrite Hv. reflexivity.
+    simpl. unfold value_ok in Hv. apply matchb_spec in Hv. rewrite Hv. reflexivity.
 Qed.
 
 Theorem xfields_rfc_iff p pos x fs x' :

@@ -16,7 +16,7 @@ REG = X('注册表与编辑性条款')
 
 # RFC 9112, by row index of extract.py's output.
 m_rows = {
- 0: REG, 1: F, 2: F, 3: G0, 4: A('S1'), 5: GS('S4'), 6: GS('S4'), 7: F, 8: G0, 9: F, 10: F,
+ 0: REG, 1: F, 2: F, 3: G0, 4: F, 5: GS('S4'), 6: GS('S4'), 7: F, 8: G0, 9: F, 10: F,
  11: T('S4'), 12: T('S2'), 13: T('S2'), 14: F, 15: LIM, 16: LIM, 17: LIM, 18: A('S1'), 19: F,
  20: GS('S4'), 21: GS('S4'), 22: GS('S4'), 23: F, 24: T('S1'), 25: T('S1'), 26: T('S1'), 27: GS('S4'),
  28: T('S4'), 29: T('S4'), 30: T('S1'), 31: F, 32: T('S1'), 33: T('S1'), 34: T('S4'), 35: T('S1'),
@@ -59,6 +59,13 @@ s_map = {
  '15.5.17': T('S4b'), '15.5.22': T('S3'), '15.6': X('状态码的应用语义'), '15.6.6': T('S1'),
  '16': REG,
 }
+# RFC 9110 rows refined row by row, by row index (wins over s_map).
+s_rows = {
+ # S1a: §5.5 field values (OWS excluded, obs-text opaque, NUL/CR replaced
+ # by SP or rejected, other CTLs retained or rejected).
+ 37: F, 38: REG, 39: F, 40: F, 41: F,
+}
+
 def by_prefix(mp, sec):
     best = None
     for k in mp:
@@ -81,8 +88,8 @@ def main(mjson, sjson, cjson, out):
         rows.append((e, st))
     rfcs.append(('RFC 9112', rows))
     rows = []
-    for e in load(sjson):
-        st = by_prefix(s_map, e['sec']); assert st, e['sec']; rows.append((e, st))
+    for i, e in enumerate(load(sjson)):
+        st = s_rows.get(i) or by_prefix(s_map, e['sec']); assert st, e['sec']; rows.append((e, st))
     rfcs.append(('RFC 9110', rows))
     rows = [(e, c_status(e['sec'])) for e in load(cjson)]
     rfcs.append(('RFC 9111', rows))

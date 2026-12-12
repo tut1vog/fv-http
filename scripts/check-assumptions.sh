@@ -33,8 +33,8 @@ Print Assumptions nginx_rfc_agree.
 Print Assumptions xfields_rfc_iff.
 Print Assumptions ngx_headers_refines.
 Print Assumptions ngx_ignore_bad_names_needed.
-Print Assumptions ngx_value_ctl_needed.
-Print Assumptions ngx_cr_run_needed.
+Print Assumptions ngx_value_ctl_rfc.
+Print Assumptions ngx_cr_run_rfc.
 Print Assumptions ngx_trim_sp_only_needed.
 Print Assumptions nginx_fields_agree.
 Print Assumptions ngx_reqline_refines.

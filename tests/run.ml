@@ -24,7 +24,9 @@ let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
     ?(skip_leading_empty=false) ?(lenient_request_line=false) ?(consume_ws_lines=false)
     ?(unfold_obs_fold=false) ?unfold_obs_fold_fields ?unfold_obs_fold_trailer
     ?(te_with_cl=false) ?(cl_duplicates=false) ?(te_in_http10=false)
-    ?(other_codings=false) () =
+    ?(other_codings=false) ?(bare_cr=false) ?bare_cr_start ?bare_cr_fields ?bare_cr_trailer
+    ?bare_cr_chunk ?(nul_sp=false) ?nul_sp_fields ?nul_sp_trailer
+    ?(ctl=false) ?ctl_fields ?ctl_trailer () =
   let o d = function Some b -> b | None -> d in
   { bare_lf_start = o bare_lf bare_lf_start;
     bare_lf_fields = o bare_lf bare_lf_fields;
@@ -32,7 +34,15 @@ let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
     skip_leading_empty; lenient_request_line; consume_ws_lines;
     unfold_obs_fold_fields = o unfold_obs_fold unfold_obs_fold_fields;
     unfold_obs_fold_trailer = o unfold_obs_fold unfold_obs_fold_trailer;
-    te_with_cl; cl_duplicates; te_in_http10; other_codings }
+    te_with_cl; cl_duplicates; te_in_http10; other_codings;
+    bare_cr_start = o bare_cr bare_cr_start;
+    bare_cr_fields = o bare_cr bare_cr_fields;
+    bare_cr_trailer = o bare_cr bare_cr_trailer;
+    bare_cr_chunk = o bare_cr bare_cr_chunk;
+    nul_sp_fields = o nul_sp nul_sp_fields;
+    nul_sp_trailer = o nul_sp nul_sp_trailer;
+    ctl_fields = o ctl ctl_fields;
+    ctl_trailer = o ctl ctl_trailer }
 
 let s = strict
 let l = lenient
@@ -167,6 +177,19 @@ let cases = [
     "ACCEPT GET / 1.1 [Host=a;X=b c] body=\"\" tr=[] rest=\"\" close=false";
   "obs-fold-cl", with_ ~unfold_obs_fold:true (), "POST / HTTP/1.1\r\nHost: a\r\nContent-Length:\r\n 2\r\n\r\nabc",
     "ACCEPT POST / 1.1 [Host=a;Content-Length=2] body=\"ab\" tr=[] rest=\"c\" close=false";
+  (* bare CR, NUL and CTL in field values (RFC 9112 §2.2, RFC 9110 §5.5) *)
+  "bare-cr-strict", s, "GET / HTTP/1.1\r\nHost: a\r\nX: b\rc\r\n\r\n", "REJECT 400";
+  "bare-cr-sp", with_ ~bare_cr:true (), "GET / HTTP/1.1\r\nHost: a\r\nX: b\rc\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a;X=b c] body=\"\" tr=[] rest=\"\" close=false";
+  "nul-strict", s, "GET / HTTP/1.1\r\nHost: a\r\nX: b\000c\r\n\r\n", "REJECT 400";
+  "nul-sp", with_ ~nul_sp:true (), "GET / HTTP/1.1\r\nHost: a\r\nX: b\000c\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a;X=b c] body=\"\" tr=[] rest=\"\" close=false";
+  "ctl-strict", s, "GET / HTTP/1.1\r\nHost: a\r\nX: b\001c\r\n\r\n", "REJECT 400";
+  "ctl-kept", with_ ~ctl:true (), "GET / HTTP/1.1\r\nHost: a\r\nX: b\001c\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a;X=b\001c] body=\"\" tr=[] rest=\"\" close=false";
+  "ctl-fields-not-trailer", with_ ~ctl_fields:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nT: b\001\r\n\r\n",
+    "REJECT 400";
 ]
 
 let () =
