@@ -19,8 +19,10 @@ from payloads import PAYLOADS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXPLAIN = os.path.join(ROOT, "_build/default/garden/fvh_explain.exe")
-FLAGS = ["bare_lf", "skip_leading_empty", "lenient_request_line", "consume_ws_lines",
-         "unfold_obs_fold", "te_with_cl", "cl_duplicates", "te_in_http10", "other_codings"]
+FLAGS = ["bare_lf_start", "bare_lf_fields", "bare_lf_trailer", "skip_leading_empty",
+         "lenient_request_line", "consume_ws_lines", "unfold_obs_fold_fields",
+         "unfold_obs_fold_trailer", "te_with_cl", "cl_duplicates", "te_in_http10",
+         "other_codings"]
 DEFAULT_TARGETS = "fvh-strict=8001,fvh-lenient=8002,nginx=8010,node=8011,go=8012,hyper=8013,gunicorn=8014"
 
 

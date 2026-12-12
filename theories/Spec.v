@@ -18,11 +18,20 @@ From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar.
 Import ListNotations.
 
+(** ** Positions
+    A decision point is indexed by the place in the message where the
+    decision is taken: implementations commonly choose differently in the
+    request line, the field section and the trailer section. *)
+Inductive Pos := PStart | PFields | PTrailer.
+
 (** ** Freedom points *)
 Record Profile := mkProfile {
-  bare_lf : bool;
+  bare_lf_start : bool;
+  bare_lf_fields : bool;
+  bare_lf_trailer : bool;
     (** RFC 9112 §2.2: a recipient MAY recognize a single LF as a line
-        terminator (start-line and fields only) and ignore a preceding CR. *)
+        terminator (start-line and fields only) and ignore a preceding CR.
+        One decision point per position; chunk lines always need CRLF. *)
   skip_leading_empty : bool;
     (** RFC 9112 §2.2: a server SHOULD ignore at least one empty line
         received before the request-line. *)
@@ -32,9 +41,11 @@ Record Profile := mkProfile {
   consume_ws_lines : bool;
     (** RFC 9112 §2.2: whitespace between the start-line and the first
         field: MUST reject, or consume each whitespace-preceded line. *)
-  unfold_obs_fold : bool;
+  unfold_obs_fold_fields : bool;
+  unfold_obs_fold_trailer : bool;
     (** RFC 9112 §5.2: obs-fold in a request: MUST reject with 400, or
-        replace each obs-fold with one or more SP. *)
+        replace each obs-fold with one or more SP.  One decision point per
+        position (nginx accepts obs-fold in trailers but not in headers). *)
   te_with_cl : bool;
     (** RFC 9112 §6.3: Transfer-Encoding and Content-Length together: a
         server MAY reject, or process by Transfer-Encoding alone; either
@@ -50,15 +61,35 @@ Record Profile := mkProfile {
         not understood; otherwise the message is still framed by chunked. *)
 }.
 
-Definition strict : Profile := mkProfile false false false false false false false false false.
-Definition lenient : Profile := mkProfile true true true true true true true true true.
+Definition strict : Profile :=
+  mkProfile false false false false false false false false false false false false.
+Definition lenient : Profile :=
+  mkProfile true true true true true true true true true true true true.
+
+(** The per-position views used by the relations below. *)
+Definition bare_lf (p : Profile) (pos : Pos) : bool :=
+  match pos with
+  | PStart => bare_lf_start p
+  | PFields => bare_lf_fields p
+  | PTrailer => bare_lf_trailer p
+  end.
+
+Definition unfold_obs_fold (p : Profile) (pos : Pos) : bool :=
+  match pos with
+  | PStart => false
+  | PFields => unfold_obs_fold_fields p
+  | PTrailer => unfold_obs_fold_trailer p
+  end.
 
 Definition profile_le (p q : Profile) : Prop :=
-  (bare_lf p = true -> bare_lf q = true) /\
+  (bare_lf_start p = true -> bare_lf_start q = true) /\
+  (bare_lf_fields p = true -> bare_lf_fields q = true) /\
+  (bare_lf_trailer p = true -> bare_lf_trailer q = true) /\
   (skip_leading_empty p = true -> skip_leading_empty q = true) /\
   (lenient_request_line p = true -> lenient_request_line q = true) /\
   (consume_ws_lines p = true -> consume_ws_lines q = true) /\
-  (unfold_obs_fold p = true -> unfold_obs_fold q = true) /\
+  (unfold_obs_fold_fields p = true -> unfold_obs_fold_fields q = true) /\
+  (unfold_obs_fold_trailer p = true -> unfold_obs_fold_trailer q = true) /\
   (te_with_cl p = true -> te_with_cl q = true) /\
   (cl_duplicates p = true -> cl_duplicates q = true) /\
   (te_in_http10 p = true -> te_in_http10 q = true) /\
@@ -103,35 +134,36 @@ Definition flush (cur : option (bytes * bytes)) : option (list field) :=
   | Some (n, r) => if matchb field_line_rest r then Some [(n, trim r)] else None
   end.
 
-(** [Fields p cur first x fs x']: [x] starts with the rest of a field
-    section (pending line [cur]) terminated by an empty line; [first] holds
-    right after the start-line. *)
-Inductive Fields (p : Profile) : option (bytes * bytes) -> bool -> bytes -> list field -> bytes -> Prop :=
+(** [Fields p pos cur first x fs x']: [x] starts with the rest of a field
+    section at position [pos] (pending line [cur]) terminated by an empty
+    line; [first] holds right after the start-line. *)
+Inductive Fields (p : Profile) (pos : Pos) :
+  option (bytes * bytes) -> bool -> bytes -> list field -> bytes -> Prop :=
 | F_end cur first x x' o :
-    next_line (bare_lf p) x = LOk [] x' ->
+    next_line (bare_lf p pos) x = LOk [] x' ->
     flush cur = Some o ->
-    Fields p cur first x o x'
+    Fields p pos cur first x o x'
 | F_field cur first x x1 n r o fs x' :
-    next_line (bare_lf p) x = LOk (n ++ COLON :: r) x1 ->
+    next_line (bare_lf p pos) x = LOk (n ++ COLON :: r) x1 ->
     matches field_name n ->
     flush cur = Some o ->
-    Fields p (Some (n, r)) false x1 fs x' ->
-    Fields p cur first x (o ++ fs) x'
+    Fields p pos (Some (n, r)) false x1 fs x' ->
+    Fields p pos cur first x (o ++ fs) x'
 | F_ws_line x x1 b c fs x' :
     (* RFC 9112 §2.2: consume a whitespace-preceded line after the start-line *)
     consume_ws_lines p = true ->
-    next_line (bare_lf p) x = LOk (b :: c) x1 ->
+    next_line (bare_lf p pos) x = LOk (b :: c) x1 ->
     is_sp_htab b = true ->
-    Fields p None true x1 fs x' ->
-    Fields p None true x fs x'
+    Fields p pos None true x1 fs x' ->
+    Fields p pos None true x fs x'
 | F_obs_fold first x x1 n r b c fs x' :
     (* RFC 9112 §5.2: obs-fold = OWS CRLF RWS, replaced by SP.  The RFC
        allows "one or more SP"; M1 fixes exactly one (see traceability). *)
-    unfold_obs_fold p = true ->
-    next_line (bare_lf p) x = LOk (b :: c) x1 ->
+    unfold_obs_fold p pos = true ->
+    next_line (bare_lf p pos) x = LOk (b :: c) x1 ->
     is_sp_htab b = true ->
-    Fields p (Some (n, rtrim r ++ [SP] ++ ltrim (b :: c))) false x1 fs x' ->
-    Fields p (Some (n, r)) first x fs x'.
+    Fields p pos (Some (n, rtrim r ++ [SP] ++ ltrim (b :: c))) false x1 fs x' ->
+    Fields p pos (Some (n, r)) first x fs x'.
 
 (** ** Request line (RFC 9112 §3) *)
 Definition reqline := (bytes * bytes * (nat * nat))%type.
@@ -154,12 +186,12 @@ Inductive ReqLine (p : Profile) : bytes -> reqline -> Prop :=
 Inductive Head (p : Profile) : bytes -> reqline -> list field -> bytes -> Prop :=
 | H_skip_empty x x1 rl fs x' :
     skip_leading_empty p = true ->
-    next_line (bare_lf p) x = LOk [] x1 ->
+    next_line (bare_lf p PStart) x = LOk [] x1 ->
     Head p x1 rl fs x' -> Head p x rl fs x'
 | H_start x c x1 rl fs x' :
-    next_line (bare_lf p) x = LOk c x1 ->
+    next_line (bare_lf p PStart) x = LOk c x1 ->
     ReqLine p c rl ->
-    Fields p None true x1 fs x' ->
+    Fields p PFields None true x1 fs x' ->
     Head p x rl fs x'.
 
 (** ** Chunked transfer coding (RFC 9112 §7.1).  Chunk lines are not
@@ -168,7 +200,7 @@ Inductive Chunked (p : Profile) : bytes -> bytes -> list field -> bytes -> Prop 
 | C_last x x1 zs ext tr x' :
     next_line false x = LOk (zs ++ ext) x1 ->
     matches zeros zs -> matches chunk_ext ext ->
-    Fields p None false x1 tr x' ->
+    Fields p PTrailer None false x1 tr x' ->
     Chunked p x [] tr x'
 | C_chunk x x1 hs ext d x2 data tr x' :
     next_line false x = LOk (hs ++ ext) x1 ->

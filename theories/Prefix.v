@@ -41,18 +41,18 @@ Ltac prefix_step E :=
 Section Prefix.
   Variable p : Profile.
 
-  Lemma fields_loop_prefix n : forall m cur first x y, n <= m ->
-    settled (fields_loop p n cur first x) ->
-    fields_loop p m cur first (x ++ y) = extend y (fields_loop p n cur first x).
+  Lemma fields_loop_prefix pos n : forall m cur first x y, n <= m ->
+    settled (fields_loop p pos n cur first x) ->
+    fields_loop p pos m cur first (x ++ y) = extend y (fields_loop p pos n cur first x).
   Proof.
     induction n as [|n IH]; intros [|m] cur first x y Hle Hs; [destruct Hs|destruct Hs|lia|].
     cbn [fields_loop] in *.
-    destruct (next_line (bare_lf p) x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
+    destruct (next_line (bare_lf p pos) x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
     prefix_step E. destruct c as [|b c].
     - destruct (flush cur); reflexivity.
     - destruct (is_sp_htab b).
       + destruct cur as [[n0 r]|].
-        * destruct (unfold_obs_fold p); [apply IH; auto; lia|reflexivity].
+        * destruct (unfold_obs_fold p pos); [apply IH; auto; lia|reflexivity].
         * destruct (first && consume_ws_lines p); [apply IH; auto; lia|reflexivity].
       + destruct (split_first COLON (b :: c)) as [[n0 r]|]; [|reflexivity].
         destruct (matchb field_name n0); [|reflexivity].
@@ -65,7 +65,7 @@ Section Prefix.
   Proof.
     induction n as [|n IH]; intros [|m] x y Hle Hs; [destruct Hs|destruct Hs|lia|].
     cbn [head_loop] in *.
-    destruct (next_line (bare_lf p) x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
+    destruct (next_line (bare_lf p PStart) x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
     prefix_step E. destruct c as [|b c].
     - destruct (skip_leading_empty p); [apply IH; auto; lia|reflexivity].
     - destruct (reqline_exec p (b :: c)); [|reflexivity].
