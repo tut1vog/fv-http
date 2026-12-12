@@ -24,6 +24,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/NgxHeaders.v` | nginx 1.31.10 `ngx_http_parse_header_line` 的函数模型及其精化、四条偏差的必要性、与 RFC 接收方的字段节一致 |
 | `theories/NgxReqLine.v` | nginx 1.31.10 `ngx_http_parse_request_line` 的函数模型、与偏差文法 `NgxRL` 的精化、四条偏差的必要性 |
 | `theories/Response.v` | 响应方向：status-line、`Resp p eof m`（按请求方法与状态码定长度，含读到连接关闭）、响应 profile `RProfile`（status-line 宽松空白等）、`RAllowed`、可执行层 `spec_resp` 及其可靠性、完备性、单调性、边界唯一性；`Exchange`（1xx 临时响应后接最终响应） |
+| `theories/RStream.v` | 一条连接上的响应流：按未完成请求的顺序逐个读交换，遇到关闭、隧道、无效或不完整即停，多余数据不当作响应；跨 profile 前缀一致（`rstream_comparable`） |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
