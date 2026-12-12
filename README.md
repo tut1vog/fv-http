@@ -28,6 +28,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/H1Ser.v` | 发送方：请求序列化 `ser`、可序列化条件 `ser_ok`、往返定理 `ser_roundtrip`；中间方转发 `fwd`（去逐跳字段、按 Content-Length 重新分帧、加 Via、版本改为 1.1）与 `no_smuggling_through_proxy` |
 | `theories/RSer.v` | 响应方向的发送方：响应序列化 `rser`、可序列化条件 `rser_ok`（状态码三位、无 TE、1xx/204/CONNECT 2xx 不带 Content-Length、HEAD/304 不带内容、其余以 Content-Length 分帧）、往返定理 `rser_roundtrip`；中间方转发响应 `rfwd` 与 `no_response_splitting_through_proxy` |
 | `theories/Proxy.v` | 代理转发前的改写：absolute-form 时用目标的 authority 重写 Host（`host_rewrite`、`proxy_host_agrees`），TRACE/OPTIONS 的 Max-Forwards 为 0 时自己回答、否则减一且从不生成（`mf_step`、`mf_chain_ends`） |
+| `theories/Server.v` | 服务器回什么：`server_ok`（若干 1xx 后一个最终响应；不给 HTTP/1.0 客户端发 1xx；101 只在请求带 Upgrade 时发且只切换到客户端提供的协议；426 带 Upgrade；带 Upgrade 就在 Connection 里列出 upgrade；Expect: 100-continue 加 Upgrade 时先 100 再 101；205 不带内容），`server_exchange_roundtrip`：任何客户端 profile 都把这些响应原样读回 |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |

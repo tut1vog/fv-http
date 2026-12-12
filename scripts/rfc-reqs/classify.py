@@ -146,12 +146,6 @@ s_rows = {
  324: F, 325: F, 59: GS('S4'), 60: GS('S4'), 61: GS('S4'), 62: GS('S4'), 63: GS('S4'),
  168: GS('S4'), 323: GS('S4'), 326: T('S4'), 329: GS('S4'),
  8: X('连接与用户身份的关系属于应用语义'), 193: F, 192: GS('S4'), 383: X('客户端重试策略'),
- # S4c: Max-Forwards (Proxy.v).
- 89: F, 90: F, 91: F, 92: F, 196: F,
- # S4b: the response serializer and forwarding (RSer.v).
- 62: F, 63: F, 94: F, 168: F, 192: F,
- # S4a: forwarding (H1Ser.v).
- 60: F, 66: F, 83: F, 86: F, 87: F, 93: F, 95: F,
  # S3b: CONNECT port; Expect/Upgrade/Connection need the S4 server and intermediary model.
  82: T('S4'),
  85: T('S4'),
@@ -198,6 +192,16 @@ s_rows = {
  327: T('S4'),
  391: T('S4'),
 
+ # Later stages (later keys win over the S3b defaults above).
+ # S4c: what a server sends back (Server.v).
+ 111: F, 113: F, 114: F, 115: F, 116: F, 117: F, 119: F, 120: F, 121: F,
+ 208: F, 210: F, 323: F, 327: F, 329: F,
+ # S4c: Max-Forwards (Proxy.v).
+ 89: F, 90: F, 91: F, 92: F, 196: F,
+ # S4b: the response serializer and forwarding (RSer.v).
+ 62: F, 63: F, 94: F, 168: F, 192: F,
+ # S4a: forwarding (H1Ser.v).
+ 60: F, 66: F, 83: F, 86: F, 87: F, 93: F, 95: F,
  362: T('S4b'), 363: T('S4b'), 364: T('S4b'),
 }
 
