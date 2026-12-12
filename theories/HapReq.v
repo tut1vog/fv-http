@@ -25,7 +25,7 @@
 
 From Stdlib Require Import List Bool Arith Lia NArith.
 From Stdlib Require String.
-From FvHttp Require Import Bytes Abnf Grammar Spec Facts Deviation Exec Main Mono Complete
+From FvHttp Require Import Bytes Abnf Grammar Spec Facts Deviation Exec Main Mono Complete Ambiguity
   HapReqLine HapHeaders HapChunked.
 Import ListNotations.
 Import String.StringSyntax.
@@ -650,4 +650,81 @@ Proof.
         -- congruence.
         -- rewrite Hcv in Hcl1. exfalso. apply Hcl1. reflexivity.
         -- auto.
+Qed.
+
+(** ** The deviations, each used
+
+    For each input below HAProxy accepts the request, and no profile does:
+    [Req p] implies [Req lenient] ([Req_mono]), which the executable spec
+    decides ([spec_complete]).  So the refinement of HAProxy to [Req p]
+    fails exactly at these points, whatever profile is chosen. *)
+
+Lemma no_profile w : (forall r rest c, spec lenient w <> OAccept r rest c) ->
+  forall p, ~ exists r rest c, Req p w r rest c.
+Proof.
+  intros H p (r & rest & c & HR). apply (Req_mono p lenient (profile_le_lenient p)) in HR.
+  destruct (spec_complete lenient _ _ _ _ HR) as (r' & c' & E & _). exact (H _ _ _ E).
+Qed.
+
+Definition accepts (o : rres) : Prop := match o with RAccept _ _ _ _ _ _ _ _ => True | _ => False end.
+
+Ltac witness := split; [vm_compute; exact I|apply no_profile; intros r rest c; vm_compute; discriminate].
+
+(** A target byte outside request-target: HAProxy takes any byte 0x21-0x7E
+    but '#' ([uri_ok]); here a DQUOTE. *)
+Definition w_target : bytes := req_of ["GET /a""b HTTP/1.1"; "Host: a"] [].
+Theorem hap_dev_target : accepts (hap_req w_target) /\ forall p, ~ exists r rest c, Req p w_target r rest c.
+Proof. witness. Qed.
+
+(** asterisk-form with a method other than OPTIONS: HAProxy refuses it only
+    for the methods it knows ([HTTP_METH_OTHER] passes, for "PRI * HTTP/2.0"). *)
+Definition w_asterisk : bytes := req_of ["FOO * HTTP/1.1"; "Host: a"] [].
+Theorem hap_dev_asterisk : accepts (hap_req w_asterisk) /\ forall p, ~ exists r rest c, Req p w_asterisk r rest c.
+Proof. witness. Qed.
+
+(** A Transfer-Encoding element that is not a transfer-coding: HAProxy only
+    looks for "chunked" and marks anything else as another coding. *)
+Definition w_te_elem : bytes :=
+  req_of ["POST / HTTP/1.1"; "Host: a"; "Transfer-Encoding: a@b, chunked"] (s2b "0" ++ crlf ++ crlf).
+Theorem hap_dev_te_elem : accepts (hap_req w_te_elem) /\ forall p, ~ exists r rest c, Req p w_te_elem r rest c.
+Proof. witness. Qed.
+
+(** An invalid Host value (RFC 9110 §7.2): HAProxy only refuses the bytes of
+    [http_authority_has_forbidden_char]. *)
+Definition w_host_value : bytes := req_of ["GET / HTTP/1.1"; "Host: a:b:c"] [].
+Theorem hap_dev_host_value : accepts (hap_req w_host_value) /\ forall p, ~ exists r rest c, Req p w_host_value r rest c.
+Proof. witness. Qed.
+
+(** No Host in an HTTP/1.1 request (RFC 9112 §3.2): HAProxy does not check. *)
+Definition w_host_missing : bytes := req_of ["GET / HTTP/1.1"] [].
+Theorem hap_dev_host_missing : accepts (hap_req w_host_missing) /\ forall p, ~ exists r rest c, Req p w_host_missing r rest c.
+Proof. witness. Qed.
+
+(** Two identical Host lines (RFC 9112 §3.2): HAProxy drops the second
+    (REJ_DUP_HOST_HDR is not in the default hardening set). *)
+Definition w_host_dup : bytes := req_of ["GET / HTTP/1.1"; "Host: a"; "Host: a"] [].
+Theorem hap_dev_host_dup : accepts (hap_req w_host_dup) /\ forall p, ~ exists r rest c, Req p w_host_dup r rest c.
+Proof. witness. Qed.
+
+(** ** CONNECT with a body: the framing divergence
+
+    HAProxy reads no body for CONNECT and leaves the byte after the header
+    section in the stream; every profile that accepts the input reads one
+    byte of content and leaves nothing.  RFC 9110 §9.3.6 says a CONNECT
+    request has no content, which is HAProxy's reading; the spec does not
+    single CONNECT out in its message-length rules yet. *)
+Definition w_connect : bytes := req_of ["CONNECT a:1 HTTP/1.1"; "Host: a:1"; "Content-Length: 1"] (s2b "X").
+
+Theorem connect_body_diverges :
+  match hap_req w_connect with RAccept _ _ _ _ b _ r _ => b = [] /\ r = s2b "X" | _ => False end /\
+  (exists rq c, Req lenient w_connect rq [] c /\ req_body rq = s2b "X") /\
+  (forall p rq rest c, Req p w_connect rq rest c -> rest = []).
+Proof.
+  assert (A : exists rq c, Req lenient w_connect rq [] c /\ req_body rq = s2b "X").
+  { pose proof (spec_sound lenient w_connect) as H. unfold Allowed in H.
+    destruct (spec lenient w_connect) as [rq rest c| |] eqn:E; vm_compute in E; try discriminate.
+    injection E as Er Erest Ec. subst rest. exists rq, c. split; [exact H|]. rewrite <- Er. vm_compute. reflexivity. }
+  split; [vm_compute; auto|split; [exact A|]].
+  intros p rq rest c H. destruct A as (rq' & c' & H' & _).
+  destruct (req_unique p lenient _ _ _ _ _ _ _ H H') as [_ ->]. reflexivity.
 Qed.
