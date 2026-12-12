@@ -11,7 +11,7 @@
 | RFC 9110 §5.5 | field-value 不含首尾空白 | `Grammar.field_value`, `Spec.flush`（`trim`） | |
 | RFC 9110 §5.6.1.2 | 列表接收方：忽略空元素 | `Spec.list_elems` | |
 | RFC 9112 §2.2 | 行结束符 CRLF | `Spec.next_line` | |
-| RFC 9112 §2.2 | MAY 把裸 LF 当行结束（仅 start-line 与字段） | `Spec.next_line`；chunk 行固定用 `next_line false` | `bare_lf` |
+| RFC 9112 §2.2 | MAY 把裸 LF 当行结束（仅 start-line 与字段） | `Spec.next_line`；chunk 行固定用 `next_line false` | `bare_lf _ PStart` / `PFields` / `PTrailer`（按位置拆成三个决策点） |
 | RFC 9112 §2.2 | SHOULD 忽略请求行前的空行 | `Spec.H_skip_empty` | `skip_leading_empty` |
 | RFC 9112 §2.2 | start-line 后的空白行：MUST 拒绝或逐行消费 | `Spec.F_ws_line` | `consume_ws_lines` |
 | RFC 9112 §2.3 | HTTP-version，主版本必须为 1 | `Grammar.HTTP_version`, `Spec.R_intro`（`maj = 1`），否则 505 | |
@@ -19,7 +19,7 @@
 | RFC 9112 §3 | MAY 按空白分词（SP/HTAB/VT/FF/裸 CR） | `Spec.RL_lenient` | `lenient_request_line` |
 | RFC 9112 §3.2 | HTTP/1.1 恰好一个 Host；多于一个总是无效 | `Spec.host_ok` | |
 | RFC 9112 §5 | field-line = field-name ":" OWS field-value OWS；冒号前不得有空白 | `Spec.F_field`, `Grammar.field_line_rest` | |
-| RFC 9112 §5.2 | obs-fold：MUST 拒绝或替换为 SP | `Spec.F_obs_fold` | `unfold_obs_fold` |
+| RFC 9112 §5.2 | obs-fold：MUST 拒绝或替换为 SP | `Spec.F_obs_fold` | `unfold_obs_fold _ PFields` / `PTrailer`（按位置拆成两个决策点） |
 | RFC 9112 §6.1 | chunked 必须是最后一个编码，否则 400 | `Spec.B_chunked`（`last … = chunked`） | |
 | RFC 9112 §6.1 | 不认识的编码 SHOULD 501 | `Spec.B_chunked`，`Exec.body_exec` 返回 501 | `other_codings` |
 | RFC 9112 §6.1 | HTTP/1.0 中出现 TE：按分帧有误处理，处理后关闭 | `Spec.B_chunked`（`minor = 0`） | `te_in_http10` |
@@ -29,6 +29,10 @@
 | RFC 9112 §7.1 | chunked-body、chunk-size、chunk-ext、last-chunk、trailer-section | `Spec.Chunked`, `Grammar.chunk_ext`, `Grammar.zeros` | |
 | RFC 9112 §9.3 | 持久连接（非代理服务器） | `Spec.persistent`, `Spec.R_intro` | |
 | RFC 9112 §9.6 | 任何时候都可以关闭连接 | `Spec.R_intro`（`close = true` 总是允许） | |
+
+## 决策点按位置拆分（M3）
+
+`Profile` 的自由点由 9 个全局开关改为 12 个按位置索引的决策点：行结束符与 obs-fold 各自在请求行、字段节、trailer 节分开取值（chunk 行不含自由度，固定要求 CRLF）。`theories/Catalogue.v` 把同一份数据表示为带类型的决策点目录 `Point`，`view` 与 `build` 互逆，`profile_le` 等价于目录上的逐点序。M2 差分里 nginx「头部接受裸 LF、trailer 结尾拒绝」「trailer 里接受 obs-fold、头部拒绝」这类行为现在可以用单个 profile 表达。枚举空间从 512 个 profile 变为 4096 个。
 
 ## 已知近似（M1 有意为之，后续收紧）
 
@@ -42,7 +46,8 @@
 8. **拒绝状态码**：`Allowed` 允许任意 4xx/5xx；可执行层只用 400、501、505。
 9. **响应方向**不在 M1 范围内（M5）。
 10. **代理**的持久连接规则和转发义务没有建模。
-11. **字段值里的 CTL**（RFC 9110 §5.5：接收方 MAY 保留 CR/LF/NUL 以外的 CTL）：规范一律拒绝。M2 差分里 nginx 接受 VT，这是 RFC 允许、规范尚未覆盖的自由点，后续加 Profile 开关。
+11. **完备性只在接受分支成立**：`Ambiguity.allowed_accept_iff` 证明接受分支上 `Allowed` 恰好是所有 profile 的并；拒绝与等待分支上 `Allowed` 严格更宽，原因就是下面第 7、8 条。`Ambiguity.allowed_reject_not_complete` 给出拒绝分支的反例（403 被允许，没有 profile 产生）。等待分支的反例需要运行 `spec`，记在 `docs/differential.md` 里作为抽取层证据。
+12. **字段值里的 CTL**（RFC 9110 §5.5：接收方 MAY 保留 CR/LF/NUL 以外的 CTL）：规范一律拒绝。M2 差分里 nginx 接受 VT，这是 RFC 允许、规范尚未覆盖的自由点，后续加 Profile 开关。
 
 ## 抽取说明（M2）
 
