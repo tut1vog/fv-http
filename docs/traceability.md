@@ -65,8 +65,8 @@
 
 1. **request-target 与方法的搭配**：四种形式已按 RFC 3986 展开（M3 收紧，原先是 `1*VCHAR`），但没有把形式和方法绑定（RFC 9112 §3.2.3、§3.2.4：authority-form 只用于 CONNECT，asterisk-form 只用于服务器级 OPTIONS）。这只影响接受与否，不影响分帧。
 2. ~~**transfer-parameter** 省略了 quoted-string 分支~~：M3 已补上，`list_elems` 改为引号感知的切分（`Bytes.split_list`）。Content-Length 的 `cl_elems` 仍按逗号直接切分，因为它的文法里没有引号。
-3. **obs-fold** 只允许替换为恰好一个 SP；RFC 允许「一个或多个 SP」。
-4. **裸 CR**（RFC 9112 §2.2：MUST 视为无效或替换为 SP）：只建模了「无效」这一支。
+3. ~~**obs-fold** 只允许替换为恰好一个 SP~~：S1b 已收紧。`F_obs_fold` 替换为 `S k` 个 SP，个数由接收方选。字段值因此只确定到「SP 串长度」为止；`SpRun.v` 证明语义读字段值的每一处（trim、NUL 替换、字段值文法、列表切分、TE/CL/Host 文法、coding 名、小写）都与 SP 串长度无关，`spec_complete`、`req_unique`、`stream_comparable` 相应改为在 `req_sim`（SP 串等价）下陈述。可执行层取一个 SP。
+4. ~~**裸 CR** 只建模了「无效」这一支~~：S1a 已加 `bare_cr_*` 决策点，替换为 SP 的一支也在 profile 里。
 5. **Host 与 absolute-form 的关系**：Host 值的语法已检查（M3 收紧，原先只数行数）。RFC 9112 §3.2.2 要求 absolute-form 时以 target 的 authority 为准、忽略 Host，这是语义层，没有建模，不影响分帧。
 6. **实现自定义的上限**（请求行长度、头部大小等）没有建模。
 7. **`ONeedMore`** 在「尚无严格合法的完整请求」时总是允许，没有规定活性（实现可以一直等待无效输入）。
@@ -74,7 +74,7 @@
 9. **响应方向**不在 M1 范围内（M5）。
 10. **代理**的持久连接规则和转发义务没有建模。
 11. **完备性只在接受分支成立**：`Ambiguity.allowed_accept_iff` 证明接受分支上 `Allowed` 恰好是所有 profile 的并；拒绝与等待分支上 `Allowed` 严格更宽，原因就是下面第 7、8 条。`Ambiguity.allowed_reject_not_complete` 给出拒绝分支的反例（403 被允许，没有 profile 产生）。等待分支的反例需要运行 `spec`，记在 `docs/differential.md` 里作为抽取层证据。
-12. **字段值里的 CTL**（RFC 9110 §5.5：接收方 MAY 保留 CR/LF/NUL 以外的 CTL）：规范一律拒绝。M2 差分里 nginx 接受 VT，这是 RFC 允许、规范尚未覆盖的自由点，后续加 Profile 开关。
+12. ~~**字段值里的 CTL** 一律拒绝~~：S1a 已加 `ctl_fields`/`ctl_trailer`（保留 CTL）与 `nul_sp_*`（NUL 换成 SP）决策点。
 
 ## 抽取说明（M2）
 

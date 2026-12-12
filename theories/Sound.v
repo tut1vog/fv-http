@@ -44,7 +44,7 @@ Section Sound.
     - destruct (is_sp_htab b) eqn:Ews.
       + destruct cur as [[n0 r]|].
         * destruct (unfold_obs_fold p pos) eqn:U; [|discriminate].
-          eapply F_obs_fold; eauto.
+          eapply (F_obs_fold p pos _ _ _ _ _ _ _ 0); eauto.
         * destruct (first && consume_ws_lines p) eqn:F; [|discriminate].
           apply andb_true_iff in F as [-> Hc]. eapply F_ws_line; eauto.
       + destruct (split_first COLON (b :: c)) as [[n0 r]|] eqn:Es; [|discriminate].

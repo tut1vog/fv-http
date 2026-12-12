@@ -4,10 +4,10 @@
       outcome [spec p x] is allowed by the RFC-level relation [Allowed].
     - [spec_prefix_accept], [spec_prefix_reject] (in Prefix.v): verdicts are
       stable under more input.
-    - [spec_complete]: every strictly well-formed request is accepted by
-      every profile with the same boundary. *)
+    - [spec_complete]: every request [Req p] relates is accepted by [p]'s
+      parser with the same boundary, up to SP runs in field values. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound Complete Prefix.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix.
 Import ListNotations.
 
 Definition good_status (s : nat) : Prop := s = 400 \/ s = 501 \/ s = 505.
@@ -65,25 +65,27 @@ Proof.
     + destruct (exec_fuel_status _ _ _ _ E) as [->|[->| ->]]; lia.
     + intros [y [r [rest [close HR]]]].
       apply (Req_mono strict p (profile_le_strict p)) in HR.
-      destruct (exec_fuel_complete p _ _ _ _ HR (S (length (x ++ y)))) as [c' Hc]; [lia|].
+      destruct (exec_fuel_complete p _ _ _ _ HR (S (length (x ++ y)))) as (r' & c' & Hc & _); [lia|].
       rewrite (exec_fuel_prefix p (S (length x)) (S (length (x ++ y))) x y) in Hc;
         [|rewrite length_app; lia|rewrite E; exact I].
       rewrite E in Hc. discriminate.
   - intros [r [rest [close HR]]].
     apply (Req_mono strict p (profile_le_strict p)) in HR.
-    destruct (exec_fuel_complete p _ _ _ _ HR (S (length x))) as [c' Hc]; [lia|].
+    destruct (exec_fuel_complete p _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
     congruence.
   - intros [r [rest [close HR]]].
     apply (Req_mono strict p (profile_le_strict p)) in HR.
-    destruct (exec_fuel_complete p _ _ _ _ HR (S (length x))) as [c' Hc]; [lia|].
+    destruct (exec_fuel_complete p _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
     congruence.
 Qed.
 
-(** Every profile accepts what [Req p] relates, with the same boundary. *)
+(** Every profile accepts what [Req p] relates, with the same boundary and
+    the same request up to the length of SP runs in field values (where an
+    obs-fold was replaced by more than one SP). *)
 Theorem spec_complete (p : Profile) x r rest close :
-  Req p x r rest close -> exists close', spec p x = OAccept r rest close'.
+  Req p x r rest close -> exists r' close', spec p x = OAccept r' rest close' /\ req_sim r r'.
 Proof.
-  intros H. destruct (exec_fuel_complete p _ _ _ _ H (S (length x))) as [c' Hc]; [lia|].
-  exists c'. unfold spec. rewrite Hc. reflexivity.
+  intros H. destruct (exec_fuel_complete p _ _ _ _ H (S (length x))) as (r' & c' & Hc & Hs); [lia|].
+  exists r', c'. unfold spec. rewrite Hc. auto.
 Qed.
 
