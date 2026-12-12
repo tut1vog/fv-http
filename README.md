@@ -18,6 +18,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Prefix.v` | 前缀单调性 |
 | `theories/Catalogue.v` | 决策点目录 `Point`、`RfcChoice`，与 `Profile` 记录互转 |
 | `theories/Ambiguity.v` | 接受分支的完备性、边界唯一性、拒绝分支的宽松性反例 |
+| `theories/Stream.v` | 一条连接上的请求序列 `stream`、`Agree`，以及跨 profile 的前缀一致性 |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
@@ -48,7 +49,14 @@ Theorem allowed_reject_not_complete :
   Allowed [LF] (OReject 403) /\ ~ exists p, RfcProfile p /\ spec p [LF] = OReject 403.
 ```
 
-`req_unique` 的含义：在已形式化的片段里，RFC 没有留下分帧歧义。两个 RFC 内 profile 的分歧一定是「一方接受、一方拒绝」，不会是同一段字节被切成不同的请求。要构造走私，必须用到 RFC 之外的偏差。
+```coq
+(* 一条连接上，任何两个 profile 切出的请求序列互为前缀 *)
+Theorem stream_comparable : forall p q x,
+  comparable (fst (stream p x)) (fst (stream q x)).
+Theorem agree_all : forall p q, Agree p q.
+```
+
+`req_unique` 的含义：在已形式化的片段里，RFC 没有留下分帧歧义。两个 RFC 内 profile 的分歧一定是「一方接受、一方拒绝」，不会是同一段字节被切成不同的请求。要构造走私，必须用到 RFC 之外的偏差。`stream_comparable` 把这条提升到整条连接：一方的请求序列总是另一方的前缀，提前停止的那一方是安全的。
 
 `Allowed x o` 的含义：
 
