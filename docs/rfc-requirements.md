@@ -8,12 +8,12 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 72 | 8 | 2 | 23 | 3 | 25 | 133 |
-| RFC 9110 | 54 | 4 | 0 | 186 | 7 | 161 | 412 |
+| RFC 9112 | 74 | 8 | 2 | 21 | 3 | 25 | 133 |
+| RFC 9110 | 59 | 4 | 0 | 181 | 7 | 161 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 126 | 12 | 2 | 305 | 10 | 187 | 642 |
+| 合计 | 133 | 12 | 2 | 298 | 10 | 187 | 642 |
 
-范围内（不含范围外与实现上限）共 445 条，已形式化 138 条，约 31%。
+范围内（不含范围外与实现上限）共 445 条，已形式化 145 条，约 33%。
 
 ## 按阶段的待做条目
 
@@ -22,7 +22,7 @@
 | S1 | 1 |
 | S2 | 0 |
 | S3 | 2 |
-| S4 | 95 |
+| S4 | 88 |
 | S4b | 209 |
 
 ## RFC 9112
@@ -57,8 +57,8 @@
 | 25 | 3.2.1 | MUST | 生成侧（由严格文法体现） | If the target URI's path component is empty, the client MUST send "/" as the path within the origin-form of request-target. |
 | 26 | 3.2.2 | MUST | 生成侧（由严格文法体现） | When making a request to a proxy, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send the target URI in absolute-form as the request-target. |
 | 27 | 3.2.2 | MUST | 已形式化 | A client MUST send a Host header field in an HTTP/1.1 request even if the request-target is in the absolute-form, since this allows the Host information to be forwarded through ancient HTTP/1.0 proxies that might not have implemented Host. |
-| 28 | 3.2.2 | MUST | 待做（S4） | When a proxy receives a request with an absolute-form of request-target, the proxy MUST ignore the received Host header field (if any) and instead replace it with the host information of the request-target. |
-| 29 | 3.2.2 | MUST | 待做（S4） | A proxy that forwards such a request MUST generate a new Host field value based on the received request-target rather than forward the received Host field value. |
+| 28 | 3.2.2 | MUST | 已形式化 | When a proxy receives a request with an absolute-form of request-target, the proxy MUST ignore the received Host header field (if any) and instead replace it with the host information of the request-target. |
+| 29 | 3.2.2 | MUST | 已形式化 | A proxy that forwards such a request MUST generate a new Host field value based on the received request-target rather than forward the received Host field value. |
 | 30 | 3.2.2 | MUST | 已形式化 | When an origin server receives a request with an absolute-form of request-target, the origin server MUST ignore the received Host header field (if any) and instead use the host information of the request-target. |
 | 31 | 3.2.2 | MUST | 已形式化 | A server MUST accept the absolute-form in requests even though most HTTP/1.1 clients will only send the absolute-form to a proxy. |
 | 32 | 3.2.3 | MUST | 已形式化 | When making a CONNECT request to establish a tunnel through one or more proxies, a client MUST send only the host and port of the tunnel destination as the request-target. |
@@ -256,10 +256,10 @@
 | 86 | 7.6.1 | MUST | 待做（S4） | Intermediaries MUST parse a received Connection header field before a message is forwarded and, for each connection-option in this field, remove any header or trailer field(s) from the message with the same name as the connection-option, and then remove the Connection header field itself (or replace it with the intermediary's own control options for the forwarded message). |
 | 87 | 7.6.1 | SHOULD | 待做（S4） | Furthermore, intermediaries SHOULD remove or replace fields that are known to require removal before forwarding, whether or not they appear as a connection-option, after applying those fields' semantics. |
 | 88 | 7.6.1 | MUST NOT | 待做（S4） | A sender MUST NOT send a connection option corresponding to a field that is intended for all recipients of the content. |
-| 89 | 7.6.2 | MUST | 待做（S4） | Each intermediary that receives a TRACE or OPTIONS request containing a Max-Forwards header field MUST check and update its value prior to forwarding the request. |
-| 90 | 7.6.2 | MUST NOT | 待做（S4） | If the received value is zero (0), the intermediary MUST NOT forward the request; instead, the intermediary MUST respond as the final recipient. |
-| 91 | 7.6.2 | MUST | 待做（S4） | If the received Max-Forwards value is greater than zero, the intermediary MUST generate an updated Max-Forwards field in the forwarded message with a field value that is the lesser of a) the received value decremented by one (1) or b) the recipient's maximum supported value for Max-Forwards. |
-| 92 | 7.6.2 | MAY | 待做（S4） | A recipient MAY ignore a Max-Forwards header field received with any other request methods. |
+| 89 | 7.6.2 | MUST | 已形式化 | Each intermediary that receives a TRACE or OPTIONS request containing a Max-Forwards header field MUST check and update its value prior to forwarding the request. |
+| 90 | 7.6.2 | MUST NOT | 已形式化 | If the received value is zero (0), the intermediary MUST NOT forward the request; instead, the intermediary MUST respond as the final recipient. |
+| 91 | 7.6.2 | MUST | 已形式化 | If the received Max-Forwards value is greater than zero, the intermediary MUST generate an updated Max-Forwards field in the forwarded message with a field value that is the lesser of a) the received value decremented by one (1) or b) the recipient's maximum supported value for Max-Forwards. |
+| 92 | 7.6.2 | MAY | 已形式化 | A recipient MAY ignore a Max-Forwards header field received with any other request methods. |
 | 93 | 7.6.3 | MUST | 已形式化 | A proxy MUST send an appropriate Via header field, as described below, in each message that it forwards. |
 | 94 | 7.6.3 | MUST | 已形式化 | An HTTP-to-HTTP gateway MUST send an appropriate Via header field in each inbound request message and MAY send a Via header field in forwarded response messages. |
 | 95 | 7.6.3 | MAY | 已形式化 | However, if the real host is considered to be sensitive information, a sender MAY replace it with a pseudonym. |
@@ -363,7 +363,7 @@
 | 193 | 9.3.6 | MUST | 已形式化 | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in a successful response to CONNECT. |
 | 194 | 9.3.7 | SHOULD | 范围外：方法的应用语义 | A server generating a successful response to OPTIONS SHOULD send any header that might indicate optional features implemented by the server and applicable to the target resource (e.g., Allow), including potential extensions not defined by this specification. |
 | 195 | 9.3.7 | MAY | 范围外：方法的应用语义 | A client MAY send a Max-Forwards header field in an OPTIONS request to target a specific recipient in the request chain (see ). |
-| 196 | 9.3.7 | MUST NOT | 待做（S4） | A proxy MUST NOT generate a Max-Forwards header field while forwarding a request unless that request was received with a Max-Forwards field. |
+| 196 | 9.3.7 | MUST NOT | 已形式化 | A proxy MUST NOT generate a Max-Forwards header field while forwarding a request unless that request was received with a Max-Forwards field. |
 | 197 | 9.3.7 | MUST | 范围外：内容元数据 | A client that generates an OPTIONS request containing content MUST send a valid Content-Type header field describing the representation media type. |
 | 198 | 9.3.8 | SHOULD | 待做（S4） | The final recipient of the request SHOULD reflect the message received, excluding some fields described below, back to the client as the content of a 200 (OK) response. |
 | 199 | 9.3.8 | MUST NOT | 待做（S4） | A client MUST NOT generate fields in a TRACE request containing sensitive data that might be disclosed by the response. |
