@@ -158,20 +158,22 @@ Definition Ambiguous (x : bytes) := exists p q,
 | 接受分支完备 | `Ambiguity.allowed_accept_iff` | `Allowed x (OAccept …) ↔ ∃ p, RfcProfile p ∧ Req p x …`，即 `spec_sound` 的反方向 |
 | 边界唯一 | `Ambiguity.req_unique`、`no_rfc_framing_ambiguity` | 同一段输入上，任何两个 profile 接受时切出的请求和剩余字节都相同 |
 | 拒绝分支不完备 | `Ambiguity.allowed_reject_not_complete` | `Allowed [LF] (OReject 403)` 成立，但没有 profile 产生 403 |
+| 流级别一致 | `Stream.stream_comparable`、`agree_all` | 一条连接上，任何两个 profile 切出的请求序列互为前缀；`Agree` 对所有 profile 对成立 |
+| 等待是真的 | `Stream.stream_wait_is_real` | `stream` 报告等待时，确实存在一个输入让 `spec` 等待，不是模型步数用完 |
 
 两条要点：
 
 - **完备性只在接受分支成立。** 拒绝与等待分支上 `Allowed` 严格更宽，原因不是 RFC 覆盖面不够，而是已知近似第 7 条（`ONeedMore` 没有活性要求）和第 8 条（允许任意 4xx/5xx）。拒绝分支的反例已证；等待分支的反例要运行 `spec`，Rocq 里直接 `vm_compute` 会耗尽内存，所以记在 `docs/differential.md` 作为抽取层证据：对 `GET / HTTP/1.1\nHost: a\n\n`，4096 个 profile 里 1024 个接受、3072 个回 400，没有一个等待。
 - **在已形式化的片段里，RFC 没有留下分帧歧义。** `req_unique` 的证明很短：单调性把任意 profile 的接受提升到 `lenient`，`spec_complete` 再把它变成 `spec lenient x` 的值，而 `spec` 是函数，所以边界唯一。于是本来计划的「对每个影响边界的决策点给出 `Ambiguous` 见证」在这个片段里**一个也不存在**：12 个决策点上的分歧全部是「一方接受、一方拒绝」，外加 `te_with_cl`、`te_in_http10` 带来的强制关闭。换句话说，这个片段内的走私必须用到 RFC 之外的偏差，不能只用 RFC 允许的选择拼出来。
-- 这条结论的边界也要讲明：它只覆盖当前片段，而且是单个请求的层面。request-target、Host 值语法、代理与响应方向都还没形式化，H2/H3 的翻译层更没有；`Ambiguous` 很可能在扩大范围之后才出现，尤其是在 T 层。流级别（一条连接上多个请求）的对应结论还没证。
+- 这条结论的边界也要讲明：它只覆盖当前片段，而且是单个请求的层面。request-target、Host 值语法、代理与响应方向都还没形式化，H2/H3 的翻译层更没有；`Ambiguous` 很可能在扩大范围之后才出现，尤其是在 T 层。流级别的结论已经证了（`Stream.stream_comparable`），但同样只在当前片段内。
 
 ## 落地顺序
 
-第 1、2 步已经完成（见上一节）。接下来先把边界唯一性提升到流级别，再扩到完整 HTTP/1.1，最后才是 H2/H3。
+第 1、2、3 步已经完成（见上一节）。接下来扩到完整 HTTP/1.1，再做 nginx 的精化证明，最后才是 H2/H3。
 
 1. ~~**重构 Profile 为决策点目录**~~，已完成：`LineEnd` 与 `ObsFold` 按位置拆开，12 个决策点，四条主定理照旧封闭。`FieldCtl`（字段值 CTL）还没进目录，等收紧字段值语法时一起加。
 2. ~~**证 `Allowed = ⋃ p ∈ RfcProfile, Sem p`**~~，已完成（接受分支），见上一节。
-3. **把 `stream`、`Agree` 写出来，并把边界唯一性提升到流级别**：一条连接上多个请求时，两个 RFC 内 profile 的请求序列互为前缀。这一步之后再证局部性引理——`req_unique` 已经说明在当前片段里没有 RFC 层反例，所以局部性引理的用处要等偏差进入 schema 之后才体现出来。
+3. ~~**把 `stream`、`Agree` 写出来，并把边界唯一性提升到流级别**~~，已完成：`theories/Stream.v`。局部性引理留到偏差进入 schema 之后再证——`req_unique` 已经说明当前片段里没有 RFC 层反例可搜。
 4. **扩到完整 HTTP/1.1**：收紧 request-target（四种形式）、Host 值语法、transfer-parameter 的 quoted-string，即 `traceability.md` 已知近似表里的第 1、2、5 条。
 5. **nginx 的精化证明**，按上一节的流程从 chunk 状态机开始（它最小，且已知有两条偏差）。
 6. **H2/H3** 按跨版本分层那一节加入，先 T 层（代理翻译），再 F 层（HPACK/QPACK）。
