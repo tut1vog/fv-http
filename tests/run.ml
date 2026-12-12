@@ -606,6 +606,32 @@ let () =
   let rcr pp m fs = match request_content_range pp (explode m) (fl fs) with CRIgnore -> "ignore" | CRPartialPut -> "partial" | CR400 -> "400" in
   check "cr-get-ignored" (rcr false "GET" ["Content-Range", "bytes 0-1/2"]) "ignore";
   check "cr-put-400" (rcr false "PUT" ["Content-Range", "bytes 0-1/2"]) "400";
+  check "merge-fields" (shf (merge_fields (fl ["Accept", "a"; "Set-Cookie", "x=1"; "accept", "b"; "Set-Cookie", "y=2"; "X", "1"])))
+    "accept:a, b;x:1;Set-Cookie:x=1;Set-Cookie:y=2";
+  check "conn-gen" (String.concat "," (List.map implode (conn_gen (fl ["TE", "trailers"; "Keep-Alive", "5"; "Cache-Control", "x"]))))
+    "keep-alive,te";
+  let nz u = let r = normalize u in implode r.u_scheme ^ "://" ^ implode r.u_host ^
+    (match r.u_port with Some p -> ":" ^ Z.to_string p | None -> "") ^ implode r.u_path in
+  check "normalize" (nz { u_scheme = explode "HTTP"; u_host = explode "Ex.COM"; u_port = Some (z 80); u_path = [] }) "http://ex.com/";
+  check "normalize-port" (nz { u_scheme = explode "https"; u_host = explode "a"; u_port = Some (z 80); u_path = explode "/p" }) "https://a:80/p";
+  let cr b rs = String.concat "," (List.map (fun (a, b) -> Z.to_string a ^ "-" ^ Z.to_string b)
+                                     (client_ranges b (List.map (fun (a, b) -> (z a, z b)) rs))) in
+  check "client-ranges-sort" (cr true [(50, 60); (0, 9)]) "0-9,50-60";
+  check "client-ranges-merge" (cr true [(0, 9); (10, 20); (15, 30); (40, 41)]) "0-30,40-41";
+  check "client-ranges-single" (cr false [(50, 60); (0, 9)]) "0-60";
+  check "client-ranges-invalid" (cr true [(5, 1); (0, 0)]) "0-0";
+  let pc fs = match client_part (fl fs) with Some (CRSat (a, b, l)) -> Printf.sprintf "%s-%s/%s" (Z.to_string a) (Z.to_string b) (Z.to_string l)
+                                           | Some (CRUnsat l) -> "*/" ^ Z.to_string l | None -> "none" in
+  check "client-part" (pc ["Content-Type", "x"; "Content-Range", "bytes 3-5/10"]) "3-5/10";
+  check "client-part-two" (pc ["Content-Range", "bytes 3-5/10"; "Content-Range", "bytes 3-5/10"]) "none";
+  let p1 = { p_first = z 0; p_data = explode "0123" } and p2 = { p_first = z 2; p_data = explode "23456" } in
+  let e = Some { weak = false; opaque = explode "v" } in
+  check "combinable" (string_of_bool (combinable e e p1 p2)) "true";
+  check "combinable-weak" (string_of_bool (combinable (Some { weak = true; opaque = explode "v" }) e p1 p2)) "false";
+  check "combine" (let c = combine p1 p2 in Z.to_string c.p_first ^ ":" ^ implode c.p_data) "0:0123456";
+  check "combined-kind" (match combined_kind (z 7) (combine p1 p2) with KComplete -> "200" | KIncomplete200 -> "inc" | K206 -> "206") "200";
+  check "combined-fields" (shf (combined_fields (fl ["ETag", "\"v\""; "X", "old"]) (fl ["X", "new"; "Content-Range", "bytes 2-6/7"]))) "X:new;ETag:\"v\"";
+  check "host-empty" (implode (snd (host_field None))) "";
   Printf.printf "%d/%d cache cases passed\n" (!n - !fails) !n;
   if !fails > 0 then exit 1
 
