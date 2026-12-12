@@ -72,10 +72,18 @@ Definition bodiless (m : bytes) (st : nat) : bool := tunnel m st || no_body m st
 Definition no_cl (m : bytes) (st : nat) : bool :=
   tunnel m st || ((100 <=? st) && (st <? 200)) || (st =? 204).
 
+(** RFC 9110 §8.6: "a sender MUST NOT forward a message with a
+    Content-Length header field value that does not match the ABNF
+    above" (Content-Length = 1*DIGIT, one value). *)
+Definition cl_fwd_ok (fs : list field) : bool :=
+  let cls := field_values s_content_length fs in
+  forallb (matchb content_length) cls && (length cls <=? 1).
+
 Definition rframe_ok (m : bytes) (r : response) : bool :=
   if bodiless m (rsp_status r)
   then is_nil (rsp_body r) &&
-       (negb (no_cl m (rsp_status r)) || is_nil_list (field_values s_content_length (rsp_fields r)))
+       ((negb (no_cl m (rsp_status r)) || is_nil_list (field_values s_content_length (rsp_fields r))) &&
+        cl_fwd_ok (rsp_fields r))
   else negb (is_nil_list (field_values s_content_length (rsp_fields r))) &&
        cl_ok (rsp_fields r) (rsp_body r).
 
@@ -165,7 +173,7 @@ Qed.
     the upstream sent, which describes the selected representation
     (RFC 9110 §8.6); everything else is re-framed. *)
 Definition rfwd_fields (ps m : bytes) (r : response) : list field :=
-  kept (conn_options (rsp_fields r)) (rsp_fields r) ++ [(s_via, [x31; x2e; x31; SP] ++ ps)] ++
+  kept (conn_options (rsp_fields r)) (rsp_fields r) ++ [(s_via, via_value (rsp_version r) ps)] ++
   (if bodiless m (rsp_status r)
    then if no_cl m (rsp_status r) then [] else filter (fun f => bytes_eqb (lower (fst f)) s_content_length) (rsp_fields r)
    else [(s_Content_Length, dec (length (rsp_body r)))]).
@@ -184,13 +192,29 @@ Proof.
   apply bytes_eqb_eq in E. rewrite E. exact IH.
 Qed.
 
-Lemma rfwd_frame_ok ps m r : rframe_ok m (rfwd ps m r) = true.
+Lemma field_values_filter_cl fs :
+  field_values s_content_length (filter (fun f => bytes_eqb (lower (fst f)) s_content_length) fs) =
+  field_values s_content_length fs.
 Proof.
+  unfold field_values. f_equal. induction fs as [|[n v] fs IH]; [reflexivity|]. cbn [filter fst].
+  destruct (bytes_eqb (lower n) s_content_length) eqn:E; cbn [filter fst]; [rewrite E, IH; reflexivity|exact IH].
+Qed.
+
+(** The upstream's Content-Length is kept only on a bodiless response
+    (HEAD, 304), and then it must be valid to be forwarded. *)
+Lemma rfwd_frame_ok ps m r :
+  (bodiless m (rsp_status r) = true -> cl_fwd_ok (rsp_fields r) = true) ->
+  rframe_ok m (rfwd ps m r) = true.
+Proof.
+  intros Hcl.
   unfold rframe_ok, rfwd. cbn [rsp_status rsp_body rsp_fields].
   destruct (bodiless m (rsp_status r)) eqn:Eb.
-  { simpl. destruct (no_cl m (rsp_status r)) eqn:En; [|reflexivity]. simpl.
-    unfold rfwd_fields. rewrite Eb, En, !field_values_app, field_values_kept by (simpl; tauto).
-    reflexivity. }
+  { specialize (Hcl eq_refl). cbn [is_nil andb].
+    unfold cl_fwd_ok, rfwd_fields. rewrite Eb, !field_values_app, field_values_kept by (simpl; tauto).
+    destruct (no_cl m (rsp_status r)) eqn:En; [reflexivity|].
+    cbn [app negb orb andb]. rewrite field_values_filter_cl.
+    replace (field_values s_content_length [(s_via, via_value (rsp_version r) ps)]) with (@nil bytes)
+      by reflexivity. exact Hcl. }
   unfold cl_ok, rfwd_fields. rewrite Eb, !field_values_app, field_values_kept by (simpl; tauto).
   destruct (dec_ok (length (rsp_body r))) as [Hc Hv].
   remember (dec (length (rsp_body r))) as d eqn:Ed.
@@ -205,9 +229,10 @@ Lemma rfwd_ser_ok ps m r :
   matchb reason_phrase (rsp_reason r) = true ->
   bytes_eqb (trim_lws (SP :: rsp_reason r)) (rsp_reason r) = true ->
   forallb field_ok (rfwd_fields ps m r) = true ->
+  (bodiless m (rsp_status r) = true -> cl_fwd_ok (rsp_fields r) = true) ->
   rser_ok m (rfwd ps m r) = true.
 Proof.
-  intros [Hlo Hhi] Hr Ht Hf. pose proof (rfwd_frame_ok ps m r) as Hfr.
+  intros [Hlo Hhi] Hr Ht Hf Hcl. pose proof (rfwd_frame_ok ps m r Hcl) as Hfr.
   unfold rser_ok. unfold rfwd at 1 2 3 4 5 6 7 8 9.
   cbn [rsp_version rsp_status rsp_reason rsp_fields rsp_trailers fst snd].
   apply Nat.leb_le in Hlo. apply Nat.ltb_lt in Hhi.
