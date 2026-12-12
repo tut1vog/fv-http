@@ -1,0 +1,61 @@
+# 规约验证报告（第一轮：S1 请求方向、S2 响应方向、S3 连接管理）
+
+目标是检查 Rocq 规约有没有如实说出 RFC 的意思，而不是找实现的 bug。用了五种互相独立的方法，工具和原始结果在 `validation/`（说明见 `validation/README.md`）。本轮的生成测试、评审和 Lean 对照基于 main `e233665`；ABNF 比对和 RFC 示例在 `b92aa8a`（S4、缓存合并之后）上重跑过，结果相同。
+
+## 结论摘要
+
+- **文法层没有问题。** 71 条手写 ABNF 规则与从 RFC 源文件机械抽出的规则做了精确的语言等价判定：68 条相等，3 条是有意收窄（CONNECT 端口非空、http(s) URI 的 host 非空、userinfo 可选），差集恰好是文档写明的那部分。`reason_phrase` 用 `*` 而 RFC 用 `1*`，在 status-line 里它是可选的，与 `[ reason-phrase ]` 等价。
+- **RFC 的 72 个报文示例全部通过**，包括日期、实体标签的取值。唯一要说明的是 RFC 9110 §14.6 示例里的 `Last-Modified: Tue, 14 July 04:58:08 GMT` 本身不是合法 HTTP-date，规约正确地拒绝了它。
+- **按文法生成的 3 万多条报文**（4 个种子）里，strict profile 没有一次过宽；过窄只有一处，并且已在文档里：reason-phrase 的首尾空白被去掉后才记录（只影响内容，不影响分帧）。
+- **独立评审、外部对照和需求表审计找到了真正的缺口**，集中在 CONNECT、Allowed 的拒绝和等待分支、响应方向缺少“接收者角色”，以及 S4 发送方的若干条目。没有发现分帧或走私层面的问题：§6.3 的优先次序、TE 优先于 CL、chunked 必须在最后，在评审和生成测试里都成立。
+
+## 待处理的规约缺陷（S1–S3）
+
+分类：**过宽** 指规约允许了 RFC 禁止的结果；**过窄** 指 RFC 允许、但没有任何 profile 能做到；**缺失** 指 RFC 的接收方要求没有建模。见证都用抽取出的规约（`validation/gen/oracle.exe`）复核过。
+
+| # | 严重度 | 类别 | 内容 | 依据 | 见证 | 发现方法 |
+| --- | --- | --- | --- | --- | --- | --- |
+| V1 | 高 | 过宽 | CONNECT 请求完全跳过分帧检查：无效的 Content-Length、非 chunked 的 Transfer-Encoding、TE+CL 都被接受，且连接保持打开。服务器拒绝隧道后连接仍按 HTTP 处理（RFC 9110 §9.3.6），而按 CL 读内容的前端会把后面的字节当内容，构成解析分歧 | RFC 9112 §6.1（TE+CL “Regardless, the server MUST close the connection”），§6.3 第 4、5 条（MUST 400 并关闭），均无 CONNECT 例外；§6.3 唯一的 CONNECT 例外是第 2 条，针对 2xx 响应 | `CONNECT a:80 HTTP/1.1\r\nHost: a:80\r\nContent-Length: abc\r\n\r\n` 在 strict 下 ACCEPT，close=false；`…Transfer-Encoding: chunked\r\nContent-Length: 3…` 同样 | 评审（请求） |
+| V2 | 中 | 过宽 | CONNECT 的端口只要求非空，`0`、`99999999` 都被接受 | RFC 9110 §9.3.6：服务器 MUST 拒绝 “an empty or invalid port number” | `CONNECT a:99999999 HTTP/1.1\r\nHost: a\r\n\r\n` → ACCEPT；Proven-Commons 拒绝 `:0`、`:00`、`:98070` | 需求表审计、Lean 对照 |
+| V3 | 中 | 过窄 | `chunked` 带参数（`chunked;a=b`）在 strict 下也被接受，没有任何 profile 能拒绝 | RFC 9112 §7.1：“Their presence SHOULD be treated as an error.” | `POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked;a=b\r\n\r\n0\r\n\r\n` → strict ACCEPT；响应方向相同 | 评审（请求）、需求表审计 |
+| V4 | 中 | 过窄 | 响应里字段名与冒号之间有空白时，任何 profile 都拒绝 | RFC 9112 §5.1：400 只针对请求；“A proxy MUST remove any such whitespace from a response message before forwarding”，即代理必须能接受并去掉空白 | `HTTP/1.1 200 OK\r\nContent-Length : 2\r\n\r\nhi` 在 rlenient 下 REJECT | 评审（响应）、需求表审计（#41） |
+| V5 | 中 | 过窄 / 过宽 | `Allowed` 的拒绝分支：严格合法的请求一律不许拒绝，排除了 RFC 允许的拒绝（414、431、501 等实现上限，§3.3 “authority 为空时 server can reject”）；同时允许任意 4xx/5xx，而 RFC 多处要求 400。traceability 第 8、11 条已记为已知近似，这里补上见证 | RFC 9112 §3、§3.3，RFC 9110 §5.4、§9.1 | `GET / HTTP/1.1\r\nHost: :80\r\n\r\n`：strict 接受，Proven-Commons 拒绝（属 §3.3 允许的拒绝），`Allowed` 却不允许拒绝 | 评审（请求）、Lean 对照 |
+| V6 | 中 | 过宽 | `Allowed`/`RAllowed` 的等待分支只要求“现在 strict 不接受”，于是对已经确定无效的输入也允许无限等待 | RFC 9112 §6.3 第 5 条（无效 CL 是不可恢复错误，MUST 关闭） | `HTTP/1.1 200 OK\r\nContent-Length: zz\r\n\r\n` 时 `RNeedMore` 在 `RAllowed` 内；请求方向 `GET / HTTP/1.1\r\nHost : a\r\n\r\n` 同理。建议与拒绝分支对称：只在存在某个延长能被 strict 接受时才允许等待 | 评审（双方） |
+| V7 | 中低 | 过宽 | 响应 profile 不区分接收者角色：用户代理收到 obs-fold MUST 替换，只有代理/网关可以丢弃；`rstrict` 拒绝也被 `RAllowed` 认可 | RFC 9112 §5.2 | `HTTP/1.1 200 OK\r\nX: a\r\n b\r\nContent-Length: 2\r\n\r\nhi` | 评审（响应）、需求表审计（#45） |
+| V8 | 中低 | 过窄 / 缺失 | 101 一律进入隧道，无论请求是否带 Upgrade；用户代理可以忽略意外的 1xx | RFC 9110 §15.2 “A user agent MAY ignore unexpected 1xx responses”，§7.8 | 对 `GET`（无 Upgrade）读到 `HTTP/1.1 101 OK\r\n\r\nhi` → tunnel | 评审（响应） |
+| V9 | 低 | 过窄 | 客户端在两个响应之间收到只含 CRLF 的数据时，`rstream` 拒绝；RFC 允许丢弃 | RFC 9112 §9.2 “…unless the data consists only of one or more CRLF (which can be discarded per Section 2.2)” | `\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi` | 评审（响应） |
+| V10 | 低 | 有争议 | Content-Length 列表里的空元素一律无效（M2 时有意改成这样）。两位评审都认为 §6.3 第 5 条引用 RFC 9110 §5.6.1 的列表解析，后者 MUST 忽略空元素，因此 `5,` 是“同值列表” | RFC 9112 §6.3 第 5 条，RFC 9110 §5.6.1.2 | `Content-Length: 5,` 在 lenient 下 400 | 评审（双方） |
+| V11 | 低 | 过宽 | `ctl_fields` 对所有字段生效，包括 Connection 等框架相关字段，而 RFC 只允许在“安全上下文”保留 CTL | RFC 9110 §5.5 | `Connection: close\x01` 在 lenient 下保持连接 | 评审（请求） |
+| V12 | 低 | 有争议 | HTTP/1.0 带 TE 时 `te_in_http10` 按 chunked 解码再关闭；“treat the message as if the framing is faulty” 也可读成不可依赖该分帧 | RFC 9112 §6.1 | `GET / HTTP/1.0\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n` | 评审（双方） |
+| V13 | 低 | 过宽（可选） | CONNECT 的 host 可以为空（`CONNECT :80`）；Proven-Commons 拒绝 | 无明确 MUST | `CONNECT :80 HTTP/1.1\r\nHost: a\r\n\r\n` | 评审、Lean 对照 |
+
+已知且已记录、不需再改的：reason-phrase 去首尾空白（traceability 第 9 条）；chunk 已收到零长度块但缺最后 CRLF 时在连接关闭处拒绝（评审认为可争议，按文法消息确实不完整）。
+
+## 需求表审计
+
+189 条标为已形式化的条目里，146 条确有定义体现，23 条部分体现，18 条没有体现，2 条分类有误。逐条结果在 `validation/results/requirements-audit.md`（成立的每条都给出 `File.name`）。要点：
+
+- **S1–S3 范围内**：#41（代理去掉响应字段名后的空白，即 V4）、#44/#66（代理回 502 未建模）、#45（即 V7）、#79（即 V3）、RFC 9110 #188（即 V2）。
+- **S4（发送方与中间方，转给写规约的线程）**：
+  - 发送方的持久连接规则基本没有建模：RFC 9112 #97、#98、#116、#119、#121、#122（不持久的一方每条消息带 close、服务器发了 close 之后自己关闭、不再处理后续请求等），#99、#117、#123 部分。
+  - 按场景选择 request-target 形式（直连 origin、发给代理、服务器级 OPTIONS）没有建模：#22、#24、#26、#33。
+  - **定义里的错误**：`H1Ser.fwd_fields` 与 `RSer.rfwd_fields` 的 Via 版本固定写 `1.1`，收到 HTTP/1.0 时也一样（RFC 9110 §7.6.3，#93、#94）；`RSer.rfwd_fields` 原样转发 HEAD/304 的 Content-Length，不检查文法（`Content-Length: abc`、`5, 6` 都会被转发，违反 RFC 9110 §8.6 “MUST NOT forward”，#135、#136、#142）；`Client.client_ok` 按整个列表元素比较，`TE: chunked;q=0.5` 能通过（#89）；客户端请求带 Upgrade 时不检查 Connection 里列出 upgrade（RFC 9110 #119）。
+  - 发送方一般规则：空列表元素（RFC 9110 #42）、不必要的 quoted-pair（#52、#53）、无内容时不发 Content-Length（#134）、Host 放第一个（#79）等。
+- **分类有误**：RFC 9110 #6（一般性的一致性声明，无法检查）、#61（客户端发更低版本属于部署层降级，与 RFC 9112 #12、#13 同类，应为范围外）。
+- 所有“MUST 回 400”的条目都只由可执行层固定为 400，RFC 层的 `Allowed` 允许任意 4xx/5xx（即 V5）。
+
+## 外部对照：Proven-Commons/http（Lean 4，main `5a3f280`）
+
+3000 条请求（1500 条按文法生成，1500 条单字节变异，种子 7），2820 条两边一致。180 条分歧由 `lean_cross.py` 按特征归因，没有未归因的：
+
+| 类 | 条数 | 原因 | 分诊 |
+| --- | --- | --- | --- |
+| Lean 拒绝、strict 接受 | 124 | Host 的 uri-host 为空但带端口（`Host: :80`） | RFC 文法允许；§3.3 允许服务器拒绝空 authority。Lean 的选择在 RFC 内，规约的 `Allowed` 不允许这个拒绝，即 V5 |
+| 同上 | 49 | CONNECT 的端口为 0 或超过 65535（28），或 host 为空（21） | 规约过宽，即 V2、V13 |
+| Lean 接受、lenient 拒绝 | 7 | authority-form、asterisk-form 配了 CONNECT/OPTIONS 以外的方法 | 实现偏差：Lean 不把形式和方法绑定（RFC 9112 §3.2：形式取决于方法） |
+| 边界不同 | 0 | | |
+
+## 没做完的
+
+- HTTP Garden 的归档（`~/fv-workspace/garden-archive`）在设备上，这一轮没能接上设备，留到下一轮。M2 已有的 Garden 差分结果见 `docs/differential.md`。
+- S4（发送方、中间方）和缓存部分已在 #43–#47 合并，这一轮只做了需求表审计（且审计早于 #43–#47）。下一轮把 Conditional、Range、Cache、Origin、Sender 等加进 `GrammarDump.v`、`gen.py`、评审与审计范围。
