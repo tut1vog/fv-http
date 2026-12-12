@@ -122,3 +122,30 @@ Qed.
     That statement needs [spec] to be run, which does not fit in a Rocq
     computation here, so it is recorded as evidence from the extracted
     layer rather than proved; see [docs/differential.md]. *)
+
+(** ** Rejections the RFC permits on strictly well-formed requests *)
+
+(** "GET / HTTP/1.1", "Host: :80", "": strictly well-formed, yet the target
+    URI would have an empty host, which RFC 9110 §4.2.1 requires a
+    recipient to reject. *)
+Definition bytes_of_nats (s : list nat) : bytes :=
+  map (fun n => match Byte.of_nat n with Some b => b | None => x30 end) s.
+
+Definition w_empty_host : bytes :=
+  bytes_of_nats [71;69;84;32;47;32;72;84;84;80;47;49;46;49;13;10;
+            72;111;115;116;58;32;58;56;48;13;10;13;10].
+
+Theorem empty_host_reject_allowed :
+  (exists r rest c, spec strict w_empty_host = OAccept r rest c) /\
+  Allowed w_empty_host (OReject 400).
+Proof.
+  split.
+  - destruct (spec strict w_empty_host) as [r rest c| |] eqn:E.
+    all: try (exfalso; vm_compute in E; discriminate E).
+    eauto.
+  - right. right. right. left. split; [reflexivity|].
+    destruct (spec lenient_req w_empty_host) as [r rest c| |] eqn:E.
+    all: try (exfalso; vm_compute in E; discriminate E).
+    exists r, rest, c. split; [exact (spec_accept _ _ _ _ _ E)|].
+    pose proof E as E0. vm_compute in E0. injection E0 as <- _ _. vm_compute. reflexivity.
+Qed.
