@@ -362,7 +362,14 @@ let () =
   let e11 = "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=2] body=\"hi\" tr=[] rest=\"\" keep" in
   if c10 <> e10 then (incr fails; Printf.printf "FAIL rfwd-client-10: %s\n" c10);
   if c11 <> e11 then (incr fails; Printf.printf "FAIL rfwd-client-11: %s\n" c11);
-  let n = List.length origin_cases + 2 in
+  let r101 = { r with rsp_status = Z.of_int 101; rsp_reason = explode "Switching Protocols";
+                      rsp_fields = [explode "Connection", explode "upgrade"; explode "Upgrade", explode "websocket"];
+                      rsp_body = [] } in
+  let f = rfwd_up (explode "p") m r101 in
+  let cu = if rser_ok m f then show_resp (spec_resp rlenient false m (rser f @ explode "WS")) else "NOT FORWARDED" in
+  let eu = "ACCEPT 1.1 101 \"Switching Protocols\" [Via=1.1 p;Upgrade=websocket;Connection=upgrade] body=\"\" tr=[] rest=\"WS\" tunnel" in
+  if cu <> eu then (incr fails; Printf.printf "FAIL rfwd-up-101: %s\n" cu);
+  let n = List.length origin_cases + 3 in
   Printf.printf "%d/%d last-hop cases passed\n" (n - !fails) n;
   if !fails > 0 then exit 1
 
