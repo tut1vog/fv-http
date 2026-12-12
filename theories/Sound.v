@@ -154,6 +154,7 @@ Section Sound.
       destruct ((minor =? 0) && negb (te_in_http10 p)) eqn:H10; [discriminate|].
       destruct (negb (bytes_list_eqb (map coding_name els) [s_chunked]) && negb (other_codings p)) eqn:Oc;
         [discriminate|].
+      destruct (has_semi (last els []) && negb (chunked_params p)) eqn:Cp; [discriminate|].
       intros H. apply res_map_ok in H as [[b0 tr0] [Hr Heq]]. inversion Heq; subst.
       apply negb_false_iff in F, Ch. apply bytes_eqb_eq in Ch.
       apply B_chunked; rewrite ?Ete; fold els.
@@ -167,14 +168,65 @@ Section Sound.
       + intros Hne. destruct (other_codings p); auto.
         destruct (bytes_list_eqb (map coding_name els) [s_chunked]) eqn:E; [|simpl in Oc; discriminate].
         apply bytes_list_eqb_eq in E. contradiction.
+      + intros Hs. destruct (chunked_params p); auto. rewrite Hs in Cp. discriminate.
       + eapply chunk_loop_sound; eauto.
+  Qed.
+
+  Lemma framing_exec_sound minor fs x b tr x' f :
+    framing_exec p minor fs x = Ok (b, tr, f) x' -> b = [] /\ tr = [] /\ x' = x /\ Framing p minor fs f.
+  Proof.
+    unfold framing_exec.
+    destruct (field_values s_transfer_encoding fs) as [|e te] eqn:Ete.
+    - destruct (field_values s_content_length fs) as [|e cl] eqn:Ecl.
+      + intros H; inversion H; subst. repeat split; auto. apply FR_none; auto.
+      + set (els := cl_elems (e :: cl)).
+        destruct (is_nil_list els) eqn:N; [discriminate|].
+        destruct (negb (forallb (matchb content_length) els)) eqn:F; [discriminate|].
+        set (n := decimal_value (hd [] els)).
+        destruct (negb (forallb (fun e0 => decimal_value e0 =? n) els)) eqn:F2; [discriminate|].
+        destruct ((1 <? length els) && negb (cl_duplicates p)) eqn:D; [discriminate|].
+        intros H; inversion H; subst. repeat split; auto.
+        apply negb_false_iff in F, F2.
+        apply (FR_length _ _ _ n); try rewrite Ecl; fold els.
+        * exact Ete.
+        * intros Hc. rewrite Hc in N. discriminate.
+        * apply Forall_forall. intros u Hu. apply matchb_spec.
+          eapply forallb_forall in F; eauto.
+        * apply Forall_forall. intros u Hu. apply Nat.eqb_eq.
+          eapply forallb_forall in F2; eauto.
+        * intros Hl. destruct (cl_duplicates p); auto.
+          apply Nat.ltb_lt in Hl. rewrite Hl in D. discriminate.
+    - set (els := list_elems (e :: te)).
+      destruct (is_nil_list els) eqn:N; [discriminate|].
+      destruct (negb (forallb (matchb transfer_coding) els)) eqn:F; [discriminate|].
+      destruct (negb (bytes_eqb (last (map coding_name els) []) s_chunked)) eqn:Ch; [discriminate|].
+      destruct (negb (is_nil_list (field_values s_content_length fs)) && negb (te_with_cl p)) eqn:TC;
+        [discriminate|].
+      destruct ((minor =? 0) && negb (te_in_http10 p)) eqn:H10; [discriminate|].
+      destruct (negb (bytes_list_eqb (map coding_name els) [s_chunked]) && negb (other_codings p)) eqn:Oc;
+        [discriminate|].
+      destruct (has_semi (last els []) && negb (chunked_params p)) eqn:Cp; [discriminate|].
+      intros H; inversion H; subst. repeat split; auto.
+      apply negb_false_iff in F, Ch.
+      apply FR_chunked; rewrite ?Ete; fold els.
+      + discriminate.
+      + intros Hc. rewrite Hc in N. discriminate.
+      + apply Forall_forall. intros u Hu. apply matchb_spec. eapply forallb_forall in F; eauto.
+      + apply bytes_eqb_eq in Ch. exact Ch.
+      + intros Hne. destruct (te_with_cl p); auto.
+        destruct (field_values s_content_length fs); [contradiction|]. simpl in TC. discriminate.
+      + intros ->. destruct (te_in_http10 p); simpl in H10; congruence.
+      + intros Hne. destruct (other_codings p); auto.
+        destruct (bytes_list_eqb (map coding_name els) [s_chunked]) eqn:E; [|simpl in Oc; discriminate].
+        apply bytes_list_eqb_eq in E. contradiction.
+      + intros Hs. destruct (chunked_params p); auto. rewrite Hs in Cp. discriminate.
   Qed.
 
   Lemma req_body_exec_sound fuel m minor fs x b tr x' f :
     req_body_exec p fuel m minor fs x = Ok (b, tr, f) x' -> ReqBody p m minor fs x b tr x' f.
   Proof.
     unfold req_body_exec, ReqBody. destruct (bytes_eqb m s_CONNECT).
-    - intros H. injection H as <- <- <- <-. auto.
+    - apply framing_exec_sound.
     - apply body_exec_sound.
   Qed.
 

@@ -220,7 +220,7 @@ Section Mono.
 
   Lemma target_ok_mono m t : target_ok p m t = true -> target_ok q m t = true.
   Proof.
-    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & H21).
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & H21 & _).
     unfold target_ok. destruct (bytes_eqb m s_CONNECT); [auto|].
     rewrite !orb_true_iff. intros [[H|H]|H]; [left; left; exact H| |right; exact H].
     left; right. apply andb_true_iff in H as [Ha Hr]. rewrite Ha. simpl.
@@ -347,16 +347,28 @@ Section Mono.
 
   Lemma Body_mono minor fs x b tr x' f : Body p minor fs x b tr x' f -> Body q minor fs x b tr x' f.
   Proof.
-    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _).
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _ & _ & _ & _ & _ & _ & _ & _ & _ & H22).
     intros H; inversion H; subst.
     - apply B_chunked; auto using Chunked_mono.
     - eapply B_length; eauto.
     - apply B_none; auto.
   Qed.
 
+  Lemma Framing_mono minor fs f : Framing p minor fs f -> Framing q minor fs f.
+  Proof.
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _ & _ & _ & _ & _ & _ & _ & _ & _ & H22).
+    intros H; inversion H; subst.
+    - apply FR_chunked; auto.
+    - eapply FR_length; eauto.
+    - apply FR_none; auto.
+  Qed.
+
   Lemma ReqBody_mono m minor fs x b tr x' f :
     ReqBody p m minor fs x b tr x' f -> ReqBody q m minor fs x b tr x' f.
-  Proof. unfold ReqBody. destruct (bytes_eqb m s_CONNECT); [auto|apply Body_mono]. Qed.
+  Proof.
+    unfold ReqBody. destruct (bytes_eqb m s_CONNECT); [|apply Body_mono].
+    intros (? & ? & ? & H). repeat split; auto. apply Framing_mono, H.
+  Qed.
 
   Lemma Req_mono x r x' c : Req p x r x' c -> Req q x r x' c.
   Proof.

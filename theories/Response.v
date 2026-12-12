@@ -779,7 +779,7 @@ Qed.
 
 Lemma Body_rest_le p minor fs x b tr x' f : Body p minor fs x b tr x' f -> length x' <= length x.
 Proof.
-  destruct 1 as [y body tr0 y' _ _ _ _ _ _ _ HC|y n body y' _ _ _ _ _ Hy _|y _ _].
+  destruct 1 as [y body tr0 y' _ _ _ _ _ _ _ _ HC|y n body y' _ _ _ _ _ Hy _|y _ _].
   - pose proof (Chunked_length _ _ _ _ _ HC). lia.
   - subst y. rewrite length_app. lia.
   - lia.

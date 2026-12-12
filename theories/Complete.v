@@ -66,6 +66,28 @@ Proof.
   - llen E. pose proof (Fields_length _ _ _ _ _ _ _ HF). lia.
 Qed.
 
+Lemma has_semi_sq u : has_semi (sq u) = has_semi u.
+Proof.
+  induction u as [|b r IH]; [reflexivity|]. cbn [sq].
+  destruct (isSP b) eqn:S.
+  - assert (Hb : byte_eqb b x3b = false).
+    { unfold isSP in S. apply byte_eqb_eq in S. subst. reflexivity. }
+    destruct r as [|c r'].
+    + reflexivity.
+    + destruct (isSP c).
+      * unfold has_semi in *. simpl. rewrite Hb. exact IH.
+      * unfold has_semi in *. simpl. rewrite Hb. simpl. exact IH.
+  - unfold has_semi in *. simpl. rewrite IH. reflexivity.
+Qed.
+
+Lemma last_semi_sim l l' : map sq l = map sq l' -> has_semi (last l []) = has_semi (last l' []).
+Proof.
+  revert l'. induction l as [|u l IH]; intros [|u' l'] H; try discriminate; [reflexivity|].
+  injection H as H1 H2. destruct l as [|v l], l' as [|v' l']; try discriminate.
+  - simpl. rewrite <- (has_semi_sq u), <- (has_semi_sq u'), H1. reflexivity.
+  - change (has_semi (last (v :: l) []) = has_semi (last (v' :: l') [])). apply IH. exact H2.
+Qed.
+
 Section Complete.
   Variable p : Profile.
 
@@ -228,7 +250,7 @@ Section Complete.
     pose proof (field_values_sim s_transfer_encoding _ _ Hs) as Vte.
     pose proof (field_values_sim s_content_length _ _ Hs) as Vcl.
     pose proof (map_sq_nil _ _ Vte) as Nte. pose proof (map_sq_nil _ _ Vcl) as Ncl.
-    destruct H as [x body tr x' Hte Hne Hall Hlast Hcl H10 Hoth HC
+    destruct H as [x body tr x' Hte Hne Hall Hlast Hcl H10 Hoth Hcp HC
                   |x n body x' Hte Hne Hall Heq Hdup Hx Hlen
                   |x Hte Hcl]; intros fuel Hlt; try subst x; try subst n.
     - assert (Els : map sq (list_elems (field_values s_transfer_encoding fs)) =
@@ -264,6 +286,9 @@ Section Complete.
       { destruct (bytes_list_eqb _ _) eqn:E; [reflexivity|]. rewrite Hoth; [reflexivity|].
         intros Heq. apply bytes_list_eqb_eq in Heq. congruence. }
       rewrite A3.
+      assert (A4 : has_semi (last (list_elems (e :: te)) []) && negb (chunked_params p) = false).
+      { rewrite <- (last_semi_sim _ _ Els). destruct (has_semi _) eqn:E; [|reflexivity]. rewrite Hcp; reflexivity. }
+      rewrite A4.
       destruct (chunk_loop_complete _ _ _ _ HC fuel Hlt) as (tr' & E' & Ht). rewrite E'.
       exists tr'. split; [reflexivity|exact Ht].
     - assert (Hte' : field_values s_transfer_encoding fs' = []) by (apply Nte; exact Hte).
@@ -301,6 +326,85 @@ Section Complete.
     - rewrite (proj1 Nte Hte), (proj1 Ncl Hcl). exists []. split; [reflexivity|constructor].
   Qed.
 
+  Lemma framing_exec_complete minor fs fs' x f :
+    Framing p minor fs f -> fs_sim fs fs' ->
+    framing_exec p minor fs' x = Ok ([], [], f) x.
+  Proof.
+    intros H Hs. unfold framing_exec.
+    pose proof (field_values_sim s_transfer_encoding _ _ Hs) as Vte.
+    pose proof (field_values_sim s_content_length _ _ Hs) as Vcl.
+    pose proof (map_sq_nil _ _ Vte) as Nte. pose proof (map_sq_nil _ _ Vcl) as Ncl.
+    destruct H as [Hte Hne Hall Hlast Hcl H10 Hoth Hcp
+                  |n Hte Hne Hall Heq Hdup
+                  |Hte Hcl].
+    - assert (Els : map sq (list_elems (field_values s_transfer_encoding fs)) =
+                    map sq (list_elems (field_values s_transfer_encoding fs'))).
+      { rewrite <- (list_elems_sq (field_values s_transfer_encoding fs)),
+                <- (list_elems_sq (field_values s_transfer_encoding fs')), Vte. reflexivity. }
+      pose proof (map_sq_coding _ _ Els) as Cn.
+      pose proof (map_sq_Forall _ _ _ Cl_transfer_coding Els Hall) as Hall'.
+      assert (Hne' : list_elems (field_values s_transfer_encoding fs') <> []).
+      { intros E. apply Hne. apply (map_sq_nil _ _ Els). exact E. }
+      assert (Hte' : field_values s_transfer_encoding fs' <> []) by (intros E; apply Hte, Nte, E).
+      rewrite <- Cn in *. clear Cn.
+      assert (Hforced : is_nil_list (field_values s_content_length fs') =
+                        is_nil_list (field_values s_content_length fs)).
+      { pose proof (map_sq_length _ _ Vcl) as L.
+        destruct (field_values s_content_length fs), (field_values s_content_length fs');
+          simpl in L; first [reflexivity|discriminate L]. }
+      rewrite Hforced.
+      destruct (field_values s_transfer_encoding fs') as [|e te] eqn:Ete; [congruence|].
+      destruct (list_elems (e :: te)) as [|el els] eqn:Els'; [congruence|]. simpl is_nil_list. cbv iota.
+      rewrite <- Els' in *.
+      assert (Fa : forallb (matchb transfer_coding) (list_elems (e :: te)) = true).
+      { apply forallb_forall. intros u Hu. apply matchb_spec. eapply Forall_forall; eauto. }
+      rewrite Fa. rewrite Hlast. rewrite (proj2 (bytes_eqb_eq s_chunked s_chunked) eq_refl). simpl.
+      assert (A1 : negb (is_nil_list (field_values s_content_length fs)) && negb (te_with_cl p) = false).
+      { destruct (field_values s_content_length fs); [reflexivity|]. rewrite Hcl; [reflexivity|discriminate]. }
+      rewrite A1.
+      assert (A2 : (minor =? 0) && negb (te_in_http10 p) = false).
+      { destruct (minor =? 0) eqn:M; [|reflexivity]. apply Nat.eqb_eq in M. rewrite H10; auto. }
+      rewrite A2.
+      assert (A3 : negb (bytes_list_eqb (map coding_name (list_elems (field_values s_transfer_encoding fs))) [s_chunked])
+                   && negb (other_codings p) = false).
+      { destruct (bytes_list_eqb _ _) eqn:E; [reflexivity|]. rewrite Hoth; [reflexivity|].
+        intros Heq. apply bytes_list_eqb_eq in Heq. congruence. }
+      rewrite A3.
+      assert (A4 : has_semi (last (list_elems (e :: te)) []) && negb (chunked_params p) = false).
+      { rewrite <- (last_semi_sim _ _ Els). destruct (has_semi _) eqn:E; [|reflexivity]. rewrite Hcp; reflexivity. }
+      rewrite A4. reflexivity.
+    - assert (Hte' : field_values s_transfer_encoding fs' = []) by (apply Nte; exact Hte).
+      rewrite Hte'.
+      assert (Hns : Forall (fun e => ~ In SP e) (cl_elems (field_values s_content_length fs))).
+      { eapply Forall_impl; [|exact Hall]. intros e He. apply nsp_not_In.
+        exact (alpha_ok_sound _ _ _ nsp_content_length He). }
+      assert (Ecl : cl_elems (field_values s_content_length fs') = cl_elems (field_values s_content_length fs)).
+      { assert (Mcl : map sq (cl_elems (field_values s_content_length fs)) =
+                      map sq (cl_elems (field_values s_content_length fs'))).
+        { rewrite <- (cl_elems_sq (field_values s_content_length fs)),
+                  <- (cl_elems_sq (field_values s_content_length fs')), Vcl. reflexivity. }
+        exact (map_sq_nosp _ _ Mcl Hns). }
+      destruct (field_values s_content_length fs') as [|e cl] eqn:Ecl0.
+      { exfalso. apply Hne. rewrite <- Ecl. reflexivity. }
+      rewrite Ecl. clear Ecl0 Ecl.
+      destruct (field_values s_content_length fs) as [|e0 cl0] eqn:Ecl1; [exfalso; apply Hne; reflexivity|].
+      destruct (cl_elems (e0 :: cl0)) as [|el els] eqn:Els; [congruence|]. simpl is_nil_list. cbv iota.
+      rewrite <- Els in *.
+      assert (Fa : forallb (matchb content_length) (cl_elems (e0 :: cl0)) = true).
+      { apply forallb_forall. intros u Hu. apply matchb_spec. eapply Forall_forall; eauto. }
+      rewrite Fa. simpl negb. cbv iota.
+      assert (Hn : decimal_value (hd [] (cl_elems (e0 :: cl0))) = n).
+      { rewrite Els. simpl. eapply Forall_forall in Heq; [exact Heq|]. rewrite Els. left; auto. }
+      rewrite Hn.
+      assert (Fb : forallb (fun e1 => decimal_value e1 =? n) (cl_elems (e0 :: cl0)) = true).
+      { apply forallb_forall. intros u Hu. apply Nat.eqb_eq. eapply Forall_forall in Heq; eauto. }
+      rewrite Fb. simpl negb. cbv iota.
+      assert (D : (1 <? length (cl_elems (e0 :: cl0))) && negb (cl_duplicates p) = false).
+      { destruct (1 <? _) eqn:L; [|reflexivity]. apply Nat.ltb_lt in L. rewrite Hdup; auto. }
+      rewrite D. reflexivity.
+    - rewrite (proj1 Nte Hte), (proj1 Ncl Hcl). reflexivity.
+  Qed.
+
   Theorem exec_fuel_complete x r x' close :
     Req p x r x' close -> forall n, length x < n ->
     exists r' close', exec_fuel p n x = Ok (r', close') x' /\ req_sim r r'.
@@ -314,7 +418,7 @@ Section Complete.
     rewrite Hho'. simpl.
     pose proof (Head_length _ _ _ _ _ Hh).
     unfold req_body_exec. unfold ReqBody in Hb. destruct (bytes_eqb m s_CONNECT).
-    - destruct Hb as (-> & -> & -> & ->). simpl.
+    - destruct Hb as (-> & -> & -> & Hf). rewrite (framing_exec_complete _ _ _ _ _ Hf Hs). simpl.
       eexists. eexists. split; [reflexivity|]. repeat split; auto; constructor.
     - destruct (body_exec_complete _ _ _ _ _ _ _ _ Hb Hs n) as (tr' & Eb & Ht); [lia|]. rewrite Eb. simpl.
       eexists. eexists. split; [reflexivity|]. repeat split; auto.

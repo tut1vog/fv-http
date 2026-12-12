@@ -26,7 +26,7 @@ let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
     ?(te_with_cl=false) ?(cl_duplicates=false) ?(te_in_http10=false)
     ?(other_codings=false) ?(bare_cr=false) ?bare_cr_start ?bare_cr_fields ?bare_cr_trailer
     ?bare_cr_chunk ?(nul_sp=false) ?nul_sp_fields ?nul_sp_trailer
-    ?(ctl=false) ?ctl_fields ?ctl_trailer ?(userinfo_ok=false) () =
+    ?(ctl=false) ?ctl_fields ?ctl_trailer ?(userinfo_ok=false) ?(chunked_params=false) () =
   let o d = function Some b -> b | None -> d in
   { bare_lf_start = o bare_lf bare_lf_start;
     bare_lf_fields = o bare_lf bare_lf_fields;
@@ -42,7 +42,7 @@ let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
     nul_sp_fields = o nul_sp nul_sp_fields;
     nul_sp_trailer = o nul_sp nul_sp_trailer;
     ctl_fields = o ctl ctl_fields;
-    ctl_trailer = o ctl ctl_trailer; userinfo_ok }
+    ctl_trailer = o ctl ctl_trailer; userinfo_ok; chunked_params }
 
 let s = strict
 let l = lenient
@@ -120,9 +120,13 @@ let cases = [
   "te-param-unterminated", l,
     "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip;q=\"a, chunked\r\n\r\n0\r\n\r\n",
     "REJECT 400";
-  "te-chunked-quoted-param", with_ ~other_codings:true (),
+  "te-chunked-quoted-param", with_ ~chunked_params:true (),
     "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked;a=\"b,c\"\r\n\r\n0\r\n\r\n",
     "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked;a=\"b,c\"] body=\"\" tr=[] rest=\"\" close=false";
+  (* parameters on chunked are a profile choice (RFC 9112 §7) *)
+  "te-chunked-param-strict", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked;a=b\r\n\r\n0\r\n\r\n", "REJECT 400";
+  "te-chunked-param-ok", with_ ~chunked_params:true (), "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked;a=b\r\n\r\n0\r\n\r\n",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked;a=b] body=\"\" tr=[] rest=\"\" close=false";
   (* request-target forms (RFC 9112 §3.2 over RFC 3986) *)
   "target-origin-query", s, "GET /a/b%20c?x=1&y=/z? HTTP/1.1\r\nHost: a\r\n\r\n",
     "ACCEPT GET /a/b%20c?x=1&y=/z? 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
@@ -140,6 +144,17 @@ let cases = [
   "connect-te-no-content", l, "CONNECT a:1 HTTP/1.1\r\nHost: a:1\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
     "ACCEPT CONNECT a:1 1.1 [Host=a:1;Transfer-Encoding=chunked] body=\"\" tr=[] rest=\"0\\r\\n\\r\\n\" close=false";
   "target-connect-origin", l, "CONNECT / HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "connect-port-0", s, "CONNECT a:0 HTTP/1.1\r\nHost: a:0\r\n\r\n", "REJECT 400";
+  "connect-port-big", s, "CONNECT a:65536 HTTP/1.1\r\nHost: a:65536\r\n\r\n", "REJECT 400";
+  "connect-port-max", s, "CONNECT a:65535 HTTP/1.1\r\nHost: a:65535\r\n\r\n",
+    "ACCEPT CONNECT a:65535 1.1 [Host=a:65535] body=\"\" tr=[] rest=\"\" close=false";
+  "connect-port-ipv6", s, "CONNECT [::1]:443 HTTP/1.1\r\nHost: [::1]:443\r\n\r\n",
+    "ACCEPT CONNECT [::1]:443 1.1 [Host=[::1]:443] body=\"\" tr=[] rest=\"\" close=false";
+  "connect-cl-invalid", s, "CONNECT a:1 HTTP/1.1\r\nHost: a:1\r\nContent-Length: abc\r\n\r\n", "REJECT 400";
+  "connect-te-cl-strict", s, "CONNECT a:1 HTTP/1.1\r\nHost: a:1\r\nTransfer-Encoding: chunked\r\nContent-Length: 1\r\n\r\n", "REJECT 400";
+  "connect-te-cl-lenient", l, "CONNECT a:1 HTTP/1.1\r\nHost: a:1\r\nTransfer-Encoding: chunked\r\nContent-Length: 1\r\n\r\nX",
+    "ACCEPT CONNECT a:1 1.1 [Host=a:1;Transfer-Encoding=chunked;Content-Length=1] body=\"\" tr=[] rest=\"X\" close=true";
+  "connect-te-not-chunked", l, "CONNECT a:1 HTTP/1.1\r\nHost: a:1\r\nTransfer-Encoding: gzip\r\n\r\n", "REJECT 400";
   "target-other-scheme", s, "GET ftp://x/ HTTP/1.1\r\nHost: a\r\n\r\n",
     "ACCEPT GET ftp://x/ 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
   "target-absolute-ipv6", s, "GET http://[2001:db8::1]:80/ HTTP/1.1\r\nHost: a\r\n\r\n",
