@@ -10,10 +10,10 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | RFC 9112 | 89 | 8 | 2 | 1 | 3 | 30 | 133 |
 | RFC 9110 | 158 | 4 | 0 | 63 | 7 | 180 | 412 |
-| RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 247 | 12 | 2 | 160 | 10 | 211 | 642 |
+| RFC 9111 | 45 | 0 | 3 | 34 | 0 | 15 | 97 |
+| 合计 | 292 | 12 | 5 | 98 | 10 | 225 | 642 |
 
-范围内（不含范围外与实现上限）共 421 条，已形式化 259 条，约 62%。
+范围内（不含范围外与实现上限）共 407 条，已形式化 304 条，约 75%。
 
 ## 按阶段的待做条目
 
@@ -23,7 +23,7 @@
 | S2 | 0 |
 | S3 | 1 |
 | S4 | 6 |
-| S4b | 154 |
+| S4b | 92 |
 
 ## RFC 9112
 
@@ -584,100 +584,100 @@
 
 | # | § | 关键词 | 状态 | 原文 |
 | --- | --- | --- | --- | --- |
-| 0 | 1 | MAY | 待做（S4b） | Any client or server MAY use a cache, though not when acting as a tunnel (). |
+| 0 | 1 | MAY | 已形式化 | Any client or server MAY use a cache, though not when acting as a tunnel (). |
 | 1 | 1.1 | MUST | 范围外：注册表与编辑性条款 | The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14 when, and only when, they appear in all capitals, as shown here. |
-| 2 | 1.2.2 | MUST | 待做（S4b） | If a cache receives a delta-seconds value greater than the greatest integer it can represent, or if any of its subsequent calculations overflows, the cache MUST consider the value to be 2147483648 (231) or the greatest positive integer it can conveniently represent. |
-| 3 | 2 | OPTIONAL | 待做（S4b） | Although caching is an entirely OPTIONAL feature of HTTP, it can be assumed that reusing a cached response is desirable and that such reuse is the default behavior when no requirement or local configuration prevents it. |
-| 4 | 3 | MUST NOT | 待做（S4b） | A cache MUST NOT store a response to a request unless: |
-| 5 | 3.1 | MUST | 待做（S4b） | Caches MUST include all received response header fields &mdash; including unrecognized ones &mdash; when storing a response; this assures that new HTTP header fields can be successfully deployed. |
-| 6 | 3.1 | MAY | 待做（S4b） | This MAY be implemented by doing so before storage. |
-| 7 | 3.1 | MAY | 待做（S4b） | Likewise, some fields' semantics require them to be removed before forwarding the message, and this MAY be implemented by doing so before storage; see for some examples. |
-| 8 | 3.1 | MUST NOT | 待做（S4b） | Header fields that are specific to the proxy that a cache uses when forwarding a request MUST NOT be stored, unless the cache incorporates the identity of the proxy into the cache key. |
-| 9 | 3.1 | MAY | 待做（S4b） | Caches MAY either store trailer fields separate from header fields or discard them. |
-| 10 | 3.1 | MUST NOT | 待做（S4b） | Caches MUST NOT combine trailer fields with header fields. |
-| 11 | 3.2 | MUST | 待做（S4b） | When doing so, the cache MUST add each header field in the provided response to the stored response, replacing field values that are already present, with the following exceptions: |
-| 12 | 3.2 | MAY | 待做（S4b） | Caches in this situation MAY omit these header fields from updating stored responses on an exceptional basis but SHOULD limit such omission to those fields necessary to assure integrity of the stored response. |
-| 13 | 3.2 | MAY | 待做（S4b） | Implementations MAY automatically omit such header fields from updates, even when the processing does not actually occur. |
-| 14 | 3.3 | MAY | 待做（S4b） | If the request method is GET, the response status code is 200 (OK), and the entire response header section has been received, a cache MAY store a response that is not complete () provided that the stored response is recorded as being incomplete. |
-| 15 | 3.3 | MAY | 待做（S4b） | Likewise, a 206 (Partial Content) response MAY be stored as if it were an incomplete 200 (OK) response. |
-| 16 | 3.3 | MUST NOT | 待做（S4b） | However, a cache MUST NOT store incomplete or partial-content responses if it does not support the Range and Content-Range header fields or if it does not understand the range units used in those fields. |
-| 17 | 3.3 | MAY | 待做（S4b） | A cache MAY complete a stored incomplete response by making a subsequent range request () and combining the successful response with the stored response, as defined in . |
-| 18 | 3.3 | MUST NOT | 待做（S4b） | A cache MUST NOT use an incomplete response to answer requests unless the response has been made complete, or the request is partial and specifies a range wholly within the incomplete response. |
-| 19 | 3.3 | MUST NOT | 待做（S4b） | A cache MUST NOT send a partial response to a client without explicitly marking it using the 206 (Partial Content) status code. |
-| 20 | 3.4 | MAY | 待做（S4b） | A cache MAY combine these ranges into a single stored response, and reuse that response to satisfy later requests, if they all share the same strong validator and the cache complies with the client requirements in . |
-| 21 | 3.4 | MUST | 待做（S4b） | When combining the new response with one or more stored responses, a cache MUST update the stored response header fields using the header fields provided in the new response, as per . |
-| 22 | 3.5 | MUST NOT | 待做（S4b） | A shared cache MUST NOT use a cached response to a request with an Authorization header field () to satisfy any subsequent request unless the response contains a Cache-Control field with a response directive () that allows it to be stored by a shared cache, and the cache conforms to the requirements of that directive for that response. |
-| 23 | 4 | MUST NOT | 待做（S4b） | When presented with a request, a cache MUST NOT reuse a stored response unless: |
-| 24 | 4 | MUST | 待做（S4b） | When a stored response is used to satisfy a request without validation, a cache MUST generate an Age header field (), replacing any present in the response with a value equal to the stored response's current_age; see . |
-| 25 | 4 | MUST | 待做（S4b） | A cache MUST write through requests with methods that are unsafe () to the origin server; i.e., a cache is not allowed to generate a reply to such a request before having forwarded the request and having received a corresponding response. |
-| 26 | 4 | MUST | 待做（S4b） | When more than one suitable response is stored, a cache MUST use the most recent one (as determined by the Date header field). |
-| 27 | 4 | MUST | 待做（S4b） | A cache without a clock () MUST revalidate stored responses upon every use. |
-| 28 | 4.1 | MUST NOT | 待做（S4b） | When a cache receives a request that can be satisfied by a stored response and that stored response contains a Vary header field (), the cache MUST NOT use that stored response without revalidation unless all the presented request header fields nominated by that Vary field value match those fields in the original request (i.e., the request that caused the cached response to be stored). |
-| 29 | 4.1 | MAY | 待做（S4b） | When a nominated request header field has a known mechanism for ranking preference (e.g., qvalues on Accept and similar request header fields), that mechanism MAY be used to choose a preferred response. |
-| 30 | 4.1 | SHOULD | 待做（S4b） | When a cache has multiple stored responses for a target URI and one or more omits the Vary header field, the cache SHOULD choose the most recent (see ) stored response with a valid Vary field value. |
-| 31 | 4.2 | SHOULD | 待做（S4b） | Although all date formats are specified to be case-sensitive, a cache recipient SHOULD match the field value case-insensitively. |
-| 32 | 4.2 | MUST | 待做（S4b） | If a cache recipient's internal implementation of time has less resolution than the value of an HTTP-date, the recipient MUST internally represent a parsed Expires date as the nearest time equal to or earlier than the received value. |
-| 33 | 4.2 | MUST NOT | 待做（S4b） | A cache recipient MUST NOT allow local time zones to influence the calculation or comparison of an age or expiration time. |
-| 34 | 4.2 | SHOULD | 待做（S4b） | A cache recipient SHOULD consider a date with a zone abbreviation other than "GMT" to be invalid for calculating expiration. |
-| 35 | 4.2.2 | MAY | 待做（S4b） | Since origin servers do not always provide explicit expiration times, a cache MAY assign a heuristic expiration time when an explicit time is not specified, employing algorithms that use other field values (such as the Last-Modified time) to estimate a plausible expiration time. |
-| 36 | 4.2.2 | MUST NOT | 待做（S4b） | A cache MUST NOT use heuristics to determine freshness when an explicit expiration time is present in the stored response. |
-| 37 | 4.2.3 | MUST | 待做（S4b） | A cache MUST interpret this value relative to the time the request was initiated, not the time that the response was received. |
-| 38 | 4.2.3 | MAY | 待做（S4b） | The corrected_age_value MAY be used as the corrected_initial_age. |
-| 39 | 4.2.4 | MUST NOT | 待做（S4b） | A cache MUST NOT generate a stale response if it is prohibited by an explicit in-protocol directive (e.g., by a no-cache response directive, a must-revalidate response directive, or an applicable s-maxage or proxy-revalidate response directive; see ). |
-| 40 | 4.2.4 | MUST NOT | 待做（S4b） | A cache MUST NOT generate a stale response unless it is disconnected or doing so is explicitly permitted by the client or origin server (e.g., by the max-stale request directive in , extension directives such as those defined in , or configuration in accordance with an out-of-band contract). |
-| 41 | 4.3.1 | MUST | 待做（S4b） | MUST send the relevant entity tags (using If-Match, If-None-Match, or If-Range) if the entity tags were provided in the stored response(s) being validated. |
-| 42 | 4.3.1 | SHOULD | 待做（S4b） | SHOULD send the Last-Modified value (using If-Modified-Since) if the request is not for a subrange, a single stored response is being validated, and that response contains a Last-Modified value. |
-| 43 | 4.3.1 | MAY | 待做（S4b） | MAY send the Last-Modified value (using If-Unmodified-Since or If-Range) if the request is for a subrange, a single stored response is being validated, and that response contains only a Last-Modified value (not an entity tag). |
-| 44 | 4.3.2 | SHOULD | 待做（S4b） | If a cache receives a request that can be satisfied by reusing a stored 200 (OK) or 206 (Partial Content) response, as per , the cache SHOULD evaluate any applicable conditional header field preconditions received in that request with respect to the corresponding validators contained within the stored response. |
-| 45 | 4.3.2 | MUST NOT | 待做（S4b） | A cache MUST NOT evaluate conditional header fields that only apply to an origin server, occur in a request with semantics that cannot be satisfied with a cached response, or occur in a request with a target resource for which it has no stored responses; such preconditions are likely intended for some other (inbound) server. |
-| 46 | 4.3.2 | SHOULD | 待做（S4b） | If a request contains an If-Modified-Since header field and the Last-Modified header field is not present in a stored response, a cache SHOULD use the stored response's Date field value (or, if no Date field is present, the time that the stored response was received) to evaluate the conditional. |
-| 47 | 4.3.2 | MAY | 待做（S4b） | When a cache decides to forward a request to revalidate its own stored responses for a request that contains an If-None-Match list of entity tags, the cache MAY combine the received list with a list of entity tags from its own stored set of responses (fresh or stale) and send the union of the two lists as a replacement If-None-Match header field value in the forwarded request. |
-| 48 | 4.3.2 | MUST NOT | 待做（S4b） | If a stored response contains only partial content, the cache MUST NOT include its entity tag in the union unless the request is for a range that would be fully satisfied by that partial stored response. |
-| 49 | 4.3.2 | MUST | 待做（S4b） | If the response to the forwarded request is 304 (Not Modified) and has an ETag field value with an entity tag that is not in the client's list, the cache MUST generate a 200 (OK) response for the client by reusing its corresponding stored response, as updated by the 304 response metadata (). |
-| 50 | 4.3.3 | MUST | 待做（S4b） | Instead, the cache MUST use the full response to satisfy the request. |
-| 51 | 4.3.3 | MAY | 待做（S4b） | The cache MAY store such a full response, subject to its constraints (see ). |
-| 52 | 4.3.4 | MUST NOT | 待做（S4b） | If none of the initial set contains at least one of the same strong validators, then the cache MUST NOT use the new response to update any stored responses. |
-| 53 | 4.3.4 | MUST | 待做（S4b） | For each stored response identified, the cache MUST update its header fields with the header fields provided in the 304 (Not Modified) response, as per . |
-| 54 | 4.3.5 | SHOULD | 待做（S4b） | When a cache makes an inbound HEAD request for a target URI and receives a 200 (OK) response, the cache SHOULD update or invalidate each of its stored GET responses that could have been chosen for that request (see ). |
-| 55 | 4.3.5 | SHOULD | 待做（S4b） | For each of the stored responses that could have been chosen, if the stored response and HEAD response have matching values for any received validator fields (ETag and Last-Modified) and, if the HEAD response has a Content-Length header field, the value of Content-Length matches that of the stored response, the cache SHOULD update the stored response as described below; otherwise, the cache SHOULD consider the stored response to be stale. |
-| 56 | 4.3.5 | MUST | 待做（S4b） | If a cache updates a stored response with the metadata provided in a HEAD response, the cache MUST use the header fields provided in the HEAD response to update the stored response (see ). |
-| 57 | 4.4 | MUST | 待做（S4b） | A cache MUST invalidate the target URI () when it receives a non-error status code in response to an unsafe request method (including methods whose safety is unknown). |
-| 58 | 4.4 | MAY | 待做（S4b） | A cache MAY invalidate other URIs when it receives a non-error status code in response to an unsafe request method (including methods whose safety is unknown). |
-| 59 | 4.4 | MUST NOT | 待做（S4b） | However, a cache MUST NOT trigger an invalidation under these conditions if the origin () of the URI to be invalidated differs from that of the target URI (). |
-| 60 | 5.1 | SHOULD | 待做（S4b） | Although it is defined as a singleton header field, a cache encountering a message with a list-based Age field value SHOULD use the first member of the field value, discarding subsequent ones. |
-| 61 | 5.1 | SHOULD | 待做（S4b） | If the field value (after discarding additional members, as per above) is invalid (e.g., it contains something other than a non-negative integer), a cache SHOULD ignore the field. |
-| 62 | 5.2 | MUST | 待做（S4b） | A proxy, whether or not it implements a cache, MUST pass cache directives through in forwarded messages, regardless of their significance to that application, since the directives might apply to all recipients along the request/response chain. |
-| 63 | 5.2.1 | MAY | 待做（S4b） | They are advisory; caches MAY implement them, but are not required to. |
-| 64 | 5.2.1.1 | MUST NOT | 待做（S4b） | A sender MUST NOT generate the quoted-string form. |
-| 65 | 5.2.1.2 | MUST NOT | 待做（S4b） | A sender MUST NOT generate the quoted-string form. |
-| 66 | 5.2.1.3 | MUST NOT | 待做（S4b） | A sender MUST NOT generate the quoted-string form. |
-| 67 | 5.2.1.5 | MUST NOT | 待做（S4b） | The no-store request directive indicates that a cache MUST NOT store any part of either this request or any response to it. |
-| 68 | 5.2.1.5 | MUST NOT | 待做（S4b） | This directive applies to both private and shared caches. "MUST NOT store" in this context means that the cache MUST NOT intentionally store the information in non-volatile storage and MUST make a best-effort attempt to remove the information from volatile storage as promptly as possible after forwarding it. |
-| 69 | 5.2.1.7 | SHOULD | 待做（S4b） | Caches that honor this request directive SHOULD, upon receiving it, respond with either a stored response consistent with the other constraints of the request or a 504 (Gateway Timeout) status code. |
-| 70 | 5.2.2 | MUST | 待做（S4b） | A cache MUST obey the Cache-Control directives defined in this section. |
-| 71 | 5.2.2.1 | MUST NOT | 待做（S4b） | A sender MUST NOT generate the quoted-string form. |
-| 72 | 5.2.2.2 | MUST NOT | 待做（S4b） | The must-revalidate response directive indicates that once the response has become stale, a cache MUST NOT reuse that response to satisfy another request until it has been successfully validated by the origin, as defined by . |
-| 73 | 5.2.2.2 | MUST NOT | 待做（S4b） | In all circumstances, a cache MUST NOT ignore the must-revalidate directive; in particular, if a cache is disconnected, the cache MUST generate an error response rather than reuse the stale response. |
-| 74 | 5.2.2.2 | SHOULD | 待做（S4b） | The generated status code SHOULD be 504 (Gateway Timeout) unless another error status code is more applicable. |
-| 75 | 5.2.2.3 | SHOULD | 待做（S4b） | A response that contains the must-understand directive SHOULD also contain the no-store directive. |
-| 76 | 5.2.2.3 | SHOULD | 待做（S4b） | When a cache that implements the must-understand directive receives a response that includes it, the cache SHOULD ignore the no-store directive if it understands and implements the status code's caching requirements. |
-| 77 | 5.2.2.4 | MUST NOT | 待做（S4b） | The no-cache response directive, in its unqualified form (without an argument), indicates that the response MUST NOT be used to satisfy any other request without forwarding it for validation and receiving a successful response; see . |
-| 78 | 5.2.2.4 | MAY | 待做（S4b） | The qualified form of the no-cache response directive, with an argument that lists one or more field names, indicates that a cache MAY use the response to satisfy a subsequent request, subject to any other restrictions on caching, if the listed header fields are excluded from the subsequent response or the subsequent response has been successfully revalidated with the origin server (updating or removing those fields). |
-| 79 | 5.2.2.4 | SHOULD NOT | 待做（S4b） | A sender SHOULD NOT generate the token form (even if quoting appears not to be needed for single-entry lists). |
-| 80 | 5.2.2.5 | MUST NOT | 待做（S4b） | The no-store response directive indicates that a cache MUST NOT store any part of either the immediate request or the response and MUST NOT use the response to satisfy any other request. |
-| 81 | 5.2.2.5 | MUST NOT | 待做（S4b） | This directive applies to both private and shared caches. "MUST NOT store" in this context means that the cache MUST NOT intentionally store the information in non-volatile storage and MUST make a best-effort attempt to remove the information from volatile storage as promptly as possible after forwarding it. |
-| 82 | 5.2.2.6 | MUST NOT | 待做（S4b） | The no-transform response directive indicates that an intermediary (regardless of whether it implements a cache) MUST NOT transform the content, as defined in . |
-| 83 | 5.2.2.7 | MUST NOT | 待做（S4b） | The unqualified private response directive indicates that a shared cache MUST NOT store the response (i.e., the response is intended for a single user). |
-| 84 | 5.2.2.7 | MAY | 待做（S4b） | It also indicates that a private cache MAY store the response, subject to the constraints defined in , even if the response would not otherwise be heuristically cacheable by a private cache. |
-| 85 | 5.2.2.7 | MUST NOT | 待做（S4b） | If a qualified private response directive is present, with an argument that lists one or more field names, then only the listed header fields are limited to a single user: a shared cache MUST NOT store the listed header fields if they are present in the original response but MAY store the remainder of the response message without those header fields, subject the constraints defined in . |
-| 86 | 5.2.2.7 | SHOULD NOT | 待做（S4b） | A sender SHOULD NOT generate the token form (even if quoting appears not to be needed for single-entry lists). |
-| 87 | 5.2.2.8 | MUST NOT | 待做（S4b） | The proxy-revalidate response directive indicates that once the response has become stale, a shared cache MUST NOT reuse that response to satisfy another request until it has been successfully validated by the origin, as defined by . |
-| 88 | 5.2.2.9 | MAY | 待做（S4b） | The public response directive indicates that a cache MAY store the response even if it would otherwise be prohibited, subject to the constraints defined in . |
-| 89 | 5.2.2.10 | MUST NOT | 待做（S4b） | A shared cache MUST NOT reuse a stale response with s-maxage to satisfy another request until it has been successfully validated by the origin, as defined by . |
-| 90 | 5.2.2.10 | MUST NOT | 待做（S4b） | A sender MUST NOT generate the quoted-string form. |
-| 91 | 5.2.3 | MUST | 待做（S4b） | A cache MUST ignore unrecognized cache directives. |
-| 92 | 5.2.4 | MUST | 待做（S4b） | A registration MUST include the following fields: |
-| 93 | 5.3 | MUST | 待做（S4b） | A cache recipient MUST interpret invalid date formats, especially the value "0", as representing a time in the past (i.e., "already expired"). |
-| 94 | 5.3 | MUST | 待做（S4b） | If a response includes a Cache-Control header field with the max-age directive (), a recipient MUST ignore the Expires header field. |
-| 95 | 5.3 | MUST | 待做（S4b） | Likewise, if a response includes the s-maxage directive (), a shared cache recipient MUST ignore the Expires header field. |
-| 96 | 5.3 | MUST NOT | 待做（S4b） | An origin server without a clock () MUST NOT generate an Expires header field unless its value represents a fixed time in the past (always expired) or its value has been associated with the resource by a system with a clock. |
+| 2 | 1.2.2 | MUST | 已形式化 | If a cache receives a delta-seconds value greater than the greatest integer it can represent, or if any of its subsequent calculations overflows, the cache MUST consider the value to be 2147483648 (231) or the greatest positive integer it can conveniently represent. |
+| 3 | 2 | OPTIONAL | 范围外：注册表与编辑性条款 | Although caching is an entirely OPTIONAL feature of HTTP, it can be assumed that reusing a cached response is desirable and that such reuse is the default behavior when no requirement or local configuration prevents it. |
+| 4 | 3 | MUST NOT | 已形式化 | A cache MUST NOT store a response to a request unless: |
+| 5 | 3.1 | MUST | 已形式化 | Caches MUST include all received response header fields &mdash; including unrecognized ones &mdash; when storing a response; this assures that new HTTP header fields can be successfully deployed. |
+| 6 | 3.1 | MAY | 范围外：实现选择：何时删除字段 | This MAY be implemented by doing so before storage. |
+| 7 | 3.1 | MAY | 范围外：实现选择：何时删除字段 | Likewise, some fields' semantics require them to be removed before forwarding the message, and this MAY be implemented by doing so before storage; see for some examples. |
+| 8 | 3.1 | MUST NOT | 范围外：代理身份与缓存键 | Header fields that are specific to the proxy that a cache uses when forwarding a request MUST NOT be stored, unless the cache incorporates the identity of the proxy into the cache key. |
+| 9 | 3.1 | MAY | 范围外：trailer 的存储表示 | Caches MAY either store trailer fields separate from header fields or discard them. |
+| 10 | 3.1 | MUST NOT | 范围外：trailer 的存储表示 | Caches MUST NOT combine trailer fields with header fields. |
+| 11 | 3.2 | MUST | 已形式化 | When doing so, the cache MUST add each header field in the provided response to the stored response, replacing field values that are already present, with the following exceptions: |
+| 12 | 3.2 | MAY | 范围外：实现选择：省略更新的字段 | Caches in this situation MAY omit these header fields from updating stored responses on an exceptional basis but SHOULD limit such omission to those fields necessary to assure integrity of the stored response. |
+| 13 | 3.2 | MAY | 范围外：实现选择：省略更新的字段 | Implementations MAY automatically omit such header fields from updates, even when the processing does not actually occur. |
+| 14 | 3.3 | MAY | 待做（S4b-3b） | If the request method is GET, the response status code is 200 (OK), and the entire response header section has been received, a cache MAY store a response that is not complete () provided that the stored response is recorded as being incomplete. |
+| 15 | 3.3 | MAY | 待做（S4b-3b） | Likewise, a 206 (Partial Content) response MAY be stored as if it were an incomplete 200 (OK) response. |
+| 16 | 3.3 | MUST NOT | 已形式化 | However, a cache MUST NOT store incomplete or partial-content responses if it does not support the Range and Content-Range header fields or if it does not understand the range units used in those fields. |
+| 17 | 3.3 | MAY | 待做（S4b-3b） | A cache MAY complete a stored incomplete response by making a subsequent range request () and combining the successful response with the stored response, as defined in . |
+| 18 | 3.3 | MUST NOT | 待做（S4b-3b） | A cache MUST NOT use an incomplete response to answer requests unless the response has been made complete, or the request is partial and specifies a range wholly within the incomplete response. |
+| 19 | 3.3 | MUST NOT | 待做（S4b-3b） | A cache MUST NOT send a partial response to a client without explicitly marking it using the 206 (Partial Content) status code. |
+| 20 | 3.4 | MAY | 待做（S4b-3b） | A cache MAY combine these ranges into a single stored response, and reuse that response to satisfy later requests, if they all share the same strong validator and the cache complies with the client requirements in . |
+| 21 | 3.4 | MUST | 待做（S4b-3b） | When combining the new response with one or more stored responses, a cache MUST update the stored response header fields using the header fields provided in the new response, as per . |
+| 22 | 3.5 | MUST NOT | 已形式化 | A shared cache MUST NOT use a cached response to a request with an Authorization header field () to satisfy any subsequent request unless the response contains a Cache-Control field with a response directive () that allows it to be stored by a shared cache, and the cache conforms to the requirements of that directive for that response. |
+| 23 | 4 | MUST NOT | 已形式化 | When presented with a request, a cache MUST NOT reuse a stored response unless: |
+| 24 | 4 | MUST | 已形式化 | When a stored response is used to satisfy a request without validation, a cache MUST generate an Age header field (), replacing any present in the response with a value equal to the stored response's current_age; see . |
+| 25 | 4 | MUST | 已形式化 | A cache MUST write through requests with methods that are unsafe () to the origin server; i.e., a cache is not allowed to generate a reply to such a request before having forwarded the request and having received a corresponding response. |
+| 26 | 4 | MUST | 待做（S4b-3b） | When more than one suitable response is stored, a cache MUST use the most recent one (as determined by the Date header field). |
+| 27 | 4 | MUST | 已形式化 | A cache without a clock () MUST revalidate stored responses upon every use. |
+| 28 | 4.1 | MUST NOT | 已形式化 | When a cache receives a request that can be satisfied by a stored response and that stored response contains a Vary header field (), the cache MUST NOT use that stored response without revalidation unless all the presented request header fields nominated by that Vary field value match those fields in the original request (i.e., the request that caused the cached response to be stored). |
+| 29 | 4.1 | MAY | 范围外：偏好排序的实现选择 | When a nominated request header field has a known mechanism for ranking preference (e.g., qvalues on Accept and similar request header fields), that mechanism MAY be used to choose a preferred response. |
+| 30 | 4.1 | SHOULD | 待做（S4b-3b） | When a cache has multiple stored responses for a target URI and one or more omits the Vary header field, the cache SHOULD choose the most recent (see ) stored response with a valid Vary field value. |
+| 31 | 4.2 | SHOULD | 有意近似（S4b-3 收紧） | Although all date formats are specified to be case-sensitive, a cache recipient SHOULD match the field value case-insensitively. |
+| 32 | 4.2 | MUST | 已形式化 | If a cache recipient's internal implementation of time has less resolution than the value of an HTTP-date, the recipient MUST internally represent a parsed Expires date as the nearest time equal to or earlier than the received value. |
+| 33 | 4.2 | MUST NOT | 已形式化 | A cache recipient MUST NOT allow local time zones to influence the calculation or comparison of an age or expiration time. |
+| 34 | 4.2 | SHOULD | 已形式化 | A cache recipient SHOULD consider a date with a zone abbreviation other than "GMT" to be invalid for calculating expiration. |
+| 35 | 4.2.2 | MAY | 已形式化 | Since origin servers do not always provide explicit expiration times, a cache MAY assign a heuristic expiration time when an explicit time is not specified, employing algorithms that use other field values (such as the Last-Modified time) to estimate a plausible expiration time. |
+| 36 | 4.2.2 | MUST NOT | 已形式化 | A cache MUST NOT use heuristics to determine freshness when an explicit expiration time is present in the stored response. |
+| 37 | 4.2.3 | MUST | 已形式化 | A cache MUST interpret this value relative to the time the request was initiated, not the time that the response was received. |
+| 38 | 4.2.3 | MAY | 已形式化 | The corrected_age_value MAY be used as the corrected_initial_age. |
+| 39 | 4.2.4 | MUST NOT | 已形式化 | A cache MUST NOT generate a stale response if it is prohibited by an explicit in-protocol directive (e.g., by a no-cache response directive, a must-revalidate response directive, or an applicable s-maxage or proxy-revalidate response directive; see ). |
+| 40 | 4.2.4 | MUST NOT | 已形式化 | A cache MUST NOT generate a stale response unless it is disconnected or doing so is explicitly permitted by the client or origin server (e.g., by the max-stale request directive in , extension directives such as those defined in , or configuration in accordance with an out-of-band contract). |
+| 41 | 4.3.1 | MUST | 待做（S4b-3b） | MUST send the relevant entity tags (using If-Match, If-None-Match, or If-Range) if the entity tags were provided in the stored response(s) being validated. |
+| 42 | 4.3.1 | SHOULD | 待做（S4b-3b） | SHOULD send the Last-Modified value (using If-Modified-Since) if the request is not for a subrange, a single stored response is being validated, and that response contains a Last-Modified value. |
+| 43 | 4.3.1 | MAY | 待做（S4b-3b） | MAY send the Last-Modified value (using If-Unmodified-Since or If-Range) if the request is for a subrange, a single stored response is being validated, and that response contains only a Last-Modified value (not an entity tag). |
+| 44 | 4.3.2 | SHOULD | 待做（S4b-3b） | If a cache receives a request that can be satisfied by reusing a stored 200 (OK) or 206 (Partial Content) response, as per , the cache SHOULD evaluate any applicable conditional header field preconditions received in that request with respect to the corresponding validators contained within the stored response. |
+| 45 | 4.3.2 | MUST NOT | 待做（S4b-3b） | A cache MUST NOT evaluate conditional header fields that only apply to an origin server, occur in a request with semantics that cannot be satisfied with a cached response, or occur in a request with a target resource for which it has no stored responses; such preconditions are likely intended for some other (inbound) server. |
+| 46 | 4.3.2 | SHOULD | 待做（S4b-3b） | If a request contains an If-Modified-Since header field and the Last-Modified header field is not present in a stored response, a cache SHOULD use the stored response's Date field value (or, if no Date field is present, the time that the stored response was received) to evaluate the conditional. |
+| 47 | 4.3.2 | MAY | 待做（S4b-3b） | When a cache decides to forward a request to revalidate its own stored responses for a request that contains an If-None-Match list of entity tags, the cache MAY combine the received list with a list of entity tags from its own stored set of responses (fresh or stale) and send the union of the two lists as a replacement If-None-Match header field value in the forwarded request. |
+| 48 | 4.3.2 | MUST NOT | 待做（S4b-3b） | If a stored response contains only partial content, the cache MUST NOT include its entity tag in the union unless the request is for a range that would be fully satisfied by that partial stored response. |
+| 49 | 4.3.2 | MUST | 待做（S4b-3b） | If the response to the forwarded request is 304 (Not Modified) and has an ETag field value with an entity tag that is not in the client's list, the cache MUST generate a 200 (OK) response for the client by reusing its corresponding stored response, as updated by the 304 response metadata (). |
+| 50 | 4.3.3 | MUST | 待做（S4b-3b） | Instead, the cache MUST use the full response to satisfy the request. |
+| 51 | 4.3.3 | MAY | 待做（S4b-3b） | The cache MAY store such a full response, subject to its constraints (see ). |
+| 52 | 4.3.4 | MUST NOT | 待做（S4b-3b） | If none of the initial set contains at least one of the same strong validators, then the cache MUST NOT use the new response to update any stored responses. |
+| 53 | 4.3.4 | MUST | 已形式化 | For each stored response identified, the cache MUST update its header fields with the header fields provided in the 304 (Not Modified) response, as per . |
+| 54 | 4.3.5 | SHOULD | 待做（S4b-3b） | When a cache makes an inbound HEAD request for a target URI and receives a 200 (OK) response, the cache SHOULD update or invalidate each of its stored GET responses that could have been chosen for that request (see ). |
+| 55 | 4.3.5 | SHOULD | 待做（S4b-3b） | For each of the stored responses that could have been chosen, if the stored response and HEAD response have matching values for any received validator fields (ETag and Last-Modified) and, if the HEAD response has a Content-Length header field, the value of Content-Length matches that of the stored response, the cache SHOULD update the stored response as described below; otherwise, the cache SHOULD consider the stored response to be stale. |
+| 56 | 4.3.5 | MUST | 已形式化 | If a cache updates a stored response with the metadata provided in a HEAD response, the cache MUST use the header fields provided in the HEAD response to update the stored response (see ). |
+| 57 | 4.4 | MUST | 已形式化 | A cache MUST invalidate the target URI () when it receives a non-error status code in response to an unsafe request method (including methods whose safety is unknown). |
+| 58 | 4.4 | MAY | 已形式化 | A cache MAY invalidate other URIs when it receives a non-error status code in response to an unsafe request method (including methods whose safety is unknown). |
+| 59 | 4.4 | MUST NOT | 已形式化 | However, a cache MUST NOT trigger an invalidation under these conditions if the origin () of the URI to be invalidated differs from that of the target URI (). |
+| 60 | 5.1 | SHOULD | 已形式化 | Although it is defined as a singleton header field, a cache encountering a message with a list-based Age field value SHOULD use the first member of the field value, discarding subsequent ones. |
+| 61 | 5.1 | SHOULD | 已形式化 | If the field value (after discarding additional members, as per above) is invalid (e.g., it contains something other than a non-negative integer), a cache SHOULD ignore the field. |
+| 62 | 5.2 | MUST | 待做（S4b-3b） | A proxy, whether or not it implements a cache, MUST pass cache directives through in forwarded messages, regardless of their significance to that application, since the directives might apply to all recipients along the request/response chain. |
+| 63 | 5.2.1 | MAY | 范围外：注册表与编辑性条款 | They are advisory; caches MAY implement them, but are not required to. |
+| 64 | 5.2.1.1 | MUST NOT | 待做（S4b-3b） | A sender MUST NOT generate the quoted-string form. |
+| 65 | 5.2.1.2 | MUST NOT | 待做（S4b-3b） | A sender MUST NOT generate the quoted-string form. |
+| 66 | 5.2.1.3 | MUST NOT | 待做（S4b-3b） | A sender MUST NOT generate the quoted-string form. |
+| 67 | 5.2.1.5 | MUST NOT | 已形式化 | The no-store request directive indicates that a cache MUST NOT store any part of either this request or any response to it. |
+| 68 | 5.2.1.5 | MUST NOT | 范围外：存储介质 | This directive applies to both private and shared caches. "MUST NOT store" in this context means that the cache MUST NOT intentionally store the information in non-volatile storage and MUST make a best-effort attempt to remove the information from volatile storage as promptly as possible after forwarding it. |
+| 69 | 5.2.1.7 | SHOULD | 已形式化 | Caches that honor this request directive SHOULD, upon receiving it, respond with either a stored response consistent with the other constraints of the request or a 504 (Gateway Timeout) status code. |
+| 70 | 5.2.2 | MUST | 已形式化 | A cache MUST obey the Cache-Control directives defined in this section. |
+| 71 | 5.2.2.1 | MUST NOT | 待做（S4b-3b） | A sender MUST NOT generate the quoted-string form. |
+| 72 | 5.2.2.2 | MUST NOT | 已形式化 | The must-revalidate response directive indicates that once the response has become stale, a cache MUST NOT reuse that response to satisfy another request until it has been successfully validated by the origin, as defined by . |
+| 73 | 5.2.2.2 | MUST NOT | 已形式化 | In all circumstances, a cache MUST NOT ignore the must-revalidate directive; in particular, if a cache is disconnected, the cache MUST generate an error response rather than reuse the stale response. |
+| 74 | 5.2.2.2 | SHOULD | 已形式化 | The generated status code SHOULD be 504 (Gateway Timeout) unless another error status code is more applicable. |
+| 75 | 5.2.2.3 | SHOULD | 待做（S4b-3b） | A response that contains the must-understand directive SHOULD also contain the no-store directive. |
+| 76 | 5.2.2.3 | SHOULD | 待做（S4b-3b） | When a cache that implements the must-understand directive receives a response that includes it, the cache SHOULD ignore the no-store directive if it understands and implements the status code's caching requirements. |
+| 77 | 5.2.2.4 | MUST NOT | 已形式化 | The no-cache response directive, in its unqualified form (without an argument), indicates that the response MUST NOT be used to satisfy any other request without forwarding it for validation and receiving a successful response; see . |
+| 78 | 5.2.2.4 | MAY | 有意近似（S4b-3 收紧） | The qualified form of the no-cache response directive, with an argument that lists one or more field names, indicates that a cache MAY use the response to satisfy a subsequent request, subject to any other restrictions on caching, if the listed header fields are excluded from the subsequent response or the subsequent response has been successfully revalidated with the origin server (updating or removing those fields). |
+| 79 | 5.2.2.4 | SHOULD NOT | 待做（S4b-3b） | A sender SHOULD NOT generate the token form (even if quoting appears not to be needed for single-entry lists). |
+| 80 | 5.2.2.5 | MUST NOT | 已形式化 | The no-store response directive indicates that a cache MUST NOT store any part of either the immediate request or the response and MUST NOT use the response to satisfy any other request. |
+| 81 | 5.2.2.5 | MUST NOT | 范围外：存储介质 | This directive applies to both private and shared caches. "MUST NOT store" in this context means that the cache MUST NOT intentionally store the information in non-volatile storage and MUST make a best-effort attempt to remove the information from volatile storage as promptly as possible after forwarding it. |
+| 82 | 5.2.2.6 | MUST NOT | 范围外：内容变换 | The no-transform response directive indicates that an intermediary (regardless of whether it implements a cache) MUST NOT transform the content, as defined in . |
+| 83 | 5.2.2.7 | MUST NOT | 已形式化 | The unqualified private response directive indicates that a shared cache MUST NOT store the response (i.e., the response is intended for a single user). |
+| 84 | 5.2.2.7 | MAY | 已形式化 | It also indicates that a private cache MAY store the response, subject to the constraints defined in , even if the response would not otherwise be heuristically cacheable by a private cache. |
+| 85 | 5.2.2.7 | MUST NOT | 有意近似（S4b-3 收紧） | If a qualified private response directive is present, with an argument that lists one or more field names, then only the listed header fields are limited to a single user: a shared cache MUST NOT store the listed header fields if they are present in the original response but MAY store the remainder of the response message without those header fields, subject the constraints defined in . |
+| 86 | 5.2.2.7 | SHOULD NOT | 待做（S4b-3b） | A sender SHOULD NOT generate the token form (even if quoting appears not to be needed for single-entry lists). |
+| 87 | 5.2.2.8 | MUST NOT | 已形式化 | The proxy-revalidate response directive indicates that once the response has become stale, a shared cache MUST NOT reuse that response to satisfy another request until it has been successfully validated by the origin, as defined by . |
+| 88 | 5.2.2.9 | MAY | 已形式化 | The public response directive indicates that a cache MAY store the response even if it would otherwise be prohibited, subject to the constraints defined in . |
+| 89 | 5.2.2.10 | MUST NOT | 已形式化 | A shared cache MUST NOT reuse a stale response with s-maxage to satisfy another request until it has been successfully validated by the origin, as defined by . |
+| 90 | 5.2.2.10 | MUST NOT | 待做（S4b-3b） | A sender MUST NOT generate the quoted-string form. |
+| 91 | 5.2.3 | MUST | 已形式化 | A cache MUST ignore unrecognized cache directives. |
+| 92 | 5.2.4 | MUST | 范围外：注册表与编辑性条款 | A registration MUST include the following fields: |
+| 93 | 5.3 | MUST | 已形式化 | A cache recipient MUST interpret invalid date formats, especially the value "0", as representing a time in the past (i.e., "already expired"). |
+| 94 | 5.3 | MUST | 已形式化 | If a response includes a Cache-Control header field with the max-age directive (), a recipient MUST ignore the Expires header field. |
+| 95 | 5.3 | MUST | 已形式化 | Likewise, if a response includes the s-maxage directive (), a shared cache recipient MUST ignore the Expires header field. |
+| 96 | 5.3 | MUST NOT | 待做（S4b-3b） | An origin server without a clock () MUST NOT generate an Expires header field unless its value represents a fixed time in the past (always expired) or its value has been associated with the resource by a system with a clock. |

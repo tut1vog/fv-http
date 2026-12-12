@@ -456,6 +456,94 @@ let () =
   Printf.printf "%d/%d range cases passed\n" (!n - !fails) !n;
   if !fails > 0 then exit 1
 
+let () =
+  let fails = ref 0 and n = ref 0 in
+  let check name got expected =
+    incr n; if got <> expected then (incr fails; Printf.printf "FAIL %s: got %s expected %s\n" name got expected) in
+  let z = Z.of_int and fl l = List.map (fun (a, b) -> (explode a, explode b)) l in
+  let t0 = Z.of_string "784111777" and date = "Sun, 06 Nov 1994 08:49:37 GMT" in
+  let cfg ?(shared = false) ?(disc = false) ?(clock = true) () =
+    { k_shared = shared; k_clock = clock; k_disconnected = disc; k_serve_stale = false;
+      k_year = z 2026; k_heur = z 77; k_range = false } in
+  let st ?(m = "GET") ?(req = []) ?(status = 200) resp =
+    { s_req_method = explode m; s_req = fl req; s_status = z status; s_resp = fl (("Date", date) :: resp);
+      s_req_time = t0; s_resp_time = t0 } in
+  let use c dt m q s = match reuse c (Z.add t0 (z dt)) (explode m) (fl q) s with
+    | CServe -> "serve" | CValidate -> "validate" | CForward -> "forward" | CGateway -> "504" in
+  let ma = st ["Cache-Control", "max-age=60"] in
+  check "reuse-fresh" (use (cfg ()) 10 "GET" [] ma) "serve";
+  check "reuse-head-from-get" (use (cfg ()) 10 "HEAD" [] ma) "serve";
+  check "reuse-stale" (use (cfg ()) 100 "GET" [] ma) "validate";
+  check "reuse-stale-disconnected" (use (cfg ~disc:true ()) 100 "GET" [] ma) "serve";
+  check "reuse-must-revalidate-disconnected"
+    (use (cfg ~disc:true ()) 100 "GET" [] (st ["Cache-Control", "max-age=60, must-revalidate"])) "504";
+  check "reuse-max-stale" (use (cfg ()) 100 "GET" ["Cache-Control", "max-stale"] ma) "serve";
+  check "reuse-max-stale-short" (use (cfg ()) 100 "GET" ["Cache-Control", "max-stale=10"] ma) "validate";
+  check "reuse-max-stale-enough" (use (cfg ()) 100 "GET" ["Cache-Control", "max-stale=40"] ma) "serve";
+  check "reuse-req-max-age" (use (cfg ()) 10 "GET" ["Cache-Control", "max-age=5"] ma) "validate";
+  check "reuse-min-fresh" (use (cfg ()) 10 "GET" ["Cache-Control", "min-fresh=55"] ma) "validate";
+  check "reuse-resp-no-cache" (use (cfg ()) 10 "GET" [] (st ["Cache-Control", "no-cache, max-age=60"])) "validate";
+  check "reuse-req-no-cache" (use (cfg ()) 10 "GET" ["Cache-Control", "no-cache"] ma) "validate";
+  check "reuse-no-clock" (use (cfg ~clock:false ()) 10 "GET" [] ma) "validate";
+  check "reuse-post" (use (cfg ()) 10 "POST" [] ma) "forward";
+  check "reuse-only-if-cached-miss" (use (cfg ()) 10 "POST" ["Cache-Control", "only-if-cached"] ma) "504";
+  check "reuse-vary-star" (use (cfg ()) 10 "GET" [] (st ["Cache-Control", "max-age=60"; "Vary", "*"])) "forward";
+  let va = st ~req:["Accept-Encoding", "gzip"] ["Cache-Control", "max-age=60"; "Vary", "accept-encoding"] in
+  check "reuse-vary-match" (use (cfg ()) 10 "GET" ["Accept-Encoding", " gzip "] va) "serve";
+  check "reuse-vary-miss" (use (cfg ()) 10 "GET" ["Accept-Encoding", "br"] va) "forward";
+  check "reuse-age-field" (use (cfg ()) 20 "GET" [] (st ["Cache-Control", "max-age=60"; "Age", "50"])) "validate";
+  check "reuse-shared-s-maxage-stale"
+    (use (cfg ~shared:true ~disc:true ()) 100 "GET" [] (st ["Cache-Control", "s-maxage=60"])) "504";
+  let life c s = Z.to_string (lifetime c s) in
+  check "life-max-age" (life (cfg ()) ma) "60";
+  check "life-expires" (life (cfg ()) (st ["Expires", "Sun, 06 Nov 1994 08:51:17 GMT"])) "100";
+  check "life-max-age-over-expires"
+    (life (cfg ()) (st ["Expires", "Sun, 06 Nov 1994 08:51:17 GMT"; "Cache-Control", "max-age=60"])) "60";
+  check "life-expires-zero" (life (cfg ()) (st ["Expires", "0"])) "0";
+  check "life-s-maxage-shared" (life (cfg ~shared:true ()) (st ["Cache-Control", "max-age=60, s-maxage=5"])) "5";
+  check "life-s-maxage-private" (life (cfg ()) (st ["Cache-Control", "max-age=60, s-maxage=5"])) "60";
+  check "life-heuristic-200" (life (cfg ()) (st [])) "77";
+  check "life-heuristic-302" (life (cfg ()) (st ~status:302 [])) "0";
+  check "life-heuristic-302-public" (life (cfg ()) (st ~status:302 ["Cache-Control", "public"])) "77";
+  check "life-quoted" (life (cfg ()) (st ["Cache-Control", "max-age=\"60\""])) "60";
+  check "life-case" (life (cfg ()) (st ["CACHE-CONTROL", "Max-Age=60"])) "60";
+  check "life-unknown-first" (life (cfg ()) (st ["Cache-Control", "foo=\"a,b\", max-age=5"])) "5";
+  check "life-first-wins" (life (cfg ()) (st ["Cache-Control", "max-age=5"; "Cache-Control", "max-age=9"])) "5";
+  check "life-invalid-arg" (life (cfg ()) (st ["Cache-Control", "max-age=abc"])) "0";
+  check "life-huge" (life (cfg ()) (st ["Cache-Control", "max-age=99999999999999999999"])) "2147483648";
+  let age dt s = Z.to_string (current_age (cfg ()) (Z.add t0 (z dt)) s) in
+  check "age-list-first" (age 0 (st ["Age", "30, 40"])) "30";
+  check "age-invalid" (age 5 (st ["Age", "x"])) "5";
+  let store ?(shared = false) ?(range = false) m status q fs =
+    string_of_bool (may_store { (cfg ~shared ()) with k_range = range } (explode m) (z status) (fl q) (fl fs)) in
+  check "store-basic" (store "GET" 200 [] []) "true";
+  check "store-302-no-grounds" (store "GET" 302 [] []) "false";
+  check "store-302-max-age" (store "GET" 302 [] ["Cache-Control", "max-age=1"]) "true";
+  check "store-no-store" (store "GET" 200 [] ["Cache-Control", "No-Store"]) "false";
+  check "store-req-no-store" (store "GET" 200 ["Cache-Control", "no-store"] []) "false";
+  check "store-private-shared" (store ~shared:true "GET" 200 [] ["Cache-Control", "private"]) "false";
+  check "store-private-private" (store "GET" 302 [] ["Cache-Control", "private"]) "true";
+  check "store-auth-shared" (store ~shared:true "GET" 200 ["Authorization", "x"] []) "false";
+  check "store-auth-public" (store ~shared:true "GET" 200 ["Authorization", "x"] ["Cache-Control", "public"]) "true";
+  check "store-auth-private-cache" (store "GET" 200 ["Authorization", "x"] []) "true";
+  check "store-206-no-range" (store "GET" 206 [] []) "false";
+  check "store-206-range" (store ~range:true "GET" 206 [] []) "true";
+  check "store-1xx" (store "GET" 103 [] ["Cache-Control", "max-age=1"]) "false";
+  check "store-post" (store "POST" 200 [] ["Cache-Control", "max-age=1"]) "false";
+  let sf = serve_fields (cfg ()) (Z.add t0 (z 7)) (st ["Age", "3"; "X", "y"]) in
+  check "serve-age" (String.concat ";" (List.map (fun (a, b) -> implode a ^ ":" ^ implode b) sf))
+    ("Date:" ^ date ^ ";X:y;Age:10");
+  let up = update_fields (fl ["ETag", "\"a\""; "X", "1"; "Y", "2"]) (fl ["etag", "\"b\""; "Z", "3"]) in
+  check "update-304" (String.concat ";" (List.map (fun (a, b) -> implode a ^ ":" ^ implode b) up))
+    "etag:\"b\";Z:3;X:1;Y:2";
+  let inv m s = string_of_bool (invalidates (explode m) (z s)) in
+  check "inv-post-201" (inv "POST" 201) "true";
+  check "inv-post-500" (inv "POST" 500) "false";
+  check "inv-delete-303" (inv "DELETE" 303) "true";
+  check "inv-get" (inv "GET" 200) "false";
+  Printf.printf "%d/%d cache cases passed\n" (!n - !fails) !n;
+  if !fails > 0 then exit 1
+
 let client_cases = [
   "client-host-matches", "GET http://a/ HTTP/1.1\r\nHost: a\r\n\r\n", true;
   "client-host-mismatch", "GET http://a/ HTTP/1.1\r\nHost: b\r\n\r\n", false;
