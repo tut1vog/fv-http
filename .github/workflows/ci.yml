@@ -14,3 +14,9 @@ jobs:
         run: nix develop --command dune test --force
       - name: No Admitted, no axioms
         run: nix develop --command scripts/check-assumptions.sh
+      - name: Spec validation (ABNF equivalence, RFC examples, grammar-based generation)
+        run: |
+          nix develop --command ./_build/default/validation/abnf/dump.exe > /tmp/hand.tsv
+          python3 validation/abnf/abnf_check.py /tmp/hand.tsv --selftest > /dev/null
+          python3 validation/examples/examples.py _build/default/validation/gen/oracle.exe > /dev/null
+          python3 validation/gen/gen.py _build/default/validation/gen/oracle.exe --n 300 --seed 1

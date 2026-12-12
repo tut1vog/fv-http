@@ -1,0 +1,5 @@
+3000 requests (seed 7): 2820 agree
+- lean-narrower: CONNECT port 0 or > 65535 (spec too wide: V2): 28; shortest witness b'CONNECT 251.255.60.5:0 HTTP/1.1\r\nhost: 130.12.8.251\r\n\r\n' — Lean: OK reject / REJECT; spec strict accepts
+- lean-narrower: CONNECT target with an empty host (spec too wide, optional: V13): 21; shortest witness b'CONNECT :29 HTTP/1.1\r\nhost:y: \r\n\r\n' — Lean: OK reject / REJECT; spec strict accepts
+- lean-narrower: Host with an empty uri-host and a port (RFC 9112 §3.3 lets a server reject; Allowed does not: V5): 124; shortest witness b'! / HTTP/1.0\r\nl:\xff\t\xf7\xff\r\nHost::\r\n\r\n' — Lean: OK reject / REJECT; spec strict accepts
+- lean-wider: authority-/asterisk-form with another method (implementation deviation: no form/method binding): 7; shortest witness b'OPTION * HTTP/1.1\r\nHost:%fB:79\r\n\r\n' — Lean accepts; spec lenient: REJECT 400

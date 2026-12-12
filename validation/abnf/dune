@@ -1,0 +1,9 @@
+(rocq.extraction
+ (prelude GrammarDump)
+ (extracted_modules Grammar_dump)
+ (theories FvHttp Stdlib))
+
+(executable
+ (name dump)
+ (modules grammar_dump dump)
+ (flags (:standard -w -a)))
