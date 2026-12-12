@@ -134,6 +134,7 @@ let cases = [
   "target-empty-host", l, "GET http:///p HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
   "target-authority-get", l, "GET 192.0.2.1:443 HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
   "target-asterisk-get", l, "GET * HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-connect-no-port", l, "CONNECT a.example: HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
   "target-connect-origin", l, "CONNECT / HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
   "target-other-scheme", s, "GET ftp://x/ HTTP/1.1\r\nHost: a\r\n\r\n",
     "ACCEPT GET ftp://x/ 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
