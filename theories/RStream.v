@@ -34,13 +34,24 @@ Inductive rstop :=
 | RSReject                 (** an invalid or incomplete response *)
 | RSWait.                  (** waiting for more input *)
 
-(** [ms] lists the methods of the outstanding requests, oldest first. *)
-Fixpoint rstream (rp : RProfile) (eof : bool) (ms : list bytes) (x : bytes)
+(** RFC 9112 §9.2: data received between responses "MUST NOT" be taken
+    as a response "unless the data consists only of one or more CRLF
+    (which can be discarded per Section 2.2)". *)
+Fixpoint drop_crlf (x : bytes) : bytes :=
+  match x with
+  | b1 :: ((b2 :: r) as t) => if byte_eqb b1 CR && byte_eqb b2 LF then drop_crlf r else x
+  | _ => x
+  end.
+
+(** [ms] lists the outstanding requests, oldest first: each one's method
+    and whether it offered Upgrade (a 101 to a request that did not is
+    ignored, see [interim_up]). *)
+Fixpoint rstream (rp : RProfile) (eof : bool) (ms : list (bytes * bool)) (x : bytes)
   : list (list response) * rstop :=
   match ms with
   | [] => ([], RSExtra x)
-  | m :: ms' =>
-      match spec_exchange rp eof m x with
+  | (m, up) :: ms' =>
+      match spec_exchange rp eof up m (drop_crlf x) with
       | Ok (rs, c) rest =>
           match c with
           | CKeep => let (l, s) := rstream rp eof ms' rest in (rs :: l, s)
@@ -76,24 +87,24 @@ Qed.
 
 (** Two profiles that both complete an exchange on the same bytes read the
     same responses and stop at the same byte. *)
-Lemma spec_exchange_unique p q eof m x rs1 c1 rest1 rs2 c2 rest2 :
-  spec_exchange p eof m x = Ok (rs1, c1) rest1 -> spec_exchange q eof m x = Ok (rs2, c2) rest2 ->
+Lemma spec_exchange_unique p q eof up m x rs1 c1 rest1 rs2 c2 rest2 :
+  spec_exchange p eof up m x = Ok (rs1, c1) rest1 -> spec_exchange q eof up m x = Ok (rs2, c2) rest2 ->
   xsim rs1 rs2 /\ rest1 = rest2.
 Proof.
-  intros E1 E2. apply exchange_exec_sound in E1, E2. exact (exchange_unique _ _ _ _ _ _ _ _ _ _ _ E1 E2).
+  intros E1 E2. apply exchange_exec_sound in E1, E2. exact (exchange_unique _ _ _ _ _ _ _ _ _ _ _ _ E1 E2).
 Qed.
 
 Theorem rstream_comparable p q eof ms x :
   xcomparable (fst (rstream p eof ms x)) (fst (rstream q eof ms x)).
 Proof.
-  revert x. induction ms as [|m ms IH]; intros x; simpl; [left; apply xprefix_nil|].
-  destruct (spec_exchange p eof m x) as [[rs1 c1] rest1| | |] eqn:Ep;
-    destruct (spec_exchange q eof m x) as [[rs2 c2] rest2| | |] eqn:Eq;
+  revert x. induction ms as [|[m up] ms IH]; intros x; simpl; [left; apply xprefix_nil|].
+  destruct (spec_exchange p eof up m (drop_crlf x)) as [[rs1 c1] rest1| | |] eqn:Ep;
+    destruct (spec_exchange q eof up m (drop_crlf x)) as [[rs2 c2] rest2| | |] eqn:Eq;
     try (destruct eof; simpl; first [left; apply xprefix_nil|right; apply xprefix_nil]);
     try (destruct c1; [destruct (rstream p eof ms rest1)|..]; simpl; right; apply xprefix_nil);
     try (destruct c2; [destruct (rstream q eof ms rest2)|..]; simpl; left; apply xprefix_nil);
     try (left; apply xprefix_nil); try (right; apply xprefix_nil).
-  destruct (spec_exchange_unique _ _ _ _ _ _ _ _ _ _ _ Ep Eq) as [Hs <-].
+  destruct (spec_exchange_unique _ _ _ _ _ _ _ _ _ _ _ _ Ep Eq) as [Hs <-].
   destruct c1, c2; simpl.
   - destruct (rstream p eof ms rest1) as [l1 s1] eqn:E1.
     destruct (rstream q eof ms rest1) as [l2 s2] eqn:E2. simpl.
@@ -112,8 +123,8 @@ Qed.
     waiting for it is never read as a response. *)
 Theorem rstream_bounded rp eof ms x : length (fst (rstream rp eof ms x)) <= length ms.
 Proof.
-  revert x. induction ms as [|m ms IH]; intros x; simpl; [lia|].
-  destruct (spec_exchange rp eof m x) as [[rs c] rest| | |]; [|simpl; lia|destruct eof; simpl; lia|destruct eof; simpl; lia].
+  revert x. induction ms as [|[m up] ms IH]; intros x; simpl; [lia|].
+  destruct (spec_exchange rp eof up m (drop_crlf x)) as [[rs c] rest| | |]; [|simpl; lia|destruct eof; simpl; lia|destruct eof; simpl; lia].
   destruct c; simpl; [|lia|lia].
   specialize (IH rest). destruct (rstream rp eof ms rest). simpl in *. lia.
 Qed.
