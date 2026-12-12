@@ -89,3 +89,126 @@ Proof.
     + eapply XC_last; eauto. eapply T_rfc; eauto.
     + eapply XC_chunk; eauto. exact I.
 Qed.
+
+(** ** Field lines
+
+    The decision point for a field section ([FieldSec] at a position):
+    which field lines count, what a value may contain, how a line may
+    end, and what is trimmed from a value.  [XFields dv p pos] reads a
+    field section without obs-fold and without whitespace-preceded lines;
+    with no deviation selected it is [Spec.Fields] for every profile that
+    does not use those two choices ([xfields_rfc_iff]). *)
+
+(** A byte that can appear in a field name at all: not a CTL, SP or DEL,
+    and not ":". *)
+Definition ctl_or_sp (b : byte) : bool := (bnat b <=? 32) || (bnat b =? 127).
+Definition name_byte (b : byte) : bool := negb (ctl_or_sp b) && negb (byte_eqb b COLON).
+
+(** "-", DIGIT, ALPHA: the bytes nginx's lowcase table maps to non-zero. *)
+Definition alnum_dash (b : byte) : bool :=
+  let n := bnat b in
+  (n =? 45) || ((48 <=? n) && (n <=? 57)) || ((65 <=? n) && (n <=? 90)) || ((97 <=? n) && (n <=? 122)).
+
+(** SP-only trimming. *)
+Fixpoint ltrim_sp (u : bytes) : bytes :=
+  match u with
+  | b :: u' => if byte_eqb b SP then ltrim_sp u' else u
+  | [] => []
+  end.
+Definition sp_trim (u : bytes) : bytes := rev (ltrim_sp (rev (ltrim_sp u))).
+
+(** A line ending in one or more CR before LF. *)
+Fixpoint drop_crs (u : bytes) : bytes :=
+  match u with
+  | b :: u' => if byte_eqb b CR then drop_crs u' else u
+  | [] => []
+  end.
+
+Definition next_line_crs (blf : bool) (x : bytes) : line_result :=
+  match split_lf x with
+  | None => LMore
+  | Some (raw, x') =>
+      match strip_cr raw with
+      | Some c => LOk (rev (drop_crs (rev c))) x'
+      | None => if blf then LOk raw x' else LBad
+      end
+  end.
+
+Record HeaderDev := mkHeaderDev {
+  ignore_bad_names : bool;
+    (** A line whose name has bytes outside "-", DIGIT, ALPHA (but no CTL,
+        SP, DEL or ":") is dropped instead of rejected.  For names that are
+        tokens this is the RFC's "ignore unrecognized fields"; for other
+        names the RFC requires a token, so the line is invalid. *)
+  value_ctl : bool;
+    (** A value may hold any byte but NUL, CR and LF; the RFC excludes the
+        other CTLs and DEL. *)
+  cr_run : bool;
+    (** A field line may end in CR CR ... LF. *)
+  trim_sp_only : bool
+    (** Only SP is trimmed around a value, so a leading or trailing HTAB
+        stays in it; the RFC trims OWS (SP and HTAB). *)
+}.
+
+Definition rfc_hdev : HeaderDev := mkHeaderDev false false false false.
+
+Definition xline (dv : HeaderDev) (blf : bool) (x : bytes) : line_result :=
+  if cr_run dv then next_line_crs blf x else next_line blf x.
+
+Definition name_ok (dv : HeaderDev) (n : bytes) : Prop :=
+  if ignore_bad_names dv then n <> [] /\ Forall (fun b => name_byte b = true) n
+  else matches field_name n.
+
+Definition name_kept (dv : HeaderDev) (n : bytes) : bool :=
+  if ignore_bad_names dv then forallb alnum_dash n else true.
+
+Definition value_ok (dv : HeaderDev) (r : bytes) : Prop :=
+  if value_ctl dv then Forall (fun b => b <> x00 /\ b <> CR /\ b <> LF) r
+  else matches field_line_rest r.
+
+Definition vtrim (dv : HeaderDev) (r : bytes) : bytes :=
+  if trim_sp_only dv then sp_trim r else trim r.
+
+Inductive XFields (dv : HeaderDev) (p : Profile) (pos : Pos) : bytes -> list field -> bytes -> Prop :=
+| XF_end x x' :
+    next_line (bare_lf p pos) x = LOk [] x' -> XFields dv p pos x [] x'
+| XF_line x x1 n r fs x' :
+    xline dv (bare_lf p pos) x = LOk (n ++ COLON :: r) x1 ->
+    name_ok dv n -> value_ok dv r -> XFields dv p pos x1 fs x' ->
+    XFields dv p pos x ((if name_kept dv n then [(n, vtrim dv r)] else []) ++ fs) x'.
+
+Lemma fields_xfields p pos cur first x fs x' :
+  unfold_obs_fold p pos = false -> consume_ws_lines p = false ->
+  Fields p pos cur first x fs x' ->
+  exists o fs', flush cur = Some o /\ fs = o ++ fs' /\ XFields rfc_hdev p pos x fs' x'.
+Proof.
+  intros Hu Hc.
+  induction 1 as [cur first x x' o E Hfl | cur first x x1 n r o fs x' E Hn Hfl _ IH
+                 | x x1 b c fs x' Hws _ _ _ _ | first x x1 n r b c fs x' Hob _ _ _ _].
+  - exists o, []. split; [exact Hfl|split; [rewrite app_nil_r; reflexivity|apply XF_end; exact E]].
+  - destruct IH as (o2 & fs2 & Hfl2 & -> & HX). simpl in Hfl2.
+    destruct (matchb field_line_rest r) eqn:M; [|discriminate]. injection Hfl2 as <-.
+    exists o, ([(n, trim r)] ++ fs2). split; [exact Hfl|split; [reflexivity|]].
+    apply (XF_line rfc_hdev p pos x x1 n r fs2 x'); [exact E|exact Hn|apply matchb_spec; exact M|exact HX].
+  - congruence.
+  - congruence.
+Qed.
+
+Lemma xfields_fields p pos x fs x' : XFields rfc_hdev p pos x fs x' ->
+  forall cur first o, flush cur = Some o -> Fields p pos cur first x (o ++ fs) x'.
+Proof.
+  induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ IH]; intros cur first o Hfl.
+  - rewrite app_nil_r. eapply F_end; eauto.
+  - eapply F_field; [exact E|exact Hn|exact Hfl|]. apply IH.
+    simpl. unfold value_ok in Hv. simpl in Hv. apply matchb_spec in Hv. rewrite Hv. reflexivity.
+Qed.
+
+Theorem xfields_rfc_iff p pos x fs x' :
+  unfold_obs_fold p pos = false -> consume_ws_lines p = false ->
+  XFields rfc_hdev p pos x fs x' <-> Fields p pos None true x fs x'.
+Proof.
+  intros Hu Hc. split.
+  - intros H. exact (xfields_fields _ _ _ _ _ H None true [] eq_refl).
+  - intros H. destruct (fields_xfields _ _ _ _ _ _ _ Hu Hc H) as (o & fs' & Hfl & -> & HX).
+    simpl in Hfl. injection Hfl as <-. exact HX.
+Qed.
