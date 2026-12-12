@@ -97,6 +97,10 @@ m_rows = {
  # S4d: the client sender model (Client.v); later keys win.
  12: X('协议降级的触发条件属于部署选择'), 13: X('协议降级的触发条件属于部署选择'),
  21: F, 48: F, 89: F, 90: F, 91: F, 99: F, 103: F, 117: F,
+ # S4e: last hop and close agreement (LastHop.v, RSer.rser_roundtrip, Client.pipeline_roundtrip).
+ 34: F, 102: F, 97: F, 98: F, 116: F, 119: F, 121: F,
+ 92: X('超时与取消时是否先回错误属于实现策略，不改变报文边界'),
+ 108: X('中间方的转发调度策略'), 109: X('中间方的重试策略'),
 }
 def m_default(sec):
     top = sec.split('.')[0]
