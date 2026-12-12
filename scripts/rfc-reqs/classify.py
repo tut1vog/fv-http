@@ -107,6 +107,8 @@ m_rows = {
  97: T('S4 发送方'), 98: T('S4 发送方'), 116: T('S4 发送方'), 119: T('S4 发送方'),
  121: T('S4 发送方'), 122: T('S4 发送方'), 123: T('S4 发送方'), 99: T('S4 发送方'),
  24: T('S4 发送方'), 26: T('S4 发送方'),
+ # SenderRules.v: client_prep, client_may_send, serve, request_target.
+ 97: F, 98: F, 99: F, 116: F, 119: F, 121: F, 122: F, 123: F, 24: F, 26: F,
 }
 def m_default(sec):
     top = sec.split('.')[0]
@@ -253,6 +255,8 @@ s_rows = {
  # Content-Length is not forwarded (RSer.cl_fwd_ok); Upgrade needs the
  # connection option (Client.client_ok).
  93: F, 94: F, 119: F, 135: F, 136: F, 142: F,
+ # SenderRules.v: join_list, quote_string/quote_comment, host_first, ua_cl.
+ 42: F, 52: F, 53: F, 79: F, 134: F,
 }
 
 def by_prefix(mp, sec):
