@@ -84,6 +84,25 @@ let cases = [
   "chunk-ext-bws", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3 ; a = b\r\nabc\r\n0\r\n\r\n",
     "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked] body=\"abc\" tr=[] rest=\"\" close=false";
   "chunked-incomplete", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nab", "MORE";
+  (* request-target forms (RFC 9112 §3.2 over RFC 3986) *)
+  "target-origin-query", s, "GET /a/b%20c?x=1&y=/z? HTTP/1.1\r\nHost: a\r\n\r\n",
+    "ACCEPT GET /a/b%20c?x=1&y=/z? 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "target-absolute", s, "GET http://u:p@a.example:8080/p?q HTTP/1.1\r\nHost: a\r\n\r\n",
+    "ACCEPT GET http://u:p@a.example:8080/p?q 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "target-absolute-ipv6", s, "GET http://[2001:db8::1]:80/ HTTP/1.1\r\nHost: a\r\n\r\n",
+    "ACCEPT GET http://[2001:db8::1]:80/ 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "target-authority", s, "CONNECT a.example:443 HTTP/1.1\r\nHost: a.example:443\r\n\r\n",
+    "ACCEPT CONNECT a.example:443 1.1 [Host=a.example:443] body=\"\" tr=[] rest=\"\" close=false";
+  "target-authority-ipv4", s, "CONNECT 192.0.2.1:443 HTTP/1.1\r\nHost: a\r\n\r\n",
+    "ACCEPT CONNECT 192.0.2.1:443 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "target-asterisk", s, "OPTIONS * HTTP/1.1\r\nHost: a\r\n\r\n",
+    "ACCEPT OPTIONS * 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
+  "target-bare-digit", l, "GET 1 HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-bare-word", l, "GET a HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-fragment", l, "GET /a#f HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-bad-pct", l, "GET /%zz HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-bad-ipv6", l, "GET http://[2001:db8:::1]/ HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  "target-backslash", l, "GET /a\\b HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
   (* line endings and leniencies *)
   "bare-lf-strict", s, "GET / HTTP/1.1\nHost: a\n\n", "REJECT 400";
   "bare-lf-lenient", with_ ~bare_lf:true (), "GET / HTTP/1.1\nHost: a\r\n\n",
