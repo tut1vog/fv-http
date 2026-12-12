@@ -354,39 +354,54 @@ REFINES = {
 def show(w):
     return 'ε' if w == b'' else repr(w)[1:]
 
-def mutate(r):
-    """Drops one octet from the first character set of [r] that has more
-    than one, or deletes the first one-octet set: a small change that a
-    working comparison must notice."""
+def canon(r):
+    """A string for [r] that does not depend on hash order."""
+    t = r[0]
+    if t in ('e', '0'): return t
+    if t == 'c': return f'c{r[1]:x}'
+    if t == 's': return f's({canon(r[1])},{canon(r[2])})'
+    if t == 'a': return 'a(' + ','.join(sorted(canon(x) for x in r[1])) + ')'
+    return f'*({canon(r[1])})'
+
+def mutants(r):
+    """Every rule obtained from [r] by dropping one octet from one
+    character set (or deleting a one-octet set): small changes that a
+    working comparison must notice, unless the change is absorbed by an
+    overlapping alternative."""
     t = r[0]
     if t == 'c':
         m = r[1]
-        return CH(m & (m - 1)) if m & (m - 1) else EPS
-    if t == 's':
-        x = mutate(r[1]); return SEQ(x, r[2]) if x is not None else None
-    if t == 'a':
-        for x in sorted(r[1], key=repr):
-            y = mutate(x)
-            if y is not None and y != x: return ALT(y, *(z for z in r[1] if z != x))
-        return None
-    if t == '*':
-        x = mutate(r[1]); return STAR(x) if x is not None else None
-    return None
+        if m & (m - 1) == 0: yield EPS; return
+        lowest = m & -m
+        highest = 1 << (m.bit_length() - 1)
+        yield CH(m & ~lowest); yield CH(m & ~highest)
+    elif t == 's':
+        for x in mutants(r[1]): yield SEQ(x, r[2])
+        for y in mutants(r[2]): yield SEQ(r[1], y)
+    elif t == 'a':
+        xs = sorted(r[1], key=canon)
+        for i, x in enumerate(xs):
+            for y in mutants(x): yield ALT(y, *(xs[:i] + xs[i + 1:]))
+    elif t == '*':
+        for x in mutants(r[1]): yield STAR(x)
 
-def selftest(hand):
+def selftest(hand, tries=2000):
     missed = []
     for n, h in hand.items():
-        m = mutate(h)
-        if m is None: continue
-        a, b = compare(h, m)
-        if a is None and b is None: missed.append(n)
-    print(f'self-test: {len(hand) - len(missed)}/{len(hand)} mutants told apart; equal-language mutants: {missed}', file=sys.stderr)
+        for k, m in enumerate(mutants(h)):
+            if k >= tries: missed.append(n); break
+            a, b = compare(h, m)
+            if a is not None or b is not None: break
+        else:
+            missed.append(n)
+    print(f'self-test: {len(hand) - len(missed)}/{len(hand)} rules told apart from a mutant; not: {missed}', file=sys.stderr)
+    return missed
 
 def main():
     hand = {}
     for line in open(sys.argv[1]):
         n, s = line.rstrip('\n').split('\t'); hand[n] = from_sexp(s)
-    if '--selftest' in sys.argv: selftest(hand)
+    if '--selftest' in sys.argv and selftest(hand): sys.exit(1)
     g = load_rfc()
     rows = []; bad = 0
     mapped = {m[0] for m in MAPPING}

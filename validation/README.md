@@ -4,7 +4,7 @@
 
 | 方法 | 目录 | 做什么 | 结果 |
 | --- | --- | --- | --- |
-| (a) ABNF 逐条比对 | `abnf/` | 从 RFC 源文件机械抽出 Collected ABNF（`fetch.sh`、`extract_abnf.py`），把 `Grammar.v`/`Response.v` 里抽取出的 `rule` 项（`GrammarDump.v` → `dump.exe`）与同名 RFC 规则做**语言等价判定**（Brzozowski 导数 + 对偶 BFS，给出最短反例；与 `Abnf.matchb` 不共享代码）。`--selftest` 对每条规则做一次变异，确认比较器能分辨 | `results/abnf.md` |
+| (a) ABNF 逐条比对 | `abnf/` | 从 RFC 源文件机械抽出 Collected ABNF（`fetch.sh`、`extract_abnf.py`），把 `Grammar.v`/`Response.v` 里抽取出的 `rule` 项（`GrammarDump.v` → `dump.exe`）与同名 RFC 规则做**语言等价判定**（Brzozowski 导数 + 对偶 BFS，给出最短反例；与 `Abnf.matchb` 不共享代码）。`--selftest` 对每条规则逐个尝试单字节变异，确认比较器能分辨出至少一个 | `results/abnf.md` |
 | (a') 按文法生成报文 | `gen/gen.py` | 从 RFC 文法随机生成请求、响应、chunked 内容，要求 `spec strict` 接受且读出相同内容（查“过窄”）；再做单字节变异，若 strict 接受了 RFC 文法之外的头部或 chunked 内容就报告（查“过宽”）。`--lenient` 是对 harness 本身的检查：lenient profile 必须被报成过宽 | `results/gen.md` |
 | (b) RFC 示例回归 | `examples/` | RFC 9110/9111/9112 的全部 72 个 `http-message` 示例（`rfc-examples.json`，由 `examples.py --extract` 生成），逐个跑抽取出的解析器，日期和实体标签另用独立实现（Python datetime、RFC 9110 §8.8.3 文法）对照 | `results/examples.md` |
 | (c) 独立对抗式评审 | — | 两个评审者只读 RFC 原文和**去掉注释的** `.v` 文件（不读 docs、README、设计稿），分请求方向、响应方向列出不一致，见证用 oracle 复核 | `docs/validation.md` |

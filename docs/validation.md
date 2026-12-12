@@ -1,6 +1,6 @@
 # 规约验证报告（第一轮：S1 请求方向、S2 响应方向、S3 连接管理）
 
-目标是检查 Rocq 规约有没有如实说出 RFC 的意思，而不是找实现的 bug。用了五种互相独立的方法，工具和原始结果在 `validation/`（说明见 `validation/README.md`）。本轮基于 main `e233665`。
+目标是检查 Rocq 规约有没有如实说出 RFC 的意思，而不是找实现的 bug。用了五种互相独立的方法，工具和原始结果在 `validation/`（说明见 `validation/README.md`）。本轮的生成测试、评审和 Lean 对照基于 main `e233665`；ABNF 比对和 RFC 示例在 `b92aa8a`（S4、缓存合并之后）上重跑过，结果相同。
 
 ## 结论摘要
 
@@ -58,4 +58,4 @@
 ## 没做完的
 
 - HTTP Garden 的归档（`~/fv-workspace/garden-archive`）在设备上，这一轮没能接上设备，留到下一轮。M2 已有的 Garden 差分结果见 `docs/differential.md`。
-- S4（发送方、中间方）和缓存部分还在写，这一轮只做了需求表审计。每补完一块，就把对应文件加进 `GrammarDump.v`、`gen.py` 和评审范围。
+- S4（发送方、中间方）和缓存部分已在 #43–#47 合并，这一轮只做了需求表审计（且审计早于 #43–#47）。下一轮把 Conditional、Range、Cache、Origin、Sender 等加进 `GrammarDump.v`、`gen.py`、评审与审计范围。
