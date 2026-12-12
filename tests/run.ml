@@ -373,6 +373,54 @@ let () =
   Printf.printf "%d/%d last-hop cases passed\n" (n - !fails) n;
   if !fails > 0 then exit 1
 
+let () =
+  let fails = ref 0 and n = ref 0 in
+  let check name got expected =
+    incr n; if got <> expected then (incr fails; Printf.printf "FAIL %s: got %s expected %s\n" name got expected) in
+  let d s = match http_date (Z.of_int 2026) (explode s) with Some t -> Z.to_string t | None -> "none" in
+  check "date-imf" (d "Sun, 06 Nov 1994 08:49:37 GMT") "784111777";
+  check "date-rfc850" (d "Sunday, 06-Nov-94 08:49:37 GMT") "784111777";
+  check "date-asctime" (d "Sun Nov  6 08:49:37 1994") "784111777";
+  check "date-rfc850-future" (d "Thursday, 01-Jan-70 00:00:00 GMT") (Z.to_string (Z.of_string "3155760000"));
+  check "date-trailing-sp" (d "Sun, 06 Nov 1994 08:49:37 GMT ") "none";
+  check "date-feb-31" (d "Sun, 31 Feb 1994 08:49:37 GMT") "none";
+  check "date-leap" (d "Thu, 29 Feb 2024 00:00:00 GMT") "1709164800";
+  let tags vs = match etag_list (List.map explode vs) with
+    | None -> "invalid" | Some None -> "*"
+    | Some (Some l) -> String.concat ";" (List.map (fun e -> (if e.weak then "W/" else "") ^ implode e.opaque) l) in
+  check "etag-list" (tags ["\"a\", W/\"b\""]) "a;W/b";
+  check "etag-star" (tags ["*"]) "*";
+  check "etag-comma-inside" (tags ["\"a,b\", \"c\""]) "a,b;c";
+  check "etag-backslash" (tags ["\"a\\\", \"c\""]) "a\\;c";
+  check "etag-two-lines" (tags ["\"a\""; "\"b\""]) "a;b";
+  check "etag-empty-elems" (tags [", \"a\" ,, "]) "a";
+  check "etag-unquoted" (tags ["a"]) "invalid";
+  let rep = { r_exists = true; r_etag = Some { weak = false; opaque = explode "x" }; r_lm = Some (Z.of_string "784111777") } in
+  let pre m fields = match precondition true true (Z.of_int 2026) (explode m)
+                             (List.map (fun (a, b) -> (explode a, explode b)) fields) rep with
+    | PProceed b -> if b then "proceed+range" else "proceed" | PNotModified -> "304" | PFailed -> "412" in
+  let date = "Sun, 06 Nov 1994 08:49:37 GMT" and earlier = "Sat, 05 Nov 1994 08:49:37 GMT" in
+  check "inm-match-get" (pre "GET" ["If-None-Match", "\"x\""]) "304";
+  check "inm-weak-match" (pre "GET" ["If-None-Match", "W/\"x\""]) "304";
+  check "inm-match-post" (pre "POST" ["If-None-Match", "\"x\""]) "412";
+  check "inm-star-put" (pre "PUT" ["If-None-Match", "*"]) "412";
+  check "im-weak-fails" (pre "PUT" ["If-Match", "W/\"x\""]) "412";
+  check "im-strong-ok" (pre "PUT" ["If-Match", "\"x\""]) "proceed";
+  check "ims-same-date" (pre "GET" ["If-Modified-Since", date]) "304";
+  check "ims-earlier" (pre "GET" ["If-Modified-Since", earlier]) "proceed";
+  check "ims-ignored-with-inm" (pre "GET" ["If-None-Match", "\"y\""; "If-Modified-Since", date]) "proceed";
+  check "ims-ignored-post" (pre "POST" ["If-Modified-Since", date]) "proceed";
+  check "ims-invalid-ignored" (pre "GET" ["If-Modified-Since", "yesterday"]) "proceed";
+  check "ius-earlier-fails" (pre "PUT" ["If-Unmodified-Since", earlier]) "412";
+  check "ius-ignored-with-im" (pre "PUT" ["If-Match", "\"x\""; "If-Unmodified-Since", earlier]) "proceed";
+  check "if-range-match" (pre "GET" ["Range", "bytes=0-1"; "If-Range", "\"x\""]) "proceed+range";
+  check "if-range-miss" (pre "GET" ["Range", "bytes=0-1"; "If-Range", "\"y\""]) "proceed";
+  check "if-range-weak" (pre "GET" ["Range", "bytes=0-1"; "If-Range", "W/\"x\""]) "proceed";
+  check "if-range-date" (pre "GET" ["Range", "bytes=0-1"; "If-Range", date]) "proceed+range";
+  check "options-ignored" (pre "OPTIONS" ["If-Match", "\"y\""]) "proceed";
+  Printf.printf "%d/%d conditional cases passed\n" (!n - !fails) !n;
+  if !fails > 0 then exit 1
+
 let client_cases = [
   "client-host-matches", "GET http://a/ HTTP/1.1\r\nHost: a\r\n\r\n", true;
   "client-host-mismatch", "GET http://a/ HTTP/1.1\r\nHost: b\r\n\r\n", false;
