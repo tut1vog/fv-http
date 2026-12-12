@@ -35,6 +35,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Server.v` | 服务器回什么：`server_ok`（若干 1xx 后一个最终响应；不给 HTTP/1.0 客户端发 1xx；101 只在请求带 Upgrade 时发且只切换到客户端提供的协议；426 带 Upgrade；带 Upgrade 就在 Connection 里列出 upgrade；Expect: 100-continue 加 Upgrade 时先 100 再 101；205 不带内容），`server_exchange_roundtrip`：任何客户端 profile 都把这些响应原样读回 |
 | `theories/Client.v` | 客户端发什么：`client_ok`（Host 等于目标的 authority；TE 不含 chunked 且在 Connection 里列出 TE；TRACE 不带内容；100-continue 只用于有内容的请求），`pipeline_roundtrip`：只有最后一个请求可以结束持久连接的流水线，被任何服务器 profile 按顺序原样读回；`fwd_end_to_end`：转发不改目标、内容和端到端字段的值与顺序 |
 | `theories/LastHop.v` | 最后一跳：absolute-form 转成 origin-form（`origin_target`，OPTIONS 且路径为空时用 "*"，`options_star`）；给 HTTP/1.0 客户端的响应加 Connection: close（`rfwd_client`、`no_persistence_with_http10`）；转发 101 时保留 Upgrade 并加 Connection: upgrade（`rfwd_up_keeps_upgrade`） |
+| `theories/Conditional.v` | 验证器与条件请求：三种 HTTP-date 格式（rfc850 两位年份按 50 年规则，`rfc850_year_window`）、实体标签列表（引号内可含逗号和反斜杠）与强/弱比较、按 RFC 9110 §13.2.2 顺序求值的 `eval_pre`（304/412/是否执行 Range），各条“必须忽略”规则都证成了“去掉该字段结果不变”的定理 |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
