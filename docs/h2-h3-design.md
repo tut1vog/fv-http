@@ -295,7 +295,7 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 2. ~~H2 的 W 层：帧解码 + CONTINUATION 拼接 + 流分组，证 §2 的两条定理~~，已完成：`theories/H2Wire.v`，见 §13。
 3. ~~H2 的 M 层：malformed 判定，决策点按 §8 落地~~，已完成：`theories/H2Msg.v`，见 §13。
 4. T 层：`serialize` 与 `TransAgree` 的组合已完成（`theories/H2Trans.v`，见 §13），候选见证 1 已判定为构造不出来；候选见证 2（CL 检查时机）还需要流式模型。
-5. H3 的 W、M 层，以及 §6.1、§6.4 的两条跨版本不对称结论。
+5. ~~H3 的 W、M 层，以及 §6.1、§6.4 的两条跨版本不对称结论~~，已完成：`theories/H3Wire.v`，见 §13。
 6. HPACK 解码器正确性（F 层），之后 QPACK。
 7. 局部性引理在新影响面标注下的重新陈述与证明。
 
@@ -340,6 +340,17 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 | `ex_cl_from_data_does_not_smuggle` | 同一个报文，改成按实收内容重算 CL（nginx 的做法），内容就留在请求里面 |
 
 两条判定因此写进 schema：候选见证 1 从「最像真歧义」降为「需要后端偏差」，这是一个负面结论，但它把风险范围收窄了；`BfClVerbatim` 用在没有 CL 的报文上归为偏差而不是 RFC 内取值，理由是翻译后的报文不再携带它收到的内容（RFC 9110 §7.6 的转发义务）。候选见证 2（CL 检查时机为流式）要等流式模型，还没判。
+
+**H3 的 W 层与跨版本结论**（`theories/H3Wire.v`）：QUIC 变长整数、帧序列、一条流上的报文（HEADERS + DATA* + 可选 trailer HEADERS，未知类型的帧一律忽略），M 层复用 `H2Msg`，再加一个 RFC 9114 的合规谓词。
+
+| 结果 | Rocq | 含义 |
+| --- | --- | --- |
+| 帧边界与决策点无关 | `h3_frames_reject_irrelevant`、`h3_front_profile_free` | 与 H2 同形：唯一的 W 层决策点（哪些帧类型在请求流上算错误）只能把接受变成连接错误 |
+| 一条流一个请求 | `h3_at_most_one_request` | §4.1 的 MUST 使 H3 前端根本产生不出请求序列，所以 H1 那边 `stream_comparable` 要回答的问题在 H3 不存在 |
+| 合规集严格更小 | `h3_conformance_stronger`、`h3_conformance_strictly_stronger` | 符合 RFC 9114 的报文层 profile 是符合 RFC 9113 的真子集 |
+| H2 的路由见证在 H3 不存在 | `h3_rejects_sp_path` 配 `h2_accepts_sp_path` | `:path = "/a /b"` 被每个 RFC 9114 合规 profile 拒绝，却被 RFC 9113 最弱读法（Go 的做法）接受 |
+
+最后一条是 §6.1、§6.4 两条不对称的可用形式：**同一个输入在 H2 里合规、在 H3 里 malformed**。而实现两版共用一个验证器（nginx 的 v3 验证器就是 v2 的），所以这不是纸面差别。
 
 这组定理把 §2 的断言变成了结论：**H2 里没有「这个报文在哪里结束」这个问题**，边界由长度前缀决定，W 层的两个决策点只能把接受变成拒绝。证明都很短，这正是与 H1 的 `Ambiguity.req_unique` 对照之处——H1 那条要靠单调性和 `spec` 的函数性，H2 这边是直接的。
 
