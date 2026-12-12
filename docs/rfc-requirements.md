@@ -8,22 +8,22 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 28 | 7 | 2 | 86 | 3 | 7 | 133 |
-| RFC 9110 | 37 | 3 | 0 | 217 | 7 | 148 | 412 |
+| RFC 9112 | 34 | 8 | 2 | 79 | 3 | 7 | 133 |
+| RFC 9110 | 40 | 3 | 0 | 210 | 7 | 152 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 65 | 10 | 2 | 399 | 10 | 156 | 642 |
+| 合计 | 74 | 11 | 2 | 385 | 10 | 160 | 642 |
 
-范围内（不含范围外与实现上限）共 476 条，已形式化 75 条，约 16%。
+范围内（不含范围外与实现上限）共 472 条，已形式化 85 条，约 18%。
 
 ## 按阶段的待做条目
 
 | 阶段 | 条目数 |
 | --- | --- |
 | S1 | 1 |
-| S2 | 38 |
-| S3 | 96 |
-| S4 | 61 |
-| S4b | 205 |
+| S2 | 23 |
+| S3 | 95 |
+| S4 | 62 |
+| S4b | 206 |
 
 ## RFC 9112
 
@@ -65,10 +65,10 @@
 | 33 | 3.2.4 | MUST | 已形式化 | When a client wishes to request OPTIONS for the server as a whole, as opposed to a specific named resource of that server, the client MUST send only "*" (%x2A) as the request-target. |
 | 34 | 3.2.4 | MUST | 待做（S4） | If a proxy receives an OPTIONS request with an absolute-form of request-target in which the URI has an empty path and no query component, then the last proxy on the request chain MUST send a request-target of "*" when it forwards the request to the indicated origin server. |
 | 35 | 3.3 | MAY | 范围外：服务器从连接上下文推断 authority 属于部署配置 | A server that can uniquely identify an authority from the request context MAY use that identity as a default without this risk. |
-| 36 | 4 | OPTIONAL | 待做（S2） | The first line of a response message is the status-line, consisting of the protocol version, a space (SP), the status code, and another space and ending with an OPTIONAL textual phrase describing the status code. |
+| 36 | 4 | OPTIONAL | 已形式化 | The first line of a response message is the status-line, consisting of the protocol version, a space (SP), the status code, and another space and ending with an OPTIONAL textual phrase describing the status code. |
 | 37 | 4 | MAY | 待做（S2） | Although the status-line grammar rule requires that each of the component elements be separated by a single SP octet, recipients MAY instead parse on whitespace-delimited word boundaries and, aside from the line terminator, treat any form of whitespace as the SP separator while ignoring preceding or trailing whitespace; such whitespace includes one or more of the following octets: |
-| 38 | 4 | SHOULD | 待做（S2） | A client SHOULD ignore the reason-phrase content because it is not a reliable channel for information (it might be translated for a given locale, overwritten by intermediaries, or discarded when the message is forwarded via other versions of HTTP). |
-| 39 | 4 | MUST | 待做（S2） | A server MUST send the space that separates the status-code from the reason-phrase even when the reason-phrase is absent (i.e., the status-line would end with the space). |
+| 38 | 4 | SHOULD | 已形式化 | A client SHOULD ignore the reason-phrase content because it is not a reliable channel for information (it might be translated for a given locale, overwritten by intermediaries, or discarded when the message is forwarded via other versions of HTTP). |
+| 39 | 4 | MUST | 生成侧（由严格文法体现） | A server MUST send the space that separates the status-code from the reason-phrase even when the reason-phrase is absent (i.e., the status-line would end with the space). |
 | 40 | 5.1 | MUST | 已形式化 | A server MUST reject, with a response status code of 400 (Bad Request), any received request message that contains whitespace between a header field name and colon. |
 | 41 | 5.1 | MUST | 待做（S4） | A proxy MUST remove any such whitespace from a response message before forwarding the message downstream. |
 | 42 | 5.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate a message that includes line folding (i.e., that has any field line value that contains a match to the obs-fold rule) unless the message is intended for packaging within the "message/http" media type. |
@@ -80,7 +80,7 @@
 | 48 | 6.1 | MUST | 生成侧（S4 发送方模型） | If any transfer coding other than chunked is applied to a request's content, the sender MUST apply chunked as the final transfer coding to ensure that the message is properly framed. |
 | 49 | 6.1 | MUST | 生成侧（S2 发送方模型） | If any transfer coding other than chunked is applied to a response's content, the sender MUST either apply chunked as the final transfer coding or terminate the message by closing the connection. |
 | 50 | 6.1 | MAY | 待做（S4） | Any recipient along the request/response chain MAY decode the received transfer coding(s) or apply additional transfer coding(s) to the message body, assuming that corresponding changes are made to the Transfer-Encoding field value. |
-| 51 | 6.1 | MAY | 待做（S2） | Transfer-Encoding MAY be sent in a response to a HEAD request or in a 304 (Not Modified) response () to a GET request, neither of which includes a message body, to indicate that the origin server would have applied a transfer coding to the message body if the request had been an unconditional GET. |
+| 51 | 6.1 | MAY | 已形式化 | Transfer-Encoding MAY be sent in a response to a HEAD request or in a 304 (Not Modified) response () to a GET request, neither of which includes a message body, to indicate that the origin server would have applied a transfer coding to the message body if the request had been an unconditional GET. |
 | 52 | 6.1 | MUST NOT | 待做（S2） | A server MUST NOT send a Transfer-Encoding header field in any response with a status code of 1xx (Informational) or 204 (No Content). |
 | 53 | 6.1 | MUST NOT | 待做（S2） | A server MUST NOT send a Transfer-Encoding header field in any 2xx (Successful) response to a CONNECT request (). |
 | 54 | 6.1 | SHOULD | 已形式化 | A server that receives a request message with a transfer coding it does not understand SHOULD respond with 501 (Not Implemented). |
@@ -90,14 +90,14 @@
 | 58 | 6.1 | MUST | 待做（S3） | Regardless, the server MUST close the connection after responding to such a request to avoid the potential attacks. |
 | 59 | 6.1 | MUST | 已形式化 | A server or client that receives an HTTP/1.0 message containing a Transfer-Encoding header field MUST treat the message as if the framing is faulty, even if a Content-Length is present, and close the connection after processing the message. |
 | 60 | 6.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT send a Content-Length header field in any message that contains a Transfer-Encoding header field. |
-| 61 | 6.3 | MUST | 待做（S2） | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in such a message. |
+| 61 | 6.3 | MUST | 已形式化 | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in such a message. |
 | 62 | 6.3 | MUST | 待做（S4） | An intermediary that chooses to forward the message MUST first remove the received Content-Length field and process the Transfer-Encoding (as described below) prior to forwarding the message downstream. |
 | 63 | 6.3 | MUST | 已形式化 | If a Transfer-Encoding header field is present in a request and the chunked transfer coding is not the final encoding, the message body length cannot be determined reliably; the server MUST respond with the 400 (Bad Request) status code and then close the connection. |
 | 64 | 6.3 | MUST | 已形式化 | If a message is received without Transfer-Encoding and with an invalid Content-Length header field, then the message framing is invalid and the recipient MUST treat it as an unrecoverable error, unless the field value can be successfully parsed as a comma-separated list (), all values in the list are valid, and all values in the list are the same (in which case, the message is processed with that single value used as the Content-Length field value). |
 | 65 | 6.3 | MUST | 有意近似（S3 收紧） | If the unrecoverable error is in a request message, the server MUST respond with a 400 (Bad Request) status code and then close the connection. |
-| 66 | 6.3 | MUST | 待做（S2） | If it is in a response message received by a proxy, the proxy MUST close the connection to the server, discard the received response, and send a 502 (Bad Gateway) response to the client. |
-| 67 | 6.3 | MUST | 待做（S2） | If it is in a response message received by a user agent, the user agent MUST close the connection to the server and discard the received response. |
-| 68 | 6.3 | MUST | 待做（S3） | If the sender closes the connection or the recipient times out before the indicated number of octets are received, the recipient MUST consider the message to be incomplete and close the connection. |
+| 66 | 6.3 | MUST | 待做（S4） | If it is in a response message received by a proxy, the proxy MUST close the connection to the server, discard the received response, and send a 502 (Bad Gateway) response to the client. |
+| 67 | 6.3 | MUST | 已形式化 | If it is in a response message received by a user agent, the user agent MUST close the connection to the server and discard the received response. |
+| 68 | 6.3 | MUST | 已形式化 | If the sender closes the connection or the recipient times out before the indicated number of octets are received, the recipient MUST consider the message to be incomplete and close the connection. |
 | 69 | 6.3 | SHOULD | 生成侧（S2 发送方模型） | Since there is no way to distinguish a successfully completed, close-delimited response message from a partially received message interrupted by network failure, a server SHOULD generate encoding or length-delimited messages whenever possible. |
 | 70 | 6.3 | MAY | 已形式化 | A server MAY reject a request that contains a message body but not a Content-Length by responding with 411 (Length Required). |
 | 71 | 6.3 | SHOULD | 生成侧（S4 发送方模型） | Unless a transfer coding other than chunked has been applied, a client that sends a request containing a message body SHOULD use a valid Content-Length header field if the message body length is known in advance, rather than the chunked transfer coding, since some existing services respond to chunked with a 411 (Length Required) status code even though they understand the chunked transfer coding. |
@@ -231,7 +231,7 @@
 | 61 | 6.2 | MAY | 待做（S2） | A client MAY send a lower request version if it is known that the server incorrectly implements the HTTP specification, but only after the client has attempted at least one normal request and determined from the response status code or header fields (e.g., Server) that the server improperly handles higher request versions. |
 | 62 | 6.2 | SHOULD | 待做（S2） | A server SHOULD send a response version equal to the highest version to which the server is conformant that has a major version less than or equal to the one received in the request. |
 | 63 | 6.2 | MUST NOT | 待做（S2） | A server MUST NOT send a version to which it is not conformant. |
-| 64 | 6.2 | SHOULD | 待做（S2） | A recipient that receives a message with a major version number that it implements and a minor version number higher than what it implements SHOULD process the message as if it were in the highest minor version within that major version to which the recipient is conformant. |
+| 64 | 6.2 | SHOULD | 已形式化 | A recipient that receives a message with a major version number that it implements and a minor version number higher than what it implements SHOULD process the message as if it were in the highest minor version within that major version to which the recipient is conformant. |
 | 65 | 6.5.1 | MUST NOT | 待做（S4） | A sender MUST NOT generate a trailer field unless the sender knows the corresponding header field name's definition permits the field to be sent in trailers. |
 | 66 | 6.5.1 | MUST NOT | 待做（S4） | A recipient MUST NOT merge a trailer field into a header section unless the recipient understands the corresponding header field definition and that definition explicitly permits and defines how trailer field values can be safely merged. |
 | 67 | 6.5.1 | SHOULD NOT | 待做（S4） | Because of the potential for trailer fields to be discarded in transit, a server SHOULD NOT generate trailer fields that it believes are necessary for the user agent to receive. |
@@ -336,11 +336,11 @@
 | 166 | 9.3.1 | SHOULD NOT | 范围外：方法的应用语义 | An origin server SHOULD NOT rely on private agreements to receive content, since participants in HTTP communication are often unaware of intermediaries along the request chain. |
 | 167 | 9.3.1 | MAY | 待做（S4b） | The response to a GET request is cacheable; a cache MAY use it to satisfy subsequent GET and HEAD requests unless otherwise indicated by the Cache-Control header field (). |
 | 168 | 9.3.2 | MUST NOT | 待做（S2） | The HEAD method is identical to GET except that the server MUST NOT send content in the response. |
-| 169 | 9.3.2 | SHOULD | 待做（S2） | The server SHOULD send the same header fields in response to a HEAD request as it would have sent if the request method had been GET. |
-| 170 | 9.3.2 | MAY | 待做（S2） | However, a server MAY omit header fields for which a value is determined only while generating the content. |
-| 171 | 9.3.2 | SHOULD NOT | 待做（S2） | A client SHOULD NOT generate content in a HEAD request unless it is made directly to an origin server that has previously indicated, in or out of band, that such a request has a purpose and will be adequately supported. |
-| 172 | 9.3.2 | SHOULD NOT | 待做（S2） | An origin server SHOULD NOT rely on private agreements to receive content, since participants in HTTP communication are often unaware of intermediaries along the request chain. |
-| 173 | 9.3.2 | MAY | 待做（S2） | The response to a HEAD request is cacheable; a cache MAY use it to satisfy subsequent HEAD requests unless otherwise indicated by the Cache-Control header field (). |
+| 169 | 9.3.2 | SHOULD | 范围外：HEAD 响应头字段的应用语义 | The server SHOULD send the same header fields in response to a HEAD request as it would have sent if the request method had been GET. |
+| 170 | 9.3.2 | MAY | 范围外：HEAD 响应头字段的应用语义 | However, a server MAY omit header fields for which a value is determined only while generating the content. |
+| 171 | 9.3.2 | SHOULD NOT | 范围外：方法的应用语义 | A client SHOULD NOT generate content in a HEAD request unless it is made directly to an origin server that has previously indicated, in or out of band, that such a request has a purpose and will be adequately supported. |
+| 172 | 9.3.2 | SHOULD NOT | 范围外：方法的应用语义 | An origin server SHOULD NOT rely on private agreements to receive content, since participants in HTTP communication are often unaware of intermediaries along the request chain. |
+| 173 | 9.3.2 | MAY | 待做（S4b） | The response to a HEAD request is cacheable; a cache MAY use it to satisfy subsequent HEAD requests unless otherwise indicated by the Cache-Control header field (). |
 | 174 | 9.3.3 | SHOULD | 范围外：方法的应用语义 | If one or more resources has been created on the origin server as a result of successfully processing a POST request, the origin server SHOULD send a 201 (Created) response containing a Location header field that provides an identifier for the primary resource created () and a representation that describes the status of the request while referring to the new resource(s). |
 | 175 | 9.3.3 | MAY | 范围外：方法的应用语义 | If the result of processing a POST would be equivalent to a representation of an existing resource, an origin server MAY redirect the user agent to that resource by sending a 303 (See Other) response with the existing resource's identifier in the Location field. |
 | 176 | 9.3.4 | MUST | 范围外：方法的应用语义 | If the target resource does not have a current representation and the PUT successfully creates one, then the origin server MUST inform the user agent by sending a 201 (Created) response. |
@@ -488,8 +488,8 @@
 | 318 | 14.4 | MUST NOT | 待做（S4b） | The recipient of an invalid Content-Range MUST NOT attempt to recombine the received content with a stored representation. |
 | 319 | 14.4 | SHOULD | 待做（S4b） | A server generating a 416 (Range Not Satisfiable) response to a byte-range request SHOULD send a Content-Range header field with an unsatisfied-range value, as in the following example: |
 | 320 | 14.5 | SHOULD | 待做（S4b） | An origin server SHOULD respond with a 400 (Bad Request) status code if it receives Content-Range on a PUT for a target resource that does not support partial PUT requests. |
-| 321 | 15 | MUST | 待做（S2） | However, a client MUST understand the class of any status code, as indicated by the first digit, and treat an unrecognized status code as being equivalent to the x00 status code of that class. |
-| 322 | 15 | SHOULD | 待做（S2） | A client that receives a response with an invalid status code SHOULD process the response as if it had a 5xx (Server Error) status code. |
+| 321 | 15 | MUST | 已形式化 | However, a client MUST understand the class of any status code, as indicated by the first digit, and treat an unrecognized status code as being equivalent to the x00 status code of that class. |
+| 322 | 15 | SHOULD | 已形式化 | A client that receives a response with an invalid status code SHOULD process the response as if it had a 5xx (Server Error) status code. |
 | 323 | 15.2 | MUST NOT | 待做（S2） | Since HTTP/1.0 did not define any 1xx status codes, a server MUST NOT send a 1xx response to an HTTP/1.0 client. |
 | 324 | 15.2 | MUST | 待做（S2） | A client MUST be able to parse one or more 1xx responses received prior to a final response, even if the client does not expect one. |
 | 325 | 15.2 | MAY | 待做（S2） | A user agent MAY ignore unexpected 1xx responses. |
