@@ -118,13 +118,14 @@ Print Assumptions fwd_end_to_end.
 Print Assumptions target_rest_authority.
 Print Assumptions options_star.
 Print Assumptions no_persistence_with_http10.
+Print Assumptions rfwd_up_keeps_upgrade.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 106 ]; then
+if [ "$n" -ne 107 ]; then
   echo "$log" >&2
-  echo "error: expected 106 assumption-free theorems, got $n" >&2
+  echo "error: expected 107 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 106 main theorems closed under the global context"
+echo "ok: 107 main theorems closed under the global context"

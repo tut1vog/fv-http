@@ -6,6 +6,10 @@
       path and no query (RFC 9112 §3.2.4: "the last proxy on the request
       chain MUST send a request-target of "*" when it forwards the request
       to the indicated origin server").
+    - [rfwd_up ps m r]: a 101 response is forwarded with its Upgrade field
+      and "Connection: upgrade", which [rfwd] would otherwise drop as
+      hop-by-hop; [rfwd_up_keeps_upgrade]: the forwarded 101 names the
+      same protocols and still lists the option (RFC 9110 §7.8).
     - [rfwd_client minor ps m r]: a response forwarded to a client whose
       request had version 1.[minor].  To an HTTP/1.0 client the proxy adds
       "Connection: close" (RFC 9112 §9.3: "A proxy server MUST NOT
@@ -15,7 +19,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main
-  Response H1Ser RSer Proxy.
+  Response H1Ser RSer Proxy Server.
 Import ListNotations.
 
 (** ** The origin-form of an absolute-form target *)
@@ -98,4 +102,56 @@ Proof.
   intros Ht Hok. pose proof (rser_roundtrip m _ eof y Hok) as H.
   unfold rfwd_client in H at 3 4. cbn [Nat.eqb rsp_status rsp_fields rfwd] in H.
   rewrite Ht, close_not_persistent in H. exact H.
+Qed.
+
+(** ** Forwarding a 101 *)
+
+Definition s_Upgrade : bytes := [x55; x70; x67; x72; x61; x64; x65].
+
+Definition rfwd_up (ps m : bytes) (r : response) : response :=
+  let f := rfwd ps m r in
+  if rsp_status r =? 101 then
+    mkResponse (rsp_version f) (rsp_status f) (rsp_reason f)
+      (rsp_fields f ++ filter (fun g => bytes_eqb (lower (fst g)) s_upgrade) (rsp_fields r) ++
+       [(s_Connection, s_upgrade)])
+      (rsp_body f) (rsp_trailers f)
+  else f.
+
+Lemma field_values_filter_same nm fs :
+  field_values nm (filter (fun g => bytes_eqb (lower (fst g)) nm) fs) = field_values nm fs.
+Proof.
+  unfold field_values. induction fs as [|[n v] fs IH]; [reflexivity|]. simpl.
+  destruct (bytes_eqb (lower n) nm) eqn:E; simpl; rewrite ?E; simpl; [f_equal|]; exact IH.
+Qed.
+
+Lemma rfwd_fields_no_upgrade ps m r : field_values s_upgrade (rfwd_fields ps m r) = [].
+Proof.
+  unfold rfwd_fields. rewrite !field_values_app, field_values_kept by (simpl; tauto). simpl.
+  destruct (bodiless m (rsp_status r)); [destruct (no_cl m (rsp_status r))|]; simpl; [reflexivity| |reflexivity].
+  unfold field_values. induction (rsp_fields r) as [|[n v] fs IH]; [reflexivity|]. simpl.
+  destruct (bytes_eqb (lower n) s_content_length) eqn:E; simpl; [|exact IH].
+  apply bytes_eqb_eq in E. rewrite E. exact IH.
+Qed.
+
+Lemma rfwd_fields_no_connection ps m r : field_values s_connection (rfwd_fields ps m r) = [].
+Proof.
+  unfold rfwd_fields. rewrite !field_values_app, field_values_kept by (simpl; tauto). simpl.
+  destruct (bodiless m (rsp_status r)); [destruct (no_cl m (rsp_status r))|]; simpl; [reflexivity| |reflexivity].
+  unfold field_values. induction (rsp_fields r) as [|[n v] fs IH]; [reflexivity|]. simpl.
+  destruct (bytes_eqb (lower n) s_content_length) eqn:E; simpl; [|exact IH].
+  apply bytes_eqb_eq in E. rewrite E. exact IH.
+Qed.
+
+Theorem rfwd_up_keeps_upgrade ps m r : rsp_status r = 101 ->
+  elems_lower s_upgrade (rsp_fields (rfwd_up ps m r)) = elems_lower s_upgrade (rsp_fields r) /\
+  mem s_upgrade (conn_options (rsp_fields (rfwd_up ps m r))) = true.
+Proof.
+  intros Hs. unfold rfwd_up. rewrite Hs. cbn [Nat.eqb rsp_fields rfwd]. split.
+  - unfold elems_lower. rewrite !field_values_app, rfwd_fields_no_upgrade, field_values_filter_same.
+    simpl. rewrite app_nil_r. reflexivity.
+  - unfold conn_options. rewrite !field_values_app, rfwd_fields_no_connection. unfold mem.
+    rewrite !list_elems_app, !map_app, !existsb_app.
+    replace (existsb (bytes_eqb s_upgrade) (map lower (list_elems (field_values s_connection [(s_Connection, s_upgrade)]))))
+      with true by reflexivity.
+    rewrite !orb_true_r. reflexivity.
 Qed.
