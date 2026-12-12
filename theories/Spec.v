@@ -59,12 +59,30 @@ Record Profile := mkProfile {
   other_codings : bool;
     (** RFC 9112 §6.1: a transfer coding other than chunked: SHOULD 501 if
         not understood; otherwise the message is still framed by chunked. *)
+  bare_cr_start : bool;
+  bare_cr_fields : bool;
+  bare_cr_trailer : bool;
+  bare_cr_chunk : bool;
+    (** RFC 9112 §2.2: a bare CR in a protocol element: MUST treat the
+        element as invalid, or replace each bare CR with SP before
+        processing it.  One decision point per kind of line. *)
+  nul_sp_fields : bool;
+  nul_sp_trailer : bool;
+    (** RFC 9110 §5.5: NUL in a field value: MUST reject, or replace each
+        NUL with SP.  (CR is covered by the bare-CR points; LF cannot occur
+        inside a line.) *)
+  ctl_fields : bool;
+  ctl_trailer : bool;
+    (** RFC 9110 §5.5: other CTL octets in a field value are invalid, but a
+        recipient MAY retain them. *)
 }.
 
 Definition strict : Profile :=
-  mkProfile false false false false false false false false false false false false.
+  mkProfile false false false false false false false false false false false false
+            false false false false false false false false.
 Definition lenient : Profile :=
-  mkProfile true true true true true true true true true true true true.
+  mkProfile true true true true true true true true true true true true
+            true true true true true true true true.
 
 (** The per-position views used by the relations below. *)
 Definition bare_lf (p : Profile) (pos : Pos) : bool :=
@@ -81,6 +99,27 @@ Definition unfold_obs_fold (p : Profile) (pos : Pos) : bool :=
   | PTrailer => unfold_obs_fold_trailer p
   end.
 
+Definition bare_cr (p : Profile) (pos : Pos) : bool :=
+  match pos with
+  | PStart => bare_cr_start p
+  | PFields => bare_cr_fields p
+  | PTrailer => bare_cr_trailer p
+  end.
+
+Definition nul_sp (p : Profile) (pos : Pos) : bool :=
+  match pos with
+  | PStart => false
+  | PFields => nul_sp_fields p
+  | PTrailer => nul_sp_trailer p
+  end.
+
+Definition ctl_ok (p : Profile) (pos : Pos) : bool :=
+  match pos with
+  | PStart => false
+  | PFields => ctl_fields p
+  | PTrailer => ctl_trailer p
+  end.
+
 Definition profile_le (p q : Profile) : Prop :=
   (bare_lf_start p = true -> bare_lf_start q = true) /\
   (bare_lf_fields p = true -> bare_lf_fields q = true) /\
@@ -93,7 +132,15 @@ Definition profile_le (p q : Profile) : Prop :=
   (te_with_cl p = true -> te_with_cl q = true) /\
   (cl_duplicates p = true -> cl_duplicates q = true) /\
   (te_in_http10 p = true -> te_in_http10 q = true) /\
-  (other_codings p = true -> other_codings q = true).
+  (other_codings p = true -> other_codings q = true) /\
+  (bare_cr_start p = true -> bare_cr_start q = true) /\
+  (bare_cr_fields p = true -> bare_cr_fields q = true) /\
+  (bare_cr_trailer p = true -> bare_cr_trailer q = true) /\
+  (bare_cr_chunk p = true -> bare_cr_chunk q = true) /\
+  (nul_sp_fields p = true -> nul_sp_fields q = true) /\
+  (nul_sp_trailer p = true -> nul_sp_trailer q = true) /\
+  (ctl_fields p = true -> ctl_fields q = true) /\
+  (ctl_trailer p = true -> ctl_trailer q = true).
 
 (** ** Messages *)
 Definition field := (bytes * bytes)%type.
@@ -125,13 +172,40 @@ Definition next_line (blf : bool) (x : bytes) : line_result :=
       end
   end.
 
+(** A line with each bare CR replaced by SP when [bcr] permits it
+    (RFC 9112 §2.2).  The CR before LF is removed by [next_line]; any CR
+    left in the content is bare. *)
+Definition sub_byte (from to_ : byte) (b : byte) : byte := if byte_eqb b from then to_ else b.
+
+Definition line (blf bcr : bool) (x : bytes) : line_result :=
+  match next_line blf x with
+  | LOk c x' => LOk (if bcr then map (sub_byte CR SP) c else c) x'
+  | r => r
+  end.
+
+Definition pline (p : Profile) (pos : Pos) (x : bytes) : line_result :=
+  line (bare_lf p pos) (bare_cr p pos) x.
+
+Lemma line_nocr blf x : line blf false x = next_line blf x.
+Proof. unfold line. destruct (next_line blf x); reflexivity. Qed.
+
 (** ** Field lines (RFC 9112 §5) *)
 (** A pending field line [(name, rest)], where [rest] follows the colon; it
-    is checked against [OWS field-value OWS] once complete. *)
-Definition flush (cur : option (bytes * bytes)) : option (list field) :=
+    is checked against [OWS field-value OWS] once complete, after NUL is
+    replaced by SP where permitted; other CTL octets are accepted where
+    permitted (RFC 9110 §5.5). *)
+Definition fvalue (p : Profile) (pos : Pos) (r : bytes) : bytes :=
+  if nul_sp p pos then map (sub_byte x00 SP) r else r.
+
+Definition frule (p : Profile) (pos : Pos) : rule :=
+  if ctl_ok p pos then field_line_rest_ctl else field_line_rest.
+
+Definition flush (p : Profile) (pos : Pos) (cur : option (bytes * bytes)) : option (list field) :=
   match cur with
   | None => Some []
-  | Some (n, r) => if matchb field_line_rest r then Some [(n, trim r)] else None
+  | Some (n, r) =>
+      let v := fvalue p pos r in
+      if matchb (frule p pos) v then Some [(n, trim v)] else None
   end.
 
 (** [Fields p pos cur first x fs x']: [x] starts with the rest of a field
@@ -140,19 +214,19 @@ Definition flush (cur : option (bytes * bytes)) : option (list field) :=
 Inductive Fields (p : Profile) (pos : Pos) :
   option (bytes * bytes) -> bool -> bytes -> list field -> bytes -> Prop :=
 | F_end cur first x x' o :
-    next_line (bare_lf p pos) x = LOk [] x' ->
-    flush cur = Some o ->
+    pline p pos x = LOk [] x' ->
+    flush p pos cur = Some o ->
     Fields p pos cur first x o x'
 | F_field cur first x x1 n r o fs x' :
-    next_line (bare_lf p pos) x = LOk (n ++ COLON :: r) x1 ->
+    pline p pos x = LOk (n ++ COLON :: r) x1 ->
     matches field_name n ->
-    flush cur = Some o ->
+    flush p pos cur = Some o ->
     Fields p pos (Some (n, r)) false x1 fs x' ->
     Fields p pos cur first x (o ++ fs) x'
 | F_ws_line x x1 b c fs x' :
     (* RFC 9112 §2.2: consume a whitespace-preceded line after the start-line *)
     consume_ws_lines p = true ->
-    next_line (bare_lf p pos) x = LOk (b :: c) x1 ->
+    pline p pos x = LOk (b :: c) x1 ->
     is_sp_htab b = true ->
     Fields p pos None true x1 fs x' ->
     Fields p pos None true x fs x'
@@ -160,7 +234,7 @@ Inductive Fields (p : Profile) (pos : Pos) :
     (* RFC 9112 §5.2: obs-fold = OWS CRLF RWS, replaced by SP.  The RFC
        allows "one or more SP"; M1 fixes exactly one (see traceability). *)
     unfold_obs_fold p pos = true ->
-    next_line (bare_lf p pos) x = LOk (b :: c) x1 ->
+    pline p pos x = LOk (b :: c) x1 ->
     is_sp_htab b = true ->
     Fields p pos (Some (n, rtrim r ++ [SP] ++ ltrim (b :: c))) false x1 fs x' ->
     Fields p pos (Some (n, r)) first x fs x'.
@@ -186,10 +260,10 @@ Inductive ReqLine (p : Profile) : bytes -> reqline -> Prop :=
 Inductive Head (p : Profile) : bytes -> reqline -> list field -> bytes -> Prop :=
 | H_skip_empty x x1 rl fs x' :
     skip_leading_empty p = true ->
-    next_line (bare_lf p PStart) x = LOk [] x1 ->
+    pline p PStart x = LOk [] x1 ->
     Head p x1 rl fs x' -> Head p x rl fs x'
 | H_start x c x1 rl fs x' :
-    next_line (bare_lf p PStart) x = LOk c x1 ->
+    pline p PStart x = LOk c x1 ->
     ReqLine p c rl ->
     Fields p PFields None true x1 fs x' ->
     Head p x rl fs x'.
@@ -198,12 +272,12 @@ Inductive Head (p : Profile) : bytes -> reqline -> list field -> bytes -> Prop :
     start-lines or fields, so they always need CRLF. *)
 Inductive Chunked (p : Profile) : bytes -> bytes -> list field -> bytes -> Prop :=
 | C_last x x1 zs ext tr x' :
-    next_line false x = LOk (zs ++ ext) x1 ->
+    line false (bare_cr_chunk p) x = LOk (zs ++ ext) x1 ->
     matches zeros zs -> matches chunk_ext ext ->
     Fields p PTrailer None false x1 tr x' ->
     Chunked p x [] tr x'
 | C_chunk x x1 hs ext d x2 data tr x' :
-    next_line false x = LOk (hs ++ ext) x1 ->
+    line false (bare_cr_chunk p) x = LOk (hs ++ ext) x1 ->
     matches chunk_size hs -> matches chunk_ext ext ->
     0 < hex_value hs -> length d = hex_value hs ->
     x1 = d ++ CR :: LF :: x2 ->

@@ -25,14 +25,18 @@ Inductive Point :=
 | PtTeWithCl                    (** RFC 9112 §6.3 *)
 | PtClDuplicates                (** RFC 9110 §8.6 *)
 | PtTeInHttp10                  (** RFC 9112 §6.1 *)
-| PtOtherCodings.               (** RFC 9112 §6.1 *)
+| PtOtherCodings                (** RFC 9112 §6.1 *)
+| PtBareCr (pos : Pos)          (** RFC 9112 §2.2: bare CR replaced by SP *)
+| PtBareCrChunk                 (** RFC 9112 §2.2, in chunk lines *)
+| PtNulSp (pos : Pos)           (** RFC 9110 §5.5: NUL in a field value replaced by SP *)
+| PtCtl (pos : Pos).            (** RFC 9110 §5.5: other CTL retained in a field value *)
 
 (** The RFC choice at a point.  [unit] marks a position where the RFC leaves
     no freedom: there are no field lines in the start-line, so obs-fold has
     no choice there.  A deviation can still be attached to such a point. *)
 Definition RfcChoice (k : Point) : Type :=
   match k with
-  | PtObsFold PStart => unit
+  | PtObsFold PStart | PtNulSp PStart | PtCtl PStart => unit
   | _ => bool
   end.
 
@@ -41,7 +45,7 @@ Definition RfcChoice (k : Point) : Type :=
     queries: see [docs/profile-design.md]. *)
 Definition affects_framing (k : Point) : bool :=
   match k with
-  | PtObsFold PStart => false
+  | PtObsFold PStart | PtNulSp PStart | PtCtl PStart => false
   | _ => true
   end.
 
@@ -59,21 +63,33 @@ Definition view (p : Profile) (k : Point) : RfcChoice k :=
   | PtClDuplicates => cl_duplicates p
   | PtTeInHttp10 => te_in_http10 p
   | PtOtherCodings => other_codings p
+  | PtBareCr pos => bare_cr p pos
+  | PtBareCrChunk => bare_cr_chunk p
+  | PtNulSp PStart => tt
+  | PtNulSp PFields => nul_sp_fields p
+  | PtNulSp PTrailer => nul_sp_trailer p
+  | PtCtl PStart => tt
+  | PtCtl PFields => ctl_fields p
+  | PtCtl PTrailer => ctl_trailer p
   end.
 
 Definition build (c : forall k, RfcChoice k) : Profile :=
   mkProfile (c (PtLineEnd PStart)) (c (PtLineEnd PFields)) (c (PtLineEnd PTrailer))
             (c PtSkipLeadingEmpty) (c PtLenientRequestLine) (c PtConsumeWsLines)
             (c (PtObsFold PFields)) (c (PtObsFold PTrailer))
-            (c PtTeWithCl) (c PtClDuplicates) (c PtTeInHttp10) (c PtOtherCodings).
+            (c PtTeWithCl) (c PtClDuplicates) (c PtTeInHttp10) (c PtOtherCodings)
+            (c (PtBareCr PStart)) (c (PtBareCr PFields)) (c (PtBareCr PTrailer)) (c PtBareCrChunk)
+            (c (PtNulSp PFields)) (c (PtNulSp PTrailer)) (c (PtCtl PFields)) (c (PtCtl PTrailer)).
 
 (** [view] loses nothing: the record is exactly the catalogue. *)
 Theorem view_build (c : forall k, RfcChoice k) k : view (build c) k = c k.
 Proof.
-  destruct k as [pos|pos| | | | | | | ]; try reflexivity;
+  destruct k as [pos|pos| | | | | | | |pos| |pos|pos]; try reflexivity;
     destruct pos; try reflexivity.
-  (* PtObsFold PStart: both sides are the unique element of [unit] *)
-  destruct (c (PtObsFold PStart)). reflexivity.
+  (* the [unit] points: both sides are the unique element of [unit] *)
+  - destruct (c (PtObsFold PStart)). reflexivity.
+  - destruct (c (PtNulSp PStart)). reflexivity.
+  - destruct (c (PtCtl PStart)). reflexivity.
 Qed.
 
 Theorem build_view (p : Profile) : build (view p) = p.
@@ -111,13 +127,20 @@ Theorem profile_le_pointwise (p q : Profile) :
   (te_with_cl p = true -> te_with_cl q = true) /\
   (cl_duplicates p = true -> cl_duplicates q = true) /\
   (te_in_http10 p = true -> te_in_http10 q = true) /\
-  (other_codings p = true -> other_codings q = true).
+  (other_codings p = true -> other_codings q = true) /\
+  (forall pos, bare_cr p pos = true -> bare_cr q pos = true) /\
+  (bare_cr_chunk p = true -> bare_cr_chunk q = true) /\
+  (forall pos, nul_sp p pos = true -> nul_sp q pos = true) /\
+  (forall pos, ctl_ok p pos = true -> ctl_ok q pos = true).
 Proof.
   unfold profile_le. split.
-  - intros (H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11 & H12).
+  - intros (H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11 & H12
+            & H13 & H14 & H15 & H16 & H17 & H18 & H19 & H20).
     repeat split; auto; intros pos; destruct pos; simpl; auto; discriminate.
-  - intros (HL & HF & H4 & H5 & H6 & H9 & H10 & H11 & H12).
+  - intros (HL & HF & H4 & H5 & H6 & H9 & H10 & H11 & H12 & HC & H16 & HN & HT).
     repeat split; auto;
       [apply (HL PStart)|apply (HL PFields)|apply (HL PTrailer)
-      |apply (HF PFields)|apply (HF PTrailer)].
+      |apply (HF PFields)|apply (HF PTrailer)
+      |apply (HC PStart)|apply (HC PFields)|apply (HC PTrailer)
+      |apply (HN PFields)|apply (HN PTrailer)|apply (HT PFields)|apply (HT PTrailer)].
 Qed.

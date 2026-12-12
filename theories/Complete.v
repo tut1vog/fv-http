@@ -12,6 +12,17 @@ Proof.
   destruct b; intros H; inversion H; subst; auto.
 Qed.
 
+Lemma line_length blf bcr x c x1 : line blf bcr x = LOk c x1 -> length x1 < length x.
+Proof.
+  unfold line. destruct (next_line blf x) as [c0 x0| |] eqn:E; try discriminate.
+  intros H. injection H as _ <-. exact (next_line_length _ _ _ _ E).
+Qed.
+
+Ltac llen E :=
+  first [ pose proof (line_length _ _ _ _ _ E)
+        | pose proof (line_length _ _ _ _ _ (E : line _ _ _ = _))
+        | pose proof (next_line_length _ _ _ _ E) ].
+
 Definition hd_ok (P : byte -> bool) (r : bytes) : Prop :=
   match r with [] => True | b :: _ => P b = false end.
 
@@ -42,15 +53,15 @@ Lemma Fields_length p pos cur first x fs x' :
   Fields p pos cur first x fs x' -> length x' < length x.
 Proof.
   induction 1;
-    match goal with E : next_line _ _ = LOk _ _ |- _ => pose proof (next_line_length _ _ _ _ E) end;
+    match goal with E : pline _ _ _ = LOk _ _ |- _ => llen E end;
     lia.
 Qed.
 
 Lemma Head_length p x rl fs x' : Head p x rl fs x' -> length x' < length x.
 Proof.
   induction 1 as [x x1 rl fs x' _ E _ IH|x c x1 rl fs x' E _ HF].
-  - pose proof (next_line_length _ _ _ _ E). lia.
-  - pose proof (next_line_length _ _ _ _ E). pose proof (Fields_length _ _ _ _ _ _ _ HF). lia.
+  - llen E. lia.
+  - llen E. pose proof (Fields_length _ _ _ _ _ _ _ HF). lia.
 Qed.
 
 Section Complete.
@@ -66,7 +77,7 @@ Section Complete.
                    |first x x1 n0 r b c fs x' U E Hb HF IH];
       intros [|n] Hlt; try lia; cbn [fields_loop]; rewrite E.
     - rewrite Ef. reflexivity.
-    - pose proof (next_line_length _ _ _ _ E) as HL.
+    - llen E.
       pose proof (alpha_ok_sound _ _ _ token_not_colon Hn) as Hcol.
       pose proof (alpha_ok_sound _ _ _ token_not_sp_htab Hn) as Hws.
       destruct n0 as [|b n1];
@@ -80,8 +91,8 @@ Section Complete.
         f_equal. apply IH. lia.
       + intros Hin. eapply Forall_forall in Hcol; [|exact Hin].
         unfold not_colon in Hcol. rewrite (proj2 (byte_eqb_eq COLON COLON) eq_refl) in Hcol. discriminate.
-    - pose proof (next_line_length _ _ _ _ E). rewrite Hb, Hc. simpl. apply IH. lia.
-    - pose proof (next_line_length _ _ _ _ E). rewrite Hb, U. apply IH. lia.
+    - llen E. rewrite Hb, Hc. simpl. apply IH. lia.
+    - llen E. rewrite Hb, U. apply IH. lia.
   Qed.
 
   Lemma reqline_exec_complete c rl : ReqLine p c rl -> reqline_exec p c = Some rl.
@@ -156,7 +167,7 @@ Section Complete.
   Proof.
     induction 1 as [x x1 rl fs x' Sk E H IH|x c x1 rl fs x' E Hr HF];
       intros [|n] Hlt; try lia; cbn [head_loop]; rewrite E;
-      pose proof (next_line_length _ _ _ _ E).
+      llen E.
     - rewrite Sk. apply IH. lia.
     - pose proof (ReqLine_nonempty _ _ Hr). destruct c as [|b c]; [congruence|].
       rewrite (reqline_exec_complete _ _ Hr).
@@ -169,7 +180,7 @@ Section Complete.
     induction 1 as [x x1 zs ext tr x' E Hz He HF
                    |x x1 hs ext d x2 data tr x' E Hh He Hpos Hlen Hx1 HC IH];
       intros [|n] Hlt; try lia; cbn [chunk_loop]; rewrite E;
-      pose proof (next_line_length _ _ _ _ E).
+      llen E.
     - pose proof (alpha_ok_sound _ _ _ zeros_hexdig Hz) as Fz.
       rewrite span_take; [|exact Fz|].
       2:{ destruct ext as [|b ext]; [exact I|]. pose proof (first_ok_sound _ _ _ _ chunk_ext_first He).

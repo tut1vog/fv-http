@@ -47,8 +47,8 @@
 | 同上 `sw_trailer` | trailer 行的裸 LF 无效 | 与 `bare_lf_trailer = false` 一致 | RFC 内选择 |
 
 | nginx 1.31.10 `ngx_http_parse_header_line` `sw_start` / `sw_name` | 名字里 `-`、数字、字母以外的字节置 `invalid_header`，调用方在 `ignore_invalid_headers on` 时丢弃该行 | `Deviation.ignore_bad_names`，`NgxHeaders.ngx_ignore_bad_names_needed` | 偏差（名字是 token 时属 RFC 允许的忽略） |
-| 同上 `sw_value` | 值只排除 NUL、CR、LF | `Deviation.value_ctl`，`NgxHeaders.ngx_value_ctl_needed` | 偏差 |
-| 同上 `sw_almost_done` | CR 之后再来 CR 留在原状态 | `Deviation.cr_run`，`NgxHeaders.ngx_cr_run_needed` | 偏差 |
+| 同上 `sw_value` | 值只排除 NUL、CR、LF，保留其他 CTL | `ctl_fields = true`，`NgxHeaders.ngx_value_ctl_rfc` | RFC 内选择（RFC 9110 §5.5 允许保留 CTL；S1a 之前误记为偏差） |
+| 同上 `sw_almost_done` | CR 之后再来 CR 留在原状态 | `Deviation.cr_run`（精化里描述 nginx 的行读法），`NgxHeaders.ngx_cr_run_rfc` | RFC 内选择（RFC 9112 §2.2 允许把裸 CR 换成 SP，`bare_cr_fields = true` 给出同样的字段；S1a 之前误记为偏差） |
 | 同上 `sw_space_before_value` / `sw_space_after_value` | 只跳过 SP，HTAB 进入值 | `Deviation.trim_sp_only`，`NgxHeaders.ngx_trim_sp_only_needed` | 偏差（只影响内容） |
 | 同上 `sw_start` | 字段行以 SP/HTAB 开头时无效，空行和字段行都接受裸 LF | `unfold_obs_fold_fields = false`、`consume_ws_lines = false`、`bare_lf_fields = true` | RFC 内选择 |
 | nginx 1.31.10 `ngx_http_parse_request_line` `sw_check_uri` / `sw_uri` | target 接受 `#` 和 0x80 以上的字节，只排除 CTL 和 SP | `NgxReqLine.NTarget`，`ngx_target_bytes_needed` | 偏差（不影响分帧） |

@@ -9,16 +9,23 @@ let flag_names =
   [| "bare_lf_start"; "bare_lf_fields"; "bare_lf_trailer"; "skip_leading_empty";
      "lenient_request_line"; "consume_ws_lines"; "unfold_obs_fold_fields";
      "unfold_obs_fold_trailer"; "te_with_cl"; "cl_duplicates"; "te_in_http10";
-     "other_codings" |]
+     "other_codings"; "bare_cr_start"; "bare_cr_fields"; "bare_cr_trailer";
+     "bare_cr_chunk"; "nul_sp_fields"; "nul_sp_trailer"; "ctl_fields"; "ctl_trailer" |]
 
 let n_profiles = 1 lsl Array.length flag_names
+
+(* fvh_explain enumerates only the first 12 flags (the framing choices);
+   the byte-level choices (bare CR, NUL, CTL) stay off there. *)
+let n_explain_profiles = 1 lsl 12
 
 let profile_of_bits n =
   let f i = n land (1 lsl i) <> 0 in
   { bare_lf_start = f 0; bare_lf_fields = f 1; bare_lf_trailer = f 2;
     skip_leading_empty = f 3; lenient_request_line = f 4; consume_ws_lines = f 5;
     unfold_obs_fold_fields = f 6; unfold_obs_fold_trailer = f 7; te_with_cl = f 8;
-    cl_duplicates = f 9; te_in_http10 = f 10; other_codings = f 11 }
+    cl_duplicates = f 9; te_in_http10 = f 10; other_codings = f 11;
+    bare_cr_start = f 12; bare_cr_fields = f 13; bare_cr_trailer = f 14; bare_cr_chunk = f 15;
+    nul_sp_fields = f 16; nul_sp_trailer = f 17; ctl_fields = f 18; ctl_trailer = f 19 }
 
 let profile_of_string = function
   | "strict" -> strict

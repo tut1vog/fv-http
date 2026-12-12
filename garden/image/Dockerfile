@@ -15,7 +15,7 @@ RUN cd /app/src \
  && ocamlfind ocamlopt -package zarith,unix -linkpkg \
       Http_spec.mli Http_spec.ml fvh_common.ml fvh_server.ml -o /app/fvh_server
 
-# PROFILE: strict, lenient, or an integer 0..511 whose bit i turns on flag i
+# PROFILE: strict, lenient, or an integer 0..1048575 whose bit i turns on flag i
 # (flag order: flag_names in fvh_common.ml).
 ARG PROFILE=strict
 ENV PROFILE=${PROFILE}
