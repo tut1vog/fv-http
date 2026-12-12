@@ -2,7 +2,7 @@
 
 本文是 `docs/profile-design.md` 里「跨版本分层」一节的展开：把 H2（RFC 9113 + HPACK RFC 7541）和 H3（RFC 9114 + QPACK RFC 9204）接到现有的决策点目录和分帧一致查询上，并把代理的 **H2/H3 → HTTP/1.1 翻译**作为单独一层形式化。它只定义形状、决策点和要证的定理，不含实现；`theories/Downgrade.v` 是与本文配套的、能编译的 schema 骨架。
 
-读本文前的前提：H1 片段里 `Ambiguity.req_unique` 已经证明「任何两个 RFC 内 profile 接受时切出同一个请求」，也就是**当前片段内 RFC 没有留下分帧歧义**。所以走私要么来自实现偏差，要么来自还没形式化的部分。本文的结论是：**翻译层（T 层）里确实存在 RFC 内的自由度组合会导致后端重新分帧**，并给出三个候选见证点（§7），这是本设计稿最主要的发现。
+读本文前的前提：H1 片段里 `Ambiguity.req_unique` 已经证明「任何两个 RFC 内 profile 接受时切出同一个请求」，也就是**当前片段内 RFC 没有留下分帧歧义**。所以走私要么来自实现偏差，要么来自还没形式化的部分。本文的结论是：**翻译层（T 层）里确实存在 RFC 内的自由度组合会导致后端重新分帧**，并给出两个分帧候选见证加一个路由候选见证（§7）。RFC 留下的自由点凡有读法之争的，都按 nginx、nghttp2、Go 的实际做法定（§10、§12），不靠猜。
 
 ## 1. 范围
 
@@ -98,7 +98,11 @@ RFC 9113 §8.2.1 的结构是：
 两档之间有实打实的缝隙：最小集允许字段名含 `0x21–0x40`（除冒号）和 `0x5B–0x7E`，其中 `"`、`(`、`)`、`,`、`/`、`;`、`<`、`=`、`>`、`?`、`@`、`[`、`\`、`]`、`{`、`}` 都不是 tchar。也就是说，**一个只做 MUST 最小验证的 H2 实现是合规的，并且会把 `a,b: x` 这样的字段名原样转成 H1**。它不影响 H1 的行边界（没有 CR/LF），但影响后端对列表型字段的切分。所以：
 
 - `H2FieldNameValidation` 的 RFC 取值是两档（`Minimal | Full`），不是 bool 语义上的严/宽——这两档之间差的是一组具体字节类，查询时要用得上，所以取值类型写成枚举而不是布尔。
-- RFC 9114 **没有**这个两档结构。H3 只在 §4.2 要求小写、在 §10.3 要求「含非法字段名/值的报文 MUST 视为 malformed，合法字符由 field-content ABNF 定义」。按字面，**H3 只有「完整验证」一档**。于是：一个把 H2 的最小验证器复用到 H3 的实现，在 H3 上是不合规的。这是一个值得单独记下来的跨版本不对称，也是 profile schema 必须允许「同一种决策在不同版本有不同取值类型」的直接证据（§9）。
+- RFC 9114 **没有**这个两档结构。H3 只在 §4.2 要求小写、在 §10.3 要求「含非法字段名/值的报文 MUST 视为 malformed，合法字符由 field-content ABNF 定义」。按字面，**H3 只有「完整验证」一档**。于是：一个把 H2 的最小验证器复用到 H3 的实现，在 H3 上是不合规的。
+
+**实现证据**（§12 有完整出处）：nginx 的 `ngx_http_v3_validate_header` 与 `ngx_http_v2_validate_header` 是逐字节同一套策略，也就是说**实现确实共用一个验证器**，所以这个不合规模式不是假想的。由此得到一条 schema 结论：H2 与 H3 的这个决策点必须用**同一个取值类型**（才能表达「两版共用一档」），再用一个谓词说明哪些取值在该版本内合规。`theories/Downgrade.v` 里写成 `h2_level_rfc` / `h3_level_rfc`，并证了 `h3_level_rfc` 严格更强。这比原先「H3 这个点取值类型是 `unit`」的写法更贴近现实——`unit` 根本表达不了 nginx 的实际做法。
+
+另外，nginx 的字段名策略还暴露出 schema 缺的一个维度：它只把 `<=0x20`、`0x7f`、`:`、`A-Z` 判为错误，其余非 `[a-z0-9-]` 的名字置 `r->invalid_header = 1`，默认（`ignore_invalid_headers on`）**丢掉这个字段而保留报文**。所以验证决策点不只有「严格度」，还有「动作」：判报文 malformed，还是丢字段。RFC 9113 §8.2.1 只给了前者，所以「丢字段」是偏差（`NameDev` 的 `DropInvalid`），而且是一个配置项而非 bug。H1 那边 `Deviation.name_kept` 已经是同一件事的对应物。
 
 ### 6.2 伪头字段值的验证：RFC 9113 的一处空白
 
@@ -111,9 +115,19 @@ RFC 9113 §8.2.1 的结构是：
 
 按字面组合起来：**一个 H2 接收端是否必须拒绝 `:method` 值里含 SP、或 `:path` 值里含 CR LF 的请求，RFC 9113 没有给出判定。** 对照 RFC 9114 §4.1.2，它把 "invalid values for pseudo-header fields" 明确列进了 malformed 的原因清单——H3 补上了这个空白。
 
-公开的降级走私向量正是落在这里：`:method` 里塞空格以注入一整条请求行、`:path` 里塞 `HTTP/1.1\r\n` 以注入新请求行（PortSwigger, *HTTP/2: The Sequel is Always Worse*）。现有文献把它们记为「实现的 bug」。本设计的立场是：**它们至少一部分是 RFC 9113 的定义漏洞**，可以在不使用任何偏差的情况下，用两个 RFC 内 profile 构造出翻译后的分帧分歧。这正是 `profile-design.md` 里预留的 `Ambiguous` 见证，而且是第一个。
+公开的降级走私向量正是落在这里：`:method` 里塞空格以注入一整条请求行、`:path` 里塞 `HTTP/1.1\r\n` 以注入新请求行（PortSwigger, *HTTP/2: The Sequel is Always Worse*）。
 
-这个读法需要确认（§10 第 1 条）。另一种读法是 §8.3.1 的 "valid value" 已经蕴含「按 RFC 3986 / RFC 9110 的相应语法验证」，那么它只是一处措辞不严，不构成自由度。两种读法在 schema 里的区别只有一处：`H2PseudoValueValidation` 的 RFC 取值是三档还是一档。
+**这一条本来要请人定，改为按实现定（§12）。三个实现给出三种不同的严格度，全都不是「不验证」：**
+
+| 实现 | `:path` 的验证 | 落在哪一档 |
+| --- | --- | --- |
+| Go `x/net/http2` | 必须以 `/` 开头或为 `*`，再过 `url.ParseRequestURI`（只拒 ASCII 控制字符，SP 能过） | 只按字段值规则（`PlFieldValue`） |
+| nghttp2 | 字节表 `VALID_PATH_CHARS`：拒 SP、CTL、DEL，但放过 0x80–0xFF 和 `"`、`<`、`>`、`{`、`}`、`` ` `` 等非 URI 字节 | 字节类（`PlByteClass`） |
+| nginx | `ngx_http_v2_parse_path` → `ngx_http_parse_uri`；`:method` 只允许已知方法或 `[A-Z_-]+`（比 token 还严） | 完整语法（`PlSyntax`） |
+
+于是定下来的建模是：**`H2PseudoValueValidation` 的 RFC 取值是三档**（`PlFieldValue | PlByteClass | PlSyntax`），而「完全不验证、CR LF 原样放过」**不在 RFC 内，是偏差**。理由：三家实现都做了某种验证，没有一家把伪头值当裸字节转发；§8.2.1 的最小验证虽然字面上只说 "field names and values"，但没有任何实现把伪头排除在外（nginx 的验证循环对伪头只跳过开头那个冒号，值的 NUL/CR/LF 检查照做）。
+
+这个决定有一个直接后果，必须说清楚：**CR LF 注入因此是实现偏差，不是 RFC 层歧义**，和现有文献的判断一致。RFC 内还剩下的分歧是 **SP**：按 `PlFieldValue` 一档，`:path` 或 `:method` 里的空格合规地穿过前端，翻译后落进 H1 请求行，后端若取 `lenient_request_line`（RFC 9112 §3 的 MAY，nginx 就是这么做的）就会按空白切词，于是前后端对**目标**的理解不同。这是**路由分歧**而不是分帧分歧（没有 CR LF 就切不出第二个请求），所以它归到 §6.4 的 `RouteAgree`，而不是 `TransAgree`。§7 的候选见证 3 按此改写。
 
 ### 6.3 Content-Length 与 DATA 总长
 
@@ -126,27 +140,29 @@ RFC 9113 §8.2.1 的结构是：
 - H2 §8.3.1：接收端 MUST NOT 用 Host 决定目标 URI（当 `:authority` 存在）；服务器 **SHOULD** 把 Host 与 `:authority` 指向不同实体的请求视为 malformed；转发到 H2 的中间件 **MAY** 保留任何 Host 字段；需要生成 Host（例如构造 H1 请求）时 MUST 用 `:authority` 的值，并替换已有的 Host。
 - H3 §4.3.1：两者都在时 **MUST** 相同；转成 H1 时 MUST 由 `:authority` 复制出 Host（若无）。
 
-H2 这里的 SHOULD + MAY 组合允许一个 RFC 内部署：前端不检查两者一致，后端按 Host 路由。这造成的是**路由分歧**而不是分帧分歧。建议把它作为第二类查询 `RouteAgree` 单列，不混进 `Agree`（§10 第 3 条要确认）。H3 在这一点上又比 H2 严（MUST 相同）——第二处跨版本不对称。
+H2 这里的 SHOULD + MAY 组合允许一个 RFC 内部署：前端不检查两者一致，后端按 Host 路由。这造成的是**路由分歧**而不是分帧分歧。定下来的做法是把它作为第二类查询 `RouteAgree` 单列，只定义、本阶段不证（§10 第 3 条）。H3 在这一点上又比 H2 严（MUST 相同）——第二处跨版本不对称。
 
-## 7. T 层：翻译，以及三个 RFC 内候选见证
+实现证据：Go 把 Host 与 `:authority` 不一致直接判为 `authority_host_mismatch` 并拒绝，也拒绝多个 Host，并在构造后端请求前删掉 Host（`internal/httpcommon.NewServerRequest`）；nginx 用 `:authority` 决定虚拟服务器（`ngx_http_v2_parse_authority` → `ngx_http_set_virtual_server`）。也就是说两家都把 SHOULD 当 MUST 做。所以**纯 RFC 内的路由分歧在主流实现上构造不出来**，它需要偏差（`THostFromAuthority` 的 `KeepBoth`）；§6.2 的 SP 那条是例外，因为它不依赖 Host 处理。这正是把 `RouteAgree` 定义出来但排在后面的理由。
+
+## 7. T 层：翻译，以及 RFC 内的候选见证
 
 T 层是代理把它接受的 `request` 重新序列化成 H1 字节流。RFC 9113 §8.3.1 对此只规定了两件事（Host 必须取自 `:authority`、必须替换已有 Host），其余**全部未规定**。这是整个设计里自由度最大的一层，也是歧义最可能真实存在的地方。
 
 要建模的翻译决策点（完整列表见 §8）：
 
 - **request-target 的构造**：由 `:path` 原样作为 origin-form，还是由 `:scheme` + `:authority` + `:path` 拼成 absolute-form（RFC 9112 §3.2.2 允许代理用 absolute-form）。两者都在 RFC 内。
-- **伪头值是否重新验证/重新编码**：`:path` 原样写出，还是按 RFC 3986 重新百分号编码。RFC 未规定。
-- **trailer 的处理**：RFC 9110 §6.5.1 给出三种做法——丢弃（「in most cases, the trailers are simply discarded」）、缓冲整个报文后把 trailer **有条件地**合并进头部（「MUST NOT merge ... unless the recipient understands the corresponding header field definition and that definition explicitly permits ... how trailer field values can be safely merged」）、或用 chunked 在 H1 侧重新发出 trailer。RFC 9113 对 H2→H1 的 trailer 翻译**一字未提**。
-- **内容的分帧方式**：H1 侧用 Content-Length（值取 DATA 总长，或原样沿用收到的 CL）还是 chunked。H2 没有 chunked，所以这一步是代理自己选的，RFC 未规定。
+- **伪头值是否重新验证/重新编码**：`:path` 原样写出，还是按 RFC 3986 重新百分号编码。RFC 未规定，而且**两种做法都有实现**：nginx 在 `proxy_pass` 不改 URI 时直接拷 `r->unparsed_uri`（逐字节原样，`TPathReencode = Verbatim`），Go 走 `url.URL` 再 `RequestURI()` 写出，相当于重新转义（`Normalize`）。这是「未规定」类决策点确实分叉的第一手证据。
+- **trailer 的处理**（实现分叉：nginx 的 proxy 模块只有响应方向的 `proxy_pass_trailers`，请求 trailer 丢弃；Go 的客户端按 `Trailer` 声明用 chunked 重新发出，但会把 `Transfer-Encoding`、`Trailer`、`Content-Length` 从声明里剔掉）：RFC 9110 §6.5.1 给出三种做法——丢弃（「in most cases, the trailers are simply discarded」）、缓冲整个报文后把 trailer **有条件地**合并进头部（「MUST NOT merge ... unless the recipient understands the corresponding header field definition and that definition explicitly permits ... how trailer field values can be safely merged」）、或用 chunked 在 H1 侧重新发出 trailer。RFC 9113 对 H2→H1 的 trailer 翻译**一字未提**。
+- **内容的分帧方式**：H1 侧用 Content-Length（值取 DATA 总长，或原样沿用收到的 CL）还是 chunked。H2 没有 chunked，所以这一步是代理自己选的，RFC 未规定。实现证据：nginx 的 proxy 模块把 `Content-Length` 设成 `$proxy_internal_body_length`，即**按实际收到的 body 重算**，只有在上游是 H1 且边收边转（`r->headers_in.chunked && r->reading_body`）时才发 chunked；也就是说从 H2 进来的请求一定是重算的 CL（`BfClFromData`），这是安全的那一档。
 - **连接专用字段的生成**：H1 侧是否发 `Connection: close` / `keep-alive`。H2 侧这些字段 MUST NOT 出现，H1 侧由代理自行决定。
 - **Cookie 的拼接**：多个 cookie 字段进入非 H2/H3 上下文前 MUST 用 `"; "` 拼成一个（§8.2.3，H3 §4.2.1）。无自由度，但是一个偏差挂载点。
 - **TE: trailers 的去留**：H1→H2 方向 MUST 删连接专用字段；H2→H1 方向 RFC 没说 TE 怎么办。未规定。
 
-**三个 RFC 内候选见证**（要在 Rocq 里构造出来，或者证明构造不出来）：
+**三个 RFC 内候选见证**（前两条是分帧，第三条按 §6.2 改成路由；都要在 Rocq 里构造出来，或者证明构造不出来）：
 
 1. **trailer 合并 × trailer 里的分帧字段**。前端按 RFC 内取值选择「把 trailer 合并进头部」，若合并的判据实现成「所有 trailer 字段都合并」（RFC 9110 §6.5.1 的 MUST NOT 是对合并条件的限制，但 H2 侧并不禁止 trailer 里出现 `content-length`——§8.2.2 禁的是 `transfer-encoding` 等连接专用字段，`content-length` 不在那张表里），则一个带 `content-length: 0` 头部、trailer 里带第二个 `content-length: N` 的 H2 报文，翻译后在 H1 侧出现两个 CL。后端按 `cl_duplicates`（现有决策点）处理：同值合并或拒绝；不同值则是 400。要确认的是能否让后端切出不同边界而不是拒绝——这需要配合 `te_with_cl`。**这一条是本设计里最像真歧义的候选。**
 2. **CL 检查时机（`Progressive`）× 后端按 CL 分帧**。前端流式转发，把 `content-length: N` 的头部先发给后端，随后发现 DATA 总长不是 N，于是按 MUST 不再转发——但后端已经在等 N 字节，会把后面的内容（可能是下一个请求的字节，在 H1 侧）当作 body。这一条的成立依赖前端在同一条 H1 连接上复用，所以它同时是对 `Agree` 的连接级陈述的检验。
-3. **伪头值验证（§6.2 的读法一）× `:method`/`:path` 注入**。若 `H2PseudoValueValidation` 的 RFC 取值包含「只做 §8.2.1 的最小验证、不管伪头」，则含 CR LF 的 `:path` 被原样写进请求行，后端切出两个请求。这一条的成立完全取决于 §10 第 1 条的读法。
+3. **伪头值验证 `PlFieldValue` × 后端 `lenient_request_line`**（按 §6.2 的实现证据改写）。前端取最弱的一档（Go 的做法），`:path = "/a /b"` 合规通过；翻译后 H1 请求行是 `GET /a /b HTTP/1.1`，后端取 RFC 9112 §3 的 MAY 按空白切词（nginx 的做法），于是目标变成 `/a`，而前端认为目标是 `/a /b`。两边都在 RFC 内，**但这是 `RouteAgree` 的反例而不是 `TransAgree` 的**：没有 CR LF 就切不出第二个请求。所以第三个候选见证从分帧移到路由，CR LF 注入归入偏差。
 
 查询的形状（沿用 `profile-design.md` 的命名）：
 
@@ -179,9 +195,9 @@ Definition DowngradeAmbiguous (w : bytes) : Prop := exists d,
 | `H2MaxFrameSize` | 9113 §4.2 | 16384–16777215 的上限 | — |
 | `H2PadVerify` | 9113 §6.1/6.2/6.6（MAY） | bool | — |
 | `H2ContinuationLimit` | 无条款（实现上限） | `option nat` | — |
-| `H2FieldNameValidation` | 9113 §8.2.1（MUST 最小 / SHOULD 完整） | `Minimal \| Full` | 下 |
-| `H2FieldValueValidation` | 9113 §8.2.1 | `Minimal \| Full` | 下 |
-| `H2PseudoValueValidation` | 9113 §8.2.1 + §8.3.1（见 §6.2） | `None \| Minimal \| Full`（待确认） | 下 |
+| `H2FieldNameValidation` | 9113 §8.2.1（MUST 最小 / SHOULD 完整） | `VMinimal \| VFull`（动作另见 §6.1） | 下 |
+| `H2FieldValueValidation` | 9113 §8.2.1 | `VMinimal \| VFull` | 下 |
+| `H2PseudoValueValidation` | 9113 §8.2.1 + §8.3.1（见 §6.2） | `PlFieldValue \| PlByteClass \| PlSyntax` | 下 |
 | `H2ClCheckTiming` | 9113 §8.1.1 | `AtEnd \| Progressive` | 下 |
 | `H2HostAuthorityCheck` | 9113 §8.3.1（SHOULD） | bool | — |
 | `H2MaxFieldSection` | 9113 §6.5.2（MAY） | `option nat` | — |
@@ -194,15 +210,15 @@ Definition DowngradeAmbiguous (w : bytes) : Prop := exists d,
 | 决策点 | RFC 条款 | RFC 取值类型 | 影响面 |
 | --- | --- | --- | --- |
 | `H3KnownFrameTypes` | 9114 §4.1/§9（未知帧 MUST 忽略） | 认识的类型集合 | — |
-| `H3FieldValidation` | 9114 §4.2 + §10.3 | `Full`（`unit`，见 §6.1） | 下 |
-| `H3PseudoValueValidation` | 9114 §4.1.2（明确列入 malformed） | `unit` | 下 |
+| `H3FieldValidation` | 9114 §4.2 + §10.3 | `VMinimal \| VFull`，但只有 `VFull` 在 H3 内（`h3_level_rfc`） | 下 |
+| `H3PseudoValueValidation` | 9114 §4.1.2（明确列入 malformed） | 同 H2 三档，只有 `PlSyntax` 在 H3 内 | 下 |
 | `H3ClCheckTiming` | 9114 §4.1.2 | `AtEnd \| Progressive` | 下 |
 | `H3AuthorityHostAgree` | 9114 §4.3.1（MUST 相同） | `unit` | — |
 | `H3MaxFieldSection` | 9114 §4.2.2（MAY） | `option nat` | — |
 | `H3QpackBlockedStreams` | 9204 §5（SETTINGS） | `nat` | — |
 | `H3TruncatedLastFrame` | 9114 §7.1（MUST 连接错误） | `unit` | — |
 
-H3 的表里 `unit` 比 H2 多，是 §6.1、§6.4 两处不对称的直接体现：**H3 在报文合法性上比 H2 严，自由度更少**。
+H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集合更小（`h3_level_rfc` 严格强于 `h2_level_rfc`，`theories/Downgrade.v` 里证了）。这是 §6.1、§6.4 两处不对称的直接体现：**H3 在报文合法性上比 H2 严，自由度更少，而实现往往两版共用一个验证器**。
 
 ### T 层（H2/H3 → H1 翻译）
 
@@ -229,17 +245,18 @@ H3 的表里 `unit` 比 H2 多，是 §6.1、§6.4 两处不对称的直接体�
 | --- | --- | --- | --- |
 | 字段名含冒号，借此注入 `transfer-encoding` | `H2FieldNameValidation` | `Dev (AcceptColon)` | 否（§8.2.1 MUST 禁止） |
 | 字段值含 CR LF | `H2FieldValueValidation` | `Dev (AcceptCrLf)` | 否（MUST 禁止） |
-| `:method` 含 SP，注入请求行 | `H2PseudoValueValidation` | `Rfc None`（读法一）或 `Dev` | 待定（§6.2） |
-| `:path` 含 CR LF | `H2PseudoValueValidation` | 同上 | 待定 |
+| `:method` 含 SP，注入请求行 | `H2PseudoValueValidation` | `Rfc PlFieldValue` | 是（RFC 内，但只造成路由分歧，§6.2） |
+| `:path` 含 CR LF | `H2PseudoValueValidation` | `Dev AcceptPseudoCtl` | 否（三家实现都验证，§6.2） |
+| 非法字段名只丢字段、不判 malformed | `H2FieldNameValidation` | `Dev DropInvalid` | 否（§8.2.1 要求 malformed；nginx 的配置项） |
 | 两个 `:path` | `H2TrailerPseudo` 同族（伪头重复 MUST malformed） | `Dev (AllowDupPseudo)` | 否 |
 | 额外的 `host` 与 `:authority` 并存 | `THostFromAuthority` | `Dev (KeepBoth)` | 否（MUST 替换） |
 | CL 与 DATA 总长不符而仍转发 | `H2ClCheckTiming` | `Dev (NeverCheck)` | 否 |
 
-七条里五条明确在 RFC 之外（违反 MUST），两条取决于 §6.2 的读法。这正说明现有文献里的「H2 走私」绝大多数是实现 bug；而本设计稿要找的 RFC 层歧义在 §7 的三个候选里，它们都**不在**公开向量表中——因为它们不需要任何实现 bug，所以也不会出现在以 bug 为单位的漏洞报告里。这一点如果成立，是形式化方法相对差分测试的一个具体收益。
+八条里六条明确在 RFC 之外（违反 MUST），一条在 RFC 内但只影响路由。这正说明现有文献里的「H2 走私」绝大多数是实现 bug；而本设计稿要找的 RFC 层歧义在 §7 的三个候选里，它们都**不在**公开向量表中——因为它们不需要任何实现 bug，所以也不会出现在以 bug 为单位的漏洞报告里。这一点如果成立，是形式化方法相对差分测试的一个具体收益。
 
-## 9. profile schema 要改的三处
+## 9. profile schema 要改的四处
 
-骨架 `theories/Downgrade.v` 已经把下面三处写成能编译的定义，所以它们不是推测。
+骨架 `theories/Downgrade.v` 已经把下面四处写成能编译的定义，所以它们不是推测。
 
 1. **归纳类型不可扩展，「开放目录」在实践上是「各版本子目录之和」。** Rocq 里不能给已有的 `Catalogue.Point` 加构造子。所以目录要写成
    ```coq
@@ -253,18 +270,24 @@ H3 的表里 `unit` 比 H2 多，是 §6.1、§6.4 两处不对称的直接体�
    ```
    并把局部性引理按影响面分开陈述。这是本设计对 schema 最重要的一条修改意见。
 
+4. **验证类决策点要分「严格度」与「动作」两个维度**（§6.1 末，来自 nginx）。nginx 对多数非法字段名的处理是丢字段、保留报文，RFC 只给了「判 malformed」。所以严格度枚举之外还要有一个动作维度，并且「丢字段」是偏差而不是 RFC 取值。本设计把它放在 `NameDev` 的 `DropInvalid`，与 H1 层 `Deviation.name_kept` 对齐；如果以后出现「按位置不同动作」的实现，再提升为独立维度。
+
 另外两条确认 schema **够用**：
 
-- 偏差词汇按点设计、不够用时退回 `Opaque`，在 H2 上经检验是够的：§8 最后一张表里的六种具体偏差都写成了有限词汇（字节类或小枚举），没有一条需要 `Opaque`。
-- 同一种决策在不同版本取值类型不同（§6.1 的 H2 两档 vs H3 一档），用「每个点自带取值类型」的 schema 天然支持；如果当初把 schema 写成全局布尔枚举，这里就要重构。
+- 偏差词汇按点设计、不够用时退回 `Opaque`，在 H2 上经检验是够的：§8 最后一张表里的七种具体偏差都写成了有限词汇（字节类或小枚举），没有一条需要 `Opaque`。
+- **同一种决策在不同版本的 RFC 内取值集合不同，但取值类型必须相同**（§6.1）。这一条由 nginx 的实现改过来：原来打算给 H3 的验证点用 `unit`，但实现是两版共用一个验证器，`unit` 表达不了。正确做法是共用取值类型 + 每版一个合规谓词。
 
-## 10. 待确认的选择
+## 10. 已定下的五条选择
 
-1. **§6.2 的读法。** RFC 9113 对伪头值的验证是真空白（于是 `:method`/`:path` 注入是 RFC 层歧义，`H2PseudoValueValidation` 取三档），还是 §8.3.1 的 "exactly one valid value" 已经蕴含按语法验证（于是它只是实现 bug，取一档）？**倾向：按三档建模**，理由是 RFC 9114 在同一位置明确补了这句话，说明 9113 的缺失是实质的；而且三档建模下仍可以证「若取 `Full` 则无分歧」，一档建模则直接丢掉这个结论。
-2. **T 层先于 F 层。** 先做 T 层（翻译）和 M 层（合法性），HPACK/QPACK 继续当参数，不证解码器。理由见 §5：无走私定理不需要它们的任何性质。
-3. **路由分歧是否纳入范围。** §6.4 的 Host/`:authority` 不一致造成的是路由分歧，不是分帧分歧。**倾向：单列 `RouteAgree` 查询，本阶段只定义不证**，避免把两类问题混在一个定理里。
-4. **H3 的优先级。** H3 的 W 层比 H2 简单（一条流一个请求），M 层比 H2 严，所以 H3 能贡献的新歧义很可能只有「同一套 T 层决策点」。**倾向：H3 只做 W 层和 M 层的定义 + 跨版本不对称的两条结论（§6.1、§6.4），T 层与 H2 共用**，不单独做 H3 的翻译证明。
-5. **`Catalogue.v` 的改动排期**（§9 第 1 条）：等 H1 扩展那条线合并后再动，还是现在就动并由那条线 rebase？**倾向：等它合并。** 本设计稿与骨架文件都不触碰现有文件。
+原先这一节是五个待确认的问题，现在按实现证据定下来，不再往上抛。
+
+1. **伪头值验证按三档建模，`PlFieldValue` 在 RFC 内，「不验证」是偏差。** 依据是 Go、nghttp2、nginx 三家各占一档，没有一家不验证（§6.2 的表）。后果：CR LF 注入归入偏差，与现有文献一致；RFC 内留下的是 SP 造成的路由分歧，于是 §7 的候选见证 3 从 `TransAgree` 移到 `RouteAgree`。分帧层的 RFC 内候选见证只剩两条（trailer 合并、CL 检查时机），这两条都不依赖任何读法上的争议。
+2. **T 层先于 F 层**，HPACK/QPACK 继续当参数。依据是 §5 的论证（查询两侧都不需要它们的性质），与实现无关。
+3. **路由分歧单列 `RouteAgree`，只定义不证。** 依据：Go 直接拒绝 Host 与 `:authority` 不一致，nginx 用 `:authority` 决定虚拟服务器，两家都把 SHOULD 当 MUST，所以纯 RFC 内的路由分歧在主流实现上要靠偏差才能构造（§6.4）。唯一的例外是第 1 条的 SP，`RouteAgree` 为它留着位置。
+4. **H3 只做 W 层与 M 层，T 层与 H2 共用。** 依据：H3 的 W 层结构上更简单（一条流一个请求，走私在前端侧不可能），M 层比 H2 严；而 nginx 的 v3 验证器就是 v2 的拷贝，说明实现上 H3 的行为也由同一套决策点决定。H3 要单独给出的只有 §6.1、§6.4 两条不对称结论。
+5. **`Catalogue.v` 的提升（§9 第 1 条）推后，骨架继续自带目录。** 依据不是偏好而是现状：主干上 H1 这条线正在快速推进（`Deviation.v`、`NgxChunked.v`、`NgxHeaders.v` 刚进来），`Catalogue.v` 近期还在改。`Downgrade.v` 不依赖它的内部结构，所以推后没有代价；等 nginx 精化证明那条线稳定后一次性提升。
+
+两条后续要注意的：§7 的候选见证 1（trailer 合并带 `content-length`）在 Go 上是关着的——Go 把 `Content-Length` 从 `Trailer` 声明里剔掉；所以这条见证如果成立，它证明的是「RFC 允许的一种实现方式会走私」，而不是「现有某个代理会走私」。这个区别在写结论时要讲清楚。
 
 ## 11. 落地顺序
 
@@ -282,3 +305,17 @@ H3 的表里 `unit` 比 H2 多，是 §6.1、§6.4 两处不对称的直接体�
 
 - RFC 9113 §4、§6、§8；RFC 9114 §4、§7、§10.3；RFC 9110 §5.1、§5.5、§6.5；RFC 9112 §3.2、§7.1；RFC 7541；RFC 9204。
 - PortSwigger, *HTTP/2: The Sequel is Always Worse*，<https://portswigger.net/research/http2>（§8 最后一张表的向量来源，仅用于 schema 覆盖检验）。
+
+## 12. 实现出处
+
+为定下 §10 的五条读的代码，均为上游主干（2026-12 读取）：
+
+| 实现 | 文件 | 看的是什么 |
+| --- | --- | --- |
+| nginx | `src/http/v2/ngx_http_v2.c` | `ngx_http_v2_validate_header`（字段名/值；伪头只跳开头的冒号）、`ngx_http_v2_parse_path` / `_method` / `_scheme` / `_authority`、`ngx_http_v2_construct_request_line`、cookie 拼接 |
+| nginx | `src/http/v3/ngx_http_v3_request.c` | `ngx_http_v3_validate_header`（与 v2 同策略）、`ngx_http_v3_process_request_header`（拒 Connection / Keep-Alive / Transfer-Encoding / Upgrade，TE 只许 `trailers`） |
+| nginx | `src/http/modules/ngx_http_proxy_module.c` | request-target 用 `r->unparsed_uri`、`$proxy_internal_body_length` 与 `$proxy_internal_chunked`、`proxy_pass_trailers` |
+| nghttp2 | `lib/nghttp2_http.c`、`lib/nghttp2_helper.c` | `check_pseudo_header`、`check_scheme` / `check_authority`、`nghttp2_check_method` / `nghttp2_check_path`（`VALID_PATH_CHARS`）、`nghttp2_check_header_value_rfc9113` |
+| Go | `x/net/http2/server.go`、`x/net/internal/httpcommon/request.go` | `validWireHeaderFieldName`（要求 token）、`NewServerRequest`（Host 与 `:authority` 一致性、cookie 用 `"; "` 拼接、`Trailer` 声明剔掉 TE/Trailer/CL、`:path` 必须以 `/` 开头并过 `url.ParseRequestURI`） |
+
+这些代码只用来给 RFC 的自由点定读法、确认决策点确实分叉，以及检验 schema 表达力。按 `profile-design.md`，写进 profile 的偏差仍然要由精化证明给出，不以阅读代码为依据。

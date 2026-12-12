@@ -27,10 +27,28 @@ Import ListNotations.
 
 (** ** Choice types used by more than one point *)
 
-(** How strictly a receiver validates names, values or pseudo-header
-    values.  [VNone] is only reachable where the RFC says nothing, see
-    [docs/h2-h3-design.md] §6.2. *)
-Inductive ValidationLevel := VNone | VMinimal | VFull.
+(** How strictly a receiver validates field names and values: the two
+    tiers of RFC 9113 §8.2.1 (the MUST minimum and the SHOULD full check
+    against RFC 9110 §5.1/§5.5).  Both tiers are RFC-internal for H2;
+    only [VFull] is for H3 ([h3_level_rfc] below). *)
+Inductive ValidationLevel := VMinimal | VFull.
+
+(** How strictly a receiver validates a pseudo-header *value*.  Three
+    levels, one per reading of the gap described in
+    [docs/h2-h3-design.md] §6.2, each attested by an implementation:
+
+    - [PlFieldValue]: only the field-value rules of §8.2.1 (no NUL, CR or
+      LF), so SP passes.  Go (x/net/http2 via
+      internal/httpcommon.NewServerRequest: [:path] must start with "/"
+      and parse as a request URI, which admits SP).
+    - [PlByteClass]: a byte class that excludes SP, CTL and DEL but
+      admits bytes outside the URI syntax, 0x80-0xFF included.  nghttp2
+      ([VALID_PATH_CHARS] in lib/nghttp2_helper.c).
+    - [PlSyntax]: the full syntax of the pseudo-header, i.e. RFC 3986 for
+      [:path] and a token for [:method].  nginx
+      ([ngx_http_v2_parse_path] calls [ngx_http_parse_uri];
+      [ngx_http_v2_parse_method] admits only [A-Z_-]). *)
+Inductive PseudoLevel := PlFieldValue | PlByteClass | PlSyntax.
 
 (** RFC 9113 §8.1.1: an intermediary may detect the content-length
     mismatch only once the content is complete, by which time it may
@@ -104,7 +122,7 @@ Definition RfcChoiceH2 (k : PointH2) : Type :=
   | H2ContinuationLimit => option nat
   | H2FieldNameValidation => ValidationLevel
   | H2FieldValueValidation => ValidationLevel
-  | H2PseudoValueValidation => ValidationLevel
+  | H2PseudoValueValidation => PseudoLevel
   | H2ClCheckTiming => ClTiming
   | H2HostAuthorityCheck => bool
   | H2MaxFieldSection => option nat
@@ -116,8 +134,13 @@ Definition RfcChoiceH2 (k : PointH2) : Type :=
 Definition RfcChoiceH3 (k : PointH3) : Type :=
   match k with
   | H3KnownFrameTypes => list nat
-  | H3FieldValidation => unit        (** RFC 9114 offers only full validation *)
-  | H3PseudoValueValidation => unit  (** ... and no freedom on pseudo-headers *)
+  | H3FieldValidation => ValidationLevel
+      (** The same type as H2, although RFC 9114 leaves no freedom here
+          ([h3_level_rfc]): implementations share one validator between
+          the two versions (nginx's [ngx_http_v3_validate_header] is its
+          [ngx_http_v2_validate_header] policy, byte for byte), so the
+          schema has to be able to express one level used in both. *)
+  | H3PseudoValueValidation => PseudoLevel
   | H3ClCheckTiming => ClTiming
   | H3AuthorityHostAgree => unit
   | H3MaxFieldSection => option nat
@@ -182,6 +205,22 @@ Definition impact (k : XPoint) : Impact :=
   | XT k => impactT k
   end.
 
+(** ** RFC-internal choices differ between H2 and H3
+    RFC 9113 §8.2.1 offers two tiers; RFC 9114 §4.2 with §10.3 offers
+    only the full check.  Hence a shared validator at the MUST minimum is
+    conforming for H2 and not for H3 -- the asymmetry noted in
+    [docs/h2-h3-design.md] §6.1. *)
+Definition h2_level_rfc (l : ValidationLevel) : bool := true.
+Definition h3_level_rfc (l : ValidationLevel) : bool :=
+  match l with VFull => true | VMinimal => false end.
+
+Theorem h3_level_rfc_stronger l : h3_level_rfc l = true -> h2_level_rfc l = true.
+Proof. intros _. reflexivity. Qed.
+
+Theorem h3_level_rfc_strictly_stronger :
+  exists l, h2_level_rfc l = true /\ h3_level_rfc l = false.
+Proof. exists VMinimal. split; reflexivity. Qed.
+
 (** The new annotation agrees with the old one on the H1 points, so every
     result stated with [affects_framing] keeps its meaning. *)
 Theorem impact_refines_h1 (k : Point) :
@@ -204,7 +243,14 @@ Proof. destruct k; simpl; discriminate. Qed.
     out of search.  The six vocabularies below are exactly the ones the
     published H2 downgrade vectors need ([docs/h2-h3-design.md] §8), which
     is the schema's coverage check: none of them needed [Opaque]. *)
-Inductive NameDev := AcceptColon | AcceptUpper | AcceptNameCtl.
+(** [DropInvalid]: keep the message and drop the offending field, rather
+    than treating the message as malformed.  nginx does this for every
+    field name outside [a-z0-9-] that is not already rejected
+    ([r->invalid_header] with [ignore_invalid_headers], in both its v2
+    and v3 validators); it is the H2 counterpart of [Deviation.name_kept]
+    in the H1 layer.  A configuration option, not a bug, and still a
+    deviation: RFC 9113 §8.2.1 says malformed. *)
+Inductive NameDev := AcceptColon | AcceptUpper | AcceptNameCtl | DropInvalid.
 Inductive ValueDev := AcceptCrLf | AcceptNul | AcceptEdgeWs.
 Inductive PseudoDev := AcceptPseudoCtl | AcceptPseudoSp | AllowDupPseudo.
 Inductive ClDev := NeverCheck.
