@@ -1,0 +1,165 @@
+# 实现 profile 设计（M3 前的设计稿）
+
+设计文档：<https://claude.ai/artifact/BLgUZwAwQkJxDWzUnrnhD5>
+
+本文定义 profile 怎么写：Profile 不再是一个固定的布尔记录，而是对一份**开放的、带类型的决策点目录**的取值。每个决策点由（协议版本、报文位置、决策种类）索引，取值类型由 RFC 给出；实现的偏差写成在某个决策点上把取值类型扩展出 RFC 之外。
+
+## 总体结构
+
+| 部分 | 是什么 | Rocq 中的形态 |
+| --- | --- | --- |
+| RFC 语义 | 按 RFC 写的非确定关系，自由点是合法的「未定义行为」 | `Allowed_v : wire_v -> outcome -> Prop`，每个版本一个，共享抽象报文 |
+| 决策点目录 | RFC 留下的每个自由点，按位置拆开 | `Point : Type`（归纳类型），`RfcChoice : Point -> Type` |
+| Profile | 对每个决策点选定一种行为，RFC 内或 RFC 外 | `Profile := forall k, Choice k`，`Choice k := RfcChoice k + Dev k` |
+| 查询 | 两个 profile 组合是否在同一段输入上切出不同的报文 | `Agree`、`TransAgree`，以及 RFC 层的 `Ambiguous` |
+
+关键性质：`Allowed` 是所有 RFC 内 profile 的并，`Allowed = ⋃ p ∈ RfcProfile, Sem p`。这条等式（现在的 `spec_sound` 加上反方向的完备性）把「对 profile 提问」和「对 RFC 提问」连起来：只用 RFC 内取值的 profile 上找到的分帧分歧，就是 RFC 本身的歧义。
+
+## 跨版本分层
+
+三个版本共用一个抽象报文，只在「线上格式如何切成报文」这一层各写一份；代理的 H2/H3 到 H1 转换单独作为一层。这样决策点目录可以随版本增长，而查询和定理的形状不变。
+
+| 层 | 内容 | H1（RFC 9112） | H2（RFC 9113） | H3（RFC 9114） |
+| --- | --- | --- | --- | --- |
+| W 线上分帧 | 字节或帧序列切成「报文单元」 | 字节流按行和长度切分 | 帧头 9 字节，按流号分组 | QUIC 流，帧为变长整数前缀 |
+| F 字段编码 | 字段节的编码与解码 | 文本 field-line | HPACK（RFC 7541） | QPACK（RFC 9204） |
+| M 抽象报文 | 控制数据、字段、内容、trailer、完整性 | 共用（RFC 9110） | 共用 | 共用 |
+| T 翻译 | 代理把收到的报文再序列化给后端 | 恒等或重新序列化 | 按 RFC 9113 §8.2–8.3 转为 H1 | 按 RFC 9114 §4 转为 H1 |
+
+- **抽象报文 `msg`** 是 RFC 9110 的语义对象：方法、目标（scheme、authority、path）、字段列表、内容、trailer，以及一个「分帧来源」标记（由 CL、chunked、帧长度还是连接关闭决定长度）。分帧来源进入报文，是因为 RFC 9110 §8.6 和 RFC 9113 §8.1.1 都要求 CL 与实际长度一致，偏差常在这里出现。
+- **H1 的分帧和语法纠缠在一起**（行结束、obs-fold、chunk 行都决定边界），所以 H1 的决策点大多影响边界。H2/H3 的帧长度由二进制前缀决定，版本内几乎没有边界歧义；它们的决策点主要落在 F 层（字段里能否出现 CR、LF、NUL、大写字母、连接专用字段）和 T 层。
+- **走私在 H2/H3 里的形态是翻译不一致**：前端按 H2 规则接受了一个报文，再序列化为 H1，后端切出的报文序列不是原来那一个。所以 H2/H3 的查询是 W+F+T 组合之后再接 H1 的 W 层，不需要另一套查询。
+- **响应方向**（M5）同样落在这个结构里：响应的 W 层依赖请求方法和状态码，作为 W 层的额外输入。
+
+## Profile schema：决策点目录
+
+决策点目录是一个随 RFC 覆盖面增长的归纳类型，每个构造子是「某版本、某位置、某种决策」，并带上 RFC 条款；每个决策点的 RFC 取值类型各自定义，不再强求是布尔。
+
+```coq
+Inductive Pos := StartLine | FieldSec | TrailerSec | ChunkLine | ...
+Inductive Point :=
+| LineEnd (pos : Pos)            (* RFC 9112 §2.2：裸 LF *)
+| ObsFold (pos : Pos)            (* RFC 9112 §5.2 *)
+| FieldCtl (pos : Pos)           (* RFC 9110 §5.5：保留 VT 等 CTL *)
+| TeWithCl | ClList | TeInH10 | UnknownCoding
+| H2FieldChars                   (* RFC 9113 §8.2.1 *)
+| H2ToH1 (k : TransPoint)        (* RFC 9113 §8.3 *)
+| ...
+
+Definition RfcChoice (k : Point) : Type :=
+  match k with
+  | LineEnd StartLine | LineEnd FieldSec | LineEnd TrailerSec => bool  (* MAY *)
+  | LineEnd ChunkLine => unit         (* RFC 不给自由度 *)
+  | ObsFold _ => ObsFoldChoice        (* Reject400 | ReplaceSP (n : nat) *)
+  | ...
+  end.
+```
+
+- **按位置拆分**：`LineEnd StartLine`、`LineEnd FieldSec`、`LineEnd TrailerSec` 是三个独立的决策点。nginx 在这三处的选择不同，这在新 schema 里直接就是三个不同的取值。
+- **RFC 不给自由度的位置也进入目录**，取值类型是 `unit`。这样偏差可以挂在任何位置上，而不只是挂在 RFC 自由点上。
+- **决策点带上「影响面」标注**：影响边界（framing）、只影响报文内容（semantic）、两者都不影响。查询只需要关心前两类，这是 H2/H3 加进来后查询规模仍可控的原因之一。
+- **向后兼容**：现在的 9 个开关都能映射成新目录中的决策点，`strict` 和 `lenient` 分别是每个点取最严和取最宽的 profile。现有定理改写为对新 profile 的陈述，证明结构不变。
+- **对 Lean 副本**：`RfcChoice` 是一个对有限构造子的 match，Lean 中写法相同，不引入复杂的依赖类型。
+
+## 偏差：对 Allowed 的局部改写
+
+每个决策点的取值类型是「RFC 取值 + 偏差」，偏差从该点自己的偏差词汇里选，词汇不够用时退回到一个不透明的关系；语义 `Sem p` 在每个点上解释所选取值，所以 RFC 内的 profile 和带偏差的 profile 用同一个语义、同一套查询。
+
+```coq
+Inductive Choice (k : Point) :=
+| Rfc (c : RfcChoice k)            (* RFC 允许的选择 *)
+| Dev (d : DevVocab k)             (* 结构化偏差：可搜索，可证明 *)
+| Opaque (R : OpaqueRel k).        (* 不透明偏差：只能证明 *)
+
+Definition Profile := forall k : Point, Choice k.
+Definition RfcProfile (p : Profile) := forall k, exists c, p k = Rfc c.
+```
+
+**偏差词汇是按点设计的有限语法，而不是一个全局的有限枚举。** 例如 `LineEnd pos` 的偏差词汇是「接受的行结束字节模式集合」（如 CR CR LF），`ChunkLine` 的偏差词汇是「chunk-size 之后跳过哪一类字节直到 CR」，`Target` 的偏差词汇是「额外接受的字节类」。每个词汇都是字节类、字节模式或小的有限选项，在任意长度的输入上仍然有意义，不需要随着输入变大而变大。
+
+现在已知的 nginx 行为在新 schema 中的位置：
+
+| 行为 | 决策点 | 取值 | 说明 |
+| --- | --- | --- | --- |
+| 请求行、头部接受裸 LF，trailer 结尾不接受 | `LineEnd StartLine` / `FieldSec` / `TrailerSec` | `Rfc true` / `Rfc true` / `Rfc false` | 按位置拆开后全是 RFC 内选择 |
+| 字段值接受 VT | `FieldCtl FieldSec` | `Rfc (Keep {VT})` | RFC 9110 §5.5 的 MAY，补进目录即可，不是偏差 |
+| 行结束接受 CR CR LF | `LineEnd _` | `Dev (Patterns {CR CR LF})` | RFC 外 |
+| chunk-size 后的扩展部分跳到 CR 为止 | `ChunkLine` | `Dev (SkipUntilCR cls)` | RFC 外，影响边界 |
+| request-target 接受 0x80–0xFF | `Target` | `Dev (ExtraBytes 0x80–0xFF)` | RFC 外，只影响内容 |
+
+**每条偏差带三类证据**：实现中的源码位置；精化证明中失败、并由这条偏差关闭的那个局部证明目标（下一节）；一个由偏差语义计算出的最小见证输入，用于复现。前两类是形式化证据，第三类只用于在真实实现上复现确认。
+
+## 从实现中形式化地找出偏差
+
+偏差由精化证明的失败目标给出：把实现的函数模型按决策点分解，逐点对照规范证明局部模拟，证不过的地方就是偏差，记入 profile 后再证；最后的全局定理 `impl = Sem p_impl` 同时说明 profile 是完整的。差分测试只在最后用来在真实程序上复现。
+
+1. **函数模型来自代码本身。** C 实现（nginx、picohttpparser）用 VST 证明代码满足一个 Rocq 函数模型；Rust 实现（httparse）用 Aeneas 翻译出 Lean 函数模型。偏差是在函数模型与规范之间找的，函数模型与代码之间由 VST 或 Aeneas 的证明保证一致。
+2. **按决策点分解。** 规范 `Sem p` 本身就是按位置组合的：请求行、字段节、chunk 行、trailer 各有一个解释函数。实现的函数模型也按同样的阶段切开（nginx 中对应 `ngx_http_parse_request_line`、`ngx_http_parse_header_line`、`ngx_http_parse_chunked` 等状态机）。每个阶段对应一条局部模拟引理，引理中出现的正是该阶段所涉及的决策点。
+3. **状态机层面的对照是有限的。** 这些解析器都是「状态 × 字节类」上的有限状态机。规范在每个阶段也编译成同样形状的转移关系。于是局部模拟引理可以化为对所有（状态，字节类）对的有限检查，Rocq 可以用 `vm_compute` 算出全部不一致的转移。这不是采样，而是穷尽的：它给出该阶段**全部**不符合规范的转移。
+4. **残差归类为偏差。** 每组不一致的转移归入对应决策点的偏差词汇（例如 nginx chunk 状态机里「扩展部分遇到任意字节都留在原状态直到 CR」就是 `ChunkLine` 上的 `SkipUntilCR`）。词汇表达不了的，先记为 `Opaque`，并标记该点只能证明、不能搜索。
+5. **计数部分单独证明。** Content-Length、chunk-size 的十进制或十六进制累加、溢出检查不是有限状态的，这部分用普通的归纳证明，不做枚举。实现中的上限（比如 nginx 拒绝超过 `NGX_MAX_OFF_T_VALUE` 的长度）记为实现上限参数，不是偏差（对应 `traceability.md` 已知近似第 6 条）。
+6. **全局定理即完整性。** 所有局部引理在 `p_impl` 下成立后，组合得到 `forall x, impl x = Sem p_impl x`。它说明 profile 记录了实现的全部行为：没有未登记的偏差。
+
+这一流程中唯一的人工步骤是第 2 步的阶段对应（规范的哪一段对应实现的哪一个函数），它是证明结构的一部分，不影响结论的可信度。
+
+## 查询：分帧一致、翻译一致与 RFC 层歧义
+
+所有查询都是关于连接级报文序列的 Rocq 命题，对 RFC 内 profile 和带偏差的 profile 写法完全相同；区别只在于反例落在 RFC 内（RFC 的漏洞）还是要用到偏差（实现的漏洞）。
+
+```coq
+(* 连接上依次切出的报文，以拒绝、关闭或等待结束 *)
+stream : Profile -> bytes -> list msg * stop
+
+(* 两边切出的报文相同；或一边是另一边的前缀并在此处停止（安全的提前停止） *)
+Definition Agree (p q : Profile) := forall x, compatible (stream p x) (stream q x).
+
+(* 前端 f 接受的报文经翻译 t 后，后端 b 切出的恰好是同一序列 *)
+Definition TransAgree (f : Profile) (t : Trans) (b : Profile) :=
+  forall w ms, front f w = ms -> compatible (ms, _) (stream b (serialize t ms)).
+
+(* RFC 层：两个 RFC 内 profile 对同一输入切出不同边界 *)
+Definition Ambiguous (x : bytes) := exists p q,
+  RfcProfile p /\ RfcProfile q /\ ~ compatible (stream p x) (stream q x).
+```
+
+- **H1 直连代理**是 `Agree`：前端原样转发它切出的字节时，前端和后端看的是同一个字节流。
+- **重新序列化的代理和 H2/H3 降级**是 `TransAgree`：翻译 `t` 本身也是 profile 的一部分（T 层的决策点，例如 RFC 9113 §8.2.2 要求删除连接专用字段、§8.1.1 要求 CL 与 DATA 总长一致），翻译的偏差同样写进去。
+- **RFC 层的结论**写成一条分解定理：只要两个 RFC 内 profile 在所有标为「影响边界」的决策点上取值相同，就有 `Agree p q`；对每一个影响边界的 RFC 决策点，再给出一个 `Ambiguous` 的见证。两者合起来，就是对「RFC 在哪里留下了分帧歧义」的完整刻画。
+- **无走私定理的一般形式**：对 `Allowed` 而言，`Agree` 不对所有 profile 成立；定理陈述的是使它成立的 profile 组合的充要条件。具体部署（如 nginx 前端加某后端）就是这个条件的一个实例检查。
+- **其他查询**照同样方式写成 profile 上的命题，例如「哪些决策点上的哪种取值组合会使 `Agree` 失败」，或「给定前端 profile，后端在哪些点上必须更严格」。
+
+## 能搜索的与只能证明的
+
+「有限且可枚举的 schema」扩展到完整 HTTP/1.1 和 H2/H3 后确实不成立，所以搜索不再是「枚举所有 profile」，而是「在固定了其余点之后枚举几个点」；这两件事要分开说清楚。
+
+搜索站得住的关键是一条**局部性引理**：一次分帧分歧只用得上少数几个决策点。它让搜索只针对一个小的点集 K：固定 K 之外的所有点取相同值，枚举 K 上的取值组合，在这个切片里找反例或证无反例。搜索返回的「没找到」只是该切片内的结论，不是全局定理。
+
+| 问题 | 怎么做 | 得到什么 |
+| --- | --- | --- |
+| 固定两个 profile，有无分帧分歧 | 对有界长度的输入穷尽或 SMT | 找到反例，或「该长度内没有」 |
+| 固定其余点，枚举一个小点集 K | 对 K 上的有限取值组合逐个跑上行 | 该切片内的全部危险组合 |
+| 任意长度、任意 profile | 只能在 Rocq 里证 | 无走私定理（带充要条件） |
+| 带 `Opaque` 偏差的 profile | 只能证明 | 该实现的专用定理 |
+| H2/H3 的字段编码（HPACK/QPACK） | 解码器单独证明，不进入搜索 | 解码正确性，供上层引用 |
+
+诚实的两条限制：
+
+- **局部性引理本身要证。** 它是这整套设计里最重的一个证明，也是最可能不成立的一个：如果某些决策点会联动（比如行结束的选择影响 obs-fold 的解释），点集 K 就会变大。应该先在现有的 9 个开关上证它，再决定是否往下走。
+- **H2/H3 的 W 层没有字节级歧义，但 T 层的搜索空间不小。** 从 H2 的字段列表到 H1 字节流的翻译涉及字段名、字段值、伪头、CL 一致性等多个决策点，这里的搜索要靠对抽象报文（而不是字节流）做穷尽，可行性要到 H2 那一步才知道。
+
+## 落地顺序
+
+建议先在现有的 9 个开关上把新 schema 和局部性引理跑通，再扩到完整 HTTP/1.1，最后才是 H2/H3；因为局部性引理如果不成立，后面的搜索部分都要重新设计。
+
+1. **重构 Profile 为决策点目录**，把现有 9 个开关映射过去，把 `LineEnd`、`ObsFold`、`FieldCtl` 按位置拆开（这一步就能解释 M2 里 nginx 那几个单一 profile 解释不了的载荷）。保持现有四条主定理全部封闭。
+2. **证 `Allowed = ⋃ p ∈ RfcProfile, Sem p`**，即现有 `spec_sound` 的反方向。没有这条，「profile 上找到的分歧就是 RFC 的漏洞」这句话是没有依据的。
+3. **证局部性引理**，并把 `stream`、`Agree`、`Ambiguous` 写出来。对每个影响边界的决策点给出 `Ambiguous` 见证（这是 M3 的核心产出）。
+4. **扩到完整 HTTP/1.1**：收紧 request-target（四种形式）、Host 值语法、transfer-parameter 的 quoted-string，即 `traceability.md` 已知近似表里的第 1、2、5 条。
+5. **nginx 的精化证明**，按上一节的流程从 chunk 状态机开始（它最小，且已知有两条偏差）。
+6. **H2/H3** 按跨版本分层那一节加入，先 T 层（代理翻译），再 F 层（HPACK/QPACK）。
+
+## 待确认的选择
+
+- **第 2 步的完备性要不要现在证。** 它是「RFC 漏洞」这个说法的全部分量，但当前设计文档把它列为「不作为第一阶段目标」。建议现在证，因为按位置拆分之后 `Allowed` 和 `Sem` 的结构几乎一致，此时代价最低。
+- **`Opaque` 要不要进 schema。** 它让 schema 能表达任意实现，代价是带 `Opaque` 的 profile 退出搜索。建议保留，并在 CI 里统计还有多少个 `Opaque`，把它当作欠债指标。
+- **差分测试的定位。** 不再用于发现偏差。现有的 `diff/` 和 Garden 接入建议保留为回归套件（保证规范改动不倒退）和复现工具（把证明中得到的最小见证跑在真实服务器上），不再做 fuzz。
