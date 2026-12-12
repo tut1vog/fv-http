@@ -594,7 +594,7 @@ Lemma fields_line p pos cur first x fs x' : Fields p pos cur first x fs x' ->
      \/ (exists n r, cur = Some (n, r))).
 Proof.
   destruct 1 as [cur first x x' o E _ | cur first x x1 n r o fs x' E _ _ _
-                | x x1 b c fs x' _ E _ _ | first x x1 n r b c fs x' _ E _ _].
+                | x x1 b c fs x' _ E _ _ | first x x1 n r b c k fs x' _ E _ _].
   - exists [], x'. split; [exact E|left; reflexivity].
   - exists (n ++ COLON :: r), x1. split; [exact E|right; left; eauto].
   - exists (b :: c), x1. split; [exact E|right; right; left; auto].
@@ -710,7 +710,7 @@ Lemma fields_trailers lim p cur first x fs x' : Fields p PTrailer cur first x fs
   (forall n r, cur = Some (n, r) -> ~ In CR r) /\ Trailers (nginx_dev lim) p x x'.
 Proof.
   induction 1 as [cur first x x' o E Hfl | cur first x x1 n r o fs x' E Hn Hfl _ IH
-                 | x x1 b c fs x' _ E _ _ _ | first x x1 n r b c fs x' _ E Hb _ IH];
+                 | x x1 b c fs x' _ E _ _ _ | first x x1 n r b c k fs x' _ E Hb _ IH];
     intros Hblf Hbcr Hfirst; unfold pline in E; rewrite Hbcr, line_nocr in E.
   - rewrite Hblf in E. split; [exact (flush_no_cr _ _ _ _ Hfl)|apply T_end; [reflexivity|exact E]].
   - rewrite Hblf in E. destruct (IH Hblf Hbcr eq_refl) as [Hr HT]. split; [exact (flush_no_cr _ _ _ _ Hfl)|].
@@ -723,11 +723,11 @@ Proof.
     apply (T_line _ _ _ x1 b0 c0); [reflexivity|exact E|apply forall_not_cr; exact Hno|exact HT].
   - discriminate Hfirst.
   - rewrite Hblf in E. destruct (IH Hblf Hbcr eq_refl) as [Hr HT].
-    pose proof (Hr n (rtrim r ++ [SP] ++ ltrim (b :: c)) eq_refl) as Hr'. split.
+    pose proof (Hr n (rtrim r ++ repeat SP (S k) ++ ltrim (b :: c)) eq_refl) as Hr'. split.
     + intros n0 r0 E0. injection E0 as <- <-. intros Hin. apply Hr'. apply in_or_app. left.
       apply rtrim_cr. exact Hin.
     + apply (T_line _ _ _ x1 b c); [reflexivity|exact E| |exact HT].
-      apply forall_not_cr. intros Hin. apply Hr'. apply in_or_app. right. right.
+      apply forall_not_cr. intros Hin. apply Hr'. apply in_or_app. right. apply in_or_app. right.
       apply ltrim_cr. exact Hin.
 Qed.
 

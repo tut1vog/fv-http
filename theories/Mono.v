@@ -65,7 +65,7 @@ Qed.
 Lemma sp_htab_crfree w : Forall (fun b => is_sp_htab b = true) w -> crfree w.
 Proof. apply Forall_impl. exact sp_htab_not_cr. Qed.
 
-Lemma fold_crfree r b c : crfree (rtrim r ++ [SP] ++ ltrim (b :: c)) -> crfree r /\ crfree (b :: c).
+Lemma fold_crfree r b c k : crfree (rtrim r ++ repeat SP (S k) ++ ltrim (b :: c)) -> crfree r /\ crfree (b :: c).
 Proof.
   intros H. apply crfree_app in H as [H1 H2]. apply crfree_app in H2 as [_ H3].
   destruct (rtrim_split r) as (w & Hw & Hf). destruct (ltrim_split (b :: c)) as (w' & Hw' & Hf').
@@ -252,7 +252,7 @@ Section Mono.
   Proof.
     destruct Hle as (_ & _ & _ & _ & _ & H6 & _).
     induction 1 as [cur first x x' o E Hf|cur first x x1 n r o fs x' E Hn Hf _ [IH Hr]
-                   |x x1 b c fs x' Hc E Hb _ [IH _]|first x x1 n r b c fs x' Hu E Hb _ [IH Hr]].
+                   |x x1 b c fs x' Hc E Hb _ [IH _]|first x x1 n r b c k fs x' Hu E Hb _ [IH Hr]].
     - split; [eapply F_end; [rewrite <- (qview_nil pos); exact (pline_mono _ _ _ _ E)|exact (flush_mono _ _ _ Hf)]|].
       intros n r ->. exact (flush_crfree _ _ _ _ _ Hf).
     - split.
@@ -265,7 +265,7 @@ Section Mono.
       destruct (_ && _).
       + simpl in E'. rewrite (sp_htab_map b Hb) in E'. eapply F_ws_line; eauto.
       + eapply F_ws_line; eauto.
-    - destruct (fold_crfree r b c (Hr _ _ eq_refl)) as [Hr1 Hbc]. split.
+    - destruct (fold_crfree r b c k (Hr _ _ eq_refl)) as [Hr1 Hbc]. split.
       + eapply F_obs_fold; [exact (unfold_obs_fold_mono pos Hu)| |exact Hb|exact IH].
         rewrite <- (qview_crfree pos (b :: c) Hbc). exact (pline_mono _ _ _ _ E).
       + intros n0 r0 E0. injection E0 as <- <-. exact Hr1.

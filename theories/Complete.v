@@ -1,7 +1,9 @@
 (** * Completeness of the executable layer: whatever [Req p] relates, the
-    parser for [p] accepts with the same request boundary. *)
+    parser for [p] accepts with the same request boundary, and a request
+    that differs at most in the length of SP runs inside field values
+    (where an obs-fold became more than one SP; RFC 9112 §5.2). *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Exec Facts Sound.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec Facts Sound SpRun.
 Import ListNotations.
 
 Lemma next_line_length b x c x1 : next_line b x = LOk c x1 -> length x1 < length x.
@@ -69,14 +71,15 @@ Section Complete.
 
   Lemma fields_loop_complete pos cur first x fs x' :
     Fields p pos cur first x fs x' ->
-    forall n, length x < n -> fields_loop p pos n cur first x = Ok fs x'.
+    forall cur' n, cur_sim cur cur' -> length x < n ->
+    exists fs', fields_loop p pos n cur' first x = Ok fs' x' /\ fs_sim fs fs'.
   Proof.
     induction 1 as [cur first x x' o E Ef
                    |cur first x x1 n0 r o fs x' E Hn Ef HF IH
                    |x x1 b c fs x' Hc E Hb HF IH
-                   |first x x1 n0 r b c fs x' U E Hb HF IH];
-      intros [|n] Hlt; try lia; cbn [fields_loop]; rewrite E.
-    - rewrite Ef. reflexivity.
+                   |first x x1 n0 r b c k fs x' U E Hb HF IH];
+      intros cur' [|n] Hcs Hlt; try lia; cbn [fields_loop]; rewrite E.
+    - destruct (flush_sim _ _ _ _ _ Hcs Ef) as (o' & Ef' & Ho). rewrite Ef'. eauto.
     - llen E.
       pose proof (alpha_ok_sound _ _ _ token_not_colon Hn) as Hcol.
       pose proof (alpha_ok_sound _ _ _ token_not_sp_htab Hn) as Hws.
@@ -86,13 +89,17 @@ Section Complete.
       apply negb_true_iff in Hb0. rewrite Hb0.
       change (b :: n1 ++ COLON :: r) with ((b :: n1) ++ COLON :: r).
       rewrite split_first_app.
-      + apply matchb_spec in Hn. rewrite Hn, Ef.
-        transitivity (res_map (fun fs => o ++ fs) (Ok fs x' : res (list field))); [|reflexivity].
-        f_equal. apply IH. lia.
+      + apply matchb_spec in Hn. rewrite Hn.
+        destruct (flush_sim _ _ _ _ _ Hcs Ef) as (o' & Ef' & Ho). rewrite Ef'.
+        destruct (IH (@Some (bytes * bytes) (b :: n1, r)) n) as (fs' & E' & Hfs); [split; reflexivity|lia|].
+        exists (o' ++ fs'). split; [|apply fs_sim_app; assumption].
+        transitivity (res_map (fun fs => o' ++ fs) (Ok fs' x' : res (list field))); [f_equal; exact E'|reflexivity].
       + intros Hin. eapply Forall_forall in Hcol; [|exact Hin].
         unfold not_colon in Hcol. rewrite (proj2 (byte_eqb_eq COLON COLON) eq_refl) in Hcol. discriminate.
-    - llen E. rewrite Hb, Hc. simpl. apply IH. lia.
-    - llen E. rewrite Hb, U. apply IH. lia.
+    - llen E. destruct cur' as [[? ?]|]; [destruct Hcs|]. rewrite Hb, Hc. simpl. apply IH; [exact I|lia].
+    - llen E. destruct cur' as [[n0' r']|]; [|destruct Hcs]. destruct Hcs as [<- Hr].
+      rewrite Hb, U. apply IH; [split; [reflexivity|]|lia].
+      exact (fold_sim r r' b c k Hr).
   Qed.
 
   Lemma reqline_exec_complete c rl : ReqLine p c rl -> reqline_exec p c = Some rl.
@@ -163,7 +170,8 @@ Section Complete.
   Qed.
 
   Lemma head_loop_complete x rl fs x' :
-    Head p x rl fs x' -> forall n, length x < n -> head_loop p n x = Ok (rl, fs) x'.
+    Head p x rl fs x' -> forall n, length x < n ->
+    exists fs', head_loop p n x = Ok (rl, fs') x' /\ fs_sim fs fs'.
   Proof.
     induction 1 as [x x1 rl fs x' Sk E H IH|x c x1 rl fs x' E Hr HF];
       intros [|n] Hlt; try lia; cbn [head_loop]; rewrite E;
@@ -171,11 +179,13 @@ Section Complete.
     - rewrite Sk. apply IH. lia.
     - pose proof (ReqLine_nonempty _ _ Hr). destruct c as [|b c]; [congruence|].
       rewrite (reqline_exec_complete _ _ Hr).
-      rewrite (fields_loop_complete _ _ _ _ _ _ HF n); [reflexivity|lia].
+      destruct (fields_loop_complete _ _ _ _ _ _ HF None n I) as (fs' & E' & Hs); [lia|].
+      rewrite E'. exists fs'. split; [reflexivity|exact Hs].
   Qed.
 
   Lemma chunk_loop_complete x d tr x' :
-    Chunked p x d tr x' -> forall n, length x < n -> chunk_loop p n x = Ok (d, tr) x'.
+    Chunked p x d tr x' -> forall n, length x < n ->
+    exists tr', chunk_loop p n x = Ok (d, tr') x' /\ fs_sim tr tr'.
   Proof.
     induction 1 as [x x1 zs ext tr x' E Hz He HF
                    |x x1 hs ext d x2 data tr x' E Hh He Hpos Hlen Hx1 HC IH];
@@ -193,7 +203,8 @@ Section Complete.
       2:{ eapply Forall_impl; [|exact (alpha_ok_sound _ _ _ zeros_zero Hz)].
           intros b Hb. apply byte_eqb_eq. exact Hb. }
       simpl. apply matchb_spec in Hz. rewrite Hz.
-      rewrite (fields_loop_complete _ _ _ _ _ _ HF n); [reflexivity|lia].
+      destruct (fields_loop_complete _ _ _ _ _ _ HF None n I) as (tr' & E' & Ht); [lia|].
+      rewrite E'. exists tr'. split; [reflexivity|exact Ht].
     - destruct (plus_charclass _ _ hexdig_cc Hh) as [_ Fh].
       rewrite span_take; [|exact Fh|].
       2:{ destruct ext as [|b ext]; [exact I|]. pose proof (first_ok_sound _ _ _ _ chunk_ext_first He).
@@ -204,20 +215,41 @@ Section Complete.
       assert (L : (length d + S (S (length x2)) <? hex_value hs + 2) = false) by (apply Nat.ltb_ge; lia).
       rewrite L. rewrite <- Hlen. rewrite skipn_app, skipn_all, Nat.sub_diag. simpl.
       rewrite length_app in H. simpl in H.
-      rewrite (IH n); [|lia]. simpl. rewrite firstn_app, firstn_all, Nat.sub_diag. simpl.
+      destruct (IH n) as (tr' & E' & Ht); [lia|]. rewrite E'. exists tr'. split; [|exact Ht].
+      simpl. rewrite firstn_app, firstn_all, Nat.sub_diag. simpl.
       rewrite app_nil_r. reflexivity.
   Qed.
 
-  Lemma body_exec_complete minor fs x b tr x' f :
-    Body p minor fs x b tr x' f -> forall fuel, length x < fuel -> body_exec p fuel minor fs x = Ok (b, tr, f) x'.
+  Lemma body_exec_complete minor fs fs' x b tr x' f :
+    Body p minor fs x b tr x' f -> fs_sim fs fs' -> forall fuel, length x < fuel ->
+    exists tr', body_exec p fuel minor fs' x = Ok (b, tr', f) x' /\ fs_sim tr tr'.
   Proof.
-    intros H. unfold body_exec.
+    intros H Hs. unfold body_exec.
+    pose proof (field_values_sim s_transfer_encoding _ _ Hs) as Vte.
+    pose proof (field_values_sim s_content_length _ _ Hs) as Vcl.
+    pose proof (map_sq_nil _ _ Vte) as Nte. pose proof (map_sq_nil _ _ Vcl) as Ncl.
     destruct H as [x body tr x' Hte Hne Hall Hlast Hcl H10 Hoth HC
                   |x n body x' Hte Hne Hall Heq Hdup Hx Hlen
                   |x Hte Hcl]; intros fuel Hlt; try subst x; try subst n.
-    - destruct (field_values s_transfer_encoding fs) as [|e te] eqn:Ete; [congruence|].
-      destruct (list_elems (e :: te)) as [|el els] eqn:Els; [congruence|]. simpl is_nil_list. cbv iota.
-      rewrite <- Els in *.
+    - assert (Els : map sq (list_elems (field_values s_transfer_encoding fs)) =
+                    map sq (list_elems (field_values s_transfer_encoding fs'))).
+      { rewrite <- (list_elems_sq (field_values s_transfer_encoding fs)),
+                <- (list_elems_sq (field_values s_transfer_encoding fs')), Vte. reflexivity. }
+      pose proof (map_sq_coding _ _ Els) as Cn.
+      pose proof (map_sq_Forall _ _ _ Cl_transfer_coding Els Hall) as Hall'.
+      assert (Hne' : list_elems (field_values s_transfer_encoding fs') <> []).
+      { intros E. apply Hne. apply (map_sq_nil _ _ Els). exact E. }
+      assert (Hte' : field_values s_transfer_encoding fs' <> []) by (intros E; apply Hte, Nte, E).
+      rewrite <- Cn in *. clear Cn.
+      assert (Hforced : is_nil_list (field_values s_content_length fs') =
+                        is_nil_list (field_values s_content_length fs)).
+      { pose proof (map_sq_length _ _ Vcl) as L.
+        destruct (field_values s_content_length fs), (field_values s_content_length fs');
+          simpl in L; first [reflexivity|discriminate L]. }
+      rewrite Hforced.
+      destruct (field_values s_transfer_encoding fs') as [|e te] eqn:Ete; [congruence|].
+      destruct (list_elems (e :: te)) as [|el els] eqn:Els'; [congruence|]. simpl is_nil_list. cbv iota.
+      rewrite <- Els' in *.
       assert (Fa : forallb (matchb transfer_coding) (list_elems (e :: te)) = true).
       { apply forallb_forall. intros u Hu. apply matchb_spec. eapply Forall_forall; eauto. }
       rewrite Fa. rewrite Hlast. rewrite (proj2 (bytes_eqb_eq s_chunked s_chunked) eq_refl). simpl.
@@ -227,40 +259,60 @@ Section Complete.
       assert (A2 : (minor =? 0) && negb (te_in_http10 p) = false).
       { destruct (minor =? 0) eqn:M; [|reflexivity]. apply Nat.eqb_eq in M. rewrite H10; auto. }
       rewrite A2.
-      assert (A3 : negb (bytes_list_eqb (map coding_name (list_elems (e :: te))) [s_chunked])
+      assert (A3 : negb (bytes_list_eqb (map coding_name (list_elems (field_values s_transfer_encoding fs))) [s_chunked])
                    && negb (other_codings p) = false).
       { destruct (bytes_list_eqb _ _) eqn:E; [reflexivity|]. rewrite Hoth; [reflexivity|].
         intros Heq. apply bytes_list_eqb_eq in Heq. congruence. }
       rewrite A3.
-      rewrite (chunk_loop_complete _ _ _ _ HC fuel Hlt). reflexivity.
-    - rewrite Hte.
-      destruct (field_values s_content_length fs) as [|e cl] eqn:Ecl; [exfalso; apply Hne; reflexivity|].
-      destruct (cl_elems (e :: cl)) as [|el els] eqn:Els; [congruence|]. simpl is_nil_list. cbv iota.
+      destruct (chunk_loop_complete _ _ _ _ HC fuel Hlt) as (tr' & E' & Ht). rewrite E'.
+      exists tr'. split; [reflexivity|exact Ht].
+    - assert (Hte' : field_values s_transfer_encoding fs' = []) by (apply Nte; exact Hte).
+      rewrite Hte'.
+      assert (Hns : Forall (fun e => ~ In SP e) (cl_elems (field_values s_content_length fs))).
+      { eapply Forall_impl; [|exact Hall]. intros e He. apply nsp_not_In.
+        exact (alpha_ok_sound _ _ _ nsp_content_length He). }
+      assert (Ecl : cl_elems (field_values s_content_length fs') = cl_elems (field_values s_content_length fs)).
+      { assert (Mcl : map sq (cl_elems (field_values s_content_length fs)) =
+                      map sq (cl_elems (field_values s_content_length fs'))).
+        { rewrite <- (cl_elems_sq (field_values s_content_length fs)),
+                  <- (cl_elems_sq (field_values s_content_length fs')), Vcl. reflexivity. }
+        exact (map_sq_nosp _ _ Mcl Hns). }
+      destruct (field_values s_content_length fs') as [|e cl] eqn:Ecl0.
+      { exfalso. apply Hne. rewrite <- Ecl. reflexivity. }
+      rewrite Ecl. clear Ecl0 Ecl.
+      destruct (field_values s_content_length fs) as [|e0 cl0] eqn:Ecl1; [exfalso; apply Hne; reflexivity|].
+      destruct (cl_elems (e0 :: cl0)) as [|el els] eqn:Els; [congruence|]. simpl is_nil_list. cbv iota.
       rewrite <- Els in *.
-      assert (Fa : forallb (matchb content_length) (cl_elems (e :: cl)) = true).
+      assert (Fa : forallb (matchb content_length) (cl_elems (e0 :: cl0)) = true).
       { apply forallb_forall. intros u Hu. apply matchb_spec. eapply Forall_forall; eauto. }
       rewrite Fa. simpl negb. cbv iota.
-      assert (Hn : decimal_value (hd [] (cl_elems (e :: cl))) = length body).
+      assert (Hn : decimal_value (hd [] (cl_elems (e0 :: cl0))) = length body).
       { rewrite Els. simpl. eapply Forall_forall in Heq; [exact Heq|]. rewrite Els. left; auto. }
       rewrite Hn.
-      assert (Fb : forallb (fun e0 => decimal_value e0 =? length body) (cl_elems (e :: cl)) = true).
+      assert (Fb : forallb (fun e1 => decimal_value e1 =? length body) (cl_elems (e0 :: cl0)) = true).
       { apply forallb_forall. intros u Hu. apply Nat.eqb_eq. eapply Forall_forall in Heq; eauto. }
       rewrite Fb. simpl negb. cbv iota.
-      assert (D : (1 <? length (cl_elems (e :: cl))) && negb (cl_duplicates p) = false).
+      assert (D : (1 <? length (cl_elems (e0 :: cl0))) && negb (cl_duplicates p) = false).
       { destruct (1 <? _) eqn:L; [|reflexivity]. apply Nat.ltb_lt in L. rewrite Hdup; auto. }
       rewrite D. rewrite length_app.
       assert (L : (length body + length x' <? length body) = false) by (apply Nat.ltb_ge; lia).
       rewrite L. rewrite firstn_app, firstn_all, Nat.sub_diag, skipn_app, skipn_all, Nat.sub_diag.
-      simpl. rewrite app_nil_r. reflexivity.
-    - rewrite Hte, Hcl. reflexivity.
+      simpl. rewrite app_nil_r. exists []. split; [reflexivity|constructor].
+    - rewrite (proj1 Nte Hte), (proj1 Ncl Hcl). exists []. split; [reflexivity|constructor].
   Qed.
 
   Theorem exec_fuel_complete x r x' close :
-    Req p x r x' close -> forall n, length x < n -> exists close', exec_fuel p n x = Ok (r, close') x'.
+    Req p x r x' close -> forall n, length x < n ->
+    exists r' close', exec_fuel p n x = Ok (r', close') x' /\ req_sim r r'.
   Proof.
     intros H n Hlt. inversion H as [x0 m t maj minor fs x1 body tr x0' forced c Hh Hmaj Hho Hb Hc]; subst.
-    unfold exec_fuel. rewrite (head_loop_complete _ _ _ _ Hh n Hlt). simpl. rewrite Hho. simpl.
+    unfold exec_fuel. destruct (head_loop_complete _ _ _ _ Hh n Hlt) as (fs' & Eh & Hs). rewrite Eh. simpl.
+    assert (Hho' : host_ok minor fs' = true).
+    { unfold host_ok in *. pose proof (field_values_sim s_host _ _ Hs) as V.
+      rewrite <- (map_sq_length _ _ V), <- (map_sq_forallb _ _ _ (Cl_spfree _ nsp_host_value) V). exact Hho. }
+    rewrite Hho'. simpl.
     pose proof (Head_length _ _ _ _ _ Hh).
-    rewrite (body_exec_complete _ _ _ _ _ _ _ Hb n); [|lia]. simpl. eexists. reflexivity.
+    destruct (body_exec_complete _ _ _ _ _ _ _ _ Hb Hs n) as (tr' & Eb & Ht); [lia|]. rewrite Eb. simpl.
+    eexists. eexists. split; [reflexivity|]. repeat split; auto.
   Qed.
 End Complete.

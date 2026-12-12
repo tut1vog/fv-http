@@ -35,7 +35,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 ```coq
 Theorem spec_sound : forall p x, Allowed x (spec p x).
 Theorem spec_complete : forall p x r rest close,
-  Req p x r rest close -> exists close', spec p x = OAccept r rest close'.
+  Req p x r rest close ->
+  exists r' close', spec p x = OAccept r' rest close' /\ req_sim r r'.
 Theorem spec_prefix_accept : forall p x y r rest close,
   spec p x = OAccept r rest close -> spec p (x ++ y) = OAccept r (rest ++ y) close.
 Theorem spec_prefix_reject : forall p x y s,
@@ -45,9 +46,10 @@ Theorem spec_prefix_reject : forall p x y s,
 Theorem allowed_accept_iff : forall x r rest close,
   Allowed x (OAccept r rest close) <-> exists p, RfcProfile p /\ Req p x r rest close.
 
-(* 同一输入上，任何两个 profile 接受时切出的边界相同 *)
+(* 同一输入上，任何两个 profile 接受时切出的边界相同；请求只在字段值的
+   SP 串长度上可能不同（obs-fold 换成几个 SP 由接收方选，RFC 9112 §5.2） *)
 Theorem req_unique : forall p q x r1 rest1 c1 r2 rest2 c2,
-  Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> r1 = r2 /\ rest1 = rest2.
+  Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> req_sim r1 r2 /\ rest1 = rest2.
 
 (* 拒绝分支上 Allowed 严格更宽：403 被允许，但没有 profile 会产生 *)
 Theorem allowed_reject_not_complete :

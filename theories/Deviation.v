@@ -187,7 +187,7 @@ Lemma fields_xfields p pos cur first x fs x' :
 Proof.
   intros Hu Hc.
   induction 1 as [cur first x x' o E Hfl | cur first x x1 n r o fs x' E Hn Hfl _ IH
-                 | x x1 b c fs x' Hws _ _ _ _ | first x x1 n r b c fs x' Hob _ _ _ _].
+                 | x x1 b c fs x' Hws _ _ _ _ | first x x1 n r b c k fs x' Hob _ _ _ _].
   - exists o, []. split; [exact Hfl|split; [rewrite app_nil_r; reflexivity|apply XF_end; exact E]].
   - destruct IH as (o2 & fs2 & Hfl2 & -> & HX). simpl in Hfl2.
     destruct (matchb (frule p pos) (fvalue p pos r)) eqn:M; [|discriminate]. injection Hfl2 as <-.
