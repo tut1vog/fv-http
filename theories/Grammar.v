@@ -5,8 +5,9 @@
     (RFC 7405).
 
     Known approximations (tracked in docs/traceability.md):
-    - [request_target] over-approximates RFC 9112 §3.2 (URI forms of
-      RFC 3986) by 1*VCHAR.
+    - [request_target] has the four forms of RFC 9112 §3.2 over RFC 3986,
+      but does not tie a form to a method (authority-form is for CONNECT,
+      asterisk-form for OPTIONS).
     - [transfer_parameter] omits the quoted-string alternative, so list
       elements never contain a comma (see [list_elems]). *)
 
@@ -68,8 +69,102 @@ Definition HTTP_version : rule :=
   RSeq HTTP_name (RSeq (RChar x2f) (RSeq DIGIT (RSeq (RChar x2e) DIGIT))).
 (** method = token *)
 Definition method_r : rule := token.
-(** request-target: approximated by 1*VCHAR (see header). *)
-Definition request_target : rule := RPlus VCHAR.
+
+(** ** RFC 3986: the URI syntax request-target needs *)
+(** [RRepN n a] = n( a ), exactly [n] repetitions. *)
+Fixpoint RRepN (n : nat) (a : rule) : rule :=
+  match n with 0 => REps | S n' => RSeq a (RRepN n' a) end.
+(** [RRepMax n a] = *n( a ), at most [n] repetitions. *)
+Fixpoint RRepMax (n : nat) (a : rule) : rule :=
+  match n with 0 => REps | S n' => ROpt (RSeq a (RRepMax n' a)) end.
+
+(** unreserved = ALPHA / DIGIT / "-" / "." / "_" / "~" *)
+Definition unreserved : rule := RAlts [ALPHA; DIGIT; RChar x2d; RChar x2e; RChar x5f; RChar x7e].
+(** pct-encoded = "%" HEXDIG HEXDIG *)
+Definition pct_encoded : rule := RSeq (RChar x25) (RSeq HEXDIG HEXDIG).
+(** sub-delims = "!" / "$" / "&" / "'" / "(" / ")" / "*" / "+" / "," / ";" / "=" *)
+Definition sub_delims : rule :=
+  RAlts [RChar x21; RChar x24; RRange x26 x2c; RChar x3b; RChar x3d].
+(** pchar = unreserved / pct-encoded / sub-delims / ":" / "@" *)
+Definition pchar : rule := RAlts [unreserved; pct_encoded; sub_delims; RChar x3a; RChar x40].
+(** segment = *pchar ; segment-nz = 1*pchar *)
+Definition segment : rule := RStar pchar.
+Definition segment_nz : rule := RPlus pchar.
+(** query = *( pchar / "/" / "?" ) *)
+Definition query : rule := RStar (RAlts [pchar; RChar x2f; RChar x3f]).
+(** scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) *)
+Definition scheme_r : rule :=
+  RSeq ALPHA (RStar (RAlts [ALPHA; DIGIT; RChar x2b; RChar x2d; RChar x2e])).
+(** userinfo = *( unreserved / pct-encoded / sub-delims / ":" ) *)
+Definition userinfo : rule := RStar (RAlts [unreserved; pct_encoded; sub_delims; RChar x3a]).
+(** dec-octet = DIGIT / %x31-39 DIGIT / "1" 2DIGIT / "2" %x30-34 DIGIT / "25" %x30-35 *)
+Definition dec_octet : rule :=
+  RAlts [DIGIT; RSeq (RRange x31 x39) DIGIT; RSeq (RChar x31) (RRepN 2 DIGIT);
+         RSeq (RChar x32) (RSeq (RRange x30 x34) DIGIT);
+         RSeq (RChar x32) (RSeq (RChar x35) (RRange x30 x35))].
+(** IPv4address = dec-octet "." dec-octet "." dec-octet "." dec-octet *)
+Definition IPv4address : rule :=
+  RSeq dec_octet (RRepN 3 (RSeq (RChar x2e) dec_octet)).
+(** h16 = 1*4HEXDIG ; ls32 = ( h16 ":" h16 ) / IPv4address *)
+Definition h16 : rule := RSeq HEXDIG (RRepMax 3 HEXDIG).
+Definition h16c : rule := RSeq h16 (RChar x3a).
+Definition ls32 : rule := RAlt (RSeq h16 (RSeq (RChar x3a) h16)) IPv4address.
+Definition dcolon : rule := RStr [x3a; x3a].
+(** [ *k( h16 ":" ) h16 ] *)
+Definition h16_prefix (k : nat) : rule := ROpt (RSeq (RRepMax k h16c) h16).
+(** IPv6address, the nine alternatives of RFC 3986 §3.2.2 *)
+Definition IPv6address : rule :=
+  RAlts [RSeq (RRepN 6 h16c) ls32;
+         RSeq dcolon (RSeq (RRepN 5 h16c) ls32);
+         RSeq (ROpt h16) (RSeq dcolon (RSeq (RRepN 4 h16c) ls32));
+         RSeq (h16_prefix 1) (RSeq dcolon (RSeq (RRepN 3 h16c) ls32));
+         RSeq (h16_prefix 2) (RSeq dcolon (RSeq (RRepN 2 h16c) ls32));
+         RSeq (h16_prefix 3) (RSeq dcolon (RSeq h16c ls32));
+         RSeq (h16_prefix 4) (RSeq dcolon ls32);
+         RSeq (h16_prefix 5) (RSeq dcolon h16);
+         RSeq (h16_prefix 6) dcolon].
+(** IPvFuture = "v" 1*HEXDIG "." 1*( unreserved / sub-delims / ":" ) *)
+Definition IPvFuture : rule :=
+  RSeq (RAlt (RChar x76) (RChar x56))
+       (RSeq (RPlus HEXDIG) (RSeq (RChar x2e) (RPlus (RAlts [unreserved; sub_delims; RChar x3a])))).
+(** IP-literal = "[" ( IPv6address / IPvFuture ) "]" *)
+Definition IP_literal : rule := RSeq (RChar x5b) (RSeq (RAlt IPv6address IPvFuture) (RChar x5d)).
+(** reg-name = *( unreserved / pct-encoded / sub-delims ) *)
+Definition reg_name : rule := RStar (RAlts [unreserved; pct_encoded; sub_delims]).
+(** host = IP-literal / IPv4address / reg-name ; uri-host = host (RFC 9110 §4.1) *)
+Definition uri_host : rule := RAlts [IP_literal; IPv4address; reg_name].
+(** port = *DIGIT *)
+Definition port : rule := RStar DIGIT.
+(** authority = [ userinfo "@" ] host [ ":" port ] *)
+Definition authority : rule :=
+  RSeq (ROpt (RSeq userinfo (RChar x40))) (RSeq uri_host (ROpt (RSeq (RChar x3a) port))).
+(** path-abempty = *( "/" segment ) *)
+Definition path_abempty : rule := RStar (RSeq (RChar x2f) segment).
+(** path-absolute = "/" [ segment-nz *( "/" segment ) ] *)
+Definition path_absolute : rule := RSeq (RChar x2f) (ROpt (RSeq segment_nz path_abempty)).
+(** path-rootless = segment-nz *( "/" segment ) *)
+Definition path_rootless : rule := RSeq segment_nz path_abempty.
+(** hier-part = "//" authority path-abempty / path-absolute / path-rootless / path-empty *)
+Definition hier_part : rule :=
+  RAlts [RSeq (RStr [x2f; x2f]) (RSeq authority path_abempty); path_absolute; path_rootless; REps].
+(** absolute-URI = scheme ":" hier-part [ "?" query ] *)
+Definition absolute_URI : rule :=
+  RSeq scheme_r (RSeq (RChar x3a) (RSeq hier_part (ROpt (RSeq (RChar x3f) query)))).
+
+(** ** RFC 9112 §3.2 request-target *)
+(** absolute-path = 1*( "/" segment ) (RFC 9110 §4.1) *)
+Definition absolute_path : rule := RPlus (RSeq (RChar x2f) segment).
+(** origin-form = absolute-path [ "?" query ] *)
+Definition origin_form : rule := RSeq absolute_path (ROpt (RSeq (RChar x3f) query)).
+(** absolute-form = absolute-URI *)
+Definition absolute_form : rule := absolute_URI.
+(** authority-form = uri-host ":" port *)
+Definition authority_form : rule := RSeq uri_host (RSeq (RChar x3a) port).
+(** asterisk-form = "*" *)
+Definition asterisk_form : rule := RChar x2a.
+(** request-target = origin-form / absolute-form / authority-form / asterisk-form *)
+Definition request_target : rule :=
+  RAlts [origin_form; absolute_form; authority_form; asterisk_form].
 
 (** Whitespace a lenient recipient may treat as a request-line separator
     (RFC 9112 §3): SP, HTAB, VT, FF, or bare CR. *)

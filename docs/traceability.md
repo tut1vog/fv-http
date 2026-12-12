@@ -16,6 +16,7 @@
 | RFC 9112 §2.2 | start-line 后的空白行：MUST 拒绝或逐行消费 | `Spec.F_ws_line` | `consume_ws_lines` |
 | RFC 9112 §2.3 | HTTP-version，主版本必须为 1 | `Grammar.HTTP_version`, `Spec.R_intro`（`maj = 1`），否则 505 | |
 | RFC 9112 §3 | request-line = method SP request-target SP HTTP-version | `Spec.RL_strict` | |
+| RFC 9112 §3.2，RFC 9110 §4.1，RFC 3986 §3 | request-target = origin-form / absolute-form / authority-form / asterisk-form，含 URI 的 scheme、authority（userinfo、IPv4、IPv6、IPvFuture、reg-name、port）、path、query | `Grammar.request_target`、`origin_form`、`absolute_URI`、`authority_form`、`IPv6address` 等 | |
 | RFC 9112 §3 | MAY 按空白分词（SP/HTAB/VT/FF/裸 CR） | `Spec.RL_lenient` | `lenient_request_line` |
 | RFC 9112 §3.2 | HTTP/1.1 恰好一个 Host；多于一个总是无效 | `Spec.host_ok` | |
 | RFC 9112 §5 | field-line = field-name ":" OWS field-value OWS；冒号前不得有空白 | `Spec.F_field`, `Grammar.field_line_rest` | |
@@ -36,7 +37,7 @@
 
 ## 已知近似（M1 有意为之，后续收紧）
 
-1. **request-target** 用 `1*VCHAR` 过近似，没有展开 RFC 3986 的 URI 文法，也不区分 origin/absolute/authority/asterisk 四种形式。
+1. **request-target 与方法的搭配**：四种形式已按 RFC 3986 展开（M3 收紧，原先是 `1*VCHAR`），但没有把形式和方法绑定（RFC 9112 §3.2.3、§3.2.4：authority-form 只用于 CONNECT，asterisk-form 只用于服务器级 OPTIONS）。这只影响接受与否，不影响分帧。
 2. **transfer-parameter** 省略了 quoted-string 分支，因此列表元素内部不会有逗号，`list_elems` 可以直接按逗号切分。
 3. **obs-fold** 只允许替换为恰好一个 SP；RFC 允许「一个或多个 SP」。
 4. **裸 CR**（RFC 9112 §2.2：MUST 视为无效或替换为 SP）：只建模了「无效」这一支。
