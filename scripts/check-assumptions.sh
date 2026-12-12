@@ -74,13 +74,16 @@ Print Assumptions spec_resp_sound.
 Print Assumptions spec_resp_complete.
 Print Assumptions Resp_mono.
 Print Assumptions resp_unique.
+Print Assumptions exchange_exec_sound.
+Print Assumptions exchange_exec_complete.
+Print Assumptions exchange_unique.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 62 ]; then
+if [ "$n" -ne 65 ]; then
   echo "$log" >&2
-  echo "error: expected 62 assumption-free theorems, got $n" >&2
+  echo "error: expected 65 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 62 main theorems closed under the global context"
+echo "ok: 65 main theorems closed under the global context"
