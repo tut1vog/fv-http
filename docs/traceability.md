@@ -8,6 +8,8 @@
 | RFC 9110 §5.6.2 | token / tchar | `Grammar.token`, `Grammar.tchar` | |
 | RFC 9110 §5.6.3 | OWS / RWS / BWS | `Grammar.OWS`, `RWS`, `BWS` | |
 | RFC 9110 §5.6.4 | quoted-string | `Grammar.quoted_string` | |
+| RFC 9110 §5.6.1，§5.6.4 | 列表按逗号切分，但引号串内的逗号（含 `\"` 转义）不切 | `Bytes.split_list`，`Spec.list_elems` | |
+| RFC 9112 §7 | transfer-parameter = token BWS "=" BWS ( token / quoted-string ) | `Grammar.transfer_parameter` | |
 | RFC 9110 §5.5 | field-value 不含首尾空白 | `Grammar.field_value`, `Spec.flush`（`trim`） | |
 | RFC 9110 §5.6.1.2 | 列表接收方：忽略空元素 | `Spec.list_elems` | |
 | RFC 9112 §2.2 | 行结束符 CRLF | `Spec.next_line` | |
@@ -38,7 +40,7 @@
 ## 已知近似（M1 有意为之，后续收紧）
 
 1. **request-target 与方法的搭配**：四种形式已按 RFC 3986 展开（M3 收紧，原先是 `1*VCHAR`），但没有把形式和方法绑定（RFC 9112 §3.2.3、§3.2.4：authority-form 只用于 CONNECT，asterisk-form 只用于服务器级 OPTIONS）。这只影响接受与否，不影响分帧。
-2. **transfer-parameter** 省略了 quoted-string 分支，因此列表元素内部不会有逗号，`list_elems` 可以直接按逗号切分。
+2. ~~**transfer-parameter** 省略了 quoted-string 分支~~：M3 已补上，`list_elems` 改为引号感知的切分（`Bytes.split_list`）。Content-Length 的 `cl_elems` 仍按逗号直接切分，因为它的文法里没有引号。
 3. **obs-fold** 只允许替换为恰好一个 SP；RFC 允许「一个或多个 SP」。
 4. **裸 CR**（RFC 9112 §2.2：MUST 视为无效或替换为 SP）：只建模了「无效」这一支。
 5. **Host 与 absolute-form 的关系**：Host 值的语法已检查（M3 收紧，原先只数行数）。RFC 9112 §3.2.2 要求 absolute-form 时以 target 的 authority 为准、忽略 Host，这是语义层，没有建模，不影响分帧。

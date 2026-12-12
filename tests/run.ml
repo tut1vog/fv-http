@@ -97,6 +97,22 @@ let cases = [
   "chunk-ext-bws", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3 ; a = b\r\nabc\r\n0\r\n\r\n",
     "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked] body=\"abc\" tr=[] rest=\"\" close=false";
   "chunked-incomplete", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nab", "MORE";
+  (* transfer-parameter with quoted-string (RFC 9112 §7, RFC 9110 §5.6.4) *)
+  "te-param-quoted-comma", with_ ~other_codings:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip;q=\"a, b\", chunked\r\n\r\n0\r\n\r\n",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=gzip;q=\"a, b\", chunked] body=\"\" tr=[] rest=\"\" close=false";
+  "te-param-quoted-strict", s,
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip;q=\"a, b\", chunked\r\n\r\n0\r\n\r\n",
+    "REJECT 501";
+  "te-param-quoted-escape", with_ ~other_codings:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip;q=\"x\\\",y\", chunked\r\n\r\n0\r\n\r\n",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=gzip;q=\"x\\\",y\", chunked] body=\"\" tr=[] rest=\"\" close=false";
+  "te-param-unterminated", l,
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip;q=\"a, chunked\r\n\r\n0\r\n\r\n",
+    "REJECT 400";
+  "te-chunked-quoted-param", with_ ~other_codings:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked;a=\"b,c\"\r\n\r\n0\r\n\r\n",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked;a=\"b,c\"] body=\"\" tr=[] rest=\"\" close=false";
   (* request-target forms (RFC 9112 §3.2 over RFC 3986) *)
   "target-origin-query", s, "GET /a/b%20c?x=1&y=/z? HTTP/1.1\r\nHost: a\r\n\r\n",
     "ACCEPT GET /a/b%20c?x=1&y=/z? 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";

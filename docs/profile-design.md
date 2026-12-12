@@ -174,7 +174,7 @@ Definition Ambiguous (x : bytes) := exists p q,
 1. ~~**重构 Profile 为决策点目录**~~，已完成：`LineEnd` 与 `ObsFold` 按位置拆开，12 个决策点，四条主定理照旧封闭。`FieldCtl`（字段值 CTL）还没进目录，等收紧字段值语法时一起加。
 2. ~~**证 `Allowed = ⋃ p ∈ RfcProfile, Sem p`**~~，已完成（接受分支），见上一节。
 3. ~~**把 `stream`、`Agree` 写出来，并把边界唯一性提升到流级别**~~，已完成：`theories/Stream.v`。局部性引理留到偏差进入 schema 之后再证——`req_unique` 已经说明当前片段里没有 RFC 层反例可搜。
-4. **扩到完整 HTTP/1.1**：~~收紧 request-target（四种形式）~~、~~Host 值语法~~（均已完成）、transfer-parameter 的 quoted-string，即 `traceability.md` 已知近似表里的第 1、2、5 条。
+4. ~~**扩到完整 HTTP/1.1**~~：request-target 四种形式、Host 值语法、transfer-parameter 的 quoted-string 均已完成，即 `traceability.md` 已知近似表里的第 1、2、5 条。剩下的近似（拒绝状态码、活性、实现上限、代理、响应方向、字段值 CTL）要么不影响分帧，要么属于后续里程碑。
 5. **nginx 的精化证明**，按上一节的流程从 chunk 状态机开始（它最小，且已知有两条偏差）。
 6. **H2/H3** 按跨版本分层那一节加入，先 T 层（代理翻译），再 F 层（HPACK/QPACK）。
 

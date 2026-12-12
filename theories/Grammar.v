@@ -8,8 +8,8 @@
     - [request_target] has the four forms of RFC 9112 §3.2 over RFC 3986,
       but does not tie a form to a method (authority-form is for CONNECT,
       asterisk-form for OPTIONS).
-    - [transfer_parameter] omits the quoted-string alternative, so list
-      elements never contain a comma (see [list_elems]). *)
+    (The quoted-string alternative of [transfer_parameter] is in; list
+    elements are split outside quoted strings, see [Spec.list_elems].) *)
 
 From Stdlib Require Import List.
 From FvHttp Require Import Bytes Abnf.
@@ -185,8 +185,9 @@ Definition chunk_ext : rule :=
 Definition zeros : rule := RPlus (RChar x30).
 
 (** ** RFC 9112 §6.1, RFC 9110 §8.6 *)
-(** transfer-parameter = token BWS "=" BWS ( token / quoted-string ) — quoted-string omitted *)
-Definition transfer_parameter : rule := RSeq token (RSeq BWS (RSeq (RChar x3d) (RSeq BWS token))).
+(** transfer-parameter = token BWS "=" BWS ( token / quoted-string ) *)
+Definition transfer_parameter : rule :=
+  RSeq token (RSeq BWS (RSeq (RChar x3d) (RSeq BWS (RAlt token quoted_string)))).
 (** transfer-coding = token *( OWS ";" OWS transfer-parameter ) *)
 Definition transfer_coding : rule :=
   RSeq token (RStar (RSeq OWS (RSeq (RChar x3b) (RSeq OWS transfer_parameter)))).

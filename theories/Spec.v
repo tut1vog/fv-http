@@ -216,11 +216,10 @@ Definition is_nil_list {A} (l : list A) : bool := match l with [] => true | _ =>
 Definition field_values (name : bytes) (fs : list field) : list bytes :=
   map snd (filter (fun f => bytes_eqb (lower (fst f)) name) fs).
 
-(** Elements of a comma-separated list: split on commas, trim OWS, ignore
-    empty elements (RFC 9110 §5.6.1.2).  Valid only for element grammars
-    without quoted strings. *)
+(** Elements of a comma-separated list: split on commas outside quoted
+    strings, trim OWS, ignore empty elements (RFC 9110 §5.6.1.2). *)
 Definition list_elems (vals : list bytes) : list bytes :=
-  filter (fun u => negb (is_nil u)) (map trim (flat_map (split_on COMMA) vals)).
+  filter (fun u => negb (is_nil u)) (map trim (flat_map split_list vals)).
 
 (** Content-Length is 1*DIGIT, not a list (RFC 9110 §8.6); the only list
     form a recipient may accept is a repetition of one value ("42, 42"), so
