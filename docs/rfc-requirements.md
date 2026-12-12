@@ -8,12 +8,12 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 36 | 8 | 2 | 77 | 3 | 7 | 133 |
-| RFC 9110 | 42 | 3 | 0 | 208 | 7 | 152 | 412 |
+| RFC 9112 | 49 | 8 | 2 | 46 | 3 | 25 | 133 |
+| RFC 9110 | 43 | 3 | 0 | 205 | 7 | 154 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 78 | 11 | 2 | 381 | 10 | 160 | 642 |
+| 合计 | 92 | 11 | 2 | 347 | 10 | 180 | 642 |
 
-范围内（不含范围外与实现上限）共 472 条，已形式化 89 条，约 19%。
+范围内（不含范围外与实现上限）共 452 条，已形式化 103 条，约 23%。
 
 ## 按阶段的待做条目
 
@@ -21,8 +21,8 @@
 | --- | --- |
 | S1 | 1 |
 | S2 | 0 |
-| S3 | 95 |
-| S4 | 78 |
+| S3 | 46 |
+| S4 | 93 |
 | S4b | 209 |
 
 ## RFC 9112
@@ -87,7 +87,7 @@
 | 55 | 6.1 | MUST NOT | 生成侧（S4 发送方模型） | A client MUST NOT send a request containing Transfer-Encoding unless it knows the server will handle HTTP/1.1 requests (or later minor revisions); such knowledge might be in the form of specific user configuration or by remembering the version of a prior received response. |
 | 56 | 6.1 | MUST NOT | 生成侧（S4 发送方模型） | A server MUST NOT send a response containing Transfer-Encoding unless the corresponding request indicates HTTP/1.1 (or later minor revisions). |
 | 57 | 6.1 | MAY | 已形式化 | A server MAY reject a request that contains both Content-Length and Transfer-Encoding or process such a request in accordance with the Transfer-Encoding alone. |
-| 58 | 6.1 | MUST | 待做（S3） | Regardless, the server MUST close the connection after responding to such a request to avoid the potential attacks. |
+| 58 | 6.1 | MUST | 已形式化 | Regardless, the server MUST close the connection after responding to such a request to avoid the potential attacks. |
 | 59 | 6.1 | MUST | 已形式化 | A server or client that receives an HTTP/1.0 message containing a Transfer-Encoding header field MUST treat the message as if the framing is faulty, even if a Content-Length is present, and close the connection after processing the message. |
 | 60 | 6.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT send a Content-Length header field in any message that contains a Transfer-Encoding header field. |
 | 61 | 6.3 | MUST | 已形式化 | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in such a message. |
@@ -103,8 +103,8 @@
 | 71 | 6.3 | SHOULD | 生成侧（S4 发送方模型） | Unless a transfer coding other than chunked has been applied, a client that sends a request containing a message body SHOULD use a valid Content-Length header field if the message body length is known in advance, rather than the chunked transfer coding, since some existing services respond to chunked with a 411 (Length Required) status code even though they understand the chunked transfer coding. |
 | 72 | 6.3 | MUST | 生成侧（S4 发送方模型） | A user agent that sends a request that contains a message body MUST send either a valid Content-Length header field or use the chunked transfer coding. |
 | 73 | 6.3 | MUST NOT | 生成侧（S4 发送方模型） | A client MUST NOT use the chunked transfer coding unless it knows the server will handle HTTP/1.1 (or later) requests; such knowledge can be in the form of specific user configuration or by remembering the version of a prior received response. |
-| 74 | 6.3 | MAY | 待做（S3） | If the final response to the last request on a connection has been completely received and there remains additional data to read, a user agent MAY discard the remaining data or attempt to determine if that data belongs as part of the prior message body, which might be the case if the prior message's Content-Length value is incorrect. |
-| 75 | 6.3 | MUST NOT | 待做（S3） | A client MUST NOT process, cache, or forward such extra data as a separate response, since such behavior would be vulnerable to cache poisoning. |
+| 74 | 6.3 | MAY | 已形式化 | If the final response to the last request on a connection has been completely received and there remains additional data to read, a user agent MAY discard the remaining data or attempt to determine if that data belongs as part of the prior message body, which might be the case if the prior message's Content-Length value is incorrect. |
+| 75 | 6.3 | MUST NOT | 已形式化 | A client MUST NOT process, cache, or forward such extra data as a separate response, since such behavior would be vulnerable to cache poisoning. |
 | 76 | 7.1 | OPTIONAL | 已形式化 | The chunked transfer coding wraps content in order to transfer it as a series of chunks, each with its own size indicator, followed by an OPTIONAL trailer section containing trailer fields. |
 | 77 | 7.1 | MUST | 已形式化 | A recipient MUST be able to parse and decode the chunked transfer coding. |
 | 78 | 7.1 | MUST | 已形式化 | Therefore, recipients MUST anticipate potentially large hexadecimal numerals and prevent parsing errors due to integer conversion overflows or precision loss due to integer representation. |
@@ -118,49 +118,49 @@
 | 86 | 7.3 | MUST NOT | 范围外：注册表与编辑性条款 | Names of transfer codings MUST NOT overlap with names of content codings () unless the encoding transformation is identical, as is the case for the compression codings defined in . |
 | 87 | 7.3 | SHOULD NOT | 范围外：注册表与编辑性条款 | Future registrations of transfer codings SHOULD NOT define parameters called "q" (case-insensitively) in order to avoid ambiguities. |
 | 88 | 7.3 | MUST | 范围外：注册表与编辑性条款 | Values to be added to this namespace require IETF Review (see ) and MUST conform to the purpose of transfer coding defined in this specification. |
-| 89 | 7.4 | MUST NOT | 待做（S3） | A client MUST NOT send the chunked transfer coding name in TE; chunked is always acceptable for HTTP/1.1 recipients. |
-| 90 | 7.4 | MAY | 待做（S3） | When multiple transfer codings are acceptable, the client MAY rank the codings by preference using a case-insensitive "q" parameter (similar to the qvalues used in content negotiation fields; see ). |
-| 91 | 7.4 | MUST | 待做（S3） | Since the TE header field only applies to the immediate connection, a sender of TE MUST also send a "TE" connection option within the Connection header field () in order to prevent the TE header field from being forwarded by intermediaries that do not support its semantics. |
+| 89 | 7.4 | MUST NOT | 生成侧（S4 发送方模型） | A client MUST NOT send the chunked transfer coding name in TE; chunked is always acceptable for HTTP/1.1 recipients. |
+| 90 | 7.4 | MAY | 生成侧（S4 发送方模型） | When multiple transfer codings are acceptable, the client MAY rank the codings by preference using a case-insensitive "q" parameter (similar to the qvalues used in content negotiation fields; see ). |
+| 91 | 7.4 | MUST | 生成侧（S4 发送方模型） | Since the TE header field only applies to the immediate connection, a sender of TE MUST also send a "TE" connection option within the Connection header field () in order to prevent the TE header field from being forwarded by intermediaries that do not support its semantics. |
 | 92 | 8 | MAY | 待做（S3） | A server that receives an incomplete request message, usually due to a canceled request or a triggered timeout exception, MAY send an error response prior to closing the connection. |
-| 93 | 8 | MUST | 待做（S3） | A client that receives an incomplete response message, which can occur when a connection is closed prematurely or when decoding a supposedly chunked transfer coding fails, MUST record the message as incomplete. |
-| 94 | 9.2 | MUST | 待做（S3） | A client that has more than one outstanding request on a connection MUST maintain a list of outstanding requests in the order sent and MUST associate each received response message on that connection to the first outstanding request that has not yet received a final (non-1xx) response. |
-| 95 | 9.2 | MUST NOT | 待做（S3） | If a client receives data on a connection that doesn't have outstanding requests, the client MUST NOT consider that data to be a valid response; the client SHOULD close the connection, since message delimitation is now ambiguous, unless the data consists only of one or more CRLF (which can be discarded per ). |
-| 96 | 9.3 | SHOULD | 待做（S3） | HTTP implementations SHOULD support persistent connections. |
-| 97 | 9.3 | MUST | 待做（S3） | A client that does not support persistent connections MUST send the "close" connection option in every request message. |
-| 98 | 9.3 | MUST | 待做（S3） | A server that does not support persistent connections MUST send the "close" connection option in every response message that does not have a 1xx (Informational) status code. |
-| 99 | 9.3 | MAY | 待做（S3） | A client MAY send additional requests on a persistent connection until it sends or receives a "close" connection option or receives an HTTP/1.0 response without a "keep-alive" connection option. |
-| 100 | 9.3 | MUST | 待做（S3） | A server MUST read the entire request message body or close the connection after sending its response; otherwise, the remaining data on a persistent connection would be misinterpreted as the next request. |
-| 101 | 9.3 | MUST | 待做（S3） | Likewise, a client MUST read the entire response message body if it intends to reuse the same connection for a subsequent request. |
-| 102 | 9.3 | MUST NOT | 待做（S3） | A proxy server MUST NOT maintain a persistent connection with an HTTP/1.0 client (see for information and discussion of the problems with the Keep-Alive header field implemented by many HTTP/1.0 clients). |
-| 103 | 9.3.2 | MAY | 待做（S3） | A client that supports persistent connections MAY pipeline its requests (i.e., send multiple requests without waiting for each response). |
-| 104 | 9.3.2 | MAY | 待做（S3） | A server MAY process a sequence of pipelined requests in parallel if they all have safe methods (), but it MUST send the corresponding responses in the same order that the requests were received. |
-| 105 | 9.3.2 | SHOULD | 待做（S3） | A client that pipelines requests SHOULD retry unanswered requests if the connection closes before it receives all of the corresponding responses. |
-| 106 | 9.3.2 | MUST NOT | 待做（S3） | When retrying pipelined requests after a failed connection (a connection not explicitly closed by the server in its last complete response), a client MUST NOT pipeline immediately after connection establishment, since the first remaining request in the prior pipeline might have caused an error response that can be lost again if multiple requests are sent on a prematurely closed connection (see the TCP reset problem described in ). |
-| 107 | 9.3.2 | SHOULD NOT | 待做（S3） | A user agent SHOULD NOT pipeline requests after a non-idempotent method, until the final response status code for that method has been received, unless the user agent has a means to detect and recover from partial failure conditions involving the pipelined sequence. |
-| 108 | 9.3.2 | MAY | 待做（S3） | An intermediary that receives pipelined requests MAY pipeline those requests when forwarding them inbound, since it can rely on the outbound user agent(s) to determine what requests can be safely pipelined. |
-| 109 | 9.3.2 | MAY | 待做（S3） | If the inbound connection fails before receiving a response, the pipelining intermediary MAY attempt to retry a sequence of requests that have yet to receive a response if the requests all have idempotent methods; otherwise, the pipelining intermediary SHOULD forward any received responses and then close the corresponding outbound connection(s) so that the outbound user agent(s) can recover accordingly. |
-| 110 | 9.5 | SHOULD | 待做（S3） | A client or server that wishes to time out SHOULD issue a graceful close on the connection. |
-| 111 | 9.5 | SHOULD | 待做（S3） | Implementations SHOULD constantly monitor open connections for a received closure signal and respond to it as appropriate, since prompt closure of both sides of a connection enables allocated system resources to be reclaimed. |
-| 112 | 9.5 | MAY | 待做（S3） | A client, server, or proxy MAY close the transport connection at any time. |
-| 113 | 9.5 | SHOULD | 待做（S3） | A server SHOULD sustain persistent connections, when possible, and allow the underlying transport's flow-control mechanisms to resolve temporary overloads rather than terminate connections with the expectation that clients will retry. |
-| 114 | 9.5 | SHOULD | 待做（S3） | A client sending a message body SHOULD monitor the network connection for an error response while it is transmitting the request. |
-| 115 | 9.5 | SHOULD | 待做（S3） | If the client sees a response that indicates the server does not wish to receive the message body and is closing the connection, the client SHOULD immediately cease transmitting the body and close its side of the connection. |
-| 116 | 9.6 | SHOULD | 待做（S3） | A sender SHOULD send a Connection header field () containing the "close" connection option when it intends to close a connection. |
-| 117 | 9.6 | MUST NOT | 待做（S3） | A client that sends a "close" connection option MUST NOT send further requests on that connection (after the one containing the "close") and MUST close the connection after reading the final response message corresponding to this request. |
-| 118 | 9.6 | MUST | 待做（S3） | A server that receives a "close" connection option MUST initiate closure of the connection (see below) after it sends the final response to the request that contained the "close" connection option. |
-| 119 | 9.6 | SHOULD | 待做（S3） | The server SHOULD send a "close" connection option in its final response on that connection. |
-| 120 | 9.6 | MUST NOT | 待做（S3） | The server MUST NOT process any further requests received on that connection. |
-| 121 | 9.6 | MUST | 待做（S3） | A server that sends a "close" connection option MUST initiate closure of the connection (see below) after it sends the response containing the "close" connection option. |
-| 122 | 9.6 | MUST NOT | 待做（S3） | The server MUST NOT process any further requests received on that connection. |
-| 123 | 9.6 | MUST | 待做（S3） | A client that receives a "close" connection option MUST cease sending requests on that connection and close the connection after reading the response message containing the "close" connection option; if additional pipelined requests had been sent on the connection, the client SHOULD NOT assume that they will be processed by the server. |
-| 124 | 9.7 | MUST | 待做（S3） | All HTTP data MUST be sent as TLS "application data" but is otherwise treated like a normal connection for HTTP (including potential reuse as a persistent connection). |
-| 125 | 9.8 | SHOULD | 待做（S3） | When encountering an incomplete close, a client SHOULD treat as completed all requests for which it has received either |
-| 126 | 9.8 | SHOULD | 待做（S3） | A client detecting an incomplete close SHOULD recover gracefully. |
-| 127 | 9.8 | MUST | 待做（S3） | Clients MUST send a closure alert before closing the connection. |
-| 128 | 9.8 | MAY | 待做（S3） | Clients that do not expect to receive any more data MAY choose not to wait for the server's closure alert and simply close the connection, thus generating an incomplete close on the server side. |
-| 129 | 9.8 | SHOULD | 待做（S3） | Servers SHOULD be prepared to receive an incomplete close from the client, since the client can often locate the end of server data. |
-| 130 | 9.8 | MUST | 待做（S3） | Servers MUST attempt to initiate an exchange of closure alerts with the client before closing the connection. |
-| 131 | 9.8 | MAY | 待做（S3） | Servers MAY close the connection after sending the closure alert, thus generating an incomplete close on the client side. |
+| 93 | 8 | MUST | 已形式化 | A client that receives an incomplete response message, which can occur when a connection is closed prematurely or when decoding a supposedly chunked transfer coding fails, MUST record the message as incomplete. |
+| 94 | 9.2 | MUST | 已形式化 | A client that has more than one outstanding request on a connection MUST maintain a list of outstanding requests in the order sent and MUST associate each received response message on that connection to the first outstanding request that has not yet received a final (non-1xx) response. |
+| 95 | 9.2 | MUST NOT | 已形式化 | If a client receives data on a connection that doesn't have outstanding requests, the client MUST NOT consider that data to be a valid response; the client SHOULD close the connection, since message delimitation is now ambiguous, unless the data consists only of one or more CRLF (which can be discarded per ). |
+| 96 | 9.3 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | HTTP implementations SHOULD support persistent connections. |
+| 97 | 9.3 | MUST | 生成侧（S4 发送方模型） | A client that does not support persistent connections MUST send the "close" connection option in every request message. |
+| 98 | 9.3 | MUST | 生成侧（S4 发送方模型） | A server that does not support persistent connections MUST send the "close" connection option in every response message that does not have a 1xx (Informational) status code. |
+| 99 | 9.3 | MAY | 生成侧（S4 发送方模型） | A client MAY send additional requests on a persistent connection until it sends or receives a "close" connection option or receives an HTTP/1.0 response without a "keep-alive" connection option. |
+| 100 | 9.3 | MUST | 已形式化 | A server MUST read the entire request message body or close the connection after sending its response; otherwise, the remaining data on a persistent connection would be misinterpreted as the next request. |
+| 101 | 9.3 | MUST | 已形式化 | Likewise, a client MUST read the entire response message body if it intends to reuse the same connection for a subsequent request. |
+| 102 | 9.3 | MUST NOT | 待做（S4） | A proxy server MUST NOT maintain a persistent connection with an HTTP/1.0 client (see for information and discussion of the problems with the Keep-Alive header field implemented by many HTTP/1.0 clients). |
+| 103 | 9.3.2 | MAY | 生成侧（S4 发送方模型） | A client that supports persistent connections MAY pipeline its requests (i.e., send multiple requests without waiting for each response). |
+| 104 | 9.3.2 | MAY | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | A server MAY process a sequence of pipelined requests in parallel if they all have safe methods (), but it MUST send the corresponding responses in the same order that the requests were received. |
+| 105 | 9.3.2 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | A client that pipelines requests SHOULD retry unanswered requests if the connection closes before it receives all of the corresponding responses. |
+| 106 | 9.3.2 | MUST NOT | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | When retrying pipelined requests after a failed connection (a connection not explicitly closed by the server in its last complete response), a client MUST NOT pipeline immediately after connection establishment, since the first remaining request in the prior pipeline might have caused an error response that can be lost again if multiple requests are sent on a prematurely closed connection (see the TCP reset problem described in ). |
+| 107 | 9.3.2 | SHOULD NOT | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | A user agent SHOULD NOT pipeline requests after a non-idempotent method, until the final response status code for that method has been received, unless the user agent has a means to detect and recover from partial failure conditions involving the pipelined sequence. |
+| 108 | 9.3.2 | MAY | 待做（S4） | An intermediary that receives pipelined requests MAY pipeline those requests when forwarding them inbound, since it can rely on the outbound user agent(s) to determine what requests can be safely pipelined. |
+| 109 | 9.3.2 | MAY | 待做（S4） | If the inbound connection fails before receiving a response, the pipelining intermediary MAY attempt to retry a sequence of requests that have yet to receive a response if the requests all have idempotent methods; otherwise, the pipelining intermediary SHOULD forward any received responses and then close the corresponding outbound connection(s) so that the outbound user agent(s) can recover accordingly. |
+| 110 | 9.5 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | A client or server that wishes to time out SHOULD issue a graceful close on the connection. |
+| 111 | 9.5 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | Implementations SHOULD constantly monitor open connections for a received closure signal and respond to it as appropriate, since prompt closure of both sides of a connection enables allocated system resources to be reclaimed. |
+| 112 | 9.5 | MAY | 已形式化 | A client, server, or proxy MAY close the transport connection at any time. |
+| 113 | 9.5 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | A server SHOULD sustain persistent connections, when possible, and allow the underlying transport's flow-control mechanisms to resolve temporary overloads rather than terminate connections with the expectation that clients will retry. |
+| 114 | 9.5 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | A client sending a message body SHOULD monitor the network connection for an error response while it is transmitting the request. |
+| 115 | 9.5 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | If the client sees a response that indicates the server does not wish to receive the message body and is closing the connection, the client SHOULD immediately cease transmitting the body and close its side of the connection. |
+| 116 | 9.6 | SHOULD | 生成侧（S4 发送方模型） | A sender SHOULD send a Connection header field () containing the "close" connection option when it intends to close a connection. |
+| 117 | 9.6 | MUST NOT | 生成侧（S4 发送方模型） | A client that sends a "close" connection option MUST NOT send further requests on that connection (after the one containing the "close") and MUST close the connection after reading the final response message corresponding to this request. |
+| 118 | 9.6 | MUST | 已形式化 | A server that receives a "close" connection option MUST initiate closure of the connection (see below) after it sends the final response to the request that contained the "close" connection option. |
+| 119 | 9.6 | SHOULD | 生成侧（S4 发送方模型） | The server SHOULD send a "close" connection option in its final response on that connection. |
+| 120 | 9.6 | MUST NOT | 已形式化 | The server MUST NOT process any further requests received on that connection. |
+| 121 | 9.6 | MUST | 生成侧（S4 发送方模型） | A server that sends a "close" connection option MUST initiate closure of the connection (see below) after it sends the response containing the "close" connection option. |
+| 122 | 9.6 | MUST NOT | 已形式化 | The server MUST NOT process any further requests received on that connection. |
+| 123 | 9.6 | MUST | 已形式化 | A client that receives a "close" connection option MUST cease sending requests on that connection and close the connection after reading the response message containing the "close" connection option; if additional pipelined requests had been sent on the connection, the client SHOULD NOT assume that they will be processed by the server. |
+| 124 | 9.7 | MUST | 范围外：TLS 层的关闭流程 | All HTTP data MUST be sent as TLS "application data" but is otherwise treated like a normal connection for HTTP (including potential reuse as a persistent connection). |
+| 125 | 9.8 | SHOULD | 范围外：TLS 层的关闭流程 | When encountering an incomplete close, a client SHOULD treat as completed all requests for which it has received either |
+| 126 | 9.8 | SHOULD | 范围外：TLS 层的关闭流程 | A client detecting an incomplete close SHOULD recover gracefully. |
+| 127 | 9.8 | MUST | 范围外：TLS 层的关闭流程 | Clients MUST send a closure alert before closing the connection. |
+| 128 | 9.8 | MAY | 范围外：TLS 层的关闭流程 | Clients that do not expect to receive any more data MAY choose not to wait for the server's closure alert and simply close the connection, thus generating an incomplete close on the server side. |
+| 129 | 9.8 | SHOULD | 范围外：TLS 层的关闭流程 | Servers SHOULD be prepared to receive an incomplete close from the client, since the client can often locate the end of server data. |
+| 130 | 9.8 | MUST | 范围外：TLS 层的关闭流程 | Servers MUST attempt to initiate an exchange of closure alerts with the client before closing the connection. |
+| 131 | 9.8 | MAY | 范围外：TLS 层的关闭流程 | Servers MAY close the connection after sending the closure alert, thus generating an incomplete close on the client side. |
 | 132 | 10.1 | MUST | 范围外：message/http 媒体类型只在报文被当作内容封装时适用，不涉及连接上的分帧 | A recipient of "message/http" data MUST replace any obsolete line folding with one or more SP characters when the message is consumed. |
 
 ## RFC 9110
@@ -175,7 +175,7 @@
 | 5 | 2.3 | MUST | 实现上限（profile 上限字段） | At a minimum, a recipient MUST be able to parse and process protocol element lengths that are at least as long as the values that it generates for those same protocol elements in other messages. |
 | 6 | 2.4 | MUST | 已形式化 | A recipient MUST interpret a received protocol element according to the semantics defined for it by this specification, including extensions to this specification, unless the recipient has determined (through experience or configuration) that the sender incorrectly implements what is implied by those semantics. |
 | 7 | 2.4 | MAY | 已形式化 | Unless noted otherwise, a recipient MAY attempt to recover a usable protocol element from an invalid construct. |
-| 8 | 3.3 | MUST NOT | 待做（S3） | As a result, a server MUST NOT assume that two requests on the same connection are from the same user agent unless the connection is secured and specific to that agent. |
+| 8 | 3.3 | MUST NOT | 范围外：连接与用户身份的关系属于应用语义 | As a result, a server MUST NOT assume that two requests on the same connection are from the same user agent unless the connection is secured and specific to that agent. |
 | 9 | 3.8 | MAY | 待做（S4b） | Any client or server MAY employ a cache, though a cache cannot be used while acting as a tunnel. |
 | 10 | 4.1 | RECOMMENDED | 实现上限（profile 上限字段） | It is RECOMMENDED that all senders and recipients support, at a minimum, URIs with lengths of 8000 octets in protocol elements. |
 | 11 | 4.2.1 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate an "http" URI with an empty host identifier. |
@@ -359,8 +359,8 @@
 | 189 | 9.3.6 | MAY | 待做（S3） | An origin server MAY accept a CONNECT request, but most origin servers do not implement CONNECT. |
 | 190 | 9.3.6 | MUST | 待做（S3） | A tunnel is closed when a tunnel intermediary detects that either side has closed its connection: the intermediary MUST attempt to send any outstanding data that came from the closed side to the other side, close both connections, and then discard any remaining data left undelivered. |
 | 191 | 9.3.6 | SHOULD | 待做（S3） | Proxies that support CONNECT SHOULD restrict its use to a limited set of known ports or a configurable list of safe request targets. |
-| 192 | 9.3.6 | MUST NOT | 待做（S3） | A server MUST NOT send any Transfer-Encoding or Content-Length header fields in a 2xx (Successful) response to CONNECT. |
-| 193 | 9.3.6 | MUST | 待做（S3） | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in a successful response to CONNECT. |
+| 192 | 9.3.6 | MUST NOT | 生成侧（S4 发送方模型） | A server MUST NOT send any Transfer-Encoding or Content-Length header fields in a 2xx (Successful) response to CONNECT. |
+| 193 | 9.3.6 | MUST | 已形式化 | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in a successful response to CONNECT. |
 | 194 | 9.3.7 | SHOULD | 范围外：方法的应用语义 | A server generating a successful response to OPTIONS SHOULD send any header that might indicate optional features implemented by the server and applicable to the target resource (e.g., Allow), including potential extensions not defined by this specification. |
 | 195 | 9.3.7 | MAY | 范围外：方法的应用语义 | A client MAY send a Max-Forwards header field in an OPTIONS request to target a specific recipient in the request chain (see ). |
 | 196 | 9.3.7 | MUST NOT | 待做（S4） | A proxy MUST NOT generate a Max-Forwards header field while forwarding a request unless that request was received with a Max-Forwards field. |
@@ -550,7 +550,7 @@
 | 380 | 15.5.7 | MAY | 范围外：状态码的应用语义 | A user agent MAY automatically select the most appropriate choice from that list. |
 | 381 | 15.5.8 | MUST | 范围外：状态码的应用语义 | The proxy MUST send a Proxy-Authenticate header field () containing a challenge applicable to that proxy for the request. |
 | 382 | 15.5.8 | MAY | 范围外：状态码的应用语义 | The client MAY repeat the request with a new or replaced Proxy-Authorization header field (). |
-| 383 | 15.5.9 | MAY | 待做（S3） | If the client has an outstanding request in transit, it MAY repeat that request. |
+| 383 | 15.5.9 | MAY | 范围外：客户端重试策略 | If the client has an outstanding request in transit, it MAY repeat that request. |
 | 384 | 15.5.10 | SHOULD | 范围外：状态码的应用语义 | The server SHOULD generate content that includes enough information for a user to recognize the source of the conflict. |
 | 385 | 15.5.12 | MAY | 范围外：客户端重试策略 | The client MAY repeat the request if it adds a valid Content-Length header field containing the length of the request content. |
 | 386 | 15.5.14 | MAY | 实现上限（profile 上限字段） | The server MAY terminate the request, if the protocol version in use allows it; otherwise, the server MAY close the connection. |
