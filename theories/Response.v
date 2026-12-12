@@ -736,3 +736,109 @@ Proof.
   rewrite E1 in E2. inversion E2; subst. split; [|reflexivity].
   exact (rsp_sim_trans _ _ _ S1 (rsp_sim_sym _ _ S2)).
 Qed.
+
+(** ** Exchanges: interim responses, then a final one (RFC 9110 §15.2) *)
+
+(** "A client MUST be able to parse one or more 1xx responses received
+    prior to a final response, even if the client does not expect one."
+    101 is not interim: it ends HTTP/1.1 on the connection. *)
+Definition interim (st : nat) : bool := (100 <=? st) && (st <? 200) && negb (st =? 101).
+
+Inductive Exchange (rp : RProfile) (eof : bool) (m : bytes) :
+  bytes -> list response -> bytes -> conn -> Prop :=
+| X_final x r x' c :
+    Resp rp eof m x r x' c -> interim (rsp_status r) = false ->
+    Exchange rp eof m x [r] x' c
+| X_interim x r x1 c1 rs x' c :
+    Resp rp eof m x r x1 c1 -> interim (rsp_status r) = true ->
+    Exchange rp eof m x1 rs x' c ->
+    Exchange rp eof m x (r :: rs) x' c.
+
+Fixpoint exchange_exec (rp : RProfile) (eof : bool) (fuel : nat) (m x : bytes)
+  : res (list response * conn) :=
+  match fuel with
+  | 0 => OutOfFuel
+  | S f =>
+      match resp_exec rp eof (S (length x)) m x with
+      | Ok (r, c) x1 =>
+          if interim (rsp_status r)
+          then res_map (fun rc : list response * conn => (r :: fst rc, snd rc)) (exchange_exec rp eof f m x1)
+          else Ok ([r], c) x1
+      | Err s => Err s
+      | More => More
+      | OutOfFuel => OutOfFuel
+      end
+  end.
+
+Lemma Chunked_length p x d tr x' : Chunked p x d tr x' -> length x' < length x.
+Proof.
+  induction 1 as [x x1 zs ext tr x' E _ _ HF|x x1 hs ext d x2 data tr x' E _ _ _ _ Hx1 _ IH].
+  - llen E. pose proof (Fields_length _ _ _ _ _ _ _ HF). lia.
+  - llen E. subst x1. rewrite length_app in H. simpl in H. lia.
+Qed.
+
+Lemma Body_rest_le p minor fs x b tr x' f : Body p minor fs x b tr x' f -> length x' <= length x.
+Proof.
+  destruct 1 as [y body tr0 y' _ _ _ _ _ _ _ HC|y n body y' _ _ _ _ _ Hy _|y _ _].
+  - pose proof (Chunked_length _ _ _ _ _ HC). lia.
+  - subst y. rewrite length_app. lia.
+  - lia.
+Qed.
+
+Lemma Resp_length rp eof m x r x' c : Resp rp eof m x r x' c -> length x' < length x.
+Proof.
+  intros [x0 maj minor st rs fs x1 body tr x0' c0 c1 Hh _ Hb _].
+  pose proof (RHead_length _ _ _ _ _ _ _ Hh).
+  destruct Hb as [| | | |y body0 tr0 y' f _ _ _ HB]; simpl; try lia.
+  pose proof (Body_rest_le _ _ _ _ _ _ _ _ HB). lia.
+Qed.
+
+Theorem exchange_exec_sound rp eof n m x rs x' c :
+  exchange_exec rp eof n m x = Ok (rs, c) x' -> Exchange rp eof m x rs x' c.
+Proof.
+  revert x rs x' c. induction n as [|n IH]; intros x rs x' c H; [discriminate|].
+  cbn [exchange_exec] in H.
+  destruct (resp_exec rp eof (S (length x)) m x) as [[r c1] x1| | |] eqn:E; try discriminate.
+  apply resp_exec_sound in E.
+  destruct (interim (rsp_status r)) eqn:I.
+  - apply res_map_ok in H as [[rs0 c0] [Hr Heq]]. injection Heq as E1 E2. subst rs c.
+    eapply X_interim; eauto.
+  - injection H as <- <- <-. apply X_final; auto.
+Qed.
+
+Theorem exchange_exec_complete rp eof m x rs x' c :
+  Exchange rp eof m x rs x' c -> forall n, length x < n ->
+  exists rs' c', exchange_exec rp eof n m x = Ok (rs', c') x' /\ Forall2 rsp_sim rs rs'.
+Proof.
+  induction 1 as [x r x' c H I|x r x1 c1 rs x' c H I _ IH]; intros [|n] Hlt; try lia; cbn [exchange_exec].
+  - destruct (resp_exec_complete rp _ _ _ _ _ _ H (S (length x))) as (r' & c' & E & Hs); [lia|].
+    rewrite E. assert (Hst : rsp_status r = rsp_status r') by apply Hs. rewrite <- Hst, I.
+    exists [r'], c'. split; [reflexivity|]. constructor; [exact Hs|constructor].
+  - destruct (resp_exec_complete rp _ _ _ _ _ _ H (S (length x))) as (r' & c' & E & Hs); [lia|].
+    rewrite E. assert (Hst : rsp_status r = rsp_status r') by apply Hs. rewrite <- Hst, I.
+    pose proof (Resp_length _ _ _ _ _ _ _ H).
+    destruct (IH n) as (rs' & c'' & E' & Hs'); [lia|]. rewrite E'.
+    exists (r' :: rs'), c''. split; [reflexivity|]. constructor; assumption.
+Qed.
+
+Definition spec_exchange (rp : RProfile) (eof : bool) (m x : bytes) : res (list response * conn) :=
+  exchange_exec rp eof (S (length x)) m x.
+
+(** No framing ambiguity across an exchange: two profiles that both read
+    a complete exchange read the same responses and stop at the same
+    byte. *)
+Theorem exchange_unique p q eof m x rs1 rest1 c1 rs2 rest2 c2 :
+  Exchange p eof m x rs1 rest1 c1 -> Exchange q eof m x rs2 rest2 c2 ->
+  Forall2 rsp_sim rs1 rs2 /\ rest1 = rest2.
+Proof.
+  intros H1. revert q rs2 rest2 c2.
+  induction H1 as [x r x' c H I|x r x1 c1' rs x' c H I _ IH]; intros q rs2 rest2 c2 H2;
+    destruct H2 as [x0 r2 x2' c2' H2 I2|x0 r2 x21 c21 rs2' x2' c2' H2 I2 H2r].
+  - destruct (resp_unique _ _ _ _ _ _ _ _ _ _ _ H H2) as [Hs ->]. split; [constructor; [exact Hs|constructor]|reflexivity].
+  - destruct (resp_unique _ _ _ _ _ _ _ _ _ _ _ H H2) as [Hs _].
+    assert (rsp_status r = rsp_status r2) by apply Hs. congruence.
+  - destruct (resp_unique _ _ _ _ _ _ _ _ _ _ _ H H2) as [Hs _].
+    assert (rsp_status r = rsp_status r2) by apply Hs. congruence.
+  - destruct (resp_unique _ _ _ _ _ _ _ _ _ _ _ H H2) as [Hs <-].
+    destruct (IH _ _ _ _ H2r) as [L ->]. split; [constructor; assumption|reflexivity].
+Qed.
