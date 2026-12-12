@@ -1,0 +1,4 @@
+(executable
+ (name oracle)
+ (modules oracle)
+ (libraries http_spec zarith))

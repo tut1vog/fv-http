@@ -1,0 +1,506 @@
+[
+ {
+  "doc": "RFC 9112",
+  "sec": "3.2.1",
+  "title": "origin-form",
+  "text": "GET /where?q=now HTTP/1.1\nHost: www.example.org\n",
+  "id": 0
+ },
+ {
+  "doc": "RFC 9112",
+  "sec": "3.2.2",
+  "title": "absolute-form",
+  "text": "GET http://www.example.org/pub/WWW/TheProject.html HTTP/1.1\n",
+  "id": 1
+ },
+ {
+  "doc": "RFC 9112",
+  "sec": "3.2.3",
+  "title": "authority-form",
+  "text": "CONNECT www.example.com:80 HTTP/1.1\nHost: www.example.com\n",
+  "id": 2
+ },
+ {
+  "doc": "RFC 9112",
+  "sec": "3.2.4",
+  "title": "asterisk-form",
+  "text": "OPTIONS * HTTP/1.1\n",
+  "id": 3
+ },
+ {
+  "doc": "RFC 9112",
+  "sec": "3.2.4",
+  "title": "asterisk-form",
+  "text": "OPTIONS http://www.example.org:8001 HTTP/1.1\n",
+  "id": 4
+ },
+ {
+  "doc": "RFC 9112",
+  "sec": "3.2.4",
+  "title": "asterisk-form",
+  "text": "OPTIONS * HTTP/1.1\nHost: www.example.org:8001\n",
+  "id": 5
+ },
+ {
+  "doc": "RFC 9112",
+  "sec": "3.3",
+  "title": "Reconstructing the Target URI",
+  "text": "GET /pub/WWW/TheProject.html HTTP/1.1\nHost: www.example.org\n",
+  "id": 6
+ },
+ {
+  "doc": "RFC 9112",
+  "sec": "3.3",
+  "title": "Reconstructing the Target URI",
+  "text": "OPTIONS * HTTP/1.1\nHost: www.example.org:8080\n",
+  "id": 7
+ },
+ {
+  "doc": "RFC 9112",
+  "sec": "6.1",
+  "title": "Transfer-Encoding",
+  "text": "Transfer-Encoding: gzip, chunked\n",
+  "id": 8
+ },
+ {
+  "doc": "RFC 9112",
+  "sec": "7.4",
+  "title": "Negotiating Transfer Codings",
+  "text": "TE: deflate\nTE:\nTE: trailers, deflate;q=0.5\n",
+  "id": 9
+ },
+ {
+  "doc": "RFC 9112",
+  "sec": "9.6",
+  "title": "Tear-down",
+  "text": "Connection: close\n",
+  "id": 10
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "3.9",
+  "title": "Example Message Exchange",
+  "text": "GET /hello.txt HTTP/1.1\nUser-Agent: curl/7.64.1\nHost: www.example.com\nAccept-Language: en, mi\n",
+  "id": 11
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "3.9",
+  "title": "Example Message Exchange",
+  "text": "HTTP/1.1 200 OK\nDate: Mon, 27 Jul 2009 12:28:53 GMT\nServer: Apache\nLast-Modified: Wed, 22 Jul 2009 19:15:56 GMT\nETag: \"34aa387-d-1568eb00\"\nAccept-Ranges: bytes\nContent-Length: 51\nVary: Accept-Encoding\nContent-Type: text/plain\n\nHello World! My content includes a trailing CRLF.\n",
+  "id": 12
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "5.2",
+  "title": "Field Lines and Combined Field Value",
+  "text": "Example-Field: Foo, Bar\nExample-Field: Baz\n",
+  "id": 13
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "5.5",
+  "title": "Field Values",
+  "text": "Example-URIs: \"http://example.com/a.html,foo\",\n              \"http://without-a-comma.example.com/\"\nExample-Dates: \"Sat, 04 May 1996\", \"Wed, 14 Sep 2005\"\n",
+  "id": 14
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "6.6.1",
+  "title": "Date",
+  "text": "Date: Tue, 15 Nov 1994 08:12:31 GMT\n",
+  "id": 15
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "7.2",
+  "title": "Host and :authority",
+  "text": "GET /pub/WWW/ HTTP/1.1\nHost: www.example.org\n",
+  "id": 16
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "7.6.3",
+  "title": "Via",
+  "text": "Via: 1.0 fred, 1.1 p.example.net\n",
+  "id": 17
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "7.6.3",
+  "title": "Via",
+  "text": "Via: 1.0 ricky, 1.1 ethel, 1.1 fred, 1.0 lucy\n",
+  "id": 18
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "7.6.3",
+  "title": "Via",
+  "text": "Via: 1.0 ricky, 1.1 mertz, 1.0 lucy\n",
+  "id": 19
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "7.8",
+  "title": "Upgrade",
+  "text": "GET /hello HTTP/1.1\nHost: www.example.com\nConnection: upgrade\nUpgrade: websocket, IRC/6.9, RTA/x11\n",
+  "id": 20
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "7.8",
+  "title": "Upgrade",
+  "text": "HTTP/1.1 101 Switching Protocols\nConnection: upgrade\nUpgrade: websocket\n\n[... data stream switches to websocket with an appropriate response\n(as defined by new protocol) to the \"GET /hello\" request ...]\n",
+  "id": 21
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "8.3",
+  "title": "Content-Type",
+  "text": "Content-Type: text/html; charset=ISO-8859-4\n",
+  "id": 22
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "8.4",
+  "title": "Content-Encoding",
+  "text": "Content-Encoding: gzip\n",
+  "id": 23
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "8.5",
+  "title": "Content-Language",
+  "text": "Content-Language: da\n",
+  "id": 24
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "8.5",
+  "title": "Content-Language",
+  "text": "Content-Language: mi, en\n",
+  "id": 25
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "8.6",
+  "title": "Content-Length",
+  "text": "Content-Length: 3495\n",
+  "id": 26
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "8.8.2",
+  "title": "Last-Modified",
+  "text": "Last-Modified: Tue, 15 Nov 1994 12:45:26 GMT\n",
+  "id": 27
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "8.8.3",
+  "title": "ETag",
+  "text": "ETag: \"xyzzy\"\nETag: W/\"xyzzy\"\nETag: \"\"\n",
+  "id": 28
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "8.8.3.3",
+  "title": "Example: Entity Tags Varying on Content-Negotiated Resources",
+  "text": "GET /index HTTP/1.1\nHost: www.example.com\nAccept-Encoding: gzip\n",
+  "id": 29
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "8.8.3.3",
+  "title": "Example: Entity Tags Varying on Content-Negotiated Resources",
+  "text": "HTTP/1.1 200 OK\nDate: Fri, 26 Mar 2010 00:05:00 GMT\nETag: \"123-a\"\nContent-Length: 70\nVary: Accept-Encoding\nContent-Type: text/plain\n\nHello World!\nHello World!\nHello World!\nHello World!\nHello World!\n",
+  "id": 30
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "8.8.3.3",
+  "title": "Example: Entity Tags Varying on Content-Negotiated Resources",
+  "text": "HTTP/1.1 200 OK\nDate: Fri, 26 Mar 2010 00:05:00 GMT\nETag: \"123-b\"\nContent-Length: 43\nVary: Accept-Encoding\nContent-Type: text/plain\nContent-Encoding: gzip\n\n...binary data...\n",
+  "id": 31
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "9.3.6",
+  "title": "CONNECT",
+  "text": "CONNECT server.example.com:80 HTTP/1.1\nHost: server.example.com\n",
+  "id": 32
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "9.3.6",
+  "title": "CONNECT",
+  "text": "CONNECT server.example.com:443 HTTP/1.1\nHost: server.example.com:443\nProxy-Authorization: basic aGVsbG86d29ybGQ=\n",
+  "id": 33
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "10.1.1",
+  "title": "Expect",
+  "text": "PUT /somewhere/fun HTTP/1.1\nHost: origin.example.com\nContent-Type: video/h264\nContent-Length: 1234567890987\nExpect: 100-continue\n",
+  "id": 34
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "10.1.2",
+  "title": "From",
+  "text": "From: spider-admin@example.org\n",
+  "id": 35
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "10.1.3",
+  "title": "Referer",
+  "text": "Referer: http://www.example.org/hypertext/Overview.html\n",
+  "id": 36
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "10.1.5",
+  "title": "User-Agent",
+  "text": "User-Agent: CERN-LineMode/2.15 libwww/2.17b3\n",
+  "id": 37
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "10.2.1",
+  "title": "Allow",
+  "text": "Allow: GET, HEAD, PUT\n",
+  "id": 38
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "10.2.2",
+  "title": "Location",
+  "text": "Location: /People.html#tim\n",
+  "id": 39
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "10.2.2",
+  "title": "Location",
+  "text": "Location: http://www.example.net/index.html\n",
+  "id": 40
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "10.2.3",
+  "title": "Retry-After",
+  "text": "Retry-After: Fri, 31 Dec 1999 23:59:59 GMT\nRetry-After: 120\n",
+  "id": 41
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "10.2.4",
+  "title": "Server",
+  "text": "Server: CERN/3.0 libwww/2.17\n",
+  "id": 42
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "11.6.1",
+  "title": "WWW-Authenticate",
+  "text": "WWW-Authenticate: Basic realm=\"simple\", Newauth realm=\"apps\",\n                 type=1, title=\"Login to \\\"apps\\\"\"\n",
+  "id": 43
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "12.5.1",
+  "title": "Accept",
+  "text": "Accept: audio/*; q=0.2, audio/basic\n",
+  "id": 44
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "12.5.1",
+  "title": "Accept",
+  "text": "Accept: text/plain; q=0.5, text/html,\n       text/x-dvi; q=0.8, text/x-c\n",
+  "id": 45
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "12.5.1",
+  "title": "Accept",
+  "text": "Accept: text/*, text/plain, text/plain;format=flowed, */*\n",
+  "id": 46
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "12.5.1",
+  "title": "Accept",
+  "text": "Accept: text/*;q=0.3, text/plain;q=0.7, text/plain;format=flowed,\n       text/plain;format=fixed;q=0.4, */*;q=0.5\n",
+  "id": 47
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "12.5.2",
+  "title": "Accept-Charset",
+  "text": "Accept-Charset: iso-8859-5, unicode-1-1;q=0.8\n",
+  "id": 48
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "12.5.3",
+  "title": "Accept-Encoding",
+  "text": "Accept-Encoding: compress, gzip\nAccept-Encoding:\nAccept-Encoding: *\nAccept-Encoding: compress;q=0.5, gzip;q=1.0\nAccept-Encoding: gzip;q=1.0, identity; q=0.5, *;q=0\n",
+  "id": 49
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "12.5.4",
+  "title": "Accept-Language",
+  "text": "Accept-Language: da, en-gb;q=0.8, en;q=0.7\n",
+  "id": 50
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "12.5.5",
+  "title": "Vary",
+  "text": "Vary: accept-encoding, accept-language\n",
+  "id": 51
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "13.1.1",
+  "title": "If-Match",
+  "text": "If-Match: \"xyzzy\"\nIf-Match: \"xyzzy\", \"r2d2xxxx\", \"c3piozzzz\"\nIf-Match: *\n",
+  "id": 52
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "13.1.2",
+  "title": "If-None-Match",
+  "text": "If-None-Match: \"xyzzy\"\nIf-None-Match: W/\"xyzzy\"\nIf-None-Match: \"xyzzy\", \"r2d2xxxx\", \"c3piozzzz\"\nIf-None-Match: W/\"xyzzy\", W/\"r2d2xxxx\", W/\"c3piozzzz\"\nIf-None-Match: *\n",
+  "id": 53
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "13.1.3",
+  "title": "If-Modified-Since",
+  "text": "If-Modified-Since: Sat, 29 Oct 1994 19:43:31 GMT\n",
+  "id": 54
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "13.1.4",
+  "title": "If-Unmodified-Since",
+  "text": "If-Unmodified-Since: Sat, 29 Oct 1994 19:43:31 GMT\n",
+  "id": 55
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "14.3",
+  "title": "Accept-Ranges",
+  "text": "Accept-Ranges: bytes\n",
+  "id": 56
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "14.3",
+  "title": "Accept-Ranges",
+  "text": "Accept-Ranges: none\n",
+  "id": 57
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "14.4",
+  "title": "Content-Range",
+  "text": "Content-Range: bytes 42-1233/1234\n",
+  "id": 58
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "14.4",
+  "title": "Content-Range",
+  "text": "Content-Range: bytes 42-1233/*\n",
+  "id": 59
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "14.4",
+  "title": "Content-Range",
+  "text": "Content-Range: bytes */1234\n",
+  "id": 60
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "14.4",
+  "title": "Content-Range",
+  "text": "Content-Range: bytes 0-499/1234\n",
+  "id": 61
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "14.4",
+  "title": "Content-Range",
+  "text": "Content-Range: bytes 500-999/1234\n",
+  "id": 62
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "14.4",
+  "title": "Content-Range",
+  "text": "Content-Range: bytes 500-1233/1234\n",
+  "id": 63
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "14.4",
+  "title": "Content-Range",
+  "text": "Content-Range: bytes 734-1233/1234\n",
+  "id": 64
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "14.6",
+  "title": "Media Type multipart/byteranges",
+  "text": "HTTP/1.1 206 Partial Content\nDate: Tue, 14 Nov 1995 06:25:24 GMT\nLast-Modified: Tue, 14 July 04:58:08 GMT\nContent-Length: 2331785\nContent-Type: multipart/byteranges; boundary=THIS_STRING_SEPARATES\n\n--THIS_STRING_SEPARATES\nContent-Type: video/example\nContent-Range: exampleunit 1.2-4.3/25\n\n...the first range...\n--THIS_STRING_SEPARATES\nContent-Type: video/example\nContent-Range: exampleunit 11.2-14.3/25\n\n...the second range\n--THIS_STRING_SEPARATES--\n",
+  "id": 65
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "15.3.7.1",
+  "title": "Single Part",
+  "text": "HTTP/1.1 206 Partial Content\nDate: Wed, 15 Nov 1995 06:25:24 GMT\nLast-Modified: Wed, 15 Nov 1995 04:58:08 GMT\nContent-Range: bytes 21010-47021/47022\nContent-Length: 26012\nContent-Type: image/gif\n\n... 26012 bytes of partial image data ...\n",
+  "id": 66
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "15.3.7.2",
+  "title": "Multiple Parts",
+  "text": "HTTP/1.1 206 Partial Content\nDate: Wed, 15 Nov 1995 06:25:24 GMT\nLast-Modified: Wed, 15 Nov 1995 04:58:08 GMT\nContent-Length: 1741\nContent-Type: multipart/byteranges; boundary=THIS_STRING_SEPARATES\n\n--THIS_STRING_SEPARATES\nContent-Type: application/pdf\nContent-Range: bytes 500-999/8000\n\n...the first range...\n--THIS_STRING_SEPARATES\nContent-Type: application/pdf\nContent-Range: bytes 7000-7999/8000\n\n...the second range\n--THIS_STRING_SEPARATES--\n",
+  "id": 67
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "15.5.17",
+  "title": "416 Range Not Satisfiable",
+  "text": "HTTP/1.1 416 Range Not Satisfiable\nDate: Fri, 20 Jan 2012 15:41:54 GMT\nContent-Range: bytes */47022\n",
+  "id": 68
+ },
+ {
+  "doc": "RFC 9110",
+  "sec": "15.5.22",
+  "title": "426 Upgrade Required",
+  "text": "HTTP/1.1 426 Upgrade Required\nUpgrade: HTTP/3.0\nConnection: Upgrade\nContent-Length: 53\nContent-Type: text/plain\n\nThis service requires use of the HTTP/3.0 protocol.\n",
+  "id": 69
+ },
+ {
+  "doc": "RFC 9111",
+  "sec": "5.2.3",
+  "title": "Extension Directives",
+  "text": "Cache-Control: private, community=\"UCI\"\n",
+  "id": 70
+ },
+ {
+  "doc": "RFC 9111",
+  "sec": "5.3",
+  "title": "Expires",
+  "text": "Expires: Thu, 01 Dec 1994 16:00:00 GMT\n",
+  "id": 71
+ }
+]
