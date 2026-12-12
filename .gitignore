@@ -9,3 +9,4 @@ garden/image/src/
 diff/targets/hyper/target/
 __pycache__/
 diff/results/results.json
+.lia.cache
