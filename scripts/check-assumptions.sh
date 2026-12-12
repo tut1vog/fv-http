@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206.
 Print Assumptions spec_sound.
 Print Assumptions spec_complete.
 Print Assumptions spec_prefix_accept.
@@ -199,14 +199,30 @@ Print Assumptions part_has_content_range.
 Print Assumptions part_has_content_type.
 Print Assumptions recombine_valid.
 Print Assumptions content_range_ignored_unless_put.
+Print Assumptions merge_one_line.
+Print Assumptions merge_keeps_values.
+Print Assumptions conn_gen_lists_all.
+Print Assumptions conn_gen_only_specific.
+Print Assumptions tunnel_flushes_closed_side.
+Print Assumptions on_expect_immediate.
+Print Assumptions normalize_idem.
+Print Assumptions client_ranges_gapped.
+Print Assumptions client_single_range.
+Print Assumptions host_empty_without_authority.
+Print Assumptions field_values_host1.
+Print Assumptions client_part_roundtrip.
+Print Assumptions combine_true.
+Print Assumptions combined_complete.
+Print Assumptions complete_length.
+Print Assumptions combined_fields_newer.
 Print Assumptions content_range_roundtrip.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 188 ]; then
+if [ "$n" -ne 204 ]; then
   echo "$log" >&2
-  echo "error: expected 188 assumption-free theorems, got $n" >&2
+  echo "error: expected 204 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 188 main theorems closed under the global context"
+echo "ok: 204 main theorems closed under the global context"
