@@ -158,6 +158,7 @@ Definition exec_fuel (p : Profile) (fuel : nat) (x : bytes) : res (request * boo
   match head_loop p fuel x with
   | Ok ((m, t, (maj, minor)), fs) x1 =>
       if negb (maj =? 1) then Err 505
+      else if negb (target_ok p m t) then Err 400
       else if negb (host_ok minor fs) then Err 400
       else res_map (fun '(body, tr, forced) =>
                       (mkRequest m t (maj, minor) fs body tr, forced || negb (persistent minor fs)))

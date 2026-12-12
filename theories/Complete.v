@@ -305,8 +305,9 @@ Section Complete.
     Req p x r x' close -> forall n, length x < n ->
     exists r' close', exec_fuel p n x = Ok (r', close') x' /\ req_sim r r'.
   Proof.
-    intros H n Hlt. inversion H as [x0 m t maj minor fs x1 body tr x0' forced c Hh Hmaj Hho Hb Hc]; subst.
+    intros H n Hlt. inversion H as [x0 m t maj minor fs x1 body tr x0' forced c Hh Hmaj Htg Hho Hb Hc]; subst.
     unfold exec_fuel. destruct (head_loop_complete _ _ _ _ Hh n Hlt) as (fs' & Eh & Hs). rewrite Eh. simpl.
+    rewrite Htg. simpl.
     assert (Hho' : host_ok minor fs' = true).
     { unfold host_ok in *. pose proof (field_values_sim s_host _ _ Hs) as V.
       rewrite <- (map_sq_length _ _ V), <- (map_sq_forallb _ _ _ (Cl_spfree _ nsp_host_value) V). exact Hho. }

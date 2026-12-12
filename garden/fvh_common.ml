@@ -10,7 +10,7 @@ let flag_names =
      "lenient_request_line"; "consume_ws_lines"; "unfold_obs_fold_fields";
      "unfold_obs_fold_trailer"; "te_with_cl"; "cl_duplicates"; "te_in_http10";
      "other_codings"; "bare_cr_start"; "bare_cr_fields"; "bare_cr_trailer";
-     "bare_cr_chunk"; "nul_sp_fields"; "nul_sp_trailer"; "ctl_fields"; "ctl_trailer" |]
+     "bare_cr_chunk"; "nul_sp_fields"; "nul_sp_trailer"; "ctl_fields"; "ctl_trailer"; "userinfo_ok" |]
 
 let n_profiles = 1 lsl Array.length flag_names
 
@@ -25,7 +25,8 @@ let profile_of_bits n =
     unfold_obs_fold_fields = f 6; unfold_obs_fold_trailer = f 7; te_with_cl = f 8;
     cl_duplicates = f 9; te_in_http10 = f 10; other_codings = f 11;
     bare_cr_start = f 12; bare_cr_fields = f 13; bare_cr_trailer = f 14; bare_cr_chunk = f 15;
-    nul_sp_fields = f 16; nul_sp_trailer = f 17; ctl_fields = f 18; ctl_trailer = f 19 }
+    nul_sp_fields = f 16; nul_sp_trailer = f 17; ctl_fields = f 18; ctl_trailer = f 19;
+    userinfo_ok = f 20 }
 
 let profile_of_string = function
   | "strict" -> strict

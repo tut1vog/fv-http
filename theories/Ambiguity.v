@@ -99,7 +99,7 @@ Theorem allowed_reject_not_complete :
   ~ exists p, RfcProfile p /\ spec p [LF] = OReject 403.
 Proof.
   split.
-  - split; [lia|]. intros [y [r [rest [close H]]]].
+  - left. split; [lia|]. intros [y [r [rest [close H]]]].
     apply (no_strict_after_lf y). exists r, rest, close. exact H.
   - intros [p [_ E]]. unfold spec in E.
     destruct (exec_fuel p (S (length [LF])) [LF]) as [[r close] rest|s| |] eqn:Ee;

@@ -145,6 +145,7 @@ Section Prefix.
     destruct (head_loop p n x) as [[[[mt tt] [maj minor]] fs] x1| | |] eqn:H; try destruct Hs.
     - rewrite (head_loop_prefix _ _ _ y Hle) by (rewrite H; exact I). rewrite H. simpl.
       destruct (negb (maj =? 1)); [reflexivity|].
+      destruct (negb (target_ok p mt tt)); [reflexivity|].
       destruct (negb (host_ok minor fs)); [reflexivity|].
       rewrite extend_map. f_equal. apply body_exec_prefix; auto. eapply settled_map; eauto.
     - rewrite (head_loop_prefix _ _ _ y Hle) by (rewrite H; exact I). rewrite H. reflexivity.

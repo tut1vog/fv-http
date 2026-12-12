@@ -176,9 +176,10 @@ Section Sound.
     unfold exec_fuel.
     destruct (head_loop p n x) as [[[[m t] [maj minor]] fs] x1| | |] eqn:Hh; try discriminate.
     destruct (negb (maj =? 1)) eqn:Mj; [discriminate|].
+    destruct (negb (target_ok p m t)) eqn:Tg; [discriminate|].
     destruct (negb (host_ok minor fs)) eqn:Ho; [discriminate|].
     intros H. apply res_map_ok in H as [[[b tr] f] [Hb Heq]]. inversion Heq; subst.
-    apply negb_false_iff in Mj, Ho. apply Nat.eqb_eq in Mj. subst.
+    apply negb_false_iff in Mj, Tg, Ho. apply Nat.eqb_eq in Mj. subst.
     econstructor; eauto using head_loop_sound, body_exec_sound.
     intros Hc. apply orb_false_iff in Hc as [-> Hp]. split; auto. apply negb_false_iff; auto.
   Qed.
