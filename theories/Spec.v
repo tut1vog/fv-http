@@ -534,7 +534,48 @@ Definition LengthRequired (x : bytes) : Prop :=
 Definition BadRequestLine (x : bytes) : Prop :=
   ~ exists y c x1 rl, pline strict PStart (x ++ y) = LOk c x1 /\ ReqLine strict c rl.
 
-(** ** The RFC-level relation *)
+(** The host of an authority: what precedes the port.  A bracketed
+    IP-literal contains ":" but never ends in a port digit run that starts
+    after "]", so the split is at the last ":" outside brackets. *)
+Definition host_of (a : bytes) : bytes :=
+  let digits := fst (span is_digit_s (rev a)) in
+  match skipn (length digits) (rev a) with
+  | b :: r => if byte_eqb b x3a then rev r else a
+  | [] => a
+  end.
+
+(** RFC 9112 §3.3: "If the target URI's authority component is empty and
+    its URI scheme requires a non-empty authority (as is the case for
+    "http" and "https"), the server can reject the request"; RFC 9110
+    §4.2.1: an "http" URI with an empty host identifier is invalid and a
+    recipient "MUST reject it".  Both cases: the parsed request's
+    effective authority has an empty host ([Host: ] or [Host: :80]). *)
+Definition EmptyHost (x : bytes) : Prop :=
+  exists r rest close, Req lenient_req x r rest close /\
+    match effective_authority r with Some a => host_of a = [] | None => True end.
+
+(** RFC 9110 §9.1: "An origin server that receives a request method that
+    is unrecognized or not implemented SHOULD respond with the 501 (Not
+    Implemented) status code", and "All general-purpose servers MUST
+    support the methods GET and HEAD".  Decided once the request-line is
+    in. *)
+Definition s_GET_m : bytes := [x47; x45; x54].
+Definition s_HEAD_m : bytes := [x48; x45; x41; x44].
+Definition UnimplementedMethod (x : bytes) : Prop :=
+  exists c x1 m t v, pline lenient_req PStart x = LOk c x1 /\ ReqLine lenient_req c (m, t, v) /\
+    bytes_eqb m s_GET_m = false /\ bytes_eqb m s_HEAD_m = false.
+
+(** ** The RFC-level relation
+
+    Rejections allowed whatever the input: a server's own limits on the
+    request-target (414, RFC 9112 §3 "A server that receives a
+    request-target longer than any URI it wishes to parse MUST respond
+    with a 414"), on the header section (431, RFC 6585 §5, referenced from
+    RFC 9110 §5.4 "A server that receives a request header field line,
+    field value, or set of fields larger than it wishes to process MUST
+    respond with an appropriate 4xx"), and on content (413, RFC 9110
+    §15.5.14).  Those limits are the server's choice, so the relation
+    cannot rule out any input for them. *)
 Definition Allowed (x : bytes) (o : outcome) : Prop :=
   match o with
   | OAccept r rest close => Req lenient_req x r rest close
@@ -543,6 +584,9 @@ Definition Allowed (x : bytes) (o : outcome) : Prop :=
        ~ exists y r rest close, Req strict (x ++ y) r rest close)
       \/ (status = 411 /\ LengthRequired x)
       \/ (status = 301 /\ BadRequestLine x)
+      \/ (status = 400 /\ EmptyHost x)
+      \/ (status = 501 /\ UnimplementedMethod x)
+      \/ status = 413 \/ status = 414 \/ status = 431
   | ONeedMore => ~ exists r rest close, Req strict x r rest close
   end.
 

@@ -228,16 +228,46 @@ Inductive routcome :=
 | RReject
 | RNeedMore.
 
+(** ** Recipient roles (RFC 9112 §5.1, §5.2)
+
+    Two response rules depend on who receives the response:
+    - §5.2: "A user agent that receives an obs-fold in a response message
+      [...] MUST replace each received obs-fold with one or more SP octets
+      prior to interpreting the field value."  A proxy or gateway may
+      instead discard the message and answer 502.
+    - §5.1: "A proxy MUST remove any such whitespace [between a field name
+      and the colon] from a response message before forwarding."  A user
+      agent may reject it.
+    [rfloor ro] is the least a recipient in role [ro] must accept: the
+    strict profile plus the choice that the role makes mandatory. *)
+Inductive rrole := RoleUA | RoleProxy.
+
+Definition strict_ua : Profile :=
+  mkProfile false false false false false false true true false false false false
+            false false false false false false false false false false false.
+Definition strict_px : Profile :=
+  mkProfile false false false false false false false false false false false false
+            false false false false false false false false false false true.
+
+Definition rfloor (ro : rrole) : RProfile :=
+  mkRProfile (match ro with RoleUA => strict_ua | RoleProxy => strict_px end) false.
+
+Lemma rprofile_le_floor_lenient ro : rprofile_le (rfloor ro) rlenient.
+Proof. apply rprofile_le_lenient. Qed.
+
+Lemma rprofile_le_strict_floor ro : rprofile_le rstrict (rfloor ro).
+Proof. apply rprofile_le_strict. Qed.
+
 (** A client may reject when no extension of the input (no extension at
-    all once the connection has closed) is a strictly well-formed
-    response; it may wait only while the connection is open and nothing
-    strictly well-formed is complete. *)
-Definition RAllowed (eof : bool) (m x : bytes) (o : routcome) : Prop :=
+    all once the connection has closed) is a well-formed response for the
+    least its role must accept; it may wait only while the connection is
+    open and nothing such is complete. *)
+Definition RAllowed (ro : rrole) (eof : bool) (m x : bytes) (o : routcome) : Prop :=
   match o with
   | RAccept r rest c => Resp rlenient eof m x r rest c
   | RReject =>
-      ~ exists y e r rest c, Resp rstrict e m (x ++ y) r rest c /\ (eof = true -> y = [] /\ e = true)
-  | RNeedMore => eof = false /\ ~ exists r rest c, Resp rstrict false m x r rest c
+      ~ exists y e r rest c, Resp (rfloor ro) e m (x ++ y) r rest c /\ (eof = true -> y = [] /\ e = true)
+  | RNeedMore => eof = false /\ ~ exists r rest c, Resp (rfloor ro) false m x r rest c
   end.
 
 (** ** The executable layer *)
@@ -685,32 +715,36 @@ End RMono.
 
 (** ** Main results *)
 
-Theorem spec_resp_sound (p : RProfile) eof m x : RAllowed eof m x (spec_resp p eof m x).
+(** A response parser is sound for a role when it accepts at least what
+    the role must accept. *)
+Theorem spec_resp_sound ro (p : RProfile) eof m x :
+  rprofile_le (rfloor ro) p -> RAllowed ro eof m x (spec_resp p eof m x).
 Proof.
+  intros Hfl.
   unfold spec_resp.
   destruct (resp_exec p eof (S (length x)) m x) as [[r c] rest|s| |] eqn:E; simpl.
   - eapply Resp_mono; [apply rprofile_le_lenient|]. eapply resp_exec_sound; eauto.
   - intros (y & e & r & rest & c & HR & He).
-    apply (Resp_mono rstrict p (rprofile_le_strict p)) in HR.
+    apply (Resp_mono (rfloor ro) p Hfl) in HR.
     destruct (resp_exec_complete p _ _ _ _ _ _ HR (S (length (x ++ y)))) as (r' & c' & Hc & _); [lia|].
     rewrite (resp_exec_err p eof e (S (length x)) (S (length (x ++ y))) m x y s) in Hc;
       [discriminate|rewrite length_app; lia|exact E].
   - destruct eof; simpl.
     + intros (y & e & r & rest & c & HR & He). destruct (He eq_refl) as [-> ->].
-      rewrite app_nil_r in HR. apply (Resp_mono rstrict p (rprofile_le_strict p)) in HR.
+      rewrite app_nil_r in HR. apply (Resp_mono (rfloor ro) p Hfl) in HR.
       destruct (resp_exec_complete p _ _ _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
       congruence.
     + split; [reflexivity|]. intros (r & rest & c & HR).
-      apply (Resp_mono rstrict p (rprofile_le_strict p)) in HR.
+      apply (Resp_mono (rfloor ro) p Hfl) in HR.
       destruct (resp_exec_complete p _ _ _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
       congruence.
   - destruct eof; simpl.
     + intros (y & e & r & rest & c & HR & He). destruct (He eq_refl) as [-> ->].
-      rewrite app_nil_r in HR. apply (Resp_mono rstrict p (rprofile_le_strict p)) in HR.
+      rewrite app_nil_r in HR. apply (Resp_mono (rfloor ro) p Hfl) in HR.
       destruct (resp_exec_complete p _ _ _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
       congruence.
     + split; [reflexivity|]. intros (r & rest & c & HR).
-      apply (Resp_mono rstrict p (rprofile_le_strict p)) in HR.
+      apply (Resp_mono (rfloor ro) p Hfl) in HR.
       destruct (resp_exec_complete p _ _ _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
       congruence.
 Qed.
