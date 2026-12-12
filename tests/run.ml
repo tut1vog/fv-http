@@ -354,7 +354,7 @@ let forward_cases = [
     "POST / HTTP/1.1\r\nHost: a\r\nConnection: x-hop\r\nX-Hop: 1\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
     "ACCEPT POST / 1.1 [Host=a;Via=1.1 p;Content-Length=3] body=\"abc\" tr=[] rest=\"NEXT\" close=false";
   "fwd-get-10", with_ ~te_in_http10:true (), "GET /x HTTP/1.0\r\nHost: a\r\nKeep-Alive: 5\r\n\r\n",
-    "ACCEPT GET /x 1.1 [Host=a;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
+    "ACCEPT GET /x 1.1 [Host=a;Via=1.0 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
   "fwd-ctl-refused", with_ ~ctl:true (), "GET / HTTP/1.1\r\nHost: a\r\nX: b\001c\r\n\r\n", "NOT FORWARDED";
 ]
 
@@ -674,6 +674,9 @@ let client_cases = [
   "client-te-chunked", "GET / HTTP/1.1\r\nHost: a\r\nConnection: TE\r\nTE: chunked\r\n\r\n", false;
   "client-te-without-option", "GET / HTTP/1.1\r\nHost: a\r\nTE: trailers\r\n\r\n", false;
   "client-te-with-option", "GET / HTTP/1.1\r\nHost: a\r\nConnection: TE\r\nTE: trailers\r\n\r\n", true;
+  "client-te-chunked-param", "GET / HTTP/1.1\r\nHost: a\r\nConnection: TE\r\nTE: chunked;q=0.5\r\n\r\n", false;
+  "client-upgrade-no-option", "GET / HTTP/1.1\r\nHost: a\r\nUpgrade: websocket\r\n\r\n", false;
+  "client-upgrade-option", "GET / HTTP/1.1\r\nHost: a\r\nConnection: upgrade\r\nUpgrade: websocket\r\n\r\n", true;
   "client-trace-content", "TRACE / HTTP/1.1\r\nHost: a\r\nContent-Length: 1\r\n\r\nx", false;
   "client-expect-no-content", "GET / HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\n\r\n", false;
   "client-expect-content", "POST / HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\nContent-Length: 1\r\n\r\nx", true;
@@ -769,7 +772,12 @@ let rforward_cases = [
     "HTTP/1.1 200 OK\r\nConnection: x-hop\r\nX-Hop: 1\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
     "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=3] body=\"abc\" tr=[] rest=\"NEXT\" keep";
   "rfwd-close-delimited", "GET", true, "HTTP/1.0 200 OK\r\n\r\nhello",
-    "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=5] body=\"hello\" tr=[] rest=\"NEXT\" keep";
+    "ACCEPT 1.1 200 \"OK\" [Via=1.0 p;Content-Length=5] body=\"hello\" tr=[] rest=\"NEXT\" keep";
+  (* RFC 9110 §8.6: an invalid Content-Length is never forwarded *)
+  "rfwd-head-bad-cl", "HEAD", false, "HTTP/1.1 200 OK\r\nContent-Length: 5, 6\r\n\r\n", "NOT FORWARDED";
+  (* RFC 9110 §7.6.3: Via names the version as received *)
+  "rfwd-via-10", "HEAD", false, "HTTP/1.0 200 OK\r\nContent-Length: 10\r\n\r\n",
+    "ACCEPT 1.1 200 \"OK\" [Via=1.0 p;Content-Length=10] body=\"\" tr=[] rest=\"NEXT\" keep";
   "rfwd-head-keeps-cl", "HEAD", false, "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n",
     "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=10] body=\"\" tr=[] rest=\"NEXT\" keep";
   "rfwd-204-drops-cl", "GET", false, "HTTP/1.1 204 No Content\r\nContent-Length: 5\r\n\r\n",

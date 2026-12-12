@@ -102,6 +102,11 @@ m_rows = {
  34: F, 102: F, 97: F, 98: F, 116: F, 119: F, 121: F,
  92: X('超时与取消时是否先回错误属于实现策略，不改变报文边界'),
  108: X('中间方的转发调度策略'), 109: X('中间方的重试策略'),
+ # Validation audit: sender persistence rules and request-target form
+ # selection were claimed above without a definition that carries them.
+ 97: T('S4 发送方'), 98: T('S4 发送方'), 116: T('S4 发送方'), 119: T('S4 发送方'),
+ 121: T('S4 发送方'), 122: T('S4 发送方'), 123: T('S4 发送方'), 99: T('S4 发送方'),
+ 24: T('S4 发送方'), 26: T('S4 发送方'),
 }
 def m_default(sec):
     top = sec.split('.')[0]
@@ -240,6 +245,14 @@ s_rows = {
  17: X('服务器如何命名资源'),
  # Client206.v
  330: F, 344: F, 345: F, 346: F, 347: F, 348: F,
+ # Validation audit.
+ 6: X('一般性的一致性声明，不能单独检查'),
+ 61: X('协议降级的触发条件属于部署选择'),
+ 42: T('S4 发送方'), 52: T('S4 发送方'), 53: T('S4 发送方'), 79: T('S4 发送方'), 134: T('S4 发送方'),
+ # Via names the received version (H1Ser.via_value); an invalid
+ # Content-Length is not forwarded (RSer.cl_fwd_ok); Upgrade needs the
+ # connection option (Client.client_ok).
+ 93: F, 94: F, 119: F, 135: F, 136: F, 142: F,
 }
 
 def by_prefix(mp, sec):
