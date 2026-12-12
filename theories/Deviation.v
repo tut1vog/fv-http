@@ -11,8 +11,10 @@
     profiles carries over unchanged.
 
     Implementation limits (here: the largest chunk size accepted) are kept
-    apart from deviations: a limit only makes the receiver reject more,
-    which [Allowed] already permits. *)
+    apart from deviations: a limit only makes the receiver reject more and
+    never moves a boundary.  It is not inside [Allowed], whose reject
+    branch requires that no extension of the input is a strict request;
+    it is a separate, explicit implementation choice. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec.
