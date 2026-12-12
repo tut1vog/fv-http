@@ -9,11 +9,11 @@
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | RFC 9112 | 89 | 8 | 2 | 1 | 3 | 30 | 133 |
-| RFC 9110 | 104 | 4 | 0 | 118 | 7 | 179 | 412 |
+| RFC 9110 | 141 | 4 | 0 | 81 | 7 | 179 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 193 | 12 | 2 | 215 | 10 | 210 | 642 |
+| 合计 | 230 | 12 | 2 | 178 | 10 | 210 | 642 |
 
-范围内（不含范围外与实现上限）共 422 条，已形式化 205 条，约 49%。
+范围内（不含范围外与实现上限）共 422 条，已形式化 242 条，约 57%。
 
 ## 按阶段的待做条目
 
@@ -23,7 +23,7 @@
 | S2 | 0 |
 | S3 | 1 |
 | S4 | 6 |
-| S4b | 209 |
+| S4b | 172 |
 
 ## RFC 9112
 
@@ -221,10 +221,10 @@
 | 51 | 5.6.4 | MUST | 已形式化 | Recipients that process the value of a quoted-string MUST handle a quoted-pair as if it were replaced by the octet following the backslash. |
 | 52 | 5.6.4 | SHOULD NOT | 已形式化 | A sender SHOULD NOT generate a quoted-pair in a quoted-string except where necessary to quote DQUOTE and backslash octets occurring within that string. |
 | 53 | 5.6.4 | SHOULD NOT | 已形式化 | A sender SHOULD NOT generate a quoted-pair in a comment except where necessary to quote parentheses ["(" and ")"] and backslash octets occurring within that comment. |
-| 54 | 5.6.7 | MUST | 待做（S4b） | A recipient that parses a timestamp value in an HTTP field MUST accept all three HTTP-date formats. |
+| 54 | 5.6.7 | MUST | 已形式化 | A recipient that parses a timestamp value in an HTTP field MUST accept all three HTTP-date formats. |
 | 55 | 5.6.7 | MUST | 待做（S4b） | When a sender generates a field that contains one or more timestamps defined as HTTP-date, the sender MUST generate those timestamps in the IMF-fixdate format. |
 | 56 | 5.6.7 | MUST NOT | 待做（S4b） | A sender MUST NOT generate additional whitespace in an HTTP-date beyond that specifically included as SP in the grammar. |
-| 57 | 5.6.7 | MUST | 待做（S4b） | Recipients of a timestamp value in rfc850-date format, which uses a two-digit year, MUST interpret a timestamp that appears to be more than 50 years in the future as representing the most recent year in the past that had the same last two digits. |
+| 57 | 5.6.7 | MUST | 已形式化 | Recipients of a timestamp value in rfc850-date format, which uses a two-digit year, MUST interpret a timestamp that appears to be more than 50 years in the future as representing the most recent year in the past that had the same last two digits. |
 | 58 | 6 | MUST | 已形式化 | However, a client MUST retain knowledge of the request when parsing, interpreting, or caching a corresponding response. |
 | 59 | 6.2 | SHOULD | 已形式化 | A client SHOULD send a request version equal to the highest version to which the client is conformant and whose major version is no higher than the highest version supported by the server, if this is known. |
 | 60 | 6.2 | MUST NOT | 已形式化 | A client MUST NOT send a version to which it is not conformant. |
@@ -425,46 +425,46 @@
 | 255 | 12.5.5 | MUST NOT | 待做（S4b） | A proxy MUST NOT generate "*" in a Vary field value. |
 | 256 | 12.5.5 | MUST NOT | 待做（S4b） | To inform cache recipients that they MUST NOT use this response to satisfy a later request unless the later request has the same values for the listed header fields as the original request () or reuse of the response has been validated by the origin server. |
 | 257 | 12.5.5 | SHOULD | 待做（S4b） | An origin server SHOULD generate a Vary header field on a cacheable response when it wishes that response to be selectively reused for subsequent requests. |
-| 258 | 13.1.1 | MUST | 待做（S4b） | An origin server MUST use the strong comparison function when comparing entity tags for If-Match (), since the client intends this precondition to prevent the method from being applied if there have been any changes to the representation data. |
-| 259 | 13.1.1 | MUST | 待做（S4b） | When an origin server receives a request that selects a representation and that request includes an If-Match header field, the origin server MUST evaluate the If-Match condition per prior to performing the method. |
-| 260 | 13.1.1 | MUST NOT | 待做（S4b） | An origin server that evaluates an If-Match condition MUST NOT perform the requested method if the condition evaluates to false. |
-| 261 | 13.1.1 | MAY | 待做（S4b） | Instead, the origin server MAY indicate that the conditional request failed by responding with a 412 (Precondition Failed) status code. |
-| 262 | 13.1.1 | MAY | 待做（S4b） | Alternatively, if the request is a state-changing operation that appears to have already been applied to the selected representation, the origin server MAY respond with a 2xx (Successful) status code (i.e., the change requested by the user agent has already succeeded, but the user agent might not be aware of it, perhaps because the prior response was lost or an equivalent change was made by some other user agent). |
-| 263 | 13.1.1 | MAY | 待做（S4b） | A client MAY send an If-Match header field in a GET request to indicate that it would prefer a 412 (Precondition Failed) response if the selected representation does not match. |
-| 264 | 13.1.1 | MAY | 待做（S4b） | A cache or intermediary MAY ignore If-Match because its interoperability features are only necessary for an origin server. |
-| 265 | 13.1.2 | MUST | 待做（S4b） | A recipient MUST use the weak comparison function when comparing entity tags for If-None-Match (), since weak entity tags can be used for cache validation even if there have been changes to the representation data. |
+| 258 | 13.1.1 | MUST | 已形式化 | An origin server MUST use the strong comparison function when comparing entity tags for If-Match (), since the client intends this precondition to prevent the method from being applied if there have been any changes to the representation data. |
+| 259 | 13.1.1 | MUST | 已形式化 | When an origin server receives a request that selects a representation and that request includes an If-Match header field, the origin server MUST evaluate the If-Match condition per prior to performing the method. |
+| 260 | 13.1.1 | MUST NOT | 已形式化 | An origin server that evaluates an If-Match condition MUST NOT perform the requested method if the condition evaluates to false. |
+| 261 | 13.1.1 | MAY | 已形式化 | Instead, the origin server MAY indicate that the conditional request failed by responding with a 412 (Precondition Failed) status code. |
+| 262 | 13.1.1 | MAY | 已形式化 | Alternatively, if the request is a state-changing operation that appears to have already been applied to the selected representation, the origin server MAY respond with a 2xx (Successful) status code (i.e., the change requested by the user agent has already succeeded, but the user agent might not be aware of it, perhaps because the prior response was lost or an equivalent change was made by some other user agent). |
+| 263 | 13.1.1 | MAY | 已形式化 | A client MAY send an If-Match header field in a GET request to indicate that it would prefer a 412 (Precondition Failed) response if the selected representation does not match. |
+| 264 | 13.1.1 | MAY | 已形式化 | A cache or intermediary MAY ignore If-Match because its interoperability features are only necessary for an origin server. |
+| 265 | 13.1.2 | MUST | 已形式化 | A recipient MUST use the weak comparison function when comparing entity tags for If-None-Match (), since weak entity tags can be used for cache validation even if there have been changes to the representation data. |
 | 266 | 13.1.2 | SHOULD | 待做（S4b） | When a client desires to update one or more stored responses that have entity tags, the client SHOULD generate an If-None-Match header field containing a list of those entity tags when making a GET request; this allows recipient servers to send a 304 (Not Modified) response to indicate when one of those stored responses matches the selected representation. |
-| 267 | 13.1.2 | MUST | 待做（S4b） | When an origin server receives a request that selects a representation and that request includes an If-None-Match header field, the origin server MUST evaluate the If-None-Match condition per prior to performing the method. |
-| 268 | 13.1.2 | MUST NOT | 待做（S4b） | An origin server that evaluates an If-None-Match condition MUST NOT perform the requested method if the condition evaluates to false; instead, the origin server MUST respond with either a) the 304 (Not Modified) status code if the request method is GET or HEAD or b) the 412 (Precondition Failed) status code for all other request methods. |
-| 269 | 13.1.3 | MUST | 待做（S4b） | A recipient MUST ignore If-Modified-Since if the request contains an If-None-Match header field; the condition in If-None-Match is considered to be a more accurate replacement for the condition in If-Modified-Since, and the two are only combined for the sake of interoperating with older intermediaries that might not implement If-None-Match. |
-| 270 | 13.1.3 | MUST | 待做（S4b） | A recipient MUST ignore the If-Modified-Since header field if the received field value is not a valid HTTP-date, the field value has more than one member, or if the request method is neither GET nor HEAD. |
-| 271 | 13.1.3 | MUST | 待做（S4b） | A recipient MUST ignore the If-Modified-Since header field if the resource does not have a modification date available. |
-| 272 | 13.1.3 | MUST | 待做（S4b） | A recipient MUST interpret an If-Modified-Since field value's timestamp in terms of the origin server's clock. |
-| 273 | 13.1.3 | SHOULD | 待做（S4b） | When an origin server receives a request that selects a representation and that request includes an If-Modified-Since header field without an If-None-Match header field, the origin server SHOULD evaluate the If-Modified-Since condition per prior to performing the method. |
-| 274 | 13.1.3 | SHOULD NOT | 待做（S4b） | An origin server that evaluates an If-Modified-Since condition SHOULD NOT perform the requested method if the condition evaluates to false; instead, the origin server SHOULD generate a 304 (Not Modified) response, including only those metadata that are useful for identifying or updating a previously cached response. |
-| 275 | 13.1.4 | MUST | 待做（S4b） | A recipient MUST ignore If-Unmodified-Since if the request contains an If-Match header field; the condition in If-Match is considered to be a more accurate replacement for the condition in If-Unmodified-Since, and the two are only combined for the sake of interoperating with older intermediaries that might not implement If-Match. |
-| 276 | 13.1.4 | MUST | 待做（S4b） | A recipient MUST ignore the If-Unmodified-Since header field if the received field value is not a valid HTTP-date (including when the field value appears to be a list of dates). |
-| 277 | 13.1.4 | MUST | 待做（S4b） | A recipient MUST ignore the If-Unmodified-Since header field if the resource does not have a modification date available. |
-| 278 | 13.1.4 | MUST | 待做（S4b） | A recipient MUST interpret an If-Unmodified-Since field value's timestamp in terms of the origin server's clock. |
-| 279 | 13.1.4 | MUST | 待做（S4b） | When an origin server receives a request that selects a representation and that request includes an If-Unmodified-Since header field without an If-Match header field, the origin server MUST evaluate the If-Unmodified-Since condition per prior to performing the method. |
-| 280 | 13.1.4 | MUST NOT | 待做（S4b） | An origin server that evaluates an If-Unmodified-Since condition MUST NOT perform the requested method if the condition evaluates to false. |
-| 281 | 13.1.4 | MAY | 待做（S4b） | Instead, the origin server MAY indicate that the conditional request failed by responding with a 412 (Precondition Failed) status code. |
-| 282 | 13.1.4 | MAY | 待做（S4b） | Alternatively, if the request is a state-changing operation that appears to have already been applied to the selected representation, the origin server MAY respond with a 2xx (Successful) status code (i.e., the change requested by the user agent has already succeeded, but the user agent might not be aware of it, perhaps because the prior response was lost or an equivalent change was made by some other user agent). |
-| 283 | 13.1.4 | MAY | 待做（S4b） | A client MAY send an If-Unmodified-Since header field in a GET request to indicate that it would prefer a 412 (Precondition Failed) response if the selected representation has been modified. |
-| 284 | 13.1.4 | MAY | 待做（S4b） | A cache or intermediary MAY ignore If-Unmodified-Since because its interoperability features are only necessary for an origin server. |
+| 267 | 13.1.2 | MUST | 已形式化 | When an origin server receives a request that selects a representation and that request includes an If-None-Match header field, the origin server MUST evaluate the If-None-Match condition per prior to performing the method. |
+| 268 | 13.1.2 | MUST NOT | 已形式化 | An origin server that evaluates an If-None-Match condition MUST NOT perform the requested method if the condition evaluates to false; instead, the origin server MUST respond with either a) the 304 (Not Modified) status code if the request method is GET or HEAD or b) the 412 (Precondition Failed) status code for all other request methods. |
+| 269 | 13.1.3 | MUST | 已形式化 | A recipient MUST ignore If-Modified-Since if the request contains an If-None-Match header field; the condition in If-None-Match is considered to be a more accurate replacement for the condition in If-Modified-Since, and the two are only combined for the sake of interoperating with older intermediaries that might not implement If-None-Match. |
+| 270 | 13.1.3 | MUST | 已形式化 | A recipient MUST ignore the If-Modified-Since header field if the received field value is not a valid HTTP-date, the field value has more than one member, or if the request method is neither GET nor HEAD. |
+| 271 | 13.1.3 | MUST | 已形式化 | A recipient MUST ignore the If-Modified-Since header field if the resource does not have a modification date available. |
+| 272 | 13.1.3 | MUST | 已形式化 | A recipient MUST interpret an If-Modified-Since field value's timestamp in terms of the origin server's clock. |
+| 273 | 13.1.3 | SHOULD | 已形式化 | When an origin server receives a request that selects a representation and that request includes an If-Modified-Since header field without an If-None-Match header field, the origin server SHOULD evaluate the If-Modified-Since condition per prior to performing the method. |
+| 274 | 13.1.3 | SHOULD NOT | 已形式化 | An origin server that evaluates an If-Modified-Since condition SHOULD NOT perform the requested method if the condition evaluates to false; instead, the origin server SHOULD generate a 304 (Not Modified) response, including only those metadata that are useful for identifying or updating a previously cached response. |
+| 275 | 13.1.4 | MUST | 已形式化 | A recipient MUST ignore If-Unmodified-Since if the request contains an If-Match header field; the condition in If-Match is considered to be a more accurate replacement for the condition in If-Unmodified-Since, and the two are only combined for the sake of interoperating with older intermediaries that might not implement If-Match. |
+| 276 | 13.1.4 | MUST | 已形式化 | A recipient MUST ignore the If-Unmodified-Since header field if the received field value is not a valid HTTP-date (including when the field value appears to be a list of dates). |
+| 277 | 13.1.4 | MUST | 已形式化 | A recipient MUST ignore the If-Unmodified-Since header field if the resource does not have a modification date available. |
+| 278 | 13.1.4 | MUST | 已形式化 | A recipient MUST interpret an If-Unmodified-Since field value's timestamp in terms of the origin server's clock. |
+| 279 | 13.1.4 | MUST | 已形式化 | When an origin server receives a request that selects a representation and that request includes an If-Unmodified-Since header field without an If-Match header field, the origin server MUST evaluate the If-Unmodified-Since condition per prior to performing the method. |
+| 280 | 13.1.4 | MUST NOT | 已形式化 | An origin server that evaluates an If-Unmodified-Since condition MUST NOT perform the requested method if the condition evaluates to false. |
+| 281 | 13.1.4 | MAY | 已形式化 | Instead, the origin server MAY indicate that the conditional request failed by responding with a 412 (Precondition Failed) status code. |
+| 282 | 13.1.4 | MAY | 已形式化 | Alternatively, if the request is a state-changing operation that appears to have already been applied to the selected representation, the origin server MAY respond with a 2xx (Successful) status code (i.e., the change requested by the user agent has already succeeded, but the user agent might not be aware of it, perhaps because the prior response was lost or an equivalent change was made by some other user agent). |
+| 283 | 13.1.4 | MAY | 已形式化 | A client MAY send an If-Unmodified-Since header field in a GET request to indicate that it would prefer a 412 (Precondition Failed) response if the selected representation has been modified. |
+| 284 | 13.1.4 | MAY | 已形式化 | A cache or intermediary MAY ignore If-Unmodified-Since because its interoperability features are only necessary for an origin server. |
 | 285 | 13.1.5 | MUST NOT | 待做（S4b） | A client MUST NOT generate an If-Range header field in a request that does not contain a Range header field. |
-| 286 | 13.1.5 | MUST | 待做（S4b） | A server MUST ignore an If-Range header field received in a request that does not contain a Range header field. |
+| 286 | 13.1.5 | MUST | 已形式化 | A server MUST ignore an If-Range header field received in a request that does not contain a Range header field. |
 | 287 | 13.1.5 | MUST | 待做（S4b） | An origin server MUST ignore an If-Range header field received in a request for a target resource that does not support Range requests. |
 | 288 | 13.1.5 | MUST NOT | 待做（S4b） | A client MUST NOT generate an If-Range header field containing an entity tag that is marked as weak. |
 | 289 | 13.1.5 | MUST NOT | 待做（S4b） | A client MUST NOT generate an If-Range header field containing an HTTP-date unless the client has no entity tag for the corresponding representation and the date is a strong validator in the sense defined by . |
-| 290 | 13.1.5 | MUST | 待做（S4b） | A server that receives an If-Range header field on a Range request MUST evaluate the condition per prior to performing the method. |
-| 291 | 13.1.5 | MUST | 待做（S4b） | A recipient of an If-Range header field MUST ignore the Range header field if the If-Range condition evaluates to false. |
-| 292 | 13.1.5 | SHOULD | 待做（S4b） | Otherwise, the recipient SHOULD process the Range header field as requested. |
-| 293 | 13.2.1 | MUST | 待做（S4b） | Except when excluded below, a recipient cache or origin server MUST evaluate received request preconditions after it has successfully performed its normal request checks and just before it would process the request content (if any) or perform the action associated with the request method. |
-| 294 | 13.2.1 | MUST | 待做（S4b） | A server MUST ignore all received preconditions if its response to the same request without those conditions, prior to processing the request content, would have been a status code other than a 2xx (Successful) or 412 (Precondition Failed). |
-| 295 | 13.2.1 | MUST NOT | 待做（S4b） | A server that is not the origin server for the target resource and cannot act as a cache for requests on the target resource MUST NOT evaluate the conditional request header fields defined by this specification, and it MUST forward them if the request is forwarded, since the generating client intends that they be evaluated by a server that can provide a current representation. |
-| 296 | 13.2.1 | MUST | 待做（S4b） | Likewise, a server MUST ignore the conditional request header fields defined by this specification when received with a request method that does not involve the selection or modification of a selected representation, such as CONNECT, OPTIONS, or TRACE. |
-| 297 | 13.2.2 | MUST | 待做（S4b） | A recipient cache or origin server MUST evaluate the request preconditions defined by this specification in the following order: |
+| 290 | 13.1.5 | MUST | 已形式化 | A server that receives an If-Range header field on a Range request MUST evaluate the condition per prior to performing the method. |
+| 291 | 13.1.5 | MUST | 已形式化 | A recipient of an If-Range header field MUST ignore the Range header field if the If-Range condition evaluates to false. |
+| 292 | 13.1.5 | SHOULD | 已形式化 | Otherwise, the recipient SHOULD process the Range header field as requested. |
+| 293 | 13.2.1 | MUST | 已形式化 | Except when excluded below, a recipient cache or origin server MUST evaluate received request preconditions after it has successfully performed its normal request checks and just before it would process the request content (if any) or perform the action associated with the request method. |
+| 294 | 13.2.1 | MUST | 已形式化 | A server MUST ignore all received preconditions if its response to the same request without those conditions, prior to processing the request content, would have been a status code other than a 2xx (Successful) or 412 (Precondition Failed). |
+| 295 | 13.2.1 | MUST NOT | 已形式化 | A server that is not the origin server for the target resource and cannot act as a cache for requests on the target resource MUST NOT evaluate the conditional request header fields defined by this specification, and it MUST forward them if the request is forwarded, since the generating client intends that they be evaluated by a server that can provide a current representation. |
+| 296 | 13.2.1 | MUST | 已形式化 | Likewise, a server MUST ignore the conditional request header fields defined by this specification when received with a request method that does not involve the selection or modification of a selected representation, such as CONNECT, OPTIONS, or TRACE. |
+| 297 | 13.2.2 | MUST | 已形式化 | A recipient cache or origin server MUST evaluate the request preconditions defined by this specification in the following order: |
 | 298 | 14 | OPTIONAL | 待做（S4b） | Range requests are an OPTIONAL feature of HTTP, designed so that recipients not implementing this feature (or not supporting it for the target resource) can respond as if it is a normal GET request without impacting interoperability. |
 | 299 | 14.1.2 | MUST | 待做（S4b） | Since there is no predefined limit to the length of content, recipients MUST anticipate potentially large decimal numerals and prevent parsing errors due to integer conversion overflows. |
 | 300 | 14.2 | MAY | 待做（S4b） | A server MAY ignore the Range header field. |
