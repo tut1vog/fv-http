@@ -22,6 +22,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Deviation.v` | 偏差层：chunk 行与 trailer 节的 `ChunkDev`、`XChunked`，字段节的 `HeaderDev`、`XFields` |
 | `theories/NgxChunked.v` | nginx 1.31.10 `ngx_http_parse_chunked` 的函数模型及其精化、偏差必要性、与 RFC 接收方的分帧一致 |
 | `theories/NgxHeaders.v` | nginx 1.31.10 `ngx_http_parse_header_line` 的函数模型及其精化、四条偏差的必要性、与 RFC 接收方的字段节一致 |
+| `theories/NgxReqLine.v` | nginx 1.31.10 `ngx_http_parse_request_line` 的函数模型、与偏差文法 `NgxRL` 的精化、四条偏差的必要性 |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
@@ -84,6 +85,10 @@ Theorem nginx_fields_agree : forall p x fs x' fsn r,
   unfold_obs_fold p PFields = false -> consume_ws_lines p = false ->
   Fields p PFields None true x fs x' -> ngx_headers x = HDone fsn r ->
   r = x' /\ map (fun f => (fst f, trim (snd f))) fsn = nview fs.
+
+(* 请求行：nginx 的函数模型恰好接受偏差文法 NgxRL 描述的行 *)
+Theorem ngx_reqline_refines : forall x rl x',
+  ngx_reqline x = LDone rl x' <-> NgxRL x rl x'.
 ```
 
 `req_unique` 的含义：在已形式化的片段里，RFC 没有留下分帧歧义。两个 RFC 内 profile 的分歧一定是「一方接受、一方拒绝」，不会是同一段字节被切成不同的请求。要构造走私，必须用到 RFC 之外的偏差。`stream_comparable` 把这条提升到整条连接：一方的请求序列总是另一方的前缀，提前停止的那一方是安全的。
