@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality.
+From FvHttp Require Import Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack.
 Print Assumptions spec_sound.
 Print Assumptions spec_complete.
 Print Assumptions spec_prefix_accept.
@@ -62,13 +62,19 @@ Print Assumptions m_slice_irrelevant.
 Print Assumptions rigid_points.
 Print Assumptions rfc_slice_matters.
 Print Assumptions slice_needs_body_framing.
+Print Assumptions huff_prefix_free.
+Print Assumptions huff_pad_irrelevant.
+Print Assumptions int_cap_irrelevant.
+Print Assumptions decode_max_monotone.
+Print Assumptions hpack_adds_no_point.
+Print Assumptions f_layer_adds_no_point.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 50 ]; then
+if [ "$n" -ne 56 ]; then
   echo "$log" >&2
-  echo "error: expected 50 assumption-free theorems, got $n" >&2
+  echo "error: expected 56 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 50 main theorems closed under the global context"
+echo "ok: 56 main theorems closed under the global context"
