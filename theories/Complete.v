@@ -313,7 +313,10 @@ Section Complete.
       rewrite <- (map_sq_length _ _ V), <- (map_sq_forallb _ _ _ (Cl_spfree _ nsp_host_value) V). exact Hho. }
     rewrite Hho'. simpl.
     pose proof (Head_length _ _ _ _ _ Hh).
-    destruct (body_exec_complete _ _ _ _ _ _ _ _ Hb Hs n) as (tr' & Eb & Ht); [lia|]. rewrite Eb. simpl.
-    eexists. eexists. split; [reflexivity|]. repeat split; auto.
+    unfold req_body_exec. unfold ReqBody in Hb. destruct (bytes_eqb m s_CONNECT).
+    - destruct Hb as (-> & -> & -> & ->). simpl.
+      eexists. eexists. split; [reflexivity|]. repeat split; auto; constructor.
+    - destruct (body_exec_complete _ _ _ _ _ _ _ _ Hb Hs n) as (tr' & Eb & Ht); [lia|]. rewrite Eb. simpl.
+      eexists. eexists. split; [reflexivity|]. repeat split; auto.
   Qed.
 End Complete.

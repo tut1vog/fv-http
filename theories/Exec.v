@@ -154,6 +154,10 @@ Definition body_exec (p : Profile) (fuel minor : nat) (fs : list field) (x : byt
       end
   end.
 
+Definition req_body_exec (p : Profile) (fuel : nat) (m : bytes) (minor : nat) (fs : list field)
+  (x : bytes) : res (bytes * list field * bool) :=
+  if bytes_eqb m s_CONNECT then Ok ([], [], false) x else body_exec p fuel minor fs x.
+
 Definition exec_fuel (p : Profile) (fuel : nat) (x : bytes) : res (request * bool) :=
   match head_loop p fuel x with
   | Ok ((m, t, (maj, minor)), fs) x1 =>
@@ -162,7 +166,7 @@ Definition exec_fuel (p : Profile) (fuel : nat) (x : bytes) : res (request * boo
       else if negb (host_ok minor fs) then Err 400
       else res_map (fun '(body, tr, forced) =>
                       (mkRequest m t (maj, minor) fs body tr, forced || negb (persistent minor fs)))
-                   (body_exec p fuel minor fs x1)
+                   (req_body_exec p fuel m minor fs x1)
   | Err s => Err s
   | More => More
   | OutOfFuel => OutOfFuel
