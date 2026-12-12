@@ -88,6 +88,37 @@ Proof.
   - change (has_semi (last (v :: l) []) = has_semi (last (v' :: l') [])). apply IH. exact H2.
 Qed.
 
+Lemma ltrim_app_ws w u : forallb is_sp_htab w = true -> ltrim (w ++ u) = ltrim u.
+Proof.
+  induction w as [|b w IH]; simpl; [reflexivity|].
+  intros H. apply andb_true_iff in H as [Hb Hw]. rewrite Hb. apply IH, Hw.
+Qed.
+
+Lemma ltrim_nows u : Forall (fun b => not_sp_htab b = true) u -> ltrim u = u.
+Proof.
+  destruct u as [|b u]; [reflexivity|]. intros H. inversion H as [|? ? Hb _]; subst.
+  unfold not_sp_htab in Hb. apply negb_true_iff in Hb. simpl. rewrite Hb. reflexivity.
+Qed.
+
+Lemma rtrim_app_ws n w :
+  Forall (fun b => not_sp_htab b = true) n -> forallb is_sp_htab w = true -> rtrim (n ++ w) = n.
+Proof.
+  intros Hn Hw. unfold rtrim. rewrite rev_app_distr, ltrim_app_ws.
+  - rewrite ltrim_nows; [apply rev_involutive|]. apply Forall_rev, Hn.
+  - rewrite forallb_forall in Hw |- *. intros b Hb. apply Hw, in_rev, Hb.
+Qed.
+
+Lemma token_ws_not_token n w :
+  Forall (fun b => not_sp_htab b = true) n -> w <> [] -> forallb is_sp_htab w = true ->
+  matchb field_name (n ++ w) = false.
+Proof.
+  intros _ Hne Hw. destruct (matchb field_name (n ++ w)) eqn:M; [|reflexivity].
+  apply matchb_spec in M. pose proof (alpha_ok_sound _ _ _ token_not_sp_htab M) as F.
+  destruct w as [|b w]; [congruence|]. simpl in Hw. apply andb_true_iff in Hw as [Hb _].
+  apply Forall_app in F as [_ F]. inversion F as [|? ? Hb' _]; subst.
+  unfold not_sp_htab in Hb'. rewrite Hb in Hb'. discriminate.
+Qed.
+
 Section Complete.
   Variable p : Profile.
 
@@ -98,6 +129,7 @@ Section Complete.
   Proof.
     induction 1 as [cur first x x' o E Ef
                    |cur first x x1 n0 r o fs x' E Hn Ef HF IH
+                   |cur first x x1 n0 w r o fs x' Hwc E Hn Hwne Hwf Ef HF IH
                    |x x1 b c fs x' Hc E Hb HF IH
                    |first x x1 n0 r b c k fs x' U E Hb HF IH];
       intros cur' [|n] Hcs Hlt; try lia; cbn [fields_loop]; rewrite E.
@@ -118,6 +150,34 @@ Section Complete.
         transitivity (res_map (fun fs => o' ++ fs) (Ok fs' x' : res (list field))); [f_equal; exact E'|reflexivity].
       + intros Hin. eapply Forall_forall in Hcol; [|exact Hin].
         unfold not_colon in Hcol. rewrite (proj2 (byte_eqb_eq COLON COLON) eq_refl) in Hcol. discriminate.
+    - llen E.
+      pose proof (alpha_ok_sound _ _ _ token_not_colon Hn) as Hcol.
+      pose proof (alpha_ok_sound _ _ _ token_not_sp_htab Hn) as Hws.
+      assert (Hwcol : forall b, In b w -> b <> COLON).
+      { intros b Hb ->. eapply forallb_forall in Hwf; [|exact Hb]. discriminate. }
+      destruct n0 as [|b n1];
+        [exfalso; eapply not_nullable_nonempty; [exact token_nn|exact Hn|reflexivity]|].
+      simpl app. inversion Hws as [|? ? Hb0 _]; subst. unfold not_sp_htab in Hb0.
+      apply negb_true_iff in Hb0. rewrite Hb0.
+      replace (b :: n1 ++ w ++ COLON :: r) with (((b :: n1) ++ w) ++ COLON :: r)
+        by (simpl; rewrite <- app_assoc; reflexivity).
+      rewrite split_first_app.
+      + rewrite (token_ws_not_token _ _ Hws Hwne Hwf), Hwc.
+        assert (Ht : rtrim ((b :: n1) ++ w) = b :: n1) by exact (rtrim_app_ws _ _ Hws Hwf).
+        assert (Hok : ws_name_ok ((b :: n1) ++ w) = true).
+        { unfold ws_name_ok. rewrite Ht. replace (skipn (length (b :: n1)) ((b :: n1) ++ w)) with w
+            by (rewrite skipn_app, skipn_all, Nat.sub_diag; reflexivity).
+          apply matchb_spec in Hn. rewrite Hn, Hwf, (proj2 (bytes_eqb_eq _ _) eq_refl).
+          destruct w as [|? ?]; [congruence|]. reflexivity. }
+        rewrite Hok. cbn [andb]. rewrite Ht.
+        destruct (flush_sim _ _ _ _ _ Hcs Ef) as (o' & Ef' & Ho). rewrite Ef'.
+        destruct (IH (@Some (bytes * bytes) (b :: n1, r)) n) as (fs' & E' & Hfs); [split; reflexivity|lia|].
+        exists (o' ++ fs'). split; [|apply fs_sim_app; assumption].
+        transitivity (res_map (fun fs => o' ++ fs) (Ok fs' x' : res (list field))); [f_equal; exact E'|reflexivity].
+      + intros Hin. apply in_app_or in Hin as [Hin|Hin].
+        * eapply Forall_forall in Hcol; [|exact Hin].
+          unfold not_colon in Hcol. rewrite (proj2 (byte_eqb_eq COLON COLON) eq_refl) in Hcol. discriminate.
+        * exact (Hwcol _ Hin eq_refl).
     - llen E. destruct cur' as [[? ?]|]; [destruct Hcs|]. rewrite Hb, Hc. simpl. apply IH; [exact I|lia].
     - llen E. destruct cur' as [[n0' r']|]; [|destruct Hcs]. destruct Hcs as [<- Hr].
       rewrite Hb, U. apply IH; [split; [reflexivity|]|lia].

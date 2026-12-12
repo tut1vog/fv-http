@@ -26,11 +26,11 @@ let profile_of_bits n =
     cl_duplicates = f 9; te_in_http10 = f 10; other_codings = f 11;
     bare_cr_start = f 12; bare_cr_fields = f 13; bare_cr_trailer = f 14; bare_cr_chunk = f 15;
     nul_sp_fields = f 16; nul_sp_trailer = f 17; ctl_fields = f 18; ctl_trailer = f 19;
-    userinfo_ok = f 20; chunked_params = f 21 }
+    userinfo_ok = f 20; chunked_params = f 21; ws_colon = false }
 
 let profile_of_string = function
   | "strict" -> strict
-  | "lenient" -> lenient
+  | "lenient" -> lenient_req
   | s -> profile_of_bits (int_of_string s)
 
 (* Run the one-request spec repeatedly over a connection's input.  Returns the

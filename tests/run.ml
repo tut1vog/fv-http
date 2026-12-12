@@ -26,7 +26,7 @@ let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
     ?(te_with_cl=false) ?(cl_duplicates=false) ?(te_in_http10=false)
     ?(other_codings=false) ?(bare_cr=false) ?bare_cr_start ?bare_cr_fields ?bare_cr_trailer
     ?bare_cr_chunk ?(nul_sp=false) ?nul_sp_fields ?nul_sp_trailer
-    ?(ctl=false) ?ctl_fields ?ctl_trailer ?(userinfo_ok=false) ?(chunked_params=false) () =
+    ?(ctl=false) ?ctl_fields ?ctl_trailer ?(userinfo_ok=false) ?(chunked_params=false) ?(ws_colon=false) () =
   let o d = function Some b -> b | None -> d in
   { bare_lf_start = o bare_lf bare_lf_start;
     bare_lf_fields = o bare_lf bare_lf_fields;
@@ -42,10 +42,10 @@ let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
     nul_sp_fields = o nul_sp nul_sp_fields;
     nul_sp_trailer = o nul_sp nul_sp_trailer;
     ctl_fields = o ctl ctl_fields;
-    ctl_trailer = o ctl ctl_trailer; userinfo_ok; chunked_params }
+    ctl_trailer = o ctl ctl_trailer; userinfo_ok; chunked_params; ws_colon }
 
 let s = strict
-let l = lenient
+let l = lenient_req
 
 let cases = [
   (* basic *)
@@ -75,6 +75,8 @@ let cases = [
   "host-userinfo", l, "GET / HTTP/1.1\r\nHost: u@a\r\n\r\n", "REJECT 400";
   "host-two-ports", l, "GET / HTTP/1.1\r\nHost: a:1:2\r\n\r\n", "REJECT 400";
   "space-before-colon", l, "GET / HTTP/1.1\r\nHost : a\r\n\r\n", "REJECT 400";
+  "space-before-colon-trailer", l,
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n0\r\nX : y\r\n\r\n", "REJECT 400";
   "connection-close", s, "GET / HTTP/1.1\r\nHost: a\r\nConnection: Close\r\n\r\n",
     "ACCEPT GET / 1.1 [Host=a;Connection=Close] body=\"\" tr=[] rest=\"\" close=true";
   (* Content-Length *)
@@ -285,6 +287,10 @@ let resp_cases = [
   "resp-glued-reason", "GET", false, rl, "HTTP/1.1 200OK\r\n\r\n", "REJECT";
   "resp-reason-trimmed", "GET", false, rs, "HTTP/1.1 200  OK \r\nContent-Length: 0\r\n\r\n",
     "ACCEPT 1.1 200 \"OK\" [Content-Length=0] body=\"\" tr=[] rest=\"\" keep";
+  (* whitespace before a field colon (RFC 9112 §5.1): removed by a proxy *)
+  "resp-ws-colon-strict", "GET", false, rs, "HTTP/1.1 200 OK\r\nContent-Length : 2\r\n\r\nhi", "REJECT";
+  "resp-ws-colon-lenient", "GET", false, rl, "HTTP/1.1 200 OK\r\nContent-Length \t: 2\r\n\r\nhiX",
+    "ACCEPT 1.1 200 \"OK\" [Content-Length=2] body=\"hi\" tr=[] rest=\"X\" keep";
 ]
 
 (* Exchanges: interim 1xx responses, then a final one (RFC 9110 §15.2). *)
@@ -756,6 +762,9 @@ let () =
   if !fails > 0 then exit 1
 
 let rforward_cases = [
+  (* RFC 9112 §5.1: the proxy removes whitespace before the colon *)
+  "rfwd-ws-colon", "GET", false, "HTTP/1.1 200 OK\r\nX-A : 1\r\nContent-Length: 0\r\n\r\n",
+    "ACCEPT 1.1 200 \"OK\" [X-A=1;Via=1.1 p;Content-Length=0] body=\"\" tr=[] rest=\"NEXT\" keep";
   "rfwd-chunked", "GET", false,
     "HTTP/1.1 200 OK\r\nConnection: x-hop\r\nX-Hop: 1\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
     "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=3] body=\"abc\" tr=[] rest=\"NEXT\" keep";

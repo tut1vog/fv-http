@@ -181,18 +181,20 @@ Inductive XFields (dv : HeaderDev) (p : Profile) (pos : Pos) : bytes -> list fie
     XFields dv p pos x ((if name_kept dv n then [(n, vtrim dv p pos r)] else []) ++ fs) x'.
 
 Lemma fields_xfields p pos cur first x fs x' :
-  unfold_obs_fold p pos = false -> consume_ws_lines p = false ->
+  unfold_obs_fold p pos = false -> consume_ws_lines p = false -> ws_colon_at p pos = false ->
   Fields p pos cur first x fs x' ->
   exists o fs', flush p pos cur = Some o /\ fs = o ++ fs' /\ XFields rfc_hdev p pos x fs' x'.
 Proof.
-  intros Hu Hc.
+  intros Hu Hc Hw.
   induction 1 as [cur first x x' o E Hfl | cur first x x1 n r o fs x' E Hn Hfl _ IH
+                 | cur first x x1 n w r o fs x' Hwc _ _ _ _ _ _ _
                  | x x1 b c fs x' Hws _ _ _ _ | first x x1 n r b c k fs x' Hob _ _ _ _].
   - exists o, []. split; [exact Hfl|split; [rewrite app_nil_r; reflexivity|apply XF_end; exact E]].
   - destruct IH as (o2 & fs2 & Hfl2 & -> & HX). simpl in Hfl2.
     destruct (matchb (frule p pos) (fvalue p pos r)) eqn:M; [|discriminate]. injection Hfl2 as <-.
     exists o, ([(n, trim (fvalue p pos r))] ++ fs2). split; [exact Hfl|split; [reflexivity|]].
     apply (XF_line rfc_hdev p pos x x1 n r fs2 x'); [exact E|exact Hn|apply matchb_spec; exact M|exact HX].
+  - congruence.
   - congruence.
   - congruence.
 Qed.
@@ -207,11 +209,11 @@ Proof.
 Qed.
 
 Theorem xfields_rfc_iff p pos x fs x' :
-  unfold_obs_fold p pos = false -> consume_ws_lines p = false ->
+  unfold_obs_fold p pos = false -> consume_ws_lines p = false -> ws_colon_at p pos = false ->
   XFields rfc_hdev p pos x fs x' <-> Fields p pos None true x fs x'.
 Proof.
-  intros Hu Hc. split.
+  intros Hu Hc Hw. split.
   - intros H. exact (xfields_fields _ _ _ _ _ H None true [] eq_refl).
-  - intros H. destruct (fields_xfields _ _ _ _ _ _ _ Hu Hc H) as (o & fs' & Hfl & -> & HX).
+  - intros H. destruct (fields_xfields _ _ _ _ _ _ _ Hu Hc Hw H) as (o & fs' & Hfl & -> & HX).
     simpl in Hfl. injection Hfl as <-. exact HX.
 Qed.
