@@ -541,6 +541,38 @@ let () =
   check "inv-post-500" (inv "POST" 500) "false";
   check "inv-delete-303" (inv "DELETE" 303) "true";
   check "inv-get" (inv "GET" 200) "false";
+  let mk d resp = { (st resp) with s_resp = fl (("Date", d) :: resp) } in
+  let older = mk "Sat, 05 Nov 1994 08:49:37 GMT" ["Cache-Control", "max-age=60"; "X", "old"] in
+  let newer = mk date ["Cache-Control", "max-age=60"; "X", "new"] in
+  let sel sts = match select (cfg ()) (explode "GET") [] sts with
+    | Some s -> implode (List.hd (field_values (explode "x") s.s_resp)) | None -> "none" in
+  check "select-newest" (sel [newer; older]) "new";
+  check "select-newest-rev" (sel [older; newer]) "new";
+  check "select-none" (sel []) "none";
+  let vf sub s = String.concat ";" (List.map (fun (a, b) -> implode a ^ ":" ^ implode b) (validation_fields sub s)) in
+  let lmd = "Sat, 05 Nov 1994 08:49:37 GMT" in
+  let both = st ["ETag", "\"v1\""; "Last-Modified", lmd] in
+  check "validate-full" (vf false both) ("if-none-match:\"v1\";if-modified-since:" ^ lmd);
+  check "validate-subrange" (vf true both) "if-range:\"v1\"";
+  check "validate-subrange-lm" (vf true (st ["Last-Modified", lmd])) ("if-range:" ^ lmd);
+  let ce q s = match cache_eval (cfg ()) (explode "GET") (fl q) s with AStored -> "200" | ANotModified -> "304" in
+  check "cache-inm" (ce ["If-None-Match", "\"v1\""] both) "304";
+  check "cache-inm-miss" (ce ["If-None-Match", "\"v2\""] both) "200";
+  check "cache-ims-date-fallback" (ce ["If-Modified-Since", date] (st [])) "304";
+  check "cache-im-ignored" (ce ["If-Match", "\"zzz\""] both) "200";
+  let tgt fs sts = string_of_int (List.length (update_targets (cfg ()) (fl fs) sts)) in
+  check "304-strong" (tgt ["ETag", "\"v1\""] [both; st ["ETag", "\"v2\""]]) "1";
+  check "304-no-match" (tgt ["ETag", "\"v9\""] [both]) "0";
+  check "304-single-novalidator" (tgt [] [st []]) "1";
+  check "304-single-with-validator" (tgt [] [both]) "0";
+  let hu h = match head_update both (fl h) with Some _ -> "update" | None -> "invalidate" in
+  check "head-match" (hu ["ETag", "\"v1\""; "X", "1"]) "update";
+  check "head-mismatch" (hu ["ETag", "\"v2\""]) "invalidate";
+  check "head-cl-mismatch" (hu ["Content-Length", "5"]) "invalidate";
+  let p = { p_first = z 3; p_data = explode "3456" } in
+  check "piece" (implode (from_piece p (z 4) (z 5))) "45";
+  check "render-delta" (implode (render_dir { d_name = explode "max-age"; d_arg = Some (explode "60") })) "max-age=60";
+  check "render-list" (implode (render_dir { d_name = explode "no-cache"; d_arg = Some (explode "set-cookie") })) "no-cache=\"set-cookie\"";
   Printf.printf "%d/%d cache cases passed\n" (!n - !fails) !n;
   if !fails > 0 then exit 1
 
