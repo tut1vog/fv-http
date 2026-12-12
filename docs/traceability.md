@@ -37,6 +37,17 @@
 
 `Profile` 的自由点由 9 个全局开关改为 12 个按位置索引的决策点：行结束符与 obs-fold 各自在请求行、字段节、trailer 节分开取值（chunk 行不含自由度，固定要求 CRLF）。`theories/Catalogue.v` 把同一份数据表示为带类型的决策点目录 `Point`，`view` 与 `build` 互逆，`profile_le` 等价于目录上的逐点序。M2 差分里 nginx「头部接受裸 LF、trailer 结尾拒绝」「trailer 里接受 obs-fold、头部拒绝」这类行为现在可以用单个 profile 表达。枚举空间从 512 个 profile 变为 4096 个。
 
+## 偏差层与 nginx chunk 精化（M3）
+
+| 来源 | 内容 | Rocq | 类别 |
+| --- | --- | --- | --- |
+| nginx 1.31.10 `ngx_http_parse.c` `sw_chunk_size` / `sw_chunk_extension` | chunk-size 后遇到 `;`、SP、HTAB 进入扩展状态，跳过除 LF 外的任何字节直到 CR | `Deviation.ext_skip`，`NgxChunked.ext_skip_needed` | 偏差 |
+| 同上 `sw_trailer` / `sw_trailer_header` | trailer 行不检查字段语法，跳到 CRLF；trailer 被丢弃 | `Deviation.trailer_skip`，`NgxChunked.trailer_skip_needed` | 偏差 |
+| 同上 `sw_chunk_size` | `ctx->size > NGX_MAX_OFF_T_VALUE / 16` 时拒绝 | `Deviation.size_limit` | 实现上限 |
+| 同上 `sw_trailer` | trailer 行的裸 LF 无效 | 与 `bare_lf_trailer = false` 一致 | RFC 内选择 |
+
+`NgxChunked.ngx_refines` 证明函数模型与 `XChunked (nginx_dev lim)` 等价；函数模型是按 C 源码手写的，C 代码与模型的一致性留给 VST。请求体的 `client_max_body_size` 检查属于实现上限，不在模型里。
+
 ## 已知近似（M1 有意为之，后续收紧）
 
 1. **request-target 与方法的搭配**：四种形式已按 RFC 3986 展开（M3 收紧，原先是 `1*VCHAR`），但没有把形式和方法绑定（RFC 9112 §3.2.3、§3.2.4：authority-form 只用于 CONNECT，asterisk-form 只用于服务器级 OPTIONS）。这只影响接受与否，不影响分帧。
