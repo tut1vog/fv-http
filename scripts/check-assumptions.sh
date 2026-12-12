@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache.
 Print Assumptions spec_sound.
 Print Assumptions spec_complete.
 Print Assumptions spec_prefix_accept.
@@ -137,14 +137,38 @@ Print Assumptions partial_ranges_in_bounds.
 Print Assumptions unsatisfiable_iff.
 Print Assumptions partial_order.
 Print Assumptions partial_body_exact.
+Print Assumptions unknown_directive_ignored.
+Print Assumptions max_age_overrides_expires.
+Print Assumptions s_maxage_overrides.
+Print Assumptions explicit_no_heuristic.
+Print Assumptions invalid_expires_expired.
+Print Assumptions current_age_mono.
+Print Assumptions current_age_ge_age_value.
+Print Assumptions no_store_not_stored.
+Print Assumptions private_not_shared.
+Print Assumptions shared_authorization.
+Print Assumptions partial_needs_range.
+Print Assumptions store_only_get_head.
+Print Assumptions unsafe_write_through.
+Print Assumptions vary_star_never.
+Print Assumptions no_cache_validates.
+Print Assumptions no_clock_validates.
+Print Assumptions must_revalidate_no_stale.
+Print Assumptions stale_served_only_if_allowed.
+Print Assumptions disconnected_must_revalidate_504.
+Print Assumptions serve_one_age.
+Print Assumptions update_replaces.
+Print Assumptions update_keeps.
+Print Assumptions unsafe_success_invalidates.
+Print Assumptions no_cross_origin_invalidation.
 Print Assumptions content_range_roundtrip.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 126 ]; then
+if [ "$n" -ne 150 ]; then
   echo "$log" >&2
-  echo "error: expected 126 assumption-free theorems, got $n" >&2
+  echo "error: expected 150 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 126 main theorems closed under the global context"
+echo "ok: 150 main theorems closed under the global context"
