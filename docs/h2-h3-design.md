@@ -297,7 +297,7 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 4. ~~T 层：`serialize`、`TransAgree` 与候选见证~~，已完成：`theories/H2Trans.v` 与 `theories/H2Stream.v`，见 §13。候选见证 1 构造不出来，候选见证 2 成立。
 5. ~~H3 的 W、M 层，以及 §6.1、§6.4 的两条跨版本不对称结论~~，已完成：`theories/H3Wire.v`，见 §13。
 6. HPACK 解码器正确性（F 层），之后 QPACK。
-7. 局部性引理在新影响面标注下的重新陈述与证明。
+7. ~~局部性引理在新影响面标注下的重新陈述与证明~~，已完成：`theories/Locality.v`，见 §13 末。
 
 ---
 
@@ -366,6 +366,19 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 这组定理把 §2 的断言变成了结论：**H2 里没有「这个报文在哪里结束」这个问题**，边界由长度前缀决定，W 层的两个决策点只能把接受变成拒绝。证明都很短，这正是与 H1 的 `Ambiguity.req_unique` 对照之处——H1 那条要靠单调性和 `spec` 的函数性，H2 这边是直接的。
 
 三个可执行例子（`demo_get_ok`、`demo_padded_lenient`、`demo_padded_strict`）用 `vm_compute` 跑在具体字节上，其中后两个是同一段字节在两种填充验证下的不同结果：一个接受、一个连接错误，报文内容在接受的那一侧与宽松侧一致。
+
+**局部性引理**（`theories/Locality.v`）：搜索只有在能说清「反例可以用哪些点、其余点固定」时才站得住（`profile-design.md` 把这条引理列为整套设计里最重的一个证明）。H1 那边 `Ambiguity.req_unique` 已经说明没有 RFC 层反例可搜，所以这条引理真正要用的地方是降级层。四值 `Impact` 标注使它可以按点的类别分四步切：
+
+| 切掉的一类点 | Rocq | 依据 |
+| --- | --- | --- |
+| W 层点（帧长上限、填充验证、CONTINUATION 上限，及 H3 对应点） | `pipeline_profile_free` | 前端解出的报文是字节串的函数；把 §13 的 W 层结论穿过一个**抽象的** HPACK 解码器连到 `accept`，所以这一步不等 F 层 |
+| M 层点（字段名/值两档、伪头三档、Host 检查） | `tagree_stricter`、`m_slice_irrelevant` | 查询在严格度上单调：任何 profile 下的反例都是**最宽松** profile 下的反例，于是这四个坐标可以固定。这一步是唯一有实质内容的一步，用的是 `H2Msg.accept_monotone` |
+| RFC 取值类型为 `unit` 的点（共七个） | `rigid_points` | 条款不留自由，点只为承载偏差而存在，枚举它等于枚举一个值 |
+| H1 点 | —— | 属于后端的 `Spec.Profile`，由现有 H1 目录覆盖 |
+
+剩下的就是 `rfc_slice`：**八个点**（`rfc_slice_count`），其中六个是 T 层点（`rfc_slice_mostly_translation`），且每一个的 `impact` 都不是 `INone`（`rfc_slice_matters`）。换句话说，43 个点的目录在 RFC 层降级查询上塌到八个点，而且塌的方向正是 §7 预测的方向——自由度集中在翻译层。
+
+这个切片不能再按同样的理由继续切：`slice_needs_body_framing` 证明 `TBodyFraming` 这个坐标确实会改变答案（`BfClVerbatim` 下查询不成立，`BfClFromData` 下同一输入成立）。注意单调性只在 M 层成立，T 层没有对应的序——这也正是反例只能出在 T 层的另一种说法。
 
 ## 12. 实现出处
 
