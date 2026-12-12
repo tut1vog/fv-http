@@ -11,12 +11,25 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
 Print Assumptions proxy_must_strip.
 Print Assumptions rlenient_sound.
+Print Assumptions client_nonpersistent_close.
+Print Assumptions client_stops_after_sent_close.
+Print Assumptions client_stops_after_received_close.
+Print Assumptions serve_nonpersistent_close.
+Print Assumptions serve_stop_close.
+Print Assumptions serve_nothing_after_close.
+Print Assumptions origin_target_form.
+Print Assumptions proxy_target_form.
+Print Assumptions join_list_elems.
+Print Assumptions escape_minimal.
+Print Assumptions escape_roundtrip.
+Print Assumptions host_first_values.
+Print Assumptions ua_no_cl_without_content.
 Print Assumptions spec_complete.
 Print Assumptions spec_prefix_accept.
 Print Assumptions spec_prefix_reject.
@@ -225,9 +238,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 209 ]; then
+if [ "$n" -ne 222 ]; then
   echo "$log" >&2
-  echo "error: expected 209 assumption-free theorems, got $n" >&2
+  echo "error: expected 222 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 209 main theorems closed under the global context"
+echo "ok: 222 main theorems closed under the global context"

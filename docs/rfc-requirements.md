@@ -8,12 +8,12 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 82 | 6 | 2 | 10 | 3 | 30 | 133 |
-| RFC 9110 | 209 | 4 | 0 | 5 | 7 | 187 | 412 |
+| RFC 9112 | 92 | 6 | 2 | 0 | 3 | 30 | 133 |
+| RFC 9110 | 214 | 4 | 0 | 0 | 7 | 187 | 412 |
 | RFC 9111 | 78 | 0 | 4 | 0 | 0 | 15 | 97 |
-| 合计 | 369 | 10 | 6 | 15 | 10 | 232 | 642 |
+| 合计 | 384 | 10 | 6 | 0 | 10 | 232 | 642 |
 
-范围内（不含范围外与实现上限）共 400 条，已形式化 379 条，约 95%。
+范围内（不含范围外与实现上限）共 400 条，已形式化 394 条，约 98%。
 
 ## 按阶段的待做条目
 
@@ -22,7 +22,7 @@
 | S1 | 1 |
 | S2 | 0 |
 | S3 | 1 |
-| S4 | 15 |
+| S4 | 0 |
 | S4b | 0 |
 
 ## RFC 9112
@@ -53,9 +53,9 @@
 | 21 | 3.2 | MUST | 已形式化 | If the target URI includes an authority component, then a client MUST send a field value for Host that is identical to that authority component, excluding any userinfo subcomponent and its "@" delimiter (). |
 | 22 | 3.2 | MUST | 已形式化 | If the authority component is missing or undefined for the target URI, then a client MUST send a Host header field with an empty field value. |
 | 23 | 3.2 | MUST | 已形式化 | A server MUST respond with a 400 (Bad Request) status code to any HTTP/1.1 request message that lacks a Host header field and to any request message that contains more than one Host header field line or a Host header field with an invalid field value. |
-| 24 | 3.2.1 | MUST | 待做（S4 发送方） | When making a request directly to an origin server, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send only the absolute path and query components of the target URI as the request-target. |
+| 24 | 3.2.1 | MUST | 已形式化 | When making a request directly to an origin server, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send only the absolute path and query components of the target URI as the request-target. |
 | 25 | 3.2.1 | MUST | 生成侧（由严格文法体现） | If the target URI's path component is empty, the client MUST send "/" as the path within the origin-form of request-target. |
-| 26 | 3.2.2 | MUST | 待做（S4 发送方） | When making a request to a proxy, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send the target URI in absolute-form as the request-target. |
+| 26 | 3.2.2 | MUST | 已形式化 | When making a request to a proxy, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send the target URI in absolute-form as the request-target. |
 | 27 | 3.2.2 | MUST | 已形式化 | A client MUST send a Host header field in an HTTP/1.1 request even if the request-target is in the absolute-form, since this allows the Host information to be forwarded through ancient HTTP/1.0 proxies that might not have implemented Host. |
 | 28 | 3.2.2 | MUST | 已形式化 | When a proxy receives a request with an absolute-form of request-target, the proxy MUST ignore the received Host header field (if any) and instead replace it with the host information of the request-target. |
 | 29 | 3.2.2 | MUST | 已形式化 | A proxy that forwards such a request MUST generate a new Host field value based on the received request-target rather than forward the received Host field value. |
@@ -126,9 +126,9 @@
 | 94 | 9.2 | MUST | 已形式化 | A client that has more than one outstanding request on a connection MUST maintain a list of outstanding requests in the order sent and MUST associate each received response message on that connection to the first outstanding request that has not yet received a final (non-1xx) response. |
 | 95 | 9.2 | MUST NOT | 已形式化 | If a client receives data on a connection that doesn't have outstanding requests, the client MUST NOT consider that data to be a valid response; the client SHOULD close the connection, since message delimitation is now ambiguous, unless the data consists only of one or more CRLF (which can be discarded per ). |
 | 96 | 9.3 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | HTTP implementations SHOULD support persistent connections. |
-| 97 | 9.3 | MUST | 待做（S4 发送方） | A client that does not support persistent connections MUST send the "close" connection option in every request message. |
-| 98 | 9.3 | MUST | 待做（S4 发送方） | A server that does not support persistent connections MUST send the "close" connection option in every response message that does not have a 1xx (Informational) status code. |
-| 99 | 9.3 | MAY | 待做（S4 发送方） | A client MAY send additional requests on a persistent connection until it sends or receives a "close" connection option or receives an HTTP/1.0 response without a "keep-alive" connection option. |
+| 97 | 9.3 | MUST | 已形式化 | A client that does not support persistent connections MUST send the "close" connection option in every request message. |
+| 98 | 9.3 | MUST | 已形式化 | A server that does not support persistent connections MUST send the "close" connection option in every response message that does not have a 1xx (Informational) status code. |
+| 99 | 9.3 | MAY | 已形式化 | A client MAY send additional requests on a persistent connection until it sends or receives a "close" connection option or receives an HTTP/1.0 response without a "keep-alive" connection option. |
 | 100 | 9.3 | MUST | 已形式化 | A server MUST read the entire request message body or close the connection after sending its response; otherwise, the remaining data on a persistent connection would be misinterpreted as the next request. |
 | 101 | 9.3 | MUST | 已形式化 | Likewise, a client MUST read the entire response message body if it intends to reuse the same connection for a subsequent request. |
 | 102 | 9.3 | MUST NOT | 已形式化 | A proxy server MUST NOT maintain a persistent connection with an HTTP/1.0 client (see for information and discussion of the problems with the Keep-Alive header field implemented by many HTTP/1.0 clients). |
@@ -145,14 +145,14 @@
 | 113 | 9.5 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | A server SHOULD sustain persistent connections, when possible, and allow the underlying transport's flow-control mechanisms to resolve temporary overloads rather than terminate connections with the expectation that clients will retry. |
 | 114 | 9.5 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | A client sending a message body SHOULD monitor the network connection for an error response while it is transmitting the request. |
 | 115 | 9.5 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | If the client sees a response that indicates the server does not wish to receive the message body and is closing the connection, the client SHOULD immediately cease transmitting the body and close its side of the connection. |
-| 116 | 9.6 | SHOULD | 待做（S4 发送方） | A sender SHOULD send a Connection header field () containing the "close" connection option when it intends to close a connection. |
+| 116 | 9.6 | SHOULD | 已形式化 | A sender SHOULD send a Connection header field () containing the "close" connection option when it intends to close a connection. |
 | 117 | 9.6 | MUST NOT | 已形式化 | A client that sends a "close" connection option MUST NOT send further requests on that connection (after the one containing the "close") and MUST close the connection after reading the final response message corresponding to this request. |
 | 118 | 9.6 | MUST | 已形式化 | A server that receives a "close" connection option MUST initiate closure of the connection (see below) after it sends the final response to the request that contained the "close" connection option. |
-| 119 | 9.6 | SHOULD | 待做（S4 发送方） | The server SHOULD send a "close" connection option in its final response on that connection. |
+| 119 | 9.6 | SHOULD | 已形式化 | The server SHOULD send a "close" connection option in its final response on that connection. |
 | 120 | 9.6 | MUST NOT | 已形式化 | The server MUST NOT process any further requests received on that connection. |
-| 121 | 9.6 | MUST | 待做（S4 发送方） | A server that sends a "close" connection option MUST initiate closure of the connection (see below) after it sends the response containing the "close" connection option. |
-| 122 | 9.6 | MUST NOT | 待做（S4 发送方） | The server MUST NOT process any further requests received on that connection. |
-| 123 | 9.6 | MUST | 待做（S4 发送方） | A client that receives a "close" connection option MUST cease sending requests on that connection and close the connection after reading the response message containing the "close" connection option; if additional pipelined requests had been sent on the connection, the client SHOULD NOT assume that they will be processed by the server. |
+| 121 | 9.6 | MUST | 已形式化 | A server that sends a "close" connection option MUST initiate closure of the connection (see below) after it sends the response containing the "close" connection option. |
+| 122 | 9.6 | MUST NOT | 已形式化 | The server MUST NOT process any further requests received on that connection. |
+| 123 | 9.6 | MUST | 已形式化 | A client that receives a "close" connection option MUST cease sending requests on that connection and close the connection after reading the response message containing the "close" connection option; if additional pipelined requests had been sent on the connection, the client SHOULD NOT assume that they will be processed by the server. |
 | 124 | 9.7 | MUST | 范围外：TLS 层的关闭流程 | All HTTP data MUST be sent as TLS "application data" but is otherwise treated like a normal connection for HTTP (including potential reuse as a persistent connection). |
 | 125 | 9.8 | SHOULD | 范围外：TLS 层的关闭流程 | When encountering an incomplete close, a client SHOULD treat as completed all requests for which it has received either |
 | 126 | 9.8 | SHOULD | 范围外：TLS 层的关闭流程 | A client detecting an incomplete close SHOULD recover gracefully. |
@@ -209,7 +209,7 @@
 | 39 | 5.5 | SHOULD | 已形式化 | A recipient SHOULD treat other allowed octets in field content (i.e., obs-text) as opaque data. |
 | 40 | 5.5 | MUST | 已形式化 | Field values containing CR, LF, or NUL characters are invalid and dangerous, due to the varying ways that implementations might parse and interpret those characters; a recipient of CR, LF, or NUL within a field value MUST either reject the message or replace each of those characters with SP before further processing or forwarding of that message. |
 | 41 | 5.5 | MAY | 已形式化 | Field values containing other CTL characters are also invalid; however, recipients MAY retain such characters for the sake of robustness when they appear within a safe context (e.g., an application-specific quoted string that will not be processed by any downstream HTTP parser). |
-| 42 | 5.6.1.1 | MUST NOT | 待做（S4 发送方） | In any production that uses the list construct, a sender MUST NOT generate empty list elements. |
+| 42 | 5.6.1.1 | MUST NOT | 已形式化 | In any production that uses the list construct, a sender MUST NOT generate empty list elements. |
 | 43 | 5.6.1.2 | MUST | 已形式化 | A recipient MUST parse and ignore a reasonable number of empty list elements: enough to handle common mistakes by senders that merge values, but not so much that they could be used as a denial-of-service mechanism. |
 | 44 | 5.6.1.2 | MUST | 已形式化 | In other words, a recipient MUST accept lists that satisfy the following syntax: |
 | 45 | 5.6.3 | SHOULD | 已形式化 | For protocol elements where optional whitespace is preferred to improve readability, a sender SHOULD generate the optional whitespace as a single SP; otherwise, a sender SHOULD NOT generate optional whitespace except as needed to overwrite invalid or unwanted protocol elements during in-place message filtering. |
@@ -219,8 +219,8 @@
 | 49 | 5.6.3 | MUST | 已形式化 | A recipient MUST parse for such bad whitespace and remove it before interpreting the protocol element. |
 | 50 | 5.6.3 | MAY | 已形式化 | Any content known to be defined as BWS MAY be removed before interpreting it or forwarding the message downstream. |
 | 51 | 5.6.4 | MUST | 已形式化 | Recipients that process the value of a quoted-string MUST handle a quoted-pair as if it were replaced by the octet following the backslash. |
-| 52 | 5.6.4 | SHOULD NOT | 待做（S4 发送方） | A sender SHOULD NOT generate a quoted-pair in a quoted-string except where necessary to quote DQUOTE and backslash octets occurring within that string. |
-| 53 | 5.6.4 | SHOULD NOT | 待做（S4 发送方） | A sender SHOULD NOT generate a quoted-pair in a comment except where necessary to quote parentheses ["(" and ")"] and backslash octets occurring within that comment. |
+| 52 | 5.6.4 | SHOULD NOT | 已形式化 | A sender SHOULD NOT generate a quoted-pair in a quoted-string except where necessary to quote DQUOTE and backslash octets occurring within that string. |
+| 53 | 5.6.4 | SHOULD NOT | 已形式化 | A sender SHOULD NOT generate a quoted-pair in a comment except where necessary to quote parentheses ["(" and ")"] and backslash octets occurring within that comment. |
 | 54 | 5.6.7 | MUST | 已形式化 | A recipient that parses a timestamp value in an HTTP field MUST accept all three HTTP-date formats. |
 | 55 | 5.6.7 | MUST | 已形式化 | When a sender generates a field that contains one or more timestamps defined as HTTP-date, the sender MUST generate those timestamps in the IMF-fixdate format. |
 | 56 | 5.6.7 | MUST NOT | 已形式化 | A sender MUST NOT generate additional whitespace in an HTTP-date beyond that specifically included as SP in the grammar. |
@@ -246,7 +246,7 @@
 | 76 | 6.6.2 | SHOULD | 已形式化 | A sender that intends to generate one or more trailer fields in a message SHOULD generate a Trailer header field in the header section of that message to indicate which fields might be present in the trailers. |
 | 77 | 7.1 | MUST NOT | 已形式化 | These forms MUST NOT be used with other methods. |
 | 78 | 7.2 | MUST | 已形式化 | A user agent MUST generate a Host header field in a request unless it sends that information as an ":authority" pseudo-header field. |
-| 79 | 7.2 | SHOULD | 待做（S4 发送方） | A user agent that sends Host SHOULD send it as the first field in the header section of a request. |
+| 79 | 7.2 | SHOULD | 已形式化 | A user agent that sends Host SHOULD send it as the first field in the header section of a request. |
 | 80 | 7.4 | MUST | 范围外：421 只是路由层的拒绝方式，不改变分帧 | Unless the connection is from a trusted gateway, an origin server MUST reject a request if any scheme-specific requirements for the target URI are not met. |
 | 81 | 7.4 | MUST | 范围外：421 只是路由层的拒绝方式，不改变分帧 | In particular, a request for an "https" resource MUST be rejected unless it has been received over a connection that has been secured via a certificate valid for that target URI's origin, as defined by . |
 | 82 | 7.5 | SHOULD | 范围外：客户端发送请求的时机 | A client that receives a response while it is still sending the associated request SHOULD continue sending that request unless it receives an explicit indication to the contrary (see, e.g., and ). |
@@ -301,7 +301,7 @@
 | 131 | 8.5 | MAY | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | Multiple languages MAY be listed for content that is intended for multiple audiences. |
 | 132 | 8.5 | MAY | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | Content-Language MAY be applied to any media type &mdash; it is not limited to textual documents. |
 | 133 | 8.6 | SHOULD | 已形式化 | A user agent SHOULD send Content-Length in a request when the method defines a meaning for enclosed content and it is not sending Transfer-Encoding. |
-| 134 | 8.6 | SHOULD NOT | 待做（S4 发送方） | A user agent SHOULD NOT send a Content-Length header field when the request message does not contain content and the method semantics do not anticipate such data. |
+| 134 | 8.6 | SHOULD NOT | 已形式化 | A user agent SHOULD NOT send a Content-Length header field when the request message does not contain content and the method semantics do not anticipate such data. |
 | 135 | 8.6 | MAY | 已形式化 | A server MAY send a Content-Length header field in a response to a HEAD request (); a server MUST NOT send Content-Length in such a response unless its field value equals the decimal number of octets that would have been sent in the content of a response if the same request had used the GET method. |
 | 136 | 8.6 | MAY | 已形式化 | A server MAY send a Content-Length header field in a 304 (Not Modified) response to a conditional GET request (); a server MUST NOT send Content-Length in such a response unless its field value equals the decimal number of octets that would have been sent in the content of a 200 (OK) response to the same request. |
 | 137 | 8.6 | MUST NOT | 已形式化 | A server MUST NOT send a Content-Length header field in any response with a status code of 1xx (Informational) or 204 (No Content). |
