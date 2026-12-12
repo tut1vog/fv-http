@@ -200,7 +200,7 @@ Definition Ambiguous (x : bytes) := exists p q,
 
 第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机、头部行和请求行。接下来是整条请求的组合，最后才是 H2/H3。
 
-1. ~~**重构 Profile 为决策点目录**~~，已完成：`LineEnd` 与 `ObsFold` 按位置拆开，12 个决策点，四条主定理照旧封闭。S1a 又加了 `PtBareCr`（三个位置）、`PtBareCrChunk`、`PtNulSp`、`PtCtl`（各三个位置，起始行上为 `unit`），H1 共 23 个点。
+1. ~~**重构 Profile 为决策点目录**~~，已完成：`LineEnd` 与 `ObsFold` 按位置拆开，12 个决策点，四条主定理照旧封闭。S1a 又加了 `PtBareCr`（三个位置）、`PtBareCrChunk`、`PtNulSp`、`PtCtl`（各三个位置，起始行上为 `unit`），H1 共 23 个点。S1c 加了 `PtUserinfo`（absolute-form 里的 userinfo，RFC 9110 §4.2.4），共 24 个点，Profile 有 21 个布尔字段。
 2. ~~**证 `Allowed = ⋃ p ∈ RfcProfile, Sem p`**~~，已完成（接受分支），见上一节。
 3. ~~**把 `stream`、`Agree` 写出来，并把边界唯一性提升到流级别**~~，已完成：`theories/Stream.v`。局部性引理留到偏差进入 schema 之后再证——`req_unique` 已经说明当前片段里没有 RFC 层反例可搜。
 4. ~~**扩到完整 HTTP/1.1**~~：request-target 四种形式、Host 值语法、transfer-parameter 的 quoted-string 均已完成，即 `traceability.md` 已知近似表里的第 1、2、5 条。剩下的近似（拒绝状态码、活性、实现上限、代理、响应方向、字段值 CTL）要么不影响分帧，要么属于后续里程碑。

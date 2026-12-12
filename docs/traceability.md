@@ -63,14 +63,14 @@
 
 ## 已知近似（M1 有意为之，后续收紧）
 
-1. **request-target 与方法的搭配**：四种形式已按 RFC 3986 展开（M3 收紧，原先是 `1*VCHAR`），但没有把形式和方法绑定（RFC 9112 §3.2.3、§3.2.4：authority-form 只用于 CONNECT，asterisk-form 只用于服务器级 OPTIONS）。这只影响接受与否，不影响分帧。
+1. ~~**request-target 与方法的搭配**~~：S1c 已补上。`Spec.target_ok` 把形式和方法绑定（CONNECT 只用且必须用 authority-form，asterisk-form 只配 OPTIONS），http/https 的 absolute-form 要求非空 host（RFC 9110 §4.2.1、§4.2.2），userinfo 由新决策点 `userinfo_ok` 决定（§4.2.4）。原文：四种形式已按 RFC 3986 展开（M3 收紧，原先是 `1*VCHAR`），但没有把形式和方法绑定（RFC 9112 §3.2.3、§3.2.4：authority-form 只用于 CONNECT，asterisk-form 只用于服务器级 OPTIONS）。这只影响接受与否，不影响分帧。
 2. ~~**transfer-parameter** 省略了 quoted-string 分支~~：M3 已补上，`list_elems` 改为引号感知的切分（`Bytes.split_list`）。Content-Length 的 `cl_elems` 仍按逗号直接切分，因为它的文法里没有引号。
 3. ~~**obs-fold** 只允许替换为恰好一个 SP~~：S1b 已收紧。`F_obs_fold` 替换为 `S k` 个 SP，个数由接收方选。字段值因此只确定到「SP 串长度」为止；`SpRun.v` 证明语义读字段值的每一处（trim、NUL 替换、字段值文法、列表切分、TE/CL/Host 文法、coding 名、小写）都与 SP 串长度无关，`spec_complete`、`req_unique`、`stream_comparable` 相应改为在 `req_sim`（SP 串等价）下陈述。可执行层取一个 SP。
 4. ~~**裸 CR** 只建模了「无效」这一支~~：S1a 已加 `bare_cr_*` 决策点，替换为 SP 的一支也在 profile 里。
-5. **Host 与 absolute-form 的关系**：Host 值的语法已检查（M3 收紧，原先只数行数）。RFC 9112 §3.2.2 要求 absolute-form 时以 target 的 authority 为准、忽略 Host，这是语义层，没有建模，不影响分帧。
+5. ~~**Host 与 absolute-form 的关系**~~：S1c 已定义 `Spec.effective_authority`，absolute-form 带 authority 时以它为准，否则取唯一的 Host 值（`effective_authority_host`）。原文：Host 值的语法已检查（M3 收紧，原先只数行数）。RFC 9112 §3.2.2 要求 absolute-form 时以 target 的 authority 为准、忽略 Host，这是语义层，没有建模，不影响分帧。
 6. **实现自定义的上限**（请求行长度、头部大小等）没有建模。
 7. **`ONeedMore`** 在「尚无严格合法的完整请求」时总是允许，没有规定活性（实现可以一直等待无效输入）。
-8. **拒绝状态码**：`Allowed` 允许任意 4xx/5xx；可执行层只用 400、501、505。
+8. **拒绝状态码**：`Allowed` 在没有严格合法延长时允许任意 4xx/5xx；S1c 又加了两支：头部带 Transfer-Encoding 且无 Content-Length 时可回 411（RFC 9112 §6.3），请求行无效时可回 301（§3.2）。可执行层只用 400、501、505。
 9. **响应方向**不在 M1 范围内（M5）。
 10. **代理**的持久连接规则和转发义务没有建模。
 11. **完备性只在接受分支成立**：`Ambiguity.allowed_accept_iff` 证明接受分支上 `Allowed` 恰好是所有 profile 的并；拒绝与等待分支上 `Allowed` 严格更宽，原因就是下面第 7、8 条。`Ambiguity.allowed_reject_not_complete` 给出拒绝分支的反例（403 被允许，没有 profile 产生）。等待分支的反例需要运行 `spec`，记在 `docs/differential.md` 里作为抽取层证据。

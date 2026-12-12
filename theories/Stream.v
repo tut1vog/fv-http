@@ -138,7 +138,7 @@ Lemma spec_consumes p x r rest close :
   spec p x = OAccept r rest close -> length rest < length x.
 Proof.
   intros E. pose proof (spec_sound p x) as H. rewrite E in H. simpl in H.
-  inversion H as [? m t maj minor fs x1 body tr x' forced ? Hh ? ? Hb ?]; subst.
+  inversion H as [? m t maj minor fs x1 body tr x' forced ? Hh ? ? ? Hb ?]; subst.
   pose proof (Head_length _ _ _ _ _ Hh) as HH.
   assert (length rest <= length x1) as HB.
   { inversion Hb as [x2 body2 tr2 x2' ? ? ? ? ? ? ? Hc|x2 n body2 x2' ? ? ? ? ? Hsplit Hlen|x2 ? ?];

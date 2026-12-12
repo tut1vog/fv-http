@@ -170,6 +170,19 @@ Definition absolute_form : rule := absolute_URI.
 Definition authority_form : rule := RSeq uri_host (RSeq (RChar x3a) port).
 (** Host = uri-host [ ":" port ] (RFC 9110 §7.2) *)
 Definition host_value : rule := RSeq uri_host (ROpt (RSeq (RChar x3a) port)).
+(** A non-empty host: an http or https URI MUST NOT have an empty host
+    identifier, and a recipient MUST reject one (RFC 9110 §4.2.1, §4.2.2). *)
+Definition reg_char : rule := RAlts [unreserved; pct_encoded; sub_delims].
+Definition host_ne : rule := RAlts [IP_literal; IPv4address; RPlus reg_char].
+(** What follows "http:" or "https:" in an absolute-form target
+    (RFC 9110 §4.2.1: http-URI = "http" "://" authority path-abempty
+    [ "?" query ]), with a non-empty host; [ui] says whether userinfo is
+    accepted (RFC 9110 §4.2.4: a recipient SHOULD treat it as an error). *)
+Definition http_rest (ui : bool) : rule :=
+  RSeq (RStr [x2f; x2f])
+       (RSeq (if ui then ROpt (RSeq userinfo (RChar x40)) else REps)
+             (RSeq host_ne (RSeq (ROpt (RSeq (RChar x3a) port))
+                                 (RSeq path_abempty (ROpt (RSeq (RChar x3f) query)))))).
 (** asterisk-form = "*" *)
 Definition asterisk_form : rule := RChar x2a.
 (** request-target = origin-form / absolute-form / authority-form / asterisk-form *)
@@ -211,6 +224,10 @@ Definition s_content_length : bytes :=
 Definition s_host : bytes := [x68; x6f; x73; x74].
 Definition s_connection : bytes := [x63; x6f; x6e; x6e; x65; x63; x74; x69; x6f; x6e].
 Definition s_close : bytes := [x63; x6c; x6f; x73; x65].
+Definition s_CONNECT : bytes := [x43; x4f; x4e; x4e; x45; x43; x54].
+Definition s_OPTIONS : bytes := [x4f; x50; x54; x49; x4f; x4e; x53].
+Definition s_http : bytes := [x68; x74; x74; x70].
+Definition s_https : bytes := [x68; x74; x74; x70; x73].
 Definition s_keep_alive : bytes := [x6b; x65; x65; x70; x2d; x61; x6c; x69; x76; x65].
 
 Definition is_tchar (b : byte) : bool := matchb tchar [b].
