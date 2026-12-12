@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg.
+From FvHttp Require Import Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans.
 Print Assumptions spec_sound.
 Print Assumptions spec_complete.
 Print Assumptions spec_prefix_accept.
@@ -44,13 +44,14 @@ Print Assumptions assemble_profile_free.
 Print Assumptions accept_profile_free.
 Print Assumptions accept_monotone.
 Print Assumptions accept_cl_consistent.
+Print Assumptions accept_body_is_data.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 32 ]; then
+if [ "$n" -ne 33 ]; then
   echo "$log" >&2
-  echo "error: expected 32 assumption-free theorems, got $n" >&2
+  echo "error: expected 33 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 32 main theorems closed under the global context"
+echo "ok: 33 main theorems closed under the global context"

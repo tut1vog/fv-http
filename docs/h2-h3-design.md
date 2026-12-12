@@ -294,7 +294,7 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 1. 本设计稿 + `theories/Downgrade.v` 骨架（schema 验证，不含语义）。← 当前 PR
 2. ~~H2 的 W 层：帧解码 + CONTINUATION 拼接 + 流分组，证 §2 的两条定理~~，已完成：`theories/H2Wire.v`，见 §13。
 3. ~~H2 的 M 层：malformed 判定，决策点按 §8 落地~~，已完成：`theories/H2Msg.v`，见 §13。
-4. T 层：`serialize`，以及 `TransAgree` 的定义；构造 §7 的三个候选见证，或证明它们构造不出来。
+4. T 层：`serialize` 与 `TransAgree` 的组合已完成（`theories/H2Trans.v`，见 §13），候选见证 1 已判定为构造不出来；候选见证 2（CL 检查时机）还需要流式模型。
 5. H3 的 W、M 层，以及 §6.1、§6.4 的两条跨版本不对称结论。
 6. HPACK 解码器正确性（F 层），之后 QPACK。
 7. 局部性引理在新影响面标注下的重新陈述与证明。
@@ -329,6 +329,17 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 单调性的实质内容是三条字节类包含关系（token ⊂ 最小名字类、field-content ⊂ 最小值类、三档伪头类逐级收紧），每条都对 256 个字节逐一检验。
 
 `ex_sp_path_loose` 与 `ex_sp_path_strict` 是 §6.2 那条发现的可执行形式：`:path = "/a /b"` 在 Go 那一档通过、在 nginx 那一档拒绝，而两者都是 RFC 9113 §8.3.1 的读法。`ex_te_rejected_everywhere` 则确认 `transfer-encoding` 在所有 profile 下都被拒，H2.TE 走私同样必须用偏差。
+
+**T 层**（`theories/H2Trans.v`）：六个翻译决策点上的序列化器（request-target 形式、路径是否重新转义、trailer 处理、body 分帧、连接专用字段、TE 去留），以及把翻译结果喂给现有 H1 接收者 `Stream.stream` 的组合 `front_then_back`。四个结论都是**算出来的**，不是论证的：
+
+| 例子 | 结果 |
+| --- | --- |
+| `ex_get_agrees`、`ex_post_agrees` | 基线翻译在后端连接上恰好放一个请求 |
+| `ex_merged_trailer_cl_rejected`（含 `strict` 版） | **候选见证 1 构造不出来**：把 trailer 里的 `content-length` 合并进头部，后端看到两个不同的 CL，回 400，不取请求也不留字节。所以它需要一个后端偏差（在两个 CL 中挑一个而不是拒绝），纯 RFC 内取值做不到 |
+| `ex_cl_verbatim_smuggles` | **一个算出来的走私见证**：翻译器沿用收到的 CL 而不重算，而该报文本来没有 CL，于是内容被原样放到线上且没有任何分帧，后端把内容当作第二个请求。前端看到一个请求，后端取了两个 |
+| `ex_cl_from_data_does_not_smuggle` | 同一个报文，改成按实收内容重算 CL（nginx 的做法），内容就留在请求里面 |
+
+两条判定因此写进 schema：候选见证 1 从「最像真歧义」降为「需要后端偏差」，这是一个负面结论，但它把风险范围收窄了；`BfClVerbatim` 用在没有 CL 的报文上归为偏差而不是 RFC 内取值，理由是翻译后的报文不再携带它收到的内容（RFC 9110 §7.6 的转发义务）。候选见证 2（CL 检查时机为流式）要等流式模型，还没判。
 
 这组定理把 §2 的断言变成了结论：**H2 里没有「这个报文在哪里结束」这个问题**，边界由长度前缀决定，W 层的两个决策点只能把接受变成拒绝。证明都很短，这正是与 H1 的 `Ambiguity.req_unique` 对照之处——H1 那条要靠单调性和 `spec` 的函数性，H2 这边是直接的。
 
