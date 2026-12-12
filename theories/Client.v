@@ -7,6 +7,8 @@
       exactly that authority;
     - TE (RFC 9112 §7.4, RFC 9110 §10.1.4): it never names "chunked", and
       a sender of TE lists "TE" in Connection;
+    - Upgrade (RFC 9110 §7.8): a sender of Upgrade lists "upgrade" in
+      Connection;
     - TRACE (RFC 9110 §9.3.8): no content;
     - Expect (RFC 9110 §10.1.1): 100-continue only on a request that has
       content.
@@ -33,8 +35,12 @@ Definition client_ok (r : request) : bool :=
   | Some a => match field_values s_host fs with [h] => bytes_eqb h a | _ => false end
   | None => true
   end &&
-  negb (mem s_chunked (elems_lower s_te_n fs)) &&
+  (* compared by coding name, so "chunked;q=0.5" counts too *)
+  negb (mem s_chunked (map coding_name (list_elems (field_values s_te_n fs)))) &&
   (is_nil_list (field_values s_te_n fs) || mem s_te_n (conn_options fs)) &&
+  (* RFC 9110 §7.8: "A sender of Upgrade MUST also send an "upgrade"
+     connection option" *)
+  (is_nil_list (field_values s_upgrade fs) || mem s_upgrade (conn_options fs)) &&
   (negb (bytes_eqb (req_method r) s_TRACE) || is_nil (req_body r)) &&
   (negb (mem s_100_continue (elems_lower s_expect fs)) || negb (is_nil (req_body r))).
 
@@ -46,7 +52,7 @@ Theorem client_host_is_authority r a :
   field_values s_host (req_fields r) = [a].
 Proof.
   unfold client_ok. intros H E. rewrite E in H. rewrite !andb_true_iff in H.
-  destruct H as [[[[[_ H] _] _] _] _].
+  destruct H as [[[[[[_ H] _] _] _] _] _].
   destruct (field_values s_host (req_fields r)) as [|h [|]]; try discriminate.
   apply bytes_eqb_eq in H. subst. reflexivity.
 Qed.

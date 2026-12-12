@@ -264,10 +264,17 @@ Definition hop (opts : list bytes) (n : bytes) : bool :=
     ([s_connection; s_keep_alive_n; s_proxy_connection; s_te_n; s_transfer_encoding; s_upgrade;
       s_content_length] ++ opts).
 
+(** RFC 9110 §7.6.3: Via = received-protocol RWS received-by, where the
+    protocol name may be omitted for HTTP: "1.0" or "1.1", the version of
+    the message as received, not the forwarded one. *)
+Definition digit_byte (n : nat) : byte := match Byte.of_nat (48 + n) with Some b => b | None => x30 end.
+Definition via_value (v : nat * nat) (ps : bytes) : bytes :=
+  [digit_byte (fst v); x2e; digit_byte (snd v); SP] ++ ps.
+
 Definition fwd_fields (ps : bytes) (r : request) : list field :=
   let fs := req_fields r in
   filter (fun f => negb (hop (conn_options fs) (lower (fst f)))) fs ++
-  [(s_via, [x31; x2e; x31; SP] ++ ps)] ++
+  [(s_via, via_value (req_version r) ps)] ++
   (if is_nil (req_body r) then [] else [(s_Content_Length, dec (length (req_body r)))]).
 
 Definition fwd (ps : bytes) (r : request) : request :=
@@ -306,7 +313,7 @@ Proof.
 Qed.
 
 Lemma fwd_fields_split ps r : fwd_fields ps r =
-  kept (conn_options (req_fields r)) (req_fields r) ++ [(s_via, [x31; x2e; x31; SP] ++ ps)] ++
+  kept (conn_options (req_fields r)) (req_fields r) ++ [(s_via, via_value (req_version r) ps)] ++
   (if is_nil (req_body r) then [] else [(s_Content_Length, dec (length (req_body r)))]).
 Proof. reflexivity. Qed.
 
