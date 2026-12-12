@@ -50,7 +50,7 @@ Section Status.
 
   Lemma exec_fuel_status n x s : exec_fuel p n x = Err s -> good_status s.
   Proof.
-    unfold exec_fuel, req_body_exec, body_exec, good_status. intros H.
+    unfold exec_fuel, req_body_exec, body_exec, framing_exec, good_status. intros H.
     status_crush IH;
       try (left; eapply head_loop_status; eassumption);
       try (left; eapply chunk_loop_status; eassumption).

@@ -135,6 +135,7 @@ Section Prefix.
       destruct (_ && negb (te_with_cl p)); [reflexivity|].
       destruct (_ && negb (te_in_http10 p)); [reflexivity|].
       destruct (_ && negb (other_codings p)); [reflexivity|].
+      destruct (_ && negb (chunked_params p)); [reflexivity|].
       rewrite extend_map. f_equal. apply chunk_loop_prefix; auto. eapply settled_map; eauto.
   Qed.
 
@@ -142,7 +143,10 @@ Section Prefix.
     settled (req_body_exec p fuel mt minor fs x) ->
     req_body_exec p fuel' mt minor fs (x ++ y) = extend y (req_body_exec p fuel mt minor fs x).
   Proof.
-    unfold req_body_exec. destruct (bytes_eqb mt s_CONNECT); [reflexivity|apply body_exec_prefix].
+    unfold req_body_exec. destruct (bytes_eqb mt s_CONNECT); [|apply body_exec_prefix; assumption].
+    intros _ _. unfold framing_exec.
+    destruct (field_values s_transfer_encoding fs); [destruct (field_values s_content_length fs)|];
+      repeat match goal with |- context [if ?c then _ else _] => destruct c end; reflexivity.
   Qed.
 
   Lemma exec_fuel_prefix n m x y : n <= m -> settled (exec_fuel p n x) ->
