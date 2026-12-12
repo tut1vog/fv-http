@@ -187,15 +187,23 @@ Definition Ambiguous (x : bytes) := exists p q,
 - **四条偏差都被用到。** 最小见证：`a@b: 1`（名字不是 token，nginx 丢掉这一行，RFC profile 全部拒绝），`a: \x01`（值里有 CTL），`a: b` 后接 CR CR LF，`a:` HTAB `b`（nginx 的值是 HTAB `b`，任何 RFC profile 给出的值都是 `b`）。
 - **与 RFC 接收方的一致。** `nginx_fields_agree`：只要 RFC 接收方不展开 obs-fold、不吞空白开头的行，两边都读完字段节时停在同一个字节；把 HTAB 也去掉后，nginx 的字段就是 RFC 的字段减去 nginx 忽略的名字。被忽略的名字只由 `-`、数字、字母以外的字节区分，`Content-Length`、`Transfer-Encoding` 不在其中，所以分帧用到的字段两边看到的一样。
 
+## nginx 请求行的精化（M3 第 5 步，第三部分）
+
+- **偏差文法。** 请求行这个决策点上，nginx 用自己的文法代替 RFC 9112 §3，所以偏差直接写成文法 `NgxRL`（`theories/NgxReqLine.v`）：方法前任意 CR/LF 字节，方法、一个或多个 SP、target、一个或多个 SP、`HTTP/1.` 加 1 到 3 位次版本号、任意 SP，再接 CRLF 或 LF；或者 `GET`、SP、target、行尾（HTTP/0.9）。target 按 C 代码的状态族分成 origin-form（`/` 加非 CTL 非 SP 字节）、absolute-form（scheme、`://`、主机、可选端口、可选路径或查询），CONNECT 时是 `主机:端口`。
+- **函数模型。** `rstep` / `rrun` 把 `ngx_http_parse_request_line` 的状态逐字节转写，包括主机和端口状态之间的贯穿分支。只用于后续 URI 处理的标志位（`complex_uri` 等）不影响接受与否，没有建模。
+- **精化。** `ngx_reqline_refines`：模型接受某行（给出方法、target、版本和剩余字节）当且仅当 `NgxRL` 成立。
+- **四条偏差都被用到。** 最小见证：`GET /a#b HTTP/1.1`（target 里有 `#`），`GET / HTTP/1.10`（两位次版本号，nginx 读成 1.10），`GET /`（HTTP/0.9），以及 `\r\r\nGET / HTTP/1.1`（方法前的 CR 不构成空行）。nginx 接受它们，任何 profile 的 `ReqLine`（最后一条是 `Head`）都不接受。证明经由最宽松的 profile 和可执行的请求行检查：`ReqLine_mono` 加 `reqline_exec_complete`。
+- **对分帧的意义。** 前两条只改变请求行的内容。HTTP/0.9 会改变分帧：nginx 认为这一行之后没有头部，请求到此结束；RFC 接收方拒绝这一行，而另一种偏差实现可能把后面的字节读成头部。方法前的裸 CR 也会让「请求从哪个字节开始」出现分歧。这两条要进偏差查询。
+
 ## 落地顺序
 
-第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机与头部行。接下来是 nginx 的请求行和整条请求的组合，最后才是 H2/H3。
+第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机、头部行和请求行。接下来是整条请求的组合，最后才是 H2/H3。
 
 1. ~~**重构 Profile 为决策点目录**~~，已完成：`LineEnd` 与 `ObsFold` 按位置拆开，12 个决策点，四条主定理照旧封闭。`FieldCtl`（字段值 CTL）还没进目录，等收紧字段值语法时一起加。
 2. ~~**证 `Allowed = ⋃ p ∈ RfcProfile, Sem p`**~~，已完成（接受分支），见上一节。
 3. ~~**把 `stream`、`Agree` 写出来，并把边界唯一性提升到流级别**~~，已完成：`theories/Stream.v`。局部性引理留到偏差进入 schema 之后再证——`req_unique` 已经说明当前片段里没有 RFC 层反例可搜。
 4. ~~**扩到完整 HTTP/1.1**~~：request-target 四种形式、Host 值语法、transfer-parameter 的 quoted-string 均已完成，即 `traceability.md` 已知近似表里的第 1、2、5 条。剩下的近似（拒绝状态码、活性、实现上限、代理、响应方向、字段值 CTL）要么不影响分帧，要么属于后续里程碑。
-5. **nginx 的精化证明**：chunk 状态机与头部行已完成（函数模型层，见前两节）。接下来是请求行（`ngx_http_parse_request_line`），以及把三段组合成整条请求、接上 Content-Length/Transfer-Encoding 的处理（`ngx_http_process_request_header`）；然后用 VST 证明 C 代码计算这些函数模型。
+5. **nginx 的精化证明**：chunk 状态机、头部行与请求行已完成（函数模型层，见前三节）。接下来是把三段组合成整条请求、接上 Content-Length/Transfer-Encoding 的处理（`ngx_http_process_request_header`）；然后用 VST 证明 C 代码计算这些函数模型。
 6. **H2/H3** 按跨版本分层那一节加入，先 T 层（代理翻译），再 F 层（HPACK/QPACK）。
 
 ## 待确认的选择
