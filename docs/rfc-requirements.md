@@ -9,11 +9,11 @@
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | RFC 9112 | 89 | 8 | 2 | 1 | 3 | 30 | 133 |
-| RFC 9110 | 141 | 4 | 0 | 81 | 7 | 179 | 412 |
+| RFC 9110 | 158 | 4 | 0 | 63 | 7 | 180 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 230 | 12 | 2 | 178 | 10 | 210 | 642 |
+| 合计 | 247 | 12 | 2 | 160 | 10 | 211 | 642 |
 
-范围内（不含范围外与实现上限）共 422 条，已形式化 242 条，约 57%。
+范围内（不含范围外与实现上限）共 421 条，已形式化 259 条，约 62%。
 
 ## 按阶段的待做条目
 
@@ -23,7 +23,7 @@
 | S2 | 0 |
 | S3 | 1 |
 | S4 | 6 |
-| S4b | 172 |
+| S4b | 154 |
 
 ## RFC 9112
 
@@ -465,28 +465,28 @@
 | 295 | 13.2.1 | MUST NOT | 已形式化 | A server that is not the origin server for the target resource and cannot act as a cache for requests on the target resource MUST NOT evaluate the conditional request header fields defined by this specification, and it MUST forward them if the request is forwarded, since the generating client intends that they be evaluated by a server that can provide a current representation. |
 | 296 | 13.2.1 | MUST | 已形式化 | Likewise, a server MUST ignore the conditional request header fields defined by this specification when received with a request method that does not involve the selection or modification of a selected representation, such as CONNECT, OPTIONS, or TRACE. |
 | 297 | 13.2.2 | MUST | 已形式化 | A recipient cache or origin server MUST evaluate the request preconditions defined by this specification in the following order: |
-| 298 | 14 | OPTIONAL | 待做（S4b） | Range requests are an OPTIONAL feature of HTTP, designed so that recipients not implementing this feature (or not supporting it for the target resource) can respond as if it is a normal GET request without impacting interoperability. |
-| 299 | 14.1.2 | MUST | 待做（S4b） | Since there is no predefined limit to the length of content, recipients MUST anticipate potentially large decimal numerals and prevent parsing errors due to integer conversion overflows. |
-| 300 | 14.2 | MAY | 待做（S4b） | A server MAY ignore the Range header field. |
-| 301 | 14.2 | MUST | 待做（S4b） | A server MUST ignore a Range header field received with a request method that is unrecognized or for which range handling is not defined. |
-| 302 | 14.2 | MUST | 待做（S4b） | An origin server MUST ignore a Range header field that contains a range unit it does not understand. |
-| 303 | 14.2 | MAY | 待做（S4b） | A proxy MAY discard a Range header field that contains a range unit it does not understand. |
-| 304 | 14.2 | MAY | 待做（S4b） | A server that supports range requests MAY ignore or reject a Range header field that contains an invalid ranges-specifier (), a ranges-specifier with more than two overlapping ranges, or a set of many small ranges that are not listed in ascending order, since these are indications of either a broken client or a deliberate denial-of-service attack (). |
+| 298 | 14 | OPTIONAL | 已形式化 | Range requests are an OPTIONAL feature of HTTP, designed so that recipients not implementing this feature (or not supporting it for the target resource) can respond as if it is a normal GET request without impacting interoperability. |
+| 299 | 14.1.2 | MUST | 已形式化 | Since there is no predefined limit to the length of content, recipients MUST anticipate potentially large decimal numerals and prevent parsing errors due to integer conversion overflows. |
+| 300 | 14.2 | MAY | 已形式化 | A server MAY ignore the Range header field. |
+| 301 | 14.2 | MUST | 已形式化 | A server MUST ignore a Range header field received with a request method that is unrecognized or for which range handling is not defined. |
+| 302 | 14.2 | MUST | 已形式化 | An origin server MUST ignore a Range header field that contains a range unit it does not understand. |
+| 303 | 14.2 | MAY | 已形式化 | A proxy MAY discard a Range header field that contains a range unit it does not understand. |
+| 304 | 14.2 | MAY | 已形式化 | A server that supports range requests MAY ignore or reject a Range header field that contains an invalid ranges-specifier (), a ranges-specifier with more than two overlapping ranges, or a set of many small ranges that are not listed in ascending order, since these are indications of either a broken client or a deliberate denial-of-service attack (). |
 | 305 | 14.2 | SHOULD NOT | 待做（S4b） | A client SHOULD NOT request multiple ranges that are inherently less efficient to process and transfer than a single range that encompasses the same data. |
-| 306 | 14.2 | MAY | 待做（S4b） | A server that supports range requests MAY ignore a Range header field when the selected representation has no content (i.e., the selected representation's data is of zero length). |
+| 306 | 14.2 | MAY | 已形式化 | A server that supports range requests MAY ignore a Range header field when the selected representation has no content (i.e., the selected representation's data is of zero length). |
 | 307 | 14.2 | SHOULD | 待做（S4b） | A client that is requesting multiple ranges SHOULD list those ranges in ascending order (the order in which they would typically be received in a complete representation) unless there is a specific need to request a later part earlier. |
-| 308 | 14.2 | SHOULD | 待做（S4b） | If all of the preconditions are true, the server supports the Range header field for the target resource, the received Range field-value contains a valid ranges-specifier with a range-unit supported for that target resource, and that ranges-specifier is satisfiable with respect to the selected representation, the server SHOULD send a 206 (Partial Content) response with content containing one or more partial representations that correspond to the satisfiable range-spec(s) requested. |
-| 309 | 14.2 | SHOULD | 待做（S4b） | If all of the preconditions are true, the server supports the Range header field for the target resource, the received Range field-value contains a valid ranges-specifier, and either the range-unit is not supported for that target resource or the ranges-specifier is unsatisfiable with respect to the selected representation, the server SHOULD send a 416 (Range Not Satisfiable) response. |
-| 310 | 14.3 | MAY | 待做（S4b） | A client MAY generate range requests regardless of having received an Accept-Ranges field. |
-| 311 | 14.3 | MUST NOT | 待做（S4b） | Conversely, a client MUST NOT assume that receiving an Accept-Ranges field means that future range requests will return partial responses. |
+| 308 | 14.2 | SHOULD | 已形式化 | If all of the preconditions are true, the server supports the Range header field for the target resource, the received Range field-value contains a valid ranges-specifier with a range-unit supported for that target resource, and that ranges-specifier is satisfiable with respect to the selected representation, the server SHOULD send a 206 (Partial Content) response with content containing one or more partial representations that correspond to the satisfiable range-spec(s) requested. |
+| 309 | 14.2 | SHOULD | 已形式化 | If all of the preconditions are true, the server supports the Range header field for the target resource, the received Range field-value contains a valid ranges-specifier, and either the range-unit is not supported for that target resource or the ranges-specifier is unsatisfiable with respect to the selected representation, the server SHOULD send a 416 (Range Not Satisfiable) response. |
+| 310 | 14.3 | MAY | 已形式化 | A client MAY generate range requests regardless of having received an Accept-Ranges field. |
+| 311 | 14.3 | MUST NOT | 范围外：客户端对 Accept-Ranges 的推断 | Conversely, a client MUST NOT assume that receiving an Accept-Ranges field means that future range requests will return partial responses. |
 | 312 | 14.3 | MAY | 待做（S4b） | A server that does not support any kind of range request for the target resource MAY send |
 | 313 | 14.3 | MAY | 待做（S4b） | The Accept-Ranges field MAY be sent in a trailer section, but is preferred to be sent as a header field because the information is particularly useful for restarting large information transfers that have failed in mid-content (before the trailer section is received). |
 | 314 | 14.4 | MUST NOT | 待做（S4b） | If a 206 (Partial Content) response contains a Content-Range header field with a range unit () that the recipient does not understand, the recipient MUST NOT attempt to recombine it with a stored representation. |
 | 315 | 14.4 | SHOULD | 待做（S4b） | A proxy that receives such a message SHOULD forward it downstream. |
 | 316 | 14.4 | MUST | 待做（S4b） | A server MUST ignore a Content-Range header field received in a request with a method for which Content-Range support is not defined. |
-| 317 | 14.4 | SHOULD | 待做（S4b） | For byte ranges, a sender SHOULD indicate the complete length of the representation from which the range has been extracted, unless the complete length is unknown or difficult to determine. |
+| 317 | 14.4 | SHOULD | 已形式化 | For byte ranges, a sender SHOULD indicate the complete length of the representation from which the range has been extracted, unless the complete length is unknown or difficult to determine. |
 | 318 | 14.4 | MUST NOT | 待做（S4b） | The recipient of an invalid Content-Range MUST NOT attempt to recombine the received content with a stored representation. |
-| 319 | 14.4 | SHOULD | 待做（S4b） | A server generating a 416 (Range Not Satisfiable) response to a byte-range request SHOULD send a Content-Range header field with an unsatisfied-range value, as in the following example: |
+| 319 | 14.4 | SHOULD | 已形式化 | A server generating a 416 (Range Not Satisfiable) response to a byte-range request SHOULD send a Content-Range header field with an unsatisfied-range value, as in the following example: |
 | 320 | 14.5 | SHOULD | 待做（S4b） | An origin server SHOULD respond with a 400 (Bad Request) status code if it receives Content-Range on a PUT for a target resource that does not support partial PUT requests. |
 | 321 | 15 | MUST | 已形式化 | However, a client MUST understand the class of any status code, as indicated by the first digit, and treat an unrecognized status code as being equivalent to the x00 status code of that class. |
 | 322 | 15 | SHOULD | 已形式化 | A client that receives a response with an invalid status code SHOULD process the response as if it had a 5xx (Server Error) status code. |
@@ -506,11 +506,11 @@
 | 336 | 15.3.7.2 | MUST NOT | 待做（S4b） | To avoid confusion with single-part responses, a server MUST NOT generate a Content-Range header field in the HTTP header section of a multiple part response (this field will be sent in each part instead). |
 | 337 | 15.3.7.2 | MUST | 待做（S4b） | Within the header area of each body part in the multipart content, the server MUST generate a Content-Range header field corresponding to the range being enclosed in that body part. |
 | 338 | 15.3.7.2 | SHOULD | 待做（S4b） | If the selected representation would have had a Content-Type header field in a 200 (OK) response, the server SHOULD generate that same Content-Type header field in the header area of each body part. |
-| 339 | 15.3.7.2 | MAY | 待做（S4b） | When multiple ranges are requested, a server MAY coalesce any of the ranges that overlap, or that are separated by a gap that is smaller than the overhead of sending multiple parts, regardless of the order in which the corresponding range-spec appeared in the received Range header field. |
+| 339 | 15.3.7.2 | MAY | 已形式化 | When multiple ranges are requested, a server MAY coalesce any of the ranges that overlap, or that are separated by a gap that is smaller than the overhead of sending multiple parts, regardless of the order in which the corresponding range-spec appeared in the received Range header field. |
 | 340 | 15.3.7.2 | MUST NOT | 待做（S4b） | A server MUST NOT generate a multipart response to a request for a single range, since a client that does not request multiple parts might not support multipart responses. |
-| 341 | 15.3.7.2 | MAY | 待做（S4b） | However, a server MAY generate a "multipart/byteranges" response with only a single body part if multiple ranges were requested and only one range was found to be satisfiable or only one range remained after coalescing. |
+| 341 | 15.3.7.2 | MAY | 已形式化 | However, a server MAY generate a "multipart/byteranges" response with only a single body part if multiple ranges were requested and only one range was found to be satisfiable or only one range remained after coalescing. |
 | 342 | 15.3.7.2 | MUST NOT | 待做（S4b） | A client that cannot process a "multipart/byteranges" response MUST NOT generate a request that asks for multiple ranges. |
-| 343 | 15.3.7.2 | SHOULD | 待做（S4b） | A server that generates a multipart response SHOULD send the parts in the same order that the corresponding range-spec appeared in the received Range header field, excluding those ranges that were deemed unsatisfiable or that were coalesced into other ranges. |
+| 343 | 15.3.7.2 | SHOULD | 已形式化 | A server that generates a multipart response SHOULD send the parts in the same order that the corresponding range-spec appeared in the received Range header field, excluding those ranges that were deemed unsatisfiable or that were coalesced into other ranges. |
 | 344 | 15.3.7.2 | MUST | 待做（S4b） | A client that receives a multipart response MUST inspect the Content-Range header field present in each body part in order to determine which range is contained in that body part; a client cannot rely on receiving the same ranges that it requested, nor the same order that it requested. |
 | 345 | 15.3.7.3 | MAY | 待做（S4b） | A client that has received multiple partial responses to GET requests on a target resource MAY combine those responses into a larger continuous range if they share the same strong validator. |
 | 346 | 15.3.7.3 | MUST | 待做（S4b） | If all of the matching stored responses are 206 responses, then the stored response with the most recent header fields is used as the source of header fields for the combined response, except that the client MUST use other header fields provided in the new response, aside from Content-Range, to replace all instances of the corresponding header fields in the stored response. |
@@ -555,7 +555,7 @@
 | 385 | 15.5.12 | MAY | 范围外：客户端重试策略 | The client MAY repeat the request if it adds a valid Content-Length header field containing the length of the request content. |
 | 386 | 15.5.14 | MAY | 实现上限（profile 上限字段） | The server MAY terminate the request, if the protocol version in use allows it; otherwise, the server MAY close the connection. |
 | 387 | 15.5.14 | SHOULD | 实现上限（profile 上限字段） | If the condition is temporary, the server SHOULD generate a Retry-After header field to indicate that it is temporary and after what time the client MAY try again. |
-| 388 | 15.5.17 | SHOULD | 待做（S4b） | A server that generates a 416 response to a byte-range request SHOULD generate a Content-Range header field specifying the current length of the selected representation (). |
+| 388 | 15.5.17 | SHOULD | 已形式化 | A server that generates a 416 response to a byte-range request SHOULD generate a Content-Range header field specifying the current length of the selected representation (). |
 | 389 | 15.5.20 | MAY | 范围外：状态码的应用语义 | A client that receives a 421 (Misdirected Request) response MAY retry the request, whether or not the request method is idempotent, over a different connection, such as a fresh connection specific to the target resource's origin, or via an alternative service . |
 | 390 | 15.5.20 | MUST NOT | 范围外：状态码的应用语义 | A proxy MUST NOT generate a 421 response. |
 | 391 | 15.5.22 | MUST | 已形式化 | The server MUST send an Upgrade header field in a 426 response to indicate the required protocol(s) (). |
