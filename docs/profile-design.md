@@ -167,15 +167,25 @@ Definition Ambiguous (x : bytes) := exists p q,
 - **在已形式化的片段里，RFC 没有留下分帧歧义。** `req_unique` 的证明很短：单调性把任意 profile 的接受提升到 `lenient`，`spec_complete` 再把它变成 `spec lenient x` 的值，而 `spec` 是函数，所以边界唯一。于是本来计划的「对每个影响边界的决策点给出 `Ambiguous` 见证」在这个片段里**一个也不存在**：12 个决策点上的分歧全部是「一方接受、一方拒绝」，外加 `te_with_cl`、`te_in_http10` 带来的强制关闭。换句话说，这个片段内的走私必须用到 RFC 之外的偏差，不能只用 RFC 允许的选择拼出来。
 - 这条结论的边界也要讲明：它只覆盖当前片段，而且是单个请求的层面。代理与响应方向都还没形式化（request-target 与 Host 值已按 RFC 3986 收紧），H2/H3 的翻译层更没有；`Ambiguous` 很可能在扩大范围之后才出现，尤其是在 T 层。流级别的结论已经证了（`Stream.stream_comparable`），但同样只在当前片段内。
 
+## nginx chunk 状态机的精化（M3 第 5 步，第一部分）
+
+按「从实现中形式化地找出偏差」的流程，先做了 nginx 1.31.10 的 `ngx_http_parse_chunked`（请求体路径，`keep_trailers = 0`）。函数模型先手写，VST 证明「C 代码计算这个模型」放到后面。
+
+- **偏差层进入 schema。** `theories/Deviation.v` 给 chunk 行和 trailer 节各一个偏差词汇（`ChunkDev`：`ext_skip`、`trailer_skip`，外加实现上限 `size_limit`），`XChunked dv p` 是带偏差的 `Chunked p`。不选任何偏差时它就是 RFC：`xchunked_rfc_iff`。
+- **函数模型。** `theories/NgxChunked.v` 的 `ngx_step` / `ngx_run` 把 C 代码的 13 个状态逐个字节转写过来，chunk-data 状态代表 `ngx_http_request_body.c` 里调用方按 `ctx->size` 拷贝数据。
+- **精化。** `ngx_refines`：对任意输入，模型接受（并给出 body 与剩余字节）当且仅当 `XChunked (nginx_dev lim)` 成立，`nginx_dev lim` 选中 `ext_skip`、`trailer_skip`，上限 `lim`。这就是第 6 步说的全局定理：chunk 这一段没有未登记的偏差。
+- **偏差确实被用到。** 先尝试对纯规范证精化，失败的局部目标恰好是这两个点，各给出一个最小见证：`ext_skip_needed` 用 `0 \r\n\r\n`（chunk-size 后只有一个空格），`trailer_skip_needed` 用 `0\r\n\x01\r\n\r\n`（trailer 行不是字段行）。nginx 接受它们，而任何 RFC profile 都不接受。
+- **与 RFC 接收方的分帧一致。** `nginx_rfc_agree`：只要 RFC 接收方的 trailer 行要求 CRLF（`bare_lf_trailer = false`），nginx 与它都接受时，body 和边界完全相同。nginx 的两条偏差只让它多接受，不会挪动边界。所以 chunk 这一段的走私不能只靠 nginx 自己，还需要另一端也有偏差，并且和 nginx 的偏差不一致（例如另一端在扩展里遇到裸 LF 就结束这一行，而 nginx 在扩展里遇到 LF 直接拒绝）。这类配对就是偏差层上的查询要找的东西。
+
 ## 落地顺序
 
-第 1、2、3 步已经完成（见上一节）。接下来扩到完整 HTTP/1.1，再做 nginx 的精化证明，最后才是 H2/H3。
+第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机。接下来是 nginx 的请求行与头部，最后才是 H2/H3。
 
 1. ~~**重构 Profile 为决策点目录**~~，已完成：`LineEnd` 与 `ObsFold` 按位置拆开，12 个决策点，四条主定理照旧封闭。`FieldCtl`（字段值 CTL）还没进目录，等收紧字段值语法时一起加。
 2. ~~**证 `Allowed = ⋃ p ∈ RfcProfile, Sem p`**~~，已完成（接受分支），见上一节。
 3. ~~**把 `stream`、`Agree` 写出来，并把边界唯一性提升到流级别**~~，已完成：`theories/Stream.v`。局部性引理留到偏差进入 schema 之后再证——`req_unique` 已经说明当前片段里没有 RFC 层反例可搜。
 4. ~~**扩到完整 HTTP/1.1**~~：request-target 四种形式、Host 值语法、transfer-parameter 的 quoted-string 均已完成，即 `traceability.md` 已知近似表里的第 1、2、5 条。剩下的近似（拒绝状态码、活性、实现上限、代理、响应方向、字段值 CTL）要么不影响分帧，要么属于后续里程碑。
-5. **nginx 的精化证明**，按上一节的流程从 chunk 状态机开始（它最小，且已知有两条偏差）。
+5. **nginx 的精化证明**：chunk 状态机已完成（函数模型层，见上一节）。接下来是请求行与头部状态机（`ngx_http_parse_request_line`、`ngx_http_parse_header_line`），然后用 VST 证明 C 代码计算这些函数模型。
 6. **H2/H3** 按跨版本分层那一节加入，先 T 层（代理翻译），再 F 层（HPACK/QPACK）。
 
 ## 待确认的选择
