@@ -137,7 +137,8 @@ Definition ser_ok (f : request) : bool :=
   (fst (req_version f) =? 1) && (snd (req_version f) =? 1) &&
   forallb field_ok (req_fields f) && host_ok 1 (req_fields f) &&
   is_nil_list (field_values s_transfer_encoding (req_fields f)) &&
-  is_nil_list (req_trailers f) && cl_ok (req_fields f) (req_body f).
+  is_nil_list (req_trailers f) && cl_ok (req_fields f) (req_body f) &&
+  (negb (bytes_eqb (req_method f) s_CONNECT) || is_nil (req_body f)).
 
 (** ** Round trip *)
 
@@ -198,7 +199,7 @@ Theorem ser_roundtrip f y : ser_ok f = true ->
 Proof.
   destruct f as [m t [maj minor] fs body tr]. unfold ser_ok. simpl.
   intros H. rewrite !andb_true_iff in H.
-  destruct H as [[[[[[[[[Hm Ht] Htg] Hmaj] Hmin] Hfs] Hho] Hte] Htr] Hcl].
+  destruct H as [[[[[[[[[[Hm Ht] Htg] Hmaj] Hmin] Hfs] Hho] Hte] Htr] Hcl] Hcn].
   apply matchb_spec in Hm, Ht. apply Nat.eqb_eq in Hmaj, Hmin. subst maj minor.
   apply is_nil_list_true in Htr. subst tr.
   apply is_nil_list_true in Hte.
@@ -230,7 +231,8 @@ Proof.
   - reflexivity.
   - exact Htg.
   - exact Hho.
-  - exact Hb.
+  - unfold ReqBody. destruct (bytes_eqb m s_CONNECT) eqn:Ec; [|exact Hb].
+    try rewrite Ec in Hcn. simpl in Hcn. destruct body; [|discriminate Hcn]. repeat split; reflexivity.
   - intros Hc. split; [reflexivity|]. destruct (persistent 1 fs); [reflexivity|discriminate].
 Qed.
 
@@ -332,8 +334,18 @@ Lemma fwd_ser_ok ps r :
   matchb method_r (req_method r) = true -> matchb request_target (req_target r) = true ->
   target_ok strict (req_method r) (req_target r) = true ->
   forallb field_ok (fwd_fields ps r) = true -> host_ok 1 (fwd_fields ps r) = true ->
+  (bytes_eqb (req_method r) s_CONNECT = true -> req_body r = []) ->
   ser_ok (fwd ps r) = true.
 Proof.
-  intros Hm Ht Htg Hf Hh. unfold ser_ok, fwd. cbn [req_method req_target req_version req_fields req_body req_trailers fst snd].
-  rewrite Hm, Ht, Htg, Hf, Hh, fwd_no_te, fwd_cl_ok. reflexivity.
+  intros Hm Ht Htg Hf Hh Hc. unfold ser_ok, fwd. cbn [req_method req_target req_version req_fields req_body req_trailers fst snd].
+  rewrite Hm, Ht, Htg, Hf, Hh, fwd_no_te, fwd_cl_ok.
+  destruct (bytes_eqb (req_method r) s_CONNECT); [rewrite Hc by reflexivity|]; reflexivity.
+Qed.
+
+(** The last hypothesis always holds of a received request. *)
+Lemma Req_connect_nobody p x r x' c :
+  Req p x r x' c -> bytes_eqb (req_method r) s_CONNECT = true -> req_body r = [].
+Proof.
+  intros H Hc. inversion H as [x0 m t maj minor fs x1 body tr x0' forced c0 _ _ _ _ Hb _]; subst.
+  cbn [req_method req_body] in *. unfold ReqBody in Hb. rewrite Hc in Hb. apply Hb.
 Qed.

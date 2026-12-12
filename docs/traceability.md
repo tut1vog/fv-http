@@ -63,7 +63,7 @@
 
 ## 已知近似（M1 有意为之，后续收紧）
 
-1. ~~**request-target 与方法的搭配**~~：S1c 已补上。`Spec.target_ok` 把形式和方法绑定（CONNECT 只用且必须用 authority-form，asterisk-form 只配 OPTIONS），http/https 的 absolute-form 要求非空 host（RFC 9110 §4.2.1、§4.2.2），userinfo 由新决策点 `userinfo_ok` 决定（§4.2.4）。原文：四种形式已按 RFC 3986 展开（M3 收紧，原先是 `1*VCHAR`），但没有把形式和方法绑定（RFC 9112 §3.2.3、§3.2.4：authority-form 只用于 CONNECT，asterisk-form 只用于服务器级 OPTIONS）。这只影响接受与否，不影响分帧。
+1. ~~**request-target 与方法的搭配**~~：S1c 已补上。`Spec.target_ok` 把形式和方法绑定（CONNECT 只用且必须用 authority-form，asterisk-form 只配 OPTIONS），http/https 的 absolute-form 要求非空 host（RFC 9110 §4.2.1、§4.2.2），userinfo 由新决策点 `userinfo_ok` 决定（§4.2.4）。原文：四种形式已按 RFC 3986 展开（M3 收紧，原先是 `1*VCHAR`），但没有把形式和方法绑定（RFC 9112 §3.2.3、§3.2.4：authority-form 只用于 CONNECT，asterisk-form 只用于服务器级 OPTIONS）。这只影响接受与否，不影响分帧。 之后补上：CONNECT 请求没有内容（RFC 9110 §9.3.6 "A CONNECT request message does not have content"），`Spec.ReqBody` 让它的 Content-Length 和 Transfer-Encoding 不参与定帧，头部之后的字节都留给隧道或下一个请求（此前 CONNECT 按 CL/TE 读 body，HAProxy profile 线程发现了这个缺口）。
 2. ~~**transfer-parameter** 省略了 quoted-string 分支~~：M3 已补上，`list_elems` 改为引号感知的切分（`Bytes.split_list`）。Content-Length 的 `cl_elems` 仍按逗号直接切分，因为它的文法里没有引号。
 3. ~~**obs-fold** 只允许替换为恰好一个 SP~~：S1b 已收紧。`F_obs_fold` 替换为 `S k` 个 SP，个数由接收方选。字段值因此只确定到「SP 串长度」为止；`SpRun.v` 证明语义读字段值的每一处（trim、NUL 替换、字段值文法、列表切分、TE/CL/Host 文法、coding 名、小写）都与 SP 串长度无关，`spec_complete`、`req_unique`、`stream_comparable` 相应改为在 `req_sim`（SP 串等价）下陈述。可执行层取一个 SP。
 4. ~~**裸 CR** 只建模了「无效」这一支~~：S1a 已加 `bare_cr_*` 决策点，替换为 SP 的一支也在 profile 里。

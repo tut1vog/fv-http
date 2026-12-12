@@ -71,7 +71,7 @@ Qed.
 Lemma ser_ok_host_one f : ser_ok f = true -> length (field_values s_host (req_fields f)) = 1.
 Proof.
   unfold ser_ok. intros H. rewrite !andb_true_iff in H.
-  destruct H as [[[[[[[[[_ _] _] _] _] _] Hho] _] _] _].
+  destruct H as [[[[[[[[[[_ _] _] _] _] _] Hho] _] _] _] _].
   unfold host_ok in Hho. rewrite !andb_true_iff, orb_true_iff in Hho.
   destruct Hho as [[_ [E|E]] _]; apply Nat.eqb_eq in E; [discriminate E|exact E].
 Qed.
