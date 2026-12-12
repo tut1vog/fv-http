@@ -72,35 +72,52 @@ Definition server_ok (q : request) (rs : list response) : bool :=
 Lemma one_ok_rser q r : one_ok q r = true -> rser_ok (req_method q) r = true.
 Proof. unfold one_ok. intros H. rewrite !andb_true_iff in H. tauto. Qed.
 
-Lemma exchange_ser rp eof m rs y :
-  shape_ok rs = true -> forallb (rser_ok m) rs = true ->
-  exists c, Exchange rp eof m (concat (map rser rs) ++ y) rs y c.
+Lemma interim_up_same up st : up || negb (st =? 101) = true -> interim_up up st = interim st.
 Proof.
-  induction rs as [|r rs IH]; [discriminate|]. intros Hs Hok.
-  cbn [forallb] in Hok. apply andb_true_iff in Hok as [Hr Hrs].
+  unfold interim_up. destruct up; simpl; intros H; [apply orb_false_r|].
+  apply negb_true_iff in H. rewrite H. apply orb_false_r.
+Qed.
+
+Lemma exchange_ser rp eof up m rs y :
+  shape_ok rs = true -> forallb (rser_ok m) rs = true ->
+  forallb (fun r => up || negb (rsp_status r =? 101)) rs = true ->
+  exists c, Exchange rp eof up m (concat (map rser rs) ++ y) rs y c.
+Proof.
+  induction rs as [|r rs IH]; [discriminate|]. intros Hs Hok Hu.
+  cbn [forallb] in Hok, Hu. apply andb_true_iff in Hok as [Hr Hrs]. apply andb_true_iff in Hu as [Hu1 Hus].
+  pose proof (interim_up_same _ _ Hu1) as Hi0.
   pose proof (Resp_mono rstrict rp (rprofile_le_strict rp) _ _ _ _ _ _
                 (rser_roundtrip m r eof (concat (map rser rs) ++ y) Hr)) as HR.
   destruct rs as [|r2 rs'].
   - cbn [shape_ok] in Hs. apply negb_true_iff in Hs.
-    eexists. cbn [map concat] in HR |- *. rewrite app_nil_r. apply X_final; [|exact Hs].
+    eexists. cbn [map concat] in HR |- *. rewrite app_nil_r. apply X_final; [|rewrite Hi0; exact Hs].
     exact HR.
   - change (shape_ok (r :: r2 :: rs')) with (interim (rsp_status r) && shape_ok (r2 :: rs')) in Hs.
     apply andb_true_iff in Hs as [Hi Hs].
-    destruct (IH Hs Hrs) as [c Hc]. exists c.
+    destruct (IH Hs Hrs Hus) as [c Hc]. exists c.
     change (concat (map rser (r :: r2 :: rs'))) with (rser r ++ concat (map rser (r2 :: rs'))).
-    rewrite <- app_assoc. eapply X_interim; [exact HR|exact Hi|exact Hc].
+    rewrite <- app_assoc. eapply X_interim; [exact HR|rewrite Hi0; exact Hi|exact Hc].
 Qed.
+
+(** Whether the request offered to switch protocols (RFC 9110 §7.8). *)
+Definition offers_upgrade (q : request) : bool := negb (is_nil_list (elems_lower s_upgrade (req_fields q))).
 
 Theorem server_exchange_roundtrip rp eof q rs y :
   server_ok q rs = true ->
-  exists rs' c, spec_exchange rp eof (req_method q) (concat (map rser rs) ++ y) = Ok (rs', c) y /\
+  exists rs' c, spec_exchange rp eof (offers_upgrade q) (req_method q) (concat (map rser rs) ++ y) = Ok (rs', c) y /\
     Forall2 rsp_sim rs rs'.
 Proof.
   unfold server_ok. intros H. rewrite !andb_true_iff in H. destruct H as [[Hs Hall] _].
   assert (Hok : forallb (rser_ok (req_method q)) rs = true).
   { apply forallb_forall. intros r Hr. apply one_ok_rser. eapply forallb_forall in Hall; eauto. }
-  destruct (exchange_ser rp eof (req_method q) rs y Hs Hok) as [c Hc].
-  exact (exchange_exec_complete rp _ _ _ _ _ _ Hc _ (Nat.lt_succ_diag_r _)).
+  assert (Hu : forallb (fun r => offers_upgrade q || negb (rsp_status r =? 101)) rs = true).
+  { apply forallb_forall. intros r Hr. eapply forallb_forall in Hall; [|exact Hr].
+    unfold one_ok, offers_upgrade in *. rewrite !andb_true_iff in Hall.
+    destruct Hall as [[[[[_ _] H101] _] _] _].
+    destruct (rsp_status r =? 101); [|apply orb_true_r]. simpl in H101.
+    rewrite !andb_true_iff in H101. destruct H101 as [[H1 _] _]. rewrite H1. reflexivity. }
+  destruct (exchange_ser rp eof _ (req_method q) rs y Hs Hok Hu) as [c Hc].
+  exact (exchange_exec_complete rp _ _ _ _ _ _ _ Hc _ (Nat.lt_succ_diag_r _)).
 Qed.
 
 (** ** Consequences of the rules *)
