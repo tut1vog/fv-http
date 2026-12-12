@@ -8,18 +8,18 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 20 | 4 | 5 | 95 | 3 | 6 | 133 |
+| RFC 9112 | 21 | 4 | 4 | 95 | 3 | 6 | 133 |
 | RFC 9110 | 33 | 0 | 0 | 237 | 6 | 136 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 53 | 4 | 5 | 428 | 9 | 143 | 642 |
+| 合计 | 54 | 4 | 4 | 428 | 9 | 143 | 642 |
 
-范围内（不含范围外与实现上限）共 490 条，已形式化 57 条，约 12%。
+范围内（不含范围外与实现上限）共 490 条，已形式化 58 条，约 12%。
 
 ## 按阶段的待做条目
 
 | 阶段 | 条目数 |
 | --- | --- |
-| S1 | 35 |
+| S1 | 34 |
 | S2 | 38 |
 | S3 | 96 |
 | S4 | 60 |
@@ -72,7 +72,7 @@
 | 40 | 5.1 | MUST | 已形式化 | A server MUST reject, with a response status code of 400 (Bad Request), any received request message that contains whitespace between a header field name and colon. |
 | 41 | 5.1 | MUST | 待做（S4） | A proxy MUST remove any such whitespace from a response message before forwarding the message downstream. |
 | 42 | 5.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate a message that includes line folding (i.e., that has any field line value that contains a match to the obs-fold rule) unless the message is intended for packaging within the "message/http" media type. |
-| 43 | 5.2 | MUST | 有意近似（S1 收紧） | A server that receives an obs-fold in a request message that is not within a "message/http" container MUST either reject the message by sending a 400 (Bad Request), preferably with a representation explaining that obsolete line folding is unacceptable, or replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream. |
+| 43 | 5.2 | MUST | 已形式化 | A server that receives an obs-fold in a request message that is not within a "message/http" container MUST either reject the message by sending a 400 (Bad Request), preferably with a representation explaining that obsolete line folding is unacceptable, or replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream. |
 | 44 | 5.2 | MUST | 待做（S4） | A proxy or gateway that receives an obs-fold in a response message that is not within a "message/http" container MUST either discard the message and replace it with a 502 (Bad Gateway) response, preferably with a representation explaining that unacceptable line folding was received, or replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream. |
 | 45 | 5.2 | MUST | 待做（S2） | A user agent that receives an obs-fold in a response message that is not within a "message/http" container MUST replace each received obs-fold with one or more SP octets prior to interpreting the field value. |
 | 46 | 6.1 | MUST | 已形式化 | A recipient MUST be able to parse the chunked transfer coding () because it plays a crucial role in framing messages when the content size is not known in advance. |

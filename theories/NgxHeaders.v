@@ -648,7 +648,7 @@ Lemma fields_first p pos first x fs x' : Fields p pos None first x fs x' ->
 Proof.
   intros H. remember None as cur eqn:Ec.
   destruct H as [cur first x x' o E Hfl | cur first x x1 n r o fs x' E Hn Hfl HF
-                | x x1 b c fs x' _ E Hb _ | first x x1 n r b c fs x' _ E _ _].
+                | x x1 b c fs x' _ E Hb _ | first x x1 n r b c k fs x' _ E _ _].
   - exists [], x'. split; [exact E|left; reflexivity].
   - subst cur. simpl in Hfl. injection Hfl as <-.
     exists (n ++ COLON :: r), x1. split; [exact E|right; left; exists n, r; auto].
@@ -662,7 +662,7 @@ Lemma fields_pending p pos n r first x fs x' x1 :
 Proof.
   intros H E0. remember (Some (n, r)) as cur eqn:Ec.
   destruct H as [cur first x x' o E Hfl | cur first x x2 n' r' o fs x' E Hn Hfl HF
-                | x x2 b c fs x' _ E Hb _ | first x x2 n' r' b c fs x' _ E _ _].
+                | x x2 b c fs x' _ E Hb _ | first x x2 n' r' b c k fs x' _ E _ _].
   - subst cur. simpl in Hfl. destruct (matchb (frule p pos) (fvalue p pos r)); [|discriminate].
     injection Hfl as <-. split; [reflexivity|exists []; reflexivity].
   - rewrite E0 in E. injection E as E. destruct n'; discriminate E.
