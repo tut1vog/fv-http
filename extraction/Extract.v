@@ -2,7 +2,7 @@
     [nat] goes to arbitrary-precision [Z.t] (zarith), so Content-Length and
     chunk sizes cannot overflow. *)
 From Stdlib Require Import Extraction ExtrOcamlBasic ExtrOcamlChar Arith.
-From FvHttp Require Import Spec Exec Response RStream H1Ser RSer.
+From FvHttp Require Import Spec Exec Response RStream H1Ser RSer Proxy.
 
 Extract Inductive nat => "Z.t" ["Z.zero" "Z.succ"]
   "(fun fO fS n -> if Z.sign n <= 0 then fO () else fS (Z.pred n))".
@@ -24,4 +24,4 @@ Extract Inlined Constant Byte.of_nat =>
   "(fun n -> if Z.lt n (Z.of_int 256) then Some (Char.chr (Z.to_int n)) else None)".
 Extraction Language OCaml.
 Set Warnings "-extraction-default-directory".
-Extraction "Http_spec.ml" spec spec_resp ser ser_ok fwd rser rser_ok rfwd spec_exchange rstream strict lenient mkProfile rstrict rlenient mkRProfile.
+Extraction "Http_spec.ml" spec spec_resp ser ser_ok fwd rser rser_ok rfwd proxy_fwd spec_exchange rstream strict lenient mkProfile rstrict rlenient mkRProfile.
