@@ -19,8 +19,9 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Catalogue.v` | 决策点目录 `Point`、`RfcChoice`，与 `Profile` 记录互转 |
 | `theories/Ambiguity.v` | 接受分支的完备性、边界唯一性、拒绝分支的宽松性反例 |
 | `theories/Stream.v` | 一条连接上的请求序列 `stream`、`Agree`，以及跨 profile 的前缀一致性 |
-| `theories/Deviation.v` | 偏差层：chunk 行与 trailer 节的偏差词汇 `ChunkDev`、带偏差的 `XChunked` |
+| `theories/Deviation.v` | 偏差层：chunk 行与 trailer 节的 `ChunkDev`、`XChunked`，字段节的 `HeaderDev`、`XFields` |
 | `theories/NgxChunked.v` | nginx 1.31.10 `ngx_http_parse_chunked` 的函数模型及其精化、偏差必要性、与 RFC 接收方的分帧一致 |
+| `theories/NgxHeaders.v` | nginx 1.31.10 `ngx_http_parse_header_line` 的函数模型及其精化、四条偏差的必要性、与 RFC 接收方的字段节一致 |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
@@ -74,6 +75,15 @@ Theorem trailer_skip_needed : forall lim,
 Theorem nginx_rfc_agree : forall lim p x b r d tr x',
   ngx_chunked lim x = NDone b r -> Chunked p x d tr x' -> bare_lf p PTrailer = false ->
   b = d /\ r = x'.
+
+(* 字段节：nginx 的函数模型恰好是带 nginx 偏差的 XFields *)
+Theorem ngx_headers_refines : forall p x fs r, bare_lf p PFields = true ->
+  ngx_headers x = HDone fs r <-> XFields nginx_hdev p PFields x fs r.
+(* 两边都读完字段节时停在同一个字节，字段只差被忽略的名字和 HTAB *)
+Theorem nginx_fields_agree : forall p x fs x' fsn r,
+  unfold_obs_fold p PFields = false -> consume_ws_lines p = false ->
+  Fields p PFields None true x fs x' -> ngx_headers x = HDone fsn r ->
+  r = x' /\ map (fun f => (fst f, trim (snd f))) fsn = nview fs.
 ```
 
 `req_unique` 的含义：在已形式化的片段里，RFC 没有留下分帧歧义。两个 RFC 内 profile 的分歧一定是「一方接受、一方拒绝」，不会是同一段字节被切成不同的请求。要构造走私，必须用到 RFC 之外的偏差。`stream_comparable` 把这条提升到整条连接：一方的请求序列总是另一方的前缀，提前停止的那一方是安全的。
