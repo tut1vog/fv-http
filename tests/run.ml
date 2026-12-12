@@ -340,6 +340,32 @@ let () =
   Printf.printf "%d/%d forwarding cases passed\n" (List.length forward_cases - !fails) (List.length forward_cases);
   if !fails > 0 then exit 1
 
+let origin_cases = [
+  "OPTIONS", "http://a", "*"; "OPTIONS", "http://a:80?x", "/?x"; "GET", "http://a", "/";
+  "GET", "HTTP://a?x", "/?x"; "GET", "http://a/p?q", "/p?q"; "OPTIONS", "http://a/", "/";
+]
+
+let () =
+  let fails = ref 0 in
+  List.iter (fun (m, t, expected) ->
+      let got = implode (origin_target (explode m) (explode t)) in
+      if got <> expected then begin
+        incr fails; Printf.printf "FAIL origin %s %s: expected %s got %s\n" m t expected got end) origin_cases;
+  let r = { rsp_version = (Z.one, Z.one); rsp_status = Z.of_int 200; rsp_reason = explode "OK";
+            rsp_fields = []; rsp_body = explode "hi"; rsp_trailers = [] } in
+  let m = explode "GET" in
+  let show_c minor =
+    let f = rfwd_client (Z.of_int minor) (explode "p") m r in
+    if rser_ok m f then show_resp (spec_resp rlenient false m (rser f)) else "NOT FORWARDED" in
+  let c10 = show_c 0 and c11 = show_c 1 in
+  let e10 = "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=2;Connection=close] body=\"hi\" tr=[] rest=\"\" close" in
+  let e11 = "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=2] body=\"hi\" tr=[] rest=\"\" keep" in
+  if c10 <> e10 then (incr fails; Printf.printf "FAIL rfwd-client-10: %s\n" c10);
+  if c11 <> e11 then (incr fails; Printf.printf "FAIL rfwd-client-11: %s\n" c11);
+  let n = List.length origin_cases + 2 in
+  Printf.printf "%d/%d last-hop cases passed\n" (n - !fails) n;
+  if !fails > 0 then exit 1
+
 let client_cases = [
   "client-host-matches", "GET http://a/ HTTP/1.1\r\nHost: a\r\n\r\n", true;
   "client-host-mismatch", "GET http://a/ HTTP/1.1\r\nHost: b\r\n\r\n", false;
