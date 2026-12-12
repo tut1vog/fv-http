@@ -201,6 +201,70 @@ let cases = [
     "REJECT 400";
 ]
 
+(* Responses (RFC 9112 §4, §6.3): request method, connection closed after
+   the input?, profile, raw input, expected outcome summary. *)
+let show_conn = function CKeep -> "keep" | CClose -> "close" | CTunnel -> "tunnel"
+
+let show_resp = function
+  | RAccept (r, rest, c) ->
+      let (maj, mn) = r.rsp_version in
+      Printf.sprintf "ACCEPT %d.%d %d %S [%s] body=%S tr=[%s] rest=%S %s"
+        (Z.to_int maj) (Z.to_int mn) (Z.to_int r.rsp_status) (implode r.rsp_reason)
+        (show_fields r.rsp_fields) (implode r.rsp_body) (show_fields r.rsp_trailers)
+        (implode rest) (show_conn c)
+  | RReject -> "REJECT"
+  | RNeedMore -> "MORE"
+
+let resp_cases = [
+  "resp-cl", "GET", false, s, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhiX",
+    "ACCEPT 1.1 200 \"OK\" [Content-Length=2] body=\"hi\" tr=[] rest=\"X\" keep";
+  "resp-empty-reason", "GET", false, s, "HTTP/1.1 204 \r\n\r\nX",
+    "ACCEPT 1.1 204 \"\" [] body=\"\" tr=[] rest=\"X\" keep";
+  "resp-no-second-sp", "GET", false, s, "HTTP/1.1 204\r\n\r\n", "REJECT";
+  "resp-chunked", "GET", false, s,
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n",
+    "ACCEPT 1.1 200 \"OK\" [Transfer-Encoding=chunked] body=\"hi\" tr=[] rest=\"\" keep";
+  "resp-head-ignores-cl", "HEAD", false, s, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nX",
+    "ACCEPT 1.1 200 \"OK\" [Content-Length=5] body=\"\" tr=[] rest=\"X\" keep";
+  "resp-304-ignores-te", "GET", false, s, "HTTP/1.1 304 Not Modified\r\nTransfer-Encoding: chunked\r\n\r\n",
+    "ACCEPT 1.1 304 \"Not Modified\" [Transfer-Encoding=chunked] body=\"\" tr=[] rest=\"\" keep";
+  "resp-100", "GET", false, s, "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\n",
+    "ACCEPT 1.1 100 \"Continue\" [] body=\"\" tr=[] rest=\"HTTP/1.1 200 OK\\r\\n\" keep";
+  "resp-connect-2xx", "CONNECT", false, s, "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nabc",
+    "ACCEPT 1.1 200 \"OK\" [Content-Length=3] body=\"\" tr=[] rest=\"abc\" tunnel";
+  "resp-101", "GET", false, s, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\n\r\nzz",
+    "ACCEPT 1.1 101 \"Switching Protocols\" [Upgrade=x] body=\"\" tr=[] rest=\"zz\" tunnel";
+  "resp-eof-open", "GET", false, s, "HTTP/1.1 200 OK\r\n\r\nabc", "MORE";
+  "resp-eof-closed", "GET", true, s, "HTTP/1.1 200 OK\r\n\r\nabc",
+    "ACCEPT 1.1 200 \"OK\" [] body=\"abc\" tr=[] rest=\"\" close";
+  "resp-te-gzip-closed", "GET", true, s, "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nabc",
+    "ACCEPT 1.1 200 \"OK\" [Transfer-Encoding=gzip] body=\"abc\" tr=[] rest=\"\" close";
+  "resp-cl-short-closed", "GET", true, s, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nab", "REJECT";
+  "resp-cl-short-open", "GET", false, s, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nab", "MORE";
+  "resp-close-field", "GET", false, s, "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
+    "ACCEPT 1.1 200 \"OK\" [Connection=close;Content-Length=0] body=\"\" tr=[] rest=\"\" close";
+  "resp-http10", "GET", false, s, "HTTP/1.0 200 OK\r\nContent-Length: 0\r\n\r\n",
+    "ACCEPT 1.0 200 \"OK\" [Content-Length=0] body=\"\" tr=[] rest=\"\" close";
+  "resp-te-cl-strict", "GET", false, s,
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Length: 3\r\n\r\n0\r\n\r\n", "REJECT";
+  "resp-te-cl-lenient", "GET", false, l,
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Length: 3\r\n\r\n0\r\n\r\n",
+    "ACCEPT 1.1 200 \"OK\" [Transfer-Encoding=chunked;Content-Length=3] body=\"\" tr=[] rest=\"\" close";
+  "resp-http2", "GET", false, s, "HTTP/2.0 200 OK\r\n\r\n", "REJECT";
+  "resp-bad-status", "GET", false, s, "HTTP/1.1 2000 OK\r\n\r\n", "REJECT";
+]
+
+let () =
+  let fails = ref 0 in
+  List.iter (fun (name, m, eof, p, input, expected) ->
+      let got = show_resp (spec_resp p eof (explode m) (explode input)) in
+      if got <> expected then begin
+        incr fails;
+        Printf.printf "FAIL %s\n  expected: %s\n  got:      %s\n" name expected got
+      end) resp_cases;
+  Printf.printf "%d/%d response cases passed\n" (List.length resp_cases - !fails) (List.length resp_cases);
+  if !fails > 0 then exit 1
+
 let () =
   let fails = ref 0 in
   List.iter (fun (name, p, input, expected) ->
