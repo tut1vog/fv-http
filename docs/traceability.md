@@ -111,3 +111,5 @@
 14. **生成侧规则**（RFC 9110 §5.6.7、§6.6.1、§8.8、§13.1.5、§14.3–§14.5、§15.3.7、§15.4.5）：S4b-4 加 `Origin.v`。206 的头部去掉 200 的 Content-Length，由分帧按 206 自身内容的长度重新生成。客户端读取各段的 Content-Range、合并多个 206、生成多个范围的顺序与合并由 S4b-5 的 `Client206.v`、`Sender.v` 补上；把 multipart 正文按 boundary 切成各段属于 MIME（RFC 2046），不在本模型内。
 
 15. **收尾**（RFC 9110 §4.2.3、§5.3、§7.6.1、§9.3.6、§10.1.1、§14.2、§15.3.7.3；RFC 9112 §3.2）：S4b-5 加 `Sender.v`、`Client206.v`。至此 RFC 9112、9110、9111 中范围内的条目没有待做；剩下的 6 条是有意收紧（`docs/rfc-requirements.md` 的「有意近似」），每条都比 RFC 严格。
+
+16. **发送方规则补全**（验证线程审计之后）：`SenderRules.v` 补上审计指出的 15 条。客户端不支持持久连接时每个请求带 close（`client_nonpersistent_close`），发出或收到 close、收到不带 keep-alive 的 HTTP/1.0 响应后不再发请求（`client_may_send`）；服务器端 `serve` 按顺序回答一条连接上的请求，不支持持久连接或决定关闭时最终响应带 close，带 close 的响应之后不再处理任何请求（`serve_nothing_after_close`）；request-target 直连源服务器用 origin-form（证明符合文法），经代理用 absolute-form（`request_target`）；列表不生成空元素（`join_list_elems`），quoted-pair 只用于必须转义的字符（`escape_minimal`、`escape_roundtrip`），Host 放第一个且不改变任何字段的值（`host_first_values`），没有内容且方法不预期内容时不发 Content-Length（`ua_cl`）。
