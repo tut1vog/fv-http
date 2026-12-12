@@ -28,6 +28,8 @@ m_rows = {
  75: T('S3'), 76: F, 77: F, 78: F, 79: F, 80: F, 81: T('S4'), 82: T('S4'), 83: T('S4'), 84: A('S1'),
  85: REG, 86: REG, 87: REG, 88: REG, 89: T('S3'), 90: T('S3'), 91: T('S3'),
  132: X('message/http 媒体类型只在报文被当作内容封装时适用，不涉及连接上的分帧'),
+ # S4c: proxy Host rewrite (Proxy.v).
+ 28: F, 29: F,
  # S4b: the response serializer and forwarding (RSer.v).
  41: F, 44: F, 49: F, 52: F, 53: F, 56: F, 66: F, 69: F,
  # S4a: the request serializer and forwarding (H1Ser.v).
@@ -144,6 +146,8 @@ s_rows = {
  324: F, 325: F, 59: GS('S4'), 60: GS('S4'), 61: GS('S4'), 62: GS('S4'), 63: GS('S4'),
  168: GS('S4'), 323: GS('S4'), 326: T('S4'), 329: GS('S4'),
  8: X('连接与用户身份的关系属于应用语义'), 193: F, 192: GS('S4'), 383: X('客户端重试策略'),
+ # S4c: Max-Forwards (Proxy.v).
+ 89: F, 90: F, 91: F, 92: F, 196: F,
  # S4b: the response serializer and forwarding (RSer.v).
  62: F, 63: F, 94: F, 168: F, 192: F,
  # S4a: forwarding (H1Ser.v).
