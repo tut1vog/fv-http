@@ -230,13 +230,13 @@ Inductive Fields (p : Profile) (pos : Pos) :
     is_sp_htab b = true ->
     Fields p pos None true x1 fs x' ->
     Fields p pos None true x fs x'
-| F_obs_fold first x x1 n r b c fs x' :
-    (* RFC 9112 §5.2: obs-fold = OWS CRLF RWS, replaced by SP.  The RFC
-       allows "one or more SP"; M1 fixes exactly one (see traceability). *)
+| F_obs_fold first x x1 n r b c k fs x' :
+    (* RFC 9112 §5.2: obs-fold = OWS CRLF RWS, replaced by one or more SP
+       ([S k] of them; the number is the recipient's choice). *)
     unfold_obs_fold p pos = true ->
     pline p pos x = LOk (b :: c) x1 ->
     is_sp_htab b = true ->
-    Fields p pos (Some (n, rtrim r ++ [SP] ++ ltrim (b :: c))) false x1 fs x' ->
+    Fields p pos (Some (n, rtrim r ++ repeat SP (S k) ++ ltrim (b :: c))) false x1 fs x' ->
     Fields p pos (Some (n, r)) first x fs x'.
 
 (** ** Request line (RFC 9112 §3) *)

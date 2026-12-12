@@ -20,7 +20,7 @@
     [docs/traceability.md]; one connection, no proxy. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound Complete Main Catalogue Ambiguity.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Main Catalogue Ambiguity.
 Import ListNotations.
 
 (** ** How a connection ends *)
@@ -51,11 +51,12 @@ Definition stream (p : Profile) (x : bytes) : list request * stop :=
 (** ** Boundaries do not depend on the profile *)
 
 (** Two profiles that both accept a prefix of the same input accept the
-    same request and leave the same remainder.  This is
-    [Ambiguity.req_unique] read off the executable layer. *)
+    same request (up to SP runs in field values) and leave the same
+    remainder.  This is [Ambiguity.req_unique] read off the executable
+    layer. *)
 Lemma spec_boundary_unique p q x r1 rest1 c1 r2 rest2 c2 :
   spec p x = OAccept r1 rest1 c1 -> spec q x = OAccept r2 rest2 c2 ->
-  r1 = r2 /\ rest1 = rest2.
+  req_sim r1 r2 /\ rest1 = rest2.
 Proof.
   intros Ep Eq.
   pose proof (spec_sound p x) as Hp. pose proof (spec_sound q x) as Hq.
@@ -63,22 +64,26 @@ Proof.
   eapply req_unique; eassumption.
 Qed.
 
-(** ** Prefix agreement *)
-Definition list_prefix {A} (l1 l2 : list A) : Prop := exists t, l2 = l1 ++ t.
-Definition comparable {A} (l1 l2 : list A) : Prop := list_prefix l1 l2 \/ list_prefix l2 l1.
+(** ** Prefix agreement
+    Requests are compared up to SP runs in field values ([SpRun.req_sim]). *)
+Definition list_prefix (l1 l2 : list request) : Prop :=
+  exists l2a t, l2 = l2a ++ t /\ Forall2 req_sim l1 l2a.
+Definition comparable (l1 l2 : list request) : Prop := list_prefix l1 l2 \/ list_prefix l2 l1.
 
-Lemma list_prefix_nil {A} (l : list A) : list_prefix [] l.
-Proof. exists l. reflexivity. Qed.
+Lemma list_prefix_nil (l : list request) : list_prefix [] l.
+Proof. exists [], l. split; [reflexivity|constructor]. Qed.
 
-Lemma comparable_cons {A} (a : A) l1 l2 : comparable l1 l2 -> comparable (a :: l1) (a :: l2).
+Lemma comparable_cons a b l1 l2 : req_sim a b -> comparable l1 l2 -> comparable (a :: l1) (b :: l2).
 Proof.
-  intros [[t ->]|[t ->]]; [left|right]; exists t; reflexivity.
+  intros Hab [(l2a & t & -> & H)|(l1a & t & -> & H)].
+  - left. exists (b :: l2a), t. split; [reflexivity|constructor; assumption].
+  - right. exists (a :: l1a), t. split; [reflexivity|constructor; [apply req_sim_sym; exact Hab|exact H]].
 Qed.
 
-Lemma comparable_nil_l {A} (l : list A) : comparable [] l.
+Lemma comparable_nil_l (l : list request) : comparable [] l.
 Proof. left. apply list_prefix_nil. Qed.
 
-Lemma comparable_nil_r {A} (l : list A) : comparable l [].
+Lemma comparable_nil_r (l : list request) : comparable l [].
 Proof. right. apply list_prefix_nil. Qed.
 
 (** At the same fuel, the two request sequences are prefix-comparable. *)
@@ -90,16 +95,16 @@ Proof.
   destruct (spec p x) as [r1 rest1 c1|s1|] eqn:Ep;
     destruct (spec q x) as [r2 rest2 c2|s2|] eqn:Eq;
     try apply comparable_nil_l; try apply comparable_nil_r.
-  destruct (spec_boundary_unique p q x r1 rest1 c1 r2 rest2 c2 Ep Eq) as [-> ->].
+  destruct (spec_boundary_unique p q x r1 rest1 c1 r2 rest2 c2 Ep Eq) as [Hs ->].
   destruct c1, c2; simpl.
-  - left. exists []. reflexivity.
+  - left. exists [r2], []. split; [reflexivity|constructor; [exact Hs|constructor]].
   - destruct (stream_fuel q fuel rest2) as [rs s] eqn:Eq2. simpl.
-    left. exists rs. reflexivity.
+    left. exists [r2], rs. split; [reflexivity|constructor; [exact Hs|constructor]].
   - destruct (stream_fuel p fuel rest2) as [rs s] eqn:Ep2. simpl.
-    right. exists rs. reflexivity.
+    right. exists [r1], rs. split; [reflexivity|constructor; [apply req_sim_sym; exact Hs|constructor]].
   - destruct (stream_fuel p fuel rest2) as [rsp sp] eqn:Ep2.
-    destruct (stream_fuel q fuel rest2) as [rsq sq] eqn:Eq2.
-    apply comparable_cons.
+    destruct (stream_fuel q fuel rest2) as [rsq sq0] eqn:Eq2.
+    apply comparable_cons; [exact Hs|].
     specialize (IH rest2). rewrite Ep2, Eq2 in IH. exact IH.
 Qed.
 

@@ -14,7 +14,8 @@
       of [spec_sound]; it is what licenses reading a counterexample found
       over profiles as a statement about the RFC.
     - [req_unique]: for one input, no two profiles accept with different
-      message boundaries.  So inside the formalized fragment the RFC leaves
+      message boundaries, or with requests that differ other than in the
+      length of SP runs inside field values.  So inside the formalized fragment the RFC leaves
       no framing ambiguity at all: every cross-profile divergence is
       accept-versus-reject, never a different split.
     - [allowed_reject_not_complete]: on the reject branch the union is
@@ -24,7 +25,7 @@
       [docs/traceability.md]), so the equality holds on accepts only. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound Complete Prefix Main Catalogue.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix Main Catalogue.
 Import ListNotations.
 
 (** ** Accept branch: [Allowed] is the union of the profiles *)
@@ -47,28 +48,33 @@ Qed.
 (** ** No RFC-level framing ambiguity in the formalized fragment *)
 
 (** For a fixed input, every profile that accepts produces the same request
-    and leaves the same remainder.  Only the close flag may differ, and
-    closing is always permitted (RFC 9112 §9.6). *)
+    and leaves the same remainder.  The request is the same up to the
+    length of SP runs in field values: a recipient that unfolds obs-fold
+    chooses how many SP replace it (RFC 9112 §5.2), and nothing the
+    semantics reads from a value depends on that choice ([SpRun]).  Only the
+    close flag may differ otherwise, and closing is always permitted
+    (RFC 9112 §9.6). *)
 Theorem req_unique p q x r1 rest1 c1 r2 rest2 c2 :
-  Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> r1 = r2 /\ rest1 = rest2.
+  Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> req_sim r1 r2 /\ rest1 = rest2.
 Proof.
   intros H1 H2.
   apply (Req_mono p lenient (profile_le_lenient p)) in H1.
   apply (Req_mono q lenient (profile_le_lenient q)) in H2.
-  destruct (spec_complete lenient _ _ _ _ H1) as [c1' E1].
-  destruct (spec_complete lenient _ _ _ _ H2) as [c2' E2].
-  rewrite E1 in E2. inversion E2; subst. split; reflexivity.
+  destruct (spec_complete lenient _ _ _ _ H1) as (r1' & c1' & E1 & S1).
+  destruct (spec_complete lenient _ _ _ _ H2) as (r2' & c2' & E2 & S2).
+  rewrite E1 in E2. inversion E2; subst. split; [|reflexivity].
+  exact (req_sim_trans _ _ _ S1 (req_sim_sym _ _ S2)).
 Qed.
 
 (** Hence two RFC profiles never disagree about a boundary: on any input,
-    either they agree on the request and on the remainder, or at least one
-    of them does not accept at all.  A framing divergence between two
-    receivers in this fragment therefore requires a deviation; it cannot be
-    obtained from RFC-permitted choices alone. *)
+    either they agree on the request (up to SP runs) and on the remainder,
+    or at least one of them does not accept at all.  A framing divergence
+    between two receivers in this fragment therefore requires a deviation;
+    it cannot be obtained from RFC-permitted choices alone. *)
 Corollary no_rfc_framing_ambiguity p q x :
   RfcProfile p -> RfcProfile q ->
   forall r1 rest1 c1 r2 rest2 c2,
-    Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> r1 = r2 /\ rest1 = rest2.
+    Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> req_sim r1 r2 /\ rest1 = rest2.
 Proof. intros _ _. apply req_unique. Qed.
 
 (** ** Reject branch: the union is strictly smaller than [Allowed] *)
