@@ -287,6 +287,39 @@ let exchange_cases = [
   "xchg-bad-after-100", "GET", false, rs, "HTTP/1.1 100 Continue\r\n\r\nHTTP/9 200\r\n\r\n", "REJECT";
 ]
 
+(* Response streams for a list of outstanding requests (RFC 9112 §9.2). *)
+let show_rstream (xs, st) =
+  let one rs = String.concat "," (List.map (fun r -> string_of_int (Z.to_int r.rsp_status)) rs) in
+  Printf.sprintf "[%s] %s" (String.concat ";" (List.map one xs))
+    (match st with
+     | RSExtra r -> Printf.sprintf "extra=%S" (implode r)
+     | RSClose r -> Printf.sprintf "close=%S" (implode r)
+     | RSTunnel r -> Printf.sprintf "tunnel=%S" (implode r)
+     | RSReject -> "reject"
+     | RSWait -> "wait")
+
+let ok0 = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"
+let rstream_cases = [
+  "rs-two", ["GET"; "HEAD"], false, rs, ok0 ^ "HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\n",
+    "[200;200] extra=\"\"";
+  "rs-extra", ["GET"], false, rs, ok0 ^ ok0, "[200] extra=\"HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\n\\r\\n\"";
+  "rs-close", ["GET"; "GET"], false, rs, "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 0\r\n\r\n" ^ ok0,
+    "[200] close=\"HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\n\\r\\n\"";
+  "rs-interim", ["POST"; "GET"], false, rs, "HTTP/1.1 100 Continue\r\n\r\n" ^ ok0 ^ ok0, "[100,200;200] extra=\"\"";
+  "rs-wait", ["GET"; "GET"], false, rs, ok0, "[200] wait";
+]
+
+let () =
+  let fails = ref 0 in
+  List.iter (fun (name, ms, eof, p, input, expected) ->
+      let got = show_rstream (rstream p eof (List.map explode ms) (explode input)) in
+      if got <> expected then begin
+        incr fails;
+        Printf.printf "FAIL %s\n  expected: %s\n  got:      %s\n" name expected got
+      end) rstream_cases;
+  Printf.printf "%d/%d response-stream cases passed\n" (List.length rstream_cases - !fails) (List.length rstream_cases);
+  if !fails > 0 then exit 1
+
 let () =
   let fails = ref 0 in
   List.iter (fun (name, m, eof, p, input, expected) ->
