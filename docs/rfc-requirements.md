@@ -8,12 +8,12 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 49 | 8 | 2 | 46 | 3 | 25 | 133 |
-| RFC 9110 | 44 | 4 | 0 | 196 | 7 | 161 | 412 |
+| RFC 9112 | 64 | 8 | 2 | 31 | 3 | 25 | 133 |
+| RFC 9110 | 49 | 4 | 0 | 191 | 7 | 161 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 93 | 12 | 2 | 338 | 10 | 187 | 642 |
+| 合计 | 113 | 12 | 2 | 318 | 10 | 187 | 642 |
 
-范围内（不含范围外与实现上限）共 445 条，已形式化 105 条，约 24%。
+范围内（不含范围外与实现上限）共 445 条，已形式化 125 条，约 28%。
 
 ## 按阶段的待做条目
 
@@ -22,7 +22,7 @@
 | S1 | 1 |
 | S2 | 0 |
 | S3 | 2 |
-| S4 | 128 |
+| S4 | 108 |
 | S4b | 209 |
 
 ## RFC 9112
@@ -34,13 +34,13 @@
 | 2 | 2.2 | MAY | 已形式化 | Although the line terminator for the start-line and fields is the sequence CRLF, a recipient MAY recognize a single LF as a line terminator and ignore any preceding CR. |
 | 3 | 2.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate a bare CR (a CR character not immediately followed by LF) within any protocol elements other than the content. |
 | 4 | 2.2 | MUST | 已形式化 | A recipient of such a bare CR MUST consider that element to be invalid or replace each bare CR with SP before processing the element or forwarding the message. |
-| 5 | 2.2 | MUST NOT | 生成侧（S4 发送方模型） | An HTTP/1.1 user agent MUST NOT preface or follow a request with an extra CRLF. |
-| 6 | 2.2 | MUST | 生成侧（S4 发送方模型） | If terminating the request message body with a line-ending is desired, then the user agent MUST count the terminating CRLF octets as part of the message body length. |
+| 5 | 2.2 | MUST NOT | 已形式化 | An HTTP/1.1 user agent MUST NOT preface or follow a request with an extra CRLF. |
+| 6 | 2.2 | MUST | 已形式化 | If terminating the request message body with a line-ending is desired, then the user agent MUST count the terminating CRLF octets as part of the message body length. |
 | 7 | 2.2 | SHOULD | 已形式化 | In the interest of robustness, a server that is expecting to receive and parse a request-line SHOULD ignore at least one empty line (CRLF) received prior to the request-line. |
 | 8 | 2.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT send whitespace between the start-line and the first header field. |
 | 9 | 2.2 | MUST | 已形式化 | A recipient that receives whitespace between the start-line and the first header field MUST either reject the message as invalid or consume each whitespace-preceded line without further processing of it (i.e., ignore the entire line, along with any subsequent lines preceded by whitespace, until a properly formed header field is received or the header section is terminated). |
 | 10 | 2.2 | SHOULD | 已形式化 | When a server listening only for HTTP request messages, or processing what appears from the start-line to be an HTTP request message, receives a sequence of octets that does not match the HTTP-message grammar aside from the robustness exceptions listed above, the server SHOULD respond with a 400 (Bad Request) response and close the connection. |
-| 11 | 2.3 | MUST | 待做（S4） | Intermediaries that process HTTP messages (i.e., all intermediaries other than those acting as tunnels) MUST send their own HTTP-version in forwarded messages, unless it is purposefully downgraded as a workaround for an upstream issue. |
+| 11 | 2.3 | MUST | 已形式化 | Intermediaries that process HTTP messages (i.e., all intermediaries other than those acting as tunnels) MUST send their own HTTP-version in forwarded messages, unless it is purposefully downgraded as a workaround for an upstream issue. |
 | 12 | 2.3 | MAY | 生成侧（S4 发送方模型） | A server MAY send an HTTP/1.0 response to an HTTP/1.1 request if it is known or suspected that the client incorrectly implements the HTTP specification and is incapable of correctly processing later version responses, such as when a client fails to parse the version number correctly or when an intermediary is known to blindly forward the HTTP-version even when it doesn't conform to the given minor version of the protocol. |
 | 13 | 2.3 | SHOULD NOT | 生成侧（S4 发送方模型） | Such protocol downgrades SHOULD NOT be performed unless triggered by specific client attributes, such as when one or more of the request header fields (e.g., User-Agent) uniquely match the values sent by a client known to be in error. |
 | 14 | 3 | MAY | 已形式化 | Although the request-line grammar rule requires that each of the component elements be separated by a single SP octet, recipients MAY instead parse on whitespace-delimited word boundaries and, aside from the CRLF terminator, treat any form of whitespace as the SP separator while ignoring preceding or trailing whitespace; such whitespace includes one or more of the following octets: |
@@ -49,14 +49,14 @@
 | 17 | 3 | RECOMMENDED | 实现上限（profile 上限字段） | It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets. |
 | 18 | 3.2 | SHOULD | 已形式化 | Recipients of an invalid request-line SHOULD respond with either a 400 (Bad Request) error or a 301 (Moved Permanently) redirect with the request-target properly encoded. |
 | 19 | 3.2 | SHOULD NOT | 已形式化 | A recipient SHOULD NOT attempt to autocorrect and then process the request without a redirect, since the invalid request-line might be deliberately crafted to bypass security filters along the request chain. |
-| 20 | 3.2 | MUST | 生成侧（S4 发送方模型） | A client MUST send a Host header field () in all HTTP/1.1 request messages. |
+| 20 | 3.2 | MUST | 已形式化 | A client MUST send a Host header field () in all HTTP/1.1 request messages. |
 | 21 | 3.2 | MUST | 生成侧（S4 发送方模型） | If the target URI includes an authority component, then a client MUST send a field value for Host that is identical to that authority component, excluding any userinfo subcomponent and its "@" delimiter (). |
 | 22 | 3.2 | MUST | 生成侧（S4 发送方模型） | If the authority component is missing or undefined for the target URI, then a client MUST send a Host header field with an empty field value. |
 | 23 | 3.2 | MUST | 已形式化 | A server MUST respond with a 400 (Bad Request) status code to any HTTP/1.1 request message that lacks a Host header field and to any request message that contains more than one Host header field line or a Host header field with an invalid field value. |
 | 24 | 3.2.1 | MUST | 生成侧（由严格文法体现） | When making a request directly to an origin server, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send only the absolute path and query components of the target URI as the request-target. |
 | 25 | 3.2.1 | MUST | 生成侧（由严格文法体现） | If the target URI's path component is empty, the client MUST send "/" as the path within the origin-form of request-target. |
 | 26 | 3.2.2 | MUST | 生成侧（由严格文法体现） | When making a request to a proxy, other than a CONNECT or server-wide OPTIONS request (as detailed below), a client MUST send the target URI in absolute-form as the request-target. |
-| 27 | 3.2.2 | MUST | 生成侧（S4 发送方模型） | A client MUST send a Host header field in an HTTP/1.1 request even if the request-target is in the absolute-form, since this allows the Host information to be forwarded through ancient HTTP/1.0 proxies that might not have implemented Host. |
+| 27 | 3.2.2 | MUST | 已形式化 | A client MUST send a Host header field in an HTTP/1.1 request even if the request-target is in the absolute-form, since this allows the Host information to be forwarded through ancient HTTP/1.0 proxies that might not have implemented Host. |
 | 28 | 3.2.2 | MUST | 待做（S4） | When a proxy receives a request with an absolute-form of request-target, the proxy MUST ignore the received Host header field (if any) and instead replace it with the host information of the request-target. |
 | 29 | 3.2.2 | MUST | 待做（S4） | A proxy that forwards such a request MUST generate a new Host field value based on the received request-target rather than forward the received Host field value. |
 | 30 | 3.2.2 | MUST | 已形式化 | When an origin server receives a request with an absolute-form of request-target, the origin server MUST ignore the received Host header field (if any) and instead use the host information of the request-target. |
@@ -76,22 +76,22 @@
 | 44 | 5.2 | MUST | 待做（S4） | A proxy or gateway that receives an obs-fold in a response message that is not within a "message/http" container MUST either discard the message and replace it with a 502 (Bad Gateway) response, preferably with a representation explaining that unacceptable line folding was received, or replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream. |
 | 45 | 5.2 | MUST | 已形式化 | A user agent that receives an obs-fold in a response message that is not within a "message/http" container MUST replace each received obs-fold with one or more SP octets prior to interpreting the field value. |
 | 46 | 6.1 | MUST | 已形式化 | A recipient MUST be able to parse the chunked transfer coding () because it plays a crucial role in framing messages when the content size is not known in advance. |
-| 47 | 6.1 | MUST NOT | 生成侧（S4 发送方模型） | A sender MUST NOT apply the chunked transfer coding more than once to a message body (i.e., chunking an already chunked message is not allowed). |
+| 47 | 6.1 | MUST NOT | 已形式化 | A sender MUST NOT apply the chunked transfer coding more than once to a message body (i.e., chunking an already chunked message is not allowed). |
 | 48 | 6.1 | MUST | 生成侧（S4 发送方模型） | If any transfer coding other than chunked is applied to a request's content, the sender MUST apply chunked as the final transfer coding to ensure that the message is properly framed. |
 | 49 | 6.1 | MUST | 生成侧（S4 发送方模型） | If any transfer coding other than chunked is applied to a response's content, the sender MUST either apply chunked as the final transfer coding or terminate the message by closing the connection. |
-| 50 | 6.1 | MAY | 待做（S4） | Any recipient along the request/response chain MAY decode the received transfer coding(s) or apply additional transfer coding(s) to the message body, assuming that corresponding changes are made to the Transfer-Encoding field value. |
+| 50 | 6.1 | MAY | 已形式化 | Any recipient along the request/response chain MAY decode the received transfer coding(s) or apply additional transfer coding(s) to the message body, assuming that corresponding changes are made to the Transfer-Encoding field value. |
 | 51 | 6.1 | MAY | 已形式化 | Transfer-Encoding MAY be sent in a response to a HEAD request or in a 304 (Not Modified) response () to a GET request, neither of which includes a message body, to indicate that the origin server would have applied a transfer coding to the message body if the request had been an unconditional GET. |
 | 52 | 6.1 | MUST NOT | 生成侧（S4 发送方模型） | A server MUST NOT send a Transfer-Encoding header field in any response with a status code of 1xx (Informational) or 204 (No Content). |
 | 53 | 6.1 | MUST NOT | 生成侧（S4 发送方模型） | A server MUST NOT send a Transfer-Encoding header field in any 2xx (Successful) response to a CONNECT request (). |
 | 54 | 6.1 | SHOULD | 已形式化 | A server that receives a request message with a transfer coding it does not understand SHOULD respond with 501 (Not Implemented). |
-| 55 | 6.1 | MUST NOT | 生成侧（S4 发送方模型） | A client MUST NOT send a request containing Transfer-Encoding unless it knows the server will handle HTTP/1.1 requests (or later minor revisions); such knowledge might be in the form of specific user configuration or by remembering the version of a prior received response. |
+| 55 | 6.1 | MUST NOT | 已形式化 | A client MUST NOT send a request containing Transfer-Encoding unless it knows the server will handle HTTP/1.1 requests (or later minor revisions); such knowledge might be in the form of specific user configuration or by remembering the version of a prior received response. |
 | 56 | 6.1 | MUST NOT | 生成侧（S4 发送方模型） | A server MUST NOT send a response containing Transfer-Encoding unless the corresponding request indicates HTTP/1.1 (or later minor revisions). |
 | 57 | 6.1 | MAY | 已形式化 | A server MAY reject a request that contains both Content-Length and Transfer-Encoding or process such a request in accordance with the Transfer-Encoding alone. |
 | 58 | 6.1 | MUST | 已形式化 | Regardless, the server MUST close the connection after responding to such a request to avoid the potential attacks. |
 | 59 | 6.1 | MUST | 已形式化 | A server or client that receives an HTTP/1.0 message containing a Transfer-Encoding header field MUST treat the message as if the framing is faulty, even if a Content-Length is present, and close the connection after processing the message. |
 | 60 | 6.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT send a Content-Length header field in any message that contains a Transfer-Encoding header field. |
 | 61 | 6.3 | MUST | 已形式化 | A client MUST ignore any Content-Length or Transfer-Encoding header fields received in such a message. |
-| 62 | 6.3 | MUST | 待做（S4） | An intermediary that chooses to forward the message MUST first remove the received Content-Length field and process the Transfer-Encoding (as described below) prior to forwarding the message downstream. |
+| 62 | 6.3 | MUST | 已形式化 | An intermediary that chooses to forward the message MUST first remove the received Content-Length field and process the Transfer-Encoding (as described below) prior to forwarding the message downstream. |
 | 63 | 6.3 | MUST | 已形式化 | If a Transfer-Encoding header field is present in a request and the chunked transfer coding is not the final encoding, the message body length cannot be determined reliably; the server MUST respond with the 400 (Bad Request) status code and then close the connection. |
 | 64 | 6.3 | MUST | 已形式化 | If a message is received without Transfer-Encoding and with an invalid Content-Length header field, then the message framing is invalid and the recipient MUST treat it as an unrecoverable error, unless the field value can be successfully parsed as a comma-separated list (), all values in the list are valid, and all values in the list are the same (in which case, the message is processed with that single value used as the Content-Length field value). |
 | 65 | 6.3 | MUST | 有意近似（S3 收紧） | If the unrecoverable error is in a request message, the server MUST respond with a 400 (Bad Request) status code and then close the connection. |
@@ -100,9 +100,9 @@
 | 68 | 6.3 | MUST | 已形式化 | If the sender closes the connection or the recipient times out before the indicated number of octets are received, the recipient MUST consider the message to be incomplete and close the connection. |
 | 69 | 6.3 | SHOULD | 生成侧（S4 发送方模型） | Since there is no way to distinguish a successfully completed, close-delimited response message from a partially received message interrupted by network failure, a server SHOULD generate encoding or length-delimited messages whenever possible. |
 | 70 | 6.3 | MAY | 已形式化 | A server MAY reject a request that contains a message body but not a Content-Length by responding with 411 (Length Required). |
-| 71 | 6.3 | SHOULD | 生成侧（S4 发送方模型） | Unless a transfer coding other than chunked has been applied, a client that sends a request containing a message body SHOULD use a valid Content-Length header field if the message body length is known in advance, rather than the chunked transfer coding, since some existing services respond to chunked with a 411 (Length Required) status code even though they understand the chunked transfer coding. |
-| 72 | 6.3 | MUST | 生成侧（S4 发送方模型） | A user agent that sends a request that contains a message body MUST send either a valid Content-Length header field or use the chunked transfer coding. |
-| 73 | 6.3 | MUST NOT | 生成侧（S4 发送方模型） | A client MUST NOT use the chunked transfer coding unless it knows the server will handle HTTP/1.1 (or later) requests; such knowledge can be in the form of specific user configuration or by remembering the version of a prior received response. |
+| 71 | 6.3 | SHOULD | 已形式化 | Unless a transfer coding other than chunked has been applied, a client that sends a request containing a message body SHOULD use a valid Content-Length header field if the message body length is known in advance, rather than the chunked transfer coding, since some existing services respond to chunked with a 411 (Length Required) status code even though they understand the chunked transfer coding. |
+| 72 | 6.3 | MUST | 已形式化 | A user agent that sends a request that contains a message body MUST send either a valid Content-Length header field or use the chunked transfer coding. |
+| 73 | 6.3 | MUST NOT | 已形式化 | A client MUST NOT use the chunked transfer coding unless it knows the server will handle HTTP/1.1 (or later) requests; such knowledge can be in the form of specific user configuration or by remembering the version of a prior received response. |
 | 74 | 6.3 | MAY | 已形式化 | If the final response to the last request on a connection has been completely received and there remains additional data to read, a user agent MAY discard the remaining data or attempt to determine if that data belongs as part of the prior message body, which might be the case if the prior message's Content-Length value is incorrect. |
 | 75 | 6.3 | MUST NOT | 已形式化 | A client MUST NOT process, cache, or forward such extra data as a separate response, since such behavior would be vulnerable to cache poisoning. |
 | 76 | 7.1 | OPTIONAL | 已形式化 | The chunked transfer coding wraps content in order to transfer it as a series of chunks, each with its own size indicator, followed by an OPTIONAL trailer section containing trailer fields. |
@@ -110,9 +110,9 @@
 | 78 | 7.1 | MUST | 已形式化 | Therefore, recipients MUST anticipate potentially large hexadecimal numerals and prevent parsing errors due to integer conversion overflows or precision loss due to integer representation. |
 | 79 | 7.1 | SHOULD | 已形式化 | Their presence SHOULD be treated as an error. |
 | 80 | 7.1.1 | MUST | 已形式化 | A recipient MUST ignore unrecognized chunk extensions. |
-| 81 | 7.1.2 | MAY | 待做（S4） | A recipient that removes the chunked coding from a message MAY selectively retain or discard the received trailer fields. |
-| 82 | 7.1.2 | MUST | 待做（S4） | A recipient that retains a received trailer field MUST either store/forward the trailer field separately from the received header fields or merge the received trailer field into the header section. |
-| 83 | 7.1.2 | MUST NOT | 待做（S4） | A recipient MUST NOT merge a received trailer field into the header section unless its corresponding header field definition explicitly permits and instructs how the trailer field value can be safely merged. |
+| 81 | 7.1.2 | MAY | 已形式化 | A recipient that removes the chunked coding from a message MAY selectively retain or discard the received trailer fields. |
+| 82 | 7.1.2 | MUST | 已形式化 | A recipient that retains a received trailer field MUST either store/forward the trailer field separately from the received header fields or merge the received trailer field into the header section. |
+| 83 | 7.1.2 | MUST NOT | 已形式化 | A recipient MUST NOT merge a received trailer field into the header section unless its corresponding header field definition explicitly permits and instructs how the trailer field value can be safely merged. |
 | 84 | 7.2 | SHOULD | 有意近似（S1 收紧） | The presence of parameters with any of these compression codings SHOULD be treated as an error. |
 | 85 | 7.3 | MUST | 范围外：注册表与编辑性条款 | Registrations MUST include the following fields: |
 | 86 | 7.3 | MUST NOT | 范围外：注册表与编辑性条款 | Names of transfer codings MUST NOT overlap with names of content codings () unless the encoding transformation is identical, as is the case for the compression codings defined in . |
@@ -227,13 +227,13 @@
 | 57 | 5.6.7 | MUST | 待做（S4b） | Recipients of a timestamp value in rfc850-date format, which uses a two-digit year, MUST interpret a timestamp that appears to be more than 50 years in the future as representing the most recent year in the past that had the same last two digits. |
 | 58 | 6 | MUST | 已形式化 | However, a client MUST retain knowledge of the request when parsing, interpreting, or caching a corresponding response. |
 | 59 | 6.2 | SHOULD | 生成侧（S4 发送方模型） | A client SHOULD send a request version equal to the highest version to which the client is conformant and whose major version is no higher than the highest version supported by the server, if this is known. |
-| 60 | 6.2 | MUST NOT | 生成侧（S4 发送方模型） | A client MUST NOT send a version to which it is not conformant. |
+| 60 | 6.2 | MUST NOT | 已形式化 | A client MUST NOT send a version to which it is not conformant. |
 | 61 | 6.2 | MAY | 生成侧（S4 发送方模型） | A client MAY send a lower request version if it is known that the server incorrectly implements the HTTP specification, but only after the client has attempted at least one normal request and determined from the response status code or header fields (e.g., Server) that the server improperly handles higher request versions. |
 | 62 | 6.2 | SHOULD | 生成侧（S4 发送方模型） | A server SHOULD send a response version equal to the highest version to which the server is conformant that has a major version less than or equal to the one received in the request. |
 | 63 | 6.2 | MUST NOT | 生成侧（S4 发送方模型） | A server MUST NOT send a version to which it is not conformant. |
 | 64 | 6.2 | SHOULD | 已形式化 | A recipient that receives a message with a major version number that it implements and a minor version number higher than what it implements SHOULD process the message as if it were in the highest minor version within that major version to which the recipient is conformant. |
 | 65 | 6.5.1 | MUST NOT | 待做（S4） | A sender MUST NOT generate a trailer field unless the sender knows the corresponding header field name's definition permits the field to be sent in trailers. |
-| 66 | 6.5.1 | MUST NOT | 待做（S4） | A recipient MUST NOT merge a trailer field into a header section unless the recipient understands the corresponding header field definition and that definition explicitly permits and defines how trailer field values can be safely merged. |
+| 66 | 6.5.1 | MUST NOT | 已形式化 | A recipient MUST NOT merge a trailer field into a header section unless the recipient understands the corresponding header field definition and that definition explicitly permits and defines how trailer field values can be safely merged. |
 | 67 | 6.5.1 | SHOULD NOT | 待做（S4） | Because of the potential for trailer fields to be discarded in transit, a server SHOULD NOT generate trailer fields that it believes are necessary for the user agent to receive. |
 | 68 | 6.5.2 | MUST | 待做（S4） | Trailer fields that might be generated more than once during a message MUST be defined as a list-based field even if each member value is only processed once per field line received. |
 | 69 | 6.5.2 | MAY | 待做（S4） | At the end of a message, a recipient MAY treat the set of received trailer fields as a data structure of name/value pairs, similar to (but separate from) the header fields. |
@@ -250,7 +250,7 @@
 | 80 | 7.4 | MUST | 范围外：421 只是路由层的拒绝方式，不改变分帧 | Unless the connection is from a trusted gateway, an origin server MUST reject a request if any scheme-specific requirements for the target URI are not met. |
 | 81 | 7.4 | MUST | 范围外：421 只是路由层的拒绝方式，不改变分帧 | In particular, a request for an "https" resource MUST be rejected unless it has been received over a connection that has been secured via a certificate valid for that target URI's origin, as defined by . |
 | 82 | 7.5 | SHOULD | 待做（S4） | A client that receives a response while it is still sending the associated request SHOULD continue sending that request unless it receives an explicit indication to the contrary (see, e.g., and ). |
-| 83 | 7.6 | MUST | 待做（S4） | An intermediary not acting as a tunnel MUST implement the Connection header field, as specified in , and exclude fields from being forwarded that are only intended for the incoming connection. |
+| 83 | 7.6 | MUST | 已形式化 | An intermediary not acting as a tunnel MUST implement the Connection header field, as specified in , and exclude fields from being forwarded that are only intended for the incoming connection. |
 | 84 | 7.6 | MUST NOT | 待做（S4） | An intermediary MUST NOT forward a message to itself unless it is protected from an infinite request loop. |
 | 85 | 7.6.1 | MUST | 待做（S4） | When a field aside from Connection is used to supply control information for or about the current connection, the sender MUST list the corresponding field name within the Connection header field. |
 | 86 | 7.6.1 | MUST | 待做（S4） | Intermediaries MUST parse a received Connection header field before a message is forwarded and, for each connection-option in this field, remove any header or trailer field(s) from the message with the same name as the connection-option, and then remove the Connection header field itself (or replace it with the intermediary's own control options for the forwarded message). |
@@ -260,9 +260,9 @@
 | 90 | 7.6.2 | MUST NOT | 待做（S4） | If the received value is zero (0), the intermediary MUST NOT forward the request; instead, the intermediary MUST respond as the final recipient. |
 | 91 | 7.6.2 | MUST | 待做（S4） | If the received Max-Forwards value is greater than zero, the intermediary MUST generate an updated Max-Forwards field in the forwarded message with a field value that is the lesser of a) the received value decremented by one (1) or b) the recipient's maximum supported value for Max-Forwards. |
 | 92 | 7.6.2 | MAY | 待做（S4） | A recipient MAY ignore a Max-Forwards header field received with any other request methods. |
-| 93 | 7.6.3 | MUST | 待做（S4） | A proxy MUST send an appropriate Via header field, as described below, in each message that it forwards. |
+| 93 | 7.6.3 | MUST | 已形式化 | A proxy MUST send an appropriate Via header field, as described below, in each message that it forwards. |
 | 94 | 7.6.3 | MUST | 待做（S4） | An HTTP-to-HTTP gateway MUST send an appropriate Via header field in each inbound request message and MAY send a Via header field in forwarded response messages. |
-| 95 | 7.6.3 | MAY | 待做（S4） | However, if the real host is considered to be sensitive information, a sender MAY replace it with a pseudonym. |
+| 95 | 7.6.3 | MAY | 已形式化 | However, if the real host is considered to be sensitive information, a sender MAY replace it with a pseudonym. |
 | 96 | 7.6.3 | MAY | 待做（S4） | If a port is not provided, a recipient MAY interpret that as meaning it was received on the default port, if any, for the received-protocol. |
 | 97 | 7.6.3 | MAY | 待做（S4） | A sender MAY generate comments to identify the software of each recipient, analogous to the User-Agent and Server header fields. |
 | 98 | 7.6.3 | MAY | 待做（S4） | However, comments in Via are optional, and a recipient MAY remove them prior to forwarding the message. |
