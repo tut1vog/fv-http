@@ -43,7 +43,7 @@ def cause(kind, x):
             if t.startswith(b':'): return 'CONNECT target with an empty host (spec too wide, optional: V13)'
             if port.isdigit() and not 0 < int(port) <= 65535: return 'CONNECT port 0 or > 65535 (spec too wide: V2)'
         if any(h.startswith(b':') for h in hosts):
-            return 'Host with an empty uri-host and a port (RFC 9112 §3.3 lets a server reject; Allowed does not: V5)'
+            return 'Host with an empty uri-host and a port (RFC 9112 §3.3 lets a server reject; Allowed permits it since #52): in range'
     if kind == 'lean-wider':
         if (t == b'*' and m != b'OPTIONS') or (m != b'CONNECT' and not t.startswith(b'/') and b'://' not in t and t != b'*'):
             return 'authority-/asterisk-form with another method (implementation deviation: no form/method binding)'
