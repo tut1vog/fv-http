@@ -82,14 +82,31 @@ Record Profile := mkProfile {
     (** RFC 9112 §7: "The chunked coding does not define any parameters.
         Their presence SHOULD be treated as an error."  Accepting
         "chunked;a=b" as chunked is the other choice. *)
+  ws_colon : bool;
+    (** RFC 9112 §5.1: whitespace between a field name and the colon.  A
+        server MUST reject such a request with 400, so a request parser
+        never takes this choice ([lenient_req]); "A proxy MUST remove any
+        such whitespace from a response message before forwarding", so a
+        response parser may read [Name : v] as [Name: v]. *)
 }.
 
 Definition strict : Profile :=
   mkProfile false false false false false false false false false false false false
-            false false false false false false false false false false.
+            false false false false false false false false false false false.
 Definition lenient : Profile :=
   mkProfile true true true true true true true true true true true true
-            true true true true true true true true true true.
+            true true true true true true true true true true true.
+
+(** The most lenient request parser: everything but whitespace before a
+    field colon, which RFC 9112 §5.1 requires a server to reject. *)
+Definition lenient_req : Profile :=
+  mkProfile true true true true true true true true true true true true
+            true true true true true true true true true true false.
+
+(** Whitespace before the colon is never accepted in a start-line
+    position (there are no fields there). *)
+Definition ws_colon_at (p : Profile) (pos : Pos) : bool :=
+  match pos with PStart => false | _ => ws_colon p end.
 
 (** The per-position views used by the relations below. *)
 Definition bare_lf (p : Profile) (pos : Pos) : bool :=
@@ -149,7 +166,8 @@ Definition profile_le (p q : Profile) : Prop :=
   (ctl_fields p = true -> ctl_fields q = true) /\
   (ctl_trailer p = true -> ctl_trailer q = true) /\
   (userinfo_ok p = true -> userinfo_ok q = true) /\
-  (chunked_params p = true -> chunked_params q = true).
+  (chunked_params p = true -> chunked_params q = true) /\
+  (ws_colon p = true -> ws_colon q = true).
 
 (** ** Messages *)
 Definition field := (bytes * bytes)%type.
@@ -229,6 +247,14 @@ Inductive Fields (p : Profile) (pos : Pos) :
 | F_field cur first x x1 n r o fs x' :
     pline p pos x = LOk (n ++ COLON :: r) x1 ->
     matches field_name n ->
+    flush p pos cur = Some o ->
+    Fields p pos (Some (n, r)) false x1 fs x' ->
+    Fields p pos cur first x (o ++ fs) x'
+| F_field_ws cur first x x1 n w r o fs x' :
+    (* RFC 9112 §5.1: whitespace before the colon, removed ([ws_colon]) *)
+    ws_colon_at p pos = true ->
+    pline p pos x = LOk (n ++ w ++ COLON :: r) x1 ->
+    matches field_name n -> w <> [] -> forallb is_sp_htab w = true ->
     flush p pos cur = Some o ->
     Fields p pos (Some (n, r)) false x1 fs x' ->
     Fields p pos cur first x (o ++ fs) x'
@@ -511,7 +537,7 @@ Definition BadRequestLine (x : bytes) : Prop :=
 (** ** The RFC-level relation *)
 Definition Allowed (x : bytes) (o : outcome) : Prop :=
   match o with
-  | OAccept r rest close => Req lenient x r rest close
+  | OAccept r rest close => Req lenient_req x r rest close
   | OReject status =>
       (400 <= status <= 599 /\
        ~ exists y r rest close, Req strict (x ++ y) r rest close)

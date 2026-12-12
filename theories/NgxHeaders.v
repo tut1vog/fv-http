@@ -644,15 +644,26 @@ Lemma fields_first p pos first x fs x' : Fields p pos None first x fs x' ->
   exists c x1, pline p pos x = LOk c x1 /\
     (c = [] \/
      (exists n r, c = n ++ COLON :: r /\ matches field_name n /\ Fields p pos (Some (n, r)) false x1 fs x') \/
-     (exists b c', c = b :: c' /\ is_sp_htab b = true)).
+     (exists b c', c = b :: c' /\ is_sp_htab b = true) \/
+     (exists l b r, split_first COLON c = Some (l ++ [b], r) /\ is_sp_htab b = true)).
 Proof.
   intros H. remember None as cur eqn:Ec.
   destruct H as [cur first x x' o E Hfl | cur first x x1 n r o fs x' E Hn Hfl HF
+                | cur first x x1 n w r o fs x' _ E Hn Hw Hwf _ _
                 | x x1 b c fs x' _ E Hb _ | first x x1 n r b c k fs x' _ E _ _].
   - exists [], x'. split; [exact E|left; reflexivity].
   - subst cur. simpl in Hfl. injection Hfl as <-.
     exists (n ++ COLON :: r), x1. split; [exact E|right; left; exists n, r; auto].
-  - exists (b :: c), x1. split; [exact E|right; right; eauto].
+  - exists (n ++ w ++ COLON :: r), x1. split; [exact E|right; right; right].
+    exists (n ++ removelast w), (last w x00), r. split.
+    + rewrite <- app_assoc, <- (app_removelast_last x00 Hw), app_assoc. apply split_first_app.
+      intros Hin. apply in_app_or in Hin as [Hin|Hin].
+      * pose proof (alpha_ok_sound _ _ _ token_not_colon Hn) as Hc.
+        apply (proj1 (Forall_forall _ _) Hc) in Hin. vm_compute in Hin. discriminate Hin.
+      * eapply forallb_forall in Hwf; [|exact Hin]. vm_compute in Hwf. discriminate Hwf.
+    + apply (proj1 (forallb_forall _ _) Hwf). rewrite (app_removelast_last x00 Hw) at 2.
+      apply in_or_app. right. left. reflexivity.
+  - exists (b :: c), x1. split; [exact E|right; right; left; eauto].
   - discriminate Ec.
 Qed.
 
@@ -662,10 +673,12 @@ Lemma fields_pending p pos n r first x fs x' x1 :
 Proof.
   intros H E0. remember (Some (n, r)) as cur eqn:Ec.
   destruct H as [cur first x x' o E Hfl | cur first x x2 n' r' o fs x' E Hn Hfl HF
+                | cur first x x2 n' w r' o fs x' _ E Hn _ _ _ _
                 | x x2 b c fs x' _ E Hb _ | first x x2 n' r' b c k fs x' _ E _ _].
   - subst cur. simpl in Hfl. destruct (matchb (frule p pos) (fvalue p pos r)); [|discriminate].
     injection Hfl as <-. split; [reflexivity|exists []; reflexivity].
   - rewrite E0 in E. injection E as E. destruct n'; discriminate E.
+  - rewrite E0 in E. injection E as E. destruct n', w; discriminate E.
   - discriminate Ec.
   - rewrite E0 in E. discriminate E.
 Qed.
@@ -688,11 +701,13 @@ Proof.
   assert (E0 : pline p PFields w_name = LOk [x61; x40; x62; x3a; SP; x31] [CR; LF])
     by (unfold pline; destruct (bare_lf p PFields), (bare_cr p PFields); reflexivity).
   rewrite E0 in E. injection E as <- <-.
-  destruct Hc as [Hc | [(n & r & Hc & Hn & _) | (b & c' & Hc & Hb)]].
+  destruct Hc as [Hc | [(n & r & Hc & Hn & _) | [(b & c' & Hc & Hb) | (l & b & r & Hs & Hb)]]].
   - discriminate Hc.
   - pose proof (field_name_split _ _ _ Hn Hc) as Hs. vm_compute in Hs. injection Hs as <- <-.
     apply matchb_spec in Hn. vm_compute in Hn. discriminate Hn.
   - injection Hc as <- _. discriminate Hb.
+  - vm_compute in Hs. injection Hs as Hl _. apply (f_equal (fun u => last u x00)) in Hl.
+    rewrite last_last in Hl. subst b. discriminate Hb.
 Qed.
 
 (** "a: \x01": a CTL in a value.  nginx keeps it.  This is not a
@@ -716,7 +731,7 @@ Proof.
     assert (E0 : pline p PFields w_ctl = LOk [x61; x3a; SP; x01] [CR; LF])
       by (unfold pline; destruct (bare_lf p PFields), (bare_cr p PFields); reflexivity).
     rewrite E0 in E. injection E as <- <-.
-    destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | (b & c' & Hc & Hb)]].
+    destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | [(b & c' & Hc & Hb) | (l & b & r & Hs & Hb)]]].
     + discriminate Hc.
     + pose proof (field_name_split _ _ _ Hn Hc) as Hs. vm_compute in Hs. injection Hs as <- <-.
       assert (E1 : pline p PFields [CR; LF] = LOk [] [])
@@ -724,6 +739,8 @@ Proof.
       destruct (fields_pending _ _ _ _ _ _ _ _ _ HF E1) as [M _].
       unfold frule, fvalue in M. rewrite Hct in M. destruct (nul_sp p PFields); vm_compute in M; discriminate M.
     + injection Hc as <- _. discriminate Hb.
+    + vm_compute in Hs. injection Hs as Hl _. apply (f_equal (fun u => last u x00)) in Hl.
+      rewrite last_last in Hl. subst b. discriminate Hb.
 Qed.
 
 (** "a: b" CR CR LF: a field line ending in two CRs.  nginx reads value
@@ -747,7 +764,7 @@ Proof.
     assert (E0 : pline p PFields w_cr = LOk [x61; x3a; SP; x62; CR] [CR; LF])
       by (unfold pline; rewrite Hcr; destruct (bare_lf p PFields); reflexivity).
     rewrite E0 in E. injection E as <- <-.
-    destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | (b & c' & Hc & Hb)]].
+    destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | [(b & c' & Hc & Hb) | (l & b & r & Hs & Hb)]]].
     + discriminate Hc.
     + pose proof (field_name_split _ _ _ Hn Hc) as Hs. vm_compute in Hs. injection Hs as <- <-.
       assert (E1 : pline p PFields [CR; LF] = LOk [] [])
@@ -756,6 +773,8 @@ Proof.
       unfold frule, fvalue in M.
       destruct (ctl_ok p PFields), (nul_sp p PFields); vm_compute in M; discriminate M.
     + injection Hc as <- _. discriminate Hb.
+    + vm_compute in Hs. injection Hs as Hl _. apply (f_equal (fun u => last u x00)) in Hl.
+      rewrite last_last in Hl. subst b. discriminate Hb.
 Qed.
 
 (** "a:" HTAB "b": nginx keeps the HTAB in the value; every RFC profile
@@ -771,7 +790,7 @@ Proof.
   assert (E0 : pline p PFields w_tab = LOk [x61; x3a; HTAB; x62] [CR; LF])
     by (unfold pline; destruct (bare_lf p PFields), (bare_cr p PFields); reflexivity).
   rewrite E0 in E. injection E as <- <-.
-  destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | (b & c' & Hc & Hb)]].
+  destruct Hc as [Hc | [(n & r & Hc & Hn & HF) | [(b & c' & Hc & Hb) | (l & b & r & Hs & Hb)]]].
   - discriminate Hc.
   - pose proof (field_name_split _ _ _ Hn Hc) as Hs. vm_compute in Hs. injection Hs as <- <-.
     assert (E1 : pline p PFields [CR; LF] = LOk [] [])
@@ -780,6 +799,8 @@ Proof.
     intros E2. injection E2 as E2 _. unfold fvalue in E2.
     destruct (nul_sp p PFields); vm_compute in E2; discriminate E2.
   - injection Hc as <- _. discriminate Hb.
+  - vm_compute in Hs. injection Hs as Hl _. apply (f_equal (fun u => last u x00)) in Hl.
+    rewrite last_last in Hl. subst b. discriminate Hb.
 Qed.
 
 (** ** Agreement with RFC receivers
@@ -904,19 +925,19 @@ Qed.
     accepted, NUL not replaced. *)
 Definition ngx_fields_profile : Profile :=
   mkProfile true true true true true true true true true true true true
-            true true true true false true true true true true.
+            true true true true false true true true true true false.
 
 (** When nginx and such an RFC receiver both read a field section, they
     stop at the same byte, and nginx's fields (HTAB trimmed) are the RFC's
     minus the names nginx ignores. *)
 Theorem nginx_fields_agree p x fs x' fsn r :
   unfold_obs_fold p PFields = false -> consume_ws_lines p = false ->
-  bare_cr p PFields = false -> nul_sp p PFields = false ->
+  bare_cr p PFields = false -> nul_sp p PFields = false -> ws_colon p = false ->
   Fields p PFields None true x fs x' -> ngx_headers x = HDone fsn r ->
   r = x' /\ map (fun f => (fst f, trim (snd f))) fsn = nview fs.
 Proof.
-  intros Hu Hc Hcr Hnu HF Hn.
-  apply (xfields_rfc_iff p PFields x fs x' Hu Hc) in HF.
+  intros Hu Hc Hcr Hnu Hw HF Hn.
+  apply (xfields_rfc_iff p PFields x fs x' Hu Hc Hw) in HF.
   destruct (rfc_to_nginx_fields p ngx_fields_profile x fs x' Hcr Hnu eq_refl eq_refl eq_refl HF)
     as (fsn' & HX & Hm).
   apply (ngx_headers_refines ngx_fields_profile x fsn' x' eq_refl eq_refl eq_refl) in HX.

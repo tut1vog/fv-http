@@ -487,7 +487,7 @@ Definition hap_profile : Profile :=
      te_with_cl := false; cl_duplicates := false; te_in_http10 := true; other_codings := false;
      bare_cr_start := false; bare_cr_fields := false; bare_cr_trailer := false; bare_cr_chunk := false;
      nul_sp_fields := false; nul_sp_trailer := false; ctl_fields := false; ctl_trailer := false;
-     userinfo_ok := true; chunked_params := false |}.
+     userinfo_ok := true; chunked_params := false; ws_colon := false |}.
 
 (** ** The line in RFC terms *)
 

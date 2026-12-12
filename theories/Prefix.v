@@ -70,9 +70,12 @@ Section Prefix.
         * destruct (unfold_obs_fold p pos); [apply IH; auto; lia|reflexivity].
         * destruct (first && consume_ws_lines p); [apply IH; auto; lia|reflexivity].
       + destruct (split_first COLON (b :: c)) as [[n0 r]|]; [|reflexivity].
-        destruct (matchb field_name n0); [|reflexivity].
-        destruct (flush p pos cur); [|reflexivity].
-        rewrite extend_map. f_equal. apply IH; [lia|]. eapply settled_map; eauto.
+        destruct (matchb field_name n0).
+        * destruct (flush p pos cur); [|reflexivity].
+          rewrite extend_map. f_equal. apply IH; [lia|]. eapply settled_map; eauto.
+        * destruct (ws_colon_at p pos && ws_name_ok n0); [|reflexivity].
+          destruct (flush p pos cur); [|reflexivity].
+          rewrite extend_map. f_equal. apply IH; [lia|]. eapply settled_map; eauto.
   Qed.
 
   Lemma head_loop_prefix n : forall m x y, n <= m ->

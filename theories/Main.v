@@ -57,10 +57,21 @@ Section Status.
   Qed.
 End Status.
 
-Theorem spec_sound (p : Profile) (x : bytes) : Allowed x (spec p x).
+(** An accepted request is one that [Req p] relates. *)
+Theorem spec_accept (p : Profile) x r rest close :
+  spec p x = OAccept r rest close -> Req p x r rest close.
 Proof.
+  unfold spec. destruct (exec_fuel p (S (length x)) x) as [[r0 c0] rest0| | |] eqn:E; try discriminate.
+  intros H. injection H as <- <- <-. eapply exec_fuel_sound; eauto.
+Qed.
+
+(** A request parser never takes the [ws_colon] choice: RFC 9112 §5.1
+    requires a server to reject whitespace before a field colon. *)
+Theorem spec_sound (p : Profile) (x : bytes) : ws_colon p = false -> Allowed x (spec p x).
+Proof.
+  intros Hw.
   unfold spec. destruct (exec_fuel p (S (length x)) x) as [[r close] rest|s| |] eqn:E; simpl.
-  - eapply Req_mono; [apply profile_le_lenient|]. eapply exec_fuel_sound; eauto.
+  - eapply Req_mono; [apply profile_le_lenient_req, Hw|]. eapply exec_fuel_sound; eauto.
   - left. split.
     + destruct (exec_fuel_status _ _ _ _ E) as [->|[->| ->]]; lia.
     + intros [y [r [rest [close HR]]]].

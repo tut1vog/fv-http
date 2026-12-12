@@ -59,8 +59,7 @@ Lemma spec_boundary_unique p q x r1 rest1 c1 r2 rest2 c2 :
   req_sim r1 r2 /\ rest1 = rest2.
 Proof.
   intros Ep Eq.
-  pose proof (spec_sound p x) as Hp. pose proof (spec_sound q x) as Hq.
-  rewrite Ep in Hp. rewrite Eq in Hq. simpl in Hp, Hq.
+  apply spec_accept in Ep, Eq.
   eapply req_unique; eassumption.
 Qed.
 
@@ -137,7 +136,7 @@ Proof. intros _ _. apply stream_comparable. Qed.
 Lemma spec_consumes p x r rest close :
   spec p x = OAccept r rest close -> length rest < length x.
 Proof.
-  intros E. pose proof (spec_sound p x) as H. rewrite E in H. simpl in H.
+  intros E. pose proof (spec_accept p x _ _ _ E) as H.
   inversion H as [? m t maj minor fs x1 body tr x' forced ? Hh ? ? ? Hb ?]; subst.
   pose proof (Head_length _ _ _ _ _ Hh) as HH.
   assert (length rest <= length x1) as HB.
