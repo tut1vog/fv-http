@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import Main Prefix Catalogue Ambiguity.
+From FvHttp Require Import Main Prefix Catalogue Ambiguity Stream.
 Print Assumptions spec_sound.
 Print Assumptions spec_complete.
 Print Assumptions spec_prefix_accept.
@@ -22,13 +22,16 @@ Print Assumptions allowed_accept_iff.
 Print Assumptions req_unique.
 Print Assumptions no_rfc_framing_ambiguity.
 Print Assumptions allowed_reject_not_complete.
+Print Assumptions stream_comparable.
+Print Assumptions agree_all.
+Print Assumptions stream_wait_is_real.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 10 ]; then
+if [ "$n" -ne 13 ]; then
   echo "$log" >&2
-  echo "error: expected 10 assumption-free theorems, got $n" >&2
+  echo "error: expected 13 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 10 main theorems closed under the global context"
+echo "ok: 13 main theorems closed under the global context"
