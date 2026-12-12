@@ -27,6 +27,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
 | `docs/traceability.md` | RFC 条款追溯表与已知近似 |
+| `docs/rfc-requirements.md` | RFC 9112/9110/9111 逐条条款基线与状态（由 `scripts/rfc-reqs/build.sh` 生成） |
 | `docs/profile-design.md` | 实现 profile 的设计稿（决策点目录、偏差、分帧一致查询） |
 
 ## 主定理（均不含 Admitted，且不依赖任何公理）
