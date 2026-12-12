@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin.
 Print Assumptions spec_sound.
 Print Assumptions spec_complete.
 Print Assumptions spec_prefix_accept.
@@ -179,14 +179,34 @@ Print Assumptions render_delta_token.
 Print Assumptions render_list_quoted.
 Print Assumptions fwd_keeps_cache_control.
 Print Assumptions rfwd_keeps_cache_control.
+Print Assumptions read_num_pad.
+Print Assumptions imf_render_roundtrip.
+Print Assumptions http_date_render.
+Print Assumptions add_date_valid.
+Print Assumptions origin_date_rules.
+Print Assumptions lm_not_after_date.
+Print Assumptions lm_no_clock.
+Print Assumptions etag_gen_weak.
+Print Assumptions etag_roundtrip.
+Print Assumptions if_range_needs_range.
+Print Assumptions if_range_never_weak.
+Print Assumptions if_range_date_only_without_etag.
+Print Assumptions gen_304_keeps.
+Print Assumptions gen_304_drops.
+Print Assumptions single_part_206.
+Print Assumptions multipart_no_header_cr.
+Print Assumptions part_has_content_range.
+Print Assumptions part_has_content_type.
+Print Assumptions recombine_valid.
+Print Assumptions content_range_ignored_unless_put.
 Print Assumptions content_range_roundtrip.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 168 ]; then
+if [ "$n" -ne 188 ]; then
   echo "$log" >&2
-  echo "error: expected 168 assumption-free theorems, got $n" >&2
+  echo "error: expected 188 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 168 main theorems closed under the global context"
+echo "ok: 188 main theorems closed under the global context"
