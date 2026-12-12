@@ -994,7 +994,7 @@ Proof.
   - intros H. destruct (hap_fields_back tlr _ x s [] s' fs r H) as (fs0 & out & HX & Hi & ->).
     exists fs0. split; [|exact Hi]. exact (xfields_fields _ _ _ _ _ HX None first [] eq_refl).
   - intros (fs0 & HF & Hi).
-    destruct (fields_xfields _ _ _ _ _ _ _ (hap_unfold tlr) eq_refl HF) as (o & fs' & Ho & -> & HX).
+    destruct (fields_xfields _ _ _ _ _ _ _ (hap_unfold tlr) eq_refl (ltac:(destruct tlr; reflexivity)) HF) as (o & fs' & Ho & -> & HX).
     injection Ho as <-. unfold hap_headers.
     exact (hap_fields_fwd tlr x fs' r HX s s' fs [] (S (length x)) Hi (Nat.lt_succ_diag_r _)).
 Qed.

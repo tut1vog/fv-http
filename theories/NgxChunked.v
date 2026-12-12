@@ -594,9 +594,12 @@ Lemma fields_line p pos cur first x fs x' : Fields p pos cur first x fs x' ->
      \/ (exists n r, cur = Some (n, r))).
 Proof.
   destruct 1 as [cur first x x' o E _ | cur first x x1 n r o fs x' E _ _ _
+                | cur first x x1 n w r o fs x' _ E _ _ _ _ _
                 | x x1 b c fs x' _ E _ _ | first x x1 n r b c k fs x' _ E _ _].
   - exists [], x'. split; [exact E|left; reflexivity].
   - exists (n ++ COLON :: r), x1. split; [exact E|right; left; eauto].
+  - exists (n ++ w ++ COLON :: r), x1. split; [exact E|right; left].
+    exists (n ++ w), r. rewrite <- app_assoc. reflexivity.
   - exists (b :: c), x1. split; [exact E|right; right; left; auto].
   - exists (b :: c), x1. split; [exact E|right; right; right; eauto].
 Qed.
@@ -710,6 +713,7 @@ Lemma fields_trailers lim p cur first x fs x' : Fields p PTrailer cur first x fs
   (forall n r, cur = Some (n, r) -> ~ In CR r) /\ Trailers (nginx_dev lim) p x x'.
 Proof.
   induction 1 as [cur first x x' o E Hfl | cur first x x1 n r o fs x' E Hn Hfl _ IH
+                 | cur first x x1 n w r o fs x' _ E Hn _ Hwf Hfl _ IH
                  | x x1 b c fs x' _ E _ _ _ | first x x1 n r b c k fs x' _ E Hb _ IH];
     intros Hblf Hbcr Hfirst; unfold pline in E; rewrite Hbcr, line_nocr in E.
   - rewrite Hblf in E. split; [exact (flush_no_cr _ _ _ _ Hfl)|apply T_end; [reflexivity|exact E]].
@@ -720,6 +724,15 @@ Proof.
       - discriminate Hin.
       - exact (Hr n r eq_refl Hin). }
     destruct (n ++ COLON :: r) as [|b0 c0] eqn:Ec; [destruct n; discriminate|].
+    apply (T_line _ _ _ x1 b0 c0); [reflexivity|exact E|apply forall_not_cr; exact Hno|exact HT].
+  - rewrite Hblf in E. destruct (IH Hblf Hbcr eq_refl) as [Hr HT]. split; [exact (flush_no_cr _ _ _ _ Hfl)|].
+    assert (Hno : ~ In CR (n ++ w ++ COLON :: r)).
+    { intros Hin. apply in_app_or in Hin as [Hin|Hin]; [exact (no_cr_of_alpha _ _ token_not_cr Hn Hin)|].
+      apply in_app_or in Hin as [Hin|[Hin|Hin]].
+      - eapply forallb_forall in Hwf; [|exact Hin]. vm_compute in Hwf. discriminate Hwf.
+      - discriminate Hin.
+      - exact (Hr n r eq_refl Hin). }
+    destruct (n ++ w ++ COLON :: r) as [|b0 c0] eqn:Ec; [destruct n, w; discriminate|].
     apply (T_line _ _ _ x1 b0 c0); [reflexivity|exact E|apply forall_not_cr; exact Hno|exact HT].
   - discriminate Hfirst.
   - rewrite Hblf in E. destruct (IH Hblf Hbcr eq_refl) as [Hr HT].

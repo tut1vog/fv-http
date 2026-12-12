@@ -20,6 +20,12 @@ Definition res_map {A B} (f : A -> B) (r : res A) : res B :=
   | OutOfFuel => OutOfFuel
   end.
 
+(** A field name followed by whitespace before the colon (RFC 9112 §5.1). *)
+Definition ws_name_ok (n : bytes) : bool :=
+  let n0 := rtrim n in
+  let w := skipn (length n0) n in
+  matchb field_name n0 && negb (is_nil w) && forallb is_sp_htab w && bytes_eqb (n0 ++ w) n.
+
 Fixpoint fields_loop (p : Profile) (pos : Pos) (fuel : nat) (cur : option (bytes * bytes))
          (first : bool) (x : bytes) : res (list field) :=
   match fuel with
@@ -48,6 +54,12 @@ Fixpoint fields_loop (p : Profile) (pos : Pos) (fuel : nat) (cur : option (bytes
                   match flush p pos cur with
                   | Some o =>
                       res_map (fun fs => o ++ fs) (fields_loop p pos fuel' (Some (n, r)) false x1)
+                  | None => Err 400
+                  end
+                else if ws_colon_at p pos && ws_name_ok n then
+                  match flush p pos cur with
+                  | Some o =>
+                      res_map (fun fs => o ++ fs) (fields_loop p pos fuel' (Some (rtrim n, r)) false x1)
                   | None => Err 400
                   end
                 else Err 400
