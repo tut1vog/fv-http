@@ -239,10 +239,14 @@ Definition persistent (minor : nat) (fs : list field) : bool :=
   ((1 <=? minor) || existsb (bytes_eqb s_keep_alive) (conn_options fs)).
 
 (** RFC 9112 §3.2: an HTTP/1.1 request needs exactly one Host field line;
-    more than one is invalid in any version. *)
+    more than one is invalid in any version; and a server MUST answer 400
+    to a request whose Host field value is invalid, where
+    Host = uri-host [ ":" port ] (RFC 9110 §7.2).  The value is already
+    trimmed of OWS by [flush]. *)
 Definition host_ok (minor : nat) (fs : list field) : bool :=
-  let k := length (field_values s_host fs) in
-  (k <=? 1) && ((minor =? 0) || (k =? 1)).
+  let vs := field_values s_host fs in
+  let k := length vs in
+  (k <=? 1) && ((minor =? 0) || (k =? 1)) && forallb (matchb host_value) vs.
 
 (** ** Message body length (RFC 9112 §6.3, request cases).  The last
     argument says whether the server is forced to close afterwards. *)
