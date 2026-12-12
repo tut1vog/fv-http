@@ -78,14 +78,18 @@ Record Profile := mkProfile {
   userinfo_ok : bool;
     (** RFC 9110 §4.2.4: userinfo in an http or https target URI: a
         recipient SHOULD treat it as an error, or MAY accept it. *)
+  chunked_params : bool;
+    (** RFC 9112 §7: "The chunked coding does not define any parameters.
+        Their presence SHOULD be treated as an error."  Accepting
+        "chunked;a=b" as chunked is the other choice. *)
 }.
 
 Definition strict : Profile :=
   mkProfile false false false false false false false false false false false false
-            false false false false false false false false false.
+            false false false false false false false false false false.
 Definition lenient : Profile :=
   mkProfile true true true true true true true true true true true true
-            true true true true true true true true true.
+            true true true true true true true true true true.
 
 (** The per-position views used by the relations below. *)
 Definition bare_lf (p : Profile) (pos : Pos) : bool :=
@@ -144,7 +148,8 @@ Definition profile_le (p q : Profile) : Prop :=
   (nul_sp_trailer p = true -> nul_sp_trailer q = true) /\
   (ctl_fields p = true -> ctl_fields q = true) /\
   (ctl_trailer p = true -> ctl_trailer q = true) /\
-  (userinfo_ok p = true -> userinfo_ok q = true).
+  (userinfo_ok p = true -> userinfo_ok q = true) /\
+  (chunked_params p = true -> chunked_params q = true).
 
 (** ** Messages *)
 Definition field := (bytes * bytes)%type.
@@ -274,8 +279,15 @@ Definition http_scheme (t : bytes) : option bytes :=
     only with OPTIONS (§3.2.4); an http or https absolute-form target has
     a non-empty host (RFC 9110 §4.2.1, §4.2.2) and userinfo only if the
     profile accepts it (§4.2.4). *)
+(** The port of an authority-form target: the digits after the last ":".
+    RFC 9110 §9.3.6 requires rejecting an invalid port; a TCP port is 1 to
+    65535 (port 0 cannot be connected to). *)
+Definition is_digit_s (b : byte) : bool := (48 <=? bnat b) && (bnat b <=? 57).
+Definition target_port (t : bytes) : nat := decimal_value (rev (fst (span is_digit_s (rev t)))).
+Definition port_ok (t : bytes) : bool := (1 <=? target_port t) && (target_port t <=? 65535).
+
 Definition target_ok (p : Profile) (m t : bytes) : bool :=
-  if bytes_eqb m s_CONNECT then matchb connect_authority t
+  if bytes_eqb m s_CONNECT then matchb connect_authority t && port_ok t
   else matchb origin_form t
        || (matchb absolute_form t &&
            match http_scheme t with
@@ -351,6 +363,9 @@ Definition host_ok (minor : nat) (fs : list field) : bool :=
 
 (** ** Message body length (RFC 9112 §6.3, request cases).  The last
     argument says whether the server is forced to close afterwards. *)
+(** Whether a transfer-coding element carries parameters. *)
+Definition has_semi (u : bytes) : bool := existsb (fun b => byte_eqb b x3b) u.
+
 Inductive Body (p : Profile) (minor : nat) (fs : list field) :
   bytes -> bytes -> list field -> bytes -> bool -> Prop :=
 | B_chunked x body tr x' :
@@ -362,6 +377,8 @@ Inductive Body (p : Profile) (minor : nat) (fs : list field) :
     (minor = 0 -> te_in_http10 p = true) ->
     (map coding_name (list_elems (field_values s_transfer_encoding fs)) <> [s_chunked] ->
      other_codings p = true) ->
+    (has_semi (last (list_elems (field_values s_transfer_encoding fs)) []) = true ->
+     chunked_params p = true) ->
     Chunked p x body tr x' ->
     Body p minor fs x body tr x'
       (negb (is_nil_list (field_values s_content_length fs)) || (minor =? 0))
@@ -378,13 +395,52 @@ Inductive Body (p : Profile) (minor : nat) (fs : list field) :
     field_values s_content_length fs = [] ->
     Body p minor fs x [] [] x false.
 
+(** The header-section half of [Body]: the framing fields are valid, and
+    whether the connection must close afterwards; nothing is read. *)
+Inductive Framing (p : Profile) (minor : nat) (fs : list field) : bool -> Prop :=
+| FR_chunked :
+    field_values s_transfer_encoding fs <> [] ->
+    list_elems (field_values s_transfer_encoding fs) <> [] ->
+    Forall (matches transfer_coding) (list_elems (field_values s_transfer_encoding fs)) ->
+    last (map coding_name (list_elems (field_values s_transfer_encoding fs))) [] = s_chunked ->
+    (field_values s_content_length fs <> [] -> te_with_cl p = true) ->
+    (minor = 0 -> te_in_http10 p = true) ->
+    (map coding_name (list_elems (field_values s_transfer_encoding fs)) <> [s_chunked] ->
+     other_codings p = true) ->
+    (has_semi (last (list_elems (field_values s_transfer_encoding fs)) []) = true ->
+     chunked_params p = true) ->
+    Framing p minor fs (negb (is_nil_list (field_values s_content_length fs)) || (minor =? 0))
+| FR_length n :
+    field_values s_transfer_encoding fs = [] ->
+    cl_elems (field_values s_content_length fs) <> [] ->
+    Forall (matches content_length) (cl_elems (field_values s_content_length fs)) ->
+    Forall (fun e => decimal_value e = n) (cl_elems (field_values s_content_length fs)) ->
+    (1 < length (cl_elems (field_values s_content_length fs)) -> cl_duplicates p = true) ->
+    Framing p minor fs false
+| FR_none :
+    field_values s_transfer_encoding fs = [] ->
+    field_values s_content_length fs = [] ->
+    Framing p minor fs false.
+
+Lemma Body_framing p minor fs x b tr x' f : Body p minor fs x b tr x' f -> Framing p minor fs f.
+Proof.
+  intros H; inversion H; subst.
+  - apply FR_chunked; assumption.
+  - eapply FR_length; eassumption.
+  - apply FR_none; assumption.
+Qed.
+
 (** RFC 9110 §9.3.6: "A CONNECT request message does not have content."
     Whatever follows its header section belongs to the tunnel (or, if the
     server refuses the tunnel, to the next request), so Content-Length
-    and Transfer-Encoding in a CONNECT request do not frame anything. *)
+    and Transfer-Encoding in a CONNECT request frame nothing.  They are
+    still checked (RFC 9112 §6.1, §6.3 items 4 and 5 make no exception for
+    CONNECT): an invalid one is rejected, and Transfer-Encoding with
+    Content-Length still forces the connection closed, so a refused tunnel
+    cannot leave recipients disagreeing about the next request. *)
 Definition ReqBody (p : Profile) (m : bytes) (minor : nat) (fs : list field)
   (x body : bytes) (tr : list field) (x' : bytes) (forced : bool) : Prop :=
-  if bytes_eqb m s_CONNECT then body = [] /\ tr = [] /\ x' = x /\ forced = false
+  if bytes_eqb m s_CONNECT then body = [] /\ tr = [] /\ x' = x /\ Framing p minor fs forced
   else Body p minor fs x body tr x' forced.
 
 (** ** One request (RFC 9112 §2.1: HTTP-message, request direction) *)
