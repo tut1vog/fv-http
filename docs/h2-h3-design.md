@@ -293,7 +293,7 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 
 1. 本设计稿 + `theories/Downgrade.v` 骨架（schema 验证，不含语义）。← 当前 PR
 2. ~~H2 的 W 层：帧解码 + CONTINUATION 拼接 + 流分组，证 §2 的两条定理~~，已完成：`theories/H2Wire.v`，见 §13。
-3. H2 的 M 层：malformed 判定，决策点按 §8 落地。
+3. ~~H2 的 M 层：malformed 判定，决策点按 §8 落地~~，已完成：`theories/H2Msg.v`，见 §13。
 4. T 层：`serialize`，以及 `TransAgree` 的定义；构造 §7 的三个候选见证，或证明它们构造不出来。
 5. H3 的 W、M 层，以及 §6.1、§6.4 的两条跨版本不对称结论。
 6. HPACK 解码器正确性（F 层），之后 QPACK。
@@ -317,6 +317,18 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 | 填充验证只能拒绝 | `strip_pad_irrelevant`、`glue_verify_irrelevant` | 两个填充验证策略不同的接收者只要都接受，看到的载荷与单元序列相同 |
 | 连接级无歧义 | `units_profile_free` | 单元序列是字节串的函数，不含任何 profile 自由度 |
 | 流级无歧义 | `assemble_profile_free` | 两个在两个 W 层决策点上都不同的接收者，从同一段字节读出的报文完全相同 |
+
+**M 层**（`theories/H2Msg.v`）：输入是 HPACK 解码后的字段表、DATA 载荷与可选 trailer 表，输出是一个 `h2req` 或 malformed。四个决策点落地（字段名两档、字段值两档、伪头三档、Host/`:authority` 检查），其余按 MUST 固定（伪头的定义域、顺序、不重复、不进 trailer、强制项、连接专用字段、TE 只许 `trailers`、CL 与 DATA 总长一致）。
+
+| 结果 | Rocq | 含义 |
+| --- | --- | --- |
+| 决策点只是守卫 | `H2Msg.accept_profile_free` | 这一层没有任何决策点会改写报文；两个都接受的接收者得到同一个请求 |
+| 宽松者包含严格者 | `H2Msg.accept_monotone` | 按严格度序，宽松 profile 接受严格 profile 接受的一切，且报文相同（H1 `Mono.v` 的对应物） |
+| CL 一致是不变式 | `H2Msg.accept_cl_consistent` | 任何 profile 接受的报文，其 content-length 等于内容长度；所以 H2.CL 走私必须用偏差（§6.3） |
+
+单调性的实质内容是三条字节类包含关系（token ⊂ 最小名字类、field-content ⊂ 最小值类、三档伪头类逐级收紧），每条都对 256 个字节逐一检验。
+
+`ex_sp_path_loose` 与 `ex_sp_path_strict` 是 §6.2 那条发现的可执行形式：`:path = "/a /b"` 在 Go 那一档通过、在 nginx 那一档拒绝，而两者都是 RFC 9113 §8.3.1 的读法。`ex_te_rejected_everywhere` 则确认 `transfer-encoding` 在所有 profile 下都被拒，H2.TE 走私同样必须用偏差。
 
 这组定理把 §2 的断言变成了结论：**H2 里没有「这个报文在哪里结束」这个问题**，边界由长度前缀决定，W 层的两个决策点只能把接受变成拒绝。证明都很短，这正是与 H1 的 `Ambiguity.req_unique` 对照之处——H1 那条要靠单调性和 `spec` 的函数性，H2 这边是直接的。
 
