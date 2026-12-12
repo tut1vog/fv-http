@@ -292,7 +292,7 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 ## 11. 落地顺序
 
 1. 本设计稿 + `theories/Downgrade.v` 骨架（schema 验证，不含语义）。← 当前 PR
-2. H2 的 W 层：帧解码 + CONTINUATION 拼接 + 流分组，证 §2 的两条定理。
+2. ~~H2 的 W 层：帧解码 + CONTINUATION 拼接 + 流分组，证 §2 的两条定理~~，已完成：`theories/H2Wire.v`，见 §13。
 3. H2 的 M 层：malformed 判定，决策点按 §8 落地。
 4. T 层：`serialize`，以及 `TransAgree` 的定义；构造 §7 的三个候选见证，或证明它们构造不出来。
 5. H3 的 W、M 层，以及 §6.1、§6.4 的两条跨版本不对称结论。
@@ -305,6 +305,22 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 
 - RFC 9113 §4、§6、§8；RFC 9114 §4、§7、§10.3；RFC 9110 §5.1、§5.5、§6.5；RFC 9112 §3.2、§7.1；RFC 7541；RFC 9204。
 - PortSwigger, *HTTP/2: The Sequel is Always Worse*，<https://portswigger.net/research/http2>（§8 最后一张表的向量来源，仅用于 schema 覆盖检验）。
+
+## 13. 已经证明的部分（W 层，落地顺序第 2 步）
+
+`theories/H2Wire.v`：帧头解码（24 位长度、8 位类型、8 位标志、31 位流号，保留位忽略）、PADDED 的填充剥离、HEADERS + CONTINUATION 拼成字段块、按流取出一个报文（头部节 + DATA 序列 + 可选 trailer 节）。HPACK 不参与，字段块保留为编码后的字节（§5）。
+
+| 结果 | Rocq | 含义 |
+| --- | --- | --- |
+| 帧边界与帧长上限无关 | `frames_limit_irrelevant` | 两个 `SETTINGS_MAX_FRAME_SIZE` 不同的接收者只要都接受同一段字节，解出的帧序列相同 |
+| 无上限是极限情形 | `frames_no_limit` | 任何接受的输入，其帧序列等于无上限接收者解出的帧序列 |
+| 填充验证只能拒绝 | `strip_pad_irrelevant`、`glue_verify_irrelevant` | 两个填充验证策略不同的接收者只要都接受，看到的载荷与单元序列相同 |
+| 连接级无歧义 | `units_profile_free` | 单元序列是字节串的函数，不含任何 profile 自由度 |
+| 流级无歧义 | `assemble_profile_free` | 两个在两个 W 层决策点上都不同的接收者，从同一段字节读出的报文完全相同 |
+
+这组定理把 §2 的断言变成了结论：**H2 里没有「这个报文在哪里结束」这个问题**，边界由长度前缀决定，W 层的两个决策点只能把接受变成拒绝。证明都很短，这正是与 H1 的 `Ambiguity.req_unique` 对照之处——H1 那条要靠单调性和 `spec` 的函数性，H2 这边是直接的。
+
+三个可执行例子（`demo_get_ok`、`demo_padded_lenient`、`demo_padded_strict`）用 `vm_compute` 跑在具体字节上，其中后两个是同一段字节在两种填充验证下的不同结果：一个接受、一个连接错误，报文内容在接受的那一侧与宽松侧一致。
 
 ## 12. 实现出处
 
