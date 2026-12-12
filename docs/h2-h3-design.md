@@ -294,7 +294,7 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 1. 本设计稿 + `theories/Downgrade.v` 骨架（schema 验证，不含语义）。← 当前 PR
 2. ~~H2 的 W 层：帧解码 + CONTINUATION 拼接 + 流分组，证 §2 的两条定理~~，已完成：`theories/H2Wire.v`，见 §13。
 3. ~~H2 的 M 层：malformed 判定，决策点按 §8 落地~~，已完成：`theories/H2Msg.v`，见 §13。
-4. T 层：`serialize` 与 `TransAgree` 的组合已完成（`theories/H2Trans.v`，见 §13），候选见证 1 已判定为构造不出来；候选见证 2（CL 检查时机）还需要流式模型。
+4. ~~T 层：`serialize`、`TransAgree` 与候选见证~~，已完成：`theories/H2Trans.v` 与 `theories/H2Stream.v`，见 §13。候选见证 1 构造不出来，候选见证 2 成立。
 5. ~~H3 的 W、M 层，以及 §6.1、§6.4 的两条跨版本不对称结论~~，已完成：`theories/H3Wire.v`，见 §13。
 6. HPACK 解码器正确性（F 层），之后 QPACK。
 7. 局部性引理在新影响面标注下的重新陈述与证明。
@@ -339,7 +339,7 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 | `ex_cl_verbatim_smuggles` | **一个算出来的走私见证**：翻译器沿用收到的 CL 而不重算，而该报文本来没有 CL，于是内容被原样放到线上且没有任何分帧，后端把内容当作第二个请求。前端看到一个请求，后端取了两个 |
 | `ex_cl_from_data_does_not_smuggle` | 同一个报文，改成按实收内容重算 CL（nginx 的做法），内容就留在请求里面 |
 
-两条判定因此写进 schema：候选见证 1 从「最像真歧义」降为「需要后端偏差」，这是一个负面结论，但它把风险范围收窄了；`BfClVerbatim` 用在没有 CL 的报文上归为偏差而不是 RFC 内取值，理由是翻译后的报文不再携带它收到的内容（RFC 9110 §7.6 的转发义务）。候选见证 2（CL 检查时机为流式）要等流式模型，还没判。
+两条判定因此写进 schema：候选见证 1 从「最像真歧义」降为「需要后端偏差」，这是一个负面结论，但它把风险范围收窄了；`BfClVerbatim` 用在没有 CL 的报文上归为偏差而不是 RFC 内取值，理由是翻译后的报文不再携带它收到的内容（RFC 9110 §7.6 的转发义务）。候选见证 2（CL 检查时机为流式）已判**成立**，见下。
 
 **H3 的 W 层与跨版本结论**（`theories/H3Wire.v`）：QUIC 变长整数、帧序列、一条流上的报文（HEADERS + DATA* + 可选 trailer HEADERS，未知类型的帧一律忽略），M 层复用 `H2Msg`，再加一个 RFC 9114 的合规谓词。
 
@@ -351,6 +351,17 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 | H2 的路由见证在 H3 不存在 | `h3_rejects_sp_path` 配 `h2_accepts_sp_path` | `:path = "/a /b"` 被每个 RFC 9114 合规 profile 拒绝，却被 RFC 9113 最弱读法（Go 的做法）接受 |
 
 最后一条是 §6.1、§6.4 两条不对称的可用形式：**同一个输入在 H2 里合规、在 H3 里 malformed**。而实现两版共用一个验证器（nginx 的 v3 验证器就是 v2 的），所以这不是纸面差别。
+
+**流式转发与候选见证 2**（`theories/H2Stream.v`）：前端边收边转时无法重算 content-length（内容还没收完），只能沿用报文带的那个，然后开始发。RFC 9113 §8.1.1 一边要求 CL 等于 DATA 总长、要求中间件不转发 malformed 报文，一边在同一段里承认「progressively process 的端点可能在判定 malformed 之前就做了一些处理……中间件可能在发现错误之前就转发了不完整的报文」。
+
+| 例子 | 结果 |
+| --- | --- |
+| `ex_progressive_detects` | 前端确实发现了报文 malformed（CL 为 0 而内容非空） |
+| `ex_progressive_smuggles` | **候选见证 2 成立**：发现得太晚，内容已经在后端连接上且落在请求之外，后端取了两个请求，第二个是攻击者的 |
+| `ex_progressive_capped_safe` | 缓解措施：前端把转发的内容截到自己宣告的长度，后端只取一个请求 |
+| `ex_at_end_rejects`、`at_end_forwards_nothing` | 等收齐再检查（`ClAtEnd`）的前端一个字节都不转发 |
+
+与 `H2Trans` 的 `BfClVerbatim` 见证相比，这一条**不需要任何违反 MUST 的选择**：先转发再检查就是流式的定义，而 RFC 自己承认这件事会发生。所以这是本设计稿找到的、最接近 RFC 层漏洞的一条。截断那条缓解措施 RFC 任何地方都没有要求，是这套分析给出的具体建议。
 
 这组定理把 §2 的断言变成了结论：**H2 里没有「这个报文在哪里结束」这个问题**，边界由长度前缀决定，W 层的两个决策点只能把接受变成拒绝。证明都很短，这正是与 H1 的 `Ambiguity.req_unique` 对照之处——H1 那条要靠单调性和 `spec` 的函数性，H2 这边是直接的。
 
