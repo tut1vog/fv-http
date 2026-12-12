@@ -336,6 +336,36 @@ let () =
   Printf.printf "%d/%d forwarding cases passed\n" (List.length forward_cases - !fails) (List.length forward_cases);
   if !fails > 0 then exit 1
 
+let rforward_cases = [
+  "rfwd-chunked", "GET", false,
+    "HTTP/1.1 200 OK\r\nConnection: x-hop\r\nX-Hop: 1\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+    "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=3] body=\"abc\" tr=[] rest=\"NEXT\" keep";
+  "rfwd-close-delimited", "GET", true, "HTTP/1.0 200 OK\r\n\r\nhello",
+    "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=5] body=\"hello\" tr=[] rest=\"NEXT\" keep";
+  "rfwd-head-keeps-cl", "HEAD", false, "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n",
+    "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=10] body=\"\" tr=[] rest=\"NEXT\" keep";
+  "rfwd-204-drops-cl", "GET", false, "HTTP/1.1 204 No Content\r\nContent-Length: 5\r\n\r\n",
+    "ACCEPT 1.1 204 \"No Content\" [Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" keep";
+  "rfwd-connect-tunnel", "CONNECT", false, "HTTP/1.1 200 OK\r\n\r\nTUNNEL",
+    "ACCEPT 1.1 200 \"OK\" [Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" tunnel";
+]
+
+let () =
+  let fails = ref 0 in
+  List.iter (fun (name, m, eof, input, expected) ->
+      let m = explode m in
+      let got = match spec_resp rl eof m (explode input) with
+        | RAccept (r, _, _) ->
+            let f = rfwd (explode "p") m r in
+            if rser_ok m f then show_resp (spec_resp rs false m (rser f @ explode "NEXT")) else "NOT FORWARDED"
+        | o -> "FRONT " ^ show_resp o in
+      if got <> expected then begin
+        incr fails;
+        Printf.printf "FAIL %s\n  expected: %s\n  got:      %s\n" name expected got
+      end) rforward_cases;
+  Printf.printf "%d/%d response-forwarding cases passed\n" (List.length rforward_cases - !fails) (List.length rforward_cases);
+  if !fails > 0 then exit 1
+
 let () =
   let fails = ref 0 in
   List.iter (fun (name, ms, eof, p, input, expected) ->
