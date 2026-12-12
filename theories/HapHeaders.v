@@ -90,21 +90,22 @@ Record ix := mkIx {
   ix_kal : bool;         (* H1_MF_CONN_KAL *)
   ix_upg : bool;         (* H1_MF_CONN_UPG *)
   ix_upghdr : bool;      (* H1_MF_UPG_HDR *)
+  ix_ws : bool;          (* H1_MF_UPG_WEBSOCKET *)
   ix_host : option bytes (* hdr[host_idx].v *)
 }.
 
-Definition ix0 : ix := mkIx false false false false None false false false false None.
+Definition ix0 : ix := mkIx false false false false None false false false false false None.
 
 Definition set_te (s : ix) (te tec chnk teo : bool) : ix :=
-  mkIx te tec chnk teo (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_host s).
+  mkIx te tec chnk teo (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_ws s) (ix_host s).
 Definition set_clen (s : ix) (n : N) : ix :=
-  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (Some n) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_host s).
+  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (Some n) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_ws s) (ix_host s).
 Definition set_conn (s : ix) (clo kal upg : bool) : ix :=
-  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) clo kal upg (ix_upghdr s) (ix_host s).
-Definition set_upghdr (s : ix) (b : bool) : ix :=
-  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) b (ix_host s).
+  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) clo kal upg (ix_upghdr s) (ix_ws s) (ix_host s).
+Definition set_upghdr (s : ix) (b ws : bool) : ix :=
+  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) b ws (ix_host s).
 Definition set_host (s : ix) (h : bytes) : ix :=
-  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (Some h).
+  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_ws s) (Some h).
 
 (** ** Transfer-Encoding: [h1_parse_xfer_enc_header], request direction *)
 
@@ -276,7 +277,8 @@ Definition upg_keep (clean : bool) (w : bytes) : bool :=
 
 Definition upg_parse (clean : bool) (s : ix) (v : bytes) : ix * bytes :=
   let v' := list_rw (upg_keep clean) v (S (length v)) 0 0 [] v in
-  (set_upghdr s (ix_upghdr s || negb (is_nil v')), v').
+  (set_upghdr s (ix_upghdr s || negb (is_nil v'))
+     (ix_ws s || existsb (fun w => ieq w s_websocket) (list_words (S (length v)) v)), v').
 
 (** ** Host: [http_authority_has_forbidden_char] *)
 
@@ -466,12 +468,12 @@ Section Smoke.
   Import String.StringSyntax.
   Example hdr_smoke :
     hap_headers false ix0 (s2b "Host: a" ++ [CR; LF] ++ s2b "Transfer-Encoding: gzip , chunked" ++ [LF; CR; LF])
-    = HDone (mkIx true true true true None false false false false (Some (s2b "a")))
+    = HDone (mkIx true true true true None false false false false false (Some (s2b "a")))
             [(s2b "Host", s2b "a"); (s2b "Transfer-Encoding", s2b "gzip , chunked")] [].
   Proof. vm_compute. reflexivity. Qed.
   Example hdr_us :
     hap_headers false ix0 (s2b "A_b: 1" ++ [CR; LF] ++ s2b "Connection: close, foo" ++ [CR; LF; CR; LF])
-    = HDone (mkIx false false false false None true false false false None) [(s2b "Connection", s2b "foo")] [].
+    = HDone (mkIx false false false false None true false false false false None) [(s2b "Connection", s2b "foo")] [].
   Proof. vm_compute. reflexivity. Qed.
   Example hdr_fold : hap_headers false ix0 (s2b "a: b" ++ [CR; LF; SP] ++ s2b "c" ++ [CR; LF; CR; LF]) = HErr.
   Proof. vm_compute. reflexivity. Qed.
@@ -480,7 +482,7 @@ Section Smoke.
   Example hdr_cl2 : hap_headers false ix0 (s2b "Content-Length: 5" ++ [CR; LF] ++ s2b "content-length: 5" ++ [CR; LF; CR; LF]) = HErr.
   Proof. vm_compute. reflexivity. Qed.
   Example hdr_host2 : hap_headers false ix0 (s2b "Host: a" ++ [CR; LF] ++ s2b "host: A" ++ [CR; LF; CR; LF])
-    = HDone (mkIx false false false false None false false false false (Some (s2b "a"))) [(s2b "Host", s2b "a")] [].
+    = HDone (mkIx false false false false None false false false false false (Some (s2b "a"))) [(s2b "Host", s2b "a")] [].
   Proof. vm_compute. reflexivity. Qed.
 End Smoke.
 

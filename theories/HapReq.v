@@ -206,6 +206,29 @@ Definition vsn_ok (v : bytes) : bool := bytes_eqb v (s2b "HTTP/1.0") || bytes_eq
 Definition ver11 (v : bytes) : bool :=
   (length v =? 8) && ((49 <? bnat (nth 5 v x00)) || ((bnat (nth 5 v x00) =? 49) && (49 <=? bnat (nth 7 v x00)))).
 
+(** ** The checks of [h1_handle_headers] (src/mux_h1.c)
+
+    Once the head is parsed: an HTTP/1.0 GET, HEAD or DELETE request with a
+    payload is refused (413); any transfer-coding other than chunked is
+    refused (422, [H1_MF_TE_OTHER]); a websocket upgrade
+    ([H1_MF_CONN_UPG] kept by [h1_postparse_req_hdrs] and
+    [H1_MF_UPG_WEBSOCKET]) needs a Sec-WebSocket-Key of 24 bytes
+    ([h1_search_websocket_key]). *)
+
+Definition s_ws_key : bytes := s2b "sec-websocket-key".
+
+Definition payload_forbidden (mt : meth) (v : bytes) (s : ix) : bool :=
+  negb (ver11 v) &&
+  (match ix_clen s with Some n => negb (n =? 0)%N | None => false end || (ix_te s && ix_chnk s)) &&
+  match mt with MGet | MHead | MDelete => true | _ => false end.
+
+Definition ws_key_missing (s : ix) (fs : list field) : bool :=
+  ix_upg s && ix_upghdr s && ix_ws s &&
+  negb (existsb (fun f => ieq (fst f) s_ws_key && (length (snd f) =? 24)) fs).
+
+Definition mux_ok (mt : meth) (v : bytes) (s : ix) (fs : list field) : bool :=
+  negb (payload_forbidden mt v s) && negb (ix_teo s) && negb (ws_key_missing s fs).
+
 (** ** The request *)
 
 Inductive rres :=
@@ -230,6 +253,7 @@ Definition hap_req (x : bytes) : rres :=
               if ix_te s && match ix_clen s with Some _ => true | None => false end then RErr   (* REJ_CL_TE *)
               else if ix_te s && negb (ix_chnk s) then RErr     (* T-E without chunked *)
               else if negb (vsn_ok v) then RErr
+              else if negb (mux_ok mt v s fs1) then RErr
               else
                 let close := ix_clo s || (ix_te s && negb (ver11 v)) || (negb (ver11 v) && negb (ix_kal s)) in
                 if is_connect mt then RAccept m u v fs1 [] [] x2 close        (* no body *)
@@ -603,6 +627,7 @@ Proof.
   destruct (ix_te s && match ix_clen s with Some _ => true | None => false end) eqn:Etc; [discriminate|].
   destruct (ix_te s && negb (ix_chnk s)) eqn:Etn; [discriminate|].
   destruct (vsn_ok v0); [|discriminate]. cbn [negb] in H.
+  destruct (mux_ok (find_meth m0) v0 s (fs0 ++ addh)); [|discriminate]. cbn [negb] in H.
   apply hap_reqline_refines in Erl.
   destruct (hap_fields_back false _ x1 ix0 [] s fs0 x2 Eh) as (fsH & out & HX & Hi & _).
   inversion HR as [x0 mq t maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh Hb Hcl]; subst.
@@ -682,12 +707,26 @@ Definition w_asterisk : bytes := req_of ["FOO * HTTP/1.1"; "Host: a"] [].
 Theorem hap_dev_asterisk : accepts (hap_req w_asterisk) /\ forall p, ~ exists r rest c, Req p w_asterisk r rest c.
 Proof. witness. Qed.
 
-(** A Transfer-Encoding element that is not a transfer-coding: HAProxy only
-    looks for "chunked" and marks anything else as another coding. *)
+(** Not a deviation: HAProxy's header loop only looks for "chunked" and
+    marks any other element as another coding, but [h1_handle_headers]
+    then refuses the request (422).  Found by running the witness on the
+    real binary; the model was missing that check. *)
 Definition w_te_elem : bytes :=
   req_of ["POST / HTTP/1.1"; "Host: a"; "Transfer-Encoding: a@b, chunked"] (s2b "0" ++ crlf ++ crlf).
-Theorem hap_dev_te_elem : accepts (hap_req w_te_elem) /\ forall p, ~ exists r rest c, Req p w_te_elem r rest c.
-Proof. witness. Qed.
+Example hap_te_elem_rejected : hap_req w_te_elem = RErr.
+Proof. vm_compute. reflexivity. Qed.
+
+Example hap_req_smoke_413 : hap_req (req_of ["GET / HTTP/1.0"; "Content-Length: 1"] (s2b "x")) = RErr.
+Proof. vm_compute. reflexivity. Qed.
+
+Example hap_req_smoke_ws :
+  hap_req (req_of ["GET / HTTP/1.1"; "Host: a"; "Connection: upgrade"; "Upgrade: websocket"] []) = RErr.
+Proof. vm_compute. reflexivity. Qed.
+
+Example hap_req_smoke_ws_ok :
+  accepts (hap_req (req_of ["GET / HTTP/1.1"; "Host: a"; "Connection: upgrade"; "Upgrade: websocket";
+                            "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=="] [])).
+Proof. vm_compute. exact I. Qed.
 
 (** An invalid Host value (RFC 9110 §7.2): HAProxy only refuses the bytes of
     [http_authority_has_forbidden_char]. *)

@@ -476,14 +476,15 @@ Qed.
     bare CR, NUL and other CTLs ([HTTP_HRD_REJ_CTL_IN_HDR]) are rejected;
     Transfer-Encoding with Content-Length ([HTTP_HRD_REJ_CL_TE]) and a
     repeated Content-Length ([HTTP_HRD_REJ_CL_DUP]) are rejected;
-    Transfer-Encoding in HTTP/1.0 forces a close; codings before chunked
-    are forwarded; userinfo in an absolute-form target is accepted (and
+    Transfer-Encoding in HTTP/1.0 forces a close; any coding other than
+    chunked is refused ([H1_MF_TE_OTHER], 422 in [h1_handle_headers]);
+    userinfo in an absolute-form target is accepted (and
     stripped from the authority). *)
 Definition hap_profile : Profile :=
   {| bare_lf_start := true; bare_lf_fields := true; bare_lf_trailer := true;
      skip_leading_empty := true; lenient_request_line := true; consume_ws_lines := false;
      unfold_obs_fold_fields := false; unfold_obs_fold_trailer := false;
-     te_with_cl := false; cl_duplicates := false; te_in_http10 := true; other_codings := true;
+     te_with_cl := false; cl_duplicates := false; te_in_http10 := true; other_codings := false;
      bare_cr_start := false; bare_cr_fields := false; bare_cr_trailer := false; bare_cr_chunk := false;
      nul_sp_fields := false; nul_sp_trailer := false; ctl_fields := false; ctl_trailer := false;
      userinfo_ok := true |}.
