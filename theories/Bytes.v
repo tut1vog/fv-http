@@ -132,6 +132,28 @@ Fixpoint split_on (sep : byte) (u : bytes) : list bytes :=
            end
   end.
 
+(** Split on commas that are outside quoted strings (RFC 9110 §5.6.1 lists,
+    §5.6.4 quoted-string and quoted-pair).  [q]: inside a quoted string;
+    [e]: the previous byte was a backslash inside one. *)
+Definition cons_hd (b : byte) (l : list bytes) : list bytes :=
+  match l with w :: ws => (b :: w) :: ws | [] => [[b]] end.
+
+Fixpoint split_list_aux (q e : bool) (u : bytes) : list bytes :=
+  match u with
+  | [] => [[]]
+  | b :: u' =>
+      if q then
+        if e then cons_hd b (split_list_aux true false u')
+        else if byte_eqb b x5c then cons_hd b (split_list_aux true true u')
+        else if byte_eqb b x22 then cons_hd b (split_list_aux false false u')
+        else cons_hd b (split_list_aux true false u')
+      else if byte_eqb b COMMA then [] :: split_list_aux false false u'
+      else if byte_eqb b x22 then cons_hd b (split_list_aux true false u')
+      else cons_hd b (split_list_aux false false u')
+  end.
+
+Definition split_list (u : bytes) : list bytes := split_list_aux false false u.
+
 (** Split at the first occurrence of [sep]. *)
 Fixpoint split_first (sep : byte) (u : bytes) : option (bytes * bytes) :=
   match u with
