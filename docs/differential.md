@@ -93,6 +93,10 @@ hyper 的两个 Host 问题可能是 echo 服务器层面的：hyper 把 Host �
 
 抽取层的一条新证据，用于 `theories/Ambiguity.v` 里记录的等待分支宽松性：对输入 `GET / HTTP/1.1\nHost: a\n\n`，4096 个 profile 中有 1024 个接受（请求行与字段节都认裸 LF 的那些），3072 个回 400，**没有一个返回 `ONeedMore`**；而 `Allowed` 允许 `ONeedMore`，因为这段输入里没有严格合法的完整请求。这就是已知近似第 7 条（`ONeedMore` 没有活性要求）在片段内可观察到的后果。
 
+## M3 更新：request-target 按 RFC 3986 收紧
+
+前两轮 fuzz 里「`GET 1`、`GET a` 被规范接受」的签名来自已知近似第 1 条（`1*VCHAR`）。M3 把 request-target 展开为 RFC 9112 §3.2 的四种形式，这两例现在被拒绝（回归用例 `target-bare-digit`、`target-bare-word`），与 nginx、Go、gunicorn 一致，hyper 仍然接受。差分表本身没有重跑。
+
 ## 对 M3（nginx 证明）的意义
 
 - nginx 1.31.10 的分歧集中在 **chunk 行**（`3 `、`3;`）和**字段值 CTL**。M3 用 VST 证明 nginx 的 chunked 解析器时，要么证明的是「nginx 精化规范的一个扩展」（规范先加对应开关），要么把这两处作为已知偏差排除在定理之外。
