@@ -336,6 +336,34 @@ let () =
   Printf.printf "%d/%d forwarding cases passed\n" (List.length forward_cases - !fails) (List.length forward_cases);
   if !fails > 0 then exit 1
 
+let proxy_cases = [
+  "proxy-host-rewrite", "GET http://b.example/x HTTP/1.1\r\nHost: evil\r\n\r\n",
+    "ACCEPT GET http://b.example/x 1.1 [Host=b.example;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
+  "proxy-origin-form-keeps-host", "GET /x HTTP/1.1\r\nHost: a\r\n\r\n",
+    "ACCEPT GET /x 1.1 [Host=a;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
+  "proxy-mf-zero", "TRACE / HTTP/1.1\r\nHost: a\r\nMax-Forwards: 0\r\n\r\n", "ANSWER LOCALLY";
+  "proxy-mf-dec", "OPTIONS * HTTP/1.1\r\nHost: a\r\nMax-Forwards: 3\r\n\r\n",
+    "ACCEPT OPTIONS * 1.1 [Host=a;Max-Forwards=2;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
+  "proxy-mf-get-ignored", "GET / HTTP/1.1\r\nHost: a\r\nMax-Forwards: 0\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a;Max-Forwards=0;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
+]
+
+let () =
+  let fails = ref 0 in
+  List.iter (fun (name, input, expected) ->
+      let got = match spec l (explode input) with
+        | OAccept (r, _, _) ->
+            (match proxy_fwd (explode "p") r with
+             | None -> "ANSWER LOCALLY"
+             | Some f -> if ser_ok f then show (spec strict (ser f @ explode "NEXT")) else "NOT FORWARDED")
+        | o -> "FRONT " ^ show o in
+      if got <> expected then begin
+        incr fails;
+        Printf.printf "FAIL %s\n  expected: %s\n  got:      %s\n" name expected got
+      end) proxy_cases;
+  Printf.printf "%d/%d proxy cases passed\n" (List.length proxy_cases - !fails) (List.length proxy_cases);
+  if !fails > 0 then exit 1
+
 let rforward_cases = [
   "rfwd-chunked", "GET", false,
     "HTTP/1.1 200 OK\r\nConnection: x-hop\r\nX-Hop: 1\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
