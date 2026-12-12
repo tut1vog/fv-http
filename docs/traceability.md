@@ -51,8 +51,13 @@
 | 同上 `sw_almost_done` | CR 之后再来 CR 留在原状态 | `Deviation.cr_run`，`NgxHeaders.ngx_cr_run_needed` | 偏差 |
 | 同上 `sw_space_before_value` / `sw_space_after_value` | 只跳过 SP，HTAB 进入值 | `Deviation.trim_sp_only`，`NgxHeaders.ngx_trim_sp_only_needed` | 偏差（只影响内容） |
 | 同上 `sw_start` | 字段行以 SP/HTAB 开头时无效，空行和字段行都接受裸 LF | `unfold_obs_fold_fields = false`、`consume_ws_lines = false`、`bare_lf_fields = true` | RFC 内选择 |
+| nginx 1.31.10 `ngx_http_parse_request_line` `sw_check_uri` / `sw_uri` | target 接受 `#` 和 0x80 以上的字节，只排除 CTL 和 SP | `NgxReqLine.NTarget`，`ngx_target_bytes_needed` | 偏差（不影响分帧） |
+| 同上 `sw_minor_digit` | 次版本号可以有 1 到 3 位（不超过 999），主版本号只能是 1 | `NgxReqLine.NL_ver`，`ngx_version_digits_needed` | 偏差 |
+| 同上 `sw_after_slash_in_uri` 等的 CR/LF 分支与 `sw_http_09` | 没有版本号的 `GET` 行按 HTTP/0.9 接受，其他方法拒绝 | `NgxReqLine.NL_09`，`ngx_http09_needed` | 偏差（影响分帧：没有头部） |
+| 同上 `sw_start` | 方法前的任意 CR、LF 字节都被跳过，不要求成对 | `NgxReqLine.NgxRL`，`ngx_leading_crlf_needed` | 偏差 |
+| 同上 `sw_spaces_before_uri` 等 | 方法、target、版本之间可以有多个 SP，版本后可以有 SP；只认 SP，不认 HTAB | 落在 `lenient_request_line = true` 内 | RFC 内选择 |
 
-`NgxChunked.ngx_refines` 证明函数模型与 `XChunked (nginx_dev lim)` 等价；函数模型是按 C 源码手写的，C 代码与模型的一致性留给 VST。请求体的 `client_max_body_size` 检查属于实现上限，不在模型里。`NgxHeaders.ngx_headers_refines` 对头部行做同样的事；头部缓冲区大小（`large_client_header_buffers`）和 `max_headers` 是实现上限。
+`NgxChunked.ngx_refines` 证明函数模型与 `XChunked (nginx_dev lim)` 等价；函数模型是按 C 源码手写的，C 代码与模型的一致性留给 VST。请求体的 `client_max_body_size` 检查属于实现上限，不在模型里。`NgxHeaders.ngx_headers_refines` 对头部行做同样的事；头部缓冲区大小（`large_client_header_buffers`）和 `max_headers` 是实现上限。`NgxReqLine.ngx_reqline_refines` 对请求行做同样的事，比较对象是偏差文法 `NgxRL`；请求行长度（`client_header_buffer_size`）是实现上限。
 
 ## 已知近似（M1 有意为之，后续收紧）
 
