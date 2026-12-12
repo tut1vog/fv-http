@@ -310,7 +310,7 @@ Definition all_h1 : list Point :=
    PtTeWithCl; PtClDuplicates; PtTeInHttp10; PtOtherCodings;
    PtBareCr PStart; PtBareCr PFields; PtBareCr PTrailer; PtBareCrChunk;
    PtNulSp PStart; PtNulSp PFields; PtNulSp PTrailer;
-   PtCtl PStart; PtCtl PFields; PtCtl PTrailer; PtUserinfo].
+   PtCtl PStart; PtCtl PFields; PtCtl PTrailer; PtUserinfo; PtChunkedParams].
 
 Definition all_h2 : list PointH2 :=
   [H2MaxFrameSize; H2PadVerify; H2ContinuationLimit; H2FieldNameValidation;
@@ -335,15 +335,15 @@ Theorem all_points_complete (k : XPoint) : In k all_points.
 Proof.
   unfold all_points, all_h1, all_h2, all_h3, all_t.
   destruct k as [k|k|k|k];
-    [destruct k as [pos|pos| | | | | | | |pos| |pos|pos| ]; try destruct pos
+    [destruct k as [pos|pos| | | | | | | |pos| |pos|pos| | ]; try destruct pos
     |destruct k|destruct k|destruct k];
     cbn [map app]; repeat (first [ apply in_eq | apply in_cons ]).
 Qed.
 
-(** 54 points: 24 for H1 (21 of which carry a real choice; [PtObsFold
+(** 55 points: 25 for H1 (22 of which carry a real choice; [PtObsFold
     PStart], [PtNulSp PStart] and [PtCtl PStart] are [unit]), 12 for H2,
     8 for H3, 10 for translation. *)
-Theorem all_points_count : length all_points = 54.
+Theorem all_points_count : length all_points = 55.
 Proof. reflexivity. Qed.
 
 (** ** The queries

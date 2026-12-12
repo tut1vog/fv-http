@@ -232,7 +232,8 @@ Proof.
   - exact Htg.
   - exact Hho.
   - unfold ReqBody. destruct (bytes_eqb m s_CONNECT) eqn:Ec; [|exact Hb].
-    try rewrite Ec in Hcn. simpl in Hcn. destruct body; [|discriminate Hcn]. repeat split; reflexivity.
+    try rewrite Ec in Hcn. simpl in Hcn. destruct body; [|discriminate Hcn].
+    repeat split; [reflexivity..|]. exact (Body_framing _ _ _ _ _ _ _ _ Hb).
   - intros Hc. split; [reflexivity|]. destruct (persistent 1 fs); [reflexivity|discriminate].
 Qed.
 

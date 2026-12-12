@@ -904,7 +904,7 @@ Qed.
     accepted, NUL not replaced. *)
 Definition ngx_fields_profile : Profile :=
   mkProfile true true true true true true true true true true true true
-            true true true true false true true true true.
+            true true true true false true true true true true.
 
 (** When nginx and such an RFC receiver both read a field section, they
     stop at the same byte, and nginx's fields (HTAB trimmed) are the RFC's

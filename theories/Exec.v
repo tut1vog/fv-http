@@ -136,6 +136,7 @@ Definition body_exec (p : Profile) (fuel minor : nat) (fs : list field) (x : byt
       else if (minor =? 0) && negb (te_in_http10 p) then Err 400
       else if negb (bytes_list_eqb (map coding_name els) [s_chunked]) && negb (other_codings p)
       then Err 501
+      else if has_semi (last els []) && negb (chunked_params p) then Err 400
       else res_map (fun '(b, tr) => (b, tr, negb (is_nil_list cl) || (minor =? 0)))
                    (chunk_loop p fuel x)
   | [] =>
@@ -154,9 +155,41 @@ Definition body_exec (p : Profile) (fuel minor : nat) (fs : list field) (x : byt
       end
   end.
 
+(** [body_exec]'s checks on the header section, reading nothing. *)
+Definition framing_exec (p : Profile) (minor : nat) (fs : list field) (x : bytes)
+  : res (bytes * list field * bool) :=
+  let te := field_values s_transfer_encoding fs in
+  let cl := field_values s_content_length fs in
+  match te with
+  | _ :: _ =>
+      let els := list_elems te in
+      if is_nil_list els then Err 400
+      else if negb (forallb (matchb transfer_coding) els) then Err 400
+      else if negb (bytes_eqb (last (map coding_name els) []) s_chunked) then Err 400
+      else if negb (is_nil_list cl) && negb (te_with_cl p) then Err 400
+      else if (minor =? 0) && negb (te_in_http10 p) then Err 400
+      else if negb (bytes_list_eqb (map coding_name els) [s_chunked]) && negb (other_codings p)
+      then Err 501
+      else if has_semi (last els []) && negb (chunked_params p) then Err 400
+      else Ok ([], [], negb (is_nil_list cl) || (minor =? 0)) x
+  | [] =>
+      match cl with
+      | [] => Ok ([], [], false) x
+      | _ :: _ =>
+          let els := cl_elems cl in
+          if is_nil_list els then Err 400
+          else if negb (forallb (matchb content_length) els) then Err 400
+          else
+            let n := decimal_value (hd [] els) in
+            if negb (forallb (fun e => decimal_value e =? n) els) then Err 400
+            else if (1 <? length els) && negb (cl_duplicates p) then Err 400
+            else Ok ([], [], false) x
+      end
+  end.
+
 Definition req_body_exec (p : Profile) (fuel : nat) (m : bytes) (minor : nat) (fs : list field)
   (x : bytes) : res (bytes * list field * bool) :=
-  if bytes_eqb m s_CONNECT then Ok ([], [], false) x else body_exec p fuel minor fs x.
+  if bytes_eqb m s_CONNECT then framing_exec p minor fs x else body_exec p fuel minor fs x.
 
 Definition exec_fuel (p : Profile) (fuel : nat) (x : bytes) : res (request * bool) :=
   match head_loop p fuel x with

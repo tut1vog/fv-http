@@ -117,7 +117,7 @@ Qed.
 Lemma ReqBody_no_te_forced p m minor fs x b tr x' f :
   field_values s_transfer_encoding fs = [] -> ReqBody p m minor fs x b tr x' f -> f = false.
 Proof.
-  intros Hte. unfold ReqBody. destruct (bytes_eqb m s_CONNECT); [intros (_ & _ & _ & ->); reflexivity|].
+  intros Hte. unfold ReqBody. destruct (bytes_eqb m s_CONNECT); [intros (_ & _ & _ & H); destruct H; congruence|].
   intros H. destruct H; congruence.
 Qed.
 
