@@ -310,6 +310,32 @@ let rstream_cases = [
   "rs-wait", ["GET"; "GET"], false, rs, ok0, "[200] wait";
 ]
 
+(* Forwarding (RFC 9110 §7.6): the front end parses with [front], forwards,
+   and the strict back end parses the forwarded bytes followed by "NEXT". *)
+let forward_cases = [
+  "fwd-chunked", l,
+    "POST / HTTP/1.1\r\nHost: a\r\nConnection: x-hop\r\nX-Hop: 1\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n",
+    "ACCEPT POST / 1.1 [Host=a;Via=1.1 p;Content-Length=3] body=\"abc\" tr=[] rest=\"NEXT\" close=false";
+  "fwd-get-10", with_ ~te_in_http10:true (), "GET /x HTTP/1.0\r\nHost: a\r\nKeep-Alive: 5\r\n\r\n",
+    "ACCEPT GET /x 1.1 [Host=a;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
+  "fwd-ctl-refused", with_ ~ctl:true (), "GET / HTTP/1.1\r\nHost: a\r\nX: b\001c\r\n\r\n", "NOT FORWARDED";
+]
+
+let () =
+  let fails = ref 0 in
+  List.iter (fun (name, front, input, expected) ->
+      let got = match spec front (explode input) with
+        | OAccept (r, _, _) ->
+            let f = fwd (explode "p") r in
+            if ser_ok f then show (spec strict (ser f @ explode "NEXT")) else "NOT FORWARDED"
+        | o -> "FRONT " ^ show o in
+      if got <> expected then begin
+        incr fails;
+        Printf.printf "FAIL %s\n  expected: %s\n  got:      %s\n" name expected got
+      end) forward_cases;
+  Printf.printf "%d/%d forwarding cases passed\n" (List.length forward_cases - !fails) (List.length forward_cases);
+  if !fails > 0 then exit 1
+
 let () =
   let fails = ref 0 in
   List.iter (fun (name, ms, eof, p, input, expected) ->
