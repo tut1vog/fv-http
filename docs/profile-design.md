@@ -82,8 +82,10 @@ Definition RfcProfile (p : Profile) := forall k, exists c, p k = Rfc c.
 | 行为 | 决策点 | 取值 | 说明 |
 | --- | --- | --- | --- |
 | 请求行、头部接受裸 LF，trailer 结尾不接受 | `LineEnd StartLine` / `FieldSec` / `TrailerSec` | `Rfc true` / `Rfc true` / `Rfc false` | 按位置拆开后全是 RFC 内选择 |
-| 字段值接受 VT | `FieldCtl FieldSec` | `Rfc (Keep {VT})` | RFC 9110 §5.5 的 MAY，补进目录即可，不是偏差 |
-| 行结束接受 CR CR LF | `LineEnd _` | `Dev (Patterns {CR CR LF})` | RFC 外 |
+| 字段值接受 NUL、CR、LF 以外的任何字节（含 VT 等 CTL） | `FieldSec` | `Dev value_ctl` | RFC 外，已由精化证明确认（见「nginx 头部行的精化」） |
+| 名字含 `-`、数字、字母以外的字节时丢弃整行 | `FieldSec` | `Dev ignore_bad_names` | 名字是 token 时属于 RFC 的「忽略不认识的字段」，不是 token 时 RFC 外 |
+| 字段行以 CR CR … LF 结尾 | `FieldSec` | `Dev cr_run` | RFC 外；空行仍只接受 CRLF 或 LF |
+| 值两端只去掉 SP，HTAB 留在值里 | `FieldSec` | `Dev trim_sp_only` | RFC 外，只影响内容 |
 | chunk-size 后的扩展部分跳到 CR 为止 | `ChunkLine` | `Dev (SkipUntilCR cls)` | RFC 外，影响边界 |
 | request-target 接受 0x80–0xFF | `Target` | `Dev (ExtraBytes 0x80–0xFF)` | RFC 外，只影响内容 |
 
@@ -177,15 +179,23 @@ Definition Ambiguous (x : bytes) := exists p q,
 - **偏差确实被用到。** 先尝试对纯规范证精化，失败的局部目标恰好是这两个点，各给出一个最小见证：`ext_skip_needed` 用 `0 \r\n\r\n`（chunk-size 后只有一个空格），`trailer_skip_needed` 用 `0\r\n\x01\r\n\r\n`（trailer 行不是字段行）。nginx 接受它们，而任何 RFC profile 都不接受。
 - **与 RFC 接收方的分帧一致。** `nginx_rfc_agree`：只要 RFC 接收方的 trailer 行要求 CRLF（`bare_lf_trailer = false`），nginx 与它都接受时，body 和边界完全相同。nginx 的两条偏差只让它多接受，不会挪动边界。所以 chunk 这一段的走私不能只靠 nginx 自己，还需要另一端也有偏差，并且和 nginx 的偏差不一致（例如另一端在扩展里遇到裸 LF 就结束这一行，而 nginx 在扩展里遇到 LF 直接拒绝）。这类配对就是偏差层上的查询要找的东西。
 
+## nginx 头部行的精化（M3 第 5 步，第二部分）
+
+- **偏差词汇。** `Deviation.v` 给字段节一个偏差记录 `HeaderDev`（`ignore_bad_names`、`value_ctl`、`cr_run`、`trim_sp_only`），`XFields dv p pos` 逐行读字段节。不选偏差、且 profile 不展开 obs-fold、不吞空白开头的行时，它就是 `Fields`：`xfields_rfc_iff`。
+- **函数模型。** `theories/NgxHeaders.v` 把 `ngx_http_parse_header_line` 的 8 个状态和 `ngx_http_process_request_headers` 的循环逐字节转写，按默认配置（`underscores_in_headers off`、`ignore_invalid_headers on`，请求方向没有 IIS 分支）。指针换成它们界定的字节：名字和值倒序累积，值末尾的空格先计数，等确定是值中间的空格再并入。
+- **精化。** `ngx_headers_refines`：对允许字段节裸 LF 的任意 profile，nginx 读出的字段列表和剩余字节，恰好是 `XFields nginx_hdev` 给出的。
+- **四条偏差都被用到。** 最小见证：`a@b: 1`（名字不是 token，nginx 丢掉这一行，RFC profile 全部拒绝），`a: \x01`（值里有 CTL），`a: b` 后接 CR CR LF，`a:` HTAB `b`（nginx 的值是 HTAB `b`，任何 RFC profile 给出的值都是 `b`）。
+- **与 RFC 接收方的一致。** `nginx_fields_agree`：只要 RFC 接收方不展开 obs-fold、不吞空白开头的行，两边都读完字段节时停在同一个字节；把 HTAB 也去掉后，nginx 的字段就是 RFC 的字段减去 nginx 忽略的名字。被忽略的名字只由 `-`、数字、字母以外的字节区分，`Content-Length`、`Transfer-Encoding` 不在其中，所以分帧用到的字段两边看到的一样。
+
 ## 落地顺序
 
-第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机。接下来是 nginx 的请求行与头部，最后才是 H2/H3。
+第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机与头部行。接下来是 nginx 的请求行和整条请求的组合，最后才是 H2/H3。
 
 1. ~~**重构 Profile 为决策点目录**~~，已完成：`LineEnd` 与 `ObsFold` 按位置拆开，12 个决策点，四条主定理照旧封闭。`FieldCtl`（字段值 CTL）还没进目录，等收紧字段值语法时一起加。
 2. ~~**证 `Allowed = ⋃ p ∈ RfcProfile, Sem p`**~~，已完成（接受分支），见上一节。
 3. ~~**把 `stream`、`Agree` 写出来，并把边界唯一性提升到流级别**~~，已完成：`theories/Stream.v`。局部性引理留到偏差进入 schema 之后再证——`req_unique` 已经说明当前片段里没有 RFC 层反例可搜。
 4. ~~**扩到完整 HTTP/1.1**~~：request-target 四种形式、Host 值语法、transfer-parameter 的 quoted-string 均已完成，即 `traceability.md` 已知近似表里的第 1、2、5 条。剩下的近似（拒绝状态码、活性、实现上限、代理、响应方向、字段值 CTL）要么不影响分帧，要么属于后续里程碑。
-5. **nginx 的精化证明**：chunk 状态机已完成（函数模型层，见上一节）。接下来是请求行与头部状态机（`ngx_http_parse_request_line`、`ngx_http_parse_header_line`），然后用 VST 证明 C 代码计算这些函数模型。
+5. **nginx 的精化证明**：chunk 状态机与头部行已完成（函数模型层，见前两节）。接下来是请求行（`ngx_http_parse_request_line`），以及把三段组合成整条请求、接上 Content-Length/Transfer-Encoding 的处理（`ngx_http_process_request_header`）；然后用 VST 证明 C 代码计算这些函数模型。
 6. **H2/H3** 按跨版本分层那一节加入，先 T 层（代理翻译），再 F 层（HPACK/QPACK）。
 
 ## 待确认的选择

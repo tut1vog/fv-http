@@ -46,7 +46,13 @@
 | 同上 `sw_chunk_size` | `ctx->size > NGX_MAX_OFF_T_VALUE / 16` 时拒绝 | `Deviation.size_limit` | 实现上限 |
 | 同上 `sw_trailer` | trailer 行的裸 LF 无效 | 与 `bare_lf_trailer = false` 一致 | RFC 内选择 |
 
-`NgxChunked.ngx_refines` 证明函数模型与 `XChunked (nginx_dev lim)` 等价；函数模型是按 C 源码手写的，C 代码与模型的一致性留给 VST。请求体的 `client_max_body_size` 检查属于实现上限，不在模型里。
+| nginx 1.31.10 `ngx_http_parse_header_line` `sw_start` / `sw_name` | 名字里 `-`、数字、字母以外的字节置 `invalid_header`，调用方在 `ignore_invalid_headers on` 时丢弃该行 | `Deviation.ignore_bad_names`，`NgxHeaders.ngx_ignore_bad_names_needed` | 偏差（名字是 token 时属 RFC 允许的忽略） |
+| 同上 `sw_value` | 值只排除 NUL、CR、LF | `Deviation.value_ctl`，`NgxHeaders.ngx_value_ctl_needed` | 偏差 |
+| 同上 `sw_almost_done` | CR 之后再来 CR 留在原状态 | `Deviation.cr_run`，`NgxHeaders.ngx_cr_run_needed` | 偏差 |
+| 同上 `sw_space_before_value` / `sw_space_after_value` | 只跳过 SP，HTAB 进入值 | `Deviation.trim_sp_only`，`NgxHeaders.ngx_trim_sp_only_needed` | 偏差（只影响内容） |
+| 同上 `sw_start` | 字段行以 SP/HTAB 开头时无效，空行和字段行都接受裸 LF | `unfold_obs_fold_fields = false`、`consume_ws_lines = false`、`bare_lf_fields = true` | RFC 内选择 |
+
+`NgxChunked.ngx_refines` 证明函数模型与 `XChunked (nginx_dev lim)` 等价；函数模型是按 C 源码手写的，C 代码与模型的一致性留给 VST。请求体的 `client_max_body_size` 检查属于实现上限，不在模型里。`NgxHeaders.ngx_headers_refines` 对头部行做同样的事；头部缓冲区大小（`large_client_header_buffers`）和 `max_headers` 是实现上限。
 
 ## 已知近似（M1 有意为之，后续收紧）
 
