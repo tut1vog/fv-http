@@ -6,16 +6,19 @@ let implode l = String.init (List.length l) (List.nth l)
 let implode l = let b = Buffer.create 64 in List.iter (Buffer.add_char b) l; ignore implode; Buffer.contents b
 
 let flag_names =
-  [| "bare_lf"; "skip_leading_empty"; "lenient_request_line"; "consume_ws_lines";
-     "unfold_obs_fold"; "te_with_cl"; "cl_duplicates"; "te_in_http10"; "other_codings" |]
+  [| "bare_lf_start"; "bare_lf_fields"; "bare_lf_trailer"; "skip_leading_empty";
+     "lenient_request_line"; "consume_ws_lines"; "unfold_obs_fold_fields";
+     "unfold_obs_fold_trailer"; "te_with_cl"; "cl_duplicates"; "te_in_http10";
+     "other_codings" |]
 
 let n_profiles = 1 lsl Array.length flag_names
 
 let profile_of_bits n =
   let f i = n land (1 lsl i) <> 0 in
-  { bare_lf = f 0; skip_leading_empty = f 1; lenient_request_line = f 2;
-    consume_ws_lines = f 3; unfold_obs_fold = f 4; te_with_cl = f 5;
-    cl_duplicates = f 6; te_in_http10 = f 7; other_codings = f 8 }
+  { bare_lf_start = f 0; bare_lf_fields = f 1; bare_lf_trailer = f 2;
+    skip_leading_empty = f 3; lenient_request_line = f 4; consume_ws_lines = f 5;
+    unfold_obs_fold_fields = f 6; unfold_obs_fold_trailer = f 7; te_with_cl = f 8;
+    cl_duplicates = f 9; te_in_http10 = f 10; other_codings = f 11 }
 
 let profile_of_string = function
   | "strict" -> strict

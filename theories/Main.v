@@ -29,7 +29,8 @@ Ltac status_crush IH :=
 Section Status.
   Variable p : Profile.
 
-  Lemma fields_loop_status n : forall cur first x s, fields_loop p n cur first x = Err s -> s = 400.
+  Lemma fields_loop_status pos n :
+    forall cur first x s, fields_loop p pos n cur first x = Err s -> s = 400.
   Proof.
     induction n as [|n IH]; intros cur first x s H; cbn [fields_loop] in H; [discriminate|].
     status_crush IH.
