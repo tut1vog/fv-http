@@ -239,6 +239,21 @@ def by_prefix(mp, sec):
 def c_status(sec):
     return REG if sec.startswith('1.1') else T('S4b')
 
+# RFC 9111 rows, S4b-3 (Cache.v).
+c_rows = {i: F for i in [0, 2, 4, 5, 11, 16, 22, 23, 24, 25, 27, 28, 32, 33, 34, 35, 36, 37, 38, 39,
+                         40, 53, 56, 57, 58, 59, 60, 61, 67, 69, 70, 72, 73, 74, 77, 80, 83, 84,
+                         87, 88, 89, 91, 93, 94, 95]}
+c_rows.update({78: A('S4b-3'), 85: A('S4b-3'), 31: A('S4b-3'),
+               3: REG, 63: REG, 92: REG,
+               6: X('实现选择：何时删除字段'), 7: X('实现选择：何时删除字段'),
+               8: X('代理身份与缓存键'), 9: X('trailer 的存储表示'), 10: X('trailer 的存储表示'),
+               12: X('实现选择：省略更新的字段'), 13: X('实现选择：省略更新的字段'),
+               29: X('偏好排序的实现选择'), 68: X('存储介质'), 81: X('存储介质'),
+               82: X('内容变换')})
+for i in [14, 15, 17, 18, 19, 20, 21, 26, 30, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 54, 55,
+          62, 64, 65, 66, 71, 75, 76, 79, 86, 90, 96]:
+    c_rows[i] = T('S4b-3b')
+
 def load(p): return json.load(open(p))
 
 def main(mjson, sjson, cjson, out):
@@ -254,7 +269,7 @@ def main(mjson, sjson, cjson, out):
     for i, e in enumerate(load(sjson)):
         st = s_rows.get(i) or by_prefix(s_map, e['sec']); assert st, e['sec']; rows.append((e, st))
     rfcs.append(('RFC 9110', rows))
-    rows = [(e, c_status(e['sec'])) for e in load(cjson)]
+    rows = [(e, c_rows.get(i) or c_status(e['sec'])) for i, e in enumerate(load(cjson))]
     rfcs.append(('RFC 9111', rows))
 
     def bucket(st):
