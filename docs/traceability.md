@@ -59,6 +59,27 @@
 
 `NgxChunked.ngx_refines` 证明函数模型与 `XChunked (nginx_dev lim)` 等价；函数模型是按 C 源码手写的，C 代码与模型的一致性留给 VST。请求体的 `client_max_body_size` 检查属于实现上限，不在模型里。`NgxHeaders.ngx_headers_refines` 对头部行做同样的事；头部缓冲区大小（`large_client_header_buffers`）和 `max_headers` 是实现上限。`NgxReqLine.ngx_reqline_refines` 对请求行做同样的事，比较对象是偏差文法 `NgxRL`；请求行长度（`client_header_buffer_size`）是实现上限。
 
+## HAProxy 3.5.0 的精化
+
+| 来源（haproxy v3.5.0） | 内容 | Rocq | 类别 |
+| --- | --- | --- | --- |
+| src/h1.c `h1_headers_to_hdr_list` `H1_MSG_RQURI` | target 接受 0x21–0x7E 中除 `#` 外的字节 | `HapReqLine.uri_ok`，`hap_target_bytes_needed`，`HapReq.hap_dev_target` | 偏差（不影响分帧） |
+| 同上 `H1_MSG_RQBEFORE` / `RQMETH` / `RQMETH_SP` / `RQURI_SP` | 前导 CRLF/LF 空行，SP/HTAB 串分隔，行尾 CRLF 或 LF | `hap_profile`：`skip_leading_empty`、`lenient_request_line`、`bare_lf_start` | RFC 内选择 |
+| 同上 `H1_MSG_HDR_*` | 字段名是 token，值是 VCHAR/obs-text/SP/HTAB，拒绝 obs-fold、CTL、裸 CR | `HapHeaders.hap_headers_refines`，`hap_profile` | RFC 内选择 |
+| 同上，名字含 `_` | 丢弃该字段（`DEL_USCORE_HDR_NAM`） | `HapHeaders.index`（`has_us`） | RFC 允许的忽略 |
+| src/h1.c `h1_parse_xfer_enc_header` 与 src/mux_h1.c `h1_handle_headers` | 只识别 `chunked`，其他元素记为其他 coding，随后回 422 | `HapHeaders.te_parse`，`HapReq.mux_ok`，`hap_te_elem_rejected` | 限制（初版模型漏了 422，记为偏差；在二进制上复现时发现） |
+| src/http.c `http_parse_cont_len_header` | 单个值，拒绝前导零与重复 | `HapHeaders.cl_parse`，`HapReq.cl_value` | 限制 |
+| src/h1.c Host 处理 | 只查禁用字节；相同的重复行被丢弃 | `HapHeaders.index`，`HapReq.hap_dev_host_value`、`hap_dev_host_dup` | 偏差 |
+| 同上 `H1_MSG_LAST_LF` 的 URI 检查 | asterisk 只对已知的非 OPTIONS 方法拒绝；absolute-form 与 Host 必须一致；CONNECT 要求 `host:port` | `HapReq.uri_check`，`hap_dev_asterisk` | 偏差（asterisk）/ 限制（其余） |
+| 全部代码 | HTTP/1.1 不要求 Host | `HapReq.hap_dev_host_missing` | 偏差 |
+| src/h1_htx.c `h1_process_req_vsn` | 只认 `HTTP/1.0`、`HTTP/1.1` | `HapReq.vsn_ok` | 限制 |
+| src/h1_htx.c `h1_postparse_req_hdrs` | CONNECT 不读内容 | `HapReq.connect_body_agrees` | RFC 内（RFC 9110 §9.3.6，`Spec.ReqBody`） |
+| src/mux_h1.c `h1_handle_headers` | HTTP/1.0 的 GET/HEAD/DELETE 带内容回 413；websocket 升级缺 24 字节的 key 回 400 | `HapReq.mux_ok` | 限制 |
+| include/haproxy/h1.h `h1_parse_chunk_size` / `h1_parse_chunk_ext` | chunk-size 小于 2^52；扩展严格按 RFC 9112 §7.1.1 | `HapChunked.ext_refines`，`hap_chunked_refines` | 实现上限 / RFC 内 |
+| src/http_htx.c `http_trailers_to_htx` | 禁止影响分帧或路由的 trailer 名 | `HapChunked.forbidden_tlr` | 限制 |
+
+`HapReq.hap_req_agree` 证明：HAProxy 与任何 profile 都接受时分帧相同。偏差与限制的见证都在 haproxy 3.5.0 二进制上复现过（untrusted 加固集合）。
+
 逐条的 RFC 条款基线（RFC 9112、9110、9111 全部 BCP 14 句子及其状态）见 [`rfc-requirements.md`](rfc-requirements.md)。
 
 ## 已知近似（M1 有意为之，后续收紧）
