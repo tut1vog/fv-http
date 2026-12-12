@@ -12,16 +12,19 @@
       (REJ_CL_TE is in the default hardening set, so both together reject);
     - [h1_process_req_vsn] and [h1_postparse_req_hdrs] (src/h1_htx.c): only
       "HTTP/1.0" and "HTTP/1.1", and a CONNECT request has no body;
+    - [h1_handle_headers] (src/mux_h1.c): see [mux_ok];
     - [h1_parse_msg_data]: a Content-Length body, a chunked body
       ([HapChunked]), or no body.
 
     Main results:
     - [hap_req_agree]: framing agreement.  When HAProxy and a receiver with
-      any profile both accept a request, they read the same body and stop
-      at the same byte, except for a CONNECT request that carries
-      Content-Length or Transfer-Encoding ([connect_body_diverges]).
+      any profile both accept a request, they read the same method, target
+      and body and stop at the same byte.
     - [hap_dev_*]: each deviation is used.  HAProxy accepts the input and no
-      profile does, so the refinement to the spec fails exactly there. *)
+      profile does, so the refinement to the spec fails exactly there.
+      Every witness was also run against haproxy 3.5.0 built from the tag
+      (bind with "http-hardening untrusted"); that run found three checks
+      of [h1_handle_headers] the first model lacked ([mux_ok]). *)
 
 From Stdlib Require Import List Bool Arith Lia NArith.
 From Stdlib Require String.
@@ -606,21 +609,27 @@ Proof. unfold field_values. intros H. apply in_map_iff in H as (f & <- & Hf). ap
 Lemma find_meth_connect m : is_connect (find_meth m) = false -> find_meth m <> MConnect.
 Proof. intros H E. rewrite E in H. discriminate. Qed.
 
+Lemma is_connect_find m : is_connect (find_meth m) = bytes_eqb m s_CONNECT.
+Proof.
+  unfold find_meth.
+  repeat match goal with |- context [if bytes_eqb m ?c then _ else _] =>
+    let E := fresh in destruct (bytes_eqb m c) eqn:E; [apply bytes_eqb_eq in E; subst m; reflexivity|] end.
+  simpl. destruct (bytes_eqb m s_CONNECT) eqn:E; [|reflexivity].
+  apply bytes_eqb_eq in E. subst m. vm_compute in *. congruence.
+Qed.
+
 (** ** Framing agreement
 
     When HAProxy accepts a request and a receiver with any profile accepts
     the same input, both read the same method, target and body and stop at
-    the same byte, unless the request is a CONNECT that carries
-    Transfer-Encoding or Content-Length: HAProxy gives a CONNECT request no
-    body ([h1_postparse_req_hdrs]), while the spec frames it by its
-    fields. *)
+    the same byte.  (A CONNECT request has no content on both sides:
+    HAProxy's [h1_postparse_req_hdrs], and RFC 9110 §9.3.6 in
+    [Spec.ReqBody].) *)
 Theorem hap_req_agree q x m u v fs b tr r c rq r' c' :
   hap_req x = RAccept m u v fs b tr r c -> Req q x rq r' c' ->
-  (find_meth m <> MConnect \/
-   (field_values s_transfer_encoding (req_fields rq) = [] /\ field_values s_content_length (req_fields rq) = [])) ->
   req_method rq = m /\ req_target rq = u /\ req_body rq = b /\ r' = r.
 Proof.
-  intros H HR Hc. unfold hap_req in H.
+  intros H HR. unfold hap_req in H.
   destruct (hap_reqline x) as [[[m0 u0] v0] x1| |] eqn:Erl; try discriminate.
   destruct (hap_headers false ix0 x1) as [s fs0 x2| |] eqn:Eh; try discriminate.
   destruct (uri_check (find_meth m0) u0 (ix_host s)) as [addh|]; [|discriminate].
@@ -630,7 +639,7 @@ Proof.
   destruct (mux_ok (find_meth m0) v0 s (fs0 ++ addh)); [|discriminate]. cbn [negb] in H.
   apply hap_reqline_refines in Erl.
   destruct (hap_fields_back false _ x1 ix0 [] s fs0 x2 Eh) as (fsH & out & HX & Hi & _).
-  inversion HR as [x0 mq t maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh Hb Hcl]; subst.
+  inversion HR as [x0 mq t maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh Hb0 Hcl]; subst.
   destruct (hap_rl_agree q x m0 u0 v0 x1 _ fsq x1q Erl Hhead) as (Erl' & _ & _ & HF).
   injection Erl' as -> -> E3.
   destruct (hap_det q false x1 fsH x2 HX None true fsq x1q HF) as (o & Ho & -> & ->).
@@ -639,14 +648,10 @@ Proof.
   pose proof (index_all_cl false fsH ix0 s out Hi) as Ecl. cbn [ix_clen ix0] in Ecl.
   pose proof (xfields_vals false _ _ _ HX) as Hvals.
   cbn [req_method req_target req_body req_fields] in *.
+  unfold ReqBody in Hb0. rewrite <- is_connect_find in Hb0.
   destruct (is_connect (find_meth m0)) eqn:Ecn.
-  - injection H as <- <- <- <- <- <- <- _.
-    destruct Hc as [Hc|[Hte Hcl0]]; [exfalso; apply Hc; destruct (find_meth m0); first [reflexivity | discriminate]|].
-    inversion Hb as [? ? ? ? Hte1 | ? ? ? ? Hte1 Hcl1 | ? Hte1 Hcl1]; subst.
-    + congruence.
-    + rewrite Hcl0 in Hcl1. exfalso. apply Hcl1. reflexivity.
-    + auto.
-  - destruct (ix_te s) eqn:Ets.
+  - injection H as <- <- <- <- <- <- <- _. destruct Hb0 as (-> & _ & -> & _). auto.
+  - rename Hb0 into Hb. destruct (ix_te s) eqn:Ets.
     + destruct (hap_chunked x2) as [b1 tr1 r1| |] eqn:Ech; try discriminate.
       injection H as <- <- <- <- <- <- <- _. apply hap_chunked_refines in Ech.
       inversion Hb as [? ? ? ? Hte1 _ _ _ _ _ _ Hch | ? ? ? ? Hte1 | ? Hte1 _]; subst.
@@ -745,21 +750,23 @@ Definition w_host_dup : bytes := req_of ["GET / HTTP/1.1"; "Host: a"; "Host: a"]
 Theorem hap_dev_host_dup : accepts (hap_req w_host_dup) /\ forall p, ~ exists r rest c, Req p w_host_dup r rest c.
 Proof. witness. Qed.
 
-(** ** CONNECT with a body: the framing divergence
+(** ** CONNECT with a body
 
     HAProxy reads no body for CONNECT and leaves the byte after the header
-    section in the stream; every profile that accepts the input reads one
-    byte of content and leaves nothing.  RFC 9110 §9.3.6 says a CONNECT
-    request has no content, which is HAProxy's reading; the spec does not
-    single CONNECT out in its message-length rules yet. *)
+    section in the stream ([h1_postparse_req_hdrs]); so does every profile
+    since the spec follows RFC 9110 §9.3.6 ([Spec.ReqBody]).  This was a
+    framing divergence until the spec singled CONNECT out; it is now a
+    case of [hap_req_agree].  On the real binary the request is accepted
+    and then not forwarded (502): the server side refuses to send a
+    CONNECT with a Content-Length. *)
 Definition w_connect : bytes := req_of ["CONNECT a:1 HTTP/1.1"; "Host: a:1"; "Content-Length: 1"] (s2b "X").
 
-Theorem connect_body_diverges :
+Theorem connect_body_agrees :
   match hap_req w_connect with RAccept _ _ _ _ b _ r _ => b = [] /\ r = s2b "X" | _ => False end /\
-  (exists rq c, Req lenient w_connect rq [] c /\ req_body rq = s2b "X") /\
-  (forall p rq rest c, Req p w_connect rq rest c -> rest = []).
+  (exists rq c, Req lenient w_connect rq (s2b "X") c /\ req_body rq = []) /\
+  (forall p rq rest c, Req p w_connect rq rest c -> rest = s2b "X").
 Proof.
-  assert (A : exists rq c, Req lenient w_connect rq [] c /\ req_body rq = s2b "X").
+  assert (A : exists rq c, Req lenient w_connect rq (s2b "X") c /\ req_body rq = []).
   { pose proof (spec_sound lenient w_connect) as H. unfold Allowed in H.
     destruct (spec lenient w_connect) as [rq rest c| |] eqn:E; vm_compute in E; try discriminate.
     injection E as Er Erest Ec. subst rest. exists rq, c. split; [exact H|]. rewrite <- Er. vm_compute. reflexivity. }

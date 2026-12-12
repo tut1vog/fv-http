@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq.
 Print Assumptions spec_sound.
 Print Assumptions spec_complete.
 Print Assumptions spec_prefix_accept.
@@ -92,13 +92,28 @@ Print Assumptions proxy_host_agrees.
 Print Assumptions mf_decrements.
 Print Assumptions mf_not_generated.
 Print Assumptions mf_chain_ends.
+Print Assumptions hap_reqline_refines.
+Print Assumptions hap_rl_agree.
+Print Assumptions hap_target_bytes_needed.
+Print Assumptions hap_headers_refines.
+Print Assumptions ext_refines.
+Print Assumptions hap_chunked_refines.
+Print Assumptions hap_chunked_spec.
+Print Assumptions hap_chunked_agree.
+Print Assumptions hap_req_agree.
+Print Assumptions hap_dev_target.
+Print Assumptions hap_dev_asterisk.
+Print Assumptions hap_dev_host_value.
+Print Assumptions hap_dev_host_missing.
+Print Assumptions hap_dev_host_dup.
+Print Assumptions connect_body_agrees.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 80 ]; then
+if [ "$n" -ne 95 ]; then
   echo "$log" >&2
-  echo "error: expected 80 assumption-free theorems, got $n" >&2
+  echo "error: expected 95 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 80 main theorems closed under the global context"
+echo "ok: 95 main theorems closed under the global context"
