@@ -32,10 +32,25 @@ Proof.
   destruct b; [discriminate|reflexivity].
 Qed.
 
+Lemma line_app_ok blf bcr x y c x1 :
+  line blf bcr x = LOk c x1 -> line blf bcr (x ++ y) = LOk c (x1 ++ y).
+Proof.
+  unfold line. destruct (next_line blf x) as [c0 x0| |] eqn:E; try discriminate.
+  rewrite (next_line_app_ok _ _ _ _ _ E). intros H. injection H as <- <-. reflexivity.
+Qed.
+
+Lemma line_app_bad blf bcr x y : line blf bcr x = LBad -> line blf bcr (x ++ y) = LBad.
+Proof.
+  unfold line. destruct (next_line blf x) as [c0 x0| |] eqn:E; try discriminate.
+  rewrite (next_line_app_bad _ _ _ E). reflexivity.
+Qed.
+
 Ltac prefix_step E :=
   match goal with
-  | E : next_line _ ?x = LBad |- _ => rewrite (next_line_app_bad _ _ _ E); reflexivity
-  | E : next_line _ ?x = LOk _ _ |- _ => rewrite (next_line_app_ok _ _ _ _ _ E)
+  | E : pline _ _ ?x = LBad |- _ => unfold pline in E |- *; rewrite (line_app_bad _ _ _ _ E); reflexivity
+  | E : pline _ _ ?x = LOk _ _ |- _ => unfold pline in E |- *; rewrite (line_app_ok _ _ _ _ _ _ E)
+  | E : line _ _ ?x = LBad |- _ => rewrite (line_app_bad _ _ _ _ E); reflexivity
+  | E : line _ _ ?x = LOk _ _ |- _ => rewrite (line_app_ok _ _ _ _ _ _ E)
   end.
 
 Section Prefix.
@@ -47,16 +62,16 @@ Section Prefix.
   Proof.
     induction n as [|n IH]; intros [|m] cur first x y Hle Hs; [destruct Hs|destruct Hs|lia|].
     cbn [fields_loop] in *.
-    destruct (next_line (bare_lf p pos) x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
+    destruct (pline p pos x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
     prefix_step E. destruct c as [|b c].
-    - destruct (flush cur); reflexivity.
+    - destruct (flush p pos cur); reflexivity.
     - destruct (is_sp_htab b).
       + destruct cur as [[n0 r]|].
         * destruct (unfold_obs_fold p pos); [apply IH; auto; lia|reflexivity].
         * destruct (first && consume_ws_lines p); [apply IH; auto; lia|reflexivity].
       + destruct (split_first COLON (b :: c)) as [[n0 r]|]; [|reflexivity].
         destruct (matchb field_name n0); [|reflexivity].
-        destruct (flush cur); [|reflexivity].
+        destruct (flush p pos cur); [|reflexivity].
         rewrite extend_map. f_equal. apply IH; [lia|]. eapply settled_map; eauto.
   Qed.
 
@@ -65,7 +80,7 @@ Section Prefix.
   Proof.
     induction n as [|n IH]; intros [|m] x y Hle Hs; [destruct Hs|destruct Hs|lia|].
     cbn [head_loop] in *.
-    destruct (next_line (bare_lf p PStart) x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
+    destruct (pline p PStart x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
     prefix_step E. destruct c as [|b c].
     - destruct (skip_leading_empty p); [apply IH; auto; lia|reflexivity].
     - destruct (reqline_exec p (b :: c)); [|reflexivity].
@@ -77,7 +92,7 @@ Section Prefix.
   Proof.
     induction n as [|n IH]; intros [|m] x y Hle Hs; [destruct Hs|destruct Hs|lia|].
     cbn [chunk_loop] in *.
-    destruct (next_line false x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
+    destruct (line false (bare_cr_chunk p) x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
     prefix_step E. destruct (span is_hexdig c) as [hs ext].
     destruct (negb (matchb chunk_size hs && matchb chunk_ext ext)); [reflexivity|].
     destruct (hex_value hs =? 0).

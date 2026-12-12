@@ -8,18 +8,18 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 19 | 4 | 6 | 95 | 3 | 6 | 133 |
-| RFC 9110 | 29 | 0 | 0 | 242 | 6 | 135 | 412 |
+| RFC 9112 | 20 | 4 | 5 | 95 | 3 | 6 | 133 |
+| RFC 9110 | 33 | 0 | 0 | 237 | 6 | 136 | 412 |
 | RFC 9111 | 0 | 0 | 0 | 96 | 0 | 1 | 97 |
-| 合计 | 48 | 4 | 6 | 433 | 9 | 142 | 642 |
+| 合计 | 53 | 4 | 5 | 428 | 9 | 143 | 642 |
 
-范围内（不含范围外与实现上限）共 491 条，已形式化 52 条，约 11%。
+范围内（不含范围外与实现上限）共 490 条，已形式化 57 条，约 12%。
 
 ## 按阶段的待做条目
 
 | 阶段 | 条目数 |
 | --- | --- |
-| S1 | 41 |
+| S1 | 35 |
 | S2 | 38 |
 | S3 | 96 |
 | S4 | 60 |
@@ -33,7 +33,7 @@
 | 1 | 2.2 | MUST | 已形式化 | A recipient MUST parse an HTTP message as a sequence of octets in an encoding that is a superset of US-ASCII . |
 | 2 | 2.2 | MAY | 已形式化 | Although the line terminator for the start-line and fields is the sequence CRLF, a recipient MAY recognize a single LF as a line terminator and ignore any preceding CR. |
 | 3 | 2.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate a bare CR (a CR character not immediately followed by LF) within any protocol elements other than the content. |
-| 4 | 2.2 | MUST | 有意近似（S1 收紧） | A recipient of such a bare CR MUST consider that element to be invalid or replace each bare CR with SP before processing the element or forwarding the message. |
+| 4 | 2.2 | MUST | 已形式化 | A recipient of such a bare CR MUST consider that element to be invalid or replace each bare CR with SP before processing the element or forwarding the message. |
 | 5 | 2.2 | MUST NOT | 生成侧（S4 发送方模型） | An HTTP/1.1 user agent MUST NOT preface or follow a request with an extra CRLF. |
 | 6 | 2.2 | MUST | 生成侧（S4 发送方模型） | If terminating the request message body with a line-ending is desired, then the user agent MUST count the terminating CRLF octets as part of the message body length. |
 | 7 | 2.2 | SHOULD | 已形式化 | In the interest of robustness, a server that is expecting to receive and parse a request-line SHOULD ignore at least one empty line (CRLF) received prior to the request-line. |
@@ -204,11 +204,11 @@
 | 34 | 5.3 | MUST NOT | 待做（S4） | A server MUST NOT apply a request to the target resource until it receives the entire request header section, since later header field lines might include conditionals, authentication credentials, or deliberately misleading duplicate header fields that could impact request processing. |
 | 35 | 5.4 | MUST | 实现上限（profile 上限字段） | A server that receives a request header field line, field value, or set of fields larger than it wishes to process MUST respond with an appropriate 4xx (Client Error) status code. |
 | 36 | 5.4 | MAY | 实现上限（profile 上限字段） | A client MAY discard or truncate received field lines that are larger than the client wishes to process if the field semantics are such that the dropped value(s) can be safely ignored without changing the message framing or response semantics. |
-| 37 | 5.5 | MUST | 待做（S1） | When a specific version of HTTP allows such whitespace to appear in a message, a field parsing implementation MUST exclude such whitespace prior to evaluating the field value. |
-| 38 | 5.5 | SHOULD | 待做（S1） | Specifications for newly defined fields SHOULD limit their values to visible US-ASCII octets (VCHAR), SP, and HTAB. |
-| 39 | 5.5 | SHOULD | 待做（S1） | A recipient SHOULD treat other allowed octets in field content (i.e., obs-text) as opaque data. |
-| 40 | 5.5 | MUST | 待做（S1） | Field values containing CR, LF, or NUL characters are invalid and dangerous, due to the varying ways that implementations might parse and interpret those characters; a recipient of CR, LF, or NUL within a field value MUST either reject the message or replace each of those characters with SP before further processing or forwarding of that message. |
-| 41 | 5.5 | MAY | 待做（S1） | Field values containing other CTL characters are also invalid; however, recipients MAY retain such characters for the sake of robustness when they appear within a safe context (e.g., an application-specific quoted string that will not be processed by any downstream HTTP parser). |
+| 37 | 5.5 | MUST | 已形式化 | When a specific version of HTTP allows such whitespace to appear in a message, a field parsing implementation MUST exclude such whitespace prior to evaluating the field value. |
+| 38 | 5.5 | SHOULD | 范围外：注册表与编辑性条款 | Specifications for newly defined fields SHOULD limit their values to visible US-ASCII octets (VCHAR), SP, and HTAB. |
+| 39 | 5.5 | SHOULD | 已形式化 | A recipient SHOULD treat other allowed octets in field content (i.e., obs-text) as opaque data. |
+| 40 | 5.5 | MUST | 已形式化 | Field values containing CR, LF, or NUL characters are invalid and dangerous, due to the varying ways that implementations might parse and interpret those characters; a recipient of CR, LF, or NUL within a field value MUST either reject the message or replace each of those characters with SP before further processing or forwarding of that message. |
+| 41 | 5.5 | MAY | 已形式化 | Field values containing other CTL characters are also invalid; however, recipients MAY retain such characters for the sake of robustness when they appear within a safe context (e.g., an application-specific quoted string that will not be processed by any downstream HTTP parser). |
 | 42 | 5.6.1.1 | MUST NOT | 已形式化 | In any production that uses the list construct, a sender MUST NOT generate empty list elements. |
 | 43 | 5.6.1.2 | MUST | 已形式化 | A recipient MUST parse and ignore a reasonable number of empty list elements: enough to handle common mistakes by senders that merge values, but not so much that they could be used as a denial-of-service mechanism. |
 | 44 | 5.6.1.2 | MUST | 已形式化 | In other words, a recipient MUST accept lists that satisfy the following syntax: |

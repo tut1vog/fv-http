@@ -139,9 +139,9 @@ Proof.
   { inversion Hb as [x2 body2 tr2 x2' ? ? ? ? ? ? ? Hc|x2 n body2 x2' ? ? ? ? ? Hsplit Hlen|x2 ? ?];
       subst.
     - clear - Hc. induction Hc as [x2 x3 zs ext tr x' E2 ? ? HF|x2 x3 hs ext d x4 data tr x' E2 ? ? ? ? -> Hch IH].
-      + pose proof (next_line_length _ _ _ _ E2).
+      + pose proof (line_length _ _ _ _ _ E2).
         pose proof (Fields_length _ _ _ _ _ _ _ HF). lia.
-      + pose proof (next_line_length _ _ _ _ E2) as HL.
+      + pose proof (line_length _ _ _ _ _ E2) as HL.
         rewrite length_app in HL. simpl in HL. lia.
     - subst. rewrite length_app. lia.
     - lia. }

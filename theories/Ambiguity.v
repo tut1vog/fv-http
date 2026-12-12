@@ -75,7 +75,7 @@ Proof. intros _ _. apply req_unique. Qed.
 
 (** A line that ends in a bare LF is not a line under [strict], and no
     extension can repair it, because the first LF is already in place. *)
-Lemma next_line_strict_lf y : next_line false (LF :: y) = LBad.
+Lemma next_line_strict_lf y : pline strict PStart (LF :: y) = LBad.
 Proof. reflexivity. Qed.
 
 Lemma no_strict_after_lf y : ~ exists r rest close, Req strict (LF :: y) r rest close.

@@ -66,24 +66,27 @@ Theorem agree_all : forall p q, Agree p q.
 Theorem xchunked_rfc_iff : forall p x d x',
   XChunked rfc_dev p x d x' <-> exists tr, Chunked p x d tr x'.
 (* nginx chunk 解析器的函数模型恰好是带 nginx 偏差的 XChunked *)
-Theorem ngx_refines : forall lim p x b r,
+Theorem ngx_refines : forall lim p x b r, bare_cr_chunk p = false ->
   ngx_chunked lim x = NDone b r <-> XChunked (nginx_dev lim) p x b r.
 (* 两条偏差都被用到：nginx 接受、任何 RFC profile 都不接受 *)
 Theorem ext_skip_needed : forall lim,
   ngx_chunked lim w_ext = NDone [] [] /\ forall p d tr x', ~ Chunked p w_ext d tr x'.
 Theorem trailer_skip_needed : forall lim,
   ngx_chunked lim w_tr = NDone [] [] /\ forall p d tr x', ~ Chunked p w_tr d tr x'.
-(* nginx 与 trailer 要求 CRLF 的 RFC 接收方都接受时，边界相同 *)
+(* nginx 与 trailer 要求 CRLF、不替换裸 CR 的 RFC 接收方都接受时，边界相同 *)
 Theorem nginx_rfc_agree : forall lim p x b r d tr x',
   ngx_chunked lim x = NDone b r -> Chunked p x d tr x' -> bare_lf p PTrailer = false ->
+  bare_cr_chunk p = false -> bare_cr_trailer p = false ->
   b = d /\ r = x'.
 
 (* 字段节：nginx 的函数模型恰好是带 nginx 偏差的 XFields *)
 Theorem ngx_headers_refines : forall p x fs r, bare_lf p PFields = true ->
+  ctl_ok p PFields = true -> nul_sp p PFields = false ->
   ngx_headers x = HDone fs r <-> XFields nginx_hdev p PFields x fs r.
 (* 两边都读完字段节时停在同一个字节，字段只差被忽略的名字和 HTAB *)
 Theorem nginx_fields_agree : forall p x fs x' fsn r,
   unfold_obs_fold p PFields = false -> consume_ws_lines p = false ->
+  bare_cr p PFields = false -> nul_sp p PFields = false ->
   Fields p PFields None true x fs x' -> ngx_headers x = HDone fsn r ->
   r = x' /\ map (fun f => (fst f, trim (snd f))) fsn = nview fs.
 
