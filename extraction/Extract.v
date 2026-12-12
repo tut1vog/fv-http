@@ -24,4 +24,4 @@ Extract Inlined Constant Byte.of_nat =>
   "(fun n -> if Z.lt n (Z.of_int 256) then Some (Char.chr (Z.to_int n)) else None)".
 Extraction Language OCaml.
 Set Warnings "-extraction-default-directory".
-Extraction "Http_spec.ml" spec spec_resp strict lenient mkProfile.
+Extraction "Http_spec.ml" spec spec_resp strict lenient mkProfile rstrict rlenient mkRProfile.

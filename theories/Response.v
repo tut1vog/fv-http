@@ -23,7 +23,7 @@
       differently. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Exec Sound Complete Mono Prefix.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Sound Complete Mono Prefix.
 Import ListNotations.
 
 (** ** Fixed-length rules *)
@@ -71,12 +71,63 @@ Proof. intros H. exact (fixed_len_sound _ _ H 8 eq_refl). Qed.
 Lemma status_len s : matches status_code s -> length s = 3.
 Proof. intros H. exact (fixed_len_sound _ _ H 3 eq_refl). Qed.
 
+(** ** Response profiles
+
+    The decision points of a response parser.  [rp_base] supplies the line,
+    field-section and framing points shared with requests (bare LF, bare
+    CR, obs-fold, NUL, CTL, Transfer-Encoding with Content-Length, ...),
+    read at the same positions; the request-only points of [rp_base]
+    (leading empty lines, request-line whitespace, userinfo) are not used.
+    A response profile is separate from a request profile because one
+    implementation may parse requests and responses differently.
+
+    RFC 9112 §5.2: a user agent MUST replace an obs-fold in a response by
+    SP, while a proxy or gateway may instead discard the response; so both
+    values of [unfold_obs_fold_fields] are RFC choices here too. *)
+Record RProfile := mkRProfile {
+  rp_base : Profile;
+  (** RFC 9112 §4: "recipients MAY instead parse on whitespace-delimited
+      word boundaries" in the status-line. *)
+  lenient_status_line : bool;
+}.
+
+Definition rstrict : RProfile := mkRProfile strict false.
+Definition rlenient : RProfile := mkRProfile lenient true.
+
+Definition rprofile_le (rp rq : RProfile) : Prop :=
+  profile_le (rp_base rp) (rp_base rq) /\
+  (lenient_status_line rp = true -> lenient_status_line rq = true).
+
+Lemma rprofile_le_lenient rp : rprofile_le rp rlenient.
+Proof. split; [apply profile_le_lenient|reflexivity]. Qed.
+
+Lemma rprofile_le_strict rp : rprofile_le rstrict rp.
+Proof. split; [apply profile_le_strict|discriminate]. Qed.
+
+(** The reason phrase is reported without surrounding whitespace, so that
+    the strict and the word-boundary readings of a line agree on it. *)
+Definition ltrim_lws (u : bytes) : bytes := snd (span is_lenient_ws u).
+Definition trim_lws (u : bytes) : bytes := rev (ltrim_lws (rev (ltrim_lws u))).
+
+Definition starts_lws (u : bytes) : bool :=
+  match u with [] => true | b :: _ => is_lenient_ws b end.
+
 (** status-line = HTTP-version SP status-code SP [ reason-phrase ].  The
-    second SP is required even when the reason phrase is empty. *)
-Inductive StatusLine : bytes -> nat * nat -> nat -> bytes -> Prop :=
-| SL_intro v s r :
+    second SP is required even when the reason phrase is empty.  Under
+    [lenient_status_line], any run of whitespace (SP, HTAB, VT, FF, CR)
+    separates the version from the code, the code is followed by
+    whitespace or the end of the line, and leading and trailing whitespace
+    is ignored. *)
+Inductive StatusLine (rp : RProfile) : bytes -> nat * nat -> nat -> bytes -> Prop :=
+| SL_strict v s r :
     matches HTTP_version v -> matches status_code s -> matches reason_phrase r ->
-    StatusLine (v ++ SP :: s ++ SP :: r) (version_of v) (decimal_value s) r.
+    StatusLine rp (v ++ SP :: s ++ SP :: r) (version_of v) (decimal_value s) (trim_lws (SP :: r))
+| SL_lenient w0 v w1 s rest :
+    lenient_status_line rp = true ->
+    matches (RStar lenient_ws) w0 -> matches (RPlus lenient_ws) w1 ->
+    matches HTTP_version v -> matches status_code s ->
+    starts_lws rest = true -> matches reason_phrase (trim_lws rest) ->
+    StatusLine rp (w0 ++ v ++ w1 ++ s ++ rest) (version_of v) (decimal_value s) (trim_lws rest).
 
 (** ** Messages *)
 
@@ -155,21 +206,21 @@ Definition conn_ok (c0 : conn) (minor : nat) (fs : list field) (c : conn) : Prop
   end.
 
 (** ** One response *)
-Inductive RHead (p : Profile) : bytes -> nat * nat -> nat -> bytes -> list field -> bytes -> Prop :=
+Inductive RHead (rp : RProfile) : bytes -> nat * nat -> nat -> bytes -> list field -> bytes -> Prop :=
 | RH_intro x c x1 ver st rs fs x' :
-    pline p PStart x = LOk c x1 ->
-    StatusLine c ver st rs ->
-    Fields p PFields None true x1 fs x' ->
-    RHead p x ver st rs fs x'.
+    pline (rp_base rp) PStart x = LOk c x1 ->
+    StatusLine rp c ver st rs ->
+    Fields (rp_base rp) PFields None true x1 fs x' ->
+    RHead rp x ver st rs fs x'.
 
-Inductive Resp (p : Profile) (eof : bool) (m : bytes) :
+Inductive Resp (rp : RProfile) (eof : bool) (m : bytes) :
   bytes -> response -> bytes -> conn -> Prop :=
 | Rs_intro x maj minor st rs fs x1 body tr x' c0 c :
-    RHead p x (maj, minor) st rs fs x1 ->
+    RHead rp x (maj, minor) st rs fs x1 ->
     maj = 1 ->
-    RBody p eof m st minor fs x1 body tr x' c0 ->
+    RBody (rp_base rp) eof m st minor fs x1 body tr x' c0 ->
     conn_ok c0 minor fs c ->
-    Resp p eof m x (mkResponse (maj, minor) st rs fs body tr) x' c.
+    Resp rp eof m x (mkResponse (maj, minor) st rs fs body tr) x' c.
 
 (** ** The RFC-level relation *)
 Inductive routcome :=
@@ -183,10 +234,10 @@ Inductive routcome :=
     strictly well-formed is complete. *)
 Definition RAllowed (eof : bool) (m x : bytes) (o : routcome) : Prop :=
   match o with
-  | RAccept r rest c => Resp lenient eof m x r rest c
+  | RAccept r rest c => Resp rlenient eof m x r rest c
   | RReject =>
-      ~ exists y e r rest c, Resp strict e m (x ++ y) r rest c /\ (eof = true -> y = [] /\ e = true)
-  | RNeedMore => eof = false /\ ~ exists r rest c, Resp strict false m x r rest c
+      ~ exists y e r rest c, Resp rstrict e m (x ++ y) r rest c /\ (eof = true -> y = [] /\ e = true)
+  | RNeedMore => eof = false /\ ~ exists r rest c, Resp rstrict false m x r rest c
   end.
 
 (** ** The executable layer *)
@@ -199,25 +250,26 @@ Definition te_close_b (p : Profile) (minor : nat) (fs : list field) : bool :=
   (is_nil_list (field_values s_content_length fs) || te_with_cl p) &&
   (negb (minor =? 0) || te_in_http10 p).
 
-Definition statusline_exec (c : bytes) : option (nat * nat * nat * bytes) :=
-  match c with
-  | v1 :: v2 :: v3 :: v4 :: v5 :: v6 :: v7 :: v8 :: b1 :: s1 :: s2 :: s3 :: b2 :: r =>
-      if byte_eqb b1 SP && byte_eqb b2 SP &&
-         matchb HTTP_version [v1; v2; v3; v4; v5; v6; v7; v8] &&
-         matchb status_code [s1; s2; s3] && matchb reason_phrase r
-      then Some (version_of [v1; v2; v3; v4; v5; v6; v7; v8], decimal_value [s1; s2; s3], r)
-      else None
-  | _ => None
-  end.
+Definition statusline_exec (rp : RProfile) (c : bytes) : option (nat * nat * nat * bytes) :=
+  let (w0, r0) := span is_lenient_ws c in
+  let (v, r1) := span not_lws r0 in
+  let (w1, r2) := span is_lenient_ws r1 in
+  let (s, rest) := span not_lws r2 in
+  if matchb HTTP_version v && matchb status_code s &&
+     ((is_nil w0 && bytes_eqb w1 [SP] &&
+       match rest with b :: r => byte_eqb b SP && matchb reason_phrase r | [] => false end)
+      || (lenient_status_line rp && matchb (RPlus lenient_ws) w1 && matchb reason_phrase (trim_lws rest)))
+  then Some (version_of v, decimal_value s, trim_lws rest) else None.
 
-Definition rhead_exec (p : Profile) (fuel : nat) (x : bytes)
+Definition rhead_exec (rp : RProfile) (fuel : nat) (x : bytes)
   : res (nat * nat * nat * bytes * list field) :=
-  match pline p PStart x with
+  match pline (rp_base rp) PStart x with
   | LMore => More
   | LBad => Err 0
   | LOk c x1 =>
-      match statusline_exec c with
-      | Some (ver, st, rs) => res_map (fun fs => (ver, st, rs, fs)) (fields_loop p PFields fuel None true x1)
+      match statusline_exec rp c with
+      | Some (ver, st, rs) =>
+          res_map (fun fs => (ver, st, rs, fs)) (fields_loop (rp_base rp) PFields fuel None true x1)
       | None => Err 0
       end
   end.
@@ -235,19 +287,19 @@ Definition rbody_exec (p : Profile) (eof : bool) (fuel : nat) (m : bytes) (st mi
 Definition conn_exec (c0 : conn) (minor : nat) (fs : list field) : conn :=
   match c0 with CKeep => if persistent minor fs then CKeep else CClose | c => c end.
 
-Definition resp_exec (p : Profile) (eof : bool) (fuel : nat) (m x : bytes) : res (response * conn) :=
-  match rhead_exec p fuel x with
+Definition resp_exec (rp : RProfile) (eof : bool) (fuel : nat) (m x : bytes) : res (response * conn) :=
+  match rhead_exec rp fuel x with
   | Ok (maj, minor, st, rs, fs) x1 =>
       if negb (maj =? 1) then Err 0
       else res_map (fun '(b, tr, c0) => (mkResponse (maj, minor) st rs fs b tr, conn_exec c0 minor fs))
-                   (rbody_exec p eof fuel m st minor fs x1)
+                   (rbody_exec (rp_base rp) eof fuel m st minor fs x1)
   | Err s => Err s
   | More => More
   | OutOfFuel => OutOfFuel
   end.
 
-Definition spec_resp (p : Profile) (eof : bool) (m x : bytes) : routcome :=
-  match resp_exec p eof (S (length x)) m x with
+Definition spec_resp (rp : RProfile) (eof : bool) (m x : bytes) : routcome :=
+  match resp_exec rp eof (S (length x)) m x with
   | Ok (r, c) rest => RAccept r rest c
   | Err _ => RReject
   | More | OutOfFuel => if eof then RReject else RNeedMore
@@ -327,27 +379,54 @@ Proof.
   destruct H as [? ? ? ? _ _ _ Hl|? ? ? ? Hte|? Hte]; try contradiction.
 Qed.
 
+Lemma span_rest P u l r : span P u = (l, r) -> hd_ok P r.
+Proof.
+  revert l r; induction u as [|b u IH]; intros l r E; simpl in E.
+  - injection E as <- <-. exact I.
+  - destruct (P b) eqn:Pb.
+    + specialize (IH (fst (span P u)) (snd (span P u))).
+      destruct (span P u) as [l0 r0]. injection E as <- <-. exact (IH eq_refl).
+    + injection E as <- <-. exact Pb.
+Qed.
+
+Lemma status_not_lws : alpha_ok not_lws status_code = true. Proof. vm_compute. reflexivity. Qed.
+
 (** ** Soundness of the executable layer *)
 Section RSound.
-  Variable p : Profile.
+  Variable rp : RProfile.
+  Local Abbreviation p := (rp_base rp).
 
-  Lemma statusline_exec_sound c ver st rs : statusline_exec c = Some (ver, st, rs) -> StatusLine c ver st rs.
+  Lemma statusline_exec_sound c ver st rs :
+    statusline_exec rp c = Some (ver, st, rs) -> StatusLine rp c ver st rs.
   Proof.
     unfold statusline_exec.
-    destruct c as [|v1 [|v2 [|v3 [|v4 [|v5 [|v6 [|v7 [|v8 [|b1 [|s1 [|s2 [|s3 [|b2 r]]]]]]]]]]]]];
-      try discriminate.
-    destruct (byte_eqb b1 SP && byte_eqb b2 SP && _ && _ && _) eqn:G; [|discriminate].
-    rewrite !andb_true_iff in G. destruct G as [[[[G1 G2] G3] G4] G5].
-    apply byte_eqb_eq in G1, G2. apply matchb_spec in G3, G4, G5. subst.
-    intros H. injection H as <- <- <-.
-    exact (SL_intro [v1; v2; v3; v4; v5; v6; v7; v8] [s1; s2; s3] r G3 G4 G5).
+    destruct (span is_lenient_ws c) as [w0 r0] eqn:S0.
+    destruct (span not_lws r0) as [v r1] eqn:S1.
+    destruct (span is_lenient_ws r1) as [w1 r2] eqn:S2.
+    destruct (span not_lws r2) as [s rest] eqn:S3.
+    pose proof (span_spec _ _ _ _ S0). pose proof (span_spec _ _ _ _ S1).
+    pose proof (span_spec _ _ _ _ S2). pose proof (span_spec _ _ _ _ S3). subst.
+    destruct (matchb HTTP_version v && matchb status_code s && (_ || _)) eqn:G; [|discriminate].
+    intros H; injection H as <- <- <-.
+    rewrite !andb_true_iff, orb_true_iff in G. destruct G as [[Gv Gs] [Gst|Gl]];
+      apply matchb_spec in Gv, Gs.
+    - rewrite !andb_true_iff in Gst. destruct Gst as [[G0 G1] Gr].
+      apply is_nil_true in G0. apply bytes_eqb_eq in G1. subst w0 w1.
+      destruct rest as [|b r]; [discriminate|]. apply andb_true_iff in Gr as [Gb Gr].
+      apply byte_eqb_eq in Gb. subst b. apply matchb_spec in Gr. simpl.
+      exact (SL_strict rp v s r Gv Gs Gr).
+    - rewrite !andb_true_iff in Gl. destruct Gl as [[Gle G1] Gr]. apply matchb_spec in G1, Gr.
+      apply SL_lenient; auto.
+      + exact (lws_star w0 (span_forall _ _ _ _ S0)).
+      + pose proof (span_rest _ _ _ _ S3) as Hd. destruct rest as [|b r]; [reflexivity|].
+        simpl in Hd |- *. unfold not_lws in Hd. apply negb_false_iff in Hd. exact Hd.
   Qed.
 
   Lemma rhead_exec_sound n x ver st rs fs x' :
-    rhead_exec p n x = Ok (ver, st, rs, fs) x' -> RHead p x ver st rs fs x'.
+    rhead_exec rp n x = Ok (ver, st, rs, fs) x' -> RHead rp x ver st rs fs x'.
   Proof.
     unfold rhead_exec. destruct (pline p PStart x) as [c x1| |] eqn:E; try discriminate.
-    destruct (statusline_exec c) as [[[ver0 st0] rs0]|] eqn:S; [|discriminate].
+    destruct (statusline_exec rp c) as [[[ver0 st0] rs0]|] eqn:S; [|discriminate].
     intros H. apply res_map_ok in H as [fs0 [Hf Heq]]. injection Heq as <- <- <- <-.
     eapply RH_intro; eauto using statusline_exec_sound, fields_loop_sound.
   Qed.
@@ -378,10 +457,10 @@ Section RSound.
   Qed.
 
   Lemma resp_exec_sound eof n m x r x' c :
-    resp_exec p eof n m x = Ok (r, c) x' -> Resp p eof m x r x' c.
+    resp_exec rp eof n m x = Ok (r, c) x' -> Resp rp eof m x r x' c.
   Proof.
     unfold resp_exec.
-    destruct (rhead_exec p n x) as [[[[[maj minor] st] rs] fs] x1| | |] eqn:H; try discriminate.
+    destruct (rhead_exec rp n x) as [[[[[maj minor] st] rs] fs] x1| | |] eqn:H; try discriminate.
     destruct (negb (maj =? 1)) eqn:V; [discriminate|]. apply negb_false_iff, Nat.eqb_eq in V.
     intros E. apply res_map_ok in E as [[[b tr] c0] [Hb Heq]]. injection Heq as Er Ec. subst r c.
     econstructor; eauto using rhead_exec_sound, rbody_exec_sound, conn_exec_ok.
@@ -390,26 +469,53 @@ End RSound.
 
 (** ** Completeness of the executable layer *)
 Section RComplete.
-  Variable p : Profile.
+  Variable rp : RProfile.
+  Local Abbreviation p := (rp_base rp).
 
-  Lemma statusline_exec_complete c ver st rs : StatusLine c ver st rs -> statusline_exec c = Some (ver, st, rs).
+  Lemma statusline_exec_complete c ver st rs :
+    StatusLine rp c ver st rs -> statusline_exec rp c = Some (ver, st, rs).
   Proof.
-    intros [v s r Hv Hs Hr].
-    pose proof (version_len _ Hv) as Lv. pose proof (status_len _ Hs) as Ls.
-    destruct v as [|v1 [|v2 [|v3 [|v4 [|v5 [|v6 [|v7 [|v8 [|]]]]]]]]]; simpl in Lv; try discriminate.
-    destruct s as [|s1 [|s2 [|s3 [|]]]]; simpl in Ls; try discriminate.
-    apply matchb_spec in Hv, Hs, Hr. simpl. rewrite Hv, Hs, Hr. reflexivity.
+    intros H. unfold statusline_exec.
+    destruct H as [v s r Hv Hs Hr|w0 v w1 s rest Hl H0 H1 Hv Hs Hst Hr].
+    - pose proof (Forall_negb _ _ (alpha_ok_sound _ _ _ version_not_lws Hv)) as Fv.
+      pose proof (Forall_negb _ _ (alpha_ok_sound _ _ _ status_not_lws Hs)) as Fs.
+      pose proof (not_nullable_nonempty _ _ version_nn Hv) as Nv.
+      assert (Ns : s <> []) by (intros E; subst s; discriminate (status_len _ Hs)).
+      rewrite (span_stop is_lenient_ws (v ++ SP :: s ++ SP :: r)); [|apply hd_ok_app; auto].
+      rewrite (span_take not_lws v (SP :: s ++ SP :: r));
+        [|eapply Forall_impl; [|exact Fv]; intros b Hb; unfold not_lws; rewrite Hb; auto|reflexivity].
+      rewrite (span_cons1 is_lenient_ws SP (s ++ SP :: r)); [|reflexivity|apply hd_ok_app; auto].
+      rewrite (span_take not_lws s (SP :: r));
+        [|eapply Forall_impl; [|exact Fs]; intros b Hb; unfold not_lws; rewrite Hb; auto|reflexivity].
+      apply matchb_spec in Hv, Hs, Hr. rewrite Hv, Hs. simpl. rewrite Hr. reflexivity.
+    - pose proof (Forall_negb _ _ (alpha_ok_sound _ _ _ version_not_lws Hv)) as Fv.
+      pose proof (Forall_negb _ _ (alpha_ok_sound _ _ _ status_not_lws Hs)) as Fs.
+      pose proof (not_nullable_nonempty _ _ version_nn Hv) as Nv.
+      assert (Ns : s <> []) by (intros E; subst s; discriminate (status_len _ Hs)).
+      pose proof (star_charclass _ _ lenient_ws_cc H0) as F0.
+      destruct (plus_charclass _ _ lenient_ws_cc H1) as [N1 F1].
+      rewrite (span_take is_lenient_ws w0 (v ++ w1 ++ s ++ rest)); [|exact F0|apply hd_ok_app; auto].
+      rewrite (span_take not_lws v (w1 ++ s ++ rest));
+        [|eapply Forall_impl; [|exact Fv]; intros b Hb; unfold not_lws; rewrite Hb; auto|].
+      2:{ apply hd_ok_app; auto. eapply Forall_impl; [|exact F1]. intros b Hb.
+          unfold not_lws. change (negb (matchb lenient_ws [b]) = false). rewrite Hb. reflexivity. }
+      rewrite (span_take is_lenient_ws w1 (s ++ rest)); [|exact F1|apply hd_ok_app; auto].
+      rewrite (span_take not_lws s rest);
+        [|eapply Forall_impl; [|exact Fs]; intros b Hb; unfold not_lws; rewrite Hb; auto|].
+      2:{ destruct rest as [|b t]; [exact I|]. simpl in Hst |- *. unfold not_lws. rewrite Hst. reflexivity. }
+      apply matchb_spec in Hv, Hs, H1, Hr. rewrite Hv, Hs, Hl, H1, Hr. simpl.
+      rewrite orb_true_r. reflexivity.
   Qed.
 
-  Lemma RHead_length x ver st rs fs x' : RHead p x ver st rs fs x' -> length x' < length x.
+  Lemma RHead_length x ver st rs fs x' : RHead rp x ver st rs fs x' -> length x' < length x.
   Proof.
     intros [x0 c x1 ver0 st0 rs0 fs0 x0' E _ HF].
     unfold pline in E. llen E. pose proof (Fields_length _ _ _ _ _ _ _ HF). lia.
   Qed.
 
   Lemma rhead_exec_complete x ver st rs fs x' :
-    RHead p x ver st rs fs x' -> forall n, length x < n ->
-    exists fs', rhead_exec p n x = Ok (ver, st, rs, fs') x' /\ fs_sim fs fs'.
+    RHead rp x ver st rs fs x' -> forall n, length x < n ->
+    exists fs', rhead_exec rp n x = Ok (ver, st, rs, fs') x' /\ fs_sim fs fs'.
   Proof.
     intros [x0 c x1 ver0 st0 rs0 fs0 x0' E Hs HF] n Hlt.
     unfold rhead_exec. rewrite E, (statusline_exec_complete _ _ _ _ Hs).
@@ -446,8 +552,8 @@ Section RComplete.
   Qed.
 
   Theorem resp_exec_complete eof m x r x' c :
-    Resp p eof m x r x' c -> forall n, length x < n ->
-    exists r' c', resp_exec p eof n m x = Ok (r', c') x' /\ rsp_sim r r'.
+    Resp rp eof m x r x' c -> forall n, length x < n ->
+    exists r' c', resp_exec rp eof n m x = Ok (r', c') x' /\ rsp_sim r r'.
   Proof.
     intros H n Hlt. inversion H as [x0 maj minor st rs fs x1 body tr x0' c0 c1 Hh Hmaj Hb Hc]; subst.
     unfold resp_exec. destruct (rhead_exec_complete _ _ _ _ _ _ Hh n Hlt) as (fs' & Eh & Hs). rewrite Eh.
@@ -459,14 +565,15 @@ End RComplete.
 
 (** ** Prefix stability of rejection *)
 Section RPrefix.
-  Variable p : Profile.
+  Variable rp : RProfile.
+  Local Abbreviation p := (rp_base rp).
 
-  Lemma rhead_exec_prefix n n' x y : n <= n' -> settled (rhead_exec p n x) ->
-    rhead_exec p n' (x ++ y) = extend y (rhead_exec p n x).
+  Lemma rhead_exec_prefix n n' x y : n <= n' -> settled (rhead_exec rp n x) ->
+    rhead_exec rp n' (x ++ y) = extend y (rhead_exec rp n x).
   Proof.
     intros Hle Hs. unfold rhead_exec in *.
     destruct (pline p PStart x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
-    prefix_step E. destruct (statusline_exec c) as [[[ver st] rs]|]; [|reflexivity].
+    prefix_step E. destruct (statusline_exec rp c) as [[[ver st] rs]|]; [|reflexivity].
     rewrite extend_map. f_equal. apply fields_loop_prefix; [exact Hle|]. eapply settled_map; eauto.
   Qed.
 
@@ -482,10 +589,10 @@ Section RPrefix.
   Qed.
 
   Lemma resp_exec_err e e' n n' m x y s : n <= n' ->
-    resp_exec p e n m x = Err s -> resp_exec p e' n' m (x ++ y) = Err s.
+    resp_exec rp e n m x = Err s -> resp_exec rp e' n' m (x ++ y) = Err s.
   Proof.
     intros Hle. unfold resp_exec.
-    destruct (rhead_exec p n x) as [[[[[maj minor] st] rs] fs] x1| s0| |] eqn:H; try discriminate.
+    destruct (rhead_exec rp n x) as [[[[[maj minor] st] rs] fs] x1| s0| |] eqn:H; try discriminate.
     - rewrite (rhead_exec_prefix _ _ _ y Hle) by (rewrite H; exact I). rewrite H. simpl.
       destruct (negb (maj =? 1)); [auto|].
       intros E. destruct (rbody_exec p e n m st minor fs x1) as [a z|s1| |] eqn:Eb; try discriminate.
@@ -496,34 +603,70 @@ Section RPrefix.
 End RPrefix.
 
 (** ** Monotonicity in the profile *)
+
+Lemma lws_sub b : is_lenient_ws (sub_byte CR SP b) = is_lenient_ws b.
+Proof.
+  unfold sub_byte. destruct (byte_eqb b CR) eqn:E; [|reflexivity].
+  apply byte_eqb_eq in E. subst. reflexivity.
+Qed.
+
+Lemma span_map f P u : (forall b, P (f b) = P b) ->
+  span P (map f u) = (map f (fst (span P u)), map f (snd (span P u))).
+Proof.
+  intros H. induction u as [|b u IH]; [reflexivity|]. simpl. rewrite H.
+  destruct (P b); [|reflexivity]. rewrite IH. destruct (span P u). reflexivity.
+Qed.
+
+Lemma ltrim_lws_map u : ltrim_lws (map (sub_byte CR SP) u) = map (sub_byte CR SP) (ltrim_lws u).
+Proof. unfold ltrim_lws. rewrite span_map by exact lws_sub. reflexivity. Qed.
+
+Lemma trim_lws_map u : trim_lws (map (sub_byte CR SP) u) = map (sub_byte CR SP) (trim_lws u).
+Proof.
+  unfold trim_lws. rewrite ltrim_lws_map, <- map_rev, ltrim_lws_map, map_rev. reflexivity.
+Qed.
+
+Lemma crf_status : alpha_ok crf status_code = true. Proof. vm_compute. reflexivity. Qed.
+Lemma crf_reason : alpha_ok crf reason_phrase = true. Proof. vm_compute. reflexivity. Qed.
+
 Section RMono.
-  Variables p q : Profile.
-  Hypothesis Hle : profile_le p q.
+  Variables rp rq : RProfile.
+  Hypothesis Hle : rprofile_le rp rq.
+  Local Abbreviation p := (rp_base rp).
+  Local Abbreviation q := (rp_base rq).
 
-  Lemma crf_status : alpha_ok crf status_code = true. Proof. vm_compute. reflexivity. Qed.
-  Lemma crf_reason : alpha_ok crf reason_phrase = true. Proof. vm_compute. reflexivity. Qed.
-
-  Lemma StatusLine_crfree c ver st rs : StatusLine c ver st rs -> crfree c.
+  Lemma StatusLine_mono_cr c ver st rs :
+    StatusLine rp c ver st rs -> StatusLine rq (qview p q PStart c) ver st rs.
   Proof.
-    intros [v s0 r Hv Hs Hr]. apply crfree_app. split; [exact (crfree_of _ _ crf_version Hv)|].
-    constructor; [reflexivity|]. apply crfree_app. split; [exact (crfree_of _ _ crf_status Hs)|].
-    constructor; [reflexivity|exact (crfree_of _ _ crf_reason Hr)].
+    intros H. destruct H as [v s r Hv Hs Hr|w0 v w1 s rest Hl H0 H1 Hv Hs Hst Hr].
+    - rewrite qview_crfree.
+      + apply SL_strict; assumption.
+      + apply crfree_app. split; [exact (crfree_of _ _ crf_version Hv)|].
+        constructor; [reflexivity|]. apply crfree_app. split; [exact (crfree_of _ _ crf_status Hs)|].
+        constructor; [reflexivity|exact (crfree_of _ _ crf_reason Hr)].
+    - pose proof (proj2 Hle Hl) as Hl'. unfold qview. destruct (_ && _); [|apply SL_lenient; assumption].
+      rewrite !map_app.
+      rewrite (map_sub_id CR SP v) by (eapply crfree_of; [exact crf_version|eassumption]).
+      rewrite (map_sub_id CR SP s) by (eapply crfree_of; [exact crf_status|eassumption]).
+      assert (Et : trim_lws (map (sub_byte CR SP) rest) = trim_lws rest).
+      { rewrite trim_lws_map. apply map_sub_id. exact (crfree_of _ _ crf_reason Hr). }
+      rewrite <- Et. apply SL_lenient; auto using lws_star_map, lws_plus_map.
+      + destruct rest as [|b t]; [reflexivity|]. simpl in Hst |- *. rewrite lws_sub. exact Hst.
+      + rewrite Et. exact Hr.
   Qed.
 
-  Lemma RHead_mono x ver st rs fs x' : RHead p x ver st rs fs x' -> RHead q x ver st rs fs x'.
+  Lemma RHead_mono x ver st rs fs x' : RHead rp x ver st rs fs x' -> RHead rq x ver st rs fs x'.
   Proof.
     intros [x0 c x1 ver0 st0 rs0 fs0 x0' E Hs HF].
-    eapply RH_intro; [|exact Hs|exact (Fields_mono p q Hle _ _ _ _ _ _ HF)].
-    rewrite <- (qview_crfree p q PStart c (StatusLine_crfree _ _ _ _ Hs)).
-    exact (pline_mono p q Hle _ _ _ _ E).
+    eapply RH_intro; [exact (pline_mono p q (proj1 Hle) _ _ _ _ E)|exact (StatusLine_mono_cr _ _ _ _ Hs)|].
+    exact (Fields_mono p q (proj1 Hle) _ _ _ _ _ _ HF).
   Qed.
 
   Lemma Body_mono' minor fs x b tr x' f : Body p minor fs x b tr x' f -> Body q minor fs x b tr x' f.
-  Proof. apply Body_mono. exact Hle. Qed.
+  Proof. apply Body_mono. exact (proj1 Hle). Qed.
 
   Lemma TeClose_mono minor fs : TeClose p minor fs -> TeClose q minor fs.
   Proof.
-    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & Htc & _ & H10 & _).
+    destruct (proj1 Hle) as (_ & _ & _ & _ & _ & _ & _ & _ & Htc & _ & H10 & _).
     intros (N1 & N2 & F & L & C & V). repeat split; auto.
   Qed.
 
@@ -533,7 +676,7 @@ Section RMono.
     destruct 1; [eapply RB_tunnel|eapply RB_nobody|eapply RB_te_close|eapply RB_eof|eapply RB_framed]; eauto using TeClose_mono, Body_mono'.
   Qed.
 
-  Theorem Resp_mono eof m x r x' c : Resp p eof m x r x' c -> Resp q eof m x r x' c.
+  Theorem Resp_mono eof m x r x' c : Resp rp eof m x r x' c -> Resp rq eof m x r x' c.
   Proof.
     intros [x0 maj minor st rs fs x1 body tr x0' c0 c1 Hh Hmaj Hb Hc].
     econstructor; eauto using RHead_mono, RBody_mono.
@@ -542,37 +685,37 @@ End RMono.
 
 (** ** Main results *)
 
-Theorem spec_resp_sound (p : Profile) eof m x : RAllowed eof m x (spec_resp p eof m x).
+Theorem spec_resp_sound (p : RProfile) eof m x : RAllowed eof m x (spec_resp p eof m x).
 Proof.
   unfold spec_resp.
   destruct (resp_exec p eof (S (length x)) m x) as [[r c] rest|s| |] eqn:E; simpl.
-  - eapply Resp_mono; [apply profile_le_lenient|]. eapply resp_exec_sound; eauto.
+  - eapply Resp_mono; [apply rprofile_le_lenient|]. eapply resp_exec_sound; eauto.
   - intros (y & e & r & rest & c & HR & He).
-    apply (Resp_mono strict p (profile_le_strict p)) in HR.
+    apply (Resp_mono rstrict p (rprofile_le_strict p)) in HR.
     destruct (resp_exec_complete p _ _ _ _ _ _ HR (S (length (x ++ y)))) as (r' & c' & Hc & _); [lia|].
     rewrite (resp_exec_err p eof e (S (length x)) (S (length (x ++ y))) m x y s) in Hc;
       [discriminate|rewrite length_app; lia|exact E].
   - destruct eof; simpl.
     + intros (y & e & r & rest & c & HR & He). destruct (He eq_refl) as [-> ->].
-      rewrite app_nil_r in HR. apply (Resp_mono strict p (profile_le_strict p)) in HR.
+      rewrite app_nil_r in HR. apply (Resp_mono rstrict p (rprofile_le_strict p)) in HR.
       destruct (resp_exec_complete p _ _ _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
       congruence.
     + split; [reflexivity|]. intros (r & rest & c & HR).
-      apply (Resp_mono strict p (profile_le_strict p)) in HR.
+      apply (Resp_mono rstrict p (rprofile_le_strict p)) in HR.
       destruct (resp_exec_complete p _ _ _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
       congruence.
   - destruct eof; simpl.
     + intros (y & e & r & rest & c & HR & He). destruct (He eq_refl) as [-> ->].
-      rewrite app_nil_r in HR. apply (Resp_mono strict p (profile_le_strict p)) in HR.
+      rewrite app_nil_r in HR. apply (Resp_mono rstrict p (rprofile_le_strict p)) in HR.
       destruct (resp_exec_complete p _ _ _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
       congruence.
     + split; [reflexivity|]. intros (r & rest & c & HR).
-      apply (Resp_mono strict p (profile_le_strict p)) in HR.
+      apply (Resp_mono rstrict p (rprofile_le_strict p)) in HR.
       destruct (resp_exec_complete p _ _ _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
       congruence.
 Qed.
 
-Theorem spec_resp_complete (p : Profile) eof m x r rest c :
+Theorem spec_resp_complete (p : RProfile) eof m x r rest c :
   Resp p eof m x r rest c ->
   exists r' c', spec_resp p eof m x = RAccept r' rest c' /\ rsp_sim r r'.
 Proof.
@@ -586,10 +729,10 @@ Theorem resp_unique p q eof m x r1 rest1 c1 r2 rest2 c2 :
   Resp p eof m x r1 rest1 c1 -> Resp q eof m x r2 rest2 c2 -> rsp_sim r1 r2 /\ rest1 = rest2.
 Proof.
   intros H1 H2.
-  apply (Resp_mono p lenient (profile_le_lenient p)) in H1.
-  apply (Resp_mono q lenient (profile_le_lenient q)) in H2.
-  destruct (spec_resp_complete lenient _ _ _ _ _ _ H1) as (r1' & c1' & E1 & S1).
-  destruct (spec_resp_complete lenient _ _ _ _ _ _ H2) as (r2' & c2' & E2 & S2).
+  apply (Resp_mono p rlenient (rprofile_le_lenient p)) in H1.
+  apply (Resp_mono q rlenient (rprofile_le_lenient q)) in H2.
+  destruct (spec_resp_complete rlenient _ _ _ _ _ _ H1) as (r1' & c1' & E1 & S1).
+  destruct (spec_resp_complete rlenient _ _ _ _ _ _ H2) as (r2' & c2' & E2 & S2).
   rewrite E1 in E2. inversion E2; subst. split; [|reflexivity].
   exact (rsp_sim_trans _ _ _ S1 (rsp_sim_sym _ _ S2)).
 Qed.
