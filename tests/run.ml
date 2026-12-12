@@ -421,6 +421,41 @@ let () =
   Printf.printf "%d/%d conditional cases passed\n" (!n - !fails) !n;
   if !fails > 0 then exit 1
 
+let () =
+  let fails = ref 0 and n = ref 0 in
+  let check name got expected =
+    incr n; if got <> expected then (incr fails; Printf.printf "FAIL %s: got %s expected %s\n" name got expected) in
+  let rep = explode "0123456789" in
+  let dec m vals = match range_decision true true (explode m) (List.map explode vals) (Z.of_int 10) with
+    | RFull -> "200" | RUnsatisfiable -> "416"
+    | RPartial rs -> "206 " ^ String.concat "," (List.map (fun (a, z) ->
+        Printf.sprintf "%s-%s:%s" (Z.to_string a) (Z.to_string z) (implode (partial_body rep (a, z)))) rs) in
+  check "range-int" (dec "GET" ["bytes=2-4"]) "206 2-4:234";
+  check "range-open" (dec "GET" ["bytes=7-"]) "206 7-9:789";
+  check "range-suffix" (dec "GET" ["bytes=-3"]) "206 7-9:789";
+  check "range-suffix-long" (dec "GET" ["bytes=-30"]) "206 0-9:0123456789";
+  check "range-clamp" (dec "GET" ["bytes=8-100"]) "206 8-9:89";
+  check "range-multi-order" (dec "GET" ["bytes=5-6, 0-1"]) "206 5-6:56,0-1:01";
+  check "range-skip-unsat" (dec "GET" ["bytes=20-30, 1-1"]) "206 1-1:1";
+  check "range-unsat" (dec "GET" ["bytes=10-20"]) "416";
+  check "range-unit-case" (dec "GET" ["Bytes=0-0"]) "206 0-0:0";
+  check "range-other-unit" (dec "GET" ["items=0-1"]) "200";
+  check "range-invalid" (dec "GET" ["bytes=4-2"]) "200";
+  check "range-not-get" (dec "HEAD" ["bytes=0-1"]) "200";
+  check "range-huge" (dec "GET" ["bytes=99999999999999999999999-"]) "416";
+  check "range-empty-elem" (dec "GET" ["bytes=,0-1,"]) "206 0-1:01";
+  let cr c = implode (content_range c) in
+  check "cr-sat" (cr (CRSat (Z.of_int 2, Z.of_int 4, Z.of_int 10))) "bytes 2-4/10";
+  check "cr-unsat" (cr (CRUnsat (Z.of_int 10))) "bytes */10";
+  let pcr s = match parse_content_range (explode s) with
+    | Some (CRSat (a, z, l)) -> Printf.sprintf "%s-%s/%s" (Z.to_string a) (Z.to_string z) (Z.to_string l)
+    | Some (CRUnsat l) -> "*/" ^ Z.to_string l | None -> "invalid" in
+  check "pcr-sat" (pcr "bytes 0-499/1234") "0-499/1234";
+  check "pcr-unsat" (pcr "bytes */1234") "*/1234";
+  check "pcr-bad" (pcr "bytes 0-499") "invalid";
+  Printf.printf "%d/%d range cases passed\n" (!n - !fails) !n;
+  if !fails > 0 then exit 1
+
 let client_cases = [
   "client-host-matches", "GET http://a/ HTTP/1.1\r\nHost: a\r\n\r\n", true;
   "client-host-mismatch", "GET http://a/ HTTP/1.1\r\nHost: b\r\n\r\n", false;
