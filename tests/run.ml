@@ -340,6 +340,48 @@ let () =
   Printf.printf "%d/%d forwarding cases passed\n" (List.length forward_cases - !fails) (List.length forward_cases);
   if !fails > 0 then exit 1
 
+let mkr st reason fields body =
+  { rsp_version = (Z.one, Z.one); rsp_status = Z.of_int st; rsp_reason = explode reason;
+    rsp_fields = List.map (fun (n, v) -> (explode n, explode v)) fields;
+    rsp_body = explode body; rsp_trailers = [] }
+
+let ok200 = mkr 200 "OK" ["Content-Length", "0"] ""
+let up_req = "GET / HTTP/1.1\r\nHost: a\r\nConnection: upgrade\r\nUpgrade: websocket\r\n\r\n"
+let up_cont_req = "POST / HTTP/1.1\r\nHost: a\r\nConnection: upgrade\r\nUpgrade: websocket\r\nExpect: 100-continue\r\nContent-Length: 1\r\n\r\nx"
+let r101 p = mkr 101 "Switching Protocols" ["Connection", "upgrade"; "Upgrade", p] ""
+let r100 = mkr 100 "Continue" [] ""
+
+let server_cases = [
+  "srv-101-offered", up_req, [r101 "websocket"], "OK [101] rest=\"NEXT\" tunnel";
+  "srv-101-not-offered", up_req, [r101 "h2c"], "REFUSED";
+  "srv-101-without-upgrade-request", "GET / HTTP/1.1\r\nHost: a\r\n\r\n", [r101 "websocket"], "REFUSED";
+  "srv-upgrade-without-connection", up_req, [mkr 101 "" ["Upgrade", "websocket"] ""], "REFUSED";
+  "srv-1xx-to-http10", "GET / HTTP/1.0\r\n\r\n", [r100; ok200], "REFUSED";
+  "srv-interim-then-final", "GET / HTTP/1.1\r\nHost: a\r\n\r\n", [r100; mkr 103 "" [] ""; ok200],
+    "OK [100;103;200] rest=\"NEXT\" keep";
+  "srv-no-final", "GET / HTTP/1.1\r\nHost: a\r\n\r\n", [r100], "REFUSED";
+  "srv-101-needs-100-first", up_cont_req, [r101 "websocket"], "REFUSED";
+  "srv-100-then-101", up_cont_req, [r100; r101 "websocket"], "OK [100;101] rest=\"NEXT\" tunnel";
+  "srv-426-without-upgrade", "GET / HTTP/1.1\r\nHost: a\r\n\r\n", [mkr 426 "" ["Content-Length", "0"] ""], "REFUSED";
+  "srv-205-with-content", "GET / HTTP/1.1\r\nHost: a\r\n\r\n", [mkr 205 "" ["Content-Length", "1"] "x"], "REFUSED";
+]
+
+let () =
+  let fails = ref 0 in
+  List.iter (fun (name, input, rs, expected) ->
+      let got = match spec strict (explode input) with
+        | OAccept (q, _, _) ->
+            if server_ok q rs then
+              show_exchange (spec_exchange rl false q.req_method (List.concat_map rser rs @ explode "NEXT"))
+            else "REFUSED"
+        | o -> "REQUEST " ^ show o in
+      if got <> expected then begin
+        incr fails;
+        Printf.printf "FAIL %s\n  expected: %s\n  got:      %s\n" name expected got
+      end) server_cases;
+  Printf.printf "%d/%d server cases passed\n" (List.length server_cases - !fails) (List.length server_cases);
+  if !fails > 0 then exit 1
+
 let proxy_cases = [
   "proxy-host-rewrite", "GET http://b.example/x HTTP/1.1\r\nHost: evil\r\n\r\n",
     "ACCEPT GET http://b.example/x 1.1 [Host=b.example;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
