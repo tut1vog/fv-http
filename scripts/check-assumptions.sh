@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -366,13 +366,31 @@ Print Assumptions emit_block_signals_smallest.
 Print Assumptions update_smallest_is_min.
 Print Assumptions emit_block_update_first.
 Print Assumptions emit_block_no_update.
+Print Assumptions h3_run_only_rejects.
+Print Assumptions h3_run_frames_decision_free.
+Print Assumptions h3_run_err_is_scan_or_verdict.
+Print Assumptions truncated_clean_close_is_frame_error.
+Print Assumptions truncated_open_stream_is_not_an_error.
+Print Assumptions truncation_is_the_only_end_dependence.
+Print Assumptions single_field_payload_exact.
+Print Assumptions h2_reserved_is_frame_unexpected.
+Print Assumptions unknown_type_accepted.
+Print Assumptions data_on_control_is_frame_unexpected.
+Print Assumptions headers_on_control_is_frame_unexpected.
+Print Assumptions goaway_off_control_is_frame_unexpected.
+Print Assumptions push_promise_on_push_stream_is_frame_unexpected.
+Print Assumptions message_types_only_on_message_streams.
+Print Assumptions client_rejects_wrong_goaway_id.
+Print Assumptions server_accepts_any_goaway_id.
+Print Assumptions frame_layer_errors_are_connection_errors.
+Print Assumptions scan_agrees_with_h3wire.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 354 ]; then
+if [ "$n" -ne 372 ]; then
   echo "$log" >&2
-  echo "error: expected 354 assumption-free theorems, got $n" >&2
+  echo "error: expected 372 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 354 main theorems closed under the global context"
+echo "ok: 372 main theorems closed under the global context"

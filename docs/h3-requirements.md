@@ -14,24 +14,24 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9114 | 9 | 2 | 173 | 0 | 56 | 240 |
+| RFC 9114 | 20 | 2 | 162 | 0 | 56 | 240 |
 | RFC 9204 | 0 | 0 | 44 | 2 | 1 | 47 |
-| 合计 | 9 | 2 | 217 | 2 | 57 | 287 |
+| 合计 | 20 | 2 | 206 | 2 | 57 | 287 |
 
-范围内（不含范围外与实现上限）共 228 条，已形式化 9 条，约 4%。
+范围内（不含范围外与实现上限）共 228 条，已形式化 20 条，约 9%。
 
 ## 按阶段的待做条目
 
 | 阶段 | 内容 | 条目数 |
 | --- | --- | --- |
-| H3-S1 | 帧层全集：变长整数、帧布局、长度自洽与截断 | 11 |
+| H3-S1 | 帧层全集：变长整数、帧布局、长度自洽与截断 | 0 |
 | H3-S2 | 流层：双向流、单向流、控制流与流类型 | 28 |
-| H3-S3 | 报文语义：成帧、字段、伪头与 CONNECT | 45 |
+| H3-S3 | 报文语义：成帧、字段、伪头与 CONNECT | 44 |
 | H3-S4 | SETTINGS、初始化顺序与扩展协商 | 31 |
 | H3-S5 | 取消、拒绝与错误码 | 24 |
 | H3-S6 | 服务器推送 | 30 |
 | H3-S7 | QPACK（RFC 9204）：静态表、动态表、编码器/解码器流与阻塞 | 45 |
-| H3-S8 | 发送方模型与 QPACK 编码器 | 3 |
+| H3-S8 | 发送方模型与 QPACK 编码器 | 4 |
 
 ## 阶段划分
 
@@ -86,7 +86,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 21 | 4.1 | MUST | 待做（H3-S3） | On a given stream, receipt of multiple requests or receipt of an additional HTTP response following a final HTTP response MUST be treated as malformed. |
 | 22 | 4.1 | MUST | 已形式化 | Receipt of an invalid sequence of frames MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
 | 23 | 4.1 | MAY | 待做（H3-S3） | A server MAY send one or more PUSH_PROMISE frames before, after, or interleaved with the frames of a response message. |
-| 24 | 4.1 | MUST | 待做（H3-S3） | PUSH_PROMISE frames are not permitted on push streams; a pushed response that includes PUSH_PROMISE frames MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
+| 24 | 4.1 | MUST | 已形式化 | PUSH_PROMISE frames are not permitted on push streams; a pushed response that includes PUSH_PROMISE frames MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
 | 25 | 4.1 | MAY | 生成侧（H3-S8 发送方模型） | Frames of unknown types (Section 9), including reserved frames (Section 7.2.8) MAY be sent on a request or push stream before, after, or interleaved with other frames described in this section. |
 | 26 | 4.1 | MUST NOT | 有意近似（Transfer-Encoding 的禁止由 H2Msg.conn_specific 覆盖，未按 H3 错误码重述） | Transfer codings (see Section 7 of [HTTP/1.1]) are not defined for HTTP/3; the Transfer-Encoding header field MUST NOT be used. |
 | 27 | 4.1 | MAY | 待做（H3-S3） | A response MAY consist of multiple messages when and only when one or more interim responses (1xx; see Section 15.2 of [HTTP]) precede a final response to the same request. |
@@ -208,13 +208,13 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 143 | 6.2.3 | MUST NOT | 已形式化 | Endpoints MUST NOT consider these streams to have any meaning upon receipt. |
 | 144 | 6.2.3 | MAY | 待做（H3-S2） | When sending a reserved stream type, the implementation MAY either terminate the stream cleanly or reset it. |
 | 145 | 6.2.3 | SHOULD | 待做（H3-S2） | When resetting the stream, either the H3_NO_ERROR error code or a reserved error code (Section 8.1) SHOULD be used. |
-| 146 | 7.1 | MUST | 待做（H3-S1） | Each frame's payload MUST contain exactly the fields identified in its description. |
-| 147 | 7.1 | MUST | 待做（H3-S1） | A frame payload that contains additional bytes after the identified fields or a frame payload that terminates before the end of the identified fields MUST be treated as a connection error of type H3_FRAME_ERROR. |
-| 148 | 7.1 | MUST | 待做（H3-S1） | In particular, redundant length encodings MUST be verified to be self-consistent; see Section 10.8. |
-| 149 | 7.1 | MUST | 待做（H3-S1） | When a stream terminates cleanly, if the last frame on the stream was truncated, this MUST be treated as a connection error of type H3_FRAME_ERROR. |
-| 150 | 7.2.1 | MUST | 待做（H3-S1） | DATA frames MUST be associated with an HTTP request or response. |
-| 151 | 7.2.1 | MUST | 待做（H3-S1） | If a DATA frame is received on a control stream, the recipient MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
-| 152 | 7.2.2 | MUST | 待做（H3-S1） | If a HEADERS frame is received on a control stream, the recipient MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
+| 146 | 7.1 | MUST | 已形式化 | Each frame's payload MUST contain exactly the fields identified in its description. |
+| 147 | 7.1 | MUST | 已形式化 | A frame payload that contains additional bytes after the identified fields or a frame payload that terminates before the end of the identified fields MUST be treated as a connection error of type H3_FRAME_ERROR. |
+| 148 | 7.1 | MUST | 已形式化 | In particular, redundant length encodings MUST be verified to be self-consistent; see Section 10.8. |
+| 149 | 7.1 | MUST | 已形式化 | When a stream terminates cleanly, if the last frame on the stream was truncated, this MUST be treated as a connection error of type H3_FRAME_ERROR. |
+| 150 | 7.2.1 | MUST | 已形式化 | DATA frames MUST be associated with an HTTP request or response. |
+| 151 | 7.2.1 | MUST | 已形式化 | If a DATA frame is received on a control stream, the recipient MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
+| 152 | 7.2.2 | MUST | 已形式化 | If a HEADERS frame is received on a control stream, the recipient MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
 | 153 | 7.2.3 | SHOULD | 待做（H3-S5） | The server SHOULD abort sending the resource, but the mechanism to do so depends on the state of the corresponding push stream. |
 | 154 | 7.2.3 | SHOULD | 待做（H3-S5） | If the push stream is open, the server SHOULD abruptly terminate that stream. |
 | 155 | 7.2.3 | MAY | 待做（H3-S5） | If the push stream has already ended, the server MAY still abruptly terminate the stream or MAY take no action. |
@@ -258,15 +258,15 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 193 | 7.2.5 | MUST | 待做（H3-S6） | If a PUSH_PROMISE frame is received on the control stream, the client MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
 | 194 | 7.2.5 | MUST NOT | 待做（H3-S6） | A client MUST NOT send a PUSH_PROMISE frame. |
 | 195 | 7.2.5 | MUST | 待做（H3-S6） | A server MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type H3_FRAME_UNEXPECTED. |
-| 196 | 7.2.6 | MUST | 待做（H3-S1） | A client MUST treat receipt of a GOAWAY frame containing a stream ID of any other type as a connection error of type H3_ID_ERROR. |
-| 197 | 7.2.6 | MUST | 待做（H3-S1） | A client MUST treat a GOAWAY frame on a stream other than the control stream as a connection error of type H3_FRAME_UNEXPECTED. |
+| 196 | 7.2.6 | MUST | 已形式化 | A client MUST treat receipt of a GOAWAY frame containing a stream ID of any other type as a connection error of type H3_ID_ERROR. |
+| 197 | 7.2.6 | MUST | 已形式化 | A client MUST treat a GOAWAY frame on a stream other than the control stream as a connection error of type H3_FRAME_UNEXPECTED. |
 | 198 | 7.2.7 | MUST | 待做（H3-S6） | Receipt of a MAX_PUSH_ID frame on any other stream MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
 | 199 | 7.2.7 | MUST NOT | 待做（H3-S6） | A server MUST NOT send a MAX_PUSH_ID frame. |
 | 200 | 7.2.7 | MUST | 待做（H3-S6） | A client MUST treat the receipt of a MAX_PUSH_ID frame as a connection error of type H3_FRAME_UNEXPECTED. |
 | 201 | 7.2.7 | MUST | 待做（H3-S6） | A MAX_PUSH_ID frame cannot reduce the maximum push ID; receipt of a MAX_PUSH_ID frame that contains a smaller value than previously received MUST be treated as a connection error of type H3_ID_ERROR. |
 | 202 | 7.2.8 | MAY | 生成侧（H3-S8 发送方模型） | These frames have no semantics, and they MAY be sent on any stream where frames are allowed to be sent. |
 | 203 | 7.2.8 | MUST NOT | 已形式化 | Endpoints MUST NOT consider these frames to have any meaning upon receipt. |
-| 204 | 7.2.8 | MUST NOT | 待做（H3-S1） | These frame types MUST NOT be sent, and their receipt MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
+| 204 | 7.2.8 | MUST NOT | 生成侧（H3-S8 发送方模型） | These frame types MUST NOT be sent, and their receipt MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
 | 205 | 8 | MAY | 待做（H3-S5） | An endpoint MAY choose to treat a stream error as a connection error under certain circumstances, closing the entire connection in response to a condition on a single stream. |
 | 206 | 8 | MUST | 待做（H3-S5） | Because new error codes can be defined without negotiation (see Section 9), use of an error code in an unexpected context or receipt of an unknown error code MUST be treated as equivalent to H3_NO_ERROR. |
 | 207 | 8.1 | SHOULD | 待做（H3-S5） | Implementations SHOULD select an error code from this space with some probability when they would have sent H3_NO_ERROR. |
@@ -284,7 +284,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 219 | 10.5.1 | MAY | 待做（H3-S4） | This setting is only advisory, so endpoints MAY choose to send field sections that exceed this limit and risk having the request or response being treated as malformed. |
 | 220 | 10.6 | MUST NOT | 范围外：压缩与机密性属于安全考虑 | Implementations communicating on a secure channel MUST NOT compress content that includes both confidential and attacker-controlled data unless separate compression contexts are used for each source of data. |
 | 221 | 10.6 | MUST NOT | 范围外：压缩与机密性属于安全考虑 | Compression MUST NOT be used if the source of data cannot be reliably determined. |
-| 222 | 10.8 | MUST | 待做（H3-S1） | An implementation MUST ensure that the length of a frame exactly matches the length of the fields it contains. |
+| 222 | 10.8 | MUST | 已形式化 | An implementation MUST ensure that the length of a frame exactly matches the length of the fields it contains. |
 | 223 | 10.9 | MUST | 范围外：QUIC 传输层负责，本开发信任 QUIC | The anti-replay mitigations in [HTTP-REPLAY] MUST be applied when using HTTP/3 with 0-RTT. |
 | 224 | 11.2.1 | SHOULD | 范围外：注册表与编辑性条款 | If an entry is present in only one registry, every effort SHOULD be made to avoid assigning the corresponding value to an unrelated operation. |
 | 225 | 11.2.1 | MAY | 范围外：注册表与编辑性条款 | Expert reviewers MAY reject unrelated registrations that would conflict with the same value in the corresponding registry. |

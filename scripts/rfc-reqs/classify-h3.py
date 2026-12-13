@@ -103,6 +103,7 @@ qp_default = [
 h3_rows = {
     20: F,     # single request per stream -- H3Wire.h3_at_most_one_request
     22: F,     # invalid frame sequence -- H3Wire.h3_assemble (DATA first, frame after trailers)
+    24: F,     # PUSH_PROMISE on a push stream -- H3Frame.push_promise_on_push_stream_is_frame_unexpected
     25: GS(S8),
     26: A('Transfer-Encoding 的禁止由 H2Msg.conn_specific 覆盖，未按 H3 错误码重述'),
     53: F,     # lowercase field names -- H2Msg.name_ok at VFull
@@ -116,7 +117,18 @@ h3_rows = {
     108: T('H3-S2'),   # no new requests after GOAWAY: changes the accept set
     112: GS(S8),       # GOAWAY identifiers must not grow: sender half
     113: T('H3-S2'),   # a growing GOAWAY identifier is H3_ID_ERROR
+    146: F,    # exactly the declared fields -- H3Frame.single_field_payload_exact
+    147: F,    # extra or missing bytes -- H3Frame.frame_verdict (H3_FRAME_ERROR)
+    148: F,    # redundant lengths self-consistent -- same check
+    149: F,    # truncated last frame on a clean close -- H3Frame.truncated_clean_close_is_frame_error
+    150: F,    # DATA belongs to a message -- H3Frame.message_types_only_on_message_streams
+    151: F,    # DATA on a control stream -- H3Frame.data_on_control_is_frame_unexpected
+    152: F,    # HEADERS on a control stream -- H3Frame.headers_on_control_is_frame_unexpected
+    196: F,    # GOAWAY stream ID of the wrong type -- H3Frame.client_rejects_wrong_goaway_id
+    197: F,    # GOAWAY off the control stream -- H3Frame.goaway_off_control_is_frame_unexpected
     203: F,    # reserved frame types have no meaning -- H3Wire.h3_assemble ignores unknown
+    204: GS(S8),   # receipt is H3Frame.h2_reserved_is_frame_unexpected; the MUST NOT send half is S8
+    222: F,    # §10.8: the frame length matches the fields -- H3Frame.payload_ok
 }
 
 qp_rows = {}
