@@ -203,6 +203,12 @@ Definition Ambiguous (x : bytes) := exists p q,
 - **三条新偏差。** 最小见证都已证明：`Connection: close` 后再来一行 `Connection: keep-alive`，nginx 保持连接，而任何 profile 都必须关闭（`ngx_dev_close_keep`，RFC 9112 §9.6）；HTTP/1.0 带 `Connection: x-keep-alive`，nginx 按子串匹配保持连接，任何 profile 都关闭（`ngx_dev_keep_substring`）；`Host: a%zz`，nginx 接受，任何 profile 都拒绝（`ngx_dev_host_pct`，Host 不是合法的 uri-host）。前两条影响连接复用，是请求走私类查询要关注的。
 - **还没做的。** `ngx_agree_profile` 排除的那些 profile 选项，要逐个给出见证或证明它们不影响一致；然后把这些结论汇总成一个 nginx 的 H1 profile。
 
+## nginx 读上游响应（反向代理，M3 第 5 步，第五部分）
+
+- **函数模型。** `theories/NgxResp.v` 的 `ngx_resp` 按 proxy 模块的默认配置转写：`ngx_http_parse_status_line` 的状态机（`srun`）；`ngx_http_proxy_process_status_line` 在状态行解析失败时的 HTTP/0.9 回退（把整个响应当作状态 200 的内容，读到上游关闭为止）；`ngx_http_parse_header_line` 在 `allow_underscores` 打开时的上游路径（`urun`：名字不是 token 的行保留，不丢弃；以 `HTTP/` 开头的行跳过，这是给 IIS 重复状态行留的分支）；`ngx_http_upstream_headers_in` 里 Content-Length、Transfer-Encoding、Connection 的处理函数；以及 `ngx_http_proxy_input_filter_init` 的分帧（204、304、HEAD 没有内容；chunked；Content-Length；否则读到关闭）。103 被跳过并重新读状态行，101 切换协议，其余 1xx 按最终响应读。
+- **五条偏差。** 都有最小见证并已证明：上游回的根本不是 HTTP（`hello`），nginx 当成 200 转发，任何 RFC 客户端都拒绝（`ngx_resp_dev_09`）；状态码中间的空格被跳过（`HTTP/1.1 2 00`，`ngx_resp_dev_sp_code`）；名字含 `@` 的字段被保留（`ngx_resp_dev_bad_name`）；首部里重复的 `HTTP/1.1 200 OK` 行被跳过（`ngx_resp_dev_iis`）；带 Content-Length 的 100 被当成有内容的最终响应，而 RFC 客户端认为 1xx 没有内容，把后面的字节当作下一个响应的开头（`ngx_resp_dev_1xx`）。最后一条会让 nginx 与后端对响应边界的理解不同，是响应走私类查询要关注的；第一条让 nginx 把非 HTTP 的后端输出当作正常响应转发。
+- **还没做的。** 两边都接受时分帧一致的证明（对应请求方向的 `ngx_req_agree`），以及 HAProxy 的响应方向。
+
 ## HAProxy 3.5.0 的 H1 profile 与精化
 
 第二个实现选了 HAProxy（GitHub tag v3.5.0，commit cf7df90c）。它是最常见的反向代理之一，正好处在走私链条的前端位置；它的 H1 解析器是单个函数 `h1_headers_to_hdr_list`（src/h1.c）加上 src/h1_htx.c 的请求体解析和 src/mux_h1.c 的几项检查，适合按阶段转写。建模的配置是 untrusted 加固集合（`HTTP_HRD_UNTRUSTED_DEFAULT`：拒绝小写方法、obs-fold、字段里的 CTL、CL 与 TE 并存、CL 前导零、重复 CL；丢弃名字带 `_` 的字段和 trailer）。默认的 `auto` 对非本机来源用这一套，对本机来源用不做任何拒绝的 trusted；没有打开 `accept-unsafe-violations-in-http-request`。
