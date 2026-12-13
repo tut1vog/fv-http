@@ -170,6 +170,14 @@ Print Assumptions store_only_get_head.
 Print Assumptions unsafe_write_through.
 Print Assumptions vary_star_never.
 Print Assumptions no_cache_validates.
+Print Assumptions date_case_insensitive.
+Print Assumptions date_case_sensitive.
+Print Assumptions no_store_without_mu.
+Print Assumptions mu_ignores_no_store.
+Print Assumptions mu_unknown_status_not_stored.
+Print Assumptions private_fields_not_stored.
+Print Assumptions private_qualified_no_block.
+Print Assumptions no_cache_fields_not_served.
 Print Assumptions no_clock_validates.
 Print Assumptions must_revalidate_no_stale.
 Print Assumptions stale_served_only_if_allowed.
@@ -238,9 +246,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 222 ]; then
+if [ "$n" -ne 230 ]; then
   echo "$log" >&2
-  echo "error: expected 222 assumption-free theorems, got $n" >&2
+  echo "error: expected 230 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 222 main theorems closed under the global context"
+echo "ok: 230 main theorems closed under the global context"

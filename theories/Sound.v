@@ -166,6 +166,7 @@ Section Sound.
       destruct (negb (bytes_list_eqb (map coding_name els) [s_chunked]) && negb (other_codings p)) eqn:Oc;
         [discriminate|].
       destruct (has_semi (last els []) && negb (chunked_params p)) eqn:Cp; [discriminate|].
+      destruct (existsb comp_param els && negb (comp_params p)) eqn:Cq; [discriminate|].
       intros H. apply res_map_ok in H as [[b0 tr0] [Hr Heq]]. inversion Heq; subst.
       apply negb_false_iff in F, Ch. apply bytes_eqb_eq in Ch.
       apply B_chunked; rewrite ?Ete; fold els.
@@ -180,6 +181,7 @@ Section Sound.
         destruct (bytes_list_eqb (map coding_name els) [s_chunked]) eqn:E; [|simpl in Oc; discriminate].
         apply bytes_list_eqb_eq in E. contradiction.
       + intros Hs. destruct (chunked_params p); auto. rewrite Hs in Cp. discriminate.
+      + intros Hs. destruct (comp_params p); auto. rewrite Hs in Cq. discriminate.
       + eapply chunk_loop_sound; eauto.
   Qed.
 
@@ -217,6 +219,7 @@ Section Sound.
       destruct (negb (bytes_list_eqb (map coding_name els) [s_chunked]) && negb (other_codings p)) eqn:Oc;
         [discriminate|].
       destruct (has_semi (last els []) && negb (chunked_params p)) eqn:Cp; [discriminate|].
+      destruct (existsb comp_param els && negb (comp_params p)) eqn:Cq; [discriminate|].
       intros H; inversion H; subst. repeat split; auto.
       apply negb_false_iff in F, Ch.
       apply FR_chunked; rewrite ?Ete; fold els.
@@ -231,6 +234,7 @@ Section Sound.
         destruct (bytes_list_eqb (map coding_name els) [s_chunked]) eqn:E; [|simpl in Oc; discriminate].
         apply bytes_list_eqb_eq in E. contradiction.
       + intros Hs. destruct (chunked_params p); auto. rewrite Hs in Cp. discriminate.
+      + intros Hs. destruct (comp_params p); auto. rewrite Hs in Cq. discriminate.
   Qed.
 
   Lemma req_body_exec_sound fuel m minor fs x b tr x' f :
