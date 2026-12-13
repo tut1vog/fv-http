@@ -763,6 +763,14 @@ let client_cases = [
   "client-trace-content", "TRACE / HTTP/1.1\r\nHost: a\r\nContent-Length: 1\r\n\r\nx", false;
   "client-expect-no-content", "GET / HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\n\r\n", false;
   "client-expect-content", "POST / HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\nContent-Length: 1\r\n\r\nx", true;
+  "client-empty-list-element", "GET / HTTP/1.1\r\nHost: a\r\nConnection: , close\r\n\r\n", false;
+  "client-cc-quoted-delta", "GET / HTTP/1.1\r\nHost: a\r\nCache-Control: max-age=\"5\"\r\n\r\n", false;
+  "client-cc-token-delta", "GET / HTTP/1.1\r\nHost: a\r\nCache-Control: max-age=5, no-cache\r\n\r\n", true;
+  "client-if-range-no-range", "GET / HTTP/1.1\r\nHost: a\r\nIf-Range: \"x\"\r\n\r\n", false;
+  "client-if-range-weak", "GET / HTTP/1.1\r\nHost: a\r\nRange: bytes=0-1\r\nIf-Range: W/\"x\"\r\n\r\n", false;
+  "client-if-range-ok", "GET / HTTP/1.1\r\nHost: a\r\nRange: bytes=0-1\r\nIf-Range: \"x\"\r\n\r\n", true;
+  "client-options-no-type", "OPTIONS / HTTP/1.1\r\nHost: a\r\nContent-Length: 1\r\n\r\nx", false;
+  "client-options-type", "OPTIONS / HTTP/1.1\r\nHost: a\r\nContent-Type: text/plain\r\nContent-Length: 1\r\n\r\nx", true;
 ]
 
 let () =
