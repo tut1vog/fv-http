@@ -437,44 +437,50 @@ S6（服务器推送，`theories/H2Push.v`）、S7（发送方模型，前半
 `theories/H2Send.v` 是帧层发送规则与连接前导，后半 `theories/H2Enc.v` 是
 报文层发送规则与 HPACK 编码器）。
 
-S2 带出一处本设计稿此前没有的发现：**RFC 9113 自身矛盾**。idle 既不是 open
-也不是 half-closed (local)，所以 idle 状态上收到 DATA 同时落在 §5.1（判连接
-错误 PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）两条 MUST 之下，而
-两者不可兼得；两个 reserved 状态完全同理。这是本开发在翻译层之外找到的第一处
-RFC 内部矛盾。
+S2 带出一处本设计稿此前没有的发现：**两条单独读会冲突、要借第三条才对得上的
+MUST**。idle 既不是 open 也不是 half-closed (local)，所以 idle 状态上收到 DATA
+同时落在 §5.1（判连接错误 PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）
+两条 MUST 之下；两个 reserved 状态完全同理。两句单独读不可兼得。
 
-起初它被记成「有意近似」（模型按 §5.1）。现在改成**按本意修正后的形式化**，
-见 `theories/H2Errata.v`，依据是工作组邮件存档里的来龙去脉：2013 年的草案里
-§6.1 原本写的是连接错误 PROTOCOL_ERROR；Alan Shreve 报告它和 §5.1 的
-half-closed (remote)、closed 两段（流错误 STREAM_CLOSED）冲突，编辑
-Martin Thomson 认定 §6.1 是错的那一方，改成了今天的 STREAM_CLOSED 流错误；
-Jeff Pinner 随即指出 §6.1 原来不写 STREAM_CLOSED 正是因为流可能还在 idle，
-编辑回复说那里也用 STREAM_CLOSED 他能接受、判连接错误「大概最好」，此后文本
-再没改过。于是当年为 half-closed (remote) 与 closed 做的修正把冲突挪到了 idle
-与两个 reserved 状态上，经 RFC 7540 一路带进 RFC 9113，勘误表里没有对应条目。
-出处是 ietf-http-wg 2013OctDec 存档的 1479、1482、1483、1484 四封邮件，链接写在
-`H2Errata.v` 的文件头里。
+但 RFC 9113 §5.4 对所有错误处理放宽了两处：作用域上，「MAY choose to treat a
+stream error as a connection error」；错误码上，「MAY use any applicable error
+code ... a generic error code (such as PROTOCOL_ERROR or INTERNAL_ERROR) can always
+be used in place of more specific error codes」。两处合起来，连接错误
+PROTOCOL_ERROR 就是 §6.1 允许的回应，也正是 §5.1 要求的回应。所以在 RFC 9113 里
+这不是矛盾，而是三条要合读；合读后 idle 上只有一个答案。（这一点最初写错了：
+`H2Errata.v` 起初只考虑了升级、漏了通用错误码那一句，因而把它定性为「RFC 缺陷」。
+用户指出后已改正。）
 
-修正后的读法：§6.1 只管流已经收完的状态（half-closed (remote) 与 closed），
-开流之前的三个状态（idle、reserved (local)、reserved (remote)）归 §5.1。
-`H2Errata.v` 里有四条结论：
+RFC 7540 不同。它的 §5.4 只有升级，没有通用错误码那一句（核对的是被批准为
+RFC 7540 的 draft-ietf-httpbis-http2-17；最终 RFC 文本在本环境访问不到）。升级保留
+错误码，最多得到 STREAM_CLOSED 连接错误，仍不是 PROTOCOL_ERROR，所以在 RFC 7540
+下冲突成立。
 
-- `literal_6_1_contradicts_5_1`：**不存在**同时满足 §5.1 与字面 §6.1 的接收函数
-  ——这是关于 RFC 的陈述，不依赖本模型，一个 idle 流上的一个 DATA 帧就够；
-- `escalation_does_not_reconcile_them`：§5.4.1 允许把流错误升级成连接错误，
-  但升级保留错误码，得到的是 STREAM_CLOSED 连接错误，仍不是 §5.1 的
-  PROTOCOL_ERROR，所以两节在作用域和错误码上都不一致；
-- `recv_step_obeys_5_1_pre_open` 与 `recv_step_obeys_6_1_corrected`：模型的接收
-  函数在每个 profile 下都满足 §5.1 与修正后的 §6.1；
-- `the_correction_is_consistent`：修正后的两条可以同时满足，这是字面文本做不到的。
+冲突的来历有工作组邮件存档为证：2013 年的草案里 §6.1 原本写的是连接错误
+PROTOCOL_ERROR；Alan Shreve 报告它和 §5.1 的 half-closed (remote)、closed 两段
+（流错误 STREAM_CLOSED）冲突，编辑 Martin Thomson 认定 §6.1 是错的那一方，改成了
+今天的 STREAM_CLOSED 流错误；Jeff Pinner 随即指出 §6.1 原来不写 STREAM_CLOSED
+正是因为流可能还在 idle，编辑回复说那里也用 STREAM_CLOSED 他能接受、判连接错误
+「大概最好」，此后两句再没改过。出处是 ietf-http-wg 2013OctDec 存档的 1479、1482、
+1483、1484 四封邮件，链接写在 `H2Errata.v` 的文件头里。
 
-基线表因此新增一种状态「已形式化（RFC 缺陷修正）」，计入已形式化，并在
-`docs/h2-requirements.md` 里单列「RFC 缺陷」一节。H2 由 216 条变为 217 条，
-有意近似由 9 条变为 8 条，百分比仍约 96%。
+`H2Errata.v` 的结论：
+
+- `literal_6_1_contradicts_5_1`：两句**单独读**时，不存在同时满足的接收函数；
+- `escalation_does_not_reconcile_them` 与 `rfc7540_cannot_meet_both`：只有升级
+  （RFC 7540 的 §5.4）时仍不可满足；
+- `rfc9113_section_5_4_reconciles_them`：加上通用错误码（RFC 9113 的 §5.4）后可以
+  同时满足；`the_joint_answer`：idle 上合读后唯一的答案是连接错误 PROTOCOL_ERROR；
+  `the_6_1_answer_violates_5_1`：§6.1 自己的答案（STREAM_CLOSED 流错误）违反 §5.1；
+- `recv_step_obeys_5_1_pre_open`、`recv_step_obeys_6_1_joint` 与
+  `the_joint_reading_is_consistent`：模型的接收函数在每个 profile 下都满足合读后的规则。
+
+基线表把这一条记为「已形式化（条款合读）」，计入已形式化，并在
+`docs/h2-requirements.md` 里单列「需要合读的条款」一节。
 
 它不影响走私查询（两种读法都是拒绝，只差拒绝的粒度与错误码），但实现完全
-可能按字面 §6.1 回流错误。那样的实现在 RFC 字面上不算违规（字面本身无法满足），
-在修正后的语义下算偏差，profile 需要一个字段记下它按哪一节读。
+可能只按 §6.1 回流错误。那样的实现在 RFC 9113 下违反 §5.1，算偏离；profile 用
+`Downgrade.H2IdleData`（`Idle51 | Idle61Literal`）记下它按哪一节读。
 
 两份文档的分工：这一份讲**为什么这样建模**（分层、决策点、走私查询），
 `docs/h2-requirements.md` 讲**还差哪些条款**。查询相关的结论不随语义补全
@@ -517,11 +523,9 @@ S7 的后半（`theories/H2Enc.v`）把这条结论抬到报文层：`emitted_re
 一条、行号唯一"，并加了生成时的重复行号检查。修掉之后 S7a 的真实比例是
 85% 而不是 PR 里写的 82%。
 
-剩下的 9 条有意近似：第 33 条（§5.1 closed 的第二个 MAY）、第 71 条
-（§6.1 与 §5.1 对 idle 上 DATA 的矛盾）、第 181、183 条（§8.1.1 请求与响应
-两个方向未耦合）、第 211、212 条（§8.3.1 的 scheme 归一化与 `:authority`
-构造，属翻译层）、第 215、216 条（§8.3.1 的伪头 MUST 只在最严档强制）、
-第 222 条（§8.4 被推送响应的缓存存储，留给 `Cache.v`）。
+（这一段原先列的 9 条有意近似，现在剩 6 条：第 71 条改记「条款合读」，第 215、216 条由
+`H2Enc.emitted_authority_has_no_userinfo` 与 `emitted_path_is_not_empty` 在发送方一侧
+证明。剩下的第 33、181、183、211、212、222 条见 `docs/h2-requirements.md`。）
 
 ## 15. HTTP/3 语义补全（H3-S0 起）
 

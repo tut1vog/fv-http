@@ -183,6 +183,41 @@ Proof.
   rewrite Hhost. reflexivity.
 Qed.
 
+(** ** §8.3.1: the two sender MUSTs on pseudo-header values
+
+    ":authority MUST NOT include the deprecated userinfo subcomponent
+    for http or https schemed URIs", and ":path MUST NOT be empty for
+    http or https URIs; http or https URIs that do not contain a path
+    component MUST include a value of '/'".  A receiver enforces them
+    only at [PlSyntax]; a sender that passes [emit_ok] obeys them
+    whatever the receiver does. *)
+Theorem emitted_authority_has_no_userinfo m s a pa fs data :
+  emit_ok m s a pa fs data = true -> ~ In x40 a.
+Proof.
+  unfold emit_ok. intros H.
+  apply andb_prop in H as [H _]. apply andb_prop in H as [H _].
+  apply andb_prop in H as [H _]. apply andb_prop in H as [_ Ha].
+  unfold authority_syntax in Ha. rewrite forallb_forall in Ha.
+  intros I. specialize (Ha x40 I).
+  rewrite andb_comm in Ha. cbn in Ha. discriminate.
+Qed.
+
+Theorem emitted_path_is_not_empty m s a pa fs data :
+  emit_ok m s a pa fs data = true ->
+  exists b rest, pa = b :: rest /\ (b = x2f \/ (b = x2a /\ rest = [])).
+Proof.
+  unfold emit_ok. intros H.
+  apply andb_prop in H as [H _]. apply andb_prop in H as [H _].
+  apply andb_prop in H as [_ Hp]. revert Hp.
+  unfold path_syntax. destruct pa as [|b rest]; [discriminate|].
+  intros Hp. exists b, rest. split; [reflexivity|].
+  apply andb_prop in Hp as [Hp _]. apply orb_prop in Hp as [Hp|Hp].
+  - left. apply byte_eqb_eq in Hp. exact Hp.
+  - right. apply andb_prop in Hp as [Hb Hl]. split.
+    + apply byte_eqb_eq in Hb. exact Hb.
+    + apply Nat.eqb_eq in Hl. destruct rest; [reflexivity|discriminate].
+Qed.
+
 (** ** §8.1.1, §8.7: what a sender must not claim
 
     "A server MUST NOT indicate that a stream has not been processed
