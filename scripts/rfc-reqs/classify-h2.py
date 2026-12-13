@@ -115,6 +115,16 @@ h2_rows = {
             '与路径非空两项；其余规范化属于路由比较，不改变报文边界'),
     217: F, 218: F, 219: F, 235: F, 236: F,
     # --- end H2-S5 ---
+    # --- closed by H2-S6 (theories/H2Push.v) ---
+    97: GS(S7), 98: F, 100: GS(S7), 101: GS(S7), 102: F,
+    115: F, 117: F, 120: GS(S7), 122: GS(S7), 123: F,
+    124: GS(S7), 125: F, 126: F, 127: F,
+    220: GS(S7), 221: F,
+    222: A('推送响应的缓存存储规则与 H1 相同（RFC 9111），由 theories/Cache.v '
+            '给出，未在 H2 层重述'),
+    226: F, 227: F, 228: GS(S7), 229: F, 230: GS(S7), 231: GS(S7),
+    232: GS(S7),
+    # --- end H2-S6 ---
     10: GS(S7), 11: F, 12: GS(S7), 13: GS(S7), 14: LIM, 17: F,
     20: GS(S7),  
     43: X('连接管理策略（读取时机），不改变报文边界'),
@@ -122,8 +132,6 @@ h2_rows = {
     66: F, 67: GS(S7), 68: F, 72: F,
     73: GS(S7), 74: F, 75: F, 76: F, 79: F,
     84: F, 85: F, 88: F,
-    97: T('H2-S6'), 98: T('H2-S6'), 100: T('H2-S6'), 101: T('H2-S6'),
-    102: T('H2-S6'),
     104: X('部署策略：并发上限取零的时长'), 108: LIM,
     114: X('超时策略'), 116: GS(S7),
     131: X('调度：PING 响应的优先级'),
@@ -232,8 +240,23 @@ PLAN = '''## 阶段计划
   的内容，所以这一层带一个小的事件折叠，`rst_no_error_keeps_response` 与
   `rst_no_error_keeps_final` 是那条 MUST NOT，`rst_before_response_loses_it`
   是它的边界：终响应之前的复位确实丢消息，模型不替它圆回来。
-- **H2-S6 服务器推送。** PUSH_PROMISE（§6.6）与 §8.4。推送在走私分析里
-  是独立的一块：被推送的响应绕过了请求路径。
+- **H2-S6 服务器推送。已完成**，见 `theories/H2Push.v`。§6.6 的 PUSH_PROMISE
+  接收规则、§6.5.2 与之配套的 SETTINGS_ENABLE_PUSH（`enable_push_verdict`
+  依赖角色，所以放在这里而不是 S4：S4 是 §6.5 与角色无关的内核，这是客户端
+  额外的限制）、§8.4 与 §8.4.1 对被承诺请求的要求。
+  这一阶段结清了 §6.6 两处看起来像矛盾、实际上不是的读法：
+  （一）发送方一侧写 half-closed (remote)、接收方一侧写 half-closed
+  (local)，这是同一条流的两端，模型只留接收方那一个条件；
+  （二）「关联流既不是 open 也不是 half-closed (local) 就判连接错误」与
+  「已发出 RST_STREAM 的一方 MUST 处理此前就已生成的 PUSH_PROMISE」并存，
+  §5.1 把后者写得更具体（「即便 PUSH_PROMISE 收在一条 closed 流上，被承诺
+  的流也要进入 reserved (remote)」），所以专门规则优先，closed 是那一对状态
+  之外唯一不判错的状态——与 S3 里 §6.9 WINDOW_UPDATE 对 §5.1 closed 的 MAY
+  划界是同一个形状。
+  错误分级也有一条结论：帧的位置是连接层面的事（`push_verdict` 全是连接
+  错误），被承诺请求的内容是流层面的事
+  （`promised_request_never_connection_error`），所以一个被推送的 POST 只
+  花掉一条流，不会掀掉连接。
 - **H2-S7 发送方模型与 HPACK 编码器。** 与 HTTP/1.1 的
   `theories/H1Ser.v`、`theories/SenderRules.v` 对应。表里 25 条「生成侧」
   条目在这一阶段闭合；其中不少句子的接收那一半已经证明，按本表约定仍记在
@@ -247,7 +270,7 @@ STAGE_TITLES = {
     'H2-S3': '流控：窗口、WINDOW_UPDATE、初始窗口变更（已完成）',
     'H2-S4': 'SETTINGS 与 PING：取值校验、确认、生效顺序（已完成）',
     'H2-S5': '报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接（已完成）',
-    'H2-S6': '服务器推送：PUSH_PROMISE 与 §8.4',
+    'H2-S6': '服务器推送：PUSH_PROMISE 与 §8.4（已完成）',
     'H2-S7': '发送方模型与 HPACK 编码器',
 }
 
