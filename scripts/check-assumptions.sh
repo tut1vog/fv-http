@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -352,13 +352,27 @@ Print Assumptions padding_zero_padded_ok.
 Print Assumptions client_preface_accepted.
 Print Assumptions client_preface_with_settings_accepted.
 Print Assumptions server_preface_is_not_a_client_preface.
+Print Assumptions name_ok_is_lower.
+Print Assumptions emitted_request_accepted.
+Print Assumptions project_emit.
+Print Assumptions refused_stream_needs_ignorance.
+Print Assumptions other_codes_unconstrained.
+Print Assumptions promise_requires_safe_method.
+Print Assumptions hencode_roundtrip.
+Print Assumptions never_indexed_not_observable.
+Print Assumptions never_indexed_octet.
+Print Assumptions dropping_the_mark_changes_the_block.
+Print Assumptions emit_block_signals_smallest.
+Print Assumptions update_smallest_is_min.
+Print Assumptions emit_block_update_first.
+Print Assumptions emit_block_no_update.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 340 ]; then
+if [ "$n" -ne 354 ]; then
   echo "$log" >&2
-  echo "error: expected 340 assumption-free theorems, got $n" >&2
+  echo "error: expected 354 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 340 main theorems closed under the global context"
+echo "ok: 354 main theorems closed under the global context"
