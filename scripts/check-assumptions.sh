@@ -145,6 +145,8 @@ Print Assumptions proxy_fwd_te_plain.
 Print Assumptions rfwd_dated_has_date.
 Print Assumptions client_options_content_type.
 Print Assumptions one_ok_required.
+Print Assumptions one_ok_sender_lists.
+Print Assumptions client_sender_lists.
 Print Assumptions resp_206_has_parts.
 Print Assumptions switch_only_offered.
 Print Assumptions client_host_is_authority.
@@ -354,9 +356,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 338 ]; then
+if [ "$n" -ne 340 ]; then
   echo "$log" >&2
-  echo "error: expected 338 assumption-free theorems, got $n" >&2
+  echo "error: expected 340 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 338 main theorems closed under the global context"
+echo "ok: 340 main theorems closed under the global context"

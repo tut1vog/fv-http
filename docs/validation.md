@@ -142,7 +142,7 @@ S4 审计里的定义错误由 #53 修复：Via 写收到时的版本（`via_val
 | 代理转发 | `fwd`/`rfwd` 删除 Transfer-Encoding 但只解码 chunked，gzip 内容被当成无编码转发（已修复：`proxy_fwd`、`rfwd_client` 只在只有 chunked 时转发，`proxy_fwd_te_plain`） | RFC 9112 §6.1、§7 |
 | 代理转发 | `rfwd_client 0` 把 1xx/101 转发给 HTTP/1.0 客户端（已修复，`no_1xx_forwarded_to_http10`） | RFC 9110 §15.2 MUST NOT |
 | 代理转发 | 不补 Date；`add_date` 保留过时的日期格式（补 Date 已修复：`rfwd_dated_has_date`。过时格式不改：代理转发的是源站生成的 Date，§5.6.7 的 IMF-fixdate 要求针对生成方） | RFC 9110 §6.6.1、§5.6.7 |
-| 发送方 | `ser_ok`/`rser_ok` 只查字节类别，不查字段语义；405/401/407 缺必需字段；带内容的 OPTIONS 不要求 Content-Type；序列化器生成不了 chunked（405/401/407 已修复：`one_ok_required`；OPTIONS 已修复：`client_options_content_type`；非 http 的 absolute-form 也要求 Host 等于去掉 userinfo 的 authority。字段语义检查和 chunked 序列化还没做） | RFC 9110 §15.5.6、§11.6.1、§9.3.7 |
+| 发送方 | `ser_ok`/`rser_ok` 只查字节类别，不查字段语义；405/401/407 缺必需字段；带内容的 OPTIONS 不要求 Content-Type；序列化器生成不了 chunked（405/401/407 已修复：`one_ok_required`；OPTIONS 已修复：`client_options_content_type`；非 http 的 absolute-form 也要求 Host 等于去掉 userinfo 的 authority。`client_ok` 和 `one_ok` 现在还检查空列表元素、Cache-Control 的 delta-seconds 不加引号（`sender_lists_ok`），`client_ok` 检查 If-Range 必须带 Range、不能是弱 ETag（`if_range_ok`）。chunked 序列化还没做，放到 nginx/HAProxy 响应生成时一起做） | RFC 9110 §15.5.6、§11.6.1、§9.3.7 |
 | 发送方 | `resp_206 []` 生成零个 part 的 multipart；接受 600–999 状态码（均已修复：`resp_206_has_parts`；`rser_ok` 只接受 100–599） | RFC 9110 §14.6、§15 |
 | 缓存 | `may_store` 允许存 304（已修复，`not_modified_not_stored`） | RFC 9111 §3 |
 | 缓存 | `update_fields` 没有 §3.2 的例外字段（已修复，`update_skips_excepted`、`update_keeps_length`） | RFC 9111 §3.2 |
