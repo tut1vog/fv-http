@@ -20,6 +20,10 @@ LIM = '实现上限（profile 上限字段）'
 def T(s): return f'待做（{s}）'
 def GS(s): return f'生成侧（{s} 发送方模型）'
 def A(s): return f'有意近似（{s}）'
+# A clause the RFC states inconsistently, formalized in its corrected form.
+# It counts as formalized: the correction and its evidence are in the file
+# the comment names, and the doc lists every such row in its own section.
+def FIX(s): return f'已形式化（RFC 缺陷修正：{s}）'
 def X(r): return f'范围外：{r}'
 REG = X('注册表与编辑性条款')
 
@@ -133,9 +137,9 @@ h2_rows = {
     68: F,
     69: F,
     70: F,
-    71: A('§6.1 要求「流不在 open / half-closed (local) 时收到 DATA 判流错误 '
-          'STREAM_CLOSED」，与 §5.1 对 idle 状态「判连接错误 PROTOCOL_ERROR」'
-          '冲突，两者都是 MUST；模型按 §5.1，见 H2State.idle_data_follows_5_1'),
+    71: FIX('§6.1 与 §5.1 在 idle 与两个 reserved 状态上互相矛盾，'
+            '按 2013 年编辑修改 §6.1 的本意，§6.1 只管 half-closed (remote) 与 closed，'
+            '见 theories/H2Errata.v'),
     72: F,
     73: F,
     74: F,
@@ -393,8 +397,9 @@ PLAN = '''## 阶段计划
   这一阶段还撞到一处 **RFC 内部矛盾**：idle 既不是 open 也不是
   half-closed (local)，所以 idle 状态收到 DATA 同时落在 §5.1（判连接错误
   PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）两条 MUST 下，而两者
-  不可兼得。模型按 §5.1，见 `idle_data_follows_5_1`，表里 §6.1 那条因此标
-  「有意近似」。
+  不可兼得（两个 reserved 状态同理）。按 2013 年编辑修改 §6.1 的本意修正为
+  「§6.1 只管 half-closed (remote) 与 closed」，见 `theories/H2Errata.v` 与下面
+  「RFC 缺陷」一节。
   最后两条是「拒收之后还欠连接什么」：§8.1.1 的畸形报文判流错误
   PROTOCOL_ERROR（`malformed_is_stream_error`，并证明畸形报文自身永远不会
   判连接错误），§10.5.1 的字段块即便因尺寸被拒也必须先解码
@@ -522,7 +527,7 @@ def main(h2json, hpjson, out):
     rfcs.append(('RFC 7541', rows))
 
     def bucket(st):
-        if st == F: return '已形式化'
+        if st == F or st.startswith('已形式化'): return '已形式化'
         if st.startswith('有意近似'): return '有意近似'
         if st.startswith('待做') or st.startswith('生成侧'): return '待做'
         if st == LIM: return '实现上限'
@@ -542,6 +547,8 @@ def main(h2json, hpjson, out):
              '所以即使接收那一半已经证明，这类条目仍记在发送方阶段 H2-S7。\n')
     o.append('- **「范围外」只给那些既不能移动报文边界、也不改变接收方接受集的条款**：'
              'TLS 配置、连接复用策略、调度、日志、多租户。它们不进分母，与 HTTP/1.1 表同一处理。\n')
+    o.append('- **RFC 自身互相矛盾的条款，按有据可查的本意修正后形式化，并计为已形式化。** '
+             '修正的依据与出处写在对应的理论文件里，下面「RFC 缺陷」一节逐条列出。\n')
     o.append('## 汇总\n')
     o.append('| RFC | ' + ' | '.join(order) + ' | 合计 |')
     o.append('| --- |' + ' --- |' * (len(order) + 1))
@@ -566,6 +573,16 @@ def main(h2json, hpjson, out):
     o.append('| 阶段 | 内容 | 条目数 |\n| --- | --- | --- |')
     for s in STAGES:
         o.append(f'| {s} | {STAGE_TITLES[s]} | {st_c[s]} |')
+    o.append('')
+    fixes = [(name, i, e, st) for name, rows in rfcs
+             for i, (e, st) in enumerate(rows)
+             if st.startswith('已形式化（RFC 缺陷修正')]
+    o.append('## RFC 缺陷\n')
+    o.append('RFC 文本自身互相矛盾、没有任何实现能同时满足的条款。表中按修正后的读法计入已形式化，'
+             '矛盾本身另有定理证明（不是模型的取舍）。\n')
+    o.append('| RFC | 条目 | 节 | 修正 |\n| --- | --- | --- | --- |')
+    for name, i, e, st in fixes:
+        o.append(f"| {name} | {i} | {e['sec']} | {st[len('已形式化（RFC 缺陷修正：'):-1]} |")
     o.append('')
     o.append(PLAN)
     for name, rows in rfcs:
