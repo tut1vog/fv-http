@@ -146,6 +146,7 @@ Print Assumptions hap_resp_dev_reason_ctl.
 Print Assumptions hap_resp_dev_v2.
 Print Assumptions hap_resp_lim_oor.
 Print Assumptions hap_resp_lim_204_cl.
+Print Assumptions hap_resp_agree.
 Print Assumptions connect_body_agrees.
 Print Assumptions Req_connect_nobody.
 Print Assumptions server_exchange_roundtrip.
@@ -381,9 +382,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 365 ]; then
+if [ "$n" -ne 366 ]; then
   echo "$log" >&2
-  echo "error: expected 365 assumption-free theorems, got $n" >&2
+  echo "error: expected 366 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 365 main theorems closed under the global context"
+echo "ok: 366 main theorems closed under the global context"
