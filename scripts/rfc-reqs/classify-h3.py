@@ -1,0 +1,253 @@
+"""Builds docs/h3-requirements.md from the requirement lists that
+extract-html.py pulls out of RFC 9114 and RFC 9204.
+
+Same shape and same two conventions as classify-h2.py:
+
+- a sentence that binds both the recipient and the sender counts as done
+  only when both halves are formalized, so such a row sits in the sender
+  stage (H3-S8) even where the receiving half is proved;
+- "范围外" is for clauses that cannot move a message boundary or change
+  what a recipient accepts.  For HTTP/3 that also covers everything the
+  QUIC transport owns: idle timeouts, keep-alive, connection migration,
+  0-RTT replay, and the choice of when to close a connection.
+
+One entry per line in the override tables, sorted by row number, keys
+unique: duplicate keys would silently override each other, which has
+already cost this development a wrong percentage once."""
+import json, re, sys, collections
+
+F = '已形式化'
+LIM = '实现上限（profile 上限字段）'
+def T(s): return f'待做（{s}）'
+def GS(s): return f'生成侧（{s} 发送方模型）'
+def A(s): return f'有意近似（{s}）'
+def X(r): return f'范围外：{r}'
+REG = X('注册表与编辑性条款')
+
+S8 = 'H3-S8'
+X_QUIC = X('QUIC 传输层负责，本开发信任 QUIC')
+X_DISC = X('端点发现与 Alt-Svc')
+X_ALPN = X('QUIC 版本与 ALPN 协商')
+X_REUSE = X('连接复用策略')
+X_CLOSE = X('连接关闭与错误上报策略')
+X_OPS = X('资源限制与运维策略')
+X_SEC = X('压缩与机密性属于安全考虑')
+
+STAGES = ['H3-S1', 'H3-S2', 'H3-S3', 'H3-S4', 'H3-S5', 'H3-S6', 'H3-S7', 'H3-S8']
+STAGE_TITLES = {
+    'H3-S1': '帧层全集：变长整数、帧布局、长度自洽与截断',
+    'H3-S2': '流层：双向流、单向流、控制流与流类型',
+    'H3-S3': '报文语义：成帧、字段、伪头与 CONNECT',
+    'H3-S4': 'SETTINGS、初始化顺序与扩展协商',
+    'H3-S5': '取消、拒绝与错误码',
+    'H3-S6': '服务器推送',
+    'H3-S7': 'QPACK（RFC 9204）：静态表、动态表、编码器/解码器流与阻塞',
+    'H3-S8': '发送方模型与 QPACK 编码器',
+}
+
+# Section prefix -> default status, longest prefix first.
+h3_default = [
+    ('2.', REG),
+    ('3.1', X_DISC),
+    ('3.2', X_ALPN),
+    ('3.3', X_REUSE),
+    ('4.1.1', T('H3-S5')),
+    ('4.1.2', T('H3-S3')),
+    ('4.1', T('H3-S3')),
+    ('4.2.1', T('H3-S7')),
+    ('4.2.2', T('H3-S4')),
+    ('4.2', T('H3-S3')),
+    ('4.3', T('H3-S3')),
+    ('4.4', T('H3-S3')),
+    ('4.6', T('H3-S6')),
+    ('5.1', X_QUIC),
+    ('5.2', X_CLOSE),
+    ('5.3', X_CLOSE),
+    ('5.4', X_CLOSE),
+    ('6.', T('H3-S2')),
+    ('7.1', T('H3-S1')),
+    ('7.2.1', T('H3-S1')),
+    ('7.2.2', T('H3-S1')),
+    ('7.2.3', T('H3-S5')),
+    ('7.2.4', T('H3-S4')),
+    ('7.2.5', T('H3-S6')),
+    ('7.2.6', T('H3-S1')),
+    ('7.2.7', T('H3-S6')),
+    ('7.2.8', T('H3-S1')),
+    ('8', T('H3-S5')),
+    ('9', T('H3-S4')),
+    ('10.3', T('H3-S3')),
+    ('10.4', T('H3-S6')),
+    ('10.5.1', T('H3-S4')),
+    ('10.5', X_OPS),
+    ('10.6', X_SEC),
+    ('10.8', T('H3-S1')),
+    ('10.9', X_QUIC),
+    ('11.', REG),
+]
+
+qp_default = [
+    ('1.', REG),
+    ('2.', T('H3-S7')),
+    ('3.', T('H3-S7')),
+    ('4.', T('H3-S7')),
+    ('5.', T('H3-S7')),
+    ('7.1', T('H3-S7')),
+    ('7.4', LIM),
+]
+
+# Rows the existing development already settles, each with the result that
+# settles it.  H3Wire.v is the HTTP/3 wire layer; the message layer is
+# shared with HTTP/2 (H2Msg, H2Resp, H2Enc), which is the point of
+# H3Wire.mp_h3_conforming.
+h3_rows = {
+    20: F,     # single request per stream -- H3Wire.h3_at_most_one_request
+    22: F,     # invalid frame sequence -- H3Wire.h3_assemble (DATA first, frame after trailers)
+    25: GS(S8),
+    26: A('Transfer-Encoding 的禁止由 H2Msg.conn_specific 覆盖，未按 H3 错误码重述'),
+    53: F,     # lowercase field names -- H2Msg.name_ok at VFull
+    54: F,     # uppercase is malformed -- same
+    55: F,     # connection-specific fields -- H2Msg.conn_specific
+    56: F,     # TE: trailers only -- H2Msg.field_ok
+    57: A('§7.6.1 的删除动作属翻译层，模型只给出接收方的拒绝'),
+    59: F,     # cookie concatenation with "; " -- H2Resp.cookie_join
+    143: F,    # reserved stream types have no meaning -- H3Wire h3_frames reject
+    202: GS(S8),
+    108: T('H3-S2'),   # no new requests after GOAWAY: changes the accept set
+    112: GS(S8),       # GOAWAY identifiers must not grow: sender half
+    113: T('H3-S2'),   # a growing GOAWAY identifier is H3_ID_ERROR
+    203: F,    # reserved frame types have no meaning -- H3Wire.h3_assemble ignores unknown
+}
+
+qp_rows = {}
+
+
+def _check_duplicate_rows():
+    text = open(__file__, encoding='utf-8').read()
+    for name in ('h3_rows', 'qp_rows'):
+        start = text.index(name + ' = {')
+        end = text.find('\n}\n', start)
+        if end < 0:            # written on one line, so it holds no rows
+            continue
+        keys = re.findall(r'(?m)^\s*(\d+):', text[start:end])
+        dup = sorted({k for k in keys if keys.count(k) > 1}, key=int)
+        if dup:
+            sys.exit('%s: duplicate rows %s' % (name, ', '.join(dup)))
+
+
+_check_duplicate_rows()
+
+PLAN = """## 阶段划分
+
+HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层与流层做成
+全集，再补报文语义，然后是 SETTINGS、取消与推送，最后才是 QPACK 与
+发送方模型。QPACK 之所以排在倒数第二，是因为它比 HPACK 多了编码器流、
+解码器流与阻塞流三套状态，依赖前面的流层模型。
+
+| 阶段 | 内容 | 依赖 |
+| --- | --- | --- |
+| H3-S1 | 帧层全集 | 已有 `theories/H3Wire.v` 的变长整数与请求流扫描 |
+| H3-S2 | 流层 | H3-S1 |
+| H3-S3 | 报文语义 | H3-S2，报文层复用 `H2Msg`/`H2Resp` |
+| H3-S4 | SETTINGS 与扩展协商 | H3-S2 |
+| H3-S5 | 取消、拒绝与错误码 | H3-S2 |
+| H3-S6 | 服务器推送 | H3-S4、H3-S5 |
+| H3-S7 | QPACK | H3-S2 |
+| H3-S8 | 发送方模型与 QPACK 编码器 | 以上全部 |
+
+与 HTTP/2 不同的两点已经在 `theories/H3Wire.v` 里证过，不随补全而变：
+一条流只承载一个请求（`h3_at_most_one_request`），所以 H3 这一侧没有
+请求序列可供分歧；RFC 9114 在两个校验点上比 RFC 9113 更严
+（`h3_conformance_stronger`），所以 H2 那个 RFC 内部的路由见证在 H3 上
+不存在。
+"""
+
+
+def by_prefix(table, sec):
+    best = None
+    for p, st in table:
+        if sec == p.rstrip('.') or sec.startswith(p):
+            if best is None or len(p) > len(best[0]):
+                best = (p, st)
+    return best[1] if best else None
+
+
+def main(h3json, qpjson, out):
+    h3 = json.load(open(h3json))
+    qp = json.load(open(qpjson))
+    rfcs = []
+    rows = []
+    for i, e in enumerate(h3):
+        st = h3_rows.get(i) or by_prefix(h3_default, e['sec'])
+        assert st, (i, e['sec'])
+        rows.append((e, st))
+    rfcs.append(('RFC 9114', rows))
+    rows = []
+    for i, e in enumerate(qp):
+        st = qp_rows.get(i) or by_prefix(qp_default, e['sec'])
+        assert st, (i, e['sec'])
+        rows.append((e, st))
+    rfcs.append(('RFC 9204', rows))
+
+    def bucket(st):
+        if st == F: return '已形式化'
+        if st.startswith('有意近似'): return '有意近似'
+        if st.startswith('待做') or st.startswith('生成侧'): return '待做'
+        if st == LIM: return '实现上限'
+        return '范围外'
+    order = ['已形式化', '有意近似', '待做', '实现上限', '范围外']
+    o = []
+    o.append('# HTTP/3 条款基线（H3-S0）\n')
+    o.append('本表逐条列出 RFC 9114 与 RFC 9204 中带 BCP 14 关键词的句子，并标注当前状态。'
+             '「100%」的分母是除「范围外」与「实现上限」之外的全部条目，与 '
+             '`docs/rfc-requirements.md`、`docs/h2-requirements.md` 的算法一致。\n')
+    o.append('条目由 `scripts/rfc-reqs/extract-html.py` 从 quicwg/base-drafts 仓库 gh-pages 分支上的'
+             '已发布 HTML（`rfc9114.html`、`rfc9204.html`；2026-12-13 读取）抽取，'
+             '状态由 `scripts/rfc-reqs/classify-h3.py` 给出。'
+             'RFC 9114 与 RFC 9204 的 xml2rfc 源文件在本环境能访问的主机上已不存在'
+             '（发布后 quicwg/base-drafts 删掉了草案源），所以这一条线读的是渲染后的 HTML，'
+             '关键词由 `<span class="bcp14">` 标出。\n')
+    o.append('两条约定决定了分母：\n')
+    o.append('- **同时约束接收方与发送方的句子，要两边都形式化才算完成**，所以即使接收那一半'
+             '已经证明，这类条目仍记在发送方阶段 H3-S8。\n')
+    o.append('- **「范围外」只给那些既不能移动报文边界、也不改变接收方接受集的条款**：'
+             '端点发现、ALPN 与版本协商、连接复用、连接关闭策略、运维限制，'
+             '以及 QUIC 传输层自己负责的部分（空闲超时、0-RTT 重放）——'
+             '本开发信任 QUIC，见 `docs/h2-h3-design.md` §1。\n')
+    o.append('## 汇总\n')
+    o.append('| RFC | ' + ' | '.join(order) + ' | 合计 |')
+    o.append('| --- |' + ' --- |' * (len(order) + 1))
+    tot = collections.Counter()
+    for name, rows in rfcs:
+        c = collections.Counter(bucket(st) for _, st in rows)
+        tot += c
+        o.append(f'| {name} | ' + ' | '.join(str(c[k]) for k in order) + f' | {len(rows)} |')
+    o.append('| 合计 | ' + ' | '.join(str(tot[k]) for k in order) + f' | {sum(tot.values())} |')
+    inscope = sum(tot[k] for k in order if k not in ('范围外', '实现上限'))
+    done = tot['已形式化']
+    o.append(f'\n范围内（不含范围外与实现上限）共 {inscope} 条，已形式化 {done} 条，'
+             f'约 {round(100 * done / inscope)}%。\n')
+    o.append('## 按阶段的待做条目\n')
+    st_c = collections.Counter()
+    for _, rows in rfcs:
+        for _, st in rows:
+            for s in STAGES:
+                if f'（{s}' in st:
+                    st_c[s] += 1
+                    break
+    o.append('| 阶段 | 内容 | 条目数 |\n| --- | --- | --- |')
+    for s in STAGES:
+        o.append(f'| {s} | {STAGE_TITLES[s]} | {st_c[s]} |')
+    o.append('')
+    o.append(PLAN)
+    for name, rows in rfcs:
+        o.append(f'\n## {name}\n')
+        o.append('| # | § | 关键词 | 状态 | 原文 |\n| --- | --- | --- | --- | --- |')
+        for i, (e, st) in enumerate(rows):
+            t = e['text'].replace('|', '\\|')
+            o.append(f"| {i} | {e['sec']} | {e['kw']} | {st} | {t} |")
+    open(out, 'w').write('\n'.join(o) + '\n')
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
