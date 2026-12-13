@@ -384,7 +384,10 @@ Proof. destruct k; simpl; discriminate. Qed.
     deviation: RFC 9113 §8.2.1 says malformed. *)
 Inductive NameDev := AcceptColon | AcceptUpper | AcceptNameCtl | DropInvalid.
 Inductive ValueDev := AcceptCrLf | AcceptNul | AcceptEdgeWs.
-Inductive PseudoDev := AcceptPseudoCtl | AcceptPseudoSp | AllowDupPseudo.
+(** [DropInvalidPseudo]: a pseudo-header whose name has a byte outside
+    the field-name syntax is dropped rather than making the message
+    malformed (nginx's HTTP/3 receiver, [NgxH3.ngx3_dev_drop_pseudo]). *)
+Inductive PseudoDev := AcceptPseudoCtl | AcceptPseudoSp | AllowDupPseudo | DropInvalidPseudo.
 Inductive ClDev := NeverCheck.
 Inductive TrailerDev := MergeUnconditionally.
 Inductive HostDev := KeepBoth | AppendSecond.
