@@ -38,7 +38,7 @@
 
 From Stdlib Require Import List Bool Arith Lia NArith.
 From Stdlib Require String.
-From FvHttp Require Import Bytes Abnf Grammar Spec Facts Exec Mono Complete Response.
+From FvHttp Require Import Bytes Abnf Grammar Spec Facts Exec Mono Complete Response Deviation.
 From FvHttp Require NgxHeaders NgxChunked NgxReq NgxReqLine.
 Import ListNotations.
 Import String.StringSyntax.
@@ -116,6 +116,17 @@ Inductive ures := UDone (fs : list field) (rest : bytes) | UErr | UMore.
 
 Definition s_HTTP_rev : bytes := rev (s2b "HTTP").
 
+Definition ucons (n v : bytes) (o : ures) : ures :=
+  match o with UDone fs r => UDone ((rev n, rev v) :: fs) r | o => o end.
+
+Definition ugo (hs : NgxHeaders.hst) (ch : byte) (k : ust -> ures) (x' : bytes) : ures :=
+  match NgxHeaders.hstep hs ch with
+  | NgxHeaders.HNext st' => k (UH st')
+  | NgxHeaders.HLine n _ v => ucons n v (k (UH NgxHeaders.HStart))
+  | NgxHeaders.HEnd => UDone [] x'
+  | NgxHeaders.HInvalid => UErr
+  end.
+
 Fixpoint urun (st : ust) (x : bytes) : ures :=
   match x with
   | [] => UMore
@@ -126,23 +137,8 @@ Fixpoint urun (st : ust) (x : bytes) : ures :=
           match hs with
           | NgxHeaders.HName n _ =>
               if byte_eqb ch x2f && bytes_eqb n s_HTTP_rev then urun UIgnore x'
-              else match NgxHeaders.hstep hs ch with
-                   | NgxHeaders.HNext st' => urun (UH st') x'
-                   | NgxHeaders.HLine n inv v =>
-                       match urun (UH NgxHeaders.HStart) x' with
-                       | UDone fs r => UDone ((rev n, rev v) :: fs) r | o => o end
-                   | NgxHeaders.HEnd => UDone [] x'
-                   | NgxHeaders.HInvalid => UErr
-                   end
-          | _ =>
-              match NgxHeaders.hstep hs ch with
-              | NgxHeaders.HNext st' => urun (UH st') x'
-              | NgxHeaders.HLine n inv v =>
-                  match urun (UH NgxHeaders.HStart) x' with
-                  | UDone fs r => UDone ((rev n, rev v) :: fs) r | o => o end
-              | NgxHeaders.HEnd => UDone [] x'
-              | NgxHeaders.HInvalid => UErr
-              end
+              else ugo hs ch (fun s => urun s x') x'
+          | _ => ugo hs ch (fun s => urun s x') x'
           end
       end
   end.
@@ -306,4 +302,145 @@ Proof.
   destruct (spec_resp_complete rlenient _ _ _ _ _ _ HR) as (r' & c' & E & Hs).
   destruct eof; vm_compute in E; injection E as <- <- _; destruct Hs as (_ & _ & _ & _ & Hb & _);
     (split; [rewrite Hb; reflexivity|vm_compute; reflexivity]).
+Qed.
+
+(** ** The upstream header path against the request path
+
+    [urun] keeps the lines [NgxHeaders.hrun] drops and skips IIS lines,
+    which [hrun] drops too (their names contain "/").  So where both read
+    a field section, they stop at the same byte and [hrun]'s fields are
+    the alphanumeric-named ones of [urun]'s ([urun_hrun]). *)
+
+Import NgxHeaders.
+
+Lemma urun_uh s ch x :
+  (forall n inv, s = HName n inv -> byte_eqb ch x2f && bytes_eqb n s_HTTP_rev = false) ->
+  urun (UH s) (ch :: x) =
+  match hstep s ch with
+  | HNext st' => urun (UH st') x
+  | HLine n _ v => ucons n v (urun (UH HStart) x)
+  | HEnd => UDone [] x
+  | HInvalid => UErr
+  end.
+Proof. intros H. destruct s; cbn [urun]; try reflexivity. rewrite (H _ _ eq_refl). reflexivity. Qed.
+
+Lemma vstate_not_name nm inv u n i : vstate nm inv u <> HName n i.
+Proof. unfold vstate. destruct u as [|b u]; [discriminate|]. destruct (byte_eqb b SP); discriminate. Qed.
+
+Lemma name_fwd_u n : forall acc inv x, Forall (fun b => name_byte b = true) n ->
+  (forall n1 n2, n = n1 ++ x2f :: n2 -> rev n1 ++ acc <> s_HTTP_rev) ->
+  urun (UH (HName acc inv)) (n ++ x) =
+  urun (UH (HName (rev n ++ acc) (if forallb alnum_dash n then inv else true))) x.
+Proof.
+  induction n as [|b n IH]; intros acc inv x Hn Hi; [reflexivity|].
+  inversion Hn as [|? ? Hb Hn']; subst. rewrite <- app_comm_cons, urun_uh.
+  - rewrite hstep_name. rewrite NgxChunked.byte_eqb_false by (intros ->; discriminate Hb). rewrite Hb.
+    cbv beta iota. rewrite (IH (b :: acc) (name_inv b inv) x Hn').
+    + simpl. rewrite <- app_assoc. simpl. unfold name_inv. destruct (alnum_dash b), (forallb alnum_dash n); reflexivity.
+    + intros n1 n2 E. specialize (Hi (b :: n1) n2 ltac:(rewrite E; reflexivity)). simpl in Hi.
+      rewrite <- app_assoc in Hi. exact Hi.
+  - intros n0 i E. injection E as <- _. destruct (byte_eqb b x2f) eqn:E1; [|reflexivity].
+    apply byte_eqb_eq in E1. subst. specialize (Hi [] n eq_refl). simpl in Hi.
+    destruct (bytes_eqb acc s_HTTP_rev) eqn:E2; [|reflexivity]. apply bytes_eqb_eq in E2. contradiction.
+Qed.
+
+Lemma value_fwd_u nm inv t : forall u x, Forall vbyte t ->
+  urun (UH (vstate nm inv u)) (t ++ x) = urun (UH (vstate nm inv (fold_left vext t u))) x.
+Proof.
+  induction t as [|b t IH]; intros u x Ht; [reflexivity|].
+  inversion Ht as [|? ? (H0 & H1 & H2) Ht']; subst.
+  rewrite <- app_comm_cons, urun_uh by (intros n i E; exfalso; exact (vstate_not_name _ _ _ _ _ E)).
+  rewrite hstep_v, (NgxChunked.byte_eqb_false _ _ H1), (NgxChunked.byte_eqb_false _ _ H2),
+    (NgxChunked.byte_eqb_false _ _ H0). cbv beta iota. exact (IH (vext u b) x Ht').
+Qed.
+
+Lemma almost_fwd_u nm inv v k x :
+  urun (UH (HAlmost nm inv v)) (repeat CR k ++ LF :: x) = ucons nm v (urun (UH HStart) x).
+Proof.
+  induction k as [|k IH].
+  - simpl app. rewrite urun_uh by discriminate. reflexivity.
+  - simpl repeat. rewrite <- app_comm_cons, urun_uh by discriminate. rewrite hstep_almost.
+    simpl (byte_eqb CR LF). rewrite NgxChunked.beq_refl. exact IH.
+Qed.
+
+Lemma end_fwd_u nm inv u k x :
+  urun (UH (vstate nm inv u)) (repeat CR k ++ LF :: x) = ucons nm (ltrim_sp u) (urun (UH HStart) x).
+Proof.
+  destruct k as [|k].
+  - simpl app. rewrite urun_uh by (intros n i E; exfalso; exact (vstate_not_name _ _ _ _ _ E)).
+    rewrite hstep_v. simpl (byte_eqb LF CR). rewrite NgxChunked.beq_refl. reflexivity.
+  - simpl repeat. rewrite <- app_comm_cons, urun_uh by (intros n i E; exfalso; exact (vstate_not_name _ _ _ _ _ E)).
+    rewrite hstep_v, NgxChunked.beq_refl. apply almost_fwd_u.
+Qed.
+
+Definition s_HTTP_sl : bytes := s2b "HTTP/".
+
+Lemma line_fwd_u n s k x1 :
+  n <> [] -> Forall (fun b => name_byte b = true) n -> Forall vbyte s ->
+  (forall n2, n <> s_HTTP_sl ++ n2) ->
+  urun (UH HStart) (n ++ COLON :: s ++ repeat CR k ++ LF :: x1) =
+  ucons (rev n) (rev (sp_trim s)) (urun (UH HStart) x1).
+Proof.
+  intros Hne Hn Hs Hi. destruct n as [|b n]; [congruence|].
+  inversion Hn as [|? ? Hb Hn']; subst.
+  rewrite <- app_comm_cons, urun_uh by discriminate. rewrite hstep_start.
+  rewrite NgxChunked.byte_eqb_false by (intros ->; discriminate Hb).
+  rewrite NgxChunked.byte_eqb_false by (intros ->; discriminate Hb). rewrite Hb. cbv beta iota.
+  rewrite (name_fwd_u n [b] (name_inv b false) (COLON :: s ++ repeat CR k ++ LF :: x1) Hn').
+  2:{ intros n1 n2 E Hr. apply (Hi n2). change (rev n1 ++ [b]) with (rev (b :: n1)) in Hr.
+      rewrite E. change (b :: n1 ++ x2f :: n2) with ((b :: n1) ++ x2f :: n2).
+      rewrite <- (rev_involutive (b :: n1)), Hr. vm_compute. reflexivity. }
+  rewrite urun_uh by (intros n0 i E; injection E as <- _; reflexivity). rewrite hstep_name, NgxChunked.beq_refl.
+  cbv beta iota.
+  change (HSpBefore (rev n ++ [b]) (if forallb alnum_dash n then name_inv b false else true))
+    with (vstate (rev n ++ [b]) (if forallb alnum_dash n then name_inv b false else true) []).
+  rewrite value_fwd_u by exact Hs. rewrite end_fwd_u.
+  replace (rev n ++ [b]) with (rev (b :: n)) by reflexivity.
+  rewrite <- (value_of_fold s), rev_involutive. reflexivity.
+Qed.
+
+Lemma ignore_skip y x1 : ~ In LF y -> urun UIgnore (y ++ LF :: x1) = urun (UH HStart) x1.
+Proof.
+  induction y as [|b y IH]; intros Hy.
+  - reflexivity.
+  - rewrite <- app_comm_cons. cbn [urun].
+    rewrite NgxChunked.byte_eqb_false by (intros ->; apply Hy; left; reflexivity).
+    apply IH. intros H. apply Hy. right. exact H.
+Qed.
+
+Lemma line_iis_u n2 s k x1 :
+  Forall (fun b => name_byte b = true) n2 -> Forall vbyte s ->
+  urun (UH HStart) ((s_HTTP_sl ++ n2) ++ COLON :: s ++ repeat CR k ++ LF :: x1) = urun (UH HStart) x1.
+Proof.
+  intros Hn Hs. rewrite <- app_assoc. cbn. rewrite app_comm_cons, app_assoc, (app_assoc _ (repeat CR k)).
+  apply ignore_skip. intros H. apply in_app_or in H as [H|H].
+  - apply in_app_or in H as [H|[H|H]].
+    + exact (name_nolf n2 Hn H).
+    + discriminate.
+    + exact (vbyte_nolf s Hs H).
+  - apply repeat_spec in H. discriminate.
+Qed.
+
+Lemma nview_cons n v fs :
+  nview ((n, v) :: fs) = (if forallb alnum_dash n then [(n, v)] else []) ++ nview fs.
+Proof. unfold nview. simpl. destruct (forallb alnum_dash n); reflexivity. Qed.
+
+Theorem urun_hrun f : forall x fs r fsu r',
+  hrun f HStart x = HDone fs r -> urun (UH HStart) x = UDone fsu r' -> r' = r /\ nview fsu = fs.
+Proof.
+  induction f as [f IH] using (well_founded_induction lt_wf). intros x fs r fsu r' Hh Hu.
+  apply line_back in Hh as [[-> [-> | ->]] | (n & s & k & x1 & f' & fs' & Hf & -> & Hne & Hn & Hs & Hh & ->)].
+  - cbn in Hu. injection Hu as <- <-. auto.
+  - cbn in Hu. injection Hu as <- <-. auto.
+  - destruct (list_eq_dec Byte.byte_eq_dec (firstn 5 n) s_HTTP_sl) as [E|E].
+    + rewrite <- (firstn_skipn 5 n), E in Hu |- *.
+      rewrite (line_iis_u (skipn 5 n) s k x1) in Hu.
+      * replace (forallb alnum_dash (s_HTTP_sl ++ skipn 5 n)) with false
+          by (rewrite forallb_app; reflexivity). exact (IH f' Hf _ _ _ _ _ Hh Hu).
+      * rewrite <- (firstn_skipn 5 n) in Hn. apply Forall_app in Hn. tauto.
+      * exact Hs.
+    + rewrite line_fwd_u in Hu by (try assumption; intros n2 ->; apply E; reflexivity).
+      unfold ucons in Hu. destruct (urun (UH HStart) x1) as [fsu' r''| |] eqn:E1; try discriminate.
+      injection Hu as <- <-. rewrite !rev_involutive.
+      destruct (IH f' Hf _ _ _ _ _ Hh E1) as [-> <-]. split; [reflexivity|]. apply nview_cons.
 Qed.
