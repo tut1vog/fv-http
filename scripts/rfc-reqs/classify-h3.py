@@ -37,6 +37,7 @@ X_EXT = X('扩展协商属于部署与扩展文档')
 X_TUNNEL = X('CONNECT 隧道与 TCP 侧行为')
 X_INCR = X('增量处理策略')
 X_RETRY = X('重试与幂等性策略')
+X_FLOW = X('流量控制死锁的规避属于 QUIC 流量控制，本开发信任 QUIC')
 X_CACHE = A('推送响应的缓存存储留给 Cache.v')
 
 STAGES = ['H3-S1', 'H3-S2', 'H3-S3', 'H3-S4', 'H3-S5', 'H3-S6', 'H3-S7', 'H3-S8']
@@ -99,6 +100,7 @@ qp_default = [
     ('4.', T('H3-S7')),
     ('5.', T('H3-S7')),
     ('7.1', T('H3-S7')),
+    ('7.1.3', T('H3-S7')),
     ('7.4', LIM),
 ]
 
@@ -171,6 +173,7 @@ h3_rows = {
     55: F,     # connection-specific fields -- H2Msg.conn_specific
     56: F,     # TE: trailers only -- H2Msg.field_ok
     57: A('§7.6.1 的删除动作属翻译层，模型只给出接收方的拒绝'),
+    58: F,     # splitting Cookie into separate field lines -- H2Resp.cookie_join rejoins them
     59: F,     # cookie concatenation with "; " -- H2Resp.cookie_join
     143: F,    # reserved stream types have no meaning -- H3Wire h3_frames reject
     202: GS(S8),
@@ -292,7 +295,52 @@ h3_rows = {
     222: F,    # §10.8: the frame length matches the fields -- H3Frame.payload_ok
 }
 
-qp_rows = {}
+qp_rows = {
+    1: GS(S8),   # 编码器可任意插入
+    2: GS(S8),   # 编码器必须按输入顺序发出表示
+    3: GS(S8),   # 编码器不得插入会驱逐不可驱逐项的条目
+    4: GS(S8),   # 编码器必须限制可能阻塞的流数
+    5: F,        # 超出承诺的阻塞流数 -- Qpack.too_many_blocked_streams
+    6: X_FLOW,
+    7: F,        # 解码器必须按表示顺序发出字段行 -- Qpack.decode_section_is_pointwise
+    8: X_FLOW,
+    9: F,        # Required Insert Count 偏小 -- Qpack.smaller_insert_count_is_always_an_error
+    10: F,       # 偏大是观察点 -- Qpack.larger_insert_count_is_a_decision_point
+    11: GS(S8),  # 解码器必须发送 Section Acknowledgment
+    12: GS(S8),  # 容量为零时可省略 Stream Cancellation
+    13: F,       # 字段行里引用已驱逐项 -- Qpack.evicted_reference_in_a_field_line
+    14: F,       # 编码器流上引用已驱逐项 -- Qpack.evicted_reference_on_the_encoder_stream
+    15: F,       # 字段行里的非法静态索引 -- Qpack.bad_static_index_in_a_field_line
+    16: F,       # 编码器流上的非法静态索引 -- Qpack.bad_static_index_on_the_encoder_stream
+    17: F,       # 重复项不得视为错误 -- Qpack.duplicate_entries_allowed
+    18: GS(S8),  # 编码器不得驱逐不可驱逐项
+    19: F,       # 超过容量的条目 -- Qpack.oversized_entry_is_encoder_stream_error
+    20: GS(S8),  # 编码器不得设置超过上限的容量
+    21: F,       # 记住的值为零时可提高 -- Qpack.zero_remembered_capacity_may_be_raised
+    22: F,       # 记住的非零值必须原样重发 -- Qpack.remembered_capacity_must_be_repeated
+    23: GS(S8),  # 容量为零时编码器不得插入、不得发指令
+    24: F,       # 前缀整数不被截断 -- Qpack.qpack_integers_are_not_truncated（模型用 nat，无 62 位上限）
+    25: GS(S8),  # 每端至多发起一条编码器流与一条解码器流
+    26: F,       # 第二条同类流 -- Qpack.second_encoder_stream_is_creation_error
+    27: GS(S8),  # 发送方不得关闭、接收方不得要求关闭
+    28: F,       # 关闭任一流是关键流关闭 -- Qpack.closing_either_qpack_stream_is_critical
+    29: F,       # 可以不建编码器流 -- Qpack.skipping_the_encoder_stream_is_allowed
+    30: F,       # 可以不建解码器流 -- Qpack.skipping_the_decoder_stream_is_allowed
+    31: F,       # 必须允许对端建立两条流 -- Qpack.both_qpack_streams_always_allowed
+    32: GS(S8),  # 新容量必须不超过上限
+    33: F,       # 超过上限的容量 -- Qpack.capacity_above_the_maximum_is_encoder_stream_error
+    34: GS(S8),  # 容量变更不得驱逐不可驱逐项
+    35: F,       # 多余的 Section Acknowledgment -- Qpack.unexpected_section_ack_is_decoder_stream_error
+    36: F,       # Increment 为零或越界 -- Qpack.zero_increment_is_decoder_stream_error
+    37: F,       # 不可能产生的 EncodedInsertCount -- Qpack.unproducible_insert_count_is_an_error
+    38: GS(S8),  # Base 不得为负
+    39: F,       # Sign 位为 1 且 RIC <= Delta Base -- Qpack.negative_base_is_invalid
+    40: F,       # N 位置位必须用字面表示 -- Qpack.never_implies_literal
+    41: F,       # 转发时必须沿用字面表示 -- Qpack.reencode_stays_literal
+    42: F,       # 中间件不得改用会索引的表示 -- Qpack.reencode_stays_literal
+    43: F,       # 用 QPACK 重编码时必须置 N 位 -- Qpack.reencode_keeps_the_never_bit
+    44: F,       # 用 HPACK 重编码时必须用 never-indexed -- H2Enc.never_indexed_octet
+}
 
 
 def _check_duplicate_rows():

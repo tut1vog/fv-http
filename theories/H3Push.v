@@ -68,12 +68,12 @@ Qed.
 
 (** ** The decision point (RFC 9114 §7.2.5)
     Whether the client compares the field sections of a repeated promise. *)
-Record hprofile := mkHProfile {
-  hp_compare : bool;
+Record cmpprofile := mkCmpProfile {
+  cp_compare : bool;
 }.
 
-Definition h_compare : hprofile := mkHProfile true.
-Definition h_trusting : hprofile := mkHProfile false.
+Definition cmp_strict : cmpprofile := mkCmpProfile true.
+Definition cmp_trusting : cmpprofile := mkCmpProfile false.
 
 (** ** PUSH_PROMISE
 
@@ -82,7 +82,7 @@ Definition h_trusting : hprofile := mkHProfile false.
     as H3_FRAME_UNEXPECTED; on the control stream it is
     H3_FRAME_UNEXPECTED too), then the push ID against MAX_PUSH_ID
     (§7.2.5, H3_ID_ERROR), then the comparison. *)
-Definition promise_verdict (p : hprofile) (r : h3role) (sk : skind)
+Definition promise_verdict (p : cmpprofile) (r : h3role) (sk : skind)
                            (st : pushstate) (pid : nat) (fl : list field)
   : option h3err :=
   match sk with
@@ -94,7 +94,7 @@ Definition promise_verdict (p : hprofile) (r : h3role) (sk : skind)
           else match section_of pid (px_sections st) with
                | None => None
                | Some old =>
-                   if hp_compare p then
+                   if cp_compare p then
                      if fields_eqb old fl then None
                      else Some H3_GENERAL_PROTOCOL_ERROR
                    else None
@@ -143,7 +143,7 @@ Theorem repeated_promise_with_equal_sections_ok p st pid fl :
   promise_verdict p H3Client SkRequest st pid fl = None.
 Proof.
   intros A S. unfold promise_verdict. rewrite A. cbn [negb]. rewrite S.
-  destruct (hp_compare p); [rewrite fields_eqb_refl|]; reflexivity.
+  destruct (cp_compare p); [rewrite fields_eqb_refl|]; reflexivity.
 Qed.
 
 (** §7.2.5: a client that compares and finds a mismatch MUST raise
@@ -151,11 +151,11 @@ Qed.
 Theorem mismatched_repeat_is_general_protocol_error st pid old fl :
   allowed st pid = true -> section_of pid (px_sections st) = Some old ->
   fields_eqb old fl = false ->
-  promise_verdict h_compare H3Client SkRequest st pid fl
+  promise_verdict cmp_strict H3Client SkRequest st pid fl
   = Some H3_GENERAL_PROTOCOL_ERROR.
 Proof.
   intros A S M. unfold promise_verdict. rewrite A. cbn [negb].
-  rewrite S. cbn [hp_compare h_compare]. rewrite M. reflexivity.
+  rewrite S. cbn [cp_compare cmp_strict]. rewrite M. reflexivity.
 Qed.
 
 (** A client that does not compare never detects it, so it never owes the
@@ -164,9 +164,9 @@ Qed.
 Theorem comparison_is_a_decision_point st pid old fl :
   allowed st pid = true -> section_of pid (px_sections st) = Some old ->
   fields_eqb old fl = false ->
-  promise_verdict h_compare H3Client SkRequest st pid fl
+  promise_verdict cmp_strict H3Client SkRequest st pid fl
     = Some H3_GENERAL_PROTOCOL_ERROR
-  /\ promise_verdict h_trusting H3Client SkRequest st pid fl = None.
+  /\ promise_verdict cmp_trusting H3Client SkRequest st pid fl = None.
 Proof.
   intros A S M. split.
   - apply (mismatched_repeat_is_general_protocol_error st pid old fl);
@@ -341,34 +341,34 @@ Definition other_fields : list field := [([x61], [x63])].
 Definition st8 : pushstate := mkPushState (Some 8) [] [].
 
 Example promise_recorded_then_repeated :
-  promise_verdict h_compare H3Client SkRequest st8 0 some_fields = None
-  /\ promise_verdict h_compare H3Client SkRequest
+  promise_verdict cmp_strict H3Client SkRequest st8 0 some_fields = None
+  /\ promise_verdict cmp_strict H3Client SkRequest
        (record_promise 0 some_fields st8) 0 some_fields = None.
 Proof. split; vm_compute; reflexivity. Qed.
 
 Example mismatched_repeat_under_comparison :
-  promise_verdict h_compare H3Client SkRequest
+  promise_verdict cmp_strict H3Client SkRequest
     (record_promise 0 some_fields st8) 0 other_fields
   = Some H3_GENERAL_PROTOCOL_ERROR.
 Proof. vm_compute. reflexivity. Qed.
 
 Example mismatched_repeat_without_comparison :
-  promise_verdict h_trusting H3Client SkRequest
+  promise_verdict cmp_trusting H3Client SkRequest
     (record_promise 0 some_fields st8) 0 other_fields = None.
 Proof. vm_compute. reflexivity. Qed.
 
 Example promise_id_too_large :
-  promise_verdict h_compare H3Client SkRequest st8 9 some_fields
+  promise_verdict cmp_strict H3Client SkRequest st8 9 some_fields
   = Some H3_ID_ERROR.
 Proof. vm_compute. reflexivity. Qed.
 
 Example promise_at_server :
-  promise_verdict h_compare H3Server SkRequest st8 0 some_fields
+  promise_verdict cmp_strict H3Server SkRequest st8 0 some_fields
   = Some H3_FRAME_UNEXPECTED.
 Proof. vm_compute. reflexivity. Qed.
 
 Example promise_on_control_stream :
-  promise_verdict h_compare H3Client SkControl st8 0 some_fields
+  promise_verdict cmp_strict H3Client SkControl st8 0 some_fields
   = Some H3_FRAME_UNEXPECTED.
 Proof. vm_compute. reflexivity. Qed.
 

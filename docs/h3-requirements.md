@@ -14,11 +14,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9114 | 95 | 12 | 48 | 0 | 85 | 240 |
-| RFC 9204 | 0 | 0 | 44 | 2 | 1 | 47 |
-| 合计 | 95 | 12 | 92 | 2 | 86 | 287 |
+| RFC 9114 | 96 | 12 | 47 | 0 | 85 | 240 |
+| RFC 9204 | 28 | 0 | 14 | 2 | 3 | 47 |
+| 合计 | 124 | 12 | 61 | 2 | 88 | 287 |
 
-范围内（不含范围外与实现上限）共 199 条，已形式化 95 条，约 48%。
+范围内（不含范围外与实现上限）共 197 条，已形式化 124 条，约 63%。
 
 ## 按阶段的待做条目
 
@@ -30,8 +30,8 @@
 | H3-S4 | SETTINGS、初始化顺序与扩展协商 | 0 |
 | H3-S5 | 取消、拒绝与错误码 | 0 |
 | H3-S6 | 服务器推送 | 0 |
-| H3-S7 | QPACK（RFC 9204）：静态表、动态表、编码器/解码器流与阻塞 | 45 |
-| H3-S8 | 发送方模型与 QPACK 编码器 | 47 |
+| H3-S7 | QPACK（RFC 9204）：静态表、动态表、编码器/解码器流与阻塞 | 0 |
+| H3-S8 | 发送方模型与 QPACK 编码器 | 61 |
 
 ## 阶段划分
 
@@ -120,7 +120,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 55 | 4.2 | MUST NOT | 已形式化 | An endpoint MUST NOT generate an HTTP/3 field section containing connection-specific fields; any message containing connection-specific fields MUST be treated as malformed. |
 | 56 | 4.2 | MAY | 已形式化 | The only exception to this is the TE header field, which MAY be present in an HTTP/3 request header; when it is, it MUST NOT contain any value other than "trailers". |
 | 57 | 4.2 | MUST | 有意近似（§7.6.1 的删除动作属翻译层，模型只给出接收方的拒绝） | An intermediary transforming an HTTP/1.x message to HTTP/3 MUST remove connection-specific header fields as discussed in Section 7.6.1 of [HTTP], or their messages will be treated by other HTTP/3 endpoints as malformed. |
-| 58 | 4.2.1 | MAY | 待做（H3-S7） | To allow for better compression efficiency, the Cookie header field ([COOKIES]) MAY be split into separate field lines, each with one or more cookie-pairs, before compression. |
+| 58 | 4.2.1 | MAY | 已形式化 | To allow for better compression efficiency, the Cookie header field ([COOKIES]) MAY be split into separate field lines, each with one or more cookie-pairs, before compression. |
 | 59 | 4.2.1 | MUST | 已形式化 | If a decompressed field section contains multiple cookie field lines, these MUST be concatenated into a single byte string using the two-byte delimiter of ; (ASCII 0x3b, 0x20) before being passed into a context other than HTTP/2 or HTTP/3, such as an HTTP/1.1 connection, or a generic HTTP server application. |
 | 60 | 4.2.2 | MAY | 已形式化 | An HTTP/3 implementation MAY impose a limit on the maximum size of the message header it will accept on an individual HTTP message. |
 | 61 | 4.2.2 | SHOULD NOT | 生成侧（H3-S8 发送方模型） | An implementation that has received this parameter SHOULD NOT send an HTTP message header that exceeds the indicated size, as the peer will likely refuse to process it. |
@@ -308,49 +308,49 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | # | § | 关键词 | 状态 | 原文 |
 | --- | --- | --- | --- | --- |
 | 0 | 1.1 | MUST | 范围外：注册表与编辑性条款 | The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here. |
-| 1 | 2.1 | MAY | 待做（H3-S7） | An encoder MAY insert any entry in the dynamic table it chooses; it is not limited to field lines it is compressing. |
-| 2 | 2.1 | MUST | 待做（H3-S7） | An encoder MUST emit field representations in the order they appear in the input field section. |
-| 3 | 2.1.1 | MUST NOT | 待做（H3-S7） | If the dynamic table does not contain enough room for a new entry without evicting other entries, and the entries that would be evicted are not evictable, the encoder MUST NOT insert that entry into the dynamic table (including duplicates of existing entries). |
-| 4 | 2.1.2 | MUST | 待做（H3-S7） | An encoder MUST limit the number of streams that could become blocked to the value of SETTINGS_QPACK_BLOCKED_STREAMS at all times. |
-| 5 | 2.1.2 | MUST | 待做（H3-S7） | If a decoder encounters more blocked streams than it promised to support, it MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED. |
-| 6 | 2.1.3 | SHOULD NOT | 待做（H3-S7） | To avoid these deadlocks, an encoder SHOULD NOT write an instruction unless sufficient stream and connection flow-control credit is available for the entire instruction. |
-| 7 | 2.2 | MUST | 待做（H3-S7） | The decoder MUST emit field lines in the order their representations appear in the encoded field section. |
-| 8 | 2.2.1 | SHOULD | 待做（H3-S7） | While blocked, encoded field section data SHOULD remain in the blocked stream's flow-control window. |
-| 9 | 2.2.1 | MUST | 待做（H3-S7） | If it encounters a Required Insert Count smaller than expected, it MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED; see Section 2.2.3. |
-| 10 | 2.2.1 | MAY | 待做（H3-S7） | If it encounters a Required Insert Count larger than expected, it MAY treat this as a connection error of type QPACK_DECOMPRESSION_FAILED. |
-| 11 | 2.2.2.1 | MUST | 待做（H3-S7） | After the decoder finishes decoding a field section encoded using representations containing dynamic table references, it MUST emit a Section Acknowledgment instruction (Section 4.4.1). |
-| 12 | 2.2.2.2 | MAY | 待做（H3-S7） | A decoder with a maximum dynamic table capacity (Section 3.2.3) equal to zero MAY omit sending Stream Cancellations, because the encoder cannot have any dynamic table references. |
-| 13 | 2.2.3 | MUST | 待做（H3-S7） | If the decoder encounters a reference in a field line representation to a dynamic table entry that has already been evicted or that has an absolute index greater than or equal to the declared Required Insert Count (Section 4.5.1), it MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED. |
-| 14 | 2.2.3 | MUST | 待做（H3-S7） | If the decoder encounters a reference in an encoder instruction to a dynamic table entry that has already been evicted, it MUST treat this as a connection error of type QPACK_ENCODER_STREAM_ERROR. |
-| 15 | 3.1 | MUST | 待做（H3-S7） | When the decoder encounters an invalid static table index in a field line representation, it MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED. |
-| 16 | 3.1 | MUST | 待做（H3-S7） | If this index is received on the encoder stream, this MUST be treated as a connection error of type QPACK_ENCODER_STREAM_ERROR. |
-| 17 | 3.2 | MUST NOT | 待做（H3-S7） | Therefore, duplicate entries MUST NOT be treated as an error by the decoder. |
-| 18 | 3.2.2 | MUST NOT | 待做（H3-S7） | The encoder MUST NOT cause a dynamic table entry to be evicted unless that entry is evictable; see Section 2.1.1. |
-| 19 | 3.2.2 | MUST | 待做（H3-S7） | It is an error if the encoder attempts to add an entry that is larger than the dynamic table capacity; the decoder MUST treat this as a connection error of type QPACK_ENCODER_STREAM_ERROR. |
-| 20 | 3.2.3 | MUST NOT | 待做（H3-S7） | The encoder MUST NOT set a dynamic table capacity that exceeds this maximum, but it can choose to use a lower dynamic table capacity; see Section 4.3.1. |
-| 21 | 3.2.3 | MAY | 待做（H3-S7） | When the client's 0-RTT value of the SETTING is zero, the server MAY set it to a non-zero value in its SETTINGS frame. |
-| 22 | 3.2.3 | MUST | 待做（H3-S7） | If the remembered value is non-zero, the server MUST send the same non-zero value in its SETTINGS frame. |
-| 23 | 3.2.3 | MUST NOT | 待做（H3-S7） | When the maximum table capacity is zero, the encoder MUST NOT insert entries into the dynamic table and MUST NOT send any encoder instructions on the encoder stream. |
-| 24 | 4.1.1 | MUST | 待做（H3-S7） | QPACK implementations MUST be able to decode integers up to and including 62 bits long. |
-| 25 | 4.2 | MUST | 待做（H3-S7） | Each endpoint MUST initiate, at most, one encoder stream and, at most, one decoder stream. |
-| 26 | 4.2 | MUST | 待做（H3-S7） | Receipt of a second instance of either stream type MUST be treated as a connection error of type H3_STREAM_CREATION_ERROR. |
-| 27 | 4.2 | MUST NOT | 待做（H3-S7） | The sender MUST NOT close either of these streams, and the receiver MUST NOT request that the sender close either of these streams. |
-| 28 | 4.2 | MUST | 待做（H3-S7） | Closure of either unidirectional stream type MUST be treated as a connection error of type H3_CLOSED_CRITICAL_STREAM. |
-| 29 | 4.2 | MAY | 待做（H3-S7） | An endpoint MAY avoid creating an encoder stream if it will not be used (for example, if its encoder does not wish to use the dynamic table or if the maximum size of the dynamic table permitted by the peer is zero). |
-| 30 | 4.2 | MAY | 待做（H3-S7） | An endpoint MAY avoid creating a decoder stream if its decoder sets the maximum capacity of the dynamic table to zero. |
-| 31 | 4.2 | MUST | 待做（H3-S7） | An endpoint MUST allow its peer to create an encoder stream and a decoder stream even if the connection's settings prevent their use. |
-| 32 | 4.3.1 | MUST | 待做（H3-S7） | The new capacity MUST be lower than or equal to the limit described in Section 3.2.3. |
-| 33 | 4.3.1 | MUST | 待做（H3-S7） | The decoder MUST treat a new dynamic table capacity value that exceeds this limit as a connection error of type QPACK_ENCODER_STREAM_ERROR. |
-| 34 | 4.3.1 | MUST NOT | 待做（H3-S7） | This MUST NOT cause the eviction of entries that are not evictable; see Section 2.1.1. |
-| 35 | 4.4.1 | MUST | 待做（H3-S7） | If an encoder receives a Section Acknowledgment instruction referring to a stream on which every encoded field section with a non-zero Required Insert Count has already been acknowledged, this MUST be treated as a connection error of type QPACK_DECODER_STREAM_ERROR. |
-| 36 | 4.4.3 | MUST | 待做（H3-S7） | An encoder that receives an Increment field equal to zero, or one that increases the Known Received Count beyond what the encoder has sent, MUST treat this as a connection error of type QPACK_DECODER_STREAM_ERROR. |
-| 37 | 4.5.1.1 | MUST | 待做（H3-S7） | If the decoder encounters a value of EncodedInsertCount that could not have been produced by a conformant encoder, it MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED. |
-| 38 | 4.5.1.2 | MUST NOT | 待做（H3-S7） | The value of Base MUST NOT be negative. |
-| 39 | 4.5.1.2 | MUST | 待做（H3-S7） | An endpoint MUST treat a field block with a Sign bit of 1 as invalid if the value of Required Insert Count is less than or equal to the value of Delta Base. |
-| 40 | 4.5.4 | MUST | 待做（H3-S7） | When the 'N' bit is set, the encoded field line MUST always be encoded with a literal representation. |
-| 41 | 4.5.4 | MUST | 待做（H3-S7） | In particular, when a peer sends a field line that it received represented as a literal field line with the 'N' bit set, it MUST use a literal representation to forward this field line. |
-| 42 | 7.1.3 | MUST NOT | 待做（H3-S7） | An intermediary MUST NOT re-encode a value that uses a literal representation with the 'N' bit set with another representation that would index it. |
-| 43 | 7.1.3 | MUST | 待做（H3-S7） | If QPACK is used for re-encoding, a literal representation with the 'N' bit set MUST be used. |
-| 44 | 7.1.3 | MUST | 待做（H3-S7） | If HPACK is used for re-encoding, the never-indexed literal representation (see Section 6.2.3 of [RFC7541]) MUST be used. |
+| 1 | 2.1 | MAY | 生成侧（H3-S8 发送方模型） | An encoder MAY insert any entry in the dynamic table it chooses; it is not limited to field lines it is compressing. |
+| 2 | 2.1 | MUST | 生成侧（H3-S8 发送方模型） | An encoder MUST emit field representations in the order they appear in the input field section. |
+| 3 | 2.1.1 | MUST NOT | 生成侧（H3-S8 发送方模型） | If the dynamic table does not contain enough room for a new entry without evicting other entries, and the entries that would be evicted are not evictable, the encoder MUST NOT insert that entry into the dynamic table (including duplicates of existing entries). |
+| 4 | 2.1.2 | MUST | 生成侧（H3-S8 发送方模型） | An encoder MUST limit the number of streams that could become blocked to the value of SETTINGS_QPACK_BLOCKED_STREAMS at all times. |
+| 5 | 2.1.2 | MUST | 已形式化 | If a decoder encounters more blocked streams than it promised to support, it MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED. |
+| 6 | 2.1.3 | SHOULD NOT | 范围外：流量控制死锁的规避属于 QUIC 流量控制，本开发信任 QUIC | To avoid these deadlocks, an encoder SHOULD NOT write an instruction unless sufficient stream and connection flow-control credit is available for the entire instruction. |
+| 7 | 2.2 | MUST | 已形式化 | The decoder MUST emit field lines in the order their representations appear in the encoded field section. |
+| 8 | 2.2.1 | SHOULD | 范围外：流量控制死锁的规避属于 QUIC 流量控制，本开发信任 QUIC | While blocked, encoded field section data SHOULD remain in the blocked stream's flow-control window. |
+| 9 | 2.2.1 | MUST | 已形式化 | If it encounters a Required Insert Count smaller than expected, it MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED; see Section 2.2.3. |
+| 10 | 2.2.1 | MAY | 已形式化 | If it encounters a Required Insert Count larger than expected, it MAY treat this as a connection error of type QPACK_DECOMPRESSION_FAILED. |
+| 11 | 2.2.2.1 | MUST | 生成侧（H3-S8 发送方模型） | After the decoder finishes decoding a field section encoded using representations containing dynamic table references, it MUST emit a Section Acknowledgment instruction (Section 4.4.1). |
+| 12 | 2.2.2.2 | MAY | 生成侧（H3-S8 发送方模型） | A decoder with a maximum dynamic table capacity (Section 3.2.3) equal to zero MAY omit sending Stream Cancellations, because the encoder cannot have any dynamic table references. |
+| 13 | 2.2.3 | MUST | 已形式化 | If the decoder encounters a reference in a field line representation to a dynamic table entry that has already been evicted or that has an absolute index greater than or equal to the declared Required Insert Count (Section 4.5.1), it MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED. |
+| 14 | 2.2.3 | MUST | 已形式化 | If the decoder encounters a reference in an encoder instruction to a dynamic table entry that has already been evicted, it MUST treat this as a connection error of type QPACK_ENCODER_STREAM_ERROR. |
+| 15 | 3.1 | MUST | 已形式化 | When the decoder encounters an invalid static table index in a field line representation, it MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED. |
+| 16 | 3.1 | MUST | 已形式化 | If this index is received on the encoder stream, this MUST be treated as a connection error of type QPACK_ENCODER_STREAM_ERROR. |
+| 17 | 3.2 | MUST NOT | 已形式化 | Therefore, duplicate entries MUST NOT be treated as an error by the decoder. |
+| 18 | 3.2.2 | MUST NOT | 生成侧（H3-S8 发送方模型） | The encoder MUST NOT cause a dynamic table entry to be evicted unless that entry is evictable; see Section 2.1.1. |
+| 19 | 3.2.2 | MUST | 已形式化 | It is an error if the encoder attempts to add an entry that is larger than the dynamic table capacity; the decoder MUST treat this as a connection error of type QPACK_ENCODER_STREAM_ERROR. |
+| 20 | 3.2.3 | MUST NOT | 生成侧（H3-S8 发送方模型） | The encoder MUST NOT set a dynamic table capacity that exceeds this maximum, but it can choose to use a lower dynamic table capacity; see Section 4.3.1. |
+| 21 | 3.2.3 | MAY | 已形式化 | When the client's 0-RTT value of the SETTING is zero, the server MAY set it to a non-zero value in its SETTINGS frame. |
+| 22 | 3.2.3 | MUST | 已形式化 | If the remembered value is non-zero, the server MUST send the same non-zero value in its SETTINGS frame. |
+| 23 | 3.2.3 | MUST NOT | 生成侧（H3-S8 发送方模型） | When the maximum table capacity is zero, the encoder MUST NOT insert entries into the dynamic table and MUST NOT send any encoder instructions on the encoder stream. |
+| 24 | 4.1.1 | MUST | 已形式化 | QPACK implementations MUST be able to decode integers up to and including 62 bits long. |
+| 25 | 4.2 | MUST | 生成侧（H3-S8 发送方模型） | Each endpoint MUST initiate, at most, one encoder stream and, at most, one decoder stream. |
+| 26 | 4.2 | MUST | 已形式化 | Receipt of a second instance of either stream type MUST be treated as a connection error of type H3_STREAM_CREATION_ERROR. |
+| 27 | 4.2 | MUST NOT | 生成侧（H3-S8 发送方模型） | The sender MUST NOT close either of these streams, and the receiver MUST NOT request that the sender close either of these streams. |
+| 28 | 4.2 | MUST | 已形式化 | Closure of either unidirectional stream type MUST be treated as a connection error of type H3_CLOSED_CRITICAL_STREAM. |
+| 29 | 4.2 | MAY | 已形式化 | An endpoint MAY avoid creating an encoder stream if it will not be used (for example, if its encoder does not wish to use the dynamic table or if the maximum size of the dynamic table permitted by the peer is zero). |
+| 30 | 4.2 | MAY | 已形式化 | An endpoint MAY avoid creating a decoder stream if its decoder sets the maximum capacity of the dynamic table to zero. |
+| 31 | 4.2 | MUST | 已形式化 | An endpoint MUST allow its peer to create an encoder stream and a decoder stream even if the connection's settings prevent their use. |
+| 32 | 4.3.1 | MUST | 生成侧（H3-S8 发送方模型） | The new capacity MUST be lower than or equal to the limit described in Section 3.2.3. |
+| 33 | 4.3.1 | MUST | 已形式化 | The decoder MUST treat a new dynamic table capacity value that exceeds this limit as a connection error of type QPACK_ENCODER_STREAM_ERROR. |
+| 34 | 4.3.1 | MUST NOT | 生成侧（H3-S8 发送方模型） | This MUST NOT cause the eviction of entries that are not evictable; see Section 2.1.1. |
+| 35 | 4.4.1 | MUST | 已形式化 | If an encoder receives a Section Acknowledgment instruction referring to a stream on which every encoded field section with a non-zero Required Insert Count has already been acknowledged, this MUST be treated as a connection error of type QPACK_DECODER_STREAM_ERROR. |
+| 36 | 4.4.3 | MUST | 已形式化 | An encoder that receives an Increment field equal to zero, or one that increases the Known Received Count beyond what the encoder has sent, MUST treat this as a connection error of type QPACK_DECODER_STREAM_ERROR. |
+| 37 | 4.5.1.1 | MUST | 已形式化 | If the decoder encounters a value of EncodedInsertCount that could not have been produced by a conformant encoder, it MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED. |
+| 38 | 4.5.1.2 | MUST NOT | 生成侧（H3-S8 发送方模型） | The value of Base MUST NOT be negative. |
+| 39 | 4.5.1.2 | MUST | 已形式化 | An endpoint MUST treat a field block with a Sign bit of 1 as invalid if the value of Required Insert Count is less than or equal to the value of Delta Base. |
+| 40 | 4.5.4 | MUST | 已形式化 | When the 'N' bit is set, the encoded field line MUST always be encoded with a literal representation. |
+| 41 | 4.5.4 | MUST | 已形式化 | In particular, when a peer sends a field line that it received represented as a literal field line with the 'N' bit set, it MUST use a literal representation to forward this field line. |
+| 42 | 7.1.3 | MUST NOT | 已形式化 | An intermediary MUST NOT re-encode a value that uses a literal representation with the 'N' bit set with another representation that would index it. |
+| 43 | 7.1.3 | MUST | 已形式化 | If QPACK is used for re-encoding, a literal representation with the 'N' bit set MUST be used. |
+| 44 | 7.1.3 | MUST | 已形式化 | If HPACK is used for re-encoding, the never-indexed literal representation (see Section 6.2.3 of [RFC7541]) MUST be used. |
 | 45 | 7.4 | SHOULD | 实现上限（profile 上限字段） | These limits SHOULD be large enough to process the largest individual field the HTTP implementation can be configured to accept. |
 | 46 | 7.4 | MUST | 实现上限（profile 上限字段） | If an implementation encounters a value larger than it is able to decode, this MUST be treated as a stream error of type QPACK_DECOMPRESSION_FAILED if on a request stream or a connection error of the appropriate type if on the encoder or decoder stream. |

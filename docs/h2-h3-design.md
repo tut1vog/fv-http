@@ -624,3 +624,62 @@ equivalent to H3_NO_ERROR」，所以一个错误码永远不能让接收方拒�
 说升级之后流错误与连接错误在作用域上不可区分，
 `without_escalation_the_scope_is_informative` 说不升级时可区分——所以这个
 选择无法从线上恢复，只能记在 profile 里。
+
+### H3-S7：QPACK（`theories/Qpack.v`）
+
+RFC 9204 的 47 条里，28 条已形式化，14 条落在发送方模型（编码器），2 条是
+实现上限，1 条是编辑性条款。连上 RFC 9114 那边补掉的 cookie 拆分一条，
+范围内 197 条已形式化 124 条，约 63%，S1 到 S7 全部清零，只剩 S8。
+
+QPACK 与 HPACK 共用的部分直接复用 `Hpack.v`：前缀整数、条目大小、驱逐
+顺序。`qpack_integers_are_not_truncated` 由 `Hpack.int_cont` 推出，所以
+§4.1.1 的「MUST be able to decode integers up to and including 62 bits」在
+这个模型里是平凡满足的——模型用 `nat`，没有 62 位上限。
+
+新出现的是四套状态：绝对插入计数、Base、Known Received Count 与阻塞流
+计数。静态表的 99 个条目**故意没有抄进来**，索引是参数 `sget`/`dget`：
+§3.1 的每一条 MUST 讲的都是索引范围，不是条目内容，抄表只会把 99 行数据
+变成证明里的噪声。
+
+#### 第三个可观测决策点
+
+§2.2.1：Required Insert Count 比预期**小**是 MUST 级的
+QPACK_DECOMPRESSION_FAILED（`smaller_insert_count_is_always_an_error`），比
+预期**大**则是「MAY treat this as a connection error」——另一条合规的路是
+阻塞等待。`larger_insert_count_is_a_decision_point` 在同一个字段块上给出
+两种合规结果：一个拆连接，一个阻塞。这是这条线上的第三个可观测决策点，
+来源又是一种：不是 MAY 与沉默的对立，而是 MAY 与一个**明写的替代动作**
+（阻塞）的对立，所以 profile 字段的值域不是布尔，而是「报错 / 阻塞」。
+
+#### 第四处跨文档的严格性不对称
+
+前三处是 RFC 9113 与 RFC 9114 之间的（见 §6.1、§6.4，以及 H3-S3 的
+Host/`:authority`）。第四处在 RFC 9114 与 RFC 9204 之间，关于同一个值：
+RFC 9114 §7.2.4.2 只禁止**降低**记住的设置，这正是
+`H3Settings.compatible` 检查的；RFC 9204 §3.2.3 对
+SETTINGS_QPACK_MAX_TABLE_CAPACITY 更严——记住的值非零时必须原样重发，
+只有记住零才可以提高，且可以提到任意值。
+`qpack_capacity_is_stricter_than_h3_settings` 给出一对设置，
+`compatible` 说合规而 §3.2.3 说不合规：只实现 RFC 9114 那条规则的实现会
+接受 RFC 9204 要求它拒绝的连接，而且这两条规则分歧的是一整类 SETTINGS
+帧，不是某一个值。
+
+#### 顺序保持
+
+§2.1「encoder MUST emit field representations in the order they appear in
+the input field section」与 §2.2「decoder MUST emit field lines in the
+order their representations appear」是一对。接收侧的那一半由
+`decode_section_is_pointwise` 给出：第 n 个字段行只由第 n 个表示决定，
+解码器不能重排、丢弃或复制字段行，动态表里有什么都不影响。这一条是
+smuggling 方向上要紧的——它把「字段顺序」从压缩层彻底排除出去，
+`H2Msg`/`H2Resp` 那边关于字段顺序的结论因此在 H3 上照样成立。
+
+#### 'N' 位
+
+§4.5.4 与 §7.1.3 的四条关于 never-indexed 的要求，在模型里是三个结论：
+`never_implies_literal`（置了 N 位的表示必然是字面表示）、
+`reencode_stays_literal` 与 `reencode_keeps_the_never_bit`（中间件重编码后
+仍是带 N 位的字面表示）。用 HPACK 重编码那一条落回 `H2Enc.never_indexed_octet`。
+`the_never_bit_is_invisible_in_the_field` 说 N 位不改变解出来的字段本身，
+所以它只影响压缩上下文，不影响报文语义——这也是它不能成为 smuggling
+来源的原因。
