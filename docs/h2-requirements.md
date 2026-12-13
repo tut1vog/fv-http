@@ -14,23 +14,23 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9113 | 73 | 2 | 147 | 3 | 54 | 279 |
+| RFC 9113 | 97 | 4 | 118 | 3 | 57 | 279 |
 | RFC 7541 | 11 | 0 | 9 | 0 | 1 | 21 |
-| 合计 | 84 | 2 | 156 | 3 | 55 | 300 |
+| 合计 | 108 | 4 | 127 | 3 | 58 | 300 |
 
-范围内（不含范围外与实现上限）共 242 条，已形式化 84 条，约 35%。
+范围内（不含范围外与实现上限）共 239 条，已形式化 108 条，约 45%。
 
 ## 按阶段的待做条目
 
 | 阶段 | 内容 | 条目数 |
 | --- | --- | --- |
 | H2-S1 | 帧层全集：连接前导、全部帧类型的布局与长度校验、错误码（已完成） | 0 |
-| H2-S2 | 流状态机、RST_STREAM、GOAWAY 与错误处理 | 53 |
+| H2-S2 | 流状态机、RST_STREAM、GOAWAY 与错误处理（已完成） | 0 |
 | H2-S3 | 流控：窗口、WINDOW_UPDATE、初始窗口变更 | 17 |
-| H2-S4 | SETTINGS 与 PING：取值校验、确认、生效顺序 | 17 |
-| H2-S5 | 报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接 | 15 |
+| H2-S4 | SETTINGS 与 PING：取值校验、确认、生效顺序 | 19 |
+| H2-S5 | 报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接 | 16 |
 | H2-S6 | 服务器推送：PUSH_PROMISE 与 §8.4 | 24 |
-| H2-S7 | 发送方模型与 HPACK 编码器 | 30 |
+| H2-S7 | 发送方模型与 HPACK 编码器 | 51 |
 
 ## 阶段计划
 
@@ -47,10 +47,21 @@
   上限只能让接收方失败，不能让两个合规接收方对帧序列有分歧。
   `ex_noise_is_transparent` 把它算在一条夹着 SETTINGS、PING、PRIORITY、
   WINDOW_UPDATE 和一个未注册类型帧的连接上。
-- **H2-S2 流状态机。** §5.1 的七个状态与状态转移，叠加 RST_STREAM
-  （§6.4）、GOAWAY（§6.8）与 §5.4 的错误上报规则。这一阶段才能回答
-  「这个帧该不该被接受」中与流状态有关的那一半，§6.1 的 DATA 状态检查、
-  §8.1 的 HEADERS 次序都在这里闭合。
+- **H2-S2 流状态机。已完成**，见 `theories/H2State.v`。§5.1 的七个状态、
+  收与发两个方向的转移（§5.1 的 MUST NOT 都是对发送方说的）、§5.1.1 的流号
+  奇偶与单调、§5.1.2 的并发上限、§6.4 的 RST_STREAM、§6.8 的 GOAWAY。
+  §5.1 「closed」的 MAY 和 §5.4.1「把流错误当连接错误」的 MAY 都写成 profile
+  字段，并证明它们只能拒绝（`closed_strict_only_rejects`）。
+  这一阶段还撞到一处 **RFC 内部矛盾**：idle 既不是 open 也不是
+  half-closed (local)，所以 idle 状态收到 DATA 同时落在 §5.1（判连接错误
+  PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）两条 MUST 下，而两者
+  不可兼得。模型按 §5.1，见 `idle_data_follows_5_1`，表里 §6.1 那条因此标
+  「有意近似」。
+  最后两条是「拒收之后还欠连接什么」：§8.1.1 的畸形报文判流错误
+  PROTOCOL_ERROR（`malformed_is_stream_error`，并证明畸形报文自身永远不会
+  判连接错误），§10.5.1 的字段块即便因尺寸被拒也必须先解码
+  （`size_limit_keeps_state`：尺寸上限只改判决，不改 HPACK 动态表与已用
+  尺寸；`size_limit_only_rejects`：上限放宽只能让判决从拒绝变成接受）。
 - **H2-S3 流控。** §5.2 的连接级与流级窗口、§6.9 的 WINDOW_UPDATE、
   §6.9.2 初始窗口变更导致的窗口调整。流控不改变报文边界（这一点本身要
   证），但它决定接收方何时必须拒绝。
@@ -95,44 +106,44 @@
 | 19 | 4.3 | MUST | 已形式化 | A decoding error in a field block MUST be treated as a connection error of type COMPRESSION_ERROR. |
 | 20 | 4.3.1 | MUST | 生成侧（H2-S7 发送方模型） | Once an endpoint acknowledges a change to SETTINGS_HEADER_TABLE_SIZE that reduces the maximum below the current size of the dynamic table, its HPACK encoder MUST start the next field block with a Dynamic Table Size Update instruction that sets the dynamic table to a size that is less than or equal to the reduced maximum; see . |
 | 21 | 4.3.1 | MUST | 待做（H2-S4） | An endpoint MUST treat a field block that follows an acknowledgment of the reduction to the maximum dynamic table size as a connection error of type COMPRESSION_ERROR if it does not start with a conformant Dynamic Table Size Update instruction. |
-| 22 | 5.1 | MUST | 待做（H2-S2） | Receiving any frame other than HEADERS or PRIORITY on a stream in this state MUST be treated as a connection error of type PROTOCOL_ERROR. |
-| 23 | 5.1 | MUST | 待做（H2-S2） | If this stream is initiated by the server, as described in , then receiving a HEADERS frame MUST also be treated as a connection error of type PROTOCOL_ERROR. |
-| 24 | 5.1 | MUST NOT | 待做（H2-S2） | An endpoint MUST NOT send any type of frame other than HEADERS, RST_STREAM, or PRIORITY in this state. |
-| 25 | 5.1 | MAY | 待做（H2-S2） | A PRIORITY or WINDOW_UPDATE frame MAY be received in this state. |
-| 26 | 5.1 | MUST | 待做（H2-S2） | Receiving any type of frame other than RST_STREAM, PRIORITY, or WINDOW_UPDATE on a stream in this state MUST be treated as a connection error of type PROTOCOL_ERROR. |
-| 27 | 5.1 | MUST NOT | 待做（H2-S2） | An endpoint MUST NOT send any type of frame other than RST_STREAM, WINDOW_UPDATE, or PRIORITY in this state. |
-| 28 | 5.1 | MUST | 待做（H2-S2） | Receiving any type of frame other than HEADERS, RST_STREAM, or PRIORITY on a stream in this state MUST be treated as a connection error of type PROTOCOL_ERROR. |
-| 29 | 5.1 | MUST | 待做（H2-S2） | If an endpoint receives additional frames, other than WINDOW_UPDATE, PRIORITY, or RST_STREAM, for a stream that is in this state, it MUST respond with a stream error of type STREAM_CLOSED. |
-| 30 | 5.1 | MUST NOT | 待做（H2-S2） | An endpoint MUST NOT send frames other than PRIORITY on a closed stream. |
-| 31 | 5.1 | MAY | 待做（H2-S2） | An endpoint MAY treat receipt of any other type of frame on a closed stream as a connection error of type STREAM_CLOSED, except as noted below. |
-| 32 | 5.1 | MUST | 待做（H2-S2） | An endpoint MUST minimally process and then discard any frames it receives in this state. |
-| 33 | 5.1 | MAY | 待做（H2-S2） | Endpoints MAY use other signals to detect that a peer has received the frames that caused the stream to enter the "closed" state and treat receipt of any frame other than PRIORITY as a connection error of type PROTOCOL_ERROR. |
-| 34 | 5.1 | SHOULD NOT | 待做（H2-S2） | Endpoints SHOULD NOT use timers for this purpose. |
-| 35 | 5.1 | SHOULD | 待做（H2-S2） | In the absence of more specific rules, implementations SHOULD treat the receipt of a frame that is not expressly permitted in the description of a state as a connection error of type PROTOCOL_ERROR. |
-| 36 | 5.1.1 | MUST | 待做（H2-S2） | Streams initiated by a client MUST use odd-numbered stream identifiers; those initiated by the server MUST use even-numbered stream identifiers. |
-| 37 | 5.1.1 | MUST | 待做（H2-S2） | The identifier of a newly established stream MUST be numerically greater than all streams that the initiating endpoint has opened or reserved. |
-| 38 | 5.1.1 | MUST | 待做（H2-S2） | An endpoint that receives an unexpected stream identifier MUST respond with a connection error of type PROTOCOL_ERROR. |
-| 39 | 5.1.2 | MUST NOT | 待做（H2-S2） | Endpoints MUST NOT exceed the limit set by their peer. |
-| 40 | 5.1.2 | MUST | 待做（H2-S2） | An endpoint that receives a HEADERS frame that causes its advertised concurrent stream limit to be exceeded MUST treat this as a stream error of type PROTOCOL_ERROR or REFUSED_STREAM. |
+| 22 | 5.1 | MUST | 已形式化 | Receiving any frame other than HEADERS or PRIORITY on a stream in this state MUST be treated as a connection error of type PROTOCOL_ERROR. |
+| 23 | 5.1 | MUST | 已形式化 | If this stream is initiated by the server, as described in , then receiving a HEADERS frame MUST also be treated as a connection error of type PROTOCOL_ERROR. |
+| 24 | 5.1 | MUST NOT | 已形式化 | An endpoint MUST NOT send any type of frame other than HEADERS, RST_STREAM, or PRIORITY in this state. |
+| 25 | 5.1 | MAY | 已形式化 | A PRIORITY or WINDOW_UPDATE frame MAY be received in this state. |
+| 26 | 5.1 | MUST | 已形式化 | Receiving any type of frame other than RST_STREAM, PRIORITY, or WINDOW_UPDATE on a stream in this state MUST be treated as a connection error of type PROTOCOL_ERROR. |
+| 27 | 5.1 | MUST NOT | 已形式化 | An endpoint MUST NOT send any type of frame other than RST_STREAM, WINDOW_UPDATE, or PRIORITY in this state. |
+| 28 | 5.1 | MUST | 已形式化 | Receiving any type of frame other than HEADERS, RST_STREAM, or PRIORITY on a stream in this state MUST be treated as a connection error of type PROTOCOL_ERROR. |
+| 29 | 5.1 | MUST | 已形式化 | If an endpoint receives additional frames, other than WINDOW_UPDATE, PRIORITY, or RST_STREAM, for a stream that is in this state, it MUST respond with a stream error of type STREAM_CLOSED. |
+| 30 | 5.1 | MUST NOT | 已形式化 | An endpoint MUST NOT send frames other than PRIORITY on a closed stream. |
+| 31 | 5.1 | MAY | 已形式化 | An endpoint MAY treat receipt of any other type of frame on a closed stream as a connection error of type STREAM_CLOSED, except as noted below. |
+| 32 | 5.1 | MUST | 待做（H2-S4） | An endpoint MUST minimally process and then discard any frames it receives in this state. |
+| 33 | 5.1 | MAY | 有意近似（§5.1 closed 状态的第二个 MAY：以「对端已收到关闭信号」为条件，未建模） | Endpoints MAY use other signals to detect that a peer has received the frames that caused the stream to enter the "closed" state and treat receipt of any frame other than PRIORITY as a connection error of type PROTOCOL_ERROR. |
+| 34 | 5.1 | SHOULD NOT | 范围外：实现机制建议：不以定时器判断对端已收到关闭信号 | Endpoints SHOULD NOT use timers for this purpose. |
+| 35 | 5.1 | SHOULD | 已形式化 | In the absence of more specific rules, implementations SHOULD treat the receipt of a frame that is not expressly permitted in the description of a state as a connection error of type PROTOCOL_ERROR. |
+| 36 | 5.1.1 | MUST | 已形式化 | Streams initiated by a client MUST use odd-numbered stream identifiers; those initiated by the server MUST use even-numbered stream identifiers. |
+| 37 | 5.1.1 | MUST | 已形式化 | The identifier of a newly established stream MUST be numerically greater than all streams that the initiating endpoint has opened or reserved. |
+| 38 | 5.1.1 | MUST | 已形式化 | An endpoint that receives an unexpected stream identifier MUST respond with a connection error of type PROTOCOL_ERROR. |
+| 39 | 5.1.2 | MUST NOT | 生成侧（H2-S7 发送方模型） | Endpoints MUST NOT exceed the limit set by their peer. |
+| 40 | 5.1.2 | MUST | 已形式化 | An endpoint that receives a HEADERS frame that causes its advertised concurrent stream limit to be exceeded MUST treat this as a stream error of type PROTOCOL_ERROR or REFUSED_STREAM. |
 | 41 | 5.2.1 | MAY | 待做（H2-S3） | A receiver MAY choose to set any window size that it desires for each stream and for the entire connection. |
 | 42 | 5.2.1 | MUST | 待做（H2-S3） | A sender MUST respect flow-control limits imposed by a receiver. |
 | 43 | 5.2.2 | MUST | 范围外：连接管理策略（读取时机），不改变报文边界 | Endpoints MUST read and process HTTP/2 frames from the TCP receive buffer as soon as data is available. |
 | 44 | 5.3.2 | SHOULD | 范围外：优先级调度不改变报文边界 | Servers SHOULD use other contextual information in determining priority of requests in the absence of any priority signals. |
 | 45 | 5.3.2 | MAY | 范围外：优先级调度不改变报文边界 | Servers MAY interpret the complete absence of signals as an indication that the client has not implemented the feature. |
-| 46 | 5.4 | MAY | 待做（H2-S2） | Implementations MAY discover multiple errors during processing, but they SHOULD report at most one stream and one connection error as a result. |
-| 47 | 5.4 | SHOULD | 待做（H2-S2） | In comparison, the protocol permits multiple GOAWAY frames, though an endpoint SHOULD report just one type of connection error unless an error is encountered during graceful shutdown. |
-| 48 | 5.4 | MAY | 待做（H2-S2） | If this occurs, an endpoint MAY send an additional GOAWAY frame with the new error code, in addition to any prior GOAWAY that contained NO_ERROR. |
-| 49 | 5.4 | MAY | 待做（H2-S2） | If an endpoint detects multiple different errors, it MAY choose to report any one of those errors. |
-| 50 | 5.4 | MUST | 待做（H2-S2） | If a frame causes a connection error, that error MUST be reported. |
-| 51 | 5.4 | MAY | 待做（H2-S2） | Additionally, an endpoint MAY use any applicable error code when it detects an error condition; a generic error code (such as PROTOCOL_ERROR or INTERNAL_ERROR) can always be used in place of more specific error codes. |
-| 52 | 5.4.1 | SHOULD | 待做（H2-S2） | An endpoint that encounters a connection error SHOULD first send a GOAWAY frame () with the stream identifier of the last stream that it successfully received from its peer. |
-| 53 | 5.4.1 | MUST | 待做（H2-S2） | After sending the GOAWAY frame for an error condition, the endpoint MUST close the TCP connection. |
-| 54 | 5.4.1 | MAY | 待做（H2-S2） | In particular, an endpoint MAY choose to treat a stream error as a connection error. |
-| 55 | 5.4.1 | SHOULD | 待做（H2-S2） | Endpoints SHOULD send a GOAWAY frame when ending a connection, providing that circumstances permit it. |
-| 56 | 5.4.2 | MUST | 待做（H2-S2） | The peer that sends the RST_STREAM frame MUST be prepared to receive any frames that were sent or enqueued for sending by the remote peer. |
-| 57 | 5.4.2 | SHOULD NOT | 待做（H2-S2） | Normally, an endpoint SHOULD NOT send more than one RST_STREAM frame for any stream. |
-| 58 | 5.4.2 | MAY | 待做（H2-S2） | However, an endpoint MAY send additional RST_STREAM frames if it receives frames on a closed stream after more than a round-trip time. |
-| 59 | 5.4.2 | MUST NOT | 待做（H2-S2） | To avoid looping, an endpoint MUST NOT send a RST_STREAM in response to a RST_STREAM frame. |
+| 46 | 5.4 | MAY | 已形式化 | Implementations MAY discover multiple errors during processing, but they SHOULD report at most one stream and one connection error as a result. |
+| 47 | 5.4 | SHOULD | 生成侧（H2-S7 发送方模型） | In comparison, the protocol permits multiple GOAWAY frames, though an endpoint SHOULD report just one type of connection error unless an error is encountered during graceful shutdown. |
+| 48 | 5.4 | MAY | 生成侧（H2-S7 发送方模型） | If this occurs, an endpoint MAY send an additional GOAWAY frame with the new error code, in addition to any prior GOAWAY that contained NO_ERROR. |
+| 49 | 5.4 | MAY | 范围外：同时出现多个错误时报哪一个，不改变接受集与报文边界 | If an endpoint detects multiple different errors, it MAY choose to report any one of those errors. |
+| 50 | 5.4 | MUST | 已形式化 | If a frame causes a connection error, that error MUST be reported. |
+| 51 | 5.4 | MAY | 范围外：错误码的泛化选择不改变接受集与报文边界 | Additionally, an endpoint MAY use any applicable error code when it detects an error condition; a generic error code (such as PROTOCOL_ERROR or INTERNAL_ERROR) can always be used in place of more specific error codes. |
+| 52 | 5.4.1 | SHOULD | 生成侧（H2-S7 发送方模型） | An endpoint that encounters a connection error SHOULD first send a GOAWAY frame () with the stream identifier of the last stream that it successfully received from its peer. |
+| 53 | 5.4.1 | MUST | 生成侧（H2-S7 发送方模型） | After sending the GOAWAY frame for an error condition, the endpoint MUST close the TCP connection. |
+| 54 | 5.4.1 | MAY | 已形式化 | In particular, an endpoint MAY choose to treat a stream error as a connection error. |
+| 55 | 5.4.1 | SHOULD | 生成侧（H2-S7 发送方模型） | Endpoints SHOULD send a GOAWAY frame when ending a connection, providing that circumstances permit it. |
+| 56 | 5.4.2 | MUST | 已形式化 | The peer that sends the RST_STREAM frame MUST be prepared to receive any frames that were sent or enqueued for sending by the remote peer. |
+| 57 | 5.4.2 | SHOULD NOT | 生成侧（H2-S7 发送方模型） | Normally, an endpoint SHOULD NOT send more than one RST_STREAM frame for any stream. |
+| 58 | 5.4.2 | MAY | 生成侧（H2-S7 发送方模型） | However, an endpoint MAY send additional RST_STREAM frames if it receives frames on a closed stream after more than a round-trip time. |
+| 59 | 5.4.2 | MUST NOT | 生成侧（H2-S7 发送方模型） | To avoid looping, an endpoint MUST NOT send a RST_STREAM in response to a RST_STREAM frame. |
 | 60 | 5.5 | MUST | 已形式化 | Implementations MUST ignore unknown or unsupported values in all extensible protocol elements. |
 | 61 | 5.5 | MUST | 已形式化 | Implementations MUST discard frames that have unknown or unsupported types. |
 | 62 | 5.5 | MUST | 已形式化 | However, extension frames that appear in the middle of a field block are not permitted; these MUST be treated as a connection error of type PROTOCOL_ERROR. |
@@ -144,7 +155,7 @@
 | 68 | 6.1 | MAY | 已形式化 | A receiver is not obligated to verify padding but MAY treat non-zero padding as a connection error of type PROTOCOL_ERROR. |
 | 69 | 6.1 | MUST | 已形式化 | DATA frames MUST be associated with a stream. |
 | 70 | 6.1 | MUST | 已形式化 | If a DATA frame is received whose Stream Identifier field is 0x00, the recipient MUST respond with a connection error of type PROTOCOL_ERROR. |
-| 71 | 6.1 | MUST | 待做（H2-S2） | If a DATA frame is received whose stream is not in the "open" or "half-closed (local)" state, the recipient MUST respond with a stream error of type STREAM_CLOSED. |
+| 71 | 6.1 | MUST | 有意近似（§6.1 要求「流不在 open / half-closed (local) 时收到 DATA 判流错误 STREAM_CLOSED」，与 §5.1 对 idle 状态「判连接错误 PROTOCOL_ERROR」冲突，两者都是 MUST；模型按 §5.1，见 H2State.idle_data_follows_5_1） | If a DATA frame is received whose stream is not in the "open" or "half-closed (local)" state, the recipient MUST respond with a stream error of type STREAM_CLOSED. |
 | 72 | 6.1 | MUST | 已形式化 | If the length of the padding is the length of the frame payload or greater, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
 | 73 | 6.2 | MUST | 生成侧（H2-S7 发送方模型） | Padding octets MUST be set to zero when sending. |
 | 74 | 6.2 | MAY | 已形式化 | A receiver is not obligated to verify padding but MAY treat non-zero padding as a connection error of type PROTOCOL_ERROR. |
@@ -155,12 +166,12 @@
 | 79 | 6.2 | MUST | 已形式化 | If the length of the padding is the length of the frame payload or greater, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
 | 80 | 6.3 | MUST | 已形式化 | If a PRIORITY frame is received with a stream identifier of 0x00, the recipient MUST respond with a connection error of type PROTOCOL_ERROR. |
 | 81 | 6.3 | MUST | 已形式化 | A PRIORITY frame with a length other than 5 octets MUST be treated as a stream error of type FRAME_SIZE_ERROR. |
-| 82 | 6.4 | MUST NOT | 待做（H2-S2） | After receiving a RST_STREAM on a stream, the receiver MUST NOT send additional frames for that stream, except for PRIORITY. |
-| 83 | 6.4 | MUST | 待做（H2-S2） | However, after sending the RST_STREAM, the sending endpoint MUST be prepared to receive and process additional frames sent on the stream that might have been sent by the peer prior to the arrival of the RST_STREAM. |
+| 82 | 6.4 | MUST NOT | 生成侧（H2-S7 发送方模型） | After receiving a RST_STREAM on a stream, the receiver MUST NOT send additional frames for that stream, except for PRIORITY. |
+| 83 | 6.4 | MUST | 已形式化 | However, after sending the RST_STREAM, the sending endpoint MUST be prepared to receive and process additional frames sent on the stream that might have been sent by the peer prior to the arrival of the RST_STREAM. |
 | 84 | 6.4 | MUST | 已形式化 | RST_STREAM frames MUST be associated with a stream. |
 | 85 | 6.4 | MUST | 已形式化 | If a RST_STREAM frame is received with a stream identifier of 0x00, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
-| 86 | 6.4 | MUST NOT | 待做（H2-S2） | RST_STREAM frames MUST NOT be sent for a stream in the "idle" state. |
-| 87 | 6.4 | MUST | 待做（H2-S2） | If a RST_STREAM frame identifying an idle stream is received, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
+| 86 | 6.4 | MUST NOT | 生成侧（H2-S7 发送方模型） | RST_STREAM frames MUST NOT be sent for a stream in the "idle" state. |
+| 87 | 6.4 | MUST | 已形式化 | If a RST_STREAM frame identifying an idle stream is received, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
 | 88 | 6.4 | MUST | 已形式化 | A RST_STREAM frame with a length other than 4 octets MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
 | 89 | 6.5 | MUST | 待做（H2-S4） | A SETTINGS frame MUST be sent by both endpoints at the start of a connection and MAY be sent at any other time by either endpoint over the lifetime of the connection. |
 | 90 | 6.5 | MUST | 待做（H2-S4） | Implementations MUST support all of the settings defined by this specification. |
@@ -209,16 +220,16 @@
 | 133 | 6.7 | MUST NOT | 待做（H2-S4） | An endpoint MUST NOT respond to PING frames containing this flag. |
 | 134 | 6.7 | MUST | 已形式化 | If a PING frame is received with a Stream Identifier field value other than 0x00, the recipient MUST respond with a connection error of type PROTOCOL_ERROR. |
 | 135 | 6.7 | MUST | 已形式化 | Receipt of a PING frame with a length field value other than 8 MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
-| 136 | 6.8 | MUST NOT | 待做（H2-S2） | Receivers of a GOAWAY frame MUST NOT open additional streams on the connection, although a new connection can be established for new streams. |
-| 137 | 6.8 | SHOULD | 待做（H2-S2） | Endpoints SHOULD always send a GOAWAY frame before closing a connection so that the remote peer can know whether a stream has been partially processed or not. |
-| 138 | 6.8 | SHOULD | 待做（H2-S2） | A GOAWAY frame might not immediately precede closing of the connection; a receiver of a GOAWAY that has no more use for the connection SHOULD still send a GOAWAY frame before terminating the connection. |
+| 136 | 6.8 | MUST NOT | 已形式化 | Receivers of a GOAWAY frame MUST NOT open additional streams on the connection, although a new connection can be established for new streams. |
+| 137 | 6.8 | SHOULD | 生成侧（H2-S7 发送方模型） | Endpoints SHOULD always send a GOAWAY frame before closing a connection so that the remote peer can know whether a stream has been partially processed or not. |
+| 138 | 6.8 | SHOULD | 生成侧（H2-S7 发送方模型） | A GOAWAY frame might not immediately precede closing of the connection; a receiver of a GOAWAY that has no more use for the connection SHOULD still send a GOAWAY frame before terminating the connection. |
 | 139 | 6.8 | MUST | 已形式化 | An endpoint MUST treat a GOAWAY frame with a stream identifier other than 0x00 as a connection error of type PROTOCOL_ERROR. |
-| 140 | 6.8 | MAY | 待做（H2-S2） | An endpoint MAY send multiple GOAWAY frames if circumstances change. |
-| 141 | 6.8 | MUST NOT | 待做（H2-S2） | Endpoints MUST NOT increase the value they send in the last stream identifier, since the peers might already have retried unprocessed requests on another connection. |
-| 142 | 6.8 | SHOULD | 待做（H2-S2） | A server that is attempting to gracefully shut down a connection SHOULD send an initial GOAWAY frame with the last stream identifier set to 231-1 and a NO_ERROR code. |
-| 143 | 6.8 | MAY | 待做（H2-S2） | After allowing time for any in-flight stream creation (at least one round-trip time), the server MAY send another GOAWAY frame with an updated last stream identifier. |
-| 144 | 6.8 | MUST | 待做（H2-S2） | For instance, HEADERS, PUSH_PROMISE, and CONTINUATION frames MUST be minimally processed to ensure that the state maintained for field section compression is consistent (see ); similarly, DATA frames MUST be counted toward the connection flow-control window. |
-| 145 | 6.8 | MAY | 待做（H2-S2） | Endpoints MAY append opaque data to the frame payload of any GOAWAY frame. |
+| 140 | 6.8 | MAY | 生成侧（H2-S7 发送方模型） | An endpoint MAY send multiple GOAWAY frames if circumstances change. |
+| 141 | 6.8 | MUST NOT | 生成侧（H2-S7 发送方模型） | Endpoints MUST NOT increase the value they send in the last stream identifier, since the peers might already have retried unprocessed requests on another connection. |
+| 142 | 6.8 | SHOULD | 生成侧（H2-S7 发送方模型） | A server that is attempting to gracefully shut down a connection SHOULD send an initial GOAWAY frame with the last stream identifier set to 231-1 and a NO_ERROR code. |
+| 143 | 6.8 | MAY | 生成侧（H2-S7 发送方模型） | After allowing time for any in-flight stream creation (at least one round-trip time), the server MAY send another GOAWAY frame with an updated last stream identifier. |
+| 144 | 6.8 | MUST | 待做（H2-S4） | For instance, HEADERS, PUSH_PROMISE, and CONTINUATION frames MUST be minimally processed to ensure that the state maintained for field section compression is consistent (see ); similarly, DATA frames MUST be counted toward the connection flow-control window. |
+| 145 | 6.8 | MAY | 生成侧（H2-S7 发送方模型） | Endpoints MAY append opaque data to the frame payload of any GOAWAY frame. |
 | 146 | 6.8 | MUST | 范围外：运维与日志：调试数据的存储安全 | Logged or otherwise persistently stored debug data MUST have adequate safeguards to prevent unauthorized access. |
 | 147 | 6.9 | MUST | 待做（H2-S3） | Frames that are exempt from flow control MUST be accepted and processed, unless the receiver is unable to assign resources to handling the frame. |
 | 148 | 6.9 | MAY | 待做（H2-S3） | A receiver MAY respond with a stream error or connection error of type FLOW_CONTROL_ERROR if it is unable to accept a frame. |
@@ -249,11 +260,11 @@
 | 173 | 8.1 | MUST NOT | 已形式化 | Trailers MUST NOT include pseudo-header fields. |
 | 174 | 8.1 | MUST | 已形式化 | An endpoint that receives pseudo-header fields in trailers MUST treat the request or response as malformed. |
 | 175 | 8.1 | MUST | 待做（H2-S5） | An endpoint that receives a HEADERS frame without the END_STREAM flag set after receiving the HEADERS frame that opens a request or after receiving a final (non-informational) status code MUST treat the corresponding request or response as malformed. |
-| 176 | 8.1 | MAY | 待做（H2-S2） | When this is true, a server MAY request that the client abort transmission of a request without error by sending a RST_STREAM with an error code of NO_ERROR after sending a complete response (i.e., a frame with the END_STREAM flag set). |
-| 177 | 8.1 | MUST NOT | 待做（H2-S2） | Clients MUST NOT discard responses as a result of receiving such a RST_STREAM, though clients can always discard responses at their discretion for other reasons. |
+| 176 | 8.1 | MAY | 生成侧（H2-S7 发送方模型） | When this is true, a server MAY request that the client abort transmission of a request without error by sending a RST_STREAM with an error code of NO_ERROR after sending a complete response (i.e., a frame with the END_STREAM flag set). |
+| 177 | 8.1 | MUST NOT | 待做（H2-S5） | Clients MUST NOT discard responses as a result of receiving such a RST_STREAM, though clients can always discard responses at their discretion for other reasons. |
 | 178 | 8.1.1 | MAY | 待做（H2-S5） | A response that is defined to have no content, as described in , MAY have a non-zero content-length header field, even though no content is included in DATA frames. |
 | 179 | 8.1.1 | MUST NOT | 已形式化 | Intermediaries that process HTTP requests or responses (i.e., any intermediary not acting as a tunnel) MUST NOT forward a malformed request or response. |
-| 180 | 8.1.1 | MUST | 待做（H2-S2） | Malformed requests or responses that are detected MUST be treated as a stream error of type PROTOCOL_ERROR. |
+| 180 | 8.1.1 | MUST | 已形式化 | Malformed requests or responses that are detected MUST be treated as a stream error of type PROTOCOL_ERROR. |
 | 181 | 8.1.1 | MAY | 待做（H2-S5） | For malformed requests, a server MAY send an HTTP response prior to closing or resetting the stream. |
 | 182 | 8.1.1 | MUST NOT | 待做（H2-S5） | Clients MUST NOT accept a malformed response. |
 | 183 | 8.1.1 | MAY | 待做（H2-S5） | A server MAY generate a final response before receiving an entire request when the response does not depend on the remainder of the request being correct. |
@@ -312,8 +323,8 @@
 | 236 | 8.5 | MUST NOT | 待做（H2-S5） | Frame types other than DATA or stream management frames (RST_STREAM, WINDOW_UPDATE, and PRIORITY) MUST NOT be sent on a connected stream and MUST be treated as a stream error if received. |
 | 237 | 8.5 | MUST | 范围外：传输层行为：TCP RST | Correspondingly, a proxy MUST send a TCP segment with the RST bit set if it detects an error with the stream or the HTTP/2 connection. |
 | 238 | 8.7 | MAY | 范围外：客户端重试策略 | Requests that have not been processed have not failed; clients MAY automatically retry them, even those with non-idempotent methods. |
-| 239 | 8.7 | MUST NOT | 待做（H2-S2） | A server MUST NOT indicate that a stream has not been processed unless it can guarantee that fact. |
-| 240 | 8.7 | MUST NOT | 待做（H2-S2） | If frames that are on a stream are passed to the application layer for any stream, then REFUSED_STREAM MUST NOT be used for that stream, and a GOAWAY frame MUST include a stream identifier that is greater than or equal to the given stream identifier. |
+| 239 | 8.7 | MUST NOT | 生成侧（H2-S7 发送方模型） | A server MUST NOT indicate that a stream has not been processed unless it can guarantee that fact. |
+| 240 | 8.7 | MUST NOT | 生成侧（H2-S7 发送方模型） | If frames that are on a stream are passed to the application layer for any stream, then REFUSED_STREAM MUST NOT be used for that stream, and a GOAWAY frame MUST include a stream identifier that is greater than or equal to the given stream identifier. |
 | 241 | 9.1 | SHOULD NOT | 范围外：TLS 配置与连接复用 | Clients SHOULD NOT open more than one HTTP/2 connection to a given host and port pair, where the host is derived from a URI, a selected alternative service, or a configured proxy. |
 | 242 | 9.1 | MAY | 范围外：TLS 配置与连接复用 | A client MAY open multiple connections to the same IP address and TCP port using different Server Name Indication values or to provide different TLS client certificates but SHOULD avoid creating multiple connections with the same configuration. |
 | 243 | 9.1 | SHOULD | 范围外：TLS 配置与连接复用 | When either endpoint chooses to close the transport-layer TCP connection, the terminating endpoint SHOULD first send a GOAWAY () frame so that both endpoints can reliably determine whether previously sent frames have been processed and gracefully complete or terminate any necessary remaining tasks. |
@@ -347,7 +358,7 @@
 | 271 | 10.5 | SHOULD | 范围外：资源限制与运维策略 | Implementations SHOULD track the use of these features and set limits on their use. |
 | 272 | 10.5 | MAY | 范围外：资源限制与运维策略 | An endpoint MAY treat activity that is suspicious as a connection error of type ENHANCE_YOUR_CALM. |
 | 273 | 10.5.1 | MAY | 实现上限（profile 上限字段） | This setting is only advisory, so endpoints MAY choose to send field blocks that exceed this limit and risk the request or response being treated as malformed. |
-| 274 | 10.5.1 | MUST | 待做（H2-S2） | The field block MUST be processed to ensure a consistent connection state, unless the connection is closed. |
+| 274 | 10.5.1 | MUST | 已形式化 | The field block MUST be processed to ensure a consistent connection state, unless the connection is closed. |
 | 275 | 10.6 | MUST NOT | 范围外：压缩与机密性（TLS 层） | Implementations communicating on a secure channel MUST NOT compress content that includes both confidential and attacker-controlled data unless separate compression dictionaries are used for each source of data. |
 | 276 | 10.6 | MUST NOT | 范围外：压缩与机密性（TLS 层） | Compression MUST NOT be used if the source of data cannot be reliably determined. |
 | 277 | 10.6 | MUST NOT | 范围外：压缩与机密性（TLS 层） | Generic stream compression, such as that provided by TLS, MUST NOT be used with HTTP/2 (see ). |
