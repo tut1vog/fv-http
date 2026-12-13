@@ -80,6 +80,14 @@ Proof.
   - unfold has_semi in *. simpl. rewrite IH. reflexivity.
 Qed.
 
+Lemma comp_param_sim l l' : map sq l = map sq l' -> existsb comp_param l = existsb comp_param l'.
+Proof.
+  revert l'. induction l as [|u l IH]; intros [|u' l'] H; try discriminate; [reflexivity|].
+  injection H as H1 H2. simpl. rewrite (IH _ H2). f_equal. unfold comp_param.
+  rewrite <- (has_semi_sq u), <- (has_semi_sq u'), <- (coding_name_sq u), <- (coding_name_sq u'), H1.
+  reflexivity.
+Qed.
+
 Lemma last_semi_sim l l' : map sq l = map sq l' -> has_semi (last l []) = has_semi (last l' []).
 Proof.
   revert l'. induction l as [|u l IH]; intros [|u' l'] H; try discriminate; [reflexivity|].
@@ -310,7 +318,7 @@ Section Complete.
     pose proof (field_values_sim s_transfer_encoding _ _ Hs) as Vte.
     pose proof (field_values_sim s_content_length _ _ Hs) as Vcl.
     pose proof (map_sq_nil _ _ Vte) as Nte. pose proof (map_sq_nil _ _ Vcl) as Ncl.
-    destruct H as [x body tr x' Hte Hne Hall Hlast Hcl H10 Hoth Hcp HC
+    destruct H as [x body tr x' Hte Hne Hall Hlast Hcl H10 Hoth Hcp HCq HC
                   |x n body x' Hte Hne Hall Heq Hdup Hx Hlen
                   |x Hte Hcl]; intros fuel Hlt; try subst x; try subst n.
     - assert (Els : map sq (list_elems (field_values s_transfer_encoding fs)) =
@@ -349,6 +357,9 @@ Section Complete.
       assert (A4 : has_semi (last (list_elems (e :: te)) []) && negb (chunked_params p) = false).
       { rewrite <- (last_semi_sim _ _ Els). destruct (has_semi _) eqn:E; [|reflexivity]. rewrite Hcp; reflexivity. }
       rewrite A4.
+      assert (A5 : existsb comp_param (list_elems (e :: te)) && negb (comp_params p) = false).
+      { rewrite <- (comp_param_sim _ _ Els). destruct (existsb _ _) eqn:E; [|reflexivity]. rewrite HCq; reflexivity. }
+      rewrite A5.
       destruct (chunk_loop_complete _ _ _ _ HC fuel Hlt) as (tr' & E' & Ht). rewrite E'.
       exists tr'. split; [reflexivity|exact Ht].
     - assert (Hte' : field_values s_transfer_encoding fs' = []) by (apply Nte; exact Hte).
@@ -394,7 +405,7 @@ Section Complete.
     pose proof (field_values_sim s_transfer_encoding _ _ Hs) as Vte.
     pose proof (field_values_sim s_content_length _ _ Hs) as Vcl.
     pose proof (map_sq_nil _ _ Vte) as Nte. pose proof (map_sq_nil _ _ Vcl) as Ncl.
-    destruct H as [Hte Hne Hall Hlast Hcl H10 Hoth Hcp
+    destruct H as [Hte Hne Hall Hlast Hcl H10 Hoth Hcp HC
                   |n Hte Hne Hall Heq Hdup
                   |Hte Hcl].
     - assert (Els : map sq (list_elems (field_values s_transfer_encoding fs)) =
@@ -432,7 +443,10 @@ Section Complete.
       rewrite A3.
       assert (A4 : has_semi (last (list_elems (e :: te)) []) && negb (chunked_params p) = false).
       { rewrite <- (last_semi_sim _ _ Els). destruct (has_semi _) eqn:E; [|reflexivity]. rewrite Hcp; reflexivity. }
-      rewrite A4. reflexivity.
+      rewrite A4.
+      assert (A5 : existsb comp_param (list_elems (e :: te)) && negb (comp_params p) = false).
+      { rewrite <- (comp_param_sim _ _ Els). destruct (existsb _ _) eqn:E; [|reflexivity]. rewrite HC; reflexivity. }
+      rewrite A5. reflexivity.
     - assert (Hte' : field_values s_transfer_encoding fs' = []) by (apply Nte; exact Hte).
       rewrite Hte'.
       assert (Hns : Forall (fun e => ~ In SP e) (cl_elems (field_values s_content_length fs))).

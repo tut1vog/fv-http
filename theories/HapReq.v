@@ -668,7 +668,7 @@ Proof.
   - rename Hb0 into Hb. destruct (ix_te s) eqn:Ets.
     + destruct (hap_chunked x2) as [b1 tr1 r1| |] eqn:Ech; try discriminate.
       injection H as <- <- <- <- <- <- <- _. apply hap_chunked_refines in Ech.
-      inversion Hb as [? ? ? ? Hte1 _ _ _ _ _ _ _ Hch | ? ? ? ? Hte1 | ? Hte1 _]; subst.
+      inversion Hb as [? ? ? ? Hte1 _ _ _ _ _ _ _ _ Hch | ? ? ? ? Hte1 | ? Hte1 _]; subst.
       * destruct (hap_chunked_agree _ _ _ _ _ _ _ _ Ech Hch) as [-> ->]. auto.
       * rewrite Hte1 in Ete. discriminate.
       * rewrite Hte1 in Ete. discriminate.

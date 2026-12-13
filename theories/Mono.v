@@ -223,7 +223,7 @@ Section Mono.
 
   Lemma ws_colon_at_mono pos : ws_colon_at p pos = true -> ws_colon_at q pos = true.
   Proof.
-    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & H23).
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & H23 & _).
     destruct pos; simpl; auto.
   Qed.
 
@@ -365,7 +365,7 @@ Section Mono.
 
   Lemma Body_mono minor fs x b tr x' f : Body p minor fs x b tr x' f -> Body q minor fs x b tr x' f.
   Proof.
-    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _ & _ & _ & _ & _ & _ & _ & _ & _ & H22 & _).
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _ & _ & _ & _ & _ & _ & _ & _ & _ & H22 & _ & H24).
     intros H; inversion H; subst.
     - apply B_chunked; auto using Chunked_mono.
     - eapply B_length; eauto.
@@ -374,7 +374,7 @@ Section Mono.
 
   Lemma Framing_mono minor fs f : Framing p minor fs f -> Framing q minor fs f.
   Proof.
-    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _ & _ & _ & _ & _ & _ & _ & _ & _ & H22 & _).
+    destruct Hle as (_ & _ & _ & _ & _ & _ & _ & _ & H9 & H10 & H11 & H12 & _ & _ & _ & _ & _ & _ & _ & _ & _ & H22 & _ & H24).
     intros H; inversion H; subst.
     - apply FR_chunked; auto.
     - eapply FR_length; eauto.
