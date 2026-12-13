@@ -428,9 +428,9 @@ HTTP/2。接下来的目标换成**完整的 HTTP/2 语义**，做法照 HTTP/1.
 先从 RFC 原文抽出带 BCP 14 关键词的句子作为分母，逐条标状态，再分阶段补齐。
 
 分母与逐条状态在 `docs/h2-requirements.md`：RFC 9113 的 279 条、RFC 7541 的
-21 条，范围内 239 条，当前已形式化 108 条（45%）。阶段划分 H2-S1 到 H2-S7
-也在那份文档里；S1（帧层全集，`theories/H2Frame.v`）与 S2（流状态机，
-`theories/H2State.v`）已完成。
+21 条，范围内 239 条，当前已形式化 120 条（50%）。阶段划分 H2-S1 到 H2-S7
+也在那份文档里；S1（帧层全集，`theories/H2Frame.v`）、S2（流状态机，
+`theories/H2State.v`）与 S3（流控，`theories/H2Flow.v`）已完成。
 
 S2 带出一处本设计稿此前没有的发现：**RFC 9113 自身矛盾**。idle 既不是 open
 也不是 half-closed (local)，所以 idle 状态上收到 DATA 同时落在 §5.1（判连接
@@ -445,3 +445,9 @@ profile 必须能记下这个选择。
 而改变——§13 的那些定理都是按现有层陈述的，补上新帧类型、流状态机和流控
 只会增加接收方的拒绝条件，不会移动已读出报文的边界，这一点在每个阶段都要
 重新证一次。
+
+S3 把「语义补全不动走私结论」这件事第一次证成了一条定理而不是一句话：
+`H2Flow.flow_delivers_everything` 与 `flow_profile_free` 说明流控交给上层的
+帧序列与任何窗口状态、任何 profile 都无关，所以窗口不能移动报文边界。
+它和 S1 的 `scan_mono`、HPACK 的 `hpack_adds_no_point` 是同一个形状的结论：
+新补的层只增加拒绝条件。窗口用 Z 而不是 nat，因为 §6.9.2 要求跟踪负窗口。
