@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -440,13 +440,33 @@ Print Assumptions h3_connect_rejects_scheme.
 Print Assumptions h3_connect_rejects_path.
 Print Assumptions h3_connect_needs_authority.
 Print Assumptions invalid_field_rejected.
+Print Assumptions reserved_setting_is_settings_error.
+Print Assumptions reserved_setting_code.
+Print Assumptions unknown_setting_ignored.
+Print Assumptions duplicate_choice_is_observable.
+Print Assumptions duplicate_choice_changes_the_accept_set.
+Print Assumptions settings_do_not_frame_messages.
+Print Assumptions oversized_section_is_a_stream_error.
+Print Assumptions no_limit_accepts_everything.
+Print Assumptions settings_off_control_is_frame_unexpected.
+Print Assumptions second_settings_is_frame_unexpected.
+Print Assumptions first_settings_accepted.
+Print Assumptions unknown_first_control_frame_is_missing_settings.
+Print Assumptions defaults_before_settings.
+Print Assumptions zero_rtt_reduced_limit_is_settings_error.
+Print Assumptions zero_rtt_omitted_setting_is_settings_error.
+Print Assumptions zero_rtt_may_change_compatibly.
+Print Assumptions raising_the_limit_is_compatible.
+Print Assumptions lowering_the_limit_is_not_compatible.
+Print Assumptions removing_the_limit_is_compatible.
+Print Assumptions imposing_a_limit_is_not_compatible.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 428 ]; then
+if [ "$n" -ne 448 ]; then
   echo "$log" >&2
-  echo "error: expected 428 assumption-free theorems, got $n" >&2
+  echo "error: expected 448 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 428 main theorems closed under the global context"
+echo "ok: 448 main theorems closed under the global context"

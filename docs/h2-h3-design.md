@@ -574,3 +574,28 @@ H3_FRAME_UNEXPECTED（§4.4）。`h3_malformed_is_stream_error` 与
 `h3_malformed_never_connection_error` 把这件事证清楚：和帧层、流层
 每条判定都杀连接不同，报文层拿不出连接错误，所以一个畸形报文不能被
 用来拖垮承载着其他请求的连接。
+
+H3-S4（`theories/H3Settings.v`）补 SETTINGS、初始化顺序与扩展协商，并带出
+本开发到目前为止**唯一一个可观测的决策点**。§7.2.4 先说「The same setting
+identifier MUST NOT occur more than once in the SETTINGS frame」，紧接着说
+「A receiver MAY treat the presence of duplicate setting identifiers as a
+connection error of type H3_SETTINGS_ERROR」。于是一个不报错的接收方必须留下
+两个值中的一个，而 RFC 没说留哪个——三种读法（报错、留第一个、留最后一个）
+都合规，且结果不同：`duplicate_choice_is_observable` 给出三种结果，
+`duplicate_choice_changes_the_accept_set` 把它变成两个接收方对同一个字段节
+是否可接受的分歧。
+
+这件事值得对照之前每一层的结论来看。从 H1 到 H2 到 H3 的帧层、流层、报文层，
+每个决策点都只决定「是否拒绝」，不决定「读出什么」，所以 profile 上的那些
+字段都不可观测。这一个不是：它改变接受集。但它仍然不能移动报文边界——
+SETTINGS_MAX_FIELD_SECTION_SIZE 只会把一个报文判成畸形，不会把它切在
+别处（`oversized_section_is_a_stream_error` 给出它是流错误）。所以它正是
+profile 该记的那类东西：会造成实现之间的分歧，但分歧的形式是「收不收」
+而不是「边界在哪」。
+
+0-RTT 那两条 MUST 也在这一阶段证了：服务器接受 0-RTT 之后发来的 SETTINGS
+既不能降低客户端记住的任何限制（`zero_rtt_reduced_limit_is_settings_error`），
+也不能漏掉客户端理解且此前给过的设置
+（`zero_rtt_omitted_setting_is_settings_error`），两者都判
+H3_SETTINGS_ERROR。把「取消限制」当成放宽而不是收紧、把「凭空加上限制」
+当成收紧，是 `no_reduction` 对 option nat 的那四个分支。

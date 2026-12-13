@@ -14,11 +14,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9114 | 54 | 9 | 104 | 0 | 73 | 240 |
+| RFC 9114 | 68 | 10 | 85 | 0 | 77 | 240 |
 | RFC 9204 | 0 | 0 | 44 | 2 | 1 | 47 |
-| 合计 | 54 | 9 | 148 | 2 | 74 | 287 |
+| 合计 | 68 | 10 | 129 | 2 | 78 | 287 |
 
-范围内（不含范围外与实现上限）共 211 条，已形式化 54 条，约 26%。
+范围内（不含范围外与实现上限）共 207 条，已形式化 68 条，约 33%。
 
 ## 按阶段的待做条目
 
@@ -27,11 +27,11 @@
 | H3-S1 | 帧层全集：变长整数、帧布局、长度自洽与截断 | 0 |
 | H3-S2 | 流层：双向流、单向流、控制流与流类型 | 0 |
 | H3-S3 | 报文语义：成帧、字段、伪头与 CONNECT | 0 |
-| H3-S4 | SETTINGS、初始化顺序与扩展协商 | 31 |
+| H3-S4 | SETTINGS、初始化顺序与扩展协商 | 0 |
 | H3-S5 | 取消、拒绝与错误码 | 24 |
 | H3-S6 | 服务器推送 | 30 |
 | H3-S7 | QPACK（RFC 9204）：静态表、动态表、编码器/解码器流与阻塞 | 45 |
-| H3-S8 | 发送方模型与 QPACK 编码器 | 18 |
+| H3-S8 | 发送方模型与 QPACK 编码器 | 30 |
 
 ## 阶段划分
 
@@ -122,8 +122,8 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 57 | 4.2 | MUST | 有意近似（§7.6.1 的删除动作属翻译层，模型只给出接收方的拒绝） | An intermediary transforming an HTTP/1.x message to HTTP/3 MUST remove connection-specific header fields as discussed in Section 7.6.1 of [HTTP], or their messages will be treated by other HTTP/3 endpoints as malformed. |
 | 58 | 4.2.1 | MAY | 待做（H3-S7） | To allow for better compression efficiency, the Cookie header field ([COOKIES]) MAY be split into separate field lines, each with one or more cookie-pairs, before compression. |
 | 59 | 4.2.1 | MUST | 已形式化 | If a decompressed field section contains multiple cookie field lines, these MUST be concatenated into a single byte string using the two-byte delimiter of ; (ASCII 0x3b, 0x20) before being passed into a context other than HTTP/2 or HTTP/3, such as an HTTP/1.1 connection, or a generic HTTP server application. |
-| 60 | 4.2.2 | MAY | 待做（H3-S4） | An HTTP/3 implementation MAY impose a limit on the maximum size of the message header it will accept on an individual HTTP message. |
-| 61 | 4.2.2 | SHOULD NOT | 待做（H3-S4） | An implementation that has received this parameter SHOULD NOT send an HTTP message header that exceeds the indicated size, as the peer will likely refuse to process it. |
+| 60 | 4.2.2 | MAY | 已形式化 | An HTTP/3 implementation MAY impose a limit on the maximum size of the message header it will accept on an individual HTTP message. |
+| 61 | 4.2.2 | SHOULD NOT | 生成侧（H3-S8 发送方模型） | An implementation that has received this parameter SHOULD NOT send an HTTP message header that exceeds the indicated size, as the peer will likely refuse to process it. |
 | 62 | 4.3 | MUST NOT | 已形式化 | Endpoints MUST NOT generate pseudo-header fields other than those defined in this document. |
 | 63 | 4.3 | MUST NOT | 已形式化 | Pseudo-header fields defined for requests MUST NOT appear in responses; pseudo-header fields defined for responses MUST NOT appear in requests. |
 | 64 | 4.3 | MUST NOT | 已形式化 | Pseudo-header fields MUST NOT appear in trailer sections. |
@@ -224,29 +224,29 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 159 | 7.2.3 | MUST | 待做（H3-S5） | Receiving a CANCEL_PUSH frame on a stream other than the control stream MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
 | 160 | 7.2.3 | MUST | 待做（H3-S5） | If a CANCEL_PUSH frame is received that references a push ID greater than currently allowed on the connection, this MUST be treated as a connection error of type H3_ID_ERROR. |
 | 161 | 7.2.3 | MUST | 待做（H3-S5） | If a server receives a CANCEL_PUSH frame for a push ID that has not yet been mentioned by a PUSH_PROMISE frame, this MUST be treated as a connection error of type H3_ID_ERROR. |
-| 162 | 7.2.4 | MUST | 待做（H3-S4） | A SETTINGS frame MUST be sent as the first frame of each control stream (see Section 6.2.1) by each peer, and it MUST NOT be sent subsequently. |
-| 163 | 7.2.4 | MUST | 待做（H3-S4） | If an endpoint receives a second SETTINGS frame on the control stream, the endpoint MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
-| 164 | 7.2.4 | MUST NOT | 待做（H3-S4） | SETTINGS frames MUST NOT be sent on any stream other than the control stream. |
-| 165 | 7.2.4 | MUST | 待做（H3-S4） | If an endpoint receives a SETTINGS frame on a different stream, the endpoint MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
-| 166 | 7.2.4 | MUST NOT | 待做（H3-S4） | The same setting identifier MUST NOT occur more than once in the SETTINGS frame. |
-| 167 | 7.2.4 | MAY | 待做（H3-S4） | A receiver MAY treat the presence of duplicate setting identifiers as a connection error of type H3_SETTINGS_ERROR. |
-| 168 | 7.2.4 | MUST | 待做（H3-S4） | An implementation MUST ignore any parameter with an identifier it does not understand. |
-| 169 | 7.2.4.1 | SHOULD | 待做（H3-S4） | Endpoints SHOULD include at least one such setting in their SETTINGS frame. |
-| 170 | 7.2.4.1 | MUST NOT | 待做（H3-S4） | Endpoints MUST NOT consider such settings to have any meaning upon receipt. |
-| 171 | 7.2.4.1 | MUST NOT | 待做（H3-S4） | These reserved settings MUST NOT be sent, and their receipt MUST be treated as a connection error of type H3_SETTINGS_ERROR. |
-| 172 | 7.2.4.2 | MUST NOT | 待做（H3-S4） | An HTTP implementation MUST NOT send frames or requests that would be invalid based on its current understanding of the peer's settings. |
-| 173 | 7.2.4.2 | SHOULD | 待做（H3-S4） | Each endpoint SHOULD use these initial values to send messages before the peer's SETTINGS frame has arrived, as packets carrying the settings can be lost or delayed. |
-| 174 | 7.2.4.2 | MUST NOT | 待做（H3-S4） | Endpoints MUST NOT require any data to be received from the peer prior to sending the SETTINGS frame; settings MUST be sent as soon as the transport is ready to send data. |
-| 175 | 7.2.4.2 | SHOULD NOT | 待做（H3-S4） | Clients SHOULD NOT wait indefinitely for SETTINGS to arrive before sending requests, but they SHOULD process received datagrams in order to increase the likelihood of processing SETTINGS before sending the first request. |
-| 176 | 7.2.4.2 | SHOULD | 待做（H3-S4） | Clients SHOULD store the settings the server provided in the HTTP/3 connection where resumption information was provided, but they MAY opt not to store settings in certain cases (e.g., if the session ticket is received before the SETTINGS frame). |
-| 177 | 7.2.4.2 | MUST | 待做（H3-S4） | A client MUST comply with stored settings -- or default values if no values are stored -- when attempting 0-RTT. |
-| 178 | 7.2.4.2 | MUST | 待做（H3-S4） | Once a server has provided new settings, clients MUST comply with those values. |
-| 179 | 7.2.4.2 | MUST NOT | 待做（H3-S4） | If the server cannot determine that the settings remembered by a client are compatible with its current settings, it MUST NOT accept 0-RTT data. |
-| 180 | 7.2.4.2 | MAY | 待做（H3-S4） | A server MAY accept 0-RTT and subsequently provide different settings in its SETTINGS frame. |
-| 181 | 7.2.4.2 | MUST NOT | 待做（H3-S4） | If 0-RTT data is accepted by the server, its SETTINGS frame MUST NOT reduce any limits or alter any values that might be violated by the client with its 0-RTT data. |
-| 182 | 7.2.4.2 | MUST | 待做（H3-S4） | The server MUST include all settings that differ from their default values. |
-| 183 | 7.2.4.2 | MUST | 待做（H3-S4） | If a server accepts 0-RTT but then sends settings that are not compatible with the previously specified settings, this MUST be treated as a connection error of type H3_SETTINGS_ERROR. |
-| 184 | 7.2.4.2 | MUST | 待做（H3-S4） | If a server accepts 0-RTT but then sends a SETTINGS frame that omits a setting value that the client understands (apart from reserved setting identifiers) that was previously specified to have a non-default value, this MUST be treated as a connection error of type H3_SETTINGS_ERROR. |
+| 162 | 7.2.4 | MUST | 生成侧（H3-S8 发送方模型） | A SETTINGS frame MUST be sent as the first frame of each control stream (see Section 6.2.1) by each peer, and it MUST NOT be sent subsequently. |
+| 163 | 7.2.4 | MUST | 已形式化 | If an endpoint receives a second SETTINGS frame on the control stream, the endpoint MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
+| 164 | 7.2.4 | MUST NOT | 生成侧（H3-S8 发送方模型） | SETTINGS frames MUST NOT be sent on any stream other than the control stream. |
+| 165 | 7.2.4 | MUST | 已形式化 | If an endpoint receives a SETTINGS frame on a different stream, the endpoint MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
+| 166 | 7.2.4 | MUST NOT | 生成侧（H3-S8 发送方模型） | The same setting identifier MUST NOT occur more than once in the SETTINGS frame. |
+| 167 | 7.2.4 | MAY | 已形式化 | A receiver MAY treat the presence of duplicate setting identifiers as a connection error of type H3_SETTINGS_ERROR. |
+| 168 | 7.2.4 | MUST | 已形式化 | An implementation MUST ignore any parameter with an identifier it does not understand. |
+| 169 | 7.2.4.1 | SHOULD | 生成侧（H3-S8 发送方模型） | Endpoints SHOULD include at least one such setting in their SETTINGS frame. |
+| 170 | 7.2.4.1 | MUST NOT | 已形式化 | Endpoints MUST NOT consider such settings to have any meaning upon receipt. |
+| 171 | 7.2.4.1 | MUST NOT | 生成侧（H3-S8 发送方模型） | These reserved settings MUST NOT be sent, and their receipt MUST be treated as a connection error of type H3_SETTINGS_ERROR. |
+| 172 | 7.2.4.2 | MUST NOT | 生成侧（H3-S8 发送方模型） | An HTTP implementation MUST NOT send frames or requests that would be invalid based on its current understanding of the peer's settings. |
+| 173 | 7.2.4.2 | SHOULD | 已形式化 | Each endpoint SHOULD use these initial values to send messages before the peer's SETTINGS frame has arrived, as packets carrying the settings can be lost or delayed. |
+| 174 | 7.2.4.2 | MUST NOT | 生成侧（H3-S8 发送方模型） | Endpoints MUST NOT require any data to be received from the peer prior to sending the SETTINGS frame; settings MUST be sent as soon as the transport is ready to send data. |
+| 175 | 7.2.4.2 | SHOULD NOT | 范围外：增量处理策略 | Clients SHOULD NOT wait indefinitely for SETTINGS to arrive before sending requests, but they SHOULD process received datagrams in order to increase the likelihood of processing SETTINGS before sending the first request. |
+| 176 | 7.2.4.2 | SHOULD | 有意近似（记住服务器设置与否是存储策略，模型只建了「记住了什么」这一侧） | Clients SHOULD store the settings the server provided in the HTTP/3 connection where resumption information was provided, but they MAY opt not to store settings in certain cases (e.g., if the session ticket is received before the SETTINGS frame). |
+| 177 | 7.2.4.2 | MUST | 生成侧（H3-S8 发送方模型） | A client MUST comply with stored settings -- or default values if no values are stored -- when attempting 0-RTT. |
+| 178 | 7.2.4.2 | MUST | 生成侧（H3-S8 发送方模型） | Once a server has provided new settings, clients MUST comply with those values. |
+| 179 | 7.2.4.2 | MUST NOT | 范围外：QUIC 传输层负责，本开发信任 QUIC | If the server cannot determine that the settings remembered by a client are compatible with its current settings, it MUST NOT accept 0-RTT data. |
+| 180 | 7.2.4.2 | MAY | 已形式化 | A server MAY accept 0-RTT and subsequently provide different settings in its SETTINGS frame. |
+| 181 | 7.2.4.2 | MUST NOT | 生成侧（H3-S8 发送方模型） | If 0-RTT data is accepted by the server, its SETTINGS frame MUST NOT reduce any limits or alter any values that might be violated by the client with its 0-RTT data. |
+| 182 | 7.2.4.2 | MUST | 生成侧（H3-S8 发送方模型） | The server MUST include all settings that differ from their default values. |
+| 183 | 7.2.4.2 | MUST | 已形式化 | If a server accepts 0-RTT but then sends settings that are not compatible with the previously specified settings, this MUST be treated as a connection error of type H3_SETTINGS_ERROR. |
+| 184 | 7.2.4.2 | MUST | 已形式化 | If a server accepts 0-RTT but then sends a SETTINGS frame that omits a setting value that the client understands (apart from reserved setting identifiers) that was previously specified to have a non-default value, this MUST be treated as a connection error of type H3_SETTINGS_ERROR. |
 | 185 | 7.2.5 | MUST NOT | 待做（H3-S6） | A server MUST NOT use a push ID that is larger than the client has provided in a MAX_PUSH_ID frame (Section 7.2.7). |
 | 186 | 7.2.5 | MUST | 待做（H3-S6） | A client MUST treat receipt of a PUSH_PROMISE frame that contains a larger push ID than the client has advertised as a connection error of H3_ID_ERROR. |
 | 187 | 7.2.5 | MAY | 待做（H3-S6） | A server MAY use the same push ID in multiple PUSH_PROMISE frames. |
@@ -270,18 +270,18 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 205 | 8 | MAY | 待做（H3-S5） | An endpoint MAY choose to treat a stream error as a connection error under certain circumstances, closing the entire connection in response to a condition on a single stream. |
 | 206 | 8 | MUST | 待做（H3-S5） | Because new error codes can be defined without negotiation (see Section 9), use of an error code in an unexpected context or receipt of an unknown error code MUST be treated as equivalent to H3_NO_ERROR. |
 | 207 | 8.1 | SHOULD | 待做（H3-S5） | Implementations SHOULD select an error code from this space with some probability when they would have sent H3_NO_ERROR. |
-| 208 | 9 | MUST | 待做（H3-S4） | Implementations MUST ignore unknown or unsupported values in all extensible protocol elements. |
-| 209 | 9 | MUST | 待做（H3-S4） | Implementations MUST discard data or abort reading on unidirectional streams that have unknown or unsupported types. |
-| 210 | 9 | SHOULD | 待做（H3-S4） | However, where a known frame type is required to be in a specific location, such as the SETTINGS frame as the first frame of the control stream (see Section 6.2.1), an unknown frame type does not satisfy that requirement and SHOULD be treated as an error. |
-| 211 | 9 | MUST | 待做（H3-S4） | Extensions that could change the semantics of existing protocol components MUST be negotiated before being used. |
-| 212 | 9 | MUST | 待做（H3-S4） | If a setting is used for extension negotiation, the default value MUST be defined in such a fashion that the extension is disabled if the setting is omitted. |
+| 208 | 9 | MUST | 已形式化 | Implementations MUST ignore unknown or unsupported values in all extensible protocol elements. |
+| 209 | 9 | MUST | 已形式化 | Implementations MUST discard data or abort reading on unidirectional streams that have unknown or unsupported types. |
+| 210 | 9 | SHOULD | 已形式化 | However, where a known frame type is required to be in a specific location, such as the SETTINGS frame as the first frame of the control stream (see Section 6.2.1), an unknown frame type does not satisfy that requirement and SHOULD be treated as an error. |
+| 211 | 9 | MUST | 范围外：扩展协商属于部署与扩展文档 | Extensions that could change the semantics of existing protocol components MUST be negotiated before being used. |
+| 212 | 9 | MUST | 范围外：扩展协商属于部署与扩展文档 | If a setting is used for extension negotiation, the default value MUST be defined in such a fashion that the extension is disabled if the setting is omitted. |
 | 213 | 10.3 | MUST | 已形式化 | Requests or responses containing invalid field names MUST be treated as malformed. |
 | 214 | 10.3 | MUST | 已形式化 | Any request or response that contains a character not permitted in a field value MUST be treated as malformed. |
 | 215 | 10.4 | MUST | 待做（H3-S6） | Where multiple tenants share space on the same server, that server MUST ensure that tenants are not able to push representations of resources that they do not have authority over. |
 | 216 | 10.5 | SHOULD | 范围外：资源限制与运维策略 | A client that accepts server push SHOULD limit the number of push IDs it issues at a time. |
 | 217 | 10.5 | SHOULD | 范围外：资源限制与运维策略 | Implementations SHOULD track the use of these features and set limits on their use. |
 | 218 | 10.5 | MAY | 范围外：资源限制与运维策略 | An endpoint MAY treat activity that is suspicious as a connection error of type H3_EXCESSIVE_LOAD, but false positives will result in disrupting valid connections and requests. |
-| 219 | 10.5.1 | MAY | 待做（H3-S4） | This setting is only advisory, so endpoints MAY choose to send field sections that exceed this limit and risk having the request or response being treated as malformed. |
+| 219 | 10.5.1 | MAY | 已形式化 | This setting is only advisory, so endpoints MAY choose to send field sections that exceed this limit and risk having the request or response being treated as malformed. |
 | 220 | 10.6 | MUST NOT | 范围外：压缩与机密性属于安全考虑 | Implementations communicating on a secure channel MUST NOT compress content that includes both confidential and attacker-controlled data unless separate compression contexts are used for each source of data. |
 | 221 | 10.6 | MUST NOT | 范围外：压缩与机密性属于安全考虑 | Compression MUST NOT be used if the source of data cannot be reliably determined. |
 | 222 | 10.8 | MUST | 已形式化 | An implementation MUST ensure that the length of a frame exactly matches the length of the fields it contains. |
