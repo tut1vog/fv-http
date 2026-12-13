@@ -119,7 +119,9 @@ def gen_chunked(rnd):
 def gen_request(rnd, body_kind):
     form = rnd.choice(['origin'] * 5 + ['absolute'] * 2 + ['authority', 'asterisk'])
     if form == 'authority':
-        m = b'CONNECT'; t = S('conn_auth', rnd)
+        m = b'CONNECT'
+        # RFC 9110 §9.3.6: an empty or invalid port MUST be rejected
+        t = S('conn_auth', rnd).rpartition(b':')[0] + b':' + str(rnd.randint(1, 65535)).encode()
     elif form == 'asterisk':
         m = b'OPTIONS'; t = b'*'
     else:

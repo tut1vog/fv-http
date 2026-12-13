@@ -9,6 +9,27 @@
 - **按文法生成的 3 万多条报文**（4 个种子）里，strict profile 没有一次过宽；过窄只有一处，并且已在文档里：reason-phrase 的首尾空白被去掉后才记录（只影响内容，不影响分帧）。
 - **独立评审、外部对照和需求表审计找到了真正的缺口**，集中在 CONNECT、Allowed 的拒绝和等待分支、响应方向缺少“接收者角色”，以及 S4 发送方的若干条目。没有发现分帧或走私层面的问题：§6.3 的优先次序、TE 优先于 CL、chunked 必须在最后，在评审和生成测试里都成立。
 
+## 修复状态（截至 #53）
+
+写规约的线程按本报告修了下列问题。原见证在 `797c1d0` 上用抽取出的解析器逐条复核过，ABNF 比对、RFC 示例、生成测试和 Lean 对照也在这个提交上重跑过（`validation/results/`）。
+
+| # | 状态 | PR | 复核 |
+| --- | --- | --- | --- |
+| V1 | 已修 | #49 | CONNECT 带无效 CL、TE+CL 在 strict 下都回 400 |
+| V2 | 已修 | #49 | `CONNECT a:0`、`a:99999999` 回 400；Lean 对照里端口类分歧消失 |
+| V3 | 已修 | #49 | 新决策点 `chunked_params`：strict 回 400，lenient 接受 |
+| V4 | 已修 | #51 | 新决策点 `ws_colon`：rlenient 接受 `Content-Length : 2` 并读出 2 字节 |
+| V5 | 已修 | #52 | `Allowed` 允许以 400 拒绝空 host（`empty_host_reject_allowed`，见证 `Host: :80`），非 GET/HEAD 允许 501，任何输入允许 413/414/431；Lean 对照里的 124 条 `Host: :80` 分歧因此落在 RFC 范围内 |
+| V6 | 未改 | — | 收紧等待分支需要可执行层先能提前拒绝，并证一个补全定理；原因见 `docs/traceability.md` 第 7 条 |
+| V7 | 已修 | #52 | `RAllowed` 增加接收者角色，下限 `rfloor`：UA 必须展开 obs-fold，代理必须去掉冒号前空白（`RRole.v`） |
+| V8 | 已修 | #50 | 101 只在请求提供 Upgrade 时进隧道，否则当作可忽略的 1xx（`spec_exchange` 的 `up` 参数）。单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道 |
+| V9 | 已修 | #50 | `rstream` 在响应之间丢弃 CRLF（`drop_crlf`） |
+| V10–V13 | 未处理 | — | |
+
+S4 审计里的定义错误由 #53 修复：Via 写收到时的版本（`via_value`）；HEAD/304 的 Content-Length 无效或多于一个时不转发（`cl_fwd_ok`）；TE 按 coding 名比较；发送 Upgrade 时必须带 upgrade 连接选项。需求表同时纠正：RFC 9112 #24、#26、#97–#99、#116、#119、#121–#123 与 RFC 9110 #42、#52、#53、#79、#134 改回待做，RFC 9110 #6、#61 改为范围外。
+
+重跑结果：ABNF 71/71 一致，RFC 示例 72/72 通过，生成测试仍只有已知的 reason-phrase 去空白；Lean 对照只剩 V13（CONNECT 的 host 为空）和实现偏差（Lean 不绑定形式与方法）。
+
 ## 待处理的规约缺陷（S1–S3）
 
 分类：**过宽** 指规约允许了 RFC 禁止的结果；**过窄** 指 RFC 允许、但没有任何 profile 能做到；**缺失** 指 RFC 的接收方要求没有建模。见证都用抽取出的规约（`validation/gen/oracle.exe`）复核过。
