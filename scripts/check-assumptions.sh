@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq NgxResp Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -135,6 +135,12 @@ Print Assumptions ngx_req_agree.
 Print Assumptions ngx_dev_close_keep.
 Print Assumptions ngx_dev_keep_substring.
 Print Assumptions ngx_dev_host_pct.
+Print Assumptions ngx_resp_dev_09.
+Print Assumptions ngx_resp_dev_sp_code.
+Print Assumptions ngx_resp_dev_bad_name.
+Print Assumptions ngx_resp_dev_iis.
+Print Assumptions ngx_resp_dev_1xx.
+Print Assumptions NgxResp.urun_hrun.
 Print Assumptions connect_body_agrees.
 Print Assumptions Req_connect_nobody.
 Print Assumptions server_exchange_roundtrip.
@@ -370,9 +376,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 354 ]; then
+if [ "$n" -ne 360 ]; then
   echo "$log" >&2
-  echo "error: expected 354 assumption-free theorems, got $n" >&2
+  echo "error: expected 360 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 354 main theorems closed under the global context"
+echo "ok: 360 main theorems closed under the global context"
