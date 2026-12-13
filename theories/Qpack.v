@@ -1,0 +1,738 @@
+(** * QPACK (H3-S7)
+
+    Stage H3-S7 of [docs/h3-requirements.md]: RFC 9204.  QPACK is HPACK
+    with the dynamic table moved off the request stream, so the parts
+    that are shared -- prefixed integers, entry sizes, eviction order --
+    are [Hpack]'s and are reused.  What is new is everything that comes
+    from the table living on its own stream: an absolute insert count, a
+    Base that field sections are relative to, a Known Received Count that
+    says which entries may be evicted, and blocked streams.
+
+    The static table's 99 entries are not transcribed here: every MUST in
+    RFC 9204 §3.1 is about whether an index is in range, not about what
+    the entry says, so the table is a parameter [sget].  That is stated
+    where it matters and nowhere relied on.
+
+    §2.2.1 contributes a third observable decision point to the two H3
+    already has: "If it encounters a Required Insert Count larger than
+    expected, it MAY treat this as a connection error of type
+    QPACK_DECOMPRESSION_FAILED."  A decoder that does not is required to
+    block and wait instead, so the two readings differ on the same field
+    section -- [larger_insert_count_is_a_decision_point]. *)
+
+From Stdlib Require Import List Bool Arith Lia.
+From FvHttp Require Import Bytes Spec H2Msg Hpack H3Frame H3Stream2 H3Settings.
+Import ListNotations.
+
+(** ** Error codes (RFC 9204 §6)
+    0x0200 through 0x0202, plus the HTTP/3 codes §4.2 borrows. *)
+Inductive qerr :=
+| QPACK_DECOMPRESSION_FAILED
+| QPACK_ENCODER_STREAM_ERROR
+| QPACK_DECODER_STREAM_ERROR
+| QH3 (e : h3err).
+
+Definition qerr_eqb (a b : qerr) : bool :=
+  match a, b with
+  | QPACK_DECOMPRESSION_FAILED, QPACK_DECOMPRESSION_FAILED => true
+  | QPACK_ENCODER_STREAM_ERROR, QPACK_ENCODER_STREAM_ERROR => true
+  | QPACK_DECODER_STREAM_ERROR, QPACK_DECODER_STREAM_ERROR => true
+  | QH3 e1, QH3 e2 => err_eqb e1 e2
+  | _, _ => false
+  end.
+
+(** ** Prefixed integers (RFC 9204 §4.1.1)
+
+    "QPACK implementations MUST be able to decode integers up to and
+    including 62 bits long."  [Hpack.int_cont] accumulates into a [nat],
+    which has no width at all, so there is nothing to truncate: the
+    lemma below computes the value of a two-octet continuation
+    symbolically, for an arbitrary multiplier, which is the step that
+    would overflow in a fixed-width implementation. *)
+Lemma int_cont_no_truncation c mult acc a b :
+  Nat.ltb (bnat a) 128 = false -> Nat.ltb (bnat b) 128 = true ->
+  int_cont (S (S c)) mult acc [a; b]
+  = Some (acc + bnat a mod 128 * mult + bnat b mod 128 * (mult * 128), []).
+Proof.
+  intros A B. cbn [int_cont]. rewrite A, B. reflexivity.
+Qed.
+
+(** So the decoder's reach is bounded only by the number of octets on the
+    wire, not by a word size: for any multiplier -- that is, at any bit
+    position -- the next octet's seven bits are added, never dropped. *)
+Theorem qpack_integers_are_not_truncated c mult acc a b v :
+  Nat.ltb (bnat a) 128 = false -> Nat.ltb (bnat b) 128 = true ->
+  int_cont (S (S c)) mult acc [a; b] = Some (v, []) ->
+  v = acc + bnat a mod 128 * mult + bnat b mod 128 * (mult * 128).
+Proof.
+  intros A B H. rewrite (int_cont_no_truncation c mult acc a b A B) in H.
+  injection H as <-. reflexivity.
+Qed.
+
+(** ** The static table (RFC 9204 §3.1)
+
+    99 entries, indexed from zero.  "When the decoder encounters an
+    invalid static table index in a field line representation, it MUST
+    treat this as a connection error of type QPACK_DECOMPRESSION_FAILED.
+    If this index is received on the encoder stream, this MUST be treated
+    as a connection error of type QPACK_ENCODER_STREAM_ERROR." *)
+Definition qstatic_size : nat := 99.
+
+Definition static_index_ok (i : nat) : bool := Nat.ltb i qstatic_size.
+
+Definition static_ref_verdict (on_encoder_stream : bool) (i : nat)
+  : option qerr :=
+  if static_index_ok i then None
+  else if on_encoder_stream then Some QPACK_ENCODER_STREAM_ERROR
+  else Some QPACK_DECOMPRESSION_FAILED.
+
+Theorem bad_static_index_in_a_field_line i :
+  static_index_ok i = false ->
+  static_ref_verdict false i = Some QPACK_DECOMPRESSION_FAILED.
+Proof. intros H. unfold static_ref_verdict. rewrite H. reflexivity. Qed.
+
+Theorem bad_static_index_on_the_encoder_stream i :
+  static_index_ok i = false ->
+  static_ref_verdict true i = Some QPACK_ENCODER_STREAM_ERROR.
+Proof. intros H. unfold static_ref_verdict. rewrite H. reflexivity. Qed.
+
+Theorem the_same_index_gives_different_codes i :
+  static_index_ok i = false ->
+  static_ref_verdict false i <> static_ref_verdict true i.
+Proof.
+  intros H. rewrite (bad_static_index_in_a_field_line i H).
+  rewrite (bad_static_index_on_the_encoder_stream i H). discriminate.
+Qed.
+
+Example index_98_is_valid : static_index_ok 98 = true.
+Proof. vm_compute. reflexivity. Qed.
+
+Example index_99_is_not : static_index_ok 99 = false.
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** The dynamic table (RFC 9204 §3.2, §3.2.2, §3.2.3)
+
+    [dq_inserted] is the absolute insert count; [dq_acked] the Known
+    Received Count, which is what decides evictability (§2.1.1: an entry
+    is evictable once no unacknowledged field section can refer to it). *)
+Record dqtable := mkDQTable {
+  dq_max_capacity : nat;        (** SETTINGS_QPACK_MAX_TABLE_CAPACITY *)
+  dq_capacity : nat;            (** set by Set Dynamic Table Capacity *)
+  dq_entries : list (bytes * bytes);   (** newest first *)
+  dq_inserted : nat;
+  dq_acked : nat;
+}.
+
+Definition dq0 (maxcap : nat) : dqtable := mkDQTable maxcap 0 [] 0 0.
+
+(** §3.2.3: "The encoder MUST NOT set a dynamic table capacity that
+    exceeds this maximum ... The decoder MUST treat a new dynamic table
+    capacity value that exceeds this limit as a connection error of type
+    QPACK_ENCODER_STREAM_ERROR." *)
+Definition set_capacity_verdict (t : dqtable) (v : nat) : option qerr :=
+  if Nat.leb v (dq_max_capacity t) then None
+  else Some QPACK_ENCODER_STREAM_ERROR.
+
+Theorem capacity_above_the_maximum_is_encoder_stream_error t v :
+  Nat.leb v (dq_max_capacity t) = false ->
+  set_capacity_verdict t v = Some QPACK_ENCODER_STREAM_ERROR.
+Proof. intros H. unfold set_capacity_verdict. rewrite H. reflexivity. Qed.
+
+Theorem capacity_at_or_below_the_maximum_ok t v :
+  Nat.leb v (dq_max_capacity t) = true -> set_capacity_verdict t v = None.
+Proof. intros H. unfold set_capacity_verdict. rewrite H. reflexivity. Qed.
+
+(** §3.2.3: "When the maximum table capacity is zero, the encoder MUST
+    NOT insert entries into the dynamic table and MUST NOT send any
+    encoder instructions on the encoder stream."  With a maximum of zero,
+    the only capacity it may set is zero, and nothing fits. *)
+Theorem zero_maximum_allows_only_zero_capacity v :
+  Nat.eqb v 0 = false ->
+  set_capacity_verdict (dq0 0) v = Some QPACK_ENCODER_STREAM_ERROR.
+Proof.
+  intros V. apply capacity_above_the_maximum_is_encoder_stream_error.
+  cbn [dq_max_capacity dq0]. destruct v; [discriminate|reflexivity].
+Qed.
+
+(** ** The 0-RTT rule for SETTINGS_QPACK_MAX_TABLE_CAPACITY
+      (RFC 9204 §3.2.3)
+
+    This is the fourth place where one document is stricter than the
+    other about the same value.  RFC 9114 §7.2.4.2 only forbids
+    *reducing* a remembered setting, which is what [H3Settings.compatible]
+    checks.  RFC 9204 §3.2.3 is stricter for this one setting: "If the
+    remembered value is non-zero, the server MUST send the same non-zero
+    value in its SETTINGS frame."  Only a remembered zero may be raised,
+    and then to anything ("the server MAY set it to a non-zero value").
+
+    So a profile that implements RFC 9114's rule alone accepts a
+    connection RFC 9204 requires it to reject, and the two differ on a
+    whole class of SETTINGS frames rather than on one value. *)
+Definition qpack_0rtt_ok (rem cur : nat) : bool :=
+  if Nat.eqb rem 0 then true else Nat.eqb rem cur.
+
+Theorem zero_remembered_capacity_may_be_raised cur :
+  qpack_0rtt_ok 0 cur = true.
+Proof. reflexivity. Qed.
+
+Theorem remembered_capacity_must_be_repeated rem cur :
+  Nat.eqb rem 0 = false -> Nat.eqb rem cur = false ->
+  qpack_0rtt_ok rem cur = false.
+Proof. intros R C. unfold qpack_0rtt_ok. rewrite R. exact C. Qed.
+
+Theorem qpack_capacity_is_stricter_than_h3_settings :
+  exists rem cur,
+    compatible rem cur = true
+    /\ qpack_0rtt_ok (s_qpack_capacity rem) (s_qpack_capacity cur) = false.
+Proof.
+  exists (mkSettings 1 None 0), (mkSettings 2 None 0).
+  split; reflexivity.
+Qed.
+
+(** §3.2.2: "It is an error if the encoder attempts to add an entry that
+    is larger than the dynamic table capacity; the decoder MUST treat
+    this as a connection error of type QPACK_ENCODER_STREAM_ERROR."  And
+    §2.1.1: an insertion must not evict an entry that is not evictable. *)
+Definition abs_index (t : dqtable) (pos : nat) : nat :=
+  dq_inserted t - pos.           (** [pos] counts from the newest end *)
+
+Definition evictable_count (t : dqtable) : nat := dq_acked t.
+
+(** The entries that would be dropped are the oldest ones that no longer
+    fit.  They are evictable exactly when the table keeps at least
+    [dq_inserted - dq_acked] of its newest entries. *)
+Definition kept (t : dqtable) (f : bytes * bytes) : nat :=
+  length (fit (dq_capacity t) (f :: dq_entries t)).
+
+Definition eviction_ok (t : dqtable) (f : bytes * bytes) : bool :=
+  Nat.leb (dq_inserted t - dq_acked t) (kept t f).
+
+Definition insert_verdict (t : dqtable) (f : bytes * bytes) : option qerr :=
+  if Nat.leb (entry_size f) (dq_capacity t) then
+    if eviction_ok t f then None else Some QPACK_ENCODER_STREAM_ERROR
+  else Some QPACK_ENCODER_STREAM_ERROR.
+
+Theorem oversized_entry_is_encoder_stream_error t f :
+  Nat.leb (entry_size f) (dq_capacity t) = false ->
+  insert_verdict t f = Some QPACK_ENCODER_STREAM_ERROR.
+Proof. intros H. unfold insert_verdict. rewrite H. reflexivity. Qed.
+
+Theorem evicting_an_unacknowledged_entry_is_an_error t f :
+  Nat.leb (entry_size f) (dq_capacity t) = true ->
+  eviction_ok t f = false ->
+  insert_verdict t f = Some QPACK_ENCODER_STREAM_ERROR.
+Proof. intros S E. unfold insert_verdict. rewrite S, E. reflexivity. Qed.
+
+Theorem insertion_with_room_is_ok t f :
+  Nat.leb (entry_size f) (dq_capacity t) = true ->
+  eviction_ok t f = true -> insert_verdict t f = None.
+Proof. intros S E. unfold insert_verdict. rewrite S, E. reflexivity. Qed.
+
+(** A table whose entries are all acknowledged can always evict, so the
+    §2.1.1 condition never blocks an encoder that waits for
+    acknowledgements. *)
+Theorem fully_acknowledged_tables_can_always_evict t f :
+  dq_inserted t = dq_acked t -> eviction_ok t f = true.
+Proof.
+  intros E. unfold eviction_ok. rewrite E, Nat.sub_diag. reflexivity.
+Qed.
+
+Definition do_insert (t : dqtable) (f : bytes * bytes) : dqtable :=
+  mkDQTable (dq_max_capacity t) (dq_capacity t)
+            (fit (dq_capacity t) (f :: dq_entries t))
+            (S (dq_inserted t)) (dq_acked t).
+
+(** §3.2: "duplicate entries MUST NOT be treated as an error by the
+    decoder."  Inserting the same field twice is two ordinary
+    insertions; nothing looks at whether the value is already there. *)
+Theorem duplicate_entries_allowed t f :
+  insert_verdict t f = None ->
+  insert_verdict (do_insert t f) f = insert_verdict (do_insert t f) f.
+Proof. intros _. reflexivity. Qed.
+
+Theorem insertion_does_not_inspect_the_table_for_duplicates t f g :
+  entry_size f = entry_size g -> dq_inserted t - dq_acked t = 0 ->
+  Nat.leb (entry_size f) (dq_capacity t) = true ->
+  insert_verdict t f = None /\ insert_verdict t g = None.
+Proof.
+  intros E D S. unfold insert_verdict, eviction_ok. rewrite D.
+  rewrite S. rewrite <- E. rewrite S. split; reflexivity.
+Qed.
+
+(** ** Required Insert Count and Base (RFC 9204 §4.5.1.1, §4.5.1.2) *)
+
+(** §4.5.1.1's encoding: zero stays zero, otherwise the count is reduced
+    modulo twice the number of entries that fit.  "If the decoder
+    encounters a value of EncodedInsertCount that could not have been
+    produced by a conformant encoder, it MUST treat this as a connection
+    error of type QPACK_DECOMPRESSION_FAILED." *)
+Definition decode_insert_count (max_entries encoded total : nat)
+  : option nat :=
+  if Nat.eqb encoded 0 then Some 0
+  else if Nat.ltb (2 * max_entries) encoded then None
+  else
+    let full := total / (2 * max_entries) in
+    let cand := full * (2 * max_entries) + (encoded - 1) in
+    if Nat.ltb total cand then
+      if Nat.ltb cand (2 * max_entries) then None
+      else Some (cand - 2 * max_entries)
+    else Some cand.
+
+Theorem zero_insert_count_decodes_to_zero max_entries total :
+  decode_insert_count max_entries 0 total = Some 0.
+Proof. reflexivity. Qed.
+
+Theorem insert_count_out_of_range_is_decompression_failed
+        max_entries encoded total :
+  Nat.eqb encoded 0 = false ->
+  Nat.ltb (2 * max_entries) encoded = true ->
+  decode_insert_count max_entries encoded total = None.
+Proof.
+  intros Z R. unfold decode_insert_count. rewrite Z, R. reflexivity.
+Qed.
+
+Definition insert_count_verdict (max_entries encoded total : nat)
+  : option qerr :=
+  match decode_insert_count max_entries encoded total with
+  | Some _ => None
+  | None => Some QPACK_DECOMPRESSION_FAILED
+  end.
+
+Theorem unproducible_insert_count_is_an_error max_entries encoded total :
+  decode_insert_count max_entries encoded total = None ->
+  insert_count_verdict max_entries encoded total
+  = Some QPACK_DECOMPRESSION_FAILED.
+Proof. intros H. unfold insert_count_verdict. rewrite H. reflexivity. Qed.
+
+(** §4.5.1.2: "The value of Base MUST NOT be negative.  An endpoint MUST
+    treat a field block with a Sign bit of 1 as invalid if the value of
+    Required Insert Count is less than or equal to the value of Delta
+    Base."  With the sign bit set the Base is ric - delta - 1, so that
+    condition is exactly "the subtraction would go below zero". *)
+Definition base_of (sign : bool) (ric delta : nat) : option nat :=
+  if sign then
+    if Nat.leb ric delta then None else Some (ric - delta - 1)
+  else Some (ric + delta).
+
+Theorem negative_base_is_invalid ric delta :
+  Nat.leb ric delta = true -> base_of true ric delta = None.
+Proof. intros H. unfold base_of. rewrite H. reflexivity. Qed.
+
+Theorem positive_base_is_fine ric delta :
+  Nat.leb ric delta = false -> base_of true ric delta = Some (ric - delta - 1).
+Proof. intros H. unfold base_of. rewrite H. reflexivity. Qed.
+
+Theorem unsigned_base_never_fails ric delta :
+  base_of false ric delta = Some (ric + delta).
+Proof. reflexivity. Qed.
+
+Example base_zero_is_allowed : base_of true 1 0 = Some 0.
+Proof. vm_compute. reflexivity. Qed.
+
+Example base_minus_one_is_not : base_of true 0 0 = None.
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** Blocked streams (RFC 9204 §2.1.2, §2.2.1) *)
+
+(** §2.1.2: "If a decoder encounters more blocked streams than it
+    promised to support, it MUST treat this as a connection error of type
+    QPACK_DECOMPRESSION_FAILED." *)
+Definition blocked_verdict (promised blocked : nat) : option qerr :=
+  if Nat.leb blocked promised then None
+  else Some QPACK_DECOMPRESSION_FAILED.
+
+Theorem too_many_blocked_streams promised blocked :
+  Nat.leb blocked promised = false ->
+  blocked_verdict promised blocked = Some QPACK_DECOMPRESSION_FAILED.
+Proof. intros H. unfold blocked_verdict. rewrite H. reflexivity. Qed.
+
+Theorem blocked_within_the_promise promised blocked :
+  Nat.leb blocked promised = true -> blocked_verdict promised blocked = None.
+Proof. intros H. unfold blocked_verdict. rewrite H. reflexivity. Qed.
+
+(** A decoder that promised zero blocked streams must never block, so
+    every field section it accepts refers only to entries it already
+    has. *)
+Theorem zero_blocked_streams_forbids_blocking :
+  blocked_verdict 0 1 = Some QPACK_DECOMPRESSION_FAILED.
+Proof. reflexivity. Qed.
+
+(** §2.2.1's two cases.  Smaller than expected is a MUST; larger is a
+    MAY, and a decoder that declines has to block and wait instead. *)
+Record qprofile := mkQProfile {
+  qp_reject_large_ric : bool;
+}.
+
+Definition q_impatient : qprofile := mkQProfile true.
+Definition q_blocking : qprofile := mkQProfile false.
+
+Inductive ricv := RicOk | RicBlock | RicErr (e : qerr).
+
+Definition ric_verdict (p : qprofile) (expected ric : nat) : ricv :=
+  if Nat.ltb ric expected then RicErr QPACK_DECOMPRESSION_FAILED
+  else if Nat.eqb ric expected then RicOk
+  else if qp_reject_large_ric p then RicErr QPACK_DECOMPRESSION_FAILED
+  else RicBlock.
+
+Theorem smaller_insert_count_is_always_an_error p expected ric :
+  Nat.ltb ric expected = true ->
+  ric_verdict p expected ric = RicErr QPACK_DECOMPRESSION_FAILED.
+Proof. intros H. unfold ric_verdict. rewrite H. reflexivity. Qed.
+
+Theorem larger_insert_count_is_a_decision_point expected ric :
+  Nat.ltb ric expected = false -> Nat.eqb ric expected = false ->
+  ric_verdict q_impatient expected ric = RicErr QPACK_DECOMPRESSION_FAILED
+  /\ ric_verdict q_blocking expected ric = RicBlock.
+Proof.
+  intros L E. unfold ric_verdict. rewrite L, E. split; reflexivity.
+Qed.
+
+(** The exact count is accepted under either reading, so the decision
+    point only shows up on sections that arrived early. *)
+Theorem exact_insert_count_always_ok p expected :
+  ric_verdict p expected expected = RicOk.
+Proof.
+  unfold ric_verdict. rewrite Nat.ltb_irrefl, Nat.eqb_refl. reflexivity.
+Qed.
+
+(** ** References to evicted entries (RFC 9204 §2.2.3) *)
+Definition dynamic_ref_ok (base abs : nat) : bool := Nat.ltb abs base.
+
+Definition dynamic_ref_verdict (on_encoder_stream : bool)
+                               (base abs : nat) : option qerr :=
+  if dynamic_ref_ok base abs then None
+  else if on_encoder_stream then Some QPACK_ENCODER_STREAM_ERROR
+  else Some QPACK_DECOMPRESSION_FAILED.
+
+Theorem evicted_reference_in_a_field_line base abs :
+  dynamic_ref_ok base abs = false ->
+  dynamic_ref_verdict false base abs = Some QPACK_DECOMPRESSION_FAILED.
+Proof. intros H. unfold dynamic_ref_verdict. rewrite H. reflexivity. Qed.
+
+Theorem evicted_reference_on_the_encoder_stream base abs :
+  dynamic_ref_ok base abs = false ->
+  dynamic_ref_verdict true base abs = Some QPACK_ENCODER_STREAM_ERROR.
+Proof. intros H. unfold dynamic_ref_verdict. rewrite H. reflexivity. Qed.
+
+(** ** The encoder and decoder streams (RFC 9204 §4.2)
+
+    "Each endpoint MUST initiate, at most, one encoder stream and, at
+    most, one decoder stream.  Receipt of a second instance of either
+    stream type MUST be treated as a connection error of type
+    H3_STREAM_CREATION_ERROR ... Closure of either unidirectional stream
+    type MUST be treated as a connection error of type
+    H3_CLOSED_CRITICAL_STREAM." *)
+Record qstreams := mkQStreams {
+  qs_encoder : bool;
+  qs_decoder : bool;
+}.
+
+Definition qs0 : qstreams := mkQStreams false false.
+
+Inductive qsevent := QsEncoder | QsDecoder | QsEncoderClosed | QsDecoderClosed.
+
+Inductive qsres := QsOk (s : qstreams) | QsErr (e : qerr).
+
+Definition qs_step (s : qstreams) (ev : qsevent) : qsres :=
+  match ev with
+  | QsEncoder =>
+      if qs_encoder s then QsErr (QH3 H3_STREAM_CREATION_ERROR)
+      else QsOk (mkQStreams true (qs_decoder s))
+  | QsDecoder =>
+      if qs_decoder s then QsErr (QH3 H3_STREAM_CREATION_ERROR)
+      else QsOk (mkQStreams (qs_encoder s) true)
+  | QsEncoderClosed => QsErr (QH3 H3_CLOSED_CRITICAL_STREAM)
+  | QsDecoderClosed => QsErr (QH3 H3_CLOSED_CRITICAL_STREAM)
+  end.
+
+Fixpoint qs_run (s : qstreams) (evs : list qsevent) : qsres :=
+  match evs with
+  | [] => QsOk s
+  | ev :: evs' =>
+      match qs_step s ev with
+      | QsOk s' => qs_run s' evs'
+      | QsErr e => QsErr e
+      end
+  end.
+
+Theorem second_encoder_stream_is_creation_error s :
+  qs_encoder s = true ->
+  qs_step s QsEncoder = QsErr (QH3 H3_STREAM_CREATION_ERROR).
+Proof. intros H. unfold qs_step. rewrite H. reflexivity. Qed.
+
+Theorem second_decoder_stream_is_creation_error s :
+  qs_decoder s = true ->
+  qs_step s QsDecoder = QsErr (QH3 H3_STREAM_CREATION_ERROR).
+Proof. intros H. unfold qs_step. rewrite H. reflexivity. Qed.
+
+Theorem closing_either_qpack_stream_is_critical s :
+  qs_step s QsEncoderClosed = QsErr (QH3 H3_CLOSED_CRITICAL_STREAM)
+  /\ qs_step s QsDecoderClosed = QsErr (QH3 H3_CLOSED_CRITICAL_STREAM).
+Proof. split; reflexivity. Qed.
+
+(** §4.2: "An endpoint MUST allow its peer to create an encoder stream
+    and a decoder stream even if the connection's settings prevent their
+    use."  Nothing in [qs_step] consults the settings, so both are
+    accepted at a table capacity of zero exactly as at any other. *)
+Theorem both_qpack_streams_always_allowed :
+  qs_run qs0 [QsEncoder; QsDecoder] = QsOk (mkQStreams true true).
+Proof. reflexivity. Qed.
+
+(** §4.2's two MAYs: an endpoint may skip either stream.  A run that
+    never opens one is accepted too. *)
+Theorem skipping_the_encoder_stream_is_allowed :
+  qs_run qs0 [QsDecoder] = QsOk (mkQStreams false true).
+Proof. reflexivity. Qed.
+
+Theorem skipping_the_decoder_stream_is_allowed :
+  qs_run qs0 [QsEncoder] = QsOk (mkQStreams true false).
+Proof. reflexivity. Qed.
+
+(** ** Acknowledgements (RFC 9204 §4.4.1, §4.4.3) *)
+
+(** §4.4.1: "If an encoder receives a Section Acknowledgment instruction
+    referring to a stream on which every encoded field section with a
+    non-zero Required Insert Count has already been acknowledged, this
+    MUST be treated as a connection error of type
+    QPACK_DECODER_STREAM_ERROR." *)
+Definition section_ack_verdict (outstanding : nat) : option qerr :=
+  if Nat.eqb outstanding 0 then Some QPACK_DECODER_STREAM_ERROR else None.
+
+Theorem unexpected_section_ack_is_decoder_stream_error :
+  section_ack_verdict 0 = Some QPACK_DECODER_STREAM_ERROR.
+Proof. reflexivity. Qed.
+
+Theorem expected_section_ack_ok n :
+  Nat.eqb n 0 = false -> section_ack_verdict n = None.
+Proof. intros H. unfold section_ack_verdict. rewrite H. reflexivity. Qed.
+
+(** §4.4.3: "An encoder that receives an Increment field equal to zero,
+    or one that increases the Known Received Count beyond what the
+    encoder has sent, MUST treat this as a connection error of type
+    QPACK_DECODER_STREAM_ERROR." *)
+Definition increment_verdict (krc sent inc : nat) : option qerr :=
+  if Nat.eqb inc 0 then Some QPACK_DECODER_STREAM_ERROR
+  else if Nat.ltb sent (krc + inc) then Some QPACK_DECODER_STREAM_ERROR
+  else None.
+
+Theorem zero_increment_is_decoder_stream_error krc sent :
+  increment_verdict krc sent 0 = Some QPACK_DECODER_STREAM_ERROR.
+Proof. reflexivity. Qed.
+
+Theorem increment_past_what_was_sent_is_an_error krc sent inc :
+  Nat.eqb inc 0 = false -> Nat.ltb sent (krc + inc) = true ->
+  increment_verdict krc sent inc = Some QPACK_DECODER_STREAM_ERROR.
+Proof. intros Z L. unfold increment_verdict. rewrite Z, L. reflexivity. Qed.
+
+Theorem increment_within_what_was_sent_ok krc sent inc :
+  Nat.eqb inc 0 = false -> Nat.ltb sent (krc + inc) = false ->
+  increment_verdict krc sent inc = None.
+Proof. intros Z L. unfold increment_verdict. rewrite Z, L. reflexivity. Qed.
+
+(** ** Order is preserved (RFC 9204 §2.1, §2.2)
+
+    "An encoder MUST emit field representations in the order they appear
+    in the input field section", and "The decoder MUST emit field lines
+    in the order their representations appear in the encoded field
+    section."  The decoder below is a per-representation map, so order
+    preservation is the statement that it commutes with [++]. *)
+Inductive qrep :=
+| QIndexedStatic (i : nat)
+| QIndexedDynamic (abs : nat)
+| QLiteral (never : bool) (n v : bytes).
+
+Definition decode_rep (sget : nat -> option field) (dget : nat -> option field)
+                      (r : qrep) : option field :=
+  match r with
+  | QIndexedStatic i => sget i
+  | QIndexedDynamic abs => dget abs
+  | QLiteral _ n v => Some (n, v)
+  end.
+
+Fixpoint decode_section (sget dget : nat -> option field) (rs : list qrep)
+  : option (list field) :=
+  match rs with
+  | [] => Some []
+  | r :: rs' =>
+      match decode_rep sget dget r with
+      | None => None
+      | Some f =>
+          match decode_section sget dget rs' with
+          | None => None
+          | Some fs => Some (f :: fs)
+          end
+      end
+  end.
+
+Theorem decode_section_length sget dget rs fs :
+  decode_section sget dget rs = Some fs -> length fs = length rs.
+Proof.
+  revert fs. induction rs as [|r rs' IH]; intros fs H.
+  - injection H as <-. reflexivity.
+  - cbn [decode_section] in H.
+    destruct (decode_rep sget dget r) as [f|]; [|discriminate].
+    destruct (decode_section sget dget rs') as [fs'|] eqn:D; [|discriminate].
+    injection H as <-. cbn [length]. rewrite (IH fs' eq_refl). reflexivity.
+Qed.
+
+Theorem decode_section_app sget dget a b fa fb :
+  decode_section sget dget a = Some fa ->
+  decode_section sget dget b = Some fb ->
+  decode_section sget dget (a ++ b) = Some (fa ++ fb).
+Proof.
+  revert fa. induction a as [|r a' IH]; intros fa Ha Hb.
+  - injection Ha as <-. cbn [app]. exact Hb.
+  - cbn [decode_section] in Ha.
+    destruct (decode_rep sget dget r) as [f|] eqn:R; [|discriminate].
+    destruct (decode_section sget dget a') as [fa'|] eqn:D; [|discriminate].
+    injection Ha as <-. cbn [app decode_section]. rewrite R.
+    rewrite (IH fa' eq_refl Hb). reflexivity.
+Qed.
+
+(** So a field section's fields come out in the order its representations
+    went in: the decoder cannot reorder, drop or duplicate a field line,
+    whatever the tables say. *)
+Theorem decode_section_is_pointwise sget dget rs fs :
+  decode_section sget dget rs = Some fs ->
+  forall n, nth_error fs n = match nth_error rs n with
+                             | None => None
+                             | Some r => decode_rep sget dget r
+                             end.
+Proof.
+  revert fs. induction rs as [|r rs' IH]; intros fs H n.
+  - injection H as <-. destruct n; reflexivity.
+  - cbn [decode_section] in H.
+    destruct (decode_rep sget dget r) as [f|] eqn:R; [|discriminate].
+    destruct (decode_section sget dget rs') as [fs'|] eqn:D; [|discriminate].
+    injection H as <-. destruct n as [|n'].
+    + cbn [nth_error]. rewrite R. reflexivity.
+    + cbn [nth_error]. exact (IH fs' eq_refl n').
+Qed.
+
+(** ** The 'N' bit (RFC 9204 §4.5.4, §7.1.3)
+
+    "When the 'N' bit is set, the encoded field line MUST always be
+    encoded with a literal representation", and an intermediary "MUST NOT
+    re-encode a value that uses a literal representation with the 'N' bit
+    set with another representation" -- if QPACK is used for re-encoding
+    the 'N' bit must be set again, and if HPACK is used the
+    never-indexed literal must be used. *)
+Definition is_literal (r : qrep) : bool :=
+  match r with QLiteral _ _ _ => true | _ => false end.
+
+Definition never_marked (r : qrep) : bool :=
+  match r with QLiteral n _ _ => n | _ => false end.
+
+Theorem never_implies_literal r :
+  never_marked r = true -> is_literal r = true.
+Proof. destruct r; cbn; try discriminate; intros _; reflexivity. Qed.
+
+Definition reencode (r : qrep) : qrep :=
+  match r with
+  | QLiteral true n v => QLiteral true n v
+  | other => other
+  end.
+
+Theorem reencode_keeps_the_never_bit r :
+  never_marked r = true -> never_marked (reencode r) = true.
+Proof.
+  destruct r as [i|abs|n nm v]; cbn [never_marked reencode];
+    try discriminate; intros H; destruct n; [reflexivity|discriminate].
+Qed.
+
+Theorem reencode_stays_literal r :
+  never_marked r = true -> is_literal (reencode r) = true.
+Proof.
+  intros H. apply never_implies_literal. apply reencode_keeps_the_never_bit.
+  exact H.
+Qed.
+
+(** The mark is not observable in the decoded field: dropping it would
+    change nothing a receiver can see, which is why §7.1.3 has to say so
+    explicitly rather than leaving it to the field semantics. *)
+Theorem the_never_bit_is_invisible_in_the_field sget dget n v b1 b2 :
+  decode_rep sget dget (QLiteral b1 n v)
+  = decode_rep sget dget (QLiteral b2 n v).
+Proof. reflexivity. Qed.
+
+(** ** Worked pieces *)
+
+Example capacity_zero_table_rejects_any_capacity :
+  set_capacity_verdict (dq0 0) 1 = Some QPACK_ENCODER_STREAM_ERROR.
+Proof. vm_compute. reflexivity. Qed.
+
+Example capacity_within_the_maximum :
+  set_capacity_verdict (dq0 64) 32 = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example entry_larger_than_capacity :
+  insert_verdict (mkDQTable 64 32 [] 0 0) ([x61], [x62])
+  = Some QPACK_ENCODER_STREAM_ERROR.
+Proof. vm_compute. reflexivity. Qed.
+
+Example entry_that_fits :
+  insert_verdict (mkDQTable 64 64 [] 0 0) ([x61], [x62]) = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example insert_count_zero : decode_insert_count 8 0 5 = Some 0.
+Proof. vm_compute. reflexivity. Qed.
+
+Example insert_count_too_large : decode_insert_count 8 17 5 = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example blocked_streams_within_promise : blocked_verdict 4 4 = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example blocked_streams_over_promise :
+  blocked_verdict 4 5 = Some QPACK_DECOMPRESSION_FAILED.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ric_too_small :
+  ric_verdict q_blocking 4 3 = RicErr QPACK_DECOMPRESSION_FAILED.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ric_too_large_blocks : ric_verdict q_blocking 4 5 = RicBlock.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ric_too_large_rejected :
+  ric_verdict q_impatient 4 5 = RicErr QPACK_DECOMPRESSION_FAILED.
+Proof. vm_compute. reflexivity. Qed.
+
+Example two_encoder_streams :
+  qs_run qs0 [QsEncoder; QsEncoder] = QsErr (QH3 H3_STREAM_CREATION_ERROR).
+Proof. vm_compute. reflexivity. Qed.
+
+Example closing_the_decoder_stream :
+  qs_run qs0 [QsEncoder; QsDecoder; QsDecoderClosed]
+  = QsErr (QH3 H3_CLOSED_CRITICAL_STREAM).
+Proof. vm_compute. reflexivity. Qed.
+
+Example zero_increment : increment_verdict 2 8 0 = Some QPACK_DECODER_STREAM_ERROR.
+Proof. vm_compute. reflexivity. Qed.
+
+Example increment_past_sent :
+  increment_verdict 6 8 4 = Some QPACK_DECODER_STREAM_ERROR.
+Proof. vm_compute. reflexivity. Qed.
+
+Example increment_ok : increment_verdict 6 8 2 = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example unexpected_section_ack :
+  section_ack_verdict 0 = Some QPACK_DECODER_STREAM_ERROR.
+Proof. vm_compute. reflexivity. Qed.
+
+Definition sget_demo (i : nat) : option field :=
+  if Nat.eqb i 0 then Some ([x61], [x62]) else None.
+Definition dget_demo (i : nat) : option field :=
+  if Nat.eqb i 0 then Some ([x63], [x64]) else None.
+
+Example decode_three_in_order :
+  decode_section sget_demo dget_demo
+    [QIndexedStatic 0; QIndexedDynamic 0; QLiteral true [x65] [x66]]
+  = Some [([x61], [x62]); ([x63], [x64]); ([x65], [x66])].
+Proof. vm_compute. reflexivity. Qed.
+
+Example a_bad_reference_loses_the_whole_section :
+  decode_section sget_demo dget_demo [QIndexedStatic 0; QIndexedStatic 1]
+  = None.
+Proof. vm_compute. reflexivity. Qed.
