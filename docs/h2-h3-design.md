@@ -428,11 +428,13 @@ HTTP/2。接下来的目标换成**完整的 HTTP/2 语义**，做法照 HTTP/1.
 先从 RFC 原文抽出带 BCP 14 关键词的句子作为分母，逐条标状态，再分阶段补齐。
 
 分母与逐条状态在 `docs/h2-requirements.md`：RFC 9113 的 279 条、RFC 7541 的
-21 条，范围内 239 条，当前已形式化 162 条（68%）。阶段划分 H2-S1 到 H2-S7
+21 条，范围内 239 条，当前已形式化 187 条（82%，分母降到 227，见下）。阶段划分 H2-S1 到 H2-S7
 也在那份文档里；S1（帧层全集，`theories/H2Frame.v`）、S2（流状态机，
 `theories/H2State.v`）与 S3（流控，`theories/H2Flow.v`）与 S4（SETTINGS 与 PING，
 `theories/H2Settings.v`）、S5（报文语义补全，`theories/H2Resp.v`）
-与 S6（服务器推送，`theories/H2Push.v`）已完成，只剩 S7 发送方模型。
+与 S6（服务器推送，`theories/H2Push.v`）已完成，S7 发送方模型完成前半
+（`theories/H2Send.v`，帧层发送规则与连接前导），只剩报文层发送规则与
+HPACK 编码器。
 
 S2 带出一处本设计稿此前没有的发现：**RFC 9113 自身矛盾**。idle 既不是 open
 也不是 half-closed (local)，所以 idle 状态上收到 DATA 同时落在 §5.1（判连接
@@ -459,3 +461,11 @@ S4 又记下一处 RFC 内部重叠，强度比 S2 那处弱：SETTINGS payload 
 两条都是 MUST。模型取专门规则，并证明两种读法接受集相同、只差错误码
 （`H2Settings.settings_never_stream_error`）。profile 不必为它留字段，
 这正是「错误码的泛化选择不改变接受集与报文边界」那条约定的用处。
+
+S7 的前半给出了走私查询所依赖的「成帧一致」的另一半：`H2Send` 的
+`send_check_accepted` 与 `send_check_run_clean` 证明，一个遵守发送方条款的
+端点发出的帧，接收方一定接受；整串发出，接收方整串接受。所以 S1 到 S6 证出
+的那些拒绝，只能由违反发送方条款的对端触发——这正是 profile 要记下的那类
+偏离。这一轮也把 12 条「是否发 GOAWAY、发几个、何时关 TCP、要不要重复发
+RST_STREAM」划到范围外（连接关闭与错误上报策略，与第 49、51、237 条同一
+处理），分母因此从 239 降到 227。
