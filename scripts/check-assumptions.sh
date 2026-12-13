@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq NgxResp Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -141,6 +141,11 @@ Print Assumptions ngx_resp_dev_bad_name.
 Print Assumptions ngx_resp_dev_iis.
 Print Assumptions ngx_resp_dev_1xx.
 Print Assumptions NgxResp.urun_hrun.
+Print Assumptions hap_resp_dev_lead_crlf.
+Print Assumptions hap_resp_dev_reason_ctl.
+Print Assumptions hap_resp_dev_v2.
+Print Assumptions hap_resp_lim_oor.
+Print Assumptions hap_resp_lim_204_cl.
 Print Assumptions connect_body_agrees.
 Print Assumptions Req_connect_nobody.
 Print Assumptions server_exchange_roundtrip.
@@ -376,9 +381,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 360 ]; then
+if [ "$n" -ne 365 ]; then
   echo "$log" >&2
-  echo "error: expected 360 assumption-free theorems, got $n" >&2
+  echo "error: expected 365 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 360 main theorems closed under the global context"
+echo "ok: 365 main theorems closed under the global context"

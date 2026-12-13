@@ -483,7 +483,7 @@ Proof.
         { unfold conn_parse. simpl. destruct (is_nil _); intros H; injection H as <- _; split; reflexivity. }
         destruct (ieq n s_upgrade).
         { unfold upg_parse. simpl. destruct (is_nil _); intros H; injection H as <- _; split; reflexivity. }
-        destruct (ieq n s_host).
+        destruct (negb (ix_resp s) && ieq n s_host).
         { destruct (ix_host s); [destruct (ieq2 v b)|destruct (auth_forbidden v)]; intros H; try discriminate; injection H as <- _; auto. }
         intros H. injection H as <- _. auto.
 Qed.
