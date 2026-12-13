@@ -399,13 +399,16 @@ let () =
             rsp_fields = []; rsp_body = explode "hi"; rsp_trailers = [] } in
   let m = explode "GET" in
   let show_c minor =
-    let f = rfwd_client (Z.of_int minor) (explode "p") m r in
-    if rser_ok m f then show_resp (spec_resp rlenient false m (rser f)) else "NOT FORWARDED" in
+    match rfwd_client (Z.of_int minor) (explode "p") m r with
+    | Some f when rser_ok m f -> show_resp (spec_resp rlenient false m (rser f))
+    | _ -> "NOT FORWARDED" in
   let c10 = show_c 0 and c11 = show_c 1 in
   let e10 = "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=2;Connection=close] body=\"hi\" tr=[] rest=\"\" close" in
   let e11 = "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=2] body=\"hi\" tr=[] rest=\"\" keep" in
   if c10 <> e10 then (incr fails; Printf.printf "FAIL rfwd-client-10: %s\n" c10);
   if c11 <> e11 then (incr fails; Printf.printf "FAIL rfwd-client-11: %s\n" c11);
+  (match rfwd_client Z.zero (explode "p") m { r with rsp_status = Z.of_int 103; rsp_body = [] } with
+   | None -> () | Some _ -> (incr fails; print_endline "FAIL rfwd-client-10-1xx"));
   let r101 = { r with rsp_status = Z.of_int 101; rsp_reason = explode "Switching Protocols";
                       rsp_fields = [explode "Connection", explode "upgrade"; explode "Upgrade", explode "websocket"];
                       rsp_body = [] } in
@@ -413,7 +416,7 @@ let () =
   let cu = if rser_ok m f then show_resp (spec_resp rlenient false m (rser f @ explode "WS")) else "NOT FORWARDED" in
   let eu = "ACCEPT 1.1 101 \"Switching Protocols\" [Via=1.1 p;Upgrade=websocket;Connection=upgrade] body=\"\" tr=[] rest=\"WS\" tunnel" in
   if cu <> eu then (incr fails; Printf.printf "FAIL rfwd-up-101: %s\n" cu);
-  let n = List.length origin_cases + 3 in
+  let n = List.length origin_cases + 4 in
   Printf.printf "%d/%d last-hop cases passed\n" (n - !fails) n;
   if !fails > 0 then exit 1
 
@@ -704,8 +707,10 @@ let () =
   check "ir-strong" (ir true (Some { weak = false; opaque = explode "a" }) (Some lmd)) "if-range:\"a\"";
   check "ir-date" (ir true None (Some lmd)) ("if-range:" ^ lmd);
   check "gen-304" (shf (gen_304 (fl ["ETag", "\"a\""; "Content-Length", "5"; "Content-Type", "x"; "Vary", "y"]))) "ETag:\"a\";Vary:y";
-  let r206 ranges = let (h, b) = resp_206 false (fl ["Content-Length", "10"]) (Some (explode "text/plain")) (explode "B")
-                        (explode "0123456789") (List.map (fun (a, b) -> (z a, z b)) ranges) in shf h ^ "|" ^ implode b in
+  let r206 ranges = match resp_206 false (fl ["Content-Length", "10"]) (Some (explode "text/plain")) (explode "B")
+                        (explode "0123456789") (List.map (fun (a, b) -> (z a, z b)) ranges) with
+                     | Some (h, b) -> shf h ^ "|" ^ implode b | None -> "none" in
+  check "206-none" (r206 []) "none";
   check "206-single" (r206 [(2, 4)]) "Content-Type:text/plain;Content-Range:bytes 2-4/10|234";
   check "206-multi" (r206 [(0, 0); (9, 9)])
     ("Content-Type:multipart/byteranges; boundary=B|--B\r\nContent-Type: text/plain\r\nContent-Range: bytes 0-0/10\r\n\r\n0\r\n"
@@ -822,6 +827,7 @@ let proxy_cases = [
   "proxy-mf-zero", "TRACE / HTTP/1.1\r\nHost: a\r\nMax-Forwards: 0\r\n\r\n", "ANSWER LOCALLY";
   "proxy-mf-dec", "OPTIONS * HTTP/1.1\r\nHost: a\r\nMax-Forwards: 3\r\n\r\n",
     "ACCEPT OPTIONS * 1.1 [Host=a;Max-Forwards=2;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
+  "proxy-te-gzip", "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip, chunked\r\n\r\n0\r\n\r\n", "ANSWER LOCALLY";
   "proxy-mf-get-ignored", "GET / HTTP/1.1\r\nHost: a\r\nMax-Forwards: 0\r\n\r\n",
     "ACCEPT GET / 1.1 [Host=a;Max-Forwards=0;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
 ]
