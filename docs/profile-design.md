@@ -287,6 +287,43 @@ H2/H3 语义补全之后，schema 补了五件事。`Downgrade.v` 改目录本�
 
 Tomcat 的其余缺口：G1（`lenient_request_line` 是布尔，Tomcat 在两值之间）现在可以写成「选 `true` 加 `LReqLineWs` 限制」；G5（应用不读体时接受与否取决于应用）和 G8（Host 处理随版本变化）不在 schema 层，留在 `tomcat-profile.md`。
 
+## nginx 的 HTTP/2 接收方（`theories/NgxH2.v`）
+
+源码：nginx master，commit 8da8aff9，`src/http/v2/ngx_http_v2.c`。nginx 作为服务器，已不支持服务器推送，所以流不会进入 reserved 状态。做法与 HAProxy 的 H1 profile 相同：把 C 代码按函数转写，见证用 `vm_compute` 算出；RFC 一侧是 `H2Msg.accept` 在全部 24 个报文层 profile 上的取值（`all_mp_complete` 说明这就是全部 RFC 9113 接收方）。
+
+**DATA 帧。** nginx 只看得到「没有这个流」「请求方向已结束」「还在接收」三种情况。没有流时直接丢弃，所以 idle 流上的 DATA 被静默忽略：不是 §5.1 的 PROTOCOL_ERROR 连接错误，也不是 §6.1 单独读的 STREAM_CLOSED（`ngx_violates_5_1`、`ngx_violates_6_1_alone`）。流打开之后它符合合读规则（`ngx_obeys_6_1_joint`）。schema 为此给 `H2IdleData` 加了偏差词汇 `IgnoreOnIdle`。
+
+**头部节。** 逐字段：`ngx_http_v2_validate_header`（名字里 `[a-z0-9-]` 以外、又不是控制字符/大写/冒号的字节，只标记无效，随后丢弃；值只查 NUL、CR、LF），伪头的顺序、重复与取值检查，然后是整节检查（Connection、Keep-Alive、Transfer-Encoding、Upgrade 拒绝，TE 只能是 trailers，必须有 `:authority` 或 Host，两者都有时逐字节相同）。
+
+| 点 | nginx 的取值 | 定理 |
+| --- | --- | --- |
+| `H2FieldNameValidation` | 偏差 `DropInvalid`：名字含 0x80 的字段被丢掉，请求照常处理；RFC 一律判畸形。名字 `a@b` 在 MUST 下限的 RFC 接收方那里保留，nginx 丢掉 | `ngx_dev_drop_high_name`、`ngx_dev_drop_at_name` |
+| `H2FieldValueValidation` | 偏差 `AcceptEdgeWs`：值的首尾空白不查 | `ngx_dev_edge_ws` |
+| `H2ConnSpecificFields` | 偏差 `AcceptProxyConnection`（新词汇）：Proxy-Connection 不查 | `ngx_dev_proxy_connection` |
+| `H2PseudoValueValidation` | `PlByteClass`：`:path` 只查首字节 `/` 和字节类，与 nghttp2 同档 | `ngx_path_is_byte_class` |
+| `H2HostAuthorityCheck` | `true` | `ngx_checks_host` |
+| `H2IdleData` | 偏差 `IgnoreOnIdle` | `ngx_violates_5_1` |
+
+**限制**（nginx 拒绝、有 RFC 接收方接受）：方法必须是 16 个已知方法之一或 `[A-Z_-]+`，所以合法 token `get` 被拒（`ngx_lim_method`）；`OPTIONS` 的 `:path *` 被拒（`ngx_lim_asterisk`）；没有 `:authority` 也没有 Host 被拒（`ngx_lim_no_authority`）；Host 与 `:authority` 逐字节比较，`A:443` 与 `a` 在 https 下是同一实体也被拒（`ngx_lim_host_spelling`）。
+
+偏差与限制目前只来自源码转写，还没在真实 nginx 上实测。
+
+## nginx 的 HTTP/3 接收方（`theories/NgxH3.v`）
+
+源码同上，`src/http/v3/ngx_http_v3_request.c`。检查与 HTTP/2 逐字节相同，差三处：「无效字段」的判断在伪头分支之前，所以名字里有 `_` 的伪头（如 `:x_y`）被当作普通字段丢掉，而 HTTP/2 的代码会拒绝它；CONNECT 和 TRACE 回 405；RFC 一侧更严，RFC 9114 下报文层只有一个合规 profile（`h3_conforming_is_p_h3`）。
+
+| 点 | nginx 的取值 | 定理 |
+| --- | --- | --- |
+| `H3FieldValidation` | 偏差 `DropInvalid` | `ngx3_dev_drop_name` |
+| `H3PseudoValueValidation` | 偏差 `DropInvalidPseudo`（新词汇）；字节类仍是 `PlByteClass`，在 HTTP/3 下不合规 | `ngx3_dev_drop_pseudo`、`ngx3_path_is_not_h3_conforming` |
+| `H3AuthorityHostAgree` | `true`，逐字节比较，正好是 RFC 9114 的「same value」 | `ngx3_host_same_value` |
+
+另有偏差 `AcceptEdgeWs`、`AcceptProxyConnection`（`ngx3_dev_edge_ws`、`ngx3_dev_proxy_connection`），限制 TRACE 与小写方法（`ngx3_lim_trace`、`ngx3_lim_method`）。
+
+`ngx3_path_is_not_h3_conforming` 是跨文档不对称 A2 在真实实现上的例子：同一个 `:path` 校验器，在 HTTP/2 下合规（`NgxH2.ngx_path_is_byte_class`），在 HTTP/3 下不合规。Host 一侧正相反：nginx 两个版本都逐字节比较，这在 HTTP/3 下正好合规，在 HTTP/2 下是限制。
+
+SETTINGS：nginx 收到对端的 SETTINGS 只记日志（`ngx_http_v3_set_param`），三个参数都不使用，重复的标识符也不报错，所以 `H3DupSetting` 上两种容忍读法对 nginx 没有区别，不记取值。QPACK：Required Insert Count 大于当前插入数时阻塞等待（`ngx_http_v3_check_insert_count`），即 `H3LargerRic = false`，阻塞流数到上限时报错。
+
 ## 落地顺序
 
 第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机、头部行和请求行。接下来是整条请求的组合，最后才是 H2/H3。
