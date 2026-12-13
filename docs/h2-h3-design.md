@@ -795,3 +795,17 @@ QUIC 负责的动作（中止发送、中止读取），其余是时间窗口、
 H2 那条线 96%、H3 这条线 91%，两边的分母都是逐条抽出来的 BCP 14 句子，
 并且都能从网络按字节复现。下一步该回到 profile 本身：把这三个可观测决策点
 与四处跨文档严格性不对称写进 schema，然后才是 nginx 那一侧的实现形式化。
+
+## 16. 剩余近似的收尾
+
+H2-S7、H3-S8 之后还剩 H2 的 8 条、H3 的 17 条有意近似。按原因分成五类，前四类都已形式化：
+
+| 类别 | 条目 | 做法 |
+| --- | --- | --- |
+| 缓存层没接上 | H2 222，H3 100 | `theories/PushCache.v`：推送响应的存储判定就是 `Cache.may_store`，以被承诺的请求作请求；推送层已经保证方法是 GET/HEAD（`h2_accepted_promise_is_get_or_head`、`h3_pushable_is_get_or_head`） |
+| 翻译层 | H2 181、183、212，H3 51、57、69、71、77 | `theories/Translate.v`：HTTP/1.1 请求到 H2/H3 字段节的转换函数，逐条证明 `:authority` 的构造、asterisk-form 不带 `:authority`、无强制 authority 的 scheme 不带 `:authority` 与 Host、去掉连接专用字段，以及降级时 Host 取自 `:authority`。`theories/EarlyResponse.v`：把流的两个方向接起来，证明服务器可以在请求收完之前发完响应、可以先回错误响应再重置，客户端保留重置前收到的完整响应；「不依赖请求剩余部分」作为服务器一侧的前提陈述 |
+| 严格度与取值 | H2 215、216，H3 26、126、128、139、145 | 发送方一侧的伪头 MUST（`H2Enc.emitted_authority_has_no_userinfo`、`emitted_path_is_not_empty`）；Transfer-Encoding 判 H3_MESSAGE_ERROR（`H3Msg.transfer_encoding_is_malformed`）；中止码（`Schema.abort_read_code_reads_as`）；先读流类型、先读推送流头的必要性（`H3Stream2.discarding_before_the_type_misses_an_error`、`aborting_before_the_push_header_misses_reuse`） |
+| URI 规范化 | H2 211 | `H2Msg.auth_norm`：大小写、百分号编码、空端口与默认端口；接收方比较 Host 与 `:authority` 时用它（`host_agrees_n`），发送方仍要求逐字节相同。HTTP/3 的 §4.3.1 要求「same value」，逐字节比较，所以这里又多一处 H3 比 H2 严的地方（`H3Msg.h3_stricter_than_h2_on_spelling`） |
+| 模型陈述不了 | H2 33，H3 39、92、153、154、176、192 | 记为「有意近似（永久）」，理由写在需求表的状态列：QUIC 的动作、部署事实、RFC 没给出的时间窗口或信号 |
+
+结果：H2 224/225（约 99.6%），H3 191/197（约 97%）。剩下的 7 条是永久近似。
