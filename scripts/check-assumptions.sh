@@ -268,6 +268,7 @@ Print Assumptions ir_invalid_full.
 Print Assumptions combined_from_stored_200.
 Print Assumptions combined_keeps_length.
 Print Assumptions content_range_roundtrip.
+Print Assumptions parse_content_range_valid.
 Print Assumptions closed_is_terminal.
 Print Assumptions closed_is_terminal_send.
 Print Assumptions priority_always_allowed.
@@ -294,9 +295,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 278 ]; then
+if [ "$n" -ne 279 ]; then
   echo "$log" >&2
-  echo "error: expected 278 assumption-free theorems, got $n" >&2
+  echo "error: expected 279 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 278 main theorems closed under the global context"
+echo "ok: 279 main theorems closed under the global context"

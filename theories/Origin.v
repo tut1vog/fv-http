@@ -50,10 +50,10 @@ Proof. rewrite <- (app_nil_r l) at 2. apply read_lit_app. Qed.
 (** ** IMF-fixdate generation (§5.6.7) *)
 
 Definition days_since_epoch (c : civil) : nat :=
-  days_before_year (c_year c) - epoch_days + days_before_month (c_year c) (c_month c) + (c_day c - 1).
+  days_before_year (c_year c) + days_before_month (c_year c) (c_month c) + (c_day c - 1).
 
-(** 1970-01-01 was a Thursday; Monday is 0. *)
-Definition weekday (c : civil) : nat := (days_since_epoch c + 3) mod 7.
+(** 0000-01-01 (proleptic Gregorian) was a Saturday; Monday is 0. *)
+Definition weekday (c : civil) : nat := (days_since_epoch c + 5) mod 7.
 
 Definition imf_render (c : civil) : bytes :=
   nth (weekday c) day_names [] ++ [COMMA; SP] ++ pad 2 (c_day c) ++ [SP] ++
@@ -362,7 +362,7 @@ Definition recombine_ok (v : bytes) (len : nat) : bool :=
 Theorem recombine_valid v len :
   recombine_ok v len = true -> exists a z, parse_content_range v = Some (CRSat a z len) /\ a <= z < len.
 Proof.
-  unfold recombine_ok. destruct (parse_content_range v) as [[a z l|l]|]; try discriminate.
+  unfold recombine_ok. destruct (parse_content_range v) as [[a z l|l|a z]|]; try discriminate.
   intros H. repeat rewrite andb_true_iff in H. destruct H as [[H1 H2] H3].
   apply Nat.leb_le in H1. apply Nat.ltb_lt in H2. apply Nat.eqb_eq in H3. subst. exists a, z. auto.
 Qed.

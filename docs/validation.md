@@ -127,10 +127,10 @@ S4 审计里的定义错误由 #53 修复：Via 写收到时的版本（`via_val
 
 | 字段 | 现象 | RFC | 判断 |
 |---|---|---|---|
-| Content-Range | 接受 `bytes 9-6/3`（first > last、last ≥ complete-length） | RFC 9110 §14.4 规定这样的值无效 | 规约过宽 |
-| Content-Range | 只认小写 `bytes`，拒绝 `ByteS */0` | RFC 9110 §14.1 range unit 不区分大小写 | 规约过窄 |
-| Content-Range | 拒绝 `bytes 5-5/*`（长度未知） | RFC 9110 §14.4 文法允许 `"*"` | 规约过窄 |
-| HTTP-date | 拒绝 1970 年以前的年份 | RFC 9110 §5.6.7 没有下限 | 规约过窄（影响很小） |
+| Content-Range | 接受 `bytes 9-6/3`（first > last、last ≥ complete-length） | RFC 9110 §14.4 规定这样的值无效 | 规约过宽，已修复：`parse_content_range` 要求 first ≤ last < complete-length（`parse_content_range_valid`） |
+| Content-Range | 只认小写 `bytes`，拒绝 `ByteS */0` | RFC 9110 §14.1 range unit 不区分大小写 | 规约过窄，已修复 |
+| Content-Range | 拒绝 `bytes 5-5/*`（长度未知） | RFC 9110 §14.4 文法允许 `"*"` | 规约过窄，已修复：新增 `CRSatU` |
+| HTTP-date | 拒绝 1970 年以前的年份 | RFC 9110 §5.6.7 没有下限 | 规约过窄，已修复：`http_date` 改为从 0000-01-01 起算的秒数（Unix 时间加 `unix_offset`） |
 | Range | 接受 `bytes= -22`（`=` 后有空白） | RFC 9110 §14.2 文法不允许 | 规约略宽，无害 |
 
 ## S4 与缓存的独立评审
@@ -144,11 +144,11 @@ S4 审计里的定义错误由 #53 修复：Via 写收到时的版本（`via_val
 | 代理转发 | 不补 Date；`add_date` 保留过时的日期格式 | RFC 9110 §6.6.1、§5.6.7 |
 | 发送方 | `ser_ok`/`rser_ok` 只查字节类别，不查字段语义；405/401/407 缺必需字段；带内容的 OPTIONS 不要求 Content-Type；序列化器生成不了 chunked | RFC 9110 §15.5.6、§11.6.1、§9.3.7 |
 | 发送方 | `resp_206 []` 生成零个 part 的 multipart；接受 600–999 状态码 | RFC 9110 §14.6、§15 |
-| 缓存 | `may_store` 允许存 304 | RFC 9111 §3 |
-| 缓存 | `update_fields` 没有 §3.2 的例外字段 | RFC 9111 §3.2 |
-| 缓存 | `after_304 None` 返回 NotModified | RFC 9111 §4.3.4 |
-| 缓存 | 存下的 206 可以回给不带 Range 的请求；弱 ETag 被放进 If-Range；无法解析的 If-Range 当作不存在；缓存从不评估 If-Range | RFC 9111 §3.3、RFC 9110 §13.1.5 |
-| 缓存 | 缓存键里没有 URI；`combined_fields` 的字段来源不对；非法 If-Match 被忽略 | RFC 9111 §2、§3.4，RFC 9110 §13.1.1 |
+| 缓存 | `may_store` 允许存 304（已修复，`not_modified_not_stored`） | RFC 9111 §3 |
+| 缓存 | `update_fields` 没有 §3.2 的例外字段（已修复，`update_skips_excepted`、`update_keeps_length`） | RFC 9111 §3.2 |
+| 缓存 | `after_304 None` 返回 NotModified（已修复，`after_304_unconditional`） | RFC 9111 §4.3.4 |
+| 缓存 | 存下的 206 可以回给不带 Range 的请求；弱 ETag 被放进 If-Range；无法解析的 If-Range 当作不存在；缓存从不评估 If-Range（均已修复：`partial_not_selected`、`validation_if_range_strong`、`ir_invalid_full`、`cache_if_range_false`） | RFC 9111 §3.3、RFC 9110 §13.1.5 |
+| 缓存 | 缓存键里没有 URI；`combined_fields` 的字段来源不对；非法 If-Match 被忽略（均已修复：`other_uri_not_served`、`unsafe_forwarded`、`combined_from_stored_200`、`im_invalid_fails`） | RFC 9111 §2、§3.4，RFC 9110 §13.1.1 |
 
 ## 第二次需求表审计
 

@@ -422,13 +422,14 @@ let () =
   let check name got expected =
     incr n; if got <> expected then (incr fails; Printf.printf "FAIL %s: got %s expected %s\n" name got expected) in
   let d s = match http_date (Z.of_int 2026) (explode s) with Some t -> Z.to_string t | None -> "none" in
-  check "date-imf" (d "Sun, 06 Nov 1994 08:49:37 GMT") "784111777";
-  check "date-rfc850" (d "Sunday, 06-Nov-94 08:49:37 GMT") "784111777";
-  check "date-asctime" (d "Sun Nov  6 08:49:37 1994") "784111777";
-  check "date-rfc850-future" (d "Thursday, 01-Jan-70 00:00:00 GMT") (Z.to_string (Z.of_string "3155760000"));
+  check "date-imf" (d "Sun, 06 Nov 1994 08:49:37 GMT") "62951330977";
+  check "date-rfc850" (d "Sunday, 06-Nov-94 08:49:37 GMT") "62951330977";
+  check "date-asctime" (d "Sun Nov  6 08:49:37 1994") "62951330977";
+  check "date-pre-1970" (d "Sun, 01 Jan 1950 00:00:00 GMT") (Z.to_string (Z.sub (Z.of_string "62167219200") (Z.of_string "631152000")));
+  check "date-rfc850-future" (d "Thursday, 01-Jan-70 00:00:00 GMT") (Z.to_string (Z.of_string "65322979200"));
   check "date-trailing-sp" (d "Sun, 06 Nov 1994 08:49:37 GMT ") "none";
   check "date-feb-31" (d "Sun, 31 Feb 1994 08:49:37 GMT") "none";
-  check "date-leap" (d "Thu, 29 Feb 2024 00:00:00 GMT") "1709164800";
+  check "date-leap" (d "Thu, 29 Feb 2024 00:00:00 GMT") "63876384000";
   let tags vs = match etag_list (List.map explode vs) with
     | None -> "invalid" | Some None -> "*"
     | Some (Some l) -> String.concat ";" (List.map (fun e -> (if e.weak then "W/" else "") ^ implode e.opaque) l) in
@@ -439,7 +440,7 @@ let () =
   check "etag-two-lines" (tags ["\"a\""; "\"b\""]) "a;b";
   check "etag-empty-elems" (tags [", \"a\" ,, "]) "a";
   check "etag-unquoted" (tags ["a"]) "invalid";
-  let rep = { r_exists = true; r_etag = Some { weak = false; opaque = explode "x" }; r_lm = Some (Z.of_string "784111777") } in
+  let rep = { r_exists = true; r_etag = Some { weak = false; opaque = explode "x" }; r_lm = Some (Z.of_string "62951330977") } in
   let pre m fields = match precondition true true (Z.of_int 2026) (explode m)
                              (List.map (fun (a, b) -> (explode a, explode b)) fields) rep with
     | PProceed b -> if b then "proceed+range" else "proceed" | PNotModified -> "304" | PFailed -> "412" in
@@ -493,10 +494,15 @@ let () =
   check "cr-unsat" (cr (CRUnsat (Z.of_int 10))) "bytes */10";
   let pcr s = match parse_content_range (explode s) with
     | Some (CRSat (a, z, l)) -> Printf.sprintf "%s-%s/%s" (Z.to_string a) (Z.to_string z) (Z.to_string l)
-    | Some (CRUnsat l) -> "*/" ^ Z.to_string l | None -> "invalid" in
+    | Some (CRUnsat l) -> "*/" ^ Z.to_string l | Some (CRSatU (a, b)) -> Printf.sprintf "%s-%s/*" (Z.to_string a) (Z.to_string b) | None -> "invalid" in
   check "pcr-sat" (pcr "bytes 0-499/1234") "0-499/1234";
   check "pcr-unsat" (pcr "bytes */1234") "*/1234";
   check "pcr-bad" (pcr "bytes 0-499") "invalid";
+  check "pcr-reversed" (pcr "bytes 9-6/30") "invalid";
+  check "pcr-past-length" (pcr "bytes 0-9/9") "invalid";
+  check "pcr-unit-case" (pcr "ByTeS 0-2/9") "0-2/9";
+  check "pcr-unknown-length" (pcr "bytes 1-2/*") "1-2/*";
+  check "pcr-unknown-reversed" (pcr "bytes 2-1/*") "invalid";
   Printf.printf "%d/%d range cases passed\n" (!n - !fails) !n;
   if !fails > 0 then exit 1
 
@@ -505,7 +511,7 @@ let () =
   let check name got expected =
     incr n; if got <> expected then (incr fails; Printf.printf "FAIL %s: got %s expected %s\n" name got expected) in
   let z = Z.of_int and fl l = List.map (fun (a, b) -> (explode a, explode b)) l in
-  let t0 = Z.of_string "784111777" and date = "Sun, 06 Nov 1994 08:49:37 GMT" in
+  let t0 = Z.of_string "62951330977" and date = "Sun, 06 Nov 1994 08:49:37 GMT" in
   let cfg ?(shared = false) ?(disc = false) ?(clock = true) ?(qual = false) ?(ci = false) ?mu () =
     { k_shared = shared; k_clock = clock; k_disconnected = disc; k_serve_stale = false;
       k_year = z 2026; k_heur = z 77; k_range = false;
@@ -725,7 +731,7 @@ let () =
   check "client-ranges-single" (cr false [(50, 60); (0, 9)]) "0-60";
   check "client-ranges-invalid" (cr true [(5, 1); (0, 0)]) "0-0";
   let pc fs = match client_part (fl fs) with Some (CRSat (a, b, l)) -> Printf.sprintf "%s-%s/%s" (Z.to_string a) (Z.to_string b) (Z.to_string l)
-                                           | Some (CRUnsat l) -> "*/" ^ Z.to_string l | None -> "none" in
+                                           | Some (CRUnsat l) -> "*/" ^ Z.to_string l | Some (CRSatU (a, b)) -> Printf.sprintf "%s-%s/*" (Z.to_string a) (Z.to_string b) | None -> "none" in
   check "client-part" (pc ["Content-Type", "x"; "Content-Range", "bytes 3-5/10"]) "3-5/10";
   check "client-part-two" (pc ["Content-Range", "bytes 3-5/10"; "Content-Range", "bytes 3-5/10"]) "none";
   let p1 = { p_first = z 0; p_data = explode "0123" } and p2 = { p_first = z 2; p_data = explode "23456" } in
