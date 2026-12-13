@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -135,6 +135,21 @@ Print Assumptions ngx_req_agree.
 Print Assumptions ngx_dev_close_keep.
 Print Assumptions ngx_dev_keep_substring.
 Print Assumptions ngx_dev_host_pct.
+Print Assumptions ngx_resp_dev_09.
+Print Assumptions ngx_resp_dev_sp_code.
+Print Assumptions ngx_resp_dev_bad_name.
+Print Assumptions ngx_resp_dev_iis.
+Print Assumptions ngx_resp_dev_1xx.
+Print Assumptions NgxResp.urun_hrun.
+Print Assumptions hap_resp_dev_lead_crlf.
+Print Assumptions hap_resp_dev_reason_ctl.
+Print Assumptions hap_resp_dev_v2.
+Print Assumptions hap_resp_lim_oor.
+Print Assumptions hap_resp_lim_204_cl.
+Print Assumptions hap_resp_agree.
+Print Assumptions ngx_sl_agree.
+Print Assumptions ngx_resp_agree.
+Print Assumptions ngx_resp_dev_09_tab.
 Print Assumptions connect_body_agrees.
 Print Assumptions Req_connect_nobody.
 Print Assumptions server_exchange_roundtrip.
@@ -564,9 +579,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 548 ]; then
+if [ "$n" -ne 563 ]; then
   echo "$log" >&2
-  echo "error: expected 548 assumption-free theorems, got $n" >&2
+  echo "error: expected 563 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 548 main theorems closed under the global context"
+echo "ok: 563 main theorems closed under the global context"
