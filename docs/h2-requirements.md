@@ -14,11 +14,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9113 | 97 | 4 | 118 | 3 | 57 | 279 |
+| RFC 9113 | 109 | 4 | 106 | 3 | 57 | 279 |
 | RFC 7541 | 11 | 0 | 9 | 0 | 1 | 21 |
-| 合计 | 108 | 4 | 127 | 3 | 58 | 300 |
+| 合计 | 120 | 4 | 115 | 3 | 58 | 300 |
 
-范围内（不含范围外与实现上限）共 239 条，已形式化 108 条，约 45%。
+范围内（不含范围外与实现上限）共 239 条，已形式化 120 条，约 50%。
 
 ## 按阶段的待做条目
 
@@ -26,11 +26,11 @@
 | --- | --- | --- |
 | H2-S1 | 帧层全集：连接前导、全部帧类型的布局与长度校验、错误码（已完成） | 0 |
 | H2-S2 | 流状态机、RST_STREAM、GOAWAY 与错误处理（已完成） | 0 |
-| H2-S3 | 流控：窗口、WINDOW_UPDATE、初始窗口变更 | 17 |
+| H2-S3 | 流控：窗口、WINDOW_UPDATE、初始窗口变更（已完成） | 0 |
 | H2-S4 | SETTINGS 与 PING：取值校验、确认、生效顺序 | 19 |
 | H2-S5 | 报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接 | 16 |
 | H2-S6 | 服务器推送：PUSH_PROMISE 与 §8.4 | 24 |
-| H2-S7 | 发送方模型与 HPACK 编码器 | 51 |
+| H2-S7 | 发送方模型与 HPACK 编码器 | 56 |
 
 ## 阶段计划
 
@@ -62,9 +62,19 @@
   判连接错误），§10.5.1 的字段块即便因尺寸被拒也必须先解码
   （`size_limit_keeps_state`：尺寸上限只改判决，不改 HPACK 动态表与已用
   尺寸；`size_limit_only_rejects`：上限放宽只能让判决从拒绝变成接受）。
-- **H2-S3 流控。** §5.2 的连接级与流级窗口、§6.9 的 WINDOW_UPDATE、
-  §6.9.2 初始窗口变更导致的窗口调整。流控不改变报文边界（这一点本身要
-  证），但它决定接收方何时必须拒绝。
+- **H2-S3 流控。已完成**，见 `theories/H2Flow.v`。窗口用 Z 而不是 nat：
+  §6.9.2 要求「MUST track the negative flow-control window」、§6.9.3 要求
+  接收方「MUST be prepared to receive data that exceeds this window
+  size」，nat 窗口只能在零处截断，恰好丢掉 RFC 花两节讲的那个情形；顺带
+  2^31-1 也成了 vm_compute 算得动的字面量（一元 nat 下算不动）。
+  §5.2.1 的初始窗口、§6.9 的「无法接受时可判 FLOW_CONTROL_ERROR」、
+  §6.9.3 的「继续处理」与「发 RST_STREAM」都写成 profile 字段。
+  核心命题 `flow_delivers_everything` 与 `flow_profile_free`：流控只能
+  拒绝，交给上层的帧序列与任何窗口状态无关，所以它不能移动报文边界——
+  这正是设计稿 §13 那些走私结论在语义补全过程中继续成立的理由。
+  另外 §6.9 的「WINDOW_UPDATE 落在 half-closed (remote) 或 closed 上
+  MUST NOT 判错」给 S2 里 §5.1 closed 的那个 MAY 划了界，见
+  `window_update_after_close_ok`。
 - **H2-S4 SETTINGS 与 PING。** §6.5 的取值校验、确认、生效顺序，
   §4.3.1 的动态表尺寸确认与 HPACK 的接口，§6.7 的 PING。S4 之后帧层与
   流控里那些「取决于对端设置」的上限才有定义。
@@ -125,8 +135,8 @@
 | 38 | 5.1.1 | MUST | 已形式化 | An endpoint that receives an unexpected stream identifier MUST respond with a connection error of type PROTOCOL_ERROR. |
 | 39 | 5.1.2 | MUST NOT | 生成侧（H2-S7 发送方模型） | Endpoints MUST NOT exceed the limit set by their peer. |
 | 40 | 5.1.2 | MUST | 已形式化 | An endpoint that receives a HEADERS frame that causes its advertised concurrent stream limit to be exceeded MUST treat this as a stream error of type PROTOCOL_ERROR or REFUSED_STREAM. |
-| 41 | 5.2.1 | MAY | 待做（H2-S3） | A receiver MAY choose to set any window size that it desires for each stream and for the entire connection. |
-| 42 | 5.2.1 | MUST | 待做（H2-S3） | A sender MUST respect flow-control limits imposed by a receiver. |
+| 41 | 5.2.1 | MAY | 已形式化 | A receiver MAY choose to set any window size that it desires for each stream and for the entire connection. |
+| 42 | 5.2.1 | MUST | 生成侧（H2-S7 发送方模型） | A sender MUST respect flow-control limits imposed by a receiver. |
 | 43 | 5.2.2 | MUST | 范围外：连接管理策略（读取时机），不改变报文边界 | Endpoints MUST read and process HTTP/2 frames from the TCP receive buffer as soon as data is available. |
 | 44 | 5.3.2 | SHOULD | 范围外：优先级调度不改变报文边界 | Servers SHOULD use other contextual information in determining priority of requests in the absence of any priority signals. |
 | 45 | 5.3.2 | MAY | 范围外：优先级调度不改变报文边界 | Servers MAY interpret the complete absence of signals as an indication that the client has not implemented the feature. |
@@ -189,7 +199,7 @@
 | 102 | 6.5.2 | MUST | 待做（H2-S6） | A client MUST treat receipt of a SETTINGS frame with SETTINGS_ENABLE_PUSH set to 1 as a connection error of type PROTOCOL_ERROR. |
 | 103 | 6.5.2 | SHOULD NOT | 待做（H2-S4） | A value of 0 for SETTINGS_MAX_CONCURRENT_STREAMS SHOULD NOT be treated as special by endpoints. |
 | 104 | 6.5.2 | SHOULD | 范围外：部署策略：并发上限取零的时长 | Servers SHOULD only set a zero value for short durations; if a server does not wish to accept requests, closing the connection is more appropriate. |
-| 105 | 6.5.2 | MUST | 待做（H2-S3） | Values above the maximum flow-control window size of 231-1 MUST be treated as a connection error of type FLOW_CONTROL_ERROR. |
+| 105 | 6.5.2 | MUST | 已形式化 | Values above the maximum flow-control window size of 231-1 MUST be treated as a connection error of type FLOW_CONTROL_ERROR. |
 | 106 | 6.5.2 | MUST | 待做（H2-S4） | The value advertised by an endpoint MUST be between this initial value and the maximum allowed frame size (224-1 or 16,777,215 octets), inclusive. |
 | 107 | 6.5.2 | MUST | 待做（H2-S4） | Values outside this range MUST be treated as a connection error of type PROTOCOL_ERROR. |
 | 108 | 6.5.2 | MAY | 实现上限（profile 上限字段） | For any given request, a lower limit than what is advertised MAY be enforced. |
@@ -231,22 +241,22 @@
 | 144 | 6.8 | MUST | 待做（H2-S4） | For instance, HEADERS, PUSH_PROMISE, and CONTINUATION frames MUST be minimally processed to ensure that the state maintained for field section compression is consistent (see ); similarly, DATA frames MUST be counted toward the connection flow-control window. |
 | 145 | 6.8 | MAY | 生成侧（H2-S7 发送方模型） | Endpoints MAY append opaque data to the frame payload of any GOAWAY frame. |
 | 146 | 6.8 | MUST | 范围外：运维与日志：调试数据的存储安全 | Logged or otherwise persistently stored debug data MUST have adequate safeguards to prevent unauthorized access. |
-| 147 | 6.9 | MUST | 待做（H2-S3） | Frames that are exempt from flow control MUST be accepted and processed, unless the receiver is unable to assign resources to handling the frame. |
-| 148 | 6.9 | MAY | 待做（H2-S3） | A receiver MAY respond with a stream error or connection error of type FLOW_CONTROL_ERROR if it is unable to accept a frame. |
+| 147 | 6.9 | MUST | 已形式化 | Frames that are exempt from flow control MUST be accepted and processed, unless the receiver is unable to assign resources to handling the frame. |
+| 148 | 6.9 | MAY | 已形式化 | A receiver MAY respond with a stream error or connection error of type FLOW_CONTROL_ERROR if it is unable to accept a frame. |
 | 149 | 6.9 | MUST | 已形式化 | A receiver MUST treat the receipt of a WINDOW_UPDATE frame with a flow-control window increment of 0 as a stream error of type PROTOCOL_ERROR; errors on the connection flow-control window MUST be treated as a connection error. |
-| 150 | 6.9 | MUST NOT | 待做（H2-S3） | A receiver MUST NOT treat this as an error (see ). |
-| 151 | 6.9 | MUST | 待做（H2-S3） | A receiver that receives a flow-controlled frame MUST always account for its contribution against the connection flow-control window, unless the receiver treats this as a connection error. |
+| 150 | 6.9 | MUST NOT | 已形式化 | A receiver MUST NOT treat this as an error (see ). |
+| 151 | 6.9 | MUST | 已形式化 | A receiver that receives a flow-controlled frame MUST always account for its contribution against the connection flow-control window, unless the receiver treats this as a connection error. |
 | 152 | 6.9 | MUST | 已形式化 | A WINDOW_UPDATE frame with a length other than 4 octets MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
-| 153 | 6.9.1 | MUST NOT | 待做（H2-S3） | The sender MUST NOT send a flow-controlled frame with a length that exceeds the space available in either of the flow-control windows advertised by the receiver. |
-| 154 | 6.9.1 | MAY | 待做（H2-S3） | Frames with zero length with the END_STREAM flag set (that is, an empty DATA frame) MAY be sent if there is no available space in either flow-control window. |
-| 155 | 6.9.1 | MUST NOT | 待做（H2-S3） | A sender MUST NOT allow a flow-control window to exceed 231-1 octets. |
-| 156 | 6.9.1 | MUST | 待做（H2-S3） | If a sender receives a WINDOW_UPDATE that causes a flow-control window to exceed this maximum, it MUST terminate either the stream or the connection, as appropriate. |
-| 157 | 6.9.2 | MUST | 待做（H2-S3） | When the value of SETTINGS_INITIAL_WINDOW_SIZE changes, a receiver MUST adjust the size of all stream flow-control windows that it maintains by the difference between the new value and the old value. |
-| 158 | 6.9.2 | MUST | 待做（H2-S3） | A sender MUST track the negative flow-control window and MUST NOT send new flow-controlled frames until it receives WINDOW_UPDATE frames that cause the flow-control window to become positive. |
-| 159 | 6.9.2 | MUST | 待做（H2-S3） | An endpoint MUST treat a change to SETTINGS_INITIAL_WINDOW_SIZE that causes any flow-control window to exceed the maximum size as a connection error of type FLOW_CONTROL_ERROR. |
-| 160 | 6.9.3 | MUST | 待做（H2-S3） | However, the receiver MUST be prepared to receive data that exceeds this window size, since the sender might send data that exceeds the lower limit prior to processing the SETTINGS frame. |
-| 161 | 6.9.3 | MAY | 待做（H2-S3） | After sending a SETTINGS frame that reduces the initial flow-control window size, a receiver MAY continue to process streams that exceed flow-control limits. |
-| 162 | 6.9.3 | MAY | 待做（H2-S3） | The receiver MAY instead send a RST_STREAM with an error code of FLOW_CONTROL_ERROR for the affected streams. |
+| 153 | 6.9.1 | MUST NOT | 生成侧（H2-S7 发送方模型） | The sender MUST NOT send a flow-controlled frame with a length that exceeds the space available in either of the flow-control windows advertised by the receiver. |
+| 154 | 6.9.1 | MAY | 生成侧（H2-S7 发送方模型） | Frames with zero length with the END_STREAM flag set (that is, an empty DATA frame) MAY be sent if there is no available space in either flow-control window. |
+| 155 | 6.9.1 | MUST NOT | 生成侧（H2-S7 发送方模型） | A sender MUST NOT allow a flow-control window to exceed 231-1 octets. |
+| 156 | 6.9.1 | MUST | 已形式化 | If a sender receives a WINDOW_UPDATE that causes a flow-control window to exceed this maximum, it MUST terminate either the stream or the connection, as appropriate. |
+| 157 | 6.9.2 | MUST | 已形式化 | When the value of SETTINGS_INITIAL_WINDOW_SIZE changes, a receiver MUST adjust the size of all stream flow-control windows that it maintains by the difference between the new value and the old value. |
+| 158 | 6.9.2 | MUST | 生成侧（H2-S7 发送方模型） | A sender MUST track the negative flow-control window and MUST NOT send new flow-controlled frames until it receives WINDOW_UPDATE frames that cause the flow-control window to become positive. |
+| 159 | 6.9.2 | MUST | 已形式化 | An endpoint MUST treat a change to SETTINGS_INITIAL_WINDOW_SIZE that causes any flow-control window to exceed the maximum size as a connection error of type FLOW_CONTROL_ERROR. |
+| 160 | 6.9.3 | MUST | 已形式化 | However, the receiver MUST be prepared to receive data that exceeds this window size, since the sender might send data that exceeds the lower limit prior to processing the SETTINGS frame. |
+| 161 | 6.9.3 | MAY | 已形式化 | After sending a SETTINGS frame that reduces the initial flow-control window size, a receiver MAY continue to process streams that exceed flow-control limits. |
+| 162 | 6.9.3 | MAY | 已形式化 | The receiver MAY instead send a RST_STREAM with an error code of FLOW_CONTROL_ERROR for the affected streams. |
 | 163 | 6.10 | MUST | 已形式化 | If the END_HEADERS flag is not set, this frame MUST be followed by another CONTINUATION frame. |
 | 164 | 6.10 | MUST | 已形式化 | A receiver MUST treat the receipt of any other type of frame or a frame on a different stream as a connection error of type PROTOCOL_ERROR. |
 | 165 | 6.10 | MUST | 已形式化 | CONTINUATION frames MUST be associated with a stream. |
