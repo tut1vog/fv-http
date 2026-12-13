@@ -428,13 +428,14 @@ HTTP/2。接下来的目标换成**完整的 HTTP/2 语义**，做法照 HTTP/1.
 先从 RFC 原文抽出带 BCP 14 关键词的句子作为分母，逐条标状态，再分阶段补齐。
 
 分母与逐条状态在 `docs/h2-requirements.md`：RFC 9113 的 279 条、RFC 7541 的
-21 条，范围内 239 条，当前已形式化 187 条（82%，分母降到 227，见下）。阶段划分 H2-S1 到 H2-S7
-也在那份文档里；S1（帧层全集，`theories/H2Frame.v`）、S2（流状态机，
-`theories/H2State.v`）与 S3（流控，`theories/H2Flow.v`）与 S4（SETTINGS 与 PING，
-`theories/H2Settings.v`）、S5（报文语义补全，`theories/H2Resp.v`）
-与 S6（服务器推送，`theories/H2Push.v`）已完成，S7 发送方模型完成前半
-（`theories/H2Send.v`，帧层发送规则与连接前导），只剩报文层发送规则与
-HPACK 编码器。
+21 条，范围内 225 条，当前已形式化 216 条（约 96%），只剩 9 条有意近似，
+没有待做条款。阶段划分 H2-S1 到 H2-S7 也在那份文档里，七个阶段都已完成：
+S1（帧层全集，`theories/H2Frame.v`）、S2（流状态机，`theories/H2State.v`）、
+S3（流控，`theories/H2Flow.v`）、S4（SETTINGS 与 PING，
+`theories/H2Settings.v`）、S5（报文语义补全，`theories/H2Resp.v`）、
+S6（服务器推送，`theories/H2Push.v`）、S7（发送方模型，前半
+`theories/H2Send.v` 是帧层发送规则与连接前导，后半 `theories/H2Enc.v` 是
+报文层发送规则与 HPACK 编码器）。
 
 S2 带出一处本设计稿此前没有的发现：**RFC 9113 自身矛盾**。idle 既不是 open
 也不是 half-closed (local)，所以 idle 状态上收到 DATA 同时落在 §5.1（判连接
@@ -469,3 +470,24 @@ S7 的前半给出了走私查询所依赖的「成帧一致」的另一半：`H
 偏离。这一轮也把 12 条「是否发 GOAWAY、发几个、何时关 TCP、要不要重复发
 RST_STREAM」划到范围外（连接关闭与错误上报策略，与第 49、51、237 条同一
 处理），分母因此从 239 降到 227。
+
+S7 的后半（`theories/H2Enc.v`）把这条结论抬到报文层：`emitted_request_accepted`
+证明按发送方条款生成的伪头与字段序列，在最严 profile `mp_strictest` 下被
+接收方原样解析回同一个请求；`hencode_roundtrip` 证明 HPACK 编码器与
+`Hpack.hdecode` 互逆。两条合起来，"两个合规端点不会对报文边界产生分歧"
+在 H2 上帧层与报文层都有了定理，而不只是一句约定。`never_indexed_octet`
+与 `dropping_the_mark_changes_the_block` 说明 never-indexed 标记只影响字节串、
+不影响解出的字段，所以它是 profile 要记的字节层属性而不是语义属性；
+`emit_block_update_first` 把编码器侧与 S4 的 `dts_first` 接上。
+
+这一轮还修了分类脚本 `scripts/rfc-reqs/classify-h2.py` 的一个错误：同一个
+行号在表里出现两次时，后写的那条会静默覆盖先写的，S7a 本来已经定好的六条
+（第 10、12、13、67、73、116 条）因此被旧条目改回了待做。表已重建成"一行
+一条、行号唯一"，并加了生成时的重复行号检查。修掉之后 S7a 的真实比例是
+85% 而不是 PR 里写的 82%。
+
+剩下的 9 条有意近似：第 33 条（§5.1 closed 的第二个 MAY）、第 71 条
+（§6.1 与 §5.1 对 idle 上 DATA 的矛盾）、第 181、183 条（§8.1.1 请求与响应
+两个方向未耦合）、第 211、212 条（§8.3.1 的 scheme 归一化与 `:authority`
+构造，属翻译层）、第 215、216 条（§8.3.1 的伪头 MUST 只在最严档强制）、
+第 222 条（§8.4 被推送响应的缓存存储，留给 `Cache.v`）。
