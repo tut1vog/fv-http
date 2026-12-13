@@ -14,11 +14,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9114 | 31 | 6 | 142 | 0 | 61 | 240 |
+| RFC 9114 | 54 | 9 | 104 | 0 | 73 | 240 |
 | RFC 9204 | 0 | 0 | 44 | 2 | 1 | 47 |
-| 合计 | 31 | 6 | 186 | 2 | 62 | 287 |
+| 合计 | 54 | 9 | 148 | 2 | 74 | 287 |
 
-范围内（不含范围外与实现上限）共 223 条，已形式化 31 条，约 14%。
+范围内（不含范围外与实现上限）共 211 条，已形式化 54 条，约 26%。
 
 ## 按阶段的待做条目
 
@@ -26,12 +26,12 @@
 | --- | --- | --- |
 | H3-S1 | 帧层全集：变长整数、帧布局、长度自洽与截断 | 0 |
 | H3-S2 | 流层：双向流、单向流、控制流与流类型 | 0 |
-| H3-S3 | 报文语义：成帧、字段、伪头与 CONNECT | 44 |
+| H3-S3 | 报文语义：成帧、字段、伪头与 CONNECT | 0 |
 | H3-S4 | SETTINGS、初始化顺序与扩展协商 | 31 |
 | H3-S5 | 取消、拒绝与错误码 | 24 |
 | H3-S6 | 服务器推送 | 30 |
 | H3-S7 | QPACK（RFC 9204）：静态表、动态表、编码器/解码器流与阻塞 | 45 |
-| H3-S8 | 发送方模型与 QPACK 编码器 | 12 |
+| H3-S8 | 发送方模型与 QPACK 编码器 | 18 |
 
 ## 阶段划分
 
@@ -83,22 +83,22 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 18 | 3.3 | MAY | 范围外：连接复用策略 | A client MAY open multiple HTTP/3 connections to the same IP address and UDP port using different transport or TLS configurations but SHOULD avoid creating multiple connections with the same configuration. |
 | 19 | 3.3 | SHOULD | 范围外：连接复用策略 | When either endpoint chooses to close the HTTP/3 connection, the terminating endpoint SHOULD first send a GOAWAY frame (Section 5.2) so that both endpoints can reliably determine whether previously sent frames have been processed and gracefully complete or terminate any necessary remaining tasks. |
 | 20 | 4.1 | MUST | 已形式化 | A client MUST send only a single request on a given stream. |
-| 21 | 4.1 | MUST | 待做（H3-S3） | On a given stream, receipt of multiple requests or receipt of an additional HTTP response following a final HTTP response MUST be treated as malformed. |
+| 21 | 4.1 | MUST | 已形式化 | On a given stream, receipt of multiple requests or receipt of an additional HTTP response following a final HTTP response MUST be treated as malformed. |
 | 22 | 4.1 | MUST | 已形式化 | Receipt of an invalid sequence of frames MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
-| 23 | 4.1 | MAY | 待做（H3-S3） | A server MAY send one or more PUSH_PROMISE frames before, after, or interleaved with the frames of a response message. |
+| 23 | 4.1 | MAY | 生成侧（H3-S8 发送方模型） | A server MAY send one or more PUSH_PROMISE frames before, after, or interleaved with the frames of a response message. |
 | 24 | 4.1 | MUST | 已形式化 | PUSH_PROMISE frames are not permitted on push streams; a pushed response that includes PUSH_PROMISE frames MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
 | 25 | 4.1 | MAY | 生成侧（H3-S8 发送方模型） | Frames of unknown types (Section 9), including reserved frames (Section 7.2.8) MAY be sent on a request or push stream before, after, or interleaved with other frames described in this section. |
 | 26 | 4.1 | MUST NOT | 有意近似（Transfer-Encoding 的禁止由 H2Msg.conn_specific 覆盖，未按 H3 错误码重述） | Transfer codings (see Section 7 of [HTTP/1.1]) are not defined for HTTP/3; the Transfer-Encoding header field MUST NOT be used. |
-| 27 | 4.1 | MAY | 待做（H3-S3） | A response MAY consist of multiple messages when and only when one or more interim responses (1xx; see Section 15.2 of [HTTP]) precede a final response to the same request. |
-| 28 | 4.1 | MUST | 待做（H3-S3） | After sending a request, a client MUST close the stream for sending. |
-| 29 | 4.1 | MUST NOT | 待做（H3-S3） | Unless using the CONNECT method (see Section 4.4), clients MUST NOT make stream closure dependent on receiving a response to their request. |
-| 30 | 4.1 | MUST | 待做（H3-S3） | After sending a final response, the server MUST close the stream for sending. |
-| 31 | 4.1 | SHOULD | 待做（H3-S3） | Because some messages are large or unbounded, endpoints SHOULD begin processing partial HTTP messages once enough of the message has been received to make progress. |
-| 32 | 4.1 | SHOULD | 待做（H3-S3） | If a client-initiated stream terminates without enough of the HTTP message to provide a complete response, the server SHOULD abort its response stream with the error code H3_REQUEST_INCOMPLETE. |
-| 33 | 4.1 | MAY | 待做（H3-S3） | When the server does not need to receive the remainder of the request, it MAY abort reading the request stream, send a complete response, and cleanly close the sending part of the stream. |
-| 34 | 4.1 | SHOULD | 待做（H3-S3） | The error code H3_NO_ERROR SHOULD be used when requesting that the client stop sending on the request stream. |
-| 35 | 4.1 | MUST NOT | 待做（H3-S3） | Clients MUST NOT discard complete responses as a result of having their request terminated abruptly, though clients can always discard responses at their discretion for other reasons. |
-| 36 | 4.1 | SHOULD | 待做（H3-S3） | If the server sends a partial or complete response but does not abort reading the request, clients SHOULD continue sending the content of the request and close the stream normally. |
+| 27 | 4.1 | MAY | 已形式化 | A response MAY consist of multiple messages when and only when one or more interim responses (1xx; see Section 15.2 of [HTTP]) precede a final response to the same request. |
+| 28 | 4.1 | MUST | 生成侧（H3-S8 发送方模型） | After sending a request, a client MUST close the stream for sending. |
+| 29 | 4.1 | MUST NOT | 生成侧（H3-S8 发送方模型） | Unless using the CONNECT method (see Section 4.4), clients MUST NOT make stream closure dependent on receiving a response to their request. |
+| 30 | 4.1 | MUST | 生成侧（H3-S8 发送方模型） | After sending a final response, the server MUST close the stream for sending. |
+| 31 | 4.1 | SHOULD | 范围外：增量处理策略 | Because some messages are large or unbounded, endpoints SHOULD begin processing partial HTTP messages once enough of the message has been received to make progress. |
+| 32 | 4.1 | SHOULD | 范围外：连接关闭与错误上报策略 | If a client-initiated stream terminates without enough of the HTTP message to provide a complete response, the server SHOULD abort its response stream with the error code H3_REQUEST_INCOMPLETE. |
+| 33 | 4.1 | MAY | 范围外：连接关闭与错误上报策略 | When the server does not need to receive the remainder of the request, it MAY abort reading the request stream, send a complete response, and cleanly close the sending part of the stream. |
+| 34 | 4.1 | SHOULD | 范围外：连接关闭与错误上报策略 | The error code H3_NO_ERROR SHOULD be used when requesting that the client stop sending on the request stream. |
+| 35 | 4.1 | MUST NOT | 已形式化 | Clients MUST NOT discard complete responses as a result of having their request terminated abruptly, though clients can always discard responses at their discretion for other reasons. |
+| 36 | 4.1 | SHOULD | 范围外：连接关闭与错误上报策略 | If the server sends a partial or complete response but does not abort reading the request, clients SHOULD continue sending the content of the request and close the stream normally. |
 | 37 | 4.1.1 | MAY | 待做（H3-S5） | Once a request stream has been opened, the request MAY be cancelled by either endpoint. |
 | 38 | 4.1.1 | RECOMMENDED | 待做（H3-S5） | When possible, it is RECOMMENDED that servers send an HTTP response with an appropriate status code rather than cancelling a request it has already begun processing. |
 | 39 | 4.1.1 | SHOULD | 待做（H3-S5） | Implementations SHOULD cancel requests by abruptly terminating any directions of a stream that are still open. |
@@ -111,10 +111,10 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 46 | 4.1.1 | MAY | 待做（H3-S5） | If a stream is cancelled after receiving a complete response, the client MAY ignore the cancellation and use the response. |
 | 47 | 4.1.1 | SHOULD NOT | 待做（H3-S5） | However, if a stream is cancelled after receiving a partial response, the response SHOULD NOT be used. |
 | 48 | 4.1.1 | SHOULD NOT | 待做（H3-S5） | Only idempotent actions such as GET, PUT, or DELETE can be safely retried; a client SHOULD NOT automatically retry a request with a non-idempotent method unless it has some means to know that the request semantics are idempotent independent of the method or some means to detect that the original request was never applied. |
-| 49 | 4.1.2 | MUST NOT | 待做（H3-S3） | Intermediaries that process HTTP requests or responses (i.e., any intermediary not acting as a tunnel) MUST NOT forward a malformed request or response. |
-| 50 | 4.1.2 | MUST | 待做（H3-S3） | Malformed requests or responses that are detected MUST be treated as a stream error of type H3_MESSAGE_ERROR. |
-| 51 | 4.1.2 | MAY | 待做（H3-S3） | For malformed requests, a server MAY send an HTTP response indicating the error prior to closing or resetting the stream. |
-| 52 | 4.1.2 | MUST NOT | 待做（H3-S3） | Clients MUST NOT accept a malformed response. |
+| 49 | 4.1.2 | MUST NOT | 已形式化 | Intermediaries that process HTTP requests or responses (i.e., any intermediary not acting as a tunnel) MUST NOT forward a malformed request or response. |
+| 50 | 4.1.2 | MUST | 已形式化 | Malformed requests or responses that are detected MUST be treated as a stream error of type H3_MESSAGE_ERROR. |
+| 51 | 4.1.2 | MAY | 生成侧（H3-S8 发送方模型） | For malformed requests, a server MAY send an HTTP response indicating the error prior to closing or resetting the stream. |
+| 52 | 4.1.2 | MUST NOT | 已形式化 | Clients MUST NOT accept a malformed response. |
 | 53 | 4.2 | MUST | 已形式化 | Characters in field names MUST be converted to lowercase prior to their encoding. |
 | 54 | 4.2 | MUST | 已形式化 | A request or response containing uppercase characters in field names MUST be treated as malformed. |
 | 55 | 4.2 | MUST NOT | 已形式化 | An endpoint MUST NOT generate an HTTP/3 field section containing connection-specific fields; any message containing connection-specific fields MUST be treated as malformed. |
@@ -124,32 +124,32 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 59 | 4.2.1 | MUST | 已形式化 | If a decompressed field section contains multiple cookie field lines, these MUST be concatenated into a single byte string using the two-byte delimiter of ; (ASCII 0x3b, 0x20) before being passed into a context other than HTTP/2 or HTTP/3, such as an HTTP/1.1 connection, or a generic HTTP server application. |
 | 60 | 4.2.2 | MAY | 待做（H3-S4） | An HTTP/3 implementation MAY impose a limit on the maximum size of the message header it will accept on an individual HTTP message. |
 | 61 | 4.2.2 | SHOULD NOT | 待做（H3-S4） | An implementation that has received this parameter SHOULD NOT send an HTTP message header that exceeds the indicated size, as the peer will likely refuse to process it. |
-| 62 | 4.3 | MUST NOT | 待做（H3-S3） | Endpoints MUST NOT generate pseudo-header fields other than those defined in this document. |
-| 63 | 4.3 | MUST NOT | 待做（H3-S3） | Pseudo-header fields defined for requests MUST NOT appear in responses; pseudo-header fields defined for responses MUST NOT appear in requests. |
-| 64 | 4.3 | MUST NOT | 待做（H3-S3） | Pseudo-header fields MUST NOT appear in trailer sections. |
-| 65 | 4.3 | MUST | 待做（H3-S3） | Endpoints MUST treat a request or response that contains undefined or invalid pseudo-header fields as malformed. |
-| 66 | 4.3 | MUST | 待做（H3-S3） | All pseudo-header fields MUST appear in the header section before regular header fields. |
-| 67 | 4.3 | MUST | 待做（H3-S3） | Any request or response that contains a pseudo-header field that appears in a header section after a regular header field MUST be treated as malformed. |
-| 68 | 4.3.1 | MUST NOT | 待做（H3-S3） | The authority MUST NOT include the deprecated userinfo subcomponent for URIs of scheme "http" or "https". |
-| 69 | 4.3.1 | MUST | 待做（H3-S3） | To ensure that the HTTP/1.1 request line can be reproduced accurately, this pseudo-header field MUST be omitted when translating from an HTTP/1.1 request that has a request target in a method-specific form; see Section 7.1 of [HTTP]. |
-| 70 | 4.3.1 | SHOULD | 待做（H3-S3） | Clients that generate HTTP/3 requests directly SHOULD use the :authority pseudo-header field instead of the Host header field. |
-| 71 | 4.3.1 | MUST | 待做（H3-S3） | An intermediary that converts an HTTP/3 request to HTTP/1.1 MUST create a Host field if one is not present in a request by copying the value of the :authority pseudo-header field. |
-| 72 | 4.3.1 | MUST NOT | 待做（H3-S3） | This pseudo-header field MUST NOT be empty for "http" or "https" URIs; "http" or "https" URIs that do not contain a path component MUST include a value of / (ASCII 0x2f). |
-| 73 | 4.3.1 | MUST | 待做（H3-S3） | All HTTP/3 requests MUST include exactly one value for the :method, :scheme, and :path pseudo-header fields, unless the request is a CONNECT request; see Section 4.4. |
-| 74 | 4.3.1 | MUST | 待做（H3-S3） | If the :scheme pseudo-header field identifies a scheme that has a mandatory authority component (including "http" and "https"), the request MUST contain either an :authority pseudo-header field or a Host header field. |
-| 75 | 4.3.1 | MUST NOT | 待做（H3-S3） | If these fields are present, they MUST NOT be empty. |
-| 76 | 4.3.1 | MUST | 待做（H3-S3） | If both fields are present, they MUST contain the same value. |
-| 77 | 4.3.1 | MUST NOT | 待做（H3-S3） | If the scheme does not have a mandatory authority component and none is provided in the request target, the request MUST NOT contain the :authority pseudo-header or Host header fields. |
-| 78 | 4.3.2 | MUST | 待做（H3-S3） | This pseudo-header field MUST be included in all responses; otherwise, the response is malformed (see Section 4.1.2). |
-| 79 | 4.4 | MUST | 待做（H3-S3） | A CONNECT request MUST be constructed as follows: |
-| 80 | 4.4 | MAY | 待做（H3-S3） | Extension frames MAY be used if specifically permitted by the definition of the extension. |
-| 81 | 4.4 | MUST | 待做（H3-S3） | Receipt of any other known frame type MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
-| 82 | 4.4 | SHOULD NOT | 待做（H3-S3） | TCP connections that remain half closed in a single direction are not invalid, but are often handled poorly by servers, so clients SHOULD NOT close a stream for sending while they still expect to receive data from the target of the CONNECT. |
-| 83 | 4.4 | MUST | 待做（H3-S3） | Correspondingly, if a proxy detects an error with the stream or the QUIC connection, it MUST close the TCP connection. |
-| 84 | 4.4 | MUST | 待做（H3-S3） | If the proxy detects that the client has reset the stream or aborted reading from the stream, it MUST close the TCP connection. |
-| 85 | 4.4 | SHOULD | 待做（H3-S3） | If the stream is reset or reading is aborted by the client, a proxy SHOULD perform the same operation on the other direction in order to ensure that both directions of the stream are cancelled. |
-| 86 | 4.4 | SHOULD | 待做（H3-S3） | In all these cases, if the underlying TCP implementation permits it, the proxy SHOULD send a TCP segment with the RST bit set. |
-| 87 | 4.4 | SHOULD | 待做（H3-S3） | Since CONNECT creates a tunnel to an arbitrary server, proxies that support CONNECT SHOULD restrict its use to a set of known ports or a list of safe request targets; see Section 9.3.6 of [HTTP] for more details. |
+| 62 | 4.3 | MUST NOT | 已形式化 | Endpoints MUST NOT generate pseudo-header fields other than those defined in this document. |
+| 63 | 4.3 | MUST NOT | 已形式化 | Pseudo-header fields defined for requests MUST NOT appear in responses; pseudo-header fields defined for responses MUST NOT appear in requests. |
+| 64 | 4.3 | MUST NOT | 已形式化 | Pseudo-header fields MUST NOT appear in trailer sections. |
+| 65 | 4.3 | MUST | 已形式化 | Endpoints MUST treat a request or response that contains undefined or invalid pseudo-header fields as malformed. |
+| 66 | 4.3 | MUST | 已形式化 | All pseudo-header fields MUST appear in the header section before regular header fields. |
+| 67 | 4.3 | MUST | 已形式化 | Any request or response that contains a pseudo-header field that appears in a header section after a regular header field MUST be treated as malformed. |
+| 68 | 4.3.1 | MUST NOT | 已形式化 | The authority MUST NOT include the deprecated userinfo subcomponent for URIs of scheme "http" or "https". |
+| 69 | 4.3.1 | MUST | 有意近似（翻译层：HTTP/1.1 侧的构造动作，模型只给出接收方的判定） | To ensure that the HTTP/1.1 request line can be reproduced accurately, this pseudo-header field MUST be omitted when translating from an HTTP/1.1 request that has a request target in a method-specific form; see Section 7.1 of [HTTP]. |
+| 70 | 4.3.1 | SHOULD | 生成侧（H3-S8 发送方模型） | Clients that generate HTTP/3 requests directly SHOULD use the :authority pseudo-header field instead of the Host header field. |
+| 71 | 4.3.1 | MUST | 有意近似（翻译层：HTTP/1.1 侧的构造动作，模型只给出接收方的判定） | An intermediary that converts an HTTP/3 request to HTTP/1.1 MUST create a Host field if one is not present in a request by copying the value of the :authority pseudo-header field. |
+| 72 | 4.3.1 | MUST NOT | 已形式化 | This pseudo-header field MUST NOT be empty for "http" or "https" URIs; "http" or "https" URIs that do not contain a path component MUST include a value of / (ASCII 0x2f). |
+| 73 | 4.3.1 | MUST | 已形式化 | All HTTP/3 requests MUST include exactly one value for the :method, :scheme, and :path pseudo-header fields, unless the request is a CONNECT request; see Section 4.4. |
+| 74 | 4.3.1 | MUST | 已形式化 | If the :scheme pseudo-header field identifies a scheme that has a mandatory authority component (including "http" and "https"), the request MUST contain either an :authority pseudo-header field or a Host header field. |
+| 75 | 4.3.1 | MUST NOT | 已形式化 | If these fields are present, they MUST NOT be empty. |
+| 76 | 4.3.1 | MUST | 已形式化 | If both fields are present, they MUST contain the same value. |
+| 77 | 4.3.1 | MUST NOT | 有意近似（无强制 authority 的 scheme 下，模型无法判断请求目标里是否本来就没有 authority） | If the scheme does not have a mandatory authority component and none is provided in the request target, the request MUST NOT contain the :authority pseudo-header or Host header fields. |
+| 78 | 4.3.2 | MUST | 已形式化 | This pseudo-header field MUST be included in all responses; otherwise, the response is malformed (see Section 4.1.2). |
+| 79 | 4.4 | MUST | 已形式化 | A CONNECT request MUST be constructed as follows: |
+| 80 | 4.4 | MAY | 范围外：扩展协商属于部署与扩展文档 | Extension frames MAY be used if specifically permitted by the definition of the extension. |
+| 81 | 4.4 | MUST | 已形式化 | Receipt of any other known frame type MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
+| 82 | 4.4 | SHOULD NOT | 范围外：CONNECT 隧道与 TCP 侧行为 | TCP connections that remain half closed in a single direction are not invalid, but are often handled poorly by servers, so clients SHOULD NOT close a stream for sending while they still expect to receive data from the target of the CONNECT. |
+| 83 | 4.4 | MUST | 范围外：CONNECT 隧道与 TCP 侧行为 | Correspondingly, if a proxy detects an error with the stream or the QUIC connection, it MUST close the TCP connection. |
+| 84 | 4.4 | MUST | 范围外：CONNECT 隧道与 TCP 侧行为 | If the proxy detects that the client has reset the stream or aborted reading from the stream, it MUST close the TCP connection. |
+| 85 | 4.4 | SHOULD | 范围外：CONNECT 隧道与 TCP 侧行为 | If the stream is reset or reading is aborted by the client, a proxy SHOULD perform the same operation on the other direction in order to ensure that both directions of the stream are cancelled. |
+| 86 | 4.4 | SHOULD | 范围外：CONNECT 隧道与 TCP 侧行为 | In all these cases, if the underlying TCP implementation permits it, the proxy SHOULD send a TCP segment with the RST bit set. |
+| 87 | 4.4 | SHOULD | 范围外：资源限制与运维策略 | Since CONNECT creates a tunnel to an arbitrary server, proxies that support CONNECT SHOULD restrict its use to a set of known ports or a list of safe request targets; see Section 9.3.6 of [HTTP] for more details. |
 | 88 | 4.6 | SHOULD | 待做（H3-S6） | A server SHOULD use push IDs sequentially, beginning from zero. |
 | 89 | 4.6 | MUST | 待做（H3-S6） | A client MUST treat receipt of a push stream as a connection error of type H3_ID_ERROR when no MAX_PUSH_ID frame has been sent or when the stream references a push ID that is greater than the maximum push ID. |
 | 90 | 4.6 | MUST | 待做（H3-S6） | When the same push ID is promised on multiple request streams, the decompressed request field sections MUST contain the same fields in the same order, and both the name and the value in each field MUST be identical. |
@@ -275,8 +275,8 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 210 | 9 | SHOULD | 待做（H3-S4） | However, where a known frame type is required to be in a specific location, such as the SETTINGS frame as the first frame of the control stream (see Section 6.2.1), an unknown frame type does not satisfy that requirement and SHOULD be treated as an error. |
 | 211 | 9 | MUST | 待做（H3-S4） | Extensions that could change the semantics of existing protocol components MUST be negotiated before being used. |
 | 212 | 9 | MUST | 待做（H3-S4） | If a setting is used for extension negotiation, the default value MUST be defined in such a fashion that the extension is disabled if the setting is omitted. |
-| 213 | 10.3 | MUST | 待做（H3-S3） | Requests or responses containing invalid field names MUST be treated as malformed. |
-| 214 | 10.3 | MUST | 待做（H3-S3） | Any request or response that contains a character not permitted in a field value MUST be treated as malformed. |
+| 213 | 10.3 | MUST | 已形式化 | Requests or responses containing invalid field names MUST be treated as malformed. |
+| 214 | 10.3 | MUST | 已形式化 | Any request or response that contains a character not permitted in a field value MUST be treated as malformed. |
 | 215 | 10.4 | MUST | 待做（H3-S6） | Where multiple tenants share space on the same server, that server MUST ensure that tenants are not able to push representations of resources that they do not have authority over. |
 | 216 | 10.5 | SHOULD | 范围外：资源限制与运维策略 | A client that accepts server push SHOULD limit the number of push IDs it issues at a time. |
 | 217 | 10.5 | SHOULD | 范围外：资源限制与运维策略 | Implementations SHOULD track the use of these features and set limits on their use. |

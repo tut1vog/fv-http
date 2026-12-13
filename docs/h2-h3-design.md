@@ -550,3 +550,27 @@ connection error of any kind」，于是 `crun_profile_free` 可以证明这个�
 §6.1、§6.2 里关于 QUIC 传输参数的几条（至少允许三条单向流、每条至少
 1024 字节信用、至少 100 条请求流）划到范围外，归在「QUIC 传输参数与资源
 配额」：本开发信任 QUIC，而且这些条款既不改变接受集也不移动边界。
+
+H3-S3（`theories/H3Msg.v`）补报文语义，大部分是直接复用 HTTP/2 的报文层：
+投影、字段检查、伪头检查来自 `H2Msg`，响应方向与 CONNECT 来自 `H2Resp`。
+这正是 `H3Wire.mp_h3_conforming` 当初的用处——HTTP/3 是 HTTP/2 报文层去掉
+自由度的版本，所以 HTTP/2 profile 格的最严那一端就是 HTTP/3 的读法。
+
+真正属于 HTTP/3 自己的有三件，其中第一件是本开发找到的**第三处跨版本
+不对称**：Host 与 `:authority` 的一致性，RFC 9113 §8.3.1 说的是
+「A server SHOULD treat a request as malformed」，RFC 9114 §4.3.1 说的是
+「If both fields are present, they MUST contain the same value」。所以
+HTTP/3 的合规 profile 必须打开 `mp_host_check`，而 RFC 9113 把它留给实现。
+`h3_strictly_stronger_at_host` 给出见证 profile，
+`disagreeing_host_accepted_without_the_check` 给出具体报文：同一个
+Host 与 `:authority` 不一致的请求，在 RFC 9113 最严档下仍被接受。
+前两处不对称记在 §6.1 与 §6.4，这一处补上后，三处都落在「实现共用一个
+校验器」这个事实上——所以它们都是 profile 要记的东西。
+
+另外两件是 §4.3.1 要求有强制 authority 成分的 scheme 必须带 authority
+（任一来源），以及错误码：报文层的一切畸形都是**流**错误
+H3_MESSAGE_ERROR（§4.1.2），而 CONNECT 流上的帧规则是**连接**错误
+H3_FRAME_UNEXPECTED（§4.4）。`h3_malformed_is_stream_error` 与
+`h3_malformed_never_connection_error` 把这件事证清楚：和帧层、流层
+每条判定都杀连接不同，报文层拿不出连接错误，所以一个畸形报文不能被
+用来拖垮承载着其他请求的连接。

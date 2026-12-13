@@ -1,0 +1,552 @@
+(** * HTTP/3 message semantics (H3-S3)
+
+    Stage H3-S3 of [docs/h3-requirements.md]: RFC 9114 §4.1, §4.1.2, §4.2,
+    §4.3, §4.3.1, §4.3.2, §4.4 and §10.3.  Most of it is the HTTP/2
+    message layer verbatim -- the projection, the field checks and the
+    pseudo-header checks of [H2Msg], the response direction and CONNECT
+    of [H2Resp] -- because that is exactly what
+    [H3Wire.mp_h3_conforming] was for: HTTP/3 is HTTP/2's message layer
+    with less freedom, so the strict end of the HTTP/2 profile lattice is
+    the HTTP/3 reading.
+
+    Three things are genuinely HTTP/3's own and are added here:
+
+    - the Host / [:authority] agreement, which RFC 9113 §8.3.1 states as
+      a SHOULD and RFC 9114 §4.3.1 as a MUST ("If both fields are
+      present, they MUST contain the same value").  So an HTTP/3
+      conforming profile must have [mp_host_check] set, which RFC 9113
+      leaves free: [h3_strictly_stronger_at_host].  This is a third
+      cross-version asymmetry, after the two [H3Wire] records.
+    - §4.3.1's requirement that a scheme with a mandatory authority
+      component come with an authority, from either source.
+    - the error codes: everything malformed is a *stream* error of type
+      H3_MESSAGE_ERROR (§4.1.2), and the CONNECT stream's frame rule is a
+      *connection* error of type H3_FRAME_UNEXPECTED (§4.4). *)
+
+From Stdlib Require Import List Bool Arith Lia.
+From FvHttp Require Import Bytes Spec Downgrade H2Wire H2Frame H2Msg H2Resp H3Wire
+                           H3Frame.
+Import ListNotations.
+
+(** ** Conforming profiles
+
+    [H3Wire.mp_h3_conforming] pins the two validation points and the
+    pseudo-header level.  RFC 9114 §4.3.1 pins one more. *)
+Definition h3_mp_ok (p : mprofile) : bool :=
+  mp_h3_conforming p && mp_host_check p.
+
+Theorem h3_mp_ok_forces_host_check p :
+  h3_mp_ok p = true -> mp_host_check p = true.
+Proof.
+  unfold h3_mp_ok. intros H. apply andb_prop in H. apply H.
+Qed.
+
+Theorem h3_mp_ok_is_h3_conforming p :
+  h3_mp_ok p = true -> mp_h3_conforming p = true.
+Proof.
+  unfold h3_mp_ok. intros H. apply andb_prop in H. apply H.
+Qed.
+
+(** The Host check is the asymmetry: a profile may be strict about names,
+    values and pseudo-header syntax -- so RFC 9113 conforming at its
+    strictest -- and still not treat a disagreeing Host as malformed,
+    which RFC 9114 forbids. *)
+Theorem h3_strictly_stronger_at_host :
+  exists p, mp_h3_conforming p = true /\ h3_mp_ok p = false.
+Proof.
+  exists (mkMProfile VFull VFull PlSyntax false). split; reflexivity.
+Qed.
+
+(** ** Schemes with a mandatory authority component (§4.3.1) *)
+Definition http_scheme : bytes := [x68; x74; x74; x70].
+Definition https_scheme : bytes := [x68; x74; x74; x70; x73].
+
+Definition mandatory_authority (s : bytes) : bool :=
+  bytes_eqb s http_scheme || bytes_eqb s https_scheme.
+
+Definition host_fields (fs : list field) : list field :=
+  filter (fun f => bytes_eqb (fst f) host_name) fs.
+
+Definition authority_present (q : h2req) : bool :=
+  match q_authority q with
+  | Some _ => true
+  | None => negb (Nat.eqb (length (host_fields (q_fields q))) 0)
+  end.
+
+(** §4.3.1: "If these fields are present, they MUST NOT be empty." *)
+Definition nonempty_authority (q : h2req) : bool :=
+  (match q_authority q with
+   | None => true
+   | Some a => negb (Nat.eqb (length a) 0)
+   end)
+  && forallb (fun f => negb (Nat.eqb (length (snd f)) 0))
+             (host_fields (q_fields q)).
+
+Definition h3_authority_ok (q : h2req) : bool :=
+  (negb (mandatory_authority (q_scheme q)) || authority_present q)
+  && nonempty_authority q.
+
+(** ** The HTTP/3 message layer
+
+    [H2Msg.accept] already enforces the projection, the field checks, the
+    content-length consistency and -- when [mp_host_check] is set -- the
+    Host agreement.  HTTP/3 adds [h3_authority_ok]. *)
+Definition h3_accept (p : mprofile) (fs : list field) (data : list bytes)
+                     (tr : list field) : option h2req :=
+  match accept p fs data tr with
+  | None => None
+  | Some q => if h3_authority_ok q then Some q else None
+  end.
+
+(** HTTP/3 accepts a subset of what HTTP/2 accepts, and when it accepts,
+    it produces the same request: the added clauses only reject. *)
+Theorem h3_accept_refines_h2 p fs data tr q :
+  h3_accept p fs data tr = Some q -> accept p fs data tr = Some q.
+Proof.
+  unfold h3_accept. destruct (accept p fs data tr) as [q'|] eqn:A; [|discriminate].
+  destruct (h3_authority_ok q'); [intros H; exact H|discriminate].
+Qed.
+
+Theorem h3_accept_profile_free p1 p2 fs data tr q1 q2 :
+  h3_accept p1 fs data tr = Some q1 ->
+  h3_accept p2 fs data tr = Some q2 ->
+  q1 = q2.
+Proof.
+  intros H1 H2.
+  apply h3_accept_refines_h2 in H1. apply h3_accept_refines_h2 in H2.
+  exact (accept_profile_free _ _ _ _ _ _ _ H1 H2).
+Qed.
+
+(** ** Malformed is a stream error (§4.1.2)
+
+    "Malformed requests or responses that are detected MUST be treated as
+    a stream error of type H3_MESSAGE_ERROR."  Unlike the frame and
+    stream layers, where every verdict kills the connection, nothing at
+    the message layer does -- so a malformed message cannot be used to
+    take down a connection carrying other requests. *)
+Inductive h3msgv := MvAccept (q : h2req) | MvMalformed.
+
+Definition h3_msg_verdict (p : mprofile) (fs : list field) (data : list bytes)
+                          (tr : list field) : h3msgv :=
+  match h3_accept p fs data tr with
+  | Some q => MvAccept q
+  | None => MvMalformed
+  end.
+
+Definition msg_err (v : h3msgv) : option h3err :=
+  match v with
+  | MvAccept _ => None
+  | MvMalformed => Some H3_MESSAGE_ERROR
+  end.
+
+Definition stream_error (e : h3err) : bool :=
+  match e with H3_MESSAGE_ERROR => true | _ => false end.
+
+Theorem h3_malformed_is_stream_error p fs data tr e :
+  msg_err (h3_msg_verdict p fs data tr) = Some e -> stream_error e = true.
+Proof.
+  unfold msg_err, h3_msg_verdict. destruct (h3_accept p fs data tr);
+    [discriminate|intros H; injection H as <-; reflexivity].
+Qed.
+
+Theorem h3_malformed_never_connection_error p fs data tr :
+  msg_err (h3_msg_verdict p fs data tr) <> Some H3_FRAME_UNEXPECTED
+  /\ msg_err (h3_msg_verdict p fs data tr) <> Some H3_CLOSED_CRITICAL_STREAM.
+Proof.
+  unfold msg_err, h3_msg_verdict. destruct (h3_accept p fs data tr);
+    split; discriminate.
+Qed.
+
+(** An intermediary cannot forward what it did not accept (§4.1.2), and a
+    client cannot accept a malformed response: both are the statement
+    that the layer yields no message at all in that case. *)
+Theorem malformed_yields_no_message p fs data tr :
+  h3_msg_verdict p fs data tr = MvMalformed -> h3_accept p fs data tr = None.
+Proof.
+  unfold h3_msg_verdict. destruct (h3_accept p fs data tr);
+    [discriminate|intros _; reflexivity].
+Qed.
+
+(** ** Pseudo-header fields (§4.3) *)
+
+(** §4.3: "Endpoints MUST NOT generate pseudo-header fields other than
+    those defined in this document", and §4.3's "undefined or invalid
+    pseudo-header fields" are malformed.  A request direction knows four
+    names; anything else with a leading colon is rejected whatever its
+    position. *)
+Theorem undefined_pseudo_is_malformed n v fs data tr :
+  is_pseudo n = true -> pkind_of n = None ->
+  project ((n, v) :: fs) data tr = None.
+Proof.
+  intros P K. unfold project.
+  destruct (existsb (fun f => is_pseudo (fst f)) tr); [reflexivity|].
+  cbn [split_pseudo]. rewrite P, K. reflexivity.
+Qed.
+
+(** §4.3: "Pseudo-header fields defined for requests MUST NOT appear in
+    responses; pseudo-header fields defined for responses MUST NOT appear
+    in requests."  [:status] in the request direction is one of those
+    undefined names. *)
+Theorem status_in_request_is_malformed v fs data tr :
+  project ((status_name, v) :: fs) data tr = None.
+Proof.
+  apply undefined_pseudo_is_malformed; reflexivity.
+Qed.
+
+(** §4.3: "Pseudo-header fields MUST NOT appear in trailer sections." *)
+Theorem pseudo_in_trailers_is_malformed fs data tr :
+  existsb (fun f => is_pseudo (fst f)) tr = true ->
+  project fs data tr = None.
+Proof. intros H. unfold project. rewrite H. reflexivity. Qed.
+
+(** §4.3: "All pseudo-header fields MUST appear in the header section
+    before regular header fields", and one after a regular field is
+    malformed. *)
+Theorem pseudo_after_regular_is_malformed n v m w fs data tr :
+  is_pseudo n = false -> is_pseudo m = true ->
+  project ((n, v) :: (m, w) :: fs) data tr = None.
+Proof.
+  intros Pn Pm. unfold project.
+  destruct (existsb (fun f => is_pseudo (fst f)) tr); [reflexivity|].
+  cbn [split_pseudo]. rewrite Pn, Pm. reflexivity.
+Qed.
+
+(** §4.3.1: "All HTTP/3 requests MUST include exactly one value for the
+    :method, :scheme, and :path pseudo-header fields" -- a missing one is
+    malformed, and a repeated one is too, because [ps_add] refuses it. *)
+Theorem missing_pseudo_is_malformed fs data tr :
+  (match split_pseudo false ps_empty fs with
+   | None => True
+   | Some (ps, _) => ps_method ps = None \/ ps_scheme ps = None
+                     \/ ps_path ps = None
+   end) ->
+  existsb (fun f => is_pseudo (fst f)) tr = false ->
+  project fs data tr = None.
+Proof.
+  intros H T. unfold project. rewrite T.
+  destruct (split_pseudo false ps_empty fs) as [[ps regular]|] eqn:S;
+    [|reflexivity].
+  destruct (ps_method ps) eqn:M; destruct (ps_scheme ps) eqn:Sc;
+    destruct (ps_path ps) eqn:Pa; try reflexivity;
+    destruct H as [H|[H|H]]; congruence.
+Qed.
+
+Theorem repeated_pseudo_is_malformed k v w p :
+  ps_add k v p = None \/ (exists p', ps_add k v p = Some p'
+                                     /\ ps_add k w p' = None).
+Proof.
+  destruct k, p as [m s a q].
+  - destruct m; [left; reflexivity|].
+    right. exists (mkPseudos (Some v) s a q). split; reflexivity.
+  - destruct s; [left; reflexivity|].
+    right. exists (mkPseudos m (Some v) a q). split; reflexivity.
+  - destruct a; [left; reflexivity|].
+    right. exists (mkPseudos m s (Some v) q). split; reflexivity.
+  - destruct q; [left; reflexivity|].
+    right. exists (mkPseudos m s a (Some v)). split; reflexivity.
+Qed.
+
+(** §4.3.1: ":path MUST NOT be empty", and §4.3.1's authority "MUST NOT
+    include the deprecated userinfo subcomponent".  Both are the
+    [PlSyntax] level, which every HTTP/3 conforming profile has. *)
+Theorem empty_path_is_malformed p fs data tr q :
+  mp_h3_conforming p = true -> project fs data tr = Some q ->
+  q_path q = [] -> accept p fs data tr = None.
+Proof.
+  intros C PR E. unfold mp_h3_conforming in C.
+  destruct (mp_name p), (mp_value p), (mp_pseudo p) eqn:L; try discriminate.
+  unfold accept. rewrite PR. unfold guards. rewrite L.
+  unfold pseudo_checks. cbn [pseudo_value_ok]. rewrite E.
+  unfold path_syntax. cbn [andb].
+  rewrite andb_false_r, andb_false_l, andb_false_r. reflexivity.
+Qed.
+
+Lemma authority_syntax_userinfo a : In x40 a -> authority_syntax a = false.
+Proof.
+  unfold authority_syntax. induction a as [|b a' IH]; [inversion 1|].
+  intros U. cbn [forallb]. destruct U as [E|U'].
+  - subst b. rewrite (proj2 (byte_eqb_eq x40 x40) eq_refl).
+    cbn [negb andb]. rewrite andb_false_r. reflexivity.
+  - rewrite (IH U'), andb_false_r. reflexivity.
+Qed.
+
+Theorem userinfo_in_authority_is_malformed p fs data tr q a :
+  mp_h3_conforming p = true -> project fs data tr = Some q ->
+  q_authority q = Some a -> In x40 a -> accept p fs data tr = None.
+Proof.
+  intros C PR A U. unfold mp_h3_conforming in C.
+  destruct (mp_name p), (mp_value p), (mp_pseudo p) eqn:L; try discriminate.
+  unfold accept. rewrite PR. unfold guards. rewrite L.
+  unfold pseudo_checks. rewrite A. cbn [pseudo_value_ok].
+  rewrite (authority_syntax_userinfo a U), andb_false_r, andb_false_r.
+  reflexivity.
+Qed.
+
+(** ** The authority requirement (§4.3.1) *)
+Theorem authority_required_for_http p fs data tr q :
+  h3_accept p fs data tr = Some q ->
+  mandatory_authority (q_scheme q) = true ->
+  authority_present q = true.
+Proof.
+  unfold h3_accept. destruct (accept p fs data tr) as [q'|]; [|discriminate].
+  destruct (h3_authority_ok q') eqn:H; [|discriminate].
+  intros E. injection E as <-. intros M.
+  unfold h3_authority_ok in H. apply andb_prop in H as [H _].
+  rewrite M in H. cbn [negb orb] in H. exact H.
+Qed.
+
+Theorem missing_authority_for_http_is_malformed p fs data tr q :
+  accept p fs data tr = Some q ->
+  mandatory_authority (q_scheme q) = true ->
+  authority_present q = false ->
+  h3_accept p fs data tr = None.
+Proof.
+  intros A M P. unfold h3_accept. rewrite A.
+  unfold h3_authority_ok. rewrite M, P. cbn [negb orb andb]. reflexivity.
+Qed.
+
+Theorem empty_authority_is_malformed p fs data tr q :
+  accept p fs data tr = Some q -> q_authority q = Some [] ->
+  h3_accept p fs data tr = None.
+Proof.
+  intros A E. unfold h3_accept. rewrite A.
+  unfold h3_authority_ok, nonempty_authority. rewrite E.
+  cbn [length Nat.eqb negb andb]. rewrite andb_false_r. reflexivity.
+Qed.
+
+(** §4.3.1's Host agreement is the HTTP/2 check, now mandatory. *)
+Theorem host_must_match_authority p fs data tr q :
+  h3_mp_ok p = true -> accept p fs data tr = Some q ->
+  host_agrees (q_authority q) (q_fields q) = true.
+Proof.
+  intros C A. apply h3_mp_ok_forces_host_check in C.
+  unfold accept in A. destruct (project fs data tr) as [q'|]; [|discriminate].
+  destruct (guards p q' data) eqn:G; [|discriminate].
+  injection A as <-. unfold guards in G.
+  apply andb_prop in G as [_ G]. rewrite C in G. cbn [negb orb] in G. exact G.
+Qed.
+
+(** ** The response direction (§4.3.2, §4.1) *)
+
+(** §4.3.2: ":status MUST be included in all responses; otherwise, the
+    response is malformed." *)
+Theorem response_needs_status p fs data tr :
+  split_status false None fs = None -> accept_resp p fs data tr = None.
+Proof.
+  intros S. unfold accept_resp, project_resp. rewrite S.
+  destruct (existsb (fun f => is_pseudo (fst f)) tr); reflexivity.
+Qed.
+
+(** §4.1: "A response MAY consist of multiple messages when and only when
+    one or more interim responses (1xx) precede a final response" --
+    unboundedly many, and nothing after the final one. *)
+Theorem h3_interim_chain_unbounded n :
+  interim_chain n RStart = Some RInterim \/ n = 0.
+Proof.
+  destruct n as [|n']; [right; reflexivity|left].
+  cbn [interim_chain]. unfold resp_headers.
+  cbn [Nat.leb andb]. apply interim_chain_fix.
+Qed.
+
+Theorem h3_nothing_after_final c : resp_headers RFinal false c = None.
+Proof. apply headers_after_final_is_malformed. Qed.
+
+(** §4.1: "On a given stream, receipt of multiple requests ... MUST be
+    treated as malformed."  On the HTTP/3 side the stronger structural
+    fact holds: a stream yields at most one request at all
+    ([H3Wire.h3_at_most_one_request]), so a second one is not merely
+    malformed, it cannot be expressed. *)
+Theorem h3_one_request_per_stream reject ended x :
+  length (h3_requests reject ended x) <= 1.
+Proof. apply h3_at_most_one_request. Qed.
+
+(** §4.1: "Clients MUST NOT discard complete responses as a result of
+    having their request terminated abruptly." *)
+Theorem h3_reset_keeps_complete_response l :
+  rr_stage (rrun_of l) = RDone ->
+  rrun_of (l ++ [EvRst NO_ERROR]) = rrun_of l.
+Proof. apply rst_no_error_keeps_response. Qed.
+
+(** The same for a final response whose trailers have not arrived, which
+    is the case §4.1 is actually about. *)
+Theorem h3_reset_keeps_final_response l :
+  rr_stage (rrun_of l) = RFinal ->
+  rrun_of (l ++ [EvRst NO_ERROR]) = rrun_of l.
+Proof. apply rst_no_error_keeps_final. Qed.
+
+(** ** CONNECT (§4.4)
+
+    "A CONNECT request MUST be constructed as follows": no :scheme, no
+    :path, an :authority that is the host and port.  Receipt of any other
+    known frame type on a CONNECT stream is a *connection* error of type
+    H3_FRAME_UNEXPECTED -- the one place where this stage leaves the
+    message layer and raises a connection error. *)
+Definition h3_connect_frame_verdict (ty : nat) : option h3err :=
+  if Nat.eqb ty FT_DATA then None
+  else if h3_known_type ty then Some H3_FRAME_UNEXPECTED
+  else None.                     (** unknown types are ignored (§9) *)
+
+Theorem connect_allows_only_data ty :
+  h3_known_type ty = true -> Nat.eqb ty FT_DATA = false ->
+  h3_connect_frame_verdict ty = Some H3_FRAME_UNEXPECTED.
+Proof.
+  intros K D. unfold h3_connect_frame_verdict. rewrite D, K. reflexivity.
+Qed.
+
+Theorem connect_data_ok : h3_connect_frame_verdict FT_DATA = None.
+Proof. reflexivity. Qed.
+
+Theorem connect_ignores_unknown_frames ty :
+  h3_known_type ty = false -> h3_connect_frame_verdict ty = None.
+Proof.
+  intros K. unfold h3_connect_frame_verdict, h3_known_type in *.
+  destruct (Nat.eqb ty FT_DATA) eqn:D; [reflexivity|].
+  unfold h3_known_type. rewrite K. reflexivity.
+Qed.
+
+(** A CONNECT request carries no :scheme and no :path (§4.4), which is
+    the HTTP/2 projection already proved. *)
+Theorem h3_connect_rejects_scheme v fs :
+  project_connect ((pname PkMethod, connect_method)
+                     :: (pname PkScheme, v) :: fs) = None.
+Proof. apply connect_rejects_scheme. Qed.
+
+Theorem h3_connect_rejects_path v fs :
+  project_connect ((pname PkMethod, connect_method)
+                     :: (pname PkPath, v) :: fs) = None.
+Proof. apply connect_rejects_path. Qed.
+
+Theorem h3_connect_needs_authority :
+  project_connect [(pname PkMethod, connect_method)] = None.
+Proof. apply connect_needs_authority. Qed.
+
+(** ** Field names and values (§4.2 with §10.3) *)
+
+(** §10.3: "Requests or responses containing invalid field names MUST be
+    treated as malformed", and the same for a character not permitted in
+    a field value.  At [VFull] -- which every HTTP/3 conforming profile
+    has -- one bad field in the header section is enough. *)
+Theorem invalid_field_rejected p fs data tr q f :
+  project fs data tr = Some q -> In f (q_fields q) ->
+  name_ok (mp_name p) (fst f) && value_ok (mp_value p) (snd f)
+  && field_allowed f = false ->
+  accept p fs data tr = None.
+Proof.
+  intros PR IN BAD. unfold accept. rewrite PR. unfold guards.
+  assert (field_checks p (q_fields q) = false) as FC.
+  { unfold field_checks. clear PR.
+    induction (q_fields q) as [|g gs IH]; [inversion IN|].
+    cbn [forallb]. destruct IN as [E|IN'].
+    - subst g. rewrite BAD. reflexivity.
+    - rewrite (IH IN'), andb_false_r. reflexivity. }
+  rewrite FC. cbn [andb]. reflexivity.
+Qed.
+
+(** ** Worked messages *)
+
+Definition p_h3 : mprofile := mkMProfile VFull VFull PlSyntax true.
+
+Example p_h3_is_conforming : h3_mp_ok p_h3 = true.
+Proof. reflexivity. Qed.
+
+Definition f_method : field := (pname PkMethod, [x47; x45; x54]).
+Definition f_scheme : field := (pname PkScheme, http_scheme).
+Definition f_path : field := (pname PkPath, [x2f]).
+Definition f_authority : field := (pname PkAuthority, [x61]).
+
+Example plain_get_accepted :
+  h3_accept p_h3 [f_method; f_scheme; f_authority; f_path] [] []
+  = Some (mkH2Req [x47; x45; x54] http_scheme (Some [x61]) [x2f] [] [] []).
+Proof. vm_compute. reflexivity. Qed.
+
+(** http with neither :authority nor Host: malformed under §4.3.1, while
+    the HTTP/2 layer accepts it. *)
+Example http_without_authority_rejected :
+  h3_accept p_h3 [f_method; f_scheme; f_path] [] [] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example http_without_authority_accepted_by_h2 :
+  accept p_h3 [f_method; f_scheme; f_path] [] []
+  = Some (mkH2Req [x47; x45; x54] http_scheme None [x2f] [] [] []).
+Proof. vm_compute. reflexivity. Qed.
+
+(** A Host field supplies the authority instead. *)
+Example host_supplies_authority :
+  h3_accept p_h3 [f_method; f_scheme; f_path; (host_name, [x61])] [] []
+  = Some (mkH2Req [x47; x45; x54] http_scheme None [x2f]
+                  [(host_name, [x61])] [] []).
+Proof. vm_compute. reflexivity. Qed.
+
+(** A Host that disagrees with :authority: malformed in HTTP/3, because
+    [mp_host_check] is mandatory. *)
+Example disagreeing_host_rejected :
+  h3_accept p_h3 [f_method; f_scheme; f_authority; f_path;
+                  (host_name, [x62])] [] [] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+(** The same message at an RFC 9113 conforming profile that does not run
+    the Host check: accepted.  This is the asymmetry of
+    [h3_strictly_stronger_at_host], as a concrete message. *)
+Example disagreeing_host_accepted_without_the_check :
+  accept (mkMProfile VFull VFull PlSyntax false)
+         [f_method; f_scheme; f_authority; f_path; (host_name, [x62])] [] []
+  = Some (mkH2Req [x47; x45; x54] http_scheme (Some [x61]) [x2f]
+                  [(host_name, [x62])] [] []).
+Proof. vm_compute. reflexivity. Qed.
+
+Example empty_authority_rejected :
+  h3_accept p_h3 [f_method; f_scheme; (pname PkAuthority, []); f_path] [] []
+  = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example empty_host_rejected :
+  h3_accept p_h3 [f_method; f_scheme; f_path; (host_name, [])] [] [] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example userinfo_authority_rejected :
+  h3_accept p_h3 [f_method; f_scheme;
+                  (pname PkAuthority, [x75; x40; x61]); f_path] [] [] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example uppercase_field_name_rejected :
+  h3_accept p_h3 [f_method; f_scheme; f_authority; f_path;
+                  ([x58; x2d; x41], [x31])] [] [] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example connection_specific_field_rejected :
+  h3_accept p_h3 [f_method; f_scheme; f_authority; f_path;
+                  (lower [x43; x6f; x6e; x6e; x65; x63; x74; x69; x6f; x6e],
+                   [x63; x6c; x6f; x73; x65])] [] [] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example pseudo_after_regular_rejected :
+  h3_accept p_h3 [f_method; f_scheme; ([x61], [x62]); f_path] [] [] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example trailer_pseudo_rejected :
+  h3_accept p_h3 [f_method; f_scheme; f_authority; f_path] [] [f_method]
+  = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example status_pseudo_in_request_rejected :
+  h3_accept p_h3 [f_method; f_scheme; f_authority; f_path;
+                  (status_name, [x32; x30; x30])] [] [] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example repeated_method_rejected :
+  h3_accept p_h3 [f_method; f_method; f_scheme; f_authority; f_path] [] []
+  = None.
+Proof. vm_compute. reflexivity. Qed.
+
+(** CONNECT on a stream that then carries a HEADERS frame: a connection
+    error, not a malformed message. *)
+Example connect_headers_is_connection_error :
+  h3_connect_frame_verdict FT_HEADERS = Some H3_FRAME_UNEXPECTED.
+Proof. vm_compute. reflexivity. Qed.
+
+Example connect_settings_is_connection_error :
+  h3_connect_frame_verdict FT_SETTINGS = Some H3_FRAME_UNEXPECTED.
+Proof. vm_compute. reflexivity. Qed.
+
+Example connect_grease_frame_ok : h3_connect_frame_verdict 33 = None.
+Proof. vm_compute. reflexivity. Qed.

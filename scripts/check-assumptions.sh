@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -407,13 +407,46 @@ Print Assumptions goaway_may_shrink.
 Print Assumptions first_goaway_always_recorded.
 Print Assumptions goaway_repeat_ok.
 Print Assumptions stream_layer_errors.
+Print Assumptions h3_mp_ok_forces_host_check.
+Print Assumptions h3_mp_ok_is_h3_conforming.
+Print Assumptions h3_strictly_stronger_at_host.
+Print Assumptions h3_accept_refines_h2.
+Print Assumptions h3_accept_profile_free.
+Print Assumptions h3_malformed_is_stream_error.
+Print Assumptions h3_malformed_never_connection_error.
+Print Assumptions malformed_yields_no_message.
+Print Assumptions undefined_pseudo_is_malformed.
+Print Assumptions status_in_request_is_malformed.
+Print Assumptions pseudo_in_trailers_is_malformed.
+Print Assumptions pseudo_after_regular_is_malformed.
+Print Assumptions missing_pseudo_is_malformed.
+Print Assumptions repeated_pseudo_is_malformed.
+Print Assumptions empty_path_is_malformed.
+Print Assumptions userinfo_in_authority_is_malformed.
+Print Assumptions authority_required_for_http.
+Print Assumptions missing_authority_for_http_is_malformed.
+Print Assumptions empty_authority_is_malformed.
+Print Assumptions host_must_match_authority.
+Print Assumptions response_needs_status.
+Print Assumptions h3_interim_chain_unbounded.
+Print Assumptions h3_nothing_after_final.
+Print Assumptions h3_one_request_per_stream.
+Print Assumptions h3_reset_keeps_complete_response.
+Print Assumptions h3_reset_keeps_final_response.
+Print Assumptions connect_allows_only_data.
+Print Assumptions connect_data_ok.
+Print Assumptions connect_ignores_unknown_frames.
+Print Assumptions h3_connect_rejects_scheme.
+Print Assumptions h3_connect_rejects_path.
+Print Assumptions h3_connect_needs_authority.
+Print Assumptions invalid_field_rejected.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 395 ]; then
+if [ "$n" -ne 428 ]; then
   echo "$log" >&2
-  echo "error: expected 395 assumption-free theorems, got $n" >&2
+  echo "error: expected 428 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 395 main theorems closed under the global context"
+echo "ok: 428 main theorems closed under the global context"
