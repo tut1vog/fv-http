@@ -440,10 +440,41 @@ S6（服务器推送，`theories/H2Push.v`）、S7（发送方模型，前半
 S2 带出一处本设计稿此前没有的发现：**RFC 9113 自身矛盾**。idle 既不是 open
 也不是 half-closed (local)，所以 idle 状态上收到 DATA 同时落在 §5.1（判连接
 错误 PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）两条 MUST 之下，而
-两者不可兼得。这是本开发在翻译层之外找到的第一处 RFC 内部矛盾，形式化模型
-按 §5.1，见 `H2State.idle_data_follows_5_1`。它暂时不影响走私查询（两种读法
-都是拒绝，只差拒绝的粒度），但它说明「合规实现」在 H2 上也不是唯一的，
-profile 必须能记下这个选择。
+两者不可兼得；两个 reserved 状态完全同理。这是本开发在翻译层之外找到的第一处
+RFC 内部矛盾。
+
+起初它被记成「有意近似」（模型按 §5.1）。现在改成**按本意修正后的形式化**，
+见 `theories/H2Errata.v`，依据是工作组邮件存档里的来龙去脉：2013 年的草案里
+§6.1 原本写的是连接错误 PROTOCOL_ERROR；Alan Shreve 报告它和 §5.1 的
+half-closed (remote)、closed 两段（流错误 STREAM_CLOSED）冲突，编辑
+Martin Thomson 认定 §6.1 是错的那一方，改成了今天的 STREAM_CLOSED 流错误；
+Jeff Pinner 随即指出 §6.1 原来不写 STREAM_CLOSED 正是因为流可能还在 idle，
+编辑回复说那里也用 STREAM_CLOSED 他能接受、判连接错误「大概最好」，此后文本
+再没改过。于是当年为 half-closed (remote) 与 closed 做的修正把冲突挪到了 idle
+与两个 reserved 状态上，经 RFC 7540 一路带进 RFC 9113，勘误表里没有对应条目。
+出处是 ietf-http-wg 2013OctDec 存档的 1479、1482、1483、1484 四封邮件，链接写在
+`H2Errata.v` 的文件头里。
+
+修正后的读法：§6.1 只管流已经收完的状态（half-closed (remote) 与 closed），
+开流之前的三个状态（idle、reserved (local)、reserved (remote)）归 §5.1。
+`H2Errata.v` 里有四条结论：
+
+- `literal_6_1_contradicts_5_1`：**不存在**同时满足 §5.1 与字面 §6.1 的接收函数
+  ——这是关于 RFC 的陈述，不依赖本模型，一个 idle 流上的一个 DATA 帧就够；
+- `escalation_does_not_reconcile_them`：§5.4.1 允许把流错误升级成连接错误，
+  但升级保留错误码，得到的是 STREAM_CLOSED 连接错误，仍不是 §5.1 的
+  PROTOCOL_ERROR，所以两节在作用域和错误码上都不一致；
+- `recv_step_obeys_5_1_pre_open` 与 `recv_step_obeys_6_1_corrected`：模型的接收
+  函数在每个 profile 下都满足 §5.1 与修正后的 §6.1；
+- `the_correction_is_consistent`：修正后的两条可以同时满足，这是字面文本做不到的。
+
+基线表因此新增一种状态「已形式化（RFC 缺陷修正）」，计入已形式化，并在
+`docs/h2-requirements.md` 里单列「RFC 缺陷」一节。H2 由 216 条变为 217 条，
+有意近似由 9 条变为 8 条，百分比仍约 96%。
+
+它不影响走私查询（两种读法都是拒绝，只差拒绝的粒度与错误码），但实现完全
+可能按字面 §6.1 回流错误。那样的实现在 RFC 字面上不算违规（字面本身无法满足），
+在修正后的语义下算偏差，profile 需要一个字段记下它按哪一节读。
 
 两份文档的分工：这一份讲**为什么这样建模**（分层、决策点、走私查询），
 `docs/h2-requirements.md` 讲**还差哪些条款**。查询相关的结论不随语义补全

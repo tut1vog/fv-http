@@ -464,10 +464,13 @@ Qed.
     takes the connection down, a stream error does not.  This model
     follows §5.1, which is the section that defines the state machine,
     and records the divergence here rather than hiding it in a
-    definition.  [docs/h2-requirements.md] marks the §6.1 row as an
-    intentional approximation for this reason, and it is the first
-    RFC-internal contradiction this development has found outside the
-    translation layer. *)
+    definition.  It is the first RFC-internal contradiction this
+    development has found outside the translation layer.
+    [theories/H2Errata.v] proves that no receive function can satisfy the
+    literal text, traces how the conflict entered the draft in 2013, and
+    states the corrected §6.1 that this model satisfies;
+    [docs/h2-requirements.md] lists the §6.1 row under its "RFC defects"
+    section. *)
 Theorem idle_data_follows_5_1 p r f :
   Nat.eqb (f_type f) FT_DATA = true ->
   recv_step p r StIdle f = StepConn PROTOCOL_ERROR.
