@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -344,13 +344,19 @@ Print Assumptions unsafe_method_is_stream_error.
 Print Assumptions promised_request_never_connection_error.
 Print Assumptions accept_push_reserves.
 Print Assumptions accept_push_leaves_others.
+Print Assumptions send_check_accepted.
+Print Assumptions send_check_run_clean.
+Print Assumptions padding_zero_padded_ok.
+Print Assumptions client_preface_accepted.
+Print Assumptions client_preface_with_settings_accepted.
+Print Assumptions server_preface_is_not_a_client_preface.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 332 ]; then
+if [ "$n" -ne 338 ]; then
   echo "$log" >&2
-  echo "error: expected 332 assumption-free theorems, got $n" >&2
+  echo "error: expected 338 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 332 main theorems closed under the global context"
+echo "ok: 338 main theorems closed under the global context"
