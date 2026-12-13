@@ -21,6 +21,11 @@ LIM = '实现上限（profile 上限字段）'
 def T(s): return f'待做（{s}）'
 def GS(s): return f'生成侧（{s} 发送方模型）'
 def A(s): return f'有意近似（{s}）'
+# A permanent approximation: the clause names something outside this
+# development's objects (a QUIC action, a deployment fact, a time window,
+# an unspecified signal), so no theorem about the model could state it.
+def PERM(s): return f'有意近似（永久：{s}）'
+
 def X(r): return f'范围外：{r}'
 REG = X('注册表与编辑性条款')
 
@@ -38,7 +43,7 @@ X_TUNNEL = X('CONNECT 隧道与 TCP 侧行为')
 X_INCR = X('增量处理策略')
 X_RETRY = X('重试与幂等性策略')
 X_FLOW = X('流量控制死锁的规避属于 QUIC 流量控制，本开发信任 QUIC')
-X_CACHE = A('推送响应的缓存存储留给 Cache.v')
+X_CACHE = F  # PushCache.uncacheable_pushed_not_stored
 
 STAGES = ['H3-S1', 'H3-S2', 'H3-S3', 'H3-S4', 'H3-S5', 'H3-S6', 'H3-S7', 'H3-S8']
 STAGE_TITLES = {
@@ -115,7 +120,7 @@ h3_rows = {
     23: F,     # promises may be interleaved -- H3Send.promises_and_grease_may_be_interleaved
     24: F,     # PUSH_PROMISE on a push stream -- H3Frame.push_promise_on_push_stream_is_frame_unexpected
     25: F,     # unknown and reserved types anywhere -- H3Send.greased_frames_are_accepted_anywhere
-    26: A('Transfer-Encoding 的禁止由 H2Msg.conn_specific 覆盖，未按 H3 错误码重述'),
+    26: F,  # H3Msg.transfer_encoding_is_malformed
     27: F,     # interim responses then one final -- H3Msg.h3_interim_chain_unbounded
     28: F,     # a sent request closes the stream -- H3Send.a_sent_request_closes_the_stream
     29: F,     # closure does not read the response -- H3Send.closing_does_not_wait_for_the_response
@@ -128,7 +133,7 @@ h3_rows = {
     36: X_CLOSE,
     37: F,     # either endpoint may cancel -- H3Cancel.either_endpoint_may_cancel
     38: X_CLOSE,
-    39: A('流的中止动作由 QUIC 负责，模型只给出错误码的选择'),
+    39: PERM('中止流的动作由 QUIC 完成；要计入就得给 QUIC 流状态建模，模型只给出错误码的选择'),
     40: F,     # the rejection code -- H3Send.the_recommended_codes_are_permitted
     41: F,     # H3_REQUEST_REJECTED needs no processing -- H3Cancel.processed_request_cannot_be_rejected
     42: F,     # the cancellation code -- H3Send.the_recommended_codes_are_permitted
@@ -140,13 +145,13 @@ h3_rows = {
     48: X_RETRY,
     49: F,     # nothing malformed is forwarded -- H3Msg.malformed_yields_no_message
     50: F,     # malformed is a stream error -- H3Msg.h3_malformed_is_stream_error
-    51: A('错误响应的报文内容属翻译层，模型只给出流错误'),
+    51: F,  # EarlyResponse.an_error_response_survives_the_reset
     52: F,     # a client accepts no malformed response -- H3Msg.malformed_yields_no_message
     53: F,     # lowercase field names -- H2Msg.name_ok at VFull
     54: F,     # uppercase is malformed -- same
     55: F,     # connection-specific fields -- H2Msg.conn_specific
     56: F,     # TE: trailers only -- H2Msg.field_ok
-    57: A('§7.6.1 的删除动作属翻译层，模型只给出接收方的拒绝'),
+    57: F,  # Translate.translated_fields_allowed
     58: F,     # splitting Cookie into separate field lines -- H2Resp.cookie_join rejoins them
     59: F,     # cookie concatenation with "; " -- H2Resp.cookie_join
     60: F,     # an optional field-section limit -- H3Settings.section_ok, no_limit_accepts_everything
@@ -158,15 +163,15 @@ h3_rows = {
     66: F,     # pseudo-headers come first -- H3Msg.pseudo_after_regular_is_malformed
     67: F,     # one after a regular field -- same
     68: F,     # no userinfo in the authority -- H3Msg.userinfo_in_authority_is_malformed
-    69: A('翻译层：HTTP/1.1 侧的构造动作，模型只给出接收方的判定'),
+    69: F,  # Translate.asterisk_has_no_authority
     70: F,     # :authority rather than Host -- H3Send.emitted_requests_carry_an_authority
-    71: A('翻译层：HTTP/1.1 侧的构造动作，模型只给出接收方的判定'),
+    71: F,  # Translate.downgrade_host_is_authority
     72: F,     # :path must not be empty -- H3Msg.empty_path_is_malformed
     73: F,     # exactly one :method/:scheme/:path -- H3Msg.missing_pseudo_is_malformed, repeated_pseudo_is_malformed
     74: F,     # a mandatory-authority scheme needs one -- H3Msg.authority_required_for_http
     75: F,     # neither may be empty -- H3Msg.empty_authority_is_malformed
     76: F,     # Host must match :authority -- H3Msg.host_must_match_authority
-    77: A('无强制 authority 的 scheme 下，模型无法判断请求目标里是否本来就没有 authority'),
+    77: F,  # Translate.no_authority_no_host
     78: F,     # :status in every response -- H3Msg.response_needs_status
     79: F,     # CONNECT's shape -- H3Msg.h3_connect_rejects_scheme/path/needs_authority
     80: X_EXT,
@@ -181,7 +186,7 @@ h3_rows = {
     89: F,     # a push stream needs MAX_PUSH_ID and a promise -- H3Push.push_stream_before_max_push_id_is_id_error
     90: F,     # repeated promises must match -- H3Push.mismatched_repeat_is_general_protocol_error
     91: F,     # what may be pushed -- H3Push.pushable
-    92: A('服务器对某个 origin 是否权威属于部署事实，模型只建了检查的位置'),
+    92: PERM('服务器对某个 origin 是否权威是部署事实，不是协议行为；模型只建了检查的位置'),
     93: X_DISC,
     94: X_DISC,
     95: F,     # an unpushable promise -- H3Push.unpushable_response_not_usable
@@ -203,7 +208,7 @@ h3_rows = {
     125: F,     # unknown stream type -- H3Stream2.unknown_stream_never_connection_error
     126: F,  # Schema.abort_read_code_reads_as / reserved_reset_code_reads_as_no_error
     127: F,     # never a connection error -- same, with crun_profile_free
-    128: A('模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现'),
+    128: F,  # H3Stream2.discarding_before_the_type_misses_an_error
     129: F,    # types sent before support is known -- H3Send.greased_stream_types_are_safe_to_send_early
     130: F,    # only types that change nothing -- H3Send.safe_before_support
     131: F,     # closed before the type arrived -- H3Stream2.headerless_uni_tolerated
@@ -214,7 +219,7 @@ h3_rows = {
     136: F,     # a closed control stream -- H3Stream2.control_close_is_critical
     137: X_TP,
     138: F,     # client-initiated push stream -- H3Stream2.server_rejects_client_push_stream
-    139: A('模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现'),
+    139: F,  # H3Stream2.aborting_before_the_push_header_misses_reuse
     140: F,     # each push ID once -- H3Stream2.push_id_used_twice
     141: F,     # a repeated push ID is H3_ID_ERROR -- H3Stream2.duplicate_push_id_is_id_error
     142: F,    # reserved streams at any time -- H3Send.a_reserved_stream_type_is_never_an_error
@@ -228,8 +233,8 @@ h3_rows = {
     150: F,    # DATA belongs to a message -- H3Frame.message_types_only_on_message_streams
     151: F,    # DATA on a control stream -- H3Frame.data_on_control_is_frame_unexpected
     152: F,    # HEADERS on a control stream -- H3Frame.headers_on_control_is_frame_unexpected
-    153: A('中止发送资源的动作由 QUIC 负责'),
-    154: A('中止发送资源的动作由 QUIC 负责'),
+    153: PERM('中止发送资源的动作由 QUIC 完成，属于 QUIC 流状态'),
+    154: PERM('中止推送流的动作由 QUIC 完成，属于 QUIC 流状态'),
     155: F,    # after the stream ended either action is accepted -- H3Send.cancelling_late_is_just_as_acceptable
     156: F,    # cancelling an unfulfilled promise -- H3Send.a_promised_push_may_be_cancelled
     157: F,    # cancelling late is unobservable -- H3Send.cancelling_late_is_just_as_acceptable
@@ -251,7 +256,7 @@ h3_rows = {
     173: F,    # the defaults are the initial state -- H3Settings.defaults_before_settings
     174: F,    # SETTINGS waits for nothing -- H3Send.the_prologue_does_not_wait_for_the_peer
     175: X_INCR,
-    176: A('记住服务器设置与否是存储策略，模型只建了「记住了什么」这一侧'),
+    176: PERM('记不记住服务器设置是存储策略，RFC 本身允许不存；模型只建了「记住了什么」这一侧'),
     177: F,    # complying with stored settings -- H3Send.repeating_the_remembered_settings_is_accepted
     178: F,    # complying with new settings -- H3Send.staying_inside_the_limit_is_never_refused
     179: X_QUIC,
@@ -267,7 +272,7 @@ h3_rows = {
     189: F,    # whether the client compares is the decision point -- H3Push.comparison_is_a_decision_point
     190: F,    # a detected mismatch -- H3Push.mismatched_repeat_is_general_protocol_error
     191: F,    # matching sections are associated -- H3Push.repeated_promise_with_equal_sections_ok
-    192: A('「长时间内不复用 push ID」没有可形式化的时间窗口'),
+    192: PERM('「长时间内不复用 push ID」：RFC 没有给出时间窗口，没有可证明的内容'),
     193: F,    # PUSH_PROMISE on the control stream -- H3Push.promise_off_request_stream_is_frame_unexpected
     194: F,    # a client never promises -- H3Send.a_client_never_promises
     195: F,    # a server receiving PUSH_PROMISE -- H3Push.server_rejects_promise
@@ -431,6 +436,9 @@ def main(h3json, qpjson, out):
     o.append('两条约定决定了分母：\n')
     o.append('- **同时约束接收方与发送方的句子，要两边都形式化才算完成**，所以即使接收那一半'
              '已经证明，这类条目仍记在发送方阶段 H3-S8。\n')
+    o.append('- **「有意近似（永久）」是这个模型陈述不了的条款**：它说的是 QUIC 的动作、部署事实、'
+             'RFC 没有给出的时间窗口或信号，任何关于模型的定理都表达不了。它们留在分母里，'
+             '所以百分比到不了 100%，理由逐条写在状态列。\n')
     o.append('- **「范围外」只给那些既不能移动报文边界、也不改变接收方接受集的条款**：'
              '端点发现、ALPN 与版本协商、连接复用、连接关闭策略、运维限制，'
              '以及 QUIC 传输层自己负责的部分（空闲超时、0-RTT 重放）——'

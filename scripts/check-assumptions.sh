@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -701,13 +701,43 @@ Print Assumptions rfc7540_cannot_meet_both.
 Print Assumptions rfc9113_section_5_4_reconciles_them.
 Print Assumptions the_joint_answer.
 Print Assumptions the_6_1_answer_violates_5_1.
+Print Assumptions host_agrees_norm.
+Print Assumptions auth_norm_cases.
+Print Assumptions h3_stricter_than_h2_on_spelling.
+Print Assumptions transfer_encoding_is_malformed.
+Print Assumptions discarding_before_the_type_loses_state.
+Print Assumptions discarding_before_the_type_misses_an_error.
+Print Assumptions aborting_before_the_push_header_misses_reuse.
+Print Assumptions uncacheable_pushed_not_stored.
+Print Assumptions cacheable_pushed_may_be_stored.
+Print Assumptions pushed_no_store_not_stored.
+Print Assumptions safe_cacheable_is_get_or_head.
+Print Assumptions h2_accepted_promise_is_get_or_head.
+Print Assumptions h3_pushable_is_get_or_head.
+Print Assumptions unsafe_promise_never_stored.
+Print Assumptions early_final_response_is_allowed.
+Print Assumptions early_and_late_end_alike.
+Print Assumptions response_then_reset_is_allowed.
+Print Assumptions an_error_response_survives_the_reset.
+Print Assumptions a_reset_first_loses_the_response.
+Print Assumptions early_answer_is_the_late_answer.
+Print Assumptions dependence_makes_early_answers_differ.
+Print Assumptions translated_authority.
+Print Assumptions asterisk_has_no_authority.
+Print Assumptions translated_has_no_host.
+Print Assumptions no_authority_no_host.
+Print Assumptions absolute_authority_kept.
+Print Assumptions translated_fields_allowed.
+Print Assumptions translated_fields_not_connection_specific.
+Print Assumptions downgrade_host_is_authority.
+Print Assumptions downgrade_drops_received_host.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 689 ]; then
+if [ "$n" -ne 719 ]; then
   echo "$log" >&2
-  echo "error: expected 689 assumption-free theorems, got $n" >&2
+  echo "error: expected 719 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 689 main theorems closed under the global context"
+echo "ok: 719 main theorems closed under the global context"

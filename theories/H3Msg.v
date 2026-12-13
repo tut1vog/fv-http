@@ -82,9 +82,14 @@ Definition nonempty_authority (q : h2req) : bool :=
   && forallb (fun f => negb (Nat.eqb (length (snd f)) 0))
              (host_fields (q_fields q)).
 
+(** §4.3.1: "If both fields are present, they MUST contain the same
+    value."  The same value, byte for byte: stricter than RFC 9113's
+    comparison of the entities after normalization ([H2Msg.host_agrees_n]),
+    one more place where HTTP/3 leaves less freedom. *)
 Definition h3_authority_ok (q : h2req) : bool :=
   (negb (mandatory_authority (q_scheme q)) || authority_present q)
-  && nonempty_authority q.
+  && nonempty_authority q
+  && host_agrees (q_authority q) (q_fields q).
 
 (** ** The HTTP/3 message layer
 
@@ -292,6 +297,7 @@ Proof.
   destruct (h3_authority_ok q') eqn:H; [|discriminate].
   intros E. injection E as <-. intros M.
   unfold h3_authority_ok in H. apply andb_prop in H as [H _].
+  apply andb_prop in H as [H _].
   rewrite M in H. cbn [negb orb] in H. exact H.
 Qed.
 
@@ -314,17 +320,26 @@ Proof.
   cbn [length Nat.eqb negb andb]. rewrite andb_false_r. reflexivity.
 Qed.
 
-(** §4.3.1's Host agreement is the HTTP/2 check, now mandatory. *)
+(** §4.3.1's Host agreement: the same value, byte for byte. *)
 Theorem host_must_match_authority p fs data tr q :
-  h3_mp_ok p = true -> accept p fs data tr = Some q ->
+  h3_accept p fs data tr = Some q ->
   host_agrees (q_authority q) (q_fields q) = true.
 Proof.
-  intros C A. apply h3_mp_ok_forces_host_check in C.
-  unfold accept in A. destruct (project fs data tr) as [q'|]; [|discriminate].
-  destruct (guards p q' data) eqn:G; [|discriminate].
-  injection A as <-. unfold guards in G.
-  apply andb_prop in G as [_ G]. rewrite C in G. cbn [negb orb] in G. exact G.
+  unfold h3_accept. destruct (accept p fs data tr) as [q'|]; [|discriminate].
+  destruct (h3_authority_ok q') eqn:H; [|discriminate].
+  intros E. injection E as <-. unfold h3_authority_ok in H.
+  apply andb_prop in H as [_ H]. exact H.
 Qed.
+
+(** Equivalent but different spellings are one entity for HTTP/2 and
+    two values for HTTP/3: "a" and "A:80" over http. *)
+Definition q_spellings : h2req :=
+  mkH2Req [x47; x45; x54] http_scheme (Some [x61]) [x2f] [(host_name, [x41; COLON; x38; x30])] [] [].
+
+Theorem h3_stricter_than_h2_on_spelling :
+  host_agrees_n (q_scheme q_spellings) (q_authority q_spellings) (q_fields q_spellings) = true
+  /\ h3_authority_ok q_spellings = false.
+Proof. split; vm_compute; reflexivity. Qed.
 
 (** ** The response direction (§4.3.2, §4.1) *)
 
@@ -440,6 +455,25 @@ Proof.
     - subst g. rewrite BAD. reflexivity.
     - rewrite (IH IN'), andb_false_r. reflexivity. }
   rewrite FC. cbn [andb]. reflexivity.
+Qed.
+
+(** §4.1: "Transfer codings ... are not defined for HTTP/3; the
+    Transfer-Encoding header field MUST NOT be used."  It is one of the
+    connection-specific names of [H2Msg.conn_specific], so a header
+    section carrying it is malformed at every profile, and the verdict is
+    a stream error of type H3_MESSAGE_ERROR. *)
+Definition te_field_name : bytes :=
+  lower [x54; x72; x61; x6e; x73; x66; x65; x72; x2d; x45; x6e; x63; x6f; x64; x69; x6e; x67].
+
+Theorem transfer_encoding_is_malformed p fs data tr q v :
+  project fs data tr = Some q -> In (te_field_name, v) (q_fields q) ->
+  msg_err (h3_msg_verdict p fs data tr) = Some H3_MESSAGE_ERROR.
+Proof.
+  intros PR IN.
+  assert (A : accept p fs data tr = None).
+  { apply (invalid_field_rejected p fs data tr q (te_field_name, v) PR IN).
+    unfold field_allowed. cbn [fst]. rewrite andb_false_r. reflexivity. }
+  unfold msg_err, h3_msg_verdict, h3_accept. rewrite A. reflexivity.
 Qed.
 
 (** ** Worked messages *)

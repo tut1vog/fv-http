@@ -8,6 +8,8 @@
 
 - **同时约束接收方与发送方的句子，要两边都形式化才算完成。** RFC 9113 里这类句子很多（「接收时 MUST 忽略，发送时 MUST 置零」），当前开发只建了接收方模型，所以即使接收那一半已经证明，这类条目仍记在发送方阶段 H2-S7。
 
+- **「有意近似（永久）」是这个模型陈述不了的条款**：它说的是 QUIC 的动作、部署事实、RFC 没有给出的时间窗口或信号，任何关于模型的定理都表达不了。它们留在分母里，所以百分比到不了 100%，理由逐条写在状态列。
+
 - **「范围外」只给那些既不能移动报文边界、也不改变接收方接受集的条款**：TLS 配置、连接复用策略、调度、日志、多租户。它们不进分母，与 HTTP/1.1 表同一处理。
 
 - **单独读会互相冲突、要借第三条才能对上的条款，按合读后的意思形式化，并计为已形式化。** 合读的依据与冲突本身的定理写在对应的理论文件里，下面「需要合读的条款」一节逐条列出。
@@ -16,11 +18,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9113 | 199 | 6 | 0 | 3 | 71 | 279 |
+| RFC 9113 | 204 | 1 | 0 | 3 | 71 | 279 |
 | RFC 7541 | 20 | 0 | 0 | 0 | 1 | 21 |
-| 合计 | 219 | 6 | 0 | 3 | 72 | 300 |
+| 合计 | 224 | 1 | 0 | 3 | 72 | 300 |
 
-范围内（不含范围外与实现上限）共 225 条，已形式化 219 条，约 97%。
+范围内（不含范围外与实现上限）共 225 条，已形式化 224 条，约 100%。
 
 ## 按阶段的待做条目
 
@@ -195,7 +197,7 @@
 | 30 | 5.1 | MUST NOT | 已形式化 | An endpoint MUST NOT send frames other than PRIORITY on a closed stream. |
 | 31 | 5.1 | MAY | 已形式化 | An endpoint MAY treat receipt of any other type of frame on a closed stream as a connection error of type STREAM_CLOSED, except as noted below. |
 | 32 | 5.1 | MUST | 已形式化 | An endpoint MUST minimally process and then discard any frames it receives in this state. |
-| 33 | 5.1 | MAY | 有意近似（§5.1 closed 状态的第二个 MAY：以「对端已收到关闭信号」为条件，未建模） | Endpoints MAY use other signals to detect that a peer has received the frames that caused the stream to enter the "closed" state and treat receipt of any frame other than PRIORITY as a connection error of type PROTOCOL_ERROR. |
+| 33 | 5.1 | MAY | 有意近似（永久：§5.1 closed 状态的第二个 MAY 以「对端已收到关闭信号」为条件，而 RFC 没有说是哪些信号；硬建模只能得到一个抽象的谓词参数，证明不了任何东西） | Endpoints MAY use other signals to detect that a peer has received the frames that caused the stream to enter the "closed" state and treat receipt of any frame other than PRIORITY as a connection error of type PROTOCOL_ERROR. |
 | 34 | 5.1 | SHOULD NOT | 范围外：实现机制建议：不以定时器判断对端已收到关闭信号 | Endpoints SHOULD NOT use timers for this purpose. |
 | 35 | 5.1 | SHOULD | 已形式化 | In the absence of more specific rules, implementations SHOULD treat the receipt of a frame that is not expressly permitted in the description of a state as a connection error of type PROTOCOL_ERROR. |
 | 36 | 5.1.1 | MUST | 已形式化 | Streams initiated by a client MUST use odd-numbered stream identifiers; those initiated by the server MUST use even-numbered stream identifiers. |
@@ -343,9 +345,9 @@
 | 178 | 8.1.1 | MAY | 已形式化 | A response that is defined to have no content, as described in , MAY have a non-zero content-length header field, even though no content is included in DATA frames. |
 | 179 | 8.1.1 | MUST NOT | 已形式化 | Intermediaries that process HTTP requests or responses (i.e., any intermediary not acting as a tunnel) MUST NOT forward a malformed request or response. |
 | 180 | 8.1.1 | MUST | 已形式化 | Malformed requests or responses that are detected MUST be treated as a stream error of type PROTOCOL_ERROR. |
-| 181 | 8.1.1 | MAY | 有意近似（请求与响应两个方向在模型里不耦合，所以「服务器可以先发响应」自动成立，但「不依赖请求剩余部分」这一条件未建模） | For malformed requests, a server MAY send an HTTP response prior to closing or resetting the stream. |
+| 181 | 8.1.1 | MAY | 已形式化 | For malformed requests, a server MAY send an HTTP response prior to closing or resetting the stream. |
 | 182 | 8.1.1 | MUST NOT | 已形式化 | Clients MUST NOT accept a malformed response. |
-| 183 | 8.1.1 | MAY | 有意近似（同第 181 条：两个方向不耦合，条件本身未建模） | A server MAY generate a final response before receiving an entire request when the response does not depend on the remainder of the request being correct. |
+| 183 | 8.1.1 | MAY | 已形式化 | A server MAY generate a final response before receiving an entire request when the response does not depend on the remainder of the request being correct. |
 | 184 | 8.2 | MUST | 已形式化 | Field names MUST be converted to lowercase when constructing an HTTP/2 message. |
 | 185 | 8.2.1 | SHOULD | 已形式化 | HTTP/2 implementations SHOULD validate field names and values according to their definitions in Sections and of , respectively, and treat messages that contain prohibited characters as malformed. |
 | 186 | 8.2.1 | MUST | 已形式化 | Implementations MUST perform the following minimal validation of field names and values: |
@@ -373,8 +375,8 @@
 | 208 | 8.3.1 | MUST | 已形式化 | Clients that generate HTTP/2 requests directly MUST use the ":authority" pseudo-header field to convey authority information, unless there is no authority information to convey (in which case it MUST NOT generate ":authority"). |
 | 209 | 8.3.1 | MUST NOT | 已形式化 | Clients MUST NOT generate a request with a Host header field that differs from the ":authority" pseudo-header field. |
 | 210 | 8.3.1 | SHOULD | 已形式化 | A server SHOULD treat a request as malformed if it contains a Host header field that identifies an entity that differs from the entity in the ":authority" pseudo-header field. |
-| 211 | 8.3.1 | MUST | 有意近似（§8.3.1 的 scheme-based normalization（RFC 3986 §6.2.3）只建了方案名与路径非空两项；其余规范化属于路由比较，不改变报文边界） | An origin server can apply any normalization method, whereas other servers MUST perform scheme-based normalization (see ) of the two fields. |
-| 212 | 8.3.1 | MUST | 有意近似（emit_request 保证 :authority 存在，但「由收到的请求构造」属于翻译层，与 H2Trans 的对应关系未再证） | An intermediary that forwards a request over HTTP/2 MUST construct an ":authority" pseudo-header field using the authority information from the control data of the original request, unless the original request's target URI does not contain authority information (in which case it MUST NOT generate ":authority"). |
+| 211 | 8.3.1 | MUST | 已形式化 | An origin server can apply any normalization method, whereas other servers MUST perform scheme-based normalization (see ) of the two fields. |
+| 212 | 8.3.1 | MUST | 已形式化 | An intermediary that forwards a request over HTTP/2 MUST construct an ":authority" pseudo-header field using the authority information from the control data of the original request, unless the original request's target URI does not contain authority information (in which case it MUST NOT generate ":authority"). |
 | 213 | 8.3.1 | MUST | 已形式化 | An intermediary that needs to generate a Host header field (which might be necessary to construct an HTTP/1.1 request) MUST use the value from the ":authority" pseudo-header field as the value of the Host field, unless the intermediary also changes the request target. |
 | 214 | 8.3.1 | MAY | 已形式化 | An intermediary that forwards a request over HTTP/2 MAY retain any Host header field. |
 | 215 | 8.3.1 | MUST NOT | 已形式化 | Note that request targets for CONNECT or asterisk-form OPTIONS requests never include authority information; see Sections and of . ":authority" MUST NOT include the deprecated userinfo subcomponent for "http" or "https" schemed URIs. |
@@ -384,7 +386,7 @@
 | 219 | 8.3.2 | MUST | 已形式化 | This pseudo-header field MUST be included in all responses, including interim responses; otherwise, the response is malformed. |
 | 220 | 8.4 | MUST | 已形式化 | Promised requests MUST be safe (see ) and cacheable (see ). |
 | 221 | 8.4 | MUST | 已形式化 | Clients that receive a promised request that is not cacheable, that is not known to be safe, or that indicates the presence of request content MUST reset the promised stream with a stream error of type PROTOCOL_ERROR. |
-| 222 | 8.4 | MUST NOT | 有意近似（推送响应的缓存存储规则与 H1 相同（RFC 9111），由 theories/Cache.v 给出，未在 H2 层重述） | Pushed responses that are not cacheable MUST NOT be stored by any HTTP cache. |
+| 222 | 8.4 | MUST NOT | 已形式化 | Pushed responses that are not cacheable MUST NOT be stored by any HTTP cache. |
 | 223 | 8.4 | MAY | 范围外：应用层接口 | They MAY be made available to the application separately. |
 | 224 | 8.4 | MUST | 范围外：权威性判定属于部署与 TLS 身份 | The server MUST include a value in the ":authority" pseudo-header field for which the server is authoritative (see ). |
 | 225 | 8.4 | MUST | 范围外：权威性判定属于部署与 TLS 身份 | A client MUST treat a PUSH_PROMISE for which the server is not authoritative as a stream error of type PROTOCOL_ERROR. |

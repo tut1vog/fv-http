@@ -53,7 +53,7 @@ Definition guards_nocl (p : mprofile) (q : h2req) : bool :=
   field_checks p (q_fields q)
   && field_checks p (q_trailers q)
   && pseudo_checks (mp_pseudo p) q
-  && (negb (mp_host_check p) || host_agrees (q_authority q) (q_fields q)).
+  && (negb (mp_host_check p) || host_agrees_n (q_scheme q) (q_authority q) (q_fields q)).
 
 Lemma guards_split p q data :
   guards p q data = guards_nocl p q && cl_consistent (q_fields q) data.
@@ -61,7 +61,7 @@ Proof.
   unfold guards, guards_nocl.
   destruct (field_checks p (q_fields q)), (field_checks p (q_trailers q)),
            (pseudo_checks (mp_pseudo p) q), (cl_consistent (q_fields q) data),
-           (negb (mp_host_check p) || host_agrees (q_authority q) (q_fields q));
+           (negb (mp_host_check p) || host_agrees_n (q_scheme q) (q_authority q) (q_fields q));
     reflexivity.
 Qed.
 
