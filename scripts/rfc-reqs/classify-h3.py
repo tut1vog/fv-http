@@ -36,6 +36,8 @@ X_TP = X('QUIC 传输参数与资源配额')
 X_EXT = X('扩展协商属于部署与扩展文档')
 X_TUNNEL = X('CONNECT 隧道与 TCP 侧行为')
 X_INCR = X('增量处理策略')
+X_RETRY = X('重试与幂等性策略')
+X_CACHE = A('推送响应的缓存存储留给 Cache.v')
 
 STAGES = ['H3-S1', 'H3-S2', 'H3-S3', 'H3-S4', 'H3-S5', 'H3-S6', 'H3-S7', 'H3-S8']
 STAGE_TITLES = {
@@ -121,6 +123,18 @@ h3_rows = {
     34: X_CLOSE,
     35: F,     # a reset does not discard a complete response -- H3Msg.h3_reset_keeps_complete_response
     36: X_CLOSE,
+    37: F,     # either endpoint may cancel -- H3Cancel.either_endpoint_may_cancel
+    38: X_CLOSE,
+    39: GS(S8),
+    40: GS(S8),
+    41: F,     # H3_REQUEST_REJECTED needs no processing -- H3Cancel.processed_request_cannot_be_rejected
+    42: GS(S8),
+    43: GS(S8),
+    44: F,     # a server may reject an unprocessed request -- H3Cancel.server_may_reject_after_client_cancel
+    45: F,     # a client needs the server to ask -- H3Cancel.client_rejected_needs_the_server_to_ask
+    46: F,     # keeping a complete response is a choice -- H3Cancel.use_after_cancel_is_a_choice
+    47: F,     # a partial response is never kept -- H3Cancel.partial_response_never_kept
+    48: X_RETRY,
     49: F,     # nothing malformed is forwarded -- H3Msg.malformed_yields_no_message
     50: F,     # malformed is a stream error -- H3Msg.h3_malformed_is_stream_error
     51: GS(S8),
@@ -160,6 +174,20 @@ h3_rows = {
     59: F,     # cookie concatenation with "; " -- H2Resp.cookie_join
     143: F,    # reserved stream types have no meaning -- H3Wire h3_frames reject
     202: GS(S8),
+    88: GS(S8),
+    89: F,     # a push stream needs MAX_PUSH_ID and a promise -- H3Push.push_stream_before_max_push_id_is_id_error
+    90: F,     # repeated promises must match -- H3Push.mismatched_repeat_is_general_protocol_error
+    91: F,     # what may be pushed -- H3Push.pushable
+    92: A('服务器对某个 origin 是否权威属于部署事实，模型只建了检查的位置'),
+    93: X_DISC,
+    94: X_DISC,
+    95: F,     # an unpushable promise -- H3Push.unpushable_response_not_usable
+    96: F,     # its response is not usable -- same
+    97: X_OPS,
+    98: GS(S8),
+    99: X_OPS,
+    100: X_CACHE,
+    101: X_OPS,
     108: GS(S8),       # "MUST NOT initiate new requests": sender half
     112: GS(S8),       # GOAWAY identifiers must not grow: sender half
     113: F,     # a growing GOAWAY identifier -- H3Stream2.goaway_must_not_grow
@@ -198,6 +226,15 @@ h3_rows = {
     150: F,    # DATA belongs to a message -- H3Frame.message_types_only_on_message_streams
     151: F,    # DATA on a control stream -- H3Frame.data_on_control_is_frame_unexpected
     152: F,    # HEADERS on a control stream -- H3Frame.headers_on_control_is_frame_unexpected
+    153: GS(S8),
+    154: GS(S8),
+    155: GS(S8),
+    156: GS(S8),
+    157: GS(S8),
+    158: GS(S8),
+    159: F,    # CANCEL_PUSH off the control stream -- H3Cancel.cancel_push_off_control_is_frame_unexpected
+    160: F,    # a push ID above the limit -- H3Cancel.cancel_push_above_the_limit_is_id_error
+    161: F,    # a server needs a promise first -- H3Cancel.server_needs_a_promise_first
     162: GS(S8),
     163: F,    # a second SETTINGS frame -- H3Settings.second_settings_is_frame_unexpected
     164: GS(S8),
@@ -221,10 +258,28 @@ h3_rows = {
     182: GS(S8),
     183: F,    # incompatible settings after 0-RTT -- H3Settings.zero_rtt_reduced_limit_is_settings_error
     184: F,    # an omitted understood setting -- H3Settings.zero_rtt_omitted_setting_is_settings_error
+    185: GS(S8),
+    186: F,    # a promise above the advertised limit -- H3Push.promise_above_the_limit_is_id_error
+    187: F,    # the same push ID twice is allowed -- H3Push.repeated_promise_with_equal_sections_ok
+    188: F,    # the sections must be identical -- H3Push.mismatched_repeat_is_general_protocol_error
+    189: F,    # whether the client compares is the decision point -- H3Push.comparison_is_a_decision_point
+    190: F,    # a detected mismatch -- H3Push.mismatched_repeat_is_general_protocol_error
+    191: F,    # matching sections are associated -- H3Push.repeated_promise_with_equal_sections_ok
+    192: GS(S8),
+    193: F,    # PUSH_PROMISE on the control stream -- H3Push.promise_off_request_stream_is_frame_unexpected
+    194: GS(S8),
+    195: F,    # a server receiving PUSH_PROMISE -- H3Push.server_rejects_promise
     196: F,    # GOAWAY stream ID of the wrong type -- H3Frame.client_rejects_wrong_goaway_id
     197: F,    # GOAWAY off the control stream -- H3Frame.goaway_off_control_is_frame_unexpected
+    198: F,    # MAX_PUSH_ID off the control stream -- H3Push.max_push_id_off_control_is_frame_unexpected
+    199: GS(S8),
+    200: F,    # a client receiving MAX_PUSH_ID -- H3Push.client_rejects_max_push_id
+    201: F,    # MAX_PUSH_ID cannot shrink -- H3Push.max_push_id_cannot_shrink
     203: F,    # reserved frame types have no meaning -- H3Wire.h3_assemble ignores unknown
     204: GS(S8),   # receipt is H3Frame.h2_reserved_is_frame_unexpected; the MUST NOT send half is S8
+    205: F,    # escalating a stream error -- H3Cancel.escalation_is_lossy
+    206: F,    # an unknown error code reads as H3_NO_ERROR -- H3Cancel.unknown_code_is_no_error
+    207: GS(S8),
     208: F,    # unknown values ignored -- H3Settings.unknown_setting_ignored, H3Frame.unknown_type_accepted
     209: F,    # unknown unidirectional stream types -- H3Stream2.unknown_stream_never_connection_error
     210: F,    # an unknown type does not satisfy a required location -- H3Settings.unknown_first_control_frame_is_missing_settings
@@ -232,6 +287,7 @@ h3_rows = {
     212: X_EXT,
     213: F,    # invalid field names -- H3Msg.invalid_field_rejected at VFull
     214: F,    # a character not permitted in a field value -- same
+    215: X_OPS,
     219: F,    # the limit is advisory -- H3Settings.oversized_section_is_a_stream_error
     222: F,    # §10.8: the frame length matches the fields -- H3Frame.payload_ok
 }

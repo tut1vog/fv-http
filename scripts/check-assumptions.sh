@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -460,13 +460,64 @@ Print Assumptions raising_the_limit_is_compatible.
 Print Assumptions lowering_the_limit_is_not_compatible.
 Print Assumptions removing_the_limit_is_compatible.
 Print Assumptions imposing_a_limit_is_not_compatible.
+Print Assumptions err_code_roundtrip.
+Print Assumptions normalize_known.
+Print Assumptions unknown_code_is_no_error.
+Print Assumptions code_below_the_space_is_no_error.
+Print Assumptions normalize_cannot_reject.
+Print Assumptions rejected_needs_no_processing.
+Print Assumptions processed_request_cannot_be_rejected.
+Print Assumptions unprocessed_request_may_be_rejected.
+Print Assumptions cancelled_is_always_permitted.
+Print Assumptions client_rejected_needs_the_server_to_ask.
+Print Assumptions client_cancelled_always_ok.
+Print Assumptions server_may_reject_after_client_cancel.
+Print Assumptions use_after_cancel_is_a_choice.
+Print Assumptions partial_response_never_kept.
+Print Assumptions keeping_is_not_reparsing.
+Print Assumptions escalation_only_widens.
+Print Assumptions connection_errors_cannot_be_narrowed.
+Print Assumptions escalation_is_a_choice.
+Print Assumptions escalation_is_lossy.
+Print Assumptions without_escalation_the_scope_is_informative.
+Print Assumptions cancel_push_off_control_is_frame_unexpected.
+Print Assumptions cancel_push_above_the_limit_is_id_error.
+Print Assumptions cancel_push_before_max_push_id_is_id_error.
+Print Assumptions server_needs_a_promise_first.
+Print Assumptions client_may_cancel_any_allowed_push.
+Print Assumptions server_accepts_cancel_for_a_promised_push.
+Print Assumptions either_endpoint_may_cancel.
+Print Assumptions promise_off_request_stream_is_frame_unexpected.
+Print Assumptions server_rejects_promise.
+Print Assumptions promise_above_the_limit_is_id_error.
+Print Assumptions promise_before_max_push_id_is_id_error.
+Print Assumptions repeated_promise_with_equal_sections_ok.
+Print Assumptions mismatched_repeat_is_general_protocol_error.
+Print Assumptions comparison_is_a_decision_point.
+Print Assumptions first_promise_recorded.
+Print Assumptions recording_keeps_the_first_section.
+Print Assumptions push_stream_before_max_push_id_is_id_error.
+Print Assumptions push_stream_above_the_limit_is_id_error.
+Print Assumptions unpromised_push_stream_is_id_error.
+Print Assumptions promised_push_stream_ok.
+Print Assumptions client_cannot_push.
+Print Assumptions max_push_id_off_control_is_frame_unexpected.
+Print Assumptions client_rejects_max_push_id.
+Print Assumptions max_push_id_cannot_shrink.
+Print Assumptions max_push_id_may_grow.
+Print Assumptions first_max_push_id_always_ok.
+Print Assumptions max_push_id_repeat_ok.
+Print Assumptions unsafe_method_not_pushable.
+Print Assumptions request_body_not_pushable.
+Print Assumptions unpushable_response_not_usable.
+Print Assumptions rejected_push_stream_response_not_usable.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 448 ]; then
+if [ "$n" -ne 499 ]; then
   echo "$log" >&2
-  echo "error: expected 448 assumption-free theorems, got $n" >&2
+  echo "error: expected 499 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 448 main theorems closed under the global context"
+echo "ok: 499 main theorems closed under the global context"
