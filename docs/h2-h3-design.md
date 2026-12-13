@@ -428,9 +428,11 @@ HTTP/2。接下来的目标换成**完整的 HTTP/2 语义**，做法照 HTTP/1.
 先从 RFC 原文抽出带 BCP 14 关键词的句子作为分母，逐条标状态，再分阶段补齐。
 
 分母与逐条状态在 `docs/h2-requirements.md`：RFC 9113 的 279 条、RFC 7541 的
-21 条，范围内 239 条，当前已形式化 120 条（50%）。阶段划分 H2-S1 到 H2-S7
+21 条，范围内 239 条，当前已形式化 162 条（68%）。阶段划分 H2-S1 到 H2-S7
 也在那份文档里；S1（帧层全集，`theories/H2Frame.v`）、S2（流状态机，
-`theories/H2State.v`）与 S3（流控，`theories/H2Flow.v`）已完成。
+`theories/H2State.v`）与 S3（流控，`theories/H2Flow.v`）与 S4（SETTINGS 与 PING，
+`theories/H2Settings.v`）、S5（报文语义补全，`theories/H2Resp.v`）
+与 S6（服务器推送，`theories/H2Push.v`）已完成，只剩 S7 发送方模型。
 
 S2 带出一处本设计稿此前没有的发现：**RFC 9113 自身矛盾**。idle 既不是 open
 也不是 half-closed (local)，所以 idle 状态上收到 DATA 同时落在 §5.1（判连接
@@ -451,3 +453,9 @@ S3 把「语义补全不动走私结论」这件事第一次证成了一条定�
 帧序列与任何窗口状态、任何 profile 都无关，所以窗口不能移动报文边界。
 它和 S1 的 `scan_mono`、HPACK 的 `hpack_adds_no_point` 是同一个形状的结论：
 新补的层只增加拒绝条件。窗口用 Z 而不是 nat，因为 §6.9.2 要求跟踪负窗口。
+
+S4 又记下一处 RFC 内部重叠，强度比 S2 那处弱：SETTINGS payload 长度不是 6 的
+倍数时，§6.5 的帧布局规则判 FRAME_SIZE_ERROR，同节通则判 PROTOCOL_ERROR，
+两条都是 MUST。模型取专门规则，并证明两种读法接受集相同、只差错误码
+（`H2Settings.settings_never_stream_error`）。profile 不必为它留字段，
+这正是「错误码的泛化选择不改变接受集与报文边界」那条约定的用处。
