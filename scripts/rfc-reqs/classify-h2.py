@@ -93,6 +93,13 @@ h2_rows = {
     176: GS(S7), 177: T('H2-S5'), 180: F, 274: F,
     239: GS(S7), 240: GS(S7),
     # --- end H2-S2 ---
+    # --- closed by H2-S3 (theories/H2Flow.v) ---
+    41: F, 42: GS(S7), 105: F,
+    147: F, 148: F, 150: F, 151: F,
+    153: GS(S7), 154: GS(S7), 155: GS(S7), 156: F,
+    157: F, 158: GS(S7), 159: F,
+    160: F, 161: F, 162: F,
+    # --- end H2-S3 ---
     10: GS(S7), 11: F, 12: GS(S7), 13: GS(S7), 14: LIM, 17: F,
     20: GS(S7), 21: T('H2-S4'),
     43: X('连接管理策略（读取时机），不改变报文边界'),
@@ -102,7 +109,7 @@ h2_rows = {
     84: F, 85: F, 88: F,
     97: T('H2-S6'), 98: T('H2-S6'), 100: T('H2-S6'), 101: T('H2-S6'),
     102: T('H2-S6'),
-    104: X('部署策略：并发上限取零的时长'), 105: T('H2-S3'), 108: LIM,
+    104: X('部署策略：并发上限取零的时长'), 108: LIM,
     114: X('超时策略'), 116: GS(S7),
     131: X('调度：PING 响应的优先级'),
     146: X('运维与日志：调试数据的存储安全'),
@@ -169,9 +176,19 @@ PLAN = '''## 阶段计划
   判连接错误），§10.5.1 的字段块即便因尺寸被拒也必须先解码
   （`size_limit_keeps_state`：尺寸上限只改判决，不改 HPACK 动态表与已用
   尺寸；`size_limit_only_rejects`：上限放宽只能让判决从拒绝变成接受）。
-- **H2-S3 流控。** §5.2 的连接级与流级窗口、§6.9 的 WINDOW_UPDATE、
-  §6.9.2 初始窗口变更导致的窗口调整。流控不改变报文边界（这一点本身要
-  证），但它决定接收方何时必须拒绝。
+- **H2-S3 流控。已完成**，见 `theories/H2Flow.v`。窗口用 Z 而不是 nat：
+  §6.9.2 要求「MUST track the negative flow-control window」、§6.9.3 要求
+  接收方「MUST be prepared to receive data that exceeds this window
+  size」，nat 窗口只能在零处截断，恰好丢掉 RFC 花两节讲的那个情形；顺带
+  2^31-1 也成了 vm_compute 算得动的字面量（一元 nat 下算不动）。
+  §5.2.1 的初始窗口、§6.9 的「无法接受时可判 FLOW_CONTROL_ERROR」、
+  §6.9.3 的「继续处理」与「发 RST_STREAM」都写成 profile 字段。
+  核心命题 `flow_delivers_everything` 与 `flow_profile_free`：流控只能
+  拒绝，交给上层的帧序列与任何窗口状态无关，所以它不能移动报文边界——
+  这正是设计稿 §13 那些走私结论在语义补全过程中继续成立的理由。
+  另外 §6.9 的「WINDOW_UPDATE 落在 half-closed (remote) 或 closed 上
+  MUST NOT 判错」给 S2 里 §5.1 closed 的那个 MAY 划了界，见
+  `window_update_after_close_ok`。
 - **H2-S4 SETTINGS 与 PING。** §6.5 的取值校验、确认、生效顺序，
   §4.3.1 的动态表尺寸确认与 HPACK 的接口，§6.7 的 PING。S4 之后帧层与
   流控里那些「取决于对端设置」的上限才有定义。
@@ -190,7 +207,7 @@ PLAN = '''## 阶段计划
 STAGE_TITLES = {
     'H2-S1': '帧层全集：连接前导、全部帧类型的布局与长度校验、错误码（已完成）',
     'H2-S2': '流状态机、RST_STREAM、GOAWAY 与错误处理（已完成）',
-    'H2-S3': '流控：窗口、WINDOW_UPDATE、初始窗口变更',
+    'H2-S3': '流控：窗口、WINDOW_UPDATE、初始窗口变更（已完成）',
     'H2-S4': 'SETTINGS 与 PING：取值校验、确认、生效顺序',
     'H2-S5': '报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接',
     'H2-S6': '服务器推送：PUSH_PROMISE 与 §8.4',
