@@ -9,6 +9,8 @@
 | (b) RFC 示例回归 | `examples/` | RFC 9110/9111/9112 的全部 72 个 `http-message` 示例（`rfc-examples.json`，由 `examples.py --extract` 生成），逐个跑抽取出的解析器，日期和实体标签另用独立实现（Python datetime、RFC 9110 §8.8.3 文法）对照 | `results/examples.md` |
 | (c) 独立对抗式评审 | — | 两个评审者只读 RFC 原文和**去掉注释的** `.v` 文件（不读 docs、README、设计稿），分请求方向、响应方向列出不一致，见证用 oracle 复核 | `docs/validation.md` |
 | (d) 外部对照 | `gen/lean_cross.py` | 把 (a') 的生成请求及其变异同时交给规约（strict/lenient）和 Proven-Commons/http 的 `httphead`，按 lean-in-range / lean-wider / lean-narrower / boundary 分类，再人工分诊为规约过窄、规约过宽或实现偏差 | `results/lean-pc.txt` |
+| (e) 字段解析器差分 | `fields/` | 抽取 `http_date`、`etag_list`、Range、Content-Range、Cache-Control、delta-seconds（`FieldsDump.v` → `fields.exe`），与按 RFC 文法写的 Python 参照实现比对，输入由文法生成再变异 | `results/fields.md` |
+| (f) 真实 server 实测对照 | `garden/` | HTTP Garden 在 nginx、Go、Node、hyper、gunicorn 上的实测请求流（`garden/data/`，80 个载荷 + 27 个模糊发现）与当前规约 strict/lenient/4096 个分帧 profile 的请求流比对，每处不一致人工分诊（`compare.py` 里的 `TRIAGE`） | `results/garden.md` |
 | 需求表审计 | — | 逐条核对 `docs/rfc-requirements.md` 中标为「已形式化」的 189 条（RFC 9112 全部，RFC 9110 的报文、连接相关小节）是否真有定义体现 | `results/requirements-audit.md` |
 
 ## 运行
@@ -19,6 +21,8 @@ nix develop --command dune build
 python3 validation/abnf/abnf_check.py /tmp/hand.tsv --selftest
 python3 validation/examples/examples.py _build/default/validation/gen/oracle.exe
 python3 validation/gen/gen.py _build/default/validation/gen/oracle.exe --n 2000 --seed 1
+python3 validation/fields/fields_check.py _build/default/validation/fields/fields.exe --seed 1
+python3 validation/garden/compare.py --markdown validation/results/garden.md   # 约 4.5 分钟
 # 需要 Proven-Commons/http 的 httphead（lake build httphead）
 python3 validation/gen/lean_cross.py _build/default/validation/gen/oracle.exe path/to/httphead
 ```

@@ -1,0 +1,4 @@
+; Spec-side request streams for archived HTTP Garden payloads.
+(executable
+ (name garden_spec)
+ (libraries fvh_common http_spec zarith))
