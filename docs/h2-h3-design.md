@@ -420,3 +420,19 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 | Go | `x/net/http2/server.go`、`x/net/internal/httpcommon/request.go` | `validWireHeaderFieldName`（要求 token）、`NewServerRequest`（Host 与 `:authority` 一致性、cookie 用 `"; "` 拼接、`Trailer` 声明剔掉 TE/Trailer/CL、`:path` 必须以 `/` 开头并过 `url.ParseRequestURI`） |
 
 这些代码只用来给 RFC 的自由点定读法、确认决策点确实分叉，以及检验 schema 表达力。按 `profile-design.md`，写进 profile 的偏差仍然要由精化证明给出，不以阅读代码为依据。
+
+## 14. HTTP/2 语义补全（H2-S0 起）
+
+本设计稿到 §13 为止的目标是走私查询，所以只形式化了查询需要的那一部分
+HTTP/2。接下来的目标换成**完整的 HTTP/2 语义**，做法照 HTTP/1.1 那条线：
+先从 RFC 原文抽出带 BCP 14 关键词的句子作为分母，逐条标状态，再分阶段补齐。
+
+分母与逐条状态在 `docs/h2-requirements.md`：RFC 9113 的 279 条、RFC 7541 的
+21 条，范围内 242 条，当前已形式化 50 条。阶段划分 H2-S1 到 H2-S7 也在那份
+文档里。
+
+两份文档的分工：这一份讲**为什么这样建模**（分层、决策点、走私查询），
+`docs/h2-requirements.md` 讲**还差哪些条款**。查询相关的结论不随语义补全
+而改变——§13 的那些定理都是按现有层陈述的，补上新帧类型、流状态机和流控
+只会增加接收方的拒绝条件，不会移动已读出报文的边界，这一点在每个阶段都要
+重新证一次。
