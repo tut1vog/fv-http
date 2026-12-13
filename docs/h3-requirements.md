@@ -8,17 +8,19 @@
 
 - **同时约束接收方与发送方的句子，要两边都形式化才算完成**，所以即使接收那一半已经证明，这类条目仍记在发送方阶段 H3-S8。
 
+- **「有意近似（永久）」是这个模型陈述不了的条款**：它说的是 QUIC 的动作、部署事实、RFC 没有给出的时间窗口或信号，任何关于模型的定理都表达不了。它们留在分母里，所以百分比到不了 100%，理由逐条写在状态列。
+
 - **「范围外」只给那些既不能移动报文边界、也不改变接收方接受集的条款**：端点发现、ALPN 与版本协商、连接复用、连接关闭策略、运维限制，以及 QUIC 传输层自己负责的部分（空闲超时、0-RTT 重放）——本开发信任 QUIC，见 `docs/h2-h3-design.md` §1。
 
 ## 汇总
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9114 | 140 | 15 | 0 | 0 | 85 | 240 |
+| RFC 9114 | 149 | 6 | 0 | 0 | 85 | 240 |
 | RFC 9204 | 42 | 0 | 0 | 2 | 3 | 47 |
-| 合计 | 182 | 15 | 0 | 2 | 88 | 287 |
+| 合计 | 191 | 6 | 0 | 2 | 88 | 287 |
 
-范围内（不含范围外与实现上限）共 197 条，已形式化 182 条，约 92%。
+范围内（不含范围外与实现上限）共 197 条，已形式化 191 条，约 97%。
 
 ## 按阶段的待做条目
 
@@ -88,7 +90,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 23 | 4.1 | MAY | 已形式化 | A server MAY send one or more PUSH_PROMISE frames before, after, or interleaved with the frames of a response message. |
 | 24 | 4.1 | MUST | 已形式化 | PUSH_PROMISE frames are not permitted on push streams; a pushed response that includes PUSH_PROMISE frames MUST be treated as a connection error of type H3_FRAME_UNEXPECTED. |
 | 25 | 4.1 | MAY | 已形式化 | Frames of unknown types (Section 9), including reserved frames (Section 7.2.8) MAY be sent on a request or push stream before, after, or interleaved with other frames described in this section. |
-| 26 | 4.1 | MUST NOT | 有意近似（Transfer-Encoding 的禁止由 H2Msg.conn_specific 覆盖，未按 H3 错误码重述） | Transfer codings (see Section 7 of [HTTP/1.1]) are not defined for HTTP/3; the Transfer-Encoding header field MUST NOT be used. |
+| 26 | 4.1 | MUST NOT | 已形式化 | Transfer codings (see Section 7 of [HTTP/1.1]) are not defined for HTTP/3; the Transfer-Encoding header field MUST NOT be used. |
 | 27 | 4.1 | MAY | 已形式化 | A response MAY consist of multiple messages when and only when one or more interim responses (1xx; see Section 15.2 of [HTTP]) precede a final response to the same request. |
 | 28 | 4.1 | MUST | 已形式化 | After sending a request, a client MUST close the stream for sending. |
 | 29 | 4.1 | MUST NOT | 已形式化 | Unless using the CONNECT method (see Section 4.4), clients MUST NOT make stream closure dependent on receiving a response to their request. |
@@ -101,7 +103,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 36 | 4.1 | SHOULD | 范围外：连接关闭与错误上报策略 | If the server sends a partial or complete response but does not abort reading the request, clients SHOULD continue sending the content of the request and close the stream normally. |
 | 37 | 4.1.1 | MAY | 已形式化 | Once a request stream has been opened, the request MAY be cancelled by either endpoint. |
 | 38 | 4.1.1 | RECOMMENDED | 范围外：连接关闭与错误上报策略 | When possible, it is RECOMMENDED that servers send an HTTP response with an appropriate status code rather than cancelling a request it has already begun processing. |
-| 39 | 4.1.1 | SHOULD | 有意近似（流的中止动作由 QUIC 负责，模型只给出错误码的选择） | Implementations SHOULD cancel requests by abruptly terminating any directions of a stream that are still open. |
+| 39 | 4.1.1 | SHOULD | 有意近似（永久：中止流的动作由 QUIC 完成；要计入就得给 QUIC 流状态建模，模型只给出错误码的选择） | Implementations SHOULD cancel requests by abruptly terminating any directions of a stream that are still open. |
 | 40 | 4.1.1 | SHOULD | 已形式化 | The server SHOULD abort its response stream with the error code H3_REQUEST_REJECTED. |
 | 41 | 4.1.1 | MUST NOT | 已形式化 | Servers MUST NOT use the H3_REQUEST_REJECTED error code for requests that were partially or fully processed. |
 | 42 | 4.1.1 | SHOULD | 已形式化 | When a server abandons a response after partial processing, it SHOULD abort its response stream with the error code H3_REQUEST_CANCELLED. |
@@ -113,13 +115,13 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 48 | 4.1.1 | SHOULD NOT | 范围外：重试与幂等性策略 | Only idempotent actions such as GET, PUT, or DELETE can be safely retried; a client SHOULD NOT automatically retry a request with a non-idempotent method unless it has some means to know that the request semantics are idempotent independent of the method or some means to detect that the original request was never applied. |
 | 49 | 4.1.2 | MUST NOT | 已形式化 | Intermediaries that process HTTP requests or responses (i.e., any intermediary not acting as a tunnel) MUST NOT forward a malformed request or response. |
 | 50 | 4.1.2 | MUST | 已形式化 | Malformed requests or responses that are detected MUST be treated as a stream error of type H3_MESSAGE_ERROR. |
-| 51 | 4.1.2 | MAY | 有意近似（错误响应的报文内容属翻译层，模型只给出流错误） | For malformed requests, a server MAY send an HTTP response indicating the error prior to closing or resetting the stream. |
+| 51 | 4.1.2 | MAY | 已形式化 | For malformed requests, a server MAY send an HTTP response indicating the error prior to closing or resetting the stream. |
 | 52 | 4.1.2 | MUST NOT | 已形式化 | Clients MUST NOT accept a malformed response. |
 | 53 | 4.2 | MUST | 已形式化 | Characters in field names MUST be converted to lowercase prior to their encoding. |
 | 54 | 4.2 | MUST | 已形式化 | A request or response containing uppercase characters in field names MUST be treated as malformed. |
 | 55 | 4.2 | MUST NOT | 已形式化 | An endpoint MUST NOT generate an HTTP/3 field section containing connection-specific fields; any message containing connection-specific fields MUST be treated as malformed. |
 | 56 | 4.2 | MAY | 已形式化 | The only exception to this is the TE header field, which MAY be present in an HTTP/3 request header; when it is, it MUST NOT contain any value other than "trailers". |
-| 57 | 4.2 | MUST | 有意近似（§7.6.1 的删除动作属翻译层，模型只给出接收方的拒绝） | An intermediary transforming an HTTP/1.x message to HTTP/3 MUST remove connection-specific header fields as discussed in Section 7.6.1 of [HTTP], or their messages will be treated by other HTTP/3 endpoints as malformed. |
+| 57 | 4.2 | MUST | 已形式化 | An intermediary transforming an HTTP/1.x message to HTTP/3 MUST remove connection-specific header fields as discussed in Section 7.6.1 of [HTTP], or their messages will be treated by other HTTP/3 endpoints as malformed. |
 | 58 | 4.2.1 | MAY | 已形式化 | To allow for better compression efficiency, the Cookie header field ([COOKIES]) MAY be split into separate field lines, each with one or more cookie-pairs, before compression. |
 | 59 | 4.2.1 | MUST | 已形式化 | If a decompressed field section contains multiple cookie field lines, these MUST be concatenated into a single byte string using the two-byte delimiter of ; (ASCII 0x3b, 0x20) before being passed into a context other than HTTP/2 or HTTP/3, such as an HTTP/1.1 connection, or a generic HTTP server application. |
 | 60 | 4.2.2 | MAY | 已形式化 | An HTTP/3 implementation MAY impose a limit on the maximum size of the message header it will accept on an individual HTTP message. |
@@ -131,15 +133,15 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 66 | 4.3 | MUST | 已形式化 | All pseudo-header fields MUST appear in the header section before regular header fields. |
 | 67 | 4.3 | MUST | 已形式化 | Any request or response that contains a pseudo-header field that appears in a header section after a regular header field MUST be treated as malformed. |
 | 68 | 4.3.1 | MUST NOT | 已形式化 | The authority MUST NOT include the deprecated userinfo subcomponent for URIs of scheme "http" or "https". |
-| 69 | 4.3.1 | MUST | 有意近似（翻译层：HTTP/1.1 侧的构造动作，模型只给出接收方的判定） | To ensure that the HTTP/1.1 request line can be reproduced accurately, this pseudo-header field MUST be omitted when translating from an HTTP/1.1 request that has a request target in a method-specific form; see Section 7.1 of [HTTP]. |
+| 69 | 4.3.1 | MUST | 已形式化 | To ensure that the HTTP/1.1 request line can be reproduced accurately, this pseudo-header field MUST be omitted when translating from an HTTP/1.1 request that has a request target in a method-specific form; see Section 7.1 of [HTTP]. |
 | 70 | 4.3.1 | SHOULD | 已形式化 | Clients that generate HTTP/3 requests directly SHOULD use the :authority pseudo-header field instead of the Host header field. |
-| 71 | 4.3.1 | MUST | 有意近似（翻译层：HTTP/1.1 侧的构造动作，模型只给出接收方的判定） | An intermediary that converts an HTTP/3 request to HTTP/1.1 MUST create a Host field if one is not present in a request by copying the value of the :authority pseudo-header field. |
+| 71 | 4.3.1 | MUST | 已形式化 | An intermediary that converts an HTTP/3 request to HTTP/1.1 MUST create a Host field if one is not present in a request by copying the value of the :authority pseudo-header field. |
 | 72 | 4.3.1 | MUST NOT | 已形式化 | This pseudo-header field MUST NOT be empty for "http" or "https" URIs; "http" or "https" URIs that do not contain a path component MUST include a value of / (ASCII 0x2f). |
 | 73 | 4.3.1 | MUST | 已形式化 | All HTTP/3 requests MUST include exactly one value for the :method, :scheme, and :path pseudo-header fields, unless the request is a CONNECT request; see Section 4.4. |
 | 74 | 4.3.1 | MUST | 已形式化 | If the :scheme pseudo-header field identifies a scheme that has a mandatory authority component (including "http" and "https"), the request MUST contain either an :authority pseudo-header field or a Host header field. |
 | 75 | 4.3.1 | MUST NOT | 已形式化 | If these fields are present, they MUST NOT be empty. |
 | 76 | 4.3.1 | MUST | 已形式化 | If both fields are present, they MUST contain the same value. |
-| 77 | 4.3.1 | MUST NOT | 有意近似（无强制 authority 的 scheme 下，模型无法判断请求目标里是否本来就没有 authority） | If the scheme does not have a mandatory authority component and none is provided in the request target, the request MUST NOT contain the :authority pseudo-header or Host header fields. |
+| 77 | 4.3.1 | MUST NOT | 已形式化 | If the scheme does not have a mandatory authority component and none is provided in the request target, the request MUST NOT contain the :authority pseudo-header or Host header fields. |
 | 78 | 4.3.2 | MUST | 已形式化 | This pseudo-header field MUST be included in all responses; otherwise, the response is malformed (see Section 4.1.2). |
 | 79 | 4.4 | MUST | 已形式化 | A CONNECT request MUST be constructed as follows: |
 | 80 | 4.4 | MAY | 范围外：扩展协商属于部署与扩展文档 | Extension frames MAY be used if specifically permitted by the definition of the extension. |
@@ -154,7 +156,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 89 | 4.6 | MUST | 已形式化 | A client MUST treat receipt of a push stream as a connection error of type H3_ID_ERROR when no MAX_PUSH_ID frame has been sent or when the stream references a push ID that is greater than the maximum push ID. |
 | 90 | 4.6 | MUST | 已形式化 | When the same push ID is promised on multiple request streams, the decompressed request field sections MUST contain the same fields in the same order, and both the name and the value in each field MUST be identical. |
 | 91 | 4.6 | MAY | 已形式化 | A server MAY push requests that have the following properties: |
-| 92 | 4.6 | MUST | 有意近似（服务器对某个 origin 是否权威属于部署事实，模型只建了检查的位置） | The server MUST include a value in the :authority pseudo-header field for which the server is authoritative. |
+| 92 | 4.6 | MUST | 有意近似（永久：服务器对某个 origin 是否权威是部署事实，不是协议行为；模型只建了检查的位置） | The server MUST include a value in the :authority pseudo-header field for which the server is authoritative. |
 | 93 | 4.6 | MUST | 范围外：端点发现与 Alt-Svc | If the client has not yet validated the connection for the origin indicated by the pushed request, it MUST perform the same verification process it would do before sending a request for that origin on the connection; see Section 3.3. |
 | 94 | 4.6 | MUST NOT | 范围外：端点发现与 Alt-Svc | If this verification fails, the client MUST NOT consider the server authoritative for that origin. |
 | 95 | 4.6 | SHOULD | 已形式化 | Clients SHOULD send a CANCEL_PUSH frame upon receipt of a PUSH_PROMISE frame carrying a request that is not cacheable, is not known to be safe, that indicates the presence of request content, or for which it does not consider the server authoritative. |
@@ -162,7 +164,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 97 | 4.6 | MAY | 范围外：资源限制与运维策略 | These associations do not affect the operation of the protocol, but they MAY be considered by user agents when deciding how to use pushed resources. |
 | 98 | 4.6 | SHOULD | 已形式化 | The server SHOULD send PUSH_PROMISE frames prior to sending HEADERS or DATA frames that reference the promised responses. |
 | 99 | 4.6 | SHOULD | 范围外：资源限制与运维策略 | Clients SHOULD abort reading and discard data already read from push streams if no corresponding PUSH_PROMISE frame is processed in a reasonable amount of time. |
-| 100 | 4.6 | MUST NOT | 有意近似（推送响应的缓存存储留给 Cache.v） | Pushed responses that are not cacheable MUST NOT be stored by any HTTP cache. |
+| 100 | 4.6 | MUST NOT | 已形式化 | Pushed responses that are not cacheable MUST NOT be stored by any HTTP cache. |
 | 101 | 4.6 | MAY | 范围外：资源限制与运维策略 | They MAY be made available to the application separately. |
 | 102 | 5.1 | SHOULD | 范围外：QUIC 传输层负责，本开发信任 QUIC | HTTP/3 implementations will need to open a new HTTP/3 connection for new requests if the existing connection has been idle for longer than the idle timeout negotiated during the QUIC handshake, and they SHOULD do so if approaching the idle timeout; see Section 10.1 of [QUIC-TRANSPORT]. |
 | 103 | 5.1 | MAY | 范围外：QUIC 传输层负责，本开发信任 QUIC | A gateway MAY maintain connections in anticipation of need rather than incur the latency cost of connection establishment to servers. |
@@ -190,7 +192,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 125 | 6.2 | MUST | 已形式化 | Recipients of unknown stream types MUST either abort reading of the stream or discard incoming data without further processing. |
 | 126 | 6.2 | SHOULD | 已形式化 | If reading is aborted, the recipient SHOULD use the H3_STREAM_CREATION_ERROR error code or a reserved error code (Section 8.1). |
 | 127 | 6.2 | MUST NOT | 已形式化 | The recipient MUST NOT consider unknown stream types to be a connection error of any kind. |
-| 128 | 6.2 | SHOULD NOT | 有意近似（模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现） | As certain stream types can affect connection state, a recipient SHOULD NOT discard data from incoming unidirectional streams prior to reading the stream type. |
+| 128 | 6.2 | SHOULD NOT | 已形式化 | As certain stream types can affect connection state, a recipient SHOULD NOT discard data from incoming unidirectional streams prior to reading the stream type. |
 | 129 | 6.2 | MAY | 已形式化 | Implementations MAY send stream types before knowing whether the peer supports them. |
 | 130 | 6.2 | MUST NOT | 已形式化 | However, stream types that could modify the state or semantics of existing protocol components, including QPACK or other extensions, MUST NOT be sent until the peer is known to support them. |
 | 131 | 6.2 | MUST | 已形式化 | A receiver MUST tolerate unidirectional streams being closed or reset prior to the reception of the unidirectional stream header. |
@@ -201,7 +203,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 136 | 6.2.1 | MUST | 已形式化 | If either control stream is closed at any point, this MUST be treated as a connection error of type H3_CLOSED_CRITICAL_STREAM. |
 | 137 | 6.2.1 | SHOULD | 范围外：QUIC 传输参数与资源配额 | Because the contents of the control stream are used to manage the behavior of other streams, endpoints SHOULD provide enough flow-control credit to keep the peer's control stream from becoming blocked. |
 | 138 | 6.2.2 | MUST | 已形式化 | Only servers can push; if a server receives a client-initiated push stream, this MUST be treated as a connection error of type H3_STREAM_CREATION_ERROR. |
-| 139 | 6.2.2 | SHOULD NOT | 有意近似（模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现） | A client SHOULD NOT abort reading on a push stream prior to reading the push stream header, as this could lead to disagreement between client and server on which push IDs have already been consumed. |
+| 139 | 6.2.2 | SHOULD NOT | 已形式化 | A client SHOULD NOT abort reading on a push stream prior to reading the push stream header, as this could lead to disagreement between client and server on which push IDs have already been consumed. |
 | 140 | 6.2.2 | MUST | 已形式化 | Each push ID MUST only be used once in a push stream header. |
 | 141 | 6.2.2 | MUST | 已形式化 | If a client detects that a push stream header includes a push ID that was used in another push stream header, the client MUST treat this as a connection error of type H3_ID_ERROR. |
 | 142 | 6.2.3 | MAY | 已形式化 | They MAY also be sent on connections where no data is currently being transferred. |
@@ -215,8 +217,8 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 150 | 7.2.1 | MUST | 已形式化 | DATA frames MUST be associated with an HTTP request or response. |
 | 151 | 7.2.1 | MUST | 已形式化 | If a DATA frame is received on a control stream, the recipient MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
 | 152 | 7.2.2 | MUST | 已形式化 | If a HEADERS frame is received on a control stream, the recipient MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
-| 153 | 7.2.3 | SHOULD | 有意近似（中止发送资源的动作由 QUIC 负责） | The server SHOULD abort sending the resource, but the mechanism to do so depends on the state of the corresponding push stream. |
-| 154 | 7.2.3 | SHOULD | 有意近似（中止发送资源的动作由 QUIC 负责） | If the push stream is open, the server SHOULD abruptly terminate that stream. |
+| 153 | 7.2.3 | SHOULD | 有意近似（永久：中止发送资源的动作由 QUIC 完成，属于 QUIC 流状态） | The server SHOULD abort sending the resource, but the mechanism to do so depends on the state of the corresponding push stream. |
+| 154 | 7.2.3 | SHOULD | 有意近似（永久：中止推送流的动作由 QUIC 完成，属于 QUIC 流状态） | If the push stream is open, the server SHOULD abruptly terminate that stream. |
 | 155 | 7.2.3 | MAY | 已形式化 | If the push stream has already ended, the server MAY still abruptly terminate the stream or MAY take no action. |
 | 156 | 7.2.3 | SHOULD | 已形式化 | Regardless of whether a push stream has been opened, a server SHOULD send a CANCEL_PUSH frame when it determines that promise will not be fulfilled. |
 | 157 | 7.2.3 | SHOULD NOT | 已形式化 | A client SHOULD NOT send a CANCEL_PUSH frame when it has already received a corresponding push stream. |
@@ -238,7 +240,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 173 | 7.2.4.2 | SHOULD | 已形式化 | Each endpoint SHOULD use these initial values to send messages before the peer's SETTINGS frame has arrived, as packets carrying the settings can be lost or delayed. |
 | 174 | 7.2.4.2 | MUST NOT | 已形式化 | Endpoints MUST NOT require any data to be received from the peer prior to sending the SETTINGS frame; settings MUST be sent as soon as the transport is ready to send data. |
 | 175 | 7.2.4.2 | SHOULD NOT | 范围外：增量处理策略 | Clients SHOULD NOT wait indefinitely for SETTINGS to arrive before sending requests, but they SHOULD process received datagrams in order to increase the likelihood of processing SETTINGS before sending the first request. |
-| 176 | 7.2.4.2 | SHOULD | 有意近似（记住服务器设置与否是存储策略，模型只建了「记住了什么」这一侧） | Clients SHOULD store the settings the server provided in the HTTP/3 connection where resumption information was provided, but they MAY opt not to store settings in certain cases (e.g., if the session ticket is received before the SETTINGS frame). |
+| 176 | 7.2.4.2 | SHOULD | 有意近似（永久：记不记住服务器设置是存储策略，RFC 本身允许不存；模型只建了「记住了什么」这一侧） | Clients SHOULD store the settings the server provided in the HTTP/3 connection where resumption information was provided, but they MAY opt not to store settings in certain cases (e.g., if the session ticket is received before the SETTINGS frame). |
 | 177 | 7.2.4.2 | MUST | 已形式化 | A client MUST comply with stored settings -- or default values if no values are stored -- when attempting 0-RTT. |
 | 178 | 7.2.4.2 | MUST | 已形式化 | Once a server has provided new settings, clients MUST comply with those values. |
 | 179 | 7.2.4.2 | MUST NOT | 范围外：QUIC 传输层负责，本开发信任 QUIC | If the server cannot determine that the settings remembered by a client are compatible with its current settings, it MUST NOT accept 0-RTT data. |
@@ -254,7 +256,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 189 | 7.2.5 | SHOULD | 已形式化 | Clients SHOULD compare the request header sections for resources promised multiple times. |
 | 190 | 7.2.5 | MUST | 已形式化 | If a client receives a push ID that has already been promised and detects a mismatch, it MUST respond with a connection error of type H3_GENERAL_PROTOCOL_ERROR. |
 | 191 | 7.2.5 | SHOULD | 已形式化 | If the decompressed field sections match exactly, the client SHOULD associate the pushed content with each stream on which a PUSH_PROMISE frame was received. |
-| 192 | 7.2.5 | SHOULD | 有意近似（「长时间内不复用 push ID」没有可形式化的时间窗口） | A server SHOULD avoid reusing a push ID over a long period. |
+| 192 | 7.2.5 | SHOULD | 有意近似（永久：「长时间内不复用 push ID」：RFC 没有给出时间窗口，没有可证明的内容） | A server SHOULD avoid reusing a push ID over a long period. |
 | 193 | 7.2.5 | MUST | 已形式化 | If a PUSH_PROMISE frame is received on the control stream, the client MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
 | 194 | 7.2.5 | MUST NOT | 已形式化 | A client MUST NOT send a PUSH_PROMISE frame. |
 | 195 | 7.2.5 | MUST | 已形式化 | A server MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type H3_FRAME_UNEXPECTED. |

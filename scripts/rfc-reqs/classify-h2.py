@@ -25,6 +25,10 @@ def A(s): return f'有意近似（{s}）'
 # and its evidence are in the file the comment names, and the doc lists
 # every such row in its own section.
 def JOINT(s): return f'已形式化（条款合读：{s}）'
+# A permanent approximation: the clause names something outside this
+# development's objects (a QUIC action, a deployment fact, a time window,
+# an unspecified signal), so no theorem about the model could state it.
+def PERM(s): return f'有意近似（永久：{s}）'
 def X(r): return f'范围外：{r}'
 REG = X('注册表与编辑性条款')
 
@@ -104,7 +108,7 @@ h2_rows = {
     30: F,
     31: F,
     32: F,
-    33: A('§5.1 closed 状态的第二个 MAY：以「对端已收到关闭信号」为条件，未建模'),
+    33: PERM('§5.1 closed 状态的第二个 MAY 以「对端已收到关闭信号」为条件，而 RFC 没有说是哪些信号；硬建模只能得到一个抽象的谓词参数，证明不了任何东西'),
     34: X('实现机制建议：不以定时器判断对端已收到关闭信号'),
     35: F,
     36: F,
@@ -250,10 +254,9 @@ h2_rows = {
     178: F,
     179: F,
     180: F,
-    181: A('请求与响应两个方向在模型里不耦合，所以「服务器可以先发响应」自动成立，'
-       '但「不依赖请求剩余部分」这一条件未建模'),
+    181: F,  # EarlyResponse.response_then_reset_is_allowed, an_error_response_survives_the_reset
     182: F,
-    183: A('同第 181 条：两个方向不耦合，条件本身未建模'),
+    183: F,  # EarlyResponse.early_final_response_is_allowed, early_answer_is_the_late_answer
     184: F,
     185: F,
     186: F,
@@ -281,10 +284,8 @@ h2_rows = {
     208: F,
     209: F,
     210: F,
-    211: A('§8.3.1 的 scheme-based normalization（RFC 3986 §6.2.3）只建了方案名'
-            '与路径非空两项；其余规范化属于路由比较，不改变报文边界'),
-    212: A('emit_request 保证 :authority 存在，但「由收到的请求构造」属于翻译层，'
-       '与 H2Trans 的对应关系未再证'),
+    211: F,  # H2Msg.auth_norm, host_agrees_n, auth_norm_cases
+    212: F,  # Translate.translated_authority
     213: F,
     214: F,
     215: F,  # H2Enc.emitted_authority_has_no_userinfo
@@ -294,8 +295,7 @@ h2_rows = {
     219: F,
     220: F,
     221: F,
-    222: A('推送响应的缓存存储规则与 H1 相同（RFC 9111），由 theories/Cache.v '
-            '给出，未在 H2 层重述'),
+    222: F,  # PushCache.uncacheable_pushed_not_stored
     223: X('应用层接口'),
     224: X_AUTH,
     225: X_AUTH,
@@ -547,6 +547,9 @@ def main(h2json, hpjson, out):
     o.append('- **同时约束接收方与发送方的句子，要两边都形式化才算完成。** RFC 9113 里这类句子很多'
              '（「接收时 MUST 忽略，发送时 MUST 置零」），当前开发只建了接收方模型，'
              '所以即使接收那一半已经证明，这类条目仍记在发送方阶段 H2-S7。\n')
+    o.append('- **「有意近似（永久）」是这个模型陈述不了的条款**：它说的是 QUIC 的动作、部署事实、'
+             'RFC 没有给出的时间窗口或信号，任何关于模型的定理都表达不了。它们留在分母里，'
+             '所以百分比到不了 100%，理由逐条写在状态列。\n')
     o.append('- **「范围外」只给那些既不能移动报文边界、也不改变接收方接受集的条款**：'
              'TLS 配置、连接复用策略、调度、日志、多租户。它们不进分母，与 HTTP/1.1 表同一处理。\n')
     o.append('- **单独读会互相冲突、要借第三条才能对上的条款，按合读后的意思形式化，并计为已形式化。** '

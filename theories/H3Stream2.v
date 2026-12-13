@@ -427,3 +427,46 @@ Example closing_the_control_stream_is_fatal :
     [EvUni 2 ST_CONTROL; EvControlFirstFrame FT_SETTINGS; EvControlClosed]
   = SvErr H3_CLOSED_CRITICAL_STREAM.
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** Reading the type first (§6.2, §6.2.2)
+
+    "As certain stream types can affect connection state, a recipient
+    SHOULD NOT discard data from incoming unidirectional streams prior to
+    reading the stream type."  [step] reads the type before it decides;
+    a recipient that does not is one that turns every [EvUni] into
+    [EvUniHeaderless].  That recipient loses connection state: it misses
+    the peer's control stream, and so a second control stream that the
+    RFC makes a connection error. *)
+Definition discard_early (ev : sevent) : sevent :=
+  match ev with EvUni sid _ => EvUniHeaderless sid | e => e end.
+
+Definition two_control : list sevent := [EvUni 2 ST_CONTROL; EvUni 6 ST_CONTROL].
+
+Theorem discarding_before_the_type_loses_state p :
+  crun p (c0 H3Server) [EvUni 2 ST_CONTROL] = SvOk (set_control (c0 H3Server))
+  /\ crun p (c0 H3Server) (map discard_early [EvUni 2 ST_CONTROL]) = SvOk (c0 H3Server)
+  /\ set_control (c0 H3Server) <> c0 H3Server.
+Proof. split; [reflexivity|split; [reflexivity|discriminate]]. Qed.
+
+Theorem discarding_before_the_type_misses_an_error p :
+  crun p (c0 H3Server) two_control = SvErr H3_STREAM_CREATION_ERROR
+  /\ crun p (c0 H3Server) (map discard_early two_control) = SvOk (c0 H3Server).
+Proof. split; reflexivity. Qed.
+
+(** "A client SHOULD NOT abort reading on a push stream prior to reading
+    the push stream header, as this could lead to disagreement between
+    client and server on which push IDs have already been consumed."  A
+    client that aborts drops the [EvPushHeader]; the server has consumed
+    the push ID all the same.  If the server then reuses it -- a MUST
+    violation the client is required to detect -- the aborting client
+    cannot. *)
+Definition reused_push : list sevent :=
+  [EvUni 3 ST_PUSH; EvPushHeader 0; EvUni 7 ST_PUSH; EvPushHeader 0].
+
+Definition reused_push_aborted : list sevent :=
+  [EvUni 3 ST_PUSH; EvUni 7 ST_PUSH; EvPushHeader 0].
+
+Theorem aborting_before_the_push_header_misses_reuse p :
+  crun p (c0 H3Client) reused_push = SvErr H3_ID_ERROR
+  /\ crun p (c0 H3Client) reused_push_aborted = SvOk (add_push 0 (c0 H3Client)).
+Proof. split; reflexivity. Qed.

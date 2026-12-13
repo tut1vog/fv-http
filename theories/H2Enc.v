@@ -180,7 +180,7 @@ Proof.
        q_method q_scheme q_path q_authority].
   rewrite Hmethod, Hscheme, Hauth, Hpath, Hcl.
   cbn [mp_host_check negb orb andb].
-  rewrite Hhost. reflexivity.
+  rewrite (host_agrees_norm s (Some a) fs Hhost). reflexivity.
 Qed.
 
 (** ** §8.3.1: the two sender MUSTs on pseudo-header values
