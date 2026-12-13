@@ -32,6 +32,7 @@ X_REUSE = X('连接复用策略')
 X_CLOSE = X('连接关闭与错误上报策略')
 X_OPS = X('资源限制与运维策略')
 X_SEC = X('压缩与机密性属于安全考虑')
+X_TP = X('QUIC 传输参数与资源配额')
 
 STAGES = ['H3-S1', 'H3-S2', 'H3-S3', 'H3-S4', 'H3-S5', 'H3-S6', 'H3-S7', 'H3-S8']
 STAGE_TITLES = {
@@ -114,9 +115,35 @@ h3_rows = {
     59: F,     # cookie concatenation with "; " -- H2Resp.cookie_join
     143: F,    # reserved stream types have no meaning -- H3Wire h3_frames reject
     202: GS(S8),
-    108: T('H3-S2'),   # no new requests after GOAWAY: changes the accept set
+    108: GS(S8),       # "MUST NOT initiate new requests": sender half
     112: GS(S8),       # GOAWAY identifiers must not grow: sender half
-    113: T('H3-S2'),   # a growing GOAWAY identifier is H3_ID_ERROR
+    113: F,     # a growing GOAWAY identifier -- H3Stream2.goaway_must_not_grow
+    119: X_TP,
+    120: X_TP,
+    121: F,     # server-initiated bidi at a client -- H3Stream2.client_rejects_server_bidi
+    122: X_TP,
+    123: X_TP,
+    124: GS(S8),
+    125: F,     # unknown stream type -- H3Stream2.unknown_stream_never_connection_error
+    126: A('§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值'),
+    127: F,     # never a connection error -- same, with crun_profile_free
+    128: A('模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现'),
+    129: GS(S8),
+    130: GS(S8),
+    131: F,     # closed before the type arrived -- H3Stream2.headerless_uni_tolerated
+    132: GS(S8),
+    133: F,     # first control frame -- H3Stream2.settings_must_be_the_first_control_frame
+    134: F,     # a second control stream -- H3Stream2.second_control_stream_is_creation_error
+    135: GS(S8),
+    136: F,     # a closed control stream -- H3Stream2.control_close_is_critical
+    137: X_TP,
+    138: F,     # client-initiated push stream -- H3Stream2.server_rejects_client_push_stream
+    139: A('模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现'),
+    140: F,     # each push ID once -- H3Stream2.push_id_used_twice
+    141: F,     # a repeated push ID is H3_ID_ERROR -- H3Stream2.duplicate_push_id_is_id_error
+    142: GS(S8),
+    144: GS(S8),
+    145: A('§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值'),
     146: F,    # exactly the declared fields -- H3Frame.single_field_payload_exact
     147: F,    # extra or missing bytes -- H3Frame.frame_verdict (H3_FRAME_ERROR)
     148: F,    # redundant lengths self-consistent -- same check

@@ -14,24 +14,24 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9114 | 20 | 2 | 162 | 0 | 56 | 240 |
+| RFC 9114 | 31 | 6 | 142 | 0 | 61 | 240 |
 | RFC 9204 | 0 | 0 | 44 | 2 | 1 | 47 |
-| 合计 | 20 | 2 | 206 | 2 | 57 | 287 |
+| 合计 | 31 | 6 | 186 | 2 | 62 | 287 |
 
-范围内（不含范围外与实现上限）共 228 条，已形式化 20 条，约 9%。
+范围内（不含范围外与实现上限）共 223 条，已形式化 31 条，约 14%。
 
 ## 按阶段的待做条目
 
 | 阶段 | 内容 | 条目数 |
 | --- | --- | --- |
 | H3-S1 | 帧层全集：变长整数、帧布局、长度自洽与截断 | 0 |
-| H3-S2 | 流层：双向流、单向流、控制流与流类型 | 28 |
+| H3-S2 | 流层：双向流、单向流、控制流与流类型 | 0 |
 | H3-S3 | 报文语义：成帧、字段、伪头与 CONNECT | 44 |
 | H3-S4 | SETTINGS、初始化顺序与扩展协商 | 31 |
 | H3-S5 | 取消、拒绝与错误码 | 24 |
 | H3-S6 | 服务器推送 | 30 |
 | H3-S7 | QPACK（RFC 9204）：静态表、动态表、编码器/解码器流与阻塞 | 45 |
-| H3-S8 | 发送方模型与 QPACK 编码器 | 4 |
+| H3-S8 | 发送方模型与 QPACK 编码器 | 12 |
 
 ## 阶段划分
 
@@ -170,44 +170,44 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 105 | 5.2 | MAY | 范围外：连接关闭与错误上报策略 | This identifier MAY be zero if no requests or pushes were processed. |
 | 106 | 5.2 | SHOULD | 范围外：连接关闭与错误上报策略 | Upon sending a GOAWAY frame, the endpoint SHOULD explicitly cancel (see Sections 4.1.1 and 7.2.3) any requests or pushes that have identifiers greater than or equal to the one indicated, in order to clean up transport state for the affected streams. |
 | 107 | 5.2 | SHOULD | 范围外：连接关闭与错误上报策略 | The endpoint SHOULD continue to do so as more requests or pushes arrive. |
-| 108 | 5.2 | MUST NOT | 待做（H3-S2） | Endpoints MUST NOT initiate new requests or promise new pushes on the connection after receipt of a GOAWAY frame from the peer. |
+| 108 | 5.2 | MUST NOT | 生成侧（H3-S8 发送方模型） | Endpoints MUST NOT initiate new requests or promise new pushes on the connection after receipt of a GOAWAY frame from the peer. |
 | 109 | 5.2 | MAY | 范围外：连接关闭与错误上报策略 | Clients MAY establish a new connection to send additional requests. |
 | 110 | 5.2 | MAY | 范围外：连接关闭与错误上报策略 | Servers MAY reject individual requests on streams below the indicated ID if these requests were not processed. |
 | 111 | 5.2 | SHOULD | 范围外：连接关闭与错误上报策略 | Servers SHOULD send a GOAWAY frame when the closing of a connection is known in advance, even if the advance notice is small, so that the remote peer can know whether or not a request has been partially processed. |
 | 112 | 5.2 | MAY | 生成侧（H3-S8 发送方模型） | An endpoint MAY send multiple GOAWAY frames indicating different identifiers, but the identifier in each frame MUST NOT be greater than the identifier in any previous frame, since clients might already have retried unprocessed requests on another HTTP connection. |
-| 113 | 5.2 | MUST | 待做（H3-S2） | Receiving a GOAWAY containing a larger identifier than previously received MUST be treated as a connection error of type H3_ID_ERROR. |
+| 113 | 5.2 | MUST | 已形式化 | Receiving a GOAWAY containing a larger identifier than previously received MUST be treated as a connection error of type H3_ID_ERROR. |
 | 114 | 5.2 | MAY | 范围外：连接关闭与错误上报策略 | Like the server, the client MAY send subsequent GOAWAY frames so long as the specified push ID is no greater than any previously sent value. |
 | 115 | 5.2 | MAY | 范围外：连接关闭与错误上报策略 | Once all accepted requests and pushes have been processed, the endpoint can permit the connection to become idle, or it MAY initiate an immediate closure of the connection. |
 | 116 | 5.2 | SHOULD | 范围外：连接关闭与错误上报策略 | An endpoint that completes a graceful shutdown SHOULD use the H3_NO_ERROR error code when closing the connection. |
 | 117 | 5.3 | MAY | 范围外：连接关闭与错误上报策略 | Before closing the connection, a GOAWAY frame MAY be sent to allow the client to retry some requests. |
 | 118 | 5.4 | MUST | 范围外：连接关闭与错误上报策略 | If a connection terminates without a GOAWAY frame, clients MUST assume that any request that was sent, whether in whole or in part, might have been processed. |
-| 119 | 6.1 | SHOULD | 待做（H3-S2） | In order to permit these streams to open, an HTTP/3 server SHOULD configure non-zero minimum values for the number of permitted streams and the initial stream flow-control window. |
-| 120 | 6.1 | SHOULD | 待做（H3-S2） | So as to not unnecessarily limit parallelism, at least 100 request streams SHOULD be permitted at a time. |
-| 121 | 6.1 | MUST | 待做（H3-S2） | Clients MUST treat receipt of a server-initiated bidirectional stream as a connection error of type H3_STREAM_CREATION_ERROR unless such an extension has been negotiated. |
-| 122 | 6.2 | MUST | 待做（H3-S2） | Therefore, the transport parameters sent by both clients and servers MUST allow the peer to create at least three unidirectional streams. |
-| 123 | 6.2 | SHOULD | 待做（H3-S2） | These transport parameters SHOULD also provide at least 1,024 bytes of flow-control credit to each unidirectional stream. |
-| 124 | 6.2 | SHOULD | 待做（H3-S2） | Endpoints SHOULD create the HTTP control stream as well as the unidirectional streams required by mandatory extensions (such as the QPACK encoder and decoder streams) first, and then create additional streams as allowed by their peer. |
-| 125 | 6.2 | MUST | 待做（H3-S2） | Recipients of unknown stream types MUST either abort reading of the stream or discard incoming data without further processing. |
-| 126 | 6.2 | SHOULD | 待做（H3-S2） | If reading is aborted, the recipient SHOULD use the H3_STREAM_CREATION_ERROR error code or a reserved error code (Section 8.1). |
-| 127 | 6.2 | MUST NOT | 待做（H3-S2） | The recipient MUST NOT consider unknown stream types to be a connection error of any kind. |
-| 128 | 6.2 | SHOULD NOT | 待做（H3-S2） | As certain stream types can affect connection state, a recipient SHOULD NOT discard data from incoming unidirectional streams prior to reading the stream type. |
-| 129 | 6.2 | MAY | 待做（H3-S2） | Implementations MAY send stream types before knowing whether the peer supports them. |
-| 130 | 6.2 | MUST NOT | 待做（H3-S2） | However, stream types that could modify the state or semantics of existing protocol components, including QPACK or other extensions, MUST NOT be sent until the peer is known to support them. |
-| 131 | 6.2 | MUST | 待做（H3-S2） | A receiver MUST tolerate unidirectional streams being closed or reset prior to the reception of the unidirectional stream header. |
-| 132 | 6.2.1 | MUST | 待做（H3-S2） | Each side MUST initiate a single control stream at the beginning of the connection and send its SETTINGS frame as the first frame on this stream. |
-| 133 | 6.2.1 | MUST | 待做（H3-S2） | If the first frame of the control stream is any other frame type, this MUST be treated as a connection error of type H3_MISSING_SETTINGS. |
-| 134 | 6.2.1 | MUST | 待做（H3-S2） | Only one control stream per peer is permitted; receipt of a second stream claiming to be a control stream MUST be treated as a connection error of type H3_STREAM_CREATION_ERROR. |
-| 135 | 6.2.1 | MUST NOT | 待做（H3-S2） | The sender MUST NOT close the control stream, and the receiver MUST NOT request that the sender close the control stream. |
-| 136 | 6.2.1 | MUST | 待做（H3-S2） | If either control stream is closed at any point, this MUST be treated as a connection error of type H3_CLOSED_CRITICAL_STREAM. |
-| 137 | 6.2.1 | SHOULD | 待做（H3-S2） | Because the contents of the control stream are used to manage the behavior of other streams, endpoints SHOULD provide enough flow-control credit to keep the peer's control stream from becoming blocked. |
-| 138 | 6.2.2 | MUST | 待做（H3-S2） | Only servers can push; if a server receives a client-initiated push stream, this MUST be treated as a connection error of type H3_STREAM_CREATION_ERROR. |
-| 139 | 6.2.2 | SHOULD NOT | 待做（H3-S2） | A client SHOULD NOT abort reading on a push stream prior to reading the push stream header, as this could lead to disagreement between client and server on which push IDs have already been consumed. |
-| 140 | 6.2.2 | MUST | 待做（H3-S2） | Each push ID MUST only be used once in a push stream header. |
-| 141 | 6.2.2 | MUST | 待做（H3-S2） | If a client detects that a push stream header includes a push ID that was used in another push stream header, the client MUST treat this as a connection error of type H3_ID_ERROR. |
-| 142 | 6.2.3 | MAY | 待做（H3-S2） | They MAY also be sent on connections where no data is currently being transferred. |
+| 119 | 6.1 | SHOULD | 范围外：QUIC 传输参数与资源配额 | In order to permit these streams to open, an HTTP/3 server SHOULD configure non-zero minimum values for the number of permitted streams and the initial stream flow-control window. |
+| 120 | 6.1 | SHOULD | 范围外：QUIC 传输参数与资源配额 | So as to not unnecessarily limit parallelism, at least 100 request streams SHOULD be permitted at a time. |
+| 121 | 6.1 | MUST | 已形式化 | Clients MUST treat receipt of a server-initiated bidirectional stream as a connection error of type H3_STREAM_CREATION_ERROR unless such an extension has been negotiated. |
+| 122 | 6.2 | MUST | 范围外：QUIC 传输参数与资源配额 | Therefore, the transport parameters sent by both clients and servers MUST allow the peer to create at least three unidirectional streams. |
+| 123 | 6.2 | SHOULD | 范围外：QUIC 传输参数与资源配额 | These transport parameters SHOULD also provide at least 1,024 bytes of flow-control credit to each unidirectional stream. |
+| 124 | 6.2 | SHOULD | 生成侧（H3-S8 发送方模型） | Endpoints SHOULD create the HTTP control stream as well as the unidirectional streams required by mandatory extensions (such as the QPACK encoder and decoder streams) first, and then create additional streams as allowed by their peer. |
+| 125 | 6.2 | MUST | 已形式化 | Recipients of unknown stream types MUST either abort reading of the stream or discard incoming data without further processing. |
+| 126 | 6.2 | SHOULD | 有意近似（§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值） | If reading is aborted, the recipient SHOULD use the H3_STREAM_CREATION_ERROR error code or a reserved error code (Section 8.1). |
+| 127 | 6.2 | MUST NOT | 已形式化 | The recipient MUST NOT consider unknown stream types to be a connection error of any kind. |
+| 128 | 6.2 | SHOULD NOT | 有意近似（模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现） | As certain stream types can affect connection state, a recipient SHOULD NOT discard data from incoming unidirectional streams prior to reading the stream type. |
+| 129 | 6.2 | MAY | 生成侧（H3-S8 发送方模型） | Implementations MAY send stream types before knowing whether the peer supports them. |
+| 130 | 6.2 | MUST NOT | 生成侧（H3-S8 发送方模型） | However, stream types that could modify the state or semantics of existing protocol components, including QPACK or other extensions, MUST NOT be sent until the peer is known to support them. |
+| 131 | 6.2 | MUST | 已形式化 | A receiver MUST tolerate unidirectional streams being closed or reset prior to the reception of the unidirectional stream header. |
+| 132 | 6.2.1 | MUST | 生成侧（H3-S8 发送方模型） | Each side MUST initiate a single control stream at the beginning of the connection and send its SETTINGS frame as the first frame on this stream. |
+| 133 | 6.2.1 | MUST | 已形式化 | If the first frame of the control stream is any other frame type, this MUST be treated as a connection error of type H3_MISSING_SETTINGS. |
+| 134 | 6.2.1 | MUST | 已形式化 | Only one control stream per peer is permitted; receipt of a second stream claiming to be a control stream MUST be treated as a connection error of type H3_STREAM_CREATION_ERROR. |
+| 135 | 6.2.1 | MUST NOT | 生成侧（H3-S8 发送方模型） | The sender MUST NOT close the control stream, and the receiver MUST NOT request that the sender close the control stream. |
+| 136 | 6.2.1 | MUST | 已形式化 | If either control stream is closed at any point, this MUST be treated as a connection error of type H3_CLOSED_CRITICAL_STREAM. |
+| 137 | 6.2.1 | SHOULD | 范围外：QUIC 传输参数与资源配额 | Because the contents of the control stream are used to manage the behavior of other streams, endpoints SHOULD provide enough flow-control credit to keep the peer's control stream from becoming blocked. |
+| 138 | 6.2.2 | MUST | 已形式化 | Only servers can push; if a server receives a client-initiated push stream, this MUST be treated as a connection error of type H3_STREAM_CREATION_ERROR. |
+| 139 | 6.2.2 | SHOULD NOT | 有意近似（模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现） | A client SHOULD NOT abort reading on a push stream prior to reading the push stream header, as this could lead to disagreement between client and server on which push IDs have already been consumed. |
+| 140 | 6.2.2 | MUST | 已形式化 | Each push ID MUST only be used once in a push stream header. |
+| 141 | 6.2.2 | MUST | 已形式化 | If a client detects that a push stream header includes a push ID that was used in another push stream header, the client MUST treat this as a connection error of type H3_ID_ERROR. |
+| 142 | 6.2.3 | MAY | 生成侧（H3-S8 发送方模型） | They MAY also be sent on connections where no data is currently being transferred. |
 | 143 | 6.2.3 | MUST NOT | 已形式化 | Endpoints MUST NOT consider these streams to have any meaning upon receipt. |
-| 144 | 6.2.3 | MAY | 待做（H3-S2） | When sending a reserved stream type, the implementation MAY either terminate the stream cleanly or reset it. |
-| 145 | 6.2.3 | SHOULD | 待做（H3-S2） | When resetting the stream, either the H3_NO_ERROR error code or a reserved error code (Section 8.1) SHOULD be used. |
+| 144 | 6.2.3 | MAY | 生成侧（H3-S8 发送方模型） | When sending a reserved stream type, the implementation MAY either terminate the stream cleanly or reset it. |
+| 145 | 6.2.3 | SHOULD | 有意近似（§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值） | When resetting the stream, either the H3_NO_ERROR error code or a reserved error code (Section 8.1) SHOULD be used. |
 | 146 | 7.1 | MUST | 已形式化 | Each frame's payload MUST contain exactly the fields identified in its description. |
 | 147 | 7.1 | MUST | 已形式化 | A frame payload that contains additional bytes after the identified fields or a frame payload that terminates before the end of the identified fields MUST be treated as a connection error of type H3_FRAME_ERROR. |
 | 148 | 7.1 | MUST | 已形式化 | In particular, redundant length encodings MUST be verified to be self-consistent; see Section 10.8. |
