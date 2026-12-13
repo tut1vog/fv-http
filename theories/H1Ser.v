@@ -131,6 +131,53 @@ Definition cl_ok (fs : list field) (body : bytes) : bool :=
   | _ => false
   end.
 
+(** ** Sender rules checkable on the message
+
+    - RFC 9110 §5.6.1.1: "a sender MUST NOT generate empty list elements"
+      ([no_empty_elems], for the list-valued fields the model sends);
+    - RFC 9111 §5.2: delta-seconds arguments of Cache-Control are sent in
+      token form, never as a quoted-string ([cc_delta_ok]). *)
+Definition sl_list_names : list bytes :=
+  [[x63; x6f; x6e; x6e; x65; x63; x74; x69; x6f; x6e];
+   [x74; x65];
+   [x75; x70; x67; x72; x61; x64; x65];
+   [x63; x61; x63; x68; x65; x2d; x63; x6f; x6e; x74; x72; x6f; x6c];
+   [x76; x61; x72; x79];
+   [x74; x72; x61; x69; x6c; x65; x72];
+   [x63; x6f; x6e; x74; x65; x6e; x74; x2d; x65; x6e; x63; x6f; x64; x69; x6e; x67];
+   [x74; x72; x61; x6e; x73; x66; x65; x72; x2d; x65; x6e; x63; x6f; x64; x69; x6e; x67];
+   [x76; x69; x61];
+   [x61; x63; x63; x65; x70; x74; x2d; x72; x61; x6e; x67; x65; x73];
+   [x61; x6c; x6c; x6f; x77];
+   [x69; x66; x2d; x6d; x61; x74; x63; x68];
+   [x69; x66; x2d; x6e; x6f; x6e; x65; x2d; x6d; x61; x74; x63; x68]].
+
+Definition sl_cache_control : bytes := [x63; x61; x63; x68; x65; x2d; x63; x6f; x6e; x74; x72; x6f; x6c].
+
+Definition sl_delta_names : list bytes :=
+  [[x6d; x61; x78; x2d; x61; x67; x65];
+   [x73; x2d; x6d; x61; x78; x61; x67; x65];
+   [x6d; x61; x78; x2d; x73; x74; x61; x6c; x65];
+   [x6d; x69; x6e; x2d; x66; x72; x65; x73; x68];
+   [x73; x74; x61; x6c; x65; x2d; x77; x68; x69; x6c; x65; x2d; x72; x65; x76; x61; x6c; x69; x64; x61; x74; x65];
+   [x73; x74; x61; x6c; x65; x2d; x69; x66; x2d; x65; x72; x72; x6f; x72]].
+
+Definition no_empty_elems (fs : list field) : bool :=
+  forallb (fun f => negb (existsb (bytes_eqb (lower (fst f))) sl_list_names)
+                    || forallb (fun u => negb (is_nil (trim u))) (split_list (snd f))) fs.
+
+Definition digit_b (b : byte) : bool := (48 <=? bnat b) && (bnat b <=? 57).
+
+Definition cc_delta_ok (fs : list field) : bool :=
+  forallb (fun v => forallb (fun el =>
+    match split_first x3d (trim el) with
+    | Some (n, a) => negb (existsb (bytes_eqb (lower (trim n))) sl_delta_names)
+                     || (negb (is_nil a) && forallb digit_b a)
+    | None => true
+    end) (split_list v)) (field_values sl_cache_control fs).
+
+Definition sender_lists_ok (fs : list field) : bool := no_empty_elems fs && cc_delta_ok fs.
+
 Definition ser_ok (f : request) : bool :=
   matchb method_r (req_method f) && matchb request_target (req_target f) &&
   target_ok strict (req_method f) (req_target f) &&

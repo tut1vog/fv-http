@@ -67,7 +67,7 @@ Definition one_ok (q : request) (r : response) : bool :=
      (negb (is_nil_list offered) && negb (is_nil_list ups) && forallb (fun u => mem u offered) ups)) &&
   (negb (st =? 426) || negb (is_nil_list ups)) &&
   (is_nil_list ups || mem s_upgrade (conn_options (rsp_fields r))) &&
-  ((negb (st =? 205) || is_nil (rsp_body r)) && required_fields st (rsp_fields r)).
+  ((negb (st =? 205) || is_nil (rsp_body r)) && required_fields st (rsp_fields r) && sender_lists_ok (rsp_fields r)).
 
 Definition expects_continue (q : request) : bool :=
   mem s_100_continue (elems_lower s_expect (req_fields q)).
@@ -82,6 +82,9 @@ Definition server_ok (q : request) (rs : list response) : bool :=
 (** ** Round trip *)
 
 Theorem one_ok_required q r : one_ok q r = true -> required_fields (rsp_status r) (rsp_fields r) = true.
+Proof. unfold one_ok. intros H. rewrite !andb_true_iff in H. destruct H as [_ [[_ H] _]]. exact H. Qed.
+
+Theorem one_ok_sender_lists q r : one_ok q r = true -> sender_lists_ok (rsp_fields r) = true.
 Proof. unfold one_ok. intros H. rewrite !andb_true_iff in H. destruct H as [_ [_ H]]. exact H. Qed.
 
 Lemma one_ok_rser q r : one_ok q r = true -> rser_ok (req_method q) r = true.
