@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -88,6 +88,12 @@ Print Assumptions int_cap_irrelevant.
 Print Assumptions decode_max_monotone.
 Print Assumptions hpack_adds_no_point.
 Print Assumptions f_layer_adds_no_point.
+Print Assumptions err_unknown_no_special.
+Print Assumptions err_roundtrip.
+Print Assumptions accepted_known.
+Print Assumptions scan_contiguous.
+Print Assumptions scan_mono.
+Print Assumptions decode_failure_is_connection_error.
 Print Assumptions spec_resp_sound.
 Print Assumptions spec_resp_complete.
 Print Assumptions Resp_mono.
@@ -247,13 +253,28 @@ Print Assumptions combined_complete.
 Print Assumptions complete_length.
 Print Assumptions combined_fields_newer.
 Print Assumptions content_range_roundtrip.
+Print Assumptions closed_is_terminal.
+Print Assumptions closed_is_terminal_send.
+Print Assumptions priority_always_allowed.
+Print Assumptions unknown_type_state_neutral.
+Print Assumptions closed_strict_only_rejects.
+Print Assumptions hc_remote_data_is_stream_error.
+Print Assumptions sid_parity_rejected.
+Print Assumptions sid_monotone_rejected.
+Print Assumptions goaway_blocks_new_streams.
+Print Assumptions open_records_stream.
+Print Assumptions idle_data_follows_5_1.
+Print Assumptions malformed_is_stream_error.
+Print Assumptions malformed_never_connection_error.
+Print Assumptions size_limit_keeps_state.
+Print Assumptions size_limit_only_rejects.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 235 ]; then
+if [ "$n" -ne 256 ]; then
   echo "$log" >&2
-  echo "error: expected 235 assumption-free theorems, got $n" >&2
+  echo "error: expected 256 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 235 main theorems closed under the global context"
+echo "ok: 256 main theorems closed under the global context"

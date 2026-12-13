@@ -420,3 +420,28 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 | Go | `x/net/http2/server.go`、`x/net/internal/httpcommon/request.go` | `validWireHeaderFieldName`（要求 token）、`NewServerRequest`（Host 与 `:authority` 一致性、cookie 用 `"; "` 拼接、`Trailer` 声明剔掉 TE/Trailer/CL、`:path` 必须以 `/` 开头并过 `url.ParseRequestURI`） |
 
 这些代码只用来给 RFC 的自由点定读法、确认决策点确实分叉，以及检验 schema 表达力。按 `profile-design.md`，写进 profile 的偏差仍然要由精化证明给出，不以阅读代码为依据。
+
+## 14. HTTP/2 语义补全（H2-S0 起）
+
+本设计稿到 §13 为止的目标是走私查询，所以只形式化了查询需要的那一部分
+HTTP/2。接下来的目标换成**完整的 HTTP/2 语义**，做法照 HTTP/1.1 那条线：
+先从 RFC 原文抽出带 BCP 14 关键词的句子作为分母，逐条标状态，再分阶段补齐。
+
+分母与逐条状态在 `docs/h2-requirements.md`：RFC 9113 的 279 条、RFC 7541 的
+21 条，范围内 239 条，当前已形式化 108 条（45%）。阶段划分 H2-S1 到 H2-S7
+也在那份文档里；S1（帧层全集，`theories/H2Frame.v`）与 S2（流状态机，
+`theories/H2State.v`）已完成。
+
+S2 带出一处本设计稿此前没有的发现：**RFC 9113 自身矛盾**。idle 既不是 open
+也不是 half-closed (local)，所以 idle 状态上收到 DATA 同时落在 §5.1（判连接
+错误 PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）两条 MUST 之下，而
+两者不可兼得。这是本开发在翻译层之外找到的第一处 RFC 内部矛盾，形式化模型
+按 §5.1，见 `H2State.idle_data_follows_5_1`。它暂时不影响走私查询（两种读法
+都是拒绝，只差拒绝的粒度），但它说明「合规实现」在 H2 上也不是唯一的，
+profile 必须能记下这个选择。
+
+两份文档的分工：这一份讲**为什么这样建模**（分层、决策点、走私查询），
+`docs/h2-requirements.md` 讲**还差哪些条款**。查询相关的结论不随语义补全
+而改变——§13 的那些定理都是按现有层陈述的，补上新帧类型、流状态机和流控
+只会增加接收方的拒绝条件，不会移动已读出报文的边界，这一点在每个阶段都要
+重新证一次。
