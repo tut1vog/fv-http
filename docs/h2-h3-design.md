@@ -428,10 +428,10 @@ HTTP/2。接下来的目标换成**完整的 HTTP/2 语义**，做法照 HTTP/1.
 先从 RFC 原文抽出带 BCP 14 关键词的句子作为分母，逐条标状态，再分阶段补齐。
 
 分母与逐条状态在 `docs/h2-requirements.md`：RFC 9113 的 279 条、RFC 7541 的
-21 条，范围内 239 条，当前已形式化 138 条（58%）。阶段划分 H2-S1 到 H2-S7
+21 条，范围内 239 条，当前已形式化 150 条（63%）。阶段划分 H2-S1 到 H2-S7
 也在那份文档里；S1（帧层全集，`theories/H2Frame.v`）、S2（流状态机，
 `theories/H2State.v`）与 S3（流控，`theories/H2Flow.v`）与 S4（SETTINGS 与 PING，
-`theories/H2Settings.v`）已完成。
+`theories/H2Settings.v`）与 S5（报文语义补全，`theories/H2Resp.v`）已完成。
 
 S2 带出一处本设计稿此前没有的发现：**RFC 9113 自身矛盾**。idle 既不是 open
 也不是 half-closed (local)，所以 idle 状态上收到 DATA 同时落在 §5.1（判连接
