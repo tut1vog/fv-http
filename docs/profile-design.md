@@ -247,7 +247,8 @@ Definition Ambiguous (x : bytes) := exists p q,
 - **三条偏差**，都有最小见证并已证明：状态行前的空行被跳过（RFC 9112 §2.2 只允许请求行前这样做，`hap_resp_dev_lead_crlf`）；原因短语里的控制字节被接受（`hap_resp_dev_reason_ctl`）；`HTTP/2.0` 的状态行被当成 HTTP/1.1 读（`hap_resp_dev_v2`）。三条都只改变接受与否。
 - **两条限制**（RFC 客户端接受、HAProxy 拒绝）：状态码 600（`hap_resp_lim_oor`）；204 带 `Content-Length: 1`（`hap_resp_lim_204_cl`）。
 - **分帧一致。** `hap_resp_agree`：HAProxy 接受一个响应、任何 profile 的客户端也从同一段字节读出状态码不小于 200 的响应时，两边的状态码、内容相同，停在同一个字节。证明分三段：`before_back` 把 `prun` 接受的输入反推成「空行、版本、SP/HTAB、数字、尾部、行尾」，`sl_exec` 说明 RFC 的状态行读法在这样的行上给出同一个版本和状态码（空行开头时 RFC 一侧读出空状态行，不可能）；字段节沿用请求方向的 `hap_det`；分帧部分唯一的新难点是 RFC 一侧的「TE 最后不是 chunked，读到连接关闭」（RFC 9112 §6.3 第 3 项后半），`no_te_close` 证明 HAProxy 当作 chunked 接受的 Transfer-Encoding，按 RFC 9110 §5.6.1 拆出的每个元素都是 chunked，所以客户端不会走这条路。这里用到 `fve_split`：HAProxy 的分词函数与规范的 `split_list` 在引号和逗号上的处理完全一致。
-- **还没做的。** nginx 响应方向的分帧一致证明。
+- **nginx 一侧的分帧一致**（`theories/NgxRespAgree.v`）。`ngx_resp_agree`：nginx 解析出了状态行（没有走 HTTP/0.9 回退）、请求不是 CONNECT（nginx 不转发 CONNECT），而客户端的 profile 按 `ngx_agree_profile` 读字段节时，只要它从同一段字节读出状态码不小于 200 的响应，两边的状态码、内容和停止位置都相同。证明的几段：`srun_line` 说明 nginx 接受的状态行不含 CR/LF，所以任何 profile 的 `pline` 读出同一行；`ngx_sl_agree` 在 RFC 的状态行形状上正向执行 `srun`，得到同一个版本和状态码；`rfc_hrun` 加上 `urun_hrun` 说明上游头部机停在 RFC 字段节结束的地方，字母数字名字的字段与 RFC 的一致；`uhandle_cl`、`uhandle_te` 刻画 nginx 处理函数对 CL/TE 值的约束；`chunked_elems` 说明任意大小写的 `chunked` 在 RFC 的列表读法里只有一个元素，所以客户端不会走「TE 最后不是 chunked、读到关闭」那条路。
+- **两个前提都是必要的。** `ngx_resp_dev_09_tab`：版本和状态码之间是 HTAB 时，RFC 允许的按空白切分读法读出一个没有内容的 200；nginx 要求 SP，于是回退到 HTTP/0.9，在上游关闭后把整个响应（连状态行）当作 200 的内容转发。1xx 的分歧见 `ngx_resp_dev_1xx`。
 
 ## 落地顺序
 
