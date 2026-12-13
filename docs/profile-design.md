@@ -246,7 +246,8 @@ Definition Ambiguous (x : bytes) := exists p q,
 - **函数模型。** `theories/HapResp.v` 的 `hap_resp eof q11 m x` 按后端连接的默认处理转写，服务器一侧同样取 untrusted 加固集合，不打开 `accept-unsafe-violations-in-http-response`（`err_pos` 保持 -2，所有 `HTTP_VIO_*` 都按严格处理）。状态行是 `h1_headers_to_hdr_list` 的响应状态（`prun`）：状态行之前的空行跳过；版本是 `HTTP_IS_VER_TOKEN` 字节串；版本与状态码之间可以是任意长的 SP/HTAB；状态码后面跟 SP/HTAB 时必须正好三位；原因短语是 CR 或 LF 之前的任何字节。`h1_process_res_vsn` 只检查 `HTTP/` 数字 `.` 数字的形状。字段节直接复用 `HapHeaders.hap_headers`，在 `ix` 里加了 `ix_resp` 标志（对应 `H1_MF_RESP`），响应方向不做 Host 检查；其余（TE、CL、Connection 改写、带 `_` 的名字丢弃）与请求相同。头部之后的检查：状态码不在 100..599 拒绝（REJ_OOR_STATUS）；1xx 与 204 带 TE 或非零 CL 拒绝（REJ_FORB_PAYLOAD）；CL 与 TE 并存拒绝；chunked 以外的 coding 拒绝（502）；101 带 websocket 升级时要有 Sec-WebSocket-Accept；请求或响应不是 HTTP/1.1 时 1xx 拒绝（`http_wait_for_response`）。101 和 CONNECT 的 2xx 转成隧道；100 与 102..199 转发后继续读下一个响应；204、304、HEAD 没有内容；然后是 chunked、CL、读到关闭。
 - **三条偏差**，都有最小见证并已证明：状态行前的空行被跳过（RFC 9112 §2.2 只允许请求行前这样做，`hap_resp_dev_lead_crlf`）；原因短语里的控制字节被接受（`hap_resp_dev_reason_ctl`）；`HTTP/2.0` 的状态行被当成 HTTP/1.1 读（`hap_resp_dev_v2`）。三条都只改变接受与否。
 - **两条限制**（RFC 客户端接受、HAProxy 拒绝）：状态码 600（`hap_resp_lim_oor`）；204 带 `Content-Length: 1`（`hap_resp_lim_204_cl`）。
-- **还没做的。** 两边都接受时分帧一致的证明，nginx 与 HAProxy 的响应方向都还没有。
+- **分帧一致。** `hap_resp_agree`：HAProxy 接受一个响应、任何 profile 的客户端也从同一段字节读出状态码不小于 200 的响应时，两边的状态码、内容相同，停在同一个字节。证明分三段：`before_back` 把 `prun` 接受的输入反推成「空行、版本、SP/HTAB、数字、尾部、行尾」，`sl_exec` 说明 RFC 的状态行读法在这样的行上给出同一个版本和状态码（空行开头时 RFC 一侧读出空状态行，不可能）；字段节沿用请求方向的 `hap_det`；分帧部分唯一的新难点是 RFC 一侧的「TE 最后不是 chunked，读到连接关闭」（RFC 9112 §6.3 第 3 项后半），`no_te_close` 证明 HAProxy 当作 chunked 接受的 Transfer-Encoding，按 RFC 9110 §5.6.1 拆出的每个元素都是 chunked，所以客户端不会走这条路。这里用到 `fve_split`：HAProxy 的分词函数与规范的 `split_list` 在引号和逗号上的处理完全一致。
+- **还没做的。** nginx 响应方向的分帧一致证明。
 
 ## 落地顺序
 
