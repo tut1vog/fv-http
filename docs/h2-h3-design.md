@@ -683,3 +683,80 @@ smuggling 方向上要紧的——它把「字段顺序」从压缩层彻底排�
 `the_never_bit_is_invisible_in_the_field` 说 N 位不改变解出来的字段本身，
 所以它只影响压缩上下文，不影响报文语义——这也是它不能成为 smuggling
 来源的原因。
+
+### H3-S8：发送方模型与 QPACK 编码器（`theories/H3Send.v`）
+
+最后一个阶段。前面七个阶段建的都是接收方：它从流上读出什么、可以拒绝
+什么。剩下的 61 条全部约束发送方，而约束发送方的条款只有对着接收方才
+有意义，所以这个文件里每条结论都是三种形状之一：
+
+1. 一个发射器加一条「发出的东西被原样读回」（`emitted_frames_are_read_back`）；
+2. 一个发射器加一条「前面阶段的接收方接受它」（`h3_emitted_request_accepted`、
+   `the_prologue_is_accepted`）；
+3. 一个发送方**选择**加一条「这个选择接收方看不见」——这才是让它成为
+   profile 字段而不是偏差的理由。
+
+第三种形状对 profile schema 最要紧，而 §8 的归一化规则让它在 H3 上格外
+强：未知或用错上下文的错误码必须等同于 H3_NO_ERROR，所以 §4.1.1 那几条
+关于错误码的 SHOULD，**无论怎么选都是接收方等价的**
+（`a_code_outside_the_space_is_a_clean_close`）。换句话说这些 SHOULD 根本
+无法从线上检查，只能记进 profile。
+
+#### 变长整数编码器
+
+`vi` 发一字节与两字节两种形式，覆盖 16383 以内的值，`vi_app` 证明
+`H3Wire.varint` 读回的正是写进去的值且不多吃一个字节。RFC 9000 §16 的四
+字节与八字节形式解码侧已经支持，编码侧没做：扩展它只改 `vi_app` 的证明，
+不改任何别的结论。16383 同时也是 HTTP/2 的默认最大帧长，所以这个范围覆盖
+H2 那条线会发的每一帧。
+
+`emitted_frames_are_read_back` 与 `emitted_frames_accepted` 把 S1 的结论
+翻到发送侧：帧长由发射器自己写，所以 §7.1 与 §10.8 的长度自洽是构造性的，
+不是一个检查。`a_partial_frame_is_not_a_frame` 说发送方不能靠「停下来」
+造出一个边界——没发完的帧在流还开着时是 `SMore`，不是帧。
+
+#### 关闭请求流：一条「不得依赖」的条款怎么写
+
+§4.1 的「clients MUST NOT make stream closure dependent on receiving a
+response」管的是这个决定**可以读什么**。模型的做法是把响应作为参数交给
+这个决定，然后证明它没被用到（`closing_does_not_wait_for_the_response`）；
+这是「不得依赖于 X」唯一能被形式化的形状。CONNECT 是例外
+（`connect_keeps_the_stream_open`）。
+
+#### SETTINGS 的往返
+
+§7.2.4.2 的「the server MUST include all settings that differ from their
+default values」，最强的形式是一个往返：
+`emitted_settings_are_read_back` 说一端为自己的状态发出的标识符与值，被
+「重复标识符即报错」的那个接收方读回成**恰好那个状态**。一条结论同时覆盖
+四条条款：没有重复标识符（否则 `g_error` 会拒）、没有保留标识符
+（`emitted_settings_avoid_the_reserved_identifiers`）、非默认值一个不缺、
+payload 恰好铺满（`emitted_settings_tile_the_payload`）。
+
+#### QPACK 编码器
+
+这一阶段给的编码器是**完全不用动态表**的那个：每个字段行都发字面表示。
+它是合规的（§2.1 的「an encoder MAY insert any entry」与 §4.2 的「MAY
+avoid creating an encoder stream」都是许可），而且是唯一不需要建模对端表
+状态就能证明往返的那个（`qencode_roundtrip`）。它还顺手满足了
+§2.1.2：输出里没有任何动态引用，所以哪条流都不会阻塞，即使对端把
+SETTINGS_QPACK_BLOCKED_STREAMS 发成 0（`the_literal_encoder_never_blocks`）。
+用动态表的编码器要满足的插入规则则写成了副条件：
+`an_acknowledging_encoder_can_always_insert` 说等确认的编码器永远不会被
+§2.1.1 挡住，这同时覆盖 §2.1.1、§3.2.2 与 §4.3.1——它们是同一条规则的
+三次出现。
+
+§2.2.2.2 那条「容量为零的解码器 MAY 省略 Stream Cancellation」比许可更强：
+零容量时没有任何未确认的动态引用，发一个确认本身就是解码器流错误
+（`at_zero_capacity_an_ack_would_be_an_error`），所以省略是唯一合规的做法。
+
+#### 结果
+
+RFC 9114 138 已形式化 / 17 有意近似 / 0 待做，RFC 9204 42 / 0 / 0，范围内
+197 条做了 180 条，约 91%，八个阶段全部清零。17 条有意近似里有 5 条是
+QUIC 负责的动作（中止发送、中止读取），其余是时间窗口、翻译层内容与
+`Cache.v` 待接的推送缓存。
+
+H2 那条线 96%、H3 这条线 91%，两边的分母都是逐条抽出来的 BCP 14 句子，
+并且都能从网络按字节复现。下一步该回到 profile 本身：把这三个可观测决策点
+与四处跨文档严格性不对称写进 schema，然后才是 nginx 那一侧的实现形式化。
