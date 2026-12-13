@@ -511,9 +511,9 @@ let () =
       k_year = z 2026; k_heur = z 77; k_range = false;
       k_qualified = qual; k_date_ci = ci; k_mu = Option.map (List.map z) mu } in
   let st ?(m = "GET") ?(req = []) ?(status = 200) resp =
-    { s_req_method = explode m; s_req = fl req; s_status = z status; s_resp = fl (("Date", date) :: resp);
+    { s_uri = explode "http://a/x"; s_req_method = explode m; s_req = fl req; s_status = z status; s_resp = fl (("Date", date) :: resp);
       s_req_time = t0; s_resp_time = t0 } in
-  let use c dt m q s = match reuse c (Z.add t0 (z dt)) (explode m) (fl q) s with
+  let use ?(u = "http://a/x") c dt m q s = match reuse c (Z.add t0 (z dt)) (explode u) (explode m) (fl q) s with
     | CServe -> "serve" | CValidate -> "validate" | CForward -> "forward" | CGateway -> "504" in
   let ma = st ["Cache-Control", "max-age=60"] in
   check "reuse-fresh" (use (cfg ()) 10 "GET" [] ma) "serve";
@@ -531,7 +531,9 @@ let () =
   check "reuse-req-no-cache" (use (cfg ()) 10 "GET" ["Cache-Control", "no-cache"] ma) "validate";
   check "reuse-no-clock" (use (cfg ~clock:false ()) 10 "GET" [] ma) "validate";
   check "reuse-post" (use (cfg ()) 10 "POST" [] ma) "forward";
-  check "reuse-only-if-cached-miss" (use (cfg ()) 10 "POST" ["Cache-Control", "only-if-cached"] ma) "504";
+  check "reuse-only-if-cached-miss" (use ~u:"http://a/y" (cfg ()) 10 "GET" ["Cache-Control", "only-if-cached"] ma) "504";
+  check "reuse-only-if-cached-unsafe" (use (cfg ()) 10 "POST" ["Cache-Control", "only-if-cached"] ma) "forward";
+  check "reuse-other-uri" (use ~u:"http://a/y" (cfg ()) 10 "GET" [] ma) "forward";
   check "reuse-vary-star" (use (cfg ()) 10 "GET" [] (st ["Cache-Control", "max-age=60"; "Vary", "*"])) "forward";
   let va = st ~req:["Accept-Encoding", "gzip"] ["Cache-Control", "max-age=60"; "Vary", "accept-encoding"] in
   check "reuse-vary-match" (use (cfg ()) 10 "GET" ["Accept-Encoding", " gzip "] va) "serve";
@@ -611,8 +613,11 @@ let () =
   check "store-auth-public" (store ~shared:true "GET" 200 ["Authorization", "x"] ["Cache-Control", "public"]) "true";
   check "store-auth-private-cache" (store "GET" 200 ["Authorization", "x"] []) "true";
   check "store-206-no-range" (store "GET" 206 [] []) "false";
-  check "store-206-range" (store ~range:true "GET" 206 [] []) "true";
+  check "store-206-range" (store ~range:true "GET" 206 [] ["Content-Range", "bytes 0-1/5"]) "true";
+  check "store-206-no-content-range" (store ~range:true "GET" 206 [] []) "false";
+  check "store-206-unknown-unit" (store ~range:true "GET" 206 [] ["Content-Range", "items 0-1/5"]) "false";
   check "store-1xx" (store "GET" 103 [] ["Cache-Control", "max-age=1"]) "false";
+  check "store-304" (store "GET" 304 [] ["Cache-Control", "max-age=1"]) "false";
   check "store-post" (store "POST" 200 [] ["Cache-Control", "max-age=1"]) "false";
   let sf = serve_fields (cfg ()) (Z.add t0 (z 7)) (st ["Age", "3"; "X", "y"]) in
   check "serve-age" (String.concat ";" (List.map (fun (a, b) -> implode a ^ ":" ^ implode b) sf))
@@ -620,6 +625,9 @@ let () =
   let up = update_fields (fl ["ETag", "\"a\""; "X", "1"; "Y", "2"]) (fl ["etag", "\"b\""; "Z", "3"]) in
   check "update-304" (String.concat ";" (List.map (fun (a, b) -> implode a ^ ":" ^ implode b) up))
     "etag:\"b\";Z:3;X:1;Y:2";
+  let up2 = update_fields (fl ["Content-Length", "10"; "X", "1"]) (fl ["Content-Length", "0"; "Connection", "foo"; "Foo", "a"; "X", "2"]) in
+  check "update-304-excepted" (String.concat ";" (List.map (fun (a, b) -> implode a ^ ":" ^ implode b) up2))
+    "X:2;Content-Length:10";
   let inv m s = string_of_bool (invalidates (explode m) (z s)) in
   check "inv-post-201" (inv "POST" 201) "true";
   check "inv-post-500" (inv "POST" 500) "false";
@@ -639,6 +647,18 @@ let () =
   check "validate-full" (vf false both) ("if-none-match:\"v1\";if-modified-since:" ^ lmd);
   check "validate-subrange" (vf true both) "if-range:\"v1\"";
   check "validate-subrange-lm" (vf true (st ["Last-Modified", lmd])) ("if-range:" ^ lmd);
+  check "validate-subrange-weak" (vf true (st ["ETag", "W/\"v1\""; "Last-Modified", lmd])) ("if-range:" ^ lmd);
+  check "select-skips-206" (sel [{ newer with s_status = z 206 }]) "none";
+  let a304 c e = match after_304 c e with AStored -> "200" | ANotModified -> "304" in
+  let ev = Some { weak = false; opaque = explode "v1" } in
+  check "after-304-unconditional" (a304 None ev) "200";
+  check "after-304-listed" (a304 (Some (Some [{ weak = true; opaque = explode "v1" }])) ev) "304";
+  check "after-304-star" (a304 (Some None) ev) "304";
+  let crg q s = string_of_bool (cache_range (cfg ()) (explode "GET") (fl q) s) in
+  check "cache-range" (crg ["Range", "bytes=0-1"] both) "true";
+  check "cache-if-range-match" (crg ["Range", "bytes=0-1"; "If-Range", "\"v1\""] both) "true";
+  check "cache-if-range-miss" (crg ["Range", "bytes=0-1"; "If-Range", "\"v2\""] both) "false";
+  check "cache-if-range-invalid" (crg ["Range", "bytes=0-1"; "If-Range", "garbage"] both) "false";
   let ce q s = match cache_eval (cfg ()) (explode "GET") (fl q) s with AStored -> "200" | ANotModified -> "304" in
   check "cache-inm" (ce ["If-None-Match", "\"v1\""] both) "304";
   check "cache-inm-miss" (ce ["If-None-Match", "\"v2\""] both) "200";
@@ -714,7 +734,8 @@ let () =
   check "combinable-weak" (string_of_bool (combinable (Some { weak = true; opaque = explode "v" }) e p1 p2)) "false";
   check "combine" (let c = combine p1 p2 in Z.to_string c.p_first ^ ":" ^ implode c.p_data) "0:0123456";
   check "combined-kind" (match combined_kind (z 7) (combine p1 p2) with KComplete -> "200" | KIncomplete200 -> "inc" | K206 -> "206") "200";
-  check "combined-fields" (shf (combined_fields (fl ["ETag", "\"v\""; "X", "old"]) (fl ["X", "new"; "Content-Range", "bytes 2-6/7"]))) "X:new;ETag:\"v\"";
+  check "combined-fields" (shf (combined_fields (z 206) None (fl ["ETag", "\"v\""; "X", "old"; "Content-Length", "7"]) (fl ["X", "new"; "Content-Range", "bytes 2-6/7"; "Content-Length", "5"]))) "X:new;ETag:\"v\";Content-Length:7";
+  check "combined-fields-200" (shf (combined_fields (z 206) (Some (fl ["X", "full"])) (fl ["X", "old"]) (fl ["X", "new"]))) "X:full";
   check "host-empty" (implode (snd (host_field None))) "";
   Printf.printf "%d/%d cache cases passed\n" (!n - !fails) !n;
   if !fails > 0 then exit 1
