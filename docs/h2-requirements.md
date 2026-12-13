@@ -10,15 +10,17 @@
 
 - **「范围外」只给那些既不能移动报文边界、也不改变接收方接受集的条款**：TLS 配置、连接复用策略、调度、日志、多租户。它们不进分母，与 HTTP/1.1 表同一处理。
 
+- **RFC 自身互相矛盾的条款，按有据可查的本意修正后形式化，并计为已形式化。** 修正的依据与出处写在对应的理论文件里，下面「RFC 缺陷」一节逐条列出。
+
 ## 汇总
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9113 | 196 | 9 | 0 | 3 | 71 | 279 |
+| RFC 9113 | 197 | 8 | 0 | 3 | 71 | 279 |
 | RFC 7541 | 20 | 0 | 0 | 0 | 1 | 21 |
-| 合计 | 216 | 9 | 0 | 3 | 72 | 300 |
+| 合计 | 217 | 8 | 0 | 3 | 72 | 300 |
 
-范围内（不含范围外与实现上限）共 225 条，已形式化 216 条，约 96%。
+范围内（不含范围外与实现上限）共 225 条，已形式化 217 条，约 96%。
 
 ## 按阶段的待做条目
 
@@ -31,6 +33,14 @@
 | H2-S5 | 报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接（已完成） | 0 |
 | H2-S6 | 服务器推送：PUSH_PROMISE 与 §8.4（已完成） | 0 |
 | H2-S7 | 发送方模型与 HPACK 编码器（已完成） | 0 |
+
+## RFC 缺陷
+
+RFC 文本自身互相矛盾、没有任何实现能同时满足的条款。表中按修正后的读法计入已形式化，矛盾本身另有定理证明（不是模型的取舍）。
+
+| RFC | 条目 | 节 | 修正 |
+| --- | --- | --- | --- |
+| RFC 9113 | 71 | 6.1 | §6.1 与 §5.1 在 idle 与两个 reserved 状态上互相矛盾，按 2013 年编辑修改 §6.1 的本意，§6.1 只管 half-closed (remote) 与 closed，见 theories/H2Errata.v |
 
 ## 阶段计划
 
@@ -55,8 +65,9 @@
   这一阶段还撞到一处 **RFC 内部矛盾**：idle 既不是 open 也不是
   half-closed (local)，所以 idle 状态收到 DATA 同时落在 §5.1（判连接错误
   PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）两条 MUST 下，而两者
-  不可兼得。模型按 §5.1，见 `idle_data_follows_5_1`，表里 §6.1 那条因此标
-  「有意近似」。
+  不可兼得（两个 reserved 状态同理）。按 2013 年编辑修改 §6.1 的本意修正为
+  「§6.1 只管 half-closed (remote) 与 closed」，见 `theories/H2Errata.v` 与下面
+  「RFC 缺陷」一节。
   最后两条是「拒收之后还欠连接什么」：§8.1.1 的畸形报文判流错误
   PROTOCOL_ERROR（`malformed_is_stream_error`，并证明畸形报文自身永远不会
   判连接错误），§10.5.1 的字段块即便因尺寸被拒也必须先解码
@@ -221,7 +232,7 @@
 | 68 | 6.1 | MAY | 已形式化 | A receiver is not obligated to verify padding but MAY treat non-zero padding as a connection error of type PROTOCOL_ERROR. |
 | 69 | 6.1 | MUST | 已形式化 | DATA frames MUST be associated with a stream. |
 | 70 | 6.1 | MUST | 已形式化 | If a DATA frame is received whose Stream Identifier field is 0x00, the recipient MUST respond with a connection error of type PROTOCOL_ERROR. |
-| 71 | 6.1 | MUST | 有意近似（§6.1 要求「流不在 open / half-closed (local) 时收到 DATA 判流错误 STREAM_CLOSED」，与 §5.1 对 idle 状态「判连接错误 PROTOCOL_ERROR」冲突，两者都是 MUST；模型按 §5.1，见 H2State.idle_data_follows_5_1） | If a DATA frame is received whose stream is not in the "open" or "half-closed (local)" state, the recipient MUST respond with a stream error of type STREAM_CLOSED. |
+| 71 | 6.1 | MUST | 已形式化（RFC 缺陷修正：§6.1 与 §5.1 在 idle 与两个 reserved 状态上互相矛盾，按 2013 年编辑修改 §6.1 的本意，§6.1 只管 half-closed (remote) 与 closed，见 theories/H2Errata.v） | If a DATA frame is received whose stream is not in the "open" or "half-closed (local)" state, the recipient MUST respond with a stream error of type STREAM_CLOSED. |
 | 72 | 6.1 | MUST | 已形式化 | If the length of the padding is the length of the frame payload or greater, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
 | 73 | 6.2 | MUST | 已形式化 | Padding octets MUST be set to zero when sending. |
 | 74 | 6.2 | MAY | 已形式化 | A receiver is not obligated to verify padding but MAY treat non-zero padding as a connection error of type PROTOCOL_ERROR. |
