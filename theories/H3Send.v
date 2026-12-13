@@ -269,8 +269,10 @@ Proof.
   assert (AP : authority_present (mkH2Req m s (Some a) pa fs (concat data) [])
                = true) by reflexivity.
   unfold h3_accept. rewrite (emitted_request_accepted m s a pa fs data He).
-  unfold h3_authority_ok. rewrite HF, AP.
-  rewrite orb_true_r, andb_true_r. reflexivity.
+  assert (HA : host_agrees (Some a) fs = true).
+  { unfold emit_ok in He. apply andb_prop in He as [_ Hh]. exact Hh. }
+  unfold h3_authority_ok. rewrite HF, AP. cbn [q_authority q_fields]. rewrite HA.
+  rewrite orb_true_r. reflexivity.
 Qed.
 
 (** ** Closing the request stream (§4.1)
