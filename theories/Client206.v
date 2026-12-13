@@ -41,10 +41,10 @@ Definition client_part (fs : list field) : option crange :=
   end.
 
 Theorem client_part_roundtrip ctype len a z :
-  client_part (part_fields ctype len (a, z)) = Some (CRSat a z len).
+  a <= z < len -> client_part (part_fields ctype len (a, z)) = Some (CRSat a z len).
 Proof.
-  unfold client_part. rewrite part_has_content_range. cbn [fst snd].
-  apply content_range_roundtrip.
+  intros H. unfold client_part. rewrite part_has_content_range. cbn [fst snd].
+  apply content_range_roundtrip. exact H.
 Qed.
 
 (** ** Combining partial responses (§15.3.7.3) *)

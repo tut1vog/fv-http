@@ -2,7 +2,9 @@
 
     - HTTP-date (§5.6.7): [http_date now u] reads the three formats a
       recipient MUST accept (IMF-fixdate, rfc850-date, asctime-date) into
-      seconds since 1970-01-01T00:00:00Z.  For rfc850-date the two-digit
+      seconds since 0000-01-01T00:00:00Z in the proleptic Gregorian
+      calendar, so that dates before 1970 are read too (§5.6.7 sets no
+      lower bound); Unix time is this minus [unix_offset].  For rfc850-date the two-digit
       year is resolved against the recipient's clock [now] with the
       50-year rule ([rfc850_year_window]).
     - Entity tags (§8.8.3): [etag_list u] reads "*" or a list of
@@ -98,15 +100,18 @@ Fixpoint days_before_month (y m : nat) : nat :=
 (** Days from 0000-01-01 (proleptic Gregorian) to 1970-01-01. *)
 Definition epoch_days : nat := days_before_year 1970.
 
+(** Seconds from 0000-01-01 to 1970-01-01: 719528 days. *)
+Definition unix_offset : nat := epoch_days * 86400.
+
 Record civil := mkCivil { c_year : nat; c_month : nat; c_day : nat; c_hour : nat; c_min : nat; c_sec : nat }.
 
 Definition civil_ok (c : civil) : bool :=
-  (1970 <=? c_year c) && (1 <=? c_month c) && (c_month c <=? 12) &&
+  (c_year c <=? 9999) && (1 <=? c_month c) && (c_month c <=? 12) &&
   (1 <=? c_day c) && (c_day c <=? month_days (c_year c) (c_month c)) &&
   (c_hour c <=? 23) && (c_min c <=? 59) && (c_sec c <=? 60).
 
 Definition to_seconds (c : civil) : nat :=
-  let d := days_before_year (c_year c) - epoch_days + days_before_month (c_year c) (c_month c) + (c_day c - 1) in
+  let d := days_before_year (c_year c) + days_before_month (c_year c) (c_month c) + (c_day c - 1) in
   d * 86400 + c_hour c * 3600 + c_min c * 60 + c_sec c.
 
 (** ** The three formats *)
