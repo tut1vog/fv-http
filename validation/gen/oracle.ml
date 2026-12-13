@@ -4,7 +4,7 @@
      REQL <hex>                    spec lenient
      RESP <method-hex> <eof> <hex> spec_resp rstrict
      RESPL <method-hex> <eof> <hex> spec_resp rlenient
-     DATE <hex>                    http_date (now = 2026-12-12T00:00:00Z)
+     DATE <hex>                    http_date (current year 2026)
      ETAG <hex>                    etag_list [value]
    One output line per input line, fields separated by TAB, byte strings
    hex-encoded. *)
@@ -15,7 +15,6 @@ let implode l = String.init (List.length l) (List.nth l)
 let hex l = String.concat "" (List.map (fun c -> Printf.sprintf "%02x" (Char.code c)) l)
 let unhex s = List.init (String.length s / 2) (fun i -> Char.chr (int_of_string ("0x" ^ String.sub s (2 * i) 2)))
 let fields fs = String.concat "," (List.map (fun (n, v) -> hex n ^ ":" ^ hex v) fs)
-let now = Z.of_string "1796947200"
 
 let req p x =
   match spec p x with
@@ -47,7 +46,7 @@ let () =
       | ["REQL"; h] -> req lenient (unhex h)
       | ["RESP"; m; e; h] -> resp rstrict (unhex m) (e = "1") (unhex h)
       | ["RESPL"; m; e; h] -> resp rlenient (unhex m) (e = "1") (unhex h)
-      | ["DATE"; h] -> (match http_date now (unhex h) with Some t -> "OK\t" ^ Z.to_string t | None -> "NONE")
+      | ["DATE"; h] -> (match http_date (Z.of_int 2026) (unhex h) with Some t -> "OK\t" ^ Z.to_string t | None -> "NONE")
       | ["ETAG"; h] -> (match etag_list [unhex h] with
           | None -> "BAD"
           | Some None -> "STAR"
