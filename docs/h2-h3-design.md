@@ -599,3 +599,28 @@ profile 该记的那类东西：会造成实现之间的分歧，但分歧的形
 （`zero_rtt_omitted_setting_is_settings_error`），两者都判
 H3_SETTINGS_ERROR。把「取消限制」当成放宽而不是收紧、把「凭空加上限制」
 当成收紧，是 `no_reduction` 对 option nat 的那四个分支。
+
+H3-S5（`theories/H3Cancel.v`）与 H3-S6（`theories/H3Push.v`）补取消、错误码
+与服务器推送。S6 带出 RFC 9114 里一种本开发此前没有记录过的条款形状：
+**前提是 SHOULD 的 MUST**。§7.2.5 先说「Clients SHOULD compare the request
+header sections for resources promised multiple times」，再说「If a client
+receives a push ID that has already been promised and **detects a
+mismatch**, it MUST respond with a connection error of type
+H3_GENERAL_PROTOCOL_ERROR」。不比较的客户端永远检测不到，于是永远不欠
+那个错误，而且仍然合规。`comparison_is_a_decision_point` 在同一对承诺上
+给出两种合规结果：一个拆连接，一个照常继续。
+
+这和 §7.2.4 的重复设置是同一类——可观测的决策点——但来源不同：那一处是
+RFC 明写了 MAY，这一处是把 MUST 挂在 SHOULD 上，自由度藏在条款的结构里
+而不是写在字面上。profile schema 要能表达的正是这两种来源，这也回答了
+「RFC 本身的定义漏洞」该怎么被查询到：先把自由度定位成 profile 字段，再在
+字段组合上提问。
+
+S5 这边记下的是错误码的性质。§8 要求「use of an error code in an
+unexpected context or receipt of an unknown error code MUST be treated as
+equivalent to H3_NO_ERROR」，所以一个错误码永远不能让接收方拒绝它本来会
+接受的东西——`unknown_code_is_no_error` 与 `normalize_cannot_reject`。
+§8 的「MAY 把流错误升级成连接错误」则是另一种形状：`escalation_is_lossy`
+说升级之后流错误与连接错误在作用域上不可区分，
+`without_escalation_the_scope_is_informative` 说不升级时可区分——所以这个
+选择无法从线上恢复，只能记在 profile 里。
