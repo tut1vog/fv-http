@@ -460,14 +460,16 @@ Qed.
       with a stream error ... of type STREAM_CLOSED".
 
     One says connection error, the other says stream error, and both are
-    MUSTs.  There is no reading that satisfies both: a connection error
-    takes the connection down, a stream error does not.  This model
-    follows §5.1, which is the section that defines the state machine,
-    and records the divergence here rather than hiding it in a
-    definition.  [docs/h2-requirements.md] marks the §6.1 row as an
-    intentional approximation for this reason, and it is the first
-    RFC-internal contradiction this development has found outside the
-    translation layer. *)
+    MUSTs.  Taken by themselves they cannot both be met.  RFC 9113 §5.4
+    reconciles them: a stream error may be treated as a connection error,
+    and a generic code such as PROTOCOL_ERROR may replace a more specific
+    one, so §5.1's answer is also an answer §6.1 permits.  This model
+    gives that answer.  [theories/H2Errata.v] proves that the two
+    sentences alone conflict, that RFC 7540 (whose §5.4 lacks the
+    generic-code sentence) leaves the conflict in place, that RFC 9113's
+    §5.4 removes it with exactly one answer on an idle stream, and traces
+    how the conflict entered the draft in 2013; [docs/h2-requirements.md]
+    lists the §6.1 row under "clauses that must be read together". *)
 Theorem idle_data_follows_5_1 p r f :
   Nat.eqb (f_type f) FT_DATA = true ->
   recv_step p r StIdle f = StepConn PROTOCOL_ERROR.

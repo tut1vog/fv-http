@@ -260,6 +260,32 @@ Definition Ambiguous (x : bytes) := exists p q,
 - **HAProxy**（`theories/HapFwd.v`）。`hap_fwd_go` 逐步跟随 `hap_resp_go`，在接受处给出写出的字节。状态行：上游版本 1.1 及以上写 `HTTP/1.1`，否则原样写上游版本；原因短语用上游的（空时用标准短语）。字段（`h1_make_headers`）：`HapResp` 保留的字段里，第一个 Transfer-Encoding 改写成 `chunked`、其余丢掉，且只在输出为 chunked 时保留；第一个 Content-Length 保留、其余丢掉，且只在输出带长度时保留；其余照抄，包括去掉 close/keep-alive 之后仍列着别的选项的 Connection 和它指名的字段，以及 Keep-Alive。头部末尾（`h1_make_eoh`）按连接模式补 `Connection: close` 或 `keep-alive`，输出为 chunked 而没有写出 TE 时补 `Transfer-Encoding: chunked`。分帧：204、304、HEAD 无内容；上游 chunked 对 HTTP/1.1 客户端重新分块（带 trailer），对 HTTP/1.0 客户端读到关闭；有 Content-Length 照用；否则读到关闭。`hap_fwd_no_split`：同样的结论，前提是写出的字段在严格语法里，且输出不是「HTTP/1.0 状态行加 chunked 内容」。
 - **HAProxy 的三条偏差**：`hap_fwd_dev_version`，HTTP/1.0 上游的版本原样转发（RFC 9110 §6.2 要求中间人写自己的版本）；上游是带 chunked 的 HTTP/1.0 时，输出是 `HTTP/1.0` 加 `Transfer-Encoding: chunked`，严格客户端按 RFC 9112 §6.1 拒绝（这正是 `hap_fwd_no_split` 需要排除的情形）；`hap_fwd_dev_conn_opt`，Connection 指名的字段连同 Connection 一起转发（§7.6.1）；`hap_fwd_dev_keep_alive`，`keep-alive` 选项被删掉后 Keep-Alive 字段仍被转发，成了无人认领的逐跳字段。
 - **两边的差别。** nginx 总写自己的版本、丢掉 Connection，但留下它指名的字段；HAProxy 留下 Connection 和它指名的字段，下游仍能识别这些逐跳字段，但会转发旧版本。两者对 1xx 的处理差别最大：HAProxy 拒绝带内容的 1xx，nginx 会转发，导致拆分。
+## Apache Tomcat 11.0.30 的 profile（没有证明）
+
+第三个实现 Tomcat 的 profile 换了一种做法：没有函数模型和精化证明，决策点的取值读源码得出，再用 `diff/tomcat.py` 在真实 Tomcat 上与 `spec tomcat_profile` 做差分实测。2313 个报文上所有差异都归到四条偏差（请求行前的裸 CR、HTTP/0.9、HTTP/1.0 absolute-form 忽略非法 Host、`OPTIONS *` 先回答后读体）和一组限制里，没有两边都接受却切法不同的报文。它不说明 profile 完整。过程中记下了 8 处 schema 表达不了的地方，其中「限制」层（拒绝 RFC 允许的输入）和请求行偏差词汇对 nginx、HAProxy 同样缺。详见 [tomcat-profile.md](tomcat-profile.md)。
+
+## schema 的第二轮扩展（`Downgrade.v` 与 `theories/Schema.v`）
+
+H2/H3 语义补全之后，schema 补了五件事。`Downgrade.v` 改目录本身；`Schema.v` 在所有语义层之上，把目录值接到语义上（`Downgrade` 被语义层导入，不能反过来导入它们）。
+
+**按文档区分的合规谓词。** 同一个决策在不同 RFC 里严格度不同时，用一个共享的值类型，再给每份文档一个谓词：`conformsH2`、`conformsH3`，合起来是 `XConforms`。`RfcProfileX` 现在要求每个点取 `Rfc c` 且 `XConforms k c = true`；值仍记为 `Rfc`，因为它就是共用校验器真实的取值，合不合规由谓词说。四处跨文档不对称都写成这个形状，各有一条「严格强于」定理：
+
+| # | 决策 | 宽的一方 | 严的一方 | 定理 |
+| --- | --- | --- | --- | --- |
+| A1 | 字段名/值校验 | RFC 9113 §8.2.1：两档 | RFC 9114 §4.2：只有 `VFull` | `h3_level_rfc_strictly_stronger` |
+| A2 | 伪头值校验 | RFC 9113：三档都行 | RFC 9114 §4.1.2：只有 `PlSyntax` | `h3_pseudo_rfc_strictly_stronger` |
+| A3 | Host 与 `:authority` 一致 | RFC 9113 §8.3.1：SHOULD | RFC 9114 §4.3.1：MUST | `h3_host_rfc_strictly_stronger`（`H3AuthorityHostAgree` 的类型由 `unit` 改为与 H2 共用的 `bool`） |
+| A4 | 0-RTT 下记住的 QPACK 容量 | RFC 9114 §7.2.4.2：不减少即可 | RFC 9204 §3.2.3：非零时必须原值 | `qpack_zr_rfc_strictly_stronger`，语义见 `Schema.zr_no_reduce_is_h3_settings`、`zr_exact_is_qpack` |
+
+**新的决策点（目录由 57 个变为 63 个）。** H2 加 `H2IdleData`（`Idle51 | Idle61Literal`，只有前者合规，见 `H2Errata.v`：§6.1 单独读与 §5.1 冲突，按 RFC 9113 §5.4 合读后唯一答案是 §5.1 的）。H3 加 `H3DupSetting`、`H3PromiseCompare`、`H3LargerRic`、`H3UnknownUniStream`、`H3ZeroRttCapacity`。前四个的值类型与语义层的 profile 字段一一对应（`to_dup_bij` 等）。
+
+**可观测性标注。** `Schema.observ` 给已分类的点标 `ObsAccept`（两个合规取值在同一输入上接受集或判决不同，是查询要变的坐标）或 `ObsNone`（所有取值给出同样的运行，不用查）。每个标注都有定理：`observ_dup`、`observ_cmp`、`observ_ric`、`observ_zero_rtt`、`observ_idle` 是 `ObsAccept`，`observ_unk` 是 `ObsNone`。没有定理的点不标。
+
+**限制层（Tomcat 缺口 G3）。** 限制是「拒绝 RFC 允许的输入」，既不是 RFC 选择也不是偏差，所以按作用位置（`LimSite`）而不是按目录点索引，`Spec.Profile` 记录不变。通用定理：`limit_only_rejects`（限制只会拒绝，不会移动边界）、`limit_keeps_agreement`（两边原本一致，各加限制后仍一致）、`lstream_prefix`（连接上限制只会让请求序列提前结束）。词汇 `Limit` 覆盖三个实现记录过的全部限制，其中 `LChunkSizeDigits`、`LPathChecks`、`LFoldLeadingSp` 就是 Tomcat 缺口 G2、G4、G7。`ngx_limits`、`hap_limits`、`tomcat_limits` 是三个实现的取值；有 Rocq 见证的两条（HAProxy 响应侧）由 `hap_limits_witnessed` 核对。
+
+**请求行偏差词汇（Tomcat 缺口 G6）。** `DevVocab` 给 `PtSkipLeadingEmpty` 词汇 `LeadDev`（`SkipBareCr`），给 `PtLenientRequestLine` 词汇 `ReqLineDev`（`Http09`、`TargetExtraBytes`、`MinorDigits`、`AsteriskAnyMethod`）。覆盖检查：nginx 和 HAProxy 用到的每一项都由已有的见证定理支撑（`ngx_reqline_dev_witnessed`、`hap_reqline_dev_witnessed`）；Tomcat 没有 Rocq 模型，取值来自差分实测。
+
+Tomcat 的其余缺口：G1（`lenient_request_line` 是布尔，Tomcat 在两值之间）现在可以写成「选 `true` 加 `LReqLineWs` 限制」；G5（应用不读体时接受与否取决于应用）和 G8（Host 处理随版本变化）不在 schema 层，留在 `tomcat-profile.md`。
 
 ## 落地顺序
 

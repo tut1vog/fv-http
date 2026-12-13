@@ -10,3 +10,5 @@ diff/targets/hyper/target/
 __pycache__/
 diff/results/results.json
 .lia.cache
+diff/results/tomcat/results.json
+diff/targets/tomcat/target/

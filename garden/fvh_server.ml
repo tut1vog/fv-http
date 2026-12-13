@@ -1,5 +1,5 @@
 (* An HTTP Garden origin server backed by the extracted reference parser.
-   Usage: fvh_server [PORT] [PROFILE]   (PROFILE: strict | lenient | 0..511) *)
+   Usage: fvh_server [PORT] [PROFILE]   (PROFILE: strict | lenient | tomcat | bit mask) *)
 open Http_spec
 open Fvh_common
 
