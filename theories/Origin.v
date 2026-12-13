@@ -280,7 +280,7 @@ Definition part_bytes (bnd : bytes) (ctype : option bytes) (rep : bytes) (r : na
 Definition multipart_body (bnd : bytes) (ctype : option bytes) (rep : bytes) (rs : list (nat * nat)) : bytes :=
   flat_map (part_bytes bnd ctype rep) rs ++ [x2d; x2d] ++ bnd ++ [x2d; x2d] ++ crlf.
 
-Definition resp_206 (if_range : bool) (base : list field) (ctype : option bytes) (bnd rep : bytes)
+Definition resp_206_parts (if_range : bool) (base : list field) (ctype : option bytes) (bnd rep : bytes)
   (rs : list (nat * nat)) : list field * bytes :=
   match rs with
   | [r] =>
@@ -288,6 +288,15 @@ Definition resp_206 (if_range : bool) (base : list field) (ctype : option bytes)
        [(s_Content_Range, content_range (CRSat (fst r) (snd r) (length rep)))], partial_body rep r)
   | _ => (base_206 if_range base ++ [(s_Content_Type, s_multipart ++ bnd)], multipart_body bnd ctype rep rs)
   end.
+
+(** A 206 has at least one part (RFC 9110 §15.3.7): with no satisfiable
+    range there is no 206 to send ([None]); the server sends 416. *)
+Definition resp_206 (if_range : bool) (base : list field) (ctype : option bytes) (bnd rep : bytes)
+  (rs : list (nat * nat)) : option (list field * bytes) :=
+  match rs with [] => None | _ => Some (resp_206_parts if_range base ctype bnd rep rs) end.
+
+Theorem resp_206_has_parts ir base ctype bnd rep rs x : resp_206 ir base ctype bnd rep rs = Some x -> rs <> [].
+Proof. destruct rs; [discriminate|intros _; discriminate]. Qed.
 
 Lemma field_values_one_other n k v : bytes_eqb (lower k) n = false -> field_values n [(k, v)] = [].
 Proof. intros H. unfold field_values. cbn [filter fst]. rewrite H. reflexivity. Qed.
@@ -306,12 +315,12 @@ Qed.
     exact bytes; a multipart response carries none there. *)
 Theorem single_part_206 ir base ctype bnd rep a z :
   a <= z < length rep ->
-  field_values s_content_range (fst (resp_206 ir base ctype bnd rep [(a, z)])) =
+  field_values s_content_range (fst (resp_206_parts ir base ctype bnd rep [(a, z)])) =
     [content_range (CRSat a z (length rep))] /\
-  snd (resp_206 ir base ctype bnd rep [(a, z)]) = firstn (S z - a) (skipn a rep) /\
-  length (snd (resp_206 ir base ctype bnd rep [(a, z)])) = S z - a.
+  snd (resp_206_parts ir base ctype bnd rep [(a, z)]) = firstn (S z - a) (skipn a rep) /\
+  length (snd (resp_206_parts ir base ctype bnd rep [(a, z)])) = S z - a.
 Proof.
-  intros H. cbn [resp_206 fst snd]. split; [|split].
+  intros H. cbn [resp_206_parts fst snd]. split; [|split].
   - rewrite !Cache.field_values_app, base_206_no_cr.
     destruct ctype; [rewrite field_values_one_other by (vm_compute; reflexivity)|]; unfold field_values; cbn [filter fst map snd app];
       replace (bytes_eqb (lower s_Content_Range) s_content_range) with true by (vm_compute; reflexivity); reflexivity.
@@ -321,10 +330,10 @@ Qed.
 
 Theorem multipart_no_header_cr ir base ctype bnd rep rs :
   (match rs with [_] => False | _ => True end) ->
-  field_values s_content_range (fst (resp_206 ir base ctype bnd rep rs)) = [].
+  field_values s_content_range (fst (resp_206_parts ir base ctype bnd rep rs)) = [].
 Proof.
   intros H. destruct rs as [|r [|r' rs]]; [| destruct H |];
-    cbn [resp_206 fst]; rewrite Cache.field_values_app, base_206_no_cr, field_values_one_other by (vm_compute; reflexivity);
+    cbn [resp_206_parts fst]; rewrite Cache.field_values_app, base_206_no_cr, field_values_one_other by (vm_compute; reflexivity);
     reflexivity.
 Qed.
 
