@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -511,13 +511,62 @@ Print Assumptions unsafe_method_not_pushable.
 Print Assumptions request_body_not_pushable.
 Print Assumptions unpushable_response_not_usable.
 Print Assumptions rejected_push_stream_response_not_usable.
+Print Assumptions int_cont_no_truncation.
+Print Assumptions qpack_integers_are_not_truncated.
+Print Assumptions bad_static_index_in_a_field_line.
+Print Assumptions bad_static_index_on_the_encoder_stream.
+Print Assumptions the_same_index_gives_different_codes.
+Print Assumptions capacity_above_the_maximum_is_encoder_stream_error.
+Print Assumptions capacity_at_or_below_the_maximum_ok.
+Print Assumptions zero_maximum_allows_only_zero_capacity.
+Print Assumptions zero_remembered_capacity_may_be_raised.
+Print Assumptions remembered_capacity_must_be_repeated.
+Print Assumptions qpack_capacity_is_stricter_than_h3_settings.
+Print Assumptions oversized_entry_is_encoder_stream_error.
+Print Assumptions evicting_an_unacknowledged_entry_is_an_error.
+Print Assumptions insertion_with_room_is_ok.
+Print Assumptions fully_acknowledged_tables_can_always_evict.
+Print Assumptions duplicate_entries_allowed.
+Print Assumptions insertion_does_not_inspect_the_table_for_duplicates.
+Print Assumptions zero_insert_count_decodes_to_zero.
+Print Assumptions insert_count_out_of_range_is_decompression_failed.
+Print Assumptions unproducible_insert_count_is_an_error.
+Print Assumptions negative_base_is_invalid.
+Print Assumptions positive_base_is_fine.
+Print Assumptions unsigned_base_never_fails.
+Print Assumptions too_many_blocked_streams.
+Print Assumptions blocked_within_the_promise.
+Print Assumptions zero_blocked_streams_forbids_blocking.
+Print Assumptions smaller_insert_count_is_always_an_error.
+Print Assumptions larger_insert_count_is_a_decision_point.
+Print Assumptions exact_insert_count_always_ok.
+Print Assumptions evicted_reference_in_a_field_line.
+Print Assumptions evicted_reference_on_the_encoder_stream.
+Print Assumptions second_encoder_stream_is_creation_error.
+Print Assumptions second_decoder_stream_is_creation_error.
+Print Assumptions closing_either_qpack_stream_is_critical.
+Print Assumptions both_qpack_streams_always_allowed.
+Print Assumptions skipping_the_encoder_stream_is_allowed.
+Print Assumptions skipping_the_decoder_stream_is_allowed.
+Print Assumptions unexpected_section_ack_is_decoder_stream_error.
+Print Assumptions expected_section_ack_ok.
+Print Assumptions zero_increment_is_decoder_stream_error.
+Print Assumptions increment_past_what_was_sent_is_an_error.
+Print Assumptions increment_within_what_was_sent_ok.
+Print Assumptions decode_section_length.
+Print Assumptions decode_section_app.
+Print Assumptions decode_section_is_pointwise.
+Print Assumptions never_implies_literal.
+Print Assumptions reencode_keeps_the_never_bit.
+Print Assumptions reencode_stays_literal.
+Print Assumptions the_never_bit_is_invisible_in_the_field.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 499 ]; then
+if [ "$n" -ne 548 ]; then
   echo "$log" >&2
-  echo "error: expected 499 assumption-free theorems, got $n" >&2
+  echo "error: expected 548 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 499 main theorems closed under the global context"
+echo "ok: 548 main theorems closed under the global context"
