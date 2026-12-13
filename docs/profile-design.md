@@ -250,6 +250,10 @@ Definition Ambiguous (x : bytes) := exists p q,
 - **nginx 一侧的分帧一致**（`theories/NgxRespAgree.v`）。`ngx_resp_agree`：nginx 解析出了状态行（没有走 HTTP/0.9 回退）、请求不是 CONNECT（nginx 不转发 CONNECT），而客户端的 profile 按 `ngx_agree_profile` 读字段节时，只要它从同一段字节读出状态码不小于 200 的响应，两边的状态码、内容和停止位置都相同。证明的几段：`srun_line` 说明 nginx 接受的状态行不含 CR/LF，所以任何 profile 的 `pline` 读出同一行；`ngx_sl_agree` 在 RFC 的状态行形状上正向执行 `srun`，得到同一个版本和状态码；`rfc_hrun` 加上 `urun_hrun` 说明上游头部机停在 RFC 字段节结束的地方，字母数字名字的字段与 RFC 的一致；`uhandle_cl`、`uhandle_te` 刻画 nginx 处理函数对 CL/TE 值的约束；`chunked_elems` 说明任意大小写的 `chunked` 在 RFC 的列表读法里只有一个元素，所以客户端不会走「TE 最后不是 chunked、读到关闭」那条路。
 - **两个前提都是必要的。** `ngx_resp_dev_09_tab`：版本和状态码之间是 HTAB 时，RFC 允许的按空白切分读法读出一个没有内容的 200；nginx 要求 SP，于是回退到 HTTP/0.9，在上游关闭后把整个响应（连状态行）当作 200 的内容转发。1xx 的分歧见 `ngx_resp_dev_1xx`。
 
+## Apache Tomcat 11.0.30 的 profile（没有证明）
+
+第三个实现 Tomcat 的 profile 换了一种做法：没有函数模型和精化证明，决策点的取值读源码得出，再用 `diff/tomcat.py` 在真实 Tomcat 上与 `spec tomcat_profile` 做差分实测。2313 个报文上所有差异都归到四条偏差（请求行前的裸 CR、HTTP/0.9、HTTP/1.0 absolute-form 忽略非法 Host、`OPTIONS *` 先回答后读体）和一组限制里，没有两边都接受却切法不同的报文。它不说明 profile 完整。过程中记下了 8 处 schema 表达不了的地方，其中「限制」层（拒绝 RFC 允许的输入）和请求行偏差词汇对 nginx、HAProxy 同样缺。详见 [tomcat-profile.md](tomcat-profile.md)。
+
 ## 落地顺序
 
 第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机、头部行和请求行。接下来是整条请求的组合，最后才是 H2/H3。
