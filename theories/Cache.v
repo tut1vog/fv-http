@@ -219,7 +219,7 @@ Proof.
 Qed.
 
 Record stored := mkSt {
-  s_req_method : bytes; s_req : list field; s_status : nat; s_resp : list field;
+  s_uri : bytes; s_req_method : bytes; s_req : list field; s_status : nat; s_resp : list field;
   s_req_time : nat; s_resp_time : nat }.
 
 (** ** Freshness (§4.2) *)
@@ -337,11 +337,18 @@ Definition qualified (c : cache_cfg) (ns : list bytes) : bool := k_qualified c &
 Definition private_blocks (c : cache_cfg) (v : ccv) : bool :=
   k_shared c && v_private v && negb (qualified c (v_private_fields v)).
 
+(** §3.3: a cache stores a 206 only if it understands its range unit:
+    the response carries one Content-Range in bytes. *)
+Definition s_cr_name : bytes := bytes_of [99;111;110;116;101;110;116;45;114;97;110;103;101].
+
+Definition cr_understood (fs : list field) : bool :=
+  match field_values s_cr_name fs with [v] => is_some (parse_content_range v) | _ => false end.
+
 Definition may_store (c : cache_cfg) (m : bytes) (status : nat) (q fs : list field) : bool :=
   let v := cc_view (cc fs) in
   let qv := cc_view (cc q) in
-  get_or_head m && negb (is_1xx_c status)
-  && (negb (status =? 206) || k_range c)
+  get_or_head m && negb (is_1xx_c status || (status =? 304))
+  && (negb (status =? 206) || (k_range c && cr_understood fs))
   && negb (resp_no_store c status v || v_no_store qv || (mu_active c v && negb (mu_status_ok c status)))
   && negb (private_blocks c v)
   && (negb (k_shared c) || is_nil_list (field_values s_authorization q)
@@ -352,6 +359,14 @@ Definition may_store (c : cache_cfg) (m : bytes) (status : nat) (q fs : list fie
       || existsb (Nat.eqb status) heur_status).
 
 Ltac store_unfold H := unfold may_store in H; repeat rewrite andb_true_iff in H.
+
+(** §3: a 304 is not a response to store; it only updates stored ones
+    (§4.3.4). *)
+Theorem not_modified_not_stored c m q fs : may_store c m 304 q fs = false.
+Proof.
+  apply not_true_iff_false. intros H. store_unfold H.
+  destruct H as [[[[[[_ H] _] _] _] _] _]. rewrite orb_true_r in H. discriminate.
+Qed.
 
 (** §5.2.1.5, §5.2.2.5 *)
 Theorem no_store_not_stored c m status q fs :
@@ -455,7 +470,15 @@ Qed.
 Theorem partial_needs_range c m q fs :
   may_store c m 206 q fs = true -> k_range c = true.
 Proof.
-  intros H. store_unfold H. destruct H as [[[[[[_ _] H] _] _] _] _]. exact H.
+  intros H. store_unfold H. destruct H as [[[[[[_ _] H] _] _] _] _]. apply andb_true_iff in H. tauto.
+Qed.
+
+(** §3.3: a 206 in a range unit the cache does not understand is not
+    stored. *)
+Theorem partial_unknown_unit c m q fs : cr_understood fs = false -> may_store c m 206 q fs = false.
+Proof.
+  intros Hu. apply not_true_iff_false. intros H. store_unfold H.
+  destruct H as [[[[[[_ _] H] _] _] _] _]. rewrite Hu, andb_false_r in H. discriminate.
 Qed.
 
 Theorem store_only_get_head c m status q fs :
@@ -501,31 +524,52 @@ Definition needs_validation (c : cache_cfg) (now : nat) (q : list field) (st : s
 
 Inductive cuse := CServe | CValidate | CForward | CGateway.
 
-Definition reuse (c : cache_cfg) (now : nat) (m : bytes) (q : list field) (st : stored) : cuse :=
+Definition unsafe (m : bytes) : bool :=
+  negb (get_or_head m || bytes_eqb m s_OPTIONS_c || bytes_eqb m s_TRACE_c).
+
+(** The primary cache key is the target URI and the method (§2); the
+    request is [u], the absolute target URI.  A request with an unsafe
+    method is written through (§4, §4.4), only-if-cached or not. *)
+Definition key_ok (u m : bytes) (st : stored) : bool := bytes_eqb u (s_uri st) && method_ok m st.
+
+Definition reuse (c : cache_cfg) (now : nat) (u m : bytes) (q : list field) (st : stored) : cuse :=
   let oic := v_only_if_cached (cc_view (cc q)) in
-  if negb (method_ok m st && vary_match q st) then (if oic then CGateway else CForward)
+  if unsafe m then CForward
+  else if negb (key_ok u m st && vary_match q st) then (if oic then CGateway else CForward)
   else if needs_validation c now q st then (if k_disconnected c || oic then CGateway else CValidate)
   else CServe.
 
-Lemma reuse_serve c now m q st :
-  reuse c now m q st = CServe ->
-  method_ok m st = true /\ vary_match q st = true /\ needs_validation c now q st = false.
+Lemma reuse_serve c now u m q st :
+  reuse c now u m q st = CServe ->
+  bytes_eqb u (s_uri st) = true /\ method_ok m st = true /\ vary_match q st = true /\
+  needs_validation c now q st = false.
 Proof.
-  unfold reuse. destruct (method_ok m st && vary_match q st) eqn:E;
+  unfold reuse, key_ok. destruct (unsafe m); [discriminate|].
+  destruct (bytes_eqb u (s_uri st) && method_ok m st && vary_match q st) eqn:E;
     destruct (needs_validation c now q st), (k_disconnected c), (v_only_if_cached (cc_view (cc q)));
-    cbn [negb orb]; intros H; try discriminate; apply andb_true_iff in E; tauto.
+    cbn [negb orb]; intros H; try discriminate; repeat rewrite andb_true_iff in E; tauto.
 Qed.
 
+(** §2: a stored response is used only for its own target URI. *)
+Theorem other_uri_not_served c now u m q st :
+  bytes_eqb u (s_uri st) = false -> reuse c now u m q st <> CServe.
+Proof. intros H Hr. apply reuse_serve in Hr. rewrite H in Hr. destruct Hr; discriminate. Qed.
+
+(** §4.4, §5.2.1.7: an unsafe request is forwarded even with
+    only-if-cached; the cache does not answer 504 for it. *)
+Theorem unsafe_forwarded c now u m q st : unsafe m = true -> reuse c now u m q st = CForward.
+Proof. intros H. unfold reuse. rewrite H. reflexivity. Qed.
+
 (** §4 and §4.4: a cache never answers an unsafe method from storage. *)
-Theorem unsafe_write_through c now m q st :
-  get_or_head m = false -> reuse c now m q st <> CServe.
-Proof. intros H Hr. apply reuse_serve in Hr as [Hm _]. unfold method_ok in Hm. rewrite H in Hm. discriminate. Qed.
+Theorem unsafe_write_through c now u m q st :
+  get_or_head m = false -> reuse c now u m q st <> CServe.
+Proof. intros H Hr. apply reuse_serve in Hr as [_ [Hm _]]. unfold method_ok in Hm. rewrite H in Hm. discriminate. Qed.
 
 (** §4.1: "Vary: *" always fails to match. *)
-Theorem vary_star_never c now m q st :
-  In [x2a] (vary_names (s_resp st)) -> reuse c now m q st <> CServe.
+Theorem vary_star_never c now u m q st :
+  In [x2a] (vary_names (s_resp st)) -> reuse c now u m q st <> CServe.
 Proof.
-  intros Hin Hr. apply reuse_serve in Hr as [_ [Hv _]]. unfold vary_match in Hv.
+  intros Hin Hr. apply reuse_serve in Hr as [_ [_ [Hv _]]]. unfold vary_match in Hv.
   apply andb_true_iff in Hv as [Hv _]. apply negb_true_iff in Hv.
   assert (existsb (bytes_eqb [x2a]) (vary_names (s_resp st)) = true).
   { apply existsb_exists. exists [x2a]. split; [exact Hin|reflexivity]. }
@@ -549,32 +593,32 @@ Qed.
 
 (** §5.2.2.4: no-cache (unqualified, or with a cache that does not use
     the qualified form): never used without validation; §5.2.1.4 too. *)
-Theorem no_cache_validates c now m q st :
+Theorem no_cache_validates c now u m q st :
   (v_no_cache (cc_view (cc (s_resp st))) = true /\
    qualified c (v_no_cache_fields (cc_view (cc (s_resp st)))) = false)
   \/ v_no_cache (cc_view (cc q)) = true ->
-  reuse c now m q st <> CServe.
+  reuse c now u m q st <> CServe.
 Proof.
-  intros Hn Hr. apply reuse_serve in Hr as [_ [_ Hv]]. apply needs_validation_false in Hv.
+  intros Hn Hr. apply reuse_serve in Hr as [_ [_ [_ Hv]]]. apply needs_validation_false in Hv.
   destruct Hv as [_ [H1 [H2 _]]]. destruct Hn as [[A B]|A].
   - rewrite A, B in H1. discriminate.
   - congruence.
 Qed.
 
 (** §4.2: a cache without a clock revalidates on every use. *)
-Theorem no_clock_validates c now m q st : k_clock c = false -> reuse c now m q st <> CServe.
-Proof. intros Hc Hr. apply reuse_serve in Hr as [_ [_ Hv]]. apply needs_validation_false in Hv. destruct Hv. congruence. Qed.
+Theorem no_clock_validates c now u m q st : k_clock c = false -> reuse c now u m q st <> CServe.
+Proof. intros Hc Hr. apply reuse_serve in Hr as [_ [_ [_ Hv]]]. apply needs_validation_false in Hv. destruct Hv. congruence. Qed.
 
 (** §5.2.2.2, §5.2.2.8, §5.2.2.10: must-revalidate (and, in a shared
     cache, proxy-revalidate and s-maxage) forbid serving stale. *)
-Theorem must_revalidate_no_stale c now m q st :
+Theorem must_revalidate_no_stale c now u m q st :
   fresh c now st = false ->
   v_must_reval (cc_view (cc (s_resp st))) = true \/
   (k_shared c = true /\ (v_proxy_reval (cc_view (cc (s_resp st))) = true \/
                          v_s_maxage (cc_view (cc (s_resp st))) <> None)) ->
-  reuse c now m q st <> CServe.
+  reuse c now u m q st <> CServe.
 Proof.
-  intros Hf Hm Hr. apply reuse_serve in Hr as [_ [_ Hv]]. apply needs_validation_false in Hv.
+  intros Hf Hm Hr. apply reuse_serve in Hr as [_ [_ [_ Hv]]]. apply needs_validation_false in Hv.
   destruct Hv as [_ [_ [_ Hv]]]. unfold fresh in Hf. apply Nat.ltb_ge, Nat.leb_le in Hf.
   rewrite Hf, andb_true_l in Hv. apply orb_false_iff in Hv as [Hv _].
   destruct Hm as [Hm|[Hs [Hm|Hm]]].
@@ -585,11 +629,11 @@ Qed.
 
 (** §4.2.4: a stale response is served only when disconnected, when an
     extension allows it, or when the request's max-stale allows it. *)
-Theorem stale_served_only_if_allowed c now m q st :
-  reuse c now m q st = CServe -> fresh c now st = false ->
+Theorem stale_served_only_if_allowed c now u m q st :
+  reuse c now u m q st = CServe -> fresh c now st = false ->
   k_disconnected c = true \/ k_serve_stale c = true \/ v_max_stale (cc_view (cc q)) <> None.
 Proof.
-  intros Hr Hf. apply reuse_serve in Hr as [_ [_ Hv]]. apply needs_validation_false in Hv.
+  intros Hr Hf. apply reuse_serve in Hr as [_ [_ [_ Hv]]]. apply needs_validation_false in Hv.
   destruct Hv as [_ [_ [_ Hv]]]. unfold fresh in Hf. apply Nat.ltb_ge, Nat.leb_le in Hf.
   rewrite Hf, andb_true_l in Hv. apply orb_false_iff in Hv as [_ Hv]. apply negb_false_iff in Hv.
   unfold stale_ok in Hv. destruct (k_disconnected c); [left; reflexivity|].
@@ -599,13 +643,13 @@ Qed.
 
 (** §5.2.2.2: a disconnected cache answers 504 rather than serve a stale
     must-revalidate response. *)
-Theorem disconnected_must_revalidate_504 c now m q st :
+Theorem disconnected_must_revalidate_504 c now u m q st :
   k_disconnected c = true -> fresh c now st = false ->
   v_must_reval (cc_view (cc (s_resp st))) = true ->
-  method_ok m st = true -> vary_match q st = true ->
-  reuse c now m q st = CGateway.
+  unsafe m = false -> key_ok u m st = true -> vary_match q st = true ->
+  reuse c now u m q st = CGateway.
 Proof.
-  intros Hd Hf Hm Ho Hv. unfold reuse. rewrite Ho, Hv. simpl.
+  intros Hd Hf Hm Hu Ho Hv. unfold reuse. rewrite Hu, Ho, Hv. simpl.
   replace (needs_validation c now q st) with true. { rewrite Hd. reflexivity. }
   unfold needs_validation. unfold fresh in Hf. apply Nat.ltb_ge, Nat.leb_le in Hf.
   rewrite Hf, Hm. simpl. rewrite !orb_true_r. reflexivity.
@@ -668,13 +712,41 @@ Qed.
 
 (** ** Updating stored fields (§3.2) *)
 
-Definition update_fields (old new : list field) : list field :=
+(** [update_raw]: the newer fields replace every stored field of the same
+    name, the others are kept. *)
+Definition update_raw (old new : list field) : list field :=
   new ++ filter (fun f => negb (existsb (fun g => bytes_eqb (lower (fst g)) (lower (fst f))) new)) old.
 
-Theorem update_replaces n old new :
-  field_values n new <> [] -> field_values n (update_fields old new) = field_values n new.
+(** §3.2: the fields not used for the update: those excepted from storage
+    in §3.1 (Connection, the options it names, and the other hop-by-hop
+    fields) and Content-Length. *)
+Definition update_src (new : list field) : list field :=
+  filter (fun f => negb (hop (conn_options new) (lower (fst f)))) new.
+
+Definition update_fields (old new : list field) : list field := update_raw old (update_src new).
+
+Lemma field_values_filter_name (P : bytes -> bool) n l :
+  field_values n (filter (fun f => P (lower (fst f))) l) = if P n then field_values n l else [].
 Proof.
-  intros Hn. unfold update_fields. rewrite field_values_app.
+  unfold field_values. induction l as [|[k v] l IH]; [destruct (P n); reflexivity|]. cbn [filter fst].
+  destruct (bytes_eqb (lower k) n) eqn:E.
+  - pose proof (proj1 (bytes_eqb_eq _ _) E) as E'. rewrite E'.
+    destruct (P n) eqn:Pn; cbn [filter fst map]; rewrite ?E', ?(proj2 (bytes_eqb_eq n n) eq_refl);
+      cbn [map snd]; rewrite IH; reflexivity.
+  - destruct (P (lower k)); cbn [filter fst map]; rewrite ?E; exact IH.
+Qed.
+
+Lemma field_values_update_src n new :
+  field_values n (update_src new) = if hop (conn_options new) n then [] else field_values n new.
+Proof.
+  unfold update_src. rewrite (field_values_filter_name (fun x => negb (hop (conn_options new) x))).
+  destruct (hop _ n); reflexivity.
+Qed.
+
+Theorem update_raw_replaces n old new :
+  field_values n new <> [] -> field_values n (update_raw old new) = field_values n new.
+Proof.
+  intros Hn. unfold update_raw. rewrite field_values_app.
   assert (Hx : existsb (fun g => bytes_eqb (lower (fst g)) n) new = true).
   { unfold field_values in Hn. destruct (filter (fun f => bytes_eqb (lower (fst f)) n) new) as [|g l] eqn:E; [simpl in Hn; congruence|].
     assert (In g (filter (fun f => bytes_eqb (lower (fst f)) n) new)) by (rewrite E; left; reflexivity).
@@ -687,10 +759,10 @@ Proof.
   - destruct (negb _); [|exact IH]. unfold field_values in *. simpl. rewrite E. exact IH.
 Qed.
 
-Theorem update_keeps n old new :
-  field_values n new = [] -> field_values n (update_fields old new) = field_values n old.
+Theorem update_raw_keeps n old new :
+  field_values n new = [] -> field_values n (update_raw old new) = field_values n old.
 Proof.
-  intros Hn. unfold update_fields. rewrite field_values_app, Hn. simpl.
+  intros Hn. unfold update_raw. rewrite field_values_app, Hn. simpl.
   assert (Hx : existsb (fun g => bytes_eqb (lower (fst g)) n) new = false).
   { apply not_true_iff_false. intros H. apply existsb_exists in H as [g [Hg Hgn]].
     assert (In (snd g) (field_values n new)) by (apply in_map, filter_In; tauto).
@@ -702,10 +774,36 @@ Proof.
   - destruct (negb _); unfold field_values in *; simpl; rewrite E; exact IH.
 Qed.
 
-(** ** Invalidation (§4.4) *)
+Theorem update_replaces n old new :
+  hop (conn_options new) n = false -> field_values n new <> [] ->
+  field_values n (update_fields old new) = field_values n new.
+Proof.
+  intros Hh Hn. unfold update_fields. rewrite update_raw_replaces; rewrite field_values_update_src, Hh; auto.
+Qed.
 
-Definition unsafe (m : bytes) : bool :=
-  negb (get_or_head m || bytes_eqb m s_OPTIONS_c || bytes_eqb m s_TRACE_c).
+Theorem update_keeps n old new :
+  field_values n new = [] -> field_values n (update_fields old new) = field_values n old.
+Proof.
+  intros Hn. unfold update_fields. apply update_raw_keeps. rewrite field_values_update_src, Hn.
+  destruct (hop _ n); reflexivity.
+Qed.
+
+(** §3.2: the stored Content-Length and hop-by-hop fields are not taken
+    from the newer response. *)
+Theorem update_skips_excepted n old new :
+  hop (conn_options new) n = true -> field_values n (update_fields old new) = field_values n old.
+Proof.
+  intros Hh. unfold update_fields. apply update_raw_keeps. rewrite field_values_update_src, Hh. reflexivity.
+Qed.
+
+Theorem update_keeps_length old new :
+  field_values s_content_length (update_fields old new) = field_values s_content_length old.
+Proof.
+  apply update_skips_excepted. unfold hop. apply existsb_exists. exists s_content_length.
+  split; [right; right; right; right; right; right; left; reflexivity|apply bytes_eqb_eq; reflexivity].
+Qed.
+
+(** ** Invalidation (§4.4) *)
 
 Definition invalidates (m : bytes) (status : nat) : bool :=
   unsafe m && (200 <=? status) && (status <? 400).

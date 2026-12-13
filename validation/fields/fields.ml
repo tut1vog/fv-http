@@ -15,7 +15,7 @@ let () =
   try while true do
     let line = input_line stdin in
     let out = match String.split_on_char ' ' line with
-      | ["DATE"; h] -> (match http_date (Z.of_int 2026) (unhex h) with Some t -> "OK\t" ^ z t | None -> "NONE")
+      | ["DATE"; h] -> (match http_date (Z.of_int 2026) (unhex h) with Some t -> "OK\t" ^ Z.to_string (Z.sub t (Z.of_string "62167219200")) | None -> "NONE")
       | ["ETAG"; h] -> (match etag_list [unhex h] with
           | None -> "BAD" | Some None -> "STAR"
           | Some (Some l) -> "LIST\t" ^ String.concat "," (List.map (fun e -> (if e.weak then "W" else "S") ^ hex e.opaque) l))
@@ -25,7 +25,7 @@ let () =
           | ROther -> "OTHER" | RInvalid -> "INVALID")
       | ["CRANGE"; h] -> (match parse_content_range (unhex h) with
           | Some (CRSat (a, b, l)) -> Printf.sprintf "SAT\t%s\t%s\t%s" (z a) (z b) (z l)
-          | Some (CRUnsat l) -> "UNSAT\t" ^ z l | None -> "NONE")
+          | Some (CRUnsat l) -> "UNSAT\t" ^ z l | Some (CRSatU _) -> "SAT-UNKNOWN" | None -> "NONE")
       | ["CC"; h] -> "DIRS\t" ^ String.concat ";" (List.map (fun d ->
             hex d.d_name ^ (match d.d_arg with Some a -> "=" ^ hex a | None -> ""))
             (cc [(explode "Cache-Control", unhex h)]))

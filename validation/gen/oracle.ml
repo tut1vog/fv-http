@@ -4,7 +4,7 @@
      REQL <hex>                    spec lenient
      RESP <method-hex> <eof> <hex> spec_resp rstrict
      RESPL <method-hex> <eof> <hex> spec_resp rlenient
-     DATE <hex>                    http_date (current year 2026)
+     DATE <hex>                    http_date (current year 2026), as Unix seconds
      ETAG <hex>                    etag_list [value]
    One output line per input line, fields separated by TAB, byte strings
    hex-encoded. *)
@@ -46,7 +46,7 @@ let () =
       | ["REQL"; h] -> req lenient (unhex h)
       | ["RESP"; m; e; h] -> resp rstrict (unhex m) (e = "1") (unhex h)
       | ["RESPL"; m; e; h] -> resp rlenient (unhex m) (e = "1") (unhex h)
-      | ["DATE"; h] -> (match http_date (Z.of_int 2026) (unhex h) with Some t -> "OK\t" ^ Z.to_string t | None -> "NONE")
+      | ["DATE"; h] -> (match http_date (Z.of_int 2026) (unhex h) with Some t -> "OK\t" ^ Z.to_string (Z.sub t (Z.of_string "62167219200")) | None -> "NONE")
       | ["ETAG"; h] -> (match etag_list [unhex h] with
           | None -> "BAD"
           | Some None -> "STAR"

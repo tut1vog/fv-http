@@ -45,6 +45,18 @@ Fixpoint shape_ok (rs : list response) : bool :=
   | r :: rs' => interim (rsp_status r) && shape_ok rs'
   end.
 
+(** Fields a status code requires: Allow on 405 (RFC 9110 §15.5.6),
+    WWW-Authenticate on 401 (§11.6.1), Proxy-Authenticate on 407
+    (§11.7.1). *)
+Definition s_allow : bytes := [x61;x6c;x6c;x6f;x77].
+Definition s_www_auth : bytes := [x77;x77;x77;x2d;x61;x75;x74;x68;x65;x6e;x74;x69;x63;x61;x74;x65].
+Definition s_proxy_auth : bytes := [x70;x72;x6f;x78;x79;x2d;x61;x75;x74;x68;x65;x6e;x74;x69;x63;x61;x74;x65].
+
+Definition required_fields (st : nat) (fs : list field) : bool :=
+  (negb (st =? 405) || negb (is_nil_list (field_values s_allow fs))) &&
+  (negb (st =? 401) || negb (is_nil_list (field_values s_www_auth fs))) &&
+  (negb (st =? 407) || negb (is_nil_list (field_values s_proxy_auth fs))).
+
 Definition one_ok (q : request) (r : response) : bool :=
   let st := rsp_status r in
   let ups := elems_lower s_upgrade (rsp_fields r) in
@@ -55,7 +67,7 @@ Definition one_ok (q : request) (r : response) : bool :=
      (negb (is_nil_list offered) && negb (is_nil_list ups) && forallb (fun u => mem u offered) ups)) &&
   (negb (st =? 426) || negb (is_nil_list ups)) &&
   (is_nil_list ups || mem s_upgrade (conn_options (rsp_fields r))) &&
-  (negb (st =? 205) || is_nil (rsp_body r)).
+  ((negb (st =? 205) || is_nil (rsp_body r)) && required_fields st (rsp_fields r)).
 
 Definition expects_continue (q : request) : bool :=
   mem s_100_continue (elems_lower s_expect (req_fields q)).
@@ -68,6 +80,9 @@ Definition server_ok (q : request) (rs : list response) : bool :=
    || existsb (fun r => rsp_status r =? 100) rs).
 
 (** ** Round trip *)
+
+Theorem one_ok_required q r : one_ok q r = true -> required_fields (rsp_status r) (rsp_fields r) = true.
+Proof. unfold one_ok. intros H. rewrite !andb_true_iff in H. destruct H as [_ [_ H]]. exact H. Qed.
 
 Lemma one_ok_rser q r : one_ok q r = true -> rser_ok (req_method q) r = true.
 Proof. unfold one_ok. intros H. rewrite !andb_true_iff in H. tauto. Qed.

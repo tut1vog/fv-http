@@ -9,8 +9,8 @@
       ([combine_true]).
     - [combined_kind]: the whole representation is a 200 with its length;
       a prefix is an incomplete 200; otherwise a 206 (§15.3.7.3).
-    - [combined_fields]: the newer response's fields, except Content-Range,
-      replace the stored ones. *)
+    - [combined_fields]: the source of the combined response's fields
+      (§15.3.7.3). *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser Conditional Range Cache CacheMore Origin.
@@ -41,10 +41,10 @@ Definition client_part (fs : list field) : option crange :=
   end.
 
 Theorem client_part_roundtrip ctype len a z :
-  client_part (part_fields ctype len (a, z)) = Some (CRSat a z len).
+  a <= z < len -> client_part (part_fields ctype len (a, z)) = Some (CRSat a z len).
 Proof.
-  unfold client_part. rewrite part_has_content_range. cbn [fst snd].
-  apply content_range_roundtrip.
+  intros H. unfold client_part. rewrite part_has_content_range. cbn [fst snd].
+  apply content_range_roundtrip. exact H.
 Qed.
 
 (** ** Combining partial responses (§15.3.7.3) *)
@@ -106,21 +106,46 @@ Proof.
   replace (bytes_eqb (lower s_content_length) s_content_length) with true by (vm_compute; reflexivity). reflexivity.
 Qed.
 
-(** The newer response's fields, but its Content-Range, replace the stored. *)
-Definition combined_fields (stored newer : list field) : list field :=
-  update_fields stored (filter (not_named s_content_range) newer).
+(** §15.3.7.3: where the combined response's fields come from.  A newer
+    incomplete 200 gives its own fields; a newer 206 with a stored 200
+    gives the most recent stored 200's fields ([last200]); otherwise the
+    most recent stored 206's fields ([stored]), with each field of the
+    newer response but Content-Range replacing all of its instances.  The
+    newer 206's Content-Length and hop-by-hop fields describe that message
+    only and are not taken (§3.2 of RFC 9111, [update_fields]). *)
+Definition combined_fields (newer_status : nat) (last200 : option (list field))
+  (stored newer : list field) : list field :=
+  if newer_status =? 200 then newer
+  else match last200 with
+       | Some fs => fs
+       | None => update_fields stored (filter (not_named s_content_range) newer)
+       end.
+
+Theorem combined_from_200 last200 stored newer :
+  combined_fields 200 last200 stored newer = newer.
+Proof. reflexivity. Qed.
+
+Theorem combined_from_stored_200 fs stored newer :
+  combined_fields 206 (Some fs) stored newer = fs.
+Proof. reflexivity. Qed.
 
 Theorem combined_fields_newer stored newer n :
-  bytes_eqb n s_content_range = false -> field_values n newer <> [] ->
-  field_values n (combined_fields stored newer) = field_values n newer.
+  bytes_eqb n s_content_range = false -> hop (conn_options (filter (not_named s_content_range) newer)) n = false ->
+  field_values n newer <> [] ->
+  field_values n (combined_fields 206 None stored newer) = field_values n newer.
 Proof.
-  intros Hn Hne.
+  intros Hn Hh Hne.
   assert (E : field_values n (filter (not_named s_content_range) newer) = field_values n newer).
-  { clear Hne. unfold field_values. induction newer as [|[k v] l IH]; [reflexivity|].
+  { clear Hne Hh. unfold field_values. induction newer as [|[k v] l IH]; [reflexivity|].
     unfold not_named. cbn [filter fst].
     destruct (bytes_eqb (lower k) s_content_range) eqn:E1; cbn [negb filter fst map].
     - destruct (bytes_eqb (lower k) n) eqn:E2; [|exact IH].
       apply bytes_eqb_eq in E1, E2. rewrite E1 in E2. subst. rewrite (proj2 (bytes_eqb_eq _ _) eq_refl) in Hn. discriminate.
     - destruct (bytes_eqb (lower k) n); cbn [map]; [f_equal|]; exact IH. }
-  unfold combined_fields. rewrite update_replaces by (rewrite E; exact Hne). exact E.
+  unfold combined_fields. cbn [Nat.eqb]. rewrite update_replaces by (rewrite ?E; assumption). exact E.
 Qed.
+
+(** The newer 206's own Content-Length never replaces the stored one. *)
+Theorem combined_keeps_length stored newer :
+  field_values s_content_length (combined_fields 206 None stored newer) = field_values s_content_length stored.
+Proof. apply update_keeps_length. Qed.
