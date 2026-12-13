@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -302,13 +302,27 @@ Print Assumptions cookie_single.
 Print Assumptions join_delim_cons.
 Print Assumptions join_delim_app.
 Print Assumptions cookie_join_length_two.
+Print Assumptions client_refuses_enable_push.
+Print Assumptions server_accepts_enable_push.
+Print Assumptions server_refuses_push.
+Print Assumptions push_off_acked_refused.
+Print Assumptions push_off_unacked_tolerated.
+Print Assumptions push_after_rst_still_handled.
+Print Assumptions push_on_idle_is_connection_error.
+Print Assumptions odd_promised_refused.
+Print Assumptions promised_must_increase.
+Print Assumptions promised_invalid_is_stream_error.
+Print Assumptions unsafe_method_is_stream_error.
+Print Assumptions promised_request_never_connection_error.
+Print Assumptions accept_push_reserves.
+Print Assumptions accept_push_leaves_others.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 290 ]; then
+if [ "$n" -ne 304 ]; then
   echo "$log" >&2
-  echo "error: expected 290 assumption-free theorems, got $n" >&2
+  echo "error: expected 304 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 290 main theorems closed under the global context"
+echo "ok: 304 main theorems closed under the global context"
