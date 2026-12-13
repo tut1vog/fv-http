@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -575,13 +575,90 @@ Print Assumptions never_implies_literal.
 Print Assumptions reencode_keeps_the_never_bit.
 Print Assumptions reencode_stays_literal.
 Print Assumptions the_never_bit_is_invisible_in_the_field.
+Print Assumptions take_app.
+Print Assumptions of_nat_total_table.
+Print Assumptions of_nat_blen.
+Print Assumptions vi_cons.
+Print Assumptions vi_app.
+Print Assumptions emitted_varints_are_read_back.
+Print Assumptions emit_frames_len.
+Print Assumptions scan_fuel_emit.
+Print Assumptions emitted_frames_are_read_back.
+Print Assumptions emitted_frames_accepted.
+Print Assumptions a_partial_frame_is_not_a_frame.
+Print Assumptions emitted_requests_carry_an_authority.
+Print Assumptions h3_emitted_request_accepted.
+Print Assumptions closing_does_not_wait_for_the_response.
+Print Assumptions a_sent_request_closes_the_stream.
+Print Assumptions connect_keeps_the_stream_open.
+Print Assumptions a_final_response_closes_the_stream.
+Print Assumptions an_interim_response_does_not.
+Print Assumptions the_recommended_codes_are_permitted.
+Print Assumptions declining_both_recommendations_is_still_conforming.
+Print Assumptions the_client_cannot_reject_on_its_own.
+Print Assumptions a_code_outside_the_space_is_a_clean_close.
+Print Assumptions greased_types_are_not_known.
+Print Assumptions greased_frames_are_accepted_anywhere.
+Print Assumptions greasing_never_produces_an_h2_type.
+Print Assumptions settings_fuel_emit.
+Print Assumptions emit_settings_len.
+Print Assumptions emitted_settings_tile_the_payload.
+Print Assumptions emitted_settings_are_read_back.
+Print Assumptions emitted_settings_avoid_the_reserved_identifiers.
+Print Assumptions the_prologue_does_not_wait_for_the_peer.
+Print Assumptions the_prologue_is_accepted.
+Print Assumptions the_prologue_satisfies_the_first_frame_rule.
+Print Assumptions settings_belong_to_the_control_stream.
+Print Assumptions staying_inside_the_limit_is_never_refused.
+Print Assumptions the_default_limit_constrains_nothing.
+Print Assumptions a_client_never_promises.
+Print Assumptions a_server_never_raises_the_push_limit.
+Print Assumptions the_forbidden_frames_are_the_rejected_ones.
+Print Assumptions push_ids_begin_at_zero.
+Print Assumptions push_ids_are_sequential.
+Print Assumptions sequential_push_ids_are_fresh.
+Print Assumptions emitted_push_ids_are_allowed.
+Print Assumptions promising_first_makes_the_push_stream_acceptable.
+Print Assumptions not_promising_first_is_an_id_error.
+Print Assumptions goaway_run.
+Print Assumptions a_non_increasing_goaway_sequence_is_accepted.
+Print Assumptions a_growing_goaway_sequence_is_not.
+Print Assumptions nothing_new_after_a_goaway.
+Print Assumptions everything_is_open_before_a_goaway.
+Print Assumptions the_plan_opens_the_control_stream_first.
+Print Assumptions the_plan_is_accepted.
+Print Assumptions greased_stream_types_are_safe_to_send_early.
+Print Assumptions a_reserved_stream_type_is_never_an_error.
+Print Assumptions either_ending_of_a_reserved_stream_is_tolerated.
+Print Assumptions qencode_roundtrip.
+Print Assumptions qencode_keeps_the_order.
+Print Assumptions the_literal_encoder_never_blocks.
+Print Assumptions zero_blocked_streams_is_satisfiable.
+Print Assumptions the_encoder_emits_a_valid_base.
+Print Assumptions insertions_need_not_come_from_the_field_section.
+Print Assumptions an_acknowledging_encoder_can_always_insert.
+Print Assumptions the_chosen_capacity_is_accepted.
+Print Assumptions exceeding_the_maximum_is_rejected.
+Print Assumptions at_zero_capacity_nothing_may_be_inserted.
+Print Assumptions at_zero_capacity_the_encoder_stream_is_optional.
+Print Assumptions at_zero_capacity_an_ack_would_be_an_error.
+Print Assumptions acknowledging_an_outstanding_section_is_accepted.
+Print Assumptions the_qpack_plan_is_accepted.
+Print Assumptions the_qpack_plan_closes_nothing.
+Print Assumptions opening_either_stream_twice_is_rejected.
+Print Assumptions promises_and_grease_may_be_interleaved.
+Print Assumptions the_control_stream_is_never_closed.
+Print Assumptions a_promised_push_may_be_cancelled.
+Print Assumptions cancelling_late_is_just_as_acceptable.
+Print Assumptions repeating_the_remembered_settings_is_accepted.
+Print Assumptions reducing_a_remembered_limit_is_rejected.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 563 ]; then
+if [ "$n" -ne 640 ]; then
   echo "$log" >&2
-  echo "error: expected 563 assumption-free theorems, got $n" >&2
+  echo "error: expected 640 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 563 main theorems closed under the global context"
+echo "ok: 640 main theorems closed under the global context"
