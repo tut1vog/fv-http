@@ -149,6 +149,7 @@ Definition body_exec (p : Profile) (fuel minor : nat) (fs : list field) (x : byt
       else if negb (bytes_list_eqb (map coding_name els) [s_chunked]) && negb (other_codings p)
       then Err 501
       else if has_semi (last els []) && negb (chunked_params p) then Err 400
+      else if existsb comp_param els && negb (comp_params p) then Err 400
       else res_map (fun '(b, tr) => (b, tr, negb (is_nil_list cl) || (minor =? 0)))
                    (chunk_loop p fuel x)
   | [] =>
@@ -183,6 +184,7 @@ Definition framing_exec (p : Profile) (minor : nat) (fs : list field) (x : bytes
       else if negb (bytes_list_eqb (map coding_name els) [s_chunked]) && negb (other_codings p)
       then Err 501
       else if has_semi (last els []) && negb (chunked_params p) then Err 400
+      else if existsb comp_param els && negb (comp_params p) then Err 400
       else Ok ([], [], negb (is_nil_list cl) || (minor =? 0)) x
   | [] =>
       match cl with

@@ -139,6 +139,7 @@ Section Prefix.
       destruct (_ && negb (te_in_http10 p)); [reflexivity|].
       destruct (_ && negb (other_codings p)); [reflexivity|].
       destruct (_ && negb (chunked_params p)); [reflexivity|].
+      destruct (_ && negb (comp_params p)); [reflexivity|].
       rewrite extend_map. f_equal. apply chunk_loop_prefix; auto. eapply settled_map; eauto.
   Qed.
 

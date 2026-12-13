@@ -55,6 +55,53 @@ Section Status.
       try (left; eapply head_loop_status; eassumption);
       try (left; eapply chunk_loop_status; eassumption).
   Qed.
+
+  Lemma req_body_no_te_status n m minor fs x s :
+    field_values s_transfer_encoding fs = [] -> req_body_exec p n m minor fs x = Err s -> s = 400.
+  Proof.
+    intros Hte. unfold req_body_exec, body_exec, framing_exec. cbv zeta. rewrite Hte.
+    intros H. status_crush IH.
+  Qed.
+
+  Lemma req_body_te_not_final_status n m minor fs x s :
+    TeNotFinal fs -> req_body_exec p n m minor fs x = Err s -> s = 400.
+  Proof.
+    intros [Hne Hl]. unfold req_body_exec, body_exec, framing_exec. cbv zeta.
+    destruct (field_values s_transfer_encoding fs) as [|e te]; [congruence|].
+    assert (B : bytes_eqb (last (map coding_name (list_elems (e :: te))) []) s_chunked = false).
+    { apply not_true_iff_false. intros E. apply bytes_eqb_eq in E. contradiction. }
+    rewrite B. cbn [negb]. intros H.
+    repeat match goal with H : (if ?b then _ else _) = _ |- _ => destruct b end; congruence.
+  Qed.
+
+  (** RFC 9112 §3.2, §6.3: the requests [Must400] names get 400. *)
+  Lemma must400_status x s : Must400 x -> exec_fuel p (S (length x)) x = Err s -> s = 400.
+  Proof.
+    intros (m & t & minor & fs & x1 & Hh & Htg & Hc) E.
+    apply (Head_mono strict p (profile_le_strict p)) in Hh.
+    destruct (head_loop_complete p _ _ _ _ Hh (S (length x))) as (fs' & Eh & Hs); [lia|].
+    unfold exec_fuel in E. rewrite Eh in E. cbn [negb Nat.eqb] in E.
+    destruct (target_ok p m t); cbn [negb] in E; [|congruence].
+    assert (Hho : host_ok minor fs' = host_ok minor fs).
+    { unfold host_ok. pose proof (field_values_sim s_host _ _ Hs) as V.
+      rewrite <- (map_sq_length _ _ V), <- (map_sq_forallb _ _ _ (Cl_spfree _ nsp_host_value) V). reflexivity. }
+    rewrite Hho in E.
+    destruct Hc as [Hc|[Hc [Hte|Hcl]]]; rewrite Hc in E; cbn [negb] in E; [congruence| |].
+    - apply res_map_err in E. eapply req_body_te_not_final_status; [|exact E].
+      destruct Hte as [Hne Hl].
+      pose proof (field_values_sim s_transfer_encoding _ _ Hs) as Vte.
+      assert (Els : map sq (list_elems (field_values s_transfer_encoding fs)) =
+                    map sq (list_elems (field_values s_transfer_encoding fs'))).
+      { rewrite <- (list_elems_sq (field_values s_transfer_encoding fs)),
+                <- (list_elems_sq (field_values s_transfer_encoding fs')), Vte. reflexivity. }
+      split.
+      + intros E'. apply Hne. apply (map_sq_nil _ _ Vte). exact E'.
+      + rewrite <- (map_sq_coding _ _ Els). exact Hl.
+    - destruct Hcl as [Hte _].
+      apply res_map_err in E. eapply req_body_no_te_status; [|exact E].
+      pose proof (field_values_sim s_transfer_encoding _ _ Hs) as V. rewrite Hte in V.
+      destruct (field_values s_transfer_encoding fs'); [reflexivity|discriminate V].
+  Qed.
 End Status.
 
 (** An accepted request is one that [Req p] relates. *)
@@ -72,7 +119,7 @@ Proof.
   intros Hw.
   unfold spec. destruct (exec_fuel p (S (length x)) x) as [[r close] rest|s| |] eqn:E; simpl.
   - eapply Req_mono; [apply profile_le_lenient_req, Hw|]. eapply exec_fuel_sound; eauto.
-  - left. split.
+  - left. split; [|split].
     + destruct (exec_fuel_status _ _ _ _ E) as [->|[->| ->]]; lia.
     + intros [y [r [rest [close HR]]]].
       apply (Req_mono strict p (profile_le_strict p)) in HR.
@@ -80,6 +127,7 @@ Proof.
       rewrite (exec_fuel_prefix p (S (length x)) (S (length (x ++ y))) x y) in Hc;
         [|rewrite length_app; lia|rewrite E; exact I].
       rewrite E in Hc. discriminate.
+    + intros Hi. exact (must400_status p _ _ Hi E).
   - intros [r [rest [close HR]]].
     apply (Req_mono strict p (profile_le_strict p)) in HR.
     destruct (exec_fuel_complete p _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].

@@ -26,7 +26,7 @@ let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
     ?(te_with_cl=false) ?(cl_duplicates=false) ?(te_in_http10=false)
     ?(other_codings=false) ?(bare_cr=false) ?bare_cr_start ?bare_cr_fields ?bare_cr_trailer
     ?bare_cr_chunk ?(nul_sp=false) ?nul_sp_fields ?nul_sp_trailer
-    ?(ctl=false) ?ctl_fields ?ctl_trailer ?(userinfo_ok=false) ?(chunked_params=false) ?(ws_colon=false) () =
+    ?(ctl=false) ?ctl_fields ?ctl_trailer ?(userinfo_ok=false) ?(chunked_params=false) ?(ws_colon=false) ?(comp_params=false) () =
   let o d = function Some b -> b | None -> d in
   { bare_lf_start = o bare_lf bare_lf_start;
     bare_lf_fields = o bare_lf bare_lf_fields;
@@ -42,7 +42,7 @@ let with_ ?(bare_lf=false) ?bare_lf_start ?bare_lf_fields ?bare_lf_trailer
     nul_sp_fields = o nul_sp nul_sp_fields;
     nul_sp_trailer = o nul_sp nul_sp_trailer;
     ctl_fields = o ctl ctl_fields;
-    ctl_trailer = o ctl ctl_trailer; userinfo_ok; chunked_params; ws_colon }
+    ctl_trailer = o ctl ctl_trailer; userinfo_ok; chunked_params; ws_colon; comp_params }
 
 let s = strict
 let l = lenient_req
@@ -110,13 +110,13 @@ let cases = [
     "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked] body=\"abc\" tr=[] rest=\"\" close=false";
   "chunked-incomplete", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nab", "MORE";
   (* transfer-parameter with quoted-string (RFC 9112 §7, RFC 9110 §5.6.4) *)
-  "te-param-quoted-comma", with_ ~other_codings:true (),
+  "te-param-quoted-comma", with_ ~other_codings:true ~comp_params:true (),
     "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip;q=\"a, b\", chunked\r\n\r\n0\r\n\r\n",
     "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=gzip;q=\"a, b\", chunked] body=\"\" tr=[] rest=\"\" close=false";
   "te-param-quoted-strict", s,
     "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip;q=\"a, b\", chunked\r\n\r\n0\r\n\r\n",
     "REJECT 501";
-  "te-param-quoted-escape", with_ ~other_codings:true (),
+  "te-param-quoted-escape", with_ ~other_codings:true ~comp_params:true (),
     "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip;q=\"x\\\",y\", chunked\r\n\r\n0\r\n\r\n",
     "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=gzip;q=\"x\\\",y\", chunked] body=\"\" tr=[] rest=\"\" close=false";
   "te-param-unterminated", l,
@@ -129,6 +129,17 @@ let cases = [
   "te-chunked-param-strict", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked;a=b\r\n\r\n0\r\n\r\n", "REJECT 400";
   "te-chunked-param-ok", with_ ~chunked_params:true (), "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked;a=b\r\n\r\n0\r\n\r\n",
     "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=chunked;a=b] body=\"\" tr=[] rest=\"\" close=false";
+  (* parameters on a compression coding are a profile choice (RFC 9112 §7.2) *)
+  "te-gzip-param-strict", with_ ~other_codings:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: GZip;a=b, chunked\r\n\r\n0\r\n\r\n", "REJECT 400";
+  "te-xcompress-param-strict", with_ ~other_codings:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: x-compress ; a=b, chunked\r\n\r\n0\r\n\r\n", "REJECT 400";
+  "te-gzip-param-ok", with_ ~other_codings:true ~comp_params:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip;a=b, chunked\r\n\r\n0\r\n\r\n",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=gzip;a=b, chunked] body=\"\" tr=[] rest=\"\" close=false";
+  "te-other-param-strict", with_ ~other_codings:true (),
+    "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: foo;a=b, chunked\r\n\r\n0\r\n\r\n",
+    "ACCEPT POST / 1.1 [Host=a;Transfer-Encoding=foo;a=b, chunked] body=\"\" tr=[] rest=\"\" close=false";
   (* request-target forms (RFC 9112 §3.2 over RFC 3986) *)
   "target-origin-query", s, "GET /a/b%20c?x=1&y=/z? HTTP/1.1\r\nHost: a\r\n\r\n",
     "ACCEPT GET /a/b%20c?x=1&y=/z? 1.1 [Host=a] body=\"\" tr=[] rest=\"\" close=false";
@@ -495,9 +506,10 @@ let () =
     incr n; if got <> expected then (incr fails; Printf.printf "FAIL %s: got %s expected %s\n" name got expected) in
   let z = Z.of_int and fl l = List.map (fun (a, b) -> (explode a, explode b)) l in
   let t0 = Z.of_string "784111777" and date = "Sun, 06 Nov 1994 08:49:37 GMT" in
-  let cfg ?(shared = false) ?(disc = false) ?(clock = true) () =
+  let cfg ?(shared = false) ?(disc = false) ?(clock = true) ?(qual = false) ?(ci = false) ?mu () =
     { k_shared = shared; k_clock = clock; k_disconnected = disc; k_serve_stale = false;
-      k_year = z 2026; k_heur = z 77; k_range = false } in
+      k_year = z 2026; k_heur = z 77; k_range = false;
+      k_qualified = qual; k_date_ci = ci; k_mu = Option.map (List.map z) mu } in
   let st ?(m = "GET") ?(req = []) ?(status = 200) resp =
     { s_req_method = explode m; s_req = fl req; s_status = z status; s_resp = fl (("Date", date) :: resp);
       s_req_time = t0; s_resp_time = t0 } in
@@ -544,6 +556,23 @@ let () =
   check "life-first-wins" (life (cfg ()) (st ["Cache-Control", "max-age=5"; "Cache-Control", "max-age=9"])) "5";
   check "life-invalid-arg" (life (cfg ()) (st ["Cache-Control", "max-age=abc"])) "0";
   check "life-huge" (life (cfg ()) (st ["Cache-Control", "max-age=99999999999999999999"])) "2147483648";
+  (* dates matched case-insensitively only with k_date_ci (RFC 9111 §4.2) *)
+  let lc = st ["Expires", "SUN, 06 nov 1994 08:51:17 gmt"] in
+  check "life-expires-case-sensitive" (life (cfg ()) lc) "0";
+  check "life-expires-case-insensitive" (life (cfg ~ci:true ()) lc) "100";
+  check "life-expires-ci-canonical" (life (cfg ~ci:true ()) (st ["Expires", "Sun, 06 Nov 1994 08:51:17 GMT"])) "100";
+  check "life-expires-ci-rfc850"
+    (life (cfg ~ci:true ()) (st ["Expires", "sunday, 06-NOV-94 08:51:17 Gmt"])) "100";
+  check "life-expires-ci-asctime" (life (cfg ~ci:true ()) (st ["Expires", "sun nov  6 08:51:17 1994"])) "100";
+  (* qualified no-cache (RFC 9111 §5.2.2.4) *)
+  let qnc = st ["Cache-Control", "no-cache=\"Set-Cookie, X\", max-age=60"; "Set-Cookie", "a=b"; "X", "1"; "Y", "2"] in
+  check "reuse-qualified-no-cache-unused" (use (cfg ()) 10 "GET" [] qnc) "validate";
+  check "reuse-qualified-no-cache" (use (cfg ~qual:true ()) 10 "GET" [] qnc) "serve";
+  check "reuse-unqualified-no-cache-qual-cache"
+    (use (cfg ~qual:true ()) 10 "GET" [] (st ["Cache-Control", "no-cache, max-age=60"])) "validate";
+  let sq = serve_fields (cfg ~qual:true ()) (Z.add t0 (z 10)) qnc in
+  check "serve-qualified-no-cache" (String.concat ";" (List.map (fun (a, _) -> implode a) sq))
+    "Date;Cache-Control;Y;Age";
   let age dt s = Z.to_string (current_age (cfg ()) (Z.add t0 (z dt)) s) in
   check "age-list-first" (age 0 (st ["Age", "30, 40"])) "30";
   check "age-invalid" (age 5 (st ["Age", "x"])) "5";
@@ -556,6 +585,28 @@ let () =
   check "store-req-no-store" (store "GET" 200 ["Cache-Control", "no-store"] []) "false";
   check "store-private-shared" (store ~shared:true "GET" 200 [] ["Cache-Control", "private"]) "false";
   check "store-private-private" (store "GET" 302 [] ["Cache-Control", "private"]) "true";
+  (* qualified private (RFC 9111 §5.2.2.7) *)
+  let qp = ["Cache-Control", "private=\"x-user\", max-age=60"; "X-User", "bob"; "Y", "2"] in
+  check "store-qualified-private-unused" (store ~shared:true "GET" 200 [] qp) "false";
+  check "store-qualified-private"
+    (string_of_bool (may_store (cfg ~shared:true ~qual:true ()) (explode "GET") (z 200) [] (fl qp))) "true";
+  check "stored-qualified-private"
+    (String.concat ";" (List.map (fun (a, _) -> implode a) (stored_fields (cfg ~shared:true ~qual:true ()) (fl qp))))
+    "Cache-Control;Y";
+  check "stored-qualified-private-private-cache"
+    (String.concat ";" (List.map (fun (a, _) -> implode a) (stored_fields (cfg ~qual:true ()) (fl qp))))
+    "Cache-Control;X-User;Y";
+  (* must-understand (RFC 9111 §5.2.2.3) *)
+  let mus c status = string_of_bool (may_store c (explode "GET") (z status) []
+                                       (fl ["Cache-Control", "must-understand, no-store, max-age=60"])) in
+  check "store-mu-unimplemented" (mus (cfg ()) 200) "false";
+  check "store-mu-understood" (mus (cfg ~mu:[200; 404] ()) 200) "true";
+  check "store-mu-not-understood" (mus (cfg ~mu:[404] ()) 200) "false";
+  check "store-mu-without-no-store"
+    (string_of_bool (may_store (cfg ~mu:[404] ()) (explode "GET") (z 200) [] (fl ["Cache-Control", "must-understand, max-age=60"]))) "false";
+  check "store-mu-req-no-store"
+    (string_of_bool (may_store (cfg ~mu:[200] ()) (explode "GET") (z 200) (fl ["Cache-Control", "no-store"])
+                       (fl ["Cache-Control", "must-understand, no-store, max-age=60"]))) "false";
   check "store-auth-shared" (store ~shared:true "GET" 200 ["Authorization", "x"] []) "false";
   check "store-auth-public" (store ~shared:true "GET" 200 ["Authorization", "x"] ["Cache-Control", "public"]) "true";
   check "store-auth-private-cache" (store "GET" 200 ["Authorization", "x"] []) "true";
