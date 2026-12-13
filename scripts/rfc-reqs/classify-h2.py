@@ -13,7 +13,7 @@ conventions are worth stating because they decide the denominator:
   what a recipient accepts: TLS configuration, connection reuse policy,
   scheduling, logging, multi-tenancy.  They are excluded from the
   denominator, exactly as in the HTTP/1.1 table."""
-import json, sys, collections
+import json, re, sys, collections
 
 F = '已形式化'
 LIM = '实现上限（profile 上限字段）'
@@ -62,125 +62,311 @@ h2_default = [
     ('10.', X('安全考虑与运维策略')),
 ]
 
+# 逐条状态，按条目号排序。早先这张表按阶段分块手写，重复的键会被后来的
+# 条目静默覆盖，已经咬过几次，所以现在一行一条、键唯一，并由
+# _check_duplicate_rows 在生成时核对；每一阶段做了哪些条款写在下面的
+# PLAN 里，不再靠这张表的排版表达。
 h2_rows = {
-    0: REG, 1: X_ALPN, 3: X_ALPN, 7: T('H2-S4'),
-    # --- closed by H2-S1 (theories/H2Frame.v) ---
-    2: GS(S7), 4: GS(S7), 5: GS(S7), 6: GS(S7), 8: F, 9: GS(S7),
-    15: F, 16: F, 18: F, 19: F,
-    69: F, 70: F, 77: F, 78: F, 80: F, 81: F,
-    91: F, 92: F, 93: F, 94: F, 95: T('H2-S4'), 96: F,
-    118: F, 119: F, 121: F, 128: F,
-    129: F, 134: F, 135: F, 139: F, 149: F,
-    165: F, 166: F, 169: F, 170: F,
-    # --- end H2-S1 ---
-    # --- closed by H2-S2 (theories/H2State.v) ---
-    22: F, 23: F, 24: F, 25: F, 26: F, 27: F, 28: F, 29: F, 30: F, 31: F,
-    32: T('H2-S4'),
+    0: REG,
+    1: X_ALPN,
+    2: F,
+    3: X_ALPN,
+    4: F,
+    5: F,
+    6: F,
+    7: F,
+    8: F,
+    9: X_CLOSE,
+    10: F,
+    11: F,
+    12: F,
+    13: F,
+    14: LIM,
+    15: F,
+    16: F,
+    17: F,
+    18: F,
+    19: F,
+    20: F,
+    21: F,
+    22: F,
+    23: F,
+    24: F,
+    25: F,
+    26: F,
+    27: F,
+    28: F,
+    29: F,
+    30: F,
+    31: F,
+    32: F,
     33: A('§5.1 closed 状态的第二个 MAY：以「对端已收到关闭信号」为条件，未建模'),
     34: X('实现机制建议：不以定时器判断对端已收到关闭信号'),
-    35: F, 36: F, 37: F, 38: F, 39: GS(S7), 40: F,
-    46: F, 47: GS(S7), 48: GS(S7),
+    35: F,
+    36: F,
+    37: F,
+    38: F,
+    39: F,
+    40: F,
+    41: F,
+    42: F,
+    43: X('连接管理策略（读取时机），不改变报文边界'),
+    46: F,
+    47: X_CLOSE,
+    48: X_CLOSE,
     49: X('同时出现多个错误时报哪一个，不改变接受集与报文边界'),
     50: F,
     51: X('错误码的泛化选择不改变接受集与报文边界'),
-    52: GS(S7), 53: GS(S7), 54: F, 55: GS(S7),
-    56: F, 57: GS(S7), 58: GS(S7), 59: GS(S7),
+    52: X_CLOSE,
+    53: X_CLOSE,
+    54: F,
+    55: X_CLOSE,
+    56: F,
+    57: X_CLOSE,
+    58: X_CLOSE,
+    59: F,
+    60: F,
+    61: F,
+    62: F,
+    66: F,
+    67: F,
+    68: F,
+    69: F,
+    70: F,
     71: A('§6.1 要求「流不在 open / half-closed (local) 时收到 DATA 判流错误 '
           'STREAM_CLOSED」，与 §5.1 对 idle 状态「判连接错误 PROTOCOL_ERROR」'
           '冲突，两者都是 MUST；模型按 §5.1，见 H2State.idle_data_follows_5_1'),
-    82: GS(S7), 83: F, 86: GS(S7), 87: F,
-    136: F, 137: GS(S7), 138: GS(S7), 140: GS(S7), 141: GS(S7),
-    142: GS(S7), 143: GS(S7), 144: T('H2-S4'), 145: GS(S7),
-    176: GS(S7), 177: T('H2-S5'), 180: F, 274: F,
-    239: GS(S7), 240: GS(S7),
-    # --- end H2-S2 ---
-    # --- closed by H2-S3 (theories/H2Flow.v) ---
-    41: F, 42: GS(S7), 105: F,
-    147: F, 148: F, 150: F, 151: F,
-    153: GS(S7), 154: GS(S7), 155: GS(S7), 156: F,
-    157: F, 158: GS(S7), 159: F,
-    160: F, 161: F, 162: F,
-    # --- end H2-S3 ---
-    # --- closed by H2-S4 (theories/H2Settings.v) ---
-    7: F, 21: F, 32: F,
-    89: GS(S7), 90: F, 95: F, 99: F, 103: F,
-    106: F, 107: F, 109: F,
-    110: F, 111: F, 112: F, 113: F,
-    130: F, 132: F, 133: F, 144: F,
-    # --- end H2-S4 ---
-    # --- closed by H2-S5 (theories/H2Resp.v) ---
-    171: F, 175: F, 177: F, 178: F, 182: F,
-    181: GS(S7), 183: GS(S7), 193: GS(S7),
-    199: F, 201: F,
+    72: F,
+    73: F,
+    74: F,
+    75: F,
+    76: F,
+    77: F,
+    78: F,
+    79: F,
+    80: F,
+    81: F,
+    82: F,
+    83: F,
+    84: F,
+    85: F,
+    86: F,
+    87: F,
+    88: F,
+    89: F,
+    90: F,
+    91: F,
+    92: F,
+    93: F,
+    94: F,
+    95: F,
+    96: F,
+    97: F,
+    98: F,
+    99: F,
+    100: F,
+    101: F,
+    102: F,
+    103: F,
+    104: X('部署策略：并发上限取零的时长'),
+    105: F,
+    106: F,
+    107: F,
+    108: LIM,
+    109: F,
+    110: F,
+    111: F,
+    112: F,
+    113: F,
+    114: X('超时策略'),
+    115: F,
+    116: F,
+    117: F,
+    118: F,
+    119: F,
+    120: F,
+    121: F,
+    122: F,
+    123: F,
+    124: F,
+    125: F,
+    126: F,
+    127: F,
+    128: F,
+    129: F,
+    130: F,
+    131: X('调度：PING 响应的优先级'),
+    132: F,
+    133: F,
+    134: F,
+    135: F,
+    136: F,
+    137: X_CLOSE,
+    138: X_CLOSE,
+    139: F,
+    140: F,
+    141: F,
+    142: X_CLOSE,
+    143: X_CLOSE,
+    144: F,
+    145: F,
+    146: X('运维与日志：调试数据的存储安全'),
+    147: F,
+    148: F,
+    149: F,
+    150: F,
+    151: F,
+    152: F,
+    153: F,
+    154: F,
+    155: F,
+    156: F,
+    157: F,
+    158: F,
+    159: F,
+    160: F,
+    161: F,
+    162: F,
+    163: F,
+    164: F,
+    165: F,
+    166: F,
+    167: F,
+    168: F,
+    169: F,
+    170: F,
+    171: F,
+    172: F,
+    173: F,
+    174: F,
+    175: F,
+    176: F,
+    177: F,
+    178: F,
+    179: F,
+    180: F,
+    181: A('请求与响应两个方向在模型里不耦合，所以「服务器可以先发响应」自动成立，'
+       '但「不依赖请求剩余部分」这一条件未建模'),
+    182: F,
+    183: A('同第 181 条：两个方向不耦合，条件本身未建模'),
+    184: F,
+    185: F,
+    186: F,
+    187: F,
+    188: F,
+    189: F,
+    190: F,
+    191: F,
+    192: F,
+    193: X_CLOSE,
+    194: F,
+    195: F,
+    196: F,
+    197: F,
+    198: F,
+    199: F,
+    200: F,
+    201: F,
+    202: F,
+    203: F,
+    204: F,
+    205: F,
+    206: F,
+    207: F,
+    208: F,
+    209: F,
+    210: F,
     211: A('§8.3.1 的 scheme-based normalization（RFC 3986 §6.2.3）只建了方案名'
             '与路径非空两项；其余规范化属于路由比较，不改变报文边界'),
-    217: F, 218: F, 219: F, 235: F, 236: F,
-    # --- end H2-S5 ---
-    # --- closed by H2-S6 (theories/H2Push.v) ---
-    97: GS(S7), 98: F, 100: GS(S7), 101: GS(S7), 102: F,
-    115: F, 117: F, 120: GS(S7), 122: GS(S7), 123: F,
-    124: GS(S7), 125: F, 126: F, 127: F,
-    220: GS(S7), 221: F,
+    212: A('emit_request 保证 :authority 存在，但「由收到的请求构造」属于翻译层，'
+       '与 H2Trans 的对应关系未再证'),
+    213: F,
+    214: F,
+    215: PSEUDO,
+    216: PSEUDO,
+    217: F,
+    218: F,
+    219: F,
+    220: F,
+    221: F,
     222: A('推送响应的缓存存储规则与 H1 相同（RFC 9111），由 theories/Cache.v '
             '给出，未在 H2 层重述'),
-    226: F, 227: F, 228: GS(S7), 229: F, 230: GS(S7), 231: GS(S7),
-    232: GS(S7),
-    # --- end H2-S6 ---
-    # --- closed by H2-S7a (theories/H2Send.v) ---
-    2: F, 4: F, 5: F, 6: F, 10: F, 12: F, 13: F,
-    39: F, 42: F, 59: F, 67: F, 73: F, 82: F, 86: F, 89: F,
-    97: F, 100: F, 101: F, 116: F, 120: F, 122: F, 124: F,
-    140: F, 141: F, 145: F,
-    153: F, 154: F, 155: F, 158: F,
-    231: F, 232: F,
-    # 连接关闭与错误上报策略：是否发 GOAWAY、发几个、何时关 TCP、重复
-    # RST_STREAM。既不改变接受集也不移动报文边界，与第 49、51、237 条同一
-    # 处理，因此不进分母。
-    9: X_CLOSE, 47: X_CLOSE, 48: X_CLOSE, 52: X_CLOSE, 53: X_CLOSE,
-    55: X_CLOSE, 57: X_CLOSE, 58: X_CLOSE,
-    137: X_CLOSE, 138: X_CLOSE, 142: X_CLOSE, 143: X_CLOSE,
-    # --- end H2-S7a ---
-    10: GS(S7), 11: F, 12: GS(S7), 13: GS(S7), 14: LIM, 17: F,
-    20: GS(S7),  
-    43: X('连接管理策略（读取时机），不改变报文边界'),
-    60: F, 61: F, 62: F,
-    66: F, 67: GS(S7), 68: F, 72: F,
-    73: GS(S7), 74: F, 75: F, 76: F, 79: F,
-    84: F, 85: F, 88: F,
-    104: X('部署策略：并发上限取零的时长'), 108: LIM,
-    114: X('超时策略'), 116: GS(S7),
-    131: X('调度：PING 响应的优先级'),
-    146: X('运维与日志：调试数据的存储安全'),
-    152: F,
-    163: F, 164: F, 167: F, 168: F,
-    172: F, 173: F, 174: F,
-    179: F,
-    184: GS(S7), 185: F, 186: F, 187: F, 188: F, 189: F, 190: F, 191: F,
-    192: F, 194: GS(S7), 195: F, 196: F, 197: GS(S7), 198: GS(S7),
-    200: GS(S7), 202: F, 203: F, 204: F, 205: F, 206: F,
-    207: F, 208: GS(S7), 209: GS(S7), 210: F, 212: GS(S7), 213: F,
-    214: T(S7), 215: PSEUDO, 216: PSEUDO,
-    223: X('应用层接口'), 224: X_AUTH, 225: X_AUTH,
-    233: X('客户端调度策略'), 234: X_AUTH,
-    237: X('传输层行为：TCP RST'), 238: X('客户端重试策略'),
-    266: F, 267: F,
-    268: X('多租户与权威性'), 269: X('多租户与权威性'),
-    270: X_OPS, 271: X_OPS, 272: X_OPS,
+    223: X('应用层接口'),
+    224: X_AUTH,
+    225: X_AUTH,
+    226: F,
+    227: F,
+    228: F,
+    229: F,
+    230: X('推送顺序策略'),
+    231: F,
+    232: F,
+    233: X('客户端调度策略'),
+    234: X_AUTH,
+    235: F,
+    236: F,
+    237: X('传输层行为：TCP RST'),
+    238: X('客户端重试策略'),
+    239: F,
+    240: F,
+    266: F,
+    267: F,
+    268: X('多租户与权威性'),
+    269: X('多租户与权威性'),
+    270: X_OPS,
+    271: X_OPS,
+    272: X_OPS,
     273: LIM,
-    275: X('压缩与机密性（TLS 层）'), 276: X('压缩与机密性（TLS 层）'),
+    274: F,
+    275: X('压缩与机密性（TLS 层）'),
+    276: X('压缩与机密性（TLS 层）'),
     277: X('压缩与机密性（TLS 层）'),
     278: X('H2 到 H2 转发的填充策略'),
 }
 
 # RFC 7541.  theories/Hpack.v covers the decoder; the encoder rules and
 # the never-indexed forwarding obligation wait for H2-S7.
+# RFC 7541，同上。
 hp_rows = {
-    0: REG, 1: GS(S7), 2: F, 3: F, 4: F, 5: F,
-    6: GS(S7), 7: GS(S7), 8: GS(S7),
-    9: F, 10: F, 11: F, 12: F, 13: F,
-    14: GS(S7), 15: GS(S7), 16: GS(S7),
-    17: F, 18: F, 19: GS(S7), 20: GS(S7),
+    0: REG,
+    1: F,
+    2: F,
+    3: F,
+    4: F,
+    5: F,
+    6: F,
+    7: F,
+    8: F,
+    9: F,
+    10: F,
+    11: F,
+    12: F,
+    13: F,
+    14: F,
+    15: F,
+    16: F,
+    17: F,
+    18: F,
+    19: F,
+    20: F,
 }
+
+
+def _check_duplicate_rows():
+    """A repeated key in a dict literal wins silently and quietly undoes
+    an earlier classification, which has happened often enough to be
+    worth a check at generation time."""
+    text = open(__file__, encoding='utf-8').read()
+    for name in ('h2_rows', 'hp_rows'):
+        start = text.index(name + ' = {')
+        end = text.index('\n}\n', start)
+        keys = re.findall(r'(?m)^\s*(\d+):', text[start:end])
+        dup = sorted({k for k in keys if keys.count(k) > 1}, key=int)
+        if dup:
+            sys.exit('%s: duplicate rows %s' % (name, ', '.join(dup)))
+
+
+_check_duplicate_rows()
 
 STAGES = ['H2-S1', 'H2-S2', 'H2-S3', 'H2-S4', 'H2-S5', 'H2-S6', 'H2-S7']
 
@@ -272,23 +458,29 @@ PLAN = '''## 阶段计划
   错误），被承诺请求的内容是流层面的事
   （`promised_request_never_connection_error`），所以一个被推送的 POST 只
   花掉一条流，不会掀掉连接。
-- **H2-S7 发送方模型与 HPACK 编码器。前半已完成**，见
-  `theories/H2Send.v`，与 HTTP/1.1 的 `theories/H1Ser.v`、
-  `theories/SenderRules.v` 对应。这一半是绑定发送方的那些 MUST NOT：§4.1 的
-  未用标志位与长度上限、§6.1/§6.2/§6.6 的填充必须为零、§5.2.1 与 §6.9.1 的
-  流控（含空 DATA 的例外）、§5.1.2 的并发上限、§6.4 与 §5.4.2 的 RST_STREAM
-  规则、§6.6 与 §8.4.1 的推送发送条件、§6.5.2 的「服务器不得把 ENABLE_PUSH
-  设成 1」、§6.8 的「GOAWAY 里的最后流号不得增大」、§3.2/§3.3/§3.4 的连接
-  前导。核心命题 `send_check_accepted` 与 `send_check_run_clean`：允许发出
-  的帧，接收方一定接受；允许发出的帧序列，接收方整串接受，既无流错误也无
-  连接错误。所以 S1 到 S6 证出的那些拒绝，只能由违反本节某条的对端触发——
-  这是走私查询所依赖的「成帧一致」的发送方那一半。
-  这一轮还把 12 条「是否发 GOAWAY、发几个、何时关 TCP、要不要重复发
-  RST_STREAM」划到范围外（连接关闭与错误上报策略），与第 49、51、237 条
-  同一处理，所以分母从 239 降到 227。
-  后半仍在 S7：报文层的发送规则（§8.2 字段名小写、§8.2.2 连接专用字段、
-  §8.3 伪头生成、§8.3.1 的 `:authority` 构造、§8.4 的被承诺请求）与 HPACK
-  编码器（RFC 7541 §2.1、§4.2、§6.2.3、§7.1.3）。
+- **H2-S7 发送方模型与 HPACK 编码器。已完成**，分两个文件，与 HTTP/1.1 的
+  `theories/H1Ser.v`、`theories/SenderRules.v` 对应。
+  前半 `theories/H2Send.v` 是帧层：§4.1 的未用标志位与长度上限、
+  §6.1/§6.2/§6.6 的填充必须为零、§5.2.1 与 §6.9.1 的流控（含空 DATA 的
+  例外）、§5.1.2 的并发上限、§6.4 与 §5.4.2 的 RST_STREAM 规则、§6.6 与
+  §8.4.1 的推送发送条件、§6.5.2 的「服务器不得把 ENABLE_PUSH 设成 1」、
+  §6.8 的「GOAWAY 里的最后流号不得增大」、§3.2/§3.3/§3.4 的连接前导。
+  核心命题 `send_check_accepted` 与 `send_check_run_clean`：允许发出的帧，
+  接收方一定接受；允许发出的帧序列，接收方整串接受。
+  后半 `theories/H2Enc.v` 是报文层与 HPACK 编码器：§8.2 的字段名小写
+  （`name_ok_is_lower`：接收方接受的名字本来就等于它自己的小写，所以两边
+  在同一点相遇）、§8.2.2 的连接专用字段、§8.3 的伪头生成、§8.3.1 的
+  `:authority` 与 Host、§8.4.1 的被承诺请求、§8.7 的 REFUSED_STREAM
+  前提，核心命题 `emitted_request_accepted`：合规发送方的请求被本开发
+  建模的**最严** profile 接受，因此被所有 profile 接受，两个选择不同的
+  接收方不可能把它读成两样。
+  HPACK 编码器用最简单的合规写法（§6.2.2 的「不索引、新名字」，带标记的
+  字段用 §6.2.3 的「永不索引」），`hencode_roundtrip` 证明
+  `hdecode p_std (hencode nev fs) = Some fs`——这正是 §2.1 的顺序要求；
+  `never_indexed_not_observable` 说明永不索引这一位解码方看不见，所以
+  §7.1.3 的转发义务只能由中间方自己的记账承担。§4.2 的动态表尺寸更新由
+  `emit_block` 给出，`emit_block_update_first` 接上 S4 的 `dts_first`：
+  编码器发在块首的那一字节，正是 §4.3.1 的接收方要找的那一字节。
 
 '''
 
@@ -299,7 +491,7 @@ STAGE_TITLES = {
     'H2-S4': 'SETTINGS 与 PING：取值校验、确认、生效顺序（已完成）',
     'H2-S5': '报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接（已完成）',
     'H2-S6': '服务器推送：PUSH_PROMISE 与 §8.4（已完成）',
-    'H2-S7': '发送方模型与 HPACK 编码器（前半已完成）',
+    'H2-S7': '发送方模型与 HPACK 编码器（已完成）',
 }
 
 
