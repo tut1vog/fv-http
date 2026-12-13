@@ -38,7 +38,10 @@ Definition stored_lm (c : cache_cfg) (st : stored) : option nat :=
 
 (** ** Choosing among stored responses (§4) *)
 
-Definition candidate (m : bytes) (q : list field) (st : stored) : bool := method_ok m st && vary_match q st.
+(** A stored 206 is a part of the representation: it is never used as a
+    whole response, only through [from_piece] (§3.3, §3.4). *)
+Definition candidate (m : bytes) (q : list field) (st : stored) : bool :=
+  method_ok m st && vary_match q st && negb (s_status st =? 206).
 
 Fixpoint newest (c : cache_cfg) (sts : list stored) : option stored :=
   match sts with
@@ -96,10 +99,27 @@ Proof.
   assert (In t (filter (candidate m q) sts)) by (apply filter_In; tauto). rewrite E in H. exact H.
 Qed.
 
+(** A stored 206 is never chosen as a whole response. *)
+Theorem partial_not_selected c m q sts st : select c m q sts = Some st -> s_status st <> 206.
+Proof.
+  intros H. apply select_most_recent in H as [_ [H _]]. unfold candidate in H.
+  apply andb_true_iff in H as [_ H]. apply negb_true_iff, Nat.eqb_neq in H. exact H.
+Qed.
+
 (** ** Validation requests (§4.3.1) *)
 
+Lemma firstn_In_sub {A} n (l : list A) x : In x (firstn n l) -> In x l.
+Proof. intros H. rewrite <- (firstn_skipn n l). apply in_or_app. left. exact H. Qed.
+
+(** For a subrange request the entity tag goes in If-Range only if it is
+    strong (RFC 9110 §13.1.5: "A client MUST NOT generate an If-Range
+    header field containing an entity tag that is marked as weak"). *)
+Definition strong_tag (v : bytes) : bool :=
+  match read_etag v with Some (e, []) => negb (weak e) | _ => false end.
+
 Definition validation_fields (subrange : bool) (st : stored) : list field :=
-  let tags := firstn 1 (field_values s_etag (s_resp st)) in
+  let tags := firstn 1 (if subrange then filter strong_tag (field_values s_etag (s_resp st))
+                        else field_values s_etag (s_resp st)) in
   let lm := firstn 1 (field_values s_last_modified (s_resp st)) in
   map (fun v => ((if subrange then s_if_range else s_if_none_match), v)) tags ++
   (if subrange
@@ -132,23 +152,56 @@ Proof.
   destruct (firstn 1 (field_values s_etag (s_resp st))); vm_compute; reflexivity.
 Qed.
 
+(** No weak entity tag is sent in If-Range. *)
+Theorem validation_if_range_strong st v :
+  In v (field_values s_if_range (validation_fields true st)) ->
+  strong_tag v = true \/ In v (field_values s_last_modified (s_resp st)).
+Proof.
+  unfold validation_fields. rewrite field_values_app, !field_values_map_same.
+  replace (bytes_eqb (lower s_if_range) s_if_range) with true by (vm_compute; reflexivity).
+  intros H. apply in_app_or in H as [H|H].
+  - left. apply firstn_In_sub in H. apply filter_In in H. tauto.
+  - right. destruct (is_nil_list _); [|destruct H].
+    rewrite field_values_map_same in H.
+    replace (bytes_eqb (lower s_if_range) s_if_range) with true in H by (vm_compute; reflexivity).
+    exact (firstn_In_sub _ _ _ H).
+Qed.
+
 (** ** Conditional requests answered by a cache (§4.3.2) *)
 
 Definition stored_rep (c : cache_cfg) (st : stored) : rep :=
   mkRep true (stored_etag st)
         (match stored_lm c st with Some t => Some t | None => Some (date_value c st) end).
 
+(** The cache also evaluates If-Range when it answers a Range request
+    from a stored response (RFC 9110 §13.1.5, §14.2): [cache_range]. *)
 Definition cache_conds (c : cache_cfg) (q : list field) : conds :=
-  let k := parse_conds (k_year c) q in mkConds None None (c_inm k) (c_ims k) None false.
+  let k := parse_conds (k_year c) q in mkConds None None (c_inm k) (c_ims k) (c_ir k) (c_range k).
 
 Inductive canswer := AStored | ANotModified.
 
 Definition cache_eval (c : cache_cfg) (m : bytes) (q : list field) (st : stored) : canswer :=
   match eval_pre m (stored_rep c st) (cache_conds c q) with PNotModified => ANotModified | _ => AStored end.
 
+(** Whether the cache answers the Range of a GET with a part. *)
+Definition cache_range (c : cache_cfg) (m : bytes) (q : list field) (st : stored) : bool :=
+  match eval_pre m (stored_rep c st) (cache_conds c q) with PProceed b => b | _ => false end.
+
 Theorem cache_only_inm_ims c q :
-  c_im (cache_conds c q) = None /\ c_ius (cache_conds c q) = None /\ c_ir (cache_conds c q) = None.
-Proof. repeat split. Qed.
+  c_im (cache_conds c q) = None /\ c_ius (cache_conds c q) = None.
+Proof. split; reflexivity. Qed.
+
+(** An If-Range the stored response does not satisfy makes the cache send
+    the whole representation. *)
+Theorem cache_if_range_false c q st v :
+  c_inm (cache_conds c q) = None -> c_ims (cache_conds c q) = None ->
+  c_ir (cache_conds c q) = Some (Some v) -> if_range_true (stored_rep c st) v = false ->
+  cache_range c s_GET q st = false.
+Proof.
+  intros H1 H2 H3 H4. unfold cache_range, eval_pre, step34, ius_step, ims_step, step5.
+  cbn [c_im c_ius]. rewrite H1, H2. cbn [cache_conds c_range].
+  destruct (bytes_eqb s_GET s_GET && _); [rewrite H3, H4|]; reflexivity.
+Qed.
 
 Theorem cache_date_for_missing_lm c st :
   stored_lm c st = None -> r_lm (stored_rep c st) = Some (date_value c st).
@@ -171,11 +224,19 @@ Proof.
   destruct (stored_etag st); [destruct He as [<-|[]]; reflexivity|destruct He].
 Qed.
 
+(** [client] is the client's own If-None-Match: [None] when it sent none,
+    [Some None] for "*".  A client that sent no condition gets the stored
+    response (200), as does one whose list the new validator is not in. *)
 Definition after_304 (client : option (option (list etag))) (new_etag : option etag) : canswer :=
   match client, new_etag with
+  | None, _ => AStored
+  | Some None, _ => ANotModified
   | Some (Some l), Some e => if existsb (weak_cmp e) l then ANotModified else AStored
-  | _, _ => ANotModified
+  | Some (Some _), None => AStored
   end.
+
+Theorem after_304_unconditional e : after_304 None e = AStored.
+Proof. reflexivity. Qed.
 
 Theorem after_304_not_listed l e :
   existsb (weak_cmp e) l = false -> after_304 (Some (Some l)) (Some e) = AStored.
@@ -241,7 +302,7 @@ Definition same_if_present (n : bytes) (head old : list field) : bool :=
 Definition head_update (st : stored) (head : list field) : option stored :=
   if same_if_present s_etag head (s_resp st) && same_if_present s_last_modified head (s_resp st)
      && same_if_present s_content_length head (s_resp st)
-  then Some (mkSt (s_req_method st) (s_req st) (s_status st) (update_fields (s_resp st) head)
+  then Some (mkSt (s_uri st) (s_req_method st) (s_req st) (s_status st) (update_fields (s_resp st) head)
                   (s_req_time st) (s_resp_time st))
   else None.
 
@@ -297,11 +358,22 @@ Proof.
 Qed.
 
 (** §3.3: a partial answer carries 206 and a Content-Range. *)
-Definition piece_answer (p : piece) (a z len : nat) : nat * crange * bytes :=
-  (206, CRSat a z len, from_piece p a z).
+(** §3.3: "A cache MUST NOT use an incomplete response to answer requests
+    unless ... the request is partial and specifies a range wholly within
+    the incomplete response": there is no answer for a range the piece
+    does not cover. *)
+Definition piece_answer (p : piece) (a z len : nat) : option (nat * crange * bytes) :=
+  if covers p a z then Some (206, CRSat a z len, from_piece p a z) else None.
 
-Theorem piece_answer_206 p a z len : fst (fst (piece_answer p a z len)) = 206.
-Proof. reflexivity. Qed.
+Theorem piece_answer_206 p a z len r : piece_answer p a z len = Some r -> fst (fst r) = 206.
+Proof. unfold piece_answer. destruct (covers p a z); [intros H; injection H as <-; reflexivity|discriminate]. Qed.
+
+Theorem piece_answer_exact rep p a z len r :
+  true_piece rep p -> piece_answer p a z len = Some r -> snd r = partial_body rep (a, z).
+Proof.
+  unfold piece_answer. destruct (covers p a z) eqn:C; [|discriminate]. intros Ht H. injection H as <-.
+  exact (from_piece_exact rep p a z Ht C).
+Qed.
 
 (** ** Sender syntax of directives (§5.2.1, §5.2.2) *)
 

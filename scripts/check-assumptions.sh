@@ -212,6 +212,8 @@ Print Assumptions head_update_matches.
 Print Assumptions incomplete_needs_range.
 Print Assumptions from_piece_exact.
 Print Assumptions piece_answer_206.
+Print Assumptions piece_answer_exact.
+Print Assumptions partial_unknown_unit.
 Print Assumptions render_delta_token.
 Print Assumptions render_list_quoted.
 Print Assumptions fwd_keeps_cache_control.
@@ -252,6 +254,19 @@ Print Assumptions combine_true.
 Print Assumptions combined_complete.
 Print Assumptions complete_length.
 Print Assumptions combined_fields_newer.
+Print Assumptions not_modified_not_stored.
+Print Assumptions update_skips_excepted.
+Print Assumptions update_keeps_length.
+Print Assumptions other_uri_not_served.
+Print Assumptions unsafe_forwarded.
+Print Assumptions after_304_unconditional.
+Print Assumptions partial_not_selected.
+Print Assumptions validation_if_range_strong.
+Print Assumptions cache_if_range_false.
+Print Assumptions im_invalid_fails.
+Print Assumptions ir_invalid_full.
+Print Assumptions combined_from_stored_200.
+Print Assumptions combined_keeps_length.
 Print Assumptions content_range_roundtrip.
 Print Assumptions closed_is_terminal.
 Print Assumptions closed_is_terminal_send.
@@ -279,9 +294,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 263 ]; then
+if [ "$n" -ne 278 ]; then
   echo "$log" >&2
-  echo "error: expected 263 assumption-free theorems, got $n" >&2
+  echo "error: expected 278 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 263 main theorems closed under the global context"
+echo "ok: 278 main theorems closed under the global context"
