@@ -170,12 +170,14 @@ Qed.
     Six points of the catalogue have [unit] as their RFC choice type:
     the clause leaves no freedom, and the point exists only to carry
     deviations ([Downgrade.DevVocab]).  Enumerating them is enumerating
-    one value. *)
+    one value.  [H3AuthorityHostAgree] also admits a single conforming
+    value, but its type is [bool], shared with [H2HostAuthorityCheck], so
+    it is cut by its predicate instead
+    ([Downgrade.h3_host_rfc_strictly_stronger]). *)
 Theorem rigid_points :
   (forall c1 c2 : XRfcChoice (XH2 H2ConnSpecificFields), c1 = c2)
   /\ (forall c1 c2 : XRfcChoice (XH2 H2TrailerPseudo), c1 = c2)
   /\ (forall c1 c2 : XRfcChoice (XH2 H2TeValue), c1 = c2)
-  /\ (forall c1 c2 : XRfcChoice (XH3 H3AuthorityHostAgree), c1 = c2)
   /\ (forall c1 c2 : XRfcChoice (XH3 H3TruncatedLastFrame), c1 = c2)
   /\ (forall c1 c2 : XRfcChoice (XT TCookieJoin), c1 = c2)
   /\ (forall c1 c2 : XRfcChoice (XT THostFromAuthority), c1 = c2).

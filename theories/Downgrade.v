@@ -55,6 +55,32 @@ Inductive PseudoLevel := PlFieldValue | PlByteClass | PlSyntax.
     already have forwarded the header section. *)
 Inductive ClTiming := ClAtEnd | ClProgressive.
 
+(** RFC 9113 §5.1 vs §6.1 on DATA for a stream that is not yet open.
+    §5.1 makes it a connection error of type PROTOCOL_ERROR; §6.1, read
+    on its own, a stream error of type STREAM_CLOSED for every state
+    other than "open" and "half-closed (local)", idle included.  Read
+    with §5.4 (escalation and generic codes) the two agree on §5.1's
+    answer ([H2Errata.the_joint_answer]); §6.1's own answer violates §5.1.
+    Under RFC 7540, which lacks the generic-code sentence, no receiver
+    meets both ([H2Errata.rfc7540_cannot_meet_both]).  The point records
+    which reading an implementation took. *)
+Inductive IdleReading := Idle51 | Idle61Literal.
+
+(** RFC 9114 §7.2.4: a repeated setting identifier.  Mirrors
+    [H3Settings.dup_reaction]; [Schema.to_dup] is the bijection. *)
+Inductive DupReact := DrError | DrFirst | DrLast.
+
+(** RFC 9114 §6.2: an unknown unidirectional stream type.  Mirrors
+    [H3Stream2.unk_reaction]. *)
+Inductive UnkReact := UrAbort | UrDiscard.
+
+(** 0-RTT and the remembered QPACK capacity.  RFC 9114 §7.2.4.2 only
+    forbids reducing a remembered value ([ZrNoReduce]); RFC 9204 §3.2.3
+    requires a remembered non-zero capacity to be repeated exactly
+    ([ZrExact]).  An implementation that checks the HTTP/3 rule alone is
+    conforming to one document and not to the other. *)
+Inductive ZeroRttCap := ZrNoReduce | ZrExact.
+
 (** ** HTTP/2: wire and message layers *)
 Inductive PointH2 :=
 | H2MaxFrameSize            (** RFC 9113 §4.2 *)
@@ -68,7 +94,8 @@ Inductive PointH2 :=
 | H2MaxFieldSection         (** RFC 9113 §6.5.2: MAY *)
 | H2ConnSpecificFields      (** RFC 9113 §8.2.2: MUST, no freedom *)
 | H2TrailerPseudo           (** RFC 9113 §8.1, §8.3: MUST, no freedom *)
-| H2TeValue.                (** RFC 9113 §8.2.2: only "trailers" *)
+| H2TeValue                 (** RFC 9113 §8.2.2: only "trailers" *)
+| H2IdleData.               (** RFC 9113 §5.1 vs §6.1: see [IdleReading] *)
 
 (** ** HTTP/3: wire and message layers *)
 Inductive PointH3 :=
@@ -79,7 +106,12 @@ Inductive PointH3 :=
 | H3AuthorityHostAgree      (** RFC 9114 §4.3.1: MUST be equal *)
 | H3MaxFieldSection         (** RFC 9114 §4.2.2: MAY *)
 | H3QpackBlockedStreams     (** RFC 9204 §5 *)
-| H3TruncatedLastFrame.     (** RFC 9114 §7.1: MUST, no freedom *)
+| H3TruncatedLastFrame      (** RFC 9114 §7.1: MUST, no freedom *)
+| H3DupSetting              (** RFC 9114 §7.2.4: MAY error, else unspecified *)
+| H3PromiseCompare          (** RFC 9114 §7.2.5: SHOULD compare *)
+| H3LargerRic               (** RFC 9204 §2.2.1: MAY reject a larger count *)
+| H3UnknownUniStream        (** RFC 9114 §6.2: abort or discard *)
+| H3ZeroRttCapacity.        (** RFC 9114 §7.2.4.2 vs RFC 9204 §3.2.3 *)
 
 (** ** Translation to HTTP/1.1
     Six of these ten points have no clause at all, not even a SHOULD, so
@@ -129,6 +161,7 @@ Definition RfcChoiceH2 (k : PointH2) : Type :=
   | H2ConnSpecificFields => unit
   | H2TrailerPseudo => unit
   | H2TeValue => unit
+  | H2IdleData => IdleReading
   end.
 
 Definition RfcChoiceH3 (k : PointH3) : Type :=
@@ -142,10 +175,18 @@ Definition RfcChoiceH3 (k : PointH3) : Type :=
           schema has to be able to express one level used in both. *)
   | H3PseudoValueValidation => PseudoLevel
   | H3ClCheckTiming => ClTiming
-  | H3AuthorityHostAgree => unit
+  | H3AuthorityHostAgree => bool
+      (** The type of [H2HostAuthorityCheck]: one check, a SHOULD in
+          RFC 9113 §8.3.1 and a MUST in RFC 9114 §4.3.1.  Which values
+          conform is said by [conformsH3], not by the type. *)
   | H3MaxFieldSection => option nat
   | H3QpackBlockedStreams => nat
   | H3TruncatedLastFrame => unit
+  | H3DupSetting => DupReact
+  | H3PromiseCompare => bool         (** [true]: compare *)
+  | H3LargerRic => bool              (** [true]: reject at once *)
+  | H3UnknownUniStream => UnkReact
+  | H3ZeroRttCapacity => ZeroRttCap
   end.
 
 Definition RfcChoiceT (k : PointT) : Type :=
@@ -221,6 +262,97 @@ Theorem h3_level_rfc_strictly_stronger :
   exists l, h2_level_rfc l = true /\ h3_level_rfc l = false.
 Proof. exists VMinimal. split; reflexivity. Qed.
 
+(** The other three asymmetries between the documents, in the same
+    form: one value type, one predicate per document.  See
+    [docs/profile-design.md], "跨文档的严格性不对称".
+
+    A2, pseudo-header values: RFC 9113 leaves the three readings of
+    [PseudoLevel] open; RFC 9114 §4.1.2 lists an invalid pseudo-header
+    value as malformed, which only [PlSyntax] enforces. *)
+Definition h2_pseudo_rfc (l : PseudoLevel) : bool := true.
+Definition h3_pseudo_rfc (l : PseudoLevel) : bool :=
+  match l with PlSyntax => true | _ => false end.
+
+Theorem h3_pseudo_rfc_stronger l :
+  h3_pseudo_rfc l = true -> h2_pseudo_rfc l = true.
+Proof. intros _. reflexivity. Qed.
+
+Theorem h3_pseudo_rfc_strictly_stronger :
+  exists l, h2_pseudo_rfc l = true /\ h3_pseudo_rfc l = false.
+Proof. exists PlByteClass. split; reflexivity. Qed.
+
+(** A3, Host against [:authority]: SHOULD in RFC 9113 §8.3.1, MUST in
+    RFC 9114 §4.3.1. *)
+Definition h2_host_rfc (b : bool) : bool := true.
+Definition h3_host_rfc (b : bool) : bool := b.
+
+Theorem h3_host_rfc_strictly_stronger :
+  h2_host_rfc false = true /\ h3_host_rfc false = false
+  /\ forall b, h3_host_rfc b = true -> b = true.
+Proof. split; [reflexivity|split; [reflexivity|]]. intros b H; exact H. Qed.
+
+(** A4, the remembered QPACK capacity under 0-RTT: RFC 9114 §7.2.4.2
+    alone admits both readings, RFC 9204 §3.2.3 only the exact one.  A
+    stack is conforming when it obeys both documents, so the catalogue
+    uses the stronger predicate ([conformsH3]).  [Schema] ties the two
+    values to [H3Settings.compatible] and [Qpack.qpack_0rtt_ok]. *)
+Definition h3settings_zr_rfc (z : ZeroRttCap) : bool := true.
+Definition qpack_zr_rfc (z : ZeroRttCap) : bool :=
+  match z with ZrExact => true | ZrNoReduce => false end.
+
+Theorem qpack_zr_rfc_strictly_stronger :
+  h3settings_zr_rfc ZrNoReduce = true /\ qpack_zr_rfc ZrNoReduce = false.
+Proof. split; reflexivity. Qed.
+
+(** The idle-DATA reading: only §5.1's conforms.  §6.1's answer taken on
+    its own is a stream error of type STREAM_CLOSED, which RFC 9113 §5.4
+    does not turn into §5.1's connection error of type PROTOCOL_ERROR
+    ([H2Errata.the_6_1_answer_violates_5_1]). *)
+Definition idle_rfc (r : IdleReading) : bool :=
+  match r with Idle51 => true | Idle61Literal => false end.
+
+(** ** Conformance per point
+    Which values of a point's type the RFCs allow.  Every point admits
+    every value of its type except the five above, whose type is shared
+    across documents of different strictness. *)
+Definition conformsH2 (k : PointH2) : RfcChoiceH2 k -> bool :=
+  match k return RfcChoiceH2 k -> bool with
+  | H2FieldNameValidation => h2_level_rfc
+  | H2FieldValueValidation => h2_level_rfc
+  | H2PseudoValueValidation => h2_pseudo_rfc
+  | H2HostAuthorityCheck => h2_host_rfc
+  | H2IdleData => idle_rfc
+  | _ => fun _ => true
+  end.
+
+Definition conformsH3 (k : PointH3) : RfcChoiceH3 k -> bool :=
+  match k return RfcChoiceH3 k -> bool with
+  | H3FieldValidation => h3_level_rfc
+  | H3PseudoValueValidation => h3_pseudo_rfc
+  | H3AuthorityHostAgree => h3_host_rfc
+  | H3ZeroRttCapacity => qpack_zr_rfc
+  | _ => fun _ => true
+  end.
+
+Definition XConforms (k : XPoint) : XRfcChoice k -> bool :=
+  match k return XRfcChoice k -> bool with
+  | XH1 _ => fun _ => true
+  | XH2 k => conformsH2 k
+  | XH3 k => conformsH3 k
+  | XT _ => fun _ => true
+  end.
+
+(** The point of a shared type: one validator used for both versions is
+    one value, and whether it conforms is a per-version question. *)
+Theorem shared_value_conforms_in_one_version_only :
+  conformsH2 H2FieldNameValidation VMinimal = true
+  /\ conformsH3 H3FieldValidation VMinimal = false
+  /\ conformsH2 H2PseudoValueValidation PlByteClass = true
+  /\ conformsH3 H3PseudoValueValidation PlByteClass = false
+  /\ conformsH2 H2HostAuthorityCheck false = true
+  /\ conformsH3 H3AuthorityHostAgree false = false.
+Proof. repeat split. Qed.
+
 (** The new annotation agrees with the old one on the H1 points, so every
     result stated with [affects_framing] keeps its meaning. *)
 Theorem impact_refines_h1 (k : Point) :
@@ -257,6 +389,17 @@ Inductive ClDev := NeverCheck.
 Inductive TrailerDev := MergeUnconditionally.
 Inductive HostDev := KeepBoth | AppendSecond.
 
+(** The request line (Tomcat gap G6).  [SkipBareCr]: a lone CR before
+    the method is skipped as if it were an empty line (nginx, Tomcat).
+    [Http09]: a request line without a version is a whole request (nginx,
+    Tomcat).  [TargetExtraBytes]: bytes outside request-target are taken
+    into the target (nginx: '#'; HAProxy: any 0x21-0x7E but '#').
+    [MinorDigits]: a minor version of more than one digit (nginx).
+    [AsteriskAnyMethod]: asterisk-form with a method other than OPTIONS
+    (HAProxy, for methods it does not know). *)
+Inductive LeadDev := SkipBareCr.
+Inductive ReqLineDev := Http09 | TargetExtraBytes | MinorDigits | AsteriskAnyMethod.
+
 Definition DevVocab (k : XPoint) : Type :=
   match k with
   | XH2 H2FieldNameValidation => NameDev
@@ -269,6 +412,8 @@ Definition DevVocab (k : XPoint) : Type :=
   | XH3 H3ClCheckTiming => ClDev
   | XT TTrailers => TrailerDev
   | XT THostFromAuthority => HostDev
+  | XH1 PtSkipLeadingEmpty => LeadDev
+  | XH1 PtLenientRequestLine => ReqLineDev
   | _ => Empty_set
   end.
 
@@ -290,15 +435,21 @@ Arguments Opaque {k} t.
     differ per point. *)
 Definition XProfile := forall k : XPoint, XChoice k.
 
+(** RFC-conforming: every point takes a value of its type that the
+    RFCs allow ([XConforms]).  A value of the type that does not conform
+    is still recorded as [Rfc]: it is what a shared validator does, and
+    the predicate, not the constructor, says which document it breaks. *)
 Definition RfcProfileX (p : XProfile) : Prop :=
-  forall k, exists c, p k = Rfc c.
+  forall k, exists c, p k = Rfc c /\ XConforms k c = true.
 
 (** Searchable: no point carries an opaque deviation. *)
 Definition Searchable (p : XProfile) : Prop :=
   forall k t, p k <> Opaque t.
 
 Theorem rfc_profile_searchable p : RfcProfileX p -> Searchable p.
-Proof. intros H k t. destruct (H k) as [c Hc]. rewrite Hc. discriminate. Qed.
+Proof.
+  intros H k t. destruct (H k) as [c [Hc _]]. rewrite Hc. discriminate.
+Qed.
 
 (** ** The catalogue is finite and enumerable
     Search over a slice needs the point set to be enumerable; it is, and
@@ -316,12 +467,13 @@ Definition all_h2 : list PointH2 :=
   [H2MaxFrameSize; H2PadVerify; H2ContinuationLimit; H2FieldNameValidation;
    H2FieldValueValidation; H2PseudoValueValidation; H2ClCheckTiming;
    H2HostAuthorityCheck; H2MaxFieldSection; H2ConnSpecificFields;
-   H2TrailerPseudo; H2TeValue].
+   H2TrailerPseudo; H2TeValue; H2IdleData].
 
 Definition all_h3 : list PointH3 :=
   [H3KnownFrameTypes; H3FieldValidation; H3PseudoValueValidation;
    H3ClCheckTiming; H3AuthorityHostAgree; H3MaxFieldSection;
-   H3QpackBlockedStreams; H3TruncatedLastFrame].
+   H3QpackBlockedStreams; H3TruncatedLastFrame; H3DupSetting;
+   H3PromiseCompare; H3LargerRic; H3UnknownUniStream; H3ZeroRttCapacity].
 
 Definition all_t : list PointT :=
   [TTargetForm; TPathReencode; TMethodRecheck; TTrailers; TBodyFraming;
@@ -340,10 +492,10 @@ Proof.
     cbn [map app]; repeat (first [ apply in_eq | apply in_cons ]).
 Qed.
 
-(** 57 points: 27 for H1 (24 of which carry a real choice; [PtObsFold
-    PStart], [PtNulSp PStart] and [PtCtl PStart] are [unit]), 12 for H2,
-    8 for H3, 10 for translation. *)
-Theorem all_points_count : length all_points = 57.
+(** 63 points: 27 for H1 (24 of which carry a real choice; [PtObsFold
+    PStart], [PtNulSp PStart] and [PtCtl PStart] are [unit]), 13 for H2,
+    13 for H3, 10 for translation. *)
+Theorem all_points_count : length all_points = 63.
 Proof. reflexivity. Qed.
 
 (** ** The queries

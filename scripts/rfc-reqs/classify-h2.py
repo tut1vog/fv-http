@@ -20,10 +20,11 @@ LIM = '实现上限（profile 上限字段）'
 def T(s): return f'待做（{s}）'
 def GS(s): return f'生成侧（{s} 发送方模型）'
 def A(s): return f'有意近似（{s}）'
-# A clause the RFC states inconsistently, formalized in its corrected form.
-# It counts as formalized: the correction and its evidence are in the file
-# the comment names, and the doc lists every such row in its own section.
-def FIX(s): return f'已形式化（RFC 缺陷修正：{s}）'
+# A clause that conflicts with another when read on its own, and agrees
+# with it only through a third.  It counts as formalized: the joint reading
+# and its evidence are in the file the comment names, and the doc lists
+# every such row in its own section.
+def JOINT(s): return f'已形式化（条款合读：{s}）'
 def X(r): return f'范围外：{r}'
 REG = X('注册表与编辑性条款')
 
@@ -33,7 +34,6 @@ X_EXT = X('扩展协商属于部署与扩展文档')
 X_AUTH = X('权威性判定属于部署与 TLS 身份')
 X_OPS = X('资源限制与运维策略')
 X_CLOSE = X('连接关闭与错误上报策略')
-PSEUDO = A('§6.2 伪头值按三档建模，MUST 只在最严一档强制')
 
 # Section prefix -> default status, longest prefix first.
 h2_default = [
@@ -137,9 +137,10 @@ h2_rows = {
     68: F,
     69: F,
     70: F,
-    71: FIX('§6.1 与 §5.1 在 idle 与两个 reserved 状态上互相矛盾，'
-            '按 2013 年编辑修改 §6.1 的本意，§6.1 只管 half-closed (remote) 与 closed，'
-            '见 theories/H2Errata.v'),
+    71: JOINT('§6.1 单独读与 §5.1 在 idle 与两个 reserved 状态上冲突；'
+              '按 §5.4（流错误可升级为连接错误、可用通用错误码代替具体错误码）合读，'
+              '唯一答案是连接错误 PROTOCOL_ERROR，即 §5.1 的答案。RFC 7540 的 §5.4 没有通用错误码一句，'
+              '冲突在那里成立。见 theories/H2Errata.v'),
     72: F,
     73: F,
     74: F,
@@ -286,8 +287,8 @@ h2_rows = {
        '与 H2Trans 的对应关系未再证'),
     213: F,
     214: F,
-    215: PSEUDO,
-    216: PSEUDO,
+    215: F,  # H2Enc.emitted_authority_has_no_userinfo
+    216: F,  # H2Enc.emitted_path_is_not_empty
     217: F,
     218: F,
     219: F,
@@ -394,12 +395,13 @@ PLAN = '''## 阶段计划
   奇偶与单调、§5.1.2 的并发上限、§6.4 的 RST_STREAM、§6.8 的 GOAWAY。
   §5.1 「closed」的 MAY 和 §5.4.1「把流错误当连接错误」的 MAY 都写成 profile
   字段，并证明它们只能拒绝（`closed_strict_only_rejects`）。
-  这一阶段还撞到一处 **RFC 内部矛盾**：idle 既不是 open 也不是
+  这一阶段还撞到一处 **单独读会冲突的条款**：idle 既不是 open 也不是
   half-closed (local)，所以 idle 状态收到 DATA 同时落在 §5.1（判连接错误
-  PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）两条 MUST 下，而两者
-  不可兼得（两个 reserved 状态同理）。按 2013 年编辑修改 §6.1 的本意修正为
-  「§6.1 只管 half-closed (remote) 与 closed」，见 `theories/H2Errata.v` 与下面
-  「RFC 缺陷」一节。
+  PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）两条 MUST 下（两个
+  reserved 状态同理）。两句单独读不可兼得；RFC 9113 §5.4 允许把流错误升级为
+  连接错误、并用通用错误码代替具体错误码，合读后唯一答案是 §5.1 的连接错误
+  PROTOCOL_ERROR。RFC 7540 的 §5.4 没有通用错误码一句，冲突在那里成立。
+  见 `theories/H2Errata.v` 与下面「需要合读的条款」一节。
   最后两条是「拒收之后还欠连接什么」：§8.1.1 的畸形报文判流错误
   PROTOCOL_ERROR（`malformed_is_stream_error`，并证明畸形报文自身永远不会
   判连接错误），§10.5.1 的字段块即便因尺寸被拒也必须先解码
@@ -547,8 +549,8 @@ def main(h2json, hpjson, out):
              '所以即使接收那一半已经证明，这类条目仍记在发送方阶段 H2-S7。\n')
     o.append('- **「范围外」只给那些既不能移动报文边界、也不改变接收方接受集的条款**：'
              'TLS 配置、连接复用策略、调度、日志、多租户。它们不进分母，与 HTTP/1.1 表同一处理。\n')
-    o.append('- **RFC 自身互相矛盾的条款，按有据可查的本意修正后形式化，并计为已形式化。** '
-             '修正的依据与出处写在对应的理论文件里，下面「RFC 缺陷」一节逐条列出。\n')
+    o.append('- **单独读会互相冲突、要借第三条才能对上的条款，按合读后的意思形式化，并计为已形式化。** '
+             '合读的依据与冲突本身的定理写在对应的理论文件里，下面「需要合读的条款」一节逐条列出。\n')
     o.append('## 汇总\n')
     o.append('| RFC | ' + ' | '.join(order) + ' | 合计 |')
     o.append('| --- |' + ' --- |' * (len(order) + 1))
@@ -576,13 +578,13 @@ def main(h2json, hpjson, out):
     o.append('')
     fixes = [(name, i, e, st) for name, rows in rfcs
              for i, (e, st) in enumerate(rows)
-             if st.startswith('已形式化（RFC 缺陷修正')]
-    o.append('## RFC 缺陷\n')
-    o.append('RFC 文本自身互相矛盾、没有任何实现能同时满足的条款。表中按修正后的读法计入已形式化，'
-             '矛盾本身另有定理证明（不是模型的取舍）。\n')
-    o.append('| RFC | 条目 | 节 | 修正 |\n| --- | --- | --- | --- |')
+             if st.startswith('已形式化（条款合读')]
+    o.append('## 需要合读的条款\n')
+    o.append('单独读时互相冲突、没有任何实现能同时满足，要借另一条才能对上的条款。表中按合读后的意思计入已形式化；'
+             '冲突与合读后的唯一答案都有定理证明（不是模型的取舍）。\n')
+    o.append('| RFC | 条目 | 节 | 合读 |\n| --- | --- | --- | --- |')
     for name, i, e, st in fixes:
-        o.append(f"| {name} | {i} | {e['sec']} | {st[len('已形式化（RFC 缺陷修正：'):-1]} |")
+        o.append(f"| {name} | {i} | {e['sec']} | {st[len('已形式化（条款合读：'):-1]} |")
     o.append('')
     o.append(PLAN)
     for name, rows in rfcs:
