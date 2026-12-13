@@ -91,21 +91,24 @@ Record ix := mkIx {
   ix_upg : bool;         (* H1_MF_CONN_UPG *)
   ix_upghdr : bool;      (* H1_MF_UPG_HDR *)
   ix_ws : bool;          (* H1_MF_UPG_WEBSOCKET *)
-  ix_host : option bytes (* hdr[host_idx].v *)
+  ix_host : option bytes; (* hdr[host_idx].v *)
+  ix_resp : bool          (* H1_MF_RESP *)
 }.
 
-Definition ix0 : ix := mkIx false false false false None false false false false false None.
+Definition ix0 : ix := mkIx false false false false None false false false false false None false.
+(** The response direction: no Host check. *)
+Definition ix0r : ix := mkIx false false false false None false false false false false None true.
 
 Definition set_te (s : ix) (te tec chnk teo : bool) : ix :=
-  mkIx te tec chnk teo (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_ws s) (ix_host s).
+  mkIx te tec chnk teo (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_ws s) (ix_host s) (ix_resp s).
 Definition set_clen (s : ix) (n : N) : ix :=
-  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (Some n) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_ws s) (ix_host s).
+  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (Some n) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_ws s) (ix_host s) (ix_resp s).
 Definition set_conn (s : ix) (clo kal upg : bool) : ix :=
-  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) clo kal upg (ix_upghdr s) (ix_ws s) (ix_host s).
+  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) clo kal upg (ix_upghdr s) (ix_ws s) (ix_host s) (ix_resp s).
 Definition set_upghdr (s : ix) (b ws : bool) : ix :=
-  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) b ws (ix_host s).
+  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) b ws (ix_host s) (ix_resp s).
 Definition set_host (s : ix) (h : bytes) : ix :=
-  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_ws s) (Some h).
+  mkIx (ix_te s) (ix_tec s) (ix_chnk s) (ix_teo s) (ix_clen s) (ix_clo s) (ix_kal s) (ix_upg s) (ix_upghdr s) (ix_ws s) (Some h) (ix_resp s).
 
 (** ** Transfer-Encoding: [h1_parse_xfer_enc_header], request direction *)
 
@@ -324,7 +327,7 @@ Definition index (tlr : bool) (s : ix) (f : field) : option (ix * list field) :=
   else if ieq n s_upgrade then
     let (s', v') := upg_parse (negb tlr) s v in
     if is_nil v' then Some (s', []) else Some (s', [(n, v')])
-  else if ieq n s_host then
+  else if negb (ix_resp s) && ieq n s_host then
     match ix_host s with
     | None => if auth_forbidden v then None else Some (set_host s v, [(n, v)])
     | Some h => if ieq2 v h then Some (s, []) else None
@@ -468,12 +471,12 @@ Section Smoke.
   Import String.StringSyntax.
   Example hdr_smoke :
     hap_headers false ix0 (s2b "Host: a" ++ [CR; LF] ++ s2b "Transfer-Encoding: gzip , chunked" ++ [LF; CR; LF])
-    = HDone (mkIx true true true true None false false false false false (Some (s2b "a")))
+    = HDone (mkIx true true true true None false false false false false (Some (s2b "a")) false)
             [(s2b "Host", s2b "a"); (s2b "Transfer-Encoding", s2b "gzip , chunked")] [].
   Proof. vm_compute. reflexivity. Qed.
   Example hdr_us :
     hap_headers false ix0 (s2b "A_b: 1" ++ [CR; LF] ++ s2b "Connection: close, foo" ++ [CR; LF; CR; LF])
-    = HDone (mkIx false false false false None true false false false false None) [(s2b "Connection", s2b "foo")] [].
+    = HDone (mkIx false false false false None true false false false false None false) [(s2b "Connection", s2b "foo")] [].
   Proof. vm_compute. reflexivity. Qed.
   Example hdr_fold : hap_headers false ix0 (s2b "a: b" ++ [CR; LF; SP] ++ s2b "c" ++ [CR; LF; CR; LF]) = HErr.
   Proof. vm_compute. reflexivity. Qed.
@@ -482,7 +485,7 @@ Section Smoke.
   Example hdr_cl2 : hap_headers false ix0 (s2b "Content-Length: 5" ++ [CR; LF] ++ s2b "content-length: 5" ++ [CR; LF; CR; LF]) = HErr.
   Proof. vm_compute. reflexivity. Qed.
   Example hdr_host2 : hap_headers false ix0 (s2b "Host: a" ++ [CR; LF] ++ s2b "host: A" ++ [CR; LF; CR; LF])
-    = HDone (mkIx false false false false None false false false false false (Some (s2b "a"))) [(s2b "Host", s2b "a")] [].
+    = HDone (mkIx false false false false None false false false false false (Some (s2b "a")) false) [(s2b "Host", s2b "a")] [].
   Proof. vm_compute. reflexivity. Qed.
 End Smoke.
 
