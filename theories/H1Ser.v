@@ -271,6 +271,14 @@ Definition digit_byte (n : nat) : byte := match Byte.of_nat (48 + n) with Some b
 Definition via_value (v : nat * nat) (ps : bytes) : bytes :=
   [digit_byte (fst v); x2e; digit_byte (snd v); SP] ++ ps.
 
+(** [fwd] and [rfwd] remove Transfer-Encoding and send the content they
+    read, which the parser has decoded only of chunked.  They are used only
+    when chunked is the sole transfer coding ([te_plain]); with any other
+    coding the intermediary answers itself (501 to a request, RFC 9112
+    §6.1; 502 for a response). *)
+Definition te_plain (fs : list field) : bool :=
+  forallb (fun el => bytes_eqb (coding_name el) s_chunked) (list_elems (field_values s_transfer_encoding fs)).
+
 Definition fwd_fields (ps : bytes) (r : request) : list field :=
   let fs := req_fields r in
   filter (fun f => negb (hop (conn_options fs) (lower (fst f)))) fs ++

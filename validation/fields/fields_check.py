@@ -129,7 +129,7 @@ def ref_crange(v):
     m = re.fullmatch(rb"([!#$%&'*+\-.^_`|~0-9A-Za-z]+) (\d+)-(\d+)/(\d+|\*)", v)
     if m and m.group(1).lower() == b'bytes':
         a, b = int(m.group(2)), int(m.group(3))
-        if m.group(4) == b'*': return 'SAT-UNKNOWN'
+        if m.group(4) == b'*': return 'NONE' if b < a else 'SAT-UNKNOWN'   # §14.4: invalid
         n = int(m.group(4))
         if b < a or n <= b: return 'NONE'          # §14.4: invalid
         return f'SAT\t{a}\t{b}\t{n}'

@@ -399,13 +399,16 @@ let () =
             rsp_fields = []; rsp_body = explode "hi"; rsp_trailers = [] } in
   let m = explode "GET" in
   let show_c minor =
-    let f = rfwd_client (Z.of_int minor) (explode "p") m r in
-    if rser_ok m f then show_resp (spec_resp rlenient false m (rser f)) else "NOT FORWARDED" in
+    match rfwd_client (Z.of_int minor) (explode "p") m r with
+    | Some f when rser_ok m f -> show_resp (spec_resp rlenient false m (rser f))
+    | _ -> "NOT FORWARDED" in
   let c10 = show_c 0 and c11 = show_c 1 in
   let e10 = "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=2;Connection=close] body=\"hi\" tr=[] rest=\"\" close" in
   let e11 = "ACCEPT 1.1 200 \"OK\" [Via=1.1 p;Content-Length=2] body=\"hi\" tr=[] rest=\"\" keep" in
   if c10 <> e10 then (incr fails; Printf.printf "FAIL rfwd-client-10: %s\n" c10);
   if c11 <> e11 then (incr fails; Printf.printf "FAIL rfwd-client-11: %s\n" c11);
+  (match rfwd_client Z.zero (explode "p") m { r with rsp_status = Z.of_int 103; rsp_body = [] } with
+   | None -> () | Some _ -> (incr fails; print_endline "FAIL rfwd-client-10-1xx"));
   let r101 = { r with rsp_status = Z.of_int 101; rsp_reason = explode "Switching Protocols";
                       rsp_fields = [explode "Connection", explode "upgrade"; explode "Upgrade", explode "websocket"];
                       rsp_body = [] } in
@@ -413,7 +416,7 @@ let () =
   let cu = if rser_ok m f then show_resp (spec_resp rlenient false m (rser f @ explode "WS")) else "NOT FORWARDED" in
   let eu = "ACCEPT 1.1 101 \"Switching Protocols\" [Via=1.1 p;Upgrade=websocket;Connection=upgrade] body=\"\" tr=[] rest=\"WS\" tunnel" in
   if cu <> eu then (incr fails; Printf.printf "FAIL rfwd-up-101: %s\n" cu);
-  let n = List.length origin_cases + 3 in
+  let n = List.length origin_cases + 4 in
   Printf.printf "%d/%d last-hop cases passed\n" (n - !fails) n;
   if !fails > 0 then exit 1
 
@@ -422,13 +425,14 @@ let () =
   let check name got expected =
     incr n; if got <> expected then (incr fails; Printf.printf "FAIL %s: got %s expected %s\n" name got expected) in
   let d s = match http_date (Z.of_int 2026) (explode s) with Some t -> Z.to_string t | None -> "none" in
-  check "date-imf" (d "Sun, 06 Nov 1994 08:49:37 GMT") "784111777";
-  check "date-rfc850" (d "Sunday, 06-Nov-94 08:49:37 GMT") "784111777";
-  check "date-asctime" (d "Sun Nov  6 08:49:37 1994") "784111777";
-  check "date-rfc850-future" (d "Thursday, 01-Jan-70 00:00:00 GMT") (Z.to_string (Z.of_string "3155760000"));
+  check "date-imf" (d "Sun, 06 Nov 1994 08:49:37 GMT") "62951330977";
+  check "date-rfc850" (d "Sunday, 06-Nov-94 08:49:37 GMT") "62951330977";
+  check "date-asctime" (d "Sun Nov  6 08:49:37 1994") "62951330977";
+  check "date-pre-1970" (d "Sun, 01 Jan 1950 00:00:00 GMT") (Z.to_string (Z.sub (Z.of_string "62167219200") (Z.of_string "631152000")));
+  check "date-rfc850-future" (d "Thursday, 01-Jan-70 00:00:00 GMT") (Z.to_string (Z.of_string "65322979200"));
   check "date-trailing-sp" (d "Sun, 06 Nov 1994 08:49:37 GMT ") "none";
   check "date-feb-31" (d "Sun, 31 Feb 1994 08:49:37 GMT") "none";
-  check "date-leap" (d "Thu, 29 Feb 2024 00:00:00 GMT") "1709164800";
+  check "date-leap" (d "Thu, 29 Feb 2024 00:00:00 GMT") "63876384000";
   let tags vs = match etag_list (List.map explode vs) with
     | None -> "invalid" | Some None -> "*"
     | Some (Some l) -> String.concat ";" (List.map (fun e -> (if e.weak then "W/" else "") ^ implode e.opaque) l) in
@@ -439,7 +443,7 @@ let () =
   check "etag-two-lines" (tags ["\"a\""; "\"b\""]) "a;b";
   check "etag-empty-elems" (tags [", \"a\" ,, "]) "a";
   check "etag-unquoted" (tags ["a"]) "invalid";
-  let rep = { r_exists = true; r_etag = Some { weak = false; opaque = explode "x" }; r_lm = Some (Z.of_string "784111777") } in
+  let rep = { r_exists = true; r_etag = Some { weak = false; opaque = explode "x" }; r_lm = Some (Z.of_string "62951330977") } in
   let pre m fields = match precondition true true (Z.of_int 2026) (explode m)
                              (List.map (fun (a, b) -> (explode a, explode b)) fields) rep with
     | PProceed b -> if b then "proceed+range" else "proceed" | PNotModified -> "304" | PFailed -> "412" in
@@ -493,10 +497,15 @@ let () =
   check "cr-unsat" (cr (CRUnsat (Z.of_int 10))) "bytes */10";
   let pcr s = match parse_content_range (explode s) with
     | Some (CRSat (a, z, l)) -> Printf.sprintf "%s-%s/%s" (Z.to_string a) (Z.to_string z) (Z.to_string l)
-    | Some (CRUnsat l) -> "*/" ^ Z.to_string l | None -> "invalid" in
+    | Some (CRUnsat l) -> "*/" ^ Z.to_string l | Some (CRSatU (a, b)) -> Printf.sprintf "%s-%s/*" (Z.to_string a) (Z.to_string b) | None -> "invalid" in
   check "pcr-sat" (pcr "bytes 0-499/1234") "0-499/1234";
   check "pcr-unsat" (pcr "bytes */1234") "*/1234";
   check "pcr-bad" (pcr "bytes 0-499") "invalid";
+  check "pcr-reversed" (pcr "bytes 9-6/30") "invalid";
+  check "pcr-past-length" (pcr "bytes 0-9/9") "invalid";
+  check "pcr-unit-case" (pcr "ByTeS 0-2/9") "0-2/9";
+  check "pcr-unknown-length" (pcr "bytes 1-2/*") "1-2/*";
+  check "pcr-unknown-reversed" (pcr "bytes 2-1/*") "invalid";
   Printf.printf "%d/%d range cases passed\n" (!n - !fails) !n;
   if !fails > 0 then exit 1
 
@@ -505,15 +514,15 @@ let () =
   let check name got expected =
     incr n; if got <> expected then (incr fails; Printf.printf "FAIL %s: got %s expected %s\n" name got expected) in
   let z = Z.of_int and fl l = List.map (fun (a, b) -> (explode a, explode b)) l in
-  let t0 = Z.of_string "784111777" and date = "Sun, 06 Nov 1994 08:49:37 GMT" in
+  let t0 = Z.of_string "62951330977" and date = "Sun, 06 Nov 1994 08:49:37 GMT" in
   let cfg ?(shared = false) ?(disc = false) ?(clock = true) ?(qual = false) ?(ci = false) ?mu () =
     { k_shared = shared; k_clock = clock; k_disconnected = disc; k_serve_stale = false;
       k_year = z 2026; k_heur = z 77; k_range = false;
       k_qualified = qual; k_date_ci = ci; k_mu = Option.map (List.map z) mu } in
   let st ?(m = "GET") ?(req = []) ?(status = 200) resp =
-    { s_req_method = explode m; s_req = fl req; s_status = z status; s_resp = fl (("Date", date) :: resp);
+    { s_uri = explode "http://a/x"; s_req_method = explode m; s_req = fl req; s_status = z status; s_resp = fl (("Date", date) :: resp);
       s_req_time = t0; s_resp_time = t0 } in
-  let use c dt m q s = match reuse c (Z.add t0 (z dt)) (explode m) (fl q) s with
+  let use ?(u = "http://a/x") c dt m q s = match reuse c (Z.add t0 (z dt)) (explode u) (explode m) (fl q) s with
     | CServe -> "serve" | CValidate -> "validate" | CForward -> "forward" | CGateway -> "504" in
   let ma = st ["Cache-Control", "max-age=60"] in
   check "reuse-fresh" (use (cfg ()) 10 "GET" [] ma) "serve";
@@ -531,7 +540,9 @@ let () =
   check "reuse-req-no-cache" (use (cfg ()) 10 "GET" ["Cache-Control", "no-cache"] ma) "validate";
   check "reuse-no-clock" (use (cfg ~clock:false ()) 10 "GET" [] ma) "validate";
   check "reuse-post" (use (cfg ()) 10 "POST" [] ma) "forward";
-  check "reuse-only-if-cached-miss" (use (cfg ()) 10 "POST" ["Cache-Control", "only-if-cached"] ma) "504";
+  check "reuse-only-if-cached-miss" (use ~u:"http://a/y" (cfg ()) 10 "GET" ["Cache-Control", "only-if-cached"] ma) "504";
+  check "reuse-only-if-cached-unsafe" (use (cfg ()) 10 "POST" ["Cache-Control", "only-if-cached"] ma) "forward";
+  check "reuse-other-uri" (use ~u:"http://a/y" (cfg ()) 10 "GET" [] ma) "forward";
   check "reuse-vary-star" (use (cfg ()) 10 "GET" [] (st ["Cache-Control", "max-age=60"; "Vary", "*"])) "forward";
   let va = st ~req:["Accept-Encoding", "gzip"] ["Cache-Control", "max-age=60"; "Vary", "accept-encoding"] in
   check "reuse-vary-match" (use (cfg ()) 10 "GET" ["Accept-Encoding", " gzip "] va) "serve";
@@ -611,8 +622,11 @@ let () =
   check "store-auth-public" (store ~shared:true "GET" 200 ["Authorization", "x"] ["Cache-Control", "public"]) "true";
   check "store-auth-private-cache" (store "GET" 200 ["Authorization", "x"] []) "true";
   check "store-206-no-range" (store "GET" 206 [] []) "false";
-  check "store-206-range" (store ~range:true "GET" 206 [] []) "true";
+  check "store-206-range" (store ~range:true "GET" 206 [] ["Content-Range", "bytes 0-1/5"]) "true";
+  check "store-206-no-content-range" (store ~range:true "GET" 206 [] []) "false";
+  check "store-206-unknown-unit" (store ~range:true "GET" 206 [] ["Content-Range", "items 0-1/5"]) "false";
   check "store-1xx" (store "GET" 103 [] ["Cache-Control", "max-age=1"]) "false";
+  check "store-304" (store "GET" 304 [] ["Cache-Control", "max-age=1"]) "false";
   check "store-post" (store "POST" 200 [] ["Cache-Control", "max-age=1"]) "false";
   let sf = serve_fields (cfg ()) (Z.add t0 (z 7)) (st ["Age", "3"; "X", "y"]) in
   check "serve-age" (String.concat ";" (List.map (fun (a, b) -> implode a ^ ":" ^ implode b) sf))
@@ -620,6 +634,9 @@ let () =
   let up = update_fields (fl ["ETag", "\"a\""; "X", "1"; "Y", "2"]) (fl ["etag", "\"b\""; "Z", "3"]) in
   check "update-304" (String.concat ";" (List.map (fun (a, b) -> implode a ^ ":" ^ implode b) up))
     "etag:\"b\";Z:3;X:1;Y:2";
+  let up2 = update_fields (fl ["Content-Length", "10"; "X", "1"]) (fl ["Content-Length", "0"; "Connection", "foo"; "Foo", "a"; "X", "2"]) in
+  check "update-304-excepted" (String.concat ";" (List.map (fun (a, b) -> implode a ^ ":" ^ implode b) up2))
+    "X:2;Content-Length:10";
   let inv m s = string_of_bool (invalidates (explode m) (z s)) in
   check "inv-post-201" (inv "POST" 201) "true";
   check "inv-post-500" (inv "POST" 500) "false";
@@ -639,6 +656,18 @@ let () =
   check "validate-full" (vf false both) ("if-none-match:\"v1\";if-modified-since:" ^ lmd);
   check "validate-subrange" (vf true both) "if-range:\"v1\"";
   check "validate-subrange-lm" (vf true (st ["Last-Modified", lmd])) ("if-range:" ^ lmd);
+  check "validate-subrange-weak" (vf true (st ["ETag", "W/\"v1\""; "Last-Modified", lmd])) ("if-range:" ^ lmd);
+  check "select-skips-206" (sel [{ newer with s_status = z 206 }]) "none";
+  let a304 c e = match after_304 c e with AStored -> "200" | ANotModified -> "304" in
+  let ev = Some { weak = false; opaque = explode "v1" } in
+  check "after-304-unconditional" (a304 None ev) "200";
+  check "after-304-listed" (a304 (Some (Some [{ weak = true; opaque = explode "v1" }])) ev) "304";
+  check "after-304-star" (a304 (Some None) ev) "304";
+  let crg q s = string_of_bool (cache_range (cfg ()) (explode "GET") (fl q) s) in
+  check "cache-range" (crg ["Range", "bytes=0-1"] both) "true";
+  check "cache-if-range-match" (crg ["Range", "bytes=0-1"; "If-Range", "\"v1\""] both) "true";
+  check "cache-if-range-miss" (crg ["Range", "bytes=0-1"; "If-Range", "\"v2\""] both) "false";
+  check "cache-if-range-invalid" (crg ["Range", "bytes=0-1"; "If-Range", "garbage"] both) "false";
   let ce q s = match cache_eval (cfg ()) (explode "GET") (fl q) s with AStored -> "200" | ANotModified -> "304" in
   check "cache-inm" (ce ["If-None-Match", "\"v1\""] both) "304";
   check "cache-inm-miss" (ce ["If-None-Match", "\"v2\""] both) "200";
@@ -678,8 +707,10 @@ let () =
   check "ir-strong" (ir true (Some { weak = false; opaque = explode "a" }) (Some lmd)) "if-range:\"a\"";
   check "ir-date" (ir true None (Some lmd)) ("if-range:" ^ lmd);
   check "gen-304" (shf (gen_304 (fl ["ETag", "\"a\""; "Content-Length", "5"; "Content-Type", "x"; "Vary", "y"]))) "ETag:\"a\";Vary:y";
-  let r206 ranges = let (h, b) = resp_206 false (fl ["Content-Length", "10"]) (Some (explode "text/plain")) (explode "B")
-                        (explode "0123456789") (List.map (fun (a, b) -> (z a, z b)) ranges) in shf h ^ "|" ^ implode b in
+  let r206 ranges = match resp_206 false (fl ["Content-Length", "10"]) (Some (explode "text/plain")) (explode "B")
+                        (explode "0123456789") (List.map (fun (a, b) -> (z a, z b)) ranges) with
+                     | Some (h, b) -> shf h ^ "|" ^ implode b | None -> "none" in
+  check "206-none" (r206 []) "none";
   check "206-single" (r206 [(2, 4)]) "Content-Type:text/plain;Content-Range:bytes 2-4/10|234";
   check "206-multi" (r206 [(0, 0); (9, 9)])
     ("Content-Type:multipart/byteranges; boundary=B|--B\r\nContent-Type: text/plain\r\nContent-Range: bytes 0-0/10\r\n\r\n0\r\n"
@@ -705,7 +736,7 @@ let () =
   check "client-ranges-single" (cr false [(50, 60); (0, 9)]) "0-60";
   check "client-ranges-invalid" (cr true [(5, 1); (0, 0)]) "0-0";
   let pc fs = match client_part (fl fs) with Some (CRSat (a, b, l)) -> Printf.sprintf "%s-%s/%s" (Z.to_string a) (Z.to_string b) (Z.to_string l)
-                                           | Some (CRUnsat l) -> "*/" ^ Z.to_string l | None -> "none" in
+                                           | Some (CRUnsat l) -> "*/" ^ Z.to_string l | Some (CRSatU (a, b)) -> Printf.sprintf "%s-%s/*" (Z.to_string a) (Z.to_string b) | None -> "none" in
   check "client-part" (pc ["Content-Type", "x"; "Content-Range", "bytes 3-5/10"]) "3-5/10";
   check "client-part-two" (pc ["Content-Range", "bytes 3-5/10"; "Content-Range", "bytes 3-5/10"]) "none";
   let p1 = { p_first = z 0; p_data = explode "0123" } and p2 = { p_first = z 2; p_data = explode "23456" } in
@@ -714,7 +745,8 @@ let () =
   check "combinable-weak" (string_of_bool (combinable (Some { weak = true; opaque = explode "v" }) e p1 p2)) "false";
   check "combine" (let c = combine p1 p2 in Z.to_string c.p_first ^ ":" ^ implode c.p_data) "0:0123456";
   check "combined-kind" (match combined_kind (z 7) (combine p1 p2) with KComplete -> "200" | KIncomplete200 -> "inc" | K206 -> "206") "200";
-  check "combined-fields" (shf (combined_fields (fl ["ETag", "\"v\""; "X", "old"]) (fl ["X", "new"; "Content-Range", "bytes 2-6/7"]))) "X:new;ETag:\"v\"";
+  check "combined-fields" (shf (combined_fields (z 206) None (fl ["ETag", "\"v\""; "X", "old"; "Content-Length", "7"]) (fl ["X", "new"; "Content-Range", "bytes 2-6/7"; "Content-Length", "5"]))) "X:new;ETag:\"v\";Content-Length:7";
+  check "combined-fields-200" (shf (combined_fields (z 206) (Some (fl ["X", "full"])) (fl ["X", "old"]) (fl ["X", "new"]))) "X:full";
   check "host-empty" (implode (snd (host_field None))) "";
   Printf.printf "%d/%d cache cases passed\n" (!n - !fails) !n;
   if !fails > 0 then exit 1
@@ -795,6 +827,7 @@ let proxy_cases = [
   "proxy-mf-zero", "TRACE / HTTP/1.1\r\nHost: a\r\nMax-Forwards: 0\r\n\r\n", "ANSWER LOCALLY";
   "proxy-mf-dec", "OPTIONS * HTTP/1.1\r\nHost: a\r\nMax-Forwards: 3\r\n\r\n",
     "ACCEPT OPTIONS * 1.1 [Host=a;Max-Forwards=2;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
+  "proxy-te-gzip", "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip, chunked\r\n\r\n0\r\n\r\n", "ANSWER LOCALLY";
   "proxy-mf-get-ignored", "GET / HTTP/1.1\r\nHost: a\r\nMax-Forwards: 0\r\n\r\n",
     "ACCEPT GET / 1.1 [Host=a;Max-Forwards=0;Via=1.1 p] body=\"\" tr=[] rest=\"NEXT\" close=false";
 ]

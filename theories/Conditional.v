@@ -2,7 +2,9 @@
 
     - HTTP-date (§5.6.7): [http_date now u] reads the three formats a
       recipient MUST accept (IMF-fixdate, rfc850-date, asctime-date) into
-      seconds since 1970-01-01T00:00:00Z.  For rfc850-date the two-digit
+      seconds since 0000-01-01T00:00:00Z in the proleptic Gregorian
+      calendar, so that dates before 1970 are read too (§5.6.7 sets no
+      lower bound); Unix time is this minus [unix_offset].  For rfc850-date the two-digit
       year is resolved against the recipient's clock [now] with the
       50-year rule ([rfc850_year_window]).
     - Entity tags (§8.8.3): [etag_list u] reads "*" or a list of
@@ -98,15 +100,18 @@ Fixpoint days_before_month (y m : nat) : nat :=
 (** Days from 0000-01-01 (proleptic Gregorian) to 1970-01-01. *)
 Definition epoch_days : nat := days_before_year 1970.
 
+(** Seconds from 0000-01-01 to 1970-01-01: 719528 days. *)
+Definition unix_offset : nat := epoch_days * 86400.
+
 Record civil := mkCivil { c_year : nat; c_month : nat; c_day : nat; c_hour : nat; c_min : nat; c_sec : nat }.
 
 Definition civil_ok (c : civil) : bool :=
-  (1970 <=? c_year c) && (1 <=? c_month c) && (c_month c <=? 12) &&
+  (c_year c <=? 9999) && (1 <=? c_month c) && (c_month c <=? 12) &&
   (1 <=? c_day c) && (c_day c <=? month_days (c_year c) (c_month c)) &&
   (c_hour c <=? 23) && (c_min c <=? 59) && (c_sec c <=? 60).
 
 Definition to_seconds (c : civil) : nat :=
-  let d := days_before_year (c_year c) - epoch_days + days_before_month (c_year c) (c_month c) + (c_day c - 1) in
+  let d := days_before_year (c_year c) + days_before_month (c_year c) (c_month c) + (c_day c - 1) in
   d * 86400 + c_hour c * 3600 + c_min c * 60 + c_sec c.
 
 (** ** The three formats *)
@@ -372,7 +377,7 @@ Record conds := mkConds {
   c_ius : option nat;                   (* If-Unmodified-Since *)
   c_inm : option (option (list etag));  (* If-None-Match *)
   c_ims : option nat;                   (* If-Modified-Since *)
-  c_ir : option (etag + nat);           (* If-Range *)
+  c_ir : option (option (etag + nat));  (* If-Range; [Some None] if invalid *)
   c_range : bool;                       (* a Range field is present *)
 }.
 
@@ -401,7 +406,11 @@ Definition if_range_true (r : rep) (v : etag + nat) : bool :=
 (** RFC 9110 §13.2.2, steps 1 to 6. *)
 Definition step5 (m : bytes) (r : rep) (c : conds) : pre :=
   if bytes_eqb m s_GET && c_range c then
-    match c_ir c with Some v => PProceed (if_range_true r v) | None => PProceed true end
+    match c_ir c with
+    | Some (Some v) => PProceed (if_range_true r v)
+    | Some None => PProceed false
+    | None => PProceed true
+    end
   else PProceed false.
 
 Definition ims_step (m : bytes) (r : rep) (ims : option nat) (k : pre) : pre :=
@@ -482,7 +491,7 @@ Qed.
 (** §13.1.2: a 304 only for GET and HEAD; otherwise a false If-None-Match
     gives 412. *)
 Lemma step5_not_304 m r c : step5 m r c <> PNotModified.
-Proof. unfold step5. destruct (bytes_eqb m s_GET && c_range c); [destruct (c_ir c)|]; discriminate. Qed.
+Proof. unfold step5. destruct (bytes_eqb m s_GET && c_range c); [destruct (c_ir c) as [[]|]|]; discriminate. Qed.
 
 Theorem not_modified_only_get m r c : eval_pre m r c = PNotModified -> get_or_head m = true.
 Proof.
@@ -526,23 +535,34 @@ Definition s_range : bytes := bytes_of [114;97;110;103;101].
 Definition tags_field (nm : bytes) (fs : list field) : option (option (list etag)) :=
   match field_values nm fs with [] => None | vs => etag_list vs end.
 
+(** An If-Match that is present but not a valid list matches no current
+    representation (§13.1.1): it is read as the empty list, not as absent. *)
+Definition im_field (fs : list field) : option (option (list etag)) :=
+  match field_values s_if_match fs with
+  | [] => None
+  | vs => match etag_list vs with None => Some (Some []) | x => x end
+  end.
+
 (** A date field with anything but exactly one valid HTTP-date is ignored
     (§13.1.3, §13.1.4). *)
 Definition date_field (now_year : nat) (nm : bytes) (fs : list field) : option nat :=
   match field_values nm fs with [v] => http_date now_year v | _ => None end.
 
-Definition if_range_field (now_year : nat) (fs : list field) : option (etag + nat) :=
+(** An If-Range that is present but neither one entity tag nor one
+    HTTP-date cannot be true (§13.1.5): the full representation is sent. *)
+Definition if_range_field (now_year : nat) (fs : list field) : option (option (etag + nat)) :=
   match field_values s_if_range fs with
+  | [] => None
   | [v] =>
       match read_etag v with
-      | Some (e, []) => Some (inl e)
-      | _ => option_map inr (http_date now_year v)
+      | Some (e, []) => Some (Some (inl e))
+      | _ => Some (option_map inr (http_date now_year v))
       end
-  | _ => None
+  | _ => Some None
   end.
 
 Definition parse_conds (now_year : nat) (fs : list field) : conds :=
-  mkConds (tags_field s_if_match fs) (date_field now_year s_if_unmodified_since fs)
+  mkConds (im_field fs) (date_field now_year s_if_unmodified_since fs)
           (tags_field s_if_none_match fs) (date_field now_year s_if_modified_since fs)
           (if_range_field now_year fs) (negb (is_nil_list (field_values s_range fs))).
 
@@ -569,3 +589,20 @@ Proof.
     by (destruct H as [H|[H|H]]; rewrite H; rewrite ?orb_true_r; reflexivity).
   rewrite andb_false_r. eexists. reflexivity.
 Qed.
+
+(** §13.1.1: an invalid If-Match is not ignored: the method is not
+    performed. *)
+Theorem im_invalid_fails now m fs r :
+  field_values s_if_match fs <> [] -> etag_list (field_values s_if_match fs) = None ->
+  eval_pre m r (parse_conds now fs) = PFailed.
+Proof.
+  intros Hn He. unfold parse_conds, eval_pre, im_field. cbn [c_im].
+  destruct (field_values s_if_match fs) as [|v vs]; [congruence|]. rewrite He.
+  cbn. destruct (r_etag r); reflexivity.
+Qed.
+
+(** §13.1.5: an If-Range that is not valid never lets the range through. *)
+Theorem ir_invalid_full r c :
+  c_ir c = Some None -> step5 s_GET r c = PProceed false.
+Proof. intros H. unfold step5. rewrite H. destruct (bytes_eqb s_GET s_GET && c_range c); reflexivity. Qed.
+
