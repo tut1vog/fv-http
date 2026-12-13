@@ -107,6 +107,14 @@ h2_rows = {
     110: F, 111: F, 112: F, 113: F,
     130: F, 132: F, 133: F, 144: F,
     # --- end H2-S4 ---
+    # --- closed by H2-S5 (theories/H2Resp.v) ---
+    171: F, 175: F, 177: F, 178: F, 182: F,
+    181: GS(S7), 183: GS(S7), 193: GS(S7),
+    199: F, 201: F,
+    211: A('§8.3.1 的 scheme-based normalization（RFC 3986 §6.2.3）只建了方案名'
+            '与路径非空两项；其余规范化属于路由比较，不改变报文边界'),
+    217: F, 218: F, 219: F, 235: F, 236: F,
+    # --- end H2-S5 ---
     10: GS(S7), 11: F, 12: GS(S7), 13: GS(S7), 14: LIM, 17: F,
     20: GS(S7),  
     43: X('连接管理策略（读取时机），不改变报文边界'),
@@ -210,9 +218,20 @@ PLAN = '''## 阶段计划
   incomplete」判 PROTOCOL_ERROR，两条都是 MUST 且错误码不同。模型取专门规则，
   并证明两种读法的接受集相同、只差错误码——这与 S2 撞到的 §5.1/§6.1 冲突不同，
   后者会改变死的是一条流还是整个连接。
-- **H2-S5 报文语义补全。** 响应方向（`:status`、中间响应）、CONNECT
-  （§8.5）、cookie 拼接（§8.2.3）、`:path` 与 `:authority` 的剩余语法。
-  现有 `theories/H2Msg.v` 只做请求方向。
+- **H2-S5 报文语义补全。已完成**，见 `theories/H2Resp.v`
+  （`theories/H2Msg.v` 未改动：它是请求方向，翻译层依赖它，所以新材料叠在
+  它上面而不是改它）。§8.3.2 的响应方向（`:status` 是唯一的响应伪头，三位
+  数字，缺失或重复即畸形）、§8.3 的「请求伪头不得出现在响应里」、§8.1 的
+  中间响应（`interim_responses_unbounded`：阶段不计数，所以 1xx 没有上限）
+  与「终响应之后不带 END_STREAM 的 HEADERS 即畸形」、§8.1.1 的
+  「无内容的响应可以带非零 content-length」（1xx、204、304）、§8.5 的
+  CONNECT（必须省略 `:scheme` 与 `:path`，连接流上只许 DATA 与三种流管理帧）、
+  §8.3.1 的 OPTIONS `*` 例外、§8.2.3 的 cookie 拼接
+  （`join_delim_app`：分隔符只出现在字段之间，顺序就是字段顺序）。
+  §8.1 的「客户端不得因为 RST_STREAM 丢弃已收到的响应」要求模型记住已交付
+  的内容，所以这一层带一个小的事件折叠，`rst_no_error_keeps_response` 与
+  `rst_no_error_keeps_final` 是那条 MUST NOT，`rst_before_response_loses_it`
+  是它的边界：终响应之前的复位确实丢消息，模型不替它圆回来。
 - **H2-S6 服务器推送。** PUSH_PROMISE（§6.6）与 §8.4。推送在走私分析里
   是独立的一块：被推送的响应绕过了请求路径。
 - **H2-S7 发送方模型与 HPACK 编码器。** 与 HTTP/1.1 的
@@ -227,7 +246,7 @@ STAGE_TITLES = {
     'H2-S2': '流状态机、RST_STREAM、GOAWAY 与错误处理（已完成）',
     'H2-S3': '流控：窗口、WINDOW_UPDATE、初始窗口变更（已完成）',
     'H2-S4': 'SETTINGS 与 PING：取值校验、确认、生效顺序（已完成）',
-    'H2-S5': '报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接',
+    'H2-S5': '报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接（已完成）',
     'H2-S6': '服务器推送：PUSH_PROMISE 与 §8.4',
     'H2-S7': '发送方模型与 HPACK 编码器',
 }
