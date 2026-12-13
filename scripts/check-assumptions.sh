@@ -140,6 +140,7 @@ Print Assumptions ngx_resp_dev_sp_code.
 Print Assumptions ngx_resp_dev_bad_name.
 Print Assumptions ngx_resp_dev_iis.
 Print Assumptions ngx_resp_dev_1xx.
+Print Assumptions NgxResp.urun_hrun.
 Print Assumptions connect_body_agrees.
 Print Assumptions Req_connect_nobody.
 Print Assumptions server_exchange_roundtrip.
@@ -375,9 +376,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 359 ]; then
+if [ "$n" -ne 360 ]; then
   echo "$log" >&2
-  echo "error: expected 359 assumption-free theorems, got $n" >&2
+  echo "error: expected 360 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 359 main theorems closed under the global context"
+echo "ok: 360 main theorems closed under the global context"
