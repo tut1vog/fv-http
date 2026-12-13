@@ -12,6 +12,7 @@ dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
 From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc.
+From FvHttp Require FwdSer NgxFwd HapFwd.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -149,6 +150,20 @@ Print Assumptions hap_resp_lim_204_cl.
 Print Assumptions hap_resp_agree.
 Print Assumptions ngx_sl_agree.
 Print Assumptions ngx_resp_agree.
+Print Assumptions FwdSer.hex_ok.
+Print Assumptions FwdSer.chunk_roundtrip.
+Print Assumptions FwdSer.oser_roundtrip.
+Print Assumptions FwdSer.oser_all_profiles.
+Print Assumptions NgxFwd.ngx_fwd_no_split.
+Print Assumptions NgxFwd.ngx_fwd_never_chunks_http10.
+Print Assumptions NgxFwd.ngx_fwd_dev_conn_opt.
+Print Assumptions NgxFwd.ngx_fwd_dev_204_cl.
+Print Assumptions NgxFwd.w_100_read.
+Print Assumptions NgxFwd.ngx_fwd_dev_1xx_split.
+Print Assumptions HapFwd.hap_fwd_no_split.
+Print Assumptions HapFwd.hap_fwd_dev_version.
+Print Assumptions HapFwd.hap_fwd_dev_conn_opt.
+Print Assumptions HapFwd.hap_fwd_dev_keep_alive.
 Print Assumptions ngx_resp_dev_09_tab.
 Print Assumptions connect_body_agrees.
 Print Assumptions Req_connect_nobody.
@@ -385,9 +400,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 369 ]; then
+if [ "$n" -ne 383 ]; then
   echo "$log" >&2
-  echo "error: expected 369 assumption-free theorems, got $n" >&2
+  echo "error: expected 383 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 369 main theorems closed under the global context"
+echo "ok: 383 main theorems closed under the global context"
