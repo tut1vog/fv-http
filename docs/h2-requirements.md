@@ -14,11 +14,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9113 | 109 | 4 | 106 | 3 | 57 | 279 |
+| RFC 9113 | 151 | 6 | 62 | 3 | 57 | 279 |
 | RFC 7541 | 11 | 0 | 9 | 0 | 1 | 21 |
-| 合计 | 120 | 4 | 115 | 3 | 58 | 300 |
+| 合计 | 162 | 6 | 71 | 3 | 58 | 300 |
 
-范围内（不含范围外与实现上限）共 239 条，已形式化 120 条，约 50%。
+范围内（不含范围外与实现上限）共 239 条，已形式化 162 条，约 68%。
 
 ## 按阶段的待做条目
 
@@ -27,10 +27,10 @@
 | H2-S1 | 帧层全集：连接前导、全部帧类型的布局与长度校验、错误码（已完成） | 0 |
 | H2-S2 | 流状态机、RST_STREAM、GOAWAY 与错误处理（已完成） | 0 |
 | H2-S3 | 流控：窗口、WINDOW_UPDATE、初始窗口变更（已完成） | 0 |
-| H2-S4 | SETTINGS 与 PING：取值校验、确认、生效顺序 | 19 |
-| H2-S5 | 报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接 | 16 |
-| H2-S6 | 服务器推送：PUSH_PROMISE 与 §8.4 | 24 |
-| H2-S7 | 发送方模型与 HPACK 编码器 | 56 |
+| H2-S4 | SETTINGS 与 PING：取值校验、确认、生效顺序（已完成） | 0 |
+| H2-S5 | 报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接（已完成） | 0 |
+| H2-S6 | 服务器推送：PUSH_PROMISE 与 §8.4（已完成） | 0 |
+| H2-S7 | 发送方模型与 HPACK 编码器 | 71 |
 
 ## 阶段计划
 
@@ -75,14 +75,51 @@
   另外 §6.9 的「WINDOW_UPDATE 落在 half-closed (remote) 或 closed 上
   MUST NOT 判错」给 S2 里 §5.1 closed 的那个 MAY 划了界，见
   `window_update_after_close_ok`。
-- **H2-S4 SETTINGS 与 PING。** §6.5 的取值校验、确认、生效顺序，
-  §4.3.1 的动态表尺寸确认与 HPACK 的接口，§6.7 的 PING。S4 之后帧层与
-  流控里那些「取决于对端设置」的上限才有定义。
-- **H2-S5 报文语义补全。** 响应方向（`:status`、中间响应）、CONNECT
-  （§8.5）、cookie 拼接（§8.2.3）、`:path` 与 `:authority` 的剩余语法。
-  现有 `theories/H2Msg.v` 只做请求方向。
-- **H2-S6 服务器推送。** PUSH_PROMISE（§6.6）与 §8.4。推送在走私分析里
-  是独立的一块：被推送的响应绕过了请求路径。
+- **H2-S4 SETTINGS 与 PING。已完成**，见 `theories/H2Settings.v`。§6.5 的
+  取值校验（ENABLE_PUSH 只能是 0 或 1、MAX_FRAME_SIZE 必须落在 16384 与
+  2^24-1 之间、INITIAL_WINDOW_SIZE 不得超过 2^31-1）、§6.5.3 的按序生效与
+  ACK、§6.7 的 PING 应答（`ping_does_not_loop`：应答本身永不被应答）、
+  §4.3.1 的「缩表确认后首个字段块必须以 Dynamic Table Size Update 开头」，
+  以及 §5.1 closed 与 §6.8 GOAWAY 之后的「最小处理后丢弃」——后者到这一阶段
+  才说得出来，因为它要同时动 HPACK 动态表（S0 已有）和连接流控窗口（S3）。
+  取值用 Z，理由同 S3：一元 nat 下 16,777,215 不是算得动的字面量。
+  `settings_never_stream_error` 是不依赖读法的那一条：SETTINGS 无论怎么失败
+  都是连接错误。这里顺带记一处 RFC 内部重叠：payload 长度不是 6 的倍数时，
+  §6.5 的帧布局规则说判 FRAME_SIZE_ERROR，同节的通则说「badly formed or
+  incomplete」判 PROTOCOL_ERROR，两条都是 MUST 且错误码不同。模型取专门规则，
+  并证明两种读法的接受集相同、只差错误码——这与 S2 撞到的 §5.1/§6.1 冲突不同，
+  后者会改变死的是一条流还是整个连接。
+- **H2-S5 报文语义补全。已完成**，见 `theories/H2Resp.v`
+  （`theories/H2Msg.v` 未改动：它是请求方向，翻译层依赖它，所以新材料叠在
+  它上面而不是改它）。§8.3.2 的响应方向（`:status` 是唯一的响应伪头，三位
+  数字，缺失或重复即畸形）、§8.3 的「请求伪头不得出现在响应里」、§8.1 的
+  中间响应（`interim_responses_unbounded`：阶段不计数，所以 1xx 没有上限）
+  与「终响应之后不带 END_STREAM 的 HEADERS 即畸形」、§8.1.1 的
+  「无内容的响应可以带非零 content-length」（1xx、204、304）、§8.5 的
+  CONNECT（必须省略 `:scheme` 与 `:path`，连接流上只许 DATA 与三种流管理帧）、
+  §8.3.1 的 OPTIONS `*` 例外、§8.2.3 的 cookie 拼接
+  （`join_delim_app`：分隔符只出现在字段之间，顺序就是字段顺序）。
+  §8.1 的「客户端不得因为 RST_STREAM 丢弃已收到的响应」要求模型记住已交付
+  的内容，所以这一层带一个小的事件折叠，`rst_no_error_keeps_response` 与
+  `rst_no_error_keeps_final` 是那条 MUST NOT，`rst_before_response_loses_it`
+  是它的边界：终响应之前的复位确实丢消息，模型不替它圆回来。
+- **H2-S6 服务器推送。已完成**，见 `theories/H2Push.v`。§6.6 的 PUSH_PROMISE
+  接收规则、§6.5.2 与之配套的 SETTINGS_ENABLE_PUSH（`enable_push_verdict`
+  依赖角色，所以放在这里而不是 S4：S4 是 §6.5 与角色无关的内核，这是客户端
+  额外的限制）、§8.4 与 §8.4.1 对被承诺请求的要求。
+  这一阶段结清了 §6.6 两处看起来像矛盾、实际上不是的读法：
+  （一）发送方一侧写 half-closed (remote)、接收方一侧写 half-closed
+  (local)，这是同一条流的两端，模型只留接收方那一个条件；
+  （二）「关联流既不是 open 也不是 half-closed (local) 就判连接错误」与
+  「已发出 RST_STREAM 的一方 MUST 处理此前就已生成的 PUSH_PROMISE」并存，
+  §5.1 把后者写得更具体（「即便 PUSH_PROMISE 收在一条 closed 流上，被承诺
+  的流也要进入 reserved (remote)」），所以专门规则优先，closed 是那一对状态
+  之外唯一不判错的状态——与 S3 里 §6.9 WINDOW_UPDATE 对 §5.1 closed 的 MAY
+  划界是同一个形状。
+  错误分级也有一条结论：帧的位置是连接层面的事（`push_verdict` 全是连接
+  错误），被承诺请求的内容是流层面的事
+  （`promised_request_never_connection_error`），所以一个被推送的 POST 只
+  花掉一条流，不会掀掉连接。
 - **H2-S7 发送方模型与 HPACK 编码器。** 与 HTTP/1.1 的
   `theories/H1Ser.v`、`theories/SenderRules.v` 对应。表里 25 条「生成侧」
   条目在这一阶段闭合；其中不少句子的接收那一半已经证明，按本表约定仍记在
@@ -101,7 +138,7 @@
 | 4 | 3.3 | MUST | 生成侧（H2-S7 发送方模型） | Likewise, the server MUST send a connection preface. |
 | 5 | 3.4 | MUST | 生成侧（H2-S7 发送方模型） | This sequence MUST be followed by a SETTINGS frame (), which MAY be empty. |
 | 6 | 3.4 | MUST | 生成侧（H2-S7 发送方模型） | The server connection preface consists of a potentially empty SETTINGS frame () that MUST be the first frame the server sends in the HTTP/2 connection. |
-| 7 | 3.4 | MUST | 待做（H2-S4） | The SETTINGS frames received from a peer as part of the connection preface MUST be acknowledged (see ) after sending the connection preface. |
+| 7 | 3.4 | MUST | 已形式化 | The SETTINGS frames received from a peer as part of the connection preface MUST be acknowledged (see ) after sending the connection preface. |
 | 8 | 3.4 | MUST | 已形式化 | Clients and servers MUST treat an invalid connection preface as a connection error of type PROTOCOL_ERROR. |
 | 9 | 3.4 | MAY | 生成侧（H2-S7 发送方模型） | A GOAWAY frame () MAY be omitted in this case, since an invalid preface indicates that the peer is not using HTTP/2. |
 | 10 | 4.1 | MUST NOT | 生成侧（H2-S7 发送方模型） | Values greater than 214 (16,384) MUST NOT be sent unless the receiver has set a larger value for SETTINGS_MAX_FRAME_SIZE. |
@@ -115,7 +152,7 @@
 | 18 | 4.3 | MUST | 已形式化 | A receiver MUST terminate the connection with a connection error of type COMPRESSION_ERROR if it does not decompress a field block. |
 | 19 | 4.3 | MUST | 已形式化 | A decoding error in a field block MUST be treated as a connection error of type COMPRESSION_ERROR. |
 | 20 | 4.3.1 | MUST | 生成侧（H2-S7 发送方模型） | Once an endpoint acknowledges a change to SETTINGS_HEADER_TABLE_SIZE that reduces the maximum below the current size of the dynamic table, its HPACK encoder MUST start the next field block with a Dynamic Table Size Update instruction that sets the dynamic table to a size that is less than or equal to the reduced maximum; see . |
-| 21 | 4.3.1 | MUST | 待做（H2-S4） | An endpoint MUST treat a field block that follows an acknowledgment of the reduction to the maximum dynamic table size as a connection error of type COMPRESSION_ERROR if it does not start with a conformant Dynamic Table Size Update instruction. |
+| 21 | 4.3.1 | MUST | 已形式化 | An endpoint MUST treat a field block that follows an acknowledgment of the reduction to the maximum dynamic table size as a connection error of type COMPRESSION_ERROR if it does not start with a conformant Dynamic Table Size Update instruction. |
 | 22 | 5.1 | MUST | 已形式化 | Receiving any frame other than HEADERS or PRIORITY on a stream in this state MUST be treated as a connection error of type PROTOCOL_ERROR. |
 | 23 | 5.1 | MUST | 已形式化 | If this stream is initiated by the server, as described in , then receiving a HEADERS frame MUST also be treated as a connection error of type PROTOCOL_ERROR. |
 | 24 | 5.1 | MUST NOT | 已形式化 | An endpoint MUST NOT send any type of frame other than HEADERS, RST_STREAM, or PRIORITY in this state. |
@@ -126,7 +163,7 @@
 | 29 | 5.1 | MUST | 已形式化 | If an endpoint receives additional frames, other than WINDOW_UPDATE, PRIORITY, or RST_STREAM, for a stream that is in this state, it MUST respond with a stream error of type STREAM_CLOSED. |
 | 30 | 5.1 | MUST NOT | 已形式化 | An endpoint MUST NOT send frames other than PRIORITY on a closed stream. |
 | 31 | 5.1 | MAY | 已形式化 | An endpoint MAY treat receipt of any other type of frame on a closed stream as a connection error of type STREAM_CLOSED, except as noted below. |
-| 32 | 5.1 | MUST | 待做（H2-S4） | An endpoint MUST minimally process and then discard any frames it receives in this state. |
+| 32 | 5.1 | MUST | 已形式化 | An endpoint MUST minimally process and then discard any frames it receives in this state. |
 | 33 | 5.1 | MAY | 有意近似（§5.1 closed 状态的第二个 MAY：以「对端已收到关闭信号」为条件，未建模） | Endpoints MAY use other signals to detect that a peer has received the frames that caused the stream to enter the "closed" state and treat receipt of any frame other than PRIORITY as a connection error of type PROTOCOL_ERROR. |
 | 34 | 5.1 | SHOULD NOT | 范围外：实现机制建议：不以定时器判断对端已收到关闭信号 | Endpoints SHOULD NOT use timers for this purpose. |
 | 35 | 5.1 | SHOULD | 已形式化 | In the absence of more specific rules, implementations SHOULD treat the receipt of a frame that is not expressly permitted in the description of a state as a connection error of type PROTOCOL_ERROR. |
@@ -183,51 +220,51 @@
 | 86 | 6.4 | MUST NOT | 生成侧（H2-S7 发送方模型） | RST_STREAM frames MUST NOT be sent for a stream in the "idle" state. |
 | 87 | 6.4 | MUST | 已形式化 | If a RST_STREAM frame identifying an idle stream is received, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
 | 88 | 6.4 | MUST | 已形式化 | A RST_STREAM frame with a length other than 4 octets MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
-| 89 | 6.5 | MUST | 待做（H2-S4） | A SETTINGS frame MUST be sent by both endpoints at the start of a connection and MAY be sent at any other time by either endpoint over the lifetime of the connection. |
-| 90 | 6.5 | MUST | 待做（H2-S4） | Implementations MUST support all of the settings defined by this specification. |
+| 89 | 6.5 | MUST | 生成侧（H2-S7 发送方模型） | A SETTINGS frame MUST be sent by both endpoints at the start of a connection and MAY be sent at any other time by either endpoint over the lifetime of the connection. |
+| 90 | 6.5 | MUST | 已形式化 | Implementations MUST support all of the settings defined by this specification. |
 | 91 | 6.5 | MUST | 已形式化 | When this bit is set, the frame payload of the SETTINGS frame MUST be empty. |
 | 92 | 6.5 | MUST | 已形式化 | Receipt of a SETTINGS frame with the ACK flag set and a length field value other than 0 MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
 | 93 | 6.5 | MUST | 已形式化 | The stream identifier for a SETTINGS frame MUST be zero (0x00). |
 | 94 | 6.5 | MUST | 已形式化 | If an endpoint receives a SETTINGS frame whose Stream Identifier field is anything other than 0x00, the endpoint MUST respond with a connection error of type PROTOCOL_ERROR. |
-| 95 | 6.5 | MUST | 待做（H2-S4） | A badly formed or incomplete SETTINGS frame MUST be treated as a connection error of type PROTOCOL_ERROR. |
+| 95 | 6.5 | MUST | 已形式化 | A badly formed or incomplete SETTINGS frame MUST be treated as a connection error of type PROTOCOL_ERROR. |
 | 96 | 6.5 | MUST | 已形式化 | A SETTINGS frame with a length other than a multiple of 6 octets MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
-| 97 | 6.5.2 | MUST NOT | 待做（H2-S6） | A server MUST NOT send a PUSH_PROMISE frame if it receives this parameter set to a value of 0; see . |
-| 98 | 6.5.2 | MUST | 待做（H2-S6） | A client that has both set this parameter to 0 and had it acknowledged MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
-| 99 | 6.5.2 | MUST | 待做（H2-S4） | Any value other than 0 or 1 MUST be treated as a connection error of type PROTOCOL_ERROR. |
-| 100 | 6.5.2 | MUST NOT | 待做（H2-S6） | A server MUST NOT explicitly set this value to 1. |
-| 101 | 6.5.2 | MAY | 待做（H2-S6） | A server MAY choose to omit this setting when it sends a SETTINGS frame, but if a server does include a value, it MUST be 0. |
-| 102 | 6.5.2 | MUST | 待做（H2-S6） | A client MUST treat receipt of a SETTINGS frame with SETTINGS_ENABLE_PUSH set to 1 as a connection error of type PROTOCOL_ERROR. |
-| 103 | 6.5.2 | SHOULD NOT | 待做（H2-S4） | A value of 0 for SETTINGS_MAX_CONCURRENT_STREAMS SHOULD NOT be treated as special by endpoints. |
+| 97 | 6.5.2 | MUST NOT | 生成侧（H2-S7 发送方模型） | A server MUST NOT send a PUSH_PROMISE frame if it receives this parameter set to a value of 0; see . |
+| 98 | 6.5.2 | MUST | 已形式化 | A client that has both set this parameter to 0 and had it acknowledged MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
+| 99 | 6.5.2 | MUST | 已形式化 | Any value other than 0 or 1 MUST be treated as a connection error of type PROTOCOL_ERROR. |
+| 100 | 6.5.2 | MUST NOT | 生成侧（H2-S7 发送方模型） | A server MUST NOT explicitly set this value to 1. |
+| 101 | 6.5.2 | MAY | 生成侧（H2-S7 发送方模型） | A server MAY choose to omit this setting when it sends a SETTINGS frame, but if a server does include a value, it MUST be 0. |
+| 102 | 6.5.2 | MUST | 已形式化 | A client MUST treat receipt of a SETTINGS frame with SETTINGS_ENABLE_PUSH set to 1 as a connection error of type PROTOCOL_ERROR. |
+| 103 | 6.5.2 | SHOULD NOT | 已形式化 | A value of 0 for SETTINGS_MAX_CONCURRENT_STREAMS SHOULD NOT be treated as special by endpoints. |
 | 104 | 6.5.2 | SHOULD | 范围外：部署策略：并发上限取零的时长 | Servers SHOULD only set a zero value for short durations; if a server does not wish to accept requests, closing the connection is more appropriate. |
 | 105 | 6.5.2 | MUST | 已形式化 | Values above the maximum flow-control window size of 231-1 MUST be treated as a connection error of type FLOW_CONTROL_ERROR. |
-| 106 | 6.5.2 | MUST | 待做（H2-S4） | The value advertised by an endpoint MUST be between this initial value and the maximum allowed frame size (224-1 or 16,777,215 octets), inclusive. |
-| 107 | 6.5.2 | MUST | 待做（H2-S4） | Values outside this range MUST be treated as a connection error of type PROTOCOL_ERROR. |
+| 106 | 6.5.2 | MUST | 已形式化 | The value advertised by an endpoint MUST be between this initial value and the maximum allowed frame size (224-1 or 16,777,215 octets), inclusive. |
+| 107 | 6.5.2 | MUST | 已形式化 | Values outside this range MUST be treated as a connection error of type PROTOCOL_ERROR. |
 | 108 | 6.5.2 | MAY | 实现上限（profile 上限字段） | For any given request, a lower limit than what is advertised MAY be enforced. |
-| 109 | 6.5.2 | MUST | 待做（H2-S4） | An endpoint that receives a SETTINGS frame with any unknown or unsupported identifier MUST ignore that setting. |
-| 110 | 6.5.3 | MUST | 待做（H2-S4） | In order to provide such synchronization timepoints, the recipient of a SETTINGS frame in which the ACK flag is not set MUST apply the updated settings as soon as possible upon receipt. |
-| 111 | 6.5.3 | MUST | 待做（H2-S4） | The values in the SETTINGS frame MUST be processed in the order they appear, with no other frame processing between values. |
-| 112 | 6.5.3 | MUST | 待做（H2-S4） | Unsupported settings MUST be ignored. |
-| 113 | 6.5.3 | MUST | 待做（H2-S4） | Once all values have been processed, the recipient MUST immediately emit a SETTINGS frame with the ACK flag set. |
+| 109 | 6.5.2 | MUST | 已形式化 | An endpoint that receives a SETTINGS frame with any unknown or unsupported identifier MUST ignore that setting. |
+| 110 | 6.5.3 | MUST | 已形式化 | In order to provide such synchronization timepoints, the recipient of a SETTINGS frame in which the ACK flag is not set MUST apply the updated settings as soon as possible upon receipt. |
+| 111 | 6.5.3 | MUST | 已形式化 | The values in the SETTINGS frame MUST be processed in the order they appear, with no other frame processing between values. |
+| 112 | 6.5.3 | MUST | 已形式化 | Unsupported settings MUST be ignored. |
+| 113 | 6.5.3 | MUST | 已形式化 | Once all values have been processed, the recipient MUST immediately emit a SETTINGS frame with the ACK flag set. |
 | 114 | 6.5.3 | MAY | 范围外：超时策略 | If the sender of a SETTINGS frame does not receive an acknowledgment within a reasonable amount of time, it MAY issue a connection error of type SETTINGS_TIMEOUT. |
-| 115 | 6.6 | MUST | 待做（H2-S6） | The promised stream identifier MUST be a valid choice for the next stream sent by the sender (see "new stream identifier" in ). |
+| 115 | 6.6 | MUST | 已形式化 | The promised stream identifier MUST be a valid choice for the next stream sent by the sender (see "new stream identifier" in ). |
 | 116 | 6.6 | MUST | 生成侧（H2-S7 发送方模型） | Padding octets MUST be set to zero when sending. |
-| 117 | 6.6 | MAY | 待做（H2-S6） | A receiver is not obligated to verify padding but MAY treat non-zero padding as a connection error of type PROTOCOL_ERROR. |
+| 117 | 6.6 | MAY | 已形式化 | A receiver is not obligated to verify padding but MAY treat non-zero padding as a connection error of type PROTOCOL_ERROR. |
 | 118 | 6.6 | MUST | 已形式化 | A PUSH_PROMISE frame without the END_HEADERS flag set MUST be followed by a CONTINUATION frame for the same stream. |
 | 119 | 6.6 | MUST | 已形式化 | A receiver MUST treat the receipt of any other type of frame or a frame on a different stream as a connection error of type PROTOCOL_ERROR. |
-| 120 | 6.6 | MUST | 待做（H2-S6） | PUSH_PROMISE frames MUST only be sent on a peer-initiated stream that is in either the "open" or "half-closed (remote)" state. |
+| 120 | 6.6 | MUST | 生成侧（H2-S7 发送方模型） | PUSH_PROMISE frames MUST only be sent on a peer-initiated stream that is in either the "open" or "half-closed (remote)" state. |
 | 121 | 6.6 | MUST | 已形式化 | If the Stream Identifier field specifies the value 0x00, a recipient MUST respond with a connection error of type PROTOCOL_ERROR. |
-| 122 | 6.6 | MUST NOT | 待做（H2-S6） | PUSH_PROMISE MUST NOT be sent if the SETTINGS_ENABLE_PUSH setting of the peer endpoint is set to 0. |
-| 123 | 6.6 | MUST | 待做（H2-S6） | An endpoint that has set this setting and has received acknowledgment MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
-| 124 | 6.6 | MUST NOT | 待做（H2-S6） | A sender MUST NOT send a PUSH_PROMISE on a stream unless that stream is either "open" or "half-closed (remote)"; the sender MUST ensure that the promised stream is a valid choice for a new stream identifier (that is, the promised stream MUST be in the "idle" state). |
-| 125 | 6.6 | MUST | 待做（H2-S6） | A receiver MUST treat the receipt of a PUSH_PROMISE on a stream that is neither "open" nor "half-closed (local)" as a connection error of type PROTOCOL_ERROR. |
-| 126 | 6.6 | MUST | 待做（H2-S6） | However, an endpoint that has sent RST_STREAM on the associated stream MUST handle PUSH_PROMISE frames that might have been created before the RST_STREAM frame is received and processed. |
-| 127 | 6.6 | MUST | 待做（H2-S6） | A receiver MUST treat the receipt of a PUSH_PROMISE that promises an illegal stream identifier as a connection error of type PROTOCOL_ERROR. |
+| 122 | 6.6 | MUST NOT | 生成侧（H2-S7 发送方模型） | PUSH_PROMISE MUST NOT be sent if the SETTINGS_ENABLE_PUSH setting of the peer endpoint is set to 0. |
+| 123 | 6.6 | MUST | 已形式化 | An endpoint that has set this setting and has received acknowledgment MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
+| 124 | 6.6 | MUST NOT | 生成侧（H2-S7 发送方模型） | A sender MUST NOT send a PUSH_PROMISE on a stream unless that stream is either "open" or "half-closed (remote)"; the sender MUST ensure that the promised stream is a valid choice for a new stream identifier (that is, the promised stream MUST be in the "idle" state). |
+| 125 | 6.6 | MUST | 已形式化 | A receiver MUST treat the receipt of a PUSH_PROMISE on a stream that is neither "open" nor "half-closed (local)" as a connection error of type PROTOCOL_ERROR. |
+| 126 | 6.6 | MUST | 已形式化 | However, an endpoint that has sent RST_STREAM on the associated stream MUST handle PUSH_PROMISE frames that might have been created before the RST_STREAM frame is received and processed. |
+| 127 | 6.6 | MUST | 已形式化 | A receiver MUST treat the receipt of a PUSH_PROMISE that promises an illegal stream identifier as a connection error of type PROTOCOL_ERROR. |
 | 128 | 6.6 | MUST | 已形式化 | If the length of the padding is the length of the frame payload or greater, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
 | 129 | 6.7 | MUST | 已形式化 | In addition to the frame header, PING frames MUST contain 8 octets of opaque data in the frame payload. |
-| 130 | 6.7 | MUST | 待做（H2-S4） | Receivers of a PING frame that does not include an ACK flag MUST send a PING frame with the ACK flag set in response, with an identical frame payload. |
+| 130 | 6.7 | MUST | 已形式化 | Receivers of a PING frame that does not include an ACK flag MUST send a PING frame with the ACK flag set in response, with an identical frame payload. |
 | 131 | 6.7 | SHOULD | 范围外：调度：PING 响应的优先级 | PING responses SHOULD be given higher priority than any other frame. |
-| 132 | 6.7 | MUST | 待做（H2-S4） | An endpoint MUST set this flag in PING responses. |
-| 133 | 6.7 | MUST NOT | 待做（H2-S4） | An endpoint MUST NOT respond to PING frames containing this flag. |
+| 132 | 6.7 | MUST | 已形式化 | An endpoint MUST set this flag in PING responses. |
+| 133 | 6.7 | MUST NOT | 已形式化 | An endpoint MUST NOT respond to PING frames containing this flag. |
 | 134 | 6.7 | MUST | 已形式化 | If a PING frame is received with a Stream Identifier field value other than 0x00, the recipient MUST respond with a connection error of type PROTOCOL_ERROR. |
 | 135 | 6.7 | MUST | 已形式化 | Receipt of a PING frame with a length field value other than 8 MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
 | 136 | 6.8 | MUST NOT | 已形式化 | Receivers of a GOAWAY frame MUST NOT open additional streams on the connection, although a new connection can be established for new streams. |
@@ -238,7 +275,7 @@
 | 141 | 6.8 | MUST NOT | 生成侧（H2-S7 发送方模型） | Endpoints MUST NOT increase the value they send in the last stream identifier, since the peers might already have retried unprocessed requests on another connection. |
 | 142 | 6.8 | SHOULD | 生成侧（H2-S7 发送方模型） | A server that is attempting to gracefully shut down a connection SHOULD send an initial GOAWAY frame with the last stream identifier set to 231-1 and a NO_ERROR code. |
 | 143 | 6.8 | MAY | 生成侧（H2-S7 发送方模型） | After allowing time for any in-flight stream creation (at least one round-trip time), the server MAY send another GOAWAY frame with an updated last stream identifier. |
-| 144 | 6.8 | MUST | 待做（H2-S4） | For instance, HEADERS, PUSH_PROMISE, and CONTINUATION frames MUST be minimally processed to ensure that the state maintained for field section compression is consistent (see ); similarly, DATA frames MUST be counted toward the connection flow-control window. |
+| 144 | 6.8 | MUST | 已形式化 | For instance, HEADERS, PUSH_PROMISE, and CONTINUATION frames MUST be minimally processed to ensure that the state maintained for field section compression is consistent (see ); similarly, DATA frames MUST be counted toward the connection flow-control window. |
 | 145 | 6.8 | MAY | 生成侧（H2-S7 发送方模型） | Endpoints MAY append opaque data to the frame payload of any GOAWAY frame. |
 | 146 | 6.8 | MUST | 范围外：运维与日志：调试数据的存储安全 | Logged or otherwise persistently stored debug data MUST have adequate safeguards to prevent unauthorized access. |
 | 147 | 6.9 | MUST | 已形式化 | Frames that are exempt from flow control MUST be accepted and processed, unless the receiver is unable to assign resources to handling the frame. |
@@ -265,19 +302,19 @@
 | 168 | 6.10 | MUST | 已形式化 | A recipient that observes violation of this rule MUST respond with a connection error of type PROTOCOL_ERROR. |
 | 169 | 7 | MUST NOT | 已形式化 | Unknown or unsupported error codes MUST NOT trigger any special behavior. |
 | 170 | 7 | MAY | 已形式化 | These MAY be treated by an implementation as being equivalent to INTERNAL_ERROR. |
-| 171 | 8.1 | MAY | 待做（H2-S5） | For a response only, a server MAY send any number of interim responses before the HEADERS frame containing a final response. |
+| 171 | 8.1 | MAY | 已形式化 | For a response only, a server MAY send any number of interim responses before the HEADERS frame containing a final response. |
 | 172 | 8.1 | MUST NOT | 已形式化 | Other frames (from any stream) MUST NOT occur between the HEADERS frame and any CONTINUATION frames that might follow. |
 | 173 | 8.1 | MUST NOT | 已形式化 | Trailers MUST NOT include pseudo-header fields. |
 | 174 | 8.1 | MUST | 已形式化 | An endpoint that receives pseudo-header fields in trailers MUST treat the request or response as malformed. |
-| 175 | 8.1 | MUST | 待做（H2-S5） | An endpoint that receives a HEADERS frame without the END_STREAM flag set after receiving the HEADERS frame that opens a request or after receiving a final (non-informational) status code MUST treat the corresponding request or response as malformed. |
+| 175 | 8.1 | MUST | 已形式化 | An endpoint that receives a HEADERS frame without the END_STREAM flag set after receiving the HEADERS frame that opens a request or after receiving a final (non-informational) status code MUST treat the corresponding request or response as malformed. |
 | 176 | 8.1 | MAY | 生成侧（H2-S7 发送方模型） | When this is true, a server MAY request that the client abort transmission of a request without error by sending a RST_STREAM with an error code of NO_ERROR after sending a complete response (i.e., a frame with the END_STREAM flag set). |
-| 177 | 8.1 | MUST NOT | 待做（H2-S5） | Clients MUST NOT discard responses as a result of receiving such a RST_STREAM, though clients can always discard responses at their discretion for other reasons. |
-| 178 | 8.1.1 | MAY | 待做（H2-S5） | A response that is defined to have no content, as described in , MAY have a non-zero content-length header field, even though no content is included in DATA frames. |
+| 177 | 8.1 | MUST NOT | 已形式化 | Clients MUST NOT discard responses as a result of receiving such a RST_STREAM, though clients can always discard responses at their discretion for other reasons. |
+| 178 | 8.1.1 | MAY | 已形式化 | A response that is defined to have no content, as described in , MAY have a non-zero content-length header field, even though no content is included in DATA frames. |
 | 179 | 8.1.1 | MUST NOT | 已形式化 | Intermediaries that process HTTP requests or responses (i.e., any intermediary not acting as a tunnel) MUST NOT forward a malformed request or response. |
 | 180 | 8.1.1 | MUST | 已形式化 | Malformed requests or responses that are detected MUST be treated as a stream error of type PROTOCOL_ERROR. |
-| 181 | 8.1.1 | MAY | 待做（H2-S5） | For malformed requests, a server MAY send an HTTP response prior to closing or resetting the stream. |
-| 182 | 8.1.1 | MUST NOT | 待做（H2-S5） | Clients MUST NOT accept a malformed response. |
-| 183 | 8.1.1 | MAY | 待做（H2-S5） | A server MAY generate a final response before receiving an entire request when the response does not depend on the remainder of the request being correct. |
+| 181 | 8.1.1 | MAY | 生成侧（H2-S7 发送方模型） | For malformed requests, a server MAY send an HTTP response prior to closing or resetting the stream. |
+| 182 | 8.1.1 | MUST NOT | 已形式化 | Clients MUST NOT accept a malformed response. |
+| 183 | 8.1.1 | MAY | 生成侧（H2-S7 发送方模型） | A server MAY generate a final response before receiving an entire request when the response does not depend on the remainder of the request being correct. |
 | 184 | 8.2 | MUST | 生成侧（H2-S7 发送方模型） | Field names MUST be converted to lowercase when constructing an HTTP/2 message. |
 | 185 | 8.2.1 | SHOULD | 已形式化 | HTTP/2 implementations SHOULD validate field names and values according to their definitions in Sections and of , respectively, and treat messages that contain prohibited characters as malformed. |
 | 186 | 8.2.1 | MUST | 已形式化 | Implementations MUST perform the following minimal validation of field names and values: |
@@ -287,15 +324,15 @@
 | 190 | 8.2.1 | MUST NOT | 已形式化 | A field value MUST NOT start or end with an ASCII whitespace character (ASCII SP or HTAB, 0x20 or 0x09). |
 | 191 | 8.2.1 | MUST | 已形式化 | A request or response that contains a field that violates any of these conditions MUST be treated as malformed. |
 | 192 | 8.2.1 | MUST NOT | 已形式化 | In particular, an intermediary that does not process fields when forwarding messages MUST NOT forward fields that contain any of the values that are listed as prohibited above. |
-| 193 | 8.2.1 | SHOULD | 待做（H2-S5） | When a request message violates one of these requirements, an implementation SHOULD generate a 400 (Bad Request) status code (see ), unless a more suitable status code is defined or the status code cannot be sent (e.g., because the error occurs in a trailer field). |
+| 193 | 8.2.1 | SHOULD | 生成侧（H2-S7 发送方模型） | When a request message violates one of these requirements, an implementation SHOULD generate a 400 (Bad Request) status code (see ), unless a more suitable status code is defined or the status code cannot be sent (e.g., because the error occurs in a trailer field). |
 | 194 | 8.2.2 | MUST NOT | 生成侧（H2-S7 发送方模型） | An endpoint MUST NOT generate an HTTP/2 message containing connection-specific header fields. |
 | 195 | 8.2.2 | MUST | 已形式化 | Any message containing connection-specific header fields MUST be treated as malformed. |
 | 196 | 8.2.2 | MAY | 已形式化 | The only exception to this is the TE header field, which MAY be present in an HTTP/2 request; when it is, it MUST NOT contain any value other than "trailers". |
 | 197 | 8.2.2 | MUST | 生成侧（H2-S7 发送方模型） | An intermediary transforming an HTTP/1.x message to HTTP/2 MUST remove connection-specific header fields as discussed in , or their messages will be treated by other HTTP/2 endpoints as malformed. |
 | 198 | 8.2.3 | MAY | 生成侧（H2-S7 发送方模型） | To allow for better compression efficiency, the Cookie header field MAY be split into separate header fields, each with one or more cookie-pairs. |
-| 199 | 8.2.3 | MUST | 待做（H2-S5） | If there are multiple Cookie header fields after decompression, these MUST be concatenated into a single octet string using the two-octet delimiter of 0x3b, 0x20 (the ASCII string "; ") before being passed into a non-HTTP/2 context, such as an HTTP/1.1 connection, or a generic HTTP server application. |
+| 199 | 8.2.3 | MUST | 已形式化 | If there are multiple Cookie header fields after decompression, these MUST be concatenated into a single octet string using the two-octet delimiter of 0x3b, 0x20 (the ASCII string "; ") before being passed into a non-HTTP/2 context, such as an HTTP/1.1 connection, or a generic HTTP server application. |
 | 200 | 8.3 | MUST NOT | 生成侧（H2-S7 发送方模型） | Endpoints MUST NOT generate pseudo-header fields other than those defined in this document. |
-| 201 | 8.3 | MUST NOT | 待做（H2-S5） | Pseudo-header fields defined for requests MUST NOT appear in responses; pseudo-header fields defined for responses MUST NOT appear in requests. |
+| 201 | 8.3 | MUST NOT | 已形式化 | Pseudo-header fields defined for requests MUST NOT appear in responses; pseudo-header fields defined for responses MUST NOT appear in requests. |
 | 202 | 8.3 | MUST | 已形式化 | Endpoints MUST treat a request or response that contains undefined or invalid pseudo-header fields as malformed. |
 | 203 | 8.3 | MUST | 已形式化 | All pseudo-header fields MUST appear in a field block before all regular field lines. |
 | 204 | 8.3 | MUST | 已形式化 | Any request or response that contains a pseudo-header field that appears in a field block after a regular field line MUST be treated as malformed. |
@@ -305,32 +342,32 @@
 | 208 | 8.3.1 | MUST | 生成侧（H2-S7 发送方模型） | Clients that generate HTTP/2 requests directly MUST use the ":authority" pseudo-header field to convey authority information, unless there is no authority information to convey (in which case it MUST NOT generate ":authority"). |
 | 209 | 8.3.1 | MUST NOT | 生成侧（H2-S7 发送方模型） | Clients MUST NOT generate a request with a Host header field that differs from the ":authority" pseudo-header field. |
 | 210 | 8.3.1 | SHOULD | 已形式化 | A server SHOULD treat a request as malformed if it contains a Host header field that identifies an entity that differs from the entity in the ":authority" pseudo-header field. |
-| 211 | 8.3.1 | MUST | 待做（H2-S5） | An origin server can apply any normalization method, whereas other servers MUST perform scheme-based normalization (see ) of the two fields. |
+| 211 | 8.3.1 | MUST | 有意近似（§8.3.1 的 scheme-based normalization（RFC 3986 §6.2.3）只建了方案名与路径非空两项；其余规范化属于路由比较，不改变报文边界） | An origin server can apply any normalization method, whereas other servers MUST perform scheme-based normalization (see ) of the two fields. |
 | 212 | 8.3.1 | MUST | 生成侧（H2-S7 发送方模型） | An intermediary that forwards a request over HTTP/2 MUST construct an ":authority" pseudo-header field using the authority information from the control data of the original request, unless the original request's target URI does not contain authority information (in which case it MUST NOT generate ":authority"). |
 | 213 | 8.3.1 | MUST | 已形式化 | An intermediary that needs to generate a Host header field (which might be necessary to construct an HTTP/1.1 request) MUST use the value from the ":authority" pseudo-header field as the value of the Host field, unless the intermediary also changes the request target. |
 | 214 | 8.3.1 | MAY | 待做（H2-S7） | An intermediary that forwards a request over HTTP/2 MAY retain any Host header field. |
 | 215 | 8.3.1 | MUST NOT | 有意近似（§6.2 伪头值按三档建模，MUST 只在最严一档强制） | Note that request targets for CONNECT or asterisk-form OPTIONS requests never include authority information; see Sections and of . ":authority" MUST NOT include the deprecated userinfo subcomponent for "http" or "https" schemed URIs. |
 | 216 | 8.3.1 | MUST NOT | 有意近似（§6.2 伪头值按三档建模，MUST 只在最严一档强制） | This pseudo-header field MUST NOT be empty for "http" or "https" URIs; "http" or "https" URIs that do not contain a path component MUST include a value of '/'. |
-| 217 | 8.3.1 | MUST | 待做（H2-S5） | The exceptions to this rule are: an OPTIONS request for an "http" or "https" URI that does not include a path component; these MUST include a ":path" pseudo-header field with a value of '*' (see ). |
-| 218 | 8.3.1 | MUST | 待做（H2-S5） | All HTTP/2 requests MUST include exactly one valid value for the ":method", ":scheme", and ":path" pseudo-header fields, unless they are CONNECT requests. |
-| 219 | 8.3.2 | MUST | 待做（H2-S5） | This pseudo-header field MUST be included in all responses, including interim responses; otherwise, the response is malformed. |
-| 220 | 8.4 | MUST | 待做（H2-S6） | Promised requests MUST be safe (see ) and cacheable (see ). |
-| 221 | 8.4 | MUST | 待做（H2-S6） | Clients that receive a promised request that is not cacheable, that is not known to be safe, or that indicates the presence of request content MUST reset the promised stream with a stream error of type PROTOCOL_ERROR. |
-| 222 | 8.4 | MUST NOT | 待做（H2-S6） | Pushed responses that are not cacheable MUST NOT be stored by any HTTP cache. |
+| 217 | 8.3.1 | MUST | 已形式化 | The exceptions to this rule are: an OPTIONS request for an "http" or "https" URI that does not include a path component; these MUST include a ":path" pseudo-header field with a value of '*' (see ). |
+| 218 | 8.3.1 | MUST | 已形式化 | All HTTP/2 requests MUST include exactly one valid value for the ":method", ":scheme", and ":path" pseudo-header fields, unless they are CONNECT requests. |
+| 219 | 8.3.2 | MUST | 已形式化 | This pseudo-header field MUST be included in all responses, including interim responses; otherwise, the response is malformed. |
+| 220 | 8.4 | MUST | 生成侧（H2-S7 发送方模型） | Promised requests MUST be safe (see ) and cacheable (see ). |
+| 221 | 8.4 | MUST | 已形式化 | Clients that receive a promised request that is not cacheable, that is not known to be safe, or that indicates the presence of request content MUST reset the promised stream with a stream error of type PROTOCOL_ERROR. |
+| 222 | 8.4 | MUST NOT | 有意近似（推送响应的缓存存储规则与 H1 相同（RFC 9111），由 theories/Cache.v 给出，未在 H2 层重述） | Pushed responses that are not cacheable MUST NOT be stored by any HTTP cache. |
 | 223 | 8.4 | MAY | 范围外：应用层接口 | They MAY be made available to the application separately. |
 | 224 | 8.4 | MUST | 范围外：权威性判定属于部署与 TLS 身份 | The server MUST include a value in the ":authority" pseudo-header field for which the server is authoritative (see ). |
 | 225 | 8.4 | MUST | 范围外：权威性判定属于部署与 TLS 身份 | A client MUST treat a PUSH_PROMISE for which the server is not authoritative as a stream error of type PROTOCOL_ERROR. |
-| 226 | 8.4 | MUST | 待做（H2-S6） | Thus, servers MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
-| 227 | 8.4.1 | MUST | 待做（H2-S6） | The header fields in PUSH_PROMISE and any subsequent CONTINUATION frames MUST be a valid and complete set of request header fields. |
-| 228 | 8.4.1 | MUST | 待做（H2-S6） | The server MUST include a method in the ":method" pseudo-header field that is safe and cacheable. |
-| 229 | 8.4.1 | MUST | 待做（H2-S6） | If a client receives a PUSH_PROMISE that does not include a complete and valid set of header fields or the ":method" pseudo-header field identifies a method that is not safe, it MUST respond on the promised stream with a stream error of type PROTOCOL_ERROR. |
-| 230 | 8.4.1 | SHOULD | 待做（H2-S6） | The server SHOULD send PUSH_PROMISE () frames prior to sending any frames that reference the promised responses. |
-| 231 | 8.4.1 | MUST NOT | 待做（H2-S6） | PUSH_PROMISE frames MUST NOT be sent by the client. |
-| 232 | 8.4.1 | MUST | 待做（H2-S6） | PUSH_PROMISE frames can be sent by the server on any client-initiated stream, but the stream MUST be in either the "open" or "half-closed (remote)" state with respect to the server. |
+| 226 | 8.4 | MUST | 已形式化 | Thus, servers MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
+| 227 | 8.4.1 | MUST | 已形式化 | The header fields in PUSH_PROMISE and any subsequent CONTINUATION frames MUST be a valid and complete set of request header fields. |
+| 228 | 8.4.1 | MUST | 生成侧（H2-S7 发送方模型） | The server MUST include a method in the ":method" pseudo-header field that is safe and cacheable. |
+| 229 | 8.4.1 | MUST | 已形式化 | If a client receives a PUSH_PROMISE that does not include a complete and valid set of header fields or the ":method" pseudo-header field identifies a method that is not safe, it MUST respond on the promised stream with a stream error of type PROTOCOL_ERROR. |
+| 230 | 8.4.1 | SHOULD | 生成侧（H2-S7 发送方模型） | The server SHOULD send PUSH_PROMISE () frames prior to sending any frames that reference the promised responses. |
+| 231 | 8.4.1 | MUST NOT | 生成侧（H2-S7 发送方模型） | PUSH_PROMISE frames MUST NOT be sent by the client. |
+| 232 | 8.4.1 | MUST | 生成侧（H2-S7 发送方模型） | PUSH_PROMISE frames can be sent by the server on any client-initiated stream, but the stream MUST be in either the "open" or "half-closed (remote)" state with respect to the server. |
 | 233 | 8.4.2 | SHOULD NOT | 范围外：客户端调度策略 | Once a client receives a PUSH_PROMISE frame and chooses to accept the pushed response, the client SHOULD NOT issue any requests for the promised response until after the promised stream has closed. |
 | 234 | 8.4.2 | MUST | 范围外：权威性判定属于部署与 TLS 身份 | Clients receiving a pushed response MUST validate that either the server is authoritative (see ) or the proxy that provided the pushed response is configured for the corresponding request. |
-| 235 | 8.5 | MUST | 待做（H2-S5） | The ":scheme" and ":path" pseudo-header fields MUST be omitted. |
-| 236 | 8.5 | MUST NOT | 待做（H2-S5） | Frame types other than DATA or stream management frames (RST_STREAM, WINDOW_UPDATE, and PRIORITY) MUST NOT be sent on a connected stream and MUST be treated as a stream error if received. |
+| 235 | 8.5 | MUST | 已形式化 | The ":scheme" and ":path" pseudo-header fields MUST be omitted. |
+| 236 | 8.5 | MUST NOT | 已形式化 | Frame types other than DATA or stream management frames (RST_STREAM, WINDOW_UPDATE, and PRIORITY) MUST NOT be sent on a connected stream and MUST be treated as a stream error if received. |
 | 237 | 8.5 | MUST | 范围外：传输层行为：TCP RST | Correspondingly, a proxy MUST send a TCP segment with the RST bit set if it detects an error with the stream or the HTTP/2 connection. |
 | 238 | 8.7 | MAY | 范围外：客户端重试策略 | Requests that have not been processed have not failed; clients MAY automatically retry them, even those with non-idempotent methods. |
 | 239 | 8.7 | MUST NOT | 生成侧（H2-S7 发送方模型） | A server MUST NOT indicate that a stream has not been processed unless it can guarantee that fact. |

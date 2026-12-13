@@ -100,15 +100,38 @@ h2_rows = {
     157: F, 158: GS(S7), 159: F,
     160: F, 161: F, 162: F,
     # --- end H2-S3 ---
+    # --- closed by H2-S4 (theories/H2Settings.v) ---
+    7: F, 21: F, 32: F,
+    89: GS(S7), 90: F, 95: F, 99: F, 103: F,
+    106: F, 107: F, 109: F,
+    110: F, 111: F, 112: F, 113: F,
+    130: F, 132: F, 133: F, 144: F,
+    # --- end H2-S4 ---
+    # --- closed by H2-S5 (theories/H2Resp.v) ---
+    171: F, 175: F, 177: F, 178: F, 182: F,
+    181: GS(S7), 183: GS(S7), 193: GS(S7),
+    199: F, 201: F,
+    211: A('§8.3.1 的 scheme-based normalization（RFC 3986 §6.2.3）只建了方案名'
+            '与路径非空两项；其余规范化属于路由比较，不改变报文边界'),
+    217: F, 218: F, 219: F, 235: F, 236: F,
+    # --- end H2-S5 ---
+    # --- closed by H2-S6 (theories/H2Push.v) ---
+    97: GS(S7), 98: F, 100: GS(S7), 101: GS(S7), 102: F,
+    115: F, 117: F, 120: GS(S7), 122: GS(S7), 123: F,
+    124: GS(S7), 125: F, 126: F, 127: F,
+    220: GS(S7), 221: F,
+    222: A('推送响应的缓存存储规则与 H1 相同（RFC 9111），由 theories/Cache.v '
+            '给出，未在 H2 层重述'),
+    226: F, 227: F, 228: GS(S7), 229: F, 230: GS(S7), 231: GS(S7),
+    232: GS(S7),
+    # --- end H2-S6 ---
     10: GS(S7), 11: F, 12: GS(S7), 13: GS(S7), 14: LIM, 17: F,
-    20: GS(S7), 21: T('H2-S4'),
+    20: GS(S7),  
     43: X('连接管理策略（读取时机），不改变报文边界'),
     60: F, 61: F, 62: F,
     66: F, 67: GS(S7), 68: F, 72: F,
     73: GS(S7), 74: F, 75: F, 76: F, 79: F,
     84: F, 85: F, 88: F,
-    97: T('H2-S6'), 98: T('H2-S6'), 100: T('H2-S6'), 101: T('H2-S6'),
-    102: T('H2-S6'),
     104: X('部署策略：并发上限取零的时长'), 108: LIM,
     114: X('超时策略'), 116: GS(S7),
     131: X('调度：PING 响应的优先级'),
@@ -189,14 +212,51 @@ PLAN = '''## 阶段计划
   另外 §6.9 的「WINDOW_UPDATE 落在 half-closed (remote) 或 closed 上
   MUST NOT 判错」给 S2 里 §5.1 closed 的那个 MAY 划了界，见
   `window_update_after_close_ok`。
-- **H2-S4 SETTINGS 与 PING。** §6.5 的取值校验、确认、生效顺序，
-  §4.3.1 的动态表尺寸确认与 HPACK 的接口，§6.7 的 PING。S4 之后帧层与
-  流控里那些「取决于对端设置」的上限才有定义。
-- **H2-S5 报文语义补全。** 响应方向（`:status`、中间响应）、CONNECT
-  （§8.5）、cookie 拼接（§8.2.3）、`:path` 与 `:authority` 的剩余语法。
-  现有 `theories/H2Msg.v` 只做请求方向。
-- **H2-S6 服务器推送。** PUSH_PROMISE（§6.6）与 §8.4。推送在走私分析里
-  是独立的一块：被推送的响应绕过了请求路径。
+- **H2-S4 SETTINGS 与 PING。已完成**，见 `theories/H2Settings.v`。§6.5 的
+  取值校验（ENABLE_PUSH 只能是 0 或 1、MAX_FRAME_SIZE 必须落在 16384 与
+  2^24-1 之间、INITIAL_WINDOW_SIZE 不得超过 2^31-1）、§6.5.3 的按序生效与
+  ACK、§6.7 的 PING 应答（`ping_does_not_loop`：应答本身永不被应答）、
+  §4.3.1 的「缩表确认后首个字段块必须以 Dynamic Table Size Update 开头」，
+  以及 §5.1 closed 与 §6.8 GOAWAY 之后的「最小处理后丢弃」——后者到这一阶段
+  才说得出来，因为它要同时动 HPACK 动态表（S0 已有）和连接流控窗口（S3）。
+  取值用 Z，理由同 S3：一元 nat 下 16,777,215 不是算得动的字面量。
+  `settings_never_stream_error` 是不依赖读法的那一条：SETTINGS 无论怎么失败
+  都是连接错误。这里顺带记一处 RFC 内部重叠：payload 长度不是 6 的倍数时，
+  §6.5 的帧布局规则说判 FRAME_SIZE_ERROR，同节的通则说「badly formed or
+  incomplete」判 PROTOCOL_ERROR，两条都是 MUST 且错误码不同。模型取专门规则，
+  并证明两种读法的接受集相同、只差错误码——这与 S2 撞到的 §5.1/§6.1 冲突不同，
+  后者会改变死的是一条流还是整个连接。
+- **H2-S5 报文语义补全。已完成**，见 `theories/H2Resp.v`
+  （`theories/H2Msg.v` 未改动：它是请求方向，翻译层依赖它，所以新材料叠在
+  它上面而不是改它）。§8.3.2 的响应方向（`:status` 是唯一的响应伪头，三位
+  数字，缺失或重复即畸形）、§8.3 的「请求伪头不得出现在响应里」、§8.1 的
+  中间响应（`interim_responses_unbounded`：阶段不计数，所以 1xx 没有上限）
+  与「终响应之后不带 END_STREAM 的 HEADERS 即畸形」、§8.1.1 的
+  「无内容的响应可以带非零 content-length」（1xx、204、304）、§8.5 的
+  CONNECT（必须省略 `:scheme` 与 `:path`，连接流上只许 DATA 与三种流管理帧）、
+  §8.3.1 的 OPTIONS `*` 例外、§8.2.3 的 cookie 拼接
+  （`join_delim_app`：分隔符只出现在字段之间，顺序就是字段顺序）。
+  §8.1 的「客户端不得因为 RST_STREAM 丢弃已收到的响应」要求模型记住已交付
+  的内容，所以这一层带一个小的事件折叠，`rst_no_error_keeps_response` 与
+  `rst_no_error_keeps_final` 是那条 MUST NOT，`rst_before_response_loses_it`
+  是它的边界：终响应之前的复位确实丢消息，模型不替它圆回来。
+- **H2-S6 服务器推送。已完成**，见 `theories/H2Push.v`。§6.6 的 PUSH_PROMISE
+  接收规则、§6.5.2 与之配套的 SETTINGS_ENABLE_PUSH（`enable_push_verdict`
+  依赖角色，所以放在这里而不是 S4：S4 是 §6.5 与角色无关的内核，这是客户端
+  额外的限制）、§8.4 与 §8.4.1 对被承诺请求的要求。
+  这一阶段结清了 §6.6 两处看起来像矛盾、实际上不是的读法：
+  （一）发送方一侧写 half-closed (remote)、接收方一侧写 half-closed
+  (local)，这是同一条流的两端，模型只留接收方那一个条件；
+  （二）「关联流既不是 open 也不是 half-closed (local) 就判连接错误」与
+  「已发出 RST_STREAM 的一方 MUST 处理此前就已生成的 PUSH_PROMISE」并存，
+  §5.1 把后者写得更具体（「即便 PUSH_PROMISE 收在一条 closed 流上，被承诺
+  的流也要进入 reserved (remote)」），所以专门规则优先，closed 是那一对状态
+  之外唯一不判错的状态——与 S3 里 §6.9 WINDOW_UPDATE 对 §5.1 closed 的 MAY
+  划界是同一个形状。
+  错误分级也有一条结论：帧的位置是连接层面的事（`push_verdict` 全是连接
+  错误），被承诺请求的内容是流层面的事
+  （`promised_request_never_connection_error`），所以一个被推送的 POST 只
+  花掉一条流，不会掀掉连接。
 - **H2-S7 发送方模型与 HPACK 编码器。** 与 HTTP/1.1 的
   `theories/H1Ser.v`、`theories/SenderRules.v` 对应。表里 25 条「生成侧」
   条目在这一阶段闭合；其中不少句子的接收那一半已经证明，按本表约定仍记在
@@ -208,9 +268,9 @@ STAGE_TITLES = {
     'H2-S1': '帧层全集：连接前导、全部帧类型的布局与长度校验、错误码（已完成）',
     'H2-S2': '流状态机、RST_STREAM、GOAWAY 与错误处理（已完成）',
     'H2-S3': '流控：窗口、WINDOW_UPDATE、初始窗口变更（已完成）',
-    'H2-S4': 'SETTINGS 与 PING：取值校验、确认、生效顺序',
-    'H2-S5': '报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接',
-    'H2-S6': '服务器推送：PUSH_PROMISE 与 §8.4',
+    'H2-S4': 'SETTINGS 与 PING：取值校验、确认、生效顺序（已完成）',
+    'H2-S5': '报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接（已完成）',
+    'H2-S6': '服务器推送：PUSH_PROMISE 与 §8.4（已完成）',
     'H2-S7': '发送方模型与 HPACK 编码器',
 }
 
