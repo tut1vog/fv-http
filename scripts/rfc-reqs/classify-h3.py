@@ -33,6 +33,9 @@ X_CLOSE = X('连接关闭与错误上报策略')
 X_OPS = X('资源限制与运维策略')
 X_SEC = X('压缩与机密性属于安全考虑')
 X_TP = X('QUIC 传输参数与资源配额')
+X_EXT = X('扩展协商属于部署与扩展文档')
+X_TUNNEL = X('CONNECT 隧道与 TCP 侧行为')
+X_INCR = X('增量处理策略')
 
 STAGES = ['H3-S1', 'H3-S2', 'H3-S3', 'H3-S4', 'H3-S5', 'H3-S6', 'H3-S7', 'H3-S8']
 STAGE_TITLES = {
@@ -104,8 +107,50 @@ qp_default = [
 h3_rows = {
     20: F,     # single request per stream -- H3Wire.h3_at_most_one_request
     22: F,     # invalid frame sequence -- H3Wire.h3_assemble (DATA first, frame after trailers)
+    21: F,     # one request per stream -- H3Msg.h3_one_request_per_stream, h3_nothing_after_final
+    23: GS(S8),
     24: F,     # PUSH_PROMISE on a push stream -- H3Frame.push_promise_on_push_stream_is_frame_unexpected
     25: GS(S8),
+    27: F,     # interim responses then one final -- H3Msg.h3_interim_chain_unbounded
+    28: GS(S8),
+    29: GS(S8),
+    30: GS(S8),
+    31: X_INCR,
+    32: X_CLOSE,
+    33: X_CLOSE,
+    34: X_CLOSE,
+    35: F,     # a reset does not discard a complete response -- H3Msg.h3_reset_keeps_complete_response
+    36: X_CLOSE,
+    49: F,     # nothing malformed is forwarded -- H3Msg.malformed_yields_no_message
+    50: F,     # malformed is a stream error -- H3Msg.h3_malformed_is_stream_error
+    51: GS(S8),
+    52: F,     # a client accepts no malformed response -- H3Msg.malformed_yields_no_message
+    62: F,     # undefined pseudo-header -- H3Msg.undefined_pseudo_is_malformed
+    63: F,     # :status in a request -- H3Msg.status_in_request_is_malformed
+    64: F,     # pseudo-header in trailers -- H3Msg.pseudo_in_trailers_is_malformed
+    65: F,     # undefined or invalid pseudo-header -- same, with pseudo_checks
+    66: F,     # pseudo-headers come first -- H3Msg.pseudo_after_regular_is_malformed
+    67: F,     # one after a regular field -- same
+    68: F,     # no userinfo in the authority -- H3Msg.userinfo_in_authority_is_malformed
+    69: A('翻译层：HTTP/1.1 侧的构造动作，模型只给出接收方的判定'),
+    70: GS(S8),
+    71: A('翻译层：HTTP/1.1 侧的构造动作，模型只给出接收方的判定'),
+    72: F,     # :path must not be empty -- H3Msg.empty_path_is_malformed
+    73: F,     # exactly one :method/:scheme/:path -- H3Msg.missing_pseudo_is_malformed, repeated_pseudo_is_malformed
+    74: F,     # a mandatory-authority scheme needs one -- H3Msg.authority_required_for_http
+    75: F,     # neither may be empty -- H3Msg.empty_authority_is_malformed
+    76: F,     # Host must match :authority -- H3Msg.host_must_match_authority
+    77: A('无强制 authority 的 scheme 下，模型无法判断请求目标里是否本来就没有 authority'),
+    78: F,     # :status in every response -- H3Msg.response_needs_status
+    79: F,     # CONNECT's shape -- H3Msg.h3_connect_rejects_scheme/path/needs_authority
+    80: X_EXT,
+    81: F,     # any other known frame on a CONNECT stream -- H3Msg.connect_allows_only_data
+    82: X_TUNNEL,
+    83: X_TUNNEL,
+    84: X_TUNNEL,
+    85: X_TUNNEL,
+    86: X_TUNNEL,
+    87: X_OPS,
     26: A('Transfer-Encoding 的禁止由 H2Msg.conn_specific 覆盖，未按 H3 错误码重述'),
     53: F,     # lowercase field names -- H2Msg.name_ok at VFull
     54: F,     # uppercase is malformed -- same
@@ -155,6 +200,8 @@ h3_rows = {
     197: F,    # GOAWAY off the control stream -- H3Frame.goaway_off_control_is_frame_unexpected
     203: F,    # reserved frame types have no meaning -- H3Wire.h3_assemble ignores unknown
     204: GS(S8),   # receipt is H3Frame.h2_reserved_is_frame_unexpected; the MUST NOT send half is S8
+    213: F,    # invalid field names -- H3Msg.invalid_field_rejected at VFull
+    214: F,    # a character not permitted in a field value -- same
     222: F,    # §10.8: the frame length matches the fields -- H3Frame.payload_ok
 }
 
