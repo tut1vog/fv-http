@@ -533,3 +533,20 @@ H3_FRAME_ERROR」，而同样的字节在尚未关闭的流上不是错误，只
 `truncation_is_the_only_end_dependence` 说明除此之外扫描结果与流是否关闭
 无关——这是 H3 这一侧「流结束」这个信号唯一能改变判定的地方，和 H1 的
 `Connection: close` 那类歧义不是一回事。
+
+H3-S2（`theories/H3Stream2.v`，名字带 2 是因为 `H2Stream` 已占了平铺的
+theory 名字空间）建流层：§6.1 的双向流归属、§6.2 对未知单向流类型的处理、
+§6.2.1 控制流的唯一性与首帧、§6.2.2 推送流与 push ID，加上 §5.2 对 GOAWAY
+标识符那一条接收方规则。
+
+这一层只有一个决策点：收到未知类型的单向流时，接收方「MUST either abort
+reading of the stream or discard incoming data」。两种读法都合规，所以它是
+profile 字段；而 §6.2 紧接着说未知流类型「MUST NOT be considered a
+connection error of any kind」，于是 `crun_profile_free` 可以证明这个选择
+改变不了任何连接级判定。换句话说，H3 的流层把自己的自由度封在了一个
+不可观测的地方——这和 H1 那边 chunked 与 Content-Length 并存时的自由度
+正好相反，后者直接决定报文边界。
+
+§6.1、§6.2 里关于 QUIC 传输参数的几条（至少允许三条单向流、每条至少
+1024 字节信用、至少 100 条请求流）划到范围外，归在「QUIC 传输参数与资源
+配额」：本开发信任 QUIC，而且这些条款既不改变接受集也不移动边界。

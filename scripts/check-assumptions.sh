@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq NgxReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -384,13 +384,36 @@ Print Assumptions client_rejects_wrong_goaway_id.
 Print Assumptions server_accepts_any_goaway_id.
 Print Assumptions frame_layer_errors_are_connection_errors.
 Print Assumptions scan_agrees_with_h3wire.
+Print Assumptions step_profile_free.
+Print Assumptions crun_profile_free.
+Print Assumptions unknown_stream_never_connection_error.
+Print Assumptions headerless_uni_tolerated.
+Print Assumptions client_rejects_server_bidi.
+Print Assumptions server_accepts_any_bidi.
+Print Assumptions client_bidi_is_not_server_bidi.
+Print Assumptions first_control_stream_recorded.
+Print Assumptions second_control_stream_is_creation_error.
+Print Assumptions settings_must_be_the_first_control_frame.
+Print Assumptions settings_first_accepted.
+Print Assumptions control_close_is_critical.
+Print Assumptions control_close_is_fatal.
+Print Assumptions server_rejects_client_push_stream.
+Print Assumptions client_accepts_push_stream.
+Print Assumptions duplicate_push_id_is_id_error.
+Print Assumptions fresh_push_id_recorded.
+Print Assumptions push_id_used_twice.
+Print Assumptions goaway_must_not_grow.
+Print Assumptions goaway_may_shrink.
+Print Assumptions first_goaway_always_recorded.
+Print Assumptions goaway_repeat_ok.
+Print Assumptions stream_layer_errors.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 372 ]; then
+if [ "$n" -ne 395 ]; then
   echo "$log" >&2
-  echo "error: expected 372 assumption-free theorems, got $n" >&2
+  echo "error: expected 395 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 372 main theorems closed under the global context"
+echo "ok: 395 main theorems closed under the global context"
