@@ -34,7 +34,7 @@ Definition stored_etag (st : stored) : option etag :=
   end.
 
 Definition stored_lm (c : cache_cfg) (st : stored) : option nat :=
-  date_field (k_year c) s_last_modified (s_resp st).
+  cache_date_field c s_last_modified (s_resp st).
 
 (** ** Choosing among stored responses (§4) *)
 
@@ -196,7 +196,7 @@ Definition update_targets (c : cache_cfg) (fs : list field) (sts : list stored) 
                                                            | Some e' => weak_cmp e e' | None => false end) sts))
       else filter (fun st => match stored_etag st with Some e' => strong_cmp e e' | None => false end) sts
   | None =>
-      match date_field (k_year c) s_last_modified fs with
+      match cache_date_field c s_last_modified fs with
       | Some t => opt_list (newest c (filter (fun st => match stored_lm c st with
                                                         | Some t' => t =? t' | None => false end) sts))
       | None =>
@@ -217,7 +217,7 @@ Proof.
   - destruct (weak e); intros H.
     + apply opt_list_newest_in, filter_In in H. tauto.
     + apply filter_In in H. tauto.
-  - destruct (date_field _ _ fs).
+  - destruct (cache_date_field c _ fs).
     + intros H. apply opt_list_newest_in, filter_In in H. tauto.
     + destruct sts as [|x [|y r]]; [intros []| |intros []].
       destruct (_ && _); [intros [<-|[]]; left; reflexivity|intros []].

@@ -3,7 +3,8 @@
     A cache's decisions as functions of the messages and of the cache's
     own choices ([cache_cfg]: shared or private, clock, disconnected,
     serving stale by an extension, the heuristic lifetime it picks,
-    Range support).
+    Range support, the qualified no-cache/private forms, case-insensitive
+    dates, must-understand).
 
     - [cc fs]: the Cache-Control directives of a message (§5.2), names
       case-insensitive, arguments in token or quoted-string form.
@@ -16,10 +17,12 @@
       if no explicit time is present and the status or public/private
       allows it (§4.2.1, §4.2.2).
     - [current_age]: §4.2.3, the Age field read as its first member.
-    - [may_store]: §3, §3.3, §3.5, §5.2.1.5, §5.2.2.5, §5.2.2.7.
+    - [may_store]: §3, §3.3, §3.5, §5.2.1.5, §5.2.2.3, §5.2.2.5, §5.2.2.7;
+      [stored_fields]: what a shared cache keeps under a qualified private.
     - [reuse]: §4, §4.1, §4.2.4, §5.2.1, §5.2.2: serve, validate, forward,
       or 504.
-    - [serve_fields]: the stored fields with one Age field (§4, §5.1).
+    - [serve_fields]: the stored fields with one Age field (§4, §5.1),
+      without the fields a qualified no-cache lists (§5.2.2.4).
     - [update_fields]: a 304 or HEAD response's fields replace stored
       ones of the same name (§3.2, §4.3.4).
     - [invalidates]: an unsafe method with a non-error status (§4.4). *)
@@ -48,10 +51,11 @@ Definition d_proxy_reval : bytes := bytes_of [112;114;111;120;121;45;114;101;118
 Definition d_max_stale : bytes := bytes_of [109;97;120;45;115;116;97;108;101].
 Definition d_min_fresh : bytes := bytes_of [109;105;110;45;102;114;101;115;104].
 Definition d_only_if_cached : bytes := bytes_of [111;110;108;121;45;105;102;45;99;97;99;104;101;100].
+Definition d_must_understand : bytes := bytes_of [109;117;115;116;45;117;110;100;101;114;115;116;97;110;100].
 
 Definition known_directives : list bytes :=
   [d_max_age; d_s_maxage; d_no_cache; d_no_store; d_private; d_public;
-   d_must_reval; d_proxy_reval; d_max_stale; d_min_fresh; d_only_if_cached].
+   d_must_reval; d_proxy_reval; d_max_stale; d_min_fresh; d_only_if_cached; d_must_understand].
 
 (** ** delta-seconds (§1.2.2): a value past 2^31 is 2^31. *)
 
@@ -107,18 +111,28 @@ Definition secs (a : option bytes) : nat :=
 
 Definition num (n : bytes) (ds : list directive) : option nat := option_map secs (first_arg n ds).
 
+(** The field names a qualified no-cache or private lists (§5.2.2.4,
+    §5.2.2.7): [no-cache="a, b"]; empty for the unqualified form. *)
+Definition arg_fields (n : bytes) (ds : list directive) : list bytes :=
+  match first_arg n ds with
+  | Some (Some u) => map lower (list_elems [u])
+  | _ => []
+  end.
+
 Record ccv := mkV {
   v_max_age : option nat; v_s_maxage : option nat;
   v_no_cache : bool; v_no_store : bool; v_private : bool; v_public : bool;
   v_must_reval : bool; v_proxy_reval : bool;
-  v_max_stale : option (option nat); v_min_fresh : option nat; v_only_if_cached : bool }.
+  v_max_stale : option (option nat); v_min_fresh : option nat; v_only_if_cached : bool;
+  v_no_cache_fields : list bytes; v_private_fields : list bytes; v_must_understand : bool }.
 
 Definition cc_view (ds : list directive) : ccv :=
   mkV (num d_max_age ds) (num d_s_maxage ds)
       (has d_no_cache ds) (has d_no_store ds) (has d_private ds) (has d_public ds)
       (has d_must_reval ds) (has d_proxy_reval ds)
       (option_map (option_map (fun u => secs (Some u))) (first_arg d_max_stale ds))
-      (num d_min_fresh ds) (has d_only_if_cached ds).
+      (num d_min_fresh ds) (has d_only_if_cached ds)
+      (arg_fields d_no_cache ds) (arg_fields d_private ds) (has d_must_understand ds).
 
 Lemma first_arg_skip n d ds : bytes_eqb (d_name d) n = false -> first_arg n (d :: ds) = first_arg n ds.
 Proof. intros H. unfold first_arg. simpl. rewrite H. reflexivity. Qed.
@@ -130,14 +144,79 @@ Theorem unknown_directive_ignored d ds :
 Proof.
   intros H. unfold known_directives in H. cbn [existsb] in H.
   repeat match type of H with (_ || _) = false => apply orb_false_iff in H; destruct H as [? H] end.
-  unfold cc_view, num, has. repeat rewrite first_arg_skip by assumption. reflexivity.
+  unfold cc_view, num, has, arg_fields. repeat rewrite first_arg_skip by assumption. reflexivity.
 Qed.
 
 (** ** Cache configuration and stored responses *)
 
+(** The cache's own choices.  Besides the ones above:
+    - [k_qualified]: whether the cache uses the qualified forms of
+      no-cache and private (§5.2.2.4 "MAY use the response ... if the
+      listed header fields are excluded", §5.2.2.7 "MAY store the remainder
+      of the response message without those header fields").  A cache that
+      does not treats them as the unqualified forms, which is also allowed.
+    - [k_date_ci]: whether dates are matched case-insensitively (§4.2
+      "a cache recipient SHOULD match the field value case-insensitively").
+    - [k_mu]: [Some ss] if the cache implements the must-understand
+      directive (§5.2.2.3), [ss] being the status codes whose caching
+      requirements it understands and implements; [None] if it does not,
+      in which case must-understand is an unknown directive. *)
 Record cache_cfg := mkCfg {
   k_shared : bool; k_clock : bool; k_disconnected : bool; k_serve_stale : bool;
-  k_year : nat; k_heur : nat; k_range : bool }.
+  k_year : nat; k_heur : nat; k_range : bool;
+  k_qualified : bool; k_date_ci : bool; k_mu : option (list nat) }.
+
+(** ** Dates matched case-insensitively (§4.2)
+
+    [canon_case] lowers a value, then gives each letter run the case the
+    HTTP-date grammar uses: an initial capital ("Sun", "Sunday", "Nov"),
+    and "GMT" in capitals.  The grammar has no other letters, so a value
+    is a valid date ignoring case exactly when its [canon_case] is. *)
+Definition is_letter (b : byte) : bool := let n := bnat b in ((65 <=? n) && (n <=? 90)) || ((97 <=? n) && (n <=? 122)).
+
+Definition upper_byte (b : byte) : byte :=
+  let n := bnat b in
+  if (97 <=? n) && (n <=? 122) then match Byte.of_nat (n - 32) with Some b' => b' | None => b end else b.
+
+Definition letter_next (u : bytes) : bool := match u with b :: _ => is_letter b | [] => false end.
+
+Fixpoint recase (prev : bool) (u : bytes) : bytes :=
+  match u with
+  | [] => []
+  | b :: r =>
+      if is_letter b then
+        if prev then b :: recase true r
+        else match r with
+             | m :: t :: r' =>
+                 if byte_eqb b x67 && byte_eqb m x6d && byte_eqb t x74 && negb (letter_next r')
+                 then x47 :: x4d :: x54 :: recase true r'
+                 else upper_byte b :: recase true r
+             | _ => upper_byte b :: recase true r
+             end
+      else b :: recase false r
+  end.
+
+Definition canon_case (u : bytes) : bytes := recase false (lower u).
+
+Definition cache_date (c : cache_cfg) (u : bytes) : option nat :=
+  http_date (k_year c) (if k_date_ci c then canon_case u else u).
+
+Definition cache_date_field (c : cache_cfg) (nm : bytes) (fs : list field) : option nat :=
+  match field_values nm fs with [v] => cache_date c v | _ => None end.
+
+(** §4.2: with [k_date_ci], two values that differ only in case give the
+    same date. *)
+Theorem date_case_insensitive c u u' :
+  k_date_ci c = true -> lower u = lower u' -> cache_date c u = cache_date c u'.
+Proof. intros H E. unfold cache_date, canon_case. rewrite H, E. reflexivity. Qed.
+
+(** Without it the cache reads dates as the grammar writes them. *)
+Theorem date_case_sensitive c nm fs :
+  k_date_ci c = false -> cache_date_field c nm fs = date_field (k_year c) nm fs.
+Proof.
+  intros H. unfold cache_date_field, date_field, cache_date. rewrite H.
+  destruct (field_values nm fs) as [|v [|]]; reflexivity.
+Qed.
 
 Record stored := mkSt {
   s_req_method : bytes; s_req : list field; s_status : nat; s_resp : list field;
@@ -148,10 +227,10 @@ Record stored := mkSt {
 Definition heur_status : list nat := [200; 203; 204; 206; 300; 301; 308; 404; 405; 410; 414; 501].
 
 Definition date_value (c : cache_cfg) (st : stored) : nat :=
-  match date_field (k_year c) s_date (s_resp st) with Some d => d | None => s_resp_time st end.
+  match cache_date_field c s_date (s_resp st) with Some d => d | None => s_resp_time st end.
 
 Definition expires_in (c : cache_cfg) (st : stored) : nat :=
-  match date_field (k_year c) s_expires (s_resp st) with
+  match cache_date_field c s_expires (s_resp st) with
   | Some e => e - date_value c st
   | None => 0
   end.
@@ -214,7 +293,7 @@ Theorem invalid_expires_expired c st now :
   (k_shared c = false \/ v_s_maxage (cc_view (cc (s_resp st))) = None) ->
   v_max_age (cc_view (cc (s_resp st))) = None ->
   field_values s_expires (s_resp st) <> [] ->
-  date_field (k_year c) s_expires (s_resp st) = None ->
+  cache_date_field c s_expires (s_resp st) = None ->
   fresh c now st = false.
 Proof.
   intros Hs Hm He Hd. unfold fresh, lifetime, explicit, expires_in.
@@ -237,13 +316,34 @@ Definition is_some {A} (o : option A) : bool := match o with Some _ => true | No
 
 Definition is_1xx_c (s : nat) : bool := (100 <=? s) && (s <? 200).
 
+(** must-understand (§5.2.2.3): active when the cache implements it and
+    the response carries it; then the response's no-store is ignored if
+    the cache understands the status code, and the response is not stored
+    otherwise. *)
+Definition mu_active (c : cache_cfg) (v : ccv) : bool :=
+  match k_mu c with Some _ => v_must_understand v | None => false end.
+
+Definition mu_status_ok (c : cache_cfg) (status : nat) : bool :=
+  match k_mu c with Some ss => existsb (Nat.eqb status) ss | None => false end.
+
+Definition resp_no_store (c : cache_cfg) (status : nat) (v : ccv) : bool :=
+  v_no_store v && negb (mu_active c v && mu_status_ok c status).
+
+(** A qualified form, used only by a cache that implements it. *)
+Definition qualified (c : cache_cfg) (ns : list bytes) : bool := k_qualified c && negb (is_nil_list ns).
+
+(** private keeps a shared cache from storing the response, unless it is
+    qualified: then only the listed fields are kept out ([stored_fields]). *)
+Definition private_blocks (c : cache_cfg) (v : ccv) : bool :=
+  k_shared c && v_private v && negb (qualified c (v_private_fields v)).
+
 Definition may_store (c : cache_cfg) (m : bytes) (status : nat) (q fs : list field) : bool :=
   let v := cc_view (cc fs) in
   let qv := cc_view (cc q) in
   get_or_head m && negb (is_1xx_c status)
   && (negb (status =? 206) || k_range c)
-  && negb (v_no_store v || v_no_store qv)
-  && negb (k_shared c && v_private v)
+  && negb (resp_no_store c status v || v_no_store qv || (mu_active c v && negb (mu_status_ok c status)))
+  && negb (private_blocks c v)
   && (negb (k_shared c) || is_nil_list (field_values s_authorization q)
       || v_must_reval v || v_public v || is_some (v_s_maxage v))
   && (v_public v || (negb (k_shared c) && v_private v)
@@ -255,21 +355,86 @@ Ltac store_unfold H := unfold may_store in H; repeat rewrite andb_true_iff in H.
 
 (** §5.2.1.5, §5.2.2.5 *)
 Theorem no_store_not_stored c m status q fs :
-  v_no_store (cc_view (cc fs)) = true \/ v_no_store (cc_view (cc q)) = true ->
+  resp_no_store c status (cc_view (cc fs)) = true \/ v_no_store (cc_view (cc q)) = true ->
   may_store c m status q fs = false.
 Proof.
   intros Hn. apply not_true_iff_false. intros H. store_unfold H.
-  destruct H as [[[[[[_ _] _] H] _] _] _]. apply negb_true_iff, orb_false_iff in H.
+  destruct H as [[[[[[_ _] _] H] _] _] _]. apply negb_true_iff, orb_false_iff in H as [H _].
+  apply orb_false_iff in H.
   destruct Hn as [Hn|Hn]; rewrite Hn in H; destruct H; discriminate.
 Qed.
 
-(** §5.2.2.7 *)
-Theorem private_not_shared c m status q fs :
-  k_shared c = true -> v_private (cc_view (cc fs)) = true -> may_store c m status q fs = false.
+(** A cache that does not implement must-understand, or a response
+    without it: the response's no-store applies as written. *)
+Theorem no_store_without_mu c status v :
+  mu_active c v = false -> resp_no_store c status v = v_no_store v.
+Proof. intros H. unfold resp_no_store. rewrite H. simpl. apply andb_true_r. Qed.
+
+(** §5.2.2.3: "the cache SHOULD ignore the no-store directive if it
+    understands and implements the status code's caching requirements". *)
+Theorem mu_ignores_no_store c status v :
+  mu_active c v = true -> mu_status_ok c status = true -> resp_no_store c status v = false.
+Proof. intros H1 H2. unfold resp_no_store. rewrite H1, H2. simpl. apply andb_false_r. Qed.
+
+(** §5.2.2.3: must-understand "limits caching of the response to a cache
+    that understands and conforms to the requirements for that response's
+    status code". *)
+Theorem mu_unknown_status_not_stored c m status q fs :
+  mu_active c (cc_view (cc fs)) = true -> mu_status_ok c status = false ->
+  may_store c m status q fs = false.
 Proof.
-  intros Hs Hp. apply not_true_iff_false. intros H. store_unfold H.
-  destruct H as [[[[[[_ _] _] _] H] _] _]. rewrite Hs, Hp in H. discriminate.
+  intros H1 H2. apply not_true_iff_false. intros H. store_unfold H.
+  destruct H as [[[[[[_ _] _] H] _] _] _]. rewrite H1, H2, orb_true_r in H. discriminate.
 Qed.
+
+(** §5.2.2.7: unqualified private, or a cache that does not use the
+    qualified form. *)
+Theorem private_not_shared c m status q fs :
+  k_shared c = true -> v_private (cc_view (cc fs)) = true ->
+  qualified c (v_private_fields (cc_view (cc fs))) = false ->
+  may_store c m status q fs = false.
+Proof.
+  intros Hs Hp Hq. apply not_true_iff_false. intros H. store_unfold H.
+  destruct H as [[[[[[_ _] _] _] H] _] _]. unfold private_blocks in H. rewrite Hs, Hp, Hq in H. discriminate.
+Qed.
+
+(** ** Stored and served fields without the listed ones *)
+
+Definition drop_named (ns : list bytes) (fs : list field) : list field :=
+  filter (fun f => negb (existsb (bytes_eqb (lower (fst f))) ns)) fs.
+
+Lemma field_values_drop_named n ns fs : In n ns -> field_values n (drop_named ns fs) = [].
+Proof.
+  intros Hn. induction fs as [|f fs IH]; [reflexivity|]. unfold drop_named in *. simpl.
+  destruct (existsb (bytes_eqb (lower (fst f))) ns) eqn:E; simpl; [exact IH|].
+  unfold field_values in *. simpl.
+  destruct (bytes_eqb (lower (fst f)) n) eqn:F; [|exact IH].
+  exfalso. apply bytes_eqb_eq in F. rewrite F in E.
+  assert (existsb (bytes_eqb n) ns = true).
+  { apply existsb_exists. exists n. split; [exact Hn|apply bytes_eqb_eq; reflexivity]. }
+  congruence.
+Qed.
+
+(** What a cache keeps of a response it stores: a shared cache using the
+    qualified private form leaves out the listed fields (§5.2.2.7). *)
+Definition stored_fields (c : cache_cfg) (fs : list field) : list field :=
+  let v := cc_view (cc fs) in
+  if k_shared c && qualified c (v_private_fields v) then drop_named (v_private_fields v) fs else fs.
+
+(** §5.2.2.7: "a shared cache MUST NOT store the listed header fields". *)
+Theorem private_fields_not_stored c fs n :
+  k_shared c = true -> qualified c (v_private_fields (cc_view (cc fs))) = true ->
+  In n (v_private_fields (cc_view (cc fs))) ->
+  field_values n (stored_fields c fs) = [].
+Proof.
+  intros Hs Hq Hn. unfold stored_fields. rewrite Hs, Hq. apply field_values_drop_named, Hn.
+Qed.
+
+(** ... "but MAY store the remainder of the response message": a
+    qualified private alone does not keep a shared cache from storing. *)
+Theorem private_qualified_no_block c v :
+  qualified c (v_private_fields v) = true -> private_blocks c v = false.
+Proof. intros H. unfold private_blocks. rewrite H. apply andb_false_r. Qed.
 
 (** §3.5 *)
 Theorem shared_authorization c m status q fs :
@@ -327,7 +492,7 @@ Definition needs_validation (c : cache_cfg) (now : nat) (q : list field) (st : s
   let qv := cc_view (cc q) in
   let age := current_age c now st in
   let life := lifetime c st in
-  negb (k_clock c) || v_no_cache v || v_no_cache qv
+  negb (k_clock c) || (v_no_cache v && negb (qualified c (v_no_cache_fields v))) || v_no_cache qv
   || match v_max_age qv with Some n => n <? age | None => false end
   || match v_min_fresh qv with Some n => life <? age + n | None => false end
   || ((life <=? age) &&
@@ -369,7 +534,9 @@ Qed.
 
 Lemma needs_validation_false c now q st :
   needs_validation c now q st = false ->
-  k_clock c = true /\ v_no_cache (cc_view (cc (s_resp st))) = false /\ v_no_cache (cc_view (cc q)) = false /\
+  k_clock c = true /\
+  v_no_cache (cc_view (cc (s_resp st))) && negb (qualified c (v_no_cache_fields (cc_view (cc (s_resp st))))) = false /\
+  v_no_cache (cc_view (cc q)) = false /\
   (lifetime c st <=? current_age c now st) &&
     (v_must_reval (cc_view (cc (s_resp st))) ||
      (k_shared c && (v_proxy_reval (cc_view (cc (s_resp st))) || is_some (v_s_maxage (cc_view (cc (s_resp st))))))
@@ -380,13 +547,18 @@ Proof.
   apply negb_false_iff in H1. tauto.
 Qed.
 
-(** §5.2.2.4: no-cache: never used without validation; §5.2.1.4 too. *)
+(** §5.2.2.4: no-cache (unqualified, or with a cache that does not use
+    the qualified form): never used without validation; §5.2.1.4 too. *)
 Theorem no_cache_validates c now m q st :
-  v_no_cache (cc_view (cc (s_resp st))) = true \/ v_no_cache (cc_view (cc q)) = true ->
+  (v_no_cache (cc_view (cc (s_resp st))) = true /\
+   qualified c (v_no_cache_fields (cc_view (cc (s_resp st)))) = false)
+  \/ v_no_cache (cc_view (cc q)) = true ->
   reuse c now m q st <> CServe.
 Proof.
   intros Hn Hr. apply reuse_serve in Hr as [_ [_ Hv]]. apply needs_validation_false in Hv.
-  destruct Hn; tauto || (destruct Hv as [_ [? [? _]]]; congruence).
+  destruct Hv as [_ [H1 [H2 _]]]. destruct Hn as [[A B]|A].
+  - rewrite A, B in H1. discriminate.
+  - congruence.
 Qed.
 
 (** §4.2: a cache without a clock revalidates on every use. *)
@@ -443,8 +615,14 @@ Qed.
 
 Definition not_named (n : bytes) (f : field) : bool := negb (bytes_eqb (lower (fst f)) n).
 
+(** A response served without validation leaves out the fields a
+    qualified no-cache lists, when the cache uses that form (§5.2.2.4). *)
+Definition nc_drop (c : cache_cfg) (st : stored) : list bytes :=
+  let ns := v_no_cache_fields (cc_view (cc (s_resp st))) in
+  if qualified c ns then ns else [].
+
 Definition serve_fields (c : cache_cfg) (now : nat) (st : stored) : list field :=
-  filter (not_named s_age) (s_resp st) ++ [(s_Age, dec (current_age c now st))].
+  filter (not_named s_age) (drop_named (nc_drop c st) (s_resp st)) ++ [(s_Age, dec (current_age c now st))].
 
 Lemma field_values_app n a b : field_values n (a ++ b) = field_values n a ++ field_values n b.
 Proof. unfold field_values. rewrite filter_app, map_app. reflexivity. Qed.
@@ -459,6 +637,34 @@ Qed.
 Theorem serve_one_age c now st :
   field_values s_age (serve_fields c now st) = [dec (current_age c now st)].
 Proof. unfold serve_fields. rewrite field_values_app, field_values_drop_same. reflexivity. Qed.
+
+Lemma field_values_filter_sub n P fs :
+  field_values n fs = [] -> field_values n (filter P fs) = [].
+Proof.
+  unfold field_values. intros H. induction fs as [|f fs IH]; [reflexivity|].
+  simpl in *. destruct (bytes_eqb (lower (fst f)) n) eqn:E; [discriminate|].
+  destruct (P f); simpl; rewrite ?E; apply IH, H.
+Qed.
+
+(** §5.2.2.4: with the qualified no-cache form, the response may be
+    served without validation ... *)
+Theorem no_cache_qualified_no_validation c v :
+  qualified c (v_no_cache_fields v) = true -> v_no_cache v && negb (qualified c (v_no_cache_fields v)) = false.
+Proof. intros H. rewrite H. apply andb_false_r. Qed.
+
+(** ... "if the listed header fields are excluded from the subsequent
+    response". *)
+Theorem no_cache_fields_not_served c now st n :
+  qualified c (v_no_cache_fields (cc_view (cc (s_resp st)))) = true ->
+  In n (v_no_cache_fields (cc_view (cc (s_resp st)))) -> n <> s_age ->
+  field_values n (serve_fields c now st) = [].
+Proof.
+  intros Hq Hn Ha. unfold serve_fields, nc_drop. rewrite Hq, field_values_app.
+  rewrite (field_values_filter_sub _ _ _ (field_values_drop_named _ _ _ Hn)).
+  unfold field_values. cbn [filter app fst].
+  destruct (bytes_eqb (lower s_Age) n) eqn:E; [|reflexivity].
+  exfalso. apply bytes_eqb_eq in E. apply Ha. rewrite <- E. reflexivity.
+Qed.
 
 (** ** Updating stored fields (§3.2) *)
 

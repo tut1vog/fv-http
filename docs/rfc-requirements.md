@@ -8,20 +8,20 @@
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 92 | 6 | 2 | 0 | 3 | 30 | 133 |
+| RFC 9112 | 94 | 6 | 0 | 0 | 3 | 30 | 133 |
 | RFC 9110 | 214 | 4 | 0 | 0 | 7 | 187 | 412 |
-| RFC 9111 | 78 | 0 | 4 | 0 | 0 | 15 | 97 |
-| 合计 | 384 | 10 | 6 | 0 | 10 | 232 | 642 |
+| RFC 9111 | 82 | 0 | 0 | 0 | 0 | 15 | 97 |
+| 合计 | 390 | 10 | 0 | 0 | 10 | 232 | 642 |
 
-范围内（不含范围外与实现上限）共 400 条，已形式化 394 条，约 98%。
+范围内（不含范围外与实现上限）共 400 条，已形式化 400 条，约 100%。
 
 ## 按阶段的待做条目
 
 | 阶段 | 条目数 |
 | --- | --- |
-| S1 | 1 |
+| S1 | 0 |
 | S2 | 0 |
-| S3 | 1 |
+| S3 | 0 |
 | S4 | 0 |
 | S4b | 0 |
 
@@ -94,7 +94,7 @@
 | 62 | 6.3 | MUST | 已形式化 | An intermediary that chooses to forward the message MUST first remove the received Content-Length field and process the Transfer-Encoding (as described below) prior to forwarding the message downstream. |
 | 63 | 6.3 | MUST | 已形式化 | If a Transfer-Encoding header field is present in a request and the chunked transfer coding is not the final encoding, the message body length cannot be determined reliably; the server MUST respond with the 400 (Bad Request) status code and then close the connection. |
 | 64 | 6.3 | MUST | 已形式化 | If a message is received without Transfer-Encoding and with an invalid Content-Length header field, then the message framing is invalid and the recipient MUST treat it as an unrecoverable error, unless the field value can be successfully parsed as a comma-separated list (), all values in the list are valid, and all values in the list are the same (in which case, the message is processed with that single value used as the Content-Length field value). |
-| 65 | 6.3 | MUST | 有意近似（S3 收紧） | If the unrecoverable error is in a request message, the server MUST respond with a 400 (Bad Request) status code and then close the connection. |
+| 65 | 6.3 | MUST | 已形式化 | If the unrecoverable error is in a request message, the server MUST respond with a 400 (Bad Request) status code and then close the connection. |
 | 66 | 6.3 | MUST | 已形式化 | If it is in a response message received by a proxy, the proxy MUST close the connection to the server, discard the received response, and send a 502 (Bad Gateway) response to the client. |
 | 67 | 6.3 | MUST | 已形式化 | If it is in a response message received by a user agent, the user agent MUST close the connection to the server and discard the received response. |
 | 68 | 6.3 | MUST | 已形式化 | If the sender closes the connection or the recipient times out before the indicated number of octets are received, the recipient MUST consider the message to be incomplete and close the connection. |
@@ -113,7 +113,7 @@
 | 81 | 7.1.2 | MAY | 已形式化 | A recipient that removes the chunked coding from a message MAY selectively retain or discard the received trailer fields. |
 | 82 | 7.1.2 | MUST | 已形式化 | A recipient that retains a received trailer field MUST either store/forward the trailer field separately from the received header fields or merge the received trailer field into the header section. |
 | 83 | 7.1.2 | MUST NOT | 已形式化 | A recipient MUST NOT merge a received trailer field into the header section unless its corresponding header field definition explicitly permits and instructs how the trailer field value can be safely merged. |
-| 84 | 7.2 | SHOULD | 有意近似（S1 收紧） | The presence of parameters with any of these compression codings SHOULD be treated as an error. |
+| 84 | 7.2 | SHOULD | 已形式化 | The presence of parameters with any of these compression codings SHOULD be treated as an error. |
 | 85 | 7.3 | MUST | 范围外：注册表与编辑性条款 | Registrations MUST include the following fields: |
 | 86 | 7.3 | MUST NOT | 范围外：注册表与编辑性条款 | Names of transfer codings MUST NOT overlap with names of content codings () unless the encoding transformation is identical, as is the case for the compression codings defined in . |
 | 87 | 7.3 | SHOULD NOT | 范围外：注册表与编辑性条款 | Future registrations of transfer codings SHOULD NOT define parameters called "q" (case-insensitively) in order to avoid ambiguities. |
@@ -615,7 +615,7 @@
 | 28 | 4.1 | MUST NOT | 已形式化 | When a cache receives a request that can be satisfied by a stored response and that stored response contains a Vary header field (), the cache MUST NOT use that stored response without revalidation unless all the presented request header fields nominated by that Vary field value match those fields in the original request (i.e., the request that caused the cached response to be stored). |
 | 29 | 4.1 | MAY | 范围外：偏好排序的实现选择 | When a nominated request header field has a known mechanism for ranking preference (e.g., qvalues on Accept and similar request header fields), that mechanism MAY be used to choose a preferred response. |
 | 30 | 4.1 | SHOULD | 已形式化 | When a cache has multiple stored responses for a target URI and one or more omits the Vary header field, the cache SHOULD choose the most recent (see ) stored response with a valid Vary field value. |
-| 31 | 4.2 | SHOULD | 有意近似（S4b-3 收紧） | Although all date formats are specified to be case-sensitive, a cache recipient SHOULD match the field value case-insensitively. |
+| 31 | 4.2 | SHOULD | 已形式化 | Although all date formats are specified to be case-sensitive, a cache recipient SHOULD match the field value case-insensitively. |
 | 32 | 4.2 | MUST | 已形式化 | If a cache recipient's internal implementation of time has less resolution than the value of an HTTP-date, the recipient MUST internally represent a parsed Expires date as the nearest time equal to or earlier than the received value. |
 | 33 | 4.2 | MUST NOT | 已形式化 | A cache recipient MUST NOT allow local time zones to influence the calculation or comparison of an age or expiration time. |
 | 34 | 4.2 | SHOULD | 已形式化 | A cache recipient SHOULD consider a date with a zone abbreviation other than "GMT" to be invalid for calculating expiration. |
@@ -660,16 +660,16 @@
 | 73 | 5.2.2.2 | MUST NOT | 已形式化 | In all circumstances, a cache MUST NOT ignore the must-revalidate directive; in particular, if a cache is disconnected, the cache MUST generate an error response rather than reuse the stale response. |
 | 74 | 5.2.2.2 | SHOULD | 已形式化 | The generated status code SHOULD be 504 (Gateway Timeout) unless another error status code is more applicable. |
 | 75 | 5.2.2.3 | SHOULD | 已形式化 | A response that contains the must-understand directive SHOULD also contain the no-store directive. |
-| 76 | 5.2.2.3 | SHOULD | 有意近似（S4b-3b 收紧） | When a cache that implements the must-understand directive receives a response that includes it, the cache SHOULD ignore the no-store directive if it understands and implements the status code's caching requirements. |
+| 76 | 5.2.2.3 | SHOULD | 已形式化 | When a cache that implements the must-understand directive receives a response that includes it, the cache SHOULD ignore the no-store directive if it understands and implements the status code's caching requirements. |
 | 77 | 5.2.2.4 | MUST NOT | 已形式化 | The no-cache response directive, in its unqualified form (without an argument), indicates that the response MUST NOT be used to satisfy any other request without forwarding it for validation and receiving a successful response; see . |
-| 78 | 5.2.2.4 | MAY | 有意近似（S4b-3 收紧） | The qualified form of the no-cache response directive, with an argument that lists one or more field names, indicates that a cache MAY use the response to satisfy a subsequent request, subject to any other restrictions on caching, if the listed header fields are excluded from the subsequent response or the subsequent response has been successfully revalidated with the origin server (updating or removing those fields). |
+| 78 | 5.2.2.4 | MAY | 已形式化 | The qualified form of the no-cache response directive, with an argument that lists one or more field names, indicates that a cache MAY use the response to satisfy a subsequent request, subject to any other restrictions on caching, if the listed header fields are excluded from the subsequent response or the subsequent response has been successfully revalidated with the origin server (updating or removing those fields). |
 | 79 | 5.2.2.4 | SHOULD NOT | 已形式化 | A sender SHOULD NOT generate the token form (even if quoting appears not to be needed for single-entry lists). |
 | 80 | 5.2.2.5 | MUST NOT | 已形式化 | The no-store response directive indicates that a cache MUST NOT store any part of either the immediate request or the response and MUST NOT use the response to satisfy any other request. |
 | 81 | 5.2.2.5 | MUST NOT | 范围外：存储介质 | This directive applies to both private and shared caches. "MUST NOT store" in this context means that the cache MUST NOT intentionally store the information in non-volatile storage and MUST make a best-effort attempt to remove the information from volatile storage as promptly as possible after forwarding it. |
 | 82 | 5.2.2.6 | MUST NOT | 范围外：内容变换 | The no-transform response directive indicates that an intermediary (regardless of whether it implements a cache) MUST NOT transform the content, as defined in . |
 | 83 | 5.2.2.7 | MUST NOT | 已形式化 | The unqualified private response directive indicates that a shared cache MUST NOT store the response (i.e., the response is intended for a single user). |
 | 84 | 5.2.2.7 | MAY | 已形式化 | It also indicates that a private cache MAY store the response, subject to the constraints defined in , even if the response would not otherwise be heuristically cacheable by a private cache. |
-| 85 | 5.2.2.7 | MUST NOT | 有意近似（S4b-3 收紧） | If a qualified private response directive is present, with an argument that lists one or more field names, then only the listed header fields are limited to a single user: a shared cache MUST NOT store the listed header fields if they are present in the original response but MAY store the remainder of the response message without those header fields, subject the constraints defined in . |
+| 85 | 5.2.2.7 | MUST NOT | 已形式化 | If a qualified private response directive is present, with an argument that lists one or more field names, then only the listed header fields are limited to a single user: a shared cache MUST NOT store the listed header fields if they are present in the original response but MAY store the remainder of the response message without those header fields, subject the constraints defined in . |
 | 86 | 5.2.2.7 | SHOULD NOT | 已形式化 | A sender SHOULD NOT generate the token form (even if quoting appears not to be needed for single-entry lists). |
 | 87 | 5.2.2.8 | MUST NOT | 已形式化 | The proxy-revalidate response directive indicates that once the response has become stale, a shared cache MUST NOT reuse that response to satisfy another request until it has been successfully validated by the origin, as defined by . |
 | 88 | 5.2.2.9 | MAY | 已形式化 | The public response directive indicates that a cache MAY store the response even if it would otherwise be prohibited, subject to the constraints defined in . |

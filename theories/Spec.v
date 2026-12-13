@@ -88,20 +88,25 @@ Record Profile := mkProfile {
         never takes this choice ([lenient_req]); "A proxy MUST remove any
         such whitespace from a response message before forwarding", so a
         response parser may read [Name : v] as [Name: v]. *)
+  comp_params : bool;
+    (** RFC 9112 §7.2: "The presence of parameters with any of these
+        compression codings [compress, x-compress, deflate, gzip, x-gzip]
+        SHOULD be treated as an error."  Accepting "gzip;a=b" as gzip is
+        the other choice. *)
 }.
 
 Definition strict : Profile :=
   mkProfile false false false false false false false false false false false false
-            false false false false false false false false false false false.
+            false false false false false false false false false false false false.
 Definition lenient : Profile :=
   mkProfile true true true true true true true true true true true true
-            true true true true true true true true true true true.
+            true true true true true true true true true true true true.
 
 (** The most lenient request parser: everything but whitespace before a
     field colon, which RFC 9112 §5.1 requires a server to reject. *)
 Definition lenient_req : Profile :=
   mkProfile true true true true true true true true true true true true
-            true true true true true true true true true true false.
+            true true true true true true true true true true false true.
 
 (** Whitespace before the colon is never accepted in a start-line
     position (there are no fields there). *)
@@ -167,7 +172,8 @@ Definition profile_le (p q : Profile) : Prop :=
   (ctl_trailer p = true -> ctl_trailer q = true) /\
   (userinfo_ok p = true -> userinfo_ok q = true) /\
   (chunked_params p = true -> chunked_params q = true) /\
-  (ws_colon p = true -> ws_colon q = true).
+  (ws_colon p = true -> ws_colon q = true) /\
+  (comp_params p = true -> comp_params q = true).
 
 (** ** Messages *)
 Definition field := (bytes * bytes)%type.
@@ -392,6 +398,15 @@ Definition host_ok (minor : nat) (fs : list field) : bool :=
 (** Whether a transfer-coding element carries parameters. *)
 Definition has_semi (u : bytes) : bool := existsb (fun b => byte_eqb b x3b) u.
 
+(** The compression codings of RFC 9112 §7.2 (compress, x-compress,
+    deflate, gzip, x-gzip), and whether a list of transfer-coding elements
+    gives one of them parameters. *)
+Definition comp_codings : list bytes :=
+  [[x63;x6f;x6d;x70;x72;x65;x73;x73]; [x78;x2d;x63;x6f;x6d;x70;x72;x65;x73;x73];
+   [x64;x65;x66;x6c;x61;x74;x65]; [x67;x7a;x69;x70]; [x78;x2d;x67;x7a;x69;x70]].
+Definition comp_param (el : bytes) : bool :=
+  has_semi el && existsb (bytes_eqb (coding_name el)) comp_codings.
+
 Inductive Body (p : Profile) (minor : nat) (fs : list field) :
   bytes -> bytes -> list field -> bytes -> bool -> Prop :=
 | B_chunked x body tr x' :
@@ -405,6 +420,8 @@ Inductive Body (p : Profile) (minor : nat) (fs : list field) :
      other_codings p = true) ->
     (has_semi (last (list_elems (field_values s_transfer_encoding fs)) []) = true ->
      chunked_params p = true) ->
+    (existsb comp_param (list_elems (field_values s_transfer_encoding fs)) = true ->
+     comp_params p = true) ->
     Chunked p x body tr x' ->
     Body p minor fs x body tr x'
       (negb (is_nil_list (field_values s_content_length fs)) || (minor =? 0))
@@ -435,6 +452,8 @@ Inductive Framing (p : Profile) (minor : nat) (fs : list field) : bool -> Prop :
      other_codings p = true) ->
     (has_semi (last (list_elems (field_values s_transfer_encoding fs)) []) = true ->
      chunked_params p = true) ->
+    (existsb comp_param (list_elems (field_values s_transfer_encoding fs)) = true ->
+     comp_params p = true) ->
     Framing p minor fs (negb (is_nil_list (field_values s_content_length fs)) || (minor =? 0))
 | FR_length n :
     field_values s_transfer_encoding fs = [] ->
@@ -565,6 +584,39 @@ Definition UnimplementedMethod (x : bytes) : Prop :=
   exists c x1 m t v, pline lenient_req PStart x = LOk c x1 /\ ReqLine lenient_req c (m, t, v) /\
     bytes_eqb m s_GET_m = false /\ bytes_eqb m s_HEAD_m = false.
 
+(** Requests that RFC 9112 requires a server to answer with exactly 400.
+    The request up to the failing check is strictly valid, so the failure
+    named is the one the server answers.
+    - §3.2: "A server MUST respond with a 400 (Bad Request) status code to
+      any HTTP/1.1 request message that lacks a Host header field and to
+      any request message that contains more than one Host header field
+      line or a Host header field with an invalid field value."
+    - §6.3: "If a Transfer-Encoding header field is present in a request
+      and the chunked transfer coding is not the final encoding ... the
+      server MUST respond with the 400 (Bad Request) status code".
+    - §6.3: "If a message is received without Transfer-Encoding and with an
+      invalid Content-Length header field, then the message framing is
+      invalid and the recipient MUST treat it as an unrecoverable error,
+      unless the field value can be successfully parsed as a
+      comma-separated list, all values in the list are valid, and all
+      values in the list are the same", and "If the unrecoverable error is
+      in a request message, the server MUST respond with a 400". *)
+Definition TeNotFinal (fs : list field) : Prop :=
+  field_values s_transfer_encoding fs <> [] /\
+  last (map coding_name (list_elems (field_values s_transfer_encoding fs))) [] <> s_chunked.
+
+Definition InvalidCL (fs : list field) : Prop :=
+  field_values s_transfer_encoding fs = [] /\
+  field_values s_content_length fs <> [] /\
+  ~ (exists n, cl_elems (field_values s_content_length fs) <> [] /\
+       Forall (matches content_length) (cl_elems (field_values s_content_length fs)) /\
+       Forall (fun e => decimal_value e = n) (cl_elems (field_values s_content_length fs))).
+
+Definition Must400 (x : bytes) : Prop :=
+  exists m t minor fs x1, Head strict x (m, t, (1, minor)) fs x1 /\
+    target_ok strict m t = true /\
+    (host_ok minor fs = false \/ (host_ok minor fs = true /\ (TeNotFinal fs \/ InvalidCL fs))).
+
 (** ** The RFC-level relation
 
     Rejections allowed whatever the input: a server's own limits on the
@@ -581,7 +633,8 @@ Definition Allowed (x : bytes) (o : outcome) : Prop :=
   | OAccept r rest close => Req lenient_req x r rest close
   | OReject status =>
       (400 <= status <= 599 /\
-       ~ exists y r rest close, Req strict (x ++ y) r rest close)
+       ~ (exists y r rest close, Req strict (x ++ y) r rest close) /\
+       (Must400 x -> status = 400))
       \/ (status = 411 /\ LengthRequired x)
       \/ (status = 301 /\ BadRequestLine x)
       \/ (status = 400 /\ EmptyHost x)
