@@ -1,4 +1,4 @@
-# 规约验证报告（第一轮：S1 请求方向、S2 响应方向、S3 连接管理）
+# 规约验证报告（第一轮：S1–S3；第二轮：真实 server 对照、S4、缓存）
 
 目标是检查 Rocq 规约有没有如实说出 RFC 的意思，而不是找实现的 bug。用了五种互相独立的方法，工具和原始结果在 `validation/`（说明见 `validation/README.md`）。本轮的生成测试、评审和 Lean 对照基于 main `e233665`；ABNF 比对和 RFC 示例在 `b92aa8a`（S4、缓存合并之后）上重跑过，结果相同。
 
@@ -76,7 +76,91 @@ S4 审计里的定义错误由 #53 修复：Via 写收到时的版本（`via_val
 | Lean 接受、lenient 拒绝 | 7 | authority-form、asterisk-form 配了 CONNECT/OPTIONS 以外的方法 | 实现偏差：Lean 不把形式和方法绑定（RFC 9112 §3.2：形式取决于方法） |
 | 边界不同 | 0 | | |
 
-## 没做完的
+## 第一轮没做完的（第二轮已处理）
 
-- HTTP Garden 的归档（`~/fv-workspace/garden-archive`）在设备上，这一轮没能接上设备，留到下一轮。M2 已有的 Garden 差分结果见 `docs/differential.md`。
-- S4（发送方、中间方）和缓存部分已在 #43–#47 合并，这一轮只做了需求表审计（且审计早于 #43–#47）。下一轮把 Conditional、Range、Cache、Origin、Sender 等加进 `GrammarDump.v`、`gen.py`、评审与审计范围。
+- HTTP Garden 归档：第二轮已接上，见下文。
+- S4 与缓存：第二轮做了字段解析器差分、独立评审和第二次需求表审计，见下文。
+
+# 第二轮：真实 web server 实测对照、字段解析器、S4 与缓存
+
+基于 main `b9fd2fc`（#56 之后；之后 main 只合并了 H2 的 #57、#58，没有改动 H1 规约）。
+
+## 结论摘要（第二轮）
+
+- **拿 5 个真实 server 的实测结果对照，没有发现规约本身的错误。** HTTP Garden 归档里有 80 个手写载荷和 27 个最小化的模糊测试发现，在 nginx、Go net/http、Node.js、hyper、gunicorn 上实测过（版本见 `validation/garden/data/versions.json`）。把同样的字节交给当前规约（strict、lenient 和 4096 个分帧 profile），535 个 (载荷, server) 组合里 414 个与 strict 完全一致，44 个与某个 RFC 允许的 profile 一致，4 个只是 server 提前关了连接（RFC 9112 §9.6 允许）。其余 73 个逐条分诊：71 个是 server 违反 RFC，2 个是 server 做了 RFC 允许、但规约没建模的选择；**规约过窄或过宽的为 0**。
+- **旧规约在 Garden 上的分歧已经被修掉。** 归档跑的是 `96adbd78`，当时规约接受 `Transfer-Encoding: chunked;a=b` 和目标 `1`，5 个 server 全部拒绝。当前规约在这 8 个用例上都改为拒绝，与 server 一致（V5、#52 和 #56 的效果）。
+- **字段解析器差分发现 4 处 RFC 偏差**，都在 Content-Range 和日期上（详见下表）。
+- **S4 与缓存的独立评审各找到十几处缺口**，其中最重的是：代理转发时删掉 Transfer-Encoding 却只解 chunked、把 1xx 转发给 HTTP/1.0 客户端、缓存可以存 304、304 更新字段时不排除 §3.2 列出的字段。
+- **第二次需求表审计**：199 条已形式化条目里 165 条确实体现，21 条部分体现，9 条没体现，4 条分类不对。
+
+## 真实 server 实测对照（HTTP Garden）
+
+工具：`validation/garden/garden_spec.exe`（对每个载荷跑 strict、lenient 和 `garden/fvh_explain` 的 4096 个 profile，输出请求流）和 `validation/garden/compare.py`（逐个 server 比对并分诊）。完整结果在 `validation/results/garden.md`。
+
+| | 与 strict 一致 | 与其他 profile 一致 | 提前关连接 | 比规约严 | 比规约宽 | 内容不同 |
+|---|---|---|---|---|---|---|
+| 80 个载荷 | 332 | 28 | 4 | 13 | 23 | 0 |
+| 27 个模糊发现 | 82 | 16 | 0 | 16 | 21 | 0 |
+
+分诊后，73 处不一致按 server 偏离的 RFC 条款归类：
+
+| 类别 | 涉及 server | RFC |
+|---|---|---|
+| HTTP/1.1 缺 Host 或 Host 重复、Host 非法仍接受 | hyper、gunicorn、node | RFC 9112 §3.2 MUST 400 |
+| TE 与 CL 同时出现后没关连接，继续读下一个请求 | Go、hyper | RFC 9112 §6.1 MUST close |
+| HTTP/1.0 带 TE 时忽略 TE，把 chunk 当成下一个请求 | Go | RFC 9112 §6.1 |
+| `3 `、`3;`、`3 ;` 这类非法 chunk 行仍接受 | nginx、Go、hyper、gunicorn | RFC 9112 §7.1 |
+| 合法的 BWS 扩展 `3 ; a = b` 被拒 | Go、Node | RFC 9112 §7.1.1、RFC 9110 §5.6.3 |
+| `, chunked` 中的空列表元素被拒（501） | nginx、Go、gunicorn | RFC 9110 §5.6.1.2 MUST 接受 |
+| 目标不属于四种形式（`1`、`2`）仍接受 | hyper | RFC 9112 §3.2 |
+| 合法 token 方法（`G!T`、`T`、`a`）被拒 | nginx、Node、gunicorn | RFC 9110 §9.1 |
+| HTTP/1.2 被拒 | Node、hyper | RFC 9110 §2.5 SHOULD 按 1.1 处理 |
+| 目标含 0xFF 仍接受 | nginx、Go、gunicorn | RFC 9112 §3.2（400 是 SHOULD） |
+| 其他：无冒号的头部行被忽略、`identity` 编码被接受、chunk 扩展里的裸 LF、关闭请求后有多余字节时整条连接 400 | nginx、gunicorn、Node | RFC 9112 §5、§7、§9.6 |
+| RFC 允许、规约未建模：拒绝 Content-Length 尾部字段 | Node、gunicorn | RFC 9110 §6.5.1 |
+
+局限：这批测量里没有 HAProxy、Apache、Envoy 这类代理；归档是一次性测量，server 版本固定在 `versions.json`。要扩大范围，需要在有 Docker 的机器上用当前规约镜像重跑 Garden。`compare.py` 在本地约 4.5 分钟，没有放进 CI。
+
+## 字段解析器差分
+
+`validation/fields/`：把 `http_date`、`etag_list`、`parse_ranges`、`parse_content_range`、Cache-Control、delta-seconds 抽取出来（`FieldsDump.v`），与按 RFC 文法写的独立 Python 参照实现比对，输入由 RFC 文法生成再做变异（`fields_check.py`，结果 `validation/results/fields.md`）。
+
+| 字段 | 现象 | RFC | 判断 |
+|---|---|---|---|
+| Content-Range | 接受 `bytes 9-6/3`（first > last、last ≥ complete-length） | RFC 9110 §14.4 规定这样的值无效 | 规约过宽 |
+| Content-Range | 只认小写 `bytes`，拒绝 `ByteS */0` | RFC 9110 §14.1 range unit 不区分大小写 | 规约过窄 |
+| Content-Range | 拒绝 `bytes 5-5/*`（长度未知） | RFC 9110 §14.4 文法允许 `"*"` | 规约过窄 |
+| HTTP-date | 拒绝 1970 年以前的年份 | RFC 9110 §5.6.7 没有下限 | 规约过窄（影响很小） |
+| Range | 接受 `bytes= -22`（`=` 后有空白） | RFC 9110 §14.2 文法不允许 | 规约略宽，无害 |
+
+## S4 与缓存的独立评审
+
+两个评审者只读 RFC 原文和去掉注释的 `.v` 文件。下表是读代码确认过的主要问题，完整清单（S4 F1–F17、缓存 1–18）已交给写规约的线程。
+
+| 部分 | 问题 | RFC |
+|---|---|---|
+| 代理转发 | `fwd`/`rfwd` 删除 Transfer-Encoding 但只解码 chunked，gzip 内容被当成无编码转发 | RFC 9112 §6.1、§7 |
+| 代理转发 | `rfwd_client 0` 把 1xx/101 转发给 HTTP/1.0 客户端 | RFC 9110 §15.2 MUST NOT |
+| 代理转发 | 不补 Date；`add_date` 保留过时的日期格式 | RFC 9110 §6.6.1、§5.6.7 |
+| 发送方 | `ser_ok`/`rser_ok` 只查字节类别，不查字段语义；405/401/407 缺必需字段；带内容的 OPTIONS 不要求 Content-Type；序列化器生成不了 chunked | RFC 9110 §15.5.6、§11.6.1、§9.3.7 |
+| 发送方 | `resp_206 []` 生成零个 part 的 multipart；接受 600–999 状态码 | RFC 9110 §14.6、§15 |
+| 缓存 | `may_store` 允许存 304 | RFC 9111 §3 |
+| 缓存 | `update_fields` 没有 §3.2 的例外字段 | RFC 9111 §3.2 |
+| 缓存 | `after_304 None` 返回 NotModified | RFC 9111 §4.3.4 |
+| 缓存 | 存下的 206 可以回给不带 Range 的请求；弱 ETag 被放进 If-Range；无法解析的 If-Range 当作不存在；缓存从不评估 If-Range | RFC 9111 §3.3、RFC 9110 §13.1.5 |
+| 缓存 | 缓存键里没有 URI；`combined_fields` 的字段来源不对；非法 If-Match 被忽略 | RFC 9111 §2、§3.4，RFC 9110 §13.1.1 |
+
+## 第二次需求表审计
+
+范围：RFC 9111 全部 82 条已形式化条目、RFC 9110 第一轮没覆盖的 117 条，以及第一轮判为没体现、部分体现、分类不对的 43 条。完整结果在 `validation/results/requirements-audit-2.md`。
+
+| 范围 | 条数 | 体现 | 部分 | 没体现 | 分类不对 |
+|---|---|---|---|---|---|
+| RFC 9111 | 82 | 66 | 12 | 3 | 1 |
+| RFC 9110 新小节 | 117 | 99 | 9 | 6 | 3 |
+| 第一轮的 43 条复查 | 43 | 27 | 9 | 4 | 1（另有 2 条已改为范围外） |
+
+## 第二轮没做完的
+
+- 上面的字段、S4、缓存问题已交给写规约的线程，修好后重跑 `fields_check.py` 和审计。
+- 代理类 server（HAProxy 等）的实测和 nginx/HAProxy 的完整 profile 由写规约的线程在做。
