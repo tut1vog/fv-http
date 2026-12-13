@@ -175,7 +175,13 @@ Qed.
 (** ** The whole proxy *)
 
 Definition proxy_fwd (ps : bytes) (r : request) : option request :=
+  if negb (te_plain (req_fields r)) then None else
   match mf_step r with
   | Some r' => Some (fwd ps (host_rewrite r'))
   | None => None
   end.
+
+(** A request with a transfer coding other than chunked is not forwarded
+    (its content would lose the coding). *)
+Theorem proxy_fwd_te_plain ps r f : proxy_fwd ps r = Some f -> te_plain (req_fields r) = true.
+Proof. unfold proxy_fwd. destruct (te_plain (req_fields r)); [reflexivity|discriminate]. Qed.

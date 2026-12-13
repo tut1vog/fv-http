@@ -15,11 +15,12 @@
       "Connection: close" (RFC 9112 §9.3: "A proxy server MUST NOT
       maintain a persistent connection with an HTTP/1.0 client").
       [no_persistence_with_http10]: the client reads the connection as
-      closed after that response. *)
+      closed after that response.  No 1xx is forwarded to it
+      ([no_1xx_forwarded_to_http10]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main
-  Response H1Ser RSer Proxy Server.
+  Response H1Ser RSer Proxy Server Conditional Range Cache Origin.
 Import ListNotations.
 
 (** ** The origin-form of an absolute-form target *)
@@ -76,12 +77,27 @@ Proof. intros Hm Ht. unfold origin_target. rewrite Ht, Hm. reflexivity. Qed.
 
 Definition s_Connection : bytes := [x43; x6f; x6e; x6e; x65; x63; x74; x69; x6f; x6e].
 
-Definition rfwd_client (minor : nat) (ps m : bytes) (r : response) : response :=
+(** [None]: the response is not forwarded.  An HTTP/1.0 client gets no
+    1xx response (RFC 9110 §15.2: "a server MUST NOT send a 1xx response
+    to an HTTP/1.0 client"); the proxy waits for the final one. *)
+Definition rfwd_client (minor : nat) (ps m : bytes) (r : response) : option response :=
   let f := rfwd ps m r in
+  if negb (te_plain (rsp_fields r)) then None else
   if minor =? 0 then
-    mkResponse (rsp_version f) (rsp_status f) (rsp_reason f)
-      (rsp_fields f ++ [(s_Connection, s_close)]) (rsp_body f) (rsp_trailers f)
-  else f.
+    if (100 <=? rsp_status r) && (rsp_status r <? 200) then None
+    else Some (mkResponse (rsp_version f) (rsp_status f) (rsp_reason f)
+      (rsp_fields f ++ [(s_Connection, s_close)]) (rsp_body f) (rsp_trailers f))
+  else Some f.
+
+Theorem rfwd_client_te_plain minor ps m r f : rfwd_client minor ps m r = Some f -> te_plain (rsp_fields r) = true.
+Proof. unfold rfwd_client. destruct (te_plain (rsp_fields r)); [reflexivity|discriminate]. Qed.
+
+Theorem no_1xx_forwarded_to_http10 ps m r :
+  100 <= rsp_status r < 200 -> rfwd_client 0 ps m r = None.
+Proof.
+  intros [H1 H2]. unfold rfwd_client. cbn [Nat.eqb].
+  apply Nat.leb_le in H1. apply Nat.ltb_lt in H2. rewrite H1, H2. destruct (negb _); reflexivity.
+Qed.
 
 Lemma list_elems_app a b : list_elems (a ++ b) = list_elems a ++ list_elems b.
 Proof. unfold list_elems. rewrite flat_map_app, map_app, filter_app. reflexivity. Qed.
@@ -94,13 +110,16 @@ Proof.
   rewrite orb_true_r. reflexivity.
 Qed.
 
-Theorem no_persistence_with_http10 ps m r eof y :
+Theorem no_persistence_with_http10 ps m r f eof y :
   tunnel m (rsp_status r) = false ->
-  rser_ok m (rfwd_client 0 ps m r) = true ->
-  Resp rstrict eof m (rser (rfwd_client 0 ps m r) ++ y) (rfwd_client 0 ps m r) y CClose.
+  rfwd_client 0 ps m r = Some f ->
+  rser_ok m f = true ->
+  Resp rstrict eof m (rser f ++ y) f y CClose.
 Proof.
-  intros Ht Hok. pose proof (rser_roundtrip m _ eof y Hok) as H.
-  unfold rfwd_client in H at 3 4. cbn [Nat.eqb rsp_status rsp_fields rfwd] in H.
+  intros Ht Hf Hok. pose proof (rser_roundtrip m _ eof y Hok) as H.
+  unfold rfwd_client in Hf. cbn [Nat.eqb] in Hf. destruct (negb _); [discriminate|].
+  destruct ((100 <=? rsp_status r) && (rsp_status r <? 200)); [discriminate|]. injection Hf as <-.
+  cbn [rsp_status rsp_fields rfwd] in H. cbn [rsp_status rsp_fields rfwd].
   rewrite Ht, close_not_persistent in H. exact H.
 Qed.
 
@@ -154,4 +173,26 @@ Proof.
     replace (existsb (bytes_eqb s_upgrade) (map lower (list_elems (field_values s_connection [(s_Connection, s_upgrade)]))))
       with true by reflexivity.
     rewrite !orb_true_r. reflexivity.
+Qed.
+
+(** ** Date on a forwarded response (RFC 9110 §6.6.1)
+
+    "A recipient with a clock that receives a response message without a
+    Date header field MUST record the time it was received and append a
+    corresponding Date header field to the message's header section if it
+    is cached or forwarded downstream."  A proxy with a clock forwards
+    [rfwd_dated]; [now] is the time of receipt.  A valid Date the origin
+    sent is forwarded as it is: the proxy did not generate it, so the
+    IMF-fixdate rule for senders (§5.6.7) does not apply to it. *)
+Definition rfwd_dated (y : nat) (now : civil) (ps m : bytes) (r : response) : response :=
+  let f := rfwd ps m r in
+  mkResponse (rsp_version f) (rsp_status f) (rsp_reason f) (add_date y now (rsp_fields f))
+    (rsp_body f) (rsp_trailers f).
+
+Theorem rfwd_dated_has_date y now ps m r :
+  civil_ok now = true -> c_year now < 10 ^ 4 ->
+  date_field y s_date (rsp_fields (rfwd_dated y now ps m r)) <> None.
+Proof.
+  intros Hok Hy. cbn [rfwd_dated rsp_fields]. rewrite add_date_valid by assumption.
+  destruct (date_field y s_date _); discriminate.
 Qed.

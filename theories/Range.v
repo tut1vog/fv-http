@@ -196,38 +196,72 @@ Qed.
 
 (** ** Content-Range (§14.4) *)
 
-Inductive crange := CRSat (first last complete : nat) | CRUnsat (complete : nat).
+(** [CRSatU a z]: "bytes a-z/*", complete length unknown (§14.4). *)
+Inductive crange := CRSat (first last complete : nat) | CRUnsat (complete : nat) | CRSatU (first last : nat).
 
 Definition content_range (c : crange) : bytes :=
   match c with
   | CRSat a z len => s_bytes ++ SP :: dec a ++ x2d :: dec z ++ x2f :: dec len
   | CRUnsat len => s_bytes ++ SP :: x2a :: x2f :: dec len
+  | CRSatU a z => s_bytes ++ SP :: dec a ++ x2d :: dec z ++ [x2f; x2a]
   end.
 
-Definition parse_content_range (u : bytes) : option crange :=
-  match read_lit (s_bytes ++ [SP]) u with
-  | Some (b :: r) =>
+(** §14.4: a range-resp with last-pos below first-pos, or a complete-length
+    not above last-pos, is invalid. *)
+Definition crange_valid (c : crange) : Prop :=
+  match c with CRSat a z len => a <= z < len | CRUnsat _ => True | CRSatU a z => a <= z end.
+
+Definition parse_cr_body (r : bytes) : option crange :=
+  match r with
+  | [] => None
+  | b :: r0 =>
       if byte_eqb b x2a then
-        match r with x :: r' => if byte_eqb x x2f then
+        match r0 with x :: r' => if byte_eqb x x2f then
                        match read_pos r' with Some (len, []) => Some (CRUnsat len) | _ => None end
                      else None
                 | [] => None end
       else
-        match read_pos (b :: r) with
+        match read_pos r with
         | Some (a, x :: r1) =>
             if byte_eqb x x2d then
               match read_pos r1 with
               | Some (z, y :: r2) =>
-                  if byte_eqb y x2f then
-                    match read_pos r2 with Some (len, []) => Some (CRSat a z len) | _ => None end
+                  if byte_eqb y x2f && (a <=? z) then
+                    match read_pos r2 with
+                    | Some (len, []) => if z <? len then Some (CRSat a z len) else None
+                    | _ => match r2 with [s] => if byte_eqb s x2a then Some (CRSatU a z) else None | _ => None end
+                    end
                   else None
               | _ => None
               end
             else None
         | _ => None
         end
-  | _ => None
   end.
+
+(** The range unit is a token compared case-insensitively (§14.1). *)
+Definition parse_content_range (u : bytes) : option crange :=
+  if bytes_eqb (lower (firstn 6 u)) (s_bytes ++ [SP]) then parse_cr_body (skipn 6 u) else None.
+
+Theorem parse_content_range_valid u c : parse_content_range u = Some c -> crange_valid c.
+Proof.
+  unfold parse_content_range. destruct (bytes_eqb _ _); [|discriminate]. unfold parse_cr_body.
+  destruct (skipn 6 u) as [|b r0]; [discriminate|].
+  destruct (byte_eqb b x2a).
+  - destruct r0 as [|x r']; [discriminate|]. destruct (byte_eqb x x2f); [|discriminate].
+    destruct (read_pos r') as [[len []]|]; try discriminate. intros H; injection H as <-. exact I.
+  - destruct (read_pos (b :: r0)) as [[a [|x r1]]|]; try discriminate.
+    destruct (byte_eqb x x2d); [|discriminate].
+    destruct (read_pos r1) as [[z [|y r2]]|]; try discriminate.
+    destruct (byte_eqb y x2f && (a <=? z)) eqn:E; [|discriminate]. apply andb_true_iff in E as [_ E].
+    apply Nat.leb_le in E.
+    destruct (read_pos r2) as [[len [|w ws]]|].
+    + destruct (z <? len) eqn:L; [|discriminate]. apply Nat.ltb_lt in L. intros H; injection H as <-. simpl. lia.
+    + destruct r2 as [|s [|]]; try discriminate. destruct (byte_eqb s x2a); [|discriminate].
+      intros H; injection H as <-. exact E.
+    + destruct r2 as [|s [|]]; try discriminate. destruct (byte_eqb s x2a); [|discriminate].
+      intros H; injection H as <-. exact E.
+Qed.
 
 Lemma dig_DIGIT b : matches DIGIT [b] -> exists d, dig b = Some d.
 Proof.
@@ -267,27 +301,35 @@ Proof.
   destruct (dec n) as [|c d] eqn:E; [contradiction|]. cbv beta iota. rewrite V. reflexivity.
 Qed.
 
-Theorem content_range_roundtrip c : parse_content_range (content_range c) = Some c.
+Lemma cr_prefix w : parse_content_range ((s_bytes ++ [SP]) ++ w) = parse_cr_body w.
+Proof. unfold parse_content_range. reflexivity. Qed.
+
+Lemma dec_head n w : exists b r, dec n ++ w = b :: r /\ byte_eqb b x2a = false.
 Proof.
-  destruct c as [a z len|len]; unfold parse_content_range, content_range.
+  destruct (dec_digits n) as (Fa & Na & Va). destruct (dec n) as [|c d] eqn:Ea; [contradiction|].
+  exists c, (d ++ w). split; [reflexivity|].
+  inversion Fa as [|? ? H0 _]. destruct (byte_eqb c x2a) eqn:Ec; [|reflexivity].
+  apply byte_eqb_eq in Ec. subst c. inversion H0; subst; match goal with Hr : _ <= _ <= _ |- _ => vm_compute in Hr; lia end.
+Qed.
+
+Theorem content_range_roundtrip c : crange_valid c -> parse_content_range (content_range c) = Some c.
+Proof.
+  intros Hv. destruct c as [a z len|len|a z]; unfold content_range.
   - change (s_bytes ++ SP :: dec a ++ x2d :: dec z ++ x2f :: dec len)
       with ((s_bytes ++ [SP]) ++ dec a ++ x2d :: dec z ++ x2f :: dec len).
-    assert (Hl : forall l w, read_lit l (l ++ w) = Some w).
-    { induction l as [|c l IH]; intros w; [reflexivity|]. simpl.
-      rewrite (proj2 (byte_eqb_eq c c) eq_refl). apply IH. }
-    rewrite Hl. destruct (dec_digits a) as (Fa & Na & Va).
-    remember (x2d :: dec z ++ x2f :: dec len) as w eqn:Ew.
-    destruct (dec a ++ w) as [|b r] eqn:Edw.
-    { apply app_eq_nil in Edw as [E _]. contradiction. }
-    assert (Hb : byte_eqb b x2a = false).
-    { destruct (dec a) as [|c d] eqn:Ea; [contradiction|]. simpl in Edw. injection Edw as <- _.
-      inversion Fa as [|? ? H0 _]. destruct (byte_eqb c x2a) eqn:Ec; [|reflexivity].
-      apply byte_eqb_eq in Ec. subst c. inversion H0; subst; match goal with Hr : _ <= _ <= _ |- _ => vm_compute in Hr; lia end. }
-    rewrite Hb, <- Edw, Ew. rewrite (read_pos_stop a x2d) by reflexivity. cbn -[read_pos dec].
-    rewrite (read_pos_stop z x2f) by reflexivity. cbn -[read_pos dec]. rewrite read_pos_end. reflexivity.
+    rewrite cr_prefix. destruct (dec_head a (x2d :: dec z ++ x2f :: dec len)) as (b & r & Edw & Hb).
+    unfold parse_cr_body. rewrite Edw, Hb, <- Edw.
+    rewrite (read_pos_stop a x2d) by reflexivity. cbn -[read_pos dec].
+    rewrite (read_pos_stop z x2f) by reflexivity. cbn -[read_pos dec].
+    destruct Hv as [H1 H2]. apply Nat.leb_le in H1. apply Nat.ltb_lt in H2. rewrite H1. cbn -[read_pos dec].
+    rewrite read_pos_end. change (match len with 0 => false | S m' => z <=? m' end) with (z <? len). rewrite H2. reflexivity.
   - change (s_bytes ++ SP :: x2a :: x2f :: dec len) with ((s_bytes ++ [SP]) ++ x2a :: x2f :: dec len).
-    assert (Hl : forall l w, read_lit l (l ++ w) = Some w).
-    { induction l as [|c l IH]; intros w; [reflexivity|]. simpl.
-      rewrite (proj2 (byte_eqb_eq c c) eq_refl). apply IH. }
-    rewrite Hl. cbn -[read_pos dec]. rewrite read_pos_end. reflexivity.
+    rewrite cr_prefix. cbn -[read_pos dec]. rewrite read_pos_end. reflexivity.
+  - change (s_bytes ++ SP :: dec a ++ x2d :: dec z ++ [x2f; x2a])
+      with ((s_bytes ++ [SP]) ++ dec a ++ x2d :: dec z ++ [x2f; x2a]).
+    rewrite cr_prefix. destruct (dec_head a (x2d :: dec z ++ [x2f; x2a])) as (b & r & Edw & Hb).
+    unfold parse_cr_body. rewrite Edw, Hb, <- Edw.
+    rewrite (read_pos_stop a x2d) by reflexivity. cbn -[read_pos dec].
+    rewrite (read_pos_stop z x2f) by reflexivity. cbn -[read_pos dec].
+    apply Nat.leb_le in Hv. rewrite Hv. reflexivity.
 Qed.

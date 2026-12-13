@@ -89,7 +89,7 @@ Definition rframe_ok (m : bytes) (r : response) : bool :=
 
 Definition rser_ok (m : bytes) (r : response) : bool :=
   (fst (rsp_version r) =? 1) && (snd (rsp_version r) =? 1) &&
-  (100 <=? rsp_status r) && (rsp_status r <? 1000) &&
+  (100 <=? rsp_status r) && (rsp_status r <? 600) &&
   matchb reason_phrase (rsp_reason r) && bytes_eqb (trim_lws (SP :: rsp_reason r)) (rsp_reason r) &&
   forallb field_ok (rsp_fields r) &&
   is_nil_list (field_values s_transfer_encoding (rsp_fields r)) &&
@@ -127,7 +127,7 @@ Proof.
   apply Nat.leb_le in Hlo. apply Nat.ltb_lt in Hhi.
   apply matchb_spec in Hr. apply bytes_eqb_eq in Htr.
   apply is_nil_list_true in Htrl. subst tr. apply is_nil_list_true in Hte.
-  destruct (st_bytes_ok st Hhi) as [Hs Hsv].
+  destruct (st_bytes_ok st ltac:(lia)) as [Hs Hsv].
   assert (Hv : matches HTTP_version s_HTTP11) by (apply matchb_spec; reflexivity).
   pose proof (SL_strict rstrict s_HTTP11 (st_bytes st) rs Hv Hs Hr) as HSL.
   rewrite Hsv, Htr in HSL. change (version_of s_HTTP11) with (1, 1) in HSL.
@@ -225,7 +225,7 @@ Qed.
     keeps from the upstream response: a status in range, a clean reason
     phrase, strict field lines. *)
 Lemma rfwd_ser_ok ps m r :
-  100 <= rsp_status r < 1000 ->
+  100 <= rsp_status r < 600 ->
   matchb reason_phrase (rsp_reason r) = true ->
   bytes_eqb (trim_lws (SP :: rsp_reason r)) (rsp_reason r) = true ->
   forallb field_ok (rfwd_fields ps m r) = true ->

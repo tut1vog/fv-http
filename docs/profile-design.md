@@ -196,6 +196,13 @@ Definition Ambiguous (x : bytes) := exists p q,
 - **四条偏差都被用到。** 最小见证：`GET /a#b HTTP/1.1`（target 里有 `#`），`GET / HTTP/1.10`（两位次版本号，nginx 读成 1.10），`GET /`（HTTP/0.9），以及 `\r\r\nGET / HTTP/1.1`（方法前的 CR 不构成空行）。nginx 接受它们，任何 profile 的 `ReqLine`（最后一条是 `Head`）都不接受。证明经由最宽松的 profile 和可执行的请求行检查：`ReqLine_mono` 加 `reqline_exec_complete`。
 - **对分帧的意义。** 前两条只改变请求行的内容。HTTP/0.9 会改变分帧：nginx 认为这一行之后没有头部，请求到此结束；RFC 接收方拒绝这一行，而另一种偏差实现可能把后面的字节读成头部。方法前的裸 CR 也会让「请求从哪个字节开始」出现分歧。这两条要进偏差查询。
 
+## nginx 整条请求（M3 第 5 步，第四部分）
+
+- **函数模型。** `theories/NgxReq.v` 的 `ngx_req` 把请求行、头部行和 chunk 三段接起来，再按默认配置转写 `ngx_http_process_request_headers` 的头部处理表和 `ngx_http_process_request_header` 的检查：Host 用 `ngx_http_validate_host` 的状态机校验（absolute-form 的主机优先），HTTP/1.1 必须有 Host；Host、Content-Length、Transfer-Encoding、If-Match 等「唯一」头部出现两次时拒绝；Content-Length 用 `ngx_atoof` 解析（溢出或非数字拒绝）；HTTP/1.0 带 TE、TE 不是 `chunked`、TE 与 CL 并存都拒绝；CONNECT 和 TRACE 拒绝；HTTP/0.9 读完请求行即结束并关闭连接。连接是否保持按 nginx 的做法：最后一个 Connection 头部里含子串 `close` 就关，含子串 `keep-alive` 就保持，否则看版本。URI 规范化和缓冲区大小限制没有建模，所以模型接受的是 nginx 所接受集合的超集，分帧结论不受影响。
+- **分帧一致。** `ngx_req_agree`：在 `ngx_agree_profile` 所列的 profile 上（不展开 obs-fold、不吞空白开头的行、字段与 chunk 中不把裸 CR 当 SP、不把 NUL 换成 SP、冒号前不容空白、trailer 不收裸 LF），nginx 与 profile 都接受同一输入时，方法、target、body 和剩余字节都相同。`ngx_rl_agree` 是它在请求行上的一步：nginx 的请求行与 RFC 的 `Head` 都成立时，两者给出同样的方法、target、主版本号 1，以及同一段字段。
+- **三条新偏差。** 最小见证都已证明：`Connection: close` 后再来一行 `Connection: keep-alive`，nginx 保持连接，而任何 profile 都必须关闭（`ngx_dev_close_keep`，RFC 9112 §9.6）；HTTP/1.0 带 `Connection: x-keep-alive`，nginx 按子串匹配保持连接，任何 profile 都关闭（`ngx_dev_keep_substring`）；`Host: a%zz`，nginx 接受，任何 profile 都拒绝（`ngx_dev_host_pct`，Host 不是合法的 uri-host）。前两条影响连接复用，是请求走私类查询要关注的。
+- **还没做的。** `ngx_agree_profile` 排除的那些 profile 选项，要逐个给出见证或证明它们不影响一致；然后把这些结论汇总成一个 nginx 的 H1 profile。
+
 ## HAProxy 3.5.0 的 H1 profile 与精化
 
 第二个实现选了 HAProxy（GitHub tag v3.5.0，commit cf7df90c）。它是最常见的反向代理之一，正好处在走私链条的前端位置；它的 H1 解析器是单个函数 `h1_headers_to_hdr_list`（src/h1.c）加上 src/h1_htx.c 的请求体解析和 src/mux_h1.c 的几项检查，适合按阶段转写。建模的配置是 untrusted 加固集合（`HTTP_HRD_UNTRUSTED_DEFAULT`：拒绝小写方法、obs-fold、字段里的 CTL、CL 与 TE 并存、CL 前导零、重复 CL；丢弃名字带 `_` 的字段和 trailer）。默认的 `auto` 对非本机来源用这一套，对本机来源用不做任何拒绝的 trusted；没有打开 `accept-unsafe-violations-in-http-request`。
