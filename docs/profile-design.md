@@ -207,7 +207,8 @@ Definition Ambiguous (x : bytes) := exists p q,
 
 - **函数模型。** `theories/NgxResp.v` 的 `ngx_resp` 按 proxy 模块的默认配置转写：`ngx_http_parse_status_line` 的状态机（`srun`）；`ngx_http_proxy_process_status_line` 在状态行解析失败时的 HTTP/0.9 回退（把整个响应当作状态 200 的内容，读到上游关闭为止）；`ngx_http_parse_header_line` 在 `allow_underscores` 打开时的上游路径（`urun`：名字不是 token 的行保留，不丢弃；以 `HTTP/` 开头的行跳过，这是给 IIS 重复状态行留的分支）；`ngx_http_upstream_headers_in` 里 Content-Length、Transfer-Encoding、Connection 的处理函数；以及 `ngx_http_proxy_input_filter_init` 的分帧（204、304、HEAD 没有内容；chunked；Content-Length；否则读到关闭）。103 被跳过并重新读状态行，101 切换协议，其余 1xx 按最终响应读。
 - **五条偏差。** 都有最小见证并已证明：上游回的根本不是 HTTP（`hello`），nginx 当成 200 转发，任何 RFC 客户端都拒绝（`ngx_resp_dev_09`）；状态码中间的空格被跳过（`HTTP/1.1 2 00`，`ngx_resp_dev_sp_code`）；名字含 `@` 的字段被保留（`ngx_resp_dev_bad_name`）；首部里重复的 `HTTP/1.1 200 OK` 行被跳过（`ngx_resp_dev_iis`）；带 Content-Length 的 100 被当成有内容的最终响应，而 RFC 客户端认为 1xx 没有内容，把后面的字节当作下一个响应的开头（`ngx_resp_dev_1xx`）。最后一条会让 nginx 与后端对响应边界的理解不同，是响应走私类查询要关注的；第一条让 nginx 把非 HTTP 的后端输出当作正常响应转发。
-- **还没做的。** 两边都接受时分帧一致的证明（对应请求方向的 `ngx_req_agree`），以及 HAProxy 的响应方向。
+- **头部一致。** `urun_hrun`：上游路径的头部机与请求路径的头部机（`NgxHeaders.hrun`）读同一段输入时停在同一个字节，`hrun` 给出的字段正好是 `urun` 字段里名字为字母数字与 `-` 的那些。
+- **还没做的。** 两边都接受时分帧一致的证明（对应请求方向的 `ngx_req_agree`）。
 
 ## HAProxy 3.5.0 的 H1 profile 与精化
 
@@ -239,6 +240,13 @@ Definition Ambiguous (x : bytes) := exists p q,
 **限制（HAProxy 拒绝更多，不是偏差）**：小写方法、HTTP/0.9 及 1.0/1.1 以外的版本、请求行里 SP/HTAB 以外的空白、chunked 以外的 coding、TE 的空元素和重复 chunked、CL 前导零和重复 CL、absolute-form 与 Host 不一致、CONNECT 的 authority 不是 `host:port`、HTTP/1.0 的 GET/HEAD/DELETE 带内容、websocket 缺 key、chunk-size 上限、禁用的 trailer 名、头部数量和缓冲区大小。
 
 **未建模**：`close` 标志只按 Connection 的 close/keep-alive 与版本粗略计算，没有定理；输出字段上的改写（CONNECT 时去掉 Host 的默认端口、没有 `Connection: upgrade` 时删掉 Upgrade）；HTX 转换里的大小检查；流层（src/http_ana.c）的规则。函数模型与 C 代码的一致性同 nginx，留给 VST。
+
+## HAProxy 读后端响应（反向代理）
+
+- **函数模型。** `theories/HapResp.v` 的 `hap_resp eof q11 m x` 按后端连接的默认处理转写，服务器一侧同样取 untrusted 加固集合，不打开 `accept-unsafe-violations-in-http-response`（`err_pos` 保持 -2，所有 `HTTP_VIO_*` 都按严格处理）。状态行是 `h1_headers_to_hdr_list` 的响应状态（`prun`）：状态行之前的空行跳过；版本是 `HTTP_IS_VER_TOKEN` 字节串；版本与状态码之间可以是任意长的 SP/HTAB；状态码后面跟 SP/HTAB 时必须正好三位；原因短语是 CR 或 LF 之前的任何字节。`h1_process_res_vsn` 只检查 `HTTP/` 数字 `.` 数字的形状。字段节直接复用 `HapHeaders.hap_headers`，在 `ix` 里加了 `ix_resp` 标志（对应 `H1_MF_RESP`），响应方向不做 Host 检查；其余（TE、CL、Connection 改写、带 `_` 的名字丢弃）与请求相同。头部之后的检查：状态码不在 100..599 拒绝（REJ_OOR_STATUS）；1xx 与 204 带 TE 或非零 CL 拒绝（REJ_FORB_PAYLOAD）；CL 与 TE 并存拒绝；chunked 以外的 coding 拒绝（502）；101 带 websocket 升级时要有 Sec-WebSocket-Accept；请求或响应不是 HTTP/1.1 时 1xx 拒绝（`http_wait_for_response`）。101 和 CONNECT 的 2xx 转成隧道；100 与 102..199 转发后继续读下一个响应；204、304、HEAD 没有内容；然后是 chunked、CL、读到关闭。
+- **三条偏差**，都有最小见证并已证明：状态行前的空行被跳过（RFC 9112 §2.2 只允许请求行前这样做，`hap_resp_dev_lead_crlf`）；原因短语里的控制字节被接受（`hap_resp_dev_reason_ctl`）；`HTTP/2.0` 的状态行被当成 HTTP/1.1 读（`hap_resp_dev_v2`）。三条都只改变接受与否。
+- **两条限制**（RFC 客户端接受、HAProxy 拒绝）：状态码 600（`hap_resp_lim_oor`）；204 带 `Content-Length: 1`（`hap_resp_lim_204_cl`）。
+- **还没做的。** 两边都接受时分帧一致的证明，nginx 与 HAProxy 的响应方向都还没有。
 
 ## 落地顺序
 
