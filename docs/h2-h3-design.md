@@ -518,3 +518,168 @@ HPACK 和报文层，而 H3 这边只有 `theories/H3Wire.v` 的变长整数与�
 QPACK（RFC 9204）排在 H3-S7，比 HPACK 晚一个位置，因为它多了编码器流、
 解码器流和阻塞流三套状态，依赖先做好的流层模型；H2 那边 HPACK 可以跟帧层
 并行，是因为它只在一个连接级的表上工作。
+
+H3-S1（`theories/H3Frame.v`）把帧层做成全集：§7.2 的七个帧类型、§7.1 的
+载荷形状规则连同 §10.8 的长度自洽要求、哪个类型能出现在哪种流上、§7.2.8
+保留给 HTTP/2 的四个类型，以及 §7.2.6 给 GOAWAY 的那一个标识符检查。
+结论的形状和前面每一层一样：检查只会拒绝。`h3_run_only_rejects` 与
+`h3_run_frames_decision_free` 说明这一层的任何检查都不改变从流上读出的
+帧序列，所以这些条款都不可能移动报文边界；`scan_agrees_with_h3wire`
+进一步说明新的扫描器在不拒绝任何类型时就是 `H3Wire` 的那个，所以 §11
+到 §13 站在 `H3Wire` 上的走私结论不受影响。
+
+截断那条值得单独记：§7.1 要求「流干净关闭时若最后一帧被截断，判
+H3_FRAME_ERROR」，而同样的字节在尚未关闭的流上不是错误，只是还不成帧。
+`truncation_is_the_only_end_dependence` 说明除此之外扫描结果与流是否关闭
+无关——这是 H3 这一侧「流结束」这个信号唯一能改变判定的地方，和 H1 的
+`Connection: close` 那类歧义不是一回事。
+
+H3-S2（`theories/H3Stream2.v`，名字带 2 是因为 `H2Stream` 已占了平铺的
+theory 名字空间）建流层：§6.1 的双向流归属、§6.2 对未知单向流类型的处理、
+§6.2.1 控制流的唯一性与首帧、§6.2.2 推送流与 push ID，加上 §5.2 对 GOAWAY
+标识符那一条接收方规则。
+
+这一层只有一个决策点：收到未知类型的单向流时，接收方「MUST either abort
+reading of the stream or discard incoming data」。两种读法都合规，所以它是
+profile 字段；而 §6.2 紧接着说未知流类型「MUST NOT be considered a
+connection error of any kind」，于是 `crun_profile_free` 可以证明这个选择
+改变不了任何连接级判定。换句话说，H3 的流层把自己的自由度封在了一个
+不可观测的地方——这和 H1 那边 chunked 与 Content-Length 并存时的自由度
+正好相反，后者直接决定报文边界。
+
+§6.1、§6.2 里关于 QUIC 传输参数的几条（至少允许三条单向流、每条至少
+1024 字节信用、至少 100 条请求流）划到范围外，归在「QUIC 传输参数与资源
+配额」：本开发信任 QUIC，而且这些条款既不改变接受集也不移动边界。
+
+H3-S3（`theories/H3Msg.v`）补报文语义，大部分是直接复用 HTTP/2 的报文层：
+投影、字段检查、伪头检查来自 `H2Msg`，响应方向与 CONNECT 来自 `H2Resp`。
+这正是 `H3Wire.mp_h3_conforming` 当初的用处——HTTP/3 是 HTTP/2 报文层去掉
+自由度的版本，所以 HTTP/2 profile 格的最严那一端就是 HTTP/3 的读法。
+
+真正属于 HTTP/3 自己的有三件，其中第一件是本开发找到的**第三处跨版本
+不对称**：Host 与 `:authority` 的一致性，RFC 9113 §8.3.1 说的是
+「A server SHOULD treat a request as malformed」，RFC 9114 §4.3.1 说的是
+「If both fields are present, they MUST contain the same value」。所以
+HTTP/3 的合规 profile 必须打开 `mp_host_check`，而 RFC 9113 把它留给实现。
+`h3_strictly_stronger_at_host` 给出见证 profile，
+`disagreeing_host_accepted_without_the_check` 给出具体报文：同一个
+Host 与 `:authority` 不一致的请求，在 RFC 9113 最严档下仍被接受。
+前两处不对称记在 §6.1 与 §6.4，这一处补上后，三处都落在「实现共用一个
+校验器」这个事实上——所以它们都是 profile 要记的东西。
+
+另外两件是 §4.3.1 要求有强制 authority 成分的 scheme 必须带 authority
+（任一来源），以及错误码：报文层的一切畸形都是**流**错误
+H3_MESSAGE_ERROR（§4.1.2），而 CONNECT 流上的帧规则是**连接**错误
+H3_FRAME_UNEXPECTED（§4.4）。`h3_malformed_is_stream_error` 与
+`h3_malformed_never_connection_error` 把这件事证清楚：和帧层、流层
+每条判定都杀连接不同，报文层拿不出连接错误，所以一个畸形报文不能被
+用来拖垮承载着其他请求的连接。
+
+H3-S4（`theories/H3Settings.v`）补 SETTINGS、初始化顺序与扩展协商，并带出
+本开发到目前为止**唯一一个可观测的决策点**。§7.2.4 先说「The same setting
+identifier MUST NOT occur more than once in the SETTINGS frame」，紧接着说
+「A receiver MAY treat the presence of duplicate setting identifiers as a
+connection error of type H3_SETTINGS_ERROR」。于是一个不报错的接收方必须留下
+两个值中的一个，而 RFC 没说留哪个——三种读法（报错、留第一个、留最后一个）
+都合规，且结果不同：`duplicate_choice_is_observable` 给出三种结果，
+`duplicate_choice_changes_the_accept_set` 把它变成两个接收方对同一个字段节
+是否可接受的分歧。
+
+这件事值得对照之前每一层的结论来看。从 H1 到 H2 到 H3 的帧层、流层、报文层，
+每个决策点都只决定「是否拒绝」，不决定「读出什么」，所以 profile 上的那些
+字段都不可观测。这一个不是：它改变接受集。但它仍然不能移动报文边界——
+SETTINGS_MAX_FIELD_SECTION_SIZE 只会把一个报文判成畸形，不会把它切在
+别处（`oversized_section_is_a_stream_error` 给出它是流错误）。所以它正是
+profile 该记的那类东西：会造成实现之间的分歧，但分歧的形式是「收不收」
+而不是「边界在哪」。
+
+0-RTT 那两条 MUST 也在这一阶段证了：服务器接受 0-RTT 之后发来的 SETTINGS
+既不能降低客户端记住的任何限制（`zero_rtt_reduced_limit_is_settings_error`），
+也不能漏掉客户端理解且此前给过的设置
+（`zero_rtt_omitted_setting_is_settings_error`），两者都判
+H3_SETTINGS_ERROR。把「取消限制」当成放宽而不是收紧、把「凭空加上限制」
+当成收紧，是 `no_reduction` 对 option nat 的那四个分支。
+
+H3-S5（`theories/H3Cancel.v`）与 H3-S6（`theories/H3Push.v`）补取消、错误码
+与服务器推送。S6 带出 RFC 9114 里一种本开发此前没有记录过的条款形状：
+**前提是 SHOULD 的 MUST**。§7.2.5 先说「Clients SHOULD compare the request
+header sections for resources promised multiple times」，再说「If a client
+receives a push ID that has already been promised and **detects a
+mismatch**, it MUST respond with a connection error of type
+H3_GENERAL_PROTOCOL_ERROR」。不比较的客户端永远检测不到，于是永远不欠
+那个错误，而且仍然合规。`comparison_is_a_decision_point` 在同一对承诺上
+给出两种合规结果：一个拆连接，一个照常继续。
+
+这和 §7.2.4 的重复设置是同一类——可观测的决策点——但来源不同：那一处是
+RFC 明写了 MAY，这一处是把 MUST 挂在 SHOULD 上，自由度藏在条款的结构里
+而不是写在字面上。profile schema 要能表达的正是这两种来源，这也回答了
+「RFC 本身的定义漏洞」该怎么被查询到：先把自由度定位成 profile 字段，再在
+字段组合上提问。
+
+S5 这边记下的是错误码的性质。§8 要求「use of an error code in an
+unexpected context or receipt of an unknown error code MUST be treated as
+equivalent to H3_NO_ERROR」，所以一个错误码永远不能让接收方拒绝它本来会
+接受的东西——`unknown_code_is_no_error` 与 `normalize_cannot_reject`。
+§8 的「MAY 把流错误升级成连接错误」则是另一种形状：`escalation_is_lossy`
+说升级之后流错误与连接错误在作用域上不可区分，
+`without_escalation_the_scope_is_informative` 说不升级时可区分——所以这个
+选择无法从线上恢复，只能记在 profile 里。
+
+### H3-S7：QPACK（`theories/Qpack.v`）
+
+RFC 9204 的 47 条里，28 条已形式化，14 条落在发送方模型（编码器），2 条是
+实现上限，1 条是编辑性条款。连上 RFC 9114 那边补掉的 cookie 拆分一条，
+范围内 197 条已形式化 124 条，约 63%，S1 到 S7 全部清零，只剩 S8。
+
+QPACK 与 HPACK 共用的部分直接复用 `Hpack.v`：前缀整数、条目大小、驱逐
+顺序。`qpack_integers_are_not_truncated` 由 `Hpack.int_cont` 推出，所以
+§4.1.1 的「MUST be able to decode integers up to and including 62 bits」在
+这个模型里是平凡满足的——模型用 `nat`，没有 62 位上限。
+
+新出现的是四套状态：绝对插入计数、Base、Known Received Count 与阻塞流
+计数。静态表的 99 个条目**故意没有抄进来**，索引是参数 `sget`/`dget`：
+§3.1 的每一条 MUST 讲的都是索引范围，不是条目内容，抄表只会把 99 行数据
+变成证明里的噪声。
+
+#### 第三个可观测决策点
+
+§2.2.1：Required Insert Count 比预期**小**是 MUST 级的
+QPACK_DECOMPRESSION_FAILED（`smaller_insert_count_is_always_an_error`），比
+预期**大**则是「MAY treat this as a connection error」——另一条合规的路是
+阻塞等待。`larger_insert_count_is_a_decision_point` 在同一个字段块上给出
+两种合规结果：一个拆连接，一个阻塞。这是这条线上的第三个可观测决策点，
+来源又是一种：不是 MAY 与沉默的对立，而是 MAY 与一个**明写的替代动作**
+（阻塞）的对立，所以 profile 字段的值域不是布尔，而是「报错 / 阻塞」。
+
+#### 第四处跨文档的严格性不对称
+
+前三处是 RFC 9113 与 RFC 9114 之间的（见 §6.1、§6.4，以及 H3-S3 的
+Host/`:authority`）。第四处在 RFC 9114 与 RFC 9204 之间，关于同一个值：
+RFC 9114 §7.2.4.2 只禁止**降低**记住的设置，这正是
+`H3Settings.compatible` 检查的；RFC 9204 §3.2.3 对
+SETTINGS_QPACK_MAX_TABLE_CAPACITY 更严——记住的值非零时必须原样重发，
+只有记住零才可以提高，且可以提到任意值。
+`qpack_capacity_is_stricter_than_h3_settings` 给出一对设置，
+`compatible` 说合规而 §3.2.3 说不合规：只实现 RFC 9114 那条规则的实现会
+接受 RFC 9204 要求它拒绝的连接，而且这两条规则分歧的是一整类 SETTINGS
+帧，不是某一个值。
+
+#### 顺序保持
+
+§2.1「encoder MUST emit field representations in the order they appear in
+the input field section」与 §2.2「decoder MUST emit field lines in the
+order their representations appear」是一对。接收侧的那一半由
+`decode_section_is_pointwise` 给出：第 n 个字段行只由第 n 个表示决定，
+解码器不能重排、丢弃或复制字段行，动态表里有什么都不影响。这一条是
+smuggling 方向上要紧的——它把「字段顺序」从压缩层彻底排除出去，
+`H2Msg`/`H2Resp` 那边关于字段顺序的结论因此在 H3 上照样成立。
+
+#### 'N' 位
+
+§4.5.4 与 §7.1.3 的四条关于 never-indexed 的要求，在模型里是三个结论：
+`never_implies_literal`（置了 N 位的表示必然是字面表示）、
+`reencode_stays_literal` 与 `reencode_keeps_the_never_bit`（中间件重编码后
+仍是带 N 位的字面表示）。用 HPACK 重编码那一条落回 `H2Enc.never_indexed_octet`。
+`the_never_bit_is_invisible_in_the_field` 说 N 位不改变解出来的字段本身，
+所以它只影响压缩上下文，不影响报文语义——这也是它不能成为 smuggling
+来源的原因。
