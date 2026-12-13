@@ -298,6 +298,22 @@ Tomcat 的其余缺口：G1（`lenient_request_line` 是布尔，Tomcat 在两�
 
 偏差与限制目前只来自源码转写，还没在真实 nginx 上实测。
 
+## nginx 的 HTTP/3 接收方（`theories/NgxH3.v`）
+
+源码同上，`src/http/v3/ngx_http_v3_request.c`。检查与 HTTP/2 逐字节相同，差三处：「无效字段」的判断在伪头分支之前，所以名字里有 `_` 的伪头（如 `:x_y`）被当作普通字段丢掉，而 HTTP/2 的代码会拒绝它；CONNECT 和 TRACE 回 405；RFC 一侧更严，RFC 9114 下报文层只有一个合规 profile（`h3_conforming_is_p_h3`）。
+
+| 点 | nginx 的取值 | 定理 |
+| --- | --- | --- |
+| `H3FieldValidation` | 偏差 `DropInvalid` | `ngx3_dev_drop_name` |
+| `H3PseudoValueValidation` | 偏差 `DropInvalidPseudo`（新词汇）；字节类仍是 `PlByteClass`，在 HTTP/3 下不合规 | `ngx3_dev_drop_pseudo`、`ngx3_path_is_not_h3_conforming` |
+| `H3AuthorityHostAgree` | `true`，逐字节比较，正好是 RFC 9114 的「same value」 | `ngx3_host_same_value` |
+
+另有偏差 `AcceptEdgeWs`、`AcceptProxyConnection`（`ngx3_dev_edge_ws`、`ngx3_dev_proxy_connection`），限制 TRACE 与小写方法（`ngx3_lim_trace`、`ngx3_lim_method`）。
+
+`ngx3_path_is_not_h3_conforming` 是跨文档不对称 A2 在真实实现上的例子：同一个 `:path` 校验器，在 HTTP/2 下合规（`NgxH2.ngx_path_is_byte_class`），在 HTTP/3 下不合规。Host 一侧正相反：nginx 两个版本都逐字节比较，这在 HTTP/3 下正好合规，在 HTTP/2 下是限制。
+
+SETTINGS：nginx 收到对端的 SETTINGS 只记日志（`ngx_http_v3_set_param`），三个参数都不使用，重复的标识符也不报错，所以 `H3DupSetting` 上两种容忍读法对 nginx 没有区别，不记取值。QPACK：Required Insert Count 大于当前插入数时阻塞等待（`ngx_http_v3_check_insert_count`），即 `H3LargerRic = false`，阻塞流数到上限时报错。
+
 ## 落地顺序
 
 第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机、头部行和请求行。接下来是整条请求的组合，最后才是 H2/H3。
