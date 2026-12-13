@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -282,13 +282,33 @@ Print Assumptions no_shrink_no_extra_check.
 Print Assumptions discarded_data_still_accounted.
 Print Assumptions discarded_block_updates_table.
 Print Assumptions minimal_process_is_minimal.
+Print Assumptions malformed_response_rejected.
+Print Assumptions request_pseudo_in_response_rejected.
+Print Assumptions interim_responses_unbounded.
+Print Assumptions headers_after_final_is_malformed.
+Print Assumptions headers_after_request_is_malformed.
+Print Assumptions trailers_allowed.
+Print Assumptions rst_no_error_keeps_response.
+Print Assumptions rst_no_error_keeps_final.
+Print Assumptions rst_before_response_loses_it.
+Print Assumptions connect_rejects_scheme.
+Print Assumptions connect_rejects_path.
+Print Assumptions connect_needs_authority.
+Print Assumptions connect_refuses_headers.
+Print Assumptions connect_allows_data.
+Print Assumptions asterisk_only_for_options.
+Print Assumptions asterisk_ok_for_options.
+Print Assumptions cookie_single.
+Print Assumptions join_delim_cons.
+Print Assumptions join_delim_app.
+Print Assumptions cookie_join_length_two.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 270 ]; then
+if [ "$n" -ne 290 ]; then
   echo "$log" >&2
-  echo "error: expected 270 assumption-free theorems, got $n" >&2
+  echo "error: expected 290 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 270 main theorems closed under the global context"
+echo "ok: 290 main theorems closed under the global context"
