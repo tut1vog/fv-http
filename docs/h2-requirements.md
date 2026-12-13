@@ -10,17 +10,17 @@
 
 - **「范围外」只给那些既不能移动报文边界、也不改变接收方接受集的条款**：TLS 配置、连接复用策略、调度、日志、多租户。它们不进分母，与 HTTP/1.1 表同一处理。
 
-- **RFC 自身互相矛盾的条款，按有据可查的本意修正后形式化，并计为已形式化。** 修正的依据与出处写在对应的理论文件里，下面「RFC 缺陷」一节逐条列出。
+- **单独读会互相冲突、要借第三条才能对上的条款，按合读后的意思形式化，并计为已形式化。** 合读的依据与冲突本身的定理写在对应的理论文件里，下面「需要合读的条款」一节逐条列出。
 
 ## 汇总
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9113 | 197 | 8 | 0 | 3 | 71 | 279 |
+| RFC 9113 | 199 | 6 | 0 | 3 | 71 | 279 |
 | RFC 7541 | 20 | 0 | 0 | 0 | 1 | 21 |
-| 合计 | 217 | 8 | 0 | 3 | 72 | 300 |
+| 合计 | 219 | 6 | 0 | 3 | 72 | 300 |
 
-范围内（不含范围外与实现上限）共 225 条，已形式化 217 条，约 96%。
+范围内（不含范围外与实现上限）共 225 条，已形式化 219 条，约 97%。
 
 ## 按阶段的待做条目
 
@@ -34,13 +34,13 @@
 | H2-S6 | 服务器推送：PUSH_PROMISE 与 §8.4（已完成） | 0 |
 | H2-S7 | 发送方模型与 HPACK 编码器（已完成） | 0 |
 
-## RFC 缺陷
+## 需要合读的条款
 
-RFC 文本自身互相矛盾、没有任何实现能同时满足的条款。表中按修正后的读法计入已形式化，矛盾本身另有定理证明（不是模型的取舍）。
+单独读时互相冲突、没有任何实现能同时满足，要借另一条才能对上的条款。表中按合读后的意思计入已形式化；冲突与合读后的唯一答案都有定理证明（不是模型的取舍）。
 
-| RFC | 条目 | 节 | 修正 |
+| RFC | 条目 | 节 | 合读 |
 | --- | --- | --- | --- |
-| RFC 9113 | 71 | 6.1 | §6.1 与 §5.1 在 idle 与两个 reserved 状态上互相矛盾，按 2013 年编辑修改 §6.1 的本意，§6.1 只管 half-closed (remote) 与 closed，见 theories/H2Errata.v |
+| RFC 9113 | 71 | 6.1 | §6.1 单独读与 §5.1 在 idle 与两个 reserved 状态上冲突；按 §5.4（流错误可升级为连接错误、可用通用错误码代替具体错误码）合读，唯一答案是连接错误 PROTOCOL_ERROR，即 §5.1 的答案。RFC 7540 的 §5.4 没有通用错误码一句，冲突在那里成立。见 theories/H2Errata.v |
 
 ## 阶段计划
 
@@ -62,12 +62,13 @@ RFC 文本自身互相矛盾、没有任何实现能同时满足的条款。表�
   奇偶与单调、§5.1.2 的并发上限、§6.4 的 RST_STREAM、§6.8 的 GOAWAY。
   §5.1 「closed」的 MAY 和 §5.4.1「把流错误当连接错误」的 MAY 都写成 profile
   字段，并证明它们只能拒绝（`closed_strict_only_rejects`）。
-  这一阶段还撞到一处 **RFC 内部矛盾**：idle 既不是 open 也不是
+  这一阶段还撞到一处 **单独读会冲突的条款**：idle 既不是 open 也不是
   half-closed (local)，所以 idle 状态收到 DATA 同时落在 §5.1（判连接错误
-  PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）两条 MUST 下，而两者
-  不可兼得（两个 reserved 状态同理）。按 2013 年编辑修改 §6.1 的本意修正为
-  「§6.1 只管 half-closed (remote) 与 closed」，见 `theories/H2Errata.v` 与下面
-  「RFC 缺陷」一节。
+  PROTOCOL_ERROR）和 §6.1（判流错误 STREAM_CLOSED）两条 MUST 下（两个
+  reserved 状态同理）。两句单独读不可兼得；RFC 9113 §5.4 允许把流错误升级为
+  连接错误、并用通用错误码代替具体错误码，合读后唯一答案是 §5.1 的连接错误
+  PROTOCOL_ERROR。RFC 7540 的 §5.4 没有通用错误码一句，冲突在那里成立。
+  见 `theories/H2Errata.v` 与下面「需要合读的条款」一节。
   最后两条是「拒收之后还欠连接什么」：§8.1.1 的畸形报文判流错误
   PROTOCOL_ERROR（`malformed_is_stream_error`，并证明畸形报文自身永远不会
   判连接错误），§10.5.1 的字段块即便因尺寸被拒也必须先解码
@@ -232,7 +233,7 @@ RFC 文本自身互相矛盾、没有任何实现能同时满足的条款。表�
 | 68 | 6.1 | MAY | 已形式化 | A receiver is not obligated to verify padding but MAY treat non-zero padding as a connection error of type PROTOCOL_ERROR. |
 | 69 | 6.1 | MUST | 已形式化 | DATA frames MUST be associated with a stream. |
 | 70 | 6.1 | MUST | 已形式化 | If a DATA frame is received whose Stream Identifier field is 0x00, the recipient MUST respond with a connection error of type PROTOCOL_ERROR. |
-| 71 | 6.1 | MUST | 已形式化（RFC 缺陷修正：§6.1 与 §5.1 在 idle 与两个 reserved 状态上互相矛盾，按 2013 年编辑修改 §6.1 的本意，§6.1 只管 half-closed (remote) 与 closed，见 theories/H2Errata.v） | If a DATA frame is received whose stream is not in the "open" or "half-closed (local)" state, the recipient MUST respond with a stream error of type STREAM_CLOSED. |
+| 71 | 6.1 | MUST | 已形式化（条款合读：§6.1 单独读与 §5.1 在 idle 与两个 reserved 状态上冲突；按 §5.4（流错误可升级为连接错误、可用通用错误码代替具体错误码）合读，唯一答案是连接错误 PROTOCOL_ERROR，即 §5.1 的答案。RFC 7540 的 §5.4 没有通用错误码一句，冲突在那里成立。见 theories/H2Errata.v） | If a DATA frame is received whose stream is not in the "open" or "half-closed (local)" state, the recipient MUST respond with a stream error of type STREAM_CLOSED. |
 | 72 | 6.1 | MUST | 已形式化 | If the length of the padding is the length of the frame payload or greater, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
 | 73 | 6.2 | MUST | 已形式化 | Padding octets MUST be set to zero when sending. |
 | 74 | 6.2 | MAY | 已形式化 | A receiver is not obligated to verify padding but MAY treat non-zero padding as a connection error of type PROTOCOL_ERROR. |
@@ -376,8 +377,8 @@ RFC 文本自身互相矛盾、没有任何实现能同时满足的条款。表�
 | 212 | 8.3.1 | MUST | 有意近似（emit_request 保证 :authority 存在，但「由收到的请求构造」属于翻译层，与 H2Trans 的对应关系未再证） | An intermediary that forwards a request over HTTP/2 MUST construct an ":authority" pseudo-header field using the authority information from the control data of the original request, unless the original request's target URI does not contain authority information (in which case it MUST NOT generate ":authority"). |
 | 213 | 8.3.1 | MUST | 已形式化 | An intermediary that needs to generate a Host header field (which might be necessary to construct an HTTP/1.1 request) MUST use the value from the ":authority" pseudo-header field as the value of the Host field, unless the intermediary also changes the request target. |
 | 214 | 8.3.1 | MAY | 已形式化 | An intermediary that forwards a request over HTTP/2 MAY retain any Host header field. |
-| 215 | 8.3.1 | MUST NOT | 有意近似（§6.2 伪头值按三档建模，MUST 只在最严一档强制） | Note that request targets for CONNECT or asterisk-form OPTIONS requests never include authority information; see Sections and of . ":authority" MUST NOT include the deprecated userinfo subcomponent for "http" or "https" schemed URIs. |
-| 216 | 8.3.1 | MUST NOT | 有意近似（§6.2 伪头值按三档建模，MUST 只在最严一档强制） | This pseudo-header field MUST NOT be empty for "http" or "https" URIs; "http" or "https" URIs that do not contain a path component MUST include a value of '/'. |
+| 215 | 8.3.1 | MUST NOT | 已形式化 | Note that request targets for CONNECT or asterisk-form OPTIONS requests never include authority information; see Sections and of . ":authority" MUST NOT include the deprecated userinfo subcomponent for "http" or "https" schemed URIs. |
+| 216 | 8.3.1 | MUST NOT | 已形式化 | This pseudo-header field MUST NOT be empty for "http" or "https" URIs; "http" or "https" URIs that do not contain a path component MUST include a value of '/'. |
 | 217 | 8.3.1 | MUST | 已形式化 | The exceptions to this rule are: an OPTIONS request for an "http" or "https" URI that does not include a path component; these MUST include a ":path" pseudo-header field with a value of '*' (see ). |
 | 218 | 8.3.1 | MUST | 已形式化 | All HTTP/2 requests MUST include exactly one valid value for the ":method", ":scheme", and ":path" pseudo-header fields, unless they are CONNECT requests. |
 | 219 | 8.3.2 | MUST | 已形式化 | This pseudo-header field MUST be included in all responses, including interim responses; otherwise, the response is malformed. |

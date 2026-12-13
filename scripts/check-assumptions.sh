@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -307,8 +307,8 @@ Print Assumptions idle_data_follows_5_1.
 Print Assumptions literal_6_1_contradicts_5_1.
 Print Assumptions escalation_does_not_reconcile_them.
 Print Assumptions recv_step_obeys_5_1_pre_open.
-Print Assumptions recv_step_obeys_6_1_corrected.
-Print Assumptions the_correction_is_consistent.
+Print Assumptions recv_step_obeys_6_1_joint.
+Print Assumptions the_joint_reading_is_consistent.
 Print Assumptions strict_closed_uses_stream_closed.
 Print Assumptions malformed_is_stream_error.
 Print Assumptions malformed_never_connection_error.
@@ -658,13 +658,56 @@ Print Assumptions a_promised_push_may_be_cancelled.
 Print Assumptions cancelling_late_is_just_as_acceptable.
 Print Assumptions repeating_the_remembered_settings_is_accepted.
 Print Assumptions reducing_a_remembered_limit_is_rejected.
+Print Assumptions h3_level_rfc_strictly_stronger.
+Print Assumptions h3_pseudo_rfc_stronger.
+Print Assumptions h3_pseudo_rfc_strictly_stronger.
+Print Assumptions h3_host_rfc_strictly_stronger.
+Print Assumptions qpack_zr_rfc_strictly_stronger.
+Print Assumptions shared_value_conforms_in_one_version_only.
+Print Assumptions rfc_profile_searchable.
+Print Assumptions all_points_complete.
+Print Assumptions all_points_count.
+Print Assumptions emitted_authority_has_no_userinfo.
+Print Assumptions emitted_path_is_not_empty.
+Print Assumptions to_dup_bij.
+Print Assumptions to_unk_bij.
+Print Assumptions to_cmp_bij.
+Print Assumptions to_q_bij.
+Print Assumptions observ_dup.
+Print Assumptions observ_cmp.
+Print Assumptions observ_ric.
+Print Assumptions observ_unk.
+Print Assumptions zr_no_reduce_is_h3_settings.
+Print Assumptions zr_exact_is_qpack.
+Print Assumptions zr_exact_implies_no_reduce.
+Print Assumptions observ_zero_rtt.
+Print Assumptions the_model_takes_the_conforming_reading.
+Print Assumptions observ_idle.
+Print Assumptions observ_sound.
+Print Assumptions limit_only_rejects.
+Print Assumptions limit_keeps_agreement.
+Print Assumptions lstream_prefix.
+Print Assumptions lstream_no_limit.
+Print Assumptions hap_limits_witnessed.
+Print Assumptions ngx_reqline_dev_witnessed.
+Print Assumptions hap_reqline_dev_witnessed.
+Print Assumptions grease_is_reserved.
+Print Assumptions reserved_code_is_unknown.
+Print Assumptions reserved_code_reads_as_no_error.
+Print Assumptions abort_read_code_reads_as.
+Print Assumptions reserved_reset_code_reads_as_no_error.
+Print Assumptions answers_9113_extends_7540.
+Print Assumptions rfc7540_cannot_meet_both.
+Print Assumptions rfc9113_section_5_4_reconciles_them.
+Print Assumptions the_joint_answer.
+Print Assumptions the_6_1_answer_violates_5_1.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 646 ]; then
+if [ "$n" -ne 689 ]; then
   echo "$log" >&2
-  echo "error: expected 646 assumption-free theorems, got $n" >&2
+  echo "error: expected 689 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 646 main theorems closed under the global context"
+echo "ok: 689 main theorems closed under the global context"
