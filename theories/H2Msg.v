@@ -298,6 +298,116 @@ Definition host_agrees (a : option bytes) (fs : list field) : bool :=
   | _ => false
   end.
 
+(** *** Comparing Host with [:authority] after normalization
+
+    §8.3.1 goes on: "The values of fields need to be normalized to compare
+    them (see Section 6.2 of [RFC3986]).  An origin server can apply any
+    normalization method, whereas other servers MUST perform scheme-based
+    normalization (see Section 6.2.3 of [RFC3986]) of the two fields."
+    [auth_norm] is that normalization for an authority, with the
+    syntax-based steps it rests on: case (§6.2.2.1: the host and
+    percent-encoding hex digits are case-insensitive), percent-encoding
+    (§6.2.2.2: an encoded unreserved character is the character), and
+    then the scheme-based step (§6.2.3: an empty port, or the scheme's
+    default port, is the same as no port; http 80, https 443).  The
+    receiver compares with it ([host_agrees_n]); a sender keeps the
+    byte-for-byte rule ([host_agrees]), which is stricter
+    ([host_agrees_norm]). *)
+Definition is_unreserved (b : byte) : bool :=
+  is_alpha b || is_digit b || byte_eqb b x2d || byte_eqb b x2e
+  || byte_eqb b x5f || byte_eqb b x7e.
+
+Definition hexval (b : byte) : option nat :=
+  let n := bnat b in
+  if in_range 48 57 b then Some (n - 48)
+  else if in_range 65 70 b then Some (n - 55)
+  else if in_range 97 102 b then Some (n - 87)
+  else None.
+
+Fixpoint pct_decode (v : bytes) : bytes :=
+  match v with
+  | b :: (h1 :: h2 :: rest) as t =>
+      if byte_eqb b x25 then
+        match hexval h1, hexval h2 with
+        | Some x, Some y =>
+            match Byte.of_nat (16 * x + y) with
+            | Some d => if is_unreserved d then d :: pct_decode rest
+                        else b :: pct_decode t
+            | None => b :: pct_decode t
+            end
+        | _, _ => b :: pct_decode t
+        end
+      else b :: pct_decode t
+  | _ => v
+  end.
+
+Fixpoint span_digits (l : bytes) : bytes * bytes :=
+  match l with
+  | b :: r => if is_digit b then let (d, rest) := span_digits r in (b :: d, rest)
+              else ([], l)
+  | [] => ([], [])
+  end.
+
+(** Host and port, split at a final ":" followed only by digits; an
+    IPv6 literal ends in "]", so its colons are never taken for one. *)
+Definition split_port (v : bytes) : bytes * option bytes :=
+  let (drev, rest) := span_digits (rev v) in
+  match rest with
+  | c :: hrev => if byte_eqb c COLON then (rev hrev, Some (rev drev)) else (v, None)
+  | [] => (v, None)
+  end.
+
+Definition s_http_n : bytes := [x68; x74; x74; x70].
+Definition s_https_n : bytes := [x68; x74; x74; x70; x73].
+
+Definition default_port (s : bytes) : option bytes :=
+  if bytes_eqb (lower s) s_http_n then Some [x38; x30]
+  else if bytes_eqb (lower s) s_https_n then Some [x34; x34; x33]
+  else None.
+
+Definition drop_port (s p : bytes) : bool :=
+  Nat.eqb (length p) 0
+  || match default_port s with Some d => bytes_eqb p d | None => false end.
+
+Definition auth_norm (s v : bytes) : bytes :=
+  let w := lower (pct_decode v) in
+  match split_port w with
+  | (h, Some p) => if drop_port s p then h else h ++ [COLON] ++ p
+  | (h, None) => h
+  end.
+
+Definition host_agrees_n (s : bytes) (a : option bytes) (fs : list field) : bool :=
+  match filter (fun f => bytes_eqb (fst f) host_name) fs with
+  | [] => true
+  | [f] => match a with
+           | None => true
+           | Some av => bytes_eqb (auth_norm s (snd f)) (auth_norm s av)
+           end
+  | _ => false
+  end.
+
+Theorem host_agrees_norm s a fs :
+  host_agrees a fs = true -> host_agrees_n s a fs = true.
+Proof.
+  unfold host_agrees, host_agrees_n.
+  destruct (filter (fun f => bytes_eqb (fst f) host_name) fs) as [|f [|g l]]; try (intros H; exact H).
+  destruct a as [av|]; [|intros H; exact H].
+  intros H. apply bytes_eqb_eq in H. rewrite H. apply bytes_eqb_eq. reflexivity.
+Qed.
+
+(** What the normalization identifies, and what it keeps apart. *)
+Theorem auth_norm_cases :
+  auth_norm s_http_n [x41; COLON; x38; x30] = auth_norm s_http_n [x61]          (** A:80 = a *)
+  /\ auth_norm s_http_n [x61; COLON] = auth_norm s_http_n [x61]                 (** a: = a *)
+  /\ auth_norm s_http_n [x25; x36; x31] = auth_norm s_http_n [x61]              (** %61 = a *)
+  /\ auth_norm s_http_n [x25; x32; x66] = auth_norm s_http_n [x25; x32; x46]    (** %2f = %2F *)
+  /\ auth_norm s_http_n [x25; x32; x46] <> auth_norm s_http_n [x2f]             (** %2F, reserved, stays *)
+  /\ auth_norm s_http_n [x61; COLON; x34; x34; x33] <> auth_norm s_http_n [x61] (** a:443 <> a over http *)
+  /\ auth_norm s_https_n [x61; COLON; x34; x34; x33] = auth_norm s_https_n [x61] (** but = over https *)
+  /\ auth_norm s_http_n [x5b; x3a; x3a; x31; x5d; COLON; x38; x30]
+     = auth_norm s_http_n [x5b; x3a; x3a; x31; x5d].                            (** [::1]:80 = [::1] *)
+Proof. repeat split; vm_compute; first [reflexivity | discriminate]. Qed.
+
 Definition pseudo_checks (l : PseudoLevel) (q : h2req) : bool :=
   pseudo_value_ok l PkMethod (q_method q)
   && pseudo_value_ok l PkScheme (q_scheme q)
@@ -317,7 +427,7 @@ Definition guards (p : mprofile) (q : h2req) (data : list bytes) : bool :=
   && field_checks p (q_trailers q)
   && pseudo_checks (mp_pseudo p) q
   && cl_consistent (q_fields q) data
-  && (negb (mp_host_check p) || host_agrees (q_authority q) (q_fields q)).
+  && (negb (mp_host_check p) || host_agrees_n (q_scheme q) (q_authority q) (q_fields q)).
 
 (** The message layer: a guard in front of a profile-free projection. *)
 Definition accept (p : mprofile) (fs : list field) (data : list bytes)
