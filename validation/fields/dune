@@ -1,0 +1,10 @@
+(rocq.extraction
+ (prelude FieldsDump)
+ (extracted_modules Fields_dump)
+ (theories FvHttp Stdlib))
+
+(executable
+ (name fields)
+ (modules fields_dump fields)
+ (libraries zarith)
+ (flags (:standard -w -a)))
