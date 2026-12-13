@@ -100,8 +100,15 @@ h2_rows = {
     157: F, 158: GS(S7), 159: F,
     160: F, 161: F, 162: F,
     # --- end H2-S3 ---
+    # --- closed by H2-S4 (theories/H2Settings.v) ---
+    7: F, 21: F, 32: F,
+    89: GS(S7), 90: F, 95: F, 99: F, 103: F,
+    106: F, 107: F, 109: F,
+    110: F, 111: F, 112: F, 113: F,
+    130: F, 132: F, 133: F, 144: F,
+    # --- end H2-S4 ---
     10: GS(S7), 11: F, 12: GS(S7), 13: GS(S7), 14: LIM, 17: F,
-    20: GS(S7), 21: T('H2-S4'),
+    20: GS(S7),  
     43: X('连接管理策略（读取时机），不改变报文边界'),
     60: F, 61: F, 62: F,
     66: F, 67: GS(S7), 68: F, 72: F,
@@ -189,9 +196,20 @@ PLAN = '''## 阶段计划
   另外 §6.9 的「WINDOW_UPDATE 落在 half-closed (remote) 或 closed 上
   MUST NOT 判错」给 S2 里 §5.1 closed 的那个 MAY 划了界，见
   `window_update_after_close_ok`。
-- **H2-S4 SETTINGS 与 PING。** §6.5 的取值校验、确认、生效顺序，
-  §4.3.1 的动态表尺寸确认与 HPACK 的接口，§6.7 的 PING。S4 之后帧层与
-  流控里那些「取决于对端设置」的上限才有定义。
+- **H2-S4 SETTINGS 与 PING。已完成**，见 `theories/H2Settings.v`。§6.5 的
+  取值校验（ENABLE_PUSH 只能是 0 或 1、MAX_FRAME_SIZE 必须落在 16384 与
+  2^24-1 之间、INITIAL_WINDOW_SIZE 不得超过 2^31-1）、§6.5.3 的按序生效与
+  ACK、§6.7 的 PING 应答（`ping_does_not_loop`：应答本身永不被应答）、
+  §4.3.1 的「缩表确认后首个字段块必须以 Dynamic Table Size Update 开头」，
+  以及 §5.1 closed 与 §6.8 GOAWAY 之后的「最小处理后丢弃」——后者到这一阶段
+  才说得出来，因为它要同时动 HPACK 动态表（S0 已有）和连接流控窗口（S3）。
+  取值用 Z，理由同 S3：一元 nat 下 16,777,215 不是算得动的字面量。
+  `settings_never_stream_error` 是不依赖读法的那一条：SETTINGS 无论怎么失败
+  都是连接错误。这里顺带记一处 RFC 内部重叠：payload 长度不是 6 的倍数时，
+  §6.5 的帧布局规则说判 FRAME_SIZE_ERROR，同节的通则说「badly formed or
+  incomplete」判 PROTOCOL_ERROR，两条都是 MUST 且错误码不同。模型取专门规则，
+  并证明两种读法的接受集相同、只差错误码——这与 S2 撞到的 §5.1/§6.1 冲突不同，
+  后者会改变死的是一条流还是整个连接。
 - **H2-S5 报文语义补全。** 响应方向（`:status`、中间响应）、CONNECT
   （§8.5）、cookie 拼接（§8.2.3）、`:path` 与 `:authority` 的剩余语法。
   现有 `theories/H2Msg.v` 只做请求方向。
@@ -208,7 +226,7 @@ STAGE_TITLES = {
     'H2-S1': '帧层全集：连接前导、全部帧类型的布局与长度校验、错误码（已完成）',
     'H2-S2': '流状态机、RST_STREAM、GOAWAY 与错误处理（已完成）',
     'H2-S3': '流控：窗口、WINDOW_UPDATE、初始窗口变更（已完成）',
-    'H2-S4': 'SETTINGS 与 PING：取值校验、确认、生效顺序',
+    'H2-S4': 'SETTINGS 与 PING：取值校验、确认、生效顺序（已完成）',
     'H2-S5': '报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接',
     'H2-S6': '服务器推送：PUSH_PROMISE 与 §8.4',
     'H2-S7': '发送方模型与 HPACK 编码器',

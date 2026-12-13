@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -270,13 +270,25 @@ Print Assumptions data_always_accounted.
 Print Assumptions stream_window_accounted.
 Print Assumptions over_window_is_not_forced_error.
 Print Assumptions window_update_after_close_ok.
+Print Assumptions ping_answered_with_identical_payload.
+Print Assumptions ping_ack_not_answered.
+Print Assumptions ping_does_not_loop.
+Print Assumptions settings_never_stream_error.
+Print Assumptions apply_all_in_order.
+Print Assumptions unknown_setting_ignored.
+Print Assumptions zero_concurrency_not_special.
+Print Assumptions shrink_ack_requires_dts.
+Print Assumptions no_shrink_no_extra_check.
+Print Assumptions discarded_data_still_accounted.
+Print Assumptions discarded_block_updates_table.
+Print Assumptions minimal_process_is_minimal.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 258 ]; then
+if [ "$n" -ne 270 ]; then
   echo "$log" >&2
-  echo "error: expected 258 assumption-free theorems, got $n" >&2
+  echo "error: expected 270 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 258 main theorems closed under the global context"
+echo "ok: 270 main theorems closed under the global context"

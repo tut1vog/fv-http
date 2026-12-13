@@ -14,11 +14,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9113 | 109 | 4 | 106 | 3 | 57 | 279 |
+| RFC 9113 | 127 | 4 | 88 | 3 | 57 | 279 |
 | RFC 7541 | 11 | 0 | 9 | 0 | 1 | 21 |
-| 合计 | 120 | 4 | 115 | 3 | 58 | 300 |
+| 合计 | 138 | 4 | 97 | 3 | 58 | 300 |
 
-范围内（不含范围外与实现上限）共 239 条，已形式化 120 条，约 50%。
+范围内（不含范围外与实现上限）共 239 条，已形式化 138 条，约 58%。
 
 ## 按阶段的待做条目
 
@@ -27,10 +27,10 @@
 | H2-S1 | 帧层全集：连接前导、全部帧类型的布局与长度校验、错误码（已完成） | 0 |
 | H2-S2 | 流状态机、RST_STREAM、GOAWAY 与错误处理（已完成） | 0 |
 | H2-S3 | 流控：窗口、WINDOW_UPDATE、初始窗口变更（已完成） | 0 |
-| H2-S4 | SETTINGS 与 PING：取值校验、确认、生效顺序 | 19 |
+| H2-S4 | SETTINGS 与 PING：取值校验、确认、生效顺序（已完成） | 0 |
 | H2-S5 | 报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接 | 16 |
 | H2-S6 | 服务器推送：PUSH_PROMISE 与 §8.4 | 24 |
-| H2-S7 | 发送方模型与 HPACK 编码器 | 56 |
+| H2-S7 | 发送方模型与 HPACK 编码器 | 57 |
 
 ## 阶段计划
 
@@ -75,9 +75,20 @@
   另外 §6.9 的「WINDOW_UPDATE 落在 half-closed (remote) 或 closed 上
   MUST NOT 判错」给 S2 里 §5.1 closed 的那个 MAY 划了界，见
   `window_update_after_close_ok`。
-- **H2-S4 SETTINGS 与 PING。** §6.5 的取值校验、确认、生效顺序，
-  §4.3.1 的动态表尺寸确认与 HPACK 的接口，§6.7 的 PING。S4 之后帧层与
-  流控里那些「取决于对端设置」的上限才有定义。
+- **H2-S4 SETTINGS 与 PING。已完成**，见 `theories/H2Settings.v`。§6.5 的
+  取值校验（ENABLE_PUSH 只能是 0 或 1、MAX_FRAME_SIZE 必须落在 16384 与
+  2^24-1 之间、INITIAL_WINDOW_SIZE 不得超过 2^31-1）、§6.5.3 的按序生效与
+  ACK、§6.7 的 PING 应答（`ping_does_not_loop`：应答本身永不被应答）、
+  §4.3.1 的「缩表确认后首个字段块必须以 Dynamic Table Size Update 开头」，
+  以及 §5.1 closed 与 §6.8 GOAWAY 之后的「最小处理后丢弃」——后者到这一阶段
+  才说得出来，因为它要同时动 HPACK 动态表（S0 已有）和连接流控窗口（S3）。
+  取值用 Z，理由同 S3：一元 nat 下 16,777,215 不是算得动的字面量。
+  `settings_never_stream_error` 是不依赖读法的那一条：SETTINGS 无论怎么失败
+  都是连接错误。这里顺带记一处 RFC 内部重叠：payload 长度不是 6 的倍数时，
+  §6.5 的帧布局规则说判 FRAME_SIZE_ERROR，同节的通则说「badly formed or
+  incomplete」判 PROTOCOL_ERROR，两条都是 MUST 且错误码不同。模型取专门规则，
+  并证明两种读法的接受集相同、只差错误码——这与 S2 撞到的 §5.1/§6.1 冲突不同，
+  后者会改变死的是一条流还是整个连接。
 - **H2-S5 报文语义补全。** 响应方向（`:status`、中间响应）、CONNECT
   （§8.5）、cookie 拼接（§8.2.3）、`:path` 与 `:authority` 的剩余语法。
   现有 `theories/H2Msg.v` 只做请求方向。
@@ -101,7 +112,7 @@
 | 4 | 3.3 | MUST | 生成侧（H2-S7 发送方模型） | Likewise, the server MUST send a connection preface. |
 | 5 | 3.4 | MUST | 生成侧（H2-S7 发送方模型） | This sequence MUST be followed by a SETTINGS frame (), which MAY be empty. |
 | 6 | 3.4 | MUST | 生成侧（H2-S7 发送方模型） | The server connection preface consists of a potentially empty SETTINGS frame () that MUST be the first frame the server sends in the HTTP/2 connection. |
-| 7 | 3.4 | MUST | 待做（H2-S4） | The SETTINGS frames received from a peer as part of the connection preface MUST be acknowledged (see ) after sending the connection preface. |
+| 7 | 3.4 | MUST | 已形式化 | The SETTINGS frames received from a peer as part of the connection preface MUST be acknowledged (see ) after sending the connection preface. |
 | 8 | 3.4 | MUST | 已形式化 | Clients and servers MUST treat an invalid connection preface as a connection error of type PROTOCOL_ERROR. |
 | 9 | 3.4 | MAY | 生成侧（H2-S7 发送方模型） | A GOAWAY frame () MAY be omitted in this case, since an invalid preface indicates that the peer is not using HTTP/2. |
 | 10 | 4.1 | MUST NOT | 生成侧（H2-S7 发送方模型） | Values greater than 214 (16,384) MUST NOT be sent unless the receiver has set a larger value for SETTINGS_MAX_FRAME_SIZE. |
@@ -115,7 +126,7 @@
 | 18 | 4.3 | MUST | 已形式化 | A receiver MUST terminate the connection with a connection error of type COMPRESSION_ERROR if it does not decompress a field block. |
 | 19 | 4.3 | MUST | 已形式化 | A decoding error in a field block MUST be treated as a connection error of type COMPRESSION_ERROR. |
 | 20 | 4.3.1 | MUST | 生成侧（H2-S7 发送方模型） | Once an endpoint acknowledges a change to SETTINGS_HEADER_TABLE_SIZE that reduces the maximum below the current size of the dynamic table, its HPACK encoder MUST start the next field block with a Dynamic Table Size Update instruction that sets the dynamic table to a size that is less than or equal to the reduced maximum; see . |
-| 21 | 4.3.1 | MUST | 待做（H2-S4） | An endpoint MUST treat a field block that follows an acknowledgment of the reduction to the maximum dynamic table size as a connection error of type COMPRESSION_ERROR if it does not start with a conformant Dynamic Table Size Update instruction. |
+| 21 | 4.3.1 | MUST | 已形式化 | An endpoint MUST treat a field block that follows an acknowledgment of the reduction to the maximum dynamic table size as a connection error of type COMPRESSION_ERROR if it does not start with a conformant Dynamic Table Size Update instruction. |
 | 22 | 5.1 | MUST | 已形式化 | Receiving any frame other than HEADERS or PRIORITY on a stream in this state MUST be treated as a connection error of type PROTOCOL_ERROR. |
 | 23 | 5.1 | MUST | 已形式化 | If this stream is initiated by the server, as described in , then receiving a HEADERS frame MUST also be treated as a connection error of type PROTOCOL_ERROR. |
 | 24 | 5.1 | MUST NOT | 已形式化 | An endpoint MUST NOT send any type of frame other than HEADERS, RST_STREAM, or PRIORITY in this state. |
@@ -126,7 +137,7 @@
 | 29 | 5.1 | MUST | 已形式化 | If an endpoint receives additional frames, other than WINDOW_UPDATE, PRIORITY, or RST_STREAM, for a stream that is in this state, it MUST respond with a stream error of type STREAM_CLOSED. |
 | 30 | 5.1 | MUST NOT | 已形式化 | An endpoint MUST NOT send frames other than PRIORITY on a closed stream. |
 | 31 | 5.1 | MAY | 已形式化 | An endpoint MAY treat receipt of any other type of frame on a closed stream as a connection error of type STREAM_CLOSED, except as noted below. |
-| 32 | 5.1 | MUST | 待做（H2-S4） | An endpoint MUST minimally process and then discard any frames it receives in this state. |
+| 32 | 5.1 | MUST | 已形式化 | An endpoint MUST minimally process and then discard any frames it receives in this state. |
 | 33 | 5.1 | MAY | 有意近似（§5.1 closed 状态的第二个 MAY：以「对端已收到关闭信号」为条件，未建模） | Endpoints MAY use other signals to detect that a peer has received the frames that caused the stream to enter the "closed" state and treat receipt of any frame other than PRIORITY as a connection error of type PROTOCOL_ERROR. |
 | 34 | 5.1 | SHOULD NOT | 范围外：实现机制建议：不以定时器判断对端已收到关闭信号 | Endpoints SHOULD NOT use timers for this purpose. |
 | 35 | 5.1 | SHOULD | 已形式化 | In the absence of more specific rules, implementations SHOULD treat the receipt of a frame that is not expressly permitted in the description of a state as a connection error of type PROTOCOL_ERROR. |
@@ -183,31 +194,31 @@
 | 86 | 6.4 | MUST NOT | 生成侧（H2-S7 发送方模型） | RST_STREAM frames MUST NOT be sent for a stream in the "idle" state. |
 | 87 | 6.4 | MUST | 已形式化 | If a RST_STREAM frame identifying an idle stream is received, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
 | 88 | 6.4 | MUST | 已形式化 | A RST_STREAM frame with a length other than 4 octets MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
-| 89 | 6.5 | MUST | 待做（H2-S4） | A SETTINGS frame MUST be sent by both endpoints at the start of a connection and MAY be sent at any other time by either endpoint over the lifetime of the connection. |
-| 90 | 6.5 | MUST | 待做（H2-S4） | Implementations MUST support all of the settings defined by this specification. |
+| 89 | 6.5 | MUST | 生成侧（H2-S7 发送方模型） | A SETTINGS frame MUST be sent by both endpoints at the start of a connection and MAY be sent at any other time by either endpoint over the lifetime of the connection. |
+| 90 | 6.5 | MUST | 已形式化 | Implementations MUST support all of the settings defined by this specification. |
 | 91 | 6.5 | MUST | 已形式化 | When this bit is set, the frame payload of the SETTINGS frame MUST be empty. |
 | 92 | 6.5 | MUST | 已形式化 | Receipt of a SETTINGS frame with the ACK flag set and a length field value other than 0 MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
 | 93 | 6.5 | MUST | 已形式化 | The stream identifier for a SETTINGS frame MUST be zero (0x00). |
 | 94 | 6.5 | MUST | 已形式化 | If an endpoint receives a SETTINGS frame whose Stream Identifier field is anything other than 0x00, the endpoint MUST respond with a connection error of type PROTOCOL_ERROR. |
-| 95 | 6.5 | MUST | 待做（H2-S4） | A badly formed or incomplete SETTINGS frame MUST be treated as a connection error of type PROTOCOL_ERROR. |
+| 95 | 6.5 | MUST | 已形式化 | A badly formed or incomplete SETTINGS frame MUST be treated as a connection error of type PROTOCOL_ERROR. |
 | 96 | 6.5 | MUST | 已形式化 | A SETTINGS frame with a length other than a multiple of 6 octets MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
 | 97 | 6.5.2 | MUST NOT | 待做（H2-S6） | A server MUST NOT send a PUSH_PROMISE frame if it receives this parameter set to a value of 0; see . |
 | 98 | 6.5.2 | MUST | 待做（H2-S6） | A client that has both set this parameter to 0 and had it acknowledged MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
-| 99 | 6.5.2 | MUST | 待做（H2-S4） | Any value other than 0 or 1 MUST be treated as a connection error of type PROTOCOL_ERROR. |
+| 99 | 6.5.2 | MUST | 已形式化 | Any value other than 0 or 1 MUST be treated as a connection error of type PROTOCOL_ERROR. |
 | 100 | 6.5.2 | MUST NOT | 待做（H2-S6） | A server MUST NOT explicitly set this value to 1. |
 | 101 | 6.5.2 | MAY | 待做（H2-S6） | A server MAY choose to omit this setting when it sends a SETTINGS frame, but if a server does include a value, it MUST be 0. |
 | 102 | 6.5.2 | MUST | 待做（H2-S6） | A client MUST treat receipt of a SETTINGS frame with SETTINGS_ENABLE_PUSH set to 1 as a connection error of type PROTOCOL_ERROR. |
-| 103 | 6.5.2 | SHOULD NOT | 待做（H2-S4） | A value of 0 for SETTINGS_MAX_CONCURRENT_STREAMS SHOULD NOT be treated as special by endpoints. |
+| 103 | 6.5.2 | SHOULD NOT | 已形式化 | A value of 0 for SETTINGS_MAX_CONCURRENT_STREAMS SHOULD NOT be treated as special by endpoints. |
 | 104 | 6.5.2 | SHOULD | 范围外：部署策略：并发上限取零的时长 | Servers SHOULD only set a zero value for short durations; if a server does not wish to accept requests, closing the connection is more appropriate. |
 | 105 | 6.5.2 | MUST | 已形式化 | Values above the maximum flow-control window size of 231-1 MUST be treated as a connection error of type FLOW_CONTROL_ERROR. |
-| 106 | 6.5.2 | MUST | 待做（H2-S4） | The value advertised by an endpoint MUST be between this initial value and the maximum allowed frame size (224-1 or 16,777,215 octets), inclusive. |
-| 107 | 6.5.2 | MUST | 待做（H2-S4） | Values outside this range MUST be treated as a connection error of type PROTOCOL_ERROR. |
+| 106 | 6.5.2 | MUST | 已形式化 | The value advertised by an endpoint MUST be between this initial value and the maximum allowed frame size (224-1 or 16,777,215 octets), inclusive. |
+| 107 | 6.5.2 | MUST | 已形式化 | Values outside this range MUST be treated as a connection error of type PROTOCOL_ERROR. |
 | 108 | 6.5.2 | MAY | 实现上限（profile 上限字段） | For any given request, a lower limit than what is advertised MAY be enforced. |
-| 109 | 6.5.2 | MUST | 待做（H2-S4） | An endpoint that receives a SETTINGS frame with any unknown or unsupported identifier MUST ignore that setting. |
-| 110 | 6.5.3 | MUST | 待做（H2-S4） | In order to provide such synchronization timepoints, the recipient of a SETTINGS frame in which the ACK flag is not set MUST apply the updated settings as soon as possible upon receipt. |
-| 111 | 6.5.3 | MUST | 待做（H2-S4） | The values in the SETTINGS frame MUST be processed in the order they appear, with no other frame processing between values. |
-| 112 | 6.5.3 | MUST | 待做（H2-S4） | Unsupported settings MUST be ignored. |
-| 113 | 6.5.3 | MUST | 待做（H2-S4） | Once all values have been processed, the recipient MUST immediately emit a SETTINGS frame with the ACK flag set. |
+| 109 | 6.5.2 | MUST | 已形式化 | An endpoint that receives a SETTINGS frame with any unknown or unsupported identifier MUST ignore that setting. |
+| 110 | 6.5.3 | MUST | 已形式化 | In order to provide such synchronization timepoints, the recipient of a SETTINGS frame in which the ACK flag is not set MUST apply the updated settings as soon as possible upon receipt. |
+| 111 | 6.5.3 | MUST | 已形式化 | The values in the SETTINGS frame MUST be processed in the order they appear, with no other frame processing between values. |
+| 112 | 6.5.3 | MUST | 已形式化 | Unsupported settings MUST be ignored. |
+| 113 | 6.5.3 | MUST | 已形式化 | Once all values have been processed, the recipient MUST immediately emit a SETTINGS frame with the ACK flag set. |
 | 114 | 6.5.3 | MAY | 范围外：超时策略 | If the sender of a SETTINGS frame does not receive an acknowledgment within a reasonable amount of time, it MAY issue a connection error of type SETTINGS_TIMEOUT. |
 | 115 | 6.6 | MUST | 待做（H2-S6） | The promised stream identifier MUST be a valid choice for the next stream sent by the sender (see "new stream identifier" in ). |
 | 116 | 6.6 | MUST | 生成侧（H2-S7 发送方模型） | Padding octets MUST be set to zero when sending. |
@@ -224,10 +235,10 @@
 | 127 | 6.6 | MUST | 待做（H2-S6） | A receiver MUST treat the receipt of a PUSH_PROMISE that promises an illegal stream identifier as a connection error of type PROTOCOL_ERROR. |
 | 128 | 6.6 | MUST | 已形式化 | If the length of the padding is the length of the frame payload or greater, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
 | 129 | 6.7 | MUST | 已形式化 | In addition to the frame header, PING frames MUST contain 8 octets of opaque data in the frame payload. |
-| 130 | 6.7 | MUST | 待做（H2-S4） | Receivers of a PING frame that does not include an ACK flag MUST send a PING frame with the ACK flag set in response, with an identical frame payload. |
+| 130 | 6.7 | MUST | 已形式化 | Receivers of a PING frame that does not include an ACK flag MUST send a PING frame with the ACK flag set in response, with an identical frame payload. |
 | 131 | 6.7 | SHOULD | 范围外：调度：PING 响应的优先级 | PING responses SHOULD be given higher priority than any other frame. |
-| 132 | 6.7 | MUST | 待做（H2-S4） | An endpoint MUST set this flag in PING responses. |
-| 133 | 6.7 | MUST NOT | 待做（H2-S4） | An endpoint MUST NOT respond to PING frames containing this flag. |
+| 132 | 6.7 | MUST | 已形式化 | An endpoint MUST set this flag in PING responses. |
+| 133 | 6.7 | MUST NOT | 已形式化 | An endpoint MUST NOT respond to PING frames containing this flag. |
 | 134 | 6.7 | MUST | 已形式化 | If a PING frame is received with a Stream Identifier field value other than 0x00, the recipient MUST respond with a connection error of type PROTOCOL_ERROR. |
 | 135 | 6.7 | MUST | 已形式化 | Receipt of a PING frame with a length field value other than 8 MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
 | 136 | 6.8 | MUST NOT | 已形式化 | Receivers of a GOAWAY frame MUST NOT open additional streams on the connection, although a new connection can be established for new streams. |
@@ -238,7 +249,7 @@
 | 141 | 6.8 | MUST NOT | 生成侧（H2-S7 发送方模型） | Endpoints MUST NOT increase the value they send in the last stream identifier, since the peers might already have retried unprocessed requests on another connection. |
 | 142 | 6.8 | SHOULD | 生成侧（H2-S7 发送方模型） | A server that is attempting to gracefully shut down a connection SHOULD send an initial GOAWAY frame with the last stream identifier set to 231-1 and a NO_ERROR code. |
 | 143 | 6.8 | MAY | 生成侧（H2-S7 发送方模型） | After allowing time for any in-flight stream creation (at least one round-trip time), the server MAY send another GOAWAY frame with an updated last stream identifier. |
-| 144 | 6.8 | MUST | 待做（H2-S4） | For instance, HEADERS, PUSH_PROMISE, and CONTINUATION frames MUST be minimally processed to ensure that the state maintained for field section compression is consistent (see ); similarly, DATA frames MUST be counted toward the connection flow-control window. |
+| 144 | 6.8 | MUST | 已形式化 | For instance, HEADERS, PUSH_PROMISE, and CONTINUATION frames MUST be minimally processed to ensure that the state maintained for field section compression is consistent (see ); similarly, DATA frames MUST be counted toward the connection flow-control window. |
 | 145 | 6.8 | MAY | 生成侧（H2-S7 发送方模型） | Endpoints MAY append opaque data to the frame payload of any GOAWAY frame. |
 | 146 | 6.8 | MUST | 范围外：运维与日志：调试数据的存储安全 | Logged or otherwise persistently stored debug data MUST have adequate safeguards to prevent unauthorized access. |
 | 147 | 6.9 | MUST | 已形式化 | Frames that are exempt from flow control MUST be accepted and processed, unless the receiver is unable to assign resources to handling the frame. |
