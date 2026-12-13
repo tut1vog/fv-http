@@ -201,7 +201,7 @@ h3_rows = {
     123: X_TP,
     124: F,    # control stream first -- H3Send.the_plan_opens_the_control_stream_first
     125: F,     # unknown stream type -- H3Stream2.unknown_stream_never_connection_error
-    126: A('§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值'),
+    126: F,  # Schema.abort_read_code_reads_as / reserved_reset_code_reads_as_no_error
     127: F,     # never a connection error -- same, with crun_profile_free
     128: A('模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现'),
     129: F,    # types sent before support is known -- H3Send.greased_stream_types_are_safe_to_send_early
@@ -220,7 +220,7 @@ h3_rows = {
     142: F,    # reserved streams at any time -- H3Send.a_reserved_stream_type_is_never_an_error
     143: F,    # reserved stream types have no meaning -- H3Wire h3_frames reject
     144: F,    # either ending of a reserved stream -- H3Send.either_ending_of_a_reserved_stream_is_tolerated
-    145: A('§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值'),
+    145: F,  # Schema.abort_read_code_reads_as / reserved_reset_code_reads_as_no_error
     146: F,    # exactly the declared fields -- H3Frame.single_field_payload_exact
     147: F,    # extra or missing bytes -- H3Frame.frame_verdict (H3_FRAME_ERROR)
     148: F,    # redundant lengths self-consistent -- same check

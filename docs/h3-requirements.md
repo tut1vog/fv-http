@@ -14,11 +14,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9114 | 138 | 17 | 0 | 0 | 85 | 240 |
+| RFC 9114 | 140 | 15 | 0 | 0 | 85 | 240 |
 | RFC 9204 | 42 | 0 | 0 | 2 | 3 | 47 |
-| 合计 | 180 | 17 | 0 | 2 | 88 | 287 |
+| 合计 | 182 | 15 | 0 | 2 | 88 | 287 |
 
-范围内（不含范围外与实现上限）共 197 条，已形式化 180 条，约 91%。
+范围内（不含范围外与实现上限）共 197 条，已形式化 182 条，约 92%。
 
 ## 按阶段的待做条目
 
@@ -188,7 +188,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 123 | 6.2 | SHOULD | 范围外：QUIC 传输参数与资源配额 | These transport parameters SHOULD also provide at least 1,024 bytes of flow-control credit to each unidirectional stream. |
 | 124 | 6.2 | SHOULD | 已形式化 | Endpoints SHOULD create the HTTP control stream as well as the unidirectional streams required by mandatory extensions (such as the QPACK encoder and decoder streams) first, and then create additional streams as allowed by their peer. |
 | 125 | 6.2 | MUST | 已形式化 | Recipients of unknown stream types MUST either abort reading of the stream or discard incoming data without further processing. |
-| 126 | 6.2 | SHOULD | 有意近似（§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值） | If reading is aborted, the recipient SHOULD use the H3_STREAM_CREATION_ERROR error code or a reserved error code (Section 8.1). |
+| 126 | 6.2 | SHOULD | 已形式化 | If reading is aborted, the recipient SHOULD use the H3_STREAM_CREATION_ERROR error code or a reserved error code (Section 8.1). |
 | 127 | 6.2 | MUST NOT | 已形式化 | The recipient MUST NOT consider unknown stream types to be a connection error of any kind. |
 | 128 | 6.2 | SHOULD NOT | 有意近似（模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现） | As certain stream types can affect connection state, a recipient SHOULD NOT discard data from incoming unidirectional streams prior to reading the stream type. |
 | 129 | 6.2 | MAY | 已形式化 | Implementations MAY send stream types before knowing whether the peer supports them. |
@@ -207,7 +207,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 142 | 6.2.3 | MAY | 已形式化 | They MAY also be sent on connections where no data is currently being transferred. |
 | 143 | 6.2.3 | MUST NOT | 已形式化 | Endpoints MUST NOT consider these streams to have any meaning upon receipt. |
 | 144 | 6.2.3 | MAY | 已形式化 | When sending a reserved stream type, the implementation MAY either terminate the stream cleanly or reset it. |
-| 145 | 6.2.3 | SHOULD | 有意近似（§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值） | When resetting the stream, either the H3_NO_ERROR error code or a reserved error code (Section 8.1) SHOULD be used. |
+| 145 | 6.2.3 | SHOULD | 已形式化 | When resetting the stream, either the H3_NO_ERROR error code or a reserved error code (Section 8.1) SHOULD be used. |
 | 146 | 7.1 | MUST | 已形式化 | Each frame's payload MUST contain exactly the fields identified in its description. |
 | 147 | 7.1 | MUST | 已形式化 | A frame payload that contains additional bytes after the identified fields or a frame payload that terminates before the end of the identified fields MUST be treated as a connection error of type H3_FRAME_ERROR. |
 | 148 | 7.1 | MUST | 已形式化 | In particular, redundant length encodings MUST be verified to be self-consistent; see Section 10.8. |
