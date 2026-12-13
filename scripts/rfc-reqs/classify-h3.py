@@ -110,15 +110,16 @@ qp_default = [
 # H3Wire.mp_h3_conforming.
 h3_rows = {
     20: F,     # single request per stream -- H3Wire.h3_at_most_one_request
-    22: F,     # invalid frame sequence -- H3Wire.h3_assemble (DATA first, frame after trailers)
     21: F,     # one request per stream -- H3Msg.h3_one_request_per_stream, h3_nothing_after_final
-    23: GS(S8),
+    22: F,     # invalid frame sequence -- H3Wire.h3_assemble (DATA first, frame after trailers)
+    23: F,     # promises may be interleaved -- H3Send.promises_and_grease_may_be_interleaved
     24: F,     # PUSH_PROMISE on a push stream -- H3Frame.push_promise_on_push_stream_is_frame_unexpected
-    25: GS(S8),
+    25: F,     # unknown and reserved types anywhere -- H3Send.greased_frames_are_accepted_anywhere
+    26: A('Transfer-Encoding 的禁止由 H2Msg.conn_specific 覆盖，未按 H3 错误码重述'),
     27: F,     # interim responses then one final -- H3Msg.h3_interim_chain_unbounded
-    28: GS(S8),
-    29: GS(S8),
-    30: GS(S8),
+    28: F,     # a sent request closes the stream -- H3Send.a_sent_request_closes_the_stream
+    29: F,     # closure does not read the response -- H3Send.closing_does_not_wait_for_the_response
+    30: F,     # a final response closes the stream -- H3Send.a_final_response_closes_the_stream
     31: X_INCR,
     32: X_CLOSE,
     33: X_CLOSE,
@@ -127,11 +128,11 @@ h3_rows = {
     36: X_CLOSE,
     37: F,     # either endpoint may cancel -- H3Cancel.either_endpoint_may_cancel
     38: X_CLOSE,
-    39: GS(S8),
-    40: GS(S8),
+    39: A('流的中止动作由 QUIC 负责，模型只给出错误码的选择'),
+    40: F,     # the rejection code -- H3Send.the_recommended_codes_are_permitted
     41: F,     # H3_REQUEST_REJECTED needs no processing -- H3Cancel.processed_request_cannot_be_rejected
-    42: GS(S8),
-    43: GS(S8),
+    42: F,     # the cancellation code -- H3Send.the_recommended_codes_are_permitted
+    43: F,     # a client cancelling -- H3Send.the_client_cannot_reject_on_its_own
     44: F,     # a server may reject an unprocessed request -- H3Cancel.server_may_reject_after_client_cancel
     45: F,     # a client needs the server to ask -- H3Cancel.client_rejected_needs_the_server_to_ask
     46: F,     # keeping a complete response is a choice -- H3Cancel.use_after_cancel_is_a_choice
@@ -139,8 +140,17 @@ h3_rows = {
     48: X_RETRY,
     49: F,     # nothing malformed is forwarded -- H3Msg.malformed_yields_no_message
     50: F,     # malformed is a stream error -- H3Msg.h3_malformed_is_stream_error
-    51: GS(S8),
+    51: A('错误响应的报文内容属翻译层，模型只给出流错误'),
     52: F,     # a client accepts no malformed response -- H3Msg.malformed_yields_no_message
+    53: F,     # lowercase field names -- H2Msg.name_ok at VFull
+    54: F,     # uppercase is malformed -- same
+    55: F,     # connection-specific fields -- H2Msg.conn_specific
+    56: F,     # TE: trailers only -- H2Msg.field_ok
+    57: A('§7.6.1 的删除动作属翻译层，模型只给出接收方的拒绝'),
+    58: F,     # splitting Cookie into separate field lines -- H2Resp.cookie_join rejoins them
+    59: F,     # cookie concatenation with "; " -- H2Resp.cookie_join
+    60: F,     # an optional field-section limit -- H3Settings.section_ok, no_limit_accepts_everything
+    61: F,     # staying inside the advertised limit -- H3Send.staying_inside_the_limit_is_never_refused
     62: F,     # undefined pseudo-header -- H3Msg.undefined_pseudo_is_malformed
     63: F,     # :status in a request -- H3Msg.status_in_request_is_malformed
     64: F,     # pseudo-header in trailers -- H3Msg.pseudo_in_trailers_is_malformed
@@ -149,7 +159,7 @@ h3_rows = {
     67: F,     # one after a regular field -- same
     68: F,     # no userinfo in the authority -- H3Msg.userinfo_in_authority_is_malformed
     69: A('翻译层：HTTP/1.1 侧的构造动作，模型只给出接收方的判定'),
-    70: GS(S8),
+    70: F,     # :authority rather than Host -- H3Send.emitted_requests_carry_an_authority
     71: A('翻译层：HTTP/1.1 侧的构造动作，模型只给出接收方的判定'),
     72: F,     # :path must not be empty -- H3Msg.empty_path_is_malformed
     73: F,     # exactly one :method/:scheme/:path -- H3Msg.missing_pseudo_is_malformed, repeated_pseudo_is_malformed
@@ -167,17 +177,7 @@ h3_rows = {
     85: X_TUNNEL,
     86: X_TUNNEL,
     87: X_OPS,
-    26: A('Transfer-Encoding 的禁止由 H2Msg.conn_specific 覆盖，未按 H3 错误码重述'),
-    53: F,     # lowercase field names -- H2Msg.name_ok at VFull
-    54: F,     # uppercase is malformed -- same
-    55: F,     # connection-specific fields -- H2Msg.conn_specific
-    56: F,     # TE: trailers only -- H2Msg.field_ok
-    57: A('§7.6.1 的删除动作属翻译层，模型只给出接收方的拒绝'),
-    58: F,     # splitting Cookie into separate field lines -- H2Resp.cookie_join rejoins them
-    59: F,     # cookie concatenation with "; " -- H2Resp.cookie_join
-    143: F,    # reserved stream types have no meaning -- H3Wire h3_frames reject
-    202: GS(S8),
-    88: GS(S8),
+    88: F,     # sequential push IDs -- H3Send.push_ids_are_sequential
     89: F,     # a push stream needs MAX_PUSH_ID and a promise -- H3Push.push_stream_before_max_push_id_is_id_error
     90: F,     # repeated promises must match -- H3Push.mismatched_repeat_is_general_protocol_error
     91: F,     # what may be pushed -- H3Push.pushable
@@ -187,41 +187,40 @@ h3_rows = {
     95: F,     # an unpushable promise -- H3Push.unpushable_response_not_usable
     96: F,     # its response is not usable -- same
     97: X_OPS,
-    98: GS(S8),
+    98: F,     # promise before the push stream -- H3Send.promising_first_makes_the_push_stream_acceptable
     99: X_OPS,
     100: X_CACHE,
     101: X_OPS,
-    108: GS(S8),       # "MUST NOT initiate new requests": sender half
-    112: GS(S8),       # GOAWAY identifiers must not grow: sender half
+    108: F,    # nothing new after a GOAWAY -- H3Send.nothing_new_after_a_goaway
+    112: F,    # a non-increasing GOAWAY sequence -- H3Send.a_non_increasing_goaway_sequence_is_accepted
     113: F,     # a growing GOAWAY identifier -- H3Stream2.goaway_must_not_grow
     119: X_TP,
     120: X_TP,
     121: F,     # server-initiated bidi at a client -- H3Stream2.client_rejects_server_bidi
     122: X_TP,
     123: X_TP,
-    124: GS(S8),
+    124: F,    # control stream first -- H3Send.the_plan_opens_the_control_stream_first
     125: F,     # unknown stream type -- H3Stream2.unknown_stream_never_connection_error
     126: A('§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值'),
     127: F,     # never a connection error -- same, with crun_profile_free
     128: A('模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现'),
-    129: GS(S8),
-    130: GS(S8),
+    129: F,    # types sent before support is known -- H3Send.greased_stream_types_are_safe_to_send_early
+    130: F,    # only types that change nothing -- H3Send.safe_before_support
     131: F,     # closed before the type arrived -- H3Stream2.headerless_uni_tolerated
-    132: GS(S8),
+    132: F,    # one control stream, SETTINGS first -- H3Send.the_prologue_is_accepted
     133: F,     # first control frame -- H3Stream2.settings_must_be_the_first_control_frame
     134: F,     # a second control stream -- H3Stream2.second_control_stream_is_creation_error
-    135: GS(S8),
+    135: F,    # the control stream is never closed -- H3Send.the_control_stream_is_never_closed
     136: F,     # a closed control stream -- H3Stream2.control_close_is_critical
     137: X_TP,
     138: F,     # client-initiated push stream -- H3Stream2.server_rejects_client_push_stream
     139: A('模型结构上先读流类型/推送流头再决定，未建模中途丢弃数据的实现'),
     140: F,     # each push ID once -- H3Stream2.push_id_used_twice
     141: F,     # a repeated push ID is H3_ID_ERROR -- H3Stream2.duplicate_push_id_is_id_error
-    142: GS(S8),
-    144: GS(S8),
+    142: F,    # reserved streams at any time -- H3Send.a_reserved_stream_type_is_never_an_error
+    143: F,    # reserved stream types have no meaning -- H3Wire h3_frames reject
+    144: F,    # either ending of a reserved stream -- H3Send.either_ending_of_a_reserved_stream_is_tolerated
     145: A('§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值'),
-    60: F,     # an optional field-section limit -- H3Settings.section_ok, no_limit_accepts_everything
-    61: GS(S8),
     146: F,    # exactly the declared fields -- H3Frame.single_field_payload_exact
     147: F,    # extra or missing bytes -- H3Frame.frame_verdict (H3_FRAME_ERROR)
     148: F,    # redundant lengths self-consistent -- same check
@@ -229,60 +228,61 @@ h3_rows = {
     150: F,    # DATA belongs to a message -- H3Frame.message_types_only_on_message_streams
     151: F,    # DATA on a control stream -- H3Frame.data_on_control_is_frame_unexpected
     152: F,    # HEADERS on a control stream -- H3Frame.headers_on_control_is_frame_unexpected
-    153: GS(S8),
-    154: GS(S8),
-    155: GS(S8),
-    156: GS(S8),
-    157: GS(S8),
-    158: GS(S8),
+    153: A('中止发送资源的动作由 QUIC 负责'),
+    154: A('中止发送资源的动作由 QUIC 负责'),
+    155: F,    # after the stream ended either action is accepted -- H3Send.cancelling_late_is_just_as_acceptable
+    156: F,    # cancelling an unfulfilled promise -- H3Send.a_promised_push_may_be_cancelled
+    157: F,    # cancelling late is unobservable -- H3Send.cancelling_late_is_just_as_acceptable
+    158: F,    # the abort code -- H3Send.the_recommended_codes_are_permitted
     159: F,    # CANCEL_PUSH off the control stream -- H3Cancel.cancel_push_off_control_is_frame_unexpected
     160: F,    # a push ID above the limit -- H3Cancel.cancel_push_above_the_limit_is_id_error
     161: F,    # a server needs a promise first -- H3Cancel.server_needs_a_promise_first
-    162: GS(S8),
+    162: F,    # SETTINGS first and only once -- H3Send.the_prologue_satisfies_the_first_frame_rule
     163: F,    # a second SETTINGS frame -- H3Settings.second_settings_is_frame_unexpected
-    164: GS(S8),
+    164: F,    # SETTINGS only on the control stream -- H3Send.settings_belong_to_the_control_stream
     165: F,    # SETTINGS off the control stream -- H3Settings.settings_off_control_is_frame_unexpected
-    166: GS(S8),
+    166: F,    # no identifier twice -- H3Send.emitted_settings_are_read_back at g_error
     167: F,    # the duplicate reading is the decision point -- H3Settings.duplicate_choice_is_observable
     168: F,    # an unknown identifier is ignored -- H3Settings.unknown_setting_ignored
-    169: GS(S8),
+    169: F,    # at least one greasing setting -- H3Send.greased_types_are_not_known
     170: F,    # a reserved identifier carries no meaning -- H3Settings.grease_setting_has_no_meaning
-    171: GS(S8),   # receipt is H3Settings.reserved_setting_is_settings_error; the MUST NOT send half is S8
-    172: GS(S8),
+    171: F,    # the reserved identifiers are never sent -- H3Send.emitted_settings_avoid_the_reserved_identifiers
+    172: F,    # nothing invalid under the peer's settings -- H3Send.staying_inside_the_limit_is_never_refused
     173: F,    # the defaults are the initial state -- H3Settings.defaults_before_settings
-    174: GS(S8),
+    174: F,    # SETTINGS waits for nothing -- H3Send.the_prologue_does_not_wait_for_the_peer
     175: X_INCR,
     176: A('记住服务器设置与否是存储策略，模型只建了「记住了什么」这一侧'),
-    177: GS(S8),
-    178: GS(S8),
+    177: F,    # complying with stored settings -- H3Send.repeating_the_remembered_settings_is_accepted
+    178: F,    # complying with new settings -- H3Send.staying_inside_the_limit_is_never_refused
     179: X_QUIC,
     180: F,    # 0-RTT may be followed by compatible settings -- H3Settings.zero_rtt_may_change_compatibly
-    181: GS(S8),
-    182: GS(S8),
+    181: F,    # 0-RTT must not reduce a limit -- H3Send.reducing_a_remembered_limit_is_rejected
+    182: F,    # all settings that differ from the default -- H3Send.emitted_settings_are_read_back
     183: F,    # incompatible settings after 0-RTT -- H3Settings.zero_rtt_reduced_limit_is_settings_error
     184: F,    # an omitted understood setting -- H3Settings.zero_rtt_omitted_setting_is_settings_error
-    185: GS(S8),
+    185: F,    # push IDs within MAX_PUSH_ID -- H3Send.emitted_push_ids_are_allowed
     186: F,    # a promise above the advertised limit -- H3Push.promise_above_the_limit_is_id_error
     187: F,    # the same push ID twice is allowed -- H3Push.repeated_promise_with_equal_sections_ok
     188: F,    # the sections must be identical -- H3Push.mismatched_repeat_is_general_protocol_error
     189: F,    # whether the client compares is the decision point -- H3Push.comparison_is_a_decision_point
     190: F,    # a detected mismatch -- H3Push.mismatched_repeat_is_general_protocol_error
     191: F,    # matching sections are associated -- H3Push.repeated_promise_with_equal_sections_ok
-    192: GS(S8),
+    192: A('「长时间内不复用 push ID」没有可形式化的时间窗口'),
     193: F,    # PUSH_PROMISE on the control stream -- H3Push.promise_off_request_stream_is_frame_unexpected
-    194: GS(S8),
+    194: F,    # a client never promises -- H3Send.a_client_never_promises
     195: F,    # a server receiving PUSH_PROMISE -- H3Push.server_rejects_promise
     196: F,    # GOAWAY stream ID of the wrong type -- H3Frame.client_rejects_wrong_goaway_id
     197: F,    # GOAWAY off the control stream -- H3Frame.goaway_off_control_is_frame_unexpected
     198: F,    # MAX_PUSH_ID off the control stream -- H3Push.max_push_id_off_control_is_frame_unexpected
-    199: GS(S8),
+    199: F,    # a server never raises the limit -- H3Send.a_server_never_raises_the_push_limit
     200: F,    # a client receiving MAX_PUSH_ID -- H3Push.client_rejects_max_push_id
     201: F,    # MAX_PUSH_ID cannot shrink -- H3Push.max_push_id_cannot_shrink
+    202: F,    # reserved frames on any stream -- H3Send.greased_frames_are_accepted_anywhere
     203: F,    # reserved frame types have no meaning -- H3Wire.h3_assemble ignores unknown
-    204: GS(S8),   # receipt is H3Frame.h2_reserved_is_frame_unexpected; the MUST NOT send half is S8
+    204: F,    # the HTTP/2 types are never sent -- H3Send.greasing_never_produces_an_h2_type
     205: F,    # escalating a stream error -- H3Cancel.escalation_is_lossy
     206: F,    # an unknown error code reads as H3_NO_ERROR -- H3Cancel.unknown_code_is_no_error
-    207: GS(S8),
+    207: F,    # greased error codes read as H3_NO_ERROR -- H3Send.a_code_outside_the_space_is_a_clean_close
     208: F,    # unknown values ignored -- H3Settings.unknown_setting_ignored, H3Frame.unknown_type_accepted
     209: F,    # unknown unidirectional stream types -- H3Stream2.unknown_stream_never_connection_error
     210: F,    # an unknown type does not satisfy a required location -- H3Settings.unknown_first_control_frame_is_missing_settings
@@ -296,44 +296,44 @@ h3_rows = {
 }
 
 qp_rows = {
-    1: GS(S8),   # 编码器可任意插入
-    2: GS(S8),   # 编码器必须按输入顺序发出表示
-    3: GS(S8),   # 编码器不得插入会驱逐不可驱逐项的条目
-    4: GS(S8),   # 编码器必须限制可能阻塞的流数
+    1: F,        # any entry may be inserted -- H3Send.insertions_need_not_come_from_the_field_section
+    2: F,        # representations in input order -- H3Send.qencode_roundtrip
+    3: F,        # no eviction of unevictable entries -- H3Send.an_acknowledging_encoder_can_always_insert
+    4: F,        # the blocked-stream limit -- H3Send.the_literal_encoder_never_blocks
     5: F,        # 超出承诺的阻塞流数 -- Qpack.too_many_blocked_streams
     6: X_FLOW,
     7: F,        # 解码器必须按表示顺序发出字段行 -- Qpack.decode_section_is_pointwise
     8: X_FLOW,
     9: F,        # Required Insert Count 偏小 -- Qpack.smaller_insert_count_is_always_an_error
     10: F,       # 偏大是观察点 -- Qpack.larger_insert_count_is_a_decision_point
-    11: GS(S8),  # 解码器必须发送 Section Acknowledgment
-    12: GS(S8),  # 容量为零时可省略 Stream Cancellation
+    11: F,       # the Section Acknowledgment -- H3Send.acknowledging_an_outstanding_section_is_accepted
+    12: F,       # at zero capacity an ack would be an error -- H3Send.at_zero_capacity_an_ack_would_be_an_error
     13: F,       # 字段行里引用已驱逐项 -- Qpack.evicted_reference_in_a_field_line
     14: F,       # 编码器流上引用已驱逐项 -- Qpack.evicted_reference_on_the_encoder_stream
     15: F,       # 字段行里的非法静态索引 -- Qpack.bad_static_index_in_a_field_line
     16: F,       # 编码器流上的非法静态索引 -- Qpack.bad_static_index_on_the_encoder_stream
     17: F,       # 重复项不得视为错误 -- Qpack.duplicate_entries_allowed
-    18: GS(S8),  # 编码器不得驱逐不可驱逐项
+    18: F,       # the same eviction rule -- H3Send.an_acknowledging_encoder_can_always_insert
     19: F,       # 超过容量的条目 -- Qpack.oversized_entry_is_encoder_stream_error
-    20: GS(S8),  # 编码器不得设置超过上限的容量
+    20: F,       # the chosen capacity -- H3Send.the_chosen_capacity_is_accepted
     21: F,       # 记住的值为零时可提高 -- Qpack.zero_remembered_capacity_may_be_raised
     22: F,       # 记住的非零值必须原样重发 -- Qpack.remembered_capacity_must_be_repeated
-    23: GS(S8),  # 容量为零时编码器不得插入、不得发指令
+    23: F,       # nothing inserted at zero capacity -- H3Send.at_zero_capacity_nothing_may_be_inserted
     24: F,       # 前缀整数不被截断 -- Qpack.qpack_integers_are_not_truncated（模型用 nat，无 62 位上限）
-    25: GS(S8),  # 每端至多发起一条编码器流与一条解码器流
+    25: F,       # one encoder and one decoder stream -- H3Send.the_qpack_plan_is_accepted
     26: F,       # 第二条同类流 -- Qpack.second_encoder_stream_is_creation_error
-    27: GS(S8),  # 发送方不得关闭、接收方不得要求关闭
+    27: F,       # neither stream is closed -- H3Send.the_qpack_plan_closes_nothing
     28: F,       # 关闭任一流是关键流关闭 -- Qpack.closing_either_qpack_stream_is_critical
     29: F,       # 可以不建编码器流 -- Qpack.skipping_the_encoder_stream_is_allowed
     30: F,       # 可以不建解码器流 -- Qpack.skipping_the_decoder_stream_is_allowed
     31: F,       # 必须允许对端建立两条流 -- Qpack.both_qpack_streams_always_allowed
-    32: GS(S8),  # 新容量必须不超过上限
+    32: F,       # the new capacity within the limit -- H3Send.exceeding_the_maximum_is_rejected
     33: F,       # 超过上限的容量 -- Qpack.capacity_above_the_maximum_is_encoder_stream_error
-    34: GS(S8),  # 容量变更不得驱逐不可驱逐项
+    34: F,       # no eviction of unevictable entries -- H3Send.an_acknowledging_encoder_can_always_insert
     35: F,       # 多余的 Section Acknowledgment -- Qpack.unexpected_section_ack_is_decoder_stream_error
     36: F,       # Increment 为零或越界 -- Qpack.zero_increment_is_decoder_stream_error
     37: F,       # 不可能产生的 EncodedInsertCount -- Qpack.unproducible_insert_count_is_an_error
-    38: GS(S8),  # Base 不得为负
+    38: F,       # the Base is never negative -- H3Send.the_encoder_emits_a_valid_base
     39: F,       # Sign 位为 1 且 RIC <= Delta Base -- Qpack.negative_base_is_invalid
     40: F,       # N 位置位必须用字面表示 -- Qpack.never_implies_literal
     41: F,       # 转发时必须沿用字面表示 -- Qpack.reencode_stays_literal
