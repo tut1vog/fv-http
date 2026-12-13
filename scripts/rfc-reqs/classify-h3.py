@@ -189,6 +189,8 @@ h3_rows = {
     142: GS(S8),
     144: GS(S8),
     145: A('§6.2 中止读取时的错误码由 profile 字段 sp_abort_code 记录，未限制取值'),
+    60: F,     # an optional field-section limit -- H3Settings.section_ok, no_limit_accepts_everything
+    61: GS(S8),
     146: F,    # exactly the declared fields -- H3Frame.single_field_payload_exact
     147: F,    # extra or missing bytes -- H3Frame.frame_verdict (H3_FRAME_ERROR)
     148: F,    # redundant lengths self-consistent -- same check
@@ -196,12 +198,41 @@ h3_rows = {
     150: F,    # DATA belongs to a message -- H3Frame.message_types_only_on_message_streams
     151: F,    # DATA on a control stream -- H3Frame.data_on_control_is_frame_unexpected
     152: F,    # HEADERS on a control stream -- H3Frame.headers_on_control_is_frame_unexpected
+    162: GS(S8),
+    163: F,    # a second SETTINGS frame -- H3Settings.second_settings_is_frame_unexpected
+    164: GS(S8),
+    165: F,    # SETTINGS off the control stream -- H3Settings.settings_off_control_is_frame_unexpected
+    166: GS(S8),
+    167: F,    # the duplicate reading is the decision point -- H3Settings.duplicate_choice_is_observable
+    168: F,    # an unknown identifier is ignored -- H3Settings.unknown_setting_ignored
+    169: GS(S8),
+    170: F,    # a reserved identifier carries no meaning -- H3Settings.grease_setting_has_no_meaning
+    171: GS(S8),   # receipt is H3Settings.reserved_setting_is_settings_error; the MUST NOT send half is S8
+    172: GS(S8),
+    173: F,    # the defaults are the initial state -- H3Settings.defaults_before_settings
+    174: GS(S8),
+    175: X_INCR,
+    176: A('记住服务器设置与否是存储策略，模型只建了「记住了什么」这一侧'),
+    177: GS(S8),
+    178: GS(S8),
+    179: X_QUIC,
+    180: F,    # 0-RTT may be followed by compatible settings -- H3Settings.zero_rtt_may_change_compatibly
+    181: GS(S8),
+    182: GS(S8),
+    183: F,    # incompatible settings after 0-RTT -- H3Settings.zero_rtt_reduced_limit_is_settings_error
+    184: F,    # an omitted understood setting -- H3Settings.zero_rtt_omitted_setting_is_settings_error
     196: F,    # GOAWAY stream ID of the wrong type -- H3Frame.client_rejects_wrong_goaway_id
     197: F,    # GOAWAY off the control stream -- H3Frame.goaway_off_control_is_frame_unexpected
     203: F,    # reserved frame types have no meaning -- H3Wire.h3_assemble ignores unknown
     204: GS(S8),   # receipt is H3Frame.h2_reserved_is_frame_unexpected; the MUST NOT send half is S8
+    208: F,    # unknown values ignored -- H3Settings.unknown_setting_ignored, H3Frame.unknown_type_accepted
+    209: F,    # unknown unidirectional stream types -- H3Stream2.unknown_stream_never_connection_error
+    210: F,    # an unknown type does not satisfy a required location -- H3Settings.unknown_first_control_frame_is_missing_settings
+    211: X_EXT,
+    212: X_EXT,
     213: F,    # invalid field names -- H3Msg.invalid_field_rejected at VFull
     214: F,    # a character not permitted in a field value -- same
+    219: F,    # the limit is advisory -- H3Settings.oversized_section_is_a_stream_error
     222: F,    # §10.8: the frame length matches the fields -- H3Frame.payload_ok
 }
 
