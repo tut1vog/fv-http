@@ -14,11 +14,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9113 | 139 | 5 | 75 | 3 | 57 | 279 |
+| RFC 9113 | 151 | 6 | 62 | 3 | 57 | 279 |
 | RFC 7541 | 11 | 0 | 9 | 0 | 1 | 21 |
-| 合计 | 150 | 5 | 84 | 3 | 58 | 300 |
+| 合计 | 162 | 6 | 71 | 3 | 58 | 300 |
 
-范围内（不含范围外与实现上限）共 239 条，已形式化 150 条，约 63%。
+范围内（不含范围外与实现上限）共 239 条，已形式化 162 条，约 68%。
 
 ## 按阶段的待做条目
 
@@ -29,8 +29,8 @@
 | H2-S3 | 流控：窗口、WINDOW_UPDATE、初始窗口变更（已完成） | 0 |
 | H2-S4 | SETTINGS 与 PING：取值校验、确认、生效顺序（已完成） | 0 |
 | H2-S5 | 报文语义补全：响应方向、中间响应、CONNECT、cookie 拼接（已完成） | 0 |
-| H2-S6 | 服务器推送：PUSH_PROMISE 与 §8.4 | 24 |
-| H2-S7 | 发送方模型与 HPACK 编码器 | 60 |
+| H2-S6 | 服务器推送：PUSH_PROMISE 与 §8.4（已完成） | 0 |
+| H2-S7 | 发送方模型与 HPACK 编码器 | 71 |
 
 ## 阶段计划
 
@@ -103,8 +103,23 @@
   的内容，所以这一层带一个小的事件折叠，`rst_no_error_keeps_response` 与
   `rst_no_error_keeps_final` 是那条 MUST NOT，`rst_before_response_loses_it`
   是它的边界：终响应之前的复位确实丢消息，模型不替它圆回来。
-- **H2-S6 服务器推送。** PUSH_PROMISE（§6.6）与 §8.4。推送在走私分析里
-  是独立的一块：被推送的响应绕过了请求路径。
+- **H2-S6 服务器推送。已完成**，见 `theories/H2Push.v`。§6.6 的 PUSH_PROMISE
+  接收规则、§6.5.2 与之配套的 SETTINGS_ENABLE_PUSH（`enable_push_verdict`
+  依赖角色，所以放在这里而不是 S4：S4 是 §6.5 与角色无关的内核，这是客户端
+  额外的限制）、§8.4 与 §8.4.1 对被承诺请求的要求。
+  这一阶段结清了 §6.6 两处看起来像矛盾、实际上不是的读法：
+  （一）发送方一侧写 half-closed (remote)、接收方一侧写 half-closed
+  (local)，这是同一条流的两端，模型只留接收方那一个条件；
+  （二）「关联流既不是 open 也不是 half-closed (local) 就判连接错误」与
+  「已发出 RST_STREAM 的一方 MUST 处理此前就已生成的 PUSH_PROMISE」并存，
+  §5.1 把后者写得更具体（「即便 PUSH_PROMISE 收在一条 closed 流上，被承诺
+  的流也要进入 reserved (remote)」），所以专门规则优先，closed 是那一对状态
+  之外唯一不判错的状态——与 S3 里 §6.9 WINDOW_UPDATE 对 §5.1 closed 的 MAY
+  划界是同一个形状。
+  错误分级也有一条结论：帧的位置是连接层面的事（`push_verdict` 全是连接
+  错误），被承诺请求的内容是流层面的事
+  （`promised_request_never_connection_error`），所以一个被推送的 POST 只
+  花掉一条流，不会掀掉连接。
 - **H2-S7 发送方模型与 HPACK 编码器。** 与 HTTP/1.1 的
   `theories/H1Ser.v`、`theories/SenderRules.v` 对应。表里 25 条「生成侧」
   条目在这一阶段闭合；其中不少句子的接收那一半已经证明，按本表约定仍记在
@@ -213,12 +228,12 @@
 | 94 | 6.5 | MUST | 已形式化 | If an endpoint receives a SETTINGS frame whose Stream Identifier field is anything other than 0x00, the endpoint MUST respond with a connection error of type PROTOCOL_ERROR. |
 | 95 | 6.5 | MUST | 已形式化 | A badly formed or incomplete SETTINGS frame MUST be treated as a connection error of type PROTOCOL_ERROR. |
 | 96 | 6.5 | MUST | 已形式化 | A SETTINGS frame with a length other than a multiple of 6 octets MUST be treated as a connection error of type FRAME_SIZE_ERROR. |
-| 97 | 6.5.2 | MUST NOT | 待做（H2-S6） | A server MUST NOT send a PUSH_PROMISE frame if it receives this parameter set to a value of 0; see . |
-| 98 | 6.5.2 | MUST | 待做（H2-S6） | A client that has both set this parameter to 0 and had it acknowledged MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
+| 97 | 6.5.2 | MUST NOT | 生成侧（H2-S7 发送方模型） | A server MUST NOT send a PUSH_PROMISE frame if it receives this parameter set to a value of 0; see . |
+| 98 | 6.5.2 | MUST | 已形式化 | A client that has both set this parameter to 0 and had it acknowledged MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
 | 99 | 6.5.2 | MUST | 已形式化 | Any value other than 0 or 1 MUST be treated as a connection error of type PROTOCOL_ERROR. |
-| 100 | 6.5.2 | MUST NOT | 待做（H2-S6） | A server MUST NOT explicitly set this value to 1. |
-| 101 | 6.5.2 | MAY | 待做（H2-S6） | A server MAY choose to omit this setting when it sends a SETTINGS frame, but if a server does include a value, it MUST be 0. |
-| 102 | 6.5.2 | MUST | 待做（H2-S6） | A client MUST treat receipt of a SETTINGS frame with SETTINGS_ENABLE_PUSH set to 1 as a connection error of type PROTOCOL_ERROR. |
+| 100 | 6.5.2 | MUST NOT | 生成侧（H2-S7 发送方模型） | A server MUST NOT explicitly set this value to 1. |
+| 101 | 6.5.2 | MAY | 生成侧（H2-S7 发送方模型） | A server MAY choose to omit this setting when it sends a SETTINGS frame, but if a server does include a value, it MUST be 0. |
+| 102 | 6.5.2 | MUST | 已形式化 | A client MUST treat receipt of a SETTINGS frame with SETTINGS_ENABLE_PUSH set to 1 as a connection error of type PROTOCOL_ERROR. |
 | 103 | 6.5.2 | SHOULD NOT | 已形式化 | A value of 0 for SETTINGS_MAX_CONCURRENT_STREAMS SHOULD NOT be treated as special by endpoints. |
 | 104 | 6.5.2 | SHOULD | 范围外：部署策略：并发上限取零的时长 | Servers SHOULD only set a zero value for short durations; if a server does not wish to accept requests, closing the connection is more appropriate. |
 | 105 | 6.5.2 | MUST | 已形式化 | Values above the maximum flow-control window size of 231-1 MUST be treated as a connection error of type FLOW_CONTROL_ERROR. |
@@ -231,19 +246,19 @@
 | 112 | 6.5.3 | MUST | 已形式化 | Unsupported settings MUST be ignored. |
 | 113 | 6.5.3 | MUST | 已形式化 | Once all values have been processed, the recipient MUST immediately emit a SETTINGS frame with the ACK flag set. |
 | 114 | 6.5.3 | MAY | 范围外：超时策略 | If the sender of a SETTINGS frame does not receive an acknowledgment within a reasonable amount of time, it MAY issue a connection error of type SETTINGS_TIMEOUT. |
-| 115 | 6.6 | MUST | 待做（H2-S6） | The promised stream identifier MUST be a valid choice for the next stream sent by the sender (see "new stream identifier" in ). |
+| 115 | 6.6 | MUST | 已形式化 | The promised stream identifier MUST be a valid choice for the next stream sent by the sender (see "new stream identifier" in ). |
 | 116 | 6.6 | MUST | 生成侧（H2-S7 发送方模型） | Padding octets MUST be set to zero when sending. |
-| 117 | 6.6 | MAY | 待做（H2-S6） | A receiver is not obligated to verify padding but MAY treat non-zero padding as a connection error of type PROTOCOL_ERROR. |
+| 117 | 6.6 | MAY | 已形式化 | A receiver is not obligated to verify padding but MAY treat non-zero padding as a connection error of type PROTOCOL_ERROR. |
 | 118 | 6.6 | MUST | 已形式化 | A PUSH_PROMISE frame without the END_HEADERS flag set MUST be followed by a CONTINUATION frame for the same stream. |
 | 119 | 6.6 | MUST | 已形式化 | A receiver MUST treat the receipt of any other type of frame or a frame on a different stream as a connection error of type PROTOCOL_ERROR. |
-| 120 | 6.6 | MUST | 待做（H2-S6） | PUSH_PROMISE frames MUST only be sent on a peer-initiated stream that is in either the "open" or "half-closed (remote)" state. |
+| 120 | 6.6 | MUST | 生成侧（H2-S7 发送方模型） | PUSH_PROMISE frames MUST only be sent on a peer-initiated stream that is in either the "open" or "half-closed (remote)" state. |
 | 121 | 6.6 | MUST | 已形式化 | If the Stream Identifier field specifies the value 0x00, a recipient MUST respond with a connection error of type PROTOCOL_ERROR. |
-| 122 | 6.6 | MUST NOT | 待做（H2-S6） | PUSH_PROMISE MUST NOT be sent if the SETTINGS_ENABLE_PUSH setting of the peer endpoint is set to 0. |
-| 123 | 6.6 | MUST | 待做（H2-S6） | An endpoint that has set this setting and has received acknowledgment MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
-| 124 | 6.6 | MUST NOT | 待做（H2-S6） | A sender MUST NOT send a PUSH_PROMISE on a stream unless that stream is either "open" or "half-closed (remote)"; the sender MUST ensure that the promised stream is a valid choice for a new stream identifier (that is, the promised stream MUST be in the "idle" state). |
-| 125 | 6.6 | MUST | 待做（H2-S6） | A receiver MUST treat the receipt of a PUSH_PROMISE on a stream that is neither "open" nor "half-closed (local)" as a connection error of type PROTOCOL_ERROR. |
-| 126 | 6.6 | MUST | 待做（H2-S6） | However, an endpoint that has sent RST_STREAM on the associated stream MUST handle PUSH_PROMISE frames that might have been created before the RST_STREAM frame is received and processed. |
-| 127 | 6.6 | MUST | 待做（H2-S6） | A receiver MUST treat the receipt of a PUSH_PROMISE that promises an illegal stream identifier as a connection error of type PROTOCOL_ERROR. |
+| 122 | 6.6 | MUST NOT | 生成侧（H2-S7 发送方模型） | PUSH_PROMISE MUST NOT be sent if the SETTINGS_ENABLE_PUSH setting of the peer endpoint is set to 0. |
+| 123 | 6.6 | MUST | 已形式化 | An endpoint that has set this setting and has received acknowledgment MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
+| 124 | 6.6 | MUST NOT | 生成侧（H2-S7 发送方模型） | A sender MUST NOT send a PUSH_PROMISE on a stream unless that stream is either "open" or "half-closed (remote)"; the sender MUST ensure that the promised stream is a valid choice for a new stream identifier (that is, the promised stream MUST be in the "idle" state). |
+| 125 | 6.6 | MUST | 已形式化 | A receiver MUST treat the receipt of a PUSH_PROMISE on a stream that is neither "open" nor "half-closed (local)" as a connection error of type PROTOCOL_ERROR. |
+| 126 | 6.6 | MUST | 已形式化 | However, an endpoint that has sent RST_STREAM on the associated stream MUST handle PUSH_PROMISE frames that might have been created before the RST_STREAM frame is received and processed. |
+| 127 | 6.6 | MUST | 已形式化 | A receiver MUST treat the receipt of a PUSH_PROMISE that promises an illegal stream identifier as a connection error of type PROTOCOL_ERROR. |
 | 128 | 6.6 | MUST | 已形式化 | If the length of the padding is the length of the frame payload or greater, the recipient MUST treat this as a connection error of type PROTOCOL_ERROR. |
 | 129 | 6.7 | MUST | 已形式化 | In addition to the frame header, PING frames MUST contain 8 octets of opaque data in the frame payload. |
 | 130 | 6.7 | MUST | 已形式化 | Receivers of a PING frame that does not include an ACK flag MUST send a PING frame with the ACK flag set in response, with an identical frame payload. |
@@ -336,19 +351,19 @@
 | 217 | 8.3.1 | MUST | 已形式化 | The exceptions to this rule are: an OPTIONS request for an "http" or "https" URI that does not include a path component; these MUST include a ":path" pseudo-header field with a value of '*' (see ). |
 | 218 | 8.3.1 | MUST | 已形式化 | All HTTP/2 requests MUST include exactly one valid value for the ":method", ":scheme", and ":path" pseudo-header fields, unless they are CONNECT requests. |
 | 219 | 8.3.2 | MUST | 已形式化 | This pseudo-header field MUST be included in all responses, including interim responses; otherwise, the response is malformed. |
-| 220 | 8.4 | MUST | 待做（H2-S6） | Promised requests MUST be safe (see ) and cacheable (see ). |
-| 221 | 8.4 | MUST | 待做（H2-S6） | Clients that receive a promised request that is not cacheable, that is not known to be safe, or that indicates the presence of request content MUST reset the promised stream with a stream error of type PROTOCOL_ERROR. |
-| 222 | 8.4 | MUST NOT | 待做（H2-S6） | Pushed responses that are not cacheable MUST NOT be stored by any HTTP cache. |
+| 220 | 8.4 | MUST | 生成侧（H2-S7 发送方模型） | Promised requests MUST be safe (see ) and cacheable (see ). |
+| 221 | 8.4 | MUST | 已形式化 | Clients that receive a promised request that is not cacheable, that is not known to be safe, or that indicates the presence of request content MUST reset the promised stream with a stream error of type PROTOCOL_ERROR. |
+| 222 | 8.4 | MUST NOT | 有意近似（推送响应的缓存存储规则与 H1 相同（RFC 9111），由 theories/Cache.v 给出，未在 H2 层重述） | Pushed responses that are not cacheable MUST NOT be stored by any HTTP cache. |
 | 223 | 8.4 | MAY | 范围外：应用层接口 | They MAY be made available to the application separately. |
 | 224 | 8.4 | MUST | 范围外：权威性判定属于部署与 TLS 身份 | The server MUST include a value in the ":authority" pseudo-header field for which the server is authoritative (see ). |
 | 225 | 8.4 | MUST | 范围外：权威性判定属于部署与 TLS 身份 | A client MUST treat a PUSH_PROMISE for which the server is not authoritative as a stream error of type PROTOCOL_ERROR. |
-| 226 | 8.4 | MUST | 待做（H2-S6） | Thus, servers MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
-| 227 | 8.4.1 | MUST | 待做（H2-S6） | The header fields in PUSH_PROMISE and any subsequent CONTINUATION frames MUST be a valid and complete set of request header fields. |
-| 228 | 8.4.1 | MUST | 待做（H2-S6） | The server MUST include a method in the ":method" pseudo-header field that is safe and cacheable. |
-| 229 | 8.4.1 | MUST | 待做（H2-S6） | If a client receives a PUSH_PROMISE that does not include a complete and valid set of header fields or the ":method" pseudo-header field identifies a method that is not safe, it MUST respond on the promised stream with a stream error of type PROTOCOL_ERROR. |
-| 230 | 8.4.1 | SHOULD | 待做（H2-S6） | The server SHOULD send PUSH_PROMISE () frames prior to sending any frames that reference the promised responses. |
-| 231 | 8.4.1 | MUST NOT | 待做（H2-S6） | PUSH_PROMISE frames MUST NOT be sent by the client. |
-| 232 | 8.4.1 | MUST | 待做（H2-S6） | PUSH_PROMISE frames can be sent by the server on any client-initiated stream, but the stream MUST be in either the "open" or "half-closed (remote)" state with respect to the server. |
+| 226 | 8.4 | MUST | 已形式化 | Thus, servers MUST treat the receipt of a PUSH_PROMISE frame as a connection error of type PROTOCOL_ERROR. |
+| 227 | 8.4.1 | MUST | 已形式化 | The header fields in PUSH_PROMISE and any subsequent CONTINUATION frames MUST be a valid and complete set of request header fields. |
+| 228 | 8.4.1 | MUST | 生成侧（H2-S7 发送方模型） | The server MUST include a method in the ":method" pseudo-header field that is safe and cacheable. |
+| 229 | 8.4.1 | MUST | 已形式化 | If a client receives a PUSH_PROMISE that does not include a complete and valid set of header fields or the ":method" pseudo-header field identifies a method that is not safe, it MUST respond on the promised stream with a stream error of type PROTOCOL_ERROR. |
+| 230 | 8.4.1 | SHOULD | 生成侧（H2-S7 发送方模型） | The server SHOULD send PUSH_PROMISE () frames prior to sending any frames that reference the promised responses. |
+| 231 | 8.4.1 | MUST NOT | 生成侧（H2-S7 发送方模型） | PUSH_PROMISE frames MUST NOT be sent by the client. |
+| 232 | 8.4.1 | MUST | 生成侧（H2-S7 发送方模型） | PUSH_PROMISE frames can be sent by the server on any client-initiated stream, but the stream MUST be in either the "open" or "half-closed (remote)" state with respect to the server. |
 | 233 | 8.4.2 | SHOULD NOT | 范围外：客户端调度策略 | Once a client receives a PUSH_PROMISE frame and chooses to accept the pushed response, the client SHOULD NOT issue any requests for the promised response until after the promised stream has closed. |
 | 234 | 8.4.2 | MUST | 范围外：权威性判定属于部署与 TLS 身份 | Clients receiving a pushed response MUST validate that either the server is authoritative (see ) or the proxy that provided the pushed response is configured for the corresponding request. |
 | 235 | 8.5 | MUST | 已形式化 | The ":scheme" and ":path" pseudo-header fields MUST be omitted. |
