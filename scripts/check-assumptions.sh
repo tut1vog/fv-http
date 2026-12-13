@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -731,13 +731,32 @@ Print Assumptions translated_fields_allowed.
 Print Assumptions translated_fields_not_connection_specific.
 Print Assumptions downgrade_host_is_authority.
 Print Assumptions downgrade_drops_received_host.
+Print Assumptions ngx_data_step_follows_view.
+Print Assumptions ngx_idle_data_is_dropped.
+Print Assumptions ngx_violates_5_1.
+Print Assumptions ngx_violates_6_1_alone.
+Print Assumptions ngx_obeys_6_1_joint.
+Print Assumptions ngx_idle_is_neither_reading.
+Print Assumptions all_mp_complete.
+Print Assumptions rfc_rejects_all.
+Print Assumptions rfc_accepts_some.
+Print Assumptions ngx_dev_drop_high_name.
+Print Assumptions ngx_dev_drop_at_name.
+Print Assumptions ngx_dev_edge_ws.
+Print Assumptions ngx_dev_proxy_connection.
+Print Assumptions ngx_lim_method.
+Print Assumptions ngx_lim_asterisk.
+Print Assumptions ngx_lim_no_authority.
+Print Assumptions ngx_lim_host_spelling.
+Print Assumptions ngx_checks_host.
+Print Assumptions ngx_path_is_byte_class.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 719 ]; then
+if [ "$n" -ne 738 ]; then
   echo "$log" >&2
-  echo "error: expected 719 assumption-free theorems, got $n" >&2
+  echo "error: expected 738 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 719 main theorems closed under the global context"
+echo "ok: 738 main theorems closed under the global context"
