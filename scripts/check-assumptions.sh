@@ -12,7 +12,7 @@ dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
 From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
-From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache.
+From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
@@ -820,13 +820,38 @@ Print Assumptions ngx3_path_is_not_h3_conforming.
 Print Assumptions ngx3_host_same_value.
 Print Assumptions ngx3_lim_trace.
 Print Assumptions ngx3_lim_method.
+Print Assumptions PingoraChunked.pg_chunked_agree.
+Print Assumptions PingoraChunked.pg_dev_empty_size.
+Print Assumptions PingoraChunked.pg_dev_size_ws.
+Print Assumptions PingoraChunked.pg_dev_ext_any.
+Print Assumptions PingoraChunked.pg_dev_ext_lf.
+Print Assumptions PingoraChunked.pg_dev_trailer.
+Print Assumptions PingoraChunked.pg_lf_split.
+Print Assumptions PingoraReq.pg_rl_agree.
+Print Assumptions PingoraReq.head_agree.
+Print Assumptions PingoraReq.pg_req_agree.
+Print Assumptions PingoraReq.esc_default_ok.
+Print Assumptions PingoraReq.pg_default_agree.
+Print Assumptions PingoraReq.pg_dev_target.
+Print Assumptions PingoraReq.pg_dev_frag.
+Print Assumptions PingoraReq.pg_dev_space.
+Print Assumptions PingoraReq.pg_dev_nohost.
+Print Assumptions PingoraReq.pg_dev_te.
+Print Assumptions PingoraReq.pg_dev_conn.
+Print Assumptions PingoraReq.pg_dev_connect.
+Print Assumptions PingoraResp.pg_resp_dev_te_comma.
+Print Assumptions PingoraResp.pg_resp_dev_te_param.
+Print Assumptions PingoraResp.pg_resp_dev_101.
+Print Assumptions PingoraResp.pg_resp_dev_connect.
+Print Assumptions PingoraResp.pg_resp_dev_lead_crlf.
+Print Assumptions PingoraResp.pg_resp_dev_conn.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 806 ]; then
+if [ "$n" -ne 831 ]; then
   echo "$log" >&2
-  echo "error: expected 806 assumption-free theorems, got $n" >&2
+  echo "error: expected 831 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 806 main theorems closed under the global context"
+echo "ok: 831 main theorems closed under the global context"
