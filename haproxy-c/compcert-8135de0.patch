@@ -1,0 +1,22 @@
+From 8135de0cc006f094e4a96aff9bb76cf716c9065a Mon Sep 17 00:00:00 2001
+From: Michael Schmidt <github@mschmidt.me>
+Date: Thu, 3 Sep 2026 12:06:27 +0200
+Subject: [PATCH] Update CompCert version to match latest release
+
+---
+ VERSION | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/VERSION b/VERSION
+index 9615f93e..5fd2882f 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1,4 +1,4 @@
+-version=3.17
++version=3.18
+ buildnr=
+ tag=
+ branch=
+-- 
+2.43.0
+
