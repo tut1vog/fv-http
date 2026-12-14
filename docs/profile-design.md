@@ -269,6 +269,40 @@ RFC 9112 §9.3：HTTP/1.1 请求除非带 `close` 连接选项否则持久；HTT
 - **HAProxy**（`theories/HapConn.v`）。`h1_parse_connection_header` 把每行 Connection 拆成词，在所有行上把 `CONN_CLO`、`CONN_KAL` 标志取或；`h1_set_cli_conn_mode` 在请求不是 HTTP/1.1 且没有 keep-alive、或带 close 时关闭。`index_all_ck`：HAProxy 接受的任意字段区，这两个标志恰好是 RFC 的连接选项里有没有 `close`、`keep-alive`（HAProxy 的分词与 RFC 9110 §5.6.1 的列表元素一致）。`hap_keep_rfc`：保持与否恰好等于 `persistent`。`hap_req_close`：HAProxy 接受、RFC 也读出的每个请求（任意请求 profile），HAProxy 的 close 标志恰好是「不持久，或 HTTP/1.0 带 Transfer-Encoding」，而且 `Req` 在 HAProxy 的选择下成立。`hap_conn_two_lines`：上面让 nginx 出错的两行输入，HAProxy 关闭连接。响应方向 HAProxy 只会增加关闭的理由（长度未知、响应带 close、前端在停止），不影响这个结论。
 - **两边的差别。** HAProxy 在请求方向与 RFC 完全一致；nginx 在多行 Connection 和子串匹配上偏离，其中多行的情形让 nginx 在客户端要求关闭后继续读请求。
 
+## 缓存：nginx proxy_cache 与 HAProxy cache 的 `cache_cfg` 实例
+
+`theories/Cache.v` 把 RFC 9111 写成以 `cache_cfg` 为参数的函数（`may_store`、`fresh`、`reuse` 等）。这一节给两个服务器各写一个实例，再把它们自己的存储逻辑转写成函数，与 RFC 对照。
+
+- **nginx**（`theories/NgxCache.v`）。`ngx_cfg h`：共享缓存，有时钟，默认不提供过期内容（`proxy_cache_use_stale` 关闭），不用 no-cache/private 的带字段形式，日期按大小写精确匹配，不实现 must-understand，不存 206；`h` 是 `proxy_cache_valid` 给的启发式时间。存储模型 `ngx_store` 来自 `ngx_http_upstream_process_cache_control` 等函数，有以下几点。
+  - 每一行 Cache-Control 单独处理：值里任意位置出现 `no-cache`、`no-store`、`private`（子串匹配，不分大小写）就不缓存；否则取第一个 `s-maxage=`，没有就取第一个 `max-age=`，有效期从现在算起；后一行覆盖前一行。
+  - Expires 只看第一行，而且只在还没有有效期时才看。
+  - X-Accel-Expires 优先于以上所有。
+  - Set-Cookie 和 `Vary: *` 不缓存。
+  - 没有显式有效期时，用 `proxy_cache_valid` 按状态码配置的时间。
+
+  `ngx_store_sound`：nginx 存下的响应，RFC 9111 §3 也允许共享缓存存储。前提是状态码属于可启发式缓存的那些、请求不带 Authorization 也不带 no-store、响应没有 X-Accel-Expires。
+- **nginx 的偏差**，每条对应上面的一个前提，说明前提不能去掉：
+  - `ngx_cache_dev_auth`：带 Authorization 的请求，其响应在没有 public、s-maxage、must-revalidate 时照样被存（§3.5 禁止）。
+  - `ngx_cache_dev_req_no_store`：请求带 no-store，响应仍被存（§5.2.1.5 的 MUST NOT）。
+  - `ngx_cache_dev_302`：nginx 文档里的示例配置 `proxy_cache_valid 200 302 10m` 会存下没有显式有效期的 302，而 302 不属于可启发式缓存的状态码（§3）。
+  - `ngx_cache_dev_ext_maxage`：扩展指令 `x-max-age=60` 被当成 max-age 读，违反 §5.2「必须忽略不认识的指令」，于是 302 也被存。
+  - `ngx_cache_dev_xaccel`：X-Accel-Expires 盖过了 `no-store`。
+
+  有效期方面也有两条：
+  - `ngx_cache_dev_age`：nginx 不看 Age。`max-age=60` 加 `Age: 120` 的响应到达时就已过期，nginx 仍当作新鲜内容提供 60 秒（§4.2.3、§4.2.4）。
+  - `ngx_cache_dev_last_line`：两行 `max-age=10` 和 `max-age=1000`，nginx 用后一行。§4.2.1 要求用第一个，或者把响应当作已过期（SHOULD 级别）。
+- **HAProxy**（`theories/HapCache.v`）。`hap_cfg h`：共享缓存，`h` 是 cache 段的 max-age（默认 60 秒），源码注释明说它是启发式时间。Cache-Control 按元素读，分词器就是 `HapHeaders.list_words`；`hap_elems_eq` 证明它切出的元素正是 RFC 9110 §5.6.1 的列表元素。模型 `hap_store` 来自 `http_check_request_for_cacheability`、`http_check_response_for_cacheability` 和 `http_action_store_cache`，有以下几点。
+  - 请求带 Authorization，或有以 `no-store` 开头的元素，就不存。
+  - 响应有等于 private、no-cache、no-store、`s-maxage=0` 的元素，或以 `private=`、`no-cache=`、`no-store=` 开头的元素，就不存；没有 s-maxage 时 `max-age=0` 也不存；`Pragma: no-cache` 也不存。
+  - 响应还要有有效期信息或校验器。
+  - 只存 HTTP/1.1 的 GET、状态码 200、不带 Vary 的响应，并检查 Age。
+
+  `hap_store_sound`：HAProxy 存下的响应，RFC 9111 §3 都允许存。前提只有一个：指令的 `=` 前面没有空白，语法本来就不允许这种空白。`hap_cache_lim_ws` 说明这个前提的来由：RFC 模型会把 `no-store =1` 修剪成 no-store，HAProxy 不会。这是语法之外的输入，不算偏差。
+- **HAProxy 的偏差**（都在有效期方面）：
+  - `hap_cache_dev_delay`：HAProxy 只用 Age 字段算年龄，不计响应延迟，也不计由 Date 得出的表观年龄（§4.2.3）。请求在 100 发出、响应在 200 收到、`max-age=60`，按 RFC 到达时已过期，HAProxy 仍提供 60 秒。
+  - `hap_cache_dev_last_maxage`：`max-age=10, max-age=1000` 取最后一个（§4.2.1，SHOULD 级别）。
+- **两边的差别。** 存储方面，HAProxy 在语法内与 RFC 完全一致。nginx 对 Authorization、请求的 no-store 和扩展指令处理不当，在多租户或带认证的场景下会把私有响应提供给别人。有效期方面，两者都低估了年龄：nginx 完全不看 Age，HAProxy 只看 Age。
+
 ## Apache Tomcat 11.0.30 的 profile（没有证明）
 
 第三个实现 Tomcat 的 profile 换了一种做法：没有函数模型和精化证明，决策点的取值读源码得出，再用 `diff/tomcat.py` 在真实 Tomcat 上与 `spec tomcat_profile` 做差分实测。2313 个报文上所有差异都归到四条偏差（请求行前的裸 CR、HTTP/0.9、HTTP/1.0 absolute-form 忽略非法 Host、`OPTIONS *` 先回答后读体）和一组限制里，没有两边都接受却切法不同的报文。它不说明 profile 完整。过程中记下了 8 处 schema 表达不了的地方，其中「限制」层（拒绝 RFC 允许的输入）和请求行偏差词汇对 nginx、HAProxy 同样缺。详见 [tomcat-profile.md](tomcat-profile.md)。
