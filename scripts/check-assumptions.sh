@@ -884,3 +884,29 @@ if [ "$n" -ne 859 ]; then
   exit 1
 fi
 echo "ok: 859 main theorems closed under the global context"
+
+# bridge/: the nginx models against fv-nginx's VST-verified models.
+if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
+  echo "error: unfinished proof or axiom in bridge/" >&2
+  exit 1
+fi
+(cd bridge/nginx && sha256sum -c --quiet MANIFEST.sha256)
+dune build bridge/theories
+tmp=$(mktemp -d)
+cat > "$tmp/CheckBridge.v" <<'V'
+From FvNgxBridge Require BridgeReqLine BridgeChunked BridgeHeaders BridgeHost.
+Print Assumptions BridgeReqLine.reqline_bridge.
+Print Assumptions BridgeChunked.chunked_bridge.
+Print Assumptions BridgeHeaders.headers_bridge.
+Print Assumptions BridgeHost.validate_host_bridge.
+V
+log=$(rocq c -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+        -R _build/default/bridge/theories FvNgxBridge "$tmp/CheckBridge.v" 2>&1)
+rm -rf "$tmp"
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne 4 ]; then
+  echo "$log" >&2
+  echo "error: expected 4 assumption-free bridge theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: 4 nginx bridge theorems closed under the global context"

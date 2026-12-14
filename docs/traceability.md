@@ -57,7 +57,7 @@
 | 同上 `sw_start` | 方法前的任意 CR、LF 字节都被跳过，不要求成对 | `NgxReqLine.NgxRL`，`ngx_leading_crlf_needed` | 偏差 |
 | 同上 `sw_spaces_before_uri` 等 | 方法、target、版本之间可以有多个 SP，版本后可以有 SP；只认 SP，不认 HTAB | 落在 `lenient_request_line = true` 内 | RFC 内选择 |
 
-`NgxChunked.ngx_refines` 证明函数模型与 `XChunked (nginx_dev lim)` 等价；函数模型是按 C 源码手写的，C 代码与模型的一致性留给 VST。请求体的 `client_max_body_size` 检查属于实现上限，不在模型里。`NgxHeaders.ngx_headers_refines` 对头部行做同样的事；头部缓冲区大小（`large_client_header_buffers`）和 `max_headers` 是实现上限。`NgxReqLine.ngx_reqline_refines` 对请求行做同样的事，比较对象是偏差文法 `NgxRL`；请求行长度（`client_header_buffer_size`）是实现上限。
+`NgxChunked.ngx_refines` 证明函数模型与 `XChunked (nginx_dev lim)` 等价；函数模型是按 C 源码手写的，它与 C 代码的一致性由 `bridge/` 接到 fv-nginx 的 VST 证明上（`BridgeChunked.chunked_bridge`、`BridgeHeaders.headers_bridge`、`BridgeReqLine.reqline_bridge`、`BridgeHost.validate_host_bridge`，见 `docs/nginx-bridge.md`）。请求体的 `client_max_body_size` 检查属于实现上限，不在模型里。`NgxHeaders.ngx_headers_refines` 对头部行做同样的事；头部缓冲区大小（`large_client_header_buffers`）和 `max_headers` 是实现上限。`NgxReqLine.ngx_reqline_refines` 对请求行做同样的事，比较对象是偏差文法 `NgxRL`；请求行长度（`client_header_buffer_size`）是实现上限。
 
 ## HAProxy 3.5.0 的精化
 

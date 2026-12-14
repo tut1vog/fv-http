@@ -16,8 +16,9 @@
       nginx accepts a message that no RFC profile accepts as a chunked body,
       so the refinement to the plain spec fails exactly at these points.
 
-    The model is a transcription by hand; that the C code computes it is the
-    later VST step (see docs/profile-design.md). *)
+    The model is a transcription by hand; that the C code computes it is
+    [BridgeChunked.chunked_bridge] (bridge/, docs/nginx-bridge.md), which
+    joins it to the VST proof in fv-nginx. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Facts Deviation Mono.
@@ -81,6 +82,15 @@ Definition ngx_step (lim : nat) (st : nst) (size : nat) (ch : byte) : step_res :
   | StTrailerHdrAD => lf_byte StTrailer size ch
   end.
 
+(** When the buffer ends, the code after the loop ([data:]) rejects a
+    [ctx->size] above NGX_MAX_OFF_T_VALUE - 9, which is [16 * lim + 6] for
+    [lim] = NGX_MAX_OFF_T_VALUE / 16.  The size can get there only in the
+    middle of a chunk-size line (the check before each byte in
+    [sw_chunk_size] keeps a complete one at most [lim]), so this only makes
+    nginx reject such a line before its next byte arrives rather than at
+    it. *)
+Definition size_cap (lim : nat) : nat := 16 * lim + 6.
+
 (** The parser loop together with the caller's data copy.  [fuel] only
     makes the function structural; [ngx_chunked] gives enough. *)
 Fixpoint ngx_run (lim fuel : nat) (st : nst) (size : nat) (x : bytes) : nres :=
@@ -96,7 +106,7 @@ Fixpoint ngx_run (lim fuel : nat) (st : nst) (size : nat) (x : bytes) : nres :=
                end
       | _ =>
           match x with
-          | [] => NAgain
+          | [] => if size_cap lim <? size then NError else NAgain
           | ch :: x' =>
               match ngx_step lim st size ch with
               | SNext st' s' => ngx_run lim f st' s' x'
@@ -228,7 +238,7 @@ Lemma run_done_inv lim f st s x b r : st <> StChunkData ->
 Proof.
   intros Hs H. destruct f as [|f0]; [discriminate|].
   destruct x as [|c x'].
-  - destruct st; try (simpl in H; discriminate); congruence.
+  - destruct st; try congruence; simpl in H; destruct (size_cap lim <? s); discriminate.
   - rewrite run_cons in H by exact Hs. exists f0, c, x'. split; [reflexivity|split; [reflexivity|]].
     destruct (ngx_step lim st s c); [exact H|injection H as <- <-; auto|discriminate].
 Qed.

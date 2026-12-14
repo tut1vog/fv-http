@@ -379,7 +379,7 @@ SETTINGS：nginx 收到对端的 SETTINGS 只记日志（`ngx_http_v3_set_param`
 2. ~~**证 `Allowed = ⋃ p ∈ RfcProfile, Sem p`**~~，已完成（接受分支），见上一节。
 3. ~~**把 `stream`、`Agree` 写出来，并把边界唯一性提升到流级别**~~，已完成：`theories/Stream.v`。局部性引理留到偏差进入 schema 之后再证——`req_unique` 已经说明当前片段里没有 RFC 层反例可搜。
 4. ~~**扩到完整 HTTP/1.1**~~：request-target 四种形式、Host 值语法、transfer-parameter 的 quoted-string 均已完成，即 `traceability.md` 已知近似表里的第 1、2、5 条。剩下的近似（拒绝状态码、活性、实现上限、代理、响应方向、字段值 CTL）要么不影响分帧，要么属于后续里程碑。
-5. **nginx 的精化证明**：chunk 状态机、头部行与请求行已完成（函数模型层，见前三节）。接下来是把三段组合成整条请求、接上 Content-Length/Transfer-Encoding 的处理（`ngx_http_process_request_header`）；然后用 VST 证明 C 代码计算这些函数模型。
+5. **nginx 的精化证明**：chunk 状态机、头部行与请求行已完成（函数模型层，见前三节）。接下来是把三段组合成整条请求、接上 Content-Length/Transfer-Encoding 的处理（`ngx_http_process_request_header`）；C 代码计算这些函数模型：请求行、chunked、头部行、`validate_host` 已经接到 fv-nginx 的 VST 证明上（`docs/nginx-bridge.md`），`ngx_http_process_request_header` 等组合部分还没有。
 6. **H2/H3** 按跨版本分层那一节加入，先 T 层（代理翻译），再 F 层（HPACK/QPACK）。
 
 ## 待确认的选择
