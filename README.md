@@ -27,6 +27,10 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/HapHeaders.v` | HAProxy 3.5.0 字段节状态机与逐字段索引（Transfer-Encoding、Content-Length、Connection、Upgrade、Host、带 `_` 的名字）的函数模型；`hap_headers_refines`：模型恰好是 `Fields hap_profile` 再经 `index_all` |
 | `theories/HapChunked.v` | HAProxy 3.5.0 chunked 解析（chunk-size 上限 2^52、严格的 chunk-ext、trailer 过滤）的函数模型；chunk-ext 自动机与 RFC 文法等价，`hap_chunked_refines`，与任意 profile 的分帧一致 |
 | `theories/HapReq.v` | HAProxy 3.5.0 整条请求的组合（URI/Host 检查、CL/TE 决策、版本、CONNECT 无内容、mux_h1 的 422/413/websocket 检查）；`hap_req_agree` 分帧一致，五条偏差的见证；所有见证都在编译出的 haproxy 3.5.0 上复现过 |
+| `theories/Llhttp.v` | llhttp 9.5.0（Node.js 26.15.0 的 HTTP 解析器）请求方向的函数模型：按 llparse 状态图逐状态转写的请求行、字段节（含 Content-Length / Transfer-Encoding / Connection / Upgrade 自动机）、chunked、一条消息 `ll_req` 与一条连接 `ll_stream`，Node.js 默认配置（不开 lenient 标志） |
+| `theories/LlhttpHeaders.v` | Node.js 的 RFC profile `node_profile`；`ll_headers_refines`：llhttp 的字段节状态机恰好是 `Fields node_profile` 再经逐字段的 `lindex_all`（头部与 trailer 都成立） |
+| `theories/LlhttpReq.v` | `ll_reqline_back`（llhttp 读完的请求行的形状）、`ll_chunked_agree`、`node_req_agree`：llhttp 与任何 profile 都接受时方法、target、版本、字段节相同，除升级提前退出外内容与边界也相同 |
+| `theories/NodeReq.v` | Node.js 的十八条偏差（D1–D18）写成定理，带见证；Node.js 读循环 `node_feed`（同一串字节分几次读决定 Upgrade 之后的字节是否被丢掉）；所有见证都在 Node.js 26.15.0 上复现过（`validation/node/`） |
 | `theories/TomcatProfile.v` | Apache Tomcat 11.0.30 的 profile `tomcat_profile`（只有定义，没有定理；依据与实测见 `docs/tomcat-profile.md`），抽取后可用 `fvh_server PORT tomcat` 运行 |
 | `theories/CurlProfile.v` | curl 8.24.0（libcurl 的 HTTP/1.1 客户端）的**响应** profile `curl_rprofile`，抽取后可用 `fvh_resp curl` 读响应；依据、定理与实测见 `docs/curl-profile.md` |
 | `theories/CurlCore.v`、`theories/CurlResp.v` | curl 8.24.0 读响应的函数模型 `curl_resp`：状态行（含 `HTTP/` 回退成 200）、行收集与折行、`Curl_verify_header`、Content-Length / Transfer-Encoding / Connection 的处理、逐字节的 chunked 解码器、1xx 循环、字段节中途关闭时的处理 |
@@ -57,6 +61,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/rfc-requirements.md` | RFC 9112/9110/9111 逐条条款基线与状态（由 `scripts/rfc-reqs/build.sh` 生成） |
 | `docs/profile-design.md` | 实现 profile 的设计稿（决策点目录、偏差、分帧一致查询） |
 | `docs/tomcat-profile.md` | Apache Tomcat 11.0.30 的 H1 profile：读源码 + 实测得出，**没有证明**；偏差、限制与 schema 表达不了的地方 |
+| `docs/node-profile.md` | Node.js 26.15.0 `http` 模块（llhttp 9.5.0）的 H1 服务器 profile：函数模型与精化证明、分帧一致定理及其唯一例外、十八条偏差（标明证明/读源码/实测）、限制、schema 缺口与配置 |
 | `docs/curl-profile.md` | curl 8.24.0 的 H1 客户端 profile（响应解析与请求序列化）：函数模型、偏差定理、状态行与 chunked 的一致性定理、实测；十三条偏差及其分类（哪些真正改变边界）、与 nginx/HAProxy 服务器侧偏差的对照、schema 缺口 |
 | `docs/pair-nginx-haproxy.md` | nginx + HAProxy 组合的无走私试点：已证的配对定理、七条前提、以及还缺什么 |
 | `docs/kettle-mapping.md` | 把 PortSwigger（James Kettle）2019–2025 的 desync 工作逐类映射到决策点、偏差与定理：哪些已被覆盖、哪些要扩展模型 |
@@ -168,6 +173,17 @@ Theorem hap_chunked_refines : forall x b tr r, hap_chunked x = CDone b tr r <-> 
 Theorem hap_req_agree : forall q x m u v fs b tr r c rq r' c',
   hap_req x = RAccept m u v fs b tr r c -> Req q x rq r' c' ->
   req_method rq = m /\ req_target rq = u /\ req_body rq = b /\ r' = r.
+
+(* Node.js 26.15.0 / llhttp 9.5.0：字段节恰好是 node_profile 下的 RFC 关系；
+   与任何 profile 都接受时读法相同，唯一例外是升级提前退出（D18） *)
+Theorem ll_headers_refines : forall tlr s x s' fs r first,
+  ll_headers s x = HDone s' fs r <->
+  Fields node_profile (lpos tlr) None first x fs r /\ lindex_all s fs = Some s'.
+Theorem node_req_agree : forall q x m u v fs s b tr r e rq r' c',
+  ll_req x = LAccept m u v fs s b tr r e -> Req q x rq r' c' ->
+  req_method rq = m /\ req_target rq = u /\ v = Some (s_HTTP, fst (req_version rq), snd (req_version rq)) /\
+  req_fields rq = fs /\
+  (e <> MUpgrade \/ m = s_CONNECT -> req_body rq = b /\ req_trailers rq = tr /\ r' = r).
 ```
 
 `req_unique` 的含义：在已形式化的片段里，RFC 没有留下分帧歧义。两个 RFC 内 profile 的分歧一定是「一方接受、一方拒绝」，不会是同一段字节被切成不同的请求。要构造走私，必须用到 RFC 之外的偏差。`stream_comparable` 把这条提升到整条连接：一方的请求序列总是另一方的前缀，提前停止的那一方是安全的。
@@ -194,4 +210,4 @@ diff/start-targets.sh   # 本地启动 fvh、nginx、Node、Go、hyper、gunicor
 diff/run.py             # 80 个载荷，结果写到 diff/results/report.md
 ```
 
-结论与分诊见 [docs/differential.md](docs/differential.md)。Tomcat 的 profile 用 `diff/tomcat.py` 对真实 Tomcat 实测，见 [docs/tomcat-profile.md](docs/tomcat-profile.md)。curl 的客户端 profile 用 `diff/curl.py` 把响应同时交给真实 curl 和 `fvh_resp curl`（抽取的 `rstream curl_rprofile`）比较，见 [docs/curl-profile.md](docs/curl-profile.md)。把规范接进 HTTP Garden 的镜像目录在 [garden/image/](garden/image/README.md)。
+结论与分诊见 [docs/differential.md](docs/differential.md)。Tomcat 的 profile 用 `diff/tomcat.py` 对真实 Tomcat 实测，见 [docs/tomcat-profile.md](docs/tomcat-profile.md)。curl 的客户端 profile 用 `diff/curl.py` 把响应同时交给真实 curl 和 `fvh_resp curl`（抽取的 `rstream curl_rprofile`）比较，见 [docs/curl-profile.md](docs/curl-profile.md)。Node.js 的偏差见证用 `validation/node/witnesses.py` 在真实的 Node.js 26.15.0 上复现，只作确认，见 [docs/node-profile.md](docs/node-profile.md)。把规范接进 HTTP Garden 的镜像目录在 [garden/image/](garden/image/README.md)。
