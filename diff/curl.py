@@ -165,6 +165,21 @@ CURL = [
     ("x-100-te", "GET", resp(b"HTTP/1.1 100 Continue", TE, body=resp(OK, b"Content-Length: 2", body=b"hi"))),
     ("x-1xx-http10", "GET", resp(b"HTTP/1.0 100 Continue") + resp(OK, b"Content-Length: 2", body=b"hi")),
     ("dev-x-101-unasked", "GET", resp(b"HTTP/1.1 101 Switching Protocols") + resp(OK, b"Content-Length: 2", body=b"hi")),
+    # found while proving the model (theories/CurlRespDev.v)
+    ("dev-te-chunked-then-identity", "GET", resp(OK, TE, b"Transfer-Encoding: identity", body=b"2\r\nhi\r\n0\r\n\r\nTAIL")),
+    ("te-identity-then-chunked", "GET", resp(OK, b"Transfer-Encoding: identity", TE, body=b"2\r\nhi\r\n0\r\n\r\nTAIL")),
+    ("dev-te-empty", "GET", resp(OK, b"Transfer-Encoding: ", b"Content-Length: 2", body=b"hiTAIL")),
+    ("dev-te-x80", "GET", resp(OK, b"Transfer-Encoding: chunked\x80", body=b"2\r\nhi\r\n0\r\n\r\n")),
+    ("dev-cl-5-overflow", "GET", resp(OK, b"Content-Length: 5", b"Content-Length: 99999999999999999999", body=b"helloTAIL")),
+    ("dev-cl-overflow-5", "GET", resp(OK, b"Content-Length: 99999999999999999999", b"Content-Length: 5", body=b"helloTAIL")),
+    ("dev-sl-h2-404-bare", "GET", resp(b"HTTP/2 404", b"Content-Length: 2", body=b"hi")),
+    ("dev-trunc-404", "GET", b"HTTP/1.1 404 Not Found\r\nX: 1\r\n"),
+    ("dev-trunc-100", "GET", b"HTTP/1.1 100 Continue\r\n"),
+    ("trunc-100-pending", "GET", b"HTTP/1.1 100 Continue\r\nX: 1\r\n"),
+    ("dev-trunc-nul", "GET", b"HTTP/1.1 200 OK\r\nX: \x00\r\n"),
+    ("dev-conn-10-close-keep", "GET", resp(b"HTTP/1.0 200 OK", b"Connection: close", b"Connection: keep-alive", b"Content-Length: 2", body=b"hi")),
+    ("dev-conn-10-keep-x", "GET", resp(b"HTTP/1.0 200 OK", b"Connection: keep-alive x", b"Content-Length: 2", body=b"hi")),
+    ("dev-conn-11-comma-close", "GET", resp(OK, b"Connection: ,close", b"Content-Length: 2", body=b"hi")),
 ]
 
 # Server-side deviations, as the client receives them.
@@ -520,10 +535,15 @@ def triage(name, method, x, mode, v, c, s):
         if re.search(rb"(?im)^content-length:[ \t]*\d{19,}", head):
             return "C7 Content-Length overflow: read until close"
         if te:
-            names = [t.strip(b" \t\x0b\x0c").lower() for t in te.split(b",") if t.strip()]
-            if names.count(b"chunked") > 1:
-                return "C11 chunked listed twice: decoded once"
-            if re.search(rb"chunked[\x00-\x08\x0b-\x1f]", te):
+            tls = re.findall(rb"(?im)^transfer-encoding:([^\r\n]*)", head)
+            seen = False
+            for t in tls:
+                if seen and re.search(rb"(?i)identity", t):
+                    return "C13 identity on a later Transfer-Encoding line than chunked: chunked"
+                seen = seen or re.search(rb"(?i)chunked", t) is not None
+            if any(not t.strip(b" \t,") for t in tls):
+                return "C14 empty Transfer-Encoding: read until close"
+            if re.search(rb"chunked[\x00-\x08\x0b-\x1f\x80-\xff]", te):
                 return "C8 a coding name ends at any byte up to SP"
             return "C1/C2 chunk lines: size line read to LF, CR run after data"
     if v == "conn-reused":
@@ -533,6 +553,8 @@ def triage(name, method, x, mode, v, c, s):
             return "C3 Transfer-Encoding in HTTP/1.0: connection kept"
         if te and s["rest"]:
             return "N1 bytes after a chunked body: discarded, connection kept"
+        if re.search(rb"(?im)^connection:", head):
+            return "C3 Connection field read differently: connection kept"
     if v == "curl-rejects":
         if any(re.search(rb"\r[^\n]", l) for l in re.split(rb"\n", x) if l.startswith(b"HTTP/")):
             return "L1 status line: one SP/HTAB, version 1.0/1.1, no leading bytes"
