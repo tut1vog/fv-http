@@ -28,7 +28,10 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/HapChunked.v` | HAProxy 3.5.0 chunked 解析（chunk-size 上限 2^52、严格的 chunk-ext、trailer 过滤）的函数模型；chunk-ext 自动机与 RFC 文法等价，`hap_chunked_refines`，与任意 profile 的分帧一致 |
 | `theories/HapReq.v` | HAProxy 3.5.0 整条请求的组合（URI/Host 检查、CL/TE 决策、版本、CONNECT 无内容、mux_h1 的 422/413/websocket 检查）；`hap_req_agree` 分帧一致，五条偏差的见证；所有见证都在编译出的 haproxy 3.5.0 上复现过 |
 | `theories/TomcatProfile.v` | Apache Tomcat 11.0.30 的 profile `tomcat_profile`（只有定义，没有定理；依据与实测见 `docs/tomcat-profile.md`），抽取后可用 `fvh_server PORT tomcat` 运行 |
-| `theories/CurlProfile.v` | curl 8.24.0（libcurl 的 HTTP/1.1 客户端）的**响应** profile `curl_rprofile`（只有定义，没有定理；依据与实测见 `docs/curl-profile.md`），抽取后可用 `fvh_resp curl` 读响应 |
+| `theories/CurlProfile.v` | curl 8.24.0（libcurl 的 HTTP/1.1 客户端）的**响应** profile `curl_rprofile`，抽取后可用 `fvh_resp curl` 读响应；依据、定理与实测见 `docs/curl-profile.md` |
+| `theories/CurlCore.v`、`theories/CurlResp.v` | curl 8.24.0 读响应的函数模型 `curl_resp`：状态行（含 `HTTP/` 回退成 200）、行收集与折行、`Curl_verify_header`、Content-Length / Transfer-Encoding / Connection 的处理、逐字节的 chunked 解码器、1xx 循环、字段节中途关闭时的处理 |
+| `theories/CurlRespDev.v` | curl 的十三条偏差（C1–C10、C12–C14）、四条限制和说明 N6 都写成关于模型的定理，带见证；大多数对所有 `RProfile` 全称量化（curl 接受、每个 profile 都拒绝），C5、C9、C13 是两边都接受但切法不同 |
+| `theories/CurlRespAgree.v`、`theories/CurlChunkAgree.v` | `curl_sl_agree`：curl 与 RFC 收方都接受的状态行读出相同的状态码和版本；`curl_chunked_agree`：两边都接受的 chunked 内容读出相同的数据并停在同一字节 |
 | `theories/Response.v` | 响应方向：status-line、`Resp p eof m`（按请求方法与状态码定长度，含读到连接关闭）、响应 profile `RProfile`（status-line 宽松空白等）、`RAllowed`、可执行层 `spec_resp` 及其可靠性、完备性、单调性、边界唯一性；`Exchange`（1xx 临时响应后接最终响应） |
 | `theories/RStream.v` | 一条连接上的响应流：按未完成请求的顺序逐个读交换，遇到关闭、隧道、无效或不完整即停，多余数据不当作响应；跨 profile 前缀一致（`rstream_comparable`） |
 | `theories/H1Ser.v` | 发送方：请求序列化 `ser`、可序列化条件 `ser_ok`、往返定理 `ser_roundtrip`；中间方转发 `fwd`（去逐跳字段、按 Content-Length 重新分帧、加 Via、版本改为 1.1）与 `no_smuggling_through_proxy` |
@@ -54,7 +57,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/rfc-requirements.md` | RFC 9112/9110/9111 逐条条款基线与状态（由 `scripts/rfc-reqs/build.sh` 生成） |
 | `docs/profile-design.md` | 实现 profile 的设计稿（决策点目录、偏差、分帧一致查询） |
 | `docs/tomcat-profile.md` | Apache Tomcat 11.0.30 的 H1 profile：读源码 + 实测得出，**没有证明**；偏差、限制与 schema 表达不了的地方 |
-| `docs/curl-profile.md` | curl 8.24.0 的 H1 客户端 profile（响应解析与请求序列化）：读源码 + 实测得出，**没有证明**；十二条偏差、与 nginx/HAProxy 服务器侧偏差的对照、schema 缺口 |
+| `docs/curl-profile.md` | curl 8.24.0 的 H1 客户端 profile（响应解析与请求序列化）：函数模型、偏差定理、状态行与 chunked 的一致性定理、实测；十三条偏差及其分类（哪些真正改变边界）、与 nginx/HAProxy 服务器侧偏差的对照、schema 缺口 |
 | `docs/pair-nginx-haproxy.md` | nginx + HAProxy 组合的无走私试点：已证的配对定理、七条前提、以及还缺什么 |
 | `docs/kettle-mapping.md` | 把 PortSwigger（James Kettle）2019–2025 的 desync 工作逐类映射到决策点、偏差与定理：哪些已被覆盖、哪些要扩展模型 |
 | `docs/validation.md` | 规约验证报告：规约是否如实表达 RFC（ABNF 等价判定、RFC 示例、按文法生成、独立评审、Proven-Commons 对照、需求表审计）及待处理缺陷 |
