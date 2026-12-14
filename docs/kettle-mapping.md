@@ -1,0 +1,62 @@
+# 把 James Kettle 的 desync 工作映射到本项目的形式化 profile
+
+本文把 PortSwigger（James Kettle）2019–2025 的请求走私/desync 系列工作，逐类映射到本仓库的决策点、偏差与定理上，目的有两个：
+
+1. 说明**从形式化出发**能不能推导出这些由 RFC 实现不一致引发的问题——哪些类别已经被现有定理或已证偏差覆盖，哪些只是「能表达但还没建模」。
+2. 给后续扩展排序：缺口写成「要加什么定义、要证什么定理」，而不是「要再跑一轮测试」。
+
+方法上的一条界线：这里引用这些工作只作为**覆盖检验的标尺**，不复现它们的实验。本项目的偏差一律由精化证明产生（`docs/profile-design.md`），差分测试只用于核对模型是否读错了源码（`docs/differential.md`）。所以下表里「本项目的对应」一列给的是定理名或缺口，不是载荷命中率。
+
+## 结论
+
+- **九类攻击里，四类已经有定理级的对应**：TE/CL 混淆、行结尾与头部混淆、响应拆分与响应队列投毒、HTTP/2 降级走私。其中 HTTP/2 降级这一类上，形式化给出的结论比公开向量表**多一条**：`H2Stream.ex_progressive_smuggles` 的走私不需要任何实现 bug，全部取值都在 RFC 内（§「比文献多出来的一条」）。
+- **三类能被精确陈述、但要先补一个偏差维度**：CL.0、0.CL、client-side desync。它们都是「一跳读了内容、另一跳没读」，而本仓库的偏差词汇（`theories/Deviation.v`）只覆盖 chunk 行与字段节，**内容分帧这一步没有偏差词汇**。本文附带的 `theories/Kettle.v` 把这件事证了下来：在这些载荷上，RFC 侧的读法是唯一的，所以攻击必须由偏差提供，而那个偏差现在无处挂载。
+- **两类需要给 profile 加一个维度**：Expect/早响应类与连接状态类（first-request routing、double desync、pause-based desync）。它们都要求 profile 随**连接上的位置**变化，而现在 `Stream.stream` 对一条连接只用一个固定的 `Profile`。
+- 还有一条横贯所有类别的缺口，和 HTTP Garden 对照时已经指出过：**代理改写请求后发往后端的那一步没有建模**。请求方向只有 `H1Ser.fwd` 这个 RFC 合规转发器，没有 nginx 的 proxy 模块或 HAProxy `h1_make_headers` 的请求方向模型。Kettle 的 V-H/H-V（前后端看到的头部不同）正落在那里。
+
+## 逐类映射
+
+| # | 攻击类别（出处） | 形式化里的位置 | 本项目的对应 | 状态 |
+| --- | --- | --- | --- | --- |
+| 1 | CL.TE / TE.CL / TE.TE，混淆 `Transfer-Encoding`（2019） | 决策点 `te_with_cl`、`other_codings`、`te_in_http10`、`cl_duplicates` | `Ambiguity.req_unique`、`Stream.stream_comparable`：任何两个 RFC 内 profile 接受时边界相同，所以这一族必须有一方偏离 RFC。实现侧：`HapChunked.hap_chunked_refines`（chunk 行必须 CRLF 收尾，这一段无偏差）、`HapReq` 的 `hap_te_elem_rejected`（`TE: a@b, chunked` 回 422）、nginx 只认精确的 `chunked`（`NgxReq`） | 已覆盖 |
+| 2 | 头部混淆探测：行前空格、裸 LF 作终止符、重复 Host、冒号前空白、obs-fold（2019/2025 的 V-H、H-V 探测） | `bare_lf_start/fields/trailer`、`skip_leading_empty`、`consume_ws_lines`、`unfold_obs_fold_*`、`lenient_request_line`、`ws_colon` | 这些取值**都在 RFC 内**（MAY），所以同一跳上的分歧只能是「一方接受、一方拒绝」（`req_unique` 的拒绝支由 `Ambiguity.allowed_reject_not_complete` 说明更宽）。2025 文里「某库把裸 LF 当头部终止符、RFC 9112 允许、因而在前端后面可利用」这一条，在模型里就是 `bare_lf_fields = true`，而且是 `NgxHeaders.ngx_headers_refines` 的前提之一。已证偏差：`NgxReqLine.ngx_leading_crlf_needed`（方法前的裸 CR 串）、`NgxHeaders.ngx_ignore_bad_names_needed`（名字非 token 的行被丢掉而不是拒绝，正是 H-V 的形状） | 已覆盖（单跳） |
+| 3 | 响应队列投毒、响应拆分（2021/2025） | 响应方向的转发 | `RSer.no_response_splitting_through_proxy`、`NgxFwd.ngx_fwd_no_split`、`HapFwd.hap_fwd_no_split`：合规转发不可能拆出第二个响应。唯一能拆的是 nginx 的 1xx 偏差 `NgxResp.ngx_resp_dev_1xx` → `NgxFwd.ngx_fwd_dev_1xx_split`：带 `Content-Length` 的 100 被当成最终响应，下游多读出一个响应 | 已覆盖 |
+| 4 | HTTP/2 降级走私：H2.CL、H2.TE、头部/伪头里的 CR LF、`:method` 含 SP（2021） | `docs/h2-h3-design.md` §6–§8 的 H2/H3/T 决策点 | 八条公开向量逐条定位到决策点（§8 末表），其中六条违反 MUST。正面结论：`H2Msg.accept_cl_consistent` 说明 H2.CL 在 RFC 内构造不出来；`H2Trans.ex_cl_verbatim_smuggles` 说明沿用收到的 CL 确实走私（故归为偏差）；`NgxH2`/`NgxH3` 的验证器共用给出跨版本不对称 `ngx3_path_is_not_h3_conforming` | 已覆盖 |
+| 5 | CL.0、H2.0（后端忽略 `Content-Length`，2022） | 内容分帧（`Spec.ReqBody`） | 新增 `Kettle.cl0_needs_a_deviation`：在 CL.0 载荷上，**任何** RFC profile 都把内容读完、连接上不留字节；`Kettle.cl0_not_nginx`：nginx 的模型读法相同；`Kettle.prefix_is_a_request`：那段内容本身是一条合法请求。所以后端那一侧的读法是偏差，而偏差词汇里没有它的位置 | 可陈述，缺偏差维度 |
+| 6 | 0.CL 与 double desync（2025） | 同上，加连接级状态 | 新增 `Kettle.zero_cl_second_request`、`Kettle.zero_cl_stream_takes_two`：把 `Content-Length` 读成 0 时，`stream` 在同一条连接上取出两条请求（`/x` 与 `/evil`），strict 与 lenient 一致。double desync 还多一层：**同一条连接上后一个请求的读法依赖前一个**，而 `stream` 现在对整条连接用一个固定 profile | 前半可陈述，后半要扩 schema |
+| 7 | Expect / 100-continue 类 desync（2025，T-Mobile、GitLab、Akamai CVE-2025-32094） | `Server.server_ok`、RFC 9110 §10.1.1 | 发送侧已形式化：`Server.v` 的 1xx 规则（Expect + Upgrade 时先 100 再 101），`rfc-requirements.md` 的 #208、#212、#214 已形式化。缺的恰是攻击依赖的那一半：**前端把非 100 的最终响应读成「不用再读内容了」**。`rfc-requirements.md` 把这些（#204–#207、#209、#211）标为「范围外：Expect 的等待时机」，要改为建模 | 要建模 |
+| 8 | 早响应 gadget（在读完内容前回最终响应，2025） | 请求与响应方向的交错 | HTTP/2 一侧已经证过：`EarlyResponse.early_final_response_is_allowed`、`early_answer_is_the_late_answer`（RFC 9113 §8.1.1 的两条 MAY）。HTTP/1.1 一侧没有对应物，`stream` 只读请求方向。扩展路径明确：把 `EarlyResponse` 的构造搬到 H1 的连接模型上 | 要建模（H2 已有样板） |
+| 9 | 连接状态攻击：first-request validation / routing（2022）、pause-based desync（2022，Varnish CVE-2022-23959、Apache CVE-2022-22720） | 连接级 profile 与路由 | 路由分歧已在 `Downgrade.RouteAgree` 定义、未证，first-request routing 正是它的一个实例。超时一侧：`Stream.stream_wait_is_real` 已说明 `SWait` 代表输入里确有不完整请求；RFC 9112 §6.3（需求表 #68）要求接收方把超时的报文视为不完整**并关闭连接**，所以「超时后保留连接复用」是对一条 MUST 的违反，不需要扩模型就能陈述为偏差——缺的是时间维度，模型里以「不完整后仍继续读」代替 | 可陈述，缺时间维度 |
+
+## 比文献多出来的一条
+
+`docs/h2-h3-design.md` §7 的候选见证 2 已经在 `theories/H2Stream.v` 里判定**成立**：前端在 `H2ClCheckTiming = Progressive`（RFC 9113 §8.1.1 明文承认的做法）下边收边转，内容还没收完就只能沿用报文自带的 `content-length` 并开始发；等发现 CL 与 DATA 总长不符时，字节已经在后端连接上，后端取出了两条请求，第二条是攻击者的。
+
+这一条**不需要任何实现 bug**：所有取值都在 RFC 内。因此它不会出现在以漏洞为单位的报告里，公开向量表里也没有它。这是本文范围内，形式化相对差分测试给出的一个具体增量；同一节里的候选见证 1（trailer 合并带 `content-length`）则被判为**构造不出来**（`H2Trans.ex_merged_trailer_cl_rejected`），这是个负面结论，但它把风险范围收窄了。
+
+## 新增的见证（`theories/Kettle.v`）
+
+| 定理 | 内容 |
+| --- | --- |
+| `prefix_is_a_request` | 被当作内容的那 31 个字节，本身是一条合法请求（目标 `/evil`） |
+| `cl0_needs_a_deviation` | 在 `Content-Length: 31` 的载荷上，任何 RFC profile 读出的内容恰是那段前缀，连接上不留字节 |
+| `cl0_not_nginx` | nginx 1.31.10 的模型读法相同（`acc_view` 给出同一内容、空余量） |
+| `zero_cl_second_request` | 把同一段字节的 `Content-Length` 换成 0，任何 RFC profile 都在空行处结束请求，前缀留在连接上 |
+| `zero_cl_stream_takes_two` | 连接级读法：`stream` 取出 `/x` 与 `/evil` 两条请求，strict 与 lenient 一致 |
+| `leftover_reading_is_unique` | 留在连接上的字节，任何两个 profile 读成同一条请求（`req_unique` 在该载荷上的实例） |
+
+这六条合起来说明：CL.0/0.CL 这一族的分歧**不在语法层**。模型在两种载荷上都没有给出第二种读法，分歧只在「这一跳有没有读内容」。所以偏差维度要加在内容分帧上，不是在字段文法上。
+
+## 扩展顺序建议
+
+1. **`BodyDev`：内容分帧的偏差词汇。** 至少要能表达三种做法：无条件忽略 `Content-Length`；按状态码或响应路径决定是否读完内容（CL.0 多发于错误响应、重定向、静态文件）；对 GET/HEAD/OPTIONS 不读内容。挂载点是 `Spec.ReqBody`，对应 `Deviation.XChunked`/`XFields` 的写法。这一步做完，第 5、6 类就从「可陈述」变成「有定理」。
+2. **代理改写请求后发往后端。** nginx 的 proxy 模块与 HAProxy `h1_make_headers` 的请求方向，按 `NgxFwd`/`HapFwd` 的样子写。这是 V-H/H-V 的前提，也是与 HTTP Garden 对照时指出的同一个缺口。
+3. **连接级 profile。** 让 `stream` 的 profile 可以随连接上已处理的请求数或上一次的结果变化。first-request validation/routing、double desync、pause-based desync 都需要它，`RouteAgree` 也要靠它才能证。
+4. **Expect 与早响应搬到 H1。** 以 `EarlyResponse.v` 为样板，把「最终响应早于内容读完」写进 H1 的连接模型，再把需求表里 Expect 的几条从「范围外」改回范围内。
+
+## 出处
+
+- *HTTP Desync Attacks: Request Smuggling Reborn*（2019）：<https://portswigger.net/research/http-desync-attacks-request-smuggling-reborn>
+- *HTTP/2: The Sequel is Always Worse*（2021）：<https://portswigger.net/research/http2>
+- *Browser-Powered Desync Attacks: A New Frontier in HTTP Request Smuggling*（2022）：<https://portswigger.net/research/browser-powered-desync-attacks>
+- *HTTP/1.1 must die: the desync endgame*（2025）：<https://portswigger.net/research/http1-must-die>
