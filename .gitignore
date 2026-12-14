@@ -13,3 +13,7 @@ diff/results/results.json
 diff/results/tomcat/results.json
 diff/targets/tomcat/target/
 diff/results/envoy/results.json
+vst/_deps/
+vst/_build/
+scratch/
+vst/c/strnum.v
