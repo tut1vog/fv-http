@@ -12,3 +12,7 @@ diff/results/results.json
 .lia.cache
 diff/results/tomcat/results.json
 diff/targets/tomcat/target/
+vst/_deps/
+vst/_build/
+scratch/
+vst/c/strnum.v
