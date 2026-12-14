@@ -1,0 +1,20 @@
+ch_empty_size: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, transfer-encoding=chunked] keepalive=true body= body_err=None
+ch_ext_any: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, transfer-encoding=chunked] keepalive=true body=x body_err=None
+ch_ext_lf: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, transfer-encoding=chunked] keepalive=true body=x body_err=None
+ch_size_ws: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, transfer-encoding=chunked] keepalive=true body=x body_err=None
+ch_split: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, transfer-encoding=chunked] keepalive=true body=\x0d\x0a0\x0d\x0a body_err=None
+ch_trailer: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, transfer-encoding=chunked] keepalive=true body= body_err=None
+cl2: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, content-length=1, 1] keepalive=true body=x body_err=None
+conn: ACCEPT method=GET target=/ version=HTTP/1.1 headers=[host=a, connection=foo, connection=close] keepalive=true body= body_err=None
+connect: ACCEPT method=CONNECT target=a:1 version=HTTP/1.1 headers=[host=a:1, content-length=1] keepalive=true body=X body_err=None
+foldtr: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, transfer-encoding=chunked] keepalive=true body= body_err=None
+frag: ACCEPT method=GET target=/a version=HTTP/1.1 headers=[host=a] keepalive=true body= body_err=None
+gzip: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, transfer-encoding=gzip;q=1, chunked] keepalive=true body= body_err=None
+lf: ACCEPT method=GET target=/ version=HTTP/1.1 headers=[host=a] keepalive=true body= body_err=None
+nohost: ACCEPT method=GET target=/ version=HTTP/1.1 headers=[] keepalive=true body= body_err=None
+space: ACCEPT method=GET target=/a%20b version=HTTP/1.1 headers=[host=a] keepalive=true body= body_err=None
+target: ACCEPT method=GET target=/a"b version=HTTP/1.1 headers=[host=a] keepalive=true body= body_err=None
+te: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, transfer-encoding=@, chunked] keepalive=true body= body_err=None
+te10: REJECT read_request:  InvalidHTTPHeader context: HTTP/1.0 requests cannot include Transfer-Encoding header
+tecl: ACCEPT method=POST target=/ version=HTTP/1.1 headers=[host=a, transfer-encoding=chunked] keepalive=false body=x body_err=None
+userinfo: REJECT read_request:  InvalidHTTPHeader context: userinfo in request target
