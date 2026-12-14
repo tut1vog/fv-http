@@ -41,6 +41,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/PingoraReq.v` | Pingora 0.9.1 读请求的函数模型（httparse 请求行与字段节、URI 转义重解析、authority/TE/CL 校验、只读第一行 Connection）；`pg_req_agree` 分帧一致（字段节归约到 HAProxy 已证的 `XFields`），`esc_default_ok`，七条偏差，`pingora_profile`；见 `docs/pingora-profile.md` |
 | `theories/PingoraResp.v` | Pingora 0.9.1 读上游响应的函数模型（状态行、1xx/101/204/304/HEAD、TE 只看最后一个元素、Content-Length、读到关闭、连接复用）；六条偏差的见证，没有一致定理 |
 | `theories/EnvoyProfile.v` | Envoy 1.40.2（QUICHE BalsaFrame）的 H1 profile `envoy_profile`（只有定义，没有定理；依据与实测见 `docs/envoy-profile.md`），抽取后可用 `fvh_server PORT envoy` 运行 |
+| `vst/verif_strnum.v` | 用 VST 2.17 证明 curl 的 C 函数 `str_num_base`（`vst/c/strnum.c`，原样拷出）计算的就是模型里的 `CurlCore.str_num_base`；Content-Length 和 chunk-size 都经它读数。构建：`nix develop .#vst`、`vst/setup.sh`、`make -C vst`，CI 不跑 |
 | `theories/Response.v` | 响应方向：status-line、`Resp p eof m`（按请求方法与状态码定长度，含读到连接关闭）、响应 profile `RProfile`（status-line 宽松空白等）、`RAllowed`、可执行层 `spec_resp` 及其可靠性、完备性、单调性、边界唯一性；`Exchange`（1xx 临时响应后接最终响应） |
 | `theories/RStream.v` | 一条连接上的响应流：按未完成请求的顺序逐个读交换，遇到关闭、隧道、无效或不完整即停，多余数据不当作响应；跨 profile 前缀一致（`rstream_comparable`） |
 | `theories/H1Ser.v` | 发送方：请求序列化 `ser`、可序列化条件 `ser_ok`、往返定理 `ser_roundtrip`；中间方转发 `fwd`（去逐跳字段、按 Content-Length 重新分帧、加 Via、版本改为 1.1）与 `no_smuggling_through_proxy` |

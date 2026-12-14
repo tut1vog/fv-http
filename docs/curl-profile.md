@@ -2,13 +2,14 @@
 
 curl 是客户端，方向和 nginx、HAProxy、Tomcat 的 profile 相反：那些讲服务器怎样切请求，curl 的 profile 是一个**响应 profile**（`Response.RProfile`）：怎样读状态行、字段节、按 Content-Length / chunked / 关闭定界的内容、trailer 和 1xx。规范侧对应的是 `Response.v` 的 `Resp`、`Exchange` 和 `RStream.v` 的 `rstream`。请求方向（curl 发出的请求）另做了一组检查，见「curl 发出的请求」。
 
-这份 profile 最初只是读源码加实测（PR #83）。现在多了三层：
+这份 profile 最初只是读源码加实测（PR #83）。现在多了四层：
 
 1. **函数模型**：`CurlCore.v`、`CurlResp.v` 按 curl 8.24.0 的源码逐段写出 `curl_resp`：状态行（`http_rw_hd`、`http_statusline`，含 `checkhttpprefix` 回退）、行收集与折行（`http_parse_headers`、`Curl_http_to_fold`）、`Curl_verify_header`、Content-Length / Transfer-Encoding / Connection 的处理（`http_header_c`、`http_header_t`、`Curl_build_unencoding_stack`）、chunked 解码器（`httpchunk_readwrite` 的状态机，逐字节）、1xx 循环和 `Curl_http_done` 的截断处理。
 2. **偏差定理**：`CurlRespDev.v` 把下面每一条偏差、限制和说明写成关于模型的定理，带着表里的见证。大部分是「curl 接受，**每一个** response profile 都拒绝」（对 `RProfile` 全称量化），少数是「curl 与某个 profile 都接受但读法不同」。没有 `admit`。
 3. **一致性定理**：`CurlRespAgree.v` 的 `curl_sl_agree`（状态行）和 `CurlChunkAgree.v` 的 `curl_chunked_agree`（chunked 内容）：curl 与 RFC 收方**都接受**同一段字节时，读出的状态码、版本、chunked 数据相同，并在同一个字节停下。
+4. **对接 C 代码**：`vst/verif_strnum.v` 用 VST 证明 curl 的 C 函数 `str_num_base`（原样拷出）计算的正是模型里的 `CurlCore.str_num_base`。Content-Length 和 chunk-size 都经它读数，C7 和 chunk-size 上限 2^63 − 1 都落在它上面。见「与 C 代码的对接（VST）」。
 
-模型是照着源码写的，不是从 C 推出来的。模型与 C 之间的联系是：每条见证都在按 tag 编出的 `curl` 上跑过且结果与模型一致；`diff/curl.py` 的 1631 段响应、3262 次运行里，curl 与 `rstream curl_rprofile` 的每一处差异都归到了下面某一行。
+模型的其余部分是照着源码写的，不是从 C 推出来的。这些部分与 C 之间的联系是：每条见证都在按 tag 编出的 `curl` 上跑过且结果与模型一致；`diff/curl.py` 的 1631 段响应、3262 次运行里，curl 与 `rstream curl_rprofile` 的每一处差异都归到了下面某一行。
 
 所以现在能说的是：
 
@@ -228,9 +229,25 @@ python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1
 - `--ignore-content-length`（`CURLOPT_IGNORE_CONTENT_LENGTH`）：忽略 Content-Length，读到关闭。
 - `-f`/`--fail`：只改变 4xx/5xx 的退出码；C10 让伪装成 200 的错误响应绕过它。
 
+## 与 C 代码的对接（VST）
+
+`vst/` 用 VST 2.17（CompCert 3.18 的 Clight 语义）把模型的一个叶子函数和 curl 的 C 代码连起来。
+
+| 项 | 内容 |
+| --- | --- |
+| C 代码 | `vst/c/strnum.c`：`lib/curlx/strparse.c:161–216` 的 `str_num_base` 与 `curlx_hexasciitable`，逐字拷贝（与 tag 源码 diff 只差一个空行）；`DEBUGASSERT` 按发布构建展开成空语句，`curl_off_t` 取 64 位 |
+| 规格 | `str_num_base_spec`：`base` 为 10 或 16，`base ≤ max ≤ 2^63 − 1`，`*linep` 指向以 NUL 结尾的字节串 `s`。函数返回 `res_code (model base max s)`，`*nump` 写成模型给出的数（出错时为 0），`*linep` 前进模型消耗的字节数（出错时不动），字节串和表不变 |
+| 定理 | `body_str_num_base : semax_body Vprog Gprog f_str_num_base str_num_base_spec`，`Qed`，没有 `admit`；`Print Assumptions` 只列出 VST 自身用到的经典逻辑和外延性公理 |
+| 模型侧 | `model base max s = CurlCore.str_num_base (Z.to_N base) (Z.to_N max) (map cb s)`，就是 `CurlResp` 读 Content-Length（`str_numblanks`）和 chunk 解码器读 chunk-size 时调用的同一个定义 |
+| 构建 | `nix develop .#vst`，`vst/setup.sh`（下载并编译 CompCert 与 VST，约一小时），然后 `make -C vst`。CI 不跑这一步；`Makefile` 把 `theories/Bytes.v`、`CurlCore.v` 原样拷过去用 Rocq 9.2 重新编译，所以证明针对的是仓库里同一份模型源码 |
+
+证明覆盖了 C 代码里所有分支：首字符不是数字时返回 `STRE_NO_NUM`；`max < base` 的特殊分支在前提下不可达（curl 的两个调用点都传 `CURL_OFF_T_MAX`）；主循环里 `num <= cutoff` 时直接累加，否则比较 `num > (max - n) / base`，成立就返回 `STRE_OVERFLOW`。溢出判定精确：返回 `STRE_OVERFLOW` 当且仅当数字串的值超过 `max`，并且循环中的 64 位乘加都不会回绕。这把 C7 的「超过 2^63 − 1 就当作无效 Content-Length」和 `size_limit = 2^63 − 1` 从实测结论变成了关于 C 代码的定理（在 Clight 语义和 CompCert 编译正确的前提下）。
+
+没有覆盖的：调用方（`curlx_str_numblanks` 跳过空白、`http_header_c` 怎样处理返回码、chunk 解码器的 17 位上限）仍然只在模型里；`base = 8` 的路径 curl 读响应时不用，没有证。
+
 ## 下一步
 
 - C10 和 C12 像是 curl 的缺陷而不是有意的宽松：C10 把 `HTTP/2.0 404` 报告成 200，C12 把截断的响应报告成成功。要不要向 curl 报告，由仓库主人决定；本仓库没有对外提交任何东西。
 - 一致性定理还没有覆盖字段节、Content-Length 与 Transfer-Encoding 的值和 1xx 循环；补上它们就得到整个响应的 `curl_resp_agree`（条件是 profile 不选 `ws_colon`、Transfer-Encoding 里 chunked 之后没有 identity、输入短于 2^63 字节，三个条件分别由 C5、C13、C7 的见证说明是必要的）。
-- 模型与 C 代码之间现在靠实测联系。下一步是用 VST 证明叶子函数（`str_num_base`、`Curl_verify_header`）满足模型里对应的定义。
+- `str_num_base` 已经用 VST 对上了 C 代码。下一个合适的叶子函数是 `Curl_verify_header`（逐行的 CR、NUL、冒号检查），再往上是 `http_header_c` 等调用方。
 - G4、G7 对 nginx、HAProxy 的响应 profile 也有用，适合在 schema 里一起补。

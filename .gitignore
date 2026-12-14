@@ -17,3 +17,5 @@ vst/_deps/
 vst/_build/
 scratch/
 vst/c/strnum.v
+vst/.nia.cache
+vst/.lia.cache

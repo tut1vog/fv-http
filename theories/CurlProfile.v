@@ -19,7 +19,9 @@
       both accept, they read the same status line and the same chunked
       body, ending at the same byte.
     The model is written from the source, not derived from it; the link
-    to the C code is the differential testing.
+    to the C code is the differential testing, plus one VST proof:
+    vst/verif_strnum.v shows that curl's C [str_num_base], which reads
+    Content-Length and chunk sizes, computes [CurlCore.str_num_base].
 
     Paths are relative to lib/ in the curl tree:
     H = http.c, C = http_chunks.c, E = content_encoding.c,
