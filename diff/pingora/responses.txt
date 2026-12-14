@@ -1,0 +1,24 @@
+chunked: ACCEPT codes=[200] headers=[transfer-encoding=chunked] body=a body_err=None upgraded=false reuse=false
+cl: ACCEPT codes=[200] headers=[content-length=2] body=hi body_err=None upgraded=false reuse=false
+cl_bad: REJECT read_response:  InvalidHTTPHeader context: invalid Content-Length header (after [])
+close_delim: ACCEPT codes=[200] headers=[] body=XY body_err=None upgraded=false reuse=false
+conn2: ACCEPT codes=[200] headers=[content-length=1, connection=foo, connection=close] body=X body_err=None upgraded=false reuse=true
+connect_200: ACCEPT codes=[200] headers=[content-length=1] body=X body_err=None upgraded=false reuse=false
+fold: ACCEPT codes=[200] headers=[x-a=a b, content-length=1] body=X body_err=None upgraded=false reuse=true
+fold_cl: REJECT read_response:  InvalidHTTPHeader context: invalid Content-Length header (after [])
+fold_te: ACCEPT codes=[200] headers=[transfer-encoding=gzip, chunked] body= body_err=None upgraded=false reuse=false
+head_cl: ACCEPT codes=[200] headers=[content-length=5] body= body_err=None upgraded=false reuse=false
+lead_crlf: ACCEPT codes=[200] headers=[content-length=1] body=X body_err=None upgraded=false reuse=false
+noreason: ACCEPT codes=[200] headers=[content-length=1] body=X body_err=None upgraded=false reuse=false
+s000: REJECT read_response:  InvalidHTTPHeader context: invalid status (after [])
+s100: ACCEPT codes=[100, 200] headers=[content-length=1] body=X body_err=None upgraded=false reuse=false
+s101: ACCEPT codes=[101] headers=[content-length=1] body=X body_err=None upgraded=false reuse=false
+s204: ACCEPT codes=[204] headers=[content-length=1] body= body_err=None upgraded=false reuse=false
+s600: ACCEPT codes=[600] headers=[content-length=0] body= body_err=None upgraded=false reuse=true
+te_comma: ACCEPT codes=[200] headers=[transfer-encoding=chunked,] body=0\x0d\x0a\x0d\x0aX body_err=None upgraded=false reuse=false
+te_gzip: ACCEPT codes=[200] headers=[transfer-encoding=chunked, gzip] body=0\x0d\x0a\x0d\x0aX body_err=None upgraded=false reuse=false
+te_param: ACCEPT codes=[200] headers=[transfer-encoding=chunked;a=b] body=0\x0d\x0a\x0d\x0aX body_err=None upgraded=false reuse=false
+tecl: ACCEPT codes=[200] headers=[transfer-encoding=chunked] body= body_err=None upgraded=false reuse=false
+upg_101: ACCEPT codes=[101] headers=[connection=upgrade, upgrade=websocket] body=XY body_err=None upgraded=true reuse=false
+v10_ka: ACCEPT codes=[200] headers=[content-length=1] body=X body_err=None upgraded=false reuse=false
+wscolon: ACCEPT codes=[200] headers=[content-length=1] body=X body_err=None upgraded=false reuse=false
