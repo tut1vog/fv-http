@@ -55,6 +55,15 @@
 - 第 1 类：`NodeReq.node_dev_upgrade_chunked`：`Transfer-Encoding: chunked;x=1` 加 Upgrade，llhttp 认为没有内容并升级，带 `chunked_params` 的 profile 读出 chunked 内容和其后的第二条请求，是一处真实的边界分歧（已在 Node.js 26.15.0 上看到）。
 - 第 3 类：`Connection: close`（含 trailer 里的 close）后的流水线请求让 Node.js 回 400，400 取代了第一条请求的回应（`node_trailer_close`；RFC 不把 trailer 当连接选项，`rfc_trailer_close`）。
 
+## Envoy 代理的实测对应（`docs/envoy-profile.md`）
+
+Envoy 1.40.2 的 profile 覆盖代理的两个方向，所以对上表几类直接相关（读源码 + 实测，不是证明）：
+
+- **第 1 类（TE/CL 混淆）**：Envoy 对 TE+CL 并存回 400、对非精确 `chunked` 的 TE 回 501、对重复 Content-Length 回 400（限制表）。请求与响应两个方向都如此，畸形的上游响应（TE+CL、204/1xx 带 CL）一律回 502 而不透传。
+- **第 2 类（头部混淆探测）**：偏差 D3「字段值里单独 CR 被剥、后面字节并进值」正是 H-V 探测的形状——前端把 `X: b\rY: c` 读成一个头、后端可能读成两个。D6「重复 Host 被转发」是另一个一跳接受、一跳可能拒的点。这些取值在 `envoy_profile` 里要么是偏差、要么被字段 token 校验拒绝，和 `req_unique` 的结论一致：同一跳 RFC 内分歧只能是接受/拒绝之差。
+- **第 3 类（响应拆分/队列投毒）**：`diff/envoy_resp.py` 实测 Envoy 不拆响应——按 Content-Length 分帧时体里像响应的字节留在体内，close-delimited 重编码成 chunked，畸形响应 fail-closed 502。这对应 `RSer.no_response_splitting_through_proxy` 与 `NgxFwd.ngx_fwd_no_split`/`HapFwd.hap_fwd_no_split` 证明的 RFC 层性质；Envoy 这里是实测，把那几条定理当底。
+- **缺口**：Envoy 改写请求发往后端的字节级细节（target 归一、Host 改写、注入头）与「代理改写请求后发往后端」这个横贯缺口是同一个——目前只有 `H1Ser.fwd` 这个 RFC 合规转发器，没有 Envoy 自己的请求方向转发模型。
+
 ## 扩展顺序建议
 
 1. **`BodyDev`：内容分帧的偏差词汇。** 至少要能表达三种做法：无条件忽略 `Content-Length`；按状态码或响应路径决定是否读完内容（CL.0 多发于错误响应、重定向、静态文件）；对 GET/HEAD/OPTIONS 不读内容。挂载点是 `Spec.ReqBody`，对应 `Deviation.XChunked`/`XFields` 的写法。这一步做完，第 5、6 类就从「可陈述」变成「有定理」。

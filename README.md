@@ -39,6 +39,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/PingoraChunked.v` | Pingora 0.9.1 的 chunked 读取（httparse 1.10.1 `parse_chunk_size` 加 Pingora 的数据与 trailer 读取）的函数模型；`pg_chunked_agree` 与任意 profile 分帧一致，五条偏差与一条与 LF 结束读者的切分分歧 |
 | `theories/PingoraReq.v` | Pingora 0.9.1 读请求的函数模型（httparse 请求行与字段节、URI 转义重解析、authority/TE/CL 校验、只读第一行 Connection）；`pg_req_agree` 分帧一致（字段节归约到 HAProxy 已证的 `XFields`），`esc_default_ok`，七条偏差，`pingora_profile`；见 `docs/pingora-profile.md` |
 | `theories/PingoraResp.v` | Pingora 0.9.1 读上游响应的函数模型（状态行、1xx/101/204/304/HEAD、TE 只看最后一个元素、Content-Length、读到关闭、连接复用）；六条偏差的见证，没有一致定理 |
+| `theories/EnvoyProfile.v` | Envoy 1.40.2（QUICHE BalsaFrame）的 H1 profile `envoy_profile`（只有定义，没有定理；依据与实测见 `docs/envoy-profile.md`），抽取后可用 `fvh_server PORT envoy` 运行 |
 | `theories/Response.v` | 响应方向：status-line、`Resp p eof m`（按请求方法与状态码定长度，含读到连接关闭）、响应 profile `RProfile`（status-line 宽松空白等）、`RAllowed`、可执行层 `spec_resp` 及其可靠性、完备性、单调性、边界唯一性；`Exchange`（1xx 临时响应后接最终响应） |
 | `theories/RStream.v` | 一条连接上的响应流：按未完成请求的顺序逐个读交换，遇到关闭、隧道、无效或不完整即停，多余数据不当作响应；跨 profile 前缀一致（`rstream_comparable`） |
 | `theories/H1Ser.v` | 发送方：请求序列化 `ser`、可序列化条件 `ser_ok`、往返定理 `ser_roundtrip`；中间方转发 `fwd`（去逐跳字段、按 Content-Length 重新分帧、加 Via、版本改为 1.1）与 `no_smuggling_through_proxy` |
@@ -68,6 +69,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/curl-profile.md` | curl 8.24.0 的 H1 客户端 profile（响应解析与请求序列化）：函数模型、偏差定理、状态行与 chunked 的一致性定理、实测；十三条偏差及其分类（哪些真正改变边界）、与 nginx/HAProxy 服务器侧偏差的对照、schema 缺口 |
 | `docs/pingora-profile.md` | Pingora 0.9.1 的 H1 profile（反向代理）：函数模型 + 证明，请求方向的分帧一致定理，请求、chunked、上游响应三个方向的偏差（逐条标注读源码/实测），实测程序在 `diff/pingora/` |
 | `docs/pair-nginx-haproxy.md` | nginx + HAProxy 组合的无走私试点：已证的配对定理、七条前提、以及还缺什么 |
+| `docs/envoy-profile.md` | Envoy 1.40.2 的 H1 profile（代理，请求接收 + 响应转发两方向）：读源码 + 实测得出，**没有证明**；七条偏差、限制表、与 RFC 层 `no_response_splitting` 的对应、schema 缺口 |
 | `docs/kettle-mapping.md` | 把 PortSwigger（James Kettle）2019–2025 的 desync 工作逐类映射到决策点、偏差与定理：哪些已被覆盖、哪些要扩展模型 |
 | `docs/validation.md` | 规约验证报告：规约是否如实表达 RFC（ABNF 等价判定、RFC 示例、按文法生成、独立评审、Proven-Commons 对照、需求表审计）及待处理缺陷 |
 | `validation/` | 上述验证的工具与原始结果（不属于规约，不进证明） |
@@ -221,4 +223,4 @@ diff/start-targets.sh   # 本地启动 fvh、nginx、Node、Go、hyper、gunicor
 diff/run.py             # 80 个载荷，结果写到 diff/results/report.md
 ```
 
-结论与分诊见 [docs/differential.md](docs/differential.md)。Tomcat 的 profile 用 `diff/tomcat.py` 对真实 Tomcat 实测，见 [docs/tomcat-profile.md](docs/tomcat-profile.md)。curl 的客户端 profile 用 `diff/curl.py` 把响应同时交给真实 curl 和 `fvh_resp curl`（抽取的 `rstream curl_rprofile`）比较，见 [docs/curl-profile.md](docs/curl-profile.md)。Node.js 的偏差见证用 `validation/node/witnesses.py` 在真实的 Node.js 26.15.0 上复现，只作确认，见 [docs/node-profile.md](docs/node-profile.md)。把规范接进 HTTP Garden 的镜像目录在 [garden/image/](garden/image/README.md)。
+结论与分诊见 [docs/differential.md](docs/differential.md)。Tomcat 的 profile 用 `diff/tomcat.py` 对真实 Tomcat 实测，见 [docs/tomcat-profile.md](docs/tomcat-profile.md)。curl 的客户端 profile 用 `diff/curl.py` 把响应同时交给真实 curl 和 `fvh_resp curl`（抽取的 `rstream curl_rprofile`）比较，见 [docs/curl-profile.md](docs/curl-profile.md)。Envoy 的 profile 用 `diff/envoy.py`（请求方向）和 `diff/envoy_resp.py`（响应方向）对以反向代理运行的真实 Envoy 实测，见 [docs/envoy-profile.md](docs/envoy-profile.md)。Node.js 的偏差见证用 `validation/node/witnesses.py` 在真实的 Node.js 26.15.0 上复现，只作确认，见 [docs/node-profile.md](docs/node-profile.md)。把规范接进 HTTP Garden 的镜像目录在 [garden/image/](garden/image/README.md)。
