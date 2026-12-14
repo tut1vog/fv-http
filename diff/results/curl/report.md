@@ -7,14 +7,14 @@ and `keep` (connection left open, then a second URL on the same connection).
 
 | corpus | mode | same | differ by kind |
 | --- | --- | --- | --- |
-| curl | eof | 73 | curl-accepts 21, curl-rejects 9, statuses 1 |
-| curl | keep | 71 | conn-reused 4, curl-accepts 18, curl-closes 1, curl-rejects 10 |
+| curl | eof | 79 | body 1, curl-accepts 27, curl-rejects 10, statuses 1 |
+| curl | keep | 78 | conn-reused 7, curl-accepts 21, curl-closes 1, curl-rejects 11 |
 | gen | eof | 1307 | curl-accepts 180, curl-rejects 10, statuses 3 |
 | gen | keep | 1418 | conn-reused 15, curl-accepts 44, curl-closes 11, curl-rejects 12 |
 | servers | eof | 9 | curl-accepts 3, curl-rejects 1 |
 | servers | keep | 8 | conn-reused 1, curl-accepts 3, curl-rejects 1 |
 
-Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
+Payloads: 1631; runs: 3262; differences: 351; unexplained: 0.
 
 ## Differences by triage row
 
@@ -36,10 +36,12 @@ Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
 | dev-ch-trailer-bad-name | keep | curl-accepts | exit 0, [200], body `hi`, 2nd 299 | reject [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\na@b: 1\r\n\r\n` |
 | … 6 more | | | | | |
 
-### C10 an unparsable HTTP/ line becomes HTTP/1.0 200 (6)
+### C10 an unparsable HTTP/ line becomes HTTP/1.0 200 (8)
 
 | name | mode | kind | curl | spec | payload |
 | --- | --- | --- | --- | --- | --- |
+| dev-sl-h2-404-bare | eof | curl-accepts | exit 0, [200], body `hi` | reject [] | `HTTP/2 404\r\nContent-Length: 2\r\n\r\nhi` |
+| dev-sl-h2-404-bare | keep | curl-accepts | exit 0, [200], body `hi`, 2nd 298 | reject [] | `HTTP/2 404\r\nContent-Length: 2\r\n\r\nhi` |
 | sl-v2 | eof | curl-accepts | exit 0, [200], body `` | reject [] | `HTTP/2.0 200 OK\r\nContent-Length: 0\r\n\r\n` |
 | sl-v2 | keep | curl-accepts | exit 0, [200], body ``, 2nd 298 | reject [] | `HTTP/2.0 200 OK\r\nContent-Length: 0\r\n\r\n` |
 | sl-lowercase | eof | curl-accepts | exit 0, [200], body `hi` | reject [] | `http/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi` |
@@ -47,19 +49,13 @@ Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
 | hap-v2 | eof | curl-accepts | exit 0, [200], body `` | reject [] | `HTTP/2.0 200 OK\r\nContent-Length: 0\r\n\r\n` |
 | hap-v2 | keep | curl-accepts | exit 0, [200], body ``, 2nd 298 | reject [] | `HTTP/2.0 200 OK\r\nContent-Length: 0\r\n\r\n` |
 
-### C11 chunked listed twice: decoded once (4)
+### C12 connection closed inside the header section: success (11)
 
 | name | mode | kind | curl | spec | payload |
 | --- | --- | --- | --- | --- | --- |
-| te-chunked-twice | eof | curl-accepts | exit 0, [200], body `hi` | reject [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked, chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
-| te-chunked-twice | keep | curl-accepts | exit 0, [200], body `hi`, 2nd 299 | reject [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked, chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
-| te-two-lines | eof | curl-accepts | exit 0, [200], body `hi` | reject [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
-| te-two-lines | keep | curl-accepts | exit 0, [200], body `hi`, 2nd 299 | reject [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
-
-### C12 connection closed inside the header section: success (8)
-
-| name | mode | kind | curl | spec | payload |
-| --- | --- | --- | --- | --- | --- |
+| dev-trunc-404 | eof | curl-accepts | exit 0, [404], body `` | reject [] | `HTTP/1.1 404 Not Found\r\nX: 1\r\n` |
+| dev-trunc-100 | eof | curl-accepts | exit 0, [100], body `` | reject [] | `HTTP/1.1 100 Continue\r\n` |
+| dev-trunc-nul | eof | curl-accepts | exit 0, [200], body `` | reject [] | `HTTP/1.1 200 OK\r\nX: \x00\r\n` |
 | gen-934 | eof | curl-accepts | exit 0, [304], body `` | reject [] | `HTTP/1.0 304 OK\r\nTransfer-Encodin\t: chunked\r\n\r\n3\r\nbzy\r\n0\r\n\r\nHTTP/1.1 404 After\r\nContent-Length: 5\r\n\r:after` |
 | gen-1082 | eof | curl-accepts | exit 0, [101], body `0\r\n\r\nHTTP/1.1 404 After\r\nContent-L…` | reject [] | `HTTP/1.0 101 \r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\nHTTP/1.1 404 After\r\nContent-Length: 5\r1\r\nafter` |
 | gen-1382 | eof | curl-accepts | exit 0, [101], body `6\r\nzyby\r\nba\r\n0\r\n\r\nHTTP/1.1 404…` | reject [] | `HTTP/1.1 101 \r\nServer: t\r\nConnection: keep-alive\r\nTransfer-Encoding: chunked\r\n\r\n6\r\nzyby\r\nba\r\n0\r\n\r\nHTTP/1.1 404 After\r\nContent-Length: 5\r\…` |
@@ -69,13 +65,34 @@ Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
 | gen-424 | eof | curl-accepts | exit 0, [200], body `` | reject [] | `HTTP/1.0 200 Some Reaon\r\nConnection: close\r\n\r:` |
 | gen-776 | eof | curl-accepts | exit 0, [404], body `` | reject [] | `HTTP/1.1 404 \r\nServer: t\r\nConnecion: keep-alive\r\nContent-Length: 0\r\n\r` |
 
+### C13 identity on a later Transfer-Encoding line than chunked: chunked (2)
+
+| name | mode | kind | curl | spec | payload |
+| --- | --- | --- | --- | --- | --- |
+| dev-te-chunked-then-identity | eof | body | exit 0, [200], body `hi` | close [200], body `2\r\nhi\r\n0\r\n\r\nTAIL` | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTransfer-Encoding: identity\r\n\r\n2\r\nhi\r\n0\r\n\r\nTAIL` |
+| dev-te-chunked-then-identity | keep | curl-accepts | exit 0, [200], body `hi`, 2nd 299 | wait [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTransfer-Encoding: identity\r\n\r\n2\r\nhi\r\n0\r\n\r\nTAIL` |
+
+### C14 empty Transfer-Encoding: read until close (1)
+
+| name | mode | kind | curl | spec | payload |
+| --- | --- | --- | --- | --- | --- |
+| dev-te-empty | eof | curl-accepts | exit 0, [200], body `hiTAIL` | reject [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: \r\nContent-Length: 2\r\n\r\nhiTAIL` |
+
+### C3 Connection field read differently: connection kept (3)
+
+| name | mode | kind | curl | spec | payload |
+| --- | --- | --- | --- | --- | --- |
+| dev-conn-10-close-keep | keep | conn-reused | exit 0, [200], body `hi`, 2nd 299 | close [200], body `hi` | `HTTP/1.0 200 OK\r\nConnection: close\r\nConnection: keep-alive\r\nContent-Length: 2\r\n\r\nhi` |
+| dev-conn-10-keep-x | keep | conn-reused | exit 0, [200], body `hi`, 2nd 299 | close [200], body `hi` | `HTTP/1.0 200 OK\r\nConnection: keep-alive x\r\nContent-Length: 2\r\n\r\nhi` |
+| dev-conn-11-comma-close | keep | conn-reused | exit 0, [200], body `hi`, 2nd 299 | close [200], body `hi` | `HTTP/1.1 200 OK\r\nConnection: ,close\r\nContent-Length: 2\r\n\r\nhi` |
+
 ### C3 Transfer-Encoding in HTTP/1.0: connection kept (4)
 
 | name | mode | kind | curl | spec | payload |
 | --- | --- | --- | --- | --- | --- |
 | te-http10-keepalive | keep | conn-reused | exit 0, [200], body `hi`, 2nd 299 | close [200], body `hi` | `HTTP/1.0 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: keep-alive\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
-| hap-fwd-v10-te | keep | conn-reused | exit 0, [200], body `a`, 2nd 299 | close [200], body `a` | `HTTP/1.0 200 OK\r\ntransfer-encoding: chunked\r\nconnection: keep-alive\r\n\r\n1\r\na\r\n0\r\n\r\n` |
 | gen-1139 | keep | conn-reused | exit 0, [200], body `zbcxc`, 2nd 299 | close [200], body `zbcxc` | `HTTP/1.0 200 \r\nConnection: keep-alive\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nzbcxc\r\n0\r\n\r\nHTTP\t/1.1 404 After\r\nContent-Length: 50\n\r\nafter` |
+| hap-fwd-v10-te | keep | conn-reused | exit 0, [200], body `a`, 2nd 299 | close [200], body `a` | `HTTP/1.0 200 OK\r\ntransfer-encoding: chunked\r\nconnection: keep-alive\r\n\r\n1\r\na\r\n0\r\n\r\n` |
 | gen-213 | keep | conn-reused | exit 0, [200], body `z`, 2nd 299 | close [200], body `z` | `HTTP/1.0 200 Some Reason\r\nConnection: keep-alive\r\nTransfer-Encoding: chunked\r\n\r\n1\r\nz\r\n0\r\nX-T: 1\r\n\r\n` |
 
 ### C3 Transfer-Encoding with Content-Length: connection kept (2)
@@ -130,16 +147,22 @@ Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
 | gen-934 | keep | curl-accepts | exit 0, [304], body ``, 2nd 298 | reject [] | `HTTP/1.0 304 OK\r\nTransfer-Encodin\t: chunked\r\n\r\n3\r\nbzy\r\n0\r\n\r\nHTTP/1.1 404 After\r\nContent-Length: 5\r\n\r:after` |
 | … 96 more | | | | | |
 
-### C7 Content-Length overflow: read until close (1)
+### C7 Content-Length overflow: read until close (5)
 
 | name | mode | kind | curl | spec | payload |
 | --- | --- | --- | --- | --- | --- |
+| dev-cl-5-overflow | eof | curl-accepts | exit 0, [200], body `hello` | reject [] | `HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Length: 99999999999999999999\r\n\r\nhelloTAIL` |
+| dev-cl-5-overflow | keep | curl-accepts | exit 0, [200], body `hello`, 2nd 298 | reject [] | `HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Length: 99999999999999999999\r\n\r\nhelloTAIL` |
+| dev-cl-overflow-5 | eof | curl-accepts | exit 0, [200], body `hello` | reject [] | `HTTP/1.1 200 OK\r\nContent-Length: 99999999999999999999\r\nContent-Length: 5\r\n\r\nhelloTAIL` |
+| dev-cl-overflow-5 | keep | curl-accepts | exit 0, [200], body `hello`, 2nd 298 | reject [] | `HTTP/1.1 200 OK\r\nContent-Length: 99999999999999999999\r\nContent-Length: 5\r\n\r\nhelloTAIL` |
 | dev-cl-overflow | eof | curl-accepts | exit 0, [200], body `hi` | reject [] | `HTTP/1.1 200 OK\r\nContent-Length: 99999999999999999999\r\n\r\nhi` |
 
-### C8 a coding name ends at any byte up to SP (2)
+### C8 a coding name ends at any byte up to SP (4)
 
 | name | mode | kind | curl | spec | payload |
 | --- | --- | --- | --- | --- | --- |
+| dev-te-x80 | eof | curl-accepts | exit 0, [200], body `hi` | reject [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\x80\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
+| dev-te-x80 | keep | curl-accepts | exit 0, [200], body `hi`, 2nd 299 | reject [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\x80\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
 | dev-te-vt | eof | curl-accepts | exit 0, [200], body `hi` | reject [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\x0b\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
 | dev-te-vt | keep | curl-accepts | exit 0, [200], body `hi`, 2nd 299 | reject [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\x0b\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
 
@@ -149,6 +172,7 @@ Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
 | --- | --- | --- | --- | --- | --- |
 | dev-x-101-unasked | eof | statuses | exit 0, [101], body `HTTP/1.1 200 OK\r\nContent-Length: 2\r\n…` | extra [101, 200], body `hi` | `HTTP/1.1 101 Switching Protocols\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi` |
 | dev-x-101-unasked | keep | curl-rejects | exit 28, [101], body `HTTP/1.1 200 OK\r\nContent-Length: 2\r\n…`, 2nd 298 | extra [101, 200], body `hi` | `HTTP/1.1 101 Switching Protocols\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi` |
+| gen-873 | eof | curl-accepts | exit 0, [101], body `xyx` | reject [] | `HTTP/1.1 101 Some Reason\r\nContent-Length: 3\r\n\r\nxyx` |
 | gen-884 | eof | curl-accepts | exit 0, [101], body `bbzbyHTTP/1.1 404 After\r\nContent-Lengt…` | reject [] | `HTTP/1.1 101 OK\r\nConnection: close\r\nCont,nt-Length: 5\r\n\r\nbbzbyHTTP/1.1 404 After\r\nContent-Length: 5\r\n\r\nafter` |
 | gen-897 | eof | curl-accepts | exit 0, [101], body `0\r\nX-T: 1\r\n\r\n` | reject [] | `HTTP/1.1 101 \r\nTransfer-Encoding: chunked\r\n\r\n0\r\nX-T: 1\r\n\r\n` |
 | gen-900 | eof | curl-accepts | exit 0, [101], body `4\r\nxycz\r\n0\r\nX-T: 1\r\n\r\nHTTP/1.1…` | reject [] | `HTTP/1.1 101 OK\r\nConnection: keep-alive\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nxycz\r\n0\r\nX-T: 1\r\n\r\nHTTP/1.1 404 After\r\nContent-Length: 5\r\n\r\naf…` |
@@ -158,7 +182,6 @@ Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
 | gen-958 | eof | curl-accepts | exit 0, [101], body `1\r\nb\r\n\x01\r\n\r\nHTTP/1.1 404 Afte\…` | reject [] | `HTTP/1.0 101 \r\nConnection: close\r\nCache-Control: no-cache\r\nTransfer-Encoding: chunked\r\n\r\n1\r\nb\r\n\x01\r\n\r\nHTTP/1.1 404 Afte\x00\r\nContent-Length…` |
 | gen-980 | eof | curl-accepts | exit 0, [101], body `zHTTP/1.1 404 After\r\nContent-Length: 5…` | reject [] | `HTTP/1.1 101 \r\nContent-Length: 2\r\n\r\nzHTTP/1.1 404 After\r\nContent-Length: 5\r\n\r\nafter` |
 | gen-1002 | eof | curl-accepts | exit 0, [101], body `4\r\naazy\r\n0\r\nX-T: 1\r\n\r\n` | reject [] | `HTTP/1.0 101 \r\nConnection: keep-alive\r\nTransfer-Encoding: chunked\r\n\r\n4\r\naazy\r\n0\r\nX-T: 1\r\n\r\n` |
-| gen-1015 | eof | curl-accepts | exit 0, [101], body `4\r\ncbzy\r\n0\r\n\r\n` | reject [] | `HTTP/1.1 101 OK\r\nX-A: 1\r\nCac\x0be-Control: no-cache\r\nTransfer-Encoding: chunked\r\n\r\n4\r\ncbzy\r\n0\r\n\r\n` |
 | … 94 more | | | | | |
 
 ### L1 status line: one SP/HTAB, version 1.0/1.1, no leading bytes (28)
@@ -175,16 +198,18 @@ Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
 | lim-sl-code-099 | keep | curl-rejects | exit 1, [99], body ``, 2nd 298 | extra [99], body `hi` | `HTTP/1.1 099 X\r\nContent-Length: 2\r\n\r\nhi` |
 | lim-sl-leading-crlf | eof | curl-rejects | exit 1, [], body `` | extra [200], body `hi` | `\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi` |
 | lim-sl-leading-crlf | keep | curl-rejects | exit 1, [], body ``, 2nd 298 | extra [200], body `hi` | `\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi` |
-| hap-lead-crlf | eof | curl-rejects | exit 1, [], body `` | extra [200], body `` | `\r\nHTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n` |
-| hap-lead-crlf | keep | curl-rejects | exit 1, [], body ``, 2nd 298 | extra [200], body `` | `\r\nHTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n` |
+| gen-1043 | eof | curl-rejects | exit 8, [], body `` | extra [401], body `xccaxy` | `HTTP/1.1 401 \r\xff\nContent-Length: 6\r\n\r\nxccaxy` |
+| gen-1043 | keep | curl-rejects | exit 8, [], body ``, 2nd 298 | extra [401], body `xccaxy` | `HTTP/1.1 401 \r\xff\nContent-Length: 6\r\n\r\nxccaxy` |
 | … 16 more | | | | | |
 
-### L2 transfer codings other than chunked and identity (6)
+### L2 transfer codings other than chunked and identity (8)
 
 | name | mode | kind | curl | spec | payload |
 | --- | --- | --- | --- | --- | --- |
 | lim-te-gzip | eof | curl-rejects | exit 61, [200], body `` | close [200], body `hi` | `HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nhi` |
 | lim-te-gzip | keep | curl-rejects | exit 61, [200], body ``, 2nd 298 | wait [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nhi` |
+| te-gzip-chunked | eof | curl-rejects | exit 61, [200], body `` | extra [200], body `hi` | `HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
+| te-gzip-chunked | keep | curl-rejects | exit 61, [200], body ``, 2nd 298 | extra [200], body `hi` | `HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n` |
 | te-chunked-gzip | eof | curl-rejects | exit 61, [200], body `` | close [200], body `hi` | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked, gzip\r\n\r\nhi` |
 | te-chunked-gzip | keep | curl-rejects | exit 61, [200], body ``, 2nd 298 | wait [] | `HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked, gzip\r\n\r\nhi` |
 | gen-223 | eof | curl-rejects | exit 61, [200], body `` | close [200], body `2\r\nax\r\n0\r\n\r\n` | `HTTP/1.0 200 Some Reason\r\nTransfer-Encoding: chuked\r\n\r\n2\r\nax\r\n0\r\n\r\n` |
@@ -338,16 +363,16 @@ Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
 | te-cl | keep | conn-reused | C3 Transfer-Encoding with Content-Length: connection kept |
 | dev-te-cl-keep | eof | same |  |
 | dev-te-cl-keep | keep | conn-reused | C3 Transfer-Encoding with Content-Length: connection kept |
-| te-chunked-twice | eof | curl-accepts | C11 chunked listed twice: decoded once |
-| te-chunked-twice | keep | curl-accepts | C11 chunked listed twice: decoded once |
-| te-two-lines | eof | curl-accepts | C11 chunked listed twice: decoded once |
-| te-two-lines | keep | curl-accepts | C11 chunked listed twice: decoded once |
+| te-chunked-twice | eof | same |  |
+| te-chunked-twice | keep | same |  |
+| te-two-lines | eof | same |  |
+| te-two-lines | keep | same |  |
 | te-identity | eof | same |  |
 | te-identity | keep | same |  |
 | lim-te-gzip | eof | curl-rejects | L2 transfer codings other than chunked and identity |
 | lim-te-gzip | keep | curl-rejects | L2 transfer codings other than chunked and identity |
-| te-gzip-chunked | eof | same |  |
-| te-gzip-chunked | keep | same |  |
+| te-gzip-chunked | eof | curl-rejects | L2 transfer codings other than chunked and identity |
+| te-gzip-chunked | keep | curl-rejects | L2 transfer codings other than chunked and identity |
 | te-chunked-gzip | eof | curl-rejects | L2 transfer codings other than chunked and identity |
 | te-chunked-gzip | keep | curl-rejects | L2 transfer codings other than chunked and identity |
 | te-params | eof | same |  |
@@ -436,6 +461,34 @@ Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
 | x-1xx-http10 | keep | curl-closes |  |
 | dev-x-101-unasked | eof | statuses | C9 an unrequested 101 is final, the rest is its body |
 | dev-x-101-unasked | keep | curl-rejects | C9 an unrequested 101 is final, the rest is its body |
+| dev-te-chunked-then-identity | eof | body | C13 identity on a later Transfer-Encoding line than chunked: chunked |
+| dev-te-chunked-then-identity | keep | curl-accepts | C13 identity on a later Transfer-Encoding line than chunked: chunked |
+| te-identity-then-chunked | eof | same |  |
+| te-identity-then-chunked | keep | same |  |
+| dev-te-empty | eof | curl-accepts | C14 empty Transfer-Encoding: read until close |
+| dev-te-empty | keep | same |  |
+| dev-te-x80 | eof | curl-accepts | C8 a coding name ends at any byte up to SP |
+| dev-te-x80 | keep | curl-accepts | C8 a coding name ends at any byte up to SP |
+| dev-cl-5-overflow | eof | curl-accepts | C7 Content-Length overflow: read until close |
+| dev-cl-5-overflow | keep | curl-accepts | C7 Content-Length overflow: read until close |
+| dev-cl-overflow-5 | eof | curl-accepts | C7 Content-Length overflow: read until close |
+| dev-cl-overflow-5 | keep | curl-accepts | C7 Content-Length overflow: read until close |
+| dev-sl-h2-404-bare | eof | curl-accepts | C10 an unparsable HTTP/ line becomes HTTP/1.0 200 |
+| dev-sl-h2-404-bare | keep | curl-accepts | C10 an unparsable HTTP/ line becomes HTTP/1.0 200 |
+| dev-trunc-404 | eof | curl-accepts | C12 connection closed inside the header section: success |
+| dev-trunc-404 | keep | same |  |
+| dev-trunc-100 | eof | curl-accepts | C12 connection closed inside the header section: success |
+| dev-trunc-100 | keep | same |  |
+| trunc-100-pending | eof | same |  |
+| trunc-100-pending | keep | same |  |
+| dev-trunc-nul | eof | curl-accepts | C12 connection closed inside the header section: success |
+| dev-trunc-nul | keep | same |  |
+| dev-conn-10-close-keep | eof | same |  |
+| dev-conn-10-close-keep | keep | conn-reused | C3 Connection field read differently: connection kept |
+| dev-conn-10-keep-x | eof | same |  |
+| dev-conn-10-keep-x | keep | conn-reused | C3 Connection field read differently: connection kept |
+| dev-conn-11-comma-close | eof | same |  |
+| dev-conn-11-comma-close | keep | conn-reused | C3 Connection field read differently: connection kept |
 | ngx-09 | eof | same |  |
 | ngx-09 | keep | same |  |
 | ngx-sp-code | eof | same |  |
@@ -465,30 +518,30 @@ Payloads: 1617; runs: 3234; differences: 336; unexplained: 0.
 
 ## Requests curl sent
 
-During the response runs: 4851 requests; 10 HTTP/1.0 requests (accepted by `spec strict`; `client_ok` covers HTTP/1.1 only); 0 others not accepted by `spec strict` or failing `client_ok`.
+During the response runs: 4893 requests; 12 HTTP/1.0 requests (accepted by `spec strict`; `client_ok` covers HTTP/1.1 only); 0 others not accepted by `spec strict` or failing `client_ok`.
 
 
 ### Probes
 
 | probe | options | request | spec strict | client_ok |
 | --- | --- | --- | --- | --- |
-| get | `` | `GET /q0/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
-| head | `-I` | `HEAD /q1/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
-| post-form | `-d a=1` | `POST /q2/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nContent-Length: 3\r\nContent-Type: application…` | accept | True |
-| post-empty | `-d ` | `POST /q3/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nContent-Length: 0\r\nContent-Type: application…` | accept | True |
-| put-small | `-T diff/curl.py` | `PUT /q4/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nContent-Length: 34834\r\n\r\n#!/usr/bin/env pyt…` | accept | True |
-| put-expect | `-T /tmp/fvh-curl-upload.bin` | `PUT /q5/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nContent-Length: 2097152\r\nExpect: 100-continue…` | accept | True |
-| post-chunked | `-H Transfer-Encoding: chunked -d abc` | `POST /q6/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nTransfer-Encoding: chunked\r\nContent-Type: ap…` | accept | False |
-| options-star | `-X OPTIONS --request-target *` | `OPTIONS * HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
-| delete | `-X DELETE` | `DELETE /q8/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
-| range | `-r 0-1` | `GET /q9/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nRange: bytes=0-1\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
-| compressed | `--compressed` | `GET /q10/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nAccept-Encoding: deflate, gzip\r\n\r\n` | accept | True |
-| te-option | `--tr-encoding` | `GET /q11/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nTE: gzip\r\nConnection: TE\r\n\r\n` | accept | True |
-| http10 | `--http1.0` | `GET /q12/1 HTTP/1.0\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | False |
-| user-hdr | `-H X-A: 1 -H Accept:` | `GET /q13/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nX-A: 1\r\n\r\n` | accept | True |
-| caller-hdr-crlf | `-H X: a\r\nInjected: 1` | `GET /q14/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nX: a\r\nInjected: 1\r\n\r\n` | accept | True |
-| caller-hdr-lf | `-H X: a\nInjected: 1` | `GET /q15/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nX: a\nInjected: 1\r\n\r\n` | reject | False |
-| caller-method-crlf | `-X GET /x HTTP/1.1\r\nX:` | `GET /x HTTP/1.1\r\nX: /q16/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
+| get | `` | `GET /q0/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
+| head | `-I` | `HEAD /q1/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
+| post-form | `-d a=1` | `POST /q2/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nContent-Length: 3\r\nContent-Type: application…` | accept | True |
+| post-empty | `-d ` | `POST /q3/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nContent-Length: 0\r\nContent-Type: application…` | accept | True |
+| put-small | `-T diff/curl.py` | `PUT /q4/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nContent-Length: 36750\r\n\r\n#!/usr/bin/env pyt…` | accept | True |
+| put-expect | `-T /tmp/fvh-curl-upload.bin` | `PUT /q5/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nContent-Length: 2097152\r\nExpect: 100-continue…` | accept | True |
+| post-chunked | `-H Transfer-Encoding: chunked -d abc` | `POST /q6/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nTransfer-Encoding: chunked\r\nContent-Type: ap…` | accept | False |
+| options-star | `-X OPTIONS --request-target *` | `OPTIONS * HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
+| delete | `-X DELETE` | `DELETE /q8/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
+| range | `-r 0-1` | `GET /q9/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nRange: bytes=0-1\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
+| compressed | `--compressed` | `` | none | None |
+| te-option | `--tr-encoding` | `GET /q11/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
+| http10 | `--http1.0` | `GET /q12/1 HTTP/1.0\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | False |
+| user-hdr | `-H X-A: 1 -H Accept:` | `GET /q13/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nX-A: 1\r\n\r\n` | accept | True |
+| caller-hdr-crlf | `-H X: a\r\nInjected: 1` | `GET /q14/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nX: a\r\nInjected: 1\r\n\r\n` | accept | True |
+| caller-hdr-lf | `-H X: a\nInjected: 1` | `GET /q15/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nX: a\nInjected: 1\r\n\r\n` | reject | False |
+| caller-method-crlf | `-X GET /x HTTP/1.1\r\nX:` | `GET /x HTTP/1.1\r\nX: /q16/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
 | caller-no-host | `-H Host:` | `GET /q17/1 HTTP/1.1\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | reject | False |
 | caller-two-hosts | `-H Host: a -H Host: b` | `GET /q18/1 HTTP/1.1\r\nHost: a\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\n\r\n` | accept | True |
-| caller-te-in-get | `-H Transfer-Encoding: chunked` | `GET /q19/1 HTTP/1.1\r\nHost: 127.0.0.1:41669\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n` | accept | False |
+| caller-te-in-get | `-H Transfer-Encoding: chunked` | `GET /q19/1 HTTP/1.1\r\nHost: 127.0.0.1:33061\r\nUser-Agent: curl/8.24.0-DEV\r\nAccept: */*\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n` | accept | False |
