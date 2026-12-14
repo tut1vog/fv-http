@@ -212,13 +212,15 @@ Definition Ambiguous (x : bytes) := exists p q,
 
 ## HAProxy 3.5.0 的 H1 profile 与精化
 
-第二个实现选了 HAProxy（GitHub tag v3.5.0，commit cf7df90c）。它是最常见的反向代理之一，正好处在走私链条的前端位置；它的 H1 解析器是单个函数 `h1_headers_to_hdr_list`（src/h1.c）加上 src/h1_htx.c 的请求体解析和 src/mux_h1.c 的几项检查，适合按阶段转写。建模的配置是 untrusted 加固集合（`HTTP_HRD_UNTRUSTED_DEFAULT`：拒绝小写方法、obs-fold、字段里的 CTL、CL 与 TE 并存、CL 前导零、重复 CL；丢弃名字带 `_` 的字段和 trailer）。默认的 `auto` 对非本机来源用这一套，对本机来源用不做任何拒绝的 trusted；没有打开 `accept-unsafe-violations-in-http-request`。
+第二个实现选了 HAProxy（GitHub tag v3.5.0，commit cf7df90c）。它是最常见的反向代理之一，正好处在走私链条的前端位置；它的 H1 解析器是单个函数 `h1_headers_to_hdr_list`（src/h1.c）加上 src/h1_htx.c 的请求体解析和 src/mux_h1.c 的几项检查，适合按阶段转写。建模的配置是 untrusted 加固集合（`HTTP_HRD_UNTRUSTED_DEFAULT`：拒绝小写方法、obs-fold、字段里的 CTL、CL 与 TE 并存、CL 前导零、重复 CL；丢弃名字带 `_` 的字段和 trailer）。默认的 `auto` 只对公网来源用这一套：来源是回环、RFC 1918 私网、0/8、链路本地、IPv6 ULA/站点本地，或 Unix socket 时（`is_ip_untrusted`，src/tools.c），`h1_init` 选的是不做任何拒绝的 trusted 集合，见下面的 `hap_profile_trusted`。所以部署在私网负载均衡后面的 HAProxy（最常见的情形）实际跑的是 trusted。没有打开 `accept-unsafe-violations-in-http-request`。
 
 方法和 nginx 一样：先按 C 代码手写函数模型，再对规范证精化，失败的局部目标就是偏差。四个文件：
 
 - **请求行**（`HapReqLine.v`）。`hap_reqline_refines`：模型恰好接受文法 `HapRL`（前导的 CRLF/LF 空行；方法是不含小写字母的 token；SP/HTAB 串；target 为 0x21–0x7E 中除 `#` 以外的字节；版本 token；CRLF 或 LF）。`hap_rl_agree`：HAProxy 读出的请求行与任何 profile 的 `Head` 给出的相同。HAProxy 的 RFC profile `hap_profile`：三处都接受裸 LF、跳过前导空行、请求行宽松空白、不展开 obs-fold、不吞空白开头的行、不接受裸 CR、NUL 和 CTL，不允许 CL 与 TE 并存、不允许重复 CL、不允许 chunked 以外的 coding，允许 HTTP/1.0 带 TE（强制关闭），接受 userinfo。
 - **字段节**（`HapHeaders.v`）。`hap_headers_refines`：字段机读出的字段，恰好是 `Fields hap_profile` 的字段再经过 `index_all`。`index_all` 转写了逐字段的处理：Transfer-Encoding 的分词与 chunked 位置检查、Content-Length 的单值检查、Connection 与 Upgrade 的改写、Host 的禁用字节检查与重复检查、带 `_` 的名字丢弃。字段语法本身没有偏差。
 - **chunked**（`HapChunked.v`）。`h1_parse_chunk_ext` 按 RFC 9112 §7.1.1 严格检查扩展；把它的控制流写成 7 个状态的自动机，`ext_refines` 证明自动机恰好接受 `chunk_ext`。`hap_chunked_refines`：解析器恰好接受 `HapChunked`，即 `Chunked hap_profile` 加两条限制（chunk-size 小于 2^52；trailer 不能是 Host、Content-Length、Connection、Proxy-Connection、Keep-Alive、Upgrade、TE、Transfer-Encoding）。`hap_chunked_agree`：与任何 profile 都接受时 body 和边界相同。这一段没有偏差。
+- **trusted 集合**（`HapReqLine.v` 的 `hap_profile_trusted`）。与 `hap_profile` 相比：obs-fold 被替换成空格而不是拒绝，字段与 trailer 里的 CTL 保留，CL 与 TE 并存时 TE 优先并在响应后关闭连接，重复的 CL 合并；untrusted 额外的三条限制（小写方法、CL 前导零、名字带 `_` 的字段丢弃）也取消。这一条是读源码得出、在编译出的 haproxy 上用 `diff/hap_hardening.py` 核对的（18 个请求分别发到 auto/untrusted/trusted 三个 bind，0 处不符），没有函数模型的精化证明。`hap_profile_le_trusted`：它比 `hap_profile` 宽，所以由 `Mono`，`hap_profile` 接受的请求在 trusted 下以同样的分帧被接受。
+- **C 代码证明**（`haproxy-c/`）。用 VST 证明 HAProxy 的 C 代码实现了上面的 chunked 模型：字符表与 `hap_tok`/`hap_spht`/`hap_ctl` 一致，`h1_parse_chunk_ext` 精化 `escan`，size 行解析精化 `chunk_line`，再经 `chunk_line_fwd`/`chunk_line_back` 接到规范关系 `CLine`。goto 改写和环形缓冲区外层循环靠差分测试，不在证明里；可信基见 `haproxy-c/README.md`。
 - **整条请求**（`HapReq.v`）。`hap_req` 把三段接起来，再加上头部读完后的检查：URI 格式与 authority（absolute-form 与 Host 不一致时拒绝、默认端口规则、没有 Host 时从 authority 补一个）、CL 与 TE 并存拒绝、TE 最后不是 chunked 拒绝、版本只认 HTTP/1.0 和 HTTP/1.1、CONNECT 没有内容，以及 `h1_handle_headers` 的三项（chunked 以外的 coding 回 422、HTTP/1.0 的 GET/HEAD/DELETE 带内容回 413、websocket 升级缺 24 字节的 Sec-WebSocket-Key 回 400）。`hap_req_agree`：HAProxy 与任何 profile 都接受同一输入时，方法、target、body 和剩余字节都相同。
 
 **偏差（HAProxy 接受，任何 profile 都不接受）**，每条都有见证定理，证明经由 `Req_mono` 归到最宽松的 profile，再由可执行层判定：

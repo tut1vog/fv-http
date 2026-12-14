@@ -1,0 +1,11 @@
+_fvhttp/
+Makefile.coq
+Makefile.coq.conf
+*.vo
+*.vos
+*.vok
+*.glob
+.*.aux
+.lia.cache
+.nia.cache
+.Makefile.coq.d
