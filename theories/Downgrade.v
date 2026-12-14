@@ -384,7 +384,10 @@ Proof. destruct k; simpl; discriminate. Qed.
     deviation: RFC 9113 §8.2.1 says malformed. *)
 Inductive NameDev := AcceptColon | AcceptUpper | AcceptNameCtl | DropInvalid.
 Inductive ValueDev := AcceptCrLf | AcceptNul | AcceptEdgeWs.
-Inductive PseudoDev := AcceptPseudoCtl | AcceptPseudoSp | AllowDupPseudo.
+(** [DropInvalidPseudo]: a pseudo-header whose name has a byte outside
+    the field-name syntax is dropped rather than making the message
+    malformed (nginx's HTTP/3 receiver, [NgxH3.ngx3_dev_drop_pseudo]). *)
+Inductive PseudoDev := AcceptPseudoCtl | AcceptPseudoSp | AllowDupPseudo | DropInvalidPseudo.
 Inductive ClDev := NeverCheck.
 Inductive TrailerDev := MergeUnconditionally.
 Inductive HostDev := KeepBoth | AppendSecond.
@@ -397,6 +400,17 @@ Inductive HostDev := KeepBoth | AppendSecond.
     [MinorDigits]: a minor version of more than one digit (nginx).
     [AsteriskAnyMethod]: asterisk-form with a method other than OPTIONS
     (HAProxy, for methods it does not know). *)
+(** DATA on an idle stream that is neither of the two readings: the
+    frame is dropped without any error.  nginx does this, because it
+    cannot tell an idle stream from a closed one it no longer tracks
+    ([NgxH2]). *)
+Inductive IdleDev := IgnoreOnIdle.
+
+(** A connection-specific field RFC 9113 §8.2.2 lists, accepted.  nginx
+    refuses Connection, Keep-Alive, Transfer-Encoding and Upgrade but not
+    Proxy-Connection ([NgxH2.ngx_dev_proxy_connection]). *)
+Inductive ConnDev := AcceptProxyConnection.
+
 Inductive LeadDev := SkipBareCr.
 Inductive ReqLineDev := Http09 | TargetExtraBytes | MinorDigits | AsteriskAnyMethod.
 
@@ -412,6 +426,8 @@ Definition DevVocab (k : XPoint) : Type :=
   | XH3 H3ClCheckTiming => ClDev
   | XT TTrailers => TrailerDev
   | XT THostFromAuthority => HostDev
+  | XH2 H2IdleData => IdleDev
+  | XH2 H2ConnSpecificFields => ConnDev
   | XH1 PtSkipLeadingEmpty => LeadDev
   | XH1 PtLenientRequestLine => ReqLineDev
   | _ => Empty_set
