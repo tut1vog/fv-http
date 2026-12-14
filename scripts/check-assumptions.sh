@@ -12,7 +12,7 @@ dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
 From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
-From FvHttp Require FwdSer NgxFwd HapFwd.
+From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -164,6 +164,16 @@ Print Assumptions HapFwd.hap_fwd_no_split.
 Print Assumptions HapFwd.hap_fwd_dev_version.
 Print Assumptions HapFwd.hap_fwd_dev_conn_opt.
 Print Assumptions HapFwd.hap_fwd_dev_keep_alive.
+Print Assumptions NgxConn.ngx_keep_no_conn.
+Print Assumptions NgxConn.ngx_keep_close_one.
+Print Assumptions NgxConn.ngx_keep_closes_only_by_cfg.
+Print Assumptions NgxConn.ngx_conn_dev_two_lines.
+Print Assumptions NgxConn.ngx_conn_dev_10_substring.
+Print Assumptions NgxConn.ngx_conn_lim_substring_close.
+Print Assumptions HapConn.index_all_ck.
+Print Assumptions HapConn.hap_keep_rfc.
+Print Assumptions HapConn.hap_req_close.
+Print Assumptions HapConn.hap_conn_two_lines.
 Print Assumptions ngx_resp_dev_09_tab.
 Print Assumptions connect_body_agrees.
 Print Assumptions Req_connect_nobody.
@@ -779,9 +789,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 762 ]; then
+if [ "$n" -ne 772 ]; then
   echo "$log" >&2
-  echo "error: expected 762 assumption-free theorems, got $n" >&2
+  echo "error: expected 772 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 762 main theorems closed under the global context"
+echo "ok: 772 main theorems closed under the global context"
