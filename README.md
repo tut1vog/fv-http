@@ -28,7 +28,10 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/HapChunked.v` | HAProxy 3.5.0 chunked 解析（chunk-size 上限 2^52、严格的 chunk-ext、trailer 过滤）的函数模型；chunk-ext 自动机与 RFC 文法等价，`hap_chunked_refines`，与任意 profile 的分帧一致 |
 | `theories/HapReq.v` | HAProxy 3.5.0 整条请求的组合（URI/Host 检查、CL/TE 决策、版本、CONNECT 无内容、mux_h1 的 422/413/websocket 检查）；`hap_req_agree` 分帧一致，五条偏差的见证；所有见证都在编译出的 haproxy 3.5.0 上复现过 |
 | `theories/TomcatProfile.v` | Apache Tomcat 11.0.30 的 profile `tomcat_profile`（只有定义，没有定理；依据与实测见 `docs/tomcat-profile.md`），抽取后可用 `fvh_server PORT tomcat` 运行 |
-| `theories/CurlProfile.v` | curl 8.24.0（libcurl 的 HTTP/1.1 客户端）的**响应** profile `curl_rprofile`（只有定义，没有定理；依据与实测见 `docs/curl-profile.md`），抽取后可用 `fvh_resp curl` 读响应 |
+| `theories/CurlProfile.v` | curl 8.24.0（libcurl 的 HTTP/1.1 客户端）的**响应** profile `curl_rprofile`，抽取后可用 `fvh_resp curl` 读响应；依据、定理与实测见 `docs/curl-profile.md` |
+| `theories/CurlCore.v`、`theories/CurlResp.v` | curl 8.24.0 读响应的函数模型 `curl_resp`：状态行（含 `HTTP/` 回退成 200）、行收集与折行、`Curl_verify_header`、Content-Length / Transfer-Encoding / Connection 的处理、逐字节的 chunked 解码器、1xx 循环、字段节中途关闭时的处理 |
+| `theories/CurlRespDev.v` | curl 的十三条偏差（C1–C10、C12–C14）、四条限制和说明 N6 都写成关于模型的定理，带见证；大多数对所有 `RProfile` 全称量化（curl 接受、每个 profile 都拒绝），C5、C9、C13 是两边都接受但切法不同 |
+| `theories/CurlRespAgree.v`、`theories/CurlChunkAgree.v` | `curl_sl_agree`：curl 与 RFC 收方都接受的状态行读出相同的状态码和版本；`curl_chunked_agree`：两边都接受的 chunked 内容读出相同的数据并停在同一字节 |
 | `theories/PingoraChunked.v` | Pingora 0.9.1 的 chunked 读取（httparse 1.10.1 `parse_chunk_size` 加 Pingora 的数据与 trailer 读取）的函数模型；`pg_chunked_agree` 与任意 profile 分帧一致，五条偏差与一条与 LF 结束读者的切分分歧 |
 | `theories/PingoraReq.v` | Pingora 0.9.1 读请求的函数模型（httparse 请求行与字段节、URI 转义重解析、authority/TE/CL 校验、只读第一行 Connection）；`pg_req_agree` 分帧一致（字段节归约到 HAProxy 已证的 `XFields`），`esc_default_ok`，七条偏差，`pingora_profile`；见 `docs/pingora-profile.md` |
 | `theories/PingoraResp.v` | Pingora 0.9.1 读上游响应的函数模型（状态行、1xx/101/204/304/HEAD、TE 只看最后一个元素、Content-Length、读到关闭、连接复用）；六条偏差的见证，没有一致定理 |
@@ -57,7 +60,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/rfc-requirements.md` | RFC 9112/9110/9111 逐条条款基线与状态（由 `scripts/rfc-reqs/build.sh` 生成） |
 | `docs/profile-design.md` | 实现 profile 的设计稿（决策点目录、偏差、分帧一致查询） |
 | `docs/tomcat-profile.md` | Apache Tomcat 11.0.30 的 H1 profile：读源码 + 实测得出，**没有证明**；偏差、限制与 schema 表达不了的地方 |
-| `docs/curl-profile.md` | curl 8.24.0 的 H1 客户端 profile（响应解析与请求序列化）：读源码 + 实测得出，**没有证明**；十二条偏差、与 nginx/HAProxy 服务器侧偏差的对照、schema 缺口 |
+| `docs/curl-profile.md` | curl 8.24.0 的 H1 客户端 profile（响应解析与请求序列化）：函数模型、偏差定理、状态行与 chunked 的一致性定理、实测；十三条偏差及其分类（哪些真正改变边界）、与 nginx/HAProxy 服务器侧偏差的对照、schema 缺口 |
 | `docs/pingora-profile.md` | Pingora 0.9.1 的 H1 profile（反向代理）：函数模型 + 证明，请求方向的分帧一致定理，请求、chunked、上游响应三个方向的偏差（逐条标注读源码/实测），实测程序在 `diff/pingora/` |
 | `docs/pair-nginx-haproxy.md` | nginx + HAProxy 组合的无走私试点：已证的配对定理、七条前提、以及还缺什么 |
 | `docs/kettle-mapping.md` | 把 PortSwigger（James Kettle）2019–2025 的 desync 工作逐类映射到决策点、偏差与定理：哪些已被覆盖、哪些要扩展模型 |
