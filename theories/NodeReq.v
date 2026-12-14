@@ -21,7 +21,7 @@
 From Stdlib Require Import List Bool Arith Lia NArith.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec Facts SpRun Exec Mono Main Client HapReqLine Llhttp.
-From FvHttp Require HapReq HapConn.
+From FvHttp Require HapReq HapConn LlhttpReq.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope string_scope.
@@ -331,3 +331,32 @@ Proof. vm_compute. reflexivity. Qed.
 Example rfc_trailer_close :
   exists r c, spec lenient w_trailer_close = OAccept r w_next c /\ c = false.
 Proof. vm_compute. eauto. Qed.
+
+(** D18. Upgrade with a Transfer-Encoding llhttp does not count as
+    chunked.  llhttp's Transfer-Encoding automaton ends in "chunked" only
+    when nothing but OWS follows the last "chunked" (T:~760); with a
+    parameter ("chunked;x=1") the message is not chunked for llhttp, and
+    with Upgrade and "Connection: upgrade" it has no body, so llhttp pauses
+    for upgrade right after the header section (N:36).  A profile that
+    takes parameters on chunked ([chunked_params]) reads a chunked body
+    and the next request after it.  This is the one place where
+    [LlhttpReq.node_req_agree] does not give the same boundary, and it is
+    a real one: Node.js 26.15.0 hands the chunked body and the request
+    after it to the 'upgrade' listener as [head], or drops them when there
+    is none (seen). *)
+Definition chunk_body : bytes := s2b "1" ++ crlf ++ s2b "Z" ++ crlf ++ s2b "0" ++ crlf ++ crlf.
+Definition w_upg_chunked : bytes :=
+  req_of ["GET /u HTTP/1.1"; "Host: a"; "Upgrade: x"; "Connection: upgrade"; "Transfer-Encoding: chunked;x=1"]
+    chunk_body ++ w_next.
+
+Theorem node_dev_upgrade_chunked :
+  (match ll_req w_upg_chunked with
+   | LAccept _ _ _ _ _ b _ r e => b = [] /\ e = MUpgrade /\ r = chunk_body ++ w_next
+   | _ => False end) /\
+  exists r c, Req lenient_req w_upg_chunked r w_next c /\ req_body r = s2b "Z".
+Proof.
+  split; [vm_compute; auto|].
+  pose proof (spec_sound lenient_req w_upg_chunked eq_refl) as A.
+  remember (spec lenient_req w_upg_chunked) as o eqn:E. vm_compute in E. subst o.
+  cbn [Allowed] in A. eexists _, _. split; [exact A|vm_compute; reflexivity].
+Qed.
