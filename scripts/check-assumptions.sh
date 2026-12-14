@@ -13,6 +13,7 @@ tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
 From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache.
+From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -150,6 +151,27 @@ Print Assumptions hap_resp_lim_204_cl.
 Print Assumptions hap_resp_agree.
 Print Assumptions ngx_sl_agree.
 Print Assumptions ngx_resp_agree.
+Print Assumptions CurlRespAgree.curl_sl_agree.
+Print Assumptions CurlChunkAgree.curl_chunked_agree.
+Print Assumptions CurlChunkAgree.curl_cchunked_agree.
+Print Assumptions CurlRespDev.curl_dev_ch_ext_junk.
+Print Assumptions CurlRespDev.curl_dev_ch_data_crcr.
+Print Assumptions CurlRespDev.curl_dev_10_te_keep.
+Print Assumptions CurlRespDev.curl_dev_11_comma_close.
+Print Assumptions CurlRespDev.curl_dev_code_glued.
+Print Assumptions CurlRespDev.curl_dev_ws_colon.
+Print Assumptions CurlRespDev.curl_dev_bad_name.
+Print Assumptions CurlRespDev.curl_dev_cl_overflow.
+Print Assumptions CurlRespDev.curl_dev_te_x80.
+Print Assumptions CurlRespDev.curl_dev_101.
+Print Assumptions CurlRespDev.curl_dev_h2_404.
+Print Assumptions CurlRespDev.curl_dev_h2_404_bare.
+Print Assumptions CurlRespDev.curl_dev_trunc_404.
+Print Assumptions CurlRespDev.curl_dev_trunc_nul.
+Print Assumptions CurlRespDev.curl_dev_te_chunked_identity.
+Print Assumptions CurlRespDev.curl_dev_te_empty.
+Print Assumptions CurlRespDev.curl_note_te_twice.
+Print Assumptions CurlRespDev.curl_lim_te_gzip.
 Print Assumptions FwdSer.hex_ok.
 Print Assumptions FwdSer.chunk_roundtrip.
 Print Assumptions FwdSer.oser_roundtrip.
@@ -802,9 +824,9 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 785 ]; then
+if [ "$n" -ne 806 ]; then
   echo "$log" >&2
-  echo "error: expected 785 assumption-free theorems, got $n" >&2
+  echo "error: expected 806 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 785 main theorems closed under the global context"
+echo "ok: 806 main theorems closed under the global context"
