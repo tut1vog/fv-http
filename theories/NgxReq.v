@@ -107,22 +107,21 @@ Example validate_host_smoke :
   [true; true; false; false; false; true; false; false; true; true; false].
 Proof. vm_compute. reflexivity. Qed.
 
-(** The host the request-line parser delimits ([host_start], [host_end]):
-    after "scheme://" in an absolute-form target, up to ":", "/" or "?"
-    (an IP literal up to its "]"); the whole authority before the port of
-    a CONNECT target.  [None]: no host (origin-form). *)
-Fixpoint upto_host_end (u : bytes) : bytes :=
+(** The bytes the request-line parser delimits as the host
+    ([r->host_start] .. [r->host_end]) and [ngx_http_process_request_line]
+    hands to [ngx_http_validate_host]: in an absolute-form target, from
+    after "scheme://" up to the "/" or "?" that starts the path, or to the
+    end of the target; for CONNECT, the whole target.  In both cases this
+    includes the port: [sw_host_end] does not set [host_end] at ":", only
+    [sw_port] does, after the digits (src/http/ngx_http_parse.c), so
+    [ngx_http_validate_host] also checks the port ("h:99999" is a 400).
+    [None]: no host (origin-form).  That this is what the C code passes is
+    [BridgeReqLine.reqline_bridge] (bridge/). *)
+Fixpoint upto_path (u : bytes) : bytes :=
   match u with
-  | b :: u' => if byte_eqb b x3a || byte_eqb b x2f || byte_eqb b x3f then [] else b :: upto_host_end u'
+  | b :: u' => if byte_eqb b x2f || byte_eqb b x3f then [] else b :: upto_path u'
   | [] => []
   end.
-Fixpoint upto_rbracket (u : bytes) : bytes :=
-  match u with
-  | b :: u' => if byte_eqb b x5d then [b] else b :: upto_rbracket u'
-  | [] => []
-  end.
-Definition host_part (a : bytes) : bytes :=
-  match a with x5b :: _ => upto_rbracket a | _ => upto_host_end a end.
 Fixpoint after_scheme (u : bytes) : option bytes :=
   match u with
   | x3a :: x2f :: x2f :: r => Some r
@@ -130,8 +129,14 @@ Fixpoint after_scheme (u : bytes) : option bytes :=
   | [] => None
   end.
 Definition rl_host (m t : bytes) : option bytes :=
-  if bytes_eqb m (s2b "CONNECT") then Some (host_part t)
-  else match t with x2f :: _ => None | _ => option_map host_part (after_scheme t) end.
+  if bytes_eqb m (s2b "CONNECT") then Some t
+  else match t with x2f :: _ => None | _ => option_map upto_path (after_scheme t) end.
+
+Example rl_host_port :
+  map (fun t => option_map validate_host (rl_host (s2b "GET") (s2b t)))
+      ["http://h:80/"; "http://h:99999/"; "http://h:99999"; "http://[::1]:65536?a"; "/a:99999"]
+  = [Some true; Some false; Some false; Some false; None].
+Proof. vm_compute. reflexivity. Qed.
 
 (** ** [ngx_atoof] *)
 

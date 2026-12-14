@@ -1,0 +1,5 @@
+; Verbatim copies of the Stdlib-only models from tut1vog/fv-nginx
+; (see MANIFEST.sha256); the VST proofs there show the C code computes them.
+(rocq.theory
+ (name NginxFV)
+ (theories Stdlib))
