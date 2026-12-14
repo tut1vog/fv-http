@@ -1,0 +1,10 @@
+(rocq.extraction
+ (prelude Extract)
+ (extracted_modules Bridge_diff)
+ (theories Stdlib FvHttp NginxFV))
+
+(executable
+ (name diff)
+ (modules bridge_diff diff)
+ (libraries zarith)
+ (flags (:standard -w -a)))
