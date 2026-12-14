@@ -1,0 +1,213 @@
+# curl 8.24.0 的 H1 profile（客户端；读源码 + 实测，没有证明）
+
+**这份 profile 不是证明出来的。** 和 [Tomcat 的 profile](tomcat-profile.md) 一样，没有函数模型，也没有精化定理。每个决策点的取值是**读 curl 源码**得出的，然后**在真实的 curl 上实测**：同一段响应字节一边交给按 curl 8.24.0 源码编出的 `curl` 命令行，一边交给按这份 profile 运行的抽取规范（`fvh_resp curl`，即 `rstream curl_rprofile`），逐条比较两边读出的状态码序列、内容和连接去向，凡是不一样的都归到下面某一条偏差、限制或说明里。
+
+**curl 是客户端，方向和已有的四个 profile 相反。** nginx、HAProxy、Tomcat 的 profile 讲服务器怎样切请求；curl 的 profile 是一个**响应 profile**（`Response.RProfile`）：怎样读状态行、字段节、按 Content-Length / chunked / 关闭定界的内容、trailer 和 1xx。规范侧对应的是 `Response.v` 的 `Resp`、`Exchange` 和 `RStream.v` 的 `rstream`。请求方向（curl 发出的请求的序列化）另做了一组检查，见「curl 发出的请求」。
+
+所以这份 profile 能说的是：
+
+- 在测过的 1617 段响应、3234 次运行上，curl 与 `rstream curl_rprofile` 的每一处差异都被下面的表解释了，没有未归因的差异；
+- 两边都接受时读出的状态码、内容和停止位置相同，除了下面列出的偏差（C4、C9、C10 会改变读出的状态码或内容）；
+- curl 自己生成的请求都被 `spec strict` 接受，并满足 `client_ok`（HTTP/1.1 的那些）。
+
+它不能说的是：curl 没有别的偏差。
+
+| 项 | 内容 |
+| --- | --- |
+| 版本 | curl 8.24.0（tag `curl-8_24_0`，commit e84766b6，2026-12-09），cmake 默认配置去掉 TLS、HTTP/2、IDN、PSL |
+| 测的对象 | `curl` 命令行，`--http1.1`，其余选项取默认（不带 `--http0.9`、`--tr-encoding`、`--compressed`、`--raw`）。命令行和 libcurl 走同一套解析代码，结论对用默认选项的 libcurl 应用同样成立 |
+| Profile | `theories/CurlProfile.v`：`curl_profile`（RFC 选择）、`curl_rprofile`（加上状态行的宽松读法）、`curl_cdev`、`curl_hdev`。只有定义，没有定理 |
+| 实测 | `diff/curl.py`，规范侧 `garden/fvh_resp.ml`，结果 `diff/results/curl/report.md` |
+
+下文的源码位置相对于 curl 源码树的 `lib/`：H = `http.c`，C = `http_chunks.c`，E = `content_encoding.c`，S = `sendf.c`，P = `conncache.c`。
+
+## curl 怎样读一个响应
+
+1. **按行收集字段节**（H `http_parse_headers`，H:4295）：一行在第一个 LF 处结束；行首是 SP/HTAB 时与上一行合并成一个 SP（obs-fold）。第一行必须以 `HTTP/` 开头，否则在默认配置下整个传输失败（不接受 HTTP/0.9）。
+2. **逐行检查与识别**（H `http_rw_hd`，H:4097；`Curl_verify_header`，H:3697）：状态行按 `HTTP/1.x`、一个空白、三位数字解析；其他行只检查三件事：CR 只能紧挨着行尾的 LF，不能有 NUL，必须有冒号。字段按前缀 `Name:` 大小写不敏感地识别（H:3034 的 `HD_VAL`），名字本身不做任何检查。
+3. **定界**（H `http_header_c`、`http_header_t`、`http_size`、`http_on_response`）：1xx、204、304 和 HEAD 没有内容，忽略 Content-Length 和 Transfer-Encoding；有 chunked 就按 chunked，Content-Length 作废；有 Transfer-Encoding 但不是 chunked 就读到关闭；否则 Content-Length；都没有就读到关闭。
+4. **chunked**（C `httpchunk_readwrite`，C:108）：十六进制数字之后一直跳到 LF；数据之后允许任意个 CR 再接 LF；trailer 行在 CR 或 LF 处结束。
+5. **连接复用**：读完一个响应后多出来的字节不当作下一个响应（S:269 Content-Length 之后有多余字节就关闭连接；C:460 chunked 之后的多余字节丢弃）。空闲连接上有待读的数据就不再复用（P:1044–1074，源码注释引用的正是 RFC 9112 §9.2）。
+
+## 决策点上的取值
+
+| 决策点 | 取值 | 依据 | 实测 |
+| --- | --- | --- | --- |
+| `bare_lf_start` / `bare_lf_fields` | `true` / `true` | H:4349 行在 LF 处结束；H:3701 CR 只允许在 LF 前 | ✓ |
+| `bare_lf_trailer` | `true` | C:245–330，trailer 行与结尾空行都可以只用 LF | ✓ |
+| `skip_leading_empty` | `false` | H:4402 状态行之前的空行算作无效状态行 | ✓ 拒绝（见 L1） |
+| `consume_ws_lines` | `true` | H:3713 状态行后第一行以空白开头且有冒号时，作为名字以空格开头的字段保留，不参与定界，边界与「丢弃这一行」相同 | ✓；没有冒号时拒绝，见 L4、G3 |
+| `unfold_obs_fold_fields` | `true` | H:4424 obs-fold 换成一个 SP | ✓（包括 `Content-Length:` 折到下一行） |
+| `unfold_obs_fold_trailer` | `false` | C:264 trailer 不展开；以空白开头的行只在字段节至少有两行字段时被当作独立的一行接受 | ✓ 拒绝；另一种情况见 G2 |
+| `te_with_cl` | `true` | H:3679 chunked 优先，Content-Length 作废 | ✓；不关闭连接，见 C3 |
+| `cl_duplicates` | `true` | H:3096–3130 `2, 2` 和重复的同值行都当作一个长度；值不同则失败 | ✓ |
+| `te_in_http10` | `true` | H:3480 不看版本就解 chunked；HTTP/1.0 默认读完关闭（H:3641），带 `keep-alive` 时复用（C3） | ✓ |
+| `other_codings` | `false` | E:850–867 chunked、identity 以外的 transfer coding 都是 “Unsolicited”，传输失败 | ✓ 拒绝（L2） |
+| `bare_cr_*` | `false` | H:3701、C:264 “Carriage return found in header” | ✓ 拒绝 |
+| `nul_sp_*` | `false` | H:3707 “NUL byte in header” | ✓ 拒绝 |
+| `ctl_fields` / `ctl_trailer` | `true` | 不检查，其他 CTL 留在值里 | ✓ |
+| `chunked_params` | `false` | E:836–847 `chunked;a=b` 不等于名字 chunked，按未请求的 coding 失败 | ✓ 拒绝 |
+| `ws_colon` | `false` | H:3034 按前缀 `Name:` 识别，`Name :` 既不拒绝也不去掉空白 | 见 C5 |
+| `lenient_status_line` | `true` | H:4142–4228 版本和状态码之间允许一个 HTAB；状态码后面可以直接是行尾 | ✓；其余见 L1、C4 |
+| `lenient_request_line`、`userinfo_ok`、`comp_params` | `false` | 只在请求方向有意义 | |
+
+偏差词汇上：`curl_cdev` 选 `ext_skip`（扩展部分不检查）、不选 `trailer_skip`（trailer 行要过和字段行一样的检查），`size_limit` 记为 2^63 − 1（C:142 至多 17 位十六进制数字，值放进 `curl_off_t`）。`curl_hdev = rfc_hdev`：curl 的行为（名字不合法也保留）不在现有的三个开关里，见 G6。
+
+## 偏差：curl 读法与任何 RFC profile 都不同
+
+「依据」一栏都是读源码得出、并在 curl 8.24.0 上实测复现过的；「影响」一栏说明是否改变边界。
+
+| # | 行为 | 见证 | 依据 | 影响 |
+| --- | --- | --- | --- | --- |
+| C1 | chunk-size 行在十六进制数字之后一直跳到 LF：扩展不检查，可以只用 LF 结束，中间可以有裸 CR | `2 junk!\r\n`、`2\n`、`2\rX\n` | C:140–196（`CHUNK_HEX` 遇到第一个非十六进制字节就进入 `CHUNK_LF`，`CHUNK_LF` 丢弃 LF 之前的一切） | **改变边界**：把裸 CR 当行尾的实现会把 `X` 读成数据 |
+| C2 | chunk 数据之后允许一串 CR 再接 LF，也可以只有 LF；last-chunk 行同样只要 LF | `hi\n`、`hi\r\r\n`、`0\n\n` | C:230–243（`CHUNK_POSTLF` 跳过 CR） | **改变边界**，同 C1 |
+| C3 | 连接该关的时候没有关：HTTP/1.0 响应带 Transfer-Encoding 且说 `keep-alive`，或 Transfer-Encoding 与 Content-Length 并存，curl 读完后复用连接 | `HTTP/1.0 200 OK` + `Transfer-Encoding: chunked` + `Connection: keep-alive`；`Transfer-Encoding: chunked` + `Content-Length: 50` | H:3173、H:3480–3498、H:3679 都不标记关闭 | 连接层：RFC 9112 §6.1 要求收到带 Transfer-Encoding 的 HTTP/1.0 报文的客户端「处理后关闭连接」；TE 与 CL 并存时规范的 `Body` 也强制关闭（RFC 对响应只说「应当当作错误」） |
+| C4 | 三位状态码后面不检查：`200OK` 读成 200，`2000` 读成 200 | `HTTP/1.1 200OK`、`HTTP/1.1 2000 OK` | H:4166–4173（取三位数字后直接 `fine_statusline`） | 只改变状态码与接受与否 |
+| C5 | 名字与冒号之间有空白时不识别这个字段：`Content-Length : 2` 被当作未知字段，内容读到关闭 | `Content-Length : 2` 后跟另一个响应 | H:3034–3039 | **改变边界**：RFC 9112 §5.1 要求代理去掉这个空白再转发，按去掉空白读的一方用长度 2 |
+| C6 | 字段名、trailer 名和原因短语都不检查：`a@b: 1`、`X Y: 1`、`: 1`、原因短语里的 CTL 都接受并原样交给应用 | `a@b: 1`、`HTTP/1.1 200 O\x01K` | H:3697–3724 只查 CR、NUL、冒号 | 只影响内容。和 nginx 的 `ngx_resp_dev_bad_name`、HAProxy 的 `hap_resp_dev_reason_ctl` 是同一类宽松 |
+| C7 | Content-Length 超出 2^63 − 1 时不报错，忽略它并读到关闭 | `Content-Length: 99999999999999999999` | H:3104–3111（“Overflow Content-Length: value”，`streamclose`） | **改变边界**：RFC 9112 §6.3 第 5 条，无效的 Content-Length 是不可恢复的错误 |
+| C8 | transfer coding 名字去掉的是末尾所有 ≤ 0x20 的字节，所以 `chunked` 后面跟 VT、FF 等仍是 chunked | `Transfer-Encoding: chunked\x0b` | E:836–838（`*enclist > ' '`） | **改变边界**：严格的实现拒绝，把它当未知 coding 的实现读到关闭 |
+| C9 | 没有要求升级时收到 101，curl 把它当最终响应，之后的字节都是它的内容，读到关闭 | `HTTP/1.1 101 …` + 空行 + 一个完整的 200 响应 | H:3810–3814（“silently accept this as the final response”） | **改变边界**：规范按 RFC 9110 §15.2「可以忽略意外的 1xx」把它当临时响应，接着读出 200。RFC 没有规定不忽略时该怎么读，所以这也是 G7 |
+| C10 | 状态行以 `HTTP/`（大小写不敏感）开头但没按 1.x 解析出来时，读成 **HTTP/1.0 200**：`HTTP/2.0 404 Not Found` 和 `http/1.1 500 …` 都报告 200 | `HTTP/2.0 404 Not Found`、`http/1.1 500 Internal` | H:4202–4210 调用为 `CURLOPT_HTTP200ALIASES` 准备的 `checkhttpprefix`，而它（H:2984–3003）在别名之外也匹配 `HTTP/` 本身 | **改变状态码**：错误响应被当作成功（`--fail` 不会失败）；版本记为 1.0，所以读完关闭 |
+| C11 | `chunked` 出现两次（同一行或两行）只解一次 | `Transfer-Encoding: chunked, chunked` | E:893–901（“ignoring duplicate 'chunked' decoder”） | **改变边界**：规范拒绝；按字面解两次的实现读法不同 |
+| C12 | 连接在字段节中途关闭（空行之前），curl 把已收到的部分当作完整响应，返回成功 | `HTTP/1.1 200 OK\r\nX: 1\r\n` 后关闭 | H:1634–1660（`Curl_http_done` 冲掉半行，只要收到过字节就返回 OK）；transfer.c:282 | RFC 9112 §8：客户端收到不完整的报文必须把它记为不完整 |
+
+C1、C2、C5、C7、C8、C11 是边界级的：同一段字节，curl 与某个 RFC profile 切出的内容不同。它们都需要服务器（或中间方）先发出 RFC 之外的字节，所以单看 curl 不会产生走私；放在一个行为不同的中间方后面才会不一致。
+
+## 和服务器侧偏差的对照
+
+`diff/curl.py` 的 `servers` 语料把 nginx、HAProxy 文档里记录的响应方向见证直接发给 curl，以及按 `NgxFwd.v`、`HapFwd.v` 的转发结果构造它们转发后的字节。结论是实测得出的：
+
+| 服务器侧偏差 | curl 收到后 | 与 RFC 客户端相比 |
+| --- | --- | --- |
+| nginx 原样转发带内容的 100（`ngx_fwd_dev_1xx_split`）：`100 Continue` 后面跟着上游写在 100 的「内容」里的一个完整响应，再后面才是上游真正的最终响应 | curl 按 RFC 忽略 1xx 的 Content-Length，读出 100，再把那段内容读成最终响应（示例里是 `200`、`Content-Length:0`）；真正的 `404` 成了多余字节，连接关闭。**用户看到的是 200** | 与 `rstream rstrict` 完全一致：这就是定理所说的「每个 RFC 客户端都读出一个额外的响应」，curl 没有、也不可能额外防御 |
+| nginx 接受上游带 Content-Length 的 100（`ngx_resp_dev_1xx`），直接发给 curl | 读出 100 后把 `hi` 当状态行，“Invalid status line”，失败 | 与规范一致（拒绝） |
+| nginx 转发 204 时带上游的 Content-Length（`ngx_fwd_dev_204_cl`） | 204 没有内容，后面的字节是多余字节，关闭连接 | 一致 |
+| nginx 的 HTTP/0.9 回退、`HTTP/1.1 2 00`、重复状态行（`ngx_resp_dev_09`、`_sp_code`、`_iis`） | 都失败：默认不接受 0.9；`2 00` 不是三位数字；状态行重复没有冒号 | 一致（拒绝） |
+| nginx 保留名字不合法的字段（`ngx_resp_dev_bad_name`） | 接受并保留 | 与 nginx 同一类宽松（C6），不改变边界 |
+| HAProxy 接受响应前的 CRLF（`hap_resp_dev_lead_crlf`） | 失败 | curl 更严（L1） |
+| HAProxy 接受原因短语里的 CTL（`hap_resp_dev_reason_ctl`） | 接受 | 与 HAProxy 同一类宽松（C6） |
+| HAProxy 接受 `HTTP/2.0 200 OK`（`hap_resp_dev_v2`） | 接受，但读成 HTTP/1.0 200（C10）；换成 `HTTP/2.0 404` 也读成 200 | curl 比 HAProxy 更偏：HAProxy 保留状态码，curl 改成 200 |
+| HAProxy 把 HTTP/1.0 的 chunked 上游原样以 1.0 转发并带 `keep-alive`（`hap_fwd_dev_version`） | 解 chunked，读出 `a`，**复用连接** | RFC 要求关闭（C3）；严格客户端拒绝。HAProxy 与 curl 这里都偏离 RFC，但两边都保持连接，所以它们之间不会错位 |
+
+## 限制：profile 接受、curl 拒绝
+
+限制不是偏差：curl 让传输失败，不会挪动边界。
+
+| # | 行为 | 见证 | 源码 |
+| --- | --- | --- | --- |
+| L1 | 状态行：版本只认 `HTTP/1.0`、`HTTP/1.1`；版本与状态码之间恰好一个 SP 或 HTAB；不能有前导空白或前导空行；裸 CR 不算空白；状态码小于 100 失败 | `HTTP/1.1  200`、` HTTP/1.1 200`、CRLF 开头、`HTTP/1.2 200`、`HTTP/1.1 099`、`HTTP/1.1 200 \rX` | H:4142–4228、H:3991、H:3701 |
+| L2 | chunked、identity 以外的 transfer coding（包括 `gzip` 单独出现、`chunked, gzip`）失败；RFC 要求按「读到关闭」处理 | `Transfer-Encoding: gzip` | E:850–867、E:879–892 |
+| L3 | chunk-size 至多 17 位十六进制数字（前导零也算） | `000000000000000002` | C:142 |
+| L4 | 状态行后第一行以空白开头又没有冒号：“Header without colon” | ` junk` | H:3713–3721 |
+
+## 说明：与 RFC 一致、但值得记下的行为
+
+| # | 行为 | 依据 |
+| --- | --- | --- |
+| N1 | chunked 内容之后，同一次读到的多余字节被丢弃，连接仍复用（不当作下一个响应）。Content-Length 内容之后的多余字节则让连接关闭（S:269–279） | C:456–461；RFC 9112 §9.2「不得当作有效响应」，两种处理都满足 |
+| N2 | 1xx（101 以外）的 Content-Length 和 Transfer-Encoding 被忽略，1xx 之后接着读下一个状态行；HTTP/1.0 的 1xx 让连接在最终响应之后关闭 | H:3645、H:3095、H:3481 |
+| N3 | `Connection` 按逗号分隔的 token 匹配 `close`（`closed` 不算） | H:1366–1423 |
+| N4 | HTTP/1.1 响应既无 Content-Length 也无 chunked 时读到关闭并关闭连接 | H:4011–4017 |
+| N5 | 收到 HTTP/1.0 响应后，curl 对同一主机的下一个请求改用 HTTP/1.0 | RFC 9110 §2.5 允许 |
+
+## curl 发出的请求
+
+响应实测期间服务器收到的 4851 个请求和 20 个选项探针（`REQ_PROBES`）都用 `spec strict` 解析，再用 `client_ok` 检查：
+
+- curl 自己生成的请求（GET、HEAD、`-d`、`-T` 小文件、`-T` 大文件带 `Expect: 100-continue`、`OPTIONS *`、DELETE、Range、`--compressed`、`--tr-encoding` 的 `TE: gzip` 加 `Connection: TE`、自定义字段）全部被 `spec strict` 接受，HTTP/1.1 的全部满足 `client_ok`。HTTP/1.0 请求（N5 和 `--http1.0`）与 chunked 上传被 `spec strict` 接受，但 `ser_ok` 只覆盖用 Content-Length 定界的 HTTP/1.1 请求，`client_ok` 判不了它们（G8）。
+- **调用者给的字符串原样上线。** `-H` 的值和 `-X` 的方法里的 CR、LF 不做检查：`-H $'X: a\r\nInjected: 1'` 发出两行字段；`-H $'X: a\nInjected: 1'` 发出一个裸 LF，`spec strict` 拒绝，而接受裸 LF 的服务器读出两个字段；`-X $'GET /x HTTP/1.1\r\nX:'` 改写了整条请求行。`-H 'Host:'` 去掉 Host，`spec strict` 回 400。这是 libcurl 的约定（`CURLOPT_HTTPHEADER`、`CURLOPT_CUSTOMREQUEST` 的文档都说由应用负责），不是 curl 的偏差，但意味着「curl 发出的请求合法」只对 curl 自己生成的部分成立。
+
+## 实测
+
+`diff/curl.py` 起一个本地服务器，每段响应各服务两次：
+
+- `eof`：服务器写完字节就关闭，curl 取一个 URL，对照 `rstream curl_rprofile true`；
+- `keep`：服务器写完字节后保持连接，curl 紧接着取第二个 URL：在同一连接上收到第二个请求就回 299，在新连接上回 298，对照 `rstream curl_rprofile false`（规范说保持且后面没有字节时应是 299，说关闭时应是 298，说还在等时 curl 应超时）。
+
+比较 curl 的退出码、状态码序列（`-D` 的 1xx 加上 `%{http_code}`）、内容，以及第二个请求走的连接。curl 在规范会保持的连接上主动关闭不算差异（RFC 9112 §9.3）；连接没关闭时 curl 提前判定失败，只要同样的字节在连接关闭后规范也拒绝，也不算差异（`RAllowed` 允许）。
+
+| 语料 | 来源 | 响应数 |
+| --- | --- | --- |
+| curl | `diff/curl.py` 的 `CURL`：每个决策点、每条偏差和限制各至少一个 | 104 |
+| servers | nginx、HAProxy 响应方向偏差的见证（上一节的表） | 13 |
+| gen | 随机生成的响应（状态码、版本、CL/chunked/关闭、trailer、1xx、多余字节），三分之二再做一到两次单字节变异，`--n 1500 --seed 7` | 1500 |
+
+结果（`diff/results/curl/report.md`）：
+
+| 语料 | 模式 | 一致 | 不一致 |
+| --- | --- | --- | --- |
+| curl | eof | 73 | curl 更宽 21，curl 更严 9，状态码不同 1 |
+| curl | keep | 71（另有 curl 主动关闭 1） | 连接被复用 4，curl 更宽 18，curl 更严 10 |
+| servers | eof | 9 | curl 更宽 3，curl 更严 1 |
+| servers | keep | 8 | 连接被复用 1，curl 更宽 3，curl 更严 1 |
+| gen | eof | 1307 | curl 更宽 180，curl 更严 10，状态码不同 3 |
+| gen | keep | 1418（另有 curl 主动关闭 11） | 连接被复用 15，curl 更宽 44，curl 更严 12 |
+
+336 处不一致全部由 `diff/curl.py` 的分诊规则解释（规则只看发出的字节和两边的结果，对应上面一张表的一行），没有 `unexplained`：
+
+| 规则 | 次数 |
+| --- | --- |
+| C1/C2 chunk 行 | 18 |
+| C3 该关闭时复用（HTTP/1.0 + TE 4，TE + CL 2） | 6 |
+| C4 状态码后不检查 | 19 |
+| C5 冒号前空白 | 4 |
+| C6 名字与原因短语不检查 | 108 |
+| C7 Content-Length 溢出 | 1 |
+| C8 coding 名字的尾部字节 | 2 |
+| C9 未要求的 101 | 106 |
+| C10 `HTTP/` 回退成 200 | 6 |
+| C11 chunked 出现两次 | 4 |
+| C12 字段节中途关闭 | 8 |
+| L1 状态行 | 28 |
+| L2 transfer coding | 6 |
+| L3 chunk-size 位数 | 2 |
+| L4 空白开头无冒号 | 4 |
+| N1 chunked 之后的多余字节 | 14 |
+
+C6、C9 的次数大，是因为生成器常产生 101 和单字节变异出的坏名字；它们各自只是一条规则。
+
+**这轮实测改正了读源码时的三个判断。** 读 H:4142 的状态行代码时以为 `HTTP/2.0 …` 会以 “Unsupported HTTP version” 失败，实测它被读成 200，回头才看到 H:4202 的别名回退（C10）；以为 trailer 里以空白开头的行总被当作续行接受，实测它在字段节只有一行字段时失败，原因是 `Curl_verify_header` 用的是字段节的行计数（G2）；没有想到连接在字段节中途关闭也算成功，是变异语料里一个以 `\r` 结尾的 304 暴露的（C12）。
+
+复现：
+
+```sh
+nix develop --command dune build                    # 抽取 spec，编出 fvh_resp
+git clone --depth 1 --branch curl-8_24_0 https://github.com/curl/curl /tmp/curl
+cmake -S /tmp/curl -B /tmp/curl/build -DCURL_ENABLE_SSL=OFF -DUSE_NGHTTP2=OFF \
+  -DUSE_LIBIDN2=OFF -DCURL_USE_LIBPSL=OFF -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF \
+  -DCURL_USE_LIBSSH2=OFF -DCURL_DISABLE_LDAP=ON -DBUILD_TESTING=OFF
+cmake --build /tmp/curl/build -j8
+python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1.5 分钟
+```
+
+## schema 表达不了的地方
+
+| # | 缺口 | 现在怎么处理 | 可能的扩展 |
+| --- | --- | --- | --- |
+| G1 | `lenient_status_line` 是一个布尔。curl 只接受恰好一个 SP/HTAB，不接受前导空白和作为空白的裸 CR，却又不检查状态码之后的字节 | 取 `true`，多出来的部分记为限制 L1，少检查的部分记为偏差 C4 | 把状态行的 RFC 取值改成「分隔空白的字节类 × 个数 × 是否允许首尾空白」，与 Tomcat 的 G1（请求行）同一个扩展 |
+| G2 | trailer 里以空白开头的行：字段节有两行以上字段时被接受为独立的一行，否则失败。行为取决于字段节的行数，不是 trailer 自己的选择 | 取「拒绝」，另一种情况在分诊里单列 | 不值得进 schema；更像 curl 的缺陷 |
+| G3 | 状态行后第一行以空白开头：有冒号就保留，没有就失败。`consume_ws_lines` 只有「拒绝」和「丢弃」两种取值 | 取 `true`（边界与丢弃相同），没有冒号的情况记为限制 L4 | 同 G5 的「限制」层 |
+| G4 | `ChunkDev.ext_skip` 只跳到 CRLF 的 CR；curl 跳到 LF，裸 CR 和裸 LF 都在其中（C1），数据之后的 CR 串（C2）也没有词汇 | 取 `ext_skip = true`，C1、C2 只在本文登记 | 把 `ext_skip` 参数化成「跳到哪个字节」，再加一个「数据之后的行结束模式」 |
+| G5 | 没有「限制」层（拒绝 RFC 允许的输入），与 Tomcat 的 G3 相同 | 写进限制表 | 同 Tomcat 的 G3 |
+| G6 | `HeaderDev` 对不合法的名字只有「拒绝」和「丢弃」（`ignore_bad_names`）；curl 是「保留」 | `curl_hdev = rfc_hdev`，C6 只在本文登记 | 加 `keep_bad_names`；只影响内容 |
+| G7 | 交换层的三个选择不在 `RProfile` 里：未要求的 101 当最终响应（C9），无法解析的 `HTTP/` 行当 200（C10），字段节中途关闭当完整（C12）。`Exchange`、`interim_up` 和 `RAllowed` 对它们只有一种读法 | 只在本文登记 | 给 `RProfile` 加交换层的决策点：意外 101 的处理、不完整响应的处理 |
+| G8 | 请求方向的 `ser_ok`/`client_ok` 只覆盖用 Content-Length 定界的 HTTP/1.1 请求，curl 的 HTTP/1.0 请求和 chunked 上传判不了 | 只用 `spec strict` 检查它们 | 让 `ser` 支持 chunked 与 HTTP/1.0 |
+| G9 | 「多余字节」的处理取决于 TCP 怎样分段：chunked 之后同一次读到的字节被丢弃（N1），之后才到的字节会留在连接上；规范的 `rstream` 没有「读」的粒度 | 实测只覆盖同一次写出的情况 | 在流模型里加上读边界，或把「空闲连接上有数据就不复用」作为连接层的一条规则 |
+
+## 配置会改变什么
+
+默认选项下上面的结论成立。下列选项会改变 profile：
+
+- `--http0.9`（`CURLOPT_HTTP09_ALLOWED`）：第一行不以 `HTTP/` 开头时整个响应当作内容（与 nginx 的 HTTP/0.9 回退同类），只在新连接的第一个响应上。
+- `CURLOPT_HTTP200ALIASES`：别名开头的行读成 HTTP/1.0 200，C10 的回退正是这条路径。
+- `--tr-encoding`（`CURLOPT_TRANSFER_ENCODING`）：发 `TE: gzip`，并解 `gzip`、`deflate` 等 transfer coding，L2 的一部分变成接受。
+- `--raw`（`CURLOPT_HTTP_TRANSFER_DECODING` 为 0）：chunked 原样交给应用，但仍按 chunked 定界。
+- `--ignore-content-length`（`CURLOPT_IGNORE_CONTENT_LENGTH`）：忽略 Content-Length，读到关闭。
+- `-f`/`--fail`：只改变 4xx/5xx 的退出码；C10 让伪装成 200 的错误响应绕过它。
+
+## 下一步
+
+- C10 和 C12 像是 curl 的缺陷而不是有意的宽松：C10 把 `HTTP/2.0 404` 报告成 200，C12 把截断的响应报告成成功。要不要向 curl 报告，由仓库主人决定；本仓库没有对外提交任何东西。
+- 要把这份 profile 变成证明出来的，需要 curl 解析器的函数模型。curl 是 C，可以像 nginx 那样先手写 `http_rw_hd`、`http_parse_headers`、`httpchunk_readwrite` 三段的 Rocq 模型并证精化，再用 VST 把模型与代码连起来。
+- G4、G7 对 nginx、HAProxy 的响应 profile 也有用，适合在 schema 里一起补。
