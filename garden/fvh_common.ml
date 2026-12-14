@@ -32,6 +32,7 @@ let profile_of_string = function
   | "strict" -> strict
   | "lenient" -> lenient_req
   | "tomcat" -> tomcat_profile
+  | "envoy" -> envoy_profile
   | s -> profile_of_bits (int_of_string s)
 
 (* Run the one-request spec repeatedly over a connection's input.  Returns the
