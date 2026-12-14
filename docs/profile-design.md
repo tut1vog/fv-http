@@ -324,6 +324,10 @@ Tomcat 的其余缺口：G1（`lenient_request_line` 是布尔，Tomcat 在两�
 
 SETTINGS：nginx 收到对端的 SETTINGS 只记日志（`ngx_http_v3_set_param`），三个参数都不使用，重复的标识符也不报错，所以 `H3DupSetting` 上两种容忍读法对 nginx 没有区别，不记取值。QPACK：Required Insert Count 大于当前插入数时阻塞等待（`ngx_http_v3_check_insert_count`），即 `H3LargerRic = false`，阻塞流数到上限时报错。
 
+## curl 8.24.0 的客户端 profile（没有证明）
+
+第一个客户端 profile。方向与前四个相反：它是响应 profile（`RProfile`），记录 curl 怎样读状态行、字段节、CL/chunked/关闭定界、trailer 和 1xx，规范侧对照 `rstream`。做法同 Tomcat：读源码定取值，再用 `diff/curl.py` 在真实 curl 上实测（1617 段响应，每段分「服务器关闭」和「保持连接再发第二个请求」两种模式）。336 处差异全部归到十二条偏差、四条限制和一条说明里。边界级的偏差有六条（chunk 行跳到 LF、数据后的 CR 串、冒号前空白、Content-Length 溢出、coding 名字的尾部字节、chunked 两次）；另有三条交换层的读法 `RProfile` 表达不了（未要求的 101 当最终响应、无法解析的 `HTTP/` 行当 200、字段节中途关闭当完整），记为 G7。对照服务器侧：nginx 转发带内容的 100 时，curl 和任何 RFC 客户端一样把那段内容读成最终响应。详见 [curl-profile.md](curl-profile.md)。
+
 ## 落地顺序
 
 第 1 到 4 步已经完成，第 5 步完成了 chunk 状态机、头部行和请求行。接下来是整条请求的组合，最后才是 H2/H3。
