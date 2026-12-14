@@ -47,6 +47,14 @@
 
 这六条合起来说明：CL.0/0.CL 这一族的分歧**不在语法层**。模型在两种载荷上都没有给出第二种读法，分歧只在「这一跳有没有读内容」。所以偏差维度要加在内容分帧上，不是在字段文法上。
 
+## Node.js（llhttp 9.5.0）的补充
+
+`docs/node-profile.md` 把 Node.js 26.15.0 的 `http` 模块按同样的方法做了：函数模型 `theories/Llhttp.v`，`node_req_agree` 证明 Node.js 与任何 RFC profile 都接受时读法相同，唯一例外是「升级提前退出」。对照上表：
+
+- 第 9 类：`NodeReq.node_dev_upgrade_split` 是第一个以「读」为输入的模型（`node_feed`）。没有 `upgrade` 监听器时，Upgrade 请求之后同一次读里的字节被丢掉，下一次读里的照常处理，所以边界取决于 TCP 分段；`node_upgrade_next_read` 给出随之而来的回应错位。
+- 第 1 类：`NodeReq.node_dev_upgrade_chunked`：`Transfer-Encoding: chunked;x=1` 加 Upgrade，llhttp 认为没有内容并升级，带 `chunked_params` 的 profile 读出 chunked 内容和其后的第二条请求，是一处真实的边界分歧（已在 Node.js 26.15.0 上看到）。
+- 第 3 类：`Connection: close`（含 trailer 里的 close）后的流水线请求让 Node.js 回 400，400 取代了第一条请求的回应（`node_trailer_close`；RFC 不把 trailer 当连接选项，`rfc_trailer_close`）。
+
 ## 扩展顺序建议
 
 1. **`BodyDev`：内容分帧的偏差词汇。** 至少要能表达三种做法：无条件忽略 `Content-Length`；按状态码或响应路径决定是否读完内容（CL.0 多发于错误响应、重定向、静态文件）；对 GET/HEAD/OPTIONS 不读内容。挂载点是 `Spec.ReqBody`，对应 `Deviation.XChunked`/`XFields` 的写法。这一步做完，第 5、6 类就从「可陈述」变成「有定理」。

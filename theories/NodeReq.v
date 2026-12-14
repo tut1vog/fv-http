@@ -4,8 +4,8 @@
     by default; [LlhttpHeaders.ll_headers_refines] shows that its header
     section is exactly [Fields node_profile].  This file collects the
     places where llhttp, or the JavaScript layer above it
-    (lib/_http_server.js = lib/internal/http/server.js, J below, and
-    src/node_http_parser.cc, C below), parts from every RFC profile.
+    (lib/internal/http/server.js, J below, and src/node_http_parser.cc,
+    C below, at node v26.15.0, commit d818f1a8; T, U, K, N as in [Llhttp]), parts from every RFC profile.
 
     Each witness [w] comes with two facts:
     - what the model does with [w] (computed);
@@ -42,21 +42,21 @@ Ltac witness := split; [vm_compute; exact I|unfold rfc_none; apply HapReq.no_pro
 (** ** Request line *)
 
 (** D1. CR and LF before the request line: llhttp skips any mix of them
-    ([start] T:~1150 skips CR and LF one by one); RFC 9112 §2.2 allows
+    ([start] T:276-277 matches CR and LF and stays in [start]); RFC 9112 §2.2 allows
     only empty lines (CRLF, or bare LF when the profile says so). *)
 Definition w_lead_cr : bytes := [CR; CR; LF] ++ req_of ["GET / HTTP/1.1"; "Host: a"] [].
 Theorem node_dev_lead_cr : ll_accepts (ll_req w_lead_cr) /\ rfc_none w_lead_cr.
 Proof. witness. Qed.
 
 (** D2. HTTP/2.0 in an HTTP/1 request line: llhttp takes versions 0.9,
-    1.0, 1.1 and 2.0 for HTTP (T:~470, [checkVersion]); the spec answers
+    1.0, 1.1 and 2.0 for HTTP ([checkVersion], T:306); the spec answers
     505. *)
 Definition w_h20 : bytes := req_of ["GET / HTTP/2.0"; "Host: a"] [].
 Theorem node_dev_h20 : ll_accepts (ll_req w_h20) /\ rfc_none w_h20.
 Proof. witness. Qed.
 
 (** D3. A protocol name other than HTTP: llhttp parses RTSP and ICE
-    lines in the same parser (T:~430). *)
+    lines in the same parser ([req_after_http_start], T:493-500). *)
 Definition w_rtsp : bytes := req_of ["GET / RTSP/1.0"; "Host: a"] [].
 Theorem node_dev_rtsp : ll_accepts (ll_req w_rtsp) /\ rfc_none w_rtsp.
 Proof. witness. Qed.
@@ -92,7 +92,7 @@ Proof. vm_compute. reflexivity. Qed.
 (** ** Framing *)
 
 (** D8. A Transfer-Encoding element that is not a token list: llhttp
-    looks only for a final "chunked" (T:~800); "a@b" is not
+    looks only for a final "chunked" (T:747-770); "a@b" is not
     transfer-coding. *)
 Definition w_te_junk : bytes :=
   req_of ["POST / HTTP/1.1"; "Host: a"; "Transfer-Encoding: a@b, chunked"] (s2b "0" ++ crlf ++ crlf).
@@ -100,7 +100,7 @@ Theorem node_dev_te_junk : ll_accepts (ll_req w_te_junk) /\ rfc_none w_te_junk.
 Proof. witness. Qed.
 
 (** D9. Chunk extensions outside chunk-ext: an empty name, an empty value,
-    a quote inside a token value ([chunk_extension_*] T:~1000). *)
+    a quote inside a token value ([chunk_extensions] and after, T:1011-1050). *)
 Definition w_ext_noname : bytes :=
   req_of ["POST / HTTP/1.1"; "Host: a"; "Transfer-Encoding: chunked"]
     (s2b "1;=x" ++ crlf ++ s2b "a" ++ crlf ++ s2b "0" ++ crlf ++ crlf).
@@ -120,7 +120,7 @@ Theorem node_dev_ext_quote : ll_accepts (ll_req w_ext_quote) /\ rfc_none w_ext_q
 Proof. witness. Qed.
 
 (** D10. Host: llhttp does not look at Host, and the JavaScript layer
-    only checks that HTTP/1.1 has one (J [parserOnIncoming]:
+    only checks that HTTP/1.1 has one (J:1429,
     [requireHostHeader]); two Host lines pass both. *)
 Definition w_two_host : bytes := req_of ["GET / HTTP/1.1"; "Host: a"; "Host: b"] [].
 Theorem node_dev_two_host : ll_accepts (ll_req w_two_host) /\ rfc_none w_two_host.
@@ -163,7 +163,7 @@ Proof. witness. Qed.
     and [F_CONNECTION_KEEP_ALIVE] independently and, for a version other
     than 1.1, keeps the connection when [F_CONNECTION_KEEP_ALIVE] is set
     ([llhttp_should_keep_alive], N:153: it tests close only for 1.1);
-    "Proxy-Connection" counts as "Connection" (T:~640).  So for these
+    "Proxy-Connection" counts as "Connection" (K:505).  So for these
     inputs llhttp goes on to the next request where every [Req] closes. *)
 
 Lemma is_nil_sim nm fs fs' : fs_sim fs fs' ->
@@ -231,10 +231,10 @@ Proof. vm_compute. reflexivity. Qed.
 
 (** ** The Node.js read loop
 
-    [Parser::Execute] (C) hands llhttp one buffer per read.  When llhttp
+    [Parser::Execute] (C:897-930) hands llhttp one buffer per read.  When llhttp
     pauses with [HPE_PAUSED_UPGRADE] and the server has no listener that
     takes the upgrade ([shouldUpgradeCallback] is false: the default is
-    [listenerCount('upgrade') > 0], J), the server resumes the parser
+    [listenerCount('upgrade') > 0], J:626), the server resumes the parser
     ([llhttp_resume_after_upgrade]) but [Execute] returns the offset of the
     pause, and the bytes of that buffer after the request are never given
     to llhttp again.  The next read starts a new request.  So what the
@@ -309,10 +309,10 @@ Example node_upgrade_listener :
 Proof. vm_compute. reflexivity. Qed.
 
 (** D17. "Connection: close" (or a close found in a trailer section,
-    which llhttp also reads, T:~640) followed by a pipelined request in
+    which llhttp reads with the header states, T:1100) followed by a pipelined request in
     the same read: llhttp is in [closed] and reports
     [HPE_CLOSED_CONNECTION] on the next byte (T:1158).  Node.js answers
-    400 for that error ([socketOnError], J), and the 400 goes out before
+    400 for that error ([socketOnError], J:1021), and the 400 goes out before
     the response to the first request.  The RFC only says the server
     MUST NOT process the bytes after close (RFC 9112 §9.6). *)
 Definition w_close_pipe : bytes :=
@@ -334,7 +334,7 @@ Proof. vm_compute. eauto. Qed.
 
 (** D18. Upgrade with a Transfer-Encoding llhttp does not count as
     chunked.  llhttp's Transfer-Encoding automaton ends in "chunked" only
-    when nothing but OWS follows the last "chunked" (T:~760); with a
+    when nothing but OWS follows the last "chunked" (T:755-770); with a
     parameter ("chunked;x=1") the message is not chunked for llhttp, and
     with Upgrade and "Connection: upgrade" it has no body, so llhttp pauses
     for upgrade right after the header section (N:36).  A profile that
