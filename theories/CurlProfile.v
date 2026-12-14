@@ -1,23 +1,25 @@
 (** * curl 8.24.0 (libcurl, HTTP/1.1): the response profile of a client
-      (read from source, tested)
 
-    This file is data, not a proof.  curl is a user agent, so its profile is
-    a response profile ([Response.RProfile]): how it reads the status line,
-    the header section, the body (Content-Length, chunked, until close) and
-    the trailer section of a response.  [curl_rprofile] records curl's
-    choice at each decision point, and [curl_cdev] / [curl_hdev] its values
-    in the chunk and field-line deviation vocabularies of [Deviation.v].
+    curl is a user agent, so its profile is a response profile
+    ([Response.RProfile]): how it reads the status line, the header
+    section, the body (Content-Length, chunked, until close) and the
+    trailer section of a response.  [curl_rprofile] records curl's choice
+    at each decision point, and [curl_cdev] / [curl_hdev] its values in the
+    chunk and field-line deviation vocabularies of [Deviation.v].
 
     Each value was read from the curl source (tag curl-8_24_0, commit
-    e84766b6) and then checked by serving generated and hand-written
-    responses to the curl command-line tool built from that tag and reading
-    the same bytes with [fvh_resp curl] (the extracted
-    [rstream curl_rprofile]): see [docs/curl-profile.md] and [diff/curl.py].
-
-    As for [TomcatProfile.v], there is no function model and no refinement
-    theorem, so nothing here says the profile is complete.  The deviations
-    found (C1-C12 in the doc) are listed there with a witness each, and so
-    are the places the schema cannot express.
+    e84766b6), checked by serving generated and hand-written responses to
+    the curl command-line tool built from that tag and reading the same
+    bytes with [fvh_resp curl] (the extracted [rstream curl_rprofile]), and
+    is now backed by a function model of curl's response reader:
+    - [CurlCore], [CurlResp]: the model ([curl_resp]);
+    - [CurlRespDev]: each deviation (C1-C14 in [docs/curl-profile.md]),
+      limit and note proved on the model against the response profiles;
+    - [CurlRespAgree], [CurlChunkAgree]: where curl and an RFC recipient
+      both accept, they read the same status line and the same chunked
+      body, ending at the same byte.
+    The model is written from the source, not derived from it; the link
+    to the C code is the differential testing.
 
     Paths are relative to lib/ in the curl tree:
     H = http.c, C = http_chunks.c, E = content_encoding.c,
@@ -63,10 +65,14 @@ Definition curl_profile : Profile :=
        (* H:3480-3498 Transfer-Encoding is decoded whatever the version;
           HTTP/1.0 closes afterwards (H:3641) unless it said keep-alive
           (H:3173), and then the connection is reused (C3) *)
-     other_codings := false;
-       (* E:850-867 a transfer coding other than chunked or identity is
-          "Unsolicited" and fails the transfer (CURLE_BAD_CONTENT_ENCODING);
-          with --tr-encoding gzip and deflate are decoded *)
+     other_codings := true;
+       (* E:817-934 "identity" is skipped and a second "chunked" is ignored,
+          so "identity, chunked" and "chunked, chunked" are framed by the
+          final chunked, as this choice says.  Codings curl does not decode
+          ("gzip, chunked", "gzip") fail the transfer
+          (CURLE_BAD_CONTENT_ENCODING): limit L2.  Before this was proved
+          the value was false, which made "chunked, chunked" look like a
+          deviation (the old C11); CurlRespDev.curl_note_te_twice *)
      bare_cr_start := false;
      bare_cr_fields := false;
      bare_cr_trailer := false;
