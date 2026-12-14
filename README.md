@@ -48,6 +48,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Sender.v` | 其余发送方与中间方规则：同名字段合并成一行（Set-Cookie 除外）且保留全部值、Connection 列出全部连接专用字段且只列这些、隧道关闭时先转发已关闭一侧的数据、源服务器对 100-continue 立即回应、URI 规范化幂等、客户端请求的范围升序且合并（不能读 multipart 时只请求一个范围） |
 | `theories/Client206.v` | 客户端处理 206：目标 URI 没有 authority 时 Host 为空、按每段自己的 Content-Range 读出范围、强验证器相同且相接的两段合并后仍是同一表示的片段（`combine_true`）、合并结果覆盖全部时按带长度的 200 处理、合并时用新响应的字段（Content-Range 除外） |
 | `theories/Kettle.v` | James Kettle 的 desync 工作在本规范里的见证：CL.0/0.CL 载荷上 RFC 侧读法唯一（`cl0_needs_a_deviation`、`zero_cl_second_request`），被当作内容的字节本身是一条请求，nginx 的读法相同；映射与缺口见 `docs/kettle-mapping.md` |
+| `theories/ReqFwd.v` | 请求方向的通用发送器 `qser`（Content-Length 或 chunked 分帧）、往返定理 `qser_roundtrip`，后端侧的 `faithful`（后端要么拒绝、要么恰好读出那一条请求并停在边界）与连接级的 `be_stream_prefix` |
+| `theories/Pair.v` | nginx `ngx_http_proxy_create_request` 与 HAProxy `h1_make_reqline`/`h1_make_headers`/`h1_make_eoh` 的请求方向转发模型，各自证明写出的字节就是一个 `qser`；四条配对定理（两种顺序、同实现自组合、任意 RFC 后端），以及两条边条件失效的见证；缺口清单见 `docs/pair-nginx-haproxy.md` |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
@@ -56,6 +58,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/profile-design.md` | 实现 profile 的设计稿（决策点目录、偏差、分帧一致查询） |
 | `docs/tomcat-profile.md` | Apache Tomcat 11.0.30 的 H1 profile：读源码 + 实测得出，**没有证明**；偏差、限制与 schema 表达不了的地方 |
 | `docs/curl-profile.md` | curl 8.24.0 的 H1 客户端 profile（响应解析与请求序列化）：函数模型、偏差定理、状态行与 chunked 的一致性定理、实测；十三条偏差及其分类（哪些真正改变边界）、与 nginx/HAProxy 服务器侧偏差的对照、schema 缺口 |
+| `docs/pair-nginx-haproxy.md` | nginx + HAProxy 组合的无走私试点：已证的配对定理、七条前提、以及还缺什么 |
 | `docs/kettle-mapping.md` | 把 PortSwigger（James Kettle）2019–2025 的 desync 工作逐类映射到决策点、偏差与定理：哪些已被覆盖、哪些要扩展模型 |
 | `docs/validation.md` | 规约验证报告：规约是否如实表达 RFC（ABNF 等价判定、RFC 示例、按文法生成、独立评审、Proven-Commons 对照、需求表审计）及待处理缺陷 |
 | `validation/` | 上述验证的工具与原始结果（不属于规约，不进证明） |
@@ -101,6 +104,25 @@ Theorem no_smuggling_through_proxy : forall p q x r rest c ps y,
     req_method f' = req_method r /\ req_target f' = req_target r /\ req_body f' = req_body r.
 Theorem resp_unique : forall p q eof m x r1 rest1 c1 r2 rest2 c2,
   Resp p eof m x r1 rest1 c1 -> Resp q eof m x r2 rest2 c2 -> rsp_sim r1 r2 /\ rest1 = rest2.
+```
+
+```coq
+(* 组合（前端 nginx、后端 HAProxy，以及反过来）：前端在一条后端连接上
+   转发的请求序列 ws，后端切出的请求序列是它的前缀，逐位置方法、目标、
+   内容一致——后端不可能看到一条前端没有转发过的请求 *)
+Theorem pair_ngx_hap : forall fuel ws, Forall ngx_front ws ->
+  exists k, k <= length ws /\ be_stream be_hap fuel (qstream ws) = map qw_view (firstn k ws).
+Theorem pair_hap_ngx : forall lim fuel ws, Forall hap_front ws ->
+  exists k, k <= length ws /\ be_stream (be_ngx lim) fuel (qstream ws) = map qw_view (firstn k ws).
+(* 两端写出的字节都是通用发送器的输出；严格接收方原样读回并停在同一字节 *)
+Theorem ngx_fwd_is_qser : forall hostv buffering part m t fs chunked body,
+  ngx_fwd_ok hostv m t fs = true ->
+  (chunked && negb buffering = true -> concat (part body) = body) ->
+  qw_ok (ngx_fwd hostv buffering part m t fs chunked body) /\ ...
+Theorem qser_roundtrip : forall hx m t fs fr body y, hx_ok hx ->
+  qser_ok m t fs = true -> qfr_ok fs fr body ->
+  Req strict (qser hx m t fs fr body ++ y) (mkRequest m t (1,1) fs body (qtr fr)) y
+      (negb (persistent 1 fs)).
 ```
 
 ```coq
