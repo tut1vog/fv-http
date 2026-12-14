@@ -468,8 +468,14 @@ Qed.
 
 (** ** HAProxy's RFC profile
 
-    The RFC choices HAProxy 3.5.0 makes for a request from an untrusted
-    client.  Each is read off the C code: bare LF is a line end in the
+    The RFC choices HAProxy 3.5.0 makes for a request on a connection
+    that gets the "untrusted" hardening profile: a bind line with
+    [http-hardening untrusted], or the default ("auto") for a client whose
+    address is not local ([is_ip_untrusted], src/tools.c: anything but
+    0/8, 10/8, 127/8, 169.254/16, 172.16/12, 192.168/16, ::, ::1,
+    fc00::/7, fe80::/10, fec0::/10 and non-IP sockets).  A client on a
+    private address gets [hap_profile_trusted] below instead.  Each
+    choice is read off the C code: bare LF is a line end in the
     start line, the field section and the trailers; empty lines before
     the request line are skipped; the request line may use SP/HTAB runs;
     lines starting with whitespace, obs-fold ([HTTP_HRD_REJ_HDR_FOLD]),
@@ -488,6 +494,39 @@ Definition hap_profile : Profile :=
      bare_cr_start := false; bare_cr_fields := false; bare_cr_trailer := false; bare_cr_chunk := false;
      nul_sp_fields := false; nul_sp_trailer := false; ctl_fields := false; ctl_trailer := false;
      userinfo_ok := true; chunked_params := false; ws_colon := false; comp_params := false |}.
+
+(** The RFC choices on a connection that gets the "trusted" hardening
+    profile ([HTTP_HRD_TRUSTED_DEFAULT] = no hardening rule): a bind line
+    with [http-hardening trusted], or "auto" for a client on a loopback,
+    RFC 1918, link-local or IPv6 unique-local address, or on a UNIX
+    socket ([h1_init], src/mux_h1.c).  Without [HTTP_HRD_REJ_HDR_FOLD],
+    [HTTP_HRD_REJ_CTL_IN_HDR], [HTTP_HRD_REJ_CL_TE] and
+    [HTTP_HRD_REJ_CL_DUP], obs-fold is replaced by SP and other CTLs are
+    kept, in fields and in trailers; Transfer-Encoding wins over
+    Content-Length and the connection is closed after the response; a
+    repeated Content-Length value is merged.  The other choices are those
+    of [hap_profile].  The restrictions outside the profile record that
+    the untrusted set adds (lowercase methods, Content-Length with leading
+    zeros, names with '_' dropped) are lifted too.
+
+    This record is read from the source and checked on the compiled
+    binary (diff/hap_hardening.py: 18 requests on an "auto" bind reached
+    from 127.0.0.1 and on explicit trusted/untrusted binds), but no
+    function model is proved against it: [HapHeaders] and [HapReq]
+    transcribe the untrusted rules only.  It is at least as permissive as
+    [hap_profile] ([hap_profile_le_trusted]), so by [Mono] every request
+    that [hap_profile] accepts is accepted here with the same framing. *)
+Definition hap_profile_trusted : Profile :=
+  {| bare_lf_start := true; bare_lf_fields := true; bare_lf_trailer := true;
+     skip_leading_empty := true; lenient_request_line := true; consume_ws_lines := false;
+     unfold_obs_fold_fields := true; unfold_obs_fold_trailer := true;
+     te_with_cl := true; cl_duplicates := true; te_in_http10 := true; other_codings := false;
+     bare_cr_start := false; bare_cr_fields := false; bare_cr_trailer := false; bare_cr_chunk := false;
+     nul_sp_fields := false; nul_sp_trailer := false; ctl_fields := true; ctl_trailer := true;
+     userinfo_ok := true; chunked_params := false; ws_colon := false; comp_params := false |}.
+
+Lemma hap_profile_le_trusted : profile_le hap_profile hap_profile_trusted.
+Proof. unfold profile_le; simpl; repeat split; auto. Qed.
 
 (** ** The line in RFC terms *)
 
