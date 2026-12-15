@@ -164,6 +164,8 @@ T 层是代理把它接受的 `request` 重新序列化成 H1 字节流。RFC 91
 2. **CL 检查时机（`Progressive`）× 后端按 CL 分帧**。前端流式转发，把 `content-length: N` 的头部先发给后端，随后发现 DATA 总长不是 N，于是按 MUST 不再转发——但后端已经在等 N 字节，会把后面的内容（可能是下一个请求的字节，在 H1 侧）当作 body。这一条的成立依赖前端在同一条 H1 连接上复用，所以它同时是对 `Agree` 的连接级陈述的检验。
 3. **伪头值验证 `PlFieldValue` × 后端 `lenient_request_line`**（按 §6.2 的实现证据改写）。前端取最弱的一档（Go 的做法），`:path = "/a /b"` 合规通过；翻译后 H1 请求行是 `GET /a /b HTTP/1.1`，后端取 RFC 9112 §3 的 MAY 按空白切词（nginx 的做法），于是目标变成 `/a`，而前端认为目标是 `/a /b`。两边都在 RFC 内，**但这是 `RouteAgree` 的反例而不是 `TransAgree` 的**：没有 CR LF 就切不出第二个请求。所以第三个候选见证从分帧移到路由，CR LF 注入归入偏差。
 
+**结果（`theories/DowngradeAgree.v`）。** 三个候选都已落地：第 1 条在本片段里是 400（`H2Trans.ex_merged_trailer_cl_rejected`），要后端偏差；第 2 条成立（`H2Stream.ex_progressive_smuggles`），但它不是 `TransAgree` 的形状；第 3 条构造不出来——RFC 9112 §3 的按空白切词仍要求恰好三个词，任何 H1 profile 都拒绝 `GET /a /b HTTP/1.1`（`witness3_refuted`），nginx、HAProxy 的模型也拒绝。正面结论：`BfClFromData` + `ClAtEnd` 下，翻译结果在 H1 严格文法内时，任何后端都恰好切出前端转发的请求序列（`trans_agree_h2`、`trans_agree_h3`，到 SP 串为止），`RouteAgree` 随之成立（`route_agree_h2`、`route_agree_h3`）。
+
 查询的形状（沿用 `profile-design.md` 的命名）：
 
 ```coq
