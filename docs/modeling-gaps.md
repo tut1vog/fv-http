@@ -26,7 +26,7 @@
 | 10 | 有 profile 但没有定理（或定理不全）的实现与方向 | P1 | Envoy、Tomcat、HAProxy trusted、Pingora 响应、curl 整个响应、Node 客户端 |
 | 11 | HTTP/2、HTTP/3 的实现覆盖只有 nginx 接收方的一部分，且没有实测 | P1 | `NgxH2`、`NgxH3`；H2 降级的实现侧 |
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
-| 13 | 缓存：实现侧只有存储判定；缓存键与源站读法的一致；缓存与 desync 的组合 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
+| 13 | 缓存：~~实现侧只有存储判定~~、~~缓存键与源站读法的一致~~、~~Vary~~（已补，见正文）；缓存与 desync 的组合；实测 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
 | 14 | schema 词汇缺口（各 profile 文档的 G 表汇总）。字段节、chunk 行的新偏差，请求行偏差的语义（`XReqLine.v`），Envoy/Node/Pingora/curl 的限制取值已补；剩组合的 `XReq`、请求行分隔字节类、状态行、交换层、连接保持等 | P2 | 各实现的偏差只能写在文字里 |
 | 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 已处理；V6 只收紧到头部，拒绝分支、V8 残留未处理） | P2 | `Allowed` 的等待与拒绝分支 |
 | 16 | 范围外条目里与攻击沾边的部分；H2/H3 的永久近似 | P2 | 需求表 |
@@ -66,6 +66,8 @@
 
 **出处。** `theories/Stream.v`、`theories/ReqFwd.v`（`be_stream`）、`theories/Downgrade.v:566`（`RouteAgree`）；`docs/pair-nginx-haproxy.md` 前提 (5)；`docs/kettle-mapping.md` 第 6、9 类。
 
+> **状态：已补上主体**（`theories/ConnState.v`）。`cstream`、`be_cstream` 按连接上的位置取 profile 或后端（`cstream_const`、`be_cstream_const`：常数排程即原定义）。`cstream_comparable`：任意两种 profile 排程在边界上都不分歧，所以 first-request validation 一类只能经由偏差起作用；`be_cstream_prefix_on`、`pair_ngx_xspec_sched` 把配对定理推广到按位置变化的后端，`position_decides_cl0` 给出同一条转发请求排第一时安全、排第二时走私 `GET /evil` 的排程（double desync 的形状）。路由：`route_each`、`route_first`，`route_first_ok` 刻画二者何时一致，`first_request_routing` 是反例。仍未做：`Downgrade.RouteAgree` 的实例（归第 6 条降级），以及请求流与响应流的联合模型（响应队列错位，要第 4 条的响应方向）。
+
 ### 3. 时间维度
 
 **缺什么。** 模型里没有时间。`Stream.stream_wait_is_real` 说明 `SWait` 代表输入里确有不完整的请求，但「等到超时之后」没有表示。RFC 9112 §6.3（需求表 #68）要求接收方把超时的报文视为不完整**并关闭连接**，所以「超时后仍复用」是对一条 MUST 的违反，本可以陈述为偏差，现在只能用「不完整后仍继续读」近似。
@@ -73,6 +75,8 @@
 **影响。** pause-based desync（Varnish CVE-2022-23959、Apache CVE-2022-22720）。需求表把 RFC 9112 #92（收到不完整请求时是否先回错误）标为范围外，也是这一维缺失的结果。
 
 **出处。** `docs/pair-nginx-haproxy.md` 前提 (7)；`docs/kettle-mapping.md` 第 9 类；`docs/rfc-requirements.md` RFC 9112 #68、#92。
+
+> **状态：已补上**（`theories/ConnState.v`）。`tstream` 读分段到达的连接，段与段之间是超过超时的停顿：空缓冲上的停顿是空闲连接，不影响；不完整请求上的停顿，RFC 接收方关闭（RFC 9112 §6.3），偏差 `reuse_after_timeout` 则把已有头部的请求当作无内容应答并从头部结束处接着读。`tstream_rfc_prefix`、`tstream_rfc`：RFC 接收方有停顿时读到的是无停顿时的前缀（停顿只会提前结束连接，不会增加或移动请求）；`pause_desync`：带偏差时 Kettle 载荷在头部后停顿一次，就读出 `GET /evil`。#92（不完整时是否先回错误）仍按范围外处理：模型只区分关闭与否，不建模关闭前的响应。
 
 ### 4. HTTP/1.1 的 Expect/100-continue 与早响应
 
@@ -83,6 +87,8 @@
 **影响。** 2025 年的 Expect 类 desync（T-Mobile、GitLab、Akamai CVE-2025-32094）与早响应 gadget；Node.js 的 417（`docs/node-profile.md` 限制表：417 后下一条请求照常回答）、Tomcat 的 `OPTIONS *` 先回答后读体（偏差 D4）在模型里都没有位置。
 
 **出处。** `docs/kettle-mapping.md` 第 7、8 类与扩展顺序第 4 条；`docs/pair-nginx-haproxy.md` 前提 (6)；`theories/EarlyResponse.v`；`docs/rfc-requirements.md` 上述各行。
+
+> **状态：已补上分帧这一半**（`theories/Expect.v`）。两跳各有一个 RFC 做法和一个偏差。后端早答：答完关闭（`be_eclose`，`faithful_eclose`、`pair_ngx_eclose`）或继续读完内容（即 `be_spec`，`pair_ngx_rfc`），都不分歧；答完从头部结束处接着读是 `BodyDev.cl0_paths`，`early_skip_smuggles` 算出 `GET /evil`。前端停发内容（RFC 9112 §9.5）：随后关闭连接时后端只读到完整请求的前缀（`abort_then_close`，依据 `spec_strict_prefix_none`：RFC 后端不接受转发请求的真前缀）；复用连接时后端把下一条转发请求读成上一条的内容（`abort_then_reuse_desyncs`，Expect 版 0.CL）。仍未做：100 与最终响应在响应方向上的读法（响应流与请求流的联合模型），Node 的 417、Tomcat D4 的实现侧实例。
 
 ### 5. 带偏差的请求发送器
 
@@ -191,16 +197,22 @@
 
 ### 13. 缓存
 
-**缺什么。**
+**已补上的部分。**
 
-- **实现侧只有存储判定。** `NgxCache.ngx_store_sound`、`HapCache.hap_store_sound` 证的是「实现存下的，RFC 也允许存」，外加有效期方面的偏差。实现**何时把存下的响应拿出来用**（`Cache.reuse` 的实现实例：键匹配、Vary、验证请求）没有建模。HAProxy 按默认 `process-vary off` 建模，打开后的行为没有。nginx 的 `stale-while-revalidate`、`stale-if-error` 被有意省略（模型存的是 nginx 的超集）。
-- **缓存键与源站读法的一致。** `Cache.key_ok` 用「目标 URI + 方法」。nginx 默认的 `proxy_cache_key` 是 `$scheme$proxy_host$request_uri`，与它转发给源站的路径、源站自己规范化后的路径是否指向同一资源，没有建模。这正是缓存投毒与缓存欺骗的形状，依赖第 9 条的 URI 规范化。
-- **缓存与 desync 的组合。** 走私造成的响应错位被缓存存下（缓存投毒式的 desync 利用），需要第 2 条的请求流 + 响应流联合模型，再接到 `may_store`。
-- **实现缓存的偏差没有实测。** `ngx_cache_dev_*`、`hap_cache_dev_*` 都是源码转写加 `vm_compute` 见证。
+- **复用的实现实例。** `theories/NgxCacheUse.v`、`theories/HapCacheUse.v` 把 nginx 与 HAProxy 何时用存下的响应（键匹配、Vary、新鲜度、nginx 的验证请求、HAProxy 请求侧不查缓存的条件）转写成函数 `ngx_use`、`hap_use`，并证 `ngx_use_sound`、`hap_use_sound`：实现提供的，`Cache.reuse` 也提供，前提逐条列出，每条前提都有见证说明不能去掉。`ngx_reval_sound`：nginx 的验证请求带的 ETag 与 `CacheMore.validation_fields` 相同。
+- **Vary。** nginx 的变体哈希（`ngx_http_file_cache_vary`）与 HAProxy 的 `process-vary on`（Accept-Encoding 位图、Referer、Origin）都建了模；`hap_store_pv_sound` 补上打开 `process-vary` 后的存储判定。新偏差：`ngx_vary_dev_tab`（逗号后的制表符藏住后一个名字，按 Cookie 变化的响应提供给任何 Cookie）、`ngx_vary_dev_star`、`ngx_vary_dev_empty`、`hap_vary_dev_ae`（按可接受编码而非字段值匹配）。
+- **缓存键与源站读法的一致。** `theories/CacheKey.v` 的 `KeySound`：同键的两个请求转发给源站的目标与 Host 相同，于是任何源站（含任何规范化）对二者的回答相同。`ngx_default_key_sound`、`hap_key_sound` 给出默认配置下成立的条件；`ngx_key_host_poison`（`proxy_set_header Host $host` 配默认键）、`ngx_uri_key_poison`（`$uri` 做键）、`hap_key_abs_collide`、`hap_key_dev_scheme` 是不成立的形状。
+- 其余新见证：`ngx_reval_dev_long_etag`（超过 128 字节的 ETag 在验证请求里丢掉，违反 RFC 9111 §4.3.1 的 MUST）、`ngx_use_dev_no_cache`、`ngx_use_dev_only_if_cached`、`hap_use_dev_only_if_cached`。
 
-**影响。** RFC 9111 的需求表是满的（82/82 已形式化），但「某个真实缓存会不会被投毒」还不能陈述。
+**还缺什么。**
 
-**出处。** `theories/Cache.v:530`（`key_ok`）、`theories/NgxCache.v`（文件头与 `ngx_store_sound`）、`theories/HapCache.v`；`docs/profile-design.md`「缓存」节。
+- **缓存与 desync 的组合。** 走私造成的响应错位被缓存存下（缓存投毒式的 desync 利用），需要第 2 条的请求流 + 响应流联合模型，再接到 `may_store` 与 `ngx_use`/`hap_use`。
+- **实现缓存的偏差没有实测。** `ngx_cache_dev_*`、`hap_cache_dev_*`、`ngx_vary_dev_*`、`hap_vary_dev_ae`、键的见证都是源码转写加 `vm_compute` 见证；`hap_key_host_slash` 所需的 Host 是否被 HAProxy 接受也没有核对。
+- **模型的取舍。** 哈希按输入建模（假定无碰撞）；nginx 的 `stale-while-revalidate`、`stale-if-error`、`proxy_cache_use_stale`、`proxy_cache_bypass` 与 HAProxy 从缓存回答条件请求（`should_send_notmodified_response`，304）没有建模；源站的读法只取目标与 Host，其余字段交给 Vary；URI 规范化只用于见证，完整的规范化依赖第 9 条。
+
+**影响。** RFC 9111 的需求表是满的（82/82 已形式化）。「某个真实缓存在默认配置下会不会因键或 Vary 被投毒」现在能陈述并已对 nginx、HAProxy 证明了正面结论与反例；与走私组合的投毒仍不能陈述。
+
+**出处。** `theories/Cache.v`（`key_ok`、`vary_match`、`reuse`）、`theories/NgxCache.v`、`theories/HapCache.v`、`theories/NgxCacheUse.v`、`theories/HapCacheUse.v`、`theories/CacheKey.v`；`docs/profile-design.md`「缓存」节。
 
 ---
 
@@ -279,4 +291,4 @@ HTTP/2、HTTP/3 方面，需求表剩 H2 1 条、H3 6 条「有意近似（永�
 3. **连接级 profile + 时间**（第 2、3 条），并把请求流与响应流接成联合模型。first-request、double desync、pause-based、响应队列错位都在这里。
 4. **H1 的 Expect 与早响应**（第 4 条），以 `EarlyResponse.v` 为样板，把第 16 条里的需求行改回范围内。
 5. **降级的正面定理**（第 6 条）：先证 `BfClFromData` + `ClAtEnd` 时单报文 `TAgree` 对所有输入成立，再提升到连接级 `TransAgree`，补 H3 组合与候选见证 3。
-6. 其后是 P1：隧道（第 7 条）、读粒度（第 8 条）、各实现的定理与转发模型（第 9、10 条）、nginx H2/H3 实测（第 11 条）、缓存的复用与键（第 13 条）。实现证明（第 12 条）可与上面并行。
+6. 其后是 P1：隧道（第 7 条）、读粒度（第 8 条）、各实现的定理与转发模型（第 9、10 条）、nginx H2/H3 实测（第 11 条）、缓存与 desync 的组合（第 13 条，复用与键已补）。实现证明（第 12 条）可与上面并行。
