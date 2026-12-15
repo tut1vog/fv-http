@@ -84,6 +84,8 @@
 
 ### 5. 带偏差的请求发送器
 
+> **状态：已补上主体**（`theories/ReqFwdDev.v`，见 `docs/pair-nginx-haproxy.md` 前提 (2)）。两条见证已改为 `ngx_ctl_value_covered`、`hap_target_byte_covered`，配对定理推广为 `pair_dev_*`。剩下的是 curl 的 G8：客户端发送规则 `H1Ser.ser`/`Client.client_ok` 仍不能写 HTTP/1.0 请求与 chunked 上传。
+
 **缺什么。** `ReqFwd.qser` 只写严格文法：`qser_ok` 要求请求行在严格文法内、字段值在 `field_line_rest` 内且已 trim、恰好一个合法 Host。两端实际会转发严格文法之外、但不影响分帧的字节，配对定理因此不覆盖这些输入。需要给发送器加偏差参数（允许 `ctl_fields` 那样的值、非 token 的 target），并配一条「后端若接受，则边界仍一致」的定理。
 
 **影响。** 两条见证现在是「未覆盖」：`Pair.ngx_ctl_value_uncovered`（`X-A: \x01`，nginx 接受并转发，`ngx_fwd_ok` 判 false）、`Pair.hap_target_byte_uncovered`（`GET /a"b`，HAProxy 和 nginx 都接受，`hap_fwd_ok` 判 false）。另外 curl 的 G8：`ser_ok`/`client_ok` 只覆盖用 Content-Length 定界的 HTTP/1.1 请求，curl 的 HTTP/1.0 请求和 chunked 上传判不了（`qser` 已能写 chunked，但 `H1Ser.ser` 与 `Client.client_ok` 还不能）。这是本清单里最便宜的一步。
