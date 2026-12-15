@@ -50,6 +50,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/NodeReq.v` | Node.js 的十八条偏差（D1–D18）写成定理，带见证；Node.js 读循环 `node_feed`（同一串字节分几次读决定 Upgrade 之后的字节是否被丢掉）；所有见证都在 Node.js 26.15.0 上复现过（`validation/node/`） |
 | `theories/TomcatProfile.v` | Apache Tomcat 11.0.30 的 profile `tomcat_profile`（只有定义，没有定理；依据与实测见 `docs/tomcat-profile.md`），抽取后可用 `fvh_server PORT tomcat` 运行 |
 | `theories/NgxTomcat.v` | nginx 与 Tomcat 的配对（Tomcat 一侧是 profile 模型 `tomcat_profile` 加请求行偏差 D1/D2，不是代码级证明）：`xreq_write`（nginx 写出的请求上 D1、D2 不触发）、Tomcat 后端类 `tomcat_be`（含限制、懒读体后关闭）、`pair_ngx_tomcat`（默认、keep-alive、任意不碰分帧头的 `proxy_set_header`）、`pair_ngx_ws_tomcat`（WebSocket 隧道）、`pair_ngx_tomcat_abort`，见证 `ngx_set_cl_smuggles`；Tomcat 上的应用在前 `pair_tomcat_ngx`；relaxed 配置与 RFC 之外的 target：target 不透明引理 `xreq_write_vis`、`pair_ngx_tomcat_relaxed`；见 `docs/pair-nginx-tomcat.md` |
+| `theories/NgxNgx.v` | nginx 串联 nginx 的细化：解析器不往后看 `ngx_req_ext`、截断请求不被接受 `ngx_req_cut`、nginx 读循环上的前缀定理 `ngx_rd_prefix`（任意读切分、提前回应后关闭、末尾截断、隧道）；配置与偏差合在一个前端类 `ngx_front_x`（默认、keep-alive、WebSocket、非分帧 `proxy_set_header`、字段值 CTL、不透明 target），`pair_ngx_ngx_x`、`pair_ngx_ngx_reads`、`pair_ngx_ws_ngx`；见证 `ngx_ngx_set_cl_smuggles`、`ngx_ngx_set_te_smuggles`、`ngx_ngx_uri_var_smuggles`（`$uri` 进 `proxy_pass`）、`ngx_ngx_ka_101_smuggles`；见 `docs/pair-nginx-nginx.md` |
 | `theories/CurlProfile.v` | curl 8.24.0（libcurl 的 HTTP/1.1 客户端）的**响应** profile `curl_rprofile`，抽取后可用 `fvh_resp curl` 读响应；依据、定理与实测见 `docs/curl-profile.md` |
 | `theories/CurlCore.v`、`theories/CurlResp.v` | curl 8.24.0 读响应的函数模型 `curl_resp`：状态行（含 `HTTP/` 回退成 200）、行收集与折行、`Curl_verify_header`、Content-Length / Transfer-Encoding / Connection 的处理、逐字节的 chunked 解码器、1xx 循环、字段节中途关闭时的处理 |
 | `theories/CurlRespDev.v` | curl 的十三条偏差（C1–C10、C12–C14）、四条限制和说明 N6 都写成关于模型的定理，带见证；大多数对所有 `RProfile` 全称量化（curl 接受、每个 profile 都拒绝），C5、C9、C13 是两边都接受但切法不同 |
@@ -127,6 +128,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/curl-profile.md` | curl 8.24.0 的 H1 客户端 profile（响应解析与请求序列化）：函数模型、偏差定理、状态行与 chunked 的一致性定理、实测；十三条偏差及其分类（哪些真正改变边界）、与 nginx/HAProxy 服务器侧偏差的对照、schema 缺口 |
 | `docs/pingora-profile.md` | Pingora 0.9.1 的 H1 profile（反向代理）：函数模型 + 证明，请求方向的分帧一致定理，请求、chunked、上游响应三个方向的偏差（逐条标注读源码/实测），实测程序在 `diff/pingora/` |
 | `docs/pair-nginx-haproxy.md` | nginx + HAProxy 组合的无走私试点：已证的配对定理、七条前提、以及还缺什么 |
+| `docs/pair-nginx-nginx.md` | nginx 串联 nginx：按配置、读切分、提前回应、隧道细化后的结论，以及四条证不出处的见证 |
 | `docs/envoy-profile.md` | Envoy 1.40.2 的 H1 profile（代理，请求接收 + 响应转发两方向）：读源码 + 实测得出，**没有证明**；七条偏差、限制表、与 RFC 层 `no_response_splitting` 的对应、schema 缺口 |
 | `docs/modeling-gaps.md` | 建模缺口总清单：H1/H2/H3、转发与代理改写、连接状态、缓存、各实现 profile 与实现证明还缺什么，每条给出影响的定理或攻击和仓库出处，按优先级排序 |
 | `docs/kettle-mapping.md` | 把 PortSwigger（James Kettle）2019–2025 的 desync 工作逐类映射到决策点、偏差与定理：哪些已被覆盖、哪些要扩展模型 |
