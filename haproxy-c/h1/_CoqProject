@@ -13,3 +13,9 @@ theories/RqRun.v
 theories/MachH.v
 theories/HdBase.v
 theories/HdA.v
+theories/MachC.v
+theories/Sep2.v
+theories/HdCBase.v
+theories/DW.v
+theories/SetHdr.v
+theories/HdC.v

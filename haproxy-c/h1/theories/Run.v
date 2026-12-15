@@ -424,7 +424,7 @@ Ltac new_temps :=
 
 Ltac new_mem :=
   let m' := fresh "m" in let H' := fresh "Hm" in
-  intros m' H'; cbv [set_nth rm_nth app] in H'; cbv [set_nth rm_nth];
+  intros m' H'; cbn [set_nth rm_nth app] in H'; cbv [set_nth rm_nth];
   match goal with
   | Hm : minv _ _ _ ?m |- _ => tryif constr_eq Hm H' then fail else (clear Hm; try clear m)
   end.
