@@ -9,9 +9,9 @@
 - **按文法生成的 3 万多条报文**（4 个种子）里，strict profile 没有一次过宽；过窄只有一处，并且已在文档里：reason-phrase 的首尾空白被去掉后才记录（只影响内容，不影响分帧）。
 - **独立评审、外部对照和需求表审计找到了真正的缺口**，集中在 CONNECT、Allowed 的拒绝和等待分支、响应方向缺少“接收者角色”，以及 S4 发送方的若干条目。没有发现分帧或走私层面的问题：§6.3 的优先次序、TE 优先于 CL、chunked 必须在最后，在评审和生成测试里都成立。
 
-## 修复状态（截至 #53）
+## 修复状态
 
-写规约的线程按本报告修了下列问题。原见证在 `797c1d0` 上用抽取出的解析器逐条复核过，ABNF 比对、RFC 示例、生成测试和 Lean 对照也在这个提交上重跑过（`validation/results/`）。
+表格最初截至 #53，之后回填到第一轮缺陷全部处理完的那次提交。写规约的线程按本报告修了下列问题。原见证在 `797c1d0` 上用抽取出的解析器逐条复核过，ABNF 比对、RFC 示例、生成测试和 Lean 对照也在这个提交上重跑过（`validation/results/`）。
 
 | # | 状态 | PR | 复核 |
 | --- | --- | --- | --- |
@@ -20,15 +20,24 @@
 | V3 | 已修 | #49 | 新决策点 `chunked_params`：strict 回 400，lenient 接受 |
 | V4 | 已修 | #51 | 新决策点 `ws_colon`：rlenient 接受 `Content-Length : 2` 并读出 2 字节 |
 | V5 | 已修 | #52 | `Allowed` 允许以 400 拒绝空 host（`empty_host_reject_allowed`，见证 `Host: :80`），非 GET/HEAD 允许 501，任何输入允许 413/414/431；Lean 对照里的 124 条 `Host: :80` 分歧因此落在 RFC 范围内 |
-| V6 | 未改 | — | 收紧等待分支需要可执行层先能提前拒绝，并证一个补全定理；原因见 `docs/traceability.md` 第 7 条 |
+| V6 | 部分修复（请求方向） | 本次 | `Allowed` 的等待分支在头部收齐后要求头部被最宽的请求 profile 接受（`HeadEnded`、`HeadValid`），`Wait.exec_wait_head` 证可执行层满足，`spec_sound` 照旧；两个请求方向的见证由 `Ambiguity.wait_cl_zz_not_allowed`、`wait_host_ws_not_allowed` 证为不允许等待。未收紧：头部内行未结束时的等待、头部之后永远完成不了的内容、响应方向的 `RAllowed`（见 `docs/traceability.md` 第 7 条） |
 | V7 | 已修 | #52 | `RAllowed` 增加接收者角色，下限 `rfloor`：UA 必须展开 obs-fold，代理必须去掉冒号前空白（`RRole.v`） |
 | V8 | 已修 | #50 | 101 只在请求提供 Upgrade 时进隧道，否则当作可忽略的 1xx（`spec_exchange` 的 `up` 参数）。单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道 |
 | V9 | 已修 | #50 | `rstream` 在响应之间丢弃 CRLF（`drop_crlf`） |
-| V10–V13 | 未处理 | — | |
+| V10 | 已修 | 本次 | 取「忽略空元素」的读法（RFC 9110 §5.6.1.2）：`cl_elems` 去掉空元素，`5,` 是只有一个值的列表；列表形式（有逗号或多行）仍由 `cl_duplicates` 决定，strict 拒绝、lenient 读出 5。`, ,` 仍无效 |
+| V11 | 已修 | 本次 | Connection 的值不保留 CTL（`Spec.conn_noctl`，`Req` 的新前提，可执行层回 400）；其他字段仍由 `ctl_fields` 决定。`Connection: close\x01` 在 lenient 下回 400 |
+| V12 | 已定（不改读法） | 本次 | 两种读法在走私相关的一点上一致：连接必须关闭，之后的字节都不会被当作请求。`te_in_http10` 是「解码后关闭」一读，不开它就拒绝，即另一读。`Spec.te_http10_closes` 证明任何 profile 接受 HTTP/1.0 带 TE 的请求时都关闭连接 |
+| V13 | 已修 | 本次 | CONNECT 的 host 必须非空（`target_ok` 用 `host_of`），`CONNECT :80` 回 400。Lean 对照里 21 条 CONNECT 空 host 的分歧按现在的规约应当一致（Lean 对照这次没有重跑） |
 
 S4 审计里的定义错误由 #53 修复：Via 写收到时的版本（`via_value`）；HEAD/304 的 Content-Length 无效或多于一个时不转发（`cl_fwd_ok`）；TE 按 coding 名比较；发送 Upgrade 时必须带 upgrade 连接选项。需求表同时纠正：RFC 9112 #24、#26、#97–#99、#116、#119、#121–#123 与 RFC 9110 #42、#52、#53、#79、#134 改回待做，RFC 9110 #6、#61 改为范围外。
 
 重跑结果：ABNF 71/71 一致，RFC 示例 72/72 通过，生成测试仍只有已知的 reason-phrase 去空白；Lean 对照只剩 V13（CONNECT 的 host 为空）和实现偏差（Lean 不绑定形式与方法）。
+
+#53 之后、第一轮缺陷全部处理之前的其他修复：#55 按本表复核并修正状态；#56 去掉 `docs/traceability.md` 列的六条有意近似（RFC 9112 §6.3/§7.2、RFC 9111 的限定形式、日期、must-understand），见该文件第 17 条；第二轮的字段解析器、S4 与缓存问题由 #60、#61 修复，状态写在下文第二轮各表里。
+
+V6、V10–V13 修复后重跑：回归语料 112/112（新增 `cl-trailing-comma-strict`、`cl-leading-comma`、`cl-only-commas`、`cl-comma-mismatch`、`conn-ctl`、`other-ctl`、`connect-empty-host`），ABNF 71/71，RFC 示例 72/72，生成测试（种子 1–4）只剩 reason-phrase 去空白。生成器不再产生空 host 的 CONNECT（V13 的有意收窄）。
+
+仍未处理的第一轮条目：V8 的残留（单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道；`spec_exchange` 已修）、V6 的响应方向，以及 `docs/traceability.md` 第 8、11 条的拒绝分支（任意 4xx/5xx）。
 
 ## 待处理的规约缺陷（S1–S3）
 

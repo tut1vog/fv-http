@@ -13,12 +13,12 @@
 - H2/H3 → H1 的翻译（T），代理重新序列化给后端。
 - 这三层上的决策点，以及它们在现有 profile schema 里的位置。
 
-不做（本设计稿只标出接口）：
+不做（本设计稿只标出接口）。下面是写这份设计稿时的范围；其中划掉的几项在 §14、§15 的语义补全里已经做了，删除线后注明位置：
 
-- HPACK/QPACK 的解码正确性证明（F 层）。见 §5：**无走私定理不需要 HPACK/QPACK 的任何性质**，它们只作为参数出现。
-- 响应方向、服务器推送、CONNECT 隧道、扩展 CONNECT（RFC 8441）。响应方向按 `profile-design.md` 留在 M5。
-- QUIC 传输层。H3 的 W 层以「一条 QUIC 双向流上的有序字节流 + 一个干净/异常结束标记」为输入，QUIC 的可靠性和加密是可信基。
-- 优先级、流控、SETTINGS 协商过程。只有 SETTINGS 里影响合法性判定的几项（`MAX_FRAME_SIZE`、`MAX_FIELD_SECTION_SIZE`、`QPACK_BLOCKED_STREAMS`）作为 profile 参数出现。
+- ~~HPACK/QPACK 的解码正确性证明（F 层）~~：已完成，`theories/Hpack.v`（§13 末）、`theories/Qpack.v`（§15 H3-S7）。见 §5：**无走私定理不需要 HPACK/QPACK 的任何性质**，它们在走私查询里仍只作为参数出现。
+- ~~响应方向、服务器推送、CONNECT 隧道~~：已完成，响应方向与 CONNECT 在 `theories/H2Resp.v`（§14 H2-S5）、`theories/H3Msg.v`（§15 H3-S3），服务器推送在 `theories/H2Push.v`（H2-S6）、`theories/H3Push.v`（H3-S6）。**仍然不做**：扩展 CONNECT（RFC 8441 / RFC 9220，WebSocket over H2/H3），见 `docs/modeling-gaps.md` 第 16 条。
+- QUIC 传输层。H3 的 W 层以「一条 QUIC 双向流上的有序字节流 + 一个干净/异常结束标记」为输入，QUIC 的可靠性和加密是可信基。这一条不变。
+- ~~流控、SETTINGS 协商过程~~：已完成，`theories/H2Flow.v`（H2-S3）、`theories/H2Settings.v`（H2-S4）、`theories/H3Settings.v`（H3-S4）。优先级（RFC 9218）仍不在范围内。
 
 ## 2. 分层与 Rocq 中的形状
 
@@ -296,7 +296,7 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 3. ~~H2 的 M 层：malformed 判定，决策点按 §8 落地~~，已完成：`theories/H2Msg.v`，见 §13。
 4. ~~T 层：`serialize`、`TransAgree` 与候选见证~~，已完成：`theories/H2Trans.v` 与 `theories/H2Stream.v`，见 §13。候选见证 1 构造不出来，候选见证 2 成立。
 5. ~~H3 的 W、M 层，以及 §6.1、§6.4 的两条跨版本不对称结论~~，已完成：`theories/H3Wire.v`，见 §13。
-6. ~~HPACK 解码器正确性（F 层）~~，已完成：`theories/Hpack.v` 与生成文件 `theories/HpackTables.v`，见 §13 末。QPACK 待做。
+6. ~~HPACK 解码器正确性（F 层）~~，已完成：`theories/Hpack.v` 与生成文件 `theories/HpackTables.v`，见 §13 末。~~QPACK 待做~~，已完成：`theories/Qpack.v`，见 §15 H3-S7。
 7. ~~局部性引理在新影响面标注下的重新陈述与证明~~，已完成：`theories/Locality.v`，见 §13 末。
 
 ---
