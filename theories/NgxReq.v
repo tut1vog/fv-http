@@ -699,8 +699,8 @@ Qed.
 
 Lemma cl_elems_digits u : u <> [] -> NgxReqLine.all NgxReqLine.is_digit u -> cl_elems [trim u] = [u].
 Proof.
-  intros Hn H. rewrite (trim_digits u H). unfold cl_elems. cbn [flat_map]. rewrite (split_digits u Hn H).
-  cbn. rewrite (trim_digits u H). reflexivity.
+  intros Hn H. rewrite (trim_digits u H). unfold cl_elems, cl_pieces. cbn [flat_map]. rewrite (split_digits u Hn H).
+  cbn [app map]. rewrite (trim_digits u H). destruct u; [congruence|reflexivity].
 Qed.
 
 (** ** Framing agreement *)
@@ -731,7 +731,7 @@ Proof.
   intros (Hu & Hcw & Hcr & Hnu & Hw & Hlt & Hcc & Hct) H HR. unfold ngx_req in H.
   destruct (ngx_reqline x) as [[[m0 t0] v0] x1| |] eqn:Erl; try discriminate.
   apply ngx_reqline_refines in Erl.
-  inversion HR as [x0 mq tq maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh Hb0 Hcl]; subst.
+  inversion HR as [x0 mq tq maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh _ Hb0 Hcl]; subst.
   destruct (ngx_rl_agree p x m0 t0 v0 x1 mq tq _ fsq x1q Erl Hhead) as (-> & -> & Hv1 & HF).
   destruct (match rl_host m0 t0 with Some h => negb (validate_host h) | None => false end); [discriminate|].
   rewrite Hv1 in H. cbn [Nat.eqb] in H.
@@ -800,7 +800,7 @@ Proof.
   destruct c; [reflexivity|exfalso].
   pose proof (spec_accept lenient w _ _ _ E) as Hl.
   destruct (req_unique p lenient _ _ _ _ _ _ _ H Hl) as [(_ & _ & Hv & Hf & _) _].
-  inversion H as [x0 m t maj minor fs x1 body tr x' forced close _ _ _ _ _ Hcl]; subst.
+  inversion H as [x0 m t maj minor fs x1 body tr x' forced close _ _ _ _ _ _ Hcl]; subst.
   destruct (Hcl eq_refl) as [_ Hper]. cbn [req_version req_fields] in Hv, Hf.
   rewrite (Client.persistent_sim minor fs (req_fields rl) Hf) in Hper. rewrite <- Hv in Hp.
   change (snd (maj, minor)) with minor in Hp. rewrite Hper in Hp. discriminate.
