@@ -6,7 +6,7 @@ curl 是客户端，方向和 nginx、HAProxy、Tomcat 的 profile 相反：那�
 
 1. **函数模型**：`CurlCore.v`、`CurlResp.v` 按 curl 8.24.0 的源码逐段写出 `curl_resp`：状态行（`http_rw_hd`、`http_statusline`，含 `checkhttpprefix` 回退）、行收集与折行（`http_parse_headers`、`Curl_http_to_fold`）、`Curl_verify_header`、Content-Length / Transfer-Encoding / Connection 的处理（`http_header_c`、`http_header_t`、`Curl_build_unencoding_stack`）、chunked 解码器（`httpchunk_readwrite` 的状态机，逐字节）、1xx 循环和 `Curl_http_done` 的截断处理。
 2. **偏差定理**：`CurlRespDev.v` 把下面每一条偏差、限制和说明写成关于模型的定理，带着表里的见证。大部分是「curl 接受，**每一个** response profile 都拒绝」（对 `RProfile` 全称量化），少数是「curl 与某个 profile 都接受但读法不同」。没有 `admit`。
-3. **一致性定理**：`CurlRespAgree.v` 的 `curl_sl_agree`（状态行）和 `CurlChunkAgree.v` 的 `curl_chunked_agree`（chunked 内容）：curl 与 RFC 收方**都接受**同一段字节时，读出的状态码、版本、chunked 数据相同，并在同一个字节停下。
+3. **一致性定理**：`CurlRespAgree.v` 的 `curl_sl_agree`（状态行）、`CurlChunkAgree.v` 的 `curl_chunked_agree`（chunked 内容），以及 `CurlRespFull.v` 的 `curl_resp_agree`（整个响应）和 `curl_exchange_agree`（含 1xx 的整次交换）：curl 与 RFC 收方**都接受**同一段字节时，读出的状态码、内容相同，并在同一个字节停下。见「整个响应的一致定理」。
 4. **对接 C 代码**：`vst/verif_strnum.v` 用 VST 证明 curl 的 C 函数 `str_num_base`（原样拷出）计算的正是模型里的 `CurlCore.str_num_base`。Content-Length 和 chunk-size 都经它读数，C7 和 chunk-size 上限 2^63 − 1 都落在它上面。见「与 C 代码的对接（VST）」。
 
 模型的其余部分是照着源码写的，不是从 C 推出来的。这些部分与 C 之间的联系是：每条见证都在按 tag 编出的 `curl` 上跑过且结果与模型一致；`diff/curl.py` 的 1631 段响应、3262 次运行里，curl 与 `rstream curl_rprofile` 的每一处差异都归到了下面某一行。
@@ -17,7 +17,9 @@ curl 是客户端，方向和 nginx、HAProxy、Tomcat 的 profile 相反：那�
 - 状态行和 chunked 内容上，两边都接受时一定读法相同：C1、C2、C4、C10 这些偏差不可能和 RFC 收方在边界上冲突；
 - 实测上没有未归因的差异。
 
-还不能说的是：整个响应（字段节、Content-Length 与 Transfer-Encoding 的值、1xx 循环）上 curl 没有别的偏差。这一部分的证据仍然是差分测试。
+- 整个响应上，除了定理前提排除的 C5、C7、C9、C13 和 obs-fold，两边都接受时读法相同（`curl_resp_agree`、`curl_exchange_agree`）。
+
+还不能说的是：连接是否复用（C3）和同一次读里多出的字节（N1、G9）也一致；这两件事不在 `Resp` 的结论里。
 
 | 项 | 内容 |
 | --- | --- |
@@ -245,9 +247,43 @@ python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1
 
 没有覆盖的：调用方（`curlx_str_numblanks` 跳过空白、`http_header_c` 怎样处理返回码、chunk 解码器的 17 位上限）仍然只在模型里；`base = 8` 的路径 curl 读响应时不用，没有证。
 
-## 下一步
+## 整个响应的一致定理（`theories/CurlRespFull.v`）
+
+```coq
+Corollary curl_resp_agree rp eof m x codes ver code ls b tr r cl trunc resp r' c' :
+  unfold_obs_fold (rp_base rp) PFields = false -> consume_ws_lines (rp_base rp) = false ->
+  ws_colon (rp_base rp) = false ->
+  bare_cr_chunk (rp_base rp) = false -> bare_lf (rp_base rp) PTrailer = false ->
+  bare_cr_trailer (rp_base rp) = false ->
+  bytes_eqb m s_CONNECT = false -> (N.of_nat (length x) <= OFF_T_MAX)%N ->
+  curl_resp eof m x = CAccept codes ver code ls b tr r cl trunc ->
+  Resp rp eof m x resp r' c' -> 200 <= rsp_status resp ->
+  te_chunked_last (field_values s_transfer_encoding (rsp_fields resp)) ->
+  codes = [] /\ trunc = false /\ rsp_status resp = code /\ rsp_body resp = b /\ r' = r.
+```
+
+curl 接受一段字节，任何满足前提的 response profile 从同一段字节读出一个 2xx 及以上的响应时，两边的状态码、内容和停止位置都相同；curl 没有看到中间响应，字段节也没有被截断（C12 不会出现）。`curl_exchange_agree` 把它推广到 `Exchange`：前面有 1xx 中间响应时，curl 报告的中间状态码列表就是 RFC 读出的那些，最终响应同上。
+
+前提与偏差的对应：
+
+| 前提 | 排除的偏差 |
+| --- | --- |
+| `te_chunked_last`：Transfer-Encoding 里出现 chunked 时，最后一个元素是 chunked | C13（`te_chunked_last_c13`：C13 的见证正好违反它；`te_chunked_last_examples` 检查了常见写法） |
+| 输入短于 2^63 字节 | C7（Content-Length 溢出时 curl 忽略这一行） |
+| `ws_colon = false` | C5 |
+| `unfold_obs_fold`、`consume_ws_lines` 为 false | curl 把空白开头的行折进上一行；选了这两项的 profile 另有读法 |
+| chunk 相关的三个 profile 选项为 false | 与 `curl_cchunked_agree` 相同 |
+| 不是 CONNECT；最终状态码 ≥ 200；`curl_exchange_agree` 里没有 101 | C9 与隧道 |
+
+证明的几步：
+
+- `clines_fields`：RFC 的字段节（`XFields`）上，curl 的行收集 `clines` 要么因为 `Curl_verify_header` 拒绝而失败，要么结束在同一个字节，交出的每一行就是对应字段的 `name ":" value`（可能带一个 CR）。
+- `te_line`、`te_value`：一行 Transfer-Encoding 被 `te_loop` 接受时，curl 加上 chunked 解码器当且仅当这一行的某个列表元素的 coding 名是 chunked；接受的行里没有引号，所以 curl 按逗号切和 RFC 的 `split_list` 一致。
+- `cl_line`、`cl_value`：一行 Content-Length 被 `cl_loop` 接受、RFC 的元素都是同一个数 n 且 n 不溢出时，curl 记下的长度就是 n；空元素（RFC 自 V10 起忽略）会让 curl 失败，所以不影响结论。
+- `interp_main`、`interp_bodyless`：逐行累积，得到 curl 的分帧状态与 RFC 的 `field_values` 的对应。
+
+
 
 - C10 和 C12 像是 curl 的缺陷而不是有意的宽松：C10 把 `HTTP/2.0 404` 报告成 200，C12 把截断的响应报告成成功。要不要向 curl 报告，由仓库主人决定；本仓库没有对外提交任何东西。
-- 一致性定理还没有覆盖字段节、Content-Length 与 Transfer-Encoding 的值和 1xx 循环；补上它们就得到整个响应的 `curl_resp_agree`（条件是 profile 不选 `ws_colon`、Transfer-Encoding 里 chunked 之后没有 identity、输入短于 2^63 字节，三个条件分别由 C5、C13、C7 的见证说明是必要的）。
 - `str_num_base` 已经用 VST 对上了 C 代码。下一个合适的叶子函数是 `Curl_verify_header`（逐行的 CR、NUL、冒号检查），再往上是 `http_header_c` 等调用方。
 - G4、G7 对 nginx、HAProxy 的响应 profile 也有用，适合在 schema 里一起补。

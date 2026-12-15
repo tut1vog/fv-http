@@ -985,7 +985,7 @@ echo "ok: $n forwarding/connection theorems closed under the global context"
 # (docs/modeling-gaps.md, items 9 and 10; docs/forwarding-models.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckImpl.v" <<'V'
-From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri.
+From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri CurlRespFull.
 Print Assumptions PingoraFwd.hexU_hx_ok.
 Print Assumptions PingoraFwd.pg_fwd_is_qser.
 Print Assumptions PingoraFwd.pair_pg_ngx.
@@ -1028,6 +1028,19 @@ Print Assumptions NgxUri.ngx_norm_examples.
 Print Assumptions NgxUri.ngx_uri_dot_segments.
 Print Assumptions NgxUri.ngx_uri_encoded_slash.
 Print Assumptions NgxUri.ngx_uri_rewrite_decodes.
+Print Assumptions CurlRespFull.clines_fields.
+Print Assumptions CurlRespFull.te_value.
+Print Assumptions CurlRespFull.te_line.
+Print Assumptions CurlRespFull.cl_value.
+Print Assumptions CurlRespFull.cl_line.
+Print Assumptions CurlRespFull.interp_bodyless.
+Print Assumptions CurlRespFull.interp_main.
+Print Assumptions CurlRespFull.curl_go_final.
+Print Assumptions CurlRespFull.curl_resp_agree.
+Print Assumptions CurlRespFull.curl_go_interim.
+Print Assumptions CurlRespFull.curl_exchange_agree.
+Print Assumptions CurlRespFull.te_chunked_last_c13.
+Print Assumptions CurlRespFull.te_chunked_last_examples.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckImpl.v" 2>&1)
 rm -rf "$tmp"

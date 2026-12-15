@@ -12,10 +12,8 @@
     ([verify_line], [clines_pend_ok]); and about how its folding relates
     to the RFC's trimming.  The chunked body is in [CurlChunkAgree].
 
-    Not proved: the agreement of the whole response (field section,
-    Content-Length and Transfer-Encoding values, the 1xx loop).  There the
-    evidence is the differential testing of [diff/curl.py], where every
-    difference is one of the deviations of [docs/curl-profile.md]. *)
+    The agreement of the whole response (field section, Content-Length
+    and Transfer-Encoding values, the 1xx loop) is [CurlRespFull]. *)
 
 From Stdlib Require Import List Bool Arith Lia NArith.
 From FvHttp Require Import Bytes Abnf Grammar Spec Exec Facts Mono Response CurlCore CurlResp.

@@ -85,3 +85,7 @@ Pingora 接受一个最终响应、请求不是 CONNECT、任意 response profil
 - 反例：`ngx_uri_dot_segments`（nginx 按 `/admin` 路由，上游收到 `/static/../admin`）、`ngx_uri_encoded_slash`（`%2F` 对 nginx 是分隔符，对 RFC 3986 不是）、`ngx_uri_rewrite_decodes`（带 URI 部分时 `%2e%2e` 被当作真正的 `..` 去掉）。
 
 这些差异不是请求分帧上的分歧，配对定理照样成立；它们说明的是「nginx 的访问控制规则看到的路径」与「上游解析的路径」可以不同，这属于路由层面，需要上游也做同样的规范化才能对齐。
+
+## 六、curl 整个响应的一致定理
+
+见 `docs/curl-profile.md`「整个响应的一致定理」（`theories/CurlRespFull.v`）。
