@@ -1037,7 +1037,7 @@ echo "ok: 6 nginx bridge theorems closed under the global context"
 # move when these grow.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckFwd.v" <<'V'
-From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev ConnState Expect Tunnel Reads Connect.
+From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev ConnState Expect Tunnel Reads Connect ExpectResp.
 Print Assumptions ReqFwd.qser_roundtrip.
 Print Assumptions ReqFwd.be_stream_prefix.
 Print Assumptions Pair.pair_ngx_hap.
@@ -1096,6 +1096,12 @@ Print Assumptions Connect.connect_optimistic_smuggle.
 Print Assumptions Connect.connect_accepted.
 Print Assumptions Connect.get_200_no_switch.
 Print Assumptions Connect.connect_cl_smuggle.
+Print Assumptions ExpectResp.resp_pair.
+Print Assumptions ExpectResp.final_pair.
+Print Assumptions ExpectResp.witness_ok.
+Print Assumptions ExpectResp.rfc_reads_witness.
+Print Assumptions ExpectResp.early_final_pairs.
+Print Assumptions ExpectResp.naive_100_poisons.
 Print Assumptions Reads.rd_stream_concat.
 Print Assumptions Reads.rd_split_invariant.
 Print Assumptions Reads.rd_drop_split_matters.
