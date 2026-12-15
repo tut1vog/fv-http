@@ -14,8 +14,10 @@ cat > "$tmp/Check.v" <<'V'
 From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
 From FvHttp Require Llhttp LlhttpHeaders LlhttpReq NodeReq.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
+From FvHttp Require CacheKey NgxCacheUse HapCacheUse.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
 From FvHttp Require DowngradeAgree.
+From FvHttp Require XReqLine.
 Print Assumptions spec_sound.
 Print Assumptions Spec.te_http10_closes.
 Print Assumptions wait_cl_zz_not_allowed.
@@ -53,6 +55,16 @@ Print Assumptions stream_comparable.
 Print Assumptions agree_all.
 Print Assumptions stream_wait_is_real.
 Print Assumptions xchunked_rfc_iff.
+Print Assumptions xchunkedl_off.
+Print Assumptions XReqLine.xreq_rfc_iff.
+Print Assumptions XReqLine.xrl_target_extra.
+Print Assumptions XReqLine.xrl_minor_digits.
+Print Assumptions XReqLine.xrl_asterisk_any.
+Print Assumptions XReqLine.xreq_http09.
+Print Assumptions XReqLine.xhead_skip_bare_cr.
+Print Assumptions Schema.reqline_dev_semantics.
+Print Assumptions Schema.node_reqline_dev_witnessed.
+Print Assumptions Schema.pingora_reqline_dev_witnessed.
 Print Assumptions ngx_refines.
 Print Assumptions ext_skip_needed.
 Print Assumptions trailer_skip_needed.
@@ -236,6 +248,33 @@ Print Assumptions HapCache.hap_store_sound.
 Print Assumptions HapCache.hap_cache_dev_delay.
 Print Assumptions HapCache.hap_cache_dev_last_maxage.
 Print Assumptions HapCache.hap_cache_lim_ws.
+Print Assumptions CacheKey.key_sound_origin.
+Print Assumptions CacheKey.key_sound_map.
+Print Assumptions CacheKey.ngx_default_key_sound.
+Print Assumptions CacheKey.ngx_key_target_uri.
+Print Assumptions CacheKey.ngx_key_dev_target_uri.
+Print Assumptions CacheKey.ngx_key_host_poison.
+Print Assumptions CacheKey.ngx_uri_key_poison.
+Print Assumptions CacheKey.hap_key_sound.
+Print Assumptions CacheKey.hap_key_target.
+Print Assumptions CacheKey.hap_key_abs_collide.
+Print Assumptions CacheKey.hap_key_dev_scheme.
+Print Assumptions CacheKey.hap_key_host_slash.
+Print Assumptions NgxCacheUse.sepjoin_inj.
+Print Assumptions NgxCacheUse.variant_bytes_inj.
+Print Assumptions NgxCacheUse.ngx_use_sound.
+Print Assumptions NgxCacheUse.ngx_vary_dev_tab.
+Print Assumptions NgxCacheUse.ngx_vary_dev_star.
+Print Assumptions NgxCacheUse.ngx_vary_dev_empty.
+Print Assumptions NgxCacheUse.ngx_use_dev_no_cache.
+Print Assumptions NgxCacheUse.ngx_use_dev_only_if_cached.
+Print Assumptions NgxCacheUse.ngx_reval_sound.
+Print Assumptions NgxCacheUse.ngx_reval_dev_long_etag.
+Print Assumptions HapCacheUse.hap_use_sound.
+Print Assumptions HapCacheUse.hap_vary_dev_ae.
+Print Assumptions HapCacheUse.hap_vary_ae_refused.
+Print Assumptions HapCacheUse.hap_store_pv_sound.
+Print Assumptions HapCacheUse.hap_use_dev_only_if_cached.
 Print Assumptions ngx_resp_dev_09_tab.
 Print Assumptions connect_body_agrees.
 Print Assumptions Req_connect_nobody.
@@ -904,12 +943,12 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 884 ]; then
+if [ "$n" -ne 921 ]; then
   echo "$log" >&2
-  echo "error: expected 884 assumption-free theorems, got $n" >&2
+  echo "error: expected 921 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 884 main theorems closed under the global context"
+echo "ok: 921 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
@@ -942,7 +981,7 @@ echo "ok: 4 nginx bridge theorems closed under the global context"
 # move when these grow.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckFwd.v" <<'V'
-From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev.
+From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev ConnState Expect Tunnel Reads.
 Print Assumptions ReqFwd.qser_roundtrip.
 Print Assumptions ReqFwd.be_stream_prefix.
 Print Assumptions Pair.pair_ngx_hap.
@@ -969,6 +1008,29 @@ Print Assumptions BodyDev.cl0_backend_smuggles.
 Print Assumptions BodyDev.cl0_backend_not_prefix.
 Print Assumptions BodyDev.zero_cl_hops_disagree.
 Print Assumptions BodyDev.cl0_xreq_leaves_prefix.
+Print Assumptions ConnState.cstream_const.
+Print Assumptions ConnState.cstream_comparable.
+Print Assumptions ConnState.be_cstream_prefix_on.
+Print Assumptions ConnState.pair_ngx_xspec_sched.
+Print Assumptions ConnState.position_decides_cl0.
+Print Assumptions ConnState.tstream_rfc_prefix.
+Print Assumptions ConnState.tstream_rfc.
+Print Assumptions ConnState.pause_desync.
+Print Assumptions ConnState.route_first_ok.
+Print Assumptions ConnState.first_request_routing.
+Print Assumptions Expect.be_stream_prefix_close.
+Print Assumptions Expect.faithful_eclose.
+Print Assumptions Expect.pair_ngx_eclose.
+Print Assumptions Expect.early_skip_smuggles.
+Print Assumptions Expect.spec_strict_prefix_none.
+Print Assumptions Expect.abort_then_close.
+Print Assumptions Expect.abort_then_reuse_desyncs.
+Print Assumptions Tunnel.tunnel_agree.
+Print Assumptions Tunnel.ws_smuggle.
+Print Assumptions Tunnel.ws_accepted.
+Print Assumptions Reads.rd_stream_concat.
+Print Assumptions Reads.rd_split_invariant.
+Print Assumptions Reads.rd_drop_split_matters.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckFwd.v" 2>&1)
 rm -rf "$tmp"

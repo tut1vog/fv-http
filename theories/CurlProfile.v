@@ -110,14 +110,15 @@ Definition curl_rprofile : RProfile := mkRProfile curl_profile true.
 
 (** Chunk lines (C:140-228): after the hex digits every byte up to LF is
     skipped, so the extension is never checked and the line may end in a
-    lone LF or hold a bare CR (C1).  [ext_skip] in the vocabulary skips only
-    up to the CR of CRLF, so curl is wider than [ext_skip] (gap G4).  The
+    lone LF or hold a bare CR (C1): [ext_to_lf].  After the data any run of
+    CR may come before the LF (C2): [data_crs].  Both are read by
+    [Deviation.XChunkedL] (gap G4, closed).  The
     size limit is 17 hex digits (CHUNK_MAXNUM_LEN, leading zeros count, L3)
     and a value up to 2^63 - 1. *)
-Definition curl_cdev : ChunkDev := mkChunkDev true false (Some 9223372036854775807).
+Definition curl_cdev : ChunkDev := mkChunkDev true false (Some 9223372036854775807) true true.
 
 (** Field lines: names are not checked beyond holding a colon, and a line
     with a bad name is kept, neither dropped ([ignore_bad_names]) nor
-    rejected (C6, gap G6); values end at LF with at most one CR before it.
-    None of the vocabulary's switches describes this, so [rfc_hdev]. *)
-Definition curl_hdev : HeaderDev := rfc_hdev.
+    rejected (C6, gap G6): [keep_bad_names].  Values end at LF with at most
+    one CR before it. *)
+Definition curl_hdev : HeaderDev := mkHeaderDev false false false true false false.

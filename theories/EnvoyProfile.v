@@ -129,12 +129,13 @@ Definition envoy_profile : Profile :=
     The chunk size is accumulated in a 64-bit size_t and overflow is a 400
     (BF READING_CHUNK_LENGTH, CHUNK_LENGTH_OVERFLOW); [size_limit] can only
     bound the value, so it is recorded as 2^64 - 1, see schema gap G2. *)
-Definition envoy_cdev : ChunkDev := mkChunkDev true false (Some 18446744073709551615).
+Definition envoy_cdev : ChunkDev := mkChunkDev true false (Some 18446744073709551615) false false.
 
 (** Field lines: names must be tokens (HP valid-token set; a bad name byte
     is a 400, never ignored), values end at CRLF or LF, and OWS (SP and
     HTAB, in fact any byte <= ' ') is trimmed from both ends (BF
-    CleanUpKeyValueWhitespace).  So [envoy_hdev = rfc_hdev]; the CR-stripping
-    that can merge lines (D3) is broader than [cr_run] and is a schema gap
-    (G6), not a value here. *)
-Definition envoy_hdev : HeaderDev := rfc_hdev.
+    CleanUpKeyValueWhitespace).  A lone CR inside a value is removed (D3):
+    [strip_lone_cr]; an obs-fold continuation keeps its leading SP/HTAB
+    (D4): [fold_keeps_ws].  Both are read by the [XF_xline] case of
+    [Deviation.XFields] (gap G5). *)
+Definition envoy_hdev : HeaderDev := mkHeaderDev false false false false true true.

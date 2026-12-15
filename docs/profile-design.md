@@ -181,7 +181,7 @@ Definition Ambiguous (x : bytes) := exists p q,
 
 ## nginx 头部行的精化（M3 第 5 步，第二部分）
 
-- **偏差词汇。** `Deviation.v` 给字段节一个偏差记录 `HeaderDev`（`ignore_bad_names`、`cr_run`、`trim_sp_only`；原来的 `value_ctl` 在 S1a 移进 RFC 选择 `ctl_fields`），`XFields dv p pos` 逐行读字段节。不选偏差、且 profile 不展开 obs-fold、不吞空白开头的行时，它就是 `Fields`：`xfields_rfc_iff`。
+- **偏差词汇。** `Deviation.v` 给字段节一个偏差记录 `HeaderDev`（`ignore_bad_names`、`cr_run`、`trim_sp_only`，后来加的 `keep_bad_names`、`strip_lone_cr`、`fold_keeps_ws`；原来的 `value_ctl` 在 S1a 移进 RFC 选择 `ctl_fields`），`XFields dv p pos` 逐行读字段节。不选偏差、且 profile 不展开 obs-fold、不吞空白开头的行时，它就是 `Fields`：`xfields_rfc_iff`。
 - **函数模型。** `theories/NgxHeaders.v` 把 `ngx_http_parse_header_line` 的 8 个状态和 `ngx_http_process_request_headers` 的循环逐字节转写，按默认配置（`underscores_in_headers off`、`ignore_invalid_headers on`，请求方向没有 IIS 分支）。指针换成它们界定的字节：名字和值倒序累积，值末尾的空格先计数，等确定是值中间的空格再并入。
 - **精化。** `ngx_headers_refines`：对允许字段节裸 LF 和 CTL、且不把 NUL 换成 SP 的任意 profile，nginx 读出的字段列表和剩余字节，恰好是 `XFields nginx_hdev` 给出的。
 - **两条偏差都被用到。** 最小见证：`a@b: 1`（名字不是 token，nginx 丢掉这一行，RFC profile 全部拒绝），`a:` HTAB `b`（nginx 的值是 HTAB `b`，任何 RFC profile 给出的值都是 `b`）。
@@ -304,6 +304,22 @@ RFC 9112 §9.3：HTTP/1.1 请求除非带 `close` 连接选项否则持久；HTT
   - `hap_cache_dev_delay`：HAProxy 只用 Age 字段算年龄，不计响应延迟，也不计由 Date 得出的表观年龄（§4.2.3）。请求在 100 发出、响应在 200 收到、`max-age=60`，按 RFC 到达时已过期，HAProxy 仍提供 60 秒。
   - `hap_cache_dev_last_maxage`：`max-age=10, max-age=1000` 取最后一个（§4.2.1，SHOULD 级别）。
 - **两边的差别。** 存储方面，HAProxy 在语法内与 RFC 完全一致。nginx 对 Authorization、请求的 no-store 和扩展指令处理不当，在多租户或带认证的场景下会把私有响应提供给别人。有效期方面，两者都低估了年龄：nginx 完全不看 Age，HAProxy 只看 Age。
+
+### 复用、Vary 与缓存键（`NgxCacheUse.v`、`HapCacheUse.v`、`CacheKey.v`）
+
+存储判定之外，两个实现何时把存下的响应拿出来用，也转写成了函数，并与 `Cache.reuse` 对照。哈希（nginx 的 MD5、HAProxy 的 SHA-1 与 XXH3）按其输入建模，即假定没有碰撞；`variant_bytes_inj` 证明 nginx 变体哈希的输入串能唯一还原出各个名字和值。
+
+- **nginx 的复用**（`ngx_use`）。只对 GET/HEAD；键串逐字节相等；Vary 各行以 `, ` 连接、转小写、按空格和逗号切出名字，每个名字取请求里同名各行用 `,` 连接的值（Accept-Charset/Encoding/Language 先按空格和逗号切词），变体相等才用；`valid_sec` 不早于现在就直接提供，不看请求的 Cache-Control。过期且开了 `proxy_cache_revalidate` 时，用存下的 Last-Modified（经 `ngx_http_time` 重新写出）和 ETag 发验证请求，二者只对 200/206 保留，ETag 超过 128 字节不保留。
+  - `ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供。前提：请求不带 Cache-Control，存下的响应没有 no-cache 且按 §4.2 仍新鲜，Host 与存储时相同，Vary 的切分与 RFC 的列表切分一致、不含 `*`，被提名的字段每个请求至多一行、非空，三个规范化的字段按 `, ` 分隔书写。
+  - 偏差：`ngx_vary_dev_tab`（`Vary: Accept-Encoding,<TAB>Cookie` 让 nginx 读到名字 `\tcookie`，没有请求字段叫这个，于是按 Cookie 变化的响应被提供给任何 Cookie，是缓存泄露/投毒的形状）；`ngx_vary_dev_star`（只有整行恰为 `*` 才不缓存，`Vary: Accept-Encoding, *` 照存照用，§4.1 要求 `*` 永不匹配）；`ngx_vary_dev_empty`（空字段与缺字段相配）；`ngx_use_dev_no_cache`（请求的 no-cache 不读；§5.2.1.4 写成客户端的偏好，模型选择验证）；`ngx_use_dev_only_if_cached`（未命中时转发而不是 504，§5.2.1.7 的 SHOULD）；`ngx_reval_dev_long_etag`（130 字节的 ETag 加 Last-Modified，验证请求只带 If-Modified-Since，违反 §4.3.1「MUST send the relevant entity tags」）。
+  - `ngx_reval_sound`：ETag 不超过 128 字节时，If-None-Match 恰是 `CacheMore.validation_fields` 发的那个，If-Modified-Since 读回来就是存下的 Last-Modified。
+- **HAProxy 的复用**（`hap_use`）。只对 HTTP/1.1 的 GET/HEAD；带 Authorization、有以 max-age/no-cache/max-stale/min-fresh 开头的 Cache-Control 元素、或没有 Cache-Control 时 `Pragma: no-cache`，都不查缓存。键相等、未过期；有 Vary 签名时先算出完整的二级键（任何一个规范化出错就当未命中），Referer、Origin 要相等，Accept-Encoding 要求请求接受响应的每一种编码。HAProxy 从不向源站发验证请求，过期就是未命中。
+  - `hap_use_sound`：HAProxy 提供的，`Cache.reuse` 也提供。前提：请求的 Cache-Control 在指令语法内（`tight`），存下的响应没有 no-cache 且仍新鲜，两个请求都是 origin-form、来自同一种 scheme 的连接，响应按 Accept-Encoding 变化时两个请求的 Accept-Encoding 相同。
+  - `hap_vary_dev_ae`：最后这个前提不能去：为 `br, gzip` 存下的 gzip 响应提供给只发 `gzip` 的请求。§4.1 只允许空白、合并和语义等价的规范化；客户端确实能解这个编码，所以改变的是哪些请求共用一份响应，不是客户端能不能读。`hap_vary_ae_refused`：`gzip;q=0` 的请求拿不到它。
+  - `hap_store_pv_sound`：打开 `process-vary` 后存下的，`may_store` 同样允许（Vary 不参与 §3 的存储判定）。`hap_use_dev_only_if_cached` 与 nginx 相同。
+- **缓存键与源站的读法**（`CacheKey.v`）。`KeySound key view ok`：两个可接受的请求键相同，转发给源站的目标与 Host 就相同；于是任何源站（含任何规范化，`key_sound_map`）对二者的回答相同（`key_sound_origin`）。反方向（一个资源两个键）只多一次未命中。
+  - nginx 默认键 `$scheme$proxy_host$request_uri` 配 `proxy_pass` 不带 URI、默认 `Host: $proxy_host`：`ngx_default_key_sound`。键里没有客户端的 Host，因为 Host 也被改写才成立：`ngx_key_dev_target_uri`（两个虚拟主机共用一份缓存，违反 §4「目标 URI 相同」，但源站读到的一样），`ngx_key_host_poison`（常见的 `proxy_set_header Host $host` 配默认键，源站读到两个 Host），`ngx_uri_key_poison`（用解码后的 `$uri` 做键而转发原始目标，`/a%2Fb` 与 `/a/b` 同键）。
+  - HAProxy 的键：origin-form 为 `https://` + 第一个 Host + URI，带 authority 时就是 URI；URI 与 Host 原样转发。`hap_key_sound`：origin-form 且 Host 不含 `/` 时成立。`hap_key_abs_collide`：absolute-form 与 origin-form 同键而源站读到两个目标；`hap_key_dev_scheme`：http 与 https 连接上的请求同键（源站把 http 重定向到 https 时，这个 301 会被提供给 https 客户端）；`hap_key_host_slash` 说明 Host 不含 `/` 这个前提的来由（没有核对 HAProxy 是否拒绝这种 Host）。
 
 ## Apache Tomcat 11.0.30 的 profile（没有证明）
 

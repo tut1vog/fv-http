@@ -119,9 +119,9 @@ D1、D7 在 nginx、Tomcat 上也有同名偏差；D13–D15 与 nginx 的连接
 
 | # | 内容 |
 | --- | --- |
-| G1 | 请求行前的单独 CR（D1）：`skip_leading_empty` 只管空行 |
+| G1 | 请求行前的单独 CR（D1）：`skip_leading_empty` 只管空行。**已补**：`Schema.node_lead_dev = [SkipBareCr]`，语义是 `XReqLine.XL_cr`，见证 `node_dev_lead_cr`（`Schema.node_reqline_dev_witnessed`） |
 | G2 | HTTP/0.9 行后接字段节（D7）、RTSP/ICE 协议名（D3）、HTTP/2.0（D2）：规范的请求行只有 `HTTP/1.x` |
-| G3 | 方法白名单：规范接受任何 token 方法，没有「只认这些方法」的决策点 |
+| G3 | 方法白名单：规范接受任何 token 方法，没有「只认这些方法」的决策点。**已补成限制**：`Schema.v` 的 `LMethodAllow`，列在 `node_limits` |
 | G4 | 升级提前退出（D12、D18）：内容分帧依赖 Upgrade/Connection 标志，规范里升级不影响分帧 |
 | G5 | 连接保持（D13–D15）：规范把 `persistent` 写死为 RFC 9112 §9.3，没有「HTTP/1.0 只看 keep-alive」的选择 |
 | G6 | 读边界（D16）：`Req`/`stream` 的输入是字节串，不是一列读；`node_feed` 是本仓库第一个以读为单位的模型，还没有对应的规范侧关系 |

@@ -25,7 +25,7 @@ curl 是客户端，方向和 nginx、HAProxy、Tomcat 的 profile 相反：那�
 | --- | --- |
 | 版本 | curl 8.24.0（tag `curl-8_24_0`，commit e84766b6，2026-12-09），cmake 默认配置去掉 TLS、HTTP/2、IDN、PSL |
 | 测的对象 | `curl` 命令行，`--http1.1`，其余选项取默认（不带 `--http0.9`、`--tr-encoding`、`--compressed`、`--raw`）。命令行和 libcurl 走同一套解析代码，结论对用默认选项的 libcurl 应用同样成立 |
-| Profile | `theories/CurlProfile.v`：`curl_profile`（RFC 选择）、`curl_rprofile`（加上状态行的宽松读法）、`curl_cdev`、`curl_hdev` |
+| Profile | `theories/CurlProfile.v`：`curl_profile`（RFC 选择）、`curl_rprofile`（加上状态行的宽松读法）、`curl_cdev`、`curl_hdev`；限制取值在 `Schema.curl_limits` |
 | 模型与定理 | `theories/CurlCore.v`、`CurlResp.v`（模型），`CurlRespDev.v`（偏差、限制、说明），`CurlRespAgree.v`、`CurlChunkAgree.v`（一致性） |
 | 实测 | `diff/curl.py`，规范侧 `garden/fvh_resp.ml`，结果 `diff/results/curl/report.md` |
 
@@ -61,7 +61,7 @@ curl 是客户端，方向和 nginx、HAProxy、Tomcat 的 profile 相反：那�
 | `lenient_status_line` | `true` | H:4142–4228 版本和状态码之间允许一个 HTAB；状态码后面可以直接是行尾 | ✓；其余见 L1、C4 |
 | `lenient_request_line`、`userinfo_ok`、`comp_params` | `false` | 只在请求方向有意义 | |
 
-偏差词汇上：`curl_cdev` 选 `ext_skip`（扩展部分不检查）、不选 `trailer_skip`（trailer 行要过和字段行一样的检查），`size_limit` 记为 2^63 − 1（C:142 至多 17 位十六进制数字，值放进 `curl_off_t`）。`curl_hdev = rfc_hdev`：curl 的行为（名字不合法也保留）不在现有的三个开关里，见 G6。
+偏差词汇上：`curl_cdev` 选 `ext_skip`（扩展部分不检查）、不选 `trailer_skip`（trailer 行要过和字段行一样的检查），`size_limit` 记为 2^63 − 1（C:142 至多 17 位十六进制数字，值放进 `curl_off_t`）。`curl_cdev` 还开了 `ext_to_lf`（chunk 行读到 LF，C1）和 `data_crs`（数据后任意多个 CR，C2），由 `XChunkedL` 读。`curl_hdev` 只开 `keep_bad_names`（名字不合法也保留，C6），见 G6。
 
 ## 偏差：curl 读法与任何 RFC profile 都不同
 
@@ -213,9 +213,9 @@ python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1
 | G1 | `lenient_status_line` 是一个布尔。curl 只接受恰好一个 SP/HTAB，不接受前导空白和作为空白的裸 CR，却又不检查状态码之后的字节 | 取 `true`，多出来的部分记为限制 L1，少检查的部分记为偏差 C4 | 把状态行的 RFC 取值改成「分隔空白的字节类 × 个数 × 是否允许首尾空白」，与 Tomcat 的 G1（请求行）同一个扩展 |
 | G2 | trailer 里以空白开头的行：字段节有两行以上字段时被接受为独立的一行，否则失败。行为取决于字段节的行数，不是 trailer 自己的选择 | 取「拒绝」，另一种情况在分诊里单列 | 不值得进 schema；更像 curl 的缺陷 |
 | G3 | 状态行后第一行以空白开头：有冒号就保留，没有就失败。`consume_ws_lines` 只有「拒绝」和「丢弃」两种取值 | 取 `true`（边界与丢弃相同），没有冒号的情况记为限制 L4 | 同 G5 的「限制」层 |
-| G4 | `ChunkDev.ext_skip` 只跳到 CRLF 的 CR；curl 跳到 LF，裸 CR 和裸 LF 都在其中（C1），数据之后的 CR 串（C2）也没有词汇 | 取 `ext_skip = true`，C1、C2 只在本文登记 | 把 `ext_skip` 参数化成「跳到哪个字节」，再加一个「数据之后的行结束模式」 |
-| G5 | 没有「限制」层（拒绝 RFC 允许的输入），与 Tomcat 的 G3 相同 | 写进限制表 | **已部分补上（#78）**：`theories/Schema.v` 加了限制层（`Limit`、`LimSite`、`limit_only_rejects`、`limit_keeps_agreement`、`lstream_prefix`），响应方向也有条目（`LStatusRange`、`LNoContentLength`）；还没有 curl 的取值（`docs/modeling-gaps.md` 第 14 条） |
-| G6 | `HeaderDev` 对不合法的名字只有「拒绝」和「丢弃」（`ignore_bad_names`）；curl 是「保留」 | `curl_hdev = rfc_hdev`，C6 只在本文登记 | 加 `keep_bad_names`；只影响内容 |
+| G4 | `ChunkDev.ext_skip` 只跳到 CRLF 的 CR；curl 跳到 LF，裸 CR 和裸 LF 都在其中（C1），数据之后的 CR 串（C2）也没有词汇 | 取 `ext_skip = true`，C1、C2 只在本文登记 | **已补**：`ChunkDev` 加了 `ext_to_lf`、`data_crs`，由 `Deviation.XChunkedL` 读（都关时等于 `XChunked`，`xchunkedl_off`），`curl_cdev` 两个都开 |
+| G5 | 没有「限制」层（拒绝 RFC 允许的输入），与 Tomcat 的 G3 相同 | 写进限制表 | **已部分补上（#78）**：`theories/Schema.v` 加了限制层（`Limit`、`LimSite`、`limit_only_rejects`、`limit_keeps_agreement`、`lstream_prefix`），响应方向也有条目（`LStatusRange`、`LNoContentLength`）；curl 的取值也已列出：`Schema.curl_limits`（L1 记为 `LStatusVersion`、`LStatusLineWs`、`LStatusRange`，L2 `LTeNotChunked`，L3 `LChunkSizeDigits`，L4 `LWsLineNoColon`） |
+| G6 | `HeaderDev` 对不合法的名字只有「拒绝」和「丢弃」（`ignore_bad_names`）；curl 是「保留」 | `curl_hdev = rfc_hdev`，C6 只在本文登记 | **已补**：`HeaderDev.keep_bad_names`，`curl_hdev` 打开它；只影响内容 |
 | G7 | 交换层的三个选择不在 `RProfile` 里：未要求的 101 当最终响应（C9），无法解析的 `HTTP/` 行当 200（C10），字段节中途关闭当完整（C12）。`Exchange`、`interim_up` 和 `RAllowed` 对它们只有一种读法 | 只在本文登记 | 给 `RProfile` 加交换层的决策点：意外 101 的处理、不完整响应的处理 |
 | G8 | 请求方向的 `ser_ok`/`client_ok` 只覆盖用 Content-Length 定界的 HTTP/1.1 请求，curl 的 HTTP/1.0 请求和 chunked 上传判不了 | 只用 `spec strict` 检查它们 | 让 `ser` 支持 chunked 与 HTTP/1.0 |
 | G9 | 「多余字节」的处理取决于 TCP 怎样分段：chunked 之后同一次读到的字节被丢弃（N1），之后才到的字节会留在连接上；规范的 `rstream` 没有「读」的粒度 | 实测只覆盖同一次写出的情况 | 在流模型里加上读边界，或把「空闲连接上有数据就不复用」作为连接层的一条规则 |
