@@ -15,6 +15,7 @@ From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviatio
 From FvHttp Require Llhttp LlhttpHeaders LlhttpReq NodeReq.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
+From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -874,16 +875,46 @@ Print Assumptions PingoraResp.pg_resp_dev_101.
 Print Assumptions PingoraResp.pg_resp_dev_connect.
 Print Assumptions PingoraResp.pg_resp_dev_lead_crlf.
 Print Assumptions PingoraResp.pg_resp_dev_conn.
+Print Assumptions PingoraFwd.hexU_hx_ok.
+Print Assumptions PingoraFwd.pg_fwd_is_qser.
+Print Assumptions PingoraFwd.pair_pg_ngx.
+Print Assumptions PingoraFwd.pair_pg_hap.
+Print Assumptions PingoraFwd.pair_pg_rfc.
+Print Assumptions PingoraFwd.faithful_pg.
+Print Assumptions PingoraFwd.pair_pg_pg.
+Print Assumptions PingoraFwd.pair_ngx_pg.
+Print Assumptions PingoraFwd.pair_hap_pg.
+Print Assumptions PingoraFwd.faithful_node.
+Print Assumptions PingoraFwd.pair_pg_node.
+Print Assumptions PingoraFwd.pair_ngx_node.
+Print Assumptions PingoraFwd.pair_hap_node.
+Print Assumptions PingoraFwd.pg_out_examples.
+Print Assumptions PingoraFwd.e2e_pg_to_ngx_hap.
+Print Assumptions PingoraFwd.pg_cl_list_uncovered.
+Print Assumptions PingoraFwd.pg_conn_cl_rechunked.
+Print Assumptions HapFwdPos.hap_place_values.
+Print Assumptions HapFwdPos.hap_fwd_pos_is_qser.
+Print Assumptions HapFwdPos.hap_pos_same_values.
+Print Assumptions HapFwdPos.pair_hapx_ngx.
+Print Assumptions HapFwdPos.pair_hapx_hap.
+Print Assumptions HapFwdPos.pair_hapx_rfc.
+Print Assumptions HapFwdPos.pair_hapx_pg.
+Print Assumptions HapFwdPos.pair_hapx_node.
+Print Assumptions HapFwdPos.hap_place_mid.
+Print Assumptions PingoraRespAgree.pg_resp_agree.
+Print Assumptions PingoraRespAgree.pg_resp_te_comma_inconsistent.
+Print Assumptions PingoraRespAgree.pg_resp_te_param_inconsistent.
+Print Assumptions PingoraRespAgree.te_consistent_examples.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 859 ]; then
+if [ "$n" -ne 889 ]; then
   echo "$log" >&2
-  echo "error: expected 859 assumption-free theorems, got $n" >&2
+  echo "error: expected 889 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 859 main theorems closed under the global context"
+echo "ok: 889 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
