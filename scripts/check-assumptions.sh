@@ -979,16 +979,28 @@ Print Assumptions NgxTomcat.tc_d2_witness.
 Print Assumptions NgxTomcat.tomcat_reads_ngx_as_rfc.
 Print Assumptions NgxTomcat.pair_tomcat_ngx.
 Print Assumptions NgxTomcat.tomcat_app_cl_mismatch.
+Print Assumptions NgxTomcat.only_rx_relaxed.
+Print Assumptions NgxTomcat.xrl_write.
+Print Assumptions NgxTomcat.qser_ok_dev_twin.
+Print Assumptions NgxTomcat.pline_crlf.
+Print Assumptions NgxTomcat.xreq_write_vis.
+Print Assumptions NgxTomcat.tc_faithful_vis.
+Print Assumptions NgxTomcat.ngx_front_vis_ok.
+Print Assumptions NgxTomcat.ngx_front_set_vis.
+Print Assumptions NgxTomcat.pair_ngx_tomcat_vis.
+Print Assumptions NgxTomcat.pair_ngx_tomcat_relaxed.
+Print Assumptions NgxTomcat.pair_ngx_ws_tomcat_relaxed.
+Print Assumptions NgxTomcat.tc_relaxed_brace.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 960 ]; then
+if [ "$n" -ne 972 ]; then
   echo "$log" >&2
-  echo "error: expected 960 assumption-free theorems, got $n" >&2
+  echo "error: expected 972 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 960 main theorems closed under the global context"
+echo "ok: 972 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then

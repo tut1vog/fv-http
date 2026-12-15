@@ -1,6 +1,6 @@
 # nginx 与 Apache Tomcat 组合：请求走私
 
-`theories/NgxTomcat.v`。所有定理不含 `Admitted`、不依赖公理（`scripts/check-assumptions.sh`，新增 20 条）。
+`theories/NgxTomcat.v`。所有定理不含 `Admitted`、不依赖公理（`scripts/check-assumptions.sh`，共 32 条）。
 
 ## 先说清楚证明建立在什么上
 
@@ -35,6 +35,8 @@ Tomcat 读一条请求，用的是 `XReqLine.XReq tomcat_rldev tomcat_profile`�
 | nginx → Tomcat，任意不碰 `Content-Length` / `Transfer-Encoding` 的 `proxy_set_header`（如 `Connection: close`、`X-Forwarded-For`） | **无走私** | `pair_ngx_tomcat`，`set_ok_close` |
 | nginx → Tomcat，WebSocket（`Upgrade $http_upgrade`、`Connection "upgrade"`） | **无走私**：Tomcat 读到的是转发请求的前缀；若切到隧道，隧道字节就是 nginx 当隧道转的字节（或为空） | `pair_ngx_ws_tomcat`，`set_ok_ws` |
 | nginx → Tomcat，`proxy_request_buffering off` 且 Tomcat 提前回应，nginx 没写完请求体 | **无走私**（nginx 不复用这条连接） | `pair_ngx_tomcat_abort` |
+| nginx → Tomcat，转发的 target 含 RFC 3986 之外的可见字节（`{`、`|`、`"` 等），Tomcat 默认配置 | **无走私** | `pair_ngx_tomcat_vis` |
+| nginx → Tomcat，同上，Tomcat 开 `relaxedPathChars` / `relaxedQueryChars` | **无走私**（含 WebSocket 配置） | `pair_ngx_tomcat_relaxed`、`pair_ngx_ws_tomcat_relaxed` |
 | nginx → Tomcat，`proxy_set_header Content-Length` 设成不等于体长的值 | **有走私见证** | `ngx_set_cl_smuggles` |
 | Tomcat 上的应用（网关 servlet）→ nginx | 写出的分帧与内容一致时**无走私**；不一致时**有走私见证** | `pair_tomcat_ngx`、`tomcat_app_cl_mismatch` |
 
@@ -60,6 +62,19 @@ Tomcat 读一条请求，用的是 `XReqLine.XReq tomcat_rldev tomcat_profile`�
 | D3 HTTP/1.0 absolute-form 覆盖 Host | 不挪边界，只改接受与否 | 不出现：nginx 写 HTTP/1.1 |
 | D4 `OPTIONS *` 先回应后读体，体格式错就关闭 | 不挪边界（关闭不会多切出请求） | 在 `tomcat_be` 类里；nginx 写的体格式总是对的 |
 | RFC 选择：裸 LF、宽松请求行、obs-fold、TE+CL 按 chunked 并关闭 | 不挪边界（`req_unique`） | nginx 本来也不写这些 |
+
+## relaxed 配置与 RFC 之外的 target
+
+`relaxedPathChars`、`relaxedQueryChars` 让 Tomcat 接受 RFC 3986 不允许的几个可见字节（`"<>[\]^`{|}` 中的一部分）。profile 里没有关于 target 字节的决策点（缺口 G4），但请求行偏差词汇里有 `TargetExtraBytes`（target 可以是任意可见 ASCII）。它包含任何 relaxed 设置，所以 relaxed 的 Tomcat 记为 `tomcat_relaxed_rldev = [SkipBareCr] + [Http09; TargetExtraBytes]`，这是从上方的近似：证明对它成立，对任何具体的 relaxed 设置都成立。
+
+这时 `xreq_write` 的办法用不上：RFC 读法根本不接受这样的 target，没法对转发请求本身用 `req_unique`。换成两步：
+
+1. **请求行只有一种切法**（`xrl_write`）。nginx 写的是「方法 SP target SP HTTP/1.1」，方法和 target 里都没有空白类字节（target 是可见 ASCII）。不管是严格切法、profile 的宽松切法（SP/HTAB/VT/FF/CR 串作分隔），还是 `TargetExtraBytes` 的切法，读出来的方法、target、版本都和写出的一样。HTTP/0.9 的切法同样不可能。
+2. **target 不透明**（`xreq_write_vis`）。把读出的请求的 target 换成 `/`，同样的字段节、内容和剩余就构成对「target 为 `/` 的严格写法」（孪生请求）的一个 RFC 读法；`req_unique` 用在孪生请求上，得出内容和停止位置与 nginx 写的一致。target 本身由第 1 步给出。
+
+`xreq_write_vis` 对任意 profile、任意请求行偏差集合在 `{Http09, TargetExtraBytes}` 之内都成立，默认配置是它的特例：`pair_ngx_tomcat_vis` 说默认 Tomcat 碰到这类 target 时要么拒绝、要么读对。`ngx_front_set_vis` 说明新的前端类包含原来的 `ngx_front_set`。`tc_relaxed_brace` 是一个确实需要这条偏差的例子：relaxed 模型接受 `GET /{ HTTP/1.1` 的请求行，`/{` 不在 `request-target` 里。
+
+仍然没覆盖的：nginx 可能转发的 target 里含非可见字节（VT、FF、obs-text、其他 CTL）。relaxed 选项放不开这些字节，profile 也记为 Tomcat 拒绝；但 profile 的宽松请求行把 VT、FF 当分隔（这是 G1 的过近似），模型里这类 target 会被切成别的 target。这只是模型的问题，按 profile 的依据，真实的 Tomcat 会回 400。
 
 ## WebSocket 配置
 
@@ -99,7 +114,7 @@ Tomcat 不是代理。「Tomcat 在前」实际是 Tomcat 上的应用（网关 
 ## 范围
 
 - Tomcat 一侧是 profile 模型，见开头。
-- nginx 转发的 target 限于严格写法（`ngx_front_ctl`）。`ReqFwdDev` 里 nginx 还会转发 `slash_safe` 一类 target（含 `{`、`|` 等）；Tomcat 默认拒绝这些字节（限制），但 `relaxedPathChars`/`relaxedQueryChars` 打开后会接受，这时需要「Tomcat 把 target 当不透明的词」的引理，现在没有。
+- nginx 转发的 target 覆盖到严格写法和可见 ASCII 的 `slash_safe` 写法（含 relaxed 配置）；含非可见字节的 target 见上节。
 - 响应方向（nginx 读 Tomcat 的响应）没有做：nginx 读响应的一侧有 `NgxRespAgree`，但 Tomcat 写响应没有模型。
 - h2c 升级（`Upgrade: h2c`）默认 Connector 不开；开了以后它是一种隧道，`pair_ngx_ws_tomcat` 保证双方对边界一致，但隧道里的 HTTP/2 请求本来就不经过 nginx 的检查，那是访问控制问题，不在这里的走私定义内。
 - 没有建模 CONNECT（nginx 不转发 CONNECT，Tomcat 回 501）。

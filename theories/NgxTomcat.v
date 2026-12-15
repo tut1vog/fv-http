@@ -47,6 +47,9 @@
       Content-Length] with a value that is not the body length.
     - [tc_d1_witness], [tc_d2_witness]: the two deviations do move the
       start or end of a request on input nginx never writes.
+    - [xreq_write_vis], [pair_ngx_tomcat_vis], [pair_ngx_tomcat_relaxed]:
+      targets beyond RFC 3986 (visible ASCII), default Tomcat and Tomcat
+      with [relaxedPathChars] / [relaxedQueryChars] ([TargetExtraBytes]).
 
     Tomcat in front ([pair_tomcat_ngx], [tomcat_app_cl_mismatch]): Tomcat
     is not a proxy; a web application on it that forwards requests writes
@@ -505,3 +508,337 @@ Theorem tomcat_app_cl_mismatch :
   be_stream (be_ngx NgxReq.lim0) 3 (qw_bytes cl0_write) =
     [(s2b "POST", s2b "/p", []); (s2b "GET", s2b "/admin", [])].
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** The relaxed configuration: targets beyond RFC 3986
+
+    [relaxedPathChars] and [relaxedQueryChars] let Tomcat accept some of
+    the visible bytes RFC 3986 excludes (double quote, angle brackets,
+    square brackets, backslash, caret, backquote, braces, bar) in the
+    target.  The profile has no decision point for
+    target bytes (gap G4); the request-line vocabulary has
+    [TargetExtraBytes] (any visible ASCII byte), which contains every
+    relaxed setting.  [tomcat_relaxed_rldev] adds it to Tomcat's entries.
+
+    nginx forwards targets outside [request-target] too
+    ([ReqFwdDev.slash_safe]).  An RFC reading does not accept them, so
+    [req_unique] cannot be applied to the forwarded request itself.  The
+    proof reads the request line of a forwarded request directly: with
+    a target of visible bytes the request line splits in one way only,
+    whatever [lenient_request_line] and the two deviations allow, and
+    the target is opaque: replacing it by "/" gives an RFC reading of a
+    strict write (the twin), with the same field section, content and
+    remainder.  [req_unique] applies to the twin. *)
+
+Definition tomcat_relaxed_rldev : XReqLine.RLDev :=
+  XReqLine.mkRLDev Schema.tomcat_lead_dev [Http09; TargetExtraBytes].
+
+Definition only_rx (dv : XReqLine.RLDev) : Prop :=
+  forall d, In d (XReqLine.rl_devs dv) -> d = Http09 \/ d = TargetExtraBytes.
+
+Lemma only_rx_default : only_rx tomcat_rldev.
+Proof. intros d [<-|[]]. left. reflexivity. Qed.
+
+Lemma only_rx_relaxed : only_rx tomcat_relaxed_rldev.
+Proof. intros d [<-|[<-|[]]]; [left|right]; reflexivity. Qed.
+
+(** A forwarded write whose target is visible ASCII: every strict target,
+    and every [slash_safe] target without CTL, SP-like or obs-text bytes. *)
+Definition qw_ok_vis (w : qwrite) : Prop :=
+  qw_ok_dev w /\ forallb XReqLine.vis_byte (qw_t w) = true.
+
+Definition nonws (b : byte) : bool := negb (is_lenient_ws b).
+
+Lemma nonws_method : alpha_ok nonws method_r = true. Proof. vm_compute. reflexivity. Qed.
+Lemma nonws_target : alpha_ok nonws request_target = true. Proof. vm_compute. reflexivity. Qed.
+Lemma vis_target : alpha_ok XReqLine.vis_byte request_target = true. Proof. vm_compute. reflexivity. Qed.
+Lemma lws_class : charclass lenient_ws = true. Proof. reflexivity. Qed.
+Lemma vis_nonws : forall b, XReqLine.vis_byte b = true -> nonws b = true. Proof. byte_fact. Qed.
+Lemma vis_nocrlf : forall b, XReqLine.vis_byte b = true -> HapReqLine.nocrlf b = true. Proof. byte_fact. Qed.
+Lemma sp_lws : is_lenient_ws SP = true. Proof. reflexivity. Qed.
+
+Lemma Forall_nonws u : Forall (fun b => nonws b = true) u -> Forall (fun b => is_lenient_ws b = false) u.
+Proof. intros H. eapply Forall_impl; [|exact H]. intros b Hb. unfold nonws in Hb. apply negb_true_iff in Hb. exact Hb. Qed.
+
+Lemma vis_Forall t : forallb XReqLine.vis_byte t = true -> Forall (fun b => XReqLine.vis_byte b = true) t.
+Proof. intros H. apply Forall_forall. apply (proj1 (forallb_forall _ _) H). Qed.
+
+Lemma http11_nonws : Forall (fun b => is_lenient_ws b = false) s_HTTP11.
+Proof. repeat constructor. Qed.
+
+Lemma method_nonws m : matches method_r m -> Forall (fun b => is_lenient_ws b = false) m.
+Proof. intros H. apply Forall_nonws. exact (alpha_ok_sound _ _ _ nonws_method H). Qed.
+
+Lemma vis_nonws_all t : forallb XReqLine.vis_byte t = true -> Forall (fun b => is_lenient_ws b = false) t.
+Proof. intros H. apply Forall_nonws. eapply Forall_impl; [|exact (vis_Forall t H)]. exact vis_nonws. Qed.
+
+Lemma xtarget_nonws dv t : only_rx dv -> XReqLine.xtarget dv t -> Forall (fun b => is_lenient_ws b = false) t.
+Proof.
+  intros _ [H|(_ & _ & H)].
+  - apply Forall_nonws. exact (alpha_ok_sound _ _ _ nonws_target H).
+  - exact (vis_nonws_all t H).
+Qed.
+
+Lemma ws_run_nil w c u v :
+  Forall (fun b => is_lenient_ws b = true) w -> is_lenient_ws c = false ->
+  w ++ u = c :: v -> w = [].
+Proof. intros Hw Hc E. exact (sep_run_nil _ w c u v Hw Hc E). Qed.
+
+(** The request line of a forwarded request splits one way. *)
+Lemma xrl_write dv p m t m' t' ver :
+  only_rx dv -> matches method_r m -> t <> [] -> forallb XReqLine.vis_byte t = true ->
+  XReqLine.XReqLine dv p (m ++ SP :: t ++ SP :: s_HTTP11) (m', t', ver) ->
+  m' = m /\ t' = t /\ ver = (1, 1).
+Proof.
+  intros Hrx Hm Ht Hv HX.
+  pose proof (method_nonws m Hm) as Hmn. pose proof (vis_nonws_all t Hv) as Htn.
+  remember (m ++ SP :: t ++ SP :: s_HTTP11) as c eqn:Ec. remember (m', t', ver) as rl eqn:Erl.
+  destruct HX as [c0 rl0 Hr|m1 t1 v ver0 Hm1 Ht1 Hv1].
+  - destruct Hr as [m1 t1 v Hm1 Ht1 Hv1|w0 m1 w1 t1 w2 v w3 _ Hw0 Hw1 Hw2 Hw3 Hm1 Ht1 Hv1].
+    + injection Erl as <- <- <-.
+      pose proof (method_nonws m1 Hm1) as Hm1n.
+      pose proof (Forall_nonws _ (alpha_ok_sound _ _ _ nonws_target Ht1)) as Ht1n.
+      destruct (first_sep is_lenient_ws m1 m SP SP _ _ Hm1n Hmn sp_lws sp_lws Ec) as (-> & _ & E1).
+      destruct (first_sep is_lenient_ws t1 t SP SP _ _ Ht1n Htn sp_lws sp_lws E1) as (-> & _ & ->).
+      auto.
+    + injection Erl as <- <- <-.
+      pose proof (method_nonws m1 Hm1) as Hm1n.
+      pose proof (Forall_nonws _ (alpha_ok_sound _ _ _ nonws_target Ht1)) as Ht1n.
+      pose proof (Forall_nonws _ (alpha_ok_sound _ _ _ nonws_target Ht1)) as _.
+      apply (star_charclass _ _ lws_class) in Hw0, Hw3.
+      apply (plus_charclass _ _ lws_class) in Hw1 as [Hw1ne Hw1], Hw2 as [Hw2ne Hw2].
+      destruct m as [|b m0]; [exfalso; exact (method_nonempty [] Hm eq_refl)|].
+      assert (Hw0e : w0 = []).
+      { apply (ws_run_nil w0 b (m1 ++ w1 ++ t1 ++ w2 ++ v ++ w3) (m0 ++ SP :: t ++ SP :: s_HTTP11) Hw0 (Forall_inv Hmn)).
+        rewrite Ec. reflexivity. }
+      subst w0. cbn [app] in Ec.
+      destruct w1 as [|c1 w1']; [congruence|]. inversion Hw1 as [|? ? Hc1 Hw1']; subst.
+      destruct (first_sep is_lenient_ws m1 (b :: m0) c1 SP _ _ Hm1n Hmn Hc1 sp_lws Ec) as (-> & _ & E1).
+      destruct t as [|d t0]; [congruence|].
+      assert (Hw1e : w1' = []) by exact (ws_run_nil w1' d _ _ Hw1' (Forall_inv Htn) E1).
+      subst w1'. cbn [app] in E1.
+      destruct w2 as [|c2 w2']; [congruence|]. inversion Hw2 as [|? ? Hc2 Hw2']; subst.
+      destruct (first_sep is_lenient_ws t1 (d :: t0) c2 SP _ _ Ht1n Htn Hc2 sp_lws E1) as (-> & _ & E2).
+      assert (Hw2e : w2' = []) by exact (ws_run_nil w2' _ _ _ Hw2' (Forall_inv http11_nonws) E2).
+      subst w2'. cbn [app] in E2.
+      assert (Hw3e : w3 = []).
+      { pose proof http11_nonws as Hh. rewrite <- E2 in Hh. apply Forall_app in Hh as [_ Hh].
+        destruct w3 as [|e w3]; [reflexivity|]. inversion Hh as [|? ? He1 _]; inversion Hw3 as [|? ? He2 _]. unfold is_lenient_ws in He1. congruence. }
+      subst w3. rewrite app_nil_r in E2. subst v. auto.
+  - injection Erl as <- <- <-.
+    pose proof (method_nonws m1 Hm1) as Hm1n. pose proof (xtarget_nonws dv t1 Hrx Ht1) as Ht1n.
+    destruct (first_sep is_lenient_ws m1 m SP SP _ _ Hm1n Hmn sp_lws sp_lws Ec) as (-> & _ & E1).
+    destruct (first_sep is_lenient_ws t1 t SP SP _ _ Ht1n Htn sp_lws sp_lws E1) as (-> & _ & ->).
+    destruct Hv1 as [[_ ->]|[Hin _]]; [auto|]. destruct (Hrx _ Hin); discriminate.
+Qed.
+
+Lemma qser_ok_dev_twin m t fs : qser_ok_dev m t fs = true -> qser_ok_ctl m [x2f] fs = true.
+Proof.
+  intros H. destruct (qser_ok_dev_cases m t fs H) as [Hc|(_ & Hc & _)]; [|exact Hc].
+  unfold qser_ok_dev in H. unfold qser_ok_ctl.
+  apply andb_true_iff in H as [H Hcn]. apply andb_true_iff in H as [H Hho].
+  apply andb_true_iff in H as [H Hfs]. apply andb_true_iff in H as [Hm _].
+  apply negb_true_iff in Hcn.
+  rewrite Hm, slash_request_target, (slash_target_ok m Hcn), Hfs, Hho, Hcn. reflexivity.
+Qed.
+
+Lemma qser_ok_dev_nonempty m t fs : qser_ok_dev m t fs = true -> t <> [].
+Proof.
+  intros H ->. unfold qser_ok_dev in H. rewrite !andb_true_iff, orb_true_iff, !andb_true_iff in H.
+  destruct H as [[[[_ [[_ Ht]|Hs]] _] _] Hcn]; [|discriminate Hs].
+  apply negb_true_iff in Hcn. unfold target_ok in Ht. rewrite Hcn in Ht.
+  assert (E1 : matchb origin_form [] = false) by (vm_compute; reflexivity).
+  assert (E2 : matchb absolute_form [] = false) by (vm_compute; reflexivity).
+  assert (E3 : matchb asterisk_form [] = false) by (vm_compute; reflexivity).
+  rewrite E1, E2, E3, andb_false_r in Ht. discriminate Ht.
+Qed.
+
+Lemma pline_crlf p c y : HapReqLine.all HapReqLine.nocrlf c -> pline p PStart (c ++ CR :: LF :: y) = LOk c y.
+Proof.
+  intros Hc. unfold pline, line, next_line.
+  change (c ++ CR :: LF :: y) with (c ++ [CR; LF] ++ y).
+  rewrite (HapReqLine.no_crlf_split c [CR; LF] y Hc (or_introl eq_refl)). cbn.
+  rewrite HapReqLine.strip_cr_app'.
+  cbn [bare_cr]. destruct (bare_cr_start p); [rewrite HapReqLine.map_sub_nocr; [reflexivity|exact Hc]|reflexivity].
+Qed.
+
+(** The opacity theorem: a Tomcat whose request-line deviations are among
+    [Http09] and [TargetExtraBytes] reads a forwarded request with a
+    visible target exactly. *)
+Theorem xreq_write_vis dv p w y r y' c :
+  only_rx dv -> qw_ok_vis w -> XReqLine.XReq dv p (qw_bytes w ++ y) r y' c ->
+  req_method r = qw_m w /\ req_target r = qw_t w /\ req_body r = qw_body w /\ y' = y.
+Proof.
+  intros Hrx ((Hx & Hok & Hfr) & Hvis) HX.
+  destruct w as [hx m t fs fr body]. unfold qw_bytes in *. cbn [qw_hx qw_m qw_t qw_fs qw_fr qw_body] in *.
+  pose proof (qser_ok_dev_twin m t fs Hok) as Htw.
+  pose proof (qser_ok_dev_nonempty m t fs Hok) as Hne.
+  assert (Hm : matches method_r m).
+  { unfold qser_ok_dev in Hok. rewrite !andb_true_iff in Hok. apply matchb_spec. tauto. }
+  assert (Hcn : bytes_eqb m s_CONNECT = false).
+  { unfold qser_ok_dev in Hok. rewrite !andb_true_iff in Hok. apply negb_true_iff. tauto. }
+  destruct (method_nosep m Hm) as [Hmne Hmn].
+  pose proof (vis_Forall t Hvis) as Htv.
+  assert (Hline : HapReqLine.all HapReqLine.nocrlf (m ++ SP :: t ++ SP :: s_HTTP11)).
+  { unfold HapReqLine.all. apply Forall_app. split; [exact (Forall_nosep_nocrlf _ Hmn)|].
+    constructor; [reflexivity|]. apply Forall_app. split; [eapply Forall_impl; [|exact Htv]; exact vis_nocrlf|].
+    constructor; [reflexivity|exact (Forall_nosep_nocrlf _ http11_nosep)]. }
+  rewrite qser_wline in HX. set (R := qrest hx fs fr body y) in *.
+  assert (Ew : forall u, wline m u R = (m ++ SP :: u ++ SP :: s_HTTP11) ++ CR :: LF :: R).
+  { intros u. unfold wline. rewrite <- !app_assoc. cbn [app]. rewrite <- !app_assoc. reflexivity. }
+  destruct m as [|b m0]; [congruence|].
+  assert (Hb : nosep b = true) by (inversion Hmn; assumption).
+  inversion HX as [x0 m' t' maj minor fs' x1 body' tr x'' forced cl Hh Hmaj Ht' Hho Hco Hb' Hc
+                  |x0 x00 m' t' x1 Hin HL E Hm' Ht' Htok]; subst.
+  - destruct Hh as (x0 & c0 & x1' & HL & E & Hr & Hf).
+    rewrite (lead_none _ _ _ _ HL b _ eq_refl Hb) in E.
+    unfold pline in E. rewrite Ew in E.
+    destruct (LlhttpReq.line_any _ _ _ _ Hline _ _ E) as [-> ->].
+    destruct (xrl_write dv p (b :: m0) t m' t' (1, minor) Hrx Hm Hne Hvis Hr) as (-> & -> & Hv).
+    injection Hv as ->.
+    assert (Htwin : Req p (wline (b :: m0) [x2f] R) (mkRequest (b :: m0) [x2f] (1, 1) fs' body' tr) y' c).
+    { eapply R_intro.
+      - eapply H_start.
+        + rewrite Ew. apply pline_crlf. unfold HapReqLine.all. apply Forall_app.
+          split; [exact (Forall_nosep_nocrlf _ Hmn)|]. repeat constructor.
+        + change (b :: m0, [x2f], (1, 1)) with (b :: m0, [x2f], version_of s_HTTP11).
+          apply RL_strict; [exact Hm|apply matchb_spec; reflexivity|apply matchb_spec; reflexivity].
+        + exact Hf.
+      - reflexivity.
+      - exact (Mono.target_ok_mono strict p (profile_le_strict p) _ _ (slash_target_ok _ Hcn)).
+      - exact Hho.
+      - exact Hco.
+      - exact Hb'.
+      - exact Hc. }
+    pose proof (qser_roundtrip_ctl hx (b :: m0) [x2f] fs fr body y Hx Htw Hfr) as Hrt.
+    rewrite qser_wline in Hrt. fold R in Hrt.
+    destruct (req_unique _ _ _ _ _ _ _ _ _ Htwin Hrt) as ((_ & _ & _ & _ & Hbd & _) & ->).
+    cbn in Hbd |- *. auto.
+  - exfalso.
+    rewrite (lead_none _ _ _ _ HL b _ eq_refl Hb) in E.
+    unfold pline in E. rewrite Ew in E.
+    destruct (LlhttpReq.line_any _ _ _ _ Hline _ _ E) as [Ec _].
+    destruct (first_sep is_lenient_ws m' (b :: m0) SP SP t' (t ++ SP :: s_HTTP11)
+                (method_nonws m' Hm') (method_nonws _ Hm) sp_lws sp_lws Ec) as (_ & _ & ->).
+    pose proof (xtarget_nonws dv _ Hrx Ht') as Hn.
+    apply Forall_app in Hn as [_ Hn]. inversion Hn. discriminate.
+Qed.
+
+(** ** Tomcat back ends for a given request-line vocabulary *)
+
+Definition tc_be_dv (dv : XReqLine.RLDev) (be : backend) : Prop :=
+  be [] = None /\
+  forall x m t b r, be x = Some (m, t, b, r) ->
+    exists rq r0 c, XReqLine.XReq dv TomcatProfile.tomcat_profile x rq r0 c /\
+      req_method rq = m /\ req_target rq = t /\ req_body rq = b /\ (r = r0 \/ r = []).
+
+Lemma tomcat_be_dv be : tomcat_be be <-> tc_be_dv tomcat_rldev be.
+Proof. split; intros H; exact H. Qed.
+
+Theorem tc_faithful_vis dv be : only_rx dv -> tc_be_dv dv be -> Expect.faithful_close_on qw_ok_vis be.
+Proof.
+  intros Hrx [Hn Hb]. split; [exact Hn|]. intros w y Hw.
+  destruct (be (qw_bytes w ++ y)) as [[[[m t] b] r]|] eqn:E; [|exact I].
+  destruct (Hb _ _ _ _ _ E) as (rq & r0 & c & Hq & <- & <- & <- & Hr).
+  destruct (xreq_write_vis _ _ _ _ _ _ _ Hrx Hw Hq) as (-> & -> & -> & ->).
+  auto.
+Qed.
+
+(** ** nginx's writer, with targets beyond RFC 3986 *)
+
+Definition ngx_front_vis (w : qwrite) : Prop :=
+  exists ex hostv buffering part m t fs chunked body,
+    w = ngx_fwd_set ex hostv buffering part m t fs chunked body /\
+    set_ok ex = true /\ ngx_fwd_ok_dev hostv m t fs = true /\
+    forallb XReqLine.vis_byte t = true /\
+    (chunked && negb buffering = true -> concat (part body) = body).
+
+Lemma ngx_front_vis_ok w : ngx_front_vis w -> qw_ok_vis w.
+Proof.
+  intros (ex & hostv & buffering & part & m & t & fs & chunked & body & -> & Hs & Hok & Hv & Hp).
+  destruct (ngx_fwd_dev_is_qser hostv buffering part m t fs chunked body Hok Hp)
+    as ((Hx & Hq & Hfr) & _ & Ht & _).
+  unfold ngx_fwd_set. set (w := ngx_fwd hostv buffering part m t fs chunked body) in *.
+  split; [|cbn [qw_t]; rewrite Ht; exact Hv].
+  split; [exact Hx|]. cbn [qw_hx qw_m qw_t qw_fs qw_fr qw_body]. split.
+  - revert Hq. unfold qser_ok_dev. rewrite !andb_true_iff. intros [[[[H1 H2] H4] H5] H6].
+    repeat split; try assumption.
+    + rewrite forallb_app. apply andb_true_iff. split; [|exact H4].
+      apply andb_true_iff in Hs as [Hs _]. exact Hs.
+    + unfold host_ok in *. rewrite (fv_set ex _ s_host Hs eq_refl). exact H5.
+  - destruct (qw_fr w) as [|cs tr]; cbn [qfr_ok] in *.
+    + rewrite (fv_set ex _ s_transfer_encoding Hs eq_refl).
+      unfold cl_ok in *. rewrite (fv_set ex _ s_content_length Hs eq_refl). exact Hfr.
+    + rewrite (fv_set ex _ s_transfer_encoding Hs eq_refl), (fv_set ex _ s_content_length Hs eq_refl).
+      exact Hfr.
+Qed.
+
+(** The class contains every write of [ngx_front_set]. *)
+Lemma ngx_front_set_vis w : ngx_front_set w -> ngx_front_vis w.
+Proof.
+  intros (ex & hostv & buffering & part & m & t & fs & chunked & body & -> & Hs & Hc).
+  destruct Hc as (hostv' & buffering' & part' & m' & t' & fs' & chunked' & body' & E & Hok & Ht & Hp).
+  pose proof (f_equal qw_m E) as Em. pose proof (f_equal qw_t E) as Et.
+  pose proof (f_equal qw_hx E) as Ex. pose proof (f_equal qw_fs E) as Ef.
+  pose proof (f_equal qw_fr E) as Er. pose proof (f_equal qw_body E) as Eb.
+  exists ex, hostv', buffering', part', m', t', fs', chunked', body'.
+  split; [|split; [exact Hs|split; [exact Hok|split; [|exact Hp]]]].
+  - unfold ngx_fwd_set. rewrite E. reflexivity.
+  - apply andb_true_iff in Ht as [Ht _]. apply matchb_spec in Ht.
+    apply forallb_forall. intros b Hin.
+    exact (proj1 (Forall_forall _ _) (alpha_ok_sound _ _ _ vis_target Ht) b Hin).
+Qed.
+
+(** ** nginx in front of Tomcat, relaxed or not *)
+
+(** Default Tomcat, nginx forwarding a target with bytes outside RFC 3986:
+    Tomcat rejects it or reads it exactly. *)
+Theorem pair_ngx_tomcat_vis be fuel ws :
+  tomcat_be be -> Forall ngx_front_vis ws ->
+  exists k, k <= length ws /\ be_stream be fuel (qstream ws) = map qw_view (firstn k ws).
+Proof.
+  intros Hb H. apply (Expect.be_stream_prefix_close qw_ok_vis);
+    [apply (tc_faithful_vis _ _ only_rx_default); exact Hb|].
+  eapply Forall_impl; [|exact H]. exact ngx_front_vis_ok.
+Qed.
+
+(** Tomcat with [relaxedPathChars] / [relaxedQueryChars]. *)
+Theorem pair_ngx_tomcat_relaxed be fuel ws :
+  tc_be_dv tomcat_relaxed_rldev be -> Forall ngx_front_vis ws ->
+  exists k, k <= length ws /\ be_stream be fuel (qstream ws) = map qw_view (firstn k ws).
+Proof.
+  intros Hb H. apply (Expect.be_stream_prefix_close qw_ok_vis);
+    [apply (tc_faithful_vis _ _ only_rx_relaxed); exact Hb|].
+  eapply Forall_impl; [|exact H]. exact ngx_front_vis_ok.
+Qed.
+
+Theorem pair_ngx_ws_tomcat_relaxed be status fuel ws z :
+  tc_be_dv tomcat_relaxed_rldev be -> Forall ngx_front_vis ws ->
+  exists k, k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+    fst (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+      map qw_view (firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+    (forall tun, snd (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) = Some tun ->
+       tun = z \/ tun = []).
+Proof.
+  intros Hb H. apply (tunnel_agree_close qw_ok_vis); [apply (tc_faithful_vis _ _ only_rx_relaxed); exact Hb|].
+  eapply Forall_impl; [|exact H]. exact ngx_front_vis_ok.
+Qed.
+
+(** The relaxed reader does accept a target the RFC reading does not:
+    "GET /{ HTTP/1.1" with an empty field section, as a request line. *)
+Definition w_brace_line : bytes := s2b "GET /{ HTTP/1.1".
+
+Theorem tc_relaxed_brace :
+  XReqLine.XReqLine tomcat_relaxed_rldev TomcatProfile.tomcat_profile w_brace_line
+    (s2b "GET", s2b "/{", (1, 1)) /\
+  XReqLine.xtarget_ok tomcat_relaxed_rldev TomcatProfile.tomcat_profile (s2b "GET") (s2b "/{") /\
+  matchb request_target (s2b "/{") = false.
+Proof.
+  split; [|split; [right; right; split; [right; left; reflexivity|split; vm_compute; reflexivity]
+                  |vm_compute; reflexivity]].
+  change w_brace_line with (s2b "GET" ++ SP :: s2b "/{" ++ SP :: s_HTTP11).
+  change (1, 1) with (version_of s_HTTP11).
+  apply XReqLine.XRL_dev.
+  - apply matchb_spec. vm_compute. reflexivity.
+  - right. split; [right; left; reflexivity|split; [discriminate|vm_compute; reflexivity]].
+  - left. split; [apply matchb_spec; vm_compute; reflexivity|reflexivity].
+Qed.
