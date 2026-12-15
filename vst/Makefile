@@ -10,7 +10,7 @@ FLAGS := -Q $(CC_DIR)/lib compcert.lib -Q $(CC_DIR)/common compcert.common \
   -Q $(VST_DIR)/zlist VST.zlist -Q $(VST_DIR)/floyd VST.floyd \
   -Q _build/fvhttp FvHttp -Q c CurlC
 
-all: verif_strnum.vo
+all: verif_strnum.vo verif_verify_header.vo
 
 # The model files are compiled again with this Rocq (9.2), from the same source.
 _build/fvhttp/%.v: ../theories/%.v
@@ -26,6 +26,14 @@ c/strnum.vo: c/strnum.v
 	coqc $(FLAGS) $<
 
 verif_strnum.vo: verif_strnum.v c/strnum.vo _build/fvhttp/CurlCore.vo
+	coqc $(FLAGS) $<
+
+c/verify_header.v: c/verify_header.c
+	$(DEPS)/inst/bin/clightgen -normalize -o $@ $<
+c/verify_header.vo: c/verify_header.v
+	coqc $(FLAGS) $<
+
+verif_verify_header.vo: verif_verify_header.v c/verify_header.vo _build/fvhttp/CurlCore.vo
 	coqc $(FLAGS) $<
 
 clean:
