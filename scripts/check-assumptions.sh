@@ -1367,3 +1367,46 @@ if [ "$n" -ne "$want" ]; then
   exit 1
 fi
 echo "ok: $n gRPC theorems closed under the global context"
+
+# The browser as a client: client-side desync (theories/Browser.v).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckBrowser.v" <<'V'
+From FvHttp Require Browser.
+Print Assumptions Browser.br_write_framing.
+Print Assumptions Browser.br_write_ok.
+Print Assumptions Browser.br_write_ok_simple.
+Print Assumptions Browser.pair_browser_on.
+Print Assumptions Browser.pair_browser_spec.
+Print Assumptions Browser.pair_browser_ngx.
+Print Assumptions Browser.pair_browser_hap.
+Print Assumptions Browser.pair_browser_node.
+Print Assumptions Browser.pair_browser_close.
+Print Assumptions Browser.pair_browser_eclose.
+Print Assumptions Browser.pair_browser_tomcat.
+Print Assumptions Browser.pair_browser_xspec.
+Print Assumptions Browser.browser_get_only_safe.
+Print Assumptions Browser.browser_get_head_options_safe.
+Print Assumptions Browser.cors_options_smuggles.
+Print Assumptions Browser.csd_smuggles.
+Print Assumptions Browser.csd_hijack.
+Print Assumptions Browser.complete_leftover_answered.
+Print Assumptions Browser.incomplete_leftover_waits.
+Print Assumptions Browser.chrome_extra_no_reuse.
+Print Assumptions Browser.firefox_extra_ignored.
+Print Assumptions Browser.unframed_no_reuse.
+Print Assumptions Browser.plain_reused.
+Print Assumptions Browser.reuse_disagree.
+Print Assumptions Browser.reuse_disagree_extra.
+Print Assumptions Browser.csd_needs_reuse.
+Print Assumptions Browser.csd_hijack_reused.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckBrowser.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckBrowser.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free browser theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n browser theorems closed under the global context"
