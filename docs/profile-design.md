@@ -338,24 +338,24 @@ Tomcat 的其余缺口：G1（`lenient_request_line` 是布尔，Tomcat 在两�
 
 **DATA 帧。** nginx 只看得到「没有这个流」「请求方向已结束」「还在接收」三种情况。没有流时直接丢弃，所以 idle 流上的 DATA 被静默忽略：不是 §5.1 的 PROTOCOL_ERROR 连接错误，也不是 §6.1 单独读的 STREAM_CLOSED（`ngx_violates_5_1`、`ngx_violates_6_1_alone`）。流打开之后它符合合读规则（`ngx_obeys_6_1_joint`）。schema 为此给 `H2IdleData` 加了偏差词汇 `IgnoreOnIdle`。
 
-**头部节。** 逐字段：`ngx_http_v2_validate_header`（名字里 `[a-z0-9-]` 以外、又不是控制字符/大写/冒号的字节，只标记无效，随后丢弃；值只查 NUL、CR、LF），伪头的顺序、重复与取值检查，然后是整节检查（Connection、Keep-Alive、Transfer-Encoding、Upgrade 拒绝，TE 只能是 trailers，必须有 `:authority` 或 Host，两者都有时逐字节相同）。
+**头部节。** 逐字段：`ngx_http_v2_validate_header`（名字为空是连接错误；名字里 `[a-z0-9-]` 以外、又不是控制字符/大写/冒号的字节，只标记无效，随后丢弃；值只查 NUL、CR、LF），伪头的顺序、重复与取值检查；保留下来的普通字段再过一遍 HTTP/1 的头部处理函数（`ngx_http_headers_in`），其中三个会回 400：Host 不过 `ngx_http_validate_host` 或出现两次、11 个唯一头出现两次、任何 Proxy-Connection（`ngx_http_process_proxy_connection`，HTTP/2 起）。然后是整节检查（Connection、Keep-Alive、Transfer-Encoding、Upgrade 拒绝，TE 只能是 trailers，必须有 `:authority` 或 Host，两者都有时逐字节相同，Content-Length 要过 `ngx_atoof`），CONNECT 与 TRACE 回 405。`:path` 的 URI 规范化（`ngx_http_process_request_uri`，如 `/%zz`、根之上的 `..`）不在模型里，它只让 nginx 多拒绝。
 
 | 点 | nginx 的取值 | 定理 |
 | --- | --- | --- |
 | `H2FieldNameValidation` | 偏差 `DropInvalid`：名字含 0x80 的字段被丢掉，请求照常处理；RFC 一律判畸形。名字 `a@b` 在 MUST 下限的 RFC 接收方那里保留，nginx 丢掉 | `ngx_dev_drop_high_name`、`ngx_dev_drop_at_name` |
 | `H2FieldValueValidation` | 偏差 `AcceptEdgeWs`：值的首尾空白不查 | `ngx_dev_edge_ws` |
-| `H2ConnSpecificFields` | 偏差 `AcceptProxyConnection`（新词汇）：Proxy-Connection 不查 | `ngx_dev_proxy_connection` |
+| `H2ConnSpecificFields` | 符合 RFC：§8.2.2 列出的字段全部拒绝。最初只读了 HTTP/2 的代码，记成偏差 `AcceptProxyConnection`；实测发现 Proxy-Connection 由 HTTP/1 的处理函数拒绝，已改正 | `ngx_refuses_proxy_connection` |
 | `H2PseudoValueValidation` | `PlByteClass`：`:path` 只查首字节 `/` 和字节类，与 nghttp2 同档 | `ngx_path_is_byte_class` |
 | `H2HostAuthorityCheck` | `true` | `ngx_checks_host` |
 | `H2IdleData` | 偏差 `IgnoreOnIdle` | `ngx_violates_5_1` |
 
-**限制**（nginx 拒绝、有 RFC 接收方接受）：方法必须是 16 个已知方法之一或 `[A-Z_-]+`，所以合法 token `get` 被拒（`ngx_lim_method`）；`OPTIONS` 的 `:path *` 被拒（`ngx_lim_asterisk`）；没有 `:authority` 也没有 Host 被拒（`ngx_lim_no_authority`）；Host 与 `:authority` 逐字节比较，`A:443` 与 `a` 在 https 下是同一实体也被拒（`ngx_lim_host_spelling`）。
+**限制**（nginx 拒绝、有 RFC 接收方接受）：方法必须是 16 个已知方法之一或 `[A-Z_-]+`，所以合法 token `get` 被拒（`ngx_lim_method`）；TRACE 回 405（`ngx_lim_trace`）；`OPTIONS` 的 `:path *` 被拒（`ngx_lim_asterisk`）；没有 `:authority` 也没有 Host 被拒（`ngx_lim_no_authority`）；Host 与 `:authority` 逐字节比较，`A:443` 与 `a` 在 https 下是同一实体也被拒（`ngx_lim_host_spelling`）；If-Match 等唯一头出现两次被拒（`ngx_lim_dup_unique`）。
 
-偏差与限制目前只来自源码转写，还没在真实 nginx 上实测。
+**实测。** 上面的偏差、限制和 DATA 帧的读法都在真实的 nginx 1.31.10（`--with-http_v2_module --with-http_v3_module`）上复现过，见 [`validation/nginx-h2h3/`](../validation/nginx-h2h3/README.md)：每条见证一条新连接，另加 4000 个随机头部节（HTTP/2、HTTP/3 各半），模型（抽取出来的 `ngx_h2_section`、`ngx3_section`）与 nginx 的结果（拒绝，或接受并转发给上游的字段）逐条比较。第一轮比较发现转写漏了四处，都已改正：Proxy-Connection 被拒（原来记成偏差）、唯一头重复被拒、空字段名是连接错误、HTTP/2 的 CONNECT 与 TRACE 也回 405（原来只在 HTTP/3 的模型里）。改正后全部一致。
 
 ## nginx 的 HTTP/3 接收方（`theories/NgxH3.v`）
 
-源码同上，`src/http/v3/ngx_http_v3_request.c`。检查与 HTTP/2 逐字节相同，差三处：「无效字段」的判断在伪头分支之前，所以名字里有 `_` 的伪头（如 `:x_y`）被当作普通字段丢掉，而 HTTP/2 的代码会拒绝它；CONNECT 和 TRACE 回 405；RFC 一侧更严，RFC 9114 下报文层只有一个合规 profile（`h3_conforming_is_p_h3`）。
+源码同上，`src/http/v3/ngx_http_v3_request.c`。检查与 HTTP/2 逐字节相同（包括 HTTP/1 的头部处理函数和 CONNECT、TRACE 的 405），差两处：「无效字段」的判断在伪头分支之前，所以名字里有 `_` 的伪头（如 `:x_y`）被当作普通字段丢掉，而 HTTP/2 的代码会拒绝它；RFC 一侧更严，RFC 9114 下报文层只有一个合规 profile（`h3_conforming_is_p_h3`）。
 
 | 点 | nginx 的取值 | 定理 |
 | --- | --- | --- |
@@ -363,7 +363,7 @@ Tomcat 的其余缺口：G1（`lenient_request_line` 是布尔，Tomcat 在两�
 | `H3PseudoValueValidation` | 偏差 `DropInvalidPseudo`（新词汇）；字节类仍是 `PlByteClass`，在 HTTP/3 下不合规 | `ngx3_dev_drop_pseudo`、`ngx3_path_is_not_h3_conforming` |
 | `H3AuthorityHostAgree` | `true`，逐字节比较，正好是 RFC 9114 的「same value」 | `ngx3_host_same_value` |
 
-另有偏差 `AcceptEdgeWs`、`AcceptProxyConnection`（`ngx3_dev_edge_ws`、`ngx3_dev_proxy_connection`），限制 TRACE 与小写方法（`ngx3_lim_trace`、`ngx3_lim_method`）。
+另有偏差 `AcceptEdgeWs`（`ngx3_dev_edge_ws`），限制 TRACE 与小写方法（`ngx3_lim_trace`、`ngx3_lim_method`）；Proxy-Connection 与 HTTP/2 一样被拒（`ngx3_refuses_proxy_connection`）。这些也在真实 nginx 上实测过（同上）。
 
 `ngx3_path_is_not_h3_conforming` 是跨文档不对称 A2 在真实实现上的例子：同一个 `:path` 校验器，在 HTTP/2 下合规（`NgxH2.ngx_path_is_byte_class`），在 HTTP/3 下不合规。Host 一侧正相反：nginx 两个版本都逐字节比较，这在 HTTP/3 下正好合规，在 HTTP/2 下是限制。
 

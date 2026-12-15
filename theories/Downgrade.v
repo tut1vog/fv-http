@@ -406,9 +406,11 @@ Inductive HostDev := KeepBoth | AppendSecond.
     ([NgxH2]). *)
 Inductive IdleDev := IgnoreOnIdle.
 
-(** A connection-specific field RFC 9113 §8.2.2 lists, accepted.  nginx
-    refuses Connection, Keep-Alive, Transfer-Encoding and Upgrade but not
-    Proxy-Connection ([NgxH2.ngx_dev_proxy_connection]). *)
+(** A connection-specific field RFC 9113 §8.2.2 lists, accepted.  No
+    modelled implementation takes it: it was recorded for nginx from a
+    reading of the HTTP/2 code alone, and the measurement on nginx 1.31.10
+    showed that its HTTP/1 header handler refuses Proxy-Connection from
+    HTTP/2 on ([NgxH2.ngx_refuses_proxy_connection]). *)
 Inductive ConnDev := AcceptProxyConnection.
 
 Inductive LeadDev := SkipBareCr.

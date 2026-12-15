@@ -5,13 +5,13 @@
     [ngx_http_v3_validate_header], [ngx_http_v3_process_pseudo_header],
     [ngx_http_v3_init_pseudo_headers], [ngx_http_v3_process_request_header]).
 
-    The checks are the HTTP/2 ones of [NgxH2], byte for byte, with three
+    The checks are the HTTP/2 ones of [NgxH2], byte for byte (including
+    the HTTP/1 header handlers and the 405 for CONNECT and TRACE), with two
     differences:
 
     - the "invalid field" test comes *before* the pseudo-header branch,
       so a pseudo-header whose name has, say, an underscore is dropped
       like a regular field, where the HTTP/2 code refuses it as unknown;
-    - CONNECT and TRACE are refused (405);
     - the RFC side is stricter: RFC 9114 leaves one conforming
       message-layer profile ([H3Msg.h3_mp_ok]), so nginx's choices that
       conform for HTTP/2 need not conform here.  The shared :path check
@@ -57,17 +57,10 @@ Fixpoint ngx3_fields (seen : bool) (ps : pseudos) (fs : list field) : option (ps
       end
   end.
 
-Definition s_CONNECT : bytes := s2b "CONNECT".
-Definition s_TRACE : bytes := s2b "TRACE".
-
 Definition ngx3_section (fs : list field) : option (pseudos * list field) :=
   match ngx3_fields false ps_empty fs with
   | Some (ps, kept) =>
-      if ngx_section_ok ps kept
-         && match ps_method ps with
-            | Some m => negb (bytes_eqb m s_CONNECT || bytes_eqb m s_TRACE)
-            | None => false
-            end
+      if ngx_section_ok ps kept && ngx_handlers_ok kept && ngx_method_allowed ps
       then Some (ps, kept) else None
   | None => None
   end.
@@ -116,8 +109,9 @@ Theorem ngx3_dev_edge_ws :
   ngx3_kept w_edge_ws = Some [(s2b "a", s2b " b")] /\ h3_rejects w_edge_ws = true.
 Proof. split; vm_compute; reflexivity. Qed.
 
-Theorem ngx3_dev_proxy_connection :
-  ngx3_accepts w_proxy_conn = true /\ h3_rejects w_proxy_conn = true.
+(** Proxy-Connection is refused, as in HTTP/2 ([NgxH2.ngx_refuses_proxy_connection]). *)
+Theorem ngx3_refuses_proxy_connection :
+  ngx3_accepts w_proxy_conn = false /\ h3_rejects w_proxy_conn = true.
 Proof. split; vm_compute; reflexivity. Qed.
 
 (** The shared :path validator: [PlByteClass], conforming for HTTP/2
@@ -135,10 +129,6 @@ Theorem ngx3_host_same_value :
 Proof. repeat split; vm_compute; reflexivity. Qed.
 
 (** ** Limits *)
-Definition w_trace : list field :=
-  [(pname PkMethod, s2b "TRACE"); (pname PkScheme, s2b "https");
-   (pname PkAuthority, s2b "a"); (pname PkPath, s2b "/")].
-
 Theorem ngx3_lim_trace :
   ngx3_accepts w_trace = false /\ h3_accepts w_trace = true.
 Proof. split; vm_compute; reflexivity. Qed.
