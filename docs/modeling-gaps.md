@@ -136,6 +136,8 @@
 
 **出处。** `docs/pair-nginx-haproxy.md` 前提 (3)；`docs/node-profile.md` D16、D18、G4；`docs/pingora-profile.md` S3、S4；`theories/LastHop.v`。
 
+> **状态：已补上 Upgrade 一侧**（`theories/Tunnel.v`）。是否进入隧道由后端的状态码决定（RFC 9110 §7.8、§15.2.2）。`be_ustream`：后端读请求直到回 101，之后是隧道；`fwd_conn`：前端写到后端连接上的字节（转发的请求，到它认为切换的那一条为止，然后是原样的隧道字节）。`tunnel_agree`：前端恰在看到 101 时切换，则后端读到转发请求的前缀，且若读到切换那条，它的隧道正是前端发出的隧道字节。`ws_smuggle`：前端只看请求里的 Upgrade 就切换、后端回 426 拒绝时，后端把「隧道」里的 `GET /evil` 读成请求；`ws_accepted` 是回 101 时的对照。仍未做：CONNECT（`qser` 不写 authority-form target，`tunnel_agree` 对写法类参数化，补上忠实的 CONNECT 写法即可套用）；Pingora S3/S4、Node D18 与 `spec_resp` 的 101 残留属响应方向与实现侧。
+
 ### 8. 「读」的粒度
 
 **缺什么。** `Req`、`stream`、`rstream` 的输入是一整串字节，不是一列「读」。`NodeReq.node_feed` 是仓库里唯一以读为单位的模型，规范侧没有对应关系。nginx 的桥接只证了请求行跨读的情形（`SpecProcessLine.reach_parse`），chunked 与头部行的调用方按「一个缓冲区装下全部输入」建模。
@@ -143,6 +145,8 @@
 **影响。** Node D16（Upgrade 之后的字节同一次读丢掉、下一次读照常处理）、curl N1/G9（chunked 之后同一次读到的字节被丢弃，之后才到的留在连接上）；nginx 跨缓冲区续读没有证明；HAProxy 的环形缓冲区外层循环靠差分测试。
 
 **出处。** `docs/node-profile.md` G6；`docs/curl-profile.md` G9；`docs/nginx-bridge.md`「还没有接上的部分」；`haproxy-c/README.md`「没有证明的部分」。
+
+> **状态：规范侧已补上**（`theories/Reads.v`）。`rd_stream` 以读为单位：每次读追加到缓冲区，取出缓冲区里能取的所有请求。`rd_stream_concat`：它取出的请求与 `stream_fuel` 在拼接后的字节上取出的完全相同，所以读法与切分无关（`rd_split_invariant`）。偏差 `rd_drop`（请求结束时丢掉同一次读里剩下的字节，curl G9、Node D16 的形状）：`rd_drop_split_matters` 证明同样的字节按切分不同读出两条或一条请求。仍未做：nginx 跨缓冲区续读与 HAProxy 环形缓冲区的 C 层证明（属第 12 条）。
 
 ### 9. 代理改写的语义面与转发模型
 
