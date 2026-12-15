@@ -4,4 +4,4 @@
 Clight/hap_h1.v
 theories/Lib.v
 theories/Exec.v
-theories/Tac.v theories/Sep.v theories/Steps.v theories/Run.v theories/Ist.v
+theories/Tac.v theories/Sep.v theories/Steps.v theories/Run.v theories/Ist.v theories/Glob.v theories/Callee.v theories/Lbl.v

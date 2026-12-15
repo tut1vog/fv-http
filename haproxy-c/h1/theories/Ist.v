@@ -194,21 +194,98 @@ Definition ist_fp (b : block) (o : Z) (cs : list cell) : list massert := [mb Wri
 
 (** ** [ist2]: struct-returning constructor *)
 
-Lemma ist2_spec k m bres ores cs vp vl :
-  is_call_cont k -> length (cmv cs) = 16%nat -> (8 | ores) ->
+Lemma ist2_spec k m p bres ores cs vp vl :
+  is_call_cont k -> perm_order p Writable -> length (cmv cs) = 16%nat -> (8 | ores) ->
   (match vp with Vptr _ _ | Vlong _ => True | _ => False end) ->
   (match vl with Vlong _ => True | _ => False end) ->
-  m |= seps [mb Writable bres ores (cmv cs)] ->
+  m |= seps [mb p bres ores (cmv cs)] ->
   reaches (Callstate (Internal f_ist2) [Vptr bres (Ptrofs.repr ores); vp; vl] k m)
     (fun S => exists v m', S = Returnstate v k m' /\
-       m' |= seps [mb Writable bres ores (cmv [(Mptr, vp); (Mint64, vl)])] /\
-       Mem.unchanged_on (fun b o => ~ m_footprint (seps [mb Writable bres ores (cmv cs)]) b o) m m').
+       m' |= seps [mb p bres ores (cmv [(Mptr, vp); (Mint64, vl)])] /\
+       Mem.unchanged_on (fun b o => ~ m_footprint (seps [mb p bres ores (cmv cs)]) b o) m m').
 Proof.
-  intros Hk Hl Ha Hvp Hvl H.
-  assert (Hm : minv m (fun b o => m_footprint (seps [mb Writable bres ores (cmv cs)]) b o)
-                 [mb Writable bres ores (cmv cs)] m) by (apply minv_init; exact H).
+  intros Hk Hp Hl Ha Hvp Hvl H.
+  assert (Hm : minv m (fun b o => m_footprint (seps [mb p bres ores (cmv cs)]) b o)
+                 [mb p bres ores (cmv cs)] m) by (apply minv_init; exact H).
   pose proof H as [HX0 _].
   destruct vl; try contradiction.
   destruct vp; try contradiction; setup_callee.
   all: repeat step. all: finish_ret Hk; split; [assumption|]; eapply Mem.unchanged_on_implies; [eassumption|]; simpl; tauto.
+Qed.
+
+(** ** Accessors: [istlen], [istptr], [isttest], [istend] *)
+
+Definition ptr_like (v : val) : Prop := match v with Vptr _ _ | Vlong _ => True | _ => False end.
+
+Ltac ist_enter0 :=
+  enter_raw;
+  let Hm := fresh "Hm" in
+  lazymatch goal with A : Mem.alloc ?m0 _ _ = _ |- _ =>
+    assert (Hm : minv m0 (fun _ _ => False) [] m0) by (apply minv_init; exact I) end;
+  repeat match goal with
+  | A : Mem.alloc ?mm 0 ?sz = (?m', ?b), Hm : minv _ _ _ ?mm |- _ =>
+      let Hf := fresh "Hfr" in let Hm' := fresh "Hm" in
+      destruct (minv_alloc _ _ _ _ _ _ _ Hm A ltac:(rng)) as [Hm' Hf]; clear Hm A
+  end;
+  match goal with Hm : minv _ _ _ _ |- _ =>
+    cbv [Z.to_nat Pos.to_nat Pos.iter_op Nat.add] in Hm; rewrite ?cmv_bytes_undef in Hm; cbv [repeat] in Hm end;
+  lazymatch goal with
+  | |- reaches (State _ _ _ _ ?le0 _) _ =>
+      let L := le_pairs le0 in
+      let HL := fresh "HL" in
+      assert (HL : temps le0 L) by (apply temps_of_forall; repeat (apply Forall_cons; [reflexivity|]); apply Forall_nil);
+      revert HL; generalize le0; let le := fresh "le" in intros le HL
+  end;
+  lazymatch goal with
+  | |- reaches (State ?f _ _ _ _ _) _ =>
+      let b := eval cbv [f fn_body] in (fn_body f) in change (fn_body f) with b
+  end;
+  idtac.
+Ltac ist_finish0 Hk :=
+  let Hm' := fresh "Hm'" in
+  intros Hm'; cbn [call_cont]; rewrite (call_cont_is _ Hk);
+  eexists; split; [reflexivity | eapply minv_unch_all; exact Hm'].
+
+Ltac ist_enter Hk := ist_enter0; repeat step; ist_finish0 Hk.
+
+Lemma istlen_spec k m b o p vp n :
+  is_call_cont k -> m |= mb p b o (cmv [(Mint64, vp); (Mint64, Vlong n)]) -> (8 | o) -> ptr_like vp ->
+  reaches (Callstate (Internal f_istlen) [Vptr b (Ptrofs.repr o)] k m)
+    (fun S => exists m', S = Returnstate (Vlong n) k m' /\ Mem.unchanged_on (fun _ _ => True) m m').
+Proof.
+  intros Hk H A Hv. destruct vp; try contradiction; ist_enter Hk.
+Qed.
+
+Lemma istptr_spec k m b o p vp n :
+  is_call_cont k -> m |= mb p b o (cmv [(Mint64, vp); (Mint64, Vlong n)]) -> (8 | o) -> ptr_like vp ->
+  reaches (Callstate (Internal f_istptr) [Vptr b (Ptrofs.repr o)] k m)
+    (fun S => exists m', S = Returnstate vp k m' /\ Mem.unchanged_on (fun _ _ => True) m m').
+Proof.
+  intros Hk H A Hv. destruct vp; try contradiction; ist_enter Hk.
+Qed.
+
+Lemma isttest_null_spec k m b o p n :
+  is_call_cont k -> m |= mb p b o (cmv [(Mint64, Vlong Int64.zero); (Mint64, Vlong n)]) -> (8 | o) ->
+  reaches (Callstate (Internal f_isttest) [Vptr b (Ptrofs.repr o)] k m)
+    (fun S => exists m', S = Returnstate (Vint Int.zero) k m' /\ Mem.unchanged_on (fun _ _ => True) m m').
+Proof.
+  intros Hk H A. ist_enter Hk.
+Qed.
+
+Lemma isttest_ptr_spec k m b o p n sb so q so0 l :
+  is_call_cont k -> m |= mb p b o (cmv [(Mint64, Vptr sb (Ptrofs.repr so)); (Mint64, Vlong n)]) -> (8 | o) ->
+  m |= mb q sb so0 l -> so0 <= so <= so0 + Z.of_nat (length l) -> (0 < length l)%nat ->
+  reaches (Callstate (Internal f_isttest) [Vptr b (Ptrofs.repr o)] k m)
+    (fun S => exists m', S = Returnstate (Vint Int.one) k m' /\ Mem.unchanged_on (fun _ _ => True) m m').
+Proof.
+  intros Hk H A H2 R R0. destruct (mb_bounds _ _ _ _ _ H2) as [B1 B2]. ist_enter Hk.
+Qed.
+
+Lemma istend_spec k m b o p sb so n :
+  is_call_cont k -> m |= mb p b o (cmv [(Mint64, Vptr sb (Ptrofs.repr so)); (Mint64, Vlong (Int64.repr n))]) -> (8 | o) ->
+  0 <= so -> 0 <= n -> so + n < Ptrofs.modulus ->
+  reaches (Callstate (Internal f_istend) [Vptr b (Ptrofs.repr o)] k m)
+    (fun S => exists m', S = Returnstate (Vptr sb (Ptrofs.repr (so + n))) k m' /\ Mem.unchanged_on (fun _ _ => True) m m').
+Proof.
+  intros Hk H A R1 R2 R3. ist_enter Hk.
 Qed.

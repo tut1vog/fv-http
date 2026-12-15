@@ -453,6 +453,9 @@ Ltac frees_tac :=
   end;
   cbn [frees]; frees_loop.
 
+Ltac solve_perm :=
+  first [ apply perm_refl | apply perm_F_any | apply perm_W_R | apply perm_any_N | assumption ].
+
 Ltac step :=
   lazymatch goal with
   | |- reaches (State ?f (if true then ?a else _) ?k ?e ?le ?m) ?P => change (reaches (State f a k e le m) P)
@@ -490,18 +493,18 @@ Ltac step :=
       | Hm : minv _ _ _ m |- _ =>
           first
             [ eapply r_copy_g;
-              [ evl | ev | reflexivity | reflexivity | exact Hm | find_index | constructor
+              [ evl | ev | reflexivity | reflexivity | exact Hm | find_index | solve_perm
               | lazymatch goal with |- m_pred (mb _ ?b _ _) _ => let F := fresh "HF" in mb_fact m b F; exact F end
               | solve_ofs | reflexivity | solve_ofs
               | first [ reflexivity | apply csplit_whole; etransitivity; [eassumption|reflexivity] ]
               | simpl_ge; first [lia | zrng] | solve_align | solve_align
               | solve_disj | solve_wr | new_mem ]
             | eapply r_store_g;
-              [ evl | ev | csimpl; reflexivity | vnorm_eq | reflexivity | exact Hm | find_index | constructor
+              [ evl | ev | csimpl; reflexivity | vnorm_eq | reflexivity | exact Hm | find_index | solve_perm
               | solve_ofs | reflexivity | solve_align | solve_wr | new_mem ]
             | eapply r_store_byte_g;
               [ evl | ev | csimpl; reflexivity | reflexivity | first [left; reflexivity|right; reflexivity]
-              | exact Hm | find_index | constructor | vnorm; reflexivity | zrng | solve_wr | new_mem ] ]
+              | exact Hm | find_index | solve_perm | vnorm; reflexivity | zrng | solve_wr | new_mem ] ]
       end
   end.
 
@@ -514,9 +517,9 @@ Ltac enter_raw :=
       allocs m vs (PTree.empty (block * type)) ltac:(fun e m' => eapply (r_entry f args k m e _ m'))
   end;
   [ constructor;
-    [ clear; vm_compute; repeat constructor; simpl; intuition discriminate
-    | clear; vm_compute; repeat constructor; simpl; intuition discriminate
-    | clear; vm_compute; intros ? ? H1 H2; simpl in H1, H2; intuition subst; discriminate
+    [ apply norepet_check; vm_compute; reflexivity
+    | apply norepet_check; vm_compute; reflexivity
+    | apply disjoint_check; vm_compute; reflexivity
     | solve_allocs
     | reflexivity ]
   | ].

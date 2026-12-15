@@ -449,3 +449,43 @@ Proof.
   eapply minv_call; [exact Hm2| |exact Hu|exact Hw].
   eapply seps_call; [exact (minv_seps _ _ _ _ Hm2)|exact Hm'|exact Hfp|exact Hu].
 Qed.
+
+(** ** Read-only calls, sub-regions, weaker permissions *)
+
+Lemma minv_ro m0 fpw L m m' :
+  minv m0 fpw L m -> Mem.unchanged_on (fun _ _ => True) m m' -> minv m0 fpw L m'.
+Proof.
+  intros [Hs Hu] Hu'. split.
+  - apply (m_invar _ m); [exact Hs|]. eapply Mem.unchanged_on_implies; [exact Hu'|]. intros; exact I.
+  - eapply Mem.unchanged_on_trans; [exact Hu|]. eapply Mem.unchanged_on_implies; [exact Hu'|]. intros; exact I.
+Qed.
+
+Lemma mb_weaken m p p' b o l : m |= mb p b o l -> perm_order p p' -> m |= mb p' b o l.
+Proof.
+  intros (H1 & H2 & H3) Hp. split; [exact H1|split; [exact H2|]]. eapply rgp_weaken; eassumption.
+Qed.
+
+Lemma app_eq_app_len {A} (a b c d : list A) :
+  a ++ b = c ++ d -> length a = length c -> a = c /\ b = d.
+Proof.
+  revert c. induction a as [|x a IH]; intros [|y c] E L; simpl in *; try discriminate; [split; auto|].
+  inversion E; subst. destruct (IH c H1 ltac:(lia)) as [-> ->]. split; reflexivity.
+Qed.
+
+Lemma mb_sub m p b o l1 l2 l3 :
+  m |= mb p b o (l1 ++ l2 ++ l3) -> m |= mb p b (o + Z.of_nat (length l1)) l2.
+Proof.
+  intros (H1 & H2 & [Hl Hp]). rewrite !length_app in H2, Hl, Hp.
+  split; [lia|split; [lia|split]].
+  - rewrite !Nat2Z.inj_add in Hl.
+    apply Mem.loadbytes_split in Hl; try lia. destruct Hl as (a & r & La & Lr & E).
+    apply Mem.loadbytes_split in Lr; try lia. destruct Lr as (c & d & Lc & Ld & E2). subst r.
+    pose proof (Mem.loadbytes_length _ _ _ _ _ La) as Ha. pose proof (Mem.loadbytes_length _ _ _ _ _ Lc) as Hc.
+    rewrite !Nat2Z.id in Ha, Hc.
+    assert (a = l1 /\ c ++ d = l2 ++ l3) as [-> E3].
+    { apply app_eq_app_len; [symmetry; exact E|exact Ha]. }
+    assert (c = l2) as ->.
+    { apply (app_eq_app_len c d l2 l3); [exact E3|exact Hc]. }
+    exact Lc.
+  - intros i Hi. apply Hp. rewrite !Nat2Z.inj_add. lia.
+Qed.

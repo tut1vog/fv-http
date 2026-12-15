@@ -121,6 +121,16 @@ Proof.
   destruct Hc as [-> | ->]; reflexivity.
 Qed.
 
+Lemma cmp_null_ptr64 m c b o :
+  Mem.weak_valid_pointer m b (Ptrofs.unsigned o) = true -> c = Cne \/ c = Ceq ->
+  (if Archi.ptr64 then Val.cmplu_bool (Mem.valid_pointer m) c (Vptr b o) (Vlong (Int64.repr 0))
+   else Val.cmpu_bool (Mem.valid_pointer m) c (Vptr b o) (Vlong (Int64.repr 0)))
+  = Some (match c with Ceq => false | _ => true end).
+Proof.
+  intros H1 Hc. simpl. unfold Mem.weak_valid_pointer in H1. rewrite H1. simpl.
+  destruct Hc as [-> | ->]; reflexivity.
+Qed.
+
 (** ** Lookups *)
 
 Ltac lookup_temp :=
@@ -260,8 +270,12 @@ Ltac binop :=
   lazymatch goal with
   | |- cmp_ptr _ _ (Vptr _ _) (Vptr _ _) = Some _ =>
       rewrite cmp_ptr_same; [reflexivity|solve_wvalid|solve_wvalid]
+  | |- cmp_ptr _ _ (Vptr _ _) (Vlong (Int64.repr 0)) = Some _ =>
+      change (Int64.repr 0) with Int64.zero; rewrite cmp_ptr_null; [reflexivity|solve_wvalid|tauto]
   | |- cmp_ptr _ _ (Vptr _ _) (Vlong Int64.zero) = Some _ =>
       rewrite cmp_ptr_null; [reflexivity|solve_wvalid|tauto]
+  | |- match (if Archi.ptr64 then Val.cmplu_bool _ _ (Vptr _ _) (Vlong (Int64.repr 0)) else _) with _ => _ end = Some _ =>
+      rewrite cmp_null_ptr64; [reflexivity|solve_wvalid|tauto]
   | |- _ => reflexivity
   end
 with solve_wvalid := fail "solve_wvalid: no rule".
@@ -351,6 +365,19 @@ Ltac solve_allocs :=
   | |- alloc_variables _ _ _ (_ :: _) _ _ =>
       eapply alloc_variables_step; [vm_compute; reflexivity|eassumption|solve_allocs]
   end.
+
+Lemma norepet_check (l : list ident) :
+  (if list_norepet_dec peq l then true else false) = true -> list_norepet l.
+Proof. destruct (list_norepet_dec peq l); [auto|discriminate]. Qed.
+
+Lemma disjoint_check (l1 l2 : list ident) :
+  forallb (fun x => negb (existsb (Pos.eqb x) l2)) l1 = true -> list_disjoint l1 l2.
+Proof.
+  intros H x y Hx Hy E. subst y. rewrite forallb_forall in H. specialize (H x Hx).
+  apply negb_true_iff in H. assert (existsb (Pos.eqb x) l2 = true).
+  { apply existsb_exists. exists x. split; [exact Hy|apply Pos.eqb_refl]. }
+  congruence.
+Qed.
 
 Ltac enter :=
   lazymatch goal with
