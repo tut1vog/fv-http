@@ -69,7 +69,7 @@ Node 与 Tomcat 的写出器是新补的模型，依据源码：
 
 ## 范围与未覆盖
 
-- 只讲最终响应（200–999）。1xx 中间响应（`rw_ok` 要求 200 以上）的配对没有一般定理：nginx 把 101、103 以外的 1xx 当最终响应读（偏差），HAProxy、Pingora 跳过 1xx；后端什么时候发 1xx 没有对每个后端建模。
+- 只讲最终响应（200–999）。1xx 中间响应在 RFC 前端与 `rser` 写出器之间的配对见 `ExpectResp.resp_pair`；实现级的 1xx 配对没有一般定理：nginx 把 101、103 以外的 1xx 当最终响应读（偏差），HAProxy、Pingora 跳过 1xx；后端什么时候发 1xx 没有对每个后端建模。
 - CONNECT 与 101 隧道不在这里，见 `Tunnel.v`。
 - Tomcat 应用写出的字节**少于**宣告长度时的行为没有建模（`IdentityOutputFilter.end()` 不检查剩余长度，是否关闭连接取决于上层，未核实），`tc_ok` 把它列为前提。应用自己设置 Transfer-Encoding 时 Tomcat 不拦截，也列为前提。
 - Node 应用设置 `Transfer-Encoding: chunked, gzip` 时 Node 做 chunked 编码，RFC 客户端按「chunked 不是最后一个编码」读到关闭；这不是错位而是卡住，未写成定理。
