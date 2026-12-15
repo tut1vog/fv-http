@@ -88,7 +88,7 @@ Theorem pair_hap_ngx lim fuel ws :
 
 1. ~~**带偏差的发送器**（前提 2）~~。已完成：`theories/ReqFwdDev.v`。
 2. ~~**`BodyDev`**（前提 4）~~。已完成：`theories/BodyDev.v`。
-3. **连接级 profile**（前提 5）。first-request routing、double desync、pause-based desync，外加 Host 路由分歧。
-4. **Expect 与早响应搬到 H1**（前提 6）。
+3. ~~**连接级 profile**（前提 5）~~。已完成主体：`theories/ConnState.v`（排程、double desync 形状、first-request routing、停顿）。first-request routing、double desync、pause-based desync，外加 Host 路由分歧。
+4. ~~**Expect 与早响应搬到 H1**（前提 6）~~。已完成分帧一半：`theories/Expect.v`（后端早答两种 RFC 做法都不分歧，前端停发内容后必须关闭）。
 
 另外，结论依赖 profile 读源码读对了。nginx 与 HAProxy 的 C 代码层证明在并行进行；那边若发现 profile 有错，本文的定理前提要跟着改。

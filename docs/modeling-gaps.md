@@ -66,6 +66,8 @@
 
 **出处。** `theories/Stream.v`、`theories/ReqFwd.v`（`be_stream`）、`theories/Downgrade.v:566`（`RouteAgree`）；`docs/pair-nginx-haproxy.md` 前提 (5)；`docs/kettle-mapping.md` 第 6、9 类。
 
+> **状态：已补上主体**（`theories/ConnState.v`）。`cstream`、`be_cstream` 按连接上的位置取 profile 或后端（`cstream_const`、`be_cstream_const`：常数排程即原定义）。`cstream_comparable`：任意两种 profile 排程在边界上都不分歧，所以 first-request validation 一类只能经由偏差起作用；`be_cstream_prefix_on`、`pair_ngx_xspec_sched` 把配对定理推广到按位置变化的后端，`position_decides_cl0` 给出同一条转发请求排第一时安全、排第二时走私 `GET /evil` 的排程（double desync 的形状）。路由：`route_each`、`route_first`，`route_first_ok` 刻画二者何时一致，`first_request_routing` 是反例。仍未做：`Downgrade.RouteAgree` 的实例（归第 6 条降级），以及请求流与响应流的联合模型（响应队列错位，要第 4 条的响应方向）。
+
 ### 3. 时间维度
 
 **缺什么。** 模型里没有时间。`Stream.stream_wait_is_real` 说明 `SWait` 代表输入里确有不完整的请求，但「等到超时之后」没有表示。RFC 9112 §6.3（需求表 #68）要求接收方把超时的报文视为不完整**并关闭连接**，所以「超时后仍复用」是对一条 MUST 的违反，本可以陈述为偏差，现在只能用「不完整后仍继续读」近似。
@@ -73,6 +75,8 @@
 **影响。** pause-based desync（Varnish CVE-2022-23959、Apache CVE-2022-22720）。需求表把 RFC 9112 #92（收到不完整请求时是否先回错误）标为范围外，也是这一维缺失的结果。
 
 **出处。** `docs/pair-nginx-haproxy.md` 前提 (7)；`docs/kettle-mapping.md` 第 9 类；`docs/rfc-requirements.md` RFC 9112 #68、#92。
+
+> **状态：已补上**（`theories/ConnState.v`）。`tstream` 读分段到达的连接，段与段之间是超过超时的停顿：空缓冲上的停顿是空闲连接，不影响；不完整请求上的停顿，RFC 接收方关闭（RFC 9112 §6.3），偏差 `reuse_after_timeout` 则把已有头部的请求当作无内容应答并从头部结束处接着读。`tstream_rfc_prefix`、`tstream_rfc`：RFC 接收方有停顿时读到的是无停顿时的前缀（停顿只会提前结束连接，不会增加或移动请求）；`pause_desync`：带偏差时 Kettle 载荷在头部后停顿一次，就读出 `GET /evil`。#92（不完整时是否先回错误）仍按范围外处理：模型只区分关闭与否，不建模关闭前的响应。
 
 ### 4. HTTP/1.1 的 Expect/100-continue 与早响应
 
@@ -83,6 +87,8 @@
 **影响。** 2025 年的 Expect 类 desync（T-Mobile、GitLab、Akamai CVE-2025-32094）与早响应 gadget；Node.js 的 417（`docs/node-profile.md` 限制表：417 后下一条请求照常回答）、Tomcat 的 `OPTIONS *` 先回答后读体（偏差 D4）在模型里都没有位置。
 
 **出处。** `docs/kettle-mapping.md` 第 7、8 类与扩展顺序第 4 条；`docs/pair-nginx-haproxy.md` 前提 (6)；`theories/EarlyResponse.v`；`docs/rfc-requirements.md` 上述各行。
+
+> **状态：已补上分帧这一半**（`theories/Expect.v`）。两跳各有一个 RFC 做法和一个偏差。后端早答：答完关闭（`be_eclose`，`faithful_eclose`、`pair_ngx_eclose`）或继续读完内容（即 `be_spec`，`pair_ngx_rfc`），都不分歧；答完从头部结束处接着读是 `BodyDev.cl0_paths`，`early_skip_smuggles` 算出 `GET /evil`。前端停发内容（RFC 9112 §9.5）：随后关闭连接时后端只读到完整请求的前缀（`abort_then_close`，依据 `spec_strict_prefix_none`：RFC 后端不接受转发请求的真前缀）；复用连接时后端把下一条转发请求读成上一条的内容（`abort_then_reuse_desyncs`，Expect 版 0.CL）。仍未做：100 与最终响应在响应方向上的读法（响应流与请求流的联合模型），Node 的 417、Tomcat D4 的实现侧实例。
 
 ### 5. 带偏差的请求发送器
 

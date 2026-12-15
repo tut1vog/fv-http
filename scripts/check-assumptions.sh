@@ -942,7 +942,7 @@ echo "ok: 4 nginx bridge theorems closed under the global context"
 # move when these grow.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckFwd.v" <<'V'
-From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev.
+From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev ConnState Expect.
 Print Assumptions ReqFwd.qser_roundtrip.
 Print Assumptions ReqFwd.be_stream_prefix.
 Print Assumptions Pair.pair_ngx_hap.
@@ -969,6 +969,23 @@ Print Assumptions BodyDev.cl0_backend_smuggles.
 Print Assumptions BodyDev.cl0_backend_not_prefix.
 Print Assumptions BodyDev.zero_cl_hops_disagree.
 Print Assumptions BodyDev.cl0_xreq_leaves_prefix.
+Print Assumptions ConnState.cstream_const.
+Print Assumptions ConnState.cstream_comparable.
+Print Assumptions ConnState.be_cstream_prefix_on.
+Print Assumptions ConnState.pair_ngx_xspec_sched.
+Print Assumptions ConnState.position_decides_cl0.
+Print Assumptions ConnState.tstream_rfc_prefix.
+Print Assumptions ConnState.tstream_rfc.
+Print Assumptions ConnState.pause_desync.
+Print Assumptions ConnState.route_first_ok.
+Print Assumptions ConnState.first_request_routing.
+Print Assumptions Expect.be_stream_prefix_close.
+Print Assumptions Expect.faithful_eclose.
+Print Assumptions Expect.pair_ngx_eclose.
+Print Assumptions Expect.early_skip_smuggles.
+Print Assumptions Expect.spec_strict_prefix_none.
+Print Assumptions Expect.abort_then_close.
+Print Assumptions Expect.abort_then_reuse_desyncs.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckFwd.v" 2>&1)
 rm -rf "$tmp"
