@@ -128,14 +128,16 @@ Qed.
 Lemma http11_nosep : Forall (fun b => nosep b = true) s_HTTP11.
 Proof. repeat constructor. Qed.
 
-Theorem xreq_write dv p w y r y' c :
-  only09 dv -> qw_ok_ctl w -> XReqLine.XReq dv p (qw_bytes w ++ y) r y' c ->
+(** The proof looks only at the request line of the write: the method
+    and the target in the strict grammar.  [NgxH2Pair] uses that form for
+    writes whose field values are not trimmed. *)
+Theorem xreq_write_mt dv p w y r y' c :
+  only09 dv -> matches method_r (qw_m w) /\ matches request_target (qw_t w) ->
+  XReqLine.XReq dv p (qw_bytes w ++ y) r y' c ->
   Req p (qw_bytes w ++ y) r y' c.
 Proof.
-  intros H09 (Hx & Hok & Hfr) HX.
+  intros H09 [Hm Ht] HX.
   destruct w as [hx m t fs fr body]. unfold qw_bytes in *. cbn [qw_hx qw_m qw_t qw_fs qw_fr qw_body] in *.
-  unfold qser_ok_ctl in Hok. rewrite !andb_true_iff in Hok.
-  destruct Hok as [[[[[Hm Ht] _] _] _] _]. apply matchb_spec in Hm, Ht.
   destruct (method_nosep m Hm) as [Hne Hmn].
   pose proof (alpha_ok_sound _ _ _ nosep_target Ht) as Htn.
   assert (Hline : HapReqLine.all HapReqLine.nocrlf (m ++ SP :: t ++ SP :: s_HTTP11)).
@@ -163,6 +165,15 @@ Proof.
     destruct Ht' as [Ht'|[Hin' _]]; [|discriminate (H09 _ Hin')].
     pose proof (alpha_ok_sound _ _ _ nosep_target Ht') as Hn.
     apply Forall_app in Hn as [_ Hn]. inversion Hn. discriminate.
+Qed.
+
+Theorem xreq_write dv p w y r y' c :
+  only09 dv -> qw_ok_ctl w -> XReqLine.XReq dv p (qw_bytes w ++ y) r y' c ->
+  Req p (qw_bytes w ++ y) r y' c.
+Proof.
+  intros H09 (Hx & Hok & Hfr). apply (xreq_write_mt dv p w y r y' c H09).
+  unfold qser_ok_ctl in Hok. rewrite !andb_true_iff in Hok.
+  destruct Hok as [[[[[Hm Ht] _] _] _] _]. split; apply matchb_spec; assumption.
 Qed.
 
 (** The converse direction holds on every input: an RFC reading is a
