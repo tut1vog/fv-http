@@ -17,7 +17,7 @@ From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache Pingo
 From FvHttp Require CacheKey NgxCacheUse HapCacheUse.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
 From FvHttp Require DowngradeAgree.
-From FvHttp Require DowngradeChunked DowngradeUnchecked.
+From FvHttp Require DowngradeChunked DowngradeUnchecked H2Connect H2ClosedSignal H3Abort.
 From FvHttp Require XReqLine.
 From FvHttp Require NgxTomcat.
 Print Assumptions spec_sound.
@@ -144,6 +144,25 @@ Print Assumptions DowngradeUnchecked.rl_class_method.
 Print Assumptions DowngradeUnchecked.unchecked_no_resplit.
 Print Assumptions DowngradeUnchecked.ex_method_ws_smuggles.
 Print Assumptions DowngradeUnchecked.ex_connect_path_smuggles.
+Print Assumptions H2Connect.classify_req_not_connect.
+Print Assumptions H2Connect.classify_req_is_accept.
+Print Assumptions H2Connect.connect_path_rejected.
+Print Assumptions H2Connect.connect_path_rejected_h3.
+Print Assumptions H2Connect.classify_no_resplit.
+Print Assumptions H2Connect.connect_reads_one.
+Print Assumptions H2Connect.ext_h1_ok.
+Print Assumptions H2Connect.ext_tunnel_agree.
+Print Assumptions H2Connect.ext_status_tunnel_iff.
+Print Assumptions H2Connect.ext_passthrough_200_smuggles.
+Print Assumptions H2Connect.classify_ext_shape.
+Print Assumptions H2Connect.ecp_enabled_stays.
+Print Assumptions H2ClosedSignal.recv_sig_off.
+Print Assumptions H2ClosedSignal.recv_sig_only_rejects.
+Print Assumptions H2ClosedSignal.recv_sig_state_agree.
+Print Assumptions H3Abort.cancel_covers_open.
+Print Assumptions H3Abort.cancel_only_open.
+Print Assumptions H3Abort.cancel_push_final.
+Print Assumptions H3Abort.cancel_push_actions.
 Print Assumptions Downgrade.trans_agree_sim.
 Print Assumptions Downgrade.trans_agree_sim_gives_route.
 Print Assumptions huff_prefix_free.

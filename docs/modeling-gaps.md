@@ -130,7 +130,7 @@
   - `unchecked_boundary`：对任何消息 profile、任何后端 profile、任何被接受的 H2 消息，只要后端接受了请求、且没有把方法读成 CONNECT，它读出的内容就是翻译的内容，停止位置就是渲染的末尾。证明不假设 `h1_ok`：头部按翻译器自己的 CRLF 切行（H2 字段值与伪头部值不能含 CR、LF），没有一行会被读成 obs-fold、空白行或冒号前有空白的行（字段名首字节大于 0x20），没有字段会被读成 Transfer-Encoding（RFC 9113 §8.2.2 禁止），翻译器自己写的 Content-Length 是每个 `Body` 推导都必须一致的元素之一（`fields_det`、`head_det`、`unchecked_req`）。
   - `unchecked_no_resplit`：后端严格解析请求行（只认单个 SP，默认取值），**或者**前端至少按字节类检查伪头部值（`PlByteClass`、`PlSyntax`）时，后端读出的方法就是前端接受的 `:method`（`rl_strict_method`、`rl_class_method`），所以非 CONNECT 的消息只会被拒绝，或按原边界读出，不会被切成别的边界。
   - **例外是真的。** `ex_method_ws_smuggles`：前端取 `PlFieldValue`（RFC 内部），接受 `:method = "CONNECT<HTAB>a:80"`、非 http 的 `:scheme`、空 `:path`；后端按空白切请求行（`lenient_request_line`，RFC 9112 §3 的 MAY），读出 `CONNECT a:80 HTTP/1.1`，这条流的 DATA 不再是内容，后端从一条转发的流里读出两条请求（第二条是 `GET /admin`）。两边的取值都在 RFC 内，所以这是未检查翻译器的 **RFC 层降级走私见证**；严格请求行的后端拒绝同样的字节（`ex_method_ws_strict_refuses`），检查渲染的翻译器在写之前就拒绝（`ex_method_ws_not_clean`）。
-  - `ex_connect_path_smuggles`：`:method = CONNECT` 加 `:path = "a:80"`，按 RFC 9113 §8.5 是畸形的（CONNECT 请求不带 `:scheme`、`:path`），但 `H2Msg.accept` 没有建模 §8.5，在 `PlByteClass` 下也放行；此时连严格的后端都把 DATA 读成第二条请求。CONNECT 的建模见第 16 条。
+  - `ex_connect_path_smuggles`：`:method = CONNECT` 加 `:path = "a:80"`，按 RFC 9113 §8.5 是畸形的（CONNECT 请求不带 `:scheme`、`:path`），但 `H2Msg.accept` 没有建模 §8.5，在 `PlByteClass` 下也放行；此时连严格的后端都把 DATA 读成第二条请求。CONNECT 的建模见第 16 条：`H2Connect.classify` 拒绝它（`connect_path_rejected`），`classify_no_resplit` 把 `unchecked_no_resplit` 的方法条件消掉。
   - 范围：`BfClFromData`。`BfChunked` 的未检查版本要在任意 trailer 字段上分析 chunk 解析器，没有做；检查过的版本见上。
 
 响应队列错位仍属第 2 条。
@@ -287,7 +287,7 @@
 | RFC 9112 #104（§9.3.2，并行处理流水线请求时响应必须按序） | 范围外：连接管理策略 | 第 2 条（响应队列） |
 | RFC 9112 #125–#131（§9.8，TLS 不完整关闭） | 范围外：TLS 层 | 读到关闭定界的响应被截断时客户端怎样处理 |
 
-HTTP/2、HTTP/3 方面，需求表剩 H2 1 条、H3 6 条「有意近似（永久）」（H2 33；H3 39、92、153、154、176、192），理由是 QUIC 的动作、部署事实或 RFC 没给出的时间窗口（`docs/h2-h3-design.md` §16）。另有：扩展 CONNECT（RFC 8441 / RFC 9220，WebSocket over H2/H3）完全没有建模，`H2Msg.v` 文件头把它列为范围外；H3 的 W 层以「一条 QUIC 双向流上的有序字节流」为输入，QUIC 本身是可信基。
+HTTP/2、HTTP/3 方面：原先需求表剩 H2 1 条、H3 6 条「有意近似（永久）」（H2 33；H3 39、92、153、154、176、192）。H2 33（§5.1 关闭信号）以信号为输入建模（`theories/H2ClosedSignal.v`：这个 MAY 只会把接受改成连接错误，不改流状态）；H3 39、153、154 改为建模 HTTP/3 层向 QUIC 发出的中止请求（`theories/H3Abort.v`，动作本身仍在可信基）；剩下 H3 92（服务器对 origin 是否权威是部署事实）、176（是否记住服务器设置，RFC 允许不存）、192（「长时间内」不复用 push ID 没有时间窗口），都不涉及报文边界。扩展 CONNECT（RFC 8441 / RFC 9220）已建模（`theories/H2Connect.v`，逐条状态见 `docs/rfc-coverage.md`），同时把 RFC 9113 §8.5 的 CONNECT 与普通请求接成一个分类器 `classify`，`DowngradeUnchecked.ex_connect_path_smuggles` 那条带 `:path` 的 CONNECT 被拒绝。H3 的 W 层以「一条 QUIC 双向流上的有序字节流」为输入，QUIC 本身是可信基。
 
 ### 17. 文档与代码不同步的地方
 

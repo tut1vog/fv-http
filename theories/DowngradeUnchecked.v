@@ -786,20 +786,21 @@ Qed.
     stream, and the next stream the front end multiplexes onto the
     connection lands after them). *)
 
-From Stdlib Require Import String.
-Local Open Scope list_scope.
+From Stdlib Require String.
+Import String.StringSyntax.
 Local Definition s2b (s : String.string) : bytes := String.list_byte_of_string s.
+Arguments s2b s%_string_scope.
 
-Definition s_connect_m : bytes := s2b "CONNECT"%string.
-Definition s_a80 : bytes := s2b "a:80"%string.
-Definition smuggled : bytes := s2b "GET /admin HTTP/1.1"%string ++ CRLF_b ++ s2b "host: a"%string ++ CRLF_b ++ CRLF_b.
+Definition s_connect_m : bytes := s2b "CONNECT".
+Definition s_a80 : bytes := s2b "a:80".
+Definition smuggled : bytes := s2b "GET /admin HTTP/1.1" ++ CRLF_b ++ s2b "host: a" ++ CRLF_b ++ CRLF_b.
 
 (** [:method = "CONNECT<HTAB>a:80"], [:scheme = "x"], empty [:path]
     (RFC 9113 §8.3.1 forbids an empty [:path] only for http and https),
     [:authority = "a"]. *)
 Definition fl_method_ws : list field :=
-  [(pname PkMethod, s_connect_m ++ HTAB :: s_a80); (pname PkScheme, s2b "x"%string);
-   (pname PkPath, []); (pname PkAuthority, s2b "a"%string)].
+  [(pname PkMethod, s_connect_m ++ HTAB :: s_a80); (pname PkScheme, s2b "x");
+   (pname PkPath, []); (pname PkAuthority, s2b "a")].
 
 (** The back end: strict but for one RFC 9112 §3 MAY, parsing the
     request line on whitespace. *)
@@ -820,7 +821,7 @@ Example ex_method_ws_smuggles :
   match accept p_loose fl_method_ws [smuggled] [] with
   | Some q => map (fun r => (req_method r, req_target r)) (fst (stream b_ws (serialize t_base q)))
   | None => []
-  end = [(s_connect_m, s_a80); (s_get, s2b "/admin"%string)].
+  end = [(s_connect_m, s_a80); (s_get, s2b "/admin")].
 Proof. vm_compute. reflexivity. Qed.
 
 (** Both conditions of [unchecked_no_resplit] are needed: with a strict
@@ -846,8 +847,8 @@ Proof. vm_compute. reflexivity. Qed.
     [PlByteClass] (and at [PlFieldValue]).  Even a strict back end then
     reads a CONNECT and the stream's DATA as a second request. *)
 Definition fl_connect_path : list field :=
-  [(pname PkMethod, s_connect_m); (pname PkScheme, s2b "http"%string);
-   (pname PkPath, s_a80); (pname PkAuthority, s2b "a"%string)].
+  [(pname PkMethod, s_connect_m); (pname PkScheme, s2b "http");
+   (pname PkPath, s_a80); (pname PkAuthority, s2b "a")].
 
 Definition p_class : mprofile := mkMProfile VFull VFull PlByteClass true.
 
@@ -855,7 +856,7 @@ Example ex_connect_path_smuggles :
   match accept p_class fl_connect_path [smuggled] [] with
   | Some q => map (fun r => (req_method r, req_target r)) (fst (stream strict (serialize t_base q)))
   | None => []
-  end = [(s_connect_m, s_a80); (s_get, s2b "/admin"%string)].
+  end = [(s_connect_m, s_a80); (s_get, s2b "/admin")].
 Proof. vm_compute. reflexivity. Qed.
 
 (** The checked translator would have written it ([h1_ok] holds: a

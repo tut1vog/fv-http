@@ -18,11 +18,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9113 | 204 | 1 | 0 | 3 | 71 | 279 |
+| RFC 9113 | 205 | 0 | 0 | 3 | 71 | 279 |
 | RFC 7541 | 20 | 0 | 0 | 0 | 1 | 21 |
-| 合计 | 224 | 1 | 0 | 3 | 72 | 300 |
+| 合计 | 225 | 0 | 0 | 3 | 72 | 300 |
 
-范围内（不含范围外与实现上限）共 225 条，已形式化 224 条，约 100%。
+范围内（不含范围外与实现上限）共 225 条，已形式化 225 条，约 100%。
 
 ## 按阶段的待做条目
 
@@ -197,7 +197,7 @@
 | 30 | 5.1 | MUST NOT | 已形式化 | An endpoint MUST NOT send frames other than PRIORITY on a closed stream. |
 | 31 | 5.1 | MAY | 已形式化 | An endpoint MAY treat receipt of any other type of frame on a closed stream as a connection error of type STREAM_CLOSED, except as noted below. |
 | 32 | 5.1 | MUST | 已形式化 | An endpoint MUST minimally process and then discard any frames it receives in this state. |
-| 33 | 5.1 | MAY | 有意近似（永久：§5.1 closed 状态的第二个 MAY 以「对端已收到关闭信号」为条件，而 RFC 没有说是哪些信号；硬建模只能得到一个抽象的谓词参数，证明不了任何东西） | Endpoints MAY use other signals to detect that a peer has received the frames that caused the stream to enter the "closed" state and treat receipt of any frame other than PRIORITY as a connection error of type PROTOCOL_ERROR. |
+| 33 | 5.1 | MAY | 已形式化 | Endpoints MAY use other signals to detect that a peer has received the frames that caused the stream to enter the "closed" state and treat receipt of any frame other than PRIORITY as a connection error of type PROTOCOL_ERROR. |
 | 34 | 5.1 | SHOULD NOT | 范围外：实现机制建议：不以定时器判断对端已收到关闭信号 | Endpoints SHOULD NOT use timers for this purpose. |
 | 35 | 5.1 | SHOULD | 已形式化 | In the absence of more specific rules, implementations SHOULD treat the receipt of a frame that is not expressly permitted in the description of a state as a connection error of type PROTOCOL_ERROR. |
 | 36 | 5.1.1 | MUST | 已形式化 | Streams initiated by a client MUST use odd-numbered stream identifiers; those initiated by the server MUST use even-numbered stream identifiers. |

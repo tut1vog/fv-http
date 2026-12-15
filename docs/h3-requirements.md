@@ -16,11 +16,11 @@
 
 | RFC | 已形式化 | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9114 | 149 | 6 | 0 | 0 | 85 | 240 |
+| RFC 9114 | 152 | 3 | 0 | 0 | 85 | 240 |
 | RFC 9204 | 42 | 0 | 0 | 2 | 3 | 47 |
-| 合计 | 191 | 6 | 0 | 2 | 88 | 287 |
+| 合计 | 194 | 3 | 0 | 2 | 88 | 287 |
 
-范围内（不含范围外与实现上限）共 197 条，已形式化 191 条，约 97%。
+范围内（不含范围外与实现上限）共 197 条，已形式化 194 条，约 98%。
 
 ## 按阶段的待做条目
 
@@ -103,7 +103,7 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 36 | 4.1 | SHOULD | 范围外：连接关闭与错误上报策略 | If the server sends a partial or complete response but does not abort reading the request, clients SHOULD continue sending the content of the request and close the stream normally. |
 | 37 | 4.1.1 | MAY | 已形式化 | Once a request stream has been opened, the request MAY be cancelled by either endpoint. |
 | 38 | 4.1.1 | RECOMMENDED | 范围外：连接关闭与错误上报策略 | When possible, it is RECOMMENDED that servers send an HTTP response with an appropriate status code rather than cancelling a request it has already begun processing. |
-| 39 | 4.1.1 | SHOULD | 有意近似（永久：中止流的动作由 QUIC 完成；要计入就得给 QUIC 流状态建模，模型只给出错误码的选择） | Implementations SHOULD cancel requests by abruptly terminating any directions of a stream that are still open. |
+| 39 | 4.1.1 | SHOULD | 已形式化 | Implementations SHOULD cancel requests by abruptly terminating any directions of a stream that are still open. |
 | 40 | 4.1.1 | SHOULD | 已形式化 | The server SHOULD abort its response stream with the error code H3_REQUEST_REJECTED. |
 | 41 | 4.1.1 | MUST NOT | 已形式化 | Servers MUST NOT use the H3_REQUEST_REJECTED error code for requests that were partially or fully processed. |
 | 42 | 4.1.1 | SHOULD | 已形式化 | When a server abandons a response after partial processing, it SHOULD abort its response stream with the error code H3_REQUEST_CANCELLED. |
@@ -217,8 +217,8 @@ HTTP/3 分八个阶段补齐，顺序与 HTTP/2 那条线一致：先把帧层�
 | 150 | 7.2.1 | MUST | 已形式化 | DATA frames MUST be associated with an HTTP request or response. |
 | 151 | 7.2.1 | MUST | 已形式化 | If a DATA frame is received on a control stream, the recipient MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
 | 152 | 7.2.2 | MUST | 已形式化 | If a HEADERS frame is received on a control stream, the recipient MUST respond with a connection error of type H3_FRAME_UNEXPECTED. |
-| 153 | 7.2.3 | SHOULD | 有意近似（永久：中止发送资源的动作由 QUIC 完成，属于 QUIC 流状态） | The server SHOULD abort sending the resource, but the mechanism to do so depends on the state of the corresponding push stream. |
-| 154 | 7.2.3 | SHOULD | 有意近似（永久：中止推送流的动作由 QUIC 完成，属于 QUIC 流状态） | If the push stream is open, the server SHOULD abruptly terminate that stream. |
+| 153 | 7.2.3 | SHOULD | 已形式化 | The server SHOULD abort sending the resource, but the mechanism to do so depends on the state of the corresponding push stream. |
+| 154 | 7.2.3 | SHOULD | 已形式化 | If the push stream is open, the server SHOULD abruptly terminate that stream. |
 | 155 | 7.2.3 | MAY | 已形式化 | If the push stream has already ended, the server MAY still abruptly terminate the stream or MAY take no action. |
 | 156 | 7.2.3 | SHOULD | 已形式化 | Regardless of whether a push stream has been opened, a server SHOULD send a CANCEL_PUSH frame when it determines that promise will not be fulfilled. |
 | 157 | 7.2.3 | SHOULD NOT | 已形式化 | A client SHOULD NOT send a CANCEL_PUSH frame when it has already received a corresponding push stream. |

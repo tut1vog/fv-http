@@ -108,7 +108,7 @@ h2_rows = {
     30: F,
     31: F,
     32: F,
-    33: PERM('§5.1 closed 状态的第二个 MAY 以「对端已收到关闭信号」为条件，而 RFC 没有说是哪些信号；硬建模只能得到一个抽象的谓词参数，证明不了任何东西'),
+    33: F,     # the signal is an input; the clause only rejects -- H2ClosedSignal.recv_sig_only_rejects, recv_sig_off
     34: X('实现机制建议：不以定时器判断对端已收到关闭信号'),
     35: F,
     36: F,

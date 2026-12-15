@@ -29,9 +29,9 @@
 | RFC 9112（HTTP/1.1） | 133 | 100 | 0 | 0 | 3 | 30 | 100/100 = 100% | 23% |
 | RFC 9110（语义） | 412 | 218 | 0 | 0 | 7 | 187 | 218/218 = 100% | 45% |
 | RFC 9111（缓存） | 97 | 82 | 0 | 0 | 0 | 15 | 82/82 = 100% | 15% |
-| RFC 9113（HTTP/2） | 279 | 204 | 1 | 0 | 3 | 71 | 204/205 ≈ 99.5% | 25% |
+| RFC 9113（HTTP/2） | 279 | 205 | 0 | 0 | 3 | 71 | 205/205 = 100% | 25% |
 | RFC 7541（HPACK） | 21 | 20 | 0 | 0 | 0 | 1 | 20/20 = 100% | 5% |
-| RFC 9114（HTTP/3） | 240 | 149 | 6 | 0 | 0 | 85 | 149/155 ≈ 96% | 35% |
+| RFC 9114（HTTP/3） | 240 | 152 | 3 | 0 | 0 | 85 | 152/155 ≈ 98% | 35% |
 | RFC 9204（QPACK） | 47 | 42 | 0 | 0 | 2 | 3 | 42/42 = 100% | 6% |
 
 ---
@@ -94,14 +94,14 @@
 | 2 | Protocol Overview | 0 | 0 | 0 | 1 | | BCP 14 声明 |
 | 3 | Starting HTTP/2 | 6 | 0 | 0 | 3 | `H2Frame`（连接前导） | 排除：ALPN 与 TLS 协商 |
 | 4 | HTTP Frames | 11 | 0 | 1 | 0 | `H2Wire`、`H2Frame` | 上限：帧长 |
-| 5 | Streams and Multiplexing | 27 | 1 | 0 | 16 | `H2State`、`H2Flow`、`H2Stream`、`H2Errata` | 近似：§5.1 closed 状态里「对端已收到关闭信号」，RFC 没说是哪些信号；排除：连接关闭与错误上报策略、扩展协商、调度 |
+| 5 | Streams and Multiplexing | 28 | 0 | 0 | 16 | `H2State`、`H2ClosedSignal`、`H2Flow`、`H2Stream`、`H2Errata` | §5.1 closed 状态的第二个 MAY 以「对端已收到关闭信号」为输入建模（`H2ClosedSignal`：只会把接受改成连接错误，不改流状态）；排除：连接关闭与错误上报策略、扩展协商、调度 |
 | 6 | Frame Definitions | 94 | 0 | 1 | 8 | `H2Frame`、`H2Settings`、`H2Flow`、`H2Push` | 排除：PING 调度、GOAWAY 的日志与关闭策略等 |
 | 7 | Error Codes | 2 | 0 | 0 | 0 | `H2Frame` | |
 | 8 | Expressing HTTP Semantics | 61 | 0 | 0 | 9 | `H2Msg`、`H2Resp`、`H2Push`、`H2Send`、`H2Enc`、`PushCache`、`Translate` | 排除：权威性判定、优先级调度、应用层接口、推送顺序 |
 | 9 | Additional HTTP Requirements / Considerations | 0 | 0 | 0 | 25 | | 全部是 TLS 配置与连接复用 |
 | 10 | Security Considerations | 3 | 0 | 1 | 9 | `H2Msg`、`H2Send` | 排除：压缩与机密性、资源限制、多租户 |
 
-**结论**：接近完整。范围内只剩 1 条永久近似；§9（TLS 与复用）整节排除。
+**结论**：范围内完整（原先唯一的永久近似，§5.1 的关闭信号，已以信号为输入建模）；§9（TLS 与复用）整节排除。CONNECT（§8.5）与扩展 CONNECT 见下面 RFC 8441 一节。
 
 ## RFC 7541（HPACK）
 
@@ -123,16 +123,38 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 2 | HTTP/3 Protocol Overview | 0 | 0 | 1 | | BCP 14 声明 |
 | 3 | Connection Setup and Management | 0 | 0 | 19 | | 整节排除：端点发现与 Alt-Svc、QUIC 版本与 ALPN、连接复用 |
-| 4 | Expressing HTTP Semantics | 61 | 2 | 19 | `H3Msg`、`H3Cancel`、`H3Push`、`Translate`、`EarlyResponse` | 近似：中止流的动作由 QUIC 完成、服务器是否权威是部署事实；排除：CONNECT 的 TCP 侧、增量处理、重试 |
+| 4 | Expressing HTTP Semantics | 62 | 1 | 19 | `H3Msg`、`H3Cancel`、`H3Abort`、`H3Push`、`Translate`、`EarlyResponse` | 中止流：HTTP/3 层要求 QUIC 中止哪些方向已建模（`H3Abort`，动作本身在 QUIC）；近似：服务器是否权威是部署事实；排除：CONNECT 的 TCP 侧、增量处理、重试 |
 | 5 | Connection Closure | 3 | 0 | 14 | `H3Cancel` | 大部分排除：连接关闭与错误上报策略 |
 | 6 | Stream Mapping and Usage | 22 | 0 | 5 | `H3Stream2`、`H3Wire` | 排除：QUIC 传输参数与配额 |
-| 7 | HTTP Framing Layer | 53 | 4 | 2 | `H3Frame`、`H3Settings`、`H3Push` | 近似：中止推送流、中止发送资源的动作由 QUIC 完成，是否记住服务器设置是存储策略，「长时间内不复用 push ID」没有时间窗口 |
+| 7 | HTTP Framing Layer | 55 | 2 | 2 | `H3Frame`、`H3Settings`、`H3Push`、`H3Abort` | CANCEL_PUSH 后中止发送资源、重置已打开的推送流已建模（`H3Abort`）；近似：是否记住服务器设置是存储策略，「长时间内不复用 push ID」没有时间窗口 |
 | 8 | Error Handling | 3 | 0 | 0 | `H3Cancel`、`Schema` | |
 | 9 | Extensions to HTTP/3 | 3 | 0 | 2 | `H3Settings`、`H3Frame` | 排除：扩展协商 |
 | 10 | Security Considerations | 4 | 0 | 7 | `H3Msg`、`H3Send` | 排除：资源限制、压缩与机密性 |
 | 11 | IANA Considerations | 0 | 0 | 16 | | 注册表 |
 
-**结论**：HTTP 那一层接近完整（范围内 149/155）；连接建立（§3）和关闭（§5）基本没有翻译，因为本开发把 QUIC 当可信基（见 [`h2-h3-design.md`](h2-h3-design.md) §1）。6 条永久近似都是「动作在 QUIC 层」或「RFC 没给出可证明的内容」。
+**结论**：HTTP 那一层接近完整（范围内 152/155）；连接建立（§3）和关闭（§5）基本没有翻译，因为本开发把 QUIC 当可信基（见 [`h2-h3-design.md`](h2-h3-design.md) §1）。原先 6 条永久近似里，3 条「动作在 QUIC 层」的已改为建模 HTTP/3 层发出的请求（`H3Abort`）；剩下 3 条是部署事实（#92 服务器对 origin 是否权威）、存储策略（#176 是否记住服务器设置，RFC 本身允许不存）和没有时间窗口的 SHOULD（#192 长时间内不复用 push ID），都不涉及报文边界。
+
+## RFC 8441 / RFC 9220（扩展 CONNECT，H2/H3 上的 WebSocket）
+
+这两份 RFC 不在生成的需求表里，下面逐条列出 BCP 14 句子（RFC 8441 §3–§5，RFC 9220 §3）。文件：`theories/H2Connect.v`。
+
+| RFC § | 关键词 | 条款 | 状态 | Rocq |
+| --- | --- | --- | --- | --- |
+| 8441 §3 | MUST | SETTINGS_ENABLE_CONNECT_PROTOCOL 的值必须是 0 或 1 | 已形式化 | `ecp_value_ok` |
+| 8441 §3 | MAY | 收到值 1 后客户端可以用扩展 CONNECT | 已形式化 | `ecp_enabled`；没收到时 `:protocol` 是未定义伪头部，请求畸形（`ex_ext_needs_setting`） |
+| 8441 §3 | MUST NOT | 发送过 1 之后不得再发 0 | 已形式化 | `ecp_seq_ok`、`ecp_enabled_stays`、`ecp_withdrawn` |
+| 8441 §4 | MAY | 请求可以带 `:protocol` | 已形式化 | `classify` 的 `KExt` 分支 |
+| 8441 §4 | MUST | 带 `:protocol` 时必须带 `:scheme` 与 `:path` | 已形式化 | `classify`（经 `H2Msg.project`）、`classify_ext_shape` |
+| 8441 §4 | MUST NOT | 服务器不得按 `:authority` 建立到该主机的隧道 | 已形式化 | 降级写成 `GET path` 加 Upgrade，不是 CONNECT（`ext_h1_not_connect`） |
+| 8441 §5 | MUST | 发起 WebSocket 时 `:protocol` 必须是 `websocket` | 有意排除（范围外） | 协议名的取值属于应用语义；`ext_decide` 只看是否支持 |
+| 8441 §5 | MUST | `wss` 用 `https`、`ws` 用 `http` | 有意排除（范围外） | URI 方案的映射，不影响分帧 |
+| 8441 §5 | MUST NOT | 请求不得带 Connection 与 Upgrade | 已形式化 | `H2Msg.field_allowed`（连接专用字段）；降级时由翻译器加上（`ext_fields`） |
+| 9220 §3 | SHOULD | 不支持的 `:protocol` 回 501 | 已形式化 | `ext_decide`、`ext_501_no_tunnel` |
+| 9220 §3 | MAY | 用 problem details 给更多信息 | 有意排除（范围外） | 响应内容 |
+
+另外，这一节把 RFC 9113 §8.5 的 CONNECT 与普通请求接到了一起：此前 `H2Msg.accept` 与 `H2Resp.project_connect` 各管一种形状，没有函数在两者之间选，于是带 `:path` 的 CONNECT 会被当成普通请求接受（`DowngradeUnchecked.ex_connect_path_smuggles`，严格后端也会被走私）。`classify` 让普通请求永远不是 CONNECT（`classify_req_not_connect`），该见证在任何消息 profile 下都被拒绝（`connect_path_rejected`、`connect_path_rejected_h3`）。降级方面：CONNECT 写成 `CONNECT authority HTTP/1.1`，任何后端 profile 都恰好读出这条 CONNECT，隧道从紧接着的字节开始（`connect_reads_one`）；扩展 CONNECT 写成 RFC 6455 握手，是 `ReqFwd.qser` 的写法，所以 `Tunnel.tunnel_agree` 对所有忠实后端成立（`ext_tunnel_agree`）；前端只在后端回 101 时向客户端报告隧道已建立（`ext_status_tunnel_iff`），直接把后端的 2xx 透传是不够的（`ext_passthrough_200_smuggles`）。
+
+**结论**：影响报文边界与隧道起点的条款都已形式化；排除的是协议名与 URI 方案的取值、响应内容。WebSocket 帧本身与 CONNECT 的 TCP 侧不建模，它们只是字节。
 
 ## RFC 9204（QPACK）
 
@@ -154,13 +176,13 @@
 2. **「已形式化」是人工标注，不是逐行链接到定理。** 状态写在 `scripts/rfc-reqs/classify*.py` 的表里，按阶段批量标注，注释写了对应的理论文件，但表格本身不给出每一行对应哪个定理。RFC 9110 有 20 行（§2.4、§5.1、§5.6.1.2、§5.6.3、§5.6.4、§6、§7.2、§8.6）是 S0 时按章节前缀整批标为已形式化，之后没有逐行细化；它们是 H1 解析核心（语法、列表、Content-Length），[`traceability.md`](traceability.md) 有对应的 Rocq 定义。
 3. **「已形式化」不等于「和 RFC 一样紧」。** H1 请求规约 `Spec.Allowed` 的等待分支只约束到头部收齐（拒绝分支已收紧到 RFC 给出的状态码），单独的 `spec_resp` 仍把 101 当隧道（V8 残留）；拒绝带 Content-Length 的 trailer 字段（RFC 9110 §6.5.1）没有建模。详见 [`modeling-gaps.md`](modeling-gaps.md) 第 15 条。
 4. **一部分排除项和已知攻击有关。** Expect 的等待时机（RFC 9110 §10.1.1）、客户端发内容时监视早响应（RFC 9112 §9.5）、不完整请求是否先回错误（§8）、流水线响应按序（§9.3.2）、TLS 不完整关闭（§9.8）都按「不移动报文边界」排除了，但它们正是 pause-based desync、早响应这类攻击的对象。[`modeling-gaps.md`](modeling-gaps.md) 第 16 条建议补 P0 时把它们移回范围内。
-5. **相关 RFC 没有建模。** 扩展 CONNECT（RFC 8441、RFC 9220，即 H2/H3 上的 WebSocket）完全没有建模；H3 以「一条 QUIC 双向流上的有序字节流」为输入，RFC 9000 系列不在本开发之内。
+5. **相关 RFC。** 扩展 CONNECT（RFC 8441、RFC 9220，即 H2/H3 上的 WebSocket）已建模，见上面一节；H3 以「一条 QUIC 双向流上的有序字节流」为输入，RFC 9000 系列不在本开发之内。
 6. **这里只讲 RFC 到规约的翻译。** 各实现（nginx、HAProxy、curl 等）对规约的精化与 C 代码的对接是另一回事，见 [`modeling-gaps.md`](modeling-gaps.md) 第 10–12 条；H2/H3 的实现侧只有 nginx 接收方的一部分。
 
 ## 总体判断
 
-- **在仓库定下的范围内，翻译基本做完了。** RFC 9112、9110、9111、7541、9204 范围内 100%；RFC 9113 剩 1 条、RFC 9114 剩 6 条永久近似，都是模型陈述不了的条款，没有待做项。
-- **按完整 RFC 算，差得最多的是 RFC 9110**：45% 的条目被排除，认证、内容协商、内容元数据、方法与状态码的应用语义、重定向都没有翻译。其次是 **RFC 9114**：35% 排除，连接建立与关闭两节几乎为空，另有 6 条永久近似。RFC 9113 排除了 25%，主要是 §9 的 TLS 与连接复用。
+- **在仓库定下的范围内，翻译基本做完了。** RFC 9112、9110、9111、7541、9204 范围内 100%；RFC 9113 范围内 100%，RFC 9114 剩 3 条永久近似，都是模型陈述不了的条款，没有待做项。
+- **按完整 RFC 算，差得最多的是 RFC 9110**：45% 的条目被排除，认证、内容协商、内容元数据、方法与状态码的应用语义、重定向都没有翻译。其次是 **RFC 9114**：35% 排除，连接建立与关闭两节几乎为空，另有 3 条永久近似。RFC 9113 排除了 25%，主要是 §9 的 TLS 与连接复用。
 - **规约层还有收紧空间**：H1 的拒绝与等待分支比 RFC 宽（上面第 3 条），以及和攻击相关的排除项（第 4 条）。
 
 ## 怎样重新生成这些数字
