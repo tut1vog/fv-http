@@ -50,6 +50,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/NodeReq.v` | Node.js 的十八条偏差（D1–D18）写成定理，带见证；Node.js 读循环 `node_feed`（同一串字节分几次读决定 Upgrade 之后的字节是否被丢掉）；所有见证都在 Node.js 26.15.0 上复现过（`validation/node/`） |
 | `theories/TomcatProfile.v` | Apache Tomcat 11.0.30 的 profile `tomcat_profile`（只有定义，没有定理；依据与实测见 `docs/tomcat-profile.md`），抽取后可用 `fvh_server PORT tomcat` 运行 |
 | `theories/NgxTomcat.v` | nginx 与 Tomcat 的配对（Tomcat 一侧是 profile 模型 `tomcat_profile` 加请求行偏差 D1/D2，不是代码级证明）：`xreq_write`（nginx 写出的请求上 D1、D2 不触发）、Tomcat 后端类 `tomcat_be`（含限制、懒读体后关闭）、`pair_ngx_tomcat`（默认、keep-alive、任意不碰分帧头的 `proxy_set_header`）、`pair_ngx_ws_tomcat`（WebSocket 隧道）、`pair_ngx_tomcat_abort`，见证 `ngx_set_cl_smuggles`；Tomcat 上的应用在前 `pair_tomcat_ngx`；relaxed 配置与 RFC 之外的 target：target 不透明引理 `xreq_write_vis`、`pair_ngx_tomcat_relaxed`；见 `docs/pair-nginx-tomcat.md` |
+| `theories/NgxNgx.v` | nginx 串联 nginx 的细化：解析器不往后看 `ngx_req_ext`、截断请求不被接受 `ngx_req_cut`、nginx 读循环上的前缀定理 `ngx_rd_prefix`（任意读切分、提前回应后关闭、末尾截断、隧道）；配置与偏差合在一个前端类 `ngx_front_x`（默认、keep-alive、WebSocket、非分帧 `proxy_set_header`、字段值 CTL、不透明 target），`pair_ngx_ngx_x`、`pair_ngx_ngx_reads`、`pair_ngx_ws_ngx`；见证 `ngx_ngx_set_cl_smuggles`、`ngx_ngx_set_te_smuggles`、`ngx_ngx_uri_var_smuggles`（`$uri` 进 `proxy_pass`）、`ngx_ngx_ka_101_smuggles`；见 `docs/pair-nginx-nginx.md` |
 | `theories/CurlProfile.v` | curl 8.24.0（libcurl 的 HTTP/1.1 客户端）的**响应** profile `curl_rprofile`，抽取后可用 `fvh_resp curl` 读响应；依据、定理与实测见 `docs/curl-profile.md` |
 | `theories/CurlCore.v`、`theories/CurlResp.v` | curl 8.24.0 读响应的函数模型 `curl_resp`：状态行（含 `HTTP/` 回退成 200）、行收集与折行、`Curl_verify_header`、Content-Length / Transfer-Encoding / Connection 的处理、逐字节的 chunked 解码器、1xx 循环、字段节中途关闭时的处理 |
 | `theories/CurlRespDev.v` | curl 的十三条偏差（C1–C10、C12–C14）、四条限制和说明 N6 都写成关于模型的定理，带见证；大多数对所有 `RProfile` 全称量化（curl 接受、每个 profile 都拒绝），C5、C9、C13 是两边都接受但切法不同 |
@@ -106,6 +107,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/H3Wire.v`、`H3Frame.v`、`H3Stream2.v` | HTTP/3 线格式与两处跨版本不对称、帧层全集（H3-S1）、流层（H3-S2） |
 | `theories/H3Msg.v`、`H3Settings.v`、`H3Cancel.v`、`H3Push.v`、`H3Send.v` | HTTP/3 报文语义（H3-S3）、SETTINGS（H3-S4）、取消与错误码（H3-S5）、服务器推送（H3-S6）、发送方与 QPACK 编码器（H3-S8） |
 | `theories/Qpack.v` | QPACK（RFC 9204，H3-S7），复用 HPACK 的整数、条目大小与淘汰顺序 |
+| `theories/Grpc.v` | gRPC over HTTP/2 的消息层：5 字节长度前缀的消息序列（流式读取与 DATA 切分无关 `feed_concat`，消息长度上限只拒绝 `gdecode_limit_irrelevant`）、请求头约束与 metadata（`grpc_read_req`）、响应与 Trailers-Only（`grpc_read_resp`）；整条栈只决定接受与否 `grpc_server_profile_free`；见 `docs/grpc.md` |
+| `theories/NgxGrpc.v` | nginx 1.31.10 `grpc_pass` 的转发模型（请求与响应两个方向）；`ngx_grpc_agree`：RFC 接收方读成 gRPC 调用、nginx 也接受的请求，后端读出同一路径、content-type 与消息，metadata 恰好少了 `ngx_passes` 不放行的；`ngx_grpc_resp_agree`；见证 `ngx_drops_underscore_meta`、`ngx_drops_expect_meta`、`ngx_te_substring`、`ngx_cl0_drops_status`，都在编译出的 nginx 上复现过（`validation/nginx-grpc`） |
 | `theories/EarlyResponse.v` | 请求未收完时先回应（RFC 9113 §8.1.1、RFC 9114 §4.1.2）：`early_final_response_is_allowed` |
 | `theories/PushCache.v` | 推送的响应何时可以存进缓存（RFC 9113 §8.4、RFC 9114 §4.6） |
 | `theories/Translate.v` | 中间方在 HTTP/1.1 与 HTTP/2、HTTP/3 之间转换请求时必须构造什么，逐条证明 |
@@ -129,6 +132,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/curl-profile.md` | curl 8.24.0 的 H1 客户端 profile（响应解析与请求序列化）：函数模型、偏差定理、状态行与 chunked 的一致性定理、实测；十三条偏差及其分类（哪些真正改变边界）、与 nginx/HAProxy 服务器侧偏差的对照、schema 缺口 |
 | `docs/pingora-profile.md` | Pingora 0.9.1 的 H1 profile（反向代理）：函数模型 + 证明，请求方向的分帧一致定理，请求、chunked、上游响应三个方向的偏差（逐条标注读源码/实测），实测程序在 `diff/pingora/` |
 | `docs/pair-nginx-haproxy.md` | nginx + HAProxy 组合的无走私试点：已证的配对定理、七条前提、以及还缺什么 |
+| `docs/pair-nginx-nginx.md` | nginx 串联 nginx：按配置、读切分、提前回应、隧道细化后的结论，以及四条证不出处的见证 |
 | `docs/envoy-profile.md` | Envoy 1.40.2 的 H1 profile（代理，请求接收 + 响应转发两方向）：读源码 + 实测得出，**没有证明**；七条偏差、限制表、与 RFC 层 `no_response_splitting` 的对应、schema 缺口 |
 | `docs/modeling-gaps.md` | 建模缺口总清单：H1/H2/H3、转发与代理改写、连接状态、缓存、各实现 profile 与实现证明还缺什么，每条给出影响的定理或攻击和仓库出处，按优先级排序 |
 | `docs/kettle-mapping.md` | 把 PortSwigger（James Kettle）2019–2025 的 desync 工作逐类映射到决策点、偏差与定理：哪些已被覆盖、哪些要扩展模型 |
@@ -156,9 +160,11 @@ Theorem allowed_accept_iff : forall x r rest close,
 Theorem req_unique : forall p q x r1 rest1 c1 r2 rest2 c2,
   Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> req_sim r1 r2 /\ rest1 = rest2.
 
-(* 拒绝分支上 Allowed 严格更宽：403 被允许，但没有 profile 会产生 *)
+(* 拒绝的状态码只能是 RFC 为该情形给出的那些；403 之类不在其中 *)
+Theorem reject_403_not_allowed : ~ Allowed [LF] (OReject 403).
+(* 拒绝分支上 Allowed 仍严格更宽：上限类状态码 431 被允许，但没有 profile 会产生 *)
 Theorem allowed_reject_not_complete :
-  Allowed [LF] (OReject 403) /\ ~ exists p, RfcProfile p /\ spec p [LF] = OReject 403.
+  Allowed [LF] (OReject 431) /\ ~ exists p, RfcProfile p /\ spec p [LF] = OReject 431.
 ```
 
 ```coq
@@ -265,7 +271,7 @@ Theorem pg_default_agree : forall q x m u v fs b r c escd rq r' c',
 `Allowed x o` 的含义：
 
 - `OAccept`：存在某种 RFC 允许的宽松选择，使输入切出这条请求。
-- `OReject`：输入的任何延长都不是严格合法的请求。状态码只要求落在 4xx/5xx（见已知近似第 8 条）。另外两支：头部有 Transfer-Encoding、没有 Content-Length 时允许 411（RFC 9112 §6.3）；请求行无效时允许 301（§3.2）。
+- `OReject`：输入的任何延长都不是严格合法的请求，状态码是 400；头部主版本号不是 1 时可回 505，Transfer-Encoding 列了 chunked 以外的编码序列时可回 501。另外几支：头部有 Transfer-Encoding、没有 Content-Length 时允许 411（RFC 9112 §6.3）；请求行无效时允许 301（§3.2）；host 为空时 400；方法不是 GET/HEAD 时 501；Expect 含 100-continue 以外的成员时 417；还没有完整请求时 408；与输入无关的上限 413/414/431（见已知近似第 8 条）。
 - `ONeedMore`：输入中还没有完整的严格合法请求。
 
 ## 构建

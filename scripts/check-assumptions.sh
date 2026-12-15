@@ -52,6 +52,7 @@ Print Assumptions Cl_transfer_coding.
 Print Assumptions list_elems_sq.
 Print Assumptions no_rfc_framing_ambiguity.
 Print Assumptions allowed_reject_not_complete.
+Print Assumptions reject_403_not_allowed.
 Print Assumptions empty_host_reject_allowed.
 Print Assumptions stream_comparable.
 Print Assumptions agree_all.
@@ -1058,7 +1059,7 @@ echo "ok: 6 nginx bridge theorems closed under the global context"
 # move when these grow.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckFwd.v" <<'V'
-From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev ConnState Expect Tunnel Reads.
+From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev ConnState Expect Tunnel Reads Connect.
 Print Assumptions ReqFwd.qser_roundtrip.
 Print Assumptions ReqFwd.be_stream_prefix.
 Print Assumptions Pair.pair_ngx_hap.
@@ -1105,6 +1106,18 @@ Print Assumptions Expect.abort_then_reuse_desyncs.
 Print Assumptions Tunnel.tunnel_agree.
 Print Assumptions Tunnel.ws_smuggle.
 Print Assumptions Tunnel.ws_accepted.
+Print Assumptions Connect.cser_roundtrip.
+Print Assumptions Connect.faithful_connect_spec.
+Print Assumptions Connect.faithful_connect_ngx.
+Print Assumptions Connect.faithful_connect_hap.
+Print Assumptions Connect.switch_agree.
+Print Assumptions Connect.switch_agree_spec.
+Print Assumptions Connect.switch_agree_ngx.
+Print Assumptions Connect.switch_agree_hap.
+Print Assumptions Connect.connect_optimistic_smuggle.
+Print Assumptions Connect.connect_accepted.
+Print Assumptions Connect.get_200_no_switch.
+Print Assumptions Connect.connect_cl_smuggle.
 Print Assumptions Reads.rd_stream_concat.
 Print Assumptions Reads.rd_split_invariant.
 Print Assumptions Reads.rd_drop_split_matters.
@@ -1213,6 +1226,37 @@ Print Assumptions HapTrusted.trusted_uscore.
 Print Assumptions HapTrusted.trusted_cl_zero.
 Print Assumptions HapTrusted.trusted_cl_dup.
 Print Assumptions HapTrusted.trusted_cl_conflict.
+From FvHttp Require NgxNgx.
+Print Assumptions NgxNgx.rrun_ext.
+Print Assumptions NgxNgx.ngx_reqline_ext.
+Print Assumptions NgxNgx.hrun_ext.
+Print Assumptions NgxNgx.ngx_headers_ext.
+Print Assumptions NgxNgx.ngx_run_ext.
+Print Assumptions NgxNgx.ngx_chunked_ext.
+Print Assumptions NgxNgx.ngx_req_ext.
+Print Assumptions NgxNgx.ngx_req_cut.
+Print Assumptions NgxNgx.tail_noacc.
+Print Assumptions NgxNgx.conn_nosw.
+Print Assumptions NgxNgx.reqs_nosw.
+Print Assumptions NgxNgx.conn_tunnel.
+Print Assumptions NgxNgx.reqs_tunnel.
+Print Assumptions NgxNgx.ngx_rd_prefix.
+Print Assumptions NgxNgx.ngx_front_x_ok.
+Print Assumptions NgxNgx.faithful_x.
+Print Assumptions NgxNgx.ngx_front_dev_x.
+Print Assumptions NgxNgx.ngx_front_x_wider.
+Print Assumptions NgxNgx.ngx_front_set_x.
+Print Assumptions NgxNgx.cfg_default.
+Print Assumptions NgxNgx.cfg_keepalive.
+Print Assumptions NgxNgx.cfg_ws.
+Print Assumptions NgxNgx.pair_ngx_ngx_x.
+Print Assumptions NgxNgx.pair_ngx_ngx_reads.
+Print Assumptions NgxNgx.pair_ngx_ws_ngx.
+Print Assumptions NgxNgx.ngx_ngx_set_cl_smuggles.
+Print Assumptions NgxNgx.ngx_ngx_set_te_refused.
+Print Assumptions NgxNgx.ngx_ngx_set_te_smuggles.
+Print Assumptions NgxNgx.ngx_ngx_uri_var_smuggles.
+Print Assumptions NgxNgx.ngx_ngx_ka_101_smuggles.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckImpl.v" 2>&1)
 rm -rf "$tmp"
@@ -1224,3 +1268,38 @@ if [ "$n" -ne "$want" ]; then
   exit 1
 fi
 echo "ok: $n implementation forwarding/agreement theorems closed under the global context"
+
+# gRPC over HTTP/2 (docs/grpc.md): the message layer and nginx grpc_pass.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckGrpc.v" <<'V'
+From FvHttp Require Grpc NgxGrpc.
+Print Assumptions Grpc.drain_app.
+Print Assumptions Grpc.feed_concat.
+Print Assumptions Grpc.feed_split_free.
+Print Assumptions Grpc.drain_limit_irrelevant.
+Print Assumptions Grpc.gdecode_limit_irrelevant.
+Print Assumptions Grpc.grpc_read_req_limit_free.
+Print Assumptions Grpc.grpc_server_profile_free.
+Print Assumptions Grpc.grpc_read_resp_filter.
+Print Assumptions Grpc.grpc_read_resp_rechunk.
+Print Assumptions NgxGrpc.ngx_grpc_agree.
+Print Assumptions NgxGrpc.ngx_grpc_agree_clean.
+Print Assumptions NgxGrpc.ngx_grpc_plain.
+Print Assumptions NgxGrpc.ngx_drops_underscore_meta.
+Print Assumptions NgxGrpc.ngx_drops_expect_meta.
+Print Assumptions NgxGrpc.ngx_no_te_no_call.
+Print Assumptions NgxGrpc.ngx_te_substring.
+Print Assumptions NgxGrpc.ngx_grpc_resp_agree.
+Print Assumptions NgxGrpc.ngx_cl0_drops_status.
+Print Assumptions NgxGrpc.ngx_trailers_only.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckGrpc.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckGrpc.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free gRPC theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n gRPC theorems closed under the global context"
