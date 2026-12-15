@@ -51,6 +51,7 @@ Print Assumptions Cl_transfer_coding.
 Print Assumptions list_elems_sq.
 Print Assumptions no_rfc_framing_ambiguity.
 Print Assumptions allowed_reject_not_complete.
+Print Assumptions reject_403_not_allowed.
 Print Assumptions empty_host_reject_allowed.
 Print Assumptions stream_comparable.
 Print Assumptions agree_all.
@@ -995,12 +996,12 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 972 ]; then
+if [ "$n" -ne 973 ]; then
   echo "$log" >&2
-  echo "error: expected 972 assumption-free theorems, got $n" >&2
+  echo "error: expected 973 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 972 main theorems closed under the global context"
+echo "ok: 973 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then

@@ -28,7 +28,7 @@
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
 | 13 | 缓存：~~实现侧只有存储判定~~、~~缓存键与源站读法的一致~~、~~Vary~~（已补，见正文）；缓存与 desync 的组合；实测 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
 | 14 | schema 词汇缺口（各 profile 文档的 G 表汇总）。字段节、chunk 行的新偏差，请求行偏差的语义（`XReqLine.v`），Envoy/Node/Pingora/curl 的限制取值已补；剩组合的 `XReq`、请求行分隔字节类、状态行、交换层、连接保持等 | P2 | 各实现的偏差只能写在文字里 |
-| 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 已处理；V6 只收紧到头部，拒绝分支、V8 残留未处理） | P2 | `Allowed` 的等待与拒绝分支 |
+| 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 与拒绝分支已处理；V6 只收紧到头部，V8 残留未处理） | P2 | `Allowed` 的等待分支 |
 | 16 | 范围外条目里与攻击沾边的部分；H2/H3 的永久近似 | P2 | 需求表 |
 | 17 | ~~文档与代码不同步的地方~~（已同步） | P2 | 阅读者会被误导 |
 
@@ -258,7 +258,7 @@
 - ~~**V12**：HTTP/1.0 带 TE 的读法有争议~~：已定，两种读法都必须关闭连接，`Spec.te_http10_closes` 证明任何 profile 接受时都关闭，所以读法差别不影响走私。
 - ~~**V13**：`CONNECT :80` 的空 host 被接受~~：已修，`Spec.target_ok` 要求 CONNECT 的 host 非空。
 - **V6 / 已知近似第 7 条：等待分支的活性只到头部。** `Spec.Allowed` 的 `ONeedMore` 分支现在要求：头部收齐（`HeadEnded`）之后，头部必须被最宽的请求 profile 接受（`HeadValid`），所以 `Content-Length: zz`、`Host : a` 这类已经确定无效的头部不能再等（`Ambiguity.wait_cl_zz_not_allowed`、`wait_host_ws_not_allowed`，可执行层满足它由 `Wait.exec_wait_head` 证明）。还没约束的：头部内行未结束时的等待（收到 `XYZ` 还没换行）、头部之后永远完成不了的内容（chunk 行不是十六进制数）、响应方向的 `RAllowed`。全部收紧要先让可执行层在行内提前拒绝，再证一个补全定理。这一条和第 3 条（时间）相邻：pause-based 类攻击依赖的「等」在 RFC 层只约束到了头部。
-- **已知近似第 8、11 条：拒绝分支。** `Allowed` 允许任意 4xx/5xx（`Must400` 只收紧了三种），完备性只在接受分支成立（`Ambiguity.allowed_reject_not_complete`）；字段名与冒号之间有空白时拒绝是必须的，状态码仍任意。
+- ~~**已知近似第 8、11 条：拒绝分支允许任意 4xx/5xx**~~：已收紧，状态码只能是 400、505（主版本不是 1）、501（不实现的编码序列或方法）、411、301、417、408 及上限 413/414/431（`Ambiguity.reject_403_not_allowed`）。完备性仍只在接受分支成立，差的是上限类状态码（`Ambiguity.allowed_reject_not_complete` 用 431）。
 - **V8 残留**：单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道（`spec_exchange` 已修）。
 - **Garden 对照里 2 处「RFC 允许、规约未建模」**：拒绝带 Content-Length 的 trailer 字段（Node、gunicorn，RFC 9110 §6.5.1）。
 
