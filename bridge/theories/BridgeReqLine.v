@@ -11,7 +11,8 @@
     [reqline_bridge]: on a whole request line, starting from a new request
     ([fresh]) at offset 0, the two agree on everything fv-http uses: the
     outcome (accept, reject, need more bytes), the bytes consumed, the
-    method bytes ([request_start .. method_end]), the version, and the
+    method bytes ([request_start .. method_end]) and the method code
+    [r->method] ([ReqLineStep.mval] of those bytes), the version, and the
     host that [ngx_http_process_request_line] hands to
     [ngx_http_validate_host] ([host_start .. host_end], [NgxReq.rl_host]).
 
@@ -99,6 +100,7 @@ Theorem reqline_bridge x :
       r_rc r = NGX_OK /\
       r_pos r = Some (Z.of_nat (length x - length x')) /\
       r_version r = Some (Z.of_nat (maj * 1000 + mi)) /\
+      s_method (r_st r) = mval m /\
       (exists a, s_rs (r_st r) = PAt (Z.of_nat a) /\
                  s_me (r_st r) = PAt (Z.of_nat (a + length m) - 1)%Z /\ sl x a (a + length m) = m) /\
       c_host x (r_st r) = NgxReq.rl_host m t
@@ -126,6 +128,7 @@ Proof.
     change (match x with [] => [] | _ :: l => skipn kd l end) with (skipn (S kd) x).
     rewrite length_skipn.
     split; [reflexivity|]. split; [f_equal; lia|]. split; [f_equal; lia|].
+    split; [destruct (s_re s); st_simpl; exact Hmv|].
     split.
     + exists a. rewrite length_rev.
       destruct (s_re s); st_simpl; rewrite Hrs, Hme; repeat split; try reflexivity.

@@ -1,0 +1,10 @@
+(rocq.extraction
+ (prelude NgxH2H3Dump)
+ (extracted_modules Ngx_h2h3_dump)
+ (theories FvHttp Stdlib))
+
+(executable
+ (name ngxh2h3)
+ (modules ngx_h2h3_dump ngxh2h3)
+ (libraries zarith)
+ (flags (:standard -w -a)))

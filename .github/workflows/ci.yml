@@ -20,3 +20,12 @@ jobs:
           python3 validation/abnf/abnf_check.py /tmp/hand.tsv --selftest > /dev/null
           python3 validation/examples/examples.py _build/default/validation/gen/oracle.exe > /dev/null
           python3 validation/gen/gen.py _build/default/validation/gen/oracle.exe --n 300 --seed 1
+      - name: nginx 1.31.10 HTTP/2 and HTTP/3 against NgxH2/NgxH3 (validation/nginx-h2h3)
+        run: |
+          git clone -q --depth 1 --branch release-1.31.10 https://github.com/nginx/nginx /tmp/nginx
+          (cd /tmp/nginx && auto/configure --with-http_ssl_module --with-http_v2_module --with-http_v3_module \
+             --without-http_rewrite_module --without-http_gzip_module > /dev/null && make -j"$(nproc)" > /dev/null)
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q h2 aioquic
+          /tmp/venv/bin/python validation/nginx-h2h3/run.py /tmp/nginx/objs/nginx \
+            _build/default/validation/nginx-h2h3/ngxh2h3.exe --n 1000 > /tmp/ngx-h2h3.md \
+            || { cat /tmp/ngx-h2h3.md; exit 1; }

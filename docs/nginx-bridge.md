@@ -12,10 +12,17 @@ fv-http 的 nginx 定理（`ngx_refines`、`ngx_headers_refines`、`ngx_reqline_
 | `BridgeChunked.chunked_bridge` | `NgxChunked.ngx_chunked lim` | `SpecChunked.chunked`（`Verif_chunked.body_ngx_http_parse_chunked`） | 请求体调用方（`keep_trailers = 0`，`NGX_OK` 时取 `ctx->size` 个数据字节、把 `ctx->size` 置 0 再调用）在整个输入上：body、剩余字节、错误、要更多字节都相同；`lim = NGX_MAX_OFF_T_VALUE / 16` |
 | `BridgeHeaders.headers_bridge` | `NgxHeaders.ngx_headers` | `SpecHeader.parse`（`Verif_header.body_ngx_http_parse_header_line`） | `ngx_http_process_request_headers` 的循环（`underscores_in_headers off`、`ignore_invalid_headers on`，无 upstream）：字段名与值的字节（`header_name_start .. header_name_end`、`header_start .. header_end`）、丢掉 `invalid_header` 的行、剩余字节、错误都相同 |
 | `BridgeHost.validate_host_bridge` | `NgxReq.validate_host` | `SpecHost.host_model`（`Verif_host.body_ngx_http_validate_host`） | 任意字节串：fv-http 接受当且仅当 C 返回 `NGX_OK` |
+| `BridgePrh.prh_bridge`、`BridgePrh.ngx_req_prh` | `NgxReq.ngx_req` 在 `handle_all` 与读体之间的检查链（`BridgePrh.fv_prh`） | `SpecPrhHeader.spec_process_request_header`（`Verif_prh_header.body_ngx_http_process_request_header`） | `ngx_http_process_request_header`：对请求行给出的方法与版本、头部处理函数留下的 Host / Content-Length / Transfer-Encoding，fv-http 拒绝当且仅当 C 返回 `NGX_ERROR`；接受时 fv-http 读体的方式（chunked、定长、无体）就是 C 留在 `r->headers_in` 里的 `chunked` 与 `content_length_n`。`ngx_req_prh` 说明 `ngx_req` 正是按这条检查链决定的 |
 
-四条定理都不依赖任何公理（`Print Assumptions` 为 `Closed under the global context`）。
+五组定理都不依赖任何公理（`Print Assumptions` 为 `Closed under the global context`）。
 
-fv-nginx 一侧的模型原样复制在 `bridge/nginx/`，`bridge/nginx/MANIFEST.sha256` 记下它们的哈希；它们来自 fv-nginx 的 `results/ngx_http_parse_request_line-proof-1.31.10`、`ngx_http_parse_chunked-proof`、`ngx_http_parse_header_line-proof-1.31.9`、`ngx_http_validate_host-proof`（这几个结果的 `targets` 都含 1.31.10；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间没有变化）。fv-nginx 更新这些文件时，按哈希核对后再复制。
+`reqline_bridge` 这次多给出一项：C 留下的方法码 `r->method` 是方法字节的 `ReqLineStep.mval`。`prh_bridge` 用的方法码就是它，版本是 `1000 + minor`（`BridgePrh.reqline_major`：HTTP/0.9 之外主版本号只能是 1），所以两条定理接得上。`prh_bridge` 的前提是 fv-http 建模的默认配置（`allow_connect` 关），以及 `ngx_http_set_virtual_server` 被调用时成功（只在请求行和 Host 都没给出主机时调用，默认配置下取默认 server；fv-http 不建虚拟主机）。
+
+`SpecPrhHeader.v` 用 CompCert 的机器整数（`Integers.Byte`、`Int64.max_signed`），所以 `bridge/compcert/` 原样带上 CompCert 3.18 的 `lib/Coqlib.v`、`lib/Zbits.v`、`lib/Integers.v`（LGPL-2.1 或更高版本，另有 INRIA 非商业许可，见文件头；哈希在 `bridge/compcert/MANIFEST.sha256`），逻辑路径与 fv-nginx 的 VST 证明里相同（`compcert.lib`）。`Integers.v` 引用的 `Archi` 只用到 `ptr64`，`bridge/compcert/Archi.v` 是只含这一项的替身（取 x86_64 的值），`Byte` 与 `Int64` 不依赖它。
+
+fv-nginx 一侧这条合同有一处要注意：它的审计结果（`build-status.tsv`）记着依赖一个未证明的 `Parameter`，`Verif_hash_find.base_aligned8`（来自它调用的 `ngx_http_set_virtual_server` 所用的 `ngx_hash_find` 证明，说散列表基址按 8 字节对齐）。这是 fv-nginx 的可信基，不是桥接引入的；桥接定理本身没有公理。
+
+fv-nginx 一侧的模型原样复制在 `bridge/nginx/`，`bridge/nginx/MANIFEST.sha256` 记下它们的哈希；它们来自 fv-nginx 的 `results/ngx_http_parse_request_line-proof-1.31.10`、`ngx_http_parse_chunked-proof`、`ngx_http_parse_header_line-proof-1.31.9`、`ngx_http_validate_host-proof`、`ngx_http_process_request_header-proof`（这几个结果的 `targets` 都含 1.31.10；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间没有变化）。fv-nginx 更新这些文件时，按哈希核对后再复制。
 
 请求行分几次读到、或被挪到更大的缓冲区时，fv-nginx 的 `SpecProcessLine.reach_parse` 说明结果与一次读完整行相同，所以 `reqline_bridge` 也覆盖调用方。chunked 和头部行的调用方按「一个缓冲区装下全部输入」建模；跨缓冲区续读没有证明。
 
@@ -32,13 +39,13 @@ fv-nginx 一侧的模型原样复制在 `bridge/nginx/`，`bridge/nginx/MANIFEST
 
 - **HTTP/0.9**（`ngx_http09_needed`）、**方法前的裸 CR/LF**（`ngx_leading_crlf_needed`）、多位次版本号、target 里的 `#`：这些都是请求行模型的行为，现在由 `reqline_bridge` 连到 C 代码，不再只靠阅读。
 - **多行 Connection**：`ngx_http_process_connection` 每行先用 `ngx_strcasestrn` 找 `close`，找不到再找 `keep-alive`，后一行覆盖前一行；`NgxReq` 的模型一致，两条由此而来的偏差（`Connection: close` 后接 `keep-alive` 仍保持连接、`x-keep-alive` 按子串命中）与 fv-nginx 的 `ngx_http_process_connection-proof` 及两个反例 `-cex-close-overridden`、`-cex-substring` 说的一样。（这一段没有形式地接上，是对照核对。）
-- **`ngx_http_process_request_header`**：HTTP/1.1 起要求 Host；Content-Length 走 `ngx_atoof`；Transfer-Encoding 只在 HTTP/1.1 起处理，只认不分大小写的 `chunked`，其他值 501；CL 与 TE 同时出现 400；CONNECT 405（`allow_connect` 关）；TRACE 405。与 `NgxReq` 一致（人工核对）。
+- **`ngx_http_process_request_header`**：HTTP/1.1 起要求 Host；Content-Length 走 `ngx_atoof`；Transfer-Encoding 只在 HTTP/1.1 起处理，只认不分大小写的 `chunked`，其他值 501；CL 与 TE 同时出现 400；CONNECT 405（`allow_connect` 关）；TRACE 405。现在由 `prh_bridge` 接到 C 代码（见上表）。
 - **只出现一次的头部**：`ngx_http_process_unique_header_line` 的 11 个名字与模型一致（人工核对）。
 - **1xx 响应**（代理方向）：`ngx_http_proxy_process_status_line` 和 103 的处理与 `NgxResp` 的说明一致（人工核对，没有接到 VST）。
 
 ## 还没有接上的部分
 
-- `ngx_http_process_request_header`、`ngx_http_process_connection`、unique header 检查和 1xx 处理：fv-nginx 有前三项的 VST 结果（`ngx_http_process_request_header-proof`、`ngx_http_process_connection-proof`、`ngx_http_process_unique_header_line-proof`），但它们的模型讲的是 `r->headers_in` 里的指针与标志，与 `NgxReq` 的形状差得多，这次没有接。
+- `ngx_http_process_connection`、unique header 检查和 1xx 处理：fv-nginx 有前两项的 VST 结果（`ngx_http_process_connection-proof`、`ngx_http_process_unique_header_line-proof`），但它们的合同直接讲 `r->headers_in` 里的指针与标志，没有像 `SpecPrhHeader` 那样的纯函数模型可以比较，这次没有接。`NgxReq.handle_all` 与这两个处理函数之间仍是人工核对（再加上 `validation/nginx-h2h3/` 在 HTTP/2、HTTP/3 上对同一批处理函数的实测）。
 - chunked 与头部行跨缓冲区续读（见上）。
 - 实现上限（缓冲区大小、`max_headers`、`client_max_body_size`）照旧不在模型里。
 
