@@ -185,3 +185,30 @@ Proof.
            unfold ipair in E. apply orb_true_iff in E. destruct E as [E|E]; apply Z.eqb_eq in E; contradiction.
         -- eapply minv_unch_all; exact Hm'.
 Qed.
+
+(** ** [ist2]: a structure returned through [__res] *)
+
+Definition ist_fp (b : block) (o : Z) (cs : list cell) : list massert := [mb Writable b o (cmv cs)].
+
+
+
+(** ** [ist2]: struct-returning constructor *)
+
+Lemma ist2_spec k m bres ores cs vp vl :
+  is_call_cont k -> length (cmv cs) = 16%nat -> (8 | ores) ->
+  (match vp with Vptr _ _ | Vlong _ => True | _ => False end) ->
+  (match vl with Vlong _ => True | _ => False end) ->
+  m |= seps [mb Writable bres ores (cmv cs)] ->
+  reaches (Callstate (Internal f_ist2) [Vptr bres (Ptrofs.repr ores); vp; vl] k m)
+    (fun S => exists v m', S = Returnstate v k m' /\
+       m' |= seps [mb Writable bres ores (cmv [(Mptr, vp); (Mint64, vl)])] /\
+       Mem.unchanged_on (fun b o => ~ m_footprint (seps [mb Writable bres ores (cmv cs)]) b o) m m').
+Proof.
+  intros Hk Hl Ha Hvp Hvl H.
+  assert (Hm : minv m (fun b o => m_footprint (seps [mb Writable bres ores (cmv cs)]) b o)
+                 [mb Writable bres ores (cmv cs)] m) by (apply minv_init; exact H).
+  pose proof H as [HX0 _].
+  destruct vl; try contradiction.
+  destruct vp; try contradiction; setup_callee.
+  all: repeat step. all: finish_ret Hk; split; [assumption|]; eapply Mem.unchanged_on_implies; [eassumption|]; simpl; tauto.
+Qed.

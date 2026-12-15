@@ -403,3 +403,49 @@ Qed.
 
 Lemma minv_perm m0 fpw L L' m : Permutation L L' -> minv m0 fpw L m -> minv m0 fpw L' m.
 Proof. intros HP [Hm Hu]. split; [|exact Hu]. rewrite <- (seps_perm_eqv _ _ HP). exact Hm. Qed.
+
+(** ** Calls
+
+    A callee is given the regions [W] it writes; it returns with [W']
+    over the same footprint, and the rest of memory unchanged. *)
+
+Definition fp_eqv (W W' : list massert) : Prop :=
+  forall b o, m_footprint (seps W') b o <-> m_footprint (seps W) b o.
+
+Lemma fp_eqv_cons X X' W W' :
+  (forall b o, m_footprint X' b o <-> m_footprint X b o) -> fp_eqv W W' -> fp_eqv (X :: W) (X' :: W').
+Proof. intros H1 H2 b o. simpl. specialize (H1 b o). specialize (H2 b o). tauto. Qed.
+
+Lemma fp_eqv_nil : fp_eqv [] [].
+Proof. intros b o. reflexivity. Qed.
+
+Lemma fp_mb p b o l l' : length l' = length l ->
+  forall b' o', m_footprint (mb p b o l') b' o' <-> m_footprint (mb p b o l) b' o'.
+Proof. intros H b' o'. simpl. rewrite H. reflexivity. Qed.
+
+Lemma seps_call m m' W W' F :
+  m |= seps (W ++ F) -> m' |= seps W' -> fp_eqv W W' ->
+  Mem.unchanged_on (fun b o => ~ m_footprint (seps W) b o) m m' ->
+  m' |= seps (W' ++ F).
+Proof.
+  intros Hm Hm' Hfp Hu. apply seps_app in Hm. apply seps_app.
+  destruct Hm as (HW & HF & D).
+  split; [exact Hm'|split].
+  - apply (m_invar _ m); [exact HF|].
+    eapply Mem.unchanged_on_implies; [exact Hu|]. intros b o Hf _ Hw. exact (D b o Hw Hf).
+  - intros b o H1 H2. apply Hfp in H1. exact (D b o H1 H2).
+Qed.
+
+(** The caller's view after a call that wrote the regions [W] of [L]. *)
+Lemma minv_after_call m0 fpw L m m' W W' F :
+  minv m0 fpw L m -> Permutation L (W ++ F) ->
+  m' |= seps W' -> fp_eqv W W' ->
+  Mem.unchanged_on (fun b o => ~ m_footprint (seps W) b o) m m' ->
+  (forall b o, m_footprint (seps W) b o -> Mem.valid_block m0 b -> fpw b o) ->
+  minv m0 fpw (W' ++ F) m'.
+Proof.
+  intros Hm HP Hm' Hfp Hu Hw.
+  pose proof (minv_perm _ _ _ _ _ HP Hm) as Hm2.
+  eapply minv_call; [exact Hm2| |exact Hu|exact Hw].
+  eapply seps_call; [exact (minv_seps _ _ _ _ Hm2)|exact Hm'|exact Hfp|exact Hu].
+Qed.

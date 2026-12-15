@@ -429,6 +429,20 @@ Fixpoint csplit (cs : list cell) (k sz : nat) : option (list cell * list cell * 
 Lemma size_chunk_nat_pos ch : (0 < size_chunk_nat ch)%nat.
 Proof. destruct ch; unfold size_chunk_nat; simpl; lia. Qed.
 
+Lemma ctake_whole cs : ctake cs (length (cmv cs)) = Some (cs, []).
+Proof.
+  induction cs as [|c cs IH]; [reflexivity|].
+  rewrite cmv_cons, length_app, encode_val_length.
+  pose proof (size_chunk_nat_pos (fst c)) as Hp.
+  destruct (size_chunk_nat (fst c) + length (cmv cs))%nat as [|n] eqn:E; [lia|].
+  cbn [ctake]. replace (size_chunk_nat (fst c) <=? S n)%nat with true by (symmetry; apply Nat.leb_le; lia).
+  replace (S n - size_chunk_nat (fst c))%nat with (length (cmv cs)) by lia.
+  rewrite IH. reflexivity.
+Qed.
+
+Lemma csplit_whole cs n : length (cmv cs) = n -> csplit cs 0 n = Some ([], cs, []).
+Proof. intros <-. generalize (ctake_whole cs). generalize (length (cmv cs)). intros n H. destruct cs; cbn [csplit]; rewrite H; reflexivity. Qed.
+
 Lemma ctake_ok cs sz mid post :
   ctake cs sz = Some (mid, post) -> cs = mid ++ post /\ length (cmv mid) = sz.
 Proof.

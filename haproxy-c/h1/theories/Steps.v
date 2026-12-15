@@ -230,3 +230,26 @@ Proof.
 Qed.
 
 End RET.
+
+(** ** Calls, by the callee's specification *)
+
+Definition opt_upd (optid : option ident) (v : val) (L : list (ident * val)) : list (ident * val) :=
+  match optid with Some id => (id, v) :: rm id L | None => L end.
+
+Lemma temps_opt le L optid v : temps le L -> temps (set_opttemp optid v le) (opt_upd optid v L).
+Proof. destruct optid as [id|]; simpl; [apply temps_set|tauto]. Qed.
+
+Lemma r_call_spec P f optid a al k e le m L vf vargs fd tyargs tyres cc (R : val -> mem -> Prop) :
+  temps le L ->
+  classify_fun (typeof a) = fun_case_f tyargs tyres cc ->
+  eval_expr ge e le m a vf -> eval_exprlist ge e le m al tyargs vargs ->
+  reaches (Callstate fd vargs (Kcall optid f e le k) m)
+    (fun S => exists v m', S = Returnstate v (Kcall optid f e le k) m' /\ R v m') ->
+  Genv.find_funct ge vf = Some fd -> type_of_fundef fd = Tfunction tyargs tyres cc ->
+  (forall v m', R v m' -> forall le', temps le' (opt_upd optid v L) -> reaches (State f Sskip k e le' m') P) ->
+  reaches (State f (Scall optid a al) k e le m) P.
+Proof.
+  intros HL H1 H2 H3 H4 H5 H6 Hk.
+  eapply r_call; [exact H1|exact H2|exact H3|exact H5|exact H6|exact H4|].
+  intros S (v & m' & -> & HR). apply r_returnstate. eapply Hk; [exact HR|]. apply temps_opt. exact HL.
+Qed.

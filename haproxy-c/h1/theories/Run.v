@@ -287,7 +287,9 @@ Ltac simpl_ge :=
   | |- context [Ctypes.sizeof ?g ?T] =>
       let v := eval vm_compute in (Ctypes.sizeof g T) in
       let E := fresh in assert (E : Ctypes.sizeof g T = v) by (vm_compute; reflexivity); rewrite E; clear E
+  | E : length (cmv ?c) = ?n |- context [length (cmv ?c)] => is_var c; rewrite E
   | |- context [Z.of_nat ?n] =>
+      tryif (match n with context [?x] => is_var x; let T := type of x in lazymatch T with list _ => idtac end end) then fail else
       let v := eval vm_compute in (Z.of_nat n) in
       let E := fresh in assert (E : Z.of_nat n = v) by (vm_compute; reflexivity); rewrite E; clear E
   end; rewrite ?Z.add_0_r.
@@ -401,7 +403,11 @@ Ltac solve_ofs :=
   end.
 
 Ltac solve_wr :=
-  first [ left; assumption | right; intros; simpl in *; lia | right; intros; simpl in *; tauto ].
+  first [ left; assumption
+        | right; simpl_ge; intros; simpl; left; split; [reflexivity|]; simpl_ge; lia
+        | right; intros; simpl; left; split; [reflexivity|]; simpl_ge; simpl in *; lia
+        | right; intros; simpl; right; left; split; [reflexivity|]; simpl_ge; simpl in *; lia
+        | right; intros; simpl in *; lia | right; intros; simpl in *; tauto ].
 
 Ltac solve_disj :=
   simpl_ge;
@@ -416,7 +422,15 @@ Ltac solve_disj :=
       end
     | right; left; lia
     | right; right; left; lia
-    | right; right; right; lia ].
+    | right; right; right; lia
+    | left;
+      lazymatch goal with
+      | |- ?b' <> ?b =>
+          lazymatch goal with
+          | HX : m_pred (mb _ b _ _) ?m0, Hf : ~ Mem.valid_block ?m0 b' |- _ =>
+              apply not_eq_sym; eapply (fresh_ne _ _ _ _ _ _ HX); [first [match goal with E : length _ = _ |- _ => rewrite E; lia end | simpl; lia] | exact Hf]
+          end
+      end ].
 
 Ltac bool_val_tac := vnorm; csimpl; first [reflexivity | rewrite ?Mem.weak_valid_pointer_spec; reflexivity].
 
@@ -478,8 +492,9 @@ Ltac step :=
             [ eapply r_copy_g;
               [ evl | ev | reflexivity | reflexivity | exact Hm | find_index | constructor
               | lazymatch goal with |- m_pred (mb _ ?b _ _) _ => let F := fresh "HF" in mb_fact m b F; exact F end
-              | solve_ofs | reflexivity | solve_ofs | reflexivity
-              | simpl_ge; zrng | solve_align | solve_align
+              | solve_ofs | reflexivity | solve_ofs
+              | first [ reflexivity | apply csplit_whole; etransitivity; [eassumption|reflexivity] ]
+              | simpl_ge; first [lia | zrng] | solve_align | solve_align
               | solve_disj | solve_wr | new_mem ]
             | eapply r_store_g;
               [ evl | ev | csimpl; reflexivity | vnorm_eq | reflexivity | exact Hm | find_index | constructor
@@ -533,3 +548,44 @@ Proof.
   intros Hm. destruct (minv_exit _ _ _ _ Hm) as [_ Hu].
   eapply Mem.unchanged_on_implies; [exact Hu|]. intros; tauto.
 Qed.
+
+(** ** Callee set-up
+
+    The goal: [reaches (Callstate (Internal f) args k m) _], with
+    [Hm : minv m fpw W m] in the context. *)
+
+Ltac le_pairs le :=
+  lazymatch le with
+  | PTree.set ?id ?v ?le' => let r := le_pairs le' in constr:((id, v) :: r)
+  | _ => constr:(@nil (ident * val))
+  end.
+
+Ltac setup_callee :=
+  enter_raw;
+  repeat match goal with
+  | A : Mem.alloc ?mm 0 ?sz = (?m', ?b), Hm : minv _ _ _ ?mm |- _ =>
+      let Hf := fresh "Hfr" in let Hm' := fresh "Hm" in
+      destruct (minv_alloc _ _ _ _ _ _ _ Hm A ltac:(rng)) as [Hm' Hf]; clear Hm A
+  end;
+  match goal with
+  | Hm : minv _ _ _ _ |- _ =>
+      cbv [Z.to_nat Pos.to_nat Pos.iter_op Nat.add] in Hm; rewrite ?cmv_bytes_undef in Hm; cbv [repeat] in Hm
+  end;
+  lazymatch goal with
+  | |- reaches (State _ _ _ _ ?le0 _) _ =>
+      let L := le_pairs le0 in
+      let HL := fresh "HL" in
+      assert (HL : temps le0 L) by (apply temps_of_forall; repeat (apply Forall_cons; [reflexivity|]); apply Forall_nil);
+      revert HL; generalize le0; let le := fresh "le" in intros le HL
+  end;
+  lazymatch goal with
+  | |- reaches (State ?f _ _ _ _ _) _ =>
+      let b := eval cbv [f fn_body] in (fn_body f) in change (fn_body f) with b
+  end.
+
+(** Finish at a [Returnstate]: [minv] gives the frame facts. *)
+Ltac finish_ret Hk :=
+  let Hm' := fresh "Hm'" in
+  intros Hm'; cbn [call_cont]; rewrite ?(call_cont_is _ Hk);
+  eexists; eexists; split; [reflexivity|];
+  destruct (minv_exit _ _ _ _ Hm') as [? ?].
