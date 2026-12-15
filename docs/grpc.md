@@ -1,0 +1,72 @@
+# gRPC 的形式化语义
+
+gRPC 跑在 HTTP/2 上，只在 H2 之上再加一层分帧。这里的模型因此是现有 H2 模型（`H2Wire`、`Hpack`、`H2Msg`、`Locality`）上的一层薄扩展：`theories/Grpc.v` 是 gRPC 消息层，`theories/NgxGrpc.v` 是 nginx `grpc_pass` 的转发模型和一致定理。依据是 grpc/grpc 的 `doc/PROTOCOL-HTTP2.md`、`doc/http-grpc-status-mapping.md`，以及 nginx 1.31.10 的 `src/http/modules/ngx_http_grpc_module.c`。
+
+## 1. 消息层（`Grpc.v`）
+
+| 内容 | 定义 | 说明 |
+| --- | --- | --- |
+| Length-Prefixed-Message | `drain`、`gdecode` | 1 字节 Compressed-Flag（只能是 0 或 1），4 字节大端长度，然后是消息本体。在 END_STREAM 处没读完的消息是协议错误（`MsgsTrunc`） |
+| 流式读取 | `feed` | 每收到一个 DATA 就读出所有已完整的消息，留下没读完的前缀 |
+| 请求头约束 | `grpc_read_req` | `:method POST`；有 `te: trailers`；恰好一个 `content-type`，是 `application/grpc`，后面可以跟 `+…` 或 `;…`；`:path` 是 `/服务名/方法名`，两段都非空；Compressed-Flag 为 1 的消息要求有不是 `identity` 的 `grpc-encoding` |
+| metadata | `gcall.g_meta` | 除 `te`、`content-type`、`content-length`、`host` 以外的普通字段，按顺序保留 |
+| 响应 | `grpc_read_resp` | Response-Headers、消息、带 `grpc-status`/`grpc-message` 的 Trailers；或者一个自己结束流的头部节（Trailers-Only）。`:status` 不是 200 时按 `http-grpc-status-mapping.md` 映射成 gRPC 状态码 |
+
+定理：
+
+- `drain_app`、`feed_concat`、`feed_split_free`：流式读取逐条消息、逐个错误地等于读拼接后的内容，与 DATA 帧怎么切无关。中间方重新切分内容不改变 gRPC 读出的消息。
+- `drain_limit_irrelevant`、`gdecode_limit_irrelevant`：这一层唯一的决策点（接收方的最大消息长度）只能拒绝，不能移动消息边界。这对应 `H2Wire.frames_limit_irrelevant`。
+- `grpc_server_profile_free`：从连接上的字节到 gRPC 调用的整条栈（帧大小、padding 校验、HPACK 三个决策点、消息层四个决策点、消息长度上限）都只决定接受与否：两个 gRPC 服务端如果都接受同一串字节，读出同一个调用。
+- `grpc_read_resp_filter`、`grpc_read_resp_rechunk`：响应的读法只看 `:status`、`content-type`、`grpc-status`、`grpc-message` 这几个名字，以及 DATA 的拼接（和「有没有 DATA 帧」）。
+
+近似：消息本体保持为字节，不解 Protocol Buffers；`grpc-message` 不做百分号解码；`grpc-timeout`、`grpc-accept-encoding` 等可选请求头当普通 metadata 处理；请求方向的 trailer 节不参与读法。
+
+## 2. nginx `grpc_pass`（`NgxGrpc.v`）
+
+默认配置：没有 `grpc_set_header`、`grpc_hide_header`，`grpc_pass_request_headers on`，location 里没有 URI 改写。
+
+请求方向（`ngx_http_grpc_create_request`、`ngx_http_grpc_body_output_filter`）：
+
+- 伪头部依次是 `:method`、`:scheme`（grpcs:// 为 https，否则 http）、`:path`（`r->unparsed_uri`，对 H2 客户端就是原来的 `:path`）、`:authority`（`grpc_pass` 的主机）；
+- 模块自己的头：`Content-Length: $content_length`、`TE: $grpc_internal_trailers`（客户端第一个 TE 忽略大小写包含子串 "trailers" 时为 "trailers"），以及值为空、因此被去掉的 Host、Connection、Proxy-Connection、Transfer-Encoding、Keep-Alive、Expect、Upgrade；
+- 然后是 nginx 保留下来的客户端字段，去掉上面九个名字；
+- 内容原样转发，DATA 帧大小由缓冲区和流控窗口决定；客户端的 trailer 节不转发。
+
+响应方向（`ngx_http_grpc_process_header`、`ngx_http_grpc_filter`、`ngx_http_v2_header_filter`）：头部节自己结束流时，nginx 也用一个结束流的头部节回应（Trailers-Only 保持不变）；否则依次转发头部节、DATA、trailer 节；没有 trailer 节时用空 DATA 加 END_STREAM 结束。但只要上游的 Content-Length 是 0（且没有配置 `add_trailer`），H2 头部过滤器就在头部节上结束流。
+
+定理与见证：
+
+| 名字 | 内容 |
+| --- | --- |
+| `ngx_grpc_agree` | 一个 RFC 9113 接收方接受、并读成 gRPC 调用的请求，如果 nginx 也接受，那么 nginx 后面的 gRPC 服务端用同一个 H2 profile 接受转发出去的请求，读出同样的路径、content-type 和消息（不论 nginx 怎么切 DATA），metadata 恰好少了 `ngx_passes` 不放行的那些 |
+| `ngx_grpc_agree_clean` | 没有被丢的 metadata 时，读出的调用完全相同 |
+| `ngx_drops_underscore_meta` | gRPC 允许 metadata 名里有 `_`；24 个 RFC profile 都接受，nginx 的 H2 接收方（`underscores_in_headers off`）丢掉它 |
+| `ngx_drops_expect_meta` | `expect` 是合法的 metadata 名，H2 下没有含义（nginx 自己在 H2 上也不理会 Expect），`grpc_pass` 照样去掉 |
+| `ngx_no_te_no_call` | 没有 `te: trailers` 的请求不是 gRPC 调用，nginx 不会凭空补上 |
+| `ngx_te_substring` | TE 规则是忽略大小写的子串查找：HTTP/1.1 客户端的 `TE: xtrailers` 到上游变成 `te: trailers`，而 RFC 9113 §8.2.2 只允许 "trailers" 本身 |
+| `ngx_grpc_resp_agree` | 上游响应没有 Content-Length 时，nginx 后面的客户端读出上游发出的状态码、消息和 messages |
+| `ngx_cl0_drops_status` | 上游发 `content-length: 0` 再发带 `grpc-status: 0` 的 trailer 节：直连的客户端读出 OK，nginx 后面的客户端只收到一个结束流、没有 grpc-status 的头部节，是协议错误（客户端报 INTERNAL） |
+| `ngx_trailers_only` | Trailers-Only 原样通过 |
+
+证不出来的地方就是上面的见证：metadata 一致需要 `ngx_passes` 这个前提，响应一致需要「上游没有 Content-Length」这个前提，两处都有具体反例。
+
+### 实测
+
+`validation/nginx-grpc/run.py` 在编译出的 nginx 1.31.10 上逐条复现上面的见证：前面是 `grpc_pass`，后面是用 `h2` 包写的假 gRPC 服务端，客户端走 h2c（和一条 HTTP/1.1 请求）。CI 里跟 `validation/nginx-h2h3` 一起跑。2026-12-15 的结果：
+
+| case | theorem | as modelled | observed |
+| --- | --- | --- | --- |
+| x-id: 7, body in 3 DATA frames | `ngx_grpc_plain` / `ngx_grpc_resp_agree` | yes | 服务端字段 `:method :scheme :path :authority te content-type x-id`，内容一致；客户端 trailers `grpc-status: 0` |
+| metadata x_id: 7 | `ngx_drops_underscore_meta` | yes | 服务端没有 `x_id` |
+| metadata expect: x | `ngx_drops_expect_meta` | yes | 服务端没有 `expect` |
+| HTTP/1.1 client, TE: xtrailers | `ngx_te_substring` | yes | 服务端 `te: trailers` |
+| Trailers-Only, grpc-status 12 | `ngx_trailers_only` | yes | 客户端的头部节结束流，带 `grpc-status` |
+| upstream content-length: 0 then trailers grpc-status 0 | `ngx_cl0_drops_status` | yes | 客户端的头部节结束流，没有 `grpc-status`，没有 trailers |
+
+## 3. 不在这次范围内（后续工作）
+
+- **gRPC-Web**（Envoy 的 `grpc_web` 过滤器等）：HTTP/1.1 或 H2 上的 `application/grpc-web(-text)`，trailers 编进内容里（标志位 0x80 的帧），`-text` 还有 base64。它在 H1、gRPC-Web 和 gRPC 之间转换，正是容易出现「两边读法不一致」的地方，和已经证过的 H2 降级同一类问题。
+- **Envoy 的 JSON 转码**（`grpc_json_transcoder`）：HTTP/1.1 + JSON 到 gRPC + protobuf 的映射，需要 protobuf 的语义和 HTTP 规则（`google.api.http`）的模型。
+- **nginx 的 HTTP/1.1 客户端**：除了 TE 规则，内容按 `Stream` 的读法到达，再按字节转发；没有给出组合定理。
+- **配置**：`grpc_set_header`、`grpc_hide_header`、`grpc_pass_request_headers off`、rewrite 改写后的 `:path`（`valid_unparsed_uri` 为 0 时 nginx 转义 `r->uri`）。
+- **响应方向的 HTTP/1.1 客户端**：trailer 只在 chunked 编码里能发出去，`grpc-status` 怎么到达客户端没有建模。

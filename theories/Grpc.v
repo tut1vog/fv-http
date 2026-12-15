@@ -1,0 +1,664 @@
+(** * gRPC over HTTP/2: the message layer.
+
+    gRPC (the "gRPC over HTTP2" protocol document, PROTOCOL-HTTP2.md in
+    grpc/grpc) runs on an HTTP/2 stream and adds one layer of framing on
+    top of it.  This file is that layer, built on the HTTP/2 model of
+    [H2Wire], [H2Msg], [Hpack] and [Locality]:
+
+    - the request body (the concatenated DATA payloads, [H2Msg.q_body])
+      is a sequence of Length-Prefixed-Messages: one Compressed-Flag byte
+      (0 or 1), a 4-byte big-endian Message-Length, then that many
+      bytes ([drain], [gdecode]);
+    - the request header section must say [:method POST], carry
+      [te: trailers] and a [content-type] of [application/grpc],
+      optionally followed by "+" or ";" and more, and the [:path] is
+      "/" Service-Name "/" Method-Name ([grpc_read_req]);
+    - the response is Response-Headers, messages and Trailers carrying
+      [grpc-status] and [grpc-message], or a single Trailers-Only header
+      section that ends the stream ([grpc_read_resp]).
+
+    What is proved:
+
+    - [drain_app], [feed_concat]: a streaming reader that decodes each
+      DATA payload as it arrives, keeping the unfinished prefix, reads
+      exactly the messages of the concatenated body.  So the HTTP/2
+      frame boundaries carry no meaning at this layer, whichever way an
+      intermediary re-splits the body.
+    - [drain_limit_irrelevant], [gdecode_limit_irrelevant]: the one
+      decision point of this layer, the receiver's maximum message size,
+      can only reject; it never moves a message boundary.
+    - [grpc_server_profile_free]: the whole stack, from bytes on the
+      connection to the gRPC call (wire, HPACK, message layer, gRPC
+      layer), has no freedom about what it read: two receivers that both
+      accept the same bytes read the same call.
+
+    Approximations, in the style of [docs/traceability.md]: message
+    payloads stay bytes (no Protocol Buffers); [grpc-message] is kept
+    percent-encoded; [grpc-timeout], [grpc-accept-encoding] and other
+    optional request headers are metadata like any other; the HTTP
+    status mapping for non-200 responses is the table of
+    doc/http-grpc-status-mapping.md.  gRPC-Web and JSON transcoding are
+    out of scope here ([docs/grpc.md]). *)
+
+From Stdlib Require Import List Bool Arith Lia.
+From Stdlib Require String.
+From FvHttp Require Import Bytes Spec H2Wire H2Msg.
+From FvHttp Require Locality Hpack.
+Import ListNotations.
+Import String.StringSyntax.
+Local Open Scope string_scope.
+Local Open Scope list_scope.
+
+Definition gs (s : String.string) : bytes := String.list_byte_of_string s.
+
+(** ** Length-Prefixed-Message *)
+
+Record gmsg := mkGMsg {
+  gm_compressed : bool;
+  gm_payload : bytes;
+}.
+
+(** Written in Horner form, so that computing it on small lengths stays
+    small. *)
+Definition be32 (a b c d : byte) : nat :=
+  ((bnat a * 256 + bnat b) * 256 + bnat c) * 256 + bnat d.
+
+Inductive gerr :=
+| GeBadFlag          (** a Compressed-Flag other than 0 or 1 *)
+| GeTooBig.          (** above the receiver's maximum message size *)
+
+(** The messages complete in [x], and the unfinished rest. *)
+Inductive drain_result :=
+| DOk (ms : list gmsg) (tail : bytes)
+| DErr (e : gerr).
+
+(** [lim n = true] iff a message of [n] bytes is accepted. *)
+Fixpoint drain_fuel (lim : nat -> bool) (fuel : nat) (x : bytes) : drain_result :=
+  match fuel with
+  | 0 => DOk [] x
+  | S f =>
+      match x with
+      | fl :: a :: b :: c :: d :: rest =>
+          if 1 <? bnat fl then DErr GeBadFlag
+          else if negb (lim (be32 a b c d)) then DErr GeTooBig
+          else
+            match take (be32 a b c d) rest with
+            | None => DOk [] x
+            | Some (pl, rest') =>
+                match drain_fuel lim f rest' with
+                | DOk ms t => DOk (mkGMsg (Nat.eqb (bnat fl) 1) pl :: ms) t
+                | e => e
+                end
+            end
+      | _ => DOk [] x
+      end
+  end.
+
+Definition drain (lim : nat -> bool) (x : bytes) : drain_result :=
+  drain_fuel lim (S (length x)) x.
+
+Lemma drain_fuel_enough lim f1 :
+  forall f2 x, length x < f1 -> length x < f2 ->
+  drain_fuel lim f1 x = drain_fuel lim f2 x.
+Proof.
+  induction f1 as [|f1 IH]; intros f2 x H1 H2; [lia|].
+  destruct f2 as [|f2]; [lia|].
+  cbn [drain_fuel].
+  destruct x as [|fl [|a [|b [|c [|d rest]]]]]; try reflexivity.
+  destruct (1 <? bnat fl); [reflexivity|].
+  destruct (negb (lim (be32 a b c d))); [reflexivity|].
+  destruct (take (be32 a b c d) rest) as [[pl rest']|] eqn:T; [|reflexivity].
+  destruct (take_length _ _ _ _ T) as [_ Hx]. subst rest.
+  cbn [length] in H1, H2. rewrite length_app in H1, H2.
+  rewrite (IH f2 rest') by lia. reflexivity.
+Qed.
+
+Lemma drain_fuel_suffix lim f :
+  forall x ms t, drain_fuel lim f x = DOk ms t -> exists p, x = p ++ t.
+Proof.
+  induction f as [|f IH]; intros x ms t H.
+  - cbn in H. injection H as _ <-. exists []. reflexivity.
+  - cbn [drain_fuel] in H.
+    destruct x as [|fl [|a [|b [|c [|d rest]]]]];
+      try (injection H as _ <-; exists []; reflexivity).
+    destruct (1 <? bnat fl); [discriminate|].
+    destruct (negb (lim (be32 a b c d))); [discriminate|].
+    destruct (take (be32 a b c d) rest) as [[pl rest']|] eqn:T;
+      [|injection H as _ <-; exists []; reflexivity].
+    destruct (drain_fuel lim f rest') as [ms' t'|e] eqn:E; [|discriminate].
+    injection H as _ <-.
+    destruct (IH rest' ms' t' E) as [p Hp].
+    destruct (take_length _ _ _ _ T) as [_ Hx].
+    exists (fl :: a :: b :: c :: d :: pl ++ p).
+    rewrite Hx, Hp. cbn. rewrite app_assoc. reflexivity.
+Qed.
+
+Lemma take_app n u v pl r :
+  take n u = Some (pl, r) -> take n (u ++ v) = Some (pl, r ++ v).
+Proof.
+  revert u pl r. induction n as [|n IH]; intros u pl r H.
+  - cbn in H. injection H as <- <-. reflexivity.
+  - destruct u as [|b u]; [discriminate|]. cbn in H |- *.
+    destruct (take n u) as [[pl' r']|] eqn:E; [|discriminate].
+    injection H as <- <-. rewrite (IH u pl' r' E). reflexivity.
+Qed.
+
+(** Sequencing two drains. *)
+Definition dthen (r : drain_result) (k : bytes -> drain_result) : drain_result :=
+  match r with
+  | DErr e => DErr e
+  | DOk ms t =>
+      match k t with
+      | DOk ms' t' => DOk (ms ++ ms') t'
+      | DErr e => DErr e
+      end
+  end.
+
+Lemma dthen_incomplete lim f x y :
+  drain_fuel lim (S f) x = DOk [] x ->
+  dthen (drain_fuel lim (S f) x) (fun t => drain_fuel lim (S f) (t ++ y))
+  = drain_fuel lim (S f) (x ++ y).
+Proof.
+  intros E. rewrite E. cbn [dthen app].
+  destruct (drain_fuel lim (S f) (x ++ y)); reflexivity.
+Qed.
+
+Lemma drain_fuel_cons lim f fl a b c d rest :
+  drain_fuel lim (S f) (fl :: a :: b :: c :: d :: rest) =
+  if 1 <? bnat fl then DErr GeBadFlag
+  else if negb (lim (be32 a b c d)) then DErr GeTooBig
+  else
+    match take (be32 a b c d) rest with
+    | None => DOk [] (fl :: a :: b :: c :: d :: rest)
+    | Some (pl, rest') =>
+        match drain_fuel lim f rest' with
+        | DOk ms t => DOk (mkGMsg (Nat.eqb (bnat fl) 1) pl :: ms) t
+        | e => e
+        end
+    end.
+Proof. reflexivity. Qed.
+
+Lemma drain_fuel_app lim f :
+  forall x y, length (x ++ y) < f ->
+  drain_fuel lim f (x ++ y) = dthen (drain_fuel lim f x) (fun t => drain_fuel lim f (t ++ y)).
+Proof.
+  induction f as [|f IH]; intros x y Hf; [lia|].
+  destruct x as [|fl [|a [|b [|c [|d rest]]]]];
+    try (symmetry; apply dthen_incomplete; reflexivity).
+  destruct (1 <? bnat fl) eqn:F; [cbn [app]; rewrite !drain_fuel_cons, F; reflexivity|].
+  destruct (negb (lim (be32 a b c d))) eqn:L;
+    [cbn [app]; rewrite !drain_fuel_cons, F, L; reflexivity|].
+  destruct (take (be32 a b c d) rest) as [[pl rest']|] eqn:T.
+  - cbn [app]. rewrite !drain_fuel_cons, F, L, T.
+
+    rewrite (take_app _ _ y _ _ T).
+    destruct (take_length _ _ _ _ T) as [_ Hx].
+    assert (Hl : length (rest' ++ y) < f).
+    { rewrite Hx in Hf. cbn [length app] in Hf. rewrite !length_app in *. lia. }
+    rewrite (IH rest' y Hl).
+    destruct (drain_fuel lim f rest') as [ms t|e] eqn:E; [|reflexivity].
+    cbn [dthen].
+    destruct (drain_fuel_suffix _ _ _ _ _ E) as [p Hp].
+    assert (Ht : length (t ++ y) < f)
+      by (rewrite Hp in Hl; rewrite !length_app in *; lia).
+    rewrite (drain_fuel_enough lim f (S f) (t ++ y) Ht) by lia.
+    destruct (drain_fuel lim (S f) (t ++ y)); reflexivity.
+  - symmetry. apply dthen_incomplete. rewrite drain_fuel_cons, F, L, T. reflexivity.
+Qed.
+
+(** Reading [x ++ y] is reading [x], then reading what [x] left over
+    followed by [y]. *)
+Theorem drain_app lim x y :
+  drain lim (x ++ y) = dthen (drain lim x) (fun t => drain lim (t ++ y)).
+Proof.
+  unfold drain.
+  rewrite (drain_fuel_app lim (S (length (x ++ y))) x y) by lia.
+  rewrite (drain_fuel_enough lim (S (length (x ++ y))) (S (length x)) x)
+    by (rewrite ?length_app; lia).
+  destruct (drain_fuel lim (S (length x)) x) as [ms t|e] eqn:E; [|reflexivity].
+  cbn [dthen].
+  destruct (drain_fuel_suffix _ _ _ _ _ E) as [p Hp].
+  rewrite (drain_fuel_enough lim (S (length (x ++ y))) (S (length (t ++ y))) (t ++ y))
+    by (subst x; rewrite !length_app; lia).
+  reflexivity.
+Qed.
+
+(** ** A streaming reader
+    A receiver that does not wait for END_STREAM: on each DATA payload
+    it appends the payload to what it kept, hands over every message
+    now complete, and keeps the rest. *)
+Fixpoint feed (lim : nat -> bool) (ms : list gmsg) (buf : bytes) (chunks : list bytes)
+  : drain_result :=
+  match chunks with
+  | [] => DOk ms buf
+  | c :: cs =>
+      match drain lim (buf ++ c) with
+      | DErr e => DErr e
+      | DOk ms' t => feed lim (ms ++ ms') t cs
+      end
+  end.
+
+Definition prepend (ms : list gmsg) (r : drain_result) : drain_result :=
+  match r with
+  | DOk ms' t => DOk (ms ++ ms') t
+  | DErr e => DErr e
+  end.
+
+(** What a reader keeps is an unfinished message: reading it again
+    yields nothing and keeps all of it. *)
+Lemma drain_fuel_tail lim f :
+  forall x ms t, length x < f -> drain_fuel lim f x = DOk ms t ->
+  drain lim t = DOk [] t.
+Proof.
+  induction f as [|f IH]; intros x ms t Hf H; [lia|].
+  destruct x as [|fl [|a [|b [|c [|d rest]]]]];
+    try (cbn in H; injection H as _ <-; reflexivity).
+  rewrite drain_fuel_cons in H.
+  destruct (1 <? bnat fl) eqn:F; [discriminate|].
+  destruct (negb (lim (be32 a b c d))) eqn:L; [discriminate|].
+  destruct (take (be32 a b c d) rest) as [[pl rest']|] eqn:T.
+  - destruct (drain_fuel lim f rest') as [ms' t'|e] eqn:E; [|discriminate].
+    injection H as _ <-.
+    destruct (take_length _ _ _ _ T) as [_ Hx]. subst rest.
+    cbn [length] in Hf. rewrite length_app in Hf.
+    exact (IH rest' ms' t' ltac:(lia) E).
+  - injection H as _ <-. unfold drain. rewrite drain_fuel_cons, F, L, T. reflexivity.
+Qed.
+
+Lemma drain_tail lim x ms t : drain lim x = DOk ms t -> drain lim t = DOk [] t.
+Proof. intros H. exact (drain_fuel_tail lim (S (length x)) x ms t ltac:(lia) H). Qed.
+
+Lemma feed_drain lim chunks :
+  forall ms buf, drain lim buf = DOk [] buf ->
+  feed lim ms buf chunks = prepend ms (drain lim (buf ++ concat chunks)).
+Proof.
+  induction chunks as [|c cs IH]; intros ms buf Hb.
+  - cbn [feed concat]. rewrite app_nil_r, Hb. cbn. rewrite app_nil_r. reflexivity.
+  - cbn [feed concat]. rewrite app_assoc, (drain_app lim (buf ++ c) (concat cs)).
+    destruct (drain lim (buf ++ c)) as [ms' t|e] eqn:E; [|reflexivity].
+    rewrite (IH (ms ++ ms') t (drain_tail _ _ _ _ E)).
+    cbn [dthen]. destruct (drain lim (t ++ concat cs)); cbn; [|reflexivity].
+    rewrite app_assoc. reflexivity.
+Qed.
+
+(** The streaming reader reads the concatenated body, message for
+    message and error for error, however the body was cut into DATA
+    payloads. *)
+Theorem feed_concat lim chunks : feed lim [] [] chunks = drain lim (concat chunks).
+Proof.
+  rewrite feed_drain by reflexivity. cbn [app prepend].
+  destruct (drain lim (concat chunks)); reflexivity.
+Qed.
+
+Corollary feed_split_free lim ch1 ch2 :
+  concat ch1 = concat ch2 -> feed lim [] [] ch1 = feed lim [] [] ch2.
+Proof. intros E. rewrite !feed_concat, E. reflexivity. Qed.
+
+(** ** The whole body
+    At END_STREAM the body must end on a message boundary; an
+    unfinished message is a protocol error (status INTERNAL). *)
+Inductive gdec :=
+| MsgsOk (ms : list gmsg)
+| MsgsErr (e : gerr)
+| MsgsTrunc.
+
+Definition gdecode (lim : nat -> bool) (x : bytes) : gdec :=
+  match drain lim x with
+  | DOk ms [] => MsgsOk ms
+  | DOk _ _ => MsgsTrunc
+  | DErr e => MsgsErr e
+  end.
+
+(** ** The size limit only rejects *)
+Lemma drain_fuel_limit_irrelevant l1 l2 f :
+  forall x ms1 t1 ms2 t2,
+  drain_fuel l1 f x = DOk ms1 t1 -> drain_fuel l2 f x = DOk ms2 t2 ->
+  ms1 = ms2 /\ t1 = t2.
+Proof.
+  induction f as [|f IH]; intros x ms1 t1 ms2 t2 H1 H2.
+  - cbn in H1, H2. injection H1 as <- <-. injection H2 as <- <-. split; reflexivity.
+  - destruct x as [|fl [|a [|b [|c [|d rest]]]]];
+      try (cbn in H1, H2; injection H1 as <- <-; injection H2 as <- <-; split; reflexivity).
+    rewrite drain_fuel_cons in H1, H2.
+    destruct (1 <? bnat fl); [discriminate|].
+    destruct (negb (l1 (be32 a b c d))); [discriminate|].
+    destruct (negb (l2 (be32 a b c d))); [discriminate|].
+    destruct (take (be32 a b c d) rest) as [[pl rest']|].
+    + destruct (drain_fuel l1 f rest') as [m1 u1|] eqn:E1; [|discriminate].
+      destruct (drain_fuel l2 f rest') as [m2 u2|] eqn:E2; [|discriminate].
+      injection H1 as <- <-. injection H2 as <- <-.
+      destruct (IH _ _ _ _ _ E1 E2) as [-> ->]. split; reflexivity.
+    + injection H1 as <- <-. injection H2 as <- <-. split; reflexivity.
+Qed.
+
+Theorem drain_limit_irrelevant l1 l2 x ms1 t1 ms2 t2 :
+  drain l1 x = DOk ms1 t1 -> drain l2 x = DOk ms2 t2 -> ms1 = ms2 /\ t1 = t2.
+Proof. apply drain_fuel_limit_irrelevant. Qed.
+
+Theorem gdecode_limit_irrelevant l1 l2 x ms1 ms2 :
+  gdecode l1 x = MsgsOk ms1 -> gdecode l2 x = MsgsOk ms2 -> ms1 = ms2.
+Proof.
+  unfold gdecode.
+  destruct (drain l1 x) as [m1 [|b1 u1]|] eqn:E1; try discriminate.
+  destruct (drain l2 x) as [m2 [|b2 u2]|] eqn:E2; try discriminate.
+  intros H1 H2. injection H1 as <-. injection H2 as <-.
+  exact (proj1 (drain_limit_irrelevant _ _ _ _ _ _ _ E1 E2)).
+Qed.
+
+(** ** Examples
+    Two messages, "hi" uncompressed and an empty compressed one, cut
+    across three DATA payloads at the worst places: inside the first
+    prefix, and between the second prefix and nothing. *)
+Definition no_lim : nat -> bool := fun _ => true.
+
+Definition ex_body : bytes :=
+  [x00; x00; x00; x00; x02; x68; x69; x01; x00; x00; x00; x00].
+
+Example ex_body_whole :
+  gdecode no_lim ex_body = MsgsOk [mkGMsg false [x68; x69]; mkGMsg true []].
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_body_split :
+  feed no_lim [] [] [[x00; x00]; [x00; x00; x02; x68; x69; x01]; [x00; x00; x00; x00]]
+  = DOk [mkGMsg false [x68; x69]; mkGMsg true []] [].
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_trunc : gdecode no_lim [x00; x00; x00; x00; x03; x68] = MsgsTrunc.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_bad_flag : gdecode no_lim [x02; x00; x00; x00; x00] = MsgsErr GeBadFlag.
+Proof. vm_compute. reflexivity. Qed.
+
+(** A receiver whose limit is 3 bytes (implementations default to
+    4 MiB): a 4-byte message is refused at its prefix. *)
+Example ex_too_big :
+  gdecode (fun n => n <=? 3) [x00; x00; x00; x00; x04] = MsgsErr GeTooBig.
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** The request *)
+
+Definition values (n : bytes) (fs : list field) : list bytes :=
+  map snd (filter (fun f => bytes_eqb (fst f) n) fs).
+
+Definition s_post : bytes := gs "POST".
+Definition s_content_type : bytes := gs "content-type".
+Definition s_app_grpc : bytes := gs "application/grpc".
+Definition s_grpc_encoding : bytes := gs "grpc-encoding".
+Definition s_identity : bytes := gs "identity".
+
+Fixpoint strip_prefix (p x : bytes) : option bytes :=
+  match p, x with
+  | [], _ => Some x
+  | b :: p', c :: x' => if byte_eqb b c then strip_prefix p' x' else None
+  | _ :: _, [] => None
+  end.
+
+(** Content-Type: "application/grpc" [("+proto" / "+json" / {custom})];
+    implementations also accept parameters after ";". *)
+Definition ctype_ok (v : bytes) : bool :=
+  match strip_prefix s_app_grpc v with
+  | Some [] => true
+  | Some (b :: _) => byte_eqb b x2b || byte_eqb b x3b
+  | None => false
+  end.
+
+Fixpoint break_slash (l : bytes) : bytes * bytes :=
+  match l with
+  | [] => ([], [])
+  | b :: r =>
+      if byte_eqb b x2f then ([], l)
+      else let (u, w) := break_slash r in (b :: u, w)
+  end.
+
+(** Path: "/" Service-Name "/" {method name}, both non-empty; the
+    method name is what follows the last "/". *)
+Definition path_ok (v : bytes) : bool :=
+  match v with
+  | b :: r =>
+      byte_eqb b x2f
+      && match break_slash (rev r) with
+         | (mrev, _ :: srev) => negb (Nat.eqb (length mrev) 0) && negb (Nat.eqb (length srev) 0)
+         | _ => false
+         end
+  | [] => false
+  end.
+
+(** Fields that are part of the protocol rather than metadata the
+    application sees. *)
+Definition reserved (n : bytes) : bool :=
+  bytes_eqb n te_name || bytes_eqb n s_content_type
+  || bytes_eqb n cl_name || bytes_eqb n host_name.
+
+Record gcall := mkGCall {
+  g_path : bytes;
+  g_ctype : bytes;
+  g_meta : list field;           (** custom metadata, in order *)
+  g_msgs : list gmsg;
+}.
+
+(** Compressed-Flag 1 needs a [grpc-encoding] other than identity. *)
+Definition compression_ok (fs : list field) (ms : list gmsg) : bool :=
+  negb (existsb gm_compressed ms)
+  || match values s_grpc_encoding fs with
+     | e :: _ => negb (bytes_eqb e s_identity)
+     | [] => false
+     end.
+
+(** The gRPC reading of an HTTP/2 request that the message layer
+    ([H2Msg.accept]) accepted. *)
+Definition grpc_read_req (lim : nat -> bool) (q : h2req) : option gcall :=
+  if bytes_eqb (q_method q) s_post
+     && existsb (bytes_eqb trailers_value) (values te_name (q_fields q))
+     && path_ok (q_path q)
+  then
+    match values s_content_type (q_fields q) with
+    | [ct] =>
+        if ctype_ok ct then
+          match gdecode lim (q_body q) with
+          | MsgsOk ms =>
+              if compression_ok (q_fields q) ms
+              then Some (mkGCall (q_path q) ct
+                           (filter (fun f => negb (reserved (fst f))) (q_fields q)) ms)
+              else None
+          | _ => None
+          end
+        else None
+    | _ => None
+    end
+  else None.
+
+Lemma grpc_read_req_limit_free l1 l2 q c1 c2 :
+  grpc_read_req l1 q = Some c1 -> grpc_read_req l2 q = Some c2 -> c1 = c2.
+Proof.
+  unfold grpc_read_req.
+  destruct (_ && _ && _); [|discriminate].
+  destruct (values s_content_type (q_fields q)) as [|ct [|]]; try discriminate.
+  destruct (ctype_ok ct); [|discriminate].
+  destruct (gdecode l1 (q_body q)) as [m1| |] eqn:E1; try discriminate.
+  destruct (gdecode l2 (q_body q)) as [m2| |] eqn:E2; try discriminate.
+  rewrite (gdecode_limit_irrelevant _ _ _ _ _ E1 E2).
+  destruct (compression_ok _ m2); [|discriminate].
+  intros H1 H2. injection H1 as <-. injection H2 as <-. reflexivity.
+Qed.
+
+(** ** The whole server side
+    Bytes on the connection, through the HTTP/2 front end of [Locality]
+    (wire, HPACK, message layer), to the gRPC call. *)
+Definition grpc_server (h : Hpack.hprofile) (ok : nat -> bool) (verify : bool)
+  (p : mprofile) (lim : nat -> bool) (sid : nat) (x : bytes) : option gcall :=
+  match Locality.pipeline (Hpack.hdecode h) ok verify p sid x with
+  | Some q => grpc_read_req lim q
+  | None => None
+  end.
+
+(** Every decision point of the stack, from the frame size and padding
+    check to the HPACK table size, the field validation levels and the
+    message size limit, only decides whether: two gRPC servers that both
+    accept the same bytes read the same call. *)
+Theorem grpc_server_profile_free h1 h2 ok1 ok2 v1 v2 p1 p2 l1 l2 sid x c1 c2 :
+  grpc_server h1 ok1 v1 p1 l1 sid x = Some c1 ->
+  grpc_server h2 ok2 v2 p2 l2 sid x = Some c2 ->
+  c1 = c2.
+Proof.
+  unfold grpc_server.
+  destruct (Locality.pipeline (Hpack.hdecode h1) ok1 v1 p1 sid x) as [q1|] eqn:P1;
+    [|discriminate].
+  destruct (Locality.pipeline (Hpack.hdecode h2) ok2 v2 p2 sid x) as [q2|] eqn:P2;
+    [|discriminate].
+  assert (q1 = q2) as <- by exact (Hpack.f_layer_adds_no_point _ _ _ _ _ _ _ _ _ _ _ _ P1 P2).
+  apply grpc_read_req_limit_free.
+Qed.
+
+(** ** The response *)
+
+Definition s_status : bytes := gs ":status".
+Definition s_200 : bytes := gs "200".
+Definition s_grpc_status : bytes := gs "grpc-status".
+Definition s_grpc_message : bytes := gs "grpc-message".
+
+Record gresp := mkGResp {
+  r_code : nat;                  (** the gRPC status code *)
+  r_message : bytes;             (** grpc-message, still percent-encoded *)
+  r_msgs : list gmsg;
+}.
+
+(** doc/http-grpc-status-mapping.md: what a client reports when the
+    HTTP status is not 200. *)
+Definition http_to_grpc (st : bytes) : nat :=
+  if bytes_eqb st (gs "400") then 13                       (** INTERNAL *)
+  else if bytes_eqb st (gs "401") then 16                  (** UNAUTHENTICATED *)
+  else if bytes_eqb st (gs "403") then 7                   (** PERMISSION_DENIED *)
+  else if bytes_eqb st (gs "404") then 12                  (** UNIMPLEMENTED *)
+  else if bytes_eqb st (gs "429") || bytes_eqb st (gs "502")
+          || bytes_eqb st (gs "503") || bytes_eqb st (gs "504") then 14   (** UNAVAILABLE *)
+  else 2.                                                  (** UNKNOWN *)
+
+Definition status_of (fs : list field) : option (nat * bytes) :=
+  match values s_grpc_status fs with
+  | [v] =>
+      match decimal v with
+      | Some n => Some (n, match values s_grpc_message fs with m :: _ => m | [] => [] end)
+      | None => None
+      end
+  | _ => None
+  end.
+
+(** The client's reading of one response stream: the header fields
+    (with [:status]), the DATA payloads, and the trailer fields if a
+    trailer section ended the stream.  A header section that ends the
+    stream by itself ([data = []], no trailers, [H2Wire.assemble]'s
+    first case) is Trailers-Only.  [None] is a protocol error, which a
+    client reports as INTERNAL. *)
+Definition grpc_read_resp (lim : nat -> bool) (hs : list field) (data : list bytes)
+  (tr : option (list field)) : option gresp :=
+  match values s_status hs with
+  | [st] =>
+      if negb (bytes_eqb st s_200) then Some (mkGResp (http_to_grpc st) [] [])
+      else
+        match data, tr with
+        | [], None =>
+            match status_of hs with
+            | Some (n, m) => Some (mkGResp n m [])
+            | None => None
+            end
+        | _, Some t =>
+            match values s_content_type hs with
+            | [ct] =>
+                if ctype_ok ct then
+                  match gdecode lim (concat data), status_of t with
+                  | MsgsOk ms, Some (n, m) => Some (mkGResp n m ms)
+                  | _, _ => None
+                  end
+                else None
+            | _ => None
+            end
+        | _ :: _, None => None       (** the stream ended without trailers *)
+        end
+  | _ => None
+  end.
+
+(** The reading sees only five names. *)
+Definition resp_name (n : bytes) : bool :=
+  bytes_eqb n s_status || bytes_eqb n s_content_type
+  || bytes_eqb n s_grpc_status || bytes_eqb n s_grpc_message.
+
+Lemma named_filter n g fs :
+  g n = true ->
+  filter (fun f : field => bytes_eqb (fst f) n) (filter (fun f : field => g (fst f)) fs)
+  = filter (fun f : field => bytes_eqb (fst f) n) fs.
+Proof.
+  intros Hg. induction fs as [|f fs IH]; [reflexivity|].
+  cbn [filter]. destruct (g (fst f)) eqn:G.
+  - cbn [filter]. destruct (bytes_eqb (fst f) n); rewrite IH; reflexivity.
+  - destruct (bytes_eqb (fst f) n) eqn:E; [|exact IH].
+    apply bytes_eqb_eq in E. rewrite E, Hg in G. discriminate.
+Qed.
+
+Lemma values_filter n g fs :
+  g n = true -> values n (filter (fun f : field => g (fst f)) fs) = values n fs.
+Proof. intros Hg. unfold values. f_equal. exact (named_filter n g fs Hg). Qed.
+
+(** A header filter that keeps those five names changes nothing in the
+    reading. *)
+Theorem grpc_read_resp_filter lim g hs data tr :
+  (forall n, resp_name n = true -> g n = true) ->
+  grpc_read_resp lim (filter (fun f : field => g (fst f)) hs) data
+    (option_map (filter (fun f : field => g (fst f))) tr)
+  = grpc_read_resp lim hs data tr.
+Proof.
+  intros Hg.
+  assert (V : forall n, resp_name n = true ->
+                forall l, values n (filter (fun f : field => g (fst f)) l) = values n l)
+    by (intros n Hn l; apply values_filter; apply Hg; exact Hn).
+  assert (S : forall l, status_of (filter (fun f : field => g (fst f)) l) = status_of l).
+  { intros l. unfold status_of.
+    rewrite (V s_grpc_status eq_refl), (V s_grpc_message eq_refl). reflexivity. }
+  unfold grpc_read_resp.
+  rewrite (V s_status eq_refl), (V s_content_type eq_refl), S.
+  destruct tr as [t|]; cbn [option_map]; [rewrite S|]; reflexivity.
+Qed.
+
+(** The reading of the body depends on the DATA payloads only through
+    their concatenation, and on whether there was any DATA frame. *)
+Theorem grpc_read_resp_rechunk lim hs d1 d2 tr :
+  concat d1 = concat d2 -> (d1 = [] <-> d2 = []) ->
+  grpc_read_resp lim hs d1 tr = grpc_read_resp lim hs d2 tr.
+Proof.
+  intros C E. unfold grpc_read_resp. rewrite C.
+  destruct d1 as [|a1 d1], d2 as [|a2 d2]; try reflexivity.
+  - destruct E as [E _]. discriminate (E eq_refl).
+  - destruct E as [_ E]. discriminate (E eq_refl).
+Qed.
+
+(** Examples: a unary response, and the same status as Trailers-Only. *)
+Definition ex_hs : list field := [(s_status, s_200); (s_content_type, s_app_grpc)].
+Definition ex_ok : list field := [(s_grpc_status, gs "0")].
+
+Example ex_resp_unary :
+  grpc_read_resp no_lim ex_hs [[x00; x00; x00; x00; x02; x68; x69]] (Some ex_ok)
+  = Some (mkGResp 0 [] [mkGMsg false [x68; x69]]).
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_resp_trailers_only :
+  grpc_read_resp no_lim (ex_hs ++ [(s_grpc_status, gs "5")]) [] None
+  = Some (mkGResp 5 [] []).
+Proof. vm_compute. reflexivity. Qed.
+
+(** A header section without END_STREAM and no trailers: the status is
+    missing. *)
+Example ex_resp_no_trailers :
+  grpc_read_resp no_lim ex_hs [[]] None = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_resp_503 :
+  grpc_read_resp no_lim [(s_status, gs "503")] [] None = Some (mkGResp 14 [] []).
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_req_checks :
+  path_ok (gs "/pkg.Svc/Method") = true /\ path_ok (gs "/Method") = false
+  /\ path_ok (gs "/pkg.Svc/") = false
+  /\ ctype_ok (gs "application/grpc+proto") = true
+  /\ ctype_ok (gs "application/grpc;charset=utf-8") = true
+  /\ ctype_ok (gs "application/grpcx") = false
+  /\ ctype_ok (gs "application/json") = false.
+Proof. repeat split; vm_compute; reflexivity. Qed.

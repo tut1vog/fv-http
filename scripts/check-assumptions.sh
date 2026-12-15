@@ -1169,3 +1169,38 @@ if [ "$n" -ne "$want" ]; then
   exit 1
 fi
 echo "ok: $n implementation forwarding/agreement theorems closed under the global context"
+
+# gRPC over HTTP/2 (docs/grpc.md): the message layer and nginx grpc_pass.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckGrpc.v" <<'V'
+From FvHttp Require Grpc NgxGrpc.
+Print Assumptions Grpc.drain_app.
+Print Assumptions Grpc.feed_concat.
+Print Assumptions Grpc.feed_split_free.
+Print Assumptions Grpc.drain_limit_irrelevant.
+Print Assumptions Grpc.gdecode_limit_irrelevant.
+Print Assumptions Grpc.grpc_read_req_limit_free.
+Print Assumptions Grpc.grpc_server_profile_free.
+Print Assumptions Grpc.grpc_read_resp_filter.
+Print Assumptions Grpc.grpc_read_resp_rechunk.
+Print Assumptions NgxGrpc.ngx_grpc_agree.
+Print Assumptions NgxGrpc.ngx_grpc_agree_clean.
+Print Assumptions NgxGrpc.ngx_grpc_plain.
+Print Assumptions NgxGrpc.ngx_drops_underscore_meta.
+Print Assumptions NgxGrpc.ngx_drops_expect_meta.
+Print Assumptions NgxGrpc.ngx_no_te_no_call.
+Print Assumptions NgxGrpc.ngx_te_substring.
+Print Assumptions NgxGrpc.ngx_grpc_resp_agree.
+Print Assumptions NgxGrpc.ngx_cl0_drops_status.
+Print Assumptions NgxGrpc.ngx_trailers_only.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckGrpc.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckGrpc.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free gRPC theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n gRPC theorems closed under the global context"

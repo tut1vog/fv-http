@@ -31,6 +31,7 @@
 | 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 已处理；V6 只收紧到头部，拒绝分支、V8 残留未处理） | P2 | `Allowed` 的等待与拒绝分支 |
 | 16 | 范围外条目里与攻击沾边的部分；H2/H3 的永久近似 | P2 | 需求表 |
 | 17 | ~~文档与代码不同步的地方~~（已同步） | P2 | 阅读者会被误导 |
+| 18 | gRPC：消息层与 nginx `grpc_pass` 已补（`Grpc.v`、`NgxGrpc.v`，`docs/grpc.md`）；gRPC-Web、Envoy JSON 转码、nginx 的 H1 客户端组合与配置项未做 | P1 | 做 H1/gRPC-Web/gRPC 转换的代理（Envoy `grpc_web`、`grpc_json_transcoder`）上的读法分歧 |
 
 ---
 
