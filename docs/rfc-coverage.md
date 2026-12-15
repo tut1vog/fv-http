@@ -1,0 +1,168 @@
+# RFC 章节覆盖度（H1 / H2 / H3）
+
+本文按 RFC、按章节汇总「RFC 原文 → Rocq 形式化语义」的翻译进度，回答一个问题：HTTP/1.1、HTTP/2、HTTP/3 的 RFC 是否已经全部译成了形式化语义。
+
+它不是新的基线，而是现有三张逐条基线的章节汇总：
+
+- [`rfc-requirements.md`](rfc-requirements.md)：RFC 9112、9110、9111（由 `scripts/rfc-reqs/classify.py` 生成）
+- [`h2-requirements.md`](h2-requirements.md)：RFC 9113、7541（`classify-h2.py`）
+- [`h3-requirements.md`](h3-requirements.md)：RFC 9114、9204（`classify-h3.py`）
+
+三张表逐条列出带 BCP 14 关键词（MUST、SHOULD、MAY 等）的句子并标注状态。本文的数字从这三张表按章节号聚合得到，基线是 main `039a615`（#110）。核对时：`theories/` 中没有 `Admitted`、`admit`、`Axiom`、`Parameter`（`scripts/check-assumptions.sh` 的检查项），main 上 CI 的 build 是 success，抽查的定理名（见各节「主要 Rocq 文件」列）都能在 `theories/` 里找到。
+
+## 状态的含义
+
+| 状态 | 含义 | 是否进分母 |
+| --- | --- | --- |
+| 已形式化 | 条款在 Rocq 里有定义或定理；含「生成侧（由严格文法体现）」和 H2 的「条款合读」 | 是 |
+| 有意近似 | 范围内，但模型陈述不了（QUIC 的动作、部署事实、RFC 没给出的时间窗口），H2/H3 里标为「永久」 | 是 |
+| 实现上限 | 长度、大小等由实现自定的上限，交给 profile 的上限字段 | 否 |
+| 有意排除（范围外） | 不移动报文边界、也不改变接收方接受集的条款：注册表、TLS、应用语义、认证、内容协商、调度策略等 | 否 |
+| 还没做 | 范围内、尚未形式化 | 是 |
+
+截至 #110，三张表里「还没做」都是 0。
+
+## 总表
+
+| RFC | 条目 | 已形式化 | 有意近似 | 还没做 | 实现上限 | 有意排除 | 范围内完成度 | 有意排除占全部条目 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RFC 9112（HTTP/1.1） | 133 | 100 | 0 | 0 | 3 | 30 | 100/100 = 100% | 23% |
+| RFC 9110（语义） | 412 | 218 | 0 | 0 | 7 | 187 | 218/218 = 100% | 45% |
+| RFC 9111（缓存） | 97 | 82 | 0 | 0 | 0 | 15 | 82/82 = 100% | 15% |
+| RFC 9113（HTTP/2） | 279 | 204 | 1 | 0 | 3 | 71 | 204/205 ≈ 99.5% | 25% |
+| RFC 7541（HPACK） | 21 | 20 | 0 | 0 | 0 | 1 | 20/20 = 100% | 5% |
+| RFC 9114（HTTP/3） | 240 | 149 | 6 | 0 | 0 | 85 | 149/155 ≈ 96% | 35% |
+| RFC 9204（QPACK） | 47 | 42 | 0 | 0 | 2 | 3 | 42/42 = 100% | 6% |
+
+---
+
+## RFC 9112（HTTP/1.1）
+
+| § | 标题 | 已形式化 | 有意近似 | 实现上限 | 有意排除 | 主要 Rocq 文件 | 说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Introduction | 0 | 0 | 0 | 1 | | BCP 14 声明 |
+| 2 | Message | 11 | 0 | 0 | 2 | `Abnf`、`Grammar`、`Spec` | 排除：§2.3 何时降级到 HTTP/1.0（部署选择） |
+| 3 | Request Line | 18 | 0 | 3 | 1 | `Spec`、`Grammar`、`Proxy`、`LastHop`、`SenderRules` | 上限：方法、target、请求行长度；排除：§3.3 从连接上下文推断 authority |
+| 4 | Status Line | 4 | 0 | 0 | 0 | `Response`、`RRole` | |
+| 5 | Field Syntax | 6 | 0 | 0 | 0 | `Spec`、`SpRun`、`RRole` | |
+| 6 | Message Body | 30 | 0 | 0 | 0 | `Spec`、`Response`、`H1Ser`、`RSer` | |
+| 7 | Transfer Codings | 12 | 0 | 0 | 4 | `Spec.Chunked`、`Grammar` | 排除：§7.3 注册表 |
+| 8 | Handling Incomplete Messages | 1 | 0 | 0 | 1 | `ConnState` | 排除：超时或取消时是否先回错误 |
+| 9 | Connection Management | 18 | 0 | 0 | 20 | `RStream`、`Client`、`SenderRules`、`LastHop`、`Stream` | 排除：10 条连接管理策略（超时、重试、并行处理），8 条 §9.8 TLS 关闭 |
+| 10 | Enclosing Messages as Data | 0 | 0 | 0 | 1 | | message/http 媒体类型 |
+
+**结论**：完整覆盖。所有影响分帧的条款都已形式化，排除的是连接策略和 TLS 关闭。
+
+## RFC 9110（HTTP 语义）
+
+| § | 标题 | 已形式化 | 实现上限 | 有意排除 | 主要 Rocq 文件 | 排除的理由 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | Conformance | 1 | 2 | 5 | | 注册表、一般一致性声明 |
+| 3 | Terminology and Core Concepts | 1 | 0 | 1 | | 连接与用户身份的关系 |
+| 4 | Identifiers | 7 | 1 | 11 | `Grammar`、`Spec.target_ok`、`Spec.effective_authority` | §4.3 源的信任与 TLS 证书校验（9 条）、资源命名、TLS 通道 |
+| 5 | Fields | 26 | 2 | 1 | `Grammar`、`Spec`、`Bytes.split_list`、`SenderRules` | 注册表 |
+| 6 | Message Abstraction | 16 | 0 | 3 | `Response`、`Spec`（trailer）、`Origin` | 降级触发、字段定义规则、时钟精度 |
+| 7 | Routing HTTP Messages | 37 | 0 | 8 | `Proxy`、`H1Ser`、`Server`、`Tunnel`、`LastHop` | §7.4 421、环路保护、Via 的接收端解释、防火墙部署、协议切换的应用语义 |
+| 8 | Representation Data and Metadata | 17 | 0 | 17 | `Spec`（§8.6 Content-Length）、`Origin`（§8.8 验证器） | §8.3–§8.5、§8.7 内容类型、编码、语言、位置（15 条）等 |
+| 9 | Methods | 10 | 0 | 36 | `Spec`（CONNECT、OPTIONS、HEAD）、`Proxy`（Max-Forwards）、`Server` | 方法的应用语义（GET/POST/PUT/DELETE 的效果、幂等与安全的应用后果）、TRACE 回显、客户端重试 |
+| 10 | Message Context | 7 | 0 | 26 | `Expect`、`Server` | §10.1.2–§10.1.5 信息性请求字段（From、Referer、User-Agent 等，13 条）、§10.2 信息性响应字段（5 条）、Expect 的等待时机（8 条） |
+| 11 | HTTP Authentication | 0 | 0 | 11 | | 按计划不做 |
+| 12 | Content Negotiation | 2 | 0 | 10 | `Cache`（Vary） | 按计划不做；只形式化了 Vary |
+| 13 | Conditional Requests | 40 | 0 | 0 | `Conditional`、`Origin` | |
+| 14 | Range Requests | 22 | 0 | 1 | `Range`、`Client206`、`Sender` | 客户端对 Accept-Ranges 的推断 |
+| 15 | Status Codes | 32 | 2 | 41 | `Response`、`Server`、`Spec.Allowed` | 状态码的应用语义（21 条）、§15.4 重定向的用户代理语义（18 条）、客户端重试 |
+| 16 | Extending HTTP | 0 | 0 | 16 | | 注册表与给扩展作者的规则 |
+
+**结论**：在定下的范围内完整覆盖，但这是七份 RFC 里排除得最多的一份，412 条里 187 条（45%）被划到范围外。已形式化的是与分帧、路由、转发、条件请求、Range、缓存相关的部分；§11 认证、§12 内容协商、§8 的内容元数据、§9 各方法的应用语义、§15 各状态码的应用语义与重定向，基本没有翻译。
+
+## RFC 9111（缓存）
+
+| § | 标题 | 已形式化 | 有意排除 | 主要 Rocq 文件 | 排除的理由 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Introduction | 2 | 1 | `Cache` | BCP 14 声明 |
+| 2 | Overview of Cache Operation | 0 | 1 | | 代理身份与缓存键 |
+| 3 | Storing Responses | 12 | 7 | `Cache`、`CacheMore`、`Client206` | 何时删除字段、trailer 的存储表示、省略更新的字段 |
+| 4 | Constructing Responses from Caches | 36 | 1 | `Cache`、`CacheMore`、`CacheKey` | 多份响应的偏好排序 |
+| 5 | Header Field Definitions | 32 | 5 | `Cache`（`cache_cfg` 的 `k_qualified`、`k_date_ci`、`k_mu`） | 注册表、存储介质、内容变换 |
+
+**结论**：完整覆盖，排除项都是存储表示和实现选择。
+
+## RFC 9113（HTTP/2）
+
+| § | 标题 | 已形式化 | 有意近似 | 实现上限 | 有意排除 | 主要 Rocq 文件 | 说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | Protocol Overview | 0 | 0 | 0 | 1 | | BCP 14 声明 |
+| 3 | Starting HTTP/2 | 6 | 0 | 0 | 3 | `H2Frame`（连接前导） | 排除：ALPN 与 TLS 协商 |
+| 4 | HTTP Frames | 11 | 0 | 1 | 0 | `H2Wire`、`H2Frame` | 上限：帧长 |
+| 5 | Streams and Multiplexing | 27 | 1 | 0 | 16 | `H2State`、`H2Flow`、`H2Stream`、`H2Errata` | 近似：§5.1 closed 状态里「对端已收到关闭信号」，RFC 没说是哪些信号；排除：连接关闭与错误上报策略、扩展协商、调度 |
+| 6 | Frame Definitions | 94 | 0 | 1 | 8 | `H2Frame`、`H2Settings`、`H2Flow`、`H2Push` | 排除：PING 调度、GOAWAY 的日志与关闭策略等 |
+| 7 | Error Codes | 2 | 0 | 0 | 0 | `H2Frame` | |
+| 8 | Expressing HTTP Semantics | 61 | 0 | 0 | 9 | `H2Msg`、`H2Resp`、`H2Push`、`H2Send`、`H2Enc`、`PushCache`、`Translate` | 排除：权威性判定、优先级调度、应用层接口、推送顺序 |
+| 9 | Additional HTTP Requirements / Considerations | 0 | 0 | 0 | 25 | | 全部是 TLS 配置与连接复用 |
+| 10 | Security Considerations | 3 | 0 | 1 | 9 | `H2Msg`、`H2Send` | 排除：压缩与机密性、资源限制、多租户 |
+
+**结论**：接近完整。范围内只剩 1 条永久近似；§9（TLS 与复用）整节排除。
+
+## RFC 7541（HPACK）
+
+| § | 标题 | 已形式化 | 有意排除 | 主要 Rocq 文件 |
+| --- | --- | --- | --- | --- |
+| 1 | Introduction | 0 | 1 | |
+| 2 | Compression Process Overview | 4 | 0 | `Hpack` |
+| 3 | Header Block Decoding | 1 | 0 | `Hpack` |
+| 4 | Dynamic Table Management | 3 | 0 | `Hpack` |
+| 5 | Primitive Type Representations | 4 | 0 | `Hpack`、`HpackTables` |
+| 6 | Binary Format | 6 | 0 | `Hpack`、`H2Enc` |
+| 7 | Security Considerations | 2 | 0 | `Hpack` |
+
+**结论**：完整覆盖。
+
+## RFC 9114（HTTP/3）
+
+| § | 标题 | 已形式化 | 有意近似 | 有意排除 | 主要 Rocq 文件 | 说明 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | HTTP/3 Protocol Overview | 0 | 0 | 1 | | BCP 14 声明 |
+| 3 | Connection Setup and Management | 0 | 0 | 19 | | 整节排除：端点发现与 Alt-Svc、QUIC 版本与 ALPN、连接复用 |
+| 4 | Expressing HTTP Semantics | 61 | 2 | 19 | `H3Msg`、`H3Cancel`、`H3Push`、`Translate`、`EarlyResponse` | 近似：中止流的动作由 QUIC 完成、服务器是否权威是部署事实；排除：CONNECT 的 TCP 侧、增量处理、重试 |
+| 5 | Connection Closure | 3 | 0 | 14 | `H3Cancel` | 大部分排除：连接关闭与错误上报策略 |
+| 6 | Stream Mapping and Usage | 22 | 0 | 5 | `H3Stream2`、`H3Wire` | 排除：QUIC 传输参数与配额 |
+| 7 | HTTP Framing Layer | 53 | 4 | 2 | `H3Frame`、`H3Settings`、`H3Push` | 近似：中止推送流、中止发送资源的动作由 QUIC 完成，是否记住服务器设置是存储策略，「长时间内不复用 push ID」没有时间窗口 |
+| 8 | Error Handling | 3 | 0 | 0 | `H3Cancel`、`Schema` | |
+| 9 | Extensions to HTTP/3 | 3 | 0 | 2 | `H3Settings`、`H3Frame` | 排除：扩展协商 |
+| 10 | Security Considerations | 4 | 0 | 7 | `H3Msg`、`H3Send` | 排除：资源限制、压缩与机密性 |
+| 11 | IANA Considerations | 0 | 0 | 16 | | 注册表 |
+
+**结论**：HTTP 那一层接近完整（范围内 149/155）；连接建立（§3）和关闭（§5）基本没有翻译，因为本开发把 QUIC 当可信基（见 [`h2-h3-design.md`](h2-h3-design.md) §1）。6 条永久近似都是「动作在 QUIC 层」或「RFC 没给出可证明的内容」。
+
+## RFC 9204（QPACK）
+
+| § | 标题 | 已形式化 | 实现上限 | 有意排除 | 主要 Rocq 文件 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Introduction | 0 | 0 | 1 | |
+| 2 | Compression Process Overview | 12 | 0 | 2 | `Qpack`（排除的 2 条是 QUIC 流控死锁的规避） |
+| 3 | Reference Tables | 9 | 0 | 0 | `Qpack` |
+| 4 | Wire Format | 18 | 0 | 0 | `Qpack`、`H3Send` |
+| 7 | Security Considerations | 3 | 2 | 0 | `Qpack` |
+
+**结论**：完整覆盖。
+
+---
+
+## 这个「100%」没有说的事
+
+1. **只数 BCP 14 句子。** 没有关键词的规范性内容（ABNF 定义、方法与状态码的定义性描述）不进表。其中 ABNF 已经整体建模（`Abnf.v`、`Grammar.v`），方法与状态码的定义性描述大多属于上面排除的应用语义。
+2. **「已形式化」是人工标注，不是逐行链接到定理。** 状态写在 `scripts/rfc-reqs/classify*.py` 的表里，按阶段批量标注，注释写了对应的理论文件，但表格本身不给出每一行对应哪个定理。RFC 9110 有 20 行（§2.4、§5.1、§5.6.1.2、§5.6.3、§5.6.4、§6、§7.2、§8.6）是 S0 时按章节前缀整批标为已形式化，之后没有逐行细化；它们是 H1 解析核心（语法、列表、Content-Length），[`traceability.md`](traceability.md) 有对应的 Rocq 定义。
+3. **「已形式化」不等于「和 RFC 一样紧」。** H1 请求规约 `Spec.Allowed` 的拒绝分支允许任意 4xx/5xx（只有 `Must400` 三种情况收紧到 400），等待分支只约束到头部收齐，单独的 `spec_resp` 仍把 101 当隧道（V8 残留）；拒绝带 Content-Length 的 trailer 字段（RFC 9110 §6.5.1）没有建模。详见 [`modeling-gaps.md`](modeling-gaps.md) 第 15 条。
+4. **一部分排除项和已知攻击有关。** Expect 的等待时机（RFC 9110 §10.1.1）、客户端发内容时监视早响应（RFC 9112 §9.5）、不完整请求是否先回错误（§8）、流水线响应按序（§9.3.2）、TLS 不完整关闭（§9.8）都按「不移动报文边界」排除了，但它们正是 pause-based desync、早响应这类攻击的对象。[`modeling-gaps.md`](modeling-gaps.md) 第 16 条建议补 P0 时把它们移回范围内。
+5. **相关 RFC 没有建模。** 扩展 CONNECT（RFC 8441、RFC 9220，即 H2/H3 上的 WebSocket）完全没有建模；H3 以「一条 QUIC 双向流上的有序字节流」为输入，RFC 9000 系列不在本开发之内。
+6. **这里只讲 RFC 到规约的翻译。** 各实现（nginx、HAProxy、curl 等）对规约的精化与 C 代码的对接是另一回事，见 [`modeling-gaps.md`](modeling-gaps.md) 第 10–12 条；H2/H3 的实现侧只有 nginx 接收方的一部分。
+
+## 总体判断
+
+- **在仓库定下的范围内，翻译基本做完了。** RFC 9112、9110、9111、7541、9204 范围内 100%；RFC 9113 剩 1 条、RFC 9114 剩 6 条永久近似，都是模型陈述不了的条款，没有待做项。
+- **按完整 RFC 算，差得最多的是 RFC 9110**：45% 的条目被排除，认证、内容协商、内容元数据、方法与状态码的应用语义、重定向都没有翻译。其次是 **RFC 9114**：35% 排除，连接建立与关闭两节几乎为空，另有 6 条永久近似。RFC 9113 排除了 25%，主要是 §9 的 TLS 与连接复用。
+- **规约层还有收紧空间**：H1 的拒绝与等待分支比 RFC 宽（上面第 3 条），以及和攻击相关的排除项（第 4 条）。
+
+## 怎样重新生成这些数字
+
+三张基线表分别由 `scripts/rfc-reqs/build.sh`、`build-h2.sh`、`build-h3.sh` 生成。本文的章节数字按每行的「§」列取第一段（或前两段）聚合，状态按前缀归类：「已形式化」「生成侧」计为已形式化，「有意近似」「实现上限」「范围外」各自一类。基线表更新后，本文要相应更新。
