@@ -18,4 +18,6 @@ theories/Sep2.v
 theories/HdCBase.v
 theories/DW.v
 theories/SetHdr.v
+theories/Find.v
 theories/HdC.v
+theories/HdC2.v

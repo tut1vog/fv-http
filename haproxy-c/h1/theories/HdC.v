@@ -582,7 +582,9 @@ Ltac hs_simpl := cbn [hpi hsol hcol hsov heol hhc hst hflags hfound hfixed hidx 
 Ltac fin_exit :=
   lazymatch goal with |- reaches (State _ _ _ _ ?le ?mm) _ =>
   lazymatch goal with Hm : minv _ _ ?R mm, HL : temps le _ |- _ =>
-  apply reaches_now; cbv beta; exists le, mm; split;
+  apply reaches_now; cbv beta;
+  try (lazymatch goal with |- nb _ = nb _ /\ _ => split; [nb_rplc_tac; reflexivity|] end);
+  exists le, mm; split;
   [ first [ reflexivity
           | hs_simpl; unfold atl; do 2 eexists; split;
             [vm_compute; reflexivity | right; eexists; split; [|reflexivity]; cbn [call_cont]; assumption] ]
@@ -745,11 +747,11 @@ Definition RELCx (X : list byte) (s : hs) (le : temp_env) (m : mem) : Prop :=
     the loop ([DSkip], [DAdd], with the new table entry), or at a label. *)
 Definition CPOST (k : cont) (np nl : Z) (r : dres) (S : state) : Prop :=
   match r with
-  | DSkip s' X' => exists le' m', S = State fmain Sskip k e le' m' /\ RELCx X' s' le' m'
+  | DSkip s' X' => nb X' = nb x /\ exists le' m', S = State fmain Sskip k e le' m' /\ RELCx X' s' le' m'
   | DAdd s' X' (vp', vl') =>
-      exists le' m', S = State fmain Sskip k e le' m' /\ RELCx X' (hadd s' (np, nl, vp', vl')) le' m'
+      nb X' = nb x /\ exists le' m', S = State fmain Sskip k e le' m' /\ RELCx X' (hadd s' (np, nl, vp', vl')) le' m'
   | DOut HUnsup _ _ => True
-  | DOut L s' X' => exists le' m', atl (hlbl_id L) S le' m' /\ RELCx X' s' le' m'
+  | DOut L s' X' => nb X' = nb x /\ exists le' m', atl (hlbl_id L) S le' m' /\ RELCx X' s' le' m'
   end.
 
 Hypothesis Hst29 : Int.eq h_state (Int.repr 29) = false.
@@ -806,98 +808,3 @@ Qed.
 
 End HCH.
 
-Section HC.
-Variables (kc : cont) (bf : ident -> block) (m0 : mem) (fpw : block -> Z -> Prop).
-Variables (bb : block) (so : Z) (x : list byte) (pbuf : permission).
-Variables (vslp : val) (hnum : int) (bm : block) (om : Z) (h_state h_next h_ec h_es : int).
-Variables (hb : block) (ho : Z).
-Variable rules : int.
-Variables (sk : Z) (sl0 : sls).
-Variable cc : ccs.
-Variable Rx : list massert.
-Hypothesis Hkc : is_call_cont kc.
-Hypothesis Hbuf : 0 <= so /\ so + nb x < Ptrofs.modulus.
-Hypothesis Hom : 0 <= om /\ om + 40 < Ptrofs.modulus /\ (8 | om).
-Hypothesis Hfp_h1m : forall o, om <= o < om + 40 -> fpw bm o.
-Hypothesis Hfp_hdng : forall o, 0 <= o < 12 -> fpw b_hdng o.
-Hypothesis Hfp_buf : forall o, so <= o < so + nb x -> fpw bb o.
-Hypothesis Hfp_hdr : forall o, ho <= o < ho + 32 * Int.unsigned hnum -> fpw hb o.
-Hypothesis Hhb : Mem.valid_block m0 hb.
-Hypothesis Hho : (8 | ho).
-Hypothesis Hhob : 0 <= ho /\ ho + 32 * Int.unsigned hnum < Ptrofs.modulus.
-Hypothesis Hhn : Int.unsigned hnum <= Int.max_signed.
-Hypothesis Hxlen : nb x <= Int.max_signed.
-Hypothesis Hfr_sl : ~ Mem.valid_block m0 (bf _sl).
-Hypothesis Hfr_26 : ~ Mem.valid_block m0 (bf __res__26).
-Hypothesis Hpbuf : perm_order pbuf Writable.
-Hypothesis Hfr_x : forall id, In id [_n; _v; _body_len; __res__13; __res__14; __res__15; __res__16; __res__17;
-                                    __res__18; __res__19; __res__20; __res__21] -> ~ Mem.valid_block m0 (bf id).
-Hypothesis Hte : te_ok cc.
-Hypothesis Hcl : cl_ok cc.
-Hypothesis Hconn : conn_ok cc.
-Hypothesis Hupg : upg_ok cc.
-Hypothesis Hauth : auth_ok cc.
-
-Local Notation e := (env_of bf).
-Local Notation RELHx R X := (HdBase.RELH bf m0 fpw R bb so X pbuf vslp hnum bm om h_state h_next h_ec h_es hb ho rules sk sl0).
-Local Notation atl := (HdBase.atl kc bf).
-Local Notation TLH := (HdBase.TLH bb so x vslp hnum bm om hb ho sk).
-Local Notation RPHx X := (HdBase.RPH bf bb so X pbuf bm om h_state h_next h_ec h_es hb ho rules sl0).
-Local Notation WFH := (HdBase.WFH x hnum sk).
-
-
-
-Definition RELC (X : list byte) (s : hs) (le : temp_env) (m : mem) : Prop :=
-  exists c, lxok c /\ RELHx (EXT bf c ++ g2_regions ++ Rx) X s le m.
-
-(** What [complete_header] needs of the machine state. *)
-Definition WFC (s : hs) : Prop :=
-  WFH s /\ 0 <= hsol s <= hcol s /\ hcol s <= hsov s <= heol s /\ 1 <= heol s /\ sk + heol s <= hpi s.
-
-Definition POSTC (r : hlbl * hs * list byte) (S : state) : Prop :=
-  match r with
-  | (HUnsup, _, _) => True
-  | (L', s', X') => length X' = length x /\ exists le' m', atl (hlbl_id L') S le' m' /\ RELC X' s' le' m'
-  end.
-
-Lemma step_complete s S le m :
-  atl (hlbl_id Complete) S le m -> WFC s -> RELC x s le m ->
-  reaches S (POSTC (hcomplete cc sk rules h_state hnum x s)).
-Proof.
-  intros Hat (Hw & Hc1 & Hc2 & Hc3 & Hc4) (c & Hlx & HL & c26 & ht & Hm & Hc26 & Hht).
-  destruct c as [cn cv cbl c13 c14 c15 c16 c17 c18 c19 c20 c21].
-  destruct Hlx as (Ln & Lv & Lbl & L13 & L14 & L15 & L16 & L17 & L18 & L19 & L20 & L21). cbn [l_n l_v l_bl l_13 l_14 l_15 l_16 l_17 l_18 l_19 l_20 l_21] in *.
-  destruct Lbl as [vbl ->].
-  eapply reaches_atl; [exact Hat|]; clear Hat; at_label.
-  pose proof (Hfr_x _n ltac:(simpl; tauto)) as Hfr_n. pose proof (Hfr_x _v ltac:(simpl; tauto)) as Hfr_v.
-  pose proof (Hfr_x _body_len ltac:(simpl; tauto)) as Hfr_bl.
-  pose proof (Hfr_x __res__13 ltac:(simpl; tauto)) as Hfr13. pose proof (Hfr_x __res__14 ltac:(simpl; tauto)) as Hfr14.
-  pose proof (Hfr_x __res__15 ltac:(simpl; tauto)) as Hfr15. pose proof (Hfr_x __res__16 ltac:(simpl; tauto)) as Hfr16.
-  pose proof (Hfr_x __res__17 ltac:(simpl; tauto)) as Hfr17. pose proof (Hfr_x __res__18 ltac:(simpl; tauto)) as Hfr18.
-  pose proof (Hfr_x __res__19 ltac:(simpl; tauto)) as Hfr19. pose proof (Hfr_x __res__20 ltac:(simpl; tauto)) as Hfr20.
-  pose proof (Hfr_x __res__21 ltac:(simpl; tauto)) as Hfr21.
-  unfold TLH in HL; unfold HdBase.RPH, EXT, g2_regions in Hm; cbn [app lit_regions map km_tab lits2 l_n l_v l_bl l_13 l_14 l_15 l_16 l_17 l_18 l_19 l_20 l_21] in Hm.
-  destruct Hw as (?Hw1 & ?Hw2 & ?Hw3 & ?Hw4 & ?Hw5 & ?Hw6 & ?Hw7 & ?Hw8 & ?Hw9).
-  pose proof Hbuf as [?Hb1 ?Hb2]. pose proof Hom as (?Ho1 & ?Ho2 & ?Ho3). unfold nb in *.
-  unfold hcomplete.
-  hrun_nl.
-  set (sov := trim1 sk x (Z.to_nat (heol s - hsov s)) (hsov s) (heol s)).
-  pose proof (trim1_range sk x (Z.to_nat (heol s - hsov s)) (hsov s) (heol s) ltac:(lia)) as Hsov. fold sov in Hsov.
-  eapply (trim1_loop bf m0 fpw bb so x pbuf vslp hnum bm om h_state h_next h_ec h_es hb ho rules sk sl0 Hbuf Hom Hxlen _ s c26 ht _ _ _ _ _ (hsov s));
-    [reflexivity | lia | lia | unfold nb; lia | cbn [hpi hsol hcol hsov heol hhc hst hidx hset_sov]; stemps
-    | unfold HdBase.RPH; cbn [app lit_regions map km_tab]; exact Hm | ].
-  fold sov. intros le1 HL1. clear HL.
-  hrun_nl.
-  set (eol := trim2 sk x (Z.to_nat (heol s - sov)) (heol s) sov).
-  pose proof (trim2_range sk x (Z.to_nat (heol s - sov)) (heol s) sov ltac:(lia)) as Heol. fold eol in Heol.
-  eapply (trim2_loop bf m0 fpw bb so x pbuf vslp hnum bm om h_state h_next h_ec h_es hb ho rules sk sl0 Hbuf Hom Hxlen _ (hset_sov s sov) c26 ht _ _ _ _ _ (heol s));
-    [reflexivity | cbn [hsov hset_sov]; lia | lia | lia | unfold nb; lia
-    | cbn [hpi hsol hcol hsov heol hhc hst hidx hset_sov hset_eol] in HL1 |- *; stemps
-    | unfold HdBase.RPH; cbn [app lit_regions map km_tab hflags hcl hbl hfound hfixed hl hset_sov]; exact Hm | ].
-  cbn [hsov hset_sov]. fold eol. intros le2 HL2. clear HL1.
-  unfold HdBase.TLH in HL2; cbn [hpi hsol hcol hsov heol hhc hst hidx hset_sov hset_eol] in HL2.
-  hrun_nl. call_ist2g. hrun_nl. call_ist2g. hrun_nl.
-  Show 1.
-Abort.
-
-End HC.
