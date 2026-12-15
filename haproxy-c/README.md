@@ -39,8 +39,32 @@ sh scripts/difftest/run_clen.sh 300000 1                     # Content-Length �
 - `h1_parse_chunk_size` 本身（环形缓冲区上的外层循环：跨越末尾时调用 `b_slow_realign_ofs` 重新对齐再重试）。它只是在连续内存上调用已证明的 `h1_chunk_size_line`；对齐函数会改写 `trash` 和缓冲区，需要为它写假设规范。`theories/Model/Prefix.v` 已经证明了需要的模型引理：数据不够时多给字节不改变已经得出的结论（`chunk_line_app_ok`、`chunk_line_app_err`）。
 - `h1_skip_chunk_crlf`（chunk 数据后的 CRLF）和 `b_peek` 等缓冲区函数。
 - `http_parse_cont_len_header` 在空值（`len = 0`）上的行为，以及终止。
-- 请求行与头部字段的解析（`h1_headers_to_hdr_list`）。它是一个上千行、以 goto 和宏展开的状态机为主体的函数，去 goto 后的形状与原函数差别很大，差分测试承担的信任太多，这里没有做。
+- 请求行与头部字段的解析（`h1_headers_to_hdr_list`）不在 VST 证明里：它是一个上千行、以 goto 和宏展开的状态机为主体的函数，去 goto 后的形状与原函数差别很大。它在 `h1/` 里直接在 CompCert Clight 的小步语义上证明，不去 goto，见下一节。
 - 读源码时注意到的一处：`h1_skip_chunk_crlf` 出错时用 `ptr - __b_peek(buf, stop)` 计算位置，没有经过环绕，`ptr` 已经绕回缓冲区开头时结果差一个缓冲区大小（而且是越界指针相减）。调用者 `h1_parse_chunk` 不用这个返回值的大小，只看正负，所以不影响解析结果。
+
+## h1/：`h1_headers_to_hdr_list` 的 Clight 级证明（进行中）
+
+`h1/` 不用 VST，直接在 CompCert 3.18 Clight 的小步语义（`step2`）上，对 clightgen 从逐字抽取的 C 代码（`c/hap_h1.c`，`scripts/extract_h1.py` 生成，`scripts/upstream_h1.sha256` 锁定上游文件）翻译出的函数做符号执行，goto 原样保留。
+
+```
+cd h1 && make     # 证明 + scripts/check-assumptions-h1.sh
+```
+
+做法：把函数看成一台**标签机**，每个状态是 C 函数里的一个 goto 标签，每次转移是从一个标签开始、到下一个 `goto`（或落入下一个标签）为止的一段 C 代码。对每个标签证明一条模拟引理：从该标签出发、内存和临时变量满足不变式（`REL`/`RELH`，用分离逻辑式的区域列表 `minv` 描述缓冲区、`h1m`、`http_hdng_chk`、`hdr` 表、局部结构体）的 Clight 状态，一定走到机器下一步给出的标签，并且不变式对新的机器状态成立。机器状态里的字段（`ptr`、`sol`、`col`、`sov`、`eol`、`hdr_count`、`h1m` 标志、加固计数等）与 C 的变量一一对应，转移函数按 C 代码逐句写成（有符号 char、字符类表、相对缓冲区起点的偏移）。
+
+配置（profile）：请求方向、`h1m` 为 `h1m_init_req` 加 `H1_MF_NO_PHDR | H1_MF_CLEAN_CONN_HDR`（mux_h1.c 的前端设置），所以 `err_pos = -2`；加固规则为 `HTTP_HRD_UNTRUSTED_DEFAULT`。需要别的设置的路径在机器里走到 `Unsup`，证明对它不作断言。
+
+| 内容 | 文件 |
+|---|---|
+| 小步执行、区域不变式与自动化（`step`、调用、结构体整体拷贝、goto/标签） | `Lib.v`、`Exec.v`、`Sep.v`、`Steps.v`、`Run.v`、`Tac.v`、`Lbl.v` |
+| 被调函数：`ist2`、`isteq`、`isteqi`、`islower`、`isupper`、`http_harden`、`find_http_meth`，字符类表 | `Ist.v`、`Callee.v`、`Glob.v`、`HdBase.v` |
+| 请求行标签机（`rqbefore` … `rqline_end`、`invalid_char`）与 14 条模拟引理 | `Mach.v`、`RqBase.v`、`RqA.v`、`RqB.v`、`RqC.v` |
+| 请求行的组合：`run_ok`，从任一请求行标签出发，C 代码走到机器运行 `n` 步后的状态 | `RqRun.v` |
+| 头部标签机（`hdr_first` … `hdr_l2_lws`）与 9 条模拟引理 | `MachH.v`、`HdBase.v`、`HdA.v` |
+
+还没有做的：`http_msg_complete_header`（去掉值两端空白、Transfer-Encoding/Content-Length/Connection/Upgrade/Host 的处理和写入 `hdr` 表）、`last_lf`（URI 与 Host 的检查）、出口与函数入口、请求行与头部的衔接，以及机器与 `theories/HapReqLine.v`、`theories/HapHeaders.v` 模型的对应。
+
+TCB 除 CompCert 的 Clight 语义与 clightgen 外，是 `scripts/prelude_h1.h` 里替代 HAProxy/libc 头文件的定义（逐条注明出处）。全部是部分正确性，针对 x86-64 LP64。`scripts/check-assumptions-h1.sh` 检查没有 `Admitted`，主要引理只依赖 CompCert 自身的参数（外部调用语义）和经典逻辑公理。
 
 ## 许可
 
