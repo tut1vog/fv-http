@@ -137,6 +137,8 @@
 
 响应队列错位仍属第 2 条。
 
+**与实现后端的组合（`theories/NgxH2Pair.v`，`docs/pair-h2-nginx.md`）。** 上面的定理以 RFC profile 作后端；H1 配对定理以 HTTP/1.1 客户端作输入。两者已接上：nginx 的降级就是 `NgxH2.ngx_h2_section`（`NgxH3.ngx3_section`）的结果经 `Pair.ngx_fwd`，它为任何经 H2/H3 接受的请求写出的字节都在写出类 `qw_ok_ws` 里（H2/H3 不去掉字段值两端空白，这是相对 H1 唯一新增的轴），nginx、HAProxy、任意 RFC profile、任意 Tomcat 后端在这个类上 faithful；Envoy、Node、Pingora 经 H1 的类，多一个「值两端无空白」的前提。通用翻译器 `ser_sp`、`ser_ch` 的输出也在这个类里（`trans_pair_h2`、`trans_pair_h2_chunked`）。
+
 ---
 
 ## 二、P1：覆盖面不够

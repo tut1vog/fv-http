@@ -1472,3 +1472,56 @@ if [ "$n" -ne "$want" ]; then
   exit 1
 fi
 echo "ok: $n Envoy theorems closed under the global context"
+
+tmp=$(mktemp -d)
+cat > "$tmp/CheckH2Pair.v" <<'V'
+From FvHttp Require NgxH2Pair NgxH2Witness.
+Print Assumptions NgxH2Pair.qser_roundtrip_ws.
+Print Assumptions NgxH2Pair.faithful_ws_ngx.
+Print Assumptions NgxH2Pair.faithful_ws_hap.
+Print Assumptions NgxH2Pair.faithful_ws_spec.
+Print Assumptions NgxH2Pair.tomcat_faithful_ws.
+Print Assumptions NgxH2Pair.ngx_h2_front_ws.
+Print Assumptions NgxH2Pair.ngx_h3_front_ws.
+Print Assumptions NgxH2Pair.ngx_v2_front_dev.
+Print Assumptions NgxH2Pair.ngx_v2_front_ctl.
+Print Assumptions NgxH2Pair.ngx_v2_front_vis.
+Print Assumptions NgxH2Pair.ngx_v2_front_strict.
+Print Assumptions NgxH2Pair.pair_v2_ngx_ngx.
+Print Assumptions NgxH2Pair.pair_v2_ngx_hap.
+Print Assumptions NgxH2Pair.pair_v2_ngx_rfc.
+Print Assumptions NgxH2Pair.pair_v2_ngx_tomcat.
+Print Assumptions NgxH2Pair.pair_v2_ngx_env.
+Print Assumptions NgxH2Pair.pair_v2_ngx_node.
+Print Assumptions NgxH2Pair.pair_v2_ngx_pg.
+Print Assumptions NgxH2Pair.pair_v2_ngx_abort_ngx.
+Print Assumptions NgxH2Pair.pair_v2_ngx_abort_rfc.
+Print Assumptions NgxH2Pair.pair_h2_ngx_ngx.
+Print Assumptions NgxH2Pair.pair_h3_ngx_ngx.
+Print Assumptions NgxH2Pair.pair_h2_ngx_hap.
+Print Assumptions NgxH2Pair.pair_h3_ngx_hap.
+Print Assumptions NgxH2Pair.pair_h2_ngx_rfc.
+Print Assumptions NgxH2Pair.pair_h3_ngx_rfc.
+Print Assumptions NgxH2Pair.pair_h2_ngx_tomcat.
+Print Assumptions NgxH2Pair.pair_h3_ngx_tomcat.
+Print Assumptions NgxH2Pair.trans_pair_h2.
+Print Assumptions NgxH2Pair.trans_pair_h2_chunked.
+Print Assumptions NgxH2Pair.rpair_v2_ngx_ngx.
+Print Assumptions NgxH2Pair.rpair_v2_ngx_hap.
+Print Assumptions NgxH2Pair.rpair_v2_ngx_tomcat.
+Print Assumptions NgxH2Pair.rpair_v2_ngx_node.
+Print Assumptions NgxH2Witness.h2_set_cl_smuggles.
+Print Assumptions NgxH2Witness.h2_uri_var_smuggles.
+Print Assumptions NgxH2Witness.ngx_refuses_unchecked_witnesses.
+Print Assumptions NgxH2Witness.edge_ws_covered.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckH2Pair.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckH2Pair.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free HTTP/2-pair theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n HTTP/2-pair theorems closed under the global context"
