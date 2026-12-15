@@ -172,7 +172,7 @@ Proof.
       try discriminate.
     - destruct body; [|discriminate]. apply B_none; auto.
     - apply andb_true_iff in Hcl as [Hc Hn]. apply matchb_spec in Hc. apply Nat.eqb_eq in Hn.
-      eapply B_length; auto; rewrite Ecl, (cl_elems_single v Hc).
+      eapply B_length; auto; rewrite Ecl; rewrite ?(cl_elems_single v Hc), ?(cl_pieces_single v Hc).
       + discriminate.
       + constructor; [exact Hc|constructor].
       + constructor; [exact Hn|constructor].
@@ -192,6 +192,7 @@ Proof.
   - reflexivity.
   - exact Htg.
   - exact Hho.
+  - exact (conn_noctl_fields fs Hfs).
   - unfold ReqBody. destruct (bytes_eqb m s_CONNECT) eqn:Ec; [|exact Hbody].
     try rewrite Ec in Hcn. simpl in Hcn. destruct body; [|discriminate Hcn].
     repeat split; [reflexivity..|]. exact (Body_framing _ _ _ _ _ _ _ _ Hbody).

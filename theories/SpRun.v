@@ -412,11 +412,14 @@ Proof.
   rewrite map_trim_sq, filter_map_sq. reflexivity.
 Qed.
 
-Lemma cl_elems_sq vals : cl_elems (map sq vals) = map sq (cl_elems vals).
+Lemma cl_pieces_sq vals : cl_pieces (map sq vals) = map sq (cl_pieces vals).
 Proof.
-  unfold cl_elems. rewrite (flat_map_sq (split_on COMMA)) by (intros u; apply split_on_sq; reflexivity).
+  unfold cl_pieces. rewrite (flat_map_sq (split_on COMMA)) by (intros u; apply split_on_sq; reflexivity).
   apply map_trim_sq.
 Qed.
+
+Lemma cl_elems_sq vals : cl_elems (map sq vals) = map sq (cl_elems vals).
+Proof. unfold cl_elems. rewrite cl_pieces_sq. apply filter_map_sq. Qed.
 
 (** ** SP-free strings *)
 

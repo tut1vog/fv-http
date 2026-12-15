@@ -137,7 +137,7 @@ Lemma spec_consumes p x r rest close :
   spec p x = OAccept r rest close -> length rest < length x.
 Proof.
   intros E. pose proof (spec_accept p x _ _ _ E) as H.
-  inversion H as [? m t maj minor fs x1 body tr x' forced ? Hh ? ? ? Hb ?]; subst.
+  inversion H as [? m t maj minor fs x1 body tr x' forced ? Hh ? ? ? ? Hb ?]; subst.
   pose proof (Head_length _ _ _ _ _ Hh) as HH.
   assert (length rest <= length x1) as HB.
   { unfold ReqBody in Hb. destruct (bytes_eqb m s_CONNECT); [destruct Hb as (_ & _ & -> & _); lia|].

@@ -729,12 +729,12 @@ Proof. destruct b; vm_compute; intros H; first [discriminate H | reflexivity]. Q
 
 Lemma cl_elems_digits (v : bytes) : v <> [] -> Forall (fun b => is_digit b = true) v -> cl_elems (@cons bytes v nil) = [v].
 Proof.
-  intros Hne Hd. unfold cl_elems. cbn [flat_map]. rewrite app_nil_r.
+  intros Hne Hd. unfold cl_elems, cl_pieces. cbn [flat_map]. rewrite app_nil_r.
   rewrite HapReq.split_on_none by (eapply Forall_impl; [|exact Hd]; exact digit_ncomma).
-  cbn [map]. f_equal.
   pose proof (HapReq.trim_mid [] v [] (Forall_nil _) (Forall_nil _) Hne
     (ltac:(eapply Forall_impl; [|exact Hd]; exact digit_nsp))) as T.
-  rewrite app_nil_r in T. exact T.
+  rewrite app_nil_r in T. cbn [app] in T. cbn [map]. rewrite T.
+  destruct v; [congruence|reflexivity].
 Qed.
 
 (** ** Framing agreement *)
@@ -767,7 +767,7 @@ Proof.
   destruct (ll_reqline x) as [m0 u0 v0 x1| |] eqn:Erl; try discriminate.
   destruct (ll_headers lx0 x1) as [s0 fs0 x2| |] eqn:Eh; try discriminate.
   apply ll_reqline_back in Erl as (lead & w1 & t & -> & Hp & Hu & Hv).
-  inversion HR as [x0 mq tq maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh Hb0 Hcl]; subst.
+  inversion HR as [x0 mq tq maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh _ Hb0 Hcl]; subst.
   destruct Hp as (Hl & Hm & Hw). apply mem_meth in Hm.
   assert (HL : all nocrlf (m0 ++ w1 ++ u0 ++ t)).
   { repeat (apply all_app; split).

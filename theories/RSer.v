@@ -108,7 +108,7 @@ Proof.
   destruct (field_values s_content_length fs) as [|v [|v' vs]] eqn:Ecl; try discriminate.
   - destruct body; [|discriminate]. apply B_none; auto.
   - apply andb_true_iff in Hcl as [Hc Hn]. apply matchb_spec in Hc. apply Nat.eqb_eq in Hn.
-    eapply B_length; auto; rewrite Ecl, (cl_elems_single v Hc).
+    eapply B_length; auto; rewrite Ecl; rewrite ?(cl_elems_single v Hc), ?(cl_pieces_single v Hc).
     + discriminate.
     + constructor; [exact Hc|constructor].
     + constructor; [exact Hn|constructor].

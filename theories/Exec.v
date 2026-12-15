@@ -162,7 +162,7 @@ Definition body_exec (p : Profile) (fuel minor : nat) (fs : list field) (x : byt
           else
             let n := decimal_value (hd [] els) in
             if negb (forallb (fun e => decimal_value e =? n) els) then Err 400
-            else if (1 <? length els) && negb (cl_duplicates p) then Err 400
+            else if (1 <? length (cl_pieces cl)) && negb (cl_duplicates p) then Err 400
             else if length x <? n then More
             else Ok (firstn n x, [], false) (skipn n x)
       end
@@ -196,7 +196,7 @@ Definition framing_exec (p : Profile) (minor : nat) (fs : list field) (x : bytes
           else
             let n := decimal_value (hd [] els) in
             if negb (forallb (fun e => decimal_value e =? n) els) then Err 400
-            else if (1 <? length els) && negb (cl_duplicates p) then Err 400
+            else if (1 <? length (cl_pieces cl)) && negb (cl_duplicates p) then Err 400
             else Ok ([], [], false) x
       end
   end.
@@ -211,6 +211,7 @@ Definition exec_fuel (p : Profile) (fuel : nat) (x : bytes) : res (request * boo
       if negb (maj =? 1) then Err 505
       else if negb (target_ok p m t) then Err 400
       else if negb (host_ok minor fs) then Err 400
+      else if negb (conn_noctl fs) then Err 400
       else res_map (fun '(body, tr, forced) =>
                       (mkRequest m t (maj, minor) fs body tr, forced || negb (persistent minor fs)))
                    (req_body_exec p fuel m minor fs x1)
