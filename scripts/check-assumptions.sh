@@ -1078,7 +1078,7 @@ echo "ok: 6 nginx bridge theorems closed under the global context"
 # move when these grow.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckFwd.v" <<'V'
-From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev ConnState Expect Tunnel Reads Connect.
+From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev ConnState Expect Tunnel Reads Connect ExpectResp.
 Print Assumptions ReqFwd.qser_roundtrip.
 Print Assumptions ReqFwd.be_stream_prefix.
 Print Assumptions Pair.pair_ngx_hap.
@@ -1137,6 +1137,12 @@ Print Assumptions Connect.connect_optimistic_smuggle.
 Print Assumptions Connect.connect_accepted.
 Print Assumptions Connect.get_200_no_switch.
 Print Assumptions Connect.connect_cl_smuggle.
+Print Assumptions ExpectResp.resp_pair.
+Print Assumptions ExpectResp.final_pair.
+Print Assumptions ExpectResp.witness_ok.
+Print Assumptions ExpectResp.rfc_reads_witness.
+Print Assumptions ExpectResp.early_final_pairs.
+Print Assumptions ExpectResp.naive_100_poisons.
 Print Assumptions Reads.rd_stream_concat.
 Print Assumptions Reads.rd_split_invariant.
 Print Assumptions Reads.rd_drop_split_matters.
@@ -1156,7 +1162,7 @@ echo "ok: $n forwarding/connection theorems closed under the global context"
 # (docs/modeling-gaps.md, items 9 and 10; docs/forwarding-models.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckImpl.v" <<'V'
-From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri CurlRespFull LlhttpResp HapTrusted.
+From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri CurlRespFull LlhttpResp HapTrusted RPair RPairImpl RespWriters RPairs.
 Print Assumptions PingoraFwd.hexU_hx_ok.
 Print Assumptions PingoraFwd.pg_fwd_is_qser.
 Print Assumptions PingoraFwd.pair_pg_ngx.
@@ -1245,6 +1251,37 @@ Print Assumptions HapTrusted.trusted_uscore.
 Print Assumptions HapTrusted.trusted_cl_zero.
 Print Assumptions HapTrusted.trusted_cl_dup.
 Print Assumptions HapTrusted.trusted_cl_conflict.
+Print Assumptions RPair.rd_stream_bounded.
+Print Assumptions RPair.rd_stream_prefix.
+Print Assumptions RPair.rfaithful_spec.
+Print Assumptions RPair.exchange_pair_of.
+Print Assumptions RPair.exchange_pair.
+Print Assumptions RPairImpl.srun_oser.
+Print Assumptions RPairImpl.rfaithful_ngx.
+Print Assumptions RPairImpl.rfaithful_hap.
+Print Assumptions RPairImpl.rfaithful_pg.
+Print Assumptions RPairImpl.rfaithful_node.
+Print Assumptions RPairImpl.NgxW.ngx_writes_ok.
+Print Assumptions RPairImpl.HapW.hap_fwd_rw.
+Print Assumptions RPairImpl.HapW.hap_writes_cover.
+Print Assumptions RespWriters.re_chunked_examples.
+Print Assumptions RespWriters.node_writes_ok.
+Print Assumptions RespWriters.tc_writes_ok.
+Print Assumptions RespWriters.node_cl_poison.
+Print Assumptions RespWriters.node_cl_pg_stops.
+Print Assumptions RespWriters.tc_cl_truncates.
+Print Assumptions RPairs.rpair_rfc_reader.
+Print Assumptions RPairs.rpair_ngx_hap.
+Print Assumptions RPairs.rpair_hap_ngx.
+Print Assumptions RPairs.rpair_ngx_ngx.
+Print Assumptions RPairs.rpair_hap_hap.
+Print Assumptions RPairs.rpair_pg_ngx.
+Print Assumptions RPairs.rpair_pg_hap.
+Print Assumptions RPairs.rpair_node_ngx.
+Print Assumptions RPairs.rpair_ngx_node.
+Print Assumptions RPairs.rpair_hap_node.
+Print Assumptions RPairs.rpair_pg_node.
+Print Assumptions RPairs.rpair_ngx_tomcat.
 From FvHttp Require NgxNgx.
 Print Assumptions NgxNgx.rrun_ext.
 Print Assumptions NgxNgx.ngx_reqline_ext.
