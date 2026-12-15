@@ -12,7 +12,7 @@ dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
 From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
-From FvHttp Require Llhttp LlhttpHeaders LlhttpReq NodeReq.
+From FvHttp Require Llhttp LlhttpHeaders LlhttpReq NodeReq NgxNode.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
 From FvHttp Require CacheKey NgxCacheUse HapCacheUse.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
@@ -895,6 +895,21 @@ Print Assumptions LlhttpHeaders.ll_headers_refines.
 Print Assumptions LlhttpReq.ll_reqline_back.
 Print Assumptions LlhttpReq.ll_chunked_agree.
 Print Assumptions LlhttpReq.node_req_agree.
+Print Assumptions NgxNode.node_req_agree_te.
+Print Assumptions NgxNode.ll_req_indep.
+Print Assumptions NgxNode.ll_req_upgrade.
+Print Assumptions NgxNode.node_ok_ctl.
+Print Assumptions NgxNode.node_reads_prefix.
+Print Assumptions NgxNode.node_reads_prefix_noupg.
+Print Assumptions NgxNode.ngx_front_ctl_wider.
+Print Assumptions NgxNode.pair_ngx_node_reads.
+Print Assumptions NgxNode.pair_ngx_ws_node_listener.
+Print Assumptions NgxNode.pair_ngx_ws_node_cuts.
+Print Assumptions NgxNode.ngx_ws_split_smuggles.
+Print Assumptions NgxNode.ngx_ws_split_listener.
+Print Assumptions NgxNode.ngx_ws_aligned.
+Print Assumptions NgxNode.pair_node_ngx.
+Print Assumptions NgxNode.node_cl_mismatch.
 Print Assumptions NodeReq.close_forced.
 Print Assumptions NodeReq.node_dev_lead_cr.
 Print Assumptions NodeReq.node_dev_h20.
@@ -968,12 +983,12 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 945 ]; then
+if [ "$n" -ne 960 ]; then
   echo "$log" >&2
-  echo "error: expected 945 assumption-free theorems, got $n" >&2
+  echo "error: expected 960 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 945 main theorems closed under the global context"
+echo "ok: 960 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
