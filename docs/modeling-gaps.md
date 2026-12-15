@@ -89,7 +89,7 @@
 
 **出处。** `docs/kettle-mapping.md` 第 7、8 类与扩展顺序第 4 条；`docs/pair-nginx-haproxy.md` 前提 (6)；`theories/EarlyResponse.v`；`docs/rfc-requirements.md` 上述各行。
 
-> **状态：已补上分帧这一半**（`theories/Expect.v`）。两跳各有一个 RFC 做法和一个偏差。后端早答：答完关闭（`be_eclose`，`faithful_eclose`、`pair_ngx_eclose`）或继续读完内容（即 `be_spec`，`pair_ngx_rfc`），都不分歧；答完从头部结束处接着读是 `BodyDev.cl0_paths`，`early_skip_smuggles` 算出 `GET /evil`。前端停发内容（RFC 9112 §9.5）：随后关闭连接时后端只读到完整请求的前缀（`abort_then_close`，依据 `spec_strict_prefix_none`：RFC 后端不接受转发请求的真前缀）；复用连接时后端把下一条转发请求读成上一条的内容（`abort_then_reuse_desyncs`，Expect 版 0.CL）。仍未做：100 与最终响应在响应方向上的读法（响应流与请求流的联合模型），Node 的 417、Tomcat D4 的实现侧实例。
+> **状态：已补上分帧这一半**（`theories/Expect.v`）。两跳各有一个 RFC 做法和一个偏差。后端早答：答完关闭（`be_eclose`，`faithful_eclose`、`pair_ngx_eclose`）或继续读完内容（即 `be_spec`，`pair_ngx_rfc`），都不分歧；答完从头部结束处接着读是 `BodyDev.cl0_paths`，`early_skip_smuggles` 算出 `GET /evil`。前端停发内容（RFC 9112 §9.5）：随后关闭连接时后端只读到完整请求的前缀（`abort_then_close`，依据 `spec_strict_prefix_none`：RFC 后端不接受转发请求的真前缀）；复用连接时后端把下一条转发请求读成上一条的内容（`abort_then_reuse_desyncs`，Expect 版 0.CL）。响应方向已补上（`theories/ExpectResp.v`）：`fe_rstream` 按请求逐个读交换（1xx 之后一个最终响应）；`resp_pair`、`final_pair`：后端按 `Server.server_ok` 作答时，前端任何 profile 都把第 k 条请求配到第 k 个最终响应，不管有没有 100、100 是否被请求；`early_final_pairs` 是不带 100 的早答 417；`naive_100_poisons`：每条请求只读一个响应的前端把 100 当成 Expect 请求的回答，把它的最终响应配给下一条请求（响应队列投毒）。Node 的 417 已实测（v22.23.5）：回 417、保持连接、读掉声明的内容、照常回答之后的请求，即 `pair_ngx_rfc` 的读法，不是 CL.0。仍未做：Tomcat D4 的实现侧实例。
 
 ### 5. 带偏差的请求发送器
 

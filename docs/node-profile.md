@@ -110,7 +110,7 @@ D1、D7 在 nginx、Tomcat 上也有同名偏差；D13–D15 与 nginx 的连接
 | 请求行用 HTAB 分隔 | `GET\t/` | 实测 400 |
 | Content-Length、chunk-size 超过 2^64 − 1 | | llhttp `mulAdd` |
 | 头部总长超过 16 KiB（`maxHeaderSize`）回 431 | | C、J |
-| Expect 不是 `100-continue`（只对 1.1）回 417 | `Expect: foo` | J；实测 417 后下一条请求照常回答 |
+| Expect 不是 `100-continue`（只对 1.1）回 417 | `Expect: foo` | J；实测 417 后下一条请求照常回答（v22.23.5 复测：417 之后读掉 Content-Length 声明的内容再读下一条，与 `be_spec` 一致，见 `ExpectResp.v`） |
 | HTTP/1.1 没有 Host 回 400 | | J:1429；实测：同一次读里的下一条请求仍交给了应用，它的回应没发出去 |
 
 另外，`maxHeadersCount`（默认 2000）只截断 `req.headers`，不改变解析，不算限制。
