@@ -56,7 +56,7 @@ Theorem pg_resp_agree rp eof upg m x code fs b r k resp r' c' :
   bytes_eqb m s_CONNECT = false ->
   pg_resp eof upg m x = PRAccept code fs b r k ->
   Resp rp eof m x resp r' c' -> 200 <= rsp_status resp ->
-  te_consistent (field_values s_transfer_encoding fs) ->
+  te_consistent (field_values s_transfer_encoding (rsp_fields resp)) ->
   rsp_status resp = code /\ rsp_fields resp = fs /\ rsp_body resp = b /\ r' = r.
 ```
 

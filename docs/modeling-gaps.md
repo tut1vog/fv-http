@@ -65,6 +65,8 @@
 - `docs/pair-nginx-haproxy.md` 第三节记下的 Host 处理相反（nginx 转发时把 Host 换成 `$proxy_host`，HAProxy 保留客户端的 Host）在分帧层无害，在路由层要靠这一维才能写成定理。
 - 响应方向也受影响：请求被走私后，前端按自己发出的请求去配后端的响应（响应队列错位）。`RStream` 按未完成请求顺序读响应，`be_stream` 读请求，两者没有接成一个「请求流 + 响应流」的联合模型。
 
+> **状态：联合模型已补上**（`theories/RPair.v`、`RPairs.v`，见 `docs/pair-response.md`）。`exchange_pair_of` 把请求方向的 `be_stream` 前缀与响应方向的 `rd_stream` 接起来：前端读到的第 i 个响应就是后端对第 i 个转发请求的回答；十一个实现组合各有定理（`rpair_*`），Node 应用写错 Content-Length 的投毒见证是 `RespWriters.node_cl_poison`。仍未做：1xx 中间响应的配对、按位置变化的后端（`ConnState`）与响应方向的组合。
+
 **出处。** `theories/Stream.v`、`theories/ReqFwd.v`（`be_stream`）、`theories/Downgrade.v:566`（`RouteAgree`）；`docs/pair-nginx-haproxy.md` 前提 (5)；`docs/kettle-mapping.md` 第 6、9 类。
 
 > **状态：已补上主体**（`theories/ConnState.v`）。`cstream`、`be_cstream` 按连接上的位置取 profile 或后端（`cstream_const`、`be_cstream_const`：常数排程即原定义）。`cstream_comparable`：任意两种 profile 排程在边界上都不分歧，所以 first-request validation 一类只能经由偏差起作用；`be_cstream_prefix_on`、`pair_ngx_xspec_sched` 把配对定理推广到按位置变化的后端，`position_decides_cl0` 给出同一条转发请求排第一时安全、排第二时走私 `GET /evil` 的排程（double desync 的形状）。路由：`route_each`、`route_first`，`route_first_ok` 刻画二者何时一致，`first_request_routing` 是反例。仍未做：`Downgrade.RouteAgree` 的实例（归第 6 条降级），以及请求流与响应流的联合模型（响应队列错位，要第 4 条的响应方向）。
