@@ -961,7 +961,7 @@ Print Assumptions ReqFwdDev.ngx_target_byte_covered.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckFwd.v" 2>&1)
 rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/CheckFwd.v/,/^V$/p' "$0")")
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckFwd.v"/,/^V$/p' "$0")")
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
 if [ "$n" -ne "$want" ]; then
   echo "$log" >&2
@@ -1008,7 +1008,7 @@ Print Assumptions PingoraRespAgree.te_consistent_examples.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckImpl.v" 2>&1)
 rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/CheckImpl.v/,/^V$/p' "$0")")
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckImpl.v"/,/^V$/p' "$0")")
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
 if [ "$n" -ne "$want" ]; then
   echo "$log" >&2
