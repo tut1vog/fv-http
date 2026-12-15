@@ -154,9 +154,11 @@ Theorem allowed_accept_iff : forall x r rest close,
 Theorem req_unique : forall p q x r1 rest1 c1 r2 rest2 c2,
   Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> req_sim r1 r2 /\ rest1 = rest2.
 
-(* 拒绝分支上 Allowed 严格更宽：403 被允许，但没有 profile 会产生 *)
+(* 拒绝的状态码只能是 RFC 为该情形给出的那些；403 之类不在其中 *)
+Theorem reject_403_not_allowed : ~ Allowed [LF] (OReject 403).
+(* 拒绝分支上 Allowed 仍严格更宽：上限类状态码 431 被允许，但没有 profile 会产生 *)
 Theorem allowed_reject_not_complete :
-  Allowed [LF] (OReject 403) /\ ~ exists p, RfcProfile p /\ spec p [LF] = OReject 403.
+  Allowed [LF] (OReject 431) /\ ~ exists p, RfcProfile p /\ spec p [LF] = OReject 431.
 ```
 
 ```coq
@@ -263,7 +265,7 @@ Theorem pg_default_agree : forall q x m u v fs b r c escd rq r' c',
 `Allowed x o` 的含义：
 
 - `OAccept`：存在某种 RFC 允许的宽松选择，使输入切出这条请求。
-- `OReject`：输入的任何延长都不是严格合法的请求。状态码只要求落在 4xx/5xx（见已知近似第 8 条）。另外两支：头部有 Transfer-Encoding、没有 Content-Length 时允许 411（RFC 9112 §6.3）；请求行无效时允许 301（§3.2）。
+- `OReject`：输入的任何延长都不是严格合法的请求，状态码是 400；头部主版本号不是 1 时可回 505，Transfer-Encoding 列了 chunked 以外的编码序列时可回 501。另外几支：头部有 Transfer-Encoding、没有 Content-Length 时允许 411（RFC 9112 §6.3）；请求行无效时允许 301（§3.2）；host 为空时 400；方法不是 GET/HEAD 时 501；Expect 含 100-continue 以外的成员时 417；还没有完整请求时 408；与输入无关的上限 413/414/431（见已知近似第 8 条）。
 - `ONeedMore`：输入中还没有完整的严格合法请求。
 
 ## 构建

@@ -647,6 +647,40 @@ Definition Must400 (x : bytes) : Prop :=
     target_ok strict m t = true /\
     (host_ok minor fs = false \/ (host_ok minor fs = true /\ (TeNotFinal fs \/ InvalidCL fs))).
 
+(** ** The statuses of a rejection
+
+    RFC 9110 §15.5.1: 400 is the status for a request the server "cannot
+    or will not process ... due to something that is perceived to be a
+    client error (e.g., malformed request syntax, invalid request message
+    framing ...)"; RFC 9112 names it for every framing error it treats.
+    Besides 400 and the specific cases above, a rejection may carry:
+    - 505 (RFC 9110 §15.6.6) when the request-line's major version is not
+      one the server supports: the head is in and its major version is
+      not 1;
+    - 501 (RFC 9112 §6.1: "A server that receives a request message with
+      a transfer coding it does not understand SHOULD respond with 501")
+      when Transfer-Encoding ends in chunked but lists a coding sequence
+      other than chunked alone (a server is not required to implement any
+      other, nor chunked applied twice);
+    - 417 (RFC 9110 §10.1.1: "A server that receives an Expect field value
+      containing a member other than 100-continue MAY respond with a 417
+      (Expectation Failed)");
+    - 408 (RFC 9110 §15.5.9) while no complete request is in: a timeout is
+      not a property of the bytes, so the relation allows it whenever the
+      server is still waiting. *)
+Definition UnsupportedVersion (x : bytes) : Prop :=
+  exists m t maj minor fs x1, Head lenient_req x (m, t, (maj, minor)) fs x1 /\ maj <> 1.
+
+Definition UnknownCoding (x : bytes) : Prop :=
+  exists rl fs x1, Head lenient_req x rl fs x1 /\
+    field_values s_transfer_encoding fs <> [] /\
+    last (map coding_name (list_elems (field_values s_transfer_encoding fs))) [] = s_chunked /\
+    map coding_name (list_elems (field_values s_transfer_encoding fs)) <> [s_chunked].
+
+Definition ExpectOther (x : bytes) : Prop :=
+  exists rl fs x1, Head lenient_req x rl fs x1 /\
+    exists e, In e (list_elems (field_values s_expect fs)) /\ lower e <> s_100_continue.
+
 (** ** When waiting is no longer allowed (validation V6)
 
     RFC 9112 §6.3 item 5: an invalid Content-Length is "an unrecoverable
@@ -691,13 +725,15 @@ Definition Allowed (x : bytes) (o : outcome) : Prop :=
   match o with
   | OAccept r rest close => Req lenient_req x r rest close
   | OReject status =>
-      (400 <= status <= 599 /\
+      ((status = 400 \/ (status = 505 /\ UnsupportedVersion x) \/ (status = 501 /\ UnknownCoding x)) /\
        ~ (exists y r rest close, Req strict (x ++ y) r rest close) /\
        (Must400 x -> status = 400))
       \/ (status = 411 /\ LengthRequired x)
       \/ (status = 301 /\ BadRequestLine x)
       \/ (status = 400 /\ EmptyHost x)
       \/ (status = 501 /\ UnimplementedMethod x)
+      \/ (status = 417 /\ ExpectOther x)
+      \/ (status = 408 /\ ~ exists r rest close, Req strict x r rest close)
       \/ status = 413 \/ status = 414 \/ status = 431
   | ONeedMore =>
       (~ exists r rest close, Req strict x r rest close) /\ (HeadEnded x -> HeadValid x)
