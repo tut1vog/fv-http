@@ -92,7 +92,7 @@ Qed.
 Lemma xf_head p pos x fs x' : XFields rfc_hdev p pos x fs x' ->
   exists b y, x = b :: y /\ isblank b = false.
 Proof.
-  intros HX. destruct HX as [x x' E | x x1 n r fs x' E Hn _ _].
+  intros HX. destruct HX as [x x' E | x x1 n r fs x' E Hn _ _ | x x1 x2 n r r' fs x' Hxd _ _ _ _ _]; [| |discriminate Hxd].
   - destruct (pline_nil _ _ _ _ E) as (raw & Es & [-> | ->]); apply split_lf_spec in Es as [-> _];
       eexists _, _; split; reflexivity.
   - unfold xline in E. cbn [cr_run rfc_hdev] in E.
@@ -142,7 +142,7 @@ Theorem clines_fields p x fs x' : XFields rfc_hdev p PFields x fs x' ->
   (exists ls, clines fuel eof n None x = LEnd ls x' /\ Forall2 crel ls fs /\ length x' <= length x) \/
   (exists ls, clines fuel eof n None x = LBad ls).
 Proof.
-  induction 1 as [x x' E | x x1 nm r fs x' E Hn Hv HX IH]; intros fuel eof k Hf.
+  induction 1 as [x x' E | x x1 nm r fs x' E Hn Hv HX IH | x x1 x2 nm r r' fs x' Hxd _ _ _ _ _ _]; intros fuel eof k Hf; [| |discriminate Hxd].
   - destruct fuel as [|f]; [lia|]. destruct (pline_nil _ _ _ _ E) as (raw & Es & Hr).
     pose proof (split_lf_length _ _ _ Es) as Hlen.
     left. exists []. cbn [clines]. rewrite Es.
