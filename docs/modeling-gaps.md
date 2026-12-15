@@ -19,7 +19,7 @@
 | 3 | 时间维度：超时后仍复用连接 | P0 | pause-based desync；`pair_*` 前提 7 |
 | 4 | HTTP/1.1 的 Expect/100-continue 与早响应（请求与响应方向交错） | P0 | Kettle 第 7、8 类；`pair_*` 前提 6 |
 | 5 | 带偏差的请求发送器（`qser` 只写严格文法） | P0 | `Pair.ngx_ctl_value_uncovered`、`hap_target_byte_uncovered`；`pair_*` 前提 2 |
-| 6 | 降级（H2/H3 → H1）只有算例，没有正面的一般定理；H3 → H1 没有组合；路由候选见证没构造 | P0 | `Downgrade.TransAgree`、`RouteAgree`；`docs/h2-h3-design.md` §7 |
+| 6 | ~~降级（H2/H3 → H1）只有算例，没有正面的一般定理；H3 → H1 没有组合；路由候选见证没构造~~ 已补（`DowngradeAgree.v`）；剩 `BfChunked` | P0 | `Downgrade.TransAgree`、`RouteAgree`；`docs/h2-h3-design.md` §7 |
 | 7 | 隧道：CONNECT、Upgrade/101 之后的字节流 | P1 | `pair_*` 前提 3；Node D16/D18；Pingora S3/S4；WebSocket 类走私 |
 | 8 | 「读」的粒度：TCP 分段、跨缓冲区续读 | P1 | Node D16、curl N1/G9、nginx 桥接的续读 |
 | 9 | 代理改写的语义面：URI 规范化、Host 改写、路由；Envoy/Pingora 没有转发模型 | P1 | V-H/H-V、Host 路由分歧；配对定理只覆盖 nginx/HAProxy |
@@ -105,6 +105,16 @@
 **影响。** 降级走私这一类目前是「公开向量逐条定位到决策点 + 若干算例」，还不是「RFC 内部署不会走私」的定理。
 
 **出处。** `theories/Locality.v`（`TAgree`、`rfc_slice`）、`theories/H2Trans.v`、`theories/H2Stream.v`、`theories/Downgrade.v`（`TransAgree`、`RouteAgree`、`DowngradeAmbiguous`）；`docs/h2-h3-design.md` §7。
+
+**现状（`theories/DowngradeAgree.v`）。** 上面五项都已补上：
+
+- **正面的一般定理。** `from_data_reads_one`：`BfClFromData` 下，只要翻译出的请求在 H1 严格文法内（`h1_ok`，即 `H1Ser.ser_ok`，可计算），**任何**后端 profile 从翻译字节里恰好读出这一条请求（到 SP 串为止相同，方法、目标、版本、内容逐字节相同），并停在报文末尾，后面跟什么字节都一样。`tagree_on_clean` 把它读成 `TAgree`；`tagree_chk_from_data` 对「先检查 `h1_ok`、不合格就自己回应」的翻译器给出对所有消息 profile、所有后端 profile、所有输入成立的 `TAgree`。`ClAtEnd` 就是 `H2Msg.accept`；`ClProgressive` 发出的字节不是已接受报文的函数，不属于 `TransAgree` 的形状，由 `H2Stream` 的算例覆盖。
+- **连接级。** `Downgrade.TransAgreeSim`（`TransAgree` 到 `SpRun.req_sim` 为止；这是 `Ambiguity.req_unique` 在 H1 profile 之间留下的唯一余地）。`trans_agree_h2`：一条 H2 连接上的多条流（被拒绝或翻译不合格的流由前端自己回应，不转发）依次复用到一条 H1 后端连接，后端切出的请求序列与前端转发的序列逐条对应；`d_front` 从目录的 `XProfile` 读出（`mprof_h2`、`tprof`）。`CfClose` 的翻译不能与下一条流共用连接，由 `fwd_ok` 的 `persistent` 条件排除。
+- **H3 → H1。** `trans_agree_h3`、`tagree_h3_on_clean`：前端换成 `H3Msg.h3_accept`（`mprof_h3`），结论相同。
+- **候选见证 3。** 构造不出来：`witness3_accepted` 说 `PlFieldValue` 的 H2 前端确实接受 `:path = "/a /b"`，但 `witness3_refuted` 证明**任何** H1 profile（含最宽的 `lenient`）都不从 `GET /a /b HTTP/1.1` 读出请求——RFC 9112 §3 的按空白切词仍要求恰好三个词，结果是 400 而不是路由到 `/a`；nginx、HAProxy 的请求行模型也拒绝（`witness3_ngx_rejects`、`witness3_hap_rejects`）。H3 下 `PlSyntax` 是唯一合规取值，前端就拒绝（`witness3_not_h3`）。`RouteAgree` 的正面实例：`route_agree_h2`、`route_agree_h3`（经 `Downgrade.trans_agree_sim_gives_route`）。
+- **响应方向。** `up_translate`：H1 上游响应 → H2/H3 字段列表（去掉连接专用字段、Connection 点名的字段、TE、Content-Length，名字转小写，101 不翻译）。`up_translate_accepted`：客户端按 `H2Resp.accept_resp` 接受，状态码与内容不变；`up_fields_allowed`：连接专用字段检查对翻译结果恒成立。
+
+**仍缺。** `BfChunked`（翻译成 chunked 的那一档）没有一般定理；未检查 `h1_ok` 的翻译器在 `h1_ok` 不成立时只知道会被拒绝的几个算例（缺 `:authority` 时 400，见 `ex_no_authority_rejected`），「不合格的渲染一定被拒绝而不是被切成别的边界」没有一般定理；响应队列错位仍属第 2 条。
 
 ---
 
