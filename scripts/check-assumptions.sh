@@ -985,7 +985,7 @@ echo "ok: $n forwarding/connection theorems closed under the global context"
 # (docs/modeling-gaps.md, items 9 and 10; docs/forwarding-models.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckImpl.v" <<'V'
-From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree.
+From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri.
 Print Assumptions PingoraFwd.hexU_hx_ok.
 Print Assumptions PingoraFwd.pg_fwd_is_qser.
 Print Assumptions PingoraFwd.pair_pg_ngx.
@@ -1016,6 +1016,18 @@ Print Assumptions PingoraRespAgree.pg_resp_agree.
 Print Assumptions PingoraRespAgree.pg_resp_te_comma_inconsistent.
 Print Assumptions PingoraRespAgree.pg_resp_te_param_inconsistent.
 Print Assumptions PingoraRespAgree.te_consistent_examples.
+Print Assumptions NgxUri.ngx_target_verbatim.
+Print Assumptions NgxUri.ngx_escape_safe.
+Print Assumptions NgxUri.ngx_norm_plain.
+Print Assumptions NgxUri.pair_ngx_uri_hap.
+Print Assumptions NgxUri.pair_ngx_uri_ngx.
+Print Assumptions NgxUri.pair_ngx_uri_rfc.
+Print Assumptions NgxUri.pair_ngx_uri_pg.
+Print Assumptions NgxUri.pair_ngx_uri_node.
+Print Assumptions NgxUri.ngx_norm_examples.
+Print Assumptions NgxUri.ngx_uri_dot_segments.
+Print Assumptions NgxUri.ngx_uri_encoded_slash.
+Print Assumptions NgxUri.ngx_uri_rewrite_decodes.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckImpl.v" 2>&1)
 rm -rf "$tmp"
