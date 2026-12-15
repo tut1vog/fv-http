@@ -942,7 +942,7 @@ echo "ok: 4 nginx bridge theorems closed under the global context"
 # move when these grow.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckFwd.v" <<'V'
-From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev ConnState Expect.
+From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev ConnState Expect Tunnel Reads.
 Print Assumptions ReqFwd.qser_roundtrip.
 Print Assumptions ReqFwd.be_stream_prefix.
 Print Assumptions Pair.pair_ngx_hap.
@@ -986,6 +986,12 @@ Print Assumptions Expect.early_skip_smuggles.
 Print Assumptions Expect.spec_strict_prefix_none.
 Print Assumptions Expect.abort_then_close.
 Print Assumptions Expect.abort_then_reuse_desyncs.
+Print Assumptions Tunnel.tunnel_agree.
+Print Assumptions Tunnel.ws_smuggle.
+Print Assumptions Tunnel.ws_accepted.
+Print Assumptions Reads.rd_stream_concat.
+Print Assumptions Reads.rd_split_invariant.
+Print Assumptions Reads.rd_drop_split_matters.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckFwd.v" 2>&1)
 rm -rf "$tmp"
