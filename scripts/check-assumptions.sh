@@ -26,6 +26,11 @@ Print Assumptions wait_cl_zz_not_allowed.
 Print Assumptions wait_host_ws_not_allowed.
 Print Assumptions wait_tls_not_allowed.
 Print Assumptions wait_chunk_zz_not_allowed.
+Print Assumptions wait_pct_not_allowed.
+Print Assumptions wait_ver_not_allowed.
+Print Assumptions wait_name_sp_not_allowed.
+Print Assumptions wait_chunk_ext_not_allowed.
+Print Assumptions Viable.viable_spec.
 Print Assumptions wait_chunk_nocr_not_allowed.
 Print Assumptions Dead.exec_wait_not_dead.
 Print Assumptions Dead.exec_fuel_no_oof.

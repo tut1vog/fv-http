@@ -155,6 +155,9 @@ Fixpoint split_list_aux (q e : bool) (u : bytes) : list bytes :=
 Definition split_list (u : bytes) : list bytes := split_list_aux false false u.
 
 (** Split at the first occurrence of [sep]. *)
+(** [sub_byte from to_]: replace each [from] by [to_] (used with [map]). *)
+Definition sub_byte (from to_ : byte) (b : byte) : byte := if byte_eqb b from then to_ else b.
+
 Fixpoint split_first (sep : byte) (u : bytes) : option (bytes * bytes) :=
   match u with
   | [] => None

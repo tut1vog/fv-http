@@ -197,6 +197,26 @@ Proof.
     replace (start_dead w_tls) with true by (vm_compute; reflexivity). reflexivity.
 Qed.
 
+(** Dead prefixes that no byte class can see: every octet may occur in a
+    request-line, but no completion is one.  "GET /%zz" (a "%" must be
+    followed by two hex digits, RFC 3986 §2.1) and "GET / HTTP/1.1x"
+    (only whitespace may follow the version). *)
+Definition w_pct : bytes := bytes_of_nats [71;69;84;32;47;37;122;122].
+Definition w_ver : bytes := bytes_of_nats [71;69;84;32;47;32;72;84;84;80;47;49;46;49;120].
+
+Ltac dead_start w :=
+  split;
+  [ intros (_ & _ & H & _); apply H; apply HD_here; vm_compute; reflexivity
+  | intros p; unfold spec, exec_fuel; cbn [head_loop length];
+    unfold pline; rewrite (line_of_split _ _ w) by (vm_compute; reflexivity);
+    replace (start_dead w) with true by (vm_compute; reflexivity); reflexivity ].
+
+Theorem wait_pct_not_allowed : ~ Allowed w_pct ONeedMore /\ forall p, spec p w_pct = OReject 400.
+Proof. dead_start w_pct. Qed.
+
+Theorem wait_ver_not_allowed : ~ Allowed w_ver ONeedMore /\ forall p, spec p w_ver = OReject 400.
+Proof. dead_start w_ver. Qed.
+
 (** A chunked body whose first chunk-size line starts "zz", and one whose
     one-octet chunk is followed by "B" instead of CR: the request can
     never complete, so waiting is not allowed (it was before: the
@@ -232,6 +252,32 @@ Proof.
   intros (_ & _ & _ & H). apply H. body_dead_head w_chunk_nocr.
   eapply CD_data; [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; lia|vm_compute; lia|].
   vm_compute. intros Hc. discriminate Hc.
+Qed.
+
+(** A field line "X Y" (a field-name, whitespace, then not a colon) and
+    a chunk-size line "1;=" (a chunk-ext needs a name before "="): every
+    octet is one such a line may contain, yet no completion is valid. *)
+Definition w_name_sp : bytes :=
+  bytes_of_nats [71;69;84;32;47;32;72;84;84;80;47;49;46;49;13;10;
+                 72;111;115;116;58;32;97;13;10; 88;32;89].
+Definition w_chunk_ext : bytes := bytes_of_nats (w_te_head ++ [49;59;61]).
+
+Theorem wait_name_sp_not_allowed :
+  ~ Allowed w_name_sp ONeedMore /\ spec strict w_name_sp = OReject 400.
+Proof.
+  split; [|vm_compute; reflexivity].
+  intros (_ & _ & H & _). apply H.
+  eapply HD_fields; [vm_compute; reflexivity|].
+  eapply FD_line; [vm_compute; reflexivity|].
+  apply FD_here; vm_compute; reflexivity.
+Qed.
+
+Theorem wait_chunk_ext_not_allowed :
+  ~ Allowed w_chunk_ext ONeedMore /\ spec strict w_chunk_ext = OReject 400.
+Proof.
+  split; [|vm_compute; reflexivity].
+  intros (_ & _ & _ & H). apply H. body_dead_head w_chunk_ext.
+  apply CD_line; vm_compute; reflexivity.
 Qed.
 
 (** ** Rejections the RFC permits on strictly well-formed requests *)

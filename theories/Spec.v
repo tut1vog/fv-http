@@ -16,7 +16,7 @@
       acceptable ([HeadValid]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar.
+From FvHttp Require Import Bytes Abnf Viable Grammar.
 Import ListNotations.
 
 (** ** Positions
@@ -209,8 +209,6 @@ Definition next_line (blf : bool) (x : bytes) : line_result :=
 (** A line with each bare CR replaced by SP when [bcr] permits it
     (RFC 9112 §2.2).  The CR before LF is removed by [next_line]; any CR
     left in the content is bare. *)
-Definition sub_byte (from to_ : byte) (b : byte) : byte := if byte_eqb b from then to_ else b.
-
 Definition line (blf bcr : bool) (x : bytes) : line_result :=
   match next_line blf x with
   | LOk c x' => LOk (if bcr then map (sub_byte CR SP) c else c) x'
@@ -712,58 +710,52 @@ Definition HeadValid (x : bytes) : Prop :=
 (** ** Dead ends before the end of a line (validation V6, continued)
 
     Waiting is pointless once the bytes already received cannot be the
-    start of any request.  The checks below are the ones that need no
-    more than the current partial line (or the bytes after a chunk's
-    data): an octet that no line of that kind can contain.  Each is
-    unrecoverable whatever follows.
-    - In the request-line ([start_dead]): every octet of a request-line
-      under any profile is visible ASCII or lenient whitespace (SP, HTAB,
-      VT, FF, CR); a NUL, another CTL, DEL or a non-ASCII octet (for
-      instance a TLS ClientHello sent to a plaintext port) cannot occur.
-    - In a field line that does not start with whitespace ([name_dead]):
-      before the first colon only a token, whitespace (some profiles
-      accept it before the colon) and CR can occur.
-    - In a chunk-size line ([chunk_line_dead]): the line starts with a hex
-      digit, and the hex digits are followed by ";", whitespace or CR
-      (RFC 9112 §7.1: chunk-size [ chunk-ext ] CRLF).
-    - After a chunk's data: CR LF (§7.1).
-    CR is never an offending octet: it may be the start of the CRLF that
-    ends the line. *)
-Definition rl_byte (b : byte) : bool :=
-  ((33 <=? bnat b) && (bnat b <=? 126)) || is_sp_htab b || byte_eqb b x0b || byte_eqb b x0c ||
-  byte_eqb b CR.
+    start of any request.  The checks below need no more than the current
+    partial line (or the bytes after a chunk's data): no completion of the
+    line can pass that line's own check ([Viable.viable_spec] decides
+    whether a prefix extends to a word of a rule).  Each is unrecoverable
+    whatever follows.  A final CR may be the start of the CRLF that ends
+    the line, so it is dropped ([strip1]), and a bare CR is read as SP
+    ([norm]), as some profiles do and every rule below permits.
+    - The request-line ([start_dead]): no extension is a request-line
+      under the most lenient profile, [rl_rule]
+      (e.g. a NUL, a TLS ClientHello, "GET /%zz", "GET / HTTP/1.1x").
+    - A field line that does not start with whitespace ([name_dead]): the
+      text up to the first colon is not the start of a field-name
+      followed by optional whitespace and the colon (e.g. "a@b",
+      "a b:").
+    - A chunk-size line ([chunk_line_dead]): no extension is
+      chunk-size chunk-ext (e.g. "zz", "1;=", "1 x").
+    - After a chunk's data: CR LF (§7.1). *)
+Definition strip1 (u : bytes) : bytes := match strip_cr u with Some y => y | None => u end.
+Definition norm (u : bytes) : bytes := map (sub_byte CR SP) (strip1 u).
 
-Definition start_dead (u : bytes) : bool := existsb (fun b => negb (rl_byte b)) u.
+(** request-line = method SP request-target SP HTTP-version, with each
+    separator widened to lenient whitespace (RFC 9112 §3). *)
+Definition rl_rule : rule :=
+  RSeq (RStar lenient_ws) (RSeq method_r (RSeq (RPlus lenient_ws) (RSeq request_target
+    (RSeq (RPlus lenient_ws) (RSeq HTTP_version (RStar lenient_ws)))))).
 
-Definition name_byte (b : byte) : bool := is_tchar b || is_sp_htab b || byte_eqb b CR.
+Definition start_dead (u : bytes) : bool := negb (viable rl_rule (norm u)).
 
-(** An octet before the first colon that no field name can contain. *)
-Fixpoint bad_name (u : bytes) : bool :=
+(** field-name, optional whitespace (some profiles accept it), colon. *)
+Definition name_rule : rule := RSeq field_name (RSeq OWS (RChar COLON)).
+
+Fixpoint upto_colon (u : bytes) : bytes :=
   match u with
-  | [] => false
-  | b :: u' => if byte_eqb b COLON then false else negb (name_byte b) || bad_name u'
+  | [] => []
+  | b :: u' => if byte_eqb b COLON then [COLON] else b :: upto_colon u'
   end.
 
 Definition name_dead (u : bytes) : bool :=
   match u with
   | [] => false
-  | b0 :: _ => negb (is_sp_htab b0) && negb (byte_eqb b0 CR) && bad_name u
+  | b0 :: _ => negb (is_sp_htab b0) && negb (byte_eqb b0 CR) && negb (viable name_rule (upto_colon (norm u)))
   end.
 
-Definition ext_start (b : byte) : bool := byte_eqb b x3b || is_sp_htab b || byte_eqb b CR.
+Definition chunk_rule : rule := RSeq chunk_size chunk_ext.
 
-(** After the hex digits, an octet that cannot start a chunk-ext or CRLF. *)
-Fixpoint bad_after_hex (u : bytes) : bool :=
-  match u with
-  | [] => false
-  | b :: u' => if is_hexdig b then bad_after_hex u' else negb (ext_start b)
-  end.
-
-Definition chunk_line_dead (u : bytes) : bool :=
-  match u with
-  | [] => false
-  | b :: u' => if is_hexdig b then bad_after_hex u' else negb (byte_eqb b CR)
-  end.
+Definition chunk_line_dead (u : bytes) : bool := negb (viable chunk_rule (norm u)).
 
 (** Where the generous line reading ([next_line true], as in [HeadEnded])
     is inside a header section whose current partial line is dead. *)

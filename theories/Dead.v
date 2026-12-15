@@ -14,7 +14,7 @@
       is neither [HeadDead] nor [BodyDead], and it never runs out of
       fuel ([exec_fuel_no_oof]). *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Exec Mono Sound Complete Wait.
+From FvHttp Require Import Bytes Abnf Viable Grammar Spec SpRun Exec Mono Sound Complete Wait.
 Import ListNotations.
 
 (** ** Line contents *)
@@ -58,12 +58,6 @@ Proof.
     exists x, r2. split; [left; reflexivity|reflexivity].
 Qed.
 
-Lemma sub_byte_id b : b <> CR -> sub_byte CR SP b = b.
-Proof.
-  intros H. unfold sub_byte. destruct (byte_eqb b CR) eqn:E; [|reflexivity].
-  apply byte_eqb_eq in E. contradiction.
-Qed.
-
 Lemma byte_eqb_refl b : byte_eqb b b = true.
 Proof. apply byte_eqb_eq. reflexivity. Qed.
 
@@ -79,120 +73,104 @@ Proof.
   apply IH. lia.
 Qed.
 
+(** ** What a completion of a partial line looks like after [norm] *)
+
+Lemma strip_cr_snoc u b : strip_cr (u ++ [b]) = if byte_eqb b CR then Some u else None.
+Proof. unfold strip_cr. rewrite rev_app_distr. cbn. rewrite rev_involutive. reflexivity. Qed.
+
+Lemma strip1_prefix u : exists z, u = strip1 u ++ z.
+Proof.
+  destruct u as [|b u'] using rev_ind; [exists []; reflexivity|]. unfold strip1. rewrite strip_cr_snoc.
+  destruct (byte_eqb b CR); [exists [b]|exists []; rewrite app_nil_r]; reflexivity.
+Qed.
+
+Lemma strip1_app x y : exists z, strip1 (x ++ y) = strip1 x ++ z.
+Proof.
+  destruct (strip1_prefix x) as [z0 Hz0].
+  destruct y as [|b y'] using rev_ind.
+  - exists []. rewrite !app_nil_r. reflexivity.
+  - unfold strip1 at 1. rewrite app_assoc, strip_cr_snoc.
+    destruct (byte_eqb b CR); [exists (z0 ++ y')|exists (z0 ++ y' ++ [b])];
+      rewrite Hz0 at 1; rewrite <- !app_assoc; reflexivity.
+Qed.
+
+Lemma norm_app x y : exists z, norm (x ++ y) = norm x ++ z.
+Proof.
+  unfold norm. destruct (strip1_app x y) as [z ->]. exists (map (sub_byte CR SP) z). apply map_app.
+Qed.
+
+Lemma sub_idem b : sub_byte CR SP (sub_byte CR SP b) = sub_byte CR SP b.
+Proof. unfold sub_byte at 2 3. destruct (byte_eqb b CR) eqn:E; [reflexivity|]. unfold sub_byte. rewrite E. reflexivity. Qed.
+
+Lemma map_sub_sb bcr u : map (sub_byte CR SP) (sb bcr u) = map (sub_byte CR SP) u.
+Proof.
+  destruct bcr; [|reflexivity]. unfold sb. rewrite map_map. apply map_ext. exact sub_idem.
+Qed.
+
+(** The completed line, with bare CRs read as SP, extends [norm x]. *)
+Lemma norm_content x x' w bcr :
+  (x' = x \/ x = x' ++ [CR]) -> exists z, map (sub_byte CR SP) (sb bcr (x' ++ w)) = norm x ++ z.
+Proof.
+  rewrite map_sub_sb. unfold norm. intros [ -> | -> ].
+  - destruct (strip1_prefix x) as [z0 Hz0]. exists (map (sub_byte CR SP) (z0 ++ w)).
+    rewrite <- map_app, app_assoc, <- Hz0. reflexivity.
+  - unfold strip1. rewrite strip_cr_snoc, byte_eqb_refl. exists (map (sub_byte CR SP) w). apply map_app.
+Qed.
+
+(** A word of [r] whose normal form extends [u] makes [u] viable. *)
+Lemma dead_viable r u v z :
+  cr_sp_ok r = true -> matches r v -> map (sub_byte CR SP) v = u ++ z -> viable r u = true.
+Proof.
+  intros Hc Hm E. apply (viable_complete _ _ z). rewrite <- E. exact (cr_sp_map _ _ Hc Hm).
+Qed.
+
 (** ** The request-line *)
 
-Lemma rl_byte_CR : rl_byte CR = true.
-Proof. reflexivity. Qed.
+Lemma cr_sp_rl : cr_sp_ok rl_rule = true. Proof. vm_compute. reflexivity. Qed.
+
+Lemma seq_m a b u v w : matches a u -> matches b v -> w = u ++ v -> matches (RSeq a b) w.
+Proof. intros Hu Hv ->. constructor; assumption. Qed.
+
+Lemma ws1_sp : matches (RPlus lenient_ws) [SP]. Proof. apply matchb_spec. reflexivity. Qed.
+
+Lemma ReqLine_rule p c rl : ReqLine p c rl -> matches rl_rule c.
+Proof.
+  destruct 1 as [m t v Hm Ht Hv|w0 m w1 t w2 v w3 _ H0 H1 H2 H3 Hm Ht Hv]; unfold rl_rule.
+  - apply (seq_m _ _ [] (m ++ SP :: t ++ SP :: v)); [constructor| |reflexivity].
+    apply (seq_m _ _ m (SP :: t ++ SP :: v)); [exact Hm| |reflexivity].
+    apply (seq_m _ _ [SP] (t ++ SP :: v)); [exact ws1_sp| |reflexivity].
+    apply (seq_m _ _ t (SP :: v)); [exact Ht| |reflexivity].
+    apply (seq_m _ _ [SP] v); [exact ws1_sp| |reflexivity].
+    apply (seq_m _ _ v []); [exact Hv|constructor|rewrite app_nil_r; reflexivity].
+  - repeat (apply MSeq; [assumption|]). assumption.
+Qed.
+
+Lemma start_dead_content p x x' w bcr rl :
+  start_dead x = true -> (x' = x \/ x = x' ++ [CR]) -> ReqLine p (sb bcr (x' ++ w)) rl -> False.
+Proof.
+  intros D Hx R. destruct (norm_content x x' w bcr Hx) as [z Ez].
+  pose proof (dead_viable _ _ _ _ cr_sp_rl (ReqLine_rule _ _ _ R) Ez) as V.
+  unfold start_dead in D. rewrite V in D. discriminate.
+Qed.
+
+Lemma viable_rl_nil : viable rl_rule [] = true. Proof. vm_compute. reflexivity. Qed.
+
+Lemma start_dead_nonempty x x' w bcr :
+  start_dead x = true -> (x' = x \/ x = x' ++ [CR]) -> sb bcr (x' ++ w) <> [].
+Proof.
+  intros D Hx E. destruct (norm_content x x' w bcr Hx) as [z Ez]. rewrite E in Ez.
+  unfold start_dead in D. destruct (norm x); [|discriminate]. rewrite viable_rl_nil in D. discriminate.
+Qed.
 
 Lemma start_dead_app u w : start_dead u = true -> start_dead (u ++ w) = true.
-Proof. unfold start_dead. rewrite existsb_app. intros ->. reflexivity. Qed.
-
-Lemma start_dead_cr u : start_dead (u ++ [CR]) = true -> start_dead u = true.
 Proof.
-  unfold start_dead. rewrite existsb_app. intros H. apply orb_true_iff in H as [H|H]; [exact H|].
-  cbn in H. discriminate H.
-Qed.
-
-Lemma start_dead_sub u : start_dead u = true -> start_dead (map (sub_byte CR SP) u) = true.
-Proof.
-  unfold start_dead. induction u as [|b u IH]; [discriminate|]. cbn.
-  destruct (byte_eqb b CR) eqn:E.
-  - apply byte_eqb_eq in E. subst b. intros H. cbn in H |- *. exact (IH H).
-  - rewrite (sub_byte_id b (byte_eqb_neq _ _ E)). intros H. apply orb_true_iff in H as [H|H].
-    + rewrite H. reflexivity.
-    + rewrite IH by exact H. apply orb_true_r.
-Qed.
-
-Lemma start_dead_content x x' w bcr :
-  start_dead x = true -> (x' = x \/ x = x' ++ [CR]) -> start_dead (sb bcr (x' ++ w)) = true.
-Proof.
-  intros H Hx. assert (H' : start_dead x' = true).
-  { destruct Hx as [ -> | -> ]; [exact H|exact (start_dead_cr _ H)]. }
-  apply (start_dead_app _ w) in H'. unfold sb. destruct bcr; [apply start_dead_sub|]; exact H'.
-Qed.
-
-Lemma alpha_rl_method : alpha_ok rl_byte method_r = true. Proof. vm_compute. reflexivity. Qed.
-Lemma alpha_rl_target : alpha_ok rl_byte request_target = true. Proof. vm_compute. reflexivity. Qed.
-Lemma alpha_rl_version : alpha_ok rl_byte HTTP_version = true. Proof. vm_compute. reflexivity. Qed.
-Lemma alpha_rl_ws : alpha_ok rl_byte (RStar lenient_ws) = true. Proof. vm_compute. reflexivity. Qed.
-Lemma alpha_rl_ws1 : alpha_ok rl_byte (RPlus lenient_ws) = true. Proof. vm_compute. reflexivity. Qed.
-
-Lemma ReqLine_bytes p c rl : ReqLine p c rl -> Forall (fun b => rl_byte b = true) c.
-Proof.
-  destruct 1 as [m t v Hm Ht Hv|w0 m w1 t w2 v w3 _ H0 H1 H2 H3 Hm Ht Hv].
-  - repeat (apply Forall_app; split) || constructor; try reflexivity;
-      eauto using alpha_ok_sound, alpha_rl_method, alpha_rl_target, alpha_rl_version.
-  - repeat (apply Forall_app; split);
-      eauto using alpha_ok_sound, alpha_rl_method, alpha_rl_target, alpha_rl_version,
-        alpha_rl_ws, alpha_rl_ws1.
-Qed.
-
-Lemma start_dead_not_reqline p c rl : start_dead c = true -> ReqLine p c rl -> False.
-Proof.
-  intros H Hr. apply ReqLine_bytes in Hr. unfold start_dead in H.
-  apply existsb_exists in H as [b [Hb Hn]]. rewrite Forall_forall in Hr.
-  rewrite (Hr b Hb) in Hn. discriminate.
+  unfold start_dead. destruct (norm_app u w) as [z ->]. intros H. apply negb_true_iff in H.
+  apply negb_true_iff, not_true_iff_false. intros V. apply viable_prefix in V. congruence.
 Qed.
 
 (** ** Field names *)
 
-Lemma name_byte_CR : name_byte CR = true.
-Proof. reflexivity. Qed.
-
-Lemma bad_name_app u w : bad_name u = true -> bad_name (u ++ w) = true.
-Proof.
-  induction u as [|b u IH]; [discriminate|]. cbn.
-  destruct (byte_eqb b COLON); [discriminate|]. intros H. apply orb_true_iff in H as [H|H].
-  - rewrite H. reflexivity.
-  - rewrite IH by exact H. apply orb_true_r.
-Qed.
-
-Lemma bad_name_cr u : bad_name (u ++ [CR]) = true -> bad_name u = true.
-Proof.
-  induction u as [|b u IH]; [cbn; discriminate|]. cbn.
-  destruct (byte_eqb b COLON); [discriminate|]. intros H. apply orb_true_iff in H as [H|H].
-  - rewrite H. reflexivity.
-  - rewrite IH by exact H. apply orb_true_r.
-Qed.
-
-Lemma bad_name_sub u : bad_name u = true -> bad_name (map (sub_byte CR SP) u) = true.
-Proof.
-  induction u as [|b u IH]; [discriminate|]. cbn.
-  destruct (byte_eqb b CR) eqn:E.
-  - apply byte_eqb_eq in E. subst b. cbn. intros H. exact (IH H).
-  - rewrite (sub_byte_id b (byte_eqb_neq _ _ E)). destruct (byte_eqb b COLON); [discriminate|].
-    intros H. apply orb_true_iff in H as [H|H].
-    + rewrite H. reflexivity.
-    + rewrite IH by exact H. apply orb_true_r.
-Qed.
-
-Lemma name_dead_content x x' w bcr :
-  name_dead x = true -> (x' = x \/ x = x' ++ [CR]) -> name_dead (sb bcr (x' ++ w)) = true.
-Proof.
-  intros H Hx. destruct x as [|b0 xt]; [discriminate|]. unfold name_dead in H.
-  rewrite !andb_true_iff in H. destruct H as [[Hs Hc] Hb].
-  apply negb_true_iff in Hc.
-  destruct Hx as [ -> | Hx].
-  - cbn [app]. unfold sb. destruct bcr; cbn [map];
-      [rewrite (sub_byte_id b0 (byte_eqb_neq _ _ Hc))|]; unfold name_dead;
-      rewrite Hs, Hc; cbn [negb andb].
-    + change (map (sub_byte CR SP) ((b0 :: xt) ++ w)) with (sub_byte CR SP b0 :: map (sub_byte CR SP) (xt ++ w)) in *.
-      replace (b0 :: map (sub_byte CR SP) (xt ++ w)) with (map (sub_byte CR SP) ((b0 :: xt) ++ w)).
-      * apply bad_name_sub, bad_name_app. exact Hb.
-      * cbn. rewrite (sub_byte_id b0 (byte_eqb_neq _ _ Hc)). reflexivity.
-    + change (b0 :: xt ++ w) with ((b0 :: xt) ++ w). apply bad_name_app. exact Hb.
-  - destruct x' as [|b0' xt'].
-    + injection Hx as E _. exfalso. exact (byte_eqb_neq _ _ Hc E).
-    + injection Hx as <- Ht. subst xt.
-      assert (Hb' : bad_name (b0 :: xt') = true).
-      { apply bad_name_cr. exact Hb. }
-      unfold sb. destruct bcr; cbn [map app]; [rewrite (sub_byte_id b0 (byte_eqb_neq _ _ Hc))|];
-        unfold name_dead; rewrite Hs, Hc; cbn [negb andb].
-      * replace (b0 :: map (sub_byte CR SP) (xt' ++ w)) with (map (sub_byte CR SP) ((b0 :: xt') ++ w)).
-        -- apply bad_name_sub, bad_name_app. exact Hb'.
-        -- cbn. rewrite (sub_byte_id b0 (byte_eqb_neq _ _ Hc)). reflexivity.
-      * change (b0 :: xt' ++ w) with ((b0 :: xt') ++ w). apply bad_name_app. exact Hb'.
-Qed.
+Lemma cr_sp_name : cr_sp_ok name_rule = true. Proof. vm_compute. reflexivity. Qed.
 
 Lemma split_first_nosep sep u l r : split_first sep u = Some (l, r) -> ~ In sep l.
 Proof.
@@ -203,116 +181,110 @@ Proof.
     intros [Hb|Hb]; [subst; rewrite byte_eqb_refl in E; discriminate|exact (IH _ _ eq_refl Hb)].
 Qed.
 
-Lemma bad_name_in n r : ~ In COLON n -> bad_name (n ++ COLON :: r) = true ->
-  exists b, In b n /\ name_byte b = false.
+Lemma upto_colon_prefix u : forall z n r, ~ In COLON n -> u ++ z = n ++ COLON :: r ->
+  exists z', n ++ [COLON] = upto_colon u ++ z'.
 Proof.
-  induction n as [|b n IH]; intros Hn H.
-  - cbn in H. discriminate H.
-  - cbn in H. destruct (byte_eqb b COLON) eqn:E.
-    + apply byte_eqb_eq in E. subst. exfalso. apply Hn. left. reflexivity.
-    + apply orb_true_iff in H as [H|H].
-      * exists b. split; [left; reflexivity|]. apply negb_true_iff. exact H.
-      * destruct (IH (fun Hi => Hn (or_intror Hi)) H) as [b' [Hb' Hn']].
-        exists b'. split; [right; exact Hb'|exact Hn'].
+  induction u as [|b u IH]; intros z n r Hn E; [exists (n ++ [COLON]); reflexivity|].
+  destruct n as [|b' n]; cbn in E |- *; injection E as -> E.
+  - rewrite byte_eqb_refl. exists []. reflexivity.
+  - assert (Hb : byte_eqb b' COLON = false).
+    { apply not_true_iff_false. intros Hb. apply byte_eqb_eq in Hb. apply Hn. left. exact Hb. }
+    rewrite Hb. destruct (IH z n r (fun Hi => Hn (or_intror Hi)) E) as [z' Ez'].
+    exists z'. cbn. rewrite Ez'. reflexivity.
 Qed.
 
-Lemma alpha_tchar_name : alpha_ok is_tchar field_name = true. Proof. vm_compute. reflexivity. Qed.
+Lemma upto_colon_app u z : exists z', upto_colon (u ++ z) = upto_colon u ++ z'.
+Proof.
+  induction u as [|b u IH]; [exists (upto_colon z); reflexivity|]. cbn.
+  destruct (byte_eqb b COLON); [exists []; reflexivity|]. destruct IH as [z' ->]. exists z'. reflexivity.
+Qed.
 
-Lemma name_tchar n : matches field_name n -> Forall (fun b => is_tchar b = true) n.
-Proof. apply alpha_ok_sound. exact alpha_tchar_name. Qed.
+Lemma sub_not_colon n : ~ In COLON n -> ~ In COLON (map (sub_byte CR SP) n).
+Proof.
+  intros Hn Hi. apply in_map_iff in Hi as [b [Hb Hi]]. unfold sub_byte in Hb.
+  destruct (byte_eqb b CR); [discriminate|]. subst b. exact (Hn Hi).
+Qed.
 
-Lemma rtrim_app_ws u : exists w, u = rtrim u ++ w /\ Forall (fun b => is_sp_htab b = true) w.
-Proof. exact (rtrim_split u). Qed.
+Lemma ows_of' w : Forall (fun b => is_sp_htab b = true) w -> matches OWS w.
+Proof.
+  intros Hw. apply charclass_star_of. eapply Forall_impl; [|exact Hw]. intros b Hb.
+  unfold is_sp_htab in Hb. apply orb_true_iff in Hb as [Hb|Hb]; apply byte_eqb_eq in Hb; subst; reflexivity.
+Qed.
+
+Lemma name_rule_of n : matchb field_name n = true \/ ws_name_ok n = true -> matches name_rule (n ++ [COLON]).
+Proof.
+  unfold name_rule. intros [H|H].
+  - apply matchb_spec in H. apply (seq_m _ _ n ([] ++ [COLON])); [exact H| |reflexivity].
+    constructor; [constructor|constructor; lia].
+  - unfold ws_name_ok in H. rewrite !andb_true_iff in H. destruct H as [[[Hm _] Hf] He].
+    apply bytes_eqb_eq in He. rewrite <- He, <- app_assoc. apply matchb_spec in Hm.
+    constructor; [exact Hm|]. constructor; [|constructor; lia].
+    apply ows_of', Forall_forall. intros b Hb. rewrite forallb_forall in Hf. exact (Hf b Hb).
+Qed.
 
 (** A dead field line fails the field-line checks of [fields_loop]. *)
-Lemma name_dead_fails c : name_dead c = true ->
-  exists b c', c = b :: c' /\ is_sp_htab b = false /\
+Lemma name_dead_fails x x' w bcr : name_dead x = true -> (x' = x \/ x = x' ++ [CR]) ->
+  exists b c', sb bcr (x' ++ w) = b :: c' /\ is_sp_htab b = false /\
     match split_first COLON (b :: c') with
     | Some (n, r) => matchb field_name n = false /\ ws_name_ok n = false
     | None => True
     end.
 Proof.
-  destruct c as [|b c']; [discriminate|]. unfold name_dead.
-  intros H. rewrite !andb_true_iff in H. destruct H as [[Hs _] Hb]. apply negb_true_iff in Hs.
-  exists b, c'. split; [reflexivity|]. split; [exact Hs|].
-  destruct (split_first COLON (b :: c')) as [[n r]|] eqn:E; [|exact I].
-  pose proof (split_first_nosep _ _ _ _ E) as Hn. apply split_first_spec in E.
-  rewrite E in Hb. destruct (bad_name_in n r Hn Hb) as [b1 [Hb1 Hnb]].
-  unfold name_byte in Hnb. apply orb_false_iff in Hnb as [Hnb _]. apply orb_false_iff in Hnb as [Ht Hsp].
-  split.
-  - apply not_true_iff_false. intros Hm. apply matchb_spec, name_tchar in Hm.
-    rewrite Forall_forall in Hm. rewrite (Hm _ Hb1) in Ht. discriminate.
-  - apply not_true_iff_false. intros Hw. unfold ws_name_ok in Hw.
-    rewrite !andb_true_iff in Hw. destruct Hw as [[[Hm _] Hf] He].
-    apply bytes_eqb_eq in He. rewrite <- He in Hb1. apply in_app_or in Hb1 as [Hb1|Hb1].
-    + apply matchb_spec, name_tchar in Hm. rewrite Forall_forall in Hm.
-      rewrite (Hm _ Hb1) in Ht. discriminate.
-    + rewrite forallb_forall in Hf. rewrite (Hf _ Hb1) in Hsp. discriminate.
+  intros D Hx. destruct (norm_content x x' w bcr Hx) as [z Ez].
+  destruct x as [|b0 xt]; [discriminate|]. unfold name_dead in D.
+  rewrite !andb_true_iff in D. destruct D as [[Hs Hc] Hv].
+  apply negb_true_iff in Hs, Hc, Hv. pose proof (byte_eqb_neq _ _ Hc) as Hc'.
+  destruct x' as [|b0' xt'].
+  - exfalso. destruct Hx as [Hx|Hx]; [discriminate|]. injection Hx as Hx _. exact (Hc' Hx).
+  - assert (b0' = b0) by (destruct Hx as [Hx|Hx]; injection Hx; auto). subst b0'.
+    remember (sb bcr ((b0 :: xt') ++ w)) as v eqn:Ev.
+    assert (Hv0 : exists c', v = b0 :: c').
+    { subst v. unfold sb. destruct bcr; cbn [map app]; [rewrite (sub_byte_id b0 Hc')|]; eauto. }
+    destruct Hv0 as [c' ->]. exists b0, c'. split; [reflexivity|]. split; [exact Hs|].
+    destruct (split_first COLON (b0 :: c')) as [[n r]|] eqn:E; [|exact I].
+    assert (K : matches name_rule (n ++ [COLON]) -> False).
+    { intros Hm. pose proof (split_first_nosep _ _ _ _ E) as Hn. apply split_first_spec in E.
+      rewrite E, map_app in Ez. cbn [map] in Ez.
+      replace (sub_byte CR SP COLON) with COLON in Ez by reflexivity.
+      destruct (upto_colon_prefix _ _ _ _ (sub_not_colon _ Hn) (eq_sym Ez)) as [z' Ez'].
+      apply (cr_sp_map _ _ cr_sp_name) in Hm. rewrite map_app in Hm. cbn [map] in Hm.
+      replace (sub_byte CR SP COLON) with COLON in Hm by reflexivity. rewrite Ez' in Hm.
+      apply viable_complete in Hm. congruence. }
+    split; apply not_true_iff_false; intros H; apply K, name_rule_of; auto.
+Qed.
+
+Lemma name_dead_app u w : name_dead u = true -> name_dead (u ++ w) = true.
+Proof.
+  destruct u as [|b u]; [discriminate|]. unfold name_dead. cbn [app].
+  rewrite !andb_true_iff. intros [[H1 H2] H3]. split; [split; assumption|].
+  apply negb_true_iff in H3. apply negb_true_iff, not_true_iff_false. intros V.
+  change (b :: u ++ w) with ((b :: u) ++ w) in V. destruct (norm_app (b :: u) w) as [z Ez].
+  rewrite Ez in V. destruct (upto_colon_app (norm (b :: u)) z) as [z' Ez'].
+  rewrite Ez' in V. apply viable_prefix in V. congruence.
 Qed.
 
 (** ** Chunk-size lines *)
 
-Lemma bad_after_hex_app u w : bad_after_hex u = true -> bad_after_hex (u ++ w) = true.
-Proof.
-  induction u as [|b u IH]; [discriminate|]. cbn [bad_after_hex app]. destruct (is_hexdig b); auto.
-Qed.
-
-Lemma bad_after_hex_cr u : bad_after_hex (u ++ [CR]) = true -> bad_after_hex u = true.
-Proof.
-  induction u as [|b u IH]; [cbn; discriminate|]. cbn [bad_after_hex app]. destruct (is_hexdig b); auto.
-Qed.
-
 Lemma is_hexdig_CR : is_hexdig CR = false. Proof. reflexivity. Qed.
 
-Lemma bad_after_hex_sub u : bad_after_hex u = true -> bad_after_hex (map (sub_byte CR SP) u) = true.
+Lemma cr_sp_chunk : cr_sp_ok chunk_rule = true. Proof. vm_compute. reflexivity. Qed.
+
+Lemma chunk_line_dead_fails x x' w bcr : chunk_line_dead x = true -> (x' = x \/ x = x' ++ [CR]) ->
+  forall hs ext, span is_hexdig (sb bcr (x' ++ w)) = (hs, ext) ->
+  matchb chunk_size hs && matchb chunk_ext ext = false.
 Proof.
-  induction u as [|b u IH]; [discriminate|]. cbn [map bad_after_hex].
-  destruct (byte_eqb b CR) eqn:E.
-  - apply byte_eqb_eq in E. subst b. cbn. discriminate.
-  - rewrite (sub_byte_id b (byte_eqb_neq _ _ E)). destruct (is_hexdig b); auto.
+  intros D Hx hs ext Sp. destruct (norm_content x x' w bcr Hx) as [z Ez].
+  apply not_true_iff_false. intros H. apply andb_true_iff in H as [H1 H2].
+  apply matchb_spec in H1, H2. apply span_spec in Sp. rewrite Sp in Ez.
+  assert (Hm : matches chunk_rule (hs ++ ext)) by (constructor; assumption).
+  pose proof (dead_viable _ _ _ _ cr_sp_chunk Hm Ez) as V.
+  unfold chunk_line_dead in D. rewrite V in D. discriminate.
 Qed.
 
-Lemma chunk_line_dead_content x x' w bcr :
-  chunk_line_dead x = true -> (x' = x \/ x = x' ++ [CR]) -> chunk_line_dead (sb bcr (x' ++ w)) = true.
+Lemma chunk_line_dead_app u w : chunk_line_dead u = true -> chunk_line_dead (u ++ w) = true.
 Proof.
-  intros H Hx.
-  assert (H' : chunk_line_dead x' = true).
-  { destruct Hx as [ -> | -> ]; [exact H|].
-    destruct x' as [|b x']; [discriminate|]. cbn [chunk_line_dead app] in H |- *.
-    destruct (is_hexdig b); [apply bad_after_hex_cr; exact H|exact H]. }
-  destruct x' as [|b x']; [discriminate|]. unfold sb. cbn [chunk_line_dead app] in H' |- *.
-  destruct bcr; cbn [map chunk_line_dead app].
-  - destruct (is_hexdig b) eqn:Hh.
-    + assert (b <> CR) by (intros ->; rewrite is_hexdig_CR in Hh; discriminate).
-      rewrite (sub_byte_id b H0), Hh. apply bad_after_hex_sub, bad_after_hex_app. exact H'.
-    + apply negb_true_iff in H'. rewrite (sub_byte_id b (byte_eqb_neq _ _ H')), Hh, H'. reflexivity.
-  - destruct (is_hexdig b); [apply bad_after_hex_app; exact H'|exact H'].
-Qed.
-
-Lemma first_ext : first_ok ext_start chunk_ext = true.
-Proof. vm_compute. reflexivity. Qed.
-
-Lemma bad_after_hex_span u hs ext : bad_after_hex u = true -> span is_hexdig u = (hs, ext) ->
-  exists b e, ext = b :: e /\ ext_start b = false.
-Proof.
-  revert hs; induction u as [|b u IH]; intros hs H Hs; [discriminate|]. cbn [bad_after_hex span] in H, Hs.
-  destruct (is_hexdig b).
-  - destruct (span is_hexdig u) as [l r] eqn:E. injection Hs as _ <-. exact (IH _ H eq_refl).
-  - injection Hs as _ <-. exists b, u. split; [reflexivity|]. apply negb_true_iff. exact H.
-Qed.
-
-Lemma chunk_size_nil : matchb chunk_size [] = false. Proof. reflexivity. Qed.
-
-Lemma chunk_line_dead_fails c : chunk_line_dead c = true ->
-  forall hs ext, span is_hexdig c = (hs, ext) -> matchb chunk_size hs && matchb chunk_ext ext = false.
-Proof.
-  destruct c as [|b c]; [discriminate|]. cbn [chunk_line_dead span]. intros H hs ext Hs.
-  destruct (is_hexdig b).
-  - destruct (span is_hexdig c) as [l r] eqn:E. injection Hs as _ <-.
-    destruct (bad_after_hex_span _ _ _ H E) as (b1 & e & -> & Hb1).
-    apply andb_false_iff. right. apply not_true_iff_false. intros Hm. apply matchb_spec in Hm.
-    pose proof (first_ok_sound _ _ _ _ first_ext Hm) as F. rewrite Hb1 in F. discriminate.
-  - injection Hs as <- _. reflexivity.
+  unfold chunk_line_dead. destruct (norm_app u w) as [z ->]. intros H. apply negb_true_iff in H.
+  apply negb_true_iff, not_true_iff_false. intros V. apply viable_prefix in V. congruence.
 Qed.
 
 (** ** Consistency: a dead partial line is rejected when it ends *)
@@ -326,19 +298,13 @@ Section Consistency.
     intros L D. unfold pline in L. pose proof (line_more_split _ _ _ L) as Hx.
     cbn [head_loop]. destruct (pline p PStart (x ++ y)) as [c x1| |] eqn:E.
     - unfold pline in E. destruct (line_app_more _ _ _ _ _ _ Hx E) as (x' & w & Hx' & ->).
-      pose proof (start_dead_content x x' w (bare_cr p PStart) D Hx') as Dc.
-      destruct (sb (bare_cr p PStart) (x' ++ w)) as [|b c] eqn:Ec; [discriminate|].
+      pose proof (start_dead_nonempty x x' w (bare_cr p PStart) D Hx') as Hne.
+      destruct (sb (bare_cr p PStart) (x' ++ w)) as [|b c] eqn:Ec; [contradiction|].
       destruct (reqline_exec p (b :: c)) as [rl|] eqn:R; [|reflexivity].
-      exfalso. exact (start_dead_not_reqline _ _ _ Dc (reqline_exec_sound p _ _ R)).
+      exfalso. rewrite <- Ec in R.
+      exact (start_dead_content p x x' w _ rl D Hx' (reqline_exec_sound p _ _ R)).
     - reflexivity.
     - rewrite start_dead_app by exact D. reflexivity.
-  Qed.
-
-  Lemma name_dead_app u w : name_dead u = true -> name_dead (u ++ w) = true.
-  Proof.
-    destruct u as [|b u]; [discriminate|]. unfold name_dead. cbn [app].
-    rewrite !andb_true_iff. intros [[H1 H2] H3]. split; [split; assumption|].
-    change (b :: u ++ w) with ((b :: u) ++ w). apply bad_name_app. exact H3.
   Qed.
 
   Lemma fields_loop_dead_app pos m cur first x y :
@@ -347,17 +313,11 @@ Section Consistency.
     intros L D. unfold pline in L. pose proof (line_more_split _ _ _ L) as Hx.
     cbn [fields_loop]. destruct (pline p pos (x ++ y)) as [c x1| |] eqn:E.
     - unfold pline in E. destruct (line_app_more _ _ _ _ _ _ Hx E) as (x' & w & Hx' & ->).
-      pose proof (name_dead_content x x' w (bare_cr p pos) D Hx') as Dc.
-      destruct (name_dead_fails _ Dc) as (b & c & Ec & Hs & Hf). rewrite Ec, Hs.
+      destruct (name_dead_fails x x' w (bare_cr p pos) D Hx') as (b & c & Ec & Hs & Hf). rewrite Ec, Hs.
       destruct (split_first COLON (b :: c)) as [[n r]|]; [|reflexivity].
       destruct Hf as [Hm Hw]. rewrite Hm, Hw, andb_false_r. reflexivity.
     - reflexivity.
     - rewrite name_dead_app by exact D. reflexivity.
-  Qed.
-
-  Lemma chunk_line_dead_app u w : chunk_line_dead u = true -> chunk_line_dead (u ++ w) = true.
-  Proof.
-    destruct u as [|b u]; [discriminate|]. cbn [chunk_line_dead app]. destruct (is_hexdig b); [apply bad_after_hex_app|auto].
   Qed.
 
   Lemma chunk_loop_dead_app m x y :
@@ -367,9 +327,8 @@ Section Consistency.
     intros L D. pose proof (line_more_split _ _ _ L) as Hx.
     cbn [chunk_loop]. destruct (line false (bare_cr_chunk p) (x ++ y)) as [c x1| |] eqn:E.
     - destruct (line_app_more _ _ _ _ _ _ Hx E) as (x' & w & Hx' & ->).
-      pose proof (chunk_line_dead_content x x' w (bare_cr_chunk p) D Hx') as Dc.
       destruct (span is_hexdig _) as [hs ext] eqn:Sp.
-      rewrite (chunk_line_dead_fails _ Dc _ _ Sp). reflexivity.
+      rewrite (chunk_line_dead_fails x x' w _ D Hx' _ _ Sp). reflexivity.
     - reflexivity.
     - rewrite chunk_line_dead_app by exact D. reflexivity.
   Qed.
