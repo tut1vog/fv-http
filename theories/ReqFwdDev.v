@@ -67,14 +67,29 @@ Proof. repeat split. Qed.
 
 (** ** Field lines with CTL octets *)
 
+(** CTL octets are allowed in field values, except in Connection, which
+    every recipient parses (RFC 9110 §5.5 allows retaining CTL only in a
+    safe context; [Spec.conn_noctl], validation V11). *)
 Definition field_ok_ctl (f : field) : bool :=
-  matchb field_name (fst f) && matchb field_line_rest_ctl (snd f) && bytes_eqb (trim (snd f)) (snd f).
+  matchb field_name (fst f) && matchb field_line_rest_ctl (snd f) && bytes_eqb (trim (snd f)) (snd f) &&
+  (negb (bytes_eqb (lower (fst f)) s_connection) || forallb no_ctl (snd f)).
 
 Lemma field_ok_ctl_wider f : field_ok f = true -> field_ok_ctl f = true.
 Proof.
   destruct f as [n v]. unfold field_ok, field_ok_ctl. cbn [fst snd].
   rewrite !andb_true_iff. intros [[Hn Hv] Ht]. repeat split; auto.
-  apply matchb_spec, flr_ctl_sub, matchb_spec, Hv.
+  - apply matchb_spec, flr_ctl_sub, matchb_spec, Hv.
+  - apply orb_true_iff. right. apply forallb_forall. intros b Hb.
+    apply matchb_spec in Hv. pose proof (alpha_ok_sound _ _ _ noctl_flr Hv) as A.
+    rewrite Forall_forall in A. exact (A b Hb).
+Qed.
+
+Lemma conn_noctl_ctl fs : forallb field_ok_ctl fs = true -> conn_noctl fs = true.
+Proof.
+  intros H. unfold conn_noctl, field_values. apply forallb_forall. intros v Hv.
+  apply in_map_iff in Hv as (f & <- & Hf). apply filter_In in Hf as [Hf Hc].
+  eapply forallb_forall in H; [|exact Hf]. unfold field_ok_ctl in H.
+  apply andb_true_iff in H as [_ H]. rewrite Hc in H. exact H.
 Qed.
 
 Lemma forallb_ctl_wider fs : forallb field_ok fs = true -> forallb field_ok_ctl fs = true.
@@ -90,7 +105,7 @@ Lemma flush_ctl_field n v : field_ok_ctl (n, v) = true ->
   flush strict_ctl PFields (Some (n, v)) = Some [(n, v)].
 Proof.
   unfold field_ok_ctl. cbn [fst snd]. intros H. rewrite !andb_true_iff in H.
-  destruct H as [[_ Hv] Ht]. apply bytes_eqb_eq in Ht.
+  destruct H as [[[_ Hv] Ht] _]. apply bytes_eqb_eq in Ht.
   unfold flush, fvalue, frule. cbn [nul_sp ctl_ok strict_ctl nul_sp_fields ctl_fields].
   rewrite Hv, Ht. reflexivity.
 Qed.
@@ -104,7 +119,7 @@ Proof.
     rewrite pline_strict_ctl. exact (pline_strict PFields [] z (Forall_nil _)).
   - simpl in Hok |- *. apply andb_true_iff in Hok as [Hn Hfs].
     pose proof Hn as Hn'. unfold field_ok_ctl in Hn'. simpl in Hn'.
-    rewrite !andb_true_iff in Hn'. destruct Hn' as [[Hname Hval] _].
+    rewrite !andb_true_iff in Hn'. destruct Hn' as [[[Hname Hval] _] _].
     apply matchb_spec in Hname, Hval.
     cbn [flat_map].
     replace ((ser_field (n, v) ++ flat_map ser_field fs) ++ CR :: LF :: z)
@@ -145,7 +160,7 @@ Proof.
     destruct (field_values s_content_length fs) as [|v [|v' vs]] eqn:Ecl; try discriminate.
     + apply is_nil_true in Hcl. subst body. cbn [app]. apply B_none; assumption.
     + apply andb_true_iff in Hcl as [Hc Hn]. apply matchb_spec in Hc. apply Nat.eqb_eq in Hn.
-      eapply B_length; auto; rewrite Ecl, (cl_elems_single v Hc).
+      eapply B_length; auto; rewrite Ecl; rewrite ?(cl_elems_single v Hc), ?(cl_pieces_single v Hc).
       * discriminate.
       * constructor; [exact Hc|constructor].
       * constructor; [exact Hn|constructor].
@@ -195,6 +210,7 @@ Proof.
   - reflexivity.
   - exact (target_ok_mono strict strict_ctl (profile_le_strict strict_ctl) m t Htg).
   - exact Hho.
+  - exact (conn_noctl_ctl fs Hfs).
   - unfold ReqBody. apply negb_true_iff in Hcn. rewrite Hcn. exact Hb.
   - intros Hc. split; [reflexivity|]. destruct (persistent 1 fs); [reflexivity|discriminate Hc].
 Qed.

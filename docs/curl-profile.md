@@ -212,7 +212,7 @@ python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1
 | G2 | trailer 里以空白开头的行：字段节有两行以上字段时被接受为独立的一行，否则失败。行为取决于字段节的行数，不是 trailer 自己的选择 | 取「拒绝」，另一种情况在分诊里单列 | 不值得进 schema；更像 curl 的缺陷 |
 | G3 | 状态行后第一行以空白开头：有冒号就保留，没有就失败。`consume_ws_lines` 只有「拒绝」和「丢弃」两种取值 | 取 `true`（边界与丢弃相同），没有冒号的情况记为限制 L4 | 同 G5 的「限制」层 |
 | G4 | `ChunkDev.ext_skip` 只跳到 CRLF 的 CR；curl 跳到 LF，裸 CR 和裸 LF 都在其中（C1），数据之后的 CR 串（C2）也没有词汇 | 取 `ext_skip = true`，C1、C2 只在本文登记 | 把 `ext_skip` 参数化成「跳到哪个字节」，再加一个「数据之后的行结束模式」 |
-| G5 | 没有「限制」层（拒绝 RFC 允许的输入），与 Tomcat 的 G3 相同 | 写进限制表 | 同 Tomcat 的 G3 |
+| G5 | 没有「限制」层（拒绝 RFC 允许的输入），与 Tomcat 的 G3 相同 | 写进限制表 | **已部分补上（#78）**：`theories/Schema.v` 加了限制层（`Limit`、`LimSite`、`limit_only_rejects`、`limit_keeps_agreement`、`lstream_prefix`），响应方向也有条目（`LStatusRange`、`LNoContentLength`）；还没有 curl 的取值（`docs/modeling-gaps.md` 第 14 条） |
 | G6 | `HeaderDev` 对不合法的名字只有「拒绝」和「丢弃」（`ignore_bad_names`）；curl 是「保留」 | `curl_hdev = rfc_hdev`，C6 只在本文登记 | 加 `keep_bad_names`；只影响内容 |
 | G7 | 交换层的三个选择不在 `RProfile` 里：未要求的 101 当最终响应（C9），无法解析的 `HTTP/` 行当 200（C10），字段节中途关闭当完整（C12）。`Exchange`、`interim_up` 和 `RAllowed` 对它们只有一种读法 | 只在本文登记 | 给 `RProfile` 加交换层的决策点：意外 101 的处理、不完整响应的处理 |
 | G8 | 请求方向的 `ser_ok`/`client_ok` 只覆盖用 Content-Length 定界的 HTTP/1.1 请求，curl 的 HTTP/1.0 请求和 chunked 上传判不了 | 只用 `spec strict` 检查它们 | 让 `ser` 支持 chunked 与 HTTP/1.0 |

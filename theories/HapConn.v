@@ -233,7 +233,7 @@ Proof.
     end; try discriminate; injection H; intros; subst; reflexivity. }
   clear H. revert Hc. apply hap_reqline_refines in Erl.
   destruct (hap_fields_back false _ x1 ix0 [] s fs0 x2 Eh) as (fsH & out & HX & Hi & _).
-  inversion HR as [x0 mq t maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh Hb0 Hcl]; subst.
+  inversion HR as [x0 mq t maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh Hco Hb0 Hcl]; subst.
   destruct (hap_rl_agree q x m0 u0 v0 x1 _ fsq x1q Erl Hhead) as (Erl' & _ & _ & HF).
   injection Erl' as -> -> E3.
   destruct (HapReq.hap_det q false x1 fsH x2 HX None true fsq x1q HF) as (o & Ho & -> & ->).

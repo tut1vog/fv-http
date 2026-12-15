@@ -226,10 +226,10 @@ Proof.
   induction 1 as [|b u Hb _ IH]; [reflexivity|]. simpl. rewrite Hb, IH. reflexivity.
 Qed.
 
-Lemma cl_elems_single v : matches content_length v -> cl_elems [v] = [v].
+Lemma cl_pieces_single v : matches content_length v -> cl_pieces [v] = [v].
 Proof.
   intros H. destruct (plus_charclass DIGIT _ eq_refl H) as [Hne F].
-  unfold cl_elems. simpl. rewrite app_nil_r.
+  unfold cl_pieces. simpl. rewrite app_nil_r.
   rewrite split_on_nosep.
   - simpl. f_equal. unfold trim, rtrim.
     destruct v as [|b v]; [congruence|].
@@ -239,6 +239,19 @@ Proof.
     rewrite (Hl _ F). rewrite (Hl (rev (b :: v))); [apply rev_involutive|].
     apply Forall_rev. exact F.
   - eapply Forall_impl; [|exact F]. intros c Hc. destruct c; vm_compute in Hc; try discriminate Hc; reflexivity.
+Qed.
+
+Lemma cl_elems_single v : matches content_length v -> cl_elems [v] = [v].
+Proof.
+  intros H. unfold cl_elems. rewrite (cl_pieces_single v H).
+  destruct (plus_charclass DIGIT _ eq_refl H) as [Hne _].
+  destruct v; [congruence|reflexivity].
+Qed.
+
+Lemma conn_noctl_fields fs : forallb field_ok fs = true -> conn_noctl fs = true.
+Proof.
+  intros Hfs. apply conn_noctl_of. apply Forall_forall. intros f Hf. eapply forallb_forall in Hfs; [|exact Hf].
+  apply andb_true_iff in Hfs as [Hfs _]. apply andb_true_iff in Hfs as [_ Hfs]. apply matchb_spec. exact Hfs.
 Qed.
 
 Theorem ser_roundtrip f y : ser_ok f = true ->
@@ -257,7 +270,7 @@ Proof.
     - destruct body; [|discriminate]. exists false. split; [apply B_none; auto|reflexivity].
     - apply andb_true_iff in Hcl as [Hc Hn]. apply matchb_spec in Hc. apply Nat.eqb_eq in Hn.
       exists false. split; [|reflexivity].
-      eapply B_length; auto; rewrite Ecl, (cl_elems_single v Hc).
+      eapply B_length; auto; rewrite Ecl; rewrite ?(cl_elems_single v Hc), ?(cl_pieces_single v Hc).
       + discriminate.
       + constructor; [exact Hc|constructor].
       + constructor; [exact Hn|constructor].
@@ -278,6 +291,7 @@ Proof.
   - reflexivity.
   - exact Htg.
   - exact Hho.
+  - exact (conn_noctl_fields fs Hfs).
   - unfold ReqBody. destruct (bytes_eqb m s_CONNECT) eqn:Ec; [|exact Hb].
     try rewrite Ec in Hcn. simpl in Hcn. destruct body; [|discriminate Hcn].
     repeat split; [reflexivity..|]. exact (Body_framing _ _ _ _ _ _ _ _ Hb).
@@ -409,6 +423,6 @@ Qed.
 Lemma Req_connect_nobody p x r x' c :
   Req p x r x' c -> bytes_eqb (req_method r) s_CONNECT = true -> req_body r = [].
 Proof.
-  intros H Hc. inversion H as [x0 m t maj minor fs x1 body tr x0' forced c0 _ _ _ _ Hb _]; subst.
+  intros H Hc. inversion H as [x0 m t maj minor fs x1 body tr x0' forced c0 _ _ _ _ _ Hb _]; subst.
   cbn [req_method req_body] in *. unfold ReqBody in Hb. rewrite Hc in Hb. apply Hb.
 Qed.

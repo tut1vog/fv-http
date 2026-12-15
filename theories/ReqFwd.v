@@ -94,7 +94,7 @@ Proof.
       destruct (field_values s_content_length fs) as [|v [|v' vs]] eqn:Ecl; try discriminate.
       + apply is_nil_true in Hcl. subst body. cbn [app]. apply B_none; assumption.
       + apply andb_true_iff in Hcl as [Hc Hn]. apply matchb_spec in Hc. apply Nat.eqb_eq in Hn.
-        eapply B_length; auto; rewrite Ecl, (cl_elems_single v Hc).
+        eapply B_length; auto; rewrite Ecl; rewrite ?(cl_elems_single v Hc), ?(cl_pieces_single v Hc).
         * discriminate.
         * constructor; [exact Hc|constructor].
         * constructor; [exact Hn|constructor].
@@ -128,6 +128,7 @@ Proof.
   - reflexivity.
   - exact Htg.
   - exact Hho.
+  - exact (conn_noctl_fields fs Hfs).
   - unfold ReqBody. apply negb_true_iff in Hcn. rewrite Hcn. exact Hb.
   - intros Hc. split; [reflexivity|]. destruct (persistent 1 fs); [reflexivity|discriminate Hc].
 Qed.
