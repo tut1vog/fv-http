@@ -606,9 +606,10 @@ Proof.
     by (rewrite Forall_forall in *; intros b Hb; apply lws_sp; auto).
   assert (S2 : Forall (fun b => is_sp_htab b = true) ws2)
     by (rewrite Forall_forall in *; intros b Hb; apply lws_sp; auto).
-  unfold cl_elems. simpl. rewrite app_nil_r, split_on_none.
+  unfold cl_elems, cl_pieces. simpl. rewrite app_nil_r, split_on_none.
   - simpl. rewrite trim_mid; auto.
-    + split; [discriminate|]. constructor; [|constructor]. unfold decimal_value.
+    + assert (Hnil : is_nil ds = false) by (destruct ds; [congruence|reflexivity]).
+      rewrite Hnil. simpl. split; [discriminate|]. constructor; [|constructor]. unfold decimal_value.
       rewrite <- (Nat2N.id (fold_left _ ds 0)), <- fold_dec by exact Hd. reflexivity.
     + eapply Forall_impl; [|exact Hd]. exact dig_not_sp.
   - repeat (apply Forall_app; split).
@@ -653,7 +654,7 @@ Proof.
   destruct (mux_ok (find_meth m0) v0 s (fs0 ++ addh)); [|discriminate]. cbn [negb] in H.
   apply hap_reqline_refines in Erl.
   destruct (hap_fields_back false _ x1 ix0 [] s fs0 x2 Eh) as (fsH & out & HX & Hi & _).
-  inversion HR as [x0 mq t maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh Hb0 Hcl]; subst.
+  inversion HR as [x0 mq t maj minor fsq x1q body trq x' forced close Hhead Hmaj Ht Hh _ Hb0 Hcl]; subst.
   destruct (hap_rl_agree q x m0 u0 v0 x1 _ fsq x1q Erl Hhead) as (Erl' & _ & _ & HF).
   injection Erl' as -> -> E3.
   destruct (hap_det q false x1 fsH x2 HX None true fsq x1q HF) as (o & Ho & -> & ->).

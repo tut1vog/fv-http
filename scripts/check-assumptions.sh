@@ -17,6 +17,9 @@ From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache Pingo
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
 From FvHttp Require DowngradeAgree.
 Print Assumptions spec_sound.
+Print Assumptions Spec.te_http10_closes.
+Print Assumptions wait_cl_zz_not_allowed.
+Print Assumptions wait_host_ws_not_allowed.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
 Print Assumptions proxy_must_strip.
@@ -901,12 +904,12 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 881 ]; then
+if [ "$n" -ne 884 ]; then
   echo "$log" >&2
-  echo "error: expected 881 assumption-free theorems, got $n" >&2
+  echo "error: expected 884 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 881 main theorems closed under the global context"
+echo "ok: 884 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then

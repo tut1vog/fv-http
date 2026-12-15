@@ -248,7 +248,7 @@ Proof.
     exists CClose. eapply Rs_intro; [exact HH|reflexivity| |].
     + eapply RB_framed with (forced := false); auto.
       * right. rewrite Hcl. discriminate.
-      * eapply B_length; auto; rewrite Hcl, (cl_elems_single w Hw).
+      * eapply B_length; auto; rewrite Hcl; rewrite ?(cl_elems_single w Hw), ?(cl_pieces_single w Hw).
         -- discriminate.
         -- constructor; [exact Hw|constructor].
         -- constructor; [exact Hwv|constructor].

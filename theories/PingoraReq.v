@@ -1089,7 +1089,7 @@ Proof.
   intros Hesc Hcon H HR. unfold pg_req in H. rewrite Hcon in H.
   destruct (pg_head 4 (pe_esc env) x) as [[[[[m0 u0] v0] fs0] e0] x1| |] eqn:Eh; try discriminate.
   pose proof (pg_head_cases _ Hesc _ _ _ _ _ _ _ _ Eh) as HRs.
-  inversion HR as [x0 m1 t maj minor fs1 x1' body tr x'' forced close HH _ _ _ HB _]; subst.
+  inversion HR as [x0 m1 t maj minor fs1 x1' body tr x'' forced close HH _ _ _ _ HB _]; subst.
   destruct (head_agree _ _ _ _ _ _ _ _ _ _ _ HRs HH) as (Em & -> & -> & Et). simpl in Em, Et. subst m1.
   destruct (negb (authority_ok m0 u0 fs0)); [discriminate|].
   unfold ReqBody in HB. simpl.
@@ -1279,7 +1279,7 @@ Proof.
       [|vm_compute in E; discriminate|vm_compute in E; discriminate].
     destruct (pg_default_agree _ _ _ _ _ _ _ _ _ _ _ _ _ E HR) as (_ & Ef & _).
     vm_compute in E. injection E as _ _ _ <- _ _ _ _.
-    inversion HR as [x0 m1 t maj minor fs1 x1 body tr x' forced close _ _ _ _ _ Hc]; subst.
+    inversion HR as [x0 m1 t maj minor fs1 x1 body tr x' forced close _ _ _ _ _ _ Hc]; subst.
     simpl in Ef. subst fs1. destruct (Hc eq_refl) as (_ & Hp). vm_compute in Hp. discriminate Hp.
 Qed.
 

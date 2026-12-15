@@ -162,6 +162,7 @@ Section Prefix.
       destruct (negb (maj =? 1)); [reflexivity|].
       destruct (negb (target_ok p mt tt)); [reflexivity|].
       destruct (negb (host_ok minor fs)); [reflexivity|].
+      destruct (negb (conn_noctl fs)); [reflexivity|].
       rewrite extend_map. f_equal. apply req_body_exec_prefix; auto. eapply settled_map; eauto.
     - rewrite (head_loop_prefix _ _ _ y Hle) by (rewrite H; exact I). rewrite H. reflexivity.
   Qed.

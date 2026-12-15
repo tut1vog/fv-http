@@ -75,6 +75,7 @@ Inductive XReq (d : BodyDev) (p : Profile) : bytes -> request -> bytes -> bool -
     maj = 1 ->
     target_ok p m t = true ->
     host_ok minor fs = true ->
+    conn_noctl fs = true ->
     XReqBody d p m t minor fs x1 body tr x' forced ->
     (close = false -> forced = false /\ persistent minor fs = true) ->
     XReq d p x (mkRequest m t (maj, minor) fs body tr) x' close.
@@ -114,7 +115,7 @@ Proof.
   apply spec_accept in E.
   destruct (skips d (req_method rq) (req_target rq) (req_fields rq)) eqn:Es; intros H;
     injection H as <- <- <- <-.
-  - inversion E as [x0 m0 t0 maj minor fs x1 body tr x' forced close Hh Hmaj Ht Hho Hb Hcl]; subst.
+  - inversion E as [x0 m0 t0 maj minor fs x1 body tr x' forced close Hh Hmaj Ht Hho Hco Hb Hcl]; subst.
     cbn [req_method req_target req_fields req_body] in *.
     unfold skips in Es. rewrite !andb_true_iff in Es. destruct Es as [[Hsk Hte] Hcn].
     apply negb_true_iff in Hcn. unfold ReqBody in Hb. rewrite Hcn in Hb.
@@ -125,7 +126,7 @@ Proof.
       - auto. }
     destruct Hx1 as [-> ->].
     exists (mkRequest m0 t0 (1, minor) fs [] []), c. split; [|auto].
-    apply (XR_intro d q x m0 t0 1 minor fs (body ++ rest) [] [] (body ++ rest) forced c Hh eq_refl Ht Hho).
+    apply (XR_intro d q x m0 t0 1 minor fs (body ++ rest) [] [] (body ++ rest) forced c Hh eq_refl Ht Hho Hco).
     + unfold XReqBody, skips. rewrite Hte, Hcn. cbn [andb negb].
       rewrite Hsk. cbn [andb negb].
       split; [reflexivity|split; [reflexivity|split; [reflexivity|exact (Body_framing _ _ _ _ _ _ _ _ Hb)]]].

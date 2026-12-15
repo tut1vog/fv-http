@@ -28,9 +28,9 @@
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
 | 13 | 缓存：实现侧只有存储判定；缓存键与源站读法的一致；缓存与 desync 的组合 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
 | 14 | schema 词汇缺口（各 profile 文档的 G 表汇总） | P2 | 各实现的偏差只能写在文字里 |
-| 15 | RFC 层 H1 规约的遗留缺陷（V6、V10–V13 等） | P2 | `Allowed` 的等待与拒绝分支 |
+| 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 已处理；V6 只收紧到头部，拒绝分支、V8 残留未处理） | P2 | `Allowed` 的等待与拒绝分支 |
 | 16 | 范围外条目里与攻击沾边的部分；H2/H3 的永久近似 | P2 | 需求表 |
-| 17 | 文档与代码不同步的地方 | P2 | 阅读者会被误导 |
+| 17 | ~~文档与代码不同步的地方~~（已同步） | P2 | 阅读者会被误导 |
 
 ---
 
@@ -231,14 +231,14 @@
 
 ### 15. RFC 层 HTTP/1.1 规约的遗留缺陷
 
-`docs/validation.md` 的缺陷表里，下面几条在 #53 时标为未处理，之后的提交里没有修复记录，当前代码与当时一致：
+`docs/validation.md` 的缺陷表里，下面几条在 #53 时标为未处理。V6、V10–V13 已在后续提交里处理（状态见 `docs/validation.md` 修复状态表），这里只留下还没做完的部分：
 
-- **V6 / 已知近似第 7 条：等待分支没有活性。** `Spec.Allowed` 的 `ONeedMore` 分支只要求「现在 strict 不接受」（`theories/Spec.v:643`），对已经确定无效的输入（如 `Content-Length: zz`）也允许无限等待。收紧要先让可执行层能提前拒绝，再证一个补全定理。这一条和第 3 条（时间）相邻：pause-based 类攻击依赖的「等」在 RFC 层本身就没有约束。
+- ~~**V10**：`Content-Length: 5,` 的空元素一律无效~~：已修，`Spec.cl_elems` 忽略空元素，`5,` 是列表形式，由 `cl_duplicates` 决定。
+- ~~**V11**：`ctl_fields` 对 Connection 也生效~~：已修，`Spec.conn_noctl` 是 `Req` 的前提，Connection 的值里不保留 CTL。
+- ~~**V12**：HTTP/1.0 带 TE 的读法有争议~~：已定，两种读法都必须关闭连接，`Spec.te_http10_closes` 证明任何 profile 接受时都关闭，所以读法差别不影响走私。
+- ~~**V13**：`CONNECT :80` 的空 host 被接受~~：已修，`Spec.target_ok` 要求 CONNECT 的 host 非空。
+- **V6 / 已知近似第 7 条：等待分支的活性只到头部。** `Spec.Allowed` 的 `ONeedMore` 分支现在要求：头部收齐（`HeadEnded`）之后，头部必须被最宽的请求 profile 接受（`HeadValid`），所以 `Content-Length: zz`、`Host : a` 这类已经确定无效的头部不能再等（`Ambiguity.wait_cl_zz_not_allowed`、`wait_host_ws_not_allowed`，可执行层满足它由 `Wait.exec_wait_head` 证明）。还没约束的：头部内行未结束时的等待（收到 `XYZ` 还没换行）、头部之后永远完成不了的内容（chunk 行不是十六进制数）、响应方向的 `RAllowed`。全部收紧要先让可执行层在行内提前拒绝，再证一个补全定理。这一条和第 3 条（时间）相邻：pause-based 类攻击依赖的「等」在 RFC 层只约束到了头部。
 - **已知近似第 8、11 条：拒绝分支。** `Allowed` 允许任意 4xx/5xx（`Must400` 只收紧了三种），完备性只在接受分支成立（`Ambiguity.allowed_reject_not_complete`）；字段名与冒号之间有空白时拒绝是必须的，状态码仍任意。
-- **V10**：`Content-Length: 5,` 的空元素一律无效（`Spec.cl_elems`），两位评审认为 RFC 9110 §5.6.1 要求忽略空元素。有争议。
-- **V11**：`ctl_fields` 对所有字段生效，包括 Connection 等分帧相关字段；RFC 只允许在「安全上下文」保留 CTL。`Connection: close\x01` 在 lenient 下保持连接。
-- **V12**：HTTP/1.0 带 TE 时按 chunked 解码再关闭；「treat the message as if the framing is faulty」也可读成不可依赖该分帧。有争议。
-- **V13**：`CONNECT :80` 的空 host 被接受。
 - **V8 残留**：单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道（`spec_exchange` 已修）。
 - **Garden 对照里 2 处「RFC 允许、规约未建模」**：拒绝带 Content-Length 的 trailer 字段（Node、gunicorn，RFC 9110 §6.5.1）。
 
@@ -258,13 +258,13 @@ HTTP/2、HTTP/3 方面，需求表剩 H2 1 条、H3 6 条「有意近似（永�
 
 ### 17. 文档与代码不同步的地方
 
-读文档时容易被误导的几处，建议顺手改掉：
+下面几处已经同步，保留在这里作记录：
 
-- `README.md` 的结构表漏了不少文件：`NgxConn.v`、`HapConn.v`、`NgxResp.v`、`NgxRespAgree.v`、`HapResp.v`、`NgxFwd.v`、`HapFwd.v`、`FwdSer.v`、`NgxCache.v`、`HapCache.v`、`PushCache.v`、`NgxH2.v`、`NgxH3.v`、`EarlyResponse.v`、`Translate.v`、`Locality.v`、`Downgrade.v`、`Schema.v`、`SenderRules.v`、`RRole.v`、`SpRun.v`，以及全部 `H2*.v`、`H3*.v`、`Hpack*.v`、`Qpack.v`。
-- `docs/h2-h3-design.md` §1 仍写「不做：响应方向、服务器推送、CONNECT 隧道」「HPACK/QPACK 的解码正确性证明」，§11 第 6 步写「QPACK 待做」；这些在 §14、§15 与 `H2Resp.v`、`H2Push.v`、`H3Push.v`、`Hpack.v`、`Qpack.v` 里都已完成。
-- `docs/tomcat-profile.md` G3、G6，`docs/envoy-profile.md` G3、G6，`docs/curl-profile.md` G5 仍写「没有限制层」「没有请求行偏差词汇」；`Schema.v` 已加了词汇（但请求行偏差还没有语义关系，见第 14 条）。
-- `docs/profile-design.md` HAProxy 节的「未建模：`close` 标志……没有定理」已被 `HapConn.hap_req_close`、`hap_keep_rfc` 取代。
-- `docs/validation.md` 修复状态表停在 #53，之后的修复（如 #56 去掉六条有意近似）没有回填到表里。
+- ~~`README.md` 的结构表漏了不少文件~~：已补上全部 `theories/*.v`（包括 H2/H3、HPACK/QPACK、nginx 与 HAProxy 的连接、响应、转发、缓存模型，`Schema.v`、`SenderRules.v`、`RRole.v`、`SpRun.v`），以及新加的 `Wait.v`。
+- ~~`docs/h2-h3-design.md` §1 仍写「不做：响应方向、服务器推送、CONNECT 隧道」「HPACK/QPACK 的解码正确性证明」，§11 第 6 步写「QPACK 待做」~~：§1 已把做完的几项划掉并注明文件，只留扩展 CONNECT、QUIC 与优先级；§11 第 6 步已改为 QPACK 完成。
+- ~~`docs/tomcat-profile.md` G3、G6，`docs/envoy-profile.md` G3、G6，`docs/curl-profile.md` G5 仍写「没有限制层」「没有请求行偏差词汇」~~：已注明 `Schema.v` 补上的词汇和各实现有没有取值；请求行偏差的语义关系仍缺，见第 14 条。
+- ~~`docs/profile-design.md` HAProxy 节的「未建模：`close` 标志……没有定理」~~：已改为指向 `HapConn.hap_keep_rfc`、`hap_req_close`。
+- ~~`docs/validation.md` 修复状态表停在 #53~~：已回填 #55、#56 与第二轮的去向，并写上 V6、V10–V13 的处理。
 
 ---
 
