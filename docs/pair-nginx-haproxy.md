@@ -64,6 +64,8 @@ Theorem pair_hap_ngx lim fuel ws :
 
 **(3) CONNECT 不在范围内。** `qser_ok` 排除 CONNECT：隧道里的字节根本不按请求分帧。Upgrade/101 之后的字节同理（响应侧 `LastHop.rfwd_up_keeps_upgrade` 只管字段，不管之后的字节流）。
 
+Upgrade 一侧现已有定理（`theories/Tunnel.v`）：前端恰在看到 101 时切换，后端就读到转发请求的前缀且隧道字节一致（`tunnel_agree`）；只看请求头就切换的前端会让后端把隧道字节读成请求（`ws_smuggle`）。CONNECT 仍缺一个忠实的 authority-form 写法。
+
 ### 要扩模型的缺口（4 条）
 
 **(4) 内容分帧的偏差词汇 `BodyDev`（CL.0 / 0.CL）。** 本次定理假设后端按它自己的模型读内容，而两个模型都会把 Content-Length 读满。`Kettle.cl0_needs_a_deviation` 已经证了：在 CL.0 载荷上任何 RFC profile 的读法唯一，所以「后端不读内容」只能是偏差，而偏差词汇（`Deviation.v`）只覆盖 chunk 行和字段节。**没有这块，配对定理说不了 CL.0 这一族**——不是说它被证明不可能，而是说模型里构造不出来，因为那个读法无处挂载。优先级最高。
