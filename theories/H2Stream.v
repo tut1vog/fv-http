@@ -32,7 +32,12 @@
     stops forwarding content once it reaches the content-length it
     announced keeps the extra bytes off the wire, and the back end takes
     one request.  RFC 9113 does not ask for this cap anywhere; it is the
-    concrete advice this analysis produces. *)
+    concrete advice this analysis produces.
+
+    The witness is outside [Downgrade.TransAgree]'s shape: that query
+    serializes only messages the front end accepted, so it is the
+    [ClAtEnd] question, settled in general by
+    [DowngradeAgree.trans_agree_h2]. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Exec Stream Downgrade
