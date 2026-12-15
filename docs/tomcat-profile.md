@@ -152,7 +152,7 @@ python3 diff/tomcat.py --n 1000 --seed 1               # 约 3 分钟
 
 默认配置下上面的结论成立。下列 Connector 属性会改变 profile：
 
-- `relaxedPathChars`、`relaxedQueryChars`：放开 target 里的 `"<>[\]^`{|}`，把对应的限制变成接受。
+- `relaxedPathChars`、`relaxedQueryChars`：放开 target 里的 `"<>[\]^`{|}`，把对应的限制变成接受。偏差词汇里用 `TargetExtraBytes` 从上方近似，与 nginx 组合的定理见 `NgxTomcat.pair_ngx_tomcat_relaxed`。
 - `rejectSuspiciousURIs`（默认 `false`）、`encodedSolidusHandling`（默认 `reject`）、`allowBackslash`：改变 Catalina 层的 URI 限制。
 - `allowedTrailerHeaders`（默认空）：trailer 字段默认全部丢弃，只影响内容。
 - `maxHttpHeaderSize`、`maxTrailerSize`、`maxExtensionSize`、`maxHeaderCount`、`maxSwallowSize`：实现上限。
