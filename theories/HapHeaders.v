@@ -800,7 +800,8 @@ Proof. unfold vtrim, fvalue. destruct tlr; reflexivity. Qed.
 Lemma xfields_head tlr x fs r : XFields rfc_hdev hap_profile (hpos tlr) x fs r ->
   exists c y, x = c :: y /\ hap_spht c = false.
 Proof.
-  intros H. inversion H as [x0 x' E | x0 x1 n r0 fs0 x' E Hn Hv _]; subst.
+  intros H. inversion H as [x0 x' E | x0 x1 n r0 fs0 x' E Hn Hv _ | x0 x1 x2 n r0 r' fs0 x' Hx _ _ _ _ _]; subst;
+    [| |discriminate Hx].
   - destruct (pline_hap_inv tlr x [] r E (Forall_nil _)) as (e & [-> | ->] & ->); eexists _, _; split; reflexivity.
   - rewrite xline_rfc in E. apply name_iff in Hn. apply value_ok_hap in Hv.
     destruct (pline_hap_inv tlr x _ x1 E (fline_nocrlf n r0 (proj2 Hn) Hv)) as (e & He & ->).
@@ -820,13 +821,13 @@ Theorem hap_fields_fwd tlr x fs0 r : XFields rfc_hdev hap_profile (hpos tlr) x f
   forall s s' out acc f, index_all tlr s fs0 = Some (s', out) -> length x < f ->
   hrun tlr f HFirst s acc x = HDone s' (rev acc ++ out) r.
 Proof.
-  induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH]; intros s s' out acc f Hi Hl.
+  induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH | ? ? ? ? ? ? ? ? Hxd _ _ _ _ _ _]; try discriminate Hxd; intros s s' out acc f Hi Hl.
   - simpl in Hi. injection Hi as <- <-. rewrite app_nil_r.
     destruct (pline_hap_inv tlr x [] x' E (Forall_nil _)) as (e & He & ->). cbn [app] in *. apply eol_end; assumption.
   - rewrite xline_rfc in E. apply name_iff in Hn. apply value_ok_hap in Hv.
     destruct (pline_hap_inv tlr x _ x1 E (fline_nocrlf n r0 (proj2 Hn) Hv)) as (e & He & ->).
     destruct (xfields_head tlr _ _ _ HX) as (c & y & -> & Hc).
-    unfold rfc_hdev, name_kept in Hi. cbn [ignore_bad_names] in Hi. rewrite vtrim_hap in Hi.
+    unfold rfc_hdev, name_kept in Hi. cbn [keep_bad_names ignore_bad_names] in Hi. rewrite vtrim_hap in Hi.
     cbn [app index_all] in Hi.
     destruct (index tlr s (n, trim r0)) as [[s1 o]|] eqn:Ei; [|discriminate].
     destruct (index_all tlr s1 fs) as [[s2 out']|] eqn:Ea; [|discriminate]. injection Hi as <- <-.

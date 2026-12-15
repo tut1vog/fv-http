@@ -20,7 +20,7 @@ Lemma node_det q tlr : forall x fsN r, XFields rfc_hdev node_profile (lpos tlr) 
   forall cur first fs' r', Fields q (lpos tlr) cur first x fs' r' ->
   exists o, flush q (lpos tlr) cur = Some o /\ fs' = o ++ fsN /\ r' = r.
 Proof.
-  induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH]; intros cur first fs' r' HF.
+  induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH | ? ? ? ? ? ? ? ? Hxd _ _ _ _ _ _]; try discriminate Hxd; intros cur first fs' r' HF.
   - pose proof (pline_node_inv tlr x [] x' E) as ->.
     inversion HF as [cur0 first0 x0 x0' o E' Ho | cur0 first0 x0 x1' n' r'' o fs0 x0' E' Hn' Ho _
                     | cur0 first0 x0 x1' n' w r'' o fs0 x0' _ E' Hn' _ _ Ho _
