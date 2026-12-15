@@ -29,3 +29,5 @@ jobs:
           /tmp/venv/bin/python validation/nginx-h2h3/run.py /tmp/nginx/objs/nginx \
             _build/default/validation/nginx-h2h3/ngxh2h3.exe --n 1000 > /tmp/ngx-h2h3.md \
             || { cat /tmp/ngx-h2h3.md; exit 1; }
+      - name: nginx 1.31.10 grpc_pass against NgxGrpc (validation/nginx-grpc)
+        run: /tmp/venv/bin/python validation/nginx-grpc/run.py /tmp/nginx/objs/nginx
