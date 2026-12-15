@@ -133,7 +133,7 @@ h3_rows = {
     36: X_CLOSE,
     37: F,     # either endpoint may cancel -- H3Cancel.either_endpoint_may_cancel
     38: X_CLOSE,
-    39: PERM('中止流的动作由 QUIC 完成；要计入就得给 QUIC 流状态建模，模型只给出错误码的选择'),
+    39: F,     # the directions to abort, as requests to QUIC -- H3Abort.cancel_covers_open, cancel_only_open
     40: F,     # the rejection code -- H3Send.the_recommended_codes_are_permitted
     41: F,     # H3_REQUEST_REJECTED needs no processing -- H3Cancel.processed_request_cannot_be_rejected
     42: F,     # the cancellation code -- H3Send.the_recommended_codes_are_permitted
@@ -233,8 +233,8 @@ h3_rows = {
     150: F,    # DATA belongs to a message -- H3Frame.message_types_only_on_message_streams
     151: F,    # DATA on a control stream -- H3Frame.data_on_control_is_frame_unexpected
     152: F,    # HEADERS on a control stream -- H3Frame.headers_on_control_is_frame_unexpected
-    153: PERM('中止发送资源的动作由 QUIC 完成，属于 QUIC 流状态'),
-    154: PERM('中止推送流的动作由 QUIC 完成，属于 QUIC 流状态'),
+    153: F,    # no more of the resource after CANCEL_PUSH -- H3Abort.cancel_push_final
+    154: F,    # an open push stream is reset -- H3Abort.cancel_push_open, cancel_push_actions
     155: F,    # after the stream ended either action is accepted -- H3Send.cancelling_late_is_just_as_acceptable
     156: F,    # cancelling an unfulfilled promise -- H3Send.a_promised_push_may_be_cancelled
     157: F,    # cancelling late is unobservable -- H3Send.cancelling_late_is_just_as_acceptable

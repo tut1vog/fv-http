@@ -121,6 +121,9 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/DowngradeAgree.v` | 降级的正面定理：`BfClFromData` 下任何 H1 后端恰好读出翻译后的请求（`from_data_reads_one`），H2、H3 连接级的 `trans_agree_h2`、`trans_agree_h3`，候选见证 3 被否定（`witness3_refuted`），响应方向的翻译 `up_translate` |
 | `theories/DowngradeChunked.v` | 降级翻译成 chunked（`BfChunked`）的一般定理：渲染合格时任何 H1 后端恰好读出翻译的请求（`chunked_reads_one`），检查渲染的翻译器对两种分帧都成立（`tagree_clean`），连接级 `trans_agree_h2_chunked`、`trans_agree_h3_chunked`，两种分帧混用（`mixed_stream_clean`） |
 | `theories/DowngradeUnchecked.v` | 不检查渲染的翻译器（`BfClFromData`）：后端不把方法读成 CONNECT 时不会改切边界（`unchecked_boundary`）；后端严格解析请求行或前端按字节类检查伪头部时方法不变（`unchecked_no_resplit`）；两条走私见证：`:method` 含 HTAB 加宽松请求行（RFC 内部，`ex_method_ws_smuggles`），带 `:path` 的 CONNECT（RFC 9113 §8.5 畸形，`ex_connect_path_smuggles`） |
+| `theories/H2Connect.v` | RFC 9113 §8.5 CONNECT 与 RFC 8441 / RFC 9220 扩展 CONNECT：前端请求分类器 `classify`（普通请求、CONNECT、扩展 CONNECT，`:protocol` 需要 SETTINGS_ENABLE_CONNECT_PROTOCOL），带 `:path` 的 CONNECT 被拒绝（`connect_path_rejected`）；CONNECT 降级后任何后端恰好读出 CONNECT、隧道从紧接着的字节开始（`connect_reads_one`）；扩展 CONNECT 降级成 RFC 6455 握手并接到 `Tunnel.tunnel_agree`（`ext_tunnel_agree`），只在后端回 101 时报告隧道（`ext_status_tunnel_iff`、`ext_passthrough_200_smuggles`）；设置值的规则（`ecp_enabled_stays`） |
+| `theories/H2ClosedSignal.v` | RFC 9113 §5.1 closed 状态的第二个 MAY：以「对端已收到关闭」为输入，只会把接受改成连接错误、不改流状态（`recv_sig_only_rejects`） |
+| `theories/H3Abort.v` | RFC 9114 §4.1.1、§7.2.3：取消请求时中止哪些方向、CANCEL_PUSH 时怎样中止推送，作为 HTTP/3 层向 QUIC 发出的请求 |
 | `theories/Schema.v` | profile schema 与语义的连接：限制层（`Limit`、`limit_keeps_agreement`，nginx、HAProxy、Tomcat、Envoy、Node、Pingora、curl 的取值）、请求行偏差词汇（`LeadDev`、`ReqLineDev`）及其见证（`reqline_dev_semantics`）、可观测性标注 |
 | `theories/XReqLine.v` | 请求行偏差的语义：`XLead`、`XReqLine`、`XHead`、`XReq`；不选偏差时等于 `Req`（`xreq_rfc_iff`），每个条目一条见证 |
 | `theories/Main.v` | 主定理 |
