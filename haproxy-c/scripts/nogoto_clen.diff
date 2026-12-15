@@ -1,0 +1,40 @@
+1c1,2
+< /* Prelude for the verbatim extract of http_parse_cont_len_header from
+---
+> /* GOTO-FREE COPY of c/hap_clen.c, made by scripts/mk_nogoto_clen.py.
+>  * Prelude for the verbatim extract of http_parse_cont_len_header from
+193c194
+< 			goto fail;
+---
+> 			return -1;
+208c209
+< 					goto fail;
+---
+> 					return -1;
+218c219
+< 					goto fail;
+---
+> 					return -1;
+223c224
+< 				goto fail; /* multiply overflow */
+---
+> 				return -1; /* multiply overflow */
+226c227
+< 				goto fail; /* addition overflow */
+---
+> 				return -1; /* addition overflow */
+237c238
+< 					goto fail;
+---
+> 					return -1;
+244c245
+< 			goto fail;
+---
+> 			return -1;
+248c249
+< 		*value = word;
+---
+> 		value->ptr = word.ptr; value->len = word.len;
+267,268d267
+<  fail:
+< 	return -1;

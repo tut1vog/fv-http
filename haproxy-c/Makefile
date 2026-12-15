@@ -2,7 +2,7 @@
 # Toolchain: NIXPKGS_ALLOW_UNFREE=1 nix develop --impure   (CompCert is non-free)
 # Build:     make
 CLIGHTGEN ?= clightgen
-CLIGHT := theories/Clight/hap_chunk.v theories/Clight/hap_chunk_nogoto.v
+CLIGHT := theories/Clight/hap_chunk.v theories/Clight/hap_chunk_nogoto.v theories/Clight/hap_clen_nogoto.v
 
 FVHTTP := $(shell grep '^_fvhttp/' _CoqProject)
 

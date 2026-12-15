@@ -18,9 +18,11 @@ _fvhttp/HapHeaders.v
 _fvhttp/HapChunked.v
 theories/Clight/hap_chunk.v
 theories/Clight/hap_chunk_nogoto.v
+theories/Clight/hap_clen_nogoto.v
 theories/Model/Conv.v
 theories/Model/Prefix.v
 theories/Model/ExtFlow.v
+theories/Model/Clen.v
 theories/Verif/Specs.v
 theories/Verif/Classes.v
 theories/Verif/Verif_hex2i.v
@@ -31,3 +33,4 @@ theories/Verif/Verif_ext.v
 theories/Verif/Verif_line.v
 theories/Verif/SameAsOriginal.v
 theories/Verif/Bridge.v
+theories/Verif/Verif_clen.v
