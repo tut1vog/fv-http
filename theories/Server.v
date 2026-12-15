@@ -28,9 +28,6 @@ From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main Response H1Ser RSer.
 Import ListNotations.
 
-Definition s_expect : bytes := [x65; x78; x70; x65; x63; x74].
-Definition s_100_continue : bytes := [x31; x30; x30; x2d; x63; x6f; x6e; x74; x69; x6e; x75; x65].
-
 Definition elems_lower (nm : bytes) (fs : list field) : list bytes :=
   map lower (list_elems (field_values nm fs)).
 

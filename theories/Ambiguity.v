@@ -20,9 +20,10 @@
       accept-versus-reject, never a different split.
     - [allowed_reject_not_complete]: on the reject branch the union is
       *strictly* smaller than [Allowed], with a concrete counterexample.
-      [Allowed] is deliberately loose there (any 4xx/5xx status:
-      approximation 8 of [docs/traceability.md]), so the equality holds on
-      accepts only.  The need-more branch has a liveness requirement on
+      [Allowed] keeps the limit statuses 413, 414, 431 on any input
+      (approximation 8 of [docs/traceability.md]), so the equality holds on
+      accepts only; any other status is tied to its RFC case
+      ([reject_403_not_allowed]).  The need-more branch has a liveness requirement on
       the header section only ([wait_cl_zz_not_allowed]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
@@ -95,20 +96,31 @@ Proof.
     rewrite next_line_strict_lf in E; discriminate.
 Qed.
 
-(** [Allowed] permits any 4xx/5xx status on a rejection; the executable
-    layer only ever answers 400, 501 or 505 (approximation 8).  So 403 is
+(** [Allowed] restricts a rejection to the statuses the RFCs name for it
+    (400; 505 for a major version other than 1; 501 for a coding sequence
+    or method the server does not implement; 411, 301, 417, 408 in their
+    cases; and the limit statuses 413, 414, 431, which are the server's
+    choice whatever the input).  So an arbitrary 4xx such as 403 is not
+    an allowed answer to a malformed request. *)
+Theorem reject_403_not_allowed : ~ Allowed [LF] (OReject 403).
+Proof.
+  cbn [Allowed]. intros H.
+  repeat match goal with
+  | H : _ \/ _ |- _ => destruct H as [H|H]
+  | H : _ /\ _ |- _ => destruct H as [H _]
+  end; try discriminate H.
+Qed.
+
+(** The limit statuses stay allowed on any input, and the executable
+    layer only ever answers 400, 501 or 505 (approximation 8).  So the
+    reject branch is still wider than the union of the profiles: 431 is
     an allowed outcome that no profile produces. *)
 Theorem allowed_reject_not_complete :
-  Allowed [LF] (OReject 403) /\
-  ~ exists p, RfcProfile p /\ spec p [LF] = OReject 403.
+  Allowed [LF] (OReject 431) /\
+  ~ exists p, RfcProfile p /\ spec p [LF] = OReject 431.
 Proof.
   split.
-  - left. split; [lia|split].
-    + intros [y [r [rest [close H]]]].
-      apply (no_strict_after_lf y). exists r, rest, close. exact H.
-    + intros (m & t & minor & fs & x1 & Hh & _).
-      inversion Hh as [? ? ? ? ? _ E|? ? ? ? ? ? E]; subst;
-        rewrite next_line_strict_lf in E; discriminate.
+  - cbn [Allowed]. do 9 right. reflexivity.
   - intros [p [_ E]]. unfold spec in E.
     destruct (exec_fuel p (S (length [LF])) [LF]) as [[r close] rest|s| |] eqn:Ee;
       try discriminate E.
