@@ -112,6 +112,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Locality.v` | 降级反例能用哪些决策点：`TAgree`、`rfc_slice`，`slice_needs_body_framing` |
 | `theories/Downgrade.v` | H2、H3 与翻译层（T）的决策点目录，降级查询的形状（`TransAgree`、`RouteAgree`） |
 | `theories/DowngradeAgree.v` | 降级的正面定理：`BfClFromData` 下任何 H1 后端恰好读出翻译后的请求（`from_data_reads_one`），H2、H3 连接级的 `trans_agree_h2`、`trans_agree_h3`，候选见证 3 被否定（`witness3_refuted`），响应方向的翻译 `up_translate` |
+| `theories/DowngradeChunked.v` | 降级翻译成 chunked（`BfChunked`）的一般定理：渲染合格时任何 H1 后端恰好读出翻译的请求（`chunked_reads_one`），检查渲染的翻译器对两种分帧都成立（`tagree_clean`），连接级 `trans_agree_h2_chunked`、`trans_agree_h3_chunked`，两种分帧混用（`mixed_stream_clean`） |
+| `theories/DowngradeUnchecked.v` | 不检查渲染的翻译器（`BfClFromData`）：后端不把方法读成 CONNECT 时不会改切边界（`unchecked_boundary`）；后端严格解析请求行或前端按字节类检查伪头部时方法不变（`unchecked_no_resplit`）；两条走私见证：`:method` 含 HTAB 加宽松请求行（RFC 内部，`ex_method_ws_smuggles`），带 `:path` 的 CONNECT（RFC 9113 §8.5 畸形，`ex_connect_path_smuggles`） |
 | `theories/Schema.v` | profile schema 与语义的连接：限制层（`Limit`、`limit_keeps_agreement`，nginx、HAProxy、Tomcat、Envoy、Node、Pingora、curl 的取值）、请求行偏差词汇（`LeadDev`、`ReqLineDev`）及其见证（`reqline_dev_semantics`）、可观测性标注 |
 | `theories/XReqLine.v` | 请求行偏差的语义：`XLead`、`XReqLine`、`XHead`、`XReq`；不选偏差时等于 `Req`（`xreq_rfc_iff`），每个条目一条见证 |
 | `theories/Main.v` | 主定理 |

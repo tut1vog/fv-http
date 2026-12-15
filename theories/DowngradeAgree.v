@@ -42,7 +42,8 @@
     with a computed smuggling witness ([H2Trans.ex_cl_verbatim_smuggles]);
     [ClProgressive] is not a [TransAgree] question at all, since what it
     sends is not a function of the messages the front end accepted
-    ([H2Stream.ex_progressive_smuggles]); [BfChunked] is left open. *)
+    ([H2Stream.ex_progressive_smuggles]); [BfChunked] is in [DowngradeChunked],
+    and the translator that does not check [h1_ok] in [DowngradeUnchecked]. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main

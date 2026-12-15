@@ -122,7 +122,17 @@
 - **候选见证 3。** 构造不出来：`witness3_accepted` 说 `PlFieldValue` 的 H2 前端确实接受 `:path = "/a /b"`，但 `witness3_refuted` 证明**任何** H1 profile（含最宽的 `lenient`）都不从 `GET /a /b HTTP/1.1` 读出请求——RFC 9112 §3 的按空白切词仍要求恰好三个词，结果是 400 而不是路由到 `/a`；nginx、HAProxy 的请求行模型也拒绝（`witness3_ngx_rejects`、`witness3_hap_rejects`）。H3 下 `PlSyntax` 是唯一合规取值，前端就拒绝（`witness3_not_h3`）。`RouteAgree` 的正面实例：`route_agree_h2`、`route_agree_h3`（经 `Downgrade.trans_agree_sim_gives_route`）。
 - **响应方向。** `up_translate`：H1 上游响应 → H2/H3 字段列表（去掉连接专用字段、Connection 点名的字段、TE、Content-Length，名字转小写，101 不翻译）。`up_translate_accepted`：客户端按 `H2Resp.accept_resp` 接受，状态码与内容不变；`up_fields_allowed`：连接专用字段检查对翻译结果恒成立。
 
-**仍缺。** `BfChunked`（翻译成 chunked 的那一档）没有一般定理；未检查 `h1_ok` 的翻译器在 `h1_ok` 不成立时只知道会被拒绝的几个算例（缺 `:authority` 时 400，见 `ex_no_authority_rejected`），「不合格的渲染一定被拒绝而不是被切成别的边界」没有一般定理；响应队列错位仍属第 2 条。
+**原先仍缺的两项（已补上）。**
+
+- **`BfChunked`（`theories/DowngradeChunked.v`）。** `chunked_reads_one`：翻译成 chunked 时，只要渲染在严格文法内（`h1_ok_ch`，可计算：方法、目标、字段、trailer 合格，Transfer-Encoding 恰好是 `chunked`，没有 Content-Length，不是 CONNECT），任何后端 profile 都恰好读出这一条请求（方法、目标、版本、内容相同，字段与 trailer 到 SP 串为止相同），停在最后一个 chunk 的 trailer 节之后，后面跟什么字节都一样；连接关闭标志就是字段宣布的那个（HTTP/1.1 上 chunked 不强制关闭）。`tagree_clean`：检查渲染的翻译器在两种 RFC 允许的分帧下都对所有消息 profile、后端 profile、输入成立；`trans_agree_h2_chunked`、`trans_agree_h3_chunked`、`route_agree_*_chunked` 是连接级的版本；`mixed_stream_clean`：同一条后端连接上可以混用两种分帧（小请求缓冲后按长度发、大请求流式按 chunked 发）。
+- **不检查 `h1_ok` 的翻译器（`theories/DowngradeUnchecked.v`，`BfClFromData`）。** 结论是「基本成立，但有一个 RFC 内部的例外」：
+  - `unchecked_boundary`：对任何消息 profile、任何后端 profile、任何被接受的 H2 消息，只要后端接受了请求、且没有把方法读成 CONNECT，它读出的内容就是翻译的内容，停止位置就是渲染的末尾。证明不假设 `h1_ok`：头部按翻译器自己的 CRLF 切行（H2 字段值与伪头部值不能含 CR、LF），没有一行会被读成 obs-fold、空白行或冒号前有空白的行（字段名首字节大于 0x20），没有字段会被读成 Transfer-Encoding（RFC 9113 §8.2.2 禁止），翻译器自己写的 Content-Length 是每个 `Body` 推导都必须一致的元素之一（`fields_det`、`head_det`、`unchecked_req`）。
+  - `unchecked_no_resplit`：后端严格解析请求行（只认单个 SP，默认取值），**或者**前端至少按字节类检查伪头部值（`PlByteClass`、`PlSyntax`）时，后端读出的方法就是前端接受的 `:method`（`rl_strict_method`、`rl_class_method`），所以非 CONNECT 的消息只会被拒绝，或按原边界读出，不会被切成别的边界。
+  - **例外是真的。** `ex_method_ws_smuggles`：前端取 `PlFieldValue`（RFC 内部），接受 `:method = "CONNECT<HTAB>a:80"`、非 http 的 `:scheme`、空 `:path`；后端按空白切请求行（`lenient_request_line`，RFC 9112 §3 的 MAY），读出 `CONNECT a:80 HTTP/1.1`，这条流的 DATA 不再是内容，后端从一条转发的流里读出两条请求（第二条是 `GET /admin`）。两边的取值都在 RFC 内，所以这是未检查翻译器的 **RFC 层降级走私见证**；严格请求行的后端拒绝同样的字节（`ex_method_ws_strict_refuses`），检查渲染的翻译器在写之前就拒绝（`ex_method_ws_not_clean`）。
+  - `ex_connect_path_smuggles`：`:method = CONNECT` 加 `:path = "a:80"`，按 RFC 9113 §8.5 是畸形的（CONNECT 请求不带 `:scheme`、`:path`），但 `H2Msg.accept` 没有建模 §8.5，在 `PlByteClass` 下也放行；此时连严格的后端都把 DATA 读成第二条请求。CONNECT 的建模见第 16 条。
+  - 范围：`BfClFromData`。`BfChunked` 的未检查版本要在任意 trailer 字段上分析 chunk 解析器，没有做；检查过的版本见上。
+
+响应队列错位仍属第 2 条。
 
 ---
 
