@@ -10,6 +10,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | --- | --- |
 | `theories/Bytes.v` | 字节串与辅助函数（行切分、trim、分割） |
 | `theories/Abnf.v` | L0：ABNF 深嵌入 `rule`、语义 `matches`、判定过程 `matchb` 及其可靠性与完备性 |
+| `theories/Viable.v` | 可延展前缀判定 `viable`（`viable_spec`：某个词以它开头当且仅当为真），用于行内死前缀 |
 | `theories/Grammar.v` | RFC 5234 / 9110 / 9112 的 ABNF 规则转写 |
 | `theories/Spec.v` | `Pos`（报文位置）、`Profile`（24 个按位置索引的决策点）、`Req p`（L1–L3 关系）、`Allowed`（RFC 层非确定关系，等待分支在头部收齐后要求头部有效：`HeadEnded`、`HeadValid`）、`te_http10_closes` |
 | `theories/Exec.v` | 可执行层 `spec p`（固定 Profile 的确定性解析器） |
@@ -279,7 +280,7 @@ Theorem pg_default_agree : forall q x m u v fs b r c escd rq r' c',
 
 - `OAccept`：存在某种 RFC 允许的宽松选择，使输入切出这条请求。
 - `OReject`：输入的任何延长都不是严格合法的请求，状态码是 400；头部主版本号不是 1 时可回 505，Transfer-Encoding 列了 chunked 以外的编码序列时可回 501。另外几支：头部有 Transfer-Encoding、没有 Content-Length 时允许 411（RFC 9112 §6.3）；请求行无效时允许 301（§3.2）；host 为空时 400；方法不是 GET/HEAD 时 501；Expect 含 100-continue 以外的成员时 417；还没有完整请求时 408；与输入无关的上限 413/414/431（见已知近似第 8 条）。
-- `ONeedMore`：输入中还没有完整的严格合法请求；头部收齐后头部必须有效；当前未结束的行（请求行、字段名、chunk-size 行）里没有该类行不可能含的字节，chunk 数据之后不是 CR 以外的字节（`HeadDead`、`BodyDead`）。
+- `ONeedMore`：输入中还没有完整的严格合法请求；头部收齐后头部必须有效；当前未结束的行（请求行、到第一个冒号的字段名、chunk-size 行）还有补全能符合该行的文法（`Viable.viable`），chunk 数据之后不是 CR 以外的字节（`HeadDead`、`BodyDead`）。
 
 ## 构建
 
