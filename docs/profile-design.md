@@ -165,7 +165,7 @@ Definition Ambiguous (x : bytes) := exists p q,
 
 两条要点：
 
-- **完备性只在接受分支成立。** 拒绝与等待分支上 `Allowed` 严格更宽，原因不是 RFC 覆盖面不够，而是已知近似第 7 条（`ONeedMore` 没有活性要求）和第 8 条（允许任意 4xx/5xx）。拒绝分支的反例已证；等待分支的反例要运行 `spec`，Rocq 里直接 `vm_compute` 会耗尽内存，所以记在 `docs/differential.md` 作为抽取层证据：对 `GET / HTTP/1.1\nHost: a\n\n`，4096 个 profile 里 1024 个接受、3072 个回 400，没有一个等待。
+- **完备性只在接受分支成立。** 拒绝与等待分支上 `Allowed` 严格更宽，原因不是 RFC 覆盖面不够，而是已知近似第 7 条（`ONeedMore` 的活性要求只到头部：头部收齐后头部必须有效，见 `Wait.v`）和第 8 条（允许任意 4xx/5xx）。拒绝分支的反例已证；等待分支的反例要运行 `spec`，Rocq 里直接 `vm_compute` 会耗尽内存，所以记在 `docs/differential.md` 作为抽取层证据：对 `GET / HTTP/1.1\nHost: a\n\n`，4096 个 profile 里 1024 个接受、3072 个回 400，没有一个等待。
 - **在已形式化的片段里，RFC 没有留下分帧歧义。** `req_unique` 的证明很短：单调性把任意 profile 的接受提升到 `lenient`，`spec_complete` 再把它变成 `spec lenient x` 的值（S1b 之后是「SP 串等价的值」，因为 obs-fold 换成几个 SP 由接收方选），而 `spec` 是函数，所以边界唯一。于是本来计划的「对每个影响边界的决策点给出 `Ambiguous` 见证」在这个片段里**一个也不存在**：12 个决策点上的分歧全部是「一方接受、一方拒绝」，外加 `te_with_cl`、`te_in_http10` 带来的强制关闭。换句话说，这个片段内的走私必须用到 RFC 之外的偏差，不能只用 RFC 允许的选择拼出来。
 - 这条结论的边界也要讲明：它只覆盖当前片段，而且是单个请求的层面。代理与响应方向都还没形式化（request-target 与 Host 值已按 RFC 3986 收紧），H2/H3 的翻译层更没有；`Ambiguous` 很可能在扩大范围之后才出现，尤其是在 T 层。流级别的结论已经证了（`Stream.stream_comparable`），但同样只在当前片段内。
 
@@ -241,7 +241,7 @@ Definition Ambiguous (x : bytes) := exists p q,
 
 **限制（HAProxy 拒绝更多，不是偏差）**：小写方法、HTTP/0.9 及 1.0/1.1 以外的版本、请求行里 SP/HTAB 以外的空白、chunked 以外的 coding、TE 的空元素和重复 chunked、CL 前导零和重复 CL、absolute-form 与 Host 不一致、CONNECT 的 authority 不是 `host:port`、HTTP/1.0 的 GET/HEAD/DELETE 带内容、websocket 缺 key、chunk-size 上限、禁用的 trailer 名、头部数量和缓冲区大小。
 
-**未建模**：`close` 标志只按 Connection 的 close/keep-alive 与版本粗略计算，没有定理；输出字段上的改写（CONNECT 时去掉 Host 的默认端口、没有 `Connection: upgrade` 时删掉 Upgrade）；HTX 转换里的大小检查；流层（src/http_ana.c）的规则。函数模型与 C 代码的一致性同 nginx，留给 VST。
+**已补上**：`close` 标志原先只按 Connection 的 close/keep-alive 与版本粗略计算、没有定理，已由 `theories/HapConn.v` 取代：`hap_keep_rfc` 证明 HAProxy 的保持判定恰好是 RFC 9112 §9.3 的 `persistent`，`hap_req_close` 证明 HAProxy 接受 RFC 也读得出的请求时，关闭恰好发生在 §9.3 不持久或 §6.1 必须关闭的时候（`hap_conn_two_lines` 是两行 Connection 的见证）。**未建模**：输出字段上的改写（CONNECT 时去掉 Host 的默认端口、没有 `Connection: upgrade` 时删掉 Upgrade）；HTX 转换里的大小检查；流层（src/http_ana.c）的规则。函数模型与 C 代码的一致性同 nginx，留给 VST。
 
 ## HAProxy 读后端响应（反向代理）
 

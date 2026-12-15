@@ -127,6 +127,23 @@ Proof.
   unfold not_sp_htab in Hb'. rewrite Hb in Hb'. discriminate.
 Qed.
 
+Lemma forallb_sq (P : byte -> bool) u : P SP = true -> forallb P (sq u) = forallb P u.
+Proof.
+  intros H. apply eq_true_iff_eq. rewrite !forallb_forall, <- !Forall_forall.
+  symmetry. apply (Forall_sq (fun b => P b = true)). exact H.
+Qed.
+
+(** [conn_noctl] reads the Connection values octet by octet, and SP passes. *)
+Lemma conn_noctl_sim fs fs' : fs_sim fs fs' -> conn_noctl fs' = conn_noctl fs.
+Proof.
+  intros H. unfold conn_noctl. pose proof (field_values_sim s_connection _ _ H) as V. revert V.
+  generalize (field_values s_connection fs') as l'. generalize (field_values s_connection fs) as l.
+  induction l as [|u l IH]; intros [|u' l'] V; try discriminate; [reflexivity|].
+  simpl in V. injection V as V1 V2. simpl.
+  rewrite <- (forallb_sq no_ctl u') by reflexivity. rewrite <- V1, forallb_sq by reflexivity.
+  rewrite (IH _ V2). reflexivity.
+Qed.
+
 Section Complete.
   Variable p : Profile.
 
@@ -373,6 +390,9 @@ Section Complete.
         { rewrite <- (cl_elems_sq (field_values s_content_length fs)),
                   <- (cl_elems_sq (field_values s_content_length fs')), Vcl. reflexivity. }
         exact (map_sq_nosp _ _ Mcl Hns). }
+      assert (Lp : length (cl_pieces (field_values s_content_length fs')) =
+                   length (cl_pieces (field_values s_content_length fs))).
+      { apply map_sq_length. rewrite <- !cl_pieces_sq, Vcl. reflexivity. }
       destruct (field_values s_content_length fs') as [|e cl] eqn:Ecl0.
       { exfalso. apply Hne. rewrite <- Ecl. reflexivity. }
       rewrite Ecl. clear Ecl0 Ecl.
@@ -388,8 +408,8 @@ Section Complete.
       assert (Fb : forallb (fun e1 => decimal_value e1 =? length body) (cl_elems (e0 :: cl0)) = true).
       { apply forallb_forall. intros u Hu. apply Nat.eqb_eq. eapply Forall_forall in Heq; eauto. }
       rewrite Fb. simpl negb. cbv iota.
-      assert (D : (1 <? length (cl_elems (e0 :: cl0))) && negb (cl_duplicates p) = false).
-      { destruct (1 <? _) eqn:L; [|reflexivity]. apply Nat.ltb_lt in L. rewrite Hdup; auto. }
+      assert (D : (1 <? length (cl_pieces (e :: cl))) && negb (cl_duplicates p) = false).
+      { destruct (1 <? _) eqn:L; [|reflexivity]. apply Nat.ltb_lt in L. rewrite Lp in L. rewrite Hdup; auto. }
       rewrite D. rewrite length_app.
       assert (L : (length body + length x' <? length body) = false) by (apply Nat.ltb_ge; lia).
       rewrite L. rewrite firstn_app, firstn_all, Nat.sub_diag, skipn_app, skipn_all, Nat.sub_diag.
@@ -458,6 +478,9 @@ Section Complete.
         { rewrite <- (cl_elems_sq (field_values s_content_length fs)),
                   <- (cl_elems_sq (field_values s_content_length fs')), Vcl. reflexivity. }
         exact (map_sq_nosp _ _ Mcl Hns). }
+      assert (Lp : length (cl_pieces (field_values s_content_length fs')) =
+                   length (cl_pieces (field_values s_content_length fs))).
+      { apply map_sq_length. rewrite <- !cl_pieces_sq, Vcl. reflexivity. }
       destruct (field_values s_content_length fs') as [|e cl] eqn:Ecl0.
       { exfalso. apply Hne. rewrite <- Ecl. reflexivity. }
       rewrite Ecl. clear Ecl0 Ecl.
@@ -473,8 +496,8 @@ Section Complete.
       assert (Fb : forallb (fun e1 => decimal_value e1 =? n) (cl_elems (e0 :: cl0)) = true).
       { apply forallb_forall. intros u Hu. apply Nat.eqb_eq. eapply Forall_forall in Heq; eauto. }
       rewrite Fb. simpl negb. cbv iota.
-      assert (D : (1 <? length (cl_elems (e0 :: cl0))) && negb (cl_duplicates p) = false).
-      { destruct (1 <? _) eqn:L; [|reflexivity]. apply Nat.ltb_lt in L. rewrite Hdup; auto. }
+      assert (D : (1 <? length (cl_pieces (e :: cl))) && negb (cl_duplicates p) = false).
+      { destruct (1 <? _) eqn:L; [|reflexivity]. apply Nat.ltb_lt in L. rewrite Lp in L. rewrite Hdup; auto. }
       rewrite D. reflexivity.
     - rewrite (proj1 Nte Hte), (proj1 Ncl Hcl). reflexivity.
   Qed.
@@ -483,13 +506,14 @@ Section Complete.
     Req p x r x' close -> forall n, length x < n ->
     exists r' close', exec_fuel p n x = Ok (r', close') x' /\ req_sim r r'.
   Proof.
-    intros H n Hlt. inversion H as [x0 m t maj minor fs x1 body tr x0' forced c Hh Hmaj Htg Hho Hb Hc]; subst.
+    intros H n Hlt. inversion H as [x0 m t maj minor fs x1 body tr x0' forced c Hh Hmaj Htg Hho Hco Hb Hc]; subst.
     unfold exec_fuel. destruct (head_loop_complete _ _ _ _ Hh n Hlt) as (fs' & Eh & Hs). rewrite Eh. simpl.
     rewrite Htg. simpl.
     assert (Hho' : host_ok minor fs' = true).
     { unfold host_ok in *. pose proof (field_values_sim s_host _ _ Hs) as V.
       rewrite <- (map_sq_length _ _ V), <- (map_sq_forallb _ _ _ (Cl_spfree _ nsp_host_value) V). exact Hho. }
     rewrite Hho'. simpl.
+    rewrite (conn_noctl_sim _ _ Hs), Hco. simpl.
     pose proof (Head_length _ _ _ _ _ Hh).
     unfold req_body_exec. unfold ReqBody in Hb. destruct (bytes_eqb m s_CONNECT).
     - destruct Hb as (-> & -> & -> & Hf). rewrite (framing_exec_complete _ _ _ _ _ Hf Hs). simpl.
