@@ -586,8 +586,13 @@ Ltac fin_exit :=
   try (lazymatch goal with |- nb _ = nb _ /\ _ => split; [nb_rplc_tac; reflexivity|] end);
   exists le, mm; split;
   [ first [ reflexivity
-          | hs_simpl; unfold atl; do 2 eexists; split;
-            [vm_compute; reflexivity | right; eexists; split; [|reflexivity]; cbn [call_cont]; assumption] ]
+          | hs_simpl; unfold atl;
+            lazymatch goal with |- exists _ _, find_label ?L _ ?kc = _ /\ _ =>
+              let r := find_label_syn L kc in
+              lazymatch r with Some (?s1, ?k1) =>
+                exists s1, k1; split;
+                [vm_compute; reflexivity | right; eexists; split; [|reflexivity]; cbn [call_cont];
+                  first [assumption | apply call_cont_is; assumption]] end end ]
     | ];
   let bf := lazymatch R with context [mb _ (?bfun _sl) _ _] => bfun end in
   let cn := get_cells R constr:(bf _n) in let cv := get_cells R constr:(bf _v) in
