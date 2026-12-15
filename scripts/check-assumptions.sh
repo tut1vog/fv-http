@@ -1054,7 +1054,7 @@ echo "ok: $n forwarding/connection theorems closed under the global context"
 # (docs/modeling-gaps.md, items 9 and 10; docs/forwarding-models.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckImpl.v" <<'V'
-From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri CurlRespFull.
+From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri CurlRespFull LlhttpResp.
 Print Assumptions PingoraFwd.hexU_hx_ok.
 Print Assumptions PingoraFwd.pg_fwd_is_qser.
 Print Assumptions PingoraFwd.pair_pg_ngx.
@@ -1110,6 +1110,25 @@ Print Assumptions CurlRespFull.curl_go_interim.
 Print Assumptions CurlRespFull.curl_exchange_agree.
 Print Assumptions CurlRespFull.te_chunked_last_c13.
 Print Assumptions CurlRespFull.te_chunked_last_examples.
+Print Assumptions LlhttpResp.ll_status_back.
+Print Assumptions LlhttpResp.node_rhead.
+Print Assumptions LlhttpResp.te_elem.
+Print Assumptions LlhttpResp.te_list_scan.
+Print Assumptions LlhttpResp.te_list_elems.
+Print Assumptions LlhttpResp.lindex_all_resp.
+Print Assumptions LlhttpResp.te_decide.
+Print Assumptions LlhttpResp.node_resp_agree.
+Print Assumptions LlhttpResp.ll_resp_end.
+Print Assumptions LlhttpResp.node_exchange_agree.
+Print Assumptions LlhttpResp.llr_smoke_cl.
+Print Assumptions LlhttpResp.llr_smoke_chunked.
+Print Assumptions LlhttpResp.llr_smoke_exchange.
+Print Assumptions LlhttpResp.node_dev_te_param.
+Print Assumptions LlhttpResp.node_dev_te_trailing_comma.
+Print Assumptions LlhttpResp.node_dev_connect_407.
+Print Assumptions LlhttpResp.node_dev_unexpected_101.
+Print Assumptions LlhttpResp.node_dev_rtsp.
+Print Assumptions LlhttpResp.node_dev_interim_close.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckImpl.v" 2>&1)
 rm -rf "$tmp"

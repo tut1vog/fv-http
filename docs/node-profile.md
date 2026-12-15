@@ -135,6 +135,39 @@ D1、D7 在 nginx、Tomcat 上也有同名偏差；D13–D15 与 nginx 的连接
 | `requireHostHeader: false` | 不检查 Host |
 | `shouldUpgradeCallback` / `upgrade` 监听器 | 决定 D16、D18 里升级后的字节是给监听器还是丢掉 |
 
-## 客户端方向
+## 客户端方向（`theories/LlhttpResp.v`）
 
-没有做。Node.js 的 `http.request` 用同一个 llhttp 以 `HTTP_RESPONSE` 类型解析响应，状态行与字段节的状态图大部分共用；后续可以照 `docs/curl-profile.md` 的 `RProfile` 写，字段节部分可以直接复用 `ll_headers_refines`。
+Node.js 的 `http.request` 用同一个 llhttp 以 `HTTP_RESPONSE` 类型读响应。模型复用 `Llhttp.v` 的字段节状态机、逐字段标志和 chunked 解码器：`lx` 多了一个 `lx_resp` 位，http.ts 在这些状态里读解析器类型的两处（`forbidAfterChunkedInRequest`，T:733 与 T:760）按它分支。请求方向的定理不受影响。新增的部分：
+
+- 状态行 `ll_status`（T:276–292、T:336–432）：跳过开头的 CR/LF；协议是 `HTTP`、`RTSP` 或 `ICE`；版本经 `checkVersion`（0.9、1.0、1.1、2.0）；版本后恰好一个 SP；三位数字；然后是 SP 加任意字节直到 CR，或者直接 CR；CR 后必须是 LF。
+- 头部之后的分帧 `ll_resp`：`llhttp__before_headers_complete`（N:11）、Node 回调的返回值（`parserOnIncomingClient`，client.js:908–1011：升级或 CONNECT 返回 2，1xx、HEAD、304 返回 1）、`llhttp__after_headers_complete`（N:36）和 `llhttp_message_needs_eof`。
+- 交换 `ll_resps`：101 以外的 1xx 完成后解析器重启，读下一条响应。
+
+**定理。**
+
+- `node_resp_agree`：llhttp 接受一条响应、任何 RFC response profile 也接受同一段字节时，两边读出的版本、状态码、原因短语（去掉首尾空白）、字段节、内容和 trailer 都相同，并停在同一个字节。前提是：请求不是 CONNECT，或者状态码是 2xx；每个 Transfer-Encoding 值都是 `TePlain`，也就是只含 token、逗号两侧可有空白的列表，没有参数，也没有空元素。
+- `node_exchange_agree`：把上面推广到 `Exchange`，即若干 1xx 中间响应加最终响应。额外前提：请求不是 CONNECT；请求带了 Upgrade，或者没有一条响应是 101。
+- 证明的几步：
+  - `node_rhead`：状态行加字段节，经 `ll_status_back` 与 `node_det`。
+  - `te_elem`、`te_list_scan`：llhttp 在 `TePlain` 值上的扫描恰好在最后一个 token 是 chunked（不分大小写）时结束于 `te_chunked_last`。
+  - `te_list_elems`：RFC 的列表元素就是这些 token。
+  - `lindex_all_resp`、`te_decide`：多行时 llhttp 只看最后一行，RFC 看拼接后的最后一个元素，两者相同。
+  - `ll_resp_end`：llhttp 只在 CONNECT 的响应和 101 之后转去别的协议。
+
+**前提的必要性**（都有见证，并在 Node.js 26.15.0 上复现，见 `validation/node/client-results.md`）：
+
+| 见证 | 字节 | llhttp | RFC 读法 |
+| --- | --- | --- | --- |
+| `node_dev_te_param` | `Transfer-Encoding: chunked;q=1` | `;` 让扫描进入 token 状态，内容读到连接关闭 | 选了 `chunked_params` 的 profile 按 chunked 读 |
+| `node_dev_te_trailing_comma` | `Transfer-Encoding: chunked,` | 响应里逗号把扫描送回 `te_chunked`，最后停在 token 状态，读到连接关闭 | 列表忽略空元素，按 chunked 读 |
+| `node_dev_connect_407` | 对 CONNECT 回 `407` 带 `Content-Length: 2` | 回调对 CONNECT 一律返回 2，头部后就停，内容作为隧道 head 交给 `connect` 事件 | 只有 2xx 是隧道，读 2 字节内容 |
+| `node_dev_unexpected_101` | 未带 Upgrade 的请求收到 101，再收到 200 | 任何 101 都结束 HTTP（N:45），Node 把 101 当作最终响应交给应用 | 意外的 1xx，忽略后读 200 |
+
+另外两条是「接受对拒绝」：
+
+- `node_dev_rtsp`：`RTSP/1.0 200 OK` 被接受，没有 RFC profile 接受。
+- `node_dev_interim_close`：带 `Connection: close` 的 100 之后，llhttp 进入 `closed`，最终响应报 `HPE_CLOSED_CONNECTION`；RFC 读法接受这次交换。
+
+`node_rprofile = mkRProfile node_profile false` 记下最接近的取值：字段节与分帧的决策点和请求方向相同，状态行按严格形式读。上面这些见证就是它与 llhttp 之间的差别。
+
+`te_ows`（`gzip , chunked`）不是偏差：llhttp 的 token 状态接受 SP，两边都按 chunked 读，实测相同。

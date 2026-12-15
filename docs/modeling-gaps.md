@@ -171,7 +171,7 @@
 | curl（发请求） | 只用 `spec strict` 检查 | HTTP/1.0 与 chunked 上传的发送器（见第 5 条） | `docs/curl-profile.md` G8 |
 | Pingora 0.9.1（读上游响应） | `PingoraResp.v` 有六条偏差见证 | 一致定理；模型不含响应专用的「名字后允许空白」「允许 obs-fold」两个 httparse 开关；限制没有逐条列出 | `docs/pingora-profile.md`「已知局限」 |
 | HAProxy 3.5.0 trusted 加固集合 | `HapReqLine.hap_profile_trusted` 是一个 `Profile`，读源码 + `diff/hap_hardening.py` 核对 | 没有函数模型的精化证明；配对定理只针对 untrusted（`hap_req`）。默认 `auto` 对私网来源选 trusted | `docs/profile-design.md` HAProxy 节 |
-| Node.js 26.15.0（客户端方向） | 没有做 | `http.request` 读响应的 `RProfile`，字段节可复用 `ll_headers_refines` | `docs/node-profile.md`「客户端方向」 |
+| Node.js 26.15.0（客户端方向） | 已补上（`theories/LlhttpResp.v`）：响应模型、`node_rprofile`、`node_resp_agree` 与含 1xx 的 `node_exchange_agree`，前提的必要性各有见证并已实测 | 无 | `docs/node-profile.md`「客户端方向」 |
 | Node.js 配置 | 模型只覆盖默认配置 | `insecureHTTPParser`、`httpValidation: 'relaxed'` 的 lenient 分支没有模型 | `docs/node-profile.md`「配置」；`theories/Llhttp.v:17` |
 
 ### 11. HTTP/2、HTTP/3 的实现覆盖

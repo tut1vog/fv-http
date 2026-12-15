@@ -1,5 +1,7 @@
 (** * llhttp 9.5.0 (the parser of Node.js 26.15.0): a byte-level model of
-      the request direction.
+      the request direction.  The response direction (the HTTP client of
+      Node.js) reuses the field machine and the chunked decoder below with
+      [lx_resp] set; its status line and framing are in [LlhttpResp.v].
 
     llhttp is not written in C: it is a graph of states written in
     TypeScript with llparse ([src/llhttp/http.ts], [src/llhttp/url.ts]) and
@@ -255,19 +257,20 @@ Record lx := mkLx {
   lx_kal : bool;         (* F_CONNECTION_KEEP_ALIVE *)
   lx_clo : bool;         (* F_CONNECTION_CLOSE *)
   lx_cupg : bool;        (* F_CONNECTION_UPGRADE *)
-  lx_upg : bool          (* F_UPGRADE *)
+  lx_upg : bool;         (* F_UPGRADE *)
+  lx_resp : bool         (* [type] is HTTP_RESPONSE (fixed per parser) *)
 }.
 
-Definition lx0 : lx := mkLx None false false false false false false.
+Definition lx0 : lx := mkLx None false false false false false false false.
 
 Definition set_cl (s : lx) (n : N) : lx :=
-  mkLx (Some n) (lx_te s) (lx_chunked s) (lx_kal s) (lx_clo s) (lx_cupg s) (lx_upg s).
+  mkLx (Some n) (lx_te s) (lx_chunked s) (lx_kal s) (lx_clo s) (lx_cupg s) (lx_upg s) (lx_resp s).
 Definition set_te (s : lx) (ch : bool) : lx :=
-  mkLx (lx_cl s) true ch (lx_kal s) (lx_clo s) (lx_cupg s) (lx_upg s).
+  mkLx (lx_cl s) true ch (lx_kal s) (lx_clo s) (lx_cupg s) (lx_upg s) (lx_resp s).
 Definition set_conn (s : lx) (k c u : bool) : lx :=
-  mkLx (lx_cl s) (lx_te s) (lx_chunked s) (lx_kal s || k) (lx_clo s || c) (lx_cupg s || u) (lx_upg s).
+  mkLx (lx_cl s) (lx_te s) (lx_chunked s) (lx_kal s || k) (lx_clo s || c) (lx_cupg s || u) (lx_upg s) (lx_resp s).
 Definition set_upg (s : lx) : lx :=
-  mkLx (lx_cl s) (lx_te s) (lx_chunked s) (lx_kal s) (lx_clo s) (lx_cupg s) true.
+  mkLx (lx_cl s) (lx_te s) (lx_chunked s) (lx_kal s) (lx_clo s) (lx_cupg s) true (lx_resp s).
 
 (** *** Content-Length (T:783-799): digits with an unsigned 64-bit
     [mulAdd] (llhttp.c [c_mul_add_content_length_1]), nothing else. *)
@@ -286,42 +289,44 @@ Fixpoint cl_scan (acc : N) (u : bytes) : option N :=
 
 (** *** Transfer-Encoding (T:747-770).  [Some ch]: the value ended in
     state [header_value_te_chunked_last] ([ch = true]) or elsewhere;
-    [None]: "chunked" followed by a comma, an error in a request (T:760). *)
+    [None]: "chunked" followed by a comma, an error in a request (T:760,
+    [forbidAfterChunkedInRequest]).  In a response ([resp]) the comma is
+    only peeked and the scan goes on at [header_value_te_chunked]. *)
 Definition s_chunked_l : bytes := s2b "chunked".
 
 Inductive tst := TChunk | TLast | TToken | TOws.
 
-Fixpoint te_run (fuel : nat) (st : tst) (u : bytes) : option bool :=
+Fixpoint te_run (resp : bool) (fuel : nat) (st : tst) (u : bytes) : option bool :=
   match fuel with
   | 0 => Some false
   | S f =>
       match st with
       | TChunk =>
-          if bytes_eqb (lower (firstn 7 u)) s_chunked_l then te_run f TLast (skipn 7 u)
-          else te_run f TToken u
+          if bytes_eqb (lower (firstn 7 u)) s_chunked_l then te_run resp f TLast (skipn 7 u)
+          else te_run resp f TToken u
       | TLast =>
           match u with
           | [] => Some true
-          | c :: u' => if hap_spht c then te_run f TLast u'
-                       else if byte_eqb c COMMA then None
-                       else te_run f TToken (c :: u')
+          | c :: u' => if hap_spht c then te_run resp f TLast u'
+                       else if byte_eqb c COMMA then (if resp then te_run resp f TChunk (c :: u') else None)
+                       else te_run resp f TToken (c :: u')
           end
       | TToken =>
           match u with
           | [] => Some false
-          | c :: u' => if byte_eqb c COMMA then te_run f TOws u'
-                       else if conn_char c then te_run f TToken u'
+          | c :: u' => if byte_eqb c COMMA then te_run resp f TOws u'
+                       else if conn_char c then te_run resp f TToken u'
                        else Some false
           end
       | TOws =>
           match u with
-          | [] => te_run f TChunk []
-          | c :: u' => if hap_spht c then te_run f TOws u' else te_run f TChunk (c :: u')
+          | [] => te_run resp f TChunk []
+          | c :: u' => if hap_spht c then te_run resp f TOws u' else te_run resp f TChunk (c :: u')
           end
       end
   end.
 
-Definition te_scan (u : bytes) : option bool := te_run (3 * length u + 4) TChunk u.
+Definition te_scan (resp : bool) (u : bytes) : option bool := te_run resp (3 * length u + 4) TChunk u.
 
 (** *** Connection and Proxy-Connection (T:805-850).  The flags set by
     one value: keep-alive, close, upgrade. *)
@@ -407,8 +412,8 @@ Definition lindex (s : lx) (f : field) : option lx :=
   else if bytes_eqb ln s_transfer_encoding_l then
     if match lx_cl s with Some _ => true | None => false end then None   (* T:608 *)
     else if is_nil v then None                         (* T:696 *)
-    else if lx_chunked s then None                     (* T:733 forbidAfterChunkedInRequest *)
-    else option_map (set_te s) (te_scan v)
+    else if lx_chunked s && negb (lx_resp s) then None (* T:733 forbidAfterChunkedInRequest *)
+    else option_map (set_te s) (te_scan (lx_resp s) v)
   else if bytes_eqb ln s_connection_l || bytes_eqb ln s_proxy_connection_l then
     match conn_scan v with (k, c, u) => Some (set_conn s k c u) end
   else if bytes_eqb ln s_upgrade_h then
