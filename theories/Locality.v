@@ -127,6 +127,15 @@ Definition agrees1 (p : mprofile) (t : tprofile) (b : Profile)
 Definition TAgree (p : mprofile) (t : tprofile) (b : Profile) : Prop :=
   forall fs data tr, agrees1 p t b fs data tr = true.
 
+(** Note that [agrees1] counts a back end that answers 400 as a
+    disagreement, so [TAgree] fails at every value of the slice on a
+    request without [:authority] (no Host after translation,
+    [DowngradeAgree.ex_no_authority_rejected]).  The positive results are
+    therefore stated for clean translations
+    ([DowngradeAgree.tagree_on_clean]) and for the translator that checks
+    cleanliness itself ([DowngradeAgree.tagree_chk_from_data], which
+    holds for every message and back-end profile). *)
+
 (** ** The message points drop out of the search
 
     Strictness only removes inputs from the front end's domain, so
