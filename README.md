@@ -91,6 +91,10 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Kettle.v` | James Kettle 的 desync 工作在本规范里的见证：CL.0/0.CL 载荷上 RFC 侧读法唯一（`cl0_needs_a_deviation`、`zero_cl_second_request`），被当作内容的字节本身是一条请求，nginx 的读法相同；映射与缺口见 `docs/kettle-mapping.md` |
 | `theories/ReqFwd.v` | 请求方向的通用发送器 `qser`（Content-Length 或 chunked 分帧）、往返定理 `qser_roundtrip`，后端侧的 `faithful`（后端要么拒绝、要么恰好读出那一条请求并停在边界）与连接级的 `be_stream_prefix` |
 | `theories/Pair.v` | nginx `ngx_http_proxy_create_request` 与 HAProxy `h1_make_reqline`/`h1_make_headers`/`h1_make_eoh` 的请求方向转发模型，各自证明写出的字节就是一个 `qser`；四条配对定理（两种顺序、同实现自组合、任意 RFC 后端），以及两条边条件失效的见证；缺口清单见 `docs/pair-nginx-haproxy.md` |
+| `theories/RPair.v` | 响应方向的配对：后端写出的响应 `rwrite`（`oser` 加所回答的方法，`rw_ok`）、前端读者 `rfaithful`、一条连接 `rd_stream`；`rd_stream_prefix`：前端读到的是后端写出序列的前缀；`exchange_pair_of`：接上请求方向的配对定理，前端读到的第 i 个响应就是后端对第 i 个转发请求的回答；任何 RFC 响应 profile 都忠实（`rfaithful_spec`）；见 `docs/pair-response.md` |
+| `theories/RPairImpl.v` | nginx、HAProxy、Pingora、Node（llhttp 客户端）的响应读者忠实性（`rfaithful_ngx`、`rfaithful_hap`、`rfaithful_pg`、`rfaithful_node`）；nginx、HAProxy 写回客户端的响应是 `rw_ok`（`NgxW.ngx_writes_ok`、`HapW.hap_fwd_rw`） |
+| `theories/RespWriters.v` | Node.js 26.15.0 `ServerResponse` 与 Tomcat 11.0.30 `prepareResponse` 的响应写出器模型（`node_writes_ok`、`tc_writes_ok`）；见证：Node 应用写错 Content-Length 时 RFC 客户端、nginx、HAProxy、Node 把注入的字节读成下一个请求的回答（`node_cl_poison`），Pingora 不复用有残留字节的连接（`node_cl_pg_stops`），Tomcat 截断超长写入（`tc_cl_truncates`） |
+| `theories/RPairs.v` | 双向配对定理：nginx/HAProxy 四种组合、Pingora → nginx/HAProxy/Node、nginx/HAProxy → Node、Node → nginx、nginx → Tomcat（`rpair_*`） |
 | `theories/ReqFwdDev.v` | 带偏差的请求发送器：字段值可带 CTL、target 可为任意不含分隔符的 `/…`；nginx 与 HAProxy 作为后端仍原样读回（`ngx_dev_write`、`hap_dev_write`，target 当作不透明的词），配对定理推广为 `pair_dev_*`，`Pair` 里两条「未覆盖」见证改为有定理 |
 | `theories/BodyDev.v` | 内容分帧的偏差词汇 `BodyDev`（CL.0：按方法、路径或无条件不读 Content-Length 内容）与带偏差的 `XReq`；CL.0 后端下配对定理成立的条件（`pair_ngx_xspec`）及其必要性（`cl0_backend_smuggles`：nginx 在前时后端读出未转发的 `GET /evil`），0.CL 两跳分歧 `zero_cl_hops_disagree` |
 | `theories/ConnState.v` | 连接状态：按位置取 profile/后端的 `cstream`、`be_cstream`（任意 profile 排程不分歧 `cstream_comparable`；按位置变化的 CL.0 偏差 `position_decides_cl0`）；停顿与超时 `tstream`（RFC 接收方只读前缀 `tstream_rfc_prefix`，超时后复用连接的偏差 `pause_desync`）；first-request routing `route_first_ok`、`first_request_routing` |
@@ -115,6 +119,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Locality.v` | 降级反例能用哪些决策点：`TAgree`、`rfc_slice`，`slice_needs_body_framing` |
 | `theories/Downgrade.v` | H2、H3 与翻译层（T）的决策点目录，降级查询的形状（`TransAgree`、`RouteAgree`） |
 | `theories/DowngradeAgree.v` | 降级的正面定理：`BfClFromData` 下任何 H1 后端恰好读出翻译后的请求（`from_data_reads_one`），H2、H3 连接级的 `trans_agree_h2`、`trans_agree_h3`，候选见证 3 被否定（`witness3_refuted`），响应方向的翻译 `up_translate` |
+| `theories/DowngradeChunked.v` | 降级翻译成 chunked（`BfChunked`）的一般定理：渲染合格时任何 H1 后端恰好读出翻译的请求（`chunked_reads_one`），检查渲染的翻译器对两种分帧都成立（`tagree_clean`），连接级 `trans_agree_h2_chunked`、`trans_agree_h3_chunked`，两种分帧混用（`mixed_stream_clean`） |
+| `theories/DowngradeUnchecked.v` | 不检查渲染的翻译器（`BfClFromData`）：后端不把方法读成 CONNECT 时不会改切边界（`unchecked_boundary`）；后端严格解析请求行或前端按字节类检查伪头部时方法不变（`unchecked_no_resplit`）；两条走私见证：`:method` 含 HTAB 加宽松请求行（RFC 内部，`ex_method_ws_smuggles`），带 `:path` 的 CONNECT（RFC 9113 §8.5 畸形，`ex_connect_path_smuggles`） |
 | `theories/Schema.v` | profile schema 与语义的连接：限制层（`Limit`、`limit_keeps_agreement`，nginx、HAProxy、Tomcat、Envoy、Node、Pingora、curl 的取值）、请求行偏差词汇（`LeadDev`、`ReqLineDev`）及其见证（`reqline_dev_semantics`）、可观测性标注 |
 | `theories/XReqLine.v` | 请求行偏差的语义：`XLead`、`XReqLine`、`XHead`、`XReq`；不选偏差时等于 `Req`（`xreq_rfc_iff`），每个条目一条见证 |
 | `theories/Main.v` | 主定理 |

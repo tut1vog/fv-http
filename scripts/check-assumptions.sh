@@ -17,6 +17,7 @@ From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache Pingo
 From FvHttp Require CacheKey NgxCacheUse HapCacheUse.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
 From FvHttp Require DowngradeAgree.
+From FvHttp Require DowngradeChunked DowngradeUnchecked.
 From FvHttp Require XReqLine.
 From FvHttp Require NgxTomcat.
 Print Assumptions spec_sound.
@@ -131,6 +132,26 @@ Print Assumptions DowngradeAgree.witness3_not_h3.
 Print Assumptions DowngradeAgree.status3_code.
 Print Assumptions DowngradeAgree.up_translate_accepted.
 Print Assumptions DowngradeAgree.up_fields_allowed.
+Print Assumptions DowngradeChunked.serialize_chunked.
+Print Assumptions DowngradeChunked.chunked_body_roundtrip.
+Print Assumptions DowngradeChunked.ser_ch_roundtrip.
+Print Assumptions DowngradeChunked.ser_ch_read.
+Print Assumptions DowngradeChunked.chunked_reads_one.
+Print Assumptions DowngradeChunked.tagree_on_clean_ch.
+Print Assumptions DowngradeChunked.tagree_clean.
+Print Assumptions DowngradeChunked.mixed_stream_clean.
+Print Assumptions DowngradeChunked.trans_agree_h2_chunked.
+Print Assumptions DowngradeChunked.trans_agree_h3_chunked.
+Print Assumptions DowngradeChunked.route_agree_h2_chunked.
+Print Assumptions DowngradeUnchecked.fields_det.
+Print Assumptions DowngradeUnchecked.head_det.
+Print Assumptions DowngradeUnchecked.unchecked_req.
+Print Assumptions DowngradeUnchecked.unchecked_boundary.
+Print Assumptions DowngradeUnchecked.rl_strict_method.
+Print Assumptions DowngradeUnchecked.rl_class_method.
+Print Assumptions DowngradeUnchecked.unchecked_no_resplit.
+Print Assumptions DowngradeUnchecked.ex_method_ws_smuggles.
+Print Assumptions DowngradeUnchecked.ex_connect_path_smuggles.
 Print Assumptions Downgrade.trans_agree_sim.
 Print Assumptions Downgrade.trans_agree_sim_gives_route.
 Print Assumptions huff_prefix_free.
@@ -1001,15 +1022,16 @@ Print Assumptions NgxTomcat.pair_ngx_tomcat_relaxed.
 Print Assumptions NgxTomcat.pair_ngx_ws_tomcat_relaxed.
 Print Assumptions NgxTomcat.tc_relaxed_brace.
 V
+want=$(grep -c '^Print Assumptions' "$tmp/Check.v")
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 981 ]; then
+if [ "$n" -ne "$want" ]; then
   echo "$log" >&2
-  echo "error: expected 981 assumption-free theorems, got $n" >&2
+  echo "error: expected $want assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 981 main theorems closed under the global context"
+echo "ok: $n main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
@@ -1129,7 +1151,7 @@ echo "ok: $n forwarding/connection theorems closed under the global context"
 # (docs/modeling-gaps.md, items 9 and 10; docs/forwarding-models.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckImpl.v" <<'V'
-From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri CurlRespFull LlhttpResp HapTrusted.
+From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri CurlRespFull LlhttpResp HapTrusted RPair RPairImpl RespWriters RPairs.
 Print Assumptions PingoraFwd.hexU_hx_ok.
 Print Assumptions PingoraFwd.pg_fwd_is_qser.
 Print Assumptions PingoraFwd.pair_pg_ngx.
@@ -1218,6 +1240,37 @@ Print Assumptions HapTrusted.trusted_uscore.
 Print Assumptions HapTrusted.trusted_cl_zero.
 Print Assumptions HapTrusted.trusted_cl_dup.
 Print Assumptions HapTrusted.trusted_cl_conflict.
+Print Assumptions RPair.rd_stream_bounded.
+Print Assumptions RPair.rd_stream_prefix.
+Print Assumptions RPair.rfaithful_spec.
+Print Assumptions RPair.exchange_pair_of.
+Print Assumptions RPair.exchange_pair.
+Print Assumptions RPairImpl.srun_oser.
+Print Assumptions RPairImpl.rfaithful_ngx.
+Print Assumptions RPairImpl.rfaithful_hap.
+Print Assumptions RPairImpl.rfaithful_pg.
+Print Assumptions RPairImpl.rfaithful_node.
+Print Assumptions RPairImpl.NgxW.ngx_writes_ok.
+Print Assumptions RPairImpl.HapW.hap_fwd_rw.
+Print Assumptions RPairImpl.HapW.hap_writes_cover.
+Print Assumptions RespWriters.re_chunked_examples.
+Print Assumptions RespWriters.node_writes_ok.
+Print Assumptions RespWriters.tc_writes_ok.
+Print Assumptions RespWriters.node_cl_poison.
+Print Assumptions RespWriters.node_cl_pg_stops.
+Print Assumptions RespWriters.tc_cl_truncates.
+Print Assumptions RPairs.rpair_rfc_reader.
+Print Assumptions RPairs.rpair_ngx_hap.
+Print Assumptions RPairs.rpair_hap_ngx.
+Print Assumptions RPairs.rpair_ngx_ngx.
+Print Assumptions RPairs.rpair_hap_hap.
+Print Assumptions RPairs.rpair_pg_ngx.
+Print Assumptions RPairs.rpair_pg_hap.
+Print Assumptions RPairs.rpair_node_ngx.
+Print Assumptions RPairs.rpair_ngx_node.
+Print Assumptions RPairs.rpair_hap_node.
+Print Assumptions RPairs.rpair_pg_node.
+Print Assumptions RPairs.rpair_ngx_tomcat.
 From FvHttp Require NgxNgx.
 Print Assumptions NgxNgx.rrun_ext.
 Print Assumptions NgxNgx.ngx_reqline_ext.
