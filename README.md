@@ -67,7 +67,9 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/NgxNode.v` | nginx 与 Node.js 的配对：D18 的精确范围 `node_req_agree_te`、llhttp 不往后看 `ll_req_indep`、Node 读循环上的前缀定理 `node_reads_prefix`，nginx→Node 默认与 WebSocket 配置的定理、无 `upgrade` 监听器时的读切分走私见证 `ngx_ws_split_smuggles`，Node→nginx `pair_node_ngx`；见 `docs/pair-nginx-node.md` |
 | `theories/HapFwdPos.v` | HAProxy 把重新生成的 Content-Length 写在原分帧字段位置的转发模型与配对定理 |
 | `theories/NgxUri.v` | nginx 1.31.10 的 URI 规范化 `ngx_norm`、`ngx_escape_uri`、`proxy_pass` 写给上游的 target，带 URI 部分时的配对定理，以及 nginx 路由路径与上游路径不同的三个见证 |
-| `theories/EnvoyProfile.v` | Envoy 1.40.2（QUICHE BalsaFrame）的 H1 profile `envoy_profile`（只有定义，没有定理；依据与实测见 `docs/envoy-profile.md`），抽取后可用 `fvh_server PORT envoy` 运行 |
+| `theories/EnvoyProfile.v` | Envoy 1.40.2（QUICHE BalsaFrame）的 H1 profile `envoy_profile`（依据与实测见 `docs/envoy-profile.md`），抽取后可用 `fvh_server PORT envoy` 运行 |
+| `theories/EnvoyReq.v` | Envoy 作接收方（profile 模型 `envoy_profile` 加 D1–D7，不是代码级证明）：读法 `EnvReq`，中间件写法上偏差不触发 `env_write`，Envoy 后端类 `envoy_be` 与 `envoy_faithful`，体读法的限制 `env_body_te_cl` 等，七条偏差的见证 `env_d1_witness` … `env_d7_witness`；见 `docs/pair-envoy.md` |
+| `theories/EnvoyPair.v` | Envoy 写给上游的请求 `env_fwd`（读源码写出）与 `env_fwd_is_qser`；Envoy 在前 `pair_env_rfc`/`ngx`/`hap`/`tomcat`/`env`，在后 `pair_ngx_env`、`pair_hap_env`、`pair_pg_env`；WebSocket 与通用升级 `pair_ngx_ws_env`、`pair_env_ws_rfc`、`pair_env_ws_env`；提前回应 `pair_env_abort`、`env_drops_expect`；路由 `env_reads_hosts`、`env_pool_first_routing`；走私见证 `env_set_cl_smuggles`、`env_generic_upgrade_smuggles`；见 `docs/pair-envoy.md` |
 | `vst/verif_strnum.v` | 用 VST 2.17 证明 curl 的 C 函数 `str_num_base`（`vst/c/strnum.c`，原样拷出）计算的就是模型里的 `CurlCore.str_num_base`；Content-Length 和 chunk-size 都经它读数。构建：`nix develop .#vst`、`vst/setup.sh`、`make -C vst`，CI 不跑 |
 | `vst/verif_verify_header.v` | 用 VST 证明 curl 的 `Curl_verify_header`（`vst/c/verify_header.c`，函数体原样拷出）在任何 `headerline` 下返回 0 当且仅当模型的 `CurlCore.verify_header` 为真，否则返回 8 |
 | `theories/Response.v` | 响应方向：status-line、`Resp p eof m`（按请求方法与状态码定长度，含读到连接关闭）、响应 profile `RProfile`（status-line 宽松空白等）、`RAllowed`、可执行层 `spec_resp` 及其可靠性、完备性、单调性、边界唯一性；`Exchange`（1xx 临时响应后接最终响应） |
@@ -145,6 +147,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/pair-nginx-haproxy.md` | nginx + HAProxy 组合的无走私试点：已证的配对定理、七条前提、以及还缺什么 |
 | `docs/pair-nginx-nginx.md` | nginx 串联 nginx：按配置、读切分、提前回应、隧道细化后的结论，以及四条证不出处的见证 |
 | `docs/envoy-profile.md` | Envoy 1.40.2 的 H1 profile（代理，请求接收 + 响应转发两方向）：读源码 + 实测得出，**没有证明**；七条偏差、限制表、与 RFC 层 `no_response_splitting` 的对应、schema 缺口 |
+| `docs/pair-envoy.md` | Envoy 在组合里：Envoy 的读法与写法模型、Envoy 在前/在后的无走私定理、升级与隧道、提前回应与 Expect、按 Host 路由，以及两个配置下的走私见证 |
 | `docs/modeling-gaps.md` | 建模缺口总清单：H1/H2/H3、转发与代理改写、连接状态、缓存、各实现 profile 与实现证明还缺什么，每条给出影响的定理或攻击和仓库出处，按优先级排序 |
 | `docs/kettle-mapping.md` | 把 PortSwigger（James Kettle）2019–2025 的 desync 工作逐类映射到决策点、偏差与定理：哪些已被覆盖、哪些要扩展模型 |
 | `docs/validation.md` | 规约验证报告：规约是否如实表达 RFC（ABNF 等价判定、RFC 示例、按文法生成、独立评审、Proven-Commons 对照、需求表审计）及待处理缺陷 |

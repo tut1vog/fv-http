@@ -1,6 +1,6 @@
-# Envoy 1.40.2 的 H1 profile（读源码 + 实测，没有证明）
+# Envoy 1.40.2 的 H1 profile（读源码 + 实测，profile 本身没有证明）
 
-**这份 profile 不是证明出来的。** nginx 和 HAProxy 的 profile 来自精化证明：先按 C 代码写函数模型，再证明模型恰好等于「规范 + 登记的偏差」，证不过的目标就是偏差，最后的全局定理说明没有漏登的偏差。Envoy 这里没有函数模型，也没有任何定理——和 `docs/tomcat-profile.md`（Tomcat）、`docs/curl-profile.md`（curl）一样。每个决策点的取值是**读 Envoy 和它内置的 QUICHE BalsaFrame 源码**得出的，然后**在真实的 Envoy 上实测**：把同一批报文发给以反向代理模式运行的官方 `envoy` 二进制，把它转发给上游的请求序列，和按这份 profile 运行的抽取规范（`fvh_server envoy`）切出的请求序列逐条比较，凡是不一样的都归到下面某一条偏差或限制里。
+**这份 profile 不是证明出来的。** nginx 和 HAProxy 的 profile 来自精化证明：先按 C 代码写函数模型，再证明模型恰好等于「规范 + 登记的偏差」，证不过的目标就是偏差，最后的全局定理说明没有漏登的偏差。Envoy 这里没有函数模型，profile 与真实 Envoy 的一致性没有证明——和 `docs/tomcat-profile.md`（Tomcat）、`docs/curl-profile.md`（curl）一样。每个决策点的取值是**读 Envoy 和它内置的 QUICHE BalsaFrame 源码**得出的，然后**在真实的 Envoy 上实测**（在这个 profile 加 D1–D7 之上证明的定理见 `docs/pair-envoy.md`）：把同一批报文发给以反向代理模式运行的官方 `envoy` 二进制，把它转发给上游的请求序列，和按这份 profile 运行的抽取规范（`fvh_server envoy`）切出的请求序列逐条比较，凡是不一样的都归到下面某一条偏差或限制里。
 
 为什么不证？Envoy 的 H1 codec 是 C++（`source/common/http/http1/`）叠在 QUICHE 的 `BalsaFrame`（C++）上。C++ 没有 nginx 走的 VST、也没有 HAProxy/httparse 走的 Aeneas 那样现成的到 Rocq/Lean 的通道，所以只能读源码 + 实测，和 Tomcat 一样。
 
@@ -16,7 +16,7 @@
 | 版本 | Envoy v1.40.2（commit b2d89e0a），官方 `envoy-1.40.2-linux-x86_64` 二进制 |
 | 解析器 | QUICHE `BalsaFrame`（bazel 依赖 `quiche` 0.0.0-261006-9e60ac2.envoy，commit 9e60ac2）。Envoy 自 v1.33 起 H1 codec 固定用 BalsaParser，旧的 nodejs/http-parser 路径已删除。**Envoy 从未用过 llhttp**，和 Node.js profile 不共享解析器层 |
 | 配置 | 默认 HTTP/1.1 codec（`codec_type: HTTP1`），反向代理，一条 catch-all 路由；不开 `accept_http_10`、`allow_chunked_length`、`allow_custom_methods`，`strict_chunk_parsing` 取默认 |
-| Profile | `theories/EnvoyProfile.v`：`envoy_profile`（RFC 选择）、`envoy_cdev`（chunk 偏差词汇）、`envoy_hdev`（字段行偏差词汇）。只有定义，没有定理 |
+| Profile | `theories/EnvoyProfile.v`：`envoy_profile`（RFC 选择）、`envoy_cdev`（chunk 偏差词汇）、`envoy_hdev`（字段行偏差词汇）。在它之上的定理：`theories/EnvoyReq.v`（Envoy 作接收方，D1–D7 见证）、`theories/EnvoyPair.v`（配对），见 `docs/pair-envoy.md` |
 | 实测（请求方向） | `diff/envoy.py`，目标配置 `diff/targets/envoy/`，结果 `diff/results/envoy/report.md` |
 | 实测（响应方向） | `diff/envoy_resp.py`，结果 `diff/results/envoy/response.md` |
 

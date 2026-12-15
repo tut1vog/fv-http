@@ -1422,3 +1422,53 @@ if [ "$n" -ne "$want" ]; then
   exit 1
 fi
 echo "ok: $n browser theorems closed under the global context"
+
+# Envoy: the profile theorems and the pairs.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckEnvoy.v" <<'V'
+From FvHttp Require EnvoyReq EnvoyPair.
+Print Assumptions EnvoyReq.env_fields_write.
+Print Assumptions EnvoyReq.env_chunked_write.
+Print Assumptions EnvoyReq.env_write.
+Print Assumptions EnvoyReq.envoy_faithful.
+Print Assumptions EnvoyReq.env_body_te_cl.
+Print Assumptions EnvoyReq.env_body_cl_dup.
+Print Assumptions EnvoyReq.env_body_te_chunked.
+Print Assumptions EnvoyReq.env_d1_witness.
+Print Assumptions EnvoyReq.env_d2_witness.
+Print Assumptions EnvoyReq.env_d3_witness.
+Print Assumptions EnvoyReq.env_d4_witness.
+Print Assumptions EnvoyReq.env_d5_witness.
+Print Assumptions EnvoyReq.env_d6_witness.
+Print Assumptions EnvoyReq.env_d7_witness.
+Print Assumptions EnvoyReq.envoy_reqline_dev_witnessed.
+Print Assumptions EnvoyPair.env_fwd_is_qser.
+Print Assumptions EnvoyPair.pair_env_rfc.
+Print Assumptions EnvoyPair.pair_env_ngx.
+Print Assumptions EnvoyPair.pair_env_hap.
+Print Assumptions EnvoyPair.pair_env_tomcat.
+Print Assumptions EnvoyPair.pair_env_env.
+Print Assumptions EnvoyPair.pair_ngx_env.
+Print Assumptions EnvoyPair.pair_hap_env.
+Print Assumptions EnvoyPair.pair_pg_env.
+Print Assumptions EnvoyPair.pair_ngx_ws_env.
+Print Assumptions EnvoyPair.pair_env_ws_rfc.
+Print Assumptions EnvoyPair.pair_env_ws_env.
+Print Assumptions EnvoyPair.abort_then_close_on.
+Print Assumptions EnvoyPair.env_drops_expect.
+Print Assumptions EnvoyPair.pair_env_abort.
+Print Assumptions EnvoyPair.env_reads_hosts.
+Print Assumptions EnvoyPair.env_pool_first_routing.
+Print Assumptions EnvoyPair.env_set_cl_smuggles.
+Print Assumptions EnvoyPair.env_generic_upgrade_smuggles.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckEnvoy.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckEnvoy.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free Envoy theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n Envoy theorems closed under the global context"

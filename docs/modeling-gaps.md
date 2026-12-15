@@ -22,8 +22,8 @@
 | 6 | ~~降级（H2/H3 → H1）只有算例，没有正面的一般定理；H3 → H1 没有组合；路由候选见证没构造~~ 已补（`DowngradeAgree.v`）；剩 `BfChunked` | P0 | `Downgrade.TransAgree`、`RouteAgree`；`docs/h2-h3-design.md` §7 |
 | 7 | 隧道：CONNECT、Upgrade/101 之后的字节流 | P1 | `pair_*` 前提 3；Node D16/D18；Pingora S3/S4；WebSocket 类走私 |
 | 8 | 「读」的粒度：TCP 分段、跨缓冲区续读 | P1 | Node D16、curl N1/G9、nginx 桥接的续读 |
-| 9 | 代理改写的语义面：URI 规范化、Host 改写、路由；Envoy/Pingora 没有转发模型 | P1 | V-H/H-V、Host 路由分歧；配对定理只覆盖 nginx/HAProxy |
-| 10 | 有 profile 但没有定理（或定理不全）的实现与方向 | P1 | Envoy、Tomcat（没有代码级工具链，未补）；~~HAProxy trusted、Pingora 响应、curl 整个响应、Node 客户端~~ 已补，见正文 |
+| 9 | 代理改写的语义面：URI 规范化、Host 改写、路由；Pingora 没有转发模型（Envoy 有读源码写出的 `env_fwd`） | P1 | V-H/H-V、Host 路由分歧；配对定理只覆盖 nginx/HAProxy |
+| 10 | 有 profile 但没有定理（或定理不全）的实现与方向 | P1 | Envoy、Tomcat（没有代码级工具链；在 profile 模型上的定理已补：`NgxTomcat.v`、`EnvoyReq.v`/`EnvoyPair.v`）；~~HAProxy trusted、Pingora 响应、curl 整个响应、Node 客户端~~ 已补，见正文 |
 | 11 | HTTP/2、HTTP/3 的实现覆盖只有 nginx 接收方的一部分，且没有实测 | P1 | `NgxH2`、`NgxH3`；H2 降级的实现侧 |
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
 | 13 | 缓存：~~实现侧只有存储判定~~、~~缓存键与源站读法的一致~~、~~Vary~~（已补，见正文）；缓存与 desync 的组合；实测 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
@@ -169,7 +169,7 @@
 
 - `Pair.ngx_fwd` 转发收到的 target，nginx 的 URI 规范化（`ngx_http_process_request_uri` 的 unescape/merge_slashes、`proxy_pass` 带 URI 时的路径替换）没有建模；`proxy_set_header`、`proxy_method`、缓存时的 HEAD→GET 也没有。HAProxy 重生成的 Content-Length 位置一律写在节尾（真实位置是原 HTX 块处）。
 - `Translate` 的 `TPathReencode`（原样 vs 重新转义）在 H2 侧有决策点，H1 → H1 转发没有对应的路径改写决策点。
-- Envoy、Pingora 都没有请求方向的转发模型：kettle 映射里说 Envoy 改写请求的字节级细节（target 归一、Host 改写、注入头）「与横贯缺口是同一个」；Pingora 有读请求的模型和 `pg_default_agree`，但没有它写给上游的字节，所以 Pingora 作前端的配对定理无从组合。Node、Pingora、Tomcat、Envoy 作后端的配对定理也都没有做（Node 与 Pingora 有分帧一致定理，原则上可以照 `pair_ngx_rfc` 组合）。
+- Envoy、Pingora 都没有请求方向的转发模型：kettle 映射里说 Envoy 改写请求的字节级细节（target 归一、Host 改写、注入头）「与横贯缺口是同一个」；Pingora 有读请求的模型和 `pg_default_agree`，但没有它写给上游的字节，所以 Pingora 作前端的配对定理无从组合。（更新：Tomcat、Envoy 作后端的配对已在 profile 模型上补上，见 `docs/pair-nginx-tomcat.md`、`docs/pair-envoy.md`；Envoy 作前端也有了读源码写出的转发模型 `EnvoyPair.env_fwd`。）Pingora 作后端的配对定理没有做（Node 作后端见 `NgxNode.v`；Node 与 Pingora 有分帧一致定理，原则上可以照 `pair_ngx_rfc` 组合）。
 - `Proxy.proxy_host_agrees` 只在 RFC 层成立（absolute-form 时用目标的 authority 重写 Host），实现侧没有对应。
 
 **影响。** Kettle 的 V-H/H-V（前后端看到的头部或路径不同）停在语义面；配对定理只覆盖 nginx 与 HAProxy 的两两组合。
@@ -180,7 +180,7 @@
 
 | 实现 / 方向 | 现状 | 缺的 | 出处 |
 | --- | --- | --- | --- |
-| Envoy 1.40.2（请求接收 + 响应转发） | `EnvoyProfile.v` 只有定义，0 条定理；七条偏差读源码 + 实测 | BalsaFrame 的函数模型与精化；响应转发「不拆分」只是实测 + 引 RFC 层定理；连接管理没有模型 | `docs/envoy-profile.md`「下一步」 |
+| Envoy 1.40.2（请求接收 + 响应转发） | `EnvoyProfile.v` 是定义；`EnvoyReq.v`、`EnvoyPair.v` 在 profile 加 D1–D7 的模型上证明了读法、写法与配对（`docs/pair-envoy.md`），profile 本身仍是读源码 + 实测 | BalsaFrame 的函数模型与精化；响应转发「不拆分」只是实测 + 引 RFC 层定理；连接管理没有模型 | `docs/envoy-profile.md`「下一步」 |
 | Tomcat 11.0.30 | `TomcatProfile.v` 只有定义，0 条定理 | `parseRequestLine`、`parseHeader`、`parseChunkHeader` 的函数模型与精化；Java 代码没有到 Rocq 的通道 | `docs/tomcat-profile.md`「下一步」 |
 | curl 8.24.0（读响应） | 有函数模型 `curl_resp`、偏差定理、`curl_sl_agree`、`curl_chunked_agree`；`CurlProfile.v` 本身 0 条定理 | 已补（`theories/CurlRespFull.v`）：`curl_resp_agree` 与含 1xx 的 `curl_exchange_agree` | `docs/curl-profile.md`「下一步」 |
 | curl（发请求） | 只用 `spec strict` 检查 | HTTP/1.0 与 chunked 上传的发送器（见第 5 条） | `docs/curl-profile.md` G8 |
