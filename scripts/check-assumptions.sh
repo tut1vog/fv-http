@@ -18,6 +18,7 @@ From FvHttp Require CacheKey NgxCacheUse HapCacheUse.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
 From FvHttp Require DowngradeAgree.
 From FvHttp Require XReqLine.
+From FvHttp Require NgxTomcat.
 Print Assumptions spec_sound.
 Print Assumptions Spec.te_http10_closes.
 Print Assumptions wait_cl_zz_not_allowed.
@@ -958,16 +959,36 @@ Print Assumptions PingoraResp.pg_resp_dev_101.
 Print Assumptions PingoraResp.pg_resp_dev_connect.
 Print Assumptions PingoraResp.pg_resp_dev_lead_crlf.
 Print Assumptions PingoraResp.pg_resp_dev_conn.
+Print Assumptions NgxTomcat.xreq_write.
+Print Assumptions NgxTomcat.req_xreq.
+Print Assumptions NgxTomcat.tomcat_be_spec.
+Print Assumptions NgxTomcat.tomcat_be_eclose.
+Print Assumptions NgxTomcat.tomcat_faithful.
+Print Assumptions NgxTomcat.ngx_front_set_ok.
+Print Assumptions NgxTomcat.ngx_front_ctl_set.
+Print Assumptions NgxTomcat.pair_ngx_tomcat.
+Print Assumptions NgxTomcat.set_ok_close.
+Print Assumptions NgxTomcat.set_ok_ws.
+Print Assumptions NgxTomcat.tunnel_agree_close.
+Print Assumptions NgxTomcat.pair_ngx_ws_tomcat.
+Print Assumptions NgxTomcat.pair_ngx_tomcat_abort.
+Print Assumptions NgxTomcat.ngx_set_cl_smuggles.
+Print Assumptions NgxTomcat.ngx_set_cl_tomcat.
+Print Assumptions NgxTomcat.tc_d1_witness.
+Print Assumptions NgxTomcat.tc_d2_witness.
+Print Assumptions NgxTomcat.tomcat_reads_ngx_as_rfc.
+Print Assumptions NgxTomcat.pair_tomcat_ngx.
+Print Assumptions NgxTomcat.tomcat_app_cl_mismatch.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 940 ]; then
+if [ "$n" -ne 960 ]; then
   echo "$log" >&2
-  echo "error: expected 940 assumption-free theorems, got $n" >&2
+  echo "error: expected 960 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 940 main theorems closed under the global context"
+echo "ok: 960 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then

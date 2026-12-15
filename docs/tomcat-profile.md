@@ -163,5 +163,7 @@ python3 diff/tomcat.py --n 1000 --seed 1               # 约 3 分钟
 
 ## 下一步
 
+- 与 nginx 组合的走私定理建立在这份 profile 上：`theories/NgxTomcat.v`、`docs/pair-nginx-tomcat.md`。profile 变成证明出来的之前，那里的结论也只到 profile 为止。
+
 - 要把这份 profile 变成证明出来的，需要 Tomcat 解析器的函数模型。Java 代码没有 VST 或 Aeneas 那样现成的到 Rocq/Lean 的通道，可以先按 nginx 的做法手写 `parseRequestLine`、`HttpHeaderParser.parseHeader`、`ChunkedInputFilter.parseChunkHeader` 三个状态机的模型，再证精化；代码与模型的一致性另找工具（例如 JML/KeY 或 Krakatoa）。
 - G3、G6 的词汇已在 `Schema.v` 补上（见上表）；G6 还差请求行偏差的语义关系，与 nginx 的 `NgxRL` 一起做。
