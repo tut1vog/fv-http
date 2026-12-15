@@ -1054,7 +1054,7 @@ echo "ok: $n forwarding/connection theorems closed under the global context"
 # (docs/modeling-gaps.md, items 9 and 10; docs/forwarding-models.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckImpl.v" <<'V'
-From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri CurlRespFull LlhttpResp.
+From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree NgxUri CurlRespFull LlhttpResp HapTrusted.
 Print Assumptions PingoraFwd.hexU_hx_ok.
 Print Assumptions PingoraFwd.pg_fwd_is_qser.
 Print Assumptions PingoraFwd.pair_pg_ngx.
@@ -1129,6 +1129,20 @@ Print Assumptions LlhttpResp.node_dev_connect_407.
 Print Assumptions LlhttpResp.node_dev_unexpected_101.
 Print Assumptions LlhttpResp.node_dev_rtsp.
 Print Assumptions LlhttpResp.node_dev_interim_close.
+Print Assumptions HapTrusted.cl_parse_t_ok.
+Print Assumptions HapTrusted.index_t_ok.
+Print Assumptions HapTrusted.rr_step.
+Print Assumptions HapTrusted.trun_sim.
+Print Assumptions HapTrusted.hap_trusted_conservative.
+Print Assumptions HapTrusted.hap_trusted_fields.
+Print Assumptions HapTrusted.trusted_fold.
+Print Assumptions HapTrusted.trusted_fold_htab.
+Print Assumptions HapTrusted.trusted_fold_htab_not_sp.
+Print Assumptions HapTrusted.trusted_ctl.
+Print Assumptions HapTrusted.trusted_uscore.
+Print Assumptions HapTrusted.trusted_cl_zero.
+Print Assumptions HapTrusted.trusted_cl_dup.
+Print Assumptions HapTrusted.trusted_cl_conflict.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckImpl.v" 2>&1)
 rm -rf "$tmp"
