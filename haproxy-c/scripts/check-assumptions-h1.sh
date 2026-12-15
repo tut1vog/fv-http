@@ -8,7 +8,7 @@ if grep -rnE '\b(Admitted|admit|Axiom|Parameter)\b' theories --include=*.v | gre
   echo "check-assumptions-h1: unfinished proof or axiom found" >&2; exit 1
 fi
 OUT=$(rocq top -q -Q Clight FvH1.Clight -Q theories FvH1 -w -notation-overridden,-deprecated <<'V' 2>&1
-Require FvH1.RqRun FvH1.HdA.
+Require FvH1.RqRun FvH1.HdA FvH1.Find FvH1.SetHdr FvH1.HdC FvH1.HdC2.
 Print Assumptions FvH1.RqRun.run_ok.
 Print Assumptions FvH1.HdA.step_hdrfirst.
 Print Assumptions FvH1.HdA.step_hdrname.
@@ -19,6 +19,10 @@ Print Assumptions FvH1.HdA.step_hdrval.
 Print Assumptions FvH1.HdA.step_hdrval2.
 Print Assumptions FvH1.HdA.step_hdrl2lf.
 Print Assumptions FvH1.HdA.step_hdrl2lws.
+Print Assumptions FvH1.Find.istfind_spec.
+Print Assumptions FvH1.SetHdr.set_hdr_spec.
+Print Assumptions FvH1.HdC.chain_ok.
+Print Assumptions FvH1.HdC2.step_complete.
 V
 )
 ALLOWED='ClassicalDedekindReals.sig_not_dec|ClassicalDedekindReals.sig_forall_dec|FunctionalExtensionality.functional_extensionality_dep|Classical_Prop.classic|Events.inline_assembly_sem|Events.external_functions_sem'
@@ -26,4 +30,4 @@ BAD=$(printf '%s\n' "$OUT" | grep -E '^[A-Za-z_][A-Za-z0-9_.]* :' | grep -vE "^(
 if [ -n "$BAD" ] || printf '%s\n' "$OUT" | grep -q Error; then
   printf '%s\n' "$OUT" >&2; echo "check-assumptions-h1: unexpected axioms" >&2; exit 1
 fi
-echo "check-assumptions-h1: OK (10 lemmas, CompCert parameters and classical axioms only)"
+echo "check-assumptions-h1: OK (14 lemmas, CompCert parameters and classical axioms only)"
