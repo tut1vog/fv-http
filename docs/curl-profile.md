@@ -7,7 +7,7 @@ curl 是客户端，方向和 nginx、HAProxy、Tomcat 的 profile 相反：那�
 1. **函数模型**：`CurlCore.v`、`CurlResp.v` 按 curl 8.24.0 的源码逐段写出 `curl_resp`：状态行（`http_rw_hd`、`http_statusline`，含 `checkhttpprefix` 回退）、行收集与折行（`http_parse_headers`、`Curl_http_to_fold`）、`Curl_verify_header`、Content-Length / Transfer-Encoding / Connection 的处理（`http_header_c`、`http_header_t`、`Curl_build_unencoding_stack`）、chunked 解码器（`httpchunk_readwrite` 的状态机，逐字节）、1xx 循环和 `Curl_http_done` 的截断处理。
 2. **偏差定理**：`CurlRespDev.v` 把下面每一条偏差、限制和说明写成关于模型的定理，带着表里的见证。大部分是「curl 接受，**每一个** response profile 都拒绝」（对 `RProfile` 全称量化），少数是「curl 与某个 profile 都接受但读法不同」。没有 `admit`。
 3. **一致性定理**：`CurlRespAgree.v` 的 `curl_sl_agree`（状态行）、`CurlChunkAgree.v` 的 `curl_chunked_agree`（chunked 内容），以及 `CurlRespFull.v` 的 `curl_resp_agree`（整个响应）和 `curl_exchange_agree`（含 1xx 的整次交换）：curl 与 RFC 收方**都接受**同一段字节时，读出的状态码、内容相同，并在同一个字节停下。见「整个响应的一致定理」。
-4. **对接 C 代码**：`vst/verif_strnum.v` 用 VST 证明 curl 的 C 函数 `str_num_base`（原样拷出）计算的正是模型里的 `CurlCore.str_num_base`。Content-Length 和 chunk-size 都经它读数，C7 和 chunk-size 上限 2^63 − 1 都落在它上面。见「与 C 代码的对接（VST）」。
+4. **对接 C 代码**：`vst/verif_strnum.v` 用 VST 证明 curl 的 C 函数 `str_num_base`（原样拷出）计算的正是模型里的 `CurlCore.str_num_base`。Content-Length 和 chunk-size 都经它读数，C7 和 chunk-size 上限 2^63 − 1 都落在它上面。`vst/verif_verify_header.v` 用同样的办法证明 `Curl_verify_header`（每一行的 CR、NUL、冒号检查）等于 `CurlCore.verify_header`。见「与 C 代码的对接（VST）」。
 
 模型的其余部分是照着源码写的，不是从 C 推出来的。这些部分与 C 之间的联系是：每条见证都在按 tag 编出的 `curl` 上跑过且结果与模型一致；`diff/curl.py` 的 1631 段响应、3262 次运行里，curl 与 `rstream curl_rprofile` 的每一处差异都归到了下面某一行。
 
@@ -233,7 +233,9 @@ python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1
 
 ## 与 C 代码的对接（VST）
 
-`vst/` 用 VST 2.17（CompCert 3.18 的 Clight 语义）把模型的一个叶子函数和 curl 的 C 代码连起来。
+`vst/` 用 VST 2.17（CompCert 3.18 的 Clight 语义）把模型的两个叶子函数和 curl 的 C 代码连起来：读数的 `str_num_base` 和逐行检查的 `Curl_verify_header`。
+
+### `str_num_base`
 
 | 项 | 内容 |
 | --- | --- |
@@ -246,6 +248,17 @@ python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1
 证明覆盖了 C 代码里所有分支：首字符不是数字时返回 `STRE_NO_NUM`；`max < base` 的特殊分支在前提下不可达（curl 的两个调用点都传 `CURL_OFF_T_MAX`）；主循环里 `num <= cutoff` 时直接累加，否则比较 `num > (max - n) / base`，成立就返回 `STRE_OVERFLOW`。溢出判定精确：返回 `STRE_OVERFLOW` 当且仅当数字串的值超过 `max`，并且循环中的 64 位乘加都不会回绕。这把 C7 的「超过 2^63 − 1 就当作无效 Content-Length」和 `size_limit = 2^63 − 1` 从实测结论变成了关于 C 代码的定理（在 Clight 语义和 CompCert 编译正确的前提下）。
 
 没有覆盖的：调用方（`curlx_str_numblanks` 跳过空白、`http_header_c` 怎样处理返回码、chunk 解码器的 17 位上限）仍然只在模型里；`base = 8` 的路径 curl 读响应时不用，没有证。
+
+### `Curl_verify_header`
+
+| 项 | 内容 |
+| --- | --- |
+| C 代码 | `vst/c/verify_header.c`：`lib/http.c:3697–3725` 的函数体逐字拷贝（http.c 的 sha256 记在文件头）。周围只补了它读到的东西：`struct Curl_easy` 只留 `req.headerline` 一个 `int` 字段（`lib/request.h:94` 的类型），`failf` 只写错误缓冲区和日志，这里展开成空语句；`memchr` 用一个按 C 标准含义写的循环代替库函数，它的正确性也在同一个文件里证明 |
+| 规格 | `verify_header_spec`：`hd` 指向 `hdlen ≥ 1` 个字节 `cs`（curl 只对至少含一个 LF 的整行调用它），`headerline` 是任意 `int`。函数返回 0（`CURLE_OK`）当且仅当 `CurlCore.verify_header (map cb cs) (Z.to_nat headerline)` 为真，否则返回 8（`CURLE_WEIRD_SERVER_REPLY`）；两块内存都不变 |
+| 定理 | `body_Curl_verify_header` 与 `body_memchr`，`Qed`，没有 `admit`；`Print Assumptions` 与 `str_num_base` 相同，只有 VST 自身的经典逻辑和外延性公理 |
+| 中间步骤 | `cverify` 按 C 的顺序写出检查（先 CR，再 NUL，再 `headerline < 2`，再续行，最后冒号）；`cverify_ok` 证明它等于模型里按合取写的 `verify_header`。`size_t` 的 `hdlen - 2` 在 `hdlen = 1` 时回绕成 2^64 − 1，证明按 64 位无符号比较处理，对应模型里的 `hdlen <? 2` 分支 |
+
+模型里写成合取的 `verify_header` 与 C 的检查顺序不同：C 只在 NUL 之前找 CR，模型在整行里找。证明说明两者给出同一个结果，因为有 NUL 时两边都返回失败。这一步原来只靠读源码和差分测试。
 
 ## 整个响应的一致定理（`theories/CurlRespFull.v`）
 
@@ -282,8 +295,8 @@ curl 接受一段字节，任何满足前提的 response profile 从同一段字
 - `cl_line`、`cl_value`：一行 Content-Length 被 `cl_loop` 接受、RFC 的元素都是同一个数 n 且 n 不溢出时，curl 记下的长度就是 n；空元素（RFC 自 V10 起忽略）会让 curl 失败，所以不影响结论。
 - `interp_main`、`interp_bodyless`：逐行累积，得到 curl 的分帧状态与 RFC 的 `field_values` 的对应。
 
-
+## 下一步
 
 - C10 和 C12 像是 curl 的缺陷而不是有意的宽松：C10 把 `HTTP/2.0 404` 报告成 200，C12 把截断的响应报告成成功。要不要向 curl 报告，由仓库主人决定；本仓库没有对外提交任何东西。
-- `str_num_base` 已经用 VST 对上了 C 代码。下一个合适的叶子函数是 `Curl_verify_header`（逐行的 CR、NUL、冒号检查），再往上是 `http_header_c` 等调用方。
+- `str_num_base` 和 `Curl_verify_header` 已经用 VST 对上了 C 代码。再往上是 `http_header_c`、`http_rw_hd` 等调用方，它们读写 `struct Curl_easy` 的很多字段，需要先给出这些字段的表示。
 - G4、G7 对 nginx、HAProxy 的响应 profile 也有用，适合在 schema 里一起补。

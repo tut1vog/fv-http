@@ -129,12 +129,35 @@ Qed.
     - a regular field marked invalid is dropped
       ([ignore_invalid_headers], on by default).
 
+    A field with an empty name is a connection error: "client sent zero
+    header name length" (PROTOCOL_ERROR) in HTTP/2, and in HTTP/3
+    [ngx_http_v3_parse_field_l] returns an error on a zero name length.
+
+    Each regular field that is kept goes through its HTTP/1 header handler
+    ([ngx_http_headers_in], looked up by the lower-case name), and three of
+    them refuse with 400:
+    - [ngx_http_process_host]: a Host that fails [ngx_http_validate_host],
+      or a second Host;
+    - [ngx_http_process_unique_header_line]: a second field with one of
+      the eleven names of [NgxReq.unique_names];
+    - [ngx_http_process_proxy_connection]: any Proxy-Connection from
+      HTTP/2 on.
+
     Then, once the section is complete: :method, :scheme and :path must
     be present; Connection, Keep-Alive, Transfer-Encoding and Upgrade are
     refused; TE must be one field equal to "trailers" ignoring case; one
     of :authority and Host must be present; and if both are, they must be
-    equal byte for byte.  A second Host is refused by the HTTP/1 header
-    handler [ngx_http_process_unique_header_line]. *)
+    equal byte for byte; a Content-Length must pass [ngx_atoof]; CONNECT
+    and TRACE are refused with 405.
+
+    These were measured on nginx 1.31.10 (validation/nginx-h2h3/): the
+    Proxy-Connection refusal, the duplicate checks and the empty name were
+    missing from the first transcription.
+
+    Left out, each only makes nginx refuse more: the URI normalization of
+    [ngx_http_process_request_uri] on :path ("/%zz", "/.." above the
+    root), a Content-Length above 0 on a stream that has already ended
+    (that is the body, not the section), buffer and table sizes. *)
 
 Definition ngx_name_byte_ok (b : byte) : bool :=
   in_range 97 122 b || byte_eqb b x2d || in_range 48 57 b.
@@ -144,6 +167,7 @@ Definition ngx_name_byte_err (b : byte) : bool :=
 
 (** [None]: error; [Some true]: invalid, to be dropped; [Some false]: ok. *)
 Definition ngx_name (n : bytes) : option bool :=
+  if Nat.eqb (length n) 0 then None else
   let body := match n with b :: r => if byte_eqb b COLON then r else n | [] => [] end in
   if existsb (fun b => negb (ngx_name_byte_ok b) && ngx_name_byte_err b) body then None
   else Some (existsb (fun b => negb (ngx_name_byte_ok b)) body).
@@ -247,11 +271,34 @@ Definition ngx_section_ok (ps : pseudos) (kept : list field) : bool :=
   | _, _, _ => false
   end.
 
+(** The HTTP/1 header handlers that refuse, over the kept fields, and the
+    checks of [ngx_http_v2_construct_request] / [ngx_http_v3_process_request_header]
+    after the section. *)
+Definition s_proxy_connection : bytes := String.list_byte_of_string "proxy-connection".
+Definition s_content_length : bytes := String.list_byte_of_string "content-length".
+Definition s_CONNECT_n : bytes := String.list_byte_of_string "CONNECT".
+Definition s_TRACE_n : bytes := String.list_byte_of_string "TRACE".
+
+Definition ngx_handlers_ok (kept : list field) : bool :=
+  Nat.eqb (length (named s_proxy_connection kept)) 0
+  && forallb (fun n => Nat.leb (length (named n kept)) 1) NgxReq.unique_names
+  && forallb (fun f => NgxReq.validate_host (snd f)) (named host_name kept)
+  && forallb (fun f => match NgxReq.atoof (snd f) with Some _ => true | None => false end)
+             (named s_content_length kept).
+
+Definition ngx_method_allowed (ps : pseudos) : bool :=
+  match ps_method ps with
+  | Some m => negb (bytes_eqb m s_CONNECT_n || bytes_eqb m s_TRACE_n)
+  | None => false
+  end.
+
 (** nginx's reading of a request header section: the pseudo-headers and
     the regular fields it keeps, or a refusal. *)
 Definition ngx_h2_section (fs : list field) : option (pseudos * list field) :=
   match ngx_fields false ps_empty fs with
-  | Some (ps, kept) => if ngx_section_ok ps kept then Some (ps, kept) else None
+  | Some (ps, kept) =>
+      if ngx_section_ok ps kept && ngx_handlers_ok kept && ngx_method_allowed ps
+      then Some (ps, kept) else None
   | None => None
   end.
 
@@ -331,13 +378,46 @@ Theorem ngx_dev_edge_ws :
   ngx_kept w_edge_ws = Some [(s2b "a", s2b " b")] /\ rfc_rejects w_edge_ws = true.
 Proof. split; vm_compute; reflexivity. Qed.
 
-(** A new deviation, at [H2ConnSpecificFields]: Proxy-Connection is one
-    of the connection-specific fields RFC 9113 §8.2.2 lists, and nginx
-    does not check for it. *)
+(** [H2ConnSpecificFields]: Proxy-Connection is one of the
+    connection-specific fields RFC 9113 §8.2.2 lists.  The first
+    transcription missed that the HTTP/1 handler
+    [ngx_http_process_proxy_connection] refuses it from HTTP/2 on, and
+    recorded a deviation; on nginx 1.31.10 the request gets a 400
+    (validation/nginx-h2h3/results.md).  nginx refuses every field that
+    §8.2.2 names, as every RFC receiver does. *)
 Definition w_proxy_conn : list field := req_fields [(s2b "proxy-connection", s2b "x")].
 
-Theorem ngx_dev_proxy_connection :
-  ngx_accepts w_proxy_conn = true /\ rfc_rejects w_proxy_conn = true.
+Theorem ngx_refuses_proxy_connection :
+  ngx_accepts w_proxy_conn = false /\ rfc_rejects w_proxy_conn = true.
+Proof. split; vm_compute; reflexivity. Qed.
+
+(** Limits found by the measurement: a second If-Match (one of the
+    unique names), a Host that [ngx_http_validate_host] refuses when
+    there is no :authority, and an empty field name. *)
+Definition w_dup_unique : list field := req_fields [(s2b "if-match", s2b "1"); (s2b "if-match", s2b "2")].
+Definition w_bad_host : list field :=
+  [(pname PkMethod, s2b "GET"); (pname PkScheme, s2b "https"); (pname PkPath, s2b "/");
+   (host_name, s2b "a/b")].
+Definition w_empty_name : list field := req_fields [([], s2b "b")].
+
+Theorem ngx_lim_dup_unique :
+  ngx_accepts w_dup_unique = false /\ rfc_accepts w_dup_unique = true.
+Proof. split; vm_compute; reflexivity. Qed.
+
+Theorem ngx_refuses_empty_name :
+  ngx_accepts w_empty_name = false /\ rfc_rejects w_empty_name = true.
+Proof. split; vm_compute; reflexivity. Qed.
+
+Theorem ngx_checks_bad_host : ngx_accepts w_bad_host = false.
+Proof. vm_compute; reflexivity. Qed.
+
+(** TRACE, refused with 405 after the section, as in HTTP/3. *)
+Definition w_trace : list field :=
+  [(pname PkMethod, s2b "TRACE"); (pname PkScheme, s2b "https");
+   (pname PkAuthority, s2b "a"); (pname PkPath, s2b "/")].
+
+Theorem ngx_lim_trace :
+  ngx_accepts w_trace = false /\ rfc_accepts w_trace = true.
 Proof. split; vm_compute; reflexivity. Qed.
 
 (** ** Limits: nginx refuses, some RFC receiver accepts *)
@@ -411,11 +491,12 @@ Definition ngx_h2_at (k : PointH2) : option (XChoice (XH2 k)) :=
   | H2FieldValueValidation => Some (@Dev (XH2 H2FieldValueValidation) AcceptEdgeWs) (** [ngx_dev_edge_ws] *)
   | H2PseudoValueValidation => Some (@Rfc (XH2 H2PseudoValueValidation) PlByteClass) (** [ngx_path_is_byte_class], plus limits *)
   | H2HostAuthorityCheck => Some (@Rfc (XH2 H2HostAuthorityCheck) true)            (** [ngx_checks_host] *)
-  | H2ConnSpecificFields => Some (@Dev (XH2 H2ConnSpecificFields) AcceptProxyConnection) (** [ngx_dev_proxy_connection] *)
+  | H2ConnSpecificFields => Some (@Rfc (XH2 H2ConnSpecificFields) tt)             (** [ngx_refuses_proxy_connection] *)
   | H2IdleData => Some ngx_idle_choice                                              (** [ngx_violates_5_1] *)
   | _ => None
   end.
 
 (** nginx's HTTP/2 limits, in the vocabulary of [Schema]'s limit layer
-    would be: the method set, the asterisk-form path, a missing
-    authority, and the byte comparison of Host with :authority. *)
+    would be: the method set (with TRACE and CONNECT refused), the
+    asterisk-form path, a missing authority, the byte comparison of Host
+    with :authority, and a second field with a unique name. *)

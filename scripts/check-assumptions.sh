@@ -869,7 +869,11 @@ Print Assumptions rfc_accepts_some.
 Print Assumptions ngx_dev_drop_high_name.
 Print Assumptions ngx_dev_drop_at_name.
 Print Assumptions ngx_dev_edge_ws.
-Print Assumptions ngx_dev_proxy_connection.
+Print Assumptions ngx_refuses_proxy_connection.
+Print Assumptions ngx_lim_dup_unique.
+Print Assumptions ngx_refuses_empty_name.
+Print Assumptions ngx_checks_bad_host.
+Print Assumptions NgxH2.ngx_lim_trace.
 Print Assumptions ngx_lim_method.
 Print Assumptions ngx_lim_asterisk.
 Print Assumptions ngx_lim_no_authority.
@@ -881,7 +885,7 @@ Print Assumptions h3_rejects_all.
 Print Assumptions ngx3_dev_drop_pseudo.
 Print Assumptions ngx3_dev_drop_name.
 Print Assumptions ngx3_dev_edge_ws.
-Print Assumptions ngx3_dev_proxy_connection.
+Print Assumptions ngx3_refuses_proxy_connection.
 Print Assumptions ngx3_path_is_not_h3_conforming.
 Print Assumptions ngx3_host_same_value.
 Print Assumptions ngx3_lim_trace.
@@ -943,12 +947,12 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 921 ]; then
+if [ "$n" -ne 925 ]; then
   echo "$log" >&2
-  echo "error: expected 921 assumption-free theorems, got $n" >&2
+  echo "error: expected 925 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 921 main theorems closed under the global context"
+echo "ok: 925 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
@@ -956,25 +960,28 @@ if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.
   exit 1
 fi
 (cd bridge/nginx && sha256sum -c --quiet MANIFEST.sha256)
+(cd bridge/compcert && sha256sum -c --quiet MANIFEST.sha256)
 dune build bridge/theories
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBridge.v" <<'V'
-From FvNgxBridge Require BridgeReqLine BridgeChunked BridgeHeaders BridgeHost.
+From FvNgxBridge Require BridgeReqLine BridgeChunked BridgeHeaders BridgeHost BridgePrh.
 Print Assumptions BridgeReqLine.reqline_bridge.
 Print Assumptions BridgeChunked.chunked_bridge.
 Print Assumptions BridgeHeaders.headers_bridge.
 Print Assumptions BridgeHost.validate_host_bridge.
+Print Assumptions BridgePrh.prh_bridge.
+Print Assumptions BridgePrh.ngx_req_prh.
 V
-log=$(rocq c -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+log=$(rocq c -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV -R _build/default/bridge/compcert compcert.lib \
         -R _build/default/bridge/theories FvNgxBridge "$tmp/CheckBridge.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 4 ]; then
+if [ "$n" -ne 6 ]; then
   echo "$log" >&2
-  echo "error: expected 4 assumption-free bridge theorems, got $n" >&2
+  echo "error: expected 6 assumption-free bridge theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 4 nginx bridge theorems closed under the global context"
+echo "ok: 6 nginx bridge theorems closed under the global context"
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not

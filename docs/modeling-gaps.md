@@ -179,7 +179,7 @@
 **缺什么。**
 
 - 只有 nginx 的接收方，而且只到头部节与 DATA 帧的流状态视图（`NgxH2.v`、`NgxH3.v`）。nginx 的流控、SETTINGS、HPACK/QPACK 实现、响应方向没有模型；nginx 把 H2/H3 请求交给 H1 上游的那一步（降级的实现侧，即 nginx 的 `tprofile` 取值）没有模型，`h2-h3-design.md` §7 只在文字里给了 nginx 的 `TPathReencode = Verbatim`、`BfClFromData`。
-- **nginx 的 H2/H3 偏差与限制都只来自源码转写，没有在真实 nginx 上实测**（`docs/profile-design.md` nginx H2 节末句）。涉及 `ngx_dev_drop_high_name`、`ngx_dev_drop_at_name`、`ngx_dev_edge_ws`、`ngx_dev_proxy_connection`、`ngx_violates_5_1`、`ngx3_dev_drop_pseudo` 等。
+- ~~nginx 的 H2/H3 偏差与限制都只来自源码转写，没有在真实 nginx 上实测~~（已补：`validation/nginx-h2h3/` 在 nginx 1.31.10 上逐条复现见证定理、DATA 帧的流状态读法，并跑 4000 个随机头部节与抽取出来的模型比较。实测找到四处转写错误并改正：Proxy-Connection 其实被拒，`ngx_dev_proxy_connection` 改为 `ngx_refuses_proxy_connection`；唯一头重复、空字段名被拒；HTTP/2 的 CONNECT/TRACE 回 405。降级一侧的 `BfClFromData`、`TPathReencode = Verbatim` 也有了实测，但仍没有 Rocq 模型。）
 - HAProxy、Envoy、Pingora、Node.js 的 H2/H3 都没有模型；客户端侧（curl 的 H2/H3）也没有。
 
 **影响。** 降级走私的实现侧（第 6 条）只能停在 schema 层；nginx 的 H2/H3 结论没有真实二进制兜底。
@@ -190,9 +190,9 @@
 
 | 实现 | 已接上 | 还靠人工核对或测试 | 出处 |
 | --- | --- | --- | --- |
-| nginx 1.31.10 | 请求行（含交给 `validate_host` 的主机）、chunked、头部行、`validate_host` 四条桥接定理 | `ngx_http_process_request_header`、`ngx_http_process_connection`、unique header 检查（fv-nginx 有 VST 结果，但形状差得多，没接）；1xx 处理；跨缓冲区续读；响应读取、转发、缓存模型全部只靠读源码 | `docs/nginx-bridge.md` |
+| nginx 1.31.10 | 请求行（含交给 `validate_host` 的主机与方法码）、chunked、头部行、`validate_host`、`ngx_http_process_request_header`（`BridgePrh.prh_bridge`）五组桥接定理 | `ngx_http_process_connection`、unique header 检查（fv-nginx 的合同没有纯函数模型，没接；HTTP/2、HTTP/3 上有实测）；1xx 处理；跨缓冲区续读；响应读取、转发、缓存模型全部只靠读源码；fv-nginx 的 `process_request_header` 合同依赖未证明的 `Verif_hash_find.base_aligned8` | `docs/nginx-bridge.md` |
 | HAProxy 3.5.0 | chunked：字符表、`hex2i`、`h1_parse_chunk_ext`、chunk-size 行（VST） | 去 goto 改写与环形缓冲区外层循环靠差分测试；`h1_skip_chunk_crlf` 与 `b_peek` 等没证；请求行、字段节、整条请求、响应、转发、缓存模型没有 C 层证明；终止性没有证明 | `haproxy-c/README.md` |
-| curl 8.24.0 | `str_num_base`（VST） | 调用方 `curlx_str_numblanks`、`http_header_c`，chunk 解码器的 17 位上限，`Curl_verify_header`；`base = 8` 路径 | `docs/curl-profile.md`「与 C 代码的对接」 |
+| curl 8.24.0 | `str_num_base`、`Curl_verify_header`（VST） | 调用方 `curlx_str_numblanks`、`http_header_c`、`http_rw_hd`，chunk 解码器的 17 位上限；`base = 8` 路径 | `docs/curl-profile.md`「与 C 代码的对接」 |
 | Node.js / llhttp 9.5.0 | 无 | `Llhttp.v` 是按 llparse 状态图手写的模型，与生成的 C 代码之间没有机器检查 | `theories/Llhttp.v` |
 | Pingora 0.9.1 / httparse 1.10.1 | 无 | httparse 的 Rocq 模型与 fv-httparse 的 Lean 抽取之间没有等价证明 | `docs/pingora-profile.md`「已知局限」 |
 | Envoy、Tomcat | 无函数模型 | C++、Java 没有现成通道 | 两份 profile 文档 |
