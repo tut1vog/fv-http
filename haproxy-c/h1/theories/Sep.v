@@ -489,3 +489,26 @@ Proof.
     exact Lc.
   - intros i Hi. apply Hp. rewrite !Nat2Z.inj_add. lia.
 Qed.
+
+Lemma perm_set {A} (L : list A) i X Y : nth_error L i = Some Y -> Permutation (X :: rm_nth i L) (set_nth i X L).
+Proof.
+  revert i. induction L as [|Z L IH]; intros [|i] Hn; simpl in *; try discriminate.
+  - reflexivity.
+  - eapply perm_trans; [apply perm_swap|]. apply perm_skip, (IH i Hn).
+Qed.
+
+(** A call that rewrote exactly region [i] of the caller's list. *)
+Lemma minv_call_nth m0 fpw L m m' i Y Y' :
+  minv m0 fpw L m -> nth_error L i = Some Y ->
+  m' |= seps [Y'] -> (forall b o, m_footprint Y' b o <-> m_footprint Y b o) ->
+  Mem.unchanged_on (fun b o => ~ m_footprint (seps [Y]) b o) m m' ->
+  (forall b o, m_footprint Y b o -> Mem.valid_block m0 b -> fpw b o) ->
+  minv m0 fpw (set_nth i Y' L) m'.
+Proof.
+  intros Hm Hn HY' Hfp Hu Hw.
+  apply (minv_perm _ _ (Y' :: rm_nth i L)); [exact (perm_set _ _ _ _ Hn)|].
+  apply (minv_after_call m0 fpw L m m' [Y] [Y'] (rm_nth i L)); try assumption.
+  - exact (perm_pull _ _ _ Hn).
+  - apply fp_eqv_cons; [exact Hfp | exact fp_eqv_nil].
+  - intros b o H Hv. apply Hw; [|exact Hv]. destruct H as [H|H]; [exact H|destruct H].
+Qed.

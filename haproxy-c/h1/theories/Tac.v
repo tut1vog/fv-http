@@ -276,7 +276,7 @@ Ltac binop :=
       rewrite cmp_ptr_null; [reflexivity|solve_wvalid|tauto]
   | |- match (if Archi.ptr64 then Val.cmplu_bool _ _ (Vptr _ _) (Vlong (Int64.repr 0)) else _) with _ => _ end = Some _ =>
       rewrite cmp_null_ptr64; [reflexivity|solve_wvalid|tauto]
-  | |- _ => reflexivity
+  | |- _ => first [reflexivity | vnorm_hook; reflexivity]
   end
 with solve_wvalid := fail "solve_wvalid: no rule".
 

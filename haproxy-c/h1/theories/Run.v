@@ -117,6 +117,28 @@ Proof.
 Qed.
 
 Lemma zadd_0_r' a : a + 0 = a. Proof. lia. Qed.
+Lemma zsub_add_add a b c : a + b - (a + c) = b - c. Proof. lia. Qed.
+Lemma int_eq_one_zero : Int.eq Int.one Int.zero = false. Proof. reflexivity. Qed.
+Lemma int_eq_zero_zero : Int.eq Int.zero Int.zero = true. Proof. reflexivity. Qed.
+Lemma negb_true' : negb true = false. Proof. reflexivity. Qed.
+Lemma negb_false' : negb false = true. Proof. reflexivity. Qed.
+
+(** Pointer difference within one block, element size 1. *)
+Lemma eq_block_refl {A} (b : block) (x y : A) : (if eq_block b b then x else y) = x.
+Proof. rewrite dec_eq_true. reflexivity. Qed.
+Lemma zle_1_maxs : proj_sumbool (zle 1 Ptrofs.max_signed) = true. Proof. reflexivity. Qed.
+Lemma zlt_0_1_maxs : zlt 0 1 && zle 1 Ptrofs.max_signed = true. Proof. reflexivity. Qed.
+Lemma ptrofs_divs_1 o : Ptrofs.divs o (Ptrofs.repr 1) = o.
+Proof. change (Ptrofs.repr 1) with Ptrofs.one. apply Ptrofs.divs_one. reflexivity. Qed.
+Lemma vptrofs_repr z : Vptrofs (Ptrofs.repr z) = Vlong (Int64.repr z).
+Proof. unfold Vptrofs. simpl. rewrite ptrofs_to_int64_repr. reflexivity. Qed.
+Lemma int_repr_long_unsigned z : Int.repr (Int64.unsigned (Int64.repr z)) = Int.repr z.
+Proof.
+  apply Int.eqm_samerepr. unfold Int.eqm.
+  apply Zbits.eqmod_divides with Int64.modulus.
+  - apply Zbits.eqmod_sym. exact (Int64.eqm_unsigned_repr z).
+  - exists (two_p 32). reflexivity.
+Qed.
 Lemma ptrofs_add_assoc_repr o a b : Ptrofs.repr (o + a + b) = Ptrofs.repr (o + (a + b)). Proof. f_equal; lia. Qed.
 
 Lemma nth_error_map_Byte (s : list byte) n : (n < length s)%nat ->
@@ -255,6 +277,7 @@ Ltac vnorm :=
     | rewrite int_zero_ext8_repr by zrng
     | rewrite ptrofs_add_assoc_repr
     | rewrite zadd_0_r'
+    | rewrite zsub_add_add | rewrite Z.sub_diag | rewrite int_eq_one_zero | rewrite int_eq_zero_zero | rewrite negb_true' | rewrite negb_false' | rewrite eq_block_refl | rewrite zle_1_maxs | rewrite zlt_0_1_maxs | rewrite ptrofs_divs_1 | rewrite vptrofs_repr | rewrite int_repr_long_unsigned
     | rewrite int_signed_repr_c by zrng | rewrite int_unsigned_repr_c by zrng
     | rewrite long_unsigned_repr_c by zrng ]); simpl_lits.
 
@@ -346,12 +369,18 @@ Ltac solve_loadv ::=
       end
   end.
 
+Ltac solve_perm :=
+  first [ apply perm_refl | apply perm_F_any | apply perm_W_R | apply perm_any_N | assumption ].
+
 Ltac solve_wvalid ::=
   lazymatch goal with
   | |- Mem.weak_valid_pointer ?m ?b ?z = true =>
       let F := fresh "HF" in
       mb_fact m b F;
-      eapply (mb_weak_valid m _ b _ _ z F); [constructor | vnorm; rewrite ?ptrofs_unsigned_repr_c by zrng; zrng | simpl; zrng]
+      eapply (mb_weak_valid m _ b _ _ z F);
+      [ solve_perm
+      | vnorm; rewrite ?ptrofs_unsigned_repr_c by (rewrite ?length_map; zrng); rewrite ?length_map; zrng
+      | simpl; rewrite ?length_map; zrng ]
   end.
 
 (** ** Statements *)
@@ -365,14 +394,17 @@ Ltac rm_l id L :=
       lazymatch c with true => r | false => constr:((i, v) :: r) end
   end.
 
-Ltac new_temps :=
-  let le' := fresh "le" in let H' := fresh "HL" in
-  intros le' H';
+Ltac norm_temps H' :=
   lazymatch type of H' with
   | temps ?l ((?id, ?v) :: rm ?id ?L) =>
       let L' := rm_l id L in change (temps l ((id, v) :: L')) in H'
-  end;
-  match goal with
+  | _ => idtac
+  end.
+
+Ltac new_temps :=
+  let le' := fresh "le" in let H' := fresh "HL" in
+  intros le' H'; norm_temps H';
+  try match goal with
   | HL : temps ?le _ |- _ => tryif constr_eq HL H' then fail else (clear HL; try clear le)
   end.
 
@@ -452,9 +484,6 @@ Ltac frees_tac :=
   | _ => idtac
   end;
   cbn [frees]; frees_loop.
-
-Ltac solve_perm :=
-  first [ apply perm_refl | apply perm_F_any | apply perm_W_R | apply perm_any_N | assumption ].
 
 Ltac step :=
   lazymatch goal with
