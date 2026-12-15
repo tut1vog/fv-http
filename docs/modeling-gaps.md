@@ -136,7 +136,9 @@
 
 **出处。** `docs/pair-nginx-haproxy.md` 前提 (3)；`docs/node-profile.md` D16、D18、G4；`docs/pingora-profile.md` S3、S4；`theories/LastHop.v`。
 
-> **状态：已补上 Upgrade 一侧**（`theories/Tunnel.v`）。是否进入隧道由后端的状态码决定（RFC 9110 §7.8、§15.2.2）。`be_ustream`：后端读请求直到回 101，之后是隧道；`fwd_conn`：前端写到后端连接上的字节（转发的请求，到它认为切换的那一条为止，然后是原样的隧道字节）。`tunnel_agree`：前端恰在看到 101 时切换，则后端读到转发请求的前缀，且若读到切换那条，它的隧道正是前端发出的隧道字节。`ws_smuggle`：前端只看请求里的 Upgrade 就切换、后端回 426 拒绝时，后端把「隧道」里的 `GET /evil` 读成请求；`ws_accepted` 是回 101 时的对照。仍未做：CONNECT（`qser` 不写 authority-form target，`tunnel_agree` 对写法类参数化，补上忠实的 CONNECT 写法即可套用）；Pingora S3/S4、Node D18 与 `spec_resp` 的 101 残留属响应方向与实现侧。
+> **状态：已补上 Upgrade 一侧**（`theories/Tunnel.v`）。是否进入隧道由后端的状态码决定（RFC 9110 §7.8、§15.2.2）。`be_ustream`：后端读请求直到回 101，之后是隧道；`fwd_conn`：前端写到后端连接上的字节（转发的请求，到它认为切换的那一条为止，然后是原样的隧道字节）。`tunnel_agree`：前端恰在看到 101 时切换，则后端读到转发请求的前缀，且若读到切换那条，它的隧道正是前端发出的隧道字节。`ws_smuggle`：前端只看请求里的 Upgrade 就切换、后端回 426 拒绝时，后端把「隧道」里的 `GET /evil` 读成请求；`ws_accepted` 是回 101 时的对照。
+>
+> **CONNECT 一侧已补上**（`theories/Connect.v`）。`cser`：忠实的 CONNECT 写法（authority-form、没有 Content-Length/Transfer-Encoding、头部之后没有内容），`cser_roundtrip`；`faithful_connect_spec/ngx/hap`：每个 RFC profile、nginx、HAProxy 对 `qser` 加 CONNECT 的写法类都忠实。`switches`：101（§15.2.2）或对 CONNECT 的 2xx（§9.3.6）才进入隧道；`switch_agree` 及三个实例是这条规则下的 `tunnel_agree`。见证：`connect_optimistic_smuggle`（前端转发 CONNECT 后不等回答就当隧道，后端回 407，把隧道字节读成 `GET /evil`），`connect_cl_smuggle`（前端按 Content-Length 把 CONNECT 的「内容」一起转发，RFC 后端拒绝隧道后把它读成下一条请求），`connect_accepted`、`get_200_no_switch` 是对照。仍未做：Pingora S3/S4、Node D18 与 `spec_resp` 的 101 残留属响应方向与实现侧。
 
 ### 8. 「读」的粒度
 
