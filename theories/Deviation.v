@@ -35,11 +35,20 @@ Record ChunkDev := mkChunkDev {
     (** TrailerSec: each trailer line is skipped up to its CRLF without
         checking the field-line grammar, and trailers are discarded.  The
         RFC requires field lines (RFC 9112 §7.1.2). *)
-  size_limit : option nat
-    (** Implementation limit, not a deviation: the largest chunk size. *)
+  size_limit : option nat;
+    (** Implementation limit, not a deviation: the largest chunk size.
+        A limit on the number of digits (Tomcat gap G2) is the limit
+        [Schema.LChunkSizeDigits], not a deviation. *)
+  ext_to_lf : bool;
+    (** ChunkLine (curl C1): after the hex digits, everything up to LF is
+        skipped: the line may end in LF alone and may hold bare CR.  The
+        RFC requires [chunk_ext] and CRLF. *)
+  data_crs : bool
+    (** ChunkData (curl C2): the data ends in any run of CR (none
+        included) and then LF, instead of CRLF. *)
 }.
 
-Definition rfc_dev : ChunkDev := mkChunkDev false false None.
+Definition rfc_dev : ChunkDev := mkChunkDev false false None false false.
 
 Definition within (dv : ChunkDev) (n : nat) : Prop :=
   match size_limit dv with None => True | Some l => n <= l end.
@@ -77,6 +86,68 @@ Inductive XChunked (dv : ChunkDev) (p : Profile) : bytes -> bytes -> bytes -> Pr
     x1 = d ++ CR :: LF :: x2 ->
     XChunked dv p x2 data x' ->
     XChunked dv p x (d ++ data) x'.
+
+(** The chunk-line reader with [ext_to_lf]: the line runs to LF, CRs
+    included. *)
+Definition lf_line (x : bytes) : line_result :=
+  match split_lf x with None => LMore | Some (raw, x') => LOk raw x' end.
+
+Definition cline (dv : ChunkDev) (p : Profile) (x : bytes) : line_result :=
+  if ext_to_lf dv then lf_line x else line false (bare_cr_chunk p) x.
+
+(** With [ext_to_lf], what follows the digits does not start with a
+    digit, so the split between size and the rest is unique. *)
+Definition chunk_ext_x (dv : ChunkDev) (ext : bytes) : Prop :=
+  if ext_to_lf dv then (match ext with b :: _ => is_hexdig b = false | [] => True end)
+  else chunk_ext_ok dv ext.
+
+Definition data_end_ok (dv : ChunkDev) (crs : bytes) : Prop :=
+  Forall (fun c => c = CR) crs /\ (data_crs dv = false -> crs = [CR]).
+
+(** [XChunked] with the two line-level deviations of curl.  Kept apart
+    from [XChunked] so that results about the other deviations are not
+    touched: with neither switch on, [XChunkedL] is [XChunked]
+    ([xchunkedl_off]). *)
+Inductive XChunkedL (dv : ChunkDev) (p : Profile) : bytes -> bytes -> bytes -> Prop :=
+| XL_last x x1 zs ext x' :
+    cline dv p x = LOk (zs ++ ext) x1 ->
+    matches zeros zs -> chunk_ext_x dv ext ->
+    Trailers dv p x1 x' ->
+    XChunkedL dv p x [] x'
+| XL_chunk x x1 hs ext d crs x2 data x' :
+    cline dv p x = LOk (hs ++ ext) x1 ->
+    matches chunk_size hs -> chunk_ext_x dv ext ->
+    0 < hex_value hs -> within dv (hex_value hs) -> length d = hex_value hs ->
+    data_end_ok dv crs ->
+    x1 = d ++ crs ++ LF :: x2 ->
+    XChunkedL dv p x2 data x' ->
+    XChunkedL dv p x (d ++ data) x'.
+
+Lemma cline_off dv p x : ext_to_lf dv = false -> cline dv p x = line false (bare_cr_chunk p) x.
+Proof. intros H. unfold cline. now rewrite H. Qed.
+
+Lemma chunk_ext_x_off dv ext : ext_to_lf dv = false -> chunk_ext_x dv ext = chunk_ext_ok dv ext.
+Proof. intros H. unfold chunk_ext_x. now rewrite H. Qed.
+
+Theorem xchunkedl_off dv p x d x' :
+  ext_to_lf dv = false -> data_crs dv = false ->
+  XChunkedL dv p x d x' <-> XChunked dv p x d x'.
+Proof.
+  intros Hl Hc. split.
+  - induction 1 as [x x1 zs ext x' E Hz He Ht|x x1 hs ext d crs x2 data x' E Hh He Hp Hw Hl' [_ Hcr] -> _ IH].
+    + rewrite (cline_off _ _ _ Hl) in E. rewrite (chunk_ext_x_off _ _ Hl) in He.
+      eapply XC_last; eauto.
+    + rewrite (cline_off _ _ _ Hl) in E. rewrite (chunk_ext_x_off _ _ Hl) in He.
+      rewrite (Hcr Hc) in E. eapply XC_chunk; eauto. reflexivity.
+  - induction 1 as [x x1 zs ext x' E Hz He Ht|x x1 hs ext d x2 data x' E Hh He Hp Hw Hl' -> _ IH].
+    + eapply XL_last; eauto.
+      * rewrite (cline_off _ _ _ Hl). exact E.
+      * rewrite (chunk_ext_x_off _ _ Hl). exact He.
+    + eapply (XL_chunk dv p x _ hs ext d [CR]); eauto.
+      * rewrite (cline_off _ _ _ Hl). exact E.
+      * rewrite (chunk_ext_x_off _ _ Hl). exact He.
+      * split; [repeat constructor|reflexivity].
+Qed.
 
 (** ** No deviation selected: exactly the RFC *)
 Theorem xchunked_rfc_iff p x d x' :
@@ -144,14 +215,25 @@ Record HeaderDev := mkHeaderDev {
         names the RFC requires a token, so the line is invalid. *)
   cr_run : bool;
     (** A field line may end in CR CR ... LF. *)
-  trim_sp_only : bool
+  trim_sp_only : bool;
     (** Only SP is trimmed around a value, so a leading or trailing HTAB
         stays in it; the RFC trims OWS (SP and HTAB). *)
+  keep_bad_names : bool;
+    (** curl C6: a line whose name is not a token (but has no CTL, SP,
+        DEL or ":") is kept as a field; the RFC requires a token. *)
+  strip_lone_cr : bool;
+    (** Envoy D3: a CR inside a value that is not part of CRLF is
+        removed and the rest of the line stays in the value; the RFC
+        treats the line as invalid or replaces the CR by SP. *)
+  fold_keeps_ws : bool
+    (** Envoy D4: an obs-fold continuation line is appended to the value
+        as received, leading SP/HTAB included; the RFC replaces
+        OWS CRLF RWS by SP. *)
 }.
 (** A value holding CTL octets other than NUL is not a deviation: RFC 9110
     §5.5 lets a recipient retain them ([ctl_ok]). *)
 
-Definition rfc_hdev : HeaderDev := mkHeaderDev false false false.
+Definition rfc_hdev : HeaderDev := mkHeaderDev false false false false false false.
 
 (** With [cr_run], the line is read by [next_line_crs]; the bare-CR choice
     of the profile then plays no part (the deviation is only used for a
@@ -160,11 +242,12 @@ Definition xline (dv : HeaderDev) (p : Profile) (pos : Pos) (x : bytes) : line_r
   if cr_run dv then next_line_crs (bare_lf p pos) x else pline p pos x.
 
 Definition name_ok (dv : HeaderDev) (n : bytes) : Prop :=
-  if ignore_bad_names dv then n <> [] /\ Forall (fun b => name_byte b = true) n
+  if ignore_bad_names dv || keep_bad_names dv then n <> [] /\ Forall (fun b => name_byte b = true) n
   else matches field_name n.
 
 Definition name_kept (dv : HeaderDev) (n : bytes) : bool :=
-  if ignore_bad_names dv then forallb alnum_dash n else true.
+  if keep_bad_names dv then true
+  else if ignore_bad_names dv then forallb alnum_dash n else true.
 
 Definition value_ok (p : Profile) (pos : Pos) (r : bytes) : Prop :=
   matches (frule p pos) (fvalue p pos r).
@@ -172,13 +255,32 @@ Definition value_ok (p : Profile) (pos : Pos) (r : bytes) : Prop :=
 Definition vtrim (dv : HeaderDev) (p : Profile) (pos : Pos) (r : bytes) : bytes :=
   if trim_sp_only dv then sp_trim (fvalue p pos r) else trim (fvalue p pos r).
 
+(** The value as the deviations [strip_lone_cr] see it. *)
+Definition vraw (dv : HeaderDev) (r : bytes) : bytes :=
+  if strip_lone_cr dv then filter (fun b => negb (byte_eqb b CR)) r else r.
+
+(** Continuation lines appended as received ([fold_keeps_ws]). *)
+Inductive Folds (dv : HeaderDev) (p : Profile) (pos : Pos) : bytes -> bytes -> bytes -> bytes -> Prop :=
+| FO_none x r : Folds dv p pos x r r x
+| FO_more x x1 b c r r' x' :
+    fold_keeps_ws dv = true -> xline dv p pos x = LOk (b :: c) x1 -> is_sp_htab b = true ->
+    Folds dv p pos x1 (r ++ b :: c) r' x' -> Folds dv p pos x r r' x'.
+
+Definition xdev (dv : HeaderDev) : bool := strip_lone_cr dv || fold_keeps_ws dv.
+
 Inductive XFields (dv : HeaderDev) (p : Profile) (pos : Pos) : bytes -> list field -> bytes -> Prop :=
 | XF_end x x' :
     pline p pos x = LOk [] x' -> XFields dv p pos x [] x'
 | XF_line x x1 n r fs x' :
     xline dv p pos x = LOk (n ++ COLON :: r) x1 ->
     name_ok dv n -> value_ok p pos r -> XFields dv p pos x1 fs x' ->
-    XFields dv p pos x ((if name_kept dv n then [(n, vtrim dv p pos r)] else []) ++ fs) x'.
+    XFields dv p pos x ((if name_kept dv n then [(n, vtrim dv p pos r)] else []) ++ fs) x'
+| XF_xline x x1 x2 n r r' fs x' :
+    (* Envoy D3, D4: only when one of those switches is on *)
+    xdev dv = true ->
+    xline dv p pos x = LOk (n ++ COLON :: r) x1 -> Folds dv p pos x1 r r' x2 ->
+    name_ok dv n -> value_ok p pos (vraw dv r') -> XFields dv p pos x2 fs x' ->
+    XFields dv p pos x ((if name_kept dv n then [(n, vtrim dv p pos (vraw dv r'))] else []) ++ fs) x'.
 
 Lemma fields_xfields p pos cur first x fs x' :
   unfold_obs_fold p pos = false -> consume_ws_lines p = false -> ws_colon_at p pos = false ->
@@ -202,10 +304,12 @@ Qed.
 Lemma xfields_fields p pos x fs x' : XFields rfc_hdev p pos x fs x' ->
   forall cur first o, flush p pos cur = Some o -> Fields p pos cur first x (o ++ fs) x'.
 Proof.
-  induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ IH]; intros cur first o Hfl.
+  induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ IH | x x1 x2 n r r' fs x' Hx _ _ _ _ _ _];
+    intros cur first o Hfl.
   - rewrite app_nil_r. eapply F_end; eauto.
   - eapply F_field; [exact E|exact Hn|exact Hfl|]. apply IH.
     simpl. unfold value_ok in Hv. apply matchb_spec in Hv. rewrite Hv. reflexivity.
+  - discriminate Hx.
 Qed.
 
 Theorem xfields_rfc_iff p pos x fs x' :

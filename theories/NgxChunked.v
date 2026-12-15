@@ -121,7 +121,7 @@ Definition ngx_chunked (lim : nat) (x : bytes) : nres :=
   ngx_run lim (S (length x)) StChunkStart 0 x.
 
 (** nginx's place in the deviation vocabulary. *)
-Definition nginx_dev (lim : nat) : ChunkDev := mkChunkDev true true (Some lim).
+Definition nginx_dev (lim : nat) : ChunkDev := mkChunkDev true true (Some lim) false false.
 
 (** ** Byte facts *)
 

@@ -241,7 +241,7 @@ Fixpoint lindex_all (s : lx) (fs : list field) : option lx :=
 Lemma xfields_head tlr x fs r : XFields rfc_hdev node_profile (lpos tlr) x fs r ->
   exists c y, x = c :: y /\ hap_spht c = false.
 Proof.
-  intros H. inversion H as [x0 x' E | x0 x1 n r0 fs0 x' E Hn Hv _]; subst.
+  intros H. inversion H as [x0 x' E | x0 x1 n r0 fs0 x' E Hn Hv _ | ? ? ? ? ? ? ? ? Hxd _ _ _ _ _]; subst; try discriminate Hxd.
   - rewrite (pline_node_inv tlr x [] r E). eexists _, _. split; reflexivity.
   - rewrite xline_rfc in E. apply name_iff in Hn.
     rewrite (pline_node_inv tlr x _ x1 E).
@@ -257,13 +257,13 @@ Theorem ll_fields_fwd tlr x fs0 r : XFields rfc_hdev node_profile (lpos tlr) x f
   forall s s' acc f, lindex_all s fs0 = Some s' -> length x < f ->
   lrun f LFirst s acc x = HDone s' (rev acc ++ fs0) r.
 Proof.
-  induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH]; intros s s' acc f Hi Hl.
+  induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH | ? ? ? ? ? ? ? ? Hxd _ _ _ _ _ _]; try discriminate Hxd; intros s s' acc f Hi Hl.
   - simpl in Hi. injection Hi as <-. rewrite app_nil_r.
     rewrite (pline_node_inv tlr x [] x' E) in Hl |- *. cbn [app] in *. apply eol_end; assumption.
   - rewrite xline_rfc in E. apply name_iff in Hn. apply value_ok_node in Hv.
     rewrite (pline_node_inv tlr x _ x1 E) in Hl |- *.
     destruct (xfields_head tlr _ _ _ HX) as (c & y & -> & Hc).
-    unfold rfc_hdev, name_kept in Hi |- *. cbn [ignore_bad_names] in Hi |- *. rewrite vtrim_node in Hi |- *.
+    unfold rfc_hdev, name_kept in Hi |- *. cbn [keep_bad_names ignore_bad_names] in Hi |- *. rewrite vtrim_node in Hi |- *.
     change (lindex_all s ((n, trim r0) :: fs) = Some s') in Hi. cbn [lindex_all] in Hi.
     destruct (line_fwd n r0 c y s acc f Hn Hv Hc Hl) as (f' & Hf' & E9). rewrite E9. clear E9.
     change (match lindex s (n, trim r0) with Some s1 => lrun (S f') LFirst s1 ((n, trim r0) :: acc) (c :: y)
