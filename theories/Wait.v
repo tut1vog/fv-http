@@ -81,7 +81,7 @@ Section Wait.
     forall cur first x, fields_loop p pos n cur first x = OutOfFuel -> n <= length x.
   Proof.
     induction n as [|n IH]; intros cur first x H; [lia|]. cbn [fields_loop] in H.
-    destruct (pline p pos x) as [c x1| |] eqn:L; try discriminate.
+    destruct (pline p pos x) as [c x1| |] eqn:L; try discriminate; try (match goal with H : (if ?b then _ else _) = _ |- _ => destruct b; discriminate H end).
     pose proof (line_length _ _ _ _ _ L) as Hl.
     destruct c as [|b c]; [destruct (flush p pos cur); discriminate|].
     assert (Hrec : exists cur' first', fields_loop p pos n cur' first' x1 = OutOfFuel).
@@ -98,7 +98,7 @@ Section Wait.
   Lemma head_loop_fuel n : forall x, head_loop p n x = OutOfFuel -> n <= length x.
   Proof.
     induction n as [|n IH]; intros x H; [lia|]. cbn [head_loop] in H.
-    destruct (pline p PStart x) as [c x1| |] eqn:L; try discriminate.
+    destruct (pline p PStart x) as [c x1| |] eqn:L; try discriminate; try (match goal with H : (if ?b then _ else _) = _ |- _ => destruct b; discriminate H end).
     pose proof (line_length _ _ _ _ _ L) as Hl.
     destruct c as [|b c].
     - destruct (skip_leading_empty p); [|discriminate]. pose proof (IH _ H). lia.

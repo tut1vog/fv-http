@@ -32,7 +32,7 @@ Fixpoint fields_loop (p : Profile) (pos : Pos) (fuel : nat) (cur : option (bytes
   | 0 => OutOfFuel
   | S fuel' =>
       match pline p pos x with
-      | LMore => More
+      | LMore => if name_dead x then Err 400 else More
       | LBad => Err 400
       | LOk [] x1 =>
           match flush p pos cur with Some o => Ok o x1 | None => Err 400 end
@@ -89,7 +89,7 @@ Fixpoint head_loop (p : Profile) (fuel : nat) (x : bytes) : res (reqline * list 
   | 0 => OutOfFuel
   | S fuel' =>
       match pline p PStart x with
-      | LMore => More
+      | LMore => if start_dead x then Err 400 else More
       | LBad => Err 400
       | LOk [] x1 => if skip_leading_empty p then head_loop p fuel' x1 else Err 400
       | LOk c x1 =>
@@ -105,7 +105,7 @@ Fixpoint chunk_loop (p : Profile) (fuel : nat) (x : bytes) : res (bytes * list f
   | 0 => OutOfFuel
   | S fuel' =>
       match line false (bare_cr_chunk p) x with
-      | LMore => More
+      | LMore => if chunk_line_dead x then Err 400 else More
       | LBad => Err 400
       | LOk c x1 =>
           let (hs, ext) := span is_hexdig c in
@@ -116,7 +116,8 @@ Fixpoint chunk_loop (p : Profile) (fuel : nat) (x : bytes) : res (bytes * list f
             else Err 400
           else
             let n := hex_value hs in
-            if length x1 <? n + 2 then More
+            if length x1 <? n + 2 then
+              if (n <? length x1) && negb (byte_eqb (nth n x1 x00) CR) then Err 400 else More
             else match skipn n x1 with
                  | b1 :: b2 :: x2 =>
                      if byte_eqb b1 CR && byte_eqb b2 LF

@@ -7,7 +7,7 @@
     - [spec_complete]: every request [Req p] relates is accepted by [p]'s
       parser with the same boundary, up to SP runs in field values. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix Wait.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix Wait Dead.
 Import ListNotations.
 
 Definition good_status (s : nat) : Prop := s = 400 \/ s = 501 \/ s = 505.
@@ -212,16 +212,12 @@ Proof.
         [|rewrite length_app; lia|rewrite E; exact I].
       rewrite E in Hc. discriminate.
     + intros Hi. exact (must400_status p _ _ Hi E).
-  - split; [|exact (exec_wait_head p x Hw (or_introl E))].
+  - split; [|split; [exact (exec_wait_head p x Hw (or_introl E))|exact (exec_wait_not_dead p x E)]].
     intros [r [rest [close HR]]].
     apply (Req_mono strict p (profile_le_strict p)) in HR.
     destruct (exec_fuel_complete p _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
     congruence.
-  - split; [|exact (exec_wait_head p x Hw (or_intror E))].
-    intros [r [rest [close HR]]].
-    apply (Req_mono strict p (profile_le_strict p)) in HR.
-    destruct (exec_fuel_complete p _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
-    congruence.
+  - exfalso. exact (exec_fuel_no_oof p x E).
 Qed.
 
 (** Every profile accepts what [Req p] relates, with the same boundary and

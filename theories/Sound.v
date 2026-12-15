@@ -38,7 +38,7 @@ Section Sound.
     fields_loop p pos n cur first x = Ok fs x' -> Fields p pos cur first x fs x'.
   Proof.
     induction n as [|n IH]; intros cur first x fs x' H; cbn [fields_loop] in H; [discriminate|].
-    destruct (pline p pos x) as [c x1| |] eqn:E; try discriminate.
+    destruct (pline p pos x) as [c x1| |] eqn:E; try discriminate; try (match goal with H : (if ?b then _ else _) = _ |- _ => destruct b; discriminate H end).
     destruct c as [|b c].
     - destruct (flush p pos cur) eqn:Ef; inversion H; subst. eapply F_end; eauto.
     - destruct (is_sp_htab b) eqn:Ews.
@@ -96,7 +96,7 @@ Section Sound.
     head_loop p n x = Ok (rl, fs) x' -> Head p x rl fs x'.
   Proof.
     induction n as [|n IH]; intros x rl fs x' H; cbn [head_loop] in H; [discriminate|].
-    destruct (pline p PStart x) as [c x1| |] eqn:E; try discriminate.
+    destruct (pline p PStart x) as [c x1| |] eqn:E; try discriminate; try (match goal with H : (if ?b then _ else _) = _ |- _ => destruct b; discriminate H end).
     destruct c as [|b c].
     - destruct (skip_leading_empty p) eqn:Sk; [|discriminate]. eapply H_skip_empty; eauto.
     - destruct (reqline_exec p (b :: c)) as [rl0|] eqn:R; [|discriminate].
@@ -108,7 +108,7 @@ Section Sound.
     chunk_loop p n x = Ok (d, tr) x' -> Chunked p x d tr x'.
   Proof.
     induction n as [|n IH]; intros x d tr x' H; cbn [chunk_loop] in H; [discriminate|].
-    destruct (line false (bare_cr_chunk p) x) as [c x1| |] eqn:E; try discriminate.
+    destruct (line false (bare_cr_chunk p) x) as [c x1| |] eqn:E; try discriminate; try (match goal with H : (if ?b then _ else _) = _ |- _ => destruct b; discriminate H end).
     destruct (span is_hexdig c) as [hs ext] eqn:Sp.
     pose proof (span_spec _ _ _ _ Sp); subst c.
     destruct (matchb chunk_size hs && matchb chunk_ext ext) eqn:G; simpl in H; [|discriminate].
@@ -118,7 +118,7 @@ Section Sound.
       apply res_map_ok in H as [tr0 [Hr Heq]]. inversion Heq; subst.
       eapply C_last; eauto using fields_loop_sound. apply matchb_spec; auto.
     - apply Nat.eqb_neq in Z.
-      destruct (length x1 <? hex_value hs + 2) eqn:L; [discriminate|].
+      destruct (length x1 <? hex_value hs + 2) eqn:L; [destruct (_ && _); discriminate|].
       apply Nat.ltb_ge in L.
       destruct (skipn (hex_value hs) x1) as [|b1 [|b2 x2]] eqn:Sk; try discriminate.
       destruct (byte_eqb b1 CR && byte_eqb b2 LF) eqn:Crlf; [|discriminate].

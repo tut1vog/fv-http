@@ -270,7 +270,7 @@ Theorem pg_default_agree : forall q x m u v fs b r c escd rq r' c',
 
 - `OAccept`：存在某种 RFC 允许的宽松选择，使输入切出这条请求。
 - `OReject`：输入的任何延长都不是严格合法的请求，状态码是 400；头部主版本号不是 1 时可回 505，Transfer-Encoding 列了 chunked 以外的编码序列时可回 501。另外几支：头部有 Transfer-Encoding、没有 Content-Length 时允许 411（RFC 9112 §6.3）；请求行无效时允许 301（§3.2）；host 为空时 400；方法不是 GET/HEAD 时 501；Expect 含 100-continue 以外的成员时 417；还没有完整请求时 408；与输入无关的上限 413/414/431（见已知近似第 8 条）。
-- `ONeedMore`：输入中还没有完整的严格合法请求。
+- `ONeedMore`：输入中还没有完整的严格合法请求；头部收齐后头部必须有效；当前未结束的行（请求行、字段名、chunk-size 行）里没有该类行不可能含的字节，chunk 数据之后不是 CR 以外的字节（`HeadDead`、`BodyDead`）。
 
 ## 构建
 

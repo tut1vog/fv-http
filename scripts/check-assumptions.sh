@@ -23,6 +23,14 @@ Print Assumptions spec_sound.
 Print Assumptions Spec.te_http10_closes.
 Print Assumptions wait_cl_zz_not_allowed.
 Print Assumptions wait_host_ws_not_allowed.
+Print Assumptions wait_tls_not_allowed.
+Print Assumptions wait_chunk_zz_not_allowed.
+Print Assumptions wait_chunk_nocr_not_allowed.
+Print Assumptions Dead.exec_wait_not_dead.
+Print Assumptions Dead.exec_fuel_no_oof.
+Print Assumptions Dead.fields_loop_dead_app.
+Print Assumptions Dead.head_loop_dead_app.
+Print Assumptions Dead.chunk_loop_dead_app.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
 Print Assumptions proxy_must_strip.
@@ -996,12 +1004,12 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 973 ]; then
+if [ "$n" -ne 981 ]; then
   echo "$log" >&2
-  echo "error: expected 973 assumption-free theorems, got $n" >&2
+  echo "error: expected 981 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 973 main theorems closed under the global context"
+echo "ok: 981 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
