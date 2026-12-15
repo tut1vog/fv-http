@@ -22,7 +22,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Downgrade.
 From FvHttp Require H3Frame H3Stream2 H3Settings H3Push Qpack H3Cancel H3Send
-  H2Wire H2Frame H2State H2Errata NgxReqLine HapReq HapResp.
+  H2Wire H2Frame H2State H2Errata NgxReqLine HapReq HapResp NodeReq PingoraReq XReqLine.
 Import ListNotations.
 
 (** ** Bridges from catalogue values to semantic profiles *)
@@ -259,10 +259,10 @@ Section Limits.
 End Limits.
 
 (** Where a limit acts, and the vocabulary.  Entries are the limits
-    recorded for the three H1 implementations
-    ([docs/profile-design.md] for nginx and HAProxy,
-    [docs/tomcat-profile.md] for Tomcat); [LChunkSizeDigits],
-    [LPathChecks] and [LFoldLeadingSp] are Tomcat gaps G2, G4 and G7. *)
+    recorded for the H1 implementations ([docs/profile-design.md] for
+    nginx and HAProxy, [docs/<name>-profile.md] for Tomcat, Envoy,
+    Node.js, Pingora and curl); [LChunkSizeDigits], [LPathChecks] and
+    [LFoldLeadingSp] are Tomcat gaps G2, G4 and G7. *)
 Inductive LimSite :=
 | LsRequestLine | LsTarget | LsHost | LsFields | LsChunk | LsTrailer
 | LsBody | LsMethod | LsStatus.
@@ -295,20 +295,28 @@ Inductive Limit :=
 | LFieldSection         (** field-section size *)
 | LFieldCount           (** number of fields *)
 | LStatusRange          (** a response status outside 100..599 *)
-| LNoContentLength.     (** 1xx/204 with a non-zero Content-Length *)
+| LNoContentLength      (** 1xx/204 with a non-zero Content-Length *)
+| LVersion11Only        (** only HTTP/1.1; HTTP/1.0 too gets 426 (Envoy) *)
+| LMethodAllow          (** a method outside a fixed list (Envoy, Node) *)
+| LTeClBoth             (** Transfer-Encoding with Content-Length *)
+| LTeNotChunked         (** a transfer coding other than exactly chunked *)
+| LStatusVersion        (** a status line version other than 1.0, 1.1 *)
+| LStatusLineWs         (** status line whitespace other than one SP/HTAB *)
+| LWsLineNoColon.       (** a whitespace-led first field line without ":" *)
 
 Definition site (l : Limit) : LimSite :=
   match l with
-  | LVersionMajor1 | LVersion10or11 | LReqLineWs => LsRequestLine
-  | LLowerMethod | LConnect | LTrace => LsMethod
+  | LVersionMajor1 | LVersion10or11 | LVersion11Only | LReqLineWs => LsRequestLine
+  | LLowerMethod | LConnect | LTrace | LMethodAllow => LsMethod
   | LTargetBytes | LPathChecks => LsTarget
   | LHostSyntax | LAbsHostMismatch | LConnectAuthority => LsHost
   | LExpect | LDupUnique | LClValue | LClLeadingZero | LTeEmptyElem
-  | LFoldLeadingSp | LWebsocketKey | LFieldSection | LFieldCount => LsFields
+  | LFoldLeadingSp | LWebsocketKey | LFieldSection | LFieldCount
+  | LTeClBoth | LTeNotChunked | LWsLineNoColon => LsFields
   | LChunkSizeDigits | LChunkSizeValue | LChunkExtBws | LChunkExtQpair => LsChunk
   | LForbiddenTrailer => LsTrailer
   | LHttp10BodyMethod => LsBody
-  | LStatusRange | LNoContentLength => LsStatus
+  | LStatusRange | LNoContentLength | LStatusVersion | LStatusLineWs => LsStatus
   end.
 
 (** nginx, default configuration ([NgxReq]): versions above 1.x get 505;
@@ -331,6 +339,34 @@ Definition tomcat_limits : list Limit :=
    LTargetBytes; LChunkSizeDigits; LChunkSizeValue; LChunkExtBws;
    LChunkExtQpair; LClValue; LFoldLeadingSp; LExpect; LConnect;
    LFieldSection; LFieldCount].
+
+(** Envoy, default configuration ([docs/envoy-profile.md], limit table):
+    426 for anything but HTTP/1.1, a 35-method whitelist, VT/FF in the
+    request line, TE with CL, a coding other than exactly chunked, two
+    Content-Length lines, a Content-Length or chunk-size above size_t, and
+    a byte-level target check stricter than RFC 3986 on absolute-form. *)
+Definition envoy_limits : list Limit :=
+  [LVersion11Only; LMethodAllow; LReqLineWs; LTeClBoth; LTeNotChunked;
+   LDupUnique; LClValue; LChunkSizeValue; LTargetBytes].
+
+(** Node.js / llhttp ([docs/node-profile.md], limit table): llhttp's
+    method table, versions 1.0 and 1.1 among those the RFC accepts, HTAB
+    as a separator, integers above 2^64 - 1, 16 KiB of header, and 417
+    for an Expect other than 100-continue. *)
+Definition node_limits : list Limit :=
+  [LMethodAllow; LVersion10or11; LReqLineWs; LClValue; LChunkSizeValue;
+   LFieldSection; LExpect].
+
+(** Pingora, default configuration ([docs/pingora-profile.md]): a
+    Content-Length above u64, more than 256 fields, status 000, and
+    CONNECT refused with 405 unless proxying it is switched on. *)
+Definition pingora_limits : list Limit :=
+  [LClValue; LFieldCount; LStatusRange; LConnect].
+
+(** curl as a response receiver ([docs/curl-profile.md], L1-L4). *)
+Definition curl_limits : list Limit :=
+  [LStatusVersion; LStatusLineWs; LStatusRange; LTeNotChunked;
+   LChunkSizeDigits; LWsLineNoColon].
 
 (** The limits with a proved witness: the implementation rejects and an
     RFC receiver accepts.  The rest are recorded from source reading and
@@ -404,6 +440,60 @@ Proof.
   intros d H. destruct H as [<-|[<-|[]]].
   - exact HapReq.hap_dev_target.
   - exact HapReq.hap_dev_asterisk.
+Qed.
+
+(** Envoy has no Rocq model; its entries come from differential runs
+    (deviations D1 and D7 of [docs/envoy-profile.md]). *)
+Definition envoy_lead_dev : list LeadDev := [SkipBareCr].
+Definition envoy_reqline_dev : list ReqLineDev := [TargetExtraBytes].
+(** Node.js: D1 and D4/D5 of [docs/node-profile.md].  Its HTTP/0.9
+    reading (D7) goes on to a field section, which is not [Http09]; its
+    HTTP/2.0 and RTSP/ICE request lines (D2, D3) have no entry. *)
+Definition node_lead_dev : list LeadDev := [SkipBareCr].
+Definition node_reqline_dev : list ReqLineDev := [TargetExtraBytes].
+(** Pingora: R1 and R2 of [docs/pingora-profile.md]. *)
+Definition pingora_lead_dev : list LeadDev := [].
+Definition pingora_reqline_dev : list ReqLineDev := [TargetExtraBytes].
+
+Theorem node_reqline_dev_witnessed :
+  (forall d, In d node_lead_dev -> d = SkipBareCr /\
+     ltac:(let t := type of NodeReq.node_dev_lead_cr in exact t))
+  /\ (forall d, In d node_reqline_dev -> d = TargetExtraBytes /\
+     ltac:(let t := type of NodeReq.node_dev_target in exact t)).
+Proof.
+  split; intros d [<-|[]]; split; try reflexivity.
+  - exact NodeReq.node_dev_lead_cr.
+  - exact NodeReq.node_dev_target.
+Qed.
+
+Theorem pingora_reqline_dev_witnessed :
+  forall d, In d pingora_reqline_dev -> d = TargetExtraBytes /\
+    ltac:(let t := type of PingoraReq.pg_dev_target in exact t).
+Proof. intros d [<-|[]]. split; [reflexivity|exact PingoraReq.pg_dev_target]. Qed.
+
+(** The semantics of each entry ([XReqLine]): with the entry, the
+    relation accepts an input that no RFC profile accepts. *)
+Definition lead_sem (d : LeadDev) : Prop :=
+  match d with
+  | SkipBareCr => ltac:(let t := type of XReqLine.xhead_skip_bare_cr in exact t)
+  end.
+
+Definition rl_sem (d : ReqLineDev) : Prop :=
+  match d with
+  | Http09 => ltac:(let t := type of XReqLine.xreq_http09 in exact t)
+  | TargetExtraBytes => ltac:(let t := type of XReqLine.xrl_target_extra in exact t)
+  | MinorDigits => ltac:(let t := type of XReqLine.xrl_minor_digits in exact t)
+  | AsteriskAnyMethod => ltac:(let t := type of XReqLine.xrl_asterisk_any in exact t)
+  end.
+
+Theorem reqline_dev_semantics : (forall d, lead_sem d) /\ (forall d, rl_sem d).
+Proof.
+  split; intros []; simpl.
+  - exact XReqLine.xhead_skip_bare_cr.
+  - exact XReqLine.xreq_http09.
+  - exact XReqLine.xrl_target_extra.
+  - exact XReqLine.xrl_minor_digits.
+  - exact XReqLine.xrl_asterisk_any.
 Qed.
 
 (** ** Abort codes on unidirectional streams (RFC 9114 §6.2, §6.2.3)

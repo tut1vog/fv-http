@@ -133,4 +133,4 @@ S1、S2 改变的是**内容**：Pingora 把 chunked 编码的字节当作内容
 - 响应方向的一致定理 `pg_resp_agree` 需要 `te_consistent`（S1、S2 的地方不成立）；模型不含响应专用的两个 httparse 开关，那两处 Pingora 接受得更多，定理不覆盖。
 - 请求方向的 `pg_req` 没有模型 H `parse_request_target` 里可能的额外拒绝（`http::Uri` 的检查）。多拒绝不影响 `pg_req_agree`（它只约束接受的情形），实测的见证都被接受了。
 - httparse 的 Rocq 模型与 fv-httparse 的 Lean 抽取之间没有机器检查的等价。
-- 限制（Pingora 拒绝而 RFC 接受）没有逐条列出，例如 Content-Length 超过 u64、超过 256 个字段、状态码 000。
+- 限制（Pingora 拒绝而 RFC 接受）没有逐条见证，只在 `Schema.pingora_limits` 里记了词汇：Content-Length 超过 u64（`LClValue`）、超过 256 个字段（`LFieldCount`）、状态码 000（`LStatusRange`）、默认配置下 CONNECT 回 405（`LConnect`）。请求行偏差 R1、R2 记为 `Schema.pingora_reqline_dev = [TargetExtraBytes]`，由 `pg_dev_target` 见证。

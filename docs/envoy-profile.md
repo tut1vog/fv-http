@@ -51,7 +51,7 @@ Envoy 是代理，所以请求接收和响应转发两个方向都要覆盖。�
 | `PtWsColon` | `false` | HP `kInvalidHeaderKeyCharList` 含 SP：冒号前的空格是非法 key 字节 → INVALID_HEADER_NAME_CHARACTER，400 | ✓ 400 |
 | `PtCompParams` | `false` | 不接受任何压缩 transfer coding（CI:919，501） | ✓ |
 
-偏差词汇上：`envoy_hdev = rfc_hdev`（名字必须是 token，坏名字是 400 从不忽略；值在 CRLF 或 LF 结束；两端去 SP/HTAB）。`envoy_cdev = mkChunkDev true false (Some (2^64-1))`：`ext_skip`（chunk-size 后的扩展被跳过不按 `chunk_ext` 文法校验，但单独 CR/LF 仍被拒），不选 `trailer_skip`（trailer 当字段解析，坏 trailer 是 400），`size_limit` 记为 2^64−1（chunk-size 累加进 64 位 size_t，溢出 400，见 G2）。
+偏差词汇上：`envoy_hdev` 开 `strip_lone_cr`（值里单独 CR 被去掉，D3）和 `fold_keeps_ws`（折行原样接上、保留开头空白，D4），其余同 `rfc_hdev`（名字必须是 token，坏名字是 400 从不忽略；值在 CRLF 或 LF 结束；两端去 SP/HTAB）。`envoy_cdev = mkChunkDev true false (Some (2^64-1)) false false`：`ext_skip`（chunk-size 后的扩展被跳过不按 `chunk_ext` 文法校验，但单独 CR/LF 仍被拒），不选 `trailer_skip`（trailer 当字段解析，坏 trailer 是 400），`size_limit` 记为 2^64−1（chunk-size 累加进 64 位 size_t，溢出 400，见 G2）。
 
 ## 偏差：Envoy 接受、任何 RFC profile 都不接受
 
@@ -122,10 +122,10 @@ Envoy 读上游响应、写回客户端的行为（`diff/envoy_resp.py`，一个
 | --- | --- | --- | --- |
 | G1 | `lenient_request_line` 是布尔。Envoy 用 `ParseOneIsland`（≤`' '` 都当分隔）切三段，但随后的非法字符检查又拒掉 VT/FF/其它 C0 控制符。所以它在 SP/HTAB/CR 上与 RFC lenient 一致，在 VT/FF 上更严 | 取 `true`，VT/FF 记为限制 L3（和 Tomcat 的 G1 同一个缺口，方向相反） | 把这个点从布尔改成「接受的分隔字节类」 |
 | G2 | `ChunkDev.size_limit` 只限制 chunk-size 的**值** | 记为 2^64−1 | 与 Tomcat G2 相同 |
-| G3 | schema 只有「RFC 选择 + 偏差（多接受）」，没有「拒绝 RFC 允许的输入」的词汇：版本 426、方法白名单、TE/CL 并存、CL 非数字、chunk 溢出等都只能写在限制表 | 写进限制表，差分的分诊规则覆盖它们 | **已部分补上（#78）**：`theories/Schema.v` 加了限制层（`Limit`、`LimSite`、`limit_only_rejects`、`limit_keeps_agreement`、`lstream_prefix`）；还没有 Envoy 的取值（`Schema.v` 只列了 nginx、HAProxy、Tomcat），版本 426 需要新词汇「只认 1.1」，方法白名单也没有词汇（`docs/modeling-gaps.md` 第 14 条） |
+| G3 | schema 只有「RFC 选择 + 偏差（多接受）」，没有「拒绝 RFC 允许的输入」的词汇：版本 426、方法白名单、TE/CL 并存、CL 非数字、chunk 溢出等都只能写在限制表 | 写进限制表，差分的分诊规则覆盖它们 | **已部分补上（#78）**：`theories/Schema.v` 加了限制层（`Limit`、`LimSite`、`limit_only_rejects`、`limit_keeps_agreement`、`lstream_prefix`）；Envoy 的取值也已列出：`Schema.envoy_limits`，新词汇 `LVersion11Only`（版本 426）、`LMethodAllow`（方法白名单）、`LTeClBoth`、`LTeNotChunked` |
 | G4 | 决策点目录里没有「target 字节」和「Host 文法」：Envoy 的 `isUrlValid`（偏宽，D7）和 strict spec 的 `request_target` 文法（偏严，限制）都无处挂 | 写进偏差 D7 和限制表 | 加一个 `Target` 位置的决策点族，偏差词汇用「额外接受/额外拒绝的字节类」（Tomcat G4 同） |
-| G5 | obs-fold 并入后保留开头 SP/HTAB（D4）；字段值里单独 CR 被剥后并入（D3）。`HeaderDev` 没有这两种词汇 | 记为偏差 D3、D4 | 给 `HeaderDev` 加 `fold_keeps_leading_ws`、`strip_lone_cr_in_value`（后者 nginx/Node 若有同样行为可共用） |
-| G6 | 请求行前裸 CR（D1）在 `Deviation.v` 里没有对应偏差词汇 | 只在本文登记 | **已部分补上（#78）**：`Schema.v` 的 `LeadDev` 有 `SkipBareCr`，nginx 与 Tomcat 已用；Envoy 还没有列出取值，词汇也还没有语义关系（`docs/modeling-gaps.md` 第 14 条） |
+| G5 | obs-fold 并入后保留开头 SP/HTAB（D4）；字段值里单独 CR 被剥后并入（D3）。`HeaderDev` 没有这两种词汇 | 记为偏差 D3、D4 | **已补**：`HeaderDev` 加了 `strip_lone_cr`、`fold_keeps_ws`，由 `XFields` 的 `XF_xline` 分支读，`envoy_hdev` 两个都开 |
+| G6 | 请求行前裸 CR（D1）在 `Deviation.v` 里没有对应偏差词汇 | 只在本文登记 | **已部分补上（#78）**：`Schema.v` 的 `LeadDev` 有 `SkipBareCr`，nginx 与 Tomcat 已用；Envoy 也已列出（`Schema.envoy_lead_dev = [SkipBareCr]`，D7 记为 `envoy_reqline_dev = [TargetExtraBytes]`），语义关系在 `theories/XReqLine.v`（`XL_cr`） |
 
 ## 实测
 
@@ -163,5 +163,5 @@ python3 diff/envoy_resp.py
 ## 下一步
 
 - 要把这份 profile 变成证明出来的，需要 BalsaFrame 的函数模型。C++ 没有现成的到 Rocq 的通道，可以按 nginx 的做法手写 `ProcessHeaders`、`FindColonsAndParseIntoKeyValue`、chunk 状态机的模型再证精化；代码与模型的一致性另找工具。
-- G3 的限制层已在 `Schema.v` 补上，但还没有 Envoy 的取值；G4（target 决策点）、G5（obs-fold/单独 CR 的字段偏差）对 nginx、HAProxy、Tomcat 也成立，适合在 schema 里一起补。D3（值里单独 CR 被剥）与 Node.js 的 llhttp 行为可能相同，补 `HeaderDev` 时可共用。
+- G3 的限制层和 Envoy 的取值（`envoy_limits`）、G5 的字段偏差（`strip_lone_cr`、`fold_keeps_ws`）都已在 schema 里补上；G4（target 决策点）对 nginx、HAProxy、Tomcat 也成立，仍缺。D3（值里单独 CR 被剥）与 Node.js 的 llhttp 行为可能相同，补 `HeaderDev` 时可共用。
 - 响应转发目前是实测 + 引用 RFC 层的 `no_response_splitting_through_proxy`。要做成 Envoy 自己的证明，同样卡在 C++ 没有模型这一步。

@@ -356,7 +356,7 @@ Lemma hap_det q tlr : forall x fsH r, XFields rfc_hdev hap_profile (hpos tlr) x 
   forall cur first fs' r', Fields q (hpos tlr) cur first x fs' r' ->
   exists o, flush q (hpos tlr) cur = Some o /\ fs' = o ++ fsH /\ r' = r.
 Proof.
-  induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH]; intros cur first fs' r' HF.
+  induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH | ? ? ? ? ? ? ? ? Hxd _ _ _ _ _ _]; try discriminate Hxd; intros cur first fs' r' HF.
   - destruct (pline_hap_inv tlr x [] x' E (Forall_nil _)) as (e & He & ->).
     inversion HF as [cur0 first0 x0 x0' o E' Ho | cur0 first0 x0 x1' n' r'' o fs0 x0' E' Hn' Ho _
                     | cur0 first0 x0 x1' n' w r'' o fs0 x0' _ E' Hn' _ _ Ho _
@@ -406,7 +406,7 @@ Qed.
 Lemma xfields_vals tlr x fsH r : XFields rfc_hdev hap_profile (hpos tlr) x fsH r ->
   Forall (fun f => all nocrlf (snd f)) fsH.
 Proof.
-  induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH]; [constructor|].
+  induction 1 as [x x' E | x x1 n r0 fs x' E Hn Hv HX IH | ? ? ? ? ? ? ? ? Hxd _ _ _ _ _ _]; try discriminate Hxd; [constructor|].
   change ((if name_kept rfc_hdev n then [(n, vtrim rfc_hdev hap_profile (hpos tlr) r0)] else []) ++ fs)
     with ((n, vtrim rfc_hdev hap_profile (hpos tlr) r0) :: fs). rewrite vtrim_hap.
   constructor; [|exact IH]. apply value_ok_hap in Hv. simpl. apply all_trim.

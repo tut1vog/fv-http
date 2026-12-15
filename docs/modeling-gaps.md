@@ -26,8 +26,8 @@
 | 10 | 有 profile 但没有定理（或定理不全）的实现与方向 | P1 | Envoy、Tomcat、HAProxy trusted、Pingora 响应、curl 整个响应、Node 客户端 |
 | 11 | HTTP/2、HTTP/3 的实现覆盖只有 nginx 接收方的一部分，且没有实测 | P1 | `NgxH2`、`NgxH3`；H2 降级的实现侧 |
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
-| 13 | 缓存：实现侧只有存储判定；缓存键与源站读法的一致；缓存与 desync 的组合 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
-| 14 | schema 词汇缺口（各 profile 文档的 G 表汇总） | P2 | 各实现的偏差只能写在文字里 |
+| 13 | 缓存：~~实现侧只有存储判定~~、~~缓存键与源站读法的一致~~、~~Vary~~（已补，见正文）；缓存与 desync 的组合；实测 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
+| 14 | schema 词汇缺口（各 profile 文档的 G 表汇总）。字段节、chunk 行的新偏差，请求行偏差的语义（`XReqLine.v`），Envoy/Node/Pingora/curl 的限制取值已补；剩组合的 `XReq`、请求行分隔字节类、状态行、交换层、连接保持等 | P2 | 各实现的偏差只能写在文字里 |
 | 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 已处理；V6 只收紧到头部，拒绝分支、V8 残留未处理） | P2 | `Allowed` 的等待与拒绝分支 |
 | 16 | 范围外条目里与攻击沾边的部分；H2/H3 的永久近似 | P2 | 需求表 |
 | 17 | ~~文档与代码不同步的地方~~（已同步） | P2 | 阅读者会被误导 |
@@ -66,6 +66,8 @@
 
 **出处。** `theories/Stream.v`、`theories/ReqFwd.v`（`be_stream`）、`theories/Downgrade.v:566`（`RouteAgree`）；`docs/pair-nginx-haproxy.md` 前提 (5)；`docs/kettle-mapping.md` 第 6、9 类。
 
+> **状态：已补上主体**（`theories/ConnState.v`）。`cstream`、`be_cstream` 按连接上的位置取 profile 或后端（`cstream_const`、`be_cstream_const`：常数排程即原定义）。`cstream_comparable`：任意两种 profile 排程在边界上都不分歧，所以 first-request validation 一类只能经由偏差起作用；`be_cstream_prefix_on`、`pair_ngx_xspec_sched` 把配对定理推广到按位置变化的后端，`position_decides_cl0` 给出同一条转发请求排第一时安全、排第二时走私 `GET /evil` 的排程（double desync 的形状）。路由：`route_each`、`route_first`，`route_first_ok` 刻画二者何时一致，`first_request_routing` 是反例。仍未做：`Downgrade.RouteAgree` 的实例（归第 6 条降级），以及请求流与响应流的联合模型（响应队列错位，要第 4 条的响应方向）。
+
 ### 3. 时间维度
 
 **缺什么。** 模型里没有时间。`Stream.stream_wait_is_real` 说明 `SWait` 代表输入里确有不完整的请求，但「等到超时之后」没有表示。RFC 9112 §6.3（需求表 #68）要求接收方把超时的报文视为不完整**并关闭连接**，所以「超时后仍复用」是对一条 MUST 的违反，本可以陈述为偏差，现在只能用「不完整后仍继续读」近似。
@@ -73,6 +75,8 @@
 **影响。** pause-based desync（Varnish CVE-2022-23959、Apache CVE-2022-22720）。需求表把 RFC 9112 #92（收到不完整请求时是否先回错误）标为范围外，也是这一维缺失的结果。
 
 **出处。** `docs/pair-nginx-haproxy.md` 前提 (7)；`docs/kettle-mapping.md` 第 9 类；`docs/rfc-requirements.md` RFC 9112 #68、#92。
+
+> **状态：已补上**（`theories/ConnState.v`）。`tstream` 读分段到达的连接，段与段之间是超过超时的停顿：空缓冲上的停顿是空闲连接，不影响；不完整请求上的停顿，RFC 接收方关闭（RFC 9112 §6.3），偏差 `reuse_after_timeout` 则把已有头部的请求当作无内容应答并从头部结束处接着读。`tstream_rfc_prefix`、`tstream_rfc`：RFC 接收方有停顿时读到的是无停顿时的前缀（停顿只会提前结束连接，不会增加或移动请求）；`pause_desync`：带偏差时 Kettle 载荷在头部后停顿一次，就读出 `GET /evil`。#92（不完整时是否先回错误）仍按范围外处理：模型只区分关闭与否，不建模关闭前的响应。
 
 ### 4. HTTP/1.1 的 Expect/100-continue 与早响应
 
@@ -83,6 +87,8 @@
 **影响。** 2025 年的 Expect 类 desync（T-Mobile、GitLab、Akamai CVE-2025-32094）与早响应 gadget；Node.js 的 417（`docs/node-profile.md` 限制表：417 后下一条请求照常回答）、Tomcat 的 `OPTIONS *` 先回答后读体（偏差 D4）在模型里都没有位置。
 
 **出处。** `docs/kettle-mapping.md` 第 7、8 类与扩展顺序第 4 条；`docs/pair-nginx-haproxy.md` 前提 (6)；`theories/EarlyResponse.v`；`docs/rfc-requirements.md` 上述各行。
+
+> **状态：已补上分帧这一半**（`theories/Expect.v`）。两跳各有一个 RFC 做法和一个偏差。后端早答：答完关闭（`be_eclose`，`faithful_eclose`、`pair_ngx_eclose`）或继续读完内容（即 `be_spec`，`pair_ngx_rfc`），都不分歧；答完从头部结束处接着读是 `BodyDev.cl0_paths`，`early_skip_smuggles` 算出 `GET /evil`。前端停发内容（RFC 9112 §9.5）：随后关闭连接时后端只读到完整请求的前缀（`abort_then_close`，依据 `spec_strict_prefix_none`：RFC 后端不接受转发请求的真前缀）；复用连接时后端把下一条转发请求读成上一条的内容（`abort_then_reuse_desyncs`，Expect 版 0.CL）。仍未做：100 与最终响应在响应方向上的读法（响应流与请求流的联合模型），Node 的 417、Tomcat D4 的实现侧实例。
 
 ### 5. 带偏差的请求发送器
 
@@ -130,6 +136,8 @@
 
 **出处。** `docs/pair-nginx-haproxy.md` 前提 (3)；`docs/node-profile.md` D16、D18、G4；`docs/pingora-profile.md` S3、S4；`theories/LastHop.v`。
 
+> **状态：已补上 Upgrade 一侧**（`theories/Tunnel.v`）。是否进入隧道由后端的状态码决定（RFC 9110 §7.8、§15.2.2）。`be_ustream`：后端读请求直到回 101，之后是隧道；`fwd_conn`：前端写到后端连接上的字节（转发的请求，到它认为切换的那一条为止，然后是原样的隧道字节）。`tunnel_agree`：前端恰在看到 101 时切换，则后端读到转发请求的前缀，且若读到切换那条，它的隧道正是前端发出的隧道字节。`ws_smuggle`：前端只看请求里的 Upgrade 就切换、后端回 426 拒绝时，后端把「隧道」里的 `GET /evil` 读成请求；`ws_accepted` 是回 101 时的对照。仍未做：CONNECT（`qser` 不写 authority-form target，`tunnel_agree` 对写法类参数化，补上忠实的 CONNECT 写法即可套用）；Pingora S3/S4、Node D18 与 `spec_resp` 的 101 残留属响应方向与实现侧。
+
 ### 8. 「读」的粒度
 
 **缺什么。** `Req`、`stream`、`rstream` 的输入是一整串字节，不是一列「读」。`NodeReq.node_feed` 是仓库里唯一以读为单位的模型，规范侧没有对应关系。nginx 的桥接只证了请求行跨读的情形（`SpecProcessLine.reach_parse`），chunked 与头部行的调用方按「一个缓冲区装下全部输入」建模。
@@ -137,6 +145,8 @@
 **影响。** Node D16（Upgrade 之后的字节同一次读丢掉、下一次读照常处理）、curl N1/G9（chunked 之后同一次读到的字节被丢弃，之后才到的留在连接上）；nginx 跨缓冲区续读没有证明；HAProxy 的环形缓冲区外层循环靠差分测试。
 
 **出处。** `docs/node-profile.md` G6；`docs/curl-profile.md` G9；`docs/nginx-bridge.md`「还没有接上的部分」；`haproxy-c/README.md`「没有证明的部分」。
+
+> **状态：规范侧已补上**（`theories/Reads.v`）。`rd_stream` 以读为单位：每次读追加到缓冲区，取出缓冲区里能取的所有请求。`rd_stream_concat`：它取出的请求与 `stream_fuel` 在拼接后的字节上取出的完全相同，所以读法与切分无关（`rd_split_invariant`）。偏差 `rd_drop`（请求结束时丢掉同一次读里剩下的字节，curl G9、Node D16 的形状）：`rd_drop_split_matters` 证明同样的字节按切分不同读出两条或一条请求。仍未做：nginx 跨缓冲区续读与 HAProxy 环形缓冲区的 C 层证明（属第 12 条）。
 
 ### 9. 代理改写的语义面与转发模型
 
@@ -191,16 +201,22 @@
 
 ### 13. 缓存
 
-**缺什么。**
+**已补上的部分。**
 
-- **实现侧只有存储判定。** `NgxCache.ngx_store_sound`、`HapCache.hap_store_sound` 证的是「实现存下的，RFC 也允许存」，外加有效期方面的偏差。实现**何时把存下的响应拿出来用**（`Cache.reuse` 的实现实例：键匹配、Vary、验证请求）没有建模。HAProxy 按默认 `process-vary off` 建模，打开后的行为没有。nginx 的 `stale-while-revalidate`、`stale-if-error` 被有意省略（模型存的是 nginx 的超集）。
-- **缓存键与源站读法的一致。** `Cache.key_ok` 用「目标 URI + 方法」。nginx 默认的 `proxy_cache_key` 是 `$scheme$proxy_host$request_uri`，与它转发给源站的路径、源站自己规范化后的路径是否指向同一资源，没有建模。这正是缓存投毒与缓存欺骗的形状，依赖第 9 条的 URI 规范化。
-- **缓存与 desync 的组合。** 走私造成的响应错位被缓存存下（缓存投毒式的 desync 利用），需要第 2 条的请求流 + 响应流联合模型，再接到 `may_store`。
-- **实现缓存的偏差没有实测。** `ngx_cache_dev_*`、`hap_cache_dev_*` 都是源码转写加 `vm_compute` 见证。
+- **复用的实现实例。** `theories/NgxCacheUse.v`、`theories/HapCacheUse.v` 把 nginx 与 HAProxy 何时用存下的响应（键匹配、Vary、新鲜度、nginx 的验证请求、HAProxy 请求侧不查缓存的条件）转写成函数 `ngx_use`、`hap_use`，并证 `ngx_use_sound`、`hap_use_sound`：实现提供的，`Cache.reuse` 也提供，前提逐条列出，每条前提都有见证说明不能去掉。`ngx_reval_sound`：nginx 的验证请求带的 ETag 与 `CacheMore.validation_fields` 相同。
+- **Vary。** nginx 的变体哈希（`ngx_http_file_cache_vary`）与 HAProxy 的 `process-vary on`（Accept-Encoding 位图、Referer、Origin）都建了模；`hap_store_pv_sound` 补上打开 `process-vary` 后的存储判定。新偏差：`ngx_vary_dev_tab`（逗号后的制表符藏住后一个名字，按 Cookie 变化的响应提供给任何 Cookie）、`ngx_vary_dev_star`、`ngx_vary_dev_empty`、`hap_vary_dev_ae`（按可接受编码而非字段值匹配）。
+- **缓存键与源站读法的一致。** `theories/CacheKey.v` 的 `KeySound`：同键的两个请求转发给源站的目标与 Host 相同，于是任何源站（含任何规范化）对二者的回答相同。`ngx_default_key_sound`、`hap_key_sound` 给出默认配置下成立的条件；`ngx_key_host_poison`（`proxy_set_header Host $host` 配默认键）、`ngx_uri_key_poison`（`$uri` 做键）、`hap_key_abs_collide`、`hap_key_dev_scheme` 是不成立的形状。
+- 其余新见证：`ngx_reval_dev_long_etag`（超过 128 字节的 ETag 在验证请求里丢掉，违反 RFC 9111 §4.3.1 的 MUST）、`ngx_use_dev_no_cache`、`ngx_use_dev_only_if_cached`、`hap_use_dev_only_if_cached`。
 
-**影响。** RFC 9111 的需求表是满的（82/82 已形式化），但「某个真实缓存会不会被投毒」还不能陈述。
+**还缺什么。**
 
-**出处。** `theories/Cache.v:530`（`key_ok`）、`theories/NgxCache.v`（文件头与 `ngx_store_sound`）、`theories/HapCache.v`；`docs/profile-design.md`「缓存」节。
+- **缓存与 desync 的组合。** 走私造成的响应错位被缓存存下（缓存投毒式的 desync 利用），需要第 2 条的请求流 + 响应流联合模型，再接到 `may_store` 与 `ngx_use`/`hap_use`。
+- **实现缓存的偏差没有实测。** `ngx_cache_dev_*`、`hap_cache_dev_*`、`ngx_vary_dev_*`、`hap_vary_dev_ae`、键的见证都是源码转写加 `vm_compute` 见证；`hap_key_host_slash` 所需的 Host 是否被 HAProxy 接受也没有核对。
+- **模型的取舍。** 哈希按输入建模（假定无碰撞）；nginx 的 `stale-while-revalidate`、`stale-if-error`、`proxy_cache_use_stale`、`proxy_cache_bypass` 与 HAProxy 从缓存回答条件请求（`should_send_notmodified_response`，304）没有建模；源站的读法只取目标与 Host，其余字段交给 Vary；URI 规范化只用于见证，完整的规范化依赖第 9 条。
+
+**影响。** RFC 9111 的需求表是满的（82/82 已形式化）。「某个真实缓存在默认配置下会不会因键或 Vary 被投毒」现在能陈述并已对 nginx、HAProxy 证明了正面结论与反例；与走私组合的投毒仍不能陈述。
+
+**出处。** `theories/Cache.v`（`key_ok`、`vary_match`、`reuse`）、`theories/NgxCache.v`、`theories/HapCache.v`、`theories/NgxCacheUse.v`、`theories/HapCacheUse.v`、`theories/CacheKey.v`；`docs/profile-design.md`「缓存」节。
 
 ---
 
@@ -208,24 +224,28 @@
 
 ### 14. schema 词汇缺口
 
-各 profile 文档的「schema 表达不了的地方」汇总如下。`theories/Schema.v` 已经补上了限制层（`Limit`、`LimSite`、`limit_only_rejects`、`limit_keeps_agreement`、`lstream_prefix`）和请求行偏差词汇（`LeadDev`、`ReqLineDev`），所以 Tomcat G3/G6、Envoy G3/G6、curl G5、Node G1 的「没有词汇」已部分过时；下表只列仍然缺的。
+各 profile 文档的「schema 表达不了的地方」汇总如下。`theories/Schema.v` 已经补上了限制层（`Limit`、`LimSite`、`limit_only_rejects`、`limit_keeps_agreement`、`lstream_prefix`）和请求行偏差词汇（`LeadDev`、`ReqLineDev`），所以 Tomcat G3/G6、Envoy G3/G6、curl G5、Node G1 的「没有词汇」已部分过时。划掉的行已补上：
+
+- `Deviation.v`：`ChunkDev` 加了 `ext_to_lf`（chunk 行读到 LF，CR 也在其中）和 `data_crs`（数据之后任意多个 CR 再 LF），由新关系 `XChunkedL` 读，两个开关都关时它就是 `XChunked`（`xchunkedl_off`）；`curl_cdev` 两个都开。`HeaderDev` 加了 `keep_bad_names`（不是 token 的名字保留）、`strip_lone_cr`（值里单独 CR 去掉）、`fold_keeps_ws`（折行原样接上，保留开头空白），后两个由 `XFields` 的新分支 `XF_xline` 读，只在开关打开时可用，所以 `xfields_rfc_iff` 和各实现的定理不变；`curl_hdev` 开 `keep_bad_names`，`envoy_hdev` 开后两个。
+- `XReqLine.v`（新）：`LeadDev`、`ReqLineDev` 的语义关系 `XLead`、`XReqLine`、`XHead`、`xtarget_ok`、`XReq`。不选任何条目时 `XReq` 就是 `Req`（`xreq_rfc_iff`）；每个条目各有一条见证（`xhead_skip_bare_cr`、`xreq_http09`、`xrl_target_extra`、`xrl_minor_digits`、`xrl_asterisk_any`），`Schema.reqline_dev_semantics` 把它们挂到词汇上。`Schema.v` 还加了 Envoy、Node、Pingora 的请求行偏差列表，Node 和 Pingora 由各自模型的定理见证。
+- `Schema.v` 的限制词汇加了 `LVersion11Only`、`LMethodAllow`、`LTeClBoth`、`LTeNotChunked`、`LStatusVersion`、`LStatusLineWs`、`LWsLineNoColon`，并列出 `envoy_limits`、`node_limits`、`pingora_limits`、`curl_limits`。
 
 | 位置 | 缺的词汇或决策点 | 谁需要 | 出处 |
 | --- | --- | --- | --- |
-| 内容分帧 | `BodyDev`（见第 1 条） | 后端侧 CL.0/0.CL | — |
-| 请求行 | `ReqLineDev`、`LeadDev` 只是目录里的名字，没有像 `XChunked`/`XFields` 那样的语义关系；nginx 用自己的文法 `NgxRL`。也没有一个把 `ChunkDev`、`HeaderDev`、请求行偏差、`BodyDev` 组合起来的通用 `XReq`，每个实现的一致定理都是专门证的 | Tomcat、Envoy、Node 的 profile 因此无法带着偏差运行 | `theories/Downgrade.v:414`、`theories/Schema.v:355` |
+| ~~内容分帧~~ | ~~`BodyDev`（见第 1 条）~~ 已补（`BodyDev.v`，#98） | 后端侧 CL.0/0.CL | — |
+| 请求行 | ~~`ReqLineDev`、`LeadDev` 只是目录里的名字，没有语义关系~~ 已补（`XReqLine.v`）。仍缺：一个把 `ChunkDev`、`HeaderDev`、请求行偏差、`BodyDev` 组合起来的通用 `XReq`，每个实现的一致定理都是专门证的；`XReqLine` 的偏差请求行只用单个 SP 分隔，和 `lenient_request_line` 的组合没有建模；nginx 仍用自己的文法 `NgxRL` | Tomcat、Envoy、Node 的 profile 因此无法带着全部偏差运行 | `theories/XReqLine.v`、`theories/Schema.v` |
 | 请求行 | `lenient_request_line` 是布尔；Tomcat、Envoy 在两值之间（分隔字节类 × 是否允许首尾空白） | Tomcat G1、Envoy G1 | 两份 profile 文档 |
 | 请求行 | 版本只有 `HTTP/1.x`：HTTP/2.0、RTSP/ICE 协议名、HTTP/0.9 后接字段节表达不了 | Node G2（D2、D3、D7） | `docs/node-profile.md` |
-| 方法 | 没有「只认这些方法」的点；限制词汇只有 `LLowerMethod`，没有白名单 | Node G3、Envoy（35 个方法的白名单） | `docs/node-profile.md`、`docs/envoy-profile.md` |
-| 版本 | 限制词汇有 `LVersionMajor1`、`LVersion10or11`，没有「只认 1.1」 | Envoy（1.0 回 426） | `docs/envoy-profile.md` 限制表 |
+| ~~方法~~ | ~~没有白名单~~ 已补：限制 `LMethodAllow`（Envoy、Node 都列了） | Node G3、Envoy（35 个方法的白名单） | `theories/Schema.v` |
+| ~~版本~~ | ~~没有「只认 1.1」~~ 已补：限制 `LVersion11Only` | Envoy（1.0 回 426） | `theories/Schema.v` |
 | target | 没有 `Target` 位置的决策点族（路径字节类、%-编码、UTF-8、`%2F`）；限制层只有 `LTargetBytes`、`LPathChecks` 两个粗粒度条目 | Tomcat G4、Envoy G4（`isUrlValid` 一边偏宽 D7、一边偏严） | 两份 profile 文档 |
 | Host | Host 处理依赖版本（HTTP/1.0 用 target 的主机覆盖 Host） | Tomcat G8 | `docs/tomcat-profile.md` |
-| 字段节 | `HeaderDev` 没有 `keep_bad_names`（不合法名字保留）、`fold_keeps_leading_ws`（折行后保留开头空白）、`strip_lone_cr_in_value`（值里单独 CR 被剥后并入） | curl G6（C6）、Envoy G5（D3、D4）、Tomcat G7 | 三份 profile 文档 |
-| chunk 行 | `ext_skip` 只跳到 CRLF 的 CR；curl 跳到 LF（C1），数据之后的 CR 串（C2）没有词汇；`size_limit` 只限值不限位数 | curl G4、Tomcat G2、Envoy G2 | 三份 profile 文档 |
+| ~~字段节~~ | ~~`HeaderDev` 没有 `keep_bad_names`、`fold_keeps_leading_ws`、`strip_lone_cr_in_value`~~ 已补（`keep_bad_names`、`fold_keeps_ws`、`strip_lone_cr`）；Tomcat G7 是限制 `LFoldLeadingSp` | curl G6（C6）、Envoy G5（D3、D4）、Tomcat G7 | `theories/Deviation.v` |
+| chunk 行 | ~~curl 跳到 LF（C1）、数据之后的 CR 串（C2）没有词汇~~ 已补（`ext_to_lf`、`data_crs`、`XChunkedL`）。仍缺：`size_limit` 只限值不限位数（位数只能记为限制 `LChunkSizeDigits`） | Tomcat G2、Envoy G2 | 两份 profile 文档 |
 | 状态行 | `lenient_status_line` 是布尔；curl 只接受恰好一个 SP/HTAB 又不查状态码后的字节 | curl G1 | `docs/curl-profile.md` |
 | 交换层 | `RProfile` 没有交换层的点：意外 101 当最终响应（C9）、无法解析的 `HTTP/` 行当 200（C10）、字段节中途关闭当完整（C12）；nginx、HAProxy 的响应 profile 也需要 | curl G7 | `docs/curl-profile.md` |
 | 连接保持 | `persistent` 写死为 RFC 9112 §9.3，没有「HTTP/1.0 只看 keep-alive」之类的选择；nginx 的多行 Connection、子串匹配只能写成偏差定理 | Node G5（D13–D15）、`NgxConn` | `docs/node-profile.md` |
-| 限制层 | 限制词汇只收了 nginx、HAProxy、Tomcat 三家；Envoy、Node、Pingora、curl 的限制表没有对应的取值 | — | `theories/Schema.v`（`ngx_limits`、`hap_limits`、`tomcat_limits`） |
+| ~~限制层~~ | ~~Envoy、Node、Pingora、curl 没有取值~~ 已补（`envoy_limits`、`node_limits`、`pingora_limits`、`curl_limits`）；这些取值来自源码和差分，没有证明出来的见证 | — | `theories/Schema.v` |
 | 可观测性 | `Schema.observ` 只给六个点标了注；没有定理的点不标 | 搜索的切片 | `docs/profile-design.md`「schema 的第二轮扩展」 |
 | `Opaque` | 是否进 schema、CI 是否统计数量，仍是「待确认的选择」 | — | `docs/profile-design.md`「待确认的选择」 |
 
@@ -262,7 +282,7 @@ HTTP/2、HTTP/3 方面，需求表剩 H2 1 条、H3 6 条「有意近似（永�
 
 - ~~`README.md` 的结构表漏了不少文件~~：已补上全部 `theories/*.v`（包括 H2/H3、HPACK/QPACK、nginx 与 HAProxy 的连接、响应、转发、缓存模型，`Schema.v`、`SenderRules.v`、`RRole.v`、`SpRun.v`），以及新加的 `Wait.v`。
 - ~~`docs/h2-h3-design.md` §1 仍写「不做：响应方向、服务器推送、CONNECT 隧道」「HPACK/QPACK 的解码正确性证明」，§11 第 6 步写「QPACK 待做」~~：§1 已把做完的几项划掉并注明文件，只留扩展 CONNECT、QUIC 与优先级；§11 第 6 步已改为 QPACK 完成。
-- ~~`docs/tomcat-profile.md` G3、G6，`docs/envoy-profile.md` G3、G6，`docs/curl-profile.md` G5 仍写「没有限制层」「没有请求行偏差词汇」~~：已注明 `Schema.v` 补上的词汇和各实现有没有取值；请求行偏差的语义关系仍缺，见第 14 条。
+- ~~`docs/tomcat-profile.md` G3、G6，`docs/envoy-profile.md` G3、G6，`docs/curl-profile.md` G5 仍写「没有限制层」「没有请求行偏差词汇」~~：已注明 `Schema.v` 补上的词汇和各实现有没有取值；请求行偏差的语义关系后来也补上了（`XReqLine.v`，见第 14 条）。
 - ~~`docs/profile-design.md` HAProxy 节的「未建模：`close` 标志……没有定理」~~：已改为指向 `HapConn.hap_keep_rfc`、`hap_req_close`。
 - ~~`docs/validation.md` 修复状态表停在 #53~~：已回填 #55、#56 与第二轮的去向，并写上 V6、V10–V13 的处理。
 
@@ -275,4 +295,4 @@ HTTP/2、HTTP/3 方面，需求表剩 H2 1 条、H3 6 条「有意近似（永�
 3. **连接级 profile + 时间**（第 2、3 条），并把请求流与响应流接成联合模型。first-request、double desync、pause-based、响应队列错位都在这里。
 4. **H1 的 Expect 与早响应**（第 4 条），以 `EarlyResponse.v` 为样板，把第 16 条里的需求行改回范围内。
 5. **降级的正面定理**（第 6 条）：先证 `BfClFromData` + `ClAtEnd` 时单报文 `TAgree` 对所有输入成立，再提升到连接级 `TransAgree`，补 H3 组合与候选见证 3。
-6. 其后是 P1：隧道（第 7 条）、读粒度（第 8 条）、各实现的定理与转发模型（第 9、10 条）、nginx H2/H3 实测（第 11 条）、缓存的复用与键（第 13 条）。实现证明（第 12 条）可与上面并行。
+6. 其后是 P1：隧道（第 7 条）、读粒度（第 8 条）、各实现的定理与转发模型（第 9、10 条）、nginx H2/H3 实测（第 11 条）、缓存与 desync 的组合（第 13 条，复用与键已补）。实现证明（第 12 条）可与上面并行。
