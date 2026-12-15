@@ -14,6 +14,7 @@ cat > "$tmp/Check.v" <<'V'
 From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
 From FvHttp Require Llhttp LlhttpHeaders LlhttpReq NodeReq.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
+From FvHttp Require CacheKey NgxCacheUse HapCacheUse.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
 From FvHttp Require DowngradeAgree.
 Print Assumptions spec_sound.
@@ -236,6 +237,33 @@ Print Assumptions HapCache.hap_store_sound.
 Print Assumptions HapCache.hap_cache_dev_delay.
 Print Assumptions HapCache.hap_cache_dev_last_maxage.
 Print Assumptions HapCache.hap_cache_lim_ws.
+Print Assumptions CacheKey.key_sound_origin.
+Print Assumptions CacheKey.key_sound_map.
+Print Assumptions CacheKey.ngx_default_key_sound.
+Print Assumptions CacheKey.ngx_key_target_uri.
+Print Assumptions CacheKey.ngx_key_dev_target_uri.
+Print Assumptions CacheKey.ngx_key_host_poison.
+Print Assumptions CacheKey.ngx_uri_key_poison.
+Print Assumptions CacheKey.hap_key_sound.
+Print Assumptions CacheKey.hap_key_target.
+Print Assumptions CacheKey.hap_key_abs_collide.
+Print Assumptions CacheKey.hap_key_dev_scheme.
+Print Assumptions CacheKey.hap_key_host_slash.
+Print Assumptions NgxCacheUse.sepjoin_inj.
+Print Assumptions NgxCacheUse.variant_bytes_inj.
+Print Assumptions NgxCacheUse.ngx_use_sound.
+Print Assumptions NgxCacheUse.ngx_vary_dev_tab.
+Print Assumptions NgxCacheUse.ngx_vary_dev_star.
+Print Assumptions NgxCacheUse.ngx_vary_dev_empty.
+Print Assumptions NgxCacheUse.ngx_use_dev_no_cache.
+Print Assumptions NgxCacheUse.ngx_use_dev_only_if_cached.
+Print Assumptions NgxCacheUse.ngx_reval_sound.
+Print Assumptions NgxCacheUse.ngx_reval_dev_long_etag.
+Print Assumptions HapCacheUse.hap_use_sound.
+Print Assumptions HapCacheUse.hap_vary_dev_ae.
+Print Assumptions HapCacheUse.hap_vary_ae_refused.
+Print Assumptions HapCacheUse.hap_store_pv_sound.
+Print Assumptions HapCacheUse.hap_use_dev_only_if_cached.
 Print Assumptions ngx_resp_dev_09_tab.
 Print Assumptions connect_body_agrees.
 Print Assumptions Req_connect_nobody.
@@ -904,12 +932,12 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 884 ]; then
+if [ "$n" -ne 911 ]; then
   echo "$log" >&2
-  echo "error: expected 884 assumption-free theorems, got $n" >&2
+  echo "error: expected 911 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 884 main theorems closed under the global context"
+echo "ok: 911 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
