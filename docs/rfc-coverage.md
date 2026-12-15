@@ -174,7 +174,7 @@
 
 1. **只数 BCP 14 句子。** 没有关键词的规范性内容（ABNF 定义、方法与状态码的定义性描述）不进表。其中 ABNF 已经整体建模（`Abnf.v`、`Grammar.v`），方法与状态码的定义性描述大多属于上面排除的应用语义。
 2. **「已形式化」是人工标注，不是逐行链接到定理。** 状态写在 `scripts/rfc-reqs/classify*.py` 的表里，按阶段批量标注，注释写了对应的理论文件，但表格本身不给出每一行对应哪个定理。RFC 9110 有 20 行（§2.4、§5.1、§5.6.1.2、§5.6.3、§5.6.4、§6、§7.2、§8.6）是 S0 时按章节前缀整批标为已形式化，之后没有逐行细化；它们是 H1 解析核心（语法、列表、Content-Length），[`traceability.md`](traceability.md) 有对应的 Rocq 定义。
-3. **「已形式化」不等于「和 RFC 一样紧」。** H1 请求规约 `Spec.Allowed` 的等待分支只约束到头部收齐（拒绝分支已收紧到 RFC 给出的状态码），单独的 `spec_resp` 仍把 101 当隧道（V8 残留）；拒绝带 Content-Length 的 trailer 字段（RFC 9110 §6.5.1）没有建模。详见 [`modeling-gaps.md`](modeling-gaps.md) 第 15 条。
+3. **「已形式化」不等于「和 RFC 一样紧」。** H1 请求规约 `Spec.Allowed` 的等待分支约束到头部收齐、行内死字节和 chunk 内容，头部收齐前的语义检查仍未约束（拒绝分支已收紧到 RFC 给出的状态码），单独的 `spec_resp` 仍把 101 当隧道（V8 残留）；拒绝带 Content-Length 的 trailer 字段（RFC 9110 §6.5.1）没有建模。详见 [`modeling-gaps.md`](modeling-gaps.md) 第 15 条。
 4. **一部分排除项和已知攻击有关。** Expect 的等待时机（RFC 9110 §10.1.1）、客户端发内容时监视早响应（RFC 9112 §9.5）、不完整请求是否先回错误（§8）、流水线响应按序（§9.3.2）、TLS 不完整关闭（§9.8）都按「不移动报文边界」排除了，但它们正是 pause-based desync、早响应这类攻击的对象。[`modeling-gaps.md`](modeling-gaps.md) 第 16 条建议补 P0 时把它们移回范围内。
 5. **相关 RFC。** 扩展 CONNECT（RFC 8441、RFC 9220，即 H2/H3 上的 WebSocket）已建模，见上面一节；H3 以「一条 QUIC 双向流上的有序字节流」为输入，RFC 9000 系列不在本开发之内。
 6. **这里只讲 RFC 到规约的翻译。** 各实现（nginx、HAProxy、curl 等）对规约的精化与 C 代码的对接是另一回事，见 [`modeling-gaps.md`](modeling-gaps.md) 第 10–12 条；H2/H3 的实现侧只有 nginx 接收方的一部分。

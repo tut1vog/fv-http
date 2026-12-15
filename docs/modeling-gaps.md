@@ -28,7 +28,7 @@
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
 | 13 | 缓存：~~实现侧只有存储判定~~、~~缓存键与源站读法的一致~~、~~Vary~~（已补，见正文）；缓存与 desync 的组合；实测 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
 | 14 | schema 词汇缺口（各 profile 文档的 G 表汇总）。字段节、chunk 行的新偏差，请求行偏差的语义（`XReqLine.v`），Envoy/Node/Pingora/curl 的限制取值已补；剩组合的 `XReq`、请求行分隔字节类、状态行、交换层、连接保持等 | P2 | 各实现的偏差只能写在文字里 |
-| 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 与拒绝分支已处理；V6 只收紧到头部，V8 残留未处理） | P2 | `Allowed` 的等待分支 |
+| 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 与拒绝分支已处理；V6 已收紧到行内死字节和 chunk 内容，剩头部收齐前的语义检查与响应方向；V8 残留未处理） | P2 | `Allowed` 的等待分支 |
 | 16 | 范围外条目里与攻击沾边的部分；H2/H3 的永久近似 | P2 | 需求表 |
 | 17 | ~~文档与代码不同步的地方~~（已同步） | P2 | 阅读者会被误导 |
 | 18 | gRPC：消息层与 nginx `grpc_pass` 已补（`Grpc.v`、`NgxGrpc.v`，`docs/grpc.md`）；gRPC-Web、Envoy JSON 转码、nginx 的 H1 客户端组合与配置项未做 | P1 | 做 H1/gRPC-Web/gRPC 转换的代理（Envoy `grpc_web`、`grpc_json_transcoder`）上的读法分歧 |
@@ -272,7 +272,7 @@
 - ~~**V11**：`ctl_fields` 对 Connection 也生效~~：已修，`Spec.conn_noctl` 是 `Req` 的前提，Connection 的值里不保留 CTL。
 - ~~**V12**：HTTP/1.0 带 TE 的读法有争议~~：已定，两种读法都必须关闭连接，`Spec.te_http10_closes` 证明任何 profile 接受时都关闭，所以读法差别不影响走私。
 - ~~**V13**：`CONNECT :80` 的空 host 被接受~~：已修，`Spec.target_ok` 要求 CONNECT 的 host 非空。
-- **V6 / 已知近似第 7 条：等待分支的活性只到头部。** `Spec.Allowed` 的 `ONeedMore` 分支现在要求：头部收齐（`HeadEnded`）之后，头部必须被最宽的请求 profile 接受（`HeadValid`），所以 `Content-Length: zz`、`Host : a` 这类已经确定无效的头部不能再等（`Ambiguity.wait_cl_zz_not_allowed`、`wait_host_ws_not_allowed`，可执行层满足它由 `Wait.exec_wait_head` 证明）。还没约束的：头部内行未结束时的等待（收到 `XYZ` 还没换行）、头部之后永远完成不了的内容（chunk 行不是十六进制数）、响应方向的 `RAllowed`。全部收紧要先让可执行层在行内提前拒绝，再证一个补全定理。这一条和第 3 条（时间）相邻：pause-based 类攻击依赖的「等」在 RFC 层只约束到了头部。
+- **V6 / 已知近似第 7 条：等待分支的活性只到头部。** `Spec.Allowed` 的 `ONeedMore` 分支现在要求：头部收齐（`HeadEnded`）之后，头部必须被最宽的请求 profile 接受（`HeadValid`），所以 `Content-Length: zz`、`Host : a` 这类已经确定无效的头部不能再等（`Ambiguity.wait_cl_zz_not_allowed`、`wait_host_ws_not_allowed`，可执行层满足它由 `Wait.exec_wait_head` 证明）。之后又加了两条（`Spec.HeadDead`、`Spec.BodyDead`，`theories/Dead.v`）：当前未结束的行里已经出现该类行不可能含的字节时不许等——请求行里的 NUL、其他 CTL、DEL、非 ASCII（例如明文端口收到 TLS ClientHello，`Ambiguity.wait_tls_not_allowed`），不以空白开头的字段行在第一个冒号前出现 token、空白、CR 以外的字节；chunked 内容里 chunk-size 行不以十六进制数字开头或数字后不是 `;`、空白、CR（`wait_chunk_zz_not_allowed`），chunk 数据之后不是 CR（`wait_chunk_nocr_not_allowed`）。可执行层在这些地方立即回 400；`Dead.head_loop_dead_app` 等三条证明无论后面来什么都会在行结束时回同一个 400，所以 `spec_prefix_reject` 不变；`Dead.exec_wait_not_dead` 证明可执行层等待时输入不是死的，`exec_fuel_no_oof` 证明燃料够用。还没约束的：头部收齐之前的语义检查（第二个 Host、主版本 2 等要到头部结束才拒绝）、行内字节类以外的死前缀（target 里的 `%zz`、chunk-ext 的引号串）、响应方向的 `RAllowed`。这一条和第 3 条（时间）相邻：pause-based 类攻击依赖的「等」现在在行内与 chunk 内容上也有约束。
 - ~~**已知近似第 8、11 条：拒绝分支允许任意 4xx/5xx**~~：已收紧，状态码只能是 400、505（主版本不是 1）、501（不实现的编码序列或方法）、411、301、417、408 及上限 413/414/431（`Ambiguity.reject_403_not_allowed`）。完备性仍只在接受分支成立，差的是上限类状态码（`Ambiguity.allowed_reject_not_complete` 用 431）。
 - **V8 残留**：单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道（`spec_exchange` 已修）。
 - **Garden 对照里 2 处「RFC 允许、规约未建模」**：拒绝带 Content-Length 的 trailer 字段（Node、gunicorn，RFC 9110 §6.5.1）。

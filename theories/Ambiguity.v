@@ -23,11 +23,14 @@
       [Allowed] keeps the limit statuses 413, 414, 431 on any input
       (approximation 8 of [docs/traceability.md]), so the equality holds on
       accepts only; any other status is tied to its RFC case
-      ([reject_403_not_allowed]).  The need-more branch has a liveness requirement on
-      the header section only ([wait_cl_zz_not_allowed]). *)
+      ([reject_403_not_allowed]).  The need-more branch has a liveness
+      requirement on the complete header section
+      ([wait_cl_zz_not_allowed]), on dead partial lines
+      ([wait_tls_not_allowed]) and on chunked content
+      ([wait_chunk_zz_not_allowed]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix Main Catalogue.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix Main Catalogue Dead.
 Import ListNotations.
 
 (** ** Accept branch: [Allowed] is the union of the profiles *)
@@ -167,7 +170,7 @@ Qed.
 
 Theorem wait_cl_zz_not_allowed : ~ Allowed w_cl_zz ONeedMore.
 Proof.
-  intros [_ H]. destruct (H head_ended_cl_zz) as (m & t & minor & fs & x1 & f & Hh & _ & _ & _ & Hf).
+  intros [_ [H _]]. destruct (H head_ended_cl_zz) as (m & t & minor & fs & x1 & f & Hh & _ & _ & _ & Hf).
   destruct (head_loop_complete lenient_req _ _ _ _ Hh (S (length w_cl_zz))) as (fs' & Eh & Hs); [lia|].
   pose proof (framing_exec_complete lenient_req _ _ _ x1 _ Hf Hs) as E.
   vm_compute in Eh. inversion Eh; subst. vm_compute in E. discriminate E.
@@ -175,9 +178,60 @@ Qed.
 
 Theorem wait_host_ws_not_allowed : ~ Allowed w_host_ws ONeedMore.
 Proof.
-  intros [_ H]. destruct (H head_ended_host_ws) as (m & t & minor & fs & x1 & f & Hh & _).
+  intros [_ [H _]]. destruct (H head_ended_host_ws) as (m & t & minor & fs & x1 & f & Hh & _).
   destruct (head_loop_complete lenient_req _ _ _ _ Hh (S (length w_host_ws))) as (fs' & Eh & _); [lia|].
   vm_compute in Eh. discriminate Eh.
+Qed.
+
+(** Dead partial lines.  The first bytes of a TLS ClientHello on a
+    plaintext port: no request-line can contain 0x16, so no profile may
+    wait for the end of the line, and every profile answers 400 at once. *)
+Definition w_tls : bytes := bytes_of_nats [22; 3; 1; 2; 0].
+
+Theorem wait_tls_not_allowed : ~ Allowed w_tls ONeedMore /\ forall p, spec p w_tls = OReject 400.
+Proof.
+  split.
+  - intros (_ & _ & H & _). apply H. apply HD_here; vm_compute; reflexivity.
+  - intros p. unfold spec, exec_fuel. cbn [head_loop length].
+    unfold pline. rewrite (line_of_split _ _ w_tls) by (vm_compute; reflexivity).
+    replace (start_dead w_tls) with true by (vm_compute; reflexivity). reflexivity.
+Qed.
+
+(** A chunked body whose first chunk-size line starts "zz", and one whose
+    one-octet chunk is followed by "B" instead of CR: the request can
+    never complete, so waiting is not allowed (it was before: the
+    liveness requirement stopped at the header section). *)
+Definition w_te_head : list nat :=
+  [80;79;83;84;32;47;32;72;84;84;80;47;49;46;49;13;10;
+   72;111;115;116;58;32;97;13;10;
+   84;114;97;110;115;102;101;114;45;69;110;99;111;100;105;110;103;58;32;
+   99;104;117;110;107;101;100;13;10;13;10].
+Definition w_chunk_zz : bytes := bytes_of_nats (w_te_head ++ [122;122]).
+Definition w_chunk_nocr : bytes := bytes_of_nats (w_te_head ++ [49;13;10;65;66]).
+
+Ltac body_dead_head w :=
+  destruct (head_loop lenient_req 100 w) as [[[[m t] [maj minor]] fs] x1| | |] eqn:E;
+    [|vm_compute in E; discriminate E..];
+  pose proof (head_loop_sound _ _ _ _ _ _ E) as Hh;
+  vm_compute in E; injection E as <- <- <- <- <- <-;
+  eexists _, _, _, _, _; split; [exact Hh|];
+  split; [vm_compute; reflexivity|]; split; [vm_compute; discriminate|].
+
+Theorem wait_chunk_zz_not_allowed :
+  ~ Allowed w_chunk_zz ONeedMore /\ spec strict w_chunk_zz = OReject 400.
+Proof.
+  split; [|vm_compute; reflexivity].
+  intros (_ & _ & _ & H). apply H. body_dead_head w_chunk_zz.
+  apply CD_line; vm_compute; reflexivity.
+Qed.
+
+Theorem wait_chunk_nocr_not_allowed :
+  ~ Allowed w_chunk_nocr ONeedMore /\ spec strict w_chunk_nocr = OReject 400.
+Proof.
+  split; [|vm_compute; reflexivity].
+  intros (_ & _ & _ & H). apply H. body_dead_head w_chunk_nocr.
+  eapply CD_data; [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; lia|vm_compute; lia|].
+  vm_compute. intros Hc. discriminate Hc.
 Qed.
 
 (** ** Rejections the RFC permits on strictly well-formed requests *)

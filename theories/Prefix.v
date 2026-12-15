@@ -2,7 +2,7 @@
     or rejects a prefix, more input does not change the verdict (and an
     accepted request keeps its boundary). *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Exec Sound Complete.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec Sound Complete Dead.
 Import ListNotations.
 
 Definition settled {A} (r : res A) : Prop :=
@@ -53,6 +53,12 @@ Ltac prefix_step E :=
   | E : line _ _ ?x = LOk _ _ |- _ => rewrite (line_app_ok _ _ _ _ _ _ E)
   end.
 
+Lemma skipn_nth_cons {A} n (l : list A) d : n < length l -> skipn n l = nth n l d :: skipn (S n) l.
+Proof.
+  revert l; induction n as [|n IH]; intros [|a l] H; cbn in H |- *; try lia; [reflexivity|].
+  apply IH. lia.
+Qed.
+
 Section Prefix.
   Variable p : Profile.
 
@@ -62,7 +68,8 @@ Section Prefix.
   Proof.
     induction n as [|n IH]; intros [|m] cur first x y Hle Hs; [destruct Hs|destruct Hs|lia|].
     cbn [fields_loop] in *.
-    destruct (pline p pos x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
+    destruct (pline p pos x) as [c x1| |] eqn:E; [|prefix_step E|].
+    2: { destruct (name_dead x) eqn:D; [|destruct Hs]. exact (fields_loop_dead_app p pos m cur first x y E D). }
     prefix_step E. destruct c as [|b c].
     - destruct (flush p pos cur); reflexivity.
     - destruct (is_sp_htab b).
@@ -83,7 +90,8 @@ Section Prefix.
   Proof.
     induction n as [|n IH]; intros [|m] x y Hle Hs; [destruct Hs|destruct Hs|lia|].
     cbn [head_loop] in *.
-    destruct (pline p PStart x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
+    destruct (pline p PStart x) as [c x1| |] eqn:E; [|prefix_step E|].
+    2: { destruct (start_dead x) eqn:D; [|destruct Hs]. exact (head_loop_dead_app p m x y E D). }
     prefix_step E. destruct c as [|b c].
     - destruct (skip_leading_empty p); [apply IH; auto; lia|reflexivity].
     - destruct (reqline_exec p (b :: c)); [|reflexivity].
@@ -95,13 +103,28 @@ Section Prefix.
   Proof.
     induction n as [|n IH]; intros [|m] x y Hle Hs; [destruct Hs|destruct Hs|lia|].
     cbn [chunk_loop] in *.
-    destruct (line false (bare_cr_chunk p) x) as [c x1| |] eqn:E; [|prefix_step E|destruct Hs].
+    destruct (line false (bare_cr_chunk p) x) as [c x1| |] eqn:E; [|prefix_step E|].
+    2: { destruct (chunk_line_dead x) eqn:D; [|destruct Hs]. exact (chunk_loop_dead_app p m x y E D). }
     prefix_step E. destruct (span is_hexdig c) as [hs ext].
     destruct (negb (matchb chunk_size hs && matchb chunk_ext ext)); [reflexivity|].
     destruct (hex_value hs =? 0).
     - destruct (matchb zeros hs); [|reflexivity].
       rewrite extend_map. f_equal. apply fields_loop_prefix; [lia|]. eapply settled_map; eauto.
-    - destruct (length x1 <? hex_value hs + 2) eqn:L; [destruct Hs|].
+    - destruct (length x1 <? hex_value hs + 2) eqn:L.
+      { destruct ((hex_value hs <? length x1) && negb (byte_eqb (nth (hex_value hs) x1 x00) CR)) eqn:D;
+          [|destruct Hs].
+        cbn [extend]. apply andb_true_iff in D as [D1 D2]. apply Nat.ltb_lt in D1.
+        destruct (length (x1 ++ y) <? hex_value hs + 2) eqn:L2.
+        - rewrite app_nth1 by lia. rewrite D2, andb_true_r.
+          replace (hex_value hs <? length (x1 ++ y)) with true
+            by (symmetry; apply Nat.ltb_lt; rewrite length_app; lia).
+          reflexivity.
+        - apply Nat.ltb_ge in L2. rewrite skipn_app, (skipn_nth_cons _ x1 x00 D1). cbn [app].
+          apply negb_true_iff in D2. rewrite D2. cbn [andb].
+          destruct (skipn (S (hex_value hs)) x1 ++ skipn (hex_value hs - length x1) y) eqn:Er;
+            [|reflexivity].
+          exfalso. apply (f_equal (@length byte)) in Er.
+          rewrite length_app, !length_skipn in Er. rewrite length_app in L2. cbn in Er. lia. }
       apply Nat.ltb_ge in L.
       assert (L2 : (length (x1 ++ y) <? hex_value hs + 2) = false)
         by (apply Nat.ltb_ge; rewrite length_app; lia).

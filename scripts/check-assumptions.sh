@@ -24,6 +24,14 @@ Print Assumptions spec_sound.
 Print Assumptions Spec.te_http10_closes.
 Print Assumptions wait_cl_zz_not_allowed.
 Print Assumptions wait_host_ws_not_allowed.
+Print Assumptions wait_tls_not_allowed.
+Print Assumptions wait_chunk_zz_not_allowed.
+Print Assumptions wait_chunk_nocr_not_allowed.
+Print Assumptions Dead.exec_wait_not_dead.
+Print Assumptions Dead.exec_fuel_no_oof.
+Print Assumptions Dead.fields_loop_dead_app.
+Print Assumptions Dead.head_loop_dead_app.
+Print Assumptions Dead.chunk_loop_dead_app.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
 Print Assumptions proxy_must_strip.

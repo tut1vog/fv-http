@@ -694,9 +694,8 @@ Definition ExpectOther (x : bytes) : Prop :=
     most generous reading, so a head ends here no later than for any
     profile.  [HeadValid x] says that the most lenient request profile
     accepts that head: request-line, fields, target, Host, Connection and
-    the framing fields.  What follows the head (content, chunk lines) is
-    not constrained: a server may still wait inside a body that can never
-    complete, which is left open. *)
+    the framing fields.  Content that can never complete is the subject
+    of [BodyDead] below. *)
 Inductive FieldsEnded : bytes -> Prop :=
 | FE_end x x1 : next_line true x = LOk [] x1 -> FieldsEnded x
 | FE_line x b c x1 : next_line true x = LOk (b :: c) x1 -> FieldsEnded x1 -> FieldsEnded x.
@@ -709,6 +708,89 @@ Definition HeadValid (x : bytes) : Prop :=
   exists m t minor fs x1 f, Head lenient_req x (m, t, (1, minor)) fs x1 /\
     target_ok lenient_req m t = true /\ host_ok minor fs = true /\ conn_noctl fs = true /\
     Framing lenient_req minor fs f.
+
+(** ** Dead ends before the end of a line (validation V6, continued)
+
+    Waiting is pointless once the bytes already received cannot be the
+    start of any request.  The checks below are the ones that need no
+    more than the current partial line (or the bytes after a chunk's
+    data): an octet that no line of that kind can contain.  Each is
+    unrecoverable whatever follows.
+    - In the request-line ([start_dead]): every octet of a request-line
+      under any profile is visible ASCII or lenient whitespace (SP, HTAB,
+      VT, FF, CR); a NUL, another CTL, DEL or a non-ASCII octet (for
+      instance a TLS ClientHello sent to a plaintext port) cannot occur.
+    - In a field line that does not start with whitespace ([name_dead]):
+      before the first colon only a token, whitespace (some profiles
+      accept it before the colon) and CR can occur.
+    - In a chunk-size line ([chunk_line_dead]): the line starts with a hex
+      digit, and the hex digits are followed by ";", whitespace or CR
+      (RFC 9112 §7.1: chunk-size [ chunk-ext ] CRLF).
+    - After a chunk's data: CR LF (§7.1).
+    CR is never an offending octet: it may be the start of the CRLF that
+    ends the line. *)
+Definition rl_byte (b : byte) : bool :=
+  ((33 <=? bnat b) && (bnat b <=? 126)) || is_sp_htab b || byte_eqb b x0b || byte_eqb b x0c ||
+  byte_eqb b CR.
+
+Definition start_dead (u : bytes) : bool := existsb (fun b => negb (rl_byte b)) u.
+
+Definition name_byte (b : byte) : bool := is_tchar b || is_sp_htab b || byte_eqb b CR.
+
+(** An octet before the first colon that no field name can contain. *)
+Fixpoint bad_name (u : bytes) : bool :=
+  match u with
+  | [] => false
+  | b :: u' => if byte_eqb b COLON then false else negb (name_byte b) || bad_name u'
+  end.
+
+Definition name_dead (u : bytes) : bool :=
+  match u with
+  | [] => false
+  | b0 :: _ => negb (is_sp_htab b0) && negb (byte_eqb b0 CR) && bad_name u
+  end.
+
+Definition ext_start (b : byte) : bool := byte_eqb b x3b || is_sp_htab b || byte_eqb b CR.
+
+(** After the hex digits, an octet that cannot start a chunk-ext or CRLF. *)
+Fixpoint bad_after_hex (u : bytes) : bool :=
+  match u with
+  | [] => false
+  | b :: u' => if is_hexdig b then bad_after_hex u' else negb (ext_start b)
+  end.
+
+Definition chunk_line_dead (u : bytes) : bool :=
+  match u with
+  | [] => false
+  | b :: u' => if is_hexdig b then bad_after_hex u' else negb (byte_eqb b CR)
+  end.
+
+(** Where the generous line reading ([next_line true], as in [HeadEnded])
+    is inside a header section whose current partial line is dead. *)
+Inductive FieldsDead : bytes -> Prop :=
+| FD_here u : split_lf u = None -> name_dead u = true -> FieldsDead u
+| FD_line x b c x1 : next_line true x = LOk (b :: c) x1 -> FieldsDead x1 -> FieldsDead x.
+
+Inductive HeadDead : bytes -> Prop :=
+| HD_here u : split_lf u = None -> start_dead u = true -> HeadDead u
+| HD_skip x x1 : next_line true x = LOk [] x1 -> HeadDead x1 -> HeadDead x
+| HD_fields x b c x1 : next_line true x = LOk (b :: c) x1 -> FieldsDead x1 -> HeadDead x.
+
+(** Chunked content whose current chunk-size line is dead, or whose
+    chunk data is followed by something other than CR. *)
+Inductive ChunksDead : bytes -> Prop :=
+| CD_line u : split_lf u = None -> chunk_line_dead u = true -> ChunksDead u
+| CD_data x c x1 hs ext :
+    next_line false x = LOk c x1 -> span is_hexdig c = (hs, ext) -> 0 < hex_value hs ->
+    hex_value hs < length x1 -> nth (hex_value hs) x1 x00 <> CR -> ChunksDead x
+| CD_chunk x c x1 hs ext d x2 :
+    next_line false x = LOk c x1 -> span is_hexdig c = (hs, ext) -> 0 < hex_value hs ->
+    length d = hex_value hs -> x1 = d ++ CR :: LF :: x2 -> ChunksDead x2 -> ChunksDead x.
+
+Definition BodyDead (x : bytes) : Prop :=
+  exists m t minor fs x1, Head lenient_req x (m, t, (1, minor)) fs x1 /\
+    bytes_eqb m s_CONNECT = false /\ field_values s_transfer_encoding fs <> [] /\
+    ChunksDead x1.
 
 (** ** The RFC-level relation
 
@@ -736,7 +818,8 @@ Definition Allowed (x : bytes) (o : outcome) : Prop :=
       \/ (status = 408 /\ ~ exists r rest close, Req strict x r rest close)
       \/ status = 413 \/ status = 414 \/ status = 431
   | ONeedMore =>
-      (~ exists r rest close, Req strict x r rest close) /\ (HeadEnded x -> HeadValid x)
+      (~ exists r rest close, Req strict x r rest close) /\ (HeadEnded x -> HeadValid x) /\
+      ~ HeadDead x /\ ~ BodyDead x
   end.
 
 (** The target's authority wins over Host (RFC 9112 §3.2.2). *)
