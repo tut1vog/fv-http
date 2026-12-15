@@ -181,7 +181,7 @@ Definition Ambiguous (x : bytes) := exists p q,
 
 ## nginx 头部行的精化（M3 第 5 步，第二部分）
 
-- **偏差词汇。** `Deviation.v` 给字段节一个偏差记录 `HeaderDev`（`ignore_bad_names`、`cr_run`、`trim_sp_only`；原来的 `value_ctl` 在 S1a 移进 RFC 选择 `ctl_fields`），`XFields dv p pos` 逐行读字段节。不选偏差、且 profile 不展开 obs-fold、不吞空白开头的行时，它就是 `Fields`：`xfields_rfc_iff`。
+- **偏差词汇。** `Deviation.v` 给字段节一个偏差记录 `HeaderDev`（`ignore_bad_names`、`cr_run`、`trim_sp_only`，后来加的 `keep_bad_names`、`strip_lone_cr`、`fold_keeps_ws`；原来的 `value_ctl` 在 S1a 移进 RFC 选择 `ctl_fields`），`XFields dv p pos` 逐行读字段节。不选偏差、且 profile 不展开 obs-fold、不吞空白开头的行时，它就是 `Fields`：`xfields_rfc_iff`。
 - **函数模型。** `theories/NgxHeaders.v` 把 `ngx_http_parse_header_line` 的 8 个状态和 `ngx_http_process_request_headers` 的循环逐字节转写，按默认配置（`underscores_in_headers off`、`ignore_invalid_headers on`，请求方向没有 IIS 分支）。指针换成它们界定的字节：名字和值倒序累积，值末尾的空格先计数，等确定是值中间的空格再并入。
 - **精化。** `ngx_headers_refines`：对允许字段节裸 LF 和 CTL、且不把 NUL 换成 SP 的任意 profile，nginx 读出的字段列表和剩余字节，恰好是 `XFields nginx_hdev` 给出的。
 - **两条偏差都被用到。** 最小见证：`a@b: 1`（名字不是 token，nginx 丢掉这一行，RFC profile 全部拒绝），`a:` HTAB `b`（nginx 的值是 HTAB `b`，任何 RFC profile 给出的值都是 `b`）。
