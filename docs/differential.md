@@ -91,7 +91,7 @@ hyper 的两个 Host 问题可能是 echo 服务器层面的：hyper 把 Host �
 
 自 M3 起 `Profile` 有 12 个按位置索引的决策点（见 `docs/traceability.md`），枚举空间由 512 变为 4096。上面所有表格是用 9 个全局开关跑出来的，结论方向不变，但「推断出的 Profile」那张表需要重跑一次才能填上按位置的取值；正是这次拆分让 nginx 的「头部接受裸 LF、trailer 结尾拒绝」和「trailer 接受 obs-fold、头部拒绝」可以由单个固定 profile 解释。
 
-抽取层的一条新证据，用于 `theories/Ambiguity.v` 里记录的等待分支宽松性：对输入 `GET / HTTP/1.1\nHost: a\n\n`，4096 个 profile 中有 1024 个接受（请求行与字段节都认裸 LF 的那些），3072 个回 400，**没有一个返回 `ONeedMore`**；而 `Allowed` 允许 `ONeedMore`，因为这段输入里没有严格合法的完整请求。这就是已知近似第 7 条（`ONeedMore` 没有活性要求）在片段内可观察到的后果。
+抽取层的一条新证据，用于 `theories/Ambiguity.v` 里记录的等待分支宽松性：对输入 `GET / HTTP/1.1\nHost: a\n\n`，4096 个 profile 中有 1024 个接受（请求行与字段节都认裸 LF 的那些），3072 个回 400，**没有一个返回 `ONeedMore`**；而 `Allowed` 允许 `ONeedMore`，因为这段输入里没有严格合法的完整请求。这就是已知近似第 7 条（`ONeedMore` 没有活性要求）在片段内可观察到的后果。V6 之后等待分支在头部收齐后要求头部被最宽的请求 profile 接受；这段输入的头部按裸 LF 读是有效的，所以这里仍允许等待，这条证据照旧成立。
 
 ## M3 更新：request-target 按 RFC 3986 收紧
 

@@ -13,12 +13,12 @@
 - H2/H3 → H1 的翻译（T），代理重新序列化给后端。
 - 这三层上的决策点，以及它们在现有 profile schema 里的位置。
 
-不做（本设计稿只标出接口）：
+不做（本设计稿只标出接口）。下面是写这份设计稿时的范围；其中划掉的几项在 §14、§15 的语义补全里已经做了，删除线后注明位置：
 
-- HPACK/QPACK 的解码正确性证明（F 层）。见 §5：**无走私定理不需要 HPACK/QPACK 的任何性质**，它们只作为参数出现。
-- 响应方向、服务器推送、CONNECT 隧道、扩展 CONNECT（RFC 8441）。响应方向按 `profile-design.md` 留在 M5。
-- QUIC 传输层。H3 的 W 层以「一条 QUIC 双向流上的有序字节流 + 一个干净/异常结束标记」为输入，QUIC 的可靠性和加密是可信基。
-- 优先级、流控、SETTINGS 协商过程。只有 SETTINGS 里影响合法性判定的几项（`MAX_FRAME_SIZE`、`MAX_FIELD_SECTION_SIZE`、`QPACK_BLOCKED_STREAMS`）作为 profile 参数出现。
+- ~~HPACK/QPACK 的解码正确性证明（F 层）~~：已完成，`theories/Hpack.v`（§13 末）、`theories/Qpack.v`（§15 H3-S7）。见 §5：**无走私定理不需要 HPACK/QPACK 的任何性质**，它们在走私查询里仍只作为参数出现。
+- ~~响应方向、服务器推送、CONNECT 隧道~~：已完成，响应方向与 CONNECT 在 `theories/H2Resp.v`（§14 H2-S5）、`theories/H3Msg.v`（§15 H3-S3），服务器推送在 `theories/H2Push.v`（H2-S6）、`theories/H3Push.v`（H3-S6）。**仍然不做**：扩展 CONNECT（RFC 8441 / RFC 9220，WebSocket over H2/H3），见 `docs/modeling-gaps.md` 第 16 条。
+- QUIC 传输层。H3 的 W 层以「一条 QUIC 双向流上的有序字节流 + 一个干净/异常结束标记」为输入，QUIC 的可靠性和加密是可信基。这一条不变。
+- ~~流控、SETTINGS 协商过程~~：已完成，`theories/H2Flow.v`（H2-S3）、`theories/H2Settings.v`（H2-S4）、`theories/H3Settings.v`（H3-S4）。优先级（RFC 9218）仍不在范围内。
 
 ## 2. 分层与 Rocq 中的形状
 
@@ -164,6 +164,8 @@ T 层是代理把它接受的 `request` 重新序列化成 H1 字节流。RFC 91
 2. **CL 检查时机（`Progressive`）× 后端按 CL 分帧**。前端流式转发，把 `content-length: N` 的头部先发给后端，随后发现 DATA 总长不是 N，于是按 MUST 不再转发——但后端已经在等 N 字节，会把后面的内容（可能是下一个请求的字节，在 H1 侧）当作 body。这一条的成立依赖前端在同一条 H1 连接上复用，所以它同时是对 `Agree` 的连接级陈述的检验。
 3. **伪头值验证 `PlFieldValue` × 后端 `lenient_request_line`**（按 §6.2 的实现证据改写）。前端取最弱的一档（Go 的做法），`:path = "/a /b"` 合规通过；翻译后 H1 请求行是 `GET /a /b HTTP/1.1`，后端取 RFC 9112 §3 的 MAY 按空白切词（nginx 的做法），于是目标变成 `/a`，而前端认为目标是 `/a /b`。两边都在 RFC 内，**但这是 `RouteAgree` 的反例而不是 `TransAgree` 的**：没有 CR LF 就切不出第二个请求。所以第三个候选见证从分帧移到路由，CR LF 注入归入偏差。
 
+**结果（`theories/DowngradeAgree.v`）。** 三个候选都已落地：第 1 条在本片段里是 400（`H2Trans.ex_merged_trailer_cl_rejected`），要后端偏差；第 2 条成立（`H2Stream.ex_progressive_smuggles`），但它不是 `TransAgree` 的形状；第 3 条构造不出来——RFC 9112 §3 的按空白切词仍要求恰好三个词，任何 H1 profile 都拒绝 `GET /a /b HTTP/1.1`（`witness3_refuted`），nginx、HAProxy 的模型也拒绝。正面结论：`BfClFromData` + `ClAtEnd` 下，翻译结果在 H1 严格文法内时，任何后端都恰好切出前端转发的请求序列（`trans_agree_h2`、`trans_agree_h3`，到 SP 串为止），`RouteAgree` 随之成立（`route_agree_h2`、`route_agree_h3`）。
+
 查询的形状（沿用 `profile-design.md` 的命名）：
 
 ```coq
@@ -296,7 +298,7 @@ H3 的两处验证决策点与 H2 共用取值类型，但 RFC 内的取值集�
 3. ~~H2 的 M 层：malformed 判定，决策点按 §8 落地~~，已完成：`theories/H2Msg.v`，见 §13。
 4. ~~T 层：`serialize`、`TransAgree` 与候选见证~~，已完成：`theories/H2Trans.v` 与 `theories/H2Stream.v`，见 §13。候选见证 1 构造不出来，候选见证 2 成立。
 5. ~~H3 的 W、M 层，以及 §6.1、§6.4 的两条跨版本不对称结论~~，已完成：`theories/H3Wire.v`，见 §13。
-6. ~~HPACK 解码器正确性（F 层）~~，已完成：`theories/Hpack.v` 与生成文件 `theories/HpackTables.v`，见 §13 末。QPACK 待做。
+6. ~~HPACK 解码器正确性（F 层）~~，已完成：`theories/Hpack.v` 与生成文件 `theories/HpackTables.v`，见 §13 末。~~QPACK 待做~~，已完成：`theories/Qpack.v`，见 §15 H3-S7。
 7. ~~局部性引理在新影响面标注下的重新陈述与证明~~，已完成：`theories/Locality.v`，见 §13 末。
 
 ---

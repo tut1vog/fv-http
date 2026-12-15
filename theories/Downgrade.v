@@ -22,7 +22,7 @@
     Nothing in [theories/] is modified by this file. *)
 
 From Stdlib Require Import List Bool Arith.
-From FvHttp Require Import Bytes Abnf Grammar Spec Exec Catalogue Stream.
+From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Exec Catalogue Stream.
 Import ListNotations.
 
 (** ** Choice types used by more than one point *)
@@ -554,9 +554,27 @@ Section Queries.
       front (d_front d) w = Some ms ->
       fst (stream (d_back d) (serialize_all (d_front d) ms)) = ms.
 
+  (** [TransAgree] up to SP runs in field values ([SpRun.req_sim]): the
+      only latitude [Ambiguity.req_unique] leaves between HTTP/1.1
+      profiles, so the form in which the query can hold for every back
+      end.  Method, target, version, content and the number of requests
+      are still exact.  [DowngradeAgree.trans_agree_h2] and
+      [DowngradeAgree.trans_agree_h3] prove it. *)
+  Definition TransAgreeSim (d : Deploy) : Prop :=
+    forall w ms,
+      front (d_front d) w = Some ms ->
+      Forall2 req_sim ms (fst (stream (d_back d) (serialize_all (d_front d) ms))).
+
+  Theorem trans_agree_sim d : TransAgree d -> TransAgreeSim d.
+  Proof.
+    intros H w ms Hf. rewrite (H w ms Hf). clear Hf.
+    induction ms as [|m ms IH]; [constructor|constructor; [apply req_sim_refl|exact IH]].
+  Qed.
+
   (** An RFC-level hole: a deployment that uses only RFC-internal choices
       and still disagrees.  [docs/h2-h3-design.md] §7 lists three
-      candidate witnesses. *)
+      candidate witnesses; [DowngradeAgree] shows that none of them is
+      available at [BfClFromData] with [ClAtEnd]. *)
   Definition DowngradeAmbiguous : Prop :=
     exists d, RfcDeploy d /\ ~ TransAgree d.
 
@@ -580,5 +598,18 @@ Section Queries.
       [front] and [serialize].) *)
   Theorem trans_agree_gives_route d : TransAgree d -> RouteAgree d.
   Proof. intros H w ms Hf. rewrite (H w ms Hf). reflexivity. Qed.
+
+  (** The same through [TransAgreeSim], for a [target_of] that SP runs in
+      field values do not change (the request target, for one). *)
+  Theorem trans_agree_sim_gives_route d :
+    (forall r r', req_sim r r' -> target_of r = target_of r') ->
+    TransAgreeSim d -> RouteAgree d.
+  Proof.
+    intros Ht H w ms Hf. specialize (H w ms Hf).
+    remember (fst (stream (d_back d) (serialize_all (d_front d) ms))) as rs eqn:Ers.
+    clear Ers Hf.
+    induction H as [|m r ms rs Hs _ IH]; [reflexivity|].
+    simpl. rewrite IH, (Ht m r Hs). reflexivity.
+  Qed.
 
 End Queries.

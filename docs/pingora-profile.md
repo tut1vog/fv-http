@@ -5,7 +5,7 @@
 | 项 | 内容 |
 | --- | --- |
 | 版本 | Pingora 0.9.1（tag `0.9.1`，commit f86ffda5），httparse 1.10.1（Pingora 依赖 `httparse = "1"`） |
-| 模型 | `theories/PingoraChunked.v`（chunked 与 trailer）、`theories/PingoraReq.v`（请求）、`theories/PingoraResp.v`（上游响应） |
+| 模型 | `theories/PingoraChunked.v`（chunked 与 trailer）、`theories/PingoraReq.v`（请求）、`theories/PingoraResp.v`（上游响应）、`theories/PingoraRespAgree.v`（上游响应的一致定理）、`theories/PingoraFwd.v`（写给上游的请求与配对定理） |
 | Profile | `PingoraReq.pingora_profile` |
 | 实测 | 两个小程序直接驱动 pingora-core 的会话对象：`HttpSession`（v1 server，读请求）喂入请求字节；`HttpSession`（v1 client，读响应）连到一个本地 TCP 服务器，后者回放响应字节后关闭。程序、输入与输出在 `diff/pingora/`（见文末） |
 
@@ -47,7 +47,7 @@ Corollary pg_default_agree ...   (* 上面两条合起来，默认配置 *)
 
 全部定理不含 `Admitted`，`scripts/check-assumptions.sh` 检查它们不依赖任何公理。
 
-响应方向（`PingoraResp.v`）目前只有模型、冒烟测试和偏差定理，**没有**对应 `pg_req_agree` 的一致定理。
+响应方向（`PingoraResp.v`）有模型、冒烟测试和偏差定理；对应 `pg_req_agree` 的一致定理 `pg_resp_agree` 在 `PingoraRespAgree.v`，前提正好排除 S1–S4（见 `docs/forwarding-models.md` 第四节）。Pingora 写给上游的请求（`PingoraFwd.v`）与它作前端、作后端的配对定理见同一文档第一、二节。
 
 ## 决策点上的取值（`pingora_profile`）
 
@@ -130,7 +130,7 @@ S1、S2 改变的是**内容**：Pingora 把 chunked 编码的字节当作内容
 
 ## 已知局限
 
-- 响应方向没有一致定理；模型不含响应专用的两个 httparse 开关。
+- 响应方向的一致定理 `pg_resp_agree` 需要 `te_consistent`（S1、S2 的地方不成立）；模型不含响应专用的两个 httparse 开关，那两处 Pingora 接受得更多，定理不覆盖。
 - 请求方向的 `pg_req` 没有模型 H `parse_request_target` 里可能的额外拒绝（`http::Uri` 的检查）。多拒绝不影响 `pg_req_agree`（它只约束接受的情形），实测的见证都被接受了。
 - httparse 的 Rocq 模型与 fv-httparse 的 Lean 抽取之间没有机器检查的等价。
 - 限制（Pingora 拒绝而 RFC 接受）没有逐条列出，例如 Content-Length 超过 u64、超过 256 个字段、状态码 000。

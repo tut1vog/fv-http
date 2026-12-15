@@ -168,6 +168,7 @@ Proof.
   destruct (negb (maj =? 1)); [discriminate|].
   destruct (negb (target_ok p m t)); [discriminate|].
   destruct (negb (host_ok minor fs)); [discriminate|].
+  destruct (negb (conn_noctl fs)); [discriminate|].
   apply res_map_ok in E as [[[b tr] f] [Hb Heq]]. injection Heq as -> ->.
   exists x1, f. split; [|reflexivity]. cbn. eapply req_body_exec_sound. exact Hb.
 Qed.

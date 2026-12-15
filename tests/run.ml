@@ -88,7 +88,19 @@ let cases = [
   "cl-dup-strict", s, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3, 3\r\n\r\nabc", "REJECT 400";
   "cl-dup-lenient", with_ ~cl_duplicates:true (), "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3, 3\r\n\r\nabc",
     "ACCEPT POST / 1.1 [Host=a;Content-Length=3, 3] body=\"abc\" tr=[] rest=\"\" close=false";
-  "cl-trailing-comma", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3,\r\n\r\nabc", "REJECT 400";
+  (* V10: empty list elements are ignored (RFC 9110 §5.6.1.2); "3," is a
+     list form, so only a profile that accepts list forms reads it *)
+  "cl-trailing-comma", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3,\r\n\r\nabc",
+    "ACCEPT POST / 1.1 [Host=a;Content-Length=3,] body=\"abc\" tr=[] rest=\"\" close=false";
+  "cl-trailing-comma-strict", s, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3,\r\n\r\nabc", "REJECT 400";
+  "cl-leading-comma", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: , 3\r\n\r\nabc",
+    "ACCEPT POST / 1.1 [Host=a;Content-Length=, 3] body=\"abc\" tr=[] rest=\"\" close=false";
+  "cl-only-commas", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: , ,\r\n\r\nabc", "REJECT 400";
+  "cl-comma-mismatch", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3,,4\r\n\r\nabc", "REJECT 400";
+  (* V11: CTL is never retained in Connection *)
+  "conn-ctl", l, "GET / HTTP/1.1\r\nHost: a\r\nConnection: close\x01\r\n\r\n", "REJECT 400";
+  "other-ctl", l, "GET / HTTP/1.1\r\nHost: a\r\nX-A: b\x01\r\n\r\n",
+    "ACCEPT GET / 1.1 [Host=a;X-A=b\x01] body=\"\" tr=[] rest=\"\" close=false";
   "cl-huge", s, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 99999999999999999999999\r\n\r\nabc", "MORE";
   "chunk-size-huge", s, "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n10000000000000003\r\nabc\r\n0\r\n\r\n", "MORE";
   "cl-empty", l, "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: \r\n\r\n", "REJECT 400";
@@ -157,6 +169,8 @@ let cases = [
   "connect-te-no-content", l, "CONNECT a:1 HTTP/1.1\r\nHost: a:1\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
     "ACCEPT CONNECT a:1 1.1 [Host=a:1;Transfer-Encoding=chunked] body=\"\" tr=[] rest=\"0\\r\\n\\r\\n\" close=false";
   "target-connect-origin", l, "CONNECT / HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
+  (* V13: a CONNECT target names a host *)
+  "connect-empty-host", l, "CONNECT :80 HTTP/1.1\r\nHost: a\r\n\r\n", "REJECT 400";
   "connect-port-0", s, "CONNECT a:0 HTTP/1.1\r\nHost: a:0\r\n\r\n", "REJECT 400";
   "connect-port-big", s, "CONNECT a:65536 HTTP/1.1\r\nHost: a:65536\r\n\r\n", "REJECT 400";
   "connect-port-max", s, "CONNECT a:65535 HTTP/1.1\r\nHost: a:65535\r\n\r\n",

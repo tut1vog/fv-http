@@ -15,7 +15,11 @@ From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviatio
 From FvHttp Require Llhttp LlhttpHeaders LlhttpReq NodeReq.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
+From FvHttp Require DowngradeAgree.
 Print Assumptions spec_sound.
+Print Assumptions Spec.te_http10_closes.
+Print Assumptions wait_cl_zz_not_allowed.
+Print Assumptions wait_host_ws_not_allowed.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
 Print Assumptions proxy_must_strip.
@@ -85,6 +89,28 @@ Print Assumptions m_slice_irrelevant.
 Print Assumptions rigid_points.
 Print Assumptions rfc_slice_matters.
 Print Assumptions slice_needs_body_framing.
+Print Assumptions DowngradeAgree.serialize_from_data.
+Print Assumptions DowngradeAgree.ser_sp_roundtrip.
+Print Assumptions DowngradeAgree.ser_sp_read.
+Print Assumptions DowngradeAgree.from_data_reads_one.
+Print Assumptions DowngradeAgree.from_data_one_request.
+Print Assumptions DowngradeAgree.tagree_on_clean.
+Print Assumptions DowngradeAgree.tagree_chk_from_data.
+Print Assumptions DowngradeAgree.chk_refines.
+Print Assumptions DowngradeAgree.stream_clean.
+Print Assumptions DowngradeAgree.trans_agree_h2.
+Print Assumptions DowngradeAgree.trans_agree_h3.
+Print Assumptions DowngradeAgree.trans_agree_h2_exact.
+Print Assumptions DowngradeAgree.tagree_h3_on_clean.
+Print Assumptions DowngradeAgree.route_agree_h2.
+Print Assumptions DowngradeAgree.route_agree_h3.
+Print Assumptions DowngradeAgree.witness3_refuted.
+Print Assumptions DowngradeAgree.witness3_not_h3.
+Print Assumptions DowngradeAgree.status3_code.
+Print Assumptions DowngradeAgree.up_translate_accepted.
+Print Assumptions DowngradeAgree.up_fields_allowed.
+Print Assumptions Downgrade.trans_agree_sim.
+Print Assumptions Downgrade.trans_agree_sim_gives_route.
 Print Assumptions huff_prefix_free.
 Print Assumptions huff_pad_irrelevant.
 Print Assumptions int_cap_irrelevant.
@@ -882,12 +908,12 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 863 ]; then
+if [ "$n" -ne 888 ]; then
   echo "$log" >&2
-  echo "error: expected 863 assumption-free theorems, got $n" >&2
+  echo "error: expected 888 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 863 main theorems closed under the global context"
+echo "ok: 888 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
@@ -917,3 +943,94 @@ if [ "$n" -ne 6 ]; then
   exit 1
 fi
 echo "ok: 6 nginx bridge theorems closed under the global context"
+
+# Forwarding and connection-level theorems (docs/modeling-gaps.md, items
+# 1-8).  Kept in their own block so that other files' counts above do not
+# move when these grow.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckFwd.v" <<'V'
+From FvHttp Require ReqFwd Pair Kettle ReqFwdDev BodyDev.
+Print Assumptions ReqFwd.qser_roundtrip.
+Print Assumptions ReqFwd.be_stream_prefix.
+Print Assumptions Pair.pair_ngx_hap.
+Print Assumptions Pair.pair_hap_ngx.
+Print Assumptions Kettle.cl0_needs_a_deviation.
+Print Assumptions Kettle.zero_cl_stream_takes_two.
+Print Assumptions ReqFwdDev.qser_roundtrip_ctl.
+Print Assumptions ReqFwdDev.hap_dev_write.
+Print Assumptions ReqFwdDev.ngx_dev_write.
+Print Assumptions ReqFwdDev.faithful_ctl_spec.
+Print Assumptions ReqFwdDev.pair_dev_ngx_hap.
+Print Assumptions ReqFwdDev.pair_dev_hap_ngx.
+Print Assumptions ReqFwdDev.pair_dev_ngx_ngx.
+Print Assumptions ReqFwdDev.pair_dev_hap_hap.
+Print Assumptions ReqFwdDev.pair_dev_ngx_rfc.
+Print Assumptions ReqFwdDev.ngx_ctl_value_covered.
+Print Assumptions ReqFwdDev.hap_target_byte_covered.
+Print Assumptions ReqFwdDev.ngx_target_byte_covered.
+Print Assumptions BodyDev.xreq_rfc.
+Print Assumptions BodyDev.be_xspec_sound.
+Print Assumptions BodyDev.faithful_xspec.
+Print Assumptions BodyDev.pair_ngx_xspec.
+Print Assumptions BodyDev.cl0_backend_smuggles.
+Print Assumptions BodyDev.cl0_backend_not_prefix.
+Print Assumptions BodyDev.zero_cl_hops_disagree.
+Print Assumptions BodyDev.cl0_xreq_leaves_prefix.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckFwd.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckFwd.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free forwarding theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n forwarding/connection theorems closed under the global context"
+
+# Implementation-side forwarding models and agreement theorems
+# (docs/modeling-gaps.md, items 9 and 10; docs/forwarding-models.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckImpl.v" <<'V'
+From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree.
+Print Assumptions PingoraFwd.hexU_hx_ok.
+Print Assumptions PingoraFwd.pg_fwd_is_qser.
+Print Assumptions PingoraFwd.pair_pg_ngx.
+Print Assumptions PingoraFwd.pair_pg_hap.
+Print Assumptions PingoraFwd.pair_pg_rfc.
+Print Assumptions PingoraFwd.faithful_pg.
+Print Assumptions PingoraFwd.pair_pg_pg.
+Print Assumptions PingoraFwd.pair_ngx_pg.
+Print Assumptions PingoraFwd.pair_hap_pg.
+Print Assumptions PingoraFwd.faithful_node.
+Print Assumptions PingoraFwd.pair_pg_node.
+Print Assumptions PingoraFwd.pair_ngx_node.
+Print Assumptions PingoraFwd.pair_hap_node.
+Print Assumptions PingoraFwd.pg_out_examples.
+Print Assumptions PingoraFwd.e2e_pg_to_ngx_hap.
+Print Assumptions PingoraFwd.pg_cl_list_uncovered.
+Print Assumptions PingoraFwd.pg_conn_cl_rechunked.
+Print Assumptions HapFwdPos.hap_place_values.
+Print Assumptions HapFwdPos.hap_fwd_pos_is_qser.
+Print Assumptions HapFwdPos.hap_pos_same_values.
+Print Assumptions HapFwdPos.pair_hapx_ngx.
+Print Assumptions HapFwdPos.pair_hapx_hap.
+Print Assumptions HapFwdPos.pair_hapx_rfc.
+Print Assumptions HapFwdPos.pair_hapx_pg.
+Print Assumptions HapFwdPos.pair_hapx_node.
+Print Assumptions HapFwdPos.hap_place_mid.
+Print Assumptions PingoraRespAgree.pg_resp_agree.
+Print Assumptions PingoraRespAgree.pg_resp_te_comma_inconsistent.
+Print Assumptions PingoraRespAgree.pg_resp_te_param_inconsistent.
+Print Assumptions PingoraRespAgree.te_consistent_examples.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckImpl.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckImpl.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free implementation theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n implementation forwarding/agreement theorems closed under the global context"

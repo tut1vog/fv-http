@@ -141,7 +141,7 @@ Section Sound.
         destruct (negb (forallb (matchb content_length) els)) eqn:F; [discriminate|].
         set (n := decimal_value (hd [] els)).
         destruct (negb (forallb (fun e0 => decimal_value e0 =? n) els)) eqn:F2; [discriminate|].
-        destruct ((1 <? length els) && negb (cl_duplicates p)) eqn:D; [discriminate|].
+        destruct ((1 <? length (cl_pieces (e :: cl))) && negb (cl_duplicates p)) eqn:D; [discriminate|].
         destruct (length x <? n) eqn:L; [discriminate|].
         intros H; inversion H; subst.
         apply negb_false_iff in F, F2. apply Nat.ltb_ge in L.
@@ -197,7 +197,7 @@ Section Sound.
         destruct (negb (forallb (matchb content_length) els)) eqn:F; [discriminate|].
         set (n := decimal_value (hd [] els)).
         destruct (negb (forallb (fun e0 => decimal_value e0 =? n) els)) eqn:F2; [discriminate|].
-        destruct ((1 <? length els) && negb (cl_duplicates p)) eqn:D; [discriminate|].
+        destruct ((1 <? length (cl_pieces (e :: cl))) && negb (cl_duplicates p)) eqn:D; [discriminate|].
         intros H; inversion H; subst. repeat split; auto.
         apply negb_false_iff in F, F2.
         apply (FR_length _ _ _ n); try rewrite Ecl; fold els.
@@ -253,8 +253,9 @@ Section Sound.
     destruct (negb (maj =? 1)) eqn:Mj; [discriminate|].
     destruct (negb (target_ok p m t)) eqn:Tg; [discriminate|].
     destruct (negb (host_ok minor fs)) eqn:Ho; [discriminate|].
+    destruct (negb (conn_noctl fs)) eqn:Co; [discriminate|].
     intros H. apply res_map_ok in H as [[[b tr] f] [Hb Heq]]. inversion Heq; subst.
-    apply negb_false_iff in Mj, Tg, Ho. apply Nat.eqb_eq in Mj. subst.
+    apply negb_false_iff in Mj, Tg, Ho, Co. apply Nat.eqb_eq in Mj. subst.
     econstructor; eauto using head_loop_sound, req_body_exec_sound.
     intros Hc. apply orb_false_iff in Hc as [-> Hp]. split; auto. apply negb_false_iff; auto.
   Qed.

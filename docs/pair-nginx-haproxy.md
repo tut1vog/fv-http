@@ -60,11 +60,15 @@ Theorem pair_hap_ngx lim fuel ws :
 
 两条都**不是走私**：那些字节不是 CR、LF，也不是分帧字段，字段节和内容的边界没有变。缺的是**带偏差的发送器**：`qser` 现在只会写严格文法，要覆盖这两类，得让发送器带一个偏差参数（允许 `ctl_fields` 那样的值、非 token 的 target），并配一条「后端若接受，则边界仍一致」的定理。这是本清单里最便宜的一步，也是把这两条从「未覆盖」变成「有定理」的唯一一步。
 
+**已补上**（`theories/ReqFwdDev.v`）。发送器还是 `qser`，放宽的是它的边条件 `qser_ok_dev`：字段值可以带 RFC 9110 §5.5 允许接收方保留的 CTL（`field_line_rest_ctl`；Connection 除外，它不是「安全上下文」，验证缺陷 V11 之后 `Spec.conn_noctl` 要求接收方拒绝。nginx 与 HAProxy 都不转发客户端的 Connection，所以这一条不缩小配对定理的覆盖），target 可以是「`/` 加上任意不含 SP、HTAB、CR、LF 的字节」（`slash_safe`）。CTL 这一支仍在 RFC 内：`qser_roundtrip_ctl` 证明 profile `strict_ctl`（strict 加 `ctl_fields`）原样读回。target 这一支没有任何 RFC profile 接受，所以改证「后端把 target 当作不透明的词」：同一串字节把 target 换成 `/` 之后，nginx 与 HAProxy 的模型除了报告的 target 外行为完全相同（`ngx_req_twin`、`hap_req_twin`，配合请求行的唯一读法 `ngx_rl_write`、`hap_rl_write`），而换过的那条正是严格写法，已有的一致定理直接适用。结论是 `ngx_dev_write`、`hap_dev_write`：后端若接受，读出的方法、target、内容与边界都和前端写的一样。连接级与配对：`be_stream_prefix_on`、`pair_dev_ngx_hap`、`pair_dev_hap_ngx`、`pair_dev_ngx_ngx`、`pair_dev_hap_hap`，任意 RFC 后端的 `pair_dev_ngx_rfc`（只放宽 CTL；RFC profile 本来就不接受 `slash_safe` 而不在 `request-target` 里的 target）。两条见证改为有定理：`ngx_ctl_value_covered`、`hap_target_byte_covered`，另加 `ngx_target_byte_covered`。新的边条件包含旧的（`ngx_fwd_ok_dev_wider`、`hap_fwd_ok_dev_wider`），`Pair` 的四条配对定理是它们的特例。
+
 **(3) CONNECT 不在范围内。** `qser_ok` 排除 CONNECT：隧道里的字节根本不按请求分帧。Upgrade/101 之后的字节同理（响应侧 `LastHop.rfwd_up_keeps_upgrade` 只管字段，不管之后的字节流）。
 
 ### 要扩模型的缺口（4 条）
 
 **(4) 内容分帧的偏差词汇 `BodyDev`（CL.0 / 0.CL）。** 本次定理假设后端按它自己的模型读内容，而两个模型都会把 Content-Length 读满。`Kettle.cl0_needs_a_deviation` 已经证了：在 CL.0 载荷上任何 RFC profile 的读法唯一，所以「后端不读内容」只能是偏差，而偏差词汇（`Deviation.v`）只覆盖 chunk 行和字段节。**没有这块，配对定理说不了 CL.0 这一族**——不是说它被证明不可能，而是说模型里构造不出来，因为那个读法无处挂载。优先级最高。
+
+**已补上**（`theories/BodyDev.v`）。后端偏差 `BodyDev` 是「方法、target → 不读 Content-Length 内容」的谓词；带偏差的后端 `be_xspec` 在偏差不生效或请求没有内容时仍然忠实（`faithful_xspec`），配对定理为 `pair_ngx_xspec`。这个条件是必要的：`cl0_backend_smuggles` 证明 nginx 在前、`cl0_all` 后端在后时，Kettle 的 CL.0 载荷让后端读出 `POST /x`（空内容）和 `GET /evil` 两条请求，而 nginx 只转发了一条（`cl0_backend_not_prefix`：不是任何前缀）。
 
 **(5) 连接状态维度。** `be_stream` 对一条连接上的每个请求用同一个后端函数，`Stream.stream` 对整条连接用同一个 `Profile`。first-request validation/routing、double desync、pause-based desync 都要求读法随连接上的位置变化。要把 profile 变成「已处理请求数 → profile」，`Downgrade.RouteAgree` 也要靠它才能证。
 
@@ -82,8 +86,8 @@ Theorem pair_hap_ngx lim fuel ws :
 
 ## 四、下一步的顺序
 
-1. **带偏差的发送器**（前提 2）。最便宜，能把两条见证从「未覆盖」变成「有定理」，并让配对定理覆盖真实流量里本来就存在的那部分。
-2. **`BodyDev`**（前提 4）。CL.0/0.CL 这一族只差这一步。
+1. ~~**带偏差的发送器**（前提 2）~~。已完成：`theories/ReqFwdDev.v`。
+2. ~~**`BodyDev`**（前提 4）~~。已完成：`theories/BodyDev.v`。
 3. **连接级 profile**（前提 5）。first-request routing、double desync、pause-based desync，外加 Host 路由分歧。
 4. **Expect 与早响应搬到 H1**（前提 6）。
 

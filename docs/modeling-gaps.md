@@ -19,7 +19,7 @@
 | 3 | 时间维度：超时后仍复用连接 | P0 | pause-based desync；`pair_*` 前提 7 |
 | 4 | HTTP/1.1 的 Expect/100-continue 与早响应（请求与响应方向交错） | P0 | Kettle 第 7、8 类；`pair_*` 前提 6 |
 | 5 | 带偏差的请求发送器（`qser` 只写严格文法） | P0 | `Pair.ngx_ctl_value_uncovered`、`hap_target_byte_uncovered`；`pair_*` 前提 2 |
-| 6 | 降级（H2/H3 → H1）只有算例，没有正面的一般定理；H3 → H1 没有组合；路由候选见证没构造 | P0 | `Downgrade.TransAgree`、`RouteAgree`；`docs/h2-h3-design.md` §7 |
+| 6 | ~~降级（H2/H3 → H1）只有算例，没有正面的一般定理；H3 → H1 没有组合；路由候选见证没构造~~ 已补（`DowngradeAgree.v`）；剩 `BfChunked` | P0 | `Downgrade.TransAgree`、`RouteAgree`；`docs/h2-h3-design.md` §7 |
 | 7 | 隧道：CONNECT、Upgrade/101 之后的字节流 | P1 | `pair_*` 前提 3；Node D16/D18；Pingora S3/S4；WebSocket 类走私 |
 | 8 | 「读」的粒度：TCP 分段、跨缓冲区续读 | P1 | Node D16、curl N1/G9、nginx 桥接的续读 |
 | 9 | 代理改写的语义面：URI 规范化、Host 改写、路由；Envoy/Pingora 没有转发模型 | P1 | V-H/H-V、Host 路由分歧；配对定理只覆盖 nginx/HAProxy |
@@ -28,9 +28,9 @@
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
 | 13 | 缓存：实现侧只有存储判定；缓存键与源站读法的一致；缓存与 desync 的组合 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
 | 14 | schema 词汇缺口（各 profile 文档的 G 表汇总） | P2 | 各实现的偏差只能写在文字里 |
-| 15 | RFC 层 H1 规约的遗留缺陷（V6、V10–V13 等） | P2 | `Allowed` 的等待与拒绝分支 |
+| 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 已处理；V6 只收紧到头部，拒绝分支、V8 残留未处理） | P2 | `Allowed` 的等待与拒绝分支 |
 | 16 | 范围外条目里与攻击沾边的部分；H2/H3 的永久近似 | P2 | 需求表 |
-| 17 | 文档与代码不同步的地方 | P2 | 阅读者会被误导 |
+| 17 | ~~文档与代码不同步的地方~~（已同步） | P2 | 阅读者会被误导 |
 
 ---
 
@@ -50,6 +50,8 @@
 **影响。** `Kettle.cl0_needs_a_deviation` 已证在 CL.0 载荷上任何 RFC profile 的读法唯一，`Kettle.zero_cl_stream_takes_two` 已证把 CL 读成 0 时 `stream` 取出两条请求。所以这一族的分歧只能来自偏差，而偏差无处挂载。`Pair.pair_ngx_hap` 等四条配对定理因此说不了 CL.0：不是证明了不可能，而是模型里构造不出来。
 
 **出处。** `docs/pair-nginx-haproxy.md` 前提 (4)；`docs/kettle-mapping.md` 第 5、6 类与扩展顺序第 1 条；`docs/tomcat-profile.md` G5；`theories/Stream.v` 的 `stop`。
+
+> **状态：已补上 CL.0/0.CL**（`theories/BodyDev.v`）。偏差是请求头上的谓词 `bd_skip`（方法、target → 不读 Content-Length 宣告的内容），覆盖无条件（`cl0_all`）、按方法（`cl0_methods`）、按路径（`cl0_paths`，即错误页、重定向、静态文件）三种形状；只在 Content-Length 分帧上生效。`XReq` 是带偏差的 `Req`，`xreq_rfc` 证明无偏差时二者相同。「回应但不关闭」用剩余输入表达：偏差生效时请求以空内容被接受，连接从头部结束处接着读（`cl0_xreq_leaves_prefix`），不需要给 `Stream.stop` 加新结局。配对：`faithful_xspec`、`pair_ngx_xspec`（偏差不生效或没有内容时配对定理成立），`cl0_backend_smuggles` 与 `cl0_backend_not_prefix` 证明这个条件不能去掉（nginx 在前、CL.0 后端在后，Kettle 载荷让后端读到 nginx 从未转发的 `GET /evil`），`zero_cl_hops_disagree` 是 0.CL 形状。H2.0（前端降级时忽略 CL）属于第 6 条降级。Tomcat G5 的「先回 200、体错误之后才关闭」仍未建模，它要第 4 条的响应方向。
 
 ### 2. 连接级 profile
 
@@ -84,6 +86,8 @@
 
 ### 5. 带偏差的请求发送器
 
+> **状态：已补上主体**（`theories/ReqFwdDev.v`，见 `docs/pair-nginx-haproxy.md` 前提 (2)）。两条见证已改为 `ngx_ctl_value_covered`、`hap_target_byte_covered`，配对定理推广为 `pair_dev_*`。剩下的是 curl 的 G8：客户端发送规则 `H1Ser.ser`/`Client.client_ok` 仍不能写 HTTP/1.0 请求与 chunked 上传。
+
 **缺什么。** `ReqFwd.qser` 只写严格文法：`qser_ok` 要求请求行在严格文法内、字段值在 `field_line_rest` 内且已 trim、恰好一个合法 Host。两端实际会转发严格文法之外、但不影响分帧的字节，配对定理因此不覆盖这些输入。需要给发送器加偏差参数（允许 `ctl_fields` 那样的值、非 token 的 target），并配一条「后端若接受，则边界仍一致」的定理。
 
 **影响。** 两条见证现在是「未覆盖」：`Pair.ngx_ctl_value_uncovered`（`X-A: \x01`，nginx 接受并转发，`ngx_fwd_ok` 判 false）、`Pair.hap_target_byte_uncovered`（`GET /a"b`，HAProxy 和 nginx 都接受，`hap_fwd_ok` 判 false）。另外 curl 的 G8：`ser_ok`/`client_ok` 只覆盖用 Content-Length 定界的 HTTP/1.1 请求，curl 的 HTTP/1.0 请求和 chunked 上传判不了（`qser` 已能写 chunked，但 `H1Ser.ser` 与 `Client.client_ok` 还不能）。这是本清单里最便宜的一步。
@@ -103,6 +107,16 @@
 **影响。** 降级走私这一类目前是「公开向量逐条定位到决策点 + 若干算例」，还不是「RFC 内部署不会走私」的定理。
 
 **出处。** `theories/Locality.v`（`TAgree`、`rfc_slice`）、`theories/H2Trans.v`、`theories/H2Stream.v`、`theories/Downgrade.v`（`TransAgree`、`RouteAgree`、`DowngradeAmbiguous`）；`docs/h2-h3-design.md` §7。
+
+**现状（`theories/DowngradeAgree.v`）。** 上面五项都已补上：
+
+- **正面的一般定理。** `from_data_reads_one`：`BfClFromData` 下，只要翻译出的请求在 H1 严格文法内（`h1_ok`，即 `H1Ser.ser_ok`，可计算），**任何**后端 profile 从翻译字节里恰好读出这一条请求（到 SP 串为止相同，方法、目标、版本、内容逐字节相同），并停在报文末尾，后面跟什么字节都一样。`tagree_on_clean` 把它读成 `TAgree`；`tagree_chk_from_data` 对「先检查 `h1_ok`、不合格就自己回应」的翻译器给出对所有消息 profile、所有后端 profile、所有输入成立的 `TAgree`。`ClAtEnd` 就是 `H2Msg.accept`；`ClProgressive` 发出的字节不是已接受报文的函数，不属于 `TransAgree` 的形状，由 `H2Stream` 的算例覆盖。
+- **连接级。** `Downgrade.TransAgreeSim`（`TransAgree` 到 `SpRun.req_sim` 为止；这是 `Ambiguity.req_unique` 在 H1 profile 之间留下的唯一余地）。`trans_agree_h2`：一条 H2 连接上的多条流（被拒绝或翻译不合格的流由前端自己回应，不转发）依次复用到一条 H1 后端连接，后端切出的请求序列与前端转发的序列逐条对应；`d_front` 从目录的 `XProfile` 读出（`mprof_h2`、`tprof`）。`CfClose` 的翻译不能与下一条流共用连接，由 `fwd_ok` 的 `persistent` 条件排除。
+- **H3 → H1。** `trans_agree_h3`、`tagree_h3_on_clean`：前端换成 `H3Msg.h3_accept`（`mprof_h3`），结论相同。
+- **候选见证 3。** 构造不出来：`witness3_accepted` 说 `PlFieldValue` 的 H2 前端确实接受 `:path = "/a /b"`，但 `witness3_refuted` 证明**任何** H1 profile（含最宽的 `lenient`）都不从 `GET /a /b HTTP/1.1` 读出请求——RFC 9112 §3 的按空白切词仍要求恰好三个词，结果是 400 而不是路由到 `/a`；nginx、HAProxy 的请求行模型也拒绝（`witness3_ngx_rejects`、`witness3_hap_rejects`）。H3 下 `PlSyntax` 是唯一合规取值，前端就拒绝（`witness3_not_h3`）。`RouteAgree` 的正面实例：`route_agree_h2`、`route_agree_h3`（经 `Downgrade.trans_agree_sim_gives_route`）。
+- **响应方向。** `up_translate`：H1 上游响应 → H2/H3 字段列表（去掉连接专用字段、Connection 点名的字段、TE、Content-Length，名字转小写，101 不翻译）。`up_translate_accepted`：客户端按 `H2Resp.accept_resp` 接受，状态码与内容不变；`up_fields_allowed`：连接专用字段检查对翻译结果恒成立。
+
+**仍缺。** `BfChunked`（翻译成 chunked 的那一档）没有一般定理；未检查 `h1_ok` 的翻译器在 `h1_ok` 不成立时只知道会被拒绝的几个算例（缺 `:authority` 时 400，见 `ex_no_authority_rejected`），「不合格的渲染一定被拒绝而不是被切成别的边界」没有一般定理；响应队列错位仍属第 2 条。
 
 ---
 
@@ -217,14 +231,14 @@
 
 ### 15. RFC 层 HTTP/1.1 规约的遗留缺陷
 
-`docs/validation.md` 的缺陷表里，下面几条在 #53 时标为未处理，之后的提交里没有修复记录，当前代码与当时一致：
+`docs/validation.md` 的缺陷表里，下面几条在 #53 时标为未处理。V6、V10–V13 已在后续提交里处理（状态见 `docs/validation.md` 修复状态表），这里只留下还没做完的部分：
 
-- **V6 / 已知近似第 7 条：等待分支没有活性。** `Spec.Allowed` 的 `ONeedMore` 分支只要求「现在 strict 不接受」（`theories/Spec.v:643`），对已经确定无效的输入（如 `Content-Length: zz`）也允许无限等待。收紧要先让可执行层能提前拒绝，再证一个补全定理。这一条和第 3 条（时间）相邻：pause-based 类攻击依赖的「等」在 RFC 层本身就没有约束。
+- ~~**V10**：`Content-Length: 5,` 的空元素一律无效~~：已修，`Spec.cl_elems` 忽略空元素，`5,` 是列表形式，由 `cl_duplicates` 决定。
+- ~~**V11**：`ctl_fields` 对 Connection 也生效~~：已修，`Spec.conn_noctl` 是 `Req` 的前提，Connection 的值里不保留 CTL。
+- ~~**V12**：HTTP/1.0 带 TE 的读法有争议~~：已定，两种读法都必须关闭连接，`Spec.te_http10_closes` 证明任何 profile 接受时都关闭，所以读法差别不影响走私。
+- ~~**V13**：`CONNECT :80` 的空 host 被接受~~：已修，`Spec.target_ok` 要求 CONNECT 的 host 非空。
+- **V6 / 已知近似第 7 条：等待分支的活性只到头部。** `Spec.Allowed` 的 `ONeedMore` 分支现在要求：头部收齐（`HeadEnded`）之后，头部必须被最宽的请求 profile 接受（`HeadValid`），所以 `Content-Length: zz`、`Host : a` 这类已经确定无效的头部不能再等（`Ambiguity.wait_cl_zz_not_allowed`、`wait_host_ws_not_allowed`，可执行层满足它由 `Wait.exec_wait_head` 证明）。还没约束的：头部内行未结束时的等待（收到 `XYZ` 还没换行）、头部之后永远完成不了的内容（chunk 行不是十六进制数）、响应方向的 `RAllowed`。全部收紧要先让可执行层在行内提前拒绝，再证一个补全定理。这一条和第 3 条（时间）相邻：pause-based 类攻击依赖的「等」在 RFC 层只约束到了头部。
 - **已知近似第 8、11 条：拒绝分支。** `Allowed` 允许任意 4xx/5xx（`Must400` 只收紧了三种），完备性只在接受分支成立（`Ambiguity.allowed_reject_not_complete`）；字段名与冒号之间有空白时拒绝是必须的，状态码仍任意。
-- **V10**：`Content-Length: 5,` 的空元素一律无效（`Spec.cl_elems`），两位评审认为 RFC 9110 §5.6.1 要求忽略空元素。有争议。
-- **V11**：`ctl_fields` 对所有字段生效，包括 Connection 等分帧相关字段；RFC 只允许在「安全上下文」保留 CTL。`Connection: close\x01` 在 lenient 下保持连接。
-- **V12**：HTTP/1.0 带 TE 时按 chunked 解码再关闭；「treat the message as if the framing is faulty」也可读成不可依赖该分帧。有争议。
-- **V13**：`CONNECT :80` 的空 host 被接受。
 - **V8 残留**：单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道（`spec_exchange` 已修）。
 - **Garden 对照里 2 处「RFC 允许、规约未建模」**：拒绝带 Content-Length 的 trailer 字段（Node、gunicorn，RFC 9110 §6.5.1）。
 
@@ -244,13 +258,13 @@ HTTP/2、HTTP/3 方面，需求表剩 H2 1 条、H3 6 条「有意近似（永�
 
 ### 17. 文档与代码不同步的地方
 
-读文档时容易被误导的几处，建议顺手改掉：
+下面几处已经同步，保留在这里作记录：
 
-- `README.md` 的结构表漏了不少文件：`NgxConn.v`、`HapConn.v`、`NgxResp.v`、`NgxRespAgree.v`、`HapResp.v`、`NgxFwd.v`、`HapFwd.v`、`FwdSer.v`、`NgxCache.v`、`HapCache.v`、`PushCache.v`、`NgxH2.v`、`NgxH3.v`、`EarlyResponse.v`、`Translate.v`、`Locality.v`、`Downgrade.v`、`Schema.v`、`SenderRules.v`、`RRole.v`、`SpRun.v`，以及全部 `H2*.v`、`H3*.v`、`Hpack*.v`、`Qpack.v`。
-- `docs/h2-h3-design.md` §1 仍写「不做：响应方向、服务器推送、CONNECT 隧道」「HPACK/QPACK 的解码正确性证明」，§11 第 6 步写「QPACK 待做」；这些在 §14、§15 与 `H2Resp.v`、`H2Push.v`、`H3Push.v`、`Hpack.v`、`Qpack.v` 里都已完成。
-- `docs/tomcat-profile.md` G3、G6，`docs/envoy-profile.md` G3、G6，`docs/curl-profile.md` G5 仍写「没有限制层」「没有请求行偏差词汇」；`Schema.v` 已加了词汇（但请求行偏差还没有语义关系，见第 14 条）。
-- `docs/profile-design.md` HAProxy 节的「未建模：`close` 标志……没有定理」已被 `HapConn.hap_req_close`、`hap_keep_rfc` 取代。
-- `docs/validation.md` 修复状态表停在 #53，之后的修复（如 #56 去掉六条有意近似）没有回填到表里。
+- ~~`README.md` 的结构表漏了不少文件~~：已补上全部 `theories/*.v`（包括 H2/H3、HPACK/QPACK、nginx 与 HAProxy 的连接、响应、转发、缓存模型，`Schema.v`、`SenderRules.v`、`RRole.v`、`SpRun.v`），以及新加的 `Wait.v`。
+- ~~`docs/h2-h3-design.md` §1 仍写「不做：响应方向、服务器推送、CONNECT 隧道」「HPACK/QPACK 的解码正确性证明」，§11 第 6 步写「QPACK 待做」~~：§1 已把做完的几项划掉并注明文件，只留扩展 CONNECT、QUIC 与优先级；§11 第 6 步已改为 QPACK 完成。
+- ~~`docs/tomcat-profile.md` G3、G6，`docs/envoy-profile.md` G3、G6，`docs/curl-profile.md` G5 仍写「没有限制层」「没有请求行偏差词汇」~~：已注明 `Schema.v` 补上的词汇和各实现有没有取值；请求行偏差的语义关系仍缺，见第 14 条。
+- ~~`docs/profile-design.md` HAProxy 节的「未建模：`close` 标志……没有定理」~~：已改为指向 `HapConn.hap_keep_rfc`、`hap_req_close`。
+- ~~`docs/validation.md` 修复状态表停在 #53~~：已回填 #55、#56 与第二轮的去向，并写上 V6、V10–V13 的处理。
 
 ---
 
