@@ -51,9 +51,14 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/CurlCore.v`、`theories/CurlResp.v` | curl 8.24.0 读响应的函数模型 `curl_resp`：状态行（含 `HTTP/` 回退成 200）、行收集与折行、`Curl_verify_header`、Content-Length / Transfer-Encoding / Connection 的处理、逐字节的 chunked 解码器、1xx 循环、字段节中途关闭时的处理 |
 | `theories/CurlRespDev.v` | curl 的十三条偏差（C1–C10、C12–C14）、四条限制和说明 N6 都写成关于模型的定理，带见证；大多数对所有 `RProfile` 全称量化（curl 接受、每个 profile 都拒绝），C5、C9、C13 是两边都接受但切法不同 |
 | `theories/CurlRespAgree.v`、`theories/CurlChunkAgree.v` | `curl_sl_agree`：curl 与 RFC 收方都接受的状态行读出相同的状态码和版本；`curl_chunked_agree`：两边都接受的 chunked 内容读出相同的数据并停在同一字节 |
+| `theories/CurlRespFull.v` | `curl_resp_agree`：curl 与 RFC 收方都接受的整个响应读出相同的状态码和内容并停在同一字节；`curl_exchange_agree`：含 1xx 的整次交换；前提分别排除 C5、C7、C9、C13 |
 | `theories/PingoraChunked.v` | Pingora 0.9.1 的 chunked 读取（httparse 1.10.1 `parse_chunk_size` 加 Pingora 的数据与 trailer 读取）的函数模型；`pg_chunked_agree` 与任意 profile 分帧一致，五条偏差与一条与 LF 结束读者的切分分歧 |
 | `theories/PingoraReq.v` | Pingora 0.9.1 读请求的函数模型（httparse 请求行与字段节、URI 转义重解析、authority/TE/CL 校验、只读第一行 Connection）；`pg_req_agree` 分帧一致（字段节归约到 HAProxy 已证的 `XFields`），`esc_default_ok`，七条偏差，`pingora_profile`；见 `docs/pingora-profile.md` |
-| `theories/PingoraResp.v` | Pingora 0.9.1 读上游响应的函数模型（状态行、1xx/101/204/304/HEAD、TE 只看最后一个元素、Content-Length、读到关闭、连接复用）；六条偏差的见证，没有一致定理 |
+| `theories/PingoraResp.v` | Pingora 0.9.1 读上游响应的函数模型（状态行、1xx/101/204/304/HEAD、TE 只看最后一个元素、Content-Length、读到关闭、连接复用）；六条偏差的见证 |
+| `theories/PingoraRespAgree.v` | `pg_resp_agree`：Pingora 与任何响应 profile 都接受的最终响应读出相同的状态码、字段节、内容和停止位置（前提排除 S1–S4） |
+| `theories/PingoraFwd.v` | Pingora 0.9.1 的上游请求写出器 `pg_fwd`（是 `qser` 的实例）、Pingora 与 Node.js 作后端的 `faithful` 证明，以及 Pingora、nginx、HAProxy、Node.js 两两组合的配对定理；见 `docs/forwarding-models.md` |
+| `theories/HapFwdPos.v` | HAProxy 把重新生成的 Content-Length 写在原分帧字段位置的转发模型与配对定理 |
+| `theories/NgxUri.v` | nginx 1.31.10 的 URI 规范化 `ngx_norm`、`ngx_escape_uri`、`proxy_pass` 写给上游的 target，带 URI 部分时的配对定理，以及 nginx 路由路径与上游路径不同的三个见证 |
 | `theories/EnvoyProfile.v` | Envoy 1.40.2（QUICHE BalsaFrame）的 H1 profile `envoy_profile`（只有定义，没有定理；依据与实测见 `docs/envoy-profile.md`），抽取后可用 `fvh_server PORT envoy` 运行 |
 | `vst/verif_strnum.v` | 用 VST 2.17 证明 curl 的 C 函数 `str_num_base`（`vst/c/strnum.c`，原样拷出）计算的就是模型里的 `CurlCore.str_num_base`；Content-Length 和 chunk-size 都经它读数。构建：`nix develop .#vst`、`vst/setup.sh`、`make -C vst`，CI 不跑 |
 | `vst/verif_verify_header.v` | 用 VST 证明 curl 的 `Curl_verify_header`（`vst/c/verify_header.c`，函数体原样拷出）在任何 `headerline` 下返回 0 当且仅当模型的 `CurlCore.verify_header` 为真，否则返回 8 |

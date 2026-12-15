@@ -69,3 +69,23 @@ Pingora 接受一个最终响应、请求不是 CONNECT、任意 response profil
 证明：`hp_resp_ok` 把 httparse 接受的状态行拆成版本、SP、三位数字、行尾或 SP 加原因短语，字段节是 HAProxy 关系 `XFields` 的实例（与请求方向同一台字段机）；`pg_sl_agree` 说明任何 `StatusLine` 在这样的行上读出同一个状态码；`HapReq.hap_det` 给出字段节一致；内容按 chunked（`pg_chunked_agree`）、Content-Length、TE 读到关闭、两者都没有读到关闭逐一对照。
 
 模型不含 Pingora 对响应打开的两个 httparse 开关（名字后的空白、obs-fold），Pingora 在这两处接受得更多，定理不覆盖这些输入。
+
+## 五、nginx 的 URI 规范化与转发的 target（`theories/NgxUri.v`）
+
+源码：nginx 1.31.10，`src/http/ngx_http_parse.c`（`ngx_http_parse_complex_uri`）、`src/core/ngx_string.c`（`ngx_escape_uri`）、`src/http/modules/ngx_http_proxy_module.c`（`ngx_http_proxy_create_request`）。
+
+`Pair.ngx_fwd` 转发 nginx 收到的 target，这正是 `proxy_pass` 不带 URI 部分时的行为（复制 `r->unparsed_uri`）。但 nginx 自己按规范化后的 `r->uri` 匹配 location、算缓存键；`proxy_pass` 带 URI 部分时转发的 target 也由 `r->uri` 构造。
+
+- `ngx_norm`：`ngx_http_parse_complex_uri`（`merge_slashes on`，origin-form）的状态机转写：合并斜杠、去掉 `.` 和 `..` 段、解码 `%XX` 后在原状态下继续处理（`%`、`#`、`?` 解码后按字面保留），`%00` 和越过根的 `..` 拒绝。
+- `ngx_escape_uri`：`NGX_ESCAPE_URI` 表。`ngx_proxy_target`：两种 `proxy_pass` 下写给上游的 target。
+- `ngx_target_verbatim`：不带 URI 部分时上游收到的 target 与 nginx 收到的逐字节相同，`Pair` 的配对定理不变。
+- `ngx_escape_safe`：转义后的路径里没有 SP、CTL、`#`、`?`，`%` 只出现在转义开头，不会切开请求行。
+- `ngx_norm_plain`：不含 `%` 时，规范化只删字节。
+- `pair_ngx_uri_hap`、`pair_ngx_uri_ngx`、`pair_ngx_uri_rfc`、`pair_ngx_uri_pg`、`pair_ngx_uri_node`：`proxy_pass` 带 URI 部分时的配对定理。
+- 反例：`ngx_uri_dot_segments`（nginx 按 `/admin` 路由，上游收到 `/static/../admin`）、`ngx_uri_encoded_slash`（`%2F` 对 nginx 是分隔符，对 RFC 3986 不是）、`ngx_uri_rewrite_decodes`（带 URI 部分时 `%2e%2e` 被当作真正的 `..` 去掉）。
+
+这些差异不是请求分帧上的分歧，配对定理照样成立；它们说明的是「nginx 的访问控制规则看到的路径」与「上游解析的路径」可以不同，这属于路由层面，需要上游也做同样的规范化才能对齐。
+
+## 六、curl 整个响应的一致定理
+
+见 `docs/curl-profile.md`「整个响应的一致定理」（`theories/CurlRespFull.v`）。
