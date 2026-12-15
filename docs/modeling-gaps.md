@@ -26,7 +26,7 @@
 | 10 | 有 profile 但没有定理（或定理不全）的实现与方向 | P1 | Envoy、Tomcat、HAProxy trusted、Pingora 响应、curl 整个响应、Node 客户端 |
 | 11 | HTTP/2、HTTP/3 的实现覆盖只有 nginx 接收方的一部分，且没有实测 | P1 | `NgxH2`、`NgxH3`；H2 降级的实现侧 |
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
-| 13 | 缓存：实现侧只有存储判定；缓存键与源站读法的一致；缓存与 desync 的组合 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
+| 13 | 缓存：~~实现侧只有存储判定~~、~~缓存键与源站读法的一致~~、~~Vary~~（已补，见正文）；缓存与 desync 的组合；实测 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
 | 14 | schema 词汇缺口（各 profile 文档的 G 表汇总） | P2 | 各实现的偏差只能写在文字里 |
 | 15 | RFC 层 H1 规约的遗留缺陷（V6、V10–V13 等） | P2 | `Allowed` 的等待与拒绝分支 |
 | 16 | 范围外条目里与攻击沾边的部分；H2/H3 的永久近似 | P2 | 需求表 |
@@ -177,16 +177,22 @@
 
 ### 13. 缓存
 
-**缺什么。**
+**已补上的部分。**
 
-- **实现侧只有存储判定。** `NgxCache.ngx_store_sound`、`HapCache.hap_store_sound` 证的是「实现存下的，RFC 也允许存」，外加有效期方面的偏差。实现**何时把存下的响应拿出来用**（`Cache.reuse` 的实现实例：键匹配、Vary、验证请求）没有建模。HAProxy 按默认 `process-vary off` 建模，打开后的行为没有。nginx 的 `stale-while-revalidate`、`stale-if-error` 被有意省略（模型存的是 nginx 的超集）。
-- **缓存键与源站读法的一致。** `Cache.key_ok` 用「目标 URI + 方法」。nginx 默认的 `proxy_cache_key` 是 `$scheme$proxy_host$request_uri`，与它转发给源站的路径、源站自己规范化后的路径是否指向同一资源，没有建模。这正是缓存投毒与缓存欺骗的形状，依赖第 9 条的 URI 规范化。
-- **缓存与 desync 的组合。** 走私造成的响应错位被缓存存下（缓存投毒式的 desync 利用），需要第 2 条的请求流 + 响应流联合模型，再接到 `may_store`。
-- **实现缓存的偏差没有实测。** `ngx_cache_dev_*`、`hap_cache_dev_*` 都是源码转写加 `vm_compute` 见证。
+- **复用的实现实例。** `theories/NgxCacheUse.v`、`theories/HapCacheUse.v` 把 nginx 与 HAProxy 何时用存下的响应（键匹配、Vary、新鲜度、nginx 的验证请求、HAProxy 请求侧不查缓存的条件）转写成函数 `ngx_use`、`hap_use`，并证 `ngx_use_sound`、`hap_use_sound`：实现提供的，`Cache.reuse` 也提供，前提逐条列出，每条前提都有见证说明不能去掉。`ngx_reval_sound`：nginx 的验证请求带的 ETag 与 `CacheMore.validation_fields` 相同。
+- **Vary。** nginx 的变体哈希（`ngx_http_file_cache_vary`）与 HAProxy 的 `process-vary on`（Accept-Encoding 位图、Referer、Origin）都建了模；`hap_store_pv_sound` 补上打开 `process-vary` 后的存储判定。新偏差：`ngx_vary_dev_tab`（逗号后的制表符藏住后一个名字，按 Cookie 变化的响应提供给任何 Cookie）、`ngx_vary_dev_star`、`ngx_vary_dev_empty`、`hap_vary_dev_ae`（按可接受编码而非字段值匹配）。
+- **缓存键与源站读法的一致。** `theories/CacheKey.v` 的 `KeySound`：同键的两个请求转发给源站的目标与 Host 相同，于是任何源站（含任何规范化）对二者的回答相同。`ngx_default_key_sound`、`hap_key_sound` 给出默认配置下成立的条件；`ngx_key_host_poison`（`proxy_set_header Host $host` 配默认键）、`ngx_uri_key_poison`（`$uri` 做键）、`hap_key_abs_collide`、`hap_key_dev_scheme` 是不成立的形状。
+- 其余新见证：`ngx_reval_dev_long_etag`（超过 128 字节的 ETag 在验证请求里丢掉，违反 RFC 9111 §4.3.1 的 MUST）、`ngx_use_dev_no_cache`、`ngx_use_dev_only_if_cached`、`hap_use_dev_only_if_cached`。
 
-**影响。** RFC 9111 的需求表是满的（82/82 已形式化），但「某个真实缓存会不会被投毒」还不能陈述。
+**还缺什么。**
 
-**出处。** `theories/Cache.v:530`（`key_ok`）、`theories/NgxCache.v`（文件头与 `ngx_store_sound`）、`theories/HapCache.v`；`docs/profile-design.md`「缓存」节。
+- **缓存与 desync 的组合。** 走私造成的响应错位被缓存存下（缓存投毒式的 desync 利用），需要第 2 条的请求流 + 响应流联合模型，再接到 `may_store` 与 `ngx_use`/`hap_use`。
+- **实现缓存的偏差没有实测。** `ngx_cache_dev_*`、`hap_cache_dev_*`、`ngx_vary_dev_*`、`hap_vary_dev_ae`、键的见证都是源码转写加 `vm_compute` 见证；`hap_key_host_slash` 所需的 Host 是否被 HAProxy 接受也没有核对。
+- **模型的取舍。** 哈希按输入建模（假定无碰撞）；nginx 的 `stale-while-revalidate`、`stale-if-error`、`proxy_cache_use_stale`、`proxy_cache_bypass` 与 HAProxy 从缓存回答条件请求（`should_send_notmodified_response`，304）没有建模；源站的读法只取目标与 Host，其余字段交给 Vary；URI 规范化只用于见证，完整的规范化依赖第 9 条。
+
+**影响。** RFC 9111 的需求表是满的（82/82 已形式化）。「某个真实缓存在默认配置下会不会因键或 Vary 被投毒」现在能陈述并已对 nginx、HAProxy 证明了正面结论与反例；与走私组合的投毒仍不能陈述。
+
+**出处。** `theories/Cache.v`（`key_ok`、`vary_match`、`reuse`）、`theories/NgxCache.v`、`theories/HapCache.v`、`theories/NgxCacheUse.v`、`theories/HapCacheUse.v`、`theories/CacheKey.v`；`docs/profile-design.md`「缓存」节。
 
 ---
 
@@ -261,4 +267,4 @@ HTTP/2、HTTP/3 方面，需求表剩 H2 1 条、H3 6 条「有意近似（永�
 3. **连接级 profile + 时间**（第 2、3 条），并把请求流与响应流接成联合模型。first-request、double desync、pause-based、响应队列错位都在这里。
 4. **H1 的 Expect 与早响应**（第 4 条），以 `EarlyResponse.v` 为样板，把第 16 条里的需求行改回范围内。
 5. **降级的正面定理**（第 6 条）：先证 `BfClFromData` + `ClAtEnd` 时单报文 `TAgree` 对所有输入成立，再提升到连接级 `TransAgree`，补 H3 组合与候选见证 3。
-6. 其后是 P1：隧道（第 7 条）、读粒度（第 8 条）、各实现的定理与转发模型（第 9、10 条）、nginx H2/H3 实测（第 11 条）、缓存的复用与键（第 13 条）。实现证明（第 12 条）可与上面并行。
+6. 其后是 P1：隧道（第 7 条）、读粒度（第 8 条）、各实现的定理与转发模型（第 9、10 条）、nginx H2/H3 实测（第 11 条）、缓存与 desync 的组合（第 13 条，复用与键已补）。实现证明（第 12 条）可与上面并行。
