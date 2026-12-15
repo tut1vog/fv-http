@@ -15,6 +15,7 @@ From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviatio
 From FvHttp Require Llhttp LlhttpHeaders LlhttpReq NodeReq.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
+From FvHttp Require DowngradeAgree.
 Print Assumptions spec_sound.
 Print Assumptions spec_accept.
 Print Assumptions ua_must_unfold.
@@ -85,6 +86,28 @@ Print Assumptions m_slice_irrelevant.
 Print Assumptions rigid_points.
 Print Assumptions rfc_slice_matters.
 Print Assumptions slice_needs_body_framing.
+Print Assumptions DowngradeAgree.serialize_from_data.
+Print Assumptions DowngradeAgree.ser_sp_roundtrip.
+Print Assumptions DowngradeAgree.ser_sp_read.
+Print Assumptions DowngradeAgree.from_data_reads_one.
+Print Assumptions DowngradeAgree.from_data_one_request.
+Print Assumptions DowngradeAgree.tagree_on_clean.
+Print Assumptions DowngradeAgree.tagree_chk_from_data.
+Print Assumptions DowngradeAgree.chk_refines.
+Print Assumptions DowngradeAgree.stream_clean.
+Print Assumptions DowngradeAgree.trans_agree_h2.
+Print Assumptions DowngradeAgree.trans_agree_h3.
+Print Assumptions DowngradeAgree.trans_agree_h2_exact.
+Print Assumptions DowngradeAgree.tagree_h3_on_clean.
+Print Assumptions DowngradeAgree.route_agree_h2.
+Print Assumptions DowngradeAgree.route_agree_h3.
+Print Assumptions DowngradeAgree.witness3_refuted.
+Print Assumptions DowngradeAgree.witness3_not_h3.
+Print Assumptions DowngradeAgree.status3_code.
+Print Assumptions DowngradeAgree.up_translate_accepted.
+Print Assumptions DowngradeAgree.up_fields_allowed.
+Print Assumptions Downgrade.trans_agree_sim.
+Print Assumptions Downgrade.trans_agree_sim_gives_route.
 Print Assumptions huff_prefix_free.
 Print Assumptions huff_pad_irrelevant.
 Print Assumptions int_cap_irrelevant.
@@ -878,12 +901,12 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 859 ]; then
+if [ "$n" -ne 881 ]; then
   echo "$log" >&2
-  echo "error: expected 859 assumption-free theorems, got $n" >&2
+  echo "error: expected 881 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 859 main theorems closed under the global context"
+echo "ok: 881 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then

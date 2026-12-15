@@ -27,7 +27,13 @@
       the back end then reads the content as a *second* request.  This is
       smuggling, computed in Rocq, and it is why [BfClVerbatim] is
       classified as a deviation rather than an RFC-internal choice (see
-      the note below). *)
+      the note below).
+
+    The general statements these examples instantiate are in
+    [DowngradeAgree]: at [BfClFromData] every back end reads exactly the
+    translated request whenever its rendering is in the strict HTTP/1.1
+    grammar ([DowngradeAgree.from_data_reads_one]), and the same holds
+    for a whole multiplexed connection ([DowngradeAgree.trans_agree_h2]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Exec Stream Downgrade H2Msg.
