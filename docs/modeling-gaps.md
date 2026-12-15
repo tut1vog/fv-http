@@ -28,9 +28,10 @@
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
 | 13 | 缓存：~~实现侧只有存储判定~~、~~缓存键与源站读法的一致~~、~~Vary~~（已补，见正文）；缓存与 desync 的组合；实测 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
 | 14 | schema 词汇缺口（各 profile 文档的 G 表汇总）。字段节、chunk 行的新偏差，请求行偏差的语义（`XReqLine.v`），Envoy/Node/Pingora/curl 的限制取值已补；剩组合的 `XReq`、请求行分隔字节类、状态行、交换层、连接保持等 | P2 | 各实现的偏差只能写在文字里 |
-| 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 已处理；V6 只收紧到头部，拒绝分支、V8 残留未处理） | P2 | `Allowed` 的等待与拒绝分支 |
+| 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 与拒绝分支已处理；V6 只收紧到头部，V8 残留未处理） | P2 | `Allowed` 的等待分支 |
 | 16 | 范围外条目里与攻击沾边的部分；H2/H3 的永久近似 | P2 | 需求表 |
 | 17 | ~~文档与代码不同步的地方~~（已同步） | P2 | 阅读者会被误导 |
+| 18 | gRPC：消息层与 nginx `grpc_pass` 已补（`Grpc.v`、`NgxGrpc.v`，`docs/grpc.md`）；gRPC-Web、Envoy JSON 转码、nginx 的 H1 客户端组合与配置项未做 | P1 | 做 H1/gRPC-Web/gRPC 转换的代理（Envoy `grpc_web`、`grpc_json_transcoder`）上的读法分歧 |
 
 ---
 
@@ -90,7 +91,7 @@
 
 **出处。** `docs/kettle-mapping.md` 第 7、8 类与扩展顺序第 4 条；`docs/pair-nginx-haproxy.md` 前提 (6)；`theories/EarlyResponse.v`；`docs/rfc-requirements.md` 上述各行。
 
-> **状态：已补上分帧这一半**（`theories/Expect.v`）。两跳各有一个 RFC 做法和一个偏差。后端早答：答完关闭（`be_eclose`，`faithful_eclose`、`pair_ngx_eclose`）或继续读完内容（即 `be_spec`，`pair_ngx_rfc`），都不分歧；答完从头部结束处接着读是 `BodyDev.cl0_paths`，`early_skip_smuggles` 算出 `GET /evil`。前端停发内容（RFC 9112 §9.5）：随后关闭连接时后端只读到完整请求的前缀（`abort_then_close`，依据 `spec_strict_prefix_none`：RFC 后端不接受转发请求的真前缀）；复用连接时后端把下一条转发请求读成上一条的内容（`abort_then_reuse_desyncs`，Expect 版 0.CL）。仍未做：100 与最终响应在响应方向上的读法（响应流与请求流的联合模型），Node 的 417、Tomcat D4 的实现侧实例。
+> **状态：已补上分帧这一半**（`theories/Expect.v`）。两跳各有一个 RFC 做法和一个偏差。后端早答：答完关闭（`be_eclose`，`faithful_eclose`、`pair_ngx_eclose`）或继续读完内容（即 `be_spec`，`pair_ngx_rfc`），都不分歧；答完从头部结束处接着读是 `BodyDev.cl0_paths`，`early_skip_smuggles` 算出 `GET /evil`。前端停发内容（RFC 9112 §9.5）：随后关闭连接时后端只读到完整请求的前缀（`abort_then_close`，依据 `spec_strict_prefix_none`：RFC 后端不接受转发请求的真前缀）；复用连接时后端把下一条转发请求读成上一条的内容（`abort_then_reuse_desyncs`，Expect 版 0.CL）。响应方向已补上（`theories/ExpectResp.v`）：`fe_rstream` 按请求逐个读交换（1xx 之后一个最终响应）；`resp_pair`、`final_pair`：后端按 `Server.server_ok` 作答时，前端任何 profile 都把第 k 条请求配到第 k 个最终响应，不管有没有 100、100 是否被请求；`early_final_pairs` 是不带 100 的早答 417；`naive_100_poisons`：每条请求只读一个响应的前端把 100 当成 Expect 请求的回答，把它的最终响应配给下一条请求（响应队列投毒）。Node 的 417 已实测（v22.23.5）：回 417、保持连接、读掉声明的内容、照常回答之后的请求，即 `pair_ngx_rfc` 的读法，不是 CL.0。仍未做：Tomcat D4 的实现侧实例。
 
 ### 5. 带偏差的请求发送器
 
@@ -138,7 +139,9 @@
 
 **出处。** `docs/pair-nginx-haproxy.md` 前提 (3)；`docs/node-profile.md` D16、D18、G4；`docs/pingora-profile.md` S3、S4；`theories/LastHop.v`。
 
-> **状态：已补上 Upgrade 一侧**（`theories/Tunnel.v`）。是否进入隧道由后端的状态码决定（RFC 9110 §7.8、§15.2.2）。`be_ustream`：后端读请求直到回 101，之后是隧道；`fwd_conn`：前端写到后端连接上的字节（转发的请求，到它认为切换的那一条为止，然后是原样的隧道字节）。`tunnel_agree`：前端恰在看到 101 时切换，则后端读到转发请求的前缀，且若读到切换那条，它的隧道正是前端发出的隧道字节。`ws_smuggle`：前端只看请求里的 Upgrade 就切换、后端回 426 拒绝时，后端把「隧道」里的 `GET /evil` 读成请求；`ws_accepted` 是回 101 时的对照。仍未做：CONNECT（`qser` 不写 authority-form target，`tunnel_agree` 对写法类参数化，补上忠实的 CONNECT 写法即可套用）；Pingora S3/S4、Node D18 与 `spec_resp` 的 101 残留属响应方向与实现侧。
+> **状态：已补上 Upgrade 一侧**（`theories/Tunnel.v`）。是否进入隧道由后端的状态码决定（RFC 9110 §7.8、§15.2.2）。`be_ustream`：后端读请求直到回 101，之后是隧道；`fwd_conn`：前端写到后端连接上的字节（转发的请求，到它认为切换的那一条为止，然后是原样的隧道字节）。`tunnel_agree`：前端恰在看到 101 时切换，则后端读到转发请求的前缀，且若读到切换那条，它的隧道正是前端发出的隧道字节。`ws_smuggle`：前端只看请求里的 Upgrade 就切换、后端回 426 拒绝时，后端把「隧道」里的 `GET /evil` 读成请求；`ws_accepted` 是回 101 时的对照。
+>
+> **CONNECT 一侧已补上**（`theories/Connect.v`）。`cser`：忠实的 CONNECT 写法（authority-form、没有 Content-Length/Transfer-Encoding、头部之后没有内容），`cser_roundtrip`；`faithful_connect_spec/ngx/hap`：每个 RFC profile、nginx、HAProxy 对 `qser` 加 CONNECT 的写法类都忠实。`switches`：101（§15.2.2）或对 CONNECT 的 2xx（§9.3.6）才进入隧道；`switch_agree` 及三个实例是这条规则下的 `tunnel_agree`。见证：`connect_optimistic_smuggle`（前端转发 CONNECT 后不等回答就当隧道，后端回 407，把隧道字节读成 `GET /evil`），`connect_cl_smuggle`（前端按 Content-Length 把 CONNECT 的「内容」一起转发，RFC 后端拒绝隧道后把它读成下一条请求），`connect_accepted`、`get_200_no_switch` 是对照。仍未做：Pingora S3/S4、Node D18 与 `spec_resp` 的 101 残留属响应方向与实现侧。
 
 ### 8. 「读」的粒度
 
@@ -260,7 +263,7 @@
 - ~~**V12**：HTTP/1.0 带 TE 的读法有争议~~：已定，两种读法都必须关闭连接，`Spec.te_http10_closes` 证明任何 profile 接受时都关闭，所以读法差别不影响走私。
 - ~~**V13**：`CONNECT :80` 的空 host 被接受~~：已修，`Spec.target_ok` 要求 CONNECT 的 host 非空。
 - **V6 / 已知近似第 7 条：等待分支的活性只到头部。** `Spec.Allowed` 的 `ONeedMore` 分支现在要求：头部收齐（`HeadEnded`）之后，头部必须被最宽的请求 profile 接受（`HeadValid`），所以 `Content-Length: zz`、`Host : a` 这类已经确定无效的头部不能再等（`Ambiguity.wait_cl_zz_not_allowed`、`wait_host_ws_not_allowed`，可执行层满足它由 `Wait.exec_wait_head` 证明）。还没约束的：头部内行未结束时的等待（收到 `XYZ` 还没换行）、头部之后永远完成不了的内容（chunk 行不是十六进制数）、响应方向的 `RAllowed`。全部收紧要先让可执行层在行内提前拒绝，再证一个补全定理。这一条和第 3 条（时间）相邻：pause-based 类攻击依赖的「等」在 RFC 层只约束到了头部。
-- **已知近似第 8、11 条：拒绝分支。** `Allowed` 允许任意 4xx/5xx（`Must400` 只收紧了三种），完备性只在接受分支成立（`Ambiguity.allowed_reject_not_complete`）；字段名与冒号之间有空白时拒绝是必须的，状态码仍任意。
+- ~~**已知近似第 8、11 条：拒绝分支允许任意 4xx/5xx**~~：已收紧，状态码只能是 400、505（主版本不是 1）、501（不实现的编码序列或方法）、411、301、417、408 及上限 413/414/431（`Ambiguity.reject_403_not_allowed`）。完备性仍只在接受分支成立，差的是上限类状态码（`Ambiguity.allowed_reject_not_complete` 用 431）。
 - **V8 残留**：单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道（`spec_exchange` 已修）。
 - **Garden 对照里 2 处「RFC 允许、规约未建模」**：拒绝带 Content-Length 的 trailer 字段（Node、gunicorn，RFC 9110 §6.5.1）。
 

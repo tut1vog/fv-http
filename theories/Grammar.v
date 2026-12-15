@@ -232,6 +232,8 @@ Definition s_OPTIONS : bytes := [x4f; x50; x54; x49; x4f; x4e; x53].
 Definition s_http : bytes := [x68; x74; x74; x70].
 Definition s_https : bytes := [x68; x74; x74; x70; x73].
 Definition s_keep_alive : bytes := [x6b; x65; x65; x70; x2d; x61; x6c; x69; x76; x65].
+Definition s_expect : bytes := [x65; x78; x70; x65; x63; x74].
+Definition s_100_continue : bytes := [x31; x30; x30; x2d; x63; x6f; x6e; x74; x69; x6e; x75; x65].
 
 Definition is_tchar (b : byte) : bool := matchb tchar [b].
 Definition is_hexdig (b : byte) : bool := matchb HEXDIG [b].

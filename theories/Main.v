@@ -74,6 +74,82 @@ Section Status.
     repeat match goal with H : (if ?b then _ else _) = _ |- _ => destruct b end; congruence.
   Qed.
 
+  Ltac err_cases :=
+    repeat match goal with
+    | H : (if ?b then _ else _) = Err _ |- _ => destruct b eqn:?
+    | H : Err _ = Err _ |- _ => inversion H; subst; clear H
+    | H : Ok _ _ = Err _ |- _ => discriminate H
+    | H : More = Err _ |- _ => discriminate H
+    | H : res_map _ _ = Err _ |- _ => apply res_map_err in H
+    end.
+
+  Definition coding_501 (fs : list field) : Prop :=
+    field_values s_transfer_encoding fs <> [] /\
+    last (map coding_name (list_elems (field_values s_transfer_encoding fs))) [] = s_chunked /\
+    map coding_name (list_elems (field_values s_transfer_encoding fs)) <> [s_chunked].
+
+  Lemma coding_501_of fs e te :
+    field_values s_transfer_encoding fs = e :: te ->
+    negb (bytes_eqb (last (map coding_name (list_elems (e :: te))) []) s_chunked) = false ->
+    negb (bytes_list_eqb (map coding_name (list_elems (e :: te))) [s_chunked]) && negb (other_codings p) = true ->
+    coding_501 fs.
+  Proof.
+    intros Ete Hl Hn. unfold coding_501. rewrite Ete.
+    apply negb_false_iff, bytes_eqb_eq in Hl.
+    apply andb_true_iff in Hn as [Hn _]. apply negb_true_iff in Hn.
+    split; [discriminate|]. split; [exact Hl|].
+    intros E. rewrite <- bytes_list_eqb_eq in E. congruence.
+  Qed.
+
+  (** The executable layer answers 501 only for a coding sequence it does
+      not implement. *)
+  Lemma body_exec_err fuel minor fs x s :
+    body_exec p fuel minor fs x = Err s -> s = 400 \/ (s = 501 /\ coding_501 fs).
+  Proof.
+    unfold body_exec. cbv zeta.
+    destruct (field_values s_transfer_encoding fs) as [|e te] eqn:Ete.
+    - destruct (field_values s_content_length fs); intros H; [discriminate|]. err_cases; auto.
+    - intros H. err_cases; auto.
+      all: try (left; eapply chunk_loop_status; eassumption).
+      all: right; split; [reflexivity|]; eapply coding_501_of; eassumption.
+  Qed.
+
+  Lemma framing_exec_err minor fs x s :
+    framing_exec p minor fs x = Err s -> s = 400 \/ (s = 501 /\ coding_501 fs).
+  Proof.
+    unfold framing_exec. cbv zeta.
+    destruct (field_values s_transfer_encoding fs) as [|e te] eqn:Ete.
+    - destruct (field_values s_content_length fs); intros H; [discriminate|]. err_cases; auto.
+    - intros H. err_cases; auto.
+      right. split; [reflexivity|]. eapply coding_501_of; eassumption.
+  Qed.
+
+  (** A rejection is 400, a 505 on a head whose major version is not 1,
+      or a 501 on a coding sequence the parser does not implement. *)
+  Lemma exec_fuel_err n x s : exec_fuel p n x = Err s ->
+    s = 400 \/
+    (s = 505 /\ exists m t maj minor fs x1, Head p x (m, t, (maj, minor)) fs x1 /\ maj <> 1) \/
+    (s = 501 /\ exists rl fs x1, Head p x rl fs x1 /\ coding_501 fs).
+  Proof.
+    unfold exec_fuel.
+    destruct (head_loop p n x) as [[[[m t] [maj minor]] fs] x1|s0| |] eqn:Eh; intros H; try discriminate.
+    - apply head_loop_sound in Eh.
+      destruct (negb (maj =? 1)) eqn:Ev.
+      { inversion H; subst. right. left. split; [reflexivity|].
+        exists m, t, maj, minor, fs, x1. split; [exact Eh|].
+        apply negb_true_iff, Nat.eqb_neq in Ev. exact Ev. }
+      destruct (negb (target_ok p m t)); [inversion H; auto|].
+      destruct (negb (host_ok minor fs)); [inversion H; auto|].
+      destruct (negb (conn_noctl fs)); [inversion H; auto|].
+      apply res_map_err in H. unfold req_body_exec in H.
+      destruct (bytes_eqb m s_CONNECT).
+      + destruct (framing_exec_err _ _ _ _ H) as [->|[-> Hc]]; [auto|].
+        right. right. split; [reflexivity|]. eauto.
+      + destruct (body_exec_err _ _ _ _ _ H) as [->|[-> Hc]]; [auto|].
+        right. right. split; [reflexivity|]. eauto.
+    - inversion H; subst. left. eapply head_loop_status; eassumption.
+  Qed.
+
   (** RFC 9112 §3.2, §6.3: the requests [Must400] names get 400. *)
   Lemma must400_status x s : Must400 x -> exec_fuel p (S (length x)) x = Err s -> s = 400.
   Proof.
@@ -121,7 +197,14 @@ Proof.
   unfold spec. destruct (exec_fuel p (S (length x)) x) as [[r close] rest|s| |] eqn:E; simpl.
   - eapply Req_mono; [apply profile_le_lenient_req, Hw|]. eapply exec_fuel_sound; eauto.
   - left. split; [|split].
-    + destruct (exec_fuel_status _ _ _ _ E) as [->|[->| ->]]; lia.
+    + pose proof (Head_mono p lenient_req (profile_le_lenient_req p Hw)) as Hm.
+      destruct (exec_fuel_err _ _ _ _ E) as [->|[[-> Hv]|[-> Hc]]]; [left; reflexivity| |].
+      * right. left. split; [reflexivity|].
+        destruct Hv as (m & t & maj & minor & fs & x1 & Hh & Hmaj).
+        exists m, t, maj, minor, fs, x1. split; [exact (Hm _ _ _ _ Hh)|exact Hmaj].
+      * right. right. split; [reflexivity|].
+        destruct Hc as (rl & fs & x1 & Hh & Hc).
+        exists rl, fs, x1. split; [exact (Hm _ _ _ _ Hh)|exact Hc].
     + intros [y [r [rest [close HR]]]].
       apply (Req_mono strict p (profile_le_strict p)) in HR.
       destruct (exec_fuel_complete p _ _ _ _ HR (S (length (x ++ y)))) as (r' & c' & Hc & _); [lia|].

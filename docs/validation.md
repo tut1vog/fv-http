@@ -37,7 +37,7 @@ S4 审计里的定义错误由 #53 修复：Via 写收到时的版本（`via_val
 
 V6、V10–V13 修复后重跑：回归语料 112/112（新增 `cl-trailing-comma-strict`、`cl-leading-comma`、`cl-only-commas`、`cl-comma-mismatch`、`conn-ctl`、`other-ctl`、`connect-empty-host`），ABNF 71/71，RFC 示例 72/72，生成测试（种子 1–4）只剩 reason-phrase 去空白。生成器不再产生空 host 的 CONNECT（V13 的有意收窄）。
 
-仍未处理的第一轮条目：V8 的残留（单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道；`spec_exchange` 已修）、V6 的响应方向，以及 `docs/traceability.md` 第 8、11 条的拒绝分支（任意 4xx/5xx）。
+仍未处理的第一轮条目：V8 的残留（单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道；`spec_exchange` 已修）、V6 的响应方向，（`docs/traceability.md` 第 8、11 条的拒绝分支已收紧到 RFC 给出的状态码。）
 
 ## 待处理的规约缺陷（S1–S3）
 
@@ -72,7 +72,7 @@ V6、V10–V13 修复后重跑：回归语料 112/112（新增 `cl-trailing-comm
   - **定义里的错误**：`H1Ser.fwd_fields` 与 `RSer.rfwd_fields` 的 Via 版本固定写 `1.1`，收到 HTTP/1.0 时也一样（RFC 9110 §7.6.3，#93、#94）；`RSer.rfwd_fields` 原样转发 HEAD/304 的 Content-Length，不检查文法（`Content-Length: abc`、`5, 6` 都会被转发，违反 RFC 9110 §8.6 “MUST NOT forward”，#135、#136、#142）；`Client.client_ok` 按整个列表元素比较，`TE: chunked;q=0.5` 能通过（#89）；客户端请求带 Upgrade 时不检查 Connection 里列出 upgrade（RFC 9110 #119）。
   - 发送方一般规则：空列表元素（RFC 9110 #42）、不必要的 quoted-pair（#52、#53）、无内容时不发 Content-Length（#134）、Host 放第一个（#79）等。
 - **分类有误**：RFC 9110 #6（一般性的一致性声明，无法检查）、#61（客户端发更低版本属于部署层降级，与 RFC 9112 #12、#13 同类，应为范围外）。
-- 所有“MUST 回 400”的条目都只由可执行层固定为 400，RFC 层的 `Allowed` 允许任意 4xx/5xx（即 V5）。
+- 所有“MUST 回 400”的条目都只由可执行层固定为 400，RFC 层的 `Allowed` 允许任意 4xx/5xx（即 V5）。（已收紧：通用拒绝只能是 400、505、501，见 `Ambiguity.reject_403_not_allowed`。）
 
 ## 外部对照：Proven-Commons/http（Lean 4，main `5a3f280`）
 
