@@ -16,6 +16,7 @@ From FvHttp Require Llhttp LlhttpHeaders LlhttpReq NodeReq.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
 From FvHttp Require DowngradeAgree.
+From FvHttp Require XReqLine.
 Print Assumptions spec_sound.
 Print Assumptions Spec.te_http10_closes.
 Print Assumptions wait_cl_zz_not_allowed.
@@ -53,6 +54,16 @@ Print Assumptions stream_comparable.
 Print Assumptions agree_all.
 Print Assumptions stream_wait_is_real.
 Print Assumptions xchunked_rfc_iff.
+Print Assumptions xchunkedl_off.
+Print Assumptions XReqLine.xreq_rfc_iff.
+Print Assumptions XReqLine.xrl_target_extra.
+Print Assumptions XReqLine.xrl_minor_digits.
+Print Assumptions XReqLine.xrl_asterisk_any.
+Print Assumptions XReqLine.xreq_http09.
+Print Assumptions XReqLine.xhead_skip_bare_cr.
+Print Assumptions Schema.reqline_dev_semantics.
+Print Assumptions Schema.node_reqline_dev_witnessed.
+Print Assumptions Schema.pingora_reqline_dev_witnessed.
 Print Assumptions ngx_refines.
 Print Assumptions ext_skip_needed.
 Print Assumptions trailer_skip_needed.
@@ -904,12 +915,12 @@ V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
 rm -rf "$tmp"
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 884 ]; then
+if [ "$n" -ne 894 ]; then
   echo "$log" >&2
-  echo "error: expected 884 assumption-free theorems, got $n" >&2
+  echo "error: expected 894 assumption-free theorems, got $n" >&2
   exit 1
 fi
-echo "ok: 884 main theorems closed under the global context"
+echo "ok: 894 main theorems closed under the global context"
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then

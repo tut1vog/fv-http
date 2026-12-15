@@ -27,7 +27,7 @@
 | 11 | HTTP/2、HTTP/3 的实现覆盖只有 nginx 接收方的一部分，且没有实测 | P1 | `NgxH2`、`NgxH3`；H2 降级的实现侧 |
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
 | 13 | 缓存：实现侧只有存储判定；缓存键与源站读法的一致；缓存与 desync 的组合 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
-| 14 | schema 词汇缺口（各 profile 文档的 G 表汇总） | P2 | 各实现的偏差只能写在文字里 |
+| 14 | schema 词汇缺口（各 profile 文档的 G 表汇总）。字段节、chunk 行的新偏差，请求行偏差的语义（`XReqLine.v`），Envoy/Node/Pingora/curl 的限制取值已补；剩组合的 `XReq`、请求行分隔字节类、状态行、交换层、连接保持等 | P2 | 各实现的偏差只能写在文字里 |
 | 15 | RFC 层 H1 规约的遗留缺陷（V10–V13 已处理；V6 只收紧到头部，拒绝分支、V8 残留未处理） | P2 | `Allowed` 的等待与拒绝分支 |
 | 16 | 范围外条目里与攻击沾边的部分；H2/H3 的永久近似 | P2 | 需求表 |
 | 17 | ~~文档与代码不同步的地方~~（已同步） | P2 | 阅读者会被误导 |
@@ -208,24 +208,28 @@
 
 ### 14. schema 词汇缺口
 
-各 profile 文档的「schema 表达不了的地方」汇总如下。`theories/Schema.v` 已经补上了限制层（`Limit`、`LimSite`、`limit_only_rejects`、`limit_keeps_agreement`、`lstream_prefix`）和请求行偏差词汇（`LeadDev`、`ReqLineDev`），所以 Tomcat G3/G6、Envoy G3/G6、curl G5、Node G1 的「没有词汇」已部分过时；下表只列仍然缺的。
+各 profile 文档的「schema 表达不了的地方」汇总如下。`theories/Schema.v` 已经补上了限制层（`Limit`、`LimSite`、`limit_only_rejects`、`limit_keeps_agreement`、`lstream_prefix`）和请求行偏差词汇（`LeadDev`、`ReqLineDev`），所以 Tomcat G3/G6、Envoy G3/G6、curl G5、Node G1 的「没有词汇」已部分过时。划掉的行已补上：
+
+- `Deviation.v`：`ChunkDev` 加了 `ext_to_lf`（chunk 行读到 LF，CR 也在其中）和 `data_crs`（数据之后任意多个 CR 再 LF），由新关系 `XChunkedL` 读，两个开关都关时它就是 `XChunked`（`xchunkedl_off`）；`curl_cdev` 两个都开。`HeaderDev` 加了 `keep_bad_names`（不是 token 的名字保留）、`strip_lone_cr`（值里单独 CR 去掉）、`fold_keeps_ws`（折行原样接上，保留开头空白），后两个由 `XFields` 的新分支 `XF_xline` 读，只在开关打开时可用，所以 `xfields_rfc_iff` 和各实现的定理不变；`curl_hdev` 开 `keep_bad_names`，`envoy_hdev` 开后两个。
+- `XReqLine.v`（新）：`LeadDev`、`ReqLineDev` 的语义关系 `XLead`、`XReqLine`、`XHead`、`xtarget_ok`、`XReq`。不选任何条目时 `XReq` 就是 `Req`（`xreq_rfc_iff`）；每个条目各有一条见证（`xhead_skip_bare_cr`、`xreq_http09`、`xrl_target_extra`、`xrl_minor_digits`、`xrl_asterisk_any`），`Schema.reqline_dev_semantics` 把它们挂到词汇上。`Schema.v` 还加了 Envoy、Node、Pingora 的请求行偏差列表，Node 和 Pingora 由各自模型的定理见证。
+- `Schema.v` 的限制词汇加了 `LVersion11Only`、`LMethodAllow`、`LTeClBoth`、`LTeNotChunked`、`LStatusVersion`、`LStatusLineWs`、`LWsLineNoColon`，并列出 `envoy_limits`、`node_limits`、`pingora_limits`、`curl_limits`。
 
 | 位置 | 缺的词汇或决策点 | 谁需要 | 出处 |
 | --- | --- | --- | --- |
-| 内容分帧 | `BodyDev`（见第 1 条） | 后端侧 CL.0/0.CL | — |
-| 请求行 | `ReqLineDev`、`LeadDev` 只是目录里的名字，没有像 `XChunked`/`XFields` 那样的语义关系；nginx 用自己的文法 `NgxRL`。也没有一个把 `ChunkDev`、`HeaderDev`、请求行偏差、`BodyDev` 组合起来的通用 `XReq`，每个实现的一致定理都是专门证的 | Tomcat、Envoy、Node 的 profile 因此无法带着偏差运行 | `theories/Downgrade.v:414`、`theories/Schema.v:355` |
+| ~~内容分帧~~ | ~~`BodyDev`（见第 1 条）~~ 已补（`BodyDev.v`，#98） | 后端侧 CL.0/0.CL | — |
+| 请求行 | ~~`ReqLineDev`、`LeadDev` 只是目录里的名字，没有语义关系~~ 已补（`XReqLine.v`）。仍缺：一个把 `ChunkDev`、`HeaderDev`、请求行偏差、`BodyDev` 组合起来的通用 `XReq`，每个实现的一致定理都是专门证的；`XReqLine` 的偏差请求行只用单个 SP 分隔，和 `lenient_request_line` 的组合没有建模；nginx 仍用自己的文法 `NgxRL` | Tomcat、Envoy、Node 的 profile 因此无法带着全部偏差运行 | `theories/XReqLine.v`、`theories/Schema.v` |
 | 请求行 | `lenient_request_line` 是布尔；Tomcat、Envoy 在两值之间（分隔字节类 × 是否允许首尾空白） | Tomcat G1、Envoy G1 | 两份 profile 文档 |
 | 请求行 | 版本只有 `HTTP/1.x`：HTTP/2.0、RTSP/ICE 协议名、HTTP/0.9 后接字段节表达不了 | Node G2（D2、D3、D7） | `docs/node-profile.md` |
-| 方法 | 没有「只认这些方法」的点；限制词汇只有 `LLowerMethod`，没有白名单 | Node G3、Envoy（35 个方法的白名单） | `docs/node-profile.md`、`docs/envoy-profile.md` |
-| 版本 | 限制词汇有 `LVersionMajor1`、`LVersion10or11`，没有「只认 1.1」 | Envoy（1.0 回 426） | `docs/envoy-profile.md` 限制表 |
+| ~~方法~~ | ~~没有白名单~~ 已补：限制 `LMethodAllow`（Envoy、Node 都列了） | Node G3、Envoy（35 个方法的白名单） | `theories/Schema.v` |
+| ~~版本~~ | ~~没有「只认 1.1」~~ 已补：限制 `LVersion11Only` | Envoy（1.0 回 426） | `theories/Schema.v` |
 | target | 没有 `Target` 位置的决策点族（路径字节类、%-编码、UTF-8、`%2F`）；限制层只有 `LTargetBytes`、`LPathChecks` 两个粗粒度条目 | Tomcat G4、Envoy G4（`isUrlValid` 一边偏宽 D7、一边偏严） | 两份 profile 文档 |
 | Host | Host 处理依赖版本（HTTP/1.0 用 target 的主机覆盖 Host） | Tomcat G8 | `docs/tomcat-profile.md` |
-| 字段节 | `HeaderDev` 没有 `keep_bad_names`（不合法名字保留）、`fold_keeps_leading_ws`（折行后保留开头空白）、`strip_lone_cr_in_value`（值里单独 CR 被剥后并入） | curl G6（C6）、Envoy G5（D3、D4）、Tomcat G7 | 三份 profile 文档 |
-| chunk 行 | `ext_skip` 只跳到 CRLF 的 CR；curl 跳到 LF（C1），数据之后的 CR 串（C2）没有词汇；`size_limit` 只限值不限位数 | curl G4、Tomcat G2、Envoy G2 | 三份 profile 文档 |
+| ~~字段节~~ | ~~`HeaderDev` 没有 `keep_bad_names`、`fold_keeps_leading_ws`、`strip_lone_cr_in_value`~~ 已补（`keep_bad_names`、`fold_keeps_ws`、`strip_lone_cr`）；Tomcat G7 是限制 `LFoldLeadingSp` | curl G6（C6）、Envoy G5（D3、D4）、Tomcat G7 | `theories/Deviation.v` |
+| chunk 行 | ~~curl 跳到 LF（C1）、数据之后的 CR 串（C2）没有词汇~~ 已补（`ext_to_lf`、`data_crs`、`XChunkedL`）。仍缺：`size_limit` 只限值不限位数（位数只能记为限制 `LChunkSizeDigits`） | Tomcat G2、Envoy G2 | 两份 profile 文档 |
 | 状态行 | `lenient_status_line` 是布尔；curl 只接受恰好一个 SP/HTAB 又不查状态码后的字节 | curl G1 | `docs/curl-profile.md` |
 | 交换层 | `RProfile` 没有交换层的点：意外 101 当最终响应（C9）、无法解析的 `HTTP/` 行当 200（C10）、字段节中途关闭当完整（C12）；nginx、HAProxy 的响应 profile 也需要 | curl G7 | `docs/curl-profile.md` |
 | 连接保持 | `persistent` 写死为 RFC 9112 §9.3，没有「HTTP/1.0 只看 keep-alive」之类的选择；nginx 的多行 Connection、子串匹配只能写成偏差定理 | Node G5（D13–D15）、`NgxConn` | `docs/node-profile.md` |
-| 限制层 | 限制词汇只收了 nginx、HAProxy、Tomcat 三家；Envoy、Node、Pingora、curl 的限制表没有对应的取值 | — | `theories/Schema.v`（`ngx_limits`、`hap_limits`、`tomcat_limits`） |
+| ~~限制层~~ | ~~Envoy、Node、Pingora、curl 没有取值~~ 已补（`envoy_limits`、`node_limits`、`pingora_limits`、`curl_limits`）；这些取值来自源码和差分，没有证明出来的见证 | — | `theories/Schema.v` |
 | 可观测性 | `Schema.observ` 只给六个点标了注；没有定理的点不标 | 搜索的切片 | `docs/profile-design.md`「schema 的第二轮扩展」 |
 | `Opaque` | 是否进 schema、CI 是否统计数量，仍是「待确认的选择」 | — | `docs/profile-design.md`「待确认的选择」 |
 
@@ -262,7 +266,7 @@ HTTP/2、HTTP/3 方面，需求表剩 H2 1 条、H3 6 条「有意近似（永�
 
 - ~~`README.md` 的结构表漏了不少文件~~：已补上全部 `theories/*.v`（包括 H2/H3、HPACK/QPACK、nginx 与 HAProxy 的连接、响应、转发、缓存模型，`Schema.v`、`SenderRules.v`、`RRole.v`、`SpRun.v`），以及新加的 `Wait.v`。
 - ~~`docs/h2-h3-design.md` §1 仍写「不做：响应方向、服务器推送、CONNECT 隧道」「HPACK/QPACK 的解码正确性证明」，§11 第 6 步写「QPACK 待做」~~：§1 已把做完的几项划掉并注明文件，只留扩展 CONNECT、QUIC 与优先级；§11 第 6 步已改为 QPACK 完成。
-- ~~`docs/tomcat-profile.md` G3、G6，`docs/envoy-profile.md` G3、G6，`docs/curl-profile.md` G5 仍写「没有限制层」「没有请求行偏差词汇」~~：已注明 `Schema.v` 补上的词汇和各实现有没有取值；请求行偏差的语义关系仍缺，见第 14 条。
+- ~~`docs/tomcat-profile.md` G3、G6，`docs/envoy-profile.md` G3、G6，`docs/curl-profile.md` G5 仍写「没有限制层」「没有请求行偏差词汇」~~：已注明 `Schema.v` 补上的词汇和各实现有没有取值；请求行偏差的语义关系后来也补上了（`XReqLine.v`，见第 14 条）。
 - ~~`docs/profile-design.md` HAProxy 节的「未建模：`close` 标志……没有定理」~~：已改为指向 `HapConn.hap_keep_rfc`、`hap_req_close`。
 - ~~`docs/validation.md` 修复状态表停在 #53~~：已回填 #55、#56 与第二轮的去向，并写上 V6、V10–V13 的处理。
 
