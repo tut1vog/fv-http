@@ -20,9 +20,10 @@
       accept-versus-reject, never a different split.
     - [allowed_reject_not_complete]: on the reject branch the union is
       *strictly* smaller than [Allowed], with a concrete counterexample.
-      [Allowed] is deliberately loose there (any 4xx/5xx status, and no
-      liveness requirement: approximations 7 and 8 of
-      [docs/traceability.md]), so the equality holds on accepts only. *)
+      [Allowed] is deliberately loose there (any 4xx/5xx status:
+      approximation 8 of [docs/traceability.md]), so the equality holds on
+      accepts only.  The need-more branch has a liveness requirement on
+      the header section only ([wait_cl_zz_not_allowed]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix Main Catalogue.
@@ -115,25 +116,63 @@ Proof.
     destruct (exec_fuel_status p _ _ _ Ee) as [H|[H|H]]; discriminate.
 Qed.
 
-(** The need-more branch is loose in the same way: [Allowed] permits
-    [ONeedMore] whenever no strictly well-formed request is complete, with
-    no liveness requirement (approximation 7), while a profile that does
-    not recognize a bare LF rejects at once.  The extracted parser shows
-    this on "GET / HTTP/1.1\nHost: a\n\n": of the 4096 profiles, the 1024
-    that recognize a bare LF both in the start-line and in the field
-    section accept, the other 3072 reject with 400, and none waits, yet
-    [Allowed] permits waiting.
-    That statement needs [spec] to be run, which does not fit in a Rocq
-    computation here, so it is recorded as evidence from the extracted
-    layer rather than proved; see [docs/differential.md]. *)
+Definition bytes_of_nats (s : list nat) : bytes :=
+  map (fun n => match Byte.of_nat n with Some b => b | None => x30 end) s.
+
+(** The need-more branch: [Allowed] permits [ONeedMore] only while no
+    strictly well-formed request is complete, and, once the header section
+    is in, only on a head the most lenient request profile accepts
+    ([HeadEnded], [HeadValid]; validation V6).  The two inputs of the
+    validation report, a complete head with "Content-Length: zz" and one
+    with "Host : a", may no longer be answered by waiting.  What stays
+    loose: waiting on a valid head whose body can never complete (a chunk
+    line that is not hex), and waiting on a head that is valid only for
+    profiles that read it with bare LF ("GET / HTTP/1.1\nHost: a\n\n":
+    the extracted parser shows that no profile waits there, but [Allowed]
+    still permits it; see [docs/differential.md]). *)
+Definition w_cl_zz : bytes :=
+  bytes_of_nats [71;69;84;32;47;32;72;84;84;80;47;49;46;49;13;10;
+                 72;111;115;116;58;32;97;13;10;
+                 67;111;110;116;101;110;116;45;76;101;110;103;116;104;58;32;122;122;13;10;13;10].
+Definition w_host_ws : bytes :=
+  bytes_of_nats [71;69;84;32;47;32;72;84;84;80;47;49;46;49;13;10;
+                 72;111;115;116;32;58;32;97;13;10;13;10].
+
+Lemma head_ended_cl_zz : HeadEnded w_cl_zz.
+Proof.
+  eapply HE_start; [vm_compute; reflexivity|].
+  eapply FE_line; [vm_compute; reflexivity|].
+  eapply FE_line; [vm_compute; reflexivity|].
+  eapply FE_end. vm_compute. reflexivity.
+Qed.
+
+Lemma head_ended_host_ws : HeadEnded w_host_ws.
+Proof.
+  eapply HE_start; [vm_compute; reflexivity|].
+  eapply FE_line; [vm_compute; reflexivity|].
+  eapply FE_end. vm_compute. reflexivity.
+Qed.
+
+Theorem wait_cl_zz_not_allowed : ~ Allowed w_cl_zz ONeedMore.
+Proof.
+  intros [_ H]. destruct (H head_ended_cl_zz) as (m & t & minor & fs & x1 & f & Hh & _ & _ & _ & Hf).
+  destruct (head_loop_complete lenient_req _ _ _ _ Hh (S (length w_cl_zz))) as (fs' & Eh & Hs); [lia|].
+  pose proof (framing_exec_complete lenient_req _ _ _ x1 _ Hf Hs) as E.
+  vm_compute in Eh. inversion Eh; subst. vm_compute in E. discriminate E.
+Qed.
+
+Theorem wait_host_ws_not_allowed : ~ Allowed w_host_ws ONeedMore.
+Proof.
+  intros [_ H]. destruct (H head_ended_host_ws) as (m & t & minor & fs & x1 & f & Hh & _).
+  destruct (head_loop_complete lenient_req _ _ _ _ Hh (S (length w_host_ws))) as (fs' & Eh & _); [lia|].
+  vm_compute in Eh. discriminate Eh.
+Qed.
 
 (** ** Rejections the RFC permits on strictly well-formed requests *)
 
 (** "GET / HTTP/1.1", "Host: :80", "": strictly well-formed, yet the target
     URI would have an empty host, which RFC 9110 §4.2.1 requires a
     recipient to reject. *)
-Definition bytes_of_nats (s : list nat) : bytes :=
-  map (fun n => match Byte.of_nat n with Some b => b | None => x30 end) s.
 
 Definition w_empty_host : bytes :=
   bytes_of_nats [71;69;84;32;47;32;72;84;84;80;47;49;46;49;13;10;

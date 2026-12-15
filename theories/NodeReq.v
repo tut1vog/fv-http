@@ -188,7 +188,7 @@ Proof.
   pose proof (Req_mono p lenient (profile_le_lenient p) _ _ _ _ HR) as HL.
   destruct (spec_complete lenient _ _ _ _ HL) as (r' & c' & E & Hs).
   specialize (H _ _ _ E).
-  inversion HR as [x0 m t maj minor fs x1 body tr x' forced close Hh _ _ _ Hb Hcl]; subst.
+  inversion HR as [x0 m t maj minor fs x1 body tr x' forced close Hh _ _ _ _ Hb Hcl]; subst.
   destruct (Hcl eq_refl) as [Hf Hp].
   destruct Hs as (_ & _ & Hv & Hfs & _).
   unfold must_close in H. cbn [req_version req_fields] in Hv, Hfs. rewrite <- Hv in H. cbn [snd] in H.

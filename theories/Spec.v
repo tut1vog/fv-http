@@ -12,7 +12,8 @@
       be justified by some permitted leniency; a reject is allowed only if
       no extension of [x] is a strictly well-formed request; waiting for more
       input is allowed only while no strictly well-formed request is
-      complete. *)
+      complete and, once the header section is in, only if the head is
+      acceptable ([HeadValid]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar.
@@ -318,8 +319,22 @@ Definition is_digit_s (b : byte) : bool := (48 <=? bnat b) && (bnat b <=? 57).
 Definition target_port (t : bytes) : nat := decimal_value (rev (fst (span is_digit_s (rev t)))).
 Definition port_ok (t : bytes) : bool := (1 <=? target_port t) && (target_port t <=? 65535).
 
+(** The host of an authority: what precedes the port.  A bracketed
+    IP-literal contains ":" but never ends in a port digit run that starts
+    after "]", so the split is at the last ":" outside brackets. *)
+Definition host_of (a : bytes) : bytes :=
+  let digits := fst (span is_digit_s (rev a)) in
+  match skipn (length digits) (rev a) with
+  | b :: r => if byte_eqb b x3a then rev r else a
+  | [] => a
+  end.
+
+(** RFC 9110 §9.3.6: the CONNECT target names "the host name and port
+    number of the tunnel destination".  An empty host names no
+    destination, so it is invalid like an invalid port (validation V13);
+    the grammar alone admits it, since uri-host may be an empty reg-name. *)
 Definition target_ok (p : Profile) (m t : bytes) : bool :=
-  if bytes_eqb m s_CONNECT then matchb connect_authority t && port_ok t
+  if bytes_eqb m s_CONNECT then matchb connect_authority t && port_ok t && negb (is_nil (host_of t))
   else matchb origin_form t
        || (matchb absolute_form t &&
            match http_scheme t with
@@ -368,10 +383,18 @@ Definition list_elems (vals : list bytes) : list bytes :=
   filter (fun u => negb (is_nil u)) (map trim (flat_map split_list vals)).
 
 (** Content-Length is 1*DIGIT, not a list (RFC 9110 §8.6); the only list
-    form a recipient may accept is a repetition of one value ("42, 42"), so
-    every comma-separated piece must be a number: no empty elements. *)
-Definition cl_elems (vals : list bytes) : list bytes :=
+    form a recipient may accept is a repetition of one value ("42, 42").
+    RFC 9112 §6.3 item 5 accepts such a value when it "can be successfully
+    parsed as a comma-separated list", and list parsing ignores empty
+    elements (RFC 9110 §5.6.1.2), so "5," is the list of one value 5
+    (validation V10).  [cl_pieces] are the comma-separated pieces as
+    received; more than one piece (a comma, or several field lines) is a
+    list form, which a recipient MAY reject ([cl_duplicates]).  [cl_elems]
+    are the list's elements: the non-empty pieces. *)
+Definition cl_pieces (vals : list bytes) : list bytes :=
   map trim (flat_map (split_on COMMA) vals).
+Definition cl_elems (vals : list bytes) : list bytes :=
+  filter (fun u => negb (is_nil u)) (cl_pieces vals).
 
 Definition coding_name (el : bytes) : bytes := lower (fst (span is_tchar el)).
 
@@ -382,6 +405,22 @@ Definition conn_options (fs : list field) : list bytes :=
 Definition persistent (minor : nat) (fs : list field) : bool :=
   negb (existsb (bytes_eqb s_close) (conn_options fs)) &&
   ((1 <=? minor) || existsb (bytes_eqb s_keep_alive) (conn_options fs)).
+
+(** RFC 9110 §5.5: CTL octets other than HTAB in a field value are invalid;
+    a recipient "MAY retain such characters for the sake of robustness
+    when they appear within a safe context (e.g., an application-specific
+    quoted string that will not be processed by any downstream HTTP
+    parser)".  Connection is processed by every HTTP/1.1 recipient (it
+    decides persistence, RFC 9112 §9.3), so it is never a safe context:
+    with [ctl_fields] a server would otherwise read "Connection: close\x01"
+    as a persistent connection while a recipient that drops the octet
+    closes (validation V11).  The other framing fields (Content-Length,
+    Transfer-Encoding, Host) already exclude CTL through their grammars. *)
+Definition no_ctl (b : byte) : bool :=
+  byte_eqb b HTAB || ((32 <=? bnat b) && negb (bnat b =? 127)).
+
+Definition conn_noctl (fs : list field) : bool :=
+  forallb (forallb no_ctl) (field_values s_connection fs).
 
 (** RFC 9112 §3.2: an HTTP/1.1 request needs exactly one Host field line;
     more than one is invalid in any version; and a server MUST answer 400
@@ -430,7 +469,7 @@ Inductive Body (p : Profile) (minor : nat) (fs : list field) :
     cl_elems (field_values s_content_length fs) <> [] ->
     Forall (matches content_length) (cl_elems (field_values s_content_length fs)) ->
     Forall (fun e => decimal_value e = n) (cl_elems (field_values s_content_length fs)) ->
-    (1 < length (cl_elems (field_values s_content_length fs)) -> cl_duplicates p = true) ->
+    (1 < length (cl_pieces (field_values s_content_length fs)) -> cl_duplicates p = true) ->
     x = body ++ x' -> length body = n ->
     Body p minor fs x body [] x' false
 | B_none x :
@@ -460,7 +499,7 @@ Inductive Framing (p : Profile) (minor : nat) (fs : list field) : bool -> Prop :
     cl_elems (field_values s_content_length fs) <> [] ->
     Forall (matches content_length) (cl_elems (field_values s_content_length fs)) ->
     Forall (fun e => decimal_value e = n) (cl_elems (field_values s_content_length fs)) ->
-    (1 < length (cl_elems (field_values s_content_length fs)) -> cl_duplicates p = true) ->
+    (1 < length (cl_pieces (field_values s_content_length fs)) -> cl_duplicates p = true) ->
     Framing p minor fs false
 | FR_none :
     field_values s_transfer_encoding fs = [] ->
@@ -495,6 +534,7 @@ Inductive Req (p : Profile) : bytes -> request -> bytes -> bool -> Prop :=
     maj = 1 ->                         (* RFC 9112 §2.3: major version 1 *)
     target_ok p m t = true ->
     host_ok minor fs = true ->
+    conn_noctl fs = true ->
     ReqBody p m minor fs x1 body tr x' forced ->
     (* RFC 9112 §9.3: a connection may always be closed; it may stay open
        only if persistence applies and nothing forces a close. *)
@@ -553,16 +593,6 @@ Definition LengthRequired (x : bytes) : Prop :=
 Definition BadRequestLine (x : bytes) : Prop :=
   ~ exists y c x1 rl, pline strict PStart (x ++ y) = LOk c x1 /\ ReqLine strict c rl.
 
-(** The host of an authority: what precedes the port.  A bracketed
-    IP-literal contains ":" but never ends in a port digit run that starts
-    after "]", so the split is at the last ":" outside brackets. *)
-Definition host_of (a : bytes) : bytes :=
-  let digits := fst (span is_digit_s (rev a)) in
-  match skipn (length digits) (rev a) with
-  | b :: r => if byte_eqb b x3a then rev r else a
-  | [] => a
-  end.
-
 (** RFC 9112 §3.3: "If the target URI's authority component is empty and
     its URI scheme requires a non-empty authority (as is the case for
     "http" and "https"), the server can reject the request"; RFC 9110
@@ -617,6 +647,35 @@ Definition Must400 (x : bytes) : Prop :=
     target_ok strict m t = true /\
     (host_ok minor fs = false \/ (host_ok minor fs = true /\ (TeNotFinal fs \/ InvalidCL fs))).
 
+(** ** When waiting is no longer allowed (validation V6)
+
+    RFC 9112 §6.3 item 5: an invalid Content-Length is "an unrecoverable
+    error"; §3.2, §5.1 and §6.3 require 400 for an invalid Host, whitespace
+    before a colon, a Transfer-Encoding whose final coding is not chunked.
+    A server that has received the whole header section can always tell
+    whether the head is acceptable, so it may not wait forever on one that
+    is not.  [HeadEnded x] says that [x] holds a complete header section:
+    after any leading empty lines, a start-line and then field lines up to
+    an empty line.  Lines are split at LF and a bare LF is accepted, the
+    most generous reading, so a head ends here no later than for any
+    profile.  [HeadValid x] says that the most lenient request profile
+    accepts that head: request-line, fields, target, Host, Connection and
+    the framing fields.  What follows the head (content, chunk lines) is
+    not constrained: a server may still wait inside a body that can never
+    complete, which is left open. *)
+Inductive FieldsEnded : bytes -> Prop :=
+| FE_end x x1 : next_line true x = LOk [] x1 -> FieldsEnded x
+| FE_line x b c x1 : next_line true x = LOk (b :: c) x1 -> FieldsEnded x1 -> FieldsEnded x.
+
+Inductive HeadEnded : bytes -> Prop :=
+| HE_skip x x1 : next_line true x = LOk [] x1 -> HeadEnded x1 -> HeadEnded x
+| HE_start x b c x1 : next_line true x = LOk (b :: c) x1 -> FieldsEnded x1 -> HeadEnded x.
+
+Definition HeadValid (x : bytes) : Prop :=
+  exists m t minor fs x1 f, Head lenient_req x (m, t, (1, minor)) fs x1 /\
+    target_ok lenient_req m t = true /\ host_ok minor fs = true /\ conn_noctl fs = true /\
+    Framing lenient_req minor fs f.
+
 (** ** The RFC-level relation
 
     Rejections allowed whatever the input: a server's own limits on the
@@ -640,7 +699,8 @@ Definition Allowed (x : bytes) (o : outcome) : Prop :=
       \/ (status = 400 /\ EmptyHost x)
       \/ (status = 501 /\ UnimplementedMethod x)
       \/ status = 413 \/ status = 414 \/ status = 431
-  | ONeedMore => ~ exists r rest close, Req strict x r rest close
+  | ONeedMore =>
+      (~ exists r rest close, Req strict x r rest close) /\ (HeadEnded x -> HeadValid x)
   end.
 
 (** The target's authority wins over Host (RFC 9112 §3.2.2). *)
@@ -658,3 +718,40 @@ Lemma effective_authority_host r h :
   field_values s_host (req_fields r) = [h] ->
   effective_authority r = Some h.
 Proof. intros E H. unfold effective_authority. rewrite E, H. reflexivity. Qed.
+
+(** RFC 9112 §6.1: "If a Transfer-Encoding header field is present in a
+    request message with HTTP/1.0 ... the recipient MUST treat the message
+    as if the framing is faulty, even if a Content-Length is present, and
+    close the connection after processing the message."  Validation V12
+    asks whether "faulty framing" also forbids decoding the chunked body.
+    Both readings agree on what decides smuggling: nothing that follows on
+    the connection is read as a request.  [te_in_http10] is the
+    decode-then-close reading; a profile without it rejects, the other
+    reading.  Whichever a recipient takes, the connection closes. *)
+Lemma framing_http10_forced p fs f :
+  Framing p 0 fs f -> field_values s_transfer_encoding fs <> [] -> f = true.
+Proof.
+  intros H Hte. destruct H; [|contradiction..].
+  rewrite Nat.eqb_refl, orb_true_r. reflexivity.
+Qed.
+
+Lemma body_http10_forced p fs x b tr x' f :
+  Body p 0 fs x b tr x' f -> field_values s_transfer_encoding fs <> [] -> f = true.
+Proof.
+  intros H Hte. destruct H; [|contradiction..].
+  rewrite Nat.eqb_refl, orb_true_r. reflexivity.
+Qed.
+
+Theorem te_http10_closes p x r rest close :
+  Req p x r rest close -> snd (req_version r) = 0 ->
+  field_values s_transfer_encoding (req_fields r) <> [] -> close = true.
+Proof.
+  intros H. inversion H as [x0 m t maj minor fs x1 body tr x' forced c Hh Hmaj Htg Hho Hco Hb Hc]; subst.
+  cbn [req_version req_fields snd]. intros -> Hte.
+  destruct close; [reflexivity|]. destruct (Hc eq_refl) as [Hf _].
+  assert (Ht : forced = true).
+  { unfold ReqBody in Hb. destruct (bytes_eqb m s_CONNECT).
+    - destruct Hb as (_ & _ & _ & Hfr). exact (framing_http10_forced _ _ _ Hfr Hte).
+    - exact (body_http10_forced _ _ _ _ _ _ _ Hb Hte). }
+  congruence.
+Qed.

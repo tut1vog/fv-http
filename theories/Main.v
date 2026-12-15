@@ -7,7 +7,7 @@
     - [spec_complete]: every request [Req p] relates is accepted by [p]'s
       parser with the same boundary, up to SP runs in field values. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix Wait.
 Import ListNotations.
 
 Definition good_status (s : nat) : Prop := s = 400 \/ s = 501 \/ s = 505.
@@ -86,6 +86,7 @@ Section Status.
     { unfold host_ok. pose proof (field_values_sim s_host _ _ Hs) as V.
       rewrite <- (map_sq_length _ _ V), <- (map_sq_forallb _ _ _ (Cl_spfree _ nsp_host_value) V). reflexivity. }
     rewrite Hho in E.
+    destruct (negb (conn_noctl fs')). { destruct (negb (host_ok minor fs)); congruence. }
     destruct Hc as [Hc|[Hc [Hte|Hcl]]]; rewrite Hc in E; cbn [negb] in E; [congruence| |].
     - apply res_map_err in E. eapply req_body_te_not_final_status; [|exact E].
       destruct Hte as [Hne Hl].
@@ -128,11 +129,13 @@ Proof.
         [|rewrite length_app; lia|rewrite E; exact I].
       rewrite E in Hc. discriminate.
     + intros Hi. exact (must400_status p _ _ Hi E).
-  - intros [r [rest [close HR]]].
+  - split; [|exact (exec_wait_head p x Hw (or_introl E))].
+    intros [r [rest [close HR]]].
     apply (Req_mono strict p (profile_le_strict p)) in HR.
     destruct (exec_fuel_complete p _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
     congruence.
-  - intros [r [rest [close HR]]].
+  - split; [|exact (exec_wait_head p x Hw (or_intror E))].
+    intros [r [rest [close HR]]].
     apply (Req_mono strict p (profile_le_strict p)) in HR.
     destruct (exec_fuel_complete p _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].
     congruence.

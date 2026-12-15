@@ -1,6 +1,6 @@
 (** * Grammar facts decided by computation. *)
 From Stdlib Require Import List Bool.
-From FvHttp Require Import Bytes Abnf Grammar Exec.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec.
 Import ListNotations.
 
 Definition not_sp_htab (b : byte) : bool := negb (is_sp_htab b).
@@ -29,3 +29,16 @@ Proof. intros Hn Hm ->. apply nullable_complete in Hm. congruence. Qed.
 
 Lemma alpha_first P r b w : alpha_ok P r = true -> matches r (b :: w) -> P b = true.
 Proof. intros Ha Hm. pose proof (alpha_ok_sound _ _ _ Ha Hm) as H. inversion H; auto. Qed.
+
+(** Field values in the strict grammar carry no CTL octet, so they pass
+    [conn_noctl] (validation V11). *)
+Lemma noctl_flr : alpha_ok no_ctl field_line_rest = true. Proof. vm_compute. reflexivity. Qed.
+
+Lemma conn_noctl_of (fs : list field) :
+  Forall (fun f => matches field_line_rest (snd f)) fs -> conn_noctl fs = true.
+Proof.
+  intros H. unfold conn_noctl, field_values. apply forallb_forall. intros v Hv.
+  apply in_map_iff in Hv as (f & <- & Hf). apply filter_In in Hf as [Hf _].
+  apply forallb_forall. intros b Hb. rewrite Forall_forall in H.
+  pose proof (alpha_ok_sound _ _ _ noctl_flr (H f Hf)) as A. rewrite Forall_forall in A. exact (A b Hb).
+Qed.
