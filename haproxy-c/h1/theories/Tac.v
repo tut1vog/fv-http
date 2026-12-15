@@ -162,7 +162,16 @@ Lemma long_min_signed_eq : Int64.min_signed = -9223372036854775808. Proof. refle
 Lemma ptrofs_max_unsigned_eq : Ptrofs.max_unsigned = 18446744073709551615. Proof. reflexivity. Qed.
 Lemma ptrofs_modulus_eq : Ptrofs.modulus = 18446744073709551616. Proof. reflexivity. Qed.
 
-Ltac rng := rewrite ?int_max_unsigned_eq, ?int_max_signed_eq, ?int_min_signed_eq, ?long_max_unsigned_eq,
+Ltac mod_facts :=
+  repeat match goal with
+  | |- context [?a mod ?c] =>
+      lazymatch goal with
+      | _ : 0 <= a mod c < c |- _ => fail
+      | _ => pose proof (Z.mod_pos_bound a c ltac:(lia))
+      end
+  end.
+
+Ltac rng := mod_facts; rewrite ?int_max_unsigned_eq, ?int_max_signed_eq, ?int_min_signed_eq, ?long_max_unsigned_eq,
   ?long_max_signed_eq, ?long_min_signed_eq, ?ptrofs_max_unsigned_eq, ?ptrofs_modulus_eq in *; lia.
 
 (** ** Normalizing values *)

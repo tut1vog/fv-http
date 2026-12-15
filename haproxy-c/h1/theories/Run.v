@@ -117,6 +117,12 @@ Proof.
 Qed.
 
 Lemma zadd_0_r' a : a + 0 = a. Proof. lia. Qed.
+Lemma int_zero_ext8_mod z : Int.zero_ext 8 (Int.repr z) = Int.repr (z mod 256).
+Proof.
+  unfold Int.zero_ext. rewrite Zbits.Zzero_ext_mod by lia. change (two_p 8) with 256.
+  rewrite Int.unsigned_repr_eq. f_equal. change Int.modulus with (256 * 16777216).
+  rewrite Z.rem_mul_r by lia. rewrite Z.mul_comm, Z_mod_plus_full. apply Z.mod_mod; lia.
+Qed.
 Lemma zsub_add_add a b c : a + b - (a + c) = b - c. Proof. lia. Qed.
 Lemma int_eq_one_zero : Int.eq Int.one Int.zero = false. Proof. reflexivity. Qed.
 Lemma int_eq_zero_zero : Int.eq Int.zero Int.zero = true. Proof. reflexivity. Qed.
@@ -274,7 +280,7 @@ Ltac vnorm :=
     | rewrite long_eq_repr by zrng | rewrite long_ltu_repr by zrng
     | rewrite zero_ext8_signed
     | rewrite byte_unsigned_repr_c by zrng | rewrite byte_signed_repr_c by zrng
-    | rewrite int_zero_ext8_repr by zrng
+    | rewrite int_zero_ext8_repr by zrng | rewrite int_zero_ext8_mod
     | rewrite ptrofs_add_assoc_repr
     | rewrite zadd_0_r'
     | rewrite zsub_add_add | rewrite Z.sub_diag | rewrite int_eq_one_zero | rewrite int_eq_zero_zero | rewrite negb_true' | rewrite negb_false' | rewrite eq_block_refl | rewrite zle_1_maxs | rewrite zlt_0_1_maxs | rewrite ptrofs_divs_1 | rewrite vptrofs_repr | rewrite int_repr_long_unsigned
@@ -323,7 +329,13 @@ Ltac solve_align :=
     [ apply Z.divide_1_l
     | apply Z.mod_divide; [discriminate|reflexivity]
     | assumption
-    | apply Z.divide_add_r; [assumption|apply Z.mod_divide; [discriminate|reflexivity]] ].
+    | apply Z.divide_add_r; [assumption|apply Z.mod_divide; [discriminate|reflexivity]]
+    | lazymatch goal with H : (?n | ?o) |- (?k | ?o) =>
+        apply (Z.divide_trans k n o); [apply Z.mod_divide; [discriminate|reflexivity] | exact H] end
+    | lazymatch goal with H : (?n | ?o) |- (?k | ?o + _) =>
+        apply Z.divide_add_r;
+        [ apply (Z.divide_trans k n o); [apply Z.mod_divide; [discriminate|reflexivity] | exact H]
+        | apply Z.mod_divide; [discriminate|reflexivity] ] end ].
 
 (** A fact [m |= X] about block [b] in [m]: from [minv], or carried
     over from the caller's memory. *)
@@ -439,7 +451,9 @@ Ltac solve_wr :=
         | right; simpl_ge; intros; simpl; left; split; [reflexivity|]; simpl_ge; lia
         | right; intros; simpl; left; split; [reflexivity|]; simpl_ge; simpl in *; lia
         | right; intros; simpl; right; left; split; [reflexivity|]; simpl_ge; simpl in *; lia
-        | right; intros; simpl in *; lia | right; intros; simpl in *; tauto ].
+        | right; intros; simpl in *; lia | right; intros; simpl in *; tauto
+        | right; let o := fresh "o" in let Ho := fresh "Ho" in intros o Ho; simpl in Ho;
+          lazymatch goal with H : forall o, _ <= o < _ -> ?f ?b o |- ?f ?b _ => apply H; lia end ].
 
 Ltac solve_disj :=
   simpl_ge;
@@ -567,6 +581,32 @@ Ltac split_if :=
   | |- reaches (State _ (if ?c then _ else _) _ _ _ _) _ =>
       let Hc := fresh "Hc" in destruct c eqn:Hc
   end.
+
+Lemma r_if_t f (c : bool) a b k e le m P :
+  c = true -> reaches (State f a k e le m) P -> reaches (State f (if c then a else b) k e le m) P.
+Proof. intros ->. exact (fun H => H). Qed.
+Lemma r_if_f f (c : bool) a b k e le m P :
+  c = false -> reaches (State f b k e le m) P -> reaches (State f (if c then a else b) k e le m) P.
+Proof. intros ->. exact (fun H => H). Qed.
+
+(** Decide a small boolean goal [c = true/false] from the context. *)
+Ltac bdec :=
+  repeat match goal with
+  | |- context [?a =? ?b] =>
+      first [rewrite (proj2 (Z.eqb_eq a b)) by lia | rewrite (proj2 (Z.eqb_neq a b)) by lia]
+  | |- context [?a <? ?b] =>
+      first [rewrite (proj2 (Z.ltb_lt a b)) by lia | rewrite (proj2 (Z.ltb_ge a b)) by lia]
+  | |- context [?a <=? ?b] =>
+      first [rewrite (proj2 (Z.leb_le a b)) by lia | rewrite (proj2 (Z.leb_gt a b)) by lia]
+  end; cbn [negb andb orb]; reflexivity.
+
+(** [split_if], pruning a branch the context already rules out. *)
+Ltac split_ifd :=
+  first [ apply r_if_t; [solve [bdec] |]
+        | apply r_if_f; [solve [bdec] |]
+        | split_if; try (match goal with
+                         | H : true = false |- _ => discriminate H
+                         | H : false = true |- _ => discriminate H end) ].
 
 (** Run up to the next loop (not entering it). *)
 Ltac run_to_loop :=

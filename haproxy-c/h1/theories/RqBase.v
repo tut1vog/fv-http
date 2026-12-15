@@ -113,11 +113,13 @@ Hypothesis Hfr_26 : ~ Mem.valid_block m0 (bf __res__26).
 Notation e := (env_of bf).
 Notation Pb o := (Vptr bb (Ptrofs.repr (so + o))).
 Definition ist_v (p l : Z) : list cell := [(Mptr, Pb p); (Mint64, Vlong (Int64.repr l))].
+(** [sl.rq.meth]: the 16-bit zero left by [sl.st.status = 0], or the
+    method once found.  Always a cons, so that splitting before it
+    computes with [mo] unknown. *)
 Definition methc (mo : option Z) : list cell :=
-  match mo with
-  | None => (Mint16unsigned, Vint Int.zero) :: repeat (Mint8unsigned, Vundef) 6
-  | Some z => (Mint32, Vint (Int.repr z)) :: repeat (Mint8unsigned, Vundef) 4
-  end.
+  (match mo with None => Mint16unsigned | Some _ => Mint32 end,
+   match mo with None => Vint Int.zero | Some z => Vint (Int.repr z) end)
+  :: repeat (Mint8unsigned, Vundef) (match mo with None => 6 | Some _ => 4 end).
 Definition slc (l : sls) : list cell := ist_v (mp l) (ml l) ++ ist_v (up l) (ul l) ++ ist_v (vp l) (vl l) ++ methc (meth l).
 Definition h1c (fl : int) : list cell :=
   [(Mint32, Vint h_state); (Mint32, Vint fl); (Mint64, Vlong h_cl); (Mint64, Vlong h_bl);
@@ -192,7 +194,7 @@ Ltac call_ist2 :=
     clear Hm Hs HL;
     specialize (Hm' ltac:(apply fp_mb; rewrite Hc; reflexivity) Hu);
     specialize (Hm' ltac:(intros ?b ?o [? _] Hv; subst; contradiction)); clear Hu;
-    cbn [set_nth] in Hm'; clear Hc;
+    cbn [set_nth] in Hm'; clear Hc; vnorm_in Hm';
     lazymatch type of Hm' with context [mb _ (_ __res__26) _ (cmv ?c')] =>
       assert (length (cmv c') = 16%nat) by reflexivity end ]
   end end.
@@ -204,22 +206,31 @@ Ltac enter_lbl :=
   eapply r_goto; [cbn [call_cont]; rewrite Hk; eexists; vm_compute; reflexivity|]; rewrite Hk; at_label;
   unfold TL in HL; unfold RP in Hm; cbn [app lit_regions map km_tab] in Hm;
   destruct Hw as (?Hw1 & ?Hw2 & ?Hw3 & ?Hw4 & ?Hw5 & ?Hw6 & ?Hw7 & ?Hw8 & ?Hw9 & ?Hw10 & ?Hw11 & ?Hw12 & ?Hw13 & ?Hw14);
-  lazymatch goal with Hbuf : 0 <= _ /\ _ + nb _ < Ptrofs.modulus |- _ => pose proof Hbuf as [?Hb1 ?Hb2] end; unfold nb in *;
+  lazymatch goal with Hbuf : 0 <= _ /\ _ + nb _ < Ptrofs.modulus |- _ => pose proof Hbuf as [?Hb1 ?Hb2] end;
+  lazymatch goal with Hom : 0 <= _ /\ _ + 40 < Ptrofs.modulus /\ (8 | _) |- _ => pose proof Hom as (?Ho1 & ?Ho2 & ?Ho3) end; unfold nb in *;
   cbv [rstep eat sgn bat rquri2 rqline_eol].
 
 Ltac fin_label :=
   apply reaches_now;
   lazymatch goal with |- _ ?S => let SS := fresh "SS" in set (SS := S) end;
-  unfold nb, cls, bat in *; use_conds;
-  cbn [pi sk sol hc st sl flags found fixed set_pi set_st set_sl set_sol set_flags set_hd eat];
-  decide_conds;
+  unfold nb, cls, bat in *;
+  cbn [pi sk sol hc st sl flags found fixed set_pi set_st set_sl set_sol set_flags set_hd eat
+       sl_m sl_u sl_v sl_meth mp ml up ul vp vl meth];
+  do 2 (use_conds;
+    cbn [pi sk sol hc st sl flags found fixed set_pi set_st set_sl set_sol set_flags set_hd eat
+         sl_m sl_u sl_v sl_meth mp ml up ul vp vl meth];
+    mod_facts; decide_conds; cbn [negb andb orb]);
   lazymatch goal with SS := _ |- _ => subst SS end;
   cbn [negb andb orb POST eat set_st set_pi set_sl set_sol set_flags set_hd lbl_id];
+  first [exact I |
   do 3 eexists; split; [reflexivity | split; [cbn [call_cont]; first [assumption | apply call_cont_is; assumption]|]];
   unfold REL;
   lazymatch goal with |- temps ?le _ /\ _ => lazymatch goal with H : temps le _ |- _ =>
     split; [unfold TL; cbn [pi sk sol hc st set_pi set_st set_sl set_sol set_flags set_hd]; solve_temps H|] end end;
   lazymatch goal with Hc : length (cmv ?c) = 16%nat |- _ => exists c; split; [exact Hc|] end;
   unfold RP; cbn [app lit_regions map km_tab sl flags found fixed set_pi set_st set_sl set_sol set_flags set_hd];
-  assumption.
+  assumption ].
 
+
+(** Run straight-line code, splitting conditionals and stepping over [ist2]. *)
+Ltac run := repeat (first [step | call_ist2 | split_ifd]).
