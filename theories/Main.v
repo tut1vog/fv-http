@@ -7,7 +7,7 @@
     - [spec_complete]: every request [Req p] relates is accepted by [p]'s
       parser with the same boundary, up to SP runs in field values. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix Wait Dead.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Prefix Wait Dead Early.
 Import ListNotations.
 
 Definition good_status (s : nat) : Prop := s = 400 \/ s = 501 \/ s = 505.
@@ -48,9 +48,18 @@ Section Status.
     status_crush IH; eapply fields_loop_status; eauto.
   Qed.
 
+  Lemma early_status n x s : early p n x = Some s -> s = 400 \/ s = 505.
+  Proof.
+    unfold early. destruct (head_pre p n x) as [[[[m t] [maj minor]] fs]|]; [|discriminate].
+    destruct (negb (maj =? 1)); [intros H; injection H as <-; auto|].
+    destruct (_ || _ || _); [intros H; injection H as <-; auto|discriminate].
+  Qed.
+
   Lemma exec_fuel_status n x s : exec_fuel p n x = Err s -> good_status s.
   Proof.
-    unfold exec_fuel, req_body_exec, body_exec, framing_exec, good_status. intros H.
+    unfold exec_fuel. destruct (early p n x) as [s0|] eqn:Ee.
+    { intros H. injection H as <-. unfold good_status. destruct (early_status _ _ _ Ee); auto. }
+    unfold exec_core, req_body_exec, body_exec, framing_exec, good_status. intros H.
     status_crush IH;
       try (left; eapply head_loop_status; eassumption);
       try (left; eapply chunk_loop_status; eassumption).
@@ -128,15 +137,24 @@ Section Status.
       or a 501 on a coding sequence the parser does not implement. *)
   Lemma exec_fuel_err n x s : exec_fuel p n x = Err s ->
     s = 400 \/
-    (s = 505 /\ exists m t maj minor fs x1, Head p x (m, t, (maj, minor)) fs x1 /\ maj <> 1) \/
+    (s = 505 /\ exists m t maj minor x1, ReqStart p x (m, t, (maj, minor)) x1 /\ maj <> 1) \/
     (s = 501 /\ exists rl fs x1, Head p x rl fs x1 /\ coding_501 fs).
   Proof.
-    unfold exec_fuel.
+    unfold exec_fuel. destruct (early p n x) as [s0|] eqn:Ee.
+    { intros H. injection H as <-. unfold early in Ee.
+      destruct (head_pre p n x) as [[[[m t] [maj minor]] fs]|] eqn:Hp; [|discriminate].
+      destruct (negb (maj =? 1)) eqn:Ev.
+      - injection Ee as <-. right. left. split; [reflexivity|].
+        destruct (head_pre_sound p _ _ _ _ Hp) as [x1 Hs].
+        exists m, t, maj, minor, x1. split; [exact Hs|]. apply negb_true_iff, Nat.eqb_neq in Ev. exact Ev.
+      - destruct (_ || _ || _); [injection Ee as <-; auto|discriminate]. }
+    unfold exec_core.
     destruct (head_loop p n x) as [[[[m t] [maj minor]] fs] x1|s0| |] eqn:Eh; intros H; try discriminate.
     - apply head_loop_sound in Eh.
       destruct (negb (maj =? 1)) eqn:Ev.
       { inversion H; subst. right. left. split; [reflexivity|].
-        exists m, t, maj, minor, fs, x1. split; [exact Eh|].
+        destruct (Head_start p _ _ _ _ Eh) as [x2 Hs].
+        exists m, t, maj, minor, x2. split; [exact Hs|].
         apply negb_true_iff, Nat.eqb_neq in Ev. exact Ev. }
       destruct (negb (target_ok p m t)); [inversion H; auto|].
       destruct (negb (host_ok minor fs)); [inversion H; auto|].
@@ -156,7 +174,11 @@ Section Status.
     intros (m & t & minor & fs & x1 & Hh & Htg & Hc) E.
     apply (Head_mono strict p (profile_le_strict p)) in Hh.
     destruct (head_loop_complete p _ _ _ _ Hh (S (length x))) as (fs' & Eh & Hs); [lia|].
-    unfold exec_fuel in E. rewrite Eh in E. cbn [negb Nat.eqb] in E.
+    unfold exec_fuel in E. destruct (early p (S (length x)) x) as [s0|] eqn:Ee.
+    { injection E as <-. destruct (early_status _ _ _ Ee) as [->|E5]; [reflexivity|exfalso].
+      subst s0. unfold early in Ee. destruct (head_pre_ok p _ _ _ _ _ Eh) as (fs0 & z & Hp & _).
+      rewrite Hp in Ee. cbn [negb Nat.eqb] in Ee. destruct (_ || _ || _); discriminate. }
+    unfold exec_core in E. rewrite Eh in E. cbn [negb Nat.eqb] in E.
     destruct (target_ok p m t); cbn [negb] in E; [|congruence].
     assert (Hho : host_ok minor fs' = host_ok minor fs).
     { unfold host_ok. pose proof (field_values_sim s_host _ _ Hs) as V.
@@ -200,8 +222,9 @@ Proof.
     + pose proof (Head_mono p lenient_req (profile_le_lenient_req p Hw)) as Hm.
       destruct (exec_fuel_err _ _ _ _ E) as [->|[[-> Hv]|[-> Hc]]]; [left; reflexivity| |].
       * right. left. split; [reflexivity|].
-        destruct Hv as (m & t & maj & minor & fs & x1 & Hh & Hmaj).
-        exists m, t, maj, minor, fs, x1. split; [exact (Hm _ _ _ _ Hh)|exact Hmaj].
+        destruct Hv as (m & t & maj & minor & x1 & Hh & Hmaj).
+        exists m, t, maj, minor, x1.
+        split; [exact (ReqStart_mono p lenient_req (profile_le_lenient_req p Hw) _ _ _ Hh)|exact Hmaj].
       * right. right. split; [reflexivity|].
         destruct Hc as (rl & fs & x1 & Hh & Hc).
         exists rl, fs, x1. split; [exact (Hm _ _ _ _ Hh)|exact Hc].
@@ -212,7 +235,9 @@ Proof.
         [|rewrite length_app; lia|rewrite E; exact I].
       rewrite E in Hc. discriminate.
     + intros Hi. exact (must400_status p _ _ Hi E).
-  - split; [|split; [exact (exec_wait_head p x Hw (or_introl E))|exact (exec_wait_not_dead p x E)]].
+  - split; [|split; [exact (exec_wait_head p x Hw (or_introl E))|]].
+    2: { destruct (exec_wait_not_dead p x E) as [D1 D2]. split; [exact D1|split; [exact D2|]].
+         exact (exec_wait_not_early p x Hw E). }
     intros [r [rest [close HR]]].
     apply (Req_mono strict p (profile_le_strict p)) in HR.
     destruct (exec_fuel_complete p _ _ _ _ HR (S (length x))) as (r' & c' & Hc & _); [lia|].

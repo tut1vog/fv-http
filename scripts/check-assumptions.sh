@@ -12,7 +12,7 @@ dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
 From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
-From FvHttp Require RWait Llhttp LlhttpHeaders LlhttpReq NodeReq NgxNode.
+From FvHttp Require RWait Early Llhttp LlhttpHeaders LlhttpReq NodeReq NgxNode.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
 From FvHttp Require CacheKey NgxCacheUse HapCacheUse.
 From FvHttp Require CurlRespDev CurlRespAgree CurlChunkAgree.
@@ -32,6 +32,9 @@ Print Assumptions wait_name_sp_not_allowed.
 Print Assumptions wait_chunk_ext_not_allowed.
 Print Assumptions Viable.viable_spec.
 Print Assumptions Response.resp_wait_live.
+Print Assumptions Early.exec_wait_not_early.
+Print Assumptions wait_v2_not_allowed.
+Print Assumptions wait_dup_host_not_allowed.
 Print Assumptions RWait.rwait_cl_zz_not_allowed.
 Print Assumptions RWait.rwait_status_not_allowed.
 Print Assumptions RWait.rwait_chunk_zz_not_allowed.

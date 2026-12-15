@@ -123,6 +123,7 @@ Section Wait.
     HeadEnded x -> HeadValid x.
   Proof.
     intros Hw Hx HE. unfold exec_fuel in Hx.
+    destruct (early p (S (length x)) x); [destruct Hx; discriminate|]. unfold exec_core in Hx.
     destruct (head_loop p (S (length x)) x) as [[[[m t] [maj minor]] fs] x1| | |] eqn:Hh.
     - destruct (negb (maj =? 1)) eqn:Mj; [destruct Hx; discriminate|].
       destruct (negb (target_ok p m t)) eqn:Tg; [destruct Hx; discriminate|].

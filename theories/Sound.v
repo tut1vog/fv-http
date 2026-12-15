@@ -248,7 +248,7 @@ Section Sound.
   Theorem exec_fuel_sound n x r close x' :
     exec_fuel p n x = Ok (r, close) x' -> Req p x r x' close.
   Proof.
-    unfold exec_fuel.
+    unfold exec_fuel. destruct (early p n x); [discriminate|]. unfold exec_core.
     destruct (head_loop p n x) as [[[[m t] [maj minor]] fs] x1| | |] eqn:Hh; try discriminate.
     destruct (negb (maj =? 1)) eqn:Mj; [discriminate|].
     destruct (negb (target_ok p m t)) eqn:Tg; [discriminate|].
@@ -258,5 +258,22 @@ Section Sound.
     apply negb_false_iff in Mj, Tg, Ho, Co. apply Nat.eqb_eq in Mj. subst.
     econstructor; eauto using head_loop_sound, req_body_exec_sound.
     intros Hc. apply orb_false_iff in Hc as [-> Hp]. split; auto. apply negb_false_iff; auto.
+  Qed.
+
+  Lemma Head_start x rl fs x' : Head p x rl fs x' -> exists x1, ReqStart p x rl x1.
+  Proof.
+    induction 1 as [x x1 rl fs x' Hs E _ [x2 IH]|x c x1 rl fs x' E Hr _].
+    - exists x2. eapply RS_skip; eauto.
+    - exists x1. eapply RS_line; eauto.
+  Qed.
+
+  Lemma head_pre_sound n x rl fs : head_pre p n x = Some (rl, fs) -> exists x1, ReqStart p x rl x1.
+  Proof.
+    revert x; induction n as [|n IH]; intros x H; cbn [head_pre] in H; [discriminate|].
+    destruct (pline p PStart x) as [[|b c] x1| |] eqn:E; try discriminate.
+    - destruct (skip_leading_empty p) eqn:Sk; [|discriminate].
+      destruct (IH _ H) as [x' Hs]. exists x'. eapply RS_skip; eauto.
+    - destruct (reqline_exec p (b :: c)) as [rl'|] eqn:R; [|discriminate].
+      injection H as <- _. exists x1. eapply RS_line; [exact E|]. apply reqline_exec_sound. exact R.
   Qed.
 End Sound.

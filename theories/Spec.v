@@ -653,8 +653,8 @@ Definition Must400 (x : bytes) : Prop :=
     framing ...)"; RFC 9112 names it for every framing error it treats.
     Besides 400 and the specific cases above, a rejection may carry:
     - 505 (RFC 9110 §15.6.6) when the request-line's major version is not
-      one the server supports: the head is in and its major version is
-      not 1;
+      one the server supports: the request-line is in and its major
+      version is not 1;
     - 501 (RFC 9112 §6.1: "A server that receives a request message with
       a transfer coding it does not understand SHOULD respond with 501")
       when Transfer-Encoding ends in chunked but lists a coding sequence
@@ -666,8 +666,19 @@ Definition Must400 (x : bytes) : Prop :=
     - 408 (RFC 9110 §15.5.9) while no complete request is in: a timeout is
       not a property of the bytes, so the relation allows it whenever the
       server is still waiting. *)
+(** The start of a request: empty lines a profile may skip, then the
+    request-line, without the header section that follows. *)
+Inductive ReqStart (p : Profile) : bytes -> reqline -> bytes -> Prop :=
+| RS_skip x x1 rl x' :
+    skip_leading_empty p = true -> pline p PStart x = LOk [] x1 -> ReqStart p x1 rl x' ->
+    ReqStart p x rl x'
+| RS_line x c x1 rl :
+    pline p PStart x = LOk c x1 -> ReqLine p c rl -> ReqStart p x rl x1.
+
+(** The version is known once the request-line is in, so 505 needs no more
+    than that. *)
 Definition UnsupportedVersion (x : bytes) : Prop :=
-  exists m t maj minor fs x1, Head lenient_req x (m, t, (maj, minor)) fs x1 /\ maj <> 1.
+  exists m t maj minor x1, ReqStart lenient_req x (m, t, (maj, minor)) x1 /\ maj <> 1.
 
 Definition UnknownCoding (x : bytes) : Prop :=
   exists rl fs x1, Head lenient_req x rl fs x1 /\
@@ -706,6 +717,37 @@ Definition HeadValid (x : bytes) : Prop :=
   exists m t minor fs x1 f, Head lenient_req x (m, t, (1, minor)) fs x1 /\
     target_ok lenient_req m t = true /\ host_ok minor fs = true /\ conn_noctl fs = true /\
     Framing lenient_req minor fs f.
+
+(** ** Semantic dead ends before the header section ends (V6, continued)
+
+    Some checks need only part of the header section: the version and the
+    request-target are known once the request-line is in, and a field
+    line, once the next field line has begun, is final.  A second Host
+    field line (RFC 9112 §3.2: more than one is invalid in any version),
+    an invalid Host value, or a CTL in Connection make every completion
+    invalid.  [FieldsSoFar p pos cur x fs]: the complete field lines at
+    the front of [x], read as plain field lines (no obs-fold, no bare CR),
+    flush [fs]; the last line read is still pending and is not in [fs]. *)
+Inductive FieldsSoFar (p : Profile) (pos : Pos) : option (bytes * bytes) -> bytes -> list field -> Prop :=
+| FS_stop cur x : FieldsSoFar p pos cur x []
+| FS_field cur x x1 n r o fs :
+    pline p pos x = LOk (n ++ COLON :: r) x1 -> matches field_name n -> ~ In CR r ->
+    flush p pos cur = Some o ->
+    FieldsSoFar p pos (Some (n, r)) x1 fs ->
+    FieldsSoFar p pos cur x (o ++ fs).
+
+Definition host_bad (fs : list field) : bool :=
+  let vs := field_values s_host fs in
+  (1 <? length vs) || negb (forallb (matchb host_value) vs).
+
+(** The bytes so far are a strictly well-formed request-line followed by
+    complete field lines, and already show a major version other than 1,
+    a request-target no profile accepts, or bad Host or Connection
+    fields. *)
+Definition HeadEarlyBad (x : bytes) : Prop :=
+  exists m t maj minor x1, ReqStart strict x (m, t, (maj, minor)) x1 /\
+    (maj <> 1 \/ target_ok lenient_req m t = false \/
+     exists fs, FieldsSoFar strict PFields None x1 fs /\ (host_bad fs = true \/ conn_noctl fs = false)).
 
 (** ** Dead ends before the end of a line (validation V6, continued)
 
@@ -811,7 +853,7 @@ Definition Allowed (x : bytes) (o : outcome) : Prop :=
       \/ status = 413 \/ status = 414 \/ status = 431
   | ONeedMore =>
       (~ exists r rest close, Req strict x r rest close) /\ (HeadEnded x -> HeadValid x) /\
-      ~ HeadDead x /\ ~ BodyDead x
+      ~ HeadDead x /\ ~ BodyDead x /\ ~ HeadEarlyBad x
   end.
 
 (** The target's authority wins over Host (RFC 9112 §3.2.2). *)

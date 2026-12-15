@@ -206,7 +206,7 @@ Definition req_body_exec (p : Profile) (fuel : nat) (m : bytes) (minor : nat) (f
   (x : bytes) : res (bytes * list field * bool) :=
   if bytes_eqb m s_CONNECT then framing_exec p minor fs x else body_exec p fuel minor fs x.
 
-Definition exec_fuel (p : Profile) (fuel : nat) (x : bytes) : res (request * bool) :=
+Definition exec_core (p : Profile) (fuel : nat) (x : bytes) : res (request * bool) :=
   match head_loop p fuel x with
   | Ok ((m, t, (maj, minor)), fs) x1 =>
       if negb (maj =? 1) then Err 505
@@ -219,6 +219,79 @@ Definition exec_fuel (p : Profile) (fuel : nat) (x : bytes) : res (request * boo
   | Err s => Err s
   | More => More
   | OutOfFuel => OutOfFuel
+  end.
+
+(** ** Checks before the header section ends (validation V6)
+
+    [fields_pre] follows [fields_loop] over the complete field lines at
+    the front of the input and returns the fields flushed so far (the
+    pending one is not); [head_pre] adds the request-line.  [early] rejects
+    as soon as these already decide the outcome: a major version other
+    than 1 (505), or a bad request-target, Host or Connection (400). *)
+Fixpoint fields_pre (p : Profile) (pos : Pos) (fuel : nat) (cur : option (bytes * bytes))
+         (first : bool) (x : bytes) : list field :=
+  match fuel with
+  | 0 => []
+  | S fuel' =>
+      match pline p pos x with
+      | LOk (b :: c) x1 =>
+          if is_sp_htab b then
+            match cur with
+            | None =>
+                if first && consume_ws_lines p then fields_pre p pos fuel' None true x1 else []
+            | Some (n, r) =>
+                if unfold_obs_fold p pos
+                then fields_pre p pos fuel' (Some (n, rtrim r ++ [SP] ++ ltrim (b :: c))) false x1
+                else []
+            end
+          else
+            match split_first COLON (b :: c) with
+            | Some (n, r) =>
+                if matchb field_name n then
+                  match flush p pos cur with
+                  | Some o => o ++ fields_pre p pos fuel' (Some (n, r)) false x1
+                  | None => []
+                  end
+                else if ws_colon_at p pos && ws_name_ok n then
+                  match flush p pos cur with
+                  | Some o => o ++ fields_pre p pos fuel' (Some (rtrim n, r)) false x1
+                  | None => []
+                  end
+                else []
+            | None => []
+            end
+      | _ => []
+      end
+  end.
+
+Fixpoint head_pre (p : Profile) (fuel : nat) (x : bytes) : option (reqline * list field) :=
+  match fuel with
+  | 0 => None
+  | S fuel' =>
+      match pline p PStart x with
+      | LOk [] x1 => if skip_leading_empty p then head_pre p fuel' x1 else None
+      | LOk c x1 =>
+          match reqline_exec p c with
+          | Some rl => Some (rl, fields_pre p PFields fuel' None true x1)
+          | None => None
+          end
+      | _ => None
+      end
+  end.
+
+Definition early (p : Profile) (fuel : nat) (x : bytes) : option nat :=
+  match head_pre p fuel x with
+  | Some ((m, t, (maj, minor)), fs) =>
+      if negb (maj =? 1) then Some 505
+      else if negb (target_ok p m t) || host_bad fs || negb (conn_noctl fs) then Some 400
+      else None
+  | None => None
+  end.
+
+Definition exec_fuel (p : Profile) (fuel : nat) (x : bytes) : res (request * bool) :=
+  match early p fuel x with
+  | Some s => Err s
+  | None => exec_core p fuel x
   end.
 
 Definition spec (p : Profile) (x : bytes) : outcome :=
