@@ -45,6 +45,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Llhttp.v` | llhttp 9.5.0（Node.js 26.15.0 的 HTTP 解析器）请求方向的函数模型：按 llparse 状态图逐状态转写的请求行、字段节（含 Content-Length / Transfer-Encoding / Connection / Upgrade 自动机）、chunked、一条消息 `ll_req` 与一条连接 `ll_stream`，Node.js 默认配置（不开 lenient 标志） |
 | `theories/LlhttpHeaders.v` | Node.js 的 RFC profile `node_profile`；`ll_headers_refines`：llhttp 的字段节状态机恰好是 `Fields node_profile` 再经逐字段的 `lindex_all`（头部与 trailer 都成立） |
 | `theories/LlhttpReq.v` | `ll_reqline_back`（llhttp 读完的请求行的形状）、`ll_chunked_agree`、`node_req_agree`：llhttp 与任何 profile 都接受时方法、target、版本、字段节相同，除升级提前退出外内容与边界也相同 |
+| `theories/LlhttpResp.v` | Node.js 客户端方向（llhttp 读响应）：状态行 `ll_status`、Node 回调与 `after_headers_complete` 的分帧 `ll_resp`、1xx 交换 `ll_resps`；`node_resp_agree`、`node_exchange_agree`：llhttp 与任何 response profile 都接受时读法相同（CONNECT 非 2xx、Transfer-Encoding 非纯 token 列表、意外 101 除外，各有见证） |
 | `theories/NodeReq.v` | Node.js 的十八条偏差（D1–D18）写成定理，带见证；Node.js 读循环 `node_feed`（同一串字节分几次读决定 Upgrade 之后的字节是否被丢掉）；所有见证都在 Node.js 26.15.0 上复现过（`validation/node/`） |
 | `theories/TomcatProfile.v` | Apache Tomcat 11.0.30 的 profile `tomcat_profile`（只有定义，没有定理；依据与实测见 `docs/tomcat-profile.md`），抽取后可用 `fvh_server PORT tomcat` 运行 |
 | `theories/CurlProfile.v` | curl 8.24.0（libcurl 的 HTTP/1.1 客户端）的**响应** profile `curl_rprofile`，抽取后可用 `fvh_resp curl` 读响应；依据、定理与实测见 `docs/curl-profile.md` |
