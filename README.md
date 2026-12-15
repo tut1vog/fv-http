@@ -62,6 +62,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/PingoraResp.v` | Pingora 0.9.1 读上游响应的函数模型（状态行、1xx/101/204/304/HEAD、TE 只看最后一个元素、Content-Length、读到关闭、连接复用）；六条偏差的见证 |
 | `theories/PingoraRespAgree.v` | `pg_resp_agree`：Pingora 与任何响应 profile 都接受的最终响应读出相同的状态码、字段节、内容和停止位置（前提排除 S1–S4） |
 | `theories/PingoraFwd.v` | Pingora 0.9.1 的上游请求写出器 `pg_fwd`（是 `qser` 的实例）、Pingora 与 Node.js 作后端的 `faithful` 证明，以及 Pingora、nginx、HAProxy、Node.js 两两组合的配对定理；见 `docs/forwarding-models.md` |
+| `theories/Browser.v` | 浏览器作 HTTP/1.1 客户端（client-side desync）：网页能让浏览器发什么 `fetch_allowed`（Fetch 标准、Chromium 禁用字段/方法表）、浏览器写出的请求 `br_write`（页面碰不到分帧，`br_write_framing`、`br_write_ok`）、Chromium 与 Firefox 的连接复用策略 `chrome_reuse`/`firefox_reuse`（从源码读出，没有规范）；浏览器与任何 RFC profile、nginx、HAProxy、Node.js、Tomcat 后端类、提前回应后关闭的服务器的配对定理 `pair_browser_*`，`BodyDev` 服务器的安全条件 `pair_browser_xspec`、`browser_get_only_safe`，见证 `csd_smuggles`、`csd_hijack`、`cors_options_smuggles`；见 `docs/browser-client.md` |
 | `theories/NgxNode.v` | nginx 与 Node.js 的配对：D18 的精确范围 `node_req_agree_te`、llhttp 不往后看 `ll_req_indep`、Node 读循环上的前缀定理 `node_reads_prefix`，nginx→Node 默认与 WebSocket 配置的定理、无 `upgrade` 监听器时的读切分走私见证 `ngx_ws_split_smuggles`，Node→nginx `pair_node_ngx`；见 `docs/pair-nginx-node.md` |
 | `theories/HapFwdPos.v` | HAProxy 把重新生成的 Content-Length 写在原分帧字段位置的转发模型与配对定理 |
 | `theories/NgxUri.v` | nginx 1.31.10 的 URI 规范化 `ngx_norm`、`ngx_escape_uri`、`proxy_pass` 写给上游的 target，带 URI 部分时的配对定理，以及 nginx 路由路径与上游路径不同的三个见证 |

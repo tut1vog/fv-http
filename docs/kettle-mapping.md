@@ -9,8 +9,8 @@
 
 ## 结论
 
-- **九类攻击里，四类已经有定理级的对应**：TE/CL 混淆、行结尾与头部混淆、响应拆分与响应队列投毒、HTTP/2 降级走私。其中 HTTP/2 降级这一类上，形式化给出的结论比公开向量表**多一条**：`H2Stream.ex_progressive_smuggles` 的走私不需要任何实现 bug，全部取值都在 RFC 内（§「比文献多出来的一条」）。
-- **三类能被精确陈述、但要先补一个偏差维度**：CL.0、0.CL、client-side desync。它们都是「一跳读了内容、另一跳没读」，而本仓库的偏差词汇（`theories/Deviation.v`）只覆盖 chunk 行与字段节，**内容分帧这一步没有偏差词汇**。本文附带的 `theories/Kettle.v` 把这件事证了下来：在这些载荷上，RFC 侧的读法是唯一的，所以攻击必须由偏差提供，而那个偏差现在无处挂载。
+- **十类攻击里（第 10 类 client-side desync 是后加的一行），最初四类有定理级的对应；现在每一行都有定理（第 7 类只有分帧那一半）**（client-side desync 见 `theories/Browser.v`）。最初的四类是：TE/CL 混淆、行结尾与头部混淆、响应拆分与响应队列投毒、HTTP/2 降级走私。HTTP/2 降级这一类上，形式化给出的结论比公开向量表**多一条**：`H2Stream.ex_progressive_smuggles` 的走私不需要任何实现 bug，全部取值都在 RFC 内（§「比文献多出来的一条」）。
+- **三类能被精确陈述、但要先补一个偏差维度**（现已补上，见第 5、6、10 行）：CL.0、0.CL、client-side desync。它们都是「一跳读了内容、另一跳没读」，而本仓库的偏差词汇（`theories/Deviation.v`）只覆盖 chunk 行与字段节，**内容分帧这一步没有偏差词汇**。本文附带的 `theories/Kettle.v` 把这件事证了下来：在这些载荷上，RFC 侧的读法是唯一的，所以攻击必须由偏差提供，而那个偏差现在无处挂载。
 - **两类需要给 profile 加一个维度**：Expect/早响应类与连接状态类（first-request routing、double desync、pause-based desync）。它们都要求 profile 随**连接上的位置**变化，而现在 `Stream.stream` 对一条连接只用一个固定的 `Profile`。
 - 还有一条横贯所有类别的缺口，和 HTTP Garden 对照时已经指出过：**代理改写请求后发往后端的那一步没有建模**。这一条已经补上：`theories/ReqFwd.v` 给出请求方向的通用发送器，`theories/Pair.v` 给出 nginx proxy 模块与 HAProxy `h1_make_*` 的请求方向模型，并证出 nginx/HAProxy 两两组合的配对定理；剩下的前提与缺口见 `docs/pair-nginx-haproxy.md`。Kettle 的 V-H/H-V（前后端看到的头部不同）落在那里尚未覆盖的语义面上。
 
@@ -27,6 +27,7 @@
 | 7 | Expect / 100-continue 类 desync（2025，T-Mobile、GitLab、Akamai CVE-2025-32094） | `Server.server_ok`、RFC 9110 §10.1.1 | 发送侧已形式化：`Server.v` 的 1xx 规则（Expect + Upgrade 时先 100 再 101），`rfc-requirements.md` 的 #208、#212、#214 已形式化。缺的恰是攻击依赖的那一半：**前端把非 100 的最终响应读成「不用再读内容了」**。`rfc-requirements.md` 把这些（#204–#207、#209、#211）标为「范围外：Expect 的等待时机」。现已建模分帧这一半：`Expect.abort_then_reuse_desyncs`（前端停发内容后复用连接）与 `Expect.abort_then_close`（关闭则安全） | 有定理（`Expect`，分帧一半） |
 | 8 | 早响应 gadget（在读完内容前回最终响应，2025） | 请求与响应方向的交错 | HTTP/2 一侧已经证过：`EarlyResponse.early_final_response_is_allowed`、`early_answer_is_the_late_answer`（RFC 9113 §8.1.1 的两条 MAY）。HTTP/1.1 一侧没有对应物，`stream` 只读请求方向。现已搬到 H1：`Expect.pair_ngx_eclose`（早答后关闭）、`Expect.early_skip_smuggles`（早答后接着读即 CL.0） | 有定理（`Expect`） |
 | 9 | 连接状态攻击：first-request validation / routing（2022）、pause-based desync（2022，Varnish CVE-2022-23959、Apache CVE-2022-22720） | 连接级 profile 与路由 | 路由分歧已在 `Downgrade.RouteAgree` 定义、未证，first-request routing 正是它的一个实例。超时一侧：`Stream.stream_wait_is_real` 已说明 `SWait` 代表输入里确有不完整请求；RFC 9112 §6.3（需求表 #68）要求接收方把超时的报文视为不完整**并关闭连接**，所以「超时后保留连接复用」是对一条 MUST 的违反，不需要扩模型就能陈述为偏差——缺的是时间维度，模型里以「不完整后仍继续读」代替。现已补上：`ConnState.tstream` 带停顿，`pause_desync` 证明偏差 `reuse_after_timeout` 读出 `GET /evil`，`tstream_rfc_prefix` 证明 RFC 接收方不会；first-request routing 见 `ConnState.first_request_routing` | 有定理（`ConnState`） |
+| 10 | client-side desync：浏览器作前端，服务器不读 POST 内容就回答并保持连接，浏览器复用连接（2022，*Browser-Powered Desync Attacks*） | 浏览器的请求写出、攻击者（网页）的能力、连接复用策略；服务器一侧是 `BodyDev` | `theories/Browser.v`，见 `docs/browser-client.md`。攻击者能力：`fetch_allowed`（Fetch 标准与 Chromium 源码），`br_write_framing`：页面碰不到分帧。不可能性：`pair_browser_spec`/`_ngx`/`_hap`/`_node`/`_tomcat`/`_eclose`，服务器忠实或提前回应后关闭时，浏览器第 i 个回答就是它第 i 个请求的回答；`browser_get_only_safe`：只对 GET/HEAD/OPTIONS 不读内容的服务器对 `no-cors`/表单攻击者安全（`cors_options_smuggles` 说明预检放行时不再成立）。见证：`csd_smuggles`（`no-cors` POST 走私 `GET /evil`）、`csd_hijack`（不完整的走私请求吞下受害者的下一次导航）。复用策略从 Chromium/Firefox 源码读出（`chrome_reuse`、`firefox_reuse`，没有规范，可信度低一档）：`csd_needs_reuse`、`chrome_extra_no_reuse`、`incomplete_leftover_waits` | 已覆盖（`Browser`） |
 
 ## 比文献多出来的一条
 
