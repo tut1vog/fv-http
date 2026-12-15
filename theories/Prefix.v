@@ -176,10 +176,112 @@ Section Prefix.
       repeat match goal with |- context [if ?c then _ else _] => destruct c end; reflexivity.
   Qed.
 
+  (** ** The checks before the header section ends *)
+
+  Lemma fields_pre_app pos n : forall m cur first x y, n <= m ->
+    exists z, fields_pre p pos m cur first (x ++ y) = fields_pre p pos n cur first x ++ z.
+  Proof.
+    induction n as [|n IH]; intros [|m] cur first x y Hle; try lia; [eexists; reflexivity|eexists; reflexivity|].
+    cbn [fields_pre].
+    destruct (pline p pos x) as [c x1| |] eqn:E.
+    - unfold pline in E |- *. rewrite (line_app_ok _ _ _ _ _ _ E). destruct c as [|b c]; [exists []; reflexivity|].
+      destruct (is_sp_htab b).
+      + destruct cur as [[n0 r]|].
+        * destruct (unfold_obs_fold p pos); [apply IH; lia|exists []; reflexivity].
+        * destruct (first && consume_ws_lines p); [apply IH; lia|exists []; reflexivity].
+      + destruct (split_first COLON (b :: c)) as [[n0 r]|]; [|exists []; reflexivity].
+        destruct (matchb field_name n0).
+        * destruct (flush p pos cur) as [o|]; [|exists []; reflexivity].
+          destruct (IH m (Some (n0, r)) false x1 y) as [z ->]; [lia|]. exists z. apply app_assoc.
+        * destruct (ws_colon_at p pos && ws_name_ok n0); [|exists []; reflexivity].
+          destruct (flush p pos cur) as [o|]; [|exists []; reflexivity].
+          destruct (IH m (Some (rtrim n0, r)) false x1 y) as [z ->]; [lia|]. exists z. apply app_assoc.
+    - unfold pline in E |- *. rewrite (line_app_bad _ _ _ _ E). exists []. reflexivity.
+    - eexists. reflexivity.
+  Qed.
+
+  Lemma head_pre_app n : forall m x y rl fs, n <= m -> head_pre p n x = Some (rl, fs) ->
+    exists z, head_pre p m (x ++ y) = Some (rl, fs ++ z).
+  Proof.
+    induction n as [|n IH]; intros [|m] x y rl fs Hle H; try lia; cbn [head_pre] in H |- *; [discriminate|discriminate|].
+    destruct (pline p PStart x) as [c x1| |] eqn:E; try discriminate.
+    unfold pline in E |- *. rewrite (line_app_ok _ _ _ _ _ _ E). destruct c as [|b c].
+    - destruct (skip_leading_empty p); [|discriminate]. apply IH; [lia|exact H].
+    - destruct (reqline_exec p (b :: c)); [|discriminate]. injection H as <- <-.
+      destruct (fields_pre_app PFields n m None true x1 y) as [z ->]; [lia|]. eauto.
+  Qed.
+
+  Lemma fields_pre_settled pos n : forall m cur first x y, n <= m ->
+    settled (fields_loop p pos n cur first x) ->
+    fields_pre p pos m cur first (x ++ y) = fields_pre p pos n cur first x.
+  Proof.
+    induction n as [|n IH]; intros [|m] cur first x y Hle Hs; [destruct Hs|destruct Hs|lia|].
+    cbn [fields_loop] in Hs. cbn [fields_pre].
+    destruct (pline p pos x) as [c x1| |] eqn:E.
+    - unfold pline in E |- *. rewrite (line_app_ok _ _ _ _ _ _ E). destruct c as [|b c]; [reflexivity|].
+      destruct (is_sp_htab b).
+      + destruct cur as [[n0 r]|].
+        * destruct (unfold_obs_fold p pos); [apply IH; auto; lia|reflexivity].
+        * destruct (first && consume_ws_lines p); [apply IH; auto; lia|reflexivity].
+      + destruct (split_first COLON (b :: c)) as [[n0 r]|]; [|reflexivity].
+        destruct (matchb field_name n0).
+        * destruct (flush p pos cur); [|reflexivity].
+          f_equal. apply IH; [lia|]. eapply settled_map; eauto.
+        * destruct (ws_colon_at p pos && ws_name_ok n0); [|reflexivity].
+          destruct (flush p pos cur); [|reflexivity].
+          f_equal. apply IH; [lia|]. eapply settled_map; eauto.
+    - unfold pline in E |- *. rewrite (line_app_bad _ _ _ _ E). reflexivity.
+    - destruct (name_dead x) eqn:D; [|destruct Hs].
+      unfold pline in E |- *. pose proof (line_more_split _ _ _ E) as Hx.
+      destruct (line (bare_lf p pos) (bare_cr p pos) (x ++ y)) as [c x1| |] eqn:E'; [|reflexivity|reflexivity].
+      destruct (line_app_more _ _ _ _ _ _ Hx E') as (x' & w & Hx' & ->).
+      destruct (name_dead_fails x x' w (bare_cr p pos) D Hx') as (b & c & -> & Hsp & Hf). rewrite Hsp.
+      destruct (split_first COLON (b :: c)) as [[n0 r]|]; [|reflexivity].
+      destruct Hf as [Hm Hw]. rewrite Hm, Hw, andb_false_r. reflexivity.
+  Qed.
+
+  Lemma head_pre_settled n : forall m x y, n <= m ->
+    settled (head_loop p n x) -> head_pre p m (x ++ y) = head_pre p n x.
+  Proof.
+    induction n as [|n IH]; intros [|m] x y Hle Hs; [destruct Hs|destruct Hs|lia|].
+    cbn [head_loop] in Hs. cbn [head_pre].
+    destruct (pline p PStart x) as [c x1| |] eqn:E.
+    - unfold pline in E |- *. rewrite (line_app_ok _ _ _ _ _ _ E). destruct c as [|b c].
+      + destruct (skip_leading_empty p); [apply IH; auto; lia|reflexivity].
+      + destruct (reqline_exec p (b :: c)); [|reflexivity].
+        f_equal. f_equal. apply fields_pre_settled; [lia|]. eapply settled_map; eauto.
+    - unfold pline in E |- *. rewrite (line_app_bad _ _ _ _ E). reflexivity.
+    - destruct (start_dead x) eqn:D; [|destruct Hs].
+      unfold pline in E |- *. pose proof (line_more_split _ _ _ E) as Hx.
+      destruct (line (bare_lf p PStart) (bare_cr p PStart) (x ++ y)) as [c x1| |] eqn:E'; [|reflexivity|reflexivity].
+      destruct (line_app_more _ _ _ _ _ _ Hx E') as (x' & w & Hx' & ->).
+      pose proof (start_dead_nonempty x x' w (bare_cr p PStart) D Hx') as Hne.
+      destruct (sb (bare_cr p PStart) (x' ++ w)) as [|b c] eqn:Ec; [contradiction|].
+      destruct (reqline_exec p (b :: c)) as [rl|] eqn:R; [|reflexivity].
+      exfalso. rewrite <- Ec in R. exact (start_dead_content p x x' w _ rl D Hx' (reqline_exec_sound p _ _ R)).
+  Qed.
+
+  Lemma early_app n m x y s : n <= m -> early p n x = Some s -> early p m (x ++ y) = Some s.
+  Proof.
+    unfold early. destruct (head_pre p n x) as [[[[mt t] [maj minor]] fs]|] eqn:H; [|discriminate].
+    intros Hle. destruct (head_pre_app _ _ _ y _ _ Hle H) as [z ->].
+    destruct (negb (maj =? 1)); [auto|].
+    rewrite conn_noctl_app. intros E.
+    destruct (negb (target_ok p mt t)); [exact E|]. cbn [orb] in E |- *.
+    destruct (host_bad fs) eqn:Hb; [rewrite (host_bad_app _ _ Hb); exact E|].
+    destruct (conn_noctl fs); [discriminate|]. cbn. rewrite orb_true_r. exact E.
+  Qed.
+
   Lemma exec_fuel_prefix n m x y : n <= m -> settled (exec_fuel p n x) ->
     exec_fuel p m (x ++ y) = extend y (exec_fuel p n x).
   Proof.
     intros Hle Hs. unfold exec_fuel in *.
+    destruct (early p n x) as [s|] eqn:Ee; [rewrite (early_app _ _ _ y _ Hle Ee); reflexivity|].
+    assert (Hh : settled (head_loop p n x)).
+    { unfold exec_core in Hs. destruct (head_loop p n x); try destruct Hs; exact I. }
+    assert (Ee' : early p m (x ++ y) = None).
+    { unfold early in *. rewrite (head_pre_settled _ _ _ _ Hle Hh). exact Ee. }
+    rewrite Ee'. unfold exec_core in *.
     destruct (head_loop p n x) as [[[[mt tt] [maj minor]] fs] x1| | |] eqn:H; try destruct Hs.
     - rewrite (head_loop_prefix _ _ _ y Hle) by (rewrite H; exact I). rewrite H. simpl.
       destruct (negb (maj =? 1)); [reflexivity|].

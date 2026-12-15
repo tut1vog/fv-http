@@ -343,6 +343,13 @@ Section Mono.
     - eapply H_start; [exact (pline_mono _ _ _ _ E)|exact (ReqLine_mono_cr _ _ Hr)|exact (Fields_mono _ _ _ _ _ _ Hf)].
   Qed.
 
+  Lemma ReqStart_mono x rl x' : ReqStart p x rl x' -> ReqStart q x rl x'.
+  Proof.
+    destruct Hle as (_ & _ & _ & H4 & _). induction 1 as [x x1 rl x' Hs E _ IH|x c x1 rl E Hr].
+    - eapply RS_skip; [exact (H4 Hs)| |exact IH]. rewrite <- (qview_nil PStart). exact (pline_mono _ _ _ _ E).
+    - eapply RS_line; [exact (pline_mono _ _ _ _ E)|exact (ReqLine_mono_cr _ _ Hr)].
+  Qed.
+
   Lemma chunk_line_mono x c x1 : crfree c ->
     line false (bare_cr_chunk p) x = LOk c x1 -> line false (bare_cr_chunk q) x = LOk c x1.
   Proof.

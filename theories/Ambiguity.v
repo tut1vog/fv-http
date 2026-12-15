@@ -192,7 +192,7 @@ Theorem wait_tls_not_allowed : ~ Allowed w_tls ONeedMore /\ forall p, spec p w_t
 Proof.
   split.
   - intros (_ & _ & H & _). apply H. apply HD_here; vm_compute; reflexivity.
-  - intros p. unfold spec, exec_fuel. cbn [head_loop length].
+  - intros p. unfold spec, exec_fuel, early, exec_core. cbn [head_pre head_loop length].
     unfold pline. rewrite (line_of_split _ _ w_tls) by (vm_compute; reflexivity).
     replace (start_dead w_tls) with true by (vm_compute; reflexivity). reflexivity.
 Qed.
@@ -207,7 +207,7 @@ Definition w_ver : bytes := bytes_of_nats [71;69;84;32;47;32;72;84;84;80;47;49;4
 Ltac dead_start w :=
   split;
   [ intros (_ & _ & H & _); apply H; apply HD_here; vm_compute; reflexivity
-  | intros p; unfold spec, exec_fuel; cbn [head_loop length];
+  | intros p; unfold spec, exec_fuel, early, exec_core; cbn [head_pre head_loop length];
     unfold pline; rewrite (line_of_split _ _ w) by (vm_compute; reflexivity);
     replace (start_dead w) with true by (vm_compute; reflexivity); reflexivity ].
 
@@ -241,7 +241,7 @@ Theorem wait_chunk_zz_not_allowed :
   ~ Allowed w_chunk_zz ONeedMore /\ spec strict w_chunk_zz = OReject 400.
 Proof.
   split; [|vm_compute; reflexivity].
-  intros (_ & _ & _ & H). apply H. body_dead_head w_chunk_zz.
+  intros (_ & _ & _ & H & _). apply H. body_dead_head w_chunk_zz.
   apply CD_line; vm_compute; reflexivity.
 Qed.
 
@@ -249,7 +249,7 @@ Theorem wait_chunk_nocr_not_allowed :
   ~ Allowed w_chunk_nocr ONeedMore /\ spec strict w_chunk_nocr = OReject 400.
 Proof.
   split; [|vm_compute; reflexivity].
-  intros (_ & _ & _ & H). apply H. body_dead_head w_chunk_nocr.
+  intros (_ & _ & _ & H & _). apply H. body_dead_head w_chunk_nocr.
   eapply CD_data; [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; lia|vm_compute; lia|].
   vm_compute. intros Hc. discriminate Hc.
 Qed.
@@ -276,8 +276,73 @@ Theorem wait_chunk_ext_not_allowed :
   ~ Allowed w_chunk_ext ONeedMore /\ spec strict w_chunk_ext = OReject 400.
 Proof.
   split; [|vm_compute; reflexivity].
-  intros (_ & _ & _ & H). apply H. body_dead_head w_chunk_ext.
+  intros (_ & _ & _ & H & _). apply H. body_dead_head w_chunk_ext.
   apply CD_line; vm_compute; reflexivity.
+Qed.
+
+(** Semantic dead ends before the header section ends.  "GET /
+    HTTP/2.0" with the header section still open: the major version is
+    known, so waiting is not allowed and the parser answers 505 at once;
+    a second complete Host field line (RFC 9112 §3.2) with the header
+    section still open: 400 at once. *)
+Definition w_v2 : bytes :=
+  bytes_of_nats [71;69;84;32;47;32;72;84;84;80;47;50;46;48;13;10; 72;111;115;116;58;32;97;13;10].
+Definition w_dup_host : bytes :=
+  bytes_of_nats [71;69;84;32;47;32;72;84;84;80;47;49;46;49;13;10;
+                 72;111;115;116;58;32;97;13;10; 72;111;115;116;58;32;98;13;10; 88;58;32;49;13;10].
+
+Definition rl_get (maj minor : nat) : reqline := (bytes_of_nats [71;69;84], bytes_of_nats [47], (maj, minor)).
+
+Lemma no_cr_ok (r : bytes) : existsb (fun b => byte_eqb b CR) r = false -> ~ In CR r.
+Proof.
+  intros H Hin. assert (existsb (fun b => byte_eqb b CR) r = true) by (apply existsb_exists; exists CR; split; [exact Hin|apply byte_eqb_eq; reflexivity]).
+  congruence.
+Qed.
+
+Ltac rs_line :=
+  match goal with |- ReqStart ?p ?x _ _ =>
+    let E := fresh "E" in let E0 := fresh "E0" in let c := fresh "c" in let x1 := fresh "x1" in
+    destruct (pline p PStart x) as [c x1| |] eqn:E; [|vm_compute in E; discriminate E..];
+    pose proof E as E0; vm_compute in E0; injection E0 as <- <-;
+    eapply RS_line; [exact E|]; apply reqline_exec_sound; vm_compute; reflexivity
+  end.
+
+Ltac fs_step n r :=
+  match goal with |- FieldsSoFar ?p ?pos ?cur ?x _ =>
+    let E := fresh "E" in let E0 := fresh "E0" in let c := fresh "c" in let x1 := fresh "x1" in
+    destruct (pline p pos x) as [c x1| |] eqn:E; [|vm_compute in E; discriminate E..];
+    pose proof E as E0; vm_compute in E0; injection E0 as <- <-;
+    eapply (FS_field p pos cur x _ n r);
+      [rewrite E; f_equal; vm_compute; reflexivity
+      |apply matchb_spec; vm_compute; reflexivity
+      |apply no_cr_ok; vm_compute; reflexivity
+      |vm_compute; reflexivity|]
+  end.
+
+Theorem wait_v2_not_allowed :
+  ~ Allowed w_v2 ONeedMore /\ spec strict w_v2 = OReject 505 /\ spec lenient_req w_v2 = OReject 505.
+Proof.
+  split; [|split; vm_compute; reflexivity].
+  intros (_ & _ & _ & _ & H). apply H. exists (bytes_of_nats [71;69;84]), (bytes_of_nats [47]), 2, 0.
+  eexists. split; [rs_line|left; discriminate].
+Qed.
+
+Theorem wait_dup_host_not_allowed :
+  ~ Allowed w_dup_host ONeedMore /\ spec strict w_dup_host = OReject 400 /\ spec lenient_req w_dup_host = OReject 400.
+Proof.
+  split; [|split; vm_compute; reflexivity].
+  intros (_ & _ & _ & _ & H). apply H. exists (bytes_of_nats [71;69;84]), (bytes_of_nats [47]), 1, 1.
+  eexists. split; [rs_line|]. right. right.
+  assert (F : FieldsSoFar strict PFields None
+            (bytes_of_nats [72;111;115;116;58;32;97;13;10; 72;111;115;116;58;32;98;13;10; 88;58;32;49;13;10])
+            [(bytes_of_nats [72;111;115;116], bytes_of_nats [97]); (bytes_of_nats [72;111;115;116], bytes_of_nats [98])]).
+  { change [(bytes_of_nats [72;111;115;116], bytes_of_nats [97]); (bytes_of_nats [72;111;115;116], bytes_of_nats [98])]
+      with ([] ++ [(bytes_of_nats [72;111;115;116], bytes_of_nats [97])] ++ [(bytes_of_nats [72;111;115;116], bytes_of_nats [98])] ++ []).
+    fs_step (bytes_of_nats [72;111;115;116]) (bytes_of_nats [32;97]).
+    fs_step (bytes_of_nats [72;111;115;116]) (bytes_of_nats [32;98]).
+    fs_step (bytes_of_nats [88]) (bytes_of_nats [32;49]).
+    apply FS_stop. }
+  eexists. split; [exact F|left; vm_compute; reflexivity].
 Qed.
 
 (** ** Rejections the RFC permits on strictly well-formed requests *)

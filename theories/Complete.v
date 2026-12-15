@@ -144,6 +144,30 @@ Proof.
   rewrite (IH _ V2). reflexivity.
 Qed.
 
+(** ** Checks before the header section ends *)
+
+Lemma fvals_app nm a b : field_values nm (a ++ b) = field_values nm a ++ field_values nm b.
+Proof. unfold field_values. rewrite filter_app, map_app. reflexivity. Qed.
+
+Lemma host_bad_app fs z : host_bad fs = true -> host_bad (fs ++ z) = true.
+Proof.
+  unfold host_bad. rewrite fvals_app, length_app, forallb_app. intros H.
+  apply orb_true_iff in H as [H|H].
+  - apply Nat.ltb_lt in H. apply orb_true_iff. left. apply Nat.ltb_lt. lia.
+  - apply negb_true_iff in H. rewrite H. apply orb_true_r.
+Qed.
+
+Lemma host_bad_not_ok minor fs : host_bad fs = true -> host_ok minor fs = false.
+Proof.
+  unfold host_bad, host_ok. intros H. apply orb_true_iff in H as [H|H].
+  - apply Nat.ltb_lt in H. replace (length (field_values s_host fs) <=? 1) with false
+      by (symmetry; apply Nat.leb_gt; lia). reflexivity.
+  - apply negb_true_iff in H. rewrite H. apply andb_false_r.
+Qed.
+
+Lemma conn_noctl_app a b : conn_noctl (a ++ b) = conn_noctl a && conn_noctl b.
+Proof. unfold conn_noctl. rewrite fvals_app, forallb_app. reflexivity. Qed.
+
 Section Complete.
   Variable p : Profile.
 
@@ -502,12 +526,55 @@ Section Complete.
     - rewrite (proj1 Nte Hte), (proj1 Ncl Hcl). reflexivity.
   Qed.
 
+  Lemma fields_pre_ok pos n : forall cur first x fs x',
+    fields_loop p pos n cur first x = Ok fs x' -> exists z, fs = fields_pre p pos n cur first x ++ z.
+  Proof.
+    induction n as [|n IH]; intros cur first x fs x' H; cbn [fields_loop fields_pre] in H |- *; [discriminate|].
+    destruct (pline p pos x) as [[|b c] x1| |]; [|
+      |discriminate|destruct (name_dead x); discriminate].
+    { destruct (flush p pos cur) as [o|]; [|discriminate]. injection H as <- _. exists o. reflexivity. }
+    repeat match goal with
+      | H : (if ?b then _ else _) = Ok _ _ |- _ => destruct b
+      | H : (match ?t with _ => _ end) = Ok _ _ |- _ => destruct t
+      | H : Err _ = Ok _ _ |- _ => discriminate H
+      end;
+    try (apply res_map_ok in H as [fs1 [H ->]];
+         destruct (IH _ _ _ _ _ H) as [z ->]; exists z; rewrite app_assoc; reflexivity);
+    exact (IH _ _ _ _ _ H).
+  Qed.
+
+  Lemma head_pre_ok n : forall x rl fs x1, head_loop p n x = Ok (rl, fs) x1 ->
+    exists fs0 z, head_pre p n x = Some (rl, fs0) /\ fs = fs0 ++ z.
+  Proof.
+    induction n as [|n IH]; intros x rl fs x1 H; cbn [head_loop head_pre] in H |- *; [discriminate|].
+    destruct (pline p PStart x) as [[|b c] x2| |]; [| |discriminate|destruct (start_dead x); discriminate].
+    - destruct (skip_leading_empty p); [exact (IH _ _ _ _ H)|discriminate].
+    - destruct (reqline_exec p (b :: c)) as [rl'|]; [|discriminate].
+      apply res_map_ok in H as [fs' [H Heq]]. injection Heq as <- <-.
+      destruct (fields_pre_ok _ _ _ _ _ _ _ H) as [z ->]. eauto.
+  Qed.
+
+  Lemma early_core_ok n x r x' : exec_core p n x = Ok r x' -> early p n x = None.
+  Proof.
+    unfold exec_core, early.
+    destruct (head_loop p n x) as [[[[m t] [maj minor]] fs] x1| | |] eqn:Hh; try discriminate.
+    destruct (head_pre_ok _ _ _ _ _ Hh) as (fs0 & z & -> & ->).
+    destruct (negb (maj =? 1)); [discriminate|]. destruct (negb (target_ok p m t)); [discriminate|].
+    destruct (negb (host_ok minor (fs0 ++ z))) eqn:Ho; [discriminate|].
+    destruct (negb (conn_noctl (fs0 ++ z))) eqn:Co; [discriminate|]. intros _.
+    apply negb_false_iff in Ho, Co. rewrite conn_noctl_app in Co. apply andb_true_iff in Co as [Co _].
+    destruct (host_bad fs0) eqn:Hb; [rewrite (host_bad_not_ok minor _ (host_bad_app _ z Hb)) in Ho; discriminate|].
+    rewrite Co. reflexivity.
+  Qed.
+
   Theorem exec_fuel_complete x r x' close :
     Req p x r x' close -> forall n, length x < n ->
     exists r' close', exec_fuel p n x = Ok (r', close') x' /\ req_sim r r'.
   Proof.
-    intros H n Hlt. inversion H as [x0 m t maj minor fs x1 body tr x0' forced c Hh Hmaj Htg Hho Hco Hb Hc]; subst.
-    unfold exec_fuel. destruct (head_loop_complete _ _ _ _ Hh n Hlt) as (fs' & Eh & Hs). rewrite Eh. simpl.
+    intros H n Hlt. cut (exists r' close', exec_core p n x = Ok (r', close') x' /\ req_sim r r').
+    { intros (r' & c' & E & Hs). exists r', c'. unfold exec_fuel. rewrite (early_core_ok _ _ _ _ E). auto. }
+    inversion H as [x0 m t maj minor fs x1 body tr x0' forced c Hh Hmaj Htg Hho Hco Hb Hc]; subst.
+    unfold exec_core. destruct (head_loop_complete _ _ _ _ Hh n Hlt) as (fs' & Eh & Hs). rewrite Eh. simpl.
     rewrite Htg. simpl.
     assert (Hho' : host_ok minor fs' = true).
     { unfold host_ok in *. pose proof (field_values_sim s_host _ _ Hs) as V.

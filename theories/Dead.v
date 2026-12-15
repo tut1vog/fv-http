@@ -498,7 +498,7 @@ Section Exec.
   (** With the fuel [spec] gives it, the parser never runs out. *)
   Lemma exec_fuel_no_oof x : exec_fuel p (S (length x)) x <> OutOfFuel.
   Proof.
-    intros H. unfold exec_fuel in H.
+    intros H. unfold exec_fuel in H. destruct (early p (S (length x)) x); [discriminate|]. unfold exec_core in H.
     destruct (head_loop p (S (length x)) x) as [[[[m t] [maj minor]] fs] x1| | |] eqn:Eh; try discriminate.
     - pose proof (Head_length _ _ _ _ _ (head_loop_sound p _ _ _ _ _ Eh)) as Hl.
       repeat match goal with H : (if ?b then _ else _) = OutOfFuel |- _ => destruct b; [discriminate|] end.
@@ -534,6 +534,7 @@ Section Exec.
   Lemma exec_body_dead x : BodyDead x -> exec_fuel p (S (length x)) x = More -> False.
   Proof.
     intros (m & t & minor & fs & x1 & Hh & Hc & Hte & Hd) H. unfold exec_fuel in H.
+    destruct (early p (S (length x)) x); [discriminate|]. unfold exec_core in H.
     destruct (head_loop p (S (length x)) x) as [[[[m' t'] [maj minor']] fs'] x1'| | |] eqn:Eh;
       try discriminate.
     - destruct (head_lenient_same _ _ _ _ _ _ _ (head_loop_sound p _ _ _ _ _ Eh) Hh) as (Erl & -> & Ete).
@@ -553,7 +554,7 @@ Section Exec.
     exec_fuel p (S (length x)) x = More -> ~ HeadDead x /\ ~ BodyDead x.
   Proof.
     intros H. split; [|intros Hb; exact (exec_body_dead _ Hb H)].
-    intros HD. unfold exec_fuel in H.
+    intros HD. unfold exec_fuel in H. destruct (early p (S (length x)) x); [discriminate|]. unfold exec_core in H.
     destruct (head_loop p (S (length x)) x) as [[rl fs] x1| | |] eqn:Eh; try discriminate.
     - exact (head_dead_not_ended _ HD (Head_ended _ _ _ _ _ (head_loop_sound p _ _ _ _ _ Eh))).
     - exact (head_dead_not_more p _ HD _ Eh).

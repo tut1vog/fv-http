@@ -20,7 +20,7 @@
 | V3 | 已修 | #49 | 新决策点 `chunked_params`：strict 回 400，lenient 接受 |
 | V4 | 已修 | #51 | 新决策点 `ws_colon`：rlenient 接受 `Content-Length : 2` 并读出 2 字节 |
 | V5 | 已修 | #52 | `Allowed` 允许以 400 拒绝空 host（`empty_host_reject_allowed`，见证 `Host: :80`），非 GET/HEAD 允许 501，任何输入允许 413/414/431；Lean 对照里的 124 条 `Host: :80` 分歧因此落在 RFC 范围内 |
-| V6 | 部分修复 | #100 | `Allowed` 的等待分支在头部收齐后要求头部被最宽的请求 profile 接受（`HeadEnded`、`HeadValid`），`Wait.exec_wait_head` 证可执行层满足，`spec_sound` 照旧；两个请求方向的见证由 `Ambiguity.wait_cl_zz_not_allowed`、`wait_host_ws_not_allowed` 证为不允许等待。之后行内死前缀（按文法判定，`Viable.viable`）与 chunk 内容也收紧了（`HeadDead`、`BodyDead`，`Dead.exec_wait_not_dead`）。响应方向的 `RAllowed` 同样收紧（`Response.resp_wait_live`；报告里的 `Content-Length: zz` 见证由 `RWait.rwait_cl_zz_not_allowed` 证为不允许等待）。未收紧：头部收齐前的语义检查（见 `docs/traceability.md` 第 7 条） |
+| V6 | 部分修复 | #100 | `Allowed` 的等待分支在头部收齐后要求头部被最宽的请求 profile 接受（`HeadEnded`、`HeadValid`），`Wait.exec_wait_head` 证可执行层满足，`spec_sound` 照旧；两个请求方向的见证由 `Ambiguity.wait_cl_zz_not_allowed`、`wait_host_ws_not_allowed` 证为不允许等待。之后行内死前缀（按文法判定，`Viable.viable`）与 chunk 内容也收紧了（`HeadDead`、`BodyDead`，`Dead.exec_wait_not_dead`）。响应方向的 `RAllowed` 同样收紧（`Response.resp_wait_live`；报告里的 `Content-Length: zz` 见证由 `RWait.rwait_cl_zz_not_allowed` 证为不允许等待）。头部收齐前的语义检查（主版本、target、重复或无效 Host、Connection 的 CTL）也已收紧（`HeadEarlyBad`、`Early.exec_wait_not_early`）；剩下的近似见 `docs/traceability.md` 第 7 条 |
 | V7 | 已修 | #52 | `RAllowed` 增加接收者角色，下限 `rfloor`：UA 必须展开 obs-fold，代理必须去掉冒号前空白（`RRole.v`） |
 | V8 | 已修 | #50 | 101 只在请求提供 Upgrade 时进隧道，否则当作可忽略的 1xx（`spec_exchange` 的 `up` 参数）。单独的 `spec_resp` 不知道请求是否带 Upgrade，仍把 101 当隧道 |
 | V9 | 已修 | #50 | `rstream` 在响应之间丢弃 CRLF（`drop_crlf`） |

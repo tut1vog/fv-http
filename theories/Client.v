@@ -163,7 +163,7 @@ Lemma spec_close p x r rest c :
 Proof.
   unfold spec. destruct (exec_fuel p (S (length x)) x) as [[r0 c0] x0| | |] eqn:E;
     intros H; try discriminate H; injection H as <- <- <-.
-  unfold exec_fuel in E.
+  unfold exec_fuel in E. destruct (early p (S (length x)) x); [discriminate|]. unfold exec_core in E.
   destruct (head_loop p (S (length x)) x) as [[[[m t] [maj minor]] fs] x1| | |]; try discriminate.
   destruct (negb (maj =? 1)); [discriminate|].
   destruct (negb (target_ok p m t)); [discriminate|].
