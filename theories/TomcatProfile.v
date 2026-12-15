@@ -72,7 +72,7 @@ Definition tomcat_profile : Profile :=
     [trailer_skip].  The size limit is 8 hex digits whose value fits in a
     Java int (CI:425,440); [size_limit] can only bound the value, not the
     number of digits, see the schema gaps in [docs/tomcat-profile.md]. *)
-Definition tomcat_cdev : ChunkDev := mkChunkDev false false (Some 2147483647).
+Definition tomcat_cdev : ChunkDev := mkChunkDev false false (Some 2147483647) false false.
 
 (** Field lines: names must be tokens (a bad name is a 400, never ignored),
     values end at CRLF or LF only, and OWS (SP and HTAB) is trimmed. *)

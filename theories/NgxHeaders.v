@@ -104,7 +104,7 @@ Fixpoint hrun (fuel : nat) (st : hst) (x : bytes) : hres :=
 
 Definition ngx_headers (x : bytes) : hres := hrun (S (length x)) HStart x.
 
-Definition nginx_hdev : HeaderDev := mkHeaderDev true true true.
+Definition nginx_hdev : HeaderDev := mkHeaderDev true true true false false false.
 
 (** ** Step lemmas, by computation over all bytes *)
 
@@ -493,7 +493,8 @@ Lemma ngx_headers_complete p x fs x' :
   bare_lf p PFields = true -> ctl_ok p PFields = true -> nul_sp p PFields = false ->
   XFields nginx_hdev p PFields x fs x' -> forall f, length x < f -> hrun f HStart x = HDone fs x'.
 Proof.
-  intros Hb Hct Hnu. induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ IH]; intros f Hf.
+  intros Hb Hct Hnu. induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ IH | x x1 x2 n r r' fs x' Hx _ _ _ _ _ _]; intros f Hf;
+    [| |discriminate Hx].
   - apply pline_nil in E. rewrite Hb in E. apply next_line_true_empty in E as [->| ->];
       destruct f as [|[|f]]; simpl in Hf; try lia; reflexivity.
   - unfold xline in E. rewrite Hb in E. cbn [cr_run nginx_hdev] in E.
@@ -894,7 +895,7 @@ Lemma rfc_to_nginx_fields p p' x fs x' :
   exists fsn, XFields nginx_hdev p' PFields x fsn x' /\
     map (fun f => (fst f, trim (snd f))) fsn = nview fs.
 Proof.
-  intros Hcr Hnu Hb' Hct' Hnu'. induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ [fsn [HX Hm]]].
+  intros Hcr Hnu Hb' Hct' Hnu'. induction 1 as [x x' E | x x1 n r fs x' E Hn Hv _ [fsn [HX Hm]] | ? ? ? ? ? ? ? ? Hxd _ _ _ _ _ _]; try discriminate Hxd.
   - exists []. split; [|reflexivity]. apply XF_end. apply pline_nil. rewrite Hb'.
     apply pline_nil in E. apply next_line_any_inv in E as [[-> | ->] _]; reflexivity.
   - unfold value_ok, frule, fvalue in Hv. rewrite Hnu in Hv. unfold name_ok in Hn. simpl in Hn.
