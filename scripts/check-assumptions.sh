@@ -910,3 +910,39 @@ if [ "$n" -ne 4 ]; then
   exit 1
 fi
 echo "ok: 4 nginx bridge theorems closed under the global context"
+
+# Forwarding and connection-level theorems (docs/modeling-gaps.md, items
+# 1-8).  Kept in their own block so that other files' counts above do not
+# move when these grow.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckFwd.v" <<'V'
+From FvHttp Require ReqFwd Pair Kettle ReqFwdDev.
+Print Assumptions ReqFwd.qser_roundtrip.
+Print Assumptions ReqFwd.be_stream_prefix.
+Print Assumptions Pair.pair_ngx_hap.
+Print Assumptions Pair.pair_hap_ngx.
+Print Assumptions Kettle.cl0_needs_a_deviation.
+Print Assumptions Kettle.zero_cl_stream_takes_two.
+Print Assumptions ReqFwdDev.qser_roundtrip_ctl.
+Print Assumptions ReqFwdDev.hap_dev_write.
+Print Assumptions ReqFwdDev.ngx_dev_write.
+Print Assumptions ReqFwdDev.faithful_ctl_spec.
+Print Assumptions ReqFwdDev.pair_dev_ngx_hap.
+Print Assumptions ReqFwdDev.pair_dev_hap_ngx.
+Print Assumptions ReqFwdDev.pair_dev_ngx_ngx.
+Print Assumptions ReqFwdDev.pair_dev_hap_hap.
+Print Assumptions ReqFwdDev.pair_dev_ngx_rfc.
+Print Assumptions ReqFwdDev.ngx_ctl_value_covered.
+Print Assumptions ReqFwdDev.hap_target_byte_covered.
+Print Assumptions ReqFwdDev.ngx_target_byte_covered.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckFwd.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/CheckFwd.v/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free forwarding theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n forwarding/connection theorems closed under the global context"
