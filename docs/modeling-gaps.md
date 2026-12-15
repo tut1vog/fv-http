@@ -23,7 +23,7 @@
 | 7 | 隧道：CONNECT、Upgrade/101 之后的字节流 | P1 | `pair_*` 前提 3；Node D16/D18；Pingora S3/S4；WebSocket 类走私 |
 | 8 | 「读」的粒度：TCP 分段、跨缓冲区续读 | P1 | Node D16、curl N1/G9、nginx 桥接的续读 |
 | 9 | 代理改写的语义面：URI 规范化、Host 改写、路由；Envoy/Pingora 没有转发模型 | P1 | V-H/H-V、Host 路由分歧；配对定理只覆盖 nginx/HAProxy |
-| 10 | 有 profile 但没有定理（或定理不全）的实现与方向 | P1 | Envoy、Tomcat、HAProxy trusted、Pingora 响应、curl 整个响应、Node 客户端 |
+| 10 | 有 profile 但没有定理（或定理不全）的实现与方向 | P1 | Envoy、Tomcat（没有代码级工具链，未补）；~~HAProxy trusted、Pingora 响应、curl 整个响应、Node 客户端~~ 已补，见正文 |
 | 11 | HTTP/2、HTTP/3 的实现覆盖只有 nginx 接收方的一部分，且没有实测 | P1 | `NgxH2`、`NgxH3`；H2 降级的实现侧 |
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
 | 13 | 缓存：~~实现侧只有存储判定~~、~~缓存键与源站读法的一致~~、~~Vary~~（已补，见正文）；缓存与 desync 的组合；实测 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
@@ -167,10 +167,10 @@
 | --- | --- | --- | --- |
 | Envoy 1.40.2（请求接收 + 响应转发） | `EnvoyProfile.v` 只有定义，0 条定理；七条偏差读源码 + 实测 | BalsaFrame 的函数模型与精化；响应转发「不拆分」只是实测 + 引 RFC 层定理；连接管理没有模型 | `docs/envoy-profile.md`「下一步」 |
 | Tomcat 11.0.30 | `TomcatProfile.v` 只有定义，0 条定理 | `parseRequestLine`、`parseHeader`、`parseChunkHeader` 的函数模型与精化；Java 代码没有到 Rocq 的通道 | `docs/tomcat-profile.md`「下一步」 |
-| curl 8.24.0（读响应） | 有函数模型 `curl_resp`、偏差定理、`curl_sl_agree`、`curl_chunked_agree`；`CurlProfile.v` 本身 0 条定理 | 整个响应的 `curl_resp_agree`（字段节、CL/TE 的值、1xx 循环未覆盖） | `docs/curl-profile.md`「下一步」 |
+| curl 8.24.0（读响应） | 有函数模型 `curl_resp`、偏差定理、`curl_sl_agree`、`curl_chunked_agree`；`CurlProfile.v` 本身 0 条定理 | 已补（`theories/CurlRespFull.v`）：`curl_resp_agree` 与含 1xx 的 `curl_exchange_agree` | `docs/curl-profile.md`「下一步」 |
 | curl（发请求） | 只用 `spec strict` 检查 | HTTP/1.0 与 chunked 上传的发送器（见第 5 条） | `docs/curl-profile.md` G8 |
-| Pingora 0.9.1（读上游响应） | `PingoraResp.v` 有六条偏差见证 | 一致定理；模型不含响应专用的「名字后允许空白」「允许 obs-fold」两个 httparse 开关；限制没有逐条列出 | `docs/pingora-profile.md`「已知局限」 |
-| HAProxy 3.5.0 trusted 加固集合 | `HapReqLine.hap_profile_trusted` 是一个 `Profile`，读源码 + `diff/hap_hardening.py` 核对 | 没有函数模型的精化证明；配对定理只针对 untrusted（`hap_req`）。默认 `auto` 对私网来源选 trusted | `docs/profile-design.md` HAProxy 节 |
+| Pingora 0.9.1（读上游响应） | `PingoraResp.v` 有六条偏差见证 | 一致定理已补（`theories/PingoraRespAgree.v` 的 `pg_resp_agree`，前提排除 S1–S4）；模型仍不含响应专用的「名字后允许空白」「允许 obs-fold」两个 httparse 开关 | `docs/pingora-profile.md`「已知局限」 |
+| HAProxy 3.5.0 trusted 加固集合 | `HapReqLine.hap_profile_trusted` 是一个 `Profile`，读源码 + `diff/hap_hardening.py` 核对 | 字段节已补（`theories/HapTrusted.v`）：函数模型 `hap_headers_t`、保守性定理 `hap_trusted_conservative`/`hap_trusted_fields` 与各项放宽的见证。仍缺：trusted 机对一个自身关系的精化（它的 obs-fold 读法保留续行开头的 HTAB，`Deviation.v` 表达不了，见 `trusted_fold_htab`）；请求层（CL 与 TE 并存、小写方法）的 trusted 模型；配对定理只针对 untrusted（`hap_req`） | `docs/profile-design.md` HAProxy 节 |
 | Node.js 26.15.0（客户端方向） | 已补上（`theories/LlhttpResp.v`）：响应模型、`node_rprofile`、`node_resp_agree` 与含 1xx 的 `node_exchange_agree`，前提的必要性各有见证并已实测 | 无 | `docs/node-profile.md`「客户端方向」 |
 | Node.js 配置 | 模型只覆盖默认配置 | `insecureHTTPParser`、`httpValidation: 'relaxed'` 的 lenient 分支没有模型 | `docs/node-profile.md`「配置」；`theories/Llhttp.v:17` |
 

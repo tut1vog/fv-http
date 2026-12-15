@@ -35,6 +35,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `bridge/theories/Bridge*.v` | nginx 的函数模型与 fv-nginx 的 VST 模型等价：请求行（含交给 `ngx_http_validate_host` 的主机）、chunked、头部行、`validate_host`，所以 fv-http 的 nginx 定理说的就是 C 代码；见 `docs/nginx-bridge.md` |
 | `theories/HapReqLine.v` | HAProxy 3.5.0 `h1_headers_to_hdr_list` 请求行部分的函数模型 `hap_reqline`、与 `HapRL` 的精化、与 RFC `ReqLine`/`Head` 的对齐，以及 HAProxy 的 RFC profile `hap_profile` |
 | `theories/HapHeaders.v` | HAProxy 3.5.0 字段节状态机与逐字段索引（Transfer-Encoding、Content-Length、Connection、Upgrade、Host、带 `_` 的名字）的函数模型；`hap_headers_refines`：模型恰好是 `Fields hap_profile` 再经 `index_all` |
+| `theories/HapTrusted.v` | HAProxy 3.5.0 trusted 加固集合下的字段节函数模型 `hap_headers_t`（obs-fold 改写成空格、保留 CTL 与带 `_` 的名字、CL 前导零裁掉、相同的重复 CL 合并）；`hap_trusted_conservative`、`hap_trusted_fields`：untrusted 接受的字段节 trusted 以同样的标志与停止位置接受；各项放宽各有见证，`trusted_fold_htab` 说明 HTAB 开头的折行不是 RFC 的 obs-fold 读法 |
 | `theories/HapChunked.v` | HAProxy 3.5.0 chunked 解析（chunk-size 上限 2^52、严格的 chunk-ext、trailer 过滤）的函数模型；chunk-ext 自动机与 RFC 文法等价，`hap_chunked_refines`，与任意 profile 的分帧一致 |
 | `theories/HapReq.v` | HAProxy 3.5.0 整条请求的组合（URI/Host 检查、CL/TE 决策、版本、CONNECT 无内容、mux_h1 的 422/413/websocket 检查）；`hap_req_agree` 分帧一致，五条偏差的见证；所有见证都在编译出的 haproxy 3.5.0 上复现过 |
 | `theories/HapConn.v` | HAProxy 的客户端连接保持：`hap_keep_rfc`、`hap_req_close`，两行 Connection 的见证 |
