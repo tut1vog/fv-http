@@ -63,6 +63,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/Pair.v` | nginx `ngx_http_proxy_create_request` 与 HAProxy `h1_make_reqline`/`h1_make_headers`/`h1_make_eoh` 的请求方向转发模型，各自证明写出的字节就是一个 `qser`；四条配对定理（两种顺序、同实现自组合、任意 RFC 后端），以及两条边条件失效的见证；缺口清单见 `docs/pair-nginx-haproxy.md` |
 | `theories/ReqFwdDev.v` | 带偏差的请求发送器：字段值可带 CTL、target 可为任意不含分隔符的 `/…`；nginx 与 HAProxy 作为后端仍原样读回（`ngx_dev_write`、`hap_dev_write`，target 当作不透明的词），配对定理推广为 `pair_dev_*`，`Pair` 里两条「未覆盖」见证改为有定理 |
 | `theories/BodyDev.v` | 内容分帧的偏差词汇 `BodyDev`（CL.0：按方法、路径或无条件不读 Content-Length 内容）与带偏差的 `XReq`；CL.0 后端下配对定理成立的条件（`pair_ngx_xspec`）及其必要性（`cl0_backend_smuggles`：nginx 在前时后端读出未转发的 `GET /evil`），0.CL 两跳分歧 `zero_cl_hops_disagree` |
+| `theories/ConnState.v` | 连接状态：按位置取 profile/后端的 `cstream`、`be_cstream`（任意 profile 排程不分歧 `cstream_comparable`；按位置变化的 CL.0 偏差 `position_decides_cl0`）；停顿与超时 `tstream`（RFC 接收方只读前缀 `tstream_rfc_prefix`，超时后复用连接的偏差 `pause_desync`）；first-request routing `route_first_ok`、`first_request_routing` |
+| `theories/Expect.v` | HTTP/1.1 早响应与 Expect：后端早答后关闭（`pair_ngx_eclose`）或读完内容都不分歧，早答后接着读是 CL.0（`early_skip_smuggles`）；前端停发内容后关闭连接则安全（`abort_then_close`），复用连接则把下一条请求读成内容（`abort_then_reuse_desyncs`） |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
