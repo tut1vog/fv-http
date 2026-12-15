@@ -68,6 +68,8 @@ Theorem pair_hap_ngx lim fuel ws :
 
 **(4) 内容分帧的偏差词汇 `BodyDev`（CL.0 / 0.CL）。** 本次定理假设后端按它自己的模型读内容，而两个模型都会把 Content-Length 读满。`Kettle.cl0_needs_a_deviation` 已经证了：在 CL.0 载荷上任何 RFC profile 的读法唯一，所以「后端不读内容」只能是偏差，而偏差词汇（`Deviation.v`）只覆盖 chunk 行和字段节。**没有这块，配对定理说不了 CL.0 这一族**——不是说它被证明不可能，而是说模型里构造不出来，因为那个读法无处挂载。优先级最高。
 
+**已补上**（`theories/BodyDev.v`）。后端偏差 `BodyDev` 是「方法、target → 不读 Content-Length 内容」的谓词；带偏差的后端 `be_xspec` 在偏差不生效或请求没有内容时仍然忠实（`faithful_xspec`），配对定理为 `pair_ngx_xspec`。这个条件是必要的：`cl0_backend_smuggles` 证明 nginx 在前、`cl0_all` 后端在后时，Kettle 的 CL.0 载荷让后端读出 `POST /x`（空内容）和 `GET /evil` 两条请求，而 nginx 只转发了一条（`cl0_backend_not_prefix`：不是任何前缀）。
+
 **(5) 连接状态维度。** `be_stream` 对一条连接上的每个请求用同一个后端函数，`Stream.stream` 对整条连接用同一个 `Profile`。first-request validation/routing、double desync、pause-based desync 都要求读法随连接上的位置变化。要把 profile 变成「已处理请求数 → profile」，`Downgrade.RouteAgree` 也要靠它才能证。
 
 **(6) Expect / 100-continue 与早响应。** 请求方向与响应方向的交错没有建模。2025 年那批攻击的核心是「前端把非 100 的最终响应读成不用再读内容了」，这需要把 `EarlyResponse.v`（HTTP/2 侧已有样板）搬到 HTTP/1.1 的连接模型上。
@@ -85,7 +87,7 @@ Theorem pair_hap_ngx lim fuel ws :
 ## 四、下一步的顺序
 
 1. ~~**带偏差的发送器**（前提 2）~~。已完成：`theories/ReqFwdDev.v`。
-2. **`BodyDev`**（前提 4）。CL.0/0.CL 这一族只差这一步。
+2. ~~**`BodyDev`**（前提 4）~~。已完成：`theories/BodyDev.v`。
 3. **连接级 profile**（前提 5）。first-request routing、double desync、pause-based desync，外加 Host 路由分歧。
 4. **Expect 与早响应搬到 H1**（前提 6）。
 
