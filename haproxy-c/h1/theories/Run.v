@@ -123,6 +123,8 @@ Proof.
   rewrite Int.unsigned_repr_eq. f_equal. change Int.modulus with (256 * 16777216).
   rewrite Z.rem_mul_r by lia. rewrite Z.mul_comm, Z_mod_plus_full. apply Z.mod_mod; lia.
 Qed.
+Lemma int_eq_bool_zero_rev (c : bool) : Int.eq (if c then Int.zero else Int.one) Int.zero = c.
+Proof. destruct c; reflexivity. Qed.
 Lemma zsub_add_add a b c : a + b - (a + c) = b - c. Proof. lia. Qed.
 Lemma int_eq_one_zero : Int.eq Int.one Int.zero = false. Proof. reflexivity. Qed.
 Lemma int_eq_zero_zero : Int.eq Int.zero Int.zero = true. Proof. reflexivity. Qed.
@@ -283,7 +285,7 @@ Ltac vnorm :=
     | rewrite int_zero_ext8_repr by zrng | rewrite int_zero_ext8_mod
     | rewrite ptrofs_add_assoc_repr
     | rewrite zadd_0_r'
-    | rewrite zsub_add_add | rewrite Z.sub_diag | rewrite int_eq_one_zero | rewrite int_eq_zero_zero | rewrite negb_true' | rewrite negb_false' | rewrite eq_block_refl | rewrite zle_1_maxs | rewrite zlt_0_1_maxs | rewrite ptrofs_divs_1 | rewrite vptrofs_repr | rewrite int_repr_long_unsigned
+    | rewrite zsub_add_add | rewrite int_eq_bool_zero_rev | rewrite Z.sub_diag | rewrite int_eq_one_zero | rewrite int_eq_zero_zero | rewrite negb_true' | rewrite negb_false' | rewrite eq_block_refl | rewrite zle_1_maxs | rewrite zlt_0_1_maxs | rewrite ptrofs_divs_1 | rewrite vptrofs_repr | rewrite int_repr_long_unsigned
     | rewrite int_signed_repr_c by zrng | rewrite int_unsigned_repr_c by zrng
     | rewrite long_unsigned_repr_c by zrng ]); simpl_lits.
 

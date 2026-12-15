@@ -10,3 +10,6 @@ theories/RqA.v
 theories/RqB.v
 theories/RqC.v
 theories/RqRun.v
+theories/MachH.v
+theories/HdBase.v
+theories/HdA.v
