@@ -51,6 +51,8 @@
 
 **出处。** `docs/pair-nginx-haproxy.md` 前提 (4)；`docs/kettle-mapping.md` 第 5、6 类与扩展顺序第 1 条；`docs/tomcat-profile.md` G5；`theories/Stream.v` 的 `stop`。
 
+> **状态：已补上 CL.0/0.CL**（`theories/BodyDev.v`）。偏差是请求头上的谓词 `bd_skip`（方法、target → 不读 Content-Length 宣告的内容），覆盖无条件（`cl0_all`）、按方法（`cl0_methods`）、按路径（`cl0_paths`，即错误页、重定向、静态文件）三种形状；只在 Content-Length 分帧上生效。`XReq` 是带偏差的 `Req`，`xreq_rfc` 证明无偏差时二者相同。「回应但不关闭」用剩余输入表达：偏差生效时请求以空内容被接受，连接从头部结束处接着读（`cl0_xreq_leaves_prefix`），不需要给 `Stream.stop` 加新结局。配对：`faithful_xspec`、`pair_ngx_xspec`（偏差不生效或没有内容时配对定理成立），`cl0_backend_smuggles` 与 `cl0_backend_not_prefix` 证明这个条件不能去掉（nginx 在前、CL.0 后端在后，Kettle 载荷让后端读到 nginx 从未转发的 `GET /evil`），`zero_cl_hops_disagree` 是 0.CL 形状。H2.0（前端降级时忽略 CL）属于第 6 条降级。Tomcat G5 的「先回 200、体错误之后才关闭」仍未建模，它要第 4 条的响应方向。
+
 ### 2. 连接级 profile
 
 **缺什么。** `Stream.stream p x` 对整条连接用同一个 `Profile`；`ReqFwd.be_stream` 对一条后端连接上的每个请求用同一个后端函数。没有「已处理请求数（或上一个请求的结果）→ profile」这个维度。
