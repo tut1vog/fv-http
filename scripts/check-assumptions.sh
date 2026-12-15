@@ -1204,6 +1204,37 @@ Print Assumptions HapTrusted.trusted_uscore.
 Print Assumptions HapTrusted.trusted_cl_zero.
 Print Assumptions HapTrusted.trusted_cl_dup.
 Print Assumptions HapTrusted.trusted_cl_conflict.
+From FvHttp Require NgxNgx.
+Print Assumptions NgxNgx.rrun_ext.
+Print Assumptions NgxNgx.ngx_reqline_ext.
+Print Assumptions NgxNgx.hrun_ext.
+Print Assumptions NgxNgx.ngx_headers_ext.
+Print Assumptions NgxNgx.ngx_run_ext.
+Print Assumptions NgxNgx.ngx_chunked_ext.
+Print Assumptions NgxNgx.ngx_req_ext.
+Print Assumptions NgxNgx.ngx_req_cut.
+Print Assumptions NgxNgx.tail_noacc.
+Print Assumptions NgxNgx.conn_nosw.
+Print Assumptions NgxNgx.reqs_nosw.
+Print Assumptions NgxNgx.conn_tunnel.
+Print Assumptions NgxNgx.reqs_tunnel.
+Print Assumptions NgxNgx.ngx_rd_prefix.
+Print Assumptions NgxNgx.ngx_front_x_ok.
+Print Assumptions NgxNgx.faithful_x.
+Print Assumptions NgxNgx.ngx_front_dev_x.
+Print Assumptions NgxNgx.ngx_front_x_wider.
+Print Assumptions NgxNgx.ngx_front_set_x.
+Print Assumptions NgxNgx.cfg_default.
+Print Assumptions NgxNgx.cfg_keepalive.
+Print Assumptions NgxNgx.cfg_ws.
+Print Assumptions NgxNgx.pair_ngx_ngx_x.
+Print Assumptions NgxNgx.pair_ngx_ngx_reads.
+Print Assumptions NgxNgx.pair_ngx_ws_ngx.
+Print Assumptions NgxNgx.ngx_ngx_set_cl_smuggles.
+Print Assumptions NgxNgx.ngx_ngx_set_te_refused.
+Print Assumptions NgxNgx.ngx_ngx_set_te_smuggles.
+Print Assumptions NgxNgx.ngx_ngx_uri_var_smuggles.
+Print Assumptions NgxNgx.ngx_ngx_ka_101_smuggles.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckImpl.v" 2>&1)
 rm -rf "$tmp"
