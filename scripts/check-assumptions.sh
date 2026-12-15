@@ -972,7 +972,7 @@ Print Assumptions BodyDev.cl0_xreq_leaves_prefix.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckFwd.v" 2>&1)
 rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/CheckFwd.v/,/^V$/p' "$0")")
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckFwd.v"/,/^V$/p' "$0")")
 n=$(grep -c 'Closed under the global context' <<<"$log" || true)
 if [ "$n" -ne "$want" ]; then
   echo "$log" >&2
@@ -980,3 +980,50 @@ if [ "$n" -ne "$want" ]; then
   exit 1
 fi
 echo "ok: $n forwarding/connection theorems closed under the global context"
+
+# Implementation-side forwarding models and agreement theorems
+# (docs/modeling-gaps.md, items 9 and 10; docs/forwarding-models.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckImpl.v" <<'V'
+From FvHttp Require PingoraFwd HapFwdPos PingoraRespAgree.
+Print Assumptions PingoraFwd.hexU_hx_ok.
+Print Assumptions PingoraFwd.pg_fwd_is_qser.
+Print Assumptions PingoraFwd.pair_pg_ngx.
+Print Assumptions PingoraFwd.pair_pg_hap.
+Print Assumptions PingoraFwd.pair_pg_rfc.
+Print Assumptions PingoraFwd.faithful_pg.
+Print Assumptions PingoraFwd.pair_pg_pg.
+Print Assumptions PingoraFwd.pair_ngx_pg.
+Print Assumptions PingoraFwd.pair_hap_pg.
+Print Assumptions PingoraFwd.faithful_node.
+Print Assumptions PingoraFwd.pair_pg_node.
+Print Assumptions PingoraFwd.pair_ngx_node.
+Print Assumptions PingoraFwd.pair_hap_node.
+Print Assumptions PingoraFwd.pg_out_examples.
+Print Assumptions PingoraFwd.e2e_pg_to_ngx_hap.
+Print Assumptions PingoraFwd.pg_cl_list_uncovered.
+Print Assumptions PingoraFwd.pg_conn_cl_rechunked.
+Print Assumptions HapFwdPos.hap_place_values.
+Print Assumptions HapFwdPos.hap_fwd_pos_is_qser.
+Print Assumptions HapFwdPos.hap_pos_same_values.
+Print Assumptions HapFwdPos.pair_hapx_ngx.
+Print Assumptions HapFwdPos.pair_hapx_hap.
+Print Assumptions HapFwdPos.pair_hapx_rfc.
+Print Assumptions HapFwdPos.pair_hapx_pg.
+Print Assumptions HapFwdPos.pair_hapx_node.
+Print Assumptions HapFwdPos.hap_place_mid.
+Print Assumptions PingoraRespAgree.pg_resp_agree.
+Print Assumptions PingoraRespAgree.pg_resp_te_comma_inconsistent.
+Print Assumptions PingoraRespAgree.pg_resp_te_param_inconsistent.
+Print Assumptions PingoraRespAgree.te_consistent_examples.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckImpl.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckImpl.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free implementation theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n implementation forwarding/agreement theorems closed under the global context"
