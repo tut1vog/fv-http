@@ -7,7 +7,7 @@ curl 是客户端，方向和 nginx、HAProxy、Tomcat 的 profile 相反：那�
 1. **函数模型**：`CurlCore.v`、`CurlResp.v` 按 curl 8.24.0 的源码逐段写出 `curl_resp`：状态行（`http_rw_hd`、`http_statusline`，含 `checkhttpprefix` 回退）、行收集与折行（`http_parse_headers`、`Curl_http_to_fold`）、`Curl_verify_header`、Content-Length / Transfer-Encoding / Connection 的处理（`http_header_c`、`http_header_t`、`Curl_build_unencoding_stack`）、chunked 解码器（`httpchunk_readwrite` 的状态机，逐字节）、1xx 循环和 `Curl_http_done` 的截断处理。
 2. **偏差定理**：`CurlRespDev.v` 把下面每一条偏差、限制和说明写成关于模型的定理，带着表里的见证。大部分是「curl 接受，**每一个** response profile 都拒绝」（对 `RProfile` 全称量化），少数是「curl 与某个 profile 都接受但读法不同」。没有 `admit`。
 3. **一致性定理**：`CurlRespAgree.v` 的 `curl_sl_agree`（状态行）、`CurlChunkAgree.v` 的 `curl_chunked_agree`（chunked 内容），以及 `CurlRespFull.v` 的 `curl_resp_agree`（整个响应）和 `curl_exchange_agree`（含 1xx 的整次交换）：curl 与 RFC 收方**都接受**同一段字节时，读出的状态码、内容相同，并在同一个字节停下。见「整个响应的一致定理」。
-4. **对接 C 代码**：`vst/proofs/verif_strnum.v` 用 VST 证明 curl 的 C 函数 `str_num_base`（原样拷出）计算的正是模型里的 `CurlCore.str_num_base`。Content-Length 和 chunk-size 都经它读数，C7 和 chunk-size 上限 2^63 − 1 都落在它上面。`vst/proofs/verif_strparse.v` 证明它的调用方（`curlx_str_numblanks` 等）；`vst/proofs/verif_clength.v` 证明 `http_header_c` 里读 Content-Length 值的整个循环（C7 的处理就在这里）等于模型的 `CurlCore.cl_loop`。`vst/verif_verify_header.v` 用同样的办法证明 `Curl_verify_header`（每一行的 CR、NUL、冒号检查）等于 `CurlCore.verify_header`。见「与 C 代码的对接（VST）」。
+4. **对接 C 代码**：`vst/proofs/verif_strnum.v` 用 VST 证明 curl 的 C 函数 `str_num_base`（原样拷出）计算的正是模型里的 `CurlCore.str_num_base`。Content-Length 和 chunk-size 都经它读数，C7 和 chunk-size 上限 2^63 − 1 都落在它上面。`vst/proofs/verif_strparse.v` 证明它的调用方（`curlx_str_numblanks` 等）；`vst/proofs/verif_clength.v` 证明 `http_header_c` 里读 Content-Length 值的整个循环（C7 的处理就在这里）等于模型的 `CurlCore.cl_loop`。`vst/proofs/verif_verify_header.v` 用同样的办法证明 `Curl_verify_header`（每一行的 CR、NUL、冒号检查）等于 `CurlCore.verify_header`。`vst/proofs/verif_chunk.v` 证明 chunk 解码器 `httpchunk_readwrite` 在任意输入、任意起始状态下与 `CurlCore.chunk_run` 走到同一状态、交出同样的数据和 trailer 行（含 17 位 chunk-size 上限）。见「与 C 代码的对接（VST）」。
 
 模型的其余部分是照着源码写的，不是从 C 推出来的。这些部分与 C 之间的联系是：每条见证都在按 tag 编出的 `curl` 上跑过且结果与模型一致；`diff/curl.py` 的 1631 段响应、3262 次运行里，curl 与 `rstream curl_rprofile` 的每一处差异都归到了下面某一行。
 
@@ -233,13 +233,13 @@ python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1
 
 ## 与 C 代码的对接（VST）
 
-`vst/` 用 VST 2.17（CompCert 3.18 的 Clight 语义）把模型的几段和 curl 的 C 代码连起来：读数的 `str_num_base` 及其调用方、`http_header_c` 里读 Content-Length 值的循环，以及逐行检查的 `Curl_verify_header`。
+`vst/` 用 VST 2.17（CompCert 3.18 的 Clight 语义）把模型的几段和 curl 的 C 代码连起来：读数的 `str_num_base` 及其调用方、`http_header_c` 里读 Content-Length 值的循环、逐行检查的 `Curl_verify_header`，以及 chunk 解码器 `httpchunk_readwrite`。所有拷出的 C 代码都在一个文件 `vst/c/curl.c` 里，各段的出处写在文件头。
 
 ### `str_num_base`
 
 | 项 | 内容 |
 | --- | --- |
-| C 代码 | `vst/c/strnum.c`：`lib/curlx/strparse.c:161–216` 的 `str_num_base` 与 `curlx_hexasciitable`，逐字拷贝（与 tag 源码 diff 只差一个空行）；`DEBUGASSERT` 按发布构建展开成空语句，`curl_off_t` 取 64 位 |
+| C 代码 | `vst/c/curl.c`：`lib/curlx/strparse.c:161–216` 的 `str_num_base` 与 `curlx_hexasciitable`，逐字拷贝（与 tag 源码 diff 只差一个空行）；`DEBUGASSERT` 按发布构建展开成空语句，`curl_off_t` 取 64 位 |
 | 规格 | `str_num_base_spec`：`base` 为 10 或 16，`base ≤ max ≤ 2^63 − 1`，`*linep` 指向以 NUL 结尾的字节串 `s`。函数返回 `res_code (model base max s)`，`*nump` 写成模型给出的数（出错时为 0），`*linep` 前进模型消耗的字节数（出错时不动），字节串和表不变 |
 | 定理 | `body_str_num_base : semax_body Vprog Gprog f_str_num_base str_num_base_spec`（`vst/proofs/verif_strnum.v`），`Qed`，没有 `admit`；`Print Assumptions` 只列出 VST 自身用到的经典逻辑和外延性公理 |
 | 模型侧 | `model base max s = CurlCore.str_num_base (Z.to_N base) (Z.to_N max) (map cb s)`，就是 `CurlResp` 读 Content-Length（`str_numblanks`）和 chunk 解码器读 chunk-size 时调用的同一个定义 |
@@ -251,7 +251,7 @@ python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1
 
 ### 读数的调用方（`vst/proofs/verif_strparse.v`）
 
-`vst/c/strnum.c` 里还逐字拷了 `lib/curlx/strparse.c` 中读 Content-Length 时经过的几个函数：`curlx_str_number`（220–223）、`curlx_str_hex`（228–231）、`curlx_str_numblanks`（245–249）、`curlx_str_single`（143–150）、`curlx_str_newline`（254–262）、`curlx_str_passblanks`（335–339），以及 `curl_ctype.h` 的 `ISBLANK`、`ISNEWLINE`。
+`vst/c/curl.c` 里还逐字拷了 `lib/curlx/strparse.c` 中读 Content-Length 时经过的几个函数：`curlx_str_number`（220–223）、`curlx_str_hex`（228–231）、`curlx_str_numblanks`（245–249）、`curlx_str_single`（143–150）、`curlx_str_newline`（254–262）、`curlx_str_passblanks`（335–339），以及 `curl_ctype.h` 的 `ISBLANK`、`ISNEWLINE`。
 
 | 函数 | 定理与规格 |
 | --- | --- |
@@ -264,7 +264,7 @@ python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1
 
 | 项 | 内容 |
 | --- | --- |
-| C 代码 | `vst/c/strnum.c` 末尾的 `http_header_c_cl`：`http_header_c` 的前两行（`lib/http.c:3086–3087`）和读 Content-Length 值的 `if(v) { do { ... } while(1); }`（3097–3133），逐字拷贝，放进一个从 `v` 指向 `Content-Length:` 之后开始的函数。周围补的：`struct Curl_easy` 等只留循环用到的字段（`req.size`、`req.maxdownload`、`set.max_filesize`、`conn->bits.close`）；`streamclose` 写成置 `conn->close`，这就是 `Curl_conncontrol(conn, CONNCTRL_STREAM_CLOSE)` 在不复用的 HTTP/1.1 连接上做的事；`failf`、`infof` 展开成空语句 |
+| C 代码 | `vst/c/curl.c` 里的 `http_header_c_cl`：`http_header_c` 的前两行（`lib/http.c:3086–3087`）和读 Content-Length 值的 `if(v) { do { ... } while(1); }`（3097–3133），逐字拷贝，放进一个从 `v` 指向 `Content-Length:` 之后开始的函数。周围补的：`struct Curl_easy` 等只留循环用到的字段（`req.size`、`req.maxdownload`、`set.max_filesize`、`conn->bits.close`）；`streamclose` 写成置 `conn->close`，这就是 `Curl_conncontrol(conn, CONNCTRL_STREAM_CLOSE)` 在不复用的 HTTP/1.1 连接上做的事；`failf`、`infof` 展开成空语句 |
 | 规格 | `http_header_c_cl_spec`：`v` 指向以 NUL 结尾的字节串 `w`，`k->size` 和关闭位来自模型状态 `h`，`max_filesize` 取默认值 0。函数返回 0 当且仅当 `cl_res w h`（即 `CurlCore.cl_loop`）给出 `Some h'`，这时 `k->size` 与关闭位就是 `h'` 的；否则返回 8 |
 | 定理 | `body_http_header_c_cl`，`Qed`，没有 `admit`；只用 VST 自身的公理。`cl_res_resp` 把它接到 `CurlResp` 里的调用 `cl_loop (length hd) (skipn 15 hd) h`（`cl_loop_fuel`：燃料多于值的长度后结果不变） |
 
@@ -272,18 +272,31 @@ python3 diff/curl.py --curl /tmp/curl/build/src/curl --n 1500 --seed 7   # 约 1
 
 `theories/CurlRespFull.v` 的 `cl_line`、`cl_value` 是在这个 `cl_loop` 上证的，所以 `curl_resp_agree` 里 Content-Length 这一段现在从 RFC 一直接到了 C 代码。
 
-没有覆盖的：`http_header_c` 里找 `Content-Length:` 前缀的 `HD_VAL`、`http_bodyless`/`ignorecl` 的判断、`max_filesize` 非 0 的分支（命令行 `--max-filesize`）；chunk 解码器 `httpchunk_readwrite` 本身（17 位上限在那里）仍然只在模型里。
+没有覆盖的：`http_header_c` 里找 `Content-Length:` 前缀的 `HD_VAL`、`http_bodyless`/`ignorecl` 的判断、`max_filesize` 非 0 的分支（命令行 `--max-filesize`）。chunk 解码器见下一节。
 
 ### `Curl_verify_header`
 
 | 项 | 内容 |
 | --- | --- |
-| C 代码 | `vst/c/verify_header.c`：`lib/http.c:3697–3725` 的函数体逐字拷贝（http.c 的 sha256 记在文件头）。周围只补了它读到的东西：`struct Curl_easy` 只留 `req.headerline` 一个 `int` 字段（`lib/request.h:94` 的类型），`failf` 只写错误缓冲区和日志，这里展开成空语句；`memchr` 用一个按 C 标准含义写的循环代替库函数，它的正确性也在同一个文件里证明 |
+| C 代码 | `vst/c/curl.c`：`lib/http.c:3697–3725` 的函数体逐字拷贝（http.c 的 sha256 记在文件头）。周围只补了它读到的东西：`struct Curl_easy` 里它只读 `req.headerline` 一个 `int` 字段（`lib/request.h:94` 的类型），`failf` 只写错误缓冲区和日志，这里展开成空语句；`memchr` 用一个按 C 标准含义写的循环代替库函数，它的正确性也在同一个文件里证明 |
 | 规格 | `verify_header_spec`：`hd` 指向 `hdlen ≥ 1` 个字节 `cs`（curl 只对至少含一个 LF 的整行调用它），`headerline` 是任意 `int`。函数返回 0（`CURLE_OK`）当且仅当 `CurlCore.verify_header (map cb cs) (Z.to_nat headerline)` 为真，否则返回 8（`CURLE_WEIRD_SERVER_REPLY`）；两块内存都不变 |
 | 定理 | `body_Curl_verify_header` 与 `body_memchr`，`Qed`，没有 `admit`；`Print Assumptions` 与 `str_num_base` 相同，只有 VST 自身的经典逻辑和外延性公理 |
 | 中间步骤 | `cverify` 按 C 的顺序写出检查（先 CR，再 NUL，再 `headerline < 2`，再续行，最后冒号）；`cverify_ok` 证明它等于模型里按合取写的 `verify_header`。`size_t` 的 `hdlen - 2` 在 `hdlen = 1` 时回绕成 2^64 − 1，证明按 64 位无符号比较处理，对应模型里的 `hdlen <? 2` 分支 |
 
 模型里写成合取的 `verify_header` 与 C 的检查顺序不同：C 只在 NUL 之前找 CR，模型在整行里找。证明说明两者给出同一个结果，因为有 NUL 时两边都返回失败。这一步原来只靠读源码和差分测试。
+
+### chunk 解码器 `httpchunk_readwrite`（`vst/proofs/verif_chunk.v`）
+
+| 项 | 内容 |
+| --- | --- |
+| C 代码 | `vst/c/curl.c`：`lib/http_chunks.c:108–375` 的 `httpchunk_readwrite`、`Curl_httpchunk_reset`（85–94）、`Curl_httpchunk_read`（398–404），`lib/curlx/dynbuf.c` 的 `curlx_dyn_reset`、`curlx_dyn_ptr`、`curlx_dyn_len`，`lib/curlx/warnless.c` 的 `curlx_sotouz`，都逐字拷贝；`struct Curl_chunker`、`struct dynbuf` 按 `http_chunks.h`、`dynbuf.h` 原样写出，位域写成 `unsigned char` |
+| 规格 | `readwrite_spec`：从任意满足 `ch_rep` 的解码器状态、任意长度的输入 `bs` 出发，返回时解码器处在 `chunk_run` 给出的状态，下游 writer 收到的正是模型输出的数据字节和 trailer 行（`sink`），`*pconsumed` 是模型消耗的字节数；模型失败时返回非 0，否则返回 0 |
+| 定理 | `body_httpchunk_readwrite`，以及 `body_reset`、`body_dyn_*`、`body_sotouz`，`Qed`，没有 `admit` |
+| 中间步骤 | `chunk_steps.v`：C 循环的一次迭代可能不消耗字节（读完 chunk-size 后转到 `CHUNK_LF`、trailer 行结束等），`at_byte` 把同一字节上的若干次迭代对到模型的 `chunk_byte`；`run_data_piece` 把 C 一次写出的一段数据对到模型逐字节的 `ChData` |
+
+证明覆盖的 C 行为：十六进制数字超过 17 位（`CHUNK_MAXNUM_LEN`）时失败；没有数字或 `curlx_str_hex` 报溢出（超过 2^63 − 1）时失败；chunk-size 之后到 LF 之间的字节一律跳过；数据按 `min(datasize, blen)` 成段写出；数据之后的 CR 跳过，其他字节失败；trailer 行逐字节追加到 dynbuf，超过 4096 字节（`DYN_H1_TRAILER`，含 CRLF 和 NUL）时失败；每个 trailer 行加上 CRLF 后经过 `Curl_verify_header`，再以 `CLIENTWRITE_HEADER | CLIENTWRITE_TRAILER`（`in_connect` 时加 `CLIENTWRITE_CONNECT`）写出；最后的空行之后 `CHUNK_STOP` 要求 LF，`CHUNK_DONE` 时 `datasize` 记下剩余的字节数。
+
+规格里假定、没有证的：`curlx_dyn_addn` 不会内存不足（只在超过 4096 时失败）；下游 writer（`Curl_client_write`、`Curl_cwriter_write`）接受每一次写入；`Curl_bump_headersize` 不报超限；`--raw`（`http_te_skip`）和 `ignore_body` 关闭。
 
 ## 整个响应的一致定理（`theories/CurlRespFull.v`）
 
@@ -323,5 +336,5 @@ curl 接受一段字节，任何满足前提的 response profile 从同一段字
 ## 下一步
 
 - C10 和 C12 像是 curl 的缺陷而不是有意的宽松：C10 把 `HTTP/2.0 404` 报告成 200，C12 把截断的响应报告成成功。要不要向 curl 报告，由仓库主人决定；本仓库没有对外提交任何东西。
-- `str_num_base` 及其调用方、Content-Length 值的循环、`Curl_verify_header` 已经用 VST 对上了 C 代码。下一个是 chunk 解码器 `httpchunk_readwrite`：它的状态机已经逐字节写在 `CurlCore.chunk_iter` 里，但 C 代码经过 dynbuf 和下游 writer，需要先给出这些结构的表示。
+- `str_num_base` 及其调用方、Content-Length 值的循环、`Curl_verify_header` 和 chunk 解码器 `httpchunk_readwrite` 已经用 VST 对上了 C 代码。还没对上的是行收集与折行（`http_parse_headers`）和状态行。
 - G4、G7 对 nginx、HAProxy 的响应 profile 也有用，适合在 schema 里一起补。
