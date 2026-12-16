@@ -19,9 +19,11 @@
       both accept, they read the same status line and the same chunked
       body, ending at the same byte.
     The model is written from the source, not derived from it; the link
-    to the C code is the differential testing, plus one VST proof:
-    vst/verif_strnum.v shows that curl's C [str_num_base], which reads
-    Content-Length and chunk sizes, computes [CurlCore.str_num_base].
+    to the C code is the differential testing, plus VST proofs in vst/:
+    curl's C [str_num_base] and its callers (which read Content-Length
+    and chunk sizes), the Content-Length value loop of http_header_c
+    ([CurlCore.cl_loop], where C7 lives) and Curl_verify_header compute
+    what the model says.
 
     Paths are relative to lib/ in the curl tree:
     H = http.c, C = http_chunks.c, E = content_encoding.c,

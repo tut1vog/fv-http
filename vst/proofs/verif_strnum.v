@@ -319,7 +319,181 @@ Proof.
     rewrite Int.signed_mone in E. lia.
 Qed.
 
-Definition Gprog : funspecs := [str_num_base_spec].
+(** ** Specifications of the wrappers and helpers *)
+
+Definition OFF_T_MAX : Z := Z.of_N CurlCore.OFF_T_MAX.
+
+Definition str_number_spec :=
+ DECLARE _curlx_str_number
+  WITH gv : globals, sh : share, shp : share, shn : share,
+       linep : val, str : val, s : list byte, nump : val, max : Z
+  PRE [ tptr (tptr tschar), tptr tlong, tlong ]
+    PROP (readable_share sh; writable_share shp; writable_share shn; 10 <= max <= Int64.max_signed)
+    PARAMS (linep; nump; Vlong (Int64.repr max))
+    GLOBALS (gv)
+    SEP (data_at shp (tptr tschar) str linep; cstring sh s str; data_at_ shn tlong nump;
+         data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable))
+  POST [ tint ]
+    PROP ()
+    RETURN (Vint (Int.repr (res_code (model 10 max s))))
+    SEP (data_at shp (tptr tschar) (offset_val (res_used (model 10 max s) (Zlength s)) str) linep;
+         cstring sh s str;
+         data_at shn tlong (Vlong (Int64.repr (res_num (model 10 max s)))) nump;
+         data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable)).
+
+Definition str_hex_spec :=
+ DECLARE _curlx_str_hex
+  WITH gv : globals, sh : share, shp : share, shn : share,
+       linep : val, str : val, s : list byte, nump : val, max : Z
+  PRE [ tptr (tptr tschar), tptr tlong, tlong ]
+    PROP (readable_share sh; writable_share shp; writable_share shn; 16 <= max <= Int64.max_signed)
+    PARAMS (linep; nump; Vlong (Int64.repr max))
+    GLOBALS (gv)
+    SEP (data_at shp (tptr tschar) str linep; cstring sh s str; data_at_ shn tlong nump;
+         data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable))
+  POST [ tint ]
+    PROP ()
+    RETURN (Vint (Int.repr (res_code (model 16 max s))))
+    SEP (data_at shp (tptr tschar) (offset_val (res_used (model 16 max s) (Zlength s)) str) linep;
+         cstring sh s str;
+         data_at shn tlong (Vlong (Int64.repr (res_num (model 16 max s)))) nump;
+         data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable)).
+
+(** [ISBLANK] on a C [char], and the blanks at the start of a string. *)
+Definition isb (b : byte) : bool := (Byte.signed b =? 32) || (Byte.signed b =? 9).
+
+Fixpoint dropb (s : list byte) : list byte :=
+  match s with b :: s' => if isb b then dropb s' else s | [] => [] end.
+
+Definition nblank (s : list byte) : Z := Zlength s - Zlength (dropb s).
+
+Definition str_passblanks_spec :=
+ DECLARE _curlx_str_passblanks
+  WITH sh : share, shp : share, linep : val, str : val, s : list byte
+  PRE [ tptr (tptr tschar) ]
+    PROP (readable_share sh; writable_share shp)
+    PARAMS (linep)
+    SEP (data_at shp (tptr tschar) str linep; cstring sh s str)
+  POST [ tvoid ]
+    PROP ()
+    RETURN ()
+    SEP (data_at shp (tptr tschar) (offset_val (nblank s) str) linep; cstring sh s str).
+
+(** [curlx_str_numblanks] computes [CurlCore.str_numblanks]: the code,
+    the number, and the pointer, which on success stands after the digits
+    and on an error after the blanks. *)
+Definition nb_used (s : list byte) : Z :=
+  nblank s + res_used (CurlCore.str_numblanks (map cb s)) (Zlength s - nblank s).
+
+Definition str_numblanks_spec :=
+ DECLARE _curlx_str_numblanks
+  WITH gv : globals, sh : share, shp : share, shn : share,
+       linep : val, str : val, s : list byte, nump : val
+  PRE [ tptr (tptr tschar), tptr tlong ]
+    PROP (readable_share sh; writable_share shp; writable_share shn)
+    PARAMS (linep; nump)
+    GLOBALS (gv)
+    SEP (data_at shp (tptr tschar) str linep; cstring sh s str; data_at_ shn tlong nump;
+         data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable))
+  POST [ tint ]
+    PROP ()
+    RETURN (Vint (Int.repr (res_code (CurlCore.str_numblanks (map cb s)))))
+    SEP (data_at shp (tptr tschar) (offset_val (nb_used s) str) linep;
+         cstring sh s str;
+         data_at shn tlong (Vlong (Int64.repr (res_num (CurlCore.str_numblanks (map cb s))))) nump;
+         data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable)).
+
+(** ** Blanks *)
+
+Lemma all_blank_ok : forallb (fun z => Bool.eqb (isb (Byte.repr z)) (CurlCore.isblank (cb (Byte.repr z))))
+  (map Z.of_nat (seq 0 256)) = true.
+Proof. vm_compute; reflexivity. Qed.
+
+Lemma isb_cb b : isb b = CurlCore.isblank (cb b).
+Proof.
+  pose proof all_blank_ok as H. rewrite forallb_forall in H.
+  assert (R : 0 <= Byte.unsigned b < 256) by (pose proof (Byte.unsigned_range b) as R; exact R).
+  rewrite <- (Byte.repr_unsigned b). apply Bool.eqb_prop. apply H. apply in_map_iff.
+  exists (Z.to_nat (Byte.unsigned b)). split; [rewrite Z2Nat.id; [reflexivity|lia]|apply in_seq; lia].
+Qed.
+
+Lemma dropb_cb s : map cb (dropb s) = CurlCore.drop_blanks (map cb s).
+Proof. induction s as [|b s IH]; simpl; [reflexivity|]. rewrite <- isb_cb. destruct (isb b); auto. Qed.
+
+Lemma dropb_split s : exists pre, s = pre ++ dropb s /\ Forall (fun b => isb b = true) pre /\
+  (forall b s', dropb s = b :: s' -> isb b = false).
+Proof.
+  induction s as [|b s IH]; simpl.
+  - exists []. split; [reflexivity|split; [constructor|discriminate]].
+  - destruct IH as (pre & E & F & H). destruct (isb b) eqn:Eb.
+    + exists (b :: pre). split; [simpl; f_equal; exact E|split; [constructor; auto|exact H]].
+    + exists []. split; [reflexivity|split; [constructor|intros b' s' Hc; inversion Hc; subst; exact Eb]].
+Qed.
+
+Lemma nblank_facts s : exists pre, s = pre ++ dropb s /\ nblank s = Zlength pre /\
+  Forall (fun b => isb b = true) pre /\ (forall b s', dropb s = b :: s' -> isb b = false).
+Proof.
+  destruct (dropb_split s) as (pre & E & F & H). exists pre. split; [exact E|].
+  split; [|auto]. unfold nblank. rewrite E at 1. rewrite Zlength_app. lia.
+Qed.
+
+Lemma nblank_range s : 0 <= nblank s <= Zlength s.
+Proof.
+  destruct (nblank_facts s) as (pre & E & Hn & _). rewrite Hn. rewrite E at 1.
+  rewrite Zlength_app. pose proof (Zlength_nonneg pre). pose proof (Zlength_nonneg (dropb s)). lia.
+Qed.
+
+Lemma nblank_sublist s : sublist (nblank s) (Zlength s) s = dropb s.
+Proof.
+  destruct (nblank_facts s) as (pre & E & Hn & _). rewrite Hn. rewrite E at 1 2.
+  rewrite Zlength_app, sublist_app2 by (pose proof (Zlength_nonneg (dropb s)); pose proof (Zlength_nonneg pre); lia). rewrite Z.sub_diag.
+  replace (Zlength pre + Zlength (dropb s) - Zlength pre) with (Zlength (dropb s)) by lia.
+  apply sublist_same; lia.
+Qed.
+
+Lemma nblank_before s i : 0 <= i < nblank s -> isb (Znth i (s ++ [Byte.zero])) = true.
+Proof.
+  intros Hi. destruct (nblank_facts s) as (pre & E & Hn & F & _). rewrite Hn in Hi.
+  rewrite E. rewrite <- app_assoc, app_Znth1 by lia. apply Forall_Znth; auto.
+Qed.
+
+Lemma nblank_at s : isb (Znth (nblank s) (s ++ [Byte.zero])) = false.
+Proof.
+  destruct (nblank_facts s) as (pre & E & Hn & _ & H). rewrite Hn. rewrite E at 1.
+  rewrite <- app_assoc, app_Znth2 by lia. rewrite Z.sub_diag.
+  destruct (dropb s) as [|b s'] eqn:D; [reflexivity|]. rewrite <- app_comm_cons, Znth_0_cons. eapply H; eauto.
+Qed.
+
+(** [curlx_str_single] and [curlx_str_newline]: look at the first byte. *)
+Definition c0 (s : list byte) : Z := Byte.signed (Znth 0 (s ++ [Byte.zero])).
+Definition isnl (z : Z) : bool := (z =? 10) || (z =? 13).
+
+Definition str_single_spec :=
+ DECLARE _curlx_str_single
+  WITH sh : share, shp : share, linep : val, str : val, s : list byte, c : Z
+  PRE [ tptr (tptr tschar), tschar ]
+    PROP (readable_share sh; writable_share shp; Byte.min_signed <= c <= Byte.max_signed)
+    PARAMS (linep; Vint (Int.repr c))
+    SEP (data_at shp (tptr tschar) str linep; cstring sh s str)
+  POST [ tint ]
+    PROP ()
+    RETURN (Vint (Int.repr (if c0 s =? c then 0 else 5)))
+    SEP (data_at shp (tptr tschar) (offset_val (if c0 s =? c then 1 else 0) str) linep; cstring sh s str).
+
+Definition str_newline_spec :=
+ DECLARE _curlx_str_newline
+  WITH sh : share, shp : share, linep : val, str : val, s : list byte
+  PRE [ tptr (tptr tschar) ]
+    PROP (readable_share sh; writable_share shp)
+    PARAMS (linep)
+    SEP (data_at shp (tptr tschar) str linep; cstring sh s str)
+  POST [ tint ]
+    PROP ()
+    RETURN (Vint (Int.repr (if isnl (c0 s) then 0 else 6)))
+    SEP (data_at shp (tptr tschar) (offset_val (if isnl (c0 s) then 1 else 0) str) linep; cstring sh s str).
+
+Definition Gprog : funspecs := [str_num_base_spec; str_number_spec; str_hex_spec;
+  str_passblanks_spec; str_numblanks_spec; str_single_spec; str_newline_spec].
 
 (** [DEBUGASSERT(x)] is [do { } while(0)] in a release build. *)
 Ltac skip_assert :=
