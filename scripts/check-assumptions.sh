@@ -1603,3 +1603,42 @@ if [ "$n" -ne "$want" ]; then
   exit 1
 fi
 echo "ok: $n HAProxy/Envoy HTTP/2-HTTP/3 theorems closed under the global context"
+
+# Two-hop header disguise, first-request validation/routing, Expect timing
+# (docs/kettle-mapping.md, classes 2, 7 and 9).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckKettleRest.v" <<'V'
+From FvHttp Require TwoHop ExpectTiming.
+Print Assumptions TwoHop.fbe_stream_prefix.
+Print Assumptions TwoHop.ffaithful_spec.
+Print Assumptions TwoHop.ngx_req_fields.
+Print Assumptions TwoHop.ffaithful_ngx.
+Print Assumptions TwoHop.two_hop_no_hv.
+Print Assumptions TwoHop.two_hop_rfc_values.
+Print Assumptions TwoHop.two_hop_ngx_values.
+Print Assumptions TwoHop.two_hop_hap_ngx.
+Print Assumptions TwoHop.two_hop_ngx_rfc.
+Print Assumptions TwoHop.hap_ngx_vh.
+Print Assumptions TwoHop.verbatim_rfc_same_fields.
+Print Assumptions TwoHop.ngx_verbatim_vh.
+Print Assumptions TwoHop.pair_hosts.
+Print Assumptions TwoHop.validation_each_safe.
+Print Assumptions TwoHop.first_request_validation_bypass.
+Print Assumptions TwoHop.routing_first_safe.
+Print Assumptions TwoHop.first_request_routing_pair.
+Print Assumptions ExpectTiming.expect_timing_safe.
+Print Assumptions ExpectTiming.expect_timing_safe_const.
+Print Assumptions ExpectTiming.w_ok.
+Print Assumptions ExpectTiming.expect_abort_reuse_desyncs.
+Print Assumptions ExpectTiming.expect_skip_smuggles.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckKettleRest.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckKettleRest.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free two-hop/Expect-timing theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n two-hop/Expect-timing theorems closed under the global context"

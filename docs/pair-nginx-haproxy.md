@@ -82,7 +82,7 @@ Upgrade 一侧现已有定理（`theories/Tunnel.v`）：前端恰在看到 101 
 
 都不是走私，但值得记一笔：
 
-- **Host 的处理相反。** nginx 转发时把 Host 换成上游的主机名（`$proxy_host`，`ngx_http_proxy_headers` 里 Host 的值被配置覆盖）；HAProxy 原样保留客户端的 Host。所以「nginx 在前」时后端按另一个 Host 路由，「HAProxy 在前」时后端看到的是客户端给的 Host。如果后端按 Host 分虚拟主机，这两种顺序的攻击面不一样。这件事在分帧层面无害，在路由层面要靠 (5) 的连接/路由维度才能陈述。
+- **Host 的处理相反。** nginx 转发时把 Host 换成上游的主机名（`$proxy_host`，`ngx_http_proxy_headers` 里 Host 的值被配置覆盖）；HAProxy 原样保留客户端的 Host。所以「nginx 在前」时后端按另一个 Host 路由，「HAProxy 在前」时后端看到的是客户端给的 Host。如果后端按 Host 分虚拟主机，这两种顺序的攻击面不一样。这件事在分帧层面无害，在路由层面要靠 (5) 的连接/路由维度才能陈述。（2026-12-16 补：`theories/TwoHop.v` 的 `pair_hosts` 证明后端逐条读到的 Host 就是前端写出的 Host，`validation_each_safe`、`routing_first_safe` 是它在校验与路由上的推论。）
 - **HAProxy 给没有分帧字段的请求补 `content-length: 0`**（`h1_make_eoh` 的 `H1S_F_BODYLESS_REQ`）。模型里这就是 `hap_fwd_req` 的 `QLen` 分支加 `cl_hdr 0`，是安全的一侧：后端不会把后续字节当成内容。
 - **字段值里的 CTL：nginx 收、HAProxy 拒**（见上表）。「nginx 在前、HAProxy 在后」时这类请求会在后端被 400；反过来前端就先拒了。
 
