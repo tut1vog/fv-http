@@ -1294,6 +1294,6 @@ Proof.
   Exists 0 (Zlength bs). unfold ch_rep. Exists ds' lc' hi' hb' b' tr' ic'. entailer!!.
   - match goal with Hx : CurlCore.stopped _ = false |- _ => simpl in Hx; discriminate end.
   - rewrite app_nil_r. cancel.
-Admitted.
+Qed.
 
 End Sink.

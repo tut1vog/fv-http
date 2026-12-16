@@ -1,7 +1,7 @@
 (** * VST: the helpers around [str_num_base]
 
     [curlx_str_number], [curlx_str_hex], [curlx_str_passblanks] and
-    [curlx_str_numblanks] of curl 8.24.0 (see [c/strnum.c]) against
+    [curlx_str_numblanks] of curl 8.24.0 (see [c/curl.c]) against
     their specifications in [verif_strnum.v]. *)
 
 Require Import VST.floyd.proofauto.

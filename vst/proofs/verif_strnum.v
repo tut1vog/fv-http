@@ -1,6 +1,6 @@
 (** * VST: curl's [str_num_base] computes [CurlCore.str_num_base]
 
-    [c/strnum.c] holds [str_num_base] of curl 8.24.0
+    [c/curl.c] holds [str_num_base] of curl 8.24.0
     (lib/curlx/strparse.c), copied verbatim.  curl reads both framing
     numbers through it: Content-Length ([curlx_str_numblanks], base 10)
     and the chunk size ([curlx_str_hex], base 16), each with
