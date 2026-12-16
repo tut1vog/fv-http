@@ -91,7 +91,7 @@
 From Stdlib Require Import List Bool Arith Lia NArith.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser FwdSer ReqFwd Pair ReqFwdDev BodyDev.
-From FvHttp Require NgxReq NgxTomcat NgxNgx NgxH2Pair Kettle Tunnel Expect EnvoyPair ApacheReq ApachePair.
+From FvHttp Require NgxReq NgxTomcat NgxNgx NgxH2Pair Kettle Tunnel Expect EnvoyPair ApacheReq ApachePair GoReq GoPair.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope string_scope.
@@ -627,3 +627,86 @@ Qed.
 
 Corollary full_modsec2 lim : full (modsec2_cfg lim).
 Proof. apply full_modsec. Qed.
+
+(** ** Coraza in Go [net/http]
+
+    Coraza's host is Go's server and reverse proxy ([GoPair.go_front]:
+    what [httputil.ReverseProxy] writes upstream).  Coraza reads the body
+    before the next handler runs ([ReadRequestBodyFrom], then the
+    [MultiReader]), so the forwarded body is the one inspected; with
+    Reject it is whole ([full_coraza]).  [waf_front] asks the inspected
+    target to be the forwarded one: Coraza sees [req.URL.String()], the
+    proxy writes [URL.RequestURI()] (the path escaped again, the raw
+    query), so these theorems speak of requests on which the two agree
+    (an origin-form target that Go's escaping leaves as it is). *)
+Theorem coraza_no_bypass_ngx lim c rules fuel iws : full c ->
+  Forall (waf_front GoPair.go_front c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream (be_ngx lim) fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  apply waf_no_bypass with (P := qw_ok_dev); [|exact (faithful_dev_ngx lim)].
+  intros w Hw. exact (EnvoyPair.vis_dev _ (GoPair.go_front_ok _ Hw)).
+Qed.
+
+Theorem coraza_no_bypass_hap c rules fuel iws : full c ->
+  Forall (waf_front GoPair.go_front c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream be_hap fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  apply waf_no_bypass with (P := qw_ok_dev); [|exact faithful_dev_hap].
+  intros w Hw. exact (EnvoyPair.vis_dev _ (GoPair.go_front_ok _ Hw)).
+Qed.
+
+Theorem coraza_no_bypass_rfc q c rules fuel iws : full c ->
+  Forall (waf_front GoPair.go_front c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream (be_spec q) fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  apply waf_no_bypass with (P := NgxTomcat.qw_ok_vis);
+    [exact GoPair.go_front_ok|exact (EnvoyPair.faithful_vis_spec q)].
+Qed.
+
+Theorem coraza_no_bypass_ap be c rules fuel iws : ApacheReq.apache_be be -> full c ->
+  Forall (waf_front GoPair.go_front c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream be fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  intros Hb. apply waf_no_bypass_close with (P := NgxTomcat.qw_ok_vis);
+    [exact GoPair.go_front_ok|exact (ApacheReq.apache_faithful be Hb)].
+Qed.
+
+Theorem coraza_no_bypass_go be c rules fuel iws : GoReq.go_be be -> full c ->
+  Forall (waf_front GoPair.go_front c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream be fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  intros Hb. apply waf_no_bypass_close with (P := NgxTomcat.qw_ok_vis);
+    [exact GoPair.go_front_ok|exact (GoReq.go_faithful be Hb)].
+Qed.
+
+(** A Go back end behind the two ModSecurity hosts. *)
+Theorem msn_no_bypass_go be c rules fuel iws : GoReq.go_be be -> full c ->
+  Forall (waf_front NgxTomcat.ngx_front_vis c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream be fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  intros Hb. apply waf_no_bypass_close with (P := NgxTomcat.qw_ok_vis);
+    [exact NgxTomcat.ngx_front_vis_ok|exact (GoReq.go_faithful be Hb)].
+Qed.
+
+Theorem msa_no_bypass_go be c rules fuel iws : GoReq.go_be be -> full c ->
+  Forall (waf_front ApachePair.ap_front c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream be fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  intros Hb. apply waf_no_bypass_close with (P := NgxTomcat.qw_ok_vis);
+    [exact ApachePair.ap_front_ok|exact (GoReq.go_faithful be Hb)].
+Qed.
+
