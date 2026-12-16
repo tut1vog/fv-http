@@ -339,6 +339,33 @@ Proof.
   rewrite ptrofs_add_repr. reflexivity.
 Qed.
 
+Lemma ltb_len {A} (tr : list A) n m : (n <? length tr + m)%nat = (Z.of_nat n <? Zlength tr + Z.of_nat m).
+Proof. rewrite Zlength_correct. destruct (Nat.ltb_spec n (length tr + m)); destruct (Z.ltb_spec (Z.of_nat n) (Z.of_nat (length tr) + Z.of_nat m)); lia. Qed.
+
+Lemma dyn_rep_ptr b tr p : tr <> [] -> dyn_rep b tr p |-- !!(isptr b).
+Proof. intros H. unfold dyn_rep. destruct b; try (entailer!!; tauto); Intros a; entailer!!. Qed.
+
+Lemma crlf_cb : map cb [Byte.repr 13; Byte.repr 10] = [Bytes.CR; Bytes.LF].
+Proof. reflexivity. Qed.
+
+(** The NUL after the contents, split off. *)
+Lemma arr_snoc sh cs z p :
+  data_at sh (tarray tschar (Zlength cs + 1)) (map Vbyte (cs ++ [z])) p =
+  sepcon (data_at sh (tarray tschar (Zlength cs)) (map Vbyte cs) p)
+    (data_at sh (tarray tschar 1) [Vbyte z] (field_address0 (tarray tschar (Zlength cs + 1)) (SUB (Zlength cs)) p)).
+Proof.
+  pose proof (Zlength_nonneg cs).
+  rewrite map_app. rewrite (split2_data_at_Tarray_app (Zlength cs) (Zlength cs + 1)) by list_solve.
+  replace (Zlength cs + 1 - Zlength cs) with 1 by lia. reflexivity.
+Qed.
+
+Lemma dyn_fold bb ofs cs a p : Zlength cs < a <= TOOBIG ->
+  data_at Ews Tdb (Vptr bb ofs, (Vlong (Int64.repr (Zlength cs)), (Vlong (Int64.repr a), Vlong (Int64.repr TOOBIG)))) p *
+  data_at Ews (tarray tschar (Zlength cs + 1)) (map Vbyte (cs ++ [Byte.zero])) (Vptr bb ofs) *
+  memory_block Ews (a - (Zlength cs + 1)) (offset_val (Zlength cs + 1) (Vptr bb ofs))
+  |-- dyn_rep (Vptr bb ofs) cs p.
+Proof. intros H. unfold dyn_rep. Exists a. entailer!!. Qed.
+
 (** A piece of [p] bytes of chunk data, from byte [k] on. *)
 Lemma run_data_piece hl st bs k s0 os1 acc n p :
   0 <= k -> 1 <= p -> k + p <= Zlength bs -> p <= Z.of_N n ->
@@ -659,11 +686,13 @@ Ltac bad_branch :=
         | match goal with Hx : isptr ?q, Hy : ?q = nullval |- _ => rewrite Hy in Hx; contradiction end
         | auto ].
 
-Ltac fail_ret Rf :=
+Ltac fail_ret_rc Rf rc :=
   try dowhile0; forward; forward; try dowhile0; forward;
-  match goal with |- context [data_at Ews tulong (Vlong (Int64.repr ?kk)) _] => Exists 56 kk end;
+  match goal with |- context [data_at Ews tulong (Vlong (Int64.repr ?kk)) _] => Exists rc kk end;
   rewrite Rf; simpl fst; simpl snd; ch_exists; entailer!!;
   match goal with Hx : ch_ok _ _ _ _ _ _ _ _ |- _ => destruct Hx; split; [auto|exact I] end.
+
+Ltac fail_ret Rf := fail_ret_rc Rf 56.
 
 Lemma body_httpchunk_readwrite : semax_body Vprog Gprog f_httpchunk_readwrite readwrite_spec.
 Proof.
@@ -999,7 +1028,48 @@ Proof.
         if_dup; [bad_branch|].
         forward. if_dup; [|bad_branch].
         fail_ret Rf.
-    - (* CHUNK_TRAILER *) admit.
+    - (* CHUNK_TRAILER *)
+      match goal with Hx : CurlCore.stopped (CurlCore.ChTrailer ?x) = false |- _ => rename x into t end.
+      destruct H12 as [Hhb (Htr & Hmid)]. subst t.
+      forward. try rewrite Hc.
+      forward_if (temp _t'22 (Vint (Int.repr (Z.b2z (orb (Byte.signed (Znth k bs) =? 13) (Byte.signed (Znth k bs) =? 10)))))).
+      { forward. entailer!!. byte_cmp. }
+      { forward. try rewrite Hc. forward. entailer!!. byte_cmp. }
+      pose proof (cb_nl (Znth k bs)) as Hn.
+      assert (Hlen : length (map cb tr') = Z.to_nat (Zlength tr')) by (rewrite length_map, Zlength_correct; lia).
+      destruct (orb (Byte.signed (Znth k bs) =? 13) (Byte.signed (Znth k bs) =? 10)) eqn:Enl.
+      + (* CR or LF: the end of a trailer line *)
+        rewrite orb_comm in Enl. rewrite Enl in Hn.
+        if_dup; [|bad_branch].
+        forward_call (b', tr', field_address Tch (DOT _trailer) ch).
+        Show. admit.
+      + (* any other byte: appended *)
+        rewrite orb_comm in Enl. rewrite Enl in Hn.
+        if_dup; [bad_branch|].
+        forward_call (b', tr', field_address Tch (DOT _trailer) ch, sh, bs, buf, k, 1).
+        Intros b2.
+        destruct (TOOBIG <? Zlength tr' + 1 + 1) eqn:Etb.
+        all: assert (E1 : (CurlCore.DYN_H1_TRAILER <? length (map cb tr') + 2)%nat = (TOOBIG <? Zlength tr' + 1 + 1))
+               by (rewrite ltb_len, Zlength_map; f_equal; lia).
+        all: rewrite Etb in E1.
+        * assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChTrailer (map cb tr')) (cb (Znth k bs)) =
+                       (CurlCore.ChFailed, false, CurlCore.ONone))
+            by (cbn [CurlCore.chunk_iter]; rewrite Hn, E1; reflexivity).
+          pose proof (run_fail hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 Hi) as Rf.
+          forward_if; [|bad_branch]. fail_ret_rc Rf 100.
+        * assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChTrailer (map cb tr')) (cb (Znth k bs)) =
+                       (CurlCore.ChTrailer (map cb tr' ++ [cb (Znth k bs)]), true, CurlCore.ONone))
+            by (cbn [CurlCore.chunk_iter]; rewrite Hn, E1; reflexivity).
+          pose proof (run_used hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hi) as Ru.
+          forward_if; [bad_branch|].
+          forward. forward. forward. forward. forward.
+          rewrite sublist_len_1 by lia.
+          Exists (k + 1, CurlCore.ChTrailer (map cb tr' ++ [cb (Znth k bs)]),
+            CurlCore.ChTrailer (map cb tr' ++ [cb (Znth k bs)]), os1 ++ acc ++ oout CurlCore.ONone,
+            @nil CurlCore.chout). simpl fst; simpl snd.
+          ch_exists. entailer!!. all: used_fin.
+          split; [exact Hhb|]. rewrite map_app. split; [reflexivity|]. intros Hx. exfalso.
+          apply app_eq_nil in Hx. destruct Hx; discriminate.
     - (* CHUNK_TRAILER_CR *)
       forward. try rewrite Hc.
       forward_if.
