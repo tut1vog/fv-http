@@ -1,10 +1,25 @@
 # fv-http
 
-HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master spec），以及可执行的参考解析器。
+HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文分帧（RFC 9112，请求与响应两个方向）的主规范（master spec）和可执行的参考解析器；在它之上有：
+
+- HTTP/2、HTTP/3（RFC 9113、7541、9114、9204）的线格式、帧层、流状态与报文层，以及 H2/H3 → H1 的降级翻译；
+- 实现模型：nginx 1.31.10、HAProxy 3.5.0、Node.js 26.15.0（llhttp 9.5.0）、Pingora 0.9.1、curl 8.24.0 的函数模型，Envoy 1.40.2、Tomcat 11.0.30、Apache httpd 2.4.72、Go 1.27.5 net/http 的 profile 模型，浏览器（Chromium、Firefox）作客户端；
+- 配对定理：前端写出、后端读入，后端按位置读出的请求序列是前端转发序列的前缀（不走私），统一在 `theories/Refine.v` 的组合定理下；H2/H3 客户端经 nginx、HAProxy、Envoy 降级到 H1 后端也有同样的定理；
+- WAF（ModSecurity v2/v3、Coraza）作为检查器的不绕过定理，缓存（RFC 9111）与缓存键，PortSwigger（James Kettle）desync 工作的逐类映射；
+- 模型中的走私与 bypass 见证（`*_smuggles`、`*_bypass`、`*_witness`）：在模型上可计算，说明某个前提一旦去掉结论就不成立；
+- 代码层证明：nginx 解析器经 fv-nginx 的 VST 证明桥接，HAProxy 与 curl 的部分 C 函数有 VST / Clight 证明（`haproxy-c/`、`vst/`）。
 
 设计文档：<https://claude.ai/artifact/2d5Enbz1v9etTDz4sY9STV>
 
-证据链与可信度：`docs/assurance.md` 按安全结论列出依赖的已证定理、模型与真实代码之间的精化方向和未验证假设（Assurance Matrix）。
+## 可信等级：这些定理说明了什么
+
+**先读 [`docs/assurance.md`](docs/assurance.md)。** 它按安全结论列出依赖的已证定理、模型与真实代码之间的精化方向、未验证假设，并给每条结论标等级（Assurance Matrix）。要点：
+
+- **结论都是在模型里证明的。** `theories/` 下的定理不含 `Admitted`、不依赖公理（`scripts/check-assumptions.sh`、`scripts/check-assurance.sh`）。它们说的是模型的性质；推到真实程序，还要求模型与代码一致，而这一步的证据强弱不一。
+- **等级**：L4 模型与 C 代码之间有机器证明；L3 对手写函数模型有全称精化；L2 profile 模型加有限实测；L1 只读源码。一条结论取所依赖部分里最低的等级。
+- **配对（不走私）定理目前都只到 L1。** 原因是前端一侧的写出器（`ngx_fwd`、`hap_fwd_req`、`env_fwd`、`ap_fwd`、`go_fwd`、`pg_fwd` 以及 H2/H3 降级写出器）都是读源码写出的模型，没有代码层证明；而组合定理要求前端模型过近似真实写出器，这一点目前只是人工判断。后端一侧可以更高（nginx 解析器 L4，HAProxy L3、部分 L4，Node.js L3），但整条结论受写出器限制。WAF 不绕过、浏览器 client-side desync、缓存键这几类结论也是 L1。
+- **没有在真实环境复现。** 配对定理、WAF 不绕过等正向结论都没有在真实部署上验证。走私与 bypass 见证是模型上的结论；nginx、HAProxy、Node.js、curl 的部分偏差见证早先在编译出的程序上实测过（下表和各 profile 文档里写「复现过」「实测」的地方），Go、浏览器、WAF 的见证从未实测。**按项目决定，不再做真实软件或真实环境中的复现**，本仓库只做形式化证明和模型中的见证。
+- 共同假设：版本与配置固定为各 profile 文档写明的那些；除 nginx（`ngx_rd_prefix`）与 Node.js（`node_feed`）外，输入按一次读完处理；不走私观察的是后端按位置读出的方法、target 和内容，不含字段值（Host 等字段另有定理，见 `TwoHop.v`、`EnvoyPair.env_reads_hosts`）。
 
 ## 结构
 
@@ -22,6 +37,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/SpRun.v` | SP 串等价 `sq`、`req_sim`：obs-fold 换成几个 SP 由接收方选，语义读字段值的每一处都与 SP 串长度无关 |
 | `theories/Facts.v` | 用计算判定的文法事实（字节类、`conn_noctl_of` 等） |
 | `theories/Early.v` | 头部收齐前的语义检查（`Exec.early`）：可执行层不在 `HeadEarlyBad` 的输入上等待（`exec_wait_not_early`） |
+| `theories/Dead.v` | 行内死前缀的一致与活性（V6 续）：补全死前缀后解析器在行尾给出同一个 400，与输入切分无关；等待时输入既非 `HeadDead` 也非 `BodyDead`（`exec_wait_not_dead`） |
 | `theories/Wait.v` | 等待的活性：可执行层只在头部未收齐、或头部已通过全部检查后读内容时等待（`exec_wait_head`），`spec_sound` 的等待分支由此成立 |
 | `theories/Catalogue.v` | 决策点目录 `Point`、`RfcChoice`，与 `Profile` 记录互转 |
 | `theories/Ambiguity.v` | 接受分支的完备性、边界唯一性、拒绝分支的宽松性反例 |
@@ -47,6 +63,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/HapFwd.v` | HAProxy `mux_h1` 写回客户端的响应与 RFC 的对照 |
 | `theories/HapCache.v` | HAProxy cache 作为 RFC 9111 缓存的实例 `hap_cfg`，`hap_store_sound` 与偏差 |
 | `haproxy-c/` | VST 证明（Rocq 9.1.1、VST 2.17、CompCert clightgen）：HAProxy 3.5.0 的 `http_char_classes` 表、`hex2i`、`h1_parse_chunk_ext` 和 chunk-size 行解析的 C 代码精化 `HapChunked.v` 的模型，接到规范关系 `CLine`；`http_parse_cont_len_header` 精化 `HapHeaders.cl_parse`；去 goto 改写由差分测试支撑，可信基见其 README；不在根目录的 dune 构建里 |
+| `haproxy-c/h1/` | `h1_headers_to_hdr_list` 在 CompCert Clight 小步语义上的证明（不去 goto，**进行中**）：请求行与头部的各个标签、`http_msg_complete_header`（`step_complete`）、`http_msg_last_lf` 调用的 URI 辅助函数（`UriFn.v`、`UriFn2.v`）已证；被调函数的契约落实、`last_lf` 本身、与 `HapReqLine.v`/`HapHeaders.v` 模型的对应还没做，见 `haproxy-c/README.md` |
 | `theories/Llhttp.v` | llhttp 9.5.0（Node.js 26.15.0 的 HTTP 解析器）请求方向的函数模型：按 llparse 状态图逐状态转写的请求行、字段节（含 Content-Length / Transfer-Encoding / Connection / Upgrade 自动机）、chunked、一条消息 `ll_req` 与一条连接 `ll_stream`，Node.js 默认配置（不开 lenient 标志） |
 | `theories/LlhttpHeaders.v` | Node.js 的 RFC profile `node_profile`；`ll_headers_refines`：llhttp 的字段节状态机恰好是 `Fields node_profile` 再经逐字段的 `lindex_all`（头部与 trailer 都成立） |
 | `theories/LlhttpReq.v` | `ll_reqline_back`（llhttp 读完的请求行的形状）、`ll_chunked_agree`、`node_req_agree`：llhttp 与任何 profile 都接受时方法、target、版本、字段节相同，除升级提前退出外内容与边界也相同 |
@@ -124,6 +141,9 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/BodyDev.v` | 内容分帧的偏差词汇 `BodyDev`（CL.0：按方法、路径或无条件不读 Content-Length 内容）与带偏差的 `XReq`；CL.0 后端下配对定理成立的条件（`pair_ngx_xspec`）及其必要性（`cl0_backend_smuggles`：nginx 在前时后端读出未转发的 `GET /evil`），0.CL 两跳分歧 `zero_cl_hops_disagree` |
 | `theories/ConnState.v` | 连接状态：按位置取 profile/后端的 `cstream`、`be_cstream`（任意 profile 排程不分歧 `cstream_comparable`；按位置变化的 CL.0 偏差 `position_decides_cl0`）；停顿与超时 `tstream`（RFC 接收方只读前缀 `tstream_rfc_prefix`，超时后复用连接的偏差 `pause_desync`）；first-request routing `route_first_ok`、`first_request_routing` |
 | `theories/Expect.v` | HTTP/1.1 早响应与 Expect：后端早答后关闭（`pair_ngx_eclose`）或读完内容都不分歧，早答后接着读是 CL.0（`early_skip_smuggles`）；前端停发内容后关闭连接则安全（`abort_then_close`），复用连接则把下一条请求读成内容（`abort_then_reuse_desyncs`） |
+| `theories/ExpectResp.v` | Expect: 100-continue 的响应方向：前端把每条转发的请求与它的最终响应配对（`resp_pair`、`early_final_pairs`），把 100 当最终响应的前端被毒化（`naive_100_poisons`） |
+| `theories/ExpectTiming.v` | 任意时序下的 Expect: 100-continue：每条请求给出客户端动作与服务器动作，`expect_timing_safe`；早答后复用连接的失步 `expect_abort_reuse_desyncs`、`expect_skip_smuggles`（Kettle 2025 的 Expect 类） |
+| `theories/TwoHop.v` | 两跳的字段节与连接上的第一条请求（Kettle 类 2、9）：后端看不到前端没写的字段 `two_hop_no_hv`，nginx 只看字母数字和 `-` 的名字（`hap_ngx_vh` 见证 V-H），`pair_hosts`：后端读到的第 i 条 Host 就是前端写的；只校验第一条请求的绕过 `first_request_validation_bypass` 与逐条校验的 `validation_each_safe`、`routing_first_safe` |
 | `theories/Tunnel.v` | 隧道（Upgrade/101）：前端恰在看到 101 时切换则后端读到转发请求的前缀且隧道字节一致（`tunnel_agree`）；前端只看 Upgrade 请求头就切换、后端拒绝时，后端把隧道字节读成请求（`ws_smuggle`） |
 | `theories/Reads.v` | 以「读」为单位的接收方：缓冲读取与拼接后的 `stream` 完全相同、与切分无关（`rd_stream_concat`、`rd_split_invariant`）；丢弃同一次读剩余字节的偏差使结果依赖切分（`rd_drop_split_matters`） |
 | `theories/H2Wire.v`、`theories/H2Msg.v` | HTTP/2 线格式（帧、字段块、一条流的报文）与报文层（字段列表何时是合法请求）；边界由长度前缀决定，决策点只决定接受与否 |
@@ -157,6 +177,7 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/traceability.md` | RFC 条款追溯表与已知近似 |
 | `docs/rfc-requirements.md` | RFC 9112/9110/9111 逐条条款基线与状态（由 `scripts/rfc-reqs/build.sh` 生成） |
 | `docs/rfc-coverage.md` | H1/H2/H3 七份 RFC（9110、9111、9112、9113、7541、9114、9204）按章节汇总的形式化覆盖度与总体判断 |
+| `docs/h2-h3-design.md`、`docs/h2-requirements.md`、`docs/h3-requirements.md` | HTTP/2、HTTP/3 部分的设计与 RFC 9113/7541、9114/9204 逐条条款基线 |
 | `docs/profile-design.md` | 实现 profile 的设计稿（决策点目录、偏差、分帧一致查询） |
 | `docs/tomcat-profile.md` | Apache Tomcat 11.0.30 的 H1 profile：读源码 + 实测得出，**没有证明**；偏差、限制与 schema 表达不了的地方 |
 | `docs/nginx-bridge.md` | nginx 的函数模型与 fv-nginx VST 证明的连接：四条桥接定理、借此找到并改掉的两处模型错误（请求行主机漏了端口、chunk-size 读到一半的大小检查）、核对过的可疑点和还没接上的部分 |
@@ -176,7 +197,9 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/validation.md` | 规约验证报告：规约是否如实表达 RFC（ABNF 等价判定、RFC 示例、按文法生成、独立评审、Proven-Commons 对照、需求表审计）及待处理缺陷 |
 | `validation/` | 上述验证的工具与原始结果（不属于规约，不进证明） |
 
-## 主定理（均不含 Admitted，且不依赖任何公理）
+## 主定理（`theories/` 下均不含 Admitted，且不依赖任何公理）
+
+下面都是关于模型的定理；它们推到真实程序时的等级见上文与 `docs/assurance.md`。
 
 ```coq
 Theorem spec_sound : forall p x, Allowed x (spec p x).
@@ -303,6 +326,30 @@ Theorem pg_default_agree : forall q x m u v fs b r c escd rq r' c',
   (escd = false -> req_target rq = u).
 ```
 
+```coq
+(* 组合（Refine.v）：前端只写 F 里的请求、F ⊆ W、后端对写出类 W 忠实，
+   则后端按位置读出的（方法, target, 内容）序列是前端转发序列的前缀。
+   n 个前端、m 个后端只需 n + m 个证明 *)
+Theorem compose (F W : qwrite -> Prop) be :
+  (forall w, F w -> W w) -> gamma W be -> NoSmuggle F be.
+
+(* 一个实例：nginx 在前，任何落在 Envoy 后端类里的后端在后 *)
+Theorem pair_ngx_env be fuel ws :
+  envoy_be be -> Forall NgxTomcat.ngx_front_vis ws ->
+  exists k, k <= length ws /\ be_stream be fuel (qstream ws) = map qw_view (firstn k ws).
+
+(* WAF（Waf.v）：内容完整检查、后端忠实时，后端执行的请求按位置
+   就是规则检查并放行的请求 *)
+Theorem waf_no_bypass (F P : qwrite -> Prop) be c rules fuel iws :
+  (forall w, F w -> P w) -> faithful_on P be -> full c ->
+  Forall (waf_front F c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream be fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+```
+
+这些定理的前提里，「前端写出的请求属于 F」「真实后端落在 `envoy_be`、`gamma W` 里」正是 `docs/assurance.md` 列为未验证假设的部分。
+
 `req_unique` 的含义：在已形式化的片段里，RFC 没有留下分帧歧义。两个 RFC 内 profile 的分歧一定是「一方接受、一方拒绝」，不会是同一段字节被切成不同的请求。要构造走私，必须用到 RFC 之外的偏差。`stream_comparable` 把这条提升到整条连接：一方的请求序列总是另一方的前缀，提前停止的那一方是安全的。
 
 `Allowed x o` 的含义：
@@ -318,9 +365,14 @@ nix develop            # Rocq 9.3、stdlib、stdpp、dune、OCaml（版本由 fl
 dune build             # 编译全部证明与抽取
 dune test --force      # 跑回归语料
 scripts/check-assumptions.sh   # 检查没有 Admitted / 公理
+scripts/check-assurance.sh     # 对 docs/assurance.md 列出的定理逐条 Print Assumptions
 ```
 
+`haproxy-c/`（含 `h1/`）和 `vst/` 的 C 代码证明不在根目录的 dune 构建与 CI 里，构建方法见各自的 README（`vst/` 用 `nix develop .#vst`、`vst/setup.sh`、`make -C vst`）。
+
 ## 差分验证（M2）
+
+这一节是早先（M2 阶段）的差分实测工具，留作已有结论的出处。**项目已决定不再在真实软件或真实环境中做复现**，新的工作不再扩充这部分。
 
 ```sh
 diff/start-targets.sh   # 本地启动 fvh、nginx、Node、Go、hyper、gunicorn 回显服务器
