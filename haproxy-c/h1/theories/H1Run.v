@@ -34,6 +34,7 @@ Definition INV2 (L : lbl) (s : rq) : Prop :=
   | RqUri | RqUri2 | RqUriSp | RqVer | Req09UriE | Req09Ver | RqLineEol | RqLineEnd | InvalidChar =>
       mok (sl s) /\ up (sl s) < nb x
   | HdrFirst | LastLf => mok (sl s) /\ up (sl s) < nb x /\ WF x s
+  | Ood | Invalid | Full => 0 <= sk s <= nb x /\ 0 <= pi s <= nb x
   | _ => True
   end.
 
@@ -174,10 +175,10 @@ Definition WPOST (n1 n2 : nat) (L : lbl) (s : rq) : state -> Prop :=
   let (L1, s1) := mrun x hnum rules n1 L s in
   match L1 with
   | HdrFirst =>
-      HPOST kc bf m0 fpw bb so x pbuf vslp hnum bm om h_state h_next h_ec h_es hb ho rules (sk s1) (sl s1) cc Rx
+      HPOST kc bf m0 fpw bb so x pbuf vslp hnum bm om h_state h_next h_ec h_es hb ho rules (sk s1) (sl s1) cc Rx Ry
         (hrun hnum h_state rules (sk s1) cc n2 HdrFirst' x (hs_of s1))
   | LastLf =>
-      POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho (sk s1) (sl s1) (lf_k kc)
+      POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho (sk s1) (sl s1) Ry (lf_k kc)
         (lstep cc rules hnum (sl s1) x (hs_of s1))
   | _ => RqBase.POST kc bf m0 fpw RQO bb so x pbuf vhdr vslp hnum bm om h_state h_next h_ec h_es h_cl h_bl rules (L1, s1)
   end.
@@ -219,12 +220,12 @@ Proof.
       pose proof (Int.unsigned_range hnum). unfold nb in *.
       repeat match goal with |- _ /\ _ => split end; try lia; try (left; reflexivity).
       intros [|i] ? ? ? ? Hne; discriminate Hne. }
-    exact (hdrs_ok kc bf m0 fpw bb so x pbuf vslp hnum bm om h_state h_next h_ec h_es hb ho rules (sk s1) (sl s1) cc Rx
+    eapply reaches_mono; [exact (hdrs_ok kc bf m0 fpw bb so x pbuf vslp hnum bm om h_state h_next h_ec h_es hb ho rules (sk s1) (sl s1) cc Rx
              Hkc Hbuf Hom Hfp_h1m Hfp_hdng Hfp_buf Hfp_hdr Hhb Hho Hhob Hhn Hxlen Hpbuf Hfr_x Hte Hcl Hconn Hupg Hauth Hwf
              Hst29 Hr64 yc Ry eq_refl Hly Hx0 Hfr_y Hmk Hup O LastLf' x (hs_of s1) _ le' m' eq_refl HI0
              (bridge_atl kc bf LastLf k' le' m' Hk' (or_intror eq_refl))
              (bridge_rel bf m0 fpw bb so x pbuf vslp hnum bm om h_state h_next h_ec h_es h_cl h_bl rules hb ho ht0 c yc Ry
-                Hlx Hht0 s1 le' m' Hc HR')).
+                Hlx Hht0 s1 le' m' Hc HR')) | intros S' HP'; exact (proj2 HP')].
 Qed.
 
 End W.
