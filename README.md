@@ -4,6 +4,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 
 设计文档：<https://claude.ai/artifact/2d5Enbz1v9etTDz4sY9STV>
 
+证据链与可信度：`docs/assurance.md` 按安全结论列出依赖的已证定理、模型与真实代码之间的精化方向和未验证假设（Assurance Matrix）。
+
 ## 结构
 
 | 文件 | 内容 |
@@ -113,6 +115,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/ReqFwd.v` | 请求方向的通用发送器 `qser`（Content-Length 或 chunked 分帧）、往返定理 `qser_roundtrip`，后端侧的 `faithful`（后端要么拒绝、要么恰好读出那一条请求并停在边界）与连接级的 `be_stream_prefix` |
 | `theories/Pair.v` | nginx `ngx_http_proxy_create_request` 与 HAProxy `h1_make_reqline`/`h1_make_headers`/`h1_make_eoh` 的请求方向转发模型，各自证明写出的字节就是一个 `qser`；四条配对定理（两种顺序、同实现自组合、任意 RFC 后端），以及两条边条件失效的见证；缺口清单见 `docs/pair-nginx-haproxy.md` |
 | `theories/RPair.v` | 响应方向的配对：后端写出的响应 `rwrite`（`oser` 加所回答的方法，`rw_ok`）、前端读者 `rfaithful`、一条连接 `rd_stream`；`rd_stream_prefix`：前端读到的是后端写出序列的前缀；`exchange_pair_of`：接上请求方向的配对定理，前端读到的第 i 个响应就是后端对第 i 个转发请求的回答；任何 RFC 响应 profile 都忠实（`rfaithful_spec`）；见 `docs/pair-response.md` |
+| `theories/Refine.v` | 配对定理的统一框架：观察 `obs`（按位置的方法、target、内容，不含字段）、系统性质 `NoSmuggle`、写出类的具体化 `gamma`、组合定理 `compose`（`F ⊆ W` 且后端在 `gamma W` 里 ⇒ 不走私），`be_stream_prefix*` 都是它的实例；精化律 `nosmuggle_front_refine`（前端模型须过近似）、`gamma_accept_subset`（后端接受集合可过近似、读法须精确）、`gamma_antitone`、`nosmuggle_refine_both`；欠近似前端不可靠的见证 `under_approx_front_unsound`；见 `docs/assurance.md` |
+| `theories/ProfileSets.v` | profile 的四个集合：请求接收方不变量 `RfcReqProfile`（`ws_colon = false`），`allowed_accept_req_iff`、`rfc_req_top`，`raw_not_rfc_req`（P_RFC_req ⊊ P_raw 的见证），`real_req_rfc`（各实现 profile 都在 P_RFC_req 里）、`real_accept_allowed`；固定 profile、对全部输入成立的 `hap_one_profile_all_inputs`、`node_one_profile_all_inputs`；见 `docs/assurance.md` |
 | `theories/RPairImpl.v` | nginx、HAProxy、Pingora、Node（llhttp 客户端）的响应读者忠实性（`rfaithful_ngx`、`rfaithful_hap`、`rfaithful_pg`、`rfaithful_node`）；nginx、HAProxy 写回客户端的响应是 `rw_ok`（`NgxW.ngx_writes_ok`、`HapW.hap_fwd_rw`） |
 | `theories/RespWriters.v` | Node.js 26.15.0 `ServerResponse` 与 Tomcat 11.0.30 `prepareResponse` 的响应写出器模型（`node_writes_ok`、`tc_writes_ok`）；见证：Node 应用写错 Content-Length 时 RFC 客户端、nginx、HAProxy、Node 把注入的字节读成下一个请求的回答（`node_cl_poison`），Pingora 不复用有残留字节的连接（`node_cl_pg_stops`），Tomcat 截断超长写入（`tc_cl_truncates`） |
 | `theories/RPairs.v` | 双向配对定理：nginx/HAProxy 四种组合、Pingora → nginx/HAProxy/Node、nginx/HAProxy → Node、Node → nginx、nginx → Tomcat（`rpair_*`） |
