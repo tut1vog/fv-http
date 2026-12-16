@@ -129,6 +129,11 @@ for code, grpc in [(0, "INTERNAL"), (1, "INTERNAL"), (2, "INTERNAL"), (3, "INTER
                    (12, "PERMISSION_DENIED")]:
     case("rst/%d" % code, "RST_STREAM error code -> gRPC code table",
          "GRESP " + resp(body=lpm(b"hi"), rst_code=code).hex(), "STATUS %d " % CODES[grpc])
+case("rst/5", "RST_STREAM STREAM_CLOSED: \"No mapping as there is no open stream to propagate to\"",
+     "GRESP " + resp(body=lpm(b"hi"), rst_code=5).hex(), "NOSTATUS")
+case("map/101", "RFC 9113 §8.6: 101 is not supported in HTTP/2, so not an interim response either",
+     "GRESP " + resp(body=lpm(b"hi"), trailers=[("grpc-status", "0")], interim=["101"]).hex(),
+     ["PROTOCOL_ERROR", "STATUS 13 "])
 
 # request side
 case("req/ctype-proto", "Content-Type application/grpc+proto",

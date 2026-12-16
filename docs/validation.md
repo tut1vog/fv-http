@@ -194,7 +194,7 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 | 来源 | 用例 | 符合预期 | 不符合 |
 | --- | --- | --- | --- |
 | h2spec（`http2`、`hpack`、`generic`）及 2 条补充 | 149 | 146 | 3 条：`5.3.1/1`、`5.3.1/2` 是 RFC 7540 的旧条款，`6.9.2/2` 是驱动的限制（见表后）。首轮 19 条，X1–X8 已修 |
-| gRPC 官方文档和互通测试 | 70 | 70 | 无。首轮 12 条归为 G2、G3、G6，已修（G1、G4、G5 在 PR 144 已修） |
+| gRPC 官方文档和互通测试 | 72 | 72 | 无（第二轮复审后加了 `rst/5`、`map/101` 两条）。首轮 12 条归为 G2、G3、G6，已修（G1、G4、G5 在 PR 144 已修） |
 | RFC 9204 附录 B 及变体 | 24 | 24 | 无。首轮 7 条归为 Q1、Q2、Q4，已在 QPACK 修订里修好（Q3 在 PR 144 已修） |
 | RFC 9114 §4.2–§4.3 | 20 | 20 | 无。首轮 1 条即 X5，已修 |
 
@@ -235,6 +235,8 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 | G6 | —（已修） | 已记录的近似 | `grpc-message` 不做百分号解码，`special_status_message` 读出的是编码后的字节 | `docs/grpc.md` 的「近似」 | `interop/special_status_message` |
 
 `resp/no-trailers`（200、有消息、没有 trailers）的预期在重跑时放宽：`PROTOCOL-HTTP2.md` 把它当作协议违规（grpc-go 报 INTERNAL），状态码映射文档对任何缺 `grpc-status` 的 200 读成 UNKNOWN，两份官方文档各支持一种读法，PR 144 按 G5 改成 UNKNOWN 后取后者，三种结果都算符合。
+
+第二轮复审（R01、R02）之后：`grpc_client` 的每个头部节都经 `H2Resp.resp_headers`，101 判畸形；STREAM_CLOSED 复位没有 gRPC 状态（`NOSTATUS`）。补了 `rst/5`、`map/101` 两条用例，gRPC 共 72 条全部符合。
 
 修订后（G2、G3、G6）：`Grpc.grpc_client` 按事件读整条响应流，跳过中间响应，流结束前的 RST_STREAM 按文档的表给出状态；`grpc_message_text` 做百分号解码。驱动的响应读法改成帧、`glue`、`hdecode_block` 再交给 `grpc_client`。
 

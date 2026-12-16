@@ -193,7 +193,7 @@
 | F03 | gRPC 状态映射 | HTTP 状态非 200 时忽略 `grpc-status`；200 缺 `grpc-status` 记为协议错误 | `grpc-status` 优先；缺失时查表，200 得 UNKNOWN | `grpc_status_wins_trailers_only`、`grpc_status_wins_trailers`、`missing_status_uses_table` |
 | F06 | gRPC Trailers-Only、响应压缩 | Trailers-Only 不查 Content-Type；响应方向不查 Compressed-Flag 与 `grpc-encoding` | 两条路径同样查 Content-Type；响应方向查压缩一致性；文法与客户端读法分开 | `non_grpc_ctype_synthesized`、`compressed_response_needs_encoding`、`conforming_response_reports_sent_status` |
 | F05 | RFC 9113 §4.3、RFC 7541 | 上层定理只覆盖新连接上的 HPACK 空表；trailer 节用新表解码 | 加带连接压缩状态的 `pipeline_st`：trailer 在头部节留下的表上解码，畸形请求也推进状态；任意起始状态下 profile 无关 | `Hpack.pipeline_st_profile_free`、`run_st_profile_free`、`pipeline_st_malformed_keeps_state`、`Grpc.grpc_server_st_profile_free` |
-| F08 | RFC 9114 §4.1（9114 表第 21 条）、§9 | `h3_one_request_per_stream` 只是输出形状；trailer 之后的未知类型帧被当成错误 | 补「多于一个报文即 H3_FRAME_UNEXPECTED」；trailer 之后的未知帧忽略 | `H3Wire.h3_second_message_rejected`、`h3_three_headers_rejected`、`h3_unknown_after_trailer_ignored` |
+| F08 | RFC 9114 §4.1（9114 表第 21 条）、§9 | `h3_one_request_per_stream` 只是输出形状；trailer 之后的未知类型帧被当成错误 | 三个及以上 HEADERS 是帧错误（H3_FRAME_UNEXPECTED）；trailer 之后的未知帧忽略。第二轮复审（R04）后补组合：第二个 HEADERS 要么造成帧错误，要么成为 trailer 节（`h3_second_headers_fate`），而 trailer 节里的伪头字段使报文畸形，所以任何解码器、任何 profile 都不接受带第二个请求的流（`h3_second_request_never_accepted`）。错误类型因此有两种：帧序列已错时是 H3_FRAME_UNEXPECTED，否则是畸形报文 | `H3Wire.h3_second_message_rejected`、`h3_three_headers_rejected`、`h3_assemble_headers`、`h3_second_headers_fate`、`H3Msg.h3_second_request_never_accepted`、`h3_unknown_after_trailer_ignored` |
 | F07 | RFC 9112 §3、RFC 9110 §2.3、§4.1、§5.4、§15.5.14 | 分类写「profile 上限字段」，实际是过度近似 | 只改分类与说明（上面第 8 条） | `Ambiguity.allowed_reject_not_complete` |
 | F09 | README 主定理 | `spec_sound`、`allowed_accept_iff`、`spec_resp_sound`、`nginx_fields_agree` 漏写前提 | 补上；`scripts/check-readme-theorems.py` 在 CI 里逐条对照源码 | |
 
@@ -217,6 +217,8 @@
 | G2 | gRPC http-grpc-status-mapping.md、RFC 9113 §8.1 | gRPC 客户端读法沿用请求方向的 `assemble`，1xx 后再来的头部节判 malformed | `grpc_client` 按事件读整条流，跳过中间响应（101 除外） | `Grpc.grpc_client`、`interim_skipped`、`client_is_read_resp`、`ex_interim_then_trailers_only` |
 | G3 | gRPC PROTOCOL-HTTP2.md「Errors」 | RST_STREAM 不映射到 gRPC 状态码 | 流结束前的 RST_STREAM 按文档的表给出状态（REFUSED_STREAM→UNAVAILABLE 等，其余→INTERNAL） | `Grpc.rst_to_grpc`、`rst_before_end_is_its_status`、`ex_rst_refused` |
 | G6 | gRPC PROTOCOL-HTTP2.md | `grpc-message` 不做百分号解码（记为近似） | `grpc_message_text` 按百分号解码，非法序列原样保留（文档：MUST NOT error） | `Grpc.pct_decode`、`pct_decode_plain`、`ex_pct_decode` |
+| R01 | gRPC PROTOCOL-HTTP2.md「Errors」 | `rst_to_grpc` 把 STREAM_CLOSED 也映射为 INTERNAL | 文档：STREAM_CLOSED「No mapping」。客户端结果分三种（`GStatus`、`GMalformed`、`GNoStatus`），STREAM_CLOSED 的复位得到 `GNoStatus` | `Grpc.stream_closed_has_no_status`、`rst_to_grpc_none_iff`、`rst_before_end_is_its_status`（只对有映射的码） |
+| R02 | RFC 9113 §8.1、§8.6 | `grpc_client` 自己判断 1xx，101 不算中间响应，落进普通响应路径 | 每个头部节都经 `H2Resp.resp_headers`（`hstage`），H2 的响应状态机拒绝的，gRPC 客户端都判畸形 | `Grpc.client_follows_h2resp`、`client_rejects_101`、`interim_skipped`、`ex_101_rejected` |
 
 ## 总体判断
 

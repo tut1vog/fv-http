@@ -1,1 +1,1 @@
-70 cases, 70 as expected
+72 cases, 72 as expected

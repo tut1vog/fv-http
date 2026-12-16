@@ -7,11 +7,13 @@ H1 的规约有 HTTP Garden 的实测数据和 RFC 示例做对照。H2、H3、g
 | 来源 | 版本 | 脚本 | 用例数 | 结果 |
 | --- | --- | --- | --- | --- |
 | h2spec 的 `http2`、`hpack`、`generic` 三组（MIT） | summerwind/h2spec `af83a65` | `h2spec_cases.py` | 147 + 2 条补充 | [`../results/xcheck-h2spec.txt`](../results/xcheck-h2spec.txt) |
-| gRPC 的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md`、`interop-test-descriptions.md` | grpc/grpc master，2026-12-16 取 | `grpc_cases.py` | 70 | [`../results/xcheck-grpc.txt`](../results/xcheck-grpc.txt) |
+| gRPC 的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md`、`interop-test-descriptions.md` | grpc/grpc master，2026-12-16 取 | `grpc_cases.py` | 72 | [`../results/xcheck-grpc.txt`](../results/xcheck-grpc.txt) |
 | RFC 9204 附录 B 的五段交换及其变体，附录 A 的静态表 | quicwg/base-drafts gh-pages 的 rfc9204.html | `qpack_cases.py` | 24 | [`../results/xcheck-qpack.txt`](../results/xcheck-qpack.txt) |
 | RFC 9114 §4.2–§4.3 的请求合法性（用 h2spec 8.1.2 组的字段表） | 同上的 rfc9114.html | `h3msg_cases.py` | 20 | [`../results/xcheck-h3msg.txt`](../results/xcheck-h3msg.txt) |
 
 结论和逐条分诊在 `docs/validation.md` 的「第四轮」。
+
+CI 用 `scripts/check-xcheck.sh` 重跑四组用例，与 `validation/results/xcheck-*.txt` 逐字比较，有任何变化（新通过或新失败）都失败。
 
 ## 运行
 

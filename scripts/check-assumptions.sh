@@ -117,6 +117,9 @@ Print Assumptions h3_front_profile_free.
 Print Assumptions h3_at_most_one_request.
 Print Assumptions h3_three_headers_rejected.
 Print Assumptions h3_second_message_rejected.
+Print Assumptions h3_assemble_headers.
+Print Assumptions h3_second_headers_fate.
+Print Assumptions h3_second_request_never_accepted.
 Print Assumptions h3_unknown_after_trailer_ignored.
 Print Assumptions h3_rejects_sp_path.
 Print Assumptions guards_split.
@@ -1405,6 +1408,9 @@ Print Assumptions Grpc.conforming_response_reports_sent_status.
 Print Assumptions Grpc.interim_skipped.
 Print Assumptions Grpc.client_is_read_resp.
 Print Assumptions Grpc.rst_before_end_is_its_status.
+Print Assumptions Grpc.stream_closed_has_no_status.
+Print Assumptions Grpc.client_rejects_101.
+Print Assumptions Grpc.client_follows_h2resp.
 Print Assumptions Grpc.pct_decode_plain.
 Print Assumptions NgxGrpc.ngx_grpc_agree.
 Print Assumptions NgxGrpc.ngx_grpc_agree_clean.
