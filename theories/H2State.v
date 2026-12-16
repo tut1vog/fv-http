@@ -98,6 +98,14 @@ Definition recv_step (p : sprofile) (r : role) (st : sstate) (f : frame)
   let t := f_type f in
   if negb (known_type t) then StepTo st          (** §5.1, §5.5 *)
   else if Nat.eqb t FT_PRIORITY then StepTo st
+  else if Nat.eqb t FT_CONTINUATION then
+    (** §5.1: "CONTINUATION frames do not cause state transitions; they
+        are effectively part of the HEADERS or PUSH_PROMISE that they
+        follow."  The transition, END_STREAM included, happened on the
+        HEADERS; whether a CONTINUATION may follow at all is framing
+        ([H2Wire.continuation], [H2Wire.glue]).  On an idle stream there
+        is no HEADERS it could belong to. *)
+    match st with StIdle => StepConn PROTOCOL_ERROR | _ => StepTo st end
   else
     match st with
     | StIdle =>
@@ -264,7 +272,20 @@ Definition conn_recv (p : sprofile) (r : role) (limit : nat) (c : conn)
   (f : frame) : conn_step_result :=
   let sid := f_sid f in
   let st := lookup_state (c_streams c) sid in
-  if Nat.eqb (f_type f) FT_GOAWAY then
+  if Nat.eqb sid 0 then
+    (** Stream 0 is the connection, not a stream (§5.1.1): SETTINGS,
+        PING, GOAWAY and connection-level WINDOW_UPDATE live there, and
+        their content belongs to [H2Settings], [H2Flow] and the GOAWAY
+        bookkeeping below; DATA, HEADERS, PRIORITY, RST_STREAM,
+        PUSH_PROMISE and CONTINUATION on stream 0 are connection errors
+        of type PROTOCOL_ERROR (§6.1, §6.2, §6.3, §6.4, §6.6, §6.10). *)
+    if negb (known_type (f_type f)) then CStepOk c
+    else if Nat.eqb (f_type f) FT_GOAWAY then
+      CStepOk (mkConn (c_streams c) (c_last_peer c) (c_open c) true)
+    else if Nat.eqb (f_type f) FT_SETTINGS || Nat.eqb (f_type f) FT_PING
+            || Nat.eqb (f_type f) FT_WINDOW_UPDATE then CStepOk c
+    else CStepConn PROTOCOL_ERROR
+  else if Nat.eqb (f_type f) FT_GOAWAY then
     CStepOk (mkConn (c_streams c) (c_last_peer c) (c_open c) true)
   else if negb (known_type (f_type f)) then CStepOk c
   else if Nat.eqb (f_type f) FT_HEADERS
@@ -317,6 +338,8 @@ Proof.
   destruct (negb (known_type (f_type f))); [intros H; injection H as <-; reflexivity|].
   destruct (Nat.eqb (f_type f) FT_PRIORITY);
     [intros H; injection H as <-; reflexivity|].
+  destruct (Nat.eqb (f_type f) FT_CONTINUATION);
+    [intros H; injection H as <-; reflexivity|].
   destruct (Nat.eqb (f_type f) FT_RST_STREAM);
     [intros H; injection H as <-; reflexivity|].
   destruct (Nat.eqb (f_type f) FT_WINDOW_UPDATE);
@@ -368,6 +391,8 @@ Proof.
   { injection H1 as <-. injection H2 as <-. reflexivity. }
   destruct (Nat.eqb (f_type f) FT_PRIORITY).
   { injection H1 as <-. injection H2 as <-. reflexivity. }
+  destruct (Nat.eqb (f_type f) FT_CONTINUATION).
+  { destruct st; congruence. }
   destruct st; try (rewrite H1 in H2; injection H2 as <-; reflexivity).
   (** only the closed state reads the profile *)
   destruct (Nat.eqb (f_type f) FT_RST_STREAM).
@@ -434,6 +459,8 @@ Theorem open_records_stream p r limit c f c' :
   c_last_peer c' = f_sid f /\ c_open c' = S (c_open c).
 Proof.
   intros Ht Hst Hok H. unfold conn_recv in H.
+  destruct (Nat.eqb (f_sid f) 0).
+  { apply Nat.eqb_eq in Ht. rewrite Ht in H. cbn in H. discriminate. }
   assert (G : Nat.eqb (f_type f) FT_GOAWAY = false).
   { apply Nat.eqb_eq in Ht. rewrite Ht. reflexivity. }
   rewrite G in H.
@@ -578,6 +605,54 @@ Example ex_goaway_then_new_stream :
   | (_, se, err) => (se, err)
   end = ([(3, REFUSED_STREAM)], None).
 Proof. vm_compute. reflexivity. Qed.
+
+(** §5.1: a CONTINUATION never moves a stream.  HEADERS with END_STREAM
+    but without END_HEADERS, then the CONTINUATION that ends the block:
+    the stream is half-closed (remote) after the HEADERS and stays so,
+    with no STREAM_CLOSED error.  (Before, the CONTINUATION was read as a
+    frame on a half-closed stream and reset it.) *)
+Theorem continuation_no_transition p r st f :
+  Nat.eqb (f_type f) FT_CONTINUATION = true -> st <> StIdle ->
+  recv_step p r st f = StepTo st.
+Proof.
+  intros H N. unfold recv_step.
+  assert (K : known_type (f_type f) = true).
+  { apply Nat.eqb_eq in H. unfold known_type. rewrite H. reflexivity. }
+  assert (P : Nat.eqb (f_type f) FT_PRIORITY = false).
+  { apply Nat.eqb_eq in H. rewrite H. reflexivity. }
+  rewrite K, P, H. cbn. destruct st; [contradiction|reflexivity..].
+Qed.
+
+Example ex_headers_es_then_continuation :
+  match conn_run p_strict RServer no_limit conn0
+          [f_ FT_HEADERS FL_END_STREAM 1; f_ FT_CONTINUATION FL_END_HEADERS 1] with
+  | (c, se, err) => (lookup_state (c_streams c) 1, se, err)
+  end = (StHCRemote, [], None).
+Proof. vm_compute. reflexivity. Qed.
+
+(** Stream 0 is the connection: SETTINGS, PING, connection-level
+    WINDOW_UPDATE and GOAWAY there are not frames on an idle stream; a
+    stream-only frame there is a connection error. *)
+Theorem stream0_connection_frames p r limit c f :
+  f_sid f = 0 ->
+  (Nat.eqb (f_type f) FT_SETTINGS = true \/ Nat.eqb (f_type f) FT_PING = true
+   \/ Nat.eqb (f_type f) FT_WINDOW_UPDATE = true) ->
+  conn_recv p r limit c f = CStepOk c.
+Proof.
+  intros Z T. unfold conn_recv. rewrite Z. cbn [Nat.eqb].
+  destruct T as [T|[T|T]]; apply Nat.eqb_eq in T; rewrite T; reflexivity.
+Qed.
+
+Example ex_stream0 :
+  match conn_run p_strict RServer no_limit conn0
+          [f_ FT_SETTINGS 0 0; f_ FT_WINDOW_UPDATE 0 0; f_ FT_PING 0 0;
+           f_ FT_HEADERS FL_END_HEADERS 1] with
+  | (c, se, err) => (lookup_state (c_streams c) 1, se, err)
+  end = (StOpen, [], None)
+  /\ match conn_run p_strict RServer no_limit conn0 [f_ FT_DATA 0 0] with
+     | (_, _, err) => err
+     end = Some PROTOCOL_ERROR.
+Proof. split; vm_compute; reflexivity. Qed.
 
 (** §5.4.1's escalation MAY: the same connection, with the profile that
     treats a stream error as a connection error, stops instead. *)

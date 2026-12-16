@@ -495,6 +495,9 @@ Print Assumptions closed_is_terminal_send.
 Print Assumptions priority_always_allowed.
 Print Assumptions unknown_type_state_neutral.
 Print Assumptions closed_strict_only_rejects.
+Print Assumptions continuation_no_transition.
+Print Assumptions stream0_connection_frames.
+Print Assumptions strip_headers_irrelevant.
 Print Assumptions hc_remote_data_is_stream_error.
 Print Assumptions sid_parity_rejected.
 Print Assumptions sid_monotone_rejected.
