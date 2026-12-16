@@ -49,6 +49,9 @@ WAF 在模型里是一个**检查器**，不是一个新的解析器。两个开
 | `msn_no_bypass_rfc` | 前端类 `Pair.ngx_front`，后端任意 RFC profile |
 | `msn_no_bypass_h2_ngx`、`msn_no_bypass_h2_hap`、`msn_no_bypass_h3_ngx` | HTTP/2、HTTP/3 客户端经 nginx（`NgxH2Pair` 的降级类） |
 | `msn_no_bypass_cl0` | CL.0 后端（`BodyDev`），在偏差不作用于带内容请求的前提下 |
+| `waf_no_bypass_close` | 同上，后端可以在一个请求后关闭连接（`Expect.faithful_close_on`：httpd、Tomcat、Envoy） |
+| `msn_no_bypass_ap` | ModSecurity 在 nginx 里（前端类 `NgxTomcat.ngx_front_vis`），后端 Apache httpd 2.4.72（`ApacheReq.apache_be`） |
+| `msa_no_bypass_ngx`、`msa_no_bypass_hap`、`msa_no_bypass_rfc`、`msa_no_bypass_ap` | ModSecurity v2（mod_security2 2.9.16）在 Apache httpd 里，前端类 `ApachePair.ap_front`（mod_proxy_http），后端 nginx、HAProxy、任意 RFC profile、httpd；`modsec2_cfg`：Reject 时与 v3 同一语义（长度大于上限即 413），`full_modsec2` |
 | `coraza_app_body_whole`、`inproc_exec`、`inproc_no_bypass` | 进程内（WAF 与应用共用一次解析，如 Coraza 的 `WrapHandler`）：应用读到的总是整个内容；配置 `full` 时就是规则检查过的内容 |
 
 ## bypass 见证（都在模型上算出）
@@ -67,7 +70,8 @@ WAF 在模型里是一个**检查器**，不是一个新的解析器。两个开
 ## 没做的
 
 - **Coraza 的宿主**：Go `net/http` 服务器与反向代理（`httputil.ReverseProxy`、Caddy `reverse_proxy`）。`waf_no_bypass` 对前端类参数化，Go `net/http` 模型给出写出类（`qw_ok`/`qw_ok_dev` 形状）或忠实后端后，Coraza 的实例各一行。Coraza 检查的是 `req.URL.String()` 而不是原始 target，两者与反向代理写给上游的 target 之间的差别属于 target 改写问题（同 `NgxUri`）。
-- **ModSecurity v2 在 Apache httpd 上**（mod_security2 + mod_proxy_http）：同样等 httpd 模型。
+- **ModSecurity v2 的 ProcessPartial**：mod_security2 在越过上限的那个 bucket 读完后才停，检查的前缀长度取决于 bucket 切分，没有建模；只用了 Reject。
+- **httpd 的 target 规范化**：`waf_front` 要求检查的 target 等于转发的 target；mod_proxy_http 默认转发规范化后的 target，而 ModSecurity 看的是 `r->unparsed_uri`，所以 `msa_*` 只说规范化不改变 target 的请求（或 `nocanon`）。
 - **规则本身**：`rules` 是任意谓词，CRS 的变换（`t:urlDecodeUni`、`t:normalizePath`）、paranoia level、multipart/JSON/XML 内容解析与后端的内容解析是否一致，不在本文件。这是另一类 WAF bypass（内容解析分歧），与分帧无关。
 - **target 规范化**：`proxy_pass` 带 URI 部分时 nginx 转发规范化后的路径（`NgxUri`），规则看的是 `r->unparsed_uri`；本文件只覆盖不带 URI 部分的 `proxy_pass`，`$uri` 变量的情形只给了见证。
 - **DetectionOnly**：什么都不拒绝，不建模。

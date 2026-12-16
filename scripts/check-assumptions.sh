@@ -1729,6 +1729,13 @@ Print Assumptions Waf.msn_set_cl_bypass.
 Print Assumptions Waf.msn_cl0_bypass.
 Print Assumptions Waf.msn_uri_var_bypass.
 Print Assumptions Waf.msn_ws_101_bypass.
+Print Assumptions Waf.waf_no_bypass_close.
+Print Assumptions Waf.msn_no_bypass_ap.
+Print Assumptions Waf.msa_no_bypass_ngx.
+Print Assumptions Waf.msa_no_bypass_hap.
+Print Assumptions Waf.msa_no_bypass_rfc.
+Print Assumptions Waf.msa_no_bypass_ap.
+Print Assumptions Waf.full_modsec2.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckWaf.v" 2>&1)
 rm -rf "$tmp"
