@@ -18,6 +18,8 @@ jobs:
         run: nix develop --command scripts/check-assurance.sh
       - name: README theorem statements match the sources
         run: python3 scripts/check-readme-theorems.py
+      - name: Independent-source cases (validation/xcheck) match the recorded results
+        run: scripts/check-xcheck.sh
       - name: Spec validation (ABNF equivalence, RFC examples, grammar-based generation)
         run: |
           nix develop --command ./_build/default/validation/abnf/dump.exe > /tmp/hand.tsv

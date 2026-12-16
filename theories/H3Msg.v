@@ -204,6 +204,56 @@ Theorem pseudo_in_trailers_is_malformed fs data tr :
   project fs data tr = None.
 Proof. intros H. unfold project. rewrite H. reflexivity. Qed.
 
+(** ** A second request on a stream is never accepted (§4.1)
+
+    "A client MUST send only a single request on a given stream" and a
+    receiver treats more as malformed.  [h3_read] is the whole request
+    reader for one stream: frames ([H3Wire.h3_front]), the field-section
+    decoder [dec] (QPACK, a parameter here as HPACK is in [Locality]),
+    then [h3_accept].  A second request's header section carries its
+    pseudo-header fields; [H3Wire.h3_second_headers_fate] says it is a
+    frame error or the trailer section, and in the trailer section a
+    pseudo-header field is malformed (§4.3).  So the two separate
+    theorems -- three HEADERS are a frame error, pseudo-headers in
+    trailers are malformed -- compose: no decoder and no profile accept
+    a stream carrying a second request.  The error is not always the
+    same: H3_FRAME_UNEXPECTED when the frame sequence is already wrong,
+    a malformed message (H3_MESSAGE_ERROR, §4.1.2) otherwise. *)
+Definition h3_read (reject : nat -> bool) (dec : bytes -> option (list field))
+  (p : mprofile) (ended : bool) (x : bytes) : option h2req :=
+  match h3_front reject ended x with
+  | NOk m =>
+      match dec (n_header m) with
+      | None => None
+      | Some hs =>
+          match n_trailer m with
+          | None => h3_accept p hs (n_data m) []
+          | Some t =>
+              match dec t with
+              | None => None
+              | Some tr => h3_accept p hs (n_data m) tr
+              end
+          end
+      end
+  | _ => None
+  end.
+
+Theorem h3_second_request_never_accepted reject dec p ended x fs h :
+  h3_frames reject x = HOk fs ->
+  nth_error (headers_payloads fs) 1 = Some h ->
+  (forall tr, dec h = Some tr -> existsb (fun f => is_pseudo (fst f)) tr = true) ->
+  h3_read reject dec p ended x = None.
+Proof.
+  intros F N P. unfold h3_read.
+  destruct (h3_second_headers_fate reject ended x fs h F N) as [E|[E|[m [E T]]]];
+    rewrite E; [reflexivity|reflexivity|].
+  destruct (dec (n_header m)) as [hs|]; [|reflexivity].
+  rewrite T. destruct (dec h) as [tr|] eqn:D; [|reflexivity].
+  unfold h3_accept, accept.
+  rewrite (pseudo_in_trailers_is_malformed hs (n_data m) tr (P tr eq_refl)).
+  reflexivity.
+Qed.
+
 (** §4.3: "All pseudo-header fields MUST appear in the header section
     before regular header fields", and one after a regular field is
     malformed. *)

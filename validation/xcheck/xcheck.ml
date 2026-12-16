@@ -300,8 +300,9 @@ let gresp x =
                      | [] -> None)
                 | _ -> None) us in
               (match grpc_client no_lim evs with
-               | None -> "PROTOCOL_ERROR"
-               | Some r -> Printf.sprintf "STATUS %d msg=%s msgs=[%s]" (zi r.r_code)
+               | GMalformed -> "PROTOCOL_ERROR"
+               | GNoStatus -> "NOSTATUS"
+               | GStatus r -> Printf.sprintf "STATUS %d msg=%s msgs=[%s]" (zi r.r_code)
                              (show_bytes (grpc_message_text r)) (show_msgs r.r_msgs))
             with Exit -> "DECODE_FAIL")
        | _ -> "CONNERR")

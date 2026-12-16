@@ -271,6 +271,76 @@ Proof.
   intros F N. unfold h3_front. rewrite F. apply h3_three_headers_rejected. exact N.
 Qed.
 
+(** ** Where every HEADERS frame of an accepted stream goes
+
+    The payloads of the HEADERS frames, in order.  An assembled message
+    accounts for every one of them: the first is its header section and
+    the second, if any, its trailer section -- nothing is dropped.  With
+    it, a second request on a stream has exactly two fates
+    ([h3_second_headers_fate]): a frame error (H3_FRAME_UNEXPECTED, when
+    a third HEADERS or DATA follows it) or the trailer section, which the
+    message layer then judges ([H3Msg.h3_second_request_never_accepted]). *)
+Definition headers_payloads (fs : list h3frame) : list bytes :=
+  map h3_payload (filter (fun f => Nat.eqb (h3_type f) H3_HEADERS) fs).
+
+Lemma no_msg_no_headers fs : existsb is_msg_frame fs = false -> headers_payloads fs = [].
+Proof.
+  induction fs as [|f fs IH]; [reflexivity|].
+  cbn [existsb]. intros H. apply orb_false_iff in H as [Hf H].
+  unfold headers_payloads in *. cbn [filter].
+  unfold is_msg_frame in Hf. apply orb_false_iff in Hf as [_ Hh].
+  rewrite Hh. exact (IH H).
+Qed.
+
+Lemma h3_tail_headers hdr acc fs m b :
+  h3_tail hdr acc fs = (Some m, b) ->
+  n_header m = hdr
+  /\ headers_payloads fs = match n_trailer m with Some t => [t] | None => [] end.
+Proof.
+  revert acc. induction fs as [|f fs IH]; intros acc H.
+  - cbn in H. injection H as <- _. split; reflexivity.
+  - cbn [h3_tail] in H. unfold headers_payloads. cbn [filter].
+    destruct (Nat.eqb (h3_type f) H3_DATA) eqn:D.
+    + assert (Nat.eqb (h3_type f) H3_HEADERS = false) as Hh
+        by (apply Nat.eqb_eq in D; rewrite D; reflexivity).
+      rewrite Hh. exact (IH _ H).
+    + destruct (Nat.eqb (h3_type f) H3_HEADERS) eqn:Hh.
+      * destruct (existsb is_msg_frame fs) eqn:E; [discriminate|].
+        injection H as <- _. cbn [map n_header n_trailer]. split; [reflexivity|].
+        pose proof (no_msg_no_headers fs E) as N. unfold headers_payloads in N.
+        rewrite N. reflexivity.
+      * exact (IH _ H).
+Qed.
+
+Theorem h3_assemble_headers ended fs m :
+  h3_assemble ended fs = NOk m ->
+  headers_payloads fs = n_header m :: match n_trailer m with Some t => [t] | None => [] end.
+Proof.
+  induction fs as [|f fs IH]; cbn [h3_assemble].
+  - destruct ended; discriminate.
+  - unfold headers_payloads. cbn [filter].
+    destruct (Nat.eqb (h3_type f) H3_HEADERS) eqn:Hh.
+    + destruct (h3_tail (h3_payload f) [] fs) as [[m'|] b] eqn:T; [|discriminate].
+      destruct ended; [|discriminate]. intros E. injection E as <-.
+      destruct (h3_tail_headers _ _ _ _ _ T) as [Hd Hp].
+      cbn [map]. rewrite Hd. unfold headers_payloads in Hp. rewrite Hp. reflexivity.
+    + destruct (Nat.eqb (h3_type f) H3_DATA); [discriminate|]. exact IH.
+Qed.
+
+Theorem h3_second_headers_fate reject ended x fs h :
+  h3_frames reject x = HOk fs ->
+  nth_error (headers_payloads fs) 1 = Some h ->
+  h3_front reject ended x = NErr
+  \/ h3_front reject ended x = NOpen
+  \/ exists m, h3_front reject ended x = NOk m /\ n_trailer m = Some h.
+Proof.
+  intros F N. unfold h3_front. rewrite F.
+  destruct (h3_assemble ended fs) as [m| |] eqn:A; [|left; reflexivity|right; left; reflexivity].
+  right; right. exists m. split; [reflexivity|].
+  rewrite (h3_assemble_headers _ _ _ A) in N.
+  destruct (n_trailer m) as [t|]; cbn in N; [injection N as ->; reflexivity|discriminate].
+Qed.
+
 (** A frame of unknown type after the trailer section is ignored. *)
 Theorem h3_unknown_after_trailer_ignored hdr acc t u :
   h3_type t = H3_HEADERS -> is_msg_frame u = false ->
