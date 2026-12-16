@@ -1473,6 +1473,64 @@ if [ "$n" -ne "$want" ]; then
 fi
 echo "ok: $n Envoy theorems closed under the global context"
 
+# Apache httpd: the profile theorems and the pairs, both directions.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckApache.v" <<'V'
+From FvHttp Require ApacheReq ApachePair ApacheResp.
+Print Assumptions ApacheReq.ap_fields_write.
+Print Assumptions ApacheReq.ap_chunked_write.
+Print Assumptions ApacheReq.ap_write.
+Print Assumptions ApacheReq.apache_faithful.
+Print Assumptions ApacheReq.ap_body_cl_dup.
+Print Assumptions ApacheReq.ap_body_te_semi.
+Print Assumptions ApacheReq.ap_te_cl_closes.
+Print Assumptions ApacheReq.ap_a1_witness.
+Print Assumptions ApacheReq.ap_a2_witness.
+Print Assumptions ApacheReq.ap_a3_witness.
+Print Assumptions ApacheReq.ap_a4_witness.
+Print Assumptions ApacheReq.ap_a5_witness.
+Print Assumptions ApacheReq.ap_a6_witness.
+Print Assumptions ApacheReq.apache_reqline_dev_witnessed.
+Print Assumptions ApachePair.ap_fwd_is_qser.
+Print Assumptions ApachePair.pair_ap_rfc.
+Print Assumptions ApachePair.pair_ap_ngx.
+Print Assumptions ApachePair.pair_ap_hap.
+Print Assumptions ApachePair.pair_ap_tomcat.
+Print Assumptions ApachePair.pair_ap_env.
+Print Assumptions ApachePair.pair_ap_ap.
+Print Assumptions ApachePair.pair_ngx_ap.
+Print Assumptions ApachePair.pair_hap_ap.
+Print Assumptions ApachePair.pair_pg_ap.
+Print Assumptions ApachePair.pair_env_ap.
+Print Assumptions ApachePair.pair_ngx_ws_ap.
+Print Assumptions ApachePair.pair_ap_ws_rfc.
+Print Assumptions ApachePair.pair_ap_ws_ap.
+Print Assumptions ApachePair.ap_crlf_target_smuggles.
+Print Assumptions ApachePair.ap_canon_refuses.
+Print Assumptions ApachePair.ap_canon_vis.
+Print Assumptions ApacheResp.ap_writes_rw.
+Print Assumptions ApacheResp.ap_rw_whole.
+Print Assumptions ApacheResp.rfaithful_ap.
+Print Assumptions ApacheResp.ap_rd_lenient.
+Print Assumptions ApacheResp.rpair_ap_ngx.
+Print Assumptions ApacheResp.rpair_ap_hap.
+Print Assumptions ApacheResp.rpair_ap_tomcat.
+Print Assumptions ApacheResp.rpair_ap_ap.
+Print Assumptions ApacheResp.rpair_ngx_ap.
+Print Assumptions ApacheResp.rpair_hap_ap.
+Print Assumptions ApacheResp.rpair_pg_ap.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckApache.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckApache.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free Apache theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n Apache theorems closed under the global context"
+
 tmp=$(mktemp -d)
 cat > "$tmp/CheckH2Pair.v" <<'V'
 From FvHttp Require NgxH2Pair NgxH2Witness.

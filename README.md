@@ -70,6 +70,10 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/EnvoyProfile.v` | Envoy 1.40.2（QUICHE BalsaFrame）的 H1 profile `envoy_profile`（依据与实测见 `docs/envoy-profile.md`），抽取后可用 `fvh_server PORT envoy` 运行 |
 | `theories/EnvoyReq.v` | Envoy 作接收方（profile 模型 `envoy_profile` 加 D1–D7，不是代码级证明）：读法 `EnvReq`，中间件写法上偏差不触发 `env_write`，Envoy 后端类 `envoy_be` 与 `envoy_faithful`，体读法的限制 `env_body_te_cl` 等，七条偏差的见证 `env_d1_witness` … `env_d7_witness`；见 `docs/pair-envoy.md` |
 | `theories/EnvoyPair.v` | Envoy 写给上游的请求 `env_fwd`（读源码写出）与 `env_fwd_is_qser`；Envoy 在前 `pair_env_rfc`/`ngx`/`hap`/`tomcat`/`env`，在后 `pair_ngx_env`、`pair_hap_env`、`pair_pg_env`；WebSocket 与通用升级 `pair_ngx_ws_env`、`pair_env_ws_rfc`、`pair_env_ws_env`；提前回应 `pair_env_abort`、`env_drops_expect`；路由 `env_reads_hosts`、`env_pool_first_routing`；走私见证 `env_set_cl_smuggles`、`env_generic_upgrade_smuggles`；见 `docs/pair-envoy.md` |
+| `theories/ApacheProfile.v` | Apache httpd 2.4.72 的 H1 profile `apache_profile`（依据与实测见 `docs/apache-profile.md`） |
+| `theories/ApacheReq.v` | httpd 作接收方（profile 模型 `apache_profile` 加 A1–A6，不是代码级证明）：读法 `ApReq`，中间件写法上偏差不触发 `ap_write`，httpd 后端类 `apache_be` 与 `apache_faithful`，体读法的限制 `ap_body_cl_dup`、`ap_body_te_semi`、`ap_te_cl_closes`，六条偏差的见证 `ap_a1_witness` … `ap_a6_witness`；见 `docs/pair-apache.md` |
+| `theories/ApachePair.v` | mod_proxy_http 写给上游的请求 `ap_fwd` 与 `ap_fwd_is_qser`；httpd 在前 `pair_ap_rfc`/`ngx`/`hap`/`tomcat`/`env`/`ap`，在后 `pair_ngx_ap`、`pair_hap_ap`、`pair_pg_ap`、`pair_env_ap`；WebSocket `pair_ngx_ws_ap`、`pair_ap_ws_rfc`、`pair_ap_ws_ap`；CVE-2023-25690 式 CRLF target 的走私见证 `ap_crlf_target_smuggles` 与 2.4.72 的检查 `ap_canon_refuses`；见 `docs/pair-apache.md` |
+| `theories/ApacheResp.v` | 响应方向：httpd 的写法 `ap_rw`（`ap_writes_tc`：是 Tomcat 写法的特例）、httpd 读法类 `ap_rd` 与 `rfaithful_ap`；`rpair_ap_ngx`/`hap`/`tomcat`/`ap`、`rpair_ngx_ap`、`rpair_hap_ap`、`rpair_pg_ap`；见 `docs/pair-apache.md` |
 | `theories/NgxH2Pair.v` | HTTP/2、HTTP/3 客户端经 nginx 到后端：nginx 的降级就是 `NgxH2.ngx_h2_section`（`NgxH3.ngx3_section`）的结果再经 `Pair.ngx_fwd`（`ngx_v2_fwd`）；H2/H3 新增的偏差（字段值两端空白）放进写出类 `qw_ok_ws`，往返定理 `qser_roundtrip_ws`，nginx、HAProxy、RFC、Tomcat 在其上 faithful；`ngx_h2_front_ws`、`ngx_h3_front_ws`；配对 `pair_h2_ngx_ngx`/`hap`/`rfc`/`tomcat`（及 `h3`）、`pair_v2_ngx_env`/`node`/`pg`，中途失败 `pair_v2_ngx_abort_ngx`/`rfc`，响应方向 `rpair_v2_ngx_*`；通用翻译器接实现后端 `trans_pair_h2`、`trans_pair_h2_chunked`；见 `docs/pair-h2-nginx.md` |
 | `theories/NgxH2Witness.v` | H2 输入的计算见证：`proxy_set_header Content-Length 0`（`h2_set_cl_smuggles`）、`$uri` 进 `proxy_pass`（`h2_uri_var_smuggles`），不检查渲染的翻译器的两条见证经 nginx 没有输入（`ngx_refuses_unchecked_witnesses`），两端空白在覆盖内（`edge_ws_covered`） |
 | `theories/HapH2.v`、`theories/EnvoyH2.v` | HAProxy 3.5.0、Envoy 1.40.2（nghttp2 1.66.0 / QUICHE）的 HTTP/2、HTTP/3 接收方：读取器返回 H1 一侧要写的方法、target、字段与 Content-Length（HAProxy 任意加固配置，Envoy 任意 `headers_with_underscores_action`）；与 RFC 9113/9114 模型对照的偏差见证（值两端空白、Host 与 `:authority`、target 改写、坏名字丢弃等）；见 `docs/pair-h2-hap-envoy.md` |
@@ -153,6 +157,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/pair-nginx-nginx.md` | nginx 串联 nginx：按配置、读切分、提前回应、隧道细化后的结论，以及四条证不出处的见证 |
 | `docs/envoy-profile.md` | Envoy 1.40.2 的 H1 profile（代理，请求接收 + 响应转发两方向）：读源码 + 实测得出，**没有证明**；七条偏差、限制表、与 RFC 层 `no_response_splitting` 的对应、schema 缺口 |
 | `docs/pair-envoy.md` | Envoy 在组合里：Envoy 的读法与写法模型、Envoy 在前/在后的无走私定理、升级与隧道、提前回应与 Expect、按 Host 路由，以及两个配置下的走私见证 |
+| `docs/apache-profile.md` | Apache httpd 2.4.72 的 H1 profile：读源码 + 对编译出的 httpd 实测（服务器与 mod_proxy_http 两种角色），**没有证明**；六条偏差 A1–A6、限制表、schema 缺口 |
+| `docs/pair-apache.md` | httpd 在组合里：读法与 mod_proxy_http 写法模型、httpd 在前/在后的无走私定理（请求与响应两个方向）、WebSocket、CRLF target 见证与 2.4.72 的检查 |
 | `docs/modeling-gaps.md` | 建模缺口总清单：H1/H2/H3、转发与代理改写、连接状态、缓存、各实现 profile 与实现证明还缺什么，每条给出影响的定理或攻击和仓库出处，按优先级排序 |
 | `docs/kettle-mapping.md` | 把 PortSwigger（James Kettle）2019–2025 的 desync 工作逐类映射到决策点、偏差与定理：哪些已被覆盖、哪些要扩展模型 |
 | `docs/validation.md` | 规约验证报告：规约是否如实表达 RFC（ABNF 等价判定、RFC 示例、按文法生成、独立评审、Proven-Commons 对照、需求表审计）及待处理缺陷 |
