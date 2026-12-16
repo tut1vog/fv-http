@@ -65,16 +65,54 @@ Definition status_code (v : bytes) : option nat :=
 
 Definition informational (c : nat) : bool := Nat.leb 100 c && Nat.leb c 199.
 
-(** §8.1.1: "A response that is defined to have no content ... MAY have
-    a non-zero content-length header field, even though no content is
-    included in DATA frames."  The statuses so defined are 1xx, 204 and
-    304 (RFC 9110 §6.4.1). *)
-Definition no_content (c : nat) : bool :=
+(** ** Which responses have no content (RFC 9110 §6.4.1)
+
+    §8.1.1: "A response that is defined to have no content, as described
+    in [HTTP] Section 6.4.1, MAY have a non-zero content-length header
+    field, even though no content is included in DATA frames."  RFC 9110
+    §6.4.1 defines that set by the status *and the request*: "All 1xx
+    (Informational), 204 (No Content), and 304 (Not Modified) responses
+    do not include content", "Responses to the HEAD request method never
+    include content", and a 2xx response to CONNECT switches the stream
+    to tunnel mode instead of carrying content.  So the response reading
+    takes the request method [m] as an argument, as the HTTP/1.1
+    response relation [Response.Resp] already does.
+
+    Two separate things follow from the set, and they are kept apart:
+
+    - [cl_consistent_resp]: whether Content-Length has to match the DATA
+      that arrived -- not for any response in the set;
+    - [resp_content_ok]: whether DATA may carry content at all -- not for
+      1xx, 204, 304 or a response to HEAD.  A 2xx to CONNECT is the
+      exception within the set: its DATA frames are the tunnel, not
+      content, so they are not constrained here ([H2Connect]). *)
+Definition head_method : bytes := [x48; x45; x41; x44].        (** HEAD *)
+Definition connect_m : bytes := [x43; x4f; x4e; x4e; x45; x43; x54].  (** CONNECT *)
+
+Definition successful (c : nat) : bool := Nat.leb 200 c && Nat.leb c 299.
+
+Definition is_head (m : bytes) : bool := bytes_eqb m head_method.
+Definition connect_tunnel (m : bytes) (c : nat) : bool :=
+  bytes_eqb m connect_m && successful c.
+
+(** No content by status alone. *)
+Definition no_content_status (c : nat) : bool :=
   informational c || Nat.eqb c 204 || Nat.eqb c 304.
 
-Definition cl_consistent_resp (c : nat) (fs : list field) (data : list bytes)
-  : bool :=
-  if no_content c then true else cl_consistent fs data.
+(** The whole §6.4.1 set. *)
+Definition no_content (m : bytes) (c : nat) : bool :=
+  no_content_status c || is_head m || connect_tunnel m c.
+
+Definition cl_consistent_resp (m : bytes) (c : nat) (fs : list field)
+  (data : list bytes) : bool :=
+  if no_content m c then true else cl_consistent fs data.
+
+(** A response that "does not include content" with non-empty DATA is
+    not a response of that kind; the client does not accept it.  (An
+    empty DATA frame, e.g. one that only carries END_STREAM, is fine.) *)
+Definition resp_content_ok (m : bytes) (c : nat) (data : list bytes) : bool :=
+  if no_content_status c || is_head m then Nat.eqb (length (concat data)) 0
+  else true.
 
 Definition project_resp (fs : list field) (data : list bytes)
   (tr : list field) : option (nat * h2resp) :=
@@ -91,31 +129,66 @@ Definition project_resp (fs : list field) (data : list bytes)
 
 (** §8.1.1: "Clients MUST NOT accept a malformed response."  The guard
     is the same one the request direction uses, with §8.1.1's
-    content-length exemption in place of the plain check. *)
-Definition accept_resp (p : mprofile) (fs : list field) (data : list bytes)
-  (tr : list field) : option h2resp :=
+    content-length exemption in place of the plain check.  [m] is the
+    method of the request this response answers. *)
+Definition accept_resp (p : mprofile) (m : bytes) (fs : list field)
+  (data : list bytes) (tr : list field) : option h2resp :=
   match project_resp fs data tr with
   | None => None
   | Some (c, r) =>
       if field_checks p (p_fields r)
          && field_checks p (p_trailers r)
-         && cl_consistent_resp c (p_fields r) data
+         && cl_consistent_resp m c (p_fields r) data
+         && resp_content_ok m c data
       then Some r else None
   end.
 
-Theorem malformed_response_rejected p fs data tr :
-  project_resp fs data tr = None -> accept_resp p fs data tr = None.
+Theorem malformed_response_rejected p m fs data tr :
+  project_resp fs data tr = None -> accept_resp p m fs data tr = None.
 Proof. unfold accept_resp. intros H. rewrite H. reflexivity. Qed.
 
 (** A request pseudo-header in a response is malformed whatever the
     profile says -- it is rejected by the projection, which no profile
     reaches. *)
-Theorem request_pseudo_in_response_rejected p v fs data tr :
-  accept_resp p ((pname PkMethod, v) :: fs) data tr = None.
+Theorem request_pseudo_in_response_rejected p m v fs data tr :
+  accept_resp p m ((pname PkMethod, v) :: fs) data tr = None.
 Proof.
   unfold accept_resp, project_resp.
   destruct (existsb (fun f => is_pseudo (fst f)) tr); [reflexivity|].
   cbn. reflexivity.
+Qed.
+
+(** A response to HEAD may carry any Content-Length and no content: the
+    content-length check is off, and DATA has to be empty. *)
+Theorem head_response_cl_exempt c fs data :
+  cl_consistent_resp head_method c fs data = true.
+Proof.
+  unfold cl_consistent_resp, no_content, is_head.
+  assert (bytes_eqb head_method head_method = true) as -> by reflexivity.
+  rewrite orb_true_r. reflexivity.
+Qed.
+
+Theorem head_response_no_content p fs data tr :
+  length (concat data) <> 0 -> accept_resp p head_method fs data tr = None.
+Proof.
+  intros N. unfold accept_resp.
+  destruct (project_resp fs data tr) as [[c r]|]; [|reflexivity].
+  unfold resp_content_ok, is_head.
+  assert (bytes_eqb head_method head_method = true) as -> by reflexivity.
+  rewrite orb_true_r.
+  apply Nat.eqb_neq in N. rewrite N, !andb_false_r. reflexivity.
+Qed.
+
+(** The same status and fields read as an answer to GET are held to the
+    Content-Length: the method changes the verdict, which is why the
+    reading needs it. *)
+Theorem method_matters_for_content_length :
+  exists c fs data,
+    cl_consistent_resp head_method c fs data = true
+    /\ cl_consistent_resp [x47; x45; x54] c fs data = false.
+Proof.
+  exists 200, [(cl_name, [x33])], [].
+  split; vm_compute; reflexivity.
 Qed.
 
 (** ** Interim responses and the HEADERS sequence (§8.1)
@@ -125,15 +198,31 @@ Qed.
     "an endpoint that receives a HEADERS frame without the END_STREAM
     flag set after receiving the HEADERS frame that opens a request or
     after receiving a final (non-informational) response MUST treat the
-    corresponding request or response as malformed". *)
+    corresponding request or response as malformed".  Two more
+    sentences constrain the interim responses themselves:
+
+    - §8.1: "A HEADERS frame with the END_STREAM flag set that carries
+      an informational status code is malformed" -- an interim response
+      cannot end the stream, so zero or more interim responses are
+      always followed by a final one;
+    - §8.6: "HTTP/2 removes support for the 101 (Switching Protocols)
+      informational status code".  RFC 9113 does not name the error, so
+      the model reads a 101 as a response the client cannot process and
+      does not accept it (the same reading [DowngradeAgree.up_translate]
+      takes on the sending side, and RFC 9114 §4.5 for HTTP/3).
+
+    The stages separate "final response headers received" ([RFinal])
+    from "complete response received" ([RDone]): only END_STREAM, on
+    the final HEADERS, on DATA or on the trailers, completes it. *)
 
 Inductive rstage := RStart | RInterim | RFinal | RDone.
 
 Definition resp_headers (st : rstage) (es : bool) (c : nat) : option rstage :=
   match st with
   | RStart | RInterim =>
-      if informational c
-      then (if es then Some RDone else Some RInterim)
+      if Nat.eqb c 101 then None                   (** §8.6 *)
+      else if informational c
+      then (if es then None else Some RInterim)    (** §8.1: malformed *)
       else (if es then Some RDone else Some RFinal)
   | RFinal => if es then Some RDone else None   (** §8.1: malformed *)
   | RDone => None
@@ -177,17 +266,53 @@ Theorem trailers_allowed c :
   resp_headers RFinal true c = Some RDone /\ req_headers true true = Some true.
 Proof. split; reflexivity. Qed.
 
+(** §8.1: an interim response that ends the stream is malformed, so a
+    stream never completes without a final response. *)
+Theorem interim_end_stream_is_malformed st c :
+  (st = RStart \/ st = RInterim) -> informational c = true ->
+  resp_headers st true c = None.
+Proof.
+  intros Hst Hi. unfold resp_headers.
+  destruct Hst as [-> | ->]; rewrite Hi; destruct (Nat.eqb c 101); reflexivity.
+Qed.
+
+(** §8.6: 101 is never accepted, interim or not. *)
+Theorem switching_protocols_rejected st es :
+  (st = RStart \/ st = RInterim) -> resp_headers st es 101 = None.
+Proof. intros [-> | ->]; destruct es; reflexivity. Qed.
+
+(** The only way to [RDone] from before the final response is a final
+    status. *)
+Theorem done_needs_final st c st' :
+  (st = RStart \/ st = RInterim) -> resp_headers st true c = Some st' ->
+  informational c = false /\ st' = RDone.
+Proof.
+  intros Hst. unfold resp_headers.
+  destruct Hst as [-> | ->]; destruct (Nat.eqb c 101); try discriminate;
+    destruct (informational c); try discriminate; intros E; injection E as <-; split; reflexivity.
+Qed.
+
 (** ** A response already delivered stays delivered (§8.1)
 
-    "Clients MUST NOT discard responses as a result of receiving such a
-    RST_STREAM" -- the RST_STREAM(NO_ERROR) a server may send after a
-    complete response.  A reset before the final response does lose it;
-    after it, it does not.  So the model has to carry what has been
-    delivered, and the clause is that the reset does not touch it. *)
+    "A server can send a complete response prior to the client sending
+    an entire request ... Clients MUST NOT discard responses as a result
+    of receiving such a RST_STREAM" -- the RST_STREAM(NO_ERROR) a server
+    may send after a *complete* response, i.e. after END_STREAM.  A reset
+    that arrives once the final response's header section is in but
+    before END_STREAM truncates the content, so that response is not
+    complete and the clause does not protect it; a reset before the final
+    response leaves nothing to keep.  The model therefore carries what
+    has been delivered and whether it was completed.
+
+    DATA carries its END_STREAM flag.  DATA before the final response's
+    header section is malformed (§8.1: a response is the HEADERS of the
+    final response, then DATA); DATA after END_STREAM arrives on a
+    closed stream, a stream error (§5.1) that does not touch the
+    response already completed, so it is not added to it. *)
 
 Inductive revent :=
 | EvHeaders (es : bool) (c : nat)
-| EvData (b : bytes)
+| EvData (es : bool) (b : bytes)
 | EvRst (e : errcode).
 
 Record rrun := mkRRun {
@@ -205,17 +330,27 @@ Definition rstep (s : rrun) (ev : revent) : rrun :=
       | None => mkRRun (rr_stage s) (rr_data s) true   (** malformed *)
       | Some st' => mkRRun st' (rr_data s) (rr_lost s)
       end
-  | EvData b => mkRRun (rr_stage s) (rr_data s ++ [b]) (rr_lost s)
-  | EvRst _ =>
-      (** §8.1: a reset after the final response does not discard it;
-          before it, there is no response to keep. *)
+  | EvData es b =>
       match rr_stage s with
-      | RFinal | RDone => s
+      | RFinal => mkRRun (if es then RDone else RFinal) (rr_data s ++ [b]) (rr_lost s)
+      | RDone => s                                     (** §5.1: closed stream *)
+      | _ => mkRRun (rr_stage s) (rr_data s) true      (** §8.1: malformed *)
+      end
+  | EvRst _ =>
+      (** §8.1: a reset after the complete response does not discard
+          it; before END_STREAM, the response is incomplete. *)
+      match rr_stage s with
+      | RDone => s
       | _ => mkRRun (rr_stage s) (rr_data s) true
       end
   end.
 
 Definition rrun_of (l : list revent) : rrun := fold_left rstep l rr0.
+
+(** A complete response: END_STREAM seen, nothing malformed or reset
+    on the way. *)
+Definition rr_complete (s : rrun) : bool :=
+  match rr_stage s with RDone => negb (rr_lost s) | _ => false end.
 
 Theorem rst_no_error_keeps_response l :
   rr_stage (rrun_of l) = RDone ->
@@ -226,16 +361,42 @@ Proof.
   cbn in H. subst st. reflexivity.
 Qed.
 
-(** The same for a response that is final but whose trailers have not
-    arrived: it is kept too, which is the case §8.1 is actually about
-    (the server resets while the client is still reading). *)
-Theorem rst_no_error_keeps_final l :
-  rr_stage (rrun_of l) = RFinal ->
-  rrun_of (l ++ [EvRst NO_ERROR]) = rrun_of l.
+(** Any reset, whatever its code, leaves a complete response complete. *)
+Theorem rst_keeps_complete l e :
+  rr_complete (rrun_of l) = true -> rr_complete (rrun_of (l ++ [EvRst e])) = true.
 Proof.
-  unfold rrun_of. rewrite fold_left_app. intros H. cbn.
+  unfold rrun_of, rr_complete. rewrite fold_left_app. cbn.
+  destruct (fold_left rstep l rr0) as [[] d lost]; cbn; congruence.
+Qed.
+
+(** Final headers in but the stream not ended: a reset loses the
+    response.  "Final response headers received" is not "complete
+    response received". *)
+Theorem rst_before_end_stream_loses_it l e :
+  rr_stage (rrun_of l) = RFinal ->
+  rr_lost (rrun_of (l ++ [EvRst e])) = true
+  /\ rr_complete (rrun_of (l ++ [EvRst e])) = false.
+Proof.
+  unfold rrun_of, rr_complete. rewrite fold_left_app. intros H. cbn.
   destruct (fold_left rstep l rr0) as [st d lost] eqn:E.
-  cbn in H. subst st. reflexivity.
+  cbn in H. subst st. split; reflexivity.
+Qed.
+
+Lemma interim_fold n :
+  fold_left rstep (repeat (EvHeaders false 100) n) (mkRRun RInterim [] false)
+  = mkRRun RInterim [] false.
+Proof. induction n as [|n IH]; [reflexivity|]. cbn [repeat fold_left]. exact IH. Qed.
+
+(** No run of interim responses completes a response by itself, whatever
+    the last one says about END_STREAM. *)
+Theorem interim_only_never_complete n es :
+  rr_complete (rrun_of (repeat (EvHeaders false 100) n ++ [EvHeaders es 100])) = false.
+Proof.
+  unfold rrun_of. rewrite fold_left_app.
+  destruct n as [|n]; [destruct es; reflexivity|].
+  cbn [repeat fold_left].
+  change (rstep rr0 (EvHeaders false 100)) with (mkRRun RInterim [] false).
+  rewrite interim_fold. destruct es; reflexivity.
 Qed.
 
 (** A reset before the response is a different matter, and the model
@@ -436,11 +597,26 @@ Proof. vm_compute. reflexivity. Qed.
 (** §8.1.1: a 204 may carry a content-length that no DATA frame
     matches; a 200 may not. *)
 Example ex_204_content_length :
-  cl_consistent_resp 204 [f_ cl_name cl3] [] = true.
+  cl_consistent_resp [x47; x45; x54] 204 [f_ cl_name cl3] [] = true.
 Proof. vm_compute. reflexivity. Qed.
 
 Example ex_200_content_length :
-  cl_consistent_resp 200 [f_ cl_name cl3] [] = false.
+  cl_consistent_resp [x47; x45; x54] 200 [f_ cl_name cl3] [] = false.
+Proof. vm_compute. reflexivity. Qed.
+
+(** RFC 9110 §6.4.1 through §8.1.1: a 200 to HEAD may announce three
+    octets and send none; the same 200 with content is not accepted. *)
+Example ex_head_200 :
+  accept_resp p_strict head_method [st_ n200; f_ cl_name cl3] [] []
+  = Some (mkH2Resp n200 [f_ cl_name cl3] [] [])
+  /\ accept_resp p_strict head_method [st_ n200; f_ cl_name cl3] [[x61; x62; x63]] [] = None
+  /\ accept_resp p_strict [x47; x45; x54] [st_ n200; f_ cl_name cl3] [] [] = None.
+Proof. repeat split; vm_compute; reflexivity. Qed.
+
+(** A 2xx to CONNECT: the Content-Length is not checked and DATA is the
+    tunnel, so it is not constrained either. *)
+Example ex_connect_200 :
+  accept_resp p_strict connect_m [st_ n200] [[x61]] [] = Some (mkH2Resp n200 [] [x61] []).
 Proof. vm_compute. reflexivity. Qed.
 
 (** §8.1: two interim responses, then the final one, then trailers. *)
@@ -467,12 +643,21 @@ Example ex_headers_after_final :
   end = None.
 Proof. vm_compute. reflexivity. Qed.
 
-(** §8.1: the server resets with NO_ERROR after a complete response;
-    the client keeps the response. *)
+(** §8.1: the server resets with NO_ERROR after a complete response
+    (END_STREAM on the DATA frame); the client keeps the response.  The
+    same reset one frame earlier, before END_STREAM, truncates it. *)
 Example ex_rst_after_response :
-  rrun_of [EvHeaders false 200; EvData [x61]; EvRst NO_ERROR]
-  = mkRRun RFinal [[x61]] false.
-Proof. vm_compute. reflexivity. Qed.
+  rrun_of [EvHeaders false 200; EvData true [x61]; EvRst NO_ERROR]
+  = mkRRun RDone [[x61]] false
+  /\ rr_lost (rrun_of [EvHeaders false 200; EvData false [x61]; EvRst NO_ERROR]) = true.
+Proof. split; vm_compute; reflexivity. Qed.
+
+(** §8.1 and §8.6: a 100 with END_STREAM, and a 101, are not accepted. *)
+Example ex_interim_rules :
+  rr_lost (rrun_of [EvHeaders true 100]) = true
+  /\ rr_lost (rrun_of [EvHeaders false 101; EvHeaders true 200]) = true
+  /\ rr_complete (rrun_of [EvHeaders false 103; EvHeaders true 204]) = true.
+Proof. repeat split; vm_compute; reflexivity. Qed.
 
 (** §8.5: a CONNECT request, and the same request with a :path. *)
 Example ex_connect :

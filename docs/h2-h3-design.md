@@ -680,13 +680,18 @@ QPACK 与 HPACK 共用的部分直接复用 `Hpack.v`：前缀整数、条目大
 
 #### 第三个可观测决策点
 
-§2.2.1：Required Insert Count 比预期**小**是 MUST 级的
-QPACK_DECOMPRESSION_FAILED（`smaller_insert_count_is_always_an_error`），比
-预期**大**则是「MAY treat this as a connection error」——另一条合规的路是
-阻塞等待。`larger_insert_count_is_a_decision_point` 在同一个字段块上给出
-两种合规结果：一个拆连接，一个阻塞。这是这条线上的第三个可观测决策点，
-来源又是一种：不是 MAY 与沉默的对立，而是 MAY 与一个**明写的替代动作**
-（阻塞）的对立，所以 profile 字段的值域不是布尔，而是「报错 / 阻塞」。
+§2.2.1 涉及三个量：解码器当前的 Insert Count、字段节声明的 Required Insert
+Count（RIC）、字段节实际引用所需的最小值（expected）。它们做两种不同的比较：
+RIC 大于 Insert Count 时流**阻塞**（与 profile 无关，`ric_blocks_iff`、
+`ric_block_profile_free`）；能处理时再拿 RIC 与 expected 比，**小**是 MUST 级的
+QPACK_DECOMPRESSION_FAILED（`smaller_insert_count_is_always_an_error`），**大**
+是「MAY treat this as a connection error」。不行使这个 MAY 的解码器照常解码，
+并不阻塞。`larger_insert_count_is_a_decision_point` 在同一个可处理的字段块上
+给出两种合规结果：一个拆连接，一个正常接受。这是这条线上的第三个可观测决策点。
+
+（2026-12 按外部评审 F01 修订：此前 `ric_verdict` 只有 expected 与 RIC 两个
+参数，把「不行使 MAY」写成了「阻塞」，混淆了上面两种比较；
+`larger_insert_count_is_a_decision_point` 证明的是那个错误定义的性质。）
 
 #### 第四处跨文档的严格性不对称
 

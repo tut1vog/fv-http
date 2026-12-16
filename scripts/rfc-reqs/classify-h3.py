@@ -115,7 +115,7 @@ qp_default = [
 # H3Wire.mp_h3_conforming.
 h3_rows = {
     20: F,     # single request per stream -- H3Wire.h3_at_most_one_request
-    21: F,     # one request per stream -- H3Msg.h3_one_request_per_stream, h3_nothing_after_final
+    21: F,     # multiple requests malformed -- H3Wire.h3_second_message_rejected (the error obligation; h3_one_request_per_stream is only the output shape), h3_nothing_after_final
     22: F,     # invalid frame sequence -- H3Wire.h3_assemble (DATA first, frame after trailers)
     23: F,     # promises may be interleaved -- H3Send.promises_and_grease_may_be_interleaved
     24: F,     # PUSH_PROMISE on a push stream -- H3Frame.push_promise_on_push_stream_is_frame_unexpected
@@ -310,7 +310,7 @@ qp_rows = {
     7: F,        # 解码器必须按表示顺序发出字段行 -- Qpack.decode_section_is_pointwise
     8: X_FLOW,
     9: F,        # Required Insert Count 偏小 -- Qpack.smaller_insert_count_is_always_an_error
-    10: F,       # 偏大是观察点 -- Qpack.larger_insert_count_is_a_decision_point
+    10: F,       # 偏大是观察点（能处理时：报错 / 正常解码；阻塞另看 Insert Count） -- Qpack.larger_insert_count_is_a_decision_point, ric_block_profile_free
     11: F,       # the Section Acknowledgment -- H3Send.acknowledging_an_outstanding_section_is_accepted
     12: F,       # at zero capacity an ack would be an error -- H3Send.at_zero_capacity_an_ack_would_be_an_error
     13: F,       # 字段行里引用已驱逐项 -- Qpack.evicted_reference_in_a_field_line

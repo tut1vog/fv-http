@@ -179,6 +179,24 @@
 5. **相关 RFC。** 扩展 CONNECT（RFC 8441、RFC 9220，即 H2/H3 上的 WebSocket）已建模，见上面一节；H3 以「一条 QUIC 双向流上的有序字节流」为输入，RFC 9000 系列不在本开发之内。
 6. **这里只讲 RFC 到规约的翻译。** 各实现（nginx、HAProxy、curl 等）对规约的精化与 C 代码的对接是另一回事，见 [`modeling-gaps.md`](modeling-gaps.md) 第 10–12 条；H2/H3 的实现侧只有 nginx 接收方的一部分。
 
+7. **覆盖率衡量的是「条款是否经过形式化处理」，不是语义正确率。** 一条条款标为「已形式化」之后还要回答：RFC 原意是否理解对了（规范忠实度）、定义是否拥有判断它所需的全部状态（状态完整性）、定理的结论是否足以支持它（定理充分性）、局部结论在上层组合后是否仍然成立（组合性）。这几项没有进这张表。2026-12 的一次外部评审（基于 main `ece57b4`）在已标为「已形式化」的条款里找到了下面这些翻译偏差或适用范围问题，已按下表修订；它们说明这张表的「100%」不能当成「语义已逐条核对」。
+8. **实现上限的分类。** H1 的「实现上限」行原先写「交给 profile 的上限字段」，但 H1 的 `Profile` 没有上限字段：`Spec.Allowed` 对任意输入都允许 413、414、431（`Ambiguity.allowed_reject_not_complete`）。现已改为「有意过度近似」的说明；依赖这些条款的结论只在接受分支上成立。H2/H3 的「实现上限」确实有参数（帧大小 `ok`、HPACK 的 `hp_cap`、gRPC 的 `lim`），分类不变。
+9. **抽象参数。** QPACK 的 99 条静态表没有转写，是参数 `sget`：索引范围、字段数、逐项组合等性质成立，但「任意 QPACK 字节按标准静态表解出的具体字段」不在证明范围内。RFC 9204 的 42/42 指的是前者。`H3Msg.h3_accept_refines_h2` 是报文投影层的精化（同样的字段列表、数据和 trailer），不是协议层的「HTTP/3 精化 HTTP/2」。
+
+### 2026-12 外部评审之后的修订
+
+| 编号 | 条款 | 原来的问题 | 修订 | 相关定理 |
+| --- | --- | --- | --- | --- |
+| F01 | RFC 9204 §2.2.1（9204 表第 9、10 条） | `ric_verdict` 只比较 RIC 与 expected，把「不行使 MAY」写成「阻塞」 | 加入解码器的 Insert Count：阻塞只看 RIC 与 Insert Count，且与 profile 无关；能处理时 RIC 偏大是「报错 / 正常解码」 | `ric_blocks_iff`、`ric_block_profile_free`、`larger_insert_count_is_a_decision_point`、`ric_verdict_unblocks`、`Schema.observ_ric` |
+| F02 | RFC 9113 §8.1.1、RFC 9110 §6.4.1（9113 表第 178 条） | 无内容响应只按状态码判断，`accept_resp` 没有请求方法 | `accept_resp` 带请求方法；无内容集合含 HEAD 的响应与 CONNECT 的 2xx；Content-Length 豁免与「不得带内容」分开 | `head_response_cl_exempt`、`head_response_no_content`、`method_matters_for_content_length`、`DowngradeAgree.up_translate_accepted` |
+| F04 | RFC 9113 §8.1、§8.6；RFC 9114 §4.1、§4.5（9113 第 171、177 条，9114 第 27、35 条） | 带 END_STREAM 的 1xx 进入完成态；101 未区分；收到终响应头被当成收到完整响应 | 1xx 带 END_STREAM 畸形；101 不接受；DATA 带 END_STREAM，只有流结束才算完整，此前的 RST 会截断响应 | `interim_end_stream_is_malformed`、`switching_protocols_rejected`、`rst_keeps_complete`、`rst_before_end_stream_loses_it`、`interim_only_never_complete`、`H3Msg.h3_reset_before_end_loses_response` |
+| F03 | gRPC 状态映射 | HTTP 状态非 200 时忽略 `grpc-status`；200 缺 `grpc-status` 记为协议错误 | `grpc-status` 优先；缺失时查表，200 得 UNKNOWN | `grpc_status_wins_trailers_only`、`grpc_status_wins_trailers`、`missing_status_uses_table` |
+| F06 | gRPC Trailers-Only、响应压缩 | Trailers-Only 不查 Content-Type；响应方向不查 Compressed-Flag 与 `grpc-encoding` | 两条路径同样查 Content-Type；响应方向查压缩一致性；文法与客户端读法分开 | `non_grpc_ctype_synthesized`、`compressed_response_needs_encoding`、`conforming_response_reports_sent_status` |
+| F05 | RFC 9113 §4.3、RFC 7541 | 上层定理只覆盖新连接上的 HPACK 空表；trailer 节用新表解码 | 加带连接压缩状态的 `pipeline_st`：trailer 在头部节留下的表上解码，畸形请求也推进状态；任意起始状态下 profile 无关 | `Hpack.pipeline_st_profile_free`、`run_st_profile_free`、`pipeline_st_malformed_keeps_state`、`Grpc.grpc_server_st_profile_free` |
+| F08 | RFC 9114 §4.1（9114 表第 21 条）、§9 | `h3_one_request_per_stream` 只是输出形状；trailer 之后的未知类型帧被当成错误 | 补「多于一个报文即 H3_FRAME_UNEXPECTED」；trailer 之后的未知帧忽略 | `H3Wire.h3_second_message_rejected`、`h3_three_headers_rejected`、`h3_unknown_after_trailer_ignored` |
+| F07 | RFC 9112 §3、RFC 9110 §2.3、§4.1、§5.4、§15.5.14 | 分类写「profile 上限字段」，实际是过度近似 | 只改分类与说明（上面第 8 条） | `Ambiguity.allowed_reject_not_complete` |
+| F09 | README 主定理 | `spec_sound`、`allowed_accept_iff`、`spec_resp_sound`、`nginx_fields_agree` 漏写前提 | 补上；`scripts/check-readme-theorems.py` 在 CI 里逐条对照源码 | |
+
 ## 总体判断
 
 - **在仓库定下的范围内，翻译基本做完了。** RFC 9112、9110、9111、7541、9204 范围内 100%；RFC 9113 范围内 100%，RFC 9114 剩 3 条永久近似，都是模型陈述不了的条款，没有待做项。
