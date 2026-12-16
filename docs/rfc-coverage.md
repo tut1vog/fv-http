@@ -206,6 +206,8 @@
 | X1 | RFC 9113 §6.2 | HEADERS 带 PRIORITY 标志时，5 个优先级字节被当成字段块的一部分交给 HPACK | `H2Wire.strip_headers`：先去 padding，再去优先级字节；不足 5 字节是连接错误 | `strip_headers_irrelevant`、`demo_prio_stripped`、`demo_prio_padded` |
 | X2 | RFC 9113 §5.1 | CONTINUATION 被当成单独的帧走状态机，HEADERS 带 END_STREAM 后的 CONTINUATION 被判 STREAM_CLOSED | CONTINUATION 不引起状态转移（idle 流上仍是连接错误） | `H2State.continuation_no_transition`、`ex_headers_es_then_continuation` |
 | — | RFC 9113 §5.1.1、§6.x | `conn_recv` 把 stream 0 当成 idle 流：连接级 WINDOW_UPDATE、SETTINGS、PING 得到 PROTOCOL_ERROR | stream 0 上的连接级帧不进流状态机；只属于流的帧在 stream 0 上是 PROTOCOL_ERROR（与 `H2Frame.frame_check` 一致） | `H2State.stream0_connection_frames`、`ex_stream0` |
+| Q1/Q2 | RFC 9204 §2.2.3、§3.2.5、§3.2.6 | `dynamic_ref_ok` 以 Base 为上界，拒绝合法的 post-base 引用，也不查已逐出的条目 | 引用合法当且仅当 已逐出数 ≤ abs < 上界（字段行为 RIC，编码器指令为 Insert Count）；`field_ref_verdict` 从编码形式算 abs | `post_base_reference_ok`、`reference_at_or_above_ric_is_an_error`、`evicted_reference_in_a_field_line`、`post_base_like_b3` |
+| Q4 | RFC 9204 §2.1.1、§3.2.2 | `eviction_ok` 把新条目也算进保留数，差一，允许逐出最后一个未确认条目 | 改为 未确认数 < 保留数 | `evicting_the_last_unacked_entry`、`kept_new_fits` |
 
 ## 总体判断
 

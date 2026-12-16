@@ -60,6 +60,6 @@ Extraction "Xcheck_dump.ml"
   (* QPACK *)
   Qpack.set_capacity_verdict Qpack.insert_verdict Qpack.do_insert Qpack.dq0
   Qpack.decode_insert_count Qpack.base_of Qpack.ric_verdict Qpack.q_impatient Qpack.q_tolerant
-  Qpack.dynamic_ref_verdict Qpack.static_ref_verdict Qpack.section_ack_verdict
+  Qpack.dynamic_ref_verdict Qpack.field_ref_verdict Qpack.field_ref_abs Qpack.encoder_ref_verdict Qpack.static_ref_verdict Qpack.section_ack_verdict
   Qpack.increment_verdict Qpack.qs_run Qpack.decode_section Qpack.blocked_verdict
   Grpc.grpc_server H2Wire.front Locality.decode_all Hpack.hdecode H2Wire.glue H2Wire.assemble.

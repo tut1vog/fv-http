@@ -44,6 +44,6 @@ python3 validation/xcheck/h3msg_cases.py $X
 
 **gRPC（`GREQ`、`GRESP`、`GSTATUS`）。** 请求直接用模型自己的组合 `Grpc.grpc_server`。响应用 `H2Wire.front`、`Locality.decode_all`（配 `Hpack.hdecode`）、`Grpc.grpc_read_resp`，与 `Grpc.v` 文件头说的读法一致。
 
-**QPACK（`QP`）。** `Qpack.v` 没有线格式解码器，也没有静态表（文件头说明了）。驱动自己解析 RFC 9204 §4.3 的编码器指令和 §4.5 的字段行表示，静态表来自附录 A（`data/qpack-static.json`，从 RFC 的 HTML 抽出）。容量、插入与驱逐、Required Insert Count、Base、静态和动态引用、阻塞流的判定全部调用 `Qpack.v` 的函数。`Qpack.dynamic_ref_verdict` 的第一个参数叫 `base`，按名字传 Base 时 RFC 自己的 B.2 示例就过不了，所以另跑一遍把它当成 Required Insert Count 的读法（用例名带 `/ric`），两种读法的结果都报告。
+**QPACK（`QP`）。** `Qpack.v` 没有线格式解码器，也没有静态表（文件头说明了）。驱动自己解析 RFC 9204 §4.3 的编码器指令和 §4.5 的字段行表示，静态表来自附录 A（`data/qpack-static.json`，从 RFC 的 HTML 抽出）。容量、插入与驱逐、Required Insert Count、Base、静态和动态引用、阻塞流的判定全部调用 `Qpack.v` 的函数。字段行的动态引用用 `Qpack.field_ref_verdict`（同时拿 Required Insert Count 和 Base），编码方指令的引用用 `Qpack.encoder_ref_verdict`。解出一个 Required Insert Count 非零的字段节后，驱动把已确认数推进到它，相当于解码方发了 §4.4.1 的 Section Acknowledgment。修订前 `Qpack.dynamic_ref_verdict` 只有一个上界参数，当时另跑了一遍「当成 Required Insert Count」的读法（用例名带 `/ric`）；现在两种读法调用的是同一个函数，`/ric` 用例保留只为结果可比。
 
 **HTTP/3 消息层（`H3MSG`）。** 字段表直接交给 `H3Msg.h3_accept`，不经过 QPACK 和帧层。

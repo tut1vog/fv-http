@@ -325,8 +325,10 @@ let entry_get (t : dqtable) abs =
 
 let ok_or e = function None -> () | Some q -> raise (QErr (qerr_name q))
 
-(* [ric_reading]: pass the Required Insert Count, not the Base, as the
-   first argument of Qpack.dynamic_ref_verdict (see README.md). *)
+(* [ric_reading]: kept so the "/ric" cases still run, but since the
+   QPACK revision the model takes the Required Insert Count and the Base
+   as separate arguments ([Qpack.field_ref_verdict]), so both readings
+   make the same call (see README.md). *)
 let ric_reading = ref false
 
 let run_qpack (qp : qprofile) script =
@@ -355,7 +357,7 @@ let run_qpack (qp : qprofile) script =
                 end else begin
                   let abs = zi !t.dq_inserted - 1 - zi i in
                   (* relative to the insert count on the encoder stream *)
-                  ok_or () (dynamic_ref_verdict true !t.dq_inserted (z (max abs 0)));
+                  ok_or () (encoder_ref_verdict !t i);
                   match (if abs < 0 then None else entry_get !t abs) with
                   | Some (n, _) -> n
                   | None -> raise (QErr "NOENTRY")
@@ -384,7 +386,7 @@ let run_qpack (qp : qprofile) script =
               (* Duplicate, §4.3.4: 000 index(5) *)
               let (i, r) = qint 5 !x in
               let abs = zi !t.dq_inserted - 1 - zi i in
-              ok_or () (dynamic_ref_verdict true !t.dq_inserted (z (max abs 0)));
+              ok_or () (encoder_ref_verdict !t i);
               (match (if abs < 0 then None else entry_get !t abs) with
                | None -> raise (QErr "NOENTRY")
                | Some e ->
@@ -415,12 +417,14 @@ let run_qpack (qp : qprofile) script =
           let fields = ref [] in
           let x = ref r in
           let maxref = ref (-1) in
-          let dyn abs =
-            (match dynamic_ref_verdict false (if !ric_reading then ric else base) (z (max abs 0)) with
+          let dyn post i =
+            (match field_ref_verdict !t ric base post i with
              | Some q -> raise (QErr (qerr_name q))
              | None -> ());
+            let abs = match field_ref_abs post base i with
+              | Some a -> zi a | None -> raise (QErr "NOENTRY") in
             if abs > !maxref then maxref := abs;
-            match (if abs < 0 then None else entry_get !t abs) with
+            match entry_get !t abs with
             | None -> raise (QErr "NOENTRY")
             | Some e -> e in
           while !x <> [] do
@@ -432,7 +436,7 @@ let run_qpack (qp : qprofile) script =
                  ok_or () (static_ref_verdict false i);
                  let (n, v) = (!qstatic).(zi i) in fields := (n, v) :: !fields
                end else begin
-                 let (n, v) = dyn (zi base - 1 - zi i) in
+                 let (n, v) = dyn false i in
                  fields := (implode n, implode v) :: !fields
                end);
               x := r
@@ -442,7 +446,7 @@ let run_qpack (qp : qprofile) script =
               let name =
                 if b land 0x10 <> 0 then begin
                   ok_or () (static_ref_verdict false i); fst (!qstatic).(zi i)
-                end else implode (fst (dyn (zi base - 1 - zi i))) in
+                end else implode (fst (dyn false i)) in
               let (v, r) = qstr 7 r in
               fields := (name, implode v) :: !fields; x := r
             end else if b land 0x20 <> 0 then begin
@@ -453,12 +457,12 @@ let run_qpack (qp : qprofile) script =
             end else if b land 0x10 <> 0 then begin
               (* Indexed Field Line with Post-Base Index, §4.5.3: 0001 index(4) *)
               let (i, r) = qint 4 !x in
-              let (n, v) = dyn (zi base + zi i) in
+              let (n, v) = dyn true i in
               fields := (implode n, implode v) :: !fields; x := r
             end else begin
               (* Literal with Post-Base Name Reference, §4.5.5: 0000 N index(3) *)
               let (i, r) = qint 3 !x in
-              let (n, _) = dyn (zi base + zi i) in
+              let (n, _) = dyn true i in
               let (v, r) = qstr 7 r in
               fields := (implode n, implode v) :: !fields; x := r
             end
@@ -468,6 +472,12 @@ let run_qpack (qp : qprofile) script =
            | RicErr q -> raise (QErr (qerr_name q))
            | RicBlock -> raise (QErr "RIC_BLOCK")
            | RicOk -> ());
+          (* §4.4.1: having decoded a section with a non-zero Required
+             Insert Count, the decoder sends a Section Acknowledgment, which
+             acknowledges every entry below it.  The decoder knows what it
+             has acknowledged, so Qpack.insert_verdict's §2.1.1 check reads
+             that count. *)
+          if Zt.lt !t.dq_acked ric then t := { !t with dq_acked = ric };
           out := Printf.sprintf "SEC:%s:ric=%d,base=%d:%s" sid (zi ric) (zi base)
                    (String.concat "," (List.rev_map (fun (n, v) -> n ^ "=" ^ v) !fields)) :: !out
       | _ -> failwith ("qpack step " ^ step))
