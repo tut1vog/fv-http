@@ -272,6 +272,19 @@ Proof.
   rewrite !andb_true_iff in F. destruct F as (_ & _ & _ & _ & F & _). rewrite H in F. subst. discriminate.
 Qed.
 
+Lemma iter_hex hl h c : CurlCore.chunk_iter hl (CurlCore.ChHex h) c =
+  if CurlCore.isxdigit c then
+    if (CurlCore.CHUNK_MAXNUM_LEN <=? length h)%nat then (CurlCore.ChFailed, false, CurlCore.ONone)
+    else (CurlCore.ChHex (h ++ [c]), true, CurlCore.ONone)
+  else match h with
+       | [] => (CurlCore.ChFailed, false, CurlCore.ONone)
+       | _ => match CurlCore.str_num_base 16 CurlCore.OFF_T_MAX h with
+              | CurlCore.NumOk n _ => (CurlCore.ChLf n, false, CurlCore.ONone)
+              | _ => (CurlCore.ChFailed, false, CurlCore.ONone)
+              end
+       end.
+Proof. reflexivity. Qed.
+
 (** ** [chunk_run] on the C buffer *)
 
 Definition run_of (hl : Z) (st : CurlCore.chst) (bs : list byte) :=
@@ -466,6 +479,50 @@ Proof. destruct st; simpl; congruence. Qed.
 Definition mid_of (k : Z) (bs : list byte) : option byte :=
   if k <? Zlength bs then Some (Znth k bs) else None.
 
+(** [hexbuffer] holding the digits [s] and a NUL: a C string, and the rest. *)
+Lemma hexbuf_eq ch s hb : Zlength hb = 18 -> Zlength s < 18 -> sublist 0 (Zlength s) hb = map Vbyte s ->
+  Znth (Zlength s) hb = Vbyte Byte.zero -> ~ In Byte.zero s ->
+  field_at Ews Tch (DOT _hexbuffer) hb ch =
+  sepcon (cstring Ews s (field_address Tch (DOT _hexbuffer) ch))
+  (data_at Ews (tarray tschar (18 - (Zlength s + 1))) (sublist (Zlength s + 1) 18 hb)
+    (field_address0 (tarray tschar 18) (SUB (Zlength s + 1)) (field_address Tch (DOT _hexbuffer) ch))).
+Proof.
+  intros H1 H2 H3 H4 H5. pose proof (Zlength_nonneg s).
+  rewrite field_at_data_at. unfold cstring. rewrite prop_true_andp by auto.
+  change (nested_field_type Tch (DOT _hexbuffer)) with (tarray tschar 18).
+  replace hb with (map Vbyte (s ++ [Byte.zero]) ++ sublist (Zlength s + 1) 18 hb) at 1.
+  - rewrite (split2_data_at_Tarray_app (Zlength s + 1) 18); [reflexivity | list_solve | list_solve].
+  - rewrite <- (sublist_same 0 18 hb) at 2 by lia.
+    rewrite (sublist_split 0 (Zlength s + 1) 18) by lia. f_equal.
+    rewrite (sublist_split 0 (Zlength s) (Zlength s + 1)) by lia. rewrite sublist_len_1 by lia.
+    rewrite H3, H4, map_app. reflexivity.
+Qed.
+
+Lemma ds_eq ch v : field_at Ews Tch (DOT _datasize) v ch = data_at Ews tlong v (field_address Tch (DOT _datasize) ch).
+Proof. rewrite field_at_data_at. reflexivity. Qed.
+
+Lemma hexbuf_addr ch : field_compatible Tch [] ch ->
+  force_val (sem_add_ptr_int tschar Signed (offset_val 49 ch) (Vint (Int.repr 0))) =
+  field_address Tch (DOT _hexbuffer) ch.
+Proof.
+  intros H. rewrite field_address_offset by auto with field_compatible.
+  destruct ch; try (destruct H; contradiction). simpl. f_equal.
+  rewrite Ptrofs.add_assoc. f_equal.
+Qed.
+
+Lemma hex_nz (hcs : list byte) : Forall (fun x => CurlCore.isxdigit (cb x) = true) hcs -> ~ In Byte.zero hcs.
+Proof.
+  intros H Hin. rewrite Forall_forall in H. specialize (H _ Hin). rewrite cb_xd in H.
+  apply xd_nz in H. auto.
+Qed.
+
+Lemma num_ok_le b m u n r : CurlCore.str_num_base b m u = CurlCore.NumOk n r -> (n <= m)%N.
+Proof.
+  unfold CurlCore.str_num_base. destruct (Bytes.span _ u) as [ds rest].
+  destruct ds as [|d ds]; [discriminate|]. destruct (N.ltb_spec m (CurlCore.digits_value b (d :: ds))); [discriminate|].
+  intros E; inversion E; subst. auto.
+Qed.
+
 (** The loop invariant: [k] bytes consumed; [chunk_run] on them reaches
     [s0] with outputs [os1]; then some iterations on byte [k] went from
     [s0] to [cur] with outputs [acc]. *)
@@ -556,10 +613,11 @@ Ltac bad_branch :=
         | match goal with Hx : Int.repr ?a = Int.repr ?b |- _ =>
             apply repr_inj_signed in Hx; [lia|rep_lia|rep_lia] end
         | match goal with Hx : Int.repr ?a <> Int.repr ?a |- _ => apply Hx; reflexivity end
+        | match goal with Hx : _ <> _ |- _ => apply Hx; reflexivity end
         | auto ].
 
 Ltac fail_ret Rf :=
-  forward; forward; try dowhile0; forward;
+  try dowhile0; forward; forward; try dowhile0; forward;
   match goal with |- context [data_at Ews tulong (Vlong (Int64.repr ?kk)) _] => Exists 56 kk end;
   rewrite Rf; simpl fst; simpl snd; ch_exists; entailer!!;
   match goal with Hx : ch_ok _ _ _ _ _ _ _ _ |- _ => destruct Hx; split; [auto|exact I] end.
@@ -616,7 +674,116 @@ Proof.
     forward_if.
     all: try match goal with Hx : st_code ?cc = _ |- _ => destruct cc; simpl in Hx; try discriminate end.
     all: try (simpl in H10; discriminate).
-    - (* CHUNK_HEX *) admit.
+    - (* CHUNK_HEX *)
+      set (z := Byte.signed (Znth k bs)) in *.
+      forward. try rewrite Hc.
+      forward_if (temp _t'6 (Vint (Int.repr (Z.b2z (rng 48 57 z))))).
+      { forward. try rewrite Hc. forward. entailer!!. unfold rng; byte_cmp. }
+      { forward. entailer!!. unfold rng; byte_cmp. }
+      forward_if (temp _t'7 (Vint (Int.repr (Z.b2z (orb (rng 48 57 z) (rng 97 102 z)))))).
+      { forward. entailer!!. unfold rng in *.
+        match goal with Hx : ((_ <=? z) && _)%bool = true |- _ => rewrite Hx end. reflexivity. }
+      { forward. try rewrite Hc.
+        forward_if (temp _t'7 (Vint (Int.repr (Z.b2z (orb (rng 48 57 z) (rng 97 102 z)))))).
+        - forward. try rewrite Hc. forward. forward. entailer!!. unfold rng in *; byte_cmp.
+        - forward. entailer!!. unfold rng in *; byte_cmp.
+        - entailer!!. }
+      forward_if (temp _t'8 (Vint (Int.repr (Z.b2z (xd z))))).
+      { forward. entailer!!. unfold xd, rng in *.
+        match goal with Hx : (_ || _)%bool = true |- _ => rewrite Hx end. reflexivity. }
+      { forward. try rewrite Hc.
+        forward_if (temp _t'8 (Vint (Int.repr (Z.b2z (xd z))))).
+        - forward. try rewrite Hc. forward. forward. entailer!!. unfold xd, rng in *; byte_cmp.
+        - forward. entailer!!. unfold xd, rng in *; byte_cmp.
+        - entailer!!. }
+      destruct H12 as [Hhb (hcs & Hhex & Hlen & Hhi & Hsub & Hxd & Hb' & Htr)]. subst hi' b' tr' hex.
+      pose proof (cb_xd (Znth k bs)) as Hx. fold z in Hx.
+      destruct (xd z) eqn:Xz.
+      + (* a hex digit *)
+        if_dup; [|bad_branch].
+        pose proof (Zlength_nonneg hcs) as Lh.
+        forward.
+        { entailer!!. rep_lia. }
+        forward_if.
+        * (* the 18th digit: CHUNKE_TOO_LONG_HEX *)
+          assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChHex (map cb hcs)) (cb (Znth k bs)) =
+                       (CurlCore.ChFailed, false, CurlCore.ONone)).
+          { rewrite iter_hex, Hx, length_map.
+            replace (CurlCore.CHUNK_MAXNUM_LEN <=? length hcs)%nat with true; [reflexivity|].
+            symmetry. apply Nat.leb_le. unfold CurlCore.CHUNK_MAXNUM_LEN. rewrite Zlength_correct in *. lia. }
+          pose proof (run_fail hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 Hi) as Rf.
+          fail_ret Rf.
+        * (* stored in hexbuffer *)
+          assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChHex (map cb hcs)) (cb (Znth k bs)) =
+                       (CurlCore.ChHex (map cb hcs ++ [cb (Znth k bs)]), true, CurlCore.ONone)).
+          { rewrite iter_hex, Hx, length_map.
+            replace (CurlCore.CHUNK_MAXNUM_LEN <=? length hcs)%nat with false; [reflexivity|].
+            symmetry. apply Nat.leb_gt. unfold CurlCore.CHUNK_MAXNUM_LEN. rewrite Zlength_correct in *. lia. }
+          pose proof (run_used hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hi) as Ru.
+          forward. forward. forward. try rewrite Hc.
+          forward.
+          forward. forward. forward. forward. forward.
+          replace (Int.zero_ext 8 (Int.add (Int.repr (Zlength hcs)) (Int.repr 1))) with (Int.repr (Zlength hcs + 1))
+            by (rewrite add_repr, zero_ext_inrange; [reflexivity|rewrite Int.unsigned_repr by rep_lia; simpl; lia]).
+          Exists (k + 1, CurlCore.ChHex (map cb hcs ++ [cb (Znth k bs)]),
+            CurlCore.ChHex (map cb hcs ++ [cb (Znth k bs)]), os1 ++ acc ++ oout CurlCore.ONone,
+            @nil CurlCore.chout). simpl fst; simpl snd.
+          ch_exists. entailer!!. all: used_fin.
+          split; [list_solve|]. exists (hcs ++ [Znth k bs]).
+          rewrite map_app, Zlength_app, Zlength_cons, Zlength_nil.
+          split; [reflexivity|]. split; [lia|]. split; [reflexivity|].
+          split; [|split; [apply Forall_app; split; auto|auto]].
+          rewrite map_app. rewrite (sublist_split 0 (Zlength hcs) (Zlength hcs + 1)) by list_solve.
+          rewrite sublist_upd_Znth_l by lia. rewrite Hsub. f_equal.
+          rewrite sublist_len_1 by list_solve. rewrite upd_Znth_same by list_solve. reflexivity.
+      + (* not a hex digit: the size is read *)
+        if_dup; [bad_branch|].
+        pose proof (Zlength_nonneg hcs) as Lh.
+        forward.
+        { entailer!!. rep_lia. }
+        forward_if.
+        * (* no digit at all *)
+          assert (hcs = []) by (apply Zlength_nil_inv; apply repr_inj_signed in H12; rep_lia).
+          subst hcs.
+          assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChHex (map cb [])) (cb (Znth k bs)) =
+                       (CurlCore.ChFailed, false, CurlCore.ONone)) by (rewrite iter_hex, Hx; reflexivity).
+          pose proof (run_fail hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 Hi) as Rf.
+          fail_ret Rf.
+        * forward. forward. forward.
+          rewrite hexbuf_addr by auto.
+          assert (Hnz : ~ In Byte.zero hcs) by (apply hex_nz; auto).
+          set (hb2 := upd_Znth (Zlength hcs) hb' (Vint (Int.repr 0))).
+          assert (HB1 : Zlength hb2 = 18) by (subst hb2; list_solve).
+          assert (HB2 : Zlength hcs < 18) by lia.
+          assert (HB3 : sublist 0 (Zlength hcs) hb2 = map Vbyte hcs)
+            by (subst hb2; rewrite sublist_upd_Znth_l by lia; auto).
+          assert (HB4 : Znth (Zlength hcs) hb2 = Vbyte Byte.zero) by (subst hb2; rewrite upd_Znth_same by lia; reflexivity).
+          rewrite (hexbuf_eq ch hcs hb2 HB1 HB2 HB3 HB4 Hnz).
+          rewrite ds_eq. sep_apply (data_at_data_at_ Ews tlong ds' (field_address Tch (DOT _datasize) ch)).
+          forward_call (gv, Ews, Tsh, Ews, v_p, field_address Tch (DOT _hexbuffer) ch, hcs,
+                        field_address Tch (DOT _datasize) ch, 9223372036854775807).
+          { entailer!!. simpl. rewrite field_address_offset by auto with field_compatible.
+            destruct ch; try (destruct H4; contradiction). reflexivity. }
+          rewrite <- ds_eq.
+          sep_apply (derives_refl' _ _ (eq_sym (hexbuf_eq ch hcs hb2 HB1 HB2 HB3 HB4 Hnz))).
+          assert (Hne : map cb hcs <> []).
+          { intros Emp. apply map_eq_nil in Emp. subst hcs. match goal with Hx : Zlength _ <> 0 |- _ => apply Hx; reflexivity end. }
+          unfold model. change (Z.to_N 16) with 16%N. change (Z.to_N 9223372036854775807) with CurlCore.OFF_T_MAX.
+          destruct (CurlCore.str_num_base 16 CurlCore.OFF_T_MAX (map cb hcs)) as [n rest| |] eqn:Em;
+            simpl res_code; simpl res_num.
+          -- (* CHUNK_LF *)
+            assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChHex (map cb hcs)) (cb (Znth k bs)) =
+                         (CurlCore.ChLf n, false, CurlCore.ONone)).
+            { rewrite iter_hex, Hx. destruct (map cb hcs) eqn:Em'; [contradiction|]. rewrite Em. reflexivity. }
+            forward_if; [bad_branch|].
+            forward. forward.
+            Exists (k, CurlCore.ChLf n, s0, os1, acc ++ oout CurlCore.ONone). simpl fst; simpl snd.
+            ch_exists. entailer!!.
+            ++ split; [intros; mid_fin H11 H10 Hi|].
+               split; [list_solve|]. repeat split; auto. eapply num_ok_le; eauto.
+            ++ mid_fin H11 H10 Hi. Show. admit.
+          -- Show. admit.
+          -- admit.
     - (* CHUNK_LF *)
       destruct H12 as [Hhb (Hds & Hn & Hb' & Htr)]. subst ds' b' tr'.
       assert (Hn' : 0 <= Z.of_N size <= Int64.max_signed)
