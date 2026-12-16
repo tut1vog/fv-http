@@ -8,9 +8,10 @@ import json, sys, collections
 F = '已形式化'
 G0 = '生成侧（由严格文法体现）'
 def A(s): return f'有意近似（{s} 收紧）'
+def AP(s): return f'有意近似（{s}）'
 def T(s): return f'待做（{s}）'
 def GS(s): return f'生成侧（{s} 发送方模型）'
-LIM = '实现上限（profile 上限字段）'
+LIM = '实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段）'
 def X(r): return f'范围外：{r}'
 REG = X('注册表与编辑性条款')
 
@@ -110,6 +111,14 @@ m_rows = {
  # SenderRules.v: client_prep, client_may_send, serve, request_target.
  97: F, 98: F, 99: F, 116: F, 119: F, 121: F, 122: F, 123: F, 24: F, 26: F,
 }
+# Audit 3 (validation/results/requirements-audit-3.md): rows the second
+# audit left PARTIAL or NOT CAPTURED that are still open, or misclassified.
+m_rows.update({
+ 44: T('S4 代理向下游回 502'), 66: T('S4 代理向下游回 502'),
+ 117: T('S4 客户端读完最终响应后关闭'),
+ 90: X('TE 的 q 值排序：模型里的服务器从不施加传输编码，排序没有作用'),
+})
+
 def m_default(sec):
     top = sec.split('.')[0]
     if top in ('8', '9'): return T('S3')
@@ -257,6 +266,24 @@ s_rows = {
  93: F, 94: F, 119: F, 135: F, 136: F, 142: F,
  # SenderRules.v: join_list, quote_string/quote_comment, host_first, ua_cl.
  42: F, 52: F, 53: F, 79: F, 134: F,
+ # Audit 3 (validation/results/requirements-audit-3.md).
+ # Closed: cache vs tunnel (AuditFixes.tunnel_not_stored); 416 carries
+ # Content-Range (AuditFixes.range_416_content_range); If-Range checked on
+ # the message (Client.if_range_ok); empty list elements (H1Ser.sender_lists_ok).
+ 9: F, 319: F, 388: F, 285: F, 288: F, 42: F,
+ # A permission the functional model does not take (a fixed, permitted choice).
+ 104: AP('代理不补全主机名'), 154: AP('发送方不写 trailer'), 313: AP('发送方不写 trailer'),
+ 303: AP('代理原样转发 Range'), 304: AP('无效 Range 一律忽略'),
+ 339: AP('服务器不合并范围'), 341: AP('单个范围不用 multipart'),
+ 47: AP('只把 SP 串视为等价'), 97: AP('Via 原样保留'), 98: AP('Via 原样保留'), 101: AP('Via 原样保留'),
+ # Misclassified.
+ 108: X('内容变换'), 262: X('方法的应用语义'), 282: X('方法的应用语义'),
+ # Still open.
+ 148: T('S4 源服务器发送 Last-Modified'), 155: T('S4 源服务器发送 ETag'),
+ 289: T('S4 If-Range 日期须是强验证器'), 330: T('S4b 客户端按 Content-Type 读 multipart'),
+ 344: T('S4b 客户端按 Content-Type 读 multipart'), 45: T('S4 列表与参数内的 OWS'),
+ 113: T('S4 Upgrade 的层次顺序'), 135: T('S4 HEAD 的 Content-Length 取值'),
+ 136: T('S4 304 的 Content-Length 取值'), 326: T('S4 代理转发 1xx'),
 }
 
 def by_prefix(mp, sec):
@@ -285,6 +312,16 @@ for i in [14, 15, 16, 18, 19, 26, 30, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51
           62, 64, 65, 66, 71, 75, 79, 86, 90, 96]:
     c_rows[i] = F
 c_rows.update({17: F, 20: F, 21: F, 76: F})  # 76: k_mu  # 17/20/21: Client206.combine, combined_fields
+# Audit 3 (validation/results/requirements-audit-3.md).
+c_rows.update({0: F,  # AuditFixes.tunnel_not_stored
+               32: X('时钟精度'),
+               38: AP('corrected_initial_age 固定取两者的较大值'),
+               30: T('S4b 选择存储响应时优先有效 Vary'),
+               41: T('S4b 同时验证多份存储响应'),
+               48: T('S4b 存储响应的完整性标记'),
+               50: T('S4b 验证请求得到完整响应时用它回答'),
+               75: T('S4 源服务器 must-understand 时带 no-store'),
+               96: T('S4b 无时钟源服务器的 Expires 例外')})
 
 def load(p): return json.load(open(p))
 
@@ -318,7 +355,7 @@ def main(mjson, sjson, cjson, out):
              '「100%」的分母是除「范围外」之外的全部条目：它们都变成「已形式化」时，HTTP/1.1 语义即补全。\n')
     o.append('条目由 `scripts/rfc-reqs/extract.py` 从 httpwg/http-core 仓库的 XML 源文件抽取，'
              '状态由 `scripts/rfc-reqs/classify.py` 给出。RFC 9112 逐条分类；RFC 9110、9111 在 S0 按小节分类，'
-             '每个阶段开始时细化它涉及的条目。「实现上限」交给 profile 的上限字段，不进标准语义。\n')
+             '每个阶段开始时细化它涉及的条目。「实现上限」是实现自定的长度、大小上限：H1 的 Profile 没有上限字段，`Spec.Allowed` 的拒绝分支对任意输入都允许 413、414、431（`Ambiguity.allowed_reject_not_complete`，traceability 近似 8），所以这些条款是有意过度近似，不是精确建模；依赖它们的结论只在接受分支上成立。不进分母。\n')
     o.append('## 汇总\n')
     o.append('| RFC | ' + ' | '.join(order) + ' | 合计 |')
     o.append('| --- |' + ' --- |' * (len(order) + 1))

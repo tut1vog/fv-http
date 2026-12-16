@@ -2,18 +2,18 @@
 
 本表逐条列出 RFC 9112、RFC 9110、RFC 9111 中带 BCP 14 关键词的句子，并标注当前状态。「100%」的分母是除「范围外」之外的全部条目：它们都变成「已形式化」时，HTTP/1.1 语义即补全。
 
-条目由 `scripts/rfc-reqs/extract.py` 从 httpwg/http-core 仓库的 XML 源文件抽取，状态由 `scripts/rfc-reqs/classify.py` 给出。RFC 9112 逐条分类；RFC 9110、9111 在 S0 按小节分类，每个阶段开始时细化它涉及的条目。「实现上限」交给 profile 的上限字段，不进标准语义。
+条目由 `scripts/rfc-reqs/extract.py` 从 httpwg/http-core 仓库的 XML 源文件抽取，状态由 `scripts/rfc-reqs/classify.py` 给出。RFC 9112 逐条分类；RFC 9110、9111 在 S0 按小节分类，每个阶段开始时细化它涉及的条目。「实现上限」是实现自定的长度、大小上限：H1 的 Profile 没有上限字段，`Spec.Allowed` 的拒绝分支对任意输入都允许 413、414、431（`Ambiguity.allowed_reject_not_complete`，traceability 近似 8），所以这些条款是有意过度近似，不是精确建模；依赖它们的结论只在接受分支上成立。不进分母。
 
 ## 汇总
 
 | RFC | 已形式化 | 已形式化（生成侧） | 有意近似 | 待做 | 实现上限 | 范围外 | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFC 9112 | 94 | 6 | 0 | 0 | 3 | 30 | 133 |
-| RFC 9110 | 214 | 4 | 0 | 0 | 7 | 187 | 412 |
-| RFC 9111 | 82 | 0 | 0 | 0 | 0 | 15 | 97 |
-| 合计 | 390 | 10 | 0 | 0 | 10 | 232 | 642 |
+| RFC 9112 | 90 | 6 | 0 | 3 | 3 | 31 | 133 |
+| RFC 9110 | 190 | 4 | 11 | 10 | 7 | 190 | 412 |
+| RFC 9111 | 74 | 0 | 1 | 6 | 0 | 16 | 97 |
+| 合计 | 354 | 10 | 12 | 19 | 10 | 237 | 642 |
 
-范围内（不含范围外与实现上限）共 400 条，已形式化 400 条，约 100%。
+范围内（不含范围外与实现上限）共 395 条，已形式化 364 条，约 92%。
 
 ## 按阶段的待做条目
 
@@ -22,8 +22,8 @@
 | S1 | 0 |
 | S2 | 0 |
 | S3 | 0 |
-| S4 | 0 |
-| S4b | 0 |
+| S4 | 12 |
+| S4b | 7 |
 
 ## RFC 9112
 
@@ -44,9 +44,9 @@
 | 12 | 2.3 | MAY | 范围外：协议降级的触发条件属于部署选择 | A server MAY send an HTTP/1.0 response to an HTTP/1.1 request if it is known or suspected that the client incorrectly implements the HTTP specification and is incapable of correctly processing later version responses, such as when a client fails to parse the version number correctly or when an intermediary is known to blindly forward the HTTP-version even when it doesn't conform to the given minor version of the protocol. |
 | 13 | 2.3 | SHOULD NOT | 范围外：协议降级的触发条件属于部署选择 | Such protocol downgrades SHOULD NOT be performed unless triggered by specific client attributes, such as when one or more of the request header fields (e.g., User-Agent) uniquely match the values sent by a client known to be in error. |
 | 14 | 3 | MAY | 已形式化 | Although the request-line grammar rule requires that each of the component elements be separated by a single SP octet, recipients MAY instead parse on whitespace-delimited word boundaries and, aside from the CRLF terminator, treat any form of whitespace as the SP separator while ignoring preceding or trailing whitespace; such whitespace includes one or more of the following octets: |
-| 15 | 3 | SHOULD | 实现上限（profile 上限字段） | A server that receives a method longer than any that it implements SHOULD respond with a 501 (Not Implemented) status code. |
-| 16 | 3 | MUST | 实现上限（profile 上限字段） | A server that receives a request-target longer than any URI it wishes to parse MUST respond with a 414 (URI Too Long) status code (see ). |
-| 17 | 3 | RECOMMENDED | 实现上限（profile 上限字段） | It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets. |
+| 15 | 3 | SHOULD | 实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段） | A server that receives a method longer than any that it implements SHOULD respond with a 501 (Not Implemented) status code. |
+| 16 | 3 | MUST | 实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段） | A server that receives a request-target longer than any URI it wishes to parse MUST respond with a 414 (URI Too Long) status code (see ). |
+| 17 | 3 | RECOMMENDED | 实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段） | It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets. |
 | 18 | 3.2 | SHOULD | 已形式化 | Recipients of an invalid request-line SHOULD respond with either a 400 (Bad Request) error or a 301 (Moved Permanently) redirect with the request-target properly encoded. |
 | 19 | 3.2 | SHOULD NOT | 已形式化 | A recipient SHOULD NOT attempt to autocorrect and then process the request without a redirect, since the invalid request-line might be deliberately crafted to bypass security filters along the request chain. |
 | 20 | 3.2 | MUST | 已形式化 | A client MUST send a Host header field () in all HTTP/1.1 request messages. |
@@ -73,7 +73,7 @@
 | 41 | 5.1 | MUST | 已形式化 | A proxy MUST remove any such whitespace from a response message before forwarding the message downstream. |
 | 42 | 5.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate a message that includes line folding (i.e., that has any field line value that contains a match to the obs-fold rule) unless the message is intended for packaging within the "message/http" media type. |
 | 43 | 5.2 | MUST | 已形式化 | A server that receives an obs-fold in a request message that is not within a "message/http" container MUST either reject the message by sending a 400 (Bad Request), preferably with a representation explaining that obsolete line folding is unacceptable, or replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream. |
-| 44 | 5.2 | MUST | 已形式化 | A proxy or gateway that receives an obs-fold in a response message that is not within a "message/http" container MUST either discard the message and replace it with a 502 (Bad Gateway) response, preferably with a representation explaining that unacceptable line folding was received, or replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream. |
+| 44 | 5.2 | MUST | 待做（S4 代理向下游回 502） | A proxy or gateway that receives an obs-fold in a response message that is not within a "message/http" container MUST either discard the message and replace it with a 502 (Bad Gateway) response, preferably with a representation explaining that unacceptable line folding was received, or replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream. |
 | 45 | 5.2 | MUST | 已形式化 | A user agent that receives an obs-fold in a response message that is not within a "message/http" container MUST replace each received obs-fold with one or more SP octets prior to interpreting the field value. |
 | 46 | 6.1 | MUST | 已形式化 | A recipient MUST be able to parse the chunked transfer coding () because it plays a crucial role in framing messages when the content size is not known in advance. |
 | 47 | 6.1 | MUST NOT | 已形式化 | A sender MUST NOT apply the chunked transfer coding more than once to a message body (i.e., chunking an already chunked message is not allowed). |
@@ -95,7 +95,7 @@
 | 63 | 6.3 | MUST | 已形式化 | If a Transfer-Encoding header field is present in a request and the chunked transfer coding is not the final encoding, the message body length cannot be determined reliably; the server MUST respond with the 400 (Bad Request) status code and then close the connection. |
 | 64 | 6.3 | MUST | 已形式化 | If a message is received without Transfer-Encoding and with an invalid Content-Length header field, then the message framing is invalid and the recipient MUST treat it as an unrecoverable error, unless the field value can be successfully parsed as a comma-separated list (), all values in the list are valid, and all values in the list are the same (in which case, the message is processed with that single value used as the Content-Length field value). |
 | 65 | 6.3 | MUST | 已形式化 | If the unrecoverable error is in a request message, the server MUST respond with a 400 (Bad Request) status code and then close the connection. |
-| 66 | 6.3 | MUST | 已形式化 | If it is in a response message received by a proxy, the proxy MUST close the connection to the server, discard the received response, and send a 502 (Bad Gateway) response to the client. |
+| 66 | 6.3 | MUST | 待做（S4 代理向下游回 502） | If it is in a response message received by a proxy, the proxy MUST close the connection to the server, discard the received response, and send a 502 (Bad Gateway) response to the client. |
 | 67 | 6.3 | MUST | 已形式化 | If it is in a response message received by a user agent, the user agent MUST close the connection to the server and discard the received response. |
 | 68 | 6.3 | MUST | 已形式化 | If the sender closes the connection or the recipient times out before the indicated number of octets are received, the recipient MUST consider the message to be incomplete and close the connection. |
 | 69 | 6.3 | SHOULD | 已形式化 | Since there is no way to distinguish a successfully completed, close-delimited response message from a partially received message interrupted by network failure, a server SHOULD generate encoding or length-delimited messages whenever possible. |
@@ -119,7 +119,7 @@
 | 87 | 7.3 | SHOULD NOT | 范围外：注册表与编辑性条款 | Future registrations of transfer codings SHOULD NOT define parameters called "q" (case-insensitively) in order to avoid ambiguities. |
 | 88 | 7.3 | MUST | 范围外：注册表与编辑性条款 | Values to be added to this namespace require IETF Review (see ) and MUST conform to the purpose of transfer coding defined in this specification. |
 | 89 | 7.4 | MUST NOT | 已形式化 | A client MUST NOT send the chunked transfer coding name in TE; chunked is always acceptable for HTTP/1.1 recipients. |
-| 90 | 7.4 | MAY | 已形式化 | When multiple transfer codings are acceptable, the client MAY rank the codings by preference using a case-insensitive "q" parameter (similar to the qvalues used in content negotiation fields; see ). |
+| 90 | 7.4 | MAY | 范围外：TE 的 q 值排序：模型里的服务器从不施加传输编码，排序没有作用 | When multiple transfer codings are acceptable, the client MAY rank the codings by preference using a case-insensitive "q" parameter (similar to the qvalues used in content negotiation fields; see ). |
 | 91 | 7.4 | MUST | 已形式化 | Since the TE header field only applies to the immediate connection, a sender of TE MUST also send a "TE" connection option within the Connection header field () in order to prevent the TE header field from being forwarded by intermediaries that do not support its semantics. |
 | 92 | 8 | MAY | 范围外：超时与取消时是否先回错误属于实现策略，不改变报文边界 | A server that receives an incomplete request message, usually due to a canceled request or a triggered timeout exception, MAY send an error response prior to closing the connection. |
 | 93 | 8 | MUST | 已形式化 | A client that receives an incomplete response message, which can occur when a connection is closed prematurely or when decoding a supposedly chunked transfer coding fails, MUST record the message as incomplete. |
@@ -146,7 +146,7 @@
 | 114 | 9.5 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | A client sending a message body SHOULD monitor the network connection for an error response while it is transmitting the request. |
 | 115 | 9.5 | SHOULD | 范围外：连接管理策略（超时、重试、并行处理），不改变报文边界 | If the client sees a response that indicates the server does not wish to receive the message body and is closing the connection, the client SHOULD immediately cease transmitting the body and close its side of the connection. |
 | 116 | 9.6 | SHOULD | 已形式化 | A sender SHOULD send a Connection header field () containing the "close" connection option when it intends to close a connection. |
-| 117 | 9.6 | MUST NOT | 已形式化 | A client that sends a "close" connection option MUST NOT send further requests on that connection (after the one containing the "close") and MUST close the connection after reading the final response message corresponding to this request. |
+| 117 | 9.6 | MUST NOT | 待做（S4 客户端读完最终响应后关闭） | A client that sends a "close" connection option MUST NOT send further requests on that connection (after the one containing the "close") and MUST close the connection after reading the final response message corresponding to this request. |
 | 118 | 9.6 | MUST | 已形式化 | A server that receives a "close" connection option MUST initiate closure of the connection (see below) after it sends the final response to the request that contained the "close" connection option. |
 | 119 | 9.6 | SHOULD | 已形式化 | The server SHOULD send a "close" connection option in its final response on that connection. |
 | 120 | 9.6 | MUST NOT | 已形式化 | The server MUST NOT process any further requests received on that connection. |
@@ -171,13 +171,13 @@
 | 1 | 2.2 | MUST NOT | 范围外：注册表与编辑性条款 | A sender MUST NOT generate protocol elements that do not match the grammar defined by the corresponding ABNF rules. |
 | 2 | 2.2 | MUST NOT | 范围外：注册表与编辑性条款 | Within a given message, a sender MUST NOT generate protocol elements or syntax alternatives that are only allowed to be generated by participants in other roles (i.e., a role that the sender does not have for that message). |
 | 3 | 2.2 | MAY | 范围外：注册表与编辑性条款 | A recipient MAY employ such workarounds while remaining conformant to this protocol if the workarounds are limited to the implementations at fault. |
-| 4 | 2.3 | SHOULD | 实现上限（profile 上限字段） | A recipient SHOULD parse a received protocol element defensively, with only marginal expectations that the element will conform to its ABNF grammar and fit within a reasonable buffer size. |
-| 5 | 2.3 | MUST | 实现上限（profile 上限字段） | At a minimum, a recipient MUST be able to parse and process protocol element lengths that are at least as long as the values that it generates for those same protocol elements in other messages. |
+| 4 | 2.3 | SHOULD | 实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段） | A recipient SHOULD parse a received protocol element defensively, with only marginal expectations that the element will conform to its ABNF grammar and fit within a reasonable buffer size. |
+| 5 | 2.3 | MUST | 实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段） | At a minimum, a recipient MUST be able to parse and process protocol element lengths that are at least as long as the values that it generates for those same protocol elements in other messages. |
 | 6 | 2.4 | MUST | 范围外：一般性的一致性声明，不能单独检查 | A recipient MUST interpret a received protocol element according to the semantics defined for it by this specification, including extensions to this specification, unless the recipient has determined (through experience or configuration) that the sender incorrectly implements what is implied by those semantics. |
 | 7 | 2.4 | MAY | 已形式化 | Unless noted otherwise, a recipient MAY attempt to recover a usable protocol element from an invalid construct. |
 | 8 | 3.3 | MUST NOT | 范围外：连接与用户身份的关系属于应用语义 | As a result, a server MUST NOT assume that two requests on the same connection are from the same user agent unless the connection is secured and specific to that agent. |
 | 9 | 3.8 | MAY | 已形式化 | Any client or server MAY employ a cache, though a cache cannot be used while acting as a tunnel. |
-| 10 | 4.1 | RECOMMENDED | 实现上限（profile 上限字段） | It is RECOMMENDED that all senders and recipients support, at a minimum, URIs with lengths of 8000 octets in protocol elements. |
+| 10 | 4.1 | RECOMMENDED | 实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段） | It is RECOMMENDED that all senders and recipients support, at a minimum, URIs with lengths of 8000 octets in protocol elements. |
 | 11 | 4.2.1 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate an "http" URI with an empty host identifier. |
 | 12 | 4.2.1 | MUST | 已形式化 | A recipient that processes such a URI reference MUST reject it as invalid. |
 | 13 | 4.2.2 | MUST NOT | 生成侧（由严格文法体现） | A sender MUST NOT generate an "https" URI with an empty host identifier. |
@@ -202,8 +202,8 @@
 | 32 | 5.3 | MUST NOT | 已形式化 | The order in which field lines with the same name are received is therefore significant to the interpretation of the field value; a proxy MUST NOT change the order of these field line values when forwarding a message. |
 | 33 | 5.3 | MUST NOT | 已形式化 | This means that, aside from the well-known exception noted below, a sender MUST NOT generate multiple field lines with the same name in a message (whether in the headers or trailers) or append a field line when a field line of the same name already exists in the message, unless that field's definition allows multiple field line values to be recombined as a comma-separated list (i.e., at least one alternative of the field's definition allows a comma-separated list, such as an ABNF rule of #(values) defined in ). |
 | 34 | 5.3 | MUST NOT | 已形式化 | A server MUST NOT apply a request to the target resource until it receives the entire request header section, since later header field lines might include conditionals, authentication credentials, or deliberately misleading duplicate header fields that could impact request processing. |
-| 35 | 5.4 | MUST | 实现上限（profile 上限字段） | A server that receives a request header field line, field value, or set of fields larger than it wishes to process MUST respond with an appropriate 4xx (Client Error) status code. |
-| 36 | 5.4 | MAY | 实现上限（profile 上限字段） | A client MAY discard or truncate received field lines that are larger than the client wishes to process if the field semantics are such that the dropped value(s) can be safely ignored without changing the message framing or response semantics. |
+| 35 | 5.4 | MUST | 实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段） | A server that receives a request header field line, field value, or set of fields larger than it wishes to process MUST respond with an appropriate 4xx (Client Error) status code. |
+| 36 | 5.4 | MAY | 实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段） | A client MAY discard or truncate received field lines that are larger than the client wishes to process if the field semantics are such that the dropped value(s) can be safely ignored without changing the message framing or response semantics. |
 | 37 | 5.5 | MUST | 已形式化 | When a specific version of HTTP allows such whitespace to appear in a message, a field parsing implementation MUST exclude such whitespace prior to evaluating the field value. |
 | 38 | 5.5 | SHOULD | 范围外：注册表与编辑性条款 | Specifications for newly defined fields SHOULD limit their values to visible US-ASCII octets (VCHAR), SP, and HTAB. |
 | 39 | 5.5 | SHOULD | 已形式化 | A recipient SHOULD treat other allowed octets in field content (i.e., obs-text) as opaque data. |
@@ -212,9 +212,9 @@
 | 42 | 5.6.1.1 | MUST NOT | 已形式化 | In any production that uses the list construct, a sender MUST NOT generate empty list elements. |
 | 43 | 5.6.1.2 | MUST | 已形式化 | A recipient MUST parse and ignore a reasonable number of empty list elements: enough to handle common mistakes by senders that merge values, but not so much that they could be used as a denial-of-service mechanism. |
 | 44 | 5.6.1.2 | MUST | 已形式化 | In other words, a recipient MUST accept lists that satisfy the following syntax: |
-| 45 | 5.6.3 | SHOULD | 已形式化 | For protocol elements where optional whitespace is preferred to improve readability, a sender SHOULD generate the optional whitespace as a single SP; otherwise, a sender SHOULD NOT generate optional whitespace except as needed to overwrite invalid or unwanted protocol elements during in-place message filtering. |
+| 45 | 5.6.3 | SHOULD | 待做（S4 列表与参数内的 OWS） | For protocol elements where optional whitespace is preferred to improve readability, a sender SHOULD generate the optional whitespace as a single SP; otherwise, a sender SHOULD NOT generate optional whitespace except as needed to overwrite invalid or unwanted protocol elements during in-place message filtering. |
 | 46 | 5.6.3 | SHOULD | 已形式化 | A sender SHOULD generate RWS as a single SP. |
-| 47 | 5.6.3 | MAY | 已形式化 | Any content known to be defined as OWS or RWS MAY be replaced with a single SP before interpreting it or forwarding the message downstream. |
+| 47 | 5.6.3 | MAY | 有意近似（只把 SP 串视为等价） | Any content known to be defined as OWS or RWS MAY be replaced with a single SP before interpreting it or forwarding the message downstream. |
 | 48 | 5.6.3 | MUST NOT | 已形式化 | A sender MUST NOT generate BWS in messages. |
 | 49 | 5.6.3 | MUST | 已形式化 | A recipient MUST parse for such bad whitespace and remove it before interpreting the protocol element. |
 | 50 | 5.6.3 | MAY | 已形式化 | Any content known to be defined as BWS MAY be removed before interpreting it or forwarding the message downstream. |
@@ -264,23 +264,23 @@
 | 94 | 7.6.3 | MUST | 已形式化 | An HTTP-to-HTTP gateway MUST send an appropriate Via header field in each inbound request message and MAY send a Via header field in forwarded response messages. |
 | 95 | 7.6.3 | MAY | 已形式化 | However, if the real host is considered to be sensitive information, a sender MAY replace it with a pseudonym. |
 | 96 | 7.6.3 | MAY | 范围外：Via 的接收端解释 | If a port is not provided, a recipient MAY interpret that as meaning it was received on the default port, if any, for the received-protocol. |
-| 97 | 7.6.3 | MAY | 已形式化 | A sender MAY generate comments to identify the software of each recipient, analogous to the User-Agent and Server header fields. |
-| 98 | 7.6.3 | MAY | 已形式化 | However, comments in Via are optional, and a recipient MAY remove them prior to forwarding the message. |
+| 97 | 7.6.3 | MAY | 有意近似（Via 原样保留） | A sender MAY generate comments to identify the software of each recipient, analogous to the User-Agent and Server header fields. |
+| 98 | 7.6.3 | MAY | 有意近似（Via 原样保留） | However, comments in Via are optional, and a recipient MAY remove them prior to forwarding the message. |
 | 99 | 7.6.3 | SHOULD NOT | 范围外：防火墙部署策略 | An intermediary used as a portal through a network firewall SHOULD NOT forward the names and ports of hosts within the firewall region unless it is explicitly enabled to do so. |
 | 100 | 7.6.3 | SHOULD | 范围外：防火墙部署策略 | If not enabled, such an intermediary SHOULD replace each received-by host of any host behind the firewall by an appropriate pseudonym for that host. |
-| 101 | 7.6.3 | MAY | 已形式化 | An intermediary MAY combine an ordered subsequence of Via header field list members into a single member if the entries have identical received-protocol values. |
+| 101 | 7.6.3 | MAY | 有意近似（Via 原样保留） | An intermediary MAY combine an ordered subsequence of Via header field list members into a single member if the entries have identical received-protocol values. |
 | 102 | 7.6.3 | SHOULD NOT | 已形式化 | A sender SHOULD NOT combine multiple list members unless they are all under the same organizational control and the hosts have already been replaced by pseudonyms. |
 | 103 | 7.6.3 | MUST NOT | 已形式化 | A sender MUST NOT combine members that have different received-protocol values. |
-| 104 | 7.7 | MAY | 已形式化 | If a proxy receives a target URI with a host name that is not a fully qualified domain name, it MAY add its own domain to the host name it received when forwarding the request. |
+| 104 | 7.7 | MAY | 有意近似（代理不补全主机名） | If a proxy receives a target URI with a host name that is not a fully qualified domain name, it MAY add its own domain to the host name it received when forwarding the request. |
 | 105 | 7.7 | MUST NOT | 已形式化 | A proxy MUST NOT change the host name if the target URI contains a fully qualified domain name. |
 | 106 | 7.7 | MUST NOT | 已形式化 | A proxy MUST NOT modify the "absolute-path" and "query" parts of the received target URI when forwarding it to the next inbound server except as required by that forwarding protocol. |
 | 107 | 7.7 | MUST NOT | 已形式化 | A proxy MUST NOT transform the content () of a response message that contains a no-transform cache directive (). |
-| 108 | 7.7 | MAY | 已形式化 | A proxy MAY transform the content of a message that does not contain a no-transform cache directive. |
+| 108 | 7.7 | MAY | 范围外：内容变换 | A proxy MAY transform the content of a message that does not contain a no-transform cache directive. |
 | 109 | 7.7 | SHOULD NOT | 已形式化 | A proxy SHOULD NOT modify header fields that provide information about the endpoints of the communication chain, the resource state, or the selected representation (other than the content) unless the field's definition specifically allows such modification or the modification is deemed necessary for privacy or security. |
 | 110 | 7.8 | MAY | 已形式化 | A client MAY send a list of protocol names in the Upgrade header field of a request to invite the server to switch to one or more of the named protocols, in order of descending preference, before sending the final response. |
 | 111 | 7.8 | MAY | 已形式化 | A server MAY ignore a received Upgrade header field if it wishes to continue using the current protocol on that connection. |
 | 112 | 7.8 | SHOULD | 已形式化 | Although protocol names are registered with a preferred case, recipients SHOULD use case-insensitive comparison when matching each protocol-name to supported protocols. |
-| 113 | 7.8 | MUST | 已形式化 | A server that sends a 101 (Switching Protocols) response MUST send an Upgrade header field to indicate the new protocol(s) to which the connection is being switched; if multiple protocol layers are being switched, the sender MUST list the protocols in layer-ascending order. |
+| 113 | 7.8 | MUST | 待做（S4 Upgrade 的层次顺序） | A server that sends a 101 (Switching Protocols) response MUST send an Upgrade header field to indicate the new protocol(s) to which the connection is being switched; if multiple protocol layers are being switched, the sender MUST list the protocols in layer-ascending order. |
 | 114 | 7.8 | MUST NOT | 已形式化 | A server MUST NOT switch to a protocol that was not indicated by the client in the corresponding request's Upgrade header field. |
 | 115 | 7.8 | MAY | 已形式化 | A server MAY choose to ignore the order of preference indicated by the client and select the new protocol(s) based on other factors, such as the nature of the request or the current load on the server. |
 | 116 | 7.8 | MUST | 已形式化 | A server that sends a 426 (Upgrade Required) response MUST send an Upgrade header field to indicate the acceptable protocols, in order of descending preference. |
@@ -302,8 +302,8 @@
 | 132 | 8.5 | MAY | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | Content-Language MAY be applied to any media type &mdash; it is not limited to textual documents. |
 | 133 | 8.6 | SHOULD | 已形式化 | A user agent SHOULD send Content-Length in a request when the method defines a meaning for enclosed content and it is not sending Transfer-Encoding. |
 | 134 | 8.6 | SHOULD NOT | 已形式化 | A user agent SHOULD NOT send a Content-Length header field when the request message does not contain content and the method semantics do not anticipate such data. |
-| 135 | 8.6 | MAY | 已形式化 | A server MAY send a Content-Length header field in a response to a HEAD request (); a server MUST NOT send Content-Length in such a response unless its field value equals the decimal number of octets that would have been sent in the content of a response if the same request had used the GET method. |
-| 136 | 8.6 | MAY | 已形式化 | A server MAY send a Content-Length header field in a 304 (Not Modified) response to a conditional GET request (); a server MUST NOT send Content-Length in such a response unless its field value equals the decimal number of octets that would have been sent in the content of a 200 (OK) response to the same request. |
+| 135 | 8.6 | MAY | 待做（S4 HEAD 的 Content-Length 取值） | A server MAY send a Content-Length header field in a response to a HEAD request (); a server MUST NOT send Content-Length in such a response unless its field value equals the decimal number of octets that would have been sent in the content of a response if the same request had used the GET method. |
+| 136 | 8.6 | MAY | 待做（S4 304 的 Content-Length 取值） | A server MAY send a Content-Length header field in a 304 (Not Modified) response to a conditional GET request (); a server MUST NOT send Content-Length in such a response unless its field value equals the decimal number of octets that would have been sent in the content of a 200 (OK) response to the same request. |
 | 137 | 8.6 | MUST NOT | 已形式化 | A server MUST NOT send a Content-Length header field in any response with a status code of 1xx (Informational) or 204 (No Content). |
 | 138 | 8.6 | MUST NOT | 已形式化 | A server MUST NOT send a Content-Length header field in any 2xx (Successful) response to a CONNECT request (). |
 | 139 | 8.6 | SHOULD | 已形式化 | Aside from the cases defined above, in the absence of Transfer-Encoding, an origin server SHOULD send a Content-Length header field when the content size is known prior to sending the complete header section. |
@@ -315,14 +315,14 @@
 | 145 | 8.7 | MAY | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | An origin server MAY use that context to guide in processing the request or to save it for other uses, such as within source links or versioning metadata. |
 | 146 | 8.7 | MUST NOT | 范围外：内容元数据（类型、编码、语言、位置），不影响报文边界与缓存键之外的行为 | However, an origin server MUST NOT use such context information to alter the request semantics. |
 | 147 | 8.8.1 | SHOULD | 范围外：资源何时变化属于应用语义 | An origin server SHOULD change a weak entity tag whenever it considers prior representations to be unacceptable as a substitute for the current representation. |
-| 148 | 8.8.2.1 | SHOULD | 已形式化 | An origin server SHOULD send Last-Modified for any selected representation for which a last modification date can be reasonably and consistently determined, since its use in conditional requests and evaluating cache freshness () can substantially reduce unnecessary transfers and significantly improve service availability and scalability. |
+| 148 | 8.8.2.1 | SHOULD | 待做（S4 源服务器发送 Last-Modified） | An origin server SHOULD send Last-Modified for any selected representation for which a last modification date can be reasonably and consistently determined, since its use in conditional requests and evaluating cache freshness () can substantially reduce unnecessary transfers and significantly improve service availability and scalability. |
 | 149 | 8.8.2.1 | SHOULD | 范围外：取值时机属于实现 | An origin server SHOULD obtain the Last-Modified value of the representation as close as possible to the time that it generates the Date field value for its response. |
 | 150 | 8.8.2.1 | MUST NOT | 已形式化 | An origin server with a clock (as defined in ) MUST NOT generate a Last-Modified date that is later than the server's time of message origination (Date, ). |
 | 151 | 8.8.2.1 | MUST | 已形式化 | If the last modification time is derived from implementation-specific metadata that evaluates to some time in the future, according to the origin server's clock, then the origin server MUST replace that value with the message origination date. |
 | 152 | 8.8.2.1 | MUST NOT | 已形式化 | An origin server without a clock MUST NOT generate a Last-Modified date for a response unless that date value was assigned to the resource by some other system (presumably one with a clock). |
 | 153 | 8.8.3 | MUST | 已形式化 | If an origin server provides an entity tag for a representation and the generation of that entity tag does not satisfy all of the characteristics of a strong validator (), then the origin server MUST mark the entity tag as weak by prefixing its opaque value with "W/" (case-sensitive). |
-| 154 | 8.8.3 | MAY | 已形式化 | A sender MAY send the ETag field in a trailer section (see ). |
-| 155 | 8.8.3.1 | SHOULD | 已形式化 | An origin server SHOULD send an ETag for any selected representation for which detection of changes can be reasonably and consistently determined, since the entity tag's use in conditional requests and evaluating cache freshness () can substantially reduce unnecessary transfers and significantly improve service availability, scalability, and reliability. |
+| 154 | 8.8.3 | MAY | 有意近似（发送方不写 trailer） | A sender MAY send the ETag field in a trailer section (see ). |
+| 155 | 8.8.3.1 | SHOULD | 待做（S4 源服务器发送 ETag） | An origin server SHOULD send an ETag for any selected representation for which detection of changes can be reasonably and consistently determined, since the entity tag's use in conditional requests and evaluating cache freshness () can substantially reduce unnecessary transfers and significantly improve service availability, scalability, and reliability. |
 | 156 | 9.1 | MUST | 范围外：方法的应用语义 | All general-purpose servers MUST support the methods GET and HEAD. |
 | 157 | 9.1 | OPTIONAL | 范围外：方法的应用语义 | All other methods are OPTIONAL. |
 | 158 | 9.1 | SHOULD | 范围外：方法的应用语义 | An origin server that receives a request method that is unrecognized or not implemented SHOULD respond with the 501 (Not Implemented) status code. |
@@ -429,7 +429,7 @@
 | 259 | 13.1.1 | MUST | 已形式化 | When an origin server receives a request that selects a representation and that request includes an If-Match header field, the origin server MUST evaluate the If-Match condition per prior to performing the method. |
 | 260 | 13.1.1 | MUST NOT | 已形式化 | An origin server that evaluates an If-Match condition MUST NOT perform the requested method if the condition evaluates to false. |
 | 261 | 13.1.1 | MAY | 已形式化 | Instead, the origin server MAY indicate that the conditional request failed by responding with a 412 (Precondition Failed) status code. |
-| 262 | 13.1.1 | MAY | 已形式化 | Alternatively, if the request is a state-changing operation that appears to have already been applied to the selected representation, the origin server MAY respond with a 2xx (Successful) status code (i.e., the change requested by the user agent has already succeeded, but the user agent might not be aware of it, perhaps because the prior response was lost or an equivalent change was made by some other user agent). |
+| 262 | 13.1.1 | MAY | 范围外：方法的应用语义 | Alternatively, if the request is a state-changing operation that appears to have already been applied to the selected representation, the origin server MAY respond with a 2xx (Successful) status code (i.e., the change requested by the user agent has already succeeded, but the user agent might not be aware of it, perhaps because the prior response was lost or an equivalent change was made by some other user agent). |
 | 263 | 13.1.1 | MAY | 已形式化 | A client MAY send an If-Match header field in a GET request to indicate that it would prefer a 412 (Precondition Failed) response if the selected representation does not match. |
 | 264 | 13.1.1 | MAY | 已形式化 | A cache or intermediary MAY ignore If-Match because its interoperability features are only necessary for an origin server. |
 | 265 | 13.1.2 | MUST | 已形式化 | A recipient MUST use the weak comparison function when comparing entity tags for If-None-Match (), since weak entity tags can be used for cache validation even if there have been changes to the representation data. |
@@ -449,14 +449,14 @@
 | 279 | 13.1.4 | MUST | 已形式化 | When an origin server receives a request that selects a representation and that request includes an If-Unmodified-Since header field without an If-Match header field, the origin server MUST evaluate the If-Unmodified-Since condition per prior to performing the method. |
 | 280 | 13.1.4 | MUST NOT | 已形式化 | An origin server that evaluates an If-Unmodified-Since condition MUST NOT perform the requested method if the condition evaluates to false. |
 | 281 | 13.1.4 | MAY | 已形式化 | Instead, the origin server MAY indicate that the conditional request failed by responding with a 412 (Precondition Failed) status code. |
-| 282 | 13.1.4 | MAY | 已形式化 | Alternatively, if the request is a state-changing operation that appears to have already been applied to the selected representation, the origin server MAY respond with a 2xx (Successful) status code (i.e., the change requested by the user agent has already succeeded, but the user agent might not be aware of it, perhaps because the prior response was lost or an equivalent change was made by some other user agent). |
+| 282 | 13.1.4 | MAY | 范围外：方法的应用语义 | Alternatively, if the request is a state-changing operation that appears to have already been applied to the selected representation, the origin server MAY respond with a 2xx (Successful) status code (i.e., the change requested by the user agent has already succeeded, but the user agent might not be aware of it, perhaps because the prior response was lost or an equivalent change was made by some other user agent). |
 | 283 | 13.1.4 | MAY | 已形式化 | A client MAY send an If-Unmodified-Since header field in a GET request to indicate that it would prefer a 412 (Precondition Failed) response if the selected representation has been modified. |
 | 284 | 13.1.4 | MAY | 已形式化 | A cache or intermediary MAY ignore If-Unmodified-Since because its interoperability features are only necessary for an origin server. |
 | 285 | 13.1.5 | MUST NOT | 已形式化 | A client MUST NOT generate an If-Range header field in a request that does not contain a Range header field. |
 | 286 | 13.1.5 | MUST | 已形式化 | A server MUST ignore an If-Range header field received in a request that does not contain a Range header field. |
 | 287 | 13.1.5 | MUST | 已形式化 | An origin server MUST ignore an If-Range header field received in a request for a target resource that does not support Range requests. |
 | 288 | 13.1.5 | MUST NOT | 已形式化 | A client MUST NOT generate an If-Range header field containing an entity tag that is marked as weak. |
-| 289 | 13.1.5 | MUST NOT | 已形式化 | A client MUST NOT generate an If-Range header field containing an HTTP-date unless the client has no entity tag for the corresponding representation and the date is a strong validator in the sense defined by . |
+| 289 | 13.1.5 | MUST NOT | 待做（S4 If-Range 日期须是强验证器） | A client MUST NOT generate an If-Range header field containing an HTTP-date unless the client has no entity tag for the corresponding representation and the date is a strong validator in the sense defined by . |
 | 290 | 13.1.5 | MUST | 已形式化 | A server that receives an If-Range header field on a Range request MUST evaluate the condition per prior to performing the method. |
 | 291 | 13.1.5 | MUST | 已形式化 | A recipient of an If-Range header field MUST ignore the Range header field if the If-Range condition evaluates to false. |
 | 292 | 13.1.5 | SHOULD | 已形式化 | Otherwise, the recipient SHOULD process the Range header field as requested. |
@@ -470,8 +470,8 @@
 | 300 | 14.2 | MAY | 已形式化 | A server MAY ignore the Range header field. |
 | 301 | 14.2 | MUST | 已形式化 | A server MUST ignore a Range header field received with a request method that is unrecognized or for which range handling is not defined. |
 | 302 | 14.2 | MUST | 已形式化 | An origin server MUST ignore a Range header field that contains a range unit it does not understand. |
-| 303 | 14.2 | MAY | 已形式化 | A proxy MAY discard a Range header field that contains a range unit it does not understand. |
-| 304 | 14.2 | MAY | 已形式化 | A server that supports range requests MAY ignore or reject a Range header field that contains an invalid ranges-specifier (), a ranges-specifier with more than two overlapping ranges, or a set of many small ranges that are not listed in ascending order, since these are indications of either a broken client or a deliberate denial-of-service attack (). |
+| 303 | 14.2 | MAY | 有意近似（代理原样转发 Range） | A proxy MAY discard a Range header field that contains a range unit it does not understand. |
+| 304 | 14.2 | MAY | 有意近似（无效 Range 一律忽略） | A server that supports range requests MAY ignore or reject a Range header field that contains an invalid ranges-specifier (), a ranges-specifier with more than two overlapping ranges, or a set of many small ranges that are not listed in ascending order, since these are indications of either a broken client or a deliberate denial-of-service attack (). |
 | 305 | 14.2 | SHOULD NOT | 已形式化 | A client SHOULD NOT request multiple ranges that are inherently less efficient to process and transfer than a single range that encompasses the same data. |
 | 306 | 14.2 | MAY | 已形式化 | A server that supports range requests MAY ignore a Range header field when the selected representation has no content (i.e., the selected representation's data is of zero length). |
 | 307 | 14.2 | SHOULD | 已形式化 | A client that is requesting multiple ranges SHOULD list those ranges in ascending order (the order in which they would typically be received in a complete representation) unless there is a specific need to request a later part earlier. |
@@ -480,7 +480,7 @@
 | 310 | 14.3 | MAY | 已形式化 | A client MAY generate range requests regardless of having received an Accept-Ranges field. |
 | 311 | 14.3 | MUST NOT | 范围外：客户端对 Accept-Ranges 的推断 | Conversely, a client MUST NOT assume that receiving an Accept-Ranges field means that future range requests will return partial responses. |
 | 312 | 14.3 | MAY | 已形式化 | A server that does not support any kind of range request for the target resource MAY send |
-| 313 | 14.3 | MAY | 已形式化 | The Accept-Ranges field MAY be sent in a trailer section, but is preferred to be sent as a header field because the information is particularly useful for restarting large information transfers that have failed in mid-content (before the trailer section is received). |
+| 313 | 14.3 | MAY | 有意近似（发送方不写 trailer） | The Accept-Ranges field MAY be sent in a trailer section, but is preferred to be sent as a header field because the information is particularly useful for restarting large information transfers that have failed in mid-content (before the trailer section is received). |
 | 314 | 14.4 | MUST NOT | 已形式化 | If a 206 (Partial Content) response contains a Content-Range header field with a range unit () that the recipient does not understand, the recipient MUST NOT attempt to recombine it with a stored representation. |
 | 315 | 14.4 | SHOULD | 已形式化 | A proxy that receives such a message SHOULD forward it downstream. |
 | 316 | 14.4 | MUST | 已形式化 | A server MUST ignore a Content-Range header field received in a request with a method for which Content-Range support is not defined. |
@@ -493,11 +493,11 @@
 | 323 | 15.2 | MUST NOT | 已形式化 | Since HTTP/1.0 did not define any 1xx status codes, a server MUST NOT send a 1xx response to an HTTP/1.0 client. |
 | 324 | 15.2 | MUST | 已形式化 | A client MUST be able to parse one or more 1xx responses received prior to a final response, even if the client does not expect one. |
 | 325 | 15.2 | MAY | 已形式化 | A user agent MAY ignore unexpected 1xx responses. |
-| 326 | 15.2 | MUST | 已形式化 | A proxy MUST forward 1xx responses unless the proxy itself requested the generation of the 1xx response. |
+| 326 | 15.2 | MUST | 待做（S4 代理转发 1xx） | A proxy MUST forward 1xx responses unless the proxy itself requested the generation of the 1xx response. |
 | 327 | 15.2.2 | MUST | 已形式化 | The server MUST generate an Upgrade header field in the response that indicates which protocol(s) will be in effect after this response. |
 | 328 | 15.3.1 | SHOULD | 范围外：状态码的应用语义 | In 200 responses to GET or HEAD, an origin server SHOULD send any available validator fields () for the selected representation, with both a strong entity tag and a Last-Modified date being preferred. |
 | 329 | 15.3.6 | MUST NOT | 已形式化 | Since the 205 status code implies that no additional content will be provided, a server MUST NOT generate content in a 205 response. |
-| 330 | 15.3.7 | MUST | 已形式化 | A client MUST inspect a 206 response's Content-Type and Content-Range field(s) to determine what parts are enclosed and whether additional requests are needed. |
+| 330 | 15.3.7 | MUST | 待做（S4b 客户端按 Content-Type 读 multipart） | A client MUST inspect a 206 response's Content-Type and Content-Range field(s) to determine what parts are enclosed and whether additional requests are needed. |
 | 331 | 15.3.7 | MUST | 已形式化 | A server that generates a 206 response MUST generate the following header fields, in addition to those required in the subsections below, if the field would have been sent in a 200 (OK) response to the same request: |
 | 332 | 15.3.7 | SHOULD NOT | 已形式化 | A sender that generates a 206 response to a request with an If-Range header field SHOULD NOT generate other representation header fields beyond those required because the client already has a prior response containing those header fields. |
 | 333 | 15.3.7 | MUST | 已形式化 | Otherwise, a sender MUST generate all of the representation header fields that would have been sent in a 200 (OK) response to the same request. |
@@ -506,12 +506,12 @@
 | 336 | 15.3.7.2 | MUST NOT | 已形式化 | To avoid confusion with single-part responses, a server MUST NOT generate a Content-Range header field in the HTTP header section of a multiple part response (this field will be sent in each part instead). |
 | 337 | 15.3.7.2 | MUST | 已形式化 | Within the header area of each body part in the multipart content, the server MUST generate a Content-Range header field corresponding to the range being enclosed in that body part. |
 | 338 | 15.3.7.2 | SHOULD | 已形式化 | If the selected representation would have had a Content-Type header field in a 200 (OK) response, the server SHOULD generate that same Content-Type header field in the header area of each body part. |
-| 339 | 15.3.7.2 | MAY | 已形式化 | When multiple ranges are requested, a server MAY coalesce any of the ranges that overlap, or that are separated by a gap that is smaller than the overhead of sending multiple parts, regardless of the order in which the corresponding range-spec appeared in the received Range header field. |
+| 339 | 15.3.7.2 | MAY | 有意近似（服务器不合并范围） | When multiple ranges are requested, a server MAY coalesce any of the ranges that overlap, or that are separated by a gap that is smaller than the overhead of sending multiple parts, regardless of the order in which the corresponding range-spec appeared in the received Range header field. |
 | 340 | 15.3.7.2 | MUST NOT | 已形式化 | A server MUST NOT generate a multipart response to a request for a single range, since a client that does not request multiple parts might not support multipart responses. |
-| 341 | 15.3.7.2 | MAY | 已形式化 | However, a server MAY generate a "multipart/byteranges" response with only a single body part if multiple ranges were requested and only one range was found to be satisfiable or only one range remained after coalescing. |
+| 341 | 15.3.7.2 | MAY | 有意近似（单个范围不用 multipart） | However, a server MAY generate a "multipart/byteranges" response with only a single body part if multiple ranges were requested and only one range was found to be satisfiable or only one range remained after coalescing. |
 | 342 | 15.3.7.2 | MUST NOT | 已形式化 | A client that cannot process a "multipart/byteranges" response MUST NOT generate a request that asks for multiple ranges. |
 | 343 | 15.3.7.2 | SHOULD | 已形式化 | A server that generates a multipart response SHOULD send the parts in the same order that the corresponding range-spec appeared in the received Range header field, excluding those ranges that were deemed unsatisfiable or that were coalesced into other ranges. |
-| 344 | 15.3.7.2 | MUST | 已形式化 | A client that receives a multipart response MUST inspect the Content-Range header field present in each body part in order to determine which range is contained in that body part; a client cannot rely on receiving the same ranges that it requested, nor the same order that it requested. |
+| 344 | 15.3.7.2 | MUST | 待做（S4b 客户端按 Content-Type 读 multipart） | A client that receives a multipart response MUST inspect the Content-Range header field present in each body part in order to determine which range is contained in that body part; a client cannot rely on receiving the same ranges that it requested, nor the same order that it requested. |
 | 345 | 15.3.7.3 | MAY | 已形式化 | A client that has received multiple partial responses to GET requests on a target resource MAY combine those responses into a larger continuous range if they share the same strong validator. |
 | 346 | 15.3.7.3 | MUST | 已形式化 | If all of the matching stored responses are 206 responses, then the stored response with the most recent header fields is used as the source of header fields for the combined response, except that the client MUST use other header fields provided in the new response, aside from Content-Range, to replace all instances of the corresponding header fields in the stored response. |
 | 347 | 15.3.7.3 | MUST | 已形式化 | If the union consists of the entire range of the representation, then the client MUST process the combined response as if it were a complete 200 (OK) response, including a Content-Length header field that reflects the complete length. |
@@ -553,8 +553,8 @@
 | 383 | 15.5.9 | MAY | 范围外：客户端重试策略 | If the client has an outstanding request in transit, it MAY repeat that request. |
 | 384 | 15.5.10 | SHOULD | 范围外：状态码的应用语义 | The server SHOULD generate content that includes enough information for a user to recognize the source of the conflict. |
 | 385 | 15.5.12 | MAY | 范围外：客户端重试策略 | The client MAY repeat the request if it adds a valid Content-Length header field containing the length of the request content. |
-| 386 | 15.5.14 | MAY | 实现上限（profile 上限字段） | The server MAY terminate the request, if the protocol version in use allows it; otherwise, the server MAY close the connection. |
-| 387 | 15.5.14 | SHOULD | 实现上限（profile 上限字段） | If the condition is temporary, the server SHOULD generate a Retry-After header field to indicate that it is temporary and after what time the client MAY try again. |
+| 386 | 15.5.14 | MAY | 实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段） | The server MAY terminate the request, if the protocol version in use allows it; otherwise, the server MAY close the connection. |
+| 387 | 15.5.14 | SHOULD | 实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段） | If the condition is temporary, the server SHOULD generate a Retry-After header field to indicate that it is temporary and after what time the client MAY try again. |
 | 388 | 15.5.17 | SHOULD | 已形式化 | A server that generates a 416 response to a byte-range request SHOULD generate a Content-Range header field specifying the current length of the selected representation (). |
 | 389 | 15.5.20 | MAY | 范围外：状态码的应用语义 | A client that receives a 421 (Misdirected Request) response MAY retry the request, whether or not the request method is idempotent, over a different connection, such as a fresh connection specific to the target resource's origin, or via an alternative service . |
 | 390 | 15.5.20 | MUST NOT | 范围外：状态码的应用语义 | A proxy MUST NOT generate a 421 response. |
@@ -614,27 +614,27 @@
 | 27 | 4 | MUST | 已形式化 | A cache without a clock () MUST revalidate stored responses upon every use. |
 | 28 | 4.1 | MUST NOT | 已形式化 | When a cache receives a request that can be satisfied by a stored response and that stored response contains a Vary header field (), the cache MUST NOT use that stored response without revalidation unless all the presented request header fields nominated by that Vary field value match those fields in the original request (i.e., the request that caused the cached response to be stored). |
 | 29 | 4.1 | MAY | 范围外：偏好排序的实现选择 | When a nominated request header field has a known mechanism for ranking preference (e.g., qvalues on Accept and similar request header fields), that mechanism MAY be used to choose a preferred response. |
-| 30 | 4.1 | SHOULD | 已形式化 | When a cache has multiple stored responses for a target URI and one or more omits the Vary header field, the cache SHOULD choose the most recent (see ) stored response with a valid Vary field value. |
+| 30 | 4.1 | SHOULD | 待做（S4b 选择存储响应时优先有效 Vary） | When a cache has multiple stored responses for a target URI and one or more omits the Vary header field, the cache SHOULD choose the most recent (see ) stored response with a valid Vary field value. |
 | 31 | 4.2 | SHOULD | 已形式化 | Although all date formats are specified to be case-sensitive, a cache recipient SHOULD match the field value case-insensitively. |
-| 32 | 4.2 | MUST | 已形式化 | If a cache recipient's internal implementation of time has less resolution than the value of an HTTP-date, the recipient MUST internally represent a parsed Expires date as the nearest time equal to or earlier than the received value. |
+| 32 | 4.2 | MUST | 范围外：时钟精度 | If a cache recipient's internal implementation of time has less resolution than the value of an HTTP-date, the recipient MUST internally represent a parsed Expires date as the nearest time equal to or earlier than the received value. |
 | 33 | 4.2 | MUST NOT | 已形式化 | A cache recipient MUST NOT allow local time zones to influence the calculation or comparison of an age or expiration time. |
 | 34 | 4.2 | SHOULD | 已形式化 | A cache recipient SHOULD consider a date with a zone abbreviation other than "GMT" to be invalid for calculating expiration. |
 | 35 | 4.2.2 | MAY | 已形式化 | Since origin servers do not always provide explicit expiration times, a cache MAY assign a heuristic expiration time when an explicit time is not specified, employing algorithms that use other field values (such as the Last-Modified time) to estimate a plausible expiration time. |
 | 36 | 4.2.2 | MUST NOT | 已形式化 | A cache MUST NOT use heuristics to determine freshness when an explicit expiration time is present in the stored response. |
 | 37 | 4.2.3 | MUST | 已形式化 | A cache MUST interpret this value relative to the time the request was initiated, not the time that the response was received. |
-| 38 | 4.2.3 | MAY | 已形式化 | The corrected_age_value MAY be used as the corrected_initial_age. |
+| 38 | 4.2.3 | MAY | 有意近似（corrected_initial_age 固定取两者的较大值） | The corrected_age_value MAY be used as the corrected_initial_age. |
 | 39 | 4.2.4 | MUST NOT | 已形式化 | A cache MUST NOT generate a stale response if it is prohibited by an explicit in-protocol directive (e.g., by a no-cache response directive, a must-revalidate response directive, or an applicable s-maxage or proxy-revalidate response directive; see ). |
 | 40 | 4.2.4 | MUST NOT | 已形式化 | A cache MUST NOT generate a stale response unless it is disconnected or doing so is explicitly permitted by the client or origin server (e.g., by the max-stale request directive in , extension directives such as those defined in , or configuration in accordance with an out-of-band contract). |
-| 41 | 4.3.1 | MUST | 已形式化 | MUST send the relevant entity tags (using If-Match, If-None-Match, or If-Range) if the entity tags were provided in the stored response(s) being validated. |
+| 41 | 4.3.1 | MUST | 待做（S4b 同时验证多份存储响应） | MUST send the relevant entity tags (using If-Match, If-None-Match, or If-Range) if the entity tags were provided in the stored response(s) being validated. |
 | 42 | 4.3.1 | SHOULD | 已形式化 | SHOULD send the Last-Modified value (using If-Modified-Since) if the request is not for a subrange, a single stored response is being validated, and that response contains a Last-Modified value. |
 | 43 | 4.3.1 | MAY | 已形式化 | MAY send the Last-Modified value (using If-Unmodified-Since or If-Range) if the request is for a subrange, a single stored response is being validated, and that response contains only a Last-Modified value (not an entity tag). |
 | 44 | 4.3.2 | SHOULD | 已形式化 | If a cache receives a request that can be satisfied by reusing a stored 200 (OK) or 206 (Partial Content) response, as per , the cache SHOULD evaluate any applicable conditional header field preconditions received in that request with respect to the corresponding validators contained within the stored response. |
 | 45 | 4.3.2 | MUST NOT | 已形式化 | A cache MUST NOT evaluate conditional header fields that only apply to an origin server, occur in a request with semantics that cannot be satisfied with a cached response, or occur in a request with a target resource for which it has no stored responses; such preconditions are likely intended for some other (inbound) server. |
 | 46 | 4.3.2 | SHOULD | 已形式化 | If a request contains an If-Modified-Since header field and the Last-Modified header field is not present in a stored response, a cache SHOULD use the stored response's Date field value (or, if no Date field is present, the time that the stored response was received) to evaluate the conditional. |
 | 47 | 4.3.2 | MAY | 已形式化 | When a cache decides to forward a request to revalidate its own stored responses for a request that contains an If-None-Match list of entity tags, the cache MAY combine the received list with a list of entity tags from its own stored set of responses (fresh or stale) and send the union of the two lists as a replacement If-None-Match header field value in the forwarded request. |
-| 48 | 4.3.2 | MUST NOT | 已形式化 | If a stored response contains only partial content, the cache MUST NOT include its entity tag in the union unless the request is for a range that would be fully satisfied by that partial stored response. |
+| 48 | 4.3.2 | MUST NOT | 待做（S4b 存储响应的完整性标记） | If a stored response contains only partial content, the cache MUST NOT include its entity tag in the union unless the request is for a range that would be fully satisfied by that partial stored response. |
 | 49 | 4.3.2 | MUST | 已形式化 | If the response to the forwarded request is 304 (Not Modified) and has an ETag field value with an entity tag that is not in the client's list, the cache MUST generate a 200 (OK) response for the client by reusing its corresponding stored response, as updated by the 304 response metadata (). |
-| 50 | 4.3.3 | MUST | 已形式化 | Instead, the cache MUST use the full response to satisfy the request. |
+| 50 | 4.3.3 | MUST | 待做（S4b 验证请求得到完整响应时用它回答） | Instead, the cache MUST use the full response to satisfy the request. |
 | 51 | 4.3.3 | MAY | 已形式化 | The cache MAY store such a full response, subject to its constraints (see ). |
 | 52 | 4.3.4 | MUST NOT | 已形式化 | If none of the initial set contains at least one of the same strong validators, then the cache MUST NOT use the new response to update any stored responses. |
 | 53 | 4.3.4 | MUST | 已形式化 | For each stored response identified, the cache MUST update its header fields with the header fields provided in the 304 (Not Modified) response, as per . |
@@ -659,7 +659,7 @@
 | 72 | 5.2.2.2 | MUST NOT | 已形式化 | The must-revalidate response directive indicates that once the response has become stale, a cache MUST NOT reuse that response to satisfy another request until it has been successfully validated by the origin, as defined by . |
 | 73 | 5.2.2.2 | MUST NOT | 已形式化 | In all circumstances, a cache MUST NOT ignore the must-revalidate directive; in particular, if a cache is disconnected, the cache MUST generate an error response rather than reuse the stale response. |
 | 74 | 5.2.2.2 | SHOULD | 已形式化 | The generated status code SHOULD be 504 (Gateway Timeout) unless another error status code is more applicable. |
-| 75 | 5.2.2.3 | SHOULD | 已形式化 | A response that contains the must-understand directive SHOULD also contain the no-store directive. |
+| 75 | 5.2.2.3 | SHOULD | 待做（S4 源服务器 must-understand 时带 no-store） | A response that contains the must-understand directive SHOULD also contain the no-store directive. |
 | 76 | 5.2.2.3 | SHOULD | 已形式化 | When a cache that implements the must-understand directive receives a response that includes it, the cache SHOULD ignore the no-store directive if it understands and implements the status code's caching requirements. |
 | 77 | 5.2.2.4 | MUST NOT | 已形式化 | The no-cache response directive, in its unqualified form (without an argument), indicates that the response MUST NOT be used to satisfy any other request without forwarding it for validation and receiving a successful response; see . |
 | 78 | 5.2.2.4 | MAY | 已形式化 | The qualified form of the no-cache response directive, with an argument that lists one or more field names, indicates that a cache MAY use the response to satisfy a subsequent request, subject to any other restrictions on caching, if the listed header fields are excluded from the subsequent response or the subsequent response has been successfully revalidated with the origin server (updating or removing those fields). |
@@ -680,4 +680,4 @@
 | 93 | 5.3 | MUST | 已形式化 | A cache recipient MUST interpret invalid date formats, especially the value "0", as representing a time in the past (i.e., "already expired"). |
 | 94 | 5.3 | MUST | 已形式化 | If a response includes a Cache-Control header field with the max-age directive (), a recipient MUST ignore the Expires header field. |
 | 95 | 5.3 | MUST | 已形式化 | Likewise, if a response includes the s-maxage directive (), a shared cache recipient MUST ignore the Expires header field. |
-| 96 | 5.3 | MUST NOT | 已形式化 | An origin server without a clock () MUST NOT generate an Expires header field unless its value represents a fixed time in the past (always expired) or its value has been associated with the resource by a system with a clock. |
+| 96 | 5.3 | MUST NOT | 待做（S4b 无时钟源服务器的 Expires 例外） | An origin server without a clock () MUST NOT generate an Expires header field unless its value represents a fixed time in the past (always expired) or its value has been associated with the resource by a system with a clock. |

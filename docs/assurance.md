@@ -1,0 +1,209 @@
+# 证据链与 Assurance Matrix
+
+Rocq 定理全部通过，并不等于真实程序满足这些性质。本文把每一条安全结论拆成三部分来看：
+
+1. **已证事实**：Rocq 定理，都不依赖公理（审计范围和含义见第 0.3 节）；
+2. **模型与真实代码之间的关系**：方向是什么（精确、过近似、欠近似），证据是什么（C 层证明、对函数模型的全称精化、有限实测、只读源码）；
+3. **未验证假设**：定理的前提里，没有任何机器证明或实测支撑的那部分。
+
+真实系统得到的保证，只有在这三部分都成立时才成立。本文就是把第 2、3 部分逐条写明。框架定义见 `theories/Refine.v`，profile 集合见 `theories/ProfileSets.v`。
+
+## 0. 可信基与证据的性质
+
+### 0.1 四层
+
+第一层由 Rocq 内核保证；后三层不是。后三层里的东西要么有独立证据（第 3、4 节），要么写明是假设。
+
+| 层 | 内容 | 由什么保证 | 在哪里写明 |
+| --- | --- | --- | --- |
+| **逻辑** | Rocq 9.x 内核与其逻辑；定理实际依赖的公理 | 内核检查证明；`Print Assumptions`。主仓库定理不依赖任何公理（0.3 节）；VST/Clight 证明额外依赖 VST 用的排中律、函数外延、Dedekind 实数两条，以及 CompCert 外部调用语义的参数 | `scripts/check-assumptions.sh`、`scripts/check-assurance.sh`、`haproxy-c/README.md`、`vst/` |
+| **规范** | RFC 自然语言被正确理解；`Spec.v`、`Response.v` 等忠实表达这种理解；安全性质（`NoSmuggle`、`faithful`、`waf_no_bypass` 的结论）就是想要的性质；范围外的东西已写明 | **不由内核保证**。证据：ABNF 与机械抽取文法的语言等价、RFC 示例、按文法生成的报文、HTTP Garden 对照、外部 Lean 规约对照、需求审计（`docs/validation.md`） | `docs/validation.md`、`docs/traceability.md`、`docs/modeling-gaps.md` |
+| **实现** | 函数模型与真实代码一致：Clight 语义、clightgen、x86-64 LP64、prelude 宏替换、去 goto 改写、外部函数的规格；没有代码层证明的部分靠转写与实测 | VST/Clight 证明覆盖的部分由内核检查（相对于 CompCert 语义）；其余是第 3 节逐实现列出的人工判断 | 第 3 节；`docs/nginx-bridge.md`；`haproxy-c/README.md` |
+| **部署** | 真实部署的版本、配置、拓扑与定理前提一致（默认配置、untrusted 加固、`proxy_request_buffering on` 等） | **不由任何证明保证**，是结论的适用条件 | 各 profile 文档的「配置」节；第 4 节末尾 |
+
+用 AI 写证明不扩大逻辑层：证明仍要过内核。但 AI 写的定义、命题和模型是否正确，属于规范层和实现层，靠的是上表右边两列。
+
+### 0.2 定义保证的、证明的、假设的
+
+有几条定理在形式上是定理，内容却是定义直接给出的，不提供额外的 RFC 一致性证据：
+
+| 定理 | 为什么成立 | 它不能说明什么 |
+| --- | --- | --- |
+| `Catalogue.every_profile_rfc` | `RfcProfile p := ∃c, p = build c`，而每条记录都是某个 `build c` | 记录的每个开关都对应 RFC 的一处自由；这是设计 `Profile` 时的判断，依据是 `docs/traceability.md` 逐条对应 RFC 条款 |
+| `ProfileSets.every_rprofile_rfc` | `RfcRespProfile := True` | 同上：`RProfile` 的两个分量都对应 RFC 允许的选择，是设计判断，依据同上 |
+| `ProfileSets.real_req_rfc` | 计算各 profile 的 `ws_colon` | 只检查一个开关；各 profile 的其他开关是否忠实于实现，见第 3 节 |
+| `H3Wire.h3_at_most_one_request`、`H3Msg.h3_one_request_per_stream` | `h3_requests` 的输出至多一个元素 | 不说明多于一个报文的流会被拒绝；那是 `H3Wire.h3_second_message_rejected`（三个及以上 HEADERS 帧即 H3_FRAME_UNEXPECTED） |
+| `Qpack.too_many_blocked_streams` 等 `*_verdict` 的单步定理 | 判定函数按定义展开 | 判定函数本身是否忠实于 RFC；例如 `ric_verdict` 在 2026-12 前把「不行使 MAY」写成了「阻塞」（见 0.5 节） |
+
+另外要区分 `⊢ A → B` 和 `⊢ B`。每条配对定理都是蕴含：`F` 对前端写出的每个请求成立、后端在某个类里，才推出不走私。定理本身不证明这些前提对真实程序成立；第 4 节「未验证假设」一列就是这些前提。
+
+VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格。终止、资源使用、进展都不在其中。
+
+### 0.3 审计范围
+
+`scripts/check-assurance.sh` 只检查 `scripts/assurance-manifest.txt` 里列出的定理（目前 242 条），**不是仓库里的全部定理**。仓库其余定理只经过 `scripts/check-assumptions.sh` 的检查：对全部文件扫描 `Admitted`、`Axiom`、`Parameter` 等关键字，再对其中挑出的一部分跑 `Print Assumptions`。为防止审计范围在不知不觉中缩小：
+
+- 清单条数写死在脚本里（`EXPECTED=242`）。删掉一行，条数就对不上，CI 失败；
+- 清单里的定理被改名或删除时，`Print Assumptions` 找不到它，CI 失败；
+- 脚本另外按名字模式扫描 `theories/*.v`，找到的集合必须恰好等于清单：新加了一条配对定理却没进清单，CI 同样失败；
+- 有意改动清单时，用 `scripts/check-assurance.sh --update` 重新生成清单，并在同一个提交里改 `EXPECTED`，改动在 review 里可见。
+
+### 0.4 前提可满足与活性（`theories/NonVacuous.v`）
+
+蕴含式的定理可能空真：前提没有任何对象满足，或者结论只被空的观察满足（空序列总是前缀）。`NonVacuous.v` 对代表性链路和每一个后端类排除这几种情形：
+
+| 要排除的情形 | 定理 |
+| --- | --- |
+| 前端类为空 | `ngx_front_w0`、`hap_front_w0`、`ap_front_w0`：nginx、HAProxy、httpd 各转发两条具体请求（GET，以及带两字节内容的 POST） |
+| 后端只在全部拒绝时才满足 | `live_ngx_hap`、`live_ngx_ngx`、`live_ngx_node`、`live_ngx_pg`、`live_ngx_tomcat`、`live_hap_ngx`、`live_hap_hap`、`live_ap_tomcat`、`live_ap_ngx`：可执行后端读出流水线上**全部**转发的请求，观察等于整个转发序列，而不只是某个前缀 |
+| 代表性链路的前提与结论同时成立 | `ngx_hap_chain_nonvacuous`：`pair_ngx_hap` 的前提对这两条请求成立，结论给出的前缀就是整个序列 |
+| 关系式后端类只含拒绝一切的后端 | `go_be_accepts`、`envoy_be_accepts`、`apache_be_accepts`：每个类里都有一个会接受非空输入的后端（按该类的关系读出偏差见证）；`tomcat_be_live`：`tomcat_be` 含 profile 自己的可执行读者，并且读出 nginx 转发的两条请求 |
+
+配对定理本身只承诺前缀（后端随时可以关闭连接），所以活性是对这些具体输入的事实，不是一般定理。还没有覆盖的：Go、Envoy、Pingora 作**前端**的写出类（`go_front`、`env_front`、`pg_front`）的具体实例，它们的前提里有对客户端输入的关系式读法，需要手工构造推导。
+
+### 0.5 规范层的修订与定理的适用范围
+
+2026-12 的一次外部评审（基于 main `ece57b4`）逐条对照了 RFC 与 gRPC 协议文档，确认了几处规范层的翻译偏差，已修订，细目见 [`rfc-coverage.md`](rfc-coverage.md) 的「2026-12 外部评审之后的修订」：QPACK 的 Required Insert Count 与阻塞（F01）、H2/H3 响应缺少请求方法（F02）、gRPC 状态码优先级（F03）、临时响应与 101、「终响应头」与「完整响应」（F04）、gRPC Trailers-Only 与响应压缩（F06）、H3 trailer 之后的未知帧（F08）。这些修订**不涉及本文清单里的 242 条定理**：配对、组合、WAF、缓存键等结论用的是 H1 规约和 H2/H3 的请求方向（`H2Msg.accept`），修订改的是响应方向、QPACK 判定函数和 gRPC 层。改了签名的上层定理是 `DowngradeAgree.up_translate_accepted`（多了请求方法和「无内容响应不带内容」两个前提）与 `NgxGrpc.ngx_cl0_drops_status`（nginx 后面的客户端读出 UNKNOWN 而不是协议错误；两种读法下都不是 OK）。
+
+几条定理的适用范围比名字窄，引用时要带上：
+
+| 定理 | 成立的范围 | 不覆盖 |
+| --- | --- | --- |
+| `Hpack.f_layer_adds_no_point`、`Grpc.grpc_server_profile_free` | 一条流，HPACK 从新连接的空表开始，header 与 trailer 节各自从空表解码 | 任意历史压缩状态（用 `Hpack.pipeline_st_profile_free`、`Grpc.grpc_server_st_profile_free`，它们对任意起始状态成立，且 trailer 在 header 留下的表上解码）；整条多路复用连接；应用层的 metadata 与解压后的消息等价；整个 RPC 生命周期 |
+| `H3Msg.h3_accept_refines_h2` | 报文投影层：同样的字段列表、数据和 trailer，H3 接受的 H2 也接受 | 流模型、压缩、错误传播、传输层：不是「HTTP/3 精化 HTTP/2」 |
+| `Ambiguity.req_unique`、`Response.resp_unique` | 单条报文的边界与内容（字段值的 SP 串长度除外） | 结论里没有关闭标志相等：两个 profile 对连接生命周期可以不同 |
+| `Ambiguity.allowed_accept_iff` | 接受分支，且 `ws_colon p = false` | 拒绝分支：413、414、431 对任意输入都被允许（有意过度近似，H1 的 `Profile` 没有上限字段） |
+| QPACK 的定理 | 静态表是参数 `sget`，性质与条目内容无关 | 任意 QPACK 字节按 RFC 9204 附录 A 的具体静态表解出的字段 |
+
+定理的证据强度也不同，同样是「定理」：由定义直接给出的不变量（上面 0.2 节）、局部代数性质（`Grpc.feed_concat`）、关系与可执行层的等价（`Main.spec_sound`、`Main.spec_complete`）、跨 profile 一致（`req_unique`）、跨层组合（`grpc_server_profile_free`）、代码精化（VST 证明）。前两类不提供 RFC 一致性证据。
+
+## 1. 框架：观察、精化、具体化、组合
+
+| 概念 | Rocq | 含义 |
+| --- | --- | --- |
+| 观察 `Obs` | `Refine.obs`、`observed`、`forwarded` | 一条后端连接上，后端按位置读出的（方法, target, 内容）。**不含字段值**：`backend` 的类型就不返回字段 |
+| 系统性质 | `Refine.NoSmuggle F be` | 前端只写 `F` 里的请求时，后端的观察序列是前端转发序列的前缀（`obs_prefix`），不会多出、错位或改写任何一条 |
+| 具体化 γ | `Refine.gamma W` | 在所有只写 `W` 的前端后面都安全的后端集合（`faithful_close_on W`）。各实现的后端类 `go_be`、`tomcat_be`、`envoy_be`、`apache_be` 都由各自的 faithful 引理落在某个 `gamma W` 里 |
+| 组合 | `Refine.compose` | `F ⊆ W` 且 `be ∈ gamma W` ⇒ `NoSmuggle F be`。证明义务按组件拆开：n 个前端、m 个后端只需 n + m 个证明，不需要 n·m 个。现有的 `be_stream_prefix`、`be_stream_prefix_on`、`be_stream_prefix_close` 都是它的实例（`compose_faithful`、`compose_faithful_on`） |
+| 前端精化 | `Refine.nosmuggle_front_refine` | 真实前端写出的东西 ⊆ 模型的写出类 ⇒ 结论保留。**前端模型必须过近似** |
+| 后端精化 | `Refine.gamma_accept_subset` | 真实后端只在模型接受时接受，并且接受时读法与模型相同 ⇒ 仍在 `gamma W` 里。**后端模型的接受集合可以过近似，读法必须精确** |
+| 写出类单调 | `Refine.gamma_antitone` | 对更宽的写出类安全的后端，对更窄的写出类也安全 |
+| 两侧同时精化 | `Refine.nosmuggle_refine_both` | 上面三条合起来，就是这个组合下的 precongruence：把模型逐个换成真实程序，结论不变 |
+| 欠近似不可靠 | `Refine.under_approx_front_unsound` | 前端模型如果漏掉真实会写出的请求，定理就推不到真实系统上：给了一个具体见证 |
+
+响应方向的结构相同（`RPair.rfaithful`、`rd_stream_prefix`），读者同样要求「接受集合可以更小，读法必须一样」。
+
+**观察粒度的限定。** 「不走私」定理只保证后端按位置读到同样的方法、target 和内容，不保证后端看到同样的 Host 或其他字段。字段层面的结论另有定理，观察对象也不同：路由用的 Host 见 `EnvoyPair.env_reads_hosts`、`env_pool_first_routing`，缓存键见 `CacheKey.v`，WAF 检查的对象见 `Waf.v`。引用某条配对定理时，要一并说明它观察的是什么。
+
+## 2. Profile 的四个集合
+
+| 集合 | Rocq | 与其他集合的关系 |
+| --- | --- | --- |
+| P_raw | `Profile` 的全部记录（2^24 个） | |
+| P_RFC_req | `ProfileSets.RfcReqProfile`（`ws_colon = false`） | `P_RFC_req ⊊ P_raw`：`raw_not_rfc_req` 给出 `lenient` 接受、但 `Allowed` 不允许的输入（冒号前有空白，RFC 9112 §5.1 MUST 400）。`rfc_req_top`：`lenient_req` 是它的最大元。`allowed_accept_req_iff`：`Allowed` 的接受分支恰好是这个集合的并 |
+| P_RFC_resp | `ProfileSets.RfcRespProfile` | 每个 `RProfile` 都属于它（`every_rprofile_rfc`），因为 `ws_colon` 是代理在响应方向上允许的读法 |
+| P_real | `ProfileSets.real_req_profiles`、`real_resp_profiles` | `real_req_rfc`：`P_real ⊆ P_RFC_req`。`real_accept_allowed`：真实 profile 的每一个接受都在 `Allowed` 之内 |
+| P_verified | 见下 | `P_verified ⊆ P_real` |
+
+`Catalogue.RfcProfile` 对每条记录都成立（`every_profile_rfc`），所以它本身不区分 P_raw 和 P_RFC；按角色区分的不变量放在 `ProfileSets.v`。
+
+**P_verified 与量词顺序。** `allowed_accept_req_iff` 的量词顺序是「对每个输入，存在一个 profile」，只说明某个读法被 RFC 允许，不能拿来描述一个具体实现。描述实现需要的是「存在一个固定 profile，对所有输入都成立」。仓库里各 profile 的证据强度不同：
+
+| profile | 量词形式 | 依据 |
+| --- | --- | --- |
+| `hap_profile` | ∃p ∀x | `HapHeaders.hap_headers_refines`，重述为 `ProfileSets.hap_one_profile_all_inputs`（字段节） |
+| `node_profile` | ∃p ∀x | `LlhttpHeaders.ll_headers_refines`，重述为 `ProfileSets.node_one_profile_all_inputs`（字段节） |
+| nginx | ∀p∈类 ∀x | nginx 不用单个 profile：`ngx_req_agree` 对 `ngx_agree_profile` 里的每一个 p 都成立，比 ∃p ∀x 更强 |
+| `pingora_profile` | ∃p ∀x∈T | 只有若干 `Example`；Pingora 的配对定理用的是函数模型（`pg_req_agree`），不经过这个 profile |
+| `envoy_profile`、`tomcat_profile`、`apache_profile` | ∃p ∀x∈T | 读源码，加上对生成器和语料的差分实测（T 是有限集合） |
+| `go_profile` | ∃p（无 T） | 只读源码，没有实测 |
+
+所以 P_verified = {`hap_profile`, `node_profile`}（都只在字段节上），再加上 nginx 那一类 profile。
+
+## 3. 逐实现：模型与代码的关系
+
+「方向」指模型的行为集合 M 和真实程序的行为集合 I 之间的关系。按第 1 节，前端需要 I ⊆ M（写出类），后端需要「接受集合 I ⊆ M，且接受时读法相同」。
+
+| 实现 | 作为后端（读请求） | 作为前端（写请求） | 模型 ↔ 代码 | 实测 |
+| --- | --- | --- | --- | --- |
+| nginx 1.31.10 | 函数模型 `ngx_req`；对 `XReq` 精确（`ngx_reqline_refines`、`ngx_headers_refines`、`ngx_refines`）；整条请求的接受集合是过近似（不含 URI 规范化、缓冲区上限），按 `gamma_accept_subset` 是可靠方向 | `Pair.ngx_fwd`，读 `ngx_http_proxy_create_request` 的源码写出 | 请求行、头部行、chunked、`validate_host`、`process_request_header` 五组桥接定理连到 fv-nginx 的 VST 证明（`docs/nginx-bridge.md`），在单缓冲区上精确。`process_connection`、unique header、1xx、跨缓冲区续读、**写出器**：只核对过源码 | H2/H3 见证已复现 |
+| HAProxy 3.5.0（untrusted） | 函数模型 `hap_req`；字段节对 `hap_profile` 精确 | `Pair.hap_fwd_req`，读源码 | VST：字符表、`hex2i`、chunk-ext、chunk-size 行、Content-Length 值；`h1_headers_to_hdr_list` 的 Clight 证明进行中（`haproxy-c/h1/`）；去 goto 的改写靠差分测试；**写出器**只读源码 | 见证已在编译出的 haproxy 上复现 |
+| HAProxy trusted | `hap_headers_t`（字段节）；请求层没有模型 | 同上 | 只读源码，`diff/hap_hardening.py` 核对 | 部分 |
+| Node.js 26.15.0 / llhttp 9.5.0 | 函数模型 `ll_req`；字段节对 `node_profile` 精确 | 不作前端 | 照 llparse 状态图手写，与生成出的 C 之间没有机器检查 | 十八条偏差已复现 |
+| Pingora 0.9.1 | 函数模型 `pg_req`（httparse 加 Pingora） | `PingoraFwd.pg_fwd`，读源码 | 与 fv-httparse 的 Lean/Aeneas 抽取之间没有等价证明 | 部分偏差已复现 |
+| Envoy 1.40.2 | profile 模型 `EnvReq`（`envoy_profile` 加 D1–D7），后端类 `envoy_be` | `EnvoyPair.env_fwd`，读源码 | 没有函数模型；C++ 到 Rocq 没有通道 | profile 有差分实测 |
+| Tomcat 11.0.30 | `TcReq`（`tomcat_profile` 加 D1/D2），`tomcat_be` | 不作前端 | 没有函数模型；Java 没有通道 | profile 有差分实测 |
+| Apache httpd 2.4.72 | `ApReq`（`apache_profile` 加 A1–A6），`apache_be` | `ApachePair.ap_fwd`，读源码 | 没有函数模型 | profile 有实测 |
+| Go 1.27.5 net/http | `GoReq`（`go_profile` 加 G1–G9），`go_be` | `GoPair.go_fwd`，读源码 | 没有函数模型 | **无** |
+| curl 8.24.0（读响应） | 函数模型 `curl_resp` | — | VST：`str_num_base` 及其调用方、`Curl_verify_header`、Content-Length 值循环；其余只读源码 | 偏差见证已复现 |
+| 浏览器（Chromium、Firefox） | — | `Browser.br_write`，按 Fetch 标准和 Chromium 的禁用表写出；连接复用策略从源码读出 | 没有规范可依，只读源码 | **无** |
+| WAF（ModSecurity v2/v3、Coraza） | 检查器模型 `waf_cfg`、`waf_body` | — | 只读源码 | **无** |
+
+**每条配对定理的前端一侧（写出器）都没有代码层证明。** 第 1 节说明前端模型必须过近似，而写出器模型是读源码得来的，这条方向目前只是人工判断。这是整条证据链里最均匀的一处薄弱点。
+
+## 4. Assurance Matrix（按安全结论）
+
+等级：**L4** 模型与 C 代码之间有机器证明；**L3** 对手写函数模型有全称精化，偏差见证在真实程序上复现过；**L2** profile 模型加有限实测；**L1** 只读源码。一条结论的等级取它所依赖各部分里最低的那个。
+
+| 安全结论 | 已证事实（全部 closed） | 依赖的模型证据 | 未验证假设 | 等级 |
+| --- | --- | --- | --- | --- |
+| RFC 本身在已形式化片段内没有分帧歧义 | `Ambiguity.req_unique`、`no_rfc_framing_ambiguity`、`Stream.stream_comparable` | 规约忠实于 RFC：ABNF 与机械抽取的文法等价、72 个 RFC 示例、3 万多条生成报文、HTTP Garden 对照（`docs/validation.md`） | 规约覆盖面只到已形式化的片段；需求审计里有 21 条部分体现、9 条没有体现 | 规约层 |
+| 可执行解析器就是规约 | `spec_sound`、`spec_complete` | — | OCaml 抽取和运行时属于可信基 | 规约层 |
+| nginx → nginx / HAProxy / RFC 后端不走私 | `pair_ngx_ngx_x`、`pair_ngx_hap`、`pair_ngx_rfc` 等，经 `compose` | 后端 nginx：L4（解析器）；后端 HAProxy：L3，部分 L4 | 前端写出器 `ngx_fwd` 过近似了真实 `proxy_create_request`；配置是默认配置加文档列出的那几项；后端 nginx 的 unique header 与连接处理和代码一致 | L1（受写出器限制） |
+| X → Envoy / Tomcat / httpd 后端不走私 | `pair_ngx_env`、`pair_ngx_tomcat`、`pair_ngx_ap` 等 | 后端是 profile 模型 | 真实 Envoy/Tomcat/httpd ∈ `envoy_be`/`tomcat_be`/`apache_be`：接受集合 ⊆ 模型关系，且读法相同；证据只有有限实测 | L1–L2 |
+| X → Go 后端不走私 | `pair_ngx_go`、`pair_hap_go`、`pair_env_go` 等 | 后端是 profile 模型 | 真实 Go ∈ `go_be`，没有任何实测 | L1 |
+| X → Node.js 后端不走私 | `pair_ngx_node`、`pair_hap_node`、`pair_pg_node` | 后端 llhttp：L3 | llhttp 手写模型 = 生成出的 C；Node 读循环的切分以 `node_feed` 为准 | L1（前端）/ L3（后端） |
+| H2/H3 → H1 降级后不走私 | `pair_v2_*`、`trans_pair_h2*` | nginx H2/H3 接收方实测过；HAProxy、Envoy 只读源码 | 降级写出器（`ngx_v2_fwd`、`hap_fwd_req`、`env_fwd`）过近似真实代码；HPACK/QPACK 解码正确 | L1 |
+| 响应方向不拆分 | `rpair_*` | 读者：curl L3–L4，Node L3，Pingora L3，其余 L1–L2 | 后端写响应的模型 `rwrite` 过近似真实上游；读者接受时读法与模型相同 | L1–L3 |
+| 浏览器 client-side desync 安全条件 | `pair_browser_*`、`browser_get_only_safe` | — | Chromium/Firefox 的复用策略与源码一致；`fetch_allowed` 与 Fetch 标准和实现一致 | L1 |
+| WAF 不被绕过 | `waf_no_bypass`、`msn_*`、`msa_*`、`coraza_no_bypass_*` | 宿主解析器的等级同上 | WAF 检查的就是宿主解析出的请求；规则对内容的解析与后端一致（multipart、JSON 不在模型里） | L1 |
+| 缓存键可靠 | `CacheKey.ngx_default_key_sound`、`hap_key_sound` | 只读源码 | 缓存键模型与代码一致 | L1 |
+| 走私 / bypass 见证（反方向结论） | `*_smuggles`、`*_bypass`、`*_witness` | 见证在模型上可计算 | 见证在真实系统上成立需要实测；nginx、HAProxy、Node、curl 的已复现，Go、浏览器、WAF 的没有复现，**按项目决定不再做真实环境复现** | 见证在模型层成立 |
+
+所有结论共有的假设（部署层与实现层，见第 0.1 节）：
+- 版本与配置固定，就是各 profile 文档写明的那些；
+- 输入一次读完（只有 nginx 的 `ngx_rd_prefix` 和 Node 的 `node_feed` 证明了任意读切分）；
+- `be_stream` 的燃料是步数上界，不是活性；
+- VST/Clight 证明都是部分正确性，针对 x86-64 LP64，可信基是 CompCert 的 Clight 语义、clightgen，以及各 README 列出的 prelude 替换。
+
+## 5. 多维证据矩阵（S / M / I / V / C / R）
+
+第 4 节的 L1–L4 把性质不同的证据排成了一条线：一个有大量实测、只有 profile 模型的实现，和一个有全称证明、但函数模型全靠手工转写的实现，单看一个数比不出高低。下表把证据拆成六个维度分开打分（0–4）。第 4 节的「取最低」原则仍然保留：它回答的是一条结论整体最弱在哪一环。
+
+各维度的刻度：
+
+| 维度 | 4 | 3 | 2 | 1 | 0 |
+| --- | --- | --- | --- | --- | --- |
+| **S** 依赖的规约部分 | 文法与机械抽取的 RFC 文法等价，且有真实 server 对照（HTTP Garden）没有发现规约错误 | 有独立评审和需求审计，发现的问题已修 | 有需求审计，仍有待做条目 | 依据的是非规范文档或源码约定（Fetch 标准、浏览器源码） | 没有规约 |
+| **M** 模型内部的证明 | 函数模型对规约（加偏差）有全称精化（iff），并有与 RFC 接收方的一致定理 | profile 加偏差的关系模型，有读法、写法与 faithful 定理 | 有定义和部分定理 | 只有定义 | 无 |
+| **I** 模型与代码的对应 | 用到的部分全部有机器证明（VST/Clight） | 部分有机器证明，其余是逐状态转写 | 按源码逐状态手工转写的函数模型 | 读源码得出的 profile | 无 |
+| **V** 独立验证 | 偏差见证全部在真实程序上复现，并有随机差分在 CI 里跑 | 偏差见证全部复现 | profile 在语料上做过差分实测，或部分见证复现 | 只核对过个别行为 | 无 |
+| **C** 组合 | 前端、后端两种角色都接入 `compose`，并有非空见证（`NonVacuous.v`） | 至少一种角色接入 `compose` 并有配对定理 | 有一致定理但没有配对 | 只有单组件定理 | 无 |
+| **R** 可复现 | 从干净检出在 CI 里构建与检查 | 有脚本可构建，但不在 CI 里（VST/Clight） | 需要手工准备外部二进制 | 只有记录 | 无 |
+
+| 组件 | S | M | I | V | C | R | 说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 规约核心（`Req`、`Exec`、`Allowed`） | 4 | 4 | – | 4 | – | 4 | `spec_sound`、`spec_complete`；Garden 对照与生成测试在 CI |
+| nginx 1.31.10 | 4 | 4 | 3 | 4 | 4 | 3 | 解析器桥接到 fv-nginx 的 VST，写出器只读源码；H2/H3 随机差分在 CI；fv-nginx 的 VST 不在本仓库 CI |
+| HAProxy 3.5.0（untrusted） | 4 | 4 | 3 | 3 | 4 | 3 | chunk 与 Content-Length 有 VST，主解析器 Clight 进行中；见证复现 |
+| Node.js / llhttp | 4 | 4 | 2 | 3 | 3 | 4 | 十八条偏差复现；只作后端 |
+| Pingora 0.9.1 | 4 | 4 | 2 | 2 | 4 | 4 | 部分偏差复现 |
+| curl 8.24.0（读响应） | 3 | 4 | 3 | 3 | 2 | 3 | 响应规约经过独立评审；有一致定理，没有配对 |
+| Envoy 1.40.2 | 4 | 3 | 1 | 2 | 4 | 4 | profile 差分实测 |
+| Tomcat 11.0.30 | 4 | 3 | 1 | 2 | 3 | 4 | profile 差分实测；只作后端 |
+| Apache httpd 2.4.72 | 4 | 3 | 1 | 2 | 4 | 4 | profile 实测 |
+| Go 1.27.5 net/http | 4 | 3 | 1 | 0 | 4 | 4 | 没有实测；`go_front` 还没有非空见证 |
+| 浏览器 | 1 | 3 | 1 | 0 | 3 | 4 | 复用策略没有规范 |
+| WAF | 2 | 3 | 1 | 0 | 3 | 4 | 只读源码 |
+| 缓存（RFC 9111 部分） | 2 | 3 | – | 1 | 2 | 4 | 第三次审计后仍有 6 条待做（`validation/results/requirements-audit-3.md`） |
+
+按这张表，投入应当集中在一条链路上，而不是把所有组件拉齐：nginx→HAProxy 两端在 M、V、C 上已经最高，只差 I（nginx 写出器、HAProxy 主解析器）。其余组件保持现有等级，在结论里写明它们依赖的假设即可。
+
+## 6. 提升等级的路线
+
+按对矩阵的影响排序：
+
+1. **写出器的代码层证据**：每条配对定理都卡在 L1，原因就在这里。nginx 的 `ngx_http_proxy_create_request` 可以走 fv-nginx 的 VST 通道，接法和解析器的桥接一样。
+2. **HAProxy 主解析器的 Clight 证明**（进行中）：完成后，HAProxy 作后端的结论升到 L4。
+3. **profile 模型的全称精化**：Envoy、Tomcat、httpd、Go 没有通往 Rocq 的通道。可行的办法是先为解析器写函数模型，再像 HAProxy、Node 那样证明它恰好等于 profile 加偏差。这样把「∀x∈T」提升到对模型的「∀x」，模型与代码之间仍然是 L1。
+4. **观察粒度扩展到字段**：把 `backend` 的返回值扩展到字段列表，就能把 Host 等路由相关字段也纳入「不走私」的观察。

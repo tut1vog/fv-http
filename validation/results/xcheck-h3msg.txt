@@ -1,0 +1,3 @@
+empty-path: §4.3.1: ":path ... MUST NOT be empty" for http/https
+  expect H3_MESSAGE_ERROR; strict H3_MESSAGE_ERROR, lenient ACCEPT
+20 cases, 19 as expected under both profiles

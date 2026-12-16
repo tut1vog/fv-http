@@ -133,9 +133,11 @@ Theorem h3_frames_reject_irrelevant r1 r2 x fs1 fs2 :
 Proof. apply h3_frames_fuel_reject_irrelevant. Qed.
 
 (** ** One stream, one message (RFC 9114 §4.1)
-    Frames of unknown type are ignored wherever they appear; a DATA
-    frame before any HEADERS, or any frame after the trailing HEADERS,
-    is invalid. *)
+    Frames of unknown type are ignored wherever they appear (§9: "frame
+    types that are unknown ... MUST be ignored"), after the trailer
+    section too; a DATA frame before any HEADERS, or a DATA or HEADERS
+    frame after the trailing HEADERS, is invalid.  (An earlier version
+    also rejected an unknown frame after the trailer section.) *)
 
 Record h3msg := mkH3Msg {
   n_header : bytes;
@@ -148,6 +150,9 @@ Inductive h3asm :=
 | NErr                       (** H3_FRAME_UNEXPECTED *)
 | NOpen.                     (** the stream has not ended yet *)
 
+Definition is_msg_frame (f : h3frame) : bool :=
+  Nat.eqb (h3_type f) H3_DATA || Nat.eqb (h3_type f) H3_HEADERS.
+
 Fixpoint h3_tail (hdr : bytes) (acc : list bytes) (fs : list h3frame)
   : option h3msg * bool :=
   match fs with
@@ -155,10 +160,9 @@ Fixpoint h3_tail (hdr : bytes) (acc : list bytes) (fs : list h3frame)
   | f :: fs' =>
       if Nat.eqb (h3_type f) H3_DATA then h3_tail hdr (acc ++ [h3_payload f]) fs'
       else if Nat.eqb (h3_type f) H3_HEADERS then
-        match fs' with
-        | [] => (Some (mkH3Msg hdr acc (Some (h3_payload f))), true)
-        | _ => (None, false)   (** a frame after the trailer section *)
-        end
+        if existsb is_msg_frame fs'
+        then (None, false)   (** DATA or HEADERS after the trailer section *)
+        else (Some (mkH3Msg hdr acc (Some (h3_payload f))), true)
       else h3_tail hdr acc fs'   (** unknown type: ignored *)
   end.
 
@@ -211,6 +215,69 @@ Definition h3_requests (reject : nat -> bool) (ended : bool) (x : bytes)
 Theorem h3_at_most_one_request reject ended x :
   length (h3_requests reject ended x) <= 1.
 Proof. unfold h3_requests. destruct (h3_front reject ended x); simpl; lia. Qed.
+
+(** [h3_at_most_one_request] holds by the shape of [h3_requests] alone.
+    The obligation behind it -- that a stream carrying more than one
+    message is *rejected*, not silently cut to one -- is a separate
+    statement about the assembler: a frame sequence with three or more
+    HEADERS frames (header section, trailer section, and anything more)
+    is H3_FRAME_UNEXPECTED.  A second request with no DATA in between
+    reads as a trailer section; that one is rejected by the message
+    layer, since a request header section carries pseudo-header fields
+    and a trailer section may not ([H2Msg.accept]). *)
+Definition n_headers (fs : list h3frame) : nat :=
+  length (filter (fun f => Nat.eqb (h3_type f) H3_HEADERS) fs).
+
+Lemma msg_frame_of_headers fs :
+  1 <= n_headers fs -> existsb is_msg_frame fs = true.
+Proof.
+  induction fs as [|f fs IH]; unfold n_headers in *; cbn [filter length existsb]; [lia|].
+  unfold is_msg_frame at 1.
+  destruct (Nat.eqb (h3_type f) H3_HEADERS); cbn [length]; intros N.
+  - rewrite orb_true_r. reflexivity.
+  - rewrite (IH N), orb_true_r. reflexivity.
+Qed.
+
+Lemma h3_tail_two_headers hdr acc fs :
+  2 <= n_headers fs -> fst (h3_tail hdr acc fs) = None.
+Proof.
+  revert acc. induction fs as [|f fs IH]; intros acc; cbn [n_headers filter length]; [lia|].
+  cbn [h3_tail]. unfold n_headers in IH.
+  destruct (Nat.eqb (h3_type f) H3_DATA) eqn:D.
+  - assert (Nat.eqb (h3_type f) H3_HEADERS = false) as Hh
+      by (apply Nat.eqb_eq in D; rewrite D; reflexivity).
+    rewrite Hh. apply IH.
+  - destruct (Nat.eqb (h3_type f) H3_HEADERS) eqn:Hh; cbn [length].
+    + intros N. rewrite msg_frame_of_headers by (unfold n_headers; lia). reflexivity.
+    + apply IH.
+Qed.
+
+Theorem h3_three_headers_rejected ended fs :
+  3 <= n_headers fs -> h3_assemble ended fs = NErr.
+Proof.
+  induction fs as [|f fs IH]; cbn [n_headers filter length]; [lia|].
+  cbn [h3_assemble]. unfold n_headers in IH.
+  destruct (Nat.eqb (h3_type f) H3_HEADERS) eqn:Hh; cbn [length].
+  - intros N.
+    assert (T : fst (h3_tail (h3_payload f) [] fs) = None)
+      by (apply h3_tail_two_headers; unfold n_headers; lia).
+    destruct (h3_tail (h3_payload f) [] fs) as [[m|] b]; [discriminate T|reflexivity].
+  - destruct (Nat.eqb (h3_type f) H3_DATA); [reflexivity|]. apply IH.
+Qed.
+
+Theorem h3_second_message_rejected reject ended x fs :
+  h3_frames reject x = HOk fs -> 3 <= n_headers fs -> h3_front reject ended x = NErr.
+Proof.
+  intros F N. unfold h3_front. rewrite F. apply h3_three_headers_rejected. exact N.
+Qed.
+
+(** A frame of unknown type after the trailer section is ignored. *)
+Theorem h3_unknown_after_trailer_ignored hdr acc t u :
+  h3_type t = H3_HEADERS -> is_msg_frame u = false ->
+  h3_tail hdr acc [t; u] = (Some (mkH3Msg hdr acc (Some (h3_payload t))), true).
+Proof.
+  intros T U. cbn [h3_tail existsb]. rewrite T, U. reflexivity.
+Qed.
 
 (** ** The two cross-version asymmetries
     RFC 9114 §4.2 with §10.3 asks for the full field check, and §4.1.2

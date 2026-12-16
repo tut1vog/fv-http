@@ -828,6 +828,174 @@ Proof.
   - intros H1 H2. exact (accept_profile_free mp1 mp2 _ _ _ q1 q2 H1 H2).
 Qed.
 
+(** ** Connection-level compression state (RFC 9113 §4.3)
+
+    [hdecode] and therefore [Locality.pipeline] decode every field block
+    against a fresh table, which is the state of a new connection.  On a
+    real connection "each field block is processed as a discrete unit"
+    against the one decoding context of the connection, and "a receiver
+    MUST terminate the connection with a connection error of type
+    COMPRESSION_ERROR if it does not decompress a field block" -- the
+    trailer section of a request is decoded in the table its header
+    section left behind, and a block that is then discarded as malformed
+    still updates the table.  This section threads that state:
+
+    - [hstate] is the decoder's state between field blocks: the table
+      size limit currently in force and the dynamic table;
+    - [pipeline_st] decodes the header block, then the trailer block in
+      the state the header block left, and returns the new state
+      separately from the request, so a malformed request still
+      advances the state ([pipeline_st_malformed_keeps_state]);
+    - [pipeline_st_profile_free]: from *any* connection state, two front
+      ends that both decode and accept the same stream bytes read the
+      same request and leave the same state.  The fresh-table
+      [f_layer_adds_no_point] is the special case of the first block of
+      a connection, up to the trailer-section difference noted above.
+
+    Still one stream at a time: interleaving of several streams' blocks
+    on one connection is the sequence [run] over blocks in arrival
+    order, and [run_st_profile_free] is the statement for that. *)
+
+Definition hstate : Type := (nat * list (bytes * bytes))%type.
+
+Definition hstate0 (p : hprofile) : hstate := (hp_max p, []).
+
+Definition hdecode_st (p : hprofile) (st : hstate) (x : bytes)
+  : option (list field * hstate) :=
+  match hdecode_block p (fst st) (snd st) x with
+  | None => None
+  | Some (fs, sz, t) => Some (fs, (sz, t))
+  end.
+
+(** The fresh-table decoder is the stateful one from [hstate0]. *)
+Theorem hdecode_st_init p x :
+  hdecode p x = option_map fst (hdecode_st p (hstate0 p) x).
+Proof.
+  unfold hdecode, hdecode_st, hstate0. cbn [fst snd].
+  destruct (hdecode_block p (hp_max p) [] x) as [[[fs sz] t]|]; reflexivity.
+Qed.
+
+Theorem hdecode_st_free p1 p2 st x a b :
+  hdecode_st p1 st x = Some a -> hdecode_st p2 st x = Some b -> a = b.
+Proof.
+  unfold hdecode_st, hdecode_block.
+  destruct (hdecode_fuel p1 (S (length x)) (fst st) (snd st) x) as [[[g1 q1] w1]|] eqn:R1;
+    [|discriminate].
+  destruct (hdecode_fuel p2 (S (length x)) (fst st) (snd st) x) as [[[g2 q2] w2]|] eqn:R2;
+    [|discriminate].
+  assert (E : (g1, q1, w1) = (g2, q2, w2)) by (eapply hdecode_fuel_free; eassumption).
+  injection E as <- <- <-. intros H1 H2. congruence.
+Qed.
+
+Definition decode_all_st (p : hprofile) (st : hstate) (m : h2msg)
+  : option (list field * list bytes * list field * hstate) :=
+  match hdecode_st p st (m_header m) with
+  | None => None
+  | Some (fs, st1) =>
+      match m_trailer m with
+      | None => Some (fs, m_data m, [], st1)
+      | Some tb =>
+          match hdecode_st p st1 tb with
+          | None => None
+          | Some (tr, st2) => Some (fs, m_data m, tr, st2)
+          end
+      end
+  end.
+
+Lemma decode_all_st_free p1 p2 st m a b :
+  decode_all_st p1 st m = Some a -> decode_all_st p2 st m = Some b -> a = b.
+Proof.
+  unfold decode_all_st.
+  destruct (hdecode_st p1 st (m_header m)) as [[f1 s1]|] eqn:D1; [|discriminate].
+  destruct (hdecode_st p2 st (m_header m)) as [[f2 s2]|] eqn:D2; [|discriminate].
+  assert (E : (f1, s1) = (f2, s2)) by (eapply hdecode_st_free; eassumption).
+  injection E as <- <-.
+  destruct (m_trailer m) as [tb|].
+  - destruct (hdecode_st p1 s1 tb) as [[t1 u1]|] eqn:T1; [|discriminate].
+    destruct (hdecode_st p2 s1 tb) as [[t2 u2]|] eqn:T2; [|discriminate].
+    assert (E : (t1, u1) = (t2, u2)) by (eapply hdecode_st_free; eassumption).
+    injection E as <- <-. intros H1 H2. congruence.
+  - intros H1 H2. congruence.
+Qed.
+
+(** The front end on one stream of a connection in state [st]: the state
+    after the stream's field blocks (or [None]: a decoding failure, a
+    connection error), and the request if the message layer accepts it. *)
+Definition pipeline_st (h : hprofile) (ok : nat -> bool) (verify : bool)
+  (p : mprofile) (st : hstate) (sid : nat) (x : bytes)
+  : option hstate * option h2req :=
+  match front ok verify sid x with
+  | AOk m =>
+      match decode_all_st h st m with
+      | Some (fs, data, tr, st') => (Some st', accept p fs data tr)
+      | None => (None, None)
+      end
+  | _ => (None, None)
+  end.
+
+(** §4.3: the decoded blocks update the state whether or not the message
+    layer then accepts the request. *)
+Theorem pipeline_st_malformed_keeps_state h ok verify p st sid x m fs data tr st' :
+  front ok verify sid x = AOk m ->
+  decode_all_st h st m = Some (fs, data, tr, st') ->
+  accept p fs data tr = None ->
+  pipeline_st h ok verify p st sid x = (Some st', None).
+Proof. intros F D A. unfold pipeline_st. rewrite F, D, A. reflexivity. Qed.
+
+Theorem pipeline_st_profile_free h1 h2 ok1 ok2 v1 v2 mp1 mp2 st sid x s1 q1 s2 q2 :
+  pipeline_st h1 ok1 v1 mp1 st sid x = (Some s1, Some q1) ->
+  pipeline_st h2 ok2 v2 mp2 st sid x = (Some s2, Some q2) ->
+  s1 = s2 /\ q1 = q2.
+Proof.
+  unfold pipeline_st.
+  destruct (front ok1 v1 sid x) as [m1| | |] eqn:E1; try discriminate.
+  destruct (front ok2 v2 sid x) as [m2| | |] eqn:E2; try discriminate.
+  assert (m1 = m2) as <- by
+    (exact (front_profile_free ok1 ok2 v1 v2 sid x m1 m2 E1 E2)).
+  destruct (decode_all_st h1 st m1) as [[[[f1 d1] t1] u1]|] eqn:D1; [|discriminate].
+  destruct (decode_all_st h2 st m1) as [[[[f2 d2] t2] u2]|] eqn:D2; [|discriminate].
+  assert (E : (f1, d1, t1, u1) = (f2, d2, t2, u2)) by (eapply decode_all_st_free; eassumption).
+  injection E as <- <- <- <-.
+  intros H1 H2. injection H1 as <- A1. injection H2 as <- A2. split; [reflexivity|].
+  exact (accept_profile_free mp1 mp2 _ _ _ q1 q2 A1 A2).
+Qed.
+
+(** A sequence of field blocks on one connection, from any state: two
+    decoders that both accept it read the same field lists and end in
+    the same state. *)
+Fixpoint run_st (p : hprofile) (st : hstate) (xs : list bytes)
+  : option (list (list field) * hstate) :=
+  match xs with
+  | [] => Some ([], st)
+  | x :: xs' =>
+      match hdecode_st p st x with
+      | None => None
+      | Some (fs, st1) =>
+          match run_st p st1 xs' with
+          | None => None
+          | Some (rest, st2) => Some (fs :: rest, st2)
+          end
+      end
+  end.
+
+Theorem run_st_profile_free p1 p2 st xs a b :
+  run_st p1 st xs = Some a -> run_st p2 st xs = Some b -> a = b.
+Proof.
+  revert st a b. induction xs as [|x xs IH]; intros st a b H1 H2.
+  - cbn in H1, H2. congruence.
+  - cbn [run_st] in H1, H2.
+    destruct (hdecode_st p1 st x) as [[f1 s1]|] eqn:D1; [|discriminate].
+    destruct (hdecode_st p2 st x) as [[f2 s2]|] eqn:D2; [|discriminate].
+    assert (E : (f1, s1) = (f2, s2)) by (eapply hdecode_st_free; eassumption).
+    injection E as <- <-.
+    destruct (run_st p1 s1 xs) as [[r1 w1]|] eqn:R1; [|discriminate].
+    destruct (run_st p2 s1 xs) as [[r2 w2]|] eqn:R2; [|discriminate].
+    assert (E : (r1, w1) = (r2, w2)) by (eapply IH; eassumption).
+    injection E as <- <-. congruence.
+Qed.
+
+
+
 (** ** The RFC's own test vectors (Appendix C)
 
     A decoder can be profile-free and still wrong.  These are the
@@ -858,6 +1026,18 @@ Fixpoint run_fuel (p : hprofile) (sz : nat) (t : list (bytes * bytes))
 Definition run (p : hprofile) (xs : list bytes)
   : option (list (list (bytes * bytes))) :=
   run_fuel p (hp_max p) [] xs.
+
+(** [run] (the RFC Appendix C harness) is [run_st] from the initial
+    state. *)
+Theorem run_is_run_st p xs :
+  run p xs = option_map fst (run_st p (hstate0 p) xs).
+Proof.
+  unfold run, hstate0. generalize (hp_max p) as sz. generalize (@nil (bytes * bytes)) as t.
+  induction xs as [|x xs IH]; intros t sz; [reflexivity|].
+  cbn [run_fuel run_st]. unfold hdecode_st. cbn [fst snd].
+  destruct (hdecode_block p sz t x) as [[[fs sz'] t']|]; [|reflexivity].
+  rewrite (IH t' sz'). destruct (run_st p (sz', t') xs) as [[rest st2]|]; reflexivity.
+Qed.
 
 (** C.2: the four representations, each on a fresh connection. *)
 Example rfc_c21 : hdecode p_std v_c21_bytes = Some v_c21_fields.

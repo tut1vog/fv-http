@@ -88,6 +88,12 @@ Theorem an_error_response_survives_the_reset e :
   /\ rr_lost (rrun_of [EvHeaders true 400]) = false.
 Proof. repeat split. Qed.
 
+(** The same reset while the 400's content is still arriving truncates
+    it: only a complete response is protected. *)
+Theorem an_unfinished_response_is_lost_to_the_reset e :
+  rr_complete (rrun_of [EvHeaders false 400; EvData false [x61]; EvRst e]) = false.
+Proof. reflexivity. Qed.
+
 (** Whereas a reset before the response loses it: the MAY is about
     sending the response first. *)
 Theorem a_reset_first_loses_the_response e :

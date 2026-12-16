@@ -345,8 +345,8 @@ Proof. split; vm_compute; reflexivity. Qed.
 
 (** §4.3.2: ":status MUST be included in all responses; otherwise, the
     response is malformed." *)
-Theorem response_needs_status p fs data tr :
-  split_status false None fs = None -> accept_resp p fs data tr = None.
+Theorem response_needs_status p m fs data tr :
+  split_status false None fs = None -> accept_resp p m fs data tr = None.
 Proof.
   intros S. unfold accept_resp, project_resp. rewrite S.
   destruct (existsb (fun f => is_pseudo (fst f)) tr); reflexivity.
@@ -359,9 +359,18 @@ Theorem h3_interim_chain_unbounded n :
   interim_chain n RStart = Some RInterim \/ n = 0.
 Proof.
   destruct n as [|n']; [right; reflexivity|left].
-  cbn [interim_chain]. unfold resp_headers.
-  cbn [Nat.leb andb]. apply interim_chain_fix.
+  apply interim_responses_unbounded.
 Qed.
+
+(** §4.1 says the interim responses precede "a final response", and the
+    shared stage machine enforces it: an interim response that ends the
+    stream is not accepted ([H2Resp.interim_end_stream_is_malformed]),
+    and §4.5 ("HTTP/3 does not support the 101 (Switching Protocols)
+    informational status code") is [H2Resp.switching_protocols_rejected]. *)
+Theorem h3_interim_needs_final st c :
+  (st = RStart \/ st = RInterim) -> informational c = true ->
+  resp_headers st true c = None.
+Proof. apply interim_end_stream_is_malformed. Qed.
 
 Theorem h3_nothing_after_final c : resp_headers RFinal false c = None.
 Proof. apply headers_after_final_is_malformed. Qed.
@@ -382,12 +391,13 @@ Theorem h3_reset_keeps_complete_response l :
   rrun_of (l ++ [EvRst NO_ERROR]) = rrun_of l.
 Proof. apply rst_no_error_keeps_response. Qed.
 
-(** The same for a final response whose trailers have not arrived, which
-    is the case §4.1 is actually about. *)
-Theorem h3_reset_keeps_final_response l :
+(** The clause protects *complete* responses only: a final response
+    whose stream has not ended is truncated by the reset.  (An earlier
+    version kept it, reading "final headers received" as "complete".) *)
+Theorem h3_reset_before_end_loses_response l e :
   rr_stage (rrun_of l) = RFinal ->
-  rrun_of (l ++ [EvRst NO_ERROR]) = rrun_of l.
-Proof. apply rst_no_error_keeps_final. Qed.
+  rr_complete (rrun_of (l ++ [EvRst e])) = false.
+Proof. intros H. apply (rst_before_end_stream_loses_it l e H). Qed.
 
 (** ** CONNECT (§4.4)
 
