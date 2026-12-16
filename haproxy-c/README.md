@@ -62,10 +62,11 @@ cd h1 && make     # 证明 + scripts/check-assumptions-h1.sh
 | 请求行的组合：`run_ok`，从任一请求行标签出发，C 代码走到机器运行 `n` 步后的状态 | `RqRun.v` |
 | 头部标签机（`hdr_first` … `hdr_l2_lws`）与 9 条模拟引理 | `MachH.v`、`HdBase.v`、`HdA.v` |
 | `http_msg_complete_header` 整块：值两端去空白、表满出口、名字含 `_` 的检查（`istfind`）、Transfer-Encoding/Content-Length/Connection/Upgrade/Host 分支链、`http_set_hdr` 写表、块后的下一行判断；`step_complete` 对应 `MachC.hcomplete` | `MachC.v`、`Find.v`、`SetHdr.v`、`HdCBase.v`、`HdC.v`、`HdC2.v` |
+| `http_msg_last_lf` 整块：行尾 LF 与表满检查、`H1_MF_XFER_LEN` 等标志、URI 形式（`*`、origin-form、absolute-form 与 CONNECT 的 authority）、scheme 与 authority 的解析（`http_uri_parser_init`、`http_parse_scheme`、`http_parse_authority`、`http_get_host_port`、`http_is_default_port`）、authority 与 Host 头的一致性（`h1_validate_connect_authority`、`h1_validate_mismatch_authority`）、没有 Host 头时按 authority 补一个（去掉默认端口），最后的 Transfer-Encoding/Content-Length 规则；`step_lastlf` 对应 `MachL.lstep`，补 Host 的一段是 `add_ok`，尾部是 `tail_ok` | `UriM.v`、`UriFn.v`、`UriFn2.v`、`MachL.v`、`LastBase.v`、`LastTac.v`、`LastHost.v`、`LastLf.v` |
 
 `complete_header` 调用的 `h1_parse_xfer_enc_header`、`http_parse_cont_len_header`、`h1_parse_connection_header`、`h1_parse_upgrade_header`、`http_authority_has_forbidden_char` 目前以契约（`HdCBase.v` 的 `te_ok` 等，写进引理的前提，不是公理）出现：每个契约说明被调函数只改写哪些区域、返回值和改写结果由抽象函数 `te_c`/`cl_c`/… 给出。把契约落实到这些函数的实际证明（其中 Content-Length 与已有的 VST 证明 `body_clen` 对应）还没有做。
 
-还没有做的：上述契约的落实、`last_lf`（URI 与 Host 的检查）、出口与函数入口、请求行与头部的衔接，以及机器与 `theories/HapReqLine.v`、`theories/HapHeaders.v` 模型的对应。
+还没有做的：上述契约的落实、出口与函数入口、请求行与头部的衔接，以及机器与 `theories/HapReqLine.v`、`theories/HapHeaders.v` 模型的对应。
 
 TCB 除 CompCert 的 Clight 语义与 clightgen 外，是 `scripts/prelude_h1.h` 里替代 HAProxy/libc 头文件的定义（逐条注明出处）。全部是部分正确性，针对 x86-64 LP64。`scripts/check-assumptions-h1.sh` 检查没有 `Admitted`，主要引理只依赖 CompCert 自身的参数（外部调用语义）和经典逻辑公理。
 
