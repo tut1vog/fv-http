@@ -48,10 +48,9 @@ B.5/ric                    ok   Dynamic Table Insert, Eviction [RIC reading]
     model: h=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path INS:custom-key=custom-value DUP:0 SEC:8:ric=4,base=4::authority=www.example.com,:path=/,custom-key=custom-value INS:custom-key=custom-value2
 B.2-beyond-ric/ric         ok   §2.2.3: a reference at or above the Required Insert Count (post-base index 2 with RIC 2) [RIC reading]
     model: CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
-B.2-ric-large-blocking/ric BAD  §2.2.1: the same section under a decoder that does not take the MAY [RIC reading]
-    model: CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:RIC_BLOCK
-    expect (suffix): SEC:4:ric=2,base=0::authority=www.example.com
+B.2-ric-large-blocking/ric ok   §2.2.1: the same section under a decoder that does not take the MAY [RIC reading]
+    model: CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com
 B.5-evicted-ref/ric        BAD  §2.2.3: after B.5, a section that references the evicted entry 0 [RIC reading]
     model: th SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path INS:custom-key=custom-value DUP:0 SEC:8:ric=4,base=4::authority=www.example.com,:path=/,custom-key=custom-value INS:custom-key=custom-value2 ERR:NOENTRY
     expect (suffix): ERR:QPACK_DECOMPRESSION_FAILED
-24 cases, 16 as expected
+24 cases, 17 as expected

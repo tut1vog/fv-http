@@ -111,7 +111,10 @@ case("resp/trailers-only", "Response = Trailers-Only",
      "GRESP " + resp(extra=[("grpc-status", "5"), ("grpc-message", "no such thing")]).hex(),
      "STATUS 5 ")
 case("resp/no-trailers", "\"Status must be sent in Trailers even if the status code is OK\"",
-     "GRESP " + resp(body=lpm(b"hi")).hex(), ["PROTOCOL_ERROR", "STATUS 13 "])
+     # PROTOCOL-HTTP2 calls this a protocol violation (grpc-go: INTERNAL);
+     # the status-code mapping doc, which covers any response without
+     # grpc-status, reads HTTP 200 as UNKNOWN.  Either source suffices.
+     "GRESP " + resp(body=lpm(b"hi")).hex(), ["PROTOCOL_ERROR", "STATUS 13 ", "STATUS 2 "])
 case("resp/compressed-no-encoding", "\"If the Message-Encoding header is omitted then the Compressed-Flag must be 0\"",
      "GRESP " + resp(body=lpm(b"hi", compressed=True), trailers=[("grpc-status", "0")]).hex(),
      ["PROTOCOL_ERROR", "STATUS 13 "])

@@ -464,7 +464,7 @@ let run_qpack (qp : qprofile) script =
             end
           done;
           (* §2.2.1: Required Insert Count against the one the section needed *)
-          (match ric_verdict qp (z (!maxref + 1)) ric with
+          (match ric_verdict qp !t.dq_inserted (z (!maxref + 1)) ric with
            | RicErr q -> raise (QErr (qerr_name q))
            | RicBlock -> raise (QErr "RIC_BLOCK")
            | RicOk -> ());
@@ -519,7 +519,7 @@ let () =
                 let (p, r) = match String.split_on_char '+' p with
                   | [b; "ric"] -> (b, true) | _ -> (p, false) in
                 ric_reading := r;
-                run_qpack (if p = "impatient" then q_impatient else q_blocking) sc
+                run_qpack (if p = "impatient" then q_impatient else q_tolerant) sc
             | _ -> "?" in
       print_endline ans
     done

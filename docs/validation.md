@@ -187,20 +187,20 @@ V6、V10–V13 修复后重跑：回归语料 112/112（新增 `cl-trailing-comm
 
 # 第四轮：用独立来源的用例检查 H2/H3/gRPC
 
-H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条款覆盖和自洽性证明，没有一份不来自本仓库的描述来检查规约。这一轮把别人写的用例当作规范检查项，交给抽取出的模型：h2spec（`summerwind/h2spec` `af83a65`）的 147 条服务器用例，gRPC 官方的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md` 和互通测试描述，RFC 9204 附录 B 的 QPACK 示例，以及 RFC 9114 §4.2–§4.3 的请求规则。不连接任何服务器，也不运行任何实现。工具和驱动的边界写在 `validation/xcheck/README.md`，结果在 `validation/results/xcheck-*.txt`。基于 main `ece57b4`。
+H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条款覆盖和自洽性证明，没有一份不来自本仓库的描述来检查规约。这一轮把别人写的用例当作规范检查项，交给抽取出的模型：h2spec（`summerwind/h2spec` `af83a65`）的 147 条服务器用例，gRPC 官方的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md` 和互通测试描述，RFC 9204 附录 B 的 QPACK 示例，以及 RFC 9114 §4.2–§4.3 的请求规则。不连接任何服务器，也不运行任何实现。工具和驱动的边界写在 `validation/xcheck/README.md`，结果在 `validation/results/xcheck-*.txt`。先基于 main `ece57b4` 跑，PR 144（main `a235ab9`）合并后重跑，下面的数字和表是重跑后的；G1、G4、G5、Q3 在 PR 144 里修好了，表中保留并标为已修。
 
 ## 结论摘要（第四轮）
 
 | 来源 | 用例 | 符合预期 | 不符合 |
 | --- | --- | --- | --- |
 | h2spec（`http2`、`hpack`、`generic`）及 2 条补充 | 149 | 130 | 19 条，归为下表 X1–X8，另有 1 条是 RFC 7540 的旧条款 |
-| gRPC 官方文档和互通测试 | 70 | 55 | 15 条，归为 G1–G6 |
-| RFC 9204 附录 B 及变体 | 24 | 16 | 8 条，归为 Q1–Q4 |
+| gRPC 官方文档和互通测试 | 70 | 58 | 12 条，归为 G2、G3、G6（G1、G4、G5 已修） |
+| RFC 9204 附录 B 及变体 | 24 | 17 | 7 条，归为 Q1、Q2、Q4（Q3 已修） |
 | RFC 9114 §4.2–§4.3 | 20 | 19 | 1 条，即 X5 |
 
 - **帧层、错误码、SETTINGS、PING、GOAWAY、流状态的大部分规则与 h2spec 一致**：未知帧类型和标志、帧长上限、各类帧的长度与 stream 0 检查、idle 流上的非法帧、流号奇偶与递增、并发上限、字段块中插入其他帧、伪头部字段的各条 MUST、connection-specific 字段、content-length 与 DATA 不符，全部按 h2spec 的期望给出了同样的错误和作用范围。
 - **找到的偏差集中在三处**：HTTP/2 的帧到流状态的衔接（PRIORITY 标志、HEADERS 带 END_STREAM 后的 CONTINUATION、两个方向的流控窗口）、HPACK 的两条 MUST 被做成了决策点，以及 gRPC、QPACK 各自缺的一块（1xx、grpc-status 优先、RST_STREAM 映射；post-base 引用和已驱逐条目）。没有一条涉及 H2/H3 到 H1 的降级分帧，`docs/h2-h3-design.md` 的不走私结论不受影响，但 X1、X2 说明当前的帧层会拒绝一部分合法请求。
-- 这些偏差交给按 RFC 评审修订语义的线程处理（`Qpack.v`、`H2Resp.v`、`H3Msg.v`、`Grpc.v` 正由它修改），本轮没有改动规约。
+- 这些偏差交给按 RFC 评审修订语义的线程处理（`Qpack.v`、`H2Resp.v`、`H3Msg.v`、`Grpc.v` 正由它修改），本轮没有改动规约。PR 144 修了 G1、G4、G5、Q3，其余仍待处理。
 
 ## HTTP/2（h2spec）
 
@@ -224,14 +224,16 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 
 | # | 严重度 | 类别 | 内容 | 依据 | 用例 |
 | --- | --- | --- | --- | --- | --- |
-| G1 | 中 | 过宽/错读 | `grpc_read_resp` 对非 200 的 `:status` 一律查表，即使响应带了 `grpc-status`：`:status 503` 加 `grpc-status 8` 读成 UNAVAILABLE 而不是 RESOURCE_EXHAUSTED | `http-grpc-status-mapping.md`：「This table is to be used only for clients that received a response that did not include grpc-status. If grpc-status was provided, it must be used」 | `map/grpc-status-wins` |
+| G1 | 中（PR 144 已修） | 过宽/错读 | `grpc_read_resp` 对非 200 的 `:status` 一律查表，即使响应带了 `grpc-status`：`:status 503` 加 `grpc-status 8` 读成 UNAVAILABLE 而不是 RESOURCE_EXHAUSTED | `http-grpc-status-mapping.md`：「This table is to be used only for clients that received a response that did not include grpc-status. If grpc-status was provided, it must be used」 | `map/grpc-status-wins` |
 | G2 | 中 | 过窄 | 先收到 `:status 100` 再收到正常响应：响应读法沿用请求方向的 `H2Wire.assemble`，第二个不带 END_STREAM 的 HEADERS 判为 malformed。`H2Resp.resp_headers` 已经有 1xx 的状态机，但 gRPC 的响应读法没有用它 | 同一文档：「1xx should have the entire header skipped and a subsequent header be read」；RFC 9113 §8.1 | `map/1xx` |
 | G3 | 中 | 缺失 | RST_STREAM 到 gRPC 状态码的映射（NO_ERROR、PROTOCOL_ERROR 等 → INTERNAL，REFUSED_STREAM → UNAVAILABLE，CANCEL → CANCELLED，ENHANCE_YOUR_CALM → RESOURCE_EXHAUSTED，INADEQUATE_SECURITY → PERMISSION_DENIED）没有建模：RST_STREAM 被当成无关帧，流停在「未结束」 | `PROTOCOL-HTTP2.md` 的 Errors 一节 | `rst/*`，10 条 |
-| G4 | 低 | 过宽 | 响应方向 Compressed-Flag 为 1 但没有 `grpc-encoding` 时照样接受（请求方向有 `compression_ok`，响应方向没有） | `PROTOCOL-HTTP2.md`：「If the Message-Encoding header is omitted then the Compressed-Flag must be 0」 | `resp/compressed-no-encoding` |
-| G5 | 低 | 错读 | `:status 200` 但没有 `grpc-status` 的 Trailers-Only 读成协议错误（客户端报 INTERNAL），文档的说法是 UNKNOWN | `http-grpc-status-mapping.md`：「200 is UNKNOWN because there should be a grpc-status」 | `map/200-no-status` |
+| G4 | 低（PR 144 已修） | 过宽 | 响应方向 Compressed-Flag 为 1 但没有 `grpc-encoding` 时照样接受（请求方向有 `compression_ok`，响应方向没有） | `PROTOCOL-HTTP2.md`：「If the Message-Encoding header is omitted then the Compressed-Flag must be 0」 | `resp/compressed-no-encoding` |
+| G5 | 低（PR 144 已修） | 错读 | `:status 200` 但没有 `grpc-status` 的 Trailers-Only 读成协议错误（客户端报 INTERNAL），文档的说法是 UNKNOWN | `http-grpc-status-mapping.md`：「200 is UNKNOWN because there should be a grpc-status」 | `map/200-no-status` |
 | G6 | — | 已记录的近似 | `grpc-message` 不做百分号解码，`special_status_message` 读出的是编码后的字节 | `docs/grpc.md` 的「近似」 | `interop/special_status_message` |
 
-其余 55 条一致：状态码映射表的全部行（单独查表和整条响应两种方式），Trailers-Only，消息跨 DATA 帧切分，`large_unary` 的 271828 和 314159 字节消息，两种 streaming 的多条消息，压缩标志与 `grpc-encoding`，content-type、TE、`:method`、路径格式的拒绝，`custom_metadata` 的二进制头（带不带 base64 填充都接受），以及 `PROTOCOL-HTTP2.md` 自己的 unary 示例。
+`resp/no-trailers`（200、有消息、没有 trailers）的预期在重跑时放宽：`PROTOCOL-HTTP2.md` 把它当作协议违规（grpc-go 报 INTERNAL），状态码映射文档对任何缺 `grpc-status` 的 200 读成 UNKNOWN，两份官方文档各支持一种读法，PR 144 按 G5 改成 UNKNOWN 后取后者，三种结果都算符合。
+
+其余一致的用例（重跑后共 58 条）：状态码映射表的全部行（单独查表和整条响应两种方式），Trailers-Only，消息跨 DATA 帧切分，`large_unary` 的 271828 和 314159 字节消息，两种 streaming 的多条消息，压缩标志与 `grpc-encoding`，content-type、TE、`:method`、路径格式的拒绝，`custom_metadata` 的二进制头（带不带 base64 填充都接受），以及 `PROTOCOL-HTTP2.md` 自己的 unary 示例。
 
 ## QPACK（RFC 9204 附录 B）
 
@@ -239,7 +241,7 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 | --- | --- | --- | --- | --- | --- |
 | Q1 | 高 | 过窄 | `Qpack.dynamic_ref_ok base abs` 是 `abs < base`。按参数名传 Base 时，所有 post-base 引用都被拒，RFC 自己的 B.2 示例就过不了（B.3–B.5 因此跑不到） | RFC 9204 §4.5.3、§4.5.5（post-base 引用 abs ≥ Base），§2.2.3（只有 abs ≥ Required Insert Count 或已驱逐才是错误） | `B.2`–`B.5` |
 | Q2 | 高 | 缺失 | 如果把这个参数读成 Required Insert Count，B.2–B.5 全部通过，但「引用已被驱逐的条目」就没有任何检查：B.5 之后再引用绝对索引 0，模型放行，只有驱动查表时发现条目不在。两种读法下都有一条 MUST 不成立，需要两个条件一起判 | RFC 9204 §2.2.3：「a dynamic table entry that has already been evicted or that has an absolute index greater than or equal to the declared Required Insert Count ... MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED」 | `B.5-evicted-ref/ric` |
-| Q3 | 低 | 过窄 | Required Insert Count 比所需大、且解码方不取 §2.2.1 的 MAY 时，`ric_verdict` 返回 `RicBlock`。此时引用的条目都已到达，没有可等待的东西，不报错就应正常解码 | RFC 9204 §2.2.1 | `B.2-ric-large-blocking/ric` |
+| Q3 | 低（PR 144 已修） | 过窄 | Required Insert Count 比所需大、且解码方不取 §2.2.1 的 MAY 时，`ric_verdict` 返回 `RicBlock`。此时引用的条目都已到达，没有可等待的东西，不报错就应正常解码 | RFC 9204 §2.2.1 | `B.2-ric-large-blocking/ric` |
 | Q4 | 低 | 定义错误 | `eviction_ok` 差一：`kept` 把新条目也算进去，允许驱逐一个未确认的条目。解码方这条检查本身比 RFC 严（§2.1.1 是编码方的 MUST NOT），但按模型自己的规则也算错了 | RFC 9204 §2.1.1 | `evict-only-entry` |
 
 其余与 RFC 一致：B.1，容量超过 SETTINGS_QPACK_MAX_TABLE_CAPACITY，条目大于容量，静态索引 99，Required Insert Count 比所需小，§2.2.1 的 MAY（impatient 档报错），负的 Base，编码后的 insert count 超过 2×MaxEntries，阻塞流超过承诺。

@@ -1,16 +1,7 @@
-70 cases, 55 as expected
-map/grpc-status-wins: status-mapping: "If grpc-status was provided, it must be used"
-  expect: STATUS 8 
-  model:  STATUS 14 msg= msgs=[]
+70 cases, 58 as expected
 map/1xx: status-mapping: "1xx should have the entire header skipped and a subsequent header be read"
   expect: STATUS 0 
   model:  MALFORMED
-map/200-no-status: status-mapping: "200 is UNKNOWN because there should be a grpc-status"
-  expect: STATUS 2 
-  model:  PROTOCOL_ERROR
-resp/compressed-no-encoding: "If the Message-Encoding header is omitted then the Compressed-Flag must be 0"
-  expect: PROTOCOL_ERROR | STATUS 13 
-  model:  STATUS 0 msg= msgs=[c2]
 rst/0: RST_STREAM error code -> gRPC code table
   expect: STATUS 13 
   model:  OPEN
