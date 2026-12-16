@@ -5,7 +5,7 @@
     their specifications in [verif_strnum.v]. *)
 
 Require Import VST.floyd.proofauto.
-Require Import CurlC.strnum.
+Require Import CurlC.curl.
 From FvHttp Require Bytes CurlCore.
 Require Import CurlV.verif_strnum.
 

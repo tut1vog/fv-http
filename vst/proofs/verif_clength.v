@@ -1,6 +1,6 @@
 (** * VST: curl's Content-Length value loop computes [CurlCore.cl_loop]
 
-    [c/strnum.c] ends with [http_header_c_cl]: the [do { ... } while(1)]
+    [c/curl.c] ends with [http_header_c_cl]: the [do { ... } while(1)]
     loop of [http_header_c] (lib/http.c:3097-3133 of curl 8.24.0, copied
     verbatim) that reads the value of a Content-Length field line, with
     [v] pointing right after "Content-Length:".  [body_http_header_c_cl]
@@ -12,7 +12,7 @@
     ignored.  The precondition takes [max_filesize] at its default 0. *)
 
 Require Import VST.floyd.proofauto.
-Require Import CurlC.strnum.
+Require Import CurlC.curl.
 From FvHttp Require Bytes CurlCore.
 Require Import CurlV.verif_strnum CurlV.verif_strparse.
 
@@ -225,13 +225,13 @@ Definition cl_code (r : option CurlCore.hst) : Z := match r with Some _ => 0 | N
 Definition http_header_c_cl_spec :=
  DECLARE _http_header_c_cl
   WITH gv : globals, sh : share, shd : share, data : val, conn : val,
-       w : list byte, str : val, h : CurlCore.hst, md : val
+       w : list byte, str : val, h : CurlCore.hst, md : val, hl : val, te : val
   PRE [ tptr (Tstruct _Curl_easy noattr), tptr tschar ]
     PROP (readable_share sh; writable_share shd; size_ok (CurlCore.h_size h))
     PARAMS (data; str)
     GLOBALS (gv)
     SEP (data_at shd (Tstruct _Curl_easy noattr)
-           (conn, ((size_val (CurlCore.h_size h), md), Vlong (Int64.repr 0))) data;
+           (conn, ((size_val (CurlCore.h_size h), (md, hl)), (Vlong (Int64.repr 0), te))) data;
          data_at shd (Tstruct _connectdata noattr) (close_val (CurlCore.h_close h)) conn;
          cstring sh w str;
          data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable))
@@ -241,12 +241,12 @@ Definition http_header_c_cl_spec :=
           | Some h' => sz = size_val (CurlCore.h_size h') /\ cl = close_val (CurlCore.h_close h')
           | None => True end)
     RETURN (Vint (Int.repr (cl_code (cl_res w h))))
-    SEP (data_at shd (Tstruct _Curl_easy noattr) (conn, ((sz, md'), Vlong (Int64.repr 0))) data;
+    SEP (data_at shd (Tstruct _Curl_easy noattr) (conn, ((sz, (md', hl)), (Vlong (Int64.repr 0), te))) data;
          data_at shd (Tstruct _connectdata noattr) cl conn;
          cstring sh w str;
          data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable)).
 
-Definition cl_inv gv sh shd data conn w str h md v_v v_contentlength : environ -> mpred :=
+Definition cl_inv gv sh shd data conn w str h md hl te v_v v_contentlength : environ -> mpred :=
   (@exp (environ -> mpred) _ Z (fun j => @exp (environ -> mpred) _ CurlCore.hst (fun h' =>
   PROP (0 <= j <= Zlength w;
         cl_res w h = CurlCore.cl_loop (S (length (sublist j (Zlength w) w)))
@@ -258,7 +258,7 @@ Definition cl_inv gv sh shd data conn w str h md v_v v_contentlength : environ -
   SEP (data_at_ Tsh tlong v_contentlength;
        data_at Tsh (tptr tschar) (offset_val j str) v_v;
        data_at shd (Tstruct _Curl_easy noattr)
-         (conn, ((size_val (CurlCore.h_size h'), md), Vlong (Int64.repr 0))) data;
+         (conn, ((size_val (CurlCore.h_size h'), (md, hl)), (Vlong (Int64.repr 0), te))) data;
        data_at shd (Tstruct _connectdata noattr) (close_val (CurlCore.h_close h)) conn;
        cstring sh w str;
        data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable))))).
@@ -275,7 +275,7 @@ Proof.
   { entailer!!. apply denote_tc_test_eq_split; [|apply valid_pointer_zero64; reflexivity].
     apply derives_trans with (sepcon (cstring sh w str) TT); [cancel|]. apply sepcon_valid_pointer1, cstring_valid_pointer. apply readable_nonidentity; auto. }
   2:{ subst str. contradiction. }
-  forward_loop (cl_inv gv sh shd data conn w str h md v_v v_contentlength)
+  forward_loop (cl_inv gv sh shd data conn w str h md hl te v_v v_contentlength)
   break: (PROP (False) LOCAL () SEP ()).
   { assert_PROP (field_compatible (Tstruct _Curl_easy noattr) [StructField _req] data) as FCr
       by (entailer!; auto with field_compatible).
@@ -337,7 +337,7 @@ Proof.
                temp _conn conn; lvar _contentlength tlong v_contentlength;
                lvar _v (tptr tschar) v_v; gvars gv; temp _data data)
         SEP (data_at Tsh tlong cv v_contentlength; data_at Tsh (tptr tschar) pv v_v;
-             data_at shd (Tstruct _Curl_easy noattr) (conn, ((sz, md), Vlong (Int64.repr 0))) data;
+             data_at shd (Tstruct _Curl_easy noattr) (conn, ((sz, (md, hl)), (Vlong (Int64.repr 0), te))) data;
              data_at shd (Tstruct _connectdata noattr) (close_val (CurlCore.h_close h)) conn;
              cstring sh w str;
              data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable)))))).

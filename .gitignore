@@ -16,7 +16,6 @@ diff/results/envoy/results.json
 vst/_deps/
 vst/_build/
 scratch/
-vst/c/strnum.v
-vst/c/verify_header.v
+vst/c/curl.v
 vst/.nia.cache
 vst/.lia.cache

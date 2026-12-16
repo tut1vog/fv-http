@@ -14,7 +14,7 @@
     otherwise.  [body_memchr] proves the [memchr] given in the file. *)
 
 Require Import VST.floyd.proofauto.
-Require Import CurlC.verify_header.
+Require Import CurlC.curl.
 From FvHttp Require Bytes CurlCore.
 
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
@@ -58,12 +58,12 @@ Definition verify_header_spec :=
     PROP (readable_share sh; readable_share shd; 1 <= Zlength cs <= Ptrofs.max_signed;
           Int.min_signed <= hl <= Int.max_signed)
     PARAMS (data; hd; Vlong (Int64.repr (Zlength cs)))
-    SEP (data_at sh (Tstruct _Curl_easy noattr) (Vint (Int.repr hl)) data;
+    SEP (field_at sh (Tstruct _Curl_easy noattr) [StructField _headerline; StructField _req] (Vint (Int.repr hl)) data;
          data_at shd (tarray tschar (Zlength cs)) (map Vbyte cs) hd)
   POST [ tint ]
     PROP ()
     RETURN (Vint (Int.repr (if CurlCore.verify_header (map cb cs) (Z.to_nat hl) then 0 else 8)))
-    SEP (data_at sh (Tstruct _Curl_easy noattr) (Vint (Int.repr hl)) data;
+    SEP (field_at sh (Tstruct _Curl_easy noattr) [StructField _headerline; StructField _req] (Vint (Int.repr hl)) data;
          data_at shd (tarray tschar (Zlength cs)) (map Vbyte cs) hd).
 
 Definition Gprog : funspecs := [memchr_spec; verify_header_spec].
@@ -331,7 +331,7 @@ Proof.
   forward_if (PROP () LOCAL (temp _t'2 (Vlong (Int64.repr (crlen cs))); temp _nul (memchr_res hd 0 cs);
               temp _k kp; temp _hd hd; temp _hdlen (Vlong (Int64.repr (Zlength cs))))
               SEP (data_at shd (tarray tschar (Zlength cs)) (map Vbyte cs) hd;
-                   data_at sh (Tstruct _Curl_easy noattr) (Vint (Int.repr hl)) data)).
+                   field_at sh (Tstruct _Curl_easy noattr) [StructField _headerline; StructField _req] (Vint (Int.repr hl)) data)).
   { unfold memchr_res. destruct (findz 0 cs) as [z|] eqn:Ez; entailer!!;
       apply denote_tc_test_eq_split; try apply valid_pointer_null.
     apply sepcon_valid_pointer1. apply vp_in; auto. }
@@ -353,7 +353,7 @@ Proof.
   forward_if (PROP () LOCAL (temp _t'4 (Vint (if crbad cs then Int.one else Int.zero)); temp _nul (memchr_res hd 0 cs);
               temp _k kp; temp _hd hd; temp _hdlen (Vlong (Int64.repr (Zlength cs))))
               SEP (data_at shd (tarray tschar (Zlength cs)) (map Vbyte cs) hd;
-                   data_at sh (Tstruct _Curl_easy noattr) (Vint (Int.repr hl)) data)).
+                   field_at sh (Tstruct _Curl_easy noattr) [StructField _headerline; StructField _req] (Vint (Int.repr hl)) data)).
   { unfold memchr_res. destruct (findz 13 _) as [j|] eqn:Ej; entailer!!.
     all: apply denote_tc_test_eq_split; try apply valid_pointer_null.
     apply sepcon_valid_pointer1. apply vp_in; auto. specialize (R13 j eq_refl). lia. }
@@ -389,7 +389,9 @@ Proof.
   forward_if.
   { contradiction. }
   assert_PROP (kp = field_address (Tstruct _Curl_easy noattr) [StructField _req] data) as Ekp.
-  { entailer!. unfold field_address. rewrite if_true by auto with field_compatible. reflexivity. }
+  { entailer!. unfold field_address. rewrite if_true; [reflexivity|].
+    match goal with H : field_compatible _ (_ :: _) _ |- _ =>
+      apply field_compatible_cons in H; destruct H; auto end. }
   forward.
   assert (Hret0 : cverify cs hl = true -> Vint (Int.repr 0) =
      Vint (Int.repr (if CurlCore.verify_header (map cb cs) (Z.to_nat hl) then 0 else 8)))
@@ -406,7 +408,7 @@ Proof.
               temp _t'11 (Vint (Int.repr hl)); temp _k kp; temp _hd hd;
               temp _hdlen (Vlong (Int64.repr (Zlength cs))))
               SEP (data_at shd (tarray tschar (Zlength cs)) (map Vbyte cs) hd;
-                   data_at sh (Tstruct _Curl_easy noattr) (Vint (Int.repr hl)) data)).
+                   field_at sh (Tstruct _Curl_easy noattr) [StructField _headerline; StructField _req] (Vint (Int.repr hl)) data)).
   { forward. entailer!!. unfold blank0.
     rewrite H4. reflexivity. }
   { forward. forward. entailer!!. unfold blank0.
@@ -420,7 +422,7 @@ Proof.
   forward_if (PROP () LOCAL (temp _t'7 (Vint (if andb (blank0 cs) (2 <? hl) then Int.one else Int.zero));
               temp _k kp; temp _hd hd; temp _hdlen (Vlong (Int64.repr (Zlength cs))))
               SEP (data_at shd (tarray tschar (Zlength cs)) (map Vbyte cs) hd;
-                   data_at sh (Tstruct _Curl_easy noattr) (Vint (Int.repr hl)) data)).
+                   field_at sh (Tstruct _Curl_easy noattr) [StructField _headerline; StructField _req] (Vint (Int.repr hl)) data)).
   { destruct (blank0 cs); [|exfalso; apply H4; reflexivity].
     forward. forward. entailer!!. cbn [andb].
     destruct (zlt 2 hl); [rewrite (proj2 (Z.ltb_lt _ _)) by lia|rewrite (proj2 (Z.ltb_ge _ _)) by lia]; reflexivity. }
@@ -428,7 +430,7 @@ Proof.
     forward. entailer!!. }
   forward_if (PROP (cverify cs hl = true) LOCAL ()
               SEP (data_at shd (tarray tschar (Zlength cs)) (map Vbyte cs) hd;
-                   data_at sh (Tstruct _Curl_easy noattr) (Vint (Int.repr hl)) data)).
+                   field_at sh (Tstruct _Curl_easy noattr) [StructField _headerline; StructField _req] (Vint (Int.repr hl)) data)).
   { destruct (andb (blank0 cs) (2 <? hl)) eqn:Ea.
     - forward. entailer!!.
     - exfalso. apply H4. reflexivity. }

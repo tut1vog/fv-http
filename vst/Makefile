@@ -10,7 +10,8 @@ FLAGS := -Q $(CC_DIR)/lib compcert.lib -Q $(CC_DIR)/common compcert.common \
   -Q $(VST_DIR)/zlist VST.zlist -Q $(VST_DIR)/floyd VST.floyd \
   -Q _build/fvhttp FvHttp -Q c CurlC -Q proofs CurlV
 
-all: proofs/verif_strnum.vo proofs/verif_strparse.vo proofs/verif_clength.vo verif_verify_header.vo
+all: proofs/verif_strnum.vo proofs/verif_strparse.vo proofs/verif_clength.vo \
+  proofs/verif_verify_header.vo proofs/verif_chunk.vo
 
 # The model files are compiled again with this Rocq (9.2), from the same source.
 _build/fvhttp/%.v: ../theories/%.v
@@ -20,24 +21,21 @@ _build/fvhttp/Bytes.vo: _build/fvhttp/Bytes.v
 _build/fvhttp/CurlCore.vo: _build/fvhttp/CurlCore.v _build/fvhttp/Bytes.vo
 	coqc $(FLAGS) $<
 
-c/strnum.v: c/strnum.c
+c/curl.v: c/curl.c
 	$(DEPS)/inst/bin/clightgen -normalize -o $@ $<
-c/strnum.vo: c/strnum.v
+c/curl.vo: c/curl.v
 	coqc $(FLAGS) $<
 
-proofs/verif_strnum.vo: proofs/verif_strnum.v c/strnum.vo _build/fvhttp/CurlCore.vo
+proofs/verif_strnum.vo: proofs/verif_strnum.v c/curl.vo _build/fvhttp/CurlCore.vo
 	coqc $(FLAGS) $<
 proofs/verif_strparse.vo: proofs/verif_strparse.v proofs/verif_strnum.vo
 	coqc $(FLAGS) $<
 proofs/verif_clength.vo: proofs/verif_clength.v proofs/verif_strparse.vo
 	coqc $(FLAGS) $<
 
-c/verify_header.v: c/verify_header.c
-	$(DEPS)/inst/bin/clightgen -normalize -o $@ $<
-c/verify_header.vo: c/verify_header.v
+proofs/verif_verify_header.vo: proofs/verif_verify_header.v c/curl.vo _build/fvhttp/CurlCore.vo
 	coqc $(FLAGS) $<
-
-verif_verify_header.vo: verif_verify_header.v c/verify_header.vo _build/fvhttp/CurlCore.vo
+proofs/verif_chunk.vo: proofs/verif_chunk.v proofs/verif_strparse.vo proofs/verif_verify_header.vo
 	coqc $(FLAGS) $<
 
 clean:

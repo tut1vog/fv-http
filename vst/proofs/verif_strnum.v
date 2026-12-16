@@ -11,7 +11,7 @@
     chunk-size limit 2^63 - 1 of [curl_cdev] rest on this function. *)
 
 Require Import VST.floyd.proofauto.
-Require Import CurlC.strnum.
+Require Import CurlC.curl.
 From FvHttp Require Bytes CurlCore.
 
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
