@@ -438,70 +438,70 @@ let run_qpack (qp : qprofile) script =
           let base = match base_of sign ric delta with
             | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
             | Some b -> b in
-          (* §2.1.2: a Required Insert Count above what has arrived blocks
-             the stream; the promise is checked by the model. *)
-          if Zt.lt !t.dq_inserted ric then begin
-            ok_or () (blocked_verdict (z !blocked) (z 1));
-            raise (QErr "BLOCKED")
-          end;
-          let fields = ref [] in
+          (* The driver only parses the representations (§4.5) into
+             Qpack.qline values; every verdict on the section -- blocked
+             (§2.1.2), static and dynamic references (§3.1, §2.2.3), and
+             the Required Insert Count against the one the section needs
+             (§2.2.1, computed from the lines) -- is Qpack.qsection_verdict's. *)
+          let lines = ref [] in
           let x = ref r in
-          let maxref = ref (-1) in
-          let dyn post i =
-            (match field_ref_verdict !t ric base post i with
-             | Some q -> raise (QErr (qerr_name q))
-             | None -> ());
-            let abs = match field_ref_abs post base i with
-              | Some a -> zi a | None -> raise (QErr "NOENTRY") in
-            if abs > !maxref then maxref := abs;
-            match entry_get !t abs with
+          let add l k = lines := (l, k) :: !lines in
+          (* k: how to produce the field once the model has accepted *)
+          let dyn_entry post i =
+            match field_ref_abs post base i with
             | None -> raise (QErr "NOENTRY")
-            | Some e -> e in
+            | Some a -> (match entry_get !t (zi a) with
+                         | None -> raise (QErr "NOENTRY") | Some e -> e) in
           while !x <> [] do
             let b = Char.code (List.hd !x) in
             if b land 0x80 <> 0 then begin
               (* Indexed Field Line, §4.5.2: 1 T index(6) *)
               let (i, r) = qint 6 !x in
-              (if b land 0x40 <> 0 then begin
-                 ok_or () (static_ref_verdict false i);
-                 let (n, v) = (!qstatic).(zi i) in fields := (n, v) :: !fields
-               end else begin
-                 let (n, v) = dyn false i in
-                 fields := (implode n, implode v) :: !fields
-               end);
+              (if b land 0x40 <> 0 then
+                 add (LStatic i) (fun () -> (!qstatic).(zi i))
+               else
+                 add (LDynamic (false, i)) (fun () ->
+                   let (n, v) = dyn_entry false i in (implode n, implode v)));
               x := r
             end else if b land 0x40 <> 0 then begin
               (* Literal Field Line with Name Reference, §4.5.4: 01 N T index(4) *)
               let (i, r) = qint 4 !x in
-              let name =
-                if b land 0x10 <> 0 then begin
-                  ok_or () (static_ref_verdict false i); fst (!qstatic).(zi i)
-                end else implode (fst (dyn false i)) in
               let (v, r) = qstr 7 r in
-              fields := (name, implode v) :: !fields; x := r
+              (if b land 0x10 <> 0 then
+                 add (LStatic i) (fun () -> (fst (!qstatic).(zi i), implode v))
+               else
+                 add (LDynamic (false, i)) (fun () ->
+                   (implode (fst (dyn_entry false i)), implode v)));
+              x := r
             end else if b land 0x20 <> 0 then begin
               (* Literal Field Line with Literal Name, §4.5.6: 001 N H len(3) *)
               let (n, r) = qstr 3 !x in
               let (v, r) = qstr 7 r in
-              fields := (implode n, implode v) :: !fields; x := r
+              add LLiteral (fun () -> (implode n, implode v)); x := r
             end else if b land 0x10 <> 0 then begin
               (* Indexed Field Line with Post-Base Index, §4.5.3: 0001 index(4) *)
               let (i, r) = qint 4 !x in
-              let (n, v) = dyn true i in
-              fields := (implode n, implode v) :: !fields; x := r
+              add (LDynamic (true, i)) (fun () ->
+                let (n, v) = dyn_entry true i in (implode n, implode v));
+              x := r
             end else begin
               (* Literal with Post-Base Name Reference, §4.5.5: 0000 N index(3) *)
               let (i, r) = qint 3 !x in
-              let (n, _) = dyn true i in
               let (v, r) = qstr 7 r in
-              fields := (implode n, implode v) :: !fields; x := r
+              add (LDynamic (true, i)) (fun () ->
+                (implode (fst (dyn_entry true i)), implode v));
+              x := r
             end
           done;
-          (* §2.2.1: Required Insert Count against the one the section needed *)
-          (match ric_verdict qp !t.dq_inserted (z (!maxref + 1)) ric with
-           | RicErr q -> raise (QErr (qerr_name q))
-           | RicBlock -> raise (QErr "RIC_BLOCK")
-           | RicOk -> ());
+          let lines = List.rev !lines in
+          (match qsection_verdict qp !t ric base (List.map fst lines) with
+           | SecBlocked ->
+               (* the promise of SETTINGS_QPACK_BLOCKED_STREAMS, also the model's *)
+               ok_or () (blocked_verdict (z !blocked) (z 1));
+               raise (QErr "BLOCKED")
+           | SecErr q -> raise (QErr (qerr_name q))
+           | SecOk -> ());
+          let fields = List.map (fun (_, k) -> k ()) lines in
           (* §4.4.1: having decoded a section with a non-zero Required
              Insert Count, the decoder sends a Section Acknowledgment, which
              acknowledges every entry below it.  The decoder knows what it
@@ -509,7 +509,7 @@ let run_qpack (qp : qprofile) script =
              that count. *)
           if Zt.lt !t.dq_acked ric then t := { !t with dq_acked = ric };
           out := Printf.sprintf "SEC:%s:ric=%d,base=%d:%s" sid (zi ric) (zi base)
-                   (String.concat "," (List.rev_map (fun (n, v) -> n ^ "=" ^ v) !fields)) :: !out
+                   (String.concat "," (List.map (fun (n, v) -> n ^ "=" ^ v) fields)) :: !out
       | _ -> failwith ("qpack step " ^ step))
       steps
   with QErr e -> out := ("ERR:" ^ e) :: !out);

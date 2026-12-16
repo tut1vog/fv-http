@@ -28,6 +28,8 @@ gRPC 跑在 HTTP/2 上，只在 H2 之上再加一层分帧。这里的模型因
 4. 没有 `grpc-status`：查映射表，200 也查，得 UNKNOWN（`missing_status_uses_table`、`ok_without_status_is_unknown`）；修订前这里返回协议错误。流结束时没有 trailer 节也属于这一类。
 5. `grpc-status` 重复或不是数字、消息解不开、Compressed-Flag 为 1 而响应头里没有非 identity 的 `grpc-encoding`（`compressed_response_needs_encoding`）：协议错误。
 
+第 2 步排在第 3 步之前是**客户端兼容策略**，不是 gRPC 文档规定的顺序（外部复审 R03）。`http-grpc-status-mapping.md` 只按有没有 `grpc-status` 分情况（"This table is to be used _only_ for clients that received a response that did not include grpc-status. If grpc-status was provided, it _must_ be used"），没有提 Content-Type；`PROTOCOL-HTTP2.md` 说实现应预期「非 200 的状态码以及各种非 gRPC 的 content-type」并合成状态，也没有说两者冲突时谁优先。模型取的读法是：Content-Type 不是 `application/grpc` 时整条响应当作非 gRPC 响应（例如中间代理生成的错误页），即使带了 `grpc-status` 也合成。因此 `grpc_status_wins_trailers_only`、`grpc_status_wins_trailers` 都以 `grpc_ctype = true` 为前提，`non_grpc_ctype_synthesized` 不看 `grpc-status`。按字面读映射表文档（先看 `grpc-status`）的实现，只在「非 gRPC Content-Type 却带合法 `grpc-status`」这一类响应上给出不同的状态码，接受与否不变。
+
 `conforming_response_reports_sent_status`：合乎文法的响应，客户端读出的就是服务端发的状态，不会走合成。三层分开建模：文法（`grpc_resp_conforms`）、客户端读法（`grpc_read_resp`）、对非 gRPC 响应的合成（`synth`）。
 
 近似：消息本体保持为字节，不解 Protocol Buffers；压缩只建模 Compressed-Flag 与 `grpc-encoding` 声明是否一致，不建模具体算法和「每条消息独立压缩上下文」；`grpc-message` 在 `r_message` 里保持线上的字节，`grpc_message_text` 给出百分号解码后的文本；`grpc-timeout`、`grpc-accept-encoding` 等可选请求头当普通 metadata 处理；请求方向的 trailer 节不参与读法。

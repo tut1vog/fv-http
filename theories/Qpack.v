@@ -928,3 +928,191 @@ Example a_bad_reference_loses_the_whole_section :
   decode_section sget_demo dget_demo [QIndexedStatic 0; QIndexedStatic 1]
   = None.
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** A whole field section: [expected] computed, not supplied (R05, R06)
+
+    [ric_verdict] takes the Required Insert Count a section *needs* as an
+    argument, [expected].  RFC 9204 §2.1.2 defines it from the section
+    itself: one more than the largest absolute index the section
+    references, 0 if it references no dynamic entry.  [qsection_verdict]
+    computes it from the section's field lines and makes every check a
+    decoder makes on a section, in the RFC's order:
+
+    - §2.1.2: Required Insert Count above the Insert Count blocks the
+      stream ([SecBlocked]), whatever the lines say -- the decoder cannot
+      read the references yet;
+    - §3.1, §2.2.3, §3.2.5/§3.2.6: each line's static index, and each
+      dynamic reference against [dq_dropped, RIC) through
+      [field_ref_verdict];
+    - §2.2.1: Required Insert Count against [qsection_expected].
+
+    A field line is abstracted to what these checks read: a static
+    index, a dynamic index (pre- or post-base), or neither (a literal
+    name).  Before this, the cross-check driver computed the largest
+    reference and decided "blocked" itself; now both are this
+    function's (R05 and R06 of the second external review), and the
+    driver only parses bytes into [qline]s. *)
+Inductive qline :=
+| LStatic (i : nat)                  (** static index or static name reference *)
+| LDynamic (post : bool) (i : nat)   (** dynamic index or name reference *)
+| LLiteral.                          (** literal name, no table reference *)
+
+Fixpoint qsection_refs (base : nat) (ls : list qline) : option (list nat) :=
+  match ls with
+  | [] => Some []
+  | LDynamic post i :: ls' =>
+      match field_ref_abs post base i, qsection_refs base ls' with
+      | Some a, Some r => Some (a :: r)
+      | _, _ => None
+      end
+  | _ :: ls' => qsection_refs base ls'
+  end.
+
+Definition qsection_expected (refs : list nat) : nat :=
+  fold_right (fun a m => Nat.max (S a) m) 0 refs.
+
+Fixpoint lines_verdict (t : dqtable) (ric base : nat) (ls : list qline) : option qerr :=
+  match ls with
+  | [] => None
+  | l :: ls' =>
+      match (match l with
+             | LStatic i => static_ref_verdict false i
+             | LDynamic post i => field_ref_verdict t ric base post i
+             | LLiteral => None
+             end) with
+      | Some e => Some e
+      | None => lines_verdict t ric base ls'
+      end
+  end.
+
+Inductive secv := SecOk | SecBlocked | SecErr (e : qerr).
+
+Definition qsection_verdict (p : qprofile) (t : dqtable) (ric base : nat)
+  (ls : list qline) : secv :=
+  if Nat.ltb (dq_inserted t) ric then SecBlocked
+  else match lines_verdict t ric base ls with
+       | Some e => SecErr e
+       | None =>
+           match qsection_refs base ls with
+           | None => SecErr QPACK_DECOMPRESSION_FAILED
+           | Some refs =>
+               match ric_verdict p (dq_inserted t) (qsection_expected refs) ric with
+               | RicOk => SecOk
+               | RicBlock => SecBlocked
+               | RicErr e => SecErr e
+               end
+           end
+       end.
+
+(** [qsection_expected] is what §2.1.2 says: above every reference, and
+    either 0 or one more than some reference. *)
+Theorem qsection_expected_above refs a :
+  In a refs -> a < qsection_expected refs.
+Proof.
+  induction refs as [|b refs IH]; [inversion 1|].
+  cbn [qsection_expected fold_right]. intros [->|H].
+  - lia.
+  - specialize (IH H). unfold qsection_expected in IH. lia.
+Qed.
+
+Theorem qsection_expected_least refs :
+  qsection_expected refs = 0 \/ exists a, In a refs /\ qsection_expected refs = S a.
+Proof.
+  induction refs as [|b refs IH]; [left; reflexivity|right].
+  cbn [qsection_expected fold_right]. fold (qsection_expected refs).
+  destruct (Nat.le_ge_cases (S b) (qsection_expected refs)) as [L|L].
+  - destruct IH as [E|[a [I E]]]; [lia|].
+    exists a. split; [right; exact I|]. lia.
+  - exists b. split; [left; reflexivity|]. lia.
+Qed.
+
+(** Blocking is the Insert Count against the declared Required Insert
+    Count and nothing else: no field line and no profile changes it. *)
+Theorem qsection_blocked_iff p t ric base ls :
+  qsection_verdict p t ric base ls = SecBlocked <-> dq_inserted t < ric.
+Proof.
+  unfold qsection_verdict. split.
+  - destruct (Nat.ltb (dq_inserted t) ric) eqn:L; [intros _; apply Nat.ltb_lt, L|].
+    destruct (lines_verdict t ric base ls); [discriminate|].
+    destruct (qsection_refs base ls) as [refs|]; [|discriminate].
+    destruct (ric_verdict p (dq_inserted t) (qsection_expected refs) ric) eqn:R;
+      try discriminate.
+    intros _. apply (proj1 (ric_blocks_iff p _ _ _)) in R. exact R.
+  - intros H. apply Nat.ltb_lt in H. rewrite H. reflexivity.
+Qed.
+
+Lemma lines_verdict_dynamic t ric base ls post i :
+  lines_verdict t ric base ls = None -> In (LDynamic post i) ls ->
+  field_ref_verdict t ric base post i = None.
+Proof.
+  induction ls as [|l ls IH]; [inversion 2|].
+  cbn [lines_verdict]. intros H [->|I].
+  - destruct (field_ref_verdict t ric base post i); [discriminate|reflexivity].
+  - destruct (match l with
+              | LStatic i0 => static_ref_verdict false i0
+              | LDynamic post0 i0 => field_ref_verdict t ric base post0 i0
+              | LLiteral => None
+              end); [discriminate|]. exact (IH H I).
+Qed.
+
+Lemma qsection_refs_in base ls refs a :
+  qsection_refs base ls = Some refs -> In a refs ->
+  exists post i, In (LDynamic post i) ls /\ field_ref_abs post base i = Some a.
+Proof.
+  revert refs. induction ls as [|l ls IH]; intros refs.
+  - cbn. intros E. injection E as <-. inversion 1.
+  - destruct l as [i|post i|]; cbn [qsection_refs].
+    + intros E I. destruct (IH refs E I) as (po & j & J & F).
+      exists po, j. split; [right; exact J|exact F].
+    + destruct (field_ref_abs post base i) as [b|] eqn:F; [|discriminate].
+      destruct (qsection_refs base ls) as [r|] eqn:R; [|discriminate].
+      intros E. injection E as <-. intros [->|I].
+      * exists post, i. split; [left; reflexivity|exact F].
+      * destruct (IH r eq_refl I) as (po & j & J & G).
+        exists po, j. split; [right; exact J|exact G].
+    + intros E I. destruct (IH refs E I) as (po & j & J & F).
+      exists po, j. split; [right; exact J|exact F].
+Qed.
+
+(** An accepted section references only entries still in the table and
+    below its Required Insert Count (§2.2.3), and declared a Required
+    Insert Count no smaller than the one it needs (§2.2.1). *)
+Theorem qsection_ok_refs p t ric base ls refs :
+  qsection_verdict p t ric base ls = SecOk ->
+  qsection_refs base ls = Some refs ->
+  qsection_expected refs <= ric
+  /\ forall a, In a refs -> dq_dropped t <= a /\ a < ric.
+Proof.
+  unfold qsection_verdict. intros H R.
+  destruct (Nat.ltb (dq_inserted t) ric) eqn:L; [discriminate|].
+  destruct (lines_verdict t ric base ls) eqn:V; [discriminate|].
+  rewrite R in H.
+  destruct (ric_verdict p (dq_inserted t) (qsection_expected refs) ric) eqn:RV; try discriminate.
+  split.
+  - unfold ric_verdict in RV. rewrite L in RV.
+    destruct (Nat.ltb ric (qsection_expected refs)) eqn:S; [discriminate|].
+    apply Nat.ltb_ge in S. exact S.
+  - intros a I.
+    destruct (qsection_refs_in base ls refs a R I) as (post & i & J & F).
+    pose proof (lines_verdict_dynamic t ric base ls post i V J) as G.
+    unfold field_ref_verdict in G. rewrite F in G.
+    unfold dynamic_ref_verdict in G.
+    destruct (dynamic_ref_ok (dq_dropped t) ric a) eqn:D; [|discriminate].
+    unfold dynamic_ref_ok in D. apply andb_prop in D as [D1 D2].
+    apply Nat.leb_le in D1. apply Nat.ltb_lt in D2. split; assumption.
+Qed.
+
+(** The shape of RFC 9204 B.2: two entries inserted, Required Insert
+    Count 2, Base 0, two post-base references. *)
+Example qsection_b2 :
+  qsection_verdict (mkQProfile true)
+    (do_insert (do_insert (mkDQTable 220 220 [] 0 0) ([x61], [x62]))
+       ([x63], [x64]))
+    2 0 [LDynamic true 0; LDynamic true 1]
+  = SecOk.
+Proof. vm_compute. reflexivity. Qed.
+
+Example qsection_blocked_before_lines :
+  qsection_verdict (mkQProfile true) (mkDQTable 220 220 [] 0 0) 2 0 [LStatic 1000]
+  = SecBlocked.
+Proof. vm_compute. reflexivity. Qed.

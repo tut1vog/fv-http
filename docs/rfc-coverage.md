@@ -219,6 +219,9 @@
 | G6 | gRPC PROTOCOL-HTTP2.md | `grpc-message` 不做百分号解码（记为近似） | `grpc_message_text` 按百分号解码，非法序列原样保留（文档：MUST NOT error） | `Grpc.pct_decode`、`pct_decode_plain`、`ex_pct_decode` |
 | R01 | gRPC PROTOCOL-HTTP2.md「Errors」 | `rst_to_grpc` 把 STREAM_CLOSED 也映射为 INTERNAL | 文档：STREAM_CLOSED「No mapping」。客户端结果分三种（`GStatus`、`GMalformed`、`GNoStatus`），STREAM_CLOSED 的复位得到 `GNoStatus` | `Grpc.stream_closed_has_no_status`、`rst_to_grpc_none_iff`、`rst_before_end_is_its_status`（只对有映射的码） |
 | R02 | RFC 9113 §8.1、§8.6 | `grpc_client` 自己判断 1xx，101 不算中间响应，落进普通响应路径 | 每个头部节都经 `H2Resp.resp_headers`（`hstage`），H2 的响应状态机拒绝的，gRPC 客户端都判畸形 | `Grpc.client_follows_h2resp`、`client_rejects_101`、`interim_skipped`、`ex_101_rejected` |
+| R03 | gRPC http-grpc-status-mapping.md、PROTOCOL-HTTP2.md | Content-Type 检查排在 `grpc-status` 之前，文档里没有这个顺序，却没说明是取舍 | 不改模型，在 `docs/grpc.md` 写明这是客户端兼容策略、两份文档各自说了什么、另一种读法只影响哪一类响应 | `Grpc.non_grpc_ctype_synthesized`、`grpc_status_wins_trailers_only`、`grpc_status_wins_trailers`（以 `grpc_ctype = true` 为前提） |
+| R05 | RFC 9204 §2.1.2、§2.2、§4.5.1 | 「应有的 Required Insert Count = 最大引用 + 1」和阻塞判定在 xcheck 驱动里算，模型只比较两个数 | `Qpack.qsection_verdict`：对抽象的字段行（`qline`）先判阻塞，再逐行判引用，再由引用推出应有值与编码值比较 | `Qpack.qsection_blocked_iff`、`qsection_ok_refs`、`qsection_expected_above`、`qsection_expected_least`、`qsection_b2` |
+| R06 | — | xcheck 报告没有区分「模型给的结论」和「驱动算的、驱动定的」 | `validation/xcheck/README.md` 的 QPACK 段分三类列出；CI 重跑四组用例（`scripts/check-xcheck.sh`） | — |
 
 ## 总体判断
 
