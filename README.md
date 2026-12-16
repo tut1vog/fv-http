@@ -7,7 +7,8 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 - 配对定理：前端写出、后端读入，后端按位置读出的请求序列是前端转发序列的前缀（不走私），统一在 `theories/Refine.v` 的组合定理下；H2/H3 客户端经 nginx、HAProxy、Envoy 降级到 H1 后端也有同样的定理；
 - WAF（ModSecurity v2/v3、Coraza）作为检查器的不绕过定理，缓存（RFC 9111）与缓存键，PortSwigger（James Kettle）desync 工作的逐类映射；
 - 模型中的走私与 bypass 见证（`*_smuggles`、`*_bypass`、`*_witness`）：在模型上可计算，说明某个前提一旦去掉结论就不成立；
-- 代码层证明：nginx 解析器经 fv-nginx 的 VST 证明桥接，HAProxy 与 curl 的部分 C 函数有 VST / Clight 证明（`haproxy-c/`、`vst/`）。
+- 代码层证明：nginx 解析器经 fv-nginx 的 VST 证明桥接；HAProxy 的 chunk 与 Content-Length 解析有 VST 证明，主解析器 `h1_headers_to_hdr_list` 在 Clight 上已证到请求行、头部段与 `http_msg_last_lf` 的组合（`rq_hdrs_ok`），函数入口与收尾、与模型的对应还在做；curl 的数字解析、Content-Length 循环、`Curl_verify_header` 和 chunk 解码器 `httpchunk_readwrite` 有 VST 证明（`haproxy-c/`、`vst/`）；
+- 独立来源的用例对照：h2spec、gRPC 官方文档与互通测试、RFC 9204 附录 B、RFC 9114 §4.2–§4.3 的用例交给抽取出的模型，不运行任何实现（`validation/xcheck/`，见下文「独立用例对照」）。
 
 设计文档：<https://claude.ai/artifact/2d5Enbz1v9etTDz4sY9STV>
 
@@ -20,6 +21,11 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 - **配对（不走私）定理目前都只到 L1。** 原因是前端一侧的写出器（`ngx_fwd`、`hap_fwd_req`、`env_fwd`、`ap_fwd`、`go_fwd`、`pg_fwd` 以及 H2/H3 降级写出器）都是读源码写出的模型，没有代码层证明；而组合定理要求前端模型过近似真实写出器，这一点目前只是人工判断。后端一侧可以更高（nginx 解析器 L4，HAProxy L3、部分 L4，Node.js L3），但整条结论受写出器限制。WAF 不绕过、浏览器 client-side desync、缓存键这几类结论也是 L1。
 - **没有在真实环境复现。** 配对定理、WAF 不绕过等正向结论都没有在真实部署上验证。走私与 bypass 见证是模型上的结论；nginx、HAProxy、Node.js、curl 的部分偏差见证早先在编译出的程序上实测过（下表和各 profile 文档里写「复现过」「实测」的地方），Go、浏览器、WAF 的见证从未实测。**按项目决定，不再做真实软件或真实环境中的复现**，本仓库只做形式化证明和模型中的见证。
 - 共同假设：版本与配置固定为各 profile 文档写明的那些；除 nginx（`ngx_rd_prefix`）与 Node.js（`node_feed`）外，输入按一次读完处理；不走私观察的是后端按位置读出的方法、target 和内容，不含字段值（Host 等字段另有定理，见 `TwoHop.v`、`EnvoyPair.env_reads_hosts`）。
+- **可信基分四层**（`docs/assurance.md` 第 0.1 节）：逻辑层由 Rocq 内核保证；规范层（RFC 是否被正确理解和表达）、实现层（函数模型与代码是否一致）、部署层（版本、配置、拓扑与前提是否一致）都不由内核保证，各有写明的证据或假设。有几条定理是定义直接给出的（如 `every_profile_rfc`），不提供 RFC 一致性证据（第 0.2 节）。
+- **审计范围是固定清单**：`scripts/check-assurance.sh` 对 `scripts/assurance-manifest.txt` 里的 242 条定理逐条跑 `Print Assumptions`，条数写死在脚本里，清单外按名字模式新增的配对定理会让 CI 失败（第 0.3 节）。其余定理只经 `scripts/check-assumptions.sh` 扫描。README 里 `coq` 代码块引用的定理陈述由 `scripts/check-readme-theorems.py` 在 CI 中与源码逐条比对。
+- **前提可满足**：`theories/NonVacuous.v` 说明配对定理不是空真：nginx、HAProxy、httpd 的前端类有具体实例，可执行后端读出全部转发请求，`go_be`、`envoy_be`、`apache_be` 都含会接受的后端（第 0.4 节）。Go、Envoy、Pingora 作前端时的具体实例还没有。
+- **2026-12 外部评审后的修订**：按 RFC 与 gRPC 协议文档的逐条评审（F01–F10）修订了 QPACK 的 Required Insert Count、H2/H3 响应方向带请求方法、临时响应与 101、gRPC 状态优先级与 Trailers-Only 等；这些修订不涉及 242 条清单定理。几条定理的适用范围比名字窄（如 `grpc_server_profile_free` 只对新连接，任意压缩状态用 `grpc_server_st_profile_free`），引用时要带上（第 0.5 节，细目见 `docs/rfc-coverage.md`）。
+- **多维证据矩阵**（第 5 节）：除了 L1–L4，每个组件按规约（S）、模型内部证明（M）、模型与代码对应（I）、独立验证（V）、组合（C）、可复现（R）六个维度分别打 0–4 分。nginx→HAProxy 这条链路在 M、V、C 上已经最高，差的是 I：nginx 写出器只读源码，HAProxy 主解析器的 Clight 证明还没接到模型。两者都**还在进行中**，整条链路的配对结论因此仍是 L1。
 
 ## 结构
 
@@ -63,7 +69,7 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/HapFwd.v` | HAProxy `mux_h1` 写回客户端的响应与 RFC 的对照 |
 | `theories/HapCache.v` | HAProxy cache 作为 RFC 9111 缓存的实例 `hap_cfg`，`hap_store_sound` 与偏差 |
 | `haproxy-c/` | VST 证明（Rocq 9.1.1、VST 2.17、CompCert clightgen）：HAProxy 3.5.0 的 `http_char_classes` 表、`hex2i`、`h1_parse_chunk_ext` 和 chunk-size 行解析的 C 代码精化 `HapChunked.v` 的模型，接到规范关系 `CLine`；`http_parse_cont_len_header` 精化 `HapHeaders.cl_parse`；去 goto 改写由差分测试支撑，可信基见其 README；不在根目录的 dune 构建里 |
-| `haproxy-c/h1/` | `h1_headers_to_hdr_list` 在 CompCert Clight 小步语义上的证明（不去 goto，**进行中**）：请求行与头部的各个标签、`http_msg_complete_header`（`step_complete`）、`http_msg_last_lf` 调用的 URI 辅助函数（`UriFn.v`、`UriFn2.v`）已证；被调函数的契约落实、`last_lf` 本身、与 `HapReqLine.v`/`HapHeaders.v` 模型的对应还没做，见 `haproxy-c/README.md` |
+| `haproxy-c/h1/` | `h1_headers_to_hdr_list` 在 CompCert Clight 小步语义上的证明（不去 goto，**进行中**）：请求行与头部的各个标签、`http_msg_complete_header`（`step_complete`）、`http_msg_last_lf` 整块（URI 形式、scheme 与 authority、authority 与 Host 的一致性、补 Host、最后的 TE/CL 规则；`step_lastlf`，`LastLf.v` 等）、头部段的组合（`HdRun.v` 的 `hdrs_ok`），以及请求行 → 头部段 → `last_lf` 的整体组合 `rq_hdrs_ok`（`H1Run.v`：从任一请求行标签出发走到三台机器组合给出的出口，出口处的标志与 `hdr[]` 表由模型给出）已证；被调函数的契约落实、函数入口与收尾（包成 `Callstate`/`Returnstate` 的函数规范）、与 `HapReqLine.v`/`HapHeaders.v` 模型的对应还没做，见 `haproxy-c/README.md` |
 | `theories/Llhttp.v` | llhttp 9.5.0（Node.js 26.15.0 的 HTTP 解析器）请求方向的函数模型：按 llparse 状态图逐状态转写的请求行、字段节（含 Content-Length / Transfer-Encoding / Connection / Upgrade 自动机）、chunked、一条消息 `ll_req` 与一条连接 `ll_stream`，Node.js 默认配置（不开 lenient 标志） |
 | `theories/LlhttpHeaders.v` | Node.js 的 RFC profile `node_profile`；`ll_headers_refines`：llhttp 的字段节状态机恰好是 `Fields node_profile` 再经逐字段的 `lindex_all`（头部与 trailer 都成立） |
 | `theories/LlhttpReq.v` | `ll_reqline_back`（llhttp 读完的请求行的形状）、`ll_chunked_agree`、`node_req_agree`：llhttp 与任何 profile 都接受时方法、target、版本、字段节相同，除升级提前退出外内容与边界也相同 |
@@ -126,6 +132,7 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |
 | `theories/HapCacheUse.v` | HAProxy 3.5.0 何时用存下的响应：请求侧不查缓存的条件、键、过期、`process-vary on` 的二级键（Accept-Encoding 位图、Referer、Origin）；`hap_use_sound`、`hap_store_pv_sound`；偏差：按可接受编码而非字段值匹配 Accept-Encoding（`hap_vary_dev_ae`）、only-if-cached 未命中时转发 |
 | `theories/Origin.v` | 生成侧规则：IMF-fixdate 生成且能被解析器原样读回（`imf_render_roundtrip`）、Date 的生成与补全、Last-Modified 不晚于 Date、弱 ETag 标记与 ETag 往返、客户端 If-Range 规则、304 只带规定字段、206 单段带 Content-Range 而 multipart/byteranges 每段带 Content-Range 且头部不带、无效 Content-Range 不重组、请求中的 Content-Range |
+| `theories/AuditFixes.v` | 第三次需求审计（`validation/results/requirements-audit-3.md`）补上的两条：缓存不存 CONNECT 的 2xx 和 101，所以缓存里的内容不来自隧道（`tunnel_not_stored`）；416 带 `Content-Range: bytes */len` 且能原样读回（`range_416_content_range`） |
 | `theories/Sender.v` | 其余发送方与中间方规则：同名字段合并成一行（Set-Cookie 除外）且保留全部值、Connection 列出全部连接专用字段且只列这些、隧道关闭时先转发已关闭一侧的数据、源服务器对 100-continue 立即回应、URI 规范化幂等、客户端请求的范围升序且合并（不能读 multipart 时只请求一个范围） |
 | `theories/SenderRules.v` | 发送方的连接规则（`client_nonpersistent_close`、`serve_nothing_after_close`）、request-target 形式、列表与 quoted-pair 的生成、Host 放第一个 |
 | `theories/Client206.v` | 客户端处理 206：目标 URI 没有 authority 时 Host 为空、按每段自己的 Content-Range 读出范围、强验证器相同且相接的两段合并后仍是同一表示的片段（`combine_true`）、合并结果覆盖全部时按带长度的 200 处理、合并时用新响应的字段（Content-Range 除外） |
@@ -146,19 +153,20 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/ExpectResp.v` | Expect: 100-continue 的响应方向：前端把每条转发的请求与它的最终响应配对（`resp_pair`、`early_final_pairs`），把 100 当最终响应的前端被毒化（`naive_100_poisons`） |
 | `theories/ExpectTiming.v` | 任意时序下的 Expect: 100-continue：每条请求给出客户端动作与服务器动作，`expect_timing_safe`；早答后复用连接的失步 `expect_abort_reuse_desyncs`、`expect_skip_smuggles`（Kettle 2025 的 Expect 类） |
 | `theories/TwoHop.v` | 两跳的字段节与连接上的第一条请求（Kettle 类 2、9）：后端看不到前端没写的字段 `two_hop_no_hv`，nginx 只看字母数字和 `-` 的名字（`hap_ngx_vh` 见证 V-H），`pair_hosts`：后端读到的第 i 条 Host 就是前端写的；只校验第一条请求的绕过 `first_request_validation_bypass` 与逐条校验的 `validation_each_safe`、`routing_first_safe` |
+| `theories/TwoHopHap.v` | 两跳的字段节，后端换成 HAProxy 的请求模型 `HapReq.hap_req`（`haproxy-c/h1` 证明所针对的模型）：任何写出在 `qw_ok_ctl` 里的前端（nginx、HAProxy、浏览器、Pingora、target 合规的 Envoy）之后，HAProxy 读到的字段表就是写出的字段表经 `index_all`（`ffaithful_hap`），不会自己补 Host；`two_hop_hap_no_hv`：没有 H-V；`two_hop_hap_values`：除 Content-Length、Connection、Upgrade 与带 `_` 的名字外，HAProxy 按顺序看到写出的值（含 Host、Transfer-Encoding）；唯一的 V-H 是 `_` 过滤（`hap_vh`） |
 | `theories/Tunnel.v` | 隧道（Upgrade/101）：前端恰在看到 101 时切换则后端读到转发请求的前缀且隧道字节一致（`tunnel_agree`）；前端只看 Upgrade 请求头就切换、后端拒绝时，后端把隧道字节读成请求（`ws_smuggle`） |
 | `theories/Reads.v` | 以「读」为单位的接收方：缓冲读取与拼接后的 `stream` 完全相同、与切分无关（`rd_stream_concat`、`rd_split_invariant`）；丢弃同一次读剩余字节的偏差使结果依赖切分（`rd_drop_split_matters`） |
-| `theories/H2Wire.v`、`theories/H2Msg.v` | HTTP/2 线格式（帧、字段块、一条流的报文）与报文层（字段列表何时是合法请求）；边界由长度前缀决定，决策点只决定接受与否 |
-| `theories/H2Frame.v`、`H2State.v`、`H2Flow.v`、`H2Settings.v` | HTTP/2 帧层全集与错误分级、流状态机与 RST_STREAM/GOAWAY、流控窗口、SETTINGS 与 PING（H2-S1–S4） |
+| `theories/H2Wire.v`、`theories/H2Msg.v` | HTTP/2 线格式（帧、字段块、一条流的报文）与报文层（字段列表何时是合法请求）；边界由长度前缀决定，决策点只决定接受与否；HEADERS 带 PRIORITY 标志时先去 padding 再去 5 个优先级字节（`strip_headers`、`demo_prio_*`）；http(s) 请求的空 `:path` 在与 profile 无关的一层就被拒绝（`accepted_http_path_nonempty`） |
+| `theories/H2Frame.v`、`H2State.v`、`H2Flow.v`、`H2Settings.v` | HTTP/2 帧层全集与错误分级、流状态机与 RST_STREAM/GOAWAY、流控窗口、SETTINGS 与 PING（H2-S1–S4）；CONTINUATION 不引起状态转移（`continuation_no_transition`），stream 0 上的 SETTINGS/PING/WINDOW_UPDATE/GOAWAY 是连接级帧（`stream0_connection_frames`）；流控分接收与发送两个方向，DATA 只动接收窗口、WINDOW_UPDATE 只动发送窗口（`data_moves_only_receive`、`window_update_moves_only_send`），新流取当前的初始窗口（`new_stream_uses_current_initial`） |
 | `theories/H2Resp.v`、`H2Push.v` | HTTP/2 响应方向（带请求方法：HEAD 与 CONNECT 2xx 的无内容规则）、中间响应（1xx 不能结束流、不支持 101、「终响应头」与「完整响应」分开）、CONNECT、cookie 拼接（H2-S5）与服务器推送的接收规则（H2-S6） |
 | `theories/H2Send.v`、`H2Enc.v` | HTTP/2 发送方：帧级规则与连接前导（H2-S7a）、报文级规则与 HPACK 编码器（H2-S7b） |
 | `theories/H2Errata.v` | RFC 9113 对 idle 流上 DATA 的两条 MUST 只在 §5.4 下一致，按 §5.4 读而不是近似 |
-| `theories/Hpack.v`、`theories/HpackTables.v` | HPACK（RFC 7541）解码及其正确性（编码器在 `H2Enc.v`）；连接级压缩状态 `pipeline_st`（任意起始状态下 profile 无关 `pipeline_st_profile_free`）；表与测试向量由 `scripts/gen-hpack.py` 从 RFC 生成 |
+| `theories/Hpack.v`、`theories/HpackTables.v` | HPACK（RFC 7541）解码及其正确性（编码器在 `H2Enc.v`）；连接级压缩状态 `pipeline_st`（任意起始状态下 profile 无关 `pipeline_st_profile_free`）；动态表大小更新出现在字段之后是解码错误（`update_after_field_is_error`），Huffman 填充总是校验（不再是决策点，HPACK 剩两个决策点）；表与测试向量由 `scripts/gen-hpack.py` 从 RFC 生成 |
 | `theories/H2Trans.v`、`theories/H2Stream.v` | 降级翻译层：H2 请求重新序列化给 H1 后端并交给 `stream` 读（算例）；渐进转发与候选见证 2 |
 | `theories/H3Wire.v`、`H3Frame.v`、`H3Stream2.v` | HTTP/3 线格式与两处跨版本不对称、帧层全集（H3-S1）、流层（H3-S2） |
 | `theories/H3Msg.v`、`H3Settings.v`、`H3Cancel.v`、`H3Push.v`、`H3Send.v` | HTTP/3 报文语义（H3-S3）、SETTINGS（H3-S4）、取消与错误码（H3-S5）、服务器推送（H3-S6）、发送方与 QPACK 编码器（H3-S8） |
-| `theories/Qpack.v` | QPACK（RFC 9204，H3-S7），复用 HPACK 的整数、条目大小与淘汰顺序；Required Insert Count 的阻塞（对 Insert Count）与合法性（对实际引用）分开判定；静态表是参数 |
-| `theories/Grpc.v` | gRPC over HTTP/2 的消息层：5 字节长度前缀的消息序列（流式读取与 DATA 切分无关 `feed_concat`，消息长度上限只拒绝 `gdecode_limit_irrelevant`）、请求头约束与 metadata（`grpc_read_req`）、响应与 Trailers-Only（`grpc_read_resp`：`grpc-status` 优先于 HTTP 状态，两条路径都查 Content-Type 与压缩一致性；文法另有 `grpc_resp_conforms`）；整条栈只决定接受与否 `grpc_server_profile_free`（新连接）、`grpc_server_st_profile_free`（任意 HPACK 状态）；见 `docs/grpc.md` |
+| `theories/Qpack.v` | QPACK（RFC 9204，H3-S7），复用 HPACK 的整数、条目大小与淘汰顺序；Required Insert Count 的阻塞（对 Insert Count）与合法性（对实际引用）分开判定；动态引用只在 `[已驱逐, RIC)` 窗口内有效，支持 post-base 引用（`field_ref_verdict`、`encoder_ref_verdict`、`post_base_reference_ok`、`evicted_entry_rejected`）；驱逐不能删掉最后一条未确认的条目（`kept_new_fits`）；静态表是参数 |
+| `theories/Grpc.v` | gRPC over HTTP/2 的消息层：5 字节长度前缀的消息序列（流式读取与 DATA 切分无关 `feed_concat`，消息长度上限只拒绝 `gdecode_limit_irrelevant`）、请求头约束与 metadata（`grpc_read_req`）、响应与 Trailers-Only（`grpc_read_resp`：`grpc-status` 优先于 HTTP 状态，两条路径都查 Content-Type 与压缩一致性；文法另有 `grpc_resp_conforms`）；`grpc_client` 读整条响应流：跳过 1xx（101 除外）、结束前的 RST_STREAM 经 `rst_to_grpc` 映射成状态（`interim_skipped`、`client_is_read_resp`），`grpc_message_text` 对 `grpc-message` 做百分号解码；整条栈只决定接受与否 `grpc_server_profile_free`（新连接）、`grpc_server_st_profile_free`（任意 HPACK 状态）；见 `docs/grpc.md` |
 | `theories/NgxGrpc.v` | nginx 1.31.10 `grpc_pass` 的转发模型（请求与响应两个方向）；`ngx_grpc_agree`：RFC 接收方读成 gRPC 调用、nginx 也接受的请求，后端读出同一路径、content-type 与消息，metadata 恰好少了 `ngx_passes` 不放行的；`ngx_grpc_resp_agree`；见证 `ngx_drops_underscore_meta`、`ngx_drops_expect_meta`、`ngx_te_substring`、`ngx_cl0_drops_status`，都在编译出的 nginx 上复现过（`validation/nginx-grpc`） |
 | `theories/EarlyResponse.v` | 请求未收完时先回应（RFC 9113 §8.1.1、RFC 9114 §4.1.2）：`early_final_response_is_allowed` |
 | `theories/PushCache.v` | 推送的响应何时可以存进缓存（RFC 9113 §8.4、RFC 9114 §4.6） |
@@ -169,13 +177,14 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/DowngradeChunked.v` | 降级翻译成 chunked（`BfChunked`）的一般定理：渲染合格时任何 H1 后端恰好读出翻译的请求（`chunked_reads_one`），检查渲染的翻译器对两种分帧都成立（`tagree_clean`），连接级 `trans_agree_h2_chunked`、`trans_agree_h3_chunked`，两种分帧混用（`mixed_stream_clean`） |
 | `theories/DowngradeUnchecked.v` | 不检查渲染的翻译器（`BfClFromData`）：后端不把方法读成 CONNECT 时不会改切边界（`unchecked_boundary`）；后端严格解析请求行或前端按字节类检查伪头部时方法不变（`unchecked_no_resplit`）；两条走私见证：`:method` 含 HTAB 加宽松请求行（RFC 内部，`ex_method_ws_smuggles`），带 `:path` 的 CONNECT（RFC 9113 §8.5 畸形，`ex_connect_path_smuggles`） |
 | `theories/H2Connect.v` | RFC 9113 §8.5 CONNECT 与 RFC 8441 / RFC 9220 扩展 CONNECT：前端请求分类器 `classify`（普通请求、CONNECT、扩展 CONNECT，`:protocol` 需要 SETTINGS_ENABLE_CONNECT_PROTOCOL），带 `:path` 的 CONNECT 被拒绝（`connect_path_rejected`）；CONNECT 降级后任何后端恰好读出 CONNECT、隧道从紧接着的字节开始（`connect_reads_one`）；扩展 CONNECT 降级成 RFC 6455 握手并接到 `Tunnel.tunnel_agree`（`ext_tunnel_agree`），只在后端回 101 时报告隧道（`ext_status_tunnel_iff`、`ext_passthrough_200_smuggles`）；设置值的规则（`ecp_enabled_stays`） |
-| `theories/H2ClosedSignal.v` | RFC 9113 §5.1 closed 状态的第二个 MAY：以「对端已收到关闭」为输入，只会把接受改成连接错误、不改流状态（`recv_sig_only_rejects`） |
+| `theories/H2ClosedSignal.v` | RFC 9113 §5.1 closed 状态的第二个 MAY：以「对端已收到关闭」为输入，只会把接受改成连接错误、不改流状态（`recv_sig_only_rejects`）；`recv_step_closed_by` 另以「流是否由本端的 RST_STREAM 关闭」为输入：不是时 closed 流上的 DATA 是 STREAM_CLOSED（`data_on_peer_closed_stream_is_an_error`），是时保持 §5.1 的最小处理读法 |
 | `theories/H3Abort.v` | RFC 9114 §4.1.1、§7.2.3：取消请求时中止哪些方向、CANCEL_PUSH 时怎样中止推送，作为 HTTP/3 层向 QUIC 发出的请求 |
 | `theories/Schema.v` | profile schema 与语义的连接：限制层（`Limit`、`limit_keeps_agreement`，nginx、HAProxy、Tomcat、Envoy、Node、Pingora、curl 的取值）、请求行偏差词汇（`LeadDev`、`ReqLineDev`）及其见证（`reqline_dev_semantics`）、可观测性标注 |
 | `theories/XReqLine.v` | 请求行偏差的语义：`XLead`、`XReqLine`、`XHead`、`XReq`；不选偏差时等于 `Req`（`xreq_rfc_iff`），每个条目一条见证 |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
+| `docs/assurance.md` | 可信等级：可信基四层、定义保证与证明的区别、审计清单、前提可满足、规范修订后的适用范围（第 0 节），框架与精化方向，各实现的证据，L1–L4 等级与多维证据矩阵，提升等级的路线 |
 | `docs/traceability.md` | RFC 条款追溯表与已知近似 |
 | `docs/rfc-requirements.md` | RFC 9112/9110/9111 逐条条款基线与状态（由 `scripts/rfc-reqs/build.sh` 生成） |
 | `docs/rfc-coverage.md` | H1/H2/H3 七份 RFC（9110、9111、9112、9113、7541、9114、9204）按章节汇总的形式化覆盖度与总体判断 |
@@ -196,7 +205,8 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `docs/pair-apache.md` | httpd 在组合里：读法与 mod_proxy_http 写法模型、httpd 在前/在后的无走私定理（请求与响应两个方向）、WebSocket、CRLF target 见证与 2.4.72 的检查 |
 | `docs/modeling-gaps.md` | 建模缺口总清单：H1/H2/H3、转发与代理改写、连接状态、缓存、各实现 profile 与实现证明还缺什么，每条给出影响的定理或攻击和仓库出处，按优先级排序 |
 | `docs/kettle-mapping.md` | 把 PortSwigger（James Kettle）2019–2025 的 desync 工作逐类映射到决策点、偏差与定理：哪些已被覆盖、哪些要扩展模型 |
-| `docs/validation.md` | 规约验证报告：规约是否如实表达 RFC（ABNF 等价判定、RFC 示例、按文法生成、独立评审、Proven-Commons 对照、需求表审计）及待处理缺陷 |
+| `docs/validation.md` | 规约验证报告：规约是否如实表达 RFC（ABNF 等价判定、RFC 示例、按文法生成、独立评审、Proven-Commons 对照、需求表审计、第四轮的 H2/H3/gRPC/QPACK 独立用例对照）及待处理缺陷 |
+| `validation/xcheck/` | 独立来源用例的驱动（`XcheckDump.v` 抽取模型函数，`xcheck.ml` 逐帧串起各层，驱动不属于规约）与用例脚本；结果在 `validation/results/xcheck-*.txt` |
 | `validation/` | 上述验证的工具与原始结果（不属于规约，不进证明） |
 
 ## 主定理（`theories/` 下均不含 Admitted，且不依赖任何公理）
@@ -378,9 +388,23 @@ dune build             # 编译全部证明与抽取
 dune test --force      # 跑回归语料
 scripts/check-assumptions.sh   # 检查没有 Admitted / 公理
 scripts/check-assurance.sh     # 对 docs/assurance.md 列出的定理逐条 Print Assumptions
+python3 scripts/check-readme-theorems.py   # README 里引用的定理陈述与源码一致
 ```
 
 `haproxy-c/`（含 `h1/`）和 `vst/` 的 C 代码证明不在根目录的 dune 构建与 CI 里，构建方法见各自的 README（`vst/` 用 `nix develop .#vst`、`vst/setup.sh`、`make -C vst`）。
+
+## 独立用例对照
+
+H2、H3、gRPC、QPACK 的语义用别人写的用例检查：用例只是字节串和期望结论，全部交给抽取出的模型，不连接服务器，也不运行任何实现。全部偏差修完后重跑的结果：
+
+| 来源 | 用例 | 符合预期 | 说明 |
+| --- | --- | --- | --- |
+| h2spec（`http2`、`hpack`、`generic`）及 2 条补充 | 149 | 146 | `5.3.1/1`、`5.3.1/2` 是 RFC 9113 已删掉的 RFC 7540 条款；`6.9.2/2` 是驱动的限制（驱动的服务器不发 DATA） |
+| gRPC 官方 `PROTOCOL-HTTP2.md`、状态码映射、互通测试描述 | 70 | 70 | |
+| RFC 9204 附录 B 及变体（QPACK） | 24 | 24 | |
+| RFC 9114 §4.2–§4.3（H3 请求合法性） | 20 | 20 | |
+
+首轮找到的偏差（帧到流状态的衔接、两个方向的流控窗口、HPACK 的两条 MUST、gRPC 的 1xx 与 RST_STREAM、QPACK 的 post-base 引用与驱逐）都已改进规约，见上面结构表里 `H2Wire.v`、`H2Frame.v` 等几行；没有一条涉及 H2/H3 到 H1 的降级分帧。运行方法、驱动与模型的边界见 [`validation/xcheck/README.md`](validation/xcheck/README.md)，逐条分诊见 `docs/validation.md` 的「第四轮」。
 
 ## 差分验证（M2）
 
