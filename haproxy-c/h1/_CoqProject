@@ -29,3 +29,6 @@ theories/LastBase.v
 theories/LastTac.v
 theories/LastHost.v
 theories/LastLf.v
+theories/HdRunM.v
+theories/HdRun.v
+theories/H1Run.v
