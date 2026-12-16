@@ -15,9 +15,9 @@
 # the pattern (then update EXPECTED by hand, in the same commit).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-EXPECTED=239
+EXPECTED=242
 manifest=scripts/assurance-manifest.txt
-pat='^(Theorem|Corollary) ((r?pair|trans_pair|waf_no_bypass|msn_no_bypass|msa_no_bypass|coraza_no_bypass)[A-Za-z_0-9]*|(ngx|hap|node|pg)_req_agree[a-z_]*|(ngx|pg|curl|node)_resp_agree|curl_exchange_agree|node_exchange_agree|compose[a-z_]*|nosmuggle_[a-z_]*|gamma_[a-z_]*|under_approx_front_unsound|allowed_accept_req_iff|rfc_req_top|raw_not_rfc_req|real_req_rfc|real_accept_allowed|(hap|node)_one_profile_all_inputs|live_[a-z_]*|[a-z]+_front_w0|[a-z]+_be_accepts|tomcat_be_live|ngx_hap_chain_nonvacuous)\b'
+pat='^(Theorem|Corollary) ((r?pair|trans_pair|waf_no_bypass|msn_no_bypass|msa_no_bypass|coraza_no_bypass)[A-Za-z_0-9]*|(ngx|hap|node|pg)_req_agree[a-z_]*|(ngx|pg|curl|node)_resp_agree|curl_exchange_agree|node_exchange_agree|compose[a-z_]*|nosmuggle_[a-z_]*|gamma_[a-z_]*|under_approx_front_unsound|allowed_accept_req_iff|rfc_req_top|raw_not_rfc_req|real_req_rfc|real_accept_allowed|(hap|node)_one_profile_all_inputs|live_[a-z_]*|[a-z]+_front_w0|[a-z]+_be_accepts|tomcat_be_live|ngx_hap_chain_nonvacuous|tunnel_not_stored|range_416_[a-z_]*)\b'
 
 found=$(for f in theories/*.v; do
   mod=$(basename "$f" .v)

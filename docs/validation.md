@@ -173,3 +173,14 @@ V6、V10–V13 修复后重跑：回归语料 112/112（新增 `cl-trailing-comm
 
 - 上面的字段、S4、缓存问题已交给写规约的线程，修好后重跑 `fields_check.py` 和审计。
 - 代理类 server（HAProxy 等）的实测和 nginx/HAProxy 的完整 profile 由写规约的线程在做。
+
+# 第三次需求表审计（闭环）
+
+第二次审计里没有体现、部分体现、分类不对或只在生成器里体现的条目，按当前代码逐条复查，完整结果在 `validation/results/requirements-audit-3.md`。每一条现在都落在四种状态之一，并写进 `scripts/rfc-reqs/classify.py`，`docs/rfc-requirements.md` 由 `scripts/rfc-reqs/build.sh` 重新生成：
+
+- **已形式化**：后来的修复已经覆盖，或本轮在 `theories/AuditFixes.v` 补上：缓存不存隧道的响应 `tunnel_not_stored`，416 带 `Content-Range: bytes */len` 的 `range_416_content_range`；
+- **有意近似**：MAY 类的许可，模型固定取其中一种允许的做法，比 RFC 窄、不比它宽，共 12 条；
+- **范围外**：原来分类不对的 5 条；
+- **待做**：仍未覆盖的 19 条，每条写明缺什么，都不涉及分帧或走私。
+
+所以基线里「已形式化」从 390 条降到 354 条：降下来的 36 条在第二次审计里已经证明只是部分体现、被模型排除的许可或分类错误，现在各自有了如实的状态。
