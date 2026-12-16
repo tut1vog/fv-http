@@ -153,10 +153,10 @@ Ltac call_upi :=
   eapply r_call_spec with (fd := Internal f_http_uri_parser_init);
   [ exact HL | reflexivity | ev | evlist | | vm_compute; reflexivity | reflexivity | ];
   [ apply call_form2; eapply (uri_parser_init_spec kk mm pr (bf rid) 0 cr pu (bf _sl) 16 q sb bo X u n);
-    [ idtac "U0"; exact I | solve_perm | assumption | exists 0; reflexivity | exists 2; reflexivity
+    [ exact I | solve_perm | assumption | exists 0; reflexivity | exists 2; reflexivity
     | lia | lia | assumption | (split; [lia | split; lia]) | lia
     | change (istc sb (bo + u) n) with [(Mptr, Vptr sb (Ptrofs.repr (bo + u))); (Mint64, Vlong (Int64.repr n))];
-      let Hm2 := fresh "Hm2" in pose proof Hm as Hm2; idtac "U1"; split_sl Hm2; idtac "U2"; pre_seps Hm2 ]
+      let Hm2 := fresh "Hm2" in pose proof Hm as Hm2; split_sl Hm2; pre_seps Hm2 ]
   | let v := fresh "v" in let m' := fresh "m" in let Hs := fresh "Hs" in let Hu := fresh "Hu" in
     let le' := fresh "le" in let HL' := fresh "HL" in
     intros v m' [Hs Hu] le' HL'; cbn [opt_upd] in HL'; clear HL;
@@ -168,15 +168,15 @@ Ltac call_istlen_sl :=
   lazymatch goal with Hm : minv _ _ ?R ?mm, HL : temps ?le _
       |- reaches (State _ (Scall _ (Evar _istlen _) [Efield (Efield (Evar _sl _) _rq _) _u _]) _ (env_of ?bf) ?le ?mm) _ =>
   lazymatch R with context [mb ?pu (bf _sl) 0 (cmv (_ :: _ :: (Mptr, ?vp) :: (Mint64, Vlong ?ln) :: _))] =>
-  idtac "I0"; eapply r_call_spec with (fd := Internal f_istlen);
+  eapply r_call_spec with (fd := Internal f_istlen);
   [ exact HL | reflexivity | ev | evlist | | vm_compute; reflexivity | reflexivity | ];
   [ apply call_form; eapply (istlen_spec _ mm (bf _sl) 16 pu vp ln);
-    [ idtac "I1"; exact I | idtac "I2"; let Hm2 := fresh "Hm2" in pose proof Hm as Hm2; split_sl Hm2;
+    [ exact I | let Hm2 := fresh "Hm2" in pose proof Hm as Hm2; split_sl Hm2;
                 lazymatch type of Hm2 with minv _ _ ?R2 _ =>
                   let i := find_mb R2 constr:(bf _sl) O in lazymatch i with (?n, _) =>
                   exact (seps_nth _ _ (S n) _ (minv_seps _ _ _ _ Hm2) eq_refl) end end
-    | idtac "I3"; exists 2; reflexivity | exact I ]
-  | idtac "I4"; let v := fresh "v" in let m' := fresh "m" in let Hu := fresh "Hu" in let le' := fresh "le" in let HL' := fresh "HL" in
+    | exists 2; reflexivity | exact I ]
+  | let v := fresh "v" in let m' := fresh "m" in let Hu := fresh "Hu" in let le' := fresh "le" in let HL' := fresh "HL" in
     intros v m' [-> Hu] le' HL'; cbn [opt_upd] in HL'; norm_temps HL';
     let Hm' := fresh "Hm" in pose proof (minv_ro _ _ _ _ _ Hm Hu) as Hm'; clear Hm Hu HL ]
   end end.
@@ -256,7 +256,7 @@ Ltac call_ghp2 :=
   lazymatch goal with Hm : minv _ _ ?R ?mm, HL : temps ?le ?L
       |- reaches (State _ (Scall _ (Evar _http_get_host_port _) [Eaddrof (Evar ?rid _) _; ?arg]) _ ?en ?le ?mm) _ =>
   let br := env_blk en rid in
-  let ba := arg_blk en L arg in idtac "G1" br ba;
+  let ba := arg_blk en L arg in
   lazymatch R with context [mb ?pr br 0 (cmv ?cr)] =>
   lazymatch R with context [mb ?pa ba ?oa (cmv ?ca)] =>
   lazymatch ca with [(Mptr, Vptr ?sb (Ptrofs.repr ?so)); (Mint64, Vlong (Int64.repr ?n))] =>

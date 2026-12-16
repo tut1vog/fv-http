@@ -25,3 +25,7 @@ theories/UriM.v
 theories/UriFn.v
 theories/UriFn2.v
 theories/MachL.v
+theories/LastBase.v
+theories/LastTac.v
+theories/LastHost.v
+theories/LastLf.v
