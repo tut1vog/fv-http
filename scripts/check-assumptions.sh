@@ -1662,6 +1662,66 @@ if [ "$n" -ne "$want" ]; then
 fi
 echo "ok: $n HAProxy/Envoy HTTP/2-HTTP/3 theorems closed under the global context"
 
+# Go net/http: the profile theorems and the pairs, both directions.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckGo.v" <<'V'
+From FvHttp Require GoReq GoPair GoResp.
+Print Assumptions GoReq.go_fields_write.
+Print Assumptions GoReq.go_chunked_write.
+Print Assumptions GoReq.go_body_write.
+Print Assumptions GoReq.go_write.
+Print Assumptions GoReq.go_faithful.
+Print Assumptions GoReq.go_body_te_other.
+Print Assumptions GoReq.go_d1_witness.
+Print Assumptions GoReq.go_d2_witness.
+Print Assumptions GoReq.go_d3_witness.
+Print Assumptions GoReq.go_d4_witness.
+Print Assumptions GoReq.go_d5_witness.
+Print Assumptions GoReq.go_d6_witness.
+Print Assumptions GoReq.go_d7_witness.
+Print Assumptions GoReq.go_d8_witness.
+Print Assumptions GoReq.go_d9_witness.
+Print Assumptions GoPair.go_fwd_is_qser.
+Print Assumptions GoPair.go_front_ok.
+Print Assumptions GoPair.pair_go_rfc.
+Print Assumptions GoPair.pair_go_ngx.
+Print Assumptions GoPair.pair_go_hap.
+Print Assumptions GoPair.pair_go_tomcat.
+Print Assumptions GoPair.pair_go_env.
+Print Assumptions GoPair.pair_go_go.
+Print Assumptions GoPair.pair_ngx_go.
+Print Assumptions GoPair.pair_hap_go.
+Print Assumptions GoPair.pair_pg_go.
+Print Assumptions GoPair.pair_env_go.
+Print Assumptions GoPair.pair_go_ws_rfc.
+Print Assumptions GoPair.pair_go_ws_go.
+Print Assumptions GoPair.pair_ngx_ws_go.
+Print Assumptions GoPair.go_raw_te_smuggles.
+Print Assumptions GoResp.grfields_write.
+Print Assumptions GoResp.go_resp_write.
+Print Assumptions GoResp.go_rfaithful.
+Print Assumptions GoResp.go_writes_ok.
+Print Assumptions GoResp.rpair_go_ngx.
+Print Assumptions GoResp.rpair_go_hap.
+Print Assumptions GoResp.rpair_go_tomcat.
+Print Assumptions GoResp.rpair_go_env.
+Print Assumptions GoResp.rpair_go_go.
+Print Assumptions GoResp.rpair_ngx_go.
+Print Assumptions GoResp.rpair_hap_go.
+Print Assumptions GoResp.rpair_pg_go.
+Print Assumptions GoResp.go_r1.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckGo.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckGo.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free Go theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n Go theorems closed under the global context"
+
 # Two-hop header disguise, first-request validation/routing, Expect timing
 # (docs/kettle-mapping.md, classes 2, 7 and 9).
 tmp=$(mktemp -d)

@@ -70,6 +70,10 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `theories/EnvoyProfile.v` | Envoy 1.40.2（QUICHE BalsaFrame）的 H1 profile `envoy_profile`（依据与实测见 `docs/envoy-profile.md`），抽取后可用 `fvh_server PORT envoy` 运行 |
 | `theories/EnvoyReq.v` | Envoy 作接收方（profile 模型 `envoy_profile` 加 D1–D7，不是代码级证明）：读法 `EnvReq`，中间件写法上偏差不触发 `env_write`，Envoy 后端类 `envoy_be` 与 `envoy_faithful`，体读法的限制 `env_body_te_cl` 等，七条偏差的见证 `env_d1_witness` … `env_d7_witness`；见 `docs/pair-envoy.md` |
 | `theories/EnvoyPair.v` | Envoy 写给上游的请求 `env_fwd`（读源码写出）与 `env_fwd_is_qser`；Envoy 在前 `pair_env_rfc`/`ngx`/`hap`/`tomcat`/`env`，在后 `pair_ngx_env`、`pair_hap_env`、`pair_pg_env`；WebSocket 与通用升级 `pair_ngx_ws_env`、`pair_env_ws_rfc`、`pair_env_ws_env`；提前回应 `pair_env_abort`、`env_drops_expect`；路由 `env_reads_hosts`、`env_pool_first_routing`；走私见证 `env_set_cl_smuggles`、`env_generic_upgrade_smuggles`；见 `docs/pair-envoy.md` |
+| `theories/GoProfile.v` | Go 1.27.5 net/http 服务器的 H1 profile `go_profile`（读源码得出，**未实测**；覆盖 Caddy、Traefik 等用标准库的程序），见 `docs/go-profile.md` |
+| `theories/GoReq.v` | Go 作接收方（profile 模型加 G1–G9，不是代码级证明）：读法 `GoReq`，中间件写法上偏差不触发 `go_write`，Go 后端类 `go_be` 与 `go_faithful`，限制 `go_body_te_other`，九条偏差的见证 `go_d1_witness` … `go_d9_witness` |
+| `theories/GoPair.v` | `httputil.ReverseProxy` 写给上游的请求 `go_fwd`（读源码写出）与 `go_fwd_is_qser`、`go_front_ok`；Go 在前 `pair_go_rfc`/`ngx`/`hap`/`tomcat`/`env`/`go`，在后 `pair_ngx_go`、`pair_hap_go`、`pair_pg_go`、`pair_env_go`；升级 `pair_go_ws_rfc`、`pair_go_ws_go`、`pair_ngx_ws_go`；走私见证 `go_raw_te_smuggles`；见 `docs/pair-go.md` |
+| `theories/GoResp.v` | Go 的响应方向：读上游响应的模型 `GResp`、读者类 `go_rd` 与 `go_rfaithful`，Go 服务器写响应 `go_rw`、`go_writes_ok`；响应配对 `rpair_go_ngx`/`hap`/`tomcat`/`env`/`go`、`rpair_ngx_go`、`rpair_hap_go`、`rpair_pg_go`；偏差见证 `go_r1` |
 | `theories/ApacheProfile.v` | Apache httpd 2.4.72 的 H1 profile `apache_profile`（依据与实测见 `docs/apache-profile.md`） |
 | `theories/ApacheReq.v` | httpd 作接收方（profile 模型 `apache_profile` 加 A1–A6，不是代码级证明）：读法 `ApReq`，中间件写法上偏差不触发 `ap_write`，httpd 后端类 `apache_be` 与 `apache_faithful`，体读法的限制 `ap_body_cl_dup`、`ap_body_te_semi`、`ap_te_cl_closes`，六条偏差的见证 `ap_a1_witness` … `ap_a6_witness`；见 `docs/pair-apache.md` |
 | `theories/ApachePair.v` | mod_proxy_http 写给上游的请求 `ap_fwd` 与 `ap_fwd_is_qser`；httpd 在前 `pair_ap_rfc`/`ngx`/`hap`/`tomcat`/`env`/`ap`，在后 `pair_ngx_ap`、`pair_hap_ap`、`pair_pg_ap`、`pair_env_ap`；WebSocket `pair_ngx_ws_ap`、`pair_ap_ws_rfc`、`pair_ap_ws_ap`；CVE-2023-25690 式 CRLF target 的走私见证 `ap_crlf_target_smuggles` 与 2.4.72 的检查 `ap_canon_refuses`；见 `docs/pair-apache.md` |
@@ -157,6 +161,8 @@ HTTP/1.1 报文分帧（RFC 9112，请求方向）的 Rocq 主规范（master sp
 | `docs/pair-nginx-nginx.md` | nginx 串联 nginx：按配置、读切分、提前回应、隧道细化后的结论，以及四条证不出处的见证 |
 | `docs/envoy-profile.md` | Envoy 1.40.2 的 H1 profile（代理，请求接收 + 响应转发两方向）：读源码 + 实测得出，**没有证明**；七条偏差、限制表、与 RFC 层 `no_response_splitting` 的对应、schema 缺口 |
 | `docs/pair-envoy.md` | Envoy 在组合里：Envoy 的读法与写法模型、Envoy 在前/在后的无走私定理、升级与隧道、提前回应与 Expect、按 Host 路由，以及两个配置下的走私见证 |
+| `docs/go-profile.md` | Go 1.27.5 net/http 的 H1 profile（服务器读请求、Transport 读响应、服务器写响应）：读源码得出，**没有证明也没有实测**；九条请求偏差、限制、响应方向的读写模型 |
+| `docs/pair-go.md` | Go（ReverseProxy、Caddy、Traefik）在组合里：写法模型、请求与响应两个方向的配对定理、Director 写小写分帧键的走私见证 |
 | `docs/apache-profile.md` | Apache httpd 2.4.72 的 H1 profile：读源码 + 对编译出的 httpd 实测（服务器与 mod_proxy_http 两种角色），**没有证明**；六条偏差 A1–A6、限制表、schema 缺口 |
 | `docs/pair-apache.md` | httpd 在组合里：读法与 mod_proxy_http 写法模型、httpd 在前/在后的无走私定理（请求与响应两个方向）、WebSocket、CRLF target 见证与 2.4.72 的检查 |
 | `docs/modeling-gaps.md` | 建模缺口总清单：H1/H2/H3、转发与代理改写、连接状态、缓存、各实现 profile 与实现证明还缺什么，每条给出影响的定理或攻击和仓库出处，按优先级排序 |
