@@ -181,3 +181,29 @@ Proof.
   all: unfold vconn_m; model_dec.
   all: fin_ro Hk.
 Qed.
+
+Lemma vmis_spec k m ps bsc osc pa ba oa ph bh oh q bs bo X sch aa al ha hl :
+  is_call_cont k -> (8 | osc) -> (8 | oa) -> (8 | oh) ->
+  0 <= bo -> bo + Z.of_nat (length X) < Ptrofs.modulus -> (0 < length X)%nat -> vok X aa al -> vok X ha hl ->
+  match sch with Some (sa, sl) => vok X sa sl | None => True end ->
+  m |= seps ([mb ps bsc osc (cmv (isto bs bo sch)); mb pa ba oa (cmv (istc bs (bo + aa) al));
+              mb ph bh oh (cmv (istc bs (bo + ha) hl)); mb q bs bo (map Byte X)] ++ g2_regions) ->
+  reaches (Callstate (Internal f_h1_validate_mismatch_authority)
+             [Vptr bsc (Ptrofs.repr osc); Vptr ba (Ptrofs.repr oa); Vptr bh (Ptrofs.repr oh)] k m)
+    (fun S => exists m', S = Returnstate (Vint (Int.repr (vmis_m X sch aa al ha hl))) k m' /\
+       Mem.unchanged_on (fun _ _ => True) m m').
+Proof.
+  intros Hk A1 A2 A3 R1 R2 R0 (V1 & V2 & V3) (W1 & W2 & W3) VS H.
+  assert (Hm : minv m (fun _ _ => False)
+                 ([mb ps bsc osc (cmv (isto bs bo sch)); mb pa ba oa (cmv (istc bs (bo + aa) al));
+                   mb ph bh oh (cmv (istc bs (bo + ha) hl)); mb q bs bo (map Byte X)] ++ g2_regions) m)
+    by (apply minv_init; exact H).
+  pose proof H as (HX0 & (HX1 & (HX2 & (HX3 & _) & _) & _) & _).
+  unfold g2_regions in Hm; cbn [app map lits2] in Hm.
+  destruct sch as [[sa sl]|]; cbn [isto] in *; unfold istc, null_ist in *;
+    [destruct VS as (S1 & S2 & S3)|].
+  all: setup_callee.
+  all: vc_run Hk.
+  all: unfold vmis_m; model_dec.
+  all: fin_ro Hk.
+Qed.
