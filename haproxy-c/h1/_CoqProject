@@ -21,3 +21,5 @@ theories/SetHdr.v
 theories/Find.v
 theories/HdC.v
 theories/HdC2.v
+theories/UriM.v
+theories/MachL.v
