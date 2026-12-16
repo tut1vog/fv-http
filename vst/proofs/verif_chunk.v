@@ -1042,7 +1042,143 @@ Proof.
         rewrite orb_comm in Enl. rewrite Enl in Hn.
         if_dup; [|bad_branch].
         forward_call (b', tr', field_address Tch (DOT _trailer) ch).
-        Show. admit.
+        destruct tr' as [|x0 tr0] eqn:Etr.
+        * (* no trailer line: the final CRLF *)
+          assert (Hb0 : b' = nullval).
+          { destruct (Hmid eq_refl) as [|(c' & Hc' & Hnl)]; auto. exfalso.
+            unfold mid_of in Hc'. rewrite (proj2 (Z.ltb_lt _ _) Hk) in Hc'. inversion Hc'; subst c'.
+            rewrite Hn in Hnl. discriminate. }
+          subst b'.
+          assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChTrailer (map cb [])) (cb (Znth k bs)) =
+                       (CurlCore.ChTrailerPostCr, false, CurlCore.ONone))
+            by (cbn [CurlCore.chunk_iter]; rewrite Hn; reflexivity).
+          if_dup; [bad_branch|].
+          forward. forward.
+          Exists (k, CurlCore.ChTrailerPostCr, s0, os1, acc ++ oout CurlCore.ONone). simpl fst; simpl snd.
+          ch_exists. entailer!!. all: mid_fin H11 H10 Hi.
+          split; [intros; mid_fin H11 H10 Hi | split; [exact Hhb | reflexivity]].
+        * (* a trailer line *)
+          rewrite <- Etr in *.
+          sep_apply (dyn_rep_ptr b' tr' (field_address Tch (DOT _trailer) ch) ltac:(subst tr'; discriminate)).
+          Intros.
+          if_dup.
+          { destruct b'; try contradiction. unfold dyn_rep. Intros a. entailer!!. }
+          2: bad_branch.
+          forward_call (b', tr', field_address Tch (DOT _trailer) ch, Ers, crlf, gv ___stringlit_1, 0, 2).
+          Intros b2.
+          assert (E2 : (CurlCore.DYN_H1_TRAILER <? length (cb x0 :: map cb tr0) + 3)%nat = (TOOBIG <? Zlength tr' + 2 + 1))
+            by (rewrite Etr; change (cb x0 :: map cb tr0) with (map cb (x0 :: tr0)); rewrite ltb_len, Zlength_map; f_equal; lia).
+          destruct (TOOBIG <? Zlength tr' + 2 + 1) eqn:Etb.
+          -- (* too long *)
+            assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChTrailer (map cb tr')) (cb (Znth k bs)) =
+                         (CurlCore.ChFailed, false, CurlCore.ONone))
+              by (rewrite Etr; cbn [CurlCore.chunk_iter map]; rewrite Hn, E2; reflexivity).
+            pose proof (run_fail hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 Hi) as Rf.
+            forward_if; [|bad_branch]. fail_ret_rc Rf 100.
+          -- forward_if; [bad_branch|].
+            change (sublist 0 (0 + 2) crlf) with [Byte.repr 13; Byte.repr 10].
+            set (cs := tr' ++ [Byte.repr 13; Byte.repr 10]).
+            assert (Ecs : map cb cs = map cb tr' ++ [Bytes.CR; Bytes.LF]) by (unfold cs; rewrite map_app, crlf_cb; reflexivity).
+            assert (Lcs : Zlength cs = Zlength tr' + 2) by (unfold cs; list_solve).
+            clearbody cs.
+            forward_call (b2, cs, field_address Tch (DOT _trailer) ch).
+            forward_call (b2, cs, field_address Tch (DOT _trailer) ch).
+            destruct b2 as [| | | | |tb tofs]; try contradiction. unfold dyn_rep. Intros a.
+            rewrite arr_snoc. flatten_sepcon_in_SEP.
+            forward_call (shd, Ews, data, hl, Vptr tb tofs, cs).
+            { apply Z.ltb_ge in Etb. pose proof (Zlength_nonneg tr'). unfold TOOBIG in *. repeat split; auto; rep_lia. }
+            assert (Hiv : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChTrailer (map cb tr')) (cb (Znth k bs)) =
+              if CurlCore.verify_header (map cb cs) (Z.to_nat hl)
+              then (CurlCore.ChTrailerCr, negb (Bytes.byte_eqb (cb (Znth k bs)) Bytes.LF), CurlCore.OTrailer (map cb cs))
+              else (CurlCore.ChFailed, false, CurlCore.ONone))
+              by (rewrite Ecs, Etr; cbn [CurlCore.chunk_iter map]; rewrite Hn, E2; reflexivity).
+            destruct (CurlCore.verify_header (map cb cs) (Z.to_nat hl)) eqn:Ev.
+            2: { pose proof (run_fail hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 Hiv) as Rf.
+                 forward_if; [|bad_branch].
+                 sep_apply (derives_refl' _ _ (eq_sym (arr_snoc Ews cs Byte.zero (Vptr tb tofs)))).
+                 sep_apply (dyn_fold tb tofs cs a (field_address Tch (DOT _trailer) ch) ltac:(unfold TOOBIG in *; lia)).
+                 fail_ret_rc Rf 8. }
+            forward_if; [bad_branch|].
+            forward.
+            if_dup; [|bad_branch].
+            forward. forward.
+            { entailer!!; rep_lia. }
+            forward_if (temp _hd_type (Vint (Int.repr (if ic' =? 0 then 68 else 84)))).
+            { forward. entailer!!. destruct (Z.eqb_spec ic' 0); [|reflexivity].
+              subst ic'. exfalso. match goal with Hx : typed_true _ _ |- _ => inversion Hx end. }
+            { forward. entailer!!. destruct (Z.eqb_spec ic' 0); [reflexivity|]. exfalso.
+              match goal with Hx : typed_false _ _ |- _ => unfold typed_false in Hx; simpl in Hx end.
+              rewrite Int.eq_false in * by (intro Ei; apply repr_inj_unsigned in Ei; rep_lia).
+              discriminate. }
+            set (ht := if ic' =? 0 then 68 else 84).
+            assert (Ht : ht = 68 \/ ht = 84) by (subst ht; destruct (ic' =? 0); auto).
+            clearbody ht.
+            assert (Hw1 : wout ht (sublist 0 (0 + Zlength cs) cs) = [CurlCore.OTrailer (map cb cs)])
+              by (rewrite Z.add_0_l, sublist_same by lia; unfold wout; destruct Ht as [-> | ->]; reflexivity).
+            destruct H1 as [Hw|Hw].
+            ** subst w. if_dup; [bad_branch|].
+            forward_call (data, ht, Ews, cs, Vptr tb tofs, 0, Zlength cs, os0 ++ os1 ++ acc).
+            { pose proof (Zlength_nonneg cs). unfold TOOBIG in *. repeat split; auto; rep_lia. }
+            try dowhile0.
+            forward_if; [bad_branch|].
+            forward_call (data, Zlength cs).
+            forward_if; [bad_branch|].
+            rewrite Hw1.
+            sep_apply (derives_refl' _ _ (eq_sym (arr_snoc Ews cs Byte.zero (Vptr tb tofs)))).
+            sep_apply (dyn_fold tb tofs cs a (field_address Tch (DOT _trailer) ch) ltac:(unfold TOOBIG in *; lia)).
+            forward_call (Vptr tb tofs, cs, field_address Tch (DOT _trailer) ch).
+            forward. forward. try rewrite Hc.
+            change (Zlength crlf) with 3.
+            rewrite cb_lf in Hiv.
+            if_dup.
+            ++ (* LF: the byte stays for CHUNK_TRAILER_CR *)
+              assert (E10 : Byte.signed (Znth k bs) = 10) by lia.
+              rewrite (proj2 (Z.eqb_eq _ _) E10) in Hiv. simpl negb in Hiv.
+              forward.
+              Exists (k, CurlCore.ChTrailerCr, s0, os1, acc ++ oout (CurlCore.OTrailer (map cb cs))). simpl fst; simpl snd.
+              ch_exists. entailer!!. all: mid_fin H11 H10 Hiv.
+              split; [intros; mid_fin H11 H10 Hiv | split; [exact Hhb | reflexivity]].
+            ++ (* CR: consumed *)
+              assert (E10 : Byte.signed (Znth k bs) <> 10) by lia.
+              rewrite (proj2 (Z.eqb_neq _ _) E10) in Hiv. simpl negb in Hiv.
+              pose proof (run_used hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hiv) as Ru.
+              forward. forward. forward. forward. forward.
+              Exists (k + 1, CurlCore.ChTrailerCr, CurlCore.ChTrailerCr,
+                os1 ++ acc ++ oout (CurlCore.OTrailer (map cb cs)), @nil CurlCore.chout). simpl fst; simpl snd.
+              ch_exists. entailer!!. all: used_fin.
+              split; [exact Hhb | reflexivity].
+            ** if_dup; [|bad_branch].
+            forward_call (data, w, ht, Ews, cs, Vptr tb tofs, 0, Zlength cs, os0 ++ os1 ++ acc).
+            { pose proof (Zlength_nonneg cs). unfold TOOBIG in *. repeat split; auto; rep_lia. }
+            try dowhile0.
+            forward_if; [bad_branch|].
+            forward_call (data, Zlength cs).
+            forward_if; [bad_branch|].
+            rewrite Hw1.
+            sep_apply (derives_refl' _ _ (eq_sym (arr_snoc Ews cs Byte.zero (Vptr tb tofs)))).
+            sep_apply (dyn_fold tb tofs cs a (field_address Tch (DOT _trailer) ch) ltac:(unfold TOOBIG in *; lia)).
+            forward_call (Vptr tb tofs, cs, field_address Tch (DOT _trailer) ch).
+            forward. forward. try rewrite Hc.
+            change (Zlength crlf) with 3.
+            rewrite cb_lf in Hiv.
+            if_dup.
+            ++ (* LF: the byte stays for CHUNK_TRAILER_CR *)
+              assert (E10 : Byte.signed (Znth k bs) = 10) by lia.
+              rewrite (proj2 (Z.eqb_eq _ _) E10) in Hiv. simpl negb in Hiv.
+              forward.
+              Exists (k, CurlCore.ChTrailerCr, s0, os1, acc ++ oout (CurlCore.OTrailer (map cb cs))). simpl fst; simpl snd.
+              ch_exists. entailer!!. all: mid_fin H11 H10 Hiv.
+              split; [intros; mid_fin H11 H10 Hiv | split; [exact Hhb | reflexivity]].
+            ++ (* CR: consumed *)
+              assert (E10 : Byte.signed (Znth k bs) <> 10) by lia.
+              rewrite (proj2 (Z.eqb_neq _ _) E10) in Hiv. simpl negb in Hiv.
+              pose proof (run_used hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hiv) as Ru.
+              forward. forward. forward. forward. forward.
+              Exists (k + 1, CurlCore.ChTrailerCr, CurlCore.ChTrailerCr,
+                os1 ++ acc ++ oout (CurlCore.OTrailer (map cb cs)), @nil CurlCore.chout). simpl fst; simpl snd.
+              ch_exists. entailer!!. all: used_fin.
+              split; [exact Hhb | reflexivity].
+
       + (* any other byte: appended *)
         rewrite orb_comm in Enl. rewrite Enl in Hn.
         if_dup; [bad_branch|].
