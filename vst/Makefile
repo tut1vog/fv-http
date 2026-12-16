@@ -33,7 +33,7 @@ proofs/verif_strparse.vo: proofs/verif_strparse.v proofs/verif_strnum.vo
 proofs/verif_clength.vo: proofs/verif_clength.v proofs/verif_strparse.vo
 	coqc $(FLAGS) $<
 
-proofs/verif_verify_header.vo: proofs/verif_verify_header.v c/curl.vo _build/fvhttp/CurlCore.vo
+proofs/verif_verify_header.vo: proofs/verif_verify_header.v proofs/verif_strnum.vo
 	coqc $(FLAGS) $<
 proofs/chunk_steps.vo: proofs/chunk_steps.v _build/fvhttp/CurlCore.vo
 	coqc $(FLAGS) $<
