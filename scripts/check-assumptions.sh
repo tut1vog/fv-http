@@ -1756,7 +1756,11 @@ echo "ok: $n Go theorems closed under the global context"
 # (docs/kettle-mapping.md, classes 2, 7 and 9).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckKettleRest.v" <<'V'
-From FvHttp Require TwoHop ExpectTiming.
+From FvHttp Require TwoHop TwoHopHap ExpectTiming.
+Print Assumptions TwoHopHap.ffaithful_hap.
+Print Assumptions TwoHopHap.two_hop_hap_no_hv.
+Print Assumptions TwoHopHap.two_hop_hap_values.
+Print Assumptions TwoHopHap.hap_vh.
 Print Assumptions TwoHop.fbe_stream_prefix.
 Print Assumptions TwoHop.ffaithful_spec.
 Print Assumptions TwoHop.ngx_req_fields.
