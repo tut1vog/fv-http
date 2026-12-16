@@ -18,6 +18,9 @@ ApacheResp.rpair_ap_tomcat
 ApacheResp.rpair_hap_ap
 ApacheResp.rpair_ngx_ap
 ApacheResp.rpair_pg_ap
+AuditFixes.range_416_content_range
+AuditFixes.range_416_only_unsat
+AuditFixes.tunnel_not_stored
 BodyDev.pair_ngx_xspec
 Browser.pair_browser_close
 Browser.pair_browser_eclose
