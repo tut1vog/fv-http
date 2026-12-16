@@ -203,13 +203,23 @@ Definition abs_index (t : dqtable) (pos : nat) : nat :=
 Definition evictable_count (t : dqtable) : nat := dq_acked t.
 
 (** The entries that would be dropped are the oldest ones that no longer
-    fit.  They are evictable exactly when the table keeps at least
-    [dq_inserted - dq_acked] of its newest entries. *)
+    fit.  They are evictable exactly when, besides the new entry itself,
+    the table keeps at least the [dq_inserted - dq_acked] newest entries
+    that are not yet acknowledged.  [kept] counts the new entry too (it
+    is the newest, so it is always among those kept when it fits), so
+    the condition is [unacked < kept].  (An earlier version compared
+    with [<=] and so let an insertion evict the last unacknowledged
+    entry when only the new one remained.) *)
 Definition kept (t : dqtable) (f : bytes * bytes) : nat :=
   length (fit (dq_capacity t) (f :: dq_entries t)).
 
 Definition eviction_ok (t : dqtable) (f : bytes * bytes) : bool :=
-  Nat.leb (dq_inserted t - dq_acked t) (kept t f).
+  Nat.ltb (dq_inserted t - dq_acked t) (kept t f).
+
+(** The new entry is always kept when it fits. *)
+Lemma kept_new_fits t f :
+  Nat.leb (entry_size f) (dq_capacity t) = true -> 1 <= kept t f.
+Proof. intros H. unfold kept. cbn [fit]. rewrite H. cbn [length]. lia. Qed.
 
 Definition insert_verdict (t : dqtable) (f : bytes * bytes) : option qerr :=
   if Nat.leb (entry_size f) (dq_capacity t) then
@@ -236,10 +246,18 @@ Proof. intros S E. unfold insert_verdict. rewrite S, E. reflexivity. Qed.
     §2.1.1 condition never blocks an encoder that waits for
     acknowledgements. *)
 Theorem fully_acknowledged_tables_can_always_evict t f :
+  Nat.leb (entry_size f) (dq_capacity t) = true ->
   dq_inserted t = dq_acked t -> eviction_ok t f = true.
 Proof.
-  intros E. unfold eviction_ok. rewrite E, Nat.sub_diag. reflexivity.
+  intros S E. unfold eviction_ok. rewrite E, Nat.sub_diag.
+  apply Nat.ltb_lt. exact (kept_new_fits t f S).
 Qed.
+
+(** The case the off-by-one let through: one unacknowledged entry, and
+    the new entry fills the table by itself. *)
+Example evicting_the_last_unacked_entry :
+  eviction_ok (mkDQTable 100 40 [([x61], [x62])] 1 0) ([x61; x62; x63; x64], [x65]) = false.
+Proof. vm_compute. reflexivity. Qed.
 
 Definition do_insert (t : dqtable) (f : bytes * bytes) : dqtable :=
   mkDQTable (dq_max_capacity t) (dq_capacity t)
@@ -259,8 +277,12 @@ Theorem insertion_does_not_inspect_the_table_for_duplicates t f g :
   Nat.leb (entry_size f) (dq_capacity t) = true ->
   insert_verdict t f = None /\ insert_verdict t g = None.
 Proof.
-  intros E D S. unfold insert_verdict, eviction_ok. rewrite D.
-  rewrite S. rewrite <- E. rewrite S. split; reflexivity.
+  intros E D S.
+  assert (S' : Nat.leb (entry_size g) (dq_capacity t) = true) by (rewrite <- E; exact S).
+  unfold insert_verdict, eviction_ok. rewrite D, S, S'.
+  rewrite (proj2 (Nat.ltb_lt 0 (kept t f)) (kept_new_fits t f S)).
+  rewrite (proj2 (Nat.ltb_lt 0 (kept t g)) (kept_new_fits t g S')).
+  split; reflexivity.
 Qed.
 
 (** ** Required Insert Count and Base (RFC 9204 §4.5.1.1, §4.5.1.2) *)
@@ -474,24 +496,107 @@ Proof.
   reflexivity.
 Qed.
 
-(** ** References to evicted entries (RFC 9204 §2.2.3) *)
-Definition dynamic_ref_ok (base abs : nat) : bool := Nat.ltb abs base.
+(** ** References to dynamic entries (RFC 9204 §2.2.3, §3.2.5, §3.2.6)
+
+    "If the decoder encounters a reference in a field line
+    representation to a dynamic table entry that has already been
+    evicted or that has an absolute index greater than or equal to the
+    declared Required Insert Count (Section 4.5.1), it MUST treat this
+    as a connection error of type QPACK_DECOMPRESSION_FAILED.  If the
+    decoder encounters a reference in an encoder instruction to a
+    dynamic table entry that has already been evicted, it MUST treat
+    this as a connection error of type QPACK_ENCODER_STREAM_ERROR."
+
+    So a reference is valid when its absolute index [abs] is in the
+    window [lo, hi): [lo] is the number of entries already evicted
+    ([dq_dropped]), [hi] is the declared Required Insert Count for a
+    field line and the Insert Count for an encoder instruction.  Base
+    is not a bound: a post-base reference (§3.2.6, abs = Base + i) is
+    above Base and legal as long as it is below the Required Insert
+    Count.  (An earlier version checked [abs < base] only, which
+    rejected every post-base reference and never checked eviction.) *)
+Definition dq_dropped (t : dqtable) : nat := dq_inserted t - length (dq_entries t).
+
+Definition dynamic_ref_ok (lo hi abs : nat) : bool := Nat.leb lo abs && Nat.ltb abs hi.
 
 Definition dynamic_ref_verdict (on_encoder_stream : bool)
-                               (base abs : nat) : option qerr :=
-  if dynamic_ref_ok base abs then None
+                               (lo hi abs : nat) : option qerr :=
+  if dynamic_ref_ok lo hi abs then None
   else if on_encoder_stream then Some QPACK_ENCODER_STREAM_ERROR
   else Some QPACK_DECOMPRESSION_FAILED.
 
-Theorem evicted_reference_in_a_field_line base abs :
-  dynamic_ref_ok base abs = false ->
-  dynamic_ref_verdict false base abs = Some QPACK_DECOMPRESSION_FAILED.
-Proof. intros H. unfold dynamic_ref_verdict. rewrite H. reflexivity. Qed.
+(** A field line's absolute index from its encoded form: pre-base
+    (§3.2.5, abs = Base - 1 - i, which needs i < Base) or post-base
+    (§3.2.6, abs = Base + i). *)
+Definition field_ref_abs (post : bool) (base i : nat) : option nat :=
+  if post then Some (base + i)
+  else if Nat.ltb i base then Some (base - 1 - i) else None.
 
-Theorem evicted_reference_on_the_encoder_stream base abs :
-  dynamic_ref_ok base abs = false ->
-  dynamic_ref_verdict true base abs = Some QPACK_ENCODER_STREAM_ERROR.
-Proof. intros H. unfold dynamic_ref_verdict. rewrite H. reflexivity. Qed.
+Definition field_ref_verdict (t : dqtable) (ric base : nat) (post : bool) (i : nat)
+  : option qerr :=
+  match field_ref_abs post base i with
+  | Some abs => dynamic_ref_verdict false (dq_dropped t) ric abs
+  | None => Some QPACK_DECOMPRESSION_FAILED
+  end.
+
+(** An encoder instruction's relative index counts back from the Insert
+    Count (§3.2.5 on the encoder stream). *)
+Definition encoder_ref_verdict (t : dqtable) (i : nat) : option qerr :=
+  if Nat.ltb i (dq_inserted t)
+  then dynamic_ref_verdict true (dq_dropped t) (dq_inserted t) (dq_inserted t - 1 - i)
+  else Some QPACK_ENCODER_STREAM_ERROR.
+
+Theorem evicted_reference_in_a_field_line t ric abs :
+  abs < dq_dropped t ->
+  dynamic_ref_verdict false (dq_dropped t) ric abs = Some QPACK_DECOMPRESSION_FAILED.
+Proof.
+  intros H. unfold dynamic_ref_verdict, dynamic_ref_ok.
+  assert (Nat.leb (dq_dropped t) abs = false) as -> by (apply Nat.leb_gt; exact H).
+  reflexivity.
+Qed.
+
+Theorem reference_at_or_above_ric_is_an_error lo ric abs :
+  ric <= abs -> dynamic_ref_verdict false lo ric abs = Some QPACK_DECOMPRESSION_FAILED.
+Proof.
+  intros H. unfold dynamic_ref_verdict, dynamic_ref_ok.
+  assert (Nat.ltb abs ric = false) as -> by (apply Nat.ltb_ge; exact H).
+  rewrite andb_false_r. reflexivity.
+Qed.
+
+Theorem evicted_reference_on_the_encoder_stream t i :
+  i < dq_inserted t -> dq_inserted t - 1 - i < dq_dropped t ->
+  encoder_ref_verdict t i = Some QPACK_ENCODER_STREAM_ERROR.
+Proof.
+  intros I H. unfold encoder_ref_verdict, dynamic_ref_verdict, dynamic_ref_ok.
+  apply Nat.ltb_lt in I. rewrite I.
+  assert (Nat.leb (dq_dropped t) (dq_inserted t - 1 - i) = false) as -> by (apply Nat.leb_gt; exact H).
+  reflexivity.
+Qed.
+
+(** Post-base references are legal below the Required Insert Count. *)
+Theorem post_base_reference_ok t ric base i :
+  dq_dropped t <= base + i -> base + i < ric ->
+  field_ref_verdict t ric base true i = None.
+Proof.
+  intros L H. unfold field_ref_verdict, field_ref_abs, dynamic_ref_verdict, dynamic_ref_ok.
+  apply Nat.leb_le in L. apply Nat.ltb_lt in H. rewrite L, H. reflexivity.
+Qed.
+
+(** RFC 9204 Appendix B.3's shape: Required Insert Count 2, Base 0, two
+    post-base references (abs 0 and 1) into a table that has evicted
+    nothing -- valid; the same with abs 2 is not. *)
+Example post_base_like_b3 :
+  field_ref_verdict (mkDQTable 220 220 [([x61],[x62]); ([x63],[x64])] 2 0) 2 0 true 0 = None
+  /\ field_ref_verdict (mkDQTable 220 220 [([x61],[x62]); ([x63],[x64])] 2 0) 2 0 true 1 = None
+  /\ field_ref_verdict (mkDQTable 220 220 [([x61],[x62]); ([x63],[x64])] 2 0) 2 0 true 2
+     = Some QPACK_DECOMPRESSION_FAILED.
+Proof. repeat split; vm_compute; reflexivity. Qed.
+
+(** An evicted entry: 3 inserted, 2 left, so abs 0 is gone. *)
+Example evicted_entry_rejected :
+  field_ref_verdict (mkDQTable 220 220 [([x61],[x62]); ([x63],[x64])] 3 0) 3 3 false 2
+  = Some QPACK_DECOMPRESSION_FAILED.
+Proof. vm_compute. reflexivity. Qed.
 
 (** ** The encoder and decoder streams (RFC 9204 §4.2)
 

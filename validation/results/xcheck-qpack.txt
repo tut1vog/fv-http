@@ -1,17 +1,13 @@
 B.1                        ok   Literal Field Line with Name Reference
     model: SEC:0:ric=0,base=0::path=/index.html
-B.2                        BAD  Dynamic Table: capacity, two inserts, post-base references
-    model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
-    expect (suffix): SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path
-B.3                        BAD  Speculative Insert
-    model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
-    expect (suffix): INS:custom-key=custom-value
-B.4                        BAD  Duplicate Instruction, Stream Cancellation
-    model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
-    expect (suffix): SEC:8:ric=4,base=4::authority=www.example.com,:path=/,custom-key=custom-value
-B.5                        BAD  Dynamic Table Insert, Eviction
-    model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
-    expect (suffix): INS:custom-key=custom-value2
+B.2                        ok   Dynamic Table: capacity, two inserts, post-base references
+    model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path
+B.3                        ok   Speculative Insert
+    model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path INS:custom-key=custom-value
+B.4                        ok   Duplicate Instruction, Stream Cancellation
+    model: rity=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path INS:custom-key=custom-value DUP:0 SEC:8:ric=4,base=4::authority=www.example.com,:path=/,custom-key=custom-value
+B.5                        ok   Dynamic Table Insert, Eviction
+    model: h=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path INS:custom-key=custom-value DUP:0 SEC:8:ric=4,base=4::authority=www.example.com,:path=/,custom-key=custom-value INS:custom-key=custom-value2
 B.2-cap                    ok   §3.2.3: capacity above SETTINGS_QPACK_MAX_TABLE_CAPACITY
     model: ERR:QPACK_ENCODER_STREAM_ERROR
 B.2-big                    ok   §3.2.2: an entry larger than the capacity (capacity set to 40)
@@ -24,20 +20,18 @@ B.2-ric-small              ok   §2.2.1: Required Insert Count 1 for a section t
     model: CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
 B.2-ric-large-impatient    ok   §2.2.1 MAY: Required Insert Count 2 for a section that needs only entry 0
     model: CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
-B.2-ric-large-blocking     BAD  §2.2.1: the same section under a decoder that does not take the MAY
-    model: CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
-    expect (suffix): SEC:4:ric=2,base=0::authority=www.example.com
+B.2-ric-large-blocking     ok   §2.2.1: the same section under a decoder that does not take the MAY
+    model: CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com
 B.2-neg-base               ok   §4.5.1.2: Sign 1 with Delta Base equal to Required Insert Count
     model: CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
 B.2-bad-ric                ok   §4.5.1.1: an encoded insert count above 2*MaxEntries
     model: CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
 B.2-blocked                ok   §2.1.2: a section that would block, with SETTINGS_QPACK_BLOCKED_STREAMS 0
     model: ERR:QPACK_DECOMPRESSION_FAILED
-B.5-evict-unacked          ok   §2.1.1 (encoder MUST NOT): B.5's insert when entry 0 is not yet acknowledged
-    model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path INS:custom-key=custom-value DUP:0 INS:custom-key=custom-value2
-evict-only-entry           BAD  Qpack.eviction_ok's own rule: capacity 60, two inserts of 57 octets, nothing acknowledged
-    model: CAP:60 INS::authority=www.example.com INS::authority=www.example.com
-    expect (suffix): ERR:QPACK_ENCODER_STREAM_ERROR
+B.5-evict-unacked          ok   §2.1.1: B.5's insert when the decoder has acknowledged nothing (entry 0 not evictable)
+    model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path INS:custom-key=custom-value DUP:0 ERR:QPACK_ENCODER_STREAM_ERROR
+evict-only-entry           ok   Qpack.eviction_ok's own rule: capacity 60, two inserts of 57 octets, nothing acknowledged
+    model: CAP:60 INS::authority=www.example.com ERR:QPACK_ENCODER_STREAM_ERROR
 B.2/ric                    ok   Dynamic Table: capacity, two inserts, post-base references [RIC reading]
     model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path
 B.3/ric                    ok   Speculative Insert [RIC reading]
@@ -50,7 +44,6 @@ B.2-beyond-ric/ric         ok   §2.2.3: a reference at or above the Required In
     model: CAP:220 INS::authority=www.example.com INS::path=/sample/path ERR:QPACK_DECOMPRESSION_FAILED
 B.2-ric-large-blocking/ric ok   §2.2.1: the same section under a decoder that does not take the MAY [RIC reading]
     model: CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com
-B.5-evicted-ref/ric        BAD  §2.2.3: after B.5, a section that references the evicted entry 0 [RIC reading]
-    model: th SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path INS:custom-key=custom-value DUP:0 SEC:8:ric=4,base=4::authority=www.example.com,:path=/,custom-key=custom-value INS:custom-key=custom-value2 ERR:NOENTRY
-    expect (suffix): ERR:QPACK_DECOMPRESSION_FAILED
-24 cases, 17 as expected
+B.5-evicted-ref/ric        ok   §2.2.3: after B.5, a section that references the evicted entry 0 [RIC reading]
+    model: =0::authority=www.example.com,:path=/sample/path INS:custom-key=custom-value DUP:0 SEC:8:ric=4,base=4::authority=www.example.com,:path=/,custom-key=custom-value INS:custom-key=custom-value2 ERR:QPACK_DECOMPRESSION_FAILED
+24 cases, 24 as expected

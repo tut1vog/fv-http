@@ -195,7 +195,7 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 | --- | --- | --- | --- |
 | h2spec（`http2`、`hpack`、`generic`）及 2 条补充 | 149 | 130 | 19 条，归为下表 X1–X8，另有 1 条是 RFC 7540 的旧条款 |
 | gRPC 官方文档和互通测试 | 70 | 58 | 12 条，归为 G2、G3、G6（G1、G4、G5 已修） |
-| RFC 9204 附录 B 及变体 | 24 | 17 | 7 条，归为 Q1、Q2、Q4（Q3 已修） |
+| RFC 9204 附录 B 及变体 | 24 | 24 | 无。首轮 7 条归为 Q1、Q2、Q4，已在 QPACK 修订里修好（Q3 在 PR 144 已修） |
 | RFC 9114 §4.2–§4.3 | 20 | 19 | 1 条，即 X5 |
 
 - **帧层、错误码、SETTINGS、PING、GOAWAY、流状态的大部分规则与 h2spec 一致**：未知帧类型和标志、帧长上限、各类帧的长度与 stream 0 检查、idle 流上的非法帧、流号奇偶与递增、并发上限、字段块中插入其他帧、伪头部字段的各条 MUST、connection-specific 字段、content-length 与 DATA 不符，全部按 h2spec 的期望给出了同样的错误和作用范围。
@@ -239,10 +239,12 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 
 | # | 严重度 | 类别 | 内容 | 依据 | 用例 |
 | --- | --- | --- | --- | --- | --- |
-| Q1 | 高 | 过窄 | `Qpack.dynamic_ref_ok base abs` 是 `abs < base`。按参数名传 Base 时，所有 post-base 引用都被拒，RFC 自己的 B.2 示例就过不了（B.3–B.5 因此跑不到） | RFC 9204 §4.5.3、§4.5.5（post-base 引用 abs ≥ Base），§2.2.3（只有 abs ≥ Required Insert Count 或已驱逐才是错误） | `B.2`–`B.5` |
-| Q2 | 高 | 缺失 | 如果把这个参数读成 Required Insert Count，B.2–B.5 全部通过，但「引用已被驱逐的条目」就没有任何检查：B.5 之后再引用绝对索引 0，模型放行，只有驱动查表时发现条目不在。两种读法下都有一条 MUST 不成立，需要两个条件一起判 | RFC 9204 §2.2.3：「a dynamic table entry that has already been evicted or that has an absolute index greater than or equal to the declared Required Insert Count ... MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED」 | `B.5-evicted-ref/ric` |
+| Q1 | 高（已修） | 过窄 | `Qpack.dynamic_ref_ok base abs` 是 `abs < base`。按参数名传 Base 时，所有 post-base 引用都被拒，RFC 自己的 B.2 示例就过不了（B.3–B.5 因此跑不到） | RFC 9204 §4.5.3、§4.5.5（post-base 引用 abs ≥ Base），§2.2.3（只有 abs ≥ Required Insert Count 或已驱逐才是错误） | `B.2`–`B.5` |
+| Q2 | 高（已修） | 缺失 | 如果把这个参数读成 Required Insert Count，B.2–B.5 全部通过，但「引用已被驱逐的条目」就没有任何检查：B.5 之后再引用绝对索引 0，模型放行，只有驱动查表时发现条目不在。两种读法下都有一条 MUST 不成立，需要两个条件一起判 | RFC 9204 §2.2.3：「a dynamic table entry that has already been evicted or that has an absolute index greater than or equal to the declared Required Insert Count ... MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED」 | `B.5-evicted-ref/ric` |
 | Q3 | 低（PR 144 已修） | 过窄 | Required Insert Count 比所需大、且解码方不取 §2.2.1 的 MAY 时，`ric_verdict` 返回 `RicBlock`。此时引用的条目都已到达，没有可等待的东西，不报错就应正常解码 | RFC 9204 §2.2.1 | `B.2-ric-large-blocking/ric` |
-| Q4 | 低 | 定义错误 | `eviction_ok` 差一：`kept` 把新条目也算进去，允许驱逐一个未确认的条目。解码方这条检查本身比 RFC 严（§2.1.1 是编码方的 MUST NOT），但按模型自己的规则也算错了 | RFC 9204 §2.1.1 | `evict-only-entry` |
+| Q4 | 低（已修） | 定义错误 | `eviction_ok` 差一：`kept` 把新条目也算进去，允许驱逐一个未确认的条目。解码方这条检查本身比 RFC 严（§2.1.1 是编码方的 MUST NOT），但按模型自己的规则也算错了 | RFC 9204 §2.1.1 | `evict-only-entry` |
+
+修订后：`Qpack.field_ref_verdict` 同时拿 Required Insert Count 和 Base，引用必须落在 [已驱逐条数, Required Insert Count) 之内，post-base 引用按 Base + i 算；`eviction_ok` 改成严格小于。驱动随之改为调用 `field_ref_verdict` 和 `encoder_ref_verdict`，并在解出一个 Required Insert Count 非零的字段节后把已确认数推进到它（§4.4.1 的 Section Acknowledgment）。`B.5-evict-unacked` 只重放编码方指令流，解码方一次确认都没发，按模型在解码方核对 §2.1.1 的规则应当拒绝，期望值改成 QPACK_ENCODER_STREAM_ERROR，和 `evict-only-entry` 一致；修订前它「通过」是 Q4 的差一造成的。
 
 其余与 RFC 一致：B.1，容量超过 SETTINGS_QPACK_MAX_TABLE_CAPACITY，条目大于容量，静态索引 99，Required Insert Count 比所需小，§2.2.1 的 MAY（impatient 档报错），负的 Base，编码后的 insert count 超过 2×MaxEntries，阻塞流超过承诺。
 

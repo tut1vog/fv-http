@@ -313,7 +313,7 @@ qp_rows = {
     10: F,       # 偏大是观察点（能处理时：报错 / 正常解码；阻塞另看 Insert Count） -- Qpack.larger_insert_count_is_a_decision_point, ric_block_profile_free
     11: F,       # the Section Acknowledgment -- H3Send.acknowledging_an_outstanding_section_is_accepted
     12: F,       # at zero capacity an ack would be an error -- H3Send.at_zero_capacity_an_ack_would_be_an_error
-    13: F,       # 字段行里引用已驱逐项 -- Qpack.evicted_reference_in_a_field_line
+    13: F,       # 字段行里引用已驱逐项或 abs >= RIC（post-base 合法） -- Qpack.evicted_reference_in_a_field_line, reference_at_or_above_ric_is_an_error, post_base_reference_ok
     14: F,       # 编码器流上引用已驱逐项 -- Qpack.evicted_reference_on_the_encoder_stream
     15: F,       # 字段行里的非法静态索引 -- Qpack.bad_static_index_in_a_field_line
     16: F,       # 编码器流上的非法静态索引 -- Qpack.bad_static_index_on_the_encoder_stream

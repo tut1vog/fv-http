@@ -70,8 +70,14 @@ C = [
      script(B2_ENC, "SEC 4 0d8110"), "ERR:QPACK_DECOMPRESSION_FAILED"),
     ("B.2-blocked", "§2.1.2: a section that would block, with SETTINGS_QPACK_BLOCKED_STREAMS 0", "blocking",
      script("SEC 4 03811011"), "ERR:QPACK_DECOMPRESSION_FAILED"),
-    ("B.5-evict-unacked", "§2.1.1 (encoder MUST NOT): B.5's insert when entry 0 is not yet acknowledged",
-     "blocking", script(B1, B2_ENC, B3_ENC, B4_ENC, B5_ENC), "INS:custom-key=custom-value2",),
+    # Only the encoder stream is replayed, so the decoder has sent no
+    # acknowledgment and entry 0 is not evictable.  §2.1.1 is the encoder's
+    # MUST NOT; the model also checks it on the decoder side, against what
+    # the decoder itself has acknowledged, which rejects only an encoder
+    # that broke it (the same rule as evict-only-entry below).  Before the
+    # Q4 fix the off-by-one in eviction_ok let this insert through.
+    ("B.5-evict-unacked", "§2.1.1: B.5's insert when the decoder has acknowledged nothing (entry 0 not evictable)",
+     "blocking", script(B1, B2_ENC, B3_ENC, B4_ENC, B5_ENC), "ERR:QPACK_ENCODER_STREAM_ERROR",),
     ("B.5-evicted-ref", "§2.2.3: after B.5, a section that references the evicted entry 0", "blocking",
      script(*(APPB + ["ACKED 5", "SEC 12 060084"])), "ERR:QPACK_DECOMPRESSION_FAILED"),
     # Qpack.insert_verdict checks §2.1.1 on the decoder side (stricter than

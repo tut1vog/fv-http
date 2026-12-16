@@ -884,7 +884,7 @@ Theorem an_acknowledging_encoder_can_always_insert t f :
   insert_verdict t f = None.
 Proof.
   intros A S. apply insertion_with_room_is_ok;
-    [exact S|apply fully_acknowledged_tables_can_always_evict; exact A].
+    [exact S|apply fully_acknowledged_tables_can_always_evict; [exact S|exact A]].
 Qed.
 
 (** §3.2.3 and §4.3.1: "The encoder MUST NOT set a dynamic table capacity
