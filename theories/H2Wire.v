@@ -43,6 +43,7 @@ Definition FT_CONTINUATION := 9.
 Definition FL_END_STREAM := 1.
 Definition FL_END_HEADERS := 4.
 Definition FL_PADDED := 8.
+Definition FL_PRIORITY := 32.
 
 (** Flags are a bitmask; [has_flag] tests one bit without needing a
     bitwise library: the flag values used here are powers of two. *)
@@ -255,6 +256,37 @@ Proof.
   - specialize (IH (acc ++ f_payload f) raw rest H). simpl. lia.
 Qed.
 
+(** §6.2: a HEADERS frame with the PRIORITY flag carries "Exclusive",
+    "Stream Dependency" (4 octets together) and "Weight" (1 octet)
+    before the field block fragment, inside the padding.  They are not
+    part of the field block, so they are removed after the padding and
+    before HPACK sees the fragment.  A frame too short to hold them is a
+    frame size error, a connection error for a frame that carries a
+    field block (§4.2). *)
+Definition strip_prio (prio : bool) (pl : bytes) : option bytes :=
+  if prio then
+    match take 5 pl with
+    | Some (_, rest) => Some rest
+    | None => None
+    end
+  else Some pl.
+
+Definition strip_headers (verify : bool) (flags : nat) (pl : bytes) : option bytes :=
+  match strip_pad verify (has_flag flags FL_PADDED) pl with
+  | None => None
+  | Some r => strip_prio (has_flag flags FL_PRIORITY) r
+  end.
+
+Lemma strip_headers_irrelevant v1 v2 flags pl r1 r2 :
+  strip_headers v1 flags pl = Some r1 -> strip_headers v2 flags pl = Some r2 -> r1 = r2.
+Proof.
+  unfold strip_headers.
+  destruct (strip_pad v1 _ pl) as [a1|] eqn:P1; [|discriminate].
+  destruct (strip_pad v2 _ pl) as [a2|] eqn:P2; [|discriminate].
+  assert (a1 = a2) as <- by (eapply strip_pad_irrelevant; eassumption).
+  congruence.
+Qed.
+
 (** [fuel] bounds the number of units; [length fs] is always enough,
     since every unit consumes at least one frame. *)
 Fixpoint glue_fuel (verify : bool) (fuel : nat) (fs : list frame)
@@ -266,8 +298,7 @@ Fixpoint glue_fuel (verify : bool) (fuel : nat) (fs : list frame)
   | [] => GOk []
   | f :: fs' =>
       if Nat.eqb (f_type f) FT_HEADERS then
-        let padded := has_flag (f_flags f) FL_PADDED in
-        match strip_pad verify padded (f_payload f) with
+        match strip_headers verify (f_flags f) (f_payload f) with
         | None => GConnErr
         | Some raw0 =>
             let es := has_flag (f_flags f) FL_END_STREAM in
@@ -324,11 +355,11 @@ Proof.
   destruct fs as [|f fs].
   - injection H1 as <-. injection H2 as <-. reflexivity.
   - destruct (Nat.eqb (f_type f) FT_HEADERS).
-    + destruct (strip_pad v1 (has_flag (f_flags f) FL_PADDED) (f_payload f))
+    + destruct (strip_headers v1 (f_flags f) (f_payload f))
         as [raw1|] eqn:P1; [|discriminate].
-      destruct (strip_pad v2 (has_flag (f_flags f) FL_PADDED) (f_payload f))
+      destruct (strip_headers v2 (f_flags f) (f_payload f))
         as [raw2|] eqn:P2; [|discriminate].
-      assert (raw1 = raw2) as <- by (eapply strip_pad_irrelevant; eassumption).
+      assert (raw1 = raw2) as <- by (eapply strip_headers_irrelevant; eassumption).
       destruct (has_flag (f_flags f) FL_END_HEADERS).
       * destruct (glue_fuel v1 fuel fs) as [g1| |] eqn:E1; try discriminate.
         destruct (glue_fuel v2 fuel fs) as [g2| |] eqn:E2; try discriminate.
@@ -493,4 +524,29 @@ Example demo_padded_lenient :
 Proof. vm_compute. reflexivity. Qed.
 
 Example demo_padded_strict : front no_limit true 1 demo_padded = AConnErr.
+Proof. vm_compute. reflexivity. Qed.
+
+(** §6.2: HEADERS with END_STREAM|END_HEADERS|PRIORITY (0x25), payload
+    = 5 priority octets then the one-byte field block.  The field block
+    is the last byte alone; the priority octets never reach HPACK.  The
+    same frame with fewer than 5 octets is a connection error. *)
+Definition demo_prio : bytes :=
+  [x00; x00; x06; x01; x25; x00; x00; x00; x01;
+   x80; x00; x00; x03; x0f; x41].
+
+Example demo_prio_stripped :
+  front no_limit false 1 demo_prio = AOk (mkH2Msg [x41] [] None).
+Proof. vm_compute. reflexivity. Qed.
+
+Example demo_prio_short :
+  front no_limit false 1 [x00; x00; x02; x01; x25; x00; x00; x00; x01; x80; x41] = AConnErr.
+Proof. vm_compute. reflexivity. Qed.
+
+(** Padding and priority together: Pad Length, the priority octets, the
+    fragment, then the padding (§6.2 figure). *)
+Example demo_prio_padded :
+  front no_limit true 1
+    [x00; x00; x09; x01; x2d; x00; x00; x00; x01;
+     x02; x80; x00; x00; x03; x0f; x41; x00; x00]
+  = AOk (mkH2Msg [x41] [] None).
 Proof. vm_compute. reflexivity. Qed.

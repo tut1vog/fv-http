@@ -197,6 +197,16 @@
 | F07 | RFC 9112 §3、RFC 9110 §2.3、§4.1、§5.4、§15.5.14 | 分类写「profile 上限字段」，实际是过度近似 | 只改分类与说明（上面第 8 条） | `Ambiguity.allowed_reject_not_complete` |
 | F09 | README 主定理 | `spec_sound`、`allowed_accept_iff`、`spec_resp_sound`、`nginx_fields_agree` 漏写前提 | 补上；`scripts/check-readme-theorems.py` 在 CI 里逐条对照源码 | |
 
+### 独立用例对照（`validation/xcheck`）之后的修订
+
+`docs/validation.md`「第四轮」用独立用例（h2spec 用例、RFC 9204 附录 B、gRPC 互操作用例）对照模型，报出的偏差逐条核实后分批修订。
+
+| 编号 | 条款 | 原来的问题 | 修订 | 相关定理 |
+| --- | --- | --- | --- | --- |
+| X1 | RFC 9113 §6.2 | HEADERS 带 PRIORITY 标志时，5 个优先级字节被当成字段块的一部分交给 HPACK | `H2Wire.strip_headers`：先去 padding，再去优先级字节；不足 5 字节是连接错误 | `strip_headers_irrelevant`、`demo_prio_stripped`、`demo_prio_padded` |
+| X2 | RFC 9113 §5.1 | CONTINUATION 被当成单独的帧走状态机，HEADERS 带 END_STREAM 后的 CONTINUATION 被判 STREAM_CLOSED | CONTINUATION 不引起状态转移（idle 流上仍是连接错误） | `H2State.continuation_no_transition`、`ex_headers_es_then_continuation` |
+| — | RFC 9113 §5.1.1、§6.x | `conn_recv` 把 stream 0 当成 idle 流：连接级 WINDOW_UPDATE、SETTINGS、PING 得到 PROTOCOL_ERROR | stream 0 上的连接级帧不进流状态机；只属于流的帧在 stream 0 上是 PROTOCOL_ERROR（与 `H2Frame.frame_check` 一致） | `H2State.stream0_connection_frames`、`ex_stream0` |
+
 ## 总体判断
 
 - **在仓库定下的范围内，翻译基本做完了。** RFC 9112、9110、9111、7541、9204 范围内 100%；RFC 9113 范围内 100%，RFC 9114 剩 3 条永久近似，都是模型陈述不了的条款，没有待做项。
