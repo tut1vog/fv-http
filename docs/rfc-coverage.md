@@ -208,6 +208,8 @@
 | — | RFC 9113 §5.1.1、§6.x | `conn_recv` 把 stream 0 当成 idle 流：连接级 WINDOW_UPDATE、SETTINGS、PING 得到 PROTOCOL_ERROR | stream 0 上的连接级帧不进流状态机；只属于流的帧在 stream 0 上是 PROTOCOL_ERROR（与 `H2Frame.frame_check` 一致） | `H2State.stream0_connection_frames`、`ex_stream0` |
 | Q1/Q2 | RFC 9204 §2.2.3、§3.2.5、§3.2.6 | `dynamic_ref_ok` 以 Base 为上界，拒绝合法的 post-base 引用，也不查已逐出的条目 | 引用合法当且仅当 已逐出数 ≤ abs < 上界（字段行为 RIC，编码器指令为 Insert Count）；`field_ref_verdict` 从编码形式算 abs | `post_base_reference_ok`、`reference_at_or_above_ric_is_an_error`、`evicted_reference_in_a_field_line`、`post_base_like_b3` |
 | Q4 | RFC 9204 §2.1.1、§3.2.2 | `eviction_ok` 把新条目也算进保留数，差一，允许逐出最后一个未确认条目 | 改为 未确认数 < 保留数 | `evicting_the_last_unacked_entry`、`kept_new_fits` |
+| X3 | RFC 9113 §6.9.2 | 新流的窗口取 profile 的 `fp_init`，SETTINGS_INITIAL_WINDOW_SIZE 只平移表里已有的流 | 每组窗口记着当前初始窗口 `w_init`，`set_initial` 平移已有的流并替换它，新流从新值开始；`flow_frame` 把对端 SETTINGS 的初始窗口作用于发送方向 | `H2Flow.set_initial_moves_every_stream`、`new_stream_uses_current_initial`、`ex_new_stream_takes_setting` |
+| X4 | RFC 9113 §5.2.1、§6.9、§6.9.1 | 接收与发送共用一组窗口，对端的 WINDOW_UPDATE 加到它自己 DATA 扣减的数上 | 分成 `fl_recv`（DATA 扣减）和 `fl_send`（WINDOW_UPDATE、对端 SETTINGS 调整），互不影响 | `H2Flow.data_moves_only_receive`、`window_update_moves_only_send`、`ex_connection`、`ex_credit_goes_to_send_side` |
 
 ## 总体判断
 

@@ -193,23 +193,23 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 
 | 来源 | 用例 | 符合预期 | 不符合 |
 | --- | --- | --- | --- |
-| h2spec（`http2`、`hpack`、`generic`）及 2 条补充 | 149 | 130 | 19 条，归为下表 X1–X8，另有 1 条是 RFC 7540 的旧条款 |
+| h2spec（`http2`、`hpack`、`generic`）及 2 条补充 | 149 | 140 | 9 条：X5–X8 共 6 条，`5.3.1/1`、`5.3.1/2` 是 RFC 7540 的旧条款，`6.9.2/2` 是驱动的限制（见表后）。首轮 19 条，X1–X4 已修 |
 | gRPC 官方文档和互通测试 | 70 | 58 | 12 条，归为 G2、G3、G6（G1、G4、G5 已修） |
 | RFC 9204 附录 B 及变体 | 24 | 24 | 无。首轮 7 条归为 Q1、Q2、Q4，已在 QPACK 修订里修好（Q3 在 PR 144 已修） |
 | RFC 9114 §4.2–§4.3 | 20 | 19 | 1 条，即 X5 |
 
 - **帧层、错误码、SETTINGS、PING、GOAWAY、流状态的大部分规则与 h2spec 一致**：未知帧类型和标志、帧长上限、各类帧的长度与 stream 0 检查、idle 流上的非法帧、流号奇偶与递增、并发上限、字段块中插入其他帧、伪头部字段的各条 MUST、connection-specific 字段、content-length 与 DATA 不符，全部按 h2spec 的期望给出了同样的错误和作用范围。
 - **找到的偏差集中在三处**：HTTP/2 的帧到流状态的衔接（PRIORITY 标志、HEADERS 带 END_STREAM 后的 CONTINUATION、两个方向的流控窗口）、HPACK 的两条 MUST 被做成了决策点，以及 gRPC、QPACK 各自缺的一块（1xx、grpc-status 优先、RST_STREAM 映射；post-base 引用和已驱逐条目）。没有一条涉及 H2/H3 到 H1 的降级分帧，`docs/h2-h3-design.md` 的不走私结论不受影响，但 X1、X2 说明当前的帧层会拒绝一部分合法请求。
-- 这些偏差交给按 RFC 评审修订语义的线程处理（`Qpack.v`、`H2Resp.v`、`H3Msg.v`、`Grpc.v` 正由它修改），本轮没有改动规约。PR 144 修了 G1、G4、G5、Q3，其余仍待处理。
+- 这些偏差交给按 RFC 评审修订语义的线程处理（`Qpack.v`、`H2Resp.v`、`H3Msg.v`、`Grpc.v` 正由它修改），本轮没有改动规约。PR 144 修了 G1、G4、G5、Q3；之后分批修了 X1、X2 与 stream 0（PR 149）、Q1、Q2、Q4、X3、X4，上面的数字是修完这些之后重跑的。其余仍待处理。
 
 ## HTTP/2（h2spec）
 
 | # | 严重度 | 类别 | 内容 | 依据 | 用例 |
 | --- | --- | --- | --- | --- | --- |
-| X1 | 高 | 过窄 | 带 PRIORITY 标志（0x20）的 HEADERS：`H2Wire.glue`/`front` 只去掉 padding，不去掉 5 字节的优先级字段，它们被当成字段块交给 HPACK，合法请求得到 COMPRESSION_ERROR | RFC 9113 §6.2：这三个字段「only present if the PRIORITY flag is set」，不属于字段块片段 | `generic/3.2/3`，以及 `http2/5.3.1/1`（同一原因） |
-| X2 | 高 | 过窄 | HEADERS 带 END_STREAM 但不带 END_HEADERS 时，`H2State.recv_step` 在 HEADERS 上就把流转进 half-closed (remote)，随后的 CONTINUATION 得到 STREAM_CLOSED。`H2State` 没有把 CONTINUATION 当作 HEADERS 的一部分 | RFC 9113 §6.2：「a HEADERS frame with the END_STREAM flag set can be followed by CONTINUATION frames on the same stream. Logically, the CONTINUATION frames are part of the HEADERS frame」 | `generic/3.10/1`、`generic/3.10/2`、`http2/6.10/1`，`http2/6.10/5` 的错误码因此也不同 |
-| X3 | 中 | 缺失 | 对端的 SETTINGS_INITIAL_WINDOW_SIZE 不作用于之后打开的流：`H2Flow` 里新流的窗口取 profile 的 `fp_init`，`set_initial` 只平移已经在表里的流。服务器向一条新流能发多少字节，模型给不出对端设定的值 | RFC 9113 §6.9.2 | `http2/6.5.3/1`、`6.9.1/1`、`6.9.2/1`、`6.9.2/2` |
-| X4 | 中 | 过宽 | 接收窗口和发送窗口共用一个 `wins`（`H2Flow.flow_run`、`credit`、`recv_flow`）：收到的 WINDOW_UPDATE 加到 DATA 扣减的同一个数上。于是 (a) 已收 65535 字节 DATA 后，WINDOW_UPDATE(0, 2^31−1) 让真实的发送窗口超过 2^31−1，模型不报 FLOW_CONTROL_ERROR；(b) 对端先用 WINDOW_UPDATE 抬高「窗口」，再发超过连接接收窗口的 DATA，严格 profile 也拒绝不了 | RFC 9113 §5.2.1、§6.9.1（超过上限 MUST 报错）、§6.9（MAY 拒绝超窗的 DATA） | 补充用例 `extra/flow/1`（MUST）、`extra/flow/2`（MAY） |
+| X1 | 高（已修） | 过窄 | 带 PRIORITY 标志（0x20）的 HEADERS：`H2Wire.glue`/`front` 只去掉 padding，不去掉 5 字节的优先级字段，它们被当成字段块交给 HPACK，合法请求得到 COMPRESSION_ERROR | RFC 9113 §6.2：这三个字段「only present if the PRIORITY flag is set」，不属于字段块片段 | `generic/3.2/3`，以及 `http2/5.3.1/1`（同一原因） |
+| X2 | 高（已修） | 过窄 | HEADERS 带 END_STREAM 但不带 END_HEADERS 时，`H2State.recv_step` 在 HEADERS 上就把流转进 half-closed (remote)，随后的 CONTINUATION 得到 STREAM_CLOSED。`H2State` 没有把 CONTINUATION 当作 HEADERS 的一部分 | RFC 9113 §6.2：「a HEADERS frame with the END_STREAM flag set can be followed by CONTINUATION frames on the same stream. Logically, the CONTINUATION frames are part of the HEADERS frame」 | `generic/3.10/1`、`generic/3.10/2`、`http2/6.10/1`，`http2/6.10/5` 的错误码因此也不同 |
+| X3 | 中（已修） | 缺失 | 对端的 SETTINGS_INITIAL_WINDOW_SIZE 不作用于之后打开的流：`H2Flow` 里新流的窗口取 profile 的 `fp_init`，`set_initial` 只平移已经在表里的流。服务器向一条新流能发多少字节，模型给不出对端设定的值 | RFC 9113 §6.9.2 | `http2/6.5.3/1`、`6.9.1/1`、`6.9.2/1`、`6.9.2/2` |
+| X4 | 中（已修） | 过宽 | 接收窗口和发送窗口共用一个 `wins`（`H2Flow.flow_run`、`credit`、`recv_flow`）：收到的 WINDOW_UPDATE 加到 DATA 扣减的同一个数上。于是 (a) 已收 65535 字节 DATA 后，WINDOW_UPDATE(0, 2^31−1) 让真实的发送窗口超过 2^31−1，模型不报 FLOW_CONTROL_ERROR；(b) 对端先用 WINDOW_UPDATE 抬高「窗口」，再发超过连接接收窗口的 DATA，严格 profile 也拒绝不了 | RFC 9113 §5.2.1、§6.9.1（超过上限 MUST 报错）、§6.9（MAY 拒绝超窗的 DATA） | 补充用例 `extra/flow/1`（MUST）、`extra/flow/2`（MAY） |
 | X5 | 中 | 过宽 | `PlFieldValue` 档（lenient）接受空的 `:path` | RFC 9113 §8.3.1、RFC 9114 §4.3.1：http/https 的 `:path` MUST NOT 为空 | `http2/8.1.2.3/1`，H3 的 `empty-path` |
 | X6 | 中低 | 过宽 | 动态表大小更新可以出现在字段块的中间或末尾（`Hpack.hdecode_step` 不看位置） | RFC 7541 §4.2：「MUST occur at the beginning of the first header block following the change」；h2spec 按解码错误处理 | `hpack/4.2/1` |
 | X7 | 中低 | 过宽 | Huffman 填充是否校验做成了决策点 `hp_pad`，lenient 接受超过 7 位的填充和不是 EOS 前缀的填充 | RFC 7541 §5.2：两种情形都「MUST be treated as a decoding error」 | `hpack/5.2/1`、`hpack/5.2/2` |
@@ -217,8 +217,10 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 
 另外两点：
 
-- `http2/5.3.1/2`（PRIORITY 帧依赖自己）只在 RFC 7540 里是 PROTOCOL_ERROR，RFC 9113 已删掉这条，模型接受是对的。HEADERS 那一条（`5.3.1/1`）失败是 X1。
-- `H2State.conn_recv` 把 stream 0 上的 WINDOW_UPDATE 当成 idle 流上的帧，判 PROTOCOL_ERROR。驱动在调用前分流了（见 `validation/xcheck/README.md`），但如果有人把整条连接的帧都交给 `conn_run`，会在第一个连接级 WINDOW_UPDATE 处断开。
+- `http2/5.3.1/1`、`5.3.1/2`（HEADERS 或 PRIORITY 帧依赖自己）只在 RFC 7540 里是 PROTOCOL_ERROR，RFC 9113 已删掉这条，模型接受是对的。`5.3.1/1` 首轮还因 X1 失败，X1 修好后只剩这个原因。
+- `H2State.conn_recv` 曾把 stream 0 上的 WINDOW_UPDATE 当成 idle 流上的帧，判 PROTOCOL_ERROR，驱动当时在调用前分流。修订后 `conn_recv` 把 stream 0 当作连接本身（SETTINGS、PING、WINDOW_UPDATE、GOAWAY、未知类型），驱动不再分流。
+- 修订后（X1–X4）：`H2Wire.strip_headers` 去掉 PRIORITY 字段，CONTINUATION 不引起状态转移，`H2Flow` 分开接收和发送两组窗口，每组记着当前的初始窗口，新流从它开始。驱动随之改用 `strip_headers`，WINDOW_UPDATE 记到发送方向，DATA 记到接收方向，`WIN:` 报告发送方向的窗口。
+- `http2/6.9.2/2` 仍不符合，原因在驱动：用例的期望 1 = 3 − 3（服务器已发的响应体）− 1 + 2，而驱动的服务器只回 HEADERS+END_STREAM，不发 DATA，模型给出 3 − 1 + 2 = 4，和它看到的帧一致。
 
 ## gRPC
 

@@ -33,12 +33,12 @@ python3 validation/xcheck/h3msg_cases.py $X
 1. 前言（`H2Frame.preface`），首帧必须是 SETTINGS（与 `conn_start` 相同）；帧切分用 `H2Wire.frames`，不设长度上限，交给下一步判断；
 2. `H2Frame.cont_step`（字段块连续性），然后 `H2Frame.frame_check`（每类帧的结构，最大帧长 16384）；
 3. SETTINGS 走 `H2Settings.recv_settings`，初始窗口变化时调用 `H2Flow.set_initial`；PING 走 `H2Settings.ping_reaction`；
-4. 其他已知类型走 `H2State.conn_recv`（服务器角色，并发上限 100）。**stream 0 上的 WINDOW_UPDATE 不交给它**：`conn_recv` 会把它当成 idle 流上的帧判为 PROTOCOL_ERROR，这一点在报告里单列；
-5. WINDOW_UPDATE 走 `H2Flow.credit`，DATA 走 `H2Flow.flow_step`，两者用同一个 `wins`，与 `H2Flow.flow_run` 的写法一致；
-6. HEADERS、DATA 的 padding 用 `H2Wire.strip_pad`，与 `H2Wire.glue` 一样**不去掉 PRIORITY 标志带的 5 字节**；字段块收齐后用 `Hpack.hdecode_block` 解码（连接上共享一个动态表），`H2Resp.req_headers` 判断第二个 HEADERS 是不是 trailer；
+4. 其他已知类型走 `H2State.conn_recv`（服务器角色，并发上限 100），stream 0 上的帧也交给它（修订前 stream 0 上的 WINDOW_UPDATE 要由驱动分流）；
+5. WINDOW_UPDATE 用 `H2Flow.credit` 记到发送方向的窗口，DATA 用 `H2Flow.flow_step` 记到接收方向的窗口，SETTINGS_INITIAL_WINDOW_SIZE 用 `H2Flow.set_initial` 作用于发送方向，与 `H2Flow.flow_frame` 的写法一致；
+6. DATA 的 padding 用 `H2Wire.strip_pad`，HEADERS 用 `H2Wire.strip_headers`（padding 和 PRIORITY 标志带的 5 字节都去掉，与 `H2Wire.glue` 一致）；字段块收齐后用 `Hpack.hdecode_block` 解码（连接上共享一个动态表），`H2Resp.req_headers` 判断第二个 HEADERS 是不是 trailer；
 7. END_STREAM 到达时用 `H2Msg.accept` 判断请求是否合法，合法就记 `RESP`。带 `+close` 的用例（h2spec 用 `VerifyStreamClose` 等服务器回完响应的那几条）在 `RESP` 之后用 `H2State.send_step` 施加服务器自己的 HEADERS+END_STREAM。
 
-收到对方的 RST_STREAM 之后，该流上的消息不再交给消息层。服务器能发多少 DATA（h2spec 的几条流控用例）读的是同一个 `wins` 里该流的窗口，流不在表里时取 `fp_init`。
+收到对方的 RST_STREAM 之后，该流上的消息不再交给消息层。服务器能发多少 DATA（h2spec 的几条流控用例）读的是发送方向该流的窗口（`H2Flow.win_of`），流不在表里时取当前的初始窗口。驱动的服务器只回 HEADERS，不发 DATA，所以期望值里算进了服务器响应体的用例（`6.9.2/2`）对不上。
 
 两个 profile：`strict` 是 `H2State.p_strict`、`H2Flow.fp_tight`、`Hpack.p_std`、`H2Enc.mp_strictest`、校验 padding；`lenient` 是 `p_lenient`、`fp_default`、不校验 Huffman 填充、`VMinimal/VMinimal/PlFieldValue`、不校验 padding。h2spec 依据 MUST 的用例要求两个 profile 都符合；依据 MAY 的（以及 RFC 9113 已经删掉的 RFC 7540 条款）只要有一个符合。
 

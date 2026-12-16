@@ -85,7 +85,7 @@ type msg = {
 type st = {
   cont : cont_state;
   c : conn;
-  w : wins;                          (* H2Flow's one window record *)
+  w : flow;                          (* H2Flow's receive and send windows *)
   peer : settings;                   (* what the client told us *)
   tbl : (bytes * bytes) list;        (* HPACK dynamic table *)
   sz : Zt.t;
@@ -121,7 +121,7 @@ let run_h2 (p : prof) (x : string) : string list * st option =
      | f0 :: _ when Zt.equal f0.f_type fT_SETTINGS -> ()
      | [] -> emit "INCOMPLETE"; raise (Stop (List.rev !ev))
      | _ -> conn_err PROTOCOL_ERROR);
-    let s0 = { cont = CNone; c = conn0; w = wins0 p.fp; peer = s_default;
+    let s0 = { cont = CNone; c = conn0; w = flow0 p.fp; peer = s_default;
                tbl = []; sz = p.hp.hp_max; blk = None; msgs = [] } in
     let stream_err s sid e =
       emit (Printf.sprintf "RST:%d:%s" (zi sid) (err_name e));
@@ -177,9 +177,9 @@ let run_h2 (p : prof) (x : string) : string list * st option =
             match recv_settings s.peer f with
             | (SErr e, _) -> conn_err e
             | (SOk peer', ack) ->
-                let s = match set_initial s.peer.s_window peer'.s_window s.w with
+                let s = match set_initial peer'.s_window s.w.fl_send with
                   | (VConnErr e, _) -> conn_err e
-                  | (_, w') -> { s with w = w' } in
+                  | (_, w') -> { s with w = { s.w with fl_send = w' } } in
                 (match ack with Some _ -> emit "SETTINGSACK" | None -> ());
                 { s with peer = peer' }
           end else if t = 6 then begin                          (* PING *)
@@ -189,22 +189,22 @@ let run_h2 (p : prof) (x : string) : string list * st option =
             s
           end else begin
             (* every other known type goes through the stream states *)
-            let s = if Zt.equal sid Zt.zero && t = 8 then s else
+            let s =
               match conn_recv p.sp RServer our_max_streams s.c f with
               | CStepConn e -> conn_err e
               | CStepStream (sid', e, c') -> stream_err { s with c = c' } sid' e
               | CStepOk c' -> { s with c = c' } in
             let s = if t = 3 then set_msg s sid { (get_msg s sid) with m_reset = true } else s in
             if t = 8 then begin                                 (* WINDOW_UPDATE *)
-              match credit p.fp s.w sid (be32 f.f_payload) with
+              match credit s.w.fl_send sid (be32 f.f_payload) with
               | (VConnErr e, _) -> conn_err e
-              | (VStreamErr (sid', e), w') -> stream_err { s with w = w' } sid' e
-              | (_, w') -> { s with w = w' }
+              | (VStreamErr (sid', e), w') -> stream_err { s with w = { s.w with fl_send = w' } } sid' e
+              | (_, w') -> { s with w = { s.w with fl_send = w' } }
             end else if t = 0 then begin                        (* DATA *)
-              let s = match flow_step p.fp s.w f with
+              let s = match flow_step p.fp s.w.fl_recv f with
                 | (VConnErr e, _) -> conn_err e
-                | (VStreamErr (sid', e), w') -> stream_err { s with w = w' } sid' e
-                | (_, w') -> { s with w = w' } in
+                | (VStreamErr (sid', e), w') -> stream_err { s with w = { s.w with fl_recv = w' } } sid' e
+                | (_, w') -> { s with w = { s.w with fl_recv = w' } } in
               let m = get_msg s sid in
               if m.m_reset then s else
               match strip_pad p.verify_pad (has_flag f.f_flags 8) f.f_payload with
@@ -213,7 +213,7 @@ let run_h2 (p : prof) (x : string) : string list * st option =
                   let s = set_msg s sid { m with m_data = d :: m.m_data } in
                   if has_flag f.f_flags 1 then finish s sid else s
             end else if t = 1 then begin                        (* HEADERS *)
-              match strip_pad p.verify_pad (has_flag f.f_flags 8) f.f_payload with
+              match strip_headers p.verify_pad f.f_flags f.f_payload with
               | None -> conn_err PROTOCOL_ERROR
               | Some frag ->
                   let es = has_flag f.f_flags 1 in
@@ -238,9 +238,9 @@ let show_h2 p x =
   let p_ = p in
   let win = match s with
     | Some s ->
-        [Printf.sprintf "WIN:conn=%s" (Zt.to_string s.w.w_conn)]
+        [Printf.sprintf "WIN:conn=%s" (Zt.to_string s.w.fl_send.w_conn)]
         @ List.map (fun k -> Printf.sprintf "WIN:%d=%s" k
-                      (Zt.to_string (wget s.w.w_streams (z k) p_.fp.fp_init))) [1; 3]
+                      (Zt.to_string (win_of s.w.fl_send (z k)))) [1; 3]
         @ [Printf.sprintf "PEERINIT=%s" (Zt.to_string s.peer.s_window)]
     | None -> [] in
   String.concat " " (evs @ win)
