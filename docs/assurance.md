@@ -2,11 +2,62 @@
 
 Rocq 定理全部通过，并不等于真实程序满足这些性质。本文把每一条安全结论拆成三部分来看：
 
-1. **已证事实**：Rocq 定理，都不依赖公理（`scripts/check-assurance.sh` 对下文列出的 222 条定理逐条跑 `Print Assumptions`，全部是 `Closed under the global context`）；
+1. **已证事实**：Rocq 定理，都不依赖公理（审计范围和含义见第 0.3 节）；
 2. **模型与真实代码之间的关系**：方向是什么（精确、过近似、欠近似），证据是什么（C 层证明、对函数模型的全称精化、有限实测、只读源码）；
 3. **未验证假设**：定理的前提里，没有任何机器证明或实测支撑的那部分。
 
 真实系统得到的保证，只有在这三部分都成立时才成立。本文就是把第 2、3 部分逐条写明。框架定义见 `theories/Refine.v`，profile 集合见 `theories/ProfileSets.v`。
+
+## 0. 可信基与证据的性质
+
+### 0.1 四层
+
+第一层由 Rocq 内核保证；后三层不是。后三层里的东西要么有独立证据（第 3、4 节），要么写明是假设。
+
+| 层 | 内容 | 由什么保证 | 在哪里写明 |
+| --- | --- | --- | --- |
+| **逻辑** | Rocq 9.x 内核与其逻辑；定理实际依赖的公理 | 内核检查证明；`Print Assumptions`。主仓库定理不依赖任何公理（0.3 节）；VST/Clight 证明额外依赖 VST 用的排中律、函数外延、Dedekind 实数两条，以及 CompCert 外部调用语义的参数 | `scripts/check-assumptions.sh`、`scripts/check-assurance.sh`、`haproxy-c/README.md`、`vst/` |
+| **规范** | RFC 自然语言被正确理解；`Spec.v`、`Response.v` 等忠实表达这种理解；安全性质（`NoSmuggle`、`faithful`、`waf_no_bypass` 的结论）就是想要的性质；范围外的东西已写明 | **不由内核保证**。证据：ABNF 与机械抽取文法的语言等价、RFC 示例、按文法生成的报文、HTTP Garden 对照、外部 Lean 规约对照、需求审计（`docs/validation.md`） | `docs/validation.md`、`docs/traceability.md`、`docs/modeling-gaps.md` |
+| **实现** | 函数模型与真实代码一致：Clight 语义、clightgen、x86-64 LP64、prelude 宏替换、去 goto 改写、外部函数的规格；没有代码层证明的部分靠转写与实测 | VST/Clight 证明覆盖的部分由内核检查（相对于 CompCert 语义）；其余是第 3 节逐实现列出的人工判断 | 第 3 节；`docs/nginx-bridge.md`；`haproxy-c/README.md` |
+| **部署** | 真实部署的版本、配置、拓扑与定理前提一致（默认配置、untrusted 加固、`proxy_request_buffering on` 等） | **不由任何证明保证**，是结论的适用条件 | 各 profile 文档的「配置」节；第 4 节末尾 |
+
+用 AI 写证明不扩大逻辑层：证明仍要过内核。但 AI 写的定义、命题和模型是否正确，属于规范层和实现层，靠的是上表右边两列。
+
+### 0.2 定义保证的、证明的、假设的
+
+有几条定理在形式上是定理，内容却是定义直接给出的，不提供额外的 RFC 一致性证据：
+
+| 定理 | 为什么成立 | 它不能说明什么 |
+| --- | --- | --- |
+| `Catalogue.every_profile_rfc` | `RfcProfile p := ∃c, p = build c`，而每条记录都是某个 `build c` | 记录的每个开关都对应 RFC 的一处自由；这是设计 `Profile` 时的判断，依据是 `docs/traceability.md` 逐条对应 RFC 条款 |
+| `ProfileSets.every_rprofile_rfc` | `RfcRespProfile := True` | 同上：`RProfile` 的两个分量都对应 RFC 允许的选择，是设计判断，依据同上 |
+| `ProfileSets.real_req_rfc` | 计算各 profile 的 `ws_colon` | 只检查一个开关；各 profile 的其他开关是否忠实于实现，见第 3 节 |
+
+另外要区分 `⊢ A → B` 和 `⊢ B`。每条配对定理都是蕴含：`F` 对前端写出的每个请求成立、后端在某个类里，才推出不走私。定理本身不证明这些前提对真实程序成立；第 4 节「未验证假设」一列就是这些前提。
+
+VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格。终止、资源使用、进展都不在其中。
+
+### 0.3 审计范围
+
+`scripts/check-assurance.sh` 只检查 `scripts/assurance-manifest.txt` 里列出的定理（目前 239 条），**不是仓库里的全部定理**（仓库其余定理由 `scripts/check-assumptions.sh` 按文件检查）。为防止审计范围在不知不觉中缩小：
+
+- 清单条数写死在脚本里（`EXPECTED=239`）。删掉一行，条数就对不上，CI 失败；
+- 清单里的定理被改名或删除时，`Print Assumptions` 找不到它，CI 失败；
+- 脚本另外按名字模式扫描 `theories/*.v`，找到的集合必须恰好等于清单：新加了一条配对定理却没进清单，CI 同样失败；
+- 有意改动清单时，用 `scripts/check-assurance.sh --update` 重新生成清单，并在同一个提交里改 `EXPECTED`，改动在 review 里可见。
+
+### 0.4 前提可满足与活性（`theories/NonVacuous.v`）
+
+蕴含式的定理可能空真：前提没有任何对象满足，或者结论只被空的观察满足（空序列总是前缀）。`NonVacuous.v` 对代表性链路和每一个后端类排除这几种情形：
+
+| 要排除的情形 | 定理 |
+| --- | --- |
+| 前端类为空 | `ngx_front_w0`、`hap_front_w0`、`ap_front_w0`：nginx、HAProxy、httpd 各转发两条具体请求（GET，以及带两字节内容的 POST） |
+| 后端只在全部拒绝时才满足 | `live_ngx_hap`、`live_ngx_ngx`、`live_ngx_node`、`live_ngx_pg`、`live_ngx_tomcat`、`live_hap_ngx`、`live_hap_hap`、`live_ap_tomcat`、`live_ap_ngx`：可执行后端读出流水线上**全部**转发的请求，观察等于整个转发序列，而不只是某个前缀 |
+| 代表性链路的前提与结论同时成立 | `ngx_hap_chain_nonvacuous`：`pair_ngx_hap` 的前提对这两条请求成立，结论给出的前缀就是整个序列 |
+| 关系式后端类只含拒绝一切的后端 | `go_be_accepts`、`envoy_be_accepts`、`apache_be_accepts`：每个类里都有一个会接受非空输入的后端（按该类的关系读出偏差见证）；`tomcat_be_live`：`tomcat_be` 含 profile 自己的可执行读者，并且读出 nginx 转发的两条请求 |
+
+配对定理本身只承诺前缀（后端随时可以关闭连接），所以活性是对这些具体输入的事实，不是一般定理。还没有覆盖的：Go、Envoy、Pingora 作**前端**的写出类（`go_front`、`env_front`、`pg_front`）的具体实例，它们的前提里有对客户端输入的关系式读法，需要手工构造推导。
 
 ## 1. 框架：观察、精化、具体化、组合
 
@@ -91,7 +142,7 @@ Rocq 定理全部通过，并不等于真实程序满足这些性质。本文把
 | 缓存键可靠 | `CacheKey.ngx_default_key_sound`、`hap_key_sound` | 只读源码 | 缓存键模型与代码一致 | L1 |
 | 走私 / bypass 见证（反方向结论） | `*_smuggles`、`*_bypass`、`*_witness` | 见证在模型上可计算 | 见证在真实系统上成立需要实测；nginx、HAProxy、Node、curl 的已复现，Go、浏览器、WAF 的没有复现，**按项目决定不再做真实环境复现** | 见证在模型层成立 |
 
-所有结论共有的假设：
+所有结论共有的假设（部署层与实现层，见第 0.1 节）：
 - 版本与配置固定，就是各 profile 文档写明的那些；
 - 输入一次读完（只有 nginx 的 `ngx_rd_prefix` 和 Node 的 `node_feed` 证明了任意读切分）；
 - `be_stream` 的燃料是步数上界，不是活性；
