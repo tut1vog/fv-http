@@ -1473,6 +1473,64 @@ if [ "$n" -ne "$want" ]; then
 fi
 echo "ok: $n Envoy theorems closed under the global context"
 
+# Apache httpd: the profile theorems and the pairs, both directions.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckApache.v" <<'V'
+From FvHttp Require ApacheReq ApachePair ApacheResp.
+Print Assumptions ApacheReq.ap_fields_write.
+Print Assumptions ApacheReq.ap_chunked_write.
+Print Assumptions ApacheReq.ap_write.
+Print Assumptions ApacheReq.apache_faithful.
+Print Assumptions ApacheReq.ap_body_cl_dup.
+Print Assumptions ApacheReq.ap_body_te_semi.
+Print Assumptions ApacheReq.ap_te_cl_closes.
+Print Assumptions ApacheReq.ap_a1_witness.
+Print Assumptions ApacheReq.ap_a2_witness.
+Print Assumptions ApacheReq.ap_a3_witness.
+Print Assumptions ApacheReq.ap_a4_witness.
+Print Assumptions ApacheReq.ap_a5_witness.
+Print Assumptions ApacheReq.ap_a6_witness.
+Print Assumptions ApacheReq.apache_reqline_dev_witnessed.
+Print Assumptions ApachePair.ap_fwd_is_qser.
+Print Assumptions ApachePair.pair_ap_rfc.
+Print Assumptions ApachePair.pair_ap_ngx.
+Print Assumptions ApachePair.pair_ap_hap.
+Print Assumptions ApachePair.pair_ap_tomcat.
+Print Assumptions ApachePair.pair_ap_env.
+Print Assumptions ApachePair.pair_ap_ap.
+Print Assumptions ApachePair.pair_ngx_ap.
+Print Assumptions ApachePair.pair_hap_ap.
+Print Assumptions ApachePair.pair_pg_ap.
+Print Assumptions ApachePair.pair_env_ap.
+Print Assumptions ApachePair.pair_ngx_ws_ap.
+Print Assumptions ApachePair.pair_ap_ws_rfc.
+Print Assumptions ApachePair.pair_ap_ws_ap.
+Print Assumptions ApachePair.ap_crlf_target_smuggles.
+Print Assumptions ApachePair.ap_canon_refuses.
+Print Assumptions ApachePair.ap_canon_vis.
+Print Assumptions ApacheResp.ap_writes_rw.
+Print Assumptions ApacheResp.ap_rw_whole.
+Print Assumptions ApacheResp.rfaithful_ap.
+Print Assumptions ApacheResp.ap_rd_lenient.
+Print Assumptions ApacheResp.rpair_ap_ngx.
+Print Assumptions ApacheResp.rpair_ap_hap.
+Print Assumptions ApacheResp.rpair_ap_tomcat.
+Print Assumptions ApacheResp.rpair_ap_ap.
+Print Assumptions ApacheResp.rpair_ngx_ap.
+Print Assumptions ApacheResp.rpair_hap_ap.
+Print Assumptions ApacheResp.rpair_pg_ap.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckApache.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckApache.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free Apache theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n Apache theorems closed under the global context"
+
 tmp=$(mktemp -d)
 cat > "$tmp/CheckH2Pair.v" <<'V'
 From FvHttp Require NgxH2Pair NgxH2Witness.
@@ -1603,3 +1661,89 @@ if [ "$n" -ne "$want" ]; then
   exit 1
 fi
 echo "ok: $n HAProxy/Envoy HTTP/2-HTTP/3 theorems closed under the global context"
+
+# Two-hop header disguise, first-request validation/routing, Expect timing
+# (docs/kettle-mapping.md, classes 2, 7 and 9).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckKettleRest.v" <<'V'
+From FvHttp Require TwoHop ExpectTiming.
+Print Assumptions TwoHop.fbe_stream_prefix.
+Print Assumptions TwoHop.ffaithful_spec.
+Print Assumptions TwoHop.ngx_req_fields.
+Print Assumptions TwoHop.ffaithful_ngx.
+Print Assumptions TwoHop.two_hop_no_hv.
+Print Assumptions TwoHop.two_hop_rfc_values.
+Print Assumptions TwoHop.two_hop_ngx_values.
+Print Assumptions TwoHop.two_hop_hap_ngx.
+Print Assumptions TwoHop.two_hop_ngx_rfc.
+Print Assumptions TwoHop.hap_ngx_vh.
+Print Assumptions TwoHop.verbatim_rfc_same_fields.
+Print Assumptions TwoHop.ngx_verbatim_vh.
+Print Assumptions TwoHop.pair_hosts.
+Print Assumptions TwoHop.validation_each_safe.
+Print Assumptions TwoHop.first_request_validation_bypass.
+Print Assumptions TwoHop.routing_first_safe.
+Print Assumptions TwoHop.first_request_routing_pair.
+Print Assumptions ExpectTiming.expect_timing_safe.
+Print Assumptions ExpectTiming.expect_timing_safe_const.
+Print Assumptions ExpectTiming.w_ok.
+Print Assumptions ExpectTiming.expect_abort_reuse_desyncs.
+Print Assumptions ExpectTiming.expect_skip_smuggles.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckKettleRest.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckKettleRest.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free two-hop/Expect-timing theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n two-hop/Expect-timing theorems closed under the global context"
+
+tmp=$(mktemp -d)
+cat > "$tmp/CheckWaf.v" <<'V'
+From FvHttp Require Waf.
+Print Assumptions Waf.full_reject.
+Print Assumptions Waf.full_modsec.
+Print Assumptions Waf.full_coraza.
+Print Assumptions Waf.not_full_off.
+Print Assumptions Waf.not_full_partial.
+Print Assumptions Waf.coraza_rejects_at_limit.
+Print Assumptions Waf.waf_no_bypass.
+Print Assumptions Waf.waf_exec_allowed.
+Print Assumptions Waf.msn_no_bypass_ngx.
+Print Assumptions Waf.msn_no_bypass_hap.
+Print Assumptions Waf.msn_no_bypass_rfc.
+Print Assumptions Waf.msn_no_bypass_h2_ngx.
+Print Assumptions Waf.msn_no_bypass_h2_hap.
+Print Assumptions Waf.msn_no_bypass_h3_ngx.
+Print Assumptions Waf.msn_no_bypass_cl0.
+Print Assumptions Waf.coraza_app_body_whole.
+Print Assumptions Waf.inproc_exec.
+Print Assumptions Waf.inproc_no_bypass.
+Print Assumptions Waf.inproc_partial_bypass.
+Print Assumptions Waf.partial_bypass.
+Print Assumptions Waf.partial_rejected.
+Print Assumptions Waf.msn_set_cl_bypass.
+Print Assumptions Waf.msn_cl0_bypass.
+Print Assumptions Waf.msn_uri_var_bypass.
+Print Assumptions Waf.msn_ws_101_bypass.
+Print Assumptions Waf.waf_no_bypass_close.
+Print Assumptions Waf.msn_no_bypass_ap.
+Print Assumptions Waf.msa_no_bypass_ngx.
+Print Assumptions Waf.msa_no_bypass_hap.
+Print Assumptions Waf.msa_no_bypass_rfc.
+Print Assumptions Waf.msa_no_bypass_ap.
+Print Assumptions Waf.full_modsec2.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckWaf.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckWaf.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free WAF theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n WAF theorems closed under the global context"
