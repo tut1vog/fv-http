@@ -91,7 +91,7 @@
 From Stdlib Require Import List Bool Arith Lia NArith.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser FwdSer ReqFwd Pair ReqFwdDev BodyDev.
-From FvHttp Require NgxReq NgxTomcat NgxNgx NgxH2Pair Kettle Tunnel.
+From FvHttp Require NgxReq NgxTomcat NgxNgx NgxH2Pair Kettle Tunnel Expect EnvoyPair ApacheReq ApachePair.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope string_scope.
@@ -530,3 +530,100 @@ Proof.
   - split; [exact I|]. repeat split; vm_compute; reflexivity.
   - vm_compute. reflexivity.
 Qed.
+
+(** ** Back ends that may close
+
+    Some back ends may close the connection after a request instead of
+    reading on ([Expect.faithful_close_on]: Apache httpd, Tomcat, Envoy).
+    The same theorem, through [Expect.be_stream_prefix_close]. *)
+Theorem waf_no_bypass_close (F P : qwrite -> Prop) be c rules fuel iws :
+  (forall w, F w -> P w) -> Expect.faithful_close_on P be -> full c ->
+  Forall (waf_front F c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream be fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  intros HFP Hf Hc H.
+  assert (Hp : Forall P (map snd iws)).
+  { apply Forall_map. eapply Forall_impl; [|exact H]. intros iw (Hw & _). apply HFP, Hw. }
+  destruct (Expect.be_stream_prefix_close P be fuel (map snd iws) Hf Hp) as (k & Hk & Hs).
+  rewrite length_map in Hk. exists k. split; [exact Hk|]. split.
+  - rewrite Hs. exact (views_firstn F c rules k iws Hc H).
+  - exact (rules_firstn F c rules k iws H).
+Qed.
+
+(** ModSecurity with nginx in front of Apache httpd 2.4.72
+    ([ApacheReq.apache_be]); nginx's class is [NgxTomcat.ngx_front_vis]
+    (visible-ASCII targets). *)
+Theorem msn_no_bypass_ap be c rules fuel iws : ApacheReq.apache_be be -> full c ->
+  Forall (waf_front NgxTomcat.ngx_front_vis c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream be fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  intros Hb. apply waf_no_bypass_close with (P := NgxTomcat.qw_ok_vis);
+    [exact NgxTomcat.ngx_front_vis_ok|exact (ApacheReq.apache_faithful be Hb)].
+Qed.
+
+(** ** ModSecurity v2 in Apache httpd
+
+    mod_security2 2.9.16 reads the whole body in its fixups hook
+    ([hook_request_late] -> [read_request_body], before the handler, so
+    before mod_proxy_http) and refuses a body longer than
+    [SecRequestBodyLimit] with 413 under Reject ([apache2_io.c]:
+    [reqbody_length + buflen > reqbody_limit]): the [modsec_cfg]
+    semantics with [LReject].  Under ProcessPartial it stops after the
+    bucket that crosses the limit, so the inspected prefix depends on
+    the bucket split; only the [full] configurations are used here.
+
+    The front-end class is httpd's [ApachePair.ap_front].  [waf_front]
+    asks the inspected target to be the forwarded one: ModSecurity sees
+    [r->unparsed_uri], mod_proxy_http forwards the target it
+    canonicalized (or the one received, with [nocanon]), so these
+    theorems speak of requests whose canonical form is the received
+    target; [ApachePair.ap_crlf_target_smuggles] is what happens when the
+    two differ and mod_proxy's own check is off. *)
+Definition modsec2_cfg (lim : N) : waf_cfg := modsec_cfg lim LReject.
+
+Theorem msa_no_bypass_ngx lim c rules fuel iws : full c ->
+  Forall (waf_front ApachePair.ap_front c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream (be_ngx lim) fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  apply waf_no_bypass with (P := qw_ok_dev); [|exact (faithful_dev_ngx lim)].
+  intros w Hw. exact (EnvoyPair.vis_dev _ (ApachePair.ap_front_ok _ Hw)).
+Qed.
+
+Theorem msa_no_bypass_hap c rules fuel iws : full c ->
+  Forall (waf_front ApachePair.ap_front c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream be_hap fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  apply waf_no_bypass with (P := qw_ok_dev); [|exact faithful_dev_hap].
+  intros w Hw. exact (EnvoyPair.vis_dev _ (ApachePair.ap_front_ok _ Hw)).
+Qed.
+
+Theorem msa_no_bypass_rfc q c rules fuel iws : full c ->
+  Forall (waf_front ApachePair.ap_front c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream (be_spec q) fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  apply waf_no_bypass with (P := NgxTomcat.qw_ok_vis);
+    [exact ApachePair.ap_front_ok|exact (EnvoyPair.faithful_vis_spec q)].
+Qed.
+
+Theorem msa_no_bypass_ap be c rules fuel iws : ApacheReq.apache_be be -> full c ->
+  Forall (waf_front ApachePair.ap_front c rules) iws ->
+  exists k, k <= length iws /\
+    be_stream be fuel (qstream (map snd iws)) = map iview (firstn k (map fst iws)) /\
+    Forall (fun i => rules i = true) (firstn k (map fst iws)).
+Proof.
+  intros Hb. apply waf_no_bypass_close with (P := NgxTomcat.qw_ok_vis);
+    [exact ApachePair.ap_front_ok|exact (ApacheReq.apache_faithful be Hb)].
+Qed.
+
+Corollary full_modsec2 lim : full (modsec2_cfg lim).
+Proof. apply full_modsec. Qed.
