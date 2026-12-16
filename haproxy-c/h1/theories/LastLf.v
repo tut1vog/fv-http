@@ -48,6 +48,42 @@ Local Notation RPH := (HdBase.RPH bf bb so x pbuf bm om h_state h_next h_ec h_es
 Local Notation WFH := (HdBase.WFH x hnum sk).
 Local Notation POSTL := (POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho sk sl0).
 
+Lemma tbl_term (l : list hdrent) np :
+  tbl_c bb so sk (map EBuf l ++ [ETerm np]) =
+  HdBase.hdrs_c bb so l ++ [(Mptr, Vptr bb (Ptrofs.repr (so + (sk + np)))); (Mint64, Vlong (Int64.repr 0));
+                            (Mptr, Vptr 47%positive (Ptrofs.repr 0)); (Mint64, Vlong (Int64.repr 0))].
+Proof.
+  unfold tbl_c. rewrite flat_map_app. cbn [flat_map ent_c]. rewrite app_nil_r. f_equal.
+  induction l as [|h l IH]; [reflexivity|]. cbn [map flat_map ent_c]. rewrite IH. reflexivity.
+Qed.
+
+Lemma and2052 f : Int.eq (Int.and f (Int.repr 2052)) Int.zero = true -> iand f 4 = false.
+Proof.
+  intros H. unfold iand. apply Int.same_if_eq in H.
+  replace (Int.and f (Int.repr 4)) with (Int.and (Int.and f (Int.repr 2052)) (Int.repr 4))
+    by (rewrite Int.and_assoc; reflexivity).
+  rewrite H, Int.and_zero_l. reflexivity.
+Qed.
+
+Lemma tail_lf st k0 s tbl le m R ht :
+  call_cont k0 = kc -> iand (hflags s) 4 = false -> temps le (TLX bb so vslp bm om sk s) ->
+  minv m0 fpw (mb Freeable (bf _sl) 0 (cmv (slc bb so sl0)) ::
+               mb Writable bm om (cmv (HdBase.h1cH h_state h_next h_ec h_es (hflags s) (hcl s) (hbl s))) ::
+               mb Writable hb ho (cmv (tbl_c bb so sk tbl) ++ ht) ::
+               mb Writable b_hdng 0 (cmv (hdng_c rules (hfound s) (hfixed s))) :: R) m ->
+  reaches (State fmain lf_tail (Kseq st k0) e le m) (POSTL k0 (ltail rules s tbl)).
+Proof.
+  intros Hk0 H4 HL Hm.
+  eapply reaches_trans.
+  - eapply (tail_ok kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho rules sk sl0 Hkc Hom Hfp_h1m Hfp_hdng);
+      [cbn [call_cont]; exact Hk0 | exact H4 | exact HL | exact Hm].
+  - intros S' HS. destruct (ltail rules s tbl) as [L s' | | st' s' tb]; cbn [POSTL] in HS |- *.
+    + apply reaches_now. exact HS.
+    + apply reaches_now. exact I.
+    + destruct HS as (le' & m' & -> & HR). eapply reaches_step; [constructor|].
+      apply reaches_now. exists le', m'. split; [reflexivity|exact HR].
+Qed.
+
 
 
 (** The Host header's entry, once [host_idx != -1] is known. *)
@@ -325,6 +361,31 @@ Ltac lf_close Hk :=
       [ unfold HdBase.atl; do 2 eexists; split; [vm_compute; reflexivity | right; eexists; split; [|reflexivity]; cbn [call_cont]; exact Hk]
       | relx_tac ] ].
 
+Ltac tail_minv :=
+  rewrite tbl_term; hs_simpl2;
+  try unfold slc, ist_v; try (lazymatch goal with E : meth sl0 = Some _ |- _ => rewrite E end); cbn [methc app];
+  lazymatch goal with Hm : minv _ _ ?Rm ?mm |- minv _ _ _ ?mm =>
+  try unfold HdBase.h1cH in Hm |- *;
+  lazymatch goal with Hm : minv _ _ ?Rm ?mm |- minv _ _ (?a :: mb ?pb bm om ?X :: mb ?p hb ho (cmv ?T ++ ?ht) :: ?d :: ?R) ?mm =>
+    lazymatch Rm with context [mb pb bm om ?Y] => change X with Y end;
+    lazymatch Rm with context [mb p hb ho (cmv T ++ ?ht0)] => unify ht ht0 end
+  end;
+  lazymatch goal with Hm : minv _ _ ?Rm ?mm |- minv _ _ (?a :: ?b :: ?c :: ?d :: ?R) ?mm =>
+    let F := rm_all constr:([a; b; c; d]) Rm in unify R F;
+    eapply minv_perm; [|exact Hm]; cbn [app]; perm_solve end end.
+
+Ltac tail_close :=
+  lazymatch goal with |- reaches (State _ (Ssequence (Sset _state (Econst_int (Int.repr 27) _)) _) _ _ _ _) _ =>
+  lazymatch goal with |- reaches ?S _ => let SS := fresh "SS" in set (SS := S); lf_norm; subst SS end;
+  try hdr_merge;
+  lazymatch goal with |- reaches (State ?f ?st ?k ?e ?le ?m) ?P => change (reaches (State f st (lf_k kc) e le m) P) end;
+  lazymatch goal with Hk : call_cont (lf_k kc) = kc |- _ =>
+  eapply (tail_ok kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho rules sk sl0 Hkc Hom Hfp_h1m Hfp_hdng);
+  [ exact Hk
+  | hs_simpl2; apply and2052; assumption
+  | unfold TLX; hs_simpl2; lazymatch goal with HL : temps ?le _ |- temps ?le _ => solve_temps HL end
+  | tail_minv ] end end.
+
 Ltac lcall ::=
   lazymatch goal with |- reaches (State _ (Scall _ (Evar ?fid _) _) _ _ _ _) _ =>
     lazymatch fid with
@@ -398,15 +459,8 @@ Proof.
     let h := lazymatch st with Sgoto ?l => constr:(Sgoto l) | Sbreak => Sbreak | Sskip => Sskip | Ssequence ?a _ => a | _ => st end in
     idtac "GOAL2" h end.
   all: try (lazymatch goal with |- reaches (State _ (Sgoto _) _ _ _ _) _ => idtac end; apply reaches_now; lf_close Hk).
-  all: try (lazymatch goal with |- reaches (State _ (Sgoto _) _ _ _ _) _ => idtac end; apply reaches_now;
-             lazymatch goal with |- _ ?S => let SS := fresh "SS" in set (SS := S); lf_norm; cbn [POSTL hlbl_id];
-             match goal with |- ?g => idtac "LEFTG" end;
-             repeat match goal with H : ?a = ?b |- _ => lazymatch type of a with bool => let t := type of H in idtac "BH" t; fail | _ => fail end end;
-             try (subst SS; do 2 eexists; split;
-      [ unfold HdBase.atl; do 2 eexists; split; [vm_compute; reflexivity | right; eexists; split; [|reflexivity]; cbn [call_cont]; exact Hk]
-      | idtac "ATLOK"; unfold RELX; try unfold HdBase.h1cH; hs_simpl2; split; [unfold TLX; hs_simpl2; match goal with |- ?g => idtac "TLXG" g end; fail | ] ]);
-             repeat match goal with H : context [vconn_m] |- _ => let t := type of H in lazymatch t with temps _ _ => fail | _ => idtac "VH" H t; fail end end end).
-  all: lazymatch goal with |- ?g => idtac "==========" end.
+  all: try (tail_close; idtac "TAIL OK").
+  all: lazymatch goal with |- reaches (State _ ?st _ _ _ _) _ => idtac "==========" end.
 Admitted.
 
 End LF.
