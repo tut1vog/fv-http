@@ -1,0 +1,526 @@
+(* Line driver for validation/xcheck/: one command per line on stdin, one
+   answer per line on stdout.  Everything that decides an outcome is an
+   extracted model function (Xcheck_dump); what this file adds is the
+   glue that feeds a connection to them frame by frame, listed in
+   README.md ("harness code").
+
+   H2 <profile> <hex>          a client-to-server HTTP/2 connection, from
+                               the preface on; prints the server's events
+   GREQ <profile> <hex>        frames of one gRPC request (no preface),
+                               through Grpc.grpc_server
+   GRESP <hex>                 frames of one gRPC response on stream 1,
+                               through Locality.front, decode_all and
+                               Grpc.grpc_read_resp
+   GSTATUS <http-status>       Grpc.http_to_grpc
+   QP <profile> <script>       a QPACK decoder run; see run_qpack *)
+
+open Xcheck_dump
+type string = Stdlib.String.t
+
+let z = Zt.of_int
+let zi = Zt.to_int
+
+let explode s = List.init (String.length s) (String.get s)
+let implode l = String.init (List.length l) (List.nth l)
+
+let of_hex h =
+  let n = String.length h / 2 in
+  String.init n (fun i -> Char.chr (int_of_string ("0x" ^ String.sub h (2 * i) 2)))
+
+let to_hex s =
+  String.concat "" (List.map (fun c -> Printf.sprintf "%02x" (Char.code c)) (explode s))
+
+let err_name = function
+  | NO_ERROR -> "NO_ERROR" | PROTOCOL_ERROR -> "PROTOCOL_ERROR"
+  | INTERNAL_ERROR -> "INTERNAL_ERROR" | FLOW_CONTROL_ERROR -> "FLOW_CONTROL_ERROR"
+  | SETTINGS_TIMEOUT -> "SETTINGS_TIMEOUT" | STREAM_CLOSED -> "STREAM_CLOSED"
+  | FRAME_SIZE_ERROR -> "FRAME_SIZE_ERROR" | REFUSED_STREAM -> "REFUSED_STREAM"
+  | CANCEL -> "CANCEL" | COMPRESSION_ERROR -> "COMPRESSION_ERROR"
+  | CONNECT_ERROR -> "CONNECT_ERROR" | ENHANCE_YOUR_CALM -> "ENHANCE_YOUR_CALM"
+  | INADEQUATE_SECURITY -> "INADEQUATE_SECURITY"
+  | HTTP_1_1_REQUIRED -> "HTTP_1_1_REQUIRED"
+  | Unregistered n -> "ERR_" ^ Zt.to_string n
+
+(* ---------------------------------------------------------------- H2 *)
+
+(* A profile is one value for each decision point the server side meets.
+   "strict" takes every MAY/SHOULD the rejecting way, "lenient" every one
+   the accepting way; RFC MUSTs have to come out the same under both. *)
+type prof = {
+  sp : sprofile;            (* H2State: closed-strict, refused, escalate *)
+  fp : fprofile;            (* H2Flow *)
+  hp : hprofile;            (* Hpack *)
+  mp : mprofile;            (* H2Msg *)
+  verify_pad : bool;        (* H2Wire.strip_pad *)
+}
+
+let strict = { sp = p_strict; fp = fp_tight; hp = p_std; mp = mp_strictest; verify_pad = true }
+let lenient = {
+  sp = p_lenient; fp = fp_default;
+  hp = { p_std with hp_pad = false };
+  mp = { mp_name = VMinimal; mp_value = VMinimal; mp_pseudo = PlFieldValue; mp_host_check = false };
+  verify_pad = false }
+
+(* "+close": the server answers each accepted request at once, which is
+   what the h2spec cases that call VerifyStreamClose wait for. *)
+let close_on_resp = ref false
+
+let prof_of p =
+  let base, cl = match String.split_on_char '+' p with
+    | [b; "close"] -> (b, true) | [b] -> (b, false) | _ -> failwith ("profile " ^ p) in
+  close_on_resp := cl;
+  match base with "strict" -> strict | "lenient" -> lenient | _ -> failwith ("profile " ^ p)
+
+(* The server's own SETTINGS: what the harness says it advertised. *)
+let our_max_frame = z 16384
+let our_max_streams = z 100
+
+type msg = {
+  m_fields : field list option;      (* header section, once decoded *)
+  m_data : bytes list;
+  m_tr : field list;
+  m_reset : bool;                    (* a stream error was sent *)
+}
+
+type st = {
+  cont : cont_state;
+  c : conn;
+  w : wins;                          (* H2Flow's one window record *)
+  peer : settings;                   (* what the client told us *)
+  tbl : (bytes * bytes) list;        (* HPACK dynamic table *)
+  sz : Zt.t;
+  blk : (Zt.t * bytes * bool) option;  (* sid, fragment so far, END_STREAM *)
+  msgs : (Zt.t * msg) list;
+}
+
+let new_msg = { m_fields = None; m_data = []; m_tr = []; m_reset = false }
+let get_msg s sid = try List.assoc sid s.msgs with Not_found -> new_msg
+let set_msg s sid m = { s with msgs = (sid, m) :: List.remove_assoc sid s.msgs }
+
+let has_flag fl f = (Zt.to_int fl) land f <> 0
+
+exception Stop of string list
+
+let run_h2 (p : prof) (x : string) : string list * st option =
+  let ev = ref [] in
+  let emit e = ev := e :: !ev in
+  let conn_err e = emit ("GOAWAY:" ^ err_name e); raise (Stop (List.rev !ev)) in
+  let bytes_x = explode x in
+  let pre = preface in
+  let n = List.length pre in
+  let last = ref None in
+  try
+    if String.length x < n then (emit "INCOMPLETE"; raise (Stop (List.rev !ev)));
+    if explode (String.sub x 0 n) <> pre then conn_err PROTOCOL_ERROR;
+    let rest = List.filteri (fun i _ -> i >= n) bytes_x in
+    let fs = match frames (fun _ -> true) rest with
+      | WOk fs -> fs
+      | WIncomplete -> emit "INCOMPLETE"; raise (Stop (List.rev !ev))
+      | WErrSize -> conn_err FRAME_SIZE_ERROR in
+    (match fs with
+     | f0 :: _ when Zt.equal f0.f_type fT_SETTINGS -> ()
+     | [] -> emit "INCOMPLETE"; raise (Stop (List.rev !ev))
+     | _ -> conn_err PROTOCOL_ERROR);
+    let s0 = { cont = CNone; c = conn0; w = wins0 p.fp; peer = s_default;
+               tbl = []; sz = p.hp.hp_max; blk = None; msgs = [] } in
+    let stream_err s sid e =
+      emit (Printf.sprintf "RST:%d:%s" (zi sid) (err_name e));
+      set_msg s sid { (get_msg s sid) with m_reset = true } in
+    (* END_STREAM reached for [sid]: the message layer decides. *)
+    let finish s sid =
+      let m = get_msg s sid in
+      if m.m_reset then s else
+      match m.m_fields with
+      | None -> s
+      | Some fs ->
+          (match accept p.mp fs (List.rev m.m_data) m.m_tr with
+           | Some _ ->
+               emit (Printf.sprintf "RESP:%d" (zi sid));
+               (* h2spec's VerifyHeadersFrame / VerifyStreamClose wait for
+                  the server's response; the server closes its side with a
+                  HEADERS frame carrying END_STREAM (H2State.send_step). *)
+               if not !close_on_resp then set_msg s sid { m with m_reset = true } else
+               let st = lookup_state s.c.c_streams sid in
+               let resp = { f_type = z 1; f_flags = z 5; f_sid = sid; f_payload = [] } in
+               (match send_step RServer st resp with
+                | StepTo st' ->
+                    set_msg { s with c = { s.c with c_streams = set_state s.c.c_streams sid st' } }
+                      sid { m with m_reset = true }
+                | _ -> s)
+           | None -> stream_err s sid PROTOCOL_ERROR) in
+    (* A field block is complete. *)
+    let block_done s sid frag es =
+      match hdecode_block p.hp s.sz s.tbl frag with
+      | None -> conn_err COMPRESSION_ERROR
+      | Some ((fl, sz'), t') ->
+          let s = { s with tbl = t'; sz = sz' } in
+          let m = get_msg s sid in
+          if m.m_reset then s else
+          let opened = m.m_fields <> None in
+          (match req_headers opened es with
+           | None -> stream_err s sid PROTOCOL_ERROR
+           | Some _ ->
+               let m = if opened then { m with m_tr = fl } else { m with m_fields = Some fl } in
+               let s = set_msg s sid m in
+               if es then finish s sid else s) in
+    let step s f =
+      let s = match cont_step s.cont f with
+        | None -> conn_err PROTOCOL_ERROR
+        | Some c' -> { s with cont = c' } in
+      match frame_check our_max_frame f with
+      | VConnErr e -> conn_err e
+      | VIgnore -> s
+      | VStreamErr (sid, e) -> stream_err s sid e
+      | VAccept ->
+          let t = zi f.f_type and sid = f.f_sid in
+          if t = 4 then begin                                   (* SETTINGS *)
+            match recv_settings s.peer f with
+            | (SErr e, _) -> conn_err e
+            | (SOk peer', ack) ->
+                let s = match set_initial s.peer.s_window peer'.s_window s.w with
+                  | (VConnErr e, _) -> conn_err e
+                  | (_, w') -> { s with w = w' } in
+                (match ack with Some _ -> emit "SETTINGSACK" | None -> ());
+                { s with peer = peer' }
+          end else if t = 6 then begin                          (* PING *)
+            (match ping_reaction f with
+             | Some a -> emit ("PINGACK:" ^ to_hex (implode a.f_payload))
+             | None -> ());
+            s
+          end else begin
+            (* every other known type goes through the stream states *)
+            let s = if Zt.equal sid Zt.zero && t = 8 then s else
+              match conn_recv p.sp RServer our_max_streams s.c f with
+              | CStepConn e -> conn_err e
+              | CStepStream (sid', e, c') -> stream_err { s with c = c' } sid' e
+              | CStepOk c' -> { s with c = c' } in
+            let s = if t = 3 then set_msg s sid { (get_msg s sid) with m_reset = true } else s in
+            if t = 8 then begin                                 (* WINDOW_UPDATE *)
+              match credit p.fp s.w sid (be32 f.f_payload) with
+              | (VConnErr e, _) -> conn_err e
+              | (VStreamErr (sid', e), w') -> stream_err { s with w = w' } sid' e
+              | (_, w') -> { s with w = w' }
+            end else if t = 0 then begin                        (* DATA *)
+              let s = match flow_step p.fp s.w f with
+                | (VConnErr e, _) -> conn_err e
+                | (VStreamErr (sid', e), w') -> stream_err { s with w = w' } sid' e
+                | (_, w') -> { s with w = w' } in
+              let m = get_msg s sid in
+              if m.m_reset then s else
+              match strip_pad p.verify_pad (has_flag f.f_flags 8) f.f_payload with
+              | None -> conn_err PROTOCOL_ERROR
+              | Some d ->
+                  let s = set_msg s sid { m with m_data = d :: m.m_data } in
+                  if has_flag f.f_flags 1 then finish s sid else s
+            end else if t = 1 then begin                        (* HEADERS *)
+              match strip_pad p.verify_pad (has_flag f.f_flags 8) f.f_payload with
+              | None -> conn_err PROTOCOL_ERROR
+              | Some frag ->
+                  let es = has_flag f.f_flags 1 in
+                  if has_flag f.f_flags 4 then block_done s sid frag es
+                  else { s with blk = Some (sid, frag, es) }
+            end else if t = 9 then begin                        (* CONTINUATION *)
+              match s.blk with
+              | Some (bsid, acc, es) when Zt.equal bsid sid ->
+                  let acc = acc @ f.f_payload in
+                  if has_flag f.f_flags 4 then block_done { s with blk = None } sid acc es
+                  else { s with blk = Some (bsid, acc, es) }
+              | _ -> s
+            end else s
+          end in
+    let s = List.fold_left (fun s f -> let s' = step s f in last := Some s'; s') s0 fs in
+    last := Some s;
+    (List.rev !ev, Some s)
+  with Stop evs -> (evs, !last)
+
+let show_h2 p x =
+  let (evs, s) = run_h2 p x in
+  let p_ = p in
+  let win = match s with
+    | Some s ->
+        [Printf.sprintf "WIN:conn=%s" (Zt.to_string s.w.w_conn)]
+        @ List.map (fun k -> Printf.sprintf "WIN:%d=%s" k
+                      (Zt.to_string (wget s.w.w_streams (z k) p_.fp.fp_init))) [1; 3]
+        @ [Printf.sprintf "PEERINIT=%s" (Zt.to_string s.peer.s_window)]
+    | None -> [] in
+  String.concat " " (evs @ win)
+
+(* -------------------------------------------------------------- gRPC *)
+
+let no_lim = fun _ -> true
+
+let show_bytes b = to_hex (implode b)
+
+let show_msgs ms =
+  String.concat "," (List.map (fun m ->
+    (if m.gm_compressed then "c" else "u") ^ string_of_int (List.length m.gm_payload)) ms)
+
+let greq p x =
+  match grpc_server p.hp (fun _ -> true) p.verify_pad p.mp no_lim (z 1) (explode x) with
+  | None -> "NOCALL"
+  | Some c ->
+      Printf.sprintf "CALL path=%s ctype=%s meta=%d msgs=[%s]"
+        (implode c.g_path) (implode c.g_ctype) (List.length c.g_meta) (show_msgs c.g_msgs)
+
+let gresp x =
+  match front (fun _ -> true) false (z 1) (explode x) with
+  | AOk m ->
+      (match decode_all (hdecode p_std) m with
+       | None -> "DECODE_FAIL"
+       | Some ((fs, data), tr) ->
+           let tro = match m.m_trailer with None -> None | Some _ -> Some tr in
+           (match grpc_read_resp no_lim fs data tro with
+            | None -> "PROTOCOL_ERROR"
+            | Some r -> Printf.sprintf "STATUS %d msg=%s msgs=[%s]" (zi r.r_code)
+                          (show_bytes r.r_message) (show_msgs r.r_msgs)))
+  | AMalformed -> "MALFORMED"
+  | AOpen -> "OPEN"
+  | AConnErr -> "CONNERR"
+
+(* ------------------------------------------------------------- QPACK *)
+
+(* A QPACK decoder script, ';'-separated steps:
+     MAX <n>            SETTINGS_QPACK_MAX_TABLE_CAPACITY we advertised
+     BLOCKED <n>        SETTINGS_QPACK_BLOCKED_STREAMS we advertised
+     ENC <hex>          bytes on the encoder stream
+     SEC <sid> <hex>    an encoded field section on request stream sid
+     ACKED <n>          the encoder has learnt Known Received Count = n
+   The wire format (RFC 9204 §4.1, §4.3, §4.5) is parsed here; every
+   verdict -- capacity, insertion, eviction, Required Insert Count, Base,
+   dynamic and static references -- is the model's. *)
+
+let qerr_name = function
+  | QPACK_DECOMPRESSION_FAILED -> "QPACK_DECOMPRESSION_FAILED"
+  | QPACK_ENCODER_STREAM_ERROR -> "QPACK_ENCODER_STREAM_ERROR"
+  | QPACK_DECODER_STREAM_ERROR -> "QPACK_DECODER_STREAM_ERROR"
+  | QH3 _ -> "H3_ERROR"
+
+exception QErr of string
+
+(* RFC 9204 Appendix A, entries 0-98, supplied by qpack_cases.py *)
+let qstatic : (string * string) array ref = ref [||]
+
+let qint prefix (x : bytes) =
+  match hint (z 8) (z prefix) x with
+  | None -> raise (QErr "TRUNCATED")
+  | Some (n, r) -> (n, r)
+
+(* A string literal whose H bit sits just above an [prefix]-bit length. *)
+let qstr prefix (x : bytes) =
+  match x with
+  | [] -> raise (QErr "TRUNCATED")
+  | b :: _ ->
+      let h = (Char.code b) land (1 lsl prefix) <> 0 in
+      let (n, r) = qint prefix x in
+      let n = zi n in
+      if List.length r < n then raise (QErr "TRUNCATED");
+      let s = List.filteri (fun i _ -> i < n) r and r' = List.filteri (fun i _ -> i >= n) r in
+      if h then (match huff true s with None -> raise (QErr "HUFFMAN") | Some d -> (d, r'))
+      else (s, r')
+
+let entry_get (t : dqtable) abs =
+  (* dq_entries is newest first; absolute index of the head is inserted-1 *)
+  let pos = zi t.dq_inserted - 1 - abs in
+  if pos < 0 then None else List.nth_opt t.dq_entries pos
+
+let ok_or e = function None -> () | Some q -> raise (QErr (qerr_name q))
+
+(* [ric_reading]: pass the Required Insert Count, not the Base, as the
+   first argument of Qpack.dynamic_ref_verdict (see README.md). *)
+let ric_reading = ref false
+
+let run_qpack (qp : qprofile) script =
+  let t = ref (dq0 (z 0)) in
+  let blocked = ref 0 in
+  let out = ref [] in
+  let steps = List.filter (fun s -> String.trim s <> "") (String.split_on_char ';' script) in
+  (try
+    List.iter (fun step ->
+      match String.split_on_char ' ' (String.trim step) with
+      | ["MAX"; n] -> t := dq0 (z (int_of_string n))
+      | ["BLOCKED"; n] -> blocked := int_of_string n
+      | ["ACKED"; n] -> t := { !t with dq_acked = z (int_of_string n) }
+      | ["ENC"; h] ->
+          let x = ref (explode (of_hex h)) in
+          while !x <> [] do
+            let b = Char.code (List.hd !x) in
+            if b land 0x80 <> 0 then begin
+              (* Insert with Name Reference, §4.3.2: 1 T index(6) *)
+              let static = b land 0x40 <> 0 in
+              let (i, r) = qint 6 !x in
+              let name =
+                if static then begin
+                  ok_or () (static_ref_verdict true i);
+                  explode (fst (!qstatic).(zi i))
+                end else begin
+                  let abs = zi !t.dq_inserted - 1 - zi i in
+                  (* relative to the insert count on the encoder stream *)
+                  ok_or () (dynamic_ref_verdict true !t.dq_inserted (z (max abs 0)));
+                  match (if abs < 0 then None else entry_get !t abs) with
+                  | Some (n, _) -> n
+                  | None -> raise (QErr "NOENTRY")
+                end in
+              let (v, r) = qstr 7 r in
+              ok_or () (insert_verdict !t (name, v));
+              t := do_insert !t (name, v);
+              out := Printf.sprintf "INS:%s=%s" (implode name) (implode v) :: !out;
+              x := r
+            end else if b land 0x40 <> 0 then begin
+              (* Insert with Literal Name, §4.3.3: 01 H len(5) *)
+              let (n, r) = qstr 5 !x in
+              let (v, r) = qstr 7 r in
+              ok_or () (insert_verdict !t (n, v));
+              t := do_insert !t (n, v);
+              out := Printf.sprintf "INS:%s=%s" (implode n) (implode v) :: !out;
+              x := r
+            end else if b land 0x20 <> 0 then begin
+              (* Set Dynamic Table Capacity, §4.3.1: 001 cap(5) *)
+              let (c, r) = qint 5 !x in
+              ok_or () (set_capacity_verdict !t c);
+              t := { !t with dq_capacity = c };
+              out := Printf.sprintf "CAP:%d" (zi c) :: !out;
+              x := r
+            end else begin
+              (* Duplicate, §4.3.4: 000 index(5) *)
+              let (i, r) = qint 5 !x in
+              let abs = zi !t.dq_inserted - 1 - zi i in
+              ok_or () (dynamic_ref_verdict true !t.dq_inserted (z (max abs 0)));
+              (match (if abs < 0 then None else entry_get !t abs) with
+               | None -> raise (QErr "NOENTRY")
+               | Some e ->
+                   ok_or () (insert_verdict !t e);
+                   t := do_insert !t e;
+                   out := Printf.sprintf "DUP:%d" abs :: !out);
+              x := r
+            end
+          done
+      | ["SEC"; sid; h] ->
+          let x = explode (of_hex h) in
+          let max_entries = zi !t.dq_max_capacity / 32 in
+          let (enc, r) = qint 8 x in
+          let ric = match decode_insert_count (z max_entries) enc !t.dq_inserted with
+            | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
+            | Some n -> n in
+          let sign = (match r with b :: _ -> Char.code b land 0x80 <> 0 | [] -> false) in
+          let (delta, r) = qint 7 r in
+          let base = match base_of sign ric delta with
+            | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
+            | Some b -> b in
+          (* §2.1.2: a Required Insert Count above what has arrived blocks
+             the stream; the promise is checked by the model. *)
+          if Zt.lt !t.dq_inserted ric then begin
+            ok_or () (blocked_verdict (z !blocked) (z 1));
+            raise (QErr "BLOCKED")
+          end;
+          let fields = ref [] in
+          let x = ref r in
+          let maxref = ref (-1) in
+          let dyn abs =
+            (match dynamic_ref_verdict false (if !ric_reading then ric else base) (z (max abs 0)) with
+             | Some q -> raise (QErr (qerr_name q))
+             | None -> ());
+            if abs > !maxref then maxref := abs;
+            match (if abs < 0 then None else entry_get !t abs) with
+            | None -> raise (QErr "NOENTRY")
+            | Some e -> e in
+          while !x <> [] do
+            let b = Char.code (List.hd !x) in
+            if b land 0x80 <> 0 then begin
+              (* Indexed Field Line, §4.5.2: 1 T index(6) *)
+              let (i, r) = qint 6 !x in
+              (if b land 0x40 <> 0 then begin
+                 ok_or () (static_ref_verdict false i);
+                 let (n, v) = (!qstatic).(zi i) in fields := (n, v) :: !fields
+               end else begin
+                 let (n, v) = dyn (zi base - 1 - zi i) in
+                 fields := (implode n, implode v) :: !fields
+               end);
+              x := r
+            end else if b land 0x40 <> 0 then begin
+              (* Literal Field Line with Name Reference, §4.5.4: 01 N T index(4) *)
+              let (i, r) = qint 4 !x in
+              let name =
+                if b land 0x10 <> 0 then begin
+                  ok_or () (static_ref_verdict false i); fst (!qstatic).(zi i)
+                end else implode (fst (dyn (zi base - 1 - zi i))) in
+              let (v, r) = qstr 7 r in
+              fields := (name, implode v) :: !fields; x := r
+            end else if b land 0x20 <> 0 then begin
+              (* Literal Field Line with Literal Name, §4.5.6: 001 N H len(3) *)
+              let (n, r) = qstr 3 !x in
+              let (v, r) = qstr 7 r in
+              fields := (implode n, implode v) :: !fields; x := r
+            end else if b land 0x10 <> 0 then begin
+              (* Indexed Field Line with Post-Base Index, §4.5.3: 0001 index(4) *)
+              let (i, r) = qint 4 !x in
+              let (n, v) = dyn (zi base + zi i) in
+              fields := (implode n, implode v) :: !fields; x := r
+            end else begin
+              (* Literal with Post-Base Name Reference, §4.5.5: 0000 N index(3) *)
+              let (i, r) = qint 3 !x in
+              let (n, _) = dyn (zi base + zi i) in
+              let (v, r) = qstr 7 r in
+              fields := (implode n, implode v) :: !fields; x := r
+            end
+          done;
+          (* §2.2.1: Required Insert Count against the one the section needed *)
+          (match ric_verdict qp !t.dq_inserted (z (!maxref + 1)) ric with
+           | RicErr q -> raise (QErr (qerr_name q))
+           | RicBlock -> raise (QErr "RIC_BLOCK")
+           | RicOk -> ());
+          out := Printf.sprintf "SEC:%s:ric=%d,base=%d:%s" sid (zi ric) (zi base)
+                   (String.concat "," (List.rev_map (fun (n, v) -> n ^ "=" ^ v) !fields)) :: !out
+      | _ -> failwith ("qpack step " ^ step))
+      steps
+  with QErr e -> out := ("ERR:" ^ e) :: !out);
+  String.concat " " (List.rev !out)
+
+(* -------------------------------------------------------------- main *)
+
+let () =
+  try
+    while true do
+      let line = input_line stdin in
+      let ans =
+        match String.index_opt line ' ' with
+        | None -> "?"
+        | Some i ->
+            let cmd = String.sub line 0 i and rest = String.sub line (i + 1) (String.length line - i - 1) in
+            let arg2 () = match String.index_opt rest ' ' with
+              | Some j -> (String.sub rest 0 j, String.sub rest (j + 1) (String.length rest - j - 1))
+              | None -> (rest, "") in
+            match cmd with
+            | "H2" -> let (p, h) = arg2 () in show_h2 (prof_of p) (of_hex h)
+            | "GREQ" -> let (p, h) = arg2 () in greq (prof_of p) (of_hex h)
+            | "GRESP" -> gresp (of_hex rest)
+            | "H3MSG" ->
+                (* H3MSG <profile> <fields> <data> <trailers>: name=value hex
+                   pairs joined by ',' ('-' for none); Qpack/frames aside,
+                   this is RFC 9114 §4.2-§4.3 alone (H3Msg.h3_accept). *)
+                let parts = String.split_on_char ' ' rest in
+                let fl x = if x = "-" then [] else List.map (fun e ->
+                  match String.split_on_char '=' e with
+                  | [n; v] -> (explode (of_hex n), explode (of_hex v))
+                  | _ -> failwith "field") (String.split_on_char ',' x) in
+                (match parts with
+                 | [p; f; d; t] ->
+                     let d = if d = "-" then [] else [explode (of_hex d)] in
+                     (match h3_accept (prof_of p).mp (fl f) d (fl t) with
+                      | Some _ -> "ACCEPT" | None -> "H3_MESSAGE_ERROR")
+                 | _ -> "?")
+            | "GSTATUS" -> Zt.to_string (http_to_grpc (explode rest))
+            | "QSTATIC" ->
+                qstatic := Array.of_list (List.map (fun e ->
+                  match String.split_on_char '=' e with
+                  | n :: v -> (of_hex n, of_hex (String.concat "=" v))
+                  | [] -> ("", "")) (String.split_on_char ',' rest));
+                Printf.sprintf "OK %d" (Array.length !qstatic)
+            | "QP" -> let (p, sc) = arg2 () in
+                let (p, r) = match String.split_on_char '+' p with
+                  | [b; "ric"] -> (b, true) | _ -> (p, false) in
+                ric_reading := r;
+                run_qpack (if p = "impatient" then q_impatient else q_tolerant) sc
+            | _ -> "?" in
+      print_endline ans
+    done
+  with End_of_file -> ()

@@ -184,3 +184,70 @@ V6、V10–V13 修复后重跑：回归语料 112/112（新增 `cl-trailing-comm
 - **待做**：仍未覆盖的 19 条，每条写明缺什么，都不涉及分帧或走私。
 
 所以基线里「已形式化」从 390 条降到 354 条：降下来的 36 条在第二次审计里已经证明只是部分体现、被模型排除的许可或分类错误，现在各自有了如实的状态。
+
+# 第四轮：用独立来源的用例检查 H2/H3/gRPC
+
+H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条款覆盖和自洽性证明，没有一份不来自本仓库的描述来检查规约。这一轮把别人写的用例当作规范检查项，交给抽取出的模型：h2spec（`summerwind/h2spec` `af83a65`）的 147 条服务器用例，gRPC 官方的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md` 和互通测试描述，RFC 9204 附录 B 的 QPACK 示例，以及 RFC 9114 §4.2–§4.3 的请求规则。不连接任何服务器，也不运行任何实现。工具和驱动的边界写在 `validation/xcheck/README.md`，结果在 `validation/results/xcheck-*.txt`。先基于 main `ece57b4` 跑，PR 144（main `a235ab9`）合并后重跑，下面的数字和表是重跑后的；G1、G4、G5、Q3 在 PR 144 里修好了，表中保留并标为已修。
+
+## 结论摘要（第四轮）
+
+| 来源 | 用例 | 符合预期 | 不符合 |
+| --- | --- | --- | --- |
+| h2spec（`http2`、`hpack`、`generic`）及 2 条补充 | 149 | 130 | 19 条，归为下表 X1–X8，另有 1 条是 RFC 7540 的旧条款 |
+| gRPC 官方文档和互通测试 | 70 | 58 | 12 条，归为 G2、G3、G6（G1、G4、G5 已修） |
+| RFC 9204 附录 B 及变体 | 24 | 17 | 7 条，归为 Q1、Q2、Q4（Q3 已修） |
+| RFC 9114 §4.2–§4.3 | 20 | 19 | 1 条，即 X5 |
+
+- **帧层、错误码、SETTINGS、PING、GOAWAY、流状态的大部分规则与 h2spec 一致**：未知帧类型和标志、帧长上限、各类帧的长度与 stream 0 检查、idle 流上的非法帧、流号奇偶与递增、并发上限、字段块中插入其他帧、伪头部字段的各条 MUST、connection-specific 字段、content-length 与 DATA 不符，全部按 h2spec 的期望给出了同样的错误和作用范围。
+- **找到的偏差集中在三处**：HTTP/2 的帧到流状态的衔接（PRIORITY 标志、HEADERS 带 END_STREAM 后的 CONTINUATION、两个方向的流控窗口）、HPACK 的两条 MUST 被做成了决策点，以及 gRPC、QPACK 各自缺的一块（1xx、grpc-status 优先、RST_STREAM 映射；post-base 引用和已驱逐条目）。没有一条涉及 H2/H3 到 H1 的降级分帧，`docs/h2-h3-design.md` 的不走私结论不受影响，但 X1、X2 说明当前的帧层会拒绝一部分合法请求。
+- 这些偏差交给按 RFC 评审修订语义的线程处理（`Qpack.v`、`H2Resp.v`、`H3Msg.v`、`Grpc.v` 正由它修改），本轮没有改动规约。PR 144 修了 G1、G4、G5、Q3，其余仍待处理。
+
+## HTTP/2（h2spec）
+
+| # | 严重度 | 类别 | 内容 | 依据 | 用例 |
+| --- | --- | --- | --- | --- | --- |
+| X1 | 高 | 过窄 | 带 PRIORITY 标志（0x20）的 HEADERS：`H2Wire.glue`/`front` 只去掉 padding，不去掉 5 字节的优先级字段，它们被当成字段块交给 HPACK，合法请求得到 COMPRESSION_ERROR | RFC 9113 §6.2：这三个字段「only present if the PRIORITY flag is set」，不属于字段块片段 | `generic/3.2/3`，以及 `http2/5.3.1/1`（同一原因） |
+| X2 | 高 | 过窄 | HEADERS 带 END_STREAM 但不带 END_HEADERS 时，`H2State.recv_step` 在 HEADERS 上就把流转进 half-closed (remote)，随后的 CONTINUATION 得到 STREAM_CLOSED。`H2State` 没有把 CONTINUATION 当作 HEADERS 的一部分 | RFC 9113 §6.2：「a HEADERS frame with the END_STREAM flag set can be followed by CONTINUATION frames on the same stream. Logically, the CONTINUATION frames are part of the HEADERS frame」 | `generic/3.10/1`、`generic/3.10/2`、`http2/6.10/1`，`http2/6.10/5` 的错误码因此也不同 |
+| X3 | 中 | 缺失 | 对端的 SETTINGS_INITIAL_WINDOW_SIZE 不作用于之后打开的流：`H2Flow` 里新流的窗口取 profile 的 `fp_init`，`set_initial` 只平移已经在表里的流。服务器向一条新流能发多少字节，模型给不出对端设定的值 | RFC 9113 §6.9.2 | `http2/6.5.3/1`、`6.9.1/1`、`6.9.2/1`、`6.9.2/2` |
+| X4 | 中 | 过宽 | 接收窗口和发送窗口共用一个 `wins`（`H2Flow.flow_run`、`credit`、`recv_flow`）：收到的 WINDOW_UPDATE 加到 DATA 扣减的同一个数上。于是 (a) 已收 65535 字节 DATA 后，WINDOW_UPDATE(0, 2^31−1) 让真实的发送窗口超过 2^31−1，模型不报 FLOW_CONTROL_ERROR；(b) 对端先用 WINDOW_UPDATE 抬高「窗口」，再发超过连接接收窗口的 DATA，严格 profile 也拒绝不了 | RFC 9113 §5.2.1、§6.9.1（超过上限 MUST 报错）、§6.9（MAY 拒绝超窗的 DATA） | 补充用例 `extra/flow/1`（MUST）、`extra/flow/2`（MAY） |
+| X5 | 中 | 过宽 | `PlFieldValue` 档（lenient）接受空的 `:path` | RFC 9113 §8.3.1、RFC 9114 §4.3.1：http/https 的 `:path` MUST NOT 为空 | `http2/8.1.2.3/1`，H3 的 `empty-path` |
+| X6 | 中低 | 过宽 | 动态表大小更新可以出现在字段块的中间或末尾（`Hpack.hdecode_step` 不看位置） | RFC 7541 §4.2：「MUST occur at the beginning of the first header block following the change」；h2spec 按解码错误处理 | `hpack/4.2/1` |
+| X7 | 中低 | 过宽 | Huffman 填充是否校验做成了决策点 `hp_pad`，lenient 接受超过 7 位的填充和不是 EOS 前缀的填充 | RFC 7541 §5.2：两种情形都「MUST be treated as a decoding error」 | `hpack/5.2/1`、`hpack/5.2/2` |
+| X8 | 低 | 有争议 | closed 流上收到 DATA（客户端发过 RST_STREAM 之后，或两端都结束之后），lenient 静默丢弃，h2spec 要求 STREAM_CLOSED | RFC 9113 §6.1 对 DATA 是 MUST；§5.1 又说「can perform this minimal processing for all streams that are in the "closed" state」。`H2Errata` 只讨论了 idle，closed 取了 §5.1 的读法，应在那里写明 | `http2/5.1/8`、`http2/5.1/11` |
+
+另外两点：
+
+- `http2/5.3.1/2`（PRIORITY 帧依赖自己）只在 RFC 7540 里是 PROTOCOL_ERROR，RFC 9113 已删掉这条，模型接受是对的。HEADERS 那一条（`5.3.1/1`）失败是 X1。
+- `H2State.conn_recv` 把 stream 0 上的 WINDOW_UPDATE 当成 idle 流上的帧，判 PROTOCOL_ERROR。驱动在调用前分流了（见 `validation/xcheck/README.md`），但如果有人把整条连接的帧都交给 `conn_run`，会在第一个连接级 WINDOW_UPDATE 处断开。
+
+## gRPC
+
+| # | 严重度 | 类别 | 内容 | 依据 | 用例 |
+| --- | --- | --- | --- | --- | --- |
+| G1 | 中（PR 144 已修） | 过宽/错读 | `grpc_read_resp` 对非 200 的 `:status` 一律查表，即使响应带了 `grpc-status`：`:status 503` 加 `grpc-status 8` 读成 UNAVAILABLE 而不是 RESOURCE_EXHAUSTED | `http-grpc-status-mapping.md`：「This table is to be used only for clients that received a response that did not include grpc-status. If grpc-status was provided, it must be used」 | `map/grpc-status-wins` |
+| G2 | 中 | 过窄 | 先收到 `:status 100` 再收到正常响应：响应读法沿用请求方向的 `H2Wire.assemble`，第二个不带 END_STREAM 的 HEADERS 判为 malformed。`H2Resp.resp_headers` 已经有 1xx 的状态机，但 gRPC 的响应读法没有用它 | 同一文档：「1xx should have the entire header skipped and a subsequent header be read」；RFC 9113 §8.1 | `map/1xx` |
+| G3 | 中 | 缺失 | RST_STREAM 到 gRPC 状态码的映射（NO_ERROR、PROTOCOL_ERROR 等 → INTERNAL，REFUSED_STREAM → UNAVAILABLE，CANCEL → CANCELLED，ENHANCE_YOUR_CALM → RESOURCE_EXHAUSTED，INADEQUATE_SECURITY → PERMISSION_DENIED）没有建模：RST_STREAM 被当成无关帧，流停在「未结束」 | `PROTOCOL-HTTP2.md` 的 Errors 一节 | `rst/*`，10 条 |
+| G4 | 低（PR 144 已修） | 过宽 | 响应方向 Compressed-Flag 为 1 但没有 `grpc-encoding` 时照样接受（请求方向有 `compression_ok`，响应方向没有） | `PROTOCOL-HTTP2.md`：「If the Message-Encoding header is omitted then the Compressed-Flag must be 0」 | `resp/compressed-no-encoding` |
+| G5 | 低（PR 144 已修） | 错读 | `:status 200` 但没有 `grpc-status` 的 Trailers-Only 读成协议错误（客户端报 INTERNAL），文档的说法是 UNKNOWN | `http-grpc-status-mapping.md`：「200 is UNKNOWN because there should be a grpc-status」 | `map/200-no-status` |
+| G6 | — | 已记录的近似 | `grpc-message` 不做百分号解码，`special_status_message` 读出的是编码后的字节 | `docs/grpc.md` 的「近似」 | `interop/special_status_message` |
+
+`resp/no-trailers`（200、有消息、没有 trailers）的预期在重跑时放宽：`PROTOCOL-HTTP2.md` 把它当作协议违规（grpc-go 报 INTERNAL），状态码映射文档对任何缺 `grpc-status` 的 200 读成 UNKNOWN，两份官方文档各支持一种读法，PR 144 按 G5 改成 UNKNOWN 后取后者，三种结果都算符合。
+
+其余一致的用例（重跑后共 58 条）：状态码映射表的全部行（单独查表和整条响应两种方式），Trailers-Only，消息跨 DATA 帧切分，`large_unary` 的 271828 和 314159 字节消息，两种 streaming 的多条消息，压缩标志与 `grpc-encoding`，content-type、TE、`:method`、路径格式的拒绝，`custom_metadata` 的二进制头（带不带 base64 填充都接受），以及 `PROTOCOL-HTTP2.md` 自己的 unary 示例。
+
+## QPACK（RFC 9204 附录 B）
+
+| # | 严重度 | 类别 | 内容 | 依据 | 用例 |
+| --- | --- | --- | --- | --- | --- |
+| Q1 | 高 | 过窄 | `Qpack.dynamic_ref_ok base abs` 是 `abs < base`。按参数名传 Base 时，所有 post-base 引用都被拒，RFC 自己的 B.2 示例就过不了（B.3–B.5 因此跑不到） | RFC 9204 §4.5.3、§4.5.5（post-base 引用 abs ≥ Base），§2.2.3（只有 abs ≥ Required Insert Count 或已驱逐才是错误） | `B.2`–`B.5` |
+| Q2 | 高 | 缺失 | 如果把这个参数读成 Required Insert Count，B.2–B.5 全部通过，但「引用已被驱逐的条目」就没有任何检查：B.5 之后再引用绝对索引 0，模型放行，只有驱动查表时发现条目不在。两种读法下都有一条 MUST 不成立，需要两个条件一起判 | RFC 9204 §2.2.3：「a dynamic table entry that has already been evicted or that has an absolute index greater than or equal to the declared Required Insert Count ... MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED」 | `B.5-evicted-ref/ric` |
+| Q3 | 低（PR 144 已修） | 过窄 | Required Insert Count 比所需大、且解码方不取 §2.2.1 的 MAY 时，`ric_verdict` 返回 `RicBlock`。此时引用的条目都已到达，没有可等待的东西，不报错就应正常解码 | RFC 9204 §2.2.1 | `B.2-ric-large-blocking/ric` |
+| Q4 | 低 | 定义错误 | `eviction_ok` 差一：`kept` 把新条目也算进去，允许驱逐一个未确认的条目。解码方这条检查本身比 RFC 严（§2.1.1 是编码方的 MUST NOT），但按模型自己的规则也算错了 | RFC 9204 §2.1.1 | `evict-only-entry` |
+
+其余与 RFC 一致：B.1，容量超过 SETTINGS_QPACK_MAX_TABLE_CAPACITY，条目大于容量，静态索引 99，Required Insert Count 比所需小，§2.2.1 的 MAY（impatient 档报错），负的 Base，编码后的 insert count 超过 2×MaxEntries，阻塞流超过承诺。
+
+## 第四轮没做的
+
+- HTTP/3 的帧层、流类型和控制流（RFC 9114 §6–§7）没有找到可用的独立用例集；QPACK 只用了附录 B，没有用 qpackers/qifs 的互通文件（需要完整的解码器，`Qpack.v` 没有线格式层）。
+- h2spec 里几条要服务器发送 DATA 的用例（流控、SETTINGS 同步）只比较了窗口数值，因为模型没有服务器的发送路径。
+- 用例集本身也会出错：X8 和 `5.3.1/2` 就是 h2spec 沿用 RFC 7540 的地方。每条不一致都对照了 RFC 9113/7541/9204/9114 的原文再分类。
