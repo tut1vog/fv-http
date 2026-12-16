@@ -329,6 +329,48 @@ Proof. intros Hi. unfold run_of in *. rewrite (bs_split k) by lia. eapply at_byt
 
 End Run.
 
+Lemma add_buf buf k p : isptr buf -> 0 <= p <= Int64.max_unsigned ->
+  force_val (sem_binary_operation' Oadd (tptr tschar) tulong (offset_val k buf) (Vlong (Int64.repr p))) =
+  offset_val (k + p) buf.
+Proof.
+  intros H Hp. destruct buf; try contradiction. simpl. f_equal.
+  rewrite Ptrofs.add_assoc. f_equal. rewrite Ptrofs.mul_commut, Ptrofs.mul_one.
+  unfold Ptrofs.of_int64. rewrite Int64.unsigned_repr by lia.
+  rewrite ptrofs_add_repr. reflexivity.
+Qed.
+
+(** A piece of [p] bytes of chunk data, from byte [k] on. *)
+Lemma run_data_piece hl st bs k s0 os1 acc n p :
+  0 <= k -> 1 <= p -> k + p <= Zlength bs -> p <= Z.of_N n ->
+  run_of hl st (sublist 0 k bs) = (s0, os1, []) -> CurlCore.stopped s0 = false ->
+  at_byte (Z.to_nat hl) s0 (cb (Znth k bs)) (CurlCore.ChData n) acc ->
+  run_of hl st (sublist 0 (k + p) bs) =
+   (if p =? Z.of_N n then CurlCore.ChPostLf else CurlCore.ChData (n - Z.to_N p),
+    os1 ++ acc ++ map CurlCore.OData (map cb (sublist k (k + p) bs)), []).
+Proof.
+  intros H1 H2 H3 H4 Hr Hs0 Hb.
+  assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChData n) (cb (Znth k bs)) =
+     (if (n =? 1)%N then CurlCore.ChPostLf else CurlCore.ChData (n - 1), true, CurlCore.OData (cb (Znth k bs))))
+    by (simpl; destruct (n =? 1)%N; reflexivity).
+  pose proof (run_used hl st bs k s0 (CurlCore.ChData n) os1 acc ltac:(lia) Hr Hs0 Hb eq_refl _ _ Hi) as R1.
+  simpl oout in R1.
+  rewrite (sublist_split k (k + 1) (k + p)) by lia. rewrite sublist_len_1 by lia.
+  destruct (Z.eq_dec p 1) as [E|E].
+  - subst p. rewrite R1. rewrite sublist_nil. simpl map.
+    destruct (N.eqb_spec n 1); destruct (Z.eqb_spec 1 (Z.of_N n)); try lia; reflexivity.
+  - assert (Hn1 : (n =? 1)%N = false) by (apply N.eqb_neq; lia). rewrite Hn1 in R1.
+    rewrite (sublist_split 0 (k + 1) (k + p)) by lia. unfold run_of in *. rewrite map_app.
+    rewrite (run_app _ _ _ _ _ _ R1).
+    assert (Hl : length (map cb (sublist (k + 1) (k + p) bs)) = Z.to_nat (p - 1)).
+    { rewrite length_map, <- ZtoNat_Zlength, Zlength_sublist by lia. f_equal. lia. }
+    rewrite run_data by (rewrite Hl; lia).
+    rewrite Hl. cbv zeta.
+    replace (N.of_nat (Z.to_nat (p - 1)) =? n - 1)%N with (p =? Z.of_N n).
+    + rewrite !map_app, <- !app_assoc. simpl. do 2 f_equal.
+      destruct (p =? Z.of_N n); [reflexivity|]. f_equal. lia.
+    + destruct (Z.eqb_spec p (Z.of_N n)); destruct (N.eqb_spec (N.of_nat (Z.to_nat (p - 1))) (n - 1)); lia.
+Qed.
+
 Section Sink.
 
 (** The writers after the decoder: [sink w os] holds what the writer
@@ -614,6 +656,7 @@ Ltac bad_branch :=
             apply repr_inj_signed in Hx; [lia|rep_lia|rep_lia] end
         | match goal with Hx : Int.repr ?a <> Int.repr ?a |- _ => apply Hx; reflexivity end
         | match goal with Hx : _ <> _ |- _ => apply Hx; reflexivity end
+        | match goal with Hx : isptr ?q, Hy : ?q = nullval |- _ => rewrite Hy in Hx; contradiction end
         | auto ].
 
 Ltac fail_ret Rf :=
@@ -837,7 +880,88 @@ Proof.
           @nil CurlCore.chout). simpl fst; simpl snd.
         ch_exists. entailer!!. all: used_fin.
         split; [exact Hhb|]. repeat split; auto.
-    - (* CHUNK_DATA *) admit.
+    - (* CHUNK_DATA *)
+      match goal with Hx : CurlCore.stopped (CurlCore.ChData ?x) = false |- _ => rename x into dn end.
+      destruct H12 as [Hhb (Hds & Hn & Hn0 & Hb' & Htr)]. subst ds' b' tr'.
+      assert (Hn' : 0 < Z.of_N dn <= Int64.max_signed)
+        by (unfold CurlCore.OFF_T_MAX in Hn; split; [lia|]; change Int64.max_signed with 9223372036854775807; lia).
+      set (p := Z.min (Z.of_N dn) (Zlength bs - k)).
+      forward. forward.
+      forward_if (temp _piece (Vlong (Int64.repr p))).
+      { forward. forward_call (Z.of_N dn). forward. entailer!!.
+        unfold Int64.lt in *. rewrite !Int64.signed_repr in * by rep_lia.
+        destruct (zlt _ _); [|discriminate]. subst p. rewrite Z.min_l by lia. reflexivity. }
+      { forward. entailer!!.
+        unfold Int64.lt in *. rewrite !Int64.signed_repr in * by rep_lia.
+        destruct (zlt _ _); [discriminate|]. subst p. rewrite Z.min_r by lia. reflexivity. }
+      assert (Hp : 1 <= p <= Zlength bs - k /\ p <= Z.of_N dn) by (subst p; lia).
+      pose proof (run_data_piece hl st bs k s0 os1 acc dn p ltac:(lia) ltac:(lia) ltac:(lia) ltac:(lia) H8 H9 H11) as Rp.
+      forward.
+      forward_if (temp _t'12 (Vint (Int.repr 1))).
+      { forward. forward. entailer!!. }
+      { bad_branch. }
+      if_dup; [|bad_branch].
+      destruct H1 as [Hw|Hw].
+      + subst w. if_dup; [bad_branch|].
+        forward_call (data, 1, sh, bs, buf, k, p, os0 ++ os1 ++ acc).
+        if_dup; [bad_branch|].
+        forward. forward. forward. forward. forward. forward. try dowhile0. forward.
+        rewrite !sub64_repr, add64_repr. rewrite add_buf by (auto; rep_lia).
+        unfold wout; rewrite Z.eqb_refl.
+        if_dup.
+        * (* the chunk is over: CHUNK_POSTLF *)
+          assert (Ep : p = Z.of_N dn).
+          { match goal with Hx : Int64.repr _ = Int64.zero |- _ =>
+              apply (f_equal Int64.signed) in Hx; rewrite Int64.signed_repr in Hx by rep_lia;
+              change (Int64.signed Int64.zero) with 0 in Hx end. lia. }
+          rewrite (proj2 (Z.eqb_eq _ _) Ep) in Rp.
+          forward. forward.
+          Exists (k + p, CurlCore.ChPostLf, CurlCore.ChPostLf,
+            os1 ++ acc ++ map CurlCore.OData (map cb (sublist k (k + p) bs)), @nil CurlCore.chout).
+          simpl fst; simpl snd.
+          ch_exists. entailer!!. all: used_fin.
+          split; [exact Hhb|]. auto.
+        * (* more data to come *)
+          assert (Ep : p <> Z.of_N dn).
+          { intros Ep. match goal with Hx : Int64.repr (Z.of_N dn - p) <> _ |- _ => apply Hx end.
+            rewrite Ep, Z.sub_diag. reflexivity. }
+          rewrite (proj2 (Z.eqb_neq _ _) Ep) in Rp.
+          forward.
+          Exists (k + p, CurlCore.ChData (dn - Z.to_N p), CurlCore.ChData (dn - Z.to_N p),
+            os1 ++ acc ++ map CurlCore.OData (map cb (sublist k (k + p) bs)), @nil CurlCore.chout).
+          simpl fst; simpl snd.
+          ch_exists. entailer!!. all: used_fin.
+          split; [exact Hhb|]. rewrite N2Z.inj_sub, Z2N.id by lia. repeat split; auto; lia.
+      + if_dup; [|bad_branch].
+        forward_call (data, w, 1, sh, bs, buf, k, p, os0 ++ os1 ++ acc).
+        if_dup; [bad_branch|].
+        forward. forward. forward. forward. forward. forward. try dowhile0. forward.
+        rewrite !sub64_repr, add64_repr. rewrite add_buf by (auto; rep_lia).
+        unfold wout; rewrite Z.eqb_refl.
+        if_dup.
+        * (* the chunk is over: CHUNK_POSTLF *)
+          assert (Ep : p = Z.of_N dn).
+          { match goal with Hx : Int64.repr _ = Int64.zero |- _ =>
+              apply (f_equal Int64.signed) in Hx; rewrite Int64.signed_repr in Hx by rep_lia;
+              change (Int64.signed Int64.zero) with 0 in Hx end. lia. }
+          rewrite (proj2 (Z.eqb_eq _ _) Ep) in Rp.
+          forward. forward.
+          Exists (k + p, CurlCore.ChPostLf, CurlCore.ChPostLf,
+            os1 ++ acc ++ map CurlCore.OData (map cb (sublist k (k + p) bs)), @nil CurlCore.chout).
+          simpl fst; simpl snd.
+          ch_exists. entailer!!. all: used_fin.
+          split; [exact Hhb|]. auto.
+        * (* more data to come *)
+          assert (Ep : p <> Z.of_N dn).
+          { intros Ep. match goal with Hx : Int64.repr (Z.of_N dn - p) <> _ |- _ => apply Hx end.
+            rewrite Ep, Z.sub_diag. reflexivity. }
+          rewrite (proj2 (Z.eqb_neq _ _) Ep) in Rp.
+          forward.
+          Exists (k + p, CurlCore.ChData (dn - Z.to_N p), CurlCore.ChData (dn - Z.to_N p),
+            os1 ++ acc ++ map CurlCore.OData (map cb (sublist k (k + p) bs)), @nil CurlCore.chout).
+          simpl fst; simpl snd.
+          ch_exists. entailer!!. all: used_fin.
+          split; [exact Hhb|]. rewrite N2Z.inj_sub, Z2N.id by lia. repeat split; auto; lia.
     - (* CHUNK_POSTLF *)
       destruct H12 as [Hhb (Hb' & Htr)]. subst b' tr'.
       forward. try rewrite Hc.
