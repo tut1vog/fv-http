@@ -539,7 +539,9 @@ Ltac if_dup := repeat (apply -> seq_assoc; abbreviate_semax); apply semax_if_seq
 
 (** Close the invariant after a step that consumed the byte. *)
 Ltac used_fin :=
-  try (split; [intros; apply at_byte_start | do 2 f_equal; lia]);
+  repeat match goal with |- _ /\ _ => split end;
+  try (intros; apply at_byte_start);
+  try (do 2 f_equal; lia);
   try (simpl oout; rewrite ?app_nil_r, ?app_assoc; cancel).
 
 (** Close the invariant after a step that left the byte for the next one. *)
@@ -615,9 +617,89 @@ Proof.
     all: try match goal with Hx : st_code ?cc = _ |- _ => destruct cc; simpl in Hx; try discriminate end.
     all: try (simpl in H10; discriminate).
     - (* CHUNK_HEX *) admit.
-    - (* CHUNK_LF *) admit.
+    - (* CHUNK_LF *)
+      destruct H12 as [Hhb (Hds & Hn & Hb' & Htr)]. subst ds' b' tr'.
+      assert (Hn' : 0 <= Z.of_N size <= Int64.max_signed)
+        by (unfold CurlCore.OFF_T_MAX in Hn; split; [lia|]; change Int64.max_signed with 9223372036854775807; lia).
+      forward. try rewrite Hc.
+      pose proof (cb_lf (Znth k bs)) as Hlf.
+      destruct (Z.eqb_spec (Byte.signed (Znth k bs)) 10) as [E10|E10].
+      + destruct (N.eqb_spec size 0) as [Z0|Z0].
+        * (* LF, size 0: CHUNK_TRAILER *)
+          subst size.
+          assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChLf 0) (cb (Znth k bs)) =
+                       (CurlCore.ChTrailer [], true, CurlCore.ONone)) by (simpl; rewrite Hlf; reflexivity).
+          pose proof (run_used hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hi) as Ru.
+          if_dup; [|bad_branch].
+          forward. if_dup; [|bad_branch].
+          forward. forward. forward. forward. forward. forward.
+          Exists (k + 1, CurlCore.ChTrailer [], CurlCore.ChTrailer [], os1 ++ acc ++ oout CurlCore.ONone,
+            @nil CurlCore.chout). simpl fst; simpl snd.
+          ch_exists. entailer!!. all: used_fin.
+          split; [exact Hhb|]. split; [reflexivity|]. intros _. left. reflexivity.
+        * (* LF, size > 0: CHUNK_DATA *)
+          assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChLf size) (cb (Znth k bs)) =
+                       (CurlCore.ChData size, true, CurlCore.ONone))
+            by (simpl; rewrite Hlf; destruct (N.eqb_spec size 0); [contradiction|reflexivity]).
+          pose proof (run_used hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hi) as Ru.
+          if_dup; [|bad_branch].
+          forward. if_dup.
+          { exfalso. apply Z0. apply (f_equal Int64.unsigned) in H15.
+            rewrite Int64.unsigned_repr in H15 by rep_lia. simpl in H15. lia. }
+          forward. dowhile0. forward. forward. forward. forward. forward.
+          Exists (k + 1, CurlCore.ChData size, CurlCore.ChData size, os1 ++ acc ++ oout CurlCore.ONone,
+            @nil CurlCore.chout). simpl fst; simpl snd.
+          ch_exists. entailer!!. all: used_fin.
+          split; [exact Hhb|]. repeat split; auto. lia.
+      + (* not LF: stay in CHUNK_LF *)
+        assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChLf size) (cb (Znth k bs)) =
+                     (CurlCore.ChLf size, true, CurlCore.ONone))
+          by (simpl; rewrite Hlf; reflexivity).
+        pose proof (run_used hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hi) as Ru.
+        if_dup; [bad_branch|].
+        forward. forward. forward. forward. forward.
+        Exists (k + 1, CurlCore.ChLf size, CurlCore.ChLf size, os1 ++ acc ++ oout CurlCore.ONone,
+          @nil CurlCore.chout). simpl fst; simpl snd.
+        ch_exists. entailer!!. all: used_fin.
+        split; [exact Hhb|]. repeat split; auto.
     - (* CHUNK_DATA *) admit.
-    - (* CHUNK_POSTLF *) admit.
+    - (* CHUNK_POSTLF *)
+      destruct H12 as [Hhb (Hb' & Htr)]. subst b' tr'.
+      forward. try rewrite Hc.
+      pose proof (cb_lf (Znth k bs)) as Hlf. pose proof (cb_cr (Znth k bs)) as Hcr.
+      destruct (Z.eqb_spec (Byte.signed (Znth k bs)) 10) as [E10|E10];
+      [|destruct (Z.eqb_spec (Byte.signed (Znth k bs)) 13) as [E13|E13]].
+      + (* LF: next chunk, CHUNK_HEX *)
+        assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) CurlCore.ChPostLf (cb (Znth k bs)) =
+                     (CurlCore.ChHex [], true, CurlCore.ONone)) by (simpl; rewrite Hlf; reflexivity).
+        pose proof (run_used hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hi) as Ru.
+        if_dup; [|bad_branch].
+        forward.
+        forward_call (data, ch, nullval, @nil byte, 0).
+        forward. forward. forward. forward. forward.
+        Exists (k + 1, CurlCore.ChHex [], CurlCore.ChHex [], os1 ++ acc ++ oout CurlCore.ONone,
+          @nil CurlCore.chout). simpl fst; simpl snd.
+        ch_exists. entailer!!. all: used_fin.
+        split; [exact Hhb|]. exists (@nil byte). rewrite Zlength_nil, sublist_nil.
+        split; [reflexivity|]. split; [lia|]. split; [reflexivity|]. split; [reflexivity|]. split; [constructor|]. auto.
+      + (* CR: skipped *)
+        assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) CurlCore.ChPostLf (cb (Znth k bs)) =
+                     (CurlCore.ChPostLf, true, CurlCore.ONone)) by (simpl; rewrite Hlf, Hcr; reflexivity).
+        pose proof (run_used hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hi) as Ru.
+        if_dup; [bad_branch|].
+        forward. if_dup; [bad_branch|].
+        forward. forward. forward. forward. forward.
+        Exists (k + 1, CurlCore.ChPostLf, CurlCore.ChPostLf, os1 ++ acc ++ oout CurlCore.ONone,
+          @nil CurlCore.chout). simpl fst; simpl snd.
+        ch_exists. entailer!!. all: used_fin.
+        split; [exact Hhb|]. auto.
+      + (* anything else: bad chunk *)
+        assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) CurlCore.ChPostLf (cb (Znth k bs)) =
+                     (CurlCore.ChFailed, false, CurlCore.ONone)) by (simpl; rewrite Hlf, Hcr; reflexivity).
+        pose proof (run_fail hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 Hi) as Rf.
+        if_dup; [bad_branch|].
+        forward. if_dup; [|bad_branch].
+        fail_ret Rf.
     - (* CHUNK_TRAILER *) admit.
     - (* CHUNK_TRAILER_CR *)
       forward. try rewrite Hc.
