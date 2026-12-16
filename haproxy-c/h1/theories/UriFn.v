@@ -140,6 +140,18 @@ Ltac solve_wr ::=
         | right; let o := fresh "o" in let Ho := fresh "Ho" in intros o Ho; simpl;
           first [left; wr_fin Ho | right; left; wr_fin Ho | right; right; left; wr_fin Ho] ].
 
+(** [!p] on a pointer into a region. *)
+Ltac unopt ::= vnorm_hook; csimpl;
+  first [ reflexivity
+        | lazymatch goal with |- context [Mem.weak_valid_pointer ?m ?b ?o] =>
+            let W := fresh "W" in assert (W : Mem.weak_valid_pointer m b o = true) by
+              (let F := fresh "HF" in mb_fact m b F; eapply (mb_weak_valid m _ b _ _ _ F);
+               [ solve_perm
+               | rewrite ?cmv_length; cbv [fold_right fst size_chunk_nat size_chunk Mptr Archi.ptr64];
+                 rewrite Ptrofs.unsigned_repr by (unfold Ptrofs.max_unsigned; lia); simpl; lia
+               | rewrite ?cmv_length; cbv [fold_right fst size_chunk_nat size_chunk Mptr Archi.ptr64]; simpl; lia ]);
+            rewrite W; clear W; reflexivity end ].
+
 Ltac show_hyps := repeat match goal with H : ?t |- _ => lazymatch t with minv _ _ _ _ => idtac H ": minv" | _ => idtac H ":" t end; revert H end.
 
 Lemma bsig_eq c n : 0 <= n < 128 -> (Byte.signed c =? n) = (Byte.unsigned c =? n).
@@ -156,16 +168,25 @@ Ltac arg_var a :=
   | Efield ?a' _ _ => arg_var a'
   end.
 
+Ltac env_blk en id := eval cbv in (match en ! id with Some (b, _) => b | None => xH end).
+
+(** The block an lvalue argument lives in: a local, or behind a pointer temp. *)
+Ltac arg_blk en L a :=
+  lazymatch a with
+  | Evar ?v _ => env_blk en v
+  | Efield ?a' _ _ => arg_blk en L a'
+  | Ederef (Etempvar ?t _) _ => lazymatch L with context [(t, Vptr ?b _)] => b end
+  end.
+
 (** A read-only call taking one [struct ist] that lives in a local. *)
 Ltac call_acc f spec :=
-  lazymatch goal with Hm : minv _ _ ?R ?mm, HL : temps ?le _
+  lazymatch goal with Hm : minv _ _ ?R ?mm, HL : temps ?le ?L
       |- reaches (State _ (Scall _ _ [?arg]) _ ?en ?le ?mm) _ =>
-  let vid := arg_var arg in
-  let b := eval cbv in (match en ! vid with Some (b, _) => b | None => xH end) in
+  let b := arg_blk en L arg in
   let i := find_mb R b O in
   lazymatch i with (?n, _) =>
   call_ro f ltac:(idtac; eapply spec;
-    [ exact I | exact (seps_nth _ _ n _ (minv_seps _ _ _ _ Hm) eq_refl) | exists 0; reflexivity | .. ];
+    [ exact I | exact (seps_nth _ _ n _ (minv_seps _ _ _ _ Hm) eq_refl) | first [exists 0; reflexivity | assumption] | .. ];
     try exact I; try lia)
   end end.
 
@@ -293,7 +314,6 @@ Lemma isteq_call k m b1 o1 b2 o2 sb1 so1 sb2 so2 (s t : list byte) n1 n2 p1 p2 q
                      Mem.unchanged_on (fun _ _ => True) m m').
 Proof. intros Hk -> -> H1 A1 H2 A2 H3 H4. eapply isteq_spec; eassumption. Qed.
 
-Ltac env_blk en id := eval cbv in (match en ! id with Some (b, _) => b | None => xH end).
 
 (** [isteq]/[isteqi] on two locals of the callee. *)
 Ltac call_isteq_env :=
@@ -375,14 +395,6 @@ Qed.
 
 Lemma mb_cells2 m p b o c1 c2 rest : m |= mb p b o (cmv (c1 :: c2 :: rest)) -> m |= mb p b o (cmv [c1; c2]).
 Proof. intros H. apply (mb_prefix _ _ _ _ _ (cmv rest)). rewrite <- cmv_app. exact H. Qed.
-
-(** The block an lvalue argument lives in: a local, or behind a pointer temp. *)
-Ltac arg_blk en L a :=
-  lazymatch a with
-  | Evar ?v _ => env_blk en v
-  | Efield ?a' _ _ => arg_blk en L a'
-  | Ederef (Etempvar ?t _) _ => lazymatch L with context [(t, Vptr ?b _)] => b end
-  end.
 
 (** As [call_acc], the [struct ist] being the first field of a larger region. *)
 Ltac call_acc2 f spec :=
@@ -648,3 +660,4 @@ Proof.
                   | eapply (IH (i + 1) st); [lia | lia | lia | stemps | eassumption | exact Hsp] ] end
         | step; injection Hsp as -> ->; apply AFTER; [lia | lia | stemps | eassumption] ].
 Qed.
+
