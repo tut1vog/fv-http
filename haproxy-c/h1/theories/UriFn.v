@@ -590,3 +590,61 @@ Proof.
             eapply (IH (i + 1)); [lia | lia | stemps | eassumption | exact Hsp] end
         | step; apply AFTER; [lia | rewrite Hsp; stemps | eassumption] ].
 Qed.
+
+(** ** [http_parse_authority(parser, 1)] *)
+
+Lemma parse_authority_spec k m p bres ores cs pp bp op q bs bo X u n :
+  is_call_cont k -> perm_order p Writable -> perm_order pp Writable -> length (cmv cs) = 16%nat -> (8 | ores) -> (8 | op) ->
+  0 <= bo -> bo + Z.of_nat (length X) < Ptrofs.modulus -> (0 < length X)%nat -> vok X u n ->
+  m |= seps [mb p bres ores (cmv cs); mb pp bp op (cmv (parser_c bs (bo + u) n 1 3)); mb q bs bo (map Byte X)] ->
+  reaches (Callstate (Internal f_http_parse_authority) [Vptr bres (Ptrofs.repr ores); Vptr bp (Ptrofs.repr op); Vint (Int.repr 1)] k m)
+    (fun S => exists v m', S = Returnstate v k m' /\
+       m' |= seps [mb p bres ores (cmv (let '(sa, pa) := auth_scan X (Z.to_nat n) u (u + n) u in istc bs (bo + sa) (pa - sa)));
+                   mb pp bp op (cmv (let '(sa, pa) := auth_scan X (Z.to_nat n) u (u + n) u in parser_c bs (bo + pa) (u + n - pa) 2 3))] /\
+       Mem.unchanged_on (fun b o => ~ m_footprint (seps [mb p bres ores (cmv cs); mb pp bp op (cmv (parser_c bs (bo + u) n 1 3))]) b o) m m').
+Proof.
+  intros Hk Hp Hpp Hl Ha Hap R1 R2 R0 (V1 & V2 & V3) H.
+  assert (Hm : minv m (fun b o => m_footprint (seps [mb p bres ores (cmv cs); mb pp bp op (cmv (parser_c bs (bo + u) n 1 3))]) b o)
+                 [mb p bres ores (cmv cs); mb pp bp op (cmv (parser_c bs (bo + u) n 1 3)); mb q bs bo (map Byte X)] m)
+    by (apply minv_init; exact H).
+  pose proof H as (HX0 & (HX1 & (HX2 & _) & _) & _). unfold parser_c in *.
+  set (e := u + n) in *.
+  destruct (auth_scan X (Z.to_nat n) u e u) as [sa pa] eqn:Eas.
+  setup_callee.
+  repeat step.
+  call_acc2 f_istptr istptr_spec. repeat step.
+  call_acc2 f_istend istend_spec. run_to_loop.
+  lazymatch goal with
+  | Hm : minv ?m0 ?fp ?R ?mm, HL : temps ?le _ |- reaches (State ?f (Sloop ?body Sskip) ?kk ?ee ?le ?mm) ?Q =>
+      assert (AFTER : forall le' m', u <= sa <= pa -> pa <= e ->
+        temps le' [(_ptr, Vptr bs (Ptrofs.repr (bo + pa))); (_start, Vptr bs (Ptrofs.repr (bo + sa)));
+                   (_end, Vptr bs (Ptrofs.repr (bo + e))); (_parser, Vptr bp (Ptrofs.repr op)); (__res, Vptr bres (Ptrofs.repr ores))] ->
+        minv m0 fp R m' -> reaches (State f Sskip kk ee le' m') Q);
+      [| assert (LOOP : forall d i st le' m', d = Z.to_nat (e - i) -> u <= st <= i -> i <= e ->
+        temps le' [(_ptr, Vptr bs (Ptrofs.repr (bo + i))); (_start, Vptr bs (Ptrofs.repr (bo + st)));
+                   (_end, Vptr bs (Ptrofs.repr (bo + e))); (_parser, Vptr bp (Ptrofs.repr op)); (__res, Vptr bres (Ptrofs.repr ores));
+                   (_no_userinfo, Vint (Int.repr 1))] ->
+        minv m0 fp R m' -> (sa, pa) = auth_scan X d i e st ->
+        reaches (State f (Sloop body Sskip) kk ee le' m') Q) ]
+  end.
+  3: { lazymatch goal with HL : temps _ _, Hm : minv _ _ _ _ |- _ =>
+         eapply (LOOP _ u u); [reflexivity | lia | lia | solve_temps HL | exact Hm | ] end.
+       replace (e - u) with n by (unfold e; lia). rewrite Eas. reflexivity. }
+  - intros lA mA Hs1 Hs2 HLA HmA.
+    repeat step. call_ist2_local. repeat step. call_ist2_local. repeat step.
+    unfold parser_c, istc. fin_resW Hk.
+  - intros d. induction d as [|d IH]; intros i st lA mA Ed Hi Hie HLA HmA Hsp.
+    + pose proof (f_equal Z.of_nat Ed) as Ed'. rewrite Z2Nat.id in Ed' by lia. cbn in Ed'.
+      cbn [auth_scan] in Hsp. injection Hsp as -> ->.
+      step. loop_run. step.
+      apply AFTER; [lia | lia | stemps | eassumption].
+    + pose proof (f_equal Z.of_nat Ed) as Ed'. rewrite Z2Nat.id in Ed' by lia.
+      cbn [auth_scan] in Hsp. unfold ub, bu in Hsp.
+      step. loop_run.
+      all: hyp_dec Hsp.
+      all: first
+        [ lazymatch goal with |- reaches (State _ (Sloop _ _) _ _ _ _) _ =>
+            first [ eapply (IH (i + 1) (i + 1)); [lia | lia | lia | stemps | eassumption | exact Hsp]
+                  | eapply (IH (i + 1) st); [lia | lia | lia | stemps | eassumption | exact Hsp] ] end
+        | step; injection Hsp as -> ->; apply AFTER; [lia | lia | stemps | eassumption] ].
+Qed.
