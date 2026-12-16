@@ -1603,3 +1603,43 @@ if [ "$n" -ne "$want" ]; then
   exit 1
 fi
 echo "ok: $n HAProxy/Envoy HTTP/2-HTTP/3 theorems closed under the global context"
+
+tmp=$(mktemp -d)
+cat > "$tmp/CheckWaf.v" <<'V'
+From FvHttp Require Waf.
+Print Assumptions Waf.full_reject.
+Print Assumptions Waf.full_modsec.
+Print Assumptions Waf.full_coraza.
+Print Assumptions Waf.not_full_off.
+Print Assumptions Waf.not_full_partial.
+Print Assumptions Waf.coraza_rejects_at_limit.
+Print Assumptions Waf.waf_no_bypass.
+Print Assumptions Waf.waf_exec_allowed.
+Print Assumptions Waf.msn_no_bypass_ngx.
+Print Assumptions Waf.msn_no_bypass_hap.
+Print Assumptions Waf.msn_no_bypass_rfc.
+Print Assumptions Waf.msn_no_bypass_h2_ngx.
+Print Assumptions Waf.msn_no_bypass_h2_hap.
+Print Assumptions Waf.msn_no_bypass_h3_ngx.
+Print Assumptions Waf.msn_no_bypass_cl0.
+Print Assumptions Waf.coraza_app_body_whole.
+Print Assumptions Waf.inproc_exec.
+Print Assumptions Waf.inproc_no_bypass.
+Print Assumptions Waf.inproc_partial_bypass.
+Print Assumptions Waf.partial_bypass.
+Print Assumptions Waf.partial_rejected.
+Print Assumptions Waf.msn_set_cl_bypass.
+Print Assumptions Waf.msn_cl0_bypass.
+Print Assumptions Waf.msn_uri_var_bypass.
+Print Assumptions Waf.msn_ws_101_bypass.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckWaf.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckWaf.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free WAF theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n WAF theorems closed under the global context"
