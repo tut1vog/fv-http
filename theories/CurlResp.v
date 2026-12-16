@@ -179,17 +179,8 @@ Fixpoint clines (fuel : nat) (eof : bool) (n : nat) (pend : option bytes) (x : b
 
 (** ** What the field lines say about framing *)
 
-Record hst := mkH {
-  h_size : option N;       (** [k->size], [None] for -1 *)
-  h_chunk : bool;          (** [k->chunk]: a chunked decoder was added *)
-  h_ignore_cl : bool;      (** [k->ignore_cl] *)
-  h_close : bool;          (** [conn->bits.close] *)
-}.
-
-Definition set_size (h : hst) (n : N) : hst := mkH (Some n) (h_chunk h) (h_ignore_cl h) (h_close h).
-Definition set_close (h : hst) (c : bool) : hst := mkH (h_size h) (h_chunk h) (h_ignore_cl h) c.
-Definition set_chunk (h : hst) : hst := mkH (h_size h) true (h_ignore_cl h) (h_close h).
-Definition set_te_close (h : hst) : hst := mkH (h_size h) (h_chunk h) true true.
+(** [hst], [set_size], [set_close], [set_chunk], [set_te_close] and the
+    Content-Length loop [cl_loop] are in [CurlCore]. *)
 
 Definition s_content_length_c : bytes := s2b "Content-Length:".
 Definition s_content_type_c : bytes := s2b "Content-Type:".
@@ -200,30 +191,6 @@ Definition s_identity_c : bytes := s2b "identity".
 Definition s_close_c : bytes := s2b "close".
 Definition s_keep_alive_c : bytes := s2b "keep-alive".
 
-(** Content-Length (http.c:3096): a comma-separated list of one value,
-    blanks allowed around each element; an element above
-    [CURL_OFF_T_MAX] makes curl close the connection and ignore the rest
-    of the line ("Overflow Content-Length: value"); a value different from
-    one seen before fails. *)
-Fixpoint cl_loop (fuel : nat) (v : bytes) (h : hst) : option hst :=
-  match fuel with
-  | 0 => None
-  | S f =>
-      match str_numblanks v with
-      | NumOverflow => Some (set_close h true)
-      | NumNoNum => None
-      | NumOk n v2 =>
-          if match h_size h with None => true | Some k => (k =? n)%N end then
-            let h' := set_size h n in
-            match drop_blanks v2 with
-            | b :: v4 =>
-                if byte_eqb b COMMA then cl_loop f v4 h'
-                else if isnewline b then Some h' else None
-            | [] => None
-            end
-          else None
-      end
-  end.
 
 (** [Curl_build_unencoding_stack] for Transfer-Encoding with the default
     options: elements are separated by commas (quotes mean nothing); an
