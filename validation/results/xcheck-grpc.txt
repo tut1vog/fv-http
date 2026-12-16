@@ -1,0 +1,47 @@
+70 cases, 55 as expected
+map/grpc-status-wins: status-mapping: "If grpc-status was provided, it must be used"
+  expect: STATUS 8 
+  model:  STATUS 14 msg= msgs=[]
+map/1xx: status-mapping: "1xx should have the entire header skipped and a subsequent header be read"
+  expect: STATUS 0 
+  model:  MALFORMED
+map/200-no-status: status-mapping: "200 is UNKNOWN because there should be a grpc-status"
+  expect: STATUS 2 
+  model:  PROTOCOL_ERROR
+resp/compressed-no-encoding: "If the Message-Encoding header is omitted then the Compressed-Flag must be 0"
+  expect: PROTOCOL_ERROR | STATUS 13 
+  model:  STATUS 0 msg= msgs=[c2]
+rst/0: RST_STREAM error code -> gRPC code table
+  expect: STATUS 13 
+  model:  OPEN
+rst/1: RST_STREAM error code -> gRPC code table
+  expect: STATUS 13 
+  model:  OPEN
+rst/2: RST_STREAM error code -> gRPC code table
+  expect: STATUS 13 
+  model:  OPEN
+rst/3: RST_STREAM error code -> gRPC code table
+  expect: STATUS 13 
+  model:  OPEN
+rst/6: RST_STREAM error code -> gRPC code table
+  expect: STATUS 13 
+  model:  OPEN
+rst/7: RST_STREAM error code -> gRPC code table
+  expect: STATUS 14 
+  model:  OPEN
+rst/8: RST_STREAM error code -> gRPC code table
+  expect: STATUS 1 
+  model:  OPEN
+rst/9: RST_STREAM error code -> gRPC code table
+  expect: STATUS 13 
+  model:  OPEN
+rst/11: RST_STREAM error code -> gRPC code table
+  expect: STATUS 8 
+  model:  OPEN
+rst/12: RST_STREAM error code -> gRPC code table
+  expect: STATUS 7 
+  model:  OPEN
+interop/special_status_message: special_status_message: percent-encoded grpc-message, decoded by the client
+  expect: STATUS 2 msg=090a74657374207769746820776869746573706163650d0a616e6420556e69636f646520424d5020e298ba20616e64206e6f6e2d424d5020f09f9888090a 
+  model:  STATUS 2 msg=2530392530417465737420776974682077686974657370616365253044253041616e6420556e69636f646520424d502025453225393825424120616e64206e6f6e2d424d5020254630253946253938253838253039253041 msgs=[u0]
+  note:   Grpc.v keeps grpc-message percent-encoded (docs/grpc.md)

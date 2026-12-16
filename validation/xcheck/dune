@@ -1,0 +1,10 @@
+(rocq.extraction
+ (prelude XcheckDump)
+ (extracted_modules Xcheck_dump)
+ (theories FvHttp Stdlib))
+
+(executable
+ (name xcheck)
+ (modules zt xcheck_dump xcheck)
+ (libraries zarith)
+ (flags (:standard -w -a)))

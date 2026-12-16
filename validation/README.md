@@ -11,6 +11,7 @@
 | (d) 外部对照 | `gen/lean_cross.py` | 把 (a') 的生成请求及其变异同时交给规约（strict/lenient）和 Proven-Commons/http 的 `httphead`，按 lean-in-range / lean-wider / lean-narrower / boundary 分类，再人工分诊为规约过窄、规约过宽或实现偏差 | `results/lean-pc.txt` |
 | (e) 字段解析器差分 | `fields/` | 抽取 `http_date`、`etag_list`、Range、Content-Range、Cache-Control、delta-seconds（`FieldsDump.v` → `fields.exe`），与按 RFC 文法写的 Python 参照实现比对，输入由文法生成再变异 | `results/fields.md` |
 | (f) 真实 server 实测对照 | `garden/` | HTTP Garden 在 nginx、Go、Node、hyper、gunicorn 上的实测请求流（`garden/data/`，80 个载荷 + 27 个模糊发现）与当前规约 strict/lenient/4096 个分帧 profile 的请求流比对，每处不一致人工分诊（`compare.py` 里的 `TRIAGE`） | `results/garden.md` |
+| (g) 独立来源的用例 | `xcheck/` | h2spec 的 147 条服务器用例、gRPC 官方协议文档与互通测试、RFC 9204 附录 B、RFC 9114 §4.2–§4.3，转成输入和期望结论，交给抽取出的 H2/H3/gRPC/QPACK 模型（`XcheckDump.v` → `xcheck.exe`）；驱动只负责逐帧串起各层，边界见 `xcheck/README.md` | `results/xcheck-*.txt` |
 | 需求表审计 | — | 逐条核对 `docs/rfc-requirements.md` 中标为「已形式化」的 189 条（RFC 9112 全部，RFC 9110 的报文、连接相关小节）是否真有定义体现 | `results/requirements-audit.md` |
 
 ## 运行

@@ -1,0 +1,49 @@
+# 用独立来源的用例检查 H2/H3/gRPC 语义
+
+H1 的规约有 HTTP Garden 的实测数据和 RFC 示例做对照。H2、H3、gRPC 之前只有 RFC 条款覆盖和自洽性证明，没有一份不来自本仓库的描述来检查它们。这个目录补上这份对照：把别人写的测试用例当作规范检查项，交给抽取出的模型，比较模型的判定和用例的期望。
+
+不连接任何服务器，也不运行任何实现。用例只是字节串和期望结论，全部在模型上跑。
+
+| 来源 | 版本 | 脚本 | 用例数 | 结果 |
+| --- | --- | --- | --- | --- |
+| h2spec 的 `http2`、`hpack`、`generic` 三组（MIT） | summerwind/h2spec `af83a65` | `h2spec_cases.py` | 147 + 2 条补充 | [`../results/xcheck-h2spec.txt`](../results/xcheck-h2spec.txt) |
+| gRPC 的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md`、`interop-test-descriptions.md` | grpc/grpc master，2026-12-16 取 | `grpc_cases.py` | 70 | [`../results/xcheck-grpc.txt`](../results/xcheck-grpc.txt) |
+| RFC 9204 附录 B 的五段交换及其变体，附录 A 的静态表 | quicwg/base-drafts gh-pages 的 rfc9204.html | `qpack_cases.py` | 24 | [`../results/xcheck-qpack.txt`](../results/xcheck-qpack.txt) |
+| RFC 9114 §4.2–§4.3 的请求合法性（用 h2spec 8.1.2 组的字段表） | 同上的 rfc9114.html | `h3msg_cases.py` | 20 | [`../results/xcheck-h3msg.txt`](../results/xcheck-h3msg.txt) |
+
+结论和逐条分诊在 `docs/validation.md` 的「第四轮」。
+
+## 运行
+
+```sh
+nix develop --command dune build ./validation/xcheck/xcheck.exe
+X=_build/default/validation/xcheck/xcheck.exe
+python3 validation/xcheck/h2spec_cases.py $X     # 约 4 分钟（5.1.2 开 101 条流）
+python3 validation/xcheck/grpc_cases.py $X       # 约 20 秒
+python3 validation/xcheck/qpack_cases.py $X
+python3 validation/xcheck/h3msg_cases.py $X
+```
+
+## 哪些是模型，哪些是驱动
+
+`XcheckDump.v` 只抽取模型自己的函数。`xcheck.ml` 把它们串起来，这部分是驱动代码，不属于规约，也没有证明。下面列出驱动做了什么，评审时应当把它和模型分开看。
+
+**HTTP/2 连接（`H2` 命令）。** 模型没有一个「从字节到服务器事件」的组合函数，`H2Frame.conn_start`、`H2State.conn_run`、`H2Flow.flow_run` 各管一层。驱动按下面的顺序逐帧调用：
+
+1. 前言（`H2Frame.preface`），首帧必须是 SETTINGS（与 `conn_start` 相同）；帧切分用 `H2Wire.frames`，不设长度上限，交给下一步判断；
+2. `H2Frame.cont_step`（字段块连续性），然后 `H2Frame.frame_check`（每类帧的结构，最大帧长 16384）；
+3. SETTINGS 走 `H2Settings.recv_settings`，初始窗口变化时调用 `H2Flow.set_initial`；PING 走 `H2Settings.ping_reaction`；
+4. 其他已知类型走 `H2State.conn_recv`（服务器角色，并发上限 100）。**stream 0 上的 WINDOW_UPDATE 不交给它**：`conn_recv` 会把它当成 idle 流上的帧判为 PROTOCOL_ERROR，这一点在报告里单列；
+5. WINDOW_UPDATE 走 `H2Flow.credit`，DATA 走 `H2Flow.flow_step`，两者用同一个 `wins`，与 `H2Flow.flow_run` 的写法一致；
+6. HEADERS、DATA 的 padding 用 `H2Wire.strip_pad`，与 `H2Wire.glue` 一样**不去掉 PRIORITY 标志带的 5 字节**；字段块收齐后用 `Hpack.hdecode_block` 解码（连接上共享一个动态表），`H2Resp.req_headers` 判断第二个 HEADERS 是不是 trailer；
+7. END_STREAM 到达时用 `H2Msg.accept` 判断请求是否合法，合法就记 `RESP`。带 `+close` 的用例（h2spec 用 `VerifyStreamClose` 等服务器回完响应的那几条）在 `RESP` 之后用 `H2State.send_step` 施加服务器自己的 HEADERS+END_STREAM。
+
+收到对方的 RST_STREAM 之后，该流上的消息不再交给消息层。服务器能发多少 DATA（h2spec 的几条流控用例）读的是同一个 `wins` 里该流的窗口，流不在表里时取 `fp_init`。
+
+两个 profile：`strict` 是 `H2State.p_strict`、`H2Flow.fp_tight`、`Hpack.p_std`、`H2Enc.mp_strictest`、校验 padding；`lenient` 是 `p_lenient`、`fp_default`、不校验 Huffman 填充、`VMinimal/VMinimal/PlFieldValue`、不校验 padding。h2spec 依据 MUST 的用例要求两个 profile 都符合；依据 MAY 的（以及 RFC 9113 已经删掉的 RFC 7540 条款）只要有一个符合。
+
+**gRPC（`GREQ`、`GRESP`、`GSTATUS`）。** 请求直接用模型自己的组合 `Grpc.grpc_server`。响应用 `H2Wire.front`、`Locality.decode_all`（配 `Hpack.hdecode`）、`Grpc.grpc_read_resp`，与 `Grpc.v` 文件头说的读法一致。
+
+**QPACK（`QP`）。** `Qpack.v` 没有线格式解码器，也没有静态表（文件头说明了）。驱动自己解析 RFC 9204 §4.3 的编码器指令和 §4.5 的字段行表示，静态表来自附录 A（`data/qpack-static.json`，从 RFC 的 HTML 抽出）。容量、插入与驱逐、Required Insert Count、Base、静态和动态引用、阻塞流的判定全部调用 `Qpack.v` 的函数。`Qpack.dynamic_ref_verdict` 的第一个参数叫 `base`，按名字传 Base 时 RFC 自己的 B.2 示例就过不了，所以另跑一遍把它当成 Required Insert Count 的读法（用例名带 `/ric`），两种读法的结果都报告。
+
+**HTTP/3 消息层（`H3MSG`）。** 字段表直接交给 `H3Msg.h3_accept`，不经过 QPACK 和帧层。
