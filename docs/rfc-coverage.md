@@ -210,6 +210,13 @@
 | Q4 | RFC 9204 §2.1.1、§3.2.2 | `eviction_ok` 把新条目也算进保留数，差一，允许逐出最后一个未确认条目 | 改为 未确认数 < 保留数 | `evicting_the_last_unacked_entry`、`kept_new_fits` |
 | X3 | RFC 9113 §6.9.2 | 新流的窗口取 profile 的 `fp_init`，SETTINGS_INITIAL_WINDOW_SIZE 只平移表里已有的流 | 每组窗口记着当前初始窗口 `w_init`，`set_initial` 平移已有的流并替换它，新流从新值开始；`flow_frame` 把对端 SETTINGS 的初始窗口作用于发送方向 | `H2Flow.set_initial_moves_every_stream`、`new_stream_uses_current_initial`、`ex_new_stream_takes_setting` |
 | X4 | RFC 9113 §5.2.1、§6.9、§6.9.1 | 接收与发送共用一组窗口，对端的 WINDOW_UPDATE 加到它自己 DATA 扣减的数上 | 分成 `fl_recv`（DATA 扣减）和 `fl_send`（WINDOW_UPDATE、对端 SETTINGS 调整），互不影响 | `H2Flow.data_moves_only_receive`、`window_update_moves_only_send`、`ex_connection`、`ex_credit_goes_to_send_side` |
+| X5 | RFC 9113 §8.3.1、RFC 9114 §4.3.1 | 空 `:path` 只有 `PlSyntax` 档拒绝，`PlFieldValue`、`PlByteClass` 接受 | http/https 请求的空 `:path` 在与 profile 无关的 `project` 里拒绝；其他 scheme 不受影响 | `H2Msg.path_present`、`accepted_http_path_nonempty`、`ex_empty_path_loose`、`ex_empty_path_other_scheme` |
+| X6 | RFC 7541 §4.2 | 动态表大小更新出现在字段块任何位置都接受 | 字段块里已经解出字段之后再出现大小更新是解码错误 | `Hpack.update_after_field_is_error`、`ex_update_at_end`、`ex_update_at_start` |
+| X7 | RFC 7541 §5.2 | Huffman 填充是否校验是 profile 字段 `hp_pad` | 两条 MUST，去掉该字段，总是校验；HPACK 剩两个决策点 | `Hpack.hstring`、`huff_pad_irrelevant`、`hpack_adds_no_point` |
+| X8 | RFC 9113 §6.1、§5.1 | lenient 在任何 closed 流上静默丢弃 DATA | 以「是否本端的 RST_STREAM 关的流」为输入：不是时 DATA 是 STREAM_CLOSED 流错误，是时仍按 §5.1 最小处理后丢弃 | `H2ClosedSignal.recv_step_closed_by`、`data_on_peer_closed_stream_is_an_error`、`closed_by_own_rst_is_recv_step`、`closed_by_only_rejects` |
+| G2 | gRPC http-grpc-status-mapping.md、RFC 9113 §8.1 | gRPC 客户端读法沿用请求方向的 `assemble`，1xx 后再来的头部节判 malformed | `grpc_client` 按事件读整条流，跳过中间响应（101 除外） | `Grpc.grpc_client`、`interim_skipped`、`client_is_read_resp`、`ex_interim_then_trailers_only` |
+| G3 | gRPC PROTOCOL-HTTP2.md「Errors」 | RST_STREAM 不映射到 gRPC 状态码 | 流结束前的 RST_STREAM 按文档的表给出状态（REFUSED_STREAM→UNAVAILABLE 等，其余→INTERNAL） | `Grpc.rst_to_grpc`、`rst_before_end_is_its_status`、`ex_rst_refused` |
+| G6 | gRPC PROTOCOL-HTTP2.md | `grpc-message` 不做百分号解码（记为近似） | `grpc_message_text` 按百分号解码，非法序列原样保留（文档：MUST NOT error） | `Grpc.pct_decode`、`pct_decode_plain`、`ex_pct_decode` |
 
 ## 总体判断
 

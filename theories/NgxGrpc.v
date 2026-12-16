@@ -334,9 +334,14 @@ Proof.
   destruct (ps_method p0) as [m|] eqn:Pm; [|discriminate].
   destruct (ps_scheme p0) as [s|] eqn:Ps; [|discriminate].
   destruct (ps_path p0) as [pa|] eqn:Pp; [|discriminate].
+  destruct (path_present s pa) eqn:PPs; [|discriminate].
   destruct (guards p (mkH2Req m s (ps_authority p0) pa reg (concat data) []) data) eqn:Gd;
     [|discriminate].
   injection A as <-.
+  assert (PPa : path_present (gc_scheme c) pa = true).
+  { unfold path_present. destruct pa as [|b0 pa']; [|apply orb_true_r].
+    exfalso. unfold grpc_read_req in G. cbn [q_path q_method q_fields path_ok] in G.
+    rewrite andb_false_r in G. discriminate. }
   (* nginx's reading *)
   unfold ngx_h2_section in N.
   destruct (ngx_fields false ps_empty fs) as [[ps1 kept1]|] eqn:NF; [|discriminate].
@@ -365,6 +370,7 @@ Proof.
   unfold ngx_grpc_fields. rewrite Pm, Pp. fold R.
   unfold accept, project. cbn [existsb]. rewrite split_four by exact NPR.
   cbn [ps_method ps_scheme ps_path ps_authority].
+  rewrite PPa.
   (* field checks *)
   assert (FC : field_checks p R = true).
   { unfold field_checks. change (forallb (chk p) R = true).

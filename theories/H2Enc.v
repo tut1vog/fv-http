@@ -140,13 +140,14 @@ Qed.
     emitted: no profile is involved, and nothing is rewritten. *)
 Lemma project_emit m s a pa fs data :
   forallb (fun f => negb (is_pseudo (fst f))) fs = true ->
+  path_present s pa = true ->
   project (emit_request m s a pa fs) data []
   = Some (mkH2Req m s (Some a) pa fs (concat data) []).
 Proof.
-  intros H. unfold project. cbn [existsb].
+  intros H P. unfold project. cbn [existsb].
   rewrite split_pseudo_prefix.
   rewrite (split_pseudo_regular false _ fs H).
-  cbn [ps_method ps_scheme ps_authority ps_path]. reflexivity.
+  cbn [ps_method ps_scheme ps_authority ps_path]. rewrite P. reflexivity.
 Qed.
 
 (** ** A conforming sender's request is accepted at every profile
@@ -171,7 +172,9 @@ Proof.
   apply andb_prop in H as [H Hscheme].
   apply andb_prop in H as [Hfs Hmethod].
   unfold accept.
-  rewrite (project_emit m s a pa fs data (send_fields_no_pseudo fs Hfs)).
+  assert (PP : path_present s pa = true).
+  { unfold path_present. destruct pa; [discriminate Hpath|apply orb_true_r]. }
+  rewrite (project_emit m s a pa fs data (send_fields_no_pseudo fs Hfs) PP).
   unfold guards.
   cbn [q_fields q_trailers q_method q_scheme q_path q_authority q_body].
   rewrite (send_fields_checks fs Hfs).
@@ -510,13 +513,13 @@ Proof.
     [exists false, [] | exists b, nev']; reflexivity.
 Qed.
 
-Lemma hdecode_fuel_enc p fuel sz t nev fs :
+Lemma hdecode_fuel_enc p fuel seen sz t nev fs :
   forallb short fs = true ->
   length (hencode nev fs) < fuel ->
-  hdecode_fuel p fuel sz t (hencode nev fs) = Some (fs, sz, t).
+  hdecode_fuel p fuel seen sz t (hencode nev fs) = Some (fs, sz, t).
 Proof.
-  revert fuel sz t nev.
-  induction fs as [|f fs' IH]; intros fuel sz t nev Hs Hf.
+  revert fuel seen sz t nev.
+  induction fs as [|f fs' IH]; intros fuel seen sz t nev Hs Hf.
   - destruct nev as [|b nev']; destruct fuel as [|fuel'];
       cbn [hencode] in Hf |- *; try (cbn in Hf; lia); reflexivity.
   - destruct (hencode_cons nev f fs') as [b [nev' E]].
@@ -533,8 +536,8 @@ Proof.
     assert (Hlt : length (hencode nev' fs')
                   < length (enc_field b (n, v) ++ hencode nev' fs')).
     { rewrite enc_field_length. cbn [fst snd]. lia. }
-    rewrite (proj2 (Nat.leb_gt _ _) Hlt).
-    rewrite (IH fuel' sz t nev' Hrest); [|lia].
+    rewrite (proj2 (Nat.leb_gt _ _) Hlt). cbn [late_update seen_after].
+    rewrite (IH fuel' true sz t nev' Hrest); [|lia].
     reflexivity.
 Qed.
 
@@ -548,7 +551,7 @@ Theorem hencode_roundtrip nev fs :
   hdecode p_std (hencode nev fs) = Some fs.
 Proof.
   intros H. unfold hdecode, hdecode_block.
-  rewrite (hdecode_fuel_enc p_std (S (length (hencode nev fs)))
+  rewrite (hdecode_fuel_enc p_std (S (length (hencode nev fs))) false
              (hp_max p_std) [] nev fs H); [reflexivity|lia].
 Qed.
 

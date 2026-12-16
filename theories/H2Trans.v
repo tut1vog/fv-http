@@ -223,6 +223,7 @@ Proof.
   destruct (ps_method ps) as [m|]; [|discriminate].
   destruct (ps_scheme ps) as [sc|]; [|discriminate].
   destruct (ps_path ps) as [pa|]; [|discriminate].
+  destruct (path_present sc pa); [|discriminate].
   destruct (guards p _ data); [|discriminate].
   intros H. injection H as <-. reflexivity.
 Qed.

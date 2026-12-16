@@ -182,6 +182,8 @@ Print Assumptions H2Connect.ecp_enabled_stays.
 Print Assumptions H2ClosedSignal.recv_sig_off.
 Print Assumptions H2ClosedSignal.recv_sig_only_rejects.
 Print Assumptions H2ClosedSignal.recv_sig_state_agree.
+Print Assumptions H2ClosedSignal.data_on_peer_closed_stream_is_an_error.
+Print Assumptions H2ClosedSignal.closed_by_only_rejects.
 Print Assumptions H3Abort.cancel_covers_open.
 Print Assumptions H3Abort.cancel_only_open.
 Print Assumptions H3Abort.cancel_push_final.
@@ -517,6 +519,8 @@ Print Assumptions size_limit_only_rejects.
 Print Assumptions flow_delivers_everything.
 Print Assumptions flow_profile_free.
 Print Assumptions exempt_never_flow_error.
+Print Assumptions accepted_http_path_nonempty.
+Print Assumptions update_after_field_is_error.
 Print Assumptions set_initial_moves_every_stream.
 Print Assumptions new_stream_uses_current_initial.
 Print Assumptions data_moves_only_receive.
@@ -1398,6 +1402,10 @@ Print Assumptions Grpc.ok_without_status_is_unknown.
 Print Assumptions Grpc.non_grpc_ctype_synthesized.
 Print Assumptions Grpc.compressed_response_needs_encoding.
 Print Assumptions Grpc.conforming_response_reports_sent_status.
+Print Assumptions Grpc.interim_skipped.
+Print Assumptions Grpc.client_is_read_resp.
+Print Assumptions Grpc.rst_before_end_is_its_status.
+Print Assumptions Grpc.pct_decode_plain.
 Print Assumptions NgxGrpc.ngx_grpc_agree.
 Print Assumptions NgxGrpc.ngx_grpc_agree_clean.
 Print Assumptions NgxGrpc.ngx_grpc_plain.

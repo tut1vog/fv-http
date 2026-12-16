@@ -81,3 +81,69 @@ Example ex_sig_rst :
   recv_step p_lenient RServer StClosed f_rst = StepTo StClosed /\
   recv_step_sig p_lenient true true RServer StClosed f_rst = StepConn PROTOCOL_ERROR.
 Proof. split; reflexivity. Qed.
+
+(** ** How the stream was closed (§5.1 "closed" against §6.1)
+
+    §6.1: "If a DATA frame is received whose stream is not in the 'open'
+    or 'half-closed (local)' state, the recipient MUST respond with a
+    stream error of type STREAM_CLOSED."  §5.1's exception is narrower
+    than "closed": "An endpoint that sends a RST_STREAM frame on a
+    stream that is in the 'open' or 'half-closed (local)' state could
+    receive any type of frame ... An endpoint MUST minimally process and
+    then discard any frames it receives in this state."  That is, frames
+    the peer sent before it learned of *this endpoint's* RST_STREAM.
+    When the stream closed some other way -- the peer reset it, or both
+    sides ended it -- the peer knows, and a DATA frame on it is §6.1's
+    error.
+
+    [H2State.sstate] has one "closed" state, so which way it closed is
+    an input here, [own_rst], in the style of [recv_step_sig]: whether
+    this endpoint's own RST_STREAM is what closed the stream.  Before the
+    revision the lenient profile discarded DATA on every closed stream
+    (finding X8 of the independent-case check; h2spec `5.1/8`, `5.1/11`).
+    The strict profile's connection error already answers §6.1 (a
+    connection error is the stronger response), so this changes only
+    the lenient reading. *)
+Definition recv_step_closed_by (p : sprofile) (own_rst : bool) (r : role)
+  (st : sstate) (f : frame) : step_result :=
+  match st with
+  | StClosed =>
+      if negb own_rst && Nat.eqb (f_type f) FT_DATA && negb (sp_closed_strict p)
+      then StepStream STREAM_CLOSED
+      else recv_step p r st f
+  | _ => recv_step p r st f
+  end.
+
+(** After this endpoint's own RST_STREAM the window of §5.1 applies and
+    nothing changes. *)
+Theorem closed_by_own_rst_is_recv_step p r st f :
+  recv_step_closed_by p true r st f = recv_step p r st f.
+Proof. unfold recv_step_closed_by. destruct st; reflexivity. Qed.
+
+(** §6.1 on a stream the peer knows is closed: DATA is always an error,
+    of type STREAM_CLOSED, whatever the profile. *)
+Theorem data_on_peer_closed_stream_is_an_error p r f :
+  Nat.eqb (f_type f) FT_DATA = true ->
+  recv_step_closed_by p false r StClosed f = StepStream STREAM_CLOSED
+  \/ recv_step_closed_by p false r StClosed f = StepConn STREAM_CLOSED.
+Proof.
+  intros H. unfold recv_step_closed_by. rewrite H. cbn [negb andb].
+  destruct (sp_closed_strict p) eqn:S; cbn [negb]; [right|left; reflexivity].
+  apply Nat.eqb_eq in H.
+  unfold recv_step. rewrite H. cbn. rewrite S. reflexivity.
+Qed.
+
+(** Like the other closed-state rules, it decides whether, not what. *)
+Theorem closed_by_only_rejects p own r st f st' :
+  recv_step_closed_by p own r st f = StepTo st' -> recv_step p r st f = StepTo st'.
+Proof.
+  unfold recv_step_closed_by. destruct st; try exact (fun H => H).
+  destruct (_ && _ && _); [discriminate|exact (fun H => H)].
+Qed.
+
+Definition f_data_closed : frame := mkFrame FT_DATA 0 1 [].
+
+Example ex_closed_data :
+  recv_step_closed_by p_lenient true RServer StClosed f_data_closed = StepTo StClosed /\
+  recv_step_closed_by p_lenient false RServer StClosed f_data_closed = StepStream STREAM_CLOSED.
+Proof. split; reflexivity. Qed.

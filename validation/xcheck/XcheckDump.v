@@ -4,7 +4,7 @@
     connection is the driver's business (xcheck.ml) and is listed in
     README.md as harness code.  Not part of the spec. *)
 From Stdlib Require Import Extraction ExtrOcamlBasic ExtrOcamlChar ExtrOcamlZBigInt Arith ZArith.
-From FvHttp Require Import H3Msg Locality H2Wire H2Frame H2State H2Flow H2Settings Hpack H2Msg H2Resp H2Enc Grpc Qpack.
+From FvHttp Require Import H3Msg Locality H2Wire H2Frame H2State H2Flow H2Settings Hpack H2Msg H2Resp H2Enc Grpc Qpack H2ClosedSignal.
 
 Extract Inductive nat => "Zt.t" ["Zt.zero" "Zt.succ"]
   "(fun fO fS n -> if Zt.sign n <= 0 then fO () else fS (Zt.pred n))".
@@ -49,14 +49,14 @@ Extraction "Xcheck_dump.ml"
   (* HTTP/2 frame, state, flow, settings layers *)
   H2Wire.frames H2Wire.strip_pad H2Wire.strip_headers H2Frame.frame_check H2Frame.cont_step H2Frame.preface
   H2Frame.err_nat
-  H2State.conn_recv H2State.send_step H2State.set_state H2State.conn0 H2State.lookup_state H2State.p_strict H2State.p_lenient
+  H2State.conn_recv H2State.send_step H2State.set_state H2State.conn0 H2State.lookup_state H2State.p_strict H2State.p_lenient H2ClosedSignal.recv_step_closed_by
   H2Flow.flow_step H2Flow.credit H2Flow.set_initial H2Flow.flow0 H2Flow.win_of H2Flow.fp_default H2Flow.fp_tight
   H2Settings.recv_settings H2Settings.ping_reaction H2Settings.s_default
   (* HPACK and the message layer *)
   Hpack.hdecode_block Hpack.huff Hpack.hint Hpack.p_std
   H2Msg.accept H3Msg.h3_accept H2Resp.req_headers H2Enc.mp_strictest
   (* gRPC *)
-  Grpc.grpc_read_req Grpc.grpc_read_resp Grpc.http_to_grpc Grpc.gdecode
+  Grpc.grpc_read_req Grpc.grpc_read_resp Grpc.grpc_client Grpc.grpc_message_text H2Frame.err_of_nat Grpc.http_to_grpc Grpc.gdecode
   (* QPACK *)
   Qpack.set_capacity_verdict Qpack.insert_verdict Qpack.do_insert Qpack.dq0
   Qpack.decode_insert_count Qpack.base_of Qpack.ric_verdict Qpack.q_impatient Qpack.q_tolerant

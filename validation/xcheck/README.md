@@ -40,9 +40,9 @@ python3 validation/xcheck/h3msg_cases.py $X
 
 收到对方的 RST_STREAM 之后，该流上的消息不再交给消息层。服务器能发多少 DATA（h2spec 的几条流控用例）读的是发送方向该流的窗口（`H2Flow.win_of`），流不在表里时取当前的初始窗口。驱动的服务器只回 HEADERS，不发 DATA，所以期望值里算进了服务器响应体的用例（`6.9.2/2`）对不上。
 
-两个 profile：`strict` 是 `H2State.p_strict`、`H2Flow.fp_tight`、`Hpack.p_std`、`H2Enc.mp_strictest`、校验 padding；`lenient` 是 `p_lenient`、`fp_default`、不校验 Huffman 填充、`VMinimal/VMinimal/PlFieldValue`、不校验 padding。h2spec 依据 MUST 的用例要求两个 profile 都符合；依据 MAY 的（以及 RFC 9113 已经删掉的 RFC 7540 条款）只要有一个符合。
+两个 profile：`strict` 是 `H2State.p_strict`、`H2Flow.fp_tight`、`Hpack.p_std`、`H2Enc.mp_strictest`、校验 padding；`lenient` 是 `p_lenient`、`fp_default`、`Hpack.p_std`（Huffman 填充校验已不是决策点）、`VMinimal/VMinimal/PlFieldValue`、不校验 padding。closed 流上的帧另经 `H2ClosedSignal.recv_step_closed_by`，驱动按自己是否在该流上发过 RST_STREAM 给出它的输入。h2spec 依据 MUST 的用例要求两个 profile 都符合；依据 MAY 的（以及 RFC 9113 已经删掉的 RFC 7540 条款）只要有一个符合。
 
-**gRPC（`GREQ`、`GRESP`、`GSTATUS`）。** 请求直接用模型自己的组合 `Grpc.grpc_server`。响应用 `H2Wire.front`、`Locality.decode_all`（配 `Hpack.hdecode`）、`Grpc.grpc_read_resp`，与 `Grpc.v` 文件头说的读法一致。
+**gRPC（`GREQ`、`GRESP`、`GSTATUS`）。** 请求直接用模型自己的组合 `Grpc.grpc_server`。响应用 `H2Wire.frames`、`H2Wire.glue`、`Hpack.hdecode_block`（连接上共享动态表）把流变成头部节、DATA、RST_STREAM 的事件序列，交给 `Grpc.grpc_client`（中间响应和 RST_STREAM 的处理在模型里），`grpc-message` 用 `Grpc.grpc_message_text` 显示。
 
 **QPACK（`QP`）。** `Qpack.v` 没有线格式解码器，也没有静态表（文件头说明了）。驱动自己解析 RFC 9204 §4.3 的编码器指令和 §4.5 的字段行表示，静态表来自附录 A（`data/qpack-static.json`，从 RFC 的 HTML 抽出）。容量、插入与驱逐、Required Insert Count、Base、静态和动态引用、阻塞流的判定全部调用 `Qpack.v` 的函数。字段行的动态引用用 `Qpack.field_ref_verdict`（同时拿 Required Insert Count 和 Base），编码方指令的引用用 `Qpack.encoder_ref_verdict`。解出一个 Required Insert Count 非零的字段节后，驱动把已确认数推进到它，相当于解码方发了 §4.4.1 的 Section Acknowledgment。修订前 `Qpack.dynamic_ref_verdict` 只有一个上界参数，当时另跑了一遍「当成 Required Insert Count」的读法（用例名带 `/ric`）；现在两种读法调用的是同一个函数，`/ric` 用例保留只为结果可比。
 
