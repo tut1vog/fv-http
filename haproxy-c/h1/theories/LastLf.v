@@ -275,6 +275,12 @@ Ltac lit_int_compute :=
 Ltac lf_norm :=
   cbn [hpi hsol hcol hsov heol hhc hst hflags hfound hfixed hidx hl hcl hbl
        hset_pi hset_sol hset_col hset_sov hset_eol hset_st hset_hd hset_fl hset_len hset_idx hset_hl hset_hc];
+  try (lazymatch goal with Emt : meth sl0 = Some _ |- _ => rewrite Emt end);
+  try (lazymatch goal with Esch : scheme_m _ _ _ = _ |- _ => rewrite Esch end);
+  try unfold auth_m;
+  try (lazymatch goal with Eas : auth_scan _ _ _ _ _ = _ |- _ => rewrite Eas end);
+  cbv beta iota zeta;
+  repeat (lazymatch goal with Ep : port_m ?X ?a ?l = _ |- context [port_m ?X ?a ?l] => rewrite Ep end);
   rewrite ?host_of_pi;
   try (lazymatch goal with Eho : host_of ?s = Some _ |- _ => rewrite Eho end);
   try (lazymatch goal with
@@ -293,20 +299,17 @@ Ltac lf_norm :=
        end);
   repeat (lazymatch goal with E : vconn_m ?X ?sc ?a ?l ?h = (_, _) |- context [vconn_m ?X ?sc ?a ?l ?h] => rewrite E end);
   try (lazymatch goal with |- context [vconn_m ?X None ?a ?l None] =>
-         let vr := fresh "vr" in let vh := fresh "vh" in let Evc := fresh "Evc" in
+         let vr := fresh "vr" in let vh := fresh "vh" in let Evc := fresh "Evc" in let Evh := fresh "Evh" in
          pose proof (vconn_snd_none X a l) as Evh;
-         destruct (vconn_m X None a l None) as [vr vh] eqn:Evc; cbn [fst snd] in *; subst vh end);
+         destruct (vconn_m X None a l None) as [vr vh] eqn:Evc; cbn [fst snd] in Evh |- *; subst vh;
+         repeat match goal with H : context [fst (vconn_m X None a l None)] |- _ => rewrite Evc in H; cbn [fst] in H end end);
   repeat (lazymatch goal with Evc : vconn_m ?X ?sc ?a ?l ?h = (?vr, _) |- _ =>
          is_var vr; let R := fresh "Rv" in pose proof (vconn_range X sc a l h) as R; rewrite Evc in R; cbn [fst] in R;
          destruct R as [R|[R|R]]; subst vr end);
   repeat (lazymatch goal with H : context [Int.repr (vmis_m ?X ?sc ?a ?l ?ha ?hl)] |- _ =>
          let R := fresh "Rm" in destruct (vmis_range X sc a l ha hl) as [R|R]; rewrite R in * end);
+  repeat match goal with H : context [fst (?a, ?b)] |- _ => cbn [fst] in H end;
   lit_int_compute;
-  try (lazymatch goal with Emt : meth sl0 = Some _ |- _ => rewrite Emt end);
-  try (lazymatch goal with Esch : scheme_m _ _ _ = _ |- _ => rewrite Esch end);
-  try unfold auth_m;
-  try (lazymatch goal with Eas : auth_scan _ _ _ _ _ = _ |- _ => rewrite Eas end);
-  repeat (lazymatch goal with Ep : port_m ?X ?a ?l = _ |- context [port_m ?X ?a ?l] => rewrite Ep end);
   unfold lsub, s_http, s_https, lit, s2bytes, ub, bu, iand in *;
   change (Int.or (Int.repr 2048) (Int.repr 4)) with (Int.repr 2052) in *;
   rewrite ?(sgn_ub _ 42), ?(sgn_ub _ 47) by lia;
@@ -397,7 +400,12 @@ Proof.
   all: try (lazymatch goal with |- reaches (State _ (Sgoto _) _ _ _ _) _ => idtac end; apply reaches_now; lf_close Hk).
   all: try (lazymatch goal with |- reaches (State _ (Sgoto _) _ _ _ _) _ => idtac end; apply reaches_now;
              lazymatch goal with |- _ ?S => let SS := fresh "SS" in set (SS := S); lf_norm; cbn [POSTL hlbl_id];
-             match goal with |- ?g => idtac "LEFTG" g end end).
+             match goal with |- ?g => idtac "LEFTG" end;
+             repeat match goal with H : ?a = ?b |- _ => lazymatch type of a with bool => let t := type of H in idtac "BH" t; fail | _ => fail end end;
+             try (subst SS; do 2 eexists; split;
+      [ unfold HdBase.atl; do 2 eexists; split; [vm_compute; reflexivity | right; eexists; split; [|reflexivity]; cbn [call_cont]; exact Hk]
+      | idtac "ATLOK"; unfold RELX; try unfold HdBase.h1cH; hs_simpl2; split; [unfold TLX; hs_simpl2; match goal with |- ?g => idtac "TLXG" g end; fail | ] ]);
+             repeat match goal with H : context [vconn_m] |- _ => let t := type of H in lazymatch t with temps _ _ => fail | _ => idtac "VH" H t; fail end end end).
   all: lazymatch goal with |- ?g => idtac "==========" end.
 Admitted.
 
