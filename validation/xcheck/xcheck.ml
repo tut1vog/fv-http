@@ -57,7 +57,7 @@ type prof = {
 let strict = { sp = p_strict; fp = fp_tight; hp = p_std; mp = mp_strictest; verify_pad = true }
 let lenient = {
   sp = p_lenient; fp = fp_default;
-  hp = { p_std with hp_pad = false };
+  hp = p_std;
   mp = { mp_name = VMinimal; mp_value = VMinimal; mp_pseudo = PlFieldValue; mp_host_check = false };
   verify_pad = false }
 
@@ -80,6 +80,7 @@ type msg = {
   m_data : bytes list;
   m_tr : field list;
   m_reset : bool;                    (* a stream error was sent *)
+  m_own : bool;                      (* this server sent RST_STREAM on it *)
 }
 
 type st = {
@@ -93,7 +94,7 @@ type st = {
   msgs : (Zt.t * msg) list;
 }
 
-let new_msg = { m_fields = None; m_data = []; m_tr = []; m_reset = false }
+let new_msg = { m_fields = None; m_data = []; m_tr = []; m_reset = false; m_own = false }
 let get_msg s sid = try List.assoc sid s.msgs with Not_found -> new_msg
 let set_msg s sid m = { s with msgs = (sid, m) :: List.remove_assoc sid s.msgs }
 
@@ -125,7 +126,7 @@ let run_h2 (p : prof) (x : string) : string list * st option =
                tbl = []; sz = p.hp.hp_max; blk = None; msgs = [] } in
     let stream_err s sid e =
       emit (Printf.sprintf "RST:%d:%s" (zi sid) (err_name e));
-      set_msg s sid { (get_msg s sid) with m_reset = true } in
+      set_msg s sid { (get_msg s sid) with m_reset = true; m_own = true } in
     (* END_STREAM reached for [sid]: the message layer decides. *)
     let finish s sid =
       let m = get_msg s sid in
@@ -189,11 +190,17 @@ let run_h2 (p : prof) (x : string) : string list * st option =
             s
           end else begin
             (* every other known type goes through the stream states *)
+            let st0 = lookup_state s.c.c_streams sid in
             let s =
               match conn_recv p.sp RServer our_max_streams s.c f with
               | CStepConn e -> conn_err e
               | CStepStream (sid', e, c') -> stream_err { s with c = c' } sid' e
-              | CStepOk c' -> { s with c = c' } in
+              | CStepOk c' ->
+                  (* H2ClosedSignal.recv_step_closed_by: on a closed stream,
+                     whether this server's own RST_STREAM closed it *)
+                  (match st0, recv_step_closed_by p.sp (get_msg s sid).m_own RServer st0 f with
+                   | StClosed, StepStream e -> stream_err { s with c = c' } sid e
+                   | _ -> { s with c = c' }) in
             let s = if t = 3 then set_msg s sid { (get_msg s sid) with m_reset = true } else s in
             if t = 8 then begin                                 (* WINDOW_UPDATE *)
               match credit s.w.fl_send sid (be32 f.f_payload) with
@@ -263,19 +270,41 @@ let greq p x =
         (implode c.g_path) (implode c.g_ctype) (List.length c.g_meta) (show_msgs c.g_msgs)
 
 let gresp x =
-  match front (fun _ -> true) false (z 1) (explode x) with
-  | AOk m ->
-      (match decode_all (hdecode p_std) m with
-       | None -> "DECODE_FAIL"
-       | Some ((fs, data), tr) ->
-           let tro = match m.m_trailer with None -> None | Some _ -> Some tr in
-           (match grpc_read_resp no_lim fs data tro with
-            | None -> "PROTOCOL_ERROR"
-            | Some r -> Printf.sprintf "STATUS %d msg=%s msgs=[%s]" (zi r.r_code)
-                          (show_bytes r.r_message) (show_msgs r.r_msgs)))
-  | AMalformed -> "MALFORMED"
-  | AOpen -> "OPEN"
-  | AConnErr -> "CONNERR"
+  (* Frames, then H2Wire.glue (field blocks reassembled, padding and
+     PRIORITY removed), then Hpack.hdecode_block with the connection's
+     dynamic table, then the events of Grpc.grpc_client: header sections,
+     DATA and RST_STREAM in order.  Interim responses and resets are the
+     model's (Grpc.grpc_client), not the driver's. *)
+  match frames (fun _ -> true) (explode x) with
+  | WIncomplete -> "OPEN"
+  | WErrSize -> "CONNERR"
+  | WOk fs ->
+      (match glue false fs with
+       | GOk us ->
+           let rsts = ref (List.filter (fun f -> zi f.f_type = 3) fs) in
+           let tbl = ref [] and sz = ref p_std.hp_max in
+           (try
+              let evs = List.filter_map (function
+                | UBlock b ->
+                    (match hdecode_block p_std !sz !tbl b.b_raw with
+                     | None -> raise Exit
+                     | Some ((fl, sz'), t') ->
+                         sz := sz'; tbl := t'; Some (GHeaders (fl, b.b_end_stream)))
+                | UData (_, d, es) -> Some (GData (d, es))
+                | UOther (_, t) when zi t = 3 ->
+                    (match !rsts with
+                     | f :: rest ->
+                         rsts := rest;
+                         let code = List.fold_left (fun a c -> a * 256 + Char.code c) 0 f.f_payload in
+                         Some (GRst (err_of_nat (z code)))
+                     | [] -> None)
+                | _ -> None) us in
+              (match grpc_client no_lim evs with
+               | None -> "PROTOCOL_ERROR"
+               | Some r -> Printf.sprintf "STATUS %d msg=%s msgs=[%s]" (zi r.r_code)
+                             (show_bytes (grpc_message_text r)) (show_msgs r.r_msgs))
+            with Exit -> "DECODE_FAIL")
+       | _ -> "CONNERR")
 
 (* ------------------------------------------------------------- QPACK *)
 

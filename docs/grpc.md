@@ -17,7 +17,7 @@ gRPC 跑在 HTTP/2 上，只在 H2 之上再加一层分帧。这里的模型因
 
 - `drain_app`、`feed_concat`、`feed_split_free`：流式读取逐条消息、逐个错误地等于读拼接后的内容，与 DATA 帧怎么切无关。中间方重新切分内容不改变 gRPC 读出的消息。
 - `drain_limit_irrelevant`、`gdecode_limit_irrelevant`：这一层唯一的决策点（接收方的最大消息长度）只能拒绝，不能移动消息边界。这对应 `H2Wire.frames_limit_irrelevant`。
-- `grpc_server_profile_free`：从连接上的字节到 gRPC 调用的整条栈（帧大小、padding 校验、HPACK 三个决策点、消息层四个决策点、消息长度上限）都只决定接受与否：两个 gRPC 服务端如果都接受同一串字节，读出同一个调用。
+- `grpc_server_profile_free`：从连接上的字节到 gRPC 调用的整条栈（帧大小、padding 校验、HPACK 两个决策点、消息层四个决策点、消息长度上限）都只决定接受与否：两个 gRPC 服务端如果都接受同一串字节，读出同一个调用。
 - `grpc_read_resp_filter`、`grpc_read_resp_rechunk`：响应的读法只看 `:status`、`content-type`、`grpc-status`、`grpc-message`、`grpc-encoding` 这几个名字，以及 DATA 的拼接（和「有没有 DATA 帧」）。
 
 响应读法的判定顺序（2026-12 按外部评审 F03、F06 修订）：
@@ -30,7 +30,7 @@ gRPC 跑在 HTTP/2 上，只在 H2 之上再加一层分帧。这里的模型因
 
 `conforming_response_reports_sent_status`：合乎文法的响应，客户端读出的就是服务端发的状态，不会走合成。三层分开建模：文法（`grpc_resp_conforms`）、客户端读法（`grpc_read_resp`）、对非 gRPC 响应的合成（`synth`）。
 
-近似：消息本体保持为字节，不解 Protocol Buffers；压缩只建模 Compressed-Flag 与 `grpc-encoding` 声明是否一致，不建模具体算法和「每条消息独立压缩上下文」；`grpc-message` 不做百分号解码；`grpc-timeout`、`grpc-accept-encoding` 等可选请求头当普通 metadata 处理；请求方向的 trailer 节不参与读法。
+近似：消息本体保持为字节，不解 Protocol Buffers；压缩只建模 Compressed-Flag 与 `grpc-encoding` 声明是否一致，不建模具体算法和「每条消息独立压缩上下文」；`grpc-message` 在 `r_message` 里保持线上的字节，`grpc_message_text` 给出百分号解码后的文本；`grpc-timeout`、`grpc-accept-encoding` 等可选请求头当普通 metadata 处理；请求方向的 trailer 节不参与读法。
 
 适用范围（外部评审 F05、6.5、6.6）：
 

@@ -1,12 +1,4 @@
-149 cases, 140 as expected (MUST: under both profiles; MAY/7540: under at least one)
-http2/5.1/8 [MUST] closed: Sends a DATA frame after sending RST_STREAM frame
-  expect: stream STREAM_CLOSED
-  strict:  pass  (SETTINGSACK GOAWAY:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-  lenient: wider  (SETTINGSACK WIN:1=65535 WIN:3=65535)
-http2/5.1/11 [MUST] closed: Sends a DATA frame
-  expect: stream STREAM_CLOSED
-  strict:  pass  (SETTINGSACK RESP:1 GOAWAY:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-  lenient: wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
+149 cases, 146 as expected (MUST: under both profiles; MAY/7540: under at least one)
 http2/5.3.1/1 [7540] Sends HEADERS frame that depends on itself
   expect: stream PROTOCOL_ERROR
   strict:  wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
@@ -19,19 +11,3 @@ http2/6.9.2/2 [MUST] Sends a SETTINGS frame for window size to be negative
   expect: win (1, 1)
   strict:  window  (SETTINGSACK SETTINGSACK RESP:1 SETTINGSACK WIN:1=4 WIN:3=2)
   lenient: window  (SETTINGSACK SETTINGSACK RESP:1 SETTINGSACK WIN:1=4 WIN:3=2)
-http2/8.1.2.3/1 [MUST] Sends a HEADERS frame with empty ":path" pseudo-header field
-  expect: stream PROTOCOL_ERROR
-  strict:  pass  (SETTINGSACK RST:1:PROTOCOL_ERROR WIN:1=65535 WIN:3=65535)
-  lenient: wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
-hpack/4.2/1 [MUST] Sends a dynamic table size update at the end of header block
-  expect: conn COMPRESSION_ERROR
-  strict:  wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
-  lenient: wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
-hpack/5.2/1 [MUST] Sends a Huffman-encoded string literal representation with padding longer than 7 bits
-  expect: conn COMPRESSION_ERROR
-  strict:  pass  (SETTINGSACK GOAWAY:COMPRESSION_ERROR WIN:1=65535 WIN:3=65535)
-  lenient: wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
-hpack/5.2/2 [MUST] Sends a Huffman-encoded string literal representation padded by zero
-  expect: conn COMPRESSION_ERROR
-  strict:  pass  (SETTINGSACK GOAWAY:COMPRESSION_ERROR WIN:1=65535 WIN:3=65535)
-  lenient: wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)

@@ -18,13 +18,11 @@
     bytes as different fields -- which is exactly the shape of a
     smuggling primitive.
 
-    Three decision points live here, and the three results below say
-    what each can do:
+    Two decision points live here, and the results below say what each
+    can do:
 
     - the cap on continuation octets of an integer (§5.1):
       [int_cap_irrelevant], reject-only;
-    - Huffman padding validation (§5.2): [huff_pad_irrelevant],
-      reject-only;
     - the dynamic table's maximum size (§4.2): [decode_max_monotone],
       *monotone* -- a larger table accepts everything a smaller one
       accepts and decodes it identically.  Eviction removes the oldest
@@ -256,9 +254,16 @@ Proof.
     injection H as _ <-. cbn. apply Nat.le_le_succ_r. eapply IH; eassumption.
 Qed.
 
+(** Huffman padding is always validated.  RFC 7541 §5.2: "A padding
+    strictly longer than 7 bits MUST be treated as a decoding error" and
+    "A padding not corresponding to the most significant bits of the code
+    for the EOS symbol MUST be treated as a decoding error."  Two MUSTs,
+    so not a decision point; an earlier version had a profile field
+    [hp_pad] that let a decoder skip the check (finding X7 of the
+    independent-case check).  [huff]'s own flag stays, and
+    [huff_pad_irrelevant] still says the check can only reject. *)
 Record hprofile := mkHProfile {
   hp_cap : nat;        (** continuation octets allowed, §5.1 *)
-  hp_pad : bool;       (** Huffman padding validated, §5.2 *)
   hp_max : nat;        (** dynamic table maximum, §4.2 *)
 }.
 
@@ -274,7 +279,7 @@ Definition hstring (p : hprofile) (x : bytes) : option (bytes * bytes) :=
           | None => None
           | Some (s, rest) =>
               if h then
-                match huff (hp_pad p) s with
+                match huff true s with
                 | None => None
                 | Some d => Some (d, rest)
                 end
@@ -450,7 +455,21 @@ Definition hdecode_step (p : hprofile) (sz : nat)
         end
   end.
 
-Fixpoint hdecode_fuel (p : hprofile) (fuel sz : nat)
+(** RFC 7541 §4.2: a dynamic table size update "MUST occur at the
+    beginning of the first header block following the change to the
+    dynamic table size"; in a field block it may only come before the
+    first field representation (§6.3, and h2spec treats one later as a
+    decoding error).  [seen] says a field has already been decoded in
+    this block, and [late_update] is that error.  Before the revision
+    an update was accepted anywhere in the block (finding X6 of the
+    independent-case check). *)
+Definition late_update (seen : bool) (out : option (bytes * bytes)) : bool :=
+  match out with None => seen | Some _ => false end.
+
+Definition seen_after (seen : bool) (out : option (bytes * bytes)) : bool :=
+  match out with None => seen | Some _ => true end.
+
+Fixpoint hdecode_fuel (p : hprofile) (fuel : nat) (seen : bool) (sz : nat)
   (t : list (bytes * bytes)) (x : bytes)
   : option (list (bytes * bytes) * nat * list (bytes * bytes)) :=
   match x with
@@ -463,7 +482,8 @@ Fixpoint hdecode_fuel (p : hprofile) (fuel sz : nat)
           | None => None
           | Some (out, sz', t', rest) =>
               if Nat.leb (length x) (length rest) then None
-              else match hdecode_fuel p f sz' t' rest with
+              else if late_update seen out then None
+              else match hdecode_fuel p f (seen_after seen out) sz' t' rest with
                    | None => None
                    | Some (fs, sz'', t'') =>
                        Some (match out with
@@ -478,7 +498,7 @@ Fixpoint hdecode_fuel (p : hprofile) (fuel sz : nat)
 Definition hdecode_block (p : hprofile) (sz : nat)
   (t : list (bytes * bytes)) (x : bytes)
   : option (list (bytes * bytes) * nat * list (bytes * bytes)) :=
-  hdecode_fuel p (S (length x)) sz t x.
+  hdecode_fuel p (S (length x)) false sz t x.
 
 (** One field block on a fresh connection, in the shape
     [Locality.pipeline] asks for.  [Spec.field] is a pair of byte
@@ -496,16 +516,16 @@ Definition hdecode (p : hprofile) (x : bytes) : option (list field) :=
     does not do is decode the same bytes differently. *)
 
 Lemma hdecode_step_mono p1 p2 sz1 sz2 t1 t2 x out sz1' t1' rest :
-  hp_cap p1 = hp_cap p2 -> hp_pad p1 = hp_pad p2 ->
+  hp_cap p1 = hp_cap p2 ->
   hp_max p1 <= hp_max p2 -> sz1 <= sz2 -> Pre t1 t2 ->
   hdecode_step p1 sz1 t1 x = Some (out, sz1', t1', rest) ->
   exists sz2' t2',
     hdecode_step p2 sz2 t2 x = Some (out, sz2', t2', rest)
     /\ sz1' <= sz2' /\ Pre t1' t2'.
 Proof.
-  intros Hc Hp Hmax Hsz Ht H.
+  intros Hc Hmax Hsz Ht H.
   assert (Hs : forall y, hstring p1 y = hstring p2 y)
-    by (intros y; unfold hstring; rewrite Hc, Hp; reflexivity).
+    by (intros y; unfold hstring; rewrite Hc; reflexivity).
   destruct x as [|b x0]; [discriminate|].
   unfold hdecode_step in H |- *. rewrite <- Hc.
   destruct (bit b 7).
@@ -563,17 +583,17 @@ Proof.
            exists sz2, t2. split; [reflexivity|split; assumption].
 Qed.
 
-Lemma hdecode_fuel_mono p1 p2 fuel sz1 sz2 t1 t2 x fs sz1' t1' :
-  hp_cap p1 = hp_cap p2 -> hp_pad p1 = hp_pad p2 ->
+Lemma hdecode_fuel_mono p1 p2 fuel seen sz1 sz2 t1 t2 x fs sz1' t1' :
+  hp_cap p1 = hp_cap p2 ->
   hp_max p1 <= hp_max p2 -> sz1 <= sz2 -> Pre t1 t2 ->
-  hdecode_fuel p1 fuel sz1 t1 x = Some (fs, sz1', t1') ->
+  hdecode_fuel p1 fuel seen sz1 t1 x = Some (fs, sz1', t1') ->
   exists sz2' t2',
-    hdecode_fuel p2 fuel sz2 t2 x = Some (fs, sz2', t2')
+    hdecode_fuel p2 fuel seen sz2 t2 x = Some (fs, sz2', t2')
     /\ sz1' <= sz2' /\ Pre t1' t2'.
 Proof.
-  revert sz1 sz2 t1 t2 x fs sz1' t1'.
+  revert seen sz1 sz2 t1 t2 x fs sz1' t1'.
   induction fuel as [|f IH];
-    intros sz1 sz2 t1 t2 x fs sz1' t1' Hc Hp Hmax Hsz Ht H.
+    intros seen sz1 sz2 t1 t2 x fs sz1' t1' Hc Hmax Hsz Ht H.
   - destruct x as [|b x0]; [|discriminate].
     cbn [hdecode_fuel] in H. injection H as <- <- <-.
     exists sz2, t2. split; [reflexivity|split; assumption].
@@ -584,14 +604,15 @@ Proof.
       destruct (hdecode_step p1 sz1 t1 (b :: x0))
         as [[[[out sz1''] t1''] rest]|] eqn:S; [|discriminate].
       destruct (hdecode_step_mono p1 p2 sz1 sz2 t1 t2 (b :: x0)
-                  out sz1'' t1'' rest Hc Hp Hmax Hsz Ht S)
+                  out sz1'' t1'' rest Hc Hmax Hsz Ht S)
         as [sz2'' [t2'' [S2 [Hsz2 Ht2]]]].
       cbn [hdecode_fuel]. rewrite S2.
       destruct (Nat.leb (length (b :: x0)) (length rest)); [discriminate|].
-      destruct (hdecode_fuel p1 f sz1'' t1'' rest)
+      destruct (late_update seen out); [discriminate|].
+      destruct (hdecode_fuel p1 f (seen_after seen out) sz1'' t1'' rest)
         as [[[fs0 szr] tr]|] eqn:R; [|discriminate].
-      destruct (IH sz1'' sz2'' t1'' t2'' rest fs0 szr tr
-                  Hc Hp Hmax Hsz2 Ht2 R) as [sz2r [t2r [R2 [H1 H2]]]].
+      destruct (IH (seen_after seen out) sz1'' sz2'' t1'' t2'' rest fs0 szr tr
+                  Hc Hmax Hsz2 Ht2 R) as [sz2r [t2r [R2 [H1 H2]]]].
       rewrite R2. injection H as <- <- <-.
       exists sz2r, t2r. split; [reflexivity|split; assumption].
 Qed.
@@ -601,16 +622,16 @@ Qed.
     cannot be used to make two conforming decoders disagree about field
     content: it can only make one of them fail. *)
 Theorem decode_max_monotone p1 p2 x fs :
-  hp_cap p1 = hp_cap p2 -> hp_pad p1 = hp_pad p2 ->
+  hp_cap p1 = hp_cap p2 ->
   hp_max p1 <= hp_max p2 ->
   hdecode p1 x = Some fs -> hdecode p2 x = Some fs.
 Proof.
-  intros Hc Hp Hmax H. unfold hdecode, hdecode_block in H |- *.
-  destruct (hdecode_fuel p1 (S (length x)) (hp_max p1) [] x)
+  intros Hc Hmax H. unfold hdecode, hdecode_block in H |- *.
+  destruct (hdecode_fuel p1 (S (length x)) false (hp_max p1) [] x)
     as [[[fs0 sz0] t0]|] eqn:E; [|discriminate].
   injection H as <-.
-  destruct (hdecode_fuel_mono p1 p2 (S (length x)) (hp_max p1) (hp_max p2)
-              [] [] x fs0 sz0 t0 Hc Hp Hmax Hmax (Pre_refl []) E)
+  destruct (hdecode_fuel_mono p1 p2 (S (length x)) false (hp_max p1) (hp_max p2)
+              [] [] x fs0 sz0 t0 Hc Hmax Hmax (Pre_refl []) E)
     as [sz2 [t2 [E2 _]]].
   rewrite E2. reflexivity.
 Qed.
@@ -633,9 +654,7 @@ Proof.
   injection E as <- <-.
   destruct (take_n n1 z1) as [[u r]|]; [|discriminate].
   destruct (bit c 7).
-  - destruct (huff (hp_pad p1) u) as [d1|] eqn:D1; [|discriminate].
-    destruct (huff (hp_pad p2) u) as [d2|] eqn:D2; [|discriminate].
-    assert (d1 = d2) as <- by (eapply huff_pad_irrelevant; eassumption).
+  - destruct (huff true u) as [d1|]; [|discriminate].
     intros H1 H2. injection H1 as <-. injection H2 as <-. reflexivity.
   - intros H1 H2. injection H1 as <-. injection H2 as <-. reflexivity.
 Qed.
@@ -723,13 +742,13 @@ Proof.
            intros H1 H2. injection H1 as <-. injection H2 as <-. reflexivity.
 Qed.
 
-Lemma hdecode_fuel_free p1 p2 fuel sz t x a b :
-  hdecode_fuel p1 fuel sz t x = Some a ->
-  hdecode_fuel p2 fuel sz t x = Some b ->
+Lemma hdecode_fuel_free p1 p2 fuel seen sz t x a b :
+  hdecode_fuel p1 fuel seen sz t x = Some a ->
+  hdecode_fuel p2 fuel seen sz t x = Some b ->
   a = b.
 Proof.
-  revert sz t x a b.
-  induction fuel as [|f IH]; intros sz t x a b H1 H2.
+  revert seen sz t x a b.
+  induction fuel as [|f IH]; intros seen sz t x a b H1 H2.
   - destruct x as [|c x0]; [|discriminate].
     cbn [hdecode_fuel] in H1, H2.
     injection H1 as <-. injection H2 as <-. reflexivity.
@@ -745,9 +764,10 @@ Proof.
         by (eapply hdecode_step_free; eassumption).
       injection E as <- <- <- <-.
       destruct (Nat.leb (length (c :: x0)) (length r1)); [discriminate|].
-      destruct (hdecode_fuel p1 f s1 u1 r1) as [[[g1 q1] w1]|] eqn:R1;
+      destruct (late_update seen o1); [discriminate|].
+      destruct (hdecode_fuel p1 f (seen_after seen o1) s1 u1 r1) as [[[g1 q1] w1]|] eqn:R1;
         [|discriminate].
-      destruct (hdecode_fuel p2 f s1 u1 r1) as [[[g2 q2] w2]|] eqn:R2;
+      destruct (hdecode_fuel p2 f (seen_after seen o1) s1 u1 r1) as [[[g2 q2] w2]|] eqn:R2;
         [|discriminate].
       assert (E2 : (g1, q1, w1) = (g2, q2, w2))
         by (eapply IH; eassumption).
@@ -757,8 +777,8 @@ Qed.
 
 (** ** The field-encoding layer adds no point to the search slice
 
-    The three decision points of this layer, together: two can only
-    reject, and the third is monotone.  So fixing them at the loosest
+    The two decision points of this layer, together: one can only
+    reject, and the other is monotone.  So fixing them at the loosest
     conforming value loses no counterexample, exactly as
     [Locality.m_slice_irrelevant] does for the message layer -- which is
     why [Locality.rfc_slice] has no F-layer entry. *)
@@ -767,10 +787,10 @@ Lemma hdecode_same_max p1 p2 x fs1 fs2 :
   hdecode p1 x = Some fs1 -> hdecode p2 x = Some fs2 -> fs1 = fs2.
 Proof.
   unfold hdecode, hdecode_block. intros Hm H1 H2.
-  destruct (hdecode_fuel p1 (S (length x)) (hp_max p1) [] x)
+  destruct (hdecode_fuel p1 (S (length x)) false (hp_max p1) [] x)
     as [[[g1 q1] w1]|] eqn:R1; [|discriminate].
   rewrite Hm in R1.
-  destruct (hdecode_fuel p2 (S (length x)) (hp_max p2) [] x)
+  destruct (hdecode_fuel p2 (S (length x)) false (hp_max p2) [] x)
     as [[[g2 q2] w2]|] eqn:R2; [|discriminate].
   assert (E : (g1, q1, w1) = (g2, q2, w2))
     by (eapply hdecode_fuel_free; eassumption).
@@ -779,7 +799,7 @@ Proof.
 Qed.
 
 (** Any two HPACK decoders that accept the same field block read the same
-    fields from it, whatever their three decision points.  The proof
+    fields from it, whatever their two decision points.  The proof
     raises the smaller table to the larger one with
     [decode_max_monotone], then uses [hdecode_same_max]. *)
 Theorem hpack_adds_no_point p1 p2 x fs1 fs2 :
@@ -787,11 +807,11 @@ Theorem hpack_adds_no_point p1 p2 x fs1 fs2 :
 Proof.
   intros H1 H2.
   destruct (Nat.le_ge_cases (hp_max p1) (hp_max p2)) as [Hle|Hle].
-  - set (q := mkHProfile (hp_cap p1) (hp_pad p1) (hp_max p2)).
+  - set (q := mkHProfile (hp_cap p1) (hp_max p2)).
     assert (Hq : hdecode q x = Some fs1)
       by (apply (decode_max_monotone p1 q x fs1); auto).
     exact (hdecode_same_max q p2 x fs1 fs2 (eq_refl _) Hq H2).
-  - set (q := mkHProfile (hp_cap p2) (hp_pad p2) (hp_max p1)).
+  - set (q := mkHProfile (hp_cap p2) (hp_max p1)).
     assert (Hq : hdecode q x = Some fs2)
       by (apply (decode_max_monotone p2 q x fs2); auto).
     symmetry.
@@ -802,7 +822,7 @@ Qed.
 
     [Locality.pipeline_profile_free] holds for one decoder; this is the
     same statement for two runs that use *different* HPACK decoders, so
-    the three points of this layer join the wire and message points on
+    the two points of this layer join the wire and message points on
     the list of points a downgrade counterexample cannot use.  With it,
     [Locality.rfc_slice] accounts for every point of the catalogue that
     the H2 front end reads. *)
@@ -879,9 +899,9 @@ Theorem hdecode_st_free p1 p2 st x a b :
   hdecode_st p1 st x = Some a -> hdecode_st p2 st x = Some b -> a = b.
 Proof.
   unfold hdecode_st, hdecode_block.
-  destruct (hdecode_fuel p1 (S (length x)) (fst st) (snd st) x) as [[[g1 q1] w1]|] eqn:R1;
+  destruct (hdecode_fuel p1 (S (length x)) false (fst st) (snd st) x) as [[[g1 q1] w1]|] eqn:R1;
     [|discriminate].
-  destruct (hdecode_fuel p2 (S (length x)) (fst st) (snd st) x) as [[[g2 q2] w2]|] eqn:R2;
+  destruct (hdecode_fuel p2 (S (length x)) false (fst st) (snd st) x) as [[[g2 q2] w2]|] eqn:R2;
     [|discriminate].
   assert (E : (g1, q1, w1) = (g2, q2, w2)) by (eapply hdecode_fuel_free; eassumption).
   injection E as <- <- <-. intros H1 H2. congruence.
@@ -1005,7 +1025,7 @@ Qed.
 
 (** A decoder with the default table size of RFC 9113 §6.5.2 (4096), a
     generous integer cap and padding validated. *)
-Definition p_std := mkHProfile 8 true 4096.
+Definition p_std := mkHProfile 8 4096.
 
 Fixpoint run_fuel (p : hprofile) (sz : nat) (t : list (bytes * bytes))
   (xs : list bytes) : option (list (list (bytes * bytes))) :=
@@ -1065,4 +1085,28 @@ Proof. vm_compute. reflexivity. Qed.
 Example rfc_c4 :
   run p_std [v_c41_bytes; v_c42_bytes; v_c43_bytes]
   = Some [v_c41_fields; v_c42_fields; v_c43_fields].
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** §4.2: a size update after a field is a decoding error
+
+    "This dynamic table size update MUST occur at the beginning of the
+    first header block following the change to the dynamic table
+    size."  Once a field has been decoded in the block, a size update
+    ends the decoding (finding X6 of the independent-case check). *)
+Theorem update_after_field_is_error p fuel sz t x sz' t' rest :
+  hdecode_step p sz t x = Some (None, sz', t', rest) ->
+  hdecode_fuel p (S fuel) true sz t x = None.
+Proof.
+  intros H. destruct x as [|b x0]; [discriminate|].
+  cbn [hdecode_fuel]. rewrite H.
+  destruct (Nat.leb _ _); reflexivity.
+Qed.
+
+(** [:method GET] then an update to size 0: rejected.  The same two
+    representations the other way round decode. *)
+Example ex_update_at_end : hdecode p_std [x82; x20] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_update_at_start :
+  hdecode p_std [x20; x82] = Some [([x3a; x6d; x65; x74; x68; x6f; x64], [x47; x45; x54])].
 Proof. vm_compute. reflexivity. Qed.

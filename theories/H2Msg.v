@@ -217,6 +217,21 @@ Fixpoint split_pseudo (seen_regular : bool) (p : pseudos) (fs : list field)
         end
   end.
 
+(** RFC 9113 §8.3.1: [:path] "MUST NOT be empty for "http" or "https"
+    URIs; "http" or "https" URIs that do not contain a path component
+    MUST include a value of '/'" (RFC 9114 §4.3.1 says the same for
+    HTTP/3).  A MUST, so it sits in the profile-free projection, next to
+    "exactly one of each".  Before the revision only the [PlSyntax] level
+    rejected an empty path -- and for every scheme -- while
+    [PlFieldValue] and [PlByteClass] let an http(s) one through (finding
+    X5 of the independent-case check).  Other schemes may have an empty
+    path, which [DowngradeUnchecked]'s CONNECT witness relies on. *)
+Definition http_scheme (s : bytes) : bool :=
+  bytes_eqb s [x68; x74; x74; x70] || bytes_eqb s [x68; x74; x74; x70; x73].
+
+Definition path_present (s pa : bytes) : bool :=
+  negb (http_scheme s) || negb (Nat.eqb (length pa) 0).
+
 Definition project (fs : list field) (data : list bytes) (tr : list field)
   : option h2req :=
   if existsb (fun f => is_pseudo (fst f)) tr then None   (** §8.3: MUST NOT *)
@@ -226,7 +241,9 @@ Definition project (fs : list field) (data : list bytes) (tr : list field)
     | Some (p, regular) =>
         match ps_method p, ps_scheme p, ps_path p with
         | Some m, Some s, Some pa =>
-            Some (mkH2Req m s (ps_authority p) pa regular (concat data) tr)
+            if path_present s pa
+            then Some (mkH2Req m s (ps_authority p) pa regular (concat data) tr)
+            else None              (** §8.3.1: empty http(s) :path *)
         | _, _, _ => None          (** §8.3.1: exactly one of each *)
         end
     end.
@@ -442,6 +459,23 @@ Definition accept (p : mprofile) (fs : list field) (data : list bytes)
     both accept produce the same request.  Together with
     [H2Wire.assemble_profile_free] this covers the whole H2 front end:
     the profile decides whether, never what. *)
+(** §8.3.1 at every profile: an accepted http(s) request has a
+    non-empty [:path]. *)
+Theorem accepted_http_path_nonempty p fs data tr q :
+  accept p fs data tr = Some q -> http_scheme (q_scheme q) = true -> q_path q <> [].
+Proof.
+  unfold accept, project.
+  destruct (existsb (fun f => is_pseudo (fst f)) tr); [discriminate|].
+  destruct (split_pseudo false ps_empty fs) as [[ps regular]|]; [|discriminate].
+  destruct (ps_method ps) as [m|]; [|discriminate].
+  destruct (ps_scheme ps) as [sc|]; [|discriminate].
+  destruct (ps_path ps) as [pa|]; [|discriminate].
+  destruct (path_present sc pa) eqn:PP; [|discriminate].
+  destruct (guards p _ data); [|discriminate].
+  intros H. injection H as <-. cbn [q_scheme q_path]. intros Hs E. subst pa.
+  unfold path_present in PP. rewrite Hs in PP. discriminate.
+Qed.
+
 Theorem accept_profile_free p1 p2 fs data tr q1 q2 :
   accept p1 fs data tr = Some q1 ->
   accept p2 fs data tr = Some q2 ->
@@ -698,6 +732,25 @@ Example ex_sp_path_loose :
 Proof. vm_compute. reflexivity. Qed.
 
 Example ex_sp_path_strict : accept p_strict fl_sp_path [] [] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+(** §8.3.1: an empty [:path] on an https request is malformed at every
+    level, the loosest included (finding X5); on a scheme other than
+    http(s) the RFC does not forbid it. *)
+Definition fl_empty_path (sch : bytes) : list field :=
+  [(pname PkMethod, [x47; x45; x54]);
+   (pname PkScheme, sch);
+   (pname PkPath, []);
+   (pname PkAuthority, [x61])].
+
+Example ex_empty_path_loose :
+  accept p_loose (fl_empty_path [x68; x74; x74; x70; x73]) [] [] = None.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_empty_path_other_scheme :
+  match accept p_loose (fl_empty_path [x78]) [] [] with
+  | Some _ => true | None => false
+  end = true.
 Proof. vm_compute. reflexivity. Qed.
 
 (** A content-length that does not match the DATA total is malformed for

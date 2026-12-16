@@ -45,7 +45,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Spec H2Wire H2Msg.
-From FvHttp Require Locality Hpack.
+From FvHttp Require Locality Hpack H2Frame.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope string_scope.
@@ -703,6 +703,189 @@ Proof.
     by (unfold compression_ok; rewrite K, E; reflexivity).
   destruct data as [|d data]; rewrite G, D, Hk; reflexivity.
 Qed.
+
+(** ** [grpc-message] percent-decoding
+
+    PROTOCOL-HTTP2.md: "Status-Message -> 'grpc-message' Percent-Encoded"
+    and "When decoding invalid values, implementations MUST NOT error or
+    throw away the message.  At worst, the implementation can abort
+    decoding the status message altogether such that the user would
+    received the raw percent-encoded form."  [r_message] stays the
+    field's bytes as sent; [grpc_message_text] is what a client shows.
+    A [%] not followed by two hex digits is kept as it is, which is the
+    "do not error" rule.  (An earlier version left the message encoded
+    and listed that as an approximation -- G6 of the independent-case
+    check.) *)
+Definition hexval (b : byte) : option nat :=
+  let n := Byte.to_nat b in
+  if Nat.leb 48 n && Nat.leb n 57 then Some (n - 48)
+  else if Nat.leb 65 n && Nat.leb n 70 then Some (n - 55)
+  else if Nat.leb 97 n && Nat.leb n 102 then Some (n - 87)
+  else None.
+
+Fixpoint pct_decode (x : bytes) : bytes :=
+  match x with
+  | b :: tl =>
+      match tl with
+      | h :: l :: rest =>
+          if byte_eqb b x25 then
+            match hexval h, hexval l with
+            | Some a, Some c =>
+                match Byte.of_nat (a * 16 + c) with
+                | Some d => d :: pct_decode rest
+                | None => b :: pct_decode tl
+                end
+            | _, _ => b :: pct_decode tl
+            end
+          else b :: pct_decode tl
+      | _ => x
+      end
+  | [] => []
+  end.
+
+Definition grpc_message_text (r : gresp) : bytes := pct_decode (r_message r).
+
+(** Decoding never fails, and a message with no [%] is read as sent. *)
+Theorem pct_decode_plain x : forallb (fun b => negb (byte_eqb b x25)) x = true -> pct_decode x = x.
+Proof.
+  induction x as [|b tl IH]; [reflexivity|].
+  cbn [forallb]. intros H. apply andb_prop in H as [Hb Ht].
+  apply negb_true_iff in Hb. specialize (IH Ht).
+  destruct tl as [|h [|l rest]]; [reflexivity|reflexivity|].
+  cbn [pct_decode]. rewrite Hb. f_equal. exact IH.
+Qed.
+
+Example ex_pct_decode : pct_decode (gs "a%20b%zz%4") = gs "a b%zz%4".
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** The client's whole response stream
+
+    [grpc_read_resp] takes a response already cut into its header
+    section, DATA and trailers.  Two things a gRPC client sees on the
+    stream come before that cut, and both were missing (G2, G3 of the
+    independent-case check):
+
+    - http-grpc-status-mapping.md: "1xx should have the entire header
+      skipped and a subsequent header be read" -- RFC 9113 §8.1's
+      interim responses, which [H2Resp.resp_headers] already allows;
+    - PROTOCOL-HTTP2.md, "Errors": a RST_STREAM before the stream ends
+      is reported with the status its error code maps to.
+
+    [grpc_client] reads a stream's events in order: header sections
+    (with END_STREAM), DATA (with END_STREAM) and RST_STREAM.  A 101 is
+    not an interim response here ([H2Resp.switching_protocols_rejected]);
+    an interim section that ends the stream, or a header section after
+    DATA that does not end it, is malformed (RFC 9113 §8.1), and a
+    stream that has not ended yet has no status ([None]).  A RST_STREAM
+    after the end of the stream does not reach the client's reading,
+    as in [H2Resp.rst_keeps_complete]. *)
+Inductive gevent :=
+| GHeaders (fs : list field) (es : bool)
+| GData (b : bytes) (es : bool)
+| GRst (e : H2Frame.errcode).
+
+(** PROTOCOL-HTTP2.md's table: REFUSED_STREAM -> UNAVAILABLE, CANCEL ->
+    CANCELLED, ENHANCE_YOUR_CALM -> RESOURCE_EXHAUSTED,
+    INADEQUATE_SECURITY -> PERMISSION_DENIED, every other code
+    (NO_ERROR, PROTOCOL_ERROR, INTERNAL_ERROR, ...) -> INTERNAL. *)
+Definition rst_to_grpc (e : H2Frame.errcode) : nat :=
+  match e with
+  | H2Frame.REFUSED_STREAM => 14
+  | H2Frame.CANCEL => 1
+  | H2Frame.ENHANCE_YOUR_CALM => 8
+  | H2Frame.INADEQUATE_SECURITY => 7
+  | _ => 13
+  end.
+
+Definition interim (fs : list field) : bool :=
+  match values s_status fs with
+  | [v] =>
+      match decimal v with
+      | Some c => Nat.leb 100 c && Nat.leb c 199 && negb (Nat.eqb c 101)
+      | None => false
+      end
+  | _ => false
+  end.
+
+Definition rst_resp (e : H2Frame.errcode) : gresp := mkGResp (rst_to_grpc e) [] [].
+
+Fixpoint grpc_body (lim : nat -> bool) (hs : list field) (acc : list bytes)
+  (evs : list gevent) : option gresp :=
+  match evs with
+  | [] => None
+  | GData b true :: _ => grpc_read_resp lim hs (acc ++ [b]) None
+  | GData b false :: evs' => grpc_body lim hs (acc ++ [b]) evs'
+  | GHeaders t true :: _ => grpc_read_resp lim hs acc (Some t)
+  | GHeaders _ false :: _ => None
+  | GRst e :: _ => Some (rst_resp e)
+  end.
+
+Fixpoint grpc_client (lim : nat -> bool) (evs : list gevent) : option gresp :=
+  match evs with
+  | [] => None
+  | GHeaders hs es :: evs' =>
+      if interim hs then (if es then None else grpc_client lim evs')
+      else if es then grpc_read_resp lim hs [] None
+      else grpc_body lim hs [] evs'
+  | GData _ _ :: _ => None
+  | GRst e :: _ => Some (rst_resp e)
+  end.
+
+(** G2: an interim response is skipped whole. *)
+Theorem interim_skipped lim hs evs :
+  interim hs = true -> grpc_client lim (GHeaders hs false :: evs) = grpc_client lim evs.
+Proof. intros H. cbn [grpc_client]. rewrite H. reflexivity. Qed.
+
+Lemma grpc_body_data lim hs acc data rest :
+  grpc_body lim hs acc (map (fun b => GData b false) data ++ rest)
+  = grpc_body lim hs (acc ++ data) rest.
+Proof.
+  revert acc. induction data as [|d data IH]; intros acc.
+  - rewrite app_nil_r. reflexivity.
+  - cbn [map app grpc_body]. rewrite IH, <- app_assoc. reflexivity.
+Qed.
+
+(** Without interim responses or resets, [grpc_client] is
+    [grpc_read_resp]: a Trailers-Only section, or headers, DATA and
+    trailers. *)
+Theorem client_trailers_only lim hs :
+  interim hs = false -> grpc_client lim [GHeaders hs true] = grpc_read_resp lim hs [] None.
+Proof. intros H. cbn [grpc_client]. rewrite H. reflexivity. Qed.
+
+Theorem client_is_read_resp lim hs data t :
+  interim hs = false ->
+  grpc_client lim (GHeaders hs false :: map (fun b => GData b false) data ++ [GHeaders t true])
+  = grpc_read_resp lim hs data (Some t).
+Proof.
+  intros H. cbn [grpc_client]. rewrite H. cbn [negb].
+  rewrite grpc_body_data. reflexivity.
+Qed.
+
+(** G3: a reset before the stream ends is the reset's status, whatever
+    came before it. *)
+Theorem rst_before_end_is_its_status lim hs data e :
+  interim hs = false ->
+  grpc_client lim (GHeaders hs false :: map (fun b => GData b false) data ++ [GRst e])
+  = Some (rst_resp e).
+Proof.
+  intros H. cbn [grpc_client]. rewrite H. cbn [negb].
+  rewrite grpc_body_data. reflexivity.
+Qed.
+
+Example ex_rst_refused :
+  grpc_client (fun _ => true)
+    [GHeaders [(gs ":status", gs "200"); (gs "content-type", gs "application/grpc")] false;
+     GRst H2Frame.REFUSED_STREAM]
+  = Some (mkGResp 14 [] []).
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_interim_then_trailers_only :
+  grpc_client (fun _ => true)
+    [GHeaders [(gs ":status", gs "100")] false;
+     GHeaders [(gs ":status", gs "200"); (gs "content-type", gs "application/grpc");
+               (gs "grpc-status", gs "5")] true]
+  = Some (mkGResp 5 [] []).
+Proof. vm_compute. reflexivity. Qed.
 
 (** The protocol grammar, as a predicate apart from the client's reading:
     a conforming response has [:status 200], a gRPC Content-Type, a
