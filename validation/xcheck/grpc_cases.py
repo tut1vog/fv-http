@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """gRPC's own protocol documents and interop scenarios, run against Grpc.v.
 
-Sources (grpc/grpc master, fetched 2026-12-16):
+Sources (grpc/grpc commit 10d0588124cf676cba1a963082992aebd355c89a):
   doc/PROTOCOL-HTTP2.md            request/response grammar, RST_STREAM mapping
   doc/http-grpc-status-mapping.md  HTTP status -> gRPC status for responses
                                    without grpc-status

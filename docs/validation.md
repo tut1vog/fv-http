@@ -255,6 +255,8 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 
 其余与 RFC 一致：B.1，容量超过 SETTINGS_QPACK_MAX_TABLE_CAPACITY，条目大于容量，静态索引 99，Required Insert Count 比所需小，§2.2.1 的 MAY（impatient 档报错），负的 Base，编码后的 insert count 超过 2×MaxEntries，阻塞流超过承诺。
 
+第二轮复审（R05、R06）之后：字段节的判定整体由 `Qpack.qsection_verdict` 给出（阻塞、逐行引用、由引用推出的 Required Insert Count），驱动只负责把字节解析成抽象的字段行和拼出字段表；24 条结果与修订前逐字相同。哪些结论来自模型、哪些来自驱动，见 `validation/xcheck/README.md` 的 QPACK 段。gRPC 文档固定到 grpc/grpc `10d0588124cf676cba1a963082992aebd355c89a`。
+
 ## 第四轮没做的
 
 - HTTP/3 的帧层、流类型和控制流（RFC 9114 §6–§7）没有找到可用的独立用例集；QPACK 只用了附录 B，没有用 qpackers/qifs 的互通文件（需要完整的解码器，`Qpack.v` 没有线格式层）。

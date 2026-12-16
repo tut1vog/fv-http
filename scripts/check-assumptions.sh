@@ -789,6 +789,10 @@ Print Assumptions evicted_reference_on_the_encoder_stream.
 Print Assumptions reference_at_or_above_ric_is_an_error.
 Print Assumptions post_base_reference_ok.
 Print Assumptions kept_new_fits.
+Print Assumptions Qpack.qsection_blocked_iff.
+Print Assumptions Qpack.qsection_ok_refs.
+Print Assumptions Qpack.qsection_expected_above.
+Print Assumptions Qpack.qsection_expected_least.
 Print Assumptions second_encoder_stream_is_creation_error.
 Print Assumptions second_decoder_stream_is_creation_error.
 Print Assumptions closing_either_qpack_stream_is_critical.
