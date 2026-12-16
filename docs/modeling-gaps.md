@@ -190,6 +190,7 @@
 | HAProxy 3.5.0 trusted 加固集合 | `HapReqLine.hap_profile_trusted` 是一个 `Profile`，读源码 + `diff/hap_hardening.py` 核对 | 字段节已补（`theories/HapTrusted.v`）：函数模型 `hap_headers_t`、保守性定理 `hap_trusted_conservative`/`hap_trusted_fields` 与各项放宽的见证。仍缺：trusted 机对一个自身关系的精化（它的 obs-fold 读法保留续行开头的 HTAB，`Deviation.v` 表达不了，见 `trusted_fold_htab`）；请求层（CL 与 TE 并存、小写方法）的 trusted 模型；配对定理只针对 untrusted（`hap_req`） | `docs/profile-design.md` HAProxy 节 |
 | Node.js 26.15.0（客户端方向） | 已补上（`theories/LlhttpResp.v`）：响应模型、`node_rprofile`、`node_resp_agree` 与含 1xx 的 `node_exchange_agree`，前提的必要性各有见证并已实测 | 无 | `docs/node-profile.md`「客户端方向」 |
 | Node.js 配置 | 模型只覆盖默认配置 | `insecureHTTPParser`、`httpValidation: 'relaxed'` 的 lenient 分支没有模型 | `docs/node-profile.md`「配置」；`theories/Llhttp.v:17` |
+| WAF（ModSecurity、Coraza） | `theories/Waf.v`：检查器模型、`waf_no_bypass` 与 ModSecurity-nginx 的实例、ProcessPartial 与四条走私转成的 bypass 见证（读源码，未实测） | Coraza 的宿主（Go `net/http` 与反向代理）、ModSecurity v2 的宿主（Apache httpd + mod_proxy_http）的前端类；规则对内容的解析（multipart/JSON）与后端是否一致；`req.URL.String()`、`r->unparsed_uri` 与转发 target 的差别 | `docs/waf.md`「没做的」 |
 
 ### 11. HTTP/2、HTTP/3 的实现覆盖
 
