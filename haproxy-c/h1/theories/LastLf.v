@@ -65,6 +65,30 @@ Proof.
   rewrite H, Int.and_zero_l. reflexivity.
 Qed.
 
+Lemma tbl_host (l : list hdrent) vp vl np :
+  tbl_c bb so sk (map EBuf l ++ [EHost vp vl; ETerm np]) =
+  HdBase.hdrs_c bb so l ++ ([(Mptr, Vptr 26%positive (Ptrofs.repr 0)); (Mint64, Vlong (Int64.repr 4));
+                             (Mptr, Vptr bb (Ptrofs.repr (so + vp))); (Mint64, Vlong (Int64.repr vl))] ++
+                            [(Mptr, Vptr bb (Ptrofs.repr (so + (sk + np)))); (Mint64, Vlong (Int64.repr 0));
+                             (Mptr, Vptr 47%positive (Ptrofs.repr 0)); (Mint64, Vlong (Int64.repr 0))]).
+Proof.
+  unfold tbl_c. rewrite flat_map_app. cbn [flat_map ent_c]. rewrite app_nil_r. f_equal.
+  induction l as [|h l IH]; [reflexivity|]. cbn [map flat_map ent_c]. rewrite IH. reflexivity.
+Qed.
+
+Lemma reg_split3 p b o (P T : list cell) ht :
+  mb p b o (cmv (P ++ T ++ T) ++ ht) = mb p b o (cmv P ++ (cmv T ++ cmv T ++ ht)).
+Proof. rewrite !cmv_app, <- !app_assoc. reflexivity. Qed.
+
+Lemma reg_join p b o (A T : list cell) ht :
+  length (cmv T) = 32%nat ->
+  mb p b o (cmv A ++ skipn 32 (cmv T ++ cmv T ++ ht)) = mb p b o (cmv (A ++ T) ++ ht).
+Proof.
+  intros H. rewrite skipn_app, H, Nat.sub_diag, skipn_O. rewrite skipn_all2 by lia.
+  rewrite app_nil_l, cmv_app, <- app_assoc. reflexivity.
+Qed.
+
+
 Lemma tail_lf st k0 s tbl le m R ht :
   call_cont k0 = kc -> iand (hflags s) 4 = false -> temps le (TLX bb so vslp bm om sk s) ->
   minv m0 fpw (mb Freeable (bf _sl) 0 (cmv (slc bb so sl0)) ::
@@ -315,6 +339,7 @@ Ltac lf_norm :=
   try (lazymatch goal with Esch : scheme_m _ _ _ = _ |- _ => rewrite Esch end);
   try unfold auth_m;
   try (lazymatch goal with Eas : auth_scan _ _ _ _ _ = _ |- _ => rewrite Eas end);
+  try unfold ladd;
   cbv beta iota zeta;
   repeat (lazymatch goal with Ep : port_m ?X ?a ?l = _ |- context [port_m ?X ?a ?l] => rewrite Ep end);
   rewrite ?host_of_pi;
@@ -362,13 +387,14 @@ Ltac lf_close Hk :=
       | relx_tac ] ].
 
 Ltac tail_minv :=
-  rewrite tbl_term; hs_simpl2;
+  rewrite ?tbl_term, ?tbl_host; hs_simpl2;
   try unfold slc, ist_v; try (lazymatch goal with E : meth sl0 = Some _ |- _ => rewrite E end); cbn [methc app];
   lazymatch goal with Hm : minv _ _ ?Rm ?mm |- minv _ _ _ ?mm =>
   try unfold HdBase.h1cH in Hm |- *;
   lazymatch goal with Hm : minv _ _ ?Rm ?mm |- minv _ _ (?a :: mb ?pb bm om ?X :: mb ?p hb ho (cmv ?T ++ ?ht) :: ?d :: ?R) ?mm =>
     lazymatch Rm with context [mb pb bm om ?Y] => change X with Y end;
-    lazymatch Rm with context [mb p hb ho (cmv T ++ ?ht0)] => unify ht ht0 end
+    first [ lazymatch Rm with context [mb p hb ho (cmv T ++ ?ht0)] => unify ht ht0 end
+          | lazymatch Rm with context [mb p hb ho (cmv ?T0 ++ ?ht0)] => replace T with T0 by reflexivity; unify ht ht0 end ]
   end;
   lazymatch goal with Hm : minv _ _ ?Rm ?mm |- minv _ _ (?a :: ?b :: ?c :: ?d :: ?R) ?mm =>
     let F := rm_all constr:([a; b; c; d]) Rm in unify R F;
@@ -401,6 +427,184 @@ Ltac lcall ::=
 
 Ltac lrun2 := repeat (first [at_tail; fail 1 | at_add; fail 1 | progress ltu_norm | step | hcall | call_ist2g | call_sethdr_g | call_upi
                             | call_istlen_sl | call_pscheme | call_pauth | call_auth_g | lcall | host_copy | host_load | fmt_split | split_ifd]).
+
+Lemma mb_ne m p b o l p' b' l' F :
+  m |= mb p b o l ** (mb p' b' o l' ** F) -> (0 < length l)%nat -> (0 < length l')%nat -> b <> b'.
+Proof.
+  intros H L1 L2 E; subst b'. apply (sep_disj _ _ _ b o H).
+  - cbn. split; [reflexivity | lia].
+  - left. cbn. split; [reflexivity | lia].
+Qed.
+
+Ltac ne_tac b1 b2 :=
+  lazymatch goal with Hm : minv _ _ ?R _ |- _ =>
+  lazymatch R with context [mb ?p1 b1 0 ?l1] =>
+  lazymatch R with context [mb ?p2 b2 0 ?l2] =>
+  let F := rm_all constr:([mb p1 b1 0 l1; mb p2 b2 0 l2]) R in
+  let Hp := fresh "Hp" in
+  assert (Hp : Permutation R (mb p1 b1 0 l1 :: mb p2 b2 0 l2 :: F)) by (perm_solve);
+  let Hs := fresh "Hs" in
+  pose proof (minv_seps _ _ _ _ (minv_perm _ _ _ _ _ Hp Hm)) as Hs; clear Hp; cbn [seps] in Hs;
+  let Hn := fresh "Hne" in
+  assert (Hn : b1 <> b2) by (apply (mb_ne _ _ _ _ _ _ _ _ _ Hs);
+        repeat match goal with E : length (cmv ?c) = _ |- context [length (cmv ?c)] => rewrite E end;
+        first [lia | vm_compute; lia]);
+  clear Hs
+  end end end.
+
+Ltac solve_disj ::=
+  first [ left; assumption | left; apply not_eq_sym; assumption
+        | simpl_ge;
+  first
+    [ left;
+      lazymatch goal with
+      | |- ?b' <> ?b =>
+          match goal with
+          | HX : m_pred (mb _ b' _ _) ?m0, Hf : ~ Mem.valid_block ?m0 b |- _ =>
+              eapply (fresh_ne _ _ _ _ _ _ HX); [first [simpl; lia | vm_compute; lia] | exact Hf]
+          end
+      end
+    | right; left; lia
+    | right; right; left; lia
+    | right; right; right; lia
+    | left;
+      lazymatch goal with
+      | |- ?b' <> ?b =>
+          match goal with
+          | HX : m_pred (mb _ b _ _) ?m0, Hf : ~ Mem.valid_block ?m0 b' |- _ =>
+              apply not_eq_sym; eapply (fresh_ne _ _ _ _ _ _ HX);
+              [first [match goal with E : length _ = _ |- _ => rewrite E; lia end | simpl; lia | apply Nat.ltb_lt; vm_compute; reflexivity] | exact Hf]
+          end
+      end ] ].
+
+Ltac cslot :=
+  lazymatch goal with Hm : minv _ _ ?R ?mm, HL : temps ?le ?L
+      |- reaches (State _ (Sassign (Ederef (Ebinop Oadd (Etempvar _hdr _) (Etempvar _hdr_count _) _) _) _) ?k (env_of ?bf) ?le ?mm) _ =>
+  lazymatch L with context [(_hdr_count, Vint (Int.repr ?n))] =>
+  let ri := find_mb R hb O in
+  lazymatch ri with (?i, mb _ _ _ (cmv (?P ++ ?T) ++ ?ht0)) =>
+  eapply (copy_slot bf m0 fpw hb ho k le L mm R i P T ht0 n _ HL);
+  [ solve_assoc | solve_assoc
+  | rewrite hdrs_len; lia
+  | reflexivity
+  | pose proof Hhn; change Int.max_signed with 2147483647 in *; change Int.max_unsigned with 4294967295; lia
+  | exact Hho | lia
+  | rewrite ?length_skipn; lia
+  | exact Hm | reflexivity
+  | right; intros ?o ?Ho; apply Hfp_hdr; lia
+  | let m' := fresh "m" in let Hm' := fresh "Hm" in intros m' Hm'; cbn [set_nth] in Hm'; clear Hm ]
+  end end end.
+
+Ltac cmvlen_in H :=
+  repeat match type of H with context [length (cmv ?c)] =>
+    let E := fresh "El" in
+    first [ assert (E : length (cmv c) = 32%nat) by reflexivity
+          | assert (E : length (cmv c) = 16%nat) by reflexivity ]; rewrite E in H; clear E end.
+Ltac cmvlen :=
+  repeat match goal with |- context [length (cmv ?c)] =>
+    let E := fresh "El" in
+    first [ assert (E : length (cmv c) = 32%nat) by reflexivity
+          | assert (E : length (cmv c) = 16%nat) by reflexivity ]; rewrite E; clear E end.
+
+Ltac shd :=
+  lazymatch goal with |- reaches (State _ (Scall None (Evar _http_set_hdr _) _) _ _ _ _) _ =>
+  lazymatch goal with Hm : minv _ _ _ _ |- _ =>
+  rewrite reg_split3 in Hm;
+  lazymatch type of Hm with minv _ _ ?R2 _ => let r := find_mb R2 (bf _new_host) O in lazymatch r with (_, ?x) =>
+    lazymatch x with mb ?pv ?b ?o (cmv [(Mptr, Vptr ?vb ?vo); (Mint64, Vlong ?vl)]) =>
+      change x with (mb pv b o (cmv [(Mptr, Vptr vb vo); (Mint64, Vlong vl)])) in Hm end end end end;
+  lazymatch goal with Hm : minv ?m0 ?fpw ?R ?mm, HL : temps ?le ?L
+      |- reaches (State _ (Scall None (Evar _http_set_hdr _) [Ebinop Oadd _ ?ei _; Evar ?nid _; Evar ?vid _]) _ (env_of ?bf) ?le ?mm) _ =>
+  lazymatch L with context [(_hdr_count, Vint (Int.repr (?c + 1)))] =>
+  unfold istc in Hm;
+  lazymatch type of Hm with context [mb Writable ?hb ?ho (cmv ?pre ++ ?ht)] =>
+  lazymatch type of Hm with context [mb ?pn (bf nid) 0 (cmv [(Mptr, Vptr ?nb ?no); (Mint64, Vlong ?nl)])] =>
+  lazymatch type of Hm with context [mb ?pv (bf vid) 0 (cmv [(Mptr, Vptr ?vb ?vo); (Mint64, Vlong ?vl)])] =>
+  lazymatch type of Hm with minv _ _ ?R2 _ =>
+  let W := constr:([mb Writable hb ho (cmv pre ++ ht); mb pn (bf nid) 0 (cmv [(Mptr, Vptr nb no); (Mint64, Vlong nl)]);
+                    mb pv (bf vid) 0 (cmv [(Mptr, Vptr vb vo); (Mint64, Vlong vl)])]) in
+  let F := rm_all W R2 in
+  let Hp := fresh "Hp" in
+  assert (Hp : Permutation R2 (W ++ F)) by (cbn [app]; perm_solve);
+  apply (minv_perm _ _ _ _ _ Hp) in Hm; clear Hp; cbn [app] in Hm;
+  eapply (sethdr_gen bf m0 fpw hb ho _ le L mm F _ pre ht c ei nid vid pn pv nb no nl vb vo vl HL);
+  [ solve_assoc
+  | intros;
+    let Es := fresh "Es" in
+    assert (Es : Int.repr c = Int.sub (Int.repr (c + 1)) (Int.repr 1))
+      by (unfold Int.sub; pose proof Hhn; change Int.max_signed with 2147483647 in *;
+          rewrite !Int.unsigned_repr by (change Int.max_unsigned with 4294967295; lia); f_equal; lia);
+    rewrite Es; clear Es;
+    eapply eval_Ebinop; [apply eval_Etempvar; apply (temps_get _ _ _ _ HL); solve_assoc | apply eval_Econst_int | cbn; reflexivity]
+  | reflexivity
+  | rewrite ?cmv_app, ?length_app, ?hdrs_len; cbn [length]; lia
+  | pose proof Hhn; change Int.max_signed with 2147483647 in *; change Int.max_unsigned with 4294967295; lia
+  | assumption | assumption
+  | lazymatch goal with Hfx : forall id, In id _ -> ~ Mem.valid_block _ _ |- _ => apply Hfx; simpl; tauto end
+  | lazymatch goal with Hfx : forall id, In id _ -> ~ Mem.valid_block _ _ |- _ => apply Hfx; simpl; tauto end
+  | reflexivity | reflexivity
+  | let o := fresh "o" in let Ho := fresh "Ho" in intros o Ho; apply Hfp_hdr;
+    rewrite ?length_app, ?cmv_app, ?length_app, ?hdrs_len, ?length_skipn in Ho; cmvlen_in Ho; lia
+  | rewrite ?length_app, ?length_skipn; cmvlen; lia
+  | exact Hm
+  | let le' := fresh "le" in let m' := fresh "m" in let HL' := fresh "HL" in let Hm' := fresh "Hm" in
+    intros le' m' HL' Hm'; clear HL Hm;
+    rewrite reg_join in Hm' by reflexivity; rewrite <- app_assoc in Hm' ]
+  end end end end end end end.
+
+Ltac lrun3 := repeat (first [at_tail; fail 1 | progress ltu_norm | step | hcall | call_ist2g | shd | cslot | call_upi
+                            | call_istlen_sl | call_pscheme | call_pauth | call_auth_g | lcall | host_copy | host_load | fmt_split | split_ifd]).
+
+Definition Tt (np : Z) : list cell :=
+  [(Mptr, Vptr bb (Ptrofs.repr (so + (sk + np)))); (Mint64, Vlong (Int64.repr 0));
+   (Mptr, Vptr 47%positive (Ptrofs.repr 0)); (Mint64, Vlong (Int64.repr 0))].
+
+(** The block that adds a Host header from the authority, then the tail. *)
+Lemma add_ok s sch aa al le m R ht cN cP c1 c2 :
+  call_cont (lf_k kc) = kc ->
+  Int.eq (Int.and (hflags s) (Int.repr 2052)) Int.zero = true ->
+  Z.of_nat (length (hl s)) = hhc s -> (hidx s = -1 \/ 0 <= hidx s < hhc s) -> hhc s < Int.unsigned hnum ->
+  vok x aa al -> (match sch with Some (sa, sn) => vok x sa sn | None => True end) ->
+  temps le [(_ptr, Vptr bb (Ptrofs.repr (so + hpi s))); (_start, Vptr bb (Ptrofs.repr (so + sk))); (_skip, Vint (Int.repr sk));
+            (_state, Vint (Int.repr (hst s))); (_h1m__1, Vptr bm (Ptrofs.repr om)); (_slp, vslp); (_skip_update, Vint Int.zero);
+            (_ret__1, Vint (Int.repr 0)); (_host_idx, Vint (Int.repr (hidx s))); (_hdr, Vptr hb (Ptrofs.repr ho));
+            (_bad_authority, Vint Int.zero); (_hdr_count, Vint (Int.repr (hhc s + 1))); (_hdr_num, Vint hnum)] ->
+  length (cmv cN) = 16%nat -> length (cmv cP) = 16%nat -> length (cmv c1) = 16%nat -> length (cmv c2) = 16%nat ->
+  Z.of_nat (length ht) = 32 * (Int.unsigned hnum - hhc s - 1) ->
+  minv m0 fpw (mb Freeable (bf _sl) 0 (cmv (slc bb so sl0)) ::
+               mb Writable bm om (cmv (HdBase.h1cH h_state h_next h_ec h_es (hflags s) (hcl s) (hbl s))) ::
+               mb Writable hb ho (cmv (HdBase.hdrs_c bb so (hl s) ++ Tt (hsol s)) ++ ht) ::
+               mb Writable b_hdng 0 (cmv (hdng_c rules (hfound s) (hfixed s))) ::
+               mb Freeable (bf _authority) 0 (cmv (istc bb (so + aa) al)) ::
+               mb Freeable (bf _scheme) 0 (cmv (isto bb so sch)) ::
+               mb Freeable (bf _new_host) 0 (cmv cN) :: mb Freeable (bf _port) 0 (cmv cP) ::
+               mb Freeable (bf __res__1) 0 (cmv c1) :: mb Freeable (bf __res__2) 0 (cmv c2) ::
+               mb pbuf bb so (map Byte x) :: g2_regions ++ R) m ->
+  reaches (State fmain lf_add (Kseq lf_tail (lf_k kc)) e le m)
+          (POSTL (lf_k kc) (ladd rules hnum x sch aa al s 0 (map EBuf (hl s) ++ [ETerm (hsol s)]))).
+Proof.
+  intros Hk H2052 Hlen Hidx Hcnt Hva Hvs HL Ln Lp L1 L2 Hht Hm.
+  pose proof Hbuf as [?Hb1 ?Hb2]. pose proof Hom as (?Ho1 & ?Ho2 & ?Ho3). unfold nb in *.
+  destruct Hmeth as (mt & Emt & Hmt).
+  pose proof Hva as (?Va1 & ?Va2 & ?Va3).
+  unfold g2_regions in Hm; cbn [app map lits2] in Hm. unfold Tt in Hm.
+  unfold slc, ist_v in Hm; rewrite Emt in Hm; cbn [methc app] in Hm.
+  destruct sch as [[sa sn]|]; cbn [isto] in Hm; [destruct Hvs as (?Vs1 & ?Vs2 & ?Vs3)|]; unfold istc, null_ist in Hm.
+  all: pose proof (Hfr_x _new_host ltac:(simpl; tauto)) as Fr_new_host;
+       pose proof (Hfr_x _port ltac:(simpl; tauto)) as Fr_port;
+       pose proof (Hfr_x __res__1 ltac:(simpl; tauto)) as Fr__res__1;
+       pose proof (Hfr_x __res__2 ltac:(simpl; tauto)) as Fr__res__2;
+       pose proof (Hfr_x _authority ltac:(simpl; tauto)) as Fr_authority;
+       pose proof (Hfr_x _scheme ltac:(simpl; tauto)) as Fr_scheme.
+  all: ne_tac (bf _new_host) (bf _authority); ne_tac (bf _port) (bf __res__2).
+  all: unfold lf_add.
+  all: lrun3.
+  all: repeat match goal with H : Int.eq (Int.repr (hidx ?s)) (Int.neg (Int.repr 1)) = ?b |- _ =>
+         let H' := fresh "Ehi" in
+         assert (H' := int_eq_m1 (hidx s) b ltac:(destruct Hidx; pose proof Hhn; change Int.max_signed with 2147483647 in *; lia) H); clear H end.
+  all: try (lazymatch goal with |- reaches (State _ (Sgoto _) _ _ _ _) _ => idtac end; apply reaches_now; lf_close Hk).
+  all: lazymatch goal with |- reaches (State _ lf_tail _ _ _ _) _ => unfold lf_tail end; tail_close.
+Qed.
 
 Lemma step_lastlf s S le m c c26 ht yc :
   atl (hlbl_id LastLf') S le m -> WFH s -> Z.of_nat (length (hl s)) = hhc s ->
@@ -460,7 +664,40 @@ Proof.
     idtac "GOAL2" h end.
   all: try (lazymatch goal with |- reaches (State _ (Sgoto _) _ _ _ _) _ => idtac end; apply reaches_now; lf_close Hk).
   all: try (tail_close; idtac "TAIL OK").
-  all: lazymatch goal with |- reaches (State _ ?st _ _ _ _) _ => idtac "==========" end.
+  all: try (lazymatch goal with |- reaches (State _ (Ssequence (Sset _state (Econst_int (Int.repr 27) _)) _) _ _ _ _) _ =>
+    lazymatch goal with |- reaches ?S _ => let SS := fresh "SS" in set (SS := S); lf_norm; subst SS end;
+    apply reaches_now; exact I end).
+  Time all: try (at_add; lrun3).
+  all: lazymatch goal with |- reaches (State _ ?st _ _ _ _) ?P =>
+    let h := lazymatch st with Sgoto ?l => constr:(Sgoto l) | Sbreak => Sbreak | Sskip => Sskip | Ssequence ?a _ => a | Sassign _ _ => constr:(1%nat) | _ => st end in
+    idtac "GOAL3" h end.
+  Time all: try (lazymatch goal with |- reaches (State _ (Sgoto _) _ _ _ _) _ => idtac end; apply reaches_now; lf_close Hk).
+  Time all: try (tail_close; idtac "TAIL OK").
+  Time all: try (lazymatch goal with |- reaches ?S _ => let SS := fresh "SS" in set (SS := S); lf_norm; subst SS end;
+                 match goal with H : true = false |- _ => discriminate H | H : false = true |- _ => discriminate H end).
+  all: lazymatch goal with |- reaches (State _ ?st _ _ _ _) ?P =>
+    let h := lazymatch st with Sgoto ?l => constr:(Sgoto l) | Sbreak => Sbreak | Sskip => Sskip | Ssequence ?a _ => a | Sassign _ _ => constr:(1%nat) | _ => st end in
+    idtac "==========" h end.
+  all: try (lazymatch goal with |- reaches (State _ (Sassign _ _) _ _ _ _) _ => idtac "CSLOT";
+      lazymatch goal with HL : temps _ ?L |- _ => idtac L end; lazymatch goal with Hm : minv _ _ ?R _ |- _ => idtac R end;
+      lazymatch goal with Hm : minv _ _ ?R ?mm, HL : temps ?le ?L |- reaches (State _ _ ?k (env_of ?bf) _ _) _ =>
+      lazymatch L with context [(_hdr_count, Vint (Int.repr ?n))] =>
+      let ri := find_mb R hb O in idtac "RI" ri;
+      lazymatch ri with (?i, mb _ _ _ (cmv (?P ++ ?T) ++ ?ht0)) =>
+      eapply (copy_slot bf m0 fpw hb ho k le L mm R i P T ht0 n _ HL); idtac "APPLIED";
+      [ solve_assoc | solve_assoc
+      | rewrite hdrs_len; lia
+      | reflexivity
+      | pose proof Hhn; change Int.max_signed with 2147483647 in *; change Int.max_unsigned with 4294967295; lia
+      | exact Hho | lia
+      | rewrite length_skipn; lia
+      | exact Hm | reflexivity
+      | right; intros ?o ?Ho; apply Hfp_hdr; lia | ] end end end; idtac "CSLOT OK"; fail).
+  all: try (lazymatch goal with |- reaches (State _ (Sgoto _) _ _ _ _) _ => idtac end; apply reaches_now;
+    lazymatch goal with |- _ ?S => let SS := fresh "SS" in set (SS := S); lf_norm; subst SS end;
+    cbn [POSTL hlbl_id]; match goal with |- ?G => idtac "GOTOG" G end; fail).
+  all: try (at_tail; lazymatch goal with |- reaches ?S _ => let SS := fresh "SS" in set (SS := S); lf_norm; subst SS end;
+    match goal with |- reaches _ ?G => idtac "TAILG" G end; fail).
 Admitted.
 
 End LF.
