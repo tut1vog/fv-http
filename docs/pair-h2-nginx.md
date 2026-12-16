@@ -56,7 +56,7 @@ nginx 的 HTTP/1.1 解析器会去掉字段值两端的空白，HTTP/2、HTTP/3 
 ## H2 出现在其他跳上
 
 - **nginx 作 H2 客户端（`grpc_pass`）**：`NgxGrpc.ngx_grpc_agree` 已经证过上游 gRPC 服务器读到同一调用。H2 这一跳没有「消息在哪结束」的问题：`H2Wire.units_profile_free` 说任何两个 H2 接收方在同样的字节上解出同样的帧单元序列，边界由长度前缀决定，决策点只能把接受变成拒绝。
-- **别的代理用 H2 连 nginx（HAProxy `proto h2`、Envoy `http2_protocol_options`），nginx 再降级给 H1 后端**：本文件的定理对任意字段块 `hs` 与任意 DATA 成立，不关心 H2 发送方是谁，所以 nginx 之后这一段已经覆盖；H2 那一跳同上没有分帧歧义。HAProxy、Envoy 自己的 H2 接收方（作为 H2 前端时）没有建模；它们写 H1 的一侧与客户端协议无关（HAProxy 经 HTX 到 `h1_make_*`），`ReqFwdDev.pair_dev_hap_ngx` 等定理照样适用，前提是写出满足那些定理的可检查条件。
+- **别的代理用 H2 连 nginx（HAProxy `proto h2`、Envoy `http2_protocol_options`），nginx 再降级给 H1 后端**：本文件的定理对任意字段块 `hs` 与任意 DATA 成立，不关心 H2 发送方是谁，所以 nginx 之后这一段已经覆盖；H2 那一跳同上没有分帧歧义。HAProxy、Envoy 自己作 H2/H3 前端的情形见 `docs/pair-h2-hap-envoy.md`（`HapH2`、`EnvoyH2`、`HapEnvH2Pair`）。
 
 ## 剩下的缺口
 

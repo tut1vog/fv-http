@@ -24,7 +24,7 @@
 | 8 | 「读」的粒度：TCP 分段、跨缓冲区续读 | P1 | Node D16、curl N1/G9、nginx 桥接的续读 |
 | 9 | 代理改写的语义面：URI 规范化、Host 改写、路由；Pingora 没有转发模型（Envoy 有读源码写出的 `env_fwd`） | P1 | V-H/H-V、Host 路由分歧；配对定理只覆盖 nginx/HAProxy |
 | 10 | 有 profile 但没有定理（或定理不全）的实现与方向 | P1 | Envoy、Tomcat（没有代码级工具链；在 profile 模型上的定理已补：`NgxTomcat.v`、`EnvoyReq.v`/`EnvoyPair.v`）；~~HAProxy trusted、Pingora 响应、curl 整个响应、Node 客户端~~ 已补，见正文 |
-| 11 | HTTP/2、HTTP/3 的实现覆盖只有 nginx 接收方的一部分，且没有实测 | P1 | `NgxH2`、`NgxH3`；H2 降级的实现侧 |
+| 11 | HTTP/2、HTTP/3 的实现覆盖只有 nginx、HAProxy、Envoy 接收方的一部分，HAProxy、Envoy 没有实测 | P1 | `NgxH2`、`NgxH3`、`HapH2`、`EnvoyH2`；H2 降级的实现侧 |
 | 12 | 实现证明（模型与 C 代码）的未接部分 | P1 | nginx、HAProxy、curl、Node、Pingora 的可信基 |
 | 13 | 缓存：~~实现侧只有存储判定~~、~~缓存键与源站读法的一致~~、~~Vary~~（已补，见正文）；缓存与 desync 的组合；实测 | P1 | 缓存投毒、缓存欺骗；`NgxCache`、`HapCache` |
 | 14 | schema 词汇缺口（各 profile 文档的 G 表汇总）。字段节、chunk 行的新偏差，请求行偏差的语义（`XReqLine.v`），Envoy/Node/Pingora/curl 的限制取值已补；剩组合的 `XReq`、请求行分隔字节类、状态行、交换层、连接保持等 | P2 | 各实现的偏差只能写在文字里 |
@@ -197,7 +197,7 @@
 
 - 只有 nginx 的接收方，而且只到头部节与 DATA 帧的流状态视图（`NgxH2.v`、`NgxH3.v`）。nginx 的流控、SETTINGS、HPACK/QPACK 实现、响应方向没有模型；nginx 把 H2/H3 请求交给 H1 上游的那一步（降级的实现侧，即 nginx 的 `tprofile` 取值）没有模型，`h2-h3-design.md` §7 只在文字里给了 nginx 的 `TPathReencode = Verbatim`、`BfClFromData`。
 - ~~nginx 的 H2/H3 偏差与限制都只来自源码转写，没有在真实 nginx 上实测~~（已补：`validation/nginx-h2h3/` 在 nginx 1.31.10 上逐条复现见证定理、DATA 帧的流状态读法，并跑 4000 个随机头部节与抽取出来的模型比较。实测找到四处转写错误并改正：Proxy-Connection 其实被拒，`ngx_dev_proxy_connection` 改为 `ngx_refuses_proxy_connection`；唯一头重复、空字段名被拒；HTTP/2 的 CONNECT/TRACE 回 405。降级一侧的 `BfClFromData`、`TPathReencode = Verbatim` 也有了实测，但仍没有 Rocq 模型。）
-- HAProxy、Envoy、Pingora、Node.js 的 H2/H3 都没有模型；客户端侧（curl 的 H2/H3）也没有。
+- ~~HAProxy、Envoy 的 H2/H3 没有模型~~（已补：`theories/HapH2.v`、`theories/EnvoyH2.v` 是两者的头部节读取器，偏差各有见证；`theories/HapEnvH2Pair.v` 把它们接到 H1 写出器与配对定理上，见 `docs/pair-h2-hap-envoy.md`。只读源码，没有实测；Envoy 的 inline header 合并是近似。）Pingora、Node.js 的 H2/H3 仍没有模型；客户端侧（curl 的 H2/H3）也没有。
 
 **影响。** 降级走私的实现侧（第 6 条）只能停在 schema 层；nginx 的 H2/H3 结论没有真实二进制兜底。
 

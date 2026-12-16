@@ -1525,3 +1525,81 @@ if [ "$n" -ne "$want" ]; then
   exit 1
 fi
 echo "ok: $n HTTP/2-pair theorems closed under the global context"
+
+tmp=$(mktemp -d)
+cat > "$tmp/CheckHapEnvH2.v" <<'V'
+From FvHttp Require HapH2 EnvoyH2 HapEnvH2Pair.
+Print Assumptions HapH2.hap_dev_edge_ws.
+Print Assumptions HapH2.hap_cookie_untrimmed.
+Print Assumptions HapH2.hap_h2_drops_host.
+Print Assumptions HapH2.hap_h2_second_host.
+Print Assumptions HapH2.hap_h2_no_authority.
+Print Assumptions HapH2.hap3_needs_authority.
+Print Assumptions HapH2.hap_star_to_slash.
+Print Assumptions HapH2.hap_get_star.
+Print Assumptions HapH2.hap_other_scheme.
+Print Assumptions HapH2.hap_h2_default_port.
+Print Assumptions HapH2.hap_uscore_deleted.
+Print Assumptions HapH2.hap_pseudo_after_deleted.
+Print Assumptions HapH2.hap3_connect_prefix.
+Print Assumptions HapH2.hap_refuses_conn_specific.
+Print Assumptions HapH2.hap_ctl_profile.
+Print Assumptions HapH2.hap_cl_list.
+Print Assumptions HapH2.hap_connect.
+Print Assumptions EnvoyH2.env_dev_edge_ws.
+Print Assumptions EnvoyH2.env_drops_bad_name.
+Print Assumptions EnvoyH2.env_ctl_value.
+Print Assumptions EnvoyH2.env_host_differs.
+Print Assumptions EnvoyH2.env3_host_coalesced.
+Print Assumptions EnvoyH2.env_host_as_authority.
+Print Assumptions EnvoyH2.env_lim_asterisk.
+Print Assumptions EnvoyH2.env_path_high.
+Print Assumptions EnvoyH2.env_refuses_conn_specific.
+Print Assumptions EnvoyH2.env_cl.
+Print Assumptions EnvoyH2.env_connect.
+Print Assumptions EnvoyH2.env_uscore.
+Print Assumptions HapEnvH2Pair.hap_h2_rd_ok.
+Print Assumptions HapEnvH2Pair.hap_h3_rd_ok.
+Print Assumptions HapEnvH2Pair.hap_v2_front_ws.
+Print Assumptions HapEnvH2Pair.pair_v2_hap_ngx.
+Print Assumptions HapEnvH2Pair.pair_v2_hap_hap.
+Print Assumptions HapEnvH2Pair.pair_v2_hap_rfc.
+Print Assumptions HapEnvH2Pair.pair_v2_hap_tomcat.
+Print Assumptions HapEnvH2Pair.pair_v2_hap_abort_rfc.
+Print Assumptions HapEnvH2Pair.pair_h2_hap_ngx.
+Print Assumptions HapEnvH2Pair.pair_h3_hap_ngx.
+Print Assumptions HapEnvH2Pair.pair_h2_hap_hap.
+Print Assumptions HapEnvH2Pair.pair_h3_hap_hap.
+Print Assumptions HapEnvH2Pair.pair_h2_hap_rfc.
+Print Assumptions HapEnvH2Pair.pair_h3_hap_rfc.
+Print Assumptions HapEnvH2Pair.pair_h2_hap_tomcat.
+Print Assumptions HapEnvH2Pair.pair_h3_hap_tomcat.
+Print Assumptions HapEnvH2Pair.env_fwd_dev.
+Print Assumptions HapEnvH2Pair.env_fwd_trim.
+Print Assumptions HapEnvH2Pair.env_h2_rd_ok.
+Print Assumptions HapEnvH2Pair.env_h3_rd_ok.
+Print Assumptions HapEnvH2Pair.env_v2_front_ws.
+Print Assumptions HapEnvH2Pair.pair_v2_env_ngx.
+Print Assumptions HapEnvH2Pair.pair_v2_env_hap.
+Print Assumptions HapEnvH2Pair.pair_v2_env_rfc.
+Print Assumptions HapEnvH2Pair.pair_v2_env_tomcat.
+Print Assumptions HapEnvH2Pair.pair_v2_env_abort_rfc.
+Print Assumptions HapEnvH2Pair.pair_h2_env_ngx.
+Print Assumptions HapEnvH2Pair.pair_h3_env_ngx.
+Print Assumptions HapEnvH2Pair.pair_h2_env_hap.
+Print Assumptions HapEnvH2Pair.pair_h3_env_hap.
+Print Assumptions HapEnvH2Pair.pair_h2_env_rfc.
+Print Assumptions HapEnvH2Pair.pair_h3_env_rfc.
+Print Assumptions HapEnvH2Pair.pair_h2_env_tomcat.
+Print Assumptions HapEnvH2Pair.pair_h3_env_tomcat.
+V
+log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckHapEnvH2.v" 2>&1)
+rm -rf "$tmp"
+want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckHapEnvH2.v"/,/^V$/p' "$0")")
+n=$(grep -c 'Closed under the global context' <<<"$log" || true)
+if [ "$n" -ne "$want" ]; then
+  echo "$log" >&2
+  echo "error: expected $want assumption-free HAProxy/Envoy HTTP/2-HTTP/3 theorems, got $n" >&2
+  exit 1
+fi
+echo "ok: $n HAProxy/Envoy HTTP/2-HTTP/3 theorems closed under the global context"
