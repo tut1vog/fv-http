@@ -118,16 +118,17 @@ Proof.
   rewrite X, Y. discriminate.
 Qed.
 
-(** RFC 9204 §2.2.1: a larger Required Insert Count is an error for one
-    reading and a wait for the other. *)
-Theorem observ_ric expected ric :
-  Nat.ltb ric expected = false -> Nat.eqb ric expected = false ->
-  Qpack.ric_verdict (to_q true) expected ric <> Qpack.ric_verdict (to_q false) expected ric.
+(** RFC 9204 §2.2.1: on a section the decoder can process, a larger
+    Required Insert Count is an error for one reading and a normal
+    decode for the other. *)
+Theorem observ_ric ins expected ric :
+  ric <= ins -> Nat.ltb ric expected = false -> Nat.eqb ric expected = false ->
+  Qpack.ric_verdict (to_q true) ins expected ric <> Qpack.ric_verdict (to_q false) ins expected ric.
 Proof.
-  intros L E.
-  destruct (Qpack.larger_insert_count_is_a_decision_point expected ric L E) as [X Y].
+  intros I L E.
+  destruct (Qpack.larger_insert_count_is_a_decision_point ins expected ric I L E) as [X Y].
   change (to_q true) with Qpack.q_impatient.
-  change (to_q false) with Qpack.q_blocking.
+  change (to_q false) with Qpack.q_tolerant.
   rewrite X, Y. discriminate.
 Qed.
 

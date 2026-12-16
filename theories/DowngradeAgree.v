@@ -685,15 +685,16 @@ Proof. intros H. simpl. apply split_status_regular. exact H. Qed.
     on the translated fields (computable); the connection-specific and
     framing parts of [H2Msg.field_checks] hold by construction
     ([up_fields_allowed]). *)
-Theorem up_translate_accepted p r fs data tr :
+Theorem up_translate_accepted p m r fs data tr :
   up_translate r = Some (fs, data, tr) ->
   100 <= Response.rsp_status r <= 999 ->
   field_checks p (tl fs) = true -> field_checks p tr = true ->
-  accept_resp p fs data tr
+  resp_content_ok m (Response.rsp_status r) [Response.rsp_body r] = true ->
+  accept_resp p m fs data tr
   = Some (mkH2Resp (status3 (Response.rsp_status r)) (tl fs) (Response.rsp_body r) tr).
 Proof.
   unfold up_translate. destruct (Response.rsp_status r =? 101); [discriminate|].
-  intros E Hst Hf Ht. injection E as <- <- <-. cbn [tl] in Hf |- *.
+  intros E Hst Hf Ht Hc. injection E as <- <- <-. cbn [tl] in Hf |- *.
   set (opts := conn_options (Response.rsp_fields r)) in *.
   set (hf := up_fields opts (Response.rsp_fields r)) in *.
   set (tf := up_fields opts (Response.rsp_trailers r)) in *.
@@ -701,8 +702,8 @@ Proof.
   rewrite (field_checks_no_pseudo p tf Ht).
   rewrite (split_status_head _ hf (field_checks_no_pseudo p hf Hf)).
   rewrite (status3_code _ Hst). cbn [p_fields p_trailers concat]. rewrite app_nil_r.
-  rewrite Hf, Ht. unfold cl_consistent_resp, cl_consistent.
-  subst hf. rewrite up_fields_no_cl. destruct (no_content (Response.rsp_status r)); reflexivity.
+  rewrite Hf, Ht, Hc, andb_true_r. unfold cl_consistent_resp, cl_consistent.
+  subst hf. rewrite up_fields_no_cl. destruct (no_content m (Response.rsp_status r)); reflexivity.
 Qed.
 
 (** The connection-specific fields are gone whatever the upstream sent,
@@ -735,7 +736,7 @@ Definition ex_up_resp : Response.response :=
 
 Example ex_up_translate :
   match up_translate ex_up_resp with
-  | Some (fs, data, tr) => accept_resp p_strict fs data tr
+  | Some (fs, data, tr) => accept_resp p_strict [x47; x45; x54] fs data tr
   | None => None
   end = Some (mkH2Resp [x32; x30; x30] [([x73; x65; x72; x76; x65; x72], [x61])]
                        [x41; x42; x43; x44; x45] []).

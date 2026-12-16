@@ -36,8 +36,10 @@
     payloads stay bytes (no Protocol Buffers); [grpc-message] is kept
     percent-encoded; [grpc-timeout], [grpc-accept-encoding] and other
     optional request headers are metadata like any other; the HTTP
-    status mapping for non-200 responses is the table of
-    doc/http-grpc-status-mapping.md.  gRPC-Web and JSON transcoding are
+    status mapping is the table of doc/http-grpc-status-mapping.md and
+    is used only when [grpc-status] is absent ([grpc_read_resp]); the
+    client reading, the protocol grammar ([grpc_resp_conforms]) and the
+    status a client synthesizes for a non-gRPC response are kept apart.  gRPC-Web and JSON transcoding are
     out of scope here ([docs/grpc.md]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
@@ -509,6 +511,34 @@ Proof.
   apply grpc_read_req_limit_free.
 Qed.
 
+(** The same with the connection's HPACK state ([Hpack.pipeline_st]):
+    from any compression state, not only a fresh connection, two gRPC
+    servers that both accept the same stream read the same call and
+    leave the same decoder state. *)
+Definition grpc_server_st (h : Hpack.hprofile) (ok : nat -> bool) (verify : bool)
+  (p : mprofile) (lim : nat -> bool) (st : Hpack.hstate) (sid : nat) (x : bytes)
+  : option Hpack.hstate * option gcall :=
+  match Hpack.pipeline_st h ok verify p st sid x with
+  | (s, Some q) => (s, grpc_read_req lim q)
+  | (s, None) => (s, None)
+  end.
+
+Theorem grpc_server_st_profile_free h1 h2 ok1 ok2 v1 v2 p1 p2 l1 l2 st sid x s1 s2 c1 c2 :
+  grpc_server_st h1 ok1 v1 p1 l1 st sid x = (Some s1, Some c1) ->
+  grpc_server_st h2 ok2 v2 p2 l2 st sid x = (Some s2, Some c2) ->
+  s1 = s2 /\ c1 = c2.
+Proof.
+  unfold grpc_server_st.
+  destruct (Hpack.pipeline_st h1 ok1 v1 p1 st sid x) as [u1 [q1|]] eqn:P1; [|discriminate].
+  destruct (Hpack.pipeline_st h2 ok2 v2 p2 st sid x) as [u2 [q2|]] eqn:P2; [|discriminate].
+  destruct u1 as [w1|], u2 as [w2|];
+    try (intros H; injection H as H; discriminate).
+  destruct (Hpack.pipeline_st_profile_free h1 h2 ok1 ok2 v1 v2 p1 p2 st sid x w1 q1 w2 q2 P1 P2)
+    as [<- <-].
+  intros H1 H2. injection H1 as <- G1. injection H2 as <- G2. split; [reflexivity|].
+  exact (grpc_read_req_limit_free l1 l2 q1 c1 c2 G1 G2).
+Qed.
+
 (** ** The response *)
 
 Definition s_status : bytes := gs ":status".
@@ -533,54 +563,193 @@ Definition http_to_grpc (st : bytes) : nat :=
           || bytes_eqb st (gs "503") || bytes_eqb st (gs "504") then 14   (** UNAVAILABLE *)
   else 2.                                                  (** UNKNOWN *)
 
-Definition status_of (fs : list field) : option (nat * bytes) :=
+(** What a section says about [grpc-status]: a single decimal value
+    (with [grpc-message], if any), nothing at all, or something that
+    cannot be a status (repeated, or not a number). *)
+Inductive gstat := GsGiven (n : nat) (m : bytes) | GsAbsent | GsBad.
+
+Definition grpc_status_in (fs : list field) : gstat :=
   match values s_grpc_status fs with
+  | [] => GsAbsent
   | [v] =>
       match decimal v with
-      | Some n => Some (n, match values s_grpc_message fs with m :: _ => m | [] => [] end)
-      | None => None
+      | Some n => GsGiven n (match values s_grpc_message fs with m :: _ => m | [] => [] end)
+      | None => GsBad
       end
-  | _ => None
+  | _ => GsBad
   end.
+
+(** The response's Content-Type, if it is a gRPC one. *)
+Definition grpc_ctype (hs : list field) : bool :=
+  match values s_content_type hs with
+  | [ct] => ctype_ok ct
+  | _ => false
+  end.
+
+(** The status a client synthesizes when the response carries none:
+    the table, for every HTTP status including 200 (UNKNOWN: "200 is
+    UNKNOWN because there should be a grpc-status in case of truly OK
+    response"). *)
+Definition synth (st : bytes) : gresp := mkGResp (http_to_grpc st) [] [].
 
 (** The client's reading of one response stream: the header fields
     (with [:status]), the DATA payloads, and the trailer fields if a
     trailer section ended the stream.  A header section that ends the
     stream by itself ([data = []], no trailers, [H2Wire.assemble]'s
-    first case) is Trailers-Only.  [None] is a protocol error, which a
-    client reports as INTERNAL. *)
+    first case) is Trailers-Only.
+
+    The order of the checks is the protocol document's:
+
+    - doc/http-grpc-status-mapping.md: "If grpc-status was provided, it
+      _must_ be used"; the HTTP-to-gRPC table is "to be used _only_ for
+      clients that received a response that did not include
+      grpc-status".  So the HTTP status is consulted only when
+      [grpc-status] is absent, and then for 200 as for any other code.
+    - PROTOCOL-HTTP2.md: "Trailers-Only -> HTTP-Status Content-Type
+      Trailers", the same Content-Type as Response-Headers.  A response
+      whose Content-Type is not gRPC's is not a gRPC response; the
+      document expects "broken deployments" to send "a variety of
+      non-GRPC content-types" and says implementations "must synthesize
+      a Status", so the status is the table's, on both paths alike.
+    - "If the Message-Encoding header is omitted then the
+      Compressed-Flag must be 0": the response's [grpc-encoding] is in
+      its header section, so [compression_ok] is checked against it as
+      it is for requests.
+
+    [None] is a protocol violation the client reports as INTERNAL: no
+    single [:status], an unreadable [grpc-status], or a message layer
+    that does not decode (bad length prefix, flag out of range, a
+    compressed message with no encoding). *)
 Definition grpc_read_resp (lim : nat -> bool) (hs : list field) (data : list bytes)
   (tr : option (list field)) : option gresp :=
   match values s_status hs with
   | [st] =>
-      if negb (bytes_eqb st s_200) then Some (mkGResp (http_to_grpc st) [] [])
+      if negb (grpc_ctype hs) then Some (synth st)
       else
         match data, tr with
-        | [], None =>
-            match status_of hs with
-            | Some (n, m) => Some (mkGResp n m [])
-            | None => None
+        | [], None =>                                   (** Trailers-Only *)
+            match grpc_status_in hs with
+            | GsGiven n m => Some (mkGResp n m [])
+            | GsAbsent => Some (synth st)
+            | GsBad => None
             end
         | _, Some t =>
-            match values s_content_type hs with
-            | [ct] =>
-                if ctype_ok ct then
-                  match gdecode lim (concat data), status_of t with
-                  | MsgsOk ms, Some (n, m) => Some (mkGResp n m ms)
-                  | _, _ => None
-                  end
-                else None
-            | _ => None
+            match grpc_status_in t with
+            | GsGiven n m =>
+                match gdecode lim (concat data) with
+                | MsgsOk ms => if compression_ok hs ms then Some (mkGResp n m ms) else None
+                | _ => None
+                end
+            | GsAbsent => Some (synth st)
+            | GsBad => None
             end
-        | _ :: _, None => None       (** the stream ended without trailers *)
+        | _ :: _, None => Some (synth st)   (** ended without trailers *)
         end
   | _ => None
   end.
 
+(** The F03 rule: a valid [grpc-status] is what the client reports,
+    whatever the HTTP status -- a 503 carrying [grpc-status: 5] is
+    NOT_FOUND, not UNAVAILABLE. *)
+Theorem grpc_status_wins_trailers_only lim st hs n m :
+  values s_status hs = [st] -> grpc_ctype hs = true ->
+  grpc_status_in hs = GsGiven n m ->
+  grpc_read_resp lim hs [] None = Some (mkGResp n m []).
+Proof.
+  intros S C G. unfold grpc_read_resp. rewrite S, C, G. reflexivity.
+Qed.
+
+Theorem grpc_status_wins_trailers lim st hs data t n m ms :
+  values s_status hs = [st] -> grpc_ctype hs = true ->
+  grpc_status_in t = GsGiven n m ->
+  gdecode lim (concat data) = MsgsOk ms -> compression_ok hs ms = true ->
+  grpc_read_resp lim hs data (Some t) = Some (mkGResp n m ms).
+Proof.
+  intros S C G D K. unfold grpc_read_resp. rewrite S, C.
+  destruct data as [|d data]; rewrite G, D, K; reflexivity.
+Qed.
+
+(** Without [grpc-status], the table: 200 reads as UNKNOWN (2). *)
+Theorem missing_status_uses_table lim st hs :
+  values s_status hs = [st] -> grpc_status_in hs = GsAbsent ->
+  grpc_read_resp lim hs [] None = Some (synth st).
+Proof.
+  intros S G. unfold grpc_read_resp. rewrite S.
+  destruct (grpc_ctype hs); cbn [negb]; [rewrite G|]; reflexivity.
+Qed.
+
+Theorem ok_without_status_is_unknown : http_to_grpc s_200 = 2.
+Proof. vm_compute. reflexivity. Qed.
+
+(** F06: Trailers-Only is held to the same Content-Type as a response
+    with headers: without a gRPC Content-Type, the status is synthesized
+    from the HTTP status, on both paths. *)
+Theorem non_grpc_ctype_synthesized lim st hs data tr :
+  values s_status hs = [st] -> grpc_ctype hs = false ->
+  grpc_read_resp lim hs data tr = Some (synth st).
+Proof. intros S C. unfold grpc_read_resp. rewrite S, C. reflexivity. Qed.
+
+(** A compressed message in a response whose header section declares no
+    [grpc-encoding] (or identity) is a protocol error. *)
+Theorem compressed_response_needs_encoding lim st hs data t n m ms :
+  values s_status hs = [st] -> grpc_ctype hs = true ->
+  grpc_status_in t = GsGiven n m ->
+  gdecode lim (concat data) = MsgsOk ms -> existsb gm_compressed ms = true ->
+  values s_grpc_encoding hs = [] ->
+  grpc_read_resp lim hs data (Some t) = None.
+Proof.
+  intros S C G D K E. unfold grpc_read_resp. rewrite S, C.
+  assert (compression_ok hs ms = false) as Hk
+    by (unfold compression_ok; rewrite K, E; reflexivity).
+  destruct data as [|d data]; rewrite G, D, Hk; reflexivity.
+Qed.
+
+(** The protocol grammar, as a predicate apart from the client's reading:
+    a conforming response has [:status 200], a gRPC Content-Type, a
+    [grpc-status] in its trailers (or in its only section), messages
+    that decode and a Compressed-Flag consistent with [grpc-encoding].
+    The client reading of a conforming response is the status the server
+    sent, never a synthesized one. *)
+Definition grpc_resp_conforms (lim : nat -> bool) (hs : list field)
+  (data : list bytes) (tr : option (list field)) : bool :=
+  match values s_status hs with
+  | [st] =>
+      bytes_eqb st s_200 && grpc_ctype hs
+      && match data, tr with
+         | [], None => match grpc_status_in hs with GsGiven _ _ => true | _ => false end
+         | _, Some t =>
+             match grpc_status_in t, gdecode lim (concat data) with
+             | GsGiven _ _, MsgsOk ms => compression_ok hs ms
+             | _, _ => false
+             end
+         | _ :: _, None => false
+         end
+  | _ => false
+  end.
+
+Theorem conforming_response_reports_sent_status lim hs data tr :
+  grpc_resp_conforms lim hs data tr = true ->
+  exists n m ms, grpc_read_resp lim hs data tr = Some (mkGResp n m ms)
+    /\ grpc_status_in (match tr with Some t => t | None => hs end) = GsGiven n m.
+Proof.
+  unfold grpc_resp_conforms, grpc_read_resp.
+  destruct (values s_status hs) as [|st [|]]; try discriminate.
+  destruct (bytes_eqb st s_200); [|discriminate].
+  destruct (grpc_ctype hs); [|discriminate]. cbn [andb negb].
+  destruct data as [|d data], tr as [t|]; cbn beta iota.
+  all: try discriminate.
+  all: first [ destruct (grpc_status_in t) as [n m| |]; try discriminate;
+               destruct (gdecode lim (concat _)) as [ms| |]; try discriminate;
+               intros K; rewrite K; exists n, m, ms; split; reflexivity
+             | destruct (grpc_status_in hs) as [n m| |]; try discriminate;
+               intros _; exists n, m, []; split; reflexivity ].
+Qed.
+
 (** The reading sees only five names. *)
 Definition resp_name (n : bytes) : bool :=
   bytes_eqb n s_status || bytes_eqb n s_content_type
-  || bytes_eqb n s_grpc_status || bytes_eqb n s_grpc_message.
+  || bytes_eqb n s_grpc_status || bytes_eqb n s_grpc_message
+  || bytes_eqb n s_grpc_encoding.
 
 Lemma named_filter n g fs :
   g n = true ->
@@ -610,12 +779,19 @@ Proof.
   assert (V : forall n, resp_name n = true ->
                 forall l, values n (filter (fun f : field => g (fst f)) l) = values n l)
     by (intros n Hn l; apply values_filter; apply Hg; exact Hn).
-  assert (S : forall l, status_of (filter (fun f : field => g (fst f)) l) = status_of l).
-  { intros l. unfold status_of.
+  assert (S : forall l, grpc_status_in (filter (fun f : field => g (fst f)) l) = grpc_status_in l).
+  { intros l. unfold grpc_status_in.
     rewrite (V s_grpc_status eq_refl), (V s_grpc_message eq_refl). reflexivity. }
+  assert (K : forall ms, compression_ok (filter (fun f : field => g (fst f)) hs) ms
+                         = compression_ok hs ms).
+  { intros ms. unfold compression_ok. rewrite (V s_grpc_encoding eq_refl). reflexivity. }
+  assert (C : grpc_ctype (filter (fun f : field => g (fst f)) hs) = grpc_ctype hs).
+  { unfold grpc_ctype. rewrite (V s_content_type eq_refl). reflexivity. }
   unfold grpc_read_resp.
-  rewrite (V s_status eq_refl), (V s_content_type eq_refl), S.
-  destruct tr as [t|]; cbn [option_map]; [rewrite S|]; reflexivity.
+  rewrite (V s_status eq_refl), C, S.
+  destruct tr as [t|]; cbn [option_map]; [rewrite S|];
+    destruct (gdecode lim (concat data)); try reflexivity;
+    rewrite ?K; reflexivity.
 Qed.
 
 (** The reading of the body depends on the DATA payloads only through
@@ -645,10 +821,35 @@ Example ex_resp_trailers_only :
 Proof. vm_compute. reflexivity. Qed.
 
 (** A header section without END_STREAM and no trailers: the status is
-    missing. *)
+    missing, so the table gives UNKNOWN for the 200. *)
 Example ex_resp_no_trailers :
-  grpc_read_resp no_lim ex_hs [[]] None = None.
+  grpc_read_resp no_lim ex_hs [[]] None = Some (mkGResp 2 [] []).
 Proof. vm_compute. reflexivity. Qed.
+
+(** F03: a 503 that carries grpc-status 5 is NOT_FOUND; the same 503
+    without it is UNAVAILABLE. *)
+Example ex_resp_503_with_status :
+  grpc_read_resp no_lim [(s_status, gs "503"); (s_content_type, s_app_grpc);
+                         (s_grpc_status, gs "5")] [] None = Some (mkGResp 5 [] [])
+  /\ grpc_read_resp no_lim [(s_status, gs "503"); (s_content_type, s_app_grpc)] [] None
+     = Some (mkGResp 14 [] []).
+Proof. split; vm_compute; reflexivity. Qed.
+
+(** F06: Trailers-Only without a gRPC Content-Type: the grpc-status in
+    it is not read, the 200 is UNKNOWN. *)
+Example ex_trailers_only_needs_ctype :
+  grpc_read_resp no_lim [(s_status, s_200); (s_grpc_status, gs "0")] [] None
+  = Some (mkGResp 2 [] []).
+Proof. vm_compute. reflexivity. Qed.
+
+(** A compressed message (flag 1) with no grpc-encoding in the response
+    headers, and the same with gzip declared. *)
+Example ex_resp_compression :
+  grpc_read_resp no_lim ex_hs [[x01; x00; x00; x00; x01; x68]] (Some ex_ok) = None
+  /\ grpc_read_resp no_lim (ex_hs ++ [(s_grpc_encoding, gs "gzip")])
+       [[x01; x00; x00; x00; x01; x68]] (Some ex_ok)
+     = Some (mkGResp 0 [] [mkGMsg true [x68]]).
+Proof. split; vm_compute; reflexivity. Qed.
 
 Example ex_resp_503 :
   grpc_read_resp no_lim [(s_status, gs "503")] [] None = Some (mkGResp 14 [] []).

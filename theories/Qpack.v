@@ -16,9 +16,13 @@
     §2.2.1 contributes a third observable decision point to the two H3
     already has: "If it encounters a Required Insert Count larger than
     expected, it MAY treat this as a connection error of type
-    QPACK_DECOMPRESSION_FAILED."  A decoder that does not is required to
-    block and wait instead, so the two readings differ on the same field
-    section -- [larger_insert_count_is_a_decision_point]. *)
+    QPACK_DECOMPRESSION_FAILED."  A decoder that does not decodes the
+    section normally, so the two readings differ on the same field
+    section -- error against accept,
+    [larger_insert_count_is_a_decision_point].  Whether a section blocks
+    is a separate comparison (Required Insert Count against the
+    decoder's Insert Count) and is the same for every profile
+    ([ric_block_profile_free]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec H2Msg Hpack H3Frame H3Stream2 H3Settings.
@@ -357,42 +361,117 @@ Theorem zero_blocked_streams_forbids_blocking :
   blocked_verdict 0 1 = Some QPACK_DECOMPRESSION_FAILED.
 Proof. reflexivity. Qed.
 
-(** §2.2.1's two cases.  Smaller than expected is a MUST; larger is a
-    MAY, and a decoder that declines has to block and wait instead. *)
+(** §2.2.1 compares three numbers, not two:
+
+    - [ins], the decoder's own Insert Count when the section arrives;
+    - [ric], the Required Insert Count the section declares;
+    - [expected], the count the section actually needs: one more than
+      the largest absolute index it references (0 if it references no
+      dynamic entry).
+
+    Two different comparisons are made with them.  Whether the section
+    can be processed now is [ric] against [ins]: "When the decoder
+    receives an encoded field section with a Required Insert Count
+    greater than its own Insert Count, the stream cannot be processed
+    immediately and is considered 'blocked'".  Whether the declaration
+    is legal is [ric] against [expected]: "If it encounters a Required
+    Insert Count smaller than expected, it MUST treat this as a
+    connection error of type QPACK_DECOMPRESSION_FAILED ...  If it
+    encounters a Required Insert Count larger than expected, it MAY
+    treat this as a connection error of type QPACK_DECOMPRESSION_FAILED."
+
+    The decision point is only the MAY.  A decoder that declines it
+    decodes the section as usual -- it does not block because of it.
+    Blocking depends on [ins] alone, so it is the same for every
+    profile.  (An earlier version of this file passed only [expected]
+    and [ric] and read "declines the MAY" as "blocks"; that conflated
+    the two comparisons.)
+
+    The verdict is the one for the moment the section is looked at: a
+    blocked section is looked at again when the Insert Count has grown
+    ([ric_verdict_unblocks]).  A section is checked against [expected]
+    once it is processed; [expected] is a syntactic function of the
+    section (its indices and Base), so it does not depend on [ins]. *)
 Record qprofile := mkQProfile {
   qp_reject_large_ric : bool;
 }.
 
 Definition q_impatient : qprofile := mkQProfile true.
-Definition q_blocking : qprofile := mkQProfile false.
+Definition q_tolerant : qprofile := mkQProfile false.
 
 Inductive ricv := RicOk | RicBlock | RicErr (e : qerr).
 
-Definition ric_verdict (p : qprofile) (expected ric : nat) : ricv :=
-  if Nat.ltb ric expected then RicErr QPACK_DECOMPRESSION_FAILED
+Definition ric_verdict (p : qprofile) (ins expected ric : nat) : ricv :=
+  if Nat.ltb ins ric then RicBlock                      (** §2.2.1 blocked *)
+  else if Nat.ltb ric expected then RicErr QPACK_DECOMPRESSION_FAILED
   else if Nat.eqb ric expected then RicOk
   else if qp_reject_large_ric p then RicErr QPACK_DECOMPRESSION_FAILED
-  else RicBlock.
+  else RicOk.
 
-Theorem smaller_insert_count_is_always_an_error p expected ric :
-  Nat.ltb ric expected = true ->
-  ric_verdict p expected ric = RicErr QPACK_DECOMPRESSION_FAILED.
-Proof. intros H. unfold ric_verdict. rewrite H. reflexivity. Qed.
-
-Theorem larger_insert_count_is_a_decision_point expected ric :
-  Nat.ltb ric expected = false -> Nat.eqb ric expected = false ->
-  ric_verdict q_impatient expected ric = RicErr QPACK_DECOMPRESSION_FAILED
-  /\ ric_verdict q_blocking expected ric = RicBlock.
+(** Blocking is [ric > ins], for every profile and every section. *)
+Theorem ric_blocks_iff p ins expected ric :
+  ric_verdict p ins expected ric = RicBlock <-> ins < ric.
 Proof.
-  intros L E. unfold ric_verdict. rewrite L, E. split; reflexivity.
+  unfold ric_verdict. split.
+  - destruct (Nat.ltb ins ric) eqn:B; [intros _; apply Nat.ltb_lt; exact B|].
+    destruct (Nat.ltb ric expected); [discriminate|].
+    destruct (Nat.eqb ric expected); [discriminate|].
+    destruct (qp_reject_large_ric p); discriminate.
+  - intros H. apply Nat.ltb_lt in H. rewrite H. reflexivity.
 Qed.
 
-(** The exact count is accepted under either reading, so the decision
-    point only shows up on sections that arrived early. *)
-Theorem exact_insert_count_always_ok p expected :
-  ric_verdict p expected expected = RicOk.
+(** So the profile never decides whether a section blocks. *)
+Theorem ric_block_profile_free p1 p2 ins expected ric :
+  ric_verdict p1 ins expected ric = RicBlock ->
+  ric_verdict p2 ins expected ric = RicBlock.
+Proof. rewrite !ric_blocks_iff. exact (fun H => H). Qed.
+
+(** Once the section can be processed, smaller than expected is an
+    error for every profile. *)
+Theorem smaller_insert_count_is_always_an_error p ins expected ric :
+  ric <= ins -> Nat.ltb ric expected = true ->
+  ric_verdict p ins expected ric = RicErr QPACK_DECOMPRESSION_FAILED.
 Proof.
-  unfold ric_verdict. rewrite Nat.ltb_irrefl, Nat.eqb_refl. reflexivity.
+  intros I H. unfold ric_verdict.
+  assert (Nat.ltb ins ric = false) as -> by (apply Nat.ltb_ge; exact I).
+  rewrite H. reflexivity.
+Qed.
+
+(** Larger than expected, on a section that can be processed: an error
+    for the profile that takes the MAY, a normal decode for the one
+    that does not.  Neither blocks. *)
+Theorem larger_insert_count_is_a_decision_point ins expected ric :
+  ric <= ins -> Nat.ltb ric expected = false -> Nat.eqb ric expected = false ->
+  ric_verdict q_impatient ins expected ric = RicErr QPACK_DECOMPRESSION_FAILED
+  /\ ric_verdict q_tolerant ins expected ric = RicOk.
+Proof.
+  intros I L E. unfold ric_verdict.
+  assert (Nat.ltb ins ric = false) as -> by (apply Nat.ltb_ge; exact I).
+  rewrite L, E. split; reflexivity.
+Qed.
+
+(** The exact count is accepted under either reading once it can be
+    processed, so the decision point only shows up on sections that
+    over-declare. *)
+Theorem exact_insert_count_always_ok p ins expected :
+  expected <= ins -> ric_verdict p ins expected expected = RicOk.
+Proof.
+  intros I. unfold ric_verdict.
+  assert (Nat.ltb ins expected = false) as -> by (apply Nat.ltb_ge; exact I).
+  rewrite Nat.ltb_irrefl, Nat.eqb_refl. reflexivity.
+Qed.
+
+(** A blocked section is unblocked by inserts alone: once the Insert
+    Count reaches [ric], the verdict is the one every later count gives,
+    and it no longer depends on [ins]. *)
+Theorem ric_verdict_unblocks p ins1 ins2 expected ric :
+  ric <= ins1 -> ric <= ins2 ->
+  ric_verdict p ins1 expected ric = ric_verdict p ins2 expected ric.
+Proof.
+  intros I1 I2. unfold ric_verdict.
+  assert (Nat.ltb ins1 ric = false) as -> by (apply Nat.ltb_ge; exact I1).
+  assert (Nat.ltb ins2 ric = false) as -> by (apply Nat.ltb_ge; exact I2).
+  reflexivity.
 Qed.
 
 (** ** References to evicted entries (RFC 9204 §2.2.3) *)
@@ -687,16 +766,24 @@ Example blocked_streams_over_promise :
   blocked_verdict 4 5 = Some QPACK_DECOMPRESSION_FAILED.
 Proof. vm_compute. reflexivity. Qed.
 
+(** Insert Count 10 throughout, so nothing blocks. *)
 Example ric_too_small :
-  ric_verdict q_blocking 4 3 = RicErr QPACK_DECOMPRESSION_FAILED.
+  ric_verdict q_tolerant 10 4 3 = RicErr QPACK_DECOMPRESSION_FAILED.
 Proof. vm_compute. reflexivity. Qed.
 
-Example ric_too_large_blocks : ric_verdict q_blocking 4 5 = RicBlock.
+Example ric_too_large_tolerated : ric_verdict q_tolerant 10 4 5 = RicOk.
 Proof. vm_compute. reflexivity. Qed.
 
 Example ric_too_large_rejected :
-  ric_verdict q_impatient 4 5 = RicErr QPACK_DECOMPRESSION_FAILED.
+  ric_verdict q_impatient 10 4 5 = RicErr QPACK_DECOMPRESSION_FAILED.
 Proof. vm_compute. reflexivity. Qed.
+
+(** Insert Count 4: a section declaring 5 blocks under both profiles,
+    whatever it turns out to reference. *)
+Example ric_above_insert_count_blocks :
+  ric_verdict q_tolerant 4 4 5 = RicBlock /\ ric_verdict q_impatient 4 4 5 = RicBlock
+  /\ ric_verdict q_tolerant 4 2 5 = RicBlock.
+Proof. repeat split; vm_compute; reflexivity. Qed.
 
 Example two_encoder_streams :
   qs_run qs0 [QsEncoder; QsEncoder] = QsErr (QH3 H3_STREAM_CREATION_ERROR).
