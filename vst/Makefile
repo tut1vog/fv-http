@@ -35,7 +35,9 @@ proofs/verif_clength.vo: proofs/verif_clength.v proofs/verif_strparse.vo
 
 proofs/verif_verify_header.vo: proofs/verif_verify_header.v c/curl.vo _build/fvhttp/CurlCore.vo
 	coqc $(FLAGS) $<
-proofs/verif_chunk.vo: proofs/verif_chunk.v proofs/verif_strparse.vo proofs/verif_verify_header.vo
+proofs/chunk_steps.vo: proofs/chunk_steps.v _build/fvhttp/CurlCore.vo
+	coqc $(FLAGS) $<
+proofs/verif_chunk.vo: proofs/verif_chunk.v proofs/chunk_steps.vo proofs/verif_strparse.vo proofs/verif_verify_header.vo
 	coqc $(FLAGS) $<
 
 clean:

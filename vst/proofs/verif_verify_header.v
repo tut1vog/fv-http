@@ -1,11 +1,11 @@
 (** * VST: curl's [Curl_verify_header] computes [CurlCore.verify_header]
 
-    [c/verify_header.c] holds [Curl_verify_header] of curl 8.24.0
-    (lib/http.c:3697-3725), copied verbatim, with the one field of
-    [struct Curl_easy] it reads and a [memchr] with the C standard's
-    meaning.  curl calls it on every line of a response header section
-    (status line, field lines, and trailer lines of a chunked body) before
-    it parses the line; the model of the whole response reader
+    [c/curl.c] holds [Curl_verify_header] of curl 8.24.0
+    (lib/http.c:3697-3725), copied verbatim, with a [memchr] with the C
+    standard's meaning; the function reads one field of [struct
+    Curl_easy], [req.headerline].  curl calls it on every line of a
+    response header section (status line, field lines, and trailer lines
+    of a chunked body) before it parses the line; the model of the whole response reader
     ([CurlResp.v], [CurlChunkAgree.v]) uses [CurlCore.verify_header] for it.
 
     [body_Curl_verify_header]: for a line of [hdlen >= 1] bytes and any
@@ -16,14 +16,7 @@
 Require Import VST.floyd.proofauto.
 Require Import CurlC.curl.
 From FvHttp Require Bytes CurlCore.
-
-#[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
-Definition Vprog : varspecs. mk_varspecs prog. Defined.
-
-(** A C byte as a byte of the model. *)
-Definition cb (b : byte) : Init.Byte.byte :=
-  match Stdlib.Strings.Byte.of_nat (Z.to_nat (Byte.unsigned b)) with
-  | Some x => x | None => Init.Byte.x00 end.
+Require Import CurlV.verif_strnum.
 
 (** ** [memchr] *)
 

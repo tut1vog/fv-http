@@ -251,8 +251,9 @@ CURLcode Curl_verify_header(struct Curl_easy *data,
   return CURLE_OK;
 }
 
-/* The chunked decoder: httpchunk_readwrite (lib/http_chunks.c:108-375)
- * and Curl_httpchunk_reset (http_chunks.c:85-94), verbatim, with
+/* The chunked decoder: httpchunk_readwrite (lib/http_chunks.c:108-375),
+ * Curl_httpchunk_reset (85-94) and Curl_httpchunk_read (398-404), the
+ * entry that calls the decoder without a next writer, verbatim, with
  * curlx_dyn_reset, curlx_dyn_ptr and curlx_dyn_len (lib/curlx/dynbuf.c:
  * 128-136, 243-249 and 279-285) and curlx_sotouz (lib/curlx/warnless.c:
  * 142-146), also verbatim.  Around them:
@@ -657,4 +658,13 @@ static CURLcode httpchunk_readwrite(struct Curl_easy *data,
     }
   }
   return CURLE_OK;
+}
+
+
+CURLcode Curl_httpchunk_read(struct Curl_easy *data,
+                             struct Curl_chunker *ch,
+                             char *buf, size_t blen,
+                             size_t *pconsumed)
+{
+  return httpchunk_readwrite(data, ch, NULL, buf, blen, pconsumed);
 }

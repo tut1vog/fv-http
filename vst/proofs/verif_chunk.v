@@ -1,0 +1,712 @@
+(** * VST: curl's chunked decoder computes [CurlCore.chunk_run]
+
+    [c/curl.c] holds [httpchunk_readwrite] of curl 8.24.0
+    (lib/http_chunks.c:108-375), the decoder of a chunked response body,
+    copied verbatim, with [Curl_httpchunk_reset], [Curl_httpchunk_read]
+    and the [dynbuf] functions it calls.  [body_httpchunk_readwrite]
+    proves that on any buffer, from any state of the decoder, the C
+    function ends where [CurlCore.chunk_run] ends: the same state, the
+    same body bytes and trailer lines handed to the next writer, the same
+    number of bytes consumed, and an error code exactly when the model
+    fails.  This covers the 17-digit limit on the chunk size
+    ([CHUNK_MAXNUM_LEN]), the reading of the size through [curlx_str_hex]
+    (limit 2^63 - 1), chunk extensions skipped up to LF, the CR before
+    the LF after the data, the 4096-byte limit on a trailer line
+    ([DYN_H1_TRAILER]) and [Curl_verify_header] on each trailer line.
+
+    What the proof assumes, as specs of functions whose code is not in
+    [c/curl.c]:
+    - [curlx_dyn_addn] appends to the buffer, or fails and frees it when
+      the result would not fit in [toobig] bytes counting the NUL; it
+      never runs out of memory (the C code reallocs);
+    - [Curl_client_write] and [Curl_cwriter_write], the writers that take
+      the decoded body and the trailer lines, accept every write: they
+      are modelled by an abstract predicate [sink], to which a write
+      appends;
+    - [Curl_bump_headersize] accepts every trailer line, that is, the
+      trailers stay under curl's limit on the total header size;
+    - [data->set.http_te_skip] is off ([--raw] not given), and
+      [ch->ignore_body] is off: the decoder writes the body. *)
+
+Require Import VST.floyd.proofauto.
+Require Import CurlC.curl.
+From FvHttp Require Bytes CurlCore.
+Require Import CurlV.verif_strnum CurlV.verif_verify_header CurlV.chunk_steps.
+
+Definition Tch := Tstruct _Curl_chunker noattr.
+Definition Tce := Tstruct _Curl_easy noattr.
+Definition Tdb := Tstruct _dynbuf noattr.
+Definition TOOBIG : Z := 4096.
+
+
+(** ** Helpers on memory *)
+
+Lemma mb_join sh p n m : 0 <= n -> 0 <= m ->
+  memory_block sh n p * memory_block sh m (offset_val n p) |-- memory_block sh (n + m) p.
+Proof.
+  intros Hn Hm.
+  assert_PROP (isptr p /\ size_compatible' n p /\ size_compatible' m (offset_val n p)) as HH
+    by entailer!.
+  destruct HH as (Hp & H & H0).
+  destruct p; try contradiction.
+  match goal with |- context [Vptr ?x ?y] => rename x into bb, y into ofs end.
+  unfold size_compatible' in *. simpl in *.
+  pose proof (Ptrofs.unsigned_range ofs).
+  rewrite Ptrofs.add_unsigned, (Ptrofs.unsigned_repr n), Ptrofs.unsigned_repr in H0 by rep_lia.
+  rewrite <- (Ptrofs.repr_unsigned ofs). rewrite memory_block_split by lia.
+  apply derives_refl'. f_equal. simpl. f_equal. rewrite Ptrofs.add_unsigned, !Ptrofs.repr_unsigned.
+  rewrite (Ptrofs.unsigned_repr n) by rep_lia. reflexivity.
+Qed.
+
+(** ** [struct dynbuf] (lib/curlx/dynbuf.h) *)
+
+(** The buffer [bufr] is [b]: NULL with nothing in it, or an allocation
+    of [a] bytes that holds [cs], a NUL, and anything after. *)
+Definition dyn_rep (b : val) (cs : list byte) (p : val) : mpred :=
+  match b with
+  | Vptr _ _ =>
+      EX a : Z, !!(Zlength cs < a <= TOOBIG) &&
+      (data_at Ews Tdb (b, (Vlong (Int64.repr (Zlength cs)), (Vlong (Int64.repr a), Vlong (Int64.repr TOOBIG)))) p *
+       data_at Ews (tarray tschar (Zlength cs + 1)) (map Vbyte (cs ++ [Byte.zero])) b *
+       memory_block Ews (a - (Zlength cs + 1)) (offset_val (Zlength cs + 1) b))
+  | _ => !!(b = nullval /\ cs = []) &&
+      data_at Ews Tdb (nullval, (Vlong (Int64.repr 0), (Vlong (Int64.repr 0), Vlong (Int64.repr TOOBIG)))) p
+  end.
+
+
+Lemma dyn_rep_null p :
+  dyn_rep nullval [] p =
+  data_at Ews Tdb (nullval, (Vlong (Int64.repr 0), (Vlong (Int64.repr 0), Vlong (Int64.repr TOOBIG)))) p.
+Proof. unfold dyn_rep, nullval; simpl. apply pred_ext; entailer!!. Qed.
+
+(** A byte array splits off its first [j] bytes; the rest is a memory block. *)
+Lemma arr_mb sh (vs : list val) n j p : 0 <= j <= n -> Zlength vs = n ->
+  data_at sh (tarray tschar n) vs p |--
+  data_at sh (tarray tschar j) (sublist 0 j vs) p * memory_block sh (n - j) (offset_val j p).
+Proof.
+  intros Hj Hl.
+  assert_PROP (field_compatible (tarray tschar n) [] p) as FC by entailer!.
+  rewrite <- (sublist_same 0 n vs) at 1 by lia. rewrite <- (sublist_rejoin 0 j n) by lia.
+  rewrite (split2_data_at_Tarray_app j n) by list_solve.
+  rewrite field_address0_offset by auto with field_compatible.
+  sep_apply (data_at_memory_block sh (tarray tschar (n - j))). rewrite sizeof_tarray_tschar by lia.
+  replace (nested_field_offset (tarray tschar n) (SUB j)) with j by (simpl; lia). cancel.
+Qed.
+
+Lemma reset_mem bb ofs cs a : 0 < Zlength cs -> Zlength cs < a ->
+  data_at Ews (tarray tschar (Zlength cs + 1))
+    (upd_Znth 0 (map Vbyte (cs ++ [Byte.zero])) (Vint (Int.repr 0))) (Vptr bb ofs) *
+  memory_block Ews (a - (Zlength cs + 1)) (offset_val (Zlength cs + 1) (Vptr bb ofs))
+  |-- data_at Ews (tarray tschar 1) [Vbyte Byte.zero] (Vptr bb ofs) *
+      memory_block Ews (a - 1) (offset_val 1 (Vptr bb ofs)).
+Proof.
+  intros H1 H2.
+  sep_apply (arr_mb Ews (upd_Znth 0 (map Vbyte (cs ++ [Byte.zero])) (Vint (Int.repr 0))) (Zlength cs + 1) 1);
+    [list_solve | list_solve |].
+  replace (sublist 0 1 _) with [Vbyte Byte.zero] by list_solve.
+  cancel. replace (a - 1) with ((Zlength cs + 1 - 1) + (a - (Zlength cs + 1))) by lia.
+  replace (offset_val (Zlength cs + 1) (Vptr bb ofs)) with (offset_val (Zlength cs + 1 - 1) (offset_val 1 (Vptr bb ofs)))
+    by (rewrite offset_offset_val; f_equal; lia).
+  apply mb_join; lia.
+Qed.
+
+Definition dyn_reset_spec :=
+ DECLARE _curlx_dyn_reset
+  WITH b : val, cs : list byte, p : val
+  PRE [ tptr Tdb ]
+    PROP () PARAMS (p) SEP (dyn_rep b cs p)
+  POST [ tvoid ]
+    PROP () RETURN () SEP (dyn_rep b [] p).
+
+Definition dyn_ptr_spec :=
+ DECLARE _curlx_dyn_ptr
+  WITH b : val, cs : list byte, p : val
+  PRE [ tptr Tdb ]
+    PROP () PARAMS (p) SEP (dyn_rep b cs p)
+  POST [ tptr tschar ]
+    PROP () RETURN (b) SEP (dyn_rep b cs p).
+
+Definition dyn_len_spec :=
+ DECLARE _curlx_dyn_len
+  WITH b : val, cs : list byte, p : val
+  PRE [ tptr Tdb ]
+    PROP () PARAMS (p) SEP (dyn_rep b cs p)
+  POST [ tulong ]
+    PROP () RETURN (Vlong (Int64.repr (Zlength cs))) SEP (dyn_rep b cs p).
+
+(** Assumed: [curlx_dyn_addn] (dynbuf.c:166 and [dyn_nappend], 69-121)
+    without running out of memory. *)
+Definition dyn_addn_spec :=
+ DECLARE _curlx_dyn_addn
+  WITH b : val, cs : list byte, p : val, sh : share, ms : list byte, base : val, i : Z, n : Z
+  PRE [ tptr Tdb, tptr tvoid, tulong ]
+    PROP (readable_share sh; 0 <= i; 1 <= n; i + n <= Zlength ms; Zlength ms <= Ptrofs.max_signed)
+    PARAMS (p; offset_val i base; Vlong (Int64.repr n))
+    SEP (dyn_rep b cs p; data_at sh (tarray tschar (Zlength ms)) (map Vbyte ms) base)
+  POST [ tint ]
+    EX b' : val,
+    PROP (if TOOBIG <? Zlength cs + n + 1 then b' = nullval else isptr b')
+    RETURN (Vint (Int.repr (if TOOBIG <? Zlength cs + n + 1 then 100 else 0)))
+    SEP (dyn_rep b' (if TOOBIG <? Zlength cs + n + 1 then [] else cs ++ sublist i (i + n) ms) p;
+         data_at sh (tarray tschar (Zlength ms)) (map Vbyte ms) base).
+
+Definition sotouz_spec :=
+ DECLARE _curlx_sotouz
+  WITH z : Z
+  PRE [ tlong ]
+    PROP (0 <= z <= Int64.max_signed) PARAMS (Vlong (Int64.repr z)) SEP ()
+  POST [ tulong ]
+    PROP () RETURN (Vlong (Int64.repr z)) SEP ().
+
+(** Assumed: the header size limit is not reached. *)
+Definition bump_spec :=
+ DECLARE _Curl_bump_headersize
+  WITH data : val, n : Z
+  PRE [ tptr Tce, tulong, tuchar ]
+    PROP () PARAMS (data; Vlong (Int64.repr n); Vint (Int.repr 0)) SEP ()
+  POST [ tint ]
+    PROP () RETURN (Vint (Int.repr 0)) SEP ().
+
+(** ** The decoder's state *)
+
+Definition st_code (s : CurlCore.chst) : Z :=
+  match s with
+  | CurlCore.ChHex _ => 0 | CurlCore.ChLf _ => 1 | CurlCore.ChData _ => 2
+  | CurlCore.ChPostLf => 3 | CurlCore.ChStop => 4 | CurlCore.ChTrailer _ => 5
+  | CurlCore.ChTrailerCr => 6 | CurlCore.ChTrailerPostCr => 7
+  | CurlCore.ChDone => 8 | CurlCore.ChFailed => 9
+  end.
+
+(** What the fields hold in each state.  [mid] is the byte the loop is on
+    when the C state is between two iterations on that byte: only then
+    may an empty trailer have a buffer (after [CHUNK_TRAILER_POSTCR] went
+    back to [CHUNK_TRAILER] on a byte that is not a newline, which the
+    next iteration appends).  [left] is [datasize] once done: the bytes
+    left over in the buffer. *)
+Definition ch_ok (cur : CurlCore.chst) (mid : option byte) (left : Z)
+    (ds hi : val) (hb : list val) (b : val) (tr : list byte) : Prop :=
+  Zlength hb = 18 /\
+  match cur with
+  | CurlCore.ChHex h =>
+      exists hcs, map cb hcs = h /\ Zlength hcs <= 17 /\ hi = Vint (Int.repr (Zlength hcs)) /\
+        sublist 0 (Zlength hcs) hb = map Vbyte hcs /\
+        Forall (fun x => CurlCore.isxdigit (cb x) = true) hcs /\ b = nullval /\ tr = []
+  | CurlCore.ChLf n => ds = Vlong (Int64.repr (Z.of_N n)) /\ (n <= CurlCore.OFF_T_MAX)%N /\ b = nullval /\ tr = []
+  | CurlCore.ChData n => ds = Vlong (Int64.repr (Z.of_N n)) /\ (n <= CurlCore.OFF_T_MAX)%N /\ (0 < n)%N /\
+                         b = nullval /\ tr = []
+  | CurlCore.ChPostLf => b = nullval /\ tr = []
+  | CurlCore.ChTrailer t =>
+      map cb tr = t /\ (t = [] -> b = nullval \/ exists c, mid = Some c /\ CurlCore.isnewline (cb c) = false)
+  | CurlCore.ChTrailerCr | CurlCore.ChTrailerPostCr | CurlCore.ChStop => tr = []
+  | CurlCore.ChDone => ds = Vlong (Int64.repr left)
+  | CurlCore.ChFailed => True
+  end.
+
+Definition ch_rep (cur : CurlCore.chst) (mid : option byte) (left : Z) (ch : val) : mpred :=
+  EX ds : val, EX lc : val, EX hi : val, EX hb : list val, EX b : val, EX tr : list byte, EX ic : Z,
+  !!(ch_ok cur mid left ds hi hb b tr /\ 0 <= ic <= 255 /\ field_compatible Tch [] ch) &&
+  (field_at Ews Tch [StructField _datasize] ds ch *
+   field_at Ews Tch [StructField _state] (Vint (Int.repr (st_code cur))) ch *
+   field_at Ews Tch [StructField _last_code] lc ch *
+   dyn_rep b tr (field_address Tch [StructField _trailer] ch) *
+   field_at Ews Tch [StructField _hexindex] hi ch *
+   field_at Ews Tch [StructField _hexbuffer] hb ch *
+   field_at Ews Tch [StructField _ignore_body] (Vint Int.zero) ch *
+   field_at Ews Tch [StructField _in_connect] (Vint (Int.repr ic)) ch).
+
+Definition reset_spec :=
+ DECLARE _Curl_httpchunk_reset
+  WITH data : val, ch : val, b : val, cs : list byte, ib : Z
+  PRE [ tptr Tce, tptr Tch, tuchar ]
+    PROP (field_compatible Tch [] ch; 0 <= ib <= 255)
+    PARAMS (data; ch; Vint (Int.repr ib))
+    SEP (field_at_ Ews Tch [StructField _hexindex] ch; field_at_ Ews Tch [StructField _state] ch;
+         field_at_ Ews Tch [StructField _last_code] ch; field_at_ Ews Tch [StructField _ignore_body] ch;
+         dyn_rep b cs (field_address Tch [StructField _trailer] ch))
+  POST [ tvoid ]
+    PROP () RETURN ()
+    SEP (field_at Ews Tch [StructField _hexindex] (Vint (Int.repr 0)) ch;
+         field_at Ews Tch [StructField _state] (Vint (Int.repr 0)) ch;
+         field_at Ews Tch [StructField _last_code] (Vint (Int.repr 0)) ch;
+         field_at Ews Tch [StructField _ignore_body] (Vint (Int.repr ib)) ch;
+         dyn_rep b [] (field_address Tch [StructField _trailer] ch)).
+
+Definition crlf : list byte := [Byte.repr 13; Byte.repr 10; Byte.zero].
+
+(** ** Bytes: the C tests and the model's classes *)
+
+Lemma all_bytes (P : byte -> bool) :
+  forallb (fun z => P (Byte.repr z)) (map Z.of_nat (seq 0 256)) = true -> forall b, P b = true.
+Proof.
+  intros H b. rewrite forallb_forall in H.
+  assert (R : 0 <= Byte.unsigned b < 256) by (pose proof (Byte.unsigned_range b) as R; exact R).
+  rewrite <- (Byte.repr_unsigned b). apply H. apply in_map_iff.
+  exists (Z.to_nat (Byte.unsigned b)). split; [rewrite Z2Nat.id; [reflexivity|lia]|apply in_seq; lia].
+Qed.
+
+Definition rng (lo hi z : Z) : bool := andb (lo <=? z) (z <=? hi).
+Definition xd (z : Z) : bool := orb (orb (rng 48 57 z) (rng 97 102 z)) (rng 65 70 z).
+
+Definition byte_facts (b : byte) : bool :=
+  forallb id
+  [Bool.eqb (Bytes.byte_eqb (cb b) Bytes.LF) (Byte.signed b =? 10);
+   Bool.eqb (Bytes.byte_eqb (cb b) Bytes.CR) (Byte.signed b =? 13);
+   Bool.eqb (CurlCore.isnewline (cb b)) (orb (Byte.signed b =? 10) (Byte.signed b =? 13));
+   Bool.eqb (CurlCore.isxdigit (cb b)) (xd (Byte.signed b));
+   if xd (Byte.signed b) then negb (Byte.signed b =? 0) else true].
+
+Lemma byte_facts_ok b : byte_facts b = true.
+Proof. apply all_bytes. vm_compute. reflexivity. Qed.
+
+Lemma cb_lf b : Bytes.byte_eqb (cb b) Bytes.LF = (Byte.signed b =? 10).
+Proof. pose proof (byte_facts_ok b) as H. unfold byte_facts in H. simpl in H. unfold id in H. rewrite !andb_true_iff in H. apply Bool.eqb_prop. tauto. Qed.
+Lemma cb_cr b : Bytes.byte_eqb (cb b) Bytes.CR = (Byte.signed b =? 13).
+Proof. pose proof (byte_facts_ok b) as H. unfold byte_facts in H. simpl in H. unfold id in H. rewrite !andb_true_iff in H. apply Bool.eqb_prop. tauto. Qed.
+Lemma cb_nl b : CurlCore.isnewline (cb b) = orb (Byte.signed b =? 10) (Byte.signed b =? 13).
+Proof. pose proof (byte_facts_ok b) as H. unfold byte_facts in H. simpl in H. unfold id in H. rewrite !andb_true_iff in H. apply Bool.eqb_prop. tauto. Qed.
+Lemma cb_xd b : CurlCore.isxdigit (cb b) = xd (Byte.signed b).
+Proof. pose proof (byte_facts_ok b) as H. unfold byte_facts in H. simpl in H. unfold id in H. rewrite !andb_true_iff in H. apply Bool.eqb_prop. tauto. Qed.
+Lemma xd_nz b : xd (Byte.signed b) = true -> b <> Byte.zero.
+Proof.
+  intros H E. pose proof (byte_facts_ok b) as F. unfold byte_facts in F. simpl in F. unfold id in F.
+  rewrite !andb_true_iff in F. destruct F as (_ & _ & _ & _ & F & _). rewrite H in F. subst. discriminate.
+Qed.
+
+(** ** [chunk_run] on the C buffer *)
+
+Definition run_of (hl : Z) (st : CurlCore.chst) (bs : list byte) :=
+  CurlCore.chunk_run (Z.to_nat hl) st (map cb bs).
+
+Lemma bs_split k (bs : list byte) : 0 <= k < Zlength bs ->
+  map cb bs = map cb (sublist 0 k bs) ++ cb (Znth k bs) :: map cb (sublist (k + 1) (Zlength bs) bs).
+Proof.
+  intros H. rewrite <- (sublist_same 0 (Zlength bs) bs) at 1 by lia.
+  rewrite (sublist_split 0 k (Zlength bs)) by lia. rewrite (sublist_split k (k + 1) (Zlength bs)) by lia.
+  rewrite sublist_len_1 by lia. rewrite !map_app. reflexivity.
+Qed.
+
+Lemma bs_snoc k (bs : list byte) : 0 <= k < Zlength bs ->
+  map cb (sublist 0 (k + 1) bs) = map cb (sublist 0 k bs) ++ [cb (Znth k bs)].
+Proof.
+  intros H. rewrite (sublist_split 0 k (k + 1)) by lia. rewrite sublist_len_1 by lia.
+  rewrite map_app. reflexivity.
+Qed.
+
+Section Run.
+Variables (hl : Z) (st : CurlCore.chst) (bs : list byte) (k : Z) (s0 cur : CurlCore.chst)
+  (os1 acc : list CurlCore.chout).
+Hypotheses (Hk : 0 <= k < Zlength bs) (Hr : run_of hl st (sublist 0 k bs) = (s0, os1, []))
+  (Hs0 : CurlCore.stopped s0 = false) (Hb : at_byte (Z.to_nat hl) s0 (cb (Znth k bs)) cur acc)
+  (Hs : CurlCore.stopped cur = false).
+
+Lemma run_used cur' o :
+  CurlCore.chunk_iter (Z.to_nat hl) cur (cb (Znth k bs)) = (cur', true, o) ->
+  run_of hl st (sublist 0 (k + 1) bs) = (cur', os1 ++ acc ++ oout o, []).
+Proof. intros Hi. unfold run_of in *. rewrite bs_snoc by lia. eapply at_byte_used; eauto. Qed.
+
+Lemma run_fail :
+  CurlCore.chunk_iter (Z.to_nat hl) cur (cb (Znth k bs)) = (CurlCore.ChFailed, false, CurlCore.ONone) ->
+  fst (run_of hl st bs) = (CurlCore.ChFailed, os1 ++ acc).
+Proof. intros Hi. unfold run_of in *. rewrite (bs_split k) by lia. eapply at_byte_fail; eauto. Qed.
+
+Lemma run_done :
+  CurlCore.chunk_iter (Z.to_nat hl) cur (cb (Znth k bs)) = (CurlCore.ChDone, true, CurlCore.ONone) ->
+  run_of hl st bs = (CurlCore.ChDone, os1 ++ acc, map cb (sublist (k + 1) (Zlength bs) bs)).
+Proof. intros Hi. unfold run_of in *. rewrite (bs_split k) by lia. eapply at_byte_done; eauto. Qed.
+
+End Run.
+
+Section Sink.
+
+(** The writers after the decoder: [sink w os] holds what the writer
+    chain [w] ([NULL]: the client writers) was given, as decoder outputs. *)
+Variable sink : val -> list CurlCore.chout -> mpred.
+Hypothesis sink_valid : forall w os, isptr w -> sink w os |-- valid_pointer w.
+
+Definition wout (t : Z) (bs : list byte) : list CurlCore.chout :=
+  if t =? 1 then map CurlCore.OData (map cb bs) else [CurlCore.OTrailer (map cb bs)].
+
+(** Assumed: the writers accept every write. *)
+Definition client_write_spec :=
+ DECLARE _Curl_client_write
+  WITH data : val, t : Z, sh : share, ms : list byte, base : val, i : Z, n : Z, os : list CurlCore.chout
+  PRE [ tptr Tce, tint, tptr tschar, tulong ]
+    PROP (readable_share sh; t = 1 \/ t = 68 \/ t = 84; 0 <= i; 0 <= n; i + n <= Zlength ms;
+          Zlength ms <= Ptrofs.max_signed)
+    PARAMS (data; Vint (Int.repr t); offset_val i base; Vlong (Int64.repr n))
+    SEP (sink nullval os; data_at sh (tarray tschar (Zlength ms)) (map Vbyte ms) base)
+  POST [ tint ]
+    PROP () RETURN (Vint (Int.repr 0))
+    SEP (sink nullval (os ++ wout t (sublist i (i + n) ms));
+         data_at sh (tarray tschar (Zlength ms)) (map Vbyte ms) base).
+
+Definition cwriter_write_spec :=
+ DECLARE _Curl_cwriter_write
+  WITH data : val, w : val, t : Z, sh : share, ms : list byte, base : val, i : Z, n : Z,
+       os : list CurlCore.chout
+  PRE [ tptr Tce, tptr (Tstruct _Curl_cwriter noattr), tint, tptr tschar, tulong ]
+    PROP (readable_share sh; t = 1 \/ t = 68 \/ t = 84; 0 <= i; 0 <= n; i + n <= Zlength ms;
+          Zlength ms <= Ptrofs.max_signed)
+    PARAMS (data; w; Vint (Int.repr t); offset_val i base; Vlong (Int64.repr n))
+    SEP (sink w os; data_at sh (tarray tschar (Zlength ms)) (map Vbyte ms) base)
+  POST [ tint ]
+    PROP () RETURN (Vint (Int.repr 0))
+    SEP (sink w (os ++ wout t (sublist i (i + n) ms));
+         data_at sh (tarray tschar (Zlength ms)) (map Vbyte ms) base).
+
+
+Definition readwrite_spec :=
+ DECLARE _httpchunk_readwrite
+  WITH gv : globals, sh : share, shd : share, data : val, ch : val, w : val, buf : val,
+       bs : list byte, pc : val, st : CurlCore.chst, hl : Z, os0 : list CurlCore.chout, left0 : Z
+  PRE [ tptr Tce, tptr Tch, tptr (Tstruct _Curl_cwriter noattr), tptr tschar, tulong, tptr tulong ]
+    PROP (readable_share sh; readable_share shd; Int.min_signed <= hl <= Int.max_signed;
+          Zlength bs <= Ptrofs.max_signed; w = nullval \/ isptr w)
+    PARAMS (data; ch; w; buf; Vlong (Int64.repr (Zlength bs)); pc)
+    GLOBALS (gv)
+    SEP (ch_rep st None left0 ch; data_at_ Ews tulong pc;
+         data_at sh (tarray tschar (Zlength bs)) (map Vbyte bs) buf;
+         field_at shd Tce [StructField _http_te_skip; StructField _set] (Vint Int.zero) data;
+         field_at shd Tce [StructField _headerline; StructField _req] (Vint (Int.repr hl)) data;
+         sink w os0;
+         data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable);
+         data_at Ers (tarray tschar 3) (map Vbyte crlf) (gv ___stringlit_1))
+  POST [ tint ]
+    EX rc : Z, EX k : Z,
+    PROP ((fst (fst (run_of hl st bs)) = CurlCore.ChFailed -> rc <> 0) /\
+          (fst (fst (run_of hl st bs)) <> CurlCore.ChFailed ->
+             rc = 0 /\ k = Zlength bs - Zlength (snd (run_of hl st bs))))
+    RETURN (Vint (Int.repr rc))
+    SEP (ch_rep (fst (fst (run_of hl st bs))) None
+           (if CurlCore.stopped st then left0 else Zlength (snd (run_of hl st bs))) ch;
+         data_at Ews tulong (Vlong (Int64.repr k)) pc;
+         data_at sh (tarray tschar (Zlength bs)) (map Vbyte bs) buf;
+         field_at shd Tce [StructField _http_te_skip; StructField _set] (Vint Int.zero) data;
+         field_at shd Tce [StructField _headerline; StructField _req] (Vint (Int.repr hl)) data;
+         sink w (os0 ++ snd (fst (run_of hl st bs)));
+         data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable);
+         data_at Ers (tarray tschar 3) (map Vbyte crlf) (gv ___stringlit_1)).
+
+Definition Gprog : funspecs :=
+  [str_hex_spec; str_num_base_spec; verify_header_spec; dyn_reset_spec; dyn_ptr_spec; dyn_len_spec;
+   dyn_addn_spec; sotouz_spec; bump_spec; client_write_spec; cwriter_write_spec; reset_spec;
+   readwrite_spec].
+
+(** ** The small functions *)
+
+Lemma body_dyn_ptr : semax_body Vprog Gprog f_curlx_dyn_ptr dyn_ptr_spec.
+Proof.
+  start_function. unfold dyn_rep. destruct b; Intros; try (subst; discriminate).
+  all: try Intros a; repeat dowhile0; forward; [entailer!! .. | ]; try forward.
+  all: try (Exists a); try (rewrite H; unfold dyn_rep; simpl); entailer!!.
+Qed.
+
+Lemma body_dyn_len : semax_body Vprog Gprog f_curlx_dyn_len dyn_len_spec.
+Proof.
+  start_function. unfold dyn_rep. destruct b; Intros; try (subst; discriminate).
+  all: try Intros a; repeat dowhile0; forward; [entailer!! .. | ]; try forward.
+  all: try (Exists a); try (rewrite H; unfold dyn_rep; simpl); entailer!!.
+Qed.
+
+Lemma body_dyn_reset : semax_body Vprog Gprog f_curlx_dyn_reset dyn_reset_spec.
+Proof.
+  start_function. unfold dyn_rep. destruct b; Intros; try (subst; discriminate).
+  - subst cs. repeat dowhile0. forward.
+    match goal with |- semax _ ?P _ _ => forward_if P end.
+    + exfalso. auto.
+    + forward. entailer!!.
+    + forward. rewrite H, dyn_rep_null. entailer!!.
+  - Intros a. repeat dowhile0. forward.
+    match goal with |- context [Vptr ?x ?y] => rename x into bb, y into ofs end.
+    forward_if (PROP () LOCAL (temp _s p)
+      SEP (data_at Ews Tdb (Vptr bb ofs, (Vlong (Int64.repr (Zlength cs)), (Vlong (Int64.repr a), Vlong (Int64.repr TOOBIG)))) p;
+           data_at Ews (tarray tschar 1) [Vbyte Byte.zero] (Vptr bb ofs);
+           memory_block Ews (a - 1) (offset_val 1 (Vptr bb ofs)))).
+    + forward. forward; [entailer!!; list_solve|]. entailer!!. pose proof (Zlength_nonneg cs). apply reset_mem; lia.
+    + forward. unfold TOOBIG in *.
+      match goal with Hz : Int64.repr (Zlength cs) = Int64.zero |- _ =>
+        apply (f_equal Int64.unsigned) in Hz; rewrite Int64.unsigned_repr in Hz by rep_lia; simpl in Hz end.
+      assert (cs = []) by (apply Zlength_nil_inv; auto).
+      subst cs. entailer!!. apply derives_refl.
+    + forward. unfold dyn_rep. Exists a. entailer!!. pose proof (Zlength_nonneg cs). rewrite Zlength_nil. lia.
+Qed.
+
+Lemma body_sotouz : semax_body Vprog Gprog f_curlx_sotouz sotouz_spec.
+Proof.
+  start_function. repeat dowhile0. forward. apply prop_right.
+  change (Int.signed (Int.not (Int.repr 0))) with (-1). rewrite Z.land_m1_r. reflexivity.
+Qed.
+
+Lemma body_reset : semax_body Vprog Gprog f_Curl_httpchunk_reset reset_spec.
+Proof.
+  start_function. forward. forward. forward.
+  forward_call (b, cs, field_address Tch [StructField _trailer] ch).
+  forward.
+  replace (Int.zero_ext 8 (Int.repr ib)) with (Int.repr ib)
+    by (rewrite zero_ext_inrange; [reflexivity|rewrite Int.unsigned_repr by rep_lia; simpl; lia]).
+  replace (Int.zero_ext 8 (Int.repr 0)) with (Int.repr 0) by reflexivity.
+  entailer!!.
+Qed.
+
+(** ** The decoder *)
+
+Lemma run_stopped hl st bs : CurlCore.stopped st = true -> run_of hl st bs = (st, [], map cb bs).
+Proof. intros H. unfold run_of. destruct (map cb bs) eqn:E; simpl; [reflexivity|]. rewrite H. reflexivity. Qed.
+
+Lemma st_code_range st : 0 <= st_code st <= 9.
+Proof. destruct st; simpl; lia. Qed.
+
+Lemma st_code_8 st : st_code st = 8 -> st = CurlCore.ChDone.
+Proof. destruct st; simpl; congruence. Qed.
+Lemma st_code_9 st : st_code st = 9 -> st = CurlCore.ChFailed.
+Proof. destruct st; simpl; congruence. Qed.
+Lemma st_code_stopped st : st_code st <> 8 -> st_code st <> 9 -> CurlCore.stopped st = false.
+Proof. destruct st; simpl; congruence. Qed.
+
+Definition mid_of (k : Z) (bs : list byte) : option byte :=
+  if k <? Zlength bs then Some (Znth k bs) else None.
+
+(** The loop invariant: [k] bytes consumed; [chunk_run] on them reaches
+    [s0] with outputs [os1]; then some iterations on byte [k] went from
+    [s0] to [cur] with outputs [acc]. *)
+Definition inv gv sh shd data ch w buf bs pc st hl os0 v_p : environ -> mpred :=
+  @exp (environ -> mpred) _ Z (fun k =>
+  @exp (environ -> mpred) _ CurlCore.chst (fun cur =>
+  @exp (environ -> mpred) _ CurlCore.chst (fun s0 =>
+  @exp (environ -> mpred) _ (list CurlCore.chout) (fun os1 =>
+  @exp (environ -> mpred) _ (list CurlCore.chout) (fun acc =>
+  PROP (0 <= k <= Zlength bs; run_of hl st (sublist 0 k bs) = (s0, os1, []);
+        CurlCore.stopped s0 = false; CurlCore.stopped cur = false;
+        (k < Zlength bs -> at_byte (Z.to_nat hl) s0 (cb (Znth k bs)) cur acc);
+        (k = Zlength bs -> cur = s0 /\ acc = []))
+  LOCAL (temp _buf (offset_val k buf); temp _blen (Vlong (Int64.repr (Zlength bs - k)));
+         temp _data data; temp _ch ch; temp _cw_next w; temp _pconsumed pc;
+         lvar _p (tptr tschar) v_p; gvars gv)
+  SEP (ch_rep cur (mid_of k bs) 0 ch; data_at Ews tulong (Vlong (Int64.repr k)) pc;
+       data_at_ Tsh (tptr tschar) v_p;
+       data_at sh (tarray tschar (Zlength bs)) (map Vbyte bs) buf;
+       field_at shd Tce [StructField _http_te_skip; StructField _set] (Vint Int.zero) data;
+       field_at shd Tce [StructField _headerline; StructField _req] (Vint (Int.repr hl)) data;
+       sink w (os0 ++ os1 ++ acc);
+       data_at Ers (tarray tuchar 55) (map Vint (map Int.repr table)) (gv _curlx_hexasciitable);
+       data_at Ers (tarray tschar 3) (map Vbyte crlf) (gv ___stringlit_1))))))).
+
+Lemma ch_ok_weaken st m l l' ds hi hb b tr :
+  CurlCore.stopped st = false -> ch_ok st None l ds hi hb b tr -> ch_ok st m l' ds hi hb b tr.
+Proof.
+  intros Hs [H1 H2]. split; auto. destruct st; simpl in *; try discriminate; auto.
+  destruct H2 as [H2 H3]. split; auto. intros E. destruct (H3 E) as [|(c & Hc & _)]; [auto|discriminate].
+Qed.
+
+Lemma ch_ok_none st m l ds hi hb b tr :
+  ch_ok st m l ds hi hb b tr -> (st = CurlCore.ChTrailer [] -> b = nullval) -> ch_ok st None l ds hi hb b tr.
+Proof.
+  intros [H1 H2] Ht. split; auto. destruct st; auto.
+  destruct H2 as [H2 H3]. split; auto. intros E. subst. left. apply Ht. rewrite E. reflexivity.
+Qed.
+
+(** Instantiate [ch_rep] with the fields as they are now. *)
+Ltac ch_exists :=
+  unfold ch_rep;
+  match goal with |- context [field_at Ews Tch (DOT _datasize) ?ds ?chp] =>
+  match goal with |- context [field_at Ews Tch (DOT _last_code) ?lc chp] =>
+  match goal with |- context [field_at Ews Tch (DOT _hexindex) ?hi chp] =>
+  match goal with |- context [field_at Ews Tch (DOT _hexbuffer) ?hb chp] =>
+  match goal with |- context [dyn_rep ?b ?tr (field_address Tch (DOT _trailer) chp)] =>
+  match goal with |- context [field_at Ews Tch (DOT _in_connect) (Vint (Int.repr ?ic)) chp] =>
+    Exists ds lc hi hb b tr ic
+  end end end end end end.
+
+(** A [return CURLE_RECV_ERROR] after [state = CHUNK_FAILED] and
+    [last_code = ...]; [Rf] says the model fails too. *)
+(** Settle C comparisons of small integers. *)
+Ltac byte_cmp :=
+  repeat match goal with
+  | |- context [Int.eq (Int.repr ?a) (Int.repr ?b)] =>
+      let E := fresh in destruct (Z.eq_dec a b) as [E|E];
+      [rewrite E, Int.eq_true
+      | rewrite Int.eq_false by (let Hx := fresh in intro Hx; apply repr_inj_signed in Hx;
+                                 [contradiction | rep_lia | rep_lia])]
+  | |- context [Int.lt (Int.repr ?a) (Int.repr ?b)] =>
+      unfold Int.lt; rewrite (Int.signed_repr a) by rep_lia; rewrite (Int.signed_repr b) by rep_lia
+  | |- context [zlt ?a ?b] => destruct (zlt a b)
+  | |- context [?a =? ?b] => destruct (Z.eqb_spec a b)
+  | |- context [?a <=? ?b] => destruct (Z.leb_spec a b)
+  end; simpl; try reflexivity; try lia.
+
+(** An [if] followed by more code: copy the code into both branches. *)
+Ltac if_dup := repeat (apply -> seq_assoc; abbreviate_semax); apply semax_if_seq; forward_if.
+
+(** Close the invariant after a step that consumed the byte. *)
+Ltac used_fin :=
+  try (split; [intros; apply at_byte_start | do 2 f_equal; lia]);
+  try (simpl oout; rewrite ?app_nil_r, ?app_assoc; cancel).
+
+(** Close the invariant after a step that left the byte for the next one. *)
+Ltac mid_fin Hb Hs Hi :=
+  try (refine (at_byte_mid _ _ _ _ _ _ _ Hb Hs _ Hi); reflexivity);
+  try (simpl oout; rewrite ?app_nil_r, ?app_assoc; cancel).
+
+(** A branch that the values rule out. *)
+Ltac bad_branch :=
+  exfalso; unfold Int.zero, Int.one in *;
+  first [ assumption | lia
+        | match goal with Hx : Int.repr ?a = Int.repr ?b |- _ =>
+            apply repr_inj_signed in Hx; [lia|rep_lia|rep_lia] end
+        | match goal with Hx : Int.repr ?a <> Int.repr ?a |- _ => apply Hx; reflexivity end
+        | auto ].
+
+Ltac fail_ret Rf :=
+  forward; forward; try dowhile0; forward;
+  match goal with |- context [data_at Ews tulong (Vlong (Int64.repr ?kk)) _] => Exists 56 kk end;
+  rewrite Rf; simpl fst; simpl snd; ch_exists; entailer!!;
+  match goal with Hx : ch_ok _ _ _ _ _ _ _ _ |- _ => destruct Hx; split; [auto|exact I] end.
+
+Lemma body_httpchunk_readwrite : semax_body Vprog Gprog f_httpchunk_readwrite readwrite_spec.
+Proof.
+  start_function.
+  forward.
+  unfold ch_rep. Intros ds lc hi hb b tr ic.
+  pose proof (st_code_range st) as Rst.
+  forward. forward.
+  forward_if.
+  { match goal with Hx : st_code st = 8 |- _ => apply st_code_8 in Hx end. subst st. forward.
+    rewrite run_stopped by reflexivity. simpl fst; simpl snd.
+    Exists 0 0. unfold ch_rep. Exists ds lc hi hb b tr ic. entailer!!.
+    - split; [reflexivity|]. rewrite Zlength_map. lia.
+    - rewrite app_nil_r. cancel. }
+  forward.
+  forward_if.
+  { match goal with Hx : st_code st = 9 |- _ => apply st_code_9 in Hx end. subst st. forward.
+    rewrite run_stopped by reflexivity. simpl fst; simpl snd.
+    Exists 56 0. unfold ch_rep. Exists ds lc hi hb b tr ic. entailer!!.
+    all: try (rewrite app_nil_r; cancel). }
+  assert (Hns : CurlCore.stopped st = false) by (apply st_code_stopped; auto).
+  forward. forward_if (temp _t'3 (Vint Int.zero)).
+  { inversion H7. }
+  { forward. entailer!!. }
+  match goal with |- semax _ ?P _ _ => forward_if P end.
+  { exfalso. auto. }
+  { forward. entailer!!. }
+  assert_PROP (isptr buf) as Pbuf by entailer!.
+  forward_while (inv gv sh shd data ch w buf bs pc st hl os0 v_p).
+  { Exists 0 st st (@nil CurlCore.chout) (@nil CurlCore.chout). unfold ch_rep.
+    Exists ds lc hi hb b tr ic. rewrite sublist_nil.
+    assert (P1 : 0 < Zlength bs -> at_byte (Z.to_nat hl) st (cb (Znth 0 bs)) st []) by (intros; apply at_byte_start).
+    assert (P2 : 0 = Zlength bs -> st = st /\ @nil CurlCore.chout = []) by auto.
+    assert (P3 : ch_ok st (mid_of 0 bs) 0 ds hi hb b tr) by (eapply ch_ok_weaken; eauto).
+    entailer!!.
+    all: try (simpl app; rewrite app_nil_r; cancel).
+    all: rewrite isptr_offset_val_zero; auto. }
+  { entailer!!. }
+  { assert (Hk : k < Zlength bs).
+    { destruct (zlt k (Zlength bs)); auto. assert (k = Zlength bs) by lia. subst k.
+      rewrite Z.sub_diag in HRE. contradiction. }
+    specialize (H11 Hk). clear H12.
+    unfold ch_rep. Intros ds' lc' hi' hb' b' tr' ic'.
+    assert_PROP (field_compatible (tarray tschar (Zlength bs)) [] buf) as FCb by entailer!.
+    assert (Efa : offset_val k buf = field_address (tarray tschar (Zlength bs)) (SUB k) buf)
+      by (rewrite arr_field_address by (auto; lia); simpl; f_equal; lia).
+    assert (Hc : Znth k (map Vbyte bs) = Vbyte (Znth k bs)) by (rewrite Znth_map by lia; reflexivity).
+    pose proof (byte_signed_range (Znth k bs)) as Rc.
+    forward.
+    assert (repable_signed (st_code cur)) by (pose proof (st_code_range cur); rep_lia).
+    forward_if.
+    all: try match goal with Hx : st_code ?cc = _ |- _ => destruct cc; simpl in Hx; try discriminate end.
+    all: try (simpl in H10; discriminate).
+    - (* CHUNK_HEX *) admit.
+    - (* CHUNK_LF *) admit.
+    - (* CHUNK_DATA *) admit.
+    - (* CHUNK_POSTLF *) admit.
+    - (* CHUNK_TRAILER *) admit.
+    - (* CHUNK_TRAILER_CR *)
+      forward. try rewrite Hc.
+      forward_if.
+      + assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) CurlCore.ChTrailerCr (cb (Znth k bs)) =
+                     (CurlCore.ChTrailerPostCr, true, CurlCore.ONone))
+          by (simpl; rewrite cb_lf; replace (Byte.signed (Znth k bs) =? 10) with true by lia; reflexivity).
+        pose proof (run_used hl st bs k s0 CurlCore.ChTrailerCr os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hi) as Ru.
+        forward. forward. forward. forward. forward. forward.
+        Exists (k + 1, CurlCore.ChTrailerPostCr, CurlCore.ChTrailerPostCr, os1 ++ acc ++ oout CurlCore.ONone,
+          @nil CurlCore.chout). simpl fst; simpl snd.
+        ch_exists. entailer!!. all: used_fin.
+      + assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) CurlCore.ChTrailerCr (cb (Znth k bs)) =
+                     (CurlCore.ChFailed, false, CurlCore.ONone))
+          by (simpl; rewrite cb_lf; replace (Byte.signed (Znth k bs) =? 10) with false by lia; reflexivity).
+        pose proof (run_fail hl st bs k s0 CurlCore.ChTrailerCr os1 acc ltac:(lia) H8 H9 H11 H10 Hi) as Rf.
+        fail_ret Rf.
+    - (* CHUNK_TRAILER_POSTCR *)
+      forward. try rewrite Hc.
+      forward_if (temp _t'23 (Vint (Int.repr (Z.b2z (andb (negb (Byte.signed (Znth k bs) =? 13))
+                                                        (negb (Byte.signed (Znth k bs) =? 10))))))).
+      { forward. try rewrite Hc. forward. entailer!!. byte_cmp. }
+      { forward. entailer!!. byte_cmp. }
+      assert (Hn : CurlCore.isnewline (cb (Znth k bs)) = orb (Byte.signed (Znth k bs) =? 10) (Byte.signed (Znth k bs) =? 13))
+        by apply cb_nl.
+      pose proof (cb_cr (Znth k bs)) as Hcr.
+      destruct (Z.eqb_spec (Byte.signed (Znth k bs)) 13) as [E13|E13];
+      [|destruct (Z.eqb_spec (Byte.signed (Znth k bs)) 10) as [E10|E10]]; simpl in Hn, Hcr;
+        rewrite ?orb_true_r in Hn; cbn [negb andb orb Z.b2z].
+      + (* CR: consumed, CHUNK_STOP *)
+        assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) CurlCore.ChTrailerPostCr (cb (Znth k bs)) =
+                     (CurlCore.ChStop, true, CurlCore.ONone)) by (simpl; rewrite Hn, Hcr; reflexivity).
+        pose proof (run_used hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 _ _ Hi) as Ru.
+        forward_if; [exfalso; auto|].
+        forward. try rewrite Hc.
+        if_dup; [|exfalso; rewrite E13 in *; auto].
+        forward. forward. forward. forward. forward. forward.
+        Exists (k + 1, CurlCore.ChStop, CurlCore.ChStop, os1 ++ acc ++ oout CurlCore.ONone,
+          @nil CurlCore.chout). simpl fst; simpl snd.
+        ch_exists. entailer!!. all: used_fin.
+      + (* LF: CHUNK_STOP, the byte stays *)
+        assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) CurlCore.ChTrailerPostCr (cb (Znth k bs)) =
+                     (CurlCore.ChStop, false, CurlCore.ONone)) by (simpl; rewrite Hn, Hcr; reflexivity).
+        forward_if; [exfalso; auto|].
+        forward. try rewrite Hc.
+        if_dup; [exfalso; lia|].
+        forward. forward.
+        Exists (k, CurlCore.ChStop, s0, os1, acc ++ oout CurlCore.ONone). simpl fst; simpl snd.
+        ch_exists. entailer!!. all: mid_fin H11 H10 Hi.
+      + (* not a newline: back to CHUNK_TRAILER *)
+        assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) CurlCore.ChTrailerPostCr (cb (Znth k bs)) =
+                     (CurlCore.ChTrailer [], false, CurlCore.ONone)) by (simpl; rewrite Hn, Hcr; reflexivity).
+        forward_if; [|bad_branch].
+        forward. forward.
+        Exists (k, CurlCore.ChTrailer [], s0, os1, acc ++ oout CurlCore.ONone). simpl fst; simpl snd.
+        ch_exists. entailer!!.
+        * split; [intros; mid_fin H11 H10 Hi|].
+          destruct H12 as [Hhb Htr]. subst tr'. split; [exact Hhb|]. split; [reflexivity|].
+          intros _. right. exists (Znth k bs). split; [unfold mid_of; rewrite (proj2 (Z.ltb_lt _ _) Hk); reflexivity|].
+          rewrite Hn. reflexivity.
+        * mid_fin H11 H10 Hi.
+    - (* CHUNK_STOP *)
+      forward. try rewrite Hc.
+      forward_if.
+      + assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) CurlCore.ChStop (cb (Znth k bs)) = (CurlCore.ChDone, true, CurlCore.ONone))
+          by (simpl; rewrite cb_lf; replace (Byte.signed (Znth k bs) =? 10) with true by lia; reflexivity).
+        pose proof (run_done hl st bs k s0 CurlCore.ChStop os1 acc ltac:(lia) H8 H9 H11 H10 Hi) as Rd.
+        forward. forward. forward. forward. forward. dowhile0. forward.
+        Exists 0 (k + 1). rewrite Rd, Hns. simpl fst; simpl snd.
+        unfold ch_rep. Exists (Vlong (Int64.repr (Zlength bs - k - 1))) lc' hi' hb' b' tr' ic'.
+        rewrite Zlength_map, Zlength_sublist by lia.
+        entailer!!.
+        split; [apply H12|]. simpl. do 2 f_equal. lia.
+      + assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) CurlCore.ChStop (cb (Znth k bs)) = (CurlCore.ChFailed, false, CurlCore.ONone))
+          by (simpl; rewrite cb_lf; replace (Byte.signed (Znth k bs) =? 10) with false by lia; reflexivity).
+        pose proof (run_fail hl st bs k s0 CurlCore.ChStop os1 acc ltac:(lia) H8 H9 H11 H10 Hi) as Rf.
+        fail_ret Rf.
+    - (* no other state *)
+      exfalso. destruct cur; simpl st_code in *; congruence. }
+  assert (k = Zlength bs).
+  { apply (f_equal Int64.unsigned) in HRE. rewrite Int64.unsigned_repr in HRE by rep_lia. simpl in HRE. lia. }
+  subst k. destruct (H12 eq_refl); subst cur acc.
+  rewrite sublist_same in H8 by lia.
+  unfold ch_rep, mid_of. rewrite Z.ltb_irrefl. Intros ds' lc' hi' hb' b' tr' ic'.
+  forward.
+  unfold run_of in *. rewrite H8. simpl fst; simpl snd. rewrite Hns.
+  Exists 0 (Zlength bs). unfold ch_rep. Exists ds' lc' hi' hb' b' tr' ic'. entailer!!.
+  - match goal with Hx : CurlCore.stopped _ = false |- _ => simpl in Hx; discriminate end.
+  - rewrite app_nil_r. cancel.
+Admitted.
+
+End Sink.
