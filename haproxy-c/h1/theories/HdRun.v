@@ -157,12 +157,12 @@ Proof.
         destruct HP as (Hn' & le' & m' & Hat' & HR'); apply IH with (le := le') (m := m'); auto; congruence.
 Qed.
 
-Local Notation POSTL := (LastBase.POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho sk sl0).
+Local Notation POSTL := (LastBase.POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho sk sl0 Ry).
 
 (** The run, and then [http_msg_last_lf] if it gets there. *)
 Definition HPOST (r : hlbl * hs * list byte) : state -> Prop :=
   match r with
-  | (LastLf', s', X') => POSTL (lf_k kc) (lstep cc rules hnum sl0 X' s')
+  | (LastLf', s', X') => fun S => (length X' = length x /\ HINV LastLf' X' s') /\ POSTL (lf_k kc) (lstep cc rules hnum sl0 X' s') S
   | _ => POST r
   end.
 
@@ -190,7 +190,8 @@ Proof.
   { intros id Hid. cbn [In] in Hid.
     repeat (destruct Hid as [<- | Hid]; [first [apply Hfr_x; cbn [In]; tauto | apply Hfr_y; cbn [In]; tauto] |]).
     destruct Hid. }
-  eapply step_lastlf; eassumption.
+  eapply reaches_mono; [eapply step_lastlf; eassumption|].
+  intros S'' HP. split; [split; [exact Hn' | exact (conj Hw (conj Hlen (conj Hidx Hvok)))] | exact HP].
 Qed.
 
 End HR.

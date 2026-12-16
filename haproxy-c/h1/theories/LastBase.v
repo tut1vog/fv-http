@@ -2,7 +2,7 @@
 From Stdlib Require Import List ZArith Lia Bool Permutation.
 From compcert Require Import Coqlib Integers Values Memory AST Globalenvs Events Smallstep Maps Ctypes Cop Clight Clightdefs Separation.
 From FvH1.Clight Require Import hap_h1.
-From FvH1 Require Import Lib Exec Tac Sep Sep2 Steps Run Ist Glob Callee Mach MachH Lbl RqBase HdBase MachC HdCBase SetHdr HdC HdC2 UriM MachL.
+From FvH1 Require Import Lib Exec Tac Sep Sep2 Steps Run Ist Glob Callee Mach MachH Lbl RqBase HdBase MachC HdCBase SetHdr HdC HdC2 UriM MachL Locs.
 Import ListNotations.
 Local Open Scope Z_scope.
 Local Open Scope sep_scope.
@@ -16,6 +16,9 @@ Variables (vslp : val) (bm : block) (om : Z) (h_state h_next h_ec h_es : int).
 Variables (hb : block) (ho : Z).
 Variable rules : int.
 Variables (sk : Z) (sl0 : sls).
+(** The caller's regions and the locals the block does not touch: kept
+    at every exit, so that the function can free its locals. *)
+Variable Rk : list massert.
 Hypothesis Hkc : is_call_cont kc.
 Hypothesis Hom : 0 <= om /\ om + 40 < Ptrofs.modulus /\ (8 | om).
 Hypothesis Hfp_h1m : forall o, om <= o < om + 40 -> fpw bm o.
@@ -33,7 +36,8 @@ Definition TLX (s : hs) : list (ident * val) :=
 
 Definition RELX (s : hs) (le : temp_env) (m : mem) : Prop :=
   temps le (TLX s) /\ exists R, minv m0 fpw (mb Freeable (bf _sl) 0 (cmv (slc bb so sl0)) ::
-                                         mb Writable bm om (cmv (h1cH (hflags s) (hcl s) (hbl s))) :: R) m.
+                                         mb Writable bm om (cmv (h1cH (hflags s) (hcl s) (hbl s))) :: R ++ Rk) m /\
+                         locs bf R.
 
 (** The header table at the end. *)
 Definition ent_c (en : ent) : list cell :=
@@ -47,7 +51,8 @@ Definition tbl_c (tbl : list ent) : list cell := flat_map ent_c tbl.
 Definition RELD (s : hs) (tbl : list ent) (le : temp_env) (m : mem) : Prop :=
   temps le (TLX s) /\ exists R ht, minv m0 fpw (mb Freeable (bf _sl) 0 (cmv (slc bb so sl0)) ::
                                             mb Writable bm om (cmv (h1cH (hflags s) (hcl s) (hbl s))) ::
-                                            mb Writable hb ho (cmv (tbl_c tbl) ++ ht) :: R) m.
+                                            mb Writable hb ho (cmv (tbl_c tbl) ++ ht) :: R ++ Rk) m /\
+                            locs bf R.
 
 Definition POSTL (k : cont) (r : lres) (S : state) : Prop :=
   match r with
@@ -57,6 +62,14 @@ Definition POSTL (k : cont) (r : lres) (S : state) : Prop :=
   end.
 
 
+(** [F] without its tail [Rk]. *)
+Ltac strip_tl F Rk :=
+  lazymatch F with
+  | Rk => constr:(@nil massert)
+  | ?l ++ Rk => l
+  | ?a :: ?F' => let r := strip_tl F' Rk in constr:(a :: r)
+  end.
+
 Ltac hs_simpl2 := cbn [hpi hsol hcol hsov heol hhc hst hflags hfound hfixed hidx hl hcl hbl
   hset_pi hset_sol hset_col hset_sov hset_eol hset_st hset_hd hset_fl hset_len hset_idx hset_hl hset_hc hadd hlbl_id] in *.
 
@@ -64,20 +77,22 @@ Ltac relx_tac :=
   lazymatch goal with |- _ ?mm => lazymatch goal with Hm : minv _ _ _ mm |- _ => try unfold HdBase.h1cH in Hm end end;
   lazymatch goal with |- _ ?s ?le ?mm => lazymatch goal with Hm : minv _ _ ?R mm, HL : temps le _ |- _ =>
   unfold RELX; try unfold HdBase.h1cH; hs_simpl2; split; [unfold TLX; hs_simpl2; solve_temps HL|];
-  try (lazymatch goal with |- exists _, minv _ _ (_ :: mb ?p ?bm ?om ?X :: _) _ => lazymatch R with context [mb p bm om ?Y] => change X with Y end end);
-  try (lazymatch goal with |- exists _ _, minv _ _ (_ :: mb ?p ?bm ?om ?X :: _) _ => lazymatch R with context [mb p bm om ?Y] => change X with Y end end);
-  lazymatch goal with |- exists F, minv _ _ (?a :: ?b :: F) _ =>
-    let F := rm_all constr:([a; b]) R in exists F; eapply minv_perm; [|exact Hm]; cbn [app]; perm_solve end end end.
+  try (lazymatch goal with |- exists _, minv _ _ (_ :: mb ?p ?bm ?om ?X :: _) _ /\ _ => lazymatch R with context [mb p bm om ?Y] => change X with Y end end);
+  try (lazymatch goal with |- exists _ _, minv _ _ (_ :: mb ?p ?bm ?om ?X :: _) _ /\ _ => lazymatch R with context [mb p bm om ?Y] => change X with Y end end);
+  lazymatch goal with |- exists F, minv _ _ (?a :: ?b :: F ++ ?Rk) _ /\ _ =>
+    let F := rm_all constr:([a; b]) R in let F0 := strip_tl F Rk in
+    exists F0; split; [eapply minv_perm; [|exact Hm]; cbn [app]; perm_solve | locs_tac] end end end.
 
 Ltac reld_tac :=
   lazymatch goal with |- _ ?mm => lazymatch goal with Hm : minv _ _ _ mm |- _ => try unfold HdBase.h1cH in Hm end end;
   lazymatch goal with |- _ ?s ?t ?le ?mm => lazymatch goal with Hm : minv _ _ ?R mm, HL : temps le _ |- _ =>
   unfold RELD; try unfold HdBase.h1cH; hs_simpl2; split; [unfold TLX; hs_simpl2; solve_temps HL|];
-  try (lazymatch goal with |- exists _, minv _ _ (_ :: mb ?p ?bm ?om ?X :: _) _ => lazymatch R with context [mb p bm om ?Y] => change X with Y end end);
-  try (lazymatch goal with |- exists _ _, minv _ _ (_ :: mb ?p ?bm ?om ?X :: _) _ => lazymatch R with context [mb p bm om ?Y] => change X with Y end end);
-  lazymatch goal with |- exists F ht, minv _ _ (?a :: ?b :: mb ?p ?hb ?ho (cmv ?tb ++ _) :: F) _ =>
+  try (lazymatch goal with |- exists _, minv _ _ (_ :: mb ?p ?bm ?om ?X :: _) _ /\ _ => lazymatch R with context [mb p bm om ?Y] => change X with Y end end);
+  try (lazymatch goal with |- exists _ _, minv _ _ (_ :: mb ?p ?bm ?om ?X :: _) _ /\ _ => lazymatch R with context [mb p bm om ?Y] => change X with Y end end);
+  lazymatch goal with |- exists F ht, minv _ _ (?a :: ?b :: mb ?p ?hb ?ho (cmv ?tb ++ _) :: F ++ ?Rk) _ /\ _ =>
     lazymatch R with context [mb p hb ho (cmv tb ++ ?ht)] =>
-    let F := rm_all constr:([a; b; mb p hb ho (cmv tb ++ ht)]) R in exists F, ht; eapply minv_perm; [|exact Hm]; cbn [app]; perm_solve end end end end.
+    let F := rm_all constr:([a; b; mb p hb ho (cmv tb ++ ht)]) R in let F0 := strip_tl F Rk in
+    exists F0, ht; split; [eapply minv_perm; [|exact Hm]; cbn [app]; perm_solve | locs_tac] end end end end.
 
 Ltac fin_pre :=
   apply reaches_now;
@@ -108,10 +123,11 @@ Lemma tail_ok s tbl k le m R ht :
   minv m0 fpw (mb Freeable (bf _sl) 0 (cmv (slc bb so sl0)) ::
                mb Writable bm om (cmv (h1cH (hflags s) (hcl s) (hbl s))) ::
                mb Writable hb ho (cmv (tbl_c tbl) ++ ht) ::
-               mb Writable b_hdng 0 (cmv (hdng_c rules (hfound s) (hfixed s))) :: R) m ->
+               mb Writable b_hdng 0 (cmv (hdng_c rules (hfound s) (hfixed s))) :: R ++ Rk) m ->
+  locs bf R ->
   reaches (State fmain lf_tail k e le m) (POSTL k (ltail rules s tbl)).
 Proof.
-  intros Hk H4 HL Hm. unfold TLX in HL. unfold iand in H4. pose proof Hom as (Ho1 & Ho2 & Ho3).
+  intros Hk H4 HL Hm Hloc. unfold TLX in HL. unfold iand in H4. pose proof Hom as (Ho1 & Ho2 & Ho3).
   unfold lf_tail, ltail, hharden.
   hrun2.
   all: rewrite ?iand_or32_4 in *.

@@ -17,8 +17,9 @@ Local Open Scope Z_scope.
 Definition ccs_wf (cc : ccs) : Prop :=
   (forall v bl nf r fo fx,
      let '(r', _, off, len, _, _) := cl_c cc v bl nf r fo fx in
-     Int.lt (Int.repr r') (Int.repr 0) = false -> Int.eq (Int.repr r') (Int.repr 0) = false ->
-     0 <= off /\ 0 <= len /\ off + len <= Z.of_nat (length v)) /\
+     (Int.lt (Int.repr r') (Int.repr 0) = false -> Int.eq (Int.repr r') (Int.repr 0) = false ->
+      0 <= off /\ 0 <= len /\ off + len <= Z.of_nat (length v)) /\
+     (Int.lt (Int.repr r') (Int.repr 0) = true -> 0 <= off <= Z.of_nat (length v))) /\
   (forall v fl, let '(_, len, _) := conn_c cc v fl in 0 <= len <= Z.of_nat (length v)) /\
   (forall v fl r fo fx, let '(_, len, _, _, _) := upg_c cc v fl r fo fx in 0 <= len <= Z.of_nat (length v)).
 
@@ -37,6 +38,7 @@ Definition HINV (L : hlbl) (X : list byte) (s : hs) : Prop :=
   | HdrVal | HdrVal2 | HdrL1Lf | HdrL1Lws => hcom X s /\ hsol s < hcol s < hsov s /\ sk + hsov s <= hpi s
   | HdrL2Lf | HdrL2Lws | Complete =>
       hcom X s /\ hsol s < hcol s < hsov s /\ hsov s <= heol s /\ sk + heol s <= hpi s /\ 1 <= heol s
+  | HOod | HInvalid | HFull => 0 <= hpi s <= Z.of_nat (length X)
   | _ => True
   end.
 
@@ -81,7 +83,7 @@ Definition dinv (s : hs) (vp vl : Z) (r : dres) : Prop :=
       hpi s' = hpi s /\ hsol s' = hsol s /\ hcol s' = hcol s /\ hsov s' = hsov s /\ heol s' = heol s /\
       hhc s' = hhc s /\ hst s' = hst s /\ hl s' = hl s /\ (hidx s' = hidx s \/ hidx s' = hhc s) /\
       vp <= vp' /\ 0 <= vl' /\ vp' + vl' <= vp + vl
-  | DOut L _ _ => L = HInvalid \/ L = HUnsup
+  | DOut L s' _ => (L = HInvalid \/ L = HUnsup) /\ (hpi s' = hpi s \/ vp <= hpi s' <= vp + vl)
   end.
 
 Variable cc : ccs.
@@ -97,7 +99,8 @@ Proof.
   repeat (first [ progress cbn [dinv hpi hsol hcol hsov heol hhc hst hl hidx hset_fl hset_hd hset_len hset_idx hset_pi hset_st fst snd]
                 | match goal with |- context [if ?c then _ else _] => destruct c eqn:? end
                 | match goal with |- context [match cl_c ?c ?v ?b ?n ?r ?f ?x with _ => _ end] =>
-                    specialize (Wcl v b n r f x); destruct (cl_c c v b n r f x) as [[[[[? ?] ?] ?] ?] ?] end
+                    specialize (Wcl v b n r f x); destruct (cl_c c v b n r f x) as [[[[[? ?] ?] ?] ?] ?];
+                    destruct Wcl as [Wcl ?Wcl'] end
                 | match goal with |- context [match conn_c ?c ?v ?f with _ => _ end] =>
                     specialize (Wcn v f); destruct (conn_c c v f) as [[? ?] ?] end
                 | match goal with |- context [match upg_c ?c ?v ?f ?r ?o ?x with _ => _ end] =>
@@ -108,6 +111,8 @@ Proof.
                     | _ => destruct p end end ]);
   repeat split; auto; try lia.
   all: try (match goal with H : _ -> _ -> 0 <= _ /\ _ |- _ => destruct H as (? & ? & ?); [assumption | assumption | lia] end).
+  all: try (match goal with H : Int.lt _ _ = true -> 0 <= _ <= _, E : Int.lt _ _ = true |- _ => specialize (H E) end;
+            right; lia).
 Qed.
 
 Lemma hbody_dinv X s np nl vp vl :
@@ -149,7 +154,8 @@ Proof.
   pose proof (trim1_range sk X (Z.to_nat (heol s - hsov s)) (hsov s) (heol s) ltac:(lia)) as Hsov. fold sov in Hsov.
   set (eol := trim2 sk X (Z.to_nat (heol s - sov)) (heol s) sov).
   pose proof (trim2_range sk X (Z.to_nat (heol s - sov)) (heol s) sov ltac:(lia)) as Heol. fold eol in Heol.
-  destruct (Int.unsigned hnum <=? hhc (hset_sov (hset_eol s eol) sov)) eqn:Ef; [intros _; exact I|].
+  destruct (Int.unsigned hnum <=? hhc (hset_sov (hset_eol s eol) sov)) eqn:Ef;
+    [intros _; cbn [fst snd HINV hpi hset_st hset_sov hset_eol]; unfold nb in *; lia|].
   apply Z.leb_gt in Ef. cbn [hhc hset_sov hset_eol] in Ef.
   unfold nb in *.
   pose proof (hbody_dinv X (hset_sov (hset_eol s eol) sov) (sk + hsol s) (hcol s - hsol s) (sk + sov) (eol - sov)) as HD.
@@ -177,7 +183,8 @@ Proof.
     + rewrite nth_error_app2 in Hi by exact Hi'.
       destruct (i0 - length (hl s))%nat as [|j]; cbn in Hi; [|destruct j; discriminate].
       injection Hi as <- <- <- <-. unfold vok. rewrite Hlen. lia.
-  - intros _. destruct HD as [-> | ->]; exact I.
+  - intros Hlen. destruct HD as [[-> | ->] Hp]; cbn [fst snd HINV]; [|exact I].
+    cbn [fst snd] in Hlen. rewrite Hlen. destruct Hp as [Hp | Hp]; [rewrite Hp; cbn [hpi hset_sov hset_eol] |]; lia.
 Qed.
 
 End HINV.
