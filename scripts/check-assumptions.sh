@@ -1796,6 +1796,13 @@ Print Assumptions Waf.msa_no_bypass_hap.
 Print Assumptions Waf.msa_no_bypass_rfc.
 Print Assumptions Waf.msa_no_bypass_ap.
 Print Assumptions Waf.full_modsec2.
+Print Assumptions Waf.coraza_no_bypass_ngx.
+Print Assumptions Waf.coraza_no_bypass_hap.
+Print Assumptions Waf.coraza_no_bypass_rfc.
+Print Assumptions Waf.coraza_no_bypass_ap.
+Print Assumptions Waf.coraza_no_bypass_go.
+Print Assumptions Waf.msn_no_bypass_go.
+Print Assumptions Waf.msa_no_bypass_go.
 V
 log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckWaf.v" 2>&1)
 rm -rf "$tmp"
