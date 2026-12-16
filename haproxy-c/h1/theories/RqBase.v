@@ -129,7 +129,8 @@ Definition TL (s : rq) : list (ident * val) :=
   [(_ptr, Pb (pi s)); (_start, Pb (sk s)); (_skip, Vint (Int.repr (sk s))); (_sol, Vint (Int.repr (sol s)));
    (_hdr_count, Vint (Int.repr (hc s))); (_state, Vint (Int.repr (st s))); (_end, Pb (nb x));
    (_hdr, vhdr); (_hdr_num, Vint hnum); (_h1m__1, Vptr bm (Ptrofs.repr om)); (_slp, vslp);
-   (_skip_update, Vint Int.zero); (_restarting, Vint Int.zero); (_host_idx, Vint Int.mone)].
+   (_skip_update, Vint Int.zero); (_restarting, Vint Int.zero); (_host_idx, Vint Int.mone);
+   (_col, Vint Int.zero); (_eol, Vint Int.zero); (_sov, Vint Int.zero)].
 
 Definition RP (s : rq) (c26 : list cell) : list massert :=
   [mb Freeable (bf _sl) 0 (cmv (slc (sl s))); mb Freeable (bf __res__26) 0 (cmv c26);
