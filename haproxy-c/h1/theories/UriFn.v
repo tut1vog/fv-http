@@ -2,7 +2,7 @@
 From Stdlib Require Import List ZArith Lia Bool Permutation.
 From compcert Require Import Coqlib Integers Values Memory AST Globalenvs Events Smallstep Maps Ctypes Cop Clight Clightdefs Separation.
 From FvH1.Clight Require Import hap_h1.
-From FvH1 Require Import Lib Exec Tac Sep Steps Run Ist Glob Callee Mach MachH RqBase HdBase HdCBase HdC HdC2 Find UriM.
+From FvH1 Require Import Lib Exec Tac Sep Sep2 Steps Run Ist Glob Callee Mach MachH Lbl RqBase HdBase HdCBase HdC HdC2 Find UriM.
 Import ListNotations.
 Local Open Scope Z_scope.
 Local Open Scope sep_scope.
@@ -98,6 +98,47 @@ Proof.
   2: replace n with 0 by lia.
   all: fin_res Hk.
 Qed.
+
+(** [solve_disj], searching every region fact (not just the first). *)
+Ltac solve_disj ::=
+  simpl_ge;
+  first
+    [ left;
+      lazymatch goal with
+      | |- ?b' <> ?b =>
+          match goal with
+          | HX : m_pred (mb _ b' _ _) ?m0, Hf : ~ Mem.valid_block ?m0 b |- _ =>
+              eapply (fresh_ne _ _ _ _ _ _ HX); [first [simpl; lia | vm_compute; lia] | exact Hf]
+          end
+      end
+    | right; left; lia
+    | right; right; left; lia
+    | right; right; right; lia
+    | left;
+      lazymatch goal with
+      | |- ?b' <> ?b =>
+          match goal with
+          | HX : m_pred (mb _ b _ _) ?m0, Hf : ~ Mem.valid_block ?m0 b' |- _ =>
+              apply not_eq_sym; eapply (fresh_ne _ _ _ _ _ _ HX);
+              [first [match goal with E : length _ = _ |- _ => rewrite E; lia end | simpl; lia | apply Nat.ltb_lt; vm_compute; reflexivity] | exact Hf]
+          end
+      end ].
+
+Ltac wr_fin Ho :=
+  split; [reflexivity|];
+  rewrite ?cmv_length in Ho |- *; cbv [fold_right fst size_chunk_nat size_chunk Mptr Archi.ptr64] in Ho |- *;
+  simpl in Ho |- *; lia.
+
+Ltac solve_wr ::=
+  first [ left; assumption
+        | right; simpl_ge; intros; simpl; left; split; [reflexivity|]; simpl_ge; lia
+        | right; intros; simpl; left; split; [reflexivity|]; simpl_ge; simpl in *; lia
+        | right; intros; simpl; right; left; split; [reflexivity|]; simpl_ge; simpl in *; lia
+        | right; intros; simpl in *; lia | right; intros; simpl in *; tauto
+        | right; let o := fresh "o" in let Ho := fresh "Ho" in intros o Ho; simpl in Ho;
+          lazymatch goal with H : forall o, _ <= o < _ -> ?f ?b o |- ?f ?b _ => apply H; lia end
+        | right; let o := fresh "o" in let Ho := fresh "Ho" in intros o Ho; simpl;
+          first [left; wr_fin Ho | right; left; wr_fin Ho | right; right; left; wr_fin Ho] ].
 
 Ltac show_hyps := repeat match goal with H : ?t |- _ => lazymatch t with minv _ _ _ _ => idtac H ": minv" | _ => idtac H ":" t end; revert H end.
 
@@ -330,4 +371,222 @@ Proof.
   - call_acc f_isttest isttest_null_spec.
     repeat (first [call_ist2_local | call_isteq_env | step]).
     all: dp_fin Hk.
+Qed.
+
+Lemma mb_cells2 m p b o c1 c2 rest : m |= mb p b o (cmv (c1 :: c2 :: rest)) -> m |= mb p b o (cmv [c1; c2]).
+Proof. intros H. apply (mb_prefix _ _ _ _ _ (cmv rest)). rewrite <- cmv_app. exact H. Qed.
+
+(** The block an lvalue argument lives in: a local, or behind a pointer temp. *)
+Ltac arg_blk en L a :=
+  lazymatch a with
+  | Evar ?v _ => env_blk en v
+  | Efield ?a' _ _ => arg_blk en L a'
+  | Ederef (Etempvar ?t _) _ => lazymatch L with context [(t, Vptr ?b _)] => b end
+  end.
+
+(** As [call_acc], the [struct ist] being the first field of a larger region. *)
+Ltac call_acc2 f spec :=
+  lazymatch goal with Hm : minv _ _ ?R ?mm, HL : temps ?le ?L
+      |- reaches (State _ (Scall _ _ [?arg]) _ ?en ?le ?mm) _ =>
+  let b := arg_blk en L arg in
+  let i := find_mb R b O in
+  lazymatch i with (?n, _) =>
+  call_ro f ltac:(idtac; eapply spec;
+    [ exact I | eapply mb_cells2; exact (seps_nth _ _ n _ (minv_seps _ _ _ _ Hm) eq_refl) | first [exists 0; reflexivity | assumption] | .. ];
+    try exact I; try lia)
+  end end.
+
+Lemma sw_byte c k : 0 <= k < 128 -> (Int.unsigned (Int.repr (Byte.signed c)) = k <-> Byte.unsigned c = k).
+Proof.
+  intros Hk. unfold Byte.signed. pose proof (Byte.unsigned_range c).
+  change Byte.half_modulus with 128 in *. change Byte.modulus with 256 in *.
+  destruct (zlt (Byte.unsigned c) 128).
+  - rewrite Int.unsigned_repr by (unfold Int.max_unsigned; simpl; lia). tauto.
+  - rewrite Int.unsigned_repr_eq. change Int.modulus with 4294967296.
+    rewrite Z.mod_eq by lia.
+    replace ((Byte.unsigned c - 256) / 4294967296) with (-1).
+    + split; intros; lia.
+    + apply Z.div_unique with (Byte.unsigned c - 256 + 4294967296); lia.
+Qed.
+
+Ltac sw_case :=
+  unfold select_switch; cbn [select_switch_case select_switch_default seq_of_labeled_statement];
+  repeat match goal with |- context [zeq ?k ?v] =>
+    let E := fresh "Esw" in
+    destruct (zeq k v) as [E|E];
+    [ symmetry in E; apply sw_byte in E; [|lia] | apply not_eq_sym in E; rewrite sw_byte in E; [|lia] ] end;
+  cbn [select_switch_case select_switch_default seq_of_labeled_statement].
+
+(** ** [http_uri_parser_init] *)
+
+Definition fmt_m (X : list byte) (u n : Z) : Z :=
+  if n =? 0 then 0 else if ub X u =? 42 then 1 else if ub X u =? 47 then 2 else 3.
+
+(** [struct http_uri_parser]: [uri], [state], [format]. *)
+Definition parser_c (bs : block) (o n st fmt : Z) : list cell :=
+  [(Mptr, Vptr bs (Ptrofs.repr o)); (Mint64, Vlong (Int64.repr n)); (Mint32, Vint (Int.repr st)); (Mint32, Vint (Int.repr fmt))].
+
+Lemma uri_parser_init_spec k m p bres ores cs pu bu' ou q bs bo X u n :
+  is_call_cont k -> perm_order p Writable -> length (cmv cs) = 24%nat -> (8 | ores) -> (8 | ou) ->
+  0 <= bo -> bo + Z.of_nat (length X) < Ptrofs.modulus -> (0 < length X)%nat -> vok X u n -> u < Z.of_nat (length X) ->
+  m |= seps [mb p bres ores (cmv cs); mb pu bu' ou (cmv (istc bs (bo + u) n)); mb q bs bo (map Byte X)] ->
+  reaches (Callstate (Internal f_http_uri_parser_init) [Vptr bres (Ptrofs.repr ores); Vptr bu' (Ptrofs.repr ou)] k m)
+    (fun S => exists v m', S = Returnstate v k m' /\
+       m' |= seps [mb p bres ores (cmv (parser_c bs (bo + u) n 0 (fmt_m X u n)))] /\
+       Mem.unchanged_on (fun b o => ~ m_footprint (seps [mb p bres ores (cmv cs)]) b o) m m').
+Proof.
+  intros Hk Hp Hl Ha Hau R1 R2 R0 (V1 & V2 & V3) V4 H.
+  assert (Hm : minv m (fun b o => m_footprint (seps [mb p bres ores (cmv cs)]) b o)
+                 [mb p bres ores (cmv cs); mb pu bu' ou (cmv (istc bs (bo + u) n)); mb q bs bo (map Byte X)] m)
+    by (apply minv_init; exact H).
+  pose proof H as (HX0 & (HX1 & (HX2 & _) & _) & _). unfold istc in *.
+  setup_callee.
+  repeat step.
+  call_acc2 f_istlen istlen_spec.
+  repeat step.
+  unfold fmt_m. split_if.
+  { repeat step. unfold parser_c. fin_res Hk. }
+  repeat step. call_acc2 f_istptr istptr_spec. repeat step.
+  eapply r_switch; [ev | reflexivity | ].
+  sw_case.
+  all: repeat step.
+  all: unfold ub, bu, parser_c; decide_conds; cbn [negb]; fin_res Hk.
+Qed.
+
+(** Finish a callee that wrote several of its caller's regions. *)
+Ltac pick_regions W R :=
+  lazymatch W with
+  | [] => constr:(@nil massert)
+  | mb _ ?b _ _ :: ?W' => let r := find_mb R b O in let t := pick_regions W' R in
+      lazymatch r with (_, ?A) => constr:(A :: t) end
+  end.
+
+Ltac fin_resW Hk :=
+  let Hm' := fresh "Hm'" in
+  intros Hm'; cbn [call_cont]; rewrite ?(call_cont_is _ Hk);
+  eexists; eexists; split; [reflexivity|];
+  split;
+  [ lazymatch goal with |- _ |= seps ?W => lazymatch type of Hm' with minv _ _ ?R _ =>
+      let W' := pick_regions W R in let F := rm_all W' R in
+      let Hw := fresh "Hw" in
+      assert (Hw : _ |= seps W') by (apply (minv_seps_pre _ _ R _ W' F Hm'); cbn [app]; perm_solve);
+      exact Hw end end
+  | destruct (minv_exit _ _ _ _ Hm') as [_ Hu]; eapply Mem.unchanged_on_implies; [exact Hu|]; simpl; tauto ].
+
+Lemma eqb_add_l a x y : (a + x =? a + y) = (x =? y).
+Proof. destruct (Z.eqb_spec (a + x) (a + y)), (Z.eqb_spec x y); auto; lia. Qed.
+Lemma ltb_add_l a x y : (a + x <? a + y) = (x <? y).
+Proof. destruct (Z.ltb_spec (a + x) (a + y)), (Z.ltb_spec x y); auto; lia. Qed.
+
+Ltac canon := rewrite ?eqb_add_l, ?ltb_add_l; unfold ub, bu; rewrite ?bsig_eq by lia.
+
+(** ** [http_parse_scheme] *)
+
+Ltac goto_local Hk :=
+  lazymatch goal with |- reaches (State ?f (Sgoto ?L) ?k _ _ _) _ =>
+  let body := eval cbv [f fn_body] in (fn_body f) in
+  eapply r_goto;
+  [ change (fn_body f) with body; cbn [call_cont]; rewrite (call_cont_is _ Hk); eexists; vm_compute; reflexivity
+  | change (fn_body f) with body; cbn [call_cont]; rewrite (call_cont_is _ Hk);
+    let s := fresh "s" in let k' := fresh "k" in let E := fresh "E" in intros s k' E;
+    lazymatch type of E with find_label _ _ ?kc = _ =>
+      let r := fl L body kc in
+      let E2 := fresh in assert (E2 : find_label L body kc = r) by (vm_compute; reflexivity);
+      rewrite E2 in E; injection E; clear E E2; intros; subst s k' end ]
+  end.
+
+Definition sch_after (u n : Z) (sch : option (Z * Z)) : Z * Z :=
+  match sch with Some (_, k) => (u + k, n - k) | None => (u, n) end.
+
+Ltac n12 := repeat match goal with H : context [?a + 1 + 1] |- _ => replace (a + 1 + 1) with (a + 2) in H by lia end.
+
+Ltac nf_tac Hk :=
+  goto_local Hk; repeat step; call_ist2_local; repeat step;
+  n12; unfold ub, bu; decide_conds; cbn [andb sch_after isto]; unfold parser_c, null_ist; fin_resW Hk.
+
+Ltac ps_run Hk :=
+  repeat (first [ lazymatch goal with |- reaches (State _ (Sgoto _) _ _ _ _) _ => nf_tac Hk end
+                | lazymatch goal with |- reaches (State _ (Scall _ (Evar _ist2 _) _) _ _ _ _) _ => call_ist2_local end
+                | step | progress canon | split_ifd ]).
+
+Ltac hyp_dec H :=
+  repeat (match type of H with
+   | context [?a <? ?b] => first [rewrite (proj2 (Z.ltb_lt a b)) in H by lia | rewrite (proj2 (Z.ltb_ge a b)) in H by lia]
+   | context [?a =? ?b] => first [rewrite (proj2 (Z.eqb_eq a b)) in H by lia | rewrite (proj2 (Z.eqb_neq a b)) in H by lia]
+   | context [isalnum_z ?x] => match goal with E : isalnum_z x = _ |- _ => rewrite E in H end
+   end; cbn [andb orb] in H).
+
+Ltac loop_run :=
+  repeat (first [ lazymatch goal with |- reaches (State _ Sbreak (Kloop1 _ _ _) _ _ _) _ => fail | _ => idtac end;
+                  lazymatch goal with |- reaches (State _ (Sloop _ _) _ _ _ _) _ => fail | _ => idtac end;
+                  first [ step | progress canon | split_ifd
+                        | call_ctype f_isalnum isalnum_spec;
+                          match goal with H : context [isalnum_z ?c] |- _ => destruct (isalnum_z c) eqn:? end ] ]).
+
+Lemma parse_scheme_spec k m p bres ores cs pp bp op q bs bo X u n :
+  is_call_cont k -> perm_order p Writable -> perm_order pp Writable -> length (cmv cs) = 16%nat -> (8 | ores) -> (8 | op) ->
+  0 <= bo -> bo + Z.of_nat (length X) < Ptrofs.modulus -> vok X u n -> 0 < n ->
+  m |= seps [mb p bres ores (cmv cs); mb pp bp op (cmv (parser_c bs (bo + u) n 0 3)); mb q bs bo (map Byte X)] ->
+  reaches (Callstate (Internal f_http_parse_scheme) [Vptr bres (Ptrofs.repr ores); Vptr bp (Ptrofs.repr op)] k m)
+    (fun S => exists v m', S = Returnstate v k m' /\
+       m' |= seps [mb p bres ores (cmv (isto bs bo (scheme_m X u n)));
+                   mb pp bp op (cmv (let '(ua, un) := sch_after u n (scheme_m X u n) in parser_c bs (bo + ua) un 1 3))] /\
+       Mem.unchanged_on (fun b o => ~ m_footprint (seps [mb p bres ores (cmv cs); mb pp bp op (cmv (parser_c bs (bo + u) n 0 3))]) b o) m m').
+Proof.
+  intros Hk Hp Hpp Hl Ha Hap R1 R2 (V1 & V2 & V3) V4 H.
+  assert (Hm : minv m (fun b o => m_footprint (seps [mb p bres ores (cmv cs); mb pp bp op (cmv (parser_c bs (bo + u) n 0 3))]) b o)
+                 [mb p bres ores (cmv cs); mb pp bp op (cmv (parser_c bs (bo + u) n 0 3)); mb q bs bo (map Byte X)] m)
+    by (apply minv_init; exact H).
+  pose proof H as (HX0 & (HX1 & (HX2 & _) & _) & _). unfold parser_c in *.
+  setup_callee.
+  repeat step.
+  call_acc2 f_istptr istptr_spec. repeat step.
+  call_acc2 f_istend istend_spec. repeat step.
+  call_ctype f_isalpha isalpha_spec.
+  destruct (isalpha_z (Byte.unsigned (nth (Z.to_nat u) X Byte.zero))) eqn:Ea.
+  2: { repeat step. replace (scheme_m X u n) with (@None (Z * Z)) by (unfold scheme_m, ub, bu; rewrite Ea; reflexivity).
+       cbn [sch_after isto]. goto_local Hk. repeat step. call_ist2_local. repeat step.
+       unfold parser_c, null_ist. fin_resW Hk. }
+  run_to_loop.
+  set (e := u + n) in *.
+  set (sp := sch_span X (Z.to_nat n) (u + 1) e).
+  assert (Esch : scheme_m X u n = if (sp <? e) && (ub X sp =? 58) && (sp + 1 <? e) && (ub X (sp + 1) =? 47) && (sp + 2 <? e) && (ub X (sp + 2) =? 47)
+                                  then Some (u, sp + 3 - u) else None)
+    by (unfold scheme_m, ub, bu; rewrite Ea; reflexivity).
+  rewrite Esch. clear Esch.
+  lazymatch goal with
+  | Hm : minv ?m0 ?fp ?R ?mm, HL : temps ?le _ |- reaches (State ?f (Sloop ?body Sskip) ?kk ?ee ?le ?mm) ?Q =>
+      assert (AFTER : forall le' m', u + 1 <= sp <= e ->
+        temps le' [(_ptr, Vptr bs (Ptrofs.repr (bo + sp))); (_start, Vptr bs (Ptrofs.repr (bo + u)));
+                   (_end, Vptr bs (Ptrofs.repr (bo + e))); (_parser, Vptr bp (Ptrofs.repr op)); (__res, Vptr bres (Ptrofs.repr ores))] ->
+        minv m0 fp R m' -> reaches (State f Sskip kk ee le' m') Q);
+      [| assert (LOOP : forall d i le' m', d = Z.to_nat (e - i) -> u + 1 <= i <= e ->
+        temps le' [(_ptr, Vptr bs (Ptrofs.repr (bo + i))); (_start, Vptr bs (Ptrofs.repr (bo + u)));
+                   (_end, Vptr bs (Ptrofs.repr (bo + e))); (_parser, Vptr bp (Ptrofs.repr op)); (__res, Vptr bres (Ptrofs.repr ores))] ->
+        minv m0 fp R m' -> sp = sch_span X (S d) i e ->
+        reaches (State f (Sloop body Sskip) kk ee le' m') Q) ]
+  end.
+  3: { lazymatch goal with HL : temps _ _, Hm : minv _ _ _ _ |- _ =>
+         eapply (LOOP _ (u + 1)); [reflexivity | lia | solve_temps HL | exact Hm | ] end.
+       unfold sp. replace (Z.to_nat n) with (S (Z.to_nat (e - (u + 1)))) by lia. reflexivity. }
+  - clear dependent le. intros lA mA Hr HLA HmA.
+    ps_run Hk.
+    n12. unfold ub, bu. decide_conds. cbn [andb sch_after isto].
+    replace (u + (sp + 3 - u)) with (sp + 1 + 1 + 1) by lia.
+    replace (sp + 3 - u) with (sp + 1 + 1 + 1 - u) by lia.
+    replace (n - (sp + 1 + 1 + 1 - u)) with (e - (sp + 1 + 1 + 1)) by (unfold e; lia).
+    unfold parser_c, istc. fin_resW Hk.
+  - clear dependent le. intros d. induction d as [|d IH]; intros i lA mA Ed Hi HLA HmA Hsp.
+    + pose proof (f_equal Z.of_nat Ed) as Ed'. rewrite Z2Nat.id in Ed' by lia. cbn in Ed'.
+      cbn [sch_span] in Hsp. unfold ub, bu in Hsp. hyp_dec Hsp.
+      step. loop_run. step.
+      apply AFTER; [lia | rewrite Hsp; stemps | eassumption].
+    + pose proof (f_equal Z.of_nat Ed) as Ed'. rewrite Z2Nat.id in Ed' by lia.
+      cbn [sch_span] in Hsp. unfold ub, bu in Hsp.
+      step. loop_run.
+      all: hyp_dec Hsp.
+      all: first
+        [ lazymatch goal with |- reaches (State _ (Sloop _ _) _ _ _ _) _ =>
+            eapply (IH (i + 1)); [lia | lia | stemps | eassumption | exact Hsp] end
+        | step; apply AFTER; [lia | rewrite Hsp; stemps | eassumption] ].
 Qed.
