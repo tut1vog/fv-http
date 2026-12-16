@@ -11,7 +11,7 @@ def A(s): return f'有意近似（{s} 收紧）'
 def AP(s): return f'有意近似（{s}）'
 def T(s): return f'待做（{s}）'
 def GS(s): return f'生成侧（{s} 发送方模型）'
-LIM = '实现上限（profile 上限字段）'
+LIM = '实现上限（有意过度近似：Allowed 对任意输入允许 413/414/431，Profile 无上限字段）'
 def X(r): return f'范围外：{r}'
 REG = X('注册表与编辑性条款')
 
@@ -355,7 +355,7 @@ def main(mjson, sjson, cjson, out):
              '「100%」的分母是除「范围外」之外的全部条目：它们都变成「已形式化」时，HTTP/1.1 语义即补全。\n')
     o.append('条目由 `scripts/rfc-reqs/extract.py` 从 httpwg/http-core 仓库的 XML 源文件抽取，'
              '状态由 `scripts/rfc-reqs/classify.py` 给出。RFC 9112 逐条分类；RFC 9110、9111 在 S0 按小节分类，'
-             '每个阶段开始时细化它涉及的条目。「实现上限」交给 profile 的上限字段，不进标准语义。\n')
+             '每个阶段开始时细化它涉及的条目。「实现上限」是实现自定的长度、大小上限：H1 的 Profile 没有上限字段，`Spec.Allowed` 的拒绝分支对任意输入都允许 413、414、431（`Ambiguity.allowed_reject_not_complete`，traceability 近似 8），所以这些条款是有意过度近似，不是精确建模；依赖它们的结论只在接受分支上成立。不进分母。\n')
     o.append('## 汇总\n')
     o.append('| RFC | ' + ' | '.join(order) + ' | 合计 |')
     o.append('| --- |' + ' --- |' * (len(order) + 1))

@@ -32,6 +32,8 @@ Rocq 定理全部通过，并不等于真实程序满足这些性质。本文把
 | `Catalogue.every_profile_rfc` | `RfcProfile p := ∃c, p = build c`，而每条记录都是某个 `build c` | 记录的每个开关都对应 RFC 的一处自由；这是设计 `Profile` 时的判断，依据是 `docs/traceability.md` 逐条对应 RFC 条款 |
 | `ProfileSets.every_rprofile_rfc` | `RfcRespProfile := True` | 同上：`RProfile` 的两个分量都对应 RFC 允许的选择，是设计判断，依据同上 |
 | `ProfileSets.real_req_rfc` | 计算各 profile 的 `ws_colon` | 只检查一个开关；各 profile 的其他开关是否忠实于实现，见第 3 节 |
+| `H3Wire.h3_at_most_one_request`、`H3Msg.h3_one_request_per_stream` | `h3_requests` 的输出至多一个元素 | 不说明多于一个报文的流会被拒绝；那是 `H3Wire.h3_second_message_rejected`（三个及以上 HEADERS 帧即 H3_FRAME_UNEXPECTED） |
+| `Qpack.too_many_blocked_streams` 等 `*_verdict` 的单步定理 | 判定函数按定义展开 | 判定函数本身是否忠实于 RFC；例如 `ric_verdict` 在 2026-12 前把「不行使 MAY」写成了「阻塞」（见 0.5 节） |
 
 另外要区分 `⊢ A → B` 和 `⊢ B`。每条配对定理都是蕴含：`F` 对前端写出的每个请求成立、后端在某个类里，才推出不走私。定理本身不证明这些前提对真实程序成立；第 4 节「未验证假设」一列就是这些前提。
 
@@ -58,6 +60,22 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | 关系式后端类只含拒绝一切的后端 | `go_be_accepts`、`envoy_be_accepts`、`apache_be_accepts`：每个类里都有一个会接受非空输入的后端（按该类的关系读出偏差见证）；`tomcat_be_live`：`tomcat_be` 含 profile 自己的可执行读者，并且读出 nginx 转发的两条请求 |
 
 配对定理本身只承诺前缀（后端随时可以关闭连接），所以活性是对这些具体输入的事实，不是一般定理。还没有覆盖的：Go、Envoy、Pingora 作**前端**的写出类（`go_front`、`env_front`、`pg_front`）的具体实例，它们的前提里有对客户端输入的关系式读法，需要手工构造推导。
+
+### 0.5 规范层的修订与定理的适用范围
+
+2026-12 的一次外部评审（基于 main `ece57b4`）逐条对照了 RFC 与 gRPC 协议文档，确认了几处规范层的翻译偏差，已修订，细目见 [`rfc-coverage.md`](rfc-coverage.md) 的「2026-12 外部评审之后的修订」：QPACK 的 Required Insert Count 与阻塞（F01）、H2/H3 响应缺少请求方法（F02）、gRPC 状态码优先级（F03）、临时响应与 101、「终响应头」与「完整响应」（F04）、gRPC Trailers-Only 与响应压缩（F06）、H3 trailer 之后的未知帧（F08）。这些修订**不涉及本文清单里的 242 条定理**：配对、组合、WAF、缓存键等结论用的是 H1 规约和 H2/H3 的请求方向（`H2Msg.accept`），修订改的是响应方向、QPACK 判定函数和 gRPC 层。改了签名的上层定理是 `DowngradeAgree.up_translate_accepted`（多了请求方法和「无内容响应不带内容」两个前提）与 `NgxGrpc.ngx_cl0_drops_status`（nginx 后面的客户端读出 UNKNOWN 而不是协议错误；两种读法下都不是 OK）。
+
+几条定理的适用范围比名字窄，引用时要带上：
+
+| 定理 | 成立的范围 | 不覆盖 |
+| --- | --- | --- |
+| `Hpack.f_layer_adds_no_point`、`Grpc.grpc_server_profile_free` | 一条流，HPACK 从新连接的空表开始，header 与 trailer 节各自从空表解码 | 任意历史压缩状态（用 `Hpack.pipeline_st_profile_free`、`Grpc.grpc_server_st_profile_free`，它们对任意起始状态成立，且 trailer 在 header 留下的表上解码）；整条多路复用连接；应用层的 metadata 与解压后的消息等价；整个 RPC 生命周期 |
+| `H3Msg.h3_accept_refines_h2` | 报文投影层：同样的字段列表、数据和 trailer，H3 接受的 H2 也接受 | 流模型、压缩、错误传播、传输层：不是「HTTP/3 精化 HTTP/2」 |
+| `Ambiguity.req_unique`、`Response.resp_unique` | 单条报文的边界与内容（字段值的 SP 串长度除外） | 结论里没有关闭标志相等：两个 profile 对连接生命周期可以不同 |
+| `Ambiguity.allowed_accept_iff` | 接受分支，且 `ws_colon p = false` | 拒绝分支：413、414、431 对任意输入都被允许（有意过度近似，H1 的 `Profile` 没有上限字段） |
+| QPACK 的定理 | 静态表是参数 `sget`，性质与条目内容无关 | 任意 QPACK 字节按 RFC 9204 附录 A 的具体静态表解出的字段 |
+
+定理的证据强度也不同，同样是「定理」：由定义直接给出的不变量（上面 0.2 节）、局部代数性质（`Grpc.feed_concat`）、关系与可执行层的等价（`Main.spec_sound`、`Main.spec_complete`）、跨 profile 一致（`req_unique`）、跨层组合（`grpc_server_profile_free`）、代码精化（VST 证明）。前两类不提供 RFC 一致性证据。
 
 ## 1. 框架：观察、精化、具体化、组合
 

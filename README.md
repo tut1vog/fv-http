@@ -149,15 +149,15 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/Reads.v` | 以「读」为单位的接收方：缓冲读取与拼接后的 `stream` 完全相同、与切分无关（`rd_stream_concat`、`rd_split_invariant`）；丢弃同一次读剩余字节的偏差使结果依赖切分（`rd_drop_split_matters`） |
 | `theories/H2Wire.v`、`theories/H2Msg.v` | HTTP/2 线格式（帧、字段块、一条流的报文）与报文层（字段列表何时是合法请求）；边界由长度前缀决定，决策点只决定接受与否 |
 | `theories/H2Frame.v`、`H2State.v`、`H2Flow.v`、`H2Settings.v` | HTTP/2 帧层全集与错误分级、流状态机与 RST_STREAM/GOAWAY、流控窗口、SETTINGS 与 PING（H2-S1–S4） |
-| `theories/H2Resp.v`、`H2Push.v` | HTTP/2 响应方向、中间响应、CONNECT、cookie 拼接（H2-S5）与服务器推送的接收规则（H2-S6） |
+| `theories/H2Resp.v`、`H2Push.v` | HTTP/2 响应方向（带请求方法：HEAD 与 CONNECT 2xx 的无内容规则）、中间响应（1xx 不能结束流、不支持 101、「终响应头」与「完整响应」分开）、CONNECT、cookie 拼接（H2-S5）与服务器推送的接收规则（H2-S6） |
 | `theories/H2Send.v`、`H2Enc.v` | HTTP/2 发送方：帧级规则与连接前导（H2-S7a）、报文级规则与 HPACK 编码器（H2-S7b） |
 | `theories/H2Errata.v` | RFC 9113 对 idle 流上 DATA 的两条 MUST 只在 §5.4 下一致，按 §5.4 读而不是近似 |
-| `theories/Hpack.v`、`theories/HpackTables.v` | HPACK（RFC 7541）解码及其正确性（编码器在 `H2Enc.v`）；表与测试向量由 `scripts/gen-hpack.py` 从 RFC 生成 |
+| `theories/Hpack.v`、`theories/HpackTables.v` | HPACK（RFC 7541）解码及其正确性（编码器在 `H2Enc.v`）；连接级压缩状态 `pipeline_st`（任意起始状态下 profile 无关 `pipeline_st_profile_free`）；表与测试向量由 `scripts/gen-hpack.py` 从 RFC 生成 |
 | `theories/H2Trans.v`、`theories/H2Stream.v` | 降级翻译层：H2 请求重新序列化给 H1 后端并交给 `stream` 读（算例）；渐进转发与候选见证 2 |
 | `theories/H3Wire.v`、`H3Frame.v`、`H3Stream2.v` | HTTP/3 线格式与两处跨版本不对称、帧层全集（H3-S1）、流层（H3-S2） |
 | `theories/H3Msg.v`、`H3Settings.v`、`H3Cancel.v`、`H3Push.v`、`H3Send.v` | HTTP/3 报文语义（H3-S3）、SETTINGS（H3-S4）、取消与错误码（H3-S5）、服务器推送（H3-S6）、发送方与 QPACK 编码器（H3-S8） |
-| `theories/Qpack.v` | QPACK（RFC 9204，H3-S7），复用 HPACK 的整数、条目大小与淘汰顺序 |
-| `theories/Grpc.v` | gRPC over HTTP/2 的消息层：5 字节长度前缀的消息序列（流式读取与 DATA 切分无关 `feed_concat`，消息长度上限只拒绝 `gdecode_limit_irrelevant`）、请求头约束与 metadata（`grpc_read_req`）、响应与 Trailers-Only（`grpc_read_resp`）；整条栈只决定接受与否 `grpc_server_profile_free`；见 `docs/grpc.md` |
+| `theories/Qpack.v` | QPACK（RFC 9204，H3-S7），复用 HPACK 的整数、条目大小与淘汰顺序；Required Insert Count 的阻塞（对 Insert Count）与合法性（对实际引用）分开判定；静态表是参数 |
+| `theories/Grpc.v` | gRPC over HTTP/2 的消息层：5 字节长度前缀的消息序列（流式读取与 DATA 切分无关 `feed_concat`，消息长度上限只拒绝 `gdecode_limit_irrelevant`）、请求头约束与 metadata（`grpc_read_req`）、响应与 Trailers-Only（`grpc_read_resp`：`grpc-status` 优先于 HTTP 状态，两条路径都查 Content-Type 与压缩一致性；文法另有 `grpc_resp_conforms`）；整条栈只决定接受与否 `grpc_server_profile_free`（新连接）、`grpc_server_st_profile_free`（任意 HPACK 状态）；见 `docs/grpc.md` |
 | `theories/NgxGrpc.v` | nginx 1.31.10 `grpc_pass` 的转发模型（请求与响应两个方向）；`ngx_grpc_agree`：RFC 接收方读成 gRPC 调用、nginx 也接受的请求，后端读出同一路径、content-type 与消息，metadata 恰好少了 `ngx_passes` 不放行的；`ngx_grpc_resp_agree`；见证 `ngx_drops_underscore_meta`、`ngx_drops_expect_meta`、`ngx_te_substring`、`ngx_cl0_drops_status`，都在编译出的 nginx 上复现过（`validation/nginx-grpc`） |
 | `theories/EarlyResponse.v` | 请求未收完时先回应（RFC 9113 §8.1.1、RFC 9114 §4.1.2）：`early_final_response_is_allowed` |
 | `theories/PushCache.v` | 推送的响应何时可以存进缓存（RFC 9113 §8.4、RFC 9114 §4.6） |
@@ -203,7 +203,9 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 下面都是关于模型的定理；它们推到真实程序时的等级见上文与 `docs/assurance.md`。
 
 ```coq
-Theorem spec_sound : forall p x, Allowed x (spec p x).
+(* ws_colon p = false：字段名与冒号之间有空白时拒绝而不是去掉空白
+   （RFC 9112 §5.1 的 MUST）；关掉这个决策点的 profile 不在 Allowed 内 *)
+Theorem spec_sound : forall p x, ws_colon p = false -> Allowed x (spec p x).
 Theorem spec_complete : forall p x r rest close,
   Req p x r rest close ->
   exists r' close', spec p x = OAccept r' rest close' /\ req_sim r r'.
@@ -214,16 +216,21 @@ Theorem spec_prefix_reject : forall p x y s,
 
 (* 接受分支上，Allowed 恰好是所有 profile 的并 *)
 Theorem allowed_accept_iff : forall x r rest close,
-  Allowed x (OAccept r rest close) <-> exists p, RfcProfile p /\ Req p x r rest close.
+  Allowed x (OAccept r rest close) <->
+  exists p, RfcProfile p /\ ws_colon p = false /\ Req p x r rest close.
 
 (* 同一输入上，任何两个 profile 接受时切出的边界相同；请求只在字段值的
-   SP 串长度上可能不同（obs-fold 换成几个 SP 由接收方选，RFC 9112 §5.2） *)
+   SP 串长度上可能不同（obs-fold 换成几个 SP 由接收方选，RFC 9112 §5.2）。
+   结论不含 c1 = c2：两个 profile 对「这条请求之后是否关连接」可以不同，
+   连接生命周期一致不由这条定理给出（见 Stream.v 的前缀定理） *)
 Theorem req_unique : forall p q x r1 rest1 c1 r2 rest2 c2,
   Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> req_sim r1 r2 /\ rest1 = rest2.
 
 (* 拒绝的状态码只能是 RFC 为该情形给出的那些；403 之类不在其中 *)
 Theorem reject_403_not_allowed : ~ Allowed [LF] (OReject 403).
-(* 拒绝分支上 Allowed 仍严格更宽：上限类状态码 431 被允许，但没有 profile 会产生 *)
+(* 拒绝分支上 Allowed 仍严格更宽：上限类状态码 413、414、431 在任何输入上都被允许
+   （实现自定上限，有意过度近似，Profile 里没有上限字段），但没有 profile 会产生；
+   所以与 profile 并集相等的结论只对接受分支成立 *)
 Theorem allowed_reject_not_complete :
   Allowed [LF] (OReject 431) /\ ~ exists p, RfcProfile p /\ spec p [LF] = OReject 431.
 ```
@@ -235,7 +242,10 @@ Theorem stream_comparable : forall p q x,
 Theorem agree_all : forall p q, Agree p q.
 
 (* 响应方向：可执行层留在 RFC 关系内，且任何两个 profile 对同一响应的切分相同 *)
-Theorem spec_resp_sound : forall p eof m x, RAllowed eof m x (spec_resp p eof m x).
+(* ro 是读者角色（用户代理或代理），rfloor ro 是 RFC 要求该角色至少接受的下界；
+   p 必须不比它更严 *)
+Theorem spec_resp_sound : forall ro p eof m x,
+  rprofile_le (rfloor ro) p -> RAllowed ro eof m x (spec_resp p eof m x).
 (* 经 RFC 代理转发后，任何后端都恰好读出一个请求，方法、目标、内容与前端一致 *)
 Theorem no_smuggling_through_proxy : forall p q x r rest c ps y,
   Req p x r rest c -> ser_ok (fwd ps r) = true ->
@@ -289,7 +299,7 @@ Theorem ngx_headers_refines : forall p x fs r, bare_lf p PFields = true ->
 (* 两边都读完字段节时停在同一个字节，字段只差被忽略的名字和 HTAB *)
 Theorem nginx_fields_agree : forall p x fs x' fsn r,
   unfold_obs_fold p PFields = false -> consume_ws_lines p = false ->
-  bare_cr p PFields = false -> nul_sp p PFields = false ->
+  bare_cr p PFields = false -> nul_sp p PFields = false -> ws_colon p = false ->
   Fields p PFields None true x fs x' -> ngx_headers x = HDone fsn r ->
   r = x' /\ map (fun f => (fst f, trim (snd f))) fsn = nview fs.
 

@@ -10,16 +10,32 @@ gRPC 跑在 HTTP/2 上，只在 H2 之上再加一层分帧。这里的模型因
 | 流式读取 | `feed` | 每收到一个 DATA 就读出所有已完整的消息，留下没读完的前缀 |
 | 请求头约束 | `grpc_read_req` | `:method POST`；有 `te: trailers`；恰好一个 `content-type`，是 `application/grpc`，后面可以跟 `+…` 或 `;…`；`:path` 是 `/服务名/方法名`，两段都非空；Compressed-Flag 为 1 的消息要求有不是 `identity` 的 `grpc-encoding` |
 | metadata | `gcall.g_meta` | 除 `te`、`content-type`、`content-length`、`host` 以外的普通字段，按顺序保留 |
-| 响应 | `grpc_read_resp` | Response-Headers、消息、带 `grpc-status`/`grpc-message` 的 Trailers；或者一个自己结束流的头部节（Trailers-Only）。`:status` 不是 200 时按 `http-grpc-status-mapping.md` 映射成 gRPC 状态码 |
+| 响应（客户端读法） | `grpc_read_resp` | Response-Headers、消息、带 `grpc-status`/`grpc-message` 的 Trailers；或者一个自己结束流的头部节（Trailers-Only）。判定顺序见下 |
+| 响应（协议文法） | `grpc_resp_conforms` | `:status 200`、gRPC 的 Content-Type、trailer 节（或 Trailers-Only 的唯一一节）里有合法的 `grpc-status`、消息能解开、Compressed-Flag 与 `grpc-encoding` 一致 |
 
 定理：
 
 - `drain_app`、`feed_concat`、`feed_split_free`：流式读取逐条消息、逐个错误地等于读拼接后的内容，与 DATA 帧怎么切无关。中间方重新切分内容不改变 gRPC 读出的消息。
 - `drain_limit_irrelevant`、`gdecode_limit_irrelevant`：这一层唯一的决策点（接收方的最大消息长度）只能拒绝，不能移动消息边界。这对应 `H2Wire.frames_limit_irrelevant`。
 - `grpc_server_profile_free`：从连接上的字节到 gRPC 调用的整条栈（帧大小、padding 校验、HPACK 三个决策点、消息层四个决策点、消息长度上限）都只决定接受与否：两个 gRPC 服务端如果都接受同一串字节，读出同一个调用。
-- `grpc_read_resp_filter`、`grpc_read_resp_rechunk`：响应的读法只看 `:status`、`content-type`、`grpc-status`、`grpc-message` 这几个名字，以及 DATA 的拼接（和「有没有 DATA 帧」）。
+- `grpc_read_resp_filter`、`grpc_read_resp_rechunk`：响应的读法只看 `:status`、`content-type`、`grpc-status`、`grpc-message`、`grpc-encoding` 这几个名字，以及 DATA 的拼接（和「有没有 DATA 帧」）。
 
-近似：消息本体保持为字节，不解 Protocol Buffers；`grpc-message` 不做百分号解码；`grpc-timeout`、`grpc-accept-encoding` 等可选请求头当普通 metadata 处理；请求方向的 trailer 节不参与读法。
+响应读法的判定顺序（2026-12 按外部评审 F03、F06 修订）：
+
+1. 没有唯一的 `:status`：协议错误（`None`，客户端报 INTERNAL）。
+2. Content-Type 不是 gRPC 的：不是 gRPC 响应，按 `http-grpc-status-mapping.md` 用 HTTP 状态合成状态码（`non_grpc_ctype_synthesized`）。Trailers-Only 和带头部的响应一样检查 Content-Type（修订前 Trailers-Only 不查）。
+3. 携带状态的那一节（Trailers-Only 就是头部节本身，否则是 trailer 节）里有合法的 `grpc-status`：就用它，不管 HTTP 状态是什么（`grpc_status_wins_trailers_only`、`grpc_status_wins_trailers`）。映射表文档原文是 "If grpc-status was provided, it _must_ be used"；修订前 `:status` 不是 200 时直接查表。
+4. 没有 `grpc-status`：查映射表，200 也查，得 UNKNOWN（`missing_status_uses_table`、`ok_without_status_is_unknown`）；修订前这里返回协议错误。流结束时没有 trailer 节也属于这一类。
+5. `grpc-status` 重复或不是数字、消息解不开、Compressed-Flag 为 1 而响应头里没有非 identity 的 `grpc-encoding`（`compressed_response_needs_encoding`）：协议错误。
+
+`conforming_response_reports_sent_status`：合乎文法的响应，客户端读出的就是服务端发的状态，不会走合成。三层分开建模：文法（`grpc_resp_conforms`）、客户端读法（`grpc_read_resp`）、对非 gRPC 响应的合成（`synth`）。
+
+近似：消息本体保持为字节，不解 Protocol Buffers；压缩只建模 Compressed-Flag 与 `grpc-encoding` 声明是否一致，不建模具体算法和「每条消息独立压缩上下文」；`grpc-message` 不做百分号解码；`grpc-timeout`、`grpc-accept-encoding` 等可选请求头当普通 metadata 处理；请求方向的 trailer 节不参与读法。
+
+适用范围（外部评审 F05、6.5、6.6）：
+
+- metadata 是过滤后的原始 HTTP 字段序列：`-bin` 的 base64 解码、重复 metadata 的合并语义、应用层看到的 metadata 都没有建模，所以「读出同一个 `gcall`」是原始字段层面的相等，不是应用层语义等价。
+- `grpc_server_profile_free` 的 HPACK 解码从新连接的空动态表开始；连接中途、带任意历史压缩状态的版本是 `grpc_server_st_profile_free`（`Hpack.v` 的 `pipeline_st`）。两者都只看一条流，不是整条多路复用连接，也不覆盖整个 RPC 生命周期。
 
 ## 2. nginx `grpc_pass`（`NgxGrpc.v`）
 
@@ -45,7 +61,7 @@ gRPC 跑在 HTTP/2 上，只在 H2 之上再加一层分帧。这里的模型因
 | `ngx_no_te_no_call` | 没有 `te: trailers` 的请求不是 gRPC 调用，nginx 不会凭空补上 |
 | `ngx_te_substring` | TE 规则是忽略大小写的子串查找：HTTP/1.1 客户端的 `TE: xtrailers` 到上游变成 `te: trailers`，而 RFC 9113 §8.2.2 只允许 "trailers" 本身 |
 | `ngx_grpc_resp_agree` | 上游响应没有 Content-Length 时，nginx 后面的客户端读出上游发出的状态码、消息和 messages |
-| `ngx_cl0_drops_status` | 上游发 `content-length: 0` 再发带 `grpc-status: 0` 的 trailer 节：直连的客户端读出 OK，nginx 后面的客户端只收到一个结束流、没有 grpc-status 的头部节，是协议错误（客户端报 INTERNAL） |
+| `ngx_cl0_drops_status` | 上游发 `content-length: 0` 再发带 `grpc-status: 0` 的 trailer 节：直连的客户端读出 OK，nginx 后面的客户端只收到一个结束流、没有 grpc-status 的头部节，按映射表读成 UNKNOWN（修订前模型记为协议错误、报 INTERNAL；两种读法下都不是 OK） |
 | `ngx_trailers_only` | Trailers-Only 原样通过 |
 
 证不出来的地方就是上面的见证：metadata 一致需要 `ngx_passes` 这个前提，响应一致需要「上游没有 Content-Length」这个前提，两处都有具体反例。

@@ -599,12 +599,12 @@ Lemma read_resp_rechunk_tr lim hs d1 d2 t :
 Proof.
   intros C. unfold grpc_read_resp. rewrite C.
   destruct (values s_status hs) as [|st [|]]; try reflexivity.
-  destruct (negb (bytes_eqb st s_200)); [reflexivity|].
+  destruct (negb (grpc_ctype hs)); [reflexivity|].
   destruct d1, d2; reflexivity.
 Qed.
 
-Lemma read_resp_non200 lim hs d1 d2 t1 t2 st :
-  values s_status hs = [st] -> bytes_eqb st s_200 = false ->
+Lemma read_resp_non_grpc lim hs d1 d2 t1 t2 st :
+  values s_status hs = [st] -> grpc_ctype hs = false ->
   grpc_read_resp lim hs d1 t1 = grpc_read_resp lim hs d2 t2.
 Proof. intros V B. unfold grpc_read_resp. rewrite V, B. reflexivity. Qed.
 
@@ -613,7 +613,7 @@ Lemma read_resp_tr_filter lim g hs d t :
   grpc_read_resp lim hs d (Some (filter (fun f : field => g (fst f)) t))
   = grpc_read_resp lim hs d (Some t).
 Proof.
-  intros Hg. unfold grpc_read_resp, status_of.
+  intros Hg. unfold grpc_read_resp, grpc_status_in.
   rewrite (values_filter s_grpc_status g t (Hg s_grpc_status eq_refl)),
           (values_filter s_grpc_message g t (Hg s_grpc_message eq_refl)).
   reflexivity.
@@ -624,28 +624,30 @@ Lemma read_resp_hdr_filter lim g hs d t :
   grpc_read_resp lim (filter (fun f : field => g (fst f)) hs) d t
   = grpc_read_resp lim hs d t.
 Proof.
-  intros Hg. unfold grpc_read_resp, status_of.
+  intros Hg. unfold grpc_read_resp, grpc_status_in, grpc_ctype, compression_ok.
   rewrite (values_filter s_status g hs (Hg s_status eq_refl)),
           (values_filter s_content_type g hs (Hg s_content_type eq_refl)),
           (values_filter s_grpc_status g hs (Hg s_grpc_status eq_refl)),
-          (values_filter s_grpc_message g hs (Hg s_grpc_message eq_refl)).
+          (values_filter s_grpc_message g hs (Hg s_grpc_message eq_refl)),
+          (values_filter s_grpc_encoding g hs (Hg s_grpc_encoding eq_refl)).
   reflexivity.
 Qed.
 
 (** A response whose stream ended without a status in trailers is read
-    from its HTTP status alone, if at all. *)
+    from its HTTP status alone (the synthesized status), the same as
+    one whose DATA ended the stream. *)
 Lemma read_resp_no_status lim hs d1 t1 d2 r :
-  (t1 = Some [] \/ (d1 <> [] /\ t1 = None)) ->
+  (t1 = Some [] \/ (d1 <> [] /\ t1 = None)) -> d2 <> [] ->
   grpc_read_resp lim hs d1 t1 = Some r ->
   grpc_read_resp lim hs d2 None = Some r.
 Proof.
-  intros Ht G. unfold grpc_read_resp in G |- *.
+  intros Ht Hd2 G. unfold grpc_read_resp in G |- *.
   destruct (values s_status hs) as [|st [|]]; try discriminate.
-  destruct (negb (bytes_eqb st s_200)); [exact G|].
+  destruct (negb (grpc_ctype hs)); [exact G|].
+  destruct d2 as [|x d2]; [contradiction|].
   destruct Ht as [-> | [Hd ->]].
-  - destruct d1; (destruct (values s_content_type hs) as [|ct [|]]; try discriminate;
-      destruct (ctype_ok ct); try discriminate; destruct (gdecode _ _); discriminate).
-  - destruct d1; [contradiction|discriminate].
+  - destruct d1; exact G.
+  - destruct d1; [contradiction|exact G].
 Qed.
 
 (** For an upstream response without Content-Length, the client behind
@@ -665,18 +667,19 @@ Proof.
     by (intros n Hn; exact (proj1 (resp_names_kept n Hn))).
   assert (Kt : forall n, resp_name n = true -> negb (ngx_hide_tr n) = true)
     by (intros n Hn; exact (proj2 (resp_names_kept n Hn))).
+  assert (Hre : re ++ [[]] <> []) by (destruct re; discriminate).
   unfold ngx_grpc_resp. cbv zeta. rewrite Z, orb_false_r.
   destruct data as [|d0 data]; destruct tr as [[|t0 t]|];
     rewrite (read_resp_hdr_filter _ _ _ _ _ Kh).
-  - exact (read_resp_no_status lim hs [] (Some []) (re ++ [[]]) r (or_introl eq_refl) G).
+  - exact (read_resp_no_status lim hs [] (Some []) (re ++ [[]]) r (or_introl eq_refl) Hre G).
   - rewrite (read_resp_tr_filter _ _ _ _ _ Kt).
     rewrite (read_resp_rechunk_tr lim hs re [] _ Re). exact G.
   - exact G.
-  - exact (read_resp_no_status lim hs (d0 :: data) (Some []) (re ++ [[]]) r (or_introl eq_refl) G).
+  - exact (read_resp_no_status lim hs (d0 :: data) (Some []) (re ++ [[]]) r (or_introl eq_refl) Hre G).
   - rewrite (read_resp_tr_filter _ _ _ _ _ Kt).
     rewrite (read_resp_rechunk_tr lim hs re (d0 :: data) _ Re). exact G.
   - assert (Hne : d0 :: data <> []) by discriminate.
-    exact (read_resp_no_status lim hs (d0 :: data) None (re ++ [[]]) r (or_intror (conj Hne eq_refl)) G).
+    exact (read_resp_no_status lim hs (d0 :: data) None (re ++ [[]]) r (or_intror (conj Hne eq_refl)) Hre G).
 Qed.
 
 (** ** Witness for the response
@@ -684,15 +687,17 @@ Qed.
     DATA, and a trailer section with grpc-status 0 (OK).  A gRPC client
     reads status 0.  nginx's HTTP/2 header filter ends the stream at the
     header section, so the client behind nginx gets a header section
-    with no grpc-status and no trailers: a protocol error, which gRPC
-    clients report as INTERNAL. *)
+    with no grpc-status and no trailers.  The status-mapping table then
+    applies ("200 is UNKNOWN because there should be a grpc-status in
+    case of truly OK response"), so the client reads UNKNOWN (2) instead
+    of OK. *)
 Definition w_resp_hs : list field :=
   [(s_status, s_200); (s_content_type, s_app_grpc); (cl_name, s2b "0")].
 
 Theorem ngx_cl0_drops_status :
   grpc_read_resp no_lim w_resp_hs [] (Some [(s_grpc_status, s2b "0")]) = Some (mkGResp 0 [] [])
   /\ ngx_grpc_resp w_resp_hs [] (Some [(s_grpc_status, s2b "0")]) [] = (w_resp_hs, [], None)
-  /\ grpc_read_resp no_lim w_resp_hs [] None = None.
+  /\ grpc_read_resp no_lim w_resp_hs [] None = Some (mkGResp 2 [] []).
 Proof. repeat split; vm_compute; reflexivity. Qed.
 
 (** Trailers-Only goes through as Trailers-Only. *)

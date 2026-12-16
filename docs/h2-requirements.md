@@ -107,16 +107,22 @@
   （`theories/H2Msg.v` 未改动：它是请求方向，翻译层依赖它，所以新材料叠在
   它上面而不是改它）。§8.3.2 的响应方向（`:status` 是唯一的响应伪头，三位
   数字，缺失或重复即畸形）、§8.3 的「请求伪头不得出现在响应里」、§8.1 的
-  中间响应（`interim_responses_unbounded`：阶段不计数，所以 1xx 没有上限）
+  中间响应（`interim_responses_unbounded`：阶段不计数，所以 1xx 没有上限；
+  带 END_STREAM 的 1xx 畸形，`interim_end_stream_is_malformed`；§8.6 不支持
+  101，`switching_protocols_rejected`）
   与「终响应之后不带 END_STREAM 的 HEADERS 即畸形」、§8.1.1 的
-  「无内容的响应可以带非零 content-length」（1xx、204、304）、§8.5 的
+  「无内容的响应可以带非零 content-length」（RFC 9110 §6.4.1 的集合：1xx、
+  204、304、HEAD 的响应、CONNECT 的 2xx；`accept_resp` 因此带请求方法参数，
+  `head_response_cl_exempt`、`method_matters_for_content_length`）、§8.5 的
   CONNECT（必须省略 `:scheme` 与 `:path`，连接流上只许 DATA 与三种流管理帧）、
   §8.3.1 的 OPTIONS `*` 例外、§8.2.3 的 cookie 拼接
   （`join_delim_app`：分隔符只出现在字段之间，顺序就是字段顺序）。
   §8.1 的「客户端不得因为 RST_STREAM 丢弃已收到的响应」要求模型记住已交付
   的内容，所以这一层带一个小的事件折叠，`rst_no_error_keeps_response` 与
-  `rst_no_error_keeps_final` 是那条 MUST NOT，`rst_before_response_loses_it`
-  是它的边界：终响应之前的复位确实丢消息，模型不替它圆回来。
+  `rst_keeps_complete` 是那条 MUST NOT（只保护以 END_STREAM 结束的完整响应），
+  `rst_before_response_loses_it`、`rst_before_end_stream_loses_it` 是它的边界：
+  终响应之前、以及终响应头已到但流未结束时的复位都丢消息（2026-12 按外部评审
+  F04 修订：此前把「收到终响应头」当成「收到完整响应」）。
 - **H2-S6 服务器推送。已完成**，见 `theories/H2Push.v`。§6.6 的 PUSH_PROMISE
   接收规则、§6.5.2 与之配套的 SETTINGS_ENABLE_PUSH（`enable_push_verdict`
   依赖角色，所以放在这里而不是 S4：S4 是 §6.5 与角色无关的内核，这是客户端
