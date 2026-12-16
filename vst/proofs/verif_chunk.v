@@ -781,9 +781,17 @@ Proof.
             ch_exists. entailer!!.
             ++ split; [intros; mid_fin H11 H10 Hi|].
                split; [list_solve|]. repeat split; auto. eapply num_ok_le; eauto.
-            ++ mid_fin H11 H10 Hi. Show. admit.
-          -- Show. admit.
-          -- admit.
+            ++ mid_fin H11 H10 Hi.
+          -- assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChHex (map cb hcs)) (cb (Znth k bs)) =
+                          (CurlCore.ChFailed, false, CurlCore.ONone))
+               by (rewrite iter_hex, Hx; destruct (map cb hcs) eqn:Em'; [contradiction|]; rewrite Em; reflexivity).
+             pose proof (run_fail hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 Hi) as Rf.
+             forward_if; [|bad_branch]. fail_ret Rf.
+          -- assert (Hi : CurlCore.chunk_iter (Z.to_nat hl) (CurlCore.ChHex (map cb hcs)) (cb (Znth k bs)) =
+                          (CurlCore.ChFailed, false, CurlCore.ONone))
+               by (rewrite iter_hex, Hx; destruct (map cb hcs) eqn:Em'; [contradiction|]; rewrite Em; reflexivity).
+             pose proof (run_fail hl st bs k s0 _ os1 acc ltac:(lia) H8 H9 H11 H10 Hi) as Rf.
+             forward_if; [|bad_branch]. fail_ret Rf.
     - (* CHUNK_LF *)
       destruct H12 as [Hhb (Hds & Hn & Hb' & Htr)]. subst ds' b' tr'.
       assert (Hn' : 0 <= Z.of_N size <= Int64.max_signed)
