@@ -25,7 +25,7 @@ Fixpoint beqb (s t : list byte) : bool :=
   end.
 
 Definition lit (l : list Z) : list byte := map Byte.repr l.
-Definition s_443 := lit [52; 51; 51].
+Definition s_443 := lit [52; 52; 51].
 Definition s_80 := lit [56; 48].
 Definition s_http := lit [104; 116; 116; 112; 58; 47; 47].
 Definition s_https := lit [104; 116; 116; 112; 115; 58; 47; 47].
