@@ -517,6 +517,10 @@ Print Assumptions size_limit_only_rejects.
 Print Assumptions flow_delivers_everything.
 Print Assumptions flow_profile_free.
 Print Assumptions exempt_never_flow_error.
+Print Assumptions set_initial_moves_every_stream.
+Print Assumptions new_stream_uses_current_initial.
+Print Assumptions data_moves_only_receive.
+Print Assumptions window_update_moves_only_send.
 Print Assumptions data_always_accounted.
 Print Assumptions stream_window_accounted.
 Print Assumptions over_window_is_not_forced_error.

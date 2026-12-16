@@ -1,44 +1,24 @@
-149 cases, 130 as expected (MUST: under both profiles; MAY/7540: under at least one)
+149 cases, 140 as expected (MUST: under both profiles; MAY/7540: under at least one)
 http2/5.1/8 [MUST] closed: Sends a DATA frame after sending RST_STREAM frame
   expect: stream STREAM_CLOSED
   strict:  pass  (SETTINGSACK GOAWAY:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-  lenient: wider  (SETTINGSACK WIN:1=65531 WIN:3=65535)
+  lenient: wider  (SETTINGSACK WIN:1=65535 WIN:3=65535)
 http2/5.1/11 [MUST] closed: Sends a DATA frame
   expect: stream STREAM_CLOSED
   strict:  pass  (SETTINGSACK RESP:1 GOAWAY:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-  lenient: wider  (SETTINGSACK RESP:1 WIN:1=65531 WIN:3=65535)
+  lenient: wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
 http2/5.3.1/1 [7540] Sends HEADERS frame that depends on itself
   expect: stream PROTOCOL_ERROR
-  strict:  code  (SETTINGSACK GOAWAY:COMPRESSION_ERROR WIN:1=65535 WIN:3=65535)
-  lenient: code  (SETTINGSACK GOAWAY:COMPRESSION_ERROR WIN:1=65535 WIN:3=65535)
+  strict:  wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
+  lenient: wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
 http2/5.3.1/2 [7540] Sends PRIORITY frame that depend on itself
   expect: stream PROTOCOL_ERROR
   strict:  wider  (SETTINGSACK WIN:1=65535 WIN:3=65535)
   lenient: wider  (SETTINGSACK WIN:1=65535 WIN:3=65535)
-http2/6.5.3/1 [MUST] Sends multiple values of SETTINGS_INITIAL_WINDOW_SIZE
-  expect: win (1, 1)
-  strict:  window  (SETTINGSACK SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
-  lenient: window  (SETTINGSACK SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
-http2/6.9.1/1 [MUST] Sends SETTINGS frame to set the initial window size to 1 and sends HEADERS frame
-  expect: win (1, 1)
-  strict:  window  (SETTINGSACK SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
-  lenient: window  (SETTINGSACK SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
-http2/6.9.2/1 [MUST] Changes SETTINGS_INITIAL_WINDOW_SIZE after sending HEADERS frame
-  expect: win (1, 1)
-  strict:  window  (SETTINGSACK SETTINGSACK RESP:1 SETTINGSACK WIN:1=65535 WIN:3=65535)
-  lenient: window  (SETTINGSACK SETTINGSACK RESP:1 SETTINGSACK WIN:1=65535 WIN:3=65535)
 http2/6.9.2/2 [MUST] Sends a SETTINGS frame for window size to be negative
   expect: win (1, 1)
-  strict:  window  (SETTINGSACK SETTINGSACK RESP:1 SETTINGSACK WIN:1=65537 WIN:3=65535)
-  lenient: window  (SETTINGSACK SETTINGSACK RESP:1 SETTINGSACK WIN:1=65537 WIN:3=65535)
-http2/6.10/1 [MUST] Sends multiple CONTINUATION frames preceded by a HEADERS frame
-  expect: resp (1,)
-  strict:  narrower  (SETTINGSACK GOAWAY:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-  lenient: narrower  (SETTINGSACK RST:1:STREAM_CLOSED RST:1:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-http2/6.10/5 [MUST] Sends a CONTINUATION frame preceded by a CONTINUATION frame with END_HEADERS flag
-  expect: conn PROTOCOL_ERROR
-  strict:  code  (SETTINGSACK GOAWAY:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-  lenient: scope  (SETTINGSACK RST:1:STREAM_CLOSED GOAWAY:PROTOCOL_ERROR WIN:1=65535 WIN:3=65535)
+  strict:  window  (SETTINGSACK SETTINGSACK RESP:1 SETTINGSACK WIN:1=4 WIN:3=2)
+  lenient: window  (SETTINGSACK SETTINGSACK RESP:1 SETTINGSACK WIN:1=4 WIN:3=2)
 http2/8.1.2.3/1 [MUST] Sends a HEADERS frame with empty ":path" pseudo-header field
   expect: stream PROTOCOL_ERROR
   strict:  pass  (SETTINGSACK RST:1:PROTOCOL_ERROR WIN:1=65535 WIN:3=65535)
@@ -55,23 +35,3 @@ hpack/5.2/2 [MUST] Sends a Huffman-encoded string literal representation padded 
   expect: conn COMPRESSION_ERROR
   strict:  pass  (SETTINGSACK GOAWAY:COMPRESSION_ERROR WIN:1=65535 WIN:3=65535)
   lenient: wider  (SETTINGSACK RESP:1 WIN:1=65535 WIN:3=65535)
-generic/3.10/1 [MUST] Sends a CONTINUATION frame
-  expect: resp (1,)
-  strict:  narrower  (SETTINGSACK GOAWAY:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-  lenient: narrower  (SETTINGSACK RST:1:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-generic/3.10/2 [MUST] Sends multiple CONTINUATION frames
-  expect: resp (1,)
-  strict:  narrower  (SETTINGSACK GOAWAY:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-  lenient: narrower  (SETTINGSACK RST:1:STREAM_CLOSED RST:1:STREAM_CLOSED WIN:1=65535 WIN:3=65535)
-generic/3.2/3 [MUST] Sends a HEADERS frame with priority
-  expect: resp (1,)
-  strict:  narrower  (SETTINGSACK GOAWAY:COMPRESSION_ERROR WIN:1=65535 WIN:3=65535)
-  lenient: narrower  (SETTINGSACK GOAWAY:COMPRESSION_ERROR WIN:1=65535 WIN:3=65535)
-extra/flow/1 [MUST] 65535 octets of DATA, then WINDOW_UPDATE(0, 2^31-1): the send window overflows
-  expect: conn FLOW_CONTROL_ERROR
-  strict:  wider  (SETTINGSACK WIN:1=0 WIN:3=65535)
-  lenient: wider  (SETTINGSACK WIN:1=0 WIN:3=65535)
-extra/flow/2 [MAY] WINDOW_UPDATE(0, 2^31-1-65535), then 80000 octets on two streams: past the connection's 65535-octet receive window
-  expect: stream FLOW_CONTROL_ERROR
-  strict:  wider  (SETTINGSACK WIN:1=25535 WIN:3=25535)
-  lenient: wider  (SETTINGSACK WIN:1=25535 WIN:3=25535)

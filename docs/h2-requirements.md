@@ -89,6 +89,11 @@
   另外 §6.9 的「WINDOW_UPDATE 落在 half-closed (remote) 或 closed 上
   MUST NOT 判错」给 S2 里 §5.1 closed 的那个 MAY 划了界，见
   `window_update_after_close_ok`。
+  独立用例对照之后的修订（X3、X4）：接收和发送两个方向各有一组窗口
+  （`fl_recv`、`fl_send`），DATA 只扣接收方向，WINDOW_UPDATE 与对端的
+  SETTINGS_INITIAL_WINDOW_SIZE 只动发送方向；每组记着当前初始窗口，新流
+  从它开始（`set_initial_moves_every_stream`、
+  `data_moves_only_receive`、`window_update_moves_only_send`）。
 - **H2-S4 SETTINGS 与 PING。已完成**，见 `theories/H2Settings.v`。§6.5 的
   取值校验（ENABLE_PUSH 只能是 0 或 1、MAX_FRAME_SIZE 必须落在 16384 与
   2^24-1 之间、INITIAL_WINDOW_SIZE 不得超过 2^31-1）、§6.5.3 的按序生效与

@@ -47,10 +47,10 @@ Extraction Language OCaml.
 Set Warnings "-extraction-default-directory".
 Extraction "Xcheck_dump.ml"
   (* HTTP/2 frame, state, flow, settings layers *)
-  H2Wire.frames H2Wire.strip_pad H2Frame.frame_check H2Frame.cont_step H2Frame.preface
+  H2Wire.frames H2Wire.strip_pad H2Wire.strip_headers H2Frame.frame_check H2Frame.cont_step H2Frame.preface
   H2Frame.err_nat
   H2State.conn_recv H2State.send_step H2State.set_state H2State.conn0 H2State.lookup_state H2State.p_strict H2State.p_lenient
-  H2Flow.flow_step H2Flow.credit H2Flow.set_initial H2Flow.wins0 H2Flow.fp_default H2Flow.fp_tight
+  H2Flow.flow_step H2Flow.credit H2Flow.set_initial H2Flow.flow0 H2Flow.win_of H2Flow.fp_default H2Flow.fp_tight
   H2Settings.recv_settings H2Settings.ping_reaction H2Settings.s_default
   (* HPACK and the message layer *)
   Hpack.hdecode_block Hpack.huff Hpack.hint Hpack.p_std
