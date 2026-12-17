@@ -1,0 +1,100 @@
+# 请求走私的通用组合理论
+
+本文是 `theories/Comp*.v` 的说明。目标是把「某个前端配某个后端不走私」这类逐对证明，提升为一组与协议无关、可机械检查、可复用的充分条件：满足这些条件的 HTTP 处理组件组合起来，仍然保持请求边界、请求身份和指定的请求语义。
+
+理论分五层，前一层是后一层的基础：
+
+| 层 | 文件 | 回答的问题 |
+| --- | --- | --- |
+| Observe | `Observe.v` | 单个读者自身是否稳定（已有：`Decided`/`WaitSelf`/`WaitOther`、`WellBehaved`） |
+| 规范 | `CompSpec.v` | 「不走私」到底说什么：逻辑请求、身份、提交、七个保持性质 |
+| Agreement | `CompAgree.v` | 不同读者的观察是否相容 |
+| Refinement / Composition | `CompRefine.v`、`CompCompose.v` | 用实现替换规范、多跳串联时性质是否保持 |
+| Trace Safety | `CompTrace.v` | 局部性质能否提升为整条执行轨迹上任意时刻的不变量 |
+| 实例 | `CompInst.v` | 已有的 HTTP 配对定理作为通用定理的实例重新推出 |
+
+阶段二、三的文件随后续 PR 加入。只做形式化证明和模型中的见证，不在真实软件或真实环境中复现。
+
+## 1. 规范（阶段一，`CompSpec.v`）
+
+### 1.1 跳、载体与逻辑请求
+
+**跳**（hop）是两个组件之间的一条连接：发送方写出一个**载体**（HTTP/1.1 是字节流，HTTP/2/3 是一条流上的帧或事件），接收方读它。跳上的一个**逻辑请求**（`lreq`）有六个部分：
+
+| 部分 | 字段 | 含义 |
+| --- | --- | --- |
+| 身份 | `lr_id` | 它在这一跳上是谁：H1 是连接加序号，H2/H3 是连接加流号，QPACK 字段节是流加序号，gRPC 消息是流加消息序号（`rid`） |
+| 来源 | `lr_org` | 它是谁的请求：进入这一跳之前所属的客户端连接或主体 |
+| 边界 | `lr_end` | 它在载体上结束的位置 |
+| 内容 | `lr_content` | 方法、target、内容 |
+| 权威 | `lr_auth` | scheme 与 authority |
+| 字段 | `lr_fields` | 按名字的字段节（头部与 trailer） |
+
+除边界是载体上的位置（`nat`）外，其余部分都是类型参数，所以同一套定义同时适用于 H1、H2、H3、QPACK 字段节和 gRPC 消息。
+
+### 1.2 接受与提交，观察点
+
+一个组件在一条连接上的事件（`cev`）是：`CAccept`（读出一个请求，但还可能撤回）、`CCommit`（**提交**：前端已把它写给后端，或后端已把它交给应用，不可撤回）、`CDrop`（丢弃已接受未提交的工作）、`CReset`（重置一条流）、`CClose`（关闭连接）。
+
+**所有安全性质都在提交点上陈述**：比较的是接收方已提交的请求序列和发送方已提交（已转发）的请求序列（`committed`）。接受、丢弃、流重置不改变它（`committed_ignores_provisional`）。这正是 HTTP/3 中被阻塞的流在连接错误时被取消、但不算「后端看到了一个请求」的理由。
+
+连接关闭后不再提交（`CloseFinal`）：否则连接级错误之后到达的字节会被归到错误之前那个请求的身份下（反例在阶段二的轨迹层给出）。
+
+### 1.3 结局与允许的损失
+
+一个请求在连接上的结局（`fate`）是提交、被拒绝、流被重置、连接被关闭、仍在等待之一。只有提交把请求传下去；其余四种都是**允许的损失**（`allowed_loss`）。下面七个性质都允许接收方的列表提前停止（`prefix_closed`），所以拒绝、关闭、重置、等待都不违反安全性；违反安全性的只有：多出请求、错位、或同一位置上的请求含义不同。
+
+### 1.4 合法改写
+
+发送方转发时可以合法地改写请求（字段值里的 SP 串、加 Via、规范化 target 等）。改写范围是一个参数 `rewrites`：内容、权威、每个字段名各一个关系。`rw_none` 是最严格的选择（全部取相等）。性质都「在合法改写之内」比较。
+
+### 1.5 七个保持性质
+
+记接收方已提交的序列为 `r`，发送方已提交的为 `s`，`prefix_by R r s` 表示 `r` 逐位置在关系 `R` 下是 `s` 的前缀。
+
+| 性质 | 定义 | 保证 |
+| --- | --- | --- |
+| `Cardinality` | `length r <= length s` | 接收方的请求不比发送方多 |
+| `Boundary` | 逐位置 `lr_end` 相等 | 每个请求在载体上结束在同一位置 |
+| `Order` | `r` 的身份序列是 `s` 的身份序列的子序列 | 不发明请求、不改变相对顺序（但允许中间缺失） |
+| `Content` | 逐位置内容在改写之内 | 方法、target、内容保持 |
+| `Authority` | 逐位置权威在改写之内 | 目标主机语义保持 |
+| `Field N` | 逐位置、对 `N` 中每个名字字段值在改写之内 | 指定字段语义保持 |
+| `Identity` | 逐位置身份相等且来源相等 | 第 i 个收到的就是第 i 个发出的，且属于同一来源 |
+
+`Semantic N` 是内容、权威、字段、身份的合取（`semantic_iff`），`Full N` 再加上边界（`full_iff`）。
+
+### 1.6 蕴含与不蕴含
+
+已证的蕴含：
+
+- `Boundary`、`Content`、`Identity` 各自蕴含 `Cardinality`（`boundary_cardinality` 等）；
+- `Identity` 蕴含 `Order`（`identity_order`），`Order` 蕴含 `Cardinality`（`order_cardinality`）。
+
+已证的不蕴含（`CompSpec.Independence`，每个见证只改一个请求的一个部分，其余性质全部保持）：
+
+- **边界一致不推出语义一致**：`boundary_not_content`、`boundary_not_authority`、`boundary_not_field`、`boundary_not_identity`，合起来是 `boundary_not_semantic`：`~ (forall r s, Boundary r s -> Semantic r s)`。
+- 语义一致也不推出边界一致：`semantic_not_boundary`（接收方读出同一个请求，但停在不同位置，于是后面的载体读法不同）。
+- `Order` 弱于 `Identity`：`order_not_identity`。三个请求里接收方漏掉第二个、把第三个放到第二个位置，没有发明也没有重排身份，但第二个位置上已经是另一个请求——这正是响应队列投毒的形状。
+- `Cardinality` 弱于 `Order`：`cardinality_not_order`（个数相同，两个交换）。
+
+所以七个性质之间没有普遍的等价关系，安全结论必须说清楚它保持的是哪几个。
+
+### 1.7 跨协议的请求身份
+
+`rid` 给出每层的自然身份：`IdH1 conn seq`、`IdH2 conn sid`、`IdH3 conn sid`、`IdSec conn sid ord`、`IdGrpc conn sid msg`。协议转换（降级代理把 H2 流映射到 H1 连接上的位置，连接池把多个客户端连接的请求放到一条上游连接上）是身份之间的映射；它**保持身份**当且仅当在所用的身份上是单射（`IdPreserving`），单射映射的复合仍保持身份（`id_preserving_compose`）。
+
+**字段节身份**（上一轮 QPACK `bind` 遗留的问题）：H3 读者要知道它读到的那段字段节字节「是」连接上的哪一个字段节。`QpackH3` 里这是参数 `bind : bytes -> nat`。这里证明：只看字节的绑定不可能保持身份——两个不同流上字节相同的字段节必然被绑定到同一个身份（`content_binding_not_injective`，对任意 `bind` 成立）；而按连接、流、序号命名的绑定在命名不冲突时就是单射（`stream_binding_injective`）。因此 `QpackH3.h3_qpack_decides` 的前提「`bind` 把本流的字段节字节对应到本流已到达的字段节」不能由一个只看字节的 `bind` 普遍满足，正确的模型是由流号和序号决定的绑定；这一点在阶段三的实例中处理。
+
+### 1.8 量化范围
+
+每条安全结论都要说清四个选择（`scope`）：
+
+| 维度 | 取值 | 含义 |
+| --- | --- | --- |
+| 单位 | `OneConnection` / `OneStream` / `WholeSystem` | 一条连接、一条流、还是整个多跳系统 |
+| 时间 | `FinalInput` / `EveryPrefix` / `EveryInterleaving` | 只看输入读完后的结果、任意输入前缀、还是任意事件交错下的每个时刻 |
+| 观察 | `ObsBoundary` / `ObsContent` / `ObsSemantic` / `ObsFull` | 保持哪些性质 |
+| 观察点 | `AtAccept` / `AtCommit` | 在接受还是提交时比较 |
+
+已有配对定理（`Refine.NoSmuggle` 及其实例）按这个记法是：一条连接、输入读完（多数实现）、`Content`（方法、target、内容，不含字段值）、提交点。Host 等字段另有定理（`TwoHop.v`、`EnvoyPair.env_reads_hosts`）。
