@@ -14,12 +14,14 @@
 | Order Integrity | `Security.OrderI` | 后端请求按前端顺序出现，不多出请求（`Order`、`Cardinality`） | — | `CompSpec.identity_order`、`identity_cardinality` |
 | Connection Integrity | `Security.ConnI`，`Security.ngx_rfc_connection_traces` | nginx 在它关闭的请求之后不再读入、不再转发，写出数等于转发读入数；轨迹系统每个可达状态上满足 `CompTrace.Inv`：**接收方未关闭时**，已消费位置是已提交请求的结束位置；中止写入留下的尾部 `s_tail` 为空或是某个写出的真前缀。`Inv` 对已交付未消费的字节 `avail` 没有这种约束，`avail` 可以含多个完整请求（`SecTight.reach_two_unread`、`h1_sp_two_unread`） | 第 1 跳：任意提前关闭策略 `early`；第 2 跳：带关闭标志的任意 RFC profile | `NgxPolicy.ngx_reads_close_mr`、`ngx_relay_close_count`、`ngx_relay_close_after_close`，`RelayClose.ngx_relay_close_mr`，`ClosePolicy.ngx_close_trace_safe`，`SpFull.h1_full_sp_trace_safe_close` |
 
-## 1.1 W01–W04 的加强（第五轮评审）
+## 1.1 W01–W06 的加强（第五轮评审）
 
 - **W01**（`theories/SecTight.v`）：上表 Connection Integrity 一行原先写成「未消费字节是某个写出的真前缀」，超出了 `Inv` 的实际内容，已改正。回归见证 `reach_two_unread`：前端写完两个请求并全部交付、后端尚未读取的状态可达，`Inv` 成立，`s_tail` 为空，`avail` 含两个完整请求；`h1_sp_two_unread` 是它在第 2 跳 RFC 后端上的实例。
 - **W04**：第 1 跳的 Boundary 改用 nginx 实际中继所用的关闭读者 `ngx_close_mr lim early`（关闭标志 `c || early m t`）：`ngx_full_close`（`Full`，`W_ngx`/`N_ngx`，含结束偏移），`ngx_read_close_prefix`（它是 `NgxFull.ngx_read` 的前缀，结束偏移在内），`ngx_reads_close_at`（转发的读入是它的前缀），`chain_security_close`（五条性质用同一个连接生命周期）。
 - **W03**：三方独立来源记录 `orgsF`（前端）、`orgsM`（nginx）、`orgsB`（后端）。端到端 `Semantic` 成立的充要条件是后端与前端的记录在后端接受的位置上一致（`ngx_chain_semantic_indep` 充分，`ngx_chain_identity_origin` 必要）；每跳一致（`orgsB = orgsM`、`orgsM = orgsF`）是充分条件（`ngx_chain_origin_hops`），不是必要条件：nginx 的记录与前端不一致时第 1 跳 `Identity` 不成立，端到端仍成立（`ngx_chain_hop_origin_not_needed`）；记录不一致时端到端 `Identity` 不成立（`ngx_chain_origin_mismatch`，活的单请求链）。
 - **W02**（`theories/ChainTrace.v`）：两跳与中间的 nginx 合成一个系统，联合状态是两个 `CompTrace` 状态，联合步 `JStep` 包括前端写入、nginx 在第 1 跳提交时同一步在第 2 跳写出（store-and-forward）、策略检查不过时不转发并关闭、第 2 跳的交付与读取。`chain_trace_safe`：每个可达联合状态满足两跳各自的 `Inv`、nginx 的写出按位置是其提交的 `NgxPolicy` 像（关闭客户端连接前是全部提交）`Mid`，并且后端的提交是前端写出的 `R_chain` 前缀；`chain_trace_semantic` 给出每个可达联合状态上的端到端 `Semantic`（`W_e2e hostv`/`N_chain Nb`）。
+- **W05**（`theories/ChainBatch.v`）：联合轨迹与批处理的对应。每个可达联合状态上，nginx 的写出恰是其提交前缀经 `fwd_of` 的像，前缀之外至多一个未通过检查、随后关闭（`chain_fwd`）；两个接收方的提交都是批处理链 `chain_batch` 在当前线上字节上的前缀（`chain_trace_batch`，每跳复用 `CompTrace.trace_batch`）。
+- **W06**（`theories/ChainRun.v`）：联合系统的非空见证。可执行联合步 `jstep_fn` 可靠（`jrun_sound`）；一次具体运行 `chain_run_witness`：三个写出，nginx 改写 Host 并转发前两个，读到 `Connection: close` 后关闭，第三个未读；后端正常提交两个，`chain_run_safe` 说明上面的定理在该状态上有实际内容。
 
 端到端只有 `Semantic`（Request、Origin、Order），没有 `Full`：两跳的结束位置在两条不同的载体上，不可比较，Boundary 按跳给出。
 

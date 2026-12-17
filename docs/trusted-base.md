@@ -154,3 +154,5 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 **五条安全性质**（`assurance-e2e.md` E21，[`security-properties.md`](security-properties.md)）：Boundary、Request、Origin、Order、Connection Integrity 在 前端 → nginx → 后端 链上由 `Security.chain_security` 一并给出（实例 RFC 后端与 HAProxy），Connection Integrity 的轨迹部分是 `ngx_rfc_connection_traces`。外部假设保留不变，并加上一条：模型是 store-and-forward，early-forwarding 不在模型中。
 
 **W01–W04**（`assurance-e2e.md` E22）：Connection Integrity 的描述已按 `Inv` 的实际内容改正（位置条款只在接收方未关闭时成立，真前缀条款针对中止写入的尾部，`avail` 不受约束，见证 `SecTight.reach_two_unread`）；第 1 跳 Boundary 改用 nginx 实际的关闭读者（`ngx_full_close`、`chain_security_close`）；三方独立来源记录下端到端来源一致的充要条件（`ngx_chain_semantic_indep`、`ngx_chain_identity_origin`）；两跳合成一个执行系统后的联合不变式（`ChainTrace.chain_trace_safe`）。仍是模型内结论，store-and-forward 的假设不变。
+
+**W05–W06**（`assurance-e2e.md` E23）：联合轨迹的每个可达状态都是批处理链（第 1 跳批量解析、按 `fwd_of` 转发、第 2 跳批量解析）的前缀（`ChainBatch.chain_trace_batch`）；可执行联合步上的一次具体运行（`ChainRun.chain_run_witness`）说明可达集合含多个请求、Host 改写、连接关闭与正常提交。外部假设不变。

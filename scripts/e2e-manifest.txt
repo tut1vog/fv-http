@@ -127,3 +127,9 @@ ChainTrace.jreach_parts
 ChainTrace.chain_trace_safe
 ChainTrace.chain_trace_semantic
 ChainTrace.ngx_rfc_chain_trace
+ChainBatch.chain_fwd
+ChainBatch.chain_trace_batch
+ChainBatch.ngx_rfc_chain_batch
+ChainRun.jrun_sound
+ChainRun.chain_run_witness
+ChainRun.chain_run_safe

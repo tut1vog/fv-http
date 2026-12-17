@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W04): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W06): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2378,6 +2378,21 @@ Print Assumptions ChainTrace.mr1_stable.
 Print Assumptions ChainTrace.chain_trace_safe.
 Print Assumptions ChainTrace.chain_trace_semantic.
 Print Assumptions ChainTrace.ngx_rfc_chain_trace.
+Print Assumptions ChainBatch.step_back_frame.
+Print Assumptions ChainBatch.step_write_frame.
+Print Assumptions ChainBatch.firstn_all_len.
+Print Assumptions ChainBatch.chain_fwd.
+Print Assumptions ChainBatch.fwd_len.
+Print Assumptions ChainBatch.chain_trace_batch.
+Print Assumptions ChainBatch.ngx_rfc_chain_batch.
+Print Assumptions ChainRun.step_fn_sound.
+Print Assumptions ChainRun.jstep_fn_sound.
+Print Assumptions ChainRun.jrun_sound.
+Print Assumptions ChainRun.qw_ok_ex.
+Print Assumptions ChainRun.ev_ex_ok.
+Print Assumptions ChainRun.run_ex_some.
+Print Assumptions ChainRun.chain_run_witness.
+Print Assumptions ChainRun.chain_run_safe.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 
