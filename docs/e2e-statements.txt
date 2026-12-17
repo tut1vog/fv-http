@@ -331,3 +331,80 @@ ProfileRefine.profile_update_keeps
          (fun (a : Spec.request) (y : ?Y) => exists b : Spec.request, SpRun.req_sim a b /\ R b y)
          (CompStream.mstream (ProfileRefine.open_mr p) fuel x) s
 where
+?Y : [ |- Type]
+CrossId.h3x_h1_identity
+     : forall (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat) 
+         (O0 : Type) (org : nat -> O0) (tr : nat -> Bytes.bytes -> ReqFwd.qwrite -> Prop)
+         (conn : nat) (q : Spec.Profile) (fuel n : nat) (sk dr cm : list nat) 
+         (c : QpackH3.qconn) (rb : nat -> Bytes.bytes)
+         (log : list (nat * QpackH3.qconn * Bytes.bytes)) (ws : list ReqFwd.qwrite)
+         (orgsB : nat -> O0),
+       early = false ->
+       InstIdent.H3X lim early reject mp qpf sget promised n sk dr cm c rb log ->
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       CrossId.DowngradeOrder tr cm rb ws ->
+       (forall i : nat,
+        i < length (InstH1.h1_read O0 conn orgsB q fuel ws) -> orgsB i = org (ListDef.nth i cm 0)) ->
+       let r := InstH1.h1_read O0 conn orgsB q fuel ws in
+       CompSpec.Full CompSpec.rid O0 InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         InstH1.W_h1 (fun _ : InstH1.h1_name => True) r
+         (InstH1.h1_sent O0 conn (fun i : nat => org (ListDef.nth i cm 0)) ws) /\
+       CompSpec.IdPreserving (fun i : nat => i < length r) (fun i : nat => ListDef.nth i cm 0) /\
+       (forall (i : nat) (a : InstH1.h1_lreq O0),
+        List.nth_error r i = Some a ->
+        exists (s : nat) (w : ReqFwd.qwrite),
+          List.nth_error cm i = Some s /\
+          List.nth_error ws i = Some w /\
+          CompSpec.lr_org a = org s /\
+          tr s (rb s) w /\
+          CompSpec.lr_content a = InstH1.h1_content (InstH1.qw_full w) /\
+          List.In s (InstIdent.h3_opened n) /\
+          List.In s dr /\
+          exists (c0 : QpackH3.qconn) (q0 : H2Msg.h2req),
+            List.In (s, c0, rb s) log /\
+            H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c0) mp true (rb s) = H3Msg.OAccept q0 /\
+            H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c) mp true (rb s) = H3Msg.OAccept q0)
+CrossId.h3x_downgrade_id
+     : forall (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat),
+       nat ->
+       forall (n : nat) (sk dr cm : list nat) (c : QpackH3.qconn) (rb : nat -> Bytes.bytes)
+         (log : list (nat * QpackH3.qconn * Bytes.bytes)),
+       InstIdent.H3X lim early reject mp qpf sget promised n sk dr cm c rb log ->
+       CompSpec.IdPreserving (fun i : nat => i < length cm) (fun i : nat => ListDef.nth i cm 0) /\
+       (forall i : nat, i < length cm -> List.In (ListDef.nth i cm 0) (InstIdent.h3_opened n))
+CrossId.h2_downgrade_id
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool),
+       nat ->
+       forall (c : H2State.conn) (al en hb rs cm : list nat),
+       InstIdent.H2Reach p r limit early c al en hb rs cm ->
+       CompSpec.IdPreserving (fun i : nat => i < length cm) (fun i : nat => ListDef.nth i cm 0) /\
+       (forall i : nat, i < length cm -> List.In (ListDef.nth i cm 0) al)
+E2E.e2e_system
+     : forall (TId TOrg TCont TAuth TName TVal : Type)
+         (R : CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+              CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop)
+         (I : Type)
+         (tr0 trl extra : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I))
+         (trs : list
+                  (list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) *
+                   list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I))),
+       let mids :=
+         ListDef.map
+           (fun
+              t : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) *
+                  list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) =>
+            {|
+              E2E.m_recv := CompSpec.committed (fst t); E2E.m_sent := CompSpec.committed (snd t)
+            |})
+           trs
+         in
+       E2E.LocalSafety TId TOrg TCont TAuth TName TVal R (CompSpec.committed tr0) mids
+         (CompSpec.committed trl) ->
+       E2E.Compatible TId TOrg TCont TAuth TName TVal R mids ->
+       E2E.IdentityPreserving TId TOrg TCont TAuth TName TVal (CompSpec.committed tr0)
+         (CompSpec.committed trl) ->
+       E2E.LifecycleSafe TId TOrg TCont TAuth TName TVal extra ->
+       E2E.EndToEndSafe TId TOrg TCont TAuth TName TVal R (CompSpec.committed tr0)
+         (CompSpec.committed (trl ++ extra))

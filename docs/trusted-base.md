@@ -52,7 +52,7 @@ H3 请求流 → 降级前端 → H1 后端，store-and-forward 档。结论：H
 | `H3X` 运行 | Model；真实 H3 栈按 `H3X` 运行是 External | RFC 9000/9114/9204 的转写（L1） |
 | `early = false` | Model | 档位选择；early 档用 `InstIdent.h3x_commit_header` |
 | `Forall qw_ok ws` | 同 1.2 | |
-| `DowngradeOrder tr cm rb ws`：第 i 个写出是第 i 个已提交流的翻译 | **U1** | 降级写出器模型（`NgxH2Pair.ngx_v2_fwd` 等）以单条消息为输入，没有把它们按 `H3X` 的提交顺序排成连接上的写出序列的定理 |
+| `DowngradeOrder tr cm rb ws`：第 i 个写出是第 i 个已提交流的翻译 | **Proved**（U1 已消去）+ Model | `DownOrder.h3xf_downgrade_order`：在 `DownOrder.H3XF`（提交步同时写出翻译）上成立；`DownOrder.h3xf_h1_identity` 是去掉此前提的版本，见 1.5 |
 | 后端来源记录与流来源一致 | External（A13） | |
 | 位置 → 流号映射单射、定义域完整 | **Proved** | `CrossId.h3x_downgrade_id`（由 `h3x_reach_gen` 与 `CompIdent.commit_once`）。旧的 `CompMux.h3_downgrade_id` 把 `NoDup sids` 作为前提、读者是不看 QPACK 状态的 `h3_requests`；这里不再需要这两点 |
 | 提交时刻接受、最终状态一致 | **Proved** | `InstIdent.h3x_commit_accepted` |
@@ -64,11 +64,24 @@ H3 请求流 → 降级前端 → H1 后端，store-and-forward 档。结论：H
 | `profile_le p q` | Model | 两个 Profile 记录之间的可判定关系 |
 | 对 `q` 的单跳前缀性质 | Proved（若引用的定理对 `q` 成立） | 例如 `InstH1.h1_full` 对任意 `q` |
 
+### 1.5 `DownOrder.h3xf_h1_identity`、`h2f_h1_identity`、`ngx_h3_downgrade`（U1）
+
+降级前端的写出序列不再是任意的 `ws`：`H3XF` / `H2ReachF` 在 `H3X` / `H2Reach` 的运行上加一个写出列表，提交一个流的那一步同时写出它的翻译 `fwd`，其余步骤不写。
+
+| 前提 | 类别 | 证据 |
+| --- | --- | --- |
+| `H3XF` / `H2ReachF` 运行 | Model；真实前端「提交即转发、一条后端连接、不写别的」是 External（X8） | 去掉写出就是 `H3X` / `H2Reach` 运行（`DownOrder.h3xf_h3x`、`h2f_h2`），所以它们的定理都适用 |
+| 写出顺序 = 提交顺序 | **Proved** | `DownOrder.h3xf_log`（提交日志与写出逐项 `Forall2`，两档都成立）、`h3xf_downgrade_order`（store-and-forward 档，提交后流字节不变）、`h2f_downgrade_order` |
+| 每个已提交流恰好一个写出 | **Proved** | `length ws = length cm`，同上 |
+| nginx 的写出在 `ngx_h3_front` 里 | **Proved**，配置条件是 Model | `DownOrder.ngx_h3_writes`、`ngx_h3_downgrade`：翻译 `ngx_h3_fwd` 是提交时 QPACK 状态解码字段节后的 `ngx_v2_fwd NgxH3.ngx3_section`；Host 合法、`part` 切分内容 |
+| `Forall qw_ok ws`、来源记录 | 同 1.3 | |
+| 前提不空 | **Proved** | `DownOrder.downgrade_order_not_free` |
+
 ## 2. 未建立的连接（Unresolved）
 
 | 编号 | 两端 | 缺什么 | 影响的定理 |
 | --- | --- | --- | --- |
-| U1 | `InstIdent.H2Reach` / `H3X` 的提交日志 ↔ 降级写出器的写出序列 | 「第 i 个写出是第 i 个提交的流的翻译」（`CrossId.DowngradeOrder`） | `CrossId.h3x_h1_identity`；全部 `pair_v2_*`、`pair_h2_*`、`pair_h3_*` 的跨协议身份 |
+| ~~U1~~ | `InstIdent.H2Reach` / `H3X` 的提交日志 ↔ 降级写出器的写出序列 | **已消去**（1.5）：在「提交即转发」的模型上证明；剩下的是 X8，以及 H2 侧 nginx 的翻译（`H2Reach` 不带字段块）还没接上 `ngx_h2_front` | — |
 | U2 | 中间件读到的请求 ↔ 它写出的请求 | 中继定理（`Relay`）；nginx 的写出器有 VST 证明，但「读入 → 写出」这一步没有 | `CompInst.h1_chain_ngx_hap`、`E2E.h1_chain_full` |
 | U3 | 实现后端（nginx、HAProxy、llhttp、Pingora…）↔ `Full` 的 Authority 与字段维度 | 字段一致定理（现在只有 方法/target/内容） | 137 条 C 类配对定理（[`legacy-proof-audit.md`](legacy-proof-audit.md)） |
 | U4 | nginx 真实写出 `qw_bytes_sp` ↔ `Full` | `h1_full` 在 `qw_bytes_sp` 上的版本 | `ReqFwdSp.pair_*_sp` |
@@ -86,6 +99,7 @@ H3 请求流 → 降级前端 → H1 后端，store-and-forward 档。结论：H
 | X5 | 真实 H2/H3 栈按 `H2Reach` / `H3X` 运行 | RFC 转写，h2spec 与 RFC 9204 附录 B 的独立用例对照（`validation/xcheck`），不运行实现 |
 | X6 | QPACK 表无关解析器 `rawof` / `secof` | 验证驱动中的 OCaml 解析器，未验证 |
 | X7 | 中间件按读入顺序转发、不改写观察维度 | 部署与实现层；与 U2 同一缺口的实现一侧 |
+| X8（= `assurance-e2e.md` A14） | 降级前端在提交一个流时转发它，只用一条后端连接，连接上不写别的 | 无；nginx 为每个请求从上游连接池取连接 |
 
 ## 4. 本阶段收缩了什么
 
@@ -94,4 +108,4 @@ H3 请求流 → 降级前端 → H1 后端，store-and-forward 档。结论：H
 - **Unresolved 被命名**：「降级写出顺序 = 流提交顺序」原来只在 `assurance-e2e.md` 里用文字写着「没有定理」，现在是一个 Rocq 定义 `CrossId.DowngradeOrder`，出现在它所支撑的定理的前提里，可以逐项消去。
 - **身份唯一从前提变成定理**：`E2E.e2e_system` 的 `IdentityPreserving` 在 H1 实例中由 `E2E.h1_ids_unique` 证明。
 
-下一步最值得做的是 U1：它同时决定 45 条降级配对定理的跨协议身份和 `h3x_h1_identity` 的提交对应。
+U1 已在后续一步消去（1.5，`theories/DownOrder.v`）：`DowngradeOrder` 是「提交即转发」模型上的定理，H3 一侧接上了 nginx 的翻译与 `ngx_h3_front` 写出类。下一步最值得做的是 U2（中继）与 U3（实现后端的字段一致）。

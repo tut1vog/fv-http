@@ -573,3 +573,122 @@ ListDef.map SpRun.sq (CompSpec.lr_auth a) = ListDef.map SpRun.sq (CompSpec.lr_au
      : forall O : Type, InstH1.h1_lreq O -> InstH1.h1_lreq O -> Prop
 
 Arguments E2E.H1Eq O%_type_scope a b
+Inductive
+H3XF (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+(qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+(fwd : QpackH3.qconn -> nat -> Bytes.bytes -> ReqFwd.qwrite -> Prop)
+  : nat ->
+    list nat ->
+    list nat ->
+    list nat ->
+    QpackH3.qconn ->
+    (nat -> Bytes.bytes) -> list (nat * QpackH3.qconn * Bytes.bytes) -> list ReqFwd.qwrite -> Prop :=
+    F0 : forall t : Qpack.dqtable,
+         DownOrder.H3XF lim early reject mp qpf sget promised fwd 0 nil nil nil 
+           (QpackH3.qc0 t) (fun _ : nat => nil) nil nil
+  | FFrame : forall (n : nat) (sk dr cm : list nat) (c : QpackH3.qconn) 
+               (rb : nat -> Bytes.bytes) (log : list (nat * QpackH3.qconn * Bytes.bytes))
+               (ws : list ReqFwd.qwrite) (sid : nat) (d : Bytes.bytes) 
+               (fin : bool),
+             DownOrder.H3XF lim early reject mp qpf sget promised fwd n sk dr cm c rb log ws ->
+             PeanoNat.Nat.modulo sid 4 = 0 ->
+             PeanoNat.Nat.div sid 4 < lim ->
+             ~ List.In sid sk ->
+             DownOrder.H3XF lim early reject mp qpf sget promised fwd
+               (PeanoNat.Nat.max n (S (PeanoNat.Nat.div sid 4)))
+               (sk ++ (if fin then (sid :: nil)%list else nil)) dr cm c
+               (InstIdent.upd rb sid (rb sid ++ d)%list) log ws
+  | FAll : forall (n : nat) (sk dr cm : list nat) (c : QpackH3.qconn) (rb : nat -> Bytes.bytes)
+             (log : list (nat * QpackH3.qconn * Bytes.bytes)) (ws : list ReqFwd.qwrite) 
+             (sid : nat),
+           DownOrder.H3XF lim early reject mp qpf sget promised fwd n sk dr cm c rb log ws ->
+           List.In sid sk ->
+           ~ List.In sid dr ->
+           DownOrder.H3XF lim early reject mp qpf sget promised fwd n sk 
+             (dr ++ sid :: nil) cm c rb log ws
+  | FQpack : forall (n : nat) (sk dr cm : list nat) (c : QpackH3.qconn) 
+               (rb : nat -> Bytes.bytes) (log : list (nat * QpackH3.qconn * Bytes.bytes))
+               (ws : list ReqFwd.qwrite) (ev : QpackH3.qcev) (c' : QpackH3.qconn),
+             DownOrder.H3XF lim early reject mp qpf sget promised fwd n sk dr cm c rb log ws ->
+             QpackH3.qc_step qpf sget promised c ev = Some c' ->
+             DownOrder.H3XF lim early reject mp qpf sget promised fwd n sk dr cm c' rb log ws
+  | FCommit : forall (n : nat) (sk dr cm : list nat) (c : QpackH3.qconn) 
+                (rb : nat -> Bytes.bytes) (log : list (nat * QpackH3.qconn * Bytes.bytes))
+                (ws : list ReqFwd.qwrite) (sid : nat) (w : ReqFwd.qwrite),
+              DownOrder.H3XF lim early reject mp qpf sget promised fwd n sk dr cm c rb log ws ->
+              List.In sid (InstIdent.h3_opened n) ->
+              ~ List.In sid cm ->
+              InstIdent.commit_ok early reject mp c dr rb sid ->
+              fwd c sid (rb sid) w ->
+              DownOrder.H3XF lim early reject mp qpf sget promised fwd n sk dr 
+                (cm ++ sid :: nil) c rb (log ++ (sid, c, rb sid) :: nil) 
+                (ws ++ w :: nil).
+
+Arguments DownOrder.H3XF lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope fwd%_function_scope _%_nat_scope
+  (_ _ _)%_list_scope _ _%_function_scope (_ _)%_list_scope
+Arguments DownOrder.F0 lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope fwd%_function_scope t
+Arguments DownOrder.FFrame lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope fwd%_function_scope n%_nat_scope
+  (sk dr cm)%_list_scope c rb%_function_scope (log ws)%_list_scope sid%_nat_scope 
+  d fin%_bool_scope _ _ _ _
+Arguments DownOrder.FAll lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope fwd%_function_scope n%_nat_scope
+  (sk dr cm)%_list_scope c rb%_function_scope (log ws)%_list_scope sid%_nat_scope 
+  _ _ _
+Arguments DownOrder.FQpack lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope fwd%_function_scope n%_nat_scope
+  (sk dr cm)%_list_scope c rb%_function_scope (log ws)%_list_scope ev c' 
+  _ _
+Arguments DownOrder.FCommit lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope fwd%_function_scope n%_nat_scope
+  (sk dr cm)%_list_scope c rb%_function_scope (log ws)%_list_scope sid%_nat_scope 
+  w _ _ _ _ _
+Inductive
+H2ReachF (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+(fwd : H2State.conn -> nat -> ReqFwd.qwrite -> Prop)
+  : H2State.conn ->
+    list nat -> list nat -> list nat -> list nat -> list nat -> list ReqFwd.qwrite -> Prop :=
+    HF0 : DownOrder.H2ReachF p r limit early fwd H2State.conn0 nil nil nil nil nil nil
+  | HFStep : forall (c : H2State.conn) (al en hb rs cm : list nat) (ws : list ReqFwd.qwrite)
+               (f : H2Wire.frame) (res : H2State.conn_step_result) (c' : H2State.conn)
+               (nw : list ReqFwd.qwrite),
+             DownOrder.H2ReachF p r limit early fwd c al en hb rs cm ws ->
+             H2State.conn_recv p r limit c f = res ->
+             InstIdent.survives res c' ->
+             List.Forall2 (fwd c')
+               (InstIdent.committed_by early c' (en ++ InstIdent.ended_by c c' f)
+                  (InstIdent.hb_next hb f res) (rs ++ InstIdent.reset_by f res) cm f)
+               nw ->
+             DownOrder.H2ReachF p r limit early fwd c' (al ++ InstIdent.opened_by c c' f)
+               (en ++ InstIdent.ended_by c c' f) (InstIdent.hb_next hb f res)
+               (rs ++ InstIdent.reset_by f res)
+               (cm ++
+                InstIdent.committed_by early c' (en ++ InstIdent.ended_by c c' f)
+                  (InstIdent.hb_next hb f res) (rs ++ InstIdent.reset_by f res) cm f)
+               (ws ++ nw).
+
+Arguments DownOrder.H2ReachF p r limit%_nat_scope early%_bool_scope fwd%_function_scope 
+  _ (_ _ _ _ _ _)%_list_scope
+Arguments DownOrder.HF0 p r limit%_nat_scope early%_bool_scope fwd%_function_scope
+Arguments DownOrder.HFStep p r limit%_nat_scope early%_bool_scope fwd%_function_scope 
+  c (al en hb rs cm ws)%_list_scope f res c' nw%_list_scope _ _ _ _
+DownOrder.ngx_h3_fwd =
+fun (reject : nat -> bool) (hostv : Bytes.bytes) (buffering : bool)
+  (part : Bytes.bytes -> list Bytes.bytes) (c0 : QpackH3.qconn) (s : nat) 
+  (x : Bytes.bytes) (w : ReqFwd.qwrite) =>
+exists (m : H3Wire.h3msg) (hs : list Spec.field) (chunked : bool),
+  H3Wire.h3_front reject true x = H3Wire.NOk m /\
+  QpackH3.dq_conn s c0 0 (H3Wire.n_header m) = H3Msg.QdOk hs /\
+  NgxH2Pair.ngx_v2_fwd NgxH3.ngx3_section hostv buffering part hs chunked
+    (List.concat (H3Wire.n_data m)) =
+  Some w
+     : (nat -> bool) ->
+       Bytes.bytes ->
+       bool ->
+       (Bytes.bytes -> list Bytes.bytes) ->
+       QpackH3.qconn -> nat -> Bytes.bytes -> ReqFwd.qwrite -> Prop
+
+Arguments DownOrder.ngx_h3_fwd reject%_function_scope hostv buffering%_bool_scope
+  part%_function_scope c0 s%_nat_scope x w

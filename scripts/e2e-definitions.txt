@@ -41,3 +41,6 @@ E2E.IdentityPreserving
 E2E.LifecycleSafe
 E2E.EndToEndSafe
 E2E.H1Eq
+DownOrder.H3XF
+DownOrder.H2ReachF
+DownOrder.ngx_h3_fwd
