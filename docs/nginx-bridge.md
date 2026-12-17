@@ -46,7 +46,7 @@ fv-nginx 的 `ngx_http_proxy_create_request-proof` 证明：在默认配置走�
 - `ctx->internal_chunked` 为 0。`ctx` 由 `ngx_pcalloc` 清零分配，这条路径上本函数不置它；只有 `proxy_request_buffering off` 时（`reading_body` 为 1 的分支）才会置 1；
 - 客户端字段的 `lowcase_key` 是名字的小写。这由头部行解析器填写（那一侧由 `headers_bridge` 接到 C），这里作为前提；
 - fv-nginx 证明里散列表查找 `ngx_hash_find` 用的是规格（按小写名查 `default_hidden`），没有接到 `ngx_hash_find` 的 VST 证明；`ngx_http_script_*` 的几个代码函数、`ngx_create_temp_buf`、`ngx_alloc_chain_link` 同样是规格；
-- 每个字段行，C 写「name: value」（冒号后一个 SP），fv-http 的 `qser` 写「name:value」。这是两边真正的差别：字节不相等，相差的是每个字段值前的一个 SP。字段行的读者把它当 OWS 去掉（RFC 9112 §5，fv-http 里 RFC 读者的这一步是 `DowngradeAgree.flush_strict_field_sp`），所以后端读出的字段与 `ngx_fwd` 的相同；但 `faithful_ngx`、`faithful_hap` 等配对定理用的 `qw_bytes` 是不带 SP 的形式，「后端把这个 SP 当 OWS 读掉、读出同样的方法、target 和内容」对 `ngx_req`、`hap_req` 还没有形式化，这是把配对定理整个推到 C 代码上还差的那一条模型内引理。
+- 每个字段行，C 写「name: value」（冒号后一个 SP），fv-http 的 `qser` 写「name:value」。这是两边真正的差别：字节不相等，相差的是每个字段值前的一个 SP。字段行的读者把它当 OWS 去掉（RFC 9112 §5，fv-http 里 RFC 读者的这一步是 `DowngradeAgree.flush_strict_field_sp`），所以后端读出的字段与 `ngx_fwd` 的相同。`theories/ReqFwdSp.v` 把这一点对三类后端都证了：`qser_sp_roundtrip`（严格读者读回同一请求），`faithful_sp_ngx`、`faithful_sp_hap`、`faithful_sp_spec`（nginx、HAProxy 实现模型和每个 RFC profile 读出同样的方法、target 和内容并停在同一字节），配对定理 `pair_ngx_ngx_sp`、`pair_ngx_hap_sp`、`pair_ngx_rfc_sp` 说的就是 nginx 真正写出的字节流 `qstream_sp`。
 
 ## 找到并改掉的两处模型错误
 

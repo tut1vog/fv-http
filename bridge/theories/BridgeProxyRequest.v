@@ -20,13 +20,14 @@
     [Pair.ngx_fwd hostv true part m t fs ch body] with each field line
     written "name: value" ([qw_bytes_sp]).  fv-http's [qser] writes
     "name:value"; [qw_bytes_sp_values] says the two are the same
-    [qser] up to one SP at the start of each field value, which every
-    field-line reader removes as OWS ([DowngradeAgree.flush_strict_field_sp]
-    for the RFC reader).  [create_request_bridge_qw] states the bridge in
-    that form. *)
+    [qser] up to one SP at the start of each field value.  The back ends
+    read that SP as OWS: [ReqFwdSp.pair_ngx_ngx_sp], [pair_ngx_hap_sp] and
+    [pair_ngx_rfc_sp] are the pair theorems on [qstream_sp], the
+    concatenation of [qw_bytes_sp].  [create_request_bridge_qw] states the
+    bridge in [qw_bytes] form. *)
 
 From Stdlib Require Import List Bool Arith Lia ZArith NArith.
-From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser FwdSer ReqFwd Pair.
+From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser FwdSer ReqFwd Pair ReqFwdSp.
 From FvHttp Require NgxFwd.
 From FvNgxBridge Require ReqLineStep.
 From NginxFV Require SpecProxyRequest.
@@ -36,29 +37,12 @@ Module C := NginxFV.SpecProxyRequest.
 Notation bz := ReqLineStep.bz.
 Notation zs := ReqLineStep.zs.
 
-(** ** The wire form nginx uses: "name: value" *)
+(** ** The wire form nginx uses: "name: value"
 
-Definition ser_field_sp (f : field) : bytes := fst f ++ COLON :: SP :: snd f ++ CRLF_b.
-
-Definition qser_sp (hx : nat -> bytes) (m t : bytes) (fs : list field) (fr : qfr)
-    (body : bytes) : bytes :=
-  m ++ SP :: t ++ SP :: s_HTTP11 ++ CRLF_b ++ flat_map ser_field_sp fs ++ CRLF_b ++
-  qpayload hx fr body.
-
-Definition qw_bytes_sp (w : qwrite) : bytes :=
-  qser_sp (qw_hx w) (qw_m w) (qw_t w) (qw_fs w) (qw_fr w) (qw_body w).
-
-(** The same message with one SP in front of every field value. *)
-Definition sp_values (fs : list field) : list field := map (fun f => (fst f, SP :: snd f)) fs.
-
-Lemma qw_bytes_sp_values hx m t fs fr body :
-  qw_bytes_sp (mkQw hx m t fs fr body) = qw_bytes (mkQw hx m t (sp_values fs) fr body).
-Proof.
-  assert (H : flat_map ser_field_sp fs = flat_map ser_field (sp_values fs)).
-  { unfold sp_values. induction fs as [|f fs IH]; [reflexivity|]. cbn [flat_map map]. rewrite IH. reflexivity. }
-  unfold qw_bytes_sp, qw_bytes, qser_sp, qser. cbn [qw_hx qw_m qw_t qw_fs qw_fr qw_body].
-  rewrite H. reflexivity.
-Qed.
+    [ser_field_sp], [qser_sp], [qw_bytes_sp], [sp_values] and
+    [qw_bytes_sp_values] are in [ReqFwdSp], which also proves that the
+    back ends read the SP as OWS ([pair_ngx_ngx_sp], [pair_ngx_hap_sp],
+    [pair_ngx_rfc_sp]). *)
 
 (** ** Bytes and numbers *)
 

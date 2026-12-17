@@ -7,7 +7,7 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 - 配对定理：前端写出、后端读入，后端按位置读出的请求序列是前端转发序列的前缀（不走私），统一在 `theories/Refine.v` 的组合定理下；H2/H3 客户端经 nginx、HAProxy、Envoy 降级到 H1 后端也有同样的定理；
 - WAF（ModSecurity v2/v3、Coraza）作为检查器的不绕过定理，缓存（RFC 9111）与缓存键，PortSwigger（James Kettle）desync 工作的逐类映射；
 - 模型中的走私与 bypass 见证（`*_smuggles`、`*_bypass`、`*_witness`）：在模型上可计算，说明某个前提一旦去掉结论就不成立；
-- 代码层证明：nginx 解析器经 fv-nginx 的 VST 证明桥接；HAProxy 的 chunk 与 Content-Length 解析有 VST 证明，主解析器 `h1_headers_to_hdr_list` 在 Clight 上已证到请求行、头部段与 `http_msg_last_lf` 的组合（`rq_hdrs_ok`），函数入口与收尾、与模型的对应还在做；curl 的数字解析、Content-Length 循环、`Curl_verify_header` 和 chunk 解码器 `httpchunk_readwrite` 有 VST 证明（`haproxy-c/`、`vst/`）；
+- 代码层证明：nginx 解析器经 fv-nginx 的 VST 证明桥接；HAProxy 的 chunk 与 Content-Length 解析有 VST 证明，主解析器 `h1_headers_to_hdr_list` 在 Clight 上已证到请求行、头部段与 `http_msg_last_lf` 的组合（`rq_hdrs_ok`），函数入口与收尾、与模型的对应还在做；curl 的数字解析、Content-Length 循环、`Curl_verify_header` 和 chunk 解码器 `httpchunk_readwrite` 有 VST 证明（`haproxy-c/`、`vst/`）；nginx 的上游请求写出器 `ngx_http_proxy_create_request`（默认配置）经 fv-nginx 的 VST 证明桥接到 `Pair.ngx_fwd`（`bridge/theories/BridgeProxyRequest.v`）；
 - 独立来源的用例对照：h2spec、gRPC 官方文档与互通测试、RFC 9204 附录 B、RFC 9114 §4.2–§4.3 的用例交给抽取出的模型，不运行任何实现（`validation/xcheck/`，见下文「独立用例对照」）。
 
 设计文档：<https://claude.ai/artifact/2d5Enbz1v9etTDz4sY9STV>
@@ -18,14 +18,14 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 
 - **结论都是在模型里证明的。** `theories/` 下的定理不含 `Admitted`、不依赖公理（`scripts/check-assumptions.sh`、`scripts/check-assurance.sh`）。它们说的是模型的性质；推到真实程序，还要求模型与代码一致，而这一步的证据强弱不一。
 - **等级**：L4 模型与 C 代码之间有机器证明；L3 对手写函数模型有全称精化；L2 profile 模型加有限实测；L1 只读源码。一条结论取所依赖部分里最低的等级。
-- **配对（不走私）定理目前都只到 L1。** 原因是前端一侧的写出器（`ngx_fwd`、`hap_fwd_req`、`env_fwd`、`ap_fwd`、`go_fwd`、`pg_fwd` 以及 H2/H3 降级写出器）都是读源码写出的模型，没有代码层证明；而组合定理要求前端模型过近似真实写出器，这一点目前只是人工判断。后端一侧可以更高（nginx 解析器 L4，HAProxy L3、部分 L4，Node.js L3），但整条结论受写出器限制。WAF 不绕过、浏览器 client-side desync、缓存键这几类结论也是 L1。
+- **配对（不走私）定理大多只到 L1。** 原因是前端一侧的写出器（`hap_fwd_req`、`env_fwd`、`ap_fwd`、`go_fwd`、`pg_fwd`、H2/H3 降级写出器，以及 nginx 默认以外的配置）都是读源码写出的模型，没有代码层证明；而组合定理要求前端模型过近似真实写出器，这一点目前只是人工判断。后端一侧可以更高（nginx 解析器 L4，HAProxy L3、部分 L4，Node.js L3），但整条结论受写出器限制。例外是 nginx 默认配置作前端：写出器有 VST 证明（`create_request_bridge`），后端把字段行冒号后的 SP 当 OWS 读掉也已证明（`ReqFwdSp`），所以 nginx→nginx 到 L4、nginx→HAProxy 到 L3。WAF 不绕过、浏览器 client-side desync、缓存键这几类结论也是 L1。
 - **没有在真实环境复现。** 配对定理、WAF 不绕过等正向结论都没有在真实部署上验证。走私与 bypass 见证是模型上的结论；nginx、HAProxy、Node.js、curl 的部分偏差见证早先在编译出的程序上实测过（下表和各 profile 文档里写「复现过」「实测」的地方），Go、浏览器、WAF 的见证从未实测。**按项目决定，不再做真实软件或真实环境中的复现**，本仓库只做形式化证明和模型中的见证。
 - 共同假设：版本与配置固定为各 profile 文档写明的那些；除 nginx（`ngx_rd_prefix`）与 Node.js（`node_feed`）外，输入按一次读完处理；不走私观察的是后端按位置读出的方法、target 和内容，不含字段值（Host 等字段另有定理，见 `TwoHop.v`、`EnvoyPair.env_reads_hosts`）。
 - **可信基分四层**（`docs/assurance.md` 第 0.1 节）：逻辑层由 Rocq 内核保证；规范层（RFC 是否被正确理解和表达）、实现层（函数模型与代码是否一致）、部署层（版本、配置、拓扑与前提是否一致）都不由内核保证，各有写明的证据或假设。有几条定理是定义直接给出的（如 `every_profile_rfc`），不提供 RFC 一致性证据（第 0.2 节）。
 - **审计范围是固定清单**：`scripts/check-assurance.sh` 对 `scripts/assurance-manifest.txt` 里的 242 条定理逐条跑 `Print Assumptions`，条数写死在脚本里，清单外按名字模式新增的配对定理会让 CI 失败（第 0.3 节）。其余定理只经 `scripts/check-assumptions.sh` 扫描。README 里 `coq` 代码块引用的定理陈述由 `scripts/check-readme-theorems.py` 在 CI 中与源码逐条比对。
 - **前提可满足**：`theories/NonVacuous.v` 说明配对定理不是空真：nginx、HAProxy、httpd 的前端类有具体实例，可执行后端读出全部转发请求，`go_be`、`envoy_be`、`apache_be` 都含会接受的后端（第 0.4 节）。Go、Envoy、Pingora 作前端时的具体实例还没有。
 - **2026-12 外部评审后的修订**：按 RFC 与 gRPC 协议文档的逐条评审（F01–F10）修订了 QPACK 的 Required Insert Count、H2/H3 响应方向带请求方法、临时响应与 101、gRPC 状态优先级与 Trailers-Only 等；这些修订不涉及 242 条清单定理。几条定理的适用范围比名字窄（如 `grpc_server_profile_free` 只对新连接，任意压缩状态用 `grpc_server_st_profile_free`），引用时要带上（第 0.5 节，细目见 `docs/rfc-coverage.md`）。
-- **多维证据矩阵**（第 5 节）：除了 L1–L4，每个组件按规约（S）、模型内部证明（M）、模型与代码对应（I）、独立验证（V）、组合（C）、可复现（R）六个维度分别打 0–4 分。nginx→HAProxy 这条链路在 M、V、C 上已经最高，差的是 I：nginx 写出器只读源码，HAProxy 主解析器的 Clight 证明还没接到模型。两者都**还在进行中**，整条链路的配对结论因此仍是 L1。
+- **多维证据矩阵**（第 5 节）：除了 L1–L4，每个组件按规约（S）、模型内部证明（M）、模型与代码对应（I）、独立验证（V）、组合（C）、可复现（R）六个维度分别打 0–4 分。nginx→HAProxy 这条链路在 M、V、C 上已经最高，差的是 I：nginx 写出器在默认配置下已经有 VST 证明并桥接到模型（`create_request_bridge`、`ReqFwdSp`），HAProxy 主解析器的 Clight 证明还没接到模型（**还在进行中**），整条链路的配对结论因此是 L3（HAProxy 后端的函数模型精化）。
 
 ## 结构
 
@@ -58,7 +58,8 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/NgxFwd.v` | nginx 写回客户端的响应（默认 proxy 配置）与 RFC 的对照，不拆分定理 |
 | `theories/NgxCache.v` | nginx `proxy_cache` 作为 RFC 9111 缓存的实例 `ngx_cfg`，`ngx_store_sound` 与有效期偏差 |
 | `theories/NgxH2.v`、`theories/NgxH3.v` | nginx 的 HTTP/2、HTTP/3 接收方（头部节与 DATA 帧的流状态视图）对照 RFC 9113/9114 模型，偏差只来自源码转写 |
-| `bridge/theories/Bridge*.v` | nginx 的函数模型与 fv-nginx 的 VST 模型等价：请求行（含交给 `ngx_http_validate_host` 的主机）、chunked、头部行、`validate_host`，所以 fv-http 的 nginx 定理说的就是 C 代码；见 `docs/nginx-bridge.md` |
+| `bridge/theories/Bridge*.v` | nginx 的函数模型与 fv-nginx 的 VST 模型等价：请求行（含交给 `ngx_http_validate_host` 的主机）、chunked、头部行、`validate_host`，以及写出器 `ngx_http_proxy_create_request`（`create_request_bridge`，默认配置），所以 fv-http 的 nginx 定理说的就是 C 代码；见 `docs/nginx-bridge.md` |
+| `theories/ReqFwdSp.v` | 字段行写成「name: value」的转发请求 `qser_sp`（nginx 真正写出的形式）：严格读者读回 `qser_sp_roundtrip`，nginx、HAProxy、RFC 后端把冒号后的 SP 当 OWS 读掉 `faithful_sp_ngx`/`hap`/`spec`，配对 `pair_ngx_ngx_sp`、`pair_ngx_hap_sp`、`pair_ngx_rfc_sp` |
 | `theories/HapReqLine.v` | HAProxy 3.5.0 `h1_headers_to_hdr_list` 请求行部分的函数模型 `hap_reqline`、与 `HapRL` 的精化、与 RFC `ReqLine`/`Head` 的对齐，以及 HAProxy 的 RFC profile `hap_profile` |
 | `theories/HapHeaders.v` | HAProxy 3.5.0 字段节状态机与逐字段索引（Transfer-Encoding、Content-Length、Connection、Upgrade、Host、带 `_` 的名字）的函数模型；`hap_headers_refines`：模型恰好是 `Fields hap_profile` 再经 `index_all` |
 | `theories/HapTrusted.v` | HAProxy 3.5.0 trusted 加固集合下的字段节函数模型 `hap_headers_t`（obs-fold 改写成空格、保留 CTL 与带 `_` 的名字、CL 前导零裁掉、相同的重复 CL 合并）；`hap_trusted_conservative`、`hap_trusted_fields`：untrusted 接受的字段节 trusted 以同样的标志与停止位置接受；各项放宽各有见证，`trusted_fold_htab` 说明 HTAB 开头的折行不是 RFC 的 obs-fold 读法 |
