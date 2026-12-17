@@ -18,10 +18,20 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### 0.1 机械检查
 
-- `scripts/e2e-manifest.txt` 列出本文审计的 18 条顶层定理；
-- `docs/e2e-statements.txt` 是 Rocq 对这 18 条打印出的完整陈述，M 列逐字对应其中的前提；
-- `scripts/check-e2e.sh`（CI 中运行）检查三件事：每条都在本文出现；每条都不依赖公理；当前陈述与 `e2e-statements.txt` 一致。给顶层定理加减一个前提，CI 就会失败，必须同时改本文的 M 列并用 `--update` 重生成陈述文件。
-- I01–I04 新增的 86 条引理与定理在 `scripts/check-assumptions.sh` 的 instantiation 块中逐条 `Print Assumptions`。
+- `scripts/e2e-manifest.txt` 列出本文审计的 25 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
+- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 27 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
+- 本文末尾的「指纹」表是每条陈述、每个定义体的 sha256 前 12 位，由脚本生成。
+
+`scripts/check-e2e.sh`（CI 中运行）机械保证的只有以下几件事：
+
+1. 每条清单定理、每个清单定义都在本文出现（按名字）；
+2. 每条清单定理都不依赖公理；
+3. 当前陈述与 `e2e-statements.txt` 逐字一致（加减一个前提就失败）；
+4. 清单定义的当前定义体与 `e2e-definitions.txt` 逐字一致（改动 `qw_ok`、`W_h1`、`Full`、`Identity`、`H2Reach`、`QReach`、`ArrivalCorrespondence`、`Relay` 等的内部就失败）；
+5. 本文的指纹表是当前的（所以任何上述变化也会在本文本身产生 diff）。
+
+它**不**检查的：未列入清单的定义（包括清单定义所用的下层定义）内部的变化；本文各行的文字是否仍然准确描述定理。后者靠评审：`--update` 生成的 diff 列出变了的陈述与定义，评审者据此改对应的行。
+- I01–I04 与第八轮新增的引理与定理在 `scripts/check-assumptions.sh` 的 instantiation 块中逐条 `Print Assumptions`。
 
 ## 1. 一条请求经过的层，与覆盖它们的定理
 
@@ -43,15 +53,15 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### E1 H1 单跳：完整逻辑请求（I01）
 
-**定理**：`InstH1.h1_full`、`InstH1.h1_full_parts`。
+**定理**：`InstH1.h1_full`、`InstH1.h1_full_parts`、`InstH1.h1_full_indep`、`InstH1.h1_identity_origin`。
 
 **结论**：对任意 RFC profile `q`，后端从整个载体读出的逻辑请求序列，是前端提交序列的 `CompSpec.Full` 前缀。观察维度是身份 `IdH1 conn i`、来源、边界（载体偏移）、内容（方法、target、版本、解码后内容）、权威（Host 字段值）、全部头部与 trailer 字段（按名字）；允许的改写只有字段值里 SP 串的长度（`W_h1`）。`h1_full_parts` 拆成 `Boundary`、`Content`、`Authority`、`Field`、`Identity`、`Order`、`Cardinality` 七条。
 
 | 类别 | 内容 |
 | --- | --- |
 | P | `ReqFwd.qser_roundtrip`（strict 读回写出的整条请求）；`Main.spec_complete` 与 `Mono.Req_mono`（推到任意 profile，读法只差 `SpRun.req_sim`）；`SpRun.field_values_sim`；`InstH1.hop_safe_ends`（带边界的单跳定理）；`CompSpec.full_iff`、`semantic_iff` |
-| M | `Forall ReqFwd.qw_ok ws`：每个写出都是 `qser` 形式，方法、target、字段在 strict 文法里，Host 恰好一个，帧字段与 `qfr` 一致，不是 CONNECT。后端是 `Exec.spec q`（任一 `Profile`）。来源按位置归属（`orgs i`）：H1 线上没有来源字段，`Identity` 的内容是「按位置归属是对的」，它依赖边界对齐。观察维度不含关闭标志、不同名字段之间的相对顺序、字段名大小写、chunk 扩展（`InstH1.v` 文件头） |
-| X | 真实前端写出的字节是某组 `qw_ok` 写出的 `qw_bytes`（写出器过近似）。真实后端的读法等于某个 profile 的 `spec`（规约层证据，见 `assurance.md` 第 4 节第一、二行） |
+| M | `Forall ReqFwd.qw_ok ws`：每个写出都是 `qser` 形式，方法、target、字段在 strict 文法里，Host 恰好一个，帧字段与 `qfr` 一致，不是 CONNECT。后端是 `Exec.spec q`（任一 `Profile`）。`h1_full` 里两端从同一张表 `orgs` 取来源，来源相等是位置归属的构造性结果，不是两份独立记录的一致。`h1_full_indep` 把两份记录分开（前端 `orgsF`、后端 `orgsB`，后端的来源取自它自己的连接表、PROXY 头或客户端证书）：两份记录在后端读到的每个位置上一致时 `Full` 成立；`h1_identity_origin` 给出反方向，`Identity` 成立就迫使它们一致，`h1_origin_mismatch` 是不一致时 `Identity` 失败的实例。H1 不重排，位置映射 μ 是恒等，`Origin_B(i) = Origin_F(μ(i))` 在这里就是 `orgsB i = orgsF i`；多路复用跳上的 μ 是 `CompIdent` 的身份映射。所以「来源保持」是两份记录之间的前提，线上字节不提供它。观察维度不含关闭标志、不同名字段之间的相对顺序、字段名大小写、chunk 扩展（`InstH1.v` 文件头） |
+| X | 真实前端写出的字节是某组 `qw_ok` 写出的 `qw_bytes`（写出器过近似）。真实后端的读法等于某个 profile 的 `spec`（规约层证据，见 `assurance.md` 第 4 节第一、二行）。前端与后端各自记录的来源在每个位置上一致（A13） |
 
 **非空**：`InstH1.h1_full_live` 给出 HAProxy 转发的两条具体请求（GET、带内容的 POST，各带 `Host: a`），前提成立，strict 后端读出整个序列，Host 值与边界都对上，不是空前缀。
 
@@ -91,17 +101,23 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | M | `Forall Pair.ngx_front ws`（nginx 前端写出类）；`NgxH2Pair.sec_ok sec`（HPACK 解码后字段节到伪首部的切分满足的条件）与 `Forall (ngx_v2_front sec) ws` |
 | X | 见 `assurance.md` 第 4 节「nginx → nginx / HAProxy / RFC 后端」「H2/H3 → H1 降级」两行：默认配置下 nginx 写出器 L4、HAProxy 后端 L3；H2 降级写出器 `ngx_v2_fwd` 只读源码（L1）；HPACK 解码正确 |
 
-### E5 多路复用身份：从协议状态机推出 `Gen`（I02）
+### E5 多路复用身份：从协议状态机推出 `Gen`（I02，第八轮 P01 修订）
 
-**定理**：`InstIdent.h2_reach_gen`、`InstIdent.h3_reach_gen`、`InstIdent.commit_any_order_gen`、`CompMux.mux_safe`、`CompMux.h3_downgrade_id`。
+**定理**：`InstIdent.h2_reach_gen`、`InstIdent.h2_committed_opened_ended`、`InstIdent.h2_commit_step`、`InstIdent.h3_reach_gen`、`InstIdent.h3_committed_complete`、`InstIdent.commit_any_order_gen`、`CompMux.mux_safe`、`CompMux.h3_downgrade_id`。
 
-**结论**：`H2State.conn_recv` 从空连接出发的每一次运行，把「HEADERS 让流离开 idle」记为开流、「END_STREAM 结束对端半流」记为提交，就是 `CompIdent.Gen` 的一次运行，对任意请求内容都成立；HTTP/3 按 RFC 9000 §3.2 的隐式开流和 §4.6 的流上限同样成立。所以身份唯一（`h2_commits_unique`、`h3_commits_unique`）、先开后交（`h2_committed_opened`）、乱序提交可达（`h2_out_of_order`、`h3_out_of_order`）、被重置的流不提交（`h2_reset_not_committed`）。`commit_any_order_gen` 让每个提交的请求带各自的内容、来源、边界与字段（第七轮评审提出的推广）。
+**三个事件分开**：开流（StreamOpened）、传输层结束（TransportEnded）、请求提交（RequestCommitted）。上一版把 H2 的远端半关闭、H3 的 FIN 直接当作提交，这不对：RFC 9113 §6.2 允许 HEADERS 带 END_STREAM 但不带 END_HEADERS，后面的 CONTINUATION 仍属于同一字段块；RFC 9000 §3.2 把 Recv、Size Known、Data Recvd、Data Read 分开，FIN 只是 Size Known，而且 HTTP/3 解析与 QPACK 解码可能还没决定。
+
+**结论（H2）**：`H2Reach c al en hb rs cm` 跟踪 `H2State.conn_recv` 从空连接出发的运行：`al` 开流（HEADERS 让流离开 idle），`en` 远端半流由 END_STREAM 结束（`ended_by`，不含 RST_STREAM），`hb` 字段块未完成的流（无 END_HEADERS 的 HEADERS 打开、带 END_HEADERS 的 CONTINUATION 关闭，`hb_next`），`rs` 被重置的流（对端 RST_STREAM 或本端流错误，`reset_by`），`cm` 已提交的请求（`committed_by`）。提交要求：流已开、字段块完整、未重置、未提交过；store-and-forward 档（`early = false`）还要求远端半流已结束，early-forwarding 档（`early = true`）字段块完整即提交。每次运行都是 `Gen` 的运行（`h2_reach_gen`），所以 `Committed ⇒ Opened`，store-and-forward 下还有 `Committed ⇒ TransportEnded`（`h2_committed_opened_ended`）；`h2_commit_step` 说明一次提交步知道什么（字段块完整、未重置），`h2_commit_when_complete` 是它在 store-and-forward 下的逆。计算见证：END_STREAM 先于 END_HEADERS 时传输层结束但不提交，结束字段块的 CONTINUATION 才提交（`h2_continuation_delays_commit`；trailer 同样，`h2_trailers_delay_commit`）；被重置的流不提交（`h2_reset_not_committed`）；early 档的提交点（`h2_early_commit`）；乱序提交（`h2_out_of_order`）。
+
+**结论（H3）**：`QReach n sk dr cm` 按 RFC 9000 §3.2 隐式开流（`h3_opened n`）、§4.6 流上限；FIN 把流放入 Size Known（`sk`），全部数据到齐进入 Data Recvd（`dr`），提交要求流已开、HTTP/3 + QPACK 层已决定（参数 `decided`），store-and-forward 档还要求 Data Recvd。`h3_committed_complete`：`Committed ⇒ Opened ∧ DecoderDecided`，store-and-forward 下还有 `∧ DataRecvd ∧ SizeKnown`；`h3_fin_not_commit`：FIN 不提交；`h3_undecided_never_committed`：未决定的流永不提交。`decided` 的一个实例是 `InstIdent.h3_decided_at`（QPACK 连接状态上该流第一个字段节的结果不是 blocked），`h3_decided_stable` 证明它沿连接运行保持（由 `QpackH3.qc_dec_later`）。
+
+`commit_any_order_gen` 让每个提交的请求带各自的内容、来源、边界与字段。
 
 | 类别 | 内容 |
 | --- | --- |
-| P | `H2State.conn_recv`、`open_check`（§5.1.1 流号递增与奇偶）；`InstIdent.conn_recv_shape`、`recv_rended_mono`、`h2_inv`；`CompIdent.gen_inv` |
-| M | `H2Reach`：只收帧（发送方向 `send_step` 不在内，所以本地发起的流与服务器推送不在范围）；连接错误即停止；提交点是对端半流结束。`QReach`：只看客户端双向流（id ≡ 0 mod 4），FIN 只定一次（RFC 9000 §3.2 的 Size Known）。`mux_safe` 的前提：每条流的读者 `faithful_mr`、帧序列 `framed`、流号不重复 |
-| X | 真实 HTTP/2、HTTP/3 栈按 `conn_recv`、`QReach` 的规则命名并结束流；代理的提交点与模型一致（在 HEADERS 到达时就转发的代理，开流后立即提交，同一不变量成立，见 `InstIdent.v` 文件头）；QUIC 对每条流可靠、按序交付（丢包、重传、流量控制不在模型里） |
+| P | `H2State.conn_recv`、`open_check`（§5.1.1 流号递增与奇偶）、`continuation_no_transition`；`InstIdent.conn_recv_shape`、`recv_rended_mono`、`h2_inv`、`ready_spec`、`h3_inv`；`CompIdent.gen_inv` |
+| M | `H2Reach`：只收帧（发送方向不在内，本地发起的流与服务器推送不在范围）；连接错误即停止；提交规则如上，档位 `early` 是参数。`QReach`：只看客户端双向流（id ≡ 0 mod 4）；「全部数据到齐」是一个事件（`QRAll`），字节级的重组与流量控制不在模型里；`decided` 是参数，由 I03 的 QPACK 模型给出一个实例。`mux_safe` 的前提：每条流的读者 `faithful_mr`、帧序列 `framed`、流号不重复 |
+| X | 真实 HTTP/2、HTTP/3 栈按 `conn_recv`、`QReach` 的规则命名、结束并重置流；代理的提交点与所声明的档位一致（store-and-forward 或 early-forwarding，两档分别有定理）；QUIC 的 Size Known / Data Recvd 判断正确；实现的 `decided` 与 QPACK 模型一致 |
 
 ### E6 QPACK：到达、解码、当前三张表（I03）
 
@@ -117,14 +133,14 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### E7 gRPC：HTTP 请求、RPC 调用、消息三种身份（I04）
 
-**定理**：`Grpc.grpc_server_st_profile_free`、`InstGrpc.grpc_proxy_msg_ids`、`InstGrpc.grpc_msgs_full`。
+**定理**：`Grpc.grpc_server_st_profile_free`、`InstGrpc.grpc_proxy_msg_id_space`、`InstGrpc.grpc_proxy_obs_msg_ids`、`InstGrpc.grpc_msgs_full`、`InstGrpc.grpc_msg_ends_body`。
 
-**结论**：一个调用的 HTTP 身份 `IdH2 conn sid`、调用身份（逐跳的流）与消息身份 `IdGrpc conn sid i` 两两不同，每个消息身份投影回它的调用（`grpc_ids_distinct`）；任意交错下按流内顺序提交消息是 `Gen` 的运行，第 k 条消息得到 `IdGrpc conn s k`（`grpc_msgs_gen`、`grpc_msgs_ids`）；消息的身份与内容只由调用的内容字节决定，与 DATA 帧切分无关（`grpc_msgs_rechunk`、`grpc_msgs_full`，一帧两条消息、一条消息三帧：`grpc_frame_not_message`）；代理保持消息身份当且仅当它对调用的流映射是单射（`grpc_proxy_msg_ids`；两调用并到一条上游流的反例 `grpc_merge_breaks`）；内容完全相同的两个调用身份不同（`grpc_same_content_distinct`）。
+**结论**：一个调用的 HTTP 身份 `IdH2 conn sid`、调用身份（逐跳的流）与消息身份 `IdGrpc conn sid i` 两两不同，每个消息身份投影回它的调用（`grpc_ids_distinct`）；任意交错下按流内顺序提交消息是 `Gen` 的运行，第 k 条消息得到 `IdGrpc conn s k`（`grpc_msgs_gen`、`grpc_msgs_ids`）；消息的身份与内容只由调用的内容字节决定，与 DATA 帧切分无关（`grpc_msgs_rechunk`、`grpc_msgs_full`，一帧两条消息、一条消息三帧：`grpc_frame_not_message`）；代理与消息身份分两个域（第八轮 P03）：在**潜在消息身份空间** `msgs_on dom`（调用在 `dom` 中的每个 `IdGrpc c s k`，不论这条调用是否真的发了第 k 条消息）上，代理保持消息身份当且仅当它对调用的流映射是单射（`grpc_proxy_msg_id_space`，反方向用的是潜在消息 k = 0）；在**实际观测到的消息** `obs_msgs dom nm`（`k < nm (c, s)`，`nm` 是每个调用实际携带的消息数）上，单射推出消息身份保持（`grpc_proxy_obs_msg_ids`），反方向不成立：没有消息的调用可以与别的调用并到同一上游流而不产生任何观测到的冲突（`grpc_obs_converse_fails`），每个调用至少一条消息时等价恢复（`grpc_obs_iff`）；两调用并到一条上游流的反例 `grpc_merge_breaks`。消息层逻辑请求的 `lr_end` 是调用内容中的字节偏移（`InstGrpc.msg_ends`：每条消息 5 字节前缀加载荷之后的位置，与 H1 的 `lr_end` 同一单位），最后一条消息的结束位置等于消息体长度（`grpc_msg_ends_body`；`Grpc.ex_body` 的两条消息结束于 7 与 12，`grpc_msg_ends_ex`）；内容完全相同的两个调用身份不同（`grpc_same_content_distinct`）。
 
 | 类别 | 内容 |
 | --- | --- |
 | P | `Hpack.pipeline_st_profile_free`；`Grpc.feed_concat`、`gdecode_limit_irrelevant`、`grpc_read_req_limit_free`；`InstGrpc.grpc_msgs_gen`、`commit_msgs_ids` |
-| M | 调用的读法是 `Grpc.grpc_read_req`（每个 HTTP/2 流至多一个调用）；消息按流内顺序提交；`grpc_proxy_msg_ids` 的左边是「代理的流映射 `f` 在调用上单射」，这是待满足的前提，不是对某个代理的证明 |
+| M | 调用的读法是 `Grpc.grpc_read_req`（每个 HTTP/2 流至多一个调用）；消息按流内顺序提交；`grpc_proxy_obs_msg_ids` 的前提是「代理的流映射 `f` 在调用上单射」，这是待满足的前提，不是对某个代理的证明；`nm` 是观测到的消息数，由读者给出 |
 | X | 真实 gRPC 库按 `grpc_read_req` 读调用（payload 不解析 Protocol Buffers，`grpc-timeout` 等是普通元数据，见 `Grpc.v` 文件头）；真实 gRPC 代理（含 nginx `grpc_pass`）保持一对一流映射；客户端与服务端的 HPACK 状态从同一起点演进 |
 
 ## 3. 全链路：现在能拼到哪里
@@ -155,14 +171,74 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | A5 | 增量读取满足前缀稳定 | E2 | nginx `ngx_rd_prefix`、Node `node_feed`；其余按一次读完 | L1–L4 |
 | A6 | 中间件按序原样转发（`Relay`） | E3 | 无 | 未证 |
 | A7 | HPACK/QPACK 解码正确、静态表正确 | E4、E6 | 独立用例对照（`validation/xcheck`）、nginx H2/H3 差分 | L2 |
-| A8 | H2/H3 栈按 `conn_recv`、`QReach` 命名与结束流；QUIC 按流可靠按序交付 | E5 | 状态机逐条对应 RFC 9113 §5.1、RFC 9000 §3.2 | 规约层 |
+| A8 | H2/H3 栈按 `conn_recv`、`QReach` 命名、结束与重置流；代理的提交点符合所声明的档位；QUIC 的 Size Known / Data Recvd 判断正确、按流可靠按序交付 | E5 | 状态机逐条对应 RFC 9113 §5.1、§6.2、§6.10，RFC 9000 §3.2 | 规约层 |
 | A9 | QPACK 前缀的表无关解析 `rawof` 正确，且只在到达时解析一次 | E6 | `parse_qsec` 驱动对照 RFC 9204 附录 B 等独立用例 | L2 |
 | A10 | gRPC 库按 `grpc_read_req` 读调用 | E7 | 对照 gRPC 官方文档与互通测试用例（`validation/xcheck`） | L2 |
 | A11 | gRPC 代理的流映射是单射 | E7 | 无 | 未证 |
 | A12 | 部署：版本、配置、拓扑与各 profile 文档一致 | 全部 | 不由证明保证 | — |
+| A13 | 前端与后端各自记录的请求来源在每个位置上一致（H1 线上不带来源） | E1 | `h1_identity_origin` 说明它是 `Identity` 的必要条件；本身无证据 | 未证 |
 
 ## 5. 结论
 
-在模型里已证明的：H1 单跳在全部七个维度上不走私（对任意 RFC profile），在任意交错下除边界外的全部维度不走私；H2、H3 的流身份由协议状态机生成并满足 `Gen`；QPACK 解码结果属于到达时解析出的那个字段节，三张表落在同一执行历史里且有先后；gRPC 的三种身份分开，消息身份与帧切分无关，代理保持消息身份等价于保持调用身份。
+在模型里已证明的：H1 单跳在全部七个维度上不走私（对任意 RFC profile），在任意交错下除边界外的全部维度不走私；H2、H3 的流身份由协议状态机生成并满足 `Gen`，开流、传输层结束与请求提交分开，提交要求消息完整（字段块完整、未重置；H3 还要求数据到齐与解码已决定）；QPACK 解码结果属于到达时解析出的那个字段节，三张表落在同一执行历史里且有先后；gRPC 的三种身份分开，消息身份与帧切分无关，在潜在消息身份空间上代理保持消息身份等价于保持调用身份，在实际观测到的消息上只有单向蕴含。
 
-结论推到真实系统时依赖的，是第 4 节的 A1–A12。其中 A6（`Relay`）、A11（gRPC 代理单射）和第 3 节的两处粘合没有任何证据，A1 的大部分只到读源码。下一阶段若继续做精化，按收益排序：第 3 节的两处粘合 > A6 > 把实现后端的一致定理扩到字段（解除 E1 的边界）。
+结论推到真实系统时依赖的，是第 4 节的 A1–A13。其中 A6（`Relay`）、A11（gRPC 代理单射）、A13（来源记录一致）和第 3 节的两处粘合没有任何证据，A1 的大部分只到读源码。下一阶段若继续做精化，按收益排序：第 3 节的两处粘合 > A6 > 把实现后端的一致定理扩到字段（解除 E1 的边界）。
+
+<!-- e2e-fingerprints:begin (generated by scripts/check-e2e.sh --update) -->
+
+| 对象 | 指纹 |
+|---|---|
+| 定理 `InstH1.h1_full` | `0c5c494d1704` |
+| 定理 `InstH1.h1_full_parts` | `390188c4a8e2` |
+| 定理 `InstH1.h1_full_indep` | `ead8ad1e9f03` |
+| 定理 `InstH1.h1_identity_origin` | `b37983a65464` |
+| 定理 `InstH1.h1_trace_semantic` | `77e4ff293cdd` |
+| 定理 `CompInst.h1_trace_safe` | `6d527558fc91` |
+| 定理 `CompInst.ngx_trace_safe` | `45d481137c84` |
+| 定理 `CompInst.h1_chain_ngx_hap` | `94461a61b1b5` |
+| 定理 `ReqFwdSp.pair_ngx_hap_sp` | `8b48c801be3c` |
+| 定理 `NgxH2Pair.pair_v2_ngx_hap` | `17678d9a4f15` |
+| 定理 `CompMux.mux_safe` | `6d88b7dc1e31` |
+| 定理 `CompMux.h3_downgrade_id` | `798aa6ce4f95` |
+| 定理 `InstIdent.h2_reach_gen` | `3a021cc3a05e` |
+| 定理 `InstIdent.h2_committed_opened_ended` | `fb34333ced93` |
+| 定理 `InstIdent.h2_commit_step` | `0889854cb928` |
+| 定理 `InstIdent.h3_reach_gen` | `349b34a95270` |
+| 定理 `InstIdent.h3_committed_complete` | `ae86d4e04b90` |
+| 定理 `InstIdent.commit_any_order_gen` | `82e543541238` |
+| 定理 `QpackH3.h3_qpack_decides` | `229182cca017` |
+| 定理 `InstQpack.dq_conn_sound_arrival` | `56bcdb15d448` |
+| 定理 `Grpc.grpc_server_st_profile_free` | `7218fde3f52d` |
+| 定理 `InstGrpc.grpc_proxy_msg_id_space` | `9c61bc69d79c` |
+| 定理 `InstGrpc.grpc_proxy_obs_msg_ids` | `f507d6e154e5` |
+| 定理 `InstGrpc.grpc_msgs_full` | `d10c01c9e2d1` |
+| 定理 `InstGrpc.grpc_msg_ends_body` | `da112767add4` |
+| 定义 `ReqFwd.qw_ok` | `7665ecd673cf` |
+| 定义 `InstH1.W_h1` | `7cc8148016cc` |
+| 定义 `InstH1.h1_lreq_of` | `1501323cc63c` |
+| 定义 `InstH1.h1_read` | `f74540a574c4` |
+| 定义 `InstH1.h1_sent` | `01cf97506297` |
+| 定义 `CompSpec.prefix_by` | `f32c56c789d1` |
+| 定义 `CompSpec.same_meaning` | `b55d6bd14280` |
+| 定义 `CompSpec.Full` | `2236344ee2e4` |
+| 定义 `CompSpec.Identity` | `9cd4bae7802c` |
+| 定义 `CompSpec.IdPreserving` | `e61eac15b6de` |
+| 定义 `CompIdent.Gen` | `8d81b11c1a2c` |
+| 定义 `CompCompose.Relay` | `558bb1d8088b` |
+| 定义 `CompTrace.Reach` | `08218b5373dc` |
+| 定义 `InstIdent.opened_by` | `ef078214bef1` |
+| 定义 `InstIdent.ended_by` | `b2637ed59abc` |
+| 定义 `InstIdent.hb_next` | `4e0d8566bfef` |
+| 定义 `InstIdent.reset_by` | `4041268b6fd1` |
+| 定义 `InstIdent.ready` | `fc6b5576b0d2` |
+| 定义 `InstIdent.committed_by` | `a559b10427b4` |
+| 定义 `InstIdent.H2Reach` | `0546f59202db` |
+| 定义 `InstIdent.QReach` | `c4e188c9922d` |
+| 定义 `InstQpack.HRun` | `39257d2ce262` |
+| 定义 `InstQpack.ArrivalCorrespondence` | `28568ab51e2f` |
+| 定义 `InstGrpc.msgs_on` | `cf509104bef7` |
+| 定义 `InstGrpc.obs_msgs` | `47e1324ec99f` |
+| 定义 `InstGrpc.msg_ends` | `974d44af42cc` |
+| 定义 `InstGrpc.msg_lreqs` | `7dde66aa8c2d` |
+
+<!-- e2e-fingerprints:end -->

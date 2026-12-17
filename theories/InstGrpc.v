@@ -28,20 +28,28 @@
       call's body bytes only, not on how they were cut into DATA frames;
       [grpc_frame_not_message] computes one DATA frame carrying two
       messages and one message spread over three frames;
-    - [grpc_proxy_msg_ids]: a proxy that maps calls to upstream streams
-      preserves message identity exactly when it preserves call identity
-      (is injective on calls); [grpc_merge_breaks]: two calls put on one
-      upstream stream give two messages one identity;
+    - [grpc_proxy_msg_id_space]: on the potential message-identity
+      space ([msgs_on]: every index of every call), a proxy that maps
+      calls to upstream streams preserves message identity exactly when
+      it preserves call identity; [grpc_proxy_obs_msg_ids]: on the
+      messages actually observed ([obs_msgs]) the forward direction
+      holds, [grpc_obs_converse_fails] the converse does not (a call
+      with no message), [grpc_obs_iff] it does when every call carried a
+      message; [grpc_merge_breaks]: two calls put on one upstream stream
+      give two messages one identity;
     - [grpc_same_content_distinct]: two calls with identical path,
       metadata and messages on two streams have distinct call and
-      message identities (identity is not content).
+      message identities (identity is not content);
+    - [grpc_msgs_full], [grpc_msg_ends_body]: message-layer [Full]
+      across reframing, with [lr_end] a byte offset in the call body
+      whose last value is the body length.
 
     What stays outside: that a real gRPC stack reads a call with
     [Grpc.grpc_read_req], and that a real gRPC proxy keeps an injective
     stream map (I05, [docs/assurance-e2e.md] row E5). *)
 
 From Stdlib Require Import List Bool Arith Lia FinFun.
-From FvHttp Require Import Bytes Spec Grpc CompSpec CompIdent.
+From FvHttp Require Import Bytes Spec H2Wire Grpc CompSpec CompIdent.
 Import ListNotations.
 
 (** ** The three identities *)
@@ -166,14 +174,34 @@ Proof. split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|reflex
     A gRPC proxy maps each call it reads -- (connection, stream) on its
     client side -- to an upstream (connection, stream), and forwards the
     call's messages in order, so the i-th message of a call is the i-th
-    message of the upstream call. *)
+    message of the upstream call.
+
+    Two message domains (round 8, P03).  [msgs_on dom] is the potential
+    message-identity space: every [IdGrpc c s k] of a call in [dom], for
+    every [k], whether or not the call ever sends a k-th message.
+    [obs_msgs dom nm] is what was observed: [k < nm (c, s)], [nm] the
+    number of messages each call actually carried.
+
+    - [grpc_proxy_msg_id_space]: on the potential space, message
+      identity is preserved exactly when call identity is (the converse
+      uses the potential message [k = 0]);
+    - [grpc_proxy_obs_msg_ids]: an injective call map preserves the
+      identity of every observed message;
+    - [grpc_obs_converse_fails]: the converse fails on observed
+      messages: a call with no message can share an upstream stream with
+      another without any observed message identity colliding;
+    - [grpc_obs_iff]: it holds again when every call in [dom] carried at
+      least one message. *)
 Definition msg_map (f : nat * nat -> nat * nat) (i : rid) : rid :=
   match i with IdGrpc c s k => let '(c', s') := f (c, s) in IdGrpc c' s' k | _ => i end.
 
 Definition msgs_on (dom : nat * nat -> Prop) (i : rid) : Prop :=
   exists c s k, i = IdGrpc c s k /\ dom (c, s).
 
-Theorem grpc_proxy_msg_ids (dom : nat * nat -> Prop) f :
+Definition obs_msgs (dom : nat * nat -> Prop) (nm : nat * nat -> nat) (i : rid) : Prop :=
+  exists c s k, i = IdGrpc c s k /\ dom (c, s) /\ k < nm (c, s).
+
+Theorem grpc_proxy_msg_id_space (dom : nat * nat -> Prop) f :
   IdPreserving dom f <-> IdPreserving (msgs_on dom) (msg_map f).
 Proof.
   split.
@@ -185,6 +213,42 @@ Proof.
     assert (M : IdGrpc c1 s1 0 = IdGrpc c2 s2 0).
     { apply H; [exists c1, s1, 0; auto|exists c2, s2, 0; auto|]. cbn. rewrite E. reflexivity. }
     injection M as -> ->. reflexivity.
+Qed.
+
+Lemma id_preserving_sub {A B} (d1 d2 : A -> Prop) (f : A -> B) :
+  (forall a, d2 a -> d1 a) -> IdPreserving d1 f -> IdPreserving d2 f.
+Proof. intros S H a b Da Db. apply H; auto. Qed.
+
+Theorem grpc_proxy_obs_msg_ids (dom : nat * nat -> Prop) nm f :
+  IdPreserving dom f -> IdPreserving (obs_msgs dom nm) (msg_map f).
+Proof.
+  intros H. apply (id_preserving_sub (msgs_on dom)); [|exact (proj1 (grpc_proxy_msg_id_space dom f) H)].
+  intros i (c & s & k & -> & D & _). exists c, s, k. auto.
+Qed.
+
+Theorem grpc_obs_converse_fails :
+  let f := fun (cs : nat * nat) => (9, 1) in
+  let dom := fun (cs : nat * nat) => cs = (0, 1) \/ cs = (0, 3) in
+  let nm := fun (cs : nat * nat) => if Nat.eqb (snd cs) 1 then 2 else 0 in
+  IdPreserving (obs_msgs dom nm) (msg_map f) /\ ~ IdPreserving dom f.
+Proof.
+  intros f dom nm. split.
+  - intros a b (c1 & s1 & k1 & -> & D1 & L1) (c2 & s2 & k2 & -> & D2 & L2) E.
+    cbn in E. injection E as ->.
+    destruct D1 as [E1|E1]; injection E1 as -> ->; [|cbn in L1; lia].
+    destruct D2 as [E2|E2]; injection E2 as -> ->; [reflexivity|cbn in L2; lia].
+  - intros H. assert (E : (0, 1) = (0, 3)) by (apply H; [left|right|]; reflexivity). discriminate E.
+Qed.
+
+Theorem grpc_obs_iff (dom : nat * nat -> Prop) nm f :
+  (forall cs, dom cs -> 0 < nm cs) ->
+  IdPreserving dom f <-> IdPreserving (obs_msgs dom nm) (msg_map f).
+Proof.
+  intros P. split; [apply grpc_proxy_obs_msg_ids|].
+  intros H [c1 s1] [c2 s2] D1 D2 E.
+  assert (M : IdGrpc c1 s1 0 = IdGrpc c2 s2 0).
+  { apply H; [exists c1, s1, 0; auto|exists c2, s2, 0; auto|]. cbn. rewrite E. reflexivity. }
+  injection M as -> ->. reflexivity.
 Qed.
 
 (** Two client calls put on one upstream stream: their first messages
@@ -216,11 +280,22 @@ Qed.
 
     At the RPC layer a call is a logical request named by its stream,
     with the path as content and the custom metadata as fields; at the
-    message layer each message is one, named [IdGrpc].  Two readers of
-    the same body bytes -- however framed -- commit the same message
-    requests: message-layer [Full] with no rewriting. *)
+    message layer each message is one, named [IdGrpc].  The message's
+    [lr_end] is a byte offset in the call's body (round 8, P03): the
+    offset right after its 5-byte prefix and payload, as for HTTP/1.1's
+    [lr_end].  Two readers of the same body bytes -- however framed --
+    commit the same message requests: message-layer [Full] with no
+    rewriting; and the last message ends where the body ends. *)
+Definition msg_size (m : gmsg) : nat := 5 + length (gm_payload m).
+
+Fixpoint msg_ends (o : nat) (ms : list gmsg) : list nat :=
+  match ms with [] => [] | m :: ms' => (o + msg_size m) :: msg_ends (o + msg_size m) ms' end.
+
+Definition msgs_total (ms : list gmsg) : nat := fold_right (fun m n => msg_size m + n) 0 ms.
+
 Definition msg_lreqs (conn sid : nat) (ms : list gmsg) : list (lreq rid unit gmsg unit unit unit) :=
-  map (fun p => LReq (IdGrpc conn sid (fst p)) tt (fst p) (snd p) tt (fun _ => [])) (combine (seq 0 (length ms)) ms).
+  map (fun p => LReq (IdGrpc conn sid (fst p)) tt (fst (snd p)) (snd (snd p)) tt (fun _ => []))
+    (combine (seq 0 (length ms)) (combine (msg_ends 0 ms) ms)).
 
 Theorem grpc_msgs_full lim ch1 ch2 conn sid ms1 ms2 :
   concat ch1 = concat ch2 -> msgs_of_chunks lim ch1 = Some ms1 -> msgs_of_chunks lim ch2 = Some ms2 ->
@@ -232,3 +307,62 @@ Proof.
   induction (msg_lreqs conn sid ms1) as [|a l IH]; constructor; [|exact IH].
   repeat split; intros; reflexivity.
 Qed.
+
+Lemma msg_ends_length o ms : length (msg_ends o ms) = length ms.
+Proof. revert o. induction ms as [|m ms IH]; intros o; cbn; [reflexivity|]. rewrite IH. reflexivity. Qed.
+
+Lemma msg_ends_last o ms : last (msg_ends o ms) o = o + msgs_total ms.
+Proof.
+  revert o. induction ms as [|m ms IH]; intros o; [cbn; lia|].
+  assert (S : forall d, last (msg_ends o (m :: ms)) d = last (msg_ends (o + msg_size m) ms) (o + msg_size m)).
+  { intros d. destruct ms as [|m2 ms2]; [reflexivity|].
+    change (msg_ends o (m :: m2 :: ms2)) with ((o + msg_size m) :: msg_ends (o + msg_size m) (m2 :: ms2)).
+    change (msg_ends (o + msg_size m) (m2 :: ms2))
+      with ((o + msg_size m + msg_size m2) :: msg_ends (o + msg_size m + msg_size m2) ms2).
+    generalize (msg_ends (o + msg_size m + msg_size m2) ms2). intros l.
+    change (last (o + msg_size m :: o + msg_size m + msg_size m2 :: l) d)
+      with (last (o + msg_size m + msg_size m2 :: l) d).
+    generalize (o + msg_size m + msg_size m2). induction l as [|y l IHl]; intros x; [reflexivity|].
+    change (last (x :: y :: l) d) with (last (y :: l) d).
+    change (last (x :: y :: l) (o + msg_size m)) with (last (y :: l) (o + msg_size m)). apply IHl. }
+  rewrite S, IH. cbn [msgs_total fold_right]. fold (msgs_total ms). lia.
+Qed.
+
+Lemma drain_fuel_total lim f : forall x ms t, drain_fuel lim f x = DOk ms t -> length x = msgs_total ms + length t.
+Proof.
+  induction f as [|f IH]; intros x ms t H.
+  - cbn in H. injection H as <- <-. reflexivity.
+  - cbn [drain_fuel] in H.
+    destruct x as [|fl [|a [|b [|c [|d rest]]]]]; try (injection H as <- <-; reflexivity).
+    destruct (1 <? bnat fl); [discriminate|].
+    destruct (negb (lim (be32 a b c d))); [discriminate|].
+    destruct (take (be32 a b c d) rest) as [[pl rest']|] eqn:T; [|injection H as <- <-; reflexivity].
+    destruct (drain_fuel lim f rest') as [ms' t'|e] eqn:E; [|discriminate].
+    injection H as <- <-. pose proof (IH _ _ _ E) as L.
+    destruct (take_length _ _ _ _ T) as [_ Hx]. subst rest.
+    cbn [length msgs_total fold_right]. rewrite length_app. fold (msgs_total ms'). unfold msg_size. cbn [gm_payload]. lia.
+Qed.
+
+Lemma lr_end_msg_lreqs conn sid ms : map lr_end (msg_lreqs conn sid ms) = msg_ends 0 ms.
+Proof.
+  unfold msg_lreqs. rewrite map_map. cbn.
+  assert (G : forall n o, map (fun p : nat * (nat * gmsg) => fst (snd p)) (combine (seq n (length ms)) (combine (msg_ends o ms) ms)) = msg_ends o ms).
+  { induction ms as [|m ms IH]; intros n o; cbn; [reflexivity|]. f_equal. apply IH. }
+  apply G.
+Qed.
+
+(** The message ends are byte offsets: the last one is the length of
+    the body (the whole body, as [msgs_of_chunks] leaves no tail). *)
+Theorem grpc_msg_ends_body lim ch ms conn sid :
+  msgs_of_chunks lim ch = Some ms ->
+  last (map lr_end (msg_lreqs conn sid ms)) 0 = length (concat ch).
+Proof.
+  unfold msgs_of_chunks. rewrite feed_concat. unfold drain.
+  destruct (drain_fuel lim (S (length (concat ch))) (concat ch)) as [ms' [|x t]|e] eqn:D; try discriminate.
+  intros H. injection H as <-. rewrite lr_end_msg_lreqs, msg_ends_last.
+  rewrite (drain_fuel_total _ _ _ _ _ D). cbn. lia.
+Qed.
+
+(** On [Grpc.ex_body]: two messages, ending at bytes 7 and 12. *)
+Example grpc_msg_ends_ex : map lr_end (msg_lreqs 0 1 [mkGMsg false [x68; x69]; mkGMsg true []]) = [7; 12].
+Proof. reflexivity. Qed.

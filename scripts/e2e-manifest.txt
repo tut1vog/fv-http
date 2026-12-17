@@ -1,5 +1,7 @@
 InstH1.h1_full
 InstH1.h1_full_parts
+InstH1.h1_full_indep
+InstH1.h1_identity_origin
 InstH1.h1_trace_semantic
 CompInst.h1_trace_safe
 CompInst.ngx_trace_safe
@@ -9,10 +11,15 @@ NgxH2Pair.pair_v2_ngx_hap
 CompMux.mux_safe
 CompMux.h3_downgrade_id
 InstIdent.h2_reach_gen
+InstIdent.h2_committed_opened_ended
+InstIdent.h2_commit_step
 InstIdent.h3_reach_gen
+InstIdent.h3_committed_complete
 InstIdent.commit_any_order_gen
 QpackH3.h3_qpack_decides
 InstQpack.dq_conn_sound_arrival
 Grpc.grpc_server_st_profile_free
-InstGrpc.grpc_proxy_msg_ids
+InstGrpc.grpc_proxy_msg_id_space
+InstGrpc.grpc_proxy_obs_msg_ids
 InstGrpc.grpc_msgs_full
+InstGrpc.grpc_msg_ends_body

@@ -363,6 +363,71 @@ Section Hop.
   Qed.
 End Hop.
 
+(** ** Where the origin comes from (round 8, P02)
+
+    In [h1_full] both sides read the origin from the same table [orgs]:
+    the equality of origins there is a fact about position, not about two
+    records agreeing.  Here the two records are independent: the front
+    end attributes its i-th write to [orgsF i], the back end attributes
+    the i-th request it parsed to [orgsB i] (from its own source: a
+    connection table, a PROXY header, a client certificate).  HTTP/1.1
+    carries no origin and does not reorder, so the receiver's position
+    map is the identity, [mu i = i]; the general form
+    [Origin_B(i) = Origin_F(mu i)] is the identity map of [CompIdent]
+    for multiplexed hops.
+
+    - [h1_full_indep]: if the two records agree on every position the
+      back end parsed, [Full] holds with independent records;
+    - [h1_identity_origin]: conversely, [Identity] (hence [Full]) with
+      independent records forces that agreement: preserving origin is a
+      property of the two records, which the wire does not supply;
+    - [h1_origin_mismatch]: two records that disagree break [Identity]
+      on a live run. *)
+Lemma nth_error_imap {X Y} (f : nat -> X -> Y) : forall l n k,
+  nth_error (imap n f l) k = option_map (f (n + k)) (nth_error l k).
+Proof.
+  induction l as [|x l IH]; intros n [|k]; cbn; auto.
+  - rewrite Nat.add_0_r. reflexivity.
+  - rewrite IH. f_equal. f_equal. lia.
+Qed.
+
+Lemma imap_ext_lt {X Y} (f g : nat -> X -> Y) : forall l n,
+  (forall i x, n <= i < n + length l -> f i x = g i x) -> imap n f l = imap n g l.
+Proof.
+  induction l as [|x l IH]; intros n H; cbn; [reflexivity|].
+  rewrite (H n x) by (cbn; lia). f_equal. apply IH. intros i y Hi. apply H. cbn. lia.
+Qed.
+
+Section Origin.
+  Variable O : Type.
+  Variables (conn : nat) (orgsF orgsB : nat -> O).
+
+  Theorem h1_full_indep q fuel ws :
+    Forall qw_ok ws ->
+    (forall i, i < length (h1_read O conn orgsB q fuel ws) -> orgsB i = orgsF i) ->
+    Full _ _ _ _ _ _ W_h1 (fun _ => True) (h1_read O conn orgsB q fuel ws) (h1_sent O conn orgsF ws).
+  Proof.
+    intros Hws Ag.
+    replace (h1_read O conn orgsB q fuel ws) with (h1_read O conn orgsF q fuel ws); [exact (h1_full O conn orgsF q fuel ws Hws)|].
+    unfold h1_read in *. rewrite imap_length in Ag. apply imap_ext_lt.
+    intros i [r e] Hi. unfold h1_lreq_of. rewrite Ag by lia. reflexivity.
+  Qed.
+
+  Theorem h1_identity_origin q fuel ws :
+    Identity _ _ _ _ _ _ (h1_read O conn orgsB q fuel ws) (h1_sent O conn orgsF ws) ->
+    forall i, i < length (h1_read O conn orgsB q fuel ws) -> orgsB i = orgsF i.
+  Proof.
+    intros (k & _ & F) i Hi.
+    destruct (nth_error (h1_read O conn orgsB q fuel ws) i) as [a|] eqn:Ea;
+      [|apply nth_error_None in Ea; lia].
+    destruct (Forall2_nth_l _ _ _ F i a Ea) as (b & Eb & _ & Ho).
+    apply nth_error_firstn_some in Eb.
+    unfold h1_read, h1_sent in *. rewrite nth_error_imap in Ea. rewrite nth_error_imap in Eb.
+    destruct (nth_error (mstream_at _ _ _ _) i); [|discriminate]. destruct (nth_error (ends _ _ _) i); [|discriminate].
+    cbn in Ea, Eb. injection Ea as <-. injection Eb as <-. exact Ho.
+  Qed.
+End Origin.
+
 (** ** Every moment of every interleaving
 
     The trace system of [CompTrace] with the full reader: what the back
@@ -412,4 +477,17 @@ Theorem h1_full_live :
 Proof.
   split; [exact (Forall_impl _ Pair.hap_front_ok NonVacuous.hap_front_w0)|].
   split; [vm_compute; reflexivity|]. split; vm_compute; reflexivity.
+Qed.
+
+(** Two independent origin records that disagree on the first request
+    break [Identity] on the live run: the agreement is not free. *)
+Theorem h1_origin_mismatch :
+  ~ Identity _ _ _ _ _ _ (h1_read bool 0 (fun i => Nat.eqb i 0) strict 3 NonVacuous.hap_ws)
+                         (h1_sent bool 0 (fun _ => false) NonVacuous.hap_ws).
+Proof.
+  intros I. pose proof (h1_identity_origin bool 0 (fun _ => false) (fun i => Nat.eqb i 0) strict 3 NonVacuous.hap_ws I 0) as H.
+  assert (L : 0 < length (h1_read bool 0 (fun i => Nat.eqb i 0) strict 3 NonVacuous.hap_ws)).
+  { unfold h1_read. rewrite imap_length. pose proof (proj1 (proj2 h1_full_live)) as E.
+    unfold h1_read in E. rewrite imap_length in E. rewrite E. lia. }
+  specialize (H L). change (true = false) in H. discriminate H.
 Qed.
