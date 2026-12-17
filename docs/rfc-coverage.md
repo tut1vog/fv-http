@@ -262,6 +262,14 @@
 
 适用范围：H3 侧把字段节字节对应到连接上的哪个字段节（`bind`）是参数，`h3_qpack_decides` 要求它对应到本流已到达的字段节；编码后的 Required Insert Count 在到达时按当时的插入数解码一次（§4.5.1.1 本来就相对于到达时刻），模型里的字段节带的是解码后的值；Section Acknowledgment 在交付时发出，Insert Count Increment 是单独的事件；静态表仍是参数 `sget`。
 
+### 第五轮复审之后：跨协议统一的观察结果理论
+
+`theories/Observe.v` 把各层各自的结果类型（H1 的 `Spec.outcome`、H2 响应流的 `Grpc.h2rs`、gRPC 的 `Grpc.gout`、H3 的 `H3Msg.h3out`）放进同一个框架：读者的结果分三态（已决定、等本流输入、等其他流），行为良好（`WellBehaved`）指四条性质：已决定的结果随输入增长和环境推进都不变，不在等其他流的结果不随环境推进改变，流结束后不再等本流输入，观察相同则状态相同。由此推出的通用定理对每一层都成立：决定不会撤回、同一条流的两个前缀上的决定相同、结束时的结果就是任何更早的决定、结束后等其他流的状态一旦等待结束就已决定。四个实例都已证明（`Observe.all_layers_well_behaved`）。
+
+各实例的「流结束后进度」依据不同：H2 响应流、gRPC、H3 是该层已有的定理（`Grpc.grpc_pending_no_end`、`H3Msg.h3_q_progress`）；H1 的 `Exec.spec` 没有输入结束标志，读者在输入结束时把 `ONeedMore` 报为不完整报文（RFC 9112 §8），这一条由定义成立。
+
+做 H3 实例时发现一处帧层缺陷并已修正：`H3Wire.h3_front` 在完整帧已构成无效帧序列（例如 DATA 在 HEADERS 之前，RFC 9114 §4.1 要求 H3_FRAME_UNEXPECTED）之后，只要再跟半个帧，就把未结束的流报成「仍在等待」，把已结束的流报成 H3_FRAME_ERROR，已决定的结果退回了等待。修订后 `h3_front` 在截断时先看已完整的帧（`H3Wire.h3_done`），并证明帧层错误在流继续增长或结束后保持不变（`H3Wire.h3_front_err_app`）。受影响的定理：`h3_front_trunc_iff`、`h3_front_trunc_open`、`H3Msg.h3_outcome_truncated_open` 多了「已完整的帧不是无效序列」的前提，`H3Frame.h3_front_trunc_iff_scan` 的右边多了同一个条件；其他定理不变。xcheck 新增回归用例 `frame/data-first-then-partial`，修订前的模型给出 WAIT 与 H3_FRAME_ERROR。
+
 ## 总体判断
 
 - **在仓库定下的范围内，翻译基本做完了。** RFC 9112、9110、9111、7541、9204 范围内 100%；RFC 9113 范围内 100%，RFC 9114 剩 3 条永久近似，都是模型陈述不了的条款，没有待做项。

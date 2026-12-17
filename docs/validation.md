@@ -282,7 +282,7 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 - Required Insert Count 比所需大（§2.2.1 的 MAY）：impatient 档 BLOCKED 后 DECODE_ERR，tolerant 档 BLOCKED 后 ACCEPT；
 - 帧层：没有 HEADERS 就结束是 INCOMPLETE，DATA 在 HEADERS 前、请求流上的 SETTINGS 是 H3_FRAME_UNEXPECTED，结束在帧中间是 H3_FRAME_ERROR。
 
-16 条全部符合。驱动在这里做的事：按 §4.3、§4.5 解析线格式（Huffman 用模型的 `Hpack.huff`），把字段节绑定到它在本流上到达时的标签。用例的编码器在 `h3q_cases.py` 里，也是手写的。
+16 条全部符合。之后加了 `frame/data-first-then-partial`：DATA 在 HEADERS 之前，后面再跟半个帧，流未结束与已结束两种情况都应是 H3_FRAME_UNEXPECTED；修订 `H3Wire.h3_front` 之前模型给出 WAIT 与 H3_FRAME_ERROR（见 `docs/rfc-coverage.md`「跨协议统一的观察结果理论」）。共 17 条全部符合。驱动在这里做的事：按 §4.3、§4.5 解析线格式（Huffman 用模型的 `Hpack.huff`），把字段节绑定到它在本流上到达时的标签。用例的编码器在 `h3q_cases.py` 里，也是手写的。
 
 ## 第四轮没做的
 

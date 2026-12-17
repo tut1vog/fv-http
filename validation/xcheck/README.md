@@ -10,7 +10,7 @@ H1 的规约有 HTTP Garden 的实测数据和 RFC 示例做对照。H2、H3、g
 | gRPC 的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md`、`interop-test-descriptions.md` | grpc/grpc `10d0588`（`10d0588124cf676cba1a963082992aebd355c89a`） | `grpc_cases.py` | 79 | [`../results/xcheck-grpc.txt`](../results/xcheck-grpc.txt) |
 | RFC 9204 附录 B 的五段交换及其变体，附录 A 的静态表 | quicwg/base-drafts gh-pages 的 rfc9204.html | `qpack_cases.py` | 24 | [`../results/xcheck-qpack.txt`](../results/xcheck-qpack.txt) |
 | RFC 9114 §4.2–§4.3 的请求合法性（用 h2spec 8.1.2 组的字段表） | 同上的 rfc9114.html | `h3msg_cases.py` | 20 | [`../results/xcheck-h3msg.txt`](../results/xcheck-h3msg.txt) |
-| RFC 9114 请求流经 RFC 9204 解码器连接（三态结果，第五轮复审 5.3） | 同上 | `h3q_cases.py` | 16 | [`../results/xcheck-h3q.txt`](../results/xcheck-h3q.txt) |
+| RFC 9114 请求流经 RFC 9204 解码器连接（三态结果，第五轮复审 5.3） | 同上 | `h3q_cases.py` | 17 | [`../results/xcheck-h3q.txt`](../results/xcheck-h3q.txt) |
 
 结论和逐条分诊在 `docs/validation.md` 的「第四轮」。
 

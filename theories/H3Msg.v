@@ -359,8 +359,9 @@ Proof.
 Qed.
 
 Theorem h3_outcome_truncated_open reject dec p x :
-  h3_frames reject x = HTrunc -> h3_outcome reject dec p false x = OWait.
-Proof. intros H. unfold h3_outcome. rewrite (h3_front_trunc_open _ _ H). reflexivity. Qed.
+  h3_frames reject x = HTrunc -> h3_assemble false (h3_done reject x) <> NErr ->
+  h3_outcome reject dec p false x = OWait.
+Proof. intros H N. unfold h3_outcome. rewrite (h3_front_trunc_open _ _ H N). reflexivity. Qed.
 
 (** Which errors are the connection's and which the stream's: the
     frame layer and the decoder close the connection, an incomplete or

@@ -16,7 +16,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack QpackH3 H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack QpackH3 Observe H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
 From FvHttp Require RWait Early Llhttp LlhttpHeaders LlhttpReq NodeReq NgxNode.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
 From FvHttp Require CacheKey NgxCacheUse HapCacheUse.
@@ -817,6 +817,20 @@ Print Assumptions QpackH3.qsch_stream_clear.
 Print Assumptions QpackH3.qsch_run_clear.
 Print Assumptions QpackH3.qsch_inserts_clear.
 Print Assumptions QpackH3.h3_qpack_decides.
+Print Assumptions H3Wire.h3_scan3_app.
+Print Assumptions H3Wire.h3_front_err_app.
+Print Assumptions H3Wire.h3_front_trunc_iff.
+Print Assumptions H3Frame.h3_front_trunc_iff_scan.
+Print Assumptions Observe.decided_persists.
+Print Assumptions Observe.decided_unique.
+Print Assumptions Observe.end_is_earlier_decision.
+Print Assumptions Observe.end_other_then_decided.
+Print Assumptions Observe.h1_well_behaved.
+Print Assumptions Observe.h2r_well_behaved.
+Print Assumptions Observe.grpc_well_behaved.
+Print Assumptions Observe.h3q_well_behaved.
+Print Assumptions Observe.h3q_other_resolves.
+Print Assumptions Observe.all_layers_well_behaved.
 Print Assumptions second_encoder_stream_is_creation_error.
 Print Assumptions second_decoder_stream_is_creation_error.
 Print Assumptions closing_either_qpack_stream_is_critical.
