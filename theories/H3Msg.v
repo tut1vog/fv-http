@@ -534,7 +534,11 @@ Proof.
 Qed.
 
 (** [dq2] is [dq1] later on the connection: every answer of [dq1] other
-    than "blocked" is kept. *)
+    than "blocked" is kept.  This is a hypothesis here; [QpackH3] proves
+    it for a concrete QPACK decoder connection that decodes each section
+    once, on delivery ([QpackH3.qc_dec_later]), and shows that it fails
+    for a decoder that re-decodes the same bytes against the later table
+    ([QpackH3.redecode_breaks_dec_later]). *)
 Definition dec_later (dq1 dq2 : bytes -> qdec) : Prop :=
   forall y, dq1 y <> QdBlocked -> dq2 y = dq1 y.
 

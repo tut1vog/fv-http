@@ -268,6 +268,22 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 
 第二轮复审（R05、R06）之后：字段节的判定整体由 `Qpack.qsection_verdict` 给出（阻塞、逐行引用、由引用推出的 Required Insert Count），驱动只负责把字节解析成抽象的字段行和拼出字段表；24 条结果与修订前逐字相同。哪些结论来自模型、哪些来自驱动，见 `validation/xcheck/README.md` 的 QPACK 段。gRPC 文档固定到 grpc/grpc `10d0588124cf676cba1a963082992aebd355c89a`。
 
+第五轮复审（5.3）之后：`qpack_cases.py` 检查结果条数等于用例数（此前用 `zip`，少一条结果时汇总里的用例数不会变）。驱动的 `Set Dynamic Table Capacity` 改为调用模型的 `QpackH3.do_set_capacity`，按 §3.2.3 逐出放不下的条目（此前只改容量）；24 条结果逐字不变。
+
+## H3 请求流经 QPACK 解码器连接（第五轮复审 5.3）
+
+`h3msg_cases.py` 的 20 条用例把字段表直接交给 `H3Msg.h3_accept`，新加的三态组合语义（`h3_outcome_q`）此前只有 Rocq 证明。`h3q_cases.py` 的 16 条用例走完整的组合：请求流的字节由 `H3Wire.h3_frames` 分帧，每个 HEADERS 帧的字段节作为事件交给 `QpackH3.qc_step`（何时解码、对哪张表解码、结果保存都在模型里），再由 `h3_outcome_q` 通过 `QpackH3.dq_conn` 读出。用例按 RFC 9114 与 RFC 9204 写出每个 `OUT` 时刻应有的结果：
+
+- 只用静态表：结束时 ACCEPT，未结束时 WAIT；未结束的流即使字段节阻塞也是 WAIT（先等请求流字节）；
+- 阻塞后放行：BLOCKED，插入到达后 ACCEPT；另一个流不受影响；trailer 节阻塞同样让请求 BLOCKED；
+- 解码一次：已 ACCEPT 的流在条目被逐出后仍是 ACCEPT（`QpackH3.qc_dec_later` 的可观察面）；同样的字节在逐出之后作为另一个流的字段节到达，引用已逐出的条目，DECODE_ERR（§2.2.3）；
+- 承诺 0 个阻塞流时阻塞的字段节是连接错误；
+- 放行后才看得出的畸形（缺 `:path`）：BLOCKED 后 MALFORMED；
+- Required Insert Count 比所需大（§2.2.1 的 MAY）：impatient 档 BLOCKED 后 DECODE_ERR，tolerant 档 BLOCKED 后 ACCEPT；
+- 帧层：没有 HEADERS 就结束是 INCOMPLETE，DATA 在 HEADERS 前、请求流上的 SETTINGS 是 H3_FRAME_UNEXPECTED，结束在帧中间是 H3_FRAME_ERROR。
+
+16 条全部符合。驱动在这里做的事：按 §4.3、§4.5 解析线格式（Huffman 用模型的 `Hpack.huff`），把字段节绑定到它在本流上到达时的标签。用例的编码器在 `h3q_cases.py` 里，也是手写的。
+
 ## 第四轮没做的
 
 - HTTP/3 的帧层、流类型和控制流（RFC 9114 §6–§7）没有找到可用的独立用例集；QPACK 只用了附录 B，没有用 qpackers/qifs 的互通文件（需要完整的解码器，`Qpack.v` 没有线格式层）。

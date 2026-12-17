@@ -32,7 +32,7 @@ Rocq 定理全部通过，并不等于真实程序满足这些性质。本文把
 | `Catalogue.every_profile_rfc` | `RfcProfile p := ∃c, p = build c`，而每条记录都是某个 `build c` | 记录的每个开关都对应 RFC 的一处自由；这是设计 `Profile` 时的判断，依据是 `docs/traceability.md` 逐条对应 RFC 条款 |
 | `ProfileSets.every_rprofile_rfc` | `RfcRespProfile := True` | 同上：`RProfile` 的两个分量都对应 RFC 允许的选择，是设计判断，依据同上 |
 | `ProfileSets.real_req_rfc` | 计算各 profile 的 `ws_colon` | 只检查一个开关；各 profile 的其他开关是否忠实于实现，见第 3 节 |
-| `H3Wire.h3_at_most_one_request`、`H3Msg.h3_one_request_per_stream` | `h3_requests` 的输出至多一个元素 | 不说明多于一个报文的流会被拒绝；那是 `H3Wire.h3_second_message_rejected`（三个及以上 HEADERS 帧即 H3_FRAME_UNEXPECTED）。也不区分等待与出错：`H3Msg.h3_read` 只投影到「是否接受」，区分等待、帧错误、解码失败、畸形报文的是 `h3_outcome`（`h3_second_request_is_error`、`h3_outcome_progress`）。`h3_outcome_progress` 只对不会回答「阻塞」的解码器成立；QPACK 那样会阻塞的解码器用 `h3_outcome_q`，流结束后可能仍在等编码器流（`h3_q_ended_outcomes`） |
+| `H3Wire.h3_at_most_one_request`、`H3Msg.h3_one_request_per_stream` | `h3_requests` 的输出至多一个元素 | 不说明多于一个报文的流会被拒绝；那是 `H3Wire.h3_second_message_rejected`（三个及以上 HEADERS 帧即 H3_FRAME_UNEXPECTED）。也不区分等待与出错：`H3Msg.h3_read` 只投影到「是否接受」，区分等待、帧错误、解码失败、畸形报文的是 `h3_outcome`（`h3_second_request_is_error`、`h3_outcome_progress`）。`h3_outcome_progress` 只对不会回答「阻塞」的解码器成立；QPACK 那样会阻塞的解码器用 `h3_outcome_q`，流结束后可能仍在等编码器流（`h3_q_ended_outcomes`）；`h3_q_final_stable` 的前提 `dec_later` 对具体 QPACK 连接由 `QpackH3.qc_dec_later` 证明，前提是 H3 读的是交付时解码并保存的结果，对重新解码不成立（`QpackH3.redecode_breaks_dec_later`） |
 | `Qpack.too_many_blocked_streams` 等 `*_verdict` 的单步定理 | 判定函数按定义展开 | 判定函数本身是否忠实于 RFC；例如 `ric_verdict` 在 2026-12 前把「不行使 MAY」写成了「阻塞」（见 0.5 节）。`blocked_verdict` 的输入（阻塞流数）在第三轮复审（T05）前由驱动给定，现在由 `block_section` 从等待表算出 |
 
 另外要区分 `⊢ A → B` 和 `⊢ B`。每条配对定理都是蕴含：`F` 对前端写出的每个请求成立、后端在某个类里，才推出不走私。定理本身不证明这些前提对真实程序成立；第 4 节「未验证假设」一列就是这些前提。
@@ -74,6 +74,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | `Ambiguity.req_unique`、`Response.resp_unique` | 单条报文的边界与内容（字段值的 SP 串长度除外） | 结论里没有关闭标志相等：两个 profile 对连接生命周期可以不同 |
 | `Ambiguity.allowed_accept_iff` | 接受分支，且 `ws_colon p = false` | 拒绝分支：413、414、431 对任意输入都被允许（有意过度近似，H1 的 `Profile` 没有上限字段） |
 | QPACK 的定理 | 静态表是参数 `sget`，性质与条目内容无关 | 任意 QPACK 字节按 RFC 9204 附录 A 的具体静态表解出的字段 |
+| `QpackH3.qc_dec_later`、`h3_qpack_final_stable`、`h3_qpack_decides` | 一个解码器连接模型 `qconn`：字段节在交付时按当时的表解码一次并保存；编码后的 Required Insert Count 在到达时解码一次；`bind` 把 H3 读到的字段节字节对应到连接上的字段节，`h3_qpack_decides` 要求它对应到本流已到达的字段节 | 真实解码器是否只解码一次、是否按到达顺序给字段节打标签；对同一字节在更晚的表上重新解码（那样 `dec_later` 不成立，`redecode_breaks_dec_later`）；QUIC 层的流量控制与丢包（RFC 9204 §2.1.3 的死锁规避被排除） |
 
 定理的证据强度也不同，同样是「定理」：由定义直接给出的不变量（上面 0.2 节）、局部代数性质（`Grpc.feed_concat`）、关系与可执行层的等价（`Main.spec_sound`、`Main.spec_complete`）、跨 profile 一致（`req_unique`）、跨层组合（`grpc_server_profile_free`）、代码精化（VST 证明）。前两类不提供 RFC 一致性证据。
 

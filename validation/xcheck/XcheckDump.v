@@ -4,7 +4,7 @@
     connection is the driver's business (xcheck.ml) and is listed in
     README.md as harness code.  Not part of the spec. *)
 From Stdlib Require Import Extraction ExtrOcamlBasic ExtrOcamlChar ExtrOcamlZBigInt Arith ZArith.
-From FvHttp Require Import H3Msg Locality H2Wire H2Frame H2State H2Flow H2Settings Hpack H2Msg H2Resp H2Enc Grpc Qpack H2ClosedSignal.
+From FvHttp Require Import H3Msg QpackH3 H3Wire Locality H2Wire H2Frame H2State H2Flow H2Settings Hpack H2Msg H2Resp H2Enc Grpc Qpack H2ClosedSignal.
 
 Extract Inductive nat => "Zt.t" ["Zt.zero" "Zt.succ"]
   "(fun fO fS n -> if Zt.sign n <= 0 then fO () else fS (Zt.pred n))".
@@ -61,5 +61,7 @@ Extraction "Xcheck_dump.ml"
   Qpack.set_capacity_verdict Qpack.insert_verdict Qpack.do_insert Qpack.dq0
   Qpack.decode_insert_count Qpack.base_of Qpack.ric_verdict Qpack.q_impatient Qpack.q_tolerant
   Qpack.qsection_verdict Qpack.dynamic_ref_verdict Qpack.field_ref_verdict Qpack.field_ref_abs Qpack.encoder_ref_verdict Qpack.static_ref_verdict Qpack.section_ack_verdict
+  (* HTTP/3 over a QPACK connection (QpackH3, fifth review) *)
+  QpackH3.qc_step QpackH3.qc0 QpackH3.dq_conn QpackH3.dq_get QpackH3.do_set_capacity H3Msg.h3_outcome_q H3Wire.h3_frames
   Qpack.increment_verdict Qpack.qs_run Qpack.decode_section Qpack.blocked_verdict Qpack.block_section Qpack.unblock Qpack.qsch_step Qpack.qsc0
   Grpc.grpc_server H2Wire.front Locality.decode_all Hpack.hdecode H2Wire.glue H2Wire.assemble.

@@ -52,6 +52,7 @@ def main():
         for p in ("strict", "lenient"):
             lines.append("H3MSG %s %s %s %s" % (p, fl(fs), d.hex() if d else "-", fl(tr)))
     out = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True).stdout.splitlines()
+    assert len(out) == 2 * len(C), (len(out), 2 * len(C))
     bad = 0
     for i, (cid, cl, fs, d, tr, exp) in enumerate(C):
         s, l = out[2 * i], out[2 * i + 1]

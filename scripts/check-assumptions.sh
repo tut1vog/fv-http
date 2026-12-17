@@ -11,7 +11,7 @@ fi
 dune build theories
 tmp=$(mktemp -d)
 cat > "$tmp/Check.v" <<'V'
-From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
+From FvHttp Require Import SpRun Main Prefix Catalogue Ambiguity Stream Deviation NgxChunked NgxHeaders H2Wire H2Msg H2Trans H3Wire H2Stream NgxReqLine Locality Hpack Response RStream H1Ser RSer Proxy HapReqLine HapHeaders HapChunked HapReq HapResp NgxReq NgxResp NgxRespAgree Server Client LastHop Conditional Range Cache CacheMore Origin Sender Client206 RRole SenderRules H2Frame H2State H2Flow H2Settings H2Resp H2Push H2Send H2Enc H3Frame H3Stream2 H3Msg H3Settings H3Cancel H3Push Qpack QpackH3 H3Send H2Errata Downgrade Schema PushCache EarlyResponse Translate NgxH2 NgxH3.
 From FvHttp Require RWait Early Llhttp LlhttpHeaders LlhttpReq NodeReq NgxNode.
 From FvHttp Require FwdSer NgxFwd HapFwd NgxConn HapConn NgxCache HapCache PingoraChunked PingoraReq PingoraResp.
 From FvHttp Require CacheKey NgxCacheUse HapCacheUse.
@@ -793,6 +793,25 @@ Print Assumptions Qpack.qsection_blocked_iff.
 Print Assumptions Qpack.qsection_ok_refs.
 Print Assumptions Qpack.qsection_expected_above.
 Print Assumptions Qpack.qsection_expected_least.
+Print Assumptions QpackH3.do_insert_later.
+Print Assumptions QpackH3.do_set_capacity_later.
+Print Assumptions QpackH3.qdec_sec_blocked_iff.
+Print Assumptions QpackH3.qdec_sec_later.
+Print Assumptions QpackH3.qdec_sec_later_or_err.
+Print Assumptions QpackH3.qdec_sec_changes_only_by_eviction.
+Print Assumptions QpackH3.redecode_breaks_dec_later.
+Print Assumptions QpackH3.qc_run_sched.
+Print Assumptions QpackH3.qc_run_inv.
+Print Assumptions QpackH3.qc_run_grows.
+Print Assumptions QpackH3.qc_stored_vs_redecode.
+Print Assumptions QpackH3.qc_dec_later.
+Print Assumptions QpackH3.h3_qpack_final_stable.
+Print Assumptions QpackH3.dq_conn_delivered.
+Print Assumptions QpackH3.qsch_run_head.
+Print Assumptions QpackH3.qsch_stream_clear.
+Print Assumptions QpackH3.qsch_run_clear.
+Print Assumptions QpackH3.qsch_inserts_clear.
+Print Assumptions QpackH3.h3_qpack_decides.
 Print Assumptions second_encoder_stream_is_creation_error.
 Print Assumptions second_decoder_stream_is_creation_error.
 Print Assumptions closing_either_qpack_stream_is_critical.
