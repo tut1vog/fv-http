@@ -152,3 +152,5 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 **V07**（`assurance-e2e.md` E20）：关闭策略不同的实现之间只有条件精化，条件是精确的（`ClosePolicy.close_policy_refines` 是当且仅当）：具体实现至少在抽象实现关闭的地方都关闭。nginx 任意提前关闭策略下的轨迹安全 `ngx_close_trace_safe`（观察范围 `W_ngx`、`N_ngx`）；`ngx_close_policy_matters` 说明条件不能去掉。nginx 实际的提前关闭行为仍是外部假设（`early` 为参数）。V01–V07 至此完成；下一步按评审回到五条安全性质（Boundary、Request、Origin、Order、Connection Integrity）。
 
 **五条安全性质**（`assurance-e2e.md` E21，[`security-properties.md`](security-properties.md)）：Boundary、Request、Origin、Order、Connection Integrity 在 前端 → nginx → 后端 链上由 `Security.chain_security` 一并给出（实例 RFC 后端与 HAProxy），Connection Integrity 的轨迹部分是 `ngx_rfc_connection_traces`。外部假设保留不变，并加上一条：模型是 store-and-forward，early-forwarding 不在模型中。
+
+**W01–W04**（`assurance-e2e.md` E22）：Connection Integrity 的描述已按 `Inv` 的实际内容改正（位置条款只在接收方未关闭时成立，真前缀条款针对中止写入的尾部，`avail` 不受约束，见证 `SecTight.reach_two_unread`）；第 1 跳 Boundary 改用 nginx 实际的关闭读者（`ngx_full_close`、`chain_security_close`）；三方独立来源记录下端到端来源一致的充要条件（`ngx_chain_semantic_indep`、`ngx_chain_identity_origin`）；两跳合成一个执行系统后的联合不变式（`ChainTrace.chain_trace_safe`）。仍是模型内结论，store-and-forward 的假设不变。

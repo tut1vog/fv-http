@@ -27,12 +27,17 @@
     - [ConnI]: nginx forwards nothing after a request it closes on and
       makes up no request (its writes are as many as its forwarded
       reads, which are a prefix of what its closing reader consumes);
-      on the trace systems, at every reachable state, the consumed
-      position is the end of the committed requests and the unconsumed
-      bytes are a proper prefix of one write ([CompTrace.Inv]), on hop 1
-      for every early-close policy ([ClosePolicy.ngx_close_trace_safe])
-      and on hop 2 for every RFC profile with its close flag
-      ([SpFull.h1_full_sp_trace_safe_close]).
+      on the trace systems, at every reachable state, [CompTrace.Inv]:
+      while the receiver is open, the consumed position is the end of
+      the committed requests; the bytes of an aborted write ([s_tail])
+      are empty or a proper prefix of one write.  [Inv] says nothing of
+      this kind about [avail], the bytes delivered and not consumed,
+      which may hold several whole requests
+      ([SecTight.reach_two_unread]).  On hop 1 for every early-close
+      policy ([ClosePolicy.ngx_close_trace_safe]) and on hop 2 for every
+      RFC profile with its close flag
+      ([SpFull.h1_full_sp_trace_safe_close]); the two hops as one
+      system: [ChainTrace.chain_trace_safe].
 
     [chain_security] proves the first five for any back end in the
     class; [ngx_rfc_security] and [ngx_hap_security] instantiate it;
