@@ -108,13 +108,11 @@ C = [
      "blocking", script(B2_SEC, "ENC 3fbd01c00f7777772e6578616d706c652e636f6d", "SEC 8 03811011", blocked=1),
      "INS::authority=www.example.com ERR:QPACK_DECOMPRESSION_FAILED"),
 ]
-# The same five exchanges, with Qpack.dynamic_ref_verdict's first argument
-# read as the Required Insert Count instead of the Base.
-for cid, desc, p, sc, exp in list(C[1:5]) + [c for c in C if c[0] in ("B.2-beyond-ric", "B.2-ric-large-blocking", "B.5-evicted-ref")]:
-    C.append((cid + "/ric", desc + " [RIC reading]", p + "+ric", sc, exp))
-# Under the Base reading B.5-evicted-ref stops at B.2's section already,
-# so only its RIC-reading run says anything.
-C = [c for c in C if c[0] != "B.5-evicted-ref"]
+# Earlier versions also ran six of these cases a second time under a "RIC
+# reading" of Qpack.dynamic_ref_verdict (ids ending in /ric).  Since the
+# QPACK revision both readings make the same call, so those runs were
+# duplicates of the cases above and were removed (fourth external review,
+# U04).  Each case here is one distinct scenario.
 
 
 def main():
@@ -129,10 +127,13 @@ def main():
     for (cid, desc, p, sc, exp), out in zip(C, outs[1:]):
         ok = out.endswith(exp)
         bad += not ok
-        print("%-26s %s  %s\n    model: %s" % (cid, "ok " if ok else "BAD", desc, out[-220:]))
+        # the whole output is recorded, so check-xcheck.sh compares every
+        # event, not only the suffix the expectation names (U03)
+        print("%-26s %s  %s\n    model: %s" % (cid, "ok " if ok else "BAD", desc, out))
         if not ok:
             print("    expect (suffix): %s" % exp)
-    print("%d cases, %d as expected" % (len(C), len(C) - bad))
+    assert len({c[0] for c in C}) == len(C)
+    print("%d cases (each a distinct scenario, run once), %d as expected" % (len(C), len(C) - bad))
 
 
 if __name__ == "__main__":

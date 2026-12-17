@@ -358,12 +358,6 @@ let entry_get (t : dqtable) abs =
 
 let ok_or e = function None -> () | Some q -> raise (QErr (qerr_name q))
 
-(* [ric_reading]: kept so the "/ric" cases still run, but since the
-   QPACK revision the model takes the Required Insert Count and the Base
-   as separate arguments ([Qpack.field_ref_verdict]), so both readings
-   make the same call (see README.md). *)
-let ric_reading = ref false
-
 let run_qpack (qp : qprofile) script =
   let t = ref (dq0 (z 0)) in
   let blocked = ref 0 in
@@ -581,9 +575,6 @@ let () =
                   | [] -> ("", "")) (String.split_on_char ',' rest));
                 Printf.sprintf "OK %d" (Array.length !qstatic)
             | "QP" -> let (p, sc) = arg2 () in
-                let (p, r) = match String.split_on_char '+' p with
-                  | [b; "ric"] -> (b, true) | _ -> (p, false) in
-                ric_reading := r;
                 run_qpack (if p = "impatient" then q_impatient else q_tolerant) sc
             | _ -> "?" in
       print_endline ans

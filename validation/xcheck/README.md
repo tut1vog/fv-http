@@ -8,7 +8,7 @@ H1 的规约有 HTTP Garden 的实测数据和 RFC 示例做对照。H2、H3、g
 | --- | --- | --- | --- | --- |
 | h2spec 的 `http2`、`hpack`、`generic` 三组（MIT） | summerwind/h2spec `af83a65` | `h2spec_cases.py` | 147 + 2 条补充 | [`../results/xcheck-h2spec.txt`](../results/xcheck-h2spec.txt) |
 | gRPC 的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md`、`interop-test-descriptions.md` | grpc/grpc `10d0588`（`10d0588124cf676cba1a963082992aebd355c89a`） | `grpc_cases.py` | 79 | [`../results/xcheck-grpc.txt`](../results/xcheck-grpc.txt) |
-| RFC 9204 附录 B 的五段交换及其变体，附录 A 的静态表 | quicwg/base-drafts gh-pages 的 rfc9204.html | `qpack_cases.py` | 29 | [`../results/xcheck-qpack.txt`](../results/xcheck-qpack.txt) |
+| RFC 9204 附录 B 的五段交换及其变体，附录 A 的静态表 | quicwg/base-drafts gh-pages 的 rfc9204.html | `qpack_cases.py` | 23 | [`../results/xcheck-qpack.txt`](../results/xcheck-qpack.txt) |
 | RFC 9114 §4.2–§4.3 的请求合法性（用 h2spec 8.1.2 组的字段表） | 同上的 rfc9114.html | `h3msg_cases.py` | 20 | [`../results/xcheck-h3msg.txt`](../results/xcheck-h3msg.txt) |
 
 结论和逐条分诊在 `docs/validation.md` 的「第四轮」。
@@ -46,7 +46,7 @@ python3 validation/xcheck/h3msg_cases.py $X
 
 **gRPC（`GREQ`、`GRESP`、`GSTATUS`）。** 请求直接用模型自己的组合 `Grpc.grpc_server`。响应用 `H2Wire.frames`、`H2Wire.glue`、`Hpack.hdecode_block`（连接上共享动态表）把流变成头部节、DATA、RST_STREAM 的事件序列，交给 `Grpc.grpc_client`（中间响应、RST_STREAM 以及整条响应的 HTTP/2 合法性——`Grpc.h2_resp_stream` 经 `H2Resp.accept_resp`，profile 为 `Grpc.grpc_h2_profile`——都在模型里），`grpc-message` 用 `Grpc.grpc_message_text` 显示。
 
-**QPACK（`QP`）。** `Qpack.v` 没有线格式解码器，也没有静态表（文件头说明了）。驱动自己解析 RFC 9204 §4.3 的编码器指令和 §4.5 的字段行表示，静态表来自附录 A（`data/qpack-static.json`，从 RFC 的 HTML 抽出）。容量、插入与驱逐、Required Insert Count、Base、静态和动态引用、阻塞流的判定全部调用 `Qpack.v` 的函数。字段行的动态引用用 `Qpack.field_ref_verdict`（同时拿 Required Insert Count 和 Base），编码方指令的引用用 `Qpack.encoder_ref_verdict`。解出一个 Required Insert Count 非零的字段节后，驱动把已确认数推进到它，相当于解码方发了 §4.4.1 的 Section Acknowledgment。修订前 `Qpack.dynamic_ref_verdict` 只有一个上界参数，当时另跑了一遍「当成 Required Insert Count」的读法（用例名带 `/ric`）；现在两种读法调用的是同一个函数，`/ric` 用例保留只为结果可比。
+**QPACK（`QP`）。** `Qpack.v` 没有线格式解码器，也没有静态表（文件头说明了）。驱动自己解析 RFC 9204 §4.3 的编码器指令和 §4.5 的字段行表示，静态表来自附录 A（`data/qpack-static.json`，从 RFC 的 HTML 抽出）。容量、插入与驱逐、Required Insert Count、Base、静态和动态引用、阻塞流的判定全部调用 `Qpack.v` 的函数。字段行的动态引用用 `Qpack.field_ref_verdict`（同时拿 Required Insert Count 和 Base），编码方指令的引用用 `Qpack.encoder_ref_verdict`。解出一个 Required Insert Count 非零的字段节后，驱动把已确认数推进到它，相当于解码方发了 §4.4.1 的 Section Acknowledgment。修订前 `Qpack.dynamic_ref_verdict` 只有一个上界参数，当时另跑了一遍「当成 Required Insert Count」的读法（用例名带 `/ric`）；两种读法后来调用同一个函数，这 6 条成了重复执行，第四轮复审（U04）后删掉，驱动的 `+ric` 选项也一并去掉。
 
 QPACK 用例的结论分三类来源（外部复审 R05、R06）：
 
@@ -64,8 +64,19 @@ QPACK 用例的结论分三类来源（外部复审 R05、R06）：
 | --- | --- |
 | gRPC | 按期望的形式分三档，汇总行分别计数：整条输出相等；只比状态码或「读出调用」（期望以空格结尾，例如 `STATUS 8 `，状态码之后的 `msg=`、`msgs=` 不检查）；多个允许结果之一（只有 `resp/no-trailers`，两份官方文档各支持一种读法） |
 | h2spec | 按 h2spec 的检查方式比较可观察量：连接错误或流错误及其错误码、是否收到响应、PING 回应、窗口值；不比较整条事件序列。MUST 要求两个 profile 都符合，MAY 与 RFC 7540 条款只要求其一 |
-| QPACK | 模型输出的末尾与期望相等（期望是最后一个或几个事件，或 `ERR:` 错误）；记录文件保存整条输出，`check-xcheck.sh` 逐字比较，所以前面的事件变化也会被 CI 发现 |
+| QPACK | 模型输出的末尾与期望相等（期望是最后一个或几个事件，或 `ERR:` 错误）；记录文件保存整条输出，`check-xcheck.sh` 逐字比较，所以前面的事件变化也会被 CI 发现。第四轮复审（U03）前记录文件只存每条输出的最后 220 个字符，5 条被截断，这句话当时并不成立 |
 | H3 报文 | 接受或 H3_MESSAGE_ERROR，整条输出相等，两个 profile 都要求 |
+
+执行数、场景数与规范义务数（第四轮复审 U04）：
+
+| 组 | 用例（不同场景） | 执行次数 | 说明 |
+| --- | --- | --- | --- |
+| h2spec | 149 | 298 | 每条在 strict、lenient 两个 profile 下各跑一次 |
+| gRPC | 79 | 79 | `map/<状态码>` 与 `map-resp/<状态码>` 用同一个状态码分别检查单独查表和整条响应两条路径，算作不同场景 |
+| QPACK | 23 | 23 | 删掉 6 条 `/ric` 重复执行后的数目 |
+| H3 报文 | 20 | 40 | 每条在两个 profile 下各跑一次 |
+
+覆盖了多少条不同的规范义务（RFC 或 gRPC 文档的 MUST/SHOULD 条款）没有单独统计：一个场景常检查不止一条义务，同一条义务也有多个场景。条款级的覆盖见 `docs/rfc-coverage.md`。
 
 所以这些数字是「用例检查的那个可观察量与独立来源一致」，不是「模型的全部输出与独立参考逐字相等」。逐字的回归由 `check-xcheck.sh` 对照记录文件保证，它说明的是模型没有变，不是参考给出了这些输出。
 

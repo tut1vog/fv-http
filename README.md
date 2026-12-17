@@ -383,8 +383,10 @@ Theorem h3_second_request_is_error reject dec p x fs h :
   \/ h3_outcome reject dec p true x = ODecodeErr
   \/ h3_outcome reject dec p true x = OMalformed.
 
-(* gRPC 客户端（Grpc.v）：读出状态，说明这条流是 HTTP/2 客户端接受的
-   完整响应，或是带映射码的 RST_STREAM *)
+(* gRPC 客户端（Grpc.v）：读出状态，说明这条流是所选 H2 profile p 下
+   H2Resp.accept_resp 接受的完整响应，或是带映射码的 RST_STREAM。
+   这不直接等于「符合 RFC 9113」：后者还取决于 p 是否符合 RFC、以及
+   accept_resp 是否忠实于 RFC（规范层，见 docs/assurance.md） *)
 Theorem grpc_status_is_h2_valid p lim evs g :
   grpc_client p lim evs = GStatus g ->
   (exists hs data tr r, h2_resp_stream p evs = HrOk hs data tr
@@ -425,7 +427,7 @@ H2、H3、gRPC、QPACK 的语义用别人写的用例检查：用例只是字节
 | --- | --- | --- | --- |
 | h2spec（`http2`、`hpack`、`generic`）及 2 条补充 | 149 | 146 | `5.3.1/1`、`5.3.1/2` 是 RFC 9113 已删掉的 RFC 7540 条款；`6.9.2/2` 是驱动的限制（驱动的服务器不发 DATA） |
 | gRPC 官方 `PROTOCOL-HTTP2.md`、状态码映射、互通测试描述，及 RFC 9113 §8 经 H2 继承的 5 条、生命周期 2 条 | 79 | 79 | 比较粒度：44 条整条输出相等，34 条只比状态码或「读出调用」，1 条两份官方文档允许不同结果 |
-| RFC 9204 附录 B 及变体（QPACK），及连接级阻塞流 5 条 | 29 | 29 | |
+| RFC 9204 附录 B 及变体（QPACK），及连接级阻塞流 5 条 | 23 | 23 | 每条是不同场景；h2spec 与 H3 的每条在两个 profile 下各跑一次 |
 | RFC 9114 §4.2–§4.3（H3 请求合法性） | 20 | 20 | |
 
 首轮找到的偏差（帧到流状态的衔接、两个方向的流控窗口、HPACK 的两条 MUST、gRPC 的 1xx 与 RST_STREAM、QPACK 的 post-base 引用与驱逐）都已改进规约，见上面结构表里 `H2Wire.v`、`H2Frame.v` 等几行；没有一条涉及 H2/H3 到 H1 的降级分帧。运行方法、驱动与模型的边界见 [`validation/xcheck/README.md`](validation/xcheck/README.md)，逐条分诊见 `docs/validation.md` 的「第四轮」。
