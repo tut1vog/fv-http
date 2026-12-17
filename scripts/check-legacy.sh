@@ -25,6 +25,13 @@
 # 7. Every theorem of class D, and every line whose bridge is `manual`,
 #    is named in the prose of the document (outside the generated block):
 #    those need an explanation a table row cannot hold.
+# 8. theories/LegacyBridge.v (scripts/gen-legacy-bridge.py) has one
+#    definition per line marked `shape`: the theorem pushed through
+#    Legacy.legacy_shape_obsby by the tactic [lift_shape], which only
+#    succeeds on the legacy conclusion.  `dune build theories` compiles
+#    the file, so the kernel checks each instance; here the file must be
+#    the one the manifest gives now, and every instance must be closed
+#    under the global context.
 #
 # It does not check that a row's classification is right: a reviewer
 # reads the diff that --update produces.
@@ -165,9 +172,25 @@ done < "$tmp/rows"
 [ "$fail" -eq 0 ] || exit 1
 [ "${1:-}" = "--update" ] || echo "ok: $n audited theorems ($(wc -l < "$tmp/pairs") pair theorems) match the manifest, the statements and $doc"
 
+# 8. the per-theorem bridge instances
+bridge=theories/LegacyBridge.v
+python3 scripts/gen-legacy-bridge.py "$manifest" > "$tmp/LegacyBridge.v"
+if [ "${1:-}" = "--update" ]; then
+  cp "$tmp/LegacyBridge.v" "$bridge"; echo "wrote $bridge (rebuild it with dune)"
+elif ! diff -u "$bridge" "$tmp/LegacyBridge.v" > "$tmp/LB.diff"; then
+  echo "error: $bridge is not the one the manifest gives; run $0 --update and rebuild:" >&2
+  cat "$tmp/LB.diff" >&2; exit 1
+fi
+nb=$(grep -c '^Definition b_' "$tmp/LegacyBridge.v")
+ns=$(awk -F'\t' '$12=="shape"' "$tmp/rows" | wc -l)
+[ "$nb" -eq "$ns" ] || { echo "error: $nb bridge instances for $ns shape lines" >&2; exit 1; }
+[ "${1:-}" = "--update" ] || echo "ok: $nb bridge instances in $bridge, one per shape line"
+
 {
   echo "From FvHttp Require $mods."
   sed 's/^/Print Assumptions /; s/$/./' "$tmp/names"
+  echo "From FvHttp Require LegacyBridge."
+  grep -oE "^Definition b_[A-Za-z0-9_']+" "$bridge" | sed 's/^Definition /Print Assumptions LegacyBridge./; s/$/./'
 } > "$tmp/A.v"
 . scripts/closed-lib.sh
 check_dirs+=("$tmp")

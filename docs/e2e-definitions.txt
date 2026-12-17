@@ -542,13 +542,14 @@ Arguments E2E.IdentityPreserving (TId TOrg TCont TAuth TName TVal)%_type_scope
   (sent0 rlast)%_list_scope
 E2E.LifecycleSafe =
 fun (TId TOrg TCont TAuth TName TVal I : Type)
-  (extra : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I)) =>
-ListDef.Forall CompSpec.provisional extra
+  (tr full : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I)) =>
+E2E.Erases TId TOrg TCont TAuth TName TVal tr full /\ CompSpec.CloseFinal full
      : forall (TId TOrg TCont TAuth TName TVal : Type) {I : Type},
+       list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) ->
        list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) -> Prop
 
 Arguments E2E.LifecycleSafe (TId TOrg TCont TAuth TName TVal)%_type_scope 
-  {I}%_type_scope extra%_list_scope
+  {I}%_type_scope (tr full)%_list_scope
 E2E.EndToEndSafe =
 fun (TId TOrg TCont TAuth TName TVal : Type)
   (R : CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
@@ -692,3 +693,118 @@ exists (m : H3Wire.h3msg) (hs : list Spec.field) (chunked : bool),
 
 Arguments DownOrder.ngx_h3_fwd reject%_function_scope hostv buffering%_bool_scope
   part%_function_scope c0 s%_nat_scope x w
+E2E.ProvisionalSuffix =
+fun (TId TOrg TCont TAuth TName TVal I : Type)
+  (extra : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I)) =>
+ListDef.Forall CompSpec.provisional extra
+     : forall (TId TOrg TCont TAuth TName TVal : Type) {I : Type},
+       list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) -> Prop
+
+Arguments E2E.ProvisionalSuffix (TId TOrg TCont TAuth TName TVal)%_type_scope 
+  {I}%_type_scope extra%_list_scope
+E2E.HopM =
+fun (TId TOrg TCont TAuth TName TVal : Type)
+  (R : CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+       CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop)
+  (h : TId -> TId) (rcv snd : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal)) =>
+CompSpec.prefix_by
+  (fun a b : CompSpec.lreq TId TOrg TCont TAuth TName TVal =>
+   R a b /\ h (CompSpec.lr_id a) = CompSpec.lr_id b)
+  rcv snd
+     : forall TId TOrg TCont TAuth TName TVal : Type,
+       (CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+        CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop) ->
+       (TId -> TId) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) -> Prop
+
+Arguments E2E.HopM (TId TOrg TCont TAuth TName TVal)%_type_scope (R h)%_function_scope
+  (rcv snd)%_list_scope
+E2E.chain_map =
+fun TId TOrg TCont TAuth TName TVal : Type =>
+fix chain_map
+  (h0 : TId -> TId) (ms : list (E2E.mmid TId TOrg TCont TAuth TName TVal * (TId -> TId))) {struct
+   ms} : TId -> TId :=
+  match ms with
+  | nil => h0
+  | ((m, h) :: ms')%list => fun x : TId => h0 (E2E.mm_rec m (chain_map h ms' x))
+  end
+     : forall TId TOrg TCont TAuth TName TVal : Type,
+       (TId -> TId) -> list (E2E.mmid TId TOrg TCont TAuth TName TVal * (TId -> TId)) -> TId -> TId
+
+Arguments E2E.chain_map (TId TOrg TCont TAuth TName TVal)%_type_scope h0%_function_scope
+  ms%_list_scope _
+E2E.EndToEndId =
+fun (TId TOrg TCont TAuth TName TVal : Type)
+  (R : CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+       CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop)
+  (mu : TId -> TId) (sent0 rlast : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal)) =>
+CompSpec.prefix_by
+  (fun a b : CompSpec.lreq TId TOrg TCont TAuth TName TVal =>
+   R a b /\ mu (CompSpec.lr_id a) = CompSpec.lr_id b)
+  rlast sent0 /\
+(forall (i j : nat) (a b : CompSpec.lreq TId TOrg TCont TAuth TName TVal),
+ List.nth_error rlast i = Some a ->
+ List.nth_error rlast j = Some b -> mu (CompSpec.lr_id a) = mu (CompSpec.lr_id b) -> i = j)
+     : forall TId TOrg TCont TAuth TName TVal : Type,
+       (CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+        CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop) ->
+       (TId -> TId) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) -> Prop
+
+Arguments E2E.EndToEndId (TId TOrg TCont TAuth TName TVal)%_type_scope 
+  (R mu)%_function_scope (sent0 rlast)%_list_scope
+Inductive
+Erases (TId TOrg TCont TAuth TName TVal I : Type)
+  : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) ->
+    list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) -> Prop :=
+    ENil : E2E.Erases TId TOrg TCont TAuth TName TVal nil nil
+  | EKeep : forall (e : CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I)
+              (tr full : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I)),
+            E2E.Erases TId TOrg TCont TAuth TName TVal tr full ->
+            E2E.Erases TId TOrg TCont TAuth TName TVal (e :: tr) (e :: full)
+  | EIns : forall (e : CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I)
+             (tr full : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I)),
+           CompSpec.provisional e ->
+           E2E.Erases TId TOrg TCont TAuth TName TVal tr full ->
+           E2E.Erases TId TOrg TCont TAuth TName TVal tr (e :: full).
+
+Arguments E2E.Erases (TId TOrg TCont TAuth TName TVal)%_type_scope {I}%_type_scope
+  (_ _)%_list_scope
+Arguments E2E.ENil (TId TOrg TCont TAuth TName TVal)%_type_scope {I}%_type_scope
+Arguments E2E.EKeep (TId TOrg TCont TAuth TName TVal)%_type_scope {I}%_type_scope 
+  e (tr full)%_list_scope _
+Arguments E2E.EIns (TId TOrg TCont TAuth TName TVal)%_type_scope {I}%_type_scope 
+  e (tr full)%_list_scope _ _
+Inductive QSched (pool : bool) : list nat -> list nat -> list nat -> Prop :=
+    QS0 : DownOrder.QSched pool nil nil nil
+  | QSCommit : forall (cm pend wr : list nat) (s : nat),
+               DownOrder.QSched pool cm pend wr ->
+               DownOrder.QSched pool (cm ++ s :: nil) (pend ++ s :: nil) wr
+  | QSWrite : forall (cm p1 : list nat) (s : nat) (p2 wr : list nat),
+              DownOrder.QSched pool cm (p1 ++ s :: p2) wr ->
+              pool = true \/ p1 = nil -> DownOrder.QSched pool cm (p1 ++ p2) (wr ++ s :: nil).
+
+Arguments DownOrder.QSched pool%_bool_scope (_ _ _)%_list_scope
+Arguments DownOrder.QS0 pool%_bool_scope
+Arguments DownOrder.QSCommit pool%_bool_scope (cm pend wr)%_list_scope s%_nat_scope _
+Arguments DownOrder.QSWrite pool%_bool_scope (cm p1)%_list_scope s%_nat_scope 
+  (p2 wr)%_list_scope _ _
+H3Live.qprefix_parse =
+fun y : Bytes.bytes =>
+match y with
+| nil => None
+| (e :: nil)%list => None
+| (e :: d :: rest)%list =>
+    let en := Byte.to_nat e in
+    let dn := Byte.to_nat d in
+    if (PeanoNat.Nat.ltb en 255 && PeanoNat.Nat.ltb (PeanoNat.Nat.modulo dn 128) 127)%bool
+    then
+     option_map (InstQpack.mkQRaw en (PeanoNat.Nat.leb 128 dn) (PeanoNat.Nat.modulo dn 128))
+       (H3Live.qlines_parse rest)
+    else None
+end
+     : Bytes.bytes -> option InstQpack.qraw
+
+Arguments H3Live.qprefix_parse y

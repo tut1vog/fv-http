@@ -44,3 +44,10 @@ E2E.H1Eq
 DownOrder.H3XF
 DownOrder.H2ReachF
 DownOrder.ngx_h3_fwd
+E2E.ProvisionalSuffix
+E2E.HopM
+E2E.chain_map
+E2E.EndToEndId
+E2E.Erases
+DownOrder.QSched
+H3Live.qprefix_parse

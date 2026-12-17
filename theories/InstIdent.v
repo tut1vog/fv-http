@@ -925,17 +925,49 @@ Section H3Exec.
     rewrite (QpackH3.qc_dec_later _ _ _ s _ _ _ Ev 0 y ltac:(rewrite H; discriminate)). apply H.
   Qed.
 
-  (** A stream whose header section fails to decode at every state is
-      never committed, in either profile. *)
-  Corollary h3x_decode_error_never_committed n sk dr cm c rb log s :
-    H3X n sk dr cm c rb log -> (forall c' y, QpackH3.dq_conn s c' 0 y = H3Msg.QdErr) -> ~ In s cm.
+  (** A stream whose header section fails to decode at the current state
+      of the run is not committed, in either profile.  (An earlier
+      statement asked for a decoding error at every connection state;
+      the initial state has no registered section, where the decoder
+      answers [QdBlocked], so that premise was unsatisfiable.
+      [h3x_decode_error_live] shows this one is met on a reachable run.) *)
+  Lemma committed_header_accepted_now n sk dr cm c rb log s :
+    H3X n sk dr cm c rb log -> In s cm -> HeaderAccepted c s.
   Proof.
-    intros R E I. destruct early eqn:Ea.
-    - destruct (h3x_commit_header _ _ _ _ _ _ _ s Ea R I) as (_ & c0 & x & _ & [hs H] & _).
-      specialize (H []). rewrite E in H. discriminate H.
-    - destruct (h3x_commit_accepted _ _ _ _ _ _ _ s Ea R I) as (_ & _ & c0 & q & _ & A & _).
-      destruct (request_accepted_parts reject mp c0 s (rb s) (ex_intro _ q A)) as [_ [hs H]].
-      specialize (H []). rewrite E in H. discriminate H.
+    intros R I. destruct early eqn:Ea.
+    - destruct (h3x_commit_header _ _ _ _ _ _ _ s Ea R I) as (_ & _ & _ & _ & _ & H). exact H.
+    - destruct (h3x_commit_accepted _ _ _ _ _ _ _ s Ea R I) as (_ & _ & c0 & q & _ & _ & A).
+      exact (proj2 (request_accepted_parts reject mp c s (rb s) (ex_intro _ q A))).
+  Qed.
+
+  Corollary h3x_decode_error_never_committed n sk dr cm c rb log s y :
+    H3X n sk dr cm c rb log -> QpackH3.dq_conn s c 0 y = H3Msg.QdErr -> ~ In s cm.
+  Proof.
+    intros R E I. destruct (committed_header_accepted_now _ _ _ _ _ _ _ s R I) as [hs H].
+    rewrite H in E. discriminate E.
+  Qed.
+
+  (** Once the header section has failed at some state of the run, no
+      later state commits the stream either: a decided answer stays. *)
+  Corollary h3x_decode_error_stays n sk dr cm c rb log s c0 evs y :
+    H3X n sk dr cm c rb log -> QpackH3.qc_run qpf sget promised c0 evs = Some c ->
+    QpackH3.dq_conn s c0 0 y = H3Msg.QdErr -> ~ In s cm.
+  Proof.
+    intros R Ev E. apply (h3x_decode_error_never_committed _ _ _ _ _ _ _ s y R).
+    rewrite (QpackH3.qc_dec_later _ _ _ s _ _ _ Ev 0 y ltac:(rewrite E; discriminate)). exact E.
+  Qed.
+
+  (** A QPACK run from the initial state is an [H3X] run with no stream
+      events. *)
+  Lemma h3x_of_qc_run t evs c :
+    QpackH3.qc_run qpf sget promised (QpackH3.qc0 t) evs = Some c -> H3X 0 [] [] [] c (fun _ => []) [].
+  Proof.
+    assert (G : forall evs c0 c, H3X 0 [] [] [] c0 (fun _ => []) [] ->
+              QpackH3.qc_run qpf sget promised c0 evs = Some c -> H3X 0 [] [] [] c (fun _ => []) []).
+    { induction evs0 as [|ev evs0 IH]; intros c0 c1 R E; cbn in E; [injection E as <-; exact R|].
+      destruct (QpackH3.qc_step qpf sget promised c0 ev) as [c'|] eqn:S; [|discriminate E].
+      exact (IH _ _ (XQpack _ _ _ _ _ _ _ _ _ R S) E). }
+    intros E. exact (G evs _ _ (X0 t) E).
   Qed.
 End H3Exec.
 
@@ -968,4 +1000,28 @@ Proof.
   pose proof (XCommit 100 false (fun _ => false) H3Msg.p_h3 Qpack.q_impatient ex_sget 1 _ _ _ _ _ _ _ 0 R4
                 ltac:(cbn; tauto) ltac:(cbn; tauto) Ok) as R5.
   exists c, (upd (fun _ => []) 0 ([] ++ ex_h3_bytes)). split; [exact R5|reflexivity].
+Qed.
+
+(** The premise of [h3x_decode_error_never_committed] is met: on the
+    reachable connection of [QpackH3.bytes_binding_conflates], stream 4
+    is opened, its data has all arrived, and its header section decodes
+    to [QdErr], so stream 4 is not committed on any run at that state
+    (either profile); stream 0's section on the same connection is
+    [QdOk]. *)
+Theorem h3x_decode_error_live early reject mp :
+  exists c rb, H3X 100 early reject mp Qpack.q_impatient (fun _ => None) 1 2 [4] [4] [] c rb [] /\
+    In 4 (h3_opened 2) /\ QpackH3.dq_conn 4 c 0 [] = H3Msg.QdErr /\
+    QpackH3.dq_conn 0 c 0 [] = H3Msg.QdOk [([Byte.x61], [Byte.x62])] /\
+    forall n sk dr cm c' rb' log, H3X 100 early reject mp Qpack.q_impatient (fun _ => None) 1 n sk dr cm c' rb' log ->
+      c' = c -> ~ In 4 cm.
+Proof.
+  destruct QpackH3.bytes_binding_conflates as (c & Rc & E0 & E4 & _).
+  pose proof (h3x_of_qc_run 100 early reject mp Qpack.q_impatient (fun _ => None) 1 _ _ _ Rc) as R1.
+  pose proof (XFrame 100 early reject mp Qpack.q_impatient (fun _ => None) 1 _ _ _ _ _ _ _ 4 [] true R1
+                eq_refl ltac:(cbn; lia) ltac:(cbn; tauto)) as R2. cbn in R2.
+  pose proof (XAll 100 early reject mp Qpack.q_impatient (fun _ => None) 1 _ _ _ _ _ _ _ 4 R2
+                ltac:(cbn; tauto) ltac:(cbn; tauto)) as R3. cbn in R3.
+  eexists c, _. split; [exact R3|]. split; [cbn; tauto|]. split; [exact E4|]. split; [exact E0|].
+  intros n sk dr cm c' rb' log R ->.
+  exact (h3x_decode_error_never_committed _ _ _ _ _ _ _ _ _ _ _ _ _ _ 4 [] R E4).
 Qed.

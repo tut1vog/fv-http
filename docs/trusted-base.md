@@ -17,7 +17,7 @@
 
 ### 1.1 `E2E.e2e_system`（E05）
 
-`WellFormed ∧ LocalSafety ∧ Compatible ∧ IdentityPreserving ∧ LifecycleSafe ⇒ EndToEndSafe`，抽象组件模型，任意个中间件。
+`WellFormed ∧ LocalSafety ∧ Compatible ∧ IdentityPreserving ∧ ProvisionalSuffix ⇒ EndToEndSafe`，抽象组件模型，任意个中间件。评审 R02、R04 之后，这条定理的身份结论与生命周期前提都偏弱，见 1.6；它保留作为较弱的版本。
 
 | 前提 | 类别 | 说明 |
 | --- | --- | --- |
@@ -25,8 +25,8 @@
 | `LocalSafety`（每一跳 `prefix_by R`） | Model（抽象层） | 实例中由单跳定理给出，见 1.2 |
 | `Compatible`：`R` 传递 | Model | 实例中证明（`E2E.h1eq_trans`）；`E2E.e2e_trans_needed` 说明不能去掉 |
 | `Compatible`：`RelayAll` | Model | 实例中是外部假设，见 1.2；`E2E.e2e_relay_needed` 说明不能去掉 |
-| `IdentityPreserving`（两端身份唯一） | Model | 实例中证明：H1 按位置（`E2E.h1_ids_unique`），H2/H3 由 `CompIdent.Gen` |
-| `LifecycleSafe`（之后的事件都是临时事件） | Model | `CompSpec.committed_ignores_provisional` |
+| `IdentityPreserving`（两端身份唯一） | Model | 实例中证明：H1 按位置（`E2E.h1_ids_unique`），H2/H3 由 `CompIdent.Gen`。**注意**：结论中的 `IdCorr` 由它单独推出（`E2E.idcorr_of_unique`），不反映实际转发对应，见 1.6 |
+| `ProvisionalSuffix`（分析的轨迹之后只有临时事件；原名 `LifecycleSafe`） | Model | `CompSpec.committed_ignores_provisional`；只允许后缀，见 1.6 的 `LifecycleSafe` |
 
 **非循环。** 每个前提只谈一跳或一个组件；结论谈（首发送方, 末接收方）这一对，它只在 `LocalSafety` 的首尾两项里分别出现一次。`e2e_relay_needed`、`e2e_trans_needed` 给出「其余前提成立、结论不成立」的系统，所以结论没有藏在前提里。
 
@@ -77,11 +77,24 @@ H3 请求流 → 降级前端 → H1 后端，store-and-forward 档。结论：H
 | `Forall qw_ok ws`、来源记录 | 同 1.3 | |
 | 前提不空 | **Proved** | `DownOrder.downgrade_order_not_free` |
 
+### 1.6 评审 R01–R06 之后的加强版本
+
+| 定理 | 加强了什么 | 前提类别 |
+| --- | --- | --- |
+| `E2E.e2e_safe_mapped`、`E2E.e2e_system_life` | 每跳的身份映射 `HopM h` 与中间件的转发记录 `mm_rec` 是组件自己的执行记录；结论 `EndToEndId mu`：`mu`（沿链路复合，`chain_map`）把末接收方的每个身份映到它代表的首发送方请求的身份，且在已接收的部分上单射。只需首发送方身份唯一。`E2E.e2e_swap`：旧结论（前缀、两端唯一、`IdCorr`）都成立而记录显示交换，新结论不成立 | 逐跳映射：Model（实例中由协议给出）；转发记录：External（与 U2 同一缺口） |
+| `E2E.h1_chain_mapped` | H1 两跳实例：跳的映射是按位置的 `pos_map`，由 `Full` 推出（`E2E.h1_hop_mapped`，Proved）；中间件的转发记录是前提 | 记录：External + U2 |
+| `E2E.e2e_system_life` 的 `LifecycleSafe tr full` | 观察到的整条轨迹是分析的轨迹在**任意位置**插入临时事件（`Erases`），且关闭后不再提交（`CompSpec.CloseFinal`）；推出已提交列表不变（`committed_erases`）且在第一次关闭时已固定（`closefinal_committed`） | Model；early 档转发后失败的处理仍不在模型里 |
+| `InstIdent.h3x_decode_error_never_committed` | 前提从「在所有连接状态上都解码错误」（初始状态上必然是 `QdBlocked`，前提不可满足，原定理空泛）改为「在当前可达状态上解码错误」；`h3x_decode_error_live` 给出满足前提的可达运行，`h3x_decode_error_stays` 说明之后的状态也不会提交 | Proved |
+| `H3Live.h3x_live_corresp` | 非空见证带上字节与字段节的对应：HEADERS 帧携带编码后的字段节，`HRun` 记录到达表，`ArrivalCorrespondence (secof_at rawof)` 对具体解析器 `H3Live.qprefix_parse`（RFC 9204 §4.5 的单字节整数子集）成立，请求在提交时被接受。`InstIdent.h3x_live` 仍是抽象见证 | 解析器是定义（Proved）；一般解析器仍是 X6 |
+| `theories/LegacyBridge.v` | 147 条形状定理各有一个内核检查的 `ObsBy K_old` 实例 | Proved |
+
 ## 2. 未建立的连接（Unresolved）
 
 | 编号 | 两端 | 缺什么 | 影响的定理 |
 | --- | --- | --- | --- |
-| ~~U1~~ | `InstIdent.H2Reach` / `H3X` 的提交日志 ↔ 降级写出器的写出序列 | **已消去**（1.5）：在「提交即转发」的模型上证明；剩下的是 X8，以及 H2 侧 nginx 的翻译（`H2Reach` 不带字段块）还没接上 `ngx_h2_front` | — |
+| U1a | 同步转发模型：提交一个流的那一步写出它（`DownOrder.H3XF`、`H2ReachF`） | **已消去**（1.5）：`h3xf_downgrade_order`、`h3xf_h1_identity`、`h2f_h1_identity` | — |
+| U1b | 提交与写出分开调度：提交进队列、写出另取（`DownOrder.QSched`） | **部分**：单个 FIFO 队列保序（`qsched_fifo_order`，Proved）；可以任取的调度（工作者池、连接池）不保序（`qsched_pool_breaks`，反例）。多条后端连接上各自的顺序、以及流到连接的分配映射，没有模型 | 连接池部署下的跨协议身份 |
+| U1c | 具体实现 ↔ 上述模型 | External（X8）：nginx 实际是哪一种调度、是否精化到 `H3XF` 或 FIFO 的 `QSched`。另外 H2 侧 nginx 的翻译（`H2Reach` 不带字段块）还没接上 `ngx_h2_front` | — |
 | U2 | 中间件读到的请求 ↔ 它写出的请求 | 中继定理（`Relay`）；nginx 的写出器有 VST 证明，但「读入 → 写出」这一步没有 | `CompInst.h1_chain_ngx_hap`、`E2E.h1_chain_full` |
 | U3 | 实现后端（nginx、HAProxy、llhttp、Pingora…）↔ `Full` 的 Authority 与字段维度 | 字段一致定理（现在只有 方法/target/内容） | 137 条 C 类配对定理（[`legacy-proof-audit.md`](legacy-proof-audit.md)） |
 | U4 | nginx 真实写出 `qw_bytes_sp` ↔ `Full` | `h1_full` 在 `qw_bytes_sp` 上的版本 | `ReqFwdSp.pair_*_sp` |
@@ -108,4 +121,18 @@ H3 请求流 → 降级前端 → H1 后端，store-and-forward 档。结论：H
 - **Unresolved 被命名**：「降级写出顺序 = 流提交顺序」原来只在 `assurance-e2e.md` 里用文字写着「没有定理」，现在是一个 Rocq 定义 `CrossId.DowngradeOrder`，出现在它所支撑的定理的前提里，可以逐项消去。
 - **身份唯一从前提变成定理**：`E2E.e2e_system` 的 `IdentityPreserving` 在 H1 实例中由 `E2E.h1_ids_unique` 证明。
 
-U1 已在后续一步消去（1.5，`theories/DownOrder.v`）：`DowngradeOrder` 是「提交即转发」模型上的定理，H3 一侧接上了 nginx 的翻译与 `ngx_h3_front` 写出类。下一步最值得做的是 U2（中继）与 U3（实现后端的字段一致）。
+U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已消去；U1b（独立调度）只在单个 FIFO 队列下成立，连接池式的任取调度有反例；U1c（实现对应）是外部假设 X8。所以这一步消去的是模型内的证明责任，实现层的可信基仍在：U1 之外，U2–U6 都还在，另外新增了 X8。
+
+## 5. 评审 R01–R06 的处理
+
+| 编号 | 问题 | 处理 |
+| --- | --- | --- |
+| R01 | `h3x_decode_error_never_committed` 的前提不可满足 | 改为当前可达状态上的前提，加可达见证 `h3x_decode_error_live`（1.6） |
+| R02 | `IdCorr` 由两端唯一性直接推出 | `E2E.idcorr_of_unique` 把这一点写成定理；加 `EndToEndId` 与逐跳映射版本 `e2e_safe_mapped`、`h1_chain_mapped`；`e2e_swap` 说明新结论严格更强（1.6） |
+| R03 | U1 的消解范围 | 拆成 U1a/U1b/U1c，补独立调度模型 `QSched`：FIFO 保序、任取不保序（第 2 节） |
+| R04 | `LifecycleSafe` 只是临时事件后缀 | 改名 `ProvisionalSuffix`；新的 `LifecycleSafe` 允许任意位置的临时事件并要求关闭后不提交（1.6） |
+| R05 | 147 条迁移只是语法检查 | `theories/LegacyBridge.v`：每条一个内核检查的实例（[`legacy-proof-audit.md`](legacy-proof-audit.md) 第 4 节） |
+| R06 | 非空见证没有字节与字段节的对应 | `H3Live.h3x_live_corresp`（CorrespondenceLive）；`InstIdent.h3x_live` 是 AbstractLive（1.6） |
+| 统计 | 137 条 C 类不全是 MTB | 124 MTB、12 MTB+隧道、1 Host，已改 [`legacy-proof-audit.md`](legacy-proof-audit.md) 3.3 节 |
+
+这些修正没有让任何旧定理失效；它们收紧的是几条结论的解释。仍然成立的总体判断：剩下的主要瓶颈是模型是否忠实（X1–X8），而不是模型内还缺多少定理。下一步按评审建议做 U5（Profile 轨迹精化），再做 U2、U3；暂不把 C 类逐条提升到 `Full`。

@@ -284,3 +284,60 @@ Proof.
   - split; [cbn; lia|]. intros [|[|[|i]]] w E; cbn in E; try discriminate; injection E as <-; reflexivity.
   - intros [_ H]. specialize (H 0 (tag_w 4) eq_refl). cbn in H. discriminate H.
 Qed.
+
+(** ** U1b: commits and writes scheduled apart
+
+    [H3XF] writes at the commit step itself (U1a).  [QSched pool cm pend
+    wr]: commits and writes are separate events; a commit appends the
+    stream to the commit list [cm] and to the pending queue [pend], a
+    write takes a pending stream and appends it to the written list
+    [wr].  With [pool = false] the write takes the oldest pending stream
+    (one FIFO queue in front of one connection); with [pool = true] it
+    may take any pending stream (independent workers, or a pool handing
+    streams to whichever connection is free).  The commit list is
+    arbitrary here, so the results hold for the commit list of any
+    [H3X] or [H2Reach] run.
+
+    - [qsched_fifo]: FIFO keeps [cm = wr ++ pend], so the written
+      streams are a prefix of the commit list and, with each write a
+      translation of its stream, [DowngradeOrder] holds
+      ([qsched_fifo_order]);
+    - [qsched_pool_breaks]: with a pool, two commits can be written in
+      the other order, and [DowngradeOrder] fails.
+
+    Which of the two a real front end is, and how its connection pool
+    assigns streams to connections, is outside the model (U1c,
+    [docs/trusted-base.md] X8). *)
+Inductive QSched (pool : bool) : list nat -> list nat -> list nat -> Prop :=
+| QS0 : QSched pool [] [] []
+| QSCommit cm pend wr s : QSched pool cm pend wr -> QSched pool (cm ++ [s]) (pend ++ [s]) wr
+| QSWrite cm p1 s p2 wr : QSched pool cm (p1 ++ s :: p2) wr -> (pool = true \/ p1 = []) ->
+    QSched pool cm (p1 ++ p2) (wr ++ [s]).
+
+Theorem qsched_fifo cm pend wr : QSched false cm pend wr -> cm = wr ++ pend.
+Proof.
+  induction 1 as [|cm pend wr s _ IH|cm p1 s p2 wr _ IH D]; [reflexivity| |].
+  - rewrite IH, app_assoc. reflexivity.
+  - destruct D as [D|D]; [discriminate D|subst p1]. rewrite IH, <- app_assoc. reflexivity.
+Qed.
+
+Theorem qsched_fifo_order (tr : nat -> Bytes.bytes -> qwrite -> Prop) rb cm pend wr ws :
+  QSched false cm pend wr -> Forall2 (fun s w => tr s (rb s) w) wr ws -> DowngradeOrder tr cm rb ws.
+Proof.
+  intros Q F. apply qsched_fifo in Q. subst cm.
+  destruct (forall2_downgrade_order tr wr rb ws F) as [L [_ D]].
+  split; [rewrite length_app; lia|]. intros i w E.
+  assert (Li : i < length wr) by (rewrite <- L; apply nth_error_Some; congruence).
+  rewrite app_nth1 by exact Li. exact (D i w E).
+Qed.
+
+Theorem qsched_pool_breaks :
+  QSched true [0; 4] [] [4; 0] /\
+  ~ DowngradeOrder (fun s (_ : Bytes.bytes) w => w = tag_w s) [0; 4] (fun _ => []) [tag_w 4; tag_w 0].
+Proof.
+  split; [|exact (proj2 downgrade_order_not_free)].
+  pose proof (QSCommit true _ _ _ 0 (QS0 true)) as Q1. cbn in Q1.
+  pose proof (QSCommit true _ _ _ 4 Q1) as Q2. cbn in Q2.
+  pose proof (QSWrite true _ [0] 4 [] [] Q2 (or_introl eq_refl)) as Q3. cbn in Q3.
+  exact (QSWrite true _ [] 0 [] [4] Q3 (or_introl eq_refl)).
+Qed.
