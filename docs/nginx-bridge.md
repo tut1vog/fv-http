@@ -13,8 +13,9 @@ fv-http 的 nginx 定理（`ngx_refines`、`ngx_headers_refines`、`ngx_reqline_
 | `BridgeHeaders.headers_bridge` | `NgxHeaders.ngx_headers` | `SpecHeader.parse`（`Verif_header.body_ngx_http_parse_header_line`） | `ngx_http_process_request_headers` 的循环（`underscores_in_headers off`、`ignore_invalid_headers on`，无 upstream）：字段名与值的字节（`header_name_start .. header_name_end`、`header_start .. header_end`）、丢掉 `invalid_header` 的行、剩余字节、错误都相同 |
 | `BridgeHost.validate_host_bridge` | `NgxReq.validate_host` | `SpecHost.host_model`（`Verif_host.body_ngx_http_validate_host`） | 任意字节串：fv-http 接受当且仅当 C 返回 `NGX_OK` |
 | `BridgePrh.prh_bridge`、`BridgePrh.ngx_req_prh` | `NgxReq.ngx_req` 在 `handle_all` 与读体之间的检查链（`BridgePrh.fv_prh`） | `SpecPrhHeader.spec_process_request_header`（`Verif_prh_header.body_ngx_http_process_request_header`） | `ngx_http_process_request_header`：对请求行给出的方法与版本、头部处理函数留下的 Host / Content-Length / Transfer-Encoding，fv-http 拒绝当且仅当 C 返回 `NGX_ERROR`；接受时 fv-http 读体的方式（chunked、定长、无体）就是 C 留在 `r->headers_in` 里的 `chunked` 与 `content_length_n`。`ngx_req_prh` 说明 `ngx_req` 正是按这条检查链决定的 |
+| `BridgeProxyRequest.create_request_bridge` | `Pair.ngx_fwd hostv true part m t fs ch body`（写出器） | `SpecProxyRequest.request`（`Verif_pcr_main.body_pcr`，fv-nginx 的 `ngx_http_proxy_create_request-proof`） | 默认配置（只配 `proxy_pass`，`proxy_request_buffering on`）：C 写进它分配的缓冲区的字节，接上它链在后面的客户端请求体，就是 `ngx_fwd` 那条请求的字节，只是每个字段行写成「name: value」（`qw_bytes_sp`）；`create_request_bridge_qw` 把它写成 fv-http 自己的形式：`qw_bytes` 作用在同一条请求、每个字段值前多一个 SP 上 |
 
-五组定理都不依赖任何公理（`Print Assumptions` 为 `Closed under the global context`）。
+六组定理都不依赖任何公理（`Print Assumptions` 为 `Closed under the global context`）。
 
 `reqline_bridge` 这次多给出一项：C 留下的方法码 `r->method` 是方法字节的 `ReqLineStep.mval`。`prh_bridge` 用的方法码就是它，版本是 `1000 + minor`（`BridgePrh.reqline_major`：HTTP/0.9 之外主版本号只能是 1），所以两条定理接得上。`prh_bridge` 的前提是 fv-http 建模的默认配置（`allow_connect` 关），以及 `ngx_http_set_virtual_server` 被调用时成功（只在请求行和 Host 都没给出主机时调用，默认配置下取默认 server；fv-http 不建虚拟主机）。
 
@@ -22,9 +23,30 @@ fv-http 的 nginx 定理（`ngx_refines`、`ngx_headers_refines`、`ngx_reqline_
 
 fv-nginx 一侧这条合同有一处要注意：它的审计结果（`build-status.tsv`）记着依赖一个未证明的 `Parameter`，`Verif_hash_find.base_aligned8`（来自它调用的 `ngx_http_set_virtual_server` 所用的 `ngx_hash_find` 证明，说散列表基址按 8 字节对齐）。这是 fv-nginx 的可信基，不是桥接引入的；桥接定理本身没有公理。
 
-fv-nginx 一侧的模型原样复制在 `bridge/nginx/`，`bridge/nginx/MANIFEST.sha256` 记下它们的哈希；它们来自 fv-nginx 的 `results/ngx_http_parse_request_line-proof-1.31.10`、`ngx_http_parse_chunked-proof`、`ngx_http_parse_header_line-proof-1.31.9`、`ngx_http_validate_host-proof`、`ngx_http_process_request_header-proof`（这几个结果的 `targets` 都含 1.31.10；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间没有变化）。fv-nginx 更新这些文件时，按哈希核对后再复制。
+fv-nginx 一侧的模型原样复制在 `bridge/nginx/`，`bridge/nginx/MANIFEST.sha256` 记下它们的哈希；它们来自 fv-nginx 的 `results/ngx_http_parse_request_line-proof-1.31.10`、`ngx_http_parse_chunked-proof`、`ngx_http_parse_header_line-proof-1.31.9`、`ngx_http_validate_host-proof`、`ngx_http_process_request_header-proof`、`ngx_http_proxy_create_request-proof`（这几个结果的 `targets` 都含 1.31.10；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间没有变化）。fv-nginx 更新这些文件时，按哈希核对后再复制。
 
 请求行分几次读到、或被挪到更大的缓冲区时，fv-nginx 的 `SpecProcessLine.reach_parse` 说明结果与一次读完整行相同，所以 `reqline_bridge` 也覆盖调用方。chunked 和头部行的调用方按「一个缓冲区装下全部输入」建模；跨缓冲区续读没有证明。
+
+## 写出器：`ngx_http_proxy_create_request`
+
+前五组接的是 nginx 作后端时读请求的一侧。`create_request_bridge` 接的是 nginx 作前端时写请求的一侧，也就是每条 `pair_ngx_*` 定理里的 `Pair.ngx_fwd`。
+
+fv-nginx 的 `ngx_http_proxy_create_request-proof` 证明：在默认配置走的那条路径上（没有 `proxy_method`、`proxy_pass` 不带 URI 也不带变量、target 原样保留、没有 `proxy_set_body`、`proxy_pass_request_headers on`、`proxy_http_version 1.1`），函数返回 `NGX_OK` 时，`u->request_bufs` 的第一个缓冲区里恰好是 `SpecProxyRequest.request` 给出的字节，缓冲区大小正好等于长度计算那一遍算出的 `len`，后面依次链着客户端请求体的缓冲区，最后一个缓冲区置了 `flush`；分配失败时返回 `NGX_ERROR`。`request` 对头部脚本、脚本读到的变量值和散列表隐藏的名字都是参数；`default_entries`、`default_hidden`、`proxy_vf` 是 nginx 从 `ngx_http_proxy_headers` 编出来的默认值。
+
+桥接定理在这些默认值上把两边接起来：
+
+- 请求行 `m SP t SP HTTP/1.1 CRLF`、`Host`（取 `$proxy_host`，即 fv-http 的 `hostv`）、`Content-Length`（`$proxy_internal_body_length`，十进制）、客户端字段去掉 `ngx_req_hidden` 里的九个名字、空行、内容，逐字节相同。十进制数两边的写法不同（fv-nginx 是 `ngx_sprintf "%O"` 的尾递归，fv-http 是 `H1Ser.dec`），`dec_corr` 证明长度小于 10^64 时相同；
+- `$proxy_internal_chunked` 在 `proxy_request_buffering on` 时为空，`Transfer-Encoding` 这一项被跳过；`ngx_fwd` 在 `buffering = true` 时也走 Content-Length 分支，与请求是不是 chunked 无关；
+- 被隐藏的判断：C 用 `h->lowcase_key` 查散列表，fv-http 用 `lower (fst f)` 查 `ngx_req_hidden`，`existsb_zs` 说明两者相同。
+
+定理的前提和 fv-nginx 一侧带来的假设：
+
+- `hostv` 不为空。C 在 `host` 为空时不写 `Host` 行；`ngx_fwd_ok` 要求 `hostv` 满足 `host_value`，`proxy_pass` 给出的主机不会为空；
+- `$proxy_internal_body_length` 是读到的内容长度。fv-nginx 证明了函数在这条路径上（请求体已经读完：`r->reading_body`、`r->discard_body` 都为 0，没有 `proxy_set_body`）把 `ctx->internal_body_length` 置为 `r->headers_in.content_length_n`；这个值等于读到的内容长度，是读请求体的代码（`ngx_http_request_body.c`，chunked 请求读完后改写 `content_length_n`）保证的，不在这次证明里，作为前提；
+- `ctx->internal_chunked` 为 0。`ctx` 由 `ngx_pcalloc` 清零分配，这条路径上本函数不置它；只有 `proxy_request_buffering off` 时（`reading_body` 为 1 的分支）才会置 1；
+- 客户端字段的 `lowcase_key` 是名字的小写。这由头部行解析器填写（那一侧由 `headers_bridge` 接到 C），这里作为前提；
+- fv-nginx 证明里散列表查找 `ngx_hash_find` 用的是规格（按小写名查 `default_hidden`），没有接到 `ngx_hash_find` 的 VST 证明；`ngx_http_script_*` 的几个代码函数、`ngx_create_temp_buf`、`ngx_alloc_chain_link` 同样是规格；
+- 每个字段行，C 写「name: value」（冒号后一个 SP），fv-http 的 `qser` 写「name:value」。这是两边真正的差别：字节不相等，相差的是每个字段值前的一个 SP。字段行的读者把它当 OWS 去掉（RFC 9112 §5，fv-http 里 RFC 读者的这一步是 `DowngradeAgree.flush_strict_field_sp`），所以后端读出的字段与 `ngx_fwd` 的相同。`theories/ReqFwdSp.v` 把这一点对三类后端都证了：`qser_sp_roundtrip`（严格读者读回同一请求），`faithful_sp_ngx`、`faithful_sp_hap`、`faithful_sp_spec`（nginx、HAProxy 实现模型和每个 RFC profile 读出同样的方法、target 和内容并停在同一字节），配对定理 `pair_ngx_ngx_sp`、`pair_ngx_hap_sp`、`pair_ngx_rfc_sp` 说的就是 nginx 真正写出的字节流 `qstream_sp`。
 
 ## 找到并改掉的两处模型错误
 

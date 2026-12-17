@@ -126,7 +126,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 
 | 实现 | 作为后端（读请求） | 作为前端（写请求） | 模型 ↔ 代码 | 实测 |
 | --- | --- | --- | --- | --- |
-| nginx 1.31.10 | 函数模型 `ngx_req`；对 `XReq` 精确（`ngx_reqline_refines`、`ngx_headers_refines`、`ngx_refines`）；整条请求的接受集合是过近似（不含 URI 规范化、缓冲区上限），按 `gamma_accept_subset` 是可靠方向 | `Pair.ngx_fwd`，读 `ngx_http_proxy_create_request` 的源码写出 | 请求行、头部行、chunked、`validate_host`、`process_request_header` 五组桥接定理连到 fv-nginx 的 VST 证明（`docs/nginx-bridge.md`），在单缓冲区上精确。`process_connection`、unique header、1xx、跨缓冲区续读、**写出器**：只核对过源码 | H2/H3 见证已复现 |
+| nginx 1.31.10 | 函数模型 `ngx_req`；对 `XReq` 精确（`ngx_reqline_refines`、`ngx_headers_refines`、`ngx_refines`）；整条请求的接受集合是过近似（不含 URI 规范化、缓冲区上限），按 `gamma_accept_subset` 是可靠方向 | `Pair.ngx_fwd`，读 `ngx_http_proxy_create_request` 的源码写出 | 请求行、头部行、chunked、`validate_host`、`process_request_header` 五组桥接定理连到 fv-nginx 的 VST 证明（`docs/nginx-bridge.md`），在单缓冲区上精确。写出器：`create_request_bridge` 连到 fv-nginx 对 `ngx_http_proxy_create_request` 的 VST 证明（默认配置，`proxy_request_buffering on`），C 写出的字节就是 `ngx_fwd` 的请求，只差每个字段值前一个 SP（「name: value」），后端把它当 OWS 读掉（`ReqFwdSp`）。`process_connection`、unique header、1xx、跨缓冲区续读：只核对过源码 | H2/H3 见证已复现 |
 | HAProxy 3.5.0（untrusted） | 函数模型 `hap_req`；字段节对 `hap_profile` 精确 | `Pair.hap_fwd_req`，读源码 | VST：字符表、`hex2i`、chunk-ext、chunk-size 行、Content-Length 值；`h1_headers_to_hdr_list` 的 Clight 证明进行中（`haproxy-c/h1/`）；去 goto 的改写靠差分测试；**写出器**只读源码 | 见证已在编译出的 haproxy 上复现 |
 | HAProxy trusted | `hap_headers_t`（字段节）；请求层没有模型 | 同上 | 只读源码，`diff/hap_hardening.py` 核对 | 部分 |
 | Node.js 26.15.0 / llhttp 9.5.0 | 函数模型 `ll_req`；字段节对 `node_profile` 精确 | 不作前端 | 照 llparse 状态图手写，与生成出的 C 之间没有机器检查 | 十八条偏差已复现 |
@@ -139,7 +139,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | 浏览器（Chromium、Firefox） | — | `Browser.br_write`，按 Fetch 标准和 Chromium 的禁用表写出；连接复用策略从源码读出 | 没有规范可依，只读源码 | **无** |
 | WAF（ModSecurity v2/v3、Coraza） | 检查器模型 `waf_cfg`、`waf_body` | — | 只读源码 | **无** |
 
-**每条配对定理的前端一侧（写出器）都没有代码层证明。** 第 1 节说明前端模型必须过近似，而写出器模型是读源码得来的，这条方向目前只是人工判断。这是整条证据链里最均匀的一处薄弱点。
+**配对定理的前端一侧（写出器）大多没有代码层证明。** 第 1 节说明前端模型必须过近似，而写出器模型是读源码得来的，这条方向多数只是人工判断。例外是 nginx：`BridgeProxyRequest.create_request_bridge` 把 `ngx_fwd` 接到 `ngx_http_proxy_create_request` 的 VST 证明，在默认配置下两边逐字节相同，只差字段行冒号后的一个 SP；`ReqFwdSp` 证明 nginx、HAProxy 和 RFC 后端把这个 SP 当 OWS 读掉，配对定理在 C 真正写出的字节上成立（前提见 `docs/nginx-bridge.md`）。其余写出器（HAProxy、Envoy、httpd、Go、Pingora、浏览器、各降级写出器）仍只读源码，这是整条证据链里最均匀的一处薄弱点。
 
 ## 4. Assurance Matrix（按安全结论）
 
@@ -149,7 +149,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | --- | --- | --- | --- | --- |
 | RFC 本身在已形式化片段内没有分帧歧义 | `Ambiguity.req_unique`、`no_rfc_framing_ambiguity`、`Stream.stream_comparable` | 规约忠实于 RFC：ABNF 与机械抽取的文法等价、72 个 RFC 示例、3 万多条生成报文、HTTP Garden 对照（`docs/validation.md`） | 规约覆盖面只到已形式化的片段；需求审计里有 21 条部分体现、9 条没有体现 | 规约层 |
 | 可执行解析器就是规约 | `spec_sound`、`spec_complete` | — | OCaml 抽取和运行时属于可信基 | 规约层 |
-| nginx → nginx / HAProxy / RFC 后端不走私 | `pair_ngx_ngx_x`、`pair_ngx_hap`、`pair_ngx_rfc` 等，经 `compose` | 后端 nginx：L4（解析器）；后端 HAProxy：L3，部分 L4 | 前端写出器 `ngx_fwd` 过近似了真实 `proxy_create_request`；配置是默认配置加文档列出的那几项；后端 nginx 的 unique header 与连接处理和代码一致 | L1（受写出器限制） |
+| nginx → nginx / HAProxy / RFC 后端不走私 | `pair_ngx_ngx_x`、`pair_ngx_hap`、`pair_ngx_rfc` 等，经 `compose`；在 nginx 真正写出的「name: value」字节上：`ReqFwdSp.pair_ngx_ngx_sp`、`pair_ngx_hap_sp`、`pair_ngx_rfc_sp` | 后端 nginx：L4（解析器）；后端 HAProxy：L3，部分 L4 | 写出器：C 写出的字节就是 `ngx_fwd` 的请求、每个字段值前多一个 SP（`create_request_bridge`，L4）；后端把这个 SP 当 OWS 读掉，读出同样的方法、target 和内容（`ReqFwdSp.faithful_sp_ngx`、`faithful_sp_hap`、`faithful_sp_spec`，模型内已证）；`content_length_n` 等于读到的内容长度、`ctx->internal_chunked` 为 0；配置是默认配置加文档列出的那几项；后端 nginx 的 unique header 与连接处理和代码一致 | 默认配置（`proxy_request_buffering on`，只配 `proxy_pass`）：nginx 后端 L4，HAProxy 后端 L3，RFC 后端到规约层；其他配置（keep-alive、WebSocket、`proxy_set_header` 等）的写出器仍 L1 |
 | X → Envoy / Tomcat / httpd 后端不走私 | `pair_ngx_env`、`pair_ngx_tomcat`、`pair_ngx_ap` 等 | 后端是 profile 模型 | 真实 Envoy/Tomcat/httpd ∈ `envoy_be`/`tomcat_be`/`apache_be`：接受集合 ⊆ 模型关系，且读法相同；证据只有有限实测 | L1–L2 |
 | X → Go 后端不走私 | `pair_ngx_go`、`pair_hap_go`、`pair_env_go` 等 | 后端是 profile 模型 | 真实 Go ∈ `go_be`，没有任何实测 | L1 |
 | X → Node.js 后端不走私 | `pair_ngx_node`、`pair_hap_node`、`pair_pg_node` | 后端 llhttp：L3 | llhttp 手写模型 = 生成出的 C；Node 读循环的切分以 `node_feed` 为准 | L1（前端）/ L3（后端） |
@@ -203,7 +203,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 
 按对矩阵的影响排序：
 
-1. **写出器的代码层证据**：每条配对定理都卡在 L1，原因就在这里。nginx 的 `ngx_http_proxy_create_request` 可以走 fv-nginx 的 VST 通道，接法和解析器的桥接一样。
+1. **写出器的代码层证据**：配对定理大多卡在 L1，原因就在这里。nginx 默认配置下的 `ngx_http_proxy_create_request` 已经完成（fv-nginx 的 VST 证明 `Verif_pcr_main.body_pcr`，桥接 `create_request_bridge`，字段行空格 `ReqFwdSp`），nginx 前端的默认配置配对定理因此升到后端的等级。剩下的是 nginx 的其他配置（keep-alive、WebSocket、`proxy_set_header`、`proxy_request_buffering off` 的分块转发）和其他前端的写出器（`hap_fwd_req`、`env_fwd` 等，以及 H2/H3 降级写出器）。
 2. **HAProxy 主解析器的 Clight 证明**（进行中）：完成后，HAProxy 作后端的结论升到 L4。
 3. **profile 模型的全称精化**：Envoy、Tomcat、httpd、Go 没有通往 Rocq 的通道。可行的办法是先为解析器写函数模型，再像 HAProxy、Node 那样证明它恰好等于 profile 加偏差。这样把「∀x∈T」提升到对模型的「∀x」，模型与代码之间仍然是 L1。
 4. **观察粒度扩展到字段**：把 `backend` 的返回值扩展到字段列表，就能把 Host 等路由相关字段也纳入「不走私」的观察。

@@ -218,6 +218,9 @@ ReqFwdDev.pair_dev_hap_ngx
 ReqFwdDev.pair_dev_ngx_hap
 ReqFwdDev.pair_dev_ngx_ngx
 ReqFwdDev.pair_dev_ngx_rfc
+ReqFwdSp.pair_ngx_hap_sp
+ReqFwdSp.pair_ngx_ngx_sp
+ReqFwdSp.pair_ngx_rfc_sp
 TwoHop.pair_hosts
 Waf.coraza_no_bypass_ap
 Waf.coraza_no_bypass_go
