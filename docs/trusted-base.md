@@ -160,3 +160,5 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 **W07–W08**（`assurance-e2e.md` E24）：HAProxy 的前缀稳定性由其模型自身的精化定理得出（`HapTrace.hap_full_stable`），联合执行在 HAProxy 后端上同样成立（`ngx_hap_chain_trace`）；HAProxy 按 `hap_req` 解析仍是外部假设。W08 的 `four_suffice` 只说明 Order 由 Origin 推出。
 
 **X01–X03**（`assurance-e2e.md` E25）：五条性质在统一观察对象上的最小充分集是 {Boundary, Request, Origin, Connection}（`SecObs.five_from_four`，四条各自独立），链模型满足全部五条（`chain_obs_secure`）；联合轨迹中的独立来源充要条件（`ChainOrigin.chain_trace_semantic_iff`）；联合轨迹与 V 系列批处理中继的对应（`ChainRelay.chain_trace_hop2`）。外部假设不变。
+
+**X04–X09**（`assurance-e2e.md` E26）：HTTP/2、HTTP/3 前端经 nginx 到 HTTP/1.1 后端的联合执行中，每个后端提交唯一对应一个前端流（`H2Chain.h2_chain_corresp`、`H3Chain.h3_chain_corresp`）。新增的模型前提：HTTP/2 流的已解码内容由输入给出；外部假设仍是 HPACK/QPACK 解码正确与 nginx 的 H2/H3 模块与模型一致；RFC 后端的 target 条件是显式前提。仍限于 store-and-forward。

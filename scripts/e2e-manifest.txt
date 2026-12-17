@@ -167,3 +167,17 @@ ChainRelay.chain_trace_relay
 ChainRelay.chain_trace_relay_back
 ChainRelay.chain_trace_hop2
 ChainRelay.ngx_rfc_chain_trace_e2e
+H2Chain.spec_full_exact_ws
+H2Chain.qw_ok_ws_rt_of_ok
+H2Chain.h2tr_policy
+H2Chain.hreach_h2f
+H2Chain.hreach_reach2
+H2Chain.h2_chain_safe
+H2Chain.h2_chain_corresp
+H2Run.hrun_sound
+H2Run.chain_h2_witness
+H2Run.chain_h2_witness_corresp
+H3Chain.h3s_h3xf
+H3Chain.j3reach_h3xf
+H3Chain.h3_chain_safe
+H3Chain.h3_chain_corresp

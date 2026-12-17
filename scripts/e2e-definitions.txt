@@ -107,3 +107,13 @@ SecObs.close_at
 SecObs.obs_chain
 ChainOrigin.j_mid
 ChainRelay.take_ok
+H2Chain.qw_full_ws
+H2Chain.h2tr
+H2Chain.h2_req
+H2Chain.R_h2
+H2Chain.HStep
+H2Chain.HReach
+H3Chain.H3S
+H3Chain.J3Step
+H3Chain.J3Reach
+H3Chain.H3Req
