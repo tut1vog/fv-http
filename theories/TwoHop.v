@@ -49,6 +49,7 @@ From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main
   Prefix Stream H1Ser FwdSer ReqFwd Pair Ambiguity ReqFwdDev NgxReqLine NgxHeaders NgxReq Deviation.
 From FvHttp Require ConnState EnvoyPair NgxNode.
+From FvHttp Require CompSpec CompStream CompRefine.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope string_scope.
@@ -98,24 +99,32 @@ Fixpoint fbe_stream (be : fbackend) (fuel : nat) (x : bytes) : list fview :=
       end
   end.
 
+Definition fbe_mr (be : fbackend) : CompStream.mreader fview byte := fun x =>
+  match be x with Some (v, r) => CompStream.MAcc v r false | None => CompStream.MRej end.
+
+Lemma fbe_stream_mstream be fuel : forall x, fbe_stream be fuel x = CompStream.mstream (fbe_mr be) fuel x.
+Proof.
+  induction fuel as [|f IH]; intros x; [reflexivity|]. cbn [fbe_stream CompStream.mstream].
+  unfold fbe_mr. destruct (be x) as [[v r]|]; [|reflexivity]. rewrite IH. reflexivity.
+Qed.
+
 (** The connection step: what the back end takes, request by request, is
     what the front end forwarded, header section included. *)
 Theorem fbe_stream_prefix (P : qwrite -> Prop) R be fuel : forall ws,
   ffaithful_on P R be -> Forall P ws ->
   exists k, k <= length ws /\ Forall2 (sees R) (fbe_stream be fuel (qstream ws)) (firstn k ws).
 Proof.
-  induction fuel as [|fuel IH]; intros ws [Hnil Hf] Hok.
-  - exists 0. split; [lia|constructor].
-  - destruct ws as [|w ws].
-    + exists 0. split; [lia|]. cbn [qstream flat_map fbe_stream]. rewrite Hnil. constructor.
-    + inversion Hok as [|? ? Hw Hws]; subst.
-      cbn [qstream flat_map fbe_stream].
-      pose proof (Hf w (qstream ws) Hw) as Hstep. unfold qstream in *.
-      destruct (be (qw_bytes w ++ flat_map qw_bytes ws)) as [[v r]|] eqn:E.
-      * destruct Hstep as [Hs ->].
-        destruct (IH ws (conj Hnil Hf) Hws) as (k & Hk & Hrec).
-        exists (S k). split; [cbn; lia|]. cbn [firstn]. constructor; [exact Hs|exact Hrec].
-      * exists 0. split; [lia|constructor].
+  (* an instance of [CompRefine.hop_safe] *)
+  intros ws [Hn Hf] Hws.
+  assert (F : CompRefine.faithful_mr qw_bytes (fun w => w) (sees R) P (fbe_mr be)).
+  { split.
+    - intros q r c E. unfold fbe_mr in E. rewrite Hn in E. discriminate E.
+    - intros w y q r c Hw E. specialize (Hf w y Hw). unfold fbe_mr in E.
+      destruct (be (qw_bytes w ++ y)) as [[v r']|]; [|discriminate E].
+      injection E as <- <- <-. destruct Hf as [Hs ->]. auto. }
+  destruct (CompRefine.hop_safe _ _ _ qw_bytes (fun w => w) (sees R) P (fbe_mr be) F fuel ws Hws) as (k & Hk & G).
+  exists k. rewrite length_map in Hk. split; [exact Hk|].
+  rewrite fbe_stream_mstream. rewrite map_id in G. exact G.
 Qed.
 
 (** *** Any RFC profile *)

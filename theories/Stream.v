@@ -21,6 +21,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono Sound SpRun Complete Main Catalogue Ambiguity.
+From FvHttp Require CompSpec CompStream.
 Import ListNotations.
 
 (** ** How a connection ends *)
@@ -85,26 +86,42 @@ Proof. left. apply list_prefix_nil. Qed.
 Lemma comparable_nil_r (l : list request) : comparable l [].
 Proof. right. apply list_prefix_nil. Qed.
 
-(** At the same fuel, the two request sequences are prefix-comparable. *)
+(** The receiver as a message reader of the composition theory. *)
+Definition spec_mr (p : Profile) : CompStream.mreader request byte := fun x =>
+  match spec p x with
+  | OAccept r rest c => CompStream.MAcc r rest c
+  | OReject _ => CompStream.MRej
+  | ONeedMore => CompStream.MMore
+  end.
+
+Lemma stream_fuel_mstream p fuel : forall x, fst (stream_fuel p fuel x) = CompStream.mstream (spec_mr p) fuel x.
+Proof.
+  induction fuel as [|f IH]; intros x; [reflexivity|]. cbn [stream_fuel CompStream.mstream]. unfold spec_mr.
+  destruct (spec p x) as [r rest c| |]; [|reflexivity|reflexivity].
+  destruct c; [reflexivity|]. rewrite <- IH. destruct (stream_fuel p f rest). reflexivity.
+Qed.
+
+Lemma prefix_list_prefix l1 l2 : CompSpec.prefix_by req_sim l1 l2 -> list_prefix l1 l2.
+Proof.
+  intros (k & _ & F). exists (firstn k l2), (skipn k l2). split; [symmetry; apply firstn_skipn|exact F].
+Qed.
+
+(** At the same fuel, the two request sequences are prefix-comparable:
+    an instance of [CompStream.mstream_comparable], whose premise is the
+    boundary uniqueness [spec_boundary_unique]. *)
 Lemma stream_fuel_comparable p q fuel :
   forall x, comparable (fst (stream_fuel p fuel x)) (fst (stream_fuel q fuel x)).
 Proof.
-  induction fuel as [|fuel IH]; intros x; [apply comparable_nil_l|].
-  cbn [stream_fuel].
-  destruct (spec p x) as [r1 rest1 c1|s1|] eqn:Ep;
-    destruct (spec q x) as [r2 rest2 c2|s2|] eqn:Eq;
-    try apply comparable_nil_l; try apply comparable_nil_r.
-  destruct (spec_boundary_unique p q x r1 rest1 c1 r2 rest2 c2 Ep Eq) as [Hs ->].
-  destruct c1, c2; simpl.
-  - left. exists [r2], []. split; [reflexivity|constructor; [exact Hs|constructor]].
-  - destruct (stream_fuel q fuel rest2) as [rs s] eqn:Eq2. simpl.
-    left. exists [r2], rs. split; [reflexivity|constructor; [exact Hs|constructor]].
-  - destruct (stream_fuel p fuel rest2) as [rs s] eqn:Ep2. simpl.
-    right. exists [r1], rs. split; [reflexivity|constructor; [apply req_sim_sym; exact Hs|constructor]].
-  - destruct (stream_fuel p fuel rest2) as [rsp sp] eqn:Ep2.
-    destruct (stream_fuel q fuel rest2) as [rsq sq0] eqn:Eq2.
-    apply comparable_cons; [exact Hs|].
-    specialize (IH rest2). rewrite Ep2, Eq2 in IH. exact IH.
+  intros x. rewrite !stream_fuel_mstream.
+  assert (B : CompStream.BoundaryAgree req_sim (spec_mr p) (spec_mr q)).
+  { intros y r1 rest1 c1 r2 rest2 c2 E1 E2. unfold spec_mr in E1, E2.
+    destruct (spec p y) eqn:S1; try discriminate. destruct (spec q y) eqn:S2; try discriminate.
+    injection E1 as <- <- <-. injection E2 as <- <- <-.
+    exact (spec_boundary_unique p q y _ _ _ _ _ _ S1 S2). }
+  destruct (CompStream.mstream_comparable req_sim _ _ B fuel x) as [H|H].
+  - left. apply prefix_list_prefix, H.
+  - right. apply prefix_list_prefix. eapply CompSpec.prefix_by_impl; [|exact H].
+    intros a b Hs. apply req_sim_sym, Hs.
 Qed.
 
 (** Different fuels are not comparable in general (more fuel can take more

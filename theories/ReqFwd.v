@@ -41,6 +41,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main
   H1Ser FwdSer Deviation NgxChunked NgxHeaders NgxReqLine NgxReq HapReqLine HapHeaders HapChunked HapReq.
+From FvHttp Require CompSpec CompStream CompRefine.
 Import ListNotations.
 
 (** ** The writer *)
@@ -282,6 +283,55 @@ Fixpoint be_stream (be : backend) (fuel : nat) (x : bytes) : list (bytes * bytes
 
 Definition qw_view (w : qwrite) : bytes * bytes * bytes := (qw_m w, qw_t w, qw_body w).
 
+(** **** The pair theorem as an instance of the composition theory
+
+    A back end is a message reader ([CompStream.mreader]); the one-hop
+    pair theorem is [CompRefine.hop_safe].  [be_stream_prefix_gen] reads
+    it in this file's vocabulary, for a back end that is faithful on a
+    class [P] of writes and may close after a request; the pair lemmas
+    [be_stream_prefix] below, [ReqFwdDev.be_stream_prefix_on] and
+    [Expect.be_stream_prefix_close] are its instances. *)
+Definition be_mr (be : backend) : CompStream.mreader (bytes * bytes * bytes) byte := fun x =>
+  match be x with Some (m, t, b, r) => CompStream.MAcc (m, t, b) r false | None => CompStream.MRej end.
+
+Lemma be_stream_mstream be fuel : forall x, be_stream be fuel x = CompStream.mstream (be_mr be) fuel x.
+Proof.
+  induction fuel as [|f IH]; intros x; [reflexivity|]. cbn [be_stream CompStream.mstream].
+  unfold be_mr. destruct (be x) as [[[[m t] b] r]|]; [|reflexivity]. rewrite IH. reflexivity.
+Qed.
+
+Lemma prefix_eq_firstn {X Y} (f : Y -> X) (l : list X) (ws : list Y) :
+  CompSpec.prefix_by eq l (map f ws) -> exists k, k <= length ws /\ l = map f (firstn k ws).
+Proof.
+  intros (k & Hk & F). rewrite length_map in Hk. exists k. split; [exact Hk|].
+  rewrite <- firstn_map. induction F; subst; f_equal; auto.
+Qed.
+
+Definition faithful_cl (P : qwrite -> Prop) (be : backend) : Prop :=
+  be [] = None /\
+  forall w y, P w ->
+    match be (qw_bytes w ++ y) with
+    | Some (m, t, b, r) => m = qw_m w /\ t = qw_t w /\ b = qw_body w /\ (r = y \/ r = [])
+    | None => True
+    end.
+
+Lemma faithful_cl_mr P be : faithful_cl P be -> CompRefine.faithful_mr qw_bytes qw_view eq P (be_mr be).
+Proof.
+  intros [Hn Hf]. split.
+  - intros q r c E. unfold be_mr in E. rewrite Hn in E. discriminate E.
+  - intros w y q r c Hw E. specialize (Hf w y Hw). unfold be_mr in E.
+    destruct (be (qw_bytes w ++ y)) as [[[[m t] b] r']|]; [|discriminate E].
+    injection E as <- <- <-. destruct Hf as (-> & -> & -> & Hr). split; [reflexivity|exact Hr].
+Qed.
+
+Theorem be_stream_prefix_gen (P : qwrite -> Prop) be fuel ws :
+  faithful_cl P be -> Forall P ws ->
+  exists k, k <= length ws /\ be_stream be fuel (qstream ws) = map qw_view (firstn k ws).
+Proof.
+  intros H Hws. apply prefix_eq_firstn. rewrite be_stream_mstream.
+  exact (CompRefine.hop_safe _ _ _ qw_bytes qw_view eq P (be_mr be) (faithful_cl_mr P be H) fuel ws Hws).
+Qed.
+
 (** **** The pair theorem
 
     For a faithful back end, whatever the front end forwards on one
@@ -293,18 +343,9 @@ Theorem be_stream_prefix be fuel : forall ws,
   faithful be -> Forall qw_ok ws ->
   exists k, k <= length ws /\ be_stream be fuel (qstream ws) = map qw_view (firstn k ws).
 Proof.
-  induction fuel as [|fuel IH]; intros ws [Hnil Hf] Hok.
-  - exists 0. split; [lia|reflexivity].
-  - destruct ws as [|w ws].
-    + exists 0. split; [lia|]. cbn [qstream flat_map be_stream]. rewrite Hnil. reflexivity.
-    + inversion Hok as [|? ? Hw Hws]; subst.
-      cbn [qstream flat_map be_stream].
-      pose proof (Hf w (qstream ws) Hw) as Hstep. unfold qstream in *.
-      destruct (be (qw_bytes w ++ flat_map qw_bytes ws)) as [[[[m t] b] r]|] eqn:E.
-      * destruct Hstep as (-> & -> & -> & ->).
-        destruct (IH ws (conj Hnil Hf) Hws) as (k & Hk & Hrec).
-        exists (S k). split; [cbn; lia|]. cbn [firstn map]. unfold qw_view. rewrite Hrec. reflexivity.
-      * exists 0. split; [lia|reflexivity].
+  intros ws [Hn Hf] Hok. apply (be_stream_prefix_gen qw_ok); [|exact Hok].
+  split; [exact Hn|]. intros w y Hw. specialize (Hf w y Hw).
+  destruct (be (qw_bytes w ++ y)) as [[[[m t] b] r]|]; [|exact I]. intuition.
 Qed.
 
 (** Read off for the two implementations: nginx and HAProxy as back ends

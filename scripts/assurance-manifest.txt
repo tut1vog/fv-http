@@ -31,6 +31,14 @@ Browser.pair_browser_on
 Browser.pair_browser_spec
 Browser.pair_browser_tomcat
 Browser.pair_browser_xspec
+CompCompose.safe_trans
+CompInst.accept_subset_nosmuggle
+CompInst.h1_chain
+CompInst.h1_chain_ngx_hap
+CompInst.h1_trace_safe
+CompInst.ngx_trace_safe
+CompInst.pair_step_is_hop_safe
+CompTrace.trace_safe_wb
 ConnState.pair_ngx_xspec_sched
 CurlRespFull.curl_exchange_agree
 CurlRespFull.curl_resp_agree

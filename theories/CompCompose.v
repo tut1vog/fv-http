@@ -37,7 +37,7 @@
     ([agree_precompose]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Observe CompSpec CompAgree CompRefine.
+From FvHttp Require Import Observe CompSpec CompStream CompAgree CompRefine.
 Import ListNotations.
 
 Definition Safe {X Y} (R : X -> Y -> Prop) (r : list X) (s : list Y) : Prop := prefix_by R r s.

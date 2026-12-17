@@ -41,7 +41,7 @@
     never written. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import CompSpec CompAgree CompRefine.
+From FvHttp Require Import CompSpec CompStream CompAgree CompRefine.
 Import ListNotations.
 
 Section Trace.

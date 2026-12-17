@@ -24,7 +24,7 @@
       and [under_approx_sender_unsound] (a sender modelled with fewer writes). *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import CompSpec CompAgree.
+From FvHttp Require Import CompSpec CompStream.
 Import ListNotations.
 
 (** ** Transitivity of the prefix order *)

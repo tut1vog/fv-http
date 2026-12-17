@@ -41,9 +41,9 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 
 ### 0.3 审计范围
 
-`scripts/check-assurance.sh` 只检查 `scripts/assurance-manifest.txt` 里列出的定理（目前 242 条），**不是仓库里的全部定理**。仓库其余定理只经过 `scripts/check-assumptions.sh` 的检查：对全部文件扫描 `Admitted`、`Axiom`、`Parameter` 等关键字，再对其中挑出的一部分跑 `Print Assumptions`。为防止审计范围在不知不觉中缩小：
+`scripts/check-assurance.sh` 只检查 `scripts/assurance-manifest.txt` 里列出的定理（目前 253 条），**不是仓库里的全部定理**。仓库其余定理只经过 `scripts/check-assumptions.sh` 的检查：对全部文件扫描 `Admitted`、`Axiom`、`Parameter` 等关键字，再对其中挑出的一部分跑 `Print Assumptions`。为防止审计范围在不知不觉中缩小：
 
-- 清单条数写死在脚本里（`EXPECTED=242`）。删掉一行，条数就对不上，CI 失败；
+- 清单条数写死在脚本里（`EXPECTED=253`）。删掉一行，条数就对不上，CI 失败；
 - 清单里的定理被改名或删除时，`Print Assumptions` 找不到它，CI 失败；
 - 脚本另外按名字模式扫描 `theories/*.v`，找到的集合必须恰好等于清单：新加了一条配对定理却没进清单，CI 同样失败；
 - 有意改动清单时，用 `scripts/check-assurance.sh --update` 重新生成清单，并在同一个提交里改 `EXPECTED`，改动在 review 里可见。
@@ -96,6 +96,16 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 响应方向的结构相同（`RPair.rfaithful`、`rd_stream_prefix`），读者同样要求「接受集合可以更小，读法必须一样」。
 
 **观察粒度的限定。** 「不走私」定理只保证后端按位置读到同样的方法、target 和内容，不保证后端看到同样的 Host 或其他字段。字段层面的结论另有定理，观察对象也不同：路由用的 Host 见 `EnvoyPair.env_reads_hosts`、`env_pool_first_routing`，缓存键见 `CacheKey.v`，WAF 检查的对象见 `Waf.v`。引用某条配对定理时，要一并说明它观察的是什么。
+
+### 1.1 通用组合理论（`theories/Comp*.v`，见 [`composition.md`](composition.md)）
+
+上表的框架已经提升为与协议无关的理论，现有结论是它的实例：
+
+- `Refine.compose` 用到的连接级归纳（`ReqFwd.be_stream_prefix`、`ReqFwdDev.be_stream_prefix_on`、`Expect.be_stream_prefix_close`、`TwoHop.fbe_stream_prefix`）现在由一条通用定理 `CompRefine.hop_safe` 证明，`Stream.stream_fuel_comparable` 由 `CompStream.mstream_comparable` 证明（`CompInst.pair_step_is_hop_safe`）。178 条配对定理中有 144 条经由这一步（统计方法见 `composition.md` 第 3 节）。
+- 新增的结论层次：任意时刻、任意交错下的不走私（`CompInst.h1_trace_safe`、`ngx_trace_safe`），多跳链路（`CompCompose.safe_trans`、`CompInst.h1_chain_ngx_hap`）。
+- 通用定理的前提就是未验证假设所在的位置。`faithful_*` 与 `accept_stable` 是实现层（模型与代码），`Relay`（中间件按顺序原样转发它读到的请求）与 `Compatible`（各跳的观察与改写可以复合）是部署层与组合层。`h1_chain_ngx_hap` 把 `Relay` 作为前提，不是对 nginx 转发行为的证明：nginx 写出的请求与它读到的请求在 `(方法, target, 内容)` 上相同，要由 nginx 前端类的模型给出，等级随写出器而定（第 4 节）。
+
+按评审建议的五个维度对应：规约忠实度是第 5 节的 S，模型内部正确性是 M，实现精化是 I，**组合正确性**是 C，现在有 `Comp*.v` 的通用定理作依据；**部署假设**（版本、配置、拓扑、中继是否保序、连接中止后是否关闭）没有分数，只能逐条写在结论的前提里。一条 L4 的解析函数证明不消除其他维度上的假设。
 
 ## 2. Profile 的四个集合
 
