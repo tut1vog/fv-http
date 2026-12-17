@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2232,6 +2232,15 @@ Print Assumptions Middle.ngx_hap_chain_relay.
 Print Assumptions Middle.ngx_rfc_chain_relay.
 Print Assumptions Middle.Forall2_eq_to.
 Print Assumptions Middle.ngx_relay_part_needed.
+Print Assumptions NgxFull.version_dot_digit.
+Print Assumptions NgxFull.ngx_rl_exec_ver.
+Print Assumptions NgxFull.ngx_rl_agree_ver.
+Print Assumptions NgxFull.ngx_req_agree_full.
+Print Assumptions NgxFull.ngx_full_exact.
+Print Assumptions NgxFull.host_alnum.
+Print Assumptions NgxFull.ngx_meaning.
+Print Assumptions NgxFull.ngx_full.
+Print Assumptions NgxFull.ngx_drops_fields.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

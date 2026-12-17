@@ -57,3 +57,7 @@ TraceRefine.StRel
 CloseExec.close_of
 Middle.RReach
 Middle.ngx_relay
+NgxFull.ngx_full_mr
+NgxFull.R_ngx
+NgxFull.W_ngx
+NgxFull.N_ngx

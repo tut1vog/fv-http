@@ -41,9 +41,9 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 
 ### 0.3 审计范围
 
-`scripts/check-assurance.sh` 只检查 `scripts/assurance-manifest.txt` 里列出的定理（目前 253 条），**不是仓库里的全部定理**。仓库其余定理只经过 `scripts/check-assumptions.sh` 的检查：对全部文件扫描 `Admitted`、`Axiom`、`Parameter` 等关键字，再对其中挑出的一部分跑 `Print Assumptions`。为防止审计范围在不知不觉中缩小：
+`scripts/check-assurance.sh` 只检查 `scripts/assurance-manifest.txt` 里列出的定理（目前 254 条），**不是仓库里的全部定理**。仓库其余定理只经过 `scripts/check-assumptions.sh` 的检查：对全部文件扫描 `Admitted`、`Axiom`、`Parameter` 等关键字，再对其中挑出的一部分跑 `Print Assumptions`。为防止审计范围在不知不觉中缩小：
 
-- 清单条数写死在脚本里（`EXPECTED=253`）。删掉一行，条数就对不上，CI 失败；
+- 清单条数写死在脚本里（`EXPECTED=254`）。删掉一行，条数就对不上，CI 失败；
 - 清单里的定理被改名或删除时，`Print Assumptions` 找不到它，CI 失败；
 - 脚本另外按名字模式扫描 `theories/*.v`，找到的集合必须恰好等于清单：新加了一条配对定理却没进清单，CI 同样失败；
 - 有意改动清单时，用 `scripts/check-assurance.sh --update` 重新生成清单，并在同一个提交里改 `EXPECTED`，改动在 review 里可见。
@@ -133,7 +133,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | --- | --- | --- |
 | `hap_profile` | ∃p ∀x | `HapHeaders.hap_headers_refines`，重述为 `ProfileSets.hap_one_profile_all_inputs`（字段节） |
 | `node_profile` | ∃p ∀x | `LlhttpHeaders.ll_headers_refines`，重述为 `ProfileSets.node_one_profile_all_inputs`（字段节） |
-| nginx | ∀p∈类 ∀x | nginx 不用单个 profile：`ngx_req_agree` 对 `ngx_agree_profile` 里的每一个 p 都成立，比 ∃p ∀x 更强 |
+| nginx | ∀p∈类 ∀x | nginx 不用单个 profile：`ngx_req_agree` 对 `ngx_agree_profile` 里的每一个 p 都成立，比 ∃p ∀x 更强；`NgxFull.ngx_req_agree_full` 在同一前提下另给出版本与字段（nginx 保留的名字）一致 |
 | `pingora_profile` | ∃p ∀x∈T | 只有若干 `Example`；Pingora 的配对定理用的是函数模型（`pg_req_agree`），不经过这个 profile |
 | `envoy_profile`、`tomcat_profile`、`apache_profile` | ∃p ∀x∈T | 读源码，加上对生成器和语料的差分实测（T 是有限集合） |
 | `go_profile` | ∃p（无 T） | 只读源码，没有实测 |

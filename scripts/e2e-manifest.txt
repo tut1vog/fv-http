@@ -68,3 +68,7 @@ Middle.ngx_relay_steps
 Middle.ngx_hap_chain_relay
 Middle.ngx_rfc_chain_relay
 Middle.ngx_relay_part_needed
+NgxFull.ngx_req_agree_full
+NgxFull.ngx_full_exact
+NgxFull.ngx_full
+NgxFull.ngx_drops_fields
