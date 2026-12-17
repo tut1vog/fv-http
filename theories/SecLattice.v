@@ -27,8 +27,11 @@
         nginx's relay for that reason, and [ClosePolicy.ngx_close_policy_matters]
         shows the relay's close decision is what makes it hold.
 
-    The minimal sufficient set is therefore {Boundary, Request, Origin,
-    Connection}.  The witnesses are lists of logical requests, not runs:
+    These are statements on one pair of lists, with the lifecycle as a
+    separate list predicate [CloseL] not tied to [ConnI]; [four_suffice]
+    leaves Connection out.  The minimal sufficient set of the five
+    properties as the chain states them, on one observation with hop 1,
+    hop 2 and the lifecycle kept apart, is [SecObs] (X01).  The witnesses are lists of logical requests, not runs:
     they show the definitions do not entail one another; which of them
     a given implementation violates is what the deviation witnesses of
     [security-properties.md] section 2 show. *)
