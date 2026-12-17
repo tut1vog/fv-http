@@ -84,3 +84,9 @@ Security.RequestI
 Security.OriginI
 Security.OrderI
 Security.ConnI
+SecTight.ngx_read_close
+ChainTrace.fwd_of
+ChainTrace.JStep
+ChainTrace.JReach
+ChainTrace.Mid
+ChainTrace.JInv

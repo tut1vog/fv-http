@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W04): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2339,6 +2339,45 @@ Print Assumptions Security.chain_security.
 Print Assumptions Security.ngx_rfc_security.
 Print Assumptions Security.ngx_hap_security.
 Print Assumptions Security.ngx_rfc_connection_traces.
+Print Assumptions SecTight.reach_two_unread.
+Print Assumptions SecTight.h1_sp_two_unread.
+Print Assumptions SecTight.with_close_exact.
+Print Assumptions SecTight.mstream_at_close_prefix.
+Print Assumptions SecTight.is_prefix_imap.
+Print Assumptions SecTight.mstream_ext.
+Print Assumptions SecTight.ngx_full_close.
+Print Assumptions SecTight.ngx_read_close_prefix.
+Print Assumptions SecTight.ngx_reads_close_at.
+Print Assumptions SecTight.chain_security_close.
+Print Assumptions SecTight.identity_origin_gen.
+Print Assumptions SecTight.relabel_origin.
+Print Assumptions SecTight.ngx_chain_semantic_indep.
+Print Assumptions SecTight.ngx_chain_identity_origin.
+Print Assumptions SecTight.ngx_chain_origin_hops.
+Print Assumptions SecTight.ngx_hop1_identity_origin.
+Print Assumptions SecTight.live_ok.
+Print Assumptions SecTight.live_len.
+Print Assumptions SecTight.live_read_close_len.
+Print Assumptions SecTight.ngx_chain_origin_mismatch.
+Print Assumptions SecTight.ngx_chain_hop_origin_not_needed.
+Print Assumptions ChainTrace.fwd_of_policy.
+Print Assumptions ChainTrace.fwd_of_ok.
+Print Assumptions ChainTrace.step_read_open.
+Print Assumptions ChainTrace.step_read_got.
+Print Assumptions ChainTrace.step_close.
+Print Assumptions ChainTrace.step_front.
+Print Assumptions ChainTrace.step_back.
+Print Assumptions ChainTrace.step_write.
+Print Assumptions ChainTrace.step_bclosed.
+Print Assumptions ChainTrace.front_ev_ne.
+Print Assumptions ChainTrace.back_ev_ne.
+Print Assumptions ChainTrace.firstn_len_eq.
+Print Assumptions ChainTrace.jreach_parts.
+Print Assumptions ChainTrace.mr1_tr.
+Print Assumptions ChainTrace.mr1_stable.
+Print Assumptions ChainTrace.chain_trace_safe.
+Print Assumptions ChainTrace.chain_trace_semantic.
+Print Assumptions ChainTrace.ngx_rfc_chain_trace.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

@@ -1284,3 +1284,130 @@ ScopeCompose.ngx_hap_e2e
        CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
          Bytes.bytes (NgxE2E.W_e2e hostv) NgxE2E.N_e2e (HapFull.hap_read_sp O conn orgs fuel2 ws2)
          (InstH1.h1_sent O conn orgs ws)
+ScopeCompose.scope_strict
+     : let nm := (Byte.x78 :: Byte.x2e :: Byte.x61 :: nil)%list in
+       HapFull.keep_hap nm = true /\ ~ NgxFull.N_ngx (false, nm)
+ClosePolicy.close_policy_refines
+     : forall (A Q : Type) (mr : CompStream.mreader Q A) (pol1 pol2 : Q -> bool),
+       (forall (x : list A) (q : Q) (r : list A),
+        mr x = CompStream.MAcc q r false -> pol2 q = true -> pol1 q = true) <->
+       TraceRefine.RefinesClose A Q Q eq (ClosePolicy.with_close mr pol1)
+         (ClosePolicy.with_close mr pol2)
+ClosePolicy.close_policy_safe
+     : forall (A Q : Type) (mr : CompStream.mreader Q A) (W Q' : Type) 
+         (wbytes : W -> list A) (view : W -> Q') (R : Q -> Q' -> Prop) 
+         (P : W -> Prop) (pol1 pol2 : Q -> bool),
+       (forall (x : list A) (q : Q) (r : list A),
+        mr x = CompStream.MAcc q r false -> pol2 q = true -> pol1 q = true) ->
+       CompTrace.faithful_tr wbytes view R P mr ->
+       CompTrace.accept_stable mr ->
+       forall s : CompTrace.st A W Q,
+       CompTrace.Reach A W Q wbytes P (ClosePolicy.with_close mr pol1) s ->
+       CompTrace.Inv A W Q' Q wbytes view (fun (a : Q) (y : Q') => exists b : Q, a = b /\ R b y) P
+         s
+ClosePolicy.ngx_close_refines
+     : forall (lim : nat) (early1 early2 : Bytes.bytes -> Bytes.bytes -> bool),
+       (forall m t : Bytes.bytes, early2 m t = true -> early1 m t = true) ->
+       TraceRefine.RefinesClose Byte.byte Spec.request Spec.request eq
+         (ClosePolicy.ngx_close_mr lim early1) (ClosePolicy.ngx_close_mr lim early2)
+ClosePolicy.ngx_close_trace_safe
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool)
+         (s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+         (ClosePolicy.ngx_close_mr lim early) s ->
+       CompTrace.Inv Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwd.qw_bytes
+         InstH1.qw_full
+         (fun a y : Spec.request => exists b : Spec.request, a = b /\ NgxFull.R_ngx b y)
+         ReqFwd.qw_ok s
+ClosePolicy.ngx_close_policy_matters
+     : ~
+       TraceRefine.RefinesClose Byte.byte Spec.request Spec.request eq
+         (ClosePolicy.ngx_close_mr 1000 ClosePolicy.never)
+         (ClosePolicy.ngx_close_mr 1000 ClosePolicy.always)
+Security.chain_security
+     : forall (O : Type) (conn : nat) (orgs : nat -> O)
+         (mr : CompStream.mreader Spec.request Byte.byte)
+         (Rb : Spec.request -> Spec.request -> Prop) (Nb : Bytes.bytes -> Prop) 
+         (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+         (buffering : bool) (part : list Byte.byte -> list (list Byte.byte)) 
+         (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       InstH1.faithful_exact Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwdSp.qw_bytes_sp
+         InstH1.qw_full Rb ReqFwd.qw_ok mr ->
+       ScopeCompose.BackSem Rb Nb ->
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       let ws2 := NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws in
+       let r := ScopeCompose.chain_read O conn orgs mr fuel2 ws2 in
+       let s := InstH1.h1_sent O conn orgs ws in
+       Security.BoundaryI O (NgxFull.ngx_read O conn orgs lim fuel ws) s r
+         (SpFull.h1_sent_sp O conn orgs ws2) /\
+       Security.RequestI O (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) r s /\
+       Security.OriginI O r s /\
+       Security.OrderI O r s /\ Security.ConnI lim early hostv buffering part fuel ws
+Security.ngx_rfc_security
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (q : Spec.Profile) 
+         (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+         (buffering : bool) (part : list Byte.byte -> list (list Byte.byte)) 
+         (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       let ws2 := NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws in
+       let r := SpFull.h1_read_sp O conn orgs q fuel2 ws2 in
+       let s := InstH1.h1_sent O conn orgs ws in
+       Security.BoundaryI O (NgxFull.ngx_read O conn orgs lim fuel ws) s r
+         (SpFull.h1_sent_sp O conn orgs ws2) /\
+       Security.RequestI O (NgxE2E.W_e2e hostv)
+         (ScopeCompose.N_chain (fun _ : Bytes.bytes => True)) r s /\
+       Security.OriginI O r s /\
+       Security.OrderI O r s /\ Security.ConnI lim early hostv buffering part fuel ws
+Security.ngx_hap_security
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (lim : nat)
+         (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) 
+         (buffering : bool) (part : list Byte.byte -> list (list Byte.byte)) 
+         (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       let ws2 := NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws in
+       let r := HapFull.hap_read_sp O conn orgs fuel2 ws2 in
+       let s := InstH1.h1_sent O conn orgs ws in
+       Security.BoundaryI O (NgxFull.ngx_read O conn orgs lim fuel ws) s r
+         (SpFull.h1_sent_sp O conn orgs ws2) /\
+       Security.RequestI O (NgxE2E.W_e2e hostv)
+         (ScopeCompose.N_chain (fun nm : Bytes.bytes => HapFull.keep_hap nm = true)) r s /\
+       Security.OriginI O r s /\
+       Security.OrderI O r s /\ Security.ConnI lim early hostv buffering part fuel ws
+Security.ngx_rfc_connection_traces
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (p q : Spec.Profile),
+       Spec.profile_le p q ->
+       (forall s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request,
+        CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+          (ClosePolicy.ngx_close_mr lim early) s ->
+        CompTrace.Inv Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwd.qw_bytes
+          InstH1.qw_full
+          (fun a y : Spec.request => exists b : Spec.request, a = b /\ NgxFull.R_ngx b y)
+          ReqFwd.qw_ok s) /\
+       (forall s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request,
+        CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwdSp.qw_bytes_sp ReqFwd.qw_ok
+          (Stream.spec_mr p) s ->
+        CompTrace.Inv Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwdSp.qw_bytes_sp
+          InstH1.qw_full SpRun.req_sim ReqFwd.qw_ok s)
+SecTight.reach_two_unread
+     : forall (wbytes : ?W -> list ?A) (view : ?W -> ?Q) (R : ?Q' -> ?Q -> Prop) 
+         (P : ?W -> Prop) (mr : CompStream.mreader ?Q' ?A) (w1 w2 : ?W),
+       CompTrace.faithful_tr wbytes view R P mr ->
+       CompTrace.accept_stable mr ->
+       P w1 ->
+       P w2 ->
+       exists s : CompTrace.st ?A ?W ?Q',
+         CompTrace.Reach ?A ?W ?Q' wbytes P mr s /\
+         CompTrace.Inv ?A ?W ?Q ?Q' wbytes view R P s /\
+         CompTrace.s_tail ?A ?W ?Q' s = nil /\
+         CompTrace.s_bclosed ?A ?W ?Q' s = false /\
+         CompTrace.s_got ?A ?W ?Q' s = nil /\
+         CompTrace.s_pos ?A ?W ?Q' s = 0 /\
+         CompTrace.avail ?A ?W ?Q' wbytes s = (wbytes w1 ++ wbytes w2)%list
+where
+?A : [ |- Type]
+?W : [ |- Type]
+?Q : [ |- Type]
+?Q' : [ |- Type]

@@ -1834,3 +1834,136 @@ Middle.is_prefix (ListDef.map ReqFwd.qw_view ws2)
 
 Arguments Security.ConnI lim%_nat_scope early%_function_scope hostv buffering%_bool_scope
   part%_function_scope fuel%_nat_scope ws%_list_scope
+SecTight.ngx_read_close =
+fun (O0 : Type) (conn : nat) (orgs : nat -> O0) (lim : nat)
+  (early : Bytes.bytes -> Bytes.bytes -> bool) (fuel : nat) (ws : list ReqFwd.qwrite) =>
+InstH1.imap 0
+  (fun (i : nat) (re : Spec.request * nat) => InstH1.h1_lreq_of conn orgs i (fst re) (snd re))
+  (InstH1.mstream_at (ClosePolicy.ngx_close_mr lim early) fuel (ReqFwd.qstream ws) 0)
+     : forall O : Type,
+       nat ->
+       (nat -> O) ->
+       nat ->
+       (Bytes.bytes -> Bytes.bytes -> bool) -> nat -> list ReqFwd.qwrite -> list (InstH1.h1_lreq O)
+
+Arguments SecTight.ngx_read_close O%_type_scope conn%_nat_scope orgs%_function_scope 
+  lim%_nat_scope early%_function_scope fuel%_nat_scope ws%_list_scope
+ChainTrace.fwd_of =
+fun (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+  (q : Spec.request) =>
+Pair.ngx_fwd hostv buffering part (Spec.req_method q) (Spec.req_target q) 
+  (Spec.req_fields q) (Middle.chunked_of (Spec.req_fields q)) (Spec.req_body q)
+     : Bytes.bytes -> bool -> (Bytes.bytes -> list Bytes.bytes) -> Spec.request -> ReqFwd.qwrite
+
+Arguments ChainTrace.fwd_of hostv buffering%_bool_scope part%_function_scope q
+Inductive
+JStep (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+(buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+(mr2 : CompStream.mreader Spec.request Byte.byte) : ChainTrace.jst -> ChainTrace.jst -> Prop :=
+    JFront : forall (s1 s1' s2 : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request)
+               (e : CompTrace.ev ReqFwd.qwrite),
+             ChainTrace.front_ev e ->
+             CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+               (ChainTrace.mr1 lim early) s1 e s1' ->
+             ChainTrace.JStep lim early hostv buffering part mr2
+               {| ChainTrace.j1 := s1; ChainTrace.j2 := s2 |}
+               {| ChainTrace.j1 := s1'; ChainTrace.j2 := s2 |}
+  | JFwd : forall (s1 s1' s2 s2' : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request)
+             (q : Spec.request),
+           CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+             (ChainTrace.mr1 lim early) s1 (CompTrace.ERead ReqFwd.qwrite) s1' ->
+           CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request s1' =
+           (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request s1 ++ q :: nil)%list ->
+           ChainTrace.ok_of hostv q = true ->
+           CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwdSp.qw_bytes_sp ReqFwd.qw_ok
+             mr2 s2 (CompTrace.EWrite ReqFwd.qwrite (ChainTrace.fwd_of hostv buffering part q)) s2' ->
+           ChainTrace.JStep lim early hostv buffering part mr2
+             {| ChainTrace.j1 := s1; ChainTrace.j2 := s2 |}
+             {| ChainTrace.j1 := s1'; ChainTrace.j2 := s2' |}
+  | JStop : forall (s1 s1' s1'' s2 : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request)
+              (q : Spec.request),
+            CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+              (ChainTrace.mr1 lim early) s1 (CompTrace.ERead ReqFwd.qwrite) s1' ->
+            CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request s1' =
+            (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request s1 ++ q :: nil)%list ->
+            ChainTrace.ok_of hostv q = false ->
+            CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+              (ChainTrace.mr1 lim early) s1' (CompTrace.EBClose ReqFwd.qwrite) s1'' ->
+            ChainTrace.JStep lim early hostv buffering part mr2
+              {| ChainTrace.j1 := s1; ChainTrace.j2 := s2 |}
+              {| ChainTrace.j1 := s1''; ChainTrace.j2 := s2 |}
+  | JMidRead : forall s1 s1' s2 : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request,
+               CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+                 (ChainTrace.mr1 lim early) s1 (CompTrace.ERead ReqFwd.qwrite) s1' ->
+               CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request s1' =
+               CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request s1 ->
+               ChainTrace.JStep lim early hostv buffering part mr2
+                 {| ChainTrace.j1 := s1; ChainTrace.j2 := s2 |}
+                 {| ChainTrace.j1 := s1'; ChainTrace.j2 := s2 |}
+  | JMidClose : forall s1 s1' s2 : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request,
+                CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+                  (ChainTrace.mr1 lim early) s1 (CompTrace.EBClose ReqFwd.qwrite) s1' ->
+                ChainTrace.JStep lim early hostv buffering part mr2
+                  {| ChainTrace.j1 := s1; ChainTrace.j2 := s2 |}
+                  {| ChainTrace.j1 := s1'; ChainTrace.j2 := s2 |}
+  | JBack : forall (s1 s2 s2' : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request)
+              (e : CompTrace.ev ReqFwd.qwrite),
+            ChainTrace.back_ev e ->
+            CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwdSp.qw_bytes_sp ReqFwd.qw_ok
+              mr2 s2 e s2' ->
+            ChainTrace.JStep lim early hostv buffering part mr2
+              {| ChainTrace.j1 := s1; ChainTrace.j2 := s2 |}
+              {| ChainTrace.j1 := s1; ChainTrace.j2 := s2' |}.
+
+Arguments ChainTrace.JStep lim%_nat_scope early%_function_scope hostv buffering%_bool_scope
+  part%_function_scope mr2 _ _
+Arguments ChainTrace.JFront lim%_nat_scope early%_function_scope hostv 
+  buffering%_bool_scope part%_function_scope mr2 s1 s1' s2 e _ _
+Arguments ChainTrace.JFwd lim%_nat_scope early%_function_scope hostv buffering%_bool_scope
+  part%_function_scope mr2 s1 s1' s2 s2' q _ _ _ _
+Arguments ChainTrace.JStop lim%_nat_scope early%_function_scope hostv buffering%_bool_scope
+  part%_function_scope mr2 s1 s1' s1'' s2 q _ _ _ _
+Arguments ChainTrace.JMidRead lim%_nat_scope early%_function_scope hostv 
+  buffering%_bool_scope part%_function_scope mr2 s1 s1' s2 _ _
+Arguments ChainTrace.JMidClose lim%_nat_scope early%_function_scope hostv 
+  buffering%_bool_scope part%_function_scope mr2 s1 s1' s2 _
+Arguments ChainTrace.JBack lim%_nat_scope early%_function_scope hostv buffering%_bool_scope
+  part%_function_scope mr2 s1 s2 s2' e _ _
+Inductive
+JReach (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+(buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+(mr2 : CompStream.mreader Spec.request Byte.byte) : ChainTrace.jst -> Prop :=
+    JRInit : ChainTrace.JReach lim early hostv buffering part mr2 ChainTrace.jinit
+  | JRStep : forall S S' : ChainTrace.jst,
+             ChainTrace.JReach lim early hostv buffering part mr2 S ->
+             ChainTrace.JStep lim early hostv buffering part mr2 S S' ->
+             ChainTrace.JReach lim early hostv buffering part mr2 S'.
+
+Arguments ChainTrace.JReach lim%_nat_scope early%_function_scope hostv 
+  buffering%_bool_scope part%_function_scope mr2 _
+Arguments ChainTrace.JRInit lim%_nat_scope early%_function_scope hostv 
+  buffering%_bool_scope part%_function_scope mr2
+Arguments ChainTrace.JRStep lim%_nat_scope early%_function_scope hostv 
+  buffering%_bool_scope part%_function_scope mr2 S S' _ _
+ChainTrace.Mid =
+fun (hostv : Bytes.bytes) (S : ChainTrace.jst) =>
+let got1 := CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S) in
+let fwd2 := CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S) in
+List.Forall2
+  (fun (rin : Spec.request) (w : ReqFwd.qwrite) => NgxPolicy.NgxPolicy hostv rin (InstH1.qw_full w))
+  (ListDef.firstn (length fwd2) got1) fwd2 /\
+(length fwd2 = length got1 \/
+ CompTrace.s_bclosed Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S) = true)
+     : Bytes.bytes -> ChainTrace.jst -> Prop
+
+Arguments ChainTrace.Mid hostv S
+ChainTrace.JInv =
+fun (hostv : Bytes.bytes) (Rb : Spec.request -> Spec.request -> Prop) (S : ChainTrace.jst) =>
+CompTrace.Inv Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwd.qw_bytes InstH1.qw_full
+  NgxFull.R_ngx ReqFwd.qw_ok (ChainTrace.j1 S) /\
+CompTrace.Inv Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwdSp.qw_bytes_sp InstH1.qw_full
+  Rb ReqFwd.qw_ok (ChainTrace.j2 S) /\
+ChainTrace.Mid hostv S
+     : Bytes.bytes -> (Spec.request -> Spec.request -> Prop) -> ChainTrace.jst -> Prop
+
+Arguments ChainTrace.JInv hostv Rb%_function_scope S

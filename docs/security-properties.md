@@ -12,7 +12,14 @@
 | Request Integrity | `Security.RequestI` | 端到端：内容（方法、target、版本、body）相等；Authority 为声明的 `hostv`；范围内每个头部字段按 SP 串与 OWS 相等 | `NgxE2E.W_e2e hostv`，`ScopeCompose.N_chain Nb`（`N_ngx` ∩ nginx 保留的名字 ∩ 后端的 `Nb`） | `ScopeCompose.ngx_chain_semantic` |
 | Origin Integrity | `Security.OriginI` | 后端第 i 个请求就是前端第 i 个，来源相同（`Identity`） | 两端按位置从同一来源表 `orgs` 取来源 | 同上 |
 | Order Integrity | `Security.OrderI` | 后端请求按前端顺序出现，不多出请求（`Order`、`Cardinality`） | — | `CompSpec.identity_order`、`identity_cardinality` |
-| Connection Integrity | `Security.ConnI`，`Security.ngx_rfc_connection_traces` | nginx 在它关闭的请求之后不再读入、不再转发，写出数等于转发读入数；轨迹系统每个可达状态上，已消费位置是已提交请求的结束位置，未消费字节是某个写出的真前缀（`CompTrace.Inv`） | 第 1 跳：任意提前关闭策略 `early`；第 2 跳：带关闭标志的任意 RFC profile | `NgxPolicy.ngx_reads_close_mr`、`ngx_relay_close_count`、`ngx_relay_close_after_close`，`RelayClose.ngx_relay_close_mr`，`ClosePolicy.ngx_close_trace_safe`，`SpFull.h1_full_sp_trace_safe_close` |
+| Connection Integrity | `Security.ConnI`，`Security.ngx_rfc_connection_traces` | nginx 在它关闭的请求之后不再读入、不再转发，写出数等于转发读入数；轨迹系统每个可达状态上满足 `CompTrace.Inv`：**接收方未关闭时**，已消费位置是已提交请求的结束位置；中止写入留下的尾部 `s_tail` 为空或是某个写出的真前缀。`Inv` 对已交付未消费的字节 `avail` 没有这种约束，`avail` 可以含多个完整请求（`SecTight.reach_two_unread`、`h1_sp_two_unread`） | 第 1 跳：任意提前关闭策略 `early`；第 2 跳：带关闭标志的任意 RFC profile | `NgxPolicy.ngx_reads_close_mr`、`ngx_relay_close_count`、`ngx_relay_close_after_close`，`RelayClose.ngx_relay_close_mr`，`ClosePolicy.ngx_close_trace_safe`，`SpFull.h1_full_sp_trace_safe_close` |
+
+## 1.1 W01–W04 的加强（第五轮评审）
+
+- **W01**（`theories/SecTight.v`）：上表 Connection Integrity 一行原先写成「未消费字节是某个写出的真前缀」，超出了 `Inv` 的实际内容，已改正。回归见证 `reach_two_unread`：前端写完两个请求并全部交付、后端尚未读取的状态可达，`Inv` 成立，`s_tail` 为空，`avail` 含两个完整请求；`h1_sp_two_unread` 是它在第 2 跳 RFC 后端上的实例。
+- **W04**：第 1 跳的 Boundary 改用 nginx 实际中继所用的关闭读者 `ngx_close_mr lim early`（关闭标志 `c || early m t`）：`ngx_full_close`（`Full`，`W_ngx`/`N_ngx`，含结束偏移），`ngx_read_close_prefix`（它是 `NgxFull.ngx_read` 的前缀，结束偏移在内），`ngx_reads_close_at`（转发的读入是它的前缀），`chain_security_close`（五条性质用同一个连接生命周期）。
+- **W03**：三方独立来源记录 `orgsF`（前端）、`orgsM`（nginx）、`orgsB`（后端）。端到端 `Semantic` 成立的充要条件是后端与前端的记录在后端接受的位置上一致（`ngx_chain_semantic_indep` 充分，`ngx_chain_identity_origin` 必要）；每跳一致（`orgsB = orgsM`、`orgsM = orgsF`）是充分条件（`ngx_chain_origin_hops`），不是必要条件：nginx 的记录与前端不一致时第 1 跳 `Identity` 不成立，端到端仍成立（`ngx_chain_hop_origin_not_needed`）；记录不一致时端到端 `Identity` 不成立（`ngx_chain_origin_mismatch`，活的单请求链）。
+- **W02**（`theories/ChainTrace.v`）：两跳与中间的 nginx 合成一个系统，联合状态是两个 `CompTrace` 状态，联合步 `JStep` 包括前端写入、nginx 在第 1 跳提交时同一步在第 2 跳写出（store-and-forward）、策略检查不过时不转发并关闭、第 2 跳的交付与读取。`chain_trace_safe`：每个可达联合状态满足两跳各自的 `Inv`、nginx 的写出按位置是其提交的 `NgxPolicy` 像（关闭客户端连接前是全部提交）`Mid`，并且后端的提交是前端写出的 `R_chain` 前缀；`chain_trace_semantic` 给出每个可达联合状态上的端到端 `Semantic`（`W_e2e hostv`/`N_chain Nb`）。
 
 端到端只有 `Semantic`（Request、Origin、Order），没有 `Full`：两跳的结束位置在两条不同的载体上，不可比较，Boundary 按跳给出。
 
