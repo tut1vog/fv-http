@@ -1804,7 +1804,7 @@ check_closed "WAF" "$tmp/CheckWaf.v" -R _build/default/theories FvHttp
 # The composition theory (docs/composition.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckComp.v" <<'V'
-From FvHttp Require CompSpec.
+From FvHttp Require CompSpec CompAgree CompRefine CompCompose CompTrace.
 Print Assumptions CompSpec.prefix_by_and.
 Print Assumptions CompSpec.prefix_closed.
 Print Assumptions CompSpec.identity_order.
@@ -1823,6 +1823,37 @@ Print Assumptions CompSpec.id_preserving_compose.
 Print Assumptions CompSpec.stream_binding_injective.
 Print Assumptions CompSpec.content_binding_not_injective.
 Print Assumptions CompSpec.committed_ignores_provisional.
+Print Assumptions CompAgree.agree_from_end.
+Print Assumptions CompAgree.cut_well_behaved.
+Print Assumptions CompAgree.well_behaved_not_agree.
+Print Assumptions CompAgree.mstream_comparable.
+Print Assumptions CompAgree.mr_well_behaved.
+Print Assumptions CompAgree.stable_of_well_behaved.
+Print Assumptions CompRefine.prefix_by_trans.
+Print Assumptions CompRefine.hop_safe.
+Print Assumptions CompRefine.hop_refine_front.
+Print Assumptions CompRefine.mstream_refine.
+Print Assumptions CompRefine.hop_refine_back.
+Print Assumptions CompRefine.over_accept_unsound.
+Print Assumptions CompRefine.under_approx_sender_unsound.
+Print Assumptions CompCompose.safe_trans.
+Print Assumptions CompCompose.compatible_same.
+Print Assumptions CompCompose.chain_safe.
+Print Assumptions CompCompose.relay_rewrite_breaks.
+Print Assumptions CompCompose.tolerance_breaks.
+Print Assumptions CompCompose.reorder_breaks.
+Print Assumptions CompCompose.precompose_well_behaved.
+Print Assumptions CompCompose.agree_precompose.
+Print Assumptions CompTrace.read_next.
+Print Assumptions CompTrace.inv_step.
+Print Assumptions CompTrace.trace_safe.
+Print Assumptions CompTrace.trace_prefix.
+Print Assumptions CompTrace.trace_boundary.
+Print Assumptions CompTrace.trace_safe_wb.
+Print Assumptions CompTrace.lp_faithful.
+Print Assumptions CompTrace.lp_stable.
+Print Assumptions CompTrace.lp_trace_safe.
+Print Assumptions CompTrace.abort_reuse_breaks.
 V
 check_closed "composition" "$tmp/CheckComp.v" -R _build/default/theories FvHttp
 

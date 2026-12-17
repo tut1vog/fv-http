@@ -168,6 +168,10 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/H3Msg.v`、`H3Settings.v`、`H3Cancel.v`、`H3Push.v`、`H3Send.v` | HTTP/3 报文语义（H3-S3）、SETTINGS（H3-S4）、取消与错误码（H3-S5）、服务器推送（H3-S6）、发送方与 QPACK 编码器（H3-S8）；请求流的完整结果 `h3_outcome` 区分等待、帧层连接错误、H3_REQUEST_INCOMPLETE、字段节解码失败、畸形报文与接受，`h3_read` 是它在接受上的投影（`h3_read_is_projection`）；流结束后必有结论（`h3_outcome_progress`，对不会阻塞的解码器），同一流上的第二个请求是错误而不只是不被接受（`h3_second_request_is_error`）；解码器可以回答「阻塞」时用 `h3_outcome_q`，多一个结果 `OBlocked`（等编码器流，区别于等请求流字节的 `OWait`），流结束后要么已决定、要么因本流某个字段节阻塞而等编码器流（`h3_q_ended_outcomes`、`h3_q_blocked_why`），已决定的结果不随编码器流推进而改变（`h3_q_final_stable`），没有字段节阻塞时必已决定（`h3_q_unblocked_decides`）；后两条的前提 `dec_later` 对具体 QPACK 连接的证明在 `QpackH3.v` |
 | `theories/Observe.v` | 跨协议统一的观察结果理论：一个读者（输入是一条流到目前为止的字节或事件、是否已结束，环境是它依赖的其他流）的结果分三态：已决定、等本流输入、等其他流；四条性质 `WellBehaved`：已决定的结果随输入增长、环境推进都不变（`Stable`），不在等其他流的结果不随环境推进改变（`OtherStable`），流结束后不再等本流输入（`EndProgress`），观察相同则状态相同；由此得到决定不会撤回（`decided_persists`）、同一条流的两个前缀上的决定相同（`decided_unique`）、结束时的结果就是任何更早的决定（`end_is_earlier_decision`）、结束后等其他流的状态一旦结束就已决定（`end_other_then_decided`）；四个实例：HTTP/1.1 请求、HTTP/2 响应流、gRPC 调用、HTTP/3 请求流经 QPACK 解码器连接（`all_layers_well_behaved`），HTTP/3 的等待其他流在插入到位后消解（`h3q_other_resolves`） |
 | `theories/CompSpec.v` | 请求走私通用组合理论的规范层（阶段一，见 [`docs/composition.md`](docs/composition.md)）：跳上的逻辑请求 `lreq`（身份、来源、边界、内容、权威、字段节）、合法改写 `rewrites`、七个保持性质 `Cardinality`/`Boundary`/`Order`/`Content`/`Authority`/`Field`/`Identity` 及 `Semantic`、`Full`；蕴含（`identity_order` 等）与不蕴含的见证：边界一致不推出语义一致（`boundary_not_semantic`）、语义一致不推出边界一致（`semantic_not_boundary`）、顺序弱于身份（`order_not_identity`）、计数弱于顺序（`cardinality_not_order`）；跨协议请求身份 `rid` 与 `IdPreserving`，只看字节的字段节绑定不保持身份（`content_binding_not_injective`）；接受与提交、结局 `fate`、在提交点陈述（`committed_ignores_provisional`）、量化范围 `scope` |
+| `theories/CompAgree.v` | 组合理论阶段二，Agreement：两个读者（可跨协议，经输入翻译）的一致性 `Agree`；`WellBehaved` 推不出一致（`well_behaved_not_agree`）；结束输入上的一致推出任意时刻的一致（`agree_from_end`）；报文读者 `mreader`、连接上的序列 `mstream`、边界一致提升为序列前缀可比（`mstream_comparable`）；报文读者是 Observe 读者，`WellBehaved` 当且仅当前缀稳定（`mr_well_behaved`、`stable_of_well_behaved`） |
+| `theories/CompRefine.v` | 组合理论阶段二，Refinement：对任意载体的忠实接收方 `faithful_mr` 与通用配对定理 `hop_safe`；前缀序传递 `prefix_by_trans`；后端精化 `mstream_refine`、`hop_refine_back`，前端精化 `hop_refine_front`；反方向的反例 `over_accept_unsound`、`under_approx_sender_unsound` |
+| `theories/CompCompose.v` | 组合理论阶段二，Composition：`Safe(A,B) ∧ Relay ∧ Safe(B,C) ∧ Compatible → Safe(A,C)`（`safe_trans`，跨协议）、任意多跳 `chain_safe`；前提必要性 `relay_rewrite_breaks`、`tolerance_breaks`、`reorder_breaks`；读者在输入翻译下组合封闭 `precompose_well_behaved`、`agree_precompose` |
+| `theories/CompTrace.v` | 组合理论阶段二，Trace Safety：前端写出/中止、交付、后端读取任意交错的系统；任意时刻 `B_t ⪯ F_t`（`trace_prefix`）与边界不变量（`trace_boundary`），稳定性取自 Observe（`trace_safe_wb`）；中止后复用连接的走私见证 `abort_reuse_breaks` |
 | `theories/QpackH3.v` | HTTP/3 与具体 QPACK 连接的组合（第五轮复审 5.1、5.2）：动态表只向前走（`tbl_later`：插入、设置容量、确认），条目在绝对索引上内容不变（`do_insert_later`、`do_set_capacity_later`）；对同一字段节在更晚的表上**重新解码**，结果不变或变成 QdErr，只在引用的条目被逐出时才变（`qdec_sec_later`、`qdec_sec_later_or_err`、`qdec_sec_changes_only_by_eviction`），且这种变化在可达的表上确实发生，所以按重新解码理解时 `dec_later` 不成立（`redecode_breaks_dec_later`）；解码器连接 `qconn`（表、`Qpack.qsch_step` 调度、到达时记录的字段节、交付时解码一次并保存的结果），其调度就是 `qsch_run`（`qc_run_sched`），保存的结果是交付时的具体解码、不是阻塞，与现在重新解码的关系同上（`qc_stored_vs_redecode`）；H3 看到的解码器 `dq_conn` 在任意两个状态之间满足 `dec_later`（`qc_dec_later`），所以请求流的结论一旦决定就不再改变（`h3_qpack_final_stable`）；条件进度：每个可达状态里，一个流等待的第一个字段节都被它自己的 RIC 卡住（`qsch_run_head`），所以等待字段节的 RIC 都已达到时该流队列为空（`qsch_stream_clear`），之后的事件不带该流新字段节、Insert Count 达到它等待的全部 RIC 时该流队列为空（`qsch_run_clear`），这样的事件总存在（有限次插入，`qsch_inserts_clear`）；提升到 H3：流已结束、字段节都已到达连接、插入到位后，`h3_outcome_q` 既不是 OWait 也不是 OBlocked（`h3_qpack_decides`） |
 | `theories/Qpack.v` | QPACK（RFC 9204，H3-S7），复用 HPACK 的整数、条目大小与淘汰顺序；Required Insert Count 的阻塞（对 Insert Count）与合法性（对实际引用）分开判定；动态引用只在 `[已驱逐, RIC)` 窗口内有效，支持 post-base 引用（`field_ref_verdict`、`encoder_ref_verdict`、`post_base_reference_ok`、`evicted_entry_rejected`）；驱逐不能删掉最后一条未确认的条目（`kept_new_fits`）；连接上的阻塞流由模型从历史算出：等待中的字段节表、按流计数（同一流只算一次）、Insert Count 增长后按流内顺序放行（`block_section`、`unblock`、`same_stream_counts_once`、`one_stream_too_many`、`unblock_released`）；新到字段节是立即解码还是排队也由模型决定（`qsch_step`），对任意事件序列，已交付与等待中的字段节按流恰好是到达顺序、合起来是到达序列的排列，已交付的都已达到 RIC，阻塞流数不超过承诺（`qsch_run_stream_order`、`qsch_run_permutation`、`qsch_run_delivered_reached`、`qsch_run_within_promise`）；Required Insert Count 的解码逐行按 §4.5.1.1 的伪代码（`insert_count_rfc_example`）；静态表是参数 |
 | `theories/Grpc.v` | gRPC over HTTP/2 的消息层：5 字节长度前缀的消息序列（流式读取与 DATA 切分无关 `feed_concat`，消息长度上限只拒绝 `gdecode_limit_irrelevant`）、请求头约束与 metadata（`grpc_read_req`）、响应与 Trailers-Only（`grpc_read_resp`：`grpc-status` 优先于 HTTP 状态，两条路径都查 Content-Type 与压缩一致性；文法另有 `grpc_resp_conforms`）；`grpc_client` 是两层读法的组合：先由 `h2_resp_stream` 按 HTTP/2 客户端读整条响应流（每个头部节经 `H2Resp.resp_headers` 与字段检查，完整响应经 `H2Resp.accept_resp`），再由 `grpc_of_h2` 读 gRPC 状态（`grpc_client_factors`）；读出状态就说明响应被 HTTP/2 层接受或是带映射码的复位（`grpc_status_is_h2_valid`），trailer 里的伪头字段、响应里的请求伪头字段、Content-Length 不符都判畸形（`client_rejects_pseudo_in_trailers`、`client_rejects_request_pseudo`、`ex_cl_mismatch_rejected`）；跳过 1xx、101 判畸形（`interim_skipped`、`client_rejects_101`），结束前的 RST_STREAM 经 `rst_to_grpc` 映射成状态，STREAM_CLOSED 没有状态（`stream_closed_has_no_status`、`client_is_read_resp`）；流尚未结束是另一个结果 `GPending`，与「已结束且无状态」的 `GNoStatus` 分开，除 `GPending` 外的结果都是终局（`grpc_pending_iff`、`grpc_no_status_iff`、`grpc_final_is_final`），`grpc_message_text` 对 `grpc-message` 做百分号解码；整条栈只决定接受与否 `grpc_server_profile_free`（新连接）、`grpc_server_st_profile_free`（任意 HPACK 状态）；见 `docs/grpc.md` |
@@ -446,6 +450,24 @@ Theorem content_binding_not_injective {T} (bind : list nat -> T) :
   exists s1 s2, s1 <> s2 /\ bind (sec_bytes s1) = bind (sec_bytes s2)
     /\ well_named (fun s => s = s1 \/ s = s2)
     /\ ~ IdPreserving (fun s => s = s1 \/ s = s2) (fun s => bind (sec_bytes s)).
+
+(* 阶段二：一致性在 Compatible 条件下传递（跨协议，四种请求类型） *)
+Theorem safe_trans {X Y Z U} (R1 : Y -> X -> Prop) (phi : Y -> Z) (R2 : U -> Z -> Prop) (R3 : U -> X -> Prop)
+    (sentA : list X) (recvB : list Y) (sentB : list Z) (recvC : list U) :
+  Safe R1 recvB sentA -> Relay phi recvB sentB -> Safe R2 recvC sentB ->
+  Compatible R1 phi R2 R3 -> Safe R3 recvC sentA.
+
+(* 稳定不推出一致 *)
+Theorem well_behaved_not_agree :
+  exists stop1 stop2, WellBehaved (cut_reader stop1) /\ WellBehaved (cut_reader stop2) /\
+    ~ Agree (cut_reader stop1) (cut_reader stop2) (fun e => e) (fun x => x) (fun a b => a = b).
+
+(* 轨迹不变量：任意交错下的每个时刻，后端已提交的是前端已提交的前缀；
+   后端的稳定性取自 Observe 的 WellBehaved *)
+Theorem trace_safe_wb {A W Q Q'} (wbytes : W -> list A) (view : W -> Q) (R : Q' -> Q -> Prop) P
+    (mr : mreader Q' A) s :
+  mr_suffix mr -> Observe.WellBehaved (mr_reader mr) -> faithful_tr wbytes view R P mr ->
+  Reach A W Q' wbytes P mr s -> prefix_by R (s_got A W Q' s) (map view (s_fwd A W Q' s)).
 
 (* 条件进度（第五轮复审 5.2）：之后的事件不带流 k 的新字段节、Insert
    Count 达到流 k 等待的每个 RIC，则流 k 不再有等待的字段节 *)

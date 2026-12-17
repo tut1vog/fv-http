@@ -98,3 +98,46 @@
 | 观察点 | `AtAccept` / `AtCommit` | 在接受还是提交时比较 |
 
 已有配对定理（`Refine.NoSmuggle` 及其实例）按这个记法是：一条连接、输入读完（多数实现）、`Content`（方法、target、内容，不含字段值）、提交点。Host 等字段另有定理（`TwoHop.v`、`EnvoyPair.env_reads_hosts`）。
+
+## 2. 抽象组合理论（阶段二）
+
+阶段二全部在抽象符号流和合成协议上完成，不涉及任何 HTTP 实现。
+
+### 2.1 Agreement（`CompAgree.v`）
+
+`Observe.WellBehaved` 只说一个读者自己的决定是终局的，不说两个读者决定得一样。
+
+- **`well_behaved_not_agree`**：两个读同一种符号流的读者（「在第一个满足 `stop` 的符号后切开」，`cut_reader`），都满足 `WellBehaved`（`cut_well_behaved`），但对输入 `[1; 0]` 一个切在 1、一个切在 2。稳定性是一致性的必要基础，不是充分条件。
+- **`Agree R1 R2 fe fi rel`**：第二个读者读第一个的输入经翻译 `fi` 之后的结果（可以是另一种协议），两者都已决定时观察满足 `rel`。
+- **`agree_from_end`**：两个行为良好的读者，只要在**已结束的输入**上一致，就在**任意更早的时刻**（两者都已决定时）一致。前提是翻译单调、输入总能补全成结束的输入。这是「完整输入上的结论」提升为「任意时刻的结论」的第一步。
+- **报文读者** `mreader`：从载体前端取一个请求，返回请求、剩余、是否随后关闭；`mstream` 在一条连接上反复取。**`mstream_comparable`**：两个报文读者只要「都接受时取出相关的请求并留下相同剩余」（`BoundaryAgree`），它们在任意载体上的请求序列就互为前缀可比。`Stream.stream_comparable` 是它的 HTTP/1.1 实例。
+- **与 Observe 的桥**：取前缀的报文读者（`mr_suffix`）作为 Observe 读者是 `WellBehaved` 当且仅当它前缀稳定（`mr_stable`）：`mr_well_behaved`、`stable_of_well_behaved`。
+
+### 2.2 Refinement（`CompRefine.v`）
+
+- **`faithful_mr R P mr`**：对类 `P` 中任一写出后接任意字节，接收方要么不接受，要么取出与写出在 `R` 下相关的请求并停在写出末尾（或吃掉剩余并关闭）；空载体上不接受。它把 `ReqFwd.faithful`、`ReqFwdDev.faithful_on`、`Expect.faithful_close_on` 统一成一个、对任意载体成立的定义。
+- **`hop_safe`**：通用配对定理。忠实接收方取出的请求序列在 `R` 下是写出序列的前缀。
+- **`prefix_by_trans`**：前缀序的传递性，关系按复合传递。
+- 精化方向：后端一侧 `accept_subset mr' mr`（只在模型接受处接受，且结果相同）给出 `mstream_refine`（实现取出的是模型取出的前缀）和 `hop_refine_back`（模型满足的每个跳性质实现都满足）；前端一侧 `hop_refine_front`（写出类缩小保持忠实）。
+- 反方向不可靠：`over_accept_unsound`（接收方比模型多接受）、`under_approx_sender_unsound`（前端模型比真实写出少）。
+
+### 2.3 Composition（`CompCompose.v`）
+
+A → B → C。记 `Safe R r s := prefix_by R r s`。
+
+- **`Relay phi recvB sentB`**：B 按顺序转发它提交的请求的翻译 `phi`，不多也不乱序（可以提前停止）。打乱单连接顺序的连接池、重排的多路复用器不是这种中继。
+- **`Compatible R1 phi R2 R3`**：`R1 b a -> R2 c (phi b) -> R3 c a`。所有跳用同一观察 `R` 时，等价于 `R` 传递且 `phi` 不出 `R`（`compatible_same`）。
+- **`safe_trans`**：`Safe(A,B) ∧ Relay ∧ Safe(B,C) ∧ Compatible → Safe(A,C)`，四种请求类型可以各不相同（跨协议）。
+- **`chain_safe`**：任意多个中间组件。
+- 每个前提都必要：`relay_rewrite_breaks`（B 的改写超出观察范围，例如改了 authority）、`tolerance_breaks`（「相差至多一步」这种不传递的观察每跳成立、端到端不成立）、`reorder_breaks`（B 交换两个请求再转发，两跳都精确，端到端身份错位）。
+- 读者的组合封闭：单调、保持结束的输入翻译（去帧层、解压、降级）接在行为良好的读者前面仍行为良好（`precompose_well_behaved`），一致性随之保持（`agree_precompose`）。
+
+### 2.4 Trace Safety（`CompTrace.v`）
+
+系统：一个前端、一条连接、一个后端报文读者。事件：前端提交一个写出（`EWrite`）；前端写出一部分后中止并**关闭连接**（`EAbort`，例如客户端在 body 中途离开）；网络交付若干字节（`EDeliver`）；后端读取已交付的部分（`ERead`）、拒绝或关闭（`EBClose`）。交付和读取任意交错。
+
+- **`trace_safe`**：每个可达状态满足不变量 `Inv`。推论：
+  - **`trace_prefix`**：任意时刻 `B_t ⪯ F_t`（后端已提交的是前端已提交的前缀）；
+  - **`trace_boundary`**：连接未关闭时，后端恰好停在第 `|B_t|` 个写出的末尾。
+- 前提只有两个：`faithful_tr`（忠实；关闭时至少吃掉整个写出）和 `accept_stable`（在载体前缀上作出的接受在整个载体上不变）。后者由 Observe 给出：`trace_safe_wb` 对任何取前缀的、`WellBehaved` 的报文读者成立（经 `stable_of_well_behaved`）。**正是稳定性把一次性定理提升到每个时刻**：后端对「目前已交付部分」作出的决定，就是对整个载体的决定。
+- **连接终止影响请求归属**：`abort_reuse_breaks`。同一个忠实、稳定的后端（长度前缀载体 `lp_read`，`lp_faithful`、`lp_stable`、`lp_trace_safe` 说明定理不空），前端把写出 `[5;5;5]` 中止在第二个符号后**不关闭**而继续发 `[9]`，后端取出 `[5;1;9]`：一个谁也没写过的请求。中止后关闭是 `trace_safe` 用到的规则，去掉它结论不成立。
