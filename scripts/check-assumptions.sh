@@ -1801,4 +1801,29 @@ Print Assumptions Waf.msa_no_bypass_go.
 V
 check_closed "WAF" "$tmp/CheckWaf.v" -R _build/default/theories FvHttp
 
+# The composition theory (docs/composition.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckComp.v" <<'V'
+From FvHttp Require CompSpec.
+Print Assumptions CompSpec.prefix_by_and.
+Print Assumptions CompSpec.prefix_closed.
+Print Assumptions CompSpec.identity_order.
+Print Assumptions CompSpec.order_cardinality.
+Print Assumptions CompSpec.semantic_iff.
+Print Assumptions CompSpec.full_iff.
+Print Assumptions CompSpec.Independence.boundary_not_content.
+Print Assumptions CompSpec.Independence.boundary_not_authority.
+Print Assumptions CompSpec.Independence.boundary_not_field.
+Print Assumptions CompSpec.Independence.boundary_not_identity.
+Print Assumptions CompSpec.Independence.boundary_not_semantic.
+Print Assumptions CompSpec.Independence.semantic_not_boundary.
+Print Assumptions CompSpec.Independence.order_not_identity.
+Print Assumptions CompSpec.Independence.cardinality_not_order.
+Print Assumptions CompSpec.id_preserving_compose.
+Print Assumptions CompSpec.stream_binding_injective.
+Print Assumptions CompSpec.content_binding_not_injective.
+Print Assumptions CompSpec.committed_ignores_provisional.
+V
+check_closed "composition" "$tmp/CheckComp.v" -R _build/default/theories FvHttp
+
 finish_checks
