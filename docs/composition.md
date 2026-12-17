@@ -84,7 +84,7 @@
 
 `rid` 给出每层的自然身份：`IdH1 conn seq`、`IdH2 conn sid`、`IdH3 conn sid`、`IdSec conn sid ord`、`IdGrpc conn sid msg`。协议转换（降级代理把 H2 流映射到 H1 连接上的位置，连接池把多个客户端连接的请求放到一条上游连接上）是身份之间的映射；它**保持身份**当且仅当在所用的身份上是单射（`IdPreserving`），单射映射的复合仍保持身份（`id_preserving_compose`）。
 
-**字段节身份**（上一轮 QPACK `bind` 遗留的问题）：H3 读者要知道它读到的那段字段节字节「是」连接上的哪一个字段节。`QpackH3` 里这是参数 `bind : bytes -> nat`。这里证明：只看字节的绑定不可能保持身份——两个不同流上字节相同的字段节必然被绑定到同一个身份（`content_binding_not_injective`，对任意 `bind` 成立）；而按连接、流、序号命名的绑定在命名不冲突时就是单射（`stream_binding_injective`）。因此 `QpackH3.h3_qpack_decides` 的前提「`bind` 把本流的字段节字节对应到本流已到达的字段节」不能由一个只看字节的 `bind` 普遍满足，正确的模型是由流号和序号决定的绑定；这一点在阶段三的实例中处理。
+**字段节身份**（上一轮 QPACK `bind` 遗留的问题）：H3 读者要知道它读到的那段字段节字节「是」连接上的哪一个字段节。`QpackH3` 里这是参数 `bind : bytes -> nat`。这里证明：只看字节的绑定不可能保持身份——两个不同流上字节相同的字段节必然被绑定到同一个身份（`content_binding_not_injective`，对任意 `bind` 成立）；而按连接、流、序号命名的绑定在命名不冲突时就是单射（`stream_binding_injective`）。因此 `QpackH3.h3_qpack_decides` 的前提「`bind` 把本流的字段节字节对应到本流已到达的字段节」不能由一个只看字节的 `bind` 普遍满足，正确的模型是由流号和序号决定的绑定；现在 `QpackH3.dq_conn` 已改为按（流号, 序号）绑定，见第 6 节。
 
 ### 1.8 量化范围
 
@@ -169,7 +169,7 @@ A → B → C。记 `Safe R r s := prefix_by R r s`。
 | 传递依赖它们的定理 | 194 |
 | 传递依赖它们的配对定理 / 全部配对定理 | **144 / 178（81%）** |
 
-也就是说，178 条配对定理里有 144 条的连接级部分现在是一条通用定理的实例，协议特有的只剩每个实现一条 faithful 引理（写出类上的单次读法）。其余 34 条走的是别的连接级引理：WebSocket/升级隧道（`Tunnel.fwd_reqs`）、读切分循环（`NgxNgx.ngx_rd_prefix`、`NgxNode.node_reads_prefix`）、提前回应后关闭（`*_abort`）、`HapFwdPos`、`NgxUri`、`ConnState` 的调度和响应方向的 `RPairs.rpair_gen`。读切分循环正是 `CompTrace` 的「交付与读取任意交错」，nginx 的实例已有 `ngx_trace_safe`；隧道与响应方向还没有接到通用理论上，是下一步。
+也就是说，178 条配对定理里有 144 条的连接级部分在阶段三已是一条通用定理的实例，协议特有的只剩每个实现一条 faithful 引理（写出类上的单次读法）。其余 34 条的接入见第 4 节；接入后（统计口径同上，再加 `CompSched` 的三条定理与 `pair_tac`），**179 条配对定理中 175 条**传递依赖通用定理。
 
 ### 3.3 只有通用理论才给出的新结论
 
@@ -177,7 +177,35 @@ A → B → C。记 `Safe R r s := prefix_by R r s`。
 - **`ngx_trace_safe lim`**：nginx 后端的同一结论，前提是 `faithful_ngx` 与 `NgxNgx.ngx_req_ext`（解析器不往后看）。
 - **`h1_chain`**：HTTP/1.1 两跳。两个后端各自忠实，中间件按顺序原样转发它读到的请求（`Relay`），则末端读到的是起点写出的前缀。**`h1_chain_ngx_hap`**：nginx 居中、HAProxy 在后。`Relay` 在这里是前提，不是对 nginx 的证明（见 `assurance.md` 第 1.1 节）。
 
-### 3.4 遗留
+## 4. 其余配对定理接入（`CompSched.v`）
 
-- **字段节身份**：`content_binding_not_injective` 说明 `QpackH3` 的 `bind : bytes -> nat` 不能普遍满足 `h3_qpack_decides` 的前提。把 `bind` 改为由 (流号, 序号) 决定，需要改 `h3_outcome_q` 的签名（读者要知道自己读的是本流第几个字段节），会牵动 `Observe.h3q_reader` 与 H3 实例，留作单独一步。
-- 隧道、响应方向、H2/H3 多路复用连接上的 `Identity`（按流号匹配而非按位置）还没有实例。
+阶段三之后没接上的 34 条走的是另外几种连接级归纳。逐一看过后归成三个通用定理，原文件里的归纳证明都删掉了，改为实例：
+
+| 通用定理 | 说的是什么 | 实例（原定理，现在的证明） |
+| --- | --- | --- |
+| `CompSched.sched_safe` | 带状态的读者（状态随已读请求推进）、读到「切换」请求后剩余字节全是隧道：读到的请求是写出的前缀，隧道字节在关系 `Rr` 下等于前端写出的隧道 `z` | `Tunnel.tunnel_agree`（WebSocket / 101 升级，`Rr = eq`）、`NgxTomcat.tunnel_agree_close`（`Rr`：等于 `z` 或为空，后端提前关闭）、`ConnState.be_cstream_prefix_on`（按位置换 profile 的后端）、`RPair.rd_stream_prefix`（响应方向，状态是请求方法列表）；都经 `ReqFwd.be_sched_prefix` |
+| `CompSched.abort_safe` | 前端写出一个请求的严格前缀后关闭：后端读到的是完整请求的前缀，半个请求不被接受 | `EnvoyPair.abort_then_close_on`、`Expect.abort_then_close` |
+| `CompSched.rloop_safe` | 读切分循环：每次读入追加到缓冲区、从请求开头重新解析，读的切分任意；解析器不往后看（前缀稳定）即可 | `NgxNgx.ngx_rd_prefix`（`ngx_rd_rloop`：nginx 读循环就是 `rloop`） |
+
+`HapFwdPos` 与 `NgxUri` 的 10 条经 `pair_tac` 调用 `be_stream_prefix`，阶段三的统计脚本没识别出策略里的调用，实际上早已是实例。
+
+**没有接上的 4 条**：`NgxNode.pair_ngx_node_reads`、`pair_ngx_ws_node_cuts`、`pair_ngx_ws_node_listener`、`NgxH2Pair.pair_v2_ngx_node`，都经 `NgxNode.node_reads_prefix`。Node.js（llhttp）的读循环在没有 `upgrade` 监听器时遇到 Upgrade 字段会暂停，暂停点取决于读在哪里切开（前提 `cuts_ok`），结果不只依赖字节而依赖读的切分；`rloop_safe` 的前提恰好是「解析结果对追加稳定」，这个读者不满足。这不是证明技巧的问题：要接上，需要一个允许依赖切分的通用定理，留在原处更诚实。
+
+## 5. 多路复用连接上的 Identity（`CompMux.v`）
+
+HTTP/1.1 的请求按连接上的位置命名，`CompSpec.Identity` 逐位置比较。HTTP/2、HTTP/3 上不行：不同流的帧任意交错，一个逐流都正确的接收方提交请求的顺序可以和发送方无关。请求按流号命名（`IdH2`、`IdH3`）。
+
+- **`MuxAgree R r s`**：对每个流号 `sid`，接收方在该流上的请求是发送方该流上请求的前缀（关系 `R`）。`mux_trans`：沿链路组合。
+- **`mux_safe`**：逐流读者对发送方的写出忠实（`faithful_mr`），帧满足「每个流上的载荷连起来就是该流的写出」（`framed`，对交错方式不作任何要求），则 `MuxAgree` 成立。
+- **`mux_positional_fails`**：上述前提都成立、`MuxAgree` 成立，但按位置的前缀关系不成立。所以按流号匹配不是放宽，是对多路复用连接唯一正确的陈述。
+- **降级**：把提交的请求按顺序转发到一条 HTTP/1.1 连接上，第 `i` 个请求按位置 `i` 命名。`one_per_stream_id`：位置单射地对应流号，当且仅当没有流出现两次。`rq_one_per_stream`：逐流读者每个流至多给出一个请求时成立；`h3_downgrade_id` 是 HTTP/3 实例（`H3Wire.h3_at_most_one_request`）；`two_per_stream_breaks`：逐流读者在一个流上读出两个请求（在流的字节上跑 HTTP/1.1 解析器）时不成立。
+
+## 6. QPACK 字段节按（流号, 序号）绑定
+
+原来 `QpackH3.dq_conn` 带参数 `bind : bytes -> nat`，按字节决定一个字段节是连接上的哪一个，`h3_qpack_decides` 要假设 `bind` 指到本流已到达的字段节。`CompSpec.content_binding_not_injective` 已说明这种绑定一般不保持身份。现在改为按位置命名：
+
+- `H3Msg.h3_outcome_q` 的解码器类型由 `bytes -> qdec` 改为 `nat -> bytes -> qdec`，头部字段节是序号 0，trailer 是序号 1；`dec_later` 等随之改为对 (序号, 字节)。
+- `QpackH3.dq_conn sid c ord y`：取连接记录的、流 `sid` 上第 `ord` 个到达的字段节的标签（`sec_tags`），读它交付时保存的结果；字节 `y` 不参与选择（`dq_conn_by_name`）。连接记录的字段节就是事件里的到达顺序（`qc_run_secs`）。
+- `h3_qpack_decides` 不再有关于 `bind` 的假设，换成「本流已有 1 个（有 trailer 时 2 个）字段节到达」。`Observe.h3q_reader` 与 `all_layers_well_behaved` 的参数由 `bind` 改为流号。
+- **`bytes_binding_conflates`**：一个可达的连接，流 0 的头部字段节到达时解码成功，随后的插入逐出了它引用的条目，流 4 带着同样字节的头部字段节之后到达、解码失败。两个字段节结果不同，任何只看字节的解码器都至少对其中一个流给错答案。
+- 验证驱动 `validation/xcheck/xcheck.ml` 原来按字节在本流的字段节里查标签（同一流上头部与 trailer 字节相同就会绑错），改为直接用 `dq_conn sid`；17 条 h3q 用例结果不变。

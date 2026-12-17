@@ -346,33 +346,9 @@ Theorem tunnel_agree_close (P : qwrite -> Prop) be status fuel : forall ws z,
     (forall tun, snd (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) = Some tun ->
        tun = z \/ tun = []).
 Proof.
-  induction fuel as [|fuel IH]; intros ws z [Hnil Hf] Hok.
-  - exists 0. split; [lia|]. split; [reflexivity|]. intros tun H. discriminate H.
-  - destruct ws as [|w ws].
-    + exists 0. split; [lia|]. cbn [Tunnel.fwd_conn Tunnel.be_ustream]. rewrite Hnil.
-      split; [reflexivity|]. intros tun H. discriminate H.
-    + inversion Hok as [|? ? Hw Hws]; subst.
-      cbn [Tunnel.fwd_conn Tunnel.fwd_reqs Tunnel.be_ustream].
-      change (Tunnel.ftun_rfc w (status (qw_view w))) with (status (qw_m w, qw_t w, qw_body w) =? 101).
-      destruct (status (qw_m w, qw_t w, qw_body w) =? 101) eqn:Es.
-      * pose proof (Hf w z Hw) as Hstep.
-        destruct (be (qw_bytes w ++ z)) as [[[[m t] b] r]|]; cbv beta iota.
-        -- destruct Hstep as (-> & -> & -> & Hr). rewrite Es.
-           exists 1. cbn [length firstn map fst snd qw_view]. split; [lia|]. split; [reflexivity|].
-           intros tun H. injection H as <-. exact Hr.
-        -- exists 0. split; [lia|]. split; [reflexivity|]. intros tun H. discriminate H.
-      * pose proof (Hf w (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z) Hw) as Hstep.
-        destruct (be (qw_bytes w ++ Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) as [[[[m t] b] r]|];
-          cbv beta iota.
-        -- destruct Hstep as (-> & -> & -> & [->| ->]); rewrite Es.
-           ++ destruct (IH ws z (conj Hnil Hf) Hws) as (k & Hk & Hv & Ht).
-              destruct (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) as [vs tun].
-              exists (S k). cbn [length firstn map fst snd] in *.
-              split; [lia|]. split; [rewrite Hv; reflexivity|exact Ht].
-           ++ exists 1. cbn [length firstn map fst snd qw_view]. split; [lia|].
-              destruct fuel; cbn [Tunnel.be_ustream]; [split; [reflexivity|intros tun H; discriminate H]|].
-              rewrite Hnil. split; [reflexivity|intros tun H; discriminate H].
-        -- exists 0. split; [lia|]. split; [reflexivity|]. intros tun H. discriminate H.
+  (* [CompSched.sched_safe], with a back end that may close *)
+  intros ws z [Hn Hf] Hok. rewrite Tunnel.be_ustream_sched, Tunnel.fwd_conn_sched, Tunnel.fwd_reqs_sched.
+  apply (be_sched_prefix (fun _ : unit => be) _ _ _ (fun r y => r = y \/ r = []) P); auto.
 Qed.
 
 (** nginx with [proxy_set_header Upgrade $http_upgrade] and [Connection

@@ -66,7 +66,7 @@ From Stdlib Require Import List Bool Arith Lia NArith.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec H1Ser FwdSer ReqFwd Pair ReqFwdDev
   NgxReqLine NgxHeaders NgxChunked NgxReq.
-From FvHttp Require NgxTomcat Tunnel NgxUri.
+From FvHttp Require NgxTomcat Tunnel NgxUri CompSpec CompStream CompRefine CompSched.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope string_scope.
@@ -275,6 +275,36 @@ Lemma reqs_tunnel status ws :
   reqs (fun v => status v =? 101) ws = Tunnel.fwd_reqs Tunnel.ftun_rfc status ws.
 Proof. induction ws as [|w ws IH]; [reflexivity|]. cbn. rewrite IH. reflexivity. Qed.
 
+(** nginx's read loop is an instance of the generic read loop
+    [CompSched.rloop]: the parser, seen as a message reader, accepts the
+    view [(m, t, b)] and closes after it on [Connection: close] or an
+    early answer. *)
+Definition ngx_mr (lim : nat) (early : bytes -> bytes -> bool) : CompStream.mreader view Byte.byte :=
+  fun x => match ngx_req lim x with
+           | NAccept m t _ _ b r c => CompStream.MAcc (m, t, b) r (c || early m t)
+           | NErr => CompStream.MRej
+           | NMore => CompStream.MMore
+           end.
+
+Lemma ngx_rd_rloop lim early sw fuel buf reads :
+  ngx_rd lim early sw fuel buf reads = CompSched.rloop _ _ (ngx_mr lim early) sw fuel buf reads.
+Proof.
+  revert buf reads. induction fuel as [|f IH]; intros buf reads; [reflexivity|].
+  cbn [ngx_rd CompSched.rloop]. revert buf. induction reads as [|x reads IHr]; intros buf;
+    rewrite ngx_feed_eq; cbn [CompSched.rfeed]; unfold ngx_mr at 1;
+    destruct (ngx_req lim buf) as [m t v fs b r c| |]; try reflexivity.
+  1,2: destruct (sw (m, t, b)); [reflexivity|]; destruct (c || early m t); [reflexivity|];
+       rewrite IH; reflexivity.
+  apply IHr.
+Qed.
+
+Lemma conn_tconn sw ws z a :
+  conn sw ws z a = CompSched.tconn _ _ qw_bytes (fun w => sw (qw_view w)) ws z a.
+Proof. induction ws as [|w ws IH]; [reflexivity|]. cbn. rewrite IH. reflexivity. Qed.
+
+Lemma reqs_treqs sw ws : reqs sw ws = CompSched.treqs (fun w => sw (qw_view w)) ws.
+Proof. induction ws as [|w ws IH]; [reflexivity|]. cbn. rewrite IH. reflexivity. Qed.
+
 Theorem ngx_rd_prefix (P : qwrite -> Prop) lim early sw fuel z a :
   faithful_on P (be_ngx lim) -> tail_ok P a ->
   forall ws buf (reads : list bytes), Forall P ws -> buf ++ concat reads = conn sw ws z a ->
@@ -282,54 +312,29 @@ Theorem ngx_rd_prefix (P : qwrite -> Prop) lim early sw fuel z a :
     fst (ngx_rd lim early sw fuel buf reads) = map qw_view (firstn k (reqs sw ws)) /\
     (forall tun, snd (ngx_rd lim early sw fuel buf reads) = Some tun -> tun = z).
 Proof.
-  intros Hfa Ht. induction fuel as [|fuel IH]; intros ws buf reads Hws Hc.
-  - exists 0. split; [lia|]. split; [reflexivity|]. intros tun H. discriminate H.
-  - cbn [ngx_rd]. revert buf Hc. induction reads as [|x reads IHr]; intros buf Hc.
-    + rewrite ngx_feed_eq.
-      destruct (ngx_req lim buf) as [m t v fs b r c| |] eqn:E.
-      2,3: exists 0; split; [lia|]; split; [reflexivity|]; intros tun H; discriminate H.
-      destruct ws as [|w ws'].
-      { cbn [conn concat] in Hc. rewrite app_nil_r in Hc.
-        exfalso. exact (tail_noacc P lim a Hfa Ht buf [] ltac:(rewrite app_nil_r; symmetry; exact Hc)
-                          _ _ _ _ _ _ _ E). }
-      inversion Hws as [|? ? Hw Hws']; subst.
-      cbn [conn concat] in Hc. rewrite app_nil_r in Hc.
-      destruct Hfa as [Hn Hf]. pose proof (Hf w (if sw (qw_view w) then z else conn sw ws' z a) Hw) as Hs.
-      unfold be_ngx in Hs. rewrite <- Hc, E in Hs. destruct Hs as (-> & -> & -> & Hr).
-      cbn [concat]. rewrite app_nil_r.
-      change (qw_m w, qw_t w, qw_body w) with (qw_view w).
-      cbn [reqs]. destruct (sw (qw_view w)) eqn:Es.
-      * exists 1. cbn. split; [lia|]. split; [reflexivity|]. intros tun H. injection H as <-. exact Hr.
-      * destruct (c || early (qw_m w) (qw_t w)).
-        -- exists 1. cbn. split; [lia|]. split; [reflexivity|]. intros tun H. discriminate H.
-        -- destruct (IH ws' r [] Hws' ltac:(rewrite app_nil_r; exact Hr)) as (k & Hk & Hv & Htn).
-           revert Hv Htn. destruct (ngx_rd lim early sw fuel r []) as [vs tun']. intros Hv Htn.
-           exists (S k). cbn [length firstn map fst snd] in *. split; [lia|].
-           split; [rewrite Hv; reflexivity|exact Htn].
-    + rewrite ngx_feed_eq.
-      destruct (ngx_req lim buf) as [m t v fs b r c| |] eqn:E.
-      3: { apply IHr. rewrite <- app_assoc. exact Hc. }
-      2: exists 0; split; [lia|]; split; [reflexivity|]; intros tun H; discriminate H.
-      apply (ngx_req_ext _ _ _ _ _ _ _ _ _ (concat (x :: reads))) in E.
-      destruct ws as [|w ws'].
-      { exfalso. cbn [conn] in Hc. destruct Hfa as [Hn Hf].
-        apply (tail_noacc P lim a (conj Hn Hf) Ht (buf ++ concat (x :: reads)) [] ltac:(rewrite app_nil_r; exact (eq_sym Hc))
-                 _ _ _ _ _ _ _ E). }
-      inversion Hws as [|? ? Hw Hws']; subst.
-      cbn [conn] in Hc.
-      destruct Hfa as [Hn Hf]. pose proof (Hf w (if sw (qw_view w) then z else conn sw ws' z a) Hw) as Hs.
-      unfold be_ngx in Hs. rewrite <- Hc, E in Hs. destruct Hs as (-> & -> & -> & Hr).
-      change (qw_m w, qw_t w, qw_body w) with (qw_view w).
-      cbn [reqs]. destruct (sw (qw_view w)) eqn:Es.
-      * exists 1. cbn [length firstn map fst snd]. split; [lia|]. split; [reflexivity|].
-        intros tun H. injection H as <-. exact Hr.
-      * destruct (c || early (qw_m w) (qw_t w)).
-        -- exists 1. cbn [length firstn map fst snd]. split; [lia|]. split; [reflexivity|].
-           intros tun H. discriminate H.
-        -- destruct (IH ws' r (x :: reads) Hws' Hr) as (k & Hk & Hv & Htn).
-           revert Hv Htn. destruct (ngx_rd lim early sw fuel r (x :: reads)) as [vs tun']. intros Hv Htn.
-           exists (S k). cbn [length firstn map fst snd] in *. split; [lia|].
-           split; [rewrite Hv; reflexivity|exact Htn].
+  intros [Hn Hfa] Ht ws buf reads Hws Hc. rewrite conn_tconn in Hc.
+  destruct (CompSched.rloop_safe _ _ _ qw_bytes qw_view eq (ngx_mr lim early) sw
+              (fun w => sw (qw_view w)) P) with (fuel := fuel) (z := z) (a := a) (ws := ws) (buf := buf) (reads := reads)
+    as [H1 H2].
+  - split.
+    + intros q r c E. unfold ngx_mr in E. pose proof Hn as Hn'. unfold be_ngx in Hn'.
+      destruct (ngx_req lim []); discriminate.
+    + intros w y q r c Hw E. specialize (Hfa w y Hw). unfold ngx_mr in E. unfold be_ngx in Hfa.
+      destruct (ngx_req lim (qw_bytes w ++ y)) as [m t v fs b r' c'| |]; try discriminate.
+      injection E as <- <- _. destruct Hfa as (-> & -> & -> & ->). split; [reflexivity|left; reflexivity].
+  - intros x y q r c E. unfold ngx_mr in *.
+    destruct (ngx_req lim x) as [m t v fs b r' c'| |] eqn:E1; try discriminate.
+    rewrite (ngx_req_ext _ _ _ _ _ _ _ _ _ y E1). injection E as <- <- <-. reflexivity.
+  - intros w q ->. reflexivity.
+  - intros w y q r c Hw E. specialize (Hfa w y Hw). unfold ngx_mr in E. unfold be_ngx in Hfa.
+    destruct (ngx_req lim (qw_bytes w ++ y)) as [m t v fs b r' c'| |]; try discriminate.
+    injection E as _ <- _. apply Hfa.
+  - exact Ht.
+  - exact Hws.
+  - exact Hc.
+  - rewrite <- ngx_rd_rloop, <- reqs_treqs in *.
+    destruct (prefix_eq_firstn qw_view _ _ H1) as (k & Hk & Hv).
+    exists k. split; [exact Hk|]. split; [exact Hv|exact H2].
 Qed.
 
 (** ** nginx's writer: configurations and deviations together

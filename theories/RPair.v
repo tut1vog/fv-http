@@ -43,6 +43,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main
   Response H1Ser RSer FwdSer ReqFwd.
+From FvHttp Require CompSpec CompStream CompSched.
 Import ListNotations.
 
 (** ** One written response *)
@@ -139,24 +140,63 @@ Fixpoint rs_ok (eof : bool) (ws : list rwrite) : Prop :=
   | w :: ws' => rw_ok w /\ (rw_fr w = OClose -> ws' = [] /\ eof = true) /\ rs_ok eof ws'
   end.
 
+(** The reader as a scheduled message reader of [CompSched]: the state is
+    the list of outstanding methods. *)
+Definition rd_smr (rd : rreader) (eof : bool) (ms : list bytes) : CompStream.mreader (nat * bytes) byte :=
+  fun x => match ms with
+           | [] => CompStream.MRej
+           | m :: _ => match rd eof m x with
+                       | Some (c, b, r, k) => CompStream.MAcc (c, b) r (negb k)
+                       | None => CompStream.MRej
+                       end
+           end.
+
+Lemma rd_stream_sched rd eof ms x :
+  rd_stream rd eof ms x =
+  fst (CompSched.sstream (rd_smr rd eof) (fun ms _ => tl ms) (fun _ => false) (length ms) ms x).
+Proof.
+  revert x. induction ms as [|m ms IH]; intros x; [reflexivity|].
+  cbn [rd_stream length CompSched.sstream]. unfold rd_smr at 1.
+  destruct (rd eof m x) as [[[[c b] r] k]|]; [|reflexivity].
+  destruct k; cbn [negb]; [|reflexivity]. cbn [tl]. rewrite IH.
+  destruct (CompSched.sstream _ _ _ (length ms) ms r). reflexivity.
+Qed.
+
+(** An instance of [CompSched.sched_safe]. *)
 Theorem rd_stream_prefix rd eof : forall ws extra,
   rfaithful rd -> rs_ok eof ws ->
   exists k, k <= length ws /\
     rd_stream rd eof (map rw_m ws ++ extra) (flat_map rw_bytes ws) = map rw_view (firstn k ws).
 Proof.
-  intros ws extra [Hnil Hf]. induction ws as [|w ws IH]; intros Hok.
-  - exists 0. split; [lia|]. destruct extra as [|m extra]; [reflexivity|].
-    cbn [map app flat_map rd_stream]. rewrite Hnil. reflexivity.
-  - destruct Hok as (Hw & Hc & Hws).
-    cbn [map app flat_map rd_stream].
-    assert (Hc' : rw_fr w = OClose -> eof = true /\ flat_map rw_bytes ws = []).
-    { intros E. destruct (Hc E) as [-> ->]. auto. }
-    pose proof (Hf w eof (flat_map rw_bytes ws) Hw Hc') as Hs.
-    destruct (rd eof (rw_m w) (rw_bytes w ++ flat_map rw_bytes ws)) as [[[[c b] r] k]|]; [|exists 0; split; [lia|reflexivity]].
-    destruct Hs as [Hv ->]. rewrite Hv.
-    destruct k.
-    + destruct (IH Hws) as (k & Hk & E). exists (S k). split; [cbn; lia|]. rewrite E. reflexivity.
-    + exists 1. split; [cbn; lia|]. reflexivity.
+  intros ws extra [Hn Hf] Hok. rewrite rd_stream_sched.
+  set (P := fun (ms : list bytes) w => (exists ms', ms = rw_m w :: ms') /\ rw_ok w).
+  set (Yok := fun w (y : bytes) => rw_fr w = OClose -> eof = true /\ y = []).
+  assert (F : CompSched.sfaithful rw_bytes rw_view eq (rd_smr rd eof) (fun _ => false) (fun _ => false)
+                eq P Yok).
+  { split.
+    - intros [|m ms] q r c E; unfold rd_smr in E; [discriminate E|]. rewrite Hn in E. discriminate E.
+    - intros ms w y q r c [[ms' ->] Hw] Hy E. unfold rd_smr in E. specialize (Hf w eof y Hw Hy).
+      destruct (rd eof (rw_m w) (rw_bytes w ++ y)) as [[[[c0 b] r0] k]|]; [|discriminate E].
+      injection E as <- <- <-. destruct Hf as [Hv ->]. auto. }
+  assert (C : forall ws, rs_ok eof ws ->
+            CompSched.chain rw_bytes rw_view eq (fun ms _ => tl ms) (fun _ => false) P Yok
+              (map rw_m ws ++ extra) ws []).
+  { induction ws0 as [|w ws0 IH]; intros H; [exact I|]. destruct H as (Hw & Hc & Hws).
+    cbn. split; [split; [eexists; reflexivity|exact Hw]|]. split.
+    - intros E. destruct (Hc E) as [-> ->]. auto.
+    - intros _ q _. apply IH, Hws. }
+  assert (Ec : CompSched.tcarrier rw_bytes (fun _ => false) ws [] = flat_map rw_bytes ws)
+    by (clear; induction ws as [|w ws IH]; [reflexivity|]; cbn; rewrite IH; reflexivity).
+  assert (Er : CompSched.treqs (fun _ : rwrite => false) ws = ws)
+    by (clear; induction ws as [|w ws IH]; [reflexivity|]; cbn; rewrite IH; reflexivity).
+  destruct (CompSched.sched_safe _ _ _ _ rw_bytes rw_view eq (rd_smr rd eof) (fun ms _ => tl ms)
+              (fun _ => false) (fun _ => false) eq (fun r y H => or_introl H) P Yok F
+              (length (map rw_m ws ++ extra)) (map rw_m ws ++ extra) ws [] (C ws Hok)) as [H1 _].
+  rewrite Ec, Er in H1.
+  apply CompSpec.prefix_by_k in H1 as H2. pose proof (CompSpec.prefix_by_length _ _ _ H1) as L.
+  rewrite length_map in L. exists (length (fst (CompSched.sstream (rd_smr rd eof) (fun ms _ => tl ms)
+     (fun _ => false) (length (map rw_m ws ++ extra)) (map rw_m ws ++ extra) (flat_map rw_bytes ws)))).
+  split; [exact L|]. rewrite <- firstn_map. clear -H2. induction H2; subst; f_equal; auto.
 Qed.
 
 (** ** Every RFC response profile is a faithful reader *)

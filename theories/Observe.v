@@ -283,13 +283,13 @@ Definition h3_state (o : h3out) : ostate :=
 
 Section H3Q.
   Variables (reject : nat -> bool) (mp : mprofile) (qpf : qprofile)
-            (sget : nat -> option field) (promised : nat) (bind : bytes -> nat).
+            (sget : nat -> option field) (promised : nat) (sid : nat).
 
   Definition qc_le (c c' : qconn) : Prop := exists evs, qc_run qpf sget promised c evs = Some c'.
 
   Definition h3q_reader : reader :=
     mkReader qconn (bool * bytes) h3out h3out qc_le bs_le fst
-             (fun c i => h3_outcome_q reject (dq_conn bind c) mp (fst i) (snd i))
+             (fun c i => h3_outcome_q reject (dq_conn sid c) mp (fst i) (snd i))
              h3_state (fun o => o).
 
   Lemma h3_assemble_open_cases fs : h3_assemble false fs = NErr \/ h3_assemble false fs = NOpen.
@@ -330,40 +330,40 @@ Section H3Q.
         pose proof (h3_open_decided _ _ D) as N.
         unfold h3_outcome_q. rewrite N, (h3_front_err_app _ _ _ z e' N). reflexivity.
       + injection E as <- <-.
-        apply (h3_qpack_final_stable reject mp qpf sget promised bind c evs c' e x R).
+        apply (h3_qpack_final_stable reject mp qpf sget promised sid c evs c' e x R).
         intros B. rewrite B in D. discriminate.
     - intros c c' [e x] [evs R] N. cbn in *.
-      apply (h3_qpack_final_stable reject mp qpf sget promised bind c evs c' e x R).
+      apply (h3_qpack_final_stable reject mp qpf sget promised sid c evs c' e x R).
       intros B. rewrite B in N. apply N. reflexivity.
     - intros c [e x] En W. cbn in En, W. subst e.
-      destruct (h3_outcome_q reject (dq_conn bind c) mp true x) eqn:E; try discriminate W.
+      destruct (h3_outcome_q reject (dq_conn sid c) mp true x) eqn:E; try discriminate W.
       exact (h3_q_progress _ _ _ _ E).
   Qed.
 
   (** The wait for another stream ends: [QpackH3.h3_qpack_decides] in the
       vocabulary of this file. *)
-  Theorem h3q_other_resolves t evs1 c1 evs2 c2 k x :
+  Theorem h3q_other_resolves t evs1 c1 evs2 c2 x :
     qc_run qpf sget promised (qc0 t) evs1 = Some c1 ->
     qc_run qpf sget promised c1 evs2 = Some c2 ->
-    of_stream k (arrivals (qevs_of evs2)) = [] ->
-    (forall s, In s (of_stream k (qs_pend (qc_sch c1))) -> qp_ric s <= dq_inserted (qc_tbl c2)) ->
+    of_stream sid (arrivals (qevs_of evs2)) = [] ->
+    (forall s, In s (of_stream sid (qs_pend (qc_sch c1))) -> qp_ric s <= dq_inserted (qc_tbl c2)) ->
     (forall m, h3_front reject true x = NOk m ->
-       let tags := map qp_tag (of_stream k (arrivals (qevs_of evs1))) in
-       bound_to bind tags (n_header m) /\ forall tr, n_trailer m = Some tr -> bound_to bind tags tr) ->
+       let n := length (of_stream sid (arrivals (qevs_of evs1))) in
+       0 < n /\ (n_trailer m <> None -> 1 < n)) ->
     r_state h3q_reader (r_read h3q_reader c2 (true, x)) = Decided.
   Proof.
     intros R1 R2 N A B.
-    destruct (h3_qpack_decides reject mp qpf sget promised bind t evs1 c1 evs2 c2 k x R1 R2 N A B)
+    destruct (h3_qpack_decides reject mp qpf sget promised t evs1 c1 evs2 c2 sid x R1 R2 N A B)
       as [W1 W2].
-    cbn. destruct (h3_outcome_q reject (dq_conn bind c2) mp true x);
+    cbn. destruct (h3_outcome_q reject (dq_conn sid c2) mp true x);
       try reflexivity; exfalso; [apply W1|apply W2]; reflexivity.
   Qed.
 End H3Q.
 
 (** Every layer, in one statement. *)
-Theorem all_layers_well_behaved p mp lim reject qmp qpf sget promised bind :
+Theorem all_layers_well_behaved p mp lim reject qmp qpf sget promised sid :
   WellBehaved (h1_reader p) /\ WellBehaved (h2r_reader mp) /\ WellBehaved (grpc_reader mp lim)
-  /\ WellBehaved (h3q_reader reject qmp qpf sget promised bind).
+  /\ WellBehaved (h3q_reader reject qmp qpf sget promised sid).
 Proof.
   split; [apply h1_well_behaved|]. split; [apply h2r_well_behaved|].
   split; [apply grpc_well_behaved|apply h3q_well_behaved].

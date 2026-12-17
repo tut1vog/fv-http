@@ -79,7 +79,28 @@ Definition has_upgrade (fs : list field) : bool :=
 Definition ftun_rfc (w : qwrite) (st : nat) : bool := st =? 101.
 Definition ftun_on_request (w : qwrite) (st : nat) : bool := has_upgrade (qw_fs w).
 
-(** ** Agreement *)
+(** ** Agreement
+
+    Both theorems are instances of [CompSched.sched_safe] (through
+    [ReqFwd.be_sched_prefix]): one state, the back end switches to a tunnel
+    on a 101, the front end on the same status. *)
+Lemma be_ustream_sched be status fuel x :
+  be_ustream be status fuel x =
+  CompSched.sstream (fun _ : unit => be_mr be) (fun _ _ => tt) (fun v => status v =? 101) fuel tt x.
+Proof.
+  revert x. induction fuel as [|f IH]; intros x; [reflexivity|]. cbn [be_ustream CompSched.sstream].
+  unfold be_mr. destruct (be x) as [[[[m t] b] r]|]; [|reflexivity].
+  destruct (status (m, t, b) =? 101); [reflexivity|]. rewrite IH. reflexivity.
+Qed.
+
+Lemma fwd_conn_sched status ws z :
+  fwd_conn ftun_rfc status ws z = CompSched.tcarrier qw_bytes (fun w => status (qw_view w) =? 101) ws z.
+Proof. induction ws as [|w ws IH]; [reflexivity|]. cbn. rewrite IH. reflexivity. Qed.
+
+Lemma fwd_reqs_sched status ws :
+  fwd_reqs ftun_rfc status ws = CompSched.treqs (fun w => status (qw_view w) =? 101) ws.
+Proof. induction ws as [|w ws IH]; [reflexivity|]. cbn. rewrite IH. reflexivity. Qed.
+
 
 Theorem tunnel_agree (P : qwrite -> Prop) be status fuel : forall ws z,
   faithful_on P be -> Forall P ws ->
@@ -89,31 +110,8 @@ Theorem tunnel_agree (P : qwrite -> Prop) be status fuel : forall ws z,
     (forall tun, snd (be_ustream be status fuel (fwd_conn ftun_rfc status ws z)) = Some tun ->
        tun = z).
 Proof.
-  induction fuel as [|fuel IH]; intros ws z [Hnil Hf] Hok.
-  - exists 0. split; [lia|]. split; [reflexivity|]. intros tun H. discriminate H.
-  - destruct ws as [|w ws].
-    + exists 0. split; [lia|]. cbn [fwd_conn be_ustream]. rewrite Hnil.
-      split; [reflexivity|]. intros tun H. discriminate H.
-    + inversion Hok as [|? ? Hw Hws]; subst.
-      cbn [fwd_conn fwd_reqs be_ustream]. change (ftun_rfc w (status (qw_view w))) with (status (qw_m w, qw_t w, qw_body w) =? 101).
-      destruct (status (qw_m w, qw_t w, qw_body w) =? 101) eqn:Es.
-      * pose proof (Hf w z Hw) as Hstep.
-        destruct (be (qw_bytes w ++ z)) as [[[[m t] b] r]|]; cbv beta iota.
-        -- destruct Hstep as (-> & -> & -> & ->).
-           rewrite Es.
-           exists 1. cbn [length firstn map fst snd qw_view]. split; [lia|]. split; [reflexivity|].
-           intros tun H. injection H as H. auto.
-        -- exists 0. split; [lia|]. split; [reflexivity|]. intros tun H. discriminate H.
-      * pose proof (Hf w (fwd_conn ftun_rfc status ws z) Hw) as Hstep.
-        destruct (be (qw_bytes w ++ fwd_conn ftun_rfc status ws z)) as [[[[m t] b] r]|];
-          cbv beta iota.
-        -- destruct Hstep as (-> & -> & -> & ->).
-           rewrite Es.
-           destruct (IH ws z (conj Hnil Hf) Hws) as (k & Hk & Hv & Ht).
-           destruct (be_ustream be status fuel (fwd_conn ftun_rfc status ws z)) as [vs tun].
-           exists (S k). cbn [length firstn map fst snd] in *.
-           split; [lia|]. split; [rewrite Hv; reflexivity|exact Ht].
-        -- exists 0. split; [lia|]. split; [reflexivity|]. intros tun H. discriminate H.
+  intros ws z [Hn Hf] Hok. rewrite be_ustream_sched, fwd_conn_sched, fwd_reqs_sched.
+  apply (be_sched_prefix (fun _ : unit => be) _ _ _ eq P); auto.
 Qed.
 
 (** ** The smuggle *)

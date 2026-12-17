@@ -84,4 +84,4 @@ QPACK 用例的结论分三类来源（外部复审 R05、R06）：
 
 **HTTP/3 消息层（`H3MSG`）。** 字段表直接交给 `H3Msg.h3_accept`，不经过 QPACK 和帧层。
 
-**HTTP/3 经 QPACK 解码器连接（`H3Q`）。** 驱动解析 §4.3 的编码器指令，变成 `QpackH3` 的事件（`CInsert`、`CCapacity`）；对每个 `REQ`，用 `H3Wire.h3_frames` 分帧，每个 HEADERS 帧的字段节按 §4.5 解析成 `QpackH3.qsec`（Required Insert Count 在到达时按当时的插入数解码一次）后作为 `CSection` 事件交给 `QpackH3.qc_step`。字段节何时解码、对哪张表解码、结果是否保存、阻塞流是否超限，都是 `qc_step` 的；`OUT` 用 `H3Msg.h3_outcome_q` 读请求流，解码器是 `QpackH3.dq_conn`，字段节字节绑定到它在本流上到达时的标签。请求流上被拒绝的帧类型（`h3_reject`：RFC 9114 §7.2 的控制流帧、保留的 HTTP/2 类型，以及客户端发来的 PUSH_PROMISE）由驱动给出。
+**HTTP/3 经 QPACK 解码器连接（`H3Q`）。** 驱动解析 §4.3 的编码器指令，变成 `QpackH3` 的事件（`CInsert`、`CCapacity`）；对每个 `REQ`，用 `H3Wire.h3_frames` 分帧，每个 HEADERS 帧的字段节按 §4.5 解析成 `QpackH3.qsec`（Required Insert Count 在到达时按当时的插入数解码一次）后作为 `CSection` 事件交给 `QpackH3.qc_step`。字段节何时解码、对哪张表解码、结果是否保存、阻塞流是否超限，都是 `qc_step` 的；`OUT` 用 `H3Msg.h3_outcome_q` 读请求流，解码器是 `QpackH3.dq_conn`，字段节按（流号, 在本流上的到达序号）认出，不看字节。请求流上被拒绝的帧类型（`h3_reject`：RFC 9114 §7.2 的控制流帧、保留的 HTTP/2 类型，以及客户端发来的 PUSH_PROMISE）由驱动给出。
