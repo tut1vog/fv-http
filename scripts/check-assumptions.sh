@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V03): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V05): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2262,6 +2262,34 @@ Print Assumptions SpFull.spec_full_exact_sp.
 Print Assumptions SpFull.spec_full_tr_sp.
 Print Assumptions SpFull.h1_full_sp.
 Print Assumptions SpFull.h1_full_sp_trace_safe_close.
+Print Assumptions NgxPolicy.drop_names_kept.
+Print Assumptions NgxPolicy.kept_neq.
+Print Assumptions NgxPolicy.lower_host.
+Print Assumptions NgxPolicy.lower_te.
+Print Assumptions NgxPolicy.lower_cl.
+Print Assumptions NgxPolicy.removed_hidden.
+Print Assumptions NgxPolicy.removed_not.
+Print Assumptions NgxPolicy.ngx_fwd_policy.
+Print Assumptions NgxPolicy.ngx_relay_close_policy.
+Print Assumptions NgxPolicy.ngx_relay_close_count.
+Print Assumptions NgxPolicy.ngx_reads_close_mr.
+Print Assumptions NgxPolicy.ngx_close_mr_prefix.
+Print Assumptions NgxPolicy.ngx_reads_full_mr.
+Print Assumptions NgxPolicy.ngx_relay_close_after_close.
+Print Assumptions NgxE2E.prefix_by_map2.
+Print Assumptions NgxE2E.prefix_by_unmap.
+Print Assumptions NgxE2E.prefix_by_Forall_r.
+Print Assumptions NgxE2E.Forall2_prefix_by.
+Print Assumptions NgxE2E.Forall2_flip.
+Print Assumptions NgxE2E.is_prefix_prefix_by_l.
+Print Assumptions NgxE2E.hop_mstream.
+Print Assumptions NgxE2E.ngx_hop2_ok.
+Print Assumptions NgxE2E.ngx_e2e_chain.
+Print Assumptions NgxE2E.map_sq_trim.
+Print Assumptions NgxE2E.ngx_e2e_meaning.
+Print Assumptions NgxE2E.ngx_e2e_semantic.
+Print Assumptions NgxE2E.ngx_e2e.
+Print Assumptions NgxE2E.ngx_policy_rewrites.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

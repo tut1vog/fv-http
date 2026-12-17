@@ -82,3 +82,12 @@ TraceFull.h1_full_trace_safe_close
 TraceFull.h1_profile_trace_semantic
 SpFull.h1_full_sp
 SpFull.h1_full_sp_trace_safe_close
+NgxPolicy.ngx_fwd_policy
+NgxPolicy.ngx_relay_close_policy
+NgxPolicy.ngx_reads_close_mr
+NgxPolicy.ngx_reads_full_mr
+NgxPolicy.ngx_relay_close_after_close
+NgxE2E.ngx_e2e_chain
+NgxE2E.ngx_e2e_semantic
+NgxE2E.ngx_e2e
+NgxE2E.ngx_policy_rewrites

@@ -64,3 +64,9 @@ NgxFull.N_ngx
 RelayClose.ngx_relay_close
 TraceFull.ReqSimCompat
 SpFull.h1_sent_sp
+NgxPolicy.NgxPolicy
+NgxPolicy.ngx_reads_close
+NgxPolicy.ngx_full_mr_close
+NgxE2E.R_e2e
+NgxE2E.W_e2e
+NgxE2E.N_e2e
