@@ -107,6 +107,10 @@ C = [
     ("blk/partial-insert", "§2.1.2: one of two needed inserts arrives; stream 4 is still blocked, so stream 8 is one too many",
      "blocking", script(B2_SEC, "ENC 3fbd01c00f7777772e6578616d706c652e636f6d", "SEC 8 03811011", blocked=1),
      "INS::authority=www.example.com ERR:QPACK_DECOMPRESSION_FAILED"),
+    ("blk/stream-order", "§2.1.2 with stream order (U02): a later section of stream 4 needs no entry but waits behind its earlier, blocked one",
+     "blocking", script(B2_SEC, "SEC 4 0000510b2f696e6465782e68746d6c", B2_ENC, blocked=1),
+     "BLK:4 BLK:4 CAP:220 INS::authority=www.example.com INS::path=/sample/path "
+     "SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path SEC:4:ric=0,base=0::path=/index.html"),
 ]
 # Earlier versions also ran six of these cases a second time under a "RIC
 # reading" of Qpack.dynamic_ref_verdict (ids ending in /ric).  Since the
