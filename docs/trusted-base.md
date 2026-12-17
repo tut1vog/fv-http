@@ -39,7 +39,7 @@
 | `Forall qw_ok ws1`、`Forall qw_ok ws2` | Model；推到真实前端是 External | nginx、HAProxy、HAProxy 位置写出器、Pingora 的写出类已证明在 `qw_ok` 内（Proved，`Legacy.rfc_pair_full`）；真实写出器属于写出类：nginx 默认配置 L4，其余 L1 |
 | 单跳 1、单跳 2 的 `Full` | **Proved** | `InstH1.h1_full_indep` |
 | 两跳的来源记录一致 | External（A13） | 线上没有来源字段；`InstH1.h1_identity_origin` 说明它是 `Identity` 的必要条件 |
-| B 的中继：`prefix_by H1Eq (h1_sent ws2) (h1_read ws1)` | External + **U2** | 中间件按读入顺序转发、不改写观察到的维度；对 nginx 是 `assurance-e2e.md` E3 行的同一缺口 |
+| B 的中继：`prefix_by H1Eq (h1_sent ws2) (h1_read ws1)` | External + **U2** | 中间件按读入顺序转发、不改写观察到的维度。（方法, target, 内容）维度上，nginx 的读入转发循环已在模型中证明（`Middle.ngx_relay_relay`、`Middle.ngx_hap_chain_relay`）；`Full` 的字段与 Authority 维度上还没有（nginx 改写 Host，见 U3） |
 | 两端身份唯一 | **Proved** | `E2E.h1_ids_unique` |
 | `H1Eq` 传递 | **Proved** | `E2E.h1eq_trans` |
 
@@ -97,7 +97,7 @@ H3 请求流 → 降级前端 → H1 后端，store-and-forward 档。结论：H
 | U1a | 同步转发模型：提交一个流的那一步写出它（`DownOrder.H3XF`、`H2ReachF`） | **已消去**（1.5）：`h3xf_downgrade_order`、`h3xf_h1_identity`、`h2f_h1_identity` | — |
 | U1b | 提交与写出分开调度：提交进队列、写出另取（`DownOrder.QSched`） | **部分**：单个 FIFO 队列保序（`qsched_fifo_order`，Proved）；可以任取的调度（工作者池、连接池）不保序（`qsched_pool_breaks`，反例）。多条后端连接上各自的顺序、以及流到连接的分配映射，没有模型 | 连接池部署下的跨协议身份 |
 | U1c | 具体实现 ↔ 上述模型 | External（X8）：nginx 实际是哪一种调度、是否精化到 `H3XF` 或 FIFO 的 `QSched`。另外 H2 侧 nginx 的翻译（`H2Reach` 不带字段块）还没接上 `ngx_h2_front` | — |
-| U2 | 中间件读到的请求 ↔ 它写出的请求 | 中继定理（`Relay`）；nginx 的写出器有 VST 证明，但「读入 → 写出」这一步没有 | `CompInst.h1_chain_ngx_hap`、`E2E.h1_chain_full` |
+| U2 | 中间件读到的请求 ↔ 它写出的请求 | **（方法, target, 内容）维度已消去**（`theories/Middle.v`，`assurance-e2e.md` E15）：通用读写系统在任意交错下每个时刻都满足 `Relay`（`relay_reach`）；nginx 的读入转发循环 `ngx_relay` 满足 `Relay` 且写出都在 `ngx_front` 中（`ngx_relay_relay`、`ngx_relay_front`），前端 → nginx → HAProxy / RFC 后端的链不再需要 `Relay` 前提（`ngx_hap_chain_relay`、`ngx_rfc_chain_relay`）；`ngx_relay_part_needed` 说明视图上的 `Relay` 单独不够。剩下：`Full` 观察（字段、Authority）上的中继，nginx 改写 Host（与 U3 相连）；实现循环与模型的对应（X7） | `CompInst.h1_chain_ngx_hap`（已有无前提版本）、`E2E.h1_chain_full` |
 | U3 | 实现后端（nginx、HAProxy、llhttp、Pingora…）↔ `Full` 的 Authority 与字段维度 | 字段一致定理（现在只有 方法/target/内容） | 137 条 C 类配对定理（[`legacy-proof-audit.md`](legacy-proof-audit.md)） |
 | U4 | nginx 真实写出 `qw_bytes_sp` ↔ `Full` | `h1_full` 在 `qw_bytes_sp` 上的版本 | `ReqFwdSp.pair_*_sp` |
 | U5 | `CompTrace` 轨迹 ↔ Profile 精化 | **大部分已消去**（`theories/TraceRefine.v`，[`profile-refinement.md`](profile-refinement.md) 第 5 节）：`RefinesClose` 推出改标意义下的 `Traces(具体) ⊆ Traces(抽象)`（`trace_refines`）与轨迹安全保持（`trace_safety_preservation`）；`profile_le p q` 时带关闭标志的 `p` 精化不关闭的 `q`（`profile_trace_refines`）；加强（`theories/CloseExec.v`，第 5.1 节）：可执行语义的关闭标志是所接受请求的函数 `close_of`（`spec_close_canon`、`spec_close_agree`），`profile_le p q` 时两个都带关闭标志的 profile 读者之间成立 `RefinesClose`（`profile_trace_refines_close`），不需要逐对证明。剩下：策略关闭不同的实现之间（不是 RFC profile 的选择）没有一般的有向精化 | 策略关闭不同的实现之间的轨迹层复用 |
@@ -113,7 +113,7 @@ H3 请求流 → 降级前端 → H1 后端，store-and-forward 档。结论：H
 | X4（= A13） | 相邻组件的来源记录一致 | 部署层，无证据 |
 | X5 | 真实 H2/H3 栈按 `H2Reach` / `H3X` 运行 | RFC 转写，h2spec 与 RFC 9204 附录 B 的独立用例对照（`validation/xcheck`），不运行实现 |
 | X6 | QPACK 表无关解析器 `rawof` / `secof` | 验证驱动中的 OCaml 解析器，未验证 |
-| X7 | 中间件按读入顺序转发、不改写观察维度 | 部署与实现层；与 U2 同一缺口的实现一侧 |
+| X7 | 中间件按读入顺序转发、不改写观察维度 | 模型一侧已证（`Middle.ngx_relay_relay`）；剩下 nginx 的事件循环与 `Middle.ngx_relay` 的对应，部署与实现层，无证据 |
 | X8（= `assurance-e2e.md` A14） | 降级前端在提交一个流时转发它，只用一条后端连接，连接上不写别的 | 无；nginx 为每个请求从上游连接池取连接 |
 
 ## 4. 本阶段收缩了什么

@@ -1468,3 +1468,34 @@ fun r : Spec.request =>
      : Spec.request -> bool
 
 Arguments CloseExec.close_of r
+Inductive RReach (I W : Type) (fwd : I -> W) (ok : I -> bool) : list I * list W -> Prop :=
+    RR0 : Middle.RReach I W fwd ok (nil, nil)
+  | RRs : forall s s' : list I * list W,
+          Middle.RReach I W fwd ok s -> Middle.RStep I W fwd ok s s' -> Middle.RReach I W fwd ok s'.
+
+Arguments Middle.RReach (I W)%_type_scope (fwd ok)%_function_scope _
+Arguments Middle.RR0 (I W)%_type_scope (fwd ok)%_function_scope
+Arguments Middle.RRs (I W)%_type_scope (fwd ok)%_function_scope s s' _ _
+Middle.ngx_relay =
+fix ngx_relay
+  (lim : nat) (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+  (fuel : nat) (x : Bytes.bytes) {struct fuel} : list ReqFwd.qwrite :=
+  match fuel with
+  | 0 => nil
+  | S f =>
+      match NgxReq.ngx_req lim x with
+      | NgxReq.NAccept m t _ fs b r _ =>
+          if Pair.ngx_fwd_ok hostv m t fs
+          then
+           (Pair.ngx_fwd hostv buffering part m t fs (Middle.chunked_of fs) b
+            :: ngx_relay lim hostv buffering part f r)%list
+          else nil
+      | _ => nil
+      end
+  end
+     : nat ->
+       Bytes.bytes ->
+       bool -> (Bytes.bytes -> list Bytes.bytes) -> nat -> Bytes.bytes -> list ReqFwd.qwrite
+
+Arguments Middle.ngx_relay lim%_nat_scope hostv buffering%_bool_scope part%_function_scope
+  fuel%_nat_scope x
