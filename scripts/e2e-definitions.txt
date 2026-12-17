@@ -54,3 +54,4 @@ H3Live.qprefix_parse
 QpackStatic.qpack_static
 TraceRefine.RefinesClose
 TraceRefine.StRel
+CloseExec.close_of

@@ -631,3 +631,74 @@ DownOrder.qsched_pool_breaks
        CrossId.DowngradeOrder
          (fun (s : nat) (_ : Bytes.bytes) (w : ReqFwd.qwrite) => w = DownOrder.tag_w s)
          (0 :: 4 :: nil) (fun _ : nat => nil) (DownOrder.tag_w 4 :: DownOrder.tag_w 0 :: nil)
+H3Live.h3x_live_corresp
+     : exists
+         (c : QpackH3.qconn) (rb : nat -> Bytes.bytes) (H : list Qpack.dqtable) 
+       (A : list (nat * Qpack.dqtable)) (m : H3Wire.h3msg),
+         InstIdent.H3X 100 false (fun _ : nat => false) H3Msg.p_h3 Qpack.q_impatient
+           InstIdent.ex_sget 1 1 (0 :: nil) (0 :: nil) (0 :: nil) c rb
+           ((0, c, H3Live.ex_h3_full) :: nil) /\
+         rb 0 = H3Live.ex_h3_full /\
+         InstQpack.HRun Qpack.q_impatient InstIdent.ex_sget 1 QpackH3.ex_t0 
+           (H3Live.ex_ev :: nil) c H A /\
+         H3Wire.h3_front (fun _ : nat => false) true (rb 0) = H3Wire.NOk m /\
+         H3Wire.n_header m = H3Live.ex_block /\
+         InstQpack.ArrivalCorrespondence (InstQpack.secof_at H3Live.rawof) A c 0 0
+           (H3Wire.n_header m) /\
+         InstIdent.RequestAccepted (fun _ : nat => false) H3Msg.p_h3 c 0 (rb 0)
+H3Live.h3x_live_rfc
+     : exists
+         (c : QpackH3.qconn) (rb : nat -> Bytes.bytes) (H : list Qpack.dqtable) 
+       (A : list (nat * Qpack.dqtable)) (m : H3Wire.h3msg) (q : H2Msg.h2req),
+         InstIdent.H3X 100 false (fun _ : nat => false) H3Msg.p_h3 Qpack.q_impatient
+           QpackStatic.rfc_sget 1 1 (0 :: nil) (0 :: nil) (0 :: nil) c rb
+           ((0, c, H3Live.rfc_h3) :: nil) /\
+         rb 0 = H3Live.rfc_h3 /\
+         InstQpack.HRun Qpack.q_impatient QpackStatic.rfc_sget 1 QpackH3.ex_t0
+           (H3Live.rfc_ev :: nil) c H A /\
+         H3Wire.h3_front (fun _ : nat => false) true (rb 0) = H3Wire.NOk m /\
+         H3Wire.n_header m = H3Live.rfc_block /\
+         InstQpack.ArrivalCorrespondence (InstQpack.secof_at H3Live.rawof) A c 0 0
+           (H3Wire.n_header m) /\
+         H3Msg.h3_outcome_q (fun _ : nat => false) (QpackH3.dq_conn 0 c) H3Msg.p_h3 true (rb 0) =
+         H3Msg.OAccept q /\
+         q =
+         {|
+           H2Msg.q_method := (Byte.x47 :: Byte.x45 :: Byte.x54 :: nil)%list;
+           H2Msg.q_scheme := H3Msg.https_scheme;
+           H2Msg.q_authority := Some (Byte.x61 :: nil)%list;
+           H2Msg.q_path := (Byte.x2f :: nil)%list;
+           H2Msg.q_fields := nil;
+           H2Msg.q_body := nil;
+           H2Msg.q_trailers := nil
+         |}
+H3Live.h3x_error_rfc
+     : forall early : bool,
+       exists
+         (c : QpackH3.qconn) (rb : nat -> Bytes.bytes) (H : list Qpack.dqtable) 
+       (A : list (nat * Qpack.dqtable)) (m : H3Wire.h3msg),
+         InstIdent.H3X 100 early (fun _ : nat => false) H3Msg.p_h3 Qpack.q_impatient
+           QpackStatic.rfc_sget 1 2 (4 :: nil) (4 :: nil) nil c rb nil /\
+         rb 4 = H3Live.err_h3 /\
+         List.In 4 (InstIdent.h3_opened 2) /\
+         InstQpack.HRun Qpack.q_impatient QpackStatic.rfc_sget 1 QpackH3.ex_t0
+           (H3Live.err_ev :: nil) c H A /\
+         H3Wire.h3_front (fun _ : nat => false) true (rb 4) = H3Wire.NOk m /\
+         H3Wire.n_header m = H3Live.err_block /\
+         InstQpack.ArrivalCorrespondence (InstQpack.secof_at H3Live.rawof) A c 4 0
+           (H3Wire.n_header m) /\
+         QpackH3.dq_conn 4 c 0 (H3Wire.n_header m) = H3Msg.QdErr /\
+         (forall (n : nat) (sk dr cm : list nat) (c' : QpackH3.qconn) (rb' : nat -> Bytes.bytes)
+            (log : list (nat * QpackH3.qconn * Bytes.bytes)),
+          InstIdent.H3X 100 early (fun _ : nat => false) H3Msg.p_h3 Qpack.q_impatient
+            QpackStatic.rfc_sget 1 n sk dr cm c' rb' log ->
+          c' = c -> ~ List.In 4 cm)
+TraceRefine.trace_refines
+     : forall (A W Q1 Q2 : Type) (wbytes : W -> list A) (P : W -> Prop) 
+         (S : Q1 -> Q2 -> Prop) (mr1 : CompStream.mreader Q1 A) (mr2 : CompStream.mreader Q2 A),
+       TraceRefine.RefinesClose A Q1 Q2 S mr1 mr2 ->
+       forall (evs1 : list (CompTrace.ev W)) (s1 : CompTrace.st A W Q1),
+       TraceRefine.Run A W wbytes P mr1 (CompTrace.init A W Q1) evs1 s1 ->
+       exists (evs2 : list (CompTrace.ev W)) (s2 : CompTrace.st A W Q2),
+         TraceRefine.Run A W wbytes P mr2 (CompTrace.init A W Q2) evs2 s2 /\
+         TraceRefine.TrMap W evs1 evs2 /\ TraceRefine.StRel A W Q1 Q2 S s1 s2

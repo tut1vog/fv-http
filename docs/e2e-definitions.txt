@@ -1461,3 +1461,10 @@ CompTrace.s_bclosed A W Q1 s1 = CompTrace.s_bclosed A W Q2 s2
        (Q1 -> Q2 -> Prop) -> CompTrace.st A W Q1 -> CompTrace.st A W Q2 -> Prop
 
 Arguments TraceRefine.StRel (A W Q1 Q2)%_type_scope S%_function_scope s1 s2
+CloseExec.close_of =
+fun r : Spec.request =>
+(CloseExec.forced_of (snd (Spec.req_version r)) (Spec.req_fields r)
+ || negb (Spec.persistent (snd (Spec.req_version r)) (Spec.req_fields r)))%bool
+     : Spec.request -> bool
+
+Arguments CloseExec.close_of r

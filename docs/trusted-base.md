@@ -100,7 +100,7 @@ H3 请求流 → 降级前端 → H1 后端，store-and-forward 档。结论：H
 | U2 | 中间件读到的请求 ↔ 它写出的请求 | 中继定理（`Relay`）；nginx 的写出器有 VST 证明，但「读入 → 写出」这一步没有 | `CompInst.h1_chain_ngx_hap`、`E2E.h1_chain_full` |
 | U3 | 实现后端（nginx、HAProxy、llhttp、Pingora…）↔ `Full` 的 Authority 与字段维度 | 字段一致定理（现在只有 方法/target/内容） | 137 条 C 类配对定理（[`legacy-proof-audit.md`](legacy-proof-audit.md)） |
 | U4 | nginx 真实写出 `qw_bytes_sp` ↔ `Full` | `h1_full` 在 `qw_bytes_sp` 上的版本 | `ReqFwdSp.pair_*_sp` |
-| U5 | `CompTrace` 轨迹 ↔ Profile 精化 | **大部分已消去**（`theories/TraceRefine.v`，[`profile-refinement.md`](profile-refinement.md) 第 5 节）：`RefinesClose` 推出改标意义下的 `Traces(具体) ⊆ Traces(抽象)`（`trace_refines`）与轨迹安全保持（`trace_safety_preservation`）；`profile_le p q` 时带关闭标志的 `p` 精化不关闭的 `q`（`profile_trace_refines`）。剩下：两个都带关闭标志的 profile 之间，关闭条件需要逐对证明 | 两个带关闭标志的 profile 之间的轨迹层复用 |
+| U5 | `CompTrace` 轨迹 ↔ Profile 精化 | **大部分已消去**（`theories/TraceRefine.v`，[`profile-refinement.md`](profile-refinement.md) 第 5 节）：`RefinesClose` 推出改标意义下的 `Traces(具体) ⊆ Traces(抽象)`（`trace_refines`）与轨迹安全保持（`trace_safety_preservation`）；`profile_le p q` 时带关闭标志的 `p` 精化不关闭的 `q`（`profile_trace_refines`）；加强（`theories/CloseExec.v`，第 5.1 节）：可执行语义的关闭标志是所接受请求的函数 `close_of`（`spec_close_canon`、`spec_close_agree`），`profile_le p q` 时两个都带关闭标志的 profile 读者之间成立 `RefinesClose`（`profile_trace_refines_close`），不需要逐对证明。剩下：策略关闭不同的实现之间（不是 RFC profile 的选择）没有一般的有向精化 | 策略关闭不同的实现之间的轨迹层复用 |
 | U6 | 写出类 `qw_ok_vis`、`qw_ok_ctl`、`qw_ok_dev`、`qw_ok_ws_rt` ↔ `h1_full` | 这些类上的 `qser_roundtrip` 接到 `hop_safe_ends` | Apache、Envoy、Go、带控制字符的 nginx 前端对 RFC 后端的 `Full` |
 
 ## 3. 外部假设的证据边界

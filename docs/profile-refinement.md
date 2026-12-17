@@ -51,5 +51,20 @@
 | `TraceRefine.profile_trace_refines` | `profile_le p q` 时，带关闭标志的 profile `p` 读者（`Stream.spec_mr p`）对从不关闭的 `q` 读者（`open_mr q`）满足 `RefinesClose req_sim` |
 | `TraceRefine.profile_trace_safe`、`h1_profile_trace_safe` | 由上两条：对 `open_mr q` 证明的轨迹性质，对更严格的 `p`（关闭标志在内）在 `req_sim` 下成立；对 `qw_ok` 写出给出具体实例（`open_faithful`、`open_stable`） |
 
-所以 Profile 收紧时，轨迹层的结论也不必重证：`Traces(spec p) ⊆ Traces(open q)`（改标意义下）。仍然没有的：两个都带关闭标志的 profile 之间的轨迹精化。RFC 允许任何时候关闭连接（RFC 9112 §9.3，`Spec.Req` 的 `close` 是非确定的），所以 `spec p` 与 `spec q` 的关闭标志之间没有一般关系；需要逐对证明 `RefinesClose` 的关闭条件。
+所以 Profile 收紧时，轨迹层的结论也不必重证：`Traces(spec p) ⊆ Traces(open q)`（改标意义下）。
+
+### 5.1 两个都带关闭标志的 profile（`theories/CloseExec.v`）
+
+RFC 允许任何时候关闭连接（RFC 9112 §9.3），`Spec.Req` 的 `close` 是非确定的；但两边比较的是可执行语义 `Exec.spec`，它只在必须关闭时关闭：`close = forced || negb (persistent minor fs)`。这个值只取决于读出的请求：
+
+| 定理 | 内容 |
+| --- | --- |
+| `CloseExec.close_of`、`spec_close_canon` | 规范关闭标志：分帧强制关闭（Transfer-Encoding 与 Content-Length 同在，或 HTTP/1.0 的 chunked）或不持久。任何 profile 的解析器给出的关闭标志都等于它所接受请求的 `close_of` |
+| `CloseExec.Req_close_of`、`Req_close_of_allowed`、`Req_policy_close` | `close_of` 是 `Req` 允许的最小关闭标志：`close_of r = true` 时 `Req` 的关闭标志必为真；`close_of r` 本身被允许；任何被接受的请求也都允许关闭（策略关闭） |
+| `CloseExec.exec_fuel_complete_close`、`spec_complete_close` | 完备性带上关闭标志：`Req p x r rest c` 时解析器以同一剩余接受，请求 `req_sim` 相同，且解析器关闭蕴含 `c` 为真 |
+| `CloseExec.spec_close_agree` | 两个 profile 对同一输入都接受时，关闭标志相同、剩余相同、请求 `req_sim` 相同；不需要 `profile_le` |
+| `CloseExec.stricter_refines_close` | `profile_le p q` 时 `RefinesBy req_sim (Stream.spec_mr p) (Stream.spec_mr q)`（关闭标志相等） |
+| `TraceRefine.profile_trace_refines_close`、`profile_trace_safe_close`、`h1_profile_trace_safe_close` | 由上：两个都带关闭标志的系统之间 `RefinesClose req_sim`，对 `spec_mr q` 证明的轨迹性质对 `spec_mr p` 在 `req_sim` 下成立；`qw_ok` 写出的实例（`close_faithful`、`close_stable`） |
+
+所以对 `profile_le` 下的所有 RFC profile，带关闭标志的轨迹精化是一条统一定理，不需要逐对证明。`close_matters` 仍然成立：它说明一般读者之间只比较忘掉关闭标志的结果不够，与这里的结论不矛盾。关闭的三种来源在模型里分开：协议要求的关闭是 `close_of`（解析语义）；部署或实现的策略关闭是 `Req` 允许而解析器不选的那部分（`Req_policy_close`），策略不同的实现之间没有一般的有向精化；网络、超时、对端断开是轨迹层的 `CompTrace.SBClose` 事件。
 
