@@ -18,13 +18,13 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### 0.1 机械检查
 
-- `scripts/e2e-manifest.txt` 列出本文审计的 25 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
-- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 27 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
+- `scripts/e2e-manifest.txt` 列出本文审计的 29 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
+- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 33 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
 - 本文末尾的「指纹」表是每条陈述、每个定义体的 sha256 前 12 位，由脚本生成。
 
 `scripts/check-e2e.sh`（CI 中运行）机械保证的只有以下几件事：
 
-1. 每条清单定理、每个清单定义都在本文出现（按名字）；
+1. 每条清单定理、每个清单定义都在本文正文出现（按名字；自动生成的指纹表不算，删掉正文里的名字就会失败）；
 2. 每条清单定理都不依赖公理；
 3. 当前陈述与 `e2e-statements.txt` 逐字一致（加减一个前提就失败）；
 4. 清单定义的当前定义体与 `e2e-definitions.txt` 逐字一致（改动 `qw_ok`、`W_h1`、`Full`、`Identity`、`H2Reach`、`QReach`、`ArrivalCorrespondence`、`Relay` 等的内部就失败）；
@@ -103,21 +103,23 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### E5 多路复用身份：从协议状态机推出 `Gen`（I02，第八轮 P01 修订）
 
-**定理**：`InstIdent.h2_reach_gen`、`InstIdent.h2_committed_opened_ended`、`InstIdent.h2_commit_step`、`InstIdent.h3_reach_gen`、`InstIdent.h3_committed_complete`、`InstIdent.commit_any_order_gen`、`CompMux.mux_safe`、`CompMux.h3_downgrade_id`。
+**定理**：`InstIdent.h2_reach_gen`、`InstIdent.h2_committed_opened_ended`、`InstIdent.h2_commit_step`、`InstIdent.h3_reach_gen`、`InstIdent.h3_committed_complete`、`InstIdent.h3x_reach_gen`、`InstIdent.h3x_commit_accepted`、`InstIdent.h3x_commit_header`、`InstIdent.h3_header_decided_not_accepted`、`InstIdent.commit_any_order_gen`、`CompMux.mux_safe`、`CompMux.h3_downgrade_id`。
 
 **三个事件分开**：开流（StreamOpened）、传输层结束（TransportEnded）、请求提交（RequestCommitted）。上一版把 H2 的远端半关闭、H3 的 FIN 直接当作提交，这不对：RFC 9113 §6.2 允许 HEADERS 带 END_STREAM 但不带 END_HEADERS，后面的 CONTINUATION 仍属于同一字段块；RFC 9000 §3.2 把 Recv、Size Known、Data Recvd、Data Read 分开，FIN 只是 Size Known，而且 HTTP/3 解析与 QPACK 解码可能还没决定。
 
 **结论（H2）**：`H2Reach c al en hb rs cm` 跟踪 `H2State.conn_recv` 从空连接出发的运行：`al` 开流（HEADERS 让流离开 idle），`en` 远端半流由 END_STREAM 结束（`ended_by`，不含 RST_STREAM），`hb` 字段块未完成的流（无 END_HEADERS 的 HEADERS 打开、带 END_HEADERS 的 CONTINUATION 关闭，`hb_next`），`rs` 被重置的流（对端 RST_STREAM 或本端流错误，`reset_by`），`cm` 已提交的请求（`committed_by`）。提交要求：流已开、字段块完整、未重置、未提交过；store-and-forward 档（`early = false`）还要求远端半流已结束，early-forwarding 档（`early = true`）字段块完整即提交。每次运行都是 `Gen` 的运行（`h2_reach_gen`），所以 `Committed ⇒ Opened`，store-and-forward 下还有 `Committed ⇒ TransportEnded`（`h2_committed_opened_ended`）；`h2_commit_step` 说明一次提交步知道什么（字段块完整、未重置），`h2_commit_when_complete` 是它在 store-and-forward 下的逆。计算见证：END_STREAM 先于 END_HEADERS 时传输层结束但不提交，结束字段块的 CONTINUATION 才提交（`h2_continuation_delays_commit`；trailer 同样，`h2_trailers_delay_commit`）；被重置的流不提交（`h2_reset_not_committed`）；early 档的提交点（`h2_early_commit`）；乱序提交（`h2_out_of_order`）。
 
-**结论（H3）**：`QReach n sk dr cm` 按 RFC 9000 §3.2 隐式开流（`h3_opened n`）、§4.6 流上限；FIN 把流放入 Size Known（`sk`），全部数据到齐进入 Data Recvd（`dr`），提交要求流已开、HTTP/3 + QPACK 层已决定（参数 `decided`），store-and-forward 档还要求 Data Recvd。`h3_committed_complete`：`Committed ⇒ Opened ∧ DecoderDecided`，store-and-forward 下还有 `∧ DataRecvd ∧ SizeKnown`；`h3_fin_not_commit`：FIN 不提交；`h3_undecided_never_committed`：未决定的流永不提交。`decided` 的一个实例是 `InstIdent.h3_decided_at`（QPACK 连接状态上该流第一个字段节的结果不是 blocked），`h3_decided_stable` 证明它沿连接运行保持（由 `QpackH3.qc_dec_later`）。
+**结论（H3）**：`QReach n sk dr cm` 按 RFC 9000 §3.2 隐式开流（`h3_opened n`）、§4.6 流上限；FIN 把流放入 Size Known（`sk`），全部数据到齐进入 Data Recvd（`dr`），提交要求流已开、HTTP/3 + QPACK 层已决定（参数 `decided`），store-and-forward 档还要求 Data Recvd。`h3_committed_complete`：`Committed ⇒ Opened ∧ DecoderDecided`，store-and-forward 下还有 `∧ DataRecvd ∧ SizeKnown`；`h3_fin_not_commit`：FIN 不提交；`h3_undecided_never_committed`：未决定的流永不提交。这里的 `decided` 是一个固定谓词参数，`h3_committed_complete` 中的「complete」只表示满足这个参数化的提交条件。
+
+**第九轮（Q01、Q02）：提交绑定到提交时刻的接受。** `h3_decided_at`（第一个字段节不再 blocked）只是「首部已决定」，`QdErr` 也满足它：`h3_header_decided_not_accepted` 在 `QpackH3.bytes_binding_conflates` 的可达连接上给出流 4 首部已决定但解码错误、不可能被接受。现在分开四个谓词，每个都取在某个 QPACK 连接状态 `c` 上：`HeaderDecided`（首部有结果，含错误）、`HeaderAccepted`（首部 `QdOk`）、`MessageDecided`（整条结束了的流在 `h3_outcome_q` 下不是 blocked，含 trailer 与消息检查）、`RequestAccepted`（结果是 `OAccept q`）；`request_accepted_parts`：接受 ⇒ 消息已决定 ∧ 首部已接受。`H3X` 把传输事件、请求流字节与 QPACK 解码器连接（`QpackH3.qc_step`）放进同一次执行，提交只看**当时**的连接状态与**当时**的字节（`commit_ok`）：store-and-forward 要求 Data Recvd 且 `RequestAccepted`，early-forwarding 要求 `HeaderAccepted`；每次提交连同当时的状态与字节记入日志。`h3x_qreach` / `h3x_reach_gen`：`H3X` 的运行是 `QReach`（因而 `Gen`）的运行。`h3x_commit_accepted`：store-and-forward 下 Committed(s) ⇒ Opened(s) ∧ DataRecvd(s) ∧ 在提交时刻的状态上 `OAccept q`，且最终状态给出同一个 `q`（由 `h3_qpack_final_stable`；只有「早决定推出晚状态一致」这一方向，晚状态从不用来解释早提交）。`h3x_commit_header`：early-forwarding 下首部在提交时刻已接受且之后保持；消息其余部分（trailer、消息检查）仍可能失败，转发方此时怎么做（重置已转发的流）不在模型里。`h3x_decode_error_never_committed`：首部总是解码错误的流两档都不提交。`h3x_live`：一次 store-and-forward 提交的具体运行（静态表含 `plain_get_accepted` 的四个伪首部）。
 
 `commit_any_order_gen` 让每个提交的请求带各自的内容、来源、边界与字段。
 
 | 类别 | 内容 |
 | --- | --- |
 | P | `H2State.conn_recv`、`open_check`（§5.1.1 流号递增与奇偶）、`continuation_no_transition`；`InstIdent.conn_recv_shape`、`recv_rended_mono`、`h2_inv`、`ready_spec`、`h3_inv`；`CompIdent.gen_inv` |
-| M | `H2Reach`：只收帧（发送方向不在内，本地发起的流与服务器推送不在范围）；连接错误即停止；提交规则如上，档位 `early` 是参数。`QReach`：只看客户端双向流（id ≡ 0 mod 4）；「全部数据到齐」是一个事件（`QRAll`），字节级的重组与流量控制不在模型里；`decided` 是参数，由 I03 的 QPACK 模型给出一个实例。`mux_safe` 的前提：每条流的读者 `faithful_mr`、帧序列 `framed`、流号不重复 |
-| X | 真实 HTTP/2、HTTP/3 栈按 `conn_recv`、`QReach` 的规则命名、结束并重置流；代理的提交点与所声明的档位一致（store-and-forward 或 early-forwarding，两档分别有定理）；QUIC 的 Size Known / Data Recvd 判断正确；实现的 `decided` 与 QPACK 模型一致 |
+| M | `H2Reach`：只收帧（发送方向不在内，本地发起的流与服务器推送不在范围）；连接错误即停止；提交规则如上，档位 `early` 是参数。`QReach`：只看客户端双向流（id ≡ 0 mod 4）；「全部数据到齐」是一个事件（`QRAll`），字节级的重组与流量控制不在模型里；`decided` 是参数；绑定到 QPACK 执行状态的版本是 `H3X`（第九轮），提交条件取当时的连接状态。`mux_safe` 的前提：每条流的读者 `faithful_mr`、帧序列 `framed`、流号不重复 |
+| X | 真实 HTTP/2、HTTP/3 栈按 `conn_recv`、`QReach` 的规则命名、结束并重置流；代理的提交点与所声明的档位一致（store-and-forward 或 early-forwarding，两档分别有定理）；QUIC 的 Size Known / Data Recvd 判断正确；实现只在请求被接受（store-and-forward）或首部被接受（early-forwarding）后提交，且依据的是当时的解码状态；early-forwarding 的实现在消息后续失败时重置已转发的流 |
 
 ### E6 QPACK：到达、解码、当前三张表（I03）
 
@@ -213,6 +215,10 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定理 `InstGrpc.grpc_proxy_obs_msg_ids` | `f507d6e154e5` |
 | 定理 `InstGrpc.grpc_msgs_full` | `d10c01c9e2d1` |
 | 定理 `InstGrpc.grpc_msg_ends_body` | `da112767add4` |
+| 定理 `InstIdent.h3x_reach_gen` | `baae84b5b8e6` |
+| 定理 `InstIdent.h3x_commit_accepted` | `929c9bd30024` |
+| 定理 `InstIdent.h3x_commit_header` | `4fae6373078e` |
+| 定理 `InstIdent.h3_header_decided_not_accepted` | `396fb2dd2525` |
 | 定义 `ReqFwd.qw_ok` | `7665ecd673cf` |
 | 定义 `InstH1.W_h1` | `7cc8148016cc` |
 | 定义 `InstH1.h1_lreq_of` | `1501323cc63c` |
@@ -240,5 +246,11 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定义 `InstGrpc.obs_msgs` | `47e1324ec99f` |
 | 定义 `InstGrpc.msg_ends` | `974d44af42cc` |
 | 定义 `InstGrpc.msg_lreqs` | `7dde66aa8c2d` |
+| 定义 `InstIdent.HeaderDecided` | `a19de5aef20a` |
+| 定义 `InstIdent.HeaderAccepted` | `17e23fb7db70` |
+| 定义 `InstIdent.MessageDecided` | `5051f1dd6866` |
+| 定义 `InstIdent.RequestAccepted` | `3982d9c46304` |
+| 定义 `InstIdent.commit_ok` | `3bd42c62f43c` |
+| 定义 `InstIdent.H3X` | `59acbb0f86f6` |
 
 <!-- e2e-fingerprints:end -->

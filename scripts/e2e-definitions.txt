@@ -25,3 +25,9 @@ InstGrpc.msgs_on
 InstGrpc.obs_msgs
 InstGrpc.msg_ends
 InstGrpc.msg_lreqs
+InstIdent.HeaderDecided
+InstIdent.HeaderAccepted
+InstIdent.MessageDecided
+InstIdent.RequestAccepted
+InstIdent.commit_ok
+InstIdent.H3X

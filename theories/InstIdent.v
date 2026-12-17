@@ -41,6 +41,10 @@
       Recvd; [h3_committed_complete] (Committed => Opened, Decided, and
       for store and forward Data Recvd and Size Known),
       [h3_fin_not_commit], [h3_undecided_never_committed];
+    - [h3x_commit_accepted], [h3x_commit_header] (round 9): the same
+      run with the QPACK decoder connection inside it, committing only
+      on acceptance at the state of that moment (section "HTTP/3: commit
+      bound to acceptance" below);
     - [commit_any_order_gen]: [CompIdent.commit_any_order] with a
       different request (content, origin, end, fields) for every
       committed identity.
@@ -51,7 +55,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import H2Wire H2Frame H2State CompSpec CompIdent.
-From FvHttp Require H3Msg QpackH3.
+From FvHttp Require Bytes Spec Qpack H2Msg H3Wire H3Msg QpackH3.
 Import ListNotations.
 
 (** ** Committing a different request per identity *)
@@ -712,4 +716,256 @@ Theorem h3_decided_stable qpf sget promised c evs c' s :
   QpackH3.qc_run qpf sget promised c evs = Some c' -> h3_decided_at c s -> h3_decided_at c' s.
 Proof.
   intros H D y. rewrite (QpackH3.qc_dec_later _ _ _ s _ _ _ H 0 y (D y)). exact (D y).
+Qed.
+
+(** ** HTTP/3: commit bound to acceptance at the moment of commit
+    (round 9, Q01 and Q02)
+
+    [h3_decided_at] above only says that the first field section is no
+    longer blocked: [QdErr] satisfies it, so it is a "header decided"
+    predicate, not acceptance ([h3_header_decided_not_accepted], on the
+    reachable connection of [QpackH3.bytes_binding_conflates]).  And
+    [QReach]'s [decided] is one fixed predicate for the whole run, while
+    a QPACK answer depends on the connection state.  Here the three
+    predicates are apart, each at a connection state [c]:
+
+    - [HeaderDecided c s] = [h3_decided_at c s]: the first field section
+      of stream [s] has an answer, possibly an error;
+    - [HeaderAccepted c s]: it decoded ([QdOk]);
+    - [MessageDecided c s x]: the HTTP/3 outcome of the ended stream with
+      bytes [x] ([H3Msg.h3_outcome_q], header, trailer and message
+      checks) is not "blocked";
+    - [RequestAccepted c s x]: that outcome is [OAccept q].
+
+    [H3X] runs the transport ([QReach]'s events), the request-stream
+    bytes [rb] and the QPACK decoder connection ([QpackH3.qc_step]) in
+    one execution, and commits a stream only against the connection
+    state of that moment: store and forward needs Data Recvd and
+    [RequestAccepted] at the current state on the current bytes; early
+    forwarding needs [HeaderAccepted] at the current state.  Each commit
+    is logged with that state and those bytes ([log]).
+
+    - [h3x_qreach], [h3x_reach_gen]: an [H3X] run is a [QReach] run (so
+      a [Gen] run) for the predicate "logged";
+    - [h3x_commit_accepted] (Q01, Q02): in store and forward, a committed
+      stream was in Data Recvd and accepted at the state it was committed
+      in, on the bytes it had then; and those bytes and that acceptance
+      (with the same request) are still what the final state gives --
+      later QPACK events never explain an earlier commit, they only
+      agree with it ([QpackH3.h3_qpack_final_stable]);
+    - [h3x_commit_header] : in early forwarding, the header section was
+      accepted at the commit state and stays accepted; the rest of the
+      message may still fail later (trailer, body, message checks), and
+      what a forwarder does then (reset the forwarded stream) is outside
+      this model. *)
+Definition HeaderDecided (c : QpackH3.qconn) (s : nat) : Prop := h3_decided_at c s.
+
+Definition HeaderAccepted (c : QpackH3.qconn) (s : nat) : Prop :=
+  exists hs, forall y, QpackH3.dq_conn s c 0 y = H3Msg.QdOk hs.
+
+Definition MessageDecided reject mp (c : QpackH3.qconn) (s : nat) (x : Bytes.bytes) : Prop :=
+  H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c) mp true x <> H3Msg.OBlocked.
+
+Definition RequestAccepted reject mp (c : QpackH3.qconn) (s : nat) (x : Bytes.bytes) : Prop :=
+  exists q, H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c) mp true x = H3Msg.OAccept q.
+
+Lemma header_accepted_decided c s : HeaderAccepted c s -> HeaderDecided c s.
+Proof. intros [hs H] y. rewrite H. discriminate. Qed.
+
+Theorem request_accepted_parts reject mp c s x :
+  RequestAccepted reject mp c s x -> MessageDecided reject mp c s x /\ HeaderAccepted c s.
+Proof.
+  intros [q H]. split; [unfold MessageDecided; rewrite H; discriminate|].
+  unfold H3Msg.h3_outcome_q in H.
+  destruct (H3Wire.h3_front reject true x) as [m| | | |]; try discriminate.
+  destruct (QpackH3.dq_conn s c 0 (H3Wire.n_header m)) as [hs| |] eqn:D; try discriminate.
+  - exists hs. intros y. rewrite (QpackH3.dq_conn_by_name s c 0 y (H3Wire.n_header m)). exact D.
+Qed.
+
+(** A decided header is not an accepted request: on a reachable QPACK
+    connection, stream 4's header section has the answer [QdErr]. *)
+Theorem h3_header_decided_not_accepted :
+  exists c, QpackH3.qc_run Qpack.q_impatient (fun _ => None) 1 (QpackH3.qc0 QpackH3.ex_t0) QpackH3.conflate_evs = Some c /\
+    HeaderDecided c 4 /\ ~ HeaderAccepted c 4 /\ forall reject mp x, ~ RequestAccepted reject mp c 4 x.
+Proof.
+  destruct QpackH3.bytes_binding_conflates as (c & R & _ & E & _).
+  assert (Ey : forall y, QpackH3.dq_conn 4 c 0 y = H3Msg.QdErr)
+    by (intros y; rewrite (QpackH3.dq_conn_by_name 4 c 0 y []); exact E).
+  exists c. split; [exact R|]. split; [intros y; rewrite Ey; discriminate|].
+  assert (Nh : ~ HeaderAccepted c 4) by (intros [hs H]; specialize (H []); rewrite Ey in H; discriminate H).
+  split; [exact Nh|]. intros reject mp x A. exact (Nh (proj2 (request_accepted_parts _ _ _ _ _ A))).
+Qed.
+
+Section H3Exec.
+  Variables (lim : nat) (early : bool).
+  Variables (reject : nat -> bool) (mp : H2Msg.mprofile).
+  Variables (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat).
+
+  Definition upd (rb : nat -> Bytes.bytes) (sid : nat) (v : Bytes.bytes) : nat -> Bytes.bytes :=
+    fun s => if Nat.eqb s sid then v else rb s.
+
+  Definition commit_ok (c : QpackH3.qconn) (dr : list nat) (rb : nat -> Bytes.bytes) (sid : nat) : Prop :=
+    if early then HeaderAccepted c sid else In sid dr /\ RequestAccepted reject mp c sid (rb sid).
+
+  Inductive H3X : nat -> list nat -> list nat -> list nat -> QpackH3.qconn -> (nat -> Bytes.bytes) ->
+                  list (nat * QpackH3.qconn * Bytes.bytes) -> Prop :=
+  | X0 t : H3X 0 [] [] [] (QpackH3.qc0 t) (fun _ => []) []
+  | XFrame n sk dr cm c rb log sid (d : Bytes.bytes) (fin : bool) :
+      H3X n sk dr cm c rb log -> sid mod 4 = 0 -> sid / 4 < lim -> ~ In sid sk ->
+      H3X (Nat.max n (S (sid / 4))) (sk ++ (if fin then [sid] else [])) dr cm c (upd rb sid (rb sid ++ d)) log
+  | XAll n sk dr cm c rb log sid :
+      H3X n sk dr cm c rb log -> In sid sk -> ~ In sid dr -> H3X n sk (dr ++ [sid]) cm c rb log
+  | XQpack n sk dr cm c rb log ev c' :
+      H3X n sk dr cm c rb log -> QpackH3.qc_step qpf sget promised c ev = Some c' -> H3X n sk dr cm c' rb log
+  | XCommit n sk dr cm c rb log sid :
+      H3X n sk dr cm c rb log -> In sid (h3_opened n) -> ~ In sid cm -> commit_ok c dr rb sid ->
+      H3X n sk dr (cm ++ [sid]) c rb (log ++ [(sid, c, rb sid)]).
+
+  Definition logged (log : list (nat * QpackH3.qconn * Bytes.bytes)) (s : nat) : Prop :=
+    exists c x, In (s, c, x) log.
+
+  Lemma qreach_mono (P P' : nat -> Prop) n sk dr cm :
+    (forall s, P s -> P' s) -> QReach lim P early n sk dr cm -> QReach lim P' early n sk dr cm.
+  Proof.
+    intros H. induction 1; [constructor|eapply QRFrame|eapply QRAll|eapply QRCommit]; eauto.
+  Qed.
+
+  Theorem h3x_qreach n sk dr cm c rb log :
+    H3X n sk dr cm c rb log -> QReach lim (logged log) early n sk dr cm.
+  Proof.
+    induction 1 as [t|n sk dr cm c rb log sid d fin R IH M L Ns|n sk dr cm c rb log sid R IH Is Nd
+                    |n sk dr cm c rb log ev c' R IH S|n sk dr cm c rb log sid R IH Io Nc Ok].
+    - constructor.
+    - assert (E : (if fin then [sid] else []) = (if fin && negb (memb sid sk) then [sid] else [])).
+      { destruct (memb sid sk) eqn:Mb; [apply memb_true in Mb; contradiction|]. destruct fin; reflexivity. }
+      rewrite E. apply QRFrame; assumption.
+    - apply QRAll; assumption.
+    - exact IH.
+    - apply QRCommit.
+      + apply (qreach_mono (logged log)); [|exact IH].
+        intros s (c0 & x & I). exists c0, x. apply in_or_app. left. exact I.
+      + exact Io.
+      + intros e. unfold commit_ok in Ok. rewrite e in Ok. exact (proj1 Ok).
+      + exists c, (rb sid). apply in_or_app. right. left. reflexivity.
+      + exact Nc.
+  Qed.
+
+  Corollary h3x_reach_gen {TOrg TCont TAuth TName TVal} (cn : nat) (mk : nat -> lreq rid TOrg TCont TAuth TName TVal) :
+    (forall s, lr_id (mk s) = IdH3 cn s) ->
+    forall n sk dr cm c rb log, H3X n sk dr cm c rb log -> Gen _ _ _ _ _ (map (IdH3 cn) (h3_opened n)) (map mk cm).
+  Proof. intros Hid n sk dr cm c rb log R. exact (h3_reach_gen _ _ _ cn mk Hid _ _ _ _ (h3x_qreach _ _ _ _ _ _ _ R)). Qed.
+
+  Definition XInv (sk dr cm : list nat) (c : QpackH3.qconn) (rb : nat -> Bytes.bytes)
+             (log : list (nat * QpackH3.qconn * Bytes.bytes)) : Prop :=
+    (forall s, In s dr -> In s sk) /\
+    (forall s, In s cm -> logged log s) /\
+    (forall s c0 x, In (s, c0, x) log ->
+       In s cm /\ (exists evs, QpackH3.qc_run qpf sget promised c0 evs = Some c) /\
+       (if early then HeaderAccepted c0 s
+        else In s dr /\ RequestAccepted reject mp c0 s x /\ x = rb s)).
+
+  Theorem h3x_inv n sk dr cm c rb log : H3X n sk dr cm c rb log -> XInv sk dr cm c rb log.
+  Proof.
+    induction 1 as [t|n sk dr cm c rb log sid d fin R (I1 & I2 & I3) M L Ns|n sk dr cm c rb log sid R (I1 & I2 & I3) Is Nd
+                    |n sk dr cm c rb log ev c' R (I1 & I2 & I3) S|n sk dr cm c rb log sid R (I1 & I2 & I3) Io Nc Ok].
+    - split; [intros s []|]. split; [intros s []|intros s c0 x []].
+    - split; [intros s I; apply in_or_app; left; exact (I1 s I)|]. split; [exact I2|].
+      intros s c0 x I. destruct (I3 _ _ _ I) as (A & B & C). split; [exact A|]. split; [exact B|].
+      destruct early; [exact C|]. destruct C as (C1 & C2 & C3). split; [exact C1|]. split; [exact C2|].
+      unfold upd. destruct (Nat.eqb s sid) eqn:E; [|exact C3].
+      apply Nat.eqb_eq in E. subst. exfalso. exact (Ns (I1 _ C1)).
+    - split; [intros s I; apply in_app_or in I as [I|[<-|[]]]; [exact (I1 s I)|exact Is]|]. split; [exact I2|].
+      intros s c0 x I. destruct (I3 _ _ _ I) as (A & B & C). split; [exact A|]. split; [exact B|].
+      destruct early; [exact C|]. destruct C as (C1 & C2 & C3). split; [apply in_or_app; left; exact C1|]. auto.
+    - split; [exact I1|]. split; [exact I2|].
+      intros s c0 x I. destruct (I3 _ _ _ I) as (A & (evs & Ev) & C). split; [exact A|]. split; [|exact C].
+      exists (evs ++ [ev]). rewrite QpackH3.qc_run_app, Ev. cbn. rewrite S. reflexivity.
+    - split; [exact I1|]. split.
+      + intros s I. apply in_app_or in I as [I|[<-|[]]].
+        * destruct (I2 s I) as (c0 & x & J). exists c0, x. apply in_or_app. left. exact J.
+        * exists c, (rb sid). apply in_or_app. right. left. reflexivity.
+      + intros s c0 x I. apply in_app_or in I as [I|[E|[]]].
+        * destruct (I3 _ _ _ I) as (A & B & C). split; [apply in_or_app; left; exact A|]. split; [exact B|exact C].
+        * injection E as <- <- <-. split; [apply in_or_app; right; left; reflexivity|].
+          split; [exists []; reflexivity|]. unfold commit_ok in Ok.
+          destruct early; [exact Ok|]. destruct Ok as [O1 O2]. auto.
+  Qed.
+
+  (** Q01 + Q02, store and forward: Committed(s) => Opened(s) /\
+      DataRecvd(s) /\ RequestAccepted(s) at the commit state on the
+      commit bytes -- and the final state agrees, with the same request. *)
+  Theorem h3x_commit_accepted n sk dr cm c rb log s :
+    early = false -> H3X n sk dr cm c rb log -> In s cm ->
+    In s (h3_opened n) /\ In s dr /\
+    exists c0 q, In (s, c0, rb s) log /\
+      H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c0) mp true (rb s) = H3Msg.OAccept q /\
+      H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c) mp true (rb s) = H3Msg.OAccept q.
+  Proof.
+    intros Ea R I. destruct (h3x_inv _ _ _ _ _ _ _ R) as (_ & I2 & I3).
+    split; [exact (proj1 (h3_committed_complete _ _ _ _ _ _ _ _ (h3x_qreach _ _ _ _ _ _ _ R) I))|].
+    destruct (I2 s I) as (c0 & x & J). destruct (I3 _ _ _ J) as (_ & (evs & Ev) & C).
+    rewrite Ea in C. destruct C as (C1 & (q & C2) & ->).
+    split; [exact C1|]. exists c0, q. split; [exact J|]. split; [exact C2|].
+    rewrite (QpackH3.h3_qpack_final_stable reject mp qpf sget promised s c0 evs c true (rb s) Ev
+               ltac:(rewrite C2; discriminate)).
+    exact C2.
+  Qed.
+
+  (** Early forwarding: the header section was accepted at the commit
+      state and stays accepted at every later state. *)
+  Theorem h3x_commit_header n sk dr cm c rb log s :
+    early = true -> H3X n sk dr cm c rb log -> In s cm ->
+    In s (h3_opened n) /\ exists c0 x, In (s, c0, x) log /\ HeaderAccepted c0 s /\ HeaderAccepted c s.
+  Proof.
+    intros Ea R I. destruct (h3x_inv _ _ _ _ _ _ _ R) as (_ & I2 & I3).
+    split; [exact (proj1 (h3_committed_complete _ _ _ _ _ _ _ _ (h3x_qreach _ _ _ _ _ _ _ R) I))|].
+    destruct (I2 s I) as (c0 & x & J). destruct (I3 _ _ _ J) as (_ & (evs & Ev) & C).
+    rewrite Ea in C. exists c0, x. split; [exact J|]. split; [exact C|].
+    destruct C as [hs H]. exists hs. intros y.
+    rewrite (QpackH3.qc_dec_later _ _ _ s _ _ _ Ev 0 y ltac:(rewrite H; discriminate)). apply H.
+  Qed.
+
+  (** A stream whose header section fails to decode at every state is
+      never committed, in either profile. *)
+  Corollary h3x_decode_error_never_committed n sk dr cm c rb log s :
+    H3X n sk dr cm c rb log -> (forall c' y, QpackH3.dq_conn s c' 0 y = H3Msg.QdErr) -> ~ In s cm.
+  Proof.
+    intros R E I. destruct early eqn:Ea.
+    - destruct (h3x_commit_header _ _ _ _ _ _ _ s Ea R I) as (_ & c0 & x & _ & [hs H] & _).
+      specialize (H []). rewrite E in H. discriminate H.
+    - destruct (h3x_commit_accepted _ _ _ _ _ _ _ s Ea R I) as (_ & _ & c0 & q & _ & A & _).
+      destruct (request_accepted_parts reject mp c0 s (rb s) (ex_intro _ q A)) as [_ [hs H]].
+      specialize (H []). rewrite E in H. discriminate H.
+  Qed.
+End H3Exec.
+
+(** Non-vacuity: a store-and-forward run that commits.  A static table
+    holding the four pseudo-header fields of [H3Msg.plain_get_accepted];
+    stream 0 carries one empty HEADERS frame and its FIN, all its data
+    arrives, the QPACK section referencing the four static entries is
+    delivered, and the request is accepted at that state -- so stream 0
+    is committed, with the state of that moment in the log. *)
+Definition ex_sget : nat -> option Spec.field :=
+  fun i => nth_error [H3Msg.f_method; H3Msg.f_scheme; H3Msg.f_authority; H3Msg.f_path] i.
+Definition ex_qsec : QpackH3.qsec :=
+  QpackH3.mkQSec 0 0 [QpackH3.FStatic 0 None; QpackH3.FStatic 1 None; QpackH3.FStatic 2 None; QpackH3.FStatic 3 None].
+Definition ex_h3_bytes : Bytes.bytes := [Byte.x01; Byte.x00].
+
+Theorem h3x_live :
+  exists c rb, H3X 100 false (fun _ => false) H3Msg.p_h3 Qpack.q_impatient ex_sget 1
+                 1 [0] [0] [0] c rb [(0, c, ex_h3_bytes)] /\ rb 0 = ex_h3_bytes.
+Proof.
+  pose proof (X0 100 false (fun _ => false) H3Msg.p_h3 Qpack.q_impatient ex_sget 1 QpackH3.ex_t0) as R1.
+  pose proof (XFrame 100 false (fun _ => false) H3Msg.p_h3 Qpack.q_impatient ex_sget 1 _ _ _ _ _ _ _ 0 ex_h3_bytes true R1
+                eq_refl ltac:(cbn; lia) ltac:(cbn; tauto)) as R2. cbn in R2.
+  pose proof (XAll 100 false (fun _ => false) H3Msg.p_h3 Qpack.q_impatient ex_sget 1 _ _ _ _ _ _ _ 0 R2
+                ltac:(cbn; tauto) ltac:(cbn; tauto)) as R3. cbn in R3.
+  destruct (QpackH3.qc_step Qpack.q_impatient ex_sget 1 (QpackH3.qc0 QpackH3.ex_t0) (QpackH3.CSection 0 0 ex_qsec))
+    as [c|] eqn:S; [|vm_compute in S; discriminate S].
+  pose proof (XQpack 100 false (fun _ => false) H3Msg.p_h3 Qpack.q_impatient ex_sget 1 _ _ _ _ _ _ _ _ _ R3 S) as R4.
+  assert (Ok : commit_ok false (fun _ => false) H3Msg.p_h3 c [0] (upd (fun _ => []) 0 ([] ++ ex_h3_bytes)) 0).
+  { split; [left; reflexivity|]. vm_compute in S. injection S as <-. eexists. vm_compute. reflexivity. }
+  pose proof (XCommit 100 false (fun _ => false) H3Msg.p_h3 Qpack.q_impatient ex_sget 1 _ _ _ _ _ _ _ 0 R4
+                ltac:(cbn; tauto) ltac:(cbn; tauto) Ok) as R5.
+  exists c, (upd (fun _ => []) 0 ([] ++ ex_h3_bytes)). split; [exact R5|reflexivity].
 Qed.

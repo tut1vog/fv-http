@@ -253,3 +253,48 @@ InstGrpc.grpc_msg_ends_body
        InstGrpc.msgs_of_chunks lim ch = Some ms ->
        List.last (ListDef.map CompSpec.lr_end (InstGrpc.msg_lreqs conn sid ms)) 0 =
        length (List.concat ch)
+InstIdent.h3x_reach_gen
+     : forall (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (TOrg TCont TAuth TName TVal : Type) (cn : nat)
+         (mk : nat -> CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal),
+       (forall s : nat, CompSpec.lr_id (mk s) = CompSpec.IdH3 cn s) ->
+       forall (n : nat) (sk dr cm : list nat) (c : QpackH3.qconn) (rb : nat -> Bytes.bytes)
+         (log : list (nat * QpackH3.qconn * Bytes.bytes)),
+       InstIdent.H3X lim early reject mp qpf sget promised n sk dr cm c rb log ->
+       CompIdent.Gen TOrg TCont TAuth TName TVal
+         (ListDef.map (CompSpec.IdH3 cn) (InstIdent.h3_opened n)) (ListDef.map mk cm)
+InstIdent.h3x_commit_accepted
+     : forall (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised n : nat)
+         (sk dr cm : list nat) (c : QpackH3.qconn) (rb : nat -> Bytes.bytes)
+         (log : list (nat * QpackH3.qconn * Bytes.bytes)) (s : nat),
+       early = false ->
+       InstIdent.H3X lim early reject mp qpf sget promised n sk dr cm c rb log ->
+       List.In s cm ->
+       List.In s (InstIdent.h3_opened n) /\
+       List.In s dr /\
+       exists (c0 : QpackH3.qconn) (q : H2Msg.h2req),
+         List.In (s, c0, rb s) log /\
+         H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c0) mp true (rb s) = H3Msg.OAccept q /\
+         H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c) mp true (rb s) = H3Msg.OAccept q
+InstIdent.h3x_commit_header
+     : forall (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised n : nat)
+         (sk dr cm : list nat) (c : QpackH3.qconn) (rb : nat -> Bytes.bytes)
+         (log : list (nat * QpackH3.qconn * Bytes.bytes)) (s : nat),
+       early = true ->
+       InstIdent.H3X lim early reject mp qpf sget promised n sk dr cm c rb log ->
+       List.In s cm ->
+       List.In s (InstIdent.h3_opened n) /\
+       exists (c0 : QpackH3.qconn) (x : Bytes.bytes),
+         List.In (s, c0, x) log /\ InstIdent.HeaderAccepted c0 s /\ InstIdent.HeaderAccepted c s
+InstIdent.h3_header_decided_not_accepted
+     : exists c : QpackH3.qconn,
+         QpackH3.qc_run Qpack.q_impatient (fun _ : nat => None) 1 (QpackH3.qc0 QpackH3.ex_t0)
+           QpackH3.conflate_evs =
+         Some c /\
+         InstIdent.HeaderDecided c 4 /\
+         ~ InstIdent.HeaderAccepted c 4 /\
+         (forall (reject : nat -> bool) (mp : H2Msg.mprofile) (x : Bytes.bytes),
+          ~ InstIdent.RequestAccepted reject mp c 4 x)
