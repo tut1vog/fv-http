@@ -1589,3 +1589,98 @@ InstH1.imap 0
      : forall O : Type, nat -> (nat -> O) -> list ReqFwd.qwrite -> list (InstH1.h1_lreq O)
 
 Arguments SpFull.h1_sent_sp O%_type_scope conn%_nat_scope orgs%_function_scope ws%_list_scope
+NgxPolicy.NgxPolicy =
+fun (hostv : Bytes.bytes) (rin rout : Spec.request) =>
+Spec.req_method rout = Spec.req_method rin /\
+Spec.req_target rout = Spec.req_target rin /\
+Spec.req_body rout = Spec.req_body rin /\
+(forall nm : Bytes.bytes,
+ NgxPolicy.ngx_kept nm = true ->
+ Spec.field_values nm (Spec.req_fields rout) = Spec.field_values nm (Spec.req_fields rin)) /\
+Spec.req_version rout = (1, 1) /\
+Spec.field_values Grammar.s_host (Spec.req_fields rout) = (hostv :: nil)%list /\
+(Spec.field_values Grammar.s_transfer_encoding (Spec.req_fields rout) =
+ (Grammar.s_chunked :: nil)%list /\
+ Spec.field_values Grammar.s_content_length (Spec.req_fields rout) = nil \/
+ Spec.field_values Grammar.s_transfer_encoding (Spec.req_fields rout) = nil /\
+ Spec.field_values Grammar.s_content_length (Spec.req_fields rout) =
+ (H1Ser.dec (length (Spec.req_body rin)) :: nil)%list) /\
+(forall nm : Bytes.bytes,
+ List.In nm NgxPolicy.ngx_removed -> Spec.field_values nm (Spec.req_fields rout) = nil) /\
+Spec.req_trailers rout = nil
+     : Bytes.bytes -> Spec.request -> Spec.request -> Prop
+
+Arguments NgxPolicy.NgxPolicy hostv rin rout
+NgxPolicy.ngx_reads_close =
+fix ngx_reads_close
+  (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) 
+  (fuel : nat) (x : Bytes.bytes) {struct fuel} : list Spec.request :=
+  match fuel with
+  | 0 => nil
+  | S f =>
+      match NgxReq.ngx_req lim x with
+      | NgxReq.NAccept m t v fs b r c =>
+          if Pair.ngx_fwd_ok hostv m t fs
+          then
+           ({|
+              Spec.req_method := m;
+              Spec.req_target := t;
+              Spec.req_version := v;
+              Spec.req_fields := fs;
+              Spec.req_body := b;
+              Spec.req_trailers := nil
+            |} :: (if (c || early m t)%bool then nil else ngx_reads_close lim early hostv f r))%list
+          else nil
+      | _ => nil
+      end
+  end
+     : nat ->
+       (Bytes.bytes -> Bytes.bytes -> bool) ->
+       Bytes.bytes -> nat -> Bytes.bytes -> list Spec.request
+
+Arguments NgxPolicy.ngx_reads_close lim%_nat_scope early%_function_scope hostv fuel%_nat_scope x
+NgxPolicy.ngx_full_mr_close =
+fun (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (x : list Byte.byte) =>
+match NgxReq.ngx_req lim x with
+| NgxReq.NAccept m t v fs b r c =>
+    CompStream.MAcc
+      {|
+        Spec.req_method := m;
+        Spec.req_target := t;
+        Spec.req_version := v;
+        Spec.req_fields := fs;
+        Spec.req_body := b;
+        Spec.req_trailers := nil
+      |} r (c || early m t)
+| NgxReq.NErr => CompStream.MRej
+| NgxReq.NMore => CompStream.MMore
+end
+     : nat -> (Bytes.bytes -> Bytes.bytes -> bool) -> CompStream.mreader Spec.request Byte.byte
+
+Arguments NgxPolicy.ngx_full_mr_close lim%_nat_scope early%_function_scope _
+NgxE2E.R_e2e =
+fun (hostv : Bytes.bytes) (r3 r1 : Spec.request) =>
+exists rin rout : Spec.request,
+  SpRun.req_sim r3 rout /\ NgxPolicy.NgxPolicy hostv rin rout /\ NgxFull.R_ngx rin r1
+     : Bytes.bytes -> Spec.request -> Spec.request -> Prop
+
+Arguments NgxE2E.R_e2e hostv r3 r1
+NgxE2E.W_e2e =
+fun hostv : Bytes.bytes =>
+{|
+  CompSpec.rw_content := eq;
+  CompSpec.rw_auth :=
+    fun _ a : list Bytes.bytes => ListDef.map SpRun.sq a = (SpRun.sq hostv :: nil)%list;
+  CompSpec.rw_field :=
+    fun (_ : InstH1.h1_name) (s r : list Bytes.bytes) =>
+    ListDef.map SpRun.sq s = ListDef.map SpRun.sq (ListDef.map Bytes.trim r)
+|}
+     : Bytes.bytes ->
+       CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+
+Arguments NgxE2E.W_e2e hostv
+NgxE2E.N_e2e =
+fun n : InstH1.h1_name => NgxFull.N_ngx n /\ NgxPolicy.ngx_kept (snd n) = true
+     : InstH1.h1_name -> Prop
+
+Arguments NgxE2E.N_e2e n

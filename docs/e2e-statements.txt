@@ -937,3 +937,74 @@ RelayClose.ngx_hap_chain_relay_close
             (ReqFwdSp.qstream_sp
                (RelayClose.ngx_relay_close lim early hostv buffering part fuel (ReqFwd.qstream ws1))))
          (ListDef.map ReqFwd.qw_view ws1)
+RelayClose.ngx_rfc_chain_relay_close
+     : forall (q : Spec.Profile) (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : list Byte.byte -> list (list Byte.byte))
+         (fuel : nat) (ws1 : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws1 ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       CompSpec.prefix_by eq
+         (ReqFwd.be_stream (ReqFwd.be_spec q) fuel
+            (ReqFwdSp.qstream_sp
+               (RelayClose.ngx_relay_close lim early hostv buffering part fuel (ReqFwd.qstream ws1))))
+         (ListDef.map ReqFwd.qw_view ws1)
+RelayClose.ngx_relay_close_stops
+     : ListDef.Forall ReqFwd.qw_ok (RelayClose.w_close :: RelayClose.w_next :: nil) /\
+       length
+         (Middle.ngx_relay 1000
+            (RelayClose.b2
+               (String.String (Ascii.Ascii false true false false false true true false)
+                  String.EmptyString))
+            true (fun d : Bytes.bytes => (d :: nil)%list) 3
+            (ReqFwd.qstream (RelayClose.w_close :: RelayClose.w_next :: nil))) =
+       2 /\
+       length
+         (RelayClose.ngx_relay_close 1000 RelayClose.never
+            (RelayClose.b2
+               (String.String (Ascii.Ascii false true false false false true true false)
+                  String.EmptyString))
+            true (fun d : Bytes.bytes => (d :: nil)%list) 3
+            (ReqFwd.qstream (RelayClose.w_close :: RelayClose.w_next :: nil))) =
+       1
+TraceFull.profile_trace_safe_compat
+     : forall (p q : Spec.Profile) (wbytes : ?W -> Bytes.bytes) (view : ?W -> ?Q)
+         (R : Spec.request -> ?Q -> Prop) (P : ?W -> Prop),
+       Spec.profile_le p q ->
+       TraceFull.ReqSimCompat R ->
+       CompTrace.faithful_tr wbytes view R P (Stream.spec_mr q) ->
+       CompTrace.accept_stable (Stream.spec_mr q) ->
+       forall s : CompTrace.st Byte.byte ?W Spec.request,
+       CompTrace.Reach Byte.byte ?W Spec.request wbytes P (Stream.spec_mr p) s ->
+       CompTrace.Inv Byte.byte ?W ?Q Spec.request wbytes view R P s
+where
+?W : [ |- Type]
+?Q : [ |- Type]
+TraceFull.h1_full_trace_safe_close
+     : forall (p q : Spec.Profile) (s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
+       Spec.profile_le p q ->
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+         (Stream.spec_mr p) s ->
+       CompTrace.Inv Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwd.qw_bytes
+         InstH1.qw_full SpRun.req_sim ReqFwd.qw_ok s
+TraceFull.h1_profile_trace_semantic
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (p q : Spec.Profile)
+         (s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
+       Spec.profile_le p q ->
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+         (Stream.spec_mr p) s ->
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes InstH1.W_h1 (fun _ : InstH1.h1_name => True) (InstH1.h1_got O conn orgs s)
+         (InstH1.h1_fwd O conn orgs s) /\
+       (CompTrace.s_bclosed Byte.byte ReqFwd.qwrite Spec.request s = false ->
+        CompTrace.s_pos Byte.byte ReqFwd.qwrite Spec.request s =
+        length
+          (CompRefine.carrier ReqFwd.qw_bytes
+             (ListDef.firstn (length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request s))
+                (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request s))))
+SpFull.h1_full_sp
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (q : Spec.Profile) 
+         (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         InstH1.W_h1 (fun _ : InstH1.h1_name => True) (SpFull.h1_read_sp O conn orgs q fuel ws)
+         (SpFull.h1_sent_sp O conn orgs ws)
