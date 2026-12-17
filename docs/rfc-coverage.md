@@ -242,6 +242,8 @@
 
 | 编号 | 条款 | 原来的问题 | 修订 | 相关定理 |
 | --- | --- | --- | --- | --- |
+| U01 | RFC 9204 §2.1.2、§2.2.1；RFC 9114 §4.1 | `h3_outcome` 的解码器只有「解出 / 失败」两种回答，QPACK 的「阻塞」表达不了；`h3_outcome_progress` 实际只对不会阻塞的解码器成立 | 三态解码器 `qdec`（`QdOk`、`QdBlocked`、`QdErr`）与 `h3_outcome_q`，新结果 `OBlocked`（等编码器流）与 `OWait`（等请求流字节）分开；原 `h3_outcome` 是不阻塞的特例 | `H3Msg.h3_outcome_is_q`、`h3_q_progress`、`h3_q_ended_outcomes`、`h3_q_blocked_why`、`h3_q_never_blocked`、`h3_q_final_stable`、`h3_q_unblocked_decides`、`Qpack.qsection_unblocks` |
+| U02 | RFC 9204 §2.1.2 | 等待表内部的顺序已证，但新到字段节是否排队由驱动决定：本流已有字段节在等时，驱动会先解码新的字段节；`unblock_partition` 只是成员关系，不排除重复或丢失 | 调度进模型 `qsch_step`/`qsch_run`；对任意事件序列证明按流的顺序等式、全体的排列关系、交付时 RIC 已达到、承诺上限 | `Qpack.qsch_run_stream_order`、`qsch_run_permutation`、`qsch_run_delivered_prefix`、`qsch_run_delivered_reached`、`qsch_run_within_promise`、`unblock_from_stream`、`unblock_from_perm`、`qs_stream_order_kept` |
 | U03 | — | `qpack_cases.py` 只记录每条输出的最后 220 个字符，`validation/xcheck/README.md` 却说记录整条输出 | 记录整条输出，只有终端显示可以截断 | — |
 | U04 | — | 6 条 `/ric` 用例与普通用例调用同一个模型函数，是重复执行，却计入用例数 | 删去，QPACK 23 个不同场景；README 分列场景数与执行次数 | — |
 | U05 | RFC 9113 §8 | `grpc_status_is_h2_valid` 的结论是「所选 profile 下 `accept_resp` 接受」，文档有时读成「符合 RFC 9113」 | 统一表述：对所选 H2 profile 成立；与 RFC 的关系依赖 profile 的符合性和 `accept_resp` 的忠实度 | `Grpc.grpc_status_is_h2_valid` |

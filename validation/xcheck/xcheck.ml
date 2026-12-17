@@ -449,28 +449,41 @@ let run_qpack (qp : qprofile) script =
     out := Printf.sprintf "SEC:%s:ric=%d,base=%d:%s" sid (zi ric) (zi base)
              (String.concat "," (List.map (fun (n, v) -> n ^ "=" ^ v) fields)) :: !out
   in
-  (* Blocked sections, connection-wide (RFC 9204 §2.1.2): the waiting list
-     and its verdicts are the model's (Qpack.block_section, Qpack.unblock);
-     the driver keeps only each section's bytes, under the model's tag. *)
-  let pend = ref [] and stash = ref [] and ntag = ref 0 in
-  let rec try_sec sid h =
-    try sec sid h with Blk ric ->
-      let tag = !ntag in incr ntag;
-      (match block_section (z !blocked) !pend
-               { qp_sid = z (int_of_string sid); qp_ric = ric; qp_tag = z tag } with
-       | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
-       | Some p -> pend := p; stash := (tag, (sid, h)) :: !stash;
-                   out := ("BLK:" ^ sid) :: !out)
-  and release () =
-    let (r, w) = unblock !t.dq_inserted !pend in
-    pend := w;
-    List.iter (fun s -> let (sid, h) = List.assoc (zi s.qp_tag) !stash in try_sec sid h) r;
-    if r <> [] then release ()
-  in
+  (* Scheduling, connection-wide (RFC 9204 §2.1.2; fourth external review
+     U02): whether an arriving section is decoded now or waits, the
+     waiting list, the blocked-stream count and the release order are all
+     Qpack.qsch_step's.  The driver keeps each section's bytes under the
+     model's tag and decodes a section when the model delivers it. *)
+  let sched = ref (qsc0 (z 0)) and stash = ref [] and ntag = ref 0 in
+  let ric_of h =
+    let (enc, _) = qint 8 (explode (of_hex h)) in
+    match decode_insert_count (z (zi !t.dq_max_capacity / 32)) enc !t.dq_inserted with
+    | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
+    | Some n -> n in
+  let step ev =
+    let n = List.length !sched.qs_done in
+    (match qsch_step (z !blocked) !sched ev with
+     | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
+     | Some st -> sched := st);
+    let fresh = List.filteri (fun i _ -> i >= n) !sched.qs_done in
+    List.iter (fun s ->
+      let (sid, h, ric) = List.assoc (zi s.qp_tag) !stash in
+      (* the Required Insert Count read on arrival is the one the model
+         scheduled with; decoding again later must give the same *)
+      if not (Zt.equal (ric_of h) ric) then failwith "Required Insert Count changed";
+      try sec sid h with Blk _ -> failwith "model delivered a blocked section") fresh;
+    fresh <> [] in
+  let arrive sid h =
+    let ric = ric_of h in
+    let tag = !ntag in incr ntag;
+    stash := (tag, (sid, h, ric)) :: !stash;
+    if not (step (QSection { qp_sid = z (int_of_string sid); qp_ric = ric; qp_tag = z tag })) then
+      out := ("BLK:" ^ sid) :: !out in
+  let on_insert () = ignore (step QInsert) in
   (try
     List.iter (fun step ->
       match String.split_on_char ' ' (String.trim step) with
-      | ["MAX"; n] -> t := dq0 (z (int_of_string n))
+      | ["MAX"; n] -> t := dq0 (z (int_of_string n)); sched := qsc0 (z 0)
       | ["BLOCKED"; n] -> blocked := int_of_string n
       | ["ACKED"; n] -> t := { !t with dq_acked = z (int_of_string n) }
       | ["ENC"; h] ->
@@ -496,7 +509,7 @@ let run_qpack (qp : qprofile) script =
               let (v, r) = qstr 7 r in
               ok_or () (insert_verdict !t (name, v));
               t := do_insert !t (name, v);
-              out := Printf.sprintf "INS:%s=%s" (implode name) (implode v) :: !out;
+              out := Printf.sprintf "INS:%s=%s" (implode name) (implode v) :: !out; on_insert ();
               x := r
             end else if b land 0x40 <> 0 then begin
               (* Insert with Literal Name, §4.3.3: 01 H len(5) *)
@@ -504,7 +517,7 @@ let run_qpack (qp : qprofile) script =
               let (v, r) = qstr 7 r in
               ok_or () (insert_verdict !t (n, v));
               t := do_insert !t (n, v);
-              out := Printf.sprintf "INS:%s=%s" (implode n) (implode v) :: !out;
+              out := Printf.sprintf "INS:%s=%s" (implode n) (implode v) :: !out; on_insert ();
               x := r
             end else if b land 0x20 <> 0 then begin
               (* Set Dynamic Table Capacity, §4.3.1: 001 cap(5) *)
@@ -523,12 +536,11 @@ let run_qpack (qp : qprofile) script =
                | Some e ->
                    ok_or () (insert_verdict !t e);
                    t := do_insert !t e;
-                   out := Printf.sprintf "DUP:%d" abs :: !out);
+                   out := Printf.sprintf "DUP:%d" abs :: !out; on_insert ());
               x := r
             end
-          done;
-          release ()
-      | ["SEC"; sid; h] -> try_sec sid h
+          done
+      | ["SEC"; sid; h] -> arrive sid h
       | _ -> failwith ("qpack step " ^ step))
       steps
   with QErr e -> out := ("ERR:" ^ e) :: !out);

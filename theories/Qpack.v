@@ -24,7 +24,7 @@
     decoder's Insert Count) and is the same for every profile
     ([ric_block_profile_free]). *)
 
-From Stdlib Require Import List Bool Arith Lia.
+From Stdlib Require Import List Bool Arith Lia Permutation.
 From FvHttp Require Import Bytes Spec H2Msg Hpack H3Frame H3Stream2 H3Settings.
 Import ListNotations.
 
@@ -1332,3 +1332,234 @@ Example two_streams_over_one :
   block_section 1 [mkQPend 4 2 0] (mkQPend 8 2 1) = None
   /\ block_section 1 [mkQPend 4 2 0] (mkQPend 4 3 1) = Some [mkQPend 4 2 0; mkQPend 4 3 1].
 Proof. split; reflexivity. Qed.
+
+(** ** Scheduling every field section of a connection (U02)
+
+    [block_section] and [unblock] order the sections already waiting.
+    The fourth external review (U02) observed that the decision whether
+    an *arriving* section waits was still the cross-check driver's: it
+    decoded a section as soon as its Required Insert Count was reached,
+    even when an earlier section of the same stream was still waiting --
+    out of stream order.  [qsch_step] makes that decision part of the
+    model.  An arriving section is decoded at once only if its Required
+    Insert Count has been reached (§2.1.2: it is not blocked,
+    [qsection_blocked_iff]) and no section of its stream is waiting;
+    otherwise it joins the waiting list ([block_section]).  An insert on
+    the encoder stream raises the Insert Count and releases what
+    [unblock] releases.
+
+    Over every sequence of events ([qsch_run]) the delivered sections and
+    the waiting ones together are exactly the arrivals: per stream, in
+    arrival order ([qsch_run_stream_order]), and as a multiset
+    ([qsch_run_permutation]) -- nothing is lost, duplicated or reordered
+    within a stream; every delivered section had its Required Insert
+    Count reached ([qsch_run_delivered_reached]); and the promise of
+    SETTINGS_QPACK_BLOCKED_STREAMS holds in every state
+    ([qsch_run_within_promise]). *)
+Inductive qev := QSection (s : qpend) | QInsert.
+
+Record qsched := mkQSched { qs_ins : nat; qs_pend : list qpend; qs_done : list qpend }.
+
+Definition qsc0 (ins : nat) : qsched := mkQSched ins [] [].
+
+Definition decodable_now (st : qsched) (s : qpend) : bool :=
+  Nat.leb (qp_ric s) (qs_ins st) && negb (existsb (Nat.eqb (qp_sid s)) (map qp_sid (qs_pend st))).
+
+Definition qsch_step (promised : nat) (st : qsched) (ev : qev) : option qsched :=
+  match ev with
+  | QInsert =>
+      let ins := S (qs_ins st) in
+      let (r, w) := unblock ins (qs_pend st) in
+      Some (mkQSched ins w (qs_done st ++ r))
+  | QSection s =>
+      if decodable_now st s then Some (mkQSched (qs_ins st) (qs_pend st) (qs_done st ++ [s]))
+      else match block_section promised (qs_pend st) s with
+           | Some p => Some (mkQSched (qs_ins st) p (qs_done st))
+           | None => None                       (** QPACK_DECOMPRESSION_FAILED *)
+           end
+  end.
+
+Fixpoint qsch_run (promised : nat) (st : qsched) (evs : list qev) : option qsched :=
+  match evs with
+  | [] => Some st
+  | ev :: evs' =>
+      match qsch_step promised st ev with
+      | Some st' => qsch_run promised st' evs'
+      | None => None
+      end
+  end.
+
+Definition arrivals (evs : list qev) : list qpend :=
+  flat_map (fun ev => match ev with QSection s => [s] | QInsert => [] end) evs.
+
+Definition of_stream (k : nat) (l : list qpend) : list qpend :=
+  filter (fun s => Nat.eqb (qp_sid s) k) l.
+
+(** The two lemmas behind stream order: a stream already held back
+    releases nothing, and per stream the released sections are a prefix
+    of its waiting ones. *)
+Lemma unblock_from_held ins held pend k :
+  In k held -> of_stream k (fst (unblock_from ins held pend)) = [].
+Proof.
+  revert held. induction pend as [|x pend IH]; intros held H; [reflexivity|].
+  cbn [unblock_from].
+  destruct (Nat.leb (qp_ric x) ins && negb (existsb (Nat.eqb (qp_sid x)) held)) eqn:B.
+  - specialize (IH held H). destruct (unblock_from ins held pend) as [r w]. cbn in *.
+    destruct (Nat.eqb (qp_sid x) k) eqn:E; [|exact IH].
+    exfalso. apply andb_prop in B as [_ B]. apply negb_true_iff in B.
+    apply Nat.eqb_eq in E. subst k.
+    assert (existsb (Nat.eqb (qp_sid x)) held = true) as T
+      by (apply existsb_exists; exists (qp_sid x); split; [exact H|apply Nat.eqb_refl]).
+    congruence.
+  - specialize (IH (qp_sid x :: held) (or_intror H)).
+    destruct (unblock_from ins (qp_sid x :: held) pend) as [r w]. exact IH.
+Qed.
+
+Lemma unblock_from_stream ins held pend k :
+  of_stream k pend
+  = of_stream k (fst (unblock_from ins held pend)) ++ of_stream k (snd (unblock_from ins held pend)).
+Proof.
+  revert held. induction pend as [|x pend IH]; intros held; [reflexivity|].
+  cbn [unblock_from].
+  destruct (Nat.leb (qp_ric x) ins && negb (existsb (Nat.eqb (qp_sid x)) held)).
+  - specialize (IH held). destruct (unblock_from ins held pend) as [r w]. cbn in *.
+    destruct (Nat.eqb (qp_sid x) k); [cbn; f_equal|]; exact IH.
+  - specialize (IH (qp_sid x :: held)).
+    pose proof (unblock_from_held ins (qp_sid x :: held) pend (qp_sid x) (or_introl eq_refl)) as Hd.
+    destruct (unblock_from ins (qp_sid x :: held) pend) as [r w]. cbn [fst snd] in *.
+    unfold of_stream in *. cbn [filter].
+    destruct (Nat.eqb (qp_sid x) k) eqn:E.
+    + apply Nat.eqb_eq in E. subst k. rewrite IH, Hd. reflexivity.
+    + exact IH.
+Qed.
+
+Lemma unblock_from_perm ins held pend :
+  Permutation pend (fst (unblock_from ins held pend) ++ snd (unblock_from ins held pend)).
+Proof.
+  revert held. induction pend as [|x pend IH]; intros held; [constructor|].
+  cbn [unblock_from].
+  destruct (Nat.leb (qp_ric x) ins && negb (existsb (Nat.eqb (qp_sid x)) held)).
+  - specialize (IH held). destruct (unblock_from ins held pend) as [r w]. cbn in *.
+    constructor. exact IH.
+  - specialize (IH (qp_sid x :: held)).
+    destruct (unblock_from ins (qp_sid x :: held) pend) as [r w]. cbn in *.
+    apply Permutation_cons_app. exact IH.
+Qed.
+
+(** The invariant of a schedule after the arrivals [arr]. *)
+Definition qs_inv (promised : nat) (arr : list qpend) (st : qsched) : Prop :=
+  blocked_count (qs_pend st) <= promised
+  /\ (forall k, of_stream k arr = of_stream k (qs_done st) ++ of_stream k (qs_pend st))
+  /\ Permutation arr (qs_done st ++ qs_pend st)
+  /\ (forall s, In s (qs_done st) -> qp_ric s <= qs_ins st).
+
+Lemma of_stream_app k l1 l2 : of_stream k (l1 ++ l2) = of_stream k l1 ++ of_stream k l2.
+Proof. apply filter_app. Qed.
+
+Lemma of_stream_absent k l :
+  existsb (Nat.eqb k) (map qp_sid l) = false -> of_stream k l = [].
+Proof.
+  induction l as [|x l IH]; [reflexivity|]. cbn [map existsb of_stream filter].
+  intros H. apply orb_false_iff in H as [H1 H2].
+  rewrite Nat.eqb_sym in H1. unfold of_stream in IH. rewrite H1. exact (IH H2).
+Qed.
+
+Lemma qsch_step_inv promised arr st ev st' :
+  qs_inv promised arr st -> qsch_step promised st ev = Some st' ->
+  qs_inv promised (arr ++ match ev with QSection s => [s] | QInsert => [] end) st'.
+Proof.
+  unfold qs_inv. intros (C & O & P & R). destruct ev as [s|]; cbn [qsch_step].
+  - destruct (decodable_now st s) eqn:D.
+    + intros E. injection E as <-. unfold decodable_now in D.
+      apply andb_prop in D as [D1 D2]. apply negb_true_iff in D2. apply Nat.leb_le in D1.
+      cbn -[of_stream blocked_count app arrivals]. split; [exact C|]. split; [|split].
+      * intros k. rewrite !of_stream_app, O.
+        destruct (Nat.eqb (qp_sid s) k) eqn:E.
+        -- apply Nat.eqb_eq in E. subst k. rewrite (of_stream_absent _ _ D2).
+           cbn [of_stream filter]. rewrite Nat.eqb_refl. rewrite !app_nil_r. reflexivity.
+        -- cbn [of_stream filter]. rewrite E. rewrite !app_nil_r. reflexivity.
+      * rewrite <- app_assoc. rewrite (Permutation_app_comm [s] (qs_pend st)), app_assoc.
+        apply Permutation_app_tail. exact P.
+      * intros x I. apply in_app_or in I as [I|[<-|[]]]; [exact (R x I)|exact D1].
+    + destruct (block_section promised (qs_pend st) s) as [p|] eqn:B; [|discriminate].
+      intros E. injection E as <-. cbn -[of_stream blocked_count app arrivals].
+      assert (Ep : p = qs_pend st ++ [s])
+        by (unfold block_section in B; destruct (blocked_verdict _ _); [discriminate|];
+            injection B as <-; reflexivity).
+      split; [exact (block_section_within_promise _ _ _ _ B)|]. subst p.
+      split; [|split].
+      * intros k. rewrite !of_stream_app, O, app_assoc. reflexivity.
+      * rewrite app_assoc. apply Permutation_app_tail. exact P.
+      * exact R.
+  - unfold unblock. pose proof (unblock_from_stream (S (qs_ins st)) [] (qs_pend st)) as Os.
+    pose proof (unblock_from_perm (S (qs_ins st)) [] (qs_pend st)) as Pm.
+    pose proof (unblock_count_le (S (qs_ins st)) (qs_pend st)) as Cl. unfold unblock in Cl.
+    assert (Rl : forall x, In x (fst (unblock_from (S (qs_ins st)) [] (qs_pend st))) ->
+                           qp_ric x <= S (qs_ins st)) by apply unblock_from_released.
+    destruct (unblock_from (S (qs_ins st)) [] (qs_pend st)) as [r w]. cbn [fst snd] in *.
+    intros E. injection E as <-. cbn -[of_stream blocked_count app arrivals]. rewrite app_nil_r.
+    split; [lia|]. split; [|split].
+    + intros k. rewrite O, Os, of_stream_app, app_assoc. reflexivity.
+    + rewrite <- app_assoc. eapply Permutation_trans; [exact P|].
+      apply Permutation_app_head. exact Pm.
+    + intros x I. apply in_app_or in I as [I|I]; [specialize (R x I); lia|exact (Rl x I)].
+Qed.
+
+Theorem qsch_run_inv promised arr st evs st' :
+  qs_inv promised arr st -> qsch_run promised st evs = Some st' ->
+  qs_inv promised (arr ++ arrivals evs) st'.
+Proof.
+  revert arr st. induction evs as [|ev evs IH]; intros arr st I H.
+  - cbn in H. injection H as <-. rewrite app_nil_r. exact I.
+  - cbn [qsch_run] in H. destruct (qsch_step promised st ev) as [st1|] eqn:S; [|discriminate].
+    pose proof (qsch_step_inv _ _ _ _ _ I S) as I1.
+    specialize (IH _ _ I1 H). cbn [arrivals flat_map]. rewrite app_assoc. exact IH.
+Qed.
+
+Lemma qsc0_inv promised ins : qs_inv promised [] (qsc0 ins).
+Proof.
+  split; [cbn; lia|]. split; [reflexivity|]. split; [constructor|]. intros s [].
+Qed.
+
+Theorem qsch_run_stream_order promised ins evs st k :
+  qsch_run promised (qsc0 ins) evs = Some st ->
+  of_stream k (arrivals evs) = of_stream k (qs_done st) ++ of_stream k (qs_pend st).
+Proof. intros H. exact (proj1 (proj2 (qsch_run_inv _ _ _ _ _ (qsc0_inv promised ins) H)) k). Qed.
+
+Theorem qsch_run_permutation promised ins evs st :
+  qsch_run promised (qsc0 ins) evs = Some st ->
+  Permutation (arrivals evs) (qs_done st ++ qs_pend st).
+Proof. intros H. exact (proj1 (proj2 (proj2 (qsch_run_inv _ _ _ _ _ (qsc0_inv promised ins) H)))). Qed.
+
+Theorem qsch_run_within_promise promised ins evs st :
+  qsch_run promised (qsc0 ins) evs = Some st -> blocked_count (qs_pend st) <= promised.
+Proof. intros H. exact (proj1 (qsch_run_inv _ _ _ _ _ (qsc0_inv promised ins) H)). Qed.
+
+Theorem qsch_run_delivered_reached promised ins evs st s :
+  qsch_run promised (qsc0 ins) evs = Some st -> In s (qs_done st) -> qp_ric s <= qs_ins st.
+Proof. intros H. exact (proj2 (proj2 (proj2 (qsch_run_inv _ _ _ _ _ (qsc0_inv promised ins) H))) s). Qed.
+
+(** Delivered order within a stream is arrival order: the delivered
+    sections of stream [k] are a prefix of its arrivals. *)
+Corollary qsch_run_delivered_prefix promised ins evs st k :
+  qsch_run promised (qsc0 ins) evs = Some st ->
+  exists rest, of_stream k (arrivals evs) = of_stream k (qs_done st) ++ rest.
+Proof. intros H. exists (of_stream k (qs_pend st)). exact (qsch_run_stream_order _ _ _ _ k H). Qed.
+
+(** The case the review pointed at: a later section of a stream whose
+    earlier section waits is not decoded first, even though its own
+    Required Insert Count is already reached. *)
+Example qs_stream_order_kept :
+  qsch_run 1 (qsc0 1) [QSection (mkQPend 4 3 0); QSection (mkQPend 4 0 1)]
+  = Some (mkQSched 1 [mkQPend 4 3 0; mkQPend 4 0 1] []).
+Proof. reflexivity. Qed.
+
+(** For [H3Msg.h3_outcome_q] (U01): a blocked section stops being blocked
+    once the Insert Count reaches its Required Insert Count, and the
+    lines play no part in it. *)
+Theorem qsection_unblocks p t t' ric base ls :
+  qsection_verdict p t ric base ls = SecBlocked -> ric <= dq_inserted t' ->
+  qsection_verdict p t' ric base ls <> SecBlocked.
+Proof.
+  intros _ L B. apply qsection_blocked_iff in B. lia.
+Qed.

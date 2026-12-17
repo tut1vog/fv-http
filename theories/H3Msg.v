@@ -285,7 +285,8 @@ Inductive h3out :=
 | OIncomplete
 | ODecodeErr
 | OMalformed
-| OAccept (q : h2req).
+| OAccept (q : h2req)
+| OBlocked.     (** waiting for another stream: the QPACK encoder stream (U01) *)
 
 Definition h3_outcome (reject : nat -> bool) (dec : bytes -> option (list field))
   (p : mprofile) (ended : bool) (x : bytes) : h3out :=
@@ -415,6 +416,151 @@ Proof.
   intros F N P q E.
   pose proof (h3_second_request_never_accepted reject dec p ended x fs h F N P) as R.
   rewrite h3_read_is_projection, E in R. discriminate.
+Qed.
+
+(** ** Field sections that wait for the encoder stream (U01)
+
+    [h3_outcome] takes the field-section decoder as
+    [bytes -> option (list field)]: decoded or failed.  A QPACK decoder
+    has a third answer -- the section is blocked until the encoder stream
+    delivers the entries it references (RFC 9204 §2.1.2, §2.2.1;
+    [Qpack.secv]'s [SecBlocked]) -- so a request stream that has ended
+    may still be waiting, on another stream.  The fourth external review
+    (U01) pointed out that [h3_outcome_progress] therefore only speaks of
+    decoders that never block.  [h3_outcome_q] takes a three-way decoder
+    and has a sixth outcome, [OBlocked]: waiting for the encoder stream,
+    as opposed to [OWait], waiting for request-stream bytes.
+
+    - [h3_outcome_is_q]: [h3_outcome] is the special case of a decoder
+      that never blocks, so every theorem about it is one about
+      [h3_outcome_q] for such decoders;
+    - [h3_q_progress]: once the request stream has ended the reader never
+      waits for request-stream bytes; [h3_q_ended_outcomes]: it has
+      decided, or it waits for the encoder stream, and only a blocked
+      field section of this stream makes it wait ([h3_q_blocked_why]);
+    - [h3_q_final_stable], [h3_q_unblocked_decides]: against a decoder
+      whose answers other than "blocked" do not change as the encoder
+      stream advances (a section is decoded once), a decided outcome
+      stays decided, and once no field section of the stream is blocked
+      the outcome is decided.  For QPACK, a section is blocked exactly
+      while the Insert Count is below its Required Insert Count
+      ([Qpack.qsection_blocked_iff]), and stops being blocked as inserts
+      arrive ([Qpack.qsection_unblocks]). *)
+Inductive qdec := QdOk (fs : list field) | QdBlocked | QdErr.
+
+Definition lift_dec (dec : bytes -> option (list field)) (y : bytes) : qdec :=
+  match dec y with Some fs => QdOk fs | None => QdErr end.
+
+Definition h3_msg_out (p : mprofile) (hs : list field) (data : list bytes) (tr : list field) : h3out :=
+  match h3_accept p hs data tr with Some q => OAccept q | None => OMalformed end.
+
+Definition h3_outcome_q (reject : nat -> bool) (dq : bytes -> qdec)
+  (p : mprofile) (ended : bool) (x : bytes) : h3out :=
+  match h3_front reject ended x with
+  | NOpen => OWait
+  | NErr => OFrameErr H3_FRAME_UNEXPECTED
+  | NTrunc => OFrameErr H3_FRAME_ERROR
+  | NIncomplete => OIncomplete
+  | NOk m =>
+      match dq (n_header m) with
+      | QdBlocked => OBlocked
+      | QdErr => ODecodeErr
+      | QdOk hs =>
+          match n_trailer m with
+          | None => h3_msg_out p hs (n_data m) []
+          | Some t =>
+              match dq t with
+              | QdBlocked => OBlocked
+              | QdErr => ODecodeErr
+              | QdOk tr => h3_msg_out p hs (n_data m) tr
+              end
+          end
+      end
+  end.
+
+Theorem h3_outcome_is_q reject dec p ended x :
+  h3_outcome reject dec p ended x = h3_outcome_q reject (lift_dec dec) p ended x.
+Proof.
+  unfold h3_outcome, h3_outcome_q, lift_dec, h3_msg_out.
+  destruct (h3_front reject ended x) as [m| | | |]; try reflexivity.
+  destruct (dec (n_header m)) as [hs|]; [|destruct (n_trailer m); reflexivity].
+  destruct (n_trailer m) as [t|]; [destruct (dec t)|]; reflexivity.
+Qed.
+
+Lemma h3_msg_out_decided p hs data tr :
+  h3_msg_out p hs data tr <> OWait /\ h3_msg_out p hs data tr <> OBlocked.
+Proof. unfold h3_msg_out. destruct (h3_accept p hs data tr); split; discriminate. Qed.
+
+Theorem h3_q_progress reject dq p x : h3_outcome_q reject dq p true x <> OWait.
+Proof.
+  unfold h3_outcome_q. pose proof (h3_front_ended_decides reject x) as D.
+  destruct (h3_front reject true x) as [m| | | |]; try discriminate;
+    [|intros _; apply D; reflexivity].
+  destruct (dq (n_header m)) as [hs| |]; try discriminate.
+  destruct (n_trailer m) as [t|]; [destruct (dq t) as [tr| |]; try discriminate|];
+    apply h3_msg_out_decided.
+Qed.
+
+Theorem h3_q_blocked_why reject dq p ended x :
+  h3_outcome_q reject dq p ended x = OBlocked ->
+  exists m, h3_front reject ended x = NOk m
+    /\ (dq (n_header m) = QdBlocked
+        \/ exists hs t, dq (n_header m) = QdOk hs /\ n_trailer m = Some t /\ dq t = QdBlocked).
+Proof.
+  unfold h3_outcome_q. destruct (h3_front reject ended x) as [m| | | |]; try discriminate.
+  intros H. exists m. split; [reflexivity|].
+  destruct (dq (n_header m)) as [hs| |] eqn:Dh; [|left; reflexivity|discriminate].
+  right. destruct (n_trailer m) as [t|] eqn:T; [|exfalso; exact (proj2 (h3_msg_out_decided _ _ _ _) H)].
+  destruct (dq t) eqn:Dt; [exfalso; exact (proj2 (h3_msg_out_decided _ _ _ _) H)| |discriminate].
+  exists hs, t. repeat split; assumption.
+Qed.
+
+(** After the end of the request stream: decided, or waiting for the
+    encoder stream -- and with a decoder that never blocks, decided. *)
+Theorem h3_q_ended_outcomes reject dq p x :
+  h3_outcome_q reject dq p true x = OBlocked
+  \/ (h3_outcome_q reject dq p true x <> OWait /\ h3_outcome_q reject dq p true x <> OBlocked).
+Proof.
+  destruct (h3_outcome_q reject dq p true x) eqn:E; try (right; split; discriminate).
+  - exfalso. exact (h3_q_progress reject dq p x E).
+  - left. reflexivity.
+Qed.
+
+Theorem h3_q_never_blocked reject dq p ended x :
+  (forall y, dq y <> QdBlocked) -> h3_outcome_q reject dq p ended x <> OBlocked.
+Proof.
+  intros N B. destruct (h3_q_blocked_why _ _ _ _ _ B) as (m & _ & [E|(hs & t & _ & _ & E)]);
+    exact (N _ E).
+Qed.
+
+(** [dq2] is [dq1] later on the connection: every answer of [dq1] other
+    than "blocked" is kept. *)
+Definition dec_later (dq1 dq2 : bytes -> qdec) : Prop :=
+  forall y, dq1 y <> QdBlocked -> dq2 y = dq1 y.
+
+Theorem h3_q_final_stable reject dq1 dq2 p ended x :
+  dec_later dq1 dq2 ->
+  h3_outcome_q reject dq1 p ended x <> OBlocked ->
+  h3_outcome_q reject dq2 p ended x = h3_outcome_q reject dq1 p ended x.
+Proof.
+  intros L. unfold h3_outcome_q.
+  destruct (h3_front reject ended x) as [m| | | |]; try reflexivity.
+  destruct (dq1 (n_header m)) as [hs| |] eqn:D1; [| intros N; exfalso; exact (N eq_refl)|].
+  - rewrite (L _ ltac:(rewrite D1; discriminate)), D1.
+    destruct (n_trailer m) as [t|]; [|reflexivity].
+    destruct (dq1 t) as [tr| |] eqn:T1; [| intros N; exfalso; exact (N eq_refl)|];
+      rewrite (L _ ltac:(rewrite T1; discriminate)), T1; reflexivity.
+  - rewrite (L _ ltac:(rewrite D1; discriminate)), D1. reflexivity.
+Qed.
+
+Theorem h3_q_unblocked_decides reject dq p x :
+  (forall m, h3_front reject true x = NOk m ->
+     dq (n_header m) <> QdBlocked /\ forall t, n_trailer m = Some t -> dq t <> QdBlocked) ->
+  h3_outcome_q reject dq p true x <> OWait /\ h3_outcome_q reject dq p true x <> OBlocked.
+Proof.
+  intros H. split; [apply h3_q_progress|]. intros B.
+  destruct (h3_q_blocked_why _ _ _ _ _ B) as (m & F & [E|(hs & t & _ & T & E)]);
+    destruct (H m F) as [Hh Ht]; [exact (Hh E)|exact (Ht t T E)].
 Qed.
 
 (** §4.3: "All pseudo-header fields MUST appear in the header section
