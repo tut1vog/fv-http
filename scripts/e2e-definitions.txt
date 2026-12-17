@@ -31,3 +31,13 @@ InstIdent.MessageDecided
 InstIdent.RequestAccepted
 InstIdent.commit_ok
 InstIdent.H3X
+Legacy.LegacyShape
+Legacy.K_old
+ProfileRefine.RefinesBy
+CrossId.DowngradeOrder
+E2E.LocalSafety
+E2E.Compatible
+E2E.IdentityPreserving
+E2E.LifecycleSafe
+E2E.EndToEndSafe
+E2E.H1Eq

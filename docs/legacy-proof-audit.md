@@ -77,7 +77,7 @@ exists k, k <= length l /\ out = map v (firstn k l)
 | `QpackH3.h3_qpack_decides` | 解码器参数 `bind : bytes → nat` 按字节选字段节；新体系按（流号, 序号）的出现身份 | **已重证**（第六节、R06、N02）：前提改为「本流已有 1 或 2 个字段节到达」 |
 | `QpackH3.dq_conn_sound` | 解析器参数 `secof` 不看表；I03 引入到达表 | **已被取代**：`InstQpack.dq_conn_sound_arrival`；旧定理是解析器不看表时的特例（`dq_conn_sound_free`） |
 | `Observe.all_layers_well_behaved` | `h3q_reader` 参数由 `bind` 改为流号 | **已重证** |
-| `CompMux.h3_downgrade_id` | 读者是 `H3Wire.h3_requests`：按整条流的字节读出一个请求，不看 QPACK 连接状态；新体系的提交是 `InstIdent.H3X` 的 `commit_ok`（提交时刻的连接状态上 `RequestAccepted`） | **待重述**（E04）：在 `H3X` 的提交日志上重证降级的位置→流号映射单射 |
+| `CompMux.h3_downgrade_id` | 读者是 `H3Wire.h3_requests`：按整条流的字节读出一个请求，不看 QPACK 连接状态；新体系的提交是 `InstIdent.H3X` 的 `commit_ok`（提交时刻的连接状态上 `RequestAccepted`） | **已重证**（E04）：`CrossId.h3x_downgrade_id` 在 `H3X` 的提交日志上、`CrossId.h2_downgrade_id` 在 `H2Reach` 上证明位置→流号映射单射且定义域完整，不再需要 `NoDup sids` |
 | `Grpc.grpc_server_profile_free` | 名字说「profile 无关」，陈述只对新连接（压缩状态为初始） | 保留，引用时用 `Grpc.grpc_server_st_profile_free`（任意状态） |
 
 **H2/H3 降级配对的 D 审查结论。** 45 条请求方向的 `pair_v2_*`、`pair_h2_*`、`pair_h3_*`、`trans_pair_h2*`（43 条 C、2 条通用 B）逐条看过：
@@ -100,7 +100,7 @@ exists k, k <= length l /\ out = map v (firstn k l)
 | `pair_v2_ngx_hap` | C | C | 另缺跨协议身份与提交对应 |
 | `h1_chain_ngx_hap` | C | C | `CompInst.h1_chain_ngx_hap` 的 `Relay` 是外部前提，nginx 读入→写出对应无定理；通用的 `CompInst.h1_chain` 是 B |
 | 旧 H3 字节绑定相关 | D | D（3 条已重证/取代） | `h3_qpack_decides`、`dq_conn_sound`、`all_layers_well_behaved` |
-| 旧流提交相关 | D | D（1 条待重述） | `CompMux.h3_downgrade_id`；H2/H3 降级配对经审查为 C |
+| 旧流提交相关 | D | D（已在 E04 重证） | `CompMux.h3_downgrade_id` → `CrossId.h3x_downgrade_id`；H2/H3 降级配对经审查为 C |
 
 ### 3.3 结论：保留了多少证明能力
 
@@ -346,7 +346,7 @@ exists k, k <= length l /\ out = map v (firstn k l)
 | `QpackH3.h3_qpack_decides` | D | v2-qpack | h3:qpack | decision | - | (sid,ord) | - | reach | - | secof 解析器 | - | 已重证：bind:bytes→nat 改为按（流号,序号）的出现身份（R06/N02） | `229182cca017` |
 | `QpackH3.dq_conn_sound` | D | v2-qpack | h3:qpack | decode | - | (sid,ord) | - | reach | - | secof 解析器 | - | 被 InstQpack.dq_conn_sound_arrival 取代；仅在解析器不看表时成立（dq_conn_sound_free） | `cf88c3ba5533` |
 | `Observe.all_layers_well_behaved` | D | v2-qpack | h1/h2/h3 | reader | - | sid | - | prefix | - | - | - | 已重证：参数 bind 改为流号 | `22b3dc63649b` |
-| `CompMux.h3_downgrade_id` | D | v1-mux | h3→h1 | identity | - | sid→pos | - | whole-stream | downgrade | - | - | 读者是 H3Wire.h3_requests（无 QPACK 连接状态、按整条流读）；提交事件已改为 H3X.commit_ok。E04 以 InstX.h3x_downgrade_id 在 H3X 提交日志上重证 | `798aa6ce4f95` |
+| `CompMux.h3_downgrade_id` | D | v1-mux | h3→h1 | identity | - | sid→pos | - | whole-stream | downgrade | - | - | 读者是 H3Wire.h3_requests（无 QPACK 连接状态、按整条流读），前提 NoDup sids；提交事件已改为 H3X.commit_ok。已在 E04 重证：CrossId.h3x_downgrade_id、h2_downgrade_id（单射与定义域由 Gen 推出） | `798aa6ce4f95` |
 | `Grpc.grpc_server_profile_free` | D | v1-grpc | grpc | status | - | - | - | new-conn | - | - | - | 名称宽于含义：只对新连接；任意压缩状态用 Grpc.grpc_server_st_profile_free | `dba09e4a8be4` |
 | `Grpc.grpc_server_st_profile_free` | A | v2-grpc | grpc | status | - | - | - | any-state | - | - | - | 替代上一行；定义未变 | `7218fde3f52d` |
 

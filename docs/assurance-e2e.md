@@ -18,8 +18,8 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### 0.1 机械检查
 
-- `scripts/e2e-manifest.txt` 列出本文审计的 29 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
-- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 33 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
+- `scripts/e2e-manifest.txt` 列出本文审计的 39 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
+- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 43 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
 - 本文末尾的「指纹」表是每条陈述、每个定义体的 sha256 前 12 位，由脚本生成。
 
 `scripts/check-e2e.sh`（CI 中运行）机械保证的只有以下几件事：
@@ -145,6 +145,42 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | M | 调用的读法是 `Grpc.grpc_read_req`（每个 HTTP/2 流至多一个调用）；消息按流内顺序提交；`grpc_proxy_obs_msg_ids` 的前提是「代理的流映射 `f` 在调用上单射」，这是待满足的前提，不是对某个代理的证明；`nm` 是观测到的消息数，由读者给出 |
 | X | 真实 gRPC 库按 `grpc_read_req` 读调用（payload 不解析 Protocol Buffers，`grpc-timeout` 等是普通元数据，见 `Grpc.v` 文件头）；真实 gRPC 代理（含 nginx `grpc_pass`）保持一对一流映射；客户端与服务端的 HPACK 状态从同一起点演进 |
 
+### E8 迁移：旧结论与新规范（E01–E03）
+
+**定理**：`Legacy.legacy_shape_obsby`、`Legacy.h1_full_legacy`、`ProfileRefine.safety_preservation`、`ProfileRefine.profile_update_keeps`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `CompObs.obs_refl`；`InstH1.h1_full`、`project_read`、`project_sent`；`CompRefine.prefix_by_trans`；`Mono.Req_mono`、`Main.spec_complete`、`Main.spec_accept` |
+| M | 旧结论的形状 `Legacy.LegacyShape`；观察集 `Legacy.K_old`（身份、来源按位置，内容是 方法/target/内容 的投影）；语义精化 `ProfileRefine.RefinesBy`（观察映射 `req_sim`）；`profile_le p q` |
+| X | 同 E1、E4：旧配对定理推到真实系统时的写出器与后端证据不变 |
+
+细目见 [`legacy-proof-audit.md`](legacy-proof-audit.md)、[`profile-refinement.md`](profile-refinement.md)。
+
+### E9 跨层身份：H3 流 → 降级 → H1 位置（E04）
+
+**定理**：`CrossId.h3x_h1_identity`、`CrossId.h3x_downgrade_id`、`CrossId.h2_downgrade_id`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `InstIdent.h3x_reach_gen`、`h2_reach_gen`、`h3x_commit_accepted`；`CompIdent.commit_once`、`committed_allocated`；`InstH1.h1_full_indep` |
+| M | `InstIdent.H3X` 运行，store-and-forward 档；`Forall qw_ok ws`；`CrossId.DowngradeOrder`：前端在后端连接上的第 i 个写出是第 i 个已提交流的翻译 |
+| X | 同 E5（A8）；后端来源记录与流来源一致（A13）；`DowngradeOrder` 对真实降级前端成立——它本身是第 3 节第 1 处粘合，现在是一个命名的前提（[`trusted-base.md`](trusted-base.md) U1） |
+
+`h3x_downgrade_id` 取代了 E5 表中 `CompMux.h3_downgrade_id` 在 H3 上的用法：不再需要 `NoDup sids`，读者也不再是不看 QPACK 状态的 `H3Wire.h3_requests`。
+
+### E10 端到端组合（E05）
+
+**定理**：`E2E.e2e_system`、`E2E.e2e_safe`、`E2E.h1_chain_full`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `CompRefine.prefix_by_trans`；`CompSpec.committed_ignores_provisional`；实例中 `InstH1.h1_full_indep`、`E2E.h1_ids_unique`、`E2E.h1eq_trans` |
+| M | `E2E.LocalSafety`（逐跳前缀）、`E2E.Compatible`（观察传递且每个中间件中继）、`E2E.IdentityPreserving`（两端身份唯一）、`E2E.LifecycleSafe`；结论 `E2E.EndToEndSafe`；H1 实例的观察 `E2E.H1Eq` |
+| X | 中间件中继（A6，`trusted-base.md` U2）；来源记录（A13）；写出类与后端同 E1 |
+
+`E2E.e2e_relay_needed`、`E2E.e2e_trans_needed` 说明中继与传递都不能去掉，结论不在前提里。
+
 ## 3. 全链路：现在能拼到哪里
 
 以「H2 客户端 → nginx（H2→H1 降级）→ HAProxy → 应用」为例，逐段对应：
@@ -153,7 +189,7 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | --- | --- | --- | --- |
 | 客户端 → nginx：流身份 | E5 `h2_reach_gen` | nginx 的 H2 接收按 `conn_recv` 命名流 | X，L1（只读源码） |
 | nginx：HPACK → 字段节 | `Hpack.f_layer_adds_no_point`、E4 的 `sec_ok` | HPACK 解码正确 | M 已陈述，X 为 L1–L2（nginx H2/H3 随机差分在 CI） |
-| nginx：流 → H1 位置 | `CompMux.one_per_stream_id`（每流至多一个请求时按位置命名保持身份） | nginx 降级写出的顺序就是它提交流的顺序 | **没有定理**：E4 的配对结论是按位置的，流身份到位置的映射只在 `CompMux` 的抽象层上 |
+| nginx：流 → H1 位置 | `CompMux.one_per_stream_id`；E9 `CrossId.h3x_h1_identity`（给定写出顺序时，身份、来源、提交与内容的对应） | nginx 降级写出的顺序就是它提交流的顺序（`CrossId.DowngradeOrder`） | **前提已命名，仍没有定理**（`trusted-base.md` U1） |
 | nginx 降级写出 → HAProxy | E4 `pair_v2_ngx_hap`（方法, target, 内容） | 完整维度（I01）在 `qw_ok_ws` 类上的版本 | **没有定理**：`h1_full` 的写出类是 `qw_ok`，降级写出类是 `qw_ok_ws` |
 | HAProxy → 应用 | HAProxy 函数模型 `hap_req` | HAProxy 交给应用的就是 `hap_req` 读出的请求 | X，L3 |
 
@@ -219,6 +255,16 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定理 `InstIdent.h3x_commit_accepted` | `929c9bd30024` |
 | 定理 `InstIdent.h3x_commit_header` | `4fae6373078e` |
 | 定理 `InstIdent.h3_header_decided_not_accepted` | `396fb2dd2525` |
+| 定理 `Legacy.legacy_shape_obsby` | `addff0687a67` |
+| 定理 `Legacy.h1_full_legacy` | `4974820a37f6` |
+| 定理 `ProfileRefine.safety_preservation` | `3e7f47b900ae` |
+| 定理 `ProfileRefine.profile_update_keeps` | `d3269b01a79b` |
+| 定理 `CrossId.h3x_h1_identity` | `e3d9f9f96d1e` |
+| 定理 `CrossId.h3x_downgrade_id` | `aeeeec613949` |
+| 定理 `CrossId.h2_downgrade_id` | `fd95281dfe6c` |
+| 定理 `E2E.e2e_system` | `e2909a5468e4` |
+| 定理 `E2E.e2e_safe` | `dfc0adb38d3e` |
+| 定理 `E2E.h1_chain_full` | `d3269b01a79b` |
 | 定义 `ReqFwd.qw_ok` | `7665ecd673cf` |
 | 定义 `InstH1.W_h1` | `7cc8148016cc` |
 | 定义 `InstH1.h1_lreq_of` | `1501323cc63c` |
@@ -252,5 +298,15 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定义 `InstIdent.RequestAccepted` | `3982d9c46304` |
 | 定义 `InstIdent.commit_ok` | `3bd42c62f43c` |
 | 定义 `InstIdent.H3X` | `59acbb0f86f6` |
+| 定义 `Legacy.LegacyShape` | `af55b1d86ab1` |
+| 定义 `Legacy.K_old` | `f997000dd8cb` |
+| 定义 `ProfileRefine.RefinesBy` | `f81fdc37795a` |
+| 定义 `CrossId.DowngradeOrder` | `5b943424885b` |
+| 定义 `E2E.LocalSafety` | `374c2d8131d2` |
+| 定义 `E2E.Compatible` | `a0470a69ea81` |
+| 定义 `E2E.IdentityPreserving` | `3b96f40d6b56` |
+| 定义 `E2E.LifecycleSafe` | `891dcd35291b` |
+| 定义 `E2E.EndToEndSafe` | `8251368d150f` |
+| 定义 `E2E.H1Eq` | `a9c7c76542b0` |
 
 <!-- e2e-fingerprints:end -->

@@ -270,3 +270,7 @@ HTTP/1.1 的请求按连接上的位置命名，`CompSpec.Identity` 逐位置比
 **Q02 提交绑定到执行时刻（`InstIdent.v`）。** `H3X` 把传输事件、请求流字节与 QPACK 连接的 `qc_step` 放进同一次执行，提交条件取当时的连接状态与字节，并记入日志。`h3x_commit_accepted`：已提交的流在提交时刻的状态上被接受，且之后任何状态给出同一个请求；`h3x_commit_header`：early 档首部在提交时刻已接受且保持；`h3x_qreach`、`h3x_reach_gen`：仍是 `QReach` 与 `Gen` 的运行；`h3x_live`：非空见证。
 
 **Q03 审计名称检查（`scripts/check-e2e.sh`）。** 名称检查先剔除自动生成的指纹表，只在正文里找。清单增加 4 条定理、6 个定义（共 29 条、33 个）。
+
+## 12. 端到端组合与旧证明迁移（E01–E06，基线 `3540ecc`）
+
+基础语义冻结，本阶段只在新文件里加定理。**E01–E02**（`Legacy.v`，[`legacy-proof-audit.md`](legacy-proof-audit.md)）：180 条配对定理按 A/B/C/D 分类，旧结论形状经 `legacy_shape_obsby` 成为 `ObsBy K_old`，`Full` 推出旧结论，反方向在 Host、边界、版本上不成立，旧读者不看关闭标志。**E03**（`ProfileRefine.v`，[`profile-refinement.md`](profile-refinement.md)）：带观察映射的语义精化 `RefinesBy` 与安全保持；更严格的 Profile 是精化，兼容扩展不是。**E04**（`CrossId.v`）：`h3x_downgrade_id`、`h2_downgrade_id` 在协议运行上重证降级映射（取代 `CompMux.h3_downgrade_id`），`h3x_h1_identity` 把 H3X 提交与 H1 `Full` 接起来，写出顺序是命名前提 `DowngradeOrder`。**E05**（`E2E.v`）：任意个中间件的 `e2e_system`，前提逐跳陈述，`e2e_relay_needed`、`e2e_trans_needed` 说明不循环；H1 两跳实例 `h1_chain_full`。**E06**（[`trusted-base.md`](trusted-base.md)）：前提分为 Proved / Model / External / Unresolved，U1–U6。

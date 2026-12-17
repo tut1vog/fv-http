@@ -458,3 +458,118 @@ Arguments InstIdent.XQpack lim%_nat_scope early%_bool_scope reject%_function_sco
 Arguments InstIdent.XCommit lim%_nat_scope early%_bool_scope reject%_function_scope 
   mp qpf sget%_function_scope (promised n)%_nat_scope (sk dr cm)%_list_scope 
   c rb%_function_scope log%_list_scope sid%_nat_scope _ _ _ _
+Legacy.LegacyShape =
+fun (V W : Type) (v : W -> V) (out : list V) (l : list W) =>
+exists k : nat, k <= length l /\ out = ListDef.map v (ListDef.firstn k l)
+     : forall V W : Type, (W -> V) -> list V -> list W -> Prop
+
+Arguments Legacy.LegacyShape (V W)%_type_scope v%_function_scope (out l)%_list_scope
+Legacy.K_old =
+fun d : CompObs.dim unit =>
+match d with
+| CompObs.DId _ | CompObs.DOrg _ | CompObs.DContent _ => True
+| _ => False
+end
+     : CompObs.dim unit -> Prop
+
+Arguments Legacy.K_old d
+ProfileRefine.RefinesBy =
+fun (Q' Q A : Type) (S : Q' -> Q -> Prop) (mr' : CompStream.mreader Q' A)
+  (mr : CompStream.mreader Q A) =>
+forall (x : list A) (q' : Q') (r : list A) (c : bool),
+mr' x = CompStream.MAcc q' r c -> exists q : Q, mr x = CompStream.MAcc q r c /\ S q' q
+     : forall {Q' Q A : Type},
+       (Q' -> Q -> Prop) -> CompStream.mreader Q' A -> CompStream.mreader Q A -> Prop
+
+Arguments ProfileRefine.RefinesBy {Q' Q A}%_type_scope S%_function_scope mr' mr
+CrossId.DowngradeOrder =
+fun (tr : nat -> Bytes.bytes -> ReqFwd.qwrite -> Prop) (cm : list nat) 
+  (rb : nat -> Bytes.bytes) (ws : list ReqFwd.qwrite) =>
+length ws <= length cm /\
+(forall (i : nat) (w : ReqFwd.qwrite),
+ List.nth_error ws i = Some w -> tr (ListDef.nth i cm 0) (rb (ListDef.nth i cm 0)) w)
+     : (nat -> Bytes.bytes -> ReqFwd.qwrite -> Prop) ->
+       list nat -> (nat -> Bytes.bytes) -> list ReqFwd.qwrite -> Prop
+
+Arguments CrossId.DowngradeOrder tr%_function_scope cm%_list_scope rb%_function_scope
+  ws%_list_scope
+E2E.LocalSafety =
+fun (TId TOrg TCont TAuth TName TVal : Type)
+  (R : CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+       CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop) =>
+fix LocalSafety
+  (sent0 : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal))
+  (mids : list (E2E.mid TId TOrg TCont TAuth TName TVal))
+  (rlast : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal)) {struct mids} : Prop :=
+  match mids with
+  | nil => CompSpec.prefix_by R rlast sent0
+  | (m :: ms)%list =>
+      CompSpec.prefix_by R (E2E.m_recv m) sent0 /\ LocalSafety (E2E.m_sent m) ms rlast
+  end
+     : forall TId TOrg TCont TAuth TName TVal : Type,
+       (CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+        CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) ->
+       list (E2E.mid TId TOrg TCont TAuth TName TVal) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) -> Prop
+
+Arguments E2E.LocalSafety (TId TOrg TCont TAuth TName TVal)%_type_scope 
+  R%_function_scope (sent0 mids rlast)%_list_scope
+E2E.Compatible =
+fun (TId TOrg TCont TAuth TName TVal : Type)
+  (R : CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+       CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop)
+  (mids : list (E2E.mid TId TOrg TCont TAuth TName TVal)) =>
+(forall a b c : CompSpec.lreq TId TOrg TCont TAuth TName TVal, R a b -> R b c -> R a c) /\
+E2E.RelayAll TId TOrg TCont TAuth TName TVal R mids
+     : forall TId TOrg TCont TAuth TName TVal : Type,
+       (CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+        CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop) ->
+       list (E2E.mid TId TOrg TCont TAuth TName TVal) -> Prop
+
+Arguments E2E.Compatible (TId TOrg TCont TAuth TName TVal)%_type_scope 
+  R%_function_scope mids%_list_scope
+E2E.IdentityPreserving =
+fun (TId TOrg TCont TAuth TName TVal : Type)
+  (sent0 rlast : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal)) =>
+CompIdent.UniqueIds TId TOrg TCont TAuth TName TVal sent0 /\
+CompIdent.UniqueIds TId TOrg TCont TAuth TName TVal rlast
+     : forall TId TOrg TCont TAuth TName TVal : Type,
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) -> Prop
+
+Arguments E2E.IdentityPreserving (TId TOrg TCont TAuth TName TVal)%_type_scope
+  (sent0 rlast)%_list_scope
+E2E.LifecycleSafe =
+fun (TId TOrg TCont TAuth TName TVal I : Type)
+  (extra : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I)) =>
+ListDef.Forall CompSpec.provisional extra
+     : forall (TId TOrg TCont TAuth TName TVal : Type) {I : Type},
+       list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) -> Prop
+
+Arguments E2E.LifecycleSafe (TId TOrg TCont TAuth TName TVal)%_type_scope 
+  {I}%_type_scope extra%_list_scope
+E2E.EndToEndSafe =
+fun (TId TOrg TCont TAuth TName TVal : Type)
+  (R : CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+       CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop)
+  (sent0 rlast : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal)) =>
+CompSpec.prefix_by R rlast sent0 /\ E2E.IdCorr TId TOrg TCont TAuth TName TVal rlast sent0
+     : forall TId TOrg TCont TAuth TName TVal : Type,
+       (CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+        CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) -> Prop
+
+Arguments E2E.EndToEndSafe (TId TOrg TCont TAuth TName TVal)%_type_scope 
+  R%_function_scope (sent0 rlast)%_list_scope
+E2E.H1Eq =
+fun (O : Type) (a b : InstH1.h1_lreq O) =>
+CompSpec.lr_org a = CompSpec.lr_org b /\
+CompSpec.lr_content a = CompSpec.lr_content b /\
+ListDef.map SpRun.sq (CompSpec.lr_auth a) = ListDef.map SpRun.sq (CompSpec.lr_auth b) /\
+(forall n : InstH1.h1_name,
+ ListDef.map SpRun.sq (CompSpec.lr_fields a n) = ListDef.map SpRun.sq (CompSpec.lr_fields b n))
+     : forall O : Type, InstH1.h1_lreq O -> InstH1.h1_lreq O -> Prop
+
+Arguments E2E.H1Eq O%_type_scope a b
