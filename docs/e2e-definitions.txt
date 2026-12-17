@@ -808,3 +808,632 @@ end
      : Bytes.bytes -> option InstQpack.qraw
 
 Arguments H3Live.qprefix_parse y
+QpackStatic.qpack_static =
+((Byte.x3a
+  :: Byte.x61
+     :: Byte.x75
+        :: Byte.x74 :: Byte.x68 :: Byte.x6f :: Byte.x72 :: Byte.x69 :: Byte.x74 :: Byte.x79 :: nil,
+  nil)
+ :: (Byte.x3a :: Byte.x70 :: Byte.x61 :: Byte.x74 :: Byte.x68 :: nil, Byte.x2f :: nil)
+    :: (Byte.x61 :: Byte.x67 :: Byte.x65 :: nil, Byte.x30 :: nil)
+       :: (Byte.x63
+           :: Byte.x6f
+              :: Byte.x6e
+                 :: Byte.x74
+                    :: Byte.x65
+                       :: Byte.x6e
+                          :: Byte.x74
+                             :: Byte.x2d
+                                :: Byte.x64
+                                   :: Byte.x69
+                                      :: Byte.x73
+                                         :: Byte.x70
+                                            :: Byte.x6f
+                                               :: Byte.x73
+                                                  :: Byte.x69
+                                                     :: Byte.x74
+                                                        :: Byte.x69 :: Byte.x6f :: Byte.x6e :: nil,
+           nil)
+          :: (Byte.x63
+              :: Byte.x6f
+                 :: Byte.x6e
+                    :: Byte.x74
+                       :: Byte.x65
+                          :: Byte.x6e
+                             :: Byte.x74
+                                :: Byte.x2d
+                                   :: Byte.x6c
+                                      :: Byte.x65
+                                         :: Byte.x6e :: Byte.x67 :: Byte.x74 :: Byte.x68 :: nil,
+              Byte.x30 :: nil)
+             :: (Byte.x63 :: Byte.x6f :: Byte.x6f :: Byte.x6b :: Byte.x69 :: Byte.x65 :: nil, nil)
+                :: (Byte.x64 :: Byte.x61 :: Byte.x74 :: Byte.x65 :: nil, nil)
+                   :: (Byte.x65 :: Byte.x74 :: Byte.x61 :: Byte.x67 :: nil, nil)
+                      :: (Byte.x69
+                          :: Byte.x66
+                             :: Byte.x2d
+                                :: Byte.x6d
+                                   :: Byte.x6f
+                                      :: Byte.x64
+                                         :: Byte.x69
+                                            :: Byte.x66
+                                               :: Byte.x69
+                                                  :: Byte.x65
+                                                     :: Byte.x64
+                                                        :: Byte.x2d
+                                                           :: Byte.x73
+                                                              :: Byte.x69
+                                                                 :: Byte.x6e
+                                                                    :: 
+                                                                    Byte.x63 :: Byte.x65 :: nil,
+                          nil)
+                         :: (Byte.x69
+                             :: Byte.x66
+                                :: Byte.x2d
+                                   :: Byte.x6e
+                                      :: Byte.x6f
+                                         :: Byte.x6e
+                                            :: Byte.x65
+                                               :: Byte.x2d
+                                                  :: Byte.x6d
+                                                     :: Byte.x61
+                                                        :: Byte.x74 :: Byte.x63 :: Byte.x68 :: nil,
+                             nil)
+                            :: (Byte.x6c
+                                :: Byte.x61
+                                   :: Byte.x73
+                                      :: Byte.x74
+                                         :: Byte.x2d
+                                            :: Byte.x6d
+                                               :: Byte.x6f
+                                                  :: Byte.x64
+                                                     :: Byte.x69
+                                                        :: Byte.x66
+                                                           :: Byte.x69
+                                                              :: Byte.x65 :: Byte.x64 :: nil,
+                                nil)
+                               :: (Byte.x6c :: Byte.x69 :: Byte.x6e :: Byte.x6b :: nil, nil)
+                                  :: (Byte.x6c
+                                      :: Byte.x6f
+                                         :: Byte.x63
+                                            :: Byte.x61
+                                               :: Byte.x74
+                                                  :: Byte.x69 :: Byte.x6f :: Byte.x6e :: nil,
+                                      nil)
+                                     :: (Byte.x72
+                                         :: Byte.x65
+                                            :: Byte.x66
+                                               :: Byte.x65
+                                                  :: Byte.x72 :: Byte.x65 :: Byte.x72 :: nil,
+                                         nil)
+                                        :: (Byte.x73
+                                            :: Byte.x65
+                                               :: Byte.x74
+                                                  :: Byte.x2d
+                                                     :: Byte.x63
+                                                        :: Byte.x6f
+                                                           :: Byte.x6f
+                                                              :: Byte.x6b
+                                                                 :: Byte.x69 :: Byte.x65 :: nil,
+                                            nil)
+                                           :: (Byte.x3a
+                                               :: Byte.x6d
+                                                  :: Byte.x65
+                                                     :: Byte.x74
+                                                        :: Byte.x68 :: Byte.x6f :: Byte.x64 :: nil,
+                                               Byte.x43
+                                               :: Byte.x4f
+                                                  :: Byte.x4e
+                                                     :: Byte.x4e
+                                                        :: Byte.x45 :: Byte.x43 :: Byte.x54 :: nil)
+                                              :: (Byte.x3a
+                                                  :: Byte.x6d
+                                                     :: Byte.x65
+                                                        :: Byte.x74
+                                                           :: Byte.x68
+                                                              :: Byte.x6f :: Byte.x64 :: nil,
+                                                  Byte.x44
+                                                  :: Byte.x45
+                                                     :: Byte.x4c
+                                                        :: Byte.x45 :: Byte.x54 :: Byte.x45 :: nil)
+                                                 :: (Byte.x3a
+                                                     :: Byte.x6d
+                                                        :: Byte.x65
+                                                           :: Byte.x74
+                                                              :: Byte.x68
+                                                                 :: Byte.x6f :: Byte.x64 :: nil,
+                                                     Byte.x47 :: Byte.x45 :: Byte.x54 :: nil)
+                                                    :: (Byte.x3a
+                                                        :: Byte.x6d
+                                                           :: Byte.x65
+                                                              :: Byte.x74
+                                                                 :: Byte.x68
+                                                                    :: 
+                                                                    Byte.x6f :: Byte.x64 :: nil,
+                                                        Byte.x48
+                                                        :: Byte.x45 :: Byte.x41 :: Byte.x44 :: nil)
+                                                       :: (Byte.x3a
+                                                           :: Byte.x6d
+                                                              :: Byte.x65
+                                                                 :: Byte.x74
+                                                                    :: 
+                                                                    Byte.x68
+                                                                    :: 
+                                                                    Byte.x6f :: Byte.x64 :: nil,
+                                                           Byte.x4f
+                                                           :: Byte.x50
+                                                              :: Byte.x54
+                                                                 :: Byte.x49
+                                                                    :: 
+                                                                    Byte.x4f
+                                                                    :: 
+                                                                    Byte.x4e :: Byte.x53 :: nil)
+                                                          :: (Byte.x3a
+                                                              :: Byte.x6d
+                                                                 :: Byte.x65
+                                                                    :: 
+                                                                    Byte.x74
+                                                                    :: 
+                                                                    Byte.x68
+                                                                    :: 
+                                                                    Byte.x6f :: Byte.x64 :: nil,
+                                                              Byte.x50
+                                                              :: Byte.x4f
+                                                                 :: Byte.x53 :: Byte.x54 :: nil)
+                                                             :: (Byte.x3a
+                                                                 :: Byte.x6d
+                                                                    :: 
+                                                                    Byte.x65
+                                                                    :: 
+                                                                    Byte.x74
+                                                                    :: 
+                                                                    Byte.x68
+                                                                    :: 
+                                                                    Byte.x6f :: Byte.x64 :: nil,
+                                                                 Byte.x50
+                                                                 :: Byte.x55 :: Byte.x54 :: nil)
+                                                                :: (Byte.x3a
+                                                                    :: 
+                                                                    Byte.x73
+                                                                    :: 
+                                                                    Byte.x63
+                                                                    :: 
+                                                                    Byte.x68
+                                                                    :: 
+                                                                    Byte.x65
+                                                                    :: 
+                                                                    Byte.x6d :: Byte.x65 :: nil,
+                                                                    Byte.x68
+                                                                    :: 
+                                                                    Byte.x74
+                                                                    :: 
+                                                                    Byte.x74 :: Byte.x70 :: nil)
+                                                                   :: (
+                                                                      Byte.x3a
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x68
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x6d :: 
+                                                                      Byte.x65 :: nil,
+                                                                      Byte.x68
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x70 :: 
+                                                                      Byte.x73 :: nil)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x3a
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x75 :: 
+                                                                      Byte.x73 :: nil,
+                                                                      Byte.x31
+                                                                      :: 
+                                                                      Byte.x30 :: 
+                                                                      Byte.x33 :: nil)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x3a
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x75 :: 
+                                                                      Byte.x73 :: nil,
+                                                                      Byte.x32
+                                                                      :: 
+                                                                      Byte.x30 :: 
+                                                                      Byte.x30 :: nil)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x3a
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x75 :: 
+                                                                      Byte.x73 :: nil,
+                                                                      Byte.x33
+                                                                      :: 
+                                                                      Byte.x30 :: 
+                                                                      Byte.x34 :: nil)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x3a
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x75 :: 
+                                                                      Byte.x73 :: nil,
+                                                                      Byte.x34
+                                                                      :: 
+                                                                      Byte.x30 :: 
+                                                                      Byte.x34 :: nil)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x3a
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x75 :: 
+                                                                      Byte.x73 :: nil,
+                                                                      Byte.x35
+                                                                      :: 
+                                                                      Byte.x30 :: 
+                                                                      Byte.x33 :: nil)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x70 :: 
+                                                                      Byte.x74 :: nil,
+                                                                      Byte.x2a
+                                                                      :: 
+                                                                      Byte.x2f :: 
+                                                                      Byte.x2a :: nil)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x70 :: 
+                                                                      Byte.x74 :: nil,
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x70
+                                                                      :: 
+                                                                      Byte.x70
+                                                                      :: 
+                                                                      Byte.x6c
+                                                                      :: 
+                                                                      Byte.x69
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x69
+                                                                      :: 
+                                                                      Byte.x6f
+                                                                      :: 
+                                                                      Byte.x6e
+                                                                      :: 
+                                                                      Byte.x2f :: 
+                                                                      Byte.x64 :: ...)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x70
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x2d
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x6e
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x6f :: 
+                                                                      Byte.x64 :: ...,
+                                                                      Byte.x67
+                                                                      :: 
+                                                                      Byte.x7a
+                                                                      :: 
+                                                                      Byte.x69
+                                                                      :: 
+                                                                      Byte.x70
+                                                                      :: 
+                                                                      Byte.x2c
+                                                                      :: 
+                                                                      Byte.x20
+                                                                      :: 
+                                                                      Byte.x64
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x66
+                                                                      :: 
+                                                                      Byte.x6c
+                                                                      :: 
+                                                                      Byte.x61 :: 
+                                                                      Byte.x74 :: ...)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x70
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x2d
+                                                                      :: 
+                                                                      Byte.x72
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x6e :: 
+                                                                      Byte.x67 :: ...,
+                                                                      Byte.x62
+                                                                      :: 
+                                                                      Byte.x79
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x65 :: 
+                                                                      Byte.x73 :: nil)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x2d
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x6f :: 
+                                                                      Byte.x6e :: ...,
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x68
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x2d
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x6f
+                                                                      :: 
+                                                                      Byte.x6e :: 
+                                                                      Byte.x74 :: ...)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x2d
+                                                                      :: 
+                                                                      Byte.x63 :: 
+                                                                      Byte.x6f :: ...,
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x6f
+                                                                      :: 
+                                                                      Byte.x6e
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x6e
+                                                                      :: 
+                                                                      Byte.x74
+                                                                      :: 
+                                                                      Byte.x2d :: 
+                                                                      Byte.x74 :: ...)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x73
+                                                                      :: 
+                                                                      Byte.x2d :: 
+                                                                      Byte.x63 :: ...,
+                                                                      Byte.x2a :: nil)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x68
+                                                                      :: 
+                                                                      Byte.x65
+                                                                      :: 
+                                                                      Byte.x2d :: 
+                                                                      Byte.x63 :: ...,
+                                                                      Byte.x6d
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x78
+                                                                      :: 
+                                                                      Byte.x2d
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x67 :: 
+                                                                      Byte.x65 :: ...)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x68
+                                                                      :: 
+                                                                      Byte.x65 :: 
+                                                                      Byte.x2d :: ...,
+                                                                      Byte.x6d
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x78
+                                                                      :: 
+                                                                      Byte.x2d
+                                                                      :: 
+                                                                      Byte.x61 :: 
+                                                                      Byte.x67 :: ...)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x68 :: 
+                                                                      Byte.x65 :: ...,
+                                                                      Byte.x6d
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x78
+                                                                      :: 
+                                                                      Byte.x2d :: 
+                                                                      Byte.x61 :: ...)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x61
+                                                                      :: 
+                                                                      Byte.x63 :: 
+                                                                      Byte.x68 :: ...,
+                                                                      Byte.x6e
+                                                                      :: 
+                                                                      Byte.x6f
+                                                                      :: 
+                                                                      Byte.x2d :: 
+                                                                      Byte.x63 :: ...)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x63
+                                                                      :: 
+                                                                      Byte.x61 :: 
+                                                                      Byte.x63 :: ...,
+                                                                      Byte.x6e
+                                                                      :: 
+                                                                      Byte.x6f :: 
+                                                                      Byte.x2d :: ...)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x63 :: Byte.x61 :: ...,
+                                                                      Byte.x70 :: Byte.x75 :: ...)
+                                                                      :: 
+                                                                      (
+                                                                      Byte.x63 :: ...,
+                                                                      Byte.x62 :: ...)
+                                                                      :: 
+                                                                      (..., ...) :: (...) :: ...)%list
+     : list (Bytes.bytes * Bytes.bytes)

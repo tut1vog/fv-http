@@ -87,6 +87,8 @@ H3 请求流 → 降级前端 → H1 后端，store-and-forward 档。结论：H
 | `InstIdent.h3x_decode_error_never_committed` | 前提从「在所有连接状态上都解码错误」（初始状态上必然是 `QdBlocked`，前提不可满足，原定理空泛）改为「在当前可达状态上解码错误」；`h3x_decode_error_live` 给出满足前提的可达运行，`h3x_decode_error_stays` 说明之后的状态也不会提交 | Proved |
 | `H3Live.h3x_live_corresp` | 非空见证带上字节与字段节的对应：HEADERS 帧携带编码后的字段节，`HRun` 记录到达表，`ArrivalCorrespondence (secof_at rawof)` 对具体解析器 `H3Live.qprefix_parse`（RFC 9204 §4.5 的单字节整数子集）成立，请求在提交时被接受。`InstIdent.h3x_live` 仍是抽象见证 | 解析器是定义（Proved）；一般解析器仍是 X6 |
 | `theories/LegacyBridge.v` | 147 条形状定理各有一个内核检查的 `ObsBy K_old` 实例 | Proved |
+| `H3Live.h3x_live_rfc`、`H3Live.h3x_error_rfc`（收尾 S01、S03） | 非空见证用 RFC 9204 附录 A 的静态表（`QpackStatic.qpack_static`，99 项，由两份独立实现的转写交叉生成）；错误见证也带字节与字段节的对应 | 静态表转写：External（与 RFC 原文的对照经两份实现，L2） |
+| `E2E.e2e_system_life`（收尾 S02） | 两端的 `CloseFinal` 都进入结论：首发送方与末接收方的已提交列表都在第一次关闭时固定 | Proved |
 
 ## 2. 未建立的连接（Unresolved）
 
@@ -134,5 +136,7 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 | R05 | 147 条迁移只是语法检查 | `theories/LegacyBridge.v`：每条一个内核检查的实例（[`legacy-proof-audit.md`](legacy-proof-audit.md) 第 4 节） |
 | R06 | 非空见证没有字节与字段节的对应 | `H3Live.h3x_live_corresp`（CorrespondenceLive）；`InstIdent.h3x_live` 是 AbstractLive（1.6） |
 | 统计 | 137 条 C 类不全是 MTB | 124 MTB、12 MTB+隧道、1 Host，已改 [`legacy-proof-audit.md`](legacy-proof-audit.md) 3.3 节 |
+
+收尾 S01–S03（第二轮评审，Approve with minor revisions）见 1.6 末三行。之后以合并后的提交作为 End-to-End Composition & Proof Migration 阶段的冻结基线（评审建议的候选基线是 `b8267c1`，收尾只加文件与加强结论，不改已有定义）。
 
 这些修正没有让任何旧定理失效；它们收紧的是几条结论的解释。仍然成立的总体判断：剩下的主要瓶颈是模型是否忠实（X1–X8），而不是模型内还缺多少定理。下一步按评审建议做 U5（Profile 轨迹精化），再做 U2、U3；暂不把 C 类逐条提升到 `Full`。
