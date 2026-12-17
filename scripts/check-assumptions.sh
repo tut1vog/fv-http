@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V03): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2241,6 +2241,27 @@ Print Assumptions NgxFull.host_alnum.
 Print Assumptions NgxFull.ngx_meaning.
 Print Assumptions NgxFull.ngx_full.
 Print Assumptions NgxFull.ngx_drops_fields.
+Print Assumptions RelayClose.ngx_relay_close_prefix.
+Print Assumptions RelayClose.is_prefix_Forall.
+Print Assumptions RelayClose.is_prefix_map.
+Print Assumptions RelayClose.ngx_relay_close_front.
+Print Assumptions RelayClose.ngx_relay_close_relay.
+Print Assumptions RelayClose.ngx_relay_close_mr.
+Print Assumptions RelayClose.ngx_relay_close_relay_mr.
+Print Assumptions RelayClose.chain_of_prefix.
+Print Assumptions RelayClose.ngx_hap_chain_relay_close.
+Print Assumptions RelayClose.ngx_rfc_chain_relay_close.
+Print Assumptions RelayClose.ngx_relay_close_stops.
+Print Assumptions TraceFull.prefix_by_compat.
+Print Assumptions TraceFull.profile_trace_safe_compat.
+Print Assumptions TraceFull.req_sim_compat.
+Print Assumptions TraceFull.spec_mr_full.
+Print Assumptions TraceFull.h1_full_trace_safe_close.
+Print Assumptions TraceFull.h1_profile_trace_semantic.
+Print Assumptions SpFull.spec_full_exact_sp.
+Print Assumptions SpFull.spec_full_tr_sp.
+Print Assumptions SpFull.h1_full_sp.
+Print Assumptions SpFull.h1_full_sp_trace_safe_close.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

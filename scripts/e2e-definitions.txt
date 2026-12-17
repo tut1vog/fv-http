@@ -61,3 +61,6 @@ NgxFull.ngx_full_mr
 NgxFull.R_ngx
 NgxFull.W_ngx
 NgxFull.N_ngx
+RelayClose.ngx_relay_close
+TraceFull.ReqSimCompat
+SpFull.h1_sent_sp

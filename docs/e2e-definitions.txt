@@ -1547,3 +1547,45 @@ fun n : InstH1.h1_name => fst n = false /\ List.forallb Deviation.alnum_dash (sn
      : InstH1.h1_name -> Prop
 
 Arguments NgxFull.N_ngx n
+RelayClose.ngx_relay_close =
+fix ngx_relay_close
+  (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) 
+  (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes) (fuel : nat) 
+  (x : Bytes.bytes) {struct fuel} : list ReqFwd.qwrite :=
+  match fuel with
+  | 0 => nil
+  | S f =>
+      match NgxReq.ngx_req lim x with
+      | NgxReq.NAccept m t _ fs b r c =>
+          if Pair.ngx_fwd_ok hostv m t fs
+          then
+           (Pair.ngx_fwd hostv buffering part m t fs (Middle.chunked_of fs) b
+            :: (if (c || early m t)%bool
+                then nil
+                else ngx_relay_close lim early hostv buffering part f r))%list
+          else nil
+      | _ => nil
+      end
+  end
+     : nat ->
+       (Bytes.bytes -> Bytes.bytes -> bool) ->
+       Bytes.bytes ->
+       bool -> (Bytes.bytes -> list Bytes.bytes) -> nat -> Bytes.bytes -> list ReqFwd.qwrite
+
+Arguments RelayClose.ngx_relay_close lim%_nat_scope early%_function_scope 
+  hostv buffering%_bool_scope part%_function_scope fuel%_nat_scope x
+TraceFull.ReqSimCompat =
+fun (Y : Type) (R : Spec.request -> Y -> Prop) =>
+forall (a b : Spec.request) (y : Y), SpRun.req_sim a b -> R b y -> R a y
+     : forall {Y : Type}, (Spec.request -> Y -> Prop) -> Prop
+
+Arguments TraceFull.ReqSimCompat {Y}%_type_scope R%_function_scope
+SpFull.h1_sent_sp =
+fun (O0 : Type) (conn : nat) (orgs : nat -> O0) (ws : list ReqFwd.qwrite) =>
+InstH1.imap 0
+  (fun (i : nat) (we : ReqFwd.qwrite * nat) =>
+   InstH1.h1_lreq_of conn orgs i (InstH1.qw_full (fst we)) (snd we))
+  (InstH1.ends ReqFwdSp.qw_bytes_sp ws 0)
+     : forall O : Type, nat -> (nat -> O) -> list ReqFwd.qwrite -> list (InstH1.h1_lreq O)
+
+Arguments SpFull.h1_sent_sp O%_type_scope conn%_nat_scope orgs%_function_scope ws%_list_scope

@@ -72,3 +72,13 @@ NgxFull.ngx_req_agree_full
 NgxFull.ngx_full_exact
 NgxFull.ngx_full
 NgxFull.ngx_drops_fields
+RelayClose.ngx_relay_close_prefix
+RelayClose.ngx_relay_close_mr
+RelayClose.ngx_hap_chain_relay_close
+RelayClose.ngx_rfc_chain_relay_close
+RelayClose.ngx_relay_close_stops
+TraceFull.profile_trace_safe_compat
+TraceFull.h1_full_trace_safe_close
+TraceFull.h1_profile_trace_semantic
+SpFull.h1_full_sp
+SpFull.h1_full_sp_trace_safe_close

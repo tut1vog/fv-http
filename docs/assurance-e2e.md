@@ -18,8 +18,8 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### 0.1 机械检查
 
-- `scripts/e2e-manifest.txt` 列出本文审计的 74 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
-- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 63 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`，RFC 9204 附录 A 的静态表 `QpackStatic.qpack_static`，轨迹精化的读者关系 `TraceRefine.RefinesClose` 与状态关系 `TraceRefine.StRel`，可执行语义的规范关闭标志 `CloseExec.close_of`，中间件的读写系统 `Middle.RReach` 与 nginx 的读入转发循环 `Middle.ngx_relay`，nginx 作为整条请求读者 `NgxFull.ngx_full_mr` 及其与写出请求的关系 `NgxFull.R_ngx`、改写 `NgxFull.W_ngx`、保留的字段名 `NgxFull.N_ngx`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
+- `scripts/e2e-manifest.txt` 列出本文审计的 84 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
+- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 66 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`，RFC 9204 附录 A 的静态表 `QpackStatic.qpack_static`，轨迹精化的读者关系 `TraceRefine.RefinesClose` 与状态关系 `TraceRefine.StRel`，可执行语义的规范关闭标志 `CloseExec.close_of`，中间件的读写系统 `Middle.RReach` 与 nginx 的读入转发循环 `Middle.ngx_relay`，nginx 作为整条请求读者 `NgxFull.ngx_full_mr` 及其与写出请求的关系 `NgxFull.R_ngx`、改写 `NgxFull.W_ngx`、保留的字段名 `NgxFull.N_ngx`，带关闭标志的 nginx 中继 `RelayClose.ngx_relay_close`，与 `req_sim` 相容的观察 `TraceFull.ReqSimCompat`，「name: value」字节上的发送方逻辑请求 `SpFull.h1_sent_sp`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
 - 本文末尾的「指纹」表是每条陈述、每个定义体的 sha256 前 12 位，由脚本生成。
 
 `scripts/check-e2e.sh`（CI 中运行）机械保证的只有以下几件事：
@@ -241,6 +241,18 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 `ngx_full`：nginx 作为后端，在 `qw_ok` 写出下读到的是写出请求的 `Full` 前缀：边界、身份、来源、内容（含版本）、Authority（Host 值）和 `N_ngx` 内的每个头部字段。这是 `InstH1.h1_full` 在实现模型上的版本。`ngx_drops_fields` 说明观察不能更宽：名为 `x_a` 的合法字段和 trailer 字段都写出了，nginx 的请求里都没有。这是模型中的偏差，不改变请求的顺序与边界。
 
+### E17 Full 端到端语义保持：V01–V03
+
+**定理**：`RelayClose.ngx_relay_close_prefix`、`RelayClose.ngx_relay_close_mr`、`RelayClose.ngx_hap_chain_relay_close`、`RelayClose.ngx_rfc_chain_relay_close`、`RelayClose.ngx_relay_close_stops`；`TraceFull.profile_trace_safe_compat`、`TraceFull.h1_full_trace_safe_close`、`TraceFull.h1_profile_trace_semantic`；`SpFull.h1_full_sp`、`SpFull.h1_full_sp_trace_safe_close`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | E15 的 `Middle.ngx_relay_prefix`、`ngx_relay_front`；`NgxNgx.ngx_mr`；E14 的 `profile_trace_safe_close`；`InstH1.spec_full_tr`、`spec_full_stable`、`req_sim_meaning`、`hop_safe_ends`；`ReqFwdSp.qser_sp_roundtrip`；`Main.spec_complete` |
+| M | V01：中继在转发当前请求后按 `c || early m t` 停止，提前关闭策略 `early` 是参数；V02：观察关系 `R` 与 `req_sim` 相容（`ReqSimCompat`）；V03：写出 `Forall qw_ok ws`，线上字节是 `qw_bytes_sp` |
+| X | V01 同 E15；V02 同 E13；V03：nginx 写出 `qw_bytes_sp`（fv-nginx 的 VST 证明，A1） |
+
+V01：`ngx_relay_close` 的写出是 `Middle.ngx_relay` 写出的前缀，所以 E15 的结论对它都成立；其视图是 nginx 关闭读者 `ngx_mr lim early` 所读序列的前缀：nginx 不在它关闭的请求之后再转发。`ngx_relay_close_stops`：两个流水线请求、第一个带 `Connection: close` 时，`ngx_relay` 转发两个，`ngx_relay_close` 只转发一个。V02：`profile_trace_safe_compat` 对与 `req_sim` 相容的 `R` 去掉 E14 结论里的存在量词；`h1_full_trace_safe_close` 以完整写出请求（`qw_full`）为观察，`h1_profile_trace_semantic` 给出 `InstH1.W_h1` 下所有字段名的 `Semantic` 前缀，对 `p ⊑ q` 的 profile `p` 的系统（关闭标志在内）在每个可达状态成立。轨迹包含仍是改标后的包含。V03：`h1_full_sp` 在 nginx 真实写出的「name: value」字节上给出 `Full`，请求结束位置按真实偏移计；`h1_full_sp_trace_safe_close` 是它的轨迹版本。
+
 ### E10 端到端组合（E05）
 
 **定理**：`E2E.e2e_system`、`E2E.e2e_safe`、`E2E.h1_chain_full`。
@@ -373,6 +385,16 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定理 `NgxFull.ngx_full_exact` | `e4417281a9ef` |
 | 定理 `NgxFull.ngx_full` | `1561fdaabe9b` |
 | 定理 `NgxFull.ngx_drops_fields` | `a769d7e03e40` |
+| 定理 `RelayClose.ngx_relay_close_prefix` | `1003331d50f6` |
+| 定理 `RelayClose.ngx_relay_close_mr` | `c2fdc410e776` |
+| 定理 `RelayClose.ngx_hap_chain_relay_close` | `f28c1a7b0654` |
+| 定理 `RelayClose.ngx_rfc_chain_relay_close` | `df3e5aa46a81` |
+| 定理 `RelayClose.ngx_relay_close_stops` | `e923f770eac3` |
+| 定理 `TraceFull.profile_trace_safe_compat` | `de48c94be373` |
+| 定理 `TraceFull.h1_full_trace_safe_close` | `ea99484b577c` |
+| 定理 `TraceFull.h1_profile_trace_semantic` | `c0b00c8c0dfa` |
+| 定理 `SpFull.h1_full_sp` | `e0c64f533781` |
+| 定理 `SpFull.h1_full_sp_trace_safe_close` | `4444380086e5` |
 | 定义 `ReqFwd.qw_ok` | `7665ecd673cf` |
 | 定义 `InstH1.W_h1` | `7cc8148016cc` |
 | 定义 `InstH1.h1_lreq_of` | `1501323cc63c` |
@@ -436,5 +458,8 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定义 `NgxFull.R_ngx` | `65732b51e957` |
 | 定义 `NgxFull.W_ngx` | `e6241ce668a9` |
 | 定义 `NgxFull.N_ngx` | `c5dd20a80d53` |
+| 定义 `RelayClose.ngx_relay_close` | `ba221865d626` |
+| 定义 `TraceFull.ReqSimCompat` | `32896c23773a` |
+| 定义 `SpFull.h1_sent_sp` | `74881f0512fd` |
 
 <!-- e2e-fingerprints:end -->
