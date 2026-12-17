@@ -23,3 +23,7 @@ InstGrpc.grpc_proxy_msg_id_space
 InstGrpc.grpc_proxy_obs_msg_ids
 InstGrpc.grpc_msgs_full
 InstGrpc.grpc_msg_ends_body
+InstIdent.h3x_reach_gen
+InstIdent.h3x_commit_accepted
+InstIdent.h3x_commit_header
+InstIdent.h3_header_decided_not_accepted

@@ -2012,6 +2012,17 @@ Print Assumptions InstIdent.h3_fin_not_commit.
 Print Assumptions InstIdent.h3_out_of_order.
 Print Assumptions InstIdent.h3_undecided_never_committed.
 Print Assumptions InstIdent.h3_decided_stable.
+Print Assumptions InstIdent.header_accepted_decided.
+Print Assumptions InstIdent.request_accepted_parts.
+Print Assumptions InstIdent.h3_header_decided_not_accepted.
+Print Assumptions InstIdent.qreach_mono.
+Print Assumptions InstIdent.h3x_qreach.
+Print Assumptions InstIdent.h3x_reach_gen.
+Print Assumptions InstIdent.h3x_inv.
+Print Assumptions InstIdent.h3x_commit_accepted.
+Print Assumptions InstIdent.h3x_commit_header.
+Print Assumptions InstIdent.h3x_decode_error_never_committed.
+Print Assumptions InstIdent.h3x_live.
 Print Assumptions InstQpack.qsec_of_raw_dims.
 Print Assumptions InstQpack.raw_depends_on_arrival.
 Print Assumptions InstQpack.hrun_qc_run.

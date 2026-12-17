@@ -361,3 +361,100 @@ ListDef.map
        nat -> list Grpc.gmsg -> list (CompSpec.lreq CompSpec.rid unit Grpc.gmsg unit unit unit)
 
 Arguments InstGrpc.msg_lreqs (conn sid)%_nat_scope ms%_list_scope
+InstIdent.HeaderDecided =
+fun (c : QpackH3.qconn) (s : nat) => InstIdent.h3_decided_at c s
+     : QpackH3.qconn -> nat -> Prop
+
+Arguments InstIdent.HeaderDecided c s%_nat_scope
+InstIdent.HeaderAccepted =
+fun (c : QpackH3.qconn) (s : nat) =>
+exists hs : list Spec.field, forall y : Bytes.bytes, QpackH3.dq_conn s c 0 y = H3Msg.QdOk hs
+     : QpackH3.qconn -> nat -> Prop
+
+Arguments InstIdent.HeaderAccepted c s%_nat_scope
+InstIdent.MessageDecided =
+fun (reject : nat -> bool) (mp : H2Msg.mprofile) (c : QpackH3.qconn) (s : nat) (x : Bytes.bytes) =>
+H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c) mp true x <> H3Msg.OBlocked
+     : (nat -> bool) -> H2Msg.mprofile -> QpackH3.qconn -> nat -> Bytes.bytes -> Prop
+
+Arguments InstIdent.MessageDecided reject%_function_scope mp c s%_nat_scope x
+InstIdent.RequestAccepted =
+fun (reject : nat -> bool) (mp : H2Msg.mprofile) (c : QpackH3.qconn) (s : nat) (x : Bytes.bytes) =>
+exists q : H2Msg.h2req, H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c) mp true x = H3Msg.OAccept q
+     : (nat -> bool) -> H2Msg.mprofile -> QpackH3.qconn -> nat -> Bytes.bytes -> Prop
+
+Arguments InstIdent.RequestAccepted reject%_function_scope mp c s%_nat_scope x
+InstIdent.commit_ok =
+fun (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile) (c : QpackH3.qconn) 
+  (dr : list nat) (rb : nat -> Bytes.bytes) (sid : nat) =>
+if early
+then InstIdent.HeaderAccepted c sid
+else List.In sid dr /\ InstIdent.RequestAccepted reject mp c sid (rb sid)
+     : bool ->
+       (nat -> bool) ->
+       H2Msg.mprofile -> QpackH3.qconn -> list nat -> (nat -> Bytes.bytes) -> nat -> Prop
+
+Arguments InstIdent.commit_ok early%_bool_scope reject%_function_scope 
+  mp c dr%_list_scope rb%_function_scope sid%_nat_scope
+Inductive
+H3X (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+(qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+  : nat ->
+    list nat ->
+    list nat ->
+    list nat ->
+    QpackH3.qconn -> (nat -> Bytes.bytes) -> list (nat * QpackH3.qconn * Bytes.bytes) -> Prop :=
+    X0 : forall t : Qpack.dqtable,
+         InstIdent.H3X lim early reject mp qpf sget promised 0 nil nil nil 
+           (QpackH3.qc0 t) (fun _ : nat => nil) nil
+  | XFrame : forall (n : nat) (sk dr cm : list nat) (c : QpackH3.qconn) 
+               (rb : nat -> Bytes.bytes) (log : list (nat * QpackH3.qconn * Bytes.bytes))
+               (sid : nat) (d : Bytes.bytes) (fin : bool),
+             InstIdent.H3X lim early reject mp qpf sget promised n sk dr cm c rb log ->
+             PeanoNat.Nat.modulo sid 4 = 0 ->
+             PeanoNat.Nat.div sid 4 < lim ->
+             ~ List.In sid sk ->
+             InstIdent.H3X lim early reject mp qpf sget promised
+               (PeanoNat.Nat.max n (S (PeanoNat.Nat.div sid 4)))
+               (sk ++ (if fin then (sid :: nil)%list else nil)) dr cm c
+               (InstIdent.upd rb sid (rb sid ++ d)%list) log
+  | XAll : forall (n : nat) (sk dr cm : list nat) (c : QpackH3.qconn) (rb : nat -> Bytes.bytes)
+             (log : list (nat * QpackH3.qconn * Bytes.bytes)) (sid : nat),
+           InstIdent.H3X lim early reject mp qpf sget promised n sk dr cm c rb log ->
+           List.In sid sk ->
+           ~ List.In sid dr ->
+           InstIdent.H3X lim early reject mp qpf sget promised n sk (dr ++ sid :: nil) cm c rb log
+  | XQpack : forall (n : nat) (sk dr cm : list nat) (c : QpackH3.qconn) 
+               (rb : nat -> Bytes.bytes) (log : list (nat * QpackH3.qconn * Bytes.bytes))
+               (ev : QpackH3.qcev) (c' : QpackH3.qconn),
+             InstIdent.H3X lim early reject mp qpf sget promised n sk dr cm c rb log ->
+             QpackH3.qc_step qpf sget promised c ev = Some c' ->
+             InstIdent.H3X lim early reject mp qpf sget promised n sk dr cm c' rb log
+  | XCommit : forall (n : nat) (sk dr cm : list nat) (c : QpackH3.qconn) 
+                (rb : nat -> Bytes.bytes) (log : list (nat * QpackH3.qconn * Bytes.bytes))
+                (sid : nat),
+              InstIdent.H3X lim early reject mp qpf sget promised n sk dr cm c rb log ->
+              List.In sid (InstIdent.h3_opened n) ->
+              ~ List.In sid cm ->
+              InstIdent.commit_ok early reject mp c dr rb sid ->
+              InstIdent.H3X lim early reject mp qpf sget promised n sk dr 
+                (cm ++ sid :: nil) c rb (log ++ (sid, c, rb sid) :: nil).
+
+Arguments InstIdent.H3X lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope (promised _)%_nat_scope (_ _ _)%_list_scope 
+  _ _%_function_scope _%_list_scope
+Arguments InstIdent.X0 lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope t
+Arguments InstIdent.XFrame lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope (promised n)%_nat_scope (sk dr cm)%_list_scope 
+  c rb%_function_scope log%_list_scope sid%_nat_scope d fin%_bool_scope 
+  _ _ _ _
+Arguments InstIdent.XAll lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope (promised n)%_nat_scope (sk dr cm)%_list_scope 
+  c rb%_function_scope log%_list_scope sid%_nat_scope _ _ _
+Arguments InstIdent.XQpack lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope (promised n)%_nat_scope (sk dr cm)%_list_scope 
+  c rb%_function_scope log%_list_scope ev c' _ _
+Arguments InstIdent.XCommit lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope (promised n)%_nat_scope (sk dr cm)%_list_scope 
+  c rb%_function_scope log%_list_scope sid%_nat_scope _ _ _ _

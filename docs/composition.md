@@ -263,3 +263,10 @@ HTTP/1.1 的请求按连接上的位置命名，`CompSpec.Identity` 逐位置比
 
 **P04 CI 保证范围（`scripts/check-e2e.sh`）。** 新增关键定义清单 `scripts/e2e-definitions.txt` 与定义体快照 `docs/e2e-definitions.txt`（`qw_ok`、`W_h1`、`Full`、`Identity`、`H2Reach`、`QReach`、`HRun`、`ArrivalCorrespondence`、`Relay` 等 27 个），以及 `assurance-e2e.md` 末尾的指纹表（每条陈述、每个定义体的 sha256 前缀）。脚本检查陈述、定义体与指纹表都是当前的；不检查未列入清单的下层定义，也不检查文档文字是否仍准确，这一点在审计文档第 0.1 节明说，原先「必须同时改 M 列」的说法已删去。
 
+## 11. 第九轮评审整改（Q01–Q03）
+
+**Q01 决定不等于接受（`InstIdent.v`）。** `h3_decided_at` 只说明第一个字段节不再 blocked，`QdErr` 也满足（`h3_header_decided_not_accepted`，用 `QpackH3.bytes_binding_conflates` 的可达状态）。现在分开 `HeaderDecided`、`HeaderAccepted`、`MessageDecided`、`RequestAccepted`，后者直接是 `h3_outcome_q = OAccept q`（`request_accepted_parts`）。store-and-forward 的提交要求 Data Recvd 与 `RequestAccepted`，early-forwarding 要求 `HeaderAccepted`；首部解码错误的流两档都不提交（`h3x_decode_error_never_committed`）。
+
+**Q02 提交绑定到执行时刻（`InstIdent.v`）。** `H3X` 把传输事件、请求流字节与 QPACK 连接的 `qc_step` 放进同一次执行，提交条件取当时的连接状态与字节，并记入日志。`h3x_commit_accepted`：已提交的流在提交时刻的状态上被接受，且之后任何状态给出同一个请求；`h3x_commit_header`：early 档首部在提交时刻已接受且保持；`h3x_qreach`、`h3x_reach_gen`：仍是 `QReach` 与 `Gen` 的运行；`h3x_live`：非空见证。
+
+**Q03 审计名称检查（`scripts/check-e2e.sh`）。** 名称检查先剔除自动生成的指纹表，只在正文里找。清单增加 4 条定理、6 个定义（共 29 条、33 个）。
