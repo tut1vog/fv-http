@@ -273,8 +273,10 @@ let gresp x =
   (* Frames, then H2Wire.glue (field blocks reassembled, padding and
      PRIORITY removed), then Hpack.hdecode_block with the connection's
      dynamic table, then the events of Grpc.grpc_client: header sections,
-     DATA and RST_STREAM in order.  Interim responses and resets are the
-     model's (Grpc.grpc_client), not the driver's. *)
+     DATA and RST_STREAM in order.  Interim responses, resets and the
+     HTTP/2 validity of the response (Grpc.h2_resp_stream, through
+     H2Resp.accept_resp under Grpc.grpc_h2_profile) are the model's, not
+     the driver's. *)
   match frames (fun _ -> true) (explode x) with
   | WIncomplete -> "OPEN"
   | WErrSize -> "CONNERR"
@@ -299,7 +301,7 @@ let gresp x =
                          Some (GRst (err_of_nat (z code)))
                      | [] -> None)
                 | _ -> None) us in
-              (match grpc_client no_lim evs with
+              (match grpc_client grpc_h2_profile no_lim evs with
                | GMalformed -> "PROTOCOL_ERROR"
                | GNoStatus -> "NOSTATUS"
                | GStatus r -> Printf.sprintf "STATUS %d msg=%s msgs=[%s]" (zi r.r_code)
