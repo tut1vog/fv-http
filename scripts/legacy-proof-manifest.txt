@@ -1,0 +1,219 @@
+# E01 legacy proof audit manifest (docs/legacy-proof-audit.md).
+# One line per audited top-level theorem, tab-separated:
+#   theorem  class  semver  profile  observation  boundary  identity  origin  lifecycle  composition  external  bridge  migration
+# class: A keep / B bridge / C strengthen / D re-prove or redefine.
+# bridge: shape = the printed conclusion has the legacy shape and Legacy.legacy_shape_obsby applies verbatim
+#         (scripts/check-legacy.sh checks the shape); manual = bridged by a named lemma; - = none.
+# Every theorem whose name starts with pair_, rpair_ or trans_pair_ in theories/ must be listed.
+ApachePair.pair_ap_rfc	C	v1	h1:ap→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_ap_ngx	C	v1	h1:ap→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_ap_hap	C	v1	h1:ap→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_ap_tomcat	C	v1	h1:ap→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_ap_env	C	v1	h1:ap→env	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_ap_ap	C	v1	h1:ap→ap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_ngx_ap	C	v1	h1:ngx→ap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_hap_ap	C	v1	h1:hap→ap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_pg_ap	C	v1	h1:pg→ap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_env_ap	C	v1	h1:env→ap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_ngx_ws_ap	C	v1	h1:ngx→ap	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_ap_ws_rfc	C	v1	h1:ap→rfc	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApachePair.pair_ap_ws_ap	C	v1	h1:ap→ap	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ApacheResp.rpair_ap_ngx	A	v1	h1:ap→ngx	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+ApacheResp.rpair_ap_hap	A	v1	h1:ap→hap	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+ApacheResp.rpair_ap_tomcat	A	v1	h1:ap→tomcat	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+ApacheResp.rpair_ap_ap	A	v1	h1:ap→ap	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+ApacheResp.rpair_ngx_ap	A	v1	h1:ngx→ap	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+ApacheResp.rpair_hap_ap	A	v1	h1:hap→ap	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+ApacheResp.rpair_pg_ap	A	v1	h1:pg→ap	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+BodyDev.pair_ngx_xspec	C	v1	h1:ngx→xspec	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec+dev	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Browser.pair_browser_on	B	v1	h1:browser→on	MTB	no	pos	constr	final,merged	hop	writer L1; reader any	shape	通用定理/组件：结论经 Legacy.legacy_shape_obsby 即为 ObsBy K_old
+Browser.pair_browser_spec	C	v1	h1:browser→spec	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Browser.pair_browser_ngx	C	v1	h1:browser→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Browser.pair_browser_hap	C	v1	h1:browser→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Browser.pair_browser_node	C	v1	h1:browser→node	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Browser.pair_browser_close	C	v1	h1:browser→close	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Browser.pair_browser_eclose	C	v1	h1:browser→eclose	MTB	no	pos	constr	early-close,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Browser.pair_browser_tomcat	C	v1	h1:browser→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Browser.pair_browser_xspec	C	v1	h1:browser→xspec	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec+dev	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+CompInst.pair_step_is_hop_safe	B	v1	h1:step→is	MTB	no	pos	constr	final,merged	hop	writer L1; reader ?	manual	通用定理/组件：结论经 Legacy.legacy_shape_obsby 即为 ObsBy K_old
+ConnState.pair_ngx_xspec_sched	C	v1	h1:ngx→xspec	MTB	no	pos	constr	per-position,merged	hop	writer L1; reader spec+dev	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_env_rfc	C	v1	h1:env→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_env_ngx	C	v1	h1:env→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_env_hap	C	v1	h1:env→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_env_tomcat	C	v1	h1:env→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_env_env	C	v1	h1:env→env	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_ngx_env	C	v1	h1:ngx→env	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_hap_env	C	v1	h1:hap→env	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_pg_env	C	v1	h1:pg→env	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_ngx_ws_env	C	v1	h1:ngx→env	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_env_ws_rfc	C	v1	h1:env→rfc	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_env_ws_env	C	v1	h1:env→env	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+EnvoyPair.pair_env_abort	C	v1	h1:env→rfc	MTB	no	pos	constr	abort→close,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Expect.pair_ngx_eclose	C	v1	h1:ngx→eclose	MTB	no	pos	constr	early-close,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Expect.pair_ngx_rfc	C	v1	h1:ngx→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_go_rfc	C	v1	h1:go→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_go_ngx	C	v1	h1:go→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_go_hap	C	v1	h1:go→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_go_tomcat	C	v1	h1:go→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_go_env	C	v1	h1:go→env	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_go_go	C	v1	h1:go→go	MTB	no	pos	constr	final,merged	hop	writer L1; reader L1	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_ngx_go	C	v1	h1:ngx→go	MTB	no	pos	constr	final,merged	hop	writer L1; reader L1	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_hap_go	C	v1	h1:hap→go	MTB	no	pos	constr	final,merged	hop	writer L1; reader L1	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_pg_go	C	v1	h1:pg→go	MTB	no	pos	constr	final,merged	hop	writer L1; reader L1	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_env_go	C	v1	h1:env→go	MTB	no	pos	constr	final,merged	hop	writer L1; reader L1	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_go_ws_rfc	C	v1	h1:go→rfc	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_go_ws_go	C	v1	h1:go→go	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader L1	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoPair.pair_ngx_ws_go	C	v1	h1:ngx→go	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader L1	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+GoResp.rpair_go_ngx	A	v1	h1:go→ngx	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+GoResp.rpair_go_hap	A	v1	h1:go→hap	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+GoResp.rpair_go_tomcat	A	v1	h1:go→tomcat	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+GoResp.rpair_go_env	A	v1	h1:go→env	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+GoResp.rpair_go_go	A	v1	h1:go→go	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+GoResp.rpair_ngx_go	A	v1	h1:ngx→go	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+GoResp.rpair_hap_go	A	v1	h1:hap→go	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+GoResp.rpair_pg_go	A	v1	h1:pg→go	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+HapEnvH2Pair.pair_v2_hap_ngx	C	v1	v2:hap→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_v2_hap_hap	C	v1	v2:hap→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_v2_hap_rfc	C	v1	v2:hap→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_v2_hap_tomcat	C	v1	v2:hap→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_v2_hap_abort_rfc	C	v1	v2:hap→rfc	MTB	no	pos	constr	abort→close,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_h2_hap_ngx	C	v1	h2:hap→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_h3_hap_ngx	C	v1	h3:hap→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+HapEnvH2Pair.pair_h2_hap_hap	C	v1	h2:hap→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_h3_hap_hap	C	v1	h3:hap→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+HapEnvH2Pair.pair_h2_hap_rfc	C	v1	h2:hap→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_h3_hap_rfc	C	v1	h3:hap→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+HapEnvH2Pair.pair_h2_hap_tomcat	C	v1	h2:hap→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_h3_hap_tomcat	C	v1	h3:hap→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+HapEnvH2Pair.pair_v2_env_ngx	C	v1	v2:env→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_v2_env_hap	C	v1	v2:env→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_v2_env_rfc	C	v1	v2:env→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_v2_env_tomcat	C	v1	v2:env→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_v2_env_abort_rfc	C	v1	v2:env→rfc	MTB	no	pos	constr	abort→close,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_h2_env_ngx	C	v1	h2:env→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_h3_env_ngx	C	v1	h3:env→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+HapEnvH2Pair.pair_h2_env_hap	C	v1	h2:env→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_h3_env_hap	C	v1	h3:env→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+HapEnvH2Pair.pair_h2_env_rfc	C	v1	h2:env→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_h3_env_rfc	C	v1	h3:env→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+HapEnvH2Pair.pair_h2_env_tomcat	C	v1	h2:env→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+HapEnvH2Pair.pair_h3_env_tomcat	C	v1	h3:env→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+HapFwdPos.pair_hapx_ngx	C	v1	h1:hapx→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+HapFwdPos.pair_hapx_hap	C	v1	h1:hapx→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+HapFwdPos.pair_hapx_rfc	B	v1	h1:hapx→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	前端类 ⊆ qw_ok：已由 Legacy.full_of_pair_hapx_rfc 升到 Full
+HapFwdPos.pair_hapx_pg	C	v1	h1:hapx→pg	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+HapFwdPos.pair_hapx_node	C	v1	h1:hapx→node	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxH2Pair.pair_v2_ngx_ngx	C	v1	v2:ngx→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_v2_ngx_hap	C	v1	v2:ngx→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_v2_ngx_rfc	C	v1	v2:ngx→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_v2_ngx_tomcat	C	v1	v2:ngx→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_v2_ngx_env	C	v1	v2:ngx→env	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_v2_ngx_node	C	v1	v2:ngx→node	MTB	no	pos	constr	read-cuts	no(cut-dependent)	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、切分无关性
+NgxH2Pair.pair_v2_ngx_pg	C	v1	v2:ngx→pg	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_v2_ngx_abort_ngx	C	v1	v2:ngx→ngx	MTB	no	pos	constr	abort→close,merged	hop	writer L1; reader L4; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_v2_ngx_abort_rfc	C	v1	v2:ngx→rfc	MTB	no	pos	constr	abort→close,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_h2_ngx_ngx	C	v1	h2:ngx→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_h3_ngx_ngx	C	v1	h3:ngx→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+NgxH2Pair.pair_h2_ngx_hap	C	v1	h2:ngx→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_h3_ngx_hap	C	v1	h3:ngx→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+NgxH2Pair.pair_h2_ngx_rfc	C	v1	h2:ngx→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_h3_ngx_rfc	C	v1	h3:ngx→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+NgxH2Pair.pair_h2_ngx_tomcat	C	v1	h2:ngx→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)
+NgxH2Pair.pair_h3_ngx_tomcat	C	v1	h3:ngx→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2; HPACK/QPACK decode	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、跨协议身份/提交对应(E04)、QPACK 出现身份(D 审查已通过)
+NgxH2Pair.trans_pair_on	B	v1	h1:on→any	MTB	no	pos	constr	final,merged	hop	writer L1; reader ?	shape	通用定理/组件：结论经 Legacy.legacy_shape_obsby 即为 ObsBy K_old
+NgxH2Pair.trans_pair_h2	B	v1	h2:any→faithful	MTB	no	pos	constr	final,merged	hop	writer L1; reader ?; HPACK/QPACK decode	shape	通用定理/组件：结论经 Legacy.legacy_shape_obsby 即为 ObsBy K_old
+NgxH2Pair.trans_pair_h2_chunked	B	v1	h2:chunked→any	MTB	no	pos	constr	final,merged	hop	writer L1; reader ?; HPACK/QPACK decode	shape	通用定理/组件：结论经 Legacy.legacy_shape_obsby 即为 ObsBy K_old
+NgxH2Pair.rpair_v2_ngx_ngx	A	v1	v2:ngx→ngx	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile; HPACK/QPACK decode	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+NgxH2Pair.rpair_v2_ngx_hap	A	v1	v2:ngx→hap	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile; HPACK/QPACK decode	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+NgxH2Pair.rpair_v2_ngx_tomcat	A	v1	v2:ngx→tomcat	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile; HPACK/QPACK decode	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+NgxH2Pair.rpair_v2_ngx_node	A	v1	v2:ngx→node	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile; HPACK/QPACK decode	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+NgxNgx.pair_ngx_ngx_x	C	v1	h1:ngx→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxNgx.pair_ngx_ngx_reads	C	v1	h1:ngx→ngx	MTB	no	pos	constr	abort→close,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxNgx.pair_ngx_ws_ngx	C	v1	h1:ngx→ngx	MTB+tunnel	no	pos	constr	read-loop	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxNode.pair_ngx_node_reads	C	v1	h1:ngx→node	MTB	no	pos	constr	read-cuts	no(cut-dependent)	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、切分无关性
+NgxNode.pair_ngx_ws_node_listener	C	v1	h1:ngx→node	MTB	no	pos	constr	read-cuts	no(cut-dependent)	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、切分无关性
+NgxNode.pair_ngx_ws_node_cuts	C	v1	h1:ngx→node	MTB	no	pos	constr	read-cuts	no(cut-dependent)	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录、切分无关性
+NgxNode.pair_node_ngx	C	v1	h1:node→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxTomcat.pair_ngx_tomcat	C	v1	h1:ngx→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxTomcat.pair_ngx_ws_tomcat	C	v1	h1:ngx→tomcat	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxTomcat.pair_ngx_tomcat_abort	C	v1	h1:ngx→tomcat	MTB	no	pos	constr	abort→close,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxTomcat.pair_tomcat_ngx	C	v1	h1:tomcat→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxTomcat.pair_ngx_tomcat_vis	C	v1	h1:ngx→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxTomcat.pair_ngx_tomcat_relaxed	C	v1	h1:ngx→tomcat	MTB	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxTomcat.pair_ngx_ws_tomcat_relaxed	C	v1	h1:ngx→tomcat	MTB+tunnel	no	pos	constr	final,merged	hop	writer L1; reader L2	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxUri.pair_ngx_uri_hap	C	v1	h1:ngx→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxUri.pair_ngx_uri_ngx	C	v1	h1:ngx→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxUri.pair_ngx_uri_rfc	C	v1	h1:ngx→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxUri.pair_ngx_uri_pg	C	v1	h1:ngx→pg	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+NgxUri.pair_ngx_uri_node	C	v1	h1:ngx→node	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Pair.pair_ngx_hap	C	v1	h1:ngx→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Pair.pair_hap_ngx	C	v1	h1:hap→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Pair.pair_ngx_ngx	C	v1	h1:ngx→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Pair.pair_hap_hap	C	v1	h1:hap→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+Pair.pair_ngx_rfc	B	v1	h1:ngx→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	前端类 ⊆ qw_ok：已由 Legacy.full_of_pair_ngx_rfc 升到 Full
+Pair.pair_hap_rfc	B	v1	h1:hap→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	前端类 ⊆ qw_ok：已由 Legacy.full_of_pair_hap_rfc 升到 Full
+PingoraFwd.pair_pg_ngx	C	v1	h1:pg→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+PingoraFwd.pair_pg_hap	C	v1	h1:pg→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+PingoraFwd.pair_pg_rfc	B	v1	h1:pg→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	前端类 ⊆ qw_ok：已由 Legacy.full_of_pair_pg_rfc 升到 Full
+PingoraFwd.pair_pg_pg	C	v1	h1:pg→pg	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+PingoraFwd.pair_ngx_pg	C	v1	h1:ngx→pg	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+PingoraFwd.pair_hap_pg	C	v1	h1:hap→pg	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+PingoraFwd.pair_pg_node	C	v1	h1:pg→node	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+PingoraFwd.pair_ngx_node	C	v1	h1:ngx→node	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+PingoraFwd.pair_hap_node	C	v1	h1:hap→node	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+RPairs.rpair_gen	A	v1	h1:gen→any	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向通用定理，保留
+RPairs.rpair_rfc_reader	A	v1	h1:rfc→reader	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向通用定理，保留
+RPairs.rpair_ngx_hap	A	v1	h1:ngx→hap	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+RPairs.rpair_hap_ngx	A	v1	h1:hap→ngx	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+RPairs.rpair_ngx_ngx	A	v1	h1:ngx→ngx	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+RPairs.rpair_hap_hap	A	v1	h1:hap→hap	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+RPairs.rpair_pg_ngx	A	v1	h1:pg→ngx	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+RPairs.rpair_pg_hap	A	v1	h1:pg→hap	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+RPairs.rpair_node_ngx	A	v1	h1:node→ngx	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+RPairs.rpair_ngx_node	A	v1	h1:ngx→node	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+RPairs.rpair_hap_node	A	v1	h1:hap→node	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+RPairs.rpair_pg_node	A	v1	h1:pg→node	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+RPairs.rpair_ngx_tomcat	A	v1	h1:ngx→tomcat	resp(status,content)	no	pos	constr	final,merged	resp-only	upstream rwrite ⊇ real; reader per profile	-	响应方向：新规范没有响应侧 lreq，定义未变，按原结论保留
+ReqFwd.pair_ngx_backend	B	v1	h1:ngx→backend	MTB	no	pos	constr	final,merged	hop	writer L1; reader any	shape	通用定理/组件：结论经 Legacy.legacy_shape_obsby 即为 ObsBy K_old
+ReqFwd.pair_hap_backend	B	v1	h1:hap→backend	MTB	no	pos	constr	final,merged	hop	writer L1; reader any	shape	通用定理/组件：结论经 Legacy.legacy_shape_obsby 即为 ObsBy K_old
+ReqFwdDev.pair_dev_ngx_hap	C	v1	h1:ngx→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ReqFwdDev.pair_dev_hap_ngx	C	v1	h1:hap→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ReqFwdDev.pair_dev_ngx_ngx	C	v1	h1:ngx→ngx	MTB	no	pos	constr	final,merged	hop	writer L1; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ReqFwdDev.pair_dev_hap_hap	C	v1	h1:hap→hap	MTB	no	pos	constr	final,merged	hop	writer L1; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ReqFwdDev.pair_dev_ngx_rfc	C	v1	h1:ngx→rfc	MTB	no	pos	constr	final,merged	hop	writer L1; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ReqFwdSp.pair_ngx_ngx_sp	C	v1	h1:ngx→ngx	MTB	no	pos	constr	final,merged	hop	writer L4; reader L4	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ReqFwdSp.pair_ngx_hap_sp	C	v1	h1:ngx→hap	MTB	no	pos	constr	final,merged	hop	writer L4; reader L3	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+ReqFwdSp.pair_ngx_rfc_sp	C	v1	h1:ngx→rfc	MTB	no	pos	constr	final,merged	hop	writer L4; reader spec	shape	B 桥接后为 ObsBy K_old；缺 边界、Authority、字段、来源记录
+TwoHop.pair_hosts	C	v1	h1:hosts→any	Host	no	pos	constr	final,merged	hop	writer L1; reader ?	shape	已含 Authority（Host，sq 改写）；缺边界、内容以外字段、来源记录
+Abnf.matchb_spec	A	base	-	grammar	-	-	-	-	-	-	-	ABNF 判定过程可靠完备；定义未变
+Viable.viable_spec	A	base	-	grammar	-	-	-	-	-	-	-	可延展前缀判定；定义未变
+Main.spec_sound	A	base	rfc	parse	yes	-	-	final	-	OCaml 抽取	-	解析器可靠性；定义未变
+Main.spec_complete	A	base	rfc	parse	yes	-	-	final	-	OCaml 抽取	-	解析器完备性；定义未变
+Ambiguity.req_unique	A	base	rfc	parse	yes	-	-	final	-	-	-	边界唯一；W_h1 的依据
+Prefix.spec_prefix_accept	A	base	rfc	parse	yes	-	-	prefix	-	-	-	接受对追加稳定；trace 层的 accept_stable 依据
+Stream.stream_fuel_comparable	A	base	rfc	MTB	yes	pos	-	final	-	-	-	跨 profile 前缀一致；已是 mstream_comparable 实例
+ReqFwd.qser_roundtrip	A	base	-	request	yes	-	-	-	-	-	-	写出/读回 roundtrip
+ReqFwd.qser_all_profiles	A	base	rfc	MTB	yes	-	-	-	-	-	-	任意 profile 读回写出
+H1Ser.ser_roundtrip	A	base	-	request	yes	-	-	-	-	-	-	序列化 roundtrip
+RSer.rser_roundtrip	A	base	-	response	yes	-	-	-	-	-	-	响应序列化 roundtrip
+H2Enc.hencode_roundtrip	A	base	-	HPACK	-	-	-	-	-	-	-	HPACK 编解码 roundtrip（局部状态）
+H3Send.qencode_roundtrip	A	base	-	QPACK	-	-	-	-	-	-	-	QPACK 编解码 roundtrip（局部状态）
+Hpack.decode_max_monotone	A	base	-	HPACK	-	-	-	-	-	-	-	HPACK 表容量单调
+Qpack.qsch_run_inv	A	base	-	QPACK	-	-	-	-	-	-	-	QPACK 调度不变量
+NgxNgx.ngx_req_ext	A	base	ngx	parse	yes	-	-	prefix	-	ngx 解析器 L4	-	nginx 解析器不往后看
+NgxNgx.ngx_rd_prefix	A	base	ngx	MTB	yes	pos	-	read-loop	hop	ngx 解析器 L4	-	读切分无关（增量解析）；已是 rloop_safe 实例
+ReqFwd.be_stream_prefix	B	v1	h1:any→faithful	MTB	no	pos	constr	final,merged	hop	-	manual	连接级归纳已由 hop_safe 替代；结论经 legacy_prefix_by 为 prefix_by eq，经 legacy_obsby 为 ObsBy K_old
+ReqFwdDev.be_stream_prefix_on	B	v1	h1:any→faithful_on	MTB	no	pos	constr	final,merged	hop	-	manual	同上，写出类参数化
+Expect.be_stream_prefix_close	B	v1	h1:any→faithful_close	MTB	no	pos	constr	final,merged	hop	-	manual	同上，允许读后关闭
+TwoHop.fbe_stream_prefix	B	v1	h1:any→faithful(sees R)	MTB+fields(R)	no	pos	constr	final,merged	hop	-	manual	关系参数化版本
+Refine.compose	B	v1	h1:F→gamma W	MTB	no	pos	constr	final,merged	hop	-	manual	NoSmuggle = ∀ws.LegacyPrefix（legacy_iff_nosmuggle）
+CompInst.h1_trace_safe	B	v1-trace	h1:qw_ok→rfc	MTB	open-conn	pos	constr	trace	hop	-	-	已被 InstH1.h1_trace_semantic（Semantic 全维度）覆盖
+CompInst.ngx_trace_safe	C	v1-trace	h1:qw_ok→ngx	MTB	open-conn	pos	constr	trace	hop	ngx 解析器 L4	-	实现后端只有 MTB；缺 Authority、字段
+CompInst.h1_chain	B	v1	h1:faithful→faithful	MTB	no	pos	constr	final,merged	chain	Relay	-	safe_trans 实例；Relay 是前提
+CompInst.h1_chain_ngx_hap	C	v1	h1:qw_ok→ngx→hap	MTB	no	pos	constr	final,merged	chain	Relay(nginx) 未证	-	需审查 Relay 前提：nginx 读入→写出的对应无定理；缺 Full 维度
+QpackH3.h3_qpack_decides	D	v2-qpack	h3:qpack	decision	-	(sid,ord)	-	reach	-	secof 解析器	-	已重证：bind:bytes→nat 改为按（流号,序号）的出现身份（R06/N02）
+QpackH3.dq_conn_sound	D	v2-qpack	h3:qpack	decode	-	(sid,ord)	-	reach	-	secof 解析器	-	被 InstQpack.dq_conn_sound_arrival 取代；仅在解析器不看表时成立（dq_conn_sound_free）
+Observe.all_layers_well_behaved	D	v2-qpack	h1/h2/h3	reader	-	sid	-	prefix	-	-	-	已重证：参数 bind 改为流号
+CompMux.h3_downgrade_id	D	v1-mux	h3→h1	identity	-	sid→pos	-	whole-stream	downgrade	-	-	读者是 H3Wire.h3_requests（无 QPACK 连接状态、按整条流读）；提交事件已改为 H3X.commit_ok。E04 以 InstX.h3x_downgrade_id 在 H3X 提交日志上重证
+Grpc.grpc_server_profile_free	D	v1-grpc	grpc	status	-	-	-	new-conn	-	-	-	名称宽于含义：只对新连接；任意压缩状态用 Grpc.grpc_server_st_profile_free
+Grpc.grpc_server_st_profile_free	A	v2-grpc	grpc	status	-	-	-	any-state	-	-	-	替代上一行；定义未变
