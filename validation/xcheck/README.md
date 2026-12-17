@@ -7,8 +7,8 @@ H1 的规约有 HTTP Garden 的实测数据和 RFC 示例做对照。H2、H3、g
 | 来源 | 版本 | 脚本 | 用例数 | 结果 |
 | --- | --- | --- | --- | --- |
 | h2spec 的 `http2`、`hpack`、`generic` 三组（MIT） | summerwind/h2spec `af83a65` | `h2spec_cases.py` | 147 + 2 条补充 | [`../results/xcheck-h2spec.txt`](../results/xcheck-h2spec.txt) |
-| gRPC 的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md`、`interop-test-descriptions.md` | grpc/grpc `10d0588`（`10d0588124cf676cba1a963082992aebd355c89a`） | `grpc_cases.py` | 77 | [`../results/xcheck-grpc.txt`](../results/xcheck-grpc.txt) |
-| RFC 9204 附录 B 的五段交换及其变体，附录 A 的静态表 | quicwg/base-drafts gh-pages 的 rfc9204.html | `qpack_cases.py` | 24 | [`../results/xcheck-qpack.txt`](../results/xcheck-qpack.txt) |
+| gRPC 的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md`、`interop-test-descriptions.md` | grpc/grpc `10d0588`（`10d0588124cf676cba1a963082992aebd355c89a`） | `grpc_cases.py` | 79 | [`../results/xcheck-grpc.txt`](../results/xcheck-grpc.txt) |
+| RFC 9204 附录 B 的五段交换及其变体，附录 A 的静态表 | quicwg/base-drafts gh-pages 的 rfc9204.html | `qpack_cases.py` | 29 | [`../results/xcheck-qpack.txt`](../results/xcheck-qpack.txt) |
 | RFC 9114 §4.2–§4.3 的请求合法性（用 h2spec 8.1.2 组的字段表） | 同上的 rfc9114.html | `h3msg_cases.py` | 20 | [`../results/xcheck-h3msg.txt`](../results/xcheck-h3msg.txt) |
 
 结论和逐条分诊在 `docs/validation.md` 的「第四轮」。
@@ -50,10 +50,23 @@ python3 validation/xcheck/h3msg_cases.py $X
 
 QPACK 用例的结论分三类来源（外部复审 R05、R06）：
 
-- **模型判定**（抽取出的 Rocq 函数给出结论）：整个字段节的判定 `Qpack.qsection_verdict`（阻塞、逐行引用、由引用推出的「应有的 Required Insert Count」并与编码值比较，见 `qsection_ok_refs`、`qsection_expected_least`），编码方指令的插入、容量与引用（`encoder_ref_verdict`），`decode_insert_count`、`base_of`，阻塞流上限 `blocked_verdict`。
-- **驱动提供的计算和状态**（不是模型的结论，但模型的判定依赖它）：把线上字节解析成 `Qpack.qline`（静态、动态及是否 post-base、字面量）以及前缀整数和字符串；静态表 JSON；按绝对索引取条目的名字和值来拼出字段表；已确认数的推进。
-- **驱动自己决定的输出**：`NOENTRY`（静态表 JSON 或驱动的条目表里找不到，只在模型已经放行之后才会出现，现有用例里没有出现）；`BLOCKED` 这个标签（模型给出 `SecBlocked`，驱动把它和 `blocked_verdict` 的结果写成一行）。
+- **模型判定**（抽取出的 Rocq 函数给出结论）：整个字段节的判定 `Qpack.qsection_verdict`（阻塞、逐行引用、由引用推出的「应有的 Required Insert Count」并与编码值比较，见 `qsection_ok_refs`、`qsection_expected_least`），编码方指令的插入、容量与引用（`encoder_ref_verdict`），`decode_insert_count`、`base_of`，连接上的阻塞流（`block_section` 按等待表计数并对照 SETTINGS_QPACK_BLOCKED_STREAMS，`unblock` 在 Insert Count 增长后按流内顺序放行）。第三轮复审（T05）前阻塞流数是驱动传的常数 1。
+- **驱动提供的计算和状态**（不是模型的结论，但模型的判定依赖它）：把线上字节解析成 `Qpack.qline`（静态、动态及是否 post-base、字面量）以及前缀整数和字符串；静态表 JSON；按绝对索引取条目的名字和值来拼出字段表；已确认数的推进；按模型给的标签保存等待中字段节的字节，放行时重新解析（放行检查只在每个 `ENC` 步结束时做一次，步内逐条指令之间不检查）。
+- **驱动自己决定的输出**：`NOENTRY`（静态表 JSON 或驱动的条目表里找不到，只在模型已经放行之后才会出现，现有用例里没有出现）；`BLK:<流>` 这个标签（模型给出 `SecBlocked` 且 `block_section` 接受时写出）。
 
 修订前「应有的 Required Insert Count」（最大引用 + 1）由驱动自己算再交给 `ric_verdict`，阻塞也是驱动先判；现在两者都在 `qsection_verdict` 里，结果与修订前逐字相同。
+
+## 比较粒度（第三轮复审 T06）
+
+「N 条符合」在各组里含义不同，下表写明每组比较的是什么：
+
+| 组 | 比较方式 |
+| --- | --- |
+| gRPC | 按期望的形式分三档，汇总行分别计数：整条输出相等；只比状态码或「读出调用」（期望以空格结尾，例如 `STATUS 8 `，状态码之后的 `msg=`、`msgs=` 不检查）；多个允许结果之一（只有 `resp/no-trailers`，两份官方文档各支持一种读法） |
+| h2spec | 按 h2spec 的检查方式比较可观察量：连接错误或流错误及其错误码、是否收到响应、PING 回应、窗口值；不比较整条事件序列。MUST 要求两个 profile 都符合，MAY 与 RFC 7540 条款只要求其一 |
+| QPACK | 模型输出的末尾与期望相等（期望是最后一个或几个事件，或 `ERR:` 错误）；记录文件保存整条输出，`check-xcheck.sh` 逐字比较，所以前面的事件变化也会被 CI 发现 |
+| H3 报文 | 接受或 H3_MESSAGE_ERROR，整条输出相等，两个 profile 都要求 |
+
+所以这些数字是「用例检查的那个可观察量与独立来源一致」，不是「模型的全部输出与独立参考逐字相等」。逐字的回归由 `check-xcheck.sh` 对照记录文件保证，它说明的是模型没有变，不是参考给出了这些输出。
 
 **HTTP/3 消息层（`H3MSG`）。** 字段表直接交给 `H3Msg.h3_accept`，不经过 QPACK 和帧层。

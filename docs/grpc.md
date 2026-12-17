@@ -39,6 +39,8 @@ gRPC 跑在 HTTP/2 上，只在 H2 之上再加一层分帧。这里的模型因
 
 第三轮复审指出，修订前 `grpc_client` 只用了 `resp_headers` 的阶段判定，trailer 里的伪头字段（RFC 9113 §8.3）、响应里的请求伪头字段、§8.2 的字段规则、Content-Length 与 DATA 不符（§8.1.1）都没有检查，`client_follows_h2resp` 只说明「H2 状态机拒绝的头部节 gRPC 也拒绝」。现在 `grpc_status_is_h2_valid` 给出复审要的方向：读出状态，就说明这条流是 `H2Resp.accept_resp` 接受的完整响应（且状态就是 `grpc_read_resp` 读出的），或是带映射码的 RST_STREAM。H2 的规则是复用而不是重写，gRPC 这一层没有它们的副本。`grpc_client` 因此多了一个参数：HTTP/2 消息层的 profile（xcheck 驱动用最严格的 `grpc_h2_profile`，即 `H2Msg.p_strict`）。
 
+结果分四种：`GStatus`、`GMalformed`、`GNoStatus`（流已结束但没有状态：STREAM_CLOSED 复位）、`GPending`（流尚未结束）。第三轮复审（T04）前后两者是同一个 `GNoStatus`；现在 `grpc_pending_iff`、`grpc_no_status_iff` 分别刻画它们，`grpc_pending_no_end` 说等待中的客户端没有见过结束流的事件，`grpc_final_is_final` 说 `GPending` 以外的结果不会被后来的事件改变。取消、超时、截止时间仍不在模型里。
+
 两点取舍：响应在流结束前被复位时，只检查已到达头部节的字段规则，Content-Length 一致性无从检查；`HrOk` 之后的 RST_STREAM 不影响读法（`H2Resp.rst_keeps_complete`）。
 
 `conforming_response_reports_sent_status`：合乎文法的响应，客户端读出的就是服务端发的状态，不会走合成。三层分开建模：文法（`grpc_resp_conforms`）、客户端读法（`grpc_read_resp`）、对非 gRPC 响应的合成（`synth`）。
