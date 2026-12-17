@@ -95,3 +95,4 @@ ChainBatch.chain_batch
 ChainRun.step_fn
 ChainRun.jstep_fn
 ChainRun.jrun
+SecLattice.CloseL

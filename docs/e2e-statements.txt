@@ -1482,3 +1482,164 @@ SecTight.ngx_chain_semantic_indep
        CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
          Bytes.bytes (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) r
          (InstH1.h1_sent O conn orgsF ws)
+SecTight.ngx_chain_identity_origin
+     : forall (O : Type) (conn : nat) (orgsF orgsB : nat -> O)
+         (mr : CompStream.mreader Spec.request Byte.byte) (fuel2 : nat)
+         (ws2 ws : list ReqFwd.qwrite),
+       CompSpec.Identity CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (ScopeCompose.chain_read O conn orgsB mr fuel2 ws2)
+         (InstH1.h1_sent O conn orgsF ws) ->
+       forall i : nat,
+       i < length (ScopeCompose.chain_read O conn orgsB mr fuel2 ws2) -> orgsB i = orgsF i
+SecTight.ngx_chain_origin_hops
+     : forall (O : Type) (conn : nat) (orgsF orgsM orgsB : nat -> O)
+         (mr : CompStream.mreader Spec.request Byte.byte)
+         (Rb : Spec.request -> Spec.request -> Prop) (Nb : Bytes.bytes -> Prop) 
+         (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+         (buffering : bool) (part : list Byte.byte -> list (list Byte.byte)) 
+         (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       InstH1.faithful_exact Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwdSp.qw_bytes_sp
+         InstH1.qw_full Rb ReqFwd.qw_ok mr ->
+       ScopeCompose.BackSem Rb Nb ->
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       let r :=
+         ScopeCompose.chain_read O conn orgsB mr fuel2
+           (NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws)
+         in
+       (forall i : nat, i < length r -> orgsB i = orgsM i) ->
+       (forall i : nat, i < length r -> orgsM i = orgsF i) ->
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) r
+         (InstH1.h1_sent O conn orgsF ws)
+SecTight.ngx_hop1_identity_origin
+     : forall (O : Type) (conn : nat) (orgsF orgsM : nat -> O) (lim : nat)
+         (early : Bytes.bytes -> Bytes.bytes -> bool) (fuel : nat) (ws : list ReqFwd.qwrite),
+       CompSpec.Identity CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (SecTight.ngx_read_close O conn orgsM lim early fuel ws)
+         (InstH1.h1_sent O conn orgsF ws) ->
+       forall i : nat,
+       i < length (SecTight.ngx_read_close O conn orgsM lim early fuel ws) -> orgsM i = orgsF i
+SecTight.ngx_chain_origin_mismatch
+     : ~
+       CompSpec.Identity CompSpec.rid bool InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (SecTight.live_r (fun i : nat => PeanoNat.Nat.eqb i 0))
+         (InstH1.h1_sent bool 0 (fun _ : nat => false) SecTight.live_ws)
+SecTight.ngx_chain_hop_origin_not_needed
+     : ~
+       CompSpec.Identity CompSpec.rid bool InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes
+         (SecTight.ngx_read_close bool 0 (fun _ : nat => true) 1000 ClosePolicy.never 2
+            SecTight.live_ws)
+         (InstH1.h1_sent bool 0 (fun _ : nat => false) SecTight.live_ws) /\
+       CompSpec.Semantic CompSpec.rid bool InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes
+         (NgxE2E.W_e2e
+            (NgxFull.b2
+               (String.String (Ascii.Ascii false true false false false true true false)
+                  String.EmptyString)))
+         (ScopeCompose.N_chain (fun _ : Bytes.bytes => True))
+         (SecTight.live_r (fun _ : nat => false))
+         (InstH1.h1_sent bool 0 (fun _ : nat => false) SecTight.live_ws)
+ChainTrace.jreach_parts
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte) (S : ChainTrace.jst),
+       ChainTrace.JReach lim early hostv buffering part mr2 S ->
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+         (ChainTrace.mr1 lim early) (ChainTrace.j1 S) /\
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwdSp.qw_bytes_sp ReqFwd.qw_ok mr2
+         (ChainTrace.j2 S) /\
+       ChainTrace.Mid hostv S
+ChainTrace.chain_trace_safe
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (Rb : Spec.request -> Spec.request -> Prop),
+       CompTrace.faithful_tr ReqFwdSp.qw_bytes_sp InstH1.qw_full Rb ReqFwd.qw_ok mr2 ->
+       CompTrace.accept_stable mr2 ->
+       forall S : ChainTrace.jst,
+       ChainTrace.JReach lim early hostv buffering part mr2 S ->
+       ChainTrace.JInv hostv Rb S /\
+       CompSpec.prefix_by (ScopeCompose.R_chain Rb hostv)
+         (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S))
+         (ListDef.map InstH1.qw_full
+            (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)))
+ChainTrace.chain_trace_semantic
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (Rb : Spec.request -> Spec.request -> Prop),
+       CompTrace.faithful_tr ReqFwdSp.qw_bytes_sp InstH1.qw_full Rb ReqFwd.qw_ok mr2 ->
+       CompTrace.accept_stable mr2 ->
+       forall Nb : Bytes.bytes -> Prop,
+       ScopeCompose.BackSem Rb Nb ->
+       forall (O : Type) (conn : nat) (orgs : nat -> O) (S : ChainTrace.jst),
+       ChainTrace.JReach lim early hostv buffering part mr2 S ->
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb)
+         (ChainTrace.j_got O conn orgs S) (ChainTrace.j_fwd O conn orgs S)
+ChainTrace.ngx_rfc_chain_trace
+     : forall (q : Spec.Profile) (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (S : ChainTrace.jst),
+       ChainTrace.JReach lim early hostv buffering part (InstH1.spec_full_mr q) S ->
+       ChainTrace.JInv hostv SpRun.req_sim S /\
+       CompSpec.prefix_by (ScopeCompose.R_chain SpRun.req_sim hostv)
+         (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S))
+         (ListDef.map InstH1.qw_full
+            (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)))
+ChainBatch.chain_fwd
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte) (S : ChainTrace.jst),
+       ChainTrace.JReach lim early hostv buffering part mr2 S ->
+       ChainBatch.Fwd hostv buffering part S
+ChainBatch.chain_trace_batch
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (Rb : Spec.request -> Spec.request -> Prop),
+       CompTrace.faithful_tr ReqFwdSp.qw_bytes_sp InstH1.qw_full Rb ReqFwd.qw_ok mr2 ->
+       CompTrace.accept_stable mr2 ->
+       forall (S : ChainTrace.jst) (N1 N2 : nat),
+       ChainTrace.JReach lim early hostv buffering part mr2 S ->
+       length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)) <= N1 ->
+       length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)) <= N2 ->
+       let x :=
+         CompTrace.wire Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes (ChainTrace.j1 S) in
+       let n := length (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)) in
+       CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S) =
+       ListDef.firstn
+         (length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)))
+         (CompStream.mstream (ChainTrace.mr1 lim early) N1 x) /\
+       CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S) =
+       ListDef.map (ChainTrace.fwd_of hostv buffering part)
+         (ListDef.firstn n (CompStream.mstream (ChainTrace.mr1 lim early) N1 x)) /\
+       CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S) =
+       ListDef.firstn
+         (length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)))
+         (ChainBatch.chain_batch lim early hostv buffering part mr2 N1 N2 n x)
+ChainBatch.ngx_rfc_chain_batch
+     : forall (q : Spec.Profile) (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (S : ChainTrace.jst) (N1 N2 : nat),
+       ChainTrace.JReach lim early hostv buffering part (InstH1.spec_full_mr q) S ->
+       length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)) <= N1 ->
+       length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)) <= N2 ->
+       CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S) =
+       ListDef.firstn
+         (length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)))
+         (ChainBatch.chain_batch lim early hostv buffering part (InstH1.spec_full_mr q) N1 N2
+            (length (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)))
+            (CompTrace.wire Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes (ChainTrace.j1 S)))
+ChainRun.jrun_sound
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte),
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       forall (es : list ChainRun.jev) (S S' : ChainTrace.jst),
+       ListDef.Forall ChainRun.jev_ok es ->
+       ChainTrace.JReach lim early hostv buffering part mr2 S ->
+       ChainRun.jrun lim early hostv buffering part mr2 S es = Some S' ->
+       ChainTrace.JReach lim early hostv buffering part mr2 S'

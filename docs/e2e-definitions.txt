@@ -2199,3 +2199,11 @@ fix jrun (S : ChainTrace.jst) (es : list ChainRun.jev) {struct es} : option Chai
 
 Arguments ChainRun.jrun lim%_nat_scope early%_function_scope hostv buffering%_bool_scope
   part%_function_scope mr2 S es%_list_scope
+SecLattice.CloseL =
+fun (closes : InstH1.h1_lreq bool -> bool) (r s : list (InstH1.h1_lreq bool)) =>
+forall (i : nat) (d : InstH1.h1_lreq bool),
+i < length s -> closes (ListDef.nth i s d) = true -> length r <= S i
+     : (InstH1.h1_lreq bool -> bool) ->
+       list (InstH1.h1_lreq bool) -> list (InstH1.h1_lreq bool) -> Prop
+
+Arguments SecLattice.CloseL closes%_function_scope (r s)%_list_scope
