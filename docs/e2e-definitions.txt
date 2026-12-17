@@ -1,0 +1,363 @@
+ReqFwd.qw_ok =
+fun w : ReqFwd.qwrite =>
+FwdSer.hx_ok (ReqFwd.qw_hx w) /\
+ReqFwd.qser_ok (ReqFwd.qw_m w) (ReqFwd.qw_t w) (ReqFwd.qw_fs w) = true /\
+ReqFwd.qfr_ok (ReqFwd.qw_fs w) (ReqFwd.qw_fr w) (ReqFwd.qw_body w)
+     : ReqFwd.qwrite -> Prop
+
+Arguments ReqFwd.qw_ok w
+InstH1.W_h1 =
+{|
+  CompSpec.rw_content := eq;
+  CompSpec.rw_auth := fun a b : list Bytes.bytes => ListDef.map SpRun.sq a = ListDef.map SpRun.sq b;
+  CompSpec.rw_field :=
+    fun (_ : InstH1.h1_name) (a b : list Bytes.bytes) =>
+    ListDef.map SpRun.sq a = ListDef.map SpRun.sq b
+|}
+     : CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+InstH1.h1_lreq_of =
+fun (O : Type) (conn : nat) (orgs : nat -> O) (i : nat) (r : Spec.request) (e : nat) =>
+{|
+  CompSpec.lr_id := CompSpec.IdH1 conn i;
+  CompSpec.lr_org := orgs i;
+  CompSpec.lr_end := e;
+  CompSpec.lr_content := InstH1.h1_content r;
+  CompSpec.lr_auth := InstH1.h1_auth r;
+  CompSpec.lr_fields := InstH1.h1_fields r
+|}
+     : forall {O : Type}, nat -> (nat -> O) -> nat -> Spec.request -> nat -> InstH1.h1_lreq O
+
+Arguments InstH1.h1_lreq_of {O}%_type_scope conn%_nat_scope orgs%_function_scope 
+  i%_nat_scope r e%_nat_scope
+InstH1.h1_read =
+fun (O0 : Type) (conn : nat) (orgs : nat -> O0) (q : Spec.Profile) (fuel : nat)
+  (ws : list ReqFwd.qwrite) =>
+InstH1.imap 0
+  (fun (i : nat) (re : Spec.request * nat) => InstH1.h1_lreq_of conn orgs i (fst re) (snd re))
+  (InstH1.mstream_at (InstH1.spec_full_mr q) fuel (ReqFwd.qstream ws) 0)
+     : forall O : Type,
+       nat -> (nat -> O) -> Spec.Profile -> nat -> list ReqFwd.qwrite -> list (InstH1.h1_lreq O)
+
+Arguments InstH1.h1_read O%_type_scope conn%_nat_scope orgs%_function_scope 
+  q fuel%_nat_scope ws%_list_scope
+InstH1.h1_sent =
+fun (O0 : Type) (conn : nat) (orgs : nat -> O0) (ws : list ReqFwd.qwrite) =>
+InstH1.imap 0
+  (fun (i : nat) (we : ReqFwd.qwrite * nat) =>
+   InstH1.h1_lreq_of conn orgs i (InstH1.qw_full (fst we)) (snd we))
+  (InstH1.ends ReqFwd.qw_bytes ws 0)
+     : forall O : Type, nat -> (nat -> O) -> list ReqFwd.qwrite -> list (InstH1.h1_lreq O)
+
+Arguments InstH1.h1_sent O%_type_scope conn%_nat_scope orgs%_function_scope ws%_list_scope
+CompSpec.prefix_by =
+fun (X Y : Type) (R : X -> Y -> Prop) (l1 : list X) (l2 : list Y) =>
+exists k : nat, k <= length l2 /\ List.Forall2 R l1 (ListDef.firstn k l2)
+     : forall {X Y : Type}, (X -> Y -> Prop) -> list X -> list Y -> Prop
+
+Arguments CompSpec.prefix_by {X Y}%_type_scope R%_function_scope (l1 l2)%_list_scope
+CompSpec.same_meaning =
+fun (TId TOrg TCont TAuth TName TVal : Type) (W : CompSpec.rewrites TCont TAuth TName TVal)
+  (N : TName -> Prop) (a b : CompSpec.lreq TId TOrg TCont TAuth TName TVal) =>
+CompSpec.rw_content TCont TAuth TName TVal W (CompSpec.lr_content b) (CompSpec.lr_content a) /\
+CompSpec.rw_auth TCont TAuth TName TVal W (CompSpec.lr_auth b) (CompSpec.lr_auth a) /\
+(forall n : TName,
+ N n ->
+ CompSpec.rw_field TCont TAuth TName TVal W n (CompSpec.lr_fields b n) (CompSpec.lr_fields a n)) /\
+CompSpec.lr_id a = CompSpec.lr_id b /\ CompSpec.lr_org a = CompSpec.lr_org b
+     : forall TId TOrg TCont TAuth TName TVal : Type,
+       CompSpec.rewrites TCont TAuth TName TVal ->
+       (TName -> Prop) ->
+       CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+       CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop
+
+Arguments CompSpec.same_meaning (TId TOrg TCont TAuth TName TVal)%_type_scope 
+  W N%_function_scope a b
+CompSpec.Full =
+fun (TId TOrg TCont TAuth TName TVal : Type) (W : CompSpec.rewrites TCont TAuth TName TVal)
+  (N : TName -> Prop) (r s : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal)) =>
+CompSpec.prefix_by
+  (fun a b : CompSpec.lreq TId TOrg TCont TAuth TName TVal =>
+   CompSpec.lr_end a = CompSpec.lr_end b /\
+   CompSpec.same_meaning TId TOrg TCont TAuth TName TVal W N a b)
+  r s
+     : forall TId TOrg TCont TAuth TName TVal : Type,
+       CompSpec.rewrites TCont TAuth TName TVal ->
+       (TName -> Prop) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) -> Prop
+
+Arguments CompSpec.Full (TId TOrg TCont TAuth TName TVal)%_type_scope W 
+  N%_function_scope (r s)%_list_scope
+CompSpec.Identity =
+fun (TId TOrg TCont TAuth TName TVal : Type)
+  (r s : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal)) =>
+CompSpec.prefix_by
+  (fun a b : CompSpec.lreq TId TOrg TCont TAuth TName TVal =>
+   CompSpec.lr_id a = CompSpec.lr_id b /\ CompSpec.lr_org a = CompSpec.lr_org b)
+  r s
+     : forall TId TOrg TCont TAuth TName TVal : Type,
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) ->
+       list (CompSpec.lreq TId TOrg TCont TAuth TName TVal) -> Prop
+
+Arguments CompSpec.Identity (TId TOrg TCont TAuth TName TVal)%_type_scope (r s)%_list_scope
+CompSpec.IdPreserving =
+fun (A B : Type) (dom : A -> Prop) (f : A -> B) =>
+forall a1 a2 : A, dom a1 -> dom a2 -> f a1 = f a2 -> a1 = a2
+     : forall {A B : Type}, (A -> Prop) -> (A -> B) -> Prop
+
+Arguments CompSpec.IdPreserving {A B}%_type_scope (dom f)%_function_scope
+Inductive
+Gen (TOrg TCont TAuth TName TVal : Type)
+  : list CompSpec.rid -> list (CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal) -> Prop :=
+    GInit : CompIdent.Gen TOrg TCont TAuth TName TVal nil nil
+  | GCommit : forall (al : list CompSpec.rid)
+                (st : list (CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal))
+                (g : CompIdent.gev) (o : TOrg) (e : nat) (ct : TCont) (au : TAuth)
+                (fs : TName -> list TVal),
+              CompIdent.Gen TOrg TCont TAuth TName TVal al st ->
+              CompIdent.Gen TOrg TCont TAuth TName TVal al
+                (st ++
+                 {|
+                   CompSpec.lr_id := CompIdent.assign (ListDef.map CompSpec.lr_id st) g;
+                   CompSpec.lr_org := o;
+                   CompSpec.lr_end := e;
+                   CompSpec.lr_content := ct;
+                   CompSpec.lr_auth := au;
+                   CompSpec.lr_fields := fs
+                 |} :: nil)
+  | GOpen : forall (al : list CompSpec.rid)
+              (st : list (CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal)) 
+              (kind c s : nat),
+            CompIdent.Gen TOrg TCont TAuth TName TVal al st ->
+            kind <= 1 ->
+            CompIdent.stream_free kind c s al = true ->
+            CompIdent.Gen TOrg TCont TAuth TName TVal (al ++ CompIdent.stream_id kind c s :: nil)
+              st
+  | GCommitStream : forall (al : list CompSpec.rid)
+                      (st : list (CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal))
+                      (i : CompSpec.rid) (o : TOrg) (e : nat) (ct : TCont) 
+                      (au : TAuth) (fs : TName -> list TVal),
+                    CompIdent.Gen TOrg TCont TAuth TName TVal al st ->
+                    List.In i al ->
+                    ~ List.In i (ListDef.map CompSpec.lr_id st) ->
+                    CompIdent.Gen TOrg TCont TAuth TName TVal al
+                      (st ++
+                       {|
+                         CompSpec.lr_id := i;
+                         CompSpec.lr_org := o;
+                         CompSpec.lr_end := e;
+                         CompSpec.lr_content := ct;
+                         CompSpec.lr_auth := au;
+                         CompSpec.lr_fields := fs
+                       |} :: nil).
+
+Arguments CompIdent.Gen (TOrg TCont TAuth TName TVal)%_type_scope (_ _)%_list_scope
+Arguments CompIdent.GInit (TOrg TCont TAuth TName TVal)%_type_scope
+Arguments CompIdent.GCommit (TOrg TCont TAuth TName TVal)%_type_scope (al st)%_list_scope 
+  g o e%_nat_scope ct au fs%_function_scope _
+Arguments CompIdent.GOpen (TOrg TCont TAuth TName TVal)%_type_scope (al st)%_list_scope
+  (kind c s)%_nat_scope _ _ _
+Arguments CompIdent.GCommitStream (TOrg TCont TAuth TName TVal)%_type_scope 
+  (al st)%_list_scope i o e%_nat_scope ct au fs%_function_scope _ _ _
+CompCompose.Relay =
+fun (Y Z : Type) (phi : Y -> Z) (recv : list Y) (sent : list Z) =>
+CompSpec.prefix_by (fun (z : Z) (y : Y) => z = phi y) sent recv
+     : forall {Y Z : Type}, (Y -> Z) -> list Y -> list Z -> Prop
+
+Arguments CompCompose.Relay {Y Z}%_type_scope phi%_function_scope (recv sent)%_list_scope
+Inductive
+Reach (A W Q' : Type) (wbytes : W -> list A) (P : W -> Prop) (mr : CompStream.mreader Q' A)
+  : CompTrace.st A W Q' -> Prop :=
+    RInit : CompTrace.Reach A W Q' wbytes P mr (CompTrace.init A W Q')
+  | RStep : forall (s : CompTrace.st A W Q') (e : CompTrace.ev W) (s' : CompTrace.st A W Q'),
+            CompTrace.Reach A W Q' wbytes P mr s ->
+            CompTrace.Step A W Q' wbytes P mr s e s' -> CompTrace.Reach A W Q' wbytes P mr s'.
+
+Arguments CompTrace.Reach (A W Q')%_type_scope (wbytes P)%_function_scope mr _
+Arguments CompTrace.RInit (A W Q')%_type_scope (wbytes P)%_function_scope mr
+Arguments CompTrace.RStep (A W Q')%_type_scope (wbytes P)%_function_scope mr s e s' _ _
+InstIdent.opened_by =
+fun (c c' : H2State.conn) (f : H2Wire.frame) =>
+if
+ (InstIdent.is_idle (H2State.lookup_state (H2State.c_streams c) (H2Wire.f_sid f)) &&
+  negb (InstIdent.is_idle (H2State.lookup_state (H2State.c_streams c') (H2Wire.f_sid f))))%bool
+then (H2Wire.f_sid f :: nil)%list
+else nil
+     : H2State.conn -> H2State.conn -> H2Wire.frame -> list nat
+
+Arguments InstIdent.opened_by c c' f
+InstIdent.ended_by =
+fun (c c' : H2State.conn) (f : H2Wire.frame) =>
+if
+ (negb (InstIdent.rended (H2State.lookup_state (H2State.c_streams c) (H2Wire.f_sid f))) &&
+  InstIdent.rended (H2State.lookup_state (H2State.c_streams c') (H2Wire.f_sid f)) &&
+  negb (PeanoNat.Nat.eqb (H2Wire.f_type f) H2Frame.FT_RST_STREAM))%bool
+then (H2Wire.f_sid f :: nil)%list
+else nil
+     : H2State.conn -> H2State.conn -> H2Wire.frame -> list nat
+
+Arguments InstIdent.ended_by c c' f
+InstIdent.hb_next =
+fun (hb : list nat) (f : H2Wire.frame) (res : H2State.conn_step_result) =>
+match res with
+| H2State.CStepOk _ =>
+    if
+     (PeanoNat.Nat.eqb (H2Wire.f_type f) H2Wire.FT_HEADERS &&
+      negb (H2Wire.has_flag (H2Wire.f_flags f) H2Wire.FL_END_HEADERS))%bool
+    then if InstIdent.memb (H2Wire.f_sid f) hb then hb else (hb ++ H2Wire.f_sid f :: nil)%list
+    else
+     if
+      (PeanoNat.Nat.eqb (H2Wire.f_type f) H2Wire.FT_CONTINUATION &&
+       H2Wire.has_flag (H2Wire.f_flags f) H2Wire.FL_END_HEADERS)%bool
+     then List.filter (fun x : nat => negb (PeanoNat.Nat.eqb x (H2Wire.f_sid f))) hb
+     else hb
+| _ => hb
+end
+     : list nat -> H2Wire.frame -> H2State.conn_step_result -> list nat
+
+Arguments InstIdent.hb_next hb%_list_scope f res
+InstIdent.reset_by =
+fun (f : H2Wire.frame) (res : H2State.conn_step_result) =>
+if PeanoNat.Nat.eqb (H2Wire.f_type f) H2Frame.FT_RST_STREAM
+then (H2Wire.f_sid f :: nil)%list
+else match res with
+     | H2State.CStepStream s _ _ => (s :: nil)%list
+     | _ => nil
+     end
+     : H2Wire.frame -> H2State.conn_step_result -> list nat
+
+Arguments InstIdent.reset_by f res
+InstIdent.ready =
+fun (early : bool) (c' : H2State.conn) (en hb rs cm : list nat) (s : nat) =>
+(negb (InstIdent.is_idle (H2State.lookup_state (H2State.c_streams c') s)) &&
+ (early || InstIdent.memb s en) && negb (InstIdent.memb s hb) && negb (InstIdent.memb s rs) &&
+ negb (InstIdent.memb s cm))%bool
+     : bool -> H2State.conn -> list nat -> list nat -> list nat -> list nat -> nat -> bool
+
+Arguments InstIdent.ready early%_bool_scope c' (en hb rs cm)%_list_scope s%_nat_scope
+InstIdent.committed_by =
+fun (early : bool) (c' : H2State.conn) (en hb rs cm : list nat) (f : H2Wire.frame) =>
+if InstIdent.ready early c' en hb rs cm (H2Wire.f_sid f) then (H2Wire.f_sid f :: nil)%list else nil
+     : bool ->
+       H2State.conn -> list nat -> list nat -> list nat -> list nat -> H2Wire.frame -> list nat
+
+Arguments InstIdent.committed_by early%_bool_scope c' (en hb rs cm)%_list_scope f
+Inductive
+H2Reach (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+  : H2State.conn -> list nat -> list nat -> list nat -> list nat -> list nat -> Prop :=
+    HR0 : InstIdent.H2Reach p r limit early H2State.conn0 nil nil nil nil nil
+  | HRStep : forall (c : H2State.conn) (al en hb rs cm : list nat) (f : H2Wire.frame)
+               (res : H2State.conn_step_result) (c' : H2State.conn),
+             InstIdent.H2Reach p r limit early c al en hb rs cm ->
+             H2State.conn_recv p r limit c f = res ->
+             InstIdent.survives res c' ->
+             InstIdent.H2Reach p r limit early c' (al ++ InstIdent.opened_by c c' f)
+               (en ++ InstIdent.ended_by c c' f) (InstIdent.hb_next hb f res)
+               (rs ++ InstIdent.reset_by f res)
+               (cm ++
+                InstIdent.committed_by early c' (en ++ InstIdent.ended_by c c' f)
+                  (InstIdent.hb_next hb f res) (rs ++ InstIdent.reset_by f res) cm f).
+
+Arguments InstIdent.H2Reach p r limit%_nat_scope early%_bool_scope _ (_ _ _ _ _)%_list_scope
+Arguments InstIdent.HR0 p r limit%_nat_scope early%_bool_scope
+Arguments InstIdent.HRStep p r limit%_nat_scope early%_bool_scope c (al en hb rs cm)%_list_scope 
+  f res c' _ _ _
+Inductive
+QReach (lim : nat) (decided : nat -> Prop) (early : bool)
+  : nat -> list nat -> list nat -> list nat -> Prop :=
+    QR0 : InstIdent.QReach lim decided early 0 nil nil nil
+  | QRFrame : forall (n : nat) (sk dr cm : list nat) (sid : nat) (fin : bool),
+              InstIdent.QReach lim decided early n sk dr cm ->
+              PeanoNat.Nat.modulo sid 4 = 0 ->
+              PeanoNat.Nat.div sid 4 < lim ->
+              InstIdent.QReach lim decided early (PeanoNat.Nat.max n (S (PeanoNat.Nat.div sid 4)))
+                (sk ++
+                 (if (fin && negb (InstIdent.memb sid sk))%bool then (sid :: nil)%list else nil))
+                dr cm
+  | QRAll : forall (n : nat) (sk dr cm : list nat) (sid : nat),
+            InstIdent.QReach lim decided early n sk dr cm ->
+            List.In sid sk ->
+            ~ List.In sid dr -> InstIdent.QReach lim decided early n sk (dr ++ sid :: nil) cm
+  | QRCommit : forall (n : nat) (sk dr cm : list nat) (sid : nat),
+               InstIdent.QReach lim decided early n sk dr cm ->
+               List.In sid (InstIdent.h3_opened n) ->
+               (early = false -> List.In sid dr) ->
+               decided sid ->
+               ~ List.In sid cm -> InstIdent.QReach lim decided early n sk dr (cm ++ sid :: nil).
+
+Arguments InstIdent.QReach lim%_nat_scope decided%_function_scope early%_bool_scope 
+  _%_nat_scope (_ _ _)%_list_scope
+Arguments InstIdent.QR0 lim%_nat_scope decided%_function_scope early%_bool_scope
+Arguments InstIdent.QRFrame lim%_nat_scope decided%_function_scope early%_bool_scope 
+  n%_nat_scope (sk dr cm)%_list_scope sid%_nat_scope fin%_bool_scope _ 
+  _ _
+Arguments InstIdent.QRAll lim%_nat_scope decided%_function_scope early%_bool_scope 
+  n%_nat_scope (sk dr cm)%_list_scope sid%_nat_scope _ _ _
+Arguments InstIdent.QRCommit lim%_nat_scope decided%_function_scope early%_bool_scope 
+  n%_nat_scope (sk dr cm)%_list_scope sid%_nat_scope _ _ _%_function_scope 
+  _ _
+Inductive
+HRun (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat) 
+(t : Qpack.dqtable)
+  : list QpackH3.qcev -> QpackH3.qconn -> list Qpack.dqtable -> list (nat * Qpack.dqtable) -> Prop :=
+    H0 : InstQpack.HRun qpf sget promised t nil (QpackH3.qc0 t) (t :: nil) nil
+  | HS : forall (evs : list QpackH3.qcev) (c : QpackH3.qconn) (H : list Qpack.dqtable)
+           (A : list (nat * Qpack.dqtable)) (ev : QpackH3.qcev) (c' : QpackH3.qconn),
+         InstQpack.HRun qpf sget promised t evs c H A ->
+         QpackH3.qc_step qpf sget promised c ev = Some c' ->
+         InstQpack.HRun qpf sget promised t (evs ++ ev :: nil) c'
+           (H ++ InstQpack.tin c ev :: QpackH3.qc_tbl c' :: nil) (A ++ InstQpack.arr c ev).
+
+Arguments InstQpack.HRun qpf sget%_function_scope promised%_nat_scope t 
+  _%_list_scope _ (_ _)%_list_scope
+Arguments InstQpack.H0 qpf sget%_function_scope promised%_nat_scope t
+Arguments InstQpack.HS qpf sget%_function_scope promised%_nat_scope t evs%_list_scope 
+  c (H A)%_list_scope ev c' _ _
+InstQpack.ArrivalCorrespondence =
+fun (secof : Qpack.dqtable -> Bytes.bytes -> QpackH3.qsec -> Prop) (A : list (nat * Qpack.dqtable))
+  (c : QpackH3.qconn) (sid ord : nat) (y : Bytes.bytes) =>
+exists (k : Qpack.qpend) (s : QpackH3.qsec) (ta : Qpack.dqtable),
+  QpackH3.sec_at c sid ord = Some (k, s) /\ List.In (Qpack.qp_tag k, ta) A /\ secof ta y s
+     : (Qpack.dqtable -> Bytes.bytes -> QpackH3.qsec -> Prop) ->
+       list (nat * Qpack.dqtable) -> QpackH3.qconn -> nat -> nat -> Bytes.bytes -> Prop
+
+Arguments InstQpack.ArrivalCorrespondence secof%_function_scope A%_list_scope 
+  c (sid ord)%_nat_scope y
+InstGrpc.msgs_on =
+fun (dom : nat * nat -> Prop) (i : CompSpec.rid) =>
+exists c s k : nat, i = CompSpec.IdGrpc c s k /\ dom (c, s)
+     : (nat * nat -> Prop) -> CompSpec.rid -> Prop
+
+Arguments InstGrpc.msgs_on dom%_function_scope i
+InstGrpc.obs_msgs =
+fun (dom : nat * nat -> Prop) (nm : nat * nat -> nat) (i : CompSpec.rid) =>
+exists c s k : nat, i = CompSpec.IdGrpc c s k /\ dom (c, s) /\ k < nm (c, s)
+     : (nat * nat -> Prop) -> (nat * nat -> nat) -> CompSpec.rid -> Prop
+
+Arguments InstGrpc.obs_msgs (dom nm)%_function_scope i
+InstGrpc.msg_ends =
+fix msg_ends (o : nat) (ms : list Grpc.gmsg) {struct ms} : list nat :=
+  match ms with
+  | nil => nil
+  | (m :: ms')%list => (o + InstGrpc.msg_size m :: msg_ends (o + InstGrpc.msg_size m) ms')%list
+  end
+     : nat -> list Grpc.gmsg -> list nat
+
+Arguments InstGrpc.msg_ends o%_nat_scope ms%_list_scope
+InstGrpc.msg_lreqs =
+fun (conn sid : nat) (ms : list Grpc.gmsg) =>
+ListDef.map
+  (fun p : nat * (nat * Grpc.gmsg) =>
+   {|
+     CompSpec.lr_id := CompSpec.IdGrpc conn sid (fst p);
+     CompSpec.lr_org := tt;
+     CompSpec.lr_end := fst (snd p);
+     CompSpec.lr_content := snd (snd p);
+     CompSpec.lr_auth := tt;
+     CompSpec.lr_fields := fun _ : unit => nil
+   |})
+  (List.combine (ListDef.seq 0 (length ms)) (List.combine (InstGrpc.msg_ends 0 ms) ms))
+     : nat ->
+       nat -> list Grpc.gmsg -> list (CompSpec.lreq CompSpec.rid unit Grpc.gmsg unit unit unit)
+
+Arguments InstGrpc.msg_lreqs (conn sid)%_nat_scope ms%_list_scope

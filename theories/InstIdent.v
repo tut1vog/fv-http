@@ -10,25 +10,40 @@
     receive-side stream state machine of HTTP/2 ([H2State.conn_recv]) and
     for the request streams of HTTP/3 over QUIC:
 
+    Three events are kept apart (round 8, P01): the stream is opened
+    (StreamOpened), the peer's side of it ends at the transport
+    (TransportEnded: HTTP/2 half-closed (remote) by END_STREAM; QUIC
+    "Size Known" and "Data Recvd"), and the request is committed
+    (RequestCommitted).  Committing needs the message to be complete,
+    not only the transport end: in HTTP/2 the field block must be
+    complete (a HEADERS with END_STREAM may still be followed by
+    CONTINUATION, RFC 9113 §6.2) and the stream not reset; in HTTP/3
+    all data must be received and the header section decided by the
+    HTTP/3 + QPACK layer.  Two forwarding profiles: store and forward
+    ([early = false]) also needs the transport end; early forwarding
+    ([early = true]) commits on the complete header block (HTTP/2) or
+    the decided header section (HTTP/3).
+
     - [h2_reach_gen]: every run of [H2State.conn_recv] from the empty
-      connection, with streams opened when a HEADERS frame takes them out
-      of idle and requests committed when END_STREAM ends the peer's side
-      of the stream, is a run of [Gen] -- for any request contents;
-      hence [h2_commits_unique] and [h2_committed_opened];
-    - [h2_out_of_order]: the reviewer's execution (open 1, open 3,
-      finish 3, finish 1) computed on [conn_recv];
+      connection (streams opened by HEADERS out of idle, requests
+      committed by [committed_by]) is a run of [Gen] -- for any request
+      contents; hence [h2_commits_unique], [h2_committed_opened_ended]
+      (Committed => Opened, and => TransportEnded for store and
+      forward), [h2_commit_step] and [h2_commit_when_complete] (what a
+      commit step knows, and its converse);
+    - [h2_continuation_delays_commit], [h2_trailers_delay_commit]:
+      END_STREAM before END_HEADERS ends the transport side but does not
+      commit; the CONTINUATION that ends the block does;
+      [h2_reset_not_committed], [h2_early_commit], [h2_out_of_order];
     - [h3_reach_gen]: the same for HTTP/3 request streams, with RFC 9000
-      §3.2's implicit opening of every lower-numbered stream of the type
-      and the stream limit of §4.6 ([QStep]); [h3_commits_unique];
+      §3.2's implicit opening of every lower-numbered stream of the type,
+      the stream limit of §4.6 and the receive states Size Known / Data
+      Recvd; [h3_committed_complete] (Committed => Opened, Decided, and
+      for store and forward Data Recvd and Size Known),
+      [h3_fin_not_commit], [h3_undecided_never_committed];
     - [commit_any_order_gen]: [CompIdent.commit_any_order] with a
       different request (content, origin, end, fields) for every
       committed identity.
-
-    The commit point is the end of the peer's half of the stream: a
-    complete request.  A front end that forwards a request as soon as
-    its header section arrives commits earlier; committing at opening is
-    then a [GCommitStream] right after the [GOpen], and the same
-    invariant holds (the per-stream "committed" flag is set once).
 
     What stays outside: that a real HTTP/2 or HTTP/3 stack names streams
     the way [conn_recv] and [QStep] do is an implementation assumption
@@ -36,6 +51,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import H2Wire H2Frame H2State CompSpec CompIdent.
+From FvHttp Require H3Msg QpackH3.
 Import ListNotations.
 
 (** ** Committing a different request per identity *)
@@ -154,12 +170,40 @@ Proof.
     + cbn in H. contradiction.
 Qed.
 
+Definition memb (s : nat) (l : list nat) : bool := existsb (Nat.eqb s) l.
+
+Lemma memb_false s l : memb s l = false -> ~ In s l.
+Proof.
+  unfold memb. intros H I. assert (E : existsb (Nat.eqb s) l = true) by (apply existsb_exists; exists s; split; [exact I|apply Nat.eqb_refl]).
+  congruence.
+Qed.
+
 Section H2.
   Variables (p : sprofile) (r : role) (limit : nat).
 
+  (** [early]: the forwarding profile.  [false] ("store and forward"):
+      a request is committed only once the peer's half of the stream has
+      ended and its last field block is complete.  [true] ("early
+      forwarding"): committed as soon as the header block is complete,
+      before the body has ended. *)
+  Variable early : bool.
+
   Local Notation lk c s := (lookup_state (c_streams c) s).
 
-  (** The stream a frame opens, and the request it completes. *)
+  (** Three different events on the frame's stream.
+
+      - [opened_by]: the stream leaves idle (StreamOpened);
+      - [ended_by]: the peer's half of the stream ends by END_STREAM
+        (half-closed (remote) or closed, not by a reset): the transport
+        end of the request (TransportEnded).  RFC 9113 §6.2: a HEADERS
+        with END_STREAM but without END_HEADERS is followed by
+        CONTINUATION frames that still belong to the field block, so this
+        alone is not a complete message;
+      - [committed_by]: the request is committed (RequestCommitted):
+        the stream is open, its field block is complete
+        ([~ In s hb]), it was not reset ([~ In s rs]), it was not
+        committed before, and -- unless [early] -- its transport end has
+        been seen. *)
   Definition opened_by (c c' : conn) (f : frame) : list nat :=
     if is_idle (lk c (f_sid f)) && negb (is_idle (lk c' (f_sid f))) then [f_sid f] else [].
 
@@ -167,18 +211,48 @@ Section H2.
     if negb (rended (lk c (f_sid f))) && rended (lk c' (f_sid f)) && negb (Nat.eqb (f_type f) FT_RST_STREAM)
     then [f_sid f] else [].
 
-  (** [H2Reach c al cm]: [c] is reached from the empty connection by
-      frames the connection survives; [al] the streams opened, [cm] the
-      requests completed, in order. *)
-  Inductive H2Reach : conn -> list nat -> list nat -> Prop :=
-  | HR0 : H2Reach conn0 [] []
-  | HRStep c al cm f c' : H2Reach c al cm -> survives (conn_recv p r limit c f) c' ->
-      H2Reach c' (al ++ opened_by c c' f) (cm ++ ended_by c c' f).
+  (** Field blocks still open: a HEADERS without END_HEADERS opens one on
+      its stream, the CONTINUATION with END_HEADERS closes it
+      (RFC 9113 §4.3, §6.10).  Only frames the stream accepted count. *)
+  Definition hb_next (hb : list nat) (f : frame) (res : conn_step_result) : list nat :=
+    match res with
+    | CStepOk _ =>
+        if Nat.eqb (f_type f) FT_HEADERS && negb (has_flag (f_flags f) FL_END_HEADERS) then
+          (if memb (f_sid f) hb then hb else hb ++ [f_sid f])
+        else if Nat.eqb (f_type f) FT_CONTINUATION && has_flag (f_flags f) FL_END_HEADERS then
+          filter (fun x => negb (Nat.eqb x (f_sid f))) hb
+        else hb
+    | _ => hb
+    end.
 
-  Definition HInv (c : conn) (al cm : list nat) : Prop :=
+  (** Streams reset: by the peer's RST_STREAM or by our stream error. *)
+  Definition reset_by (f : frame) (res : conn_step_result) : list nat :=
+    if Nat.eqb (f_type f) FT_RST_STREAM then [f_sid f]
+    else match res with CStepStream s _ _ => [s] | _ => [] end.
+
+  Definition ready (c' : conn) (en hb rs cm : list nat) (s : nat) : bool :=
+    negb (is_idle (lk c' s)) && (early || memb s en) && negb (memb s hb) && negb (memb s rs) && negb (memb s cm).
+
+  Definition committed_by (c' : conn) (en hb rs cm : list nat) (f : frame) : list nat :=
+    if ready c' en hb rs cm (f_sid f) then [f_sid f] else [].
+
+  (** [H2Reach c al en hb rs cm]: [c] is reached from the empty
+      connection by frames the connection survives; [al] the streams
+      opened, [en] the streams whose peer half ended, [hb] the streams
+      with an open field block, [rs] the streams reset, [cm] the requests
+      committed, in order. *)
+  Inductive H2Reach : conn -> list nat -> list nat -> list nat -> list nat -> list nat -> Prop :=
+  | HR0 : H2Reach conn0 [] [] [] [] []
+  | HRStep c al en hb rs cm f res c' : H2Reach c al en hb rs cm ->
+      conn_recv p r limit c f = res -> survives res c' ->
+      H2Reach c' (al ++ opened_by c c' f) (en ++ ended_by c c' f) (hb_next hb f res)
+        (rs ++ reset_by f res)
+        (cm ++ committed_by c' (en ++ ended_by c c' f) (hb_next hb f res) (rs ++ reset_by f res) cm f).
+
+  Definition HInv (c : conn) (al en : list nat) : Prop :=
     (forall s, In s al -> s <= c_last_peer c) /\
     (forall s, is_idle (lk c s) = false -> In s al) /\
-    (forall s, In s cm -> rended (lk c s) = true).
+    (forall s, In s en -> rended (lk c s) = true).
 
   Lemma lk_set_same c st s : lookup_state (set_state (c_streams c) s st) s = st.
   Proof. apply lookup_set. Qed.
@@ -206,7 +280,7 @@ Section H2.
   Qed.
 
   (** The frame's own stream: it opens only above every stream opened
-      before, and a peer half once ended stays ended. *)
+      before. *)
   Lemma shape_at c f c' : shape p r c f c' ->
     (is_idle (lk c (f_sid f)) = true -> is_idle (lk c' (f_sid f)) = false ->
        c_last_peer c < f_sid f /\ c_last_peer c' = f_sid f) /\
@@ -222,11 +296,14 @@ Section H2.
     - destruct Sh as [[_ E]|[(st' & _ & E & _)|(st' & _ & E & L & _)]]; auto.
   Qed.
 
-  Theorem h2_inv c al cm : H2Reach c al cm -> HInv c al cm.
+  Lemma survives_res c f res c' : conn_recv p r limit c f = res -> survives res c' -> survives (conn_recv p r limit c f) c'.
+  Proof. intros <-. exact (fun x => x). Qed.
+
+  Theorem h2_inv c al en hb rs cm : H2Reach c al en hb rs cm -> HInv c al en.
   Proof.
-    induction 1 as [|c al cm f c' R (I1 & I2 & I3) Sv].
+    induction 1 as [|c al en hb rs cm f res c' R (I1 & I2 & I3) Er Sv].
     - split; [intros s []|]. split; [intros s H; discriminate H|intros s []].
-    - pose proof (conn_recv_shape _ _ _ _ _ _ Sv) as Sh.
+    - pose proof (conn_recv_shape _ _ _ _ _ _ (survives_res _ _ _ _ Er Sv)) as Sh.
       destruct (shape_at _ _ _ Sh) as [Op Mp].
       split; [|split].
       + intros s Is. apply in_app_or in Is as [Is|Is]; [pose proof (I1 s Is); lia|].
@@ -249,75 +326,160 @@ Section H2.
     cbn. rewrite Nat.eqb_refl. cbn. apply Nat.ltb_lt. exact (H s' Is).
   Qed.
 
-  (** Every run is a run of the generator, for any requests. *)
+  Lemma memb_true s l : memb s l = true -> In s l.
+  Proof. unfold memb. intros H. apply existsb_exists in H as (x & I & E). apply Nat.eqb_eq in E. subst. exact I. Qed.
+
+  Lemma memb_in s l : In s l -> memb s l = true.
+  Proof. intros I. unfold memb. apply existsb_exists. exists s. split; [exact I|apply Nat.eqb_refl]. Qed.
+
+  (** What a commit step knows: the stream is open, its field block is
+      complete, it was not reset, it was not committed before, and --
+      in the store-and-forward profile -- its peer half has ended. *)
+  Lemma ready_spec c' en hb rs cm s : ready c' en hb rs cm s = true ->
+    is_idle (lk c' s) = false /\ (early = false -> In s en) /\ ~ In s hb /\ ~ In s rs /\ ~ In s cm.
+  Proof.
+    unfold ready. intros H.
+    repeat match type of H with (_ && _ = true) => apply andb_true_iff in H as [H ?] end.
+    repeat match goal with Hx : negb _ = true |- _ => apply negb_true_iff in Hx end.
+    split; [assumption|]. split; [|split; [|split]]; try (apply memb_false; assumption).
+    intros ->. cbn in *. apply memb_true. assumption.
+  Qed.
+
+  (** Every run is a run of the generator, for any requests: [GOpen] for
+      each stream opened, [GCommitStream] for each request committed. *)
   Theorem h2_reach_gen {TOrg TCont TAuth TName TVal} (cn : nat) (mk : nat -> lreq rid TOrg TCont TAuth TName TVal) :
     (forall s, lr_id (mk s) = IdH2 cn s) ->
-    forall c al cm, H2Reach c al cm -> Gen _ _ _ _ _ (map (IdH2 cn) al) (map mk cm).
+    forall c al en hb rs cm, H2Reach c al en hb rs cm -> Gen _ _ _ _ _ (map (IdH2 cn) al) (map mk cm).
   Proof.
-    intros Hid. induction 1 as [|c al cm f c' R IH Sv]; [apply GInit|].
-    pose proof (h2_inv _ _ _ R) as (I1 & I2 & I3).
-    pose proof (h2_inv _ _ _ (HRStep _ _ _ _ _ R Sv)) as (_ & J2 & _).
-    pose proof (conn_recv_shape _ _ _ _ _ _ Sv) as Sh. destruct (shape_at _ _ _ Sh) as [Op _].
+    intros Hid. induction 1 as [|c al en hb rs cm f res c' R IH Er Sv]; [apply GInit|].
+    pose proof (h2_inv _ _ _ _ _ _ R) as (I1 & I2 & I3).
+    pose proof (h2_inv _ _ _ _ _ _ (HRStep _ _ _ _ _ _ _ _ _ R Er Sv)) as (_ & J2 & _).
+    pose proof (conn_recv_shape _ _ _ _ _ _ (survives_res _ _ _ _ Er Sv)) as Sh. destruct (shape_at _ _ _ Sh) as [Op _].
     assert (G1 : Gen _ _ _ _ _ (map (IdH2 cn) (al ++ opened_by c c' f)) (map mk cm)).
     { unfold opened_by. destruct (is_idle (lk c (f_sid f)) && negb (is_idle (lk c' (f_sid f)))) eqn:Eo;
         [|rewrite app_nil_r; exact IH].
       apply andb_true_iff in Eo as [Ei En]. apply negb_true_iff in En. destruct (Op Ei En) as [L _].
       rewrite map_app. cbn [map]. change (IdH2 cn (f_sid f)) with (stream_id 0 cn (f_sid f)).
       apply GOpen; [exact IH|lia|]. apply stream_free_below. intros s' Is. pose proof (I1 s' Is). lia. }
-    unfold ended_by.
-    destruct (negb (rended (lk c (f_sid f))) && rended (lk c' (f_sid f)) && negb (Nat.eqb (f_type f) FT_RST_STREAM)) eqn:Ee;
+    unfold committed_by.
+    destruct (ready c' (en ++ ended_by c c' f) (hb_next hb f res) (rs ++ reset_by f res) cm (f_sid f)) eqn:Ee;
       [|rewrite app_nil_r; exact G1].
-    apply andb_true_iff in Ee as [Ee _]. apply andb_true_iff in Ee as [Er Er'].
+    destruct (ready_spec _ _ _ _ _ _ Ee) as (Ei & _ & _ & _ & Nc).
     rewrite (map_app mk). cbn [map]. apply gen_commit_stream; [exact G1| |].
-    - rewrite Hid. apply in_map. apply J2. apply rended_not_idle. exact Er'.
+    - rewrite Hid. apply in_map. apply J2. exact Ei.
     - rewrite Hid, map_map. intros Hin. apply in_map_iff in Hin as (s & Es & Is). rewrite Hid in Es.
-      injection Es as ->. rewrite (I3 _ Is) in Er. discriminate Er.
+      injection Es as ->. exact (Nc Is).
   Qed.
 
   (** Each stream is committed at most once, and only after it was
       opened. *)
-  Corollary h2_commits_unique c al cm : H2Reach c al cm -> NoDup cm.
+  Corollary h2_commits_unique c al en hb rs cm : H2Reach c al en hb rs cm -> NoDup cm.
   Proof.
     intros R.
     pose proof (generated_ids_unique _ _ _ _ _ _ _
-                  (h2_reach_gen 0 (fun s => LReq (IdH2 0 s) tt 0 tt tt (fun _ : unit => @nil unit)) (fun _ => eq_refl) _ _ _ R)) as U.
+                  (h2_reach_gen 0 (fun s => LReq (IdH2 0 s) tt 0 tt tt (fun _ : unit => @nil unit)) (fun _ => eq_refl) _ _ _ _ _ _ R)) as U.
     unfold UniqueIds in U. rewrite map_map in U. cbn in U.
     apply (NoDup_map_inv (IdH2 0)). exact U.
   Qed.
 
-  Corollary h2_committed_opened c al cm s : H2Reach c al cm -> In s cm -> In s al.
-  Proof.
-    intros R I. destruct (h2_inv _ _ _ R) as (_ & I2 & I3). apply I2, rended_not_idle, I3, I.
-  Qed.
-
-  Corollary h2_opened_unique c al cm : H2Reach c al cm -> NoDup al.
+  Corollary h2_opened_unique c al en hb rs cm : H2Reach c al en hb rs cm -> NoDup al.
   Proof.
     intros R.
     pose proof (allocated_unique unit unit unit unit unit _ _
-                  (h2_reach_gen 0 (fun s => LReq (IdH2 0 s) tt 0 tt tt (fun _ : unit => @nil unit)) (fun _ => eq_refl) _ _ _ R)) as U.
+                  (h2_reach_gen 0 (fun s => LReq (IdH2 0 s) tt 0 tt tt (fun _ : unit => @nil unit)) (fun _ => eq_refl) _ _ _ _ _ _ R)) as U.
     apply (NoDup_map_inv (IdH2 0)). exact U.
   Qed.
 
+  (** Committed(s) => Opened(s), and, in the store-and-forward profile,
+      Committed(s) => TransportEnded(s). *)
+  Theorem h2_committed_opened_ended c al en hb rs cm s : H2Reach c al en hb rs cm -> In s cm ->
+    In s al /\ (early = false -> In s en).
+  Proof.
+    intros R. revert s. induction R as [|c al en hb rs cm f res c' R IH Er Sv]; intros s I; [destruct I|].
+    apply in_app_or in I as [I|I].
+    - destruct (IH s I) as [A E]. split; [apply in_or_app; left; exact A|]. intros e. apply in_or_app. left. exact (E e).
+    - unfold committed_by in I.
+      destruct (ready c' (en ++ ended_by c c' f) (hb_next hb f res) (rs ++ reset_by f res) cm (f_sid f)) eqn:Ee;
+        [|destruct I]. destruct I as [<-|[]].
+      destruct (ready_spec _ _ _ _ _ _ Ee) as (Ei & Ee' & _).
+      pose proof (h2_inv _ _ _ _ _ _ (HRStep _ _ _ _ _ _ _ _ _ R Er Sv)) as (_ & J2 & _).
+      split; [exact (J2 _ Ei)|exact Ee'].
+  Qed.
+
+  Corollary h2_committed_opened c al en hb rs cm s : H2Reach c al en hb rs cm -> In s cm -> In s al.
+  Proof. intros R I. exact (proj1 (h2_committed_opened_ended _ _ _ _ _ _ _ R I)). Qed.
+
+  (** The commit step itself.  A step commits stream [s] only if [s] is
+      the frame's stream and, after the frame, the stream is open, its
+      field block complete, it is not reset and not yet committed, and --
+      store and forward -- its peer half has ended.  In particular a
+      HEADERS with END_STREAM whose field block goes on in CONTINUATION
+      frames does not commit (see [h2_continuation_delays_commit]). *)
+  Theorem h2_commit_step c al en hb rs cm f res c' s :
+    H2Reach c al en hb rs cm -> conn_recv p r limit c f = res -> survives res c' ->
+    In s (committed_by c' (en ++ ended_by c c' f) (hb_next hb f res) (rs ++ reset_by f res) cm f) ->
+    s = f_sid f /\ In s (al ++ opened_by c c' f) /\ (early = false -> In s (en ++ ended_by c c' f)) /\
+    ~ In s (hb_next hb f res) /\ ~ In s (rs ++ reset_by f res) /\ ~ In s cm.
+  Proof.
+    intros R Er Sv I.
+    pose proof (h2_inv _ _ _ _ _ _ (HRStep _ _ _ _ _ _ _ _ _ R Er Sv)) as (_ & J2 & _).
+    unfold committed_by in I.
+    destruct (ready c' (en ++ ended_by c c' f) (hb_next hb f res) (rs ++ reset_by f res) cm (f_sid f)) eqn:Ee;
+      [|destruct I]. destruct I as [<-|[]].
+    destruct (ready_spec _ _ _ _ _ _ Ee) as (Ei & E1 & E2 & E3 & E4).
+    repeat split; auto.
+  Qed.
+
+  (** And conversely: in the store-and-forward profile, the frame after
+      which the stream's peer half has ended, its field block is complete
+      and it is not reset commits it, unless it was committed before. *)
+  Theorem h2_commit_when_complete c al en hb rs cm f res c' :
+    early = false ->
+    H2Reach c al en hb rs cm -> conn_recv p r limit c f = res -> survives res c' ->
+    In (f_sid f) (en ++ ended_by c c' f) -> ~ In (f_sid f) (hb_next hb f res) ->
+    ~ In (f_sid f) (rs ++ reset_by f res) -> ~ In (f_sid f) cm ->
+    committed_by c' (en ++ ended_by c c' f) (hb_next hb f res) (rs ++ reset_by f res) cm f = [f_sid f].
+  Proof.
+    intros Ea R Er Sv E1 E2 E3 E4.
+    pose proof (h2_inv _ _ _ _ _ _ (HRStep _ _ _ _ _ _ _ _ _ R Er Sv)) as (_ & _ & J3).
+    unfold committed_by, ready. rewrite Ea, (rended_not_idle _ (J3 _ E1)), (memb_in _ _ E1). cbn.
+    destruct (memb (f_sid f) (hb_next hb f res)) eqn:M1; [apply memb_true in M1; contradiction|].
+    destruct (memb (f_sid f) (rs ++ reset_by f res)) eqn:M2; [apply memb_true in M2; contradiction|].
+    destruct (memb (f_sid f) cm) eqn:M3; [apply memb_true in M3; contradiction|]. reflexivity.
+  Qed.
+
   (** Running a list of frames. *)
-  Fixpoint h2_run (c : conn) (al cm : list nat) (fs : list frame) : option (conn * list nat * list nat) :=
+  Fixpoint h2_run (c : conn) (al en hb rs cm : list nat) (fs : list frame)
+    : option (conn * list nat * list nat * list nat * list nat * list nat) :=
     match fs with
-    | [] => Some (c, al, cm)
+    | [] => Some (c, al, en, hb, rs, cm)
     | f :: fs' =>
-        match conn_recv p r limit c f with
-        | CStepOk c' | CStepStream _ _ c' => h2_run c' (al ++ opened_by c c' f) (cm ++ ended_by c c' f) fs'
+        let res := conn_recv p r limit c f in
+        match res with
+        | CStepOk c' | CStepStream _ _ c' =>
+            h2_run c' (al ++ opened_by c c' f) (en ++ ended_by c c' f) (hb_next hb f res) (rs ++ reset_by f res)
+              (cm ++ committed_by c' (en ++ ended_by c c' f) (hb_next hb f res) (rs ++ reset_by f res) cm f) fs'
         | CStepConn _ => None
         end
     end.
 
-  Lemma h2_run_reach fs : forall c al cm c' al' cm',
-    H2Reach c al cm -> h2_run c al cm fs = Some (c', al', cm') -> H2Reach c' al' cm'.
+  Lemma h2_run_reach fs : forall c al en hb rs cm c' al' en' hb' rs' cm',
+    H2Reach c al en hb rs cm -> h2_run c al en hb rs cm fs = Some (c', al', en', hb', rs', cm') ->
+    H2Reach c' al' en' hb' rs' cm'.
   Proof.
-    induction fs as [|f fs IH]; intros c al cm c' al' cm' R E; cbn in E.
-    - injection E as <- <- <-. exact R.
+    induction fs as [|f fs IH]; intros c al en hb rs cm c' al' en' hb' rs' cm' R E; cbn in E.
+    - injection E as <- <- <- <- <- <-. exact R.
     - destruct (conn_recv p r limit c f) as [c0|s e c0|e] eqn:Ec; [| |discriminate E];
-        (eapply IH; [|exact E]); apply HRStep; [exact R| |exact R|]; rewrite Ec; reflexivity.
+        (eapply IH; [|exact E]); (eapply HRStep; [exact R|exact Ec|reflexivity]).
   Qed.
 End H2.
+
+Lemma h2_run0 p r limit early fs c al en hb rs cm :
+  h2_run p r limit early conn0 [] [] [] [] [] fs = Some (c, al, en, hb, rs, cm) ->
+  H2Reach p r limit early c al en hb rs cm.
+Proof. intros E. exact (h2_run_reach _ _ _ _ fs _ _ _ _ _ _ _ _ _ _ _ _ (HR0 _ _ _ _) E). Qed.
+
+Ltac h2_ex l := eexists; apply (h2_run0 _ _ _ _ l); vm_compute; reflexivity.
 
 (** The reviewer's execution on the real state machine: a server opens
     streams 1 and 3 (HEADERS without END_STREAM), the request on 3 ends
@@ -327,13 +489,31 @@ Definition ex_frames : list frame :=
    f_ FT_DATA FL_END_STREAM 3; f_ FT_DATA FL_END_STREAM 1].
 
 Theorem h2_out_of_order :
-  exists c, H2Reach p_strict RServer no_limit c [1; 3] [3; 1] /\ NoDup [3; 1].
+  exists c, H2Reach p_strict RServer no_limit false c [1; 3] [3; 1] [] [] [3; 1].
+Proof. h2_ex ex_frames. Qed.
+
+(** RFC 9113 §6.2: HEADERS with END_STREAM but without END_HEADERS ends
+    the peer's half of the stream (transport end), but the field block
+    goes on in CONTINUATION frames: the request is not committed until
+    the CONTINUATION with END_HEADERS. *)
+Theorem h2_continuation_delays_commit :
+  (exists c, H2Reach p_strict RServer no_limit false c [1] [1] [1] [] []) /\
+  (exists c, H2Reach p_strict RServer no_limit false c [1] [1] [] [] [1]).
 Proof.
-  destruct (h2_run p_strict RServer no_limit conn0 [] [] ex_frames) as [[[c al] cm]|] eqn:E;
-    [|vm_compute in E; discriminate E].
-  pose proof (h2_run_reach _ _ _ ex_frames _ _ _ _ _ _ (HR0 _ _ _) E) as R.
-  vm_compute in E. injection E as <- <- <-.
-  eexists. split; [exact R|exact (h2_commits_unique _ _ _ _ _ _ R)].
+  split; [h2_ex [f_ FT_HEADERS FL_END_STREAM 1]|].
+  h2_ex [f_ FT_HEADERS FL_END_STREAM 1; f_ FT_CONTINUATION FL_END_HEADERS 1].
+Qed.
+
+(** The same for a trailer section (RFC 9113 §8.1): HEADERS, DATA, then
+    a trailing HEADERS with END_STREAM whose block ends in a
+    CONTINUATION. *)
+Theorem h2_trailers_delay_commit :
+  (exists c, H2Reach p_strict RServer no_limit false c [1] [1] [1] [] []) /\
+  (exists c, H2Reach p_strict RServer no_limit false c [1] [1] [] [] [1]).
+Proof.
+  split; [h2_ex [f_ FT_HEADERS FL_END_HEADERS 1; f_ FT_DATA 0 1; f_ FT_HEADERS FL_END_STREAM 1]|].
+  h2_ex [f_ FT_HEADERS FL_END_HEADERS 1; f_ FT_DATA 0 1; f_ FT_HEADERS FL_END_STREAM 1;
+         f_ FT_CONTINUATION FL_END_HEADERS 1].
 Qed.
 
 (** A stream reset before its request ends is never committed: the
@@ -341,15 +521,22 @@ Qed.
     on the reset stream (discarded under the lenient "closed" choice)
     commits nothing. *)
 Theorem h2_reset_not_committed :
-  exists c, H2Reach p_lenient RServer no_limit c [1; 3] [3].
+  exists c, H2Reach p_lenient RServer no_limit false c [1; 3] [3] [] [1] [3].
 Proof.
-  destruct (h2_run p_lenient RServer no_limit conn0 [] []
-              [f_ FT_HEADERS FL_END_HEADERS 1; f_ FT_HEADERS FL_END_HEADERS 3;
-               f_ FT_RST_STREAM 0 1; f_ FT_DATA FL_END_STREAM 3;
-               f_ FT_DATA FL_END_STREAM 1]) as [[[c al] cm]|] eqn:E;
-    [|vm_compute in E; discriminate E].
-  pose proof (h2_run_reach _ _ _ _ _ _ _ _ _ _ (HR0 _ _ _) E) as R.
-  vm_compute in E. injection E as <- <- <-. eexists. exact R.
+  h2_ex [f_ FT_HEADERS FL_END_HEADERS 1; f_ FT_HEADERS FL_END_HEADERS 3;
+         f_ FT_RST_STREAM 0 1; f_ FT_DATA FL_END_STREAM 3; f_ FT_DATA FL_END_STREAM 1].
+Qed.
+
+(** The early-forwarding profile commits when the header block is
+    complete, before any transport end; a header block still open in
+    CONTINUATION does not commit. *)
+Theorem h2_early_commit :
+  (exists c, H2Reach p_strict RServer no_limit true c [1] [] [] [] [1]) /\
+  (exists c, H2Reach p_strict RServer no_limit true c [1] [] [1] [] []) /\
+  (exists c, H2Reach p_strict RServer no_limit true c [1] [] [] [] [1]).
+Proof.
+  split; [h2_ex [f_ FT_HEADERS FL_END_HEADERS 1]|]. split; [h2_ex [f_ FT_HEADERS 0 1]|].
+  h2_ex [f_ FT_HEADERS 0 1; f_ FT_CONTINUATION FL_END_HEADERS 1].
 Qed.
 
 (** ** HTTP/3: request streams over QUIC
@@ -360,30 +547,46 @@ Qed.
     created, all streams of the same type with lower-numbered stream IDs
     MUST be created" (RFC 9000 §3.2), so a frame on stream [4k] opens
     every one of [0 .. 4k] not yet open, in increasing order; a stream
-    index at or above the peer's limit (§4.6) is a connection error.  A
-    stream's FIN fixes its final size once ("Size Known", §3.2); the
-    request on it is complete then, which is the commit point, and a
-    retransmitted FIN is not a new request.
+    index at or above the peer's limit (§4.6) is a connection error.
 
-    [QReach n dn]: [n] client bidirectional streams open (indices
-    [0 .. n-1]), [dn] the streams whose request completed, in order. *)
+    RFC 9000 §3.2 separates the receive states: "Recv", "Size Known"
+    (the FIN fixed the final size, data may still be missing),
+    "Data Recvd" (every byte up to the final size has arrived) and
+    "Data Read".  A FIN is therefore not a complete request.  On top of
+    the transport, the request is complete for HTTP/3 only once its
+    frames parse and its header section is decoded by QPACK, which may
+    be blocked on the encoder stream (RFC 9204 §2.1.2).  The three events
+    are kept apart:
+
+    - StreamOpened: [h3_opened n];
+    - TransportEnded: [sk] (Size Known) and [dr] (Data Recvd);
+    - RequestCommitted: [cm], only for a stream that is open, decided by
+      the HTTP/3 + QPACK layer ([decided], below) and -- store and
+      forward -- in Data Recvd.
+
+    [decided s] is the stream's message having a decided outcome in the
+    HTTP/3 + QPACK view (not "blocked"); [QpackH3.h3_qpack_final_stable]
+    proves that once decided it stays so, and [QpackH3.h3_qpack_decides]
+    that a delivered section is decided.  Here it is a parameter. *)
 Definition h3_opened (n : nat) : list nat := map (fun j => 4 * j) (seq 0 n).
-
-Definition memb (s : nat) (l : list nat) : bool := existsb (Nat.eqb s) l.
-
-Lemma memb_false s l : memb s l = false -> ~ In s l.
-Proof.
-  unfold memb. intros H I. assert (E : existsb (Nat.eqb s) l = true) by (apply existsb_exists; exists s; split; [exact I|apply Nat.eqb_refl]).
-  congruence.
-Qed.
 
 Section H3.
   Variable lim : nat.
+  Variable decided : nat -> Prop.
+  Variable early : bool.
 
-  Inductive QReach : nat -> list nat -> Prop :=
-  | QR0 : QReach 0 []
-  | QRFrame n dn sid (fin : bool) : QReach n dn -> sid mod 4 = 0 -> sid / 4 < lim ->
-      QReach (Nat.max n (S (sid / 4))) (dn ++ (if fin && negb (memb sid dn) then [sid] else [])).
+  (** [QReach n sk dr cm]: [n] client bidirectional streams open
+      (indices [0 .. n-1]); [sk] the streams in Size Known (or later);
+      [dr] those in Data Recvd; [cm] the requests committed, in order. *)
+  Inductive QReach : nat -> list nat -> list nat -> list nat -> Prop :=
+  | QR0 : QReach 0 [] [] []
+  | QRFrame n sk dr cm sid (fin : bool) : QReach n sk dr cm -> sid mod 4 = 0 -> sid / 4 < lim ->
+      QReach (Nat.max n (S (sid / 4))) (sk ++ (if fin && negb (memb sid sk) then [sid] else [])) dr cm
+  | QRAll n sk dr cm sid : QReach n sk dr cm -> In sid sk -> ~ In sid dr ->
+      QReach n sk (dr ++ [sid]) cm
+  | QRCommit n sk dr cm sid : QReach n sk dr cm -> In sid (h3_opened n) ->
+      (early = false -> In sid dr) -> decided sid -> ~ In sid cm ->
+      QReach n sk dr (cm ++ [sid]).
 
   Lemma in_h3_opened s n : In s (h3_opened n) <-> s mod 4 = 0 /\ s / 4 < n.
   Proof.
@@ -393,12 +596,28 @@ Section H3.
       pose proof (Nat.div_mod_eq s 4). lia.
   Qed.
 
-  Lemma h3_dn_opened n dn : QReach n dn -> forall s, In s dn -> In s (h3_opened n).
+  (** Data Recvd => Size Known => opened; committed => opened, decided,
+      and -- store and forward -- Data Recvd. *)
+  Theorem h3_inv n sk dr cm : QReach n sk dr cm ->
+    (forall s, In s sk -> In s (h3_opened n)) /\ (forall s, In s dr -> In s sk) /\
+    (forall s, In s cm -> In s (h3_opened n) /\ decided s /\ (early = false -> In s dr)).
   Proof.
-    induction 1 as [|n dn sid fin R IH M L]; intros s I; [destruct I|].
-    rewrite in_h3_opened. apply in_app_or in I as [I|I].
-    - apply IH, in_h3_opened in I. lia.
-    - destruct (fin && negb (memb sid dn)); [|destruct I]. destruct I as [<-|[]]. lia.
+    induction 1 as [|n sk dr cm sid fin R (I1 & I2 & I3) M L|n sk dr cm sid R (I1 & I2 & I3) Is Nd
+                    |n sk dr cm sid R (I1 & I2 & I3) Io Id Dd Nc].
+    - split; [intros x []|]. split; intros x [].
+    - assert (Up : forall s, In s (h3_opened n) -> In s (h3_opened (Nat.max n (S (sid / 4))))).
+      { intros s. rewrite !in_h3_opened. lia. }
+      split; [|split].
+      + intros s I. apply in_app_or in I as [I|I]; [exact (Up _ (I1 _ I))|].
+        destruct (fin && negb (memb sid sk)); [|destruct I]. destruct I as [<-|[]]. apply in_h3_opened. lia.
+      + intros s I. apply in_or_app. left. exact (I2 _ I).
+      + intros s I. destruct (I3 _ I) as (A & B & C). split; [exact (Up _ A)|]. split; assumption.
+    - split; [exact I1|]. split.
+      + intros s I. apply in_app_or in I as [I|[<-|[]]]; [exact (I2 _ I)|exact Is].
+      + intros s I. destruct (I3 _ I) as (A & B & C). split; [exact A|]. split; [exact B|].
+        intros e. apply in_or_app. left. exact (C e).
+    - split; [exact I1|]. split; [exact I2|].
+      intros s I. apply in_app_or in I as [I|[<-|[]]]; [exact (I3 _ I)|]. auto.
   Qed.
 
   Lemma stream_free_h3 cn n : stream_free 1 cn (4 * n) (map (IdH3 cn) (h3_opened n)) = true.
@@ -419,41 +638,78 @@ Section H3.
 
   Theorem h3_reach_gen {TOrg TCont TAuth TName TVal} (cn : nat) (mk : nat -> lreq rid TOrg TCont TAuth TName TVal) :
     (forall s, lr_id (mk s) = IdH3 cn s) ->
-    forall n dn, QReach n dn -> Gen _ _ _ _ _ (map (IdH3 cn) (h3_opened n)) (map mk dn).
+    forall n sk dr cm, QReach n sk dr cm -> Gen _ _ _ _ _ (map (IdH3 cn) (h3_opened n)) (map mk cm).
   Proof.
-    intros Hid. induction 1 as [|n dn sid fin R IH M L]; [apply GInit|].
-    assert (G1 : Gen _ _ _ _ _ (map (IdH3 cn) (h3_opened (Nat.max n (S (sid / 4))))) (map mk dn)).
-    { replace (Nat.max n (S (sid / 4))) with (n + (Nat.max n (S (sid / 4)) - n)) by lia. apply gen_open_upto, IH. }
-    destruct (fin && negb (memb sid dn)) eqn:E; [|rewrite app_nil_r; exact G1].
-    apply andb_true_iff in E as [_ E]. apply negb_true_iff, memb_false in E.
-    rewrite map_app. cbn [map]. apply gen_commit_stream; [exact G1| |].
-    - rewrite Hid. apply in_map, in_h3_opened. lia.
-    - rewrite Hid, map_map. intros I. apply in_map_iff in I as (s & Es & Is). rewrite Hid in Es.
-      injection Es as ->. exact (E Is).
+    intros Hid. induction 1 as [|n sk dr cm sid fin R IH M L|n sk dr cm sid R IH Is Nd
+                               |n sk dr cm sid R IH Io Id Dd Nc]; [apply GInit| |exact IH|].
+    - replace (Nat.max n (S (sid / 4))) with (n + (Nat.max n (S (sid / 4)) - n)) by lia. apply gen_open_upto, IH.
+    - rewrite map_app. cbn [map]. apply gen_commit_stream; [exact IH| |].
+      + rewrite Hid. apply in_map, Io.
+      + rewrite Hid, map_map. intros I. apply in_map_iff in I as (s & Es & Is). rewrite Hid in Es.
+        injection Es as ->. exact (Nc Is).
   Qed.
 
-  Corollary h3_commits_unique n dn : QReach n dn -> NoDup dn.
+  Corollary h3_commits_unique n sk dr cm : QReach n sk dr cm -> NoDup cm.
   Proof.
     intros R.
     pose proof (generated_ids_unique _ _ _ _ _ _ _
-                  (h3_reach_gen 0 (fun s => LReq (IdH3 0 s) tt 0 tt tt (fun _ : unit => @nil unit)) (fun _ => eq_refl) _ _ R)) as U.
+                  (h3_reach_gen 0 (fun s => LReq (IdH3 0 s) tt 0 tt tt (fun _ : unit => @nil unit)) (fun _ => eq_refl) _ _ _ _ R)) as U.
     unfold UniqueIds in U. rewrite map_map in U. cbn in U. apply (NoDup_map_inv (IdH3 0)). exact U.
   Qed.
 
-  Corollary h3_committed_opened n dn s : QReach n dn -> In s dn -> In s (h3_opened n).
-  Proof. intros R. exact (h3_dn_opened n dn R s). Qed.
+  (** Committed(s) => Opened(s) /\ DecoderDecided(s) /\ (store and
+      forward) DataRecvd(s) /\ SizeKnown(s). *)
+  Corollary h3_committed_complete n sk dr cm s : QReach n sk dr cm -> In s cm ->
+    In s (h3_opened n) /\ decided s /\ (early = false -> In s dr /\ In s sk).
+  Proof.
+    intros R I. destruct (h3_inv _ _ _ _ R) as (_ & I2 & I3). destruct (I3 _ I) as (A & B & C).
+    split; [exact A|]. split; [exact B|]. intros e. split; [exact (C e)|exact (I2 _ (C e))].
+  Qed.
+
+  (** A FIN commits nothing: frames only open streams and move them to
+      Size Known. *)
+  Theorem h3_fin_not_commit n sk dr cm sid : QReach n sk dr cm -> sid mod 4 = 0 -> sid / 4 < lim ->
+    QReach (Nat.max n (S (sid / 4))) (sk ++ (if negb (memb sid sk) then [sid] else [])) dr cm.
+  Proof. intros R M L. exact (QRFrame _ _ _ _ sid true R M L). Qed.
 End H3.
 
-(** Data on stream 8 arrives first and opens 0, 4 and 8; the request on
-    8 completes before the one on 0; a retransmitted FIN on 8 adds
-    nothing. *)
-Theorem h3_out_of_order : QReach 100 3 [8; 0] /\ h3_opened 3 = [0; 4; 8] /\ NoDup [8; 0].
+(** Data on stream 8 arrives first and opens 0, 4 and 8; the FIN of 8,
+    then of 0; 8's data completes and its request is decided first, so
+    it commits before 0; a retransmitted FIN on 8 adds nothing.  With a
+    FIN but missing data (stream 4, Size Known only), or with all data
+    but an undecided header section, nothing commits. *)
+Theorem h3_out_of_order :
+  let dec s := s <> 4 in
+  QReach 100 dec false 3 [8; 0] [8; 0] [8; 0] /\ h3_opened 3 = [0; 4; 8] /\ NoDup [8; 0].
 Proof.
-  assert (R1 : QReach 100 3 [8]).
-  { exact (QRFrame 100 0 [] 8 true (QR0 100) eq_refl ltac:(cbn; lia)). }
-  assert (R2 : QReach 100 3 [8]).
-  { exact (QRFrame 100 3 [8] 8 true R1 eq_refl ltac:(cbn; lia)). }
-  assert (R : QReach 100 3 [8; 0]).
-  { exact (QRFrame 100 3 [8] 0 true R2 eq_refl ltac:(cbn; lia)). }
-  split; [exact R|]. split; [reflexivity|]. exact (h3_commits_unique _ _ _ R).
+  intros dec.
+  pose proof (QRFrame 100 dec false 0 [] [] [] 8 true (QR0 _ _ _) eq_refl ltac:(cbn; lia)) as R1. cbn in R1.
+  pose proof (QRFrame 100 dec false _ _ _ _ 8 true R1 eq_refl ltac:(cbn; lia)) as R2. cbn in R2.
+  pose proof (QRFrame 100 dec false _ _ _ _ 0 true R2 eq_refl ltac:(cbn; lia)) as R3. cbn in R3.
+  pose proof (QRAll 100 dec false _ _ _ _ 8 R3 ltac:(cbn; tauto) ltac:(cbn; tauto)) as R4. cbn in R4.
+  pose proof (QRCommit 100 dec false _ _ _ _ 8 R4 ltac:(cbn; tauto) ltac:(cbn; tauto) ltac:(unfold dec; lia) ltac:(cbn; tauto)) as R5.
+  cbn in R5.
+  pose proof (QRAll 100 dec false _ _ _ _ 0 R5 ltac:(cbn; tauto) ltac:(cbn; lia)) as R6. cbn in R6.
+  pose proof (QRCommit 100 dec false _ _ _ _ 0 R6 ltac:(cbn; tauto) ltac:(cbn; tauto) ltac:(unfold dec; lia) ltac:(cbn; lia)) as R7.
+  cbn in R7.
+  split; [exact R7|]. split; [reflexivity|]. exact (h3_commits_unique _ _ _ _ _ _ _ R7).
+Qed.
+
+(** The undecided stream never commits, whatever arrives: [decided] is
+    necessary. *)
+Theorem h3_undecided_never_committed lim decided early n sk dr cm s :
+  QReach lim decided early n sk dr cm -> ~ decided s -> ~ In s cm.
+Proof. intros R D I. exact (D (proj1 (proj2 (h3_committed_complete _ _ _ _ _ _ _ _ R I)))). Qed.
+
+(** One instance of [decided], from the QPACK connection model of
+    [QpackH3]: the stream's header section (the first section on it) has
+    a result other than "blocked" at connection state [c].  It is stable
+    along the connection: once decided, every later state agrees. *)
+Definition h3_decided_at (c : QpackH3.qconn) (s : nat) : Prop :=
+  forall y, QpackH3.dq_conn s c 0 y <> H3Msg.QdBlocked.
+
+Theorem h3_decided_stable qpf sget promised c evs c' s :
+  QpackH3.qc_run qpf sget promised c evs = Some c' -> h3_decided_at c s -> h3_decided_at c' s.
+Proof.
+  intros H D y. rewrite (QpackH3.qc_dec_later _ _ _ s _ _ _ H 0 y (D y)). exact (D y).
 Qed.

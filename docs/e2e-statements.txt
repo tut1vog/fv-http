@@ -25,6 +25,20 @@ InstH1.h1_full_parts
          s /\
        CompSpec.Cardinality CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
          Bytes.bytes r s
+InstH1.h1_full_indep
+     : forall (O : Type) (conn : nat) (orgsF orgsB : nat -> O) (q : Spec.Profile) 
+         (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall i : nat, i < length (InstH1.h1_read O conn orgsB q fuel ws) -> orgsB i = orgsF i) ->
+       CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         InstH1.W_h1 (fun _ : InstH1.h1_name => True) (InstH1.h1_read O conn orgsB q fuel ws)
+         (InstH1.h1_sent O conn orgsF ws)
+InstH1.h1_identity_origin
+     : forall (O : Type) (conn : nat) (orgsF orgsB : nat -> O) (q : Spec.Profile) 
+         (fuel : nat) (ws : list ReqFwd.qwrite),
+       CompSpec.Identity CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (InstH1.h1_read O conn orgsB q fuel ws) (InstH1.h1_sent O conn orgsF ws) ->
+       forall i : nat, i < length (InstH1.h1_read O conn orgsB q fuel ws) -> orgsB i = orgsF i
 InstH1.h1_trace_semantic
      : forall (O : Type) (conn : nat) (orgs : nat -> O) (q : Spec.Profile)
          (s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
@@ -122,22 +136,50 @@ CompMux.h3_downgrade_id
        CompSpec.IdPreserving (fun i : nat => i < length r)
          (fun i : nat => ListDef.nth i (ListDef.map fst r) 0)
 InstIdent.h2_reach_gen
-     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat)
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
          (TOrg TCont TAuth TName TVal : Type) (cn : nat)
          (mk : nat -> CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal),
        (forall s : nat, CompSpec.lr_id (mk s) = CompSpec.IdH2 cn s) ->
-       forall (c : H2State.conn) (al cm : list nat),
-       InstIdent.H2Reach p r limit c al cm ->
+       forall (c : H2State.conn) (al en hb rs cm : list nat),
+       InstIdent.H2Reach p r limit early c al en hb rs cm ->
        CompIdent.Gen TOrg TCont TAuth TName TVal (ListDef.map (CompSpec.IdH2 cn) al)
          (ListDef.map mk cm)
+InstIdent.h2_committed_opened_ended
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (c : H2State.conn) (al en hb rs cm : list nat) (s : nat),
+       InstIdent.H2Reach p r limit early c al en hb rs cm ->
+       List.In s cm -> List.In s al /\ (early = false -> List.In s en)
+InstIdent.h2_commit_step
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (c : H2State.conn) (al en hb rs cm : list nat) (f : H2Wire.frame)
+         (res : H2State.conn_step_result) (c' : H2State.conn) (s : nat),
+       InstIdent.H2Reach p r limit early c al en hb rs cm ->
+       H2State.conn_recv p r limit c f = res ->
+       InstIdent.survives res c' ->
+       List.In s
+         (InstIdent.committed_by early c' (en ++ InstIdent.ended_by c c' f)
+            (InstIdent.hb_next hb f res) (rs ++ InstIdent.reset_by f res) cm f) ->
+       s = H2Wire.f_sid f /\
+       List.In s (al ++ InstIdent.opened_by c c' f) /\
+       (early = false -> List.In s (en ++ InstIdent.ended_by c c' f)) /\
+       ~ List.In s (InstIdent.hb_next hb f res) /\
+       ~ List.In s (rs ++ InstIdent.reset_by f res) /\ ~ List.In s cm
 InstIdent.h3_reach_gen
-     : forall (lim : nat) (TOrg TCont TAuth TName TVal : Type) (cn : nat)
+     : forall (lim : nat) (decided : nat -> Prop) (early : bool)
+         (TOrg TCont TAuth TName TVal : Type) (cn : nat)
          (mk : nat -> CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal),
        (forall s : nat, CompSpec.lr_id (mk s) = CompSpec.IdH3 cn s) ->
-       forall (n : nat) (dn : list nat),
-       InstIdent.QReach lim n dn ->
+       forall (n : nat) (sk dr cm : list nat),
+       InstIdent.QReach lim decided early n sk dr cm ->
        CompIdent.Gen TOrg TCont TAuth TName TVal
-         (ListDef.map (CompSpec.IdH3 cn) (InstIdent.h3_opened n)) (ListDef.map mk dn)
+         (ListDef.map (CompSpec.IdH3 cn) (InstIdent.h3_opened n)) (ListDef.map mk cm)
+InstIdent.h3_committed_complete
+     : forall (lim : nat) (decided : nat -> Prop) (early : bool) (n : nat) 
+         (sk dr cm : list nat) (s : nat),
+       InstIdent.QReach lim decided early n sk dr cm ->
+       List.In s cm ->
+       List.In s (InstIdent.h3_opened n) /\
+       decided s /\ (early = false -> List.In s dr /\ List.In s sk)
 InstIdent.commit_any_order_gen
      : forall (TOrg TCont TAuth TName TVal : Type) (al : list CompSpec.rid)
          (st : list (CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal))
@@ -190,10 +232,14 @@ Grpc.grpc_server_st_profile_free
          (sid : nat) (x : Bytes.bytes) (s1 s2 : Hpack.hstate) (c1 c2 : Grpc.gcall),
        Grpc.grpc_server_st h1 ok1 v1 p1 l1 st sid x = (Some s1, Some c1) ->
        Grpc.grpc_server_st h2 ok2 v2 p2 l2 st sid x = (Some s2, Some c2) -> s1 = s2 /\ c1 = c2
-InstGrpc.grpc_proxy_msg_ids
+InstGrpc.grpc_proxy_msg_id_space
      : forall (dom : nat * nat -> Prop) (f : nat * nat -> nat * nat),
        CompSpec.IdPreserving dom f <->
        CompSpec.IdPreserving (InstGrpc.msgs_on dom) (InstGrpc.msg_map f)
+InstGrpc.grpc_proxy_obs_msg_ids
+     : forall (dom : nat * nat -> Prop) (nm : nat * nat -> nat) (f : nat * nat -> nat * nat),
+       CompSpec.IdPreserving dom f ->
+       CompSpec.IdPreserving (InstGrpc.obs_msgs dom nm) (InstGrpc.msg_map f)
 InstGrpc.grpc_msgs_full
      : forall (lim : nat -> bool) (ch1 ch2 : list (list Byte.byte)) (conn sid : nat)
          (ms1 ms2 : list Grpc.gmsg),
@@ -202,3 +248,8 @@ InstGrpc.grpc_msgs_full
        InstGrpc.msgs_of_chunks lim ch2 = Some ms2 ->
        CompSpec.Full CompSpec.rid unit Grpc.gmsg unit unit unit CompSpec.rw_none
          (fun _ : unit => True) (InstGrpc.msg_lreqs conn sid ms1) (InstGrpc.msg_lreqs conn sid ms2)
+InstGrpc.grpc_msg_ends_body
+     : forall (lim : nat -> bool) (ch : list Bytes.bytes) (ms : list Grpc.gmsg) (conn sid : nat),
+       InstGrpc.msgs_of_chunks lim ch = Some ms ->
+       List.last (ListDef.map CompSpec.lr_end (InstGrpc.msg_lreqs conn sid ms)) 0 =
+       length (List.concat ch)
