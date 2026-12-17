@@ -223,6 +223,16 @@
 | R05 | RFC 9204 §2.1.2、§2.2、§4.5.1 | 「应有的 Required Insert Count = 最大引用 + 1」和阻塞判定在 xcheck 驱动里算，模型只比较两个数 | `Qpack.qsection_verdict`：对抽象的字段行（`qline`）先判阻塞，再逐行判引用，再由引用推出应有值与编码值比较 | `Qpack.qsection_blocked_iff`、`qsection_ok_refs`、`qsection_expected_above`、`qsection_expected_least`、`qsection_b2` |
 | R06 | — | xcheck 报告没有区分「模型给的结论」和「驱动算的、驱动定的」 | `validation/xcheck/README.md` 的 QPACK 段分三类列出；CI 重跑四组用例（`scripts/check-xcheck.sh`） | — |
 
+### 第三轮复审之后的修订
+
+第三轮复审（fv-http `d78c08d`）沿新增定理的调用链检查模块之间的语义是否一致，提出 T01–T06。T01–T03 是 P1，T04–T06 是 P2。
+
+| 编号 | 条款 | 原来的问题 | 修订 | 相关定理 |
+| --- | --- | --- | --- | --- |
+| T01 | RFC 9114 §7.1 | `H3Frame.h3_scan` 把「流正常结束而最后一帧不完整」判 H3_FRAME_ERROR，`H3Wire.h3_front` 却把它判成 `NOpen`（仍在等待），`H3Msg.h3_read` 用的是后者 | `h3asm` 增加 `NTrunc`（H3_FRAME_ERROR）与 `NIncomplete`（没有任何 HEADERS 就结束，§4.1 的 H3_REQUEST_INCOMPLETE）；`h3_front` 在 `ended` 时把截断判 `NTrunc`；证明两个入口的帧切分一致，截断语义一致 | `H3Wire.h3_front_trunc_iff`、`h3_front_ended_decides`、`h3_front_trunc_open`、`H3Frame.h3_frames_ok_is_scan`、`h3_frames_trunc_is_scan`、`h3_front_truncation_agrees`、`h3_front_trunc_is_frame_error`、`h3_front_trunc_iff_scan` |
+| T02 | RFC 9114 §4.1、§4.1.2、§7.1 | `h3_read : option h2req` 把等待、帧错误、解码失败、畸形报文都合成 `None`；`h3_second_request_never_accepted` 只证明不接受；`h3_second_headers_fate` 附近的注释说「两种结局」，结论却有三支 | 新增 `h3_outcome`（`OWait`、`OFrameErr e`、`OIncomplete`、`ODecodeErr`、`OMalformed`、`OAccept q`），`h3_read` 是它的投影；流结束后必有结论；流结束时第二个请求是错误；注释改为「流结束时两种，未结束时多一种等待」并补对应定理 | `H3Msg.h3_read_is_projection`、`h3_outcome_progress`、`h3_outcome_wait_iff`、`h3_outcome_truncated`、`h3_second_request_is_error`、`h3_second_request_open`、`h3_outcome_malformed_is_message_error`、`H3Wire.h3_second_headers_fate_ended` |
+| T03 | RFC 9113 §8.1.1、§8.2、§8.3 | `grpc_client` 只继承了 `H2Resp.resp_headers` 的阶段判定，trailer 里的伪头字段、响应里的请求伪头字段、字段规则、Content-Length 一致性都没有检查 | 取完整组合语义：`grpc_client` = `grpc_of_h2 ∘ h2_resp_stream`，后者按 HTTP/2 客户端读整条流，完整响应经 `H2Resp.accept_resp`（方法 POST）；读出状态蕴含 H2 合法 | `Grpc.grpc_client_factors`、`grpc_status_is_h2_valid`、`h2_resp_ok_valid`、`h2_malformed_is_grpc_malformed`、`client_rejects_pseudo_in_trailers`、`client_rejects_request_pseudo`、`ex_cl_mismatch_rejected`、`ex_connection_in_trailers_rejected` |
+
 ## 总体判断
 
 - **在仓库定下的范围内，翻译基本做完了。** RFC 9112、9110、9111、7541、9204 范围内 100%；RFC 9113 范围内 100%，RFC 9114 剩 3 条永久近似，都是模型陈述不了的条款，没有待做项。

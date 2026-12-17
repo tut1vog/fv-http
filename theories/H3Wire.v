@@ -145,9 +145,18 @@ Record h3msg := mkH3Msg {
   n_trailer : option bytes;
 }.
 
+(** The four ways a stream's frames can end up.  [NTrunc] and
+    [NIncomplete] were added after T01 of the third external review: the
+    frame layer ([H3Frame.h3_scan]) already said that a stream which ends
+    cleanly inside a frame is H3_FRAME_ERROR (§7.1), and this entry point
+    used to report such a stream as still open.  A stream that ends with
+    no HEADERS frame at all is not a frame-sequence error either: §4.1
+    names H3_REQUEST_INCOMPLETE for it. *)
 Inductive h3asm :=
 | NOk (m : h3msg)
-| NErr                       (** H3_FRAME_UNEXPECTED *)
+| NErr                       (** H3_FRAME_UNEXPECTED: wrong frame sequence *)
+| NTrunc                     (** H3_FRAME_ERROR: ended inside a frame (§7.1) *)
+| NIncomplete                (** H3_REQUEST_INCOMPLETE: ended before any HEADERS (§4.1) *)
 | NOpen.                     (** the stream has not ended yet *)
 
 Definition is_msg_frame (f : h3frame) : bool :=
@@ -169,7 +178,7 @@ Fixpoint h3_tail (hdr : bytes) (acc : list bytes) (fs : list h3frame)
 (** [ended] is true when the stream was closed cleanly. *)
 Fixpoint h3_assemble (ended : bool) (fs : list h3frame) : h3asm :=
   match fs with
-  | [] => if ended then NErr else NOpen   (** no HEADERS at all *)
+  | [] => if ended then NIncomplete else NOpen   (** no HEADERS at all *)
   | f :: fs' =>
       if Nat.eqb (h3_type f) H3_HEADERS then
         match h3_tail (h3_payload f) [] fs' with
@@ -184,8 +193,59 @@ Definition h3_front (reject : nat -> bool) (ended : bool) (x : bytes) : h3asm :=
   match h3_frames reject x with
   | HOk fs => h3_assemble ended fs
   | HFrameErr => NErr
-  | HTrunc => NOpen
+  | HTrunc => if ended then NTrunc else NOpen   (** §7.1 *)
   end.
+
+(** ** Progress and the place of the end of the stream (T01)
+
+    Once the stream has ended, nothing is left to wait for: the entry
+    point decides.  And [ended] matters in exactly two places -- a
+    truncated last frame and a message that is still being assembled --
+    so a stream that is still open is never reported as an error that
+    an ended one would not also be. *)
+Lemma h3_assemble_ended_decides fs : h3_assemble true fs <> NOpen.
+Proof.
+  induction fs as [|f fs IH]; cbn [h3_assemble]; [discriminate|].
+  destruct (Nat.eqb (h3_type f) H3_HEADERS).
+  - destruct (h3_tail (h3_payload f) [] fs) as [[m|] b]; discriminate.
+  - destruct (Nat.eqb (h3_type f) H3_DATA); [discriminate|exact IH].
+Qed.
+
+Lemma h3_assemble_not_trunc ended fs : h3_assemble ended fs <> NTrunc.
+Proof.
+  induction fs as [|f fs IH]; cbn [h3_assemble]; [destruct ended; discriminate|].
+  destruct (Nat.eqb (h3_type f) H3_HEADERS).
+  - destruct (h3_tail (h3_payload f) [] fs) as [[m|] b]; [destruct ended|]; discriminate.
+  - destruct (Nat.eqb (h3_type f) H3_DATA); [discriminate|exact IH].
+Qed.
+
+Theorem h3_front_ended_decides reject x : h3_front reject true x <> NOpen.
+Proof.
+  unfold h3_front. destruct (h3_frames reject x);
+    [apply h3_assemble_ended_decides|cbn; discriminate|cbn; discriminate].
+Qed.
+
+Theorem h3_front_open_not_ended reject ended x :
+  h3_front reject ended x = NOpen -> ended = false.
+Proof.
+  destruct ended; [intros H; exfalso; exact (h3_front_ended_decides reject x H)|reflexivity].
+Qed.
+
+Theorem h3_front_trunc_iff reject ended x :
+  h3_front reject ended x = NTrunc <-> ended = true /\ h3_frames reject x = HTrunc.
+Proof.
+  unfold h3_front. split.
+  - destruct (h3_frames reject x) as [fs| |].
+    + intros H. exfalso. exact (h3_assemble_not_trunc ended fs H).
+    + discriminate.
+    + destruct ended; [intros _; split; reflexivity|discriminate].
+  - intros [-> ->]. reflexivity.
+Qed.
+
+(** The same bytes on a stream that has not ended are not an error. *)
+Theorem h3_front_trunc_open reject x :
+  h3_frames reject x = HTrunc -> h3_front reject false x = NOpen.
+Proof. unfold h3_front. intros ->. reflexivity. Qed.
 
 (** Same conclusion as in HTTP/2, reached the same way: the wire-layer
     decision point decides whether, not what. *)
@@ -193,8 +253,8 @@ Theorem h3_front_profile_free r1 r2 ended x m1 m2 :
   h3_front r1 ended x = NOk m1 -> h3_front r2 ended x = NOk m2 -> m1 = m2.
 Proof.
   unfold h3_front.
-  destruct (h3_frames r1 x) as [fs1| |] eqn:F1; try discriminate.
-  destruct (h3_frames r2 x) as [fs2| |] eqn:F2; try discriminate.
+  destruct (h3_frames r1 x) as [fs1| |] eqn:F1; [|discriminate|destruct ended; discriminate].
+  destruct (h3_frames r2 x) as [fs2| |] eqn:F2; [|discriminate|destruct ended; discriminate].
   assert (fs1 = fs2) as <- by (eapply h3_frames_reject_irrelevant; eassumption).
   intros H1 H2. rewrite H1 in H2. injection H2 as <-. reflexivity.
 Qed.
@@ -276,10 +336,12 @@ Qed.
     The payloads of the HEADERS frames, in order.  An assembled message
     accounts for every one of them: the first is its header section and
     the second, if any, its trailer section -- nothing is dropped.  With
-    it, a second request on a stream has exactly two fates
-    ([h3_second_headers_fate]): a frame error (H3_FRAME_UNEXPECTED, when
-    a third HEADERS or DATA follows it) or the trailer section, which the
-    message layer then judges ([H3Msg.h3_second_request_never_accepted]). *)
+    it, a second request on a stream that has ended has exactly two
+    fates ([h3_second_headers_fate_ended]): a frame error
+    (H3_FRAME_UNEXPECTED, when a third HEADERS or DATA follows it) or the
+    trailer section, which the message layer then judges
+    ([H3Msg.h3_second_request_is_error]).  On a stream that has not ended
+    there is a third, waiting ([h3_second_headers_fate]). *)
 Definition headers_payloads (fs : list h3frame) : list bytes :=
   map h3_payload (filter (fun f => Nat.eqb (h3_type f) H3_HEADERS) fs).
 
@@ -327,6 +389,19 @@ Proof.
     + destruct (Nat.eqb (h3_type f) H3_DATA); [discriminate|]. exact IH.
 Qed.
 
+Lemma h3_assemble_incomplete_no_headers ended fs :
+  h3_assemble ended fs = NIncomplete -> headers_payloads fs = [].
+Proof.
+  induction fs as [|f fs IH]; cbn [h3_assemble]; [reflexivity|].
+  unfold headers_payloads in *. cbn [filter].
+  destruct (Nat.eqb (h3_type f) H3_HEADERS).
+  - destruct (h3_tail (h3_payload f) [] fs) as [[m|] b]; [destruct ended|]; discriminate.
+  - destruct (Nat.eqb (h3_type f) H3_DATA); [discriminate|exact IH].
+Qed.
+
+(** Three outcomes in general: the third, [NOpen], is a stream that has
+    not ended yet.  The "exactly two fates" above are those of a stream
+    that has ended ([h3_second_headers_fate_ended]). *)
 Theorem h3_second_headers_fate reject ended x fs h :
   h3_frames reject x = HOk fs ->
   nth_error (headers_payloads fs) 1 = Some h ->
@@ -335,10 +410,27 @@ Theorem h3_second_headers_fate reject ended x fs h :
   \/ exists m, h3_front reject ended x = NOk m /\ n_trailer m = Some h.
 Proof.
   intros F N. unfold h3_front. rewrite F.
-  destruct (h3_assemble ended fs) as [m| |] eqn:A; [|left; reflexivity|right; left; reflexivity].
-  right; right. exists m. split; [reflexivity|].
-  rewrite (h3_assemble_headers _ _ _ A) in N.
-  destruct (n_trailer m) as [t|]; cbn in N; [injection N as ->; reflexivity|discriminate].
+  destruct (h3_assemble ended fs) as [m| | | |] eqn:A;
+    [| left; reflexivity
+     | exfalso; exact (h3_assemble_not_trunc _ _ A)
+     | |right; left; reflexivity].
+  - right; right. exists m. split; [reflexivity|].
+    rewrite (h3_assemble_headers _ _ _ A) in N.
+    destruct (n_trailer m) as [t|]; cbn in N; [injection N as ->; reflexivity|discriminate].
+  - rewrite (h3_assemble_incomplete_no_headers _ _ A) in N. discriminate.
+Qed.
+
+Theorem h3_second_headers_fate_ended reject x fs h :
+  h3_frames reject x = HOk fs ->
+  nth_error (headers_payloads fs) 1 = Some h ->
+  h3_front reject true x = NErr
+  \/ exists m, h3_front reject true x = NOk m /\ n_trailer m = Some h.
+Proof.
+  intros F N.
+  destruct (h3_second_headers_fate reject true x fs h F N) as [E|[E|E]].
+  - left. exact E.
+  - exfalso. exact (h3_front_ended_decides reject x E).
+  - right. exact E.
 Qed.
 
 (** A frame of unknown type after the trailer section is ignored. *)

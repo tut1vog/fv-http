@@ -30,6 +30,17 @@ gRPC 跑在 HTTP/2 上，只在 H2 之上再加一层分帧。这里的模型因
 
 第 2 步排在第 3 步之前是**客户端兼容策略**，不是 gRPC 文档规定的顺序（外部复审 R03）。`http-grpc-status-mapping.md` 只按有没有 `grpc-status` 分情况（"This table is to be used _only_ for clients that received a response that did not include grpc-status. If grpc-status was provided, it _must_ be used"），没有提 Content-Type；`PROTOCOL-HTTP2.md` 说实现应预期「非 200 的状态码以及各种非 gRPC 的 content-type」并合成状态，也没有说两者冲突时谁优先。模型取的读法是：Content-Type 不是 `application/grpc` 时整条响应当作非 gRPC 响应（例如中间代理生成的错误页），即使带了 `grpc-status` 也合成。因此 `grpc_status_wins_trailers_only`、`grpc_status_wins_trailers` 都以 `grpc_ctype = true` 为前提，`non_grpc_ctype_synthesized` 不看 `grpc-status`。按字面读映射表文档（先看 `grpc-status`）的实现，只在「非 gRPC Content-Type 却带合法 `grpc-status`」这一类响应上给出不同的状态码，接受与否不变。
 
+### 整条响应流：先是 HTTP/2 响应，再是 gRPC 响应（外部复审 T03）
+
+`grpc_client` 读的是一条流上的事件（头部节、DATA、RST_STREAM），它是两层读法的组合（`grpc_client_factors`）：
+
+1. `h2_resp_stream`：HTTP/2 客户端对这条响应流的读法。头部节的阶段由 `H2Resp.resp_headers` 决定（1xx 跳过，101 和带 END_STREAM 的 1xx 畸形，终响应之后的头部节必须结束流）；不结束流的头部节到达时就检查 `:status` 投影与 §8.2 字段规则（`h2_section_ok`）；流结束时整条响应交给 `H2Resp.accept_resp`，请求方法取 `POST`（gRPC 的调用只用 POST）。结果是完整且合法的响应 `HrOk`、复位 `HrReset`、畸形 `HrMalformed`、尚未结束 `HrOpen`。
+2. `grpc_of_h2`：gRPC 对这个结果的读法：`HrOk` 交给 `grpc_read_resp`，复位按 `rst_to_grpc` 映射，畸形报 INTERNAL。
+
+第三轮复审指出，修订前 `grpc_client` 只用了 `resp_headers` 的阶段判定，trailer 里的伪头字段（RFC 9113 §8.3）、响应里的请求伪头字段、§8.2 的字段规则、Content-Length 与 DATA 不符（§8.1.1）都没有检查，`client_follows_h2resp` 只说明「H2 状态机拒绝的头部节 gRPC 也拒绝」。现在 `grpc_status_is_h2_valid` 给出复审要的方向：读出状态，就说明这条流是 `H2Resp.accept_resp` 接受的完整响应（且状态就是 `grpc_read_resp` 读出的），或是带映射码的 RST_STREAM。H2 的规则是复用而不是重写，gRPC 这一层没有它们的副本。`grpc_client` 因此多了一个参数：HTTP/2 消息层的 profile（xcheck 驱动用最严格的 `grpc_h2_profile`，即 `H2Msg.p_strict`）。
+
+两点取舍：响应在流结束前被复位时，只检查已到达头部节的字段规则，Content-Length 一致性无从检查；`HrOk` 之后的 RST_STREAM 不影响读法（`H2Resp.rst_keeps_complete`）。
+
 `conforming_response_reports_sent_status`：合乎文法的响应，客户端读出的就是服务端发的状态，不会走合成。三层分开建模：文法（`grpc_resp_conforms`）、客户端读法（`grpc_read_resp`）、对非 gRPC 响应的合成（`synth`）。
 
 近似：消息本体保持为字节，不解 Protocol Buffers；压缩只建模 Compressed-Flag 与 `grpc-encoding` 声明是否一致，不建模具体算法和「每条消息独立压缩上下文」；`grpc-message` 在 `r_message` 里保持线上的字节，`grpc_message_text` 给出百分号解码后的文本；`grpc-timeout`、`grpc-accept-encoding` 等可选请求头当普通 metadata 处理；请求方向的 trailer 节不参与读法。
