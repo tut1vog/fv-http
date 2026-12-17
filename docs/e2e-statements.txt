@@ -702,3 +702,53 @@ TraceRefine.trace_refines
        exists (evs2 : list (CompTrace.ev W)) (s2 : CompTrace.st A W Q2),
          TraceRefine.Run A W wbytes P mr2 (CompTrace.init A W Q2) evs2 s2 /\
          TraceRefine.TrMap W evs1 evs2 /\ TraceRefine.StRel A W Q1 Q2 S s1 s2
+TraceRefine.trace_safety_preservation
+     : forall (A W Q1 Q2 : Type) (wbytes : W -> list A) (P : W -> Prop) 
+         (S : Q1 -> Q2 -> Prop) (mr1 : CompStream.mreader Q1 A) (mr2 : CompStream.mreader Q2 A),
+       TraceRefine.RefinesClose A Q1 Q2 S mr1 mr2 ->
+       forall (Q : Type) (view : W -> Q) (R : Q2 -> Q -> Prop),
+       CompTrace.faithful_tr wbytes view R P mr2 ->
+       CompTrace.accept_stable mr2 ->
+       forall s1 : CompTrace.st A W Q1,
+       CompTrace.Reach A W Q1 wbytes P mr1 s1 ->
+       CompTrace.Inv A W Q Q1 wbytes view (fun (a : Q1) (y : Q) => exists b : Q2, S a b /\ R b y) P
+         s1
+TraceRefine.close_matters
+     : ProfileRefine.RefinesBy eq (TraceRefine.forget_close TraceRefine.one_open)
+         (TraceRefine.forget_close TraceRefine.one_close) /\
+       ~ TraceRefine.RefinesClose nat nat nat eq TraceRefine.one_open TraceRefine.one_close /\
+       (exists s : CompTrace.st nat nat nat,
+          CompTrace.Reach nat nat nat (fun w : nat => (w :: nil)%list) 
+            (fun _ : nat => True) TraceRefine.one_open s /\
+          length (CompTrace.s_got nat nat nat s) = 2) /\
+       (forall s : CompTrace.st nat nat nat,
+        CompTrace.Reach nat nat nat (fun w : nat => (w :: nil)%list) (fun _ : nat => True)
+          TraceRefine.one_close s ->
+        length (CompTrace.s_got nat nat nat s) <= 1)
+TraceRefine.h1_profile_trace_safe
+     : forall (p q : Spec.Profile) (s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
+       Spec.profile_le p q ->
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+         (Stream.spec_mr p) s ->
+       CompTrace.Inv Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) Spec.request
+         ReqFwd.qw_bytes ReqFwd.qw_view
+         (fun (a : Spec.request) (v : Bytes.bytes * Bytes.bytes * Bytes.bytes) =>
+          exists b : Spec.request, SpRun.req_sim a b /\ TraceRefine.mtb b = v)
+         ReqFwd.qw_ok s
+CloseExec.spec_complete_close
+     : forall (p : Spec.Profile) (x : Bytes.bytes) (r : Spec.request) (rest : Bytes.bytes)
+         (c : bool),
+       Spec.Req p x r rest c ->
+       exists (r' : Spec.request) (c' : bool),
+         Exec.spec p x = Spec.OAccept r' rest c' /\ SpRun.req_sim r r' /\ (c' = true -> c = true)
+CloseExec.spec_close_agree
+     : forall (p q : Spec.Profile) (x : Bytes.bytes) (r1 : Spec.request) 
+         (rest1 : Bytes.bytes) (c1 : bool) (r2 : Spec.request) (rest2 : Bytes.bytes) 
+         (c2 : bool),
+       Exec.spec p x = Spec.OAccept r1 rest1 c1 ->
+       Exec.spec q x = Spec.OAccept r2 rest2 c2 -> c1 = c2 /\ rest1 = rest2 /\ SpRun.req_sim r1 r2
+TraceRefine.profile_trace_refines_close
+     : forall p q : Spec.Profile,
+       Spec.profile_le p q ->
+       TraceRefine.RefinesClose Byte.byte Spec.request Spec.request SpRun.req_sim
+         (Stream.spec_mr p) (Stream.spec_mr q)

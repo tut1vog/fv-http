@@ -18,8 +18,8 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### 0.1 机械检查
 
-- `scripts/e2e-manifest.txt` 列出本文审计的 64 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
-- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 57 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`，RFC 9204 附录 A 的静态表 `QpackStatic.qpack_static`，轨迹精化的读者关系 `TraceRefine.RefinesClose` 与状态关系 `TraceRefine.StRel`，可执行语义的规范关闭标志 `CloseExec.close_of`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
+- `scripts/e2e-manifest.txt` 列出本文审计的 70 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
+- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 59 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`，RFC 9204 附录 A 的静态表 `QpackStatic.qpack_static`，轨迹精化的读者关系 `TraceRefine.RefinesClose` 与状态关系 `TraceRefine.StRel`，可执行语义的规范关闭标志 `CloseExec.close_of`，中间件的读写系统 `Middle.RReach` 与 nginx 的读入转发循环 `Middle.ngx_relay`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
 - 本文末尾的「指纹」表是每条陈述、每个定义体的 sha256 前 12 位，由脚本生成。
 
 `scripts/check-e2e.sh`（CI 中运行）机械保证的只有以下几件事：
@@ -89,7 +89,7 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | --- | --- |
 | P | `CompCompose.safe_trans`；两跳各自的 `pair_step_is_hop_safe` |
 | M | `Forall qw_ok ws1`、`Forall qw_ok ws2`；`Relay`：中间件 B 写出的请求序列（在（方法, target, 内容）上）就是它从第一跳读到的序列，按顺序 |
-| X | **nginx 的转发行为满足 `Relay`：未证明。** `Relay` 是部署层与实现层合在一起的假设：nginx 按读入顺序写出、不改写方法与 target、内容原样（`proxy_request_buffering on` 时内容整体缓冲后转发）。nginx 写出器模型 `Pair.ngx_fwd` 有 VST 桥接，但「读到的请求 → 写出的请求」这一步与 `Relay` 之间还没有定理 |
+| X | nginx 的转发行为满足 `Relay`：在模型中已证（U2，E15：`Middle.ngx_relay_relay`，并由 `Middle.ngx_hap_chain_relay` 去掉这一前提）。剩下的是实现层的循环对应：nginx 按 `Middle.ngx_relay` 的方式逐个读入（`ngx_req`）并按读入顺序调用 `ngx_http_proxy_create_request`（写出器 `Pair.ngx_fwd` 有 VST 桥接，循环本身没有）；以及部署层：每个读入的请求都写到同一条上游连接（与 X8 同类） |
 
 ### E4 实现配对：nginx 真实写出字节、H2 降级
 
@@ -217,6 +217,18 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 `spec_complete_close`：`Req p` 关联的任何请求，解析器都以同一剩余接受，请求 `req_sim` 相同，且解析器关闭时关系语义的关闭标志也为真。`spec_close_agree`：两个 profile 对同一输入都接受时关闭标志相同（不需要 `profile_le`）。所以 `profile_le p q` 时 `Stream.spec_mr p` 与 `Stream.spec_mr q` 之间是保持关闭标志相等的 `RefinesBy req_sim`，`profile_trace_refines_close` 给出两个都带关闭标志的系统之间的轨迹精化，不需要逐对证明。
 
+### E15 中间件的读入 → 写出（U2）
+
+**定理**：`Middle.relay_reach`、`Middle.ngx_relay_relay`、`Middle.ngx_relay_steps`、`Middle.ngx_hap_chain_relay`、`Middle.ngx_rfc_chain_relay`、`Middle.ngx_relay_part_needed`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `Pair.ngx_fwd_is_qser`（经 `ngx_front`）；`ReqFwd.pair_ngx_backend`；`ReqFwdSp.pair_ngx_hap_sp`、`pair_ngx_rfc_sp` |
+| M | 中间件的读写系统 `Middle.RReach`（读一条，或在检查 `ok` 通过时转发下一条未转发的；检查失败则停在那里，不跳过）；nginx 的循环 `Middle.ngx_relay`：用 `ngx_req` 读，`ngx_fwd_ok` 通过时用 `Pair.ngx_fwd` 写，`Transfer-Encoding` 出现即按 chunked 读入；分块函数 `part` 满足 `concat (part b) = b`；前端写出 `Forall qw_ok ws1` |
+| X | 实现循环对应（见 E3 的 X 行）；A1、A2 同 E4 |
+
+`relay_reach`：读与转发任意交错时，每个时刻写出的都是读入的一个前缀经 `fwd`，按顺序，所以 `Relay` 在每个时刻成立。`ngx_relay_steps` 说明 `ngx_relay` 是这个系统的一次运行。`ngx_hap_chain_relay`、`ngx_rfc_chain_relay`：前端 → nginx → HAProxy 或任何 RFC profile，后端读到的是前端写出请求的前缀，不再有 `Relay` 前提，后一跳读的是 nginx 真实写出的「name: value」字节（`qstream_sp`）。`ngx_relay_part_needed`：分块函数丢掉内容时，视图上的 `Relay` 仍成立，但 HAProxy 读到前端没有发送的内容；所以单有视图上的 `Relay` 不够，写出还必须属于下一跳忠实读取的写出类。
+
 ### E10 端到端组合（E05）
 
 **定理**：`E2E.e2e_system`、`E2E.e2e_safe`、`E2E.h1_chain_full`。
@@ -255,7 +267,7 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | A3 | 真实后端的读法属于某个 RFC profile（E1 的完整维度） | E1 | profile 设计逐条对应 RFC（`docs/traceability.md`）；实现模型只对 m/t/b 有一致定理 | 规约层 / 未连到实现 |
 | A4 | 中止写出后关闭连接、不复用 | E2 | 无（`abort_reuse_breaks` 说明它必要） | L1 |
 | A5 | 增量读取满足前缀稳定 | E2 | nginx `ngx_rd_prefix`、Node `node_feed`；其余按一次读完 | L1–L4 |
-| A6 | 中间件按序原样转发（`Relay`） | E3 | 无 | 未证 |
+| A6 | 中间件按序原样转发（`Relay`） | E3 | 模型内：nginx 的读入转发循环满足 `Relay`（`Middle.ngx_relay_relay`，E15）；实现循环与模型的对应无证据 | 模型已证 / 实现 L1 |
 | A7 | HPACK/QPACK 解码正确、静态表正确 | E4、E6 | 独立用例对照（`validation/xcheck`）、nginx H2/H3 差分 | L2 |
 | A8 | H2/H3 栈按 `conn_recv`、`QReach` 命名、结束与重置流；代理的提交点符合所声明的档位；QUIC 的 Size Known / Data Recvd 判断正确、按流可靠按序交付 | E5 | 状态机逐条对应 RFC 9113 §5.1、§6.2、§6.10，RFC 9000 §3.2 | 规约层 |
 | A9 | QPACK 前缀的表无关解析 `rawof` 正确，且只在到达时解析一次 | E6 | `parse_qsec` 驱动对照 RFC 9204 附录 B 等独立用例 | L2 |
@@ -339,6 +351,12 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定理 `CloseExec.spec_close_agree` | `1f0a471e8ee2` |
 | 定理 `TraceRefine.profile_trace_refines_close` | `f3198e2fba62` |
 | 定理 `TraceRefine.h1_profile_trace_safe_close` | `4de16ea4be6d` |
+| 定理 `Middle.relay_reach` | `b36018de3576` |
+| 定理 `Middle.ngx_relay_relay` | `e8530866ec76` |
+| 定理 `Middle.ngx_relay_steps` | `49382460da80` |
+| 定理 `Middle.ngx_hap_chain_relay` | `c2fd37afd3e4` |
+| 定理 `Middle.ngx_rfc_chain_relay` | `a64be60822bb` |
+| 定理 `Middle.ngx_relay_part_needed` | `1f2b0d436f92` |
 | 定义 `ReqFwd.qw_ok` | `7665ecd673cf` |
 | 定义 `InstH1.W_h1` | `7cc8148016cc` |
 | 定义 `InstH1.h1_lreq_of` | `1501323cc63c` |
@@ -396,5 +414,7 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定义 `TraceRefine.RefinesClose` | `1bcd5444a717` |
 | 定义 `TraceRefine.StRel` | `b357533c4ec6` |
 | 定义 `CloseExec.close_of` | `3e7b1b0268cd` |
+| 定义 `Middle.RReach` | `242d831fb2a6` |
+| 定义 `Middle.ngx_relay` | `4a9be1dac9b3` |
 
 <!-- e2e-fingerprints:end -->

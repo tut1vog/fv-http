@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2209,6 +2209,29 @@ Print Assumptions CloseExec.spec_close_agree.
 Print Assumptions CloseExec.stricter_close_eq.
 Print Assumptions CloseExec.stricter_refines_close.
 Print Assumptions CloseExec.Req_policy_close.
+Print Assumptions Middle.firstn_snoc_nth.
+Print Assumptions Middle.relay_inv.
+Print Assumptions Middle.fwd_views.
+Print Assumptions Middle.relay_reach.
+Print Assumptions Middle.ngx_fwd_view.
+Print Assumptions Middle.ngx_relay_prefix.
+Print Assumptions Middle.Forall2_eq_refl'.
+Print Assumptions Middle.prefix_relay.
+Print Assumptions Middle.ngx_relay_relay.
+Print Assumptions Middle.ngx_relay_front.
+Print Assumptions Middle.ngx_relay_reads.
+Print Assumptions Middle.reach_interleave.
+Print Assumptions Middle.ngx_reads_ok.
+Print Assumptions Middle.ngx_relay_steps.
+Print Assumptions Middle.is_prefix_trans.
+Print Assumptions Middle.Forall2_eq_self.
+Print Assumptions Middle.is_prefix_prefix_by.
+Print Assumptions Middle.ex_firstn_prefix.
+Print Assumptions Middle.chain_of_back.
+Print Assumptions Middle.ngx_hap_chain_relay.
+Print Assumptions Middle.ngx_rfc_chain_relay.
+Print Assumptions Middle.Forall2_eq_to.
+Print Assumptions Middle.ngx_relay_part_needed.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

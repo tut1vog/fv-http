@@ -62,3 +62,9 @@ CloseExec.spec_complete_close
 CloseExec.spec_close_agree
 TraceRefine.profile_trace_refines_close
 TraceRefine.h1_profile_trace_safe_close
+Middle.relay_reach
+Middle.ngx_relay_relay
+Middle.ngx_relay_steps
+Middle.ngx_hap_chain_relay
+Middle.ngx_rfc_chain_relay
+Middle.ngx_relay_part_needed
