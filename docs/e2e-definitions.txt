@@ -1967,3 +1967,235 @@ ChainTrace.Mid hostv S
      : Bytes.bytes -> (Spec.request -> Spec.request -> Prop) -> ChainTrace.jst -> Prop
 
 Arguments ChainTrace.JInv hostv Rb%_function_scope S
+ChainBatch.Fwd =
+fun (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+  (S : ChainTrace.jst) =>
+let got1 := CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S) in
+let n := length (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)) in
+CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S) =
+ListDef.map (ChainTrace.fwd_of hostv buffering part) (ListDef.firstn n got1) /\
+ListDef.Forall (fun q : Spec.request => ChainTrace.ok_of hostv q = true) (ListDef.firstn n got1) /\
+CompTrace.s_tail Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S) = nil /\
+CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S) = false /\
+(n = length got1 \/
+ CompTrace.s_bclosed Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S) = true /\
+ exists q : Spec.request,
+   got1 = (ListDef.firstn n got1 ++ q :: nil)%list /\ ChainTrace.ok_of hostv q = false)
+     : Bytes.bytes -> bool -> (Bytes.bytes -> list Bytes.bytes) -> ChainTrace.jst -> Prop
+
+Arguments ChainBatch.Fwd hostv buffering%_bool_scope part%_function_scope S
+ChainBatch.chain_batch =
+fun (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+  (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+  (mr2 : CompStream.mreader Spec.request Byte.byte) (N1 N2 n : nat) (x : Bytes.bytes) =>
+CompStream.mstream mr2 N2
+  (CompRefine.carrier ReqFwdSp.qw_bytes_sp
+     (ListDef.map (ChainTrace.fwd_of hostv buffering part)
+        (ListDef.firstn n (CompStream.mstream (ChainTrace.mr1 lim early) N1 x))))
+     : nat ->
+       (Bytes.bytes -> Bytes.bytes -> bool) ->
+       Bytes.bytes ->
+       bool ->
+       (Bytes.bytes -> list Bytes.bytes) ->
+       CompStream.mreader Spec.request Byte.byte ->
+       nat -> nat -> nat -> Bytes.bytes -> list Spec.request
+
+Arguments ChainBatch.chain_batch lim%_nat_scope early%_function_scope hostv 
+  buffering%_bool_scope part%_function_scope mr2 (N1 N2 n)%_nat_scope x
+ChainRun.step_fn =
+fun (A W Q' : Type) (wbytes : W -> list A) (mr : CompStream.mreader Q' A) 
+  (s : CompTrace.st A W Q') (e : CompTrace.ev W) =>
+match e with
+| CompTrace.EWrite _ w =>
+    if CompTrace.s_fclosed A W Q' s
+    then None
+    else
+     Some
+       {|
+         CompTrace.s_fwd := CompTrace.s_fwd A W Q' s ++ w :: nil;
+         CompTrace.s_tail := CompTrace.s_tail A W Q' s;
+         CompTrace.s_fclosed := false;
+         CompTrace.s_dlv := CompTrace.s_dlv A W Q' s;
+         CompTrace.s_got := CompTrace.s_got A W Q' s;
+         CompTrace.s_pos := CompTrace.s_pos A W Q' s;
+         CompTrace.s_bclosed := CompTrace.s_bclosed A W Q' s
+       |}
+| CompTrace.EAbort _ w k =>
+    if CompTrace.s_fclosed A W Q' s
+    then None
+    else
+     if PeanoNat.Nat.ltb k (length (wbytes w))
+     then
+      Some
+        {|
+          CompTrace.s_fwd := CompTrace.s_fwd A W Q' s;
+          CompTrace.s_tail := ListDef.firstn k (wbytes w);
+          CompTrace.s_fclosed := true;
+          CompTrace.s_dlv := CompTrace.s_dlv A W Q' s;
+          CompTrace.s_got := CompTrace.s_got A W Q' s;
+          CompTrace.s_pos := CompTrace.s_pos A W Q' s;
+          CompTrace.s_bclosed := CompTrace.s_bclosed A W Q' s
+        |}
+     else None
+| CompTrace.EDeliver _ d =>
+    if
+     (PeanoNat.Nat.leb (CompTrace.s_dlv A W Q' s) d &&
+      PeanoNat.Nat.leb d (length (CompTrace.wire A W Q' wbytes s)))%bool
+    then
+     Some
+       {|
+         CompTrace.s_fwd := CompTrace.s_fwd A W Q' s;
+         CompTrace.s_tail := CompTrace.s_tail A W Q' s;
+         CompTrace.s_fclosed := CompTrace.s_fclosed A W Q' s;
+         CompTrace.s_dlv := d;
+         CompTrace.s_got := CompTrace.s_got A W Q' s;
+         CompTrace.s_pos := CompTrace.s_pos A W Q' s;
+         CompTrace.s_bclosed := CompTrace.s_bclosed A W Q' s
+       |}
+    else None
+| CompTrace.ERead _ =>
+    if CompTrace.s_bclosed A W Q' s
+    then None
+    else
+     match mr (CompTrace.avail A W Q' wbytes s) with
+     | CompStream.MAcc q r c =>
+         Some
+           {|
+             CompTrace.s_fwd := CompTrace.s_fwd A W Q' s;
+             CompTrace.s_tail := CompTrace.s_tail A W Q' s;
+             CompTrace.s_fclosed := CompTrace.s_fclosed A W Q' s;
+             CompTrace.s_dlv := CompTrace.s_dlv A W Q' s;
+             CompTrace.s_got := CompTrace.s_got A W Q' s ++ q :: nil;
+             CompTrace.s_pos :=
+               CompTrace.s_pos A W Q' s + (length (CompTrace.avail A W Q' wbytes s) - length r);
+             CompTrace.s_bclosed := c
+           |}
+     | CompStream.MRej =>
+         Some
+           {|
+             CompTrace.s_fwd := CompTrace.s_fwd A W Q' s;
+             CompTrace.s_tail := CompTrace.s_tail A W Q' s;
+             CompTrace.s_fclosed := CompTrace.s_fclosed A W Q' s;
+             CompTrace.s_dlv := CompTrace.s_dlv A W Q' s;
+             CompTrace.s_got := CompTrace.s_got A W Q' s;
+             CompTrace.s_pos := CompTrace.s_pos A W Q' s;
+             CompTrace.s_bclosed := true
+           |}
+     | CompStream.MMore => Some s
+     end
+| CompTrace.EBClose _ =>
+    Some
+      {|
+        CompTrace.s_fwd := CompTrace.s_fwd A W Q' s;
+        CompTrace.s_tail := CompTrace.s_tail A W Q' s;
+        CompTrace.s_fclosed := CompTrace.s_fclosed A W Q' s;
+        CompTrace.s_dlv := CompTrace.s_dlv A W Q' s;
+        CompTrace.s_got := CompTrace.s_got A W Q' s;
+        CompTrace.s_pos := CompTrace.s_pos A W Q' s;
+        CompTrace.s_bclosed := true
+      |}
+end
+     : forall A W Q' : Type,
+       (W -> list A) ->
+       CompStream.mreader Q' A ->
+       CompTrace.st A W Q' -> CompTrace.ev W -> option (CompTrace.st A W Q')
+
+Arguments ChainRun.step_fn (A W Q')%_type_scope wbytes%_function_scope mr s e
+ChainRun.jstep_fn =
+fun (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+  (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+  (mr2 : CompStream.mreader Spec.request Byte.byte) (S : ChainTrace.jst) 
+  (e : ChainRun.jev) =>
+match e with
+| ChainRun.JEFront (CompTrace.EWrite _ _ as e0) | ChainRun.JEFront (CompTrace.EAbort _ _ _ as e0) |
+  ChainRun.JEFront (CompTrace.EDeliver _ _ as e0) =>
+    option_map
+      (fun s1 : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request =>
+       {| ChainTrace.j1 := s1; ChainTrace.j2 := ChainTrace.j2 S |})
+      (ChainRun.step_fn Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes
+         (ChainTrace.mr1 lim early) (ChainTrace.j1 S) e0)
+| ChainRun.JENgx =>
+    if CompTrace.s_bclosed Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)
+    then None
+    else
+     match
+       ChainTrace.mr1 lim early
+         (CompTrace.avail Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes (ChainTrace.j1 S))
+     with
+     | CompStream.MAcc q _ _ =>
+         match
+           ChainRun.step_fn Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes
+             (ChainTrace.mr1 lim early) (ChainTrace.j1 S) (CompTrace.ERead ReqFwd.qwrite)
+         with
+         | Some s1' =>
+             if ChainTrace.ok_of hostv q
+             then
+              option_map
+                (fun s2' : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request =>
+                 {| ChainTrace.j1 := s1'; ChainTrace.j2 := s2' |})
+                (ChainRun.step_fn Byte.byte ReqFwd.qwrite Spec.request ReqFwdSp.qw_bytes_sp mr2
+                   (ChainTrace.j2 S)
+                   (CompTrace.EWrite ReqFwd.qwrite (ChainTrace.fwd_of hostv buffering part q)))
+             else
+              option_map
+                (fun s1'' : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request =>
+                 {| ChainTrace.j1 := s1''; ChainTrace.j2 := ChainTrace.j2 S |})
+                (ChainRun.step_fn Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes
+                   (ChainTrace.mr1 lim early) s1' (CompTrace.EBClose ReqFwd.qwrite))
+         | None => None
+         end
+     | _ =>
+         option_map
+           (fun s1' : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request =>
+            {| ChainTrace.j1 := s1'; ChainTrace.j2 := ChainTrace.j2 S |})
+           (ChainRun.step_fn Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes
+              (ChainTrace.mr1 lim early) (ChainTrace.j1 S) (CompTrace.ERead ReqFwd.qwrite))
+     end
+| ChainRun.JEClose =>
+    option_map
+      (fun s1' : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request =>
+       {| ChainTrace.j1 := s1'; ChainTrace.j2 := ChainTrace.j2 S |})
+      (ChainRun.step_fn Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes
+         (ChainTrace.mr1 lim early) (ChainTrace.j1 S) (CompTrace.EBClose ReqFwd.qwrite))
+| ChainRun.JEBack (CompTrace.EDeliver _ _ as e0) | ChainRun.JEBack (CompTrace.ERead _ as e0) |
+  ChainRun.JEBack (CompTrace.EBClose _ as e0) =>
+    option_map
+      (fun s2' : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request =>
+       {| ChainTrace.j1 := ChainTrace.j1 S; ChainTrace.j2 := s2' |})
+      (ChainRun.step_fn Byte.byte ReqFwd.qwrite Spec.request ReqFwdSp.qw_bytes_sp mr2
+         (ChainTrace.j2 S) e0)
+| _ => None
+end
+     : nat ->
+       (Bytes.bytes -> Bytes.bytes -> bool) ->
+       Bytes.bytes ->
+       bool ->
+       (Bytes.bytes -> list Bytes.bytes) ->
+       CompStream.mreader Spec.request Byte.byte ->
+       ChainTrace.jst -> ChainRun.jev -> option ChainTrace.jst
+
+Arguments ChainRun.jstep_fn lim%_nat_scope early%_function_scope hostv 
+  buffering%_bool_scope part%_function_scope mr2 S e
+ChainRun.jrun =
+fun (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+  (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+  (mr2 : CompStream.mreader Spec.request Byte.byte) =>
+fix jrun (S : ChainTrace.jst) (es : list ChainRun.jev) {struct es} : option ChainTrace.jst :=
+  match es with
+  | nil => Some S
+  | (e :: es0)%list =>
+      match ChainRun.jstep_fn lim early hostv buffering part mr2 S e with
+      | Some S' => jrun S' es0
+      | None => None
+      end
+  end
+     : nat ->
+       (Bytes.bytes -> Bytes.bytes -> bool) ->
+       Bytes.bytes ->
+       bool ->
+       (Bytes.bytes -> list Bytes.bytes) ->
+       CompStream.mreader Spec.request Byte.byte ->
+       ChainTrace.jst -> list ChainRun.jev -> option ChainTrace.jst
+
+Arguments ChainRun.jrun lim%_nat_scope early%_function_scope hostv buffering%_bool_scope
+  part%_function_scope mr2 S es%_list_scope

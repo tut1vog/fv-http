@@ -90,3 +90,8 @@ ChainTrace.JStep
 ChainTrace.JReach
 ChainTrace.Mid
 ChainTrace.JInv
+ChainBatch.Fwd
+ChainBatch.chain_batch
+ChainRun.step_fn
+ChainRun.jstep_fn
+ChainRun.jrun
