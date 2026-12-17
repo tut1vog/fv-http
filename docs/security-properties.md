@@ -26,6 +26,7 @@
 - **W08**（`theories/SecLattice.v`）：性质之间的关系。Origin ⇒ Order（`origin_order`）；Request ∧ Origin ⇔ 端到端 `Semantic`（`request_origin_semantic`）；`four_suffice` 只说明 Order 冗余，不含 Connection。独立性（单对列表上）：`indep_request`、`indep_origin`（同时说明 Order 推不出 Origin）、`indep_boundary`；`indep_conn`：关闭后仍忠实转发的列表满足其余四条而违反生命周期 `CloseL`，所以 Connection 只能陈述在中继上。
 - **X01**（`theories/SecObs.v`）：更正 W08。五条性质陈述在同一个观察对象 `cobs` 上（第 1 跳、第 2 跳、生命周期 `o_close` 分开）。最小充分集是 {Boundary, Request, Origin, Connection}（`five_from_four`），四条各自不可去掉（`obs_indep_boundary`、`obs_indep_request`、`obs_indep_origin`、`obs_indep_conn`），链模型的观察满足全部五条（`chain_obs_secure`）；`trace_closed_frozen` 是联合执行中的生命周期。
 - **X03**（`theories/ChainOrigin.v`）：独立来源记录进入联合轨迹，充要条件 `chain_trace_semantic_iff`，每跳一致不必要（`chain_trace_hop_origin_not_needed`，可达状态上）。
+- **X04–X09**（`theories/H2Chain.v`、`H2Run.v`、`H3Chain.v`）：跨协议。HTTP/2、HTTP/3 → nginx → HTTP/1.1 后端作为一个执行系统，每个后端提交有且仅有一个前端流，与该流上被接受的请求按 `R_h2` 相关，不同提交对应不同流（`h2_chain_corresp`、`h3_chain_corresp`）；HTTP/2 的具体运行 `chain_h2_witness`。
 - **X02**（`theories/ChainRelay.v`）：联合轨迹的写出与提交是 V 系列中继 `ngx_relay_close` 及其后端批处理流的前缀（`chain_trace_relay`、`chain_trace_hop2`）。
 
 端到端只有 `Semantic`（Request、Origin、Order），没有 `Full`：两跳的结束位置在两条不同的载体上，不可比较，Boundary 按跳给出。

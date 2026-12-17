@@ -2324,3 +2324,271 @@ fix take_ok (hostv : Bytes.bytes) (l : list Spec.request) {struct l} : list Spec
      : Bytes.bytes -> list Spec.request -> list Spec.request
 
 Arguments ChainRelay.take_ok hostv l%_list_scope
+H2Chain.qw_full_ws =
+fun w : ReqFwd.qwrite => H2Chain.trim_req (InstH1.qw_full w)
+     : ReqFwd.qwrite -> Spec.request
+
+Arguments H2Chain.qw_full_ws w
+H2Chain.h2tr =
+fun (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+  (msg : nat -> list Spec.field * list Bytes.bytes) (ch : nat -> bool) 
+  (s : nat) (w : ReqFwd.qwrite) =>
+NgxH2Pair.ngx_v2_fwd NgxH2.ngx_h2_section hostv buffering part (fst (msg s)) 
+  (ch s) (List.concat (snd (msg s))) =
+Some w
+     : Bytes.bytes ->
+       bool ->
+       (Bytes.bytes -> list Bytes.bytes) ->
+       (nat -> list Spec.field * list Bytes.bytes) -> (nat -> bool) -> nat -> ReqFwd.qwrite -> Prop
+
+Arguments H2Chain.h2tr hostv buffering%_bool_scope (part msg ch)%_function_scope s%_nat_scope w
+H2Chain.h2_req =
+fun (msg : nat -> list Spec.field * list Bytes.bytes) (s : nat) =>
+match NgxH2.ngx_h2_section (fst (msg s)) with
+| Some (ps, kept) =>
+    match H2Msg.ps_method ps with
+    | Some m =>
+        match H2Msg.ps_path ps with
+        | Some t =>
+            Some
+              {|
+                Spec.req_method := m;
+                Spec.req_target := t;
+                Spec.req_version := (2, 0);
+                Spec.req_fields := kept;
+                Spec.req_body := List.concat (snd (msg s));
+                Spec.req_trailers := nil
+              |}
+        | None => None
+        end
+    | None => None
+    end
+| None => None
+end
+     : (nat -> list Spec.field * list Bytes.bytes) -> nat -> option Spec.request
+
+Arguments H2Chain.h2_req msg%_function_scope s%_nat_scope
+H2Chain.R_h2 =
+fun (hostv : Bytes.bytes) (rin a : Spec.request) =>
+exists rout : Spec.request,
+  NgxPolicy.NgxPolicy hostv rin rout /\ SpRun.req_sim a (H2Chain.trim_req rout)
+     : Bytes.bytes -> Spec.request -> Spec.request -> Prop
+
+Arguments H2Chain.R_h2 hostv rin a
+Inductive
+HStep (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool) 
+(hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+(msg : nat -> list Spec.field * list Bytes.bytes) (ch : nat -> bool)
+(mr2 : CompStream.mreader Spec.request Byte.byte) : H2Chain.hj -> H2Chain.hj -> Prop :=
+    HFrame : forall (S : H2Chain.hj) (f : H2Wire.frame) (res : H2State.conn_step_result)
+               (c' : H2State.conn) (nw : list ReqFwd.qwrite),
+             H2State.conn_recv p r limit (H2Chain.h_c S) f = res ->
+             InstIdent.survives res c' ->
+             List.Forall2 (H2Chain.h2tr hostv buffering part msg ch) (H2Chain.cmn early S f res c')
+               nw ->
+             CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S) = false ->
+             H2Chain.HStep p r limit early hostv buffering part msg ch mr2 S
+               {|
+                 H2Chain.h_c := c';
+                 H2Chain.h_al := H2Chain.h_al S ++ InstIdent.opened_by (H2Chain.h_c S) c' f;
+                 H2Chain.h_en := H2Chain.h_en S ++ InstIdent.ended_by (H2Chain.h_c S) c' f;
+                 H2Chain.h_hb := InstIdent.hb_next (H2Chain.h_hb S) f res;
+                 H2Chain.h_rs := H2Chain.h_rs S ++ InstIdent.reset_by f res;
+                 H2Chain.h_cm := H2Chain.h_cm S ++ H2Chain.cmn early S f res c';
+                 H2Chain.h_ws := H2Chain.h_ws S ++ nw;
+                 H2Chain.h_s2 := H2Chain.write_all (H2Chain.h_s2 S) nw
+               |}
+  | HBack : forall (S : H2Chain.hj) (e : CompTrace.ev ReqFwd.qwrite)
+              (s2' : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
+            ChainTrace.back_ev e ->
+            CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes
+              NgxH2Pair.qw_ok_ws_rt mr2 (H2Chain.h_s2 S) e s2' ->
+            H2Chain.HStep p r limit early hostv buffering part msg ch mr2 S
+              {|
+                H2Chain.h_c := H2Chain.h_c S;
+                H2Chain.h_al := H2Chain.h_al S;
+                H2Chain.h_en := H2Chain.h_en S;
+                H2Chain.h_hb := H2Chain.h_hb S;
+                H2Chain.h_rs := H2Chain.h_rs S;
+                H2Chain.h_cm := H2Chain.h_cm S;
+                H2Chain.h_ws := H2Chain.h_ws S;
+                H2Chain.h_s2 := s2'
+              |}.
+
+Arguments H2Chain.HStep p r limit%_nat_scope early%_bool_scope hostv buffering%_bool_scope
+  (part msg ch)%_function_scope mr2 _ _
+Arguments H2Chain.HFrame p r limit%_nat_scope early%_bool_scope hostv buffering%_bool_scope
+  (part msg ch)%_function_scope mr2 S f res c' nw%_list_scope _ _ _ _
+Arguments H2Chain.HBack p r limit%_nat_scope early%_bool_scope hostv buffering%_bool_scope
+  (part msg ch)%_function_scope mr2 S e s2' _ _
+Inductive
+HReach (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool) 
+(hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+(msg : nat -> list Spec.field * list Bytes.bytes) (ch : nat -> bool)
+(mr2 : CompStream.mreader Spec.request Byte.byte) : H2Chain.hj -> Prop :=
+    HR0' : H2Chain.HReach p r limit early hostv buffering part msg ch mr2 H2Chain.hinit
+  | HRS : forall S S' : H2Chain.hj,
+          H2Chain.HReach p r limit early hostv buffering part msg ch mr2 S ->
+          H2Chain.HStep p r limit early hostv buffering part msg ch mr2 S S' ->
+          H2Chain.HReach p r limit early hostv buffering part msg ch mr2 S'.
+
+Arguments H2Chain.HReach p r limit%_nat_scope early%_bool_scope hostv buffering%_bool_scope
+  (part msg ch)%_function_scope mr2 _
+Arguments H2Chain.HR0' p r limit%_nat_scope early%_bool_scope hostv buffering%_bool_scope
+  (part msg ch)%_function_scope mr2
+Arguments H2Chain.HRS p r limit%_nat_scope early%_bool_scope hostv buffering%_bool_scope
+  (part msg ch)%_function_scope mr2 S S' _ _
+Inductive
+H3S (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+(qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat) 
+(hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+  : H3Chain.h3st -> H3Chain.h3st -> list ReqFwd.qwrite -> Prop :=
+    SFrame : forall (t : H3Chain.h3st) (sid : nat) (d : Bytes.bytes) (fin : bool),
+             PeanoNat.Nat.modulo sid 4 = 0 ->
+             PeanoNat.Nat.div sid 4 < lim ->
+             ~ List.In sid (H3Chain.t_sk t) ->
+             H3Chain.H3S lim early reject mp qpf sget promised hostv buffering part t
+               {|
+                 H3Chain.t_n := PeanoNat.Nat.max (H3Chain.t_n t) (S (PeanoNat.Nat.div sid 4));
+                 H3Chain.t_sk := H3Chain.t_sk t ++ (if fin then (sid :: nil)%list else nil);
+                 H3Chain.t_dr := H3Chain.t_dr t;
+                 H3Chain.t_cm := H3Chain.t_cm t;
+                 H3Chain.t_c := H3Chain.t_c t;
+                 H3Chain.t_rb := InstIdent.upd (H3Chain.t_rb t) sid (H3Chain.t_rb t sid ++ d)%list;
+                 H3Chain.t_log := H3Chain.t_log t;
+                 H3Chain.t_ws := H3Chain.t_ws t
+               |} nil
+  | SAll : forall (t : H3Chain.h3st) (sid : nat),
+           List.In sid (H3Chain.t_sk t) ->
+           ~ List.In sid (H3Chain.t_dr t) ->
+           H3Chain.H3S lim early reject mp qpf sget promised hostv buffering part t
+             {|
+               H3Chain.t_n := H3Chain.t_n t;
+               H3Chain.t_sk := H3Chain.t_sk t;
+               H3Chain.t_dr := H3Chain.t_dr t ++ sid :: nil;
+               H3Chain.t_cm := H3Chain.t_cm t;
+               H3Chain.t_c := H3Chain.t_c t;
+               H3Chain.t_rb := H3Chain.t_rb t;
+               H3Chain.t_log := H3Chain.t_log t;
+               H3Chain.t_ws := H3Chain.t_ws t
+             |} nil
+  | SQpack : forall (t : H3Chain.h3st) (ev : QpackH3.qcev) (c' : QpackH3.qconn),
+             QpackH3.qc_step qpf sget promised (H3Chain.t_c t) ev = Some c' ->
+             H3Chain.H3S lim early reject mp qpf sget promised hostv buffering part t
+               {|
+                 H3Chain.t_n := H3Chain.t_n t;
+                 H3Chain.t_sk := H3Chain.t_sk t;
+                 H3Chain.t_dr := H3Chain.t_dr t;
+                 H3Chain.t_cm := H3Chain.t_cm t;
+                 H3Chain.t_c := c';
+                 H3Chain.t_rb := H3Chain.t_rb t;
+                 H3Chain.t_log := H3Chain.t_log t;
+                 H3Chain.t_ws := H3Chain.t_ws t
+               |} nil
+  | SCommit : forall (t : H3Chain.h3st) (sid : nat) (w : ReqFwd.qwrite),
+              List.In sid (InstIdent.h3_opened (H3Chain.t_n t)) ->
+              ~ List.In sid (H3Chain.t_cm t) ->
+              InstIdent.commit_ok early reject mp (H3Chain.t_c t) (H3Chain.t_dr t) 
+                (H3Chain.t_rb t) sid ->
+              DownOrder.ngx_h3_fwd reject hostv buffering part (H3Chain.t_c t) sid
+                (H3Chain.t_rb t sid) w ->
+              H3Chain.H3S lim early reject mp qpf sget promised hostv buffering part t
+                {|
+                  H3Chain.t_n := H3Chain.t_n t;
+                  H3Chain.t_sk := H3Chain.t_sk t;
+                  H3Chain.t_dr := H3Chain.t_dr t;
+                  H3Chain.t_cm := H3Chain.t_cm t ++ sid :: nil;
+                  H3Chain.t_c := H3Chain.t_c t;
+                  H3Chain.t_rb := H3Chain.t_rb t;
+                  H3Chain.t_log :=
+                    H3Chain.t_log t ++ (sid, H3Chain.t_c t, H3Chain.t_rb t sid) :: nil;
+                  H3Chain.t_ws := H3Chain.t_ws t ++ w :: nil
+                |} (w :: nil).
+
+Arguments H3Chain.H3S lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope _ _ _%_list_scope
+Arguments H3Chain.SFrame lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope t sid%_nat_scope d fin%_bool_scope _ _ _
+Arguments H3Chain.SAll lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope t sid%_nat_scope _ _
+Arguments H3Chain.SQpack lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope t ev c' _
+Arguments H3Chain.SCommit lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope t sid%_nat_scope w _ _ _ _
+Inductive
+J3Step (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+(qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat) 
+(hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+(mr2 : CompStream.mreader Spec.request Byte.byte) : H3Chain.j3 -> H3Chain.j3 -> Prop :=
+    J3Front : forall (S : H3Chain.j3) (t' : H3Chain.h3st) (nw : list ReqFwd.qwrite),
+              H3Chain.H3S lim early reject mp qpf sget promised hostv buffering part
+                (H3Chain.j_h3 S) t' nw ->
+              CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S) = false ->
+              H3Chain.J3Step lim early reject mp qpf sget promised hostv buffering part mr2 S
+                {| H3Chain.j_h3 := t'; H3Chain.j_s2 := H2Chain.write_all (H3Chain.j_s2 S) nw |}
+  | J3Back : forall (S : H3Chain.j3) (e : CompTrace.ev ReqFwd.qwrite)
+               (s2' : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
+             ChainTrace.back_ev e ->
+             CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes
+               NgxH2Pair.qw_ok_ws_rt mr2 (H3Chain.j_s2 S) e s2' ->
+             H3Chain.J3Step lim early reject mp qpf sget promised hostv buffering part mr2 S
+               {| H3Chain.j_h3 := H3Chain.j_h3 S; H3Chain.j_s2 := s2' |}.
+
+Arguments H3Chain.J3Step lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope mr2 _ _
+Arguments H3Chain.J3Front lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope mr2 S t' nw%_list_scope _ _
+Arguments H3Chain.J3Back lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope mr2 S e s2' _ _
+Inductive
+J3Reach (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+(qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat) 
+(hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+(mr2 : CompStream.mreader Spec.request Byte.byte) (t0 : Qpack.dqtable) : 
+H3Chain.j3 -> Prop :=
+    J3R0 : H3Chain.J3Reach lim early reject mp qpf sget promised hostv buffering part mr2 t0
+             (H3Chain.j3init t0)
+  | J3RS : forall S S' : H3Chain.j3,
+           H3Chain.J3Reach lim early reject mp qpf sget promised hostv buffering part mr2 t0 S ->
+           H3Chain.J3Step lim early reject mp qpf sget promised hostv buffering part mr2 S S' ->
+           H3Chain.J3Reach lim early reject mp qpf sget promised hostv buffering part mr2 t0 S'.
+
+Arguments H3Chain.J3Reach lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope mr2 t0 _
+Arguments H3Chain.J3R0 lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope mr2 t0
+Arguments H3Chain.J3RS lim%_nat_scope early%_bool_scope reject%_function_scope 
+  mp qpf sget%_function_scope promised%_nat_scope hostv buffering%_bool_scope 
+  part%_function_scope mr2 t0 S S' _ _
+H3Chain.H3Req =
+fun (reject : nat -> bool) (c0 : QpackH3.qconn) (s : nat) (x : Bytes.bytes) (rin : Spec.request) =>
+exists
+  (m : H3Wire.h3msg) (hs : list Spec.field) (ps : H2Msg.pseudos) (kept : list Spec.field) 
+(mm t : Bytes.bytes),
+  H3Wire.h3_front reject true x = H3Wire.NOk m /\
+  QpackH3.dq_conn s c0 0 (H3Wire.n_header m) = H3Msg.QdOk hs /\
+  NgxH3.ngx3_section hs = Some (ps, kept) /\
+  H2Msg.ps_method ps = Some mm /\
+  H2Msg.ps_path ps = Some t /\
+  rin =
+  {|
+    Spec.req_method := mm;
+    Spec.req_target := t;
+    Spec.req_version := (3, 0);
+    Spec.req_fields := kept;
+    Spec.req_body := List.concat (H3Wire.n_data m);
+    Spec.req_trailers := nil
+  |}
+     : (nat -> bool) -> QpackH3.qconn -> nat -> Bytes.bytes -> Spec.request -> Prop
+
+Arguments H3Chain.H3Req reject%_function_scope c0 s%_nat_scope x rin

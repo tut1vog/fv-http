@@ -22,7 +22,7 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 - **没有在真实环境复现。** 配对定理、WAF 不绕过等正向结论都没有在真实部署上验证。走私与 bypass 见证是模型上的结论；nginx、HAProxy、Node.js、curl 的部分偏差见证早先在编译出的程序上实测过（下表和各 profile 文档里写「复现过」「实测」的地方），Go、浏览器、WAF 的见证从未实测。**按项目决定，不再做真实软件或真实环境中的复现**，本仓库只做形式化证明和模型中的见证。
 - 共同假设：版本与配置固定为各 profile 文档写明的那些；除 nginx（`ngx_rd_prefix`）与 Node.js（`node_feed`）外，输入按一次读完处理；不走私观察的是后端按位置读出的方法、target 和内容，不含字段值（Host 等字段另有定理，见 `TwoHop.v`、`EnvoyPair.env_reads_hosts`）。
 - **可信基分四层**（`docs/assurance.md` 第 0.1 节）：逻辑层由 Rocq 内核保证；规范层（RFC 是否被正确理解和表达）、实现层（函数模型与代码是否一致）、部署层（版本、配置、拓扑与前提是否一致）都不由内核保证，各有写明的证据或假设。有几条定理是定义直接给出的（如 `every_profile_rfc`），不提供 RFC 一致性证据（第 0.2 节）。
-- **端到端审计**：[`docs/assurance-e2e.md`](docs/assurance-e2e.md) 对 169 条顶层定理逐条列出已证依赖、模型前提与外部实现假设（I05），它们的陈述、109 个关键定义的定义体与文档中的指纹表由 `scripts/check-e2e.sh` 在 CI 中核对（不核对文档文字本身）。
+- **端到端审计**：[`docs/assurance-e2e.md`](docs/assurance-e2e.md) 对 183 条顶层定理逐条列出已证依赖、模型前提与外部实现假设（I05），它们的陈述、119 个关键定义的定义体与文档中的指纹表由 `scripts/check-e2e.sh` 在 CI 中核对（不核对文档文字本身）。
 - **可信基**：[`docs/trusted-base.md`](docs/trusted-base.md) 把新增顶层定理的前提分为已证 / 模型 / 外部 / 未建立（E06），列出 U1–U6 六处未建立的连接，其中 U1（降级写出顺序）已拆成 U1a（同步转发，已证）/ U1b（独立调度，仅 FIFO 保序）/ U1c（实现对应，外部假设）；Profile 精化审计见 [`docs/profile-refinement.md`](docs/profile-refinement.md)（E03）。
 - **旧证明迁移审计**：[`docs/legacy-proof-audit.md`](docs/legacy-proof-audit.md) 把 180 条配对定理与 32 条基础或语义已变的定理分为 A 保留 / B 桥接 / C 补证 / D 重证（E01），`theories/Legacy.v` 证明旧观察是新规范 `ObsBy K_old` 的投影特例、`Full` 推出旧结论、反方向在 Host、边界、版本上各有反例（E02）；清单完整性、陈述快照与分类表由 `scripts/check-legacy.sh` 在 CI 中核对。
 - **审计范围是固定清单**：`scripts/check-assurance.sh` 对 `scripts/assurance-manifest.txt` 里的 255 条定理逐条跑 `Print Assumptions`，条数写死在脚本里，清单外按名字模式新增的配对定理会让 CI 失败（第 0.3 节）。其余定理只经 `scripts/check-assumptions.sh` 扫描。README 里 `coq` 代码块引用的定理陈述由 `scripts/check-readme-theorems.py` 在 CI 中与源码逐条比对。
@@ -199,6 +199,9 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/SecObs.v` | X01：链的统一观察对象 `cobs`（第 1 跳、第 2 跳、生命周期分开）上的五个谓词；最小充分集 {Boundary, Request, Origin, Connection}（`five_from_four`），四条各自不可去掉（`obs_indep_*`）；链模型的观察满足全部五条（`chain_obs_secure`，`ConnO` 对任意位置的关闭成立）；联合执行中关闭后提交与写出不再变化（`trace_closed_frozen`） |
 | `theories/ChainOrigin.v` | X03：联合轨迹中的三方独立来源记录。端到端 `Semantic` 当且仅当后端与前端记录一致（`chain_trace_semantic_iff`），每跳一致充分不必要（`chain_trace_origin_hops`、`chain_trace_hop_origin_not_needed`），可达状态上的不一致见证（`chain_trace_origin_mismatch`） |
 | `theories/ChainRelay.v` | X02：联合轨迹与 V 系列批处理中继的对应。nginx 的写出是 `ngx_relay_close` 的前缀（`chain_trace_relay`），后端提交是其上批处理流的前缀（`chain_trace_relay_back`、`chain_trace_hop2`），RFC 后端的端到端关系由 `ngx_e2e_chain` 原样得出（`ngx_rfc_chain_trace_e2e`） |
+| `theories/H2Chain.v` | X04–X07：HTTP/2 客户端 → nginx → HTTP/1.1 后端作为一个执行系统。放宽写出类上的 RFC 忠实性 `spec_full_exact_ws`；nginx 的实际 H2 翻译 `h2tr`；跨协议关系 `R_h2`；`h2_chain_corresp`：每个后端提交有且仅有一个前端流，且不同提交对应不同流 |
+| `theories/H2Run.v` | X08：HTTP/2 联合系统的可执行步与一次具体运行 `chain_h2_witness`（两个并发流，完成顺序与打开顺序相反，后端按 3、1 提交） |
+| `theories/H3Chain.v` | X09：HTTP/3 的对应结论，复用 `H3XF`、`ngx_h3_fwd` 与 QPACK 状态：`h3_chain_safe`、`h3_chain_corresp` |
 | `theories/Security.v` | 五条安全性质在 前端 → nginx → 后端 链上的陈述 `BoundaryI`、`RequestI`、`OriginI`、`OrderI`、`ConnI` 与证明：通用的 `chain_security`，实例 `ngx_rfc_security`、`ngx_hap_security`，轨迹部分 `ngx_rfc_connection_traces`；性质、前提、反例与外部假设的对照见 `docs/security-properties.md` |
 | `theories/ClosePolicy.v` | V07：实现关闭策略的条件精化。附加关闭策略的读者 `with_close`；`close_policy_refines`：精化当且仅当抽象策略关闭蕴含具体策略关闭（条件精确），`close_policy_safe` 传递轨迹安全；nginx 实例 `ngx_close_refines`、`ngx_close_trace_safe`（任意 `early`）、`ngx_close_policy_matters` |
 | `theories/HapFull.v` | V06 / U3（HAProxy）：HAProxy 后端的完整观察。`hap_req_agree_full` 加上版本与字段；`hap_full`、`hap_full_sp`：`qw_ok` 写出下（含 nginx 的「name: value」字节）HAProxy 读到 `Full` 前缀，字段名限于 `keep_hap`（`N_hap`）；`hap_drops_us` |

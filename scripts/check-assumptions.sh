@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X03): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X09): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v, H2Chain.v, H2Run.v, H3Chain.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay H2Chain H2Run H3Chain.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2451,6 +2451,38 @@ Print Assumptions ChainRelay.chain_trace_relay.
 Print Assumptions ChainRelay.chain_trace_relay_back.
 Print Assumptions ChainRelay.chain_trace_hop2.
 Print Assumptions ChainRelay.ngx_rfc_chain_trace_e2e.
+Print Assumptions H2Chain.spec_full_exact_ws.
+Print Assumptions H2Chain.spec_full_tr_ws.
+Print Assumptions H2Chain.qw_ok_ws_rt_of_ok.
+Print Assumptions H2Chain.step_back_frame_P.
+Print Assumptions H2Chain.h2tr_policy.
+Print Assumptions H2Chain.h2tr_front.
+Print Assumptions H2Chain.h2tr_ws.
+Print Assumptions H2Chain.hreach_h2f.
+Print Assumptions H2Chain.h2tr_ok.
+Print Assumptions H2Chain.forall2_ok.
+Print Assumptions H2Chain.write_all_reach.
+Print Assumptions H2Chain.hreach_reach2.
+Print Assumptions H2Chain.h2_chain_safe.
+Print Assumptions H2Chain.h2_chain_corresp.
+Print Assumptions H2Run.ws_of_sound.
+Print Assumptions H2Run.c_of_survives.
+Print Assumptions H2Run.hstep_fn_sound.
+Print Assumptions H2Run.hrun_sound.
+Print Assumptions H2Run.hrun_ex_some.
+Print Assumptions H2Run.chain_h2_witness.
+Print Assumptions H2Run.hostv_h2_ok.
+Print Assumptions H2Run.rt_ex.
+Print Assumptions H2Run.chain_h2_witness_corresp.
+Print Assumptions H3Chain.v2fwd_policy.
+Print Assumptions H3Chain.h3s_h3xf.
+Print Assumptions H3Chain.j3reach_h3xf.
+Print Assumptions H3Chain.f_ok.
+Print Assumptions H3Chain.h3s_ok.
+Print Assumptions H3Chain.j3reach_reach2.
+Print Assumptions H3Chain.h3_chain_safe.
+Print Assumptions H3Chain.f_policy.
+Print Assumptions H3Chain.h3_chain_corresp.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 
