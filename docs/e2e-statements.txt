@@ -1184,3 +1184,55 @@ HapFull.hap_req_agree_full
          HapHeaders.index_all false HapHeaders.ix0 (Spec.req_fields rq) = Some (s, out) /\
          HapReq.uri_check (HapReq.find_meth m) u (HapHeaders.ix_host s) = Some addh /\
          fs = (out ++ addh)%list
+HapFull.hap_full_exact
+     : InstH1.faithful_exact Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwd.qw_bytes
+         InstH1.qw_full HapFull.R_hap ReqFwd.qw_ok HapFull.hap_full_mr
+HapFull.hap_full
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         InstH1.W_h1 HapFull.N_hap (HapFull.hap_read O conn orgs fuel ws)
+         (InstH1.h1_sent O conn orgs ws)
+HapFull.hap_full_sp
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         InstH1.W_h1 HapFull.N_hap (HapFull.hap_read_sp O conn orgs fuel ws)
+         (SpFull.h1_sent_sp O conn orgs ws)
+HapFull.hap_drops_us
+     : ReqFwd.qw_ok HapFull.w_us /\
+       Spec.field_values
+         (HapFull.b2
+            (String.String (Ascii.Ascii false false false true true true true false)
+               (String.String (Ascii.Ascii true true true true true false true false)
+                  (String.String (Ascii.Ascii true false false false false true true false)
+                     String.EmptyString))))
+         (Spec.req_fields (InstH1.qw_full HapFull.w_us)) =
+       (HapFull.b2
+          (String.String (Ascii.Ascii true false false false true true false false)
+             String.EmptyString)
+        :: nil)%list /\
+       exists (rh : Spec.request) (r : list Byte.byte) (c : bool),
+         HapFull.hap_full_mr (ReqFwd.qw_bytes HapFull.w_us) = CompStream.MAcc rh r c /\
+         Spec.field_values
+           (HapFull.b2
+              (String.String (Ascii.Ascii false false false true true true true false)
+                 (String.String (Ascii.Ascii true true true true true false true false)
+                    (String.String (Ascii.Ascii true false false false false true true false)
+                       String.EmptyString))))
+           (Spec.req_fields rh) =
+         nil
+ScopeCompose.ngx_chain_gen
+     : forall (mr : CompStream.mreader Spec.request Byte.byte)
+         (Rb : Spec.request -> Spec.request -> Prop),
+       InstH1.faithful_exact Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwdSp.qw_bytes_sp
+         InstH1.qw_full Rb ReqFwd.qw_ok mr ->
+       forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : list Byte.byte -> list (list Byte.byte))
+         (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       CompSpec.prefix_by (ScopeCompose.R_chain Rb hostv)
+         (CompStream.mstream mr fuel2
+            (ReqFwdSp.qstream_sp (NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws)))
+         (ListDef.map InstH1.qw_full ws)

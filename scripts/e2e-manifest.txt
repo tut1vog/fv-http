@@ -102,3 +102,8 @@ ScopeCompose.ngx_scope_in_hap
 ScopeCompose.ngx_hap_e2e_semantic
 ScopeCompose.ngx_hap_e2e
 ScopeCompose.scope_strict
+ClosePolicy.close_policy_refines
+ClosePolicy.close_policy_safe
+ClosePolicy.ngx_close_refines
+ClosePolicy.ngx_close_trace_safe
+ClosePolicy.ngx_close_policy_matters

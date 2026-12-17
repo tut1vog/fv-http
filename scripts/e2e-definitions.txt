@@ -77,3 +77,5 @@ HapFull.N_hap
 ScopeCompose.R_chain
 ScopeCompose.BackSem
 ScopeCompose.N_chain
+ClosePolicy.with_close
+ClosePolicy.ngx_close_mr

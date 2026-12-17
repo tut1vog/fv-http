@@ -1758,3 +1758,20 @@ fun (Nb : Bytes.bytes -> Prop) (n : InstH1.h1_name) => NgxE2E.N_e2e n /\ Nb (snd
      : (Bytes.bytes -> Prop) -> InstH1.h1_name -> Prop
 
 Arguments ScopeCompose.N_chain Nb%_function_scope n
+ClosePolicy.with_close =
+fun (A Q : Type) (mr : CompStream.mreader Q A) (pol : Q -> bool) (x : list A) =>
+match mr x with
+| CompStream.MAcc q r c => CompStream.MAcc q r (c || pol q)
+| CompStream.MRej => CompStream.MRej
+| CompStream.MMore => CompStream.MMore
+end
+     : forall {A Q : Type}, CompStream.mreader Q A -> (Q -> bool) -> CompStream.mreader Q A
+
+Arguments ClosePolicy.with_close {A Q}%_type_scope mr pol%_function_scope _
+ClosePolicy.ngx_close_mr =
+fun (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) =>
+ClosePolicy.with_close (NgxFull.ngx_full_mr lim)
+  (fun rq : Spec.request => early (Spec.req_method rq) (Spec.req_target rq))
+     : nat -> (Bytes.bytes -> Bytes.bytes -> bool) -> CompStream.mreader Spec.request Byte.byte
+
+Arguments ClosePolicy.ngx_close_mr lim%_nat_scope early%_function_scope _
