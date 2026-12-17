@@ -42,3 +42,13 @@ DownOrder.h3xf_h1_identity
 DownOrder.h2f_downgrade_order
 DownOrder.h2f_h1_identity
 DownOrder.ngx_h3_downgrade
+InstIdent.h3x_decode_error_never_committed
+InstIdent.h3x_decode_error_live
+E2E.idcorr_of_unique
+E2E.e2e_safe_mapped
+E2E.e2e_system_life
+E2E.h1_chain_mapped
+E2E.e2e_swap
+DownOrder.qsched_fifo_order
+DownOrder.qsched_pool_breaks
+H3Live.h3x_live_corresp

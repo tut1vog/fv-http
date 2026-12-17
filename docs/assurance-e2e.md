@@ -18,8 +18,8 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### 0.1 机械检查
 
-- `scripts/e2e-manifest.txt` 列出本文审计的 44 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
-- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 46 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
+- `scripts/e2e-manifest.txt` 列出本文审计的 54 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
+- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 53 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
 - 本文末尾的「指纹」表是每条陈述、每个定义体的 sha256 前 12 位，由脚本生成。
 
 `scripts/check-e2e.sh`（CI 中运行）机械保证的只有以下几件事：
@@ -111,7 +111,7 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 **结论（H3）**：`QReach n sk dr cm` 按 RFC 9000 §3.2 隐式开流（`h3_opened n`）、§4.6 流上限；FIN 把流放入 Size Known（`sk`），全部数据到齐进入 Data Recvd（`dr`），提交要求流已开、HTTP/3 + QPACK 层已决定（参数 `decided`），store-and-forward 档还要求 Data Recvd。`h3_committed_complete`：`Committed ⇒ Opened ∧ DecoderDecided`，store-and-forward 下还有 `∧ DataRecvd ∧ SizeKnown`；`h3_fin_not_commit`：FIN 不提交；`h3_undecided_never_committed`：未决定的流永不提交。这里的 `decided` 是一个固定谓词参数，`h3_committed_complete` 中的「complete」只表示满足这个参数化的提交条件。
 
-**第九轮（Q01、Q02）：提交绑定到提交时刻的接受。** `h3_decided_at`（第一个字段节不再 blocked）只是「首部已决定」，`QdErr` 也满足它：`h3_header_decided_not_accepted` 在 `QpackH3.bytes_binding_conflates` 的可达连接上给出流 4 首部已决定但解码错误、不可能被接受。现在分开四个谓词，每个都取在某个 QPACK 连接状态 `c` 上：`HeaderDecided`（首部有结果，含错误）、`HeaderAccepted`（首部 `QdOk`）、`MessageDecided`（整条结束了的流在 `h3_outcome_q` 下不是 blocked，含 trailer 与消息检查）、`RequestAccepted`（结果是 `OAccept q`）；`request_accepted_parts`：接受 ⇒ 消息已决定 ∧ 首部已接受。`H3X` 把传输事件、请求流字节与 QPACK 解码器连接（`QpackH3.qc_step`）放进同一次执行，提交只看**当时**的连接状态与**当时**的字节（`commit_ok`）：store-and-forward 要求 Data Recvd 且 `RequestAccepted`，early-forwarding 要求 `HeaderAccepted`；每次提交连同当时的状态与字节记入日志。`h3x_qreach` / `h3x_reach_gen`：`H3X` 的运行是 `QReach`（因而 `Gen`）的运行。`h3x_commit_accepted`：store-and-forward 下 Committed(s) ⇒ Opened(s) ∧ DataRecvd(s) ∧ 在提交时刻的状态上 `OAccept q`，且最终状态给出同一个 `q`（由 `h3_qpack_final_stable`；只有「早决定推出晚状态一致」这一方向，晚状态从不用来解释早提交）。`h3x_commit_header`：early-forwarding 下首部在提交时刻已接受且之后保持；消息其余部分（trailer、消息检查）仍可能失败，转发方此时怎么做（重置已转发的流）不在模型里。`h3x_decode_error_never_committed`：首部总是解码错误的流两档都不提交。`h3x_live`：一次 store-and-forward 提交的具体运行（静态表含 `plain_get_accepted` 的四个伪首部）。
+**第九轮（Q01、Q02）：提交绑定到提交时刻的接受。** `h3_decided_at`（第一个字段节不再 blocked）只是「首部已决定」，`QdErr` 也满足它：`h3_header_decided_not_accepted` 在 `QpackH3.bytes_binding_conflates` 的可达连接上给出流 4 首部已决定但解码错误、不可能被接受。现在分开四个谓词，每个都取在某个 QPACK 连接状态 `c` 上：`HeaderDecided`（首部有结果，含错误）、`HeaderAccepted`（首部 `QdOk`）、`MessageDecided`（整条结束了的流在 `h3_outcome_q` 下不是 blocked，含 trailer 与消息检查）、`RequestAccepted`（结果是 `OAccept q`）；`request_accepted_parts`：接受 ⇒ 消息已决定 ∧ 首部已接受。`H3X` 把传输事件、请求流字节与 QPACK 解码器连接（`QpackH3.qc_step`）放进同一次执行，提交只看**当时**的连接状态与**当时**的字节（`commit_ok`）：store-and-forward 要求 Data Recvd 且 `RequestAccepted`，early-forwarding 要求 `HeaderAccepted`；每次提交连同当时的状态与字节记入日志。`h3x_qreach` / `h3x_reach_gen`：`H3X` 的运行是 `QReach`（因而 `Gen`）的运行。`h3x_commit_accepted`：store-and-forward 下 Committed(s) ⇒ Opened(s) ∧ DataRecvd(s) ∧ 在提交时刻的状态上 `OAccept q`，且最终状态给出同一个 `q`（由 `h3_qpack_final_stable`；只有「早决定推出晚状态一致」这一方向，晚状态从不用来解释早提交）。`h3x_commit_header`：early-forwarding 下首部在提交时刻已接受且之后保持；消息其余部分（trailer、消息检查）仍可能失败，转发方此时怎么做（重置已转发的流）不在模型里。`h3x_decode_error_never_committed`：首部在当前状态上解码错误的流两档都不提交（评审 R01 之前前提是「在所有状态上都错误」，初始状态上不可满足；现在的前提由 `h3x_decode_error_live` 在可达运行上满足）。`h3x_live`：一次 store-and-forward 提交的具体运行（静态表含 `plain_get_accepted` 的四个伪首部）。
 
 `commit_any_order_gen` 让每个提交的请求带各自的内容、来源、边界与字段。
 
@@ -181,6 +181,18 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 `CrossId.DowngradeOrder` 从 E9 的前提变成定理：`h3xf_h1_identity` 是 `h3x_h1_identity` 去掉这个前提的版本，另外证明了每个已提交的流恰好一个写出（`length ws = length cm`）。`ngx_h3_downgrade` 说明 nginx 翻译出的写出都在 `NgxH2Pair.ngx_h3_front` 里，所以 `pair_h3_ngx_*` 适用于这条按提交顺序排好的写出序列。`DownOrder.downgrade_order_not_free` 说明前提不是空的：同样的写出换个顺序就不满足。H2 侧的运行不带字段块，翻译是连接状态上的关系，nginx 的 H2 翻译还没有接上。
 
+### E12 评审 R01–R06 的加强版本
+
+**定理**：`InstIdent.h3x_decode_error_never_committed`、`InstIdent.h3x_decode_error_live`、`E2E.idcorr_of_unique`、`E2E.e2e_safe_mapped`、`E2E.e2e_system_life`、`E2E.h1_chain_mapped`、`E2E.e2e_swap`、`DownOrder.qsched_fifo_order`、`DownOrder.qsched_pool_breaks`、`H3Live.h3x_live_corresp`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `InstIdent.h3x_commit_accepted`、`h3x_commit_header`、`request_accepted_parts`、`QpackH3.qc_dec_later`、`QpackH3.bytes_binding_conflates`；`CompRefine.prefix_by_trans`；`InstH1.h1_full_indep`；`CompSpec.committed_ignores_provisional`；`InstQpack.HRun` |
+| M | 逐跳身份映射 `E2E.HopM` 与中间件转发记录，复合映射 `E2E.chain_map`，结论 `E2E.EndToEndId`（映射到首发送方的身份，且单射）；生命周期 `E2E.LifecycleSafe`（`E2E.Erases`：任意位置插入临时事件，加 `CloseFinal`）；独立调度 `DownOrder.QSched`；具体解析器 `H3Live.qprefix_parse`（RFC 9204 §4.5 的单字节子集） |
+| X | 中间件的转发记录与它的实际行为一致（A6/U2）；真实前端的调度方式（A14）；一般的 QPACK 解析器（A9） |
+
+`E2E.e2e_swap`：旧结论（前缀、两端唯一、`IdCorr`）对一次交换都成立，`EndToEndId` 不成立，所以加强版本严格更强。`DownOrder.qsched_pool_breaks`：任取式调度下写出顺序可以不等于提交顺序，E11 的结论只对同步转发与单个 FIFO 队列成立（`qsched_fifo_order`）。`H3Live.h3x_live_corresp` 的运行里，请求流字节中的字段节就是解码器连接登记并按到达表解析出的那个（CorrespondenceLive）；`InstIdent.h3x_live` 只证明抽象模型可满足（AbstractLive）。
+
 ### E10 端到端组合（E05）
 
 **定理**：`E2E.e2e_system`、`E2E.e2e_safe`、`E2E.h1_chain_full`。
@@ -188,7 +200,7 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 类别 | 内容 |
 | --- | --- |
 | P | `CompRefine.prefix_by_trans`；`CompSpec.committed_ignores_provisional`；实例中 `InstH1.h1_full_indep`、`E2E.h1_ids_unique`、`E2E.h1eq_trans` |
-| M | `E2E.LocalSafety`（逐跳前缀）、`E2E.Compatible`（观察传递且每个中间件中继）、`E2E.IdentityPreserving`（两端身份唯一）、`E2E.LifecycleSafe`；结论 `E2E.EndToEndSafe`；H1 实例的观察 `E2E.H1Eq` |
+| M | `E2E.LocalSafety`（逐跳前缀）、`E2E.Compatible`（观察传递且每个中间件中继）、`E2E.IdentityPreserving`（两端身份唯一）、`E2E.ProvisionalSuffix`；结论 `E2E.EndToEndSafe`；H1 实例的观察 `E2E.H1Eq`。结论中的身份对应偏弱（`E2E.idcorr_of_unique`），加强版本见 E12 |
 | X | 中间件中继（A6，`trusted-base.md` U2）；来源记录（A13）；写出类与后端同 E1 |
 
 `E2E.e2e_relay_needed`、`E2E.e2e_trans_needed` 说明中继与传递都不能去掉，结论不在前提里。
@@ -282,7 +294,17 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定理 `DownOrder.h3xf_h1_identity` | `25076ebb2b99` |
 | 定理 `DownOrder.h2f_downgrade_order` | `82f94d261d25` |
 | 定理 `DownOrder.h2f_h1_identity` | `e19bef025627` |
-| 定理 `DownOrder.ngx_h3_downgrade` | `8602900f83d0` |
+| 定理 `DownOrder.ngx_h3_downgrade` | `992747b42eaf` |
+| 定理 `InstIdent.h3x_decode_error_never_committed` | `e6198495766f` |
+| 定理 `InstIdent.h3x_decode_error_live` | `608ffdb05ff3` |
+| 定理 `E2E.idcorr_of_unique` | `5926df882647` |
+| 定理 `E2E.e2e_safe_mapped` | `64323ecf4646` |
+| 定理 `E2E.e2e_system_life` | `295b5974f7e1` |
+| 定理 `E2E.h1_chain_mapped` | `6e488b8ea3ef` |
+| 定理 `E2E.e2e_swap` | `7062f6b96a2c` |
+| 定理 `DownOrder.qsched_fifo_order` | `8b10a02d78c1` |
+| 定理 `DownOrder.qsched_pool_breaks` | `f5c878892a50` |
+| 定理 `H3Live.h3x_live_corresp` | `9e3f45dfaacc` |
 | 定义 `ReqFwd.qw_ok` | `7665ecd673cf` |
 | 定义 `InstH1.W_h1` | `7cc8148016cc` |
 | 定义 `InstH1.h1_lreq_of` | `1501323cc63c` |
@@ -323,11 +345,18 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定义 `E2E.LocalSafety` | `374c2d8131d2` |
 | 定义 `E2E.Compatible` | `a0470a69ea81` |
 | 定义 `E2E.IdentityPreserving` | `3b96f40d6b56` |
-| 定义 `E2E.LifecycleSafe` | `891dcd35291b` |
+| 定义 `E2E.LifecycleSafe` | `cf0f62b16ea8` |
 | 定义 `E2E.EndToEndSafe` | `8251368d150f` |
 | 定义 `E2E.H1Eq` | `c12920bc9952` |
 | 定义 `DownOrder.H3XF` | `85bff4f98bcc` |
 | 定义 `DownOrder.H2ReachF` | `2403a9e87b63` |
 | 定义 `DownOrder.ngx_h3_fwd` | `8ca40179ac76` |
+| 定义 `E2E.ProvisionalSuffix` | `708e5dec87ec` |
+| 定义 `E2E.HopM` | `c55933d40312` |
+| 定义 `E2E.chain_map` | `c2298665ee8a` |
+| 定义 `E2E.EndToEndId` | `6c4c5550d20e` |
+| 定义 `E2E.Erases` | `690cc968e7ce` |
+| 定义 `DownOrder.QSched` | `1208325b4623` |
+| 定义 `H3Live.qprefix_parse` | `785c7c4fcae7` |
 
 <!-- e2e-fingerprints:end -->

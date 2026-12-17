@@ -2023,6 +2023,10 @@ Print Assumptions InstIdent.h3x_commit_accepted.
 Print Assumptions InstIdent.h3x_commit_header.
 Print Assumptions InstIdent.h3x_decode_error_never_committed.
 Print Assumptions InstIdent.h3x_live.
+Print Assumptions InstIdent.committed_header_accepted_now.
+Print Assumptions InstIdent.h3x_decode_error_stays.
+Print Assumptions InstIdent.h3x_of_qc_run.
+Print Assumptions InstIdent.h3x_decode_error_live.
 Print Assumptions InstQpack.qsec_of_raw_dims.
 Print Assumptions InstQpack.raw_depends_on_arrival.
 Print Assumptions InstQpack.hrun_qc_run.
@@ -2065,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v.
+# Proof migration (E01-E05, U1, R01-R06): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2148,6 +2152,24 @@ Print Assumptions DownOrder.h2f_h1_identity.
 Print Assumptions DownOrder.ngx_h3_writes.
 Print Assumptions DownOrder.ngx_h3_downgrade.
 Print Assumptions DownOrder.downgrade_order_not_free.
+Print Assumptions E2E.idcorr_of_unique.
+Print Assumptions E2E.local_chain_m.
+Print Assumptions E2E.e2e_safe_mapped.
+Print Assumptions E2E.e2e_system_mapped.
+Print Assumptions E2E.committed_erases.
+Print Assumptions E2E.erases_refl.
+Print Assumptions E2E.suffix_erases.
+Print Assumptions E2E.committed_nil_no_commit.
+Print Assumptions E2E.closefinal_committed.
+Print Assumptions E2E.e2e_system_life.
+Print Assumptions E2E.e2e_swap.
+Print Assumptions E2E.forall2_pos.
+Print Assumptions E2E.h1_hop_mapped.
+Print Assumptions E2E.h1_chain_mapped.
+Print Assumptions DownOrder.qsched_fifo.
+Print Assumptions DownOrder.qsched_fifo_order.
+Print Assumptions DownOrder.qsched_pool_breaks.
+Print Assumptions H3Live.h3x_live_corresp.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 
