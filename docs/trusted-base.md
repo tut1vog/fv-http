@@ -150,3 +150,5 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 **V06**（`assurance-e2e.md` E19）：HAProxy 后端的 `Full`（`HapFull.hap_full`、`hap_full_sp`，范围 `W_h1`/`N_hap`）；任意在 nginx 写出字节上忠实的后端，端到端观察范围是各跳范围的交 `N_chain Nb = N_ngx ∩ ngx_kept ∩ Nb`（`ScopeCompose.ngx_chain_semantic`）；nginx → HAProxy 时交等于 `N_e2e`（`ngx_scope_in_hap`），两种实现自身的范围不同（`scope_strict`）。外部假设：HAProxy 代码 ↔ `HapReq.hap_req`，以及 E16–E18 的 nginx 假设。下一步 V07。
 
 **V07**（`assurance-e2e.md` E20）：关闭策略不同的实现之间只有条件精化，条件是精确的（`ClosePolicy.close_policy_refines` 是当且仅当）：具体实现至少在抽象实现关闭的地方都关闭。nginx 任意提前关闭策略下的轨迹安全 `ngx_close_trace_safe`（观察范围 `W_ngx`、`N_ngx`）；`ngx_close_policy_matters` 说明条件不能去掉。nginx 实际的提前关闭行为仍是外部假设（`early` 为参数）。V01–V07 至此完成；下一步按评审回到五条安全性质（Boundary、Request、Origin、Order、Connection Integrity）。
+
+**五条安全性质**（`assurance-e2e.md` E21，[`security-properties.md`](security-properties.md)）：Boundary、Request、Origin、Order、Connection Integrity 在 前端 → nginx → 后端 链上由 `Security.chain_security` 一并给出（实例 RFC 后端与 HAProxy），Connection Integrity 的轨迹部分是 `ngx_rfc_connection_traces`。外部假设保留不变，并加上一条：模型是 store-and-forward，early-forwarding 不在模型中。

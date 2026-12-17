@@ -1236,3 +1236,51 @@ ScopeCompose.ngx_chain_gen
          (CompStream.mstream mr fuel2
             (ReqFwdSp.qstream_sp (NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws)))
          (ListDef.map InstH1.qw_full ws)
+ScopeCompose.ngx_chain_semantic
+     : forall (O : Type) (conn : nat) (orgs : nat -> O)
+         (mr : CompStream.mreader Spec.request Byte.byte)
+         (Rb : Spec.request -> Spec.request -> Prop) (Nb : Bytes.bytes -> Prop) 
+         (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+         (buffering : bool) (part : list Byte.byte -> list (list Byte.byte)) 
+         (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       InstH1.faithful_exact Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwdSp.qw_bytes_sp
+         InstH1.qw_full Rb ReqFwd.qw_ok mr ->
+       ScopeCompose.BackSem Rb Nb ->
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb)
+         (ScopeCompose.chain_read O conn orgs mr fuel2
+            (NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws))
+         (InstH1.h1_sent O conn orgs ws)
+ScopeCompose.ngx_scope_in_hap
+     : forall n : InstH1.h1_name, NgxE2E.N_e2e n -> HapFull.keep_hap (snd n) = true
+ScopeCompose.ngx_hap_e2e_semantic
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (lim : nat)
+         (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) 
+         (buffering : bool) (part : list Byte.byte -> list (list Byte.byte)) 
+         (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (NgxE2E.W_e2e hostv) NgxE2E.N_e2e
+         (HapFull.hap_read_sp O conn orgs fuel2
+            (NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws))
+         (InstH1.h1_sent O conn orgs ws)
+ScopeCompose.ngx_hap_e2e
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (lim : nat)
+         (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) 
+         (buffering : bool) (part : list Byte.byte -> list (list Byte.byte)) 
+         (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       let ws2 := NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws in
+       CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         NgxFull.W_ngx NgxFull.N_ngx (NgxFull.ngx_read O conn orgs lim fuel ws)
+         (InstH1.h1_sent O conn orgs ws) /\
+       CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         InstH1.W_h1 HapFull.N_hap (HapFull.hap_read_sp O conn orgs fuel2 ws2)
+         (SpFull.h1_sent_sp O conn orgs ws2) /\
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (NgxE2E.W_e2e hostv) NgxE2E.N_e2e (HapFull.hap_read_sp O conn orgs fuel2 ws2)
+         (InstH1.h1_sent O conn orgs ws)
