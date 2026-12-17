@@ -447,25 +447,18 @@ Proof.
   rewrite length_app in Hr. destruct s; [congruence|cbn in Hr; lia].
 Qed.
 
+(** An instance of [CompSched.abort_safe]: [spec] is prefix stable. *)
 Theorem abort_then_close_on (P : qwrite -> Prop) q fuel : forall ws w a s,
   faithful_on P (be_spec q) -> Forall P ws -> P w -> qw_bytes w = a ++ s -> s <> [] ->
   exists k, k <= length ws /\ be_stream (be_spec q) fuel (qstream ws ++ a) = map qw_view (firstn k ws).
 Proof.
-  induction fuel as [|fuel IH]; intros ws w a s HF Hws Hw Ha Hs.
-  - exists 0. split; [lia|reflexivity].
-  - destruct ws as [|w1 ws].
-    + exists 0. split; [lia|]. cbn [qstream flat_map app be_stream].
-      rewrite (spec_prefix_none_on P q w a s HF Hw Ha Hs). reflexivity.
-    + inversion Hws as [|? ? Hw1 Hws']; subst.
-      pose proof HF as [_ Hf].
-      cbn [qstream flat_map]. rewrite <- app_assoc. cbn [be_stream].
-      pose proof (Hf w1 (flat_map qw_bytes ws ++ a) Hw1) as Hstep.
-      destruct (be_spec q (qw_bytes w1 ++ flat_map qw_bytes ws ++ a)) as [[[[m t] b] r]|] eqn:E.
-      * destruct Hstep as (-> & -> & -> & ->).
-        destruct (IH ws w a s HF Hws' Hw Ha Hs) as (k & Hk & Hrec).
-        exists (S k). split; [cbn; lia|]. cbn [firstn map]. unfold qw_view.
-        unfold qstream in Hrec. rewrite Hrec. reflexivity.
-      * exists 0. split; [lia|reflexivity].
+  intros ws w a s HF Hws Hw Ha Hs. apply prefix_eq_firstn. rewrite be_stream_mstream.
+  refine (CompSched.abort_safe _ _ _ _ qw_bytes qw_view eq P (be_mr (be_spec q)) _ _ fuel ws w a s Hws Hw Ha Hs).
+  - apply faithful_cl_mr. destruct HF as [Hn Hf]. split; [exact Hn|]. intros w0 y Hw0.
+    specialize (Hf w0 y Hw0). destruct (be_spec q (qw_bytes w0 ++ y)) as [[[[m t] b] r]|]; [|exact I]. intuition.
+  - intros x z v r c E. unfold be_mr, be_spec in *.
+    destruct (spec q x) as [rq rest c0| |] eqn:S; [|discriminate E|discriminate E].
+    rewrite (spec_prefix_accept _ _ _ _ _ _ S). injection E as <- <- <-. reflexivity.
 Qed.
 
 (** Envoy sees the upstream's final answer before it has written the

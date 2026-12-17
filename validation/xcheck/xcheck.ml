@@ -678,10 +678,9 @@ let run_h3q (qp : qprofile) (mp : mprofile) script =
      | _ -> ());
     Hashtbl.replace streams sid (ended = "1", x, !secs) in
   let outcome sid =
-    let (ended, x, secs) = Hashtbl.find streams sid in
-    let bind y = match List.assoc_opt y secs with Some g -> z g | None -> z (-1) in
+    let (ended, x, _) = Hashtbl.find streams sid in
     out := Printf.sprintf "OUT:%s:%s" sid
-             (out_name (h3_outcome_q h3_reject (dq_conn bind !c) mp ended x)) :: !out in
+             (out_name (h3_outcome_q h3_reject (dq_conn (z (int_of_string sid)) !c) mp ended x)) :: !out in
   (try
     List.iter (fun st ->
       match String.split_on_char ' ' (String.trim st) with

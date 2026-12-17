@@ -74,7 +74,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | `Ambiguity.req_unique`、`Response.resp_unique` | 单条报文的边界与内容（字段值的 SP 串长度除外） | 结论里没有关闭标志相等：两个 profile 对连接生命周期可以不同 |
 | `Ambiguity.allowed_accept_iff` | 接受分支，且 `ws_colon p = false` | 拒绝分支：413、414、431 对任意输入都被允许（有意过度近似，H1 的 `Profile` 没有上限字段） |
 | QPACK 的定理 | 静态表是参数 `sget`，性质与条目内容无关 | 任意 QPACK 字节按 RFC 9204 附录 A 的具体静态表解出的字段 |
-| `QpackH3.qc_dec_later`、`h3_qpack_final_stable`、`h3_qpack_decides` | 一个解码器连接模型 `qconn`：字段节在交付时按当时的表解码一次并保存；编码后的 Required Insert Count 在到达时解码一次；`bind` 把 H3 读到的字段节字节对应到连接上的字段节，`h3_qpack_decides` 要求它对应到本流已到达的字段节 | 真实解码器是否只解码一次、是否按到达顺序给字段节打标签；对同一字节在更晚的表上重新解码（那样 `dec_later` 不成立，`redecode_breaks_dec_later`）；QUIC 层的流量控制与丢包（RFC 9204 §2.1.3 的死锁规避被排除） |
+| `QpackH3.qc_dec_later`、`h3_qpack_final_stable`、`h3_qpack_decides` | 一个解码器连接模型 `qconn`：字段节在交付时按当时的表解码一次并保存；编码后的 Required Insert Count 在到达时解码一次；H3 读到的字段节按（流号, 序号）对应到连接上的字段节，`h3_qpack_decides` 要求本流的头部（与 trailer）字段节已到达 | 真实解码器是否只解码一次、是否按流内到达顺序认出字段节；对同一字节在更晚的表上重新解码（那样 `dec_later` 不成立，`redecode_breaks_dec_later`）；QUIC 层的流量控制与丢包（RFC 9204 §2.1.3 的死锁规避被排除） |
 | `Observe.all_layers_well_behaved` 及 `Observe` 的通用定理 | 四个读者模型：H1 的 `Exec.spec`（加上输入结束标志）、H2 响应流 `Grpc.h2_resp_stream`、gRPC 客户端 `Grpc.grpc_client`、H3 请求流经 `QpackH3` 解码器连接 | 真实实现是否终局稳定；H1 的「结束后进度」由读者定义给出（`spec` 没有输入结束标志），不是解析器的性质；H2 请求方向与连接级（多流）没有实例 |
 
 定理的证据强度也不同，同样是「定理」：由定义直接给出的不变量（上面 0.2 节）、局部代数性质（`Grpc.feed_concat`）、关系与可执行层的等价（`Main.spec_sound`、`Main.spec_complete`）、跨 profile 一致（`req_unique`）、跨层组合（`grpc_server_profile_free`）、代码精化（VST 证明）。前两类不提供 RFC 一致性证据。
@@ -101,7 +101,9 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 
 上表的框架已经提升为与协议无关的理论，现有结论是它的实例：
 
-- `Refine.compose` 用到的连接级归纳（`ReqFwd.be_stream_prefix`、`ReqFwdDev.be_stream_prefix_on`、`Expect.be_stream_prefix_close`、`TwoHop.fbe_stream_prefix`）现在由一条通用定理 `CompRefine.hop_safe` 证明，`Stream.stream_fuel_comparable` 由 `CompStream.mstream_comparable` 证明（`CompInst.pair_step_is_hop_safe`）。178 条配对定理中有 144 条经由这一步（统计方法见 `composition.md` 第 3 节）。
+- `Refine.compose` 用到的连接级归纳（`ReqFwd.be_stream_prefix`、`ReqFwdDev.be_stream_prefix_on`、`Expect.be_stream_prefix_close`、`TwoHop.fbe_stream_prefix`）现在由一条通用定理 `CompRefine.hop_safe` 证明，`Stream.stream_fuel_comparable` 由 `CompStream.mstream_comparable` 证明（`CompInst.pair_step_is_hop_safe`）。隧道、中止写出、读切分循环、按位置换 profile 与响应方向由 `CompSched.sched_safe`、`abort_safe`、`rloop_safe` 证明。179 条配对定理中有 175 条传递依赖这些通用定理（统计方法见 `composition.md` 第 3、4 节）；其余 4 条经 `NgxNode.node_reads_prefix`，Node.js 读循环的结果依赖读的切分，不满足 `rloop_safe` 的前提。
+- 多路复用连接上的身份按流号匹配（`CompMux.mux_safe`），按位置匹配对正确的接收方也不成立（`mux_positional_fails`）。降级到 HTTP/1.1 时按位置命名保持身份，前提是每个流至多一个请求（`CompMux.h3_downgrade_id`）。
+- QPACK 字段节按（流号, 序号）绑定（`QpackH3.dq_conn`），`h3_qpack_decides` 不再假设字节到字段节的 `bind`；只看字节的解码器在可达状态上必然对某个流给错答案（`QpackH3.bytes_binding_conflates`）。
 - 新增的结论层次：任意时刻、任意交错下的不走私（`CompInst.h1_trace_safe`、`ngx_trace_safe`），多跳链路（`CompCompose.safe_trans`、`CompInst.h1_chain_ngx_hap`）。
 - 通用定理的前提就是未验证假设所在的位置。`faithful_*` 与 `accept_stable` 是实现层（模型与代码），`Relay`（中间件按顺序原样转发它读到的请求）与 `Compatible`（各跳的观察与改写可以复合）是部署层与组合层。`h1_chain_ngx_hap` 把 `Relay` 作为前提，不是对 nginx 转发行为的证明：nginx 写出的请求与它读到的请求在 `(方法, target, 内容)` 上相同，要由 nginx 前端类的模型给出，等级随写出器而定（第 4 节）。
 

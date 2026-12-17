@@ -1804,7 +1804,7 @@ check_closed "WAF" "$tmp/CheckWaf.v" -R _build/default/theories FvHttp
 # The composition theory (docs/composition.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckComp.v" <<'V'
-From FvHttp Require CompSpec CompStream CompAgree CompRefine CompCompose CompTrace CompInst ReqFwd ReqFwdDev Expect TwoHop Stream.
+From FvHttp Require CompSpec CompStream CompAgree CompRefine CompCompose CompTrace CompInst CompSched CompMux ReqFwd ReqFwdDev Expect TwoHop Stream Tunnel NgxTomcat ConnState EnvoyPair RPair NgxNgx QpackH3.
 Print Assumptions CompSpec.prefix_by_and.
 Print Assumptions CompSpec.prefix_closed.
 Print Assumptions CompSpec.identity_order.
@@ -1868,6 +1868,27 @@ Print Assumptions Expect.be_stream_prefix_close.
 Print Assumptions TwoHop.fbe_stream_prefix.
 Print Assumptions Stream.stream_fuel_comparable.
 Print Assumptions Stream.stream_comparable.
+Print Assumptions CompSched.sched_safe.
+Print Assumptions CompSched.abort_safe.
+Print Assumptions CompSched.rloop_safe.
+Print Assumptions ReqFwd.be_sched_prefix.
+Print Assumptions Tunnel.tunnel_agree.
+Print Assumptions NgxTomcat.tunnel_agree_close.
+Print Assumptions ConnState.be_cstream_prefix_on.
+Print Assumptions EnvoyPair.abort_then_close_on.
+Print Assumptions RPair.rd_stream_prefix.
+Print Assumptions NgxNgx.ngx_rd_rloop.
+Print Assumptions NgxNgx.ngx_rd_prefix.
+Print Assumptions CompMux.mux_trans.
+Print Assumptions CompMux.mux_safe.
+Print Assumptions CompMux.mux_positional_fails.
+Print Assumptions CompMux.one_per_stream_id.
+Print Assumptions CompMux.rq_one_per_stream.
+Print Assumptions CompMux.two_per_stream_breaks.
+Print Assumptions CompMux.h3_downgrade_id.
+Print Assumptions QpackH3.qc_run_secs.
+Print Assumptions QpackH3.dq_conn_by_name.
+Print Assumptions QpackH3.bytes_binding_conflates.
 V
 check_closed "composition" "$tmp/CheckComp.v" -R _build/default/theories FvHttp
 

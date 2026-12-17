@@ -41,7 +41,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main
   H1Ser FwdSer Deviation NgxChunked NgxHeaders NgxReqLine NgxReq HapReqLine HapHeaders HapChunked HapReq.
-From FvHttp Require CompSpec CompStream CompRefine.
+From FvHttp Require CompSpec CompStream CompRefine CompSched.
 Import ListNotations.
 
 (** ** The writer *)
@@ -330,6 +330,43 @@ Theorem be_stream_prefix_gen (P : qwrite -> Prop) be fuel ws :
 Proof.
   intros H Hws. apply prefix_eq_firstn. rewrite be_stream_mstream.
   exact (CompRefine.hop_safe _ _ _ qw_bytes qw_view eq P (be_mr be) (faithful_cl_mr P be H) fuel ws Hws).
+Qed.
+
+(** Scheduled back ends and tunnels: [CompSched.sched_safe] in this
+    file's vocabulary.  [bes s] is the back end in state [s]; [stun] is
+    when it switches to a tunnel after a request, [ftun] when the front
+    end does; [Rr] what it may leave of the continuation. *)
+Theorem be_sched_prefix {S} (bes : S -> backend) (snext : S -> bytes * bytes * bytes -> S)
+    (stun : bytes * bytes * bytes -> bool) (ftun : qwrite -> bool) (Rr : bytes -> bytes -> Prop)
+    (P : qwrite -> Prop) fuel s ws z :
+  (forall r y, Rr r y -> r = y \/ r = []) ->
+  (forall s, bes s [] = None) ->
+  (forall s w y, P w -> match bes s (qw_bytes w ++ y) with
+                        | Some (m, t, b, r) => m = qw_m w /\ t = qw_t w /\ b = qw_body w /\ Rr r y
+                        | None => True end) ->
+  (forall w, stun (qw_view w) = ftun w) ->
+  Forall P ws ->
+  exists k, k <= length (CompSched.treqs ftun ws) /\
+    fst (CompSched.sstream (fun s => be_mr (bes s)) snext stun fuel s (CompSched.tcarrier qw_bytes ftun ws z))
+      = map qw_view (firstn k (CompSched.treqs ftun ws)) /\
+    (forall tun, snd (CompSched.sstream (fun s => be_mr (bes s)) snext stun fuel s (CompSched.tcarrier qw_bytes ftun ws z))
+       = Some tun -> Rr tun z).
+Proof.
+  intros HRr Hn Hf Ht Hws.
+  assert (F : CompSched.sfaithful qw_bytes qw_view eq (fun s => be_mr (bes s)) stun ftun Rr
+                (fun _ w => P w) (fun _ _ => True)).
+  { split.
+    - intros s0 q r c E. unfold be_mr in E. rewrite Hn in E. discriminate E.
+    - intros s0 w y q r c Hw _ E. specialize (Hf s0 w y Hw). unfold be_mr in E.
+      destruct (bes s0 (qw_bytes w ++ y)) as [[[[m t] b] r']|]; [|discriminate E].
+      injection E as <- <- <-. destruct Hf as (-> & -> & -> & Hr).
+      split; [reflexivity|]. split; [exact Hr|]. apply Ht. }
+  assert (C : forall s0, CompSched.chain qw_bytes qw_view eq snext ftun (fun _ w => P w) (fun _ _ => True) s0 ws z).
+  { induction Hws as [|w ws' Hw _ IH]; intros s0; [exact I|]. cbn. split; [exact Hw|]. split; [exact I|].
+    intros _ q _. apply IH. }
+  destruct (CompSched.sched_safe _ _ _ _ qw_bytes qw_view eq _ snext stun ftun Rr HRr _ _ F fuel s ws z (C s))
+    as [H1 H2].
+  destruct (prefix_eq_firstn qw_view _ _ H1) as (k & Hk & E). exists k. auto.
 Qed.
 
 (** **** The pair theorem

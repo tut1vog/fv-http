@@ -449,13 +449,13 @@ Qed.
       arrive ([Qpack.qsection_unblocks]). *)
 Inductive qdec := QdOk (fs : list field) | QdBlocked | QdErr.
 
-Definition lift_dec (dec : bytes -> option (list field)) (y : bytes) : qdec :=
+Definition lift_dec (dec : bytes -> option (list field)) (ord : nat) (y : bytes) : qdec :=
   match dec y with Some fs => QdOk fs | None => QdErr end.
 
 Definition h3_msg_out (p : mprofile) (hs : list field) (data : list bytes) (tr : list field) : h3out :=
   match h3_accept p hs data tr with Some q => OAccept q | None => OMalformed end.
 
-Definition h3_outcome_q (reject : nat -> bool) (dq : bytes -> qdec)
+Definition h3_outcome_q (reject : nat -> bool) (dq : nat -> bytes -> qdec)
   (p : mprofile) (ended : bool) (x : bytes) : h3out :=
   match h3_front reject ended x with
   | NOpen => OWait
@@ -463,14 +463,14 @@ Definition h3_outcome_q (reject : nat -> bool) (dq : bytes -> qdec)
   | NTrunc => OFrameErr H3_FRAME_ERROR
   | NIncomplete => OIncomplete
   | NOk m =>
-      match dq (n_header m) with
+      match dq 0 (n_header m) with
       | QdBlocked => OBlocked
       | QdErr => ODecodeErr
       | QdOk hs =>
           match n_trailer m with
           | None => h3_msg_out p hs (n_data m) []
           | Some t =>
-              match dq t with
+              match dq 1 t with
               | QdBlocked => OBlocked
               | QdErr => ODecodeErr
               | QdOk tr => h3_msg_out p hs (n_data m) tr
@@ -497,22 +497,22 @@ Proof.
   unfold h3_outcome_q. pose proof (h3_front_ended_decides reject x) as D.
   destruct (h3_front reject true x) as [m| | | |]; try discriminate;
     [|intros _; apply D; reflexivity].
-  destruct (dq (n_header m)) as [hs| |]; try discriminate.
-  destruct (n_trailer m) as [t|]; [destruct (dq t) as [tr| |]; try discriminate|];
+  destruct (dq 0 (n_header m)) as [hs| |]; try discriminate.
+  destruct (n_trailer m) as [t|]; [destruct (dq 1 t) as [tr| |]; try discriminate|];
     apply h3_msg_out_decided.
 Qed.
 
 Theorem h3_q_blocked_why reject dq p ended x :
   h3_outcome_q reject dq p ended x = OBlocked ->
   exists m, h3_front reject ended x = NOk m
-    /\ (dq (n_header m) = QdBlocked
-        \/ exists hs t, dq (n_header m) = QdOk hs /\ n_trailer m = Some t /\ dq t = QdBlocked).
+    /\ (dq 0 (n_header m) = QdBlocked
+        \/ exists hs t, dq 0 (n_header m) = QdOk hs /\ n_trailer m = Some t /\ dq 1 t = QdBlocked).
 Proof.
   unfold h3_outcome_q. destruct (h3_front reject ended x) as [m| | | |]; try discriminate.
   intros H. exists m. split; [reflexivity|].
-  destruct (dq (n_header m)) as [hs| |] eqn:Dh; [|left; reflexivity|discriminate].
+  destruct (dq 0 (n_header m)) as [hs| |] eqn:Dh; [|left; reflexivity|discriminate].
   right. destruct (n_trailer m) as [t|] eqn:T; [|exfalso; exact (proj2 (h3_msg_out_decided _ _ _ _) H)].
-  destruct (dq t) eqn:Dt; [exfalso; exact (proj2 (h3_msg_out_decided _ _ _ _) H)| |discriminate].
+  destruct (dq 1 t) eqn:Dt; [exfalso; exact (proj2 (h3_msg_out_decided _ _ _ _) H)| |discriminate].
   exists hs, t. repeat split; assumption.
 Qed.
 
@@ -528,10 +528,10 @@ Proof.
 Qed.
 
 Theorem h3_q_never_blocked reject dq p ended x :
-  (forall y, dq y <> QdBlocked) -> h3_outcome_q reject dq p ended x <> OBlocked.
+  (forall o y, dq o y <> QdBlocked) -> h3_outcome_q reject dq p ended x <> OBlocked.
 Proof.
   intros N B. destruct (h3_q_blocked_why _ _ _ _ _ B) as (m & _ & [E|(hs & t & _ & _ & E)]);
-    exact (N _ E).
+    exact (N _ _ E).
 Qed.
 
 (** [dq2] is [dq1] later on the connection: every answer of [dq1] other
@@ -540,8 +540,8 @@ Qed.
     once, on delivery ([QpackH3.qc_dec_later]), and shows that it fails
     for a decoder that re-decodes the same bytes against the later table
     ([QpackH3.redecode_breaks_dec_later]). *)
-Definition dec_later (dq1 dq2 : bytes -> qdec) : Prop :=
-  forall y, dq1 y <> QdBlocked -> dq2 y = dq1 y.
+Definition dec_later (dq1 dq2 : nat -> bytes -> qdec) : Prop :=
+  forall o y, dq1 o y <> QdBlocked -> dq2 o y = dq1 o y.
 
 Theorem h3_q_final_stable reject dq1 dq2 p ended x :
   dec_later dq1 dq2 ->
@@ -550,17 +550,17 @@ Theorem h3_q_final_stable reject dq1 dq2 p ended x :
 Proof.
   intros L. unfold h3_outcome_q.
   destruct (h3_front reject ended x) as [m| | | |]; try reflexivity.
-  destruct (dq1 (n_header m)) as [hs| |] eqn:D1; [| intros N; exfalso; exact (N eq_refl)|].
-  - rewrite (L _ ltac:(rewrite D1; discriminate)), D1.
+  destruct (dq1 0 (n_header m)) as [hs| |] eqn:D1; [| intros N; exfalso; exact (N eq_refl)|].
+  - rewrite (L _ _ ltac:(rewrite D1; discriminate)), D1.
     destruct (n_trailer m) as [t|]; [|reflexivity].
-    destruct (dq1 t) as [tr| |] eqn:T1; [| intros N; exfalso; exact (N eq_refl)|];
-      rewrite (L _ ltac:(rewrite T1; discriminate)), T1; reflexivity.
-  - rewrite (L _ ltac:(rewrite D1; discriminate)), D1. reflexivity.
+    destruct (dq1 1 t) as [tr| |] eqn:T1; [| intros N; exfalso; exact (N eq_refl)|];
+      rewrite (L _ _ ltac:(rewrite T1; discriminate)), T1; reflexivity.
+  - rewrite (L _ _ ltac:(rewrite D1; discriminate)), D1. reflexivity.
 Qed.
 
 Theorem h3_q_unblocked_decides reject dq p x :
   (forall m, h3_front reject true x = NOk m ->
-     dq (n_header m) <> QdBlocked /\ forall t, n_trailer m = Some t -> dq t <> QdBlocked) ->
+     dq 0 (n_header m) <> QdBlocked /\ forall t, n_trailer m = Some t -> dq 1 t <> QdBlocked) ->
   h3_outcome_q reject dq p true x <> OWait /\ h3_outcome_q reject dq p true x <> OBlocked.
 Proof.
   intros H. split; [apply h3_q_progress|]. intros B.

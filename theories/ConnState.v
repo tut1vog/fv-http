@@ -113,23 +113,31 @@ Proof.
   cbn [be_cstream be_stream]. destruct (be x) as [[[[m t] b] r]|]; [rewrite IH|]; reflexivity.
 Qed.
 
+Lemma be_cstream_sched bes i fuel x :
+  be_cstream bes i fuel x =
+  fst (CompSched.sstream (fun j => be_mr (bes j)) (fun j _ => S j) (fun _ => false) fuel i x).
+Proof.
+  revert i x. induction fuel as [|f IH]; intros i x; [reflexivity|]. cbn [be_cstream CompSched.sstream].
+  unfold be_mr. destruct (bes i x) as [[[[m t] b] r]|]; [|reflexivity].
+  rewrite IH. destruct (CompSched.sstream _ _ _ f (S i) r). reflexivity.
+Qed.
+
+Lemma tcarrier_nosw ws z : CompSched.tcarrier qw_bytes (fun _ => false) ws z = qstream ws.
+Proof. induction ws as [|w ws IH]; [reflexivity|]. cbn. rewrite IH. reflexivity. Qed.
+
+Lemma treqs_nosw (ws : list qwrite) : CompSched.treqs (fun _ => false) ws = ws.
+Proof. induction ws as [|w ws IH]; [reflexivity|]. cbn. rewrite IH. reflexivity. Qed.
+
+(** An instance of [CompSched.sched_safe]: the state is the position. *)
 Theorem be_cstream_prefix_on (P : qwrite -> Prop) bes fuel : forall i ws,
   (forall j, faithful_on P (bes j)) -> Forall P ws ->
   exists k, k <= length ws /\ be_cstream bes i fuel (qstream ws) = map qw_view (firstn k ws).
 Proof.
-  induction fuel as [|fuel IH]; intros i ws Hf Hok.
-  - exists 0. split; [lia|reflexivity].
-  - destruct (Hf i) as [Hnil Hstep].
-    destruct ws as [|w ws].
-    + exists 0. split; [lia|]. cbn [qstream flat_map be_cstream]. rewrite Hnil. reflexivity.
-    + inversion Hok as [|? ? Hw Hws]; subst.
-      cbn [qstream flat_map be_cstream].
-      pose proof (Hstep w (qstream ws) Hw) as Hs. unfold qstream in *.
-      destruct (bes i (qw_bytes w ++ flat_map qw_bytes ws)) as [[[[m t] b] r]|] eqn:E.
-      * destruct Hs as (-> & -> & -> & ->).
-        destruct (IH (S i) ws Hf Hws) as (k & Hk & Hrec).
-        exists (S k). split; [cbn; lia|]. cbn [firstn map]. unfold qw_view. rewrite Hrec. reflexivity.
-      * exists 0. split; [lia|reflexivity].
+  intros i ws Hf Hok. rewrite be_cstream_sched, <- (tcarrier_nosw ws []).
+  destruct (be_sched_prefix bes (fun j _ => S j) (fun _ => false) (fun _ => false) eq P fuel i ws []
+              ltac:(auto) (fun j => proj1 (Hf j)) (fun j => proj2 (Hf j)) (fun _ => eq_refl) Hok)
+    as (k & Hk & E & _).
+  rewrite treqs_nosw in Hk, E. exists k. auto.
 Qed.
 
 (** nginx in front of a back end whose CL.0 deviation depends on the

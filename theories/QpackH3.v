@@ -380,12 +380,12 @@ Theorem redecode_breaks_dec_later :
   tbl_later ex_t0 (do_insert ex_t0 ex_f)
   /\ qdec_sec q_impatient (fun _ => None) ex_t0 ex_sec = QdOk [([x61], [x62])]
   /\ qdec_sec q_impatient (fun _ => None) (do_insert ex_t0 ex_f) ex_sec = QdErr
-  /\ ~ dec_later (fun _ => qdec_sec q_impatient (fun _ => None) ex_t0 ex_sec)
-                 (fun _ => qdec_sec q_impatient (fun _ => None) (do_insert ex_t0 ex_f) ex_sec).
+  /\ ~ dec_later (fun _ _ => qdec_sec q_impatient (fun _ => None) ex_t0 ex_sec)
+                 (fun _ _ => qdec_sec q_impatient (fun _ => None) (do_insert ex_t0 ex_f) ex_sec).
 Proof.
   split; [apply do_insert_later|]. split; [vm_compute; reflexivity|].
   split; [vm_compute; reflexivity|].
-  intros D. specialize (D [] ltac:(vm_compute; discriminate)). vm_compute in D. discriminate.
+  intros D. specialize (D 0 [] ltac:(vm_compute; discriminate)). vm_compute in D. discriminate.
 Qed.
 
 (** ** Part 2: a decoder connection that decodes each section once *)
@@ -538,11 +538,22 @@ Fixpoint qc_run qpf sget promised (c : qconn) (evs : list qcev) : option qconn :
       end
   end.
 
-(** What HTTP/3 sees: [bind] names the section a field-section byte
-    string on the request stream is (its tag); a section not decoded yet
-    is blocked. *)
-Definition dq_conn (bind : bytes -> nat) (c : qconn) (y : bytes) : qdec :=
-  match res_of (qc_res c) (bind y) with Some r => r | None => QdBlocked end.
+(** What HTTP/3 sees.  A field section is named by where it is, not by
+    its bytes: the [ord]-th field section that arrived on request stream
+    [sid] ([CompSpec.IdSec]).  Its tag is read off the connection's own
+    record of arrivals ([sec_tags]); a section not decoded yet, or not
+    arrived, is blocked.  The bytes [y] the request stream carries play
+    no part in choosing the decoding: two sections with the same bytes,
+    on two streams or at two places of one stream, are two sections
+    ([bytes_binding_conflates]). *)
+Definition sec_tags (c : qconn) (sid : nat) : list nat :=
+  map qp_tag (of_stream sid (map fst (qc_secs c))).
+
+Definition dq_conn (sid : nat) (c : qconn) (ord : nat) (y : bytes) : qdec :=
+  match nth_error (sec_tags c sid) ord with
+  | Some tag => match res_of (qc_res c) tag with Some r => r | None => QdBlocked end
+  | None => QdBlocked
+  end.
 
 (** *** The scheduler of the connection is [Qpack]'s *)
 
@@ -804,35 +815,100 @@ Qed.
 (** The assumption of [H3Msg.h3_q_final_stable], from the connection:
     whatever the events, the view of HTTP/3 at the later state keeps
     every answer of the earlier one other than "blocked". *)
-Theorem qc_dec_later qpf sget promised bind c evs c' :
-  qc_run qpf sget promised c evs = Some c' ->
-  dec_later (dq_conn bind c) (dq_conn bind c').
+Lemma qc_step_secs qpf sget promised c ev c' :
+  qc_step qpf sget promised c ev = Some c' ->
+  map fst (qc_secs c') = map fst (qc_secs c) ++ arrivals (qevs_of [ev]).
 Proof.
-  intros H y N. destruct (qc_run_grows _ _ _ _ _ _ H) as ([x Ex] & _).
-  unfold dq_conn in *. rewrite Ex.
-  destruct (res_of (qc_res c) (bind y)) as [r|] eqn:R; [|exfalso; apply N; reflexivity].
+  destruct ev as [sid tag s|f|v|n]; cbn [qc_step].
+  - destruct (qsch_step promised (qc_sch c) _); [|discriminate].
+    intros E. injection E as <-. cbn. rewrite map_app. reflexivity.
+  - destruct (insert_verdict (qc_tbl c) f); [discriminate|].
+    destruct (qsch_step promised (qc_sch c) QInsert); [|discriminate].
+    intros E. injection E as <-. cbn. rewrite app_nil_r. reflexivity.
+  - destruct (set_capacity_verdict (qc_tbl c) v); [discriminate|].
+    intros E. injection E as <-. cbn. rewrite app_nil_r. reflexivity.
+  - intros E. injection E as <-. cbn. rewrite app_nil_r. reflexivity.
+Qed.
+
+(** The connection's record of sections is the arrivals, in order. *)
+Theorem qc_run_secs qpf sget promised c evs c' :
+  qc_run qpf sget promised c evs = Some c' ->
+  map fst (qc_secs c') = map fst (qc_secs c) ++ arrivals (qevs_of evs).
+Proof.
+  revert c. induction evs as [|ev evs IH]; intros c H.
+  - cbn in H. injection H as <-. cbn. rewrite app_nil_r. reflexivity.
+  - cbn [qc_run] in H. destruct (qc_step qpf sget promised c ev) as [c1|] eqn:S; [|discriminate].
+    rewrite (IH c1 H), (qc_step_secs _ _ _ _ _ _ S), <- app_assoc. f_equal.
+    rewrite (qevs_of_cons ev evs). unfold arrivals. rewrite flat_map_app. reflexivity.
+Qed.
+
+Lemma sec_tags_app qpf sget promised c evs c' sid :
+  qc_run qpf sget promised c evs = Some c' ->
+  sec_tags c' sid = sec_tags c sid ++ map qp_tag (of_stream sid (arrivals (qevs_of evs))).
+Proof.
+  intros H. unfold sec_tags. rewrite (qc_run_secs _ _ _ _ _ _ H). unfold of_stream.
+  rewrite filter_app, map_app. reflexivity.
+Qed.
+
+(** The assumption of [H3Msg.h3_q_final_stable], from the connection:
+    whatever the events, the view of HTTP/3 at the later state keeps
+    every answer of the earlier one other than "blocked". *)
+Theorem qc_dec_later qpf sget promised sid c evs c' :
+  qc_run qpf sget promised c evs = Some c' ->
+  dec_later (dq_conn sid c) (dq_conn sid c').
+Proof.
+  intros H o y N. destruct (qc_run_grows _ _ _ _ _ _ H) as ([x Ex] & _).
+  unfold dq_conn in *. rewrite (sec_tags_app _ _ _ _ _ _ sid H), Ex.
+  destruct (nth_error (sec_tags c sid) o) as [tag|] eqn:T; [|exfalso; apply N; reflexivity].
+  rewrite (nth_error_app1 _ _ (proj1 (nth_error_Some _ _) ltac:(rewrite T; discriminate))), T.
+  destruct (res_of (qc_res c) tag) as [r|] eqn:R; [|exfalso; apply N; reflexivity].
   rewrite (res_of_app_some _ x _ _ R). reflexivity.
 Qed.
 
 (** Whatever an ended or open request stream's outcome is at one state of
     the connection, if it is not "blocked" it stays that outcome. *)
-Theorem h3_qpack_final_stable reject mp qpf sget promised bind c evs c' ended x :
+Theorem h3_qpack_final_stable reject mp qpf sget promised sid c evs c' ended x :
   qc_run qpf sget promised c evs = Some c' ->
-  h3_outcome_q reject (dq_conn bind c) mp ended x <> OBlocked ->
-  h3_outcome_q reject (dq_conn bind c') mp ended x = h3_outcome_q reject (dq_conn bind c) mp ended x.
-Proof. intros H. apply h3_q_final_stable. exact (qc_dec_later _ _ _ bind _ _ _ H). Qed.
+  h3_outcome_q reject (dq_conn sid c) mp ended x <> OBlocked ->
+  h3_outcome_q reject (dq_conn sid c') mp ended x = h3_outcome_q reject (dq_conn sid c) mp ended x.
+Proof. intros H. apply h3_q_final_stable. exact (qc_dec_later _ _ _ sid _ _ _ H). Qed.
 
 (** A delivered section is never blocked in the HTTP/3 view. *)
-Theorem dq_conn_delivered qpf sget promised t evs c bind y :
+Theorem dq_conn_delivered qpf sget promised t evs c sid ord tag y :
   qc_run qpf sget promised (qc0 t) evs = Some c ->
-  In (bind y) (map qp_tag (qs_done (qc_sch c))) ->
-  dq_conn bind c y <> QdBlocked.
+  nth_error (sec_tags c sid) ord = Some tag ->
+  In tag (map qp_tag (qs_done (qc_sch c))) ->
+  dq_conn sid c ord y <> QdBlocked.
 Proof.
-  intros H I. destruct (qc_run_inv _ _ _ _ _ _ (qc0_inv qpf sget t) H) as (_ & _ & _ & I4 & I5).
+  intros H T I. destruct (qc_run_inv _ _ _ _ _ _ (qc0_inv qpf sget t) H) as (_ & _ & _ & I4 & I5).
   rewrite <- I4 in I. destruct (res_of_present _ _ I) as [r R].
-  unfold dq_conn. rewrite R. apply res_of_in in R.
+  unfold dq_conn. rewrite T, R. apply res_of_in in R.
   destruct (I5 _ _ R) as (k & s & t0 & _ & _ & _ & Ri & ->).
   intros B. apply qdec_sec_blocked_iff in B. lia.
+Qed.
+
+(** The decoding is chosen by the section's name alone. *)
+Theorem dq_conn_by_name sid c ord y1 y2 : dq_conn sid c ord y1 = dq_conn sid c ord y2.
+Proof. reflexivity. Qed.
+
+(** The old binding by bytes cannot be right.  A reachable connection:
+    stream 0's header section is decoded on arrival; an insertion then
+    evicts the entry it referenced; stream 4's header section, the same
+    bytes, arrives after and fails to decode (RFC 9204 §2.2.3).  The two
+    sections have different results, so a decoder that sees only the
+    bytes gives at least one of the two streams the wrong one. *)
+Definition conflate_evs : list qcev :=
+  [CSection 0 0 ex_sec; CInsert ex_f; CSection 4 1 ex_sec].
+
+Theorem bytes_binding_conflates :
+  exists c, qc_run q_impatient (fun _ => None) 1 (qc0 ex_t0) conflate_evs = Some c /\
+    dq_conn 0 c 0 [] = QdOk [([x61], [x62])] /\ dq_conn 4 c 0 [] = QdErr /\
+    forall dq : bytes -> qdec, dq [] <> dq_conn 0 c 0 [] \/ dq [] <> dq_conn 4 c 0 [].
+Proof.
+  eexists. split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|].
+  split; [vm_compute; reflexivity|]. intros dq. vm_compute.
+  destruct (dq []) as [fs| |]; [|left; discriminate|left; discriminate].
+  destruct fs; [left; discriminate|right; discriminate].
 Qed.
 
 (** ** Part 3: progress (review 5.2)
@@ -1008,18 +1084,16 @@ Qed.
     the encoder stream -- once the connection has gone on with events
     that bring no new section of stream [k] and raise the Insert Count
     to every Required Insert Count stream [k] was waiting for. *)
-Definition bound_to (bind : bytes -> nat) (tags : list nat) (y : bytes) : Prop := In (bind y) tags.
-
-Theorem h3_qpack_decides reject mp qpf sget promised bind t evs1 c1 evs2 c2 k x :
+Theorem h3_qpack_decides reject mp qpf sget promised t evs1 c1 evs2 c2 k x :
   qc_run qpf sget promised (qc0 t) evs1 = Some c1 ->
   qc_run qpf sget promised c1 evs2 = Some c2 ->
   of_stream k (arrivals (qevs_of evs2)) = [] ->
   (forall s, In s (of_stream k (qs_pend (qc_sch c1))) -> qp_ric s <= dq_inserted (qc_tbl c2)) ->
   (forall m, h3_front reject true x = NOk m ->
-     let tags := map qp_tag (of_stream k (arrivals (qevs_of evs1))) in
-     bound_to bind tags (n_header m) /\ forall tr, n_trailer m = Some tr -> bound_to bind tags tr) ->
-  h3_outcome_q reject (dq_conn bind c2) mp true x <> OWait
-  /\ h3_outcome_q reject (dq_conn bind c2) mp true x <> OBlocked.
+     let n := length (of_stream k (arrivals (qevs_of evs1))) in
+     0 < n /\ (n_trailer m <> None -> 1 < n)) ->
+  h3_outcome_q reject (dq_conn k c2) mp true x <> OWait
+  /\ h3_outcome_q reject (dq_conn k c2) mp true x <> OBlocked.
 Proof.
   intros R1 R2 N A Bd.
   assert (R : qc_run qpf sget promised (qc0 t) (evs1 ++ evs2) = Some c2)
@@ -1032,9 +1106,18 @@ Proof.
   { apply (qsch_run_clear promised (dq_inserted t) (qevs_of evs1) (qc_sch c1)
              (qevs_of evs2) (qc_sch c2) k S1 S2 N).
     intros s Is. rewrite I1. exact (A s Is). }
-  assert (Del : forall y, bound_to bind (map qp_tag (of_stream k (arrivals (qevs_of evs1)))) y ->
-                  dq_conn bind c2 y <> QdBlocked).
-  { intros y By. apply (dq_conn_delivered qpf sget promised t (evs1 ++ evs2) c2 bind y R).
+  assert (Del : forall o y, o < length (of_stream k (arrivals (qevs_of evs1))) ->
+                  dq_conn k c2 o y <> QdBlocked).
+  { intros o y Lo.
+    assert (Tg : sec_tags c2 k = map qp_tag (of_stream k (arrivals (qevs_of evs1)))).
+    { rewrite (sec_tags_app _ _ _ _ _ _ k R). unfold sec_tags. cbn [qc_secs qc0 map].
+      unfold of_stream at 1. cbn [filter map app]. rewrite qevs_of_app. unfold arrivals.
+      rewrite flat_map_app. fold (arrivals (qevs_of evs1)) (arrivals (qevs_of evs2)).
+      rewrite of_stream_app, N, app_nil_r. reflexivity. }
+    destruct (nth_error (sec_tags c2 k) o) as [tag|] eqn:T;
+      [|apply nth_error_None in T; rewrite Tg, length_map in T; lia].
+    apply (dq_conn_delivered qpf sget promised t (evs1 ++ evs2) c2 k o tag y R T).
+    pose proof (nth_error_In _ _ T) as By. rewrite Tg in By.
     apply in_map_iff in By as [s [Es Is]]. rewrite <- Es. apply in_map.
     pose proof (qsch_run_stream_order _ _ _ _ k S) as O.
     unfold arrivals in O. rewrite flat_map_app in O.
@@ -1044,6 +1127,6 @@ Proof.
       by (rewrite <- O; apply in_or_app; left; exact Is).
     unfold of_stream in Ik. apply filter_In in Ik. exact (proj1 Ik). }
   apply h3_q_unblocked_decides. intros m F. destruct (Bd m F) as [Bh Bt]. split.
-  - exact (Del _ Bh).
-  - intros tr T. exact (Del _ (Bt tr T)).
+  - exact (Del _ _ Bh).
+  - intros tr T. apply Del, Bt. rewrite T. discriminate.
 Qed.
