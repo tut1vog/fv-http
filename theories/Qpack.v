@@ -291,18 +291,32 @@ Qed.
     modulo twice the number of entries that fit.  "If the decoder
     encounters a value of EncodedInsertCount that could not have been
     produced by a conformant encoder, it MUST treat this as a connection
-    error of type QPACK_DECOMPRESSION_FAILED." *)
+    error of type QPACK_DECOMPRESSION_FAILED."
+
+    This is the RFC's pseudocode line by line: MaxValue is
+    TotalNumberOfInserts + MaxEntries, so a field section may need
+    entries the decoder has not received yet -- that is what makes it
+    blocked (§2.1.2).  An earlier version wrapped around
+    TotalNumberOfInserts instead of MaxValue, could therefore never
+    decode a Required Insert Count above the inserts already received,
+    and accepted a Required Insert Count of FullRange as 0; it surfaced
+    when the cross-check driver started to hold blocked sections
+    (T05 of the third external review). *)
 Definition decode_insert_count (max_entries encoded total : nat)
   : option nat :=
+  let full_range := 2 * max_entries in
   if Nat.eqb encoded 0 then Some 0
-  else if Nat.ltb (2 * max_entries) encoded then None
+  else if Nat.ltb full_range encoded then None
   else
-    let full := total / (2 * max_entries) in
-    let cand := full * (2 * max_entries) + (encoded - 1) in
-    if Nat.ltb total cand then
-      if Nat.ltb cand (2 * max_entries) then None
-      else Some (cand - 2 * max_entries)
-    else Some cand.
+    let max_value := total + max_entries in
+    let req := (max_value / full_range) * full_range + (encoded - 1) in
+    let req := if Nat.ltb max_value req then
+                 (if Nat.leb req full_range then None else Some (req - full_range))
+               else Some req in
+    match req with
+    | Some 0 => None                 (** "Value of 0 must be encoded as 0" *)
+    | r => r
+    end.
 
 Theorem zero_insert_count_decodes_to_zero max_entries total :
   decode_insert_count max_entries 0 total = Some 0.
@@ -864,6 +878,19 @@ Proof. vm_compute. reflexivity. Qed.
 Example insert_count_too_large : decode_insert_count 8 17 5 = None.
 Proof. vm_compute. reflexivity. Qed.
 
+(** The RFC's own example (§4.5.1.1): a 100-byte table (3 entries), 10
+    inserts received, encoded value 4: Required Insert Count 9. *)
+Example insert_count_rfc_example : decode_insert_count 3 4 10 = Some 9.
+Proof. vm_compute. reflexivity. Qed.
+
+(** A section may need entries not yet received (B.2's section before
+    its inserts): the decoded count is above the inserts so far. *)
+Example insert_count_ahead_of_inserts : decode_insert_count 6 3 0 = Some 2.
+Proof. vm_compute. reflexivity. Qed.
+
+Example insert_count_encoded_one_is_zero : decode_insert_count 6 1 0 = None.
+Proof. vm_compute. reflexivity. Qed.
+
 Example blocked_streams_within_promise : blocked_verdict 4 4 = None.
 Proof. vm_compute. reflexivity. Qed.
 
@@ -1116,3 +1143,192 @@ Example qsection_blocked_before_lines :
   qsection_verdict (mkQProfile true) (mkDQTable 220 220 [] 0 0) 2 0 [LStatic 1000]
   = SecBlocked.
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** Blocked streams on a connection (T05)
+
+    [blocked_verdict] compares a given number of blocked streams with the
+    promise of SETTINGS_QPACK_BLOCKED_STREAMS.  Until the third external
+    review (T05) that number was the cross-check driver's: it passed 1
+    and stopped at the first blocked section.  Here it is the model's,
+    computed from the connection's history: the decoder keeps the
+    sections it could not decode yet, in arrival order, each with its
+    stream, its Required Insert Count and an opaque tag the caller uses to
+    find the section again.  A stream counts once however many of its
+    sections are waiting (§2.1.2 limits streams, not sections); and a
+    section is released once the Insert Count reaches its Required Insert
+    Count and no earlier section of the same stream is still waiting --
+    a stream's data is read in order. *)
+Record qpend := mkQPend { qp_sid : nat; qp_ric : nat; qp_tag : nat }.
+
+Definition blocked_streams (pend : list qpend) : list nat :=
+  nodup Nat.eq_dec (map qp_sid pend).
+
+Definition blocked_count (pend : list qpend) : nat := length (blocked_streams pend).
+
+(** A section that [qsection_verdict] found blocked joins the waiting
+    list, unless that makes more blocked streams than promised:
+    [None] is QPACK_DECOMPRESSION_FAILED. *)
+Definition block_section (promised : nat) (pend : list qpend) (s : qpend)
+  : option (list qpend) :=
+  let pend' := pend ++ [s] in
+  match blocked_verdict promised (blocked_count pend') with
+  | None => Some pend'
+  | Some _ => None
+  end.
+
+(** After the Insert Count has grown to [ins]: the sections released, in
+    order, and the ones still waiting. *)
+Fixpoint unblock_from (ins : nat) (held : list nat) (pend : list qpend)
+  : list qpend * list qpend :=
+  match pend with
+  | [] => ([], [])
+  | s :: pend' =>
+      if Nat.leb (qp_ric s) ins && negb (existsb (Nat.eqb (qp_sid s)) held) then
+        let (r, w) := unblock_from ins held pend' in (s :: r, w)
+      else
+        let (r, w) := unblock_from ins (qp_sid s :: held) pend' in (r, s :: w)
+  end.
+
+Definition unblock (ins : nat) (pend : list qpend) : list qpend * list qpend :=
+  unblock_from ins [] pend.
+
+Lemma blocked_count_le pend pend' :
+  incl (map qp_sid pend) (map qp_sid pend') -> blocked_count pend <= blocked_count pend'.
+Proof.
+  intros I. unfold blocked_count, blocked_streams.
+  apply NoDup_incl_length; [apply NoDup_nodup|].
+  intros a A. apply nodup_In. apply I. apply (nodup_In Nat.eq_dec). exact A.
+Qed.
+
+(** The promise holds after every accepted block. *)
+Theorem block_section_within_promise promised pend s pend' :
+  block_section promised pend s = Some pend' -> blocked_count pend' <= promised.
+Proof.
+  unfold block_section, blocked_verdict.
+  destruct (Nat.leb (blocked_count (pend ++ [s])) promised) eqn:L; [|discriminate].
+  intros E. injection E as <-. apply Nat.leb_le, L.
+Qed.
+
+(** A stream already waiting counts once: another of its sections never
+    makes the count grow. *)
+Theorem same_stream_counts_once pend s :
+  In (qp_sid s) (map qp_sid pend) -> blocked_count (pend ++ [s]) = blocked_count pend.
+Proof.
+  intros I. apply Nat.le_antisymm; apply blocked_count_le; intros a A;
+    rewrite map_app in *; cbn [map] in *.
+  - apply in_app_or in A as [A|[<-|[]]]; [exact A|exact I].
+  - apply in_or_app. left. exact A.
+Qed.
+
+Lemma nodup_snoc l x :
+  ~ In x l -> nodup Nat.eq_dec (l ++ [x]) = nodup Nat.eq_dec l ++ [x].
+Proof.
+  induction l as [|a l IH]; intros N; [reflexivity|].
+  cbn [app nodup]. assert (Nx : ~ In x l) by (intros H; apply N; right; exact H).
+  destruct (in_dec Nat.eq_dec a (l ++ [x])) as [A|A];
+    destruct (in_dec Nat.eq_dec a l) as [B|B].
+  - exact (IH Nx).
+  - exfalso. apply in_app_or in A as [A|[E|[]]]; [exact (B A)|]. apply N. left. symmetry. exact E.
+  - exfalso. apply A. apply in_or_app. left. exact B.
+  - cbn [app]. rewrite (IH Nx). reflexivity.
+Qed.
+
+(** A new stream counts one more ... *)
+Theorem new_stream_counts_one pend s :
+  ~ In (qp_sid s) (map qp_sid pend) -> blocked_count (pend ++ [s]) = S (blocked_count pend).
+Proof.
+  intros N. unfold blocked_count, blocked_streams. rewrite map_app. cbn [map].
+  rewrite (nodup_snoc _ _ N), length_app. cbn [length]. lia.
+Qed.
+
+(** ... so with the promise used up, a section on a new stream that
+    blocks is a connection error, and one on a stream already waiting
+    is not. *)
+Theorem one_stream_too_many promised pend s :
+  blocked_count pend = promised -> ~ In (qp_sid s) (map qp_sid pend) ->
+  block_section promised pend s = None.
+Proof.
+  intros C N. unfold block_section, blocked_verdict. rewrite (new_stream_counts_one _ _ N), C.
+  rewrite (proj2 (Nat.leb_gt (S promised) promised) (Nat.lt_succ_diag_r _)). reflexivity.
+Qed.
+
+Theorem same_stream_within_promise promised pend s :
+  blocked_count pend <= promised -> In (qp_sid s) (map qp_sid pend) ->
+  block_section promised pend s = Some (pend ++ [s]).
+Proof.
+  intros C I. unfold block_section, blocked_verdict. rewrite (same_stream_counts_once _ _ I).
+  apply Nat.leb_le in C. rewrite C. reflexivity.
+Qed.
+
+(** A decoder that promised zero blocked streams accepts no blocked
+    section at all, whatever is already waiting. *)
+Theorem zero_promise_blocks_nothing pend s : block_section 0 pend s = None.
+Proof.
+  unfold block_section, blocked_verdict.
+  assert (P : 0 < blocked_count (pend ++ [s])).
+  { unfold blocked_count, blocked_streams.
+    destruct (nodup Nat.eq_dec (map qp_sid (pend ++ [s]))) eqn:E; [|cbn; lia].
+    exfalso. assert (In (qp_sid s) (nodup Nat.eq_dec (map qp_sid (pend ++ [s])))) as H.
+    { apply nodup_In. rewrite map_app. apply in_or_app. right. left. reflexivity. }
+    rewrite E in H. exact H. }
+  destruct (blocked_count (pend ++ [s])); [lia|reflexivity].
+Qed.
+
+Lemma unblock_from_parts ins held pend :
+  forall s, In s pend <-> In s (fst (unblock_from ins held pend)) \/ In s (snd (unblock_from ins held pend)).
+Proof.
+  revert held. induction pend as [|x pend IH]; intros held s; cbn [unblock_from]; [cbn; tauto|].
+  destruct (Nat.leb (qp_ric x) ins && negb (existsb (Nat.eqb (qp_sid x)) held)).
+  - specialize (IH held s). destruct (unblock_from ins held pend) as [r w]. cbn in *. tauto.
+  - specialize (IH (qp_sid x :: held) s). destruct (unblock_from ins (qp_sid x :: held) pend) as [r w].
+    cbn in *. tauto.
+Qed.
+
+Lemma unblock_from_released ins held pend s :
+  In s (fst (unblock_from ins held pend)) -> qp_ric s <= ins.
+Proof.
+  revert held. induction pend as [|x pend IH]; intros held; cbn [unblock_from]; [intros []|].
+  destruct (Nat.leb (qp_ric x) ins && negb (existsb (Nat.eqb (qp_sid x)) held)) eqn:B.
+  - apply andb_prop in B as [B _]. apply Nat.leb_le in B.
+    specialize (IH held). destruct (unblock_from ins held pend) as [r w]. cbn in *.
+    intros [<-|I]; [exact B|exact (IH I)].
+  - specialize (IH (qp_sid x :: held)). destruct (unblock_from ins (qp_sid x :: held) pend) as [r w].
+    cbn in *. exact IH.
+Qed.
+
+(** Every released section has its Required Insert Count reached, and
+    nothing is lost or invented: the released and the still-waiting
+    sections are exactly the waiting list. *)
+Theorem unblock_released ins pend s :
+  In s (fst (unblock ins pend)) -> qp_ric s <= ins.
+Proof. apply unblock_from_released. Qed.
+
+Theorem unblock_partition ins pend s :
+  In s pend <-> In s (fst (unblock ins pend)) \/ In s (snd (unblock ins pend)).
+Proof. apply unblock_from_parts. Qed.
+
+(** Releasing never adds a blocked stream. *)
+Theorem unblock_count_le ins pend :
+  blocked_count (snd (unblock ins pend)) <= blocked_count pend.
+Proof.
+  apply blocked_count_le. intros a A. apply in_map_iff in A as [s [<- I]].
+  apply in_map. apply (unblock_partition ins). right. exact I.
+Qed.
+
+(** A section whose Required Insert Count is not reached stays. *)
+Theorem unblock_keeps_unreached ins pend s :
+  In s pend -> ins < qp_ric s -> In s (snd (unblock ins pend)).
+Proof.
+  intros I L. apply (unblock_partition ins) in I as [R|W]; [|exact W].
+  apply unblock_released in R. lia.
+Qed.
+
+Example unblock_in_stream_order :
+  unblock 2 [mkQPend 4 3 0; mkQPend 4 1 1; mkQPend 8 2 2]
+  = ([mkQPend 8 2 2], [mkQPend 4 3 0; mkQPend 4 1 1]).
+Proof. reflexivity. Qed.
+
+Example two_streams_over_one :
+  block_section 1 [mkQPend 4 2 0] (mkQPend 8 2 1) = None
+  /\ block_section 1 [mkQPend 4 2 0] (mkQPend 4 3 1) = Some [mkQPend 4 2 0; mkQPend 4 3 1].
+Proof. split; reflexivity. Qed.

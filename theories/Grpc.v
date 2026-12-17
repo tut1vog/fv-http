@@ -779,10 +779,11 @@ Proof. vm_compute. reflexivity. Qed.
     rather than restating them: a 101 is rejected (RFC 9113 §8.6), an
     interim response that ends the stream is malformed, a header section
     after the final one must end the stream (the trailers).  The outcome
-    distinguishes three things a client can end with: a status
+    distinguishes four things a client can end with: a status
     ([GStatus]), a protocol violation ([GMalformed], reported as
-    INTERNAL), and no status at all from this stream ([GNoStatus]: the
-    stream has not ended, or it was reset with STREAM_CLOSED).  A
+    INTERNAL), no status at all from a stream that has ended
+    ([GNoStatus]: it was reset with STREAM_CLOSED), and a stream that has
+    not ended yet ([GPending]).  A
     RST_STREAM after the end of the stream does not reach the client's
     reading, as in [H2Resp.rst_keeps_complete].
 
@@ -794,7 +795,12 @@ Inductive gevent :=
 | GData (b : bytes) (es : bool)
 | GRst (e : H2Frame.errcode).
 
-Inductive gout := GStatus (r : gresp) | GMalformed | GNoStatus.
+(** [GPending] and [GNoStatus] were one outcome before T04 of the third
+    external review: a stream that has not ended yet and a stream reset
+    with STREAM_CLOSED both had no status.  They differ in what comes
+    next -- the first may still end with a status, the second never will
+    ([grpc_final_is_final], [grpc_pending_iff], [grpc_no_status_iff]). *)
+Inductive gout := GStatus (r : gresp) | GMalformed | GNoStatus | GPending.
 
 (** PROTOCOL-HTTP2.md's table: REFUSED_STREAM -> UNAVAILABLE, CANCEL ->
     CANCELLED, ENHANCE_YOUR_CALM -> RESOURCE_EXHAUSTED,
@@ -932,7 +938,7 @@ Definition grpc_of_h2 (lim : nat -> bool) (r : h2rs) : gout :=
   | HrOk hs data tr => of_read (grpc_read_resp lim hs data tr)
   | HrReset e => rst_out e
   | HrMalformed => GMalformed
-  | HrOpen => GNoStatus
+  | HrOpen => GPending
   end.
 
 Definition grpc_client_from (p : mprofile) (lim : nat -> bool) (st : H2Resp.rstage)
@@ -1012,6 +1018,114 @@ Qed.
 Theorem h2_malformed_is_grpc_malformed p lim evs :
   h2_resp_stream p evs = HrMalformed -> grpc_client p lim evs = GMalformed.
 Proof. intros H. rewrite grpc_client_factors, H. reflexivity. Qed.
+
+(** ** Waiting and terminated without a status (T04)
+
+    An event ends the stream if it carries END_STREAM or is a reset.
+    [GPending] is exactly "the HTTP/2 stream has not ended" and says
+    that no event so far ended it; [GNoStatus] is exactly a reset with
+    STREAM_CLOSED; and every outcome other than [GPending] is final: no
+    later event changes it. *)
+Definition ev_ends (ev : gevent) : bool :=
+  match ev with GHeaders _ es | GData _ es => es | GRst _ => true end.
+
+Theorem grpc_pending_iff p lim evs :
+  grpc_client p lim evs = GPending <-> h2_resp_stream p evs = HrOpen.
+Proof.
+  rewrite grpc_client_factors. split; [|intros ->; reflexivity].
+  destruct (h2_resp_stream p evs) as [hs data tr|e| |]; cbn [grpc_of_h2]; try reflexivity.
+  - unfold of_read. destruct (grpc_read_resp lim hs data tr); discriminate.
+  - unfold rst_out. destruct (rst_to_grpc e); discriminate.
+  - discriminate.
+Qed.
+
+Theorem grpc_no_status_iff p lim evs :
+  grpc_client p lim evs = GNoStatus <-> h2_resp_stream p evs = HrReset H2Frame.STREAM_CLOSED.
+Proof.
+  rewrite grpc_client_factors. split; [|intros ->; reflexivity].
+  destruct (h2_resp_stream p evs) as [hs data tr|e| |]; cbn [grpc_of_h2].
+  - unfold of_read. destruct (grpc_read_resp lim hs data tr); discriminate.
+  - unfold rst_out. destruct (rst_to_grpc e) eqn:R; [discriminate|].
+    intros _. destruct e; cbn in R; try discriminate R; reflexivity.
+  - discriminate.
+  - discriminate.
+Qed.
+
+Lemma h2_resp_body_open p hs acc evs :
+  h2_resp_body p hs acc evs = HrOpen -> forall ev, In ev evs -> ev_ends ev = false.
+Proof.
+  revert acc. induction evs as [|ev evs IH]; intros acc; cbn [h2_resp_body]; [intros _ ev []|].
+  destruct ev as [t es|b es|e].
+  - destruct es; [unfold h2_complete; destruct (H2Resp.accept_resp _ _ _ _ _); discriminate|discriminate].
+  - destruct es; [unfold h2_complete; destruct (H2Resp.accept_resp _ _ _ _ _); discriminate|].
+    intros H ev' [<-|I]; [reflexivity|exact (IH _ H ev' I)].
+  - discriminate.
+Qed.
+
+Lemma h2_resp_from_open p st evs :
+  h2_resp_from p st evs = HrOpen -> forall ev, In ev evs -> ev_ends ev = false.
+Proof.
+  revert st. induction evs as [|ev evs IH]; intros st; cbn [h2_resp_from]; [intros _ ev []|].
+  destruct ev as [hs es|b es|e]; [|discriminate|discriminate].
+  destruct (hstage st hs es) as [s|] eqn:S; [|discriminate].
+  assert (Es : s <> H2Resp.RDone -> es = false).
+  { intros N. unfold hstage in S. destruct (values s_status hs) as [|v [|]]; try discriminate.
+    destruct (H2Resp.status_code v) as [c|]; [|discriminate].
+    destruct st; cbn [H2Resp.resp_headers] in S;
+      repeat match type of S with context [if ?b then _ else _] => destruct b end;
+      try discriminate; injection S as <-; try reflexivity; congruence. }
+  destruct s.
+  - destruct (h2_section_ok p hs); [|discriminate].
+    intros H ev' [<-|I]; [apply Es; discriminate|exact (h2_resp_body_open _ _ _ _ H ev' I)].
+  - destruct (h2_section_ok p hs); [|discriminate].
+    intros H ev' [<-|I]; [apply Es; discriminate|exact (IH _ H ev' I)].
+  - destruct (h2_section_ok p hs); [|discriminate].
+    intros H ev' [<-|I]; [apply Es; discriminate|exact (h2_resp_body_open _ _ _ _ H ev' I)].
+  - unfold h2_complete. destruct (H2Resp.accept_resp _ _ _ _ _); discriminate.
+Qed.
+
+(** A client still waiting has seen no event that ends the stream. *)
+Theorem grpc_pending_no_end p lim evs :
+  grpc_client p lim evs = GPending -> forall ev, In ev evs -> ev_ends ev = false.
+Proof. intros H. apply grpc_pending_iff in H. exact (h2_resp_from_open _ _ _ H). Qed.
+
+Lemma h2_resp_body_final p hs acc evs more :
+  h2_resp_body p hs acc evs <> HrOpen ->
+  h2_resp_body p hs acc (evs ++ more) = h2_resp_body p hs acc evs.
+Proof.
+  revert acc. induction evs as [|ev evs IH]; intros acc; cbn [h2_resp_body app];
+    [intros H; exfalso; apply H; reflexivity|].
+  destruct ev as [t es|b es|e]; [reflexivity| |reflexivity].
+  destruct es; [reflexivity|apply IH].
+Qed.
+
+Lemma h2_resp_from_final p st evs more :
+  h2_resp_from p st evs <> HrOpen ->
+  h2_resp_from p st (evs ++ more) = h2_resp_from p st evs.
+Proof.
+  revert st. induction evs as [|ev evs IH]; intros st; cbn [h2_resp_from app];
+    [intros H; exfalso; apply H; reflexivity|].
+  destruct ev as [hs es|b es|e]; [|reflexivity|reflexivity].
+  destruct (hstage st hs es) as [[| | |]|]; try reflexivity;
+    destruct (h2_section_ok p hs); try reflexivity;
+    first [apply IH | apply h2_resp_body_final].
+Qed.
+
+(** Every outcome other than [GPending] is final. *)
+Theorem grpc_final_is_final p lim evs more :
+  grpc_client p lim evs <> GPending ->
+  grpc_client p lim (evs ++ more) = grpc_client p lim evs.
+Proof.
+  intros H. rewrite !grpc_client_factors. unfold h2_resp_stream.
+  rewrite h2_resp_from_final; [reflexivity|].
+  intros E. apply H. apply grpc_pending_iff. exact E.
+Qed.
+
+Example ex_pending_then_status :
+  grpc_client p_strict (fun _ => true)
+    [GHeaders [(gs ":status", gs "200"); (gs "content-type", gs "application/grpc")] false]
+  = GPending.
+Proof. vm_compute. reflexivity. Qed.
 
 (** R02: every header section the client goes on from is one the HTTP/2
     response state machine accepts, at the stage it is in. *)

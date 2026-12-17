@@ -33,7 +33,7 @@ Rocq 定理全部通过，并不等于真实程序满足这些性质。本文把
 | `ProfileSets.every_rprofile_rfc` | `RfcRespProfile := True` | 同上：`RProfile` 的两个分量都对应 RFC 允许的选择，是设计判断，依据同上 |
 | `ProfileSets.real_req_rfc` | 计算各 profile 的 `ws_colon` | 只检查一个开关；各 profile 的其他开关是否忠实于实现，见第 3 节 |
 | `H3Wire.h3_at_most_one_request`、`H3Msg.h3_one_request_per_stream` | `h3_requests` 的输出至多一个元素 | 不说明多于一个报文的流会被拒绝；那是 `H3Wire.h3_second_message_rejected`（三个及以上 HEADERS 帧即 H3_FRAME_UNEXPECTED）。也不区分等待与出错：`H3Msg.h3_read` 只投影到「是否接受」，区分等待、帧错误、解码失败、畸形报文的是 `h3_outcome`（`h3_second_request_is_error`、`h3_outcome_progress`） |
-| `Qpack.too_many_blocked_streams` 等 `*_verdict` 的单步定理 | 判定函数按定义展开 | 判定函数本身是否忠实于 RFC；例如 `ric_verdict` 在 2026-12 前把「不行使 MAY」写成了「阻塞」（见 0.5 节） |
+| `Qpack.too_many_blocked_streams` 等 `*_verdict` 的单步定理 | 判定函数按定义展开 | 判定函数本身是否忠实于 RFC；例如 `ric_verdict` 在 2026-12 前把「不行使 MAY」写成了「阻塞」（见 0.5 节）。`blocked_verdict` 的输入（阻塞流数）在第三轮复审（T05）前由驱动给定，现在由 `block_section` 从等待表算出 |
 
 另外要区分 `⊢ A → B` 和 `⊢ B`。每条配对定理都是蕴含：`F` 对前端写出的每个请求成立、后端在某个类里，才推出不走私。定理本身不证明这些前提对真实程序成立；第 4 节「未验证假设」一列就是这些前提。
 

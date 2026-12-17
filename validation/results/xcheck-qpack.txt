@@ -32,6 +32,16 @@ B.5-evict-unacked          ok   §2.1.1: B.5's insert when the decoder has ackno
     model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path INS:custom-key=custom-value DUP:0 ERR:QPACK_ENCODER_STREAM_ERROR
 evict-only-entry           ok   Qpack.eviction_ok's own rule: capacity 60, two inserts of 57 octets, nothing acknowledged
     model: CAP:60 INS::authority=www.example.com ERR:QPACK_ENCODER_STREAM_ERROR
+blk/then-unblocked         ok   §2.1.2: a section blocks within SETTINGS_QPACK_BLOCKED_STREAMS 1, then the inserts arrive
+    model: BLK:4 CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path
+blk/two-streams-over-one   ok   §2.1.2: a second blocked stream beyond SETTINGS_QPACK_BLOCKED_STREAMS 1
+    model: BLK:4 ERR:QPACK_DECOMPRESSION_FAILED
+blk/same-stream-counts-once ok   §2.1.2 counts streams: two blocked sections on stream 4 with a limit of 1
+    model: BLK:4 BLK:4 CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path
+blk/two-streams-within-two ok   §2.1.2: two blocked streams with SETTINGS_QPACK_BLOCKED_STREAMS 2, both released
+    model: BLK:4 BLK:8 CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path SEC:8:ric=2,base=0::authority=www.example.com,:path=/sample/path
+blk/partial-insert         ok   §2.1.2: one of two needed inserts arrives; stream 4 is still blocked, so stream 8 is one too many
+    model: BLK:4 CAP:220 INS::authority=www.example.com ERR:QPACK_DECOMPRESSION_FAILED
 B.2/ric                    ok   Dynamic Table: capacity, two inserts, post-base references [RIC reading]
     model: SEC:0:ric=0,base=0::path=/index.html CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path
 B.3/ric                    ok   Speculative Insert [RIC reading]
@@ -46,4 +56,4 @@ B.2-ric-large-blocking/ric ok   §2.2.1: the same section under a decoder that d
     model: CAP:220 INS::authority=www.example.com INS::path=/sample/path SEC:4:ric=2,base=0::authority=www.example.com
 B.5-evicted-ref/ric        ok   §2.2.3: after B.5, a section that references the evicted entry 0 [RIC reading]
     model: =0::authority=www.example.com,:path=/sample/path INS:custom-key=custom-value DUP:0 SEC:8:ric=4,base=4::authority=www.example.com,:path=/,custom-key=custom-value INS:custom-key=custom-value2 ERR:QPACK_DECOMPRESSION_FAILED
-24 cases, 24 as expected
+29 cases, 29 as expected
