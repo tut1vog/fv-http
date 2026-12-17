@@ -2065,4 +2065,41 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
+# Proof migration (E01-E02): every lemma and theorem of Legacy.v.
+cat > "$tmp/CheckLegacy.v" <<'V'
+From FvHttp Require Legacy.
+Print Assumptions Legacy.Forall2_eq_refl.
+Print Assumptions Legacy.Forall2_eq_eq.
+Print Assumptions Legacy.legacy_prefix_by.
+Print Assumptions Legacy.legacy_iff_nosmuggle.
+Print Assumptions Legacy.Forall2_imap_inv.
+Print Assumptions Legacy.prefix_by_imap_inv.
+Print Assumptions Legacy.legacy_obsby.
+Print Assumptions Legacy.legacy_pair_obsby.
+Print Assumptions Legacy.obsby_of_legacy.
+Print Assumptions Legacy.legacy_origin_constructive.
+Print Assumptions Legacy.prefix_by_map2.
+Print Assumptions Legacy.full_legacy.
+Print Assumptions Legacy.project_sent.
+Print Assumptions Legacy.project_read.
+Print Assumptions Legacy.h1_full_legacy.
+Print Assumptions Legacy.one_legacy.
+Print Assumptions Legacy.one_not_full.
+Print Assumptions Legacy.legacy_not_full_auth.
+Print Assumptions Legacy.legacy_not_full_end.
+Print Assumptions Legacy.legacy_not_full_version.
+Print Assumptions Legacy.legacy_shape_prefix.
+Print Assumptions Legacy.legacy_shape_obsby.
+Print Assumptions Legacy.rfc_pair_full.
+Print Assumptions Legacy.full_of_pair_ngx_rfc.
+Print Assumptions Legacy.full_of_pair_hap_rfc.
+Print Assumptions Legacy.full_of_pair_hapx_rfc.
+Print Assumptions Legacy.full_of_pair_pg_rfc.
+Print Assumptions Legacy.view_prefix_legacy.
+Print Assumptions Legacy.prefix_by_firstn_l.
+Print Assumptions Legacy.legacy_to_view.
+Print Assumptions Legacy.legacy_reads_past_close.
+V
+check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
+
 finish_checks

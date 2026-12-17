@@ -1,0 +1,1874 @@
+ApachePair.pair_ap_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ApachePair.ap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ApachePair.pair_ap_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ApachePair.ap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ApachePair.pair_ap_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ApachePair.ap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ApachePair.pair_ap_tomcat
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall ApachePair.ap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ApachePair.pair_ap_env
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       EnvoyReq.envoy_be be ->
+       ListDef.Forall ApachePair.ap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ApachePair.pair_ap_ap
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ApacheReq.apache_be be ->
+       ListDef.Forall ApachePair.ap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ApachePair.pair_ngx_ap
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ApacheReq.apache_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_vis ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ApachePair.pair_hap_ap
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ApacheReq.apache_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          ReqFwdDev.hap_front_dev w /\ List.forallb XReqLine.vis_byte (ReqFwd.qw_t w) = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ApachePair.pair_pg_ap
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ApacheReq.apache_be be ->
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ApachePair.pair_env_ap
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ApacheReq.apache_be be ->
+       ListDef.Forall EnvoyPair.env_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ApachePair.pair_ngx_ws_ap
+     : forall (be : ReqFwd.backend) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       ApacheReq.apache_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_set ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+ApachePair.pair_ap_ws_rfc
+     : forall (q : Spec.Profile) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       ListDef.Forall ApachePair.ap_front ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst
+           (Tunnel.be_ustream (ReqFwd.be_spec q) status fuel
+              (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd
+            (Tunnel.be_ustream (ReqFwd.be_spec q) status fuel
+               (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+ApachePair.pair_ap_ws_ap
+     : forall (be : ReqFwd.backend) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       ApacheReq.apache_be be ->
+       ListDef.Forall ApachePair.ap_front ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+ApacheResp.rpair_ap_ngx
+     : forall (rd : RPair.rreader) (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ApacheResp.ap_rd rd ->
+       ListDef.Forall ApachePair.ap_front ws ->
+       RPairs.answers RPairImpl.NgxW.ngx_writes eof serve ->
+       RPairs.reads_answers rd eof ws
+         (ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws)) serve
+ApacheResp.rpair_ap_hap
+     : forall (rd : RPair.rreader) (fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ApacheResp.ap_rd rd ->
+       ListDef.Forall ApachePair.ap_front ws ->
+       RPairs.answers RPairImpl.HapW.hap_writes eof serve ->
+       RPairs.reads_answers rd eof ws (ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws))
+         serve
+ApacheResp.rpair_ap_tomcat
+     : forall (rd : RPair.rreader) (be : ReqFwd.backend) (fuel : nat) (eof : bool)
+         (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ApacheResp.ap_rd rd ->
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall ApachePair.ap_front ws ->
+       RPairs.answers RespWriters.tc_writes eof serve ->
+       RPairs.reads_answers rd eof ws (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+ApacheResp.rpair_ap_ap
+     : forall (rd : RPair.rreader) (be : ReqFwd.backend) (fuel : nat) (eof : bool)
+         (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ApacheResp.ap_rd rd ->
+       ApacheReq.apache_be be ->
+       ListDef.Forall ApachePair.ap_front ws ->
+       RPairs.answers ApacheResp.ap_writes eof serve ->
+       RPairs.reads_answers rd eof ws (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+ApacheResp.rpair_ngx_ap
+     : forall (be : ReqFwd.backend) (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ApacheReq.apache_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_vis ws ->
+       RPairs.answers ApacheResp.ap_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_ngx lim) eof ws
+         (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+ApacheResp.rpair_hap_ap
+     : forall (be : ReqFwd.backend) (fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ApacheReq.apache_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          ReqFwdDev.hap_front_dev w /\ List.forallb XReqLine.vis_byte (ReqFwd.qw_t w) = true)
+         ws ->
+       RPairs.answers ApacheResp.ap_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_hap true) eof ws
+         (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+ApacheResp.rpair_pg_ap
+     : forall (upg : bool) (be : ReqFwd.backend) (fuel : nat) (eof : bool)
+         (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ApacheReq.apache_be be ->
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       RPairs.answers ApacheResp.ap_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_pg upg) eof ws
+         (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+BodyDev.pair_ngx_xspec
+     : forall (d : BodyDev.BodyDev) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          ReqFwdDev.ngx_front_ctl w /\
+          (BodyDev.bd_skip d (ReqFwd.qw_m w) (ReqFwd.qw_t w) = false \/ ReqFwd.qw_body w = nil))
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (BodyDev.be_xspec d q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+Browser.pair_browser_on
+     : forall (P : ReqFwd.qwrite -> Prop) (be : ReqFwd.backend) (hostv : Bytes.bytes)
+         (ua : list Spec.field) (fuel : nat) (fs : list Browser.fetch),
+       ReqFwdDev.faithful_on P be ->
+       Browser.br_ok hostv ua ->
+       (forall f : Browser.fetch, Browser.fetch_allowed f = true -> P (Browser.br_write hostv ua f)) ->
+       ListDef.Forall (fun f : Browser.fetch => Browser.fetch_allowed f = true) fs ->
+       exists k : nat,
+         k <= length fs /\
+         ReqFwd.be_stream be fuel (Browser.br_conn hostv ua fs) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (ListDef.map (Browser.br_write hostv ua) fs))
+Browser.pair_browser_spec
+     : forall (q : Spec.Profile) (hostv : Bytes.bytes) (ua : list Spec.field) 
+         (fuel : nat) (fs : list Browser.fetch),
+       Browser.br_ok hostv ua ->
+       ListDef.Forall (fun f : Browser.fetch => Browser.fetch_allowed f = true) fs ->
+       exists k : nat,
+         k <= length fs /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (Browser.br_conn hostv ua fs) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (ListDef.map (Browser.br_write hostv ua) fs))
+Browser.pair_browser_ngx
+     : forall (lim : nat) (hostv : Bytes.bytes) (ua : list Spec.field) 
+         (fuel : nat) (fs : list Browser.fetch),
+       Browser.br_ok hostv ua ->
+       ListDef.Forall (fun f : Browser.fetch => Browser.fetch_allowed f = true) fs ->
+       exists k : nat,
+         k <= length fs /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (Browser.br_conn hostv ua fs) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (ListDef.map (Browser.br_write hostv ua) fs))
+Browser.pair_browser_hap
+     : forall (hostv : Bytes.bytes) (ua : list Spec.field) (fuel : nat) (fs : list Browser.fetch),
+       Browser.br_ok hostv ua ->
+       ListDef.Forall (fun f : Browser.fetch => Browser.fetch_allowed f = true) fs ->
+       exists k : nat,
+         k <= length fs /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (Browser.br_conn hostv ua fs) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (ListDef.map (Browser.br_write hostv ua) fs))
+Browser.pair_browser_node
+     : forall (hostv : Bytes.bytes) (ua : list Spec.field) (fuel : nat) (fs : list Browser.fetch),
+       Browser.br_ok hostv ua ->
+       ListDef.Forall
+         (fun f : Browser.fetch =>
+          Browser.fetch_allowed f = true /\ Browser.f_mode f <> Browser.Cors)
+         fs ->
+       exists k : nat,
+         k <= length fs /\
+         ReqFwd.be_stream PingoraFwd.be_node fuel (Browser.br_conn hostv ua fs) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (ListDef.map (Browser.br_write hostv ua) fs))
+Browser.pair_browser_close
+     : forall (P : ReqFwd.qwrite -> Prop) (be : ReqFwd.backend) (hostv : Bytes.bytes)
+         (ua : list Spec.field) (fuel : nat) (fs : list Browser.fetch),
+       Expect.faithful_close_on P be ->
+       Browser.br_ok hostv ua ->
+       (forall f : Browser.fetch, Browser.fetch_allowed f = true -> P (Browser.br_write hostv ua f)) ->
+       ListDef.Forall (fun f : Browser.fetch => Browser.fetch_allowed f = true) fs ->
+       exists k : nat,
+         k <= length fs /\
+         ReqFwd.be_stream be fuel (Browser.br_conn hostv ua fs) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (ListDef.map (Browser.br_write hostv ua) fs))
+Browser.pair_browser_eclose
+     : forall (early : Bytes.bytes -> Bytes.bytes -> bool) (q : Spec.Profile) 
+         (hostv : Bytes.bytes) (ua : list Spec.field) (fuel : nat) (fs : list Browser.fetch),
+       Browser.br_ok hostv ua ->
+       ListDef.Forall (fun f : Browser.fetch => Browser.fetch_allowed f = true) fs ->
+       exists k : nat,
+         k <= length fs /\
+         ReqFwd.be_stream (Expect.be_eclose early q) fuel (Browser.br_conn hostv ua fs) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (ListDef.map (Browser.br_write hostv ua) fs))
+Browser.pair_browser_tomcat
+     : forall (be : ReqFwd.backend) (hostv : Bytes.bytes) (ua : list Spec.field) 
+         (fuel : nat) (fs : list Browser.fetch),
+       NgxTomcat.tomcat_be be ->
+       Browser.br_ok hostv ua ->
+       ListDef.Forall (fun f : Browser.fetch => Browser.fetch_allowed f = true) fs ->
+       exists k : nat,
+         k <= length fs /\
+         ReqFwd.be_stream be fuel (Browser.br_conn hostv ua fs) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (ListDef.map (Browser.br_write hostv ua) fs))
+Browser.pair_browser_xspec
+     : forall (d : BodyDev.BodyDev) (q : Spec.Profile) (hostv : Bytes.bytes) 
+         (ua : list Spec.field) (fuel : nat) (fs : list Browser.fetch),
+       Browser.br_ok hostv ua ->
+       ListDef.Forall
+         (fun f : Browser.fetch =>
+          Browser.fetch_allowed f = true /\
+          (BodyDev.bd_skip d (Browser.f_method f) (Browser.f_target f) = false \/
+           Browser.f_body f = nil))
+         fs ->
+       exists k : nat,
+         k <= length fs /\
+         ReqFwd.be_stream (BodyDev.be_xspec d q) fuel (Browser.br_conn hostv ua fs) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (ListDef.map (Browser.br_write hostv ua) fs))
+CompInst.pair_step_is_hop_safe
+     : forall (P : ReqFwd.qwrite -> Prop) (be : ReqFwd.backend) (fuel : nat)
+         (ws : list ReqFwd.qwrite),
+       Expect.faithful_close_on P be ->
+       ListDef.Forall P ws ->
+       CompSpec.prefix_by eq (ReqFwd.be_stream be fuel (ReqFwd.qstream ws))
+         (ListDef.map ReqFwd.qw_view ws)
+ConnState.pair_ngx_xspec_sched
+     : forall (ds : nat -> BodyDev.BodyDev) (q : Spec.Profile) (fuel : nat)
+         (ws : list ReqFwd.qwrite),
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          ReqFwdDev.ngx_front_ctl w /\
+          (forall j : nat,
+           BodyDev.bd_skip (ds j) (ReqFwd.qw_m w) (ReqFwd.qw_t w) = false \/ ReqFwd.qw_body w = nil))
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ConnState.be_cstream (fun j : nat => BodyDev.be_xspec (ds j) q) 0 fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+EnvoyPair.pair_env_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall EnvoyPair.env_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+EnvoyPair.pair_env_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall EnvoyPair.env_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+EnvoyPair.pair_env_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall EnvoyPair.env_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+EnvoyPair.pair_env_tomcat
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall EnvoyPair.env_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+EnvoyPair.pair_env_env
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       EnvoyReq.envoy_be be ->
+       ListDef.Forall EnvoyPair.env_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+EnvoyPair.pair_ngx_env
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       EnvoyReq.envoy_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_vis ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+EnvoyPair.pair_hap_env
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       EnvoyReq.envoy_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          ReqFwdDev.hap_front_dev w /\ List.forallb XReqLine.vis_byte (ReqFwd.qw_t w) = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+EnvoyPair.pair_pg_env
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       EnvoyReq.envoy_be be ->
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+EnvoyPair.pair_ngx_ws_env
+     : forall (be : ReqFwd.backend) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       EnvoyReq.envoy_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_set ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+EnvoyPair.pair_env_ws_rfc
+     : forall (q : Spec.Profile) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       ListDef.Forall EnvoyPair.env_front ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst
+           (Tunnel.be_ustream (ReqFwd.be_spec q) status fuel
+              (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd
+            (Tunnel.be_ustream (ReqFwd.be_spec q) status fuel
+               (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+EnvoyPair.pair_env_ws_env
+     : forall (be : ReqFwd.backend) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       EnvoyReq.envoy_be be ->
+       ListDef.Forall EnvoyPair.env_front ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+EnvoyPair.pair_env_abort
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite) 
+         (w : ReqFwd.qwrite) (a s : list Byte.byte),
+       ListDef.Forall EnvoyPair.env_front ws ->
+       EnvoyPair.env_front w ->
+       ReqFwd.qw_bytes w = (a ++ s)%list ->
+       s <> nil ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws ++ a)%list =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+Expect.pair_ngx_eclose
+     : forall (early : Bytes.bytes -> Bytes.bytes -> bool) (q : Spec.Profile) 
+         (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwdDev.ngx_front_ctl ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (Expect.be_eclose early q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+Expect.pair_ngx_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwdDev.ngx_front_ctl ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_go_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall GoPair.go_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_go_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall GoPair.go_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_go_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall GoPair.go_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_go_tomcat
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall GoPair.go_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_go_env
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       EnvoyReq.envoy_be be ->
+       ListDef.Forall GoPair.go_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_go_go
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       GoReq.go_be be ->
+       ListDef.Forall GoPair.go_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_ngx_go
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       GoReq.go_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_vis ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_hap_go
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       GoReq.go_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          ReqFwdDev.hap_front_dev w /\ List.forallb XReqLine.vis_byte (ReqFwd.qw_t w) = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_pg_go
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       GoReq.go_be be ->
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_env_go
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       GoReq.go_be be ->
+       ListDef.Forall EnvoyPair.env_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+GoPair.pair_go_ws_rfc
+     : forall (q : Spec.Profile) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       ListDef.Forall GoPair.go_front ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst
+           (Tunnel.be_ustream (ReqFwd.be_spec q) status fuel
+              (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd
+            (Tunnel.be_ustream (ReqFwd.be_spec q) status fuel
+               (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+GoPair.pair_go_ws_go
+     : forall (be : ReqFwd.backend) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       GoReq.go_be be ->
+       ListDef.Forall GoPair.go_front ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+GoPair.pair_ngx_ws_go
+     : forall (be : ReqFwd.backend) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       GoReq.go_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_set ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+GoResp.rpair_go_ngx
+     : forall (rd : RPair.rreader) (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       GoResp.go_rd rd ->
+       ListDef.Forall GoPair.go_front ws ->
+       RPairs.answers RPairImpl.NgxW.ngx_writes eof serve ->
+       RPairs.reads_answers rd eof ws
+         (ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws)) serve
+GoResp.rpair_go_hap
+     : forall (rd : RPair.rreader) (fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       GoResp.go_rd rd ->
+       ListDef.Forall GoPair.go_front ws ->
+       RPairs.answers RPairImpl.HapW.hap_writes eof serve ->
+       RPairs.reads_answers rd eof ws (ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws))
+         serve
+GoResp.rpair_go_tomcat
+     : forall (rd : RPair.rreader) (be : ReqFwd.backend) (fuel : nat) (eof : bool)
+         (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       GoResp.go_rd rd ->
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall GoPair.go_front ws ->
+       RPairs.answers RespWriters.tc_writes eof serve ->
+       RPairs.reads_answers rd eof ws (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+GoResp.rpair_go_env
+     : forall (rd : RPair.rreader) (be : ReqFwd.backend) (fuel : nat) (eof : bool)
+         (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       GoResp.go_rd rd ->
+       EnvoyReq.envoy_be be ->
+       ListDef.Forall GoPair.go_front ws ->
+       RPairs.answers RPair.rw_ok eof serve ->
+       RPairs.reads_answers rd eof ws (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+GoResp.rpair_go_go
+     : forall (rd : RPair.rreader) (be : ReqFwd.backend) (fuel : nat) (eof : bool)
+         (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       GoResp.go_rd rd ->
+       GoReq.go_be be ->
+       ListDef.Forall GoPair.go_front ws ->
+       RPairs.answers GoResp.go_writes eof serve ->
+       RPairs.reads_answers rd eof ws (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+GoResp.rpair_ngx_go
+     : forall (lim : nat) (be : ReqFwd.backend) (fuel : nat) (eof : bool) 
+         (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       GoReq.go_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_vis ws ->
+       RPairs.answers GoResp.go_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_ngx lim) eof ws
+         (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+GoResp.rpair_hap_go
+     : forall (be : ReqFwd.backend) (fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       GoReq.go_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          ReqFwdDev.hap_front_dev w /\ List.forallb XReqLine.vis_byte (ReqFwd.qw_t w) = true)
+         ws ->
+       RPairs.answers GoResp.go_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_hap true) eof ws
+         (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+GoResp.rpair_pg_go
+     : forall (upg : bool) (be : ReqFwd.backend) (fuel : nat) (eof : bool)
+         (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       GoReq.go_be be ->
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       RPairs.answers GoResp.go_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_pg upg) eof ws
+         (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+HapEnvH2Pair.pair_v2_hap_ngx
+     : forall (rd : ?A -> HapH2.hres) (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       HapEnvH2Pair.hap_rd_ok rd ->
+       ListDef.Forall (HapEnvH2Pair.hap_v2_front rd) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+where
+?A : [ |- Type]
+HapEnvH2Pair.pair_v2_hap_hap
+     : forall (rd : ?A -> HapH2.hres) (fuel : nat) (ws : list ReqFwd.qwrite),
+       HapEnvH2Pair.hap_rd_ok rd ->
+       ListDef.Forall (HapEnvH2Pair.hap_v2_front rd) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+where
+?A : [ |- Type]
+HapEnvH2Pair.pair_v2_hap_rfc
+     : forall (rd : ?A -> HapH2.hres) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       HapEnvH2Pair.hap_rd_ok rd ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.hap_v2_front rd w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+where
+?A : [ |- Type]
+HapEnvH2Pair.pair_v2_hap_tomcat
+     : forall (rd : ?A -> HapH2.hres) (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       HapEnvH2Pair.hap_rd_ok rd ->
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.hap_v2_front rd w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+where
+?A : [ |- Type]
+HapEnvH2Pair.pair_v2_hap_abort_rfc
+     : forall (rd : ?A -> HapH2.hres) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite)
+         (w : ReqFwd.qwrite) (a s : list Byte.byte),
+       HapEnvH2Pair.hap_rd_ok rd ->
+       ListDef.Forall
+         (fun w0 : ReqFwd.qwrite =>
+          HapEnvH2Pair.hap_v2_front rd w0 /\ NgxH2Pair.rt_target w0 = true)
+         ws ->
+       HapEnvH2Pair.hap_v2_front rd w ->
+       NgxH2Pair.rt_target w = true ->
+       ReqFwd.qw_bytes w = (a ++ s)%list ->
+       s <> nil ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws ++ a)%list =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+where
+?A : [ |- Type]
+HapEnvH2Pair.pair_h2_hap_ngx
+     : forall (hd : HapH2.hhard) (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall (HapEnvH2Pair.hap_h2_front hd) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h3_hap_ngx
+     : forall (hd : HapH2.hhard) (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall (HapEnvH2Pair.hap_h3_front hd) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h2_hap_hap
+     : forall (hd : HapH2.hhard) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall (HapEnvH2Pair.hap_h2_front hd) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h3_hap_hap
+     : forall (hd : HapH2.hhard) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall (HapEnvH2Pair.hap_h3_front hd) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h2_hap_rfc
+     : forall (hd : HapH2.hhard) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.hap_h2_front hd w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h3_hap_rfc
+     : forall (hd : HapH2.hhard) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.hap_h3_front hd w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h2_hap_tomcat
+     : forall (hd : HapH2.hhard) (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.hap_h2_front hd w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h3_hap_tomcat
+     : forall (hd : HapH2.hhard) (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.hap_h3_front hd w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_v2_env_ngx
+     : forall (rd : ?A -> EnvoyH2.eres) (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       HapEnvH2Pair.env_rd_ok rd ->
+       ListDef.Forall (HapEnvH2Pair.env_v2_front rd) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+where
+?A : [ |- Type]
+HapEnvH2Pair.pair_v2_env_hap
+     : forall (rd : ?A -> EnvoyH2.eres) (fuel : nat) (ws : list ReqFwd.qwrite),
+       HapEnvH2Pair.env_rd_ok rd ->
+       ListDef.Forall (HapEnvH2Pair.env_v2_front rd) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+where
+?A : [ |- Type]
+HapEnvH2Pair.pair_v2_env_rfc
+     : forall (rd : ?A -> EnvoyH2.eres) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       HapEnvH2Pair.env_rd_ok rd ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.env_v2_front rd w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+where
+?A : [ |- Type]
+HapEnvH2Pair.pair_v2_env_tomcat
+     : forall (rd : ?A -> EnvoyH2.eres) (be : ReqFwd.backend) (fuel : nat)
+         (ws : list ReqFwd.qwrite),
+       HapEnvH2Pair.env_rd_ok rd ->
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.env_v2_front rd w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+where
+?A : [ |- Type]
+HapEnvH2Pair.pair_v2_env_abort_rfc
+     : forall (rd : ?A -> EnvoyH2.eres) (q : Spec.Profile) (fuel : nat) 
+         (ws : list ReqFwd.qwrite) (w : ReqFwd.qwrite) (a s : list Byte.byte),
+       HapEnvH2Pair.env_rd_ok rd ->
+       ListDef.Forall
+         (fun w0 : ReqFwd.qwrite =>
+          HapEnvH2Pair.env_v2_front rd w0 /\ NgxH2Pair.rt_target w0 = true)
+         ws ->
+       HapEnvH2Pair.env_v2_front rd w ->
+       NgxH2Pair.rt_target w = true ->
+       ReqFwd.qw_bytes w = (a ++ s)%list ->
+       s <> nil ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws ++ a)%list =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+where
+?A : [ |- Type]
+HapEnvH2Pair.pair_h2_env_ngx
+     : forall (ua : EnvoyH2.uact) (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall (HapEnvH2Pair.env_h2_front ua) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h3_env_ngx
+     : forall (ua : EnvoyH2.uact) (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall (HapEnvH2Pair.env_h3_front ua) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h2_env_hap
+     : forall (ua : EnvoyH2.uact) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall (HapEnvH2Pair.env_h2_front ua) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h3_env_hap
+     : forall (ua : EnvoyH2.uact) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall (HapEnvH2Pair.env_h3_front ua) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h2_env_rfc
+     : forall (ua : EnvoyH2.uact) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.env_h2_front ua w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h3_env_rfc
+     : forall (ua : EnvoyH2.uact) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.env_h3_front ua w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h2_env_tomcat
+     : forall (ua : EnvoyH2.uact) (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.env_h2_front ua w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapEnvH2Pair.pair_h3_env_tomcat
+     : forall (ua : EnvoyH2.uact) (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => HapEnvH2Pair.env_h3_front ua w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapFwdPos.pair_hapx_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall HapFwdPos.hapx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapFwdPos.pair_hapx_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall HapFwdPos.hapx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapFwdPos.pair_hapx_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall HapFwdPos.hapx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapFwdPos.pair_hapx_pg
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall HapFwdPos.hapx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_pg fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+HapFwdPos.pair_hapx_node
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall HapFwdPos.hapx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_node fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_v2_ngx_ngx
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field)) 
+         (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall (NgxH2Pair.ngx_v2_front sec) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_v2_ngx_hap
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field)) 
+         (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall (NgxH2Pair.ngx_v2_front sec) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_v2_ngx_rfc
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field))
+         (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => NgxH2Pair.ngx_v2_front sec w /\ NgxH2Pair.rt_target w = true) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_v2_ngx_tomcat
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field))
+         (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxH2Pair.sec_ok sec ->
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => NgxH2Pair.ngx_v2_front sec w /\ NgxH2Pair.rt_target w = true) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_v2_ngx_env
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field))
+         (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxH2Pair.sec_ok sec ->
+       EnvoyReq.envoy_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          NgxH2Pair.ngx_v2_front sec w /\
+          NgxH2Pair.qw_trim w = w /\ List.forallb XReqLine.vis_byte (ReqFwd.qw_t w) = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_v2_ngx_node
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field)) 
+         (upg : bool) (ws : list ReqFwd.qwrite) (reads : list (list Byte.byte))
+         (z : list Byte.byte),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          NgxH2Pair.ngx_v2_front sec w /\ NgxH2Pair.qw_trim w = w /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       (List.concat reads ++ z)%list = ReqFwd.qstream ws ->
+       exists k : nat,
+         k <= length ws /\
+         ListDef.map NgxNode.lview (NodeReq.node_msgs upg reads) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_v2_ngx_pg
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field)) 
+         (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          NgxH2Pair.ngx_v2_front sec w /\
+          List.forallb H1Ser.field_ok (ReqFwd.qw_fs w) = true /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_pg fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_v2_ngx_abort_ngx
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field)) 
+         (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (w : ReqFwd.qwrite) (a s : list Byte.byte)
+         (reads : list (list Byte.byte)),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall (NgxH2Pair.ngx_v2_front sec) ws ->
+       NgxH2Pair.ngx_v2_front sec w ->
+       ReqFwd.qw_bytes w = (a ++ s)%list ->
+       s <> nil ->
+       List.concat reads = (ReqFwd.qstream ws ++ a)%list ->
+       exists k : nat,
+         k <= length ws /\
+         fst (NgxNgx.ngx_rd lim early (fun _ : NgxNgx.view => false) fuel nil reads) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_v2_ngx_abort_rfc
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field))
+         (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite) (w : ReqFwd.qwrite)
+         (a s : list Byte.byte),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall
+         (fun w0 : ReqFwd.qwrite => NgxH2Pair.ngx_v2_front sec w0 /\ NgxH2Pair.rt_target w0 = true)
+         ws ->
+       NgxH2Pair.ngx_v2_front sec w ->
+       NgxH2Pair.rt_target w = true ->
+       ReqFwd.qw_bytes w = (a ++ s)%list ->
+       s <> nil ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws ++ a)%list =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_h2_ngx_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall NgxH2Pair.ngx_h2_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_h3_ngx_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall NgxH2Pair.ngx_h3_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_h2_ngx_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall NgxH2Pair.ngx_h2_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_h3_ngx_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall NgxH2Pair.ngx_h3_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_h2_ngx_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => NgxH2Pair.ngx_h2_front w /\ NgxH2Pair.rt_target w = true) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_h3_ngx_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => NgxH2Pair.ngx_h3_front w /\ NgxH2Pair.rt_target w = true) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_h2_ngx_tomcat
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => NgxH2Pair.ngx_h2_front w /\ NgxH2Pair.rt_target w = true) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_h3_ngx_tomcat
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => NgxH2Pair.ngx_h3_front w /\ NgxH2Pair.rt_target w = true) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.trans_pair_on
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       Expect.faithful_close_on NgxH2Pair.qw_ok_ws_rt be ->
+       ListDef.Forall NgxH2Pair.qw_ok_ws_rt ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.trans_pair_h2
+     : forall (acc : DowngradeAgree.acceptor) (t : H2Trans.tprofile) (be : ReqFwd.backend)
+         (fuel : nat) (w : DowngradeAgree.fconn),
+       H2Trans.tp_body t = Downgrade.BfClFromData ->
+       Expect.faithful_close_on NgxH2Pair.qw_ok_ws_rt be ->
+       ListDef.Forall
+         (fun q : H2Msg.h2req => Bytes.bytes_eqb (H2Msg.q_method q) Grammar.s_CONNECT = false)
+         (DowngradeAgree.forwarded acc t w) ->
+       let qs := DowngradeAgree.forwarded acc t w in
+       exists k : nat,
+         k <= length qs /\
+         ReqFwd.be_stream be fuel (List.flat_map (H2Trans.serialize t) qs) =
+         ListDef.map NgxH2Pair.rview (ListDef.firstn k (ListDef.map (DowngradeAgree.h1_req t) qs))
+NgxH2Pair.trans_pair_h2_chunked
+     : forall (acc : DowngradeAgree.acceptor) (t : H2Trans.tprofile) (be : ReqFwd.backend)
+         (fuel : nat) (w : DowngradeAgree.fconn),
+       H2Trans.tp_body t = Downgrade.BfChunked ->
+       H2Trans.tp_trailers t <> Downgrade.TrChunked ->
+       Expect.faithful_close_on NgxH2Pair.qw_ok_ws_rt be ->
+       let qs := DowngradeChunked.forwarded_ch acc t w in
+       exists k : nat,
+         k <= length qs /\
+         ReqFwd.be_stream be fuel (List.flat_map (H2Trans.serialize t) qs) =
+         ListDef.map NgxH2Pair.rview
+           (ListDef.firstn k (ListDef.map (DowngradeChunked.ch_req t) qs))
+NgxH2Pair.rpair_v2_ngx_ngx
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field))
+         (lim lim' fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall (NgxH2Pair.ngx_v2_front sec) ws ->
+       RPairs.answers RPairImpl.NgxW.ngx_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_ngx lim') eof ws
+         (ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws)) serve
+NgxH2Pair.rpair_v2_ngx_hap
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field)) 
+         (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall (NgxH2Pair.ngx_v2_front sec) ws ->
+       RPairs.answers RPairImpl.HapW.hap_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_ngx lim) eof ws
+         (ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws)) serve
+NgxH2Pair.rpair_v2_ngx_tomcat
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field))
+         (be : ReqFwd.backend) (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       NgxH2Pair.sec_ok sec ->
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite => NgxH2Pair.ngx_v2_front sec w /\ NgxH2Pair.rt_target w = true) ws ->
+       RPairs.answers RespWriters.tc_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_ngx lim) eof ws
+         (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+NgxH2Pair.rpair_v2_ngx_node
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field)) 
+         (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall
+         (fun w : ReqFwd.qwrite =>
+          NgxH2Pair.ngx_v2_front sec w /\
+          List.forallb H1Ser.field_ok (ReqFwd.qw_fs w) = true /\ NgxH2Pair.rt_target w = true)
+         ws ->
+       RPairs.answers RespWriters.node_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_ngx lim) eof ws
+         (ReqFwd.be_stream PingoraFwd.be_node fuel (ReqFwd.qstream ws)) serve
+NgxNgx.pair_ngx_ngx_x
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall NgxNgx.ngx_front_x ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxNgx.pair_ngx_ngx_reads
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (fuel : nat) (ws : list ReqFwd.qwrite) (a : Bytes.bytes) (reads : list (list Byte.byte)),
+       ListDef.Forall NgxNgx.ngx_front_x ws ->
+       NgxNgx.tail_ok NgxNgx.ngx_front_x a ->
+       List.concat reads = (ReqFwd.qstream ws ++ a)%list ->
+       exists k : nat,
+         k <= length ws /\
+         fst (NgxNgx.ngx_rd lim early (fun _ : NgxNgx.view => false) fuel nil reads) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxNgx.pair_ngx_ws_ngx
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool)
+         (status : Tunnel.view -> nat) (fuel : nat) (ws : list ReqFwd.qwrite) 
+         (z : Bytes.bytes) (reads : list (list Byte.byte)),
+       ListDef.Forall NgxNgx.ngx_front_x ws ->
+       List.concat reads = Tunnel.fwd_conn Tunnel.ftun_rfc status ws z ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst
+           (NgxNgx.ngx_rd lim early (fun v : NgxNgx.view => PeanoNat.Nat.eqb (status v) 101) fuel
+              nil reads) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd
+            (NgxNgx.ngx_rd lim early (fun v : NgxNgx.view => PeanoNat.Nat.eqb (status v) 101) fuel
+               nil reads) =
+          Some tun -> tun = z)
+NgxNode.pair_ngx_node_reads
+     : forall (upg : bool) (ws : list ReqFwd.qwrite) (reads : list (list Byte.byte))
+         (z : list Byte.byte),
+       ListDef.Forall NgxNode.ngx_front_ctl ws ->
+       (List.concat reads ++ z)%list = ReqFwd.qstream ws ->
+       exists k : nat,
+         k <= length ws /\
+         ListDef.map NgxNode.lview (NodeReq.node_msgs upg reads) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxNode.pair_ngx_ws_node_listener
+     : forall (ws : list ReqFwd.qwrite) (reads : list (list Byte.byte)) (z : list Byte.byte),
+       ListDef.Forall NgxNode.ngx_front_x ws ->
+       (List.concat reads ++ z)%list = ReqFwd.qstream ws ->
+       exists k : nat,
+         k <= length ws /\
+         ListDef.map NgxNode.lview (NodeReq.node_msgs true reads) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxNode.pair_ngx_ws_node_cuts
+     : forall (ws : list ReqFwd.qwrite) (reads : list (list Byte.byte)) (z : list Byte.byte),
+       ListDef.Forall NgxNode.ngx_front_x ws ->
+       (List.concat reads ++ z)%list = ReqFwd.qstream ws ->
+       NgxNode.cuts_ok ws 0 reads ->
+       exists k : nat,
+         k <= length ws /\
+         ListDef.map NgxNode.lview (NodeReq.node_msgs false reads) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxNode.pair_node_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwdDev.qw_ok_ctl ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxTomcat.pair_ngx_tomcat
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_set ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxTomcat.pair_ngx_ws_tomcat
+     : forall (be : ReqFwd.backend) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_set ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+NgxTomcat.pair_ngx_tomcat_abort
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite) (w : ReqFwd.qwrite) (a s : list Byte.byte),
+       ListDef.Forall NgxTomcat.ngx_front_set ws ->
+       NgxTomcat.ngx_front_set w ->
+       ReqFwd.qw_bytes w = (a ++ s)%list ->
+       s <> nil ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec TomcatProfile.tomcat_profile) fuel
+           (ReqFwd.qstream ws ++ a)%list =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxTomcat.pair_tomcat_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwdDev.qw_ok_ctl ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxTomcat.pair_ngx_tomcat_vis
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_vis ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxTomcat.pair_ngx_tomcat_relaxed
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxTomcat.tc_be_dv NgxTomcat.tomcat_relaxed_rldev be ->
+       ListDef.Forall NgxTomcat.ngx_front_vis ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxTomcat.pair_ngx_ws_tomcat_relaxed
+     : forall (be : ReqFwd.backend) (status : Tunnel.view -> nat) (fuel : nat)
+         (ws : list ReqFwd.qwrite) (z : Bytes.bytes),
+       NgxTomcat.tc_be_dv NgxTomcat.tomcat_relaxed_rldev be ->
+       ListDef.Forall NgxTomcat.ngx_front_vis ws ->
+       exists k : nat,
+         k <= length (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws) /\
+         fst (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (Tunnel.fwd_reqs Tunnel.ftun_rfc status ws)) /\
+         (forall tun : Bytes.bytes,
+          snd (Tunnel.be_ustream be status fuel (Tunnel.fwd_conn Tunnel.ftun_rfc status ws z)) =
+          Some tun -> tun = z \/ tun = nil)
+NgxUri.pair_ngx_uri_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall NgxUri.ngx_uri_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxUri.pair_ngx_uri_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall NgxUri.ngx_uri_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxUri.pair_ngx_uri_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall NgxUri.ngx_uri_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxUri.pair_ngx_uri_pg
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall NgxUri.ngx_uri_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_pg fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxUri.pair_ngx_uri_node
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall NgxUri.ngx_uri_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_node fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+Pair.pair_ngx_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+Pair.pair_hap_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.hap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+Pair.pair_ngx_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+Pair.pair_hap_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.hap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+Pair.pair_ngx_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+Pair.pair_hap_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.hap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+PingoraFwd.pair_pg_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+PingoraFwd.pair_pg_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+PingoraFwd.pair_pg_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+PingoraFwd.pair_pg_pg
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_pg fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+PingoraFwd.pair_ngx_pg
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_pg fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+PingoraFwd.pair_hap_pg
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.hap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_pg fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+PingoraFwd.pair_pg_node
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_node fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+PingoraFwd.pair_ngx_node
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_node fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+PingoraFwd.pair_hap_node
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.hap_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream PingoraFwd.be_node fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+RPairs.rpair_gen
+     : forall (P : RPair.rwrite -> Prop) (rd : RPair.rreader) (eof : bool)
+         (ws : list ReqFwd.qwrite) (vs : list (Bytes.bytes * Bytes.bytes * Bytes.bytes))
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       RPair.rfaithful rd ->
+       (forall w : RPair.rwrite, P w -> RPair.rw_ok w) ->
+       (exists j : nat, j <= length ws /\ vs = ListDef.map ReqFwd.qw_view (ListDef.firstn j ws)) ->
+       RPairs.answers P eof serve -> RPairs.reads_answers rd eof ws vs serve
+RPairs.rpair_rfc_reader
+     : forall (rp : Response.RProfile) (be : ReqFwd.backend) (fuel : nat) 
+         (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ReqFwd.faithful be ->
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       RPairs.answers RPair.rw_ok eof serve ->
+       RPairs.reads_answers (RPair.rd_spec rp) eof ws
+         (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_ngx_hap
+     : forall (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       RPairs.answers RPairImpl.HapW.hap_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_ngx lim) eof ws
+         (ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_hap_ngx
+     : forall (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ListDef.Forall Pair.hap_front ws ->
+       RPairs.answers RPairImpl.NgxW.ngx_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_hap true) eof ws
+         (ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_ngx_ngx
+     : forall (lim lim' fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       RPairs.answers RPairImpl.NgxW.ngx_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_ngx lim') eof ws
+         (ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_hap_hap
+     : forall (fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ListDef.Forall Pair.hap_front ws ->
+       RPairs.answers RPairImpl.HapW.hap_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_hap true) eof ws
+         (ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_pg_ngx
+     : forall (upg : bool) (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       RPairs.answers RPairImpl.NgxW.ngx_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_pg upg) eof ws
+         (ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_pg_hap
+     : forall (upg : bool) (fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       RPairs.answers RPairImpl.HapW.hap_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_pg upg) eof ws
+         (ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_node_ngx
+     : forall (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ListDef.Forall ReqFwdDev.qw_ok_ctl ws ->
+       RPairs.answers RPairImpl.NgxW.ngx_writes eof serve ->
+       RPairs.reads_answers RPairImpl.rd_node eof ws
+         (ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_ngx_node
+     : forall (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       RPairs.answers RespWriters.node_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_ngx lim) eof ws
+         (ReqFwd.be_stream PingoraFwd.be_node fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_hap_node
+     : forall (fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ListDef.Forall Pair.hap_front ws ->
+       RPairs.answers RespWriters.node_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_hap true) eof ws
+         (ReqFwd.be_stream PingoraFwd.be_node fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_pg_node
+     : forall (upg : bool) (fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       ListDef.Forall PingoraFwd.pg_front ws ->
+       RPairs.answers RespWriters.node_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_pg upg) eof ws
+         (ReqFwd.be_stream PingoraFwd.be_node fuel (ReqFwd.qstream ws)) serve
+RPairs.rpair_ngx_tomcat
+     : forall (be : ReqFwd.backend) (lim fuel : nat) (eof : bool) (ws : list ReqFwd.qwrite)
+         (serve : Bytes.bytes * Bytes.bytes * Bytes.bytes -> RPair.rwrite),
+       NgxTomcat.tomcat_be be ->
+       ListDef.Forall NgxTomcat.ngx_front_set ws ->
+       RPairs.answers RespWriters.tc_writes eof serve ->
+       RPairs.reads_answers (RPairImpl.rd_ngx lim) eof ws
+         (ReqFwd.be_stream be fuel (ReqFwd.qstream ws)) serve
+ReqFwd.pair_ngx_backend
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ReqFwd.pair_hap_backend
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ReqFwdDev.pair_dev_ngx_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwdDev.ngx_front_dev ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ReqFwdDev.pair_dev_hap_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwdDev.hap_front_dev ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ReqFwdDev.pair_dev_ngx_ngx
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwdDev.ngx_front_dev ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ReqFwdDev.pair_dev_hap_hap
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwdDev.hap_front_dev ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ReqFwdDev.pair_dev_ngx_rfc
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwdDev.ngx_front_ctl ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ReqFwdSp.pair_ngx_ngx_sp
+     : forall (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwdSp.qstream_sp ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ReqFwdSp.pair_ngx_hap_sp
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwdSp.qstream_sp ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ReqFwdSp.pair_ngx_rfc_sp
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwdSp.qstream_sp ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+TwoHop.pair_hosts
+     : forall (q : Spec.Profile) (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwdDev.qw_ok_ctl ws ->
+       (exists k : nat,
+          k <= length ws /\
+          ListDef.map (fun v : TwoHop.fview => SpRun.sq (TwoHop.v_host v))
+            (TwoHop.fbe_stream (TwoHop.fbe_spec q) fuel (ReqFwd.qstream ws)) =
+          ListDef.map TwoHop.w_host (ListDef.firstn k ws)) /\
+       exists k : nat,
+         k <= length ws /\
+         ListDef.map TwoHop.v_host
+           (TwoHop.fbe_stream (TwoHop.fbe_ngx lim) fuel (ReqFwd.qstream ws)) =
+         ListDef.map TwoHop.w_host (ListDef.firstn k ws)
+Abnf.matchb_spec
+     : forall (r : Abnf.rule) (w : Bytes.bytes), Abnf.matchb r w = true <-> Abnf.matches r w
+Viable.viable_spec
+     : forall (r : Abnf.rule) (u : Bytes.bytes),
+       Viable.viable r u = true <-> exists z : list Byte.byte, Abnf.matches r (u ++ z)%list
+Main.spec_sound
+     : forall (p : Spec.Profile) (x : Bytes.bytes),
+       Spec.ws_colon p = false -> Spec.Allowed x (Exec.spec p x)
+Main.spec_complete
+     : forall (p : Spec.Profile) (x : Bytes.bytes) (r : Spec.request) (rest : Bytes.bytes)
+         (close : bool),
+       Spec.Req p x r rest close ->
+       exists (r' : Spec.request) (close' : bool),
+         Exec.spec p x = Spec.OAccept r' rest close' /\ SpRun.req_sim r r'
+Ambiguity.req_unique
+     : forall (p q : Spec.Profile) (x : Bytes.bytes) (r1 : Spec.request) 
+         (rest1 : Bytes.bytes) (c1 : bool) (r2 : Spec.request) (rest2 : Bytes.bytes) 
+         (c2 : bool),
+       Spec.Req p x r1 rest1 c1 -> Spec.Req q x r2 rest2 c2 -> SpRun.req_sim r1 r2 /\ rest1 = rest2
+Prefix.spec_prefix_accept
+     : forall (p : Spec.Profile) (x : Bytes.bytes) (y : list Byte.byte) 
+         (r : Spec.request) (rest : Bytes.bytes) (close : bool),
+       Exec.spec p x = Spec.OAccept r rest close ->
+       Exec.spec p (x ++ y)%list = Spec.OAccept r (rest ++ y)%list close
+Stream.stream_fuel_comparable
+     : forall (p q : Spec.Profile) (fuel : nat) (x : Bytes.bytes),
+       Stream.comparable (fst (Stream.stream_fuel p fuel x)) (fst (Stream.stream_fuel q fuel x))
+ReqFwd.qser_roundtrip
+     : forall (hx : nat -> Bytes.bytes) (m t : Bytes.bytes) (fs : list Spec.field)
+         (fr : ReqFwd.qfr) (body : Bytes.bytes) (y : list Byte.byte),
+       FwdSer.hx_ok hx ->
+       ReqFwd.qser_ok m t fs = true ->
+       ReqFwd.qfr_ok fs fr body ->
+       Spec.Req Spec.strict (ReqFwd.qser hx m t fs fr body ++ y)%list
+         {|
+           Spec.req_method := m;
+           Spec.req_target := t;
+           Spec.req_version := (1, 1);
+           Spec.req_fields := fs;
+           Spec.req_body := body;
+           Spec.req_trailers := ReqFwd.qtr fr
+         |} y (negb (Spec.persistent 1 fs))
+ReqFwd.qser_all_profiles
+     : forall (q : Spec.Profile) (hx : nat -> Bytes.bytes) (m t : Bytes.bytes)
+         (fs : list Spec.field) (fr : ReqFwd.qfr) (body : Bytes.bytes) 
+         (y : list Byte.byte),
+       FwdSer.hx_ok hx ->
+       ReqFwd.qser_ok m t fs = true ->
+       ReqFwd.qfr_ok fs fr body ->
+       exists (r' : Spec.request) (c' : bool),
+         Exec.spec q (ReqFwd.qser hx m t fs fr body ++ y)%list = Spec.OAccept r' y c' /\
+         Spec.req_method r' = m /\ Spec.req_target r' = t /\ Spec.req_body r' = body
+H1Ser.ser_roundtrip
+     : forall (f : Spec.request) (y : list Byte.byte),
+       H1Ser.ser_ok f = true ->
+       Spec.Req Spec.strict (H1Ser.ser f ++ y)%list f y
+         (negb (Spec.persistent 1 (Spec.req_fields f)))
+RSer.rser_roundtrip
+     : forall (m : Bytes.bytes) (r : Response.response) (eof : bool) (y : list Byte.byte),
+       RSer.rser_ok m r = true ->
+       Response.Resp Response.rstrict eof m (RSer.rser r ++ y)%list r y
+         (if Response.tunnel m (Response.rsp_status r)
+          then Response.CTunnel
+          else
+           if Spec.persistent 1 (Response.rsp_fields r) then Response.CKeep else Response.CClose)
+H2Enc.hencode_roundtrip
+     : forall (nev : list bool) (fs : list Spec.field),
+       List.forallb H2Enc.short fs = true ->
+       Hpack.hdecode Hpack.p_std (H2Enc.hencode nev fs) = Some fs
+H3Send.qencode_roundtrip
+     : forall (sget dget : nat -> option Spec.field) (nev : list bool) (fs : list Spec.field),
+       Qpack.decode_section sget dget (H3Send.qencode nev fs) = Some fs
+Hpack.decode_max_monotone
+     : forall (p1 p2 : Hpack.hprofile) (x : Bytes.bytes) (fs : list Spec.field),
+       Hpack.hp_cap p1 = Hpack.hp_cap p2 ->
+       Hpack.hp_max p1 <= Hpack.hp_max p2 ->
+       Hpack.hdecode p1 x = Some fs -> Hpack.hdecode p2 x = Some fs
+Qpack.qsch_run_inv
+     : forall (promised : nat) (arr : list Qpack.qpend) (st : Qpack.qsched) 
+         (evs : list Qpack.qev) (st' : Qpack.qsched),
+       Qpack.qs_inv promised arr st ->
+       Qpack.qsch_run promised st evs = Some st' ->
+       Qpack.qs_inv promised (arr ++ Qpack.arrivals evs) st'
+NgxNgx.ngx_req_ext
+     : forall (lim : nat) (x m t : Bytes.bytes) (v : nat * nat) (fs : list Spec.field)
+         (b r : Bytes.bytes) (c : bool) (z : list Byte.byte),
+       NgxReq.ngx_req lim x = NgxReq.NAccept m t v fs b r c ->
+       NgxReq.ngx_req lim (x ++ z)%list = NgxReq.NAccept m t v fs b (r ++ z)%list c
+NgxNgx.ngx_rd_prefix
+     : forall (P : ReqFwd.qwrite -> Prop) (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool)
+         (sw : NgxNgx.view -> bool) (fuel : nat) (z a : Bytes.bytes),
+       ReqFwdDev.faithful_on P (ReqFwd.be_ngx lim) ->
+       NgxNgx.tail_ok P a ->
+       forall (ws : list ReqFwd.qwrite) (buf : list Byte.byte) (reads : list Bytes.bytes),
+       ListDef.Forall P ws ->
+       (buf ++ List.concat reads)%list = NgxNgx.conn sw ws z a ->
+       exists k : nat,
+         k <= length (NgxNgx.reqs sw ws) /\
+         fst (NgxNgx.ngx_rd lim early sw fuel buf reads) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k (NgxNgx.reqs sw ws)) /\
+         (forall tun : Bytes.bytes,
+          snd (NgxNgx.ngx_rd lim early sw fuel buf reads) = Some tun -> tun = z)
+ReqFwd.be_stream_prefix
+     : forall (be : ReqFwd.backend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ReqFwd.faithful be ->
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+ReqFwdDev.be_stream_prefix_on
+     : forall (P : ReqFwd.qwrite -> Prop) (be : ReqFwd.backend) (fuel : nat)
+         (ws : list ReqFwd.qwrite),
+       ReqFwdDev.faithful_on P be ->
+       ListDef.Forall P ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+Expect.be_stream_prefix_close
+     : forall (P : ReqFwd.qwrite -> Prop) (be : ReqFwd.backend) (fuel : nat)
+         (ws : list ReqFwd.qwrite),
+       Expect.faithful_close_on P be ->
+       ListDef.Forall P ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream be fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+TwoHop.fbe_stream_prefix
+     : forall (P : ReqFwd.qwrite -> Prop) (R : list Spec.field -> list Spec.field -> Prop)
+         (be : TwoHop.fbackend) (fuel : nat) (ws : list ReqFwd.qwrite),
+       TwoHop.ffaithful_on P R be ->
+       ListDef.Forall P ws ->
+       exists k : nat,
+         k <= length ws /\
+         List.Forall2 (TwoHop.sees R) (TwoHop.fbe_stream be fuel (ReqFwd.qstream ws))
+           (ListDef.firstn k ws)
+Refine.compose
+     : forall (F W : ReqFwd.qwrite -> Prop) (be : ReqFwd.backend),
+       (forall w : ReqFwd.qwrite, F w -> W w) -> Refine.gamma W be -> Refine.NoSmuggle F be
+CompInst.h1_trace_safe
+     : forall (q : Spec.Profile)
+         (s : CompTrace.st Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)),
+       CompTrace.Reach Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)
+         ReqFwd.qw_bytes ReqFwd.qw_ok (CompInst.spec_view_mr q) s ->
+       CompSpec.prefix_by eq
+         (CompTrace.s_got Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s)
+         (ListDef.map ReqFwd.qw_view
+            (CompTrace.s_fwd Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s)) /\
+       (CompTrace.s_bclosed Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s =
+        false ->
+        CompTrace.s_pos Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s =
+        length
+          (CompRefine.carrier ReqFwd.qw_bytes
+             (ListDef.firstn
+                (length
+                   (CompTrace.s_got Byte.byte ReqFwd.qwrite
+                      (Bytes.bytes * Bytes.bytes * Bytes.bytes) s))
+                (CompTrace.s_fwd Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)
+                   s))))
+CompInst.ngx_trace_safe
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool)
+         (s : CompTrace.st Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)),
+       CompTrace.Reach Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)
+         ReqFwd.qw_bytes ReqFwd.qw_ok (NgxNgx.ngx_mr lim early) s ->
+       CompSpec.prefix_by eq
+         (CompTrace.s_got Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s)
+         (ListDef.map ReqFwd.qw_view
+            (CompTrace.s_fwd Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s)) /\
+       (CompTrace.s_bclosed Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s =
+        false ->
+        CompTrace.s_pos Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s =
+        length
+          (CompRefine.carrier ReqFwd.qw_bytes
+             (ListDef.firstn
+                (length
+                   (CompTrace.s_got Byte.byte ReqFwd.qwrite
+                      (Bytes.bytes * Bytes.bytes * Bytes.bytes) s))
+                (CompTrace.s_fwd Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)
+                   s))))
+CompInst.h1_chain
+     : forall (P1 P2 : ReqFwd.qwrite -> Prop) (be1 be2 : ReqFwd.backend) 
+         (fuel : nat) (ws1 ws2 : list ReqFwd.qwrite),
+       Expect.faithful_close_on P1 be1 ->
+       Expect.faithful_close_on P2 be2 ->
+       ListDef.Forall P1 ws1 ->
+       ListDef.Forall P2 ws2 ->
+       CompCompose.Relay (fun v : Bytes.bytes * Bytes.bytes * Bytes.bytes => v)
+         (ReqFwd.be_stream be1 fuel (ReqFwd.qstream ws1)) (ListDef.map ReqFwd.qw_view ws2) ->
+       CompSpec.prefix_by eq (ReqFwd.be_stream be2 fuel (ReqFwd.qstream ws2))
+         (ListDef.map ReqFwd.qw_view ws1)
+CompInst.h1_chain_ngx_hap
+     : forall (lim fuel : nat) (ws1 ws2 : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws1 ->
+       ListDef.Forall ReqFwd.qw_ok ws2 ->
+       CompCompose.Relay (fun v : Bytes.bytes * Bytes.bytes * Bytes.bytes => v)
+         (ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws1))
+         (ListDef.map ReqFwd.qw_view ws2) ->
+       CompSpec.prefix_by eq (ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws2))
+         (ListDef.map ReqFwd.qw_view ws1)
+QpackH3.h3_qpack_decides
+     : forall (reject : nat -> bool) (mp : H2Msg.mprofile) (qpf : Qpack.qprofile)
+         (sget : nat -> option Spec.field) (promised : nat) (t : Qpack.dqtable)
+         (evs1 : list QpackH3.qcev) (c1 : QpackH3.qconn) (evs2 : list QpackH3.qcev)
+         (c2 : QpackH3.qconn) (k : nat) (x : Bytes.bytes),
+       QpackH3.qc_run qpf sget promised (QpackH3.qc0 t) evs1 = Some c1 ->
+       QpackH3.qc_run qpf sget promised c1 evs2 = Some c2 ->
+       Qpack.of_stream k (Qpack.arrivals (QpackH3.qevs_of evs2)) = nil ->
+       (forall s : Qpack.qpend,
+        List.In s (Qpack.of_stream k (Qpack.qs_pend (QpackH3.qc_sch c1))) ->
+        Qpack.qp_ric s <= Qpack.dq_inserted (QpackH3.qc_tbl c2)) ->
+       (forall m : H3Wire.h3msg,
+        H3Wire.h3_front reject true x = H3Wire.NOk m ->
+        let n := length (Qpack.of_stream k (Qpack.arrivals (QpackH3.qevs_of evs1))) in
+        0 < n /\ (H3Wire.n_trailer m <> None -> 1 < n)) ->
+       H3Msg.h3_outcome_q reject (QpackH3.dq_conn k c2) mp true x <> H3Msg.OWait /\
+       H3Msg.h3_outcome_q reject (QpackH3.dq_conn k c2) mp true x <> H3Msg.OBlocked
+QpackH3.dq_conn_sound
+     : forall (secof : Bytes.bytes -> QpackH3.qsec -> Prop) (qpf : Qpack.qprofile)
+         (sget : nat -> option Spec.field) (promised : nat) (t : Qpack.dqtable)
+         (evs : list QpackH3.qcev) (c : QpackH3.qconn) (sid ord : nat) 
+         (y : Bytes.bytes) (r : H3Msg.qdec),
+       QpackH3.qc_run qpf sget promised (QpackH3.qc0 t) evs = Some c ->
+       QpackH3.SectionCorrespondence secof c sid ord y ->
+       QpackH3.dq_conn sid c ord y = r ->
+       r <> H3Msg.QdBlocked ->
+       exists (s : QpackH3.qsec) (t0 : Qpack.dqtable),
+         secof y s /\
+         QpackH3.tbl_later t0 (QpackH3.qc_tbl c) /\
+         QpackH3.sc_ric s <= Qpack.dq_inserted t0 /\ r = QpackH3.qdec_sec qpf sget t0 s
+Observe.all_layers_well_behaved
+     : forall (p : Spec.Profile) (mp : H2Msg.mprofile) (lim reject : nat -> bool)
+         (qmp : H2Msg.mprofile) (qpf : Qpack.qprofile) (sget : nat -> option Spec.field)
+         (promised sid : nat),
+       Observe.WellBehaved (Observe.h1_reader p) /\
+       Observe.WellBehaved (Observe.h2r_reader mp) /\
+       Observe.WellBehaved (Observe.grpc_reader mp lim) /\
+       Observe.WellBehaved (Observe.h3q_reader reject qmp qpf sget promised sid)
+CompMux.h3_downgrade_id
+     : forall (reject : nat -> bool) (ended : bool) (sids : list nat)
+         (fr : list (nat * list Byte.byte)),
+       List.NoDup sids ->
+       let r := CompMux.mux_recv Byte.byte (H3Wire.h3_requests reject ended) sids fr in
+       CompSpec.IdPreserving (fun i : nat => i < length r)
+         (fun i : nat => ListDef.nth i (ListDef.map fst r) 0)
+Grpc.grpc_server_profile_free
+     : forall (h1 h2 : Hpack.hprofile) (ok1 ok2 : nat -> bool) (v1 v2 : bool)
+         (p1 p2 : H2Msg.mprofile) (l1 l2 : nat -> bool) (sid : nat) (x : Bytes.bytes)
+         (c1 c2 : Grpc.gcall),
+       Grpc.grpc_server h1 ok1 v1 p1 l1 sid x = Some c1 ->
+       Grpc.grpc_server h2 ok2 v2 p2 l2 sid x = Some c2 -> c1 = c2
+Grpc.grpc_server_st_profile_free
+     : forall (h1 h2 : Hpack.hprofile) (ok1 ok2 : nat -> bool) (v1 v2 : bool)
+         (p1 p2 : H2Msg.mprofile) (l1 l2 : nat -> bool) (st : Hpack.hstate) 
+         (sid : nat) (x : Bytes.bytes) (s1 s2 : Hpack.hstate) (c1 c2 : Grpc.gcall),
+       Grpc.grpc_server_st h1 ok1 v1 p1 l1 st sid x = (Some s1, Some c1) ->
+       Grpc.grpc_server_st h2 ok2 v2 p2 l2 st sid x = (Some s2, Some c2) -> s1 = s2 /\ c1 = c2
