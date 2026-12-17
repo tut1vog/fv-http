@@ -91,3 +91,14 @@ NgxE2E.ngx_e2e_chain
 NgxE2E.ngx_e2e_semantic
 NgxE2E.ngx_e2e
 NgxE2E.ngx_policy_rewrites
+HapFull.hap_req_agree_full
+HapFull.hap_full_exact
+HapFull.hap_full
+HapFull.hap_full_sp
+HapFull.hap_drops_us
+ScopeCompose.ngx_chain_gen
+ScopeCompose.ngx_chain_semantic
+ScopeCompose.ngx_scope_in_hap
+ScopeCompose.ngx_hap_e2e_semantic
+ScopeCompose.ngx_hap_e2e
+ScopeCompose.scope_strict

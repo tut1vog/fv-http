@@ -1008,3 +1008,179 @@ SpFull.h1_full_sp
        CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
          InstH1.W_h1 (fun _ : InstH1.h1_name => True) (SpFull.h1_read_sp O conn orgs q fuel ws)
          (SpFull.h1_sent_sp O conn orgs ws)
+SpFull.h1_full_sp_trace_safe_close
+     : forall (p q : Spec.Profile) (s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
+       Spec.profile_le p q ->
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwdSp.qw_bytes_sp ReqFwd.qw_ok
+         (Stream.spec_mr p) s ->
+       CompTrace.Inv Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwdSp.qw_bytes_sp
+         InstH1.qw_full SpRun.req_sim ReqFwd.qw_ok s
+NgxPolicy.ngx_fwd_policy
+     : forall (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (m t : Bytes.bytes) (v : nat * nat) (fs : list Spec.field) (ch : bool) 
+         (b : Bytes.bytes),
+       NgxPolicy.NgxPolicy hostv
+         {|
+           Spec.req_method := m;
+           Spec.req_target := t;
+           Spec.req_version := v;
+           Spec.req_fields := fs;
+           Spec.req_body := b;
+           Spec.req_trailers := nil
+         |} (InstH1.qw_full (Pair.ngx_fwd hostv buffering part m t fs ch b))
+NgxPolicy.ngx_relay_close_policy
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (fuel : nat) (x : Bytes.bytes),
+       List.Forall2
+         (fun (rin : Spec.request) (w : ReqFwd.qwrite) =>
+          NgxPolicy.NgxPolicy hostv rin (InstH1.qw_full w))
+         (NgxPolicy.ngx_reads_close lim early hostv fuel x)
+         (RelayClose.ngx_relay_close lim early hostv buffering part fuel x)
+NgxPolicy.ngx_reads_close_mr
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (fuel : nat) (x : Bytes.bytes),
+       Middle.is_prefix (NgxPolicy.ngx_reads_close lim early hostv fuel x)
+         (CompStream.mstream (NgxPolicy.ngx_full_mr_close lim early) fuel x)
+NgxPolicy.ngx_reads_full_mr
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (fuel : nat) (x : Bytes.bytes),
+       Middle.is_prefix (NgxPolicy.ngx_reads_close lim early hostv fuel x)
+         (CompStream.mstream (NgxFull.ngx_full_mr lim) fuel x)
+NgxPolicy.ngx_relay_close_after_close
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (f : nat) (x m t : Bytes.bytes) (v : nat * nat) (fs : list Spec.field) 
+         (b r : Bytes.bytes) (c : bool),
+       NgxReq.ngx_req lim x = NgxReq.NAccept m t v fs b r c ->
+       (c || early m t)%bool = true ->
+       length (NgxPolicy.ngx_reads_close lim early hostv (S f) x) <= 1 /\
+       length (RelayClose.ngx_relay_close lim early hostv buffering part (S f) x) <= 1
+NgxE2E.ngx_e2e_chain
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : list Byte.byte -> list (list Byte.byte))
+         (q : Spec.Profile) (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       CompSpec.prefix_by (NgxE2E.R_e2e hostv)
+         (CompStream.mstream (InstH1.spec_full_mr q) fuel2
+            (ReqFwdSp.qstream_sp (NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws)))
+         (ListDef.map InstH1.qw_full ws)
+NgxE2E.ngx_e2e_semantic
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (lim : nat)
+         (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) 
+         (buffering : bool) (part : list Byte.byte -> list (list Byte.byte)) 
+         (q : Spec.Profile) (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (NgxE2E.W_e2e hostv) NgxE2E.N_e2e
+         (SpFull.h1_read_sp O conn orgs q fuel2
+            (NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws))
+         (InstH1.h1_sent O conn orgs ws)
+NgxE2E.ngx_e2e
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (lim : nat)
+         (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) 
+         (buffering : bool) (part : list Byte.byte -> list (list Byte.byte)) 
+         (q : Spec.Profile) (fuel fuel2 : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       let ws2 := NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws in
+       CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         NgxFull.W_ngx NgxFull.N_ngx (NgxFull.ngx_read O conn orgs lim fuel ws)
+         (InstH1.h1_sent O conn orgs ws) /\
+       CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         InstH1.W_h1 (fun _ : InstH1.h1_name => True) (SpFull.h1_read_sp O conn orgs q fuel2 ws2)
+         (SpFull.h1_sent_sp O conn orgs ws2) /\
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (NgxE2E.W_e2e hostv) NgxE2E.N_e2e (SpFull.h1_read_sp O conn orgs q fuel2 ws2)
+         (InstH1.h1_sent O conn orgs ws)
+NgxE2E.ngx_policy_rewrites
+     : ReqFwd.qw_ok NgxE2E.w_pol /\
+       exists w2 : ReqFwd.qwrite,
+         NgxE2E.ngx_hop2 1000 RelayClose.never
+           (NgxFull.b2
+              (String.String (Ascii.Ascii false true false false false true true false)
+                 String.EmptyString))
+           true (fun d : Bytes.bytes => (d :: nil)%list) 2 (NgxE2E.w_pol :: nil) =
+         (w2 :: nil)%list /\
+         Spec.field_values Grammar.s_host (Spec.req_fields (InstH1.qw_full NgxE2E.w_pol)) =
+         (NgxFull.b2
+            (String.String (Ascii.Ascii true false false false false true true false)
+               String.EmptyString)
+          :: nil)%list /\
+         Spec.field_values Grammar.s_host (Spec.req_fields (InstH1.qw_full w2)) =
+         (NgxFull.b2
+            (String.String (Ascii.Ascii false true false false false true true false)
+               String.EmptyString)
+          :: nil)%list /\
+         Spec.field_values
+           (NgxFull.b2
+              (String.String (Ascii.Ascii false false false true true true true false)
+                 (String.String (Ascii.Ascii true false true true false true false false)
+                    (String.String (Ascii.Ascii true false false false false true true false)
+                       String.EmptyString))))
+           (Spec.req_fields (InstH1.qw_full w2)) =
+         Spec.field_values
+           (NgxFull.b2
+              (String.String (Ascii.Ascii false false false true true true true false)
+                 (String.String (Ascii.Ascii true false true true false true false false)
+                    (String.String (Ascii.Ascii true false false false false true true false)
+                       String.EmptyString))))
+           (Spec.req_fields (InstH1.qw_full NgxE2E.w_pol)) /\
+         Spec.field_values
+           (NgxFull.b2
+              (String.String (Ascii.Ascii true true false true false true true false)
+                 (String.String (Ascii.Ascii true false true false false true true false)
+                    (String.String (Ascii.Ascii true false true false false true true false)
+                       (String.String (Ascii.Ascii false false false false true true true false)
+                          (String.String (Ascii.Ascii true false true true false true false false)
+                             (String.String
+                                (Ascii.Ascii true false false false false true true false)
+                                (String.String
+                                   (Ascii.Ascii false false true true false true true false)
+                                   (String.String
+                                      (Ascii.Ascii true false false true false true true false)
+                                      (String.String
+                                         (Ascii.Ascii false true true false true true true false)
+                                         (String.String
+                                            (Ascii.Ascii true false true false false true true
+                                               false)
+                                            String.EmptyString)))))))))))
+           (Spec.req_fields (InstH1.qw_full NgxE2E.w_pol)) =
+         (NgxFull.b2
+            (String.String (Ascii.Ascii true false true false true true false false)
+               String.EmptyString)
+          :: nil)%list /\
+         Spec.field_values
+           (NgxFull.b2
+              (String.String (Ascii.Ascii true true false true false true true false)
+                 (String.String (Ascii.Ascii true false true false false true true false)
+                    (String.String (Ascii.Ascii true false true false false true true false)
+                       (String.String (Ascii.Ascii false false false false true true true false)
+                          (String.String (Ascii.Ascii true false true true false true false false)
+                             (String.String
+                                (Ascii.Ascii true false false false false true true false)
+                                (String.String
+                                   (Ascii.Ascii false false true true false true true false)
+                                   (String.String
+                                      (Ascii.Ascii true false false true false true true false)
+                                      (String.String
+                                         (Ascii.Ascii false true true false true true true false)
+                                         (String.String
+                                            (Ascii.Ascii true false true false false true true
+                                               false)
+                                            String.EmptyString)))))))))))
+           (Spec.req_fields (InstH1.qw_full w2)) =
+         nil
+HapFull.hap_req_agree_full
+     : forall (q : Spec.Profile) (x m u v : Bytes.bytes) (fs : list Spec.field) 
+         (b : Bytes.bytes) (tr : list Spec.field) (r : Bytes.bytes) (c : bool) 
+         (rq : Spec.request) (r' : Bytes.bytes) (c' : bool),
+       HapReq.hap_req x = HapReq.RAccept m u v fs b tr r c ->
+       Spec.Req q x rq r' c' ->
+       Spec.req_version rq = Spec.version_of v /\
+       exists (s : HapHeaders.ix) (out addh : list Spec.field),
+         HapHeaders.index_all false HapHeaders.ix0 (Spec.req_fields rq) = Some (s, out) /\
+         HapReq.uri_check (HapReq.find_meth m) u (HapHeaders.ix_host s) = Some addh /\
+         fs = (out ++ addh)%list

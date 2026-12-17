@@ -18,8 +18,8 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### 0.1 机械检查
 
-- `scripts/e2e-manifest.txt` 列出本文审计的 93 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
-- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 72 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`，RFC 9204 附录 A 的静态表 `QpackStatic.qpack_static`，轨迹精化的读者关系 `TraceRefine.RefinesClose` 与状态关系 `TraceRefine.StRel`，可执行语义的规范关闭标志 `CloseExec.close_of`，中间件的读写系统 `Middle.RReach` 与 nginx 的读入转发循环 `Middle.ngx_relay`，nginx 作为整条请求读者 `NgxFull.ngx_full_mr` 及其与写出请求的关系 `NgxFull.R_ngx`、改写 `NgxFull.W_ngx`、保留的字段名 `NgxFull.N_ngx`，带关闭标志的 nginx 中继 `RelayClose.ngx_relay_close`，与 `req_sim` 相容的观察 `TraceFull.ReqSimCompat`，「name: value」字节上的发送方逻辑请求 `SpFull.h1_sent_sp`，nginx 的转发策略关系 `NgxPolicy.NgxPolicy`、它转发的读入 `NgxPolicy.ngx_reads_close` 与带提前关闭的整条请求读者 `NgxPolicy.ngx_full_mr_close`，端到端关系 `NgxE2E.R_e2e`、改写 `NgxE2E.W_e2e` 与共同观察范围 `NgxE2E.N_e2e`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
+- `scripts/e2e-manifest.txt` 列出本文审计的 104 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
+- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 79 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`，RFC 9204 附录 A 的静态表 `QpackStatic.qpack_static`，轨迹精化的读者关系 `TraceRefine.RefinesClose` 与状态关系 `TraceRefine.StRel`，可执行语义的规范关闭标志 `CloseExec.close_of`，中间件的读写系统 `Middle.RReach` 与 nginx 的读入转发循环 `Middle.ngx_relay`，nginx 作为整条请求读者 `NgxFull.ngx_full_mr` 及其与写出请求的关系 `NgxFull.R_ngx`、改写 `NgxFull.W_ngx`、保留的字段名 `NgxFull.N_ngx`，带关闭标志的 nginx 中继 `RelayClose.ngx_relay_close`，与 `req_sim` 相容的观察 `TraceFull.ReqSimCompat`，「name: value」字节上的发送方逻辑请求 `SpFull.h1_sent_sp`，nginx 的转发策略关系 `NgxPolicy.NgxPolicy`、它转发的读入 `NgxPolicy.ngx_reads_close` 与带提前关闭的整条请求读者 `NgxPolicy.ngx_full_mr_close`，端到端关系 `NgxE2E.R_e2e`、改写 `NgxE2E.W_e2e` 与共同观察范围 `NgxE2E.N_e2e`，HAProxy 作为整条请求读者 `HapFull.hap_full_mr`、其关系 `HapFull.R_hap`、保留的字段名 `HapFull.keep_hap` 与 `HapFull.N_hap`，任意后端的链关系 `ScopeCompose.R_chain`、后端保持的维度 `ScopeCompose.BackSem` 与组合观察范围 `ScopeCompose.N_chain`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
 - 本文末尾的「指纹」表是每条陈述、每个定义体的 sha256 前 12 位，由脚本生成。
 
 `scripts/check-e2e.sh`（CI 中运行）机械保证的只有以下几件事：
@@ -267,6 +267,20 @@ V04：`NgxPolicy hostv rin rout` 把 nginx 对一条请求的修改写成显式�
 
 V05：前端 → nginx → RFC 后端。`ngx_e2e_chain`：后端从第 2 跳取下的请求按位置是前端写出请求某个前缀的 `R_e2e` 像，`R_e2e = req_sim ∘ NgxPolicy ∘ R_ngx`（第 2 跳、nginx 策略、第 1 跳依次组合）。`ngx_e2e_semantic`：在各跳共同的观察范围 `N_e2e`（`NgxFull.N_ngx` 中且不在 `ngx_req_hidden` 中的头部字段名）上，后端的逻辑请求在改写 `W_e2e hostv` 下与前端的意义相同：方法、target、版本、内容相等，Authority 是 `hostv`（按 SP 串比较），字段值按 SP 串与两端空白比较。这是 `Semantic`，不是 `Full`：两跳的请求结束位置是两条不同载体上的偏移，不可比较；`Full` 的边界部分按跳给出：`ngx_e2e` 同时给出第 1 跳 `Full`（观察范围 `W_ngx`、`N_ngx`）、第 2 跳 `Full`（`W_h1`，所有字段名）与端到端 `Semantic`（`W_e2e hostv`、`N_e2e`）。`ngx_policy_rewrites`：一个 Host 为 `a` 的写出到第 2 跳时 Host 为 `b`，`x-a` 不变，`Keep-Alive` 被去掉：端到端结论只能在声明的改写下成立，单跳改写 `W_h1` 不够。
 
+### E19 不同实现的观察范围组合：V06
+
+**定理**：`HapFull.hap_req_agree_full`、`HapFull.hap_full_exact`、`HapFull.hap_full`、`HapFull.hap_full_sp`、`HapFull.hap_drops_us`；`ScopeCompose.ngx_chain_gen`、`ScopeCompose.ngx_chain_semantic`、`ScopeCompose.ngx_scope_in_hap`、`ScopeCompose.ngx_hap_e2e_semantic`、`ScopeCompose.ngx_hap_e2e`、`ScopeCompose.scope_strict`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `HapReq.hap_req_agree`、`hap_rl_agree`、`hap_det`、`HapHeaders.hap_fields_back`；`ReqFwd.qser_roundtrip`、`ReqFwdSp.qser_sp_roundtrip`；E18 的 `NgxPolicy.ngx_relay_close_policy`、`ngx_reads_full_mr` 与 `NgxE2E` 的列表引理；E16 的 `NgxFull.ngx_full_exact` |
+| M | 写出 `Forall qw_ok ws`；`part` 拼回内容；后端在「name: value」字节上按关系 `Rb` 忠实（`faithful_exact`），`Rb` 保持 `BackSem Rb Nb` 所列维度；nginx 策略与 E18 相同 |
+| X | HAProxy 代码 ↔ `HapReq.hap_req`（HAProxy 配对定理已列的解析器对应）；E16–E18 的 nginx 假设 |
+
+HAProxy 作为后端（U3 的 HAProxy 部分）：`hap_req_agree_full` 在 `hap_req_agree` 上加版本与字段（字段经 `index_all`）；`hap_full`、`hap_full_sp` 在 `qw_ok` 写出下给出 `Full`，观察范围是改写 `W_h1` 与 `N_hap`（头部字段，名字满足 `keep_hap`：不含「_」，不是 Content-Length、Connection、Upgrade、Host；Host 值单独作为 Authority 保持），后者在 nginx 真实写出的字节上。`hap_drops_us`：名为 `x_a` 的字段写出了，HAProxy 的请求里没有。
+
+组合：`ngx_chain_gen` 对任意在 `qw_bytes_sp` 上按 `Rb` 忠实的后端给出链关系 `R_chain Rb = Rb ∘ NgxPolicy ∘ R_ngx`；`ngx_chain_semantic`：端到端观察范围是各跳范围的交 `N_chain Nb = N_ngx ∩ ngx_kept ∩ Nb`，在 `W_e2e hostv` 下 `Semantic`。实例：RFC 后端（`Nb` 为全部名字）与 HAProxy（`Nb = keep_hap`）。`ngx_scope_in_hap`：nginx 转发的范围包含在 HAProxy 的范围里，所以 nginx 之后接 HAProxy 时交就是 `N_e2e`；`ngx_hap_e2e` 同时给出第 1 跳 `Full`（`W_ngx`、`N_ngx`）、第 2 跳 `Full`（`W_h1`、`N_hap`）与端到端 `Semantic`（`W_e2e hostv`、`N_e2e`）。`scope_strict`：两种实现的范围不同，字段名 `x.a` 在 HAProxy 的范围里、不在 nginx 的范围里，交严格小于 HAProxy 的范围。
+
 ### E10 端到端组合（E05）
 
 **定理**：`E2E.e2e_system`、`E2E.e2e_safe`、`E2E.h1_chain_full`。
@@ -418,6 +432,17 @@ V05：前端 → nginx → RFC 后端。`ngx_e2e_chain`：后端从第 2 跳取�
 | 定理 `NgxE2E.ngx_e2e_semantic` | `460e4e8d5aee` |
 | 定理 `NgxE2E.ngx_e2e` | `c855a156926d` |
 | 定理 `NgxE2E.ngx_policy_rewrites` | `9e2d52633ec6` |
+| 定理 `HapFull.hap_req_agree_full` | `c71d76b72d65` |
+| 定理 `HapFull.hap_full_exact` | `6a0fe8457e07` |
+| 定理 `HapFull.hap_full` | `4a6f891f11ac` |
+| 定理 `HapFull.hap_full_sp` | `619bb3fc19bf` |
+| 定理 `HapFull.hap_drops_us` | `26ed0906f604` |
+| 定理 `ScopeCompose.ngx_chain_gen` | `8545fe7a0c7b` |
+| 定理 `ScopeCompose.ngx_chain_semantic` | `524b43b1c5d4` |
+| 定理 `ScopeCompose.ngx_scope_in_hap` | `0bb331ad0078` |
+| 定理 `ScopeCompose.ngx_hap_e2e_semantic` | `5604b815073b` |
+| 定理 `ScopeCompose.ngx_hap_e2e` | `0f44bcdeabda` |
+| 定理 `ScopeCompose.scope_strict` | `fe10a5c068e2` |
 | 定义 `ReqFwd.qw_ok` | `7665ecd673cf` |
 | 定义 `InstH1.W_h1` | `7cc8148016cc` |
 | 定义 `InstH1.h1_lreq_of` | `1501323cc63c` |
@@ -490,5 +515,12 @@ V05：前端 → nginx → RFC 后端。`ngx_e2e_chain`：后端从第 2 跳取�
 | 定义 `NgxE2E.R_e2e` | `0ea458043e50` |
 | 定义 `NgxE2E.W_e2e` | `33f5c0ccea18` |
 | 定义 `NgxE2E.N_e2e` | `1b02f50b3f71` |
+| 定义 `HapFull.hap_full_mr` | `4b5d1d262795` |
+| 定义 `HapFull.R_hap` | `39fa25cf0afd` |
+| 定义 `HapFull.keep_hap` | `31c3d21ee17b` |
+| 定义 `HapFull.N_hap` | `33ed20c2dbb9` |
+| 定义 `ScopeCompose.R_chain` | `e9db03921dab` |
+| 定义 `ScopeCompose.BackSem` | `f74932a50b1e` |
+| 定义 `ScopeCompose.N_chain` | `f7f13e1fc4fb` |
 
 <!-- e2e-fingerprints:end -->

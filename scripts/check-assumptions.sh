@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V05): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V06): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2290,6 +2290,40 @@ Print Assumptions NgxE2E.ngx_e2e_meaning.
 Print Assumptions NgxE2E.ngx_e2e_semantic.
 Print Assumptions NgxE2E.ngx_e2e.
 Print Assumptions NgxE2E.ngx_policy_rewrites.
+Print Assumptions HapFull.hap_req_shape.
+Print Assumptions HapFull.hap_req_agree_full.
+Print Assumptions HapFull.fv_app.
+Print Assumptions HapFull.fv_other.
+Print Assumptions HapFull.index_names.
+Print Assumptions HapFull.fv_names.
+Print Assumptions HapFull.ieq_lower.
+Print Assumptions HapFull.index_plain.
+Print Assumptions HapFull.fv_index_all.
+Print Assumptions HapFull.te_word_hr.
+Print Assumptions HapFull.te_loop_hr.
+Print Assumptions HapFull.te_parse_hr.
+Print Assumptions HapFull.index_nohost.
+Print Assumptions HapFull.index_all_nohost.
+Print Assumptions HapFull.index_all_host1.
+Print Assumptions HapFull.uri_check_host.
+Print Assumptions HapFull.host_one.
+Print Assumptions HapFull.hap_full_exact.
+Print Assumptions HapFull.hap_full_exact_sp.
+Print Assumptions HapFull.hap_meaning.
+Print Assumptions HapFull.hap_full.
+Print Assumptions HapFull.hap_full_sp.
+Print Assumptions HapFull.hap_drops_us.
+Print Assumptions ScopeCompose.ngx_chain_gen.
+Print Assumptions ScopeCompose.chain_meaning.
+Print Assumptions ScopeCompose.ngx_chain_semantic.
+Print Assumptions ScopeCompose.req_sim_back.
+Print Assumptions ScopeCompose.hap_back.
+Print Assumptions ScopeCompose.has_us_alnum.
+Print Assumptions ScopeCompose.kept_not.
+Print Assumptions ScopeCompose.ngx_scope_in_hap.
+Print Assumptions ScopeCompose.ngx_hap_e2e_semantic.
+Print Assumptions ScopeCompose.ngx_hap_e2e.
+Print Assumptions ScopeCompose.scope_strict.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

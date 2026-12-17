@@ -70,3 +70,10 @@ NgxPolicy.ngx_full_mr_close
 NgxE2E.R_e2e
 NgxE2E.W_e2e
 NgxE2E.N_e2e
+HapFull.hap_full_mr
+HapFull.R_hap
+HapFull.keep_hap
+HapFull.N_hap
+ScopeCompose.R_chain
+ScopeCompose.BackSem
+ScopeCompose.N_chain

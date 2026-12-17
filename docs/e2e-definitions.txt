@@ -1684,3 +1684,77 @@ fun n : InstH1.h1_name => NgxFull.N_ngx n /\ NgxPolicy.ngx_kept (snd n) = true
      : InstH1.h1_name -> Prop
 
 Arguments NgxE2E.N_e2e n
+HapFull.hap_full_mr =
+fun x : list Byte.byte =>
+match HapReq.hap_req x with
+| HapReq.RAccept m u v fs b tr r c =>
+    CompStream.MAcc
+      {|
+        Spec.req_method := m;
+        Spec.req_target := u;
+        Spec.req_version := Spec.version_of v;
+        Spec.req_fields := fs;
+        Spec.req_body := b;
+        Spec.req_trailers := tr
+      |} r c
+| HapReq.RErr => CompStream.MRej
+| HapReq.RMore => CompStream.MMore
+end
+     : CompStream.mreader Spec.request Byte.byte
+HapFull.R_hap =
+fun rh rs : Spec.request =>
+Spec.req_method rh = Spec.req_method rs /\
+Spec.req_target rh = Spec.req_target rs /\
+Spec.req_version rh = Spec.req_version rs /\
+Spec.req_body rh = Spec.req_body rs /\
+Spec.field_values Grammar.s_host (Spec.req_fields rh) =
+Spec.field_values Grammar.s_host (Spec.req_fields rs) /\
+(forall nm : Bytes.bytes,
+ HapFull.keep_hap nm = true ->
+ Spec.field_values nm (Spec.req_fields rh) = Spec.field_values nm (Spec.req_fields rs))
+     : Spec.request -> Spec.request -> Prop
+
+Arguments HapFull.R_hap rh rs
+HapFull.keep_hap =
+fun nm : Bytes.bytes =>
+(negb (HapHeaders.has_us nm) && negb (Bytes.bytes_eqb nm Grammar.s_content_length) &&
+ negb (Bytes.bytes_eqb nm Grammar.s_connection) && negb (Bytes.bytes_eqb nm HapHeaders.s_upgrade) &&
+ negb (Bytes.bytes_eqb nm Grammar.s_host))%bool
+     : Bytes.bytes -> bool
+
+Arguments HapFull.keep_hap nm
+HapFull.N_hap =
+fun n : InstH1.h1_name => fst n = false /\ HapFull.keep_hap (snd n) = true
+     : InstH1.h1_name -> Prop
+
+Arguments HapFull.N_hap n
+ScopeCompose.R_chain =
+fun (Rb : Spec.request -> Spec.request -> Prop) (hostv : Bytes.bytes) (r3 r1 : Spec.request) =>
+exists rin rout : Spec.request,
+  Rb r3 rout /\ NgxPolicy.NgxPolicy hostv rin rout /\ NgxFull.R_ngx rin r1
+     : (Spec.request -> Spec.request -> Prop) ->
+       Bytes.bytes -> Spec.request -> Spec.request -> Prop
+
+Arguments ScopeCompose.R_chain Rb%_function_scope hostv r3 r1
+ScopeCompose.BackSem =
+fun (Rb : Spec.request -> Spec.request -> Prop) (Nb : Bytes.bytes -> Prop) =>
+forall r3 rout : Spec.request,
+Rb r3 rout ->
+Spec.req_method r3 = Spec.req_method rout /\
+Spec.req_target r3 = Spec.req_target rout /\
+Spec.req_version r3 = Spec.req_version rout /\
+Spec.req_body r3 = Spec.req_body rout /\
+ListDef.map SpRun.sq (Spec.field_values Grammar.s_host (Spec.req_fields r3)) =
+ListDef.map SpRun.sq (Spec.field_values Grammar.s_host (Spec.req_fields rout)) /\
+(forall nm : Bytes.bytes,
+ Nb nm ->
+ ListDef.map SpRun.sq (Spec.field_values nm (Spec.req_fields r3)) =
+ ListDef.map SpRun.sq (Spec.field_values nm (Spec.req_fields rout)))
+     : (Spec.request -> Spec.request -> Prop) -> (Bytes.bytes -> Prop) -> Prop
+
+Arguments ScopeCompose.BackSem (Rb Nb)%_function_scope
+ScopeCompose.N_chain =
+fun (Nb : Bytes.bytes -> Prop) (n : InstH1.h1_name) => NgxE2E.N_e2e n /\ Nb (snd n)
+     : (Bytes.bytes -> Prop) -> InstH1.h1_name -> Prop
+
+Arguments ScopeCompose.N_chain Nb%_function_scope n
