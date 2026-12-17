@@ -184,7 +184,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | 组件 | S | M | I | V | C | R | 说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 规约核心（`Req`、`Exec`、`Allowed`） | 4 | 4 | – | 4 | – | 4 | `spec_sound`、`spec_complete`；Garden 对照与生成测试在 CI |
-| nginx 1.31.10 | 4 | 4 | 3 | 4 | 4 | 3 | 解析器桥接到 fv-nginx 的 VST，写出器只读源码；H2/H3 随机差分在 CI；fv-nginx 的 VST 不在本仓库 CI |
+| nginx 1.31.10 | 4 | 4 | 3 | 4 | 4 | 3 | 解析器和默认配置下的写出器（`create_request_bridge`）都桥接到 fv-nginx 的 VST；I 仍是 3，因为 `process_connection`、unique header、跨缓冲区续读和默认以外配置的写出器只核对过源码；H2/H3 随机差分在 CI；fv-nginx 的 VST 不在本仓库 CI |
 | HAProxy 3.5.0（untrusted） | 4 | 4 | 3 | 3 | 4 | 3 | chunk 与 Content-Length 有 VST，主解析器 Clight 进行中；见证复现 |
 | Node.js / llhttp | 4 | 4 | 2 | 3 | 3 | 4 | 十八条偏差复现；只作后端 |
 | Pingora 0.9.1 | 4 | 4 | 2 | 2 | 4 | 4 | 部分偏差复现 |
@@ -197,7 +197,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | WAF | 2 | 3 | 1 | 0 | 3 | 4 | 只读源码 |
 | 缓存（RFC 9111 部分） | 2 | 3 | – | 1 | 2 | 4 | 第三次审计后仍有 6 条待做（`validation/results/requirements-audit-3.md`） |
 
-按这张表，投入应当集中在一条链路上，而不是把所有组件拉齐：nginx→HAProxy 两端在 M、V、C 上已经最高，只差 I（nginx 写出器、HAProxy 主解析器）。其余组件保持现有等级，在结论里写明它们依赖的假设即可。
+按这张表，投入应当集中在一条链路上，而不是把所有组件拉齐：nginx→HAProxy 两端在 M、V、C 上已经最高，只差 I。nginx 写出器在默认配置下已经有 VST 证明，剩下的主要是 HAProxy 主解析器。其余组件保持现有等级，在结论里写明它们依赖的假设即可。
 
 ## 6. 提升等级的路线
 
