@@ -182,9 +182,13 @@ Qed.
 
 Theorem ngx_trace_safe lim early s :
   Reach byte qwrite (bytes * bytes * bytes) qw_bytes qw_ok (NgxNgx.ngx_mr lim early) s ->
-  prefix_by eq (s_got _ _ _ s) (map qw_view (s_fwd _ _ _ s)).
+  prefix_by eq (s_got _ _ _ s) (map qw_view (s_fwd _ _ _ s)) /\
+  (s_bclosed _ _ _ s = false ->
+   s_pos _ _ _ s = length (carrier qw_bytes (firstn (length (s_got _ _ _ s)) (s_fwd _ _ _ s)))).
 Proof.
-  intros H. exact (trace_prefix _ _ _ _ _ _ _ _ _ (ngx_mr_faithful lim early) (ngx_accept_stable lim early) s H).
+  intros H. pose proof (ngx_mr_faithful lim early) as F.
+  split; [exact (trace_prefix _ _ _ _ _ _ _ _ _ F (ngx_accept_stable lim early) s H)|].
+  exact (trace_boundary _ _ _ _ _ _ _ _ _ F (ngx_accept_stable lim early) s H).
 Qed.
 
 (** nginx's incremental reads are its read loop on the whole wire. *)

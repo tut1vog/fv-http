@@ -132,27 +132,34 @@ Definition stream_free (kind c sid : nat) (ids : list rid) : bool :=
                     | None => true
                     end) ids.
 
-Inductive gev := GH1 (c : nat) | GH2 (c sid : nat) | GH3 (c sid : nat) | GSec (c sid : nat) | GGrpc (c sid : nat).
+(** Counter-named requests are named when they are committed.  A
+    multiplexed stream is named when it is opened ([GOpen]): opening is
+    ordered (stream ids increase on a connection), committing is not --
+    streams finish in any order ([GCommitStream]).  The generator keeps
+    the identities it allocated apart from those it committed. *)
+Inductive gev := GH1 (c : nat) | GSec (c sid : nat) | GGrpc (c sid : nat).
 
-Definition assign (ids : list rid) (g : gev) : option rid :=
+Definition assign (ids : list rid) (g : gev) : rid :=
   match g with
-  | GH1 c => Some (IdH1 c (next (0, c, 0) ids))
-  | GH2 c s => if stream_free 0 c s ids then Some (IdH2 c s) else None
-  | GH3 c s => if stream_free 1 c s ids then Some (IdH3 c s) else None
-  | GSec c s => Some (IdSec c s (next (1, c, s) ids))
-  | GGrpc c s => Some (IdGrpc c s (next (2, c, s) ids))
+  | GH1 c => IdH1 c (next (0, c, 0) ids)
+  | GSec c s => IdSec c s (next (1, c, s) ids)
+  | GGrpc c s => IdGrpc c s (next (2, c, s) ids)
   end.
+
+Definition stream_id (kind c s : nat) : rid := match kind with 0 => IdH2 c s | _ => IdH3 c s end.
 
 Section Gen.
   Variables (TOrg TCont TAuth TName TVal : Type).
 
-  (** A component commits requests one at a time; the identity is the
-      generator's, the rest (origin, boundary, content, authority,
-      fields) is whatever the request carries. *)
-  Inductive Gen : list (lreq rid TOrg TCont TAuth TName TVal) -> Prop :=
-  | GInit : Gen []
-  | GCommit st g i o e ct au fs : Gen st -> assign (map lr_id st) g = Some i ->
-      Gen (st ++ [LReq i o e ct au fs]).
+  (** [Gen al st]: [al] the streams opened, [st] the requests committed. *)
+  Inductive Gen : list rid -> list (lreq rid TOrg TCont TAuth TName TVal) -> Prop :=
+  | GInit : Gen [] []
+  | GCommit al st g o e ct au fs : Gen al st ->
+      Gen al (st ++ [LReq (assign (map lr_id st) g) o e ct au fs])
+  | GOpen al st kind c s : Gen al st -> kind <= 1 -> stream_free kind c s al = true ->
+      Gen (al ++ [stream_id kind c s]) st
+  | GCommitStream al st i o e ct au fs : Gen al st -> In i al -> ~ In i (map lr_id st) ->
+      Gen al (st ++ [LReq i o e ct au fs]).
 
   Definition CInv (ids : list rid) : Prop :=
     forall i k n, In i ids -> cls i = Some (k, n) -> n < next k ids.
@@ -177,65 +184,124 @@ Section Gen.
     rewrite !Nat.eqb_refl, Nat.ltb_irrefl in F. discriminate F.
   Qed.
 
-  Lemma assign_fresh ids g i : CInv ids -> assign ids g = Some i -> ~ In i ids /\ CInv (ids ++ [i]).
+  Lemma assign_fresh ids g : CInv ids -> ~ In (assign ids g) ids /\ CInv (ids ++ [assign ids g]).
   Proof.
-    intros C. destruct g as [c|c s|c s|c s|c s]; cbn [assign].
-    - intros E. injection E as <-. split; [eapply cinv_fresh; [exact C|reflexivity|reflexivity]|].
-      apply cinv_add; [exact C|]. intros k n E. injection E as <- <-. reflexivity.
-    - destruct (stream_free 0 c s ids) eqn:F; [|discriminate]. intros E. injection E as <-.
-      split; [exact (stream_free_fresh 0 c s ids (IdH2 c s) F eq_refl)|]. apply cinv_add; [exact C|discriminate].
-    - destruct (stream_free 1 c s ids) eqn:F; [|discriminate]. intros E. injection E as <-.
-      split; [exact (stream_free_fresh 1 c s ids (IdH3 c s) F eq_refl)|]. apply cinv_add; [exact C|discriminate].
-    - intros E. injection E as <-. split; [eapply cinv_fresh; [exact C|reflexivity|reflexivity]|].
-      apply cinv_add; [exact C|]. intros k n E. injection E as <- <-. reflexivity.
-    - intros E. injection E as <-. split; [eapply cinv_fresh; [exact C|reflexivity|reflexivity]|].
-      apply cinv_add; [exact C|]. intros k n E. injection E as <- <-. reflexivity.
+    intros C. destruct g as [c|c s|c s]; cbn [assign];
+      (split; [eapply cinv_fresh; [exact C|reflexivity|reflexivity]|]);
+      (apply cinv_add; [exact C|]); intros k n E; injection E as <- <-; reflexivity.
   Qed.
 
-  Lemma gen_inv st : Gen st -> NoDup (map lr_id st) /\ CInv (map lr_id st).
+  Lemma stream_id_mux kind c s : kind <= 1 -> mux (stream_id kind c s) = Some (kind, c, s).
+  Proof. intros L. destruct kind as [|[|k]]; [reflexivity|reflexivity|lia]. Qed.
+
+  Definition GInv (al : list rid) (st : list (lreq rid TOrg TCont TAuth TName TVal)) : Prop :=
+    NoDup al /\ NoDup (map lr_id st) /\ CInv (map lr_id st) /\
+    (forall i, In i al -> mux i <> None) /\
+    (forall i, In i (map lr_id st) -> mux i <> None -> In i al).
+
+  Lemma mux_cls i : mux i <> None -> cls i = None.
+  Proof. destruct i; cbn; congruence. Qed.
+
+  Lemma gen_inv al st : Gen al st -> GInv al st.
   Proof.
-    induction 1 as [|st g i o e ct au fs G [N C] A].
-    - split; [constructor|intros i k n []].
-    - destruct (assign_fresh _ _ _ C A) as [Fr C']. rewrite map_app. cbn [map]. split; [|exact C'].
-      apply NoDup_app; [exact N|repeat constructor; intros []|].
-      intros x Ix [<-|[]]. exact (Fr Ix).
+    induction 1 as [|al st g o e ct au fs G (N1 & N2 & C & M & Sb)
+                   |al st kind c s G (N1 & N2 & C & M & Sb) Lk F
+                   |al st i o e ct au fs G (N1 & N2 & C & M & Sb) Ia Ni]; unfold GInv.
+    - split; [constructor|]. split; [constructor|]. split; [intros i k n []|]. split; intros i [].
+    - destruct (assign_fresh _ g C) as [Fr C']. rewrite map_app. cbn [map lr_id].
+      split; [exact N1|]. split; [|split; [exact C'|split; [exact M|]]].
+      + apply NoDup_app; [exact N2|repeat constructor; intros []|]. intros x Ix [<-|[]]. exact (Fr Ix).
+      + intros j Ij Mj. apply in_app_or in Ij as [Ij|[<-|[]]]; [exact (Sb j Ij Mj)|].
+        exfalso. destruct g; cbn in Mj; congruence.
+    - split; [|split; [exact N2|split; [exact C|split]]].
+      + apply NoDup_app; [exact N1|repeat constructor; intros []|]. intros x Ix [<-|[]].
+        exact (stream_free_fresh _ _ _ _ _ F (stream_id_mux _ _ _ Lk) Ix).
+      + intros j Ij. apply in_app_or in Ij as [Ij|[<-|[]]]; [exact (M j Ij)|].
+        rewrite (stream_id_mux _ _ _ Lk). discriminate.
+      + intros j Ij Mj. apply in_or_app. left. exact (Sb j Ij Mj).
+    - rewrite map_app. cbn [map lr_id]. split; [exact N1|]. split; [|split; [|split; [exact M|]]].
+      + apply NoDup_app; [exact N2|repeat constructor; intros []|]. intros x Ix [<-|[]]. exact (Ni Ix).
+      + apply cinv_add; [exact C|]. intros k n E. rewrite (mux_cls i (M i Ia)) in E. discriminate E.
+      + intros j Ij Mj. apply in_app_or in Ij as [Ij|[<-|[]]]; [exact (Sb j Ij Mj)|exact Ia].
   Qed.
 
-  Theorem generated_ids_unique st : Gen st -> UniqueIds _ _ _ _ _ _ st.
-  Proof. intros G. exact (proj1 (gen_inv st G)). Qed.
+  Theorem generated_ids_unique al st : Gen al st -> UniqueIds _ _ _ _ _ _ st.
+  Proof. intros G. exact (proj1 (proj2 (gen_inv al st G))). Qed.
+
+  (** Allocated stream identities are unique, and every committed stream
+      identity was allocated. *)
+  Theorem allocated_unique al st : Gen al st -> NoDup al.
+  Proof. intros G. exact (proj1 (gen_inv al st G)). Qed.
+
+  Theorem committed_allocated al st i : Gen al st -> In i (map lr_id st) -> mux i <> None -> In i al.
+  Proof. intros G. exact (proj2 (proj2 (proj2 (proj2 (gen_inv al st G)))) i). Qed.
 
   (** One identity is never committed twice. *)
-  Corollary commit_once (st : list (lreq rid TOrg TCont TAuth TName TVal)) d i j : Gen st -> i < length st -> j < length st ->
-    lr_id (nth i st d) = lr_id (nth j st d) -> i = j.
+  Corollary commit_once al (st : list (lreq rid TOrg TCont TAuth TName TVal)) d i j : Gen al st ->
+    i < length st -> j < length st -> lr_id (nth i st d) = lr_id (nth j st d) -> i = j.
   Proof.
-    intros G Li Lj E. pose proof (generated_ids_unique st G) as N. unfold UniqueIds in N.
+    intros G Li Lj E. pose proof (generated_ids_unique al st G) as N. unfold UniqueIds in N.
     rewrite (NoDup_nth (map lr_id st) (lr_id d)), length_map in N.
     apply N; [exact Li|exact Lj|]. rewrite !map_nth. exact E.
   Qed.
 
-  (** An HTTP/2 stream id at or below one already used on the connection
-      is not given out. *)
-  Theorem stream_reuse_refused (st : list (lreq rid TOrg TCont TAuth TName TVal)) c s s' :
-    In (IdH2 c s') (map lr_id st) -> s <= s' -> assign (map lr_id st) (GH2 c s) = None.
+  (** Opening an HTTP/2 stream id at or below one already opened on the
+      connection is refused. *)
+  Theorem stream_reuse_refused al c s s' :
+    In (IdH2 c s') al -> s <= s' -> stream_free 0 c s al = false.
   Proof.
-    intros I L. cbn [assign]. destruct (stream_free 0 c s (map lr_id st)) eqn:F; [|reflexivity].
+    intros I L. destruct (stream_free 0 c s al) eqn:F; [|reflexivity].
     unfold stream_free in F. rewrite forallb_forall in F. specialize (F _ I). cbn in F.
     rewrite Nat.eqb_refl in F. cbn in F. apply Nat.ltb_lt in F. lia.
   Qed.
+
+  (** Opened streams may be committed in any order: from any reachable
+      state, any duplicate-free list of opened, uncommitted streams can be
+      committed in the order of the list. *)
+  Theorem commit_any_order al st (l : list rid) o e ct au fs :
+    Gen al st -> NoDup l -> (forall i, In i l -> In i al /\ ~ In i (map lr_id st)) ->
+    Gen al (st ++ map (fun i => LReq i o e ct au fs) l).
+  Proof.
+    revert st. induction l as [|i l IH]; intros st G N H; [rewrite app_nil_r; exact G|].
+    inversion N as [|? ? Hn N']; subst. destruct (H i (or_introl eq_refl)) as [Ia Ni].
+    cbn [map]. replace (st ++ LReq i o e ct au fs :: map (fun i => LReq i o e ct au fs) l)
+      with ((st ++ [LReq i o e ct au fs]) ++ map (fun i => LReq i o e ct au fs) l)
+      by (rewrite <- app_assoc; reflexivity).
+    apply IH; [apply GCommitStream; assumption|exact N'|].
+    intros j Ij. destruct (H j (or_intror Ij)) as [Ja Nj]. split; [exact Ja|].
+    rewrite map_app. cbn. intros Ij'. apply in_app_or in Ij' as [Ij'|[<-|[]]]; [exact (Nj Ij')|exact (Hn Ij)].
+  Qed.
 End Gen.
+
+(** The reviewer's execution: open stream 1, open stream 3, commit 3,
+    then commit 1.  It is reachable, and its identities are unique. *)
+Theorem out_of_order_commit_reachable (o : nat) :
+  let mk i := LReq i o 0 0 0 (fun _ : nat => @nil nat) in
+  Gen nat nat nat nat nat [IdH2 0 1; IdH2 0 3] [mk (IdH2 0 3); mk (IdH2 0 1)] /\
+  UniqueIds _ _ _ _ _ _ [mk (IdH2 0 3); mk (IdH2 0 1)].
+Proof.
+  intros mk.
+  assert (G0 : Gen nat nat nat nat nat [IdH2 0 1; IdH2 0 3] []).
+  { change [IdH2 0 1; IdH2 0 3] with (([] ++ [stream_id 0 0 1]) ++ [stream_id 0 0 3]).
+    apply GOpen; [|lia|reflexivity]. apply GOpen; [apply GInit|lia|reflexivity]. }
+  assert (G : Gen nat nat nat nat nat [IdH2 0 1; IdH2 0 3] [mk (IdH2 0 3); mk (IdH2 0 1)]).
+  { apply (commit_any_order _ _ _ _ _ _ [] [IdH2 0 3; IdH2 0 1] o 0 0 0 (fun _ => []) G0).
+    - repeat constructor; cbn; intuition discriminate.
+    - intros i Ii. split; [cbn in *; intuition congruence|intros []]. }
+  split; [exact G|exact (generated_ids_unique _ _ _ _ _ _ _ G)].
+Qed.
 
 (** Identity is not content: two HTTP/1.1 requests on one connection,
     identical in everything they carry, get sequence numbers 0 and 1. *)
 Theorem same_content_distinct_ids (o : nat) (ct : nat) :
-  exists a b, Gen nat nat nat nat nat [a; b] /\
+  exists a b, Gen nat nat nat nat nat [] [a; b] /\
     lr_org a = lr_org b /\ lr_end a = lr_end b /\ lr_content a = lr_content b /\
     lr_auth a = lr_auth b /\ lr_fields a = lr_fields b /\ lr_id a <> lr_id b.
 Proof.
   set (a := LReq (IdH1 0 0) o 0 ct 0 (fun _ : nat => @nil nat)).
   set (b := LReq (IdH1 0 1) o 0 ct 0 (fun _ : nat => @nil nat)).
   exists a, b. split.
-  - change [a; b] with (([] ++ [a]) ++ [b]).
-    apply (GCommit _ _ _ _ _ _ (GH1 0)); [|reflexivity].
-    apply (GCommit _ _ _ _ _ _ (GH1 0)); [apply GInit|reflexivity].
+  - exact (GCommit _ _ _ _ _ _ _ (GH1 0) o 0 ct 0 (fun _ => [])
+             (GCommit _ _ _ _ _ _ _ (GH1 0) o 0 ct 0 (fun _ => []) (GInit _ _ _ _ _))).
   - repeat split; discriminate.
 Qed.

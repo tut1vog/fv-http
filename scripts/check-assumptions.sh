@@ -1917,6 +1917,19 @@ Print Assumptions CompCompose.stateful_precompose_breaks.
 Print Assumptions QpackH3.qc_tags_unique.
 Print Assumptions QpackH3.occurrence_injective.
 Print Assumptions QpackH3.membership_not_occurrence.
+Print Assumptions CompIdent.allocated_unique.
+Print Assumptions CompIdent.committed_allocated.
+Print Assumptions CompIdent.commit_any_order.
+Print Assumptions CompIdent.out_of_order_commit_reachable.
+Print Assumptions QpackH3.section_correspondence_unique.
+Print Assumptions QpackH3.section_position_unique.
+Print Assumptions QpackH3.section_correspondence_bytes.
+Print Assumptions QpackH3.section_correspondence_preserved.
+Print Assumptions QpackH3.dq_conn_sound.
+Print Assumptions QpackH3.h3_header_sound.
+Print Assumptions CompCompose.lift_wait_decided.
+Print Assumptions CompCompose.stprecompose_no_waitself.
+Print Assumptions CompCompose.stprecompose_env_free_wb.
 V
 check_closed "composition" "$tmp/CheckComp.v" -R _build/default/theories FvHttp
 
