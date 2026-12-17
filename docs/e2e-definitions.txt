@@ -1437,3 +1437,27 @@ QpackStatic.qpack_static =
                                                                       :: 
                                                                       (..., ...) :: (...) :: ...)%list
      : list (Bytes.bytes * Bytes.bytes)
+TraceRefine.RefinesClose =
+fun (A Q1 Q2 : Type) (S : Q1 -> Q2 -> Prop) (mr1 : CompStream.mreader Q1 A)
+  (mr2 : CompStream.mreader Q2 A) =>
+forall (x : list A) (q1 : Q1) (r : list A) (c1 : bool),
+mr1 x = CompStream.MAcc q1 r c1 ->
+exists (q2 : Q2) (c2 : bool),
+  mr2 x = CompStream.MAcc q2 r c2 /\ S q1 q2 /\ (c2 = true -> c1 = true)
+     : forall A Q1 Q2 : Type,
+       (Q1 -> Q2 -> Prop) -> CompStream.mreader Q1 A -> CompStream.mreader Q2 A -> Prop
+
+Arguments TraceRefine.RefinesClose (A Q1 Q2)%_type_scope S%_function_scope mr1 mr2
+TraceRefine.StRel =
+fun (A W Q1 Q2 : Type) (S : Q1 -> Q2 -> Prop) (s1 : CompTrace.st A W Q1) (s2 : CompTrace.st A W Q2) =>
+CompTrace.s_fwd A W Q1 s1 = CompTrace.s_fwd A W Q2 s2 /\
+CompTrace.s_tail A W Q1 s1 = CompTrace.s_tail A W Q2 s2 /\
+CompTrace.s_fclosed A W Q1 s1 = CompTrace.s_fclosed A W Q2 s2 /\
+CompTrace.s_dlv A W Q1 s1 = CompTrace.s_dlv A W Q2 s2 /\
+List.Forall2 S (CompTrace.s_got A W Q1 s1) (CompTrace.s_got A W Q2 s2) /\
+CompTrace.s_pos A W Q1 s1 = CompTrace.s_pos A W Q2 s2 /\
+CompTrace.s_bclosed A W Q1 s1 = CompTrace.s_bclosed A W Q2 s2
+     : forall A W Q1 Q2 : Type,
+       (Q1 -> Q2 -> Prop) -> CompTrace.st A W Q1 -> CompTrace.st A W Q2 -> Prop
+
+Arguments TraceRefine.StRel (A W Q1 Q2)%_type_scope S%_function_scope s1 s2
