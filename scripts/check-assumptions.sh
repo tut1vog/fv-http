@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v.
+# Proof migration (E01-E05, U1, R01-R06, U5): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2188,6 +2188,27 @@ Print Assumptions TraceRefine.profile_trace_safe.
 Print Assumptions TraceRefine.open_faithful.
 Print Assumptions TraceRefine.open_stable.
 Print Assumptions TraceRefine.h1_profile_trace_safe.
+Print Assumptions TraceRefine.refines_by_close.
+Print Assumptions TraceRefine.profile_trace_refines_close.
+Print Assumptions TraceRefine.profile_trace_safe_close.
+Print Assumptions TraceRefine.close_faithful.
+Print Assumptions TraceRefine.close_stable.
+Print Assumptions TraceRefine.h1_profile_trace_safe_close.
+Print Assumptions CloseExec.Body_forced.
+Print Assumptions CloseExec.Framing_forced.
+Print Assumptions CloseExec.ReqBody_forced.
+Print Assumptions CloseExec.Req_close_of.
+Print Assumptions CloseExec.Req_close_of_allowed.
+Print Assumptions CloseExec.forced_of_sim.
+Print Assumptions CloseExec.close_of_sim.
+Print Assumptions CloseExec.exec_fuel_close.
+Print Assumptions CloseExec.spec_close_canon.
+Print Assumptions CloseExec.exec_fuel_complete_close.
+Print Assumptions CloseExec.spec_complete_close.
+Print Assumptions CloseExec.spec_close_agree.
+Print Assumptions CloseExec.stricter_close_eq.
+Print Assumptions CloseExec.stricter_refines_close.
+Print Assumptions CloseExec.Req_policy_close.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

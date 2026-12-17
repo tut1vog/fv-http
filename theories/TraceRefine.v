@@ -39,10 +39,15 @@
       closes ([ProfileRefine.open_mr q]).  So a stricter profile's traces
       are traces of the laxer profile's open reader, and any trace
       property proved for the latter holds for the former up to
-      [req_sim] ([profile_trace_safe]). *)
+      [req_sim] ([profile_trace_safe]).
+    - Both close flags kept ([profile_trace_refines_close]): the parser's
+      close flag is a function of the request read
+      ([CloseExec.close_of]), so for [profile_le p q] the system with
+      [Stream.spec_mr p] refines the system with [Stream.spec_mr q], each
+      closing as its parser says ([h1_profile_trace_safe_close]). *)
 
 From Stdlib Require Import List Arith Lia.
-From FvHttp Require Import Bytes Spec Exec Main Mono SpRun Prefix ReqFwd CompSpec CompStream CompRefine CompTrace ProfileRefine.
+From FvHttp Require Import Bytes Spec Exec Main Mono SpRun Prefix ReqFwd CompSpec CompStream CompRefine CompTrace ProfileRefine CloseExec.
 From FvHttp Require Stream.
 Import ListNotations.
 
@@ -300,4 +305,60 @@ Corollary h1_profile_trace_safe p q s :
       (fun a v => exists b, req_sim a b /\ mtb b = v) qw_ok s.
 Proof.
   intros Hle. exact (profile_trace_safe p q qw_bytes qw_view _ qw_ok Hle (open_faithful q) (open_stable q) s).
+Qed.
+
+(** ** Both close flags kept
+
+    [CloseExec.stricter_refines_close]: the parser's close flag is a
+    function of the request read ([CloseExec.close_of]), so for
+    [profile_le p q] the readers of [p] and [q], each with its own close
+    flag, give equal flags.  [RefinesBy] (flags equal) implies
+    [RefinesClose]; the traces of profile [p]'s back end are traces of
+    profile [q]'s back end, both closing as their parsers say. *)
+Lemma refines_by_close {A Q1 Q2} (S : Q1 -> Q2 -> Prop) (mr1 : mreader Q1 A) (mr2 : mreader Q2 A) :
+  RefinesBy S mr1 mr2 -> RefinesClose A Q1 Q2 S mr1 mr2.
+Proof.
+  intros H x q1 r c1 E. destruct (H x q1 r c1 E) as (q2 & E2 & Hs). exists q2, c1. auto.
+Qed.
+
+Theorem profile_trace_refines_close p q :
+  profile_le p q -> RefinesClose byte request request req_sim (Stream.spec_mr p) (Stream.spec_mr q).
+Proof. intros Hle. apply refines_by_close, stricter_refines_close, Hle. Qed.
+
+Corollary profile_trace_safe_close {W Q} p q (wbytes : W -> bytes) (view : W -> Q) (R : request -> Q -> Prop) (P : W -> Prop) :
+  profile_le p q ->
+  faithful_tr wbytes view R P (Stream.spec_mr q) -> accept_stable (Stream.spec_mr q) ->
+  forall s, Reach byte W request wbytes P (Stream.spec_mr p) s ->
+    Inv byte W Q request wbytes view (fun a y => exists b, req_sim a b /\ R b y) P s.
+Proof.
+  intros Hle Hf Hs. apply (trace_safety_preservation byte W request request wbytes P req_sim (Stream.spec_mr p) (Stream.spec_mr q)).
+  - exact (profile_trace_refines_close p q Hle).
+  - exact Hf.
+  - exact Hs.
+Qed.
+
+Lemma close_faithful q : faithful_tr qw_bytes qw_view (fun r v => mtb r = v) qw_ok (Stream.spec_mr q).
+Proof.
+  destruct (faithful_spec q) as [Hn Hf]. split.
+  - intros v r c E. unfold Stream.spec_mr in E. unfold be_spec in Hn. destruct (spec q []); discriminate.
+  - intros w y v r c Hw E. specialize (Hf w y Hw). unfold Stream.spec_mr in E. unfold be_spec in Hf.
+    destruct (spec q (qw_bytes w ++ y)) as [rq rest c0| |]; try discriminate E.
+    injection E as <- <- _. destruct Hf as (Hm & Ht & Hb & ->). unfold mtb, qw_view. rewrite Hm, Ht, Hb. auto.
+Qed.
+
+Lemma close_stable q : accept_stable (Stream.spec_mr q).
+Proof.
+  intros x z v r c E. unfold Stream.spec_mr in *.
+  destruct (spec q x) as [rq rest c0| |] eqn:Sx; try discriminate E.
+  rewrite (spec_prefix_accept _ _ _ _ _ _ Sx). injection E as <- <- <-. reflexivity.
+Qed.
+
+(** For forwarded writes, with both back ends closing as their parsers
+    say. *)
+Corollary h1_profile_trace_safe_close p q s :
+  profile_le p q -> Reach byte qwrite request qw_bytes qw_ok (Stream.spec_mr p) s ->
+  Inv byte qwrite (bytes * bytes * bytes) request qw_bytes qw_view
+      (fun a v => exists b, req_sim a b /\ mtb b = v) qw_ok s.
+Proof.
+  intros Hle. exact (profile_trace_safe_close p q qw_bytes qw_view _ qw_ok Hle (close_faithful q) (close_stable q) s).
 Qed.

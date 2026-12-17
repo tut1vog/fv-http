@@ -58,3 +58,7 @@ TraceRefine.trace_refines
 TraceRefine.trace_safety_preservation
 TraceRefine.close_matters
 TraceRefine.h1_profile_trace_safe
+CloseExec.spec_complete_close
+CloseExec.spec_close_agree
+TraceRefine.profile_trace_refines_close
+TraceRefine.h1_profile_trace_safe_close
