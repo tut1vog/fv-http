@@ -18,8 +18,8 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### 0.1 机械检查
 
-- `scripts/e2e-manifest.txt` 列出本文审计的 39 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
-- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 43 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
+- `scripts/e2e-manifest.txt` 列出本文审计的 44 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
+- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 46 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
 - 本文末尾的「指纹」表是每条陈述、每个定义体的 sha256 前 12 位，由脚本生成。
 
 `scripts/check-e2e.sh`（CI 中运行）机械保证的只有以下几件事：
@@ -165,9 +165,21 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | --- | --- |
 | P | `InstIdent.h3x_reach_gen`、`h2_reach_gen`、`h3x_commit_accepted`；`CompIdent.commit_once`、`committed_allocated`；`InstH1.h1_full_indep` |
 | M | `InstIdent.H3X` 运行，store-and-forward 档；`Forall qw_ok ws`；`CrossId.DowngradeOrder`：前端在后端连接上的第 i 个写出是第 i 个已提交流的翻译 |
-| X | 同 E5（A8）；后端来源记录与流来源一致（A13）；`DowngradeOrder` 对真实降级前端成立——它本身是第 3 节第 1 处粘合，现在是一个命名的前提（[`trusted-base.md`](trusted-base.md) U1） |
+| X | 同 E5（A8）；后端来源记录与流来源一致（A13）；`DowngradeOrder` 在 E11 中对「提交即转发」的前端证明，真实前端按这个方式转发是 A14 |
 
 `h3x_downgrade_id` 取代了 E5 表中 `CompMux.h3_downgrade_id` 在 H3 上的用法：不再需要 `NoDup sids`，读者也不再是不看 QPACK 状态的 `H3Wire.h3_requests`。
+
+### E11 降级写出顺序 = 流提交顺序（U1）
+
+**定理**：`DownOrder.h3xf_downgrade_order`、`DownOrder.h3xf_h1_identity`、`DownOrder.h2f_downgrade_order`、`DownOrder.h2f_h1_identity`、`DownOrder.ngx_h3_downgrade`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `DownOrder.h3xf_log`（提交日志与写出逐项对应）、`DownOrder.h3xf_h3x`、`DownOrder.h2f_h2`（去掉写出就是原来的运行）；`InstIdent.h3x_inv`；E9 的 `CrossId.h3x_h1_identity`、`CrossId.h2_downgrade_id`；`NgxH2Pair.ngx_h3_front_ws` |
+| M | `DownOrder.H3XF`、`DownOrder.H2ReachF`：在 `H3X` / `H2Reach` 上加写出列表，提交一个流的那一步同时写出它的翻译，其余步骤不写；nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`（提交时的 QPACK 状态解码字段节，`NgxH3.ngx3_section`，`NgxH2Pair.ngx_v2_fwd`）与配置条件（Host 合法、`part` 切分内容） |
+| X | A14：真实降级前端在提交一个流时转发它，只用一条后端连接，连接上不写别的；其余同 E9 |
+
+`CrossId.DowngradeOrder` 从 E9 的前提变成定理：`h3xf_h1_identity` 是 `h3x_h1_identity` 去掉这个前提的版本，另外证明了每个已提交的流恰好一个写出（`length ws = length cm`）。`ngx_h3_downgrade` 说明 nginx 翻译出的写出都在 `NgxH2Pair.ngx_h3_front` 里，所以 `pair_h3_ngx_*` 适用于这条按提交顺序排好的写出序列。`DownOrder.downgrade_order_not_free` 说明前提不是空的：同样的写出换个顺序就不满足。H2 侧的运行不带字段块，翻译是连接状态上的关系，nginx 的 H2 翻译还没有接上。
 
 ### E10 端到端组合（E05）
 
@@ -189,13 +201,13 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | --- | --- | --- | --- |
 | 客户端 → nginx：流身份 | E5 `h2_reach_gen` | nginx 的 H2 接收按 `conn_recv` 命名流 | X，L1（只读源码） |
 | nginx：HPACK → 字段节 | `Hpack.f_layer_adds_no_point`、E4 的 `sec_ok` | HPACK 解码正确 | M 已陈述，X 为 L1–L2（nginx H2/H3 随机差分在 CI） |
-| nginx：流 → H1 位置 | `CompMux.one_per_stream_id`；E9 `CrossId.h3x_h1_identity`（给定写出顺序时，身份、来源、提交与内容的对应） | nginx 降级写出的顺序就是它提交流的顺序（`CrossId.DowngradeOrder`） | **前提已命名，仍没有定理**（`trusted-base.md` U1） |
+| nginx：流 → H1 位置 | `CompMux.one_per_stream_id`；E9 `CrossId.h3x_h1_identity`；E11 `DownOrder.h3xf_h1_identity`、`h2f_h1_identity`（写出顺序已证） | nginx 在提交一个流时转发它（A14） | 模型内已证；H3 接上 nginx 的翻译（`ngx_h3_downgrade`），H2 只到一般翻译关系 |
 | nginx 降级写出 → HAProxy | E4 `pair_v2_ngx_hap`（方法, target, 内容） | 完整维度（I01）在 `qw_ok_ws` 类上的版本 | **没有定理**：`h1_full` 的写出类是 `qw_ok`，降级写出类是 `qw_ok_ws` |
 | HAProxy → 应用 | HAProxy 函数模型 `hap_req` | HAProxy 交给应用的就是 `hap_req` 读出的请求 | X，L3 |
 
-所以「全链路端到端一致性」目前是**逐段定理加显式粘合前提**，不是一条 Rocq 定理。粘合前提里有两条没有任何定理（上表加粗），是下一步最值得补的：
+所以「全链路端到端一致性」目前是**逐段定理加显式粘合前提**，不是一条 Rocq 定理。原来有两处粘合没有任何定理；第一处（降级写出顺序与流提交顺序的对应）已由 E11 在「提交即转发」的模型上证明，剩下一处（上表加粗）是下一步最值得补的：
 
-1. 降级写出顺序与流提交顺序的对应（把 E5 的 `Gen` 运行接到 E4 的位置序列上，得到端到端 `Identity`）；
+1. ~~降级写出顺序与流提交顺序的对应~~（E11）；
 2. 完整观察维度推广到实现写出类（`qw_ok_ws`、`qw_bytes_sp`）与实现后端（字段一致定理）。
 
 ## 4. 外部实现假设汇总
@@ -215,12 +227,13 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | A11 | gRPC 代理的流映射是单射 | E7 | 无 | 未证 |
 | A12 | 部署：版本、配置、拓扑与各 profile 文档一致 | 全部 | 不由证明保证 | — |
 | A13 | 前端与后端各自记录的请求来源在每个位置上一致（H1 线上不带来源） | E1 | `h1_identity_origin` 说明它是 `Identity` 的必要条件；本身无证据 | 未证 |
+| A14 | 降级前端在提交一个流时转发它，只用一条后端连接、连接上不写别的（`H3XF` / `H2ReachF` 的提交步） | E11 | 无；nginx 为每个请求从上游连接池取连接，多个流落到同一条连接时的先后需要单独论证 | 未证 |
 
 ## 5. 结论
 
 在模型里已证明的：H1 单跳在全部七个维度上不走私（对任意 RFC profile），在任意交错下除边界外的全部维度不走私；H2、H3 的流身份由协议状态机生成并满足 `Gen`，开流、传输层结束与请求提交分开，提交要求消息完整（字段块完整、未重置；H3 还要求数据到齐与解码已决定）；QPACK 解码结果属于到达时解析出的那个字段节，三张表落在同一执行历史里且有先后；gRPC 的三种身份分开，消息身份与帧切分无关，在潜在消息身份空间上代理保持消息身份等价于保持调用身份，在实际观测到的消息上只有单向蕴含。
 
-结论推到真实系统时依赖的，是第 4 节的 A1–A13。其中 A6（`Relay`）、A11（gRPC 代理单射）、A13（来源记录一致）和第 3 节的两处粘合没有任何证据，A1 的大部分只到读源码。下一阶段若继续做精化，按收益排序：第 3 节的两处粘合 > A6 > 把实现后端的一致定理扩到字段（解除 E1 的边界）。
+结论推到真实系统时依赖的，是第 4 节的 A1–A14。其中 A6（`Relay`）、A11（gRPC 代理单射）、A13（来源记录一致）、A14（提交即转发）和第 3 节剩下的一处粘合没有任何证据，A1 的大部分只到读源码。第 3 节第一处粘合（降级写出顺序）已在模型内证明（E11）。下一阶段若继续做精化，按收益排序：第 3 节剩下的粘合 > A6 > 把实现后端的一致定理扩到字段（解除 E1 的边界）。
 
 <!-- e2e-fingerprints:begin (generated by scripts/check-e2e.sh --update) -->
 
@@ -265,6 +278,11 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定理 `E2E.e2e_system` | `e2909a5468e4` |
 | 定理 `E2E.e2e_safe` | `dfc0adb38d3e` |
 | 定理 `E2E.h1_chain_full` | `d3269b01a79b` |
+| 定理 `DownOrder.h3xf_downgrade_order` | `fd95281dfe6c` |
+| 定理 `DownOrder.h3xf_h1_identity` | `25076ebb2b99` |
+| 定理 `DownOrder.h2f_downgrade_order` | `82f94d261d25` |
+| 定理 `DownOrder.h2f_h1_identity` | `e19bef025627` |
+| 定理 `DownOrder.ngx_h3_downgrade` | `8602900f83d0` |
 | 定义 `ReqFwd.qw_ok` | `7665ecd673cf` |
 | 定义 `InstH1.W_h1` | `7cc8148016cc` |
 | 定义 `InstH1.h1_lreq_of` | `1501323cc63c` |
@@ -307,6 +325,9 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | 定义 `E2E.IdentityPreserving` | `3b96f40d6b56` |
 | 定义 `E2E.LifecycleSafe` | `891dcd35291b` |
 | 定义 `E2E.EndToEndSafe` | `8251368d150f` |
-| 定义 `E2E.H1Eq` | `a9c7c76542b0` |
+| 定义 `E2E.H1Eq` | `c12920bc9952` |
+| 定义 `DownOrder.H3XF` | `85bff4f98bcc` |
+| 定义 `DownOrder.H2ReachF` | `2403a9e87b63` |
+| 定义 `DownOrder.ngx_h3_fwd` | `8ca40179ac76` |
 
 <!-- e2e-fingerprints:end -->

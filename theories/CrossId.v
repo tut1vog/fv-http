@@ -36,7 +36,9 @@
     committed stream, in commit order.  It is exactly the correspondence
     "downgrade write order = stream commit order" that
     [docs/assurance-e2e.md] lists as having no theorem; here it is named
-    and used, not proved ([docs/trusted-base.md], item U1). *)
+    and used here.  [DownOrder] proves it of a front end that forwards a
+    stream when it commits it ([DownOrder.h3xf_downgrade_order],
+    [DownOrder.h3xf_h1_identity]; [docs/trusted-base.md], item U1). *)
 
 From Stdlib Require Import List Arith Lia.
 From FvHttp Require Import Bytes Spec ReqFwd CompSpec CompIdent CompRefine InstIdent InstH1.

@@ -2065,9 +2065,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v.
+# Proof migration (E01-E05, U1): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2136,6 +2136,18 @@ Print Assumptions E2E.full_h1eq.
 Print Assumptions E2E.imap_ids_unique.
 Print Assumptions E2E.h1_ids_unique.
 Print Assumptions E2E.h1_chain_full.
+Print Assumptions DownOrder.h3xf_h3x.
+Print Assumptions DownOrder.h3xf_log.
+Print Assumptions DownOrder.forall2_nth_error.
+Print Assumptions DownOrder.h3xf_downgrade_order.
+Print Assumptions DownOrder.h3xf_h1_identity.
+Print Assumptions DownOrder.forall2_downgrade_order.
+Print Assumptions DownOrder.h2f_h2.
+Print Assumptions DownOrder.h2f_downgrade_order.
+Print Assumptions DownOrder.h2f_h1_identity.
+Print Assumptions DownOrder.ngx_h3_writes.
+Print Assumptions DownOrder.ngx_h3_downgrade.
+Print Assumptions DownOrder.downgrade_order_not_free.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

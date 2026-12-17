@@ -37,3 +37,8 @@ CrossId.h2_downgrade_id
 E2E.e2e_system
 E2E.e2e_safe
 E2E.h1_chain_full
+DownOrder.h3xf_downgrade_order
+DownOrder.h3xf_h1_identity
+DownOrder.h2f_downgrade_order
+DownOrder.h2f_h1_identity
+DownOrder.ngx_h3_downgrade
