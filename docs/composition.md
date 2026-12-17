@@ -8,12 +8,12 @@
 | --- | --- | --- |
 | Observe | `Observe.v` | 单个读者自身是否稳定（已有：`Decided`/`WaitSelf`/`WaitOther`、`WellBehaved`） |
 | 规范 | `CompSpec.v` | 「不走私」到底说什么：逻辑请求、身份、提交、七个保持性质 |
-| Agreement | `CompAgree.v` | 不同读者的观察是否相容 |
+| Agreement | `CompAgree.v`、`CompStream.v` | 不同读者的观察是否相容 |
 | Refinement / Composition | `CompRefine.v`、`CompCompose.v` | 用实现替换规范、多跳串联时性质是否保持 |
 | Trace Safety | `CompTrace.v` | 局部性质能否提升为整条执行轨迹上任意时刻的不变量 |
 | 实例 | `CompInst.v` | 已有的 HTTP 配对定理作为通用定理的实例重新推出 |
 
-阶段二、三的文件随后续 PR 加入。只做形式化证明和模型中的见证，不在真实软件或真实环境中复现。
+只做形式化证明和模型中的见证，不在真实软件或真实环境中复现。
 
 ## 1. 规范（阶段一，`CompSpec.v`）
 
@@ -110,7 +110,7 @@
 - **`well_behaved_not_agree`**：两个读同一种符号流的读者（「在第一个满足 `stop` 的符号后切开」，`cut_reader`），都满足 `WellBehaved`（`cut_well_behaved`），但对输入 `[1; 0]` 一个切在 1、一个切在 2。稳定性是一致性的必要基础，不是充分条件。
 - **`Agree R1 R2 fe fi rel`**：第二个读者读第一个的输入经翻译 `fi` 之后的结果（可以是另一种协议），两者都已决定时观察满足 `rel`。
 - **`agree_from_end`**：两个行为良好的读者，只要在**已结束的输入**上一致，就在**任意更早的时刻**（两者都已决定时）一致。前提是翻译单调、输入总能补全成结束的输入。这是「完整输入上的结论」提升为「任意时刻的结论」的第一步。
-- **报文读者** `mreader`：从载体前端取一个请求，返回请求、剩余、是否随后关闭；`mstream` 在一条连接上反复取。**`mstream_comparable`**：两个报文读者只要「都接受时取出相关的请求并留下相同剩余」（`BoundaryAgree`），它们在任意载体上的请求序列就互为前缀可比。`Stream.stream_comparable` 是它的 HTTP/1.1 实例。
+- **报文读者** `mreader`（在 `CompStream.v`，不依赖 Observe）：从载体前端取一个请求，返回请求、剩余、是否随后关闭；`mstream` 在一条连接上反复取。**`mstream_comparable`**：两个报文读者只要「都接受时取出相关的请求并留下相同剩余」（`BoundaryAgree`），它们在任意载体上的请求序列就互为前缀可比。`Stream.stream_comparable` 是它的 HTTP/1.1 实例。
 - **与 Observe 的桥**：取前缀的报文读者（`mr_suffix`）作为 Observe 读者是 `WellBehaved` 当且仅当它前缀稳定（`mr_stable`）：`mr_well_behaved`、`stable_of_well_behaved`。
 
 ### 2.2 Refinement（`CompRefine.v`）
@@ -141,3 +141,43 @@ A → B → C。记 `Safe R r s := prefix_by R r s`。
   - **`trace_boundary`**：连接未关闭时，后端恰好停在第 `|B_t|` 个写出的末尾。
 - 前提只有两个：`faithful_tr`（忠实；关闭时至少吃掉整个写出）和 `accept_stable`（在载体前缀上作出的接受在整个载体上不变）。后者由 Observe 给出：`trace_safe_wb` 对任何取前缀的、`WellBehaved` 的报文读者成立（经 `stable_of_well_behaved`）。**正是稳定性把一次性定理提升到每个时刻**：后端对「目前已交付部分」作出的决定，就是对整个载体的决定。
 - **连接终止影响请求归属**：`abort_reuse_breaks`。同一个忠实、稳定的后端（长度前缀载体 `lp_read`，`lp_faithful`、`lp_stable`、`lp_trace_safe` 说明定理不空），前端把写出 `[5;5;5]` 中止在第二个符号后**不关闭**而继续发 `[9]`，后端取出 `[5;1;9]`：一个谁也没写过的请求。中止后关闭是 `trace_safe` 用到的规则，去掉它结论不成立。
+
+## 3. 已有 HTTP 定理作为实例（阶段三，`CompInst.v`）
+
+### 3.1 原证明被通用定理替代
+
+`mreader`、`mstream`、`mstream_comparable` 拆到不依赖 Observe 的 `CompStream.v`，HTTP 文件可以直接引用。下面五个连接级归纳证明**已从原文件删除**，改为通用定理加各自的前提：
+
+| 原定理 | 现在的证明 | 协议特有的前提 |
+| --- | --- | --- |
+| `ReqFwd.be_stream_prefix` | `ReqFwd.be_stream_prefix_gen` → `CompRefine.hop_safe` | `faithful be` |
+| `ReqFwdDev.be_stream_prefix_on` | 同上 | `faithful_on P be` |
+| `Expect.be_stream_prefix_close` | 同上（`faithful_close_on` 就是 `faithful_cl`） | `faithful_close_on P be` |
+| `TwoHop.fbe_stream_prefix` | `CompRefine.hop_safe`（关系取 `sees R`） | `ffaithful_on P R be` |
+| `Stream.stream_fuel_comparable` | `CompStream.mstream_comparable` | 边界唯一 `spec_boundary_unique`（即 `Ambiguity.req_unique`） |
+
+`CompInst.pair_step_is_hop_safe`、`stream_is_mstream` 写出这一归约；`accept_subset_nosmuggle` 是 `Refine` 的后端精化律经 `CompRefine.hop_refine_back` 读出。
+
+### 3.2 复用统计
+
+统计方法：在 `theories/` 下（不含 `Comp*.v`）逐条取定理的证明体，看是否直接引用上面五个引理或 `Refine.compose`、`compose_faithful_on`、`gamma_accept_subset`；再按名字做传递闭包（名字相同的定理会被合并计算，所以是近似值）。
+
+| 指标 | 数 |
+| --- | --- |
+| 直接引用这些引理的定理 | 91（23 个文件） |
+| 其中名字是配对定理（`pair_*`、`rpair_*`、`trans_pair_*`） | 77 |
+| 传递依赖它们的定理 | 194 |
+| 传递依赖它们的配对定理 / 全部配对定理 | **144 / 178（81%）** |
+
+也就是说，178 条配对定理里有 144 条的连接级部分现在是一条通用定理的实例，协议特有的只剩每个实现一条 faithful 引理（写出类上的单次读法）。其余 34 条走的是别的连接级引理：WebSocket/升级隧道（`Tunnel.fwd_reqs`）、读切分循环（`NgxNgx.ngx_rd_prefix`、`NgxNode.node_reads_prefix`）、提前回应后关闭（`*_abort`）、`HapFwdPos`、`NgxUri`、`ConnState` 的调度和响应方向的 `RPairs.rpair_gen`。读切分循环正是 `CompTrace` 的「交付与读取任意交错」，nginx 的实例已有 `ngx_trace_safe`；隧道与响应方向还没有接到通用理论上，是下一步。
+
+### 3.3 只有通用理论才给出的新结论
+
+- **`h1_trace_safe q`**：任意 RFC profile 的后端，在写出、中止后关闭、交付、读取任意交错下，每个时刻 `B_t ⪯ F_t`，且连接未关时后端停在写出边界上。前提由 `ReqFwd.faithful_spec` 与 `Prefix.spec_prefix_accept` 给出。
+- **`ngx_trace_safe lim`**：nginx 后端的同一结论，前提是 `faithful_ngx` 与 `NgxNgx.ngx_req_ext`（解析器不往后看）。
+- **`h1_chain`**：HTTP/1.1 两跳。两个后端各自忠实，中间件按顺序原样转发它读到的请求（`Relay`），则末端读到的是起点写出的前缀。**`h1_chain_ngx_hap`**：nginx 居中、HAProxy 在后。`Relay` 在这里是前提，不是对 nginx 的证明（见 `assurance.md` 第 1.1 节）。
+
+### 3.4 遗留
+
+- **字段节身份**：`content_binding_not_injective` 说明 `QpackH3` 的 `bind : bytes -> nat` 不能普遍满足 `h3_qpack_decides` 的前提。把 `bind` 改为由 (流号, 序号) 决定，需要改 `h3_outcome_q` 的签名（读者要知道自己读的是本流第几个字段节），会牵动 `Observe.h3q_reader` 与 H3 实例，留作单独一步。
+- 隧道、响应方向、H2/H3 多路复用连接上的 `Identity`（按流号匹配而非按位置）还没有实例。

@@ -684,18 +684,9 @@ Theorem be_stream_prefix_on (P : qwrite -> Prop) be fuel : forall ws,
   faithful_on P be -> Forall P ws ->
   exists k, k <= length ws /\ be_stream be fuel (qstream ws) = map qw_view (firstn k ws).
 Proof.
-  induction fuel as [|fuel IH]; intros ws [Hnil Hf] Hok.
-  - exists 0. split; [lia|reflexivity].
-  - destruct ws as [|w ws].
-    + exists 0. split; [lia|]. cbn [qstream flat_map be_stream]. rewrite Hnil. reflexivity.
-    + inversion Hok as [|? ? Hw Hws]; subst.
-      cbn [qstream flat_map be_stream].
-      pose proof (Hf w (qstream ws) Hw) as Hstep. unfold qstream in *.
-      destruct (be (qw_bytes w ++ flat_map qw_bytes ws)) as [[[[m t] b] r]|] eqn:E.
-      * destruct Hstep as (-> & -> & -> & ->).
-        destruct (IH ws (conj Hnil Hf) Hws) as (k & Hk & Hrec).
-        exists (S k). split; [cbn; lia|]. cbn [firstn map]. unfold qw_view. rewrite Hrec. reflexivity.
-      * exists 0. split; [lia|reflexivity].
+  intros ws [Hn Hf] Hok. apply (be_stream_prefix_gen P); [|exact Hok].
+  split; [exact Hn|]. intros w y Hw. specialize (Hf w y Hw).
+  destruct (be (qw_bytes w ++ y)) as [[[[m t] b] r]|]; [|exact I]. intuition.
 Qed.
 
 (** ** The two forwarding models under the widened side conditions *)

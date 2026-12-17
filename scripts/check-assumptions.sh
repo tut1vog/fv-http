@@ -1804,7 +1804,7 @@ check_closed "WAF" "$tmp/CheckWaf.v" -R _build/default/theories FvHttp
 # The composition theory (docs/composition.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckComp.v" <<'V'
-From FvHttp Require CompSpec CompAgree CompRefine CompCompose CompTrace.
+From FvHttp Require CompSpec CompStream CompAgree CompRefine CompCompose CompTrace CompInst ReqFwd ReqFwdDev Expect TwoHop Stream.
 Print Assumptions CompSpec.prefix_by_and.
 Print Assumptions CompSpec.prefix_closed.
 Print Assumptions CompSpec.identity_order.
@@ -1826,7 +1826,7 @@ Print Assumptions CompSpec.committed_ignores_provisional.
 Print Assumptions CompAgree.agree_from_end.
 Print Assumptions CompAgree.cut_well_behaved.
 Print Assumptions CompAgree.well_behaved_not_agree.
-Print Assumptions CompAgree.mstream_comparable.
+Print Assumptions CompStream.mstream_comparable.
 Print Assumptions CompAgree.mr_well_behaved.
 Print Assumptions CompAgree.stable_of_well_behaved.
 Print Assumptions CompRefine.prefix_by_trans.
@@ -1854,6 +1854,20 @@ Print Assumptions CompTrace.lp_faithful.
 Print Assumptions CompTrace.lp_stable.
 Print Assumptions CompTrace.lp_trace_safe.
 Print Assumptions CompTrace.abort_reuse_breaks.
+Print Assumptions CompInst.pair_step_is_hop_safe.
+Print Assumptions CompInst.stream_is_mstream.
+Print Assumptions CompInst.accept_subset_nosmuggle.
+Print Assumptions CompInst.h1_trace_safe.
+Print Assumptions CompInst.ngx_trace_safe.
+Print Assumptions CompInst.h1_chain.
+Print Assumptions CompInst.h1_chain_ngx_hap.
+Print Assumptions ReqFwd.be_stream_prefix_gen.
+Print Assumptions ReqFwd.be_stream_prefix.
+Print Assumptions ReqFwdDev.be_stream_prefix_on.
+Print Assumptions Expect.be_stream_prefix_close.
+Print Assumptions TwoHop.fbe_stream_prefix.
+Print Assumptions Stream.stream_fuel_comparable.
+Print Assumptions Stream.stream_comparable.
 V
 check_closed "composition" "$tmp/CheckComp.v" -R _build/default/theories FvHttp
 
