@@ -780,3 +780,160 @@ Middle.ngx_relay_steps
        Middle.RReach Middle.nread ReqFwd.qwrite (Middle.nfwd hostv buffering part)
          (Middle.nok hostv)
          (Middle.ngx_reads lim hostv fuel x, Middle.ngx_relay lim hostv buffering part fuel x)
+Middle.ngx_hap_chain_relay
+     : forall (lim : nat) (hostv : Bytes.bytes) (buffering : bool)
+         (part : list Byte.byte -> list (list Byte.byte)) (fuel : nat) 
+         (ws1 : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws1 ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       CompSpec.prefix_by eq
+         (ReqFwd.be_stream ReqFwd.be_hap fuel
+            (ReqFwdSp.qstream_sp
+               (Middle.ngx_relay lim hostv buffering part fuel (ReqFwd.qstream ws1))))
+         (ListDef.map ReqFwd.qw_view ws1)
+Middle.ngx_rfc_chain_relay
+     : forall (q : Spec.Profile) (lim : nat) (hostv : Bytes.bytes) (buffering : bool)
+         (part : list Byte.byte -> list (list Byte.byte)) (fuel : nat) 
+         (ws1 : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws1 ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       CompSpec.prefix_by eq
+         (ReqFwd.be_stream (ReqFwd.be_spec q) fuel
+            (ReqFwdSp.qstream_sp
+               (Middle.ngx_relay lim hostv buffering part fuel (ReqFwd.qstream ws1))))
+         (ListDef.map ReqFwd.qw_view ws1)
+Middle.ngx_relay_part_needed
+     : ReqFwd.qw_ok Middle.w_post /\
+       CompCompose.Relay (fun v : Bytes.bytes * Bytes.bytes * Bytes.bytes => v)
+         (ReqFwd.be_stream (ReqFwd.be_ngx 1000) 2 (ReqFwd.qstream (Middle.w_post :: nil)))
+         (ListDef.map ReqFwd.qw_view
+            (Middle.ngx_relay 1000
+               (Middle.s2b
+                  (String.String (Ascii.Ascii false true false false false true true false)
+                     String.EmptyString))
+               false Middle.lose 2 (ReqFwd.qstream (Middle.w_post :: nil)))) /\
+       ReqFwd.be_stream ReqFwd.be_hap 2
+         (ReqFwdSp.qstream_sp
+            (Middle.ngx_relay 1000
+               (Middle.s2b
+                  (String.String (Ascii.Ascii false true false false false true true false)
+                     String.EmptyString))
+               false Middle.lose 2 (ReqFwd.qstream (Middle.w_post :: nil)))) =
+       ((Middle.s2b
+           (String.String (Ascii.Ascii false false false false true false true false)
+              (String.String (Ascii.Ascii true true true true false false true false)
+                 (String.String (Ascii.Ascii true true false false true false true false)
+                    (String.String (Ascii.Ascii false false true false true false true false)
+                       String.EmptyString)))),
+         Middle.s2b
+           (String.String (Ascii.Ascii true true true true false true false false)
+              String.EmptyString),
+         nil)
+        :: nil)%list /\
+       ListDef.map ReqFwd.qw_view (Middle.w_post :: nil) =
+       ((Middle.s2b
+           (String.String (Ascii.Ascii false false false false true false true false)
+              (String.String (Ascii.Ascii true true true true false false true false)
+                 (String.String (Ascii.Ascii true true false false true false true false)
+                    (String.String (Ascii.Ascii false false true false true false true false)
+                       String.EmptyString)))),
+         Middle.s2b
+           (String.String (Ascii.Ascii true true true true false true false false)
+              String.EmptyString),
+         Middle.s2b
+           (String.String (Ascii.Ascii false false false true true true true false)
+              String.EmptyString))
+        :: nil)%list /\
+       ~
+       CompSpec.prefix_by eq
+         (ReqFwd.be_stream ReqFwd.be_hap 2
+            (ReqFwdSp.qstream_sp
+               (Middle.ngx_relay 1000
+                  (Middle.s2b
+                     (String.String (Ascii.Ascii false true false false false true true false)
+                        String.EmptyString))
+                  false Middle.lose 2 (ReqFwd.qstream (Middle.w_post :: nil)))))
+         (ListDef.map ReqFwd.qw_view (Middle.w_post :: nil))
+NgxFull.ngx_req_agree_full
+     : forall (lim : nat) (p : Spec.Profile) (x m t : Bytes.bytes) (v : nat * nat)
+         (fs : list Spec.field) (b r : Bytes.bytes) (c : bool) (rq : Spec.request)
+         (r' : Bytes.bytes) (c' : bool),
+       NgxReq.ngx_agree_profile p ->
+       NgxReq.ngx_req lim x = NgxReq.NAccept m t v fs b r c ->
+       Spec.Req p x rq r' c' ->
+       Spec.req_method rq = m /\
+       Spec.req_target rq = t /\
+       Spec.req_body rq = b /\
+       r' = r /\
+       Spec.req_version rq = v /\ ListDef.map NgxReq.tp fs = NgxHeaders.nview (Spec.req_fields rq)
+NgxFull.ngx_full_exact
+     : forall lim : nat,
+       InstH1.faithful_exact Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwd.qw_bytes
+         InstH1.qw_full NgxFull.R_ngx ReqFwd.qw_ok (NgxFull.ngx_full_mr lim)
+NgxFull.ngx_full
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (lim fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         NgxFull.W_ngx NgxFull.N_ngx (NgxFull.ngx_read O conn orgs lim fuel ws)
+         (InstH1.h1_sent O conn orgs ws)
+NgxFull.ngx_drops_fields
+     : ReqFwd.qw_ok NgxFull.w_us /\
+       Spec.field_values
+         (NgxFull.b2
+            (String.String (Ascii.Ascii false false false true true true true false)
+               (String.String (Ascii.Ascii true true true true true false true false)
+                  (String.String (Ascii.Ascii true false false false false true true false)
+                     String.EmptyString))))
+         (Spec.req_fields (InstH1.qw_full NgxFull.w_us)) =
+       (NgxFull.b2
+          (String.String (Ascii.Ascii true false false false true true false false)
+             String.EmptyString)
+        :: nil)%list /\
+       Spec.req_trailers (InstH1.qw_full NgxFull.w_us) =
+       ((NgxFull.b2
+           (String.String (Ascii.Ascii false false true false true true true false)
+              String.EmptyString),
+         NgxFull.b2
+           (String.String (Ascii.Ascii true false false false true true false false)
+              String.EmptyString))
+        :: nil)%list /\
+       exists (rn : Spec.request) (r : list Byte.byte) (c : bool),
+         NgxFull.ngx_full_mr 1000 (ReqFwd.qw_bytes NgxFull.w_us) = CompStream.MAcc rn r c /\
+         Spec.field_values
+           (NgxFull.b2
+              (String.String (Ascii.Ascii false false false true true true true false)
+                 (String.String (Ascii.Ascii true true true true true false true false)
+                    (String.String (Ascii.Ascii true false false false false true true false)
+                       String.EmptyString))))
+           (Spec.req_fields rn) =
+         nil /\
+         Spec.req_trailers rn = nil /\
+         Spec.req_body rn =
+         NgxFull.b2
+           (String.String (Ascii.Ascii false false false true true true true false)
+              String.EmptyString)
+RelayClose.ngx_relay_close_prefix
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (fuel : nat) (x : Bytes.bytes),
+       Middle.is_prefix (RelayClose.ngx_relay_close lim early hostv buffering part fuel x)
+         (Middle.ngx_relay lim hostv buffering part fuel x)
+RelayClose.ngx_relay_close_mr
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (fuel : nat) (x : Bytes.bytes),
+       Middle.is_prefix
+         (ListDef.map ReqFwd.qw_view
+            (RelayClose.ngx_relay_close lim early hostv buffering part fuel x))
+         (CompStream.mstream (NgxNgx.ngx_mr lim early) fuel x)
+RelayClose.ngx_hap_chain_relay_close
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : list Byte.byte -> list (list Byte.byte))
+         (fuel : nat) (ws1 : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws1 ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       CompSpec.prefix_by eq
+         (ReqFwd.be_stream ReqFwd.be_hap fuel
+            (ReqFwdSp.qstream_sp
+               (RelayClose.ngx_relay_close lim early hostv buffering part fuel (ReqFwd.qstream ws1))))
+         (ListDef.map ReqFwd.qw_view ws1)
