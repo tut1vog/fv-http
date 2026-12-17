@@ -494,10 +494,17 @@ Definition ack_fresh (t : dqtable) (fresh : list qpend) : dqtable :=
 
 Definition fresh_of (st st' : qsched) : list qpend := skipn (length (qs_done st)) (qs_done st').
 
+(** A tag names one section of the connection: a section that comes
+    with a tag already in use is refused (the decoder names sections
+    freshly; see [qc_tags_unique]). *)
+Definition tag_used (c : qconn) (tag : nat) : bool :=
+  existsb (fun e => Nat.eqb (qp_tag (fst e)) tag) (qc_secs c).
+
 Definition qc_step (qpf : qprofile) (sget : nat -> option field) (promised : nat)
   (c : qconn) (ev : qcev) : option qconn :=
   match ev with
   | CSection sid tag s =>
+      if tag_used c tag then None else
       let k := qpend_of sid tag s in
       let secs' := qc_secs c ++ [(k, s)] in
       match qsch_step promised (qc_sch c) (QSection k) with
@@ -596,7 +603,8 @@ Lemma qc_step_sched qpf sget promised c ev c' :
   qsch_run promised (qc_sch c) (qevs_of [ev]) = Some (qc_sch c').
 Proof.
   destruct ev as [sid tag s|f|v|n]; cbn [qc_step qevs_of flat_map app qsch_run].
-  - destruct (qsch_step promised (qc_sch c) (QSection (qpend_of sid tag s))); [|discriminate].
+  - destruct (tag_used c tag); [discriminate|].
+    destruct (qsch_step promised (qc_sch c) (QSection (qpend_of sid tag s))); [|discriminate].
     intros E. injection E as <-. reflexivity.
   - destruct (insert_verdict (qc_tbl c) f); [discriminate|].
     destruct (qsch_step promised (qc_sch c) QInsert); [|discriminate].
@@ -684,7 +692,8 @@ Lemma qc_step_inv qpf sget promised c ev c' :
 Proof.
   intros (I1 & I2 & I3 & I4 & I5).
   destruct ev as [sid tag s|f|v|n]; cbn [qc_step].
-  - set (k := qpend_of sid tag s). set (secs' := qc_secs c ++ [(k, s)]).
+  - destruct (tag_used c tag); [discriminate|].
+    set (k := qpend_of sid tag s). set (secs' := qc_secs c ++ [(k, s)]).
     destruct (qsch_step promised (qc_sch c) (QSection k)) as [st'|] eqn:St; [|discriminate].
     intros E. injection E as <-.
     destruct (qsch_step_parts _ _ _ _ St) as (fresh & Dn & Pn & Rn & In').
@@ -765,7 +774,8 @@ Lemma qc_step_grows qpf sget promised c ev c' :
   (exists x, qc_res c' = qc_res c ++ x) /\ tbl_later (qc_tbl c) (qc_tbl c').
 Proof.
   destruct ev as [sid tag s|f|v|n]; cbn [qc_step].
-  - destruct (qsch_step promised (qc_sch c) _); [|discriminate].
+  - destruct (tag_used c tag); [discriminate|].
+    destruct (qsch_step promised (qc_sch c) _); [|discriminate].
     intros E. injection E as <-. cbn. split; [eexists; reflexivity|apply ack_fresh_later].
   - destruct (insert_verdict (qc_tbl c) f); [discriminate|].
     destruct (qsch_step promised (qc_sch c) QInsert); [|discriminate].
@@ -820,7 +830,8 @@ Lemma qc_step_secs qpf sget promised c ev c' :
   map fst (qc_secs c') = map fst (qc_secs c) ++ arrivals (qevs_of [ev]).
 Proof.
   destruct ev as [sid tag s|f|v|n]; cbn [qc_step].
-  - destruct (qsch_step promised (qc_sch c) _); [|discriminate].
+  - destruct (tag_used c tag); [discriminate|].
+    destruct (qsch_step promised (qc_sch c) _); [|discriminate].
     intros E. injection E as <-. cbn. rewrite map_app. reflexivity.
   - destruct (insert_verdict (qc_tbl c) f); [discriminate|].
     destruct (qsch_step promised (qc_sch c) QInsert); [|discriminate].
@@ -909,6 +920,95 @@ Proof.
   split; [vm_compute; reflexivity|]. intros dq. vm_compute.
   destruct (dq []) as [fs| |]; [|left; discriminate|left; discriminate].
   destruct fs; [left; discriminate|right; discriminate].
+Qed.
+
+(** *** Section identity: tags, occurrences, bindings
+
+    Three notions, kept apart (review R06):
+    - *tag membership*: a tag is among those of the sections that arrived
+      on stream [k] (the old premise [bound_to] of [h3_qpack_decides]);
+    - *occurrence identity*: the section is the [ord]-th that arrived on
+      stream [k] ([dq_conn]);
+    - *injective binding*: distinct sections get distinct names.
+
+    Occurrence identity is injective on every reachable connection
+    ([qc_tags_unique], [occurrence_injective]) and implies membership
+    ([occurrence_is_member]).  Membership does not give occurrence
+    identity: on a reachable connection where one stream's header and
+    trailer sections carry the same bytes but decode differently, every
+    binding from bytes satisfies membership for every byte string, and
+    every such binding gives both sections the same answer
+    ([membership_not_occurrence]). *)
+Lemma qc_step_tags qpf sget promised c ev c' :
+  qc_step qpf sget promised c ev = Some c' ->
+  NoDup (map qp_tag (map fst (qc_secs c))) -> NoDup (map qp_tag (map fst (qc_secs c'))).
+Proof.
+  intros St N. rewrite (qc_step_secs _ _ _ _ _ _ St).
+  destruct ev as [sid tag s|f|v|n]; cbn [qevs_of flat_map arrivals app]; try (rewrite app_nil_r; exact N).
+  cbn [qc_step] in St. destruct (tag_used c tag) eqn:U; [discriminate St|].
+  rewrite map_app. cbn. apply NoDup_app; [exact N|repeat constructor; intros []|].
+  intros x Ix [<-|[]]. unfold tag_used in U.
+  apply in_map_iff in Ix as (k & Ek & Ik). apply in_map_iff in Ik as ([k' s'] & <- & Ik).
+  assert (H : existsb (fun e => Nat.eqb (qp_tag (fst e)) tag) (qc_secs c) = true).
+  { apply existsb_exists. exists (k', s'). split; [exact Ik|]. cbn in *. rewrite Ek. apply Nat.eqb_refl. }
+  congruence.
+Qed.
+
+Theorem qc_tags_unique qpf sget promised t evs c :
+  qc_run qpf sget promised (qc0 t) evs = Some c -> NoDup (map qp_tag (map fst (qc_secs c))).
+Proof.
+  assert (G : forall c0 evs c, NoDup (map qp_tag (map fst (qc_secs c0))) ->
+            qc_run qpf sget promised c0 evs = Some c -> NoDup (map qp_tag (map fst (qc_secs c)))).
+  { intros c0 evs0. revert c0. induction evs0 as [|ev evs0 IH]; intros c0 c1 N R.
+    - cbn in R. injection R as <-. exact N.
+    - cbn [qc_run] in R. destruct (qc_step qpf sget promised c0 ev) as [c2|] eqn:S; [|discriminate].
+      exact (IH c2 c1 (qc_step_tags _ _ _ _ _ _ S N) R). }
+  intros R. exact (G (qc0 t) evs c ltac:(constructor) R).
+Qed.
+
+Lemma NoDup_map_filter {X Y} (g : X -> Y) (f : X -> bool) l :
+  NoDup (map g l) -> NoDup (map g (filter f l)).
+Proof.
+  induction l as [|x l IH]; intros N; cbn; [constructor|]. inversion N as [|? ? Hn N']; subst.
+  destruct (f x); [|exact (IH N')]. cbn. constructor; [|exact (IH N')].
+  intros I. apply Hn. apply in_map_iff in I as (y & Ey & Iy). apply filter_In in Iy as [Iy _].
+  rewrite <- Ey. apply in_map. exact Iy.
+Qed.
+
+Theorem occurrence_injective qpf sget promised t evs c sid o1 o2 tag :
+  qc_run qpf sget promised (qc0 t) evs = Some c ->
+  nth_error (sec_tags c sid) o1 = Some tag -> nth_error (sec_tags c sid) o2 = Some tag -> o1 = o2.
+Proof.
+  intros R E1 E2. pose proof (qc_tags_unique _ _ _ _ _ _ R) as N.
+  assert (N' : NoDup (sec_tags c sid)) by (unfold sec_tags, of_stream; apply NoDup_map_filter; exact N).
+  rewrite NoDup_nth_error in N'. apply N'; [apply nth_error_Some; congruence|congruence].
+Qed.
+
+Theorem occurrence_is_member c sid ord tag :
+  nth_error (sec_tags c sid) ord = Some tag -> In tag (sec_tags c sid).
+Proof. apply nth_error_In. Qed.
+
+(** The decoder with a binding from bytes, as [dq_conn] was before. *)
+Definition dq_bytes (bind : bytes -> nat) (c : qconn) (y : bytes) : qdec :=
+  match res_of (qc_res c) (bind y) with Some r => r | None => QdBlocked end.
+
+Definition same_stream_evs : list qcev :=
+  [CSection 0 0 ex_sec; CInsert ex_f; CSection 0 1 ex_sec].
+
+Theorem membership_not_occurrence :
+  exists c, qc_run q_impatient (fun _ => None) 1 (qc0 ex_t0) same_stream_evs = Some c /\
+    dq_conn 0 c 0 [] <> dq_conn 0 c 1 [] /\
+    (exists bind : bytes -> nat, forall y, In (bind y) (sec_tags c 0)) /\
+    forall bind : bytes -> nat, (forall y, In (bind y) (sec_tags c 0)) ->
+      dq_bytes bind c [] <> dq_conn 0 c 0 [] \/ dq_bytes bind c [] <> dq_conn 0 c 1 [].
+Proof.
+  eexists. split; [vm_compute; reflexivity|]. split; [vm_compute; discriminate|].
+  split; [exists (fun _ => 0); intros y; vm_compute; left; reflexivity|].
+  intros bind _. unfold dq_bytes. vm_compute.
+  destruct (bind []) as [|[|n]]; cbn.
+  - right. discriminate.
+  - left. discriminate.
+  - left. destruct n; discriminate.
 Qed.
 
 (** ** Part 3: progress (review 5.2)

@@ -66,6 +66,27 @@ Theorem compatible_same {X} (R : X -> X -> Prop) (phi : X -> X) :
   (forall a b c, R a b -> R b c -> R a c) -> (forall b, R (phi b) b) -> Compatible R phi R R.
 Proof. intros T P a b c H1 H2. apply (T _ _ _ (T _ _ _ H2 (P b)) H1). Qed.
 
+(** [compatible_same] gives a sufficient condition only.  The converse
+    fails: [R a b := a = 0 /\ b = 0] with the identity translation is
+    compatible, yet [R (phi 1) 1] is false. *)
+Theorem compatible_same_not_necessary :
+  exists (R : nat -> nat -> Prop) (phi : nat -> nat),
+    Compatible R phi R R /\ ~ (forall b, R (phi b) b).
+Proof.
+  exists (fun a b => a = 0 /\ b = 0), (fun b => b). split.
+  - intros a b c [_ ->] [-> _]. split; reflexivity.
+  - intros H. destruct (H 1) as [E _]. discriminate E.
+Qed.
+
+(** With the identity translation, compatibility is exactly transitivity. *)
+Theorem compatible_id_iff_trans {X} (R : X -> X -> Prop) :
+  Compatible R (fun b => b) R R <-> (forall a b c, R a b -> R b c -> R a c).
+Proof.
+  split.
+  - intros C a b c H1 H2. exact (C c b a H2 H1).
+  - intros T a b c H1 H2. exact (T _ _ _ H2 H1).
+Qed.
+
 (** ** Any number of intermediaries
 
     [mids] lists, for each intermediary in order, what it committed, what
@@ -159,3 +180,84 @@ Theorem agree_precompose R1 R2 I le ended T fe fi rel :
   Agree R1 R2 fe fi rel ->
   Agree (precompose R1 I le ended T) R2 fe (fun x => fi (T x)) rel.
 Proof. intros A e x D1 D2. exact (A e (T x) D1 D2). Qed.
+
+(** ** Three levels of composition
+
+    1. Two hops known to be safe, composed as relations: [safe_trans],
+       [chain_safe] -- proved, under [Relay] and [Compatible].
+    2. A well-behaved reader behind a pure, monotone input translation:
+       [precompose_well_behaved] -- proved.
+    3. A reader behind a translation that has state of its own (it
+       depends on an environment that advances independently, as a
+       decoder table or a downgrading proxy's connection state does).
+       Here [WellBehaved] is *not* closed: [stateful_precompose_breaks]
+       gives a well-behaved reader and a monotone stateful translation
+       whose composite is not well behaved.  The composite is well behaved
+       once a wait for its own input is reported as a wait for the
+       other side ([lift_wait], [stateful_precompose_well_behaved]): the
+       translated input can grow without the composite's own input
+       growing.
+
+    The general closure [WB(A) /\ WB(B) /\ Compatible -> WB(B ∘ A)] for
+    two readers each with its own state is not proved here; level 3 is
+    the case where A's contribution is a monotone function of A's state. *)
+Definition lift_wait (s : ostate) : ostate := match s with WaitSelf => WaitOther | s' => s' end.
+
+Definition stprecompose (R : reader) (EA I : Type) (leA : EA -> EA -> Prop) (le : I -> I -> Prop)
+    (ended : I -> bool) (T : EA -> I -> r_inp R) (lift : bool) : reader :=
+  mkReader (EA * r_env R) I (r_out R) (r_obs R)
+           (fun e e' => leA (fst e) (fst e') /\ env_le R (snd e) (snd e')) le ended
+           (fun e x => r_read R (snd e) (T (fst e) x))
+           (fun o => if lift then lift_wait (r_state R o) else r_state R o) (r_view R).
+
+Theorem stateful_precompose_well_behaved R EA I leA le ended T :
+  WellBehaved R ->
+  (forall a, leA a a) -> (forall a b c, leA a b -> leA b c -> leA a c) ->
+  (forall x, le x x) -> (forall x y z, le x y -> le y z -> le x z) ->
+  (forall a a' x x', leA a a' -> le x x' -> inp_le R (T a x) (T a' x')) ->
+  WellBehaved (stprecompose R EA I leA le ended T true).
+Proof.
+  intros ((Er & Et & Ir & It) & V & S & O & P) Ar At Lr Lt M.
+  split; [split; [|split; [|split; [exact Lr|exact Lt]]]|].
+  - intros [a e]. cbn. split; [apply Ar|apply Er].
+  - intros [a1 e1] [a2 e2] [a3 e3] [H1 H2] [G1 G2]. cbn in *. split; [exact (At _ _ _ H1 G1)|exact (Et _ _ _ H2 G2)].
+  - split; [intros o1 o2 E; cbn in *; rewrite (V _ _ E); reflexivity|]. split; [|split].
+    + intros [a e] [a' e'] x x' [Ha He] Hx D. cbn in *.
+      assert (D' : r_state R (r_read R e (T a x)) = Decided)
+        by (destruct (r_state R (r_read R e (T a x))); try reflexivity; discriminate D).
+      exact (S _ _ _ _ He (M _ _ _ _ Ha Hx) D').
+    + intros [a e] [a' e'] x [Ha He] N. cbn in *.
+      assert (D' : r_state R (r_read R e (T a x)) = Decided)
+        by (destruct (r_state R (r_read R e (T a x))); try reflexivity; exfalso; apply N; reflexivity).
+      exact (S _ _ _ _ He (M _ _ _ _ Ha (Lr x)) D').
+    + intros [a e] x _. cbn. destruct (r_state R (r_read R e (T a x))); discriminate.
+Qed.
+
+(** The counterexample: a reader on a counter that is decided once the
+    counter is positive, behind a translation that reads the counter
+    from the environment.  Without lifting, the composite says "waiting
+    for my own input" and then decides as only the environment advances. *)
+Definition cnt_reader : reader :=
+  mkReader unit nat nat bool (fun _ _ => True) le (fun _ => false) (fun _ x => x)
+           (fun o => match o with 0 => WaitSelf | _ => Decided end) (fun o => Nat.ltb 0 o).
+
+Lemma cnt_reader_wb : WellBehaved cnt_reader.
+Proof.
+  split; [split; [intros; exact I|split; [intros; exact I|split; [intros; apply Nat.le_refl|cbn; intros; lia]]]|].
+  split; [intros [|o1] [|o2] E; cbn in *; congruence|]. split; [|split].
+  - intros e e' x x' _ Hx D. cbn in *. destruct x as [|x]; [discriminate D|].
+    destruct x' as [|x']; [lia|reflexivity].
+  - intros e e' x _ _. reflexivity.
+  - intros e x E. discriminate E.
+Qed.
+
+Theorem stateful_precompose_breaks :
+  WellBehaved cnt_reader /\
+  (forall a a' (x x' : unit), a <= a' -> True -> inp_le cnt_reader a a') /\
+  ~ WellBehaved (stprecompose cnt_reader nat unit le (fun _ _ => True) (fun _ => false) (fun a _ => a) false).
+Proof.
+  split; [exact cnt_reader_wb|]. split; [intros a a' _ _ H _; exact H|].
+  intros (_ & _ & _ & O & _).
+  specialize (O (0, tt) (1, tt) tt (conj (Nat.le_0_l 1) I) ltac:(cbn; discriminate)).
+  cbn in O. discriminate O.
+Qed.

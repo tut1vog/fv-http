@@ -91,7 +91,10 @@ Section Trace.
                        (s_pos s + (length (avail s) - length r)) c)
   | SReadRej s : s_bclosed s = false -> mr (avail s) = MRej ->
       Step s ERead (St (s_fwd s) (s_tail s) (s_fclosed s) (s_dlv s) (s_got s) (s_pos s) true)
-  | SBClose s : Step s EBClose (St (s_fwd s) (s_tail s) (s_fclosed s) (s_dlv s) (s_got s) (s_pos s) true).
+  | SBClose s : Step s EBClose (St (s_fwd s) (s_tail s) (s_fclosed s) (s_dlv s) (s_got s) (s_pos s) true)
+  (** The parser needs more input: the read changes nothing, the back end
+      waits for the next delivery (the incremental parser's NeedMore). *)
+  | SReadMore s : s_bclosed s = false -> mr (avail s) = MMore -> Step s ERead s.
 
   Inductive Reach : st -> Prop :=
   | RInit : Reach init
@@ -193,7 +196,7 @@ Section Trace.
   Proof.
     intros I St. pose proof I as (I0 & I1 & I2 & I3).
     pose proof (prefix_by_length _ _ _ I1) as Lk. rewrite length_map in Lk.
-    destruct St as [s w Pw Fc|s w k Pw Fc Lk'|s d _ _|s q r c B E|s B E|s]; unfold Inv; cbn [s_fwd s_tail s_fclosed s_got s_pos s_bclosed s_dlv].
+    destruct St as [s w Pw Fc|s w k Pw Fc Lk'|s d _ _|s q r c B E|s B E|s|s B E]; unfold Inv; cbn [s_fwd s_tail s_fclosed s_got s_pos s_bclosed s_dlv].
     - split; [apply Forall_app; split; [exact I0|constructor; [exact Pw|constructor]]|].
       split; [rewrite map_app; apply prefix_by_extend, I1|].
       split; [intros B; rewrite (I2 B), firstn_app; replace (length (s_got s) - length (s_fwd s)) with 0 by lia;
@@ -214,6 +217,7 @@ Section Trace.
       rewrite F1, F2, carrier_app, length_app. unfold carrier. cbn. rewrite app_nil_r. lia.
     - split; [exact I0|]. split; [exact I1|]. split; [discriminate|exact I3].
     - split; [exact I0|]. split; [exact I1|]. split; [discriminate|exact I3].
+    - exact I.
   Qed.
 
   Theorem trace_safe s : Reach s -> Inv s.
@@ -228,6 +232,159 @@ Section Trace.
   Corollary trace_boundary s :
     Reach s -> s_bclosed s = false -> s_pos s = length (carrier wbytes (firstn (length (s_got s)) (s_fwd s))).
   Proof. intros H. exact (proj1 (proj2 (proj2 (trace_safe s H)))). Qed.
+
+  (** *** Incremental reads are the batch parser on the final wire
+
+      The back end reads whatever has been delivered, waits when the
+      parser needs more ([SReadMore]), and stops on a reject or a
+      close.  What it has committed at any reachable state is exactly
+      what the parser, run once on the whole wire as it stands, returns
+      first: the reads interleaved with deliveries simulate the batch
+      execution [mstream].  [mrun k x] is the batch parser's first [k]
+      decisions with where it stands and whether it closed. *)
+  Fixpoint mrun (k : nat) (x : list A) : option (list Q' * list A * bool) :=
+    match k with
+    | 0 => Some ([], x, false)
+    | Datatypes.S k' =>
+        match mr x with
+        | MAcc q r c =>
+            if c then match k' with 0 => Some ([q], r, true) | _ => None end
+            else match mrun k' r with Some (qs, r', c') => Some (q :: qs, r', c') | None => None end
+        | _ => None
+        end
+    end.
+
+  Lemma mrun_mstream k : forall x qs r c N, mrun k x = Some (qs, r, c) -> k <= N ->
+    firstn k (mstream mr N x) = qs.
+  Proof.
+    induction k as [|k IH]; intros x qs r c N E L.
+    - cbn in E. injection E as <- _ _. reflexivity.
+    - destruct N as [|N]; [lia|]. cbn [mrun] in E. cbn [mstream].
+      destruct (mr x) as [q r1 c1| |]; try discriminate E.
+      destruct c1.
+      + destruct k; [|discriminate E]. injection E as <- _ _. reflexivity.
+      + destruct (mrun k r1) as [[[qs1 r2] c2]|] eqn:E1; [|discriminate E].
+        injection E as <- _ _. cbn [firstn]. rewrite (IH _ _ _ _ N E1) by lia. reflexivity.
+  Qed.
+
+  Lemma mrun_app k : forall x qs r c z, mrun k x = Some (qs, r, c) -> mrun k (x ++ z) = Some (qs, r ++ z, c).
+  Proof.
+    induction k as [|k IH]; intros x qs r c z E.
+    - cbn in *. injection E as <- <- <-. reflexivity.
+    - cbn [mrun] in *. destruct (mr x) as [q r1 c1| |] eqn:M; try discriminate E.
+      rewrite (Hs _ z _ _ _ M). destruct c1.
+      + destruct k; [|discriminate E]. injection E as <- <- <-. reflexivity.
+      + destruct (mrun k r1) as [[[qs1 r2] c2]|] eqn:E1; [|discriminate E].
+        rewrite (IH _ _ _ _ z E1). injection E as <- <- <-. reflexivity.
+  Qed.
+
+  Lemma mrun_snoc k : forall x qs r q r' c, mrun k x = Some (qs, r, false) -> mr r = MAcc q r' c ->
+    mrun (Datatypes.S k) x = Some (qs ++ [q], r', c).
+  Proof.
+    induction k as [|k IH]; intros x qs r q r' c E M.
+    - cbn in E. injection E as <- <-. cbn. rewrite M. destruct c; reflexivity.
+    - cbn [mrun] in E. destruct (mr x) as [q1 r1 c1| |] eqn:M1; try discriminate E.
+      destruct c1.
+      + destruct k; discriminate E.
+      + destruct (mrun k r1) as [[[qs1 r2] c2]|] eqn:E1; [|discriminate E].
+        injection E as <- <- ->.
+        change (mrun (Datatypes.S (Datatypes.S k)) x) with
+          (match mr x with
+           | MAcc q0 r0 c0 =>
+               if c0 then match Datatypes.S k with 0 => Some ([q0], r0, true) | _ => None end
+               else match mrun (Datatypes.S k) r0 with Some (qs0, r3, c3) => Some (q0 :: qs0, r3, c3) | None => None end
+           | _ => None
+           end).
+        rewrite M1, (IH _ _ _ _ _ _ E1 M). reflexivity.
+  Qed.
+
+  Lemma length_carrier_firstn k l : length (carrier wbytes (firstn k l)) <= length (carrier wbytes l).
+  Proof. rewrite <- (firstn_skipn k l) at 2. rewrite carrier_app, length_app. lia. Qed.
+
+  (** After an accepted read that does not close, the back end stands
+      where the batch parser does. *)
+  Lemma read_rest s q r :
+    Inv s -> s_bclosed s = false -> mr (avail s) = MAcc q r false ->
+    skipn (s_pos s + (length (avail s) - length r)) (wire s)
+      = r ++ skipn (s_dlv s - s_pos s) (skipn (s_pos s) (wire s)).
+  Proof.
+    intros I B E. pose proof I as (I0 & I1 & I2 & I3).
+    destruct (read_next s q r false I B E) as (pre & w & post & Ef & Lp & _ & Hc).
+    rewrite (Hc eq_refl).
+    assert (Sk : skipn (s_pos s) (wire s) = wbytes w ++ (carrier wbytes post ++ s_tail s)).
+    { unfold wire. rewrite (I2 B), Ef, <- Lp.
+      assert (F1 : firstn (length pre) (pre ++ w :: post) = pre)
+        by (rewrite firstn_app, Nat.sub_diag, firstn_O, app_nil_r, firstn_all; reflexivity).
+      rewrite F1, carrier_app, <- app_assoc, skipn_len_app. unfold carrier. cbn. rewrite app_assoc. reflexivity. }
+    set (Z := skipn (s_dlv s - s_pos s) (skipn (s_pos s) (wire s))).
+    assert (AZ : avail s ++ Z = skipn (s_pos s) (wire s)) by apply firstn_skipn.
+    pose proof (Hs _ Z _ _ _ E) as E'. rewrite AZ, Sk in E'.
+    assert (Pw : P w) by (rewrite Ef in I0; apply Forall_app in I0 as [_ I0]; inversion I0; assumption).
+    destruct (proj2 Hf _ _ _ _ _ Pw E') as [_ [Hr|[Hc' _]]]; [|discriminate Hc'].
+    rewrite Nat.add_comm, <- skipn_skipn, Sk, skipn_len_app. symmetry. exact Hr.
+  Qed.
+
+  Definition JInv (s : st) : Prop :=
+    exists r c, mrun (length (s_got s)) (wire s) = Some (s_got s, r, c) /\
+      (s_bclosed s = false -> r = skipn (s_pos s) (wire s) /\ c = false).
+
+  Lemma wire_grows s e s' : Inv s -> Step s e s' -> exists z, wire s' = wire s ++ z.
+  Proof.
+    intros (_ & _ & _ & I3) St.
+    destruct St as [s w Pw Fc|s w k Pw Fc Lk'|s d _ _|s q r c B E|s B E|s|s B E];
+      try (exists []; rewrite app_nil_r; reflexivity).
+    - destruct I3 as [T|[T _]]; [|congruence]. exists (wbytes w). unfold wire. cbn [s_fwd s_tail].
+      rewrite T, carrier_app, !app_nil_r. unfold carrier at 2. cbn. rewrite app_nil_r. reflexivity.
+    - destruct I3 as [T|[T _]]; [|congruence]. exists (firstn k (wbytes w)). unfold wire. cbn [s_fwd s_tail].
+      rewrite T, app_nil_r. reflexivity.
+  Qed.
+
+  Lemma jinv_step s e s' : Inv s -> JInv s -> Step s e s' -> JInv s'.
+  Proof.
+    intros I (r0 & c0 & J1 & J2) St. pose proof I as (I0 & I1 & I2 & I3).
+    destruct (wire_grows s e s' I St) as [z Wz].
+    destruct St as [s w Pw Fc|s w k Pw Fc Lk'|s d _ _|s q r c B E|s B E|s|s B E]; unfold JInv.
+    1,2: exists (r0 ++ z), c0; cbn [s_got s_bclosed s_pos] in *; rewrite Wz; split; [exact (mrun_app _ _ _ _ _ z J1)|];
+         intros B; destruct (J2 B) as [-> ->]; split; [|reflexivity];
+         rewrite skipn_app; replace (s_pos s - length (wire s)) with 0;
+         [reflexivity|rewrite (I2 B); unfold wire; rewrite length_app;
+                      pose proof (length_carrier_firstn (length (s_got s)) (s_fwd s)); lia].
+    - exists r0, c0. exact (conj J1 J2).
+    - destruct (J2 B) as [Er Ec]. subst r0 c0. unfold wire at 1 2. cbn [s_fwd s_tail s_got s_bclosed s_pos].
+      fold (wire s).
+      set (Z := skipn (s_dlv s - s_pos s) (skipn (s_pos s) (wire s))).
+      assert (AZ : avail s ++ Z = skipn (s_pos s) (wire s)) by apply firstn_skipn.
+      pose proof (Hs _ Z _ _ _ E) as E'. rewrite AZ in E'.
+      pose proof (mrun_snoc _ _ _ _ _ _ _ J1 E') as J'.
+      exists (r ++ Z), c. rewrite length_app, Nat.add_1_r. split; [exact J'|].
+      intros Hc. subst c. split; [|reflexivity]. symmetry. exact (read_rest s q r I B E).
+    - exists r0, c0. exact (conj J1 (fun H => False_ind _ (Bool.diff_true_false H))).
+    - exists r0, c0. exact (conj J1 (fun H => False_ind _ (Bool.diff_true_false H))).
+    - exists r0, c0. exact (conj J1 J2).
+  Qed.
+
+  Lemma trace_jinv s : Reach s -> Inv s /\ JInv s.
+  Proof.
+    induction 1 as [|s e s' Hr [I J] St].
+    - split; [apply inv_init|]. exists (wire init), false. split; [reflexivity|]. intros _. split; reflexivity.
+    - split; [exact (inv_step s e s' I St)|exact (jinv_step s e s' I J St)].
+  Qed.
+
+  (** The simulation: whatever the delivery schedule, at every reachable
+      state the back end's committed list is the first part of the batch
+      parser's output on the wire as it stands. *)
+  Theorem trace_batch s N : Reach s -> length (s_got s) <= N ->
+    s_got s = firstn (length (s_got s)) (mstream mr N (wire s)).
+  Proof.
+    intros H L. destruct (trace_jinv s H) as [_ (r & c & J1 & _)].
+    symmetry. exact (mrun_mstream _ _ _ _ _ N J1 L).
+  Qed.
+
+  (** Waiting is a no-op: a run with its [SReadMore] steps removed reaches
+      the same states. *)
+  Lemma read_more_noop s s' : Step s ERead s' -> mr (avail s) = MMore -> s' = s.
+  Proof. intros St M. inversion St; subst; congruence. Qed.
+
 End Trace.
 
 Arguments faithful_tr {A W Q Q'}.
