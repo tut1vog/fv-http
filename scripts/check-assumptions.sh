@@ -1804,7 +1804,7 @@ check_closed "WAF" "$tmp/CheckWaf.v" -R _build/default/theories FvHttp
 # The composition theory (docs/composition.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckComp.v" <<'V'
-From FvHttp Require CompSpec CompStream CompAgree CompRefine CompCompose CompTrace CompInst CompSched CompMux ReqFwd ReqFwdDev Expect TwoHop Stream Tunnel NgxTomcat ConnState EnvoyPair RPair NgxNgx QpackH3.
+From FvHttp Require CompSpec CompStream CompAgree CompRefine CompCompose CompTrace CompInst CompSched CompMux CompIdent CompObs ReqFwd ReqFwdDev Expect TwoHop Stream Tunnel NgxTomcat ConnState EnvoyPair RPair NgxNgx QpackH3.
 Print Assumptions CompSpec.prefix_by_and.
 Print Assumptions CompSpec.prefix_closed.
 Print Assumptions CompSpec.identity_order.
@@ -1889,6 +1889,34 @@ Print Assumptions CompMux.h3_downgrade_id.
 Print Assumptions QpackH3.qc_run_secs.
 Print Assumptions QpackH3.dq_conn_by_name.
 Print Assumptions QpackH3.bytes_binding_conflates.
+Print Assumptions CompTrace.trace_batch.
+Print Assumptions CompTrace.read_more_noop.
+Print Assumptions CompInst.spec_view_mstream.
+Print Assumptions CompInst.h1_trace_batch.
+Print Assumptions CompInst.ngx_trace_batch.
+Print Assumptions CompIdent.origin_functional.
+Print Assumptions CompIdent.identity_preserves_unique.
+Print Assumptions CompIdent.identity_allows_duplicates.
+Print Assumptions CompIdent.generated_ids_unique.
+Print Assumptions CompIdent.commit_once.
+Print Assumptions CompIdent.stream_reuse_refused.
+Print Assumptions CompIdent.same_content_distinct_ids.
+Print Assumptions CompObs.obs_trans.
+Print Assumptions CompObs.obs_weaken.
+Print Assumptions CompObs.obsby_trans.
+Print Assumptions CompObs.obsby_weaken.
+Print Assumptions CompObs.semantic_none_obs.
+Print Assumptions CompObs.full_none_obs.
+Print Assumptions CompObs.rewrite_directed.
+Print Assumptions CompObs.rewrite_not_refl.
+Print Assumptions CompObs.rewrite_not_trans.
+Print Assumptions CompCompose.compatible_same_not_necessary.
+Print Assumptions CompCompose.compatible_id_iff_trans.
+Print Assumptions CompCompose.stateful_precompose_well_behaved.
+Print Assumptions CompCompose.stateful_precompose_breaks.
+Print Assumptions QpackH3.qc_tags_unique.
+Print Assumptions QpackH3.occurrence_injective.
+Print Assumptions QpackH3.membership_not_occurrence.
 V
 check_closed "composition" "$tmp/CheckComp.v" -R _build/default/theories FvHttp
 

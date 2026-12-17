@@ -98,29 +98,102 @@ Proof.
   rewrite (spec_prefix_accept _ _ _ _ _ _ S). injection E as <- <- <-. reflexivity.
 Qed.
 
+(** The HTTP/1.1 back end as a trace reader keeps the parser's three
+    answers and its close flag: [ONeedMore] is a wait ([MMore], the
+    trace's [SReadMore]), [OReject] closes, and an accepted request
+    closes the connection exactly when the parser says so. *)
+Definition spec_view_mr (q : Profile) : CompStream.mreader (bytes * bytes * bytes) byte := fun x =>
+  match spec q x with
+  | OAccept r rest c => MAcc (req_method r, req_target r, req_body r) rest c
+  | OReject _ => MRej
+  | ONeedMore => MMore
+  end.
+
+(** On a whole string it is the RFC stream function [Stream.stream_fuel]. *)
+Lemma spec_view_mstream q fuel x :
+  mstream (spec_view_mr q) fuel x =
+  map (fun r => (req_method r, req_target r, req_body r)) (fst (stream_fuel q fuel x)).
+Proof.
+  rewrite stream_fuel_mstream. revert x. induction fuel as [|f IH]; intros x; [reflexivity|].
+  cbn [mstream]. unfold spec_view_mr at 1, spec_mr at 1.
+  destruct (spec q x) as [r rest c| |]; [|reflexivity|reflexivity].
+  destruct c; cbn [map]; [reflexivity|]. rewrite IH. reflexivity.
+Qed.
+
+Lemma spec_view_faithful q : faithful_tr qw_bytes qw_view eq qw_ok (spec_view_mr q).
+Proof.
+  destruct (faithful_spec q) as [Hn Hf]. split.
+  - intros v r c E. unfold spec_view_mr in E. unfold be_spec in Hn.
+    destruct (spec q []); discriminate.
+  - intros w y v r c Hw E. specialize (Hf w y Hw). unfold spec_view_mr in E. unfold be_spec in Hf.
+    destruct (spec q (qw_bytes w ++ y)) as [rq rest c0| |]; try discriminate E.
+    injection E as <- <- _. destruct Hf as (-> & -> & -> & ->). auto.
+Qed.
+
+Lemma spec_view_stable q : accept_stable (spec_view_mr q).
+Proof.
+  intros x z v r c E. unfold spec_view_mr in *.
+  destruct (spec q x) as [rq rest c0| |] eqn:S; try discriminate E.
+  rewrite (spec_prefix_accept _ _ _ _ _ _ S). injection E as <- <- <-. reflexivity.
+Qed.
+
 Theorem h1_trace_safe q s :
-  Reach byte qwrite (bytes * bytes * bytes) qw_bytes qw_ok (be_mr (be_spec q)) s ->
+  Reach byte qwrite (bytes * bytes * bytes) qw_bytes qw_ok (spec_view_mr q) s ->
   prefix_by eq (s_got _ _ _ s) (map qw_view (s_fwd _ _ _ s)) /\
   (s_bclosed _ _ _ s = false ->
    s_pos _ _ _ s = length (carrier qw_bytes (firstn (length (s_got _ _ _ s)) (s_fwd _ _ _ s)))).
 Proof.
-  intros H. pose proof (faithful_tr_of _ (faithful_spec q)) as F.
-  split; [exact (trace_prefix _ _ _ _ _ _ _ _ _ F (spec_accept_stable q) s H)|].
-  exact (trace_boundary _ _ _ _ _ _ _ _ _ F (spec_accept_stable q) s H).
+  intros H. pose proof (spec_view_faithful q) as F.
+  split; [exact (trace_prefix _ _ _ _ _ _ _ _ _ F (spec_view_stable q) s H)|].
+  exact (trace_boundary _ _ _ _ _ _ _ _ _ F (spec_view_stable q) s H).
 Qed.
 
-Lemma ngx_accept_stable lim : accept_stable (be_mr (be_ngx lim)).
+(** Execution correspondence: however the bytes were delivered and
+    whenever the back end read, what it has committed is what the RFC
+    stream function returns first on the whole wire. *)
+Theorem h1_trace_batch q s N :
+  Reach byte qwrite (bytes * bytes * bytes) qw_bytes qw_ok (spec_view_mr q) s ->
+  length (s_got _ _ _ s) <= N ->
+  s_got _ _ _ s = firstn (length (s_got _ _ _ s))
+    (map (fun r => (req_method r, req_target r, req_body r)) (fst (stream_fuel q N (wire _ _ _ qw_bytes s)))).
 Proof.
-  intros x z v r c E. unfold be_mr, be_ngx in *.
+  intros H L. rewrite <- spec_view_mstream.
+  exact (trace_batch _ _ _ _ _ _ _ _ _ (spec_view_faithful q) (spec_view_stable q) s N H L).
+Qed.
+
+(** nginx: [NgxNgx.ngx_mr] keeps NMore as a wait and the close flag
+    ([Connection: close], or an early answer [early]). *)
+Lemma ngx_mr_faithful lim early : faithful_tr qw_bytes qw_view eq qw_ok (NgxNgx.ngx_mr lim early).
+Proof.
+  destruct (faithful_ngx lim) as [Hn Hf]. split.
+  - intros v r c E. unfold NgxNgx.ngx_mr in E. unfold be_ngx in Hn.
+    destruct (NgxReq.ngx_req lim []); discriminate.
+  - intros w y v r c Hw E. specialize (Hf w y Hw). unfold NgxNgx.ngx_mr in E. unfold be_ngx in Hf.
+    destruct (NgxReq.ngx_req lim (qw_bytes w ++ y)) as [m t vv fs b rest c0| |]; try discriminate E.
+    injection E as <- <- _. destruct Hf as (-> & -> & -> & ->). auto.
+Qed.
+
+Lemma ngx_accept_stable lim early : accept_stable (NgxNgx.ngx_mr lim early).
+Proof.
+  intros x z v r c E. unfold NgxNgx.ngx_mr in *.
   destruct (NgxReq.ngx_req lim x) as [m t vv fs b rest c0| |] eqn:S; try discriminate E.
   rewrite (ngx_req_ext _ _ _ _ _ _ _ _ _ z S). injection E as <- <- <-. reflexivity.
 Qed.
 
-Theorem ngx_trace_safe lim s :
-  Reach byte qwrite (bytes * bytes * bytes) qw_bytes qw_ok (be_mr (be_ngx lim)) s ->
+Theorem ngx_trace_safe lim early s :
+  Reach byte qwrite (bytes * bytes * bytes) qw_bytes qw_ok (NgxNgx.ngx_mr lim early) s ->
   prefix_by eq (s_got _ _ _ s) (map qw_view (s_fwd _ _ _ s)).
 Proof.
-  intros H. exact (trace_prefix _ _ _ _ _ _ _ _ _ (faithful_tr_of _ (faithful_ngx lim)) (ngx_accept_stable lim) s H).
+  intros H. exact (trace_prefix _ _ _ _ _ _ _ _ _ (ngx_mr_faithful lim early) (ngx_accept_stable lim early) s H).
+Qed.
+
+(** nginx's incremental reads are its read loop on the whole wire. *)
+Theorem ngx_trace_batch lim early s N :
+  Reach byte qwrite (bytes * bytes * bytes) qw_bytes qw_ok (NgxNgx.ngx_mr lim early) s ->
+  length (s_got _ _ _ s) <= N ->
+  s_got _ _ _ s = firstn (length (s_got _ _ _ s)) (mstream (NgxNgx.ngx_mr lim early) N (wire _ _ _ qw_bytes s)).
+Proof.
+  intros H L. exact (trace_batch _ _ _ _ _ _ _ _ _ (ngx_mr_faithful lim early) (ngx_accept_stable lim early) s N H L).
 Qed.
 
 (** ** Two HTTP/1.1 hops

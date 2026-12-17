@@ -11,7 +11,8 @@
 | Agreement | `CompAgree.v`、`CompStream.v` | 不同读者的观察是否相容 |
 | Refinement / Composition | `CompRefine.v`、`CompCompose.v` | 用实现替换规范、多跳串联时性质是否保持 |
 | Trace Safety | `CompTrace.v` | 局部性质能否提升为整条执行轨迹上任意时刻的不变量 |
-| 实例 | `CompInst.v` | 已有的 HTTP 配对定理作为通用定理的实例重新推出 |
+| 身份与观察 | `CompIdent.v`、`CompObs.v`、`CompMux.v` | 身份是否唯一、从哪里来；观察等价与允许改写的区别；多路复用连接按流号的身份 |
+| 实例 | `CompInst.v`、`CompSched.v` | 已有的 HTTP 配对定理作为通用定理的实例重新推出 |
 
 只做形式化证明和模型中的见证，不在真实软件或真实环境中复现。
 
@@ -126,11 +127,15 @@
 A → B → C。记 `Safe R r s := prefix_by R r s`。
 
 - **`Relay phi recvB sentB`**：B 按顺序转发它提交的请求的翻译 `phi`，不多也不乱序（可以提前停止）。打乱单连接顺序的连接池、重排的多路复用器不是这种中继。
-- **`Compatible R1 phi R2 R3`**：`R1 b a -> R2 c (phi b) -> R3 c a`。所有跳用同一观察 `R` 时，等价于 `R` 传递且 `phi` 不出 `R`（`compatible_same`）。
+- **`Compatible R1 phi R2 R3`**：`R1 b a -> R2 c (phi b) -> R3 c a`。所有跳用同一观察 `R` 时，一个**充分条件**是 `R` 传递且 `phi` 不出 `R`（`compatible_same`）；反方向不成立（`compatible_same_not_necessary`：`R a b := a = 0 ∧ b = 0`、`phi` 为恒等时 Compatible 成立而 `R (phi 1) 1` 不成立）。`phi` 为恒等时 Compatible 恰好等价于 `R` 传递（`compatible_id_iff_trans`）。
 - **`safe_trans`**：`Safe(A,B) ∧ Relay ∧ Safe(B,C) ∧ Compatible → Safe(A,C)`，四种请求类型可以各不相同（跨协议）。
 - **`chain_safe`**：任意多个中间组件。
-- 每个前提都必要：`relay_rewrite_breaks`（B 的改写超出观察范围，例如改了 authority）、`tolerance_breaks`（「相差至多一步」这种不传递的观察每跳成立、端到端不成立）、`reorder_breaks`（B 交换两个请求再转发，两跳都精确，端到端身份错位）。
-- 读者的组合封闭：单调、保持结束的输入翻译（去帧层、解压、降级）接在行为良好的读者前面仍行为良好（`precompose_well_behaved`），一致性随之保持（`agree_precompose`）。
+- 下面三个前提各有反例说明不能去掉（`Safe` 两个前提显然不能去掉；其余组合方式没有逐一给出反例）：`relay_rewrite_breaks`（B 的改写超出观察范围，例如改了 authority）、`tolerance_breaks`（「相差至多一步」这种不传递的观察每跳成立、端到端不成立）、`reorder_breaks`（B 交换两个请求再转发，两跳都精确，端到端身份错位）。
+- 组合分三个层级，结论不同：
+  1. 两跳各自安全，作为关系组合：`safe_trans`、`chain_safe`，已证明，前提是 `Relay` 与 `Compatible`。
+  2. 行为良好的读者前面接纯的、单调、保持结束的输入翻译（去帧层、解压、降级）：仍行为良好（`precompose_well_behaved`），一致性随之保持（`agree_precompose`）。
+  3. 翻译自带状态（依赖一个独立推进的环境，例如解码表、降级代理的连接状态）：`WellBehaved` **不封闭**（`stateful_precompose_breaks`：行为良好的读者加单调的有状态翻译，组合后违反 `OtherStable`）。把组合读者「等本流输入」报告为「等另一方」（`lift_wait`）后封闭（`stateful_precompose_well_behaved`），因为翻译后的输入可以在本流输入不变时增长。
+  两个各有状态的读者的一般闭包 `WB(A) ∧ WB(B) ∧ Compatible ⇒ WB(B∘A)` 没有证明；第 3 层是 A 的贡献是其状态的单调函数这一特例。
 
 ### 2.4 Trace Safety（`CompTrace.v`）
 
@@ -173,8 +178,9 @@ A → B → C。记 `Safe R r s := prefix_by R r s`。
 
 ### 3.3 只有通用理论才给出的新结论
 
-- **`h1_trace_safe q`**：任意 RFC profile 的后端，在写出、中止后关闭、交付、读取任意交错下，每个时刻 `B_t ⪯ F_t`，且连接未关时后端停在写出边界上。前提由 `ReqFwd.faithful_spec` 与 `Prefix.spec_prefix_accept` 给出。
-- **`ngx_trace_safe lim`**：nginx 后端的同一结论，前提是 `faithful_ngx` 与 `NgxNgx.ngx_req_ext`（解析器不往后看）。
+- **`h1_trace_safe q`**：任意 RFC profile 的后端，在写出、中止后关闭、交付、读取任意交错下，每个时刻 `B_t ⪯ F_t`，且连接未关时后端停在写出边界上。前提由 `ReqFwd.faithful_spec` 与 `Prefix.spec_prefix_accept` 给出。后端读者 `spec_view_mr` 保留解析器的三种结果与关闭标志：`ONeedMore` 是等待（轨迹里的 `SReadMore`，不改变状态），`OReject` 关闭，接受时按解析器的关闭标志决定是否关闭。（第一版用的 `be_mr` 把等待并入拒绝、关闭标志固定为 false，见第 7 节。）
+- **`h1_trace_batch q`**：执行对应。不论字节怎样分批交付、后端何时读，任一可达状态下后端已提交的请求，就是 RFC 流函数 `Stream.stream_fuel` 在当时整条线路上给出的前若干个（通用形式 `CompTrace.trace_batch`）。
+- **`ngx_trace_safe lim early`、`ngx_trace_batch`**：nginx 后端的同一结论，读者是 `NgxNgx.ngx_mr`（`NMore` 为等待，关闭标志为 `Connection: close` 或提前回应），前提是 `faithful_ngx` 与 `NgxNgx.ngx_req_ext`（解析器不往后看）。
 - **`h1_chain`**：HTTP/1.1 两跳。两个后端各自忠实，中间件按顺序原样转发它读到的请求（`Relay`），则末端读到的是起点写出的前缀。**`h1_chain_ngx_hap`**：nginx 居中、HAProxy 在后。`Relay` 在这里是前提，不是对 nginx 的证明（见 `assurance.md` 第 1.1 节）。
 
 ## 4. 其余配对定理接入（`CompSched.v`）
@@ -209,3 +215,15 @@ HTTP/1.1 的请求按连接上的位置命名，`CompSpec.Identity` 逐位置比
 - `h3_qpack_decides` 不再有关于 `bind` 的假设，换成「本流已有 1 个（有 trailer 时 2 个）字段节到达」。`Observe.h3q_reader` 与 `all_layers_well_behaved` 的参数由 `bind` 改为流号。
 - **`bytes_binding_conflates`**：一个可达的连接，流 0 的头部字段节到达时解码成功，随后的插入逐出了它引用的条目，流 4 带着同样字节的头部字段节之后到达、解码失败。两个字段节结果不同，任何只看字节的解码器都至少对其中一个流给错答案。
 - 验证驱动 `validation/xcheck/xcheck.ml` 原来按字节在本流的字段节里查标签（同一流上头部与 trailer 字节相同就会绑错），改为直接用 `dq_conn sid`；17 条 h3q 用例结果不变。
+
+## 7. 第二轮评审（R01–R06）的修改
+
+**R02 Trace 的语义保真。** `CompTrace.Step` 增加 `SReadMore`：解析器要更多输入时，读取不改变状态，后端等下一次交付（`read_more_noop`：这一步可以消去）。H1 与 nginx 实例改用保留三种结果和关闭标志的读者（第 3.3 节）。新增执行对应 `trace_batch`：可达状态下，增量读取提交的请求等于批量解析器 `mstream` 在当时整条线路上的输出前缀；H1 实例 `h1_trace_batch` 把它接到 `Stream.stream_fuel`。证明用的不变量 `JInv` 记录批量解析器前 `|B_t|` 步停在哪里、是否已关闭。
+
+**R01 身份唯一性（`CompIdent.v`）。** `UniqueIds rs := NoDup (map lr_id rs)` 是独立性质：`[r, r]` 对 `[r, r]` 满足 `Identity`、`Order`、`Semantic`、`Full`，但身份重复（`identity_allows_duplicates`）。唯一性从身份生成器证明，不作假设：生成器 `Gen` 在 HTTP/1.1 上取连接上的下一个序号，HTTP/2、HTTP/3 只接受比该连接已用流号都大的流号（`stream_reuse_refused`），QPACK 字段节取流内下一个序号，gRPC 消息取流内下一个编号；可达状态的身份唯一（`generated_ids_unique`），同一身份不会被两次提交产生（`commit_once`）；内容、来源、字段完全相同的两个请求得到不同身份（`same_content_distinct_ids`）。身份唯一时身份决定请求，从而决定来源（`origin_functional`、`origin_of_id`）；接收方经 `Identity` 对应到唯一的发送方列表时自身也唯一（`identity_preserves_unique`）。
+
+**R03 观察等价与改写分离（`CompObs.v`）。** `ObsEq K a b`：在维度集合 `K`（身份、来源、边界、内容、authority、各字段）上投影相等。它是等价关系（`obs_refl`、`obs_sym`、`obs_trans`、`obs_equivalence`），并随维度弱化（`obs_weaken`）；序列上的 `ObsBy K := prefix_by (ObsEq K)` 可传递（`obsby_trans`）、可弱化（`obsby_weaken`）。`rewrites` 是有方向的允许改写：加一个 Via 值这样的策略不自反、不对称、不传递（`rewrite_not_refl`、`rewrite_directed`、`rewrite_not_trans`），所以 `same_meaning` 读作「接收方的请求是发送方请求的允许改写」，不是等价。两者在不允许改写时重合：`Full rw_none N` 恰是所有维度上的 `ObsBy`（`full_none_obs`），`Semantic rw_none N` 恰是除边界外的 `ObsBy`（`semantic_none_obs`）。
+
+**R04、R05** 见第 2.3 节：`compatible_same` 改述为充分条件并给反例；「每个前提都必要」限定到有反例的三个；组合分三层，有状态翻译下的反例与修正后的定理。
+
+**R06 字段节身份的三个概念（`QpackH3.v`）。** 标签成员（旧前提 `bound_to`）、出现身份（流 `k` 上第 `ord` 个到达的字段节，`dq_conn`）、单射绑定分开陈述。连接现在拒绝重复的标签，可达状态上标签唯一（`qc_tags_unique`），所以出现身份是单射（`occurrence_injective`），且蕴含成员（`occurrence_is_member`）。成员不蕴含出现身份：一个可达连接上同一流的头部和 trailer 字段节字节相同、解码结果不同；对每个字节串都满足成员关系的按字节绑定存在，而任何按字节绑定都给两者同一答案，至少错一个（`membership_not_occurrence`）。所以旧前提可以满足，但不足以确定解码的是哪一个字段节；`content_binding_not_injective` 说的是另一件事（按内容的绑定不单射）。

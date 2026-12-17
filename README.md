@@ -173,7 +173,9 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/CompRefine.v` | 组合理论阶段二，Refinement：对任意载体的忠实接收方 `faithful_mr` 与通用配对定理 `hop_safe`；前缀序传递 `prefix_by_trans`；后端精化 `mstream_refine`、`hop_refine_back`，前端精化 `hop_refine_front`；反方向的反例 `over_accept_unsound`、`under_approx_sender_unsound` |
 | `theories/CompCompose.v` | 组合理论阶段二，Composition：`Safe(A,B) ∧ Relay ∧ Safe(B,C) ∧ Compatible → Safe(A,C)`（`safe_trans`，跨协议）、任意多跳 `chain_safe`；前提必要性 `relay_rewrite_breaks`、`tolerance_breaks`、`reorder_breaks`；读者在输入翻译下组合封闭 `precompose_well_behaved`、`agree_precompose` |
 | `theories/CompTrace.v` | 组合理论阶段二，Trace Safety：前端写出/中止、交付、后端读取任意交错的系统；任意时刻 `B_t ⪯ F_t`（`trace_prefix`）与边界不变量（`trace_boundary`），稳定性取自 Observe（`trace_safe_wb`）；中止后复用连接的走私见证 `abort_reuse_breaks` |
-| `theories/CompInst.v` | 组合理论阶段三：已有 HTTP 定理作为实例。`ReqFwd.be_stream_prefix`、`ReqFwdDev.be_stream_prefix_on`、`Expect.be_stream_prefix_close`、`TwoHop.fbe_stream_prefix`、`Stream.stream_fuel_comparable` 的连接级归纳已改为通用定理（`pair_step_is_hop_safe`），阶段三时 178 条配对定理中 144 条经由这一步；新结论：任意时刻任意交错下的不走私 `h1_trace_safe`（任意 RFC profile）、`ngx_trace_safe`，两跳链路 `h1_chain`、`h1_chain_ngx_hap`（中继保序是前提）；统计见 `docs/composition.md` 第 3 节 |
+| `theories/CompInst.v` | 组合理论阶段三：已有 HTTP 定理作为实例。`ReqFwd.be_stream_prefix`、`ReqFwdDev.be_stream_prefix_on`、`Expect.be_stream_prefix_close`、`TwoHop.fbe_stream_prefix`、`Stream.stream_fuel_comparable` 的连接级归纳已改为通用定理（`pair_step_is_hop_safe`），阶段三时 178 条配对定理中 144 条经由这一步；新结论：任意时刻任意交错下的不走私 `h1_trace_safe`（任意 RFC profile）、`ngx_trace_safe`，后端读者保留解析器的等待、拒绝与关闭标志，增量读取等于整段解析的前缀（`h1_trace_batch` 对 `Stream.stream_fuel`、`ngx_trace_batch`），两跳链路 `h1_chain`、`h1_chain_ngx_hap`（中继保序是前提）；统计见 `docs/composition.md` 第 3 节 |
+| `theories/CompIdent.v` | 请求身份唯一性：`UniqueIds` 是独立性质（`identity_allows_duplicates`：`[r,r]` 满足 Identity、Order、Semantic、Full），由跨协议的身份生成器证明（HTTP/1.1 连接内序号、HTTP/2/3 递增流号、QPACK 流内序号、gRPC 流内编号）：可达状态身份唯一（`generated_ids_unique`、`commit_once`），流号不可复用（`stream_reuse_refused`），内容相同的请求身份不同（`same_content_distinct_ids`），身份决定来源（`origin_functional`），Identity 保持唯一性（`identity_preserves_unique`） |
+| `theories/CompObs.v` | 观察等价与允许改写分离：`ObsEq K`（维度 K 上投影相等）是等价关系并随维度弱化（`obs_equivalence`、`obs_weaken`、`obsby_trans`）；允许改写有方向，不自反、不对称、不传递（`rewrite_not_refl`、`rewrite_directed`、`rewrite_not_trans`）；不允许改写时 `Full`、`Semantic` 即 `ObsBy`（`full_none_obs`、`semantic_none_obs`） |
 | `theories/CompSched.v` | 其余配对定理的通用形式：带状态与隧道的读者 `sched_safe`（WebSocket/升级隧道 `Tunnel.tunnel_agree`、提前关闭 `NgxTomcat.tunnel_agree_close`、按位置换 profile `ConnState.be_cstream_prefix_on`、响应方向 `RPair.rd_stream_prefix`），中止写出后关闭 `abort_safe`（`EnvoyPair.abort_then_close_on`、`Expect.abort_then_close`），读切分循环 `rloop_safe`（`NgxNgx.ngx_rd_prefix`）；接入后 179 条配对定理中 175 条传递依赖通用定理，例外是 Node.js 读循环（结果依赖读的切分），见 `docs/composition.md` 第 4 节 |
 | `theories/CompMux.v` | 多路复用连接上按流号的 Identity：逐流一致 `MuxAgree` 对任意帧交错成立（`mux_safe`），按位置的一致对正确接收方也不成立（`mux_positional_fails`），沿链路组合（`mux_trans`）；降级到 HTTP/1.1 时按位置命名保持身份当且仅当无流出现两次（`one_per_stream_id`），每流至多一个请求时成立（`rq_one_per_stream`，HTTP/3 实例 `h3_downgrade_id`），一流两个请求时不成立（`two_per_stream_breaks`） |
 | `theories/QpackH3.v` | HTTP/3 与具体 QPACK 连接的组合（第五轮复审 5.1、5.2）：动态表只向前走（`tbl_later`：插入、设置容量、确认），条目在绝对索引上内容不变（`do_insert_later`、`do_set_capacity_later`）；对同一字段节在更晚的表上**重新解码**，结果不变或变成 QdErr，只在引用的条目被逐出时才变（`qdec_sec_later`、`qdec_sec_later_or_err`、`qdec_sec_changes_only_by_eviction`），且这种变化在可达的表上确实发生，所以按重新解码理解时 `dec_later` 不成立（`redecode_breaks_dec_later`）；解码器连接 `qconn`（表、`Qpack.qsch_step` 调度、到达时记录的字段节、交付时解码一次并保存的结果），其调度就是 `qsch_run`（`qc_run_sched`），保存的结果是交付时的具体解码、不是阻塞，与现在重新解码的关系同上（`qc_stored_vs_redecode`）；H3 看到的解码器 `dq_conn` 按（流号, 序号）认出字段节、不看字节（`dq_conn_by_name`；只看字节的解码器在可达状态上必然对某个流给错答案，`bytes_binding_conflates`），在任意两个状态之间满足 `dec_later`（`qc_dec_later`），所以请求流的结论一旦决定就不再改变（`h3_qpack_final_stable`）；条件进度：每个可达状态里，一个流等待的第一个字段节都被它自己的 RIC 卡住（`qsch_run_head`），所以等待字段节的 RIC 都已达到时该流队列为空（`qsch_stream_clear`），之后的事件不带该流新字段节、Insert Count 达到它等待的全部 RIC 时该流队列为空（`qsch_run_clear`），这样的事件总存在（有限次插入，`qsch_inserts_clear`）；提升到 H3：流已结束、字段节都已到达连接、插入到位后，`h3_outcome_q` 既不是 OWait 也不是 OBlocked（`h3_qpack_decides`） |
@@ -472,6 +474,12 @@ Theorem trace_safe_wb {A W Q Q'} (wbytes : W -> list A) (view : W -> Q) (R : Q' 
     (mr : mreader Q' A) s :
   mr_suffix mr -> Observe.WellBehaved (mr_reader mr) -> faithful_tr wbytes view R P mr ->
   Reach A W Q' wbytes P mr s -> prefix_by R (s_got A W Q' s) (map view (s_fwd A W Q' s)).
+
+(* 身份不是内容：同一连接上携带完全相同内容的两个请求，生成器给出不同身份 *)
+Theorem same_content_distinct_ids (o : nat) (ct : nat) :
+  exists a b, Gen nat nat nat nat nat [a; b] /\
+    lr_org a = lr_org b /\ lr_end a = lr_end b /\ lr_content a = lr_content b /\
+    lr_auth a = lr_auth b /\ lr_fields a = lr_fields b /\ lr_id a <> lr_id b.
 
 (* 多路复用连接降级到 HTTP/1.1：HTTP/3 每个流至多一个请求，
    所以按转发位置命名的请求单射地对应流号，身份保持 *)
