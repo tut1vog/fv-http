@@ -10,7 +10,7 @@
 | 观察精化（Observation Refinement） | 更强的观察推出更弱的观察 | `CompObs.obsby_weaken`、`CompSpec.prefix_by_impl`（未改） |
 | 安全保持（Safety Preservation） | `RefinesBy S mr' mr ∧ Safe_R(mr) ⇒ Safe_{S;R}(mr')` | `ProfileRefine.safety_preservation` |
 
-安全保持只对**在接收方序列上取前缀封闭**的性质成立（`prefix_by R (mstream _ fuel x) s`），这正是「行为包含」足以推出安全的原因；`CompSpec.prefix_closed` 说明所有 `CompSpec` 性质都是这一类。精化是对整段输入的读者定义的；`CompTrace` 轨迹层面的包含 `Traces(Impl) ⊆ Traces(Profile)` 还没有定理（[`trusted-base.md`](trusted-base.md) U5）。
+安全保持只对**在接收方序列上取前缀封闭**的性质成立（`prefix_by R (mstream _ fuel x) s`），这正是「行为包含」足以推出安全的原因；`CompSpec.prefix_closed` 说明所有 `CompSpec` 性质都是这一类。精化是对整段输入的读者定义的；`CompTrace` 轨迹层面的包含 `Traces(Impl) ⊆ Traces(Profile)` 见第 5 节（`theories/TraceRefine.v`，[`trusted-base.md`](trusted-base.md) U5）。
 
 `CompRefine` 只有精确版本（接受时请求逐字相同）。真实 Profile 之间的关系要松一些：两个 RFC Profile 可以把同一条请求读成 `SpRun.req_sim` 意义下相同的两个请求（obs-fold 读成不同个数的 SP），所以这里给的是带观察映射的版本。
 
@@ -37,3 +37,19 @@
 - 在 RFC 自由度之间换（既不更严格也不更宽松）：配对定理本来就对所有 `q` 成立；完整观察下的 `InstH1.h1_full` 也是。
 - 放宽到 RFC 之外（兼容性扩展）：需要新的 faithful 证明，`extension_not_refinement` 说明这一步不能省。
 - 实现版本升级（新偏差）：需要重证该实现的 faithful 引理；它下游的配对定理经 `compose` 自动更新。
+
+## 5. 轨迹精化（U5，`theories/TraceRefine.v`）
+
+整段输入上的 `RefinesBy` 不看后端什么时候停下：`open_mr` 把关闭标志一律置为 `false`。`CompTrace` 的系统里，关闭标志决定后端是否继续读，所以轨迹层要比较的是两个**系统**，不是两个读者在同一段输入上的结果。
+
+| 定理 | 内容 |
+| --- | --- |
+| `TraceRefine.RefinesClose S mr' mr` | 具体读者接受时，抽象读者以同一剩余接受，请求在 `S` 下相关，且抽象读者关闭时具体读者也关闭。具体读者可以更早关闭（关闭总是允许的，`CompTrace.SBClose`），但不能在抽象读者停下的地方继续读；拒绝与等待不受约束 |
+| `TraceRefine.trace_refines` | 具体系统从 `init` 出发的每一次运行，都对应抽象系统的一次运行，终态相关（`StRel`：前端一侧、投递、位置、关闭状态相同，已提交列表逐项 `S` 相关）。事件序列是把具体的每次读改标（`TrMap`）：等待删去，拒绝改为关闭，带关闭的接受改为接受后再关闭；写出、中止、投递原样保留 |
+| `TraceRefine.trace_safety_preservation` | 抽象系统的轨迹不变量（`CompTrace.Inv`，关系 `R`）对具体系统的每个可达状态在 `S;R` 下成立：任意交错下每个时刻的请求前缀、边界不变量、中止规则 |
+| `TraceRefine.close_matters` | 只比较忘掉关闭标志的读者不够：两个读者忘掉关闭标志后 `RefinesBy eq` 成立，但不满足 `RefinesClose`；具体系统可达一个已提交两个请求的状态，而抽象系统的每个可达状态至多提交一个 |
+| `TraceRefine.profile_trace_refines` | `profile_le p q` 时，带关闭标志的 profile `p` 读者（`Stream.spec_mr p`）对从不关闭的 `q` 读者（`open_mr q`）满足 `RefinesClose req_sim` |
+| `TraceRefine.profile_trace_safe`、`h1_profile_trace_safe` | 由上两条：对 `open_mr q` 证明的轨迹性质，对更严格的 `p`（关闭标志在内）在 `req_sim` 下成立；对 `qw_ok` 写出给出具体实例（`open_faithful`、`open_stable`） |
+
+所以 Profile 收紧时，轨迹层的结论也不必重证：`Traces(spec p) ⊆ Traces(open q)`（改标意义下）。仍然没有的：两个都带关闭标志的 profile 之间的轨迹精化。RFC 允许任何时候关闭连接（RFC 9112 §9.3，`Spec.Req` 的 `close` 是非确定的），所以 `spec p` 与 `spec q` 的关闭标志之间没有一般关系；需要逐对证明 `RefinesClose` 的关闭条件。
+

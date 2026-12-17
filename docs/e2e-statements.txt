@@ -598,3 +598,36 @@ E2E.e2e_system_life
        (forall t1 t2 : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I),
         fulll = (t1 ++ CompSpec.CClose :: t2)%list ->
         CompSpec.committed fulll = CompSpec.committed t1)
+E2E.h1_chain_mapped
+     : forall (O : Type) (conn1 conn2 : nat) (orgsA orgsB orgsB' orgsC : nat -> O)
+         (q1 q2 : Spec.Profile) (fuel : nat) (ws1 ws2 : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws1 ->
+       ListDef.Forall ReqFwd.qw_ok ws2 ->
+       (forall i : nat, i < length (InstH1.h1_read O conn1 orgsB q1 fuel ws1) -> orgsB i = orgsA i) ->
+       (forall i : nat, i < length (InstH1.h1_read O conn2 orgsC q2 fuel ws2) -> orgsC i = orgsB' i) ->
+       E2E.HopM CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         (E2E.H1Eq O) (E2E.pos_map conn1) (InstH1.h1_sent O conn2 orgsB' ws2)
+         (InstH1.h1_read O conn1 orgsB q1 fuel ws1) ->
+       E2E.EndToEndId CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         (E2E.H1Eq O)
+         (fun x : CompSpec.rid => E2E.pos_map conn1 (E2E.pos_map conn1 (E2E.pos_map conn2 x)))
+         (InstH1.h1_sent O conn1 orgsA ws1) (InstH1.h1_read O conn2 orgsC q2 fuel ws2)
+E2E.e2e_swap
+     : let sent0 := (E2E.ireq 0 7 :: E2E.ireq 1 7 :: nil)%list in
+       let rlast := (E2E.ireq 11 7 :: E2E.ireq 10 7 :: nil)%list in
+       let mu := fun x : nat => x - 10 in
+       E2E.EndToEndSafe nat nat nat nat nat nat E2E.ceq sent0 rlast /\
+       E2E.IdentityPreserving nat nat nat nat nat nat sent0 rlast /\
+       ~ E2E.EndToEndId nat nat nat nat nat nat E2E.ceq mu sent0 rlast
+DownOrder.qsched_fifo_order
+     : forall (tr : nat -> Bytes.bytes -> ReqFwd.qwrite -> Prop) (rb : nat -> Bytes.bytes)
+         (cm pend wr : list nat) (ws : list ReqFwd.qwrite),
+       DownOrder.QSched false cm pend wr ->
+       List.Forall2 (fun (s : nat) (w : ReqFwd.qwrite) => tr s (rb s) w) wr ws ->
+       CrossId.DowngradeOrder tr cm rb ws
+DownOrder.qsched_pool_breaks
+     : DownOrder.QSched true (0 :: 4 :: nil) nil (4 :: 0 :: nil) /\
+       ~
+       CrossId.DowngradeOrder
+         (fun (s : nat) (_ : Bytes.bytes) (w : ReqFwd.qwrite) => w = DownOrder.tag_w s)
+         (0 :: 4 :: nil) (fun _ : nat => nil) (DownOrder.tag_w 4 :: DownOrder.tag_w 0 :: nil)

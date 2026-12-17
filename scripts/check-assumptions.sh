@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v.
+# Proof migration (E01-E05, U1, R01-R06, U5): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2173,6 +2173,21 @@ Print Assumptions H3Live.h3x_live_corresp.
 Print Assumptions H3Live.h3x_live_rfc.
 Print Assumptions H3Live.h3x_error_rfc.
 Print Assumptions QpackStatic.qpack_static_length.
+Print Assumptions TraceRefine.run_app.
+Print Assumptions TraceRefine.run_snoc.
+Print Assumptions TraceRefine.run_reach.
+Print Assumptions TraceRefine.reach_run.
+Print Assumptions TraceRefine.avail_rel.
+Print Assumptions TraceRefine.step_sim.
+Print Assumptions TraceRefine.trace_refines.
+Print Assumptions TraceRefine.reach_refines.
+Print Assumptions TraceRefine.trace_safety_preservation.
+Print Assumptions TraceRefine.close_matters.
+Print Assumptions TraceRefine.profile_trace_refines.
+Print Assumptions TraceRefine.profile_trace_safe.
+Print Assumptions TraceRefine.open_faithful.
+Print Assumptions TraceRefine.open_stable.
+Print Assumptions TraceRefine.h1_profile_trace_safe.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

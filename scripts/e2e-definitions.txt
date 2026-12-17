@@ -52,3 +52,5 @@ E2E.Erases
 DownOrder.QSched
 H3Live.qprefix_parse
 QpackStatic.qpack_static
+TraceRefine.RefinesClose
+TraceRefine.StRel
