@@ -298,3 +298,36 @@ InstIdent.h3_header_decided_not_accepted
          ~ InstIdent.HeaderAccepted c 4 /\
          (forall (reject : nat -> bool) (mp : H2Msg.mprofile) (x : Bytes.bytes),
           ~ InstIdent.RequestAccepted reject mp c 4 x)
+Legacy.legacy_shape_obsby
+     : forall (O V W : Type) (v : W -> V) (out : list V) (l : list W) (conn : nat)
+         (orgs : nat -> O),
+       Legacy.LegacyShape V W v out l <->
+       CompObs.ObsBy CompSpec.rid O V unit unit unit Legacy.K_old (Legacy.lift_v O V conn orgs out)
+         (Legacy.lift_v O V conn orgs (ListDef.map v l))
+Legacy.h1_full_legacy
+     : forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       CompSpec.prefix_by eq
+         (CompStream.mstream (CompInst.spec_view_mr q) fuel (ReqFwd.qstream ws))
+         (ListDef.map ReqFwd.qw_view ws)
+ProfileRefine.safety_preservation
+     : forall (S : ?Q' -> ?Q -> Prop) (R : ?Q -> ?Y -> Prop) (mr' : CompStream.mreader ?Q' ?A)
+         (mr : CompStream.mreader ?Q ?A) (fuel : nat) (x : list ?A) (s : list ?Y),
+       ProfileRefine.RefinesBy S mr' mr ->
+       CompSpec.prefix_by R (CompStream.mstream mr fuel x) s ->
+       CompSpec.prefix_by (fun (a : ?Q') (y : ?Y) => exists b : ?Q, S a b /\ R b y)
+         (CompStream.mstream mr' fuel x) s
+where
+?Q' : [ |- Type]
+?Q : [ |- Type]
+?Y : [ |- Type]
+?A : [ |- Type]
+ProfileRefine.profile_update_keeps
+     : forall (p q : Spec.Profile) (R : Spec.request -> ?Y -> Prop) (fuel : nat)
+         (x : list Byte.byte) (s : list ?Y),
+       Spec.profile_le p q ->
+       CompSpec.prefix_by R (CompStream.mstream (ProfileRefine.open_mr q) fuel x) s ->
+       CompSpec.prefix_by
+         (fun (a : Spec.request) (y : ?Y) => exists b : Spec.request, SpRun.req_sim a b /\ R b y)
+         (CompStream.mstream (ProfileRefine.open_mr p) fuel x) s
+where

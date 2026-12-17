@@ -27,3 +27,13 @@ InstIdent.h3x_reach_gen
 InstIdent.h3x_commit_accepted
 InstIdent.h3x_commit_header
 InstIdent.h3_header_decided_not_accepted
+Legacy.legacy_shape_obsby
+Legacy.h1_full_legacy
+ProfileRefine.safety_preservation
+ProfileRefine.profile_update_keeps
+CrossId.h3x_h1_identity
+CrossId.h3x_downgrade_id
+CrossId.h2_downgrade_id
+E2E.e2e_system
+E2E.e2e_safe
+E2E.h1_chain_full

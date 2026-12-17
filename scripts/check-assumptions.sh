@@ -2065,9 +2065,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E02): every lemma and theorem of Legacy.v.
+# Proof migration (E01-E05): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy.
+From FvHttp Require Legacy ProfileRefine CrossId E2E.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2099,6 +2099,43 @@ Print Assumptions Legacy.view_prefix_legacy.
 Print Assumptions Legacy.prefix_by_firstn_l.
 Print Assumptions Legacy.legacy_to_view.
 Print Assumptions Legacy.legacy_reads_past_close.
+Print Assumptions ProfileRefine.refines_eq.
+Print Assumptions ProfileRefine.refines_trans.
+Print Assumptions ProfileRefine.mstream_refines.
+Print Assumptions ProfileRefine.safety_preservation.
+Print Assumptions ProfileRefine.rfc_choice_agree.
+Print Assumptions ProfileRefine.stricter_refines.
+Print Assumptions ProfileRefine.strict_refines_all.
+Print Assumptions ProfileRefine.all_refine_lenient.
+Print Assumptions ProfileRefine.stricter_close.
+Print Assumptions ProfileRefine.profile_update_keeps.
+Print Assumptions ProfileRefine.extension_not_refinement.
+Print Assumptions ProfileRefine.deviation_enters_by_gamma.
+Print Assumptions ProfileRefine.unknown_is_premise.
+Print Assumptions CrossId.nth_In_map_id.
+Print Assumptions CrossId.gen_downgrade_id.
+Print Assumptions CrossId.map_nth_tag.
+Print Assumptions CrossId.h2_downgrade_id.
+Print Assumptions CrossId.h3x_downgrade_id.
+Print Assumptions CrossId.nth_error_h1_sent.
+Print Assumptions CrossId.nth_error_h1_read.
+Print Assumptions CrossId.h3x_h1_identity.
+Print Assumptions CrossId.goodmap_compose.
+Print Assumptions CrossId.goodmap_needs_inj.
+Print Assumptions E2E.local_chain.
+Print Assumptions E2E.nodup_nth_eq.
+Print Assumptions E2E.e2e_safe.
+Print Assumptions E2E.committed_provisional_app.
+Print Assumptions E2E.e2e_system.
+Print Assumptions E2E.one_ok.
+Print Assumptions E2E.one_bad.
+Print Assumptions E2E.e2e_relay_needed.
+Print Assumptions E2E.e2e_trans_needed.
+Print Assumptions E2E.h1eq_trans.
+Print Assumptions E2E.full_h1eq.
+Print Assumptions E2E.imap_ids_unique.
+Print Assumptions E2E.h1_ids_unique.
+Print Assumptions E2E.h1_chain_full.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 
