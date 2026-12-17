@@ -544,3 +544,57 @@ E2E.idcorr_of_unique
          (sent0 rlast : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal)),
        E2E.IdentityPreserving TId TOrg TCont TAuth TName TVal sent0 rlast ->
        E2E.IdCorr TId TOrg TCont TAuth TName TVal rlast sent0
+E2E.e2e_safe_mapped
+     : forall (TId TOrg TCont TAuth TName TVal : Type)
+         (R : CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+              CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop)
+         (sent0 : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal)) 
+         (h0 : TId -> TId) (ms : list (E2E.mmid TId TOrg TCont TAuth TName TVal * (TId -> TId)))
+         (rlast : list (CompSpec.lreq TId TOrg TCont TAuth TName TVal)),
+       (forall a b c : CompSpec.lreq TId TOrg TCont TAuth TName TVal, R a b -> R b c -> R a c) ->
+       E2E.LocalSafetyM TId TOrg TCont TAuth TName TVal R sent0 h0 ms rlast ->
+       E2E.RelayAllM TId TOrg TCont TAuth TName TVal R ms ->
+       CompIdent.UniqueIds TId TOrg TCont TAuth TName TVal sent0 ->
+       E2E.EndToEndId TId TOrg TCont TAuth TName TVal R
+         (E2E.chain_map TId TOrg TCont TAuth TName TVal h0 ms) sent0 rlast
+E2E.e2e_system_life
+     : forall (TId TOrg TCont TAuth TName TVal : Type)
+         (R : CompSpec.lreq TId TOrg TCont TAuth TName TVal ->
+              CompSpec.lreq TId TOrg TCont TAuth TName TVal -> Prop)
+         (I : Type)
+         (tr0 full0 trl
+          fulll : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I))
+         (trs : list
+                  (list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) *
+                   list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) *
+                   (TId -> TId) * (TId -> TId)))
+         (h0 : TId -> TId),
+       let ms :=
+         ListDef.map
+           (fun
+              t : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) *
+                  list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I) *
+                  (TId -> TId) * (TId -> TId) =>
+            ({|
+               E2E.mm_recv := CompSpec.committed (fst (fst (fst t)));
+               E2E.mm_sent := CompSpec.committed (snd (fst (fst t)));
+               E2E.mm_rec := snd (fst t)
+             |}, snd t))
+           trs
+         in
+       (forall a b c : CompSpec.lreq TId TOrg TCont TAuth TName TVal, R a b -> R b c -> R a c) ->
+       E2E.LocalSafetyM TId TOrg TCont TAuth TName TVal R (CompSpec.committed tr0) h0 ms
+         (CompSpec.committed trl) ->
+       E2E.RelayAllM TId TOrg TCont TAuth TName TVal R ms ->
+       CompIdent.UniqueIds TId TOrg TCont TAuth TName TVal (CompSpec.committed tr0) ->
+       E2E.LifecycleSafe TId TOrg TCont TAuth TName TVal tr0 full0 ->
+       E2E.LifecycleSafe TId TOrg TCont TAuth TName TVal trl fulll ->
+       E2E.EndToEndId TId TOrg TCont TAuth TName TVal R
+         (E2E.chain_map TId TOrg TCont TAuth TName TVal h0 ms) (CompSpec.committed full0)
+         (CompSpec.committed fulll) /\
+       (forall t1 t2 : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I),
+        full0 = (t1 ++ CompSpec.CClose :: t2)%list ->
+        CompSpec.committed full0 = CompSpec.committed t1) /\
+       (forall t1 t2 : list (CompSpec.cev (CompSpec.lreq TId TOrg TCont TAuth TName TVal) I),
+        fulll = (t1 ++ CompSpec.CClose :: t2)%list ->
+        CompSpec.committed fulll = CompSpec.committed t1)

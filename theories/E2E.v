@@ -292,7 +292,9 @@ Section Sys.
     unfold committed in *. rewrite flat_map_app. cbn. rewrite E, app_nil_r. reflexivity.
   Qed.
 
-  (** [e2e_system_mapped] over whole traces of the two ends. *)
+  (** [e2e_system_mapped] over whole traces of the two ends; both ends'
+      committed lists are fixed at their first close (review S02: the
+      sender's [CloseFinal] is used, not dropped). *)
   Theorem e2e_system_life {I} (tr0 full0 trl fulll : list (cev L I))
       (trs : list ((list (cev L I) * list (cev L I) * (TId -> TId)) * (TId -> TId))) h0 :
     let ms := map (fun t => (MMid (committed (fst (fst (fst t)))) (committed (snd (fst (fst t)))) (snd (fst t)), snd t)) trs in
@@ -301,11 +303,12 @@ Section Sys.
     UniqueIds _ _ _ _ _ _ (committed tr0) ->
     LifecycleSafe tr0 full0 -> LifecycleSafe trl fulll ->
     EndToEndId (chain_map h0 ms) (committed full0) (committed fulll) /\
-    forall t1 t2, fulll = t1 ++ CClose :: t2 -> committed fulll = committed t1.
+    (forall t1 t2, full0 = t1 ++ CClose :: t2 -> committed full0 = committed t1) /\
+    (forall t1 t2, fulll = t1 ++ CClose :: t2 -> committed fulll = committed t1).
   Proof.
-    intros ms T Hl Hr U [E0 _] [El Cl]. rewrite (committed_erases _ _ E0), (committed_erases _ _ El).
-    split; [exact (e2e_safe_mapped _ _ _ _ T Hl Hr U)|].
-    intros t1 t2 ->. rewrite <- (committed_erases _ _ El). exact (closefinal_committed t1 t2 Cl).
+    intros ms T Hl Hr U [E0 C0] [El Cl].
+    split; [rewrite (committed_erases _ _ E0), (committed_erases _ _ El); exact (e2e_safe_mapped _ _ _ _ T Hl Hr U)|].
+    split; intros t1 t2 ->; [exact (closefinal_committed t1 t2 C0)|exact (closefinal_committed t1 t2 Cl)].
   Qed.
 End Sys.
 

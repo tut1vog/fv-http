@@ -2071,7 +2071,7 @@ check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHtt
 
 # Proof migration (E01-E05, U1, R01-R06): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2170,6 +2170,9 @@ Print Assumptions DownOrder.qsched_fifo.
 Print Assumptions DownOrder.qsched_fifo_order.
 Print Assumptions DownOrder.qsched_pool_breaks.
 Print Assumptions H3Live.h3x_live_corresp.
+Print Assumptions H3Live.h3x_live_rfc.
+Print Assumptions H3Live.h3x_error_rfc.
+Print Assumptions QpackStatic.qpack_static_length.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

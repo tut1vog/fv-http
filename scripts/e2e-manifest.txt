@@ -52,3 +52,5 @@ E2E.e2e_swap
 DownOrder.qsched_fifo_order
 DownOrder.qsched_pool_breaks
 H3Live.h3x_live_corresp
+H3Live.h3x_live_rfc
+H3Live.h3x_error_rfc
