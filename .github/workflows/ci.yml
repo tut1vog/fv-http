@@ -1,13 +1,35 @@
 name: build
 on:
+  # Branches are checked through their pull request; main after each merge.
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A newer push to the same pull request makes the older run moot.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # dune's shared cache: a rule whose inputs (sources, dependencies, the
+  # Rocq and OCaml from flake.lock) are unchanged reuses its stored output,
+  # so a run rebuilds only what a change can affect.  The cache is keyed by
+  # flake.lock, so a toolchain change starts from scratch.
+  DUNE_CACHE: enabled
+
 jobs:
-  build:
+  # The proofs: build, regression corpus, and every axiom/Admitted check.
+  proofs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/dune
+          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+          restore-keys: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: Build proofs and extraction
         run: nix develop --command dune build
       - name: Regression corpus (extracted parser)
@@ -18,6 +40,29 @@ jobs:
         run: nix develop --command scripts/check-assurance.sh
       - name: README theorem statements match the sources
         run: python3 scripts/check-readme-theorems.py
+      # Saved even when a check above fails: what was built is still valid.
+      - name: Trim the dune cache
+        if: always()
+        run: nix develop --command dune cache trim --size=2GB
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/.cache/dune
+          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+
+  # The executable checks against independent sources and real nginx.
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/dune
+          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+          restore-keys: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
+      - name: Build proofs and extraction
+        run: nix develop --command dune build
       - name: Independent-source cases (validation/xcheck) match the recorded results
         run: scripts/check-xcheck.sh
       - name: Spec validation (ABNF equivalence, RFC examples, grammar-based generation)
@@ -26,11 +71,24 @@ jobs:
           python3 validation/abnf/abnf_check.py /tmp/hand.tsv --selftest > /dev/null
           python3 validation/examples/examples.py _build/default/validation/gen/oracle.exe > /dev/null
           python3 validation/gen/gen.py _build/default/validation/gen/oracle.exe --n 300 --seed 1
-      - name: nginx 1.31.10 HTTP/2 and HTTP/3 against NgxH2/NgxH3 (validation/nginx-h2h3)
+      # The nginx build depends only on the release, the configure line
+      # below and the runner image; bump the key's last part when the first
+      # two change.
+      - id: image
+        run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: nginx
+        with:
+          path: /tmp/nginx
+          key: nginx-1.31.10-h2h3-${{ steps.image.outputs.os }}-${{ runner.arch }}-v1
+      - name: Build nginx 1.31.10
+        if: steps.nginx.outputs.cache-hit != 'true'
         run: |
           git clone -q --depth 1 --branch release-1.31.10 https://github.com/nginx/nginx /tmp/nginx
           (cd /tmp/nginx && auto/configure --with-http_ssl_module --with-http_v2_module --with-http_v3_module \
              --without-http_rewrite_module --without-http_gzip_module > /dev/null && make -j"$(nproc)" > /dev/null)
+      - name: nginx 1.31.10 HTTP/2 and HTTP/3 against NgxH2/NgxH3 (validation/nginx-h2h3)
+        run: |
           python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q h2 aioquic
           /tmp/venv/bin/python validation/nginx-h2h3/run.py /tmp/nginx/objs/nginx \
             _build/default/validation/nginx-h2h3/ngxh2h3.exe --n 1000 > /tmp/ngx-h2h3.md \

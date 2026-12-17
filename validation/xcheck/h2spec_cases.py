@@ -556,6 +556,31 @@ def judge(expect, out):
     raise ValueError(kind)
 
 
+def run_sharded(exe, lines):
+    """Answer `lines` with xcheck.exe, split across one process per CPU.
+
+    Each H2 line is a case on its own: xcheck.exe sets the profile (and
+    "+close") from the line and keeps nothing from one line to the next,
+    so line i goes to process i mod n and the answers are put back in
+    input order.  The result is the same as one process reading them all.
+    """
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+    n = max(1, min(len(lines), os.cpu_count() or 1))
+    def one(j):
+        part = lines[j::n]
+        res = subprocess.run([exe], input="\n".join(part) + "\n", capture_output=True, text=True, check=True)
+        out = res.stdout.splitlines()
+        assert len(out) == len(part), (len(out), len(part))
+        return out
+    with ThreadPoolExecutor(n) as ex:
+        parts = list(ex.map(one, range(n)))
+    outs = [None] * len(lines)
+    for j, part in enumerate(parts):
+        outs[j::n] = part
+    return outs
+
+
 def main():
     exe = sys.argv[1]
     md = "--markdown" in sys.argv
@@ -563,8 +588,7 @@ def main():
     for cid, desc, x, expect, basis in C:
         for p in ("strict", "lenient"):
             lines.append("H2 %s%s %s" % (p, "+close" if cid in CLOSE else "", x.hex()))
-    res = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True)
-    outs = res.stdout.splitlines()
+    outs = run_sharded(exe, lines)
     assert len(outs) == len(lines), (len(outs), len(lines))
     rows = []
     for i, (cid, desc, x, expect, basis) in enumerate(C):
