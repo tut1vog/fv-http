@@ -273,8 +273,10 @@ let gresp x =
   (* Frames, then H2Wire.glue (field blocks reassembled, padding and
      PRIORITY removed), then Hpack.hdecode_block with the connection's
      dynamic table, then the events of Grpc.grpc_client: header sections,
-     DATA and RST_STREAM in order.  Interim responses and resets are the
-     model's (Grpc.grpc_client), not the driver's. *)
+     DATA and RST_STREAM in order.  Interim responses, resets and the
+     HTTP/2 validity of the response (Grpc.h2_resp_stream, through
+     H2Resp.accept_resp under Grpc.grpc_h2_profile) are the model's, not
+     the driver's. *)
   match frames (fun _ -> true) (explode x) with
   | WIncomplete -> "OPEN"
   | WErrSize -> "CONNERR"
@@ -299,9 +301,10 @@ let gresp x =
                          Some (GRst (err_of_nat (z code)))
                      | [] -> None)
                 | _ -> None) us in
-              (match grpc_client no_lim evs with
+              (match grpc_client grpc_h2_profile no_lim evs with
                | GMalformed -> "PROTOCOL_ERROR"
                | GNoStatus -> "NOSTATUS"
+               | GPending -> "PENDING"
                | GStatus r -> Printf.sprintf "STATUS %d msg=%s msgs=[%s]" (zi r.r_code)
                              (show_bytes (grpc_message_text r)) (show_msgs r.r_msgs))
             with Exit -> "DECODE_FAIL")
@@ -366,6 +369,110 @@ let run_qpack (qp : qprofile) script =
   let blocked = ref 0 in
   let out = ref [] in
   let steps = List.filter (fun s -> String.trim s <> "") (String.split_on_char ';' script) in
+  let exception Blk of Zt.t in
+  let sec sid h =
+    let x = explode (of_hex h) in
+    let max_entries = zi !t.dq_max_capacity / 32 in
+    let (enc, r) = qint 8 x in
+    let ric = match decode_insert_count (z max_entries) enc !t.dq_inserted with
+      | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
+      | Some n -> n in
+    let sign = (match r with b :: _ -> Char.code b land 0x80 <> 0 | [] -> false) in
+    let (delta, r) = qint 7 r in
+    let base = match base_of sign ric delta with
+      | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
+      | Some b -> b in
+    (* The driver only parses the representations (§4.5) into
+       Qpack.qline values; every verdict on the section -- blocked
+       (§2.1.2), static and dynamic references (§3.1, §2.2.3), and
+       the Required Insert Count against the one the section needs
+       (§2.2.1, computed from the lines) -- is Qpack.qsection_verdict's. *)
+    let lines = ref [] in
+    let x = ref r in
+    let add l k = lines := (l, k) :: !lines in
+    (* k: how to produce the field once the model has accepted *)
+    let dyn_entry post i =
+      match field_ref_abs post base i with
+      | None -> raise (QErr "NOENTRY")
+      | Some a -> (match entry_get !t (zi a) with
+                   | None -> raise (QErr "NOENTRY") | Some e -> e) in
+    while !x <> [] do
+      let b = Char.code (List.hd !x) in
+      if b land 0x80 <> 0 then begin
+        (* Indexed Field Line, §4.5.2: 1 T index(6) *)
+        let (i, r) = qint 6 !x in
+        (if b land 0x40 <> 0 then
+           add (LStatic i) (fun () -> (!qstatic).(zi i))
+         else
+           add (LDynamic (false, i)) (fun () ->
+             let (n, v) = dyn_entry false i in (implode n, implode v)));
+        x := r
+      end else if b land 0x40 <> 0 then begin
+        (* Literal Field Line with Name Reference, §4.5.4: 01 N T index(4) *)
+        let (i, r) = qint 4 !x in
+        let (v, r) = qstr 7 r in
+        (if b land 0x10 <> 0 then
+           add (LStatic i) (fun () -> (fst (!qstatic).(zi i), implode v))
+         else
+           add (LDynamic (false, i)) (fun () ->
+             (implode (fst (dyn_entry false i)), implode v)));
+        x := r
+      end else if b land 0x20 <> 0 then begin
+        (* Literal Field Line with Literal Name, §4.5.6: 001 N H len(3) *)
+        let (n, r) = qstr 3 !x in
+        let (v, r) = qstr 7 r in
+        add LLiteral (fun () -> (implode n, implode v)); x := r
+      end else if b land 0x10 <> 0 then begin
+        (* Indexed Field Line with Post-Base Index, §4.5.3: 0001 index(4) *)
+        let (i, r) = qint 4 !x in
+        add (LDynamic (true, i)) (fun () ->
+          let (n, v) = dyn_entry true i in (implode n, implode v));
+        x := r
+      end else begin
+        (* Literal with Post-Base Name Reference, §4.5.5: 0000 N index(3) *)
+        let (i, r) = qint 3 !x in
+        let (v, r) = qstr 7 r in
+        add (LDynamic (true, i)) (fun () ->
+          (implode (fst (dyn_entry true i)), implode v));
+        x := r
+      end
+    done;
+    let lines = List.rev !lines in
+    (match qsection_verdict qp !t ric base (List.map fst lines) with
+     | SecBlocked ->
+         (* the section waits; whether the connection may hold one
+            more blocked stream is Qpack.block_section's (try_sec) *)
+         raise (Blk ric)
+     | SecErr q -> raise (QErr (qerr_name q))
+     | SecOk -> ());
+    let fields = List.map (fun (_, k) -> k ()) lines in
+    (* §4.4.1: having decoded a section with a non-zero Required
+       Insert Count, the decoder sends a Section Acknowledgment, which
+       acknowledges every entry below it.  The decoder knows what it
+       has acknowledged, so Qpack.insert_verdict's §2.1.1 check reads
+       that count. *)
+    if Zt.lt !t.dq_acked ric then t := { !t with dq_acked = ric };
+    out := Printf.sprintf "SEC:%s:ric=%d,base=%d:%s" sid (zi ric) (zi base)
+             (String.concat "," (List.map (fun (n, v) -> n ^ "=" ^ v) fields)) :: !out
+  in
+  (* Blocked sections, connection-wide (RFC 9204 §2.1.2): the waiting list
+     and its verdicts are the model's (Qpack.block_section, Qpack.unblock);
+     the driver keeps only each section's bytes, under the model's tag. *)
+  let pend = ref [] and stash = ref [] and ntag = ref 0 in
+  let rec try_sec sid h =
+    try sec sid h with Blk ric ->
+      let tag = !ntag in incr ntag;
+      (match block_section (z !blocked) !pend
+               { qp_sid = z (int_of_string sid); qp_ric = ric; qp_tag = z tag } with
+       | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
+       | Some p -> pend := p; stash := (tag, (sid, h)) :: !stash;
+                   out := ("BLK:" ^ sid) :: !out)
+  and release () =
+    let (r, w) = unblock !t.dq_inserted !pend in
+    pend := w;
+    List.iter (fun s -> let (sid, h) = List.assoc (zi s.qp_tag) !stash in try_sec sid h) r;
+    if r <> [] then release ()
+  in
   (try
     List.iter (fun step ->
       match String.split_on_char ' ' (String.trim step) with
@@ -425,91 +532,9 @@ let run_qpack (qp : qprofile) script =
                    out := Printf.sprintf "DUP:%d" abs :: !out);
               x := r
             end
-          done
-      | ["SEC"; sid; h] ->
-          let x = explode (of_hex h) in
-          let max_entries = zi !t.dq_max_capacity / 32 in
-          let (enc, r) = qint 8 x in
-          let ric = match decode_insert_count (z max_entries) enc !t.dq_inserted with
-            | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
-            | Some n -> n in
-          let sign = (match r with b :: _ -> Char.code b land 0x80 <> 0 | [] -> false) in
-          let (delta, r) = qint 7 r in
-          let base = match base_of sign ric delta with
-            | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED")
-            | Some b -> b in
-          (* The driver only parses the representations (§4.5) into
-             Qpack.qline values; every verdict on the section -- blocked
-             (§2.1.2), static and dynamic references (§3.1, §2.2.3), and
-             the Required Insert Count against the one the section needs
-             (§2.2.1, computed from the lines) -- is Qpack.qsection_verdict's. *)
-          let lines = ref [] in
-          let x = ref r in
-          let add l k = lines := (l, k) :: !lines in
-          (* k: how to produce the field once the model has accepted *)
-          let dyn_entry post i =
-            match field_ref_abs post base i with
-            | None -> raise (QErr "NOENTRY")
-            | Some a -> (match entry_get !t (zi a) with
-                         | None -> raise (QErr "NOENTRY") | Some e -> e) in
-          while !x <> [] do
-            let b = Char.code (List.hd !x) in
-            if b land 0x80 <> 0 then begin
-              (* Indexed Field Line, §4.5.2: 1 T index(6) *)
-              let (i, r) = qint 6 !x in
-              (if b land 0x40 <> 0 then
-                 add (LStatic i) (fun () -> (!qstatic).(zi i))
-               else
-                 add (LDynamic (false, i)) (fun () ->
-                   let (n, v) = dyn_entry false i in (implode n, implode v)));
-              x := r
-            end else if b land 0x40 <> 0 then begin
-              (* Literal Field Line with Name Reference, §4.5.4: 01 N T index(4) *)
-              let (i, r) = qint 4 !x in
-              let (v, r) = qstr 7 r in
-              (if b land 0x10 <> 0 then
-                 add (LStatic i) (fun () -> (fst (!qstatic).(zi i), implode v))
-               else
-                 add (LDynamic (false, i)) (fun () ->
-                   (implode (fst (dyn_entry false i)), implode v)));
-              x := r
-            end else if b land 0x20 <> 0 then begin
-              (* Literal Field Line with Literal Name, §4.5.6: 001 N H len(3) *)
-              let (n, r) = qstr 3 !x in
-              let (v, r) = qstr 7 r in
-              add LLiteral (fun () -> (implode n, implode v)); x := r
-            end else if b land 0x10 <> 0 then begin
-              (* Indexed Field Line with Post-Base Index, §4.5.3: 0001 index(4) *)
-              let (i, r) = qint 4 !x in
-              add (LDynamic (true, i)) (fun () ->
-                let (n, v) = dyn_entry true i in (implode n, implode v));
-              x := r
-            end else begin
-              (* Literal with Post-Base Name Reference, §4.5.5: 0000 N index(3) *)
-              let (i, r) = qint 3 !x in
-              let (v, r) = qstr 7 r in
-              add (LDynamic (true, i)) (fun () ->
-                (implode (fst (dyn_entry true i)), implode v));
-              x := r
-            end
           done;
-          let lines = List.rev !lines in
-          (match qsection_verdict qp !t ric base (List.map fst lines) with
-           | SecBlocked ->
-               (* the promise of SETTINGS_QPACK_BLOCKED_STREAMS, also the model's *)
-               ok_or () (blocked_verdict (z !blocked) (z 1));
-               raise (QErr "BLOCKED")
-           | SecErr q -> raise (QErr (qerr_name q))
-           | SecOk -> ());
-          let fields = List.map (fun (_, k) -> k ()) lines in
-          (* §4.4.1: having decoded a section with a non-zero Required
-             Insert Count, the decoder sends a Section Acknowledgment, which
-             acknowledges every entry below it.  The decoder knows what it
-             has acknowledged, so Qpack.insert_verdict's §2.1.1 check reads
-             that count. *)
-          if Zt.lt !t.dq_acked ric then t := { !t with dq_acked = ric };
-          out := Printf.sprintf "SEC:%s:ric=%d,base=%d:%s" sid (zi ric) (zi base)
-                   (String.concat "," (List.map (fun (n, v) -> n ^ "=" ^ v) fields)) :: !out
+          release ()
+      | ["SEC"; sid; h] -> try_sec sid h
       | _ -> failwith ("qpack step " ^ step))
       steps
   with QErr e -> out := ("ERR:" ^ e) :: !out);

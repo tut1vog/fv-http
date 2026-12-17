@@ -312,6 +312,121 @@ Proof.
   intros H. exfalso. apply H. reflexivity.
 Qed.
 
+(** ** The two entry points agree on truncation (T01)
+
+    [H3Wire.h3_frames] is the same traversal as [h3_scan_fuel] with the
+    receiver's type rejection interleaved.  So whenever the former
+    produces frames, the latter produces the same ones; whenever the
+    former says "truncated", so does the latter; and with no type
+    rejected they coincide.  With [H3Wire.h3_front] now mapping a
+    truncated, cleanly ended stream to [NTrunc], the §7.1 MUST that
+    [truncated_clean_close_is_frame_error] states for this layer is
+    inherited by the composed reader ([h3_front_truncation_agrees]):
+    the third external review found that it used to report such a
+    stream as still open. *)
+Lemma h3_scan_fuel_no_err fuel x e : h3_scan_fuel fuel x <> SErr e.
+Proof.
+  revert x. induction fuel as [|fuel IH]; intros x; cbn [h3_scan_fuel]; [discriminate|].
+  destruct x as [|b x']; [discriminate|].
+  destruct (varint (b :: x')) as [[ty x1]|]; [|discriminate].
+  destruct (varint x1) as [[len x2]|]; [|discriminate].
+  destruct (take len x2) as [[pl rest]|]; [|discriminate].
+  specialize (IH rest).
+  destruct (h3_scan_fuel fuel rest) eqn:E; [discriminate| |discriminate].
+  intros Hc. injection Hc as ->. apply IH. reflexivity.
+Qed.
+
+Lemma h3_frames_fuel_scan reject fuel x :
+  match h3_frames_fuel reject fuel x with
+  | HOk fs => h3_scan_fuel fuel x = SOk fs
+  | HTrunc => h3_scan_fuel fuel x = SMore
+  | HFrameErr => True
+  end.
+Proof.
+  revert x. induction fuel as [|fuel IH]; intros x; cbn [h3_frames_fuel h3_scan_fuel];
+    [reflexivity|].
+  destruct x as [|b x']; [reflexivity|].
+  destruct (varint (b :: x')) as [[ty x1]|]; [|reflexivity].
+  destruct (reject ty); [exact I|].
+  destruct (varint x1) as [[len x2]|]; [|reflexivity].
+  destruct (take len x2) as [[pl rest]|]; [|reflexivity].
+  specialize (IH rest).
+  revert IH.
+  destruct (h3_frames_fuel reject fuel rest) as [fs| |]; intros IH;
+    [rewrite IH; reflexivity|exact I|rewrite IH; reflexivity].
+Qed.
+
+Lemma h3_frames_fuel_accept_all fuel x :
+  h3_frames_fuel (fun _ => false) fuel x
+  = match h3_scan_fuel fuel x with
+    | SOk fs => HOk fs
+    | SErr _ => HFrameErr
+    | SMore => HTrunc
+    end.
+Proof.
+  revert x. induction fuel as [|fuel IH]; intros x; cbn [h3_frames_fuel h3_scan_fuel];
+    [reflexivity|].
+  destruct x as [|b x']; [reflexivity|].
+  destruct (varint (b :: x')) as [[ty x1]|]; [|reflexivity].
+  destruct (varint x1) as [[len x2]|]; [|reflexivity].
+  destruct (take len x2) as [[pl rest]|]; [|reflexivity].
+  rewrite IH. destruct (h3_scan_fuel fuel rest); reflexivity.
+Qed.
+
+Theorem h3_frames_ok_is_scan reject x fs :
+  h3_frames reject x = HOk fs -> h3_scan_fuel (S (length x)) x = SOk fs.
+Proof.
+  unfold h3_frames. intros H.
+  pose proof (h3_frames_fuel_scan reject (S (length x)) x) as P. rewrite H in P. exact P.
+Qed.
+
+Theorem h3_frames_trunc_is_scan reject x :
+  h3_frames reject x = HTrunc -> h3_scan_fuel (S (length x)) x = SMore.
+Proof.
+  unfold h3_frames. intros H.
+  pose proof (h3_frames_fuel_scan reject (S (length x)) x) as P. rewrite H in P. exact P.
+Qed.
+
+(** The composed entry point reports a truncated, cleanly ended stream
+    as an error: H3_FRAME_ERROR, unless a frame type the receiver
+    rejects came first, in which case the earlier error stands. *)
+Theorem h3_front_truncation_agrees reject x :
+  h3_scan true x = SErr H3_FRAME_ERROR ->
+  h3_front reject true x = NTrunc \/ h3_front reject true x = NErr.
+Proof.
+  unfold h3_scan. intros H.
+  assert (M : h3_scan_fuel (S (length x)) x = SMore).
+  { destruct (h3_scan_fuel (S (length x)) x) as [fs|e|] eqn:E; [discriminate| |reflexivity].
+    exfalso. exact (h3_scan_fuel_no_err _ _ _ E). }
+  unfold h3_front.
+  destruct (h3_frames reject x) as [fs| |] eqn:F.
+  - apply h3_frames_ok_is_scan in F. rewrite F in M. discriminate.
+  - right. reflexivity.
+  - left. reflexivity.
+Qed.
+
+Theorem h3_front_trunc_is_frame_error reject ended x :
+  h3_front reject ended x = NTrunc ->
+  ended = true /\ h3_scan true x = SErr H3_FRAME_ERROR.
+Proof.
+  intros H. apply h3_front_trunc_iff in H as [-> F]. split; [reflexivity|].
+  apply truncated_clean_close_is_frame_error. exact (h3_frames_trunc_is_scan _ _ F).
+Qed.
+
+(** With no frame type rejected, the two agree exactly on truncation. *)
+Theorem h3_front_trunc_iff_scan x :
+  h3_front (fun _ => false) true x = NTrunc <-> h3_scan true x = SErr H3_FRAME_ERROR.
+Proof.
+  split; [intros H; exact (proj2 (h3_front_trunc_is_frame_error _ _ _ H))|].
+  intros H. destruct (h3_front_truncation_agrees (fun _ => false) x H) as [E|E]; [exact E|].
+  exfalso. unfold h3_front, h3_frames in E. rewrite h3_frames_fuel_accept_all in E.
+  unfold h3_scan in H.
+  destruct (h3_scan_fuel (S (length x)) x) as [fs|e|] eqn:S.
+  - discriminate H.
+  - exact (h3_scan_fuel_no_err _ _ _ S).
+  - discriminate E.
+Qed.
+
 (** ** Payload shape: exactly the declared fields
 
     For every frame type whose payload is a single variable-length

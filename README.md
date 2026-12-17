@@ -163,10 +163,10 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/H2Errata.v` | RFC 9113 对 idle 流上 DATA 的两条 MUST 只在 §5.4 下一致，按 §5.4 读而不是近似 |
 | `theories/Hpack.v`、`theories/HpackTables.v` | HPACK（RFC 7541）解码及其正确性（编码器在 `H2Enc.v`）；连接级压缩状态 `pipeline_st`（任意起始状态下 profile 无关 `pipeline_st_profile_free`）；动态表大小更新出现在字段之后是解码错误（`update_after_field_is_error`），Huffman 填充总是校验（不再是决策点，HPACK 剩两个决策点）；表与测试向量由 `scripts/gen-hpack.py` 从 RFC 生成 |
 | `theories/H2Trans.v`、`theories/H2Stream.v` | 降级翻译层：H2 请求重新序列化给 H1 后端并交给 `stream` 读（算例）；渐进转发与候选见证 2 |
-| `theories/H3Wire.v`、`H3Frame.v`、`H3Stream2.v` | HTTP/3 线格式与两处跨版本不对称、帧层全集（H3-S1）、流层（H3-S2） |
-| `theories/H3Msg.v`、`H3Settings.v`、`H3Cancel.v`、`H3Push.v`、`H3Send.v` | HTTP/3 报文语义（H3-S3）、SETTINGS（H3-S4）、取消与错误码（H3-S5）、服务器推送（H3-S6）、发送方与 QPACK 编码器（H3-S8） |
-| `theories/Qpack.v` | QPACK（RFC 9204，H3-S7），复用 HPACK 的整数、条目大小与淘汰顺序；Required Insert Count 的阻塞（对 Insert Count）与合法性（对实际引用）分开判定；动态引用只在 `[已驱逐, RIC)` 窗口内有效，支持 post-base 引用（`field_ref_verdict`、`encoder_ref_verdict`、`post_base_reference_ok`、`evicted_entry_rejected`）；驱逐不能删掉最后一条未确认的条目（`kept_new_fits`）；静态表是参数 |
-| `theories/Grpc.v` | gRPC over HTTP/2 的消息层：5 字节长度前缀的消息序列（流式读取与 DATA 切分无关 `feed_concat`，消息长度上限只拒绝 `gdecode_limit_irrelevant`）、请求头约束与 metadata（`grpc_read_req`）、响应与 Trailers-Only（`grpc_read_resp`：`grpc-status` 优先于 HTTP 状态，两条路径都查 Content-Type 与压缩一致性；文法另有 `grpc_resp_conforms`）；`grpc_client` 读整条响应流：每个头部节经 `H2Resp.resp_headers`，跳过 1xx、101 判畸形（`interim_skipped`、`client_rejects_101`），结束前的 RST_STREAM 经 `rst_to_grpc` 映射成状态，STREAM_CLOSED 没有状态（`stream_closed_has_no_status`、`client_is_read_resp`），`grpc_message_text` 对 `grpc-message` 做百分号解码；整条栈只决定接受与否 `grpc_server_profile_free`（新连接）、`grpc_server_st_profile_free`（任意 HPACK 状态）；见 `docs/grpc.md` |
+| `theories/H3Wire.v`、`H3Frame.v`、`H3Stream2.v` | HTTP/3 线格式与两处跨版本不对称、帧层全集（H3-S1）、流层（H3-S2）；两个入口对截断的读法一致：流正常结束时最后一帧不完整，`H3Wire.h3_front` 给 `NTrunc`（H3_FRAME_ERROR），与 `H3Frame.h3_scan` 相同（`h3_front_truncation_agrees`、`h3_front_trunc_iff_scan`），流结束后不再等待（`h3_front_ended_decides`） |
+| `theories/H3Msg.v`、`H3Settings.v`、`H3Cancel.v`、`H3Push.v`、`H3Send.v` | HTTP/3 报文语义（H3-S3）、SETTINGS（H3-S4）、取消与错误码（H3-S5）、服务器推送（H3-S6）、发送方与 QPACK 编码器（H3-S8）；请求流的完整结果 `h3_outcome` 区分等待、帧层连接错误、H3_REQUEST_INCOMPLETE、字段节解码失败、畸形报文与接受，`h3_read` 是它在接受上的投影（`h3_read_is_projection`）；流结束后必有结论（`h3_outcome_progress`），同一流上的第二个请求是错误而不只是不被接受（`h3_second_request_is_error`） |
+| `theories/Qpack.v` | QPACK（RFC 9204，H3-S7），复用 HPACK 的整数、条目大小与淘汰顺序；Required Insert Count 的阻塞（对 Insert Count）与合法性（对实际引用）分开判定；动态引用只在 `[已驱逐, RIC)` 窗口内有效，支持 post-base 引用（`field_ref_verdict`、`encoder_ref_verdict`、`post_base_reference_ok`、`evicted_entry_rejected`）；驱逐不能删掉最后一条未确认的条目（`kept_new_fits`）；连接上的阻塞流由模型从历史算出：等待中的字段节表、按流计数（同一流只算一次）、Insert Count 增长后按流内顺序放行（`block_section`、`unblock`、`same_stream_counts_once`、`one_stream_too_many`、`unblock_released`）；Required Insert Count 的解码逐行按 §4.5.1.1 的伪代码（`insert_count_rfc_example`）；静态表是参数 |
+| `theories/Grpc.v` | gRPC over HTTP/2 的消息层：5 字节长度前缀的消息序列（流式读取与 DATA 切分无关 `feed_concat`，消息长度上限只拒绝 `gdecode_limit_irrelevant`）、请求头约束与 metadata（`grpc_read_req`）、响应与 Trailers-Only（`grpc_read_resp`：`grpc-status` 优先于 HTTP 状态，两条路径都查 Content-Type 与压缩一致性；文法另有 `grpc_resp_conforms`）；`grpc_client` 是两层读法的组合：先由 `h2_resp_stream` 按 HTTP/2 客户端读整条响应流（每个头部节经 `H2Resp.resp_headers` 与字段检查，完整响应经 `H2Resp.accept_resp`），再由 `grpc_of_h2` 读 gRPC 状态（`grpc_client_factors`）；读出状态就说明响应被 HTTP/2 层接受或是带映射码的复位（`grpc_status_is_h2_valid`），trailer 里的伪头字段、响应里的请求伪头字段、Content-Length 不符都判畸形（`client_rejects_pseudo_in_trailers`、`client_rejects_request_pseudo`、`ex_cl_mismatch_rejected`）；跳过 1xx、101 判畸形（`interim_skipped`、`client_rejects_101`），结束前的 RST_STREAM 经 `rst_to_grpc` 映射成状态，STREAM_CLOSED 没有状态（`stream_closed_has_no_status`、`client_is_read_resp`）；流尚未结束是另一个结果 `GPending`，与「已结束且无状态」的 `GNoStatus` 分开，除 `GPending` 外的结果都是终局（`grpc_pending_iff`、`grpc_no_status_iff`、`grpc_final_is_final`），`grpc_message_text` 对 `grpc-message` 做百分号解码；整条栈只决定接受与否 `grpc_server_profile_free`（新连接）、`grpc_server_st_profile_free`（任意 HPACK 状态）；见 `docs/grpc.md` |
 | `theories/NgxGrpc.v` | nginx 1.31.10 `grpc_pass` 的转发模型（请求与响应两个方向）；`ngx_grpc_agree`：RFC 接收方读成 gRPC 调用、nginx 也接受的请求，后端读出同一路径、content-type 与消息，metadata 恰好少了 `ngx_passes` 不放行的；`ngx_grpc_resp_agree`；见证 `ngx_drops_underscore_meta`、`ngx_drops_expect_meta`、`ngx_te_substring`、`ngx_cl0_drops_status`，都在编译出的 nginx 上复现过（`validation/nginx-grpc`） |
 | `theories/EarlyResponse.v` | 请求未收完时先回应（RFC 9113 §8.1.1、RFC 9114 §4.1.2）：`early_final_response_is_allowed` |
 | `theories/PushCache.v` | 推送的响应何时可以存进缓存（RFC 9113 §8.4、RFC 9114 §4.6） |
@@ -370,6 +370,30 @@ Theorem waf_no_bypass (F P : qwrite -> Prop) be c rules fuel iws :
     Forall (fun i => rules i = true) (firstn k (map fst iws)).
 ```
 
+```coq
+(* HTTP/3 请求流（H3Msg.v）：流结束后读法必有结论，不会停在等待；
+   同一流上的第二个请求（第二个头部节解码后带伪头字段）是错误 *)
+Theorem h3_outcome_progress reject dec p x :
+  h3_outcome reject dec p true x <> OWait.
+Theorem h3_second_request_is_error reject dec p x fs h :
+  h3_frames reject x = HOk fs ->
+  nth_error (headers_payloads fs) 1 = Some h ->
+  (forall tr, dec h = Some tr -> existsb (fun f => is_pseudo (fst f)) tr = true) ->
+  h3_outcome reject dec p true x = OFrameErr H3_FRAME_UNEXPECTED
+  \/ h3_outcome reject dec p true x = ODecodeErr
+  \/ h3_outcome reject dec p true x = OMalformed.
+
+(* gRPC 客户端（Grpc.v）：读出状态，说明这条流是 HTTP/2 客户端接受的
+   完整响应，或是带映射码的 RST_STREAM *)
+Theorem grpc_status_is_h2_valid p lim evs g :
+  grpc_client p lim evs = GStatus g ->
+  (exists hs data tr r, h2_resp_stream p evs = HrOk hs data tr
+     /\ H2Resp.accept_resp p post_m hs data (trl tr) = Some r
+     /\ grpc_read_resp lim hs data tr = Some g)
+  \/ (exists e n, h2_resp_stream p evs = HrReset e /\ rst_to_grpc e = Some n
+      /\ g = mkGResp n [] []).
+```
+
 这些定理的前提里，「前端写出的请求属于 F」「真实后端落在 `envoy_be`、`gamma W` 里」正是 `docs/assurance.md` 列为未验证假设的部分。
 
 `req_unique` 的含义：在已形式化的片段里，RFC 没有留下分帧歧义。两个 RFC 内 profile 的分歧一定是「一方接受、一方拒绝」，不会是同一段字节被切成不同的请求。要构造走私，必须用到 RFC 之外的偏差。`stream_comparable` 把这条提升到整条连接：一方的请求序列总是另一方的前缀，提前停止的那一方是安全的。
@@ -400,8 +424,8 @@ H2、H3、gRPC、QPACK 的语义用别人写的用例检查：用例只是字节
 | 来源 | 用例 | 符合预期 | 说明 |
 | --- | --- | --- | --- |
 | h2spec（`http2`、`hpack`、`generic`）及 2 条补充 | 149 | 146 | `5.3.1/1`、`5.3.1/2` 是 RFC 9113 已删掉的 RFC 7540 条款；`6.9.2/2` 是驱动的限制（驱动的服务器不发 DATA） |
-| gRPC 官方 `PROTOCOL-HTTP2.md`、状态码映射、互通测试描述 | 70 | 70 | |
-| RFC 9204 附录 B 及变体（QPACK） | 24 | 24 | |
+| gRPC 官方 `PROTOCOL-HTTP2.md`、状态码映射、互通测试描述，及 RFC 9113 §8 经 H2 继承的 5 条、生命周期 2 条 | 79 | 79 | 比较粒度：44 条整条输出相等，34 条只比状态码或「读出调用」，1 条两份官方文档允许不同结果 |
+| RFC 9204 附录 B 及变体（QPACK），及连接级阻塞流 5 条 | 29 | 29 | |
 | RFC 9114 §4.2–§4.3（H3 请求合法性） | 20 | 20 | |
 
 首轮找到的偏差（帧到流状态的衔接、两个方向的流控窗口、HPACK 的两条 MUST、gRPC 的 1xx 与 RST_STREAM、QPACK 的 post-base 引用与驱逐）都已改进规约，见上面结构表里 `H2Wire.v`、`H2Frame.v` 等几行；没有一条涉及 H2/H3 到 H1 的降级分帧。运行方法、驱动与模型的边界见 [`validation/xcheck/README.md`](validation/xcheck/README.md)，逐条分诊见 `docs/validation.md` 的「第四轮」。

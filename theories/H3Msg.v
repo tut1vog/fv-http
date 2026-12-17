@@ -254,6 +254,169 @@ Proof.
   reflexivity.
 Qed.
 
+(** ** The whole outcome of a request stream (T02)
+
+    [h3_read] answers one question -- was a request accepted -- and so
+    returns [None] for a stream that is still open, a frame error, a
+    field section that does not decode and a malformed message alike.
+    The third external review (T02) asked for the reader to keep these
+    apart, as the HTTP/1.1 reader does with accept / reject / need-more.
+    [h3_outcome] is that reader; [h3_read] is its projection onto
+    acceptance ([h3_read_is_projection]), so every theorem about
+    [h3_read] is a theorem about [h3_outcome] too.
+
+    - [OWait]: the stream has not ended and no error has been found;
+    - [OFrameErr e]: a connection error of the frame layer,
+      H3_FRAME_UNEXPECTED (wrong frame sequence or a frame type the
+      receiver rejects, §4.1, §7.2) or H3_FRAME_ERROR (ended inside a
+      frame, §7.1);
+    - [OIncomplete]: the stream ended before any HEADERS frame,
+      H3_REQUEST_INCOMPLETE (§4.1);
+    - [ODecodeErr]: a field section the decoder [dec] cannot decode --
+      for QPACK a connection error of type QPACK_DECOMPRESSION_FAILED
+      (RFC 9204 §2.2); [dec] is a parameter here, so the code is the
+      decoder's;
+    - [OMalformed]: a malformed message, the stream error
+      H3_MESSAGE_ERROR (§4.1.2);
+    - [OAccept q]: the request. *)
+Inductive h3out :=
+| OWait
+| OFrameErr (e : h3err)
+| OIncomplete
+| ODecodeErr
+| OMalformed
+| OAccept (q : h2req).
+
+Definition h3_outcome (reject : nat -> bool) (dec : bytes -> option (list field))
+  (p : mprofile) (ended : bool) (x : bytes) : h3out :=
+  match h3_front reject ended x with
+  | NOpen => OWait
+  | NErr => OFrameErr H3_FRAME_UNEXPECTED
+  | NTrunc => OFrameErr H3_FRAME_ERROR
+  | NIncomplete => OIncomplete
+  | NOk m =>
+      match dec (n_header m),
+            match n_trailer m with None => Some [] | Some t => dec t end with
+      | Some hs, Some tr =>
+          match h3_accept p hs (n_data m) tr with
+          | Some q => OAccept q
+          | None => OMalformed
+          end
+      | _, _ => ODecodeErr
+      end
+  end.
+
+Definition out_accepted (o : h3out) : option h2req :=
+  match o with OAccept q => Some q | _ => None end.
+
+Theorem h3_read_is_projection reject dec p ended x :
+  h3_read reject dec p ended x = out_accepted (h3_outcome reject dec p ended x).
+Proof.
+  unfold h3_read, h3_outcome.
+  destruct (h3_front reject ended x) as [m| | | |]; try reflexivity.
+  destruct (dec (n_header m)) as [hs|]; [|reflexivity].
+  destruct (n_trailer m) as [t|]; [destruct (dec t) as [tr|]; [|reflexivity]|];
+    cbv beta iota; destruct (h3_accept _ _ _ _); reflexivity.
+Qed.
+
+(** Progress: once the stream has ended, the reader has decided. *)
+Theorem h3_outcome_progress reject dec p x :
+  h3_outcome reject dec p true x <> OWait.
+Proof.
+  unfold h3_outcome. pose proof (h3_front_ended_decides reject x) as D.
+  destruct (h3_front reject true x) as [m| | | |]; try discriminate;
+    [|intros _; apply D; reflexivity].
+  destruct (dec (n_header m)), (match n_trailer m with None => Some [] | Some t => dec t end);
+    try discriminate; cbv beta iota; destruct (h3_accept _ _ _ _); discriminate.
+Qed.
+
+Theorem h3_outcome_wait_iff reject dec p ended x :
+  h3_outcome reject dec p ended x = OWait <-> h3_front reject ended x = NOpen.
+Proof.
+  unfold h3_outcome. split; [|intros ->; reflexivity].
+  destruct (h3_front reject ended x) as [m| | | |]; try discriminate; [|intros _; reflexivity].
+  destruct (dec (n_header m)), (match n_trailer m with None => Some [] | Some t => dec t end);
+    try discriminate; cbv beta iota; destruct (h3_accept _ _ _ _); discriminate.
+Qed.
+
+Theorem h3_outcome_wait_not_ended reject dec p ended x :
+  h3_outcome reject dec p ended x = OWait -> ended = false.
+Proof.
+  intros H. apply h3_outcome_wait_iff in H. exact (h3_front_open_not_ended _ _ _ H).
+Qed.
+
+(** T01 at this level: a stream that ends cleanly inside a frame is a
+    frame error -- H3_FRAME_ERROR, or H3_FRAME_UNEXPECTED if a rejected
+    frame type came before the truncated frame -- never "waiting". *)
+Theorem h3_outcome_truncated reject dec p x :
+  h3_scan true x = SErr H3_FRAME_ERROR ->
+  h3_outcome reject dec p true x = OFrameErr H3_FRAME_ERROR
+  \/ h3_outcome reject dec p true x = OFrameErr H3_FRAME_UNEXPECTED.
+Proof.
+  intros H. unfold h3_outcome.
+  destruct (h3_front_truncation_agrees reject x H) as [E|E]; rewrite E; [left|right]; reflexivity.
+Qed.
+
+Theorem h3_outcome_truncated_open reject dec p x :
+  h3_frames reject x = HTrunc -> h3_outcome reject dec p false x = OWait.
+Proof. intros H. unfold h3_outcome. rewrite (h3_front_trunc_open _ _ H). reflexivity. Qed.
+
+(** Which errors are the connection's and which the stream's: the
+    frame layer and the decoder close the connection, an incomplete or
+    malformed request only its stream (§4.1, §4.1.2). *)
+Definition out_kills_connection (o : h3out) : bool :=
+  match o with OFrameErr _ | ODecodeErr => true | _ => false end.
+
+Theorem h3_outcome_malformed_is_message_error reject dec p ended x :
+  h3_outcome reject dec p ended x = OMalformed ->
+  exists m hs tr, h3_front reject ended x = NOk m
+    /\ msg_err (h3_msg_verdict p hs (n_data m) tr) = Some H3_MESSAGE_ERROR.
+Proof.
+  unfold h3_outcome. destruct (h3_front reject ended x) as [m| | | |]; try discriminate.
+  destruct (dec (n_header m)) as [hs|];
+    destruct (match n_trailer m with None => Some [] | Some t => dec t end) as [tr|];
+    try discriminate.
+  cbv beta iota. destruct (h3_accept p hs (n_data m) tr) eqn:A; [discriminate|].
+  intros _. exists m, hs, tr. split; [reflexivity|].
+  unfold msg_err, h3_msg_verdict. rewrite A. reflexivity.
+Qed.
+
+(** T02: a second request on a stream that has ended is an *error*, not
+    merely "not accepted": a frame error when the frame sequence already
+    shows it, otherwise the second header section is the trailer
+    section, which either does not decode or is malformed. *)
+Theorem h3_second_request_is_error reject dec p x fs h :
+  h3_frames reject x = HOk fs ->
+  nth_error (headers_payloads fs) 1 = Some h ->
+  (forall tr, dec h = Some tr -> existsb (fun f => is_pseudo (fst f)) tr = true) ->
+  h3_outcome reject dec p true x = OFrameErr H3_FRAME_UNEXPECTED
+  \/ h3_outcome reject dec p true x = ODecodeErr
+  \/ h3_outcome reject dec p true x = OMalformed.
+Proof.
+  intros F N P. unfold h3_outcome.
+  destruct (h3_second_headers_fate_ended reject x fs h F N) as [E|[m [E T]]];
+    rewrite E; [left; reflexivity|right].
+  rewrite T. cbv beta iota.
+  destruct (dec (n_header m)) as [hs|]; [|left; reflexivity].
+  destruct (dec h) as [tr|] eqn:D; [|left; reflexivity].
+  right. cbv beta iota. unfold h3_accept, accept.
+  rewrite (pseudo_in_trailers_is_malformed hs (n_data m) tr (P tr eq_refl)).
+  reflexivity.
+Qed.
+
+(** On a stream that has not ended yet the same input may still be
+    waiting -- but it is never accepted. *)
+Theorem h3_second_request_open reject dec p ended x fs h :
+  h3_frames reject x = HOk fs ->
+  nth_error (headers_payloads fs) 1 = Some h ->
+  (forall tr, dec h = Some tr -> existsb (fun f => is_pseudo (fst f)) tr = true) ->
+  forall q, h3_outcome reject dec p ended x <> OAccept q.
+Proof.
+  intros F N P q E.
+  pose proof (h3_second_request_never_accepted reject dec p ended x fs h F N P) as R.
+  rewrite h3_read_is_projection, E in R. discriminate.
+Qed.
+
 (** §4.3: "All pseudo-header fields MUST appear in the header section
     before regular header fields", and one after a regular field is
     malformed. *)

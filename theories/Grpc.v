@@ -45,7 +45,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Spec H2Wire H2Msg.
-From FvHttp Require Locality Hpack H2Frame H2Resp.
+From FvHttp Require Locality Hpack H2Frame H2Resp Downgrade.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope string_scope.
@@ -779,10 +779,11 @@ Proof. vm_compute. reflexivity. Qed.
     rather than restating them: a 101 is rejected (RFC 9113 §8.6), an
     interim response that ends the stream is malformed, a header section
     after the final one must end the stream (the trailers).  The outcome
-    distinguishes three things a client can end with: a status
+    distinguishes four things a client can end with: a status
     ([GStatus]), a protocol violation ([GMalformed], reported as
-    INTERNAL), and no status at all from this stream ([GNoStatus]: the
-    stream has not ended, or it was reset with STREAM_CLOSED).  A
+    INTERNAL), no status at all from a stream that has ended
+    ([GNoStatus]: it was reset with STREAM_CLOSED), and a stream that has
+    not ended yet ([GPending]).  A
     RST_STREAM after the end of the stream does not reach the client's
     reading, as in [H2Resp.rst_keeps_complete].
 
@@ -794,7 +795,12 @@ Inductive gevent :=
 | GData (b : bytes) (es : bool)
 | GRst (e : H2Frame.errcode).
 
-Inductive gout := GStatus (r : gresp) | GMalformed | GNoStatus.
+(** [GPending] and [GNoStatus] were one outcome before T04 of the third
+    external review: a stream that has not ended yet and a stream reset
+    with STREAM_CLOSED both had no status.  They differ in what comes
+    next -- the first may still end with a status, the second never will
+    ([grpc_final_is_final], [grpc_pending_iff], [grpc_no_status_iff]). *)
+Inductive gout := GStatus (r : gresp) | GMalformed | GNoStatus | GPending.
 
 (** PROTOCOL-HTTP2.md's table: REFUSED_STREAM -> UNAVAILABLE, CANCEL ->
     CANCELLED, ENHANCE_YOUR_CALM -> RESOURCE_EXHAUSTED,
@@ -832,44 +838,300 @@ Definition hstage (st : H2Resp.rstage) (hs : list field) (es : bool)
   | _ => None
   end.
 
+(** ** The HTTP/2 reading of the response stream (T03)
+
+    The third external review (T03) found that [grpc_client] took only
+    the stage decision of [H2Resp.resp_headers] from the HTTP/2 layer:
+    a trailer section with a pseudo-header field (RFC 9113 §8.3), a
+    request pseudo-header in a response, a field that fails the §8.2
+    checks or a Content-Length that disagrees with the DATA (§8.1.1)
+    reached the gRPC reading unchecked.  So [grpc_client] is now the
+    composition of two readers:
+
+    - [h2_resp_stream]: the HTTP/2 client's reading of one response
+      stream -- the header-section stages of [H2Resp.resp_headers], each
+      header section checked as it arrives ([h2_section_ok]: the
+      [:status] projection and the §8.2 field checks), and the complete
+      response checked whole by [H2Resp.accept_resp], with the method
+      of the request it answers, POST (PROTOCOL-HTTP2.md: ":method
+      POST").  Its outcome is a complete, valid response ([HrOk]), a
+      reset ([HrReset]), malformed ([HrMalformed]) or not yet ended
+      ([HrOpen]);
+    - [grpc_of_h2]: gRPC's reading of that outcome.
+
+    [grpc_client_factors] says this holds by construction;
+    [grpc_status_is_h2_valid] is the statement the review asked for:
+    a status read off a response means that response is one an HTTP/2
+    client accepts under [H2Resp.accept_resp], or a reset with a mapped
+    code.  The HTTP/2 rules are inherited, not restated: there is no
+    gRPC-specific copy of any of them. *)
+Definition post_m : bytes := gs "POST".
+
+(** The HTTP/2 message profile the cross-check driver reads responses
+    with: the strictest reading of RFC 9113 §8.2-§8.3. *)
+Definition grpc_h2_profile : mprofile :=
+  mkMProfile Downgrade.VFull Downgrade.VFull Downgrade.PlSyntax true.
+
+Lemma grpc_h2_profile_strict : grpc_h2_profile = p_strict.
+Proof. reflexivity. Qed.
+
+Inductive h2rs :=
+| HrOk (hs : list field) (data : list bytes) (tr : option (list field))
+| HrReset (e : H2Frame.errcode)
+| HrMalformed
+| HrOpen.
+
+Definition trl (tr : option (list field)) : list field :=
+  match tr with Some t => t | None => [] end.
+
+(** A complete response, judged whole by the HTTP/2 message layer. *)
+Definition h2_complete (p : mprofile) (hs : list field) (data : list bytes)
+  (tr : option (list field)) : h2rs :=
+  match H2Resp.accept_resp p post_m hs data (trl tr) with
+  | Some _ => HrOk hs data tr
+  | None => HrMalformed
+  end.
+
+(** A header section that does not end the stream, judged as it
+    arrives: what [H2Resp.accept_resp] checks of the section alone. *)
+Definition h2_section_ok (p : mprofile) (hs : list field) : bool :=
+  match H2Resp.project_resp hs [] [] with
+  | Some (_, r) => field_checks p (H2Resp.p_fields r)
+  | None => false
+  end.
+
 (** After the final response's header section: DATA, then trailers or a
     DATA frame that ends the stream.  A header section here is the
     trailer section, so it must end the stream -- exactly
     [H2Resp.resp_headers RFinal] ([trailers_follow_h2resp]). *)
-Fixpoint grpc_body (lim : nat -> bool) (hs : list field) (acc : list bytes)
-  (evs : list gevent) : gout :=
+Fixpoint h2_resp_body (p : mprofile) (hs : list field) (acc : list bytes)
+  (evs : list gevent) : h2rs :=
   match evs with
-  | [] => GNoStatus
-  | GData b true :: _ => of_read (grpc_read_resp lim hs (acc ++ [b]) None)
-  | GData b false :: evs' => grpc_body lim hs (acc ++ [b]) evs'
-  | GHeaders t es :: _ =>
-      if es then of_read (grpc_read_resp lim hs acc (Some t)) else GMalformed
-  | GRst e :: _ => rst_out e
+  | [] => HrOpen
+  | GData b true :: _ => h2_complete p hs (acc ++ [b]) None
+  | GData b false :: evs' => h2_resp_body p hs (acc ++ [b]) evs'
+  | GHeaders t es :: _ => if es then h2_complete p hs acc (Some t) else HrMalformed
+  | GRst e :: _ => HrReset e
   end.
 
-Fixpoint grpc_client_from (lim : nat -> bool) (st : H2Resp.rstage)
-  (evs : list gevent) : gout :=
+Fixpoint h2_resp_from (p : mprofile) (st : H2Resp.rstage) (evs : list gevent) : h2rs :=
   match evs with
-  | [] => GNoStatus
+  | [] => HrOpen
   | GHeaders hs es :: evs' =>
       match hstage st hs es with
-      | None => GMalformed
-      | Some H2Resp.RInterim => grpc_client_from lim H2Resp.RInterim evs'
-      | Some H2Resp.RDone => of_read (grpc_read_resp lim hs [] None)
-      | Some _ => grpc_body lim hs [] evs'
+      | None => HrMalformed
+      | Some H2Resp.RInterim =>
+          if h2_section_ok p hs then h2_resp_from p H2Resp.RInterim evs' else HrMalformed
+      | Some H2Resp.RDone => h2_complete p hs [] None
+      | Some _ => if h2_section_ok p hs then h2_resp_body p hs [] evs' else HrMalformed
       end
-  | GData _ _ :: _ => GMalformed
-  | GRst e :: _ => rst_out e
+  | GData _ _ :: _ => HrMalformed
+  | GRst e :: _ => HrReset e
   end.
 
-Definition grpc_client (lim : nat -> bool) (evs : list gevent) : gout :=
-  grpc_client_from lim H2Resp.RStart evs.
+Definition h2_resp_stream (p : mprofile) (evs : list gevent) : h2rs :=
+  h2_resp_from p H2Resp.RStart evs.
+
+(** gRPC's reading of the HTTP/2 outcome. *)
+Definition grpc_of_h2 (lim : nat -> bool) (r : h2rs) : gout :=
+  match r with
+  | HrOk hs data tr => of_read (grpc_read_resp lim hs data tr)
+  | HrReset e => rst_out e
+  | HrMalformed => GMalformed
+  | HrOpen => GPending
+  end.
+
+Definition grpc_client_from (p : mprofile) (lim : nat -> bool) (st : H2Resp.rstage)
+  (evs : list gevent) : gout :=
+  grpc_of_h2 lim (h2_resp_from p st evs).
+
+Definition grpc_client (p : mprofile) (lim : nat -> bool) (evs : list gevent) : gout :=
+  grpc_client_from p lim H2Resp.RStart evs.
+
+Theorem grpc_client_factors p lim evs :
+  grpc_client p lim evs = grpc_of_h2 lim (h2_resp_stream p evs).
+Proof. reflexivity. Qed.
+
+(** Every [HrOk] is a response [H2Resp.accept_resp] accepts. *)
+Lemma h2_complete_ok p hs data tr hs' data' tr' :
+  h2_complete p hs data tr = HrOk hs' data' tr' ->
+  hs' = hs /\ data' = data /\ tr' = tr
+  /\ exists r, H2Resp.accept_resp p post_m hs data (trl tr) = Some r.
+Proof.
+  unfold h2_complete. destruct (H2Resp.accept_resp p post_m hs data (trl tr)) as [r|] eqn:A;
+    [|discriminate].
+  intros E. injection E as <- <- <-.
+  split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. exists r. reflexivity.
+Qed.
+
+Lemma h2_resp_body_ok p hs acc evs hs' data tr :
+  h2_resp_body p hs acc evs = HrOk hs' data tr ->
+  exists r, H2Resp.accept_resp p post_m hs' data (trl tr) = Some r.
+Proof.
+  revert acc. induction evs as [|ev evs IH]; intros acc; cbn [h2_resp_body]; [discriminate|].
+  destruct ev as [t es|b es|e].
+  - destruct es; [|discriminate].
+    intros H. destruct (h2_complete_ok _ _ _ _ _ _ _ H) as (-> & -> & -> & K). exact K.
+  - destruct es; [|apply IH].
+    intros H. destruct (h2_complete_ok _ _ _ _ _ _ _ H) as (-> & -> & -> & K). exact K.
+  - discriminate.
+Qed.
+
+Theorem h2_resp_ok_valid p st evs hs data tr :
+  h2_resp_from p st evs = HrOk hs data tr ->
+  exists r, H2Resp.accept_resp p post_m hs data (trl tr) = Some r.
+Proof.
+  revert st. induction evs as [|ev evs IH]; intros st; cbn [h2_resp_from]; [discriminate|].
+  destruct ev as [hs0 es|b es|e]; [|discriminate|discriminate].
+  destruct (hstage st hs0 es) as [[| | |]|]; try discriminate.
+  - destruct (h2_section_ok p hs0); [apply h2_resp_body_ok|discriminate].
+  - destruct (h2_section_ok p hs0); [apply IH|discriminate].
+  - destruct (h2_section_ok p hs0); [apply h2_resp_body_ok|discriminate].
+  - intros H. destruct (h2_complete_ok _ _ _ _ _ _ _ H) as (-> & -> & -> & K). exact K.
+Qed.
+
+(** T03: a status read off a response stream means either that the
+    stream carried a complete response the HTTP/2 client accepts, or
+    that it was reset with a code PROTOCOL-HTTP2.md maps. *)
+Theorem grpc_status_is_h2_valid p lim evs g :
+  grpc_client p lim evs = GStatus g ->
+  (exists hs data tr r, h2_resp_stream p evs = HrOk hs data tr
+     /\ H2Resp.accept_resp p post_m hs data (trl tr) = Some r
+     /\ grpc_read_resp lim hs data tr = Some g)
+  \/ (exists e n, h2_resp_stream p evs = HrReset e /\ rst_to_grpc e = Some n
+      /\ g = mkGResp n [] []).
+Proof.
+  rewrite grpc_client_factors.
+  destruct (h2_resp_stream p evs) as [hs data tr|e| |] eqn:S; cbn [grpc_of_h2].
+  - unfold of_read. destruct (grpc_read_resp lim hs data tr) as [g'|] eqn:R; [|discriminate].
+    intros E. injection E as <-. left.
+    destruct (h2_resp_ok_valid _ _ _ _ _ _ S) as [r A].
+    exists hs, data, tr, r. split; [reflexivity|]. split; [exact A|exact R].
+  - unfold rst_out. destruct (rst_to_grpc e) as [n|] eqn:R; [|discriminate].
+    intros E. injection E as <-. right. exists e, n.
+    split; [reflexivity|]. split; [exact R|reflexivity].
+  - discriminate.
+  - discriminate.
+Qed.
+
+(** Whatever the HTTP/2 layer finds malformed, the gRPC client does too. *)
+Theorem h2_malformed_is_grpc_malformed p lim evs :
+  h2_resp_stream p evs = HrMalformed -> grpc_client p lim evs = GMalformed.
+Proof. intros H. rewrite grpc_client_factors, H. reflexivity. Qed.
+
+(** ** Waiting and terminated without a status (T04)
+
+    An event ends the stream if it carries END_STREAM or is a reset.
+    [GPending] is exactly "the HTTP/2 stream has not ended" and says
+    that no event so far ended it; [GNoStatus] is exactly a reset with
+    STREAM_CLOSED; and every outcome other than [GPending] is final: no
+    later event changes it. *)
+Definition ev_ends (ev : gevent) : bool :=
+  match ev with GHeaders _ es | GData _ es => es | GRst _ => true end.
+
+Theorem grpc_pending_iff p lim evs :
+  grpc_client p lim evs = GPending <-> h2_resp_stream p evs = HrOpen.
+Proof.
+  rewrite grpc_client_factors. split; [|intros ->; reflexivity].
+  destruct (h2_resp_stream p evs) as [hs data tr|e| |]; cbn [grpc_of_h2]; try reflexivity.
+  - unfold of_read. destruct (grpc_read_resp lim hs data tr); discriminate.
+  - unfold rst_out. destruct (rst_to_grpc e); discriminate.
+  - discriminate.
+Qed.
+
+Theorem grpc_no_status_iff p lim evs :
+  grpc_client p lim evs = GNoStatus <-> h2_resp_stream p evs = HrReset H2Frame.STREAM_CLOSED.
+Proof.
+  rewrite grpc_client_factors. split; [|intros ->; reflexivity].
+  destruct (h2_resp_stream p evs) as [hs data tr|e| |]; cbn [grpc_of_h2].
+  - unfold of_read. destruct (grpc_read_resp lim hs data tr); discriminate.
+  - unfold rst_out. destruct (rst_to_grpc e) eqn:R; [discriminate|].
+    intros _. destruct e; cbn in R; try discriminate R; reflexivity.
+  - discriminate.
+  - discriminate.
+Qed.
+
+Lemma h2_resp_body_open p hs acc evs :
+  h2_resp_body p hs acc evs = HrOpen -> forall ev, In ev evs -> ev_ends ev = false.
+Proof.
+  revert acc. induction evs as [|ev evs IH]; intros acc; cbn [h2_resp_body]; [intros _ ev []|].
+  destruct ev as [t es|b es|e].
+  - destruct es; [unfold h2_complete; destruct (H2Resp.accept_resp _ _ _ _ _); discriminate|discriminate].
+  - destruct es; [unfold h2_complete; destruct (H2Resp.accept_resp _ _ _ _ _); discriminate|].
+    intros H ev' [<-|I]; [reflexivity|exact (IH _ H ev' I)].
+  - discriminate.
+Qed.
+
+Lemma h2_resp_from_open p st evs :
+  h2_resp_from p st evs = HrOpen -> forall ev, In ev evs -> ev_ends ev = false.
+Proof.
+  revert st. induction evs as [|ev evs IH]; intros st; cbn [h2_resp_from]; [intros _ ev []|].
+  destruct ev as [hs es|b es|e]; [|discriminate|discriminate].
+  destruct (hstage st hs es) as [s|] eqn:S; [|discriminate].
+  assert (Es : s <> H2Resp.RDone -> es = false).
+  { intros N. unfold hstage in S. destruct (values s_status hs) as [|v [|]]; try discriminate.
+    destruct (H2Resp.status_code v) as [c|]; [|discriminate].
+    destruct st; cbn [H2Resp.resp_headers] in S;
+      repeat match type of S with context [if ?b then _ else _] => destruct b end;
+      try discriminate; injection S as <-; try reflexivity; congruence. }
+  destruct s.
+  - destruct (h2_section_ok p hs); [|discriminate].
+    intros H ev' [<-|I]; [apply Es; discriminate|exact (h2_resp_body_open _ _ _ _ H ev' I)].
+  - destruct (h2_section_ok p hs); [|discriminate].
+    intros H ev' [<-|I]; [apply Es; discriminate|exact (IH _ H ev' I)].
+  - destruct (h2_section_ok p hs); [|discriminate].
+    intros H ev' [<-|I]; [apply Es; discriminate|exact (h2_resp_body_open _ _ _ _ H ev' I)].
+  - unfold h2_complete. destruct (H2Resp.accept_resp _ _ _ _ _); discriminate.
+Qed.
+
+(** A client still waiting has seen no event that ends the stream. *)
+Theorem grpc_pending_no_end p lim evs :
+  grpc_client p lim evs = GPending -> forall ev, In ev evs -> ev_ends ev = false.
+Proof. intros H. apply grpc_pending_iff in H. exact (h2_resp_from_open _ _ _ H). Qed.
+
+Lemma h2_resp_body_final p hs acc evs more :
+  h2_resp_body p hs acc evs <> HrOpen ->
+  h2_resp_body p hs acc (evs ++ more) = h2_resp_body p hs acc evs.
+Proof.
+  revert acc. induction evs as [|ev evs IH]; intros acc; cbn [h2_resp_body app];
+    [intros H; exfalso; apply H; reflexivity|].
+  destruct ev as [t es|b es|e]; [reflexivity| |reflexivity].
+  destruct es; [reflexivity|apply IH].
+Qed.
+
+Lemma h2_resp_from_final p st evs more :
+  h2_resp_from p st evs <> HrOpen ->
+  h2_resp_from p st (evs ++ more) = h2_resp_from p st evs.
+Proof.
+  revert st. induction evs as [|ev evs IH]; intros st; cbn [h2_resp_from app];
+    [intros H; exfalso; apply H; reflexivity|].
+  destruct ev as [hs es|b es|e]; [|reflexivity|reflexivity].
+  destruct (hstage st hs es) as [[| | |]|]; try reflexivity;
+    destruct (h2_section_ok p hs); try reflexivity;
+    first [apply IH | apply h2_resp_body_final].
+Qed.
+
+(** Every outcome other than [GPending] is final. *)
+Theorem grpc_final_is_final p lim evs more :
+  grpc_client p lim evs <> GPending ->
+  grpc_client p lim (evs ++ more) = grpc_client p lim evs.
+Proof.
+  intros H. rewrite !grpc_client_factors. unfold h2_resp_stream.
+  rewrite h2_resp_from_final; [reflexivity|].
+  intros E. apply H. apply grpc_pending_iff. exact E.
+Qed.
+
+Example ex_pending_then_status :
+  grpc_client p_strict (fun _ => true)
+    [GHeaders [(gs ":status", gs "200"); (gs "content-type", gs "application/grpc")] false]
+  = GPending.
+Proof. vm_compute. reflexivity. Qed.
 
 (** R02: every header section the client goes on from is one the HTTP/2
     response state machine accepts, at the stage it is in. *)
-Theorem client_follows_h2resp lim st hs es evs :
-  hstage st hs es = None -> grpc_client_from lim st (GHeaders hs es :: evs) = GMalformed.
-Proof. intros H. cbn [grpc_client_from]. rewrite H. reflexivity. Qed.
+Theorem client_follows_h2resp p lim st hs es evs :
+  hstage st hs es = None -> grpc_client_from p lim st (GHeaders hs es :: evs) = GMalformed.
+Proof. intros H. unfold grpc_client_from. cbn [h2_resp_from]. rewrite H. reflexivity. Qed.
 
 Theorem trailers_follow_h2resp es :
   H2Resp.resp_headers H2Resp.RFinal es 0 = (if es then Some H2Resp.RDone else None).
@@ -877,83 +1139,119 @@ Proof. destruct es; reflexivity. Qed.
 
 (** In particular §8.6: a 101 is never a gRPC response, interim or
     final. *)
-Theorem client_rejects_101 lim hs es evs :
+Theorem client_rejects_101 p lim hs es evs :
   values s_status hs = [gs "101"] ->
-  grpc_client lim (GHeaders hs es :: evs) = GMalformed.
+  grpc_client p lim (GHeaders hs es :: evs) = GMalformed.
 Proof.
   intros H. apply client_follows_h2resp. unfold hstage. rewrite H.
   destruct es; reflexivity.
 Qed.
 
-(** An interim response (a 1xx other than 101, without END_STREAM) is
-    skipped whole. *)
-Theorem interim_skipped lim st hs evs :
-  hstage st hs false = Some H2Resp.RInterim ->
-  grpc_client_from lim st (GHeaders hs false :: evs) = grpc_client_from lim H2Resp.RInterim evs.
-Proof. intros H. cbn [grpc_client_from]. rewrite H. reflexivity. Qed.
+(** An interim response (a 1xx other than 101, without END_STREAM) that
+    is itself well formed is skipped whole. *)
+Theorem interim_skipped p lim st hs evs :
+  hstage st hs false = Some H2Resp.RInterim -> h2_section_ok p hs = true ->
+  grpc_client_from p lim st (GHeaders hs false :: evs) = grpc_client_from p lim H2Resp.RInterim evs.
+Proof.
+  intros H K. unfold grpc_client_from. cbn [h2_resp_from]. rewrite H, K. reflexivity.
+Qed.
 
-Lemma grpc_body_data lim hs acc data rest :
-  grpc_body lim hs acc (map (fun b => GData b false) data ++ rest)
-  = grpc_body lim hs (acc ++ data) rest.
+Lemma h2_resp_body_data p hs acc data rest :
+  h2_resp_body p hs acc (map (fun b => GData b false) data ++ rest)
+  = h2_resp_body p hs (acc ++ data) rest.
 Proof.
   revert acc. induction data as [|d data IH]; intros acc.
   - rewrite app_nil_r. reflexivity.
-  - cbn [map app grpc_body]. rewrite IH, <- app_assoc. reflexivity.
+  - cbn [map app h2_resp_body]. rewrite IH, <- app_assoc. reflexivity.
 Qed.
 
 (** Without interim responses or resets, [grpc_client] is
-    [grpc_read_resp]: a Trailers-Only section, or headers, DATA and
-    trailers. *)
-Theorem client_trailers_only lim hs :
+    [grpc_read_resp] on a response the HTTP/2 layer accepts: a
+    Trailers-Only section, or headers, DATA and trailers. *)
+Theorem client_trailers_only p lim hs r :
   hstage H2Resp.RStart hs true = Some H2Resp.RDone ->
-  grpc_client lim [GHeaders hs true] = of_read (grpc_read_resp lim hs [] None).
-Proof. intros H. unfold grpc_client. cbn [grpc_client_from]. rewrite H. reflexivity. Qed.
+  H2Resp.accept_resp p post_m hs [] [] = Some r ->
+  grpc_client p lim [GHeaders hs true] = of_read (grpc_read_resp lim hs [] None).
+Proof.
+  intros H A. unfold grpc_client, grpc_client_from. cbn [h2_resp_from]. rewrite H.
+  unfold h2_complete. cbn [trl]. rewrite A. reflexivity.
+Qed.
 
-Theorem client_is_read_resp lim hs data t :
+Theorem client_is_read_resp p lim hs data t r :
   hstage H2Resp.RStart hs false = Some H2Resp.RFinal ->
-  grpc_client lim (GHeaders hs false :: map (fun b => GData b false) data ++ [GHeaders t true])
+  h2_section_ok p hs = true ->
+  H2Resp.accept_resp p post_m hs data t = Some r ->
+  grpc_client p lim (GHeaders hs false :: map (fun b => GData b false) data ++ [GHeaders t true])
   = of_read (grpc_read_resp lim hs data (Some t)).
 Proof.
-  intros H. unfold grpc_client. cbn [grpc_client_from]. rewrite H.
-  rewrite grpc_body_data. reflexivity.
+  intros H K A. unfold grpc_client, grpc_client_from. cbn [h2_resp_from]. rewrite H, K.
+  rewrite h2_resp_body_data. cbn [h2_resp_body app]. unfold h2_complete. cbn [trl].
+  rewrite A. reflexivity.
+Qed.
+
+(** §8.3, inherited: a trailer section with a pseudo-header field makes
+    the response malformed, whatever gRPC would have read in it. *)
+Theorem client_rejects_pseudo_in_trailers p lim hs data t :
+  hstage H2Resp.RStart hs false = Some H2Resp.RFinal ->
+  existsb (fun f => is_pseudo (fst f)) t = true ->
+  grpc_client p lim (GHeaders hs false :: map (fun b => GData b false) data ++ [GHeaders t true])
+  = GMalformed.
+Proof.
+  intros H P. unfold grpc_client, grpc_client_from. cbn [h2_resp_from]. rewrite H.
+  destruct (h2_section_ok p hs); [|reflexivity].
+  rewrite h2_resp_body_data. cbn [h2_resp_body app]. unfold h2_complete. cbn [trl].
+  unfold H2Resp.accept_resp, H2Resp.project_resp. rewrite P. reflexivity.
+Qed.
+
+(** §8.3, inherited: a request pseudo-header field in a response header
+    section makes it malformed, at any stage. *)
+Theorem client_rejects_request_pseudo p lim st v hs es evs :
+  grpc_client_from p lim st (GHeaders ((pname PkMethod, v) :: hs) es :: evs) = GMalformed.
+Proof.
+  unfold grpc_client_from. cbn [h2_resp_from].
+  assert (K : h2_section_ok p ((pname PkMethod, v) :: hs) = false) by reflexivity.
+  destruct (hstage st ((pname PkMethod, v) :: hs) es) as [[| | |]|]; rewrite ?K; try reflexivity.
 Qed.
 
 (** G3: a reset before the stream ends is the reset's status, whatever
     came before it -- for every code the table maps. *)
-Theorem rst_before_end_is_its_status lim hs data e n :
+Theorem rst_before_end_is_its_status p lim hs data e n :
   hstage H2Resp.RStart hs false = Some H2Resp.RFinal ->
+  h2_section_ok p hs = true ->
   rst_to_grpc e = Some n ->
-  grpc_client lim (GHeaders hs false :: map (fun b => GData b false) data ++ [GRst e])
+  grpc_client p lim (GHeaders hs false :: map (fun b => GData b false) data ++ [GRst e])
   = GStatus (mkGResp n [] []).
 Proof.
-  intros H R. unfold grpc_client. cbn [grpc_client_from]. rewrite H.
-  rewrite grpc_body_data. cbn [grpc_body]. unfold rst_out. rewrite R. reflexivity.
+  intros H K R. unfold grpc_client, grpc_client_from. cbn [h2_resp_from]. rewrite H, K.
+  rewrite h2_resp_body_data. cbn [h2_resp_body grpc_of_h2]. unfold rst_out. rewrite R.
+  reflexivity.
 Qed.
 
 (** R01: STREAM_CLOSED is the one code with no mapping, so a stream
     reset with it ends with no status, never with INTERNAL. *)
-Theorem stream_closed_has_no_status lim hs data :
+Theorem stream_closed_has_no_status p lim hs data :
   hstage H2Resp.RStart hs false = Some H2Resp.RFinal ->
-  grpc_client lim (GHeaders hs false :: map (fun b => GData b false) data
-                     ++ [GRst H2Frame.STREAM_CLOSED])
+  h2_section_ok p hs = true ->
+  grpc_client p lim (GHeaders hs false :: map (fun b => GData b false) data
+                       ++ [GRst H2Frame.STREAM_CLOSED])
   = GNoStatus.
 Proof.
-  intros H. unfold grpc_client. cbn [grpc_client_from]. rewrite H.
-  rewrite grpc_body_data. reflexivity.
+  intros H K. unfold grpc_client, grpc_client_from. cbn [h2_resp_from]. rewrite H, K.
+  rewrite h2_resp_body_data. reflexivity.
 Qed.
 
 Theorem rst_to_grpc_none_iff e : rst_to_grpc e = None <-> e = H2Frame.STREAM_CLOSED.
 Proof. destruct e; cbn; split; congruence. Qed.
 
 Example ex_rst_refused :
-  grpc_client (fun _ => true)
+  grpc_client p_strict (fun _ => true)
     [GHeaders [(gs ":status", gs "200"); (gs "content-type", gs "application/grpc")] false;
      GRst H2Frame.REFUSED_STREAM]
   = GStatus (mkGResp 14 [] []).
 Proof. vm_compute. reflexivity. Qed.
 
 Example ex_interim_then_trailers_only :
-  grpc_client (fun _ => true)
+  grpc_client p_strict (fun _ => true)
     [GHeaders [(gs ":status", gs "100")] false;
      GHeaders [(gs ":status", gs "200"); (gs "content-type", gs "application/grpc");
                (gs "grpc-status", gs "5")] true]
@@ -961,10 +1259,29 @@ Example ex_interim_then_trailers_only :
 Proof. vm_compute. reflexivity. Qed.
 
 Example ex_101_rejected :
-  grpc_client (fun _ => true)
+  grpc_client p_strict (fun _ => true)
     [GHeaders [(gs ":status", gs "101")] false;
      GHeaders [(gs ":status", gs "200"); (gs "content-type", gs "application/grpc");
                (gs "grpc-status", gs "0")] true]
+  = GMalformed.
+Proof. vm_compute. reflexivity. Qed.
+
+(** §8.1.1, inherited: a Content-Length that disagrees with the DATA. *)
+Example ex_cl_mismatch_rejected :
+  grpc_client p_strict (fun _ => true)
+    [GHeaders [(gs ":status", gs "200"); (gs "content-type", gs "application/grpc");
+               (gs "content-length", gs "9")] false;
+     GData [x00; x00; x00; x00; x00] false;
+     GHeaders [(gs "grpc-status", gs "0")] true]
+  = GMalformed.
+Proof. vm_compute. reflexivity. Qed.
+
+(** §8.2, inherited: a connection-specific field in the trailers. *)
+Example ex_connection_in_trailers_rejected :
+  grpc_client p_strict (fun _ => true)
+    [GHeaders [(gs ":status", gs "200"); (gs "content-type", gs "application/grpc")] false;
+     GData [x00; x00; x00; x00; x00] false;
+     GHeaders [(gs "grpc-status", gs "0"); (gs "connection", gs "close")] true]
   = GMalformed.
 Proof. vm_compute. reflexivity. Qed.
 

@@ -86,6 +86,27 @@ C = [
     ("evict-only-entry", "Qpack.eviction_ok's own rule: capacity 60, two inserts of 57 octets, nothing acknowledged",
      "blocking", script("ENC 3f1dc00f7777772e6578616d706c652e636f6dc00f7777772e6578616d706c652e636f6d"),
      "ERR:QPACK_ENCODER_STREAM_ERROR"),
+    # Blocked streams on a connection (§2.1.2, third external review T05):
+    # the waiting list and its count are Qpack.block_section/unblock's.
+    # B.2's section arrives before the encoder stream; it waits (BLK) and
+    # is decoded when the inserts arrive.
+    ("blk/then-unblocked", "§2.1.2: a section blocks within SETTINGS_QPACK_BLOCKED_STREAMS 1, then the inserts arrive",
+     "blocking", script(B2_SEC, B2_ENC, blocked=1),
+     "BLK:4 CAP:220 INS::authority=www.example.com INS::path=/sample/path "
+     "SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path"),
+    ("blk/two-streams-over-one", "§2.1.2: a second blocked stream beyond SETTINGS_QPACK_BLOCKED_STREAMS 1",
+     "blocking", script(B2_SEC, "SEC 8 03811011", blocked=1), "BLK:4 ERR:QPACK_DECOMPRESSION_FAILED"),
+    ("blk/same-stream-counts-once", "§2.1.2 counts streams: two blocked sections on stream 4 with a limit of 1",
+     "blocking", script(B2_SEC, B2_SEC, B2_ENC, blocked=1),
+     "SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path "
+     "SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path"),
+    ("blk/two-streams-within-two", "§2.1.2: two blocked streams with SETTINGS_QPACK_BLOCKED_STREAMS 2, both released",
+     "blocking", script(B2_SEC, "SEC 8 03811011", B2_ENC, blocked=2),
+     "SEC:4:ric=2,base=0::authority=www.example.com,:path=/sample/path "
+     "SEC:8:ric=2,base=0::authority=www.example.com,:path=/sample/path"),
+    ("blk/partial-insert", "§2.1.2: one of two needed inserts arrives; stream 4 is still blocked, so stream 8 is one too many",
+     "blocking", script(B2_SEC, "ENC 3fbd01c00f7777772e6578616d706c652e636f6d", "SEC 8 03811011", blocked=1),
+     "INS::authority=www.example.com ERR:QPACK_DECOMPRESSION_FAILED"),
 ]
 # The same five exchanges, with Qpack.dynamic_ref_verdict's first argument
 # read as the Required Insert Count instead of the Base.

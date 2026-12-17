@@ -56,10 +56,10 @@ Extraction "Xcheck_dump.ml"
   Hpack.hdecode_block Hpack.huff Hpack.hint Hpack.p_std
   H2Msg.accept H3Msg.h3_accept H2Resp.req_headers H2Enc.mp_strictest
   (* gRPC *)
-  Grpc.grpc_read_req Grpc.grpc_read_resp Grpc.grpc_client Grpc.grpc_message_text H2Frame.err_of_nat Grpc.http_to_grpc Grpc.gdecode
+  Grpc.grpc_read_req Grpc.grpc_read_resp Grpc.grpc_client Grpc.grpc_h2_profile Grpc.grpc_message_text H2Frame.err_of_nat Grpc.http_to_grpc Grpc.gdecode
   (* QPACK *)
   Qpack.set_capacity_verdict Qpack.insert_verdict Qpack.do_insert Qpack.dq0
   Qpack.decode_insert_count Qpack.base_of Qpack.ric_verdict Qpack.q_impatient Qpack.q_tolerant
   Qpack.qsection_verdict Qpack.dynamic_ref_verdict Qpack.field_ref_verdict Qpack.field_ref_abs Qpack.encoder_ref_verdict Qpack.static_ref_verdict Qpack.section_ack_verdict
-  Qpack.increment_verdict Qpack.qs_run Qpack.decode_section Qpack.blocked_verdict
+  Qpack.increment_verdict Qpack.qs_run Qpack.decode_section Qpack.blocked_verdict Qpack.block_section Qpack.unblock
   Grpc.grpc_server H2Wire.front Locality.decode_all Hpack.hdecode H2Wire.glue H2Wire.assemble.

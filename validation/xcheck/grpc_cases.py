@@ -79,7 +79,20 @@ def zeros(n):
     return b"\x00" * n
 
 
-# (id, source, command, expected answer prefix(es), note)
+# (id, source, command, expected answer(s), note)
+#
+# How an answer is compared (third external review, T06), by the form of
+# the expectation:
+#   exact   one expectation not ending in a space: the model's whole
+#           output must equal it ("PROTOCOL_ERROR", "NOCALL",
+#           "STATUS 0 msg= msgs=[u4]", a full CALL line, a GSTATUS code);
+#   status  one expectation ending in a space ("STATUS 8 ", "CALL "): only
+#           the leading fields are observed -- the status code, or that a
+#           call was read -- the rest of the output is not checked;
+#   one-of  several expectations, each compared as above: the sources
+#           allow more than one answer, and the note says why.
+# The summary line counts each kind, so "77 as expected" is not read as
+# 77 whole outputs equal to an independent reference.
 C = []
 
 
@@ -117,7 +130,7 @@ case("resp/no-trailers", "\"Status must be sent in Trailers even if the status c
      "GRESP " + resp(body=lpm(b"hi")).hex(), ["PROTOCOL_ERROR", "STATUS 13 ", "STATUS 2 "])
 case("resp/compressed-no-encoding", "\"If the Message-Encoding header is omitted then the Compressed-Flag must be 0\"",
      "GRESP " + resp(body=lpm(b"hi", compressed=True), trailers=[("grpc-status", "0")]).hex(),
-     ["PROTOCOL_ERROR", "STATUS 13 "])
+     "PROTOCOL_ERROR")
 case("resp/compressed-gzip", "Response-Headers with Message-Encoding, Compressed-Flag 1",
      "GRESP " + resp(extra=[("grpc-encoding", "gzip")], body=lpm(b"\x1f\x8b", compressed=True),
                      trailers=[("grpc-status", "0")]).hex(), "STATUS 0 msg= msgs=[c2]")
@@ -133,7 +146,39 @@ case("rst/5", "RST_STREAM STREAM_CLOSED: \"No mapping as there is no open stream
      "GRESP " + resp(body=lpm(b"hi"), rst_code=5).hex(), "NOSTATUS")
 case("map/101", "RFC 9113 §8.6: 101 is not supported in HTTP/2, so not an interim response either",
      "GRESP " + resp(body=lpm(b"hi"), trailers=[("grpc-status", "0")], interim=["101"]).hex(),
-     ["PROTOCOL_ERROR", "STATUS 13 "])
+     "PROTOCOL_ERROR")
+# Lifecycle (T04): a stream that has not ended has no status yet, which is
+# not the same as a stream that ended without one (rst/5).
+case("life/pending", "a response whose header section has arrived but whose stream has not ended",
+     "GRESP " + hdrs(1, [(":status", "200"), ("content-type", "application/grpc")], es=False).hex(), "PENDING")
+case("life/pending-data", "headers and a message, END_STREAM not yet seen",
+     "GRESP " + (hdrs(1, [(":status", "200"), ("content-type", "application/grpc")], es=False)
+                 + data(1, lpm(b"hi"), es=False)).hex(), "PENDING")
+
+# --------------------- RFC 9113 §8, inherited through H2Resp.accept_resp (T03)
+# Responses a gRPC client receives over HTTP/2 are HTTP/2 responses first:
+# Grpc.grpc_client reads them through Grpc.h2_resp_stream, which applies
+# H2Resp.accept_resp, so whatever RFC 9113 makes malformed is malformed
+# for the gRPC client too (reported as PROTOCOL_ERROR, i.e. INTERNAL).
+def raw_resp(head, body, trailers):
+    return hdrs(1, head, es=False) + data(1, body, es=False) + hdrs(1, trailers, es=True)
+
+
+_GH = [(":status", "200"), ("content-type", "application/grpc")]
+case("h2/pseudo-in-trailers", "RFC 9113 §8.3: \"Pseudo-header fields MUST NOT appear in a trailer section\"",
+     "GRESP " + raw_resp(_GH, lpm(b"hi"), [(":status", "200"), ("grpc-status", "0")]).hex(), "PROTOCOL_ERROR")
+case("h2/request-pseudo", "RFC 9113 §8.3: request pseudo-header fields MUST NOT appear in responses",
+     "GRESP " + raw_resp([(":status", "200"), (":path", "/"), ("content-type", "application/grpc")],
+                         lpm(b"hi"), [("grpc-status", "0")]).hex(), "PROTOCOL_ERROR")
+case("h2/content-length", "RFC 9113 §8.1.1: content-length that does not equal the DATA payload length",
+     "GRESP " + raw_resp(_GH + [("content-length", "1")], lpm(b"hi"), [("grpc-status", "0")]).hex(),
+     "PROTOCOL_ERROR")
+case("h2/connection-in-trailers", "RFC 9113 §8.2.2: connection-specific field, here in the trailers",
+     "GRESP " + raw_resp(_GH, lpm(b"hi"), [("grpc-status", "0"), ("connection", "close")]).hex(),
+     "PROTOCOL_ERROR")
+case("h2/uppercase", "RFC 9113 §8.2.1: a field name with uppercase characters is malformed",
+     "GRESP " + raw_resp(_GH + [("X-Trace", "1")], lpm(b"hi"), [("grpc-status", "0")]).hex(),
+     "PROTOCOL_ERROR")
 
 # request side
 case("req/ctype-proto", "Content-Type application/grpc+proto",
@@ -223,11 +268,14 @@ def main():
     outs = res.stdout.splitlines()
     assert len(outs) == len(C)
     bad = []
+    kinds = {"exact": 0, "status": 0, "one-of": 0}
     for (cid, src, cmd, expect, note), out in zip(C, outs):
-        ok = any(out == e or out.startswith(e) for e in expect)
+        ok = any(out.startswith(e) if e.endswith(" ") else out == e for e in expect)
+        kinds["one-of" if len(expect) > 1 else "status" if expect[0].endswith(" ") else "exact"] += 1
         if not ok:
             bad.append((cid, src, expect, out, note))
-    print("%d cases, %d as expected" % (len(C), len(C) - len(bad)))
+    print("%d cases, %d as expected (compared: %d exact, %d status or call only, %d one of several allowed)"
+          % (len(C), len(C) - len(bad), kinds["exact"], kinds["status"], kinds["one-of"]))
     for cid, src, expect, out, note in bad:
         print("%s: %s\n  expect: %s\n  model:  %s%s" % (cid, src, " | ".join(expect), out[:200],
                                                        ("\n  note:   " + note) if note else ""))
