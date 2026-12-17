@@ -105,7 +105,9 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 - 多路复用连接上的身份按流号匹配（`CompMux.mux_safe`），按位置匹配对正确的接收方也不成立（`mux_positional_fails`）。降级到 HTTP/1.1 时按位置命名保持身份，前提是每个流至多一个请求（`CompMux.h3_downgrade_id`）。
 - QPACK 字段节按（流号, 序号）绑定（`QpackH3.dq_conn`），`h3_qpack_decides` 不再假设字节到字段节的 `bind`；只看字节的解码器在可达状态上必然对某个流给错答案（`QpackH3.bytes_binding_conflates`）。
 - 新增的结论层次：任意时刻、任意交错下的不走私（`CompInst.h1_trace_safe`、`ngx_trace_safe`），多跳链路（`CompCompose.safe_trans`、`CompInst.h1_chain_ngx_hap`）。轨迹实例的后端读者保留解析器的等待、拒绝与关闭标志，增量读取与整段解析对应（`CompInst.h1_trace_batch`）。
-- 请求身份唯一性由生成器证明（`CompIdent.generated_ids_unique`），不再是假设；但这是模型中的生成规则（HTTP/1.1 序号、流号递增、流内序号），实现是否按此规则命名请求仍属实现层假设。`Identity` 等逐位置性质本身不蕴含唯一性（`identity_allows_duplicates`）。
+- 请求身份唯一性由生成器证明（`CompIdent.generated_ids_unique`），不再是假设；但这是模型中的生成规则（HTTP/1.1 序号、流号递增、流内序号），实现是否按此规则命名请求仍属实现层假设。H2/H3 开流与提交分开建模，乱序提交可达（`CompIdent.out_of_order_commit_reachable`）。
+- QPACK 解码结果属于请求流携带的字段节（`QpackH3.dq_conn_sound`），前提是字节与登记字段节的对应 `SectionCorrespondence`，其中线上解析器 `secof` 是参数，没有 Rocq 实现。
+- `stateful_precompose_well_behaved` 用的 `lift_wait` 是保守抽象，合并两种等待，只保证决定稳定，不支持进度或等待原因的结论（`composition.md` 第 8 节）。`Identity` 等逐位置性质本身不蕴含唯一性（`identity_allows_duplicates`）。
 - 组合的边界：关系组合（`safe_trans`）与纯输入翻译（`precompose_well_behaved`）已证明；带状态的翻译下 `WellBehaved` 不封闭（`stateful_precompose_breaks`），需把等待改报为等另一方；两个各有状态的读者的一般闭包未证明。
 - 通用定理的前提就是未验证假设所在的位置。`faithful_*` 与 `accept_stable` 是实现层（模型与代码），`Relay`（中间件按顺序原样转发它读到的请求）与 `Compatible`（各跳的观察与改写可以复合）是部署层与组合层。`h1_chain_ngx_hap` 把 `Relay` 作为前提，不是对 nginx 转发行为的证明：nginx 写出的请求与它读到的请求在 `(方法, target, 内容)` 上相同，要由 nginx 前端类的模型给出，等级随写出器而定（第 4 节）。
 

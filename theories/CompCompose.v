@@ -261,3 +261,45 @@ Proof.
   specialize (O (0, tt) (1, tt) tt (conj (Nat.le_0_l 1) I) ltac:(cbn; discriminate)).
   cbn in O. discriminate O.
 Qed.
+
+(** *** What [lift_wait] gives up
+
+    [lift_wait] is a conservative abstraction of the composite's state:
+    it keeps "decided" exactly ([lift_wait_decided]) and merges the two
+    reasons for waiting ([lift_wait_merges]), so the lifted composite
+    never reports waiting for its own input ([stprecompose_no_waitself])
+    and its [EndProgress] says nothing.  Stability of decisions is what
+    [stateful_precompose_well_behaved] gives; statements about why a
+    reader waits, or about progress, must use the underlying reader's
+    state.  The lift is needed only because the translation depends on
+    its own state: when it does not, the precise classification is
+    already well behaved ([stprecompose_env_free_wb]). *)
+Theorem lift_wait_decided s : lift_wait s = Decided <-> s = Decided.
+Proof. destruct s; cbn; split; congruence. Qed.
+
+Theorem lift_wait_merges : lift_wait WaitSelf = lift_wait WaitOther.
+Proof. reflexivity. Qed.
+
+Theorem stprecompose_no_waitself R EA I leA le ended T e x :
+  r_state (stprecompose R EA I leA le ended T true) (r_read (stprecompose R EA I leA le ended T true) e x)
+  <> WaitSelf.
+Proof. cbn. destruct (r_state R _); discriminate. Qed.
+
+Theorem stprecompose_env_free_wb R EA I leA le ended T :
+  WellBehaved R ->
+  (forall a, leA a a) -> (forall a b c, leA a b -> leA b c -> leA a c) ->
+  (forall x, le x x) -> (forall x y z, le x y -> le y z -> le x z) ->
+  (forall a a' x x', le x x' -> inp_le R (T a x) (T a' x')) ->
+  (forall a a' x, T a x = T a' x) ->
+  (forall a x, ended x = true -> r_ended R (T a x) = true) ->
+  WellBehaved (stprecompose R EA I leA le ended T false).
+Proof.
+  intros ((Er & Et & Ir & It) & V & S & O & P) Ar At Lr Lt M F En.
+  split; [split; [|split; [|split; [exact Lr|exact Lt]]]|].
+  - intros [a e]. cbn. split; [apply Ar|apply Er].
+  - intros [a1 e1] [a2 e2] [a3 e3] [H1 H2] [G1 G2]. cbn in *. split; [exact (At _ _ _ H1 G1)|exact (Et _ _ _ H2 G2)].
+  - split; [intros o1 o2 E; cbn in *; exact (V _ _ E)|]. split; [|split].
+    + intros [a e] [a' e'] x x' [Ha He] Hx D. cbn in *. exact (S _ _ _ _ He (M a a' _ _ Hx) D).
+    + intros [a e] [a' e'] x [Ha He] N. cbn in *. rewrite (F a' a x). exact (O _ _ _ He N).
+    + intros [a e] x Ex. cbn. exact (P _ _ (En a x Ex)).
+Qed.

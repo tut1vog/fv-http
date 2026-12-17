@@ -853,6 +853,27 @@ Proof.
     rewrite (qevs_of_cons ev evs). unfold arrivals. rewrite flat_map_app. reflexivity.
 Qed.
 
+Lemma qc_run_grows_secs qpf sget promised c evs c' :
+  qc_run qpf sget promised c evs = Some c' -> exists x, qc_secs c' = qc_secs c ++ x.
+Proof.
+  revert c. induction evs as [|ev evs IH]; intros c H.
+  - cbn in H. injection H as <-. exists []. rewrite app_nil_r. reflexivity.
+  - cbn [qc_run] in H. destruct (qc_step qpf sget promised c ev) as [c1|] eqn:S; [|discriminate].
+    destruct (IH c1 H) as [y Ey].
+    assert (E1 : exists x, qc_secs c1 = qc_secs c ++ x).
+    { destruct ev as [sid tag s|f|v|n]; cbn [qc_step] in S.
+      - destruct (tag_used c tag); [discriminate|].
+        destruct (qsch_step promised (qc_sch c) _); [|discriminate].
+        injection S as <-. eexists. reflexivity.
+      - destruct (insert_verdict (qc_tbl c) f); [discriminate|].
+        destruct (qsch_step promised (qc_sch c) QInsert); [|discriminate].
+        injection S as <-. exists []. rewrite app_nil_r. reflexivity.
+      - destruct (set_capacity_verdict (qc_tbl c) v); [discriminate|].
+        injection S as <-. exists []. rewrite app_nil_r. reflexivity.
+      - injection S as <-. exists []. rewrite app_nil_r. reflexivity. }
+    destruct E1 as [x Ex]. exists (x ++ y). rewrite Ey, Ex, app_assoc. reflexivity.
+Qed.
+
 Lemma sec_tags_app qpf sget promised c evs c' sid :
   qc_run qpf sget promised c evs = Some c' ->
   sec_tags c' sid = sec_tags c sid ++ map qp_tag (of_stream sid (arrivals (qevs_of evs))).
@@ -1009,6 +1030,111 @@ Proof.
   - right. discriminate.
   - left. discriminate.
   - left. destruct n; discriminate.
+Qed.
+
+(** *** Section correspondence: the bytes on the request stream and the
+    section on the connection
+
+    [dq_conn] picks a section by position and does not look at the bytes
+    [y] the request stream carries.  What ties the two together is a
+    correspondence: the [ord]-th section registered on stream [sid] is
+    the structured form of [y].  The wire parser that turns bytes into a
+    [qsec] (the validation driver's [parse_qsec], which decodes the
+    Required Insert Count against the table at arrival) is a parameter
+    [secof]. *)
+Definition sec_at (c : qconn) (sid ord : nat) : option (qpend * qsec) :=
+  nth_error (filter (fun e => Nat.eqb (qp_sid (fst e)) sid) (qc_secs c)) ord.
+
+Definition SectionCorrespondence (secof : bytes -> qsec -> Prop) (c : qconn) (sid ord : nat) (y : bytes) : Prop :=
+  exists k s, sec_at c sid ord = Some (k, s) /\ secof y s.
+
+Lemma filter_map_fst {X Y} (f : X -> bool) (l : list (X * Y)) :
+  filter f (map fst l) = map fst (filter (fun e => f (fst e)) l).
+Proof. induction l as [|[x y] l IH]; cbn; [reflexivity|]. destruct (f x); cbn; rewrite IH; reflexivity. Qed.
+
+Lemma sec_tags_at c sid ord :
+  nth_error (sec_tags c sid) ord = option_map (fun e => qp_tag (fst e)) (sec_at c sid ord).
+Proof.
+  unfold sec_tags, sec_at, of_stream. rewrite filter_map_fst, map_map, nth_error_map. reflexivity.
+Qed.
+
+(** One position, one section: the correspondence names a single
+    registered section, and with a functional parser a single one for
+    the bytes too. *)
+Theorem section_correspondence_unique c sid ord k1 s1 k2 s2 :
+  sec_at c sid ord = Some (k1, s1) -> sec_at c sid ord = Some (k2, s2) -> (k1, s1) = (k2, s2).
+Proof. congruence. Qed.
+
+Theorem section_correspondence_bytes (secof : bytes -> qsec -> Prop) c sid ord y1 y2 :
+  (forall y1 y2 s, secof y1 s -> secof y2 s -> y1 = y2) ->
+  SectionCorrespondence secof c sid ord y1 -> SectionCorrespondence secof c sid ord y2 -> y1 = y2.
+Proof.
+  intros Inj (k1 & s1 & E1 & H1) (k2 & s2 & E2 & H2). rewrite E1 in E2. injection E2 as <- <-.
+  exact (Inj _ _ _ H1 H2).
+Qed.
+
+(** And one registered section sits at one position of its stream. *)
+Theorem section_position_unique qpf sget promised t evs c sid o1 o2 e :
+  qc_run qpf sget promised (qc0 t) evs = Some c ->
+  sec_at c sid o1 = Some e -> sec_at c sid o2 = Some e -> o1 = o2.
+Proof.
+  intros R E1 E2. apply (occurrence_injective qpf sget promised t evs c sid o1 o2 (qp_tag (fst e)) R);
+    rewrite sec_tags_at; [rewrite E1|rewrite E2]; reflexivity.
+Qed.
+
+(** The connection only appends sections: a correspondence stays. *)
+Theorem section_correspondence_preserved secof qpf sget promised c evs c' sid ord y :
+  qc_run qpf sget promised c evs = Some c' ->
+  SectionCorrespondence secof c sid ord y -> SectionCorrespondence secof c' sid ord y.
+Proof.
+  intros R (k & s & E & H). exists k, s. split; [|exact H].
+  destruct (qc_run_grows_secs _ _ _ _ _ _ R) as [x Ex]. unfold sec_at in *. rewrite Ex, filter_app.
+  rewrite nth_error_app1; [exact E|]. apply nth_error_Some. congruence.
+Qed.
+
+Lemma in_nodup_map_eq {X Y} (f : X -> Y) l a b :
+  NoDup (map f l) -> In a l -> In b l -> f a = f b -> a = b.
+Proof.
+  intros N Ia Ib E. destruct (In_nth _ _ a Ia) as (i & Li & Ei). destruct (In_nth _ _ a Ib) as (j & Lj & Ej).
+  rewrite (NoDup_nth (map f l) (f a)), length_map in N.
+  assert (i = j) as <- by (apply N; [exact Li|exact Lj|rewrite !map_nth, Ei, Ej; exact E]). congruence.
+Qed.
+
+(** Soundness: when the section at [(sid, ord)] corresponds to [y] and
+    HTTP/3 gets an answer, the answer is the decoding of that section,
+    against a table at or before the current one -- the section the
+    request stream carries, not another section with the same tag. *)
+Theorem dq_conn_sound secof qpf sget promised t evs c sid ord y r :
+  qc_run qpf sget promised (qc0 t) evs = Some c ->
+  SectionCorrespondence secof c sid ord y ->
+  dq_conn sid c ord y = r -> r <> QdBlocked ->
+  exists s t0, secof y s /\ tbl_later t0 (qc_tbl c) /\ sc_ric s <= dq_inserted t0 /\ r = qdec_sec qpf sget t0 s.
+Proof.
+  intros R (k & s & E & H) D N.
+  destruct (qc_run_inv _ _ _ _ _ _ (qc0_inv qpf sget t) R) as (_ & _ & _ & _ & I5).
+  pose proof (qc_tags_unique _ _ _ _ _ _ R) as U. rewrite map_map in U.
+  unfold dq_conn in D. rewrite sec_tags_at, E in D. cbn in D.
+  destruct (res_of (qc_res c) (qp_tag k)) as [r'|] eqn:Rs; [|subst r; exfalso; apply N; reflexivity].
+  subst r'. apply res_of_in in Rs.
+  destruct (I5 _ _ Rs) as (k' & s' & t0 & Tg & Is' & L & Ri & ->).
+  assert (Is : In (k, s) (qc_secs c)).
+  { unfold sec_at in E. apply nth_error_In in E. apply filter_In in E. exact (proj1 E). }
+  assert (Eq : (k', s') = (k, s)) by (exact (in_nodup_map_eq (fun e => qp_tag (fst e)) _ _ _ U Is' Is Tg)).
+  injection Eq as -> ->. exists s, t0. auto.
+Qed.
+
+(** For a request stream: a decided header section is the decoding of
+    the header section the stream carries. *)
+Corollary h3_header_sound secof qpf sget promised t evs c reject ended x m hs :
+  qc_run qpf sget promised (qc0 t) evs = Some c ->
+  h3_front reject ended x = NOk m ->
+  forall sid, SectionCorrespondence secof c sid 0 (n_header m) ->
+  dq_conn sid c 0 (n_header m) = QdOk hs ->
+  exists s t0, secof (n_header m) s /\ tbl_later t0 (qc_tbl c) /\ qdec_sec qpf sget t0 s = QdOk hs.
+Proof.
+  intros R _ sid C D.
+  destruct (dq_conn_sound secof qpf sget promised t evs c sid 0 (n_header m) _ R C D ltac:(discriminate))
+    as (s & t0 & H & L & _ & E). exists s, t0. auto.
 Qed.
 
 (** ** Part 3: progress (review 5.2)

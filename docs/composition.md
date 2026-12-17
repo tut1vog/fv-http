@@ -85,7 +85,7 @@
 
 `rid` 给出每层的自然身份：`IdH1 conn seq`、`IdH2 conn sid`、`IdH3 conn sid`、`IdSec conn sid ord`、`IdGrpc conn sid msg`。协议转换（降级代理把 H2 流映射到 H1 连接上的位置，连接池把多个客户端连接的请求放到一条上游连接上）是身份之间的映射；它**保持身份**当且仅当在所用的身份上是单射（`IdPreserving`），单射映射的复合仍保持身份（`id_preserving_compose`）。
 
-**字段节身份**（上一轮 QPACK `bind` 遗留的问题）：H3 读者要知道它读到的那段字段节字节「是」连接上的哪一个字段节。`QpackH3` 里这是参数 `bind : bytes -> nat`。这里证明：只看字节的绑定不可能保持身份——两个不同流上字节相同的字段节必然被绑定到同一个身份（`content_binding_not_injective`，对任意 `bind` 成立）；而按连接、流、序号命名的绑定在命名不冲突时就是单射（`stream_binding_injective`）。因此 `QpackH3.h3_qpack_decides` 的前提「`bind` 把本流的字段节字节对应到本流已到达的字段节」不能由一个只看字节的 `bind` 普遍满足，正确的模型是由流号和序号决定的绑定；现在 `QpackH3.dq_conn` 已改为按（流号, 序号）绑定，见第 6 节。
+**字段节身份**：H3 读者要知道它读到的那段字段节字节「是」连接上的哪一个字段节。这里证明：只看字节的绑定不能保持身份，两个不同流上字节相同的字段节必然被绑定到同一个身份（`content_binding_not_injective`，对任意按内容的绑定成立）；按连接、流、序号命名的绑定在命名不冲突时是单射（`stream_binding_injective`）。`QpackH3` 现在按（流号, 序号）认出字段节；它与旧的标签成员前提的关系、与请求流上字节的内容对应，见第 6、7、8 节。
 
 ### 1.8 量化范围
 
@@ -180,7 +180,7 @@ A → B → C。记 `Safe R r s := prefix_by R r s`。
 
 - **`h1_trace_safe q`**：任意 RFC profile 的后端，在写出、中止后关闭、交付、读取任意交错下，每个时刻 `B_t ⪯ F_t`，且连接未关时后端停在写出边界上。前提由 `ReqFwd.faithful_spec` 与 `Prefix.spec_prefix_accept` 给出。后端读者 `spec_view_mr` 保留解析器的三种结果与关闭标志：`ONeedMore` 是等待（轨迹里的 `SReadMore`，不改变状态），`OReject` 关闭，接受时按解析器的关闭标志决定是否关闭。（第一版用的 `be_mr` 把等待并入拒绝、关闭标志固定为 false，见第 7 节。）
 - **`h1_trace_batch q`**：执行对应。不论字节怎样分批交付、后端何时读，任一可达状态下后端已提交的请求，就是 RFC 流函数 `Stream.stream_fuel` 在当时整条线路上给出的前若干个（通用形式 `CompTrace.trace_batch`）。
-- **`ngx_trace_safe lim early`、`ngx_trace_batch`**：nginx 后端的同一结论，读者是 `NgxNgx.ngx_mr`（`NMore` 为等待，关闭标志为 `Connection: close` 或提前回应），前提是 `faithful_ngx` 与 `NgxNgx.ngx_req_ext`（解析器不往后看）。
+- **`ngx_trace_safe lim early`、`ngx_trace_batch`**：nginx 后端的同一结论（前缀与开放连接上的边界，加执行对应），读者是 `NgxNgx.ngx_mr`（`NMore` 为等待，关闭标志为 `Connection: close` 或提前回应），前提是 `faithful_ngx` 与 `NgxNgx.ngx_req_ext`（解析器不往后看）。
 - **`h1_chain`**：HTTP/1.1 两跳。两个后端各自忠实，中间件按顺序原样转发它读到的请求（`Relay`），则末端读到的是起点写出的前缀。**`h1_chain_ngx_hap`**：nginx 居中、HAProxy 在后。`Relay` 在这里是前提，不是对 nginx 的证明（见 `assurance.md` 第 1.1 节）。
 
 ## 4. 其余配对定理接入（`CompSched.v`）
@@ -227,3 +227,13 @@ HTTP/1.1 的请求按连接上的位置命名，`CompSpec.Identity` 逐位置比
 **R04、R05** 见第 2.3 节：`compatible_same` 改述为充分条件并给反例；「每个前提都必要」限定到有反例的三个；组合分三层，有状态翻译下的反例与修正后的定理。
 
 **R06 字段节身份的三个概念（`QpackH3.v`）。** 标签成员（旧前提 `bound_to`）、出现身份（流 `k` 上第 `ord` 个到达的字段节，`dq_conn`）、单射绑定分开陈述。连接现在拒绝重复的标签，可达状态上标签唯一（`qc_tags_unique`），所以出现身份是单射（`occurrence_injective`），且蕴含成员（`occurrence_is_member`）。成员不蕴含出现身份：一个可达连接上同一流的头部和 trailer 字段节字节相同、解码结果不同；对每个字节串都满足成员关系的按字节绑定存在，而任何按字节绑定都给两者同一答案，至少错一个（`membership_not_occurrence`）。所以旧前提可以满足，但不足以确定解码的是哪一个字段节；`content_binding_not_injective` 说的是另一件事（按内容的绑定不单射）。
+
+## 8. 第三轮评审（N01–N04）的修改
+
+**N01 开流与提交分离（`CompIdent.v`）。** 原生成器在提交时分配 H2/H3 身份并要求流号递增，与 `CompMux` 允许的乱序提交冲突（先开流 1、3，流 3 先完成）。现在 `Gen al st` 分开记录已分配的流身份 `al` 与已提交的请求 `st`：`GOpen` 开流时检查流号递增（`stream_reuse_refused`），`GCommitStream` 提交任一已开、未提交的流，计数器命名的请求（HTTP/1.1、QPACK、gRPC）仍在提交时命名。证明了已分配唯一（`allocated_unique`）、已提交唯一（`generated_ids_unique`、`commit_once`）、已提交的流身份都已分配（`committed_allocated`）；已开的流可以按任意顺序提交（`commit_any_order`）；评审的执行「开 1、开 3、交 3、交 1」可达且身份唯一（`out_of_order_commit_reachable`）。
+
+**N02 字段节内容对应（`QpackH3.v`）。** `dq_conn` 按位置取字段节，不看请求流上的字节。两者之间的联系是 `SectionCorrespondence secof c sid ord y`：流 `sid` 上第 `ord` 个登记的结构化字段节 `s` 满足 `secof y s`，`secof` 是把字节解析成 `qsec` 的线上解析器（验证驱动里的 `parse_qsec`，它在到达时按当时的表解码 Required Insert Count），作为参数。证明了：一个位置只对应一个登记的字段节（`section_correspondence_unique`），一个登记的字段节只在一个位置（`section_position_unique`），解析器单射时对应的字节也唯一（`section_correspondence_bytes`）；连接推进后已有的对应保持（`section_correspondence_preserved`）；对应成立且得到非阻塞回答时，回答就是该字段节在某个不晚于当前的表上的解码（`dq_conn_sound`，用到标签唯一），请求流的头部字段节同理（`h3_header_sound`）。`h3_qpack_decides` 的进度结论不变；把它解释为解码正确，要加上对应关系这一前提。`secof` 本身没有 Rocq 实现，驱动里的解析器是否满足它是未验证的。
+
+**N03 `lift_wait` 的精度。** `lift_wait` 是保守抽象：「已决定」原样保留（`lift_wait_decided`），两种等待被合并（`lift_wait_merges`），提升后的组合读者从不报告等本流输入（`stprecompose_no_waitself`），所以它的 `EndProgress` 是空的。`stateful_precompose_well_behaved` 只保证决定的稳定性；讨论等待原因、解除阻塞或进度时要看底层读者的状态。翻译不依赖自身状态时，不提升的精确分类本来就行为良好（`stprecompose_env_free_wb`），提升只是为状态依赖付出的代价。
+
+**N04。** `ngx_trace_safe` 补上开放连接上的边界，与 `h1_trace_safe` 同形；第 1.7 节关于旧 `bind` 的推论已改写。
