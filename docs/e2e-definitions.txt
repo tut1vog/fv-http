@@ -1775,3 +1775,62 @@ ClosePolicy.with_close (NgxFull.ngx_full_mr lim)
      : nat -> (Bytes.bytes -> Bytes.bytes -> bool) -> CompStream.mreader Spec.request Byte.byte
 
 Arguments ClosePolicy.ngx_close_mr lim%_nat_scope early%_function_scope _
+Security.BoundaryI =
+fun (O : Type) (hop1_r hop1_s hop2_r hop2_s : list (Security.L O)) =>
+CompSpec.Boundary CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+  hop1_r hop1_s /\
+CompSpec.Boundary CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+  hop2_r hop2_s
+     : forall O : Type,
+       list (Security.L O) ->
+       list (Security.L O) -> list (Security.L O) -> list (Security.L O) -> Prop
+
+Arguments Security.BoundaryI O%_type_scope (hop1_r hop1_s hop2_r hop2_s)%_list_scope
+Security.RequestI =
+fun (O : Type) (W : CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes)
+  (N : InstH1.h1_name -> Prop) (r s : list (Security.L O)) =>
+CompSpec.Content CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes W r s /\
+CompSpec.Authority CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes W r
+  s /\
+CompSpec.Field CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes W N r s
+     : forall O : Type,
+       CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes ->
+       (InstH1.h1_name -> Prop) -> list (Security.L O) -> list (Security.L O) -> Prop
+
+Arguments Security.RequestI O%_type_scope W N%_function_scope (r s)%_list_scope
+Security.OriginI =
+fun (O : Type) (r s : list (Security.L O)) =>
+CompSpec.Identity CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes r s
+     : forall O : Type, list (Security.L O) -> list (Security.L O) -> Prop
+
+Arguments Security.OriginI O%_type_scope (r s)%_list_scope
+Security.OrderI =
+fun (O : Type) (r s : list (Security.L O)) =>
+CompSpec.Order CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes r s /\
+CompSpec.Cardinality CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes r
+  s
+     : forall O : Type, list (Security.L O) -> list (Security.L O) -> Prop
+
+Arguments Security.OrderI O%_type_scope (r s)%_list_scope
+Security.ConnI =
+fun (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+  (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes) (fuel : nat)
+  (ws : list ReqFwd.qwrite) =>
+let x := ReqFwd.qstream ws in
+let ws2 := NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws in
+Middle.is_prefix (NgxPolicy.ngx_reads_close lim early hostv fuel x)
+  (CompStream.mstream (NgxPolicy.ngx_full_mr_close lim early) fuel x) /\
+length ws2 = length (NgxPolicy.ngx_reads_close lim early hostv fuel x) /\
+Middle.is_prefix (ListDef.map ReqFwd.qw_view ws2)
+  (CompStream.mstream (NgxNgx.ngx_mr lim early) fuel x) /\
+(forall (m t : Bytes.bytes) (v : nat * nat) (fs : list Spec.field) (b r : Bytes.bytes) 
+   (c : bool) (f : nat),
+ NgxReq.ngx_req lim x = NgxReq.NAccept m t v fs b r c ->
+ (c || early m t)%bool = true -> fuel = S f -> length ws2 <= 1)
+     : nat ->
+       (Bytes.bytes -> Bytes.bytes -> bool) ->
+       Bytes.bytes ->
+       bool -> (Bytes.bytes -> list Bytes.bytes) -> nat -> list ReqFwd.qwrite -> Prop
+
+Arguments Security.ConnI lim%_nat_scope early%_function_scope hostv buffering%_bool_scope
+  part%_function_scope fuel%_nat_scope ws%_list_scope

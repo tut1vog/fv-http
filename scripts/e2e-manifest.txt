@@ -107,3 +107,7 @@ ClosePolicy.close_policy_safe
 ClosePolicy.ngx_close_refines
 ClosePolicy.ngx_close_trace_safe
 ClosePolicy.ngx_close_policy_matters
+Security.chain_security
+Security.ngx_rfc_security
+Security.ngx_hap_security
+Security.ngx_rfc_connection_traces

@@ -79,3 +79,8 @@ ScopeCompose.BackSem
 ScopeCompose.N_chain
 ClosePolicy.with_close
 ClosePolicy.ngx_close_mr
+Security.BoundaryI
+Security.RequestI
+Security.OriginI
+Security.OrderI
+Security.ConnI
