@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W06): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2393,6 +2393,32 @@ Print Assumptions ChainRun.ev_ex_ok.
 Print Assumptions ChainRun.run_ex_some.
 Print Assumptions ChainRun.chain_run_witness.
 Print Assumptions ChainRun.chain_run_safe.
+Print Assumptions HapTrace.pline_app.
+Print Assumptions HapTrace.fields_app.
+Print Assumptions HapTrace.hap_reqline_app.
+Print Assumptions HapTrace.hap_headers_app.
+Print Assumptions HapTrace.cline_app.
+Print Assumptions HapTrace.hapchunked_app.
+Print Assumptions HapTrace.hap_chunked_app.
+Print Assumptions HapTrace.hap_req_app.
+Print Assumptions HapTrace.hap_full_stable.
+Print Assumptions HapTrace.hap_full_tr_sp.
+Print Assumptions HapTrace.hap_trace_safe.
+Print Assumptions HapTrace.ngx_hap_chain_trace.
+Print Assumptions HapTrace.ngx_hap_chain_semantic.
+Print Assumptions HapTrace.ngx_hap_chain_batch.
+Print Assumptions SecLattice.origin_order.
+Print Assumptions SecLattice.boundary_card.
+Print Assumptions SecLattice.request_origin_semantic.
+Print Assumptions SecLattice.four_suffice.
+Print Assumptions SecLattice.sm_refl.
+Print Assumptions SecLattice.pb_one.
+Print Assumptions SecLattice.pb_not_one.
+Print Assumptions SecLattice.sem_one.
+Print Assumptions SecLattice.indep_request.
+Print Assumptions SecLattice.indep_origin.
+Print Assumptions SecLattice.indep_boundary.
+Print Assumptions SecLattice.indep_conn.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

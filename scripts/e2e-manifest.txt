@@ -133,3 +133,16 @@ ChainBatch.ngx_rfc_chain_batch
 ChainRun.jrun_sound
 ChainRun.chain_run_witness
 ChainRun.chain_run_safe
+HapTrace.hap_req_app
+HapTrace.hap_full_stable
+HapTrace.hap_trace_safe
+HapTrace.ngx_hap_chain_trace
+HapTrace.ngx_hap_chain_semantic
+HapTrace.ngx_hap_chain_batch
+SecLattice.origin_order
+SecLattice.request_origin_semantic
+SecLattice.four_suffice
+SecLattice.indep_request
+SecLattice.indep_origin
+SecLattice.indep_boundary
+SecLattice.indep_conn
