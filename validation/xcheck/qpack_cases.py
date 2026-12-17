@@ -127,6 +127,9 @@ def main():
     res = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True)
     outs = res.stdout.splitlines()
     assert outs[0] == "OK 99", outs[0]
+    # zip stops at the shorter list: a missing result must fail here, not
+    # shrink the count below (fifth external review, 5.3)
+    assert len(outs) == len(C) + 1, (len(outs), len(C) + 1)
     bad = 0
     for (cid, desc, p, sc, exp), out in zip(C, outs[1:]):
         ok = out.endswith(exp)

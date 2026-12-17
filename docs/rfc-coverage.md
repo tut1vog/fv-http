@@ -248,6 +248,20 @@
 | U04 | — | 6 条 `/ric` 用例与普通用例调用同一个模型函数，是重复执行，却计入用例数 | 删去，QPACK 23 个不同场景；README 分列场景数与执行次数 | — |
 | U05 | RFC 9113 §8 | `grpc_status_is_h2_valid` 的结论是「所选 profile 下 `accept_resp` 接受」，文档有时读成「符合 RFC 9113」 | 统一表述：对所选 H2 profile 成立；与 RFC 的关系依赖 profile 的符合性和 `accept_resp` 的忠实度 | `Grpc.grpc_status_is_h2_valid` |
 
+### 第五轮复审之后：连接级精化与条件进度
+
+第五轮复审认为逐条 RFC 修补已基本完成，剩下的是更高层的研究问题。这一轮做了其中三项，文件是新的 `theories/QpackH3.v`。
+
+| 编号 | 问题 | 做了什么 | 相关定理 |
+| --- | --- | --- | --- |
+| 5.1 | `H3Msg.h3_q_final_stable` 依赖跨层假设 `dec_later`，没有从具体 QPACK 状态转移推出它的证明；而且需要区分「已解码并保存的结果」与「在新表上重新解码同样的字节」 | 两种读法分开证明。重新解码：表只向前走（`tbl_later`），同一字段节的结果不变或变成 QdErr，只在引用的条目被逐出时才变，并给出可达的反例，所以按这种读法 `dec_later` **不成立**。解码一次：解码器连接 `qconn` 在 `Qpack.qsch_step` 交付字段节时按当时的表解码并保存，H3 读的是保存的结果；对任意事件序列证明 `dec_later`，`h3_q_final_stable` 的前提由此成为定理 | `QpackH3.qdec_sec_later`、`qdec_sec_later_or_err`、`qdec_sec_changes_only_by_eviction`、`redecode_breaks_dec_later`、`qc_run_sched`、`qc_stored_vs_redecode`、`qc_dec_later`、`h3_qpack_final_stable` |
+| 5.2 | 调度器只有 Safety 性质，缺「满足条件的等待字段节最终交付」 | 不变量：每个可达状态里，一个流等待的第一个字段节都被它自己的 RIC 卡住。推出：等待字段节的 RIC 都已达到时该流队列为空；之后的事件不带该流的新字段节、Insert Count 达到它等待的每个 RIC 时，该流队列为空；这样的事件总存在（有限次插入）。提升到 H3：流已结束、字段节都已到达连接、插入到位后，`h3_outcome_q` 既不是 OWait 也不是 OBlocked。前提写在定理里：可达性（从 `qsc0`/`qc0` 出发的运行）、事件不带该流新字段节、Insert Count 的界 | `QpackH3.qsch_run_head`、`qsch_stream_clear`、`qsch_run_clear`、`qsch_inserts_clear`、`h3_qpack_decides` |
+| 5.3 | `qpack_cases.py` 没检查结果条数（`zip` 会在短的一侧停下）；H3 的 xcheck 只测 `h3_accept`，三态组合语义没有独立测试 | `qpack_cases.py`、`h3msg_cases.py` 加条数断言；新增 `h3q_cases.py`：请求流字节经 `H3Wire.h3_frames` 分帧，字段节交给 `QpackH3.qc_step`，结果由 `H3Msg.h3_outcome_q` 读出，16 条用例覆盖 ACCEPT、WAIT、BLOCKED、MALFORMED、DECODE_ERR、INCOMPLETE、两种帧错误 | — |
+
+顺带修了驱动的一处偏差：`Set Dynamic Table Capacity` 以前只改容量、不逐出条目（RFC 9204 §3.2.3 要求逐出放不下的条目），现在调用模型的 `QpackH3.do_set_capacity`。QPACK 的 24 条用例结果逐字不变（没有一条在表非空时缩小容量）。
+
+适用范围：H3 侧把字段节字节对应到连接上的哪个字段节（`bind`）是参数，`h3_qpack_decides` 要求它对应到本流已到达的字段节；编码后的 Required Insert Count 在到达时按当时的插入数解码一次（§4.5.1.1 本来就相对于到达时刻），模型里的字段节带的是解码后的值；Section Acknowledgment 在交付时发出，Insert Count Increment 是单独的事件；静态表仍是参数 `sget`。
+
 ## 总体判断
 
 - **在仓库定下的范围内，翻译基本做完了。** RFC 9112、9110、9111、7541、9204 范围内 100%；RFC 9113 范围内 100%，RFC 9114 剩 3 条永久近似，都是模型陈述不了的条款，没有待做项。

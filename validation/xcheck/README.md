@@ -10,10 +10,11 @@ H1 的规约有 HTTP Garden 的实测数据和 RFC 示例做对照。H2、H3、g
 | gRPC 的 `PROTOCOL-HTTP2.md`、`http-grpc-status-mapping.md`、`interop-test-descriptions.md` | grpc/grpc `10d0588`（`10d0588124cf676cba1a963082992aebd355c89a`） | `grpc_cases.py` | 79 | [`../results/xcheck-grpc.txt`](../results/xcheck-grpc.txt) |
 | RFC 9204 附录 B 的五段交换及其变体，附录 A 的静态表 | quicwg/base-drafts gh-pages 的 rfc9204.html | `qpack_cases.py` | 24 | [`../results/xcheck-qpack.txt`](../results/xcheck-qpack.txt) |
 | RFC 9114 §4.2–§4.3 的请求合法性（用 h2spec 8.1.2 组的字段表） | 同上的 rfc9114.html | `h3msg_cases.py` | 20 | [`../results/xcheck-h3msg.txt`](../results/xcheck-h3msg.txt) |
+| RFC 9114 请求流经 RFC 9204 解码器连接（三态结果，第五轮复审 5.3） | 同上 | `h3q_cases.py` | 16 | [`../results/xcheck-h3q.txt`](../results/xcheck-h3q.txt) |
 
 结论和逐条分诊在 `docs/validation.md` 的「第四轮」。
 
-CI 用 `scripts/check-xcheck.sh` 重跑四组用例，与 `validation/results/xcheck-*.txt` 逐字比较，有任何变化（新通过或新失败）都失败。
+CI 用 `scripts/check-xcheck.sh` 重跑五组用例，与 `validation/results/xcheck-*.txt` 逐字比较，有任何变化（新通过或新失败）都失败。
 
 ## 运行
 
@@ -24,6 +25,7 @@ python3 validation/xcheck/h2spec_cases.py $X     # 约 4 分钟（5.1.2 开 101 
 python3 validation/xcheck/grpc_cases.py $X       # 约 20 秒
 python3 validation/xcheck/qpack_cases.py $X
 python3 validation/xcheck/h3msg_cases.py $X
+python3 validation/xcheck/h3q_cases.py $X
 ```
 
 ## 哪些是模型，哪些是驱动
@@ -81,3 +83,5 @@ QPACK 用例的结论分三类来源（外部复审 R05、R06）：
 所以这些数字是「用例检查的那个可观察量与独立来源一致」，不是「模型的全部输出与独立参考逐字相等」。逐字的回归由 `check-xcheck.sh` 对照记录文件保证，它说明的是模型没有变，不是参考给出了这些输出。
 
 **HTTP/3 消息层（`H3MSG`）。** 字段表直接交给 `H3Msg.h3_accept`，不经过 QPACK 和帧层。
+
+**HTTP/3 经 QPACK 解码器连接（`H3Q`）。** 驱动解析 §4.3 的编码器指令，变成 `QpackH3` 的事件（`CInsert`、`CCapacity`）；对每个 `REQ`，用 `H3Wire.h3_frames` 分帧，每个 HEADERS 帧的字段节按 §4.5 解析成 `QpackH3.qsec`（Required Insert Count 在到达时按当时的插入数解码一次）后作为 `CSection` 事件交给 `QpackH3.qc_step`。字段节何时解码、对哪张表解码、结果是否保存、阻塞流是否超限，都是 `qc_step` 的；`OUT` 用 `H3Msg.h3_outcome_q` 读请求流，解码器是 `QpackH3.dq_conn`，字段节字节绑定到它在本流上到达时的标签。请求流上被拒绝的帧类型（`h3_reject`：RFC 9114 §7.2 的控制流帧、保留的 HTTP/2 类型，以及客户端发来的 PUSH_PROMISE）由驱动给出。

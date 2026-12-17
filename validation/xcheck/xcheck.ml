@@ -12,7 +12,11 @@
                                through Locality.front, decode_all and
                                Grpc.grpc_read_resp
    GSTATUS <http-status>       Grpc.http_to_grpc
-   QP <profile> <script>       a QPACK decoder run; see run_qpack *)
+   QP <profile> <script>       a QPACK decoder run; see run_qpack
+   H3Q <qprofile> <profile> <script>
+                               request streams read through
+                               H3Msg.h3_outcome_q over a QPACK decoder
+                               connection (QpackH3.qc_step); see run_h3q *)
 
 open Xcheck_dump
 type string = Stdlib.String.t
@@ -523,7 +527,7 @@ let run_qpack (qp : qprofile) script =
               (* Set Dynamic Table Capacity, §4.3.1: 001 cap(5) *)
               let (c, r) = qint 5 !x in
               ok_or () (set_capacity_verdict !t c);
-              t := { !t with dq_capacity = c };
+              t := do_set_capacity !t c;
               out := Printf.sprintf "CAP:%d" (zi c) :: !out;
               x := r
             end else begin
@@ -543,6 +547,151 @@ let run_qpack (qp : qprofile) script =
       | ["SEC"; sid; h] -> arrive sid h
       | _ -> failwith ("qpack step " ^ step))
       steps
+  with QErr e -> out := ("ERR:" ^ e) :: !out);
+  String.concat " " (List.rev !out)
+
+(* ------------------------------------------------- HTTP/3 over QPACK *)
+
+(* A script for H3Q, ';'-separated steps:
+     MAX <n>                       SETTINGS_QPACK_MAX_TABLE_CAPACITY (first)
+     BLOCKED <n>                   SETTINGS_QPACK_BLOCKED_STREAMS
+     ENC <hex>                     encoder-stream bytes
+     REQ <sid> <ended 0|1> <hex>   the whole request stream <sid> ('-': empty); every
+                                   HEADERS frame's field section arrives on
+                                   the QPACK connection now, in order
+     OUT <sid>                     print H3Msg.h3_outcome_q for stream <sid>
+                                   against the connection as it is now
+   The driver parses the wire formats (RFC 9204 §4.3, §4.5; RFC 9114 §7.1
+   through H3Wire.h3_frames) into QpackH3 events.  What a section decodes
+   to, when it is decoded, whether it blocks, and the outcome of the
+   request stream are QpackH3.qc_step's and H3Msg.h3_outcome_q's.  A field
+   section is bound to the tag it arrived under on its own stream. *)
+
+let h3_reject ty = List.mem (zi ty) [2; 3; 4; 5; 6; 7; 8; 9; 13]
+
+let out_name = function
+  | OWait -> "WAIT" | OBlocked -> "BLOCKED" | OIncomplete -> "INCOMPLETE"
+  | ODecodeErr -> "DECODE_ERR" | OMalformed -> "MALFORMED" | OAccept _ -> "ACCEPT"
+  | OFrameErr H3_FRAME_UNEXPECTED -> "H3_FRAME_UNEXPECTED"
+  | OFrameErr H3_FRAME_ERROR -> "H3_FRAME_ERROR"
+  | OFrameErr _ -> "H3_ERROR"
+
+(* §4.5: a field section into a QpackH3.qsec; the Required Insert Count is
+   decoded once, against the Insert Count on arrival (§4.5.1.1). *)
+let parse_qsec (t : dqtable) (x : bytes) : qsec =
+  let max_entries = zi t.dq_max_capacity / 32 in
+  let (enc, r) = qint 8 x in
+  let ric = match decode_insert_count (z max_entries) enc t.dq_inserted with
+    | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED") | Some n -> n in
+  let sign = (match r with b :: _ -> Char.code b land 0x80 <> 0 | [] -> false) in
+  let (delta, r) = qint 7 r in
+  let base = match base_of sign ric delta with
+    | None -> raise (QErr "QPACK_DECOMPRESSION_FAILED") | Some b -> b in
+  let lines = ref [] and x = ref r in
+  while !x <> [] do
+    let b = Char.code (List.hd !x) in
+    if b land 0x80 <> 0 then begin
+      let (i, r) = qint 6 !x in
+      lines := (if b land 0x40 <> 0 then FStatic (i, None) else FDynamic (false, i, None)) :: !lines;
+      x := r
+    end else if b land 0x40 <> 0 then begin
+      let (i, r) = qint 4 !x in
+      let (v, r) = qstr 7 r in
+      lines := (if b land 0x10 <> 0 then FStatic (i, Some v) else FDynamic (false, i, Some v)) :: !lines;
+      x := r
+    end else if b land 0x20 <> 0 then begin
+      let (n, r) = qstr 3 !x in
+      let (v, r) = qstr 7 r in
+      lines := FLiteral (n, v) :: !lines; x := r
+    end else if b land 0x10 <> 0 then begin
+      let (i, r) = qint 4 !x in
+      lines := FDynamic (true, i, None) :: !lines; x := r
+    end else begin
+      let (i, r) = qint 3 !x in
+      let (v, r) = qstr 7 r in
+      lines := FDynamic (true, i, Some v) :: !lines; x := r
+    end
+  done;
+  { sc_ric = ric; sc_base = base; sc_lines = List.rev !lines }
+
+let run_h3q (qp : qprofile) (mp : mprofile) script =
+  let sget i =
+    let i = zi i in
+    if i < Array.length !qstatic then
+      let (n, v) = (!qstatic).(i) in Some (explode n, explode v)
+    else None in
+  let promised = ref 0 in
+  let c = ref (qc0 (dq0 (z 0))) in
+  let out = ref [] in
+  let ntag = ref 0 in
+  let streams = Hashtbl.create 8 in   (* sid -> (ended, bytes, [(section, tag)]) *)
+  let step ev =
+    match qc_step qp sget (z !promised) !c ev with
+    | None -> raise (QErr "CONNECTION_ERROR")
+    | Some c' -> c := c' in
+  let enc h =
+    let x = ref (explode (of_hex h)) in
+    while !x <> [] do
+      let t = !c.qc_tbl in
+      let b = Char.code (List.hd !x) in
+      if b land 0x80 <> 0 then begin
+        let (i, r) = qint 6 !x in
+        let name =
+          if b land 0x40 <> 0 then begin
+            ok_or () (static_ref_verdict true i); explode (fst (!qstatic).(zi i))
+          end else begin
+            ok_or () (encoder_ref_verdict t i);
+            match dq_get t (z (zi t.dq_inserted - 1 - zi i)) with
+            | Some (n, _) -> n | None -> raise (QErr "NOENTRY")
+          end in
+        let (v, r) = qstr 7 r in
+        step (CInsert (name, v)); x := r
+      end else if b land 0x40 <> 0 then begin
+        let (n, r) = qstr 5 !x in
+        let (v, r) = qstr 7 r in
+        step (CInsert (n, v)); x := r
+      end else if b land 0x20 <> 0 then begin
+        let (cap, r) = qint 5 !x in
+        step (CCapacity cap); x := r
+      end else begin
+        let (i, r) = qint 5 !x in
+        ok_or () (encoder_ref_verdict t i);
+        (match dq_get t (z (zi t.dq_inserted - 1 - zi i)) with
+         | None -> raise (QErr "NOENTRY")
+         | Some e -> step (CInsert e));
+        x := r
+      end
+    done in
+  let req sid ended h =
+    let x = if h = "-" then [] else explode (of_hex h) in
+    let secs = ref [] in
+    (match h3_frames h3_reject x with
+     | HOk fs ->
+         List.iter (fun f ->
+           if zi f.h3_type = 1 then begin
+             let y = f.h3_payload in
+             let tag = !ntag in incr ntag;
+             let s = parse_qsec !c.qc_tbl y in
+             secs := !secs @ [(y, tag)];
+             step (CSection (z (int_of_string sid), z tag, s))
+           end) fs
+     | _ -> ());
+    Hashtbl.replace streams sid (ended = "1", x, !secs) in
+  let outcome sid =
+    let (ended, x, secs) = Hashtbl.find streams sid in
+    let bind y = match List.assoc_opt y secs with Some g -> z g | None -> z (-1) in
+    out := Printf.sprintf "OUT:%s:%s" sid
+             (out_name (h3_outcome_q h3_reject (dq_conn bind !c) mp ended x)) :: !out in
+  (try
+    List.iter (fun st ->
+      match String.split_on_char ' ' (String.trim st) with
+      | ["MAX"; n] -> c := qc0 (dq0 (z (int_of_string n)))
+      | ["BLOCKED"; n] -> promised := int_of_string n
+      | ["ENC"; h] -> enc h
+      | ["REQ"; sid; e; h] -> req sid e h
+      | ["OUT"; sid] -> outcome sid
+      | _ -> failwith ("h3q step " ^ st))
+      (List.filter (fun s -> String.trim s <> "") (String.split_on_char ';' script))
   with QErr e -> out := ("ERR:" ^ e) :: !out);
   String.concat " " (List.rev !out)
 
@@ -586,6 +735,12 @@ let () =
                   | n :: v -> (of_hex n, of_hex (String.concat "=" v))
                   | [] -> ("", "")) (String.split_on_char ',' rest));
                 Printf.sprintf "OK %d" (Array.length !qstatic)
+            | "H3Q" ->
+                (match String.split_on_char ' ' rest with
+                 | qpn :: mpn :: sc ->
+                     run_h3q (if qpn = "impatient" then q_impatient else q_tolerant)
+                       (prof_of mpn).mp (String.concat " " sc)
+                 | _ -> "?")
             | "QP" -> let (p, sc) = arg2 () in
                 run_qpack (if p = "impatient" then q_impatient else q_tolerant) sc
             | _ -> "?" in

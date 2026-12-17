@@ -1,0 +1,33 @@
+static/accept                ok   RFC 9114 §4.1: static references only; decided once the stream ends
+    model: OUT:0:ACCEPT
+static/open                  ok   RFC 9114 §4.1: the stream has not ended: waiting for its own bytes
+    model: OUT:0:WAIT
+dyn/open-blocked             ok   a blocked section on a stream that has not ended: WAIT comes first (request-stream bytes)
+    model: OUT:0:WAIT
+dyn/blocked-then-accept      ok   RFC 9204 §2.1.2: blocked until the insert, then decided
+    model: OUT:0:BLOCKED OUT:0:ACCEPT
+dyn/decided-stays            ok   decode once (QpackH3.qc_dec_later): the entry is evicted after delivery, the outcome stays
+    model: OUT:0:BLOCKED OUT:0:ACCEPT OUT:0:ACCEPT
+dyn/redecode-differs         ok   RFC 9204 §2.2.3: the same bytes arriving after the eviction reference an evicted entry
+    model: OUT:0:ACCEPT OUT:0:ACCEPT OUT:4:DECODE_ERR
+dyn/limit-zero               ok   RFC 9204 §2.1.2: SETTINGS_QPACK_BLOCKED_STREAMS 0 and a section that blocks
+    model: ERR:CONNECTION_ERROR
+dyn/other-stream-proceeds    ok   RFC 9204 §2.1.2: a blocked stream does not hold up another stream
+    model: OUT:4:ACCEPT OUT:0:BLOCKED OUT:0:ACCEPT
+trailer/blocked              ok   RFC 9114 §4.1 trailer section: the request waits for its trailer's entry
+    model: OUT:0:BLOCKED OUT:0:ACCEPT
+dyn/malformed-after-unblock  ok   RFC 9114 §4.3.1: no :path; known only once the section is decoded
+    model: OUT:0:BLOCKED OUT:0:MALFORMED
+ric/over-impatient           ok   RFC 9204 §2.2.1: Required Insert Count larger than needed, profile that takes the MAY
+    model: OUT:0:BLOCKED OUT:0:DECODE_ERR
+ric/over-tolerant            ok   RFC 9204 §2.2.1: the same section, profile that does not
+    model: OUT:0:BLOCKED OUT:0:ACCEPT
+frame/incomplete             ok   RFC 9114 §4.1: ended before any HEADERS frame
+    model: OUT:0:INCOMPLETE
+frame/data-first             ok   RFC 9114 §4.1: DATA before HEADERS
+    model: OUT:0:H3_FRAME_UNEXPECTED
+frame/settings               ok   RFC 9114 §7.2.4: SETTINGS on a request stream
+    model: OUT:0:H3_FRAME_UNEXPECTED
+frame/truncated              ok   RFC 9114 §7.1: ended inside a frame
+    model: OUT:0:H3_FRAME_ERROR
+16 cases, 16 as expected

@@ -12,7 +12,7 @@ X=_build/default/validation/xcheck/xcheck.exe
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail=0
-for s in h2spec grpc qpack h3msg; do
+for s in h2spec grpc qpack h3msg h3q; do
   python3 "validation/xcheck/${s}_cases.py" "$X" > "$tmp/$s.txt"
   if diff -u "validation/results/xcheck-$s.txt" "$tmp/$s.txt" > "$tmp/$s.diff"; then
     echo "ok: xcheck $s: $(grep -m1 -E "^[0-9]+ cases" "$tmp/$s.txt")"
