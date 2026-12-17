@@ -43,11 +43,8 @@ tmp=$(mktemp -d)
 out="$tmp/Check.v"
 cut -d. -f1 "$manifest" | sort -u | sed 's/^/From FvHttp Require /; s/$/./' > "$out"
 sed 's/^/Print Assumptions /; s/$/./' "$manifest" >> "$out"
-log="$tmp/check.log"
-rocq compile -R _build/default/theories FvHttp "$out" > "$log" 2>&1 || { cat "$log"; exit 1; }
-closed=$(grep -c "Closed under the global context" "$log" || true)
-echo "$n manifest theorems, $closed closed under the global context"
-if [ "$closed" != "$n" ]; then
-  grep -v "Closed under the global context" "$log" | head -50
-  exit 1
-fi
+# scripts/closed-lib.sh: the Print lines are checked in shards, side by side.
+. scripts/closed-lib.sh
+check_dirs+=("$tmp")
+check_closed "manifest" "$out" -R _build/default/theories FvHttp
+finish_checks

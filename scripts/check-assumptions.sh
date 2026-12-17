@@ -3,6 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Each block below writes a .v file of `Print Assumptions` lines and hands
+# it to check_closed; finish_checks, at the end, checks them all
+# (scripts/closed-lib.sh: the files are compiled side by side, in shards).
+. scripts/closed-lib.sh
+
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' theories/*.v; then
   echo "error: unfinished proof or axiom in theories/" >&2
   exit 1
@@ -1096,16 +1101,7 @@ Print Assumptions NgxTomcat.pair_ngx_tomcat_relaxed.
 Print Assumptions NgxTomcat.pair_ngx_ws_tomcat_relaxed.
 Print Assumptions NgxTomcat.tc_relaxed_brace.
 V
-want=$(grep -c '^Print Assumptions' "$tmp/Check.v")
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/Check.v" 2>&1)
-rm -rf "$tmp"
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n main theorems closed under the global context"
+check_closed "main" "$tmp/Check.v" -R _build/default/theories FvHttp
 
 # bridge/: the nginx models against fv-nginx's VST-verified models.
 if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
@@ -1125,16 +1121,10 @@ Print Assumptions BridgeHost.validate_host_bridge.
 Print Assumptions BridgePrh.prh_bridge.
 Print Assumptions BridgePrh.ngx_req_prh.
 V
-log=$(rocq c -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV -R _build/default/bridge/compcert compcert.lib \
-        -R _build/default/bridge/theories FvNgxBridge "$tmp/CheckBridge.v" 2>&1)
-rm -rf "$tmp"
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne 6 ]; then
-  echo "$log" >&2
-  echo "error: expected 6 assumption-free bridge theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: 6 nginx bridge theorems closed under the global context"
+check_closed "nginx bridge" "$tmp/CheckBridge.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckBridge.v")" -eq 6 ] \
+  || { echo "error: expected 6 nginx bridge theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
@@ -1210,16 +1200,7 @@ Print Assumptions Reads.rd_stream_concat.
 Print Assumptions Reads.rd_split_invariant.
 Print Assumptions Reads.rd_drop_split_matters.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckFwd.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckFwd.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free forwarding theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n forwarding/connection theorems closed under the global context"
+check_closed "forwarding/connection" "$tmp/CheckFwd.v" -R _build/default/theories FvHttp
 
 # Implementation-side forwarding models and agreement theorems
 # (docs/modeling-gaps.md, items 9 and 10; docs/forwarding-models.md).
@@ -1377,16 +1358,7 @@ Print Assumptions NgxNgx.ngx_ngx_set_te_smuggles.
 Print Assumptions NgxNgx.ngx_ngx_uri_var_smuggles.
 Print Assumptions NgxNgx.ngx_ngx_ka_101_smuggles.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckImpl.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckImpl.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free implementation theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n implementation forwarding/agreement theorems closed under the global context"
+check_closed "implementation forwarding/agreement" "$tmp/CheckImpl.v" -R _build/default/theories FvHttp
 
 # gRPC over HTTP/2 (docs/grpc.md): the message layer and nginx grpc_pass.
 tmp=$(mktemp -d)
@@ -1427,16 +1399,7 @@ Print Assumptions NgxGrpc.ngx_grpc_resp_agree.
 Print Assumptions NgxGrpc.ngx_cl0_drops_status.
 Print Assumptions NgxGrpc.ngx_trailers_only.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckGrpc.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckGrpc.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free gRPC theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n gRPC theorems closed under the global context"
+check_closed "gRPC" "$tmp/CheckGrpc.v" -R _build/default/theories FvHttp
 
 # The browser as a client: client-side desync (theories/Browser.v).
 tmp=$(mktemp -d)
@@ -1470,16 +1433,7 @@ Print Assumptions Browser.reuse_disagree_extra.
 Print Assumptions Browser.csd_needs_reuse.
 Print Assumptions Browser.csd_hijack_reused.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckBrowser.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckBrowser.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free browser theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n browser theorems closed under the global context"
+check_closed "browser" "$tmp/CheckBrowser.v" -R _build/default/theories FvHttp
 
 # Envoy: the profile theorems and the pairs.
 tmp=$(mktemp -d)
@@ -1520,16 +1474,7 @@ Print Assumptions EnvoyPair.env_pool_first_routing.
 Print Assumptions EnvoyPair.env_set_cl_smuggles.
 Print Assumptions EnvoyPair.env_generic_upgrade_smuggles.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckEnvoy.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckEnvoy.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free Envoy theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n Envoy theorems closed under the global context"
+check_closed "Envoy" "$tmp/CheckEnvoy.v" -R _build/default/theories FvHttp
 
 # Apache httpd: the profile theorems and the pairs, both directions.
 tmp=$(mktemp -d)
@@ -1578,16 +1523,7 @@ Print Assumptions ApacheResp.rpair_ngx_ap.
 Print Assumptions ApacheResp.rpair_hap_ap.
 Print Assumptions ApacheResp.rpair_pg_ap.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckApache.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckApache.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free Apache theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n Apache theorems closed under the global context"
+check_closed "Apache" "$tmp/CheckApache.v" -R _build/default/theories FvHttp
 
 tmp=$(mktemp -d)
 cat > "$tmp/CheckH2Pair.v" <<'V'
@@ -1631,16 +1567,7 @@ Print Assumptions NgxH2Witness.h2_uri_var_smuggles.
 Print Assumptions NgxH2Witness.ngx_refuses_unchecked_witnesses.
 Print Assumptions NgxH2Witness.edge_ws_covered.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckH2Pair.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckH2Pair.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free HTTP/2-pair theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n HTTP/2-pair theorems closed under the global context"
+check_closed "HTTP/2-pair" "$tmp/CheckH2Pair.v" -R _build/default/theories FvHttp
 
 tmp=$(mktemp -d)
 cat > "$tmp/CheckHapEnvH2.v" <<'V'
@@ -1709,16 +1636,7 @@ Print Assumptions HapEnvH2Pair.pair_h3_env_rfc.
 Print Assumptions HapEnvH2Pair.pair_h2_env_tomcat.
 Print Assumptions HapEnvH2Pair.pair_h3_env_tomcat.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckHapEnvH2.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckHapEnvH2.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free HAProxy/Envoy HTTP/2-HTTP/3 theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n HAProxy/Envoy HTTP/2-HTTP/3 theorems closed under the global context"
+check_closed "HAProxy/Envoy HTTP/2-HTTP/3" "$tmp/CheckHapEnvH2.v" -R _build/default/theories FvHttp
 
 # Go net/http: the profile theorems and the pairs, both directions.
 tmp=$(mktemp -d)
@@ -1769,16 +1687,7 @@ Print Assumptions GoResp.rpair_hap_go.
 Print Assumptions GoResp.rpair_pg_go.
 Print Assumptions GoResp.go_r1.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckGo.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckGo.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free Go theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n Go theorems closed under the global context"
+check_closed "Go" "$tmp/CheckGo.v" -R _build/default/theories FvHttp
 
 # Two-hop header disguise, first-request validation/routing, Expect timing
 # (docs/kettle-mapping.md, classes 2, 7 and 9).
@@ -1812,16 +1721,7 @@ Print Assumptions ExpectTiming.w_ok.
 Print Assumptions ExpectTiming.expect_abort_reuse_desyncs.
 Print Assumptions ExpectTiming.expect_skip_smuggles.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckKettleRest.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckKettleRest.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free two-hop/Expect-timing theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n two-hop/Expect-timing theorems closed under the global context"
+check_closed "two-hop/Expect-timing" "$tmp/CheckKettleRest.v" -R _build/default/theories FvHttp
 
 tmp=$(mktemp -d)
 cat > "$tmp/CheckWaf.v" <<'V'
@@ -1866,13 +1766,6 @@ Print Assumptions Waf.coraza_no_bypass_go.
 Print Assumptions Waf.msn_no_bypass_go.
 Print Assumptions Waf.msa_no_bypass_go.
 V
-log=$(rocq c -R _build/default/theories FvHttp "$tmp/CheckWaf.v" 2>&1)
-rm -rf "$tmp"
-want=$(grep -c '^Print Assumptions' <<<"$(sed -n '/cat > "$tmp\/CheckWaf.v"/,/^V$/p' "$0")")
-n=$(grep -c 'Closed under the global context' <<<"$log" || true)
-if [ "$n" -ne "$want" ]; then
-  echo "$log" >&2
-  echo "error: expected $want assumption-free WAF theorems, got $n" >&2
-  exit 1
-fi
-echo "ok: $n WAF theorems closed under the global context"
+check_closed "WAF" "$tmp/CheckWaf.v" -R _build/default/theories FvHttp
+
+finish_checks
