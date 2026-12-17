@@ -1933,4 +1933,96 @@ Print Assumptions CompCompose.stprecompose_env_free_wb.
 V
 check_closed "composition" "$tmp/CheckComp.v" -R _build/default/theories FvHttp
 
+# Protocol instantiation (I01-I04): every lemma and theorem of the Inst*.v files.
+cat > "$tmp/CheckInst.v" <<'V'
+From FvHttp Require InstH1 InstIdent InstQpack InstGrpc.
+Print Assumptions InstH1.mstream_at_fst.
+Print Assumptions InstH1.ends_length.
+Print Assumptions InstH1.ends_fst.
+Print Assumptions InstH1.ends_nth.
+Print Assumptions InstH1.prefix_by_cons.
+Print Assumptions InstH1.hop_safe_ends.
+Print Assumptions InstH1.prefix_by_map_r.
+Print Assumptions InstH1.Forall2_nth_l.
+Print Assumptions InstH1.nth_error_firstn_some.
+Print Assumptions InstH1.Forall2_nth_error_local.
+Print Assumptions InstH1.imap_length.
+Print Assumptions InstH1.imap_firstn.
+Print Assumptions InstH1.Forall2_imap.
+Print Assumptions InstH1.prefix_by_imap.
+Print Assumptions InstH1.req_sim_meaning.
+Print Assumptions InstH1.spec_full_exact.
+Print Assumptions InstH1.spec_full_tr.
+Print Assumptions InstH1.spec_full_stable.
+Print Assumptions InstH1.spec_full_view.
+Print Assumptions InstH1.h1_full.
+Print Assumptions InstH1.h1_full_parts.
+Print Assumptions InstH1.h1_read_end.
+Print Assumptions InstH1.h1_trace_semantic.
+Print Assumptions InstH1.h1_full_live.
+Print Assumptions InstIdent.lreq_eta.
+Print Assumptions InstIdent.gen_commit_stream.
+Print Assumptions InstIdent.commit_any_order_gen.
+Print Assumptions InstIdent.rended_not_idle.
+Print Assumptions InstIdent.recv_idle_stays.
+Print Assumptions InstIdent.recv_rended_mono.
+Print Assumptions InstIdent.open_check_none.
+Print Assumptions InstIdent.escalation_survives.
+Print Assumptions InstIdent.conn_recv_shape.
+Print Assumptions InstIdent.lk_set_same.
+Print Assumptions InstIdent.lk_set_other.
+Print Assumptions InstIdent.shape_other.
+Print Assumptions InstIdent.shape_peer_mono.
+Print Assumptions InstIdent.shape_rended_mono.
+Print Assumptions InstIdent.shape_at.
+Print Assumptions InstIdent.h2_inv.
+Print Assumptions InstIdent.stream_free_below.
+Print Assumptions InstIdent.h2_reach_gen.
+Print Assumptions InstIdent.h2_commits_unique.
+Print Assumptions InstIdent.h2_committed_opened.
+Print Assumptions InstIdent.h2_opened_unique.
+Print Assumptions InstIdent.h2_run_reach.
+Print Assumptions InstIdent.h2_out_of_order.
+Print Assumptions InstIdent.h2_reset_not_committed.
+Print Assumptions InstIdent.memb_false.
+Print Assumptions InstIdent.in_h3_opened.
+Print Assumptions InstIdent.h3_dn_opened.
+Print Assumptions InstIdent.stream_free_h3.
+Print Assumptions InstIdent.gen_open_upto.
+Print Assumptions InstIdent.h3_reach_gen.
+Print Assumptions InstIdent.h3_commits_unique.
+Print Assumptions InstIdent.h3_committed_opened.
+Print Assumptions InstIdent.h3_out_of_order.
+Print Assumptions InstQpack.qsec_of_raw_dims.
+Print Assumptions InstQpack.raw_depends_on_arrival.
+Print Assumptions InstQpack.hrun_qc_run.
+Print Assumptions InstQpack.hrun_extend.
+Print Assumptions InstQpack.qc_run_hrun.
+Print Assumptions InstQpack.tin_later.
+Print Assumptions InstQpack.step_res.
+Print Assumptions InstQpack.step_secs.
+Print Assumptions InstQpack.arr_secs.
+Print Assumptions InstQpack.hrun_inv.
+Print Assumptions InstQpack.arrival_functional.
+Print Assumptions InstQpack.dq_conn_sound_arrival.
+Print Assumptions InstQpack.dq_conn_sound_free.
+Print Assumptions InstQpack.sec_has_arrival.
+Print Assumptions InstQpack.hrun_f_sound.
+Print Assumptions InstQpack.three_tables_differ.
+Print Assumptions InstGrpc.grpc_ids_distinct.
+Print Assumptions InstGrpc.grpc_msgs_gen.
+Print Assumptions InstGrpc.grpc_msgs_unique.
+Print Assumptions InstGrpc.next_grpc.
+Print Assumptions InstGrpc.commit_msgs_ids.
+Print Assumptions InstGrpc.grpc_msgs_ids.
+Print Assumptions InstGrpc.grpc_interleave_ids.
+Print Assumptions InstGrpc.grpc_msgs_rechunk.
+Print Assumptions InstGrpc.grpc_frame_not_message.
+Print Assumptions InstGrpc.grpc_proxy_msg_ids.
+Print Assumptions InstGrpc.grpc_merge_breaks.
+Print Assumptions InstGrpc.grpc_same_content_distinct.
+Print Assumptions InstGrpc.grpc_msgs_full.
+V
+check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
+
 finish_checks

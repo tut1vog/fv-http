@@ -111,6 +111,8 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 - 组合的边界：关系组合（`safe_trans`）与纯输入翻译（`precompose_well_behaved`）已证明；带状态的翻译下 `WellBehaved` 不封闭（`stateful_precompose_breaks`），需把等待改报为等另一方；两个各有状态的读者的一般闭包未证明。
 - 通用定理的前提就是未验证假设所在的位置。`faithful_*` 与 `accept_stable` 是实现层（模型与代码），`Relay`（中间件按顺序原样转发它读到的请求）与 `Compatible`（各跳的观察与改写可以复合）是部署层与组合层。`h1_chain_ngx_hap` 把 `Relay` 作为前提，不是对 nginx 转发行为的证明：nginx 写出的请求与它读到的请求在 `(方法, target, 内容)` 上相同，要由 nginx 前端类的模型给出，等级随写出器而定（第 4 节）。
 
+- **协议实例化（I01–I05）**：H1 完整逻辑请求（`InstH1.h1_full`，七个维度，任意 RFC profile）、H2/H3 身份由协议状态机生成（`InstIdent.h2_reach_gen`、`h3_reach_gen`）、QPACK 到达/解码/当前三张表在同一执行历史中（`InstQpack.dq_conn_sound_arrival`）、gRPC 三种身份（`InstGrpc.v`）。每条顶层定理依赖的已证事实、模型前提与外部实现假设逐条列在 [`assurance-e2e.md`](assurance-e2e.md)，陈述由 `scripts/check-e2e.sh` 在 CI 中核对。
+
 按评审建议的五个维度对应：规约忠实度是第 5 节的 S，模型内部正确性是 M，实现精化是 I，**组合正确性**是 C，现在有 `Comp*.v` 的通用定理作依据；**部署假设**（版本、配置、拓扑、中继是否保序、连接中止后是否关闭）没有分数，只能逐条写在结论的前提里。一条 L4 的解析函数证明不消除其他维度上的假设。
 
 ## 2. Profile 的四个集合

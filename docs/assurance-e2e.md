@@ -1,0 +1,168 @@
+# 端到端可信假设审计（I05）
+
+本文是 Protocol Instantiation & Refinement 阶段第 I05 项。基线是一致性基础理论的冻结版本 `158dffe`，加上本阶段 I01–I04 的实例化文件（`theories/InstH1.v`、`InstIdent.v`、`InstQpack.v`、`InstGrpc.v`）。
+
+目的只有一个：对每一条顶层定理，把它的依赖拆成三类，逐条写明，回答「整个项目到底证明了什么，哪些结论还靠 Profile、外部解析器或转发行为假设」。
+
+本项目只做形式化证明和模型中的见证，不在真实软件或真实环境中复现。下文「外部实现假设」一列是结论推到真实程序时需要的条件，本仓库不对它们做实测。
+
+## 0. 三类依赖
+
+| 记号 | 含义 | 由什么保证 |
+| --- | --- | --- |
+| **P** 形式化证明 | 定理本身与它传递依赖的引理 | Rocq 内核；`Print Assumptions` 为 closed（`scripts/check-e2e.sh`、`scripts/check-assumptions.sh`） |
+| **M** 模型前提 | 定理陈述里的假设：写出类、可达关系、读者模型、对应关系、配置参数。它们是 Rocq 命题，但定理不证明它们对某个具体输入成立 | 部分由别的定理对具体模型给出（表中「已对模型给出」）；其余是使用定理时要另外满足的条件 |
+| **X** 外部实现假设 | 模型与真实代码、真实部署之间的关系：模型是否过近似实现、配置是否一致、实现是否按模型命名流 | **不由内核保证**；证据等级沿用 [`assurance.md`](assurance.md) 第 4 节的 L1–L4 |
+
+M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq 里陈述；X 是「真实系统是否满足这些条件」，只能靠代码层证明（L4）、全称精化（L3）、实测（L2）或读源码（L1）。
+
+### 0.1 机械检查
+
+- `scripts/e2e-manifest.txt` 列出本文审计的 18 条顶层定理；
+- `docs/e2e-statements.txt` 是 Rocq 对这 18 条打印出的完整陈述，M 列逐字对应其中的前提；
+- `scripts/check-e2e.sh`（CI 中运行）检查三件事：每条都在本文出现；每条都不依赖公理；当前陈述与 `e2e-statements.txt` 一致。给顶层定理加减一个前提，CI 就会失败，必须同时改本文的 M 列并用 `--update` 重生成陈述文件。
+- I01–I04 新增的 86 条引理与定理在 `scripts/check-assumptions.sh` 的 instantiation 块中逐条 `Print Assumptions`。
+
+## 1. 一条请求经过的层，与覆盖它们的定理
+
+```
+客户端 ──H1/H2/H3──▶ 前端 ──(HPACK/QPACK)──▶ 降级/转发写出 ──H1──▶ [中间跳 …] ──H1──▶ 后端解析 ──▶ 应用（gRPC）
+          E5 身份          E6 QPACK              E4 实现配对         E3 两跳链         E1/E2 单跳        E7 gRPC
+```
+
+| 层 | 这一层要回答的问题 | 顶层定理（行号见第 2 节） |
+| --- | --- | --- |
+| H2/H3 流身份 | 协议栈给出的请求身份是否满足 `Gen` 的要求（唯一、先开后交、任意顺序提交） | E5 |
+| QPACK 字段节 | 解码结果是否属于请求流携带的那个字段节，按哪张表解析、哪张表解码 | E6 |
+| 降级与转发写出 | 前端写给 H1 后端的字节，后端按位置读回的是不是前端转发的请求 | E4 |
+| H1 单跳 | 后端提交的逻辑请求在全部观察维度上是不是前端提交的前缀 | E1、E2 |
+| H1 多跳 | 中间件按序转发时，末端是否仍是首端的前缀 | E3 |
+| gRPC | HTTP 请求、RPC 调用、消息三种身份是否分开且各自保持 | E7 |
+
+## 2. 顶层定理逐条
+
+### E1 H1 单跳：完整逻辑请求（I01）
+
+**定理**：`InstH1.h1_full`、`InstH1.h1_full_parts`。
+
+**结论**：对任意 RFC profile `q`，后端从整个载体读出的逻辑请求序列，是前端提交序列的 `CompSpec.Full` 前缀。观察维度是身份 `IdH1 conn i`、来源、边界（载体偏移）、内容（方法、target、版本、解码后内容）、权威（Host 字段值）、全部头部与 trailer 字段（按名字）；允许的改写只有字段值里 SP 串的长度（`W_h1`）。`h1_full_parts` 拆成 `Boundary`、`Content`、`Authority`、`Field`、`Identity`、`Order`、`Cardinality` 七条。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `ReqFwd.qser_roundtrip`（strict 读回写出的整条请求）；`Main.spec_complete` 与 `Mono.Req_mono`（推到任意 profile，读法只差 `SpRun.req_sim`）；`SpRun.field_values_sim`；`InstH1.hop_safe_ends`（带边界的单跳定理）；`CompSpec.full_iff`、`semantic_iff` |
+| M | `Forall ReqFwd.qw_ok ws`：每个写出都是 `qser` 形式，方法、target、字段在 strict 文法里，Host 恰好一个，帧字段与 `qfr` 一致，不是 CONNECT。后端是 `Exec.spec q`（任一 `Profile`）。来源按位置归属（`orgs i`）：H1 线上没有来源字段，`Identity` 的内容是「按位置归属是对的」，它依赖边界对齐。观察维度不含关闭标志、不同名字段之间的相对顺序、字段名大小写、chunk 扩展（`InstH1.v` 文件头） |
+| X | 真实前端写出的字节是某组 `qw_ok` 写出的 `qw_bytes`（写出器过近似）。真实后端的读法等于某个 profile 的 `spec`（规约层证据，见 `assurance.md` 第 4 节第一、二行） |
+
+**非空**：`InstH1.h1_full_live` 给出 HAProxy 转发的两条具体请求（GET、带内容的 POST，各带 `Host: a`），前提成立，strict 后端读出整个序列，Host 值与边界都对上，不是空前缀。
+
+**边界**：实现后端（nginx、HAProxy、llhttp 等）的一致定理只覆盖（方法, target, 内容），所以 `Authority`、`Field` 两个维度目前只对 RFC 后端成立；nginx 默认配置真实写出的字节是 `qw_bytes_sp`（每个字段值前多一个 SP），`ReqFwdSp` 只对（方法, target, 内容）证明了它，完整维度在 `qw_bytes_sp` 上的版本还没有。
+
+### E2 H1 单跳：任意时刻、任意交错
+
+**定理**：`InstH1.h1_trace_semantic`、`CompInst.h1_trace_safe`、`CompInst.ngx_trace_safe`。
+
+**结论**：在 `CompTrace` 的执行系统中，每个可达状态上后端已提交的请求都是前端已提交请求的前缀；`h1_trace_semantic` 在除边界外的全部维度上（`Semantic`），另两条在（方法, target, 内容）上；连接未关闭时后端恰好停在最后一个已提交请求之后。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `CompTrace.trace_prefix`、`trace_boundary`；各读者的 `faithful_tr` 与 `accept_stable`（`Prefix.spec_prefix_accept`、`NgxNgx.ngx_req_ext`） |
+| M | `CompTrace.Reach`：一条连接、一个前端、一个后端；交付与读取任意交错；前端中止一个写出后关闭连接（`EAbort`，没有它结论不成立：`CompTrace.abort_reuse_breaks`）；后端在 `MMore` 时只等待；写出类 `qw_ok` |
+| X | 实现中止写出后确实关闭连接、不在同一连接上继续写；实现的增量读取满足 `accept_stable`（nginx 有 `ngx_rd_prefix` 的证明，其余实现只按一次读完建模，`assurance.md` 第 4 节共同假设）；nginx 函数模型等于代码（解析器 L4） |
+
+**边界**：轨迹层的后端不记录每个请求结束时的位置，所以轨迹层给的是 `Semantic` 加「当前位置」不变量，逐请求的边界相等由整段读取的 `h1_full` 给出。
+
+### E3 H1 两跳链
+
+**定理**：`CompInst.h1_chain_ngx_hap`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `CompCompose.safe_trans`；两跳各自的 `pair_step_is_hop_safe` |
+| M | `Forall qw_ok ws1`、`Forall qw_ok ws2`；`Relay`：中间件 B 写出的请求序列（在（方法, target, 内容）上）就是它从第一跳读到的序列，按顺序 |
+| X | **nginx 的转发行为满足 `Relay`：未证明。** `Relay` 是部署层与实现层合在一起的假设：nginx 按读入顺序写出、不改写方法与 target、内容原样（`proxy_request_buffering on` 时内容整体缓冲后转发）。nginx 写出器模型 `Pair.ngx_fwd` 有 VST 桥接，但「读到的请求 → 写出的请求」这一步与 `Relay` 之间还没有定理 |
+
+### E4 实现配对：nginx 真实写出字节、H2 降级
+
+**定理**：`ReqFwdSp.pair_ngx_hap_sp`、`NgxH2Pair.pair_v2_ngx_hap`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `ReqFwdSp.faithful_sp_hap`；`ReqFwdDev.be_stream_prefix_on`；`NgxH2Pair.ngx_v2_front_ws`；C 层：`BridgeProxyRequest.create_request_bridge`（fv-nginx 的 VST 证明，不在本仓库 CI） |
+| M | `Forall Pair.ngx_front ws`（nginx 前端写出类）；`NgxH2Pair.sec_ok sec`（HPACK 解码后字段节到伪首部的切分满足的条件）与 `Forall (ngx_v2_front sec) ws` |
+| X | 见 `assurance.md` 第 4 节「nginx → nginx / HAProxy / RFC 后端」「H2/H3 → H1 降级」两行：默认配置下 nginx 写出器 L4、HAProxy 后端 L3；H2 降级写出器 `ngx_v2_fwd` 只读源码（L1）；HPACK 解码正确 |
+
+### E5 多路复用身份：从协议状态机推出 `Gen`（I02）
+
+**定理**：`InstIdent.h2_reach_gen`、`InstIdent.h3_reach_gen`、`InstIdent.commit_any_order_gen`、`CompMux.mux_safe`、`CompMux.h3_downgrade_id`。
+
+**结论**：`H2State.conn_recv` 从空连接出发的每一次运行，把「HEADERS 让流离开 idle」记为开流、「END_STREAM 结束对端半流」记为提交，就是 `CompIdent.Gen` 的一次运行，对任意请求内容都成立；HTTP/3 按 RFC 9000 §3.2 的隐式开流和 §4.6 的流上限同样成立。所以身份唯一（`h2_commits_unique`、`h3_commits_unique`）、先开后交（`h2_committed_opened`）、乱序提交可达（`h2_out_of_order`、`h3_out_of_order`）、被重置的流不提交（`h2_reset_not_committed`）。`commit_any_order_gen` 让每个提交的请求带各自的内容、来源、边界与字段（第七轮评审提出的推广）。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `H2State.conn_recv`、`open_check`（§5.1.1 流号递增与奇偶）；`InstIdent.conn_recv_shape`、`recv_rended_mono`、`h2_inv`；`CompIdent.gen_inv` |
+| M | `H2Reach`：只收帧（发送方向 `send_step` 不在内，所以本地发起的流与服务器推送不在范围）；连接错误即停止；提交点是对端半流结束。`QReach`：只看客户端双向流（id ≡ 0 mod 4），FIN 只定一次（RFC 9000 §3.2 的 Size Known）。`mux_safe` 的前提：每条流的读者 `faithful_mr`、帧序列 `framed`、流号不重复 |
+| X | 真实 HTTP/2、HTTP/3 栈按 `conn_recv`、`QReach` 的规则命名并结束流；代理的提交点与模型一致（在 HEADERS 到达时就转发的代理，开流后立即提交，同一不变量成立，见 `InstIdent.v` 文件头）；QUIC 对每条流可靠、按序交付（丢包、重传、流量控制不在模型里） |
+
+### E6 QPACK：到达、解码、当前三张表（I03）
+
+**定理**：`QpackH3.h3_qpack_decides`、`InstQpack.dq_conn_sound_arrival`。
+
+**结论**：解码器连接的每次运行都有执行历史（`InstQpack.HRun`：每个事件当时生效的表 `H`，每个字段节到达时的表 `A`；`qc_run_hrun` 说明任何 `qc_run` 都有历史）。当请求流在（流号, 序号）上的字节按**到达时的表**解析为登记的字段节时，HTTP/3 读到的非阻塞结果是这个字段节在**同一历史中**某张表 `td` 上的解码，且 T_arrival ⊑ T_decode ⊑ T_current。三张表可以两两不同，用到达时的表解码会得到不同结果（`three_tables_differ`）。表相关的那一半解析器（Required Insert Count 与 Base，RFC 9204 §4.5.1）有 Rocq 实现 `qsec_of_raw`，只读最大容量与插入数（`qsec_of_raw_dims`），同一前缀在不同插入数下得到不同 RIC（`raw_depends_on_arrival`）。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `QpackH3.qc_run_inv`、`qc_tags_unique`、`deliver_ok`；`InstQpack.hrun_inv`、`arrival_functional`、`hrun_qc_run`、`qc_run_hrun` |
+| M | `HRun`（`QpackH3.qconn` 模型：字段节在交付时按当时的表解码一次并保存，RIC 在到达时解码一次，确认在交付时发出）；`ArrivalCorrespondence secof`：请求流第 `ord` 个字段节的字节在到达表上解析为登记的那个字段节；`h3_qpack_decides` 另要求本流的字段节已全部到达、所需插入已发生 |
+| X | `secof_at rawof` 中的 `rawof`（前缀整数、字符串字面量、Huffman，RFC 9204 §4.1，与表无关）没有 Rocq 实现，只由 `validation/xcheck` 的 `parse_qsec` 驱动对照独立用例；真实解码器只在到达时解析前缀、只解码一次；静态表 `sget` 是参数（RFC 9204 附录 A 的具体内容不在定理里） |
+
+### E7 gRPC：HTTP 请求、RPC 调用、消息三种身份（I04）
+
+**定理**：`Grpc.grpc_server_st_profile_free`、`InstGrpc.grpc_proxy_msg_ids`、`InstGrpc.grpc_msgs_full`。
+
+**结论**：一个调用的 HTTP 身份 `IdH2 conn sid`、调用身份（逐跳的流）与消息身份 `IdGrpc conn sid i` 两两不同，每个消息身份投影回它的调用（`grpc_ids_distinct`）；任意交错下按流内顺序提交消息是 `Gen` 的运行，第 k 条消息得到 `IdGrpc conn s k`（`grpc_msgs_gen`、`grpc_msgs_ids`）；消息的身份与内容只由调用的内容字节决定，与 DATA 帧切分无关（`grpc_msgs_rechunk`、`grpc_msgs_full`，一帧两条消息、一条消息三帧：`grpc_frame_not_message`）；代理保持消息身份当且仅当它对调用的流映射是单射（`grpc_proxy_msg_ids`；两调用并到一条上游流的反例 `grpc_merge_breaks`）；内容完全相同的两个调用身份不同（`grpc_same_content_distinct`）。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | `Hpack.pipeline_st_profile_free`；`Grpc.feed_concat`、`gdecode_limit_irrelevant`、`grpc_read_req_limit_free`；`InstGrpc.grpc_msgs_gen`、`commit_msgs_ids` |
+| M | 调用的读法是 `Grpc.grpc_read_req`（每个 HTTP/2 流至多一个调用）；消息按流内顺序提交；`grpc_proxy_msg_ids` 的左边是「代理的流映射 `f` 在调用上单射」，这是待满足的前提，不是对某个代理的证明 |
+| X | 真实 gRPC 库按 `grpc_read_req` 读调用（payload 不解析 Protocol Buffers，`grpc-timeout` 等是普通元数据，见 `Grpc.v` 文件头）；真实 gRPC 代理（含 nginx `grpc_pass`）保持一对一流映射；客户端与服务端的 HPACK 状态从同一起点演进 |
+
+## 3. 全链路：现在能拼到哪里
+
+以「H2 客户端 → nginx（H2→H1 降级）→ HAProxy → 应用」为例，逐段对应：
+
+| 段 | 已有定理 | 粘合处需要的命题 | 状态 |
+| --- | --- | --- | --- |
+| 客户端 → nginx：流身份 | E5 `h2_reach_gen` | nginx 的 H2 接收按 `conn_recv` 命名流 | X，L1（只读源码） |
+| nginx：HPACK → 字段节 | `Hpack.f_layer_adds_no_point`、E4 的 `sec_ok` | HPACK 解码正确 | M 已陈述，X 为 L1–L2（nginx H2/H3 随机差分在 CI） |
+| nginx：流 → H1 位置 | `CompMux.one_per_stream_id`（每流至多一个请求时按位置命名保持身份） | nginx 降级写出的顺序就是它提交流的顺序 | **没有定理**：E4 的配对结论是按位置的，流身份到位置的映射只在 `CompMux` 的抽象层上 |
+| nginx 降级写出 → HAProxy | E4 `pair_v2_ngx_hap`（方法, target, 内容） | 完整维度（I01）在 `qw_ok_ws` 类上的版本 | **没有定理**：`h1_full` 的写出类是 `qw_ok`，降级写出类是 `qw_ok_ws` |
+| HAProxy → 应用 | HAProxy 函数模型 `hap_req` | HAProxy 交给应用的就是 `hap_req` 读出的请求 | X，L3 |
+
+所以「全链路端到端一致性」目前是**逐段定理加显式粘合前提**，不是一条 Rocq 定理。粘合前提里有两条没有任何定理（上表加粗），是下一步最值得补的：
+
+1. 降级写出顺序与流提交顺序的对应（把 E5 的 `Gen` 运行接到 E4 的位置序列上，得到端到端 `Identity`）；
+2. 完整观察维度推广到实现写出类（`qw_ok_ws`、`qw_bytes_sp`）与实现后端（字段一致定理）。
+
+## 4. 外部实现假设汇总
+
+| 编号 | 假设 | 出现在 | 现有证据 | 等级 |
+| --- | --- | --- | --- | --- |
+| A1 | 前端写出器的模型过近似真实写出器 | E1–E4 | nginx 默认配置：VST 桥接；其余写出器只读源码 | L4 / L1 |
+| A2 | 后端解析器模型的读法等于真实解析器 | E1–E4 | nginx L4，HAProxy L3（部分 L4），llhttp L3，RFC 后端是规约层 | L1–L4 |
+| A3 | 真实后端的读法属于某个 RFC profile（E1 的完整维度） | E1 | profile 设计逐条对应 RFC（`docs/traceability.md`）；实现模型只对 m/t/b 有一致定理 | 规约层 / 未连到实现 |
+| A4 | 中止写出后关闭连接、不复用 | E2 | 无（`abort_reuse_breaks` 说明它必要） | L1 |
+| A5 | 增量读取满足前缀稳定 | E2 | nginx `ngx_rd_prefix`、Node `node_feed`；其余按一次读完 | L1–L4 |
+| A6 | 中间件按序原样转发（`Relay`） | E3 | 无 | 未证 |
+| A7 | HPACK/QPACK 解码正确、静态表正确 | E4、E6 | 独立用例对照（`validation/xcheck`）、nginx H2/H3 差分 | L2 |
+| A8 | H2/H3 栈按 `conn_recv`、`QReach` 命名与结束流；QUIC 按流可靠按序交付 | E5 | 状态机逐条对应 RFC 9113 §5.1、RFC 9000 §3.2 | 规约层 |
+| A9 | QPACK 前缀的表无关解析 `rawof` 正确，且只在到达时解析一次 | E6 | `parse_qsec` 驱动对照 RFC 9204 附录 B 等独立用例 | L2 |
+| A10 | gRPC 库按 `grpc_read_req` 读调用 | E7 | 对照 gRPC 官方文档与互通测试用例（`validation/xcheck`） | L2 |
+| A11 | gRPC 代理的流映射是单射 | E7 | 无 | 未证 |
+| A12 | 部署：版本、配置、拓扑与各 profile 文档一致 | 全部 | 不由证明保证 | — |
+
+## 5. 结论
+
+在模型里已证明的：H1 单跳在全部七个维度上不走私（对任意 RFC profile），在任意交错下除边界外的全部维度不走私；H2、H3 的流身份由协议状态机生成并满足 `Gen`；QPACK 解码结果属于到达时解析出的那个字段节，三张表落在同一执行历史里且有先后；gRPC 的三种身份分开，消息身份与帧切分无关，代理保持消息身份等价于保持调用身份。
+
+结论推到真实系统时依赖的，是第 4 节的 A1–A12。其中 A6（`Relay`）、A11（gRPC 代理单射）和第 3 节的两处粘合没有任何证据，A1 的大部分只到读源码。下一阶段若继续做精化，按收益排序：第 3 节的两处粘合 > A6 > 把实现后端的一致定理扩到字段（解除 E1 的边界）。
