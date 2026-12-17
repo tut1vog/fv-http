@@ -752,3 +752,31 @@ TraceRefine.profile_trace_refines_close
        Spec.profile_le p q ->
        TraceRefine.RefinesClose Byte.byte Spec.request Spec.request SpRun.req_sim
          (Stream.spec_mr p) (Stream.spec_mr q)
+TraceRefine.h1_profile_trace_safe_close
+     : forall (p q : Spec.Profile) (s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
+       Spec.profile_le p q ->
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+         (Stream.spec_mr p) s ->
+       CompTrace.Inv Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) Spec.request
+         ReqFwd.qw_bytes ReqFwd.qw_view
+         (fun (a : Spec.request) (v : Bytes.bytes * Bytes.bytes * Bytes.bytes) =>
+          exists b : Spec.request, SpRun.req_sim a b /\ TraceRefine.mtb b = v)
+         ReqFwd.qw_ok s
+Middle.relay_reach
+     : forall (I W V : Type) (view : I -> V) (wview : W -> V) (fwd : I -> W) (ok : I -> bool),
+       (forall i : I, wview (fwd i) = view i) ->
+       forall (rd : list I) (sn : list W),
+       Middle.RReach I W fwd ok (rd, sn) ->
+       CompCompose.Relay (fun v : V => v) (ListDef.map view rd) (ListDef.map wview sn)
+Middle.ngx_relay_relay
+     : forall (lim : nat) (hostv : Bytes.bytes) (buffering : bool)
+         (part : Bytes.bytes -> list Bytes.bytes) (fuel : nat) (x : Bytes.bytes),
+       CompCompose.Relay (fun v : Bytes.bytes * Bytes.bytes * Bytes.bytes => v)
+         (ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel x)
+         (ListDef.map ReqFwd.qw_view (Middle.ngx_relay lim hostv buffering part fuel x))
+Middle.ngx_relay_steps
+     : forall (lim : nat) (hostv : Bytes.bytes) (buffering : bool)
+         (part : Bytes.bytes -> list Bytes.bytes) (fuel : nat) (x : Bytes.bytes),
+       Middle.RReach Middle.nread ReqFwd.qwrite (Middle.nfwd hostv buffering part)
+         (Middle.nok hostv)
+         (Middle.ngx_reads lim hostv fuel x, Middle.ngx_relay lim hostv buffering part fuel x)

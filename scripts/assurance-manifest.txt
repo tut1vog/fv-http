@@ -112,6 +112,7 @@ HapReq.hap_req_agree
 LlhttpReq.node_req_agree
 LlhttpResp.node_exchange_agree
 LlhttpResp.node_resp_agree
+NgxFull.ngx_req_agree_full
 NgxH2Pair.pair_h2_ngx_hap
 NgxH2Pair.pair_h2_ngx_ngx
 NgxH2Pair.pair_h2_ngx_rfc

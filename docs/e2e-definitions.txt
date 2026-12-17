@@ -1499,3 +1499,51 @@ fix ngx_relay
 
 Arguments Middle.ngx_relay lim%_nat_scope hostv buffering%_bool_scope part%_function_scope
   fuel%_nat_scope x
+NgxFull.ngx_full_mr =
+fun (lim : nat) (x : list Byte.byte) =>
+match NgxReq.ngx_req lim x with
+| NgxReq.NAccept m t v fs b r c =>
+    CompStream.MAcc
+      {|
+        Spec.req_method := m;
+        Spec.req_target := t;
+        Spec.req_version := v;
+        Spec.req_fields := fs;
+        Spec.req_body := b;
+        Spec.req_trailers := nil
+      |} r c
+| NgxReq.NErr => CompStream.MRej
+| NgxReq.NMore => CompStream.MMore
+end
+     : nat -> CompStream.mreader Spec.request Byte.byte
+
+Arguments NgxFull.ngx_full_mr lim%_nat_scope _
+NgxFull.R_ngx =
+fun rn rs : Spec.request =>
+Spec.req_method rn = Spec.req_method rs /\
+Spec.req_target rn = Spec.req_target rs /\
+Spec.req_version rn = Spec.req_version rs /\
+Spec.req_body rn = Spec.req_body rs /\
+(forall nm : list Byte.byte,
+ List.forallb Deviation.alnum_dash nm = true ->
+ Spec.field_values nm (Spec.req_fields rs) =
+ ListDef.map Bytes.trim (Spec.field_values nm (Spec.req_fields rn)))
+     : Spec.request -> Spec.request -> Prop
+
+Arguments NgxFull.R_ngx rn rs
+NgxFull.W_ngx =
+{|
+  CompSpec.rw_content := eq;
+  CompSpec.rw_auth :=
+    fun s r : list Bytes.bytes =>
+    ListDef.map SpRun.sq s = ListDef.map SpRun.sq (ListDef.map Bytes.trim r);
+  CompSpec.rw_field :=
+    fun (_ : InstH1.h1_name) (s r : list Bytes.bytes) =>
+    ListDef.map SpRun.sq s = ListDef.map SpRun.sq (ListDef.map Bytes.trim r)
+|}
+     : CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+NgxFull.N_ngx =
+fun n : InstH1.h1_name => fst n = false /\ List.forallb Deviation.alnum_dash (snd n) = true
+     : InstH1.h1_name -> Prop
+
+Arguments NgxFull.N_ngx n
