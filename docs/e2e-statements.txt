@@ -1,0 +1,204 @@
+InstH1.h1_full
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (q : Spec.Profile) 
+         (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         InstH1.W_h1 (fun _ : InstH1.h1_name => True) (InstH1.h1_read O conn orgs q fuel ws)
+         (InstH1.h1_sent O conn orgs ws)
+InstH1.h1_full_parts
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (q : Spec.Profile) 
+         (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws ->
+       let r := InstH1.h1_read O conn orgs q fuel ws in
+       let s := InstH1.h1_sent O conn orgs ws in
+       CompSpec.Boundary CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes r s /\
+       CompSpec.Content CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         InstH1.W_h1 r s /\
+       CompSpec.Authority CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes InstH1.W_h1 r s /\
+       CompSpec.Field CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+         InstH1.W_h1 (fun _ : InstH1.h1_name => True) r s /\
+       CompSpec.Identity CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes r s /\
+       CompSpec.Order CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes r
+         s /\
+       CompSpec.Cardinality CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes r s
+InstH1.h1_trace_semantic
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (q : Spec.Profile)
+         (s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes ReqFwd.qw_ok
+         (InstH1.spec_full_mr q) s ->
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes InstH1.W_h1 (fun _ : InstH1.h1_name => True) (InstH1.h1_got O conn orgs s)
+         (InstH1.h1_fwd O conn orgs s) /\
+       (CompTrace.s_bclosed Byte.byte ReqFwd.qwrite Spec.request s = false ->
+        CompTrace.s_pos Byte.byte ReqFwd.qwrite Spec.request s =
+        length
+          (CompRefine.carrier ReqFwd.qw_bytes
+             (ListDef.firstn (length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request s))
+                (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request s))))
+CompInst.h1_trace_safe
+     : forall (q : Spec.Profile)
+         (s : CompTrace.st Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)),
+       CompTrace.Reach Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)
+         ReqFwd.qw_bytes ReqFwd.qw_ok (CompInst.spec_view_mr q) s ->
+       CompSpec.prefix_by eq
+         (CompTrace.s_got Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s)
+         (ListDef.map ReqFwd.qw_view
+            (CompTrace.s_fwd Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s)) /\
+       (CompTrace.s_bclosed Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s =
+        false ->
+        CompTrace.s_pos Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s =
+        length
+          (CompRefine.carrier ReqFwd.qw_bytes
+             (ListDef.firstn
+                (length
+                   (CompTrace.s_got Byte.byte ReqFwd.qwrite
+                      (Bytes.bytes * Bytes.bytes * Bytes.bytes) s))
+                (CompTrace.s_fwd Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)
+                   s))))
+CompInst.ngx_trace_safe
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool)
+         (s : CompTrace.st Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)),
+       CompTrace.Reach Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)
+         ReqFwd.qw_bytes ReqFwd.qw_ok (NgxNgx.ngx_mr lim early) s ->
+       CompSpec.prefix_by eq
+         (CompTrace.s_got Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s)
+         (ListDef.map ReqFwd.qw_view
+            (CompTrace.s_fwd Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s)) /\
+       (CompTrace.s_bclosed Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s =
+        false ->
+        CompTrace.s_pos Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s =
+        length
+          (CompRefine.carrier ReqFwd.qw_bytes
+             (ListDef.firstn
+                (length
+                   (CompTrace.s_got Byte.byte ReqFwd.qwrite
+                      (Bytes.bytes * Bytes.bytes * Bytes.bytes) s))
+                (CompTrace.s_fwd Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)
+                   s))))
+CompInst.h1_chain_ngx_hap
+     : forall (lim fuel : nat) (ws1 ws2 : list ReqFwd.qwrite),
+       ListDef.Forall ReqFwd.qw_ok ws1 ->
+       ListDef.Forall ReqFwd.qw_ok ws2 ->
+       CompCompose.Relay (fun v : Bytes.bytes * Bytes.bytes * Bytes.bytes => v)
+         (ReqFwd.be_stream (ReqFwd.be_ngx lim) fuel (ReqFwd.qstream ws1))
+         (ListDef.map ReqFwd.qw_view ws2) ->
+       CompSpec.prefix_by eq (ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws2))
+         (ListDef.map ReqFwd.qw_view ws1)
+ReqFwdSp.pair_ngx_hap_sp
+     : forall (fuel : nat) (ws : list ReqFwd.qwrite),
+       ListDef.Forall Pair.ngx_front ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwdSp.qstream_sp ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+NgxH2Pair.pair_v2_ngx_hap
+     : forall (sec : list Spec.field -> option (H2Msg.pseudos * list Spec.field)) 
+         (fuel : nat) (ws : list ReqFwd.qwrite),
+       NgxH2Pair.sec_ok sec ->
+       ListDef.Forall (NgxH2Pair.ngx_v2_front sec) ws ->
+       exists k : nat,
+         k <= length ws /\
+         ReqFwd.be_stream ReqFwd.be_hap fuel (ReqFwd.qstream ws) =
+         ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)
+CompMux.mux_safe
+     : forall (A W Q : Type) (wbytes : W -> list A) (view : W -> Q) (R : Q -> Q -> Prop)
+         (P : W -> Prop) (mr : CompStream.mreader Q A) (fuel : nat) (sids : list nat)
+         (ws : list (nat * W)) (fr : list (nat * list A)),
+       CompRefine.faithful_mr wbytes view R P mr ->
+       ListDef.Forall (fun p : nat * W => P (snd p)) ws ->
+       CompMux.framed A W wbytes ws fr ->
+       List.NoDup sids ->
+       CompMux.MuxAgree R (CompMux.mux_recv A (CompStream.mstream mr fuel) sids fr)
+         (CompMux.tag_views W Q view ws)
+CompMux.h3_downgrade_id
+     : forall (reject : nat -> bool) (ended : bool) (sids : list nat)
+         (fr : list (nat * list Byte.byte)),
+       List.NoDup sids ->
+       let r := CompMux.mux_recv Byte.byte (H3Wire.h3_requests reject ended) sids fr in
+       CompSpec.IdPreserving (fun i : nat => i < length r)
+         (fun i : nat => ListDef.nth i (ListDef.map fst r) 0)
+InstIdent.h2_reach_gen
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat)
+         (TOrg TCont TAuth TName TVal : Type) (cn : nat)
+         (mk : nat -> CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal),
+       (forall s : nat, CompSpec.lr_id (mk s) = CompSpec.IdH2 cn s) ->
+       forall (c : H2State.conn) (al cm : list nat),
+       InstIdent.H2Reach p r limit c al cm ->
+       CompIdent.Gen TOrg TCont TAuth TName TVal (ListDef.map (CompSpec.IdH2 cn) al)
+         (ListDef.map mk cm)
+InstIdent.h3_reach_gen
+     : forall (lim : nat) (TOrg TCont TAuth TName TVal : Type) (cn : nat)
+         (mk : nat -> CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal),
+       (forall s : nat, CompSpec.lr_id (mk s) = CompSpec.IdH3 cn s) ->
+       forall (n : nat) (dn : list nat),
+       InstIdent.QReach lim n dn ->
+       CompIdent.Gen TOrg TCont TAuth TName TVal
+         (ListDef.map (CompSpec.IdH3 cn) (InstIdent.h3_opened n)) (ListDef.map mk dn)
+InstIdent.commit_any_order_gen
+     : forall (TOrg TCont TAuth TName TVal : Type) (al : list CompSpec.rid)
+         (st : list (CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal))
+         (l : list CompSpec.rid)
+         (mk : CompSpec.rid -> CompSpec.lreq CompSpec.rid TOrg TCont TAuth TName TVal),
+       (forall i : CompSpec.rid, CompSpec.lr_id (mk i) = i) ->
+       CompIdent.Gen TOrg TCont TAuth TName TVal al st ->
+       List.NoDup l ->
+       (forall i : CompSpec.rid,
+        List.In i l -> List.In i al /\ ~ List.In i (ListDef.map CompSpec.lr_id st)) ->
+       CompIdent.Gen TOrg TCont TAuth TName TVal al (st ++ ListDef.map mk l)
+QpackH3.h3_qpack_decides
+     : forall (reject : nat -> bool) (mp : H2Msg.mprofile) (qpf : Qpack.qprofile)
+         (sget : nat -> option Spec.field) (promised : nat) (t : Qpack.dqtable)
+         (evs1 : list QpackH3.qcev) (c1 : QpackH3.qconn) (evs2 : list QpackH3.qcev)
+         (c2 : QpackH3.qconn) (k : nat) (x : Bytes.bytes),
+       QpackH3.qc_run qpf sget promised (QpackH3.qc0 t) evs1 = Some c1 ->
+       QpackH3.qc_run qpf sget promised c1 evs2 = Some c2 ->
+       Qpack.of_stream k (Qpack.arrivals (QpackH3.qevs_of evs2)) = nil ->
+       (forall s : Qpack.qpend,
+        List.In s (Qpack.of_stream k (Qpack.qs_pend (QpackH3.qc_sch c1))) ->
+        Qpack.qp_ric s <= Qpack.dq_inserted (QpackH3.qc_tbl c2)) ->
+       (forall m : H3Wire.h3msg,
+        H3Wire.h3_front reject true x = H3Wire.NOk m ->
+        let n := length (Qpack.of_stream k (Qpack.arrivals (QpackH3.qevs_of evs1))) in
+        0 < n /\ (H3Wire.n_trailer m <> None -> 1 < n)) ->
+       H3Msg.h3_outcome_q reject (QpackH3.dq_conn k c2) mp true x <> H3Msg.OWait /\
+       H3Msg.h3_outcome_q reject (QpackH3.dq_conn k c2) mp true x <> H3Msg.OBlocked
+InstQpack.dq_conn_sound_arrival
+     : forall (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) 
+         (promised : nat) (t : Qpack.dqtable)
+         (secof : Qpack.dqtable -> Bytes.bytes -> QpackH3.qsec -> Prop) 
+         (evs : list QpackH3.qcev) (c : QpackH3.qconn) (H : list Qpack.dqtable)
+         (A : list (nat * Qpack.dqtable)) (sid ord : nat) (y : Bytes.bytes) 
+         (r : H3Msg.qdec),
+       InstQpack.HRun qpf sget promised t evs c H A ->
+       InstQpack.ArrivalCorrespondence secof A c sid ord y ->
+       QpackH3.dq_conn sid c ord y = r ->
+       r <> H3Msg.QdBlocked ->
+       exists (s : QpackH3.qsec) (ta td : Qpack.dqtable),
+         secof ta y s /\
+         List.In ta H /\
+         List.In td H /\
+         QpackH3.tbl_later ta td /\
+         QpackH3.tbl_later td (QpackH3.qc_tbl c) /\
+         QpackH3.sc_ric s <= Qpack.dq_inserted td /\ r = QpackH3.qdec_sec qpf sget td s
+Grpc.grpc_server_st_profile_free
+     : forall (h1 h2 : Hpack.hprofile) (ok1 ok2 : nat -> bool) (v1 v2 : bool)
+         (p1 p2 : H2Msg.mprofile) (l1 l2 : nat -> bool) (st : Hpack.hstate) 
+         (sid : nat) (x : Bytes.bytes) (s1 s2 : Hpack.hstate) (c1 c2 : Grpc.gcall),
+       Grpc.grpc_server_st h1 ok1 v1 p1 l1 st sid x = (Some s1, Some c1) ->
+       Grpc.grpc_server_st h2 ok2 v2 p2 l2 st sid x = (Some s2, Some c2) -> s1 = s2 /\ c1 = c2
+InstGrpc.grpc_proxy_msg_ids
+     : forall (dom : nat * nat -> Prop) (f : nat * nat -> nat * nat),
+       CompSpec.IdPreserving dom f <->
+       CompSpec.IdPreserving (InstGrpc.msgs_on dom) (InstGrpc.msg_map f)
+InstGrpc.grpc_msgs_full
+     : forall (lim : nat -> bool) (ch1 ch2 : list (list Byte.byte)) (conn sid : nat)
+         (ms1 ms2 : list Grpc.gmsg),
+       List.concat ch1 = List.concat ch2 ->
+       InstGrpc.msgs_of_chunks lim ch1 = Some ms1 ->
+       InstGrpc.msgs_of_chunks lim ch2 = Some ms2 ->
+       CompSpec.Full CompSpec.rid unit Grpc.gmsg unit unit unit CompSpec.rw_none
+         (fun _ : unit => True) (InstGrpc.msg_lreqs conn sid ms1) (InstGrpc.msg_lreqs conn sid ms2)

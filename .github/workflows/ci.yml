@@ -38,6 +38,8 @@ jobs:
         run: nix develop --command scripts/check-assumptions.sh
       - name: Assurance matrix theorems are axiom-free (docs/assurance.md)
         run: nix develop --command scripts/check-assurance.sh
+      - name: End-to-end audit statements are current and axiom-free (docs/assurance-e2e.md)
+        run: nix develop --command scripts/check-e2e.sh
       - name: README theorem statements match the sources
         run: python3 scripts/check-readme-theorems.py
       # Saved even when a check above fails: what was built is still valid.
