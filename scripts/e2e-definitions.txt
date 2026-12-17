@@ -96,3 +96,14 @@ ChainRun.step_fn
 ChainRun.jstep_fn
 ChainRun.jrun
 SecLattice.CloseL
+SecObs.cobs
+SecObs.BoundaryO
+SecObs.RequestO
+SecObs.OriginO
+SecObs.OrderO
+SecObs.ConnO
+SecObs.Secure
+SecObs.close_at
+SecObs.obs_chain
+ChainOrigin.j_mid
+ChainRelay.take_ok

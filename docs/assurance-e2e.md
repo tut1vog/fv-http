@@ -18,8 +18,8 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### 0.1 机械检查
 
-- `scripts/e2e-manifest.txt` 列出本文审计的 148 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
-- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 98 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`，RFC 9204 附录 A 的静态表 `QpackStatic.qpack_static`，轨迹精化的读者关系 `TraceRefine.RefinesClose` 与状态关系 `TraceRefine.StRel`，可执行语义的规范关闭标志 `CloseExec.close_of`，中间件的读写系统 `Middle.RReach` 与 nginx 的读入转发循环 `Middle.ngx_relay`，nginx 作为整条请求读者 `NgxFull.ngx_full_mr` 及其与写出请求的关系 `NgxFull.R_ngx`、改写 `NgxFull.W_ngx`、保留的字段名 `NgxFull.N_ngx`，带关闭标志的 nginx 中继 `RelayClose.ngx_relay_close`，与 `req_sim` 相容的观察 `TraceFull.ReqSimCompat`，「name: value」字节上的发送方逻辑请求 `SpFull.h1_sent_sp`，nginx 的转发策略关系 `NgxPolicy.NgxPolicy`、它转发的读入 `NgxPolicy.ngx_reads_close` 与带提前关闭的整条请求读者 `NgxPolicy.ngx_full_mr_close`，端到端关系 `NgxE2E.R_e2e`、改写 `NgxE2E.W_e2e` 与共同观察范围 `NgxE2E.N_e2e`，HAProxy 作为整条请求读者 `HapFull.hap_full_mr`、其关系 `HapFull.R_hap`、保留的字段名 `HapFull.keep_hap` 与 `HapFull.N_hap`，任意后端的链关系 `ScopeCompose.R_chain`、后端保持的维度 `ScopeCompose.BackSem` 与组合观察范围 `ScopeCompose.N_chain`，带附加关闭策略的读者 `ClosePolicy.with_close` 与 nginx 的实例 `ClosePolicy.ngx_close_mr`，五条安全性质 `Security.BoundaryI`、`Security.RequestI`、`Security.OriginI`、`Security.OrderI`、`Security.ConnI`，nginx 实际关闭读者上的逻辑请求 `SecTight.ngx_read_close`，联合系统的转发 `ChainTrace.fwd_of`、联合步 `ChainTrace.JStep`、可达 `ChainTrace.JReach`、中间关系 `ChainTrace.Mid` 与联合不变式 `ChainTrace.JInv`，nginx 写出与提交的对应 `ChainBatch.Fwd` 与批处理链 `ChainBatch.chain_batch`，可执行的单跳步 `ChainRun.step_fn`、联合步 `ChainRun.jstep_fn` 与运行 `ChainRun.jrun`，连接生命周期的列表形式 `SecLattice.CloseL`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
+- `scripts/e2e-manifest.txt` 列出本文审计的 169 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
+- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 109 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`，RFC 9204 附录 A 的静态表 `QpackStatic.qpack_static`，轨迹精化的读者关系 `TraceRefine.RefinesClose` 与状态关系 `TraceRefine.StRel`，可执行语义的规范关闭标志 `CloseExec.close_of`，中间件的读写系统 `Middle.RReach` 与 nginx 的读入转发循环 `Middle.ngx_relay`，nginx 作为整条请求读者 `NgxFull.ngx_full_mr` 及其与写出请求的关系 `NgxFull.R_ngx`、改写 `NgxFull.W_ngx`、保留的字段名 `NgxFull.N_ngx`，带关闭标志的 nginx 中继 `RelayClose.ngx_relay_close`，与 `req_sim` 相容的观察 `TraceFull.ReqSimCompat`，「name: value」字节上的发送方逻辑请求 `SpFull.h1_sent_sp`，nginx 的转发策略关系 `NgxPolicy.NgxPolicy`、它转发的读入 `NgxPolicy.ngx_reads_close` 与带提前关闭的整条请求读者 `NgxPolicy.ngx_full_mr_close`，端到端关系 `NgxE2E.R_e2e`、改写 `NgxE2E.W_e2e` 与共同观察范围 `NgxE2E.N_e2e`，HAProxy 作为整条请求读者 `HapFull.hap_full_mr`、其关系 `HapFull.R_hap`、保留的字段名 `HapFull.keep_hap` 与 `HapFull.N_hap`，任意后端的链关系 `ScopeCompose.R_chain`、后端保持的维度 `ScopeCompose.BackSem` 与组合观察范围 `ScopeCompose.N_chain`，带附加关闭策略的读者 `ClosePolicy.with_close` 与 nginx 的实例 `ClosePolicy.ngx_close_mr`，五条安全性质 `Security.BoundaryI`、`Security.RequestI`、`Security.OriginI`、`Security.OrderI`、`Security.ConnI`，nginx 实际关闭读者上的逻辑请求 `SecTight.ngx_read_close`，联合系统的转发 `ChainTrace.fwd_of`、联合步 `ChainTrace.JStep`、可达 `ChainTrace.JReach`、中间关系 `ChainTrace.Mid` 与联合不变式 `ChainTrace.JInv`，nginx 写出与提交的对应 `ChainBatch.Fwd` 与批处理链 `ChainBatch.chain_batch`，可执行的单跳步 `ChainRun.step_fn`、联合步 `ChainRun.jstep_fn` 与运行 `ChainRun.jrun`，连接生命周期的列表形式 `SecLattice.CloseL`，链的统一观察对象 `SecObs.cobs` 及其上的五个谓词 `SecObs.BoundaryO`、`SecObs.RequestO`、`SecObs.OriginO`、`SecObs.OrderO`、`SecObs.ConnO` 与合取 `SecObs.Secure`，nginx 关闭位置 `SecObs.close_at` 与链模型的观察 `SecObs.obs_chain`，nginx 在联合轨迹中自己的来源记录 `ChainOrigin.j_mid`，转发到第一个策略检查失败为止 `ChainRelay.take_ok`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
 - 本文末尾的「指纹」表是每条陈述、每个定义体的 sha256 前 12 位，由脚本生成。
 
 `scripts/check-e2e.sh`（CI 中运行）机械保证的只有以下几件事：
@@ -345,6 +345,24 @@ W07：`hap_req_app` 说明 HAProxy 模型接受的请求在其后追加字节时
 
 W08：`origin_order` 说明 Origin 蕴含 Order，`request_origin_semantic` 说明 Request 与 Origin 合起来恰为端到端 `Semantic`，`four_suffice` 说明 {Boundary, Request, Origin, Connection} 足以给出全部五条，Order 是冗余的。这四条都不能去掉：`indep_request`、`indep_origin`、`indep_boundary` 各自给出另外几条成立而该条不成立的例子（`indep_origin` 也说明 Order 推不出 Origin）；`indep_conn` 说明连接生命周期不是请求列表的性质：关闭之后仍忠实转发一个请求，列表上的四条全部成立，而生命周期的列表形式 `CloseL` 不成立，所以 `ConnI` 只能陈述在 nginx 的中继上。
 
+**更正（X01）**：W08 的 `four_suffice` 不含 Connection，`indep_conn` 用的 `CloseL` 也没有与 `ConnI` 对应，且第二跳 Boundary 与端到端 Request、Origin 用了同一对列表。所以 E24 只支持：Origin 推出 Order；Request 与 Origin 合起来恰为 `Semantic`；Boundary、Request、Origin 在单对列表上相互独立；列表语义一致不足以保证关闭生命周期。五条性质的最小充分集见 E25。
+
+### E25 统一观察对象、联合轨迹中的独立来源、与原批处理中继的对应：X01–X03
+
+**定理**：`SecObs.five_from_four`、`SecObs.obs_good`、`SecObs.obs_indep_boundary`、`SecObs.obs_indep_request`、`SecObs.obs_indep_origin`、`SecObs.obs_indep_conn`、`SecObs.close_at_reads`、`SecObs.close_at_relay`、`SecObs.chain_obs_secure`、`SecObs.trace_closed_frozen`；`ChainOrigin.chain_trace_semantic_indep`、`ChainOrigin.chain_trace_identity_origin`、`ChainOrigin.chain_trace_semantic_iff`、`ChainOrigin.chain_trace_origin_hops`、`ChainOrigin.chain_trace_origin_mismatch`、`ChainOrigin.chain_trace_hop_origin_not_needed`；`ChainRelay.relay_mstream`、`ChainRelay.chain_trace_relay`、`ChainRelay.chain_trace_relay_back`、`ChainRelay.chain_trace_hop2`、`ChainRelay.ngx_rfc_chain_trace_e2e`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | E22 的 `SecTight.chain_security_close`、`identity_origin_gen`、`relabel_origin`；E22、E23 的 `ChainTrace.jreach_parts`、`chain_trace_semantic`、`step_read_open`、`step_back`、`ChainBatch.chain_fwd`、`fwd_len`；`CompTrace.trace_batch`、`trace_safe`；`ClosePolicy.ngx_close_mr_eq`；`NgxE2E.ngx_e2e_chain`（V 系列批处理定理，原样复用）；`CompSpec.prefix_closed`、`semantic_iff`、`identity_order`、`identity_cardinality` |
+| M | 同 E22；独立性见证是抽象观察，不是运行；`close_at` 由 nginx 关闭读者的关闭标志定义 |
+| X | 同 E21 |
+
+X01：观察对象 `cobs` 把第 1 跳（前端写出 `o_s1`、nginx 读入 `o_r1`）、第 2 跳（nginx 写出 `o_s2`、后端读入 `o_r2`）与生命周期（nginx 关闭客户端连接时已读入的请求数 `o_close`）分开。`BoundaryO` 按跳比较，`RequestO`、`OriginO`、`OrderO` 比较端到端（`o_r2` 对 `o_s1`），`ConnO` 要求关闭之后 nginx 不再读入也不再写出。`five_from_four`：Boundary、Request、Origin、Connection 推出全部五条，Order 冗余；`obs_indep_boundary`、`obs_indep_request`、`obs_indep_origin`（Order 仍成立）、`obs_indep_conn` 说明四条各自不可去掉，见证中第 2 跳写出与第 1 跳不同（authority 改写、结束偏移不同），按跳与端到端的比较不混用。`chain_obs_secure`：链模型的观察 `obs_chain`（第 1 跳 nginx 的关闭读者，第 2 跳它的中继，`close_at`）对任意忠实后端满足 `Secure`；其中 `ConnO` 由 `close_at_reads`、`close_at_relay` 给出，对任意位置的关闭请求成立，比 `ConnI` 只管第一个请求更强。`trace_closed_frozen`：联合执行中 nginx 关闭客户端连接之后，它的提交与第 2 跳写出不再改变。最小充分集因此是 `cobs` 上的 {Boundary, Request, Origin, Connection}。
+
+X03：`chain_trace_semantic_iff`：在每个可达联合状态上，三方独立来源记录下端到端 `Semantic` 当且仅当后端与前端的记录在后端已提交的位置上一致；`chain_trace_origin_hops` 说明每跳一致充分；在 W06 的具体运行上，`chain_trace_origin_mismatch` 是记录不一致时 `Identity` 不成立的可达见证，`chain_trace_hop_origin_not_needed` 说明 nginx 的记录与前端不一致（第 1 跳 `Identity` 不成立）时端到端仍成立，即每跳一致不是必要条件。轨迹逻辑请求的结束偏移统一为 0：这些是语义与来源的结论，不是边界结论，轨迹中的边界由各跳 `Inv` 的位置条款承担。
+
+X02：`relay_mstream` 说明 V 系列的中继 `ngx_relay_close` 就是 nginx 关闭读者读出的请求，到第一个策略检查失败为止，经 `fwd_of` 的像。`chain_trace_relay`：每个可达联合状态上 nginx 在第 2 跳的写出是 `ngx_relay_close` 在第 1 跳当前线上字节上的输出前缀；`chain_trace_relay_back`：后端提交是其批处理读者在中继完整输出上的前缀；`chain_trace_hop2`：第 1 跳没有中止写出时，二者就是 V01–V07 的对象 `ngx_hop2 ... ws` 与其上的后端批处理流。`ngx_rfc_chain_trace_e2e` 由 V 系列的 `NgxE2E.ngx_e2e_chain` 原样得出联合状态的端到端关系。
+
 ### E10 端到端组合（E05）
 
 **定理**：`E2E.e2e_system`、`E2E.e2e_safe`、`E2E.h1_chain_full`。
@@ -551,6 +569,27 @@ W08：`origin_order` 说明 Origin 蕴含 Order，`request_origin_semantic` 说�
 | 定理 `SecLattice.indep_origin` | `f27648c18732` |
 | 定理 `SecLattice.indep_boundary` | `fc9904746681` |
 | 定理 `SecLattice.indep_conn` | `02d13561f84e` |
+| 定理 `SecObs.five_from_four` | `d588730f7c83` |
+| 定理 `SecObs.obs_good` | `b719e33f657c` |
+| 定理 `SecObs.obs_indep_boundary` | `1e26ff2e3519` |
+| 定理 `SecObs.obs_indep_request` | `ef4bbec9ac8b` |
+| 定理 `SecObs.obs_indep_origin` | `cc1d37a39830` |
+| 定理 `SecObs.obs_indep_conn` | `414402ef3b4a` |
+| 定理 `SecObs.close_at_reads` | `889cdf65615d` |
+| 定理 `SecObs.close_at_relay` | `521f7e27b095` |
+| 定理 `SecObs.chain_obs_secure` | `d60e5c216e75` |
+| 定理 `SecObs.trace_closed_frozen` | `e421349a3a94` |
+| 定理 `ChainOrigin.chain_trace_semantic_indep` | `26b6bb5dc826` |
+| 定理 `ChainOrigin.chain_trace_identity_origin` | `6c36443ec779` |
+| 定理 `ChainOrigin.chain_trace_semantic_iff` | `ae69c81a33c6` |
+| 定理 `ChainOrigin.chain_trace_origin_hops` | `48f095f0fb36` |
+| 定理 `ChainOrigin.chain_trace_origin_mismatch` | `5c8d18614ec4` |
+| 定理 `ChainOrigin.chain_trace_hop_origin_not_needed` | `c402d837bceb` |
+| 定理 `ChainRelay.relay_mstream` | `0a4cde6740d8` |
+| 定理 `ChainRelay.chain_trace_relay` | `87d7f1f49b65` |
+| 定理 `ChainRelay.chain_trace_relay_back` | `8581858de9f1` |
+| 定理 `ChainRelay.chain_trace_hop2` | `f5e11c4b6fe9` |
+| 定理 `ChainRelay.ngx_rfc_chain_trace_e2e` | `32dd32d88eb3` |
 | 定义 `ReqFwd.qw_ok` | `7665ecd673cf` |
 | 定义 `InstH1.W_h1` | `7cc8148016cc` |
 | 定义 `InstH1.h1_lreq_of` | `1501323cc63c` |
@@ -649,5 +688,16 @@ W08：`origin_order` 说明 Origin 蕴含 Order，`request_origin_semantic` 说�
 | 定义 `ChainRun.jstep_fn` | `277b5a6b95bd` |
 | 定义 `ChainRun.jrun` | `f7ac941591b2` |
 | 定义 `SecLattice.CloseL` | `f08ad276ed68` |
+| 定义 `SecObs.cobs` | `f95a4cc33538` |
+| 定义 `SecObs.BoundaryO` | `1701c72919d0` |
+| 定义 `SecObs.RequestO` | `1857e08c47eb` |
+| 定义 `SecObs.OriginO` | `7ad719e179aa` |
+| 定义 `SecObs.OrderO` | `5c200ee0fd1b` |
+| 定义 `SecObs.ConnO` | `6f93f214b075` |
+| 定义 `SecObs.Secure` | `04b3b3c15ad1` |
+| 定义 `SecObs.close_at` | `aba68ca8d190` |
+| 定义 `SecObs.obs_chain` | `5788c51f018b` |
+| 定义 `ChainOrigin.j_mid` | `8ff34484eb6b` |
+| 定义 `ChainRelay.take_ok` | `530626b2f6b5` |
 
 <!-- e2e-fingerprints:end -->

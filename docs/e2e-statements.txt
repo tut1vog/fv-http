@@ -1643,3 +1643,197 @@ ChainRun.jrun_sound
        ChainTrace.JReach lim early hostv buffering part mr2 S ->
        ChainRun.jrun lim early hostv buffering part mr2 S es = Some S' ->
        ChainTrace.JReach lim early hostv buffering part mr2 S'
+ChainRun.chain_run_witness
+     : exists S0 : ChainTrace.jst,
+         ChainTrace.JReach 1000 ClosePolicy.never ChainRun.hostv_ex true ChainRun.part_ex
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         ChainRun.observe S0 =
+         (3, 2, true, 2, 2, false,
+          ((NgxFull.b2
+              (String.String (Ascii.Ascii true true true true false true false false)
+                 (String.String (Ascii.Ascii true false false false false true true false)
+                    String.EmptyString)),
+            NgxFull.b2
+              (String.String (Ascii.Ascii true false false false false true true false)
+                 String.EmptyString)
+            :: nil,
+            NgxFull.b2
+              (String.String (Ascii.Ascii false false false true false true true false)
+                 (String.String (Ascii.Ascii true false false true false true true false)
+                    String.EmptyString)))
+           :: (NgxFull.b2
+                 (String.String (Ascii.Ascii true true true true false true false false)
+                    String.EmptyString),
+               NgxFull.b2
+                 (String.String (Ascii.Ascii true false false false false true true false)
+                    String.EmptyString)
+               :: nil, nil)
+              :: nil)%list,
+          ((NgxFull.b2
+              (String.String (Ascii.Ascii true true true true false true false false)
+                 (String.String (Ascii.Ascii true false false false false true true false)
+                    String.EmptyString)),
+            NgxFull.b2
+              (String.String (Ascii.Ascii false true false false false true true false)
+                 String.EmptyString)
+            :: nil,
+            NgxFull.b2
+              (String.String (Ascii.Ascii false false false true false true true false)
+                 (String.String (Ascii.Ascii true false false true false true true false)
+                    String.EmptyString)))
+           :: (NgxFull.b2
+                 (String.String (Ascii.Ascii true true true true false true false false)
+                    String.EmptyString),
+               NgxFull.b2
+                 (String.String (Ascii.Ascii false true false false false true true false)
+                    String.EmptyString)
+               :: nil, nil)
+              :: nil)%list) /\
+         CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S0) =
+         ListDef.map InstH1.qw_full (ChainRun.w_post :: RelayClose.w_close :: nil) /\
+         CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S0) =
+         ListDef.map InstH1.qw_full
+           (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S0)) /\
+         length
+           (CompTrace.avail Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes (ChainTrace.j1 S0)) =
+         length (ReqFwd.qw_bytes RelayClose.w_next)
+ChainRun.chain_run_safe
+     : exists S0 : ChainTrace.jst,
+         ChainTrace.JReach 1000 ClosePolicy.never ChainRun.hostv_ex true ChainRun.part_ex
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S0)) = 2 /\
+         CompSpec.prefix_by (ScopeCompose.R_chain SpRun.req_sim ChainRun.hostv_ex)
+           (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S0))
+           (ListDef.map InstH1.qw_full
+              (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S0))) /\
+         CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S0) =
+         ListDef.firstn 2
+           (ChainBatch.chain_batch 1000 ClosePolicy.never ChainRun.hostv_ex true ChainRun.part_ex
+              (InstH1.spec_full_mr Spec.strict) 2 2 2
+              (CompTrace.wire Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes
+                 (ChainTrace.j1 S0)))
+HapTrace.hap_req_app
+     : forall (x m u v : Bytes.bytes) (fs : list Spec.field) (b : Bytes.bytes)
+         (tr : list Spec.field) (r : Bytes.bytes) (c : bool) (y : list Byte.byte),
+       HapReq.hap_req x = HapReq.RAccept m u v fs b tr r c ->
+       HapReq.hap_req (x ++ y)%list = HapReq.RAccept m u v fs b tr (r ++ y)%list c
+HapTrace.hap_full_stable
+     : CompTrace.accept_stable HapFull.hap_full_mr
+HapTrace.hap_trace_safe
+     : forall s : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request,
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request ReqFwdSp.qw_bytes_sp ReqFwd.qw_ok
+         HapFull.hap_full_mr s ->
+       CompTrace.Inv Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwdSp.qw_bytes_sp
+         InstH1.qw_full HapFull.R_hap ReqFwd.qw_ok s
+HapTrace.ngx_hap_chain_trace
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (S : ChainTrace.jst),
+       ChainTrace.JReach lim early hostv buffering part HapFull.hap_full_mr S ->
+       ChainTrace.JInv hostv HapFull.R_hap S /\
+       CompSpec.prefix_by (ScopeCompose.R_chain HapFull.R_hap hostv)
+         (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S))
+         (ListDef.map InstH1.qw_full
+            (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)))
+HapTrace.ngx_hap_chain_semantic
+     : forall (O : Type) (conn : nat) (orgs : nat -> O) (lim : nat)
+         (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) 
+         (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes) (S : ChainTrace.jst),
+       ChainTrace.JReach lim early hostv buffering part HapFull.hap_full_mr S ->
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes (NgxE2E.W_e2e hostv)
+         (ScopeCompose.N_chain (fun nm : Bytes.bytes => HapFull.keep_hap nm = true))
+         (ChainTrace.j_got O conn orgs S) (ChainTrace.j_fwd O conn orgs S)
+HapTrace.ngx_hap_chain_batch
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (S : ChainTrace.jst) (N1 N2 : nat),
+       ChainTrace.JReach lim early hostv buffering part HapFull.hap_full_mr S ->
+       length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)) <= N1 ->
+       length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)) <= N2 ->
+       CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S) =
+       ListDef.firstn
+         (length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)))
+         (ChainBatch.chain_batch lim early hostv buffering part HapFull.hap_full_mr N1 N2
+            (length (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)))
+            (CompTrace.wire Byte.byte ReqFwd.qwrite Spec.request ReqFwd.qw_bytes (ChainTrace.j1 S)))
+SecLattice.origin_order
+     : forall (O : Type) (r s : list (InstH1.h1_lreq O)),
+       Security.OriginI O r s -> Security.OrderI O r s
+SecLattice.request_origin_semantic
+     : forall (O : Type)
+         (W : CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes)
+         (N : InstH1.h1_name -> Prop) (r s : list (InstH1.h1_lreq O)),
+       Security.RequestI O W N r s /\ Security.OriginI O r s <->
+       CompSpec.Semantic CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name
+         Bytes.bytes W N r s
+SecLattice.four_suffice
+     : forall (O : Type) (h1r h1s : list (Security.L O))
+         (W : CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes)
+         (N : InstH1.h1_name -> Prop) (r s : list (InstH1.h1_lreq O)),
+       Security.BoundaryI O h1r h1s r s ->
+       Security.RequestI O W N r s ->
+       Security.OriginI O r s ->
+       Security.BoundaryI O h1r h1s r s /\
+       Security.RequestI O W N r s /\ Security.OriginI O r s /\ Security.OrderI O r s
+SecLattice.indep_request
+     : forall (hostv : Bytes.bytes) (Nb : Bytes.bytes -> Prop),
+       exists hr hs r s : list (Security.L bool),
+         Security.BoundaryI bool hr hs r s /\
+         Security.OriginI bool r s /\
+         Security.OrderI bool r s /\
+         ~ Security.RequestI bool (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) r s
+SecLattice.indep_origin
+     : forall (hostv : Bytes.bytes) (Nb : Bytes.bytes -> Prop),
+       exists hr hs r s : list (Security.L bool),
+         Security.BoundaryI bool hr hs r s /\
+         Security.RequestI bool (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) r s /\
+         Security.OrderI bool r s /\ ~ Security.OriginI bool r s
+SecLattice.indep_boundary
+     : forall (hostv : Bytes.bytes) (Nb : Bytes.bytes -> Prop),
+       exists hr hs r s : list (Security.L bool),
+         Security.RequestI bool (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) r s /\
+         Security.OriginI bool r s /\
+         Security.OrderI bool r s /\ ~ Security.BoundaryI bool hr hs r s
+SecLattice.indep_conn
+     : forall (hostv : Bytes.bytes) (Nb : Bytes.bytes -> Prop),
+       exists hr hs r s : list (Security.L bool),
+         Security.BoundaryI bool hr hs r s /\
+         Security.RequestI bool (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) r s /\
+         Security.OriginI bool r s /\
+         Security.OrderI bool r s /\ ~ SecLattice.CloseL SecLattice.closes_ex r s
+SecObs.five_from_four
+     : forall (O : Type)
+         (W : CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes)
+         (N : InstH1.h1_name -> Prop) (o : SecObs.cobs O),
+       SecObs.BoundaryO O o ->
+       SecObs.RequestO O W N o -> SecObs.OriginO O o -> SecObs.ConnO O o -> SecObs.Secure O W N o
+SecObs.obs_good
+     : forall (hostv : Bytes.bytes) (Nb : Bytes.bytes -> Prop),
+       SecObs.Secure bool (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) (SecObs.good hostv)
+SecObs.obs_indep_boundary
+     : forall (hostv : Bytes.bytes) (Nb : Bytes.bytes -> Prop),
+       exists o : SecObs.cobs bool,
+         SecObs.RequestO bool (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) o /\
+         SecObs.OriginO bool o /\
+         SecObs.OrderO bool o /\ SecObs.ConnO bool o /\ ~ SecObs.BoundaryO bool o
+SecObs.obs_indep_request
+     : forall (hostv : Bytes.bytes) (Nb : Bytes.bytes -> Prop),
+       exists o : SecObs.cobs bool,
+         SecObs.BoundaryO bool o /\
+         SecObs.OriginO bool o /\
+         SecObs.OrderO bool o /\
+         SecObs.ConnO bool o /\
+         ~ SecObs.RequestO bool (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) o
+SecObs.obs_indep_origin
+     : forall (hostv : Bytes.bytes) (Nb : Bytes.bytes -> Prop),
+       exists o : SecObs.cobs bool,
+         SecObs.BoundaryO bool o /\
+         SecObs.RequestO bool (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) o /\
+         SecObs.OrderO bool o /\ SecObs.ConnO bool o /\ ~ SecObs.OriginO bool o
+SecObs.obs_indep_conn
+     : forall (hostv : Bytes.bytes) (Nb : Bytes.bytes -> Prop),
+       exists o : SecObs.cobs bool,
+         SecObs.BoundaryO bool o /\
+         SecObs.RequestO bool (NgxE2E.W_e2e hostv) (ScopeCompose.N_chain Nb) o /\
+         SecObs.OriginO bool o /\ SecObs.OrderO bool o /\ ~ SecObs.ConnO bool o

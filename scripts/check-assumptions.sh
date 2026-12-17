@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X03): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2419,6 +2419,38 @@ Print Assumptions SecLattice.indep_request.
 Print Assumptions SecLattice.indep_origin.
 Print Assumptions SecLattice.indep_boundary.
 Print Assumptions SecLattice.indep_conn.
+Print Assumptions SecObs.origin_order_o.
+Print Assumptions SecObs.five_from_four.
+Print Assumptions SecObs.boundary_o_card.
+Print Assumptions SecObs.pb1.
+Print Assumptions SecObs.npb1.
+Print Assumptions SecObs.req1.
+Print Assumptions SecObs.obs_good.
+Print Assumptions SecObs.obs_indep_boundary.
+Print Assumptions SecObs.obs_indep_request.
+Print Assumptions SecObs.obs_indep_origin.
+Print Assumptions SecObs.obs_indep_conn.
+Print Assumptions SecObs.close_at_reads.
+Print Assumptions SecObs.close_at_relay.
+Print Assumptions SecObs.chain_obs_secure.
+Print Assumptions SecObs.step1_closed_got.
+Print Assumptions SecObs.trace_closed_frozen.
+Print Assumptions ChainOrigin.chain_trace_semantic_indep.
+Print Assumptions ChainOrigin.chain_trace_identity_origin.
+Print Assumptions ChainOrigin.chain_trace_semantic_iff.
+Print Assumptions ChainOrigin.chain_trace_origin_hops.
+Print Assumptions ChainOrigin.chain_trace_hop1_identity_origin.
+Print Assumptions ChainOrigin.chain_trace_origin_mismatch.
+Print Assumptions ChainOrigin.chain_trace_hop_origin_not_needed.
+Print Assumptions ChainRelay.relay_mstream.
+Print Assumptions ChainRelay.firstn_take_ok.
+Print Assumptions ChainRelay.mstream_app_prefix.
+Print Assumptions ChainRelay.is_prefix_firstn.
+Print Assumptions ChainRelay.is_prefix_trans'.
+Print Assumptions ChainRelay.chain_trace_relay.
+Print Assumptions ChainRelay.chain_trace_relay_back.
+Print Assumptions ChainRelay.chain_trace_hop2.
+Print Assumptions ChainRelay.ngx_rfc_chain_trace_e2e.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

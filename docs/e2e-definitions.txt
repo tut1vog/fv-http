@@ -2207,3 +2207,120 @@ i < length s -> closes (ListDef.nth i s d) = true -> length r <= S i
        list (InstH1.h1_lreq bool) -> list (InstH1.h1_lreq bool) -> Prop
 
 Arguments SecLattice.CloseL closes%_function_scope (r s)%_list_scope
+Record cobs (O : Type) : Type := CObs
+  { o_s1 : list (InstH1.h1_lreq O);
+    o_r1 : list (InstH1.h1_lreq O);
+    o_s2 : list (InstH1.h1_lreq O);
+    o_r2 : list (InstH1.h1_lreq O);
+    o_close : option nat }.
+
+Arguments SecObs.cobs O%_type_scope
+Arguments SecObs.CObs {O}%_type_scope (o_s1 o_r1 o_s2 o_r2)%_list_scope o_close
+Arguments SecObs.o_s1 O%_type_scope c
+Arguments SecObs.o_r1 O%_type_scope c
+Arguments SecObs.o_s2 O%_type_scope c
+Arguments SecObs.o_r2 O%_type_scope c
+Arguments SecObs.o_close O%_type_scope c
+SecObs.BoundaryO =
+fun (O : Type) (o : SecObs.cobs O) =>
+CompSpec.Boundary CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+  (SecObs.o_r1 O o) (SecObs.o_s1 O o) /\
+CompSpec.Boundary CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes
+  (SecObs.o_r2 O o) (SecObs.o_s2 O o)
+     : forall O : Type, SecObs.cobs O -> Prop
+
+Arguments SecObs.BoundaryO O%_type_scope o
+SecObs.RequestO =
+fun (O : Type) (W : CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes)
+  (N : InstH1.h1_name -> Prop) (o : SecObs.cobs O) =>
+Security.RequestI O W N (SecObs.o_r2 O o) (SecObs.o_s1 O o)
+     : forall O : Type,
+       CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes ->
+       (InstH1.h1_name -> Prop) -> SecObs.cobs O -> Prop
+
+Arguments SecObs.RequestO O%_type_scope W N%_function_scope o
+SecObs.OriginO =
+fun (O : Type) (o : SecObs.cobs O) => Security.OriginI O (SecObs.o_r2 O o) (SecObs.o_s1 O o)
+     : forall O : Type, SecObs.cobs O -> Prop
+
+Arguments SecObs.OriginO O%_type_scope o
+SecObs.OrderO =
+fun (O : Type) (o : SecObs.cobs O) => Security.OrderI O (SecObs.o_r2 O o) (SecObs.o_s1 O o)
+     : forall O : Type, SecObs.cobs O -> Prop
+
+Arguments SecObs.OrderO O%_type_scope o
+SecObs.ConnO =
+fun (O : Type) (o : SecObs.cobs O) =>
+forall k : nat,
+SecObs.o_close O o = Some k -> length (SecObs.o_r1 O o) <= k /\ length (SecObs.o_s2 O o) <= k
+     : forall O : Type, SecObs.cobs O -> Prop
+
+Arguments SecObs.ConnO O%_type_scope o
+SecObs.Secure =
+fun (O : Type) (W : CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes)
+  (N : InstH1.h1_name -> Prop) (o : SecObs.cobs O) =>
+SecObs.BoundaryO O o /\
+SecObs.RequestO O W N o /\ SecObs.OriginO O o /\ SecObs.OrderO O o /\ SecObs.ConnO O o
+     : forall O : Type,
+       CompSpec.rewrites InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes ->
+       (InstH1.h1_name -> Prop) -> SecObs.cobs O -> Prop
+
+Arguments SecObs.Secure O%_type_scope W N%_function_scope o
+SecObs.close_at =
+fix close_at
+  (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (fuel : nat) 
+  (x : Bytes.bytes) {struct fuel} : option nat :=
+  match fuel with
+  | 0 => None
+  | S f =>
+      match ClosePolicy.ngx_close_mr lim early x with
+      | CompStream.MAcc _ r true => Some 1
+      | CompStream.MAcc _ r false => option_map S (close_at lim early f r)
+      | _ => None
+      end
+  end
+     : nat -> (Bytes.bytes -> Bytes.bytes -> bool) -> nat -> Bytes.bytes -> option nat
+
+Arguments SecObs.close_at lim%_nat_scope early%_function_scope fuel%_nat_scope x
+SecObs.obs_chain =
+fun (O : Type) (conn : nat) (orgs : nat -> O) (mr : CompStream.mreader Spec.request Byte.byte)
+  (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) 
+  (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes) (fuel fuel2 : nat)
+  (ws : list ReqFwd.qwrite) =>
+let ws2 := NgxE2E.ngx_hop2 lim early hostv buffering part fuel ws in
+{|
+  SecObs.o_s1 := InstH1.h1_sent O conn orgs ws;
+  SecObs.o_r1 := SecTight.ngx_read_close O conn orgs lim early fuel ws;
+  SecObs.o_s2 := SpFull.h1_sent_sp O conn orgs ws2;
+  SecObs.o_r2 := ScopeCompose.chain_read O conn orgs mr fuel2 ws2;
+  SecObs.o_close := SecObs.close_at lim early fuel (ReqFwd.qstream ws)
+|}
+     : forall O : Type,
+       nat ->
+       (nat -> O) ->
+       CompStream.mreader Spec.request Byte.byte ->
+       nat ->
+       (Bytes.bytes -> Bytes.bytes -> bool) ->
+       Bytes.bytes ->
+       bool ->
+       (Bytes.bytes -> list Bytes.bytes) -> nat -> nat -> list ReqFwd.qwrite -> SecObs.cobs O
+
+Arguments SecObs.obs_chain O%_type_scope conn%_nat_scope orgs%_function_scope 
+  mr lim%_nat_scope early%_function_scope hostv buffering%_bool_scope part%_function_scope
+  (fuel fuel2)%_nat_scope ws%_list_scope
+ChainOrigin.j_mid =
+fun (O0 : Type) (conn : nat) (orgsM : nat -> O0) (S : ChainTrace.jst) =>
+InstH1.imap 0 (fun (i : nat) (r : Spec.request) => InstH1.h1_lreq_of conn orgsM i r 0)
+  (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S))
+     : forall O : Type, nat -> (nat -> O) -> ChainTrace.jst -> list (InstH1.h1_lreq O)
+
+Arguments ChainOrigin.j_mid O%_type_scope conn%_nat_scope orgsM%_function_scope S
+ChainRelay.take_ok =
+fix take_ok (hostv : Bytes.bytes) (l : list Spec.request) {struct l} : list Spec.request :=
+  match l with
+  | nil => nil
+  | (q :: l')%list => if ChainTrace.ok_of hostv q then (q :: take_ok hostv l')%list else nil
+  end
+     : Bytes.bytes -> list Spec.request -> list Spec.request
+
+Arguments ChainRelay.take_ok hostv l%_list_scope

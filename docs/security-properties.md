@@ -14,7 +14,7 @@
 | Order Integrity | `Security.OrderI` | 后端请求按前端顺序出现，不多出请求（`Order`、`Cardinality`） | — | `CompSpec.identity_order`、`identity_cardinality` |
 | Connection Integrity | `Security.ConnI`，`Security.ngx_rfc_connection_traces` | nginx 在它关闭的请求之后不再读入、不再转发，写出数等于转发读入数；轨迹系统每个可达状态上满足 `CompTrace.Inv`：**接收方未关闭时**，已消费位置是已提交请求的结束位置；中止写入留下的尾部 `s_tail` 为空或是某个写出的真前缀。`Inv` 对已交付未消费的字节 `avail` 没有这种约束，`avail` 可以含多个完整请求（`SecTight.reach_two_unread`、`h1_sp_two_unread`） | 第 1 跳：任意提前关闭策略 `early`；第 2 跳：带关闭标志的任意 RFC profile | `NgxPolicy.ngx_reads_close_mr`、`ngx_relay_close_count`、`ngx_relay_close_after_close`，`RelayClose.ngx_relay_close_mr`，`ClosePolicy.ngx_close_trace_safe`，`SpFull.h1_full_sp_trace_safe_close` |
 
-## 1.1 W01–W08 的加强（第五轮评审）
+## 1.1 W01–W08 与 X01–X03 的加强（第五、六轮评审）
 
 - **W01**（`theories/SecTight.v`）：上表 Connection Integrity 一行原先写成「未消费字节是某个写出的真前缀」，超出了 `Inv` 的实际内容，已改正。回归见证 `reach_two_unread`：前端写完两个请求并全部交付、后端尚未读取的状态可达，`Inv` 成立，`s_tail` 为空，`avail` 含两个完整请求；`h1_sp_two_unread` 是它在第 2 跳 RFC 后端上的实例。
 - **W04**：第 1 跳的 Boundary 改用 nginx 实际中继所用的关闭读者 `ngx_close_mr lim early`（关闭标志 `c || early m t`）：`ngx_full_close`（`Full`，`W_ngx`/`N_ngx`，含结束偏移），`ngx_read_close_prefix`（它是 `NgxFull.ngx_read` 的前缀，结束偏移在内），`ngx_reads_close_at`（转发的读入是它的前缀），`chain_security_close`（五条性质用同一个连接生命周期）。
@@ -23,7 +23,10 @@
 - **W05**（`theories/ChainBatch.v`）：联合轨迹与批处理的对应。每个可达联合状态上，nginx 的写出恰是其提交前缀经 `fwd_of` 的像，前缀之外至多一个未通过检查、随后关闭（`chain_fwd`）；两个接收方的提交都是批处理链 `chain_batch` 在当前线上字节上的前缀（`chain_trace_batch`，每跳复用 `CompTrace.trace_batch`）。
 - **W06**（`theories/ChainRun.v`）：联合系统的非空见证。可执行联合步 `jstep_fn` 可靠（`jrun_sound`）；一次具体运行 `chain_run_witness`：三个写出，nginx 改写 Host 并转发前两个，读到 `Connection: close` 后关闭，第三个未读；后端正常提交两个，`chain_run_safe` 说明上面的定理在该状态上有实际内容。
 - **W07**（`theories/HapTrace.v`）：HAProxy 后端的轨迹实例。`hap_full_stable` 由 HAProxy 模型的精化定理得出；`ngx_hap_chain_trace`、`ngx_hap_chain_semantic`、`ngx_hap_chain_batch` 是联合执行在 HAProxy 上的实例。
-- **W08**（`theories/SecLattice.v`）：性质之间的关系。Origin ⇒ Order（`origin_order`）；Request ∧ Origin ⇔ 端到端 `Semantic`（`request_origin_semantic`）；最小充分集 {Boundary, Request, Origin, Connection}（`four_suffice`）。独立性：`indep_request`、`indep_origin`（同时说明 Order 推不出 Origin）、`indep_boundary`；`indep_conn`：关闭后仍忠实转发的列表满足其余四条而违反生命周期 `CloseL`，所以 Connection 只能陈述在中继上。
+- **W08**（`theories/SecLattice.v`）：性质之间的关系。Origin ⇒ Order（`origin_order`）；Request ∧ Origin ⇔ 端到端 `Semantic`（`request_origin_semantic`）；`four_suffice` 只说明 Order 冗余，不含 Connection。独立性（单对列表上）：`indep_request`、`indep_origin`（同时说明 Order 推不出 Origin）、`indep_boundary`；`indep_conn`：关闭后仍忠实转发的列表满足其余四条而违反生命周期 `CloseL`，所以 Connection 只能陈述在中继上。
+- **X01**（`theories/SecObs.v`）：更正 W08。五条性质陈述在同一个观察对象 `cobs` 上（第 1 跳、第 2 跳、生命周期 `o_close` 分开）。最小充分集是 {Boundary, Request, Origin, Connection}（`five_from_four`），四条各自不可去掉（`obs_indep_boundary`、`obs_indep_request`、`obs_indep_origin`、`obs_indep_conn`），链模型的观察满足全部五条（`chain_obs_secure`）；`trace_closed_frozen` 是联合执行中的生命周期。
+- **X03**（`theories/ChainOrigin.v`）：独立来源记录进入联合轨迹，充要条件 `chain_trace_semantic_iff`，每跳一致不必要（`chain_trace_hop_origin_not_needed`，可达状态上）。
+- **X02**（`theories/ChainRelay.v`）：联合轨迹的写出与提交是 V 系列中继 `ngx_relay_close` 及其后端批处理流的前缀（`chain_trace_relay`、`chain_trace_hop2`）。
 
 端到端只有 `Semantic`（Request、Origin、Order），没有 `Full`：两跳的结束位置在两条不同的载体上，不可比较，Boundary 按跳给出。
 

@@ -157,4 +157,6 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 
 **W05–W06**（`assurance-e2e.md` E23）：联合轨迹的每个可达状态都是批处理链（第 1 跳批量解析、按 `fwd_of` 转发、第 2 跳批量解析）的前缀（`ChainBatch.chain_trace_batch`）；可执行联合步上的一次具体运行（`ChainRun.chain_run_witness`）说明可达集合含多个请求、Host 改写、连接关闭与正常提交。外部假设不变。
 
-**W07–W08**（`assurance-e2e.md` E24）：HAProxy 的前缀稳定性由其模型自身的精化定理得出（`HapTrace.hap_full_stable`），联合执行在 HAProxy 后端上同样成立（`ngx_hap_chain_trace`）；HAProxy 按 `hap_req` 解析仍是外部假设。五条性质的最小充分集是 {Boundary, Request, Origin, Connection}，Order 由 Origin 推出（`SecLattice.four_suffice`），其余四条各自独立。
+**W07–W08**（`assurance-e2e.md` E24）：HAProxy 的前缀稳定性由其模型自身的精化定理得出（`HapTrace.hap_full_stable`），联合执行在 HAProxy 后端上同样成立（`ngx_hap_chain_trace`）；HAProxy 按 `hap_req` 解析仍是外部假设。W08 的 `four_suffice` 只说明 Order 由 Origin 推出。
+
+**X01–X03**（`assurance-e2e.md` E25）：五条性质在统一观察对象上的最小充分集是 {Boundary, Request, Origin, Connection}（`SecObs.five_from_four`，四条各自独立），链模型满足全部五条（`chain_obs_secure`）；联合轨迹中的独立来源充要条件（`ChainOrigin.chain_trace_semantic_iff`）；联合轨迹与 V 系列批处理中继的对应（`ChainRelay.chain_trace_hop2`）。外部假设不变。
