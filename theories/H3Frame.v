@@ -402,29 +402,37 @@ Proof.
   destruct (h3_frames reject x) as [fs| |] eqn:F.
   - apply h3_frames_ok_is_scan in F. rewrite F in M. discriminate.
   - right. reflexivity.
-  - left. reflexivity.
+  - destruct (h3_assemble false (h3_done reject x)); first [left; reflexivity|right; reflexivity].
 Qed.
 
 Theorem h3_front_trunc_is_frame_error reject ended x :
   h3_front reject ended x = NTrunc ->
   ended = true /\ h3_scan true x = SErr H3_FRAME_ERROR.
 Proof.
-  intros H. apply h3_front_trunc_iff in H as [-> F]. split; [reflexivity|].
+  intros H. apply h3_front_trunc_iff in H as (-> & F & _). split; [reflexivity|].
   apply truncated_clean_close_is_frame_error. exact (h3_frames_trunc_is_scan _ _ F).
 Qed.
 
-(** With no frame type rejected, the two agree exactly on truncation. *)
+(** With no frame type rejected, the two agree on truncation, except
+    where the frames already complete are an invalid sequence: that error
+    came first and stands (H3_FRAME_UNEXPECTED, [H3Wire.h3_front]). *)
 Theorem h3_front_trunc_iff_scan x :
-  h3_front (fun _ => false) true x = NTrunc <-> h3_scan true x = SErr H3_FRAME_ERROR.
+  h3_front (fun _ => false) true x = NTrunc
+  <-> h3_scan true x = SErr H3_FRAME_ERROR
+      /\ h3_assemble false (h3_done (fun _ => false) x) <> NErr.
 Proof.
-  split; [intros H; exact (proj2 (h3_front_trunc_is_frame_error _ _ _ H))|].
-  intros H. destruct (h3_front_truncation_agrees (fun _ => false) x H) as [E|E]; [exact E|].
-  exfalso. unfold h3_front, h3_frames in E. rewrite h3_frames_fuel_accept_all in E.
-  unfold h3_scan in H.
-  destruct (h3_scan_fuel (S (length x)) x) as [fs|e|] eqn:S.
-  - discriminate H.
-  - exact (h3_scan_fuel_no_err _ _ _ S).
-  - discriminate E.
+  split.
+  - intros H. split; [exact (proj2 (h3_front_trunc_is_frame_error _ _ _ H))|].
+    apply h3_front_trunc_iff in H as (_ & _ & N). exact N.
+  - intros [H N]. destruct (h3_front_truncation_agrees (fun _ => false) x H) as [E|E]; [exact E|].
+    exfalso. unfold h3_front in E.
+    destruct (h3_frames (fun _ => false) x) as [fs| |] eqn:F.
+    + unfold h3_scan in H. rewrite (h3_frames_ok_is_scan _ _ _ F) in H. discriminate H.
+    + unfold h3_frames in F. rewrite h3_frames_fuel_accept_all in F.
+      destruct (h3_scan_fuel (S (length x)) x) as [fs|e|] eqn:S; try discriminate F.
+      exact (h3_scan_fuel_no_err _ _ _ S).
+    + destruct (h3_assemble false (h3_done (fun _ => false) x)); try discriminate E.
+      exact (N eq_refl).
 Qed.
 
 (** ** Payload shape: exactly the declared fields

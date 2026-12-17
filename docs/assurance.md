@@ -75,6 +75,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | `Ambiguity.allowed_accept_iff` | 接受分支，且 `ws_colon p = false` | 拒绝分支：413、414、431 对任意输入都被允许（有意过度近似，H1 的 `Profile` 没有上限字段） |
 | QPACK 的定理 | 静态表是参数 `sget`，性质与条目内容无关 | 任意 QPACK 字节按 RFC 9204 附录 A 的具体静态表解出的字段 |
 | `QpackH3.qc_dec_later`、`h3_qpack_final_stable`、`h3_qpack_decides` | 一个解码器连接模型 `qconn`：字段节在交付时按当时的表解码一次并保存；编码后的 Required Insert Count 在到达时解码一次；`bind` 把 H3 读到的字段节字节对应到连接上的字段节，`h3_qpack_decides` 要求它对应到本流已到达的字段节 | 真实解码器是否只解码一次、是否按到达顺序给字段节打标签；对同一字节在更晚的表上重新解码（那样 `dec_later` 不成立，`redecode_breaks_dec_later`）；QUIC 层的流量控制与丢包（RFC 9204 §2.1.3 的死锁规避被排除） |
+| `Observe.all_layers_well_behaved` 及 `Observe` 的通用定理 | 四个读者模型：H1 的 `Exec.spec`（加上输入结束标志）、H2 响应流 `Grpc.h2_resp_stream`、gRPC 客户端 `Grpc.grpc_client`、H3 请求流经 `QpackH3` 解码器连接 | 真实实现是否终局稳定；H1 的「结束后进度」由读者定义给出（`spec` 没有输入结束标志），不是解析器的性质；H2 请求方向与连接级（多流）没有实例 |
 
 定理的证据强度也不同，同样是「定理」：由定义直接给出的不变量（上面 0.2 节）、局部代数性质（`Grpc.feed_concat`）、关系与可执行层的等价（`Main.spec_sound`、`Main.spec_complete`）、跨 profile 一致（`req_unique`）、跨层组合（`grpc_server_profile_free`）、代码精化（VST 证明）。前两类不提供 RFC 一致性证据。
 

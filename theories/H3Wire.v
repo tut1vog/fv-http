@@ -132,6 +132,162 @@ Theorem h3_frames_reject_irrelevant r1 r2 x fs1 fs2 :
   h3_frames r1 x = HOk fs1 -> h3_frames r2 x = HOk fs2 -> fs1 = fs2.
 Proof. apply h3_frames_fuel_reject_irrelevant. Qed.
 
+(** ** The frames already complete, and frames on a longer stream
+
+    [h3_frames] says how the stream's bytes split into frames, but on a
+    truncated last frame it does not say which frames came before it.
+    [h3_scan3] keeps them: the complete frames, and how the scan stopped.
+    The receiver acts on each frame as it is completed (RFC 9114 §4.1:
+    "Receipt of an invalid sequence of frames MUST be treated as a
+    connection error"), so what the complete frames show must not be
+    forgotten when a partial frame follows.  The sixth step of the
+    review work ([Observe]) found that [h3_front] forgot it: a stream
+    with a DATA frame before HEADERS was H3_FRAME_UNEXPECTED, and the
+    same stream with half of one more frame was "still open". *)
+Inductive scan_end := ScDone | ScErr | ScTrunc.
+
+Fixpoint h3_scan3 (reject : nat -> bool) (fuel : nat) (x : bytes)
+  : list h3frame * scan_end :=
+  match fuel with
+  | 0 => ([], ScTrunc)
+  | S fuel' =>
+      match x with
+      | [] => ([], ScDone)
+      | _ =>
+          match varint x with
+          | None => ([], ScTrunc)
+          | Some (ty, x1) =>
+              if reject ty then ([], ScErr)
+              else
+                match varint x1 with
+                | None => ([], ScTrunc)
+                | Some (len, x2) =>
+                    match take len x2 with
+                    | None => ([], ScTrunc)
+                    | Some (pl, rest) =>
+                        let (fs, e) := h3_scan3 reject fuel' rest in
+                        (mkH3Frame ty pl :: fs, e)
+                    end
+                end
+          end
+      end
+  end.
+
+Definition h3_done (reject : nat -> bool) (x : bytes) : list h3frame :=
+  fst (h3_scan3 reject (S (length x)) x).
+
+Lemma h3_scan3_frames reject fuel x :
+  h3_frames_fuel reject fuel x
+  = match h3_scan3 reject fuel x with
+    | (fs, ScDone) => HOk fs
+    | (_, ScErr) => HFrameErr
+    | (_, ScTrunc) => HTrunc
+    end.
+Proof.
+  revert x. induction fuel as [|fuel IH]; intros x; [reflexivity|].
+  cbn [h3_frames_fuel h3_scan3]. destruct x as [|b x']; [reflexivity|].
+  destruct (varint (b :: x')) as [[ty x1]|]; [|reflexivity].
+  destruct (reject ty); [reflexivity|].
+  destruct (varint x1) as [[len x2]|]; [|reflexivity].
+  destruct (take len x2) as [[pl rest]|]; [|reflexivity].
+  rewrite IH. destruct (h3_scan3 reject fuel rest) as [fs [| |]]; reflexivity.
+Qed.
+
+Lemma take_len n x u r : take n x = Some (u, r) -> length x = n + length r.
+Proof.
+  revert x u. induction n as [|n IH]; intros x u.
+  - cbn. intros E. injection E as <- <-. reflexivity.
+  - destruct x as [|b x]; [discriminate|]. cbn.
+    destruct (take n x) as [[u' r']|] eqn:T; [|discriminate].
+    intros E. injection E as <- <-. rewrite (IH x u' T). reflexivity.
+Qed.
+
+Lemma take_app_some n x z u r : take n x = Some (u, r) -> take n (x ++ z) = Some (u, r ++ z).
+Proof.
+  revert x u. induction n as [|n IH]; intros x u.
+  - cbn. intros E. injection E as <- <-. reflexivity.
+  - destruct x as [|b x]; [discriminate|]. cbn.
+    destruct (take n x) as [[u' r']|] eqn:T; [|discriminate].
+    intros E. injection E as <- <-. rewrite (IH x u' T). reflexivity.
+Qed.
+
+Lemma vi_len_pos b : 1 <= vi_len b.
+Proof. unfold vi_len. destruct (bnat b / 64) as [|[|[|]]]; lia. Qed.
+
+Lemma varint_len x n r : varint x = Some (n, r) -> length r < length x.
+Proof.
+  unfold varint. destruct x as [|b x']; [discriminate|].
+  destruct (take (vi_len b) (b :: x')) as [[u rest]|] eqn:T; [|discriminate].
+  destruct u as [|b0 u']; [discriminate|]. intros E. injection E as _ <-.
+  apply take_len in T. pose proof (vi_len_pos b). lia.
+Qed.
+
+Lemma varint_app x z n r : varint x = Some (n, r) -> varint (x ++ z) = Some (n, r ++ z).
+Proof.
+  unfold varint. destruct x as [|b x']; [discriminate|]. cbn [app].
+  destruct (take (vi_len b) (b :: x')) as [[u rest]|] eqn:T; [|discriminate].
+  pose proof (take_app_some _ _ z _ _ T) as T'. cbn [app] in T'. rewrite T'.
+  destruct u as [|b0 u']; [discriminate|]. intros E. injection E as <- <-. reflexivity.
+Qed.
+
+(** Enough fuel is enough: every frame takes at least two bytes. *)
+Lemma h3_scan3_fuel reject f1 f2 x :
+  length x < f1 -> length x < f2 -> h3_scan3 reject f1 x = h3_scan3 reject f2 x.
+Proof.
+  revert f2 x. induction f1 as [|f1 IH]; intros f2 x L1 L2; [lia|].
+  destruct f2 as [|f2]; [lia|]. cbn [h3_scan3].
+  destruct x as [|b x']; [reflexivity|].
+  destruct (varint (b :: x')) as [[ty x1]|] eqn:V1; [|reflexivity].
+  destruct (reject ty); [reflexivity|].
+  destruct (varint x1) as [[len x2]|] eqn:V2; [|reflexivity].
+  destruct (take len x2) as [[pl rest]|] eqn:T; [|reflexivity].
+  apply varint_len in V1. apply varint_len in V2. apply take_len in T.
+  rewrite (IH f2 rest) by lia. reflexivity.
+Qed.
+
+(** On a longer stream the complete frames of a prefix stay complete
+    frames, in front; an error stays the same error. *)
+Lemma h3_scan3_app reject n : forall x z g,
+  length x < n -> length (x ++ z) < g ->
+  exists fs' e', h3_scan3 reject g (x ++ z) = (fst (h3_scan3 reject n x) ++ fs', e')
+    /\ (snd (h3_scan3 reject n x) = ScErr -> fs' = [] /\ e' = ScErr)
+    /\ (snd (h3_scan3 reject n x) = ScDone -> h3_scan3 reject g z = (fs', e')).
+Proof.
+  induction n as [|n IH]; intros x z g Lx Lg; [lia|].
+  destruct g as [|g]; [lia|].
+  destruct x as [|b x'].
+  - cbn [app]. assert (E0 : h3_scan3 reject (S n) [] = ([], ScDone)) by reflexivity.
+    rewrite E0. cbn [fst snd app].
+    exists (fst (h3_scan3 reject (S g) z)), (snd (h3_scan3 reject (S g) z)).
+    split; [apply surjective_pairing|]. split; [discriminate|intros _; apply surjective_pairing].
+  - cbn [h3_scan3 app].
+    destruct (varint (b :: x')) as [[ty x1]|] eqn:V1.
+    2:{ cbn [fst snd].
+        match goal with |- exists _ _, ?L = _ /\ _ => exists (fst L), (snd L) end.
+        split; [cbn [app]; apply surjective_pairing|split; discriminate]. }
+    pose proof (varint_app _ z _ _ V1) as V1'. cbn [app] in V1'. rewrite V1'.
+    destruct (reject ty).
+    { exists [], ScErr. cbn [fst snd]. split; [reflexivity|]. split; [intros _; split; reflexivity|discriminate]. }
+    destruct (varint x1) as [[len x2]|] eqn:V2.
+    2:{ cbn [fst snd].
+        match goal with |- exists _ _, ?L = _ /\ _ => exists (fst L), (snd L) end.
+        split; [cbn [app]; apply surjective_pairing|split; discriminate]. }
+    rewrite (varint_app _ z _ _ V2).
+    destruct (take len x2) as [[pl rest]|] eqn:T.
+    2:{ cbn [fst snd].
+        match goal with |- exists _ _, ?L = _ /\ _ => exists (fst L), (snd L) end.
+        split; [cbn [app]; apply surjective_pairing|split; discriminate]. }
+    rewrite (take_app_some _ _ z _ _ T).
+    pose proof (varint_len _ _ _ V1) as L1. pose proof (varint_len _ _ _ V2) as L2.
+    pose proof (take_len _ _ _ _ T) as L3.
+    rewrite length_app in Lg. cbn [length] in Lx, Lg, L1.
+    destruct (IH rest z g ltac:(lia) ltac:(rewrite length_app; lia)) as (fs' & e' & E & Er & Ed).
+    rewrite E. destruct (h3_scan3 reject n rest) as [fs0 e0]. cbn [fst snd] in *.
+    exists fs', e'. split; [reflexivity|]. split; [exact Er|].
+    intros D. transitivity (h3_scan3 reject g z); [|apply Ed; exact D].
+    rewrite <- (h3_scan3_fuel reject (S g) g z) by lia. reflexivity.
+Qed.
+
 (** ** One stream, one message (RFC 9114 §4.1)
     Frames of unknown type are ignored wherever they appear (§9: "frame
     types that are unknown ... MUST be ignored"), after the trailer
@@ -193,8 +349,76 @@ Definition h3_front (reject : nat -> bool) (ended : bool) (x : bytes) : h3asm :=
   match h3_frames reject x with
   | HOk fs => h3_assemble ended fs
   | HFrameErr => NErr
-  | HTrunc => if ended then NTrunc else NOpen   (** §7.1 *)
+  | HTrunc =>
+      (** §7.1; but a frame sequence the complete frames already show to
+          be invalid stays H3_FRAME_UNEXPECTED (§4.1) *)
+      match h3_assemble false (h3_done reject x) with
+      | NErr => NErr
+      | _ => if ended then NTrunc else NOpen
+      end
   end.
+
+Lemma h3_tail_none_app hdr acc fs fs' :
+  fst (h3_tail hdr acc fs) = None -> fst (h3_tail hdr acc (fs ++ fs')) = None.
+Proof.
+  revert acc. induction fs as [|f fs IH]; intros acc; [discriminate|].
+  cbn [h3_tail app].
+  destruct (Nat.eqb (h3_type f) H3_DATA); [apply IH|].
+  destruct (Nat.eqb (h3_type f) H3_HEADERS); [|apply IH].
+  destruct (existsb is_msg_frame fs) eqn:E; [|discriminate].
+  rewrite existsb_app, E. reflexivity.
+Qed.
+
+(** A frame sequence found invalid stays invalid on a longer stream,
+    ended or not. *)
+Lemma h3_assemble_err_app ended ended' fs fs' :
+  h3_assemble ended fs = NErr -> h3_assemble ended' (fs ++ fs') = NErr.
+Proof.
+  induction fs as [|f fs IH]; cbn [h3_assemble app]; [destruct ended; discriminate|].
+  destruct (Nat.eqb (h3_type f) H3_HEADERS).
+  - destruct (h3_tail (h3_payload f) [] fs) as [[m|] b] eqn:Tl; [destruct ended; discriminate|].
+    intros _. pose proof (h3_tail_none_app (h3_payload f) [] fs fs') as N.
+    rewrite Tl in N. specialize (N eq_refl).
+    destruct (h3_tail (h3_payload f) [] (fs ++ fs')) as [[m|] b']; [discriminate N|reflexivity].
+  - destruct (Nat.eqb (h3_type f) H3_DATA); [reflexivity|exact IH].
+Qed.
+
+Lemma h3_frames_scan3 reject x :
+  h3_frames reject x
+  = match h3_scan3 reject (S (length x)) x with
+    | (fs, ScDone) => HOk fs
+    | (_, ScErr) => HFrameErr
+    | (_, ScTrunc) => HTrunc
+    end.
+Proof. apply h3_scan3_frames. Qed.
+
+(** Final stability of the frame layer (review step 6, [Observe]): an
+    error on a stream that has not ended is still that error however the
+    stream goes on and whether or not it then ends. *)
+Theorem h3_front_err_app reject ended x z ended' :
+  h3_front reject ended x = NErr -> h3_front reject ended' (x ++ z) = NErr.
+Proof.
+  unfold h3_front, h3_done. rewrite !h3_frames_scan3.
+  destruct (h3_scan3_app reject (S (length x)) x z (S (length (x ++ z))) ltac:(lia) ltac:(lia))
+    as (fs' & e' & E & Er & _).
+  rewrite E. destruct (h3_scan3 reject (S (length x)) x) as [fs e]. cbn [fst snd] in *.
+  intros H.
+  assert (A : e = ScErr \/ h3_assemble false fs = NErr).
+  { destruct e; [right| left; reflexivity|right].
+    - destruct ended; [|exact H].
+      (* an ended stream whose frames are all complete: [h3_assemble true] *)
+      revert H. clear. induction fs as [|f fs IH]; cbn [h3_assemble]; [discriminate|].
+      destruct (Nat.eqb (h3_type f) H3_HEADERS).
+      + destruct (h3_tail (h3_payload f) [] fs) as [[m|] b]; [discriminate|reflexivity].
+      + destruct (Nat.eqb (h3_type f) H3_DATA); [reflexivity|exact IH].
+    - destruct (h3_assemble false fs); try reflexivity; destruct ended; discriminate. }
+  destruct A as [Ee|A].
+  - destruct (Er Ee) as [-> ->]. reflexivity.
+  - destruct e'; cbn [fst].
+    + exact (h3_assemble_err_app false ended' fs fs' A).
+    + reflexivity.
+    + rewrite (h3_assemble_err_app false false fs fs' A). reflexivity.
+Qed.
 
 (** ** Progress and the place of the end of the stream (T01)
 
@@ -222,7 +446,8 @@ Qed.
 Theorem h3_front_ended_decides reject x : h3_front reject true x <> NOpen.
 Proof.
   unfold h3_front. destruct (h3_frames reject x);
-    [apply h3_assemble_ended_decides|cbn; discriminate|cbn; discriminate].
+    [apply h3_assemble_ended_decides|cbn; discriminate|].
+  destruct (h3_assemble false (h3_done reject x)); discriminate.
 Qed.
 
 Theorem h3_front_open_not_ended reject ended x :
@@ -232,20 +457,34 @@ Proof.
 Qed.
 
 Theorem h3_front_trunc_iff reject ended x :
-  h3_front reject ended x = NTrunc <-> ended = true /\ h3_frames reject x = HTrunc.
+  h3_front reject ended x = NTrunc
+  <-> ended = true /\ h3_frames reject x = HTrunc /\ h3_assemble false (h3_done reject x) <> NErr.
 Proof.
   unfold h3_front. split.
   - destruct (h3_frames reject x) as [fs| |].
     + intros H. exfalso. exact (h3_assemble_not_trunc ended fs H).
     + discriminate.
-    + destruct ended; [intros _; split; reflexivity|discriminate].
-  - intros [-> ->]. reflexivity.
+    + destruct (h3_assemble false (h3_done reject x)) eqn:A; try discriminate;
+        destruct ended; try discriminate; intros _; split; try reflexivity; split; congruence.
+  - intros (-> & -> & N). destruct (h3_assemble false (h3_done reject x)); try reflexivity.
+    exfalso. exact (N eq_refl).
 Qed.
 
-(** The same bytes on a stream that has not ended are not an error. *)
+(** The same bytes on a stream that has not ended are not an error,
+    unless the frames already complete are an invalid sequence. *)
 Theorem h3_front_trunc_open reject x :
-  h3_frames reject x = HTrunc -> h3_front reject false x = NOpen.
-Proof. unfold h3_front. intros ->. reflexivity. Qed.
+  h3_frames reject x = HTrunc -> h3_assemble false (h3_done reject x) <> NErr ->
+  h3_front reject false x = NOpen.
+Proof.
+  unfold h3_front. intros -> N. destruct (h3_assemble false (h3_done reject x)); try reflexivity.
+  exfalso. exact (N eq_refl).
+Qed.
+
+(** The case the review found: DATA before HEADERS, then the first byte
+    of another frame.  Before the change this stream was "open". *)
+Example h3_front_remembers_sequence_error :
+  h3_front (fun _ => false) false [Byte.x00; Byte.x00; Byte.x00] = NErr.
+Proof. reflexivity. Qed.
 
 (** Same conclusion as in HTTP/2, reached the same way: the wire-layer
     decision point decides whether, not what. *)
@@ -253,8 +492,8 @@ Theorem h3_front_profile_free r1 r2 ended x m1 m2 :
   h3_front r1 ended x = NOk m1 -> h3_front r2 ended x = NOk m2 -> m1 = m2.
 Proof.
   unfold h3_front.
-  destruct (h3_frames r1 x) as [fs1| |] eqn:F1; [|discriminate|destruct ended; discriminate].
-  destruct (h3_frames r2 x) as [fs2| |] eqn:F2; [|discriminate|destruct ended; discriminate].
+  destruct (h3_frames r1 x) as [fs1| |] eqn:F1; [|discriminate|destruct (h3_assemble false (h3_done _ x)); try discriminate; destruct ended; discriminate].
+  destruct (h3_frames r2 x) as [fs2| |] eqn:F2; [|discriminate|destruct (h3_assemble false (h3_done _ x)); try discriminate; destruct ended; discriminate].
   assert (fs1 = fs2) as <- by (eapply h3_frames_reject_irrelevant; eassumption).
   intros H1 H2. rewrite H1 in H2. injection H2 as <-. reflexivity.
 Qed.

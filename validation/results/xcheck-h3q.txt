@@ -28,6 +28,8 @@ frame/data-first             ok   RFC 9114 §4.1: DATA before HEADERS
     model: OUT:0:H3_FRAME_UNEXPECTED
 frame/settings               ok   RFC 9114 §7.2.4: SETTINGS on a request stream
     model: OUT:0:H3_FRAME_UNEXPECTED
+frame/data-first-then-partial ok   RFC 9114 §4.1: DATA before HEADERS stays H3_FRAME_UNEXPECTED when half of another frame follows, ended or not (Observe: final stability)
+    model: OUT:0:H3_FRAME_UNEXPECTED OUT:4:H3_FRAME_UNEXPECTED
 frame/truncated              ok   RFC 9114 §7.1: ended inside a frame
     model: OUT:0:H3_FRAME_ERROR
-16 cases, 16 as expected
+17 cases, 17 as expected
