@@ -103,6 +103,7 @@ HapEnvH2Pair.pair_v2_hap_hap
 HapEnvH2Pair.pair_v2_hap_ngx
 HapEnvH2Pair.pair_v2_hap_rfc
 HapEnvH2Pair.pair_v2_hap_tomcat
+HapFull.hap_req_agree_full
 HapFwdPos.pair_hapx_hap
 HapFwdPos.pair_hapx_ngx
 HapFwdPos.pair_hapx_node
