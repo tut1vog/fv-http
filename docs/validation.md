@@ -195,7 +195,7 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 | --- | --- | --- | --- |
 | h2spec（`http2`、`hpack`、`generic`）及 2 条补充 | 149 | 146 | 3 条：`5.3.1/1`、`5.3.1/2` 是 RFC 7540 的旧条款，`6.9.2/2` 是驱动的限制（见表后）。首轮 19 条，X1–X8 已修 |
 | gRPC 官方文档和互通测试 | 79 | 79 | 无（第二轮复审后加了 `rst/5`、`map/101` 两条，第三轮复审后加了 `h2/*` 五条、`life/*` 两条）。首轮 12 条归为 G2、G3、G6，已修（G1、G4、G5 在 PR 144 已修） |
-| RFC 9204 附录 B 及变体，及连接级阻塞流 | 29 | 29 | 无。首轮 7 条归为 Q1、Q2、Q4，已在 QPACK 修订里修好（Q3 在 PR 144 已修） |
+| RFC 9204 附录 B 及变体，及连接级阻塞流 | 23 | 23 | 无（第四轮复审后删去 6 条 `/ric` 重复执行）。首轮 7 条归为 Q1、Q2、Q4，已在 QPACK 修订里修好（Q3 在 PR 144 已修） |
 | RFC 9114 §4.2–§4.3 | 20 | 20 | 无。首轮 1 条即 X5，已修 |
 
 - **帧层、错误码、SETTINGS、PING、GOAWAY、流状态的大部分规则与 h2spec 一致**：未知帧类型和标志、帧长上限、各类帧的长度与 stream 0 检查、idle 流上的非法帧、流号奇偶与递增、并发上限、字段块中插入其他帧、伪头部字段的各条 MUST、connection-specific 字段、content-length 与 DATA 不符，全部按 h2spec 的期望给出了同样的错误和作用范围。
@@ -251,14 +251,16 @@ H1 有 HTTP Garden 和 RFC 示例做对照，H2、H3、gRPC 之前只有 RFC 条
 | # | 严重度 | 类别 | 内容 | 依据 | 用例 |
 | --- | --- | --- | --- | --- | --- |
 | Q1 | 高（已修） | 过窄 | `Qpack.dynamic_ref_ok base abs` 是 `abs < base`。按参数名传 Base 时，所有 post-base 引用都被拒，RFC 自己的 B.2 示例就过不了（B.3–B.5 因此跑不到） | RFC 9204 §4.5.3、§4.5.5（post-base 引用 abs ≥ Base），§2.2.3（只有 abs ≥ Required Insert Count 或已驱逐才是错误） | `B.2`–`B.5` |
-| Q2 | 高（已修） | 缺失 | 如果把这个参数读成 Required Insert Count，B.2–B.5 全部通过，但「引用已被驱逐的条目」就没有任何检查：B.5 之后再引用绝对索引 0，模型放行，只有驱动查表时发现条目不在。两种读法下都有一条 MUST 不成立，需要两个条件一起判 | RFC 9204 §2.2.3：「a dynamic table entry that has already been evicted or that has an absolute index greater than or equal to the declared Required Insert Count ... MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED」 | `B.5-evicted-ref/ric` |
-| Q3 | 低（PR 144 已修） | 过窄 | Required Insert Count 比所需大、且解码方不取 §2.2.1 的 MAY 时，`ric_verdict` 返回 `RicBlock`。此时引用的条目都已到达，没有可等待的东西，不报错就应正常解码 | RFC 9204 §2.2.1 | `B.2-ric-large-blocking/ric` |
+| Q2 | 高（已修） | 缺失 | 如果把这个参数读成 Required Insert Count，B.2–B.5 全部通过，但「引用已被驱逐的条目」就没有任何检查：B.5 之后再引用绝对索引 0，模型放行，只有驱动查表时发现条目不在。两种读法下都有一条 MUST 不成立，需要两个条件一起判 | RFC 9204 §2.2.3：「a dynamic table entry that has already been evicted or that has an absolute index greater than or equal to the declared Required Insert Count ... MUST treat this as a connection error of type QPACK_DECOMPRESSION_FAILED」 | `B.5-evicted-ref` |
+| Q3 | 低（PR 144 已修） | 过窄 | Required Insert Count 比所需大、且解码方不取 §2.2.1 的 MAY 时，`ric_verdict` 返回 `RicBlock`。此时引用的条目都已到达，没有可等待的东西，不报错就应正常解码 | RFC 9204 §2.2.1 | `B.2-ric-large-blocking` |
 | Q5 | 高（已修，第三轮复审 T05 时发现） | 过窄 | `decode_insert_count` 以 TotalNumberOfInserts 而不是 MaxValue = TotalNumberOfInserts + MaxEntries 回绕，解不出比已收插入数更大的 Required Insert Count，所以任何会阻塞的字段节都被当成 QPACK_DECOMPRESSION_FAILED；另外 ReqInsertCount 等于 FullRange 时给出 0 而不是报错。原有用例里阻塞只出现在 `B.2-blocked`（承诺 0 个阻塞流，期望恰好也是这个错误），所以没有暴露 | RFC 9204 §4.5.1.1 的伪代码 | `blk/*`，`insert_count_rfc_example` |
 | Q4 | 低（已修） | 定义错误 | `eviction_ok` 差一：`kept` 把新条目也算进去，允许驱逐一个未确认的条目。解码方这条检查本身比 RFC 严（§2.1.1 是编码方的 MUST NOT），但按模型自己的规则也算错了 | RFC 9204 §2.1.1 | `evict-only-entry` |
 
 修订后：`Qpack.field_ref_verdict` 同时拿 Required Insert Count 和 Base，引用必须落在 [已驱逐条数, Required Insert Count) 之内，post-base 引用按 Base + i 算；`eviction_ok` 改成严格小于。驱动随之改为调用 `field_ref_verdict` 和 `encoder_ref_verdict`，并在解出一个 Required Insert Count 非零的字段节后把已确认数推进到它（§4.4.1 的 Section Acknowledgment）。`B.5-evict-unacked` 只重放编码方指令流，解码方一次确认都没发，按模型在解码方核对 §2.1.1 的规则应当拒绝，期望值改成 QPACK_ENCODER_STREAM_ERROR，和 `evict-only-entry` 一致；修订前它「通过」是 Q4 的差一造成的。
 
 第三轮复审（T05）之后：阻塞流的数量不再由驱动给定（修订前驱动给 `blocked_verdict` 传 1，遇到第一个阻塞的字段节就停）。等待中的字段节表在模型里（`Qpack.block_section`、`Qpack.unblock`）：按流计数，同一流的多个字段节只算一个；Insert Count 增长后按流内顺序放行。驱动只按模型给的标签保存字段节的字节，在每个 `ENC` 步之后调用 `unblock`，把放行的字段节重新交给 `qsection_verdict`。新增 `blk/*` 五条：阻塞后被插入放行、两个流超过承诺 1、同一流两个字段节只算一个、两个流在承诺 2 之内都被放行、只到一条插入时第二个流超限。为此修了 Q5。原有 24 条结果逐字不变，共 29 条全部符合。
+
+第四轮复审（U03、U04）之后：记录文件保存每条用例的整条模型输出（此前只存最后 220 个字符，5 条被截断，`check-xcheck.sh` 比较的是截断后的文本）；6 条 `/ric` 用例与对应的普通用例调用同一个模型函数，是重复执行，删去。`B.5-evicted-ref` 改为普通用例（它原先只有 `/ric` 版本）。QPACK 共 23 个不同场景，全部符合。
 
 其余与 RFC 一致：B.1，容量超过 SETTINGS_QPACK_MAX_TABLE_CAPACITY，条目大于容量，静态索引 99，Required Insert Count 比所需小，§2.2.1 的 MAY（impatient 档报错），负的 Base，编码后的 insert count 超过 2×MaxEntries，阻塞流超过承诺。
 

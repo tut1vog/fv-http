@@ -236,6 +236,16 @@
 | T05 | RFC 9204 §2.1.2、§4.5.1.1 | 阻塞流数由 xcheck 驱动固定传 1；模型只比较给定数与上限 | 连接级等待表进模型：`block_section` 按流计数（同一流只算一次）并对照上限，`unblock` 按 Insert Count 与流内顺序放行；驱动只存字节。顺带发现并修了 `decode_insert_count` 偏离 §4.5.1.1 伪代码（以 TotalNumberOfInserts 而非 MaxValue 回绕，解不出会阻塞的 RIC；FullRange 被当成 0）| `Qpack.block_section_within_promise`、`same_stream_counts_once`、`new_stream_counts_one`、`one_stream_too_many`、`same_stream_within_promise`、`zero_promise_blocks_nothing`、`unblock_released`、`unblock_partition`、`unblock_count_le`、`unblock_keeps_unreached`、`insert_count_rfc_example`、`insert_count_ahead_of_inserts` |
 | T06 | — | gRPC xcheck 用前缀匹配，`map/101` 允许两种结果而 Rocq 定理只允许 `GMalformed`；汇总只有一个通过数 | `map/101`、`resp/compressed-no-encoding` 收紧为单一结果；比较分整条相等、只比状态、多结果之一三档并分别计数；`validation/xcheck/README.md` 写明四组各自比较什么 | — |
 
+### 第四轮复审之后的修订
+
+第四轮复审（fv-http `e54c3b8`）的问题集中在抽象层之间的组合与验证精度，提出 U01–U05。
+
+| 编号 | 条款 | 原来的问题 | 修订 | 相关定理 |
+| --- | --- | --- | --- | --- |
+| U03 | — | `qpack_cases.py` 只记录每条输出的最后 220 个字符，`validation/xcheck/README.md` 却说记录整条输出 | 记录整条输出，只有终端显示可以截断 | — |
+| U04 | — | 6 条 `/ric` 用例与普通用例调用同一个模型函数，是重复执行，却计入用例数 | 删去，QPACK 23 个不同场景；README 分列场景数与执行次数 | — |
+| U05 | RFC 9113 §8 | `grpc_status_is_h2_valid` 的结论是「所选 profile 下 `accept_resp` 接受」，文档有时读成「符合 RFC 9113」 | 统一表述：对所选 H2 profile 成立；与 RFC 的关系依赖 profile 的符合性和 `accept_resp` 的忠实度 | `Grpc.grpc_status_is_h2_valid` |
+
 ## 总体判断
 
 - **在仓库定下的范围内，翻译基本做完了。** RFC 9112、9110、9111、7541、9204 范围内 100%；RFC 9113 范围内 100%，RFC 9114 剩 3 条永久近似，都是模型陈述不了的条款，没有待做项。

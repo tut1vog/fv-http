@@ -59,7 +59,8 @@ def main():
         bad += not ok
         if not ok:
             print("%s: %s\n  expect %s; strict %s, lenient %s" % (cid, cl, exp, s, l))
-    print("%d cases, %d as expected under both profiles" % (len(C), len(C) - bad))
+    print("%d cases, %d as expected under both profiles (%d runs: each case under strict and lenient)"
+          % (len(C), len(C) - bad, 2 * len(C)))
 
 
 if __name__ == "__main__":
