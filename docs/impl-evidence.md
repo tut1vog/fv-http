@@ -916,24 +916,99 @@ BR 补充（`CoreResidual.v`）：证书不必手工给出。`record_cert R` 取
 `scripts/check-blind.py` 在证明项层面审计 `rc3` 只到达 Bytes 与 ResidualDomain。`residual_domain_matrix`：
 
 - 三个类别都非空（`rd3_nonempty`，见证 `w_hap`、`w_ngx`、空输入）；
-- HAProxy 模型的任何扩展上界都含类 0（`hap_needs_class`），nginx 模型的都含类 1（`ngx_needs_class`）。这两个模型的完整残差不可计算，所以这里只给出下界；
+- HAProxy 模型的任何扩展上界都含类 0（`hap_needs_class`），nginx 模型的都含类 1（`ngx_needs_class`）。目前尚未建立求取这两个模型完整最优残差类别集合的可执行方法，已有证据只给出了必要类别的下界（对单个输入计算 `residual I x` 是可以的；难点在于判断某个类别中是否存在被接受的输入，这是无限输入空间上的存在性问题，本文没有证明它对这两个模型不可判定）；
 - 合成实现 `syn`（L 加类 0）：最优扩展上界是 `(lenient, {0})`，它精确、有信息量，并且严格小于 `(lenient, top)`（`syn_optimal`）；
 - 独立实现族 `fam θ`：残差为空，最优扩展上界是 `(ptheta θ, ∅)`，就是 v1 的最小上界（`fam_optimal`）。
 
 ### 25.7 限制
 
-- 类别由人选定。`rd3` 只是演示：类别越粗，最优近似越不精确。类别的选择需要独立的依据，BS 只给出评价它的数学标准（精确、有信息量）。
-- α 对任意的无限输入语言不一定可计算；对模型只能得到下界（来自见证或记录）。
+- 类别由人选定。`rd3` 只是数学演示，不作为正式的 v2 分类标准：类别越粗，最优近似越不精确。`check-blind.py` 只确认分类器在定义依赖上独立于实现；分类依据是否有合理的语义解释、是否适用于其他实现、是否支持流式语义（第 26 节说明 `rd3` 的类 2 含空输入，因而不支持），都需要另行研究。BS 只给出评价分类的数学标准（精确、有信息量）。
+- α 是存在性命题，BS 只给出条件存在性（`alpha_dec`、`alpha_em`）和有限列表上的计算（`alpha_list`）；对两个模型目前只有下界（来自见证或记录）。
 - 仍然只涉及接受集合，不推出 `Contract`、`SafeLife` 或 `SoundPlus`。解析结果、剩余字节、等待与关闭语义留给 BT，其中 `core_parser_not_stable` 已说明简单的接受投影不保持流式稳定性。
 
 假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
 
-## 26. 后续
+## 26. 流式可实现性与结构化精化（BT，`theories/StreamRealize.v`）
+
+BS 的扩展 profile 只是字节串集合。解析器还决定消息在哪里结束、读出什么请求、是否关闭连接、何时等待。BT 研究两个问题：什么样的接受语言能由良构的流式解析器实现；以及如何在接受语言之上加一层结构化语义。本节不改变 Profile v1。
+
+### 26.1 可实现性（BT01–BT03）
+
+- `Realizable A`：存在满足 `WellFormedPlus`（后缀、进展、接受与拒绝的稳定性、消费前缀充分性）的解析器，其接受语言恰好是 A；
+- `UpClosed A`：A 中的输入追加任意字节后仍在 A 中；
+- `realizable_necessary`：可实现的语言后缀封闭，且不含空输入；
+- `realizable_iff`：这两个条件也是充分的。构造 `realize A` 读到最短的被接受前缀为止（`split_acc`），从不拒绝（`realize_wfp`、`realize_acc`）。
+
+所以在接受语言这一层，可实现性完全由两个集合性质刻画。
+
+扩展语言：
+
+- `ext_realizable_iff`：`eacc D E` 可实现，当且仅当它后缀封闭且不含空输入；
+- `optimal_not_realizable`：反例。`zpar` 接受 L 以及所有含字节 `Z` 的输入，它是 `WellFormedPlus` 的。它的残差与 `rd3` 的类 2 相交，而类 2 含空输入，所以 `rd3` 上 `zpar` 的任何扩展上界（包括最优的那个）都不可实现。BS 的最优性不推出可实现性；
+- `ext_realizable_suff`：一个充分条件 `GammaUp`。所选类别在追加字节后仍在类别中（或落入 A(P)），且不含空输入。
+
+### 26.2 结构化接受关系（BT04–BT06）
+
+- `SRel`：输入、请求、剩余字节、关闭决定之间的关系；`rel_of I`：解析器的接受关系；
+- `forget`、`forget_rel_of`：投影回接受语言。
+
+消费边界：
+
+- `same_lang_same_boundary`：两个 `WellFormedPlus` 解析器接受语言相同，则在同一输入上剩余字节相同（复用 `PrefixSufficient.wellformed_plus_boundary`）；
+- `same_lang_diff_boundary`：去掉消费前缀充分性，边界就不再由语言决定（`take1`、`take2`）；
+- 请求与关闭决定不由语言决定（`PrefixSufficient.boundary_not_reading`、`boundary_not_close`）。
+
+结构化核心与残差：
+
+- `score`、`sres`：按 `facc lenient x` 划分关系；
+- `srel_decompose`、`srel_disjoint`：分解且不交；
+- `forget_score`、`forget_sres`：投影后恰好是 BR 的 `core`、`residual`。
+
+### 26.3 流式稳定性义务（BT07）
+
+`SSem` 是结构化语义（接受关系加拒绝关系，等待就是两者都没有，`swait`）。各项义务分开表述：`SSuffix`、`SProgress`、`SStable`（接受与拒绝在追加字节后保持）、`SCps`；`SFunctional` 要求每个输入只有一个答案。
+
+- `sem_of_wfp`：解析器 `WellFormedPlus` 当且仅当它的结构化语义满足这些义务；
+- `swait_sem_of`：等待恰好是 `ONeedMore`。等待不要求稳定：追加字节后既可能接受，也可能拒绝；
+- `srealizable_necessary`：能由解析器实现的结构化语义必须满足这些义务，并且是函数式的。
+
+### 26.4 结构化精化（BT08）
+
+- `SRefines I R`：I 的每个接受结果在 R 中有对应项，请求相同、剩余字节相同；关闭决定只允许单向偏离，即规范关闭时实现必须关闭，实现可以在规范不关闭时关闭；
+- `ext_srel p G Rr`：在 A(p) 上用 v1 的结构化语义，在 G 上用残差关系 Rr；
+- `srefine_extup`：结构化精化推出 BS 的扩展上界；
+- `extup_not_srefine`：反方向不成立。`relabel lenient req_b` 与 `spec lenient` 接受语言相同、满足 `WellFormedPlus`，是扩展上界，但读出的请求不同，所以不精化。
+
+### 26.5 保守扩展（BT09）
+
+- `ext_srel_empty`：没有残差类别时，`ext_srel` 就是 v1 的结构化语义 `rel_of (spec p)`；
+- `srefine_v1`：此时结构化精化就是对 `spec p` 的精化；
+- `srefine_v1_upper`：它推出 v1 的 `Upper I p`。
+
+### 26.6 独立实例（BT10）
+
+`zp`：v1（`spec lenient`），再加上所有以 NUL 字节开头的输入。这些输入只读一个字节，并关闭连接。lenient 在第一个字节就拒绝 NUL（`lenient_nul`），所以两部分不相交。`stream_realize_matrix`：
+
+- `zp` 是 `WellFormedPlus` 的（`zp_wfp`）；
+- 两类别域 `rd_nul`（NUL 开头 / 其余）上，`zp` 的最优扩展上界是 `(lenient, {0})`。它有信息量，而且可实现，就是 `zp` 自身的语言（`zp_eacc`）；
+- `zp` 结构化地精化 `ext_srel lenient (gamma rd_nul {0}) r_nul`（`zp_srefines`）；
+- 与之对照，`rd3` 上的 `zpar` 没有可实现的扩展上界，`relabel` 覆盖但不精化。
+
+### 26.7 未解决的问题与限制
+
+- 结构化最优近似：加入请求、剩余字节和关闭决定后，BS 的交封闭与最优近似是否仍然成立，本节不作断言。
+- 结构化语义的充分条件：`srealizable_necessary` 只给出必要条件；由一个关系构造解析器需要可判定性或选择，本节没有处理。
+- `GammaUp` 只是充分条件；什么样的分类器同时有语义依据并满足它，有待研究。
+- 本节不推出 `Contract`、`SafeLife` 或 `SoundPlus`；与这些性质的连接是 BU。
+
+假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
+
+## 27. 后续
 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
 - 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能；第 23.5 节给出必要条件：域内残差为空）。
-- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似。后续 BT 把扩展推广到解析结果、剩余字节与关闭语义（需要保留 `ONeedMore` 的结构化投影，见 `core_parser_not_stable`），BU 证明现有安全性质的保守扩展与迁移。类别的选择依据也有待研究。Profile v1 保持冻结。
+- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化。后续 BU 证明现有安全性质（`Contract`、`SafeLife`、EA3）的保守扩展与迁移；结构化最优近似与类别的选择依据仍有待研究。Profile v1 保持冻结。
 - 部署元数据：注册表版本与实现构建标识一并纳入 `DeployId`（BO 评审 P2）。
 - 非确定性实现：`conflict_unfaithful` 只对确定性解析器成立。
 - 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。
