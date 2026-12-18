@@ -69,3 +69,5 @@
 ## 6. v17 冻结根
 
 `SDSemPolicy.fnorm`、`Preserve`、`Graph`、`CommitSemIntegrity`、`ReadBridge`、`EPol`；`SDSemJoint.Dec2`、`Dec3`。旧哈希不变。
+
+> v18（`smuggling-audit-v18.md`）：解码唯一性、最低字段要求 `Kreq`、`fnorm` 的来源、授权改写接口与请求走私在完整性理论中的位置。

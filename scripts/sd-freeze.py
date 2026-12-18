@@ -107,6 +107,14 @@ ROOTS = [
     ("SDSemPolicy.EPol", "policy on a decoded source (v17, SD142)"),
     ("SDSemJoint.Dec2", "HTTP/2 source decoding (v17, SD148)"),
     ("SDSemJoint.Dec3", "HTTP/3 source decoding (v17, SD149)"),
+    ("SDAudit.rfc_rewritable", "names an intermediary may rewrite (v18, SD154)"),
+    ("SDAudit.Kreq", "minimal required field scope (v18, SD154)"),
+    ("SDAudit.PreserveRaw", "raw field preservation (v18, SD155)"),
+    ("SDAudit.HopSpec", "hop specification: scope and authorisation (v18, SD156)"),
+    ("SDAudit.Conforms", "conformance to a hop specification (v18, SD156)"),
+    ("SDAudit.NgxAuth", "nginx's authorised rewrites (v18, SD156)"),
+    ("SDAudit.BoundaryViolation", "smuggling as a boundary violation (v18, SD159)"),
+    ("SDAudit.RequestIntegrity", "request integrity (v18, SD159)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
