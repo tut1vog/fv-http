@@ -3031,7 +3031,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3464,6 +3464,7 @@ Print Assumptions ProfileClosure.join_rho_strict.
 Print Assumptions ProfileClosure.meet_exact.
 Print Assumptions ProfileClosure.meet_rho.
 Print Assumptions ConstrainedSilence.spec_structured.
+Print Assumptions ConstrainedSilence.structured_iff.
 Print Assumptions ConstrainedSilence.pre_spec.
 Print Assumptions ConstrainedSilence.pre_app.
 Print Assumptions ConstrainedSilence.pre_len.
@@ -3501,7 +3502,43 @@ Print Assumptions ConstrainedSilence.lower_rep_structured_finite_silent.
 Print Assumptions ConstrainedSilence.upper_rep_structured_adaptive_silent.
 Print Assumptions ConstrainedSilence.lower_rep_structured_adaptive_silent.
 Print Assumptions ProfileV1.profile_v1_probes.
+Print Assumptions ProfileV1.v1_identification_baseline.
+Print Assumptions ProfileV1.v1_algebra_baseline.
+Print Assumptions ProfileV1.v1_coverage_baseline.
+Print Assumptions ProfileV1.v1_abstraction_baseline.
+Print Assumptions ProfileV1.v1_limits_baseline.
 Print Assumptions ProfileV1.profile_v1_baseline.
+Print Assumptions ProfileV1.v1_compatible_self.
+Print Assumptions ProfileV1.v1_compatible_obs.
+Print Assumptions ImplContract.reads_accept.
+Print Assumptions ImplContract.contract_accept.
+Print Assumptions ImplContract.reads_generic.
+Print Assumptions ImplContract.contract_generic.
+Print Assumptions ImplContract.contract_accept_cov.
+Print Assumptions ImplContract.contract_confirmed.
+Print Assumptions ImplContract.contract_consistent.
+Print Assumptions ImplContract.contract_refuted.
+Print Assumptions ImplContract.contract_upper_rep.
+Print Assumptions ImplContract.contract_sound_plus.
+Print Assumptions ImplContract.deploy_reads.
+Print Assumptions ImplContract.deploy_contract.
+Print Assumptions ImplContract.bound_needed.
+Print Assumptions ImplContract.semantic_close_boundary.
+Print Assumptions ImplContract.reads_needed.
+Print Assumptions ImplContract.points_cover.
+Print Assumptions ImplContract.bounded_compose.
+Print Assumptions ImplContract.bounded_head_body.
+Print Assumptions ImplContract.visible_module.
+Print Assumptions ImplContract.backend_contract.
+Print Assumptions ImplContract.accept_bound_obs.
+Print Assumptions ImplContract.hap_boundary_agree.
+Print Assumptions ImplContract.ngx_boundary_agree.
+Print Assumptions ImplContract.hap_contract.
+Print Assumptions ImplContract.ngx_contract.
+Print Assumptions ImplContract.contract_weaken.
+Print Assumptions ImplContract.contract_domain.
+Print Assumptions ImplContract.contract_new_version.
+Print Assumptions ImplContract.contract_invalidated.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
