@@ -1478,6 +1478,7 @@ Print Assumptions ImplEA.off_sufficient_free.
 Print Assumptions ImplEA.off_not_sufficient_k4.
 Print Assumptions ImplEA.off_not_sufficient_owner.
 Print Assumptions ImplEA.off_own_sufficient_owner.
+Print Assumptions ImplEA.owned_by_out_of_range.
 Print Assumptions ImplEA.pool_record_function.
 Print Assumptions ImplEA.rrstar_reach.
 Print Assumptions ImplEA.impl_secure.
@@ -1489,8 +1490,41 @@ Print Assumptions ImplEAWit.ea_sat.
 V
 check_closed "EA end-to-end assurance" "$tmp/CheckEA.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckEA.v")" -eq 21 ] \
-  || { echo "error: expected 21 EA theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckEA.v")" -eq 22 ] \
+  || { echo "error: expected 22 EA theorems in the list" >&2; exit 1; }
+
+# bridge/ImplEA2.v, ImplEA2Wit.v: property-preserving refinement (docs/end-to-end-assurance.md, EA2).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckEA2.v" <<'V'
+From FvNgxBridge Require ImplPool ImplEA2 ImplEA2Wit.
+Print Assumptions ImplPool.raw_step_emb.
+Print Assumptions ImplEA2.obs_reflects.
+Print Assumptions ImplEA2.transfer_reflect.
+Print Assumptions ImplEA2.transfer.
+Print Assumptions ImplEA2.fwdsim_covered.
+Print Assumptions ImplEA2.ea2_transfer.
+Print Assumptions ImplEA2.fsim_fwdsim.
+Print Assumptions ImplEA2.degenerate_fsim.
+Print Assumptions ImplEA2.degenerate_intsafe.
+Print Assumptions ImplEA2.degenerate_covered_raw.
+Print Assumptions ImplEA2.degenerate_impl_secure.
+Print Assumptions ImplEA2.degenerate_not_preserving.
+Print Assumptions ImplEA2.int_safe_canon.
+Print Assumptions ImplEA2.rr_obs_sufficient.
+Print Assumptions ImplEA2.raw_fwdsim.
+Print Assumptions ImplEA2.emb_obs.
+Print Assumptions ImplEA2.raw_obs_preserved.
+Print Assumptions ImplEA2.raw_model_secure.
+Print Assumptions ImplEA2.raw_deploy_transfer.
+Print Assumptions ImplEA2.raw_impl_secure.
+Print Assumptions ImplEA2Wit.reach6.
+Print Assumptions ImplEA2Wit.dep6.
+Print Assumptions ImplEA2Wit.ea2_sat.
+V
+check_closed "EA2 property-preserving refinement" "$tmp/CheckEA2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckEA2.v")" -eq 23 ] \
+  || { echo "error: expected 23 EA2 theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not

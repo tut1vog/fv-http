@@ -56,20 +56,20 @@ hop 2 的前缀定理不受影响，`conn_body_le`、`fwdable_of_parts` 改为�
 
 所以 `t_lowcase` 不再是写出步的定义，只是证明里的中间量。
 
-**其余引理。** `scripts/impl-deps.py` 在 `bridge/theories` 的源码上，从两条主定理（以及 CP 的 `ImplPool.pool_isolation`、RR 的 `ImplRR.rr_e2e`、RRC 的 `ImplRR.rr_e2e_indexed` 、INT 的 `ImplSD.int_secure` 与 EA 的 `ImplEA.int_safe`）出发沿声明之间的引用做闭包。它检查下表里「用到」的引理都能到达，「未用到」的都到不了；有变化时 CI 失败。这是源码级扫描，结果偏多（注释外同名的声明也算引用），所以「✓」是上界；但只要证明里写了某个引理的名字，就不会漏报。
+**其余引理。** `scripts/impl-deps.py` 在 `bridge/theories` 的源码上，从两条主定理（以及 CP 的 `ImplPool.pool_isolation`、RR 的 `ImplRR.rr_e2e`、RRC 的 `ImplRR.rr_e2e_indexed` 、INT 的 `ImplSD.int_secure`、EA 的 `ImplEA.int_safe` 与 EA2 的 `ImplEA2.raw_impl_secure`）出发沿声明之间的引用做闭包。它检查下表里「用到」的引理都能到达，「未用到」的都到不了；有变化时 CI 失败。这是源码级扫描，结果偏多（注释外同名的声明也算引用），所以「✓」是上界；但只要证明里写了某个引理的名字，就不会漏报。
 
-| 引理 | `impl_chain_secure_scoped` | `impl_raw_secure` | `pool_isolation` | `rr_e2e` | `rr_e2e_indexed` | `int_secure` | `int_safe` | 说明 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `reqline_bridge`、`headers_bridge`、`chunked_bridge`、`prh_bridge`、`host_ok_corr`、`create_request_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | VST 模型与 fv-http 函数模型的六条桥接（T1、T2） |
-| `c_req_enc` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `c_req` 由 C 模型组合而成 |
-| `reqline_uri`、`c_uri_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 转发 target（T4） |
-| `parse_lowkey`、`hcaller_lk_eq`、`c_keys_bridge`、`cwrite_k_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `lowcase_key`（T6，AD2-04） |
-| `cwrite_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | C 写出等于 `fwd_of` 的序列化（IR06） |
-| `recv_any_split` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `recv()` 任意分片（IR04） |
-| `ngx_req_suffix`、`tiles_accept` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 来源与消费区间（AD2-01、02） |
-| `c_req_stable` | — | — | — | — | — | — | — | 模型每次在整个缓冲区上重新判定，不需要它 |
-| `hcaller_lowcase` | — | — | — | — | — | — | — | 主路径上由 `c_keys_bridge` 取代 |
-| `parse_two_calls`、`parse_calls`、`chunked_two_calls`、`chunked_calls` | — | — | — | — | — | — | — | 论证「`c_req` 一次调用」这一建模选择（T7）；C 侧没有调用方循环的规格可以组合 |
+| 引理 | `impl_chain_secure_scoped` | `impl_raw_secure` | `pool_isolation` | `rr_e2e` | `rr_e2e_indexed` | `int_secure` | `int_safe` | `raw_impl_secure` | 说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `reqline_bridge`、`headers_bridge`、`chunked_bridge`、`prh_bridge`、`host_ok_corr`、`create_request_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | VST 模型与 fv-http 函数模型的六条桥接（T1、T2） |
+| `c_req_enc` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `c_req` 由 C 模型组合而成 |
+| `reqline_uri`、`c_uri_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 转发 target（T4） |
+| `parse_lowkey`、`hcaller_lk_eq`、`c_keys_bridge`、`cwrite_k_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `lowcase_key`（T6，AD2-04） |
+| `cwrite_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | C 写出等于 `fwd_of` 的序列化（IR06） |
+| `recv_any_split` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `recv()` 任意分片（IR04） |
+| `ngx_req_suffix`、`tiles_accept` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 来源与消费区间（AD2-01、02） |
+| `c_req_stable` | — | — | — | — | — | — | — | — | 模型每次在整个缓冲区上重新判定，不需要它 |
+| `hcaller_lowcase` | — | — | — | — | — | — | — | — | 主路径上由 `c_keys_bridge` 取代 |
+| `parse_two_calls`、`parse_calls`、`chunked_two_calls`、`chunked_calls` | — | — | — | — | — | — | — | — | 论证「`c_req` 一次调用」这一建模选择（T7）；C 侧没有调用方循环的规格可以组合 |
 
 最后一行是仍然存在的组合缺口：`ImplDecide.c_req` 把头部行和 chunked 解析器各调用一次，作用在已收到的全部字节上；nginx 则是每次 `recv()` 后续读。续读引理证明了两者对解析器本身给出相同结果，但 nginx 的调用方循环（`ngx_http_read_request_header`、`ngx_http_process_request_headers`、请求体过滤器）和缓冲区搬移（`ngx_http_alloc_large_header_buffer`）在 fv-nginx 里没有 VST 规格，因此没有一个「调用方循环 = `c_req`」的机器检查定理。这仍是 T3、T7 的人工核对项。
 
@@ -138,7 +138,7 @@ hop 2 的前缀定理不受影响，`conn_body_le`、`fwdable_of_parts` 改为�
 
 ### 证明项级依赖审计
 
-`scripts/impl-deps.py` 扫的是源码。`scripts/impl-deps-term.py` 直接问 Rocq：从各条根定理（两条主定理、`ImplPool.pool_isolation`、`ImplRR.rr_e2e`、`ImplRR.rr_e2e_indexed`、`ImplSD.int_secure`、`ImplEA.int_safe`）出发，对每个常量用 `Print` 打印证明项（`Set Printing All`、`Set Printing Fully Qualified`，不限打印深度，避免记法与短名藏住常量，也避免深层子项被省略成 `...`）；用 `About` 把找到的每个 `FvNgxBridge.*` 名字化成规范路径（`D.c_req` 这类模块别名化为 `ImplDecide.c_req`）；一直追到没有新的 `FvNgxBridge` 常量为止。`FvHttp`、`NginxFV`、标准库里的常量不追（被审计的引理都在 `bridge/theories`）。
+`scripts/impl-deps.py` 扫的是源码。`scripts/impl-deps-term.py` 直接问 Rocq：从各条根定理（两条主定理、`ImplPool.pool_isolation`、`ImplRR.rr_e2e`、`ImplRR.rr_e2e_indexed`、`ImplSD.int_secure`、`ImplEA.int_safe`、`ImplEA2.raw_impl_secure`）出发，对每个常量用 `Print` 打印证明项（`Set Printing All`、`Set Printing Fully Qualified`，不限打印深度，避免记法与短名藏住常量，也避免深层子项被省略成 `...`）；用 `About` 把找到的每个 `FvNgxBridge.*` 名字化成规范路径（`D.c_req` 这类模块别名化为 `ImplDecide.c_req`）；一直追到没有新的 `FvNgxBridge` 常量为止。`FvHttp`、`NginxFV`、标准库里的常量不追（被审计的引理都在 `bridge/theories`）。
 
 这样看到的正是内核里证明项引用的常量：自动化（`auto`、`eauto`、类型类）找到的引理也在内；只在注释里出现的名字、别处同名的声明不在内。它检查的引理表与源码扫描相同，结果也相同：17 条在七条根定理的证明项里，6 条不在。两条主定理各自的闭包约有 6100 个 `FvNgxBridge` 常量。连接池的 `pool_isolation` 经 `pool_secure`、`pu_reach`、`pool_tiles` 用到同一组 17 条：池模型的每个上游连接复用单连接的写出与来源结论，没有绕开它们（`docs/connection-pool.md`）；`rr_e2e` 经 `pool_isolation` 用到同一组（`docs/request-response.md`）；`rr_e2e_indexed` 同样，`rr_e2e` 现在是它的推论；`int_secure` 经 `pool_sd_k3` 与 `rr_e2e_indexed` 用到同一组（`docs/integration.md`）；`int_safe` 经 `int_secure` 用到同一组（`docs/end-to-end-assurance.md`）。
 

@@ -4,6 +4,8 @@
 
 新文件 `bridge/theories/ImplEA.v`、`ImplEAWit.v`。全部无公理（`scripts/check-assumptions.sh` 的「EA end-to-end assurance」一块）。
 
+EA2（第 5 节，`ImplEA2.v`、`ImplEA2Wit.v`）补上 EA07 的逻辑缺口：`impl_secure` 的结论落在相关的模型状态上，仅有覆盖关系推不出实现自身安全。
+
 | 编号 | 工作 | 结果 |
 | --- | --- | --- |
 | EA01 | 修正 RR 与 SD 的逻辑依赖表述 | `docs/integration.md` 已改：证明的是 H ⟹ RR 安全、H ⟹ SD 安全、H ⟹ 联合对应，不是 RR 安全 ⟹ SD 安全 |
@@ -71,14 +73,14 @@ impl_secure : Deploy → CoveredRR → IReach x → (∀ s, Rel x s → Env s)
               → ∃ s, Rel x s ∧ RRReach s ∧ IntSafe s
 ```
 
-这就是评审期望的形状：实现行为包含在模型行为里（经 `Rel`）、部署假设、模型安全，推出实现的每个可达状态对应一个安全的模型状态。`IntSafe` 经 `Rel` 读回实现时说的是什么，取决于 `Rel` 保留了哪些字段；对 `ImplRaw` 的 `Emb`，客户端字节、nginx 的提交、写出字节、后端状态都是原样保留的。
+结论是：实现的每个可达状态 `x` 都有一个与之相关、满足 `IntSafe` 的可达模型状态 `s`。`IntSafe` 作用在 `s` 上，不是 `x` 上。只要 `Rel` 不保留安全相关的观察，这个结论可以是空的：`Rel x s := s = rinit` 对任何实现都满足 `FSim`（零步模型匹配），而 `IntSafe rinit` 因为没有上游连接而空真（EA2-02，`ImplEA2.degenerate_*`）。实现自身的安全由第 5 节的 `ea2_transfer` 给出，它另需观察保持。
 
 **EA08。** 部署假设集中在 `Deploy`；环境假设在 `Env`；后端读者是模型的一部分；后端合规是 `RespSafe` 的前提。
 
 **EA09。**
 
 - `self_fsim`：模型自身是一个实现（`Rel = eq`）。`ImplEAWit.ea_sat`：`rr_sat` 的末状态满足 `impl_secure` 的全部前提，`IntSafe` 成立；连接 0 上后端读了两条请求、nginx 读了两次交换，结论不空。
-- `raw_req_safe`：单连接实现模型 `ImplRaw`（请求处理精化到 C 模型，`impl_raw_secure`）的每个可达状态都嵌入一个可达的池状态（`raw_embeds`），在 `impl_raw_secure` 的范围内（连接短于 10^64 字节、提交的请求在 `RawScope` 内）其请求方向满足 `ReqSafe`。`ImplRaw` 没有响应方向，所以这里只有 `ReqSafe`；`ImplRaw` 的非平凡具体运行尚未构造，非空性由 `ea_sat` 在池模型上给出。
+- `raw_req_safe`：单连接实现模型 `ImplRaw`（请求处理精化到 C 模型，`impl_raw_secure`）的每个可达状态都嵌入一个可达的池状态（`raw_embeds`），在 `impl_raw_secure` 的范围内（连接短于 10^64 字节、提交的请求在 `RawScope` 内）其请求方向满足 `ReqSafe`。`ImplRaw` 没有响应方向，所以这里只有 `ReqSafe`。`ea_sat` 是模型对自身的实例（自模拟）；`ImplRaw` 自己的非空运行与直接作用于 `ImplRaw` 状态的结论见第 5 节（`raw_impl_secure`、`ImplEA2Wit.ea2_sat`）。
 - 依赖清单：`int_safe` 加入 `scripts/impl-deps.py` 与 `scripts/impl-deps-term.py` 的根；它在证明项中用到的精化引理与其他根相同（17 条）。
 
 ## 4. EA10：端到端 Assurance Matrix
@@ -98,10 +100,12 @@ impl_secure : Deploy → CoveredRR → IReach x → (∀ s, Rel x s → Env s)
 | nginx 的上游响应读者 | 满足 `ExchangeRefines` | **人工假设，且已知有偏差**（`NgxResp.ngx_resp_dev_1xx`：真实 nginx 在 1xx 上与 RFC 读者不同） | `Deploy.d_reader` |
 | 后端 | 读请求用 `spec_full_mr prof`；只写回答（`r_bad = false`） | 人工假设（环境） | 模型参数、`RespSafe` 前提 |
 | 部署配置 | `HostCfg`、默认 `proxy_pass` 等 | 人工假设（部署） | `Deploy.d_host`、T9 |
-| 环境与输入范围 | `Bound`、`Scope`（`RawScope`：target 与字段在 RFC 范围内、origin-form） | 人工假设（环境），部分由定理拆分 | `Env`、`docs/input-domains.md` |
+| 环境与输入范围 | `Bound`、`Scope`（`RawScope q = S.TargetFieldsOk (T.fwq q) && negb (U.em_of (D.bs (D.c_t q)))`：nginx **转发的** target（`fwq`）与字段在 RFC 范围内，且原 target 不是 `empty_path_in_uri` 的绝对形式；不要求原请求是 origin-form） | 人工假设（环境），部分由定理拆分 | `Env`、`DepI`、`docs/input-domains.md` |
 | SD 投影 | 请求方向 ¬K1、¬K3、¬K5；响应方向同；消息终点独立观察 | 机器证明 | INT、EA02 |
 | SD 定义本身 | K3 是请求走私的结构核心 | 人工假设（定义的外部有效性，SD 分支评估中） | `docs/smuggling-definition-v6.md`、`smuggling-assurance.md` |
-| 统一谓词与传递 | `int_safe`、`impl_secure` | 机器证明 | EA05、EA07 |
+| 统一谓词与传递 | `int_safe`、`impl_secure`（结论在相关的模型状态上） | 机器证明 | EA05、EA07 |
+| 观察保持的传递 | `ea2_transfer`：前向模拟 ∧ 观察保持 ∧ 模型安全 ∧ 部署假设传递 ⟹ 实现自身安全 | 机器证明 | EA2-03–06 |
+| `ImplRaw` 自身安全 | `raw_impl_secure`：每个满足 `DepI` 的可达 `ImplRaw` 状态，其自身观察 `oi c` 满足 `SafeObs`；`ea2_sat` 给出非空运行 | 机器证明（请求方向） | EA2-08、EA2-09 |
 | 实现被模型覆盖 | 真实 nginx 的执行都对应模型执行 | **部分**：请求处理经 T1–T7（外部证明 + 人工假设）；连接层是对模型的全称前向模拟；事件循环、内存、超时、调度未建模 | T10、T11 |
 | FIN 的延迟观察 | 晚到的请求得不到响应 | 机器证明（`RRLate`）；`RRLate` 下的 `rr_e2e` 未重证 | `docs/request-response.md` |
 | K4 / 头部语法一致性 | — | 未覆盖（投影没有头部边界，`off_not_sufficient_k4`） | |
@@ -110,6 +114,59 @@ impl_secure : Deploy → CoveredRR → IReach x → (∀ s, Rel x s → Env s)
 | 非干扰、响应内容保密 | — | 未覆盖 | `docs/request-response.md` |
 | HTTP/2、HTTP/3 上游 | — | 本链未覆盖（有单独的语义模型） | `docs/h2-h3-design.md` |
 
-**能说的结论。** 在 `Deploy`、`Env`、后端合规与上表列出的人工假设下，nginx 的 HTTP/1.1 连接池模型的每个可达状态，以及任何被它覆盖的实现的每个可达状态，满足 `IntSafe`：两个方向都没有 K1、K3、K5 违反，后端读到的每条请求来自唯一客户端的一段连续字节，每个响应交给发出对应请求的客户端，内容是后端对那条请求的回答。
+**能说的结论。** 在 `Deploy`、`Env`、后端合规与上表列出的人工假设下：
+
+- nginx 的 HTTP/1.1 连接池模型的每个可达状态满足 `IntSafe`：两个方向都没有 K1、K3、K5 违反，后端读到的每条请求来自唯一客户端的一段连续字节，每个响应交给发出对应请求的客户端，内容是后端对那条请求的回答。
+- 对一般的实现（EA07）：每个满足覆盖与环境条件的实现可达状态，都存在一个与之关联的、满足 `IntSafe` 的模型可达状态。实现自身安全性质的传递还要求证明关联关系保持相关安全观察（`ea2_transfer`）。
+- 对 `ImplRaw`（EA2-08）：这一要求已证明（`Emb` 保持 `RObs` 观察），所以每个满足 `DepI` 的可达 `ImplRaw` 状态，其自身的客户端字节、nginx 接受的请求、写往上游的字节与后端读者状态满足 `SafeObs`（请求方向的 K1、K3、K5 与来源、字节对应）。
 
 **不能说的结论。** 真实 nginx 部署没有请求走私。差距在上表的人工假设与未覆盖项里，最主要的是：nginx 上游响应读者不满足 `ExchangeRefines`（已知 1xx 偏差）、调用方循环与事件层没有机器证明、真实执行被模型覆盖只在请求解析与连接状态机上有证据。
+
+## 5. EA2：性质保持精化
+
+新文件 `bridge/theories/ImplEA2.v`、`ImplEA2Wit.v`；`ImplPool.raw_step_emb`（`raw_embeds` 的单步形式）。全部无公理（`scripts/check-assumptions.sh` 的「EA2 property-preserving refinement」一块）。
+
+| 编号 | 工作 | 结果 |
+| --- | --- | --- |
+| EA2-01 | `OwnedBy` 越界语义 | `OwnedBy j c x := nth_error (a_own x) j = Some c`；`owned_by_out_of_range`：越界时没有任何客户端（包括 0）拥有消息 `j` |
+| EA2-02 | 退化 `Rel` 反例 | `degenerate_fsim`、`degenerate_intsafe`、`degenerate_covered_raw`、`degenerate_impl_secure`、`degenerate_not_preserving` |
+| EA2-03 | 与实现、模型都无关的安全观察 | `RObs`、`SafeObs` |
+| EA2-04 | 分别定义实现观察与模型观察 | `oi : ImplRaw.rst → RObs`、`om : pst → RObs` |
+| EA2-05 | 观察保持 / 安全反射契约 | `ObsPreserved`、`SafetyReflected`、`obs_reflects` |
+| EA2-06 | 通用传递定理 | `transfer`、`transfer_reflect`、`fwdsim_covered`、`ea2_transfer`；`fsim_fwdsim`（EA06 的 `FSim` 是其实例） |
+| EA2-07 | RR 执行观察上的充分性 | `pi_rr`、`canon`、`int_safe_canon`、`rr_obs_sufficient` |
+| EA2-08 | 非自模拟实例：`ImplRaw` → 池 | `raw_fwdsim`、`emb_obs`、`raw_obs_preserved`、`raw_model_secure`、`raw_deploy_transfer`、`raw_impl_secure` |
+| EA2-09 | 非空跨模型运行 | `ImplEA2Wit.ea2_sat` |
+| EA2-10 | 依赖与矩阵 | 第 4 节已改；`raw_impl_secure` 加入依赖清单的根 |
+
+**EA2-02。** `Rel x s := s = rinit`。初始状态相关；每个实现步由零步模型步匹配，所以 `FSim` 对任何实现成立（`degenerate_fsim`），`ImplRaw` 的每个可达状态都被覆盖（`degenerate_covered_raw`）；`rinit` 没有上游连接，`IntSafe rinit` 空真（`degenerate_intsafe`）。于是 `impl_secure` 对这个关系成立（`degenerate_impl_secure`），但什么也没说。它不保持观察：`ImplRaw` 发送一个字节后客户端字节已与 `rinit` 的不同（`degenerate_not_preserving`）。
+
+**EA2-03–06。** 观察类型 `RObs` 是纯数据：客户端字节、nginx 接受的请求、写往上游的字节、后端读者的四个字段。`SafeObs o`：按这些请求计算出 nginx 应写的字节 `ows o`，后端从 `o` 的读者状态读它们的记录 `es` 存在且唯一，`SDSafe (ends (ows o)) es es`，并且第 `j` 条消息是第 `j` 条被接受的请求、取自客户端自己的字节（`FromWire`）、后端读成它的像（`req_sim`），写出字节的第 `j` 段恰是它的转发字节。
+
+通用定理放在任意实现 `Im`、模型 `M`、观察 `O` 上：
+
+```
+Covered      := ∀ x, IReach x → ∃ s, MReach s ∧ Rel x s
+ObsPreserved := ∀ x s, IReach x → MReach s → Rel x s → oi x = om s
+ModelSecure  := ∀ s, MReach s → DepM s → SafeO (om s)
+DeployTransfer := ∀ x s, IReach x → MReach s → Rel x s → DepI x → DepM s
+ImplSecure   := ∀ x, IReach x → DepI x → SafeO (oi x)
+
+ea2_transfer : FwdSim → ObsPreserved → ModelSecure → DeployTransfer → ImplSecure
+```
+
+`ImplSecure` 直接作用于实现状态 `x` 的观察。`SafetyReflected`（模型观察安全推出实现观察安全）是更弱的契约，`transfer_reflect` 用它。退化关系满足 `FwdSim` 而不满足 `ObsPreserved`，所以它不能用来推出 `ImplSecure`。
+
+**EA2-07。** `pi_rr` 把 RR 状态投影到 `IntSafe` 读取的分量：客户端字节与提交、转发记录、每个上游连接的写出字节与后端状态、交出的响应事件、后端写回的字节与回答、`r_bad`。`int_safe_canon`：`IntSafe s` 与 `IntSafe (canon (pi_rr s))` 定义上相同（`canon` 补上空缓冲、空闲租约、零位置、空标记），所以 `rr_obs_sufficient : Sufficient pi_rr IntSafe` 对任意状态成立，与可达性无关。租约、客户端缓冲与位置、`r_pos`、`r_pend`、`r_mk` 不影响 `IntSafe`。只用 SD 偏移不够（`off_not_sufficient_owner`、`off_not_sufficient_k4`）。
+
+**EA2-08。** 实现是 `ImplRaw`（`rinit` 与 `RStep`），模型是池（`PReach`），关系是 `Emb`。
+
+- `raw_fwdsim`：初始状态由 `emb_init` 相关，每个 `ImplRaw` 步由 `raw_step_emb` 匹配到池步（接受请求时是提交加归还连接两步）。
+- `emb_obs`：`Emb c p → oi c = om p`，客户端 0 的字节、上游连接 0 的请求、写出字节、后端状态原样保留。
+- `raw_model_secure`：池在 `DepM`（一个客户端、至少一个连接、`Bound`、`Scope`）下对 `om` 安全，由 `pool_req_safe` 与 `pool_log` 得到（上游连接 0 的第 `j` 条记录就是 `u_fq` 的第 `j` 项）。
+- `raw_deploy_transfer`：`DepI`（线上字节短于 10^64、接受的请求在 `RawScope` 内）经 `Emb` 推出 `DepM`。
+- `raw_impl_secure : RReach c → DepI c → SafeObs (oi c)`。
+
+**EA2-09。** `ImplEA2Wit`：`ImplRaw` 自己的一次运行，客户端发送带正文的 POST（`ImplPool.Witness.b0`），网络送达，nginx 读入、接受并写往上游，后端收到并读出一条请求，共六步。`ea2_sat`：末状态可达、满足 `DepI`、`SafeObs (oi c6)`；它嵌入一个可达池状态且两边观察相同；接受了一条请求、后端读了一条、上游字节非空。
+
+**仍然成立的限制。** `ImplRaw` 只有请求方向，`SafeObs` 不含响应。RR 层的一般实现仍只有 EA07 的形状，除非给出它自己的观察保持证明。真实 nginx 被 `ImplRaw` 覆盖这一步仍按第 4 节的外部证明与人工假设。

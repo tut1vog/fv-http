@@ -23,7 +23,11 @@
     - EA06-EA08 [Deploy], [CoveredRR], [sim_covered], [impl_secure]: an
       implementation, given as a transition system with a relation to the
       model, whose reachable states are covered by reachable model
-      states, inherits [IntSafe] under the deployment assumptions.
+      states, has for each reachable state a related reachable model
+      state satisfying [IntSafe].  The conclusion is about the model
+      state; without a relation that keeps the observation it can be
+      vacuous ([ImplEA2.degenerate_impl_secure]).  [ImplEA2.ea2_transfer]
+      is the implementation-level form.
     - EA09 [raw_req_safe]: the single-connection implementation model
       [ImplRaw] (the one refined to the C model) is covered by the pool,
       and every one of its reachable states has a request direction that
@@ -220,7 +224,9 @@ Definition K5x (x : ACfg) : Prop := Swallowed (a_cs x) (a_ce x) (a_me x).
 Definition K1x (x : ACfg) : Prop := Desync (a_cs x) (a_ce x).
 Definition Freex (x : ACfg) : Prop := SmugglingFree (a_cs x) (a_ce x) (a_me x).
 Definition K4x (x : ACfg) : Prop := RefViolation (a_cs x) (a_hs x) (a_ce x) (a_me x) (a_gs x).
-Definition OwnedBy (j c : nat) (x : ACfg) : Prop := nth j (a_own x) 0 = c.
+(** Message [j] has an owner, and it is client [c].  (Out of range, no
+    message is owned by anyone: [nth_error], not [nth] with a default.) *)
+Definition OwnedBy (j c : nat) (x : ACfg) : Prop := nth_error (a_own x) j = Some c.
 
 Theorem off_sufficient_k3 : Sufficient off K3x.
 Proof. apply (sufficient_factor _ _ (fun o => MsgViolation (fst (fst o)) (snd (fst o)) (snd o))). reflexivity. Qed.
@@ -251,8 +257,12 @@ Proof.
   destruct (H _ _ E) as [H1 _]. unfold OwnedBy in H1. cbn in H1. discriminate (H1 eq_refl).
 Qed.
 
+(** EA2-01: out of range nothing is owned, not even by client 0. *)
+Theorem owned_by_out_of_range j c x : length (a_own x) <= j -> ~ OwnedBy j c x.
+Proof. intros L H. unfold OwnedBy in H. rewrite (proj2 (nth_error_None _ _) L) in H. discriminate. Qed.
+
 Theorem off_own_sufficient_owner j c : Sufficient off_own (OwnedBy j c).
-Proof. apply (sufficient_factor _ _ (fun o => nth j (snd o) 0 = c)). reflexivity. Qed.
+Proof. apply (sufficient_factor _ _ (fun o => nth_error (snd o) j = Some c)). reflexivity. Qed.
 
 (** EA04 on the pool: the back end's record, hence the whole request
     projection, is a function of the state; no history is needed beyond
@@ -296,9 +306,10 @@ Section Covered.
 
   Definition CoveredRR : Prop := forall x, IReach x -> exists s, RRReach early hostv part mr xr s /\ Rel x s.
 
-  (** EA07: a covered implementation inherits [IntSafe] in every reachable
-      state, under the deployment assumptions and the environment of the
-      related model state. *)
+  (** EA07: every reachable state of a covered implementation is related
+      to a reachable model state satisfying [IntSafe], under the
+      deployment assumptions and the environment of the related model
+      state.  [IntSafe] is of the model state, not of [x]. *)
   Theorem impl_secure x : Deploy hostv part rp xr -> CoveredRR -> IReach x -> (forall s, Rel x s -> Env s) ->
     exists s, Rel x s /\ RRReach early hostv part mr xr s /\ IntSafe early hostv part prof s.
   Proof.

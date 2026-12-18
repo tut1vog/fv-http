@@ -19,7 +19,7 @@ Usage: scripts/impl-deps.py [--table]
 import re, sys, pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent / "bridge" / "theories"
-ROOTS = ["impl_chain_secure_scoped", "impl_raw_secure", "pool_isolation", "rr_e2e", "rr_e2e_indexed", "int_secure", "int_safe"]
+ROOTS = ["impl_chain_secure_scoped", "impl_raw_secure", "pool_isolation", "rr_e2e", "rr_e2e_indexed", "int_secure", "int_safe", "raw_impl_secure"]
 
 # Refinement lemmas the main theorems must rest on: C models (fv-nginx's
 # VST-proven Spec* functions) related to the fv-http models.
