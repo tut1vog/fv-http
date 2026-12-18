@@ -1305,6 +1305,43 @@ check_closed "AD2 provenance and composition" "$tmp/CheckAD2.v" -R _build/defaul
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckAD2.v")" -eq 34 ] \
   || { echo "error: expected 34 AD2 theorems in the list" >&2; exit 1; }
 
+# bridge/ImplPool.v: connection pool, many clients and upstream
+# connections, leases, isolation, the single-connection model as a special
+# case, and a witness with reuse (docs/connection-pool.md, CP).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckCP.v" <<'V'
+From FvNgxBridge Require ImplPool.
+Print Assumptions ImplPool.pi_init.
+Print Assumptions ImplPool.pi_connect.
+Print Assumptions ImplPool.pi_upopen.
+Print Assumptions ImplPool.pi_commit.
+Print Assumptions ImplPool.ci_accept.
+Print Assumptions ImplPool.pi_reach.
+Print Assumptions ImplPool.pstep_mono.
+Print Assumptions ImplPool.uavail_eq.
+Print Assumptions ImplPool.ui_fresh.
+Print Assumptions ImplPool.pu_reach.
+Print Assumptions ImplPool.forall2_nth.
+Print Assumptions ImplPool.prefix_by_nth.
+Print Assumptions ImplPool.pool_tiles.
+Print Assumptions ImplPool.pool_log.
+Print Assumptions ImplPool.pool_lease_one.
+Print Assumptions ImplPool.pool_busy_last.
+Print Assumptions ImplPool.pstep_gone.
+Print Assumptions ImplPool.pstep_nu.
+Print Assumptions ImplPool.pool_gone_frozen.
+Print Assumptions ImplPool.pool_secure.
+Print Assumptions ImplPool.pool_isolation.
+Print Assumptions ImplPool.emb_init.
+Print Assumptions ImplPool.raw_embeds.
+Print Assumptions ImplPool.Witness.reach15.
+Print Assumptions ImplPool.Witness.pool_sat.
+V
+check_closed "CP connection pool" "$tmp/CheckCP.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckCP.v")" -eq 25 ] \
+  || { echo "error: expected 25 CP theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.
