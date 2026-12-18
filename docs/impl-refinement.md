@@ -96,7 +96,7 @@ nginx 实际上在每次读到新字节后从上次的解析状态继续（`r->s
 | T1 | 请求行、Host 校验、头部行、`process_request_header`、chunked、`create_request` 这六个 C 函数计算 fv-nginx 的 `Spec*` 模型 | VST（fv-nginx），**外部** | 证明在 fv-nginx，`bridge/nginx/` 按哈希固定副本；fv-nginx 自身的可信基包括 `Verif_hash_find.base_aligned8`（一个 `Parameter`）、`ngx_hash_find`/`ngx_http_script_*`/`ngx_create_temp_buf` 等以规格代替的被调函数、CompCert 的 Clight 语义（见 `docs/nginx-bridge.md`） |
 | T2 | `Spec*` 模型与 fv-http 函数模型的对应 | 已证 | 六条桥接定理 |
 | T3 | `c_req` 的组合方式就是 nginx 的调用顺序 | **人工核对** | `ngx_http_wait_request_handler` → `process_request_line` → `process_request_headers` → `process_request_header` → 读请求体；`BridgeHeaders.hcaller`、`BridgeChunked.caller` 是调用方的建模，不是 VST 证明的 C 代码 |
-| T4 | target 字节 `t_target` | **未接上** | `reqline_bridge` 的关系不含 `uri_start..uri_end`；取自 fv-http 模型 |
+| T4 | target 字节 `t_target` | **转发部分已接上**（IR2） | `ReqLineUri.reqline_uri`：C 的 `uri_start .. uri_end` 与 `empty_path_in_uri` 由 VST 模型算出，等于模型 target 的 `uri_of`、`em_of`；`ImplConn.cwrite` 现在写的是这段 C 字节（`ImplTarget.c_uri_bridge`）。读到的完整 target 仍取自 fv-http 模型，只用于抽象与提前关闭策略。核对时发现 absolute-form 请求 nginx 只转发 path（见下文 IR2） |
 | T5 | 头部处理函数 `t_handle`（`NgxReq.handle_all`）与保持连接 `t_close` | **人工核对** | fv-nginx 有 `process_connection`、`process_unique_header_line` 的 VST 结果，但合同讲指针与标志，未接到纯函数 |
 | T6 | `lowcase_key` 是名字的小写（`t_lowcase`） | **人工核对** | 由 `ngx_http_parse_header_line` 填写，`headers_bridge` 不涉及 |
 | T7 | 跨缓冲区续读：nginx 从保存的解析状态继续，`c_req` 每次从头判定 | 请求行已证（`SpecProcessLine.reach_parse`，fv-nginx）；**头部与 chunked 未证** | 缓冲区搬移（`ngx_http_alloc_large_header_buffer`）同样只对请求行有证明 |
@@ -107,6 +107,20 @@ nginx 实际上在每次读到新字节后从上次的解析状态继续（`r->s
 | T12 | 后端读者 | 模型 | `impl_chain_secure` 取 RFC 读者 `spec_full_mr q`；nginx、HAProxy 作后端另见 `ReqFwdSp` |
 
 **整体评价。** 这条链里，nginx 读请求的核心语法判定（请求行、Host、头部行、`process_request_header`、chunked）和写出器都接到了 VST 证明；连接层的状态机（缓冲区、读写位置、提交、关闭）在 Rocq 里对模型做了全称的前向模拟。剩下的缺口集中在 T4–T7：target 字节、头部处理函数、`lowcase_key`、头部与 chunked 的续读。这四项补上后，nginx 读侧的判定将完全来自 VST 证明的 C 代码；T8 已在 AD 中拆分（`docs/input-domains.md`）：剩下的 `TargetFieldsOk` 需要在模型里把 `JStop` 换成「照样转发」，并证明非良构转发请求的后端行为，这是模型层面的工作而非实现层面。
+
+## IR2：转发的 target（T4）
+
+nginx 用 `proxy_pass`（不带 URI）转发时写的是 `r->unparsed_uri`：`ngx_http_process_request_uri` 把它设为 `r->uri_start .. r->uri_end`，并且只在 `empty_path_in_uri` 未置位时才用它（`valid_unparsed_uri`）。这两个指针和这个标志原来不在 `reqline_bridge` 的关系里，IR01–IR08 用的是 fv-http 模型的 target（T4）。
+
+| 文件 | 内容 |
+| --- | --- |
+| `ReqLineUri.v` | 在 `ReqLineStep.R` 旁加一条关系 `U`（`uri_start`、`uri_end`、`schema_end`、`empty_path_in_uri`），逐状态、逐字节证明它跟着两边的步走（`ustep_ok`），得到 `reqline_uri`：非 CONNECT 的请求行被接受时，C 的 `uri_start .. uri_end` 是 `uri_of t`，`empty_path_in_uri` 是 `em_of t`。`uri_of`：origin-form 原样；absolute-form 只留 path 和 query，两者都没有时为 `/`（`uri_of_abs`） |
+| `ImplTarget.v` | `c_uri`、`c_em`（从 C 模型读出），`c_uri_bridge`（nginx 提交的每个请求上二者等于 `uri_of`、`em_of`），`fwq`（换成转发 target 的请求），`fwq_origin`，见证 `c_req_abs_target` |
+
+**发现。** `c_req_abs_target`：nginx 接受 `GET http://a/p HTTP/1.1`，转发的 target 是 `/p`。fv-http 的 `Pair.ngx_fwd` 原样转发收到的 target，与 nginx 不一致；`NgxUri.ngx_target_verbatim` 的说明（「不带 URI 时后端收到的 target 与收到的逐字节相同」）只对 origin-form 成立。现有定理的处理：
+
+- `ImplConn` 的写出改为 C 的转发 target；`Fwdable` 多一项 origin-form（`ImplTarget.is_origin`），所以 `impl_chain_secure` 与 `ImplScope.impl_chain_secure_scoped` 只覆盖 origin-form 请求。absolute-form 请求在联合模型里 hop 1 的「后端读到的就是客户端发的请求」本来就不成立（target 被改写），这是模型层面的缺口，留给改 `Pair.ngx_fwd` 的工作；
+- `ImplRaw.impl_raw_secure`（任意字节客户端的 hop 2）改为按 nginx 实际转发的请求（`fwq`）陈述，absolute-form 也覆盖；`empty_path_in_uri` 的请求（absolute-form、无 path、有 query）nginx 从 `r->uri` 与 `r->args` 重建 target，没有建模（`RAcceptEm`：写任意字节），作为适用范围排除（`RawScope`）。
 
 ## 构建与检查
 

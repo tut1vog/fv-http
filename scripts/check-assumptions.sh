@@ -1191,10 +1191,10 @@ check_closed "nginx implementation refinement" "$tmp/CheckImpl.v" -R _build/defa
 # discharged, and the arbitrary-byte client (docs/input-domains.md, AD).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckAD.v" <<'V'
-From FvNgxBridge Require ImplScope ImplRaw.
+From FvNgxBridge Require ImplTarget ImplScope ImplRaw.
 Print Assumptions ImplScope.ngx_req_len.
 Print Assumptions ImplScope.c_req_body_le.
-Print Assumptions ImplScope.ngx_req_method.
+Print Assumptions ImplTarget.ngx_req_method.
 Print Assumptions ImplScope.c_req_method_token.
 Print Assumptions ImplScope.ok_of_split.
 Print Assumptions ImplScope.c_req_accepts_bad_target.
@@ -1213,6 +1213,25 @@ check_closed "assumption discharge and input domains" "$tmp/CheckAD.v" -R _build
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckAD.v")" -eq 16 ] \
   || { echo "error: expected 16 assumption discharge theorems in the list" >&2; exit 1; }
+
+# bridge/ReqLineUri.v, ImplTarget.v: the forwarded target from the C code
+# (docs/impl-refinement.md, IR2).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIR2.v" <<'V'
+From FvNgxBridge Require ReqLineUri ImplTarget.
+Print Assumptions ReqLineUri.uri_of_abs.
+Print Assumptions ReqLineUri.uri_snoc.
+Print Assumptions ReqLineUri.ustep_ok.
+Print Assumptions ReqLineUri.usim.
+Print Assumptions ReqLineUri.reqline_uri.
+Print Assumptions ImplTarget.c_uri_bridge.
+Print Assumptions ImplTarget.fwq_origin.
+Print Assumptions ImplTarget.c_req_abs_target.
+V
+check_closed "IR2 forwarded target" "$tmp/CheckIR2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIR2.v")" -eq 8 ] \
+  || { echo "error: expected 8 IR2 theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not

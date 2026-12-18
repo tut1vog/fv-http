@@ -5,7 +5,7 @@
 1. 把 `AllFwdable` 拆开，能从 nginx 自己的判定、配置和可达性推出的部分推出来，推不出的部分明确划出定理的适用范围（AD1、AD3）；
 2. 去掉客户端的 `qw_ok` 约束，对任意字节流（含截断、分片、提前关闭）证明 hop 2 不走私（AD2），并把四类输入域各自得到的保证列清楚。
 
-文件都在 `bridge/theories/`，不含公理，由 `scripts/check-assumptions.sh` 的「assumption discharge and input domains」一块逐条 `Print Assumptions`（16 条）。
+文件都在 `bridge/theories/`，不含公理，由 `scripts/check-assumptions.sh` 的「assumption discharge and input domains」一块逐条 `Print Assumptions`（16 条）。IR2 之后 `ngx_req_method` 移到了 `ImplTarget.v`，`impl_raw_secure` 的前提由 `TargetFieldsOk` 换成 `RawScope`（见 `docs/impl-refinement.md` 的 IR2 一节）。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -61,9 +61,9 @@
 
 | 输入域 | 在模型里 | 保证 | 定理 |
 | --- | --- | --- | --- |
-| D0 RFC 良构请求流（客户端每次写 `qw_ok` 的请求，可在中途停下） | `ImplConn.CStep` | 完整的 `ChainSecure1`：hop 1、hop 2 都不走私，边界与生命周期 | `impl_chain_secure_scoped` |
+| D0 RFC 良构请求流（客户端每次写 `qw_ok` 的请求，可在中途停下） | `ImplConn.CStep` | 完整的 `ChainSecure1`：hop 1、hop 2 都不走私，边界与生命周期；要求 origin-form target（IR2：absolute-form 的 target 被 nginx 改写成 path） | `impl_chain_secure_scoped` |
 | D1 实现接受的输入（nginx `c_req` 提交的请求） | 两个连接机的 `CAccept`/`RAccept` | 提交即 C 侧判定；method 合法；请求体不超出解析的字节；满足 `TargetFieldsOk` 时与 D0、D2 的保证一致 | `c_req_method_token`、`c_req_body_le`、`FromWire` |
-| D2 任意字节流 | `ImplRaw.RStep` 的 `RSend` | hop 2 不走私、写出按序与边界对齐、策略像、来源可追溯；**不给** hop 1 的「客户端意图」结论（任意字节没有意图） | `impl_raw_secure` |
+| D2 任意字节流 | `ImplRaw.RStep` 的 `RSend` | hop 2 不走私、写出按序与边界对齐、策略像、来源可追溯；**不给** hop 1 的「客户端意图」结论（任意字节没有意图）。IR2 起写出的是 nginx 实际转发的 target（`ImplTarget.fwq`），absolute-form 也覆盖，`empty_path_in_uri` 除外（`RawScope`） | `impl_raw_secure` |
 | D3 截断、分片、提前关闭 | `RSend` 任意切分、`RFin`、`RNet` 任意推进；`ImplConn` 的 `CAbort`、`CRecv` 任意分片 | 同 D2；分片不改变判定（`recv_any_split`、`cavail2_avail`）；关闭后冻结 | `impl_raw_secure`、`raw_closed_frozen`、`ImplConn.cstar_closed_frozen` |
 | 超出范围：nginx 接受但 `TargetFieldsOk` 为假 | — | 无保证；已知存在 | `c_req_accepts_bad_target`、`c_req_accepts_ctl_value` |
 
@@ -74,6 +74,8 @@
 | `HostCfg hostv` | 部署前提，每个部署检查一次 |
 | 连接短于 10^64 字节 | 物理界 |
 | 已提交请求 `TargetFieldsOk` | 适用范围；见证说明它不能从 nginx 的判定推出 |
+| 已提交请求 origin-form（只对 `impl_chain_secure_scoped`） | 适用范围（IR2）：nginx 把 absolute-form 改写成 path，联合模型的 `fwd_of` 不改写（`ImplTarget.c_req_abs_target`） |
+| `RawScope`（只对 `impl_raw_secure`）：转发的 target 与字段 RFC 合法，且无 `empty_path_in_uri` | 适用范围（IR2） |
 | `concat (part b) = b` | 写出器的分片函数不丢字节（与 IR 相同） |
 | T1–T7、T9–T12 | 实现可信基，见 `docs/impl-refinement.md` |
 
