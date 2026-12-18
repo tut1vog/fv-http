@@ -1,6 +1,6 @@
 # 闭源实现的 Profile 推断（AA 阶段）
 
-读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解；BD01–BD10（第 15 节）研究行为偏序与可判定覆盖；BE01–BE10（第 16 节）研究实现表示与上下近似。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
+读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解；BD01–BD10（第 15 节）研究行为偏序与可判定覆盖；BE01–BE10（第 16 节）研究实现表示与上下近似；BF01–BF10（第 17 节）研究候选与最优近似。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
 
 ## 1. 三个问题分开回答
 
@@ -258,7 +258,7 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 1. 通用语义覆盖 `SemanticCloseCoverage I lenient`（第 14 节，关于读法与关闭标志）；
 2. 接受上界 `UpperRepresented I`：某个与 `I` 的探针回答一致的候选 profile 接受 `I` 接受的全部输入（关于未观察输入上的接受）。
 
-两个条件互相独立，缺一不可（第 16 节 `upper_needed`、`generic_needed`），有限观察都确立不了（`Limits.backend_certifier_silent`）。Refuted 与 Conflict 不需要它们（`refuted_sound_any`、`conflict_sound_any`）。
+两个条件互相独立，它们一起是充分条件。从对任意实现、任意目标都成立的统一传递定理里去掉任意一个，定理就不再成立（第 16 节 `upper_needed`、`generic_needed`）；对某个固定目标它们不必要，对「所有目标的 Confirmed 都可靠」在候选非空时充要（第 17 节 BF01、BF06）。有限观察都确立不了它们（`Limits.backend_certifier_silent`）。Refuted 与 Conflict 不需要它们（`refuted_sound_any`、`conflict_sound_any`）。
 
 ## 16. 实现表示与上下近似（`theories/Approximation.v`，BE01–BE10）
 
@@ -275,7 +275,7 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 **BE05–BE06 上下近似。** `Upper I p := AcceptCoverage I p`（`p` 是 `I` 接受集合的上界），`Lower I p`：`p` 接受的 `I` 都接受。`upper_exists_iff`：有上界当且仅当 `lenient` 是上界；`lower_exists_iff`：有下界当且仅当 `strict` 是下界。`upper_le`、`lower_le`：上界向上封闭、下界向下封闭。
 
-**BE07 格运算与集合运算。** `join_union_incl`：`join` 至少接受并集；`meet_inter_incl`：`meet` 至多接受交集。`join_not_union`：两个单点 profile `only0`、`only6`（只开 `fld 0` 或 `fld 6`）都拒绝 `jreq`，它们的 `join` 接受，所以 `join` 严格大于并集。`meet` 是否等于交集仍然开放：没有找到反例，`upper_meet_closed_iff` 证明它恰好等价于「对任意实现，上界在 `meet` 下封闭」。
+**BE07 格运算与集合运算。** `join_union_incl`：`join` 至少接受并集；`meet_inter_incl`：`meet` 至多接受交集。`join_not_union`：两个单点 profile `only0`、`only6`（只开 `fld 0` 或 `fld 6`）都拒绝 `jreq`，它们的 `join` 接受，所以 `join` 严格大于并集。`meet` 是否等于交集仍然开放（第 17 节 BF07）：`upper_meet_closed_iff` 证明它恰好等价于「对任意实现，上界在 `meet` 下封闭」。
 
 **BE08 最优近似。** `lower_join_closed_iff`：下界在 `join` 下封闭当且仅当 `join` 等于并集，而 `join_not_union` 说明不是；`no_greatest_lower`：接受集合恰为 `only0 ∪ only6` 的实现以二者为下界，却没有同时大于二者的下界，所以最大下近似一般不存在。`least_upper_unique`：最小上近似在接受等价下唯一；`least_upper_exists`：上界可判定且在 `meet` 下封闭时最小上近似存在（取 9,437,184 个规范形中全部上界的 `meet`）；`upper_dec_profile`：实现本身是 profile 时上界由 `accept_le_dec` 判定。
 
@@ -283,9 +283,36 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 **BE10 可信假设矩阵。** 见 [`docs/assurance.md`](assurance.md) 第 7 节：精确表示、单侧上界、单侧下界、双侧夹逼、不可表示五种情形各自能传递的结论与依据的定理。24 参数基线按评审意见冻结，本阶段没有新增 Profile 参数。
 
-## 17. 后续
+## 17. 候选与最优近似（`theories/BestApprox.v`，BF01–BF10）
 
-- `meet` 是否等于交集，即最小上近似是否总存在（BE07–BE08）。
+**BF01 必要性的量化范围。** BE02 的两个前提一起是充分条件；`upper_needed`、`generic_needed` 说明的是：对任意实现、任意目标的统一传递定理，去掉任何一个就不成立。对固定目标不必要：`fixed_target_not_necessary`：`extra` 被 `lenient` 轨迹覆盖（通用部分就够），却没有上界表示。BE10 的矩阵改成上界、下界两个独立维度（见 `docs/assurance.md` 第 7 节）。
+
+**BF02 定义。** `GreatestLower I g`：`g` 是下界，且大于所有下界；`LowerRepresented I`：某个候选是下界。与 `LeastUpper`、`UpperRepresented` 对称。
+
+**BF03–BF04 候选就是最优近似。** `candidate_upper_is_least`：候选 `p` 若是上界，就是最小上近似。证明只用 BD04：任一上界 `q` 在探针上不小于 `I` 的回答，也就是不小于 `p` 的探针回答，由 `accept_le_iff_obs` 得 `accept_le p q`。不需要枚举规范形，也不需要 `meet` 等于交集。`upper_represented_has_least` 是推论。对称地，`candidate_lower_is_greatest`：候选若是下界，就是最大下近似；`lower_represented_has_greatest`；`greatest_lower_unique`。这与 `no_greatest_lower` 不矛盾：那里的两个下界都不是候选。
+
+**BF05 精确表示。** `candidates_equiv`：同一观察下的候选两两接受等价。`exact_iff_two_sided`：存在一个候选与 `I` 接受完全相同，当且仅当 `I` 既有上界表示又有下界表示。
+
+| 候选附加条件 | 结论 | 定理 |
+| --- | --- | --- |
+| 候选是上界 | 最小上近似 | `candidate_upper_is_least` |
+| 候选是下界 | 最大下近似 | `candidate_lower_is_greatest` |
+| 候选同时是上下界 | 精确接受表示 | `exact_iff_two_sided` |
+| 都不是 | 只说明与有限观察相容 | — |
+
+**BF06 统一传递的充要条件。** `SoundPlus I`：对每个目标 `q`，`TraceProp q` 的 Confirmed 都推出 `TraceCoverage I q`。`sound_plus_iff`：候选非空时，`SoundPlus I ⟺ SemanticCloseCoverage I lenient ∧ UpperRepresented I`。反方向取一个候选 `p` 作目标：所有候选与 `p` 接受等价，所以 Confirmed，于是 `TraceCoverage I p`，再由 `trace_decomp` 拆成通用部分和 `AcceptCoverage I p`。`sound_plus_conflict`：候选为空时 `SoundPlus I` 空真而上界表示不成立，所以候选非空这个前提不能去掉。
+
+**BF07 `meet` 与交集。** 已证明：在 24 个探针上 `meet` 恰是交集、`join` 恰是并集（`meet_inter_probes`、`join_union_probes`）；全局上 `join` 严格大于并集（`join_not_union`）。全局的 `A(p) ∩ A(q) ⊆ A(p ∧ q)` 仍然没有证明，也没有否定。补充的计算证据（不是证明）：在抽取出的 `spec` 上，把请求行、头字段、分帧头、行尾、块体的偏差片段随机组合成 15,000 个输入，其中约 2,800 个被 `lenient` 接受；对每个输入用 6 个随机顺序贪心求极小接受 profile，两两检查它们的 `meet`，没有找到反例。证明它需要对 `spec` 做结构归纳，说明在规范形上每个输入的接受条件是若干决策点的合取。
+
+**BF08 最小上近似的存在条件。** 构造逻辑下有两条路：有上界表示时直接取候选（BF03，不需要可判定性或 `meet` 封闭）；一般情形用 BE08 的 `least_upper_exists`（有上界、上界对 `meet` 封闭、上界可判定）。`minimal_least_of_meet_closed`：上界对 `meet` 封闭时，极小上近似就是最小上近似。在显式的排中律假设下（作为定理的前提，不是公理）：`classical_minimal_upper`：有上界就有极小上近似；`classical_least_upper`：再加上 `meet` 封闭就有最小上近似。所以即使将来证明 `meet` 等于交集，也只是去掉「`meet` 封闭」这个前提；在构造逻辑下，存在性与可判定性仍要单独处理。
+
+**BF09 极小上近似与极大下近似。** `MinimalUpper`、`MaximalLower`；`classical_maximal_lower`：排中律下有下界就有极大下近似。`maximal_lower_not_unique`：`no_greatest_lower` 的实现 `I01` 以 `only0`、`only6` 为两个互不可比的极大下近似（`only0_maximal`、`only6_maximal`），所以下近似可能要保留多个极大元。度量 `weight`（探针回答为 `true` 的个数）沿严格包含严格下降（`weight_lt`），这是有限性在证明中的用处。
+
+**BF10 可信基矩阵。** `least_upper_computed`：有上界表示时，推断不会冲突，推断摘要解码出的 profile 就是最小上近似。`upper_rep_not_identifiable`：`extra` 与 `spec strict` 在全部探针上回答相同，前者没有上界表示，后者有，所以上界表示不能由有限观察辨识。存在、最优、唯一、可计算、可辨识五个方面的矩阵见 `docs/assurance.md` 第 7 节。
+
+## 18. 后续
+
+- 全局 `meet` 是否等于交集（BF07）：需要对 `spec` 的结构归纳。
 - 拒绝状态码的观察等价与对应的等价类数（关闭标志已由 BB02 补上）。
 - 通用部分 `SemanticCloseCoverage I lenient` 能否再拆成按决策点的局部条件，使每一条单独对应一类实现行为。
 - 消耗前缀充分性之外，还有哪些与协议无关的结构条件能定到读法或关闭标志。

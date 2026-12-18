@@ -2919,7 +2919,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation.
+  BehaviourOrder Approximation BestApprox.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3202,6 +3202,33 @@ Print Assumptions Approximation.up_transfer.
 Print Assumptions Approximation.upper_cover.
 Print Assumptions Approximation.lower_serves.
 Print Assumptions Approximation.sandwich_exact.
+Print Assumptions BestApprox.cand_obs.
+Print Assumptions BestApprox.fixed_target_not_necessary.
+Print Assumptions BestApprox.candidate_upper_is_least.
+Print Assumptions BestApprox.upper_represented_has_least.
+Print Assumptions BestApprox.candidate_lower_is_greatest.
+Print Assumptions BestApprox.lower_represented_has_greatest.
+Print Assumptions BestApprox.greatest_lower_unique.
+Print Assumptions BestApprox.candidates_equiv.
+Print Assumptions BestApprox.exact_iff_two_sided.
+Print Assumptions BestApprox.sound_plus_iff.
+Print Assumptions BestApprox.sound_plus_conflict.
+Print Assumptions BestApprox.minimal_least_of_meet_closed.
+Print Assumptions BestApprox.filter_le_strict.
+Print Assumptions BestApprox.weight_lt.
+Print Assumptions BestApprox.classical_minimal_upper.
+Print Assumptions BestApprox.classical_maximal_lower.
+Print Assumptions BestApprox.classical_least_upper.
+Print Assumptions BestApprox.only_bits.
+Print Assumptions BestApprox.lower_I01_bits.
+Print Assumptions BestApprox.not_both_I01.
+Print Assumptions BestApprox.only0_maximal.
+Print Assumptions BestApprox.only6_maximal.
+Print Assumptions BestApprox.maximal_lower_not_unique.
+Print Assumptions BestApprox.least_upper_computed.
+Print Assumptions BestApprox.upper_rep_not_identifiable.
+Print Assumptions BestApprox.meet_inter_probes.
+Print Assumptions BestApprox.join_union_probes.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 

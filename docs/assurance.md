@@ -253,18 +253,29 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | 接受相同推出读法、关闭相同 | 上一行的结构约束不够 | — | `PrefixSufficient.boundary_not_reading`、`boundary_not_close` |
 | 不变性质给出 Confirmed / Refuted | 候选空间为 profile；二选一还需要性质本身可判定 | 充要（对 `S t ∨ ¬S t`） | `PropertyVerdict.verdict_iff_decidable`、`decide_verdict_correct` |
 | 两个 profile 之间的接受、语义、带关闭、轨迹覆盖 | 无（模型内部）；四者等价，由探针逐位比较判定 | 充要 | `BehaviourOrder.profile_cover_iff`、`obs_leb_spec`、`cover_verdict_any` |
-| 覆盖判定 Confirmed 推出实现的连接轨迹覆盖 | 通用部分 `SemanticCloseCoverage I lenient` 加上界表示 `UpperRepresented I`（某个与探针回答一致的 profile 接受 `I` 接受的全部输入） | 充分；两个前提缺一不可 | `Approximation.impl_trace_of_confirmed`、`upper_needed`、`generic_needed` |
+| 覆盖判定 Confirmed 推出实现的连接轨迹覆盖 | 通用部分 `SemanticCloseCoverage I lenient` 加上界表示 `UpperRepresented I`（某个与探针回答一致的 profile 接受 `I` 接受的全部输入） | 充分；对固定目标不必要，对所有目标统一传递在候选非空时充要 | `Approximation.impl_trace_of_confirmed`、`BestApprox.sound_plus_iff`、`fixed_target_not_necessary` |
 
 逐点可表示与结构约束互相独立（`CoverDecomp.wellformed_plus_not_pointwise`、`refuse_pointwise_not_stable`）。
 
-实现表示的可信假设矩阵（BE10）。闭源实现 `I` 与 profile 的关系按下面五种情形区分。「上界」`Upper I p`：`I` 接受的 `p` 都接受；「下界」`Lower I p`：`p` 接受的 `I` 都接受。这些都是关于实现的假设，行为证据只能否定它们，确立不了：
+实现表示的可信假设矩阵（BE10，BF01 与 BF10 修订）。「上界」`Upper I p`：`I` 接受的 `p` 都接受；「下界」`Lower I p`：`p` 接受的 `I` 都接受。上界与下界是两个独立的维度：缺少一侧不影响另一侧已有的保证。这些都是关于实现的假设，行为证据只能否定它们，确立不了。
 
-| 表示情形 | 假设 | 能传递到实现的结论 | 不能传递的 | 定理 |
+| 有上界 | 有下界 | 表示能力 | 能传递到实现的结论 | 定理 |
 | --- | --- | --- | --- | --- |
-| 精确表示 | 某个 profile `t` 与 `I` 接受相同，且通用部分成立 | 所有在接受等价下不变的性质，Confirmed 与 Refuted 都成立 | — | `Approximation.sandwich_exact`、`impl_trace_of_confirmed`、`BehaviourOrder.cover_verdict_correct` |
-| 单侧上界 | `Upper I p` | 在接受集合上向下封闭的性质（覆盖类：检查器 `q` 覆盖、不多接受）；加上通用部分后得到连接轨迹覆盖 | 向上封闭的性质（服务类：`I` 一定接受某些请求） | `Approximation.down_transfer`、`upper_cover` |
-| 单侧下界 | `Lower I p` | 在接受集合上向上封闭的性质（服务类：发送方 `q` 产生的请求都被接受） | 覆盖类性质 | `Approximation.up_transfer`、`lower_serves` |
-| 双侧夹逼 | `Lower I pL`、`Upper I pU`，且 `pU ≤ pL` | 接受行为被定下：`I` 与 `pU` 接受相同，退化为精确表示 | — | `Approximation.sandwich_exact` |
-| 不可表示 | 没有上界（等价于 `lenient` 也不是上界），或没有下界（等价于 `strict` 也不是下界） | 只有不依赖表示的结论：Refuted 与 Conflict | 一切 Confirmed | `Approximation.upper_exists_iff`、`lower_exists_iff`、`refuted_sound_any`、`conflict_sound_any` |
+| 是 | 是 | 双侧近似 | 向下封闭与向上封闭的性质都可传递；若上下界接受等价，则接受行为被精确定下 | `Approximation.down_transfer`、`up_transfer`、`sandwich_exact` |
+| 是 | 否 | 仅上近似 | 向下封闭的性质（覆盖类：检查器 `q` 覆盖、不多接受）；加上通用部分后得到连接轨迹覆盖 | `Approximation.down_transfer`、`upper_cover` |
+| 否 | 是 | 仅下近似 | 向上封闭的性质（服务类：发送方 `q` 产生的请求都被接受） | `Approximation.up_transfer`、`lower_serves` |
+| 否 | 否 | 无 profile 上下界 | 只有不依赖表示的结论：Refuted 与 Conflict | `Approximation.refuted_sound_any`、`conflict_sound_any` |
 
-证据需求不对称（BE03）：Refuted（某个探针上 `I` 接受而 `q` 不接受）对任意实现成立，不需要表示前提（`Approximation.refuted_sound_any`）；Confirmed 是全称结论，有限观察确认不了（`Approximation.no_finite_confirmation`、`universal_never_confirmed`），必须依靠上表的表示假设。
+有上界当且仅当 `lenient` 是上界，有下界当且仅当 `strict` 是下界（`Approximation.upper_exists_iff`、`lower_exists_iff`）。双侧近似内部再分三种：精确表示（某个候选与 `I` 接受相同，等价于候选同时是上界和下界，`BestApprox.exact_iff_two_sided`）；严格夹逼（上下界都有但不等价）；有界但不存在最优近似（`no_greatest_lower`：两个互不可比的极大下界，`BestApprox.maximal_lower_not_unique`）。
+
+近似的五个方面要分开看（BF10）：
+
+| 性质 | 上近似 | 下近似 | 定理 |
+| --- | --- | --- | --- |
+| 存在（某个上界或下界） | 当且仅当 `lenient` 是上界 | 当且仅当 `strict` 是下界 | `Approximation.upper_exists_iff`、`lower_exists_iff` |
+| 最优者存在 | 有上界表示（某个候选是上界）时，该候选就是最小上近似，无需其他前提；一般情形下，上界可判定且对 `meet` 封闭时存在；在显式的排中律假设下，对 `meet` 封闭即存在，并且极小上近似总存在 | 有下界表示时，该候选就是最大下近似；一般情形下最大下近似可以不存在，在排中律假设下极大下近似总存在 | `BestApprox.candidate_upper_is_least`、`candidate_lower_is_greatest`、`Approximation.least_upper_exists`、`BestApprox.classical_least_upper`、`classical_minimal_upper`、`classical_maximal_lower`、`Approximation.no_greatest_lower` |
+| 唯一 | 最小上近似在接受等价下唯一 | 最大下近似在接受等价下唯一；极大下近似可以有多个 | `Approximation.least_upper_unique`、`BestApprox.greatest_lower_unique`、`maximal_lower_not_unique` |
+| 可计算 | 有上界表示时，最小上近似就是推断摘要解码出的 profile | 有下界表示时，最大下近似同理就是任一候选 | `BestApprox.least_upper_computed`、`candidate_lower_is_greatest` |
+| 有限观察可辨识 | 是否有上界表示由探针回答定不下来 | 同理（表示前提都确立不了） | `BestApprox.upper_rep_not_identifiable`、`Limits.backend_certifier_silent` |
+
+证据需求不对称（BE03）：Refuted（某个探针上 `I` 接受而 `q` 不接受）对任意实现成立，不需要表示前提（`Approximation.refuted_sound_any`）；它否定的是所定义的覆盖性质，不推出真实软件有漏洞。Confirmed 是全称结论，有限观察确认不了（`Approximation.no_finite_confirmation`、`universal_never_confirmed`），必须依靠表示假设。准确的必要性是（BF01、BF06）：通用部分与上界表示一起是充分条件；对固定目标 `q` 它们不必要（`BestApprox.fixed_target_not_necessary`：`q = lenient` 时通用部分就够）；对「所有目标的 Confirmed 都可靠」这条统一规则，在候选非空时它们是充要条件（`BestApprox.sound_plus_iff`），候选为空时该规则空真（`sound_plus_conflict`）。
