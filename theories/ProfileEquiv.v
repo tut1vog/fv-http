@@ -567,9 +567,13 @@ Proof.
   apply H, Hws.
 Qed.
 
-(** Every invariant property is decided by the 24 probes, for every true
-    profile: the verdict is Confirmed or Refuted, never Undetermined. *)
-Theorem property_decided (S : Profile -> Prop) t :
+(** Every invariant property is determined by the 24 probes, for every
+    true profile: the verdict follows the truth of the property at the
+    true profile, Confirmed if it holds, Refuted if it does not.  This
+    transfers a verdict; it does not compute one.  Which of the two
+    holds is a question about [S t] itself: see PropertyVerdict.v (BB04)
+    for decidability. *)
+Theorem property_verdict_transfer (S : Profile -> Prop) t :
   (forall p q, acc_equiv p q -> S p -> S q) ->
   (S t -> Judged semA Hall (E_of t) S Confirmed) /\ (~ S t -> Judged semA Hall (E_of t) S Refuted).
 Proof.

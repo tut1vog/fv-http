@@ -1,6 +1,6 @@
 # 闭源实现的 Profile 推断（AA 阶段）
 
-读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
+读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
 
 ## 1. 三个问题分开回答
 
@@ -114,9 +114,9 @@
 | 接受 | `AcceptCoverage` | 接受观察下的表示（`Represents semA`）：`impl_accept_covered` |
 | 边界 | `BoundaryCoverage` | 完整结果的表示 `RepresentsFull`（实现只在 `q` 接受处接受，且结果相同）：`impl_semantic_covered` |
 | 读法 | `SemanticCoverage` | 同上 |
-| 连接轨迹 | `TraceCoverage` | 由读法层推出（`semantic_trace`），不需要另加前提 |
+| 请求流（丢掉关闭标志） | `StreamCoverage` | 由读法层推出（`semantic_stream`），不需要另加前提 |
 
-`semantic_boundary`、`boundary_accept`：每一层推出下一层。`impl_semantic_covered_cand`：黑盒在探针上的接受被观察到，又有某个接受相同的 profile 完整表示它时，覆盖全部候选的检查器在读法层覆盖它。
+`semantic_boundary`、`boundary_accept`：每一层推出下一层。`StreamCoverage` 从剩余字节反复解析，关闭连接的消息之后也继续读，所以它是反复解析的性质，不是连接的性质（BB01 之前这一层叫 `TraceCoverage`，名字过强）；带关闭标志的两层见第 13 节。`impl_semantic_covered_cand`：黑盒在探针上的接受被观察到，又有某个接受相同的 profile 完整表示它时，覆盖全部候选的检查器在读法层覆盖它；第 13 节 BB05 把「接受相同」削弱到只在探针上、只要一个方向。
 
 **AB06。** `acceptance_cannot_decide_semantic`：只要 `f` 覆盖 `q` 且 `q` 接受某个输入，就有两个实现，接受行为都与 `q` 处处相同，一个在读法层被覆盖，另一个连边界层都不被覆盖。所以任何接受层的证据、任何接受层的表示前提，都定不下边界层和读法层。`node_acceptance_gap` 是 Node.js profile 与最宽松 RFC 请求解析器的实例。这说明观察能力决定了能传递的性质：接受观察只能传递接受覆盖，边界与读法需要能观察（或假设）完整解析结果。
 
@@ -137,7 +137,7 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 ## 11. 观察等价与规范化（`theories/ProfileEquiv.v`，AC01–AC08）
 
-**AC01–AC02 三种观察等价。** `acc_equiv`（接受）、`frame_equiv`（后端视图 `be_spec`：方法、target、内容、剩余字节）、`stream_equiv`（一条连接上的请求序列 `be_stream`）。在 profile 空间里三者重合：`acc_frame`、`acc_iff_frame`、`frame_stream`、`stream_frame`。原因是两个 profile 都接受时读法和边界相同（`Ambiguity.req_unique`），所以接受相同就推出分帧相同。对任意实现这不成立（第 9 节 `acceptance_cannot_decide_semantic`），差别正在于 profile 空间本身的结构。完整结果（含拒绝状态码与关闭标志）的等价比这三者细，这里没有用到。
+**AC01–AC02 三种观察等价。** `acc_equiv`（接受）、`frame_equiv`（后端视图 `be_spec`：方法、target、内容、剩余字节）、`stream_equiv`（一条连接上的请求序列 `be_stream`）。在 profile 空间里三者重合：`acc_frame`、`acc_iff_frame`、`frame_stream`、`stream_frame`。`stream_equiv` 同样丢掉关闭标志；带关闭标志的分帧、请求序列和连接轨迹见第 13 节 BB02–BB03。原因是两个 profile 都接受时读法和边界相同（`Ambiguity.req_unique`），所以接受相同就推出分帧相同。对任意实现这不成立（第 9 节 `acceptance_cannot_decide_semantic`），差别正在于 profile 空间本身的结构。完整结果里的拒绝状态码这里没有用到；关闭标志由 BB02 补上。
 
 **AC03 两个未定参数在全部输入上冗余。**
 
@@ -148,15 +148,61 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 证明靠一组同余引理（`Fields_congr`、`Chunked_congr`、`Body_congr`、`Framing_congr`、`ReqBody_congr`、`ReqLine_congr`、`target_ok_congr`）：每个关系只通过列出的决策点读 profile。
 
-**AC04–AC06 规范形。** `norm` 把两个冗余点清成 `false`。`norm_equiv`：规范化保持行为；`norm_idem`：幂等；`equiv_iff_norm`：两个 profile 等价当且仅当规范形相同，所以规范形恰好代表等价类；`norm_fixed`：规范形就是满足「宽松 request-line 则 `bare_cr_start` 为假」和「拒绝其他编码则 `comp_params` 为假」的 profile，共 3 × 3 × 2^20 = 9,437,184 个。这就是接受（也是分帧、连接序列）观察下的等价类数，评审里的猜想由此得证。
+**AC04–AC06 规范形。** `norm` 把两个冗余点清成 `false`。`norm_equiv`：规范化保持行为；`norm_idem`：幂等；`equiv_iff_norm`：两个 profile 等价当且仅当规范形相同，所以规范形恰好代表等价类；`norm_fixed`：规范形就是满足「宽松 request-line 则 `bare_cr_start` 为假」和「拒绝其他编码则 `comp_params` 为假」的 profile，共 3 × 3 × 2^20 = 9,437,184 个。这就是接受（也是分帧、连接序列）观察下的等价类数。这个数在 AC 只是由结构推出的计数，BB06 在 Rocq 里证明了它（`ClassCount.classes_count`）。
 
 **AC07 探针集辨识完备。** `probes_separate`：两个 profile 等价，当且仅当它们对 24 个探针的回答相同；`cand_iff_equiv`：探测任何 profile 后的候选集合恰好是它的等价类；`cand_behaviour`：剩余候选的行为总是确定的。这把第 10 节的 B3b 升级为已达到（对这三种观察）。
 
-**AC08 等价类内不变的性质。** `covers_invariant`、`inspector_invariant`：`Covers f q` 对后端一侧和检查器一侧都在等价类内不变；`backend_invariant`：只逐点读后端视图的性质都不变，`pointwise_gamma`、`pointwise_nosmuggle` 说明 `Refine.gamma W` 和 `Refine.NoSmuggle F` 属于这类；`property_decided`：任何不变性质，对任何真实 profile，24 个探针给出的判断都是 Confirmed 或 Refuted，不会是 Undetermined。
+**AC08 等价类内不变的性质。** `covers_invariant`、`inspector_invariant`：`Covers f q` 对后端一侧和检查器一侧都在等价类内不变；`backend_invariant`：只逐点读后端视图的性质都不变，`pointwise_gamma`、`pointwise_nosmuggle` 说明 `Refine.gamma W` 和 `Refine.NoSmuggle F` 属于这类；`property_verdict_transfer`（原名 `property_decided`，名字过强，BB04 改名）：任何不变性质，对任何真实 profile `t`，`S t` 成立时判断是 Confirmed，不成立时是 Refuted。它传递判断，不计算判断：Confirmed 与 Refuted 二者必居其一，正好等价于 `S t ∨ ¬S t`，见第 13 节 BB04。
 
-## 12. 后续
+## 13. 补齐辨识理论与削弱可信假设（BB01–BB10）
 
-- 完整结果（拒绝状态码、关闭标志）的观察等价与对应的等价类数。
-- 拆分 `lenient_request_line`（第 7 节第 2 条揭示的可表达性缺口），之后重新计算等价类与探针集。
-- 偏差层（`Deviation.v`）进入假设空间，使函数模型也有候选；写出器的序列化维度。
-- 研究方向：在尽可能弱的表示前提下传递尽可能强的性质，例如只假设局部精化而不是与某个 profile 完全等价。
+**BB01 三层带关闭语义的覆盖（`theories/CloseCoverage.v`）。**
+
+| 层 | 定义 | 含义 |
+| --- | --- | --- |
+| 请求流 | `Coverage.StreamCoverage` | 丢掉关闭标志，从剩余字节反复解析 |
+| 带关闭的请求序列 | `CloseAwareCoverage` | `CompStream.mstream`：关闭连接的消息之后停止读 |
+| 连接轨迹 | `TraceCoverage` | `TraceRefine.RefinesClose`：CompTrace.v 的事件系统（写、中止、投递、读、关闭） |
+
+消息层前提 `SemanticCloseCoverage`：实现接受时，检查器在同一边界接受，读法相同（`req_sim`），并且检查器只在实现也关闭时关闭。`semantic_close_aware`：它推出带关闭的请求序列覆盖；`semantic_close_iff_trace`：它与连接轨迹覆盖等价；`trace_covered_safe`：被轨迹覆盖的实现在每个可达状态都满足 CompTrace.v 的轨迹不变式（后端请求是前端写入的前缀、边界不变式、中止规则），对转发写入成立。`forget_separates`：把 strict profile 的关闭标志强制关掉得到的解析器，读法层和请求流层都被 strict 覆盖，带关闭的两层都不被覆盖（具体输入是两个连在一起的 HTTP/1.0 请求）。这是 `TraceRefine.close_matters` 在覆盖层的对应。
+
+**BB02 接受等价保留关闭标志。** `acc_cframe`、`acc_iff_cframe`：带关闭标志的后端视图 `cframe`（方法、target、内容、剩余字节、关闭标志）在 profile 空间里与接受等价重合，依据是 `CloseExec.spec_close_agree`；`acc_cstream`：带关闭的请求序列逐条 `req_sim`。
+
+**BB03 接受等价就是连接轨迹的互相精化。** `acc_iff_trace`：`acc_equiv p q` 当且仅当两个方向都有 `RefinesClose`（关闭标志保留）；`equiv_trace_refines`：`p` 的连接系统的每次运行，都有 `q` 的系统的对应运行（`TraceRefine.trace_refines`，反过来同样成立）；`equiv_trace_safe`：轨迹不变式跨等价传递；`cand_trace`：24 个探针留下的每个候选与真实 profile 的连接轨迹互相精化。所以第 11 节的等价链延伸为：接受 = 分帧 = 请求流 = 带关闭分帧 = 带关闭请求序列 = 连接轨迹互相精化 = 规范形相同。
+
+**BB04 不变、确定、可判定（`theories/PropertyVerdict.v`）。**
+
+| 概念 | 陈述 | 状态 |
+| --- | --- | --- |
+| 不变 | 性质在等价类内不变（`ClassInvariant`） | `covers_invariant`、`backend_invariant` 等 |
+| 确定 | 候选对性质意见一致（`DeterminedPlus`） | `invariant_determined_plus`；不会是 Undetermined（`invariant_not_undetermined`），不会冲突（`invariant_not_conflict`） |
+| 可判定 | 能给出 Confirmed 或 Refuted | `verdict_iff_decidable`：恰好等价于 `S t ∨ ¬S t`；有布尔判定函数时由 `decide_verdict` 计算 |
+
+`verdict_of_backend`、`verdict_of_faithful`、`verdict_of_no_smuggle`：对 `Refine.gamma W` 和 `Refine.NoSmuggle F`，判断二选一等价于这两个性质在真实后端上的排中律；它们对所有写入、所有输入量化，本仓库没有给出它们在 profile 上的判定过程，所以对它们只能说「确定」，不能说「可判定」。`decide_verdict sb o`：对任意 oracle `o`（任何黑盒在 24 个探针上的回答），候选为空时给 Conflict，否则把布尔判定 `sb` 用在一个候选（`decode`）上；`decide_verdict_any`：对任意 oracle，它的结果就是 `Judged` 给出的判断（`box_cands_equiv`：同一 oracle 的候选彼此等价）；`decide_verdict_correct`：对 profile `t` 的 oracle，结果是 Confirmed 当且仅当 `S t`。
+
+**BB05 表示前提只需在探针上（`theories/Coverage.v`）。** `RepresentsFull I q` 已经在全部输入上给出一个方向（实现接受处 `q` 接受）。原定理另要求全部输入上接受相同，但证明只用它把 `q` 留在候选集合里，所以只需要另一个方向、只在探针上：`ProbeFaithful I q`（探针上 `q` 接受则实现接受）。`impl_semantic_covered_probes` 用这个较弱前提得到同样结论；`global_probe_faithful`：旧前提推出新前提；`probe_premise_strictly_weaker`：在任何一个未观察、`q` 接受的输入上拒绝的实现满足新前提而不满足旧前提。实现因资源限制、配置限制或不支持的特性在未观察输入上多拒绝，不再破坏这条定理。
+
+**BB06 等价类的精确个数（`theories/ClassCount.v`）。** `nf_list` 显式列出全部规范形；`nf_list_nodup`、`nf_list_iff`（恰好是 `norm` 的不动点）、`nf_list_length`（3 · 3 · 2^20）、`nf_list_count`（用二进制算出 9,437,184）；`classes_count`：每个 profile 恰好与表中一个元素等价。由 BB02–BB03，这也是带关闭分帧和连接轨迹观察下的类数。各类的大小（1、2、4 个 profile 各 4,194,304、4,194,304、1,048,576 类）由同样的结构得到，没有单独形式化。
+
+**BB07 至少需要 24 个布尔观察。** 因为 2^23 = 8,388,608 < 9,437,184。`fixed_lower_bound`：任意 `k` 个固定的布尔问题（任意 `Profile -> bool`，不限于黑盒探针），若回答相同就推出接受等价，则 `k ≥ 24`；`adaptive_lower_bound`：任意决策树，每个节点问一个布尔问题、下一个问题可以依赖前面的回答，若叶子定得下等价类，则深度 ≥ 24；`probes_optimal`：24 个探针达到这个下界。所以在逐位回答、要求精确区分全部等价类的条件下，现有探针集在最坏情况下是最优的，自适应也降不到 23。
+
+**BB08–BB09 两个极端之间（`theories/ParserSpace.v`）。**
+
+| 空间 | 接受相同能定下什么 | 定理 |
+| --- | --- | --- |
+| 任意函数 | 什么都定不下 | `Coverage.acceptance_cannot_decide_semantic` |
+| 结构约束：剩余是后缀、接受必消耗输入、接受与拒绝在追加输入后保持（`WellFormed`） | 仍定不下边界 | `wellformed_cannot_decide_boundary` |
+| 逐点可表示：每个被接受的输入上，行为与某个 profile 相同，profile 可随输入变（`PointwiseRep`） | 边界、关闭标志、读法全部定下 | `pointwise_agree`、`pointwise_acc_frame` |
+| 单个 profile 完整表示（`RepresentsFull`） | 同上 | `represents_pointwise` 把它归入上一行 |
+| RFC profile 空间 | 同上，且有限探针辨识完备 | 第 11 节，BB06–BB07 |
+
+`spec_progress`、`spec_stable`：profile 满足消耗与保持两条结构约束（后缀约束在这里没有为 profile 单独证明）。`wellformed_cannot_decide_boundary`：两个满足全部三条约束的解析器，处处接受相同，读到同一个请求、同一个关闭标志，但一个消耗 1 字节、一个消耗 2 字节。`accept_lifts`、`accept_lifts_trace`：逐点可表示的实现，只要被 profile 检查器接受覆盖，就被带关闭的读法层覆盖，从而被连接轨迹覆盖。`wellformed_not_pointwise`：上面的两个结构良好的解析器不可能都逐点可表示。所以把接受证据向上传递需要的是逐点可表示，而不是结构约束；它比「与某个 profile 完全等价」弱得多，profile 可以随输入变化。
+
+**BB10 最小表示前提。** 每种结论需要的前提列在 `docs/assurance.md` 第 7 节的表里。
+
+## 14. 后续
+
+- 拒绝状态码的观察等价与对应的等价类数（关闭标志已由 BB02 补上）。
+- 为 profile 证明后缀约束，把 profile 空间正式放进 `WellFormed`。
+- 结构约束与逐点可表示之间的中间条件：例如只要求实现与某个 profile 在每个输入上的边界一致，而不要求读法一致，能传递到哪一层。
+- 拆分 `lenient_request_line`、偏差层（`Deviation.v`）进入假设空间：评审建议在 24 参数基线固定之后再做，扩展时可以用 BB06–BB07 的计数衡量表达能力换来的辨识代价。

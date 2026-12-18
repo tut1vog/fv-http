@@ -232,7 +232,19 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 
 上面的等级都以读源码或代码证明为前提。只有外部行为可观察时（闭源实现），见 [`docs/profile-inference.md`](profile-inference.md)：
 
-- 行为证据单独记为 B0–B4，不折算成 L 等级。B3 拆成 B3a（对给定观察集，候选集合刻画完备，已达到）和 B3b（观察集对假设空间辨识完备）；HTTP/1.1 请求 profile 在接受、分帧与连接序列观察下两者都已达到：24 个探针分离全部 9 × 2^20 个等价类（`ProfileEquiv.probes_separate`）。
+- 行为证据单独记为 B0–B4，不折算成 L 等级。B3 拆成 B3a（对给定观察集，候选集合刻画完备，已达到）和 B3b（观察集对假设空间辨识完备）；HTTP/1.1 请求 profile 在接受、分帧、带关闭标志的分帧和连接轨迹观察下两者都已达到：24 个探针分离全部 9,437,184 个等价类（`ProfileEquiv.probes_separate`、`ClassCount.classes_count`、`CloseCoverage.acc_iff_trace`），并且 24 是逐位观察的下界，自适应也一样（`ClassCount.probes_optimal`）。
 - 推断只能在「某个 profile 表示该实现」的前提下缩小候选，不能确立这个前提：任何有限的黑盒观察，固定探针表或自适应探测都一样，都证明不了后端在 `gamma W` 里（`Limits.backend_certifier_silent`、`adaptive_backend_certifier_silent`）。
 - 观察到哪一层就最多传递哪一层：接受观察只传递接受覆盖（`H1Infer.impl_accept_covered`），边界与读法需要完整解析结果的表示前提（`Coverage.impl_semantic_covered`），而接受层证据定不下它们（`Coverage.acceptance_cannot_decide_semantic`）。
 - 候选为空（`InferResult.infer_r` 返回 `IConflict`）说明假设空间解释不了证据，不推出软件有漏洞。
+
+每种结论需要的最小表示前提（BB10）。「表示前提」是关于实现的假设，行为证据确立不了它：
+
+| 结论 | 需要的表示前提 | 定理 |
+| --- | --- | --- |
+| 接受覆盖 | 接受观察下由某个候选 profile 表示（`Represents semA`） | `H1Infer.impl_accept_covered` |
+| 读法覆盖（含边界） | `RepresentsFull I q`，且只在 24 个探针上 `q` 接受则实现接受（`ProbeFaithful`）；未观察输入上可以多拒绝 | `Coverage.impl_semantic_covered_probes`、`probe_premise_strictly_weaker` |
+| 读法覆盖，已知接受覆盖 | 逐点可表示 `PointwiseRep`（每个被接受的输入上与某个 profile 相同，profile 可随输入变） | `ParserSpace.accept_lifts` |
+| 带关闭的请求序列、连接轨迹覆盖 | 同上一行；或者消息层 `SemanticCloseCoverage` | `ParserSpace.accept_lifts_trace`、`CloseCoverage.semantic_close_iff_trace`、`trace_covered_safe` |
+| 请求流覆盖（丢掉关闭标志） | 读法覆盖 | `Coverage.semantic_stream`；它推不出连接轨迹覆盖（`CloseCoverage.forget_separates`） |
+| 结构约束（后缀、消耗、保持） | 不够：接受相同仍定不下边界 | `ParserSpace.wellformed_cannot_decide_boundary` |
+| 不变性质给出 Confirmed / Refuted | 候选空间为 profile；二选一还需要性质本身可判定 | `PropertyVerdict.verdict_iff_decidable`、`decide_verdict_correct` |

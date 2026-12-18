@@ -2796,7 +2796,8 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 # AA01-AA09, AB01-AB07, AC01-AC08: profile inference for closed-source implementations
 # (docs/profile-inference.md).
 cat > "$tmp/CheckInfer.v" <<'V'
-From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv.
+From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
+  CloseCoverage PropertyVerdict ClassCount ParserSpace.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -2870,9 +2871,13 @@ Print Assumptions InferResult.combo_realizable.
 Print Assumptions InferResult.combos_consistent.
 Print Assumptions Coverage.semantic_boundary.
 Print Assumptions Coverage.boundary_accept.
-Print Assumptions Coverage.semantic_trace.
+Print Assumptions Coverage.semantic_stream.
 Print Assumptions Coverage.impl_semantic_covered.
 Print Assumptions Coverage.impl_semantic_covered_cand.
+Print Assumptions Coverage.represented_cand.
+Print Assumptions Coverage.impl_semantic_covered_probes.
+Print Assumptions Coverage.global_probe_faithful.
+Print Assumptions Coverage.probe_premise_strictly_weaker.
 Print Assumptions Coverage.acceptance_cannot_decide_semantic.
 Print Assumptions Coverage.node_acceptance_gap.
 Print Assumptions ProfileEquiv.bcs_req.
@@ -2895,9 +2900,62 @@ Print Assumptions ProfileEquiv.inspector_invariant.
 Print Assumptions ProfileEquiv.backend_invariant.
 Print Assumptions ProfileEquiv.pointwise_gamma.
 Print Assumptions ProfileEquiv.pointwise_nosmuggle.
-Print Assumptions ProfileEquiv.property_decided.
+Print Assumptions ProfileEquiv.property_verdict_transfer.
 Print Assumptions ProfileEquiv.norm_fixed.
 Print Assumptions ProfileEquiv.node_param_vs_behaviour.
+Print Assumptions CloseCoverage.semantic_close_semantic.
+Print Assumptions CloseCoverage.semantic_close_aware.
+Print Assumptions CloseCoverage.semantic_close_iff_trace.
+Print Assumptions CloseCoverage.trace_covered_safe.
+Print Assumptions CloseCoverage.forget_semantic.
+Print Assumptions CloseCoverage.forget_not_close.
+Print Assumptions CloseCoverage.forget_separates.
+Print Assumptions CloseCoverage.acc_cframe.
+Print Assumptions CloseCoverage.cframe_acc.
+Print Assumptions CloseCoverage.acc_iff_cframe.
+Print Assumptions CloseCoverage.acc_close_agree.
+Print Assumptions CloseCoverage.acc_cstream.
+Print Assumptions CloseCoverage.refines_close_acc.
+Print Assumptions CloseCoverage.acc_iff_trace.
+Print Assumptions CloseCoverage.equiv_trace_refines.
+Print Assumptions CloseCoverage.equiv_trace_safe.
+Print Assumptions CloseCoverage.cand_trace.
+Print Assumptions PropertyVerdict.invariant_determined_plus.
+Print Assumptions PropertyVerdict.invariant_not_undetermined.
+Print Assumptions PropertyVerdict.invariant_not_conflict.
+Print Assumptions PropertyVerdict.verdict_iff_decidable.
+Print Assumptions PropertyVerdict.verdict_of_backend.
+Print Assumptions PropertyVerdict.verdict_of_faithful.
+Print Assumptions PropertyVerdict.verdict_of_no_smuggle.
+Print Assumptions PropertyVerdict.box_cands_equiv.
+Print Assumptions PropertyVerdict.decide_verdict_any.
+Print Assumptions PropertyVerdict.decide_verdict_correct.
+Print Assumptions ClassCount.vecs_length.
+Print Assumptions ClassCount.vecs_in.
+Print Assumptions ClassCount.vecs_nodup.
+Print Assumptions ClassCount.nf_list_length.
+Print Assumptions ClassCount.nf_list_count.
+Print Assumptions ClassCount.mk_inj.
+Print Assumptions ClassCount.nf_list_nodup.
+Print Assumptions ClassCount.nf_list_iff.
+Print Assumptions ClassCount.classes_count.
+Print Assumptions ClassCount.pow23_lt.
+Print Assumptions ClassCount.bound_of_injection.
+Print Assumptions ClassCount.fixed_lower_bound.
+Print Assumptions ClassCount.adaptive_lower_bound.
+Print Assumptions ClassCount.probes_optimal.
+Print Assumptions ParserSpace.spec_progress.
+Print Assumptions ParserSpace.spec_stable.
+Print Assumptions ParserSpace.stable_mr.
+Print Assumptions ParserSpace.take1_wf.
+Print Assumptions ParserSpace.take2_wf.
+Print Assumptions ParserSpace.wellformed_cannot_decide_boundary.
+Print Assumptions ParserSpace.represents_pointwise.
+Print Assumptions ParserSpace.pointwise_agree.
+Print Assumptions ParserSpace.pointwise_acc_frame.
+Print Assumptions ParserSpace.accept_lifts.
+Print Assumptions ParserSpace.accept_lifts_trace.
+Print Assumptions ParserSpace.wellformed_not_pointwise.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 

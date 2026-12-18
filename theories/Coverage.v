@@ -14,7 +14,13 @@
     | acceptance          | [AcceptCoverage]    | acceptance representation (`impl_accept_covered`) |
     | boundary            | [BoundaryCoverage]  | [RepresentsFull] ([impl_semantic_covered]) |
     | reading (semantic)  | [SemanticCoverage]  | [RepresentsFull] ([impl_semantic_covered]) |
-    | connection trace    | [TraceCoverage]     | follows from the semantic layer ([semantic_trace]) |
+    | request stream      | [StreamCoverage]    | follows from the semantic layer ([semantic_stream]) |
+
+    [StreamCoverage] reads message after message with the close flag
+    dropped: it is a property of repeated parsing, not of a connection.
+    The close-aware layers ([CloseCoverage.CloseAwareCoverage] and the
+    connection-trace layer [CloseCoverage.TraceCoverage]) are in
+    CloseCoverage.v (BB01).
 
     [semantic_boundary], [boundary_accept]: each layer implies the one
     below.  [acceptance_cannot_decide_semantic] (AB06): two
@@ -44,19 +50,20 @@ Definition SemanticCoverage (I : parser) (f : Profile) : Prop :=
   forall x r rest c, I x = OAccept r rest c ->
     exists r' c', spec f x = OAccept r' rest c' /\ req_sim r r'.
 
-(** The requests read from one connection, message after message, while
-    the parser accepts. *)
-Fixpoint trace (I : parser) (fuel : nat) (x : bytes) : list request :=
+(** The requests read by parsing again and again from the remainder,
+    while the parser accepts.  The close flag is dropped: the parser goes
+    on after a message that closes the connection. *)
+Fixpoint reqs (I : parser) (fuel : nat) (x : bytes) : list request :=
   match fuel with
   | 0 => []
-  | S n => match I x with OAccept r rest _ => r :: trace I n rest | _ => [] end
+  | S n => match I x with OAccept r rest _ => r :: reqs I n rest | _ => [] end
   end.
 
 (** The inspector reads at least as many messages, the same ones. *)
-Definition TraceCoverage (I : parser) (f : Profile) : Prop :=
+Definition StreamCoverage (I : parser) (f : Profile) : Prop :=
   forall fuel x,
-    length (trace I fuel x) <= length (trace (spec f) fuel x) /\
-    Forall2 req_sim (trace I fuel x) (firstn (length (trace I fuel x)) (trace (spec f) fuel x)).
+    length (reqs I fuel x) <= length (reqs (spec f) fuel x) /\
+    Forall2 req_sim (reqs I fuel x) (firstn (length (reqs I fuel x)) (reqs (spec f) fuel x)).
 
 (** ** The hierarchy *)
 
@@ -69,10 +76,10 @@ Proof.
   intros _. destruct (H x r rest c E) as (r' & c' & ->). reflexivity.
 Qed.
 
-Theorem semantic_trace I f : SemanticCoverage I f -> TraceCoverage I f.
+Theorem semantic_stream I f : SemanticCoverage I f -> StreamCoverage I f.
 Proof.
   intros H fuel. induction fuel as [|n IH]; intros x; [cbn; split; [lia|constructor]|].
-  cbn [trace]. destruct (I x) as [r rest c| |] eqn:E; [|cbn; split; [lia|constructor]..].
+  cbn [reqs]. destruct (I x) as [r rest c| |] eqn:E; [|cbn; split; [lia|constructor]..].
   destruct (H x r rest c E) as (r' & c' & E' & Hs). rewrite E'.
   destruct (IH rest) as [Hl Hf]. cbn [length firstn]. split; [lia|]. constructor; assumption.
 Qed.
@@ -101,6 +108,60 @@ Proof.
   apply (inference_sound _ _ _ semA Hall (Iacc (fun x => acc (I x))) _ q); [exact Logic.I| |].
   - intros x b Hb. unfold Iacc in Hb. unfold semA, semf. rewrite <- Ha. exact Hb.
   - apply box_observes.
+Qed.
+
+(** ** BB05: the acceptance premise is needed on the probes only
+
+    [RepresentsFull I q] already gives one direction everywhere: where
+    [I] accepts, [q] accepts.  The proof above uses equal acceptance only
+    to keep [q] in the candidate set, so only the other direction, and
+    only on the 24 probes, is needed: [I] may reject more than [q] on
+    every input that was not observed (resource limits, configuration
+    limits, unsupported features). *)
+Definition ProbeFaithful (I : parser) (q : Profile) : Prop :=
+  forall x, In x probes -> facc q x = true -> acc (I x) = true.
+
+Lemma represents_acc I q x : RepresentsFull I q -> acc (I x) = true -> facc q x = true.
+Proof.
+  unfold acc, facc. intros Hr. destruct (I x) as [r rest c| |] eqn:E; try discriminate.
+  rewrite (Hr x r rest c E). reflexivity.
+Qed.
+
+Lemma represented_cand I q :
+  RepresentsFull I q -> ProbeFaithful I q -> Cand semA Hall (E_box (fun x => acc (I x))) q.
+Proof.
+  intros Hr Hp. split; [exact Logic.I|]. unfold Compatible, E_box. rewrite Forall_map, Forall_forall.
+  intros x Hx. cbn [fst snd]. unfold semA, semf. destruct (acc (I x)) eqn:Ea.
+  - exact (represents_acc I q x Hr Ea).
+  - destruct (facc q x) eqn:Ef; [|reflexivity]. rewrite (Hp x Hx Ef) in Ea. discriminate.
+Qed.
+
+Theorem impl_semantic_covered_probes (I : parser) f :
+  (exists q, RepresentsFull I q /\ ProbeFaithful I q) ->
+  (forall q, Cand semA Hall (E_box (fun x => acc (I x))) q -> Covers f q) ->
+  SemanticCoverage I f.
+Proof.
+  intros (q & Hr & Hp) Hall'. apply (impl_semantic_covered I q f Hr), Hall', represented_cand; assumption.
+Qed.
+
+(** The old premise implies the new one. *)
+Lemma global_probe_faithful I q : (forall x, acc (I x) = facc q x) -> ProbeFaithful I q.
+Proof. intros Ha x _ H. rewrite Ha. exact H. Qed.
+
+(** And strictly: refuse one unobserved input that [q] accepts. *)
+Definition refuse_at (q : Profile) (x0 : bytes) : parser := fun x =>
+  if list_eq_dec Byte.byte_eq_dec x x0 then OReject 400 else spec q x.
+
+Theorem probe_premise_strictly_weaker q x0 :
+  ~ In x0 probes -> facc q x0 = true ->
+  RepresentsFull (refuse_at q x0) q /\ ProbeFaithful (refuse_at q x0) q /\
+  ~ (forall x, acc (refuse_at q x0 x) = facc q x).
+Proof.
+  intros Hn Hq. unfold refuse_at. split; [|split].
+  - intros x r rest c. destruct (list_eq_dec Byte.byte_eq_dec x x0); [discriminate|exact (fun E => E)].
+  - intros x Hx Hf. destruct (list_eq_dec Byte.byte_eq_dec x x0) as [->|_]; [contradiction|exact Hf].
+  - intros H. specialize (H x0). destruct (list_eq_dec Byte.byte_eq_dec x0 x0) as [_|N]; [|exact (N eq_refl)].
+    rewrite Hq in H. discriminate.
 Qed.
 
 (** ** AB06: acceptance does not decide the upper layers *)
