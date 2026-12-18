@@ -7,7 +7,8 @@
     [Structured I] = [WellFormedPlus I] (suffix, progress, stability,
     consumed-prefix sufficiency) and [SemanticCloseCoverage I lenient] and
     [PointwiseRep I] (every accepted output is the output of some profile
-    on the same input).
+    on the same input).  [structured_iff]: the middle conjunct follows
+    from the last.
 
     - [umsg n]: a complete request with an http target carrying userinfo
       ([userinfo_ok], one of the 24 fields) and [n] extra field lines,
@@ -32,7 +33,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Exec Main Mono SpRun Complete H1Infer H1Ser Candidates
-  ObsEquiv InferenceValidation InferResult Coverage ProfileEquiv CloseCoverage ParserSpace PrefixSufficient BehaviourOrder
+  ObsEquiv InferenceValidation InferResult Coverage ProfileEquiv CloseCoverage ParserSpace PrefixSufficient CoverDecomp BehaviourOrder
   Approximation BestApprox AcceptFilter.
 Import ListNotations.
 
@@ -45,6 +46,15 @@ Proof.
   - apply (proj1 (proj2 (proj2 (profile_cover_iff q lenient)))).
     intros x. apply (facc_mono q lenient x (profile_le_lenient q)).
   - intros x r rest c E. exists q. exact E.
+Qed.
+
+(** [SemanticCloseCoverage I lenient] follows from [PointwiseRep I]
+    ([CoverDecomp.pointwise_close_lenient]): the constraints are really
+    [WellFormedPlus] and [PointwiseRep]. *)
+Theorem structured_iff I : Structured I <-> WellFormedPlus I /\ PointwiseRep I.
+Proof.
+  split; [intros (W & _ & P); split; assumption|].
+  intros (W & P). split; [exact W|split; [apply pointwise_close_lenient, P|exact P]].
 Qed.
 
 (** ** Prefixes *)
