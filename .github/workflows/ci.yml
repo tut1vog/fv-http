@@ -75,6 +75,7 @@ jobs:
           - scripts/check-e2e.sh                # docs/assurance-e2e.md
           - scripts/check-legacy.sh             # docs/legacy-proof-audit.md
           - python3 scripts/impl-deps-term.py   # docs/assurance-closure.md
+          - python3 scripts/check-indep.py      # docs/impl-evidence.md (BK04)
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31

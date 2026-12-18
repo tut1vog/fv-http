@@ -1,6 +1,6 @@
-# 实现可信证据（BI、BJ 阶段，`theories/ImplContract.v`、`theories/ContractEvidence.v`）
+# 实现可信证据（BI、BJ、BK 阶段，`theories/ImplContract.v`、`theories/ContractEvidence.v`、`theories/IndepParser.v`、`theories/DeployDomain.v`、`bridge/theories/ImplContractEA.v`）
 
-闭源 profile 推断的 Confirmed 结论依赖两个全局事实：被观察实现 `I` 有接受上界表示（`UpperRepresented`），以及通用部分 `SemanticCloseCoverage I lenient`（`BestApprox.sound_plus_iff`）。BG03 与 BH06 证明，这两者都无法靠任何预先给定的有限观察确认，即使实现满足全部结构约束。BI 阶段给出另一条证据路线：从逐输入、逐决策点的实现事实推出这两个全局事实。这些事实可以由代码审查、精化证明、厂商文档或配置约束分别确立。
+闭源 profile 推断的 Confirmed 结论依赖两个全局事实：被观察实现 `I` 有接受上界表示（`UpperRepresented`），以及通用部分 `SemanticCloseCoverage I lenient`（`BestApprox.sound_plus_iff`）。BG03 和 BH06 表明，即使解析器具有结构约束、逐点可表示性及通用语义覆盖，任何预先给定的有限观察预算仍不足以普遍确认候选上界或下界表示（BH06 的 `Structured` 本身就含 `SemanticCloseCoverage I lenient`，所以它说的是表示性质不可辨识，不是通用覆盖不可辨识）。对不受限制的实现，通用语义覆盖还需独立证据。BI 阶段给出另一条证据路线：从逐输入、逐决策点的实现事实推出这两个全局事实。这些事实可以由代码审查、精化证明、厂商文档或配置约束分别确立。
 
 本项目只做形式化证明和模型中的见证；下文的「实现」都是 Rocq 里的解析器或后端模型，不运行任何真实程序。
 
@@ -109,8 +109,8 @@ BI 的 `deploy` 只用到上限和关闭方式，版本、配置、域不影响�
 | 包装 | `ReadsAs`／契约 | `Stable` | `WellFormedPlus` | 定理 |
 | --- | --- | --- | --- | --- |
 | 关闭方式 `close_wrap` | 保持（`deploy_contract`） | 保持 | 保持 | `close_wrap_wf` |
-| 消息上限 `msg_limit n`：本条消息已消耗的字节数超过 `n` 时 413 | 保持 | 保持 | 保持 | `msg_limit_wf`、`msg_limit_reads` |
-| 缓冲区上限 `limit_wrap`：整个输入缓冲超过 `n` 时 413 | 保持 | 不保持 | 不保持 | `buffer_limit_not_stable`：`probe_at 0` 在 `n = length (probe_at 0)` 时被接受，后面追加一个字节就被拒绝 |
+| 消息上限 `msg_limit n`：本条消息已消耗的字节数超过 `n` 时 413（两种上限的状态码不同：`msg_limit` 回 413，`limit_wrap` 回 431；目前不影响接受方向的结论，研究拒绝状态码的观察等价时要区分） | 保持 | 保持 | 保持 | `msg_limit_wf`、`msg_limit_reads` |
+| 缓冲区上限 `limit_wrap`：整个输入缓冲超过 `n` 时 431 | 保持 | 不保持 | 不保持 | `buffer_limit_not_stable`：`probe_at 0` 在 `n = length (probe_at 0)` 时被接受，后面追加一个字节就被拒绝 |
 | 已消耗前缀上限 | 即 `msg_limit`：`length x - length rest` 正是被消耗的前缀长度 | — | — | 同上 |
 | 字段数、单个字段长度上限 | 未建模 | — | — | 需要在 `Head` 内部加计数，留作后续 |
 
@@ -162,17 +162,107 @@ BI 的 `deploy` 只用到上限和关闭方式，版本、配置、域不影响�
 - `contract_hop_safety`：于是 `safety_preservation` 把 `spec b` 的逐跳性质（`prefix_by`）搬到实现上，只差一个 `req_sim`。
 - `contract_trace_inv`：迹上的不变式（`CompTrace.trace_covered_safe`）同样适用。
 
-与 `bridge/theories/ImplEA2.v` 中 EA2 框架的对应关系如下。本阶段没有在 bridge 库里实例化 EA2，下表只是名字的对应：
+BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对应。BK08、BK09 已在 bridge 库里正式实例化（第 17 节）。按 EA3 的改名，对应关系如下：
 
-| EA2 | 本仓库 |
+| EA2/EA3 | 本仓库 |
 | --- | --- |
-| 前向模拟 FwdSim | `RefinesBy`（`ProfileRefine`） |
-| 观察保持 ObsPreserved | `req_sim`：方法、目标、版本、字段、正文、尾部一致 |
-| 部署迁移 DeployTransfer | `Evidence`、`run_dep`、`evidence_transfer` |
-| 模型安全 ModelSecure | `spec b` 的逐跳性质与迹不变式 |
+| 带模型步的前向模拟 `FSimStd`（EA3；EA2 的 `FwdSim` 已改名为 `StepCoverage`） | `contract_fsim`：契约推出连接状态机上的 `FSimStd` |
+| 观察保持 `ObsPreserved` | `conn_obs_preserved`：观察 `oc` 在 `req_sim` 下不变 |
+| 部署迁移 `DeployTransfer` | 部署条件取恒真；部署证据由 `evidence_impl_secure` 经 `Evidence` 传入 |
+| 模型安全 `ModelSecure` | `conn_model_secure`：`SafeConn b` |
+| 传递定理 `ea3_transfer` | `contract_impl_secure`、`indep_impl_secure` |
 
-## 14. 后续
+## 14. 证据独立性的等级（BK01）
 
-- 为 HAProxy、nginx 模型写带决策记录的模块化版本，用 `mod_contract` 证明它们的契约，从而去掉 `AcceptBound` 这个外部前提，或者给出模型内反例。
-- 在 `Head` 内部建模字段数和字段长度上限，补全第 9 节的表。
-- 在 bridge 库里把 `contract_refines` 实例化为 EA2 的 FwdSim。
+| 等级 | 含义 | `hybrid`（BJ09） | `indep`（BK07） |
+| --- | --- | --- | --- |
+| L1 | 契约证明不预先假设全局覆盖结论 | 达到 | 达到 |
+| L2 | 决策记录来自实现运行，不是固定的单一 profile | 达到（逐输入在 `strict` 与 `hap_profile` 之间变化） | 未达到（只做 `strict` 的选择） |
+| L3 | 底层解析算法独立于 RFC 参考执行器（`Exec`）及其证明（`Sound`） | 未达到（模块就是 `Exec.head_loop`、`Exec.req_body_exec`） | 达到，由 `scripts/check-indep.py` 在证明项层面检查 |
+| L4 | 算法按真实产品源码转写 | 未达到 | 未达到（按 RFC 手写的保守解析器） |
+
+两个实例各自达到不同的等级；同时达到 L2、L3 并接近 L4 的实例（例如 HAProxy、nginx 模型的模块化版本）仍是后续工作。
+
+## 15. 部署域：结构保持与运行时过滤（BK02、BK03，`DeployDomain.v`）
+
+`gate D I`（域外 400）对结构的影响：
+
+| 包装 | 契约 | `Stable` | `WellFormedPlus` | 定理 |
+| --- | --- | --- | --- | --- |
+| `close_wrap` | 保持 | 保持 | 保持 | `close_wrap_wf` |
+| `msg_limit` | 保持 | 保持 | 保持 | `msg_limit_wf`、`msg_limit_reads` |
+| `limit_wrap` | 保持 | 一般不保持 | 一般不保持 | `buffer_limit_not_stable` |
+| `gate D` | 保持（`gate_contract`） | 当且仅当 `GateAccept`、`GateRefuse`、`GateStatus`（`gate_stable_iff`） | 再加 `GatePrefix` 即保持（`gate_wfplus`） | 见下 |
+
+- `gate_stable_iff`：在 `I` 稳定的前提下，`gate D I` 稳定，当且仅当：接受后追加输入不会让输入离开域（`GateAccept`）；域外前缀追加后进入域时，`I` 在新输入上回 400（`GateRefuse`）；`I` 的拒绝不因追加输入离开域而改变状态码（`GateStatus`）。
+- `msg_domain_wfplus`：按已读请求判定的域（`msg_domain P I`，例如方法白名单、目标前缀）满足全部条件，`gate` 保持 `WellFormedPlus`。
+- `gate_not_stable`：按原始缓冲判定的域不满足。长度上界破坏接受稳定，长度下界破坏拒绝稳定。
+
+分析域与运行时过滤：
+
+- `Contract D I b` 只说域 `D` 内的输入；`Filters D I` 是程序的性质，即它拒绝每个域外输入。
+- `filter_lift`：两者合起来才给出全部输入上的契约。`deploy_filter_contract`：没有 `gate` 的部署也一样，但 `Filters` 要单独证明。
+- `run_dep_filters`：BJ03 的 `run_dep` 带 `gate`，所以按构造过滤；真实部署未必有这样的过滤器，域外输入被拒绝必须有独立的部署证据。
+- `analysis_not_runtime`：反例。`leaky` 在域 `dom_probe` 上满足契约，但不过滤，在域外的一个输入上丢掉字段区，全部输入上的契约不成立。
+
+## 16. 独立实现（BK04–BK07，`IndepParser.v`）
+
+`indep` 是新写的保守解析器，不调用 `Exec` 中的任何函数：
+
+- `get_line`：以 CRLF 结束的行，裸 CR、裸 LF 都拒绝。
+- `parse_rl`：按 SP 切出方法、目标、版本，各自用 `Abnf.matchb` 对 RFC 语法检查。
+- `fields_loop`：每读一行字段就检查名称和值，不用 `Spec` 里「挂起行」的结构。
+- `body3`：拒绝 Transfer-Encoding 和 CONNECT；至多一个全数字的 Content-Length，按长度截取内容。
+
+模块返回三值结果 `r3`：`Ok3`、`Need3`（等待更多输入）、`Bad3`（拒绝）。
+
+局部证据（BK05）只对 `Spec` 的关系证明，不经过参考执行器：
+
+- `pline_strict`：`get_line` 的结果就是 `Spec.pline strict`。
+- `parse_rl_sound`：`ReqLine strict`。
+- `fields_sound`：`Fields strict`。证明对实现的逐行循环归纳，与 `Spec` 的挂起行结构对齐。
+- `head_sound`：`Head strict`。
+- `lookup_fv`、`digits_pieces`、`body_sound`：`ReqBody strict`。
+
+组合与失败处理（BK06）：
+
+- `indep_mod`：把 `indep` 包成 BJ 的 `ModImpl`，`indep_head_sound`、`indep_body_sound` 是它的局部契约。
+- `mod_run_not_stable`：BJ 的 `mod_run` 把「不完整」和「无效」都变成 400，所以拒绝了它接受的输入的前缀。`indep` 在同一前缀上等待。
+- `indep_stable`：三值组合下，接受和拒绝在追加输入后都保持。证明靠 `get_line_app`、`fields_app`（含燃料单调）、`head_app`、`body_app` 和对应的 `*_bad` 引理。
+- `indep_wellformed`：`Suffix`、`Progress` 由契约给出（`contract_suffix_progress`），`Stable` 由上一条给出。`ConsumedPrefixSufficient` 未证明。
+
+契约（BK07）：
+
+- `indep_contract b`：对每个 `b`，`Contract all_inputs indep b`。由 `mod_contract` 加 `contract_same_accepts` 得到，没有任何前提。
+- `indep_trace`：对每个 profile 都有 `TraceCoverage indep t`。
+
+依赖审计（BK04，`scripts/check-indep.py`）在证明项层面沿 FvHttp 常量走完闭包，检查三件事：
+
+- 实现一侧（`indep`、`head3`、`body3`、`head_sound`、`body_sound`、`indep_stable`）只用到 `Bytes`、`Abnf`、`Grammar`、`Viable`、`Spec`、`IndepParser` 本身，以及 `Coverage.parser`、`ParserSpace.Stable` 两个定义。
+- `indep_contract` 不触及任何覆盖陈述（`CloseCoverage`、`CoverDecomp`、名字含 `Coverage` 的常量、`contract_iff_*` 等）。它会用到参考的 `spec` 和 `spec_complete`，因为 `ReadsAs` 本来就是相对 `spec` 陈述的。
+- 对照：`hybrid_contract` 确实用到 `Exec.head_loop`，说明审计能看到被禁止的依赖。
+
+剩余假设：
+
+- 可信基是 `Spec` 本身（RFC 的形式化读法）和 `Abnf.matchb`（已由 `matchb_spec` 证明与 `matches` 等价）。
+- `indep` 是按 RFC 手写的模型，不是从真实产品转写的，所以达不到 L4。
+- 它只接受 strict 的一个子集，所以没有宽松决策，达不到 L2。
+
+## 17. 端到端连接（BK08–BK10，`bridge/theories/ImplContractEA.v`）
+
+连接状态机 `cstep P`：状态是已收到的字节、待读字节、已读请求、是否已关闭；每一步或者到达新字节，或者由解析器 `P` 从待读字节读出一个请求。
+
+- `contract_fsim`（BK08）：`Contract all_inputs P b` 推出 EA3 的 `FSimStd`，模型是 `cstep (spec b)`。实现每走一步，模型从对应状态走零步（到达字节）或一步（读请求）。关系 `crel` 要求字节和待读字节相同、请求逐个 `req_sim`、模型关闭则实现也关闭。这是带模型步的前向模拟，不是 EA3-01 指出的退化 `StepCoverage`。
+- `conn_obs_preserved`：观察 `oc` 是字节、待读字节和每个请求的视图（字段值按 `sq` 规范化），`crel` 保持它。
+- `conn_model_secure`：模型的每个可达状态满足 `SafeConn b`。已读请求是客户端字节中连续片段的参考读法，每段单独由 `Req b` 读出，待读字节正是其后剩余的部分。
+- `contract_impl_secure`（BK09）：用 EA3 的 `ea3_transfer` 得到 `ImplSecure`，结论是关于实现自身状态的：实现切分字节流的位置与参考 `spec b` 完全一致。部署条件这里取恒真；部署证据经 `evidence_impl_secure` 传入（`Evidence M d b` 推出 `run_dep M d` 的同一结论）。
+- `indep_impl_secure`（BK10，首个集成实例）：`indep` 的每个可达连接状态都满足 `SafeConn strict`，没有任何前提。从独立实现的局部证据出发，经契约、前向模拟、观察保持和模型安全，到实现状态上的安全结论，整条链都已机器证明。
+
+尚未连接的部分：这里的模型是单连接、单解析器的 `cstep (spec b)`，不是 EA3 的请求/响应模型 `rrs`。接到 `rr_transfer` 需要把解析器状态嵌入 `ImplRR` 的连接池，留作后续。
+
+## 18. 后续
+
+- 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 L2、L3，并接近 L4。
+- 为 `indep` 证明 `ConsumedPrefixSufficient`，并加入一项宽松选择（例如字段区裸 LF）以示范 L2 与 L3 同时成立。
+- 把 `cstep` 嵌入 `ImplRR` 的请求/响应模型，实例化 `rr_transfer`。
+- 在 `Head` 内部建模字段数和字段长度上限。

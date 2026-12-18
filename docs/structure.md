@@ -44,6 +44,7 @@
 | `bridge/theories/ImplEA2.v`、`ImplEA2Wit.v` | 性质保持精化（EA2）：退化关系 `Rel x s := s = rinit` 满足前向模拟与覆盖而结论空真（`degenerate_*`）；与实现、模型无关的安全观察 `RObs`/`SafeObs`，实现观察 `oi` 与模型观察 `om`；观察保持契约 `ObsPreserved`；通用传递定理 `ea2_transfer`（步覆盖 ∧ 观察保持 ∧ 模型安全 ∧ 部署假设传递 ⟹ 实现自身安全）；RR 观察充分性 `rr_obs_sufficient`；`ImplRaw` → 池的实例 `raw_impl_secure`；`ImplRaw` 自己的非空运行 `ea2_sat`；见 `docs/end-to-end-assurance.md` 第 5 节 |
 | `bridge/theories/ImplEA3.v` | 行为精化与双向传递（EA3）：步覆盖与覆盖等价且严格弱于前向模拟（`stepcov_iff_covered`、`stepcov_not_fsim`）；带模型步的前向模拟 `FSimStd` 与传递定理 `ea3_transfer`；`ImplRaw` 到池的前向模拟 `raw_fsim_std` 与全部写出字节 `OutputExact`（`raw_impl_secure_exact`）；双向观察 `BObs`、`BSafe`，`IntSafe` 的分解 `int_safe_decomp`；双向传递 `rr_transfer`；见 `docs/end-to-end-assurance.md` 第 6 节 |
 | `bridge/theories/ImplBi.v`、`ImplEA3Wit.v` | 单客户端单连接的双向实现模型（EA3-09），状态独立于 RR 模型：`BStep`、关系 `BEmb`、前向模拟 `bi_fsim`、观察保持 `bi_obs_preserved`、实现自身双向安全 `bi_impl_secure`；九步非空运行 `ea3_sat` |
+| `bridge/theories/ImplContractEA.v` | 解析器契约到 EA3（BK08–BK10）：单连接状态机 `cstep`，契约推出 `FSimStd`（`contract_fsim`），观察保持与模型安全 `SafeConn`，传递定理 `contract_impl_secure`，独立实现的集成实例 `indep_impl_secure`；见 `docs/impl-evidence.md` 第 17 节 |
 | `theories/ReqFwdSp.v` | 字段行写成「name: value」的转发请求 `qser_sp`（nginx 真正写出的形式）：严格读者读回 `qser_sp_roundtrip`，nginx、HAProxy、RFC 后端把冒号后的 SP 当 OWS 读掉 `faithful_sp_ngx`/`hap`/`spec`，配对 `pair_ngx_ngx_sp`、`pair_ngx_hap_sp`、`pair_ngx_rfc_sp` |
 | `theories/HapReqLine.v` | HAProxy 3.5.0 `h1_headers_to_hdr_list` 请求行部分的函数模型 `hap_reqline`、与 `HapRL` 的精化、与 RFC `ReqLine`/`Head` 的对齐，以及 HAProxy 的 RFC profile `hap_profile` |
 | `theories/HapHeaders.v` | HAProxy 3.5.0 字段节状态机与逐字段索引（Transfer-Encoding、Content-Length、Connection、Upgrade、Host、带 `_` 的名字）的函数模型；`hap_headers_refines`：模型恰好是 `Fields hap_profile` 再经 `index_all` |
@@ -239,7 +240,8 @@
 | `theories/H3Abort.v` | RFC 9114 §4.1.1、§7.2.3：取消请求时中止哪些方向、CANCEL_PUSH 时怎样中止推送，作为 HTTP/3 层向 QUIC 发出的请求 |
 | `theories/Schema.v` | profile schema 与语义的连接：限制层（`Limit`、`limit_keeps_agreement`，nginx、HAProxy、Tomcat、Envoy、Node、Pingora、curl 的取值）、请求行偏差词汇（`LeadDev`、`ReqLineDev`）及其见证（`reqline_dev_semantics`）、可观测性标注 |
 | `theories/XReqLine.v` | 请求行偏差的语义：`XLead`、`XReqLine`、`XHead`、`XReq`；不选偏差时等于 `Req`（`xreq_rfc_iff`），每个条目一条见证 |
-| `theories/Candidates.v`、`H1Infer.v`、`InferResult.v`、`ProfileEquiv.v`、`ClassCount.v`、`BehaviourOrder.v`、`Approximation.v`、`BestApprox.v`、`AcceptFilter.v`、`MeetClosure.v`、`ProfileClosure.v`、`ConstrainedSilence.v`、`ProfileV1.v`、`ImplContract.v`、`ContractEvidence.v` 等 | 闭源实现的 profile 推断：候选集合、观察等价、计数、行为偏序与格、上下近似、`meet` 是交集与伽罗瓦连接、语言闭包、结构化空间上的不可辨识性、Profile v1 冻结基线、实现契约与独立证据（`docs/profile-inference.md`、`docs/profile-v1.md`、`docs/impl-evidence.md`） |
+| `theories/Candidates.v`、`H1Infer.v`、`InferResult.v`、`ProfileEquiv.v`、`ClassCount.v`、`BehaviourOrder.v`、`Approximation.v`、`BestApprox.v`、`AcceptFilter.v`、`MeetClosure.v`、`ProfileClosure.v`、`ConstrainedSilence.v`、`ProfileV1.v`、`ImplContract.v`、`ContractEvidence.v`、`IndepParser.v`、`DeployDomain.v` 等 | 闭源实现的 profile 推断：候选集合、观察等价、计数、行为偏序与格、上下近似、`meet` 是交集与伽罗瓦连接、语言闭包、结构化空间上的不可辨识性、Profile v1 冻结基线、实现契约与独立证据（`docs/profile-inference.md`、`docs/profile-v1.md`、`docs/impl-evidence.md`） |
+| `scripts/check-indep.py` | 独立实现 `IndepParser.indep` 的证明项依赖审计（BK04，CI audit 作业） |
 | `scripts/check-profile-v1.py`、`scripts/test_check_profile_v1.py`、`docs/profile-v1-freeze.txt` | Profile v1 的语义与接口冻结清单、检查及其回归测试（CI build 作业） |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |

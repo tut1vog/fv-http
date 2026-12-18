@@ -354,7 +354,7 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 ## 20. 后续
 
-- BI：实现可信证据，见 `docs/impl-evidence.md`（实现契约 `ImplContract.v`）。BJ（同一文档第 7–14 节，`ContractEvidence.v`）证明契约与覆盖等价，并给出由模块决策记录和局部证明组合出的契约实例。评审建议先做这一步，再增加 Profile 参数。
+- BI：实现可信证据，见 `docs/impl-evidence.md`（实现契约 `ImplContract.v`）。BJ（同一文档第 7–13 节，`ContractEvidence.v`）证明契约与覆盖等价，并给出由模块决策记录和局部证明组合出的契约实例；BK（第 14–17 节）给出独立实现 `IndepParser.indep` 及其到 EA3 的端到端连接。评审建议先做这一步，再增加 Profile 参数。
 - 拒绝状态码的观察等价与对应的等价类数（关闭标志已由 BB02 补上）。
 - 通用部分 `SemanticCloseCoverage I lenient` 能否再拆成按决策点的局部条件，使每一条单独对应一类实现行为。
 - 消耗前缀充分性之外，还有哪些与协议无关的结构条件能定到读法或关闭标志。
