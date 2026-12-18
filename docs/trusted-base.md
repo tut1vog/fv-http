@@ -162,3 +162,19 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 **X01–X03**（`assurance-e2e.md` E25）：五条性质在统一观察对象上的最小充分集是 {Boundary, Request, Origin, Connection}（`SecObs.five_from_four`，四条各自独立），链模型满足全部五条（`chain_obs_secure`）；联合轨迹中的独立来源充要条件（`ChainOrigin.chain_trace_semantic_iff`）；联合轨迹与 V 系列批处理中继的对应（`ChainRelay.chain_trace_hop2`）。外部假设不变。
 
 **X04–X09**（`assurance-e2e.md` E26）：HTTP/2、HTTP/3 前端经 nginx 到 HTTP/1.1 后端的联合执行中，每个后端提交唯一对应一个前端流（`H2Chain.h2_chain_corresp`、`H3Chain.h3_chain_corresp`）。新增的模型前提：HTTP/2 流的已解码内容由输入给出；外部假设仍是 HPACK/QPACK 解码正确与 nginx 的 H2/H3 模块与模型一致；RFC 后端的 target 条件是显式前提。仍限于 store-and-forward。
+
+**Y01–Y08**（`assurance-e2e.md` E27）：输入绑定与假设消减。HTTP/2 不再有外部输入 `msg`：每条流的字段节与内容由本次运行的帧经模型 HPACK 解码器与 DATA 拼接得出；HTTP/3 的全称 target 前提被证明不可满足（之前的 H3 定理空真），改为本次运行的 `rt_ok`，并给出满足全部前提的具体运行；跨协议结论改在 nginx 的实际字节 `qw_bytes_sp` 上；store-and-forward 有专门定理；三种前端统一为 `XSecure`。依赖分层见第 6 节。
+
+## 6. 最终定理的依赖分层（Y08）
+
+对象：`XSpec.h1_xsecure`、`XSpec.h2_xsecure`、`XSpec.h3_xsecure`、`SFChain.h2_chain_store_forward`、`SFChain.h3_chain_store_forward`，以及两个具体运行 `H2Run.chain_h2_witness_bound`、`H3Run.chain_h3_witness_corresp`。
+
+| 层 | 内容 | 由什么保证 |
+| --- | --- | --- |
+| Rocq 内核 | 上述定理全部在全局上下文中封闭（`scripts/check-assumptions.sh` 的迁移块逐条 `Print Assumptions`），不依赖公理 | 内核检查 |
+| 定理前提（每次使用时要给出） | nginx 配置：Host 值合法（`Hhost`）、`part` 拼回原内容（`Hpart`）；第 2 跳后端在所用序列化上忠实且前缀稳定（RFC 后端时由 `spec_full_tr_ws_sp`、`spec_full_stable` 给出，不再是假设）；本次运行的写出 target 合法（`rt_ok`，具体运行上已证） | 使用方；两个具体运行中全部实例化 |
+| 模型定义（模型即规约） | HTTP/2 连接状态机 `H2State.conn_recv`；帧到流输入 `in_frame`（填充与优先级的剥离、HPACK 按到达顺序解码）；HPACK 解码器 `Hpack.hdecode_st`；HTTP/3 的 `H3XF`（QUIC 流事件、QPACK 连接 `qc_step`、提交条件）；nginx 的翻译 `ngx_h2_section`/`ngx3_section`、`ngx_v2_fwd`、`ngx_fwd`；第 2 跳的 `CompTrace` 与 RFC 后端 `spec_full_mr`；store-and-forward（提交即写出、一条后端连接） | 逐条对照 RFC（`docs/traceability.md`）；模型本身不经实验 |
+| 实现对应（外部假设） | nginx 的 HPACK 解码与 `hdecode_st` 一致（A7）；QPACK 字段节按流号绑定、表无关解析正确（A7、A9）；nginx 的 H2/H3 模块与 `ngx_h2_section`/`ngx3_section`、`ngx_v2_fwd` 一致；nginx 按 `qw_bytes_sp` 序列化（V03）；nginx 在提交一个流时转发它、只用一条上游连接（A14）；HTTP/2 栈按 `conn_recv` 命名与结束流（A8） | 读源码（L1）；HPACK/QPACK 与 nginx H2/H3 有差分与独立用例（L2） |
+| 仅有实验支持 | HPACK/QPACK 解码与独立用例、nginx H2/H3 随机差分（`validation/xcheck`、CI） | 实验 |
+
+这一轮消去的前提：HTTP/2 的消息内容输入 `msg`（现在是模型内的函数，只剩 A7 的实现对应）；HTTP/3 与 HTTP/2 的全称 target 前提（HTTP/3 的那条不可满足）；跨协议结论与 nginx 实际序列化之间的缺口（V03 的 `qw_bytes_sp` 现在接上）。仍在的：A7、A8、A9、A14 与 nginx 模块的实现对应；early-forwarding 不在定理范围内；后端只有一条连接。

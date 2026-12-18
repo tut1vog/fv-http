@@ -27,6 +27,7 @@
 - **X01**（`theories/SecObs.v`）：更正 W08。五条性质陈述在同一个观察对象 `cobs` 上（第 1 跳、第 2 跳、生命周期 `o_close` 分开）。最小充分集是 {Boundary, Request, Origin, Connection}（`five_from_four`），四条各自不可去掉（`obs_indep_boundary`、`obs_indep_request`、`obs_indep_origin`、`obs_indep_conn`），链模型的观察满足全部五条（`chain_obs_secure`）；`trace_closed_frozen` 是联合执行中的生命周期。
 - **X03**（`theories/ChainOrigin.v`）：独立来源记录进入联合轨迹，充要条件 `chain_trace_semantic_iff`，每跳一致不必要（`chain_trace_hop_origin_not_needed`，可达状态上）。
 - **X04–X09**（`theories/H2Chain.v`、`H2Run.v`、`H3Chain.v`）：跨协议。HTTP/2、HTTP/3 → nginx → HTTP/1.1 后端作为一个执行系统，每个后端提交有且仅有一个前端流，与该流上被接受的请求按 `R_h2` 相关，不同提交对应不同流（`h2_chain_corresp`、`h3_chain_corresp`）；HTTP/2 的具体运行 `chain_h2_witness`。
+- **Y01–Y08**（`H2Chain.v`、`H2Run.v`、`H3Chain.v`、`H3Run.v`、`SFChain.v`、`CrossOrigin.v`、`XSpec.v`）：输入绑定与假设消减。HTTP/2 流的内容由本次运行的帧给出（HPACK 按连接状态解码），后端请求的方法、target、内容与之精确对应（`h2_commit_fields_exact`、`h2_commit_body_exact`）；HTTP/3 原来的全称 target 前提不可满足（`h3_hrt_global_false`），改为本次运行写出上的 `rt_ok`；HTTP/3 的具体运行 `chain_h3_witness`；跨协议结论在 nginx 实际字节 `qw_bytes_sp` 上成立；store-and-forward 专门定理 `h2_chain_store_forward`、`h3_chain_store_forward`；跨协议来源记录 `h2_origin_corresp`、`h3_origin_corresp`；三种前端统一的 `XSecure`（`h1_xsecure`、`h2_xsecure`、`h3_xsecure`）。
 - **X02**（`theories/ChainRelay.v`）：联合轨迹的写出与提交是 V 系列中继 `ngx_relay_close` 及其后端批处理流的前缀（`chain_trace_relay`、`chain_trace_hop2`）。
 
 端到端只有 `Semantic`（Request、Origin、Order），没有 `Full`：两跳的结束位置在两条不同的载体上，不可比较，Boundary 按跳给出。

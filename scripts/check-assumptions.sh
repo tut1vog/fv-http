@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X09): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v, H2Chain.v, H2Run.v, H3Chain.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X09, Y01-Y08): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v, H2Chain.v, H2Run.v, H3Chain.v, H3Run.v, SFChain.v, CrossOrigin.v, XSpec.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay H2Chain H2Run H3Chain.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay H2Chain H2Run H3Chain H3Run SFChain CrossOrigin XSpec.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2455,34 +2455,82 @@ Print Assumptions H2Chain.spec_full_exact_ws.
 Print Assumptions H2Chain.spec_full_tr_ws.
 Print Assumptions H2Chain.qw_ok_ws_rt_of_ok.
 Print Assumptions H2Chain.step_back_frame_P.
+Print Assumptions H2Chain.trimf_sp.
+Print Assumptions H2Chain.map_trimf_sp.
+Print Assumptions H2Chain.flr_ok_sp.
+Print Assumptions H2Chain.forallb_flr_sp.
+Print Assumptions H2Chain.qw_ok_ws_rt_sp.
+Print Assumptions H2Chain.qw_full_ws_sp.
+Print Assumptions H2Chain.spec_full_exact_ws_sp.
+Print Assumptions H2Chain.spec_full_tr_ws_sp.
+Print Assumptions H2Chain.ok_rt_ok.
+Print Assumptions H2Chain.in_run_app.
 Print Assumptions H2Chain.h2tr_policy.
 Print Assumptions H2Chain.h2tr_front.
 Print Assumptions H2Chain.h2tr_ws.
+Print Assumptions H2Chain.forall2_ex.
 Print Assumptions H2Chain.hreach_h2f.
-Print Assumptions H2Chain.h2tr_ok.
+Print Assumptions H2Chain.hreach_inputs.
 Print Assumptions H2Chain.forall2_ok.
 Print Assumptions H2Chain.write_all_reach.
 Print Assumptions H2Chain.hreach_reach2.
 Print Assumptions H2Chain.h2_chain_safe.
 Print Assumptions H2Chain.h2_chain_corresp.
+Print Assumptions H2Chain.h2_commit_input_bound.
+Print Assumptions H2Chain.h2_commit_fields_exact.
+Print Assumptions H2Chain.h2_commit_body_exact.
+Print Assumptions H2Chain.h2_chain_corresp_sp.
 Print Assumptions H2Run.ws_of_sound.
 Print Assumptions H2Run.c_of_survives.
 Print Assumptions H2Run.hstep_fn_sound.
 Print Assumptions H2Run.hrun_sound.
-Print Assumptions H2Run.hrun_ex_some.
+Print Assumptions H2Run.run_d_some.
+Print Assumptions H2Run.run_d_reach.
 Print Assumptions H2Run.chain_h2_witness.
 Print Assumptions H2Run.hostv_h2_ok.
-Print Assumptions H2Run.rt_ex.
 Print Assumptions H2Run.chain_h2_witness_corresp.
+Print Assumptions H2Run.chain_h2_witness_bound.
 Print Assumptions H3Chain.v2fwd_policy.
 Print Assumptions H3Chain.h3s_h3xf.
 Print Assumptions H3Chain.j3reach_h3xf.
-Print Assumptions H3Chain.f_ok.
-Print Assumptions H3Chain.h3s_ok.
+Print Assumptions H3Chain.f_ws.
+Print Assumptions H3Chain.h3s_ws.
 Print Assumptions H3Chain.j3reach_reach2.
 Print Assumptions H3Chain.h3_chain_safe.
 Print Assumptions H3Chain.f_policy.
 Print Assumptions H3Chain.h3_chain_corresp.
+Print Assumptions H3Chain.h3_chain_corresp_sp.
+Print Assumptions H3Chain.h3_hrt_global_false.
+Print Assumptions H3Chain.h3_hrt_global_unsat.
+Print Assumptions H3Run.f_fn_sound.
+Print Assumptions H3Run.accepted_b_sound.
+Print Assumptions H3Run.h3s_fn_sound.
+Print Assumptions H3Run.j3step_fn_sound.
+Print Assumptions H3Run.j3run_sound.
+Print Assumptions H3Run.run3_some.
+Print Assumptions H3Run.run3_reach.
+Print Assumptions H3Run.chain_h3_witness.
+Print Assumptions H3Run.hostv3_ok.
+Print Assumptions H3Run.chain_h3_witness_corresp.
+Print Assumptions SFChain.h2_run_app.
+Print Assumptions SFChain.h2_run_one.
+Print Assumptions SFChain.hreach_run.
+Print Assumptions SFChain.hreach_commit_log.
+Print Assumptions SFChain.h2_chain_store_forward.
+Print Assumptions SFChain.h3_chain_store_forward.
+Print Assumptions CrossOrigin.origin_hops.
+Print Assumptions CrossOrigin.origin_names_stream.
+Print Assumptions CrossOrigin.h2_origin_corresp.
+Print Assumptions CrossOrigin.h2_origin_hops.
+Print Assumptions CrossOrigin.h2_origin_iff.
+Print Assumptions CrossOrigin.h3_origin_corresp.
+Print Assumptions CrossOrigin.h3_origin_hops.
+Print Assumptions CrossOrigin.h2_origin_positional_fails.
+Print Assumptions CrossOrigin.h3_origin_positional_fails.
+Print Assumptions XSpec.xsecure_prefix.
+Print Assumptions XSpec.h1_xsecure.
+Print Assumptions XSpec.h2_xsecure.
+Print Assumptions XSpec.h3_xsecure.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 
