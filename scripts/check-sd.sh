@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# SD (smuggling definition) branch: every Theorem, Lemma and Corollary in
+# theories/SD*.v is closed under the global context (no Admitted, no
+# axioms).  The list is read off the sources, so a new SD result is
+# checked without editing this script.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/closed-lib.sh
+
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Parameter|Conjecture)\b' theories/SD*.v; then
+  echo "error: unfinished proof or axiom in theories/SD*.v" >&2
+  exit 1
+fi
+
+dune build $(for f in theories/SD*.v; do echo "./${f%.v}.vo"; done)
+tmp=$(mktemp -d)
+{
+  echo "From FvHttp Require $(for f in theories/SD*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
+  for f in theories/SD*.v; do
+    m=$(basename "${f%.v}")
+    # Names inside a Section are global after End; Local ones are skipped.
+    grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$f" | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
+  done
+} > "$tmp/CheckSD.v"
+n=$(grep -c '^Print Assumptions' "$tmp/CheckSD.v")
+[ "$n" -ge 60 ] || { echo "error: only $n SD results found" >&2; exit 1; }
+check_closed "smuggling-definition" "$tmp/CheckSD.v" -R _build/default/theories FvHttp
+finish_checks
