@@ -1291,11 +1291,19 @@ Print Assumptions ParseResume.krun_inv.
 Print Assumptions ParseResume.chunked_calls.
 Print Assumptions ParseResume.chunked_calls_finish.
 Print Assumptions ParseResume.chunked_saved_adjust.
+Print Assumptions ImplTiles.c_req_progress.
+Print Assumptions ImplTiles.tile_lt.
+Print Assumptions ImplTiles.tiles_count.
+Print Assumptions ImplScope.conn_progress.
+Print Assumptions ImplRaw.rtiles_reach.
+Print Assumptions ImplRaw.raw_tiles.
+Print Assumptions ImplRaw.raw_from_wire.
+Print Assumptions ImplRaw.raw_progress.
 V
 check_closed "AD2 provenance and composition" "$tmp/CheckAD2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckAD2.v")" -eq 26 ] \
-  || { echo "error: expected 26 AD2 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckAD2.v")" -eq 34 ] \
+  || { echo "error: expected 34 AD2 theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not

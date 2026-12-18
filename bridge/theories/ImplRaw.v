@@ -249,6 +249,70 @@ Section Raw.
       + rinv_easy Hin H1 H2 Hfq Hout Hf. eapply CompTrace.RStep; [exact R2|]. apply SBClose.
   Qed.
 
+  (** ** Provenance on every run (no [RawScope]) *)
+
+  (** Where the committed requests come from does not depend on what
+      nginx forwards: on every reachable state, scope or not, the buffer
+      is a prefix of the client's bytes and the committed requests tile
+      them from 0 to [b->pos]. *)
+  Definition RTiles (c : rst) : Prop :=
+    I.n_in (rn c) = zs (firstn (length (I.n_in (rn c))) (r_wire (rkk c))) /\
+    length (I.n_in (rn c)) <= r_net (rkk c) /\ r_net (rkk c) <= length (r_wire (rkk c)) /\
+    I.n_pos (rn c) <= length (I.n_in (rn c)) /\
+    ImplTiles.Tiles early (r_wire (rkk c)) 0 (I.n_reqs (rn c)) (I.n_pos (rn c)).
+
+  Theorem rtiles_reach c : RReach c -> RTiles c.
+  Proof.
+    induction 1 as [|c c' R IH St].
+    - unfold RTiles, rinit. cbn. split; [reflexivity|]. split; [lia|]. split; [lia|]. split; [lia|reflexivity].
+    - destruct IH as (Hin & H1 & H2 & Hp0 & Ht).
+      destruct St as [w net n u b|w net n u|k n u d L1 L2|k n u d Cl L1 L2
+                     |k n u q r cl Cl E Em|k n u q r cl w Cl E Em|k n u Cl E|k n u|k n u d L1 L2
+                     |k n u q r cl B E|k n u B E|k n u];
+        cbn [rkk rn ru r_wire r_fclosed r_net I.n_in I.n_pos I.n_reqs I.n_closed I.n_fq I.n_out] in *;
+        unfold RTiles; cbn [rkk rn ru r_wire r_fclosed r_net I.n_in I.n_pos I.n_reqs I.n_closed I.n_fq I.n_out].
+      + rewrite I.firstn_ext_app by lia.
+        split; [exact Hin|]. split; [lia|]. split; [rewrite length_app; lia|]. split; [exact Hp0|].
+        apply ImplTiles.tiles_ext. exact Ht.
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Hp0|exact Ht].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Hp0|exact Ht].
+      + destruct (I.recv_any_split (I.n_in n) (r_wire k) d Hin L1 ltac:(lia)) as [E1 E2].
+        rewrite E2. split; [exact E1|]. split; [lia|]. split; [lia|]. split; [lia|exact Ht].
+      + destruct (ImplTiles.tiles_accept early (r_wire k) (I.n_in n) (I.n_pos n) (I.n_reqs n) q r cl
+                    Hin ltac:(lia) Hp0 Ht E) as [Tl Lp].
+        split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Lp|exact Tl].
+      + destruct (ImplTiles.tiles_accept early (r_wire k) (I.n_in n) (I.n_pos n) (I.n_reqs n) q r cl
+                    Hin ltac:(lia) Hp0 Ht E) as [Tl Lp].
+        split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Lp|exact Tl].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Hp0|exact Ht].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Hp0|exact Ht].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Hp0|exact Ht].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Hp0|exact Ht].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Hp0|exact Ht].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Hp0|exact Ht].
+  Qed.
+
+  (** AD2 follow-up: on every reachable state of the arbitrary-byte
+      connection, without [RawScope] or a length bound, the committed
+      requests consumed consecutive stretches of the client's bytes, in
+      order, from byte 0 to [b->pos], each nginx's decision on a stretch
+      of those bytes. *)
+  Corollary raw_tiles c : RReach c ->
+    ImplTiles.Tiles early (r_wire (rkk c)) 0 (I.n_reqs (rn c)) (I.n_pos (rn c)).
+  Proof. intros R. destruct (rtiles_reach c R) as (_ & _ & _ & _ & Ht). exact Ht. Qed.
+
+  (** Each commit consumed at least one byte: no more committed requests
+      than [b->pos], and [b->pos] never passes the bytes received. *)
+  Corollary raw_progress c : RReach c ->
+    length (I.n_reqs (rn c)) <= I.n_pos (rn c) /\ I.n_pos (rn c) <= length (I.n_in (rn c)).
+  Proof.
+    intros R. destruct (rtiles_reach c R) as (_ & _ & _ & Hq & Ht).
+    pose proof (ImplTiles.tiles_count early _ _ _ _ Ht). lia.
+  Qed.
+
+  Corollary raw_from_wire c q : RReach c -> In q (I.n_reqs (rn c)) -> FromWire (r_wire (rkk c)) q.
+  Proof. intros R Hq. exact (ImplTiles.tiles_slice early _ _ _ _ q (raw_tiles c R) Hq). Qed.
+
   (** ** Close *)
 
   Lemma rstep_closed c c' : RStep c c' -> I.n_closed (rn c) = true ->

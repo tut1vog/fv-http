@@ -36,13 +36,15 @@ Abbreviation sl := ReqLineStep.sl.
 
 (** ** The parser keeps what it does not consume *)
 
-Lemma rrun_suffix f : forall st x rl r, NgxReqLine.rrun f st x = NgxReqLine.LDone rl r -> exists p, x = p ++ r.
+Lemma rrun_suffix f : forall st x rl r, NgxReqLine.rrun f st x = NgxReqLine.LDone rl r ->
+  exists p, x = p ++ r /\ p <> [].
 Proof.
   induction f as [|f IH]; intros st x rl r H; [discriminate|].
   destruct x as [|ch x']; [discriminate|].
   cbn [NgxReqLine.rrun] in H. destruct (NgxReqLine.rstep st ch) as [st'|m t maj mi|].
-  - destruct (IH _ _ _ _ H) as [p ->]. exists (ch :: p). reflexivity.
-  - unfold NgxReqLine.rfin in H. destruct (_ && _); [discriminate|]. injection H as <- <-. exists [ch]. reflexivity.
+  - destruct (IH _ _ _ _ H) as [p [-> _]]. exists (ch :: p). split; [reflexivity|discriminate].
+  - unfold NgxReqLine.rfin in H. destruct (_ && _); [discriminate|]. injection H as <- <-.
+    exists [ch]. split; [reflexivity|discriminate].
   - discriminate.
 Qed.
 
@@ -78,16 +80,18 @@ Proof.
   exists (firstn size x ++ p). rewrite <- app_assoc, <- Ep. symmetry. apply firstn_skipn.
 Qed.
 
-(** nginx's request parser consumes a prefix of its input. *)
+(** nginx's request parser consumes a non-empty prefix of its input
+    (at least the request line). *)
 Theorem ngx_req_suffix lim x m t v fs b r c :
-  NgxReq.ngx_req lim x = NgxReq.NAccept m t v fs b r c -> exists p, x = p ++ r.
+  NgxReq.ngx_req lim x = NgxReq.NAccept m t v fs b r c -> exists p, x = p ++ r /\ p <> [].
 Proof.
   unfold NgxReq.ngx_req. destruct (NgxReqLine.ngx_reqline x) as [[[m0 t0] v0] x1| |] eqn:E1; try discriminate.
-  destruct (rrun_suffix _ _ _ _ _ E1) as [p1 ->].
+  destruct (rrun_suffix _ _ _ _ _ E1) as [p1 [-> Hp1]].
+  assert (Ne : forall z, p1 ++ z <> []) by (intros z; destruct p1; [congruence|discriminate]).
   destruct (match NgxReq.rl_host m0 t0 with Some h => negb (NgxReq.validate_host h) | None => false end);
     [discriminate|].
   destruct (fst v0 =? 0).
-  { intros H. injection H as <- <- <- <- <- <- <-. exists p1. reflexivity. }
+  { intros H. injection H as <- <- <- <- <- <- <-. exists p1. split; [reflexivity|exact Hp1]. }
   destruct (NgxHeaders.ngx_headers x1) as [fs0 x2| |] eqn:E2; try discriminate.
   destruct (hrun_suffix _ _ _ _ _ E2) as [p2 ->].
   destruct (NgxReq.handle_all NgxReq.nix0 fs0) as [s|]; [|discriminate].
@@ -97,13 +101,13 @@ Proof.
   destruct (NgxReq.n_te s) as [u|].
   - destruct (NgxChunked.ngx_chunked lim x2) as [b0 r0| |] eqn:E3; try discriminate.
     destruct (ngx_run_suffix _ _ _ _ _ _ _ E3) as [p3 ->].
-    intros H. injection H as <- <- <- <- <- <- <-. exists (p1 ++ p2 ++ p3). rewrite !app_assoc. reflexivity.
+    intros H. injection H as <- <- <- <- <- <- <-. exists (p1 ++ p2 ++ p3). split; [rewrite !app_assoc; reflexivity|apply Ne].
   - destruct (match NgxReq.n_cl s with Some u => Some (NgxReq.atoof u) | None => None end) as [[kn|]|].
     + destruct (length x2 <? N.to_nat kn); [discriminate|].
       intros H. injection H as <- <- <- <- <- <- <-.
-      exists (p1 ++ p2 ++ firstn (N.to_nat kn) x2). rewrite <- !app_assoc, firstn_skipn. reflexivity.
-    + intros H. injection H as <- <- <- <- <- <- <-. exists (p1 ++ p2). rewrite app_assoc. reflexivity.
-    + intros H. injection H as <- <- <- <- <- <- <-. exists (p1 ++ p2). rewrite app_assoc. reflexivity.
+      exists (p1 ++ p2 ++ firstn (N.to_nat kn) x2). split; [rewrite <- !app_assoc, firstn_skipn; reflexivity|apply Ne].
+    + intros H. injection H as <- <- <- <- <- <- <-. exists (p1 ++ p2). split; [rewrite app_assoc; reflexivity|apply Ne].
+    + intros H. injection H as <- <- <- <- <- <- <-. exists (p1 ++ p2). split; [rewrite app_assoc; reflexivity|apply Ne].
 Qed.
 
 (** The C decision too: an accepted buffer is what was consumed, then
@@ -114,7 +118,17 @@ Proof.
   rewrite D.c_req_enc. unfold NgxPolicy.ngx_full_mr_close.
   destruct (NgxReq.ngx_req D.lim x) as [m t v fs b r0 c0| |] eqn:E; try discriminate.
   cbn [D.cenc]. intros H. injection H as _ <- _.
-  destruct (ngx_req_suffix _ _ _ _ _ _ _ _ _ E) as [p ->]. exists p. rewrite D.bs_zs. auto.
+  destruct (ngx_req_suffix _ _ _ _ _ _ _ _ _ E) as [p [-> _]]. exists p. rewrite D.bs_zs. auto.
+Qed.
+
+(** Every accepted request consumes at least one byte. *)
+Theorem c_req_progress early x q r c : D.c_req early (zs x) = D.CAcc q r c -> length r < length x.
+Proof.
+  rewrite D.c_req_enc. unfold NgxPolicy.ngx_full_mr_close.
+  destruct (NgxReq.ngx_req D.lim x) as [m t v fs b r0 c0| |] eqn:E; try discriminate.
+  cbn [D.cenc]. intros H. injection H as _ <- _.
+  destruct (ngx_req_suffix _ _ _ _ _ _ _ _ _ E) as [p [-> Hp]].
+  unfold zs, ReqLineStep.zs. rewrite length_map, length_app. destruct p; [congruence|cbn; lia].
 Qed.
 
 (** ** Slices *)
@@ -224,6 +238,20 @@ Section Tiles.
     intros Hin Lw Lp Ht E. rewrite (cbuf_sl w nin pos Hin) in E.
     pose proof (tile_of w pos (length nin) q r cl Lp Lw E) as T.
     rewrite length_skipn. split; [|lia]. exact (tiles_snoc w 0 qs pos q _ Ht T).
+  Qed.
+
+  (** Each commit moves [b->pos] forward: no empty stretch. *)
+  Lemma tile_lt w a q a' : Tile w a q a' -> a < a'.
+  Proof.
+    intros (e & r & cl & H1 & H2 & H3 & E & Ea & _).
+    pose proof (c_req_progress early _ _ _ _ E) as P. rewrite length_sl in P by exact H3. lia.
+  Qed.
+
+  (** Hence no more requests are committed than bytes consumed. *)
+  Theorem tiles_count w a qs p : Tiles w a qs p -> a + length qs <= p.
+  Proof.
+    revert a. induction qs as [|q qs IH]; intros a Ht; cbn [Tiles length] in *; [lia|].
+    destruct Ht as (a1 & T & Ht). pose proof (tile_lt w a q a1 T). pose proof (IH a1 Ht). lia.
   Qed.
 
   (** Each committed request is nginx's decision on a contiguous
