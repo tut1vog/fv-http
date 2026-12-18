@@ -178,6 +178,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | 浏览器 client-side desync 安全条件 | `pair_browser_*`、`browser_get_only_safe` | — | Chromium/Firefox 的复用策略与源码一致；`fetch_allowed` 与 Fetch 标准和实现一致 | L1 |
 | WAF 不被绕过 | `waf_no_bypass`、`msn_*`、`msa_*`、`coraza_no_bypass_*` | 宿主解析器的等级同上 | WAF 检查的就是宿主解析出的请求；规则对内容的解析与后端一致（multipart、JSON 不在模型里） | L1 |
 | 缓存键可靠 | `CacheKey.ngx_default_key_sound`、`hap_key_sound` | 只读源码 | 缓存键模型与代码一致 | L1 |
+| 单跳 H1 请求走私定义（K3，`SDSpec.SmugglingFree`）在 nginx 连接池与请求响应模型上成立 | 请求方向 `ImplSD.pool_sd_free`、`pool_sd_k3`、`pool_sd_k5`；响应方向 `rr_sd_free_resp`、`rr_sd_k3_resp`、`rr_sd_k5_resp`；组合 `int_secure`；定义侧 `SDSpec.smuggling_iff`、`SDGenericH1.h1_conservative`（与协议无关的 `SDGeneric.StructIntegrity` 等价） | nginx 一侧同 `pool_isolation`、`rr_e2e` 的实现精化（第 3 节、`impl-refinement.md`） | K3 就是走私：写方意图可观察（A1），外部证据的编码与归约是人工的（L1–L2），独立复核 O22 未完成；部署假设 `HostCfg`、`Bound`、`Scope`、`part`；响应方向还要求后端读者满足 `ExchangeRefines`、`r_bad = false`。逐条关系见 [`smuggling-assurance.md`](smuggling-assurance.md)、[`integration.md`](integration.md) | L4（nginx 判定与写出器）；「K3 就是走私」属规范层 |
 | 走私 / bypass 见证（反方向结论） | `*_smuggles`、`*_bypass`、`*_witness` | 见证在模型上可计算 | 见证在真实系统上成立需要实测；nginx、HAProxy、Node、curl 的已复现，Go、浏览器、WAF 的没有复现，**按项目决定不再做真实环境复现** | 见证在模型层成立 |
 
 所有结论共有的假设（部署层与实现层，见第 0.1 节）：
