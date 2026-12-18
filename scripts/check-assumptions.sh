@@ -3317,7 +3317,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3963,6 +3963,44 @@ Print Assumptions IndepFamily.obs_iff_upper.
 Print Assumptions IndepFamily.get_only_probes.
 Print Assumptions IndepFamily.get_only_least_upper.
 Print Assumptions IndepFamily.not_identified.
+Print Assumptions UpperEvidence.obs_consistent_iff_infer.
+Print Assumptions UpperEvidence.upper_rep_iff_infer.
+Print Assumptions UpperEvidence.obs_consistent_iff_probe.
+Print Assumptions UpperEvidence.upper_rep_iff_probe_lower.
+Print Assumptions UpperEvidence.upper_rep_iff_least.
+Print Assumptions UpperEvidence.least_overshoot_not_rep.
+Print Assumptions UpperEvidence.upper_rep_refuted.
+Print Assumptions UpperEvidence.contract_probe_upper.
+Print Assumptions UpperEvidence.strict_probe_lower.
+Print Assumptions UpperEvidence.strict_contract_upper.
+Print Assumptions UpperEvidence.no_root_probes.
+Print Assumptions UpperEvidence.no_root_w.
+Print Assumptions UpperEvidence.strict_w.
+Print Assumptions UpperEvidence.no_root_wfplus.
+Print Assumptions UpperEvidence.no_root_upper.
+Print Assumptions UpperEvidence.consistency_not_coverage.
+Print Assumptions UpperEvidence.upper_not_consistent.
+Print Assumptions UpperEvidence.consistent_not_upper.
+Print Assumptions UpperEvidence.v11_service.
+Print Assumptions UpperEvidence.v11_probes.
+Print Assumptions UpperEvidence.v11_contract.
+Print Assumptions UpperEvidence.shared_required_not_identified.
+Print Assumptions UpperEvidence.class_inference.
+Print Assumptions UpperEvidence.admissible_iff.
+Print Assumptions UpperEvidence.probe_lowerb_spec.
+Print Assumptions UpperEvidence.hcontract_admissible.
+Print Assumptions UpperEvidence.hcontract_inference.
+Print Assumptions UpperEvidence.hstrict_admissible.
+Print Assumptions UpperEvidence.fam_member.
+Print Assumptions UpperEvidence.indep_member.
+Print Assumptions UpperEvidence.get_only_member.
+Print Assumptions UpperEvidence.v11_member.
+Print Assumptions UpperEvidence.no_root_excluded.
+Print Assumptions UpperEvidence.evidence_member.
+Print Assumptions UpperEvidence.mod_member.
+Print Assumptions UpperEvidence.gate_member.
+Print Assumptions UpperEvidence.conditional_guarantee.
+Print Assumptions UpperEvidence.evidence_guarantee.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 

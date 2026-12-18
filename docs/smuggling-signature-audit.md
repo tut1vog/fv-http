@@ -14,7 +14,7 @@
 
 ## 结果
 
-- 当前数目见下方生成节的首行（v13：494 条 SD 结果中 136 条提到契约，新增 18 条来自 SDTrans、SDTransInst；v12 时为 476 条中 136 条；v11 时为 425 条中 134 条）。
+- 当前数目见下方生成节的首行（v14：533 条 SD 结果中 146 条提到契约，新增 10 条来自 SDTransChain、SDTransH23；v13 时为 494 条中 136 条；v12 时为 476 条中 136 条；v11 时为 425 条中 134 条）。
 - 6 个前提单元格无法判定（`P?`）。它们的证明项在 `let` 或策略生成的结构之后才引入该前提。
 - **2 个前提被证明项判为没有用到**：`SDCarrier.idx_bound` 与 `SDSyntax.locate` 的 `Incr cs`。这两个引理的结论只用列表长度与「最后一个元素」的比较就能推出，不需要单调性。这是签名审计看不到的信息。
 - 稳定性前提一表回答 SD-R13：关于执行的结果里，**只有 `SDUnique.record_unique_on` 用 `StableOn`**。`trace_safe` 的全部推论（`exec_refexact`、`h1_exec_msg_provfree_nms`、`exec_no_swallow` 等）仍然以 `accept_stable` 为前提。
@@ -24,7 +24,7 @@
 
 <!-- sd-signature:begin -->
 
-136 of 494 SD results mention a contract; 6 premise cells are undetermined; 2 contract premises are unused by their proof terms.
+146 of 533 SD results mention a contract; 6 premise cells are undetermined; 2 contract premises are unused by their proof terms.
 
 | theorem | Exec | Reach | RunRec | faithful_tr | accept_stable | StableOn | MsgFaithful | MsgStable | HeadFaithful | WHead | UWF | DWF | InRange | HeadAgree | Incr | Within |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -153,6 +153,16 @@
 | `SDSyntax.interval_obs_incomplete` |  |  |  |  |  |  |  |  |  |  | C | C |  |  |  |  |
 | `SDSyntax.consumption_obs_incomplete` |  |  |  |  |  |  |  |  |  |  | C | C | C |  |  |  |
 | `SDSyntax.interval_misses_data_as_struct` |  |  |  |  |  |  |  |  |  |  | C | C | C | N |  |  |
+| `SDTransChain.exec_facts` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransChain.exec_hop_si` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransChain.exec_hop_excl` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransChain.exec_hop_indep` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransH23.h2B_indep` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransH23.h2_h1_translation` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransH23.h2_writer_exclusive` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransH23.h3B_indep` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransH23.h3_h1_translation` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransH23.h3_writer_exclusive` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
 | `SDUnique.wire_step` | P |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `SDUnique.exec_alphabet` | P |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `SDUnique.rec_le_pos` | P |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -207,6 +217,16 @@ Stability premise of every result about executions (`Exec`, `Reach` or `RunRec` 
 | `SDSynObs.exec_heads` | `accept_stable` |
 | `SDSynObs.exec_refexact` | `accept_stable` |
 | `SDSynObs.exec_headagree` | `accept_stable` |
+| `SDTransChain.exec_facts` | `accept_stable` |
+| `SDTransChain.exec_hop_si` | `accept_stable` |
+| `SDTransChain.exec_hop_excl` | `accept_stable` |
+| `SDTransChain.exec_hop_indep` | `accept_stable` |
+| `SDTransH23.h2B_indep` | `accept_stable` |
+| `SDTransH23.h2_h1_translation` | `accept_stable` |
+| `SDTransH23.h2_writer_exclusive` | `accept_stable` |
+| `SDTransH23.h3B_indep` | `accept_stable` |
+| `SDTransH23.h3_h1_translation` | `accept_stable` |
+| `SDTransH23.h3_writer_exclusive` | `accept_stable` |
 | `SDUnique.wire_step` | none |
 | `SDUnique.exec_alphabet` | none |
 | `SDUnique.rec_le_pos` | none |

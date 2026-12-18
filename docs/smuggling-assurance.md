@@ -11,7 +11,7 @@
 | `Refine.NoSmuggle F be` | 观察序列是转发序列的前缀（报文**内容**层） | **尚未连到 K3**：`SDRelations.refine_nosmuggle_encoded` 只把它化为 `PrefixFree`，比较的是报文值，不是字节边界 | `SDRelations.refine_nosmuggle_encoded`（只到 `PrefixFree`） | 缺口，记为 O25 |
 | 各配对定理（前端类 × 后端类 ⇒ `NoSmuggle`） | 同上，针对具体 profile | 经 `NoSmuggle`，同样未连到 K3 | 无 | 缺口，同 O25 |
 | 主线 INT：`ImplSD.pool_sd_k3`、`pool_sd_free` | nginx 写出边界（`SDH1.ends`）与后端消耗（`SDH1.RunRec`）不构成 `MsgViolation`，即满足 `SDSpec.SmugglingFree` | **就是 K3**（实现精化层，请求方向）；`pool_sd_k5` 另证 ¬Swallowed、¬Desync，`pool_sd_instance` 证明第 j 条报文就是第 j 次写出 | `ImplSD.not_violation_free`（¬MsgViolation ⇒ SmugglingFree，不需要 UWF/DWF） | 已证（PR #227，5cb61d2） |
-| 主线 INT：`rr_sd_k3_resp`、`rr_sd_free_resp` | 响应方向的 K3 | K3 的响应方向实例；需要 `r_bad = false` 与 `ExchangeRefines`；违约读者的反例 `ImplSDWit.naive_resp_k3` | 同上 | 已证 |
+| 主线 INT：`rr_sd_k3_resp`、`rr_sd_free_resp` | 响应方向的 K3 | K3 的响应方向实例；需要 `r_bad = false` 与 `ExchangeRefinesOn ResponseDomain`（RC 起由 `ExchangeRefines` 收窄，后者经 `ImplRR.refines_on` 仍蕴含它，见 `docs/response-contract.md`）；违约读者的反例 `ImplSDWit.naive_resp_k3` | 同上 | 已证 |
 | 主线 INT：`int_secure` | 双向 K3 与请求响应对应的组合 | 组合定理；非空见证 `ImplSDWit.int_sat` | — | 已证 |
 
 K4（`RefViolation`）不连到主线：主线模型没有 `hs`、`gs`（头部解释），所以 K4 在主线上无法陈述。这符合 v7 的决定：K4 是诊断量，不是走私定义。
