@@ -37,8 +37,8 @@ Theorem safety_characterization early hostv part prof rp xr :
 | SR3-06 | 观察合同的充分性 | `ImplRR.ReadContractOn`、`ciy_read_at`、`ci_reach_rc` 等 `_rc` 定理；`xnorm`、`xnorm_obs`、`xnorm_bc`、`rc_xsafe`、`obs_sufficient`、`obs_dom_sufficient` | 已证 |
 | SR3-07 | 从可达状态的 `XSafe` 提取响应对应 | `obs_necessary` 的证明（不假设任何读者合同） | 已证 |
 | SR3-08 | 可执行读取上的必要性 | `obs_necessary` | 已证；结构性假设见下文 |
-| SR3-09 | 充要条件 | `safety_characterization`、`safety_characterization_bytes`、`reader_characterization`、`obs_reader_safe`、`byte_boundary_unnecessary` | RR 中已证；Bi 中必要方向开放 |
-| SR3-10 | 审计 | `check-assumptions.sh` 的 SR3 段（50 条） | 已完成 |
+| SR3-09 | 充要条件 | `safety_characterization`、`safety_characterization_bytes`、`reader_characterization`、`obs_reader_safe`、`byte_boundary_unnecessary`；出错关闭：`ReaderSafeErr`、`reader_safe_err`、`obs_reader_safe_err` | RR 中已证；Bi 中必要方向开放 |
+| SR3-10 | 审计 | `check-assumptions.sh` 的 SR3 段（52 条） | 已完成 |
 
 ## SR3-01：统一运行模型
 
@@ -202,11 +202,11 @@ ExchangeRefinesOn RD ⇒ SafeRefinesOn RD ⇒ BoundaryContentOn RD ⇒ Observabl
 | 字节合同不必要 | 已证明（`byte_boundary_unnecessary`） |
 | `ReaderSafe`（Bi）⟹ RR 中的观察合同 | **开放**。`ea3_transfer` 只有 Bi 到 RR 的前向模拟。Bi 只观察连接 0，它的可达状态是 RR 的一个子集，所以 Bi 的安全可能更弱。要闭合这一方向，需要在 Bi 上定义使能读取并重做 SR3-07，或者给出 RR 到 Bi 的反向模拟 |
 | `RRSafeIn ⟹ ObservableBoundaryContentOn ResponseDomain` | **不期望成立，未证反例**。安全读者在运行不到的 `ResponseDomain` 输入上不受约束 |
-| 带出错关闭的模型（`BStepE`） | **开放**。`ReadObs` 把所有非 `Ok` 结果视为相同，而 `BStepE` 观察 `Err`；在那里需要把错误码加入观察。字节合同下的结论 `bc_xsafe_err` 仍然成立 |
+| 带出错关闭的模型（`BStepE`） | **已证明（SR3 复审后补充）**。`BEErr` 与 `BEWait` 到达同一状态，错误码不进入状态。SR 的模拟（`drel_reach`、`drel_xsafe`，两侧取同一读者）直接给出 `reader_safe_err : ReaderSafe xr <-> ReaderSafeErr xr`，不需要扩展观察；`obs_reader_safe_err` 是观察合同下的结论。错误码被记录或发送之后的安全性需要更丰富的模型，不在本范围内 |
 
 ## SR3-10：审计
 
-`scripts/check-assumptions.sh` 的 SR3 段列出 50 条定理（`ImplSR3` 的全部定理，以及 `ImplRR`、`ImplSD`、`ImplEA` 新增的 `_rc` 定理、`bc_mono`、`ciy_read_at`、`bc_rc`），全部 closed under the global context（无公理、无 Admitted）。
+`scripts/check-assumptions.sh` 的 SR3 段列出 52 条定理（`ImplSR3` 的全部定理，以及 `ImplRR`、`ImplSD`、`ImplEA` 新增的 `_rc` 定理、`bc_mono`、`ciy_read_at`、`bc_rc`），全部 closed under the global context（无公理、无 Admitted）。
 
 `impl-deps` 的根没有变化：SR3 的定理是读者参数化的刻画，不是新的实现实例。主线的 `int_safe` 等现在经 `_bc`、`_rc` 到达同一组引理。
 

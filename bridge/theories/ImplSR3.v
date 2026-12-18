@@ -485,3 +485,32 @@ Proof.
   exists W.xdrop. split; [intros D; destruct (W.xdrop_parts D) as (A & B & _); split; assumption|].
   split; [exact (proj2 (proj2 (W.xdrop_parts ResponseDomain)))|exact drop_not_rrsafe].
 Qed.
+
+(** ** The error close of nginx ([ImplSR.BStepE])
+
+    [BEErr] and [BEWait] reach the same state, and the error code is not
+    kept; SR's simulation ([drel_reach], [drel_xsafe], reader [xr] on both
+    sides) carries safety from the model without them.  So reader safety
+    is the same with and without nginx's error close. *)
+Definition ReaderSafeErr (xr : xreader) : Prop :=
+  forall early hostv part prof x, S.HostCfg hostv -> (forall b, concat (part b) = b) ->
+    IR bst binit (ImplSR.BStepE early hostv part (spec_full_mr prof) xr) x -> DepB x ->
+    XSafe early hostv part prof (boix x).
+
+Theorem reader_safe_err xr : SR2.ReaderSafe xr <-> ReaderSafeErr xr.
+Proof.
+  split.
+  - intros H early hostv part prof x Hc Hp Rx Dx.
+    assert (K : ImplSR.XKeepSim xr xr) by (intros eof up m y rs c y' X; exists c; split; [exact X|exact (fun K => K)]).
+    destruct (ImplSR.drel_reach early hostv part (spec_full_mr prof) xr xr K x Rx) as (x' & Rx' & Dr).
+    apply (ImplSR.drel_xsafe early hostv part prof x x' Dr). apply (H early hostv part prof x' Hc Hp Rx').
+    destruct Dr as (Ec & _). unfold DepB in *. rewrite Ec. exact Dx.
+  - intros H early hostv part prof x Hc Hp Rx Dx. apply (H early hostv part prof x Hc Hp); [|exact Dx].
+    clear Dx. induction Rx as [|x x' _ IH St]; [apply IR0|].
+    exact (IR1 _ _ _ x x' IH (ImplSR.BEStep _ _ _ _ _ x x' St)).
+Qed.
+
+Theorem obs_reader_safe_err rp xr :
+  (forall early hostv part prof, S.HostCfg hostv -> (forall b, concat (part b) = b) ->
+     ObservableBoundaryContentOn (EnabledRead early hostv part prof xr) xr rp) -> ReaderSafeErr xr.
+Proof. intros H. apply reader_safe_err. exact (obs_reader_safe rp xr H). Qed.
