@@ -2097,9 +2097,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X09, Y01-Y08, Z01-Z08): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v, H2Chain.v, H2Run.v, H3Chain.v, H3Run.v, SFChain.v, CrossOrigin.v, XSpec.v, H2Accept.v, H3Bound.v, ChainSecure.v, Sat.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X09, Y01-Y08, Z01-Z08, R01-R04, F01-F06): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v, H2Chain.v, H2Run.v, H3Chain.v, H3Run.v, SFChain.v, CrossOrigin.v, XSpec.v, H2Accept.v, H3Bound.v, ChainSecure.v, Sat.v, H2Glue.v, StreamTrace.v, H2Early.v, H2EarlyRun.v, H3Early.v, H3EarlyRun.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay H2Chain H2Run H3Chain H3Run SFChain CrossOrigin XSpec H2Accept H3Bound ChainSecure Sat.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay H2Chain H2Run H3Chain H3Run SFChain CrossOrigin XSpec H2Accept H3Bound ChainSecure Sat H2Glue StreamTrace H2Early H2EarlyRun H3Early H3EarlyRun.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2600,6 +2600,7 @@ Print Assumptions ChainSecure.forall2_nth_r.
 Print Assumptions ChainSecure.h1_chain_secure.
 Print Assumptions ChainSecure.h2_chain_secure.
 Print Assumptions ChainSecure.h3_chain_secure.
+Print Assumptions ChainSecure.h3_chain_secure_bound.
 Print Assumptions Sat.h1_final_sat.
 Print Assumptions Sat.h2_final_sat.
 Print Assumptions Sat.st_d_some.
@@ -2607,7 +2608,173 @@ Print Assumptions Sat.st_d_reach.
 Print Assumptions Sat.h2_final_strict_sat.
 Print Assumptions Sat.h3_final_sat.
 Print Assumptions Sat.chain_secure_sat.
+Print Assumptions Sat.h2_origin_fires_sat.
+Print Assumptions H2Glue.orel_trans.
+Print Assumptions H2Glue.fields_eq_refl.
+Print Assumptions H2Glue.fields_eq_trans.
+Print Assumptions H2Glue.Rf_trans.
+Print Assumptions H2Glue.Bq_trans.
+Print Assumptions H2Glue.fields_eq_upd.
+Print Assumptions H2Glue.blk_eq_upd.
+Print Assumptions H2Glue.upd_in_same.
+Print Assumptions H2Glue.upd_in_ne.
+Print Assumptions H2Glue.strip_pad_false.
+Print Assumptions H2Glue.strip_headers_false.
+Print Assumptions H2Glue.in_run_app2.
+Print Assumptions H2Glue.in_frame_true.
+Print Assumptions H2Glue.in_frame0_other.
+Print Assumptions H2Glue.close_u.
+Print Assumptions H2Glue.close_blk_fields.
+Print Assumptions H2Glue.in_frame0_cont.
+Print Assumptions H2Glue.cont_run.
+Print Assumptions H2Glue.in_run_glue_fuel.
+Print Assumptions H2Glue.in_run_glue.
+Print Assumptions H2Glue.close_blk_blk.
+Print Assumptions H2Glue.in_frame0_blk.
+Print Assumptions H2Glue.in_frame_blk.
+Print Assumptions H2Glue.in_run_ok_blk.
+Print Assumptions H2Glue.in_run_ok_hst.
+Print Assumptions H2Glue.combine_split_fs.
+Print Assumptions H2Glue.all_ok_fst.
+Print Assumptions H2Glue.hreach_glue.
+Print Assumptions H2Glue.glue_split_witness.
+Print Assumptions StreamTrace.back_phi.
+Print Assumptions StreamTrace.prefix_firstn.
+Print Assumptions StreamTrace.tinv_step.
+Print Assumptions StreamTrace.stream_safe.
+Print Assumptions StreamTrace.stream_no_pending_commit.
+Print Assumptions H2Early.ew_shape.
+Print Assumptions H2Early.firstn_app_len.
+Print Assumptions H2Early.pend_shape.
+Print Assumptions H2Early.ew_front.
+Print Assumptions H2Early.in_frame_cur.
+Print Assumptions H2Early.back_keeps.
+Print Assumptions H2Early.in_frame_other'.
+Print Assumptions H2Early.ew_next.
+Print Assumptions H2Early.einv_init.
+Print Assumptions H2Early.forall_mono_cm_en.
+Print Assumptions H2Early.einv_step.
+Print Assumptions H2Early.ereach_inv.
+Print Assumptions H2Early.heads_grow.
+Print Assumptions H2Early.ew_P.
+Print Assumptions H2Early.pend_lt.
+Print Assumptions H2Early.ereach_treach.
+Print Assumptions H2Early.ew_policy.
+Print Assumptions H2Early.f2_nth.
+Print Assumptions H2Early.early_corresp.
+Print Assumptions H2EarlyRun.estep_fn_sound.
+Print Assumptions H2EarlyRun.erun_sound.
+Print Assumptions H2EarlyRun.erun_back.
+Print Assumptions H2EarlyRun.early_corresp_sp.
+Print Assumptions H2EarlyRun.hostv_ok.
+Print Assumptions H2EarlyRun.erun_chain.
+Print Assumptions H2EarlyRun.ea_obs.
+Print Assumptions H2EarlyRun.ec_obs.
+Print Assumptions H2EarlyRun.er_obs.
+Print Assumptions H2EarlyRun.er2_obs.
+Print Assumptions H2EarlyRun.rt_of_forallb.
+Print Assumptions H2EarlyRun.nonempty_ne.
+Print Assumptions H2EarlyRun.early_run_witness.
+Print Assumptions H2EarlyRun.early_reset_witness.
+Print Assumptions H3Early.take_app.
+Print Assumptions H3Early.varint_app.
+Print Assumptions H3Early.varint_len.
+Print Assumptions H3Early.scan_app.
+Print Assumptions H3Early.h3_done_app.
+Print Assumptions H3Early.data_of_app.
+Print Assumptions H3Early.view_app.
+Print Assumptions H3Early.tail_data.
+Print Assumptions H3Early.assemble_view.
+Print Assumptions H3Early.front_view.
+Print Assumptions H3Early.ew3_shape.
+Print Assumptions H3Early.ew3_ws.
+Print Assumptions H3Early.ew3_next.
+Print Assumptions H3Early.upd3_same.
+Print Assumptions H3Early.upd3_ne.
+Print Assumptions H3Early.cview_grow.
+Print Assumptions H3Early.not_in_done_cm.
+Print Assumptions H3Early.mono3.
+Print Assumptions H3Early.back_keeps3.
+Print Assumptions H3Early.qinv_init.
+Print Assumptions H3Early.qinv_step.
+Print Assumptions H3Early.qreach_inv.
+Print Assumptions H3Early.qheads_grow.
+Print Assumptions H3Early.ew3_P.
+Print Assumptions H3Early.pend3_lt.
+Print Assumptions H3Early.qreach_treach.
+Print Assumptions H3Early.done_policy.
+Print Assumptions H3Early.early3_corresp.
+Print Assumptions H3EarlyRun.other_frame_sound.
+Print Assumptions H3EarlyRun.qstep_fn_sound.
+Print Assumptions H3EarlyRun.qrun_sound.
+Print Assumptions H3EarlyRun.qrun_back.
+Print Assumptions H3EarlyRun.early3_corresp_sp.
+Print Assumptions H3EarlyRun.rt3_of_forallb.
+Print Assumptions H3EarlyRun.hostv3_ok.
+Print Assumptions H3EarlyRun.qrun_chain.
+Print Assumptions H3EarlyRun.qa_obs.
+Print Assumptions H3EarlyRun.qc_obs.
+Print Assumptions H3EarlyRun.qr_obs.
+Print Assumptions H3EarlyRun.qr2_obs.
+Print Assumptions H3EarlyRun.early3_run_witness.
+Print Assumptions H3EarlyRun.early3_reset_witness.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
+
+# AA01-AA09: profile inference for closed-source implementations
+# (docs/profile-inference.md).
+cat > "$tmp/CheckInfer.v" <<'V'
+From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation.
+Print Assumptions Candidates.cand_app.
+Print Assumptions Candidates.cand_monotone.
+Print Assumptions Candidates.inference_sound.
+Print Assumptions Candidates.empty_refutes.
+Print Assumptions Candidates.candidate_safety.
+Print Assumptions Candidates.determined_monotone.
+Print Assumptions Candidates.determined_truth.
+Print Assumptions Candidates.candidate_safety_impl.
+Print Assumptions Candidates.cands_spec.
+Print Assumptions ObsEquiv.equiv_indistinguishable.
+Print Assumptions ObsEquiv.not_invariant_undetermined.
+Print Assumptions ObsEquiv.identification_complete.
+Print Assumptions ObsEquiv.separating_exists.
+Print Assumptions ObsEquiv.finite_identification.
+Print Assumptions ObsEquiv.invariant_determined.
+Print Assumptions ObsEquiv.compat_coarsen.
+Print Assumptions Limits.finite_observation_insufficient.
+Print Assumptions Limits.sound_certifier_silent.
+Print Assumptions Limits.backend_insufficient.
+Print Assumptions Limits.refutable_gamma_fresh.
+Print Assumptions Limits.backend_certifier_silent.
+Print Assumptions Observation.project_coarsen.
+Print Assumptions Observation.bview_of_full.
+Print Assumptions H1Infer.facc_mono.
+Print Assumptions H1Infer.probe_formula.
+Print Assumptions H1Infer.h1_cand_iff.
+Print Assumptions H1Infer.h1_truth_kept.
+Print Assumptions H1Infer.h1_identified.
+Print Assumptions H1Infer.h1_undetermined.
+Print Assumptions H1Infer.cand_lens_acc.
+Print Assumptions H1Infer.infer_exact.
+Print Assumptions H1Infer.three_valued_loses.
+Print Assumptions H1Infer.covers_le.
+Print Assumptions H1Infer.cand_covered.
+Print Assumptions H1Infer.cand_not_covered.
+Print Assumptions H1Infer.impl_covered.
+Print Assumptions InferenceValidation.catalogue_recovered.
+Print Assumptions InferenceValidation.infer_truth.
+Print Assumptions InferenceValidation.catalogue_unknowns.
+Print Assumptions InferenceValidation.apache_identified.
+Print Assumptions InferenceValidation.pingora_identified.
+Print Assumptions InferenceValidation.node_ambiguous.
+Print Assumptions InferenceValidation.node_covered.
+Print Assumptions InferenceValidation.node_not_hap_covered.
+Print Assumptions InferenceValidation.rl_conflict.
+Print Assumptions InferenceValidation.ngx_out_of_space.
+Print Assumptions InferenceValidation.hap_out_of_space.
+Print Assumptions InferenceValidation.hap_upper.
+Print Assumptions InferenceValidation.upper_lenient.
+V
+check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
 finish_checks

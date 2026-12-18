@@ -279,7 +279,7 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 
 ## 8. 研究基线与可信依赖图（Z08）
 
-**基线。** 本节所在的合并提交是 Z 系列之后冻结的研究基线。`docs/baseline-z.txt` 记录基线的最终定理清单与每个理论文件的 sha256（`scripts/baseline.sh` 生成；`scripts/baseline.sh --check` 列出之后改动过的文件）。最终定理：
+**基线。** Z 系列的合并提交 `dee615d` 是冻结的研究基线。`docs/baseline-z.txt` 由 `scripts/baseline.sh` 从该提交（`git show`，不读工作树）生成，记录：冻结提交的完整 SHA；工具链（Rocq 9.3.0、Dune 3.23.1，由 `flake.nix`/`flake.lock` 固定）；最终定理清单；以及理论文件、全部脚本与生成器（`scripts/`）、陈述与定义快照、`flake.nix`、`flake.lock`、`dune-project` 的 sha256。`scripts/baseline.sh --check` 列出工作树中与基线不同的文件并以 0 退出；`--strict`（R04）在有任何不同时以非零状态退出，可在 CI 或审阅时要求基线未被改动。R 系列之后的改动（`H2Chain.in_frame`、`ChainSecure.LifecycleSecure1` 等，见 `assurance-e2e.md` E29）会在 `--check` 中列出，基线本身不随之改变。最终定理：
 
 | 定理 | 内容 | 前提的满足者 |
 | --- | --- | --- |
@@ -289,6 +289,10 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 | `H2Accept.h2_commit_accepted` | 提交与 nginx / RFC 消息层接受 | `H2Accept.h2_witness_compat`（兼容）、`h2_dev_commit`（不兼容） |
 | `H3Bound.qpack_section_input_bound`、`h3_commit_fields_bound` | 字段节与 HEADERS 字节绑定 | `H3Bound.h3_witness_bound_sat` |
 | `ChainSecure.h1_chain_secure`、`h2_chain_secure`、`h3_chain_secure` | 组合规格 | `Sat.chain_secure_sat` |
+| `ChainSecure.h3_chain_secure_bound`（R02） | 组合规格与字段节绑定 | `H3Bound.h3_witness_bound_sat` 的运行 |
+| `H2Glue.in_run_glue`、`in_run_ok_hst`、`hreach_glue`（R01） | 帧拼装精化 | `H2Glue.glue_split_witness` |
+| `StreamTrace.stream_safe`、`H2Early.early_corresp`（F1–F4） | 提前转发的对应 | `H2EarlyRun.early_run_witness`、`early_reset_witness` |
+| `H3Early.early3_corresp`（F5） | HTTP/3 提前转发的对应 | `H3EarlyRun.early3_run_witness`、`early3_reset_witness` |
 
 它们都在全局上下文中封闭（`scripts/check-assumptions.sh` 的迁移块），陈述与关键定义的指纹在 `assurance-e2e.md` 末尾。
 
@@ -324,6 +328,7 @@ graph TD
   ChainSecure --> CrossOrigin
   ChainSecure --> H2Accept
   ChainSecure --> H2Chain
+  ChainSecure --> H3Bound
   ChainSecure --> H3Chain
   ChainSecure --> SFChain
   ChainSecure --> XSpec
@@ -341,6 +346,25 @@ graph TD
   Sat --> H3Run
   Sat --> SFChain
   Sat --> XSpec
+  H2Glue --> H2Chain
+  H2Glue --> H2Run
+  H2Early --> H2Chain
+  H2Early --> H2Glue
+  H2Early --> StreamTrace
+  H2EarlyRun --> H2Chain
+  H2EarlyRun --> H2Early
+  H2EarlyRun --> H2Run
+  H2EarlyRun --> StreamTrace
+  H3Early --> H2Chain
+  H3Early --> H2Early
+  H3Early --> H3Chain
+  H3Early --> StreamTrace
+  H3EarlyRun --> H2Chain
+  H3EarlyRun --> H2Early
+  H3EarlyRun --> H3Chain
+  H3EarlyRun --> H3Early
+  H3EarlyRun --> H3Run
+  H3EarlyRun --> StreamTrace
 ```
 
 每个文件的直接依赖与传递闭包大小：
@@ -355,10 +379,16 @@ graph TD
 | `XSpec` | ChainTrace, H2Chain, H3Chain | Abnf, Bytes, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2State, H3Msg, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, ScopeCompose, SpRun, Spec | 153 |
 | `H2Accept` | ChainTrace, H2Chain, H2Run, SFChain | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2Msg, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2, NgxH2Pair, NgxPolicy, Pair, RelayClose, ReqFwd, ReqFwdSp, SpRun, Spec | 156 |
 | `H3Bound` | ChainTrace, H2Chain, H3Chain, H3Run, SFChain, XSpec | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, DownOrder, Grammar, H1Ser, H2Msg, H3Frame, H3Live, H3Msg, H3Wire, InstH1, InstIdent, InstQpack, NgxH2Pair, NgxH3, NgxPolicy, Pair, Qpack, QpackH3, QpackStatic, RelayClose, ReqFwd, ReqFwdSp, SpRun, Spec | 160 |
-| `ChainSecure` | ChainTrace, CrossOrigin, H2Accept, H2Chain, H3Chain, SFChain, XSpec | Abnf, Bytes, CompRefine, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2Msg, H2State, H3Msg, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, ScopeCompose, SpFull, SpRun, Spec | 160 |
+| `ChainSecure` | ChainTrace, CrossOrigin, H2Accept, H2Chain, H3Bound, H3Chain, SFChain, XSpec | Abnf, Bytes, CompRefine, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2Msg, H2State, H3Msg, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, ScopeCompose, SecObs, SpFull, SpRun, Spec | 167 |
 | `H2Run` | ChainTrace, H2Chain | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2, NgxH2Pair, NgxPolicy, Pair, RelayClose, ReqFwd, SpRun, Spec | 153 |
 | `H3Run` | ChainTrace, H2Chain, H3Chain | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, DownOrder, Grammar, H1Ser, H2Msg, H3Msg, H3Wire, InstH1, InstIdent, NgxH2Pair, NgxH3, NgxPolicy, Pair, Qpack, QpackH3, RelayClose, ReqFwd, SpRun, Spec | 154 |
-| `Sat` | ChainSecure, ChainTrace, H2Chain, H2Run, H3Bound, H3Chain, H3Run, SFChain, XSpec | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, RelayClose, ReqFwd, ReqFwdSp, ScopeCompose, SpFull, SpRun, Spec | 165 |
+| `Sat` | ChainSecure, ChainTrace, H2Chain, H2Run, H3Bound, H3Chain, H3Run, SFChain, XSpec | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, RelayClose, ReqFwd, ReqFwdSp, ScopeCompose, SpFull, SpRun, Spec | 168 |
+| `H2Glue` | H2Chain, H2Run | Bytes, H2Wire, Hpack | 154 |
+| `StreamTrace` | — | CompAgree, CompRefine, CompSpec, CompStream, CompTrace | 42 |
+| `H2Early` | H2Chain, H2Glue, StreamTrace | Abnf, Bytes, CompRefine, CompSpec, CompStream, CompTrace, FwdSer, Grammar, H1Ser, H2Msg, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2, NgxH2Pair, NgxPolicy, Pair, ReqFwd, ReqFwdSp, SpRun, Spec | 156 |
+| `H2EarlyRun` | H2Chain, H2Early, H2Run, StreamTrace | Bytes, ChainRun, CompSpec, CompStream, CompTrace, Grammar, H2Frame, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, ReqFwd, ReqFwdSp, SpRun, Spec | 157 |
+| `H3Early` | H2Chain, H2Early, H3Chain, StreamTrace | Abnf, Bytes, CompRefine, CompSpec, CompStream, CompTrace, DownOrder, FwdSer, Grammar, H1Ser, H2Msg, H2Wire, H3Msg, H3Wire, InstH1, InstIdent, NgxH2Pair, NgxH3, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, SpRun, Spec | 158 |
+| `H3EarlyRun` | H2Chain, H2Early, H3Chain, H3Early, H3Run, StreamTrace | Bytes, ChainRun, CompSpec, CompStream, CompTrace, DownOrder, Grammar, H3Msg, H3Wire, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, SpRun, Spec | 160 |
 
 读法：第 6 节的五层对这张图上的每个节点都适用；链层之外的直接依赖分三组——规约层（`Spec`、`Grammar`、`Abnf`、`H2Msg`、`H3Msg`、`H3Wire`、`H3Frame`、`Qpack`、`QpackH3`、`QpackStatic`、`H2State`、`H2Wire`、`Hpack`、`SpRun`、`SpFull`），nginx 模型（`NgxH2`、`NgxH3`、`NgxPolicy`、`NgxH2Pair`、`NgxHeaders`、`ReqFwdSp`），组合框架（`CompSpec`、`CompStream`、`CompRefine`、`CompTrace`、`InstIdent`、`DownOrder`、`CrossId`）。第一组是逐条对照 RFC 的模型即规约，第二组对应外部假设 A7、A9 与 nginx 模块的实现对应，第三组是组合框架与身份模型，其定义（`CompTrace.Step`、`InstIdent.H3X`、`DownOrder.H3XF` 等）属于第 6 节的「模型定义」层。`CrossOrigin`、`H2Accept`、`H3Bound` 在源码上依赖见证文件 `H2Run`、`H3Run`：可执行步与见证用到其中的定义（`H3Run.j3step_fn`、`H2Run.hrun`、`H2Run.lit`），一般定理（`ngx_split`、`h2_impl_rfc`、`h2_commit_accepted`、`binv_reach`、`qpack_section_input_bound`、`h3_commit_fields_bound` 等）只用 `H2Chain`、`H3Chain`、`SFChain` 及其下层的定义。
 

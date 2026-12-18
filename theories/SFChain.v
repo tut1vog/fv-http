@@ -254,7 +254,8 @@ Section Final.
       pose proof R2 as R4. apply h2_inv in R4. destruct R4 as (_ & _ & J3). pose proof (J3 s Ie) as Rd.
       unfold in_frame in Ei. destruct (in_frame0 hp (h_hp S) (h_in S) f) as [[h1 I1]|] eqn:E0; [|discriminate].
       injection Ei as <- <-.
-      destruct (ok_of (H2State.conn_recv p r limit (h_c S) f)) eqn:Ok; [|auto].
+      destruct (ok_of (H2State.conn_recv p r limit (h_c S) f)) eqn:Ok;
+        [|unfold keep_blk, upd_in; destruct (Nat.eqb_spec s (H2Wire.f_sid f)) as [<-|_]; cbn; auto].
       destruct (in_frame0_keeps _ _ _ _ _ _ s E0) as [K1 K2].
       destruct (Nat.eq_dec s (H2Wire.f_sid f)) as [Es|Ne]; [|rewrite (K1 Ne); auto].
       assert (Nd : H2Wire.f_type f <> H2Wire.FT_DATA /\ H2Wire.f_type f <> H2Wire.FT_HEADERS).

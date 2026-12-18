@@ -31,7 +31,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec SpRun ReqFwd Pair ReqFwdSp CompSpec CompStream CompRefine CompTrace InstIdent InstH1
-  NgxPolicy NgxH2Pair ScopeCompose ChainTrace H2Chain H3Chain SFChain XSpec CrossOrigin H2Accept SpFull.
+  NgxPolicy NgxH2Pair ScopeCompose ChainTrace SecObs H2Chain H3Chain SFChain XSpec CrossOrigin H2Accept H3Bound SpFull.
 From FvHttp Require H2State QpackH3 Qpack H3Msg H2Msg H1Ser Abnf Hpack.
 Import ListNotations.
 
@@ -63,9 +63,15 @@ Section H1.
     forall i a, nth_error (s_got _ _ _ (j2 S)) i = Some a ->
       exists r1, orgsB i = orgsF i /\ front_h1 S i r1 /\ R_chain req_sim hostv a r1.
 
+  (** R03: the counts, and the closed client connection frozen: once
+      nginx has closed it, no step of the joint execution changes its
+      commits or its hop-2 writes ([SecObs.trace_closed_frozen]). *)
   Definition LifecycleSecure1 (S : jst) : Prop :=
     length (s_got _ _ _ (j2 S)) <= length (s_fwd _ _ _ (j2 S)) /\
-    length (s_fwd _ _ _ (j2 S)) <= length (s_got _ _ _ (j1 S)).
+    length (s_fwd _ _ _ (j2 S)) <= length (s_got _ _ _ (j1 S)) /\
+    (s_bclosed _ _ _ (j1 S) = true -> forall S', JStep lim early hostv buffering part (spec_full_mr q) S S' ->
+       s_got _ _ _ (j1 S') = s_got _ _ _ (j1 S) /\ s_fwd _ _ _ (j2 S') = s_fwd _ _ _ (j2 S) /\
+       s_bclosed _ _ _ (j1 S') = true).
 
   Definition CommitAccepted1 (S : jst) : Prop :=
     forall i a, nth_error (s_got _ _ _ (j2 S)) i = Some a ->
@@ -87,7 +93,7 @@ Section H1.
     { destruct P2 as (k & Lk & F2). pose proof (Forall2_length F2) as E. rewrite length_firstn, length_map in E. lia. }
     assert (L2 : length (s_fwd _ _ _ (j2 S)) <= length (s_got _ _ _ (j1 S))).
     { pose proof (Forall2_length F) as E. rewrite length_firstn in E. lia. }
-    split; [exact X|]. split; [|split; [exact B2|split; [split; [exact L1|exact L2]|]]].
+    split; [exact X|]. split; [|split; [exact B2|split; [split; [exact L1|split; [exact L2|intros C S' St; exact (trace_closed_frozen _ _ _ _ _ _ S S' St C)]]|]]].
     - intros Ag i a Ea. destruct X as [C _]. destruct (C i a Ea) as (u & r1 & Eu & Fr & Rr).
       assert (Li : i < length (s_got _ _ _ (j2 S))) by (apply nth_error_Some; congruence).
       rewrite nth_error_seq in Eu. destruct (Nat.ltb_spec i (length (s_got _ _ _ (j2 S)))); [|lia].
@@ -223,3 +229,33 @@ Section H3.
       exists s, c0, x, rq. auto.
   Qed.
 End H3.
+
+(** ** R02: the strongest HTTP/3 entry point
+
+    On the bound execution ([H3Bound.J3ReachB], sections read off the
+    HEADERS bytes), the composite specification and the binding of every
+    commit's header fields to its bytes, in one statement. *)
+Definition FieldsBound3 (reject : nat -> bool) (mp : H2Msg.mprofile) (qpf : Qpack.qprofile)
+  (sget : nat -> option field) (S : j3) : Prop :=
+  forall s c0 x, In (s, c0, x) (t_log (j_h3 S)) ->
+    x = t_rb (j_h3 S) s /\
+    exists m hs q k sec r tb t1,
+      H3Wire.h3_front reject true x = H3Wire.NOk m /\
+      QpackH3.dq_conn s c0 0 (H3Wire.n_header m) = H3Msg.QdOk hs /\
+      H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c0) mp true x = H3Msg.OAccept q /\
+      QpackH3.sec_at c0 s 0 = Some (k, sec) /\
+      H3Live.qprefix_parse (H3Wire.n_header m) = Some r /\ InstQpack.qsec_of_raw tb r = Some sec /\
+      QpackH3.tbl_later t1 (QpackH3.qc_tbl c0) /\ QpackH3.qdec_sec qpf sget t1 sec = H3Msg.QdOk hs.
+
+Theorem h3_chain_secure_bound lim reject mp qpf sget promised hostv buffering part q t0 O orgsB orgsF S :
+  H1Ser.field_ok (host_hdr hostv) && Abnf.matchb host_value hostv = true -> (forall b, concat (part b) = b) ->
+  J3ReachB lim reject mp qpf sget promised hostv buffering part qw_bytes_sp (spec_full_mr q) t0 S ->
+  rt_ok (t_ws (j_h3 S)) ->
+  ChainSecure3 reject mp hostv O orgsB orgsF S /\ FieldsBound3 reject mp qpf sget S.
+Proof.
+  intros Hh Hp H Rt. split.
+  - exact (h3_chain_secure lim reject mp qpf sget promised hostv buffering part q t0 O orgsB orgsF S Hh Hp
+             (j3reachb_reach _ _ _ _ _ _ _ _ _ _ _ _ S H) Rt).
+  - intros s c0 x I. exact (h3_commit_fields_bound _ _ _ _ _ _ _ _ _ _ _ _ S s c0 x H I).
+Qed.
+
