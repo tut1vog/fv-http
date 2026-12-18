@@ -1187,6 +1187,33 @@ check_closed "nginx implementation refinement" "$tmp/CheckImpl.v" -R _build/defa
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckImpl.v")" -eq 17 ] \
   || { echo "error: expected 17 implementation refinement theorems in the list" >&2; exit 1; }
 
+# bridge/ImplScope.v, ImplRaw.v: the AllFwdable premise split and
+# discharged, and the arbitrary-byte client (docs/input-domains.md, AD).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckAD.v" <<'V'
+From FvNgxBridge Require ImplScope ImplRaw.
+Print Assumptions ImplScope.ngx_req_len.
+Print Assumptions ImplScope.c_req_body_le.
+Print Assumptions ImplScope.ngx_req_method.
+Print Assumptions ImplScope.c_req_method_token.
+Print Assumptions ImplScope.ok_of_split.
+Print Assumptions ImplScope.c_req_accepts_bad_target.
+Print Assumptions ImplScope.c_req_accepts_ctl_value.
+Print Assumptions ImplScope.buf_inv.
+Print Assumptions ImplScope.conn_body_le.
+Print Assumptions ImplScope.fwdable_of_parts.
+Print Assumptions ImplScope.impl_chain_secure_scoped.
+Print Assumptions ImplRaw.fwdable_from_wire.
+Print Assumptions ImplRaw.rinv_reach.
+Print Assumptions ImplRaw.rstep_closed.
+Print Assumptions ImplRaw.raw_closed_frozen.
+Print Assumptions ImplRaw.impl_raw_secure.
+V
+check_closed "assumption discharge and input domains" "$tmp/CheckAD.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckAD.v")" -eq 16 ] \
+  || { echo "error: expected 16 assumption discharge theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.

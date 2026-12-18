@@ -100,13 +100,13 @@ nginx 实际上在每次读到新字节后从上次的解析状态继续（`r->s
 | T5 | 头部处理函数 `t_handle`（`NgxReq.handle_all`）与保持连接 `t_close` | **人工核对** | fv-nginx 有 `process_connection`、`process_unique_header_line` 的 VST 结果，但合同讲指针与标志，未接到纯函数 |
 | T6 | `lowcase_key` 是名字的小写（`t_lowcase`） | **人工核对** | 由 `ngx_http_parse_header_line` 填写，`headers_bridge` 不涉及 |
 | T7 | 跨缓冲区续读：nginx 从保存的解析状态继续，`c_req` 每次从头判定 | 请求行已证（`SpecProcessLine.reach_parse`，fv-nginx）；**头部与 chunked 未证** | 缓冲区搬移（`ngx_http_alloc_large_header_buffer`）同样只对请求行有证明 |
-| T8 | 转发前提 `Fwdable`：nginx 转发的每个请求满足 `ngx_fwd_ok`，请求体短于 10^64 字节 | **运行前提** | 模型里不满足 `ngx_fwd_ok` 的请求走 `JStop`（关闭不转发），nginx 实际仍会转发；这类执行不在精化范围内，所以作为整条执行的前提出现在 `creach_jreach`、`impl_chain_secure` 里 |
+| T8 | 转发前提 `Fwdable`：nginx 转发的每个请求满足 `ngx_fwd_ok`，请求体短于 10^64 字节 | **已拆分**（AD，`docs/input-domains.md`） | method 条件由 nginx 判定推出（`c_req_method_token`），长度界换成连接长度界（`conn_body_le`）；剩下部署前提 `HostCfg` 与适用范围 `TargetFieldsOk`，后者有 nginx 接受而不满足的见证。`impl_chain_secure_scoped` 是换成这组前提的版本；任意字节客户端的 hop 2 结论见 `ImplRaw.impl_raw_secure` |
 | T9 | 配置：默认 `proxy_pass`（无 URI、无变量）、`proxy_request_buffering on`、`proxy_http_version 1.1`、`underscores_in_headers off`、`ignore_invalid_headers on`、`allow_connect` 关、默认虚拟主机 | **部署前提** | 与 `docs/nginx-bridge.md` 相同 |
 | T10 | 连接与事件：一个客户端连接对一个上游连接，存储转发（请求读完再写），写出按序完整到达，socket 语义是字节流 | **环境模型** | `CStep` 里内核与后端的步就是这些假设；连接复用、`proxy_request_buffering off` 的提前转发、并发调度不在本模型（评审 M3） |
 | T11 | 实现上限：缓冲区大小、`large_client_header_buffers`、`client_max_body_size`、超时 | **不在模型** | 这些只会让 nginx 更早拒绝或关闭，对应 `CReject`/`CClose`，所以不破坏模拟；但它们的值不在定理里 |
 | T12 | 后端读者 | 模型 | `impl_chain_secure` 取 RFC 读者 `spec_full_mr q`；nginx、HAProxy 作后端另见 `ReqFwdSp` |
 
-**整体评价。** 这条链里，nginx 读请求的核心语法判定（请求行、Host、头部行、`process_request_header`、chunked）和写出器都接到了 VST 证明；连接层的状态机（缓冲区、读写位置、提交、关闭）在 Rocq 里对模型做了全称的前向模拟。剩下的缺口集中在 T4–T7：target 字节、头部处理函数、`lowcase_key`、头部与 chunked 的续读。这四项补上后，nginx 读侧的判定将完全来自 VST 证明的 C 代码；T8 则需要在模型里把 `JStop` 换成「照样转发」，并证明非良构转发请求的后端行为，这是模型层面的工作而非实现层面。
+**整体评价。** 这条链里，nginx 读请求的核心语法判定（请求行、Host、头部行、`process_request_header`、chunked）和写出器都接到了 VST 证明；连接层的状态机（缓冲区、读写位置、提交、关闭）在 Rocq 里对模型做了全称的前向模拟。剩下的缺口集中在 T4–T7：target 字节、头部处理函数、`lowcase_key`、头部与 chunked 的续读。这四项补上后，nginx 读侧的判定将完全来自 VST 证明的 C 代码；T8 已在 AD 中拆分（`docs/input-domains.md`）：剩下的 `TargetFieldsOk` 需要在模型里把 `JStop` 换成「照样转发」，并证明非良构转发请求的后端行为，这是模型层面的工作而非实现层面。
 
 ## 构建与检查
 
