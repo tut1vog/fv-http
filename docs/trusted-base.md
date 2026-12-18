@@ -177,4 +177,96 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 | 实现对应（外部假设） | nginx 的 HPACK 解码与 `hdecode_st` 一致（A7）；QPACK 字段节按流号绑定、表无关解析正确（A7、A9）；nginx 的 H2/H3 模块与 `ngx_h2_section`/`ngx3_section`、`ngx_v2_fwd` 一致；nginx 按 `qw_bytes_sp` 序列化（V03）；nginx 在提交一个流时转发它、只用一条上游连接（A14）；HTTP/2 栈按 `conn_recv` 命名与结束流（A8） | 读源码（L1）；HPACK/QPACK 与 nginx H2/H3 有差分与独立用例（L2） |
 | 仅有实验支持 | HPACK/QPACK 解码与独立用例、nginx H2/H3 随机差分（`validation/xcheck`、CI） | 实验 |
 
+第 7 节逐项列出这些定理仍自由的输入及其来源。
+
 这一轮消去的前提：HTTP/2 的消息内容输入 `msg`（现在是模型内的函数，只剩 A7 的实现对应）；HTTP/3 与 HTTP/2 的全称 target 前提（HTTP/3 的那条不可满足）；跨协议结论与 nginx 实际序列化之间的缺口（V03 的 `qw_bytes_sp` 现在接上）。仍在的：A7、A8、A9、A14 与 nginx 模块的实现对应；early-forwarding 不在定理范围内；后端只有一条连接。
+
+## 7. 自由输入与来源表（Z04）
+
+第 6 节按「谁保证」分层；`Print Assumptions` 封闭只说明没有公理，不说明模型的输入从哪里来。这一节换一个维度：对第 6 节的最终定理（`XSpec.h1_xsecure`、`h2_xsecure`、`h3_xsecure`，`SFChain.h2_chain_store_forward`、`h3_chain_store_forward`，`CrossOrigin.h2_origin_corresp`、`h3_origin_corresp`）与两个具体运行（`H2Run.chain_h2_witness_bound`、`H3Run.chain_h3_witness_corresp`），列出每一个**在最终陈述中仍是自由的输入**：Section 的 `Variable` 闭合后成为定理的全称参数、事件构造器的参数、初始状态、每次运行要给出的前提。
+
+**扫描方法。** `scripts/free-inputs.py` 从上述五个文件出发，沿 `From FvHttp Require` 取传递闭包（159 个文件），列出其中全部 `Variable(s)`、`Hypothesis`、`Context` 声明（235 处）。其中绝大多数是通用引理的结构参数（如 `CompTrace` 的 `W`、`view`、`R`、`P`、`mr`，`ClosePolicy` 的 `mr`），在链定理里已被具体定义实例化（`P := qw_ok` / `qw_ok_ws_rt`，`wbytes := qw_bytes` / `qw_bytes_sp`，`mr1 := ngx_close_mr lim early` 等），不再自由。逐条对照后，仍自由的只有下表各项；它们都来自 `ChainTrace.Joint`、`H2Chain.H2Chain`/`Input`、`H3Chain.H3Chain`、`DownOrder.H3XF`/`Ngx`、`InstIdent`（`H3X` 一节）、`CrossOrigin.Origin` 这几个 Section，以及事件类型 `CompTrace.ev`、`H2Chain.HStep`、`H3Chain.H3S`、`QpackH3.qcev`。这是源码层的扫描，不是 Rocq 查询；定理的确切参数以各文件中的陈述为准。
+
+**列的含义。**「同一次执行决定」：**是**——由本次运行的事件经模型函数算出；**全称**——定理对它的所有取值成立，它是威胁模型或调度的一部分，不需要信任，但取值范围就是模型覆盖的范围；**运行常量**——整次运行固定的配置或 profile，定理对所有取值成立，但真实部署取哪个值是外部事实；**否**——本应由执行决定，模型里却可以任意选择，这是可信基要收缩的项。「具体运行」一列是 `H2Run` / `H3Run` 见证中的取值。
+
+### 7.1 环境与调度输入（全称）
+
+| 编号 | 输入 | 出现在 | 来源 | 约束 | 同一次执行决定 | 具体运行 |
+| --- | --- | --- | --- | --- | --- | --- |
+| F01 | H1 客户端写出 `EWrite w`、`EAbort w k`（第 1 跳） | `ChainTrace.JFront` → `CompTrace.Step` | 攻击者 / 客户端 | `qw_ok w`（`ReqFwd.qw_ok`：`hx_ok`、`qser_ok`、`qfr_ok`），连接未关闭；`EAbort` 截断在 `qw_bytes w` 内 | 全称 | （H1 见证在 `ChainRun`） |
+| F02 | HTTP/2 帧 `f` | `H2Chain.HFrame` | 攻击者 / 客户端 | 连接存活（`conn_recv` 不是连接错误）、`in_frame` 成功、第 2 跳未关闭 | 全称 | `f_open1`、`f_req3`、`f_d1`、`f_end1` |
+| F03 | HTTP/3 请求流字节 `E3Frame sid d fin` | `H3Chain.SFrame`、`DownOrder.FFrame` | 攻击者 / 客户端 | `sid mod 4 = 0`、`sid / 4 < lim`、流未结束；内容由 `H3Wire.h3_frames` 从字节解析 | 全称 | `b_hdr`、`b_data` |
+| F04 | 「全部到达」`E3All sid` | `H3Chain.SAll`、`DownOrder.FAll` | QUIC 传输 | 只要求流已收到 FIN 且尚未标记；重组、流控、丢包重传不在模型中 | 全称 | 流 4、流 0 |
+| F05 | 后端事件 `EDeliver d`、`ERead`、`EBClose` | `ChainTrace.JBack`、`H2Chain.HBack`、`H3Chain.J3Back`；H1 中继的 `JFwd`/`JStop`/`JMidRead`/`JMidClose` | 调度 | `d` 单调且不超过已写字节；读按 `mr` 的结果 | 全称 | 「全部交付后读」 |
+| F06 | 可达状态 `S` | 各最终定理 | — | `JReach` / `HReach` / `J3Reach` | 是（由上述事件生成） | `run_d`、`run3` |
+
+### 7.2 字段节与表事件
+
+| 编号 | 输入 | 出现在 | 来源 | 约束 | 同一次执行决定 | 具体运行 |
+| --- | --- | --- | --- | --- | --- | --- |
+| F07 | HTTP/2 字段节 `i_fs`、trailer `i_tr` | `H2Chain.in_frame`、`close_blk` | HEADERS/CONTINUATION 片段经 `Hpack.hdecode_st` 按到达顺序解码 | 解码失败即无步 | **是**（Y01） | 流 1 字面量插入动态表，流 3 引用索引 62 |
+| F08 | HTTP/2 内容 `i_data` | `H2Chain.in_frame` | DATA 载荷去填充后拼接 | — | **是** | `"h" ++ "i"` |
+| F09 | QPACK 字段节事件 `CSection sid tag s` 的内容 `s` | `QpackH3.qc_step`、`H3Chain.SQpack` | 事件参数 | `tag` 未用过、调度器接受（`qsch_step`）；**不要求** `sid` 已打开或有 HEADERS 帧，**不**由 HEADERS 字节解析；`dq_conn sid c ord y` 的 `y` 不参与结果 | **否**（Z02，A7/A9） | `sec_get` 给流 4、`sec_post` 给流 0；两个 HEADERS 载荷长度都是 0 |
+| F10 | 编码器流指令 `CInsert f`、`CCapacity v` | `QpackH3.qc_step` | 事件参数（编码器流字节不在模型中） | `insert_verdict`、`set_capacity_verdict` 不报错 | 全称（作为攻击者输入）；但未从编码器流字节解析 | 未使用 |
+| F11 | 解码器确认 `CAcked n` | `QpackH3.qc_step` | 事件参数 | 调度器接受 | 全称；它是解码器（nginx）自己的动作，真实实现何时发出不受约束 | 未使用 |
+| F12 | QPACK 提交时刻状态 `c0`、流字节 `x` | `H3Chain.SCommit` 的日志 | 当时的 `t_c`、`t_rb sid` | — | **是** | — |
+
+### 7.3 nginx 配置与实现参数
+
+| 编号 | 输入 | 出现在 | 来源 | 约束 | 同一次执行决定 | 具体运行 |
+| --- | --- | --- | --- | --- | --- | --- |
+| F13 | `hostv` | 三条链 | nginx 配置（`proxy_set_header Host` 的值） | `Hhost`：`field_ok (host_hdr hostv) && matchb host_value hostv` | 运行常量 | `"b"` |
+| F14 | `buffering` | 三条链 | nginx 配置（`proxy_request_buffering`） | 无 | 运行常量 | `true` |
+| F15 | `part` | 三条链 | nginx 实现（转发 chunked 内容时的切分） | `Hpart`：`concat (part b) = b`；只在 `chunked && negb buffering` 时影响写出（`Pair.ngx_fwd`） | 运行常量，且对同一内容总是同一切分；真实 nginx 的切分取决于读缓冲与到达时机，不是内容的函数 | `fun d => [d]` |
+| F16 | H1 的 `chunked` | `ChainTrace.fwd_of` | `chunked_of (req_fields q)` | — | **是** | — |
+| F17 | H2 的 `ch : nat -> bool` | `H2Chain.h2tr` | 自由参数（注释：nginx 的 `r->headers_in.chunked`） | 无；按流号取值，与本次运行无关 | **否**。nginx（`src/http/v2/ngx_http_v2.c`，`ngx_http_v2_run_request`）在没有 Content-Length 且处理请求头时流未结束（HEADERS 未带 END_STREAM）时置 1；这两项都由本次运行的帧决定。只在 `negb buffering` 时影响写出 | `ch_ex := fun _ => false`；流 1 按上面的规则应为 `true`，因为 `buffering = true` 写出不变 |
+| F18 | H3 的 `chunked` | `DownOrder.ngx_h3_fwd`（存在量词） | 每次提交任取 | 无 | **否**，且比 F17 更松：同一流的不同提交可取不同值。nginx（`src/http/v3/ngx_http_v3_request.c`，`ngx_http_v3_process_request_header`）在没有 Content-Length 且请求头之后流上还有数据时置 1 | `H3Run.f_fn` 固定为 `false` |
+| F19 | H1 的 `early : bytes -> bytes -> bool` | `ChainTrace.Joint`，`ClosePolicy.ngx_close_mr` | nginx 的提前关闭策略 | 无（V07 说明定理对任意策略成立） | 运行常量（按方法、target 决定） | — |
+| F20 | H1 的 `lim` | `NgxFull.ngx_full_mr lim` | nginx 的长度上限 | 无 | 运行常量 | — |
+| F21 | nginx 的翻译 `ngx_h2_section`、`ngx3_section`、`ngx_v2_fwd`、`ngx_fwd`、`ngx_req` | 模型定义 | 读 nginx 源码转写 | — | 不是输入（固定定义），实现对应是外部假设（第 6 节） | — |
+
+### 7.4 协议 profile 与连接设置
+
+| 编号 | 输入 | 出现在 | 来源 | 约束 | 同一次执行决定 | 具体运行 |
+| --- | --- | --- | --- | --- | --- | --- |
+| F22 | H2 `p : sprofile` | `H2State.conn_recv` | RFC 9113 的 MAY 选择（§5.1 closed、§5.1.2、§5.4.1） | 记录的任意取值 | 运行常量 | `p_lenient` |
+| F23 | H2 `r : role` | `H2State.conn_recv` | 本端角色 | 任意；nginx 前端应为 `RServer`，最终定理对两者都成立 | 运行常量 | `RServer` |
+| F24 | H2 `limit` | `H2State.open_check` | 本端通告的 SETTINGS_MAX_CONCURRENT_STREAMS | 无；不与本次运行中发送的 SETTINGS 帧绑定（模型不含本端发送） | 运行常量 | `100` |
+| F25 | H2 `hp : hprofile`（`hp_cap`、`hp_max`） | `Hpack.hdecode_st`，初始状态 `hstate0 hp = (hp_max, [])` | 本端 HPACK 设置（SETTINGS_HEADER_TABLE_SIZE）与整数长度上限 | 无；初始动态表为空（符合 RFC 7541） | 运行常量 | `p_std`（8, 4096） |
+| F26 | H2/H3 `early : bool` | `committed_by`、`commit_ok` | 转发档位 | `SFChain` 固定为 `false`；`XSecure` 对两者都成立 | 运行常量 | `false` |
+| F27 | H3 `lim` | `SFrame`：`sid / 4 < lim` | 本端 initial_max_streams_bidi | 无 | 运行常量 | `100` |
+| F28 | H3 `reject : nat -> bool` | `H3Wire.h3_frames`、`h3_front`、`h3_outcome_q` | 本端对请求流上非法帧类型的判断 | 无。RFC 9114 规定了它：§7.2.8 的保留类型（`H3Frame.h2_reserved`：0x02、0x06、0x08、0x09）与 §7.2 中只能出现在控制流上的类型；未知类型必须忽略。`h3_frames_fuel_reject_irrelevant`：解析成功时结果与 `reject` 无关 | 运行常量；Y02 的反证固定 `reject := fun _ => false`，只能宣称旧定理在这类配置下空真 | `reject3 := fun _ => false`，不拒绝 §7.2.8 的保留类型，不是 RFC 取值 |
+| F29 | H3 `mp : H2Msg.mprofile` | `h3_outcome_q` | 字段名、值、伪头校验等级与 Host 检查（RFC 9114 §4.2–4.3 的 SHOULD/MAY） | 记录的任意取值 | 运行常量 | `H3Msg.p_h3` |
+| F30 | H3 `qpf : qprofile` | `Qpack.ric_verdict` | RFC 9204 §2.2.1 的选择 | 记录的任意取值 | 运行常量 | `q_impatient` |
+| F31 | H3 `promised` | `Qpack.blocked_verdict` | 本端 SETTINGS_QPACK_BLOCKED_STREAMS | 无 | 运行常量 | `1` |
+| F32 | H3 静态表 `sget : nat -> option field` | `QpackH3.decode_now` | 参数 | 无；RFC 9204 附录 A 的转写 `QpackStatic.qpack_static` 已存在（`H3Live.h3x_live_rfc` 使用），链定理没有用它 | 运行常量；最终定理对任意表成立，所以链的 QPACK 结论不依赖表的正确性，但见证的意义依赖 | `sget3`：6 项自定的表，不是附录 A（附录 A 的 0 是 `:authority`），Z05 |
+| F33 | H3 初始 QPACK 表 `t0 : dqtable` | `j3init t0`、`qc0 t0` | 参数 | 无（容量、条目、插入计数、确认计数都可任取）。RFC 9204 §3.2.2：「The initial capacity of the dynamic table is zero」，表初始为空；只有最大容量（本端 SETTINGS_QPACK_MAX_TABLE_CAPACITY）是配置 | **否**：应只剩最大容量一个配置 | `QpackH3.ex_t0`：容量 40、已有 1 项、插入与确认计数为 1，不是 RFC 初始状态；见证只用静态引用，结论不受影响 |
+| F34 | Hpack 静态表、Huffman 表 | `Hpack` 内的定义 | RFC 7541 附录 A、B 的转写（`scripts/gen-hpack.py`） | — | 不是输入（固定定义）；转写正确性同 1.6 的静态表行（L2） | — |
+
+### 7.5 后端与每次运行的前提
+
+| 编号 | 输入 | 出现在 | 来源 | 约束 | 同一次执行决定 | 具体运行 |
+| --- | --- | --- | --- | --- | --- | --- |
+| F35 | H1 第 2 跳读者 `mr2`、关系 `Rb` | `ChainTrace.Joint`、`XSpec.H1` | 使用方 | `Hf2 : faithful_tr qw_bytes_sp qw_full Rb qw_ok mr2`、`Hs2 : accept_stable mr2` | 运行常量；RFC 后端与 HAProxy 后端时由定理给出（第 6 节） | — |
+| F36 | H2/H3 后端 profile `q` | `spec_full_mr q` | 使用方 | 任意 RFC profile；序列化固定为 `qw_bytes_sp` | 运行常量 | `strict` |
+| F37 | `rt_ok (h_ws S)`、`rt_ok (t_ws (j_h3 S))` | `XSpec`、`SFChain`、`CrossOrigin` | 每次运行的前提 | 本次运行的写出 target 合法；对给定运行可判定 | 是（只看本次运行的写出），但不是由模型推出的；H1 链由 nginx 自己的检查 `ok_of` 给出，不需要 | 两个见证中已证 |
+| F38 | 来源记录 `orgsF`、`orgsM`、`orgsB : nat -> O` | `CrossOrigin.Origin` | 各组件自己的记录 | `OriginAgree` / `HopAgree` 为前提；单射是结论中的可选前提 | **否**：线上没有来源字段（X4 = A13） | — |
+
+### 7.6 结论
+
+下表只列「否」与需要说明的「全称」「运行常量」项。前三行是这一轮能在模型里收缩的。
+
+| 项 | 现状 | 建议 |
+| --- | --- | --- |
+| F09 `CSection` 内容与流号 | 与 HEADERS 字节无关，`dq_conn` 的 `y` 不参与 | Z02：要求 `CSection sid _ s` 的 `s` 是 `sid` 上 HEADERS 帧载荷经 QPACK 线格式解析的结果（`H3Live.qprefix_parse` 已有单字节整数子集），保留按 `(sid, ord)` 的身份 |
+| F17、F18 `chunked` | H2 是按流号的自由函数，H3 每次提交任取 | 定义为本次运行的函数：「没有 Content-Length，且在处理请求头时流尚未结束」（H2 看 HEADERS 是否带 END_STREAM，H3 看请求头之后是否还有字节）；然后把 `ch` 从 `H2Chain` 的 Section 参数里去掉。只影响 `buffering = false` 时的写出形状，`XSecure` 的结论不变，但 `ngx_h2_front` 的写出集合会变小 |
+| F33 初始 QPACK 表 | 任意 `dqtable` | 把 `t0` 换成由最大容量生成的 RFC 初始表（容量 0、无条目、计数 0），两个见证改用它 |
+| F28、F32 `reject`、`sget` 的见证取值 | 见证用的不是 RFC 取值 | Z05：见证改用 `QpackStatic.qpack_static` 与「§7.2.8 保留类型 ∪ 控制流类型」；定理本身对任意取值成立，不用改 |
+| F01 H1 攻击输入 | 限于写出类 `qw_ok`（含截断） | 这是威胁模型的边界：H1 链不覆盖客户端发送 `qw_ok` 之外的字节（畸形请求行、重复 Content-Length 等走私常用输入）。单跳定理 `NgxFull.ngx_full` 的前提同样是 `Forall qw_ok ws`；扩大写出类或加任意字节写出事件是独立的工作 |
+| F02 H2 帧 | 以 `H2Wire.frame` 记录输入，帧头的字节层解析不在链中 | 记作模型范围；帧头解析（长度、类型、标志、流号）与 `conn_recv` 的对应是 A8 的一部分 |
+| F04、F10、F11 传输与 QPACK 控制事件 | 抽象事件，不从 QUIC 包或编码器流字节解析 | 记作模型范围（X5）；F11 是 nginx 自己的动作，按实现对应列入 A7 |
+| F15 `part` | 运行常量且是内容的函数 | 真实切分取决于到达时机；`Hpart` 已保证拼接不变，观察只在 `buffering = false` 时可见。若之后做 early-forwarding，应改为由到达事件决定 |
+| F24、F25、F27、F31 本端设置 | 运行常量，与本次运行中本端发出的 SETTINGS 无关 | 模型不含本端发送方向，记作配置；它们是 nginx 的配置值，不是攻击者可控输入 |
+| F38 来源记录 | 自由函数，一致性是前提 | 不变（A13）；线上没有来源字段，只能由部署保证 |
+
+所有「否」项都在定理的全称参数里：现有定理对它们的任意取值成立，所以没有一条定理因此变假；收缩它们改变的是见证与模型对真实执行的忠实程度，而不是安全结论的强度。例外是 F09：在它被绑定之前，H3 的「字段节来自本次运行的字节」不是定理内容（第 6 节的 A7/A9）。
