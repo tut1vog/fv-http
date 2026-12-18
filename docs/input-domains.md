@@ -56,6 +56,16 @@
 
 `raw_closed_frozen`：nginx 一旦关闭客户端连接，之后客户端无论发什么，都不再有提交、转发或写出。
 
+模型里有三种关闭，结论各不相同：
+
+| 关闭 | 模型里的步 | 之后 |
+| --- | --- | --- |
+| 客户端关闭写端 | `RFin`（`ImplRaw`）、`CAbort`（`ImplConn`，写到一半停下） | 客户端不再发字节；已送达 nginx 的字节照常处理，nginx 仍可提交、转发、写出。**不冻结** |
+| nginx 关闭客户端连接 | `RReject`、`RClose`、提交时 `close` 位为真（`n_closed`） | 不再有提交、转发、写出（`raw_closed_frozen`、`ImplConn.cstar_closed_frozen`） |
+| 后端关闭 | `RURej`、`RUClose`（`u_bclosed`） | 后端不再读；`impl_raw_secure` 的读位置条款只在后端未关闭时陈述，前缀条款（`prefix_by`）始终成立 |
+
+不带 `RawScope` 的来源保证：`raw_tiles`、`raw_from_wire`、`raw_progress` 只要可达性，不要求 `RawScope`，也不要求长度界。任意字节连接上的**每一个**可达状态（包括 nginx 提交了超出范围请求的执行）里，已提交请求都铺满客户端字节的 `[0, b->pos)`，每次提交至少消费一个字节，提交数不超过 `b->pos`。hop 2 的安全结论仍只在 `RawScope` 下成立。
+
 证明方法与 IR 相同：不变式 `RInv`（nginx 缓冲区是客户端字节的前缀、`b->pos` 不超过缓冲区、已提交请求铺满 `w[0, b->pos)`、上游字节是写出的序列化、提交即转发、hop 2 是 `CompTrace.Reach`），逐步保持（`rinv_reach`），再用 `CompTrace.trace_safe`。
 
 ## 输入域与各自的保证
@@ -65,7 +75,7 @@
 | D0 RFC 良构请求流（客户端每次写 `qw_ok` 的请求，可在中途停下） | `ImplConn.CStep` | 完整的 `ChainSecure1`：hop 1、hop 2 都不走私，边界与生命周期；要求 origin-form target（IR2：absolute-form 的 target 被 nginx 改写成 path） | `impl_chain_secure_scoped` |
 | D1 实现接受的输入（nginx `c_req` 提交的请求） | 两个连接机的 `CAccept`/`RAccept` | 提交即 C 侧判定在客户端字节一个连续区间上的结果，各次提交按序消费、不重叠；method 合法；请求体不超出解析的字节。另需 `TargetFieldsOk` 且 origin-form 才得到 D0 的保证；另需 `RawScope` 才得到 D2 的保证 | `c_req_method_token`、`c_req_body_le`、`ImplScope.conn_from_wire`、`ImplScope.conn_tiles` |
 | D2 任意字节流 | `ImplRaw.RStep` 的 `RSend` | 在 `RawScope` 下：hop 2 不走私、写出按序与边界对齐、策略像、每个提交来自客户端字节的连续区间且按序消费；**不给** hop 1 的「客户端意图」结论（任意字节没有意图）。IR2 起写出的是 nginx 实际转发的 target（`ImplTarget.fwq`），absolute-form 也覆盖，`empty_path_in_uri` 除外（`RawScope`） | `impl_raw_secure` |
-| D3 截断、分片、提前关闭 | `RSend` 任意切分、`RFin`、`RNet` 任意推进；`ImplConn` 的 `CAbort`、`CRecv` 任意分片 | 同 D2；分片不改变判定（`recv_any_split`、`cavail2_avail`）；关闭后冻结 | `impl_raw_secure`、`raw_closed_frozen`、`ImplConn.cstar_closed_frozen` |
+| D3 截断、分片、提前关闭 | `RSend` 任意切分、`RFin`、`RNet` 任意推进；`ImplConn` 的 `CAbort`、`CRecv` 任意分片 | 同 D2。分片：`recv_any_split` 证明任意次 `recv()` 之后缓冲区都是已送达字节的前缀（字节重组一致）；模型里 `c_req` 每次在全部未消费字节上判定，所以判定只取决于送达了哪些字节，与怎么分片无关。nginx 实际是逐次续读，这与一次判定的等价只在解析器层证明（`ParseResume.parse_calls`、`chunked_calls`），调用方循环未证。关闭：见上表，只有 nginx 关闭客户端连接才冻结 | `impl_raw_secure`、`raw_closed_frozen`、`ImplConn.cstar_closed_frozen` |
 | 超出范围：nginx 接受但 `TargetFieldsOk` 为假 | — | 无保证；已知存在 | `c_req_accepts_bad_target`、`c_req_accepts_ctl_value` |
 
 剩下的前提：

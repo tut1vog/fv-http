@@ -239,6 +239,14 @@ Section Conn.
     ImplTiles.Tiles early (I.cwire (I.ck c)) 0 (I.n_reqs (I.cn c)) (I.n_pos (I.cn c)).
   Proof. intros R. destruct (buf_inv c R) as (_ & _ & _ & _ & _ & Hf). exact Hf. Qed.
 
+  (** Each commit consumed at least one byte ([ImplTiles.tiles_count]). *)
+  Corollary conn_progress c : CReachI c ->
+    length (I.n_reqs (I.cn c)) <= I.n_pos (I.cn c) /\ I.n_pos (I.cn c) <= length (I.n_in (I.cn c)).
+  Proof.
+    intros R. destruct (buf_inv c R) as (_ & _ & _ & _ & Hp & Hf).
+    pose proof (ImplTiles.tiles_count early _ _ _ _ Hf). lia.
+  Qed.
+
   (** AD3: no committed body is longer than what the client sent. *)
   Corollary conn_body_le c q : CReachI c -> In q (I.n_reqs (I.cn c)) ->
     length (D.c_body q) <= length (I.cwire (I.ck c)).

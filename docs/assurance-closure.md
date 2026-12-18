@@ -126,6 +126,30 @@ hop 2 的前缀定理不受影响，`conn_body_le`、`fwdable_of_parts` 改为�
 | 是否对所有可达执行无条件证明 hop 2 安全？ | 否 |
 | 是否要求每个已提交请求满足 `RawScope`？ | 是。`RawScope` 不能从 nginx 的判定推出（见证 `c_req_accepts_bad_target`、`c_req_accepts_ctl_value`） |
 
+## 验收后的补充
+
+评审验收 AD2 后提出的三项：
+
+| 项 | 结果 |
+| --- | --- |
+| 任意字节连接上与 `RawScope` 无关的来源保证 | `ImplRaw.rtiles_reach`、`raw_tiles`、`raw_from_wire`：只要 `RReach`，不要 `RawScope`、不要长度界 |
+| 严格推进 | `ImplTiles.c_req_progress`：每个被接受的请求至少消费一个字节（请求行非空，`rrun_suffix`、`ngx_req_suffix` 现在给出非空前缀）；`tile_lt`：`a < a'`；`tiles_count`：`a + |qs| ≤ p`；`ImplScope.conn_progress`、`ImplRaw.raw_progress`：提交数 ≤ `b->pos` ≤ 已收字节数 |
+| 证明项级依赖审计 | `scripts/impl-deps-term.py`，见下 |
+
+### 证明项级依赖审计
+
+`scripts/impl-deps.py` 扫的是源码。`scripts/impl-deps-term.py` 直接问 Rocq：从两条主定理出发，对每个常量用 `Print` 打印证明项（`Set Printing All`、`Set Printing Fully Qualified`，不限打印深度，避免记法与短名藏住常量，也避免深层子项被省略成 `...`）；用 `About` 把找到的每个 `FvNgxBridge.*` 名字化成规范路径（`D.c_req` 这类模块别名化为 `ImplDecide.c_req`）；一直追到没有新的 `FvNgxBridge` 常量为止。`FvHttp`、`NginxFV`、标准库里的常量不追（被审计的引理都在 `bridge/theories`）。
+
+这样看到的正是内核里证明项引用的常量：自动化（`auto`、`eauto`、类型类）找到的引理也在内；只在注释里出现的名字、别处同名的声明不在内。它检查的引理表与源码扫描相同，结果也相同：17 条在两条主定理的证明项里，6 条不在。两条主定理各自的闭包约有 6100 个 `FvNgxBridge` 常量。
+
+三种检查的分工：
+
+| 检查 | 保证 |
+| --- | --- |
+| `Print Assumptions`（`check-assumptions.sh`） | 证明不依赖公理，没有 `Admitted` |
+| `impl-deps.py` | 源码中的引用路径（快，给评审看） |
+| `impl-deps-term.py` | 证明项实际引用的常量 |
+
 ## 构建与检查
 
-`nix develop -c dune build bridge/theories`；`scripts/check-assumptions.sh` 的「AD2 provenance and composition」一块；`python3 scripts/impl-deps.py`（`--table` 打印上面的依赖表）。
+`nix develop -c dune build bridge/theories`；`scripts/check-assumptions.sh` 的「AD2 provenance and composition」一块；`python3 scripts/impl-deps.py`（`--table` 打印上面的依赖表）；`nix develop -c python3 scripts/impl-deps-term.py`（约 3 分钟）。
