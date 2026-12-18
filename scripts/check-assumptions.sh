@@ -2693,10 +2693,10 @@ Print Assumptions H3EarlyRun.early3_reset_witness.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 
-# AA01-AA09: profile inference for closed-source implementations
+# AA01-AA09, AB01-AB07: profile inference for closed-source implementations
 # (docs/profile-inference.md).
 cat > "$tmp/CheckInfer.v" <<'V'
-From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation.
+From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -2732,7 +2732,7 @@ Print Assumptions H1Infer.three_valued_loses.
 Print Assumptions H1Infer.covers_le.
 Print Assumptions H1Infer.cand_covered.
 Print Assumptions H1Infer.cand_not_covered.
-Print Assumptions H1Infer.impl_covered.
+Print Assumptions H1Infer.impl_accept_covered.
 Print Assumptions InferenceValidation.catalogue_recovered.
 Print Assumptions InferenceValidation.infer_truth.
 Print Assumptions InferenceValidation.catalogue_unknowns.
@@ -2746,6 +2746,35 @@ Print Assumptions InferenceValidation.ngx_out_of_space.
 Print Assumptions InferenceValidation.hap_out_of_space.
 Print Assumptions InferenceValidation.hap_upper.
 Print Assumptions InferenceValidation.upper_lenient.
+Print Assumptions Candidates.determined_vacuous.
+Print Assumptions Candidates.judged_unique.
+Print Assumptions Candidates.judged_determined_plus.
+Print Assumptions Candidates.determined_plus_judged.
+Print Assumptions Candidates.judged_truth.
+Print Assumptions ObsEquiv.behaviour_determined_invariant.
+Print Assumptions ObsEquiv.param_not_behaviour.
+Print Assumptions Limits.run_update.
+Print Assumptions Limits.adaptive_certifier_silent.
+Print Assumptions Limits.adaptive_backend_certifier_silent.
+Print Assumptions InferResult.cand_box_fields.
+Print Assumptions InferResult.infer_consistent_exact.
+Print Assumptions InferResult.infer_consistent_nonempty.
+Print Assumptions InferResult.infer_conflict_iff.
+Print Assumptions InferResult.infer_total.
+Print Assumptions InferResult.infer_r_profile.
+Print Assumptions InferResult.judge_point_correct.
+Print Assumptions InferResult.ngx_infer_conflict.
+Print Assumptions InferResult.hap_infer_conflict.
+Print Assumptions InferResult.catalogue_consistent.
+Print Assumptions InferResult.combo_realizable.
+Print Assumptions InferResult.combos_consistent.
+Print Assumptions Coverage.semantic_boundary.
+Print Assumptions Coverage.boundary_accept.
+Print Assumptions Coverage.semantic_trace.
+Print Assumptions Coverage.impl_semantic_covered.
+Print Assumptions Coverage.impl_semantic_covered_cand.
+Print Assumptions Coverage.acceptance_cannot_decide_semantic.
+Print Assumptions Coverage.node_acceptance_gap.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 

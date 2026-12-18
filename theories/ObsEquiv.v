@@ -153,6 +153,24 @@ Proof.
   apply Hi. apply (obs_equiv_trans p t q); [apply Hp|apply obs_equiv_sym, Hq].
 Qed.
 
+(** ** Parameters versus behaviour (AB07)
+
+    A profile is a list of parameters; what can be inferred from outside
+    is its behaviour.  [BehaviourDetermined]: every remaining candidate
+    behaves the same on every input.  A parameter left open
+    ([PropertyDetermined] failing for a parameter predicate) does not
+    mean the behaviour is open: two profiles that differ in a parameter
+    the semantics never reads are equivalent ([param_not_behaviour]).
+    Every behavioural (equivalence-invariant) property is decided once the
+    behaviour is ([behaviour_determined_invariant]). *)
+
+Definition BehaviourDetermined (H : P -> Prop) (E : evidence X O) : Prop :=
+  forall p q, Cand semf H E p -> Cand semf H E q -> obs_equiv p q.
+
+Theorem behaviour_determined_invariant H E S :
+  BehaviourDetermined H E -> Invariant S -> PropertyDetermined semf H E S.
+Proof. intros Hb Hi p q Hp Hq. apply Hi, Hb; assumption. Qed.
+
 (** ** Coarser observation, fewer distinctions *)
 
 (** Observing through [g] after [f] can only merge classes. *)
@@ -177,4 +195,20 @@ Lemma compat_coarsen {P X O O'} (f : P -> X -> O) (f' : P -> X -> O') (g : O -> 
 Proof.
   intros Hg t q xs Hc. apply probe_compatible. intros x Hx. rewrite !Hg. f_equal.
   exact (proj1 (probe_compatible _ _ _ f t q xs) Hc x Hx).
+Qed.
+
+Arguments BehaviourDetermined {P X O} f H E.
+
+(** The two notions differ: a parameter the semantics ignores is never
+    determined, while the behaviour is. *)
+Theorem param_not_behaviour :
+  let f := fun (_ : bool) (_ : unit) => tt in
+  BehaviourDetermined f (fun _ => True) [] /\
+  ~ PropertyDetermined (semf f) (fun _ => True) [] (fun p => p = true).
+Proof.
+  intros f. split.
+  - intros p q _ _ x. reflexivity.
+  - intros Hd. assert (Hp : Cand (semf f) (fun _ => True) [] true) by (split; [exact I|constructor]).
+    assert (Hq : Cand (semf f) (fun _ => True) [] false) by (split; [exact I|constructor]).
+    destruct (Hd true false Hp Hq) as [H1 _]. discriminate (H1 eq_refl).
 Qed.

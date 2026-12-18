@@ -227,3 +227,12 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 2. **HAProxy 主解析器的 Clight 证明**（进行中）：完成后，HAProxy 作后端的结论升到 L4。
 3. **profile 模型的全称精化**：Envoy、Tomcat、httpd、Go 没有通往 Rocq 的通道。可行的办法是先为解析器写函数模型，再像 HAProxy、Node 那样证明它恰好等于 profile 加偏差。这样把「∀x∈T」提升到对模型的「∀x」，模型与代码之间仍然是 L1。
 4. **观察粒度扩展到字段**：把 `backend` 的返回值扩展到字段列表，就能把 Host 等路由相关字段也纳入「不走私」的观察。
+
+## 7. 闭源实现：行为证据的边界
+
+上面的等级都以读源码或代码证明为前提。只有外部行为可观察时（闭源实现），见 [`docs/profile-inference.md`](profile-inference.md)：
+
+- 行为证据单独记为 B0–B4，不折算成 L 等级。B3 拆成 B3a（对给定观察集，候选集合刻画完备，已达到）和 B3b（观察集对假设空间辨识完备，未达到）。
+- 推断只能在「某个 profile 表示该实现」的前提下缩小候选，不能确立这个前提：任何有限的黑盒观察，固定探针表或自适应探测都一样，都证明不了后端在 `gamma W` 里（`Limits.backend_certifier_silent`、`adaptive_backend_certifier_silent`）。
+- 观察到哪一层就最多传递哪一层：接受观察只传递接受覆盖（`H1Infer.impl_accept_covered`），边界与读法需要完整解析结果的表示前提（`Coverage.impl_semantic_covered`），而接受层证据定不下它们（`Coverage.acceptance_cannot_decide_semantic`）。
+- 候选为空（`InferResult.infer_r` 返回 `IConflict`）说明假设空间解释不了证据，不推出软件有漏洞。
