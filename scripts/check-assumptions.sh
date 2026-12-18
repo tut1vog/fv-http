@@ -1497,13 +1497,16 @@ check_closed "EA end-to-end assurance" "$tmp/CheckEA.v" -R _build/default/theori
 tmp=$(mktemp -d)
 cat > "$tmp/CheckEA2.v" <<'V'
 From FvNgxBridge Require ImplPool ImplEA2 ImplEA2Wit.
+Print Assumptions ImplPool.raw_step_emb_gen.
 Print Assumptions ImplPool.raw_step_emb.
 Print Assumptions ImplEA2.obs_reflects.
 Print Assumptions ImplEA2.transfer_reflect.
 Print Assumptions ImplEA2.transfer.
-Print Assumptions ImplEA2.fwdsim_covered.
+Print Assumptions ImplEA2.stepcov_covered.
+Print Assumptions ImplEA2.covered_stepcov.
+Print Assumptions ImplEA2.stepcov_iff_covered.
 Print Assumptions ImplEA2.ea2_transfer.
-Print Assumptions ImplEA2.fsim_fwdsim.
+Print Assumptions ImplEA2.fsim_stepcov.
 Print Assumptions ImplEA2.degenerate_fsim.
 Print Assumptions ImplEA2.degenerate_intsafe.
 Print Assumptions ImplEA2.degenerate_covered_raw.
@@ -1511,7 +1514,7 @@ Print Assumptions ImplEA2.degenerate_impl_secure.
 Print Assumptions ImplEA2.degenerate_not_preserving.
 Print Assumptions ImplEA2.int_safe_canon.
 Print Assumptions ImplEA2.rr_obs_sufficient.
-Print Assumptions ImplEA2.raw_fwdsim.
+Print Assumptions ImplEA2.raw_stepcov.
 Print Assumptions ImplEA2.emb_obs.
 Print Assumptions ImplEA2.raw_obs_preserved.
 Print Assumptions ImplEA2.raw_model_secure.
@@ -1523,8 +1526,48 @@ Print Assumptions ImplEA2Wit.ea2_sat.
 V
 check_closed "EA2 property-preserving refinement" "$tmp/CheckEA2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckEA2.v")" -eq 23 ] \
-  || { echo "error: expected 23 EA2 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckEA2.v")" -eq 26 ] \
+  || { echo "error: expected 26 EA2 theorems in the list" >&2; exit 1; }
+
+# bridge/ImplEA3.v, ImplBi.v, ImplEA3Wit.v: behavioural refinement and two-way transfer (docs/end-to-end-assurance.md, EA3).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckEA3.v" <<'V'
+From FvNgxBridge Require ImplEA3 ImplBi ImplEA3Wit.
+Print Assumptions ImplEA3.mstar_snoc.
+Print Assumptions ImplEA3.mstar_mr.
+Print Assumptions ImplEA3.fsim_std_covered.
+Print Assumptions ImplEA3.fsim_std_stepcov.
+Print Assumptions ImplEA3.ea3_transfer.
+Print Assumptions ImplEA3.stepcov_not_fsim.
+Print Assumptions ImplEA3.preach_mr.
+Print Assumptions ImplEA3.raw_step_star.
+Print Assumptions ImplEA3.raw_fsim_std.
+Print Assumptions ImplEA3.raw_model_secure_exact.
+Print Assumptions ImplEA3.raw_impl_secure_exact.
+Print Assumptions ImplEA3.lent_fwd.
+Print Assumptions ImplEA3.lent_back.
+Print Assumptions ImplEA3.req_safe_iff.
+Print Assumptions ImplEA3.resp_safe_iff.
+Print Assumptions ImplEA3.int_safe_decomp.
+Print Assumptions ImplEA3.rrreach_mr.
+Print Assumptions ImplEA3.rr_model_secure.
+Print Assumptions ImplEA3.rr_transfer.
+Print Assumptions ImplBi.fr_bfr.
+Print Assumptions ImplBi.init_star.
+Print Assumptions ImplBi.bi_step.
+Print Assumptions ImplBi.bi_fsim.
+Print Assumptions ImplBi.bi_ev_on.
+Print Assumptions ImplBi.bi_obs_preserved.
+Print Assumptions ImplBi.bi_deploy_transfer.
+Print Assumptions ImplBi.bi_impl_secure.
+Print Assumptions ImplEA3Wit.reach9.
+Print Assumptions ImplEA3Wit.dep9.
+Print Assumptions ImplEA3Wit.ea3_sat.
+V
+check_closed "EA3 behavioural refinement" "$tmp/CheckEA3.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckEA3.v")" -eq 30 ] \
+  || { echo "error: expected 30 EA3 theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not

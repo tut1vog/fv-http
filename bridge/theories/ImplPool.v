@@ -691,24 +691,26 @@ Section Embed.
   (** One [ImplRaw] step from a state embedded in a reachable pool state is
       matched by pool steps to a state embedding the successor (EA2-08:
       the forward simulation, for any embedding pool state). *)
-  Lemma raw_step_emb c c' p : R.RStep early hostv mr2 c c' -> PR p -> Emb c p -> exists p', PR p' /\ Emb c' p'.
+  Lemma raw_step_emb_gen (P : pst -> Prop) c c' p :
+    (forall a b, P a -> PStep early hostv mr2 a b -> P b) ->
+    R.RStep early hostv mr2 c c' -> P p -> Emb c p -> exists p', P p' /\ Emb c' p'.
   Proof.
-    intros St Rp (Nc & Nu & E1 & fq & E2 & Ef).
+    intros Clo St Rp (Nc & Nu & E1 & fq & E2 & Ef).
     assert (H0c : 0 < p_nc p) by lia. assert (H0u : 0 < p_nu p) by lia.
     destruct St as [w net n u b|w net n u|k n u d L1 L2|k n u d Cl L1 L2
                    |k n u q r cl Cl E Em|k n u q r cl w Cl E Em|k n u Cl E|k n u|k n u d L1 L2
                    |k n u q r cl B E|k n u B E|k n u];
       cbn [R.rkk R.rn R.ru] in E1, E2, Ef.
-    - eexists. split; [eapply PRStep; [exact Rp|apply (PSend early hostv mr2 p 0 b H0c); rewrite E1; reflexivity]|].
+    - eexists. split; [eapply Clo; [exact Rp|apply (PSend early hostv mr2 p 0 b H0c); rewrite E1; reflexivity]|].
       unfold Emb, setc, setk; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, E1. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [reflexivity|]. exists fq. split; [exact E2|exact Ef].
-    - eexists. split; [eapply PRStep; [exact Rp|apply (PFin early hostv mr2 p 0 H0c); rewrite E1; reflexivity]|].
+    - eexists. split; [eapply Clo; [exact Rp|apply (PFin early hostv mr2 p 0 H0c); rewrite E1; reflexivity]|].
       unfold Emb, setc, setk; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, E1. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [reflexivity|]. exists fq. split; [exact E2|exact Ef].
-    - eexists. split; [eapply PRStep; [exact Rp|apply (PNet early hostv mr2 p 0 d H0c); rewrite E1; assumption]|].
+    - eexists. split; [eapply Clo; [exact Rp|apply (PNet early hostv mr2 p 0 d H0c); rewrite E1; assumption]|].
       unfold Emb, setc, setk; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, E1. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [destruct k; reflexivity|]. exists fq. split; [exact E2|exact Ef].
-    - eexists. split; [eapply PRStep; [exact Rp|apply (PRecv early hostv mr2 p 0 d H0c); rewrite E1; assumption]|].
+    - eexists. split; [eapply Clo; [exact Rp|apply (PRecv early hostv mr2 p 0 d H0c); rewrite E1; assumption]|].
       unfold Emb, setc; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, E1. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [reflexivity|]. exists fq. split; [exact E2|exact Ef].
     - (* accept: forward on connection 0, then return it to the pool *)
@@ -717,12 +719,12 @@ Section Embed.
       assert (Eb : ccbuf (p_cl p 0) = I.cbuf n) by (rewrite E1; reflexivity).
       set (p1 := commit p 0 0 q r cl (I.cwrite_k hostv (T.set_t q (T.c_uri (ccbuf (p_cl p 0))))
                                         (HeaderLowcase.c_keys (ccbuf (p_cl p 0))))).
-      assert (R1 : PR p1).
-      { eapply PRStep; [exact Rp|]. apply (PAccept early hostv mr2 p 0 0 q r cl H0c H0u); try rewrite Eb; try assumption.
+      assert (R1 : P p1).
+      { eapply Clo; [exact Rp|]. apply (PAccept early hostv mr2 p 0 0 q r cl H0c H0u); try rewrite Eb; try assumption.
         rewrite E1. exact Cl. }
       assert (Lb : u_lease (p_up p1 0) = LBusy 0) by (unfold p1, commit; cbn [p_up u_lease]; rewrite fset_eq; reflexivity).
       exists (setu p1 0 (setl (p_up p1 0) LIdle)). split.
-      { eapply PRStep; [exact R1|]. exact (PRelease early hostv mr2 p1 0 0 ltac:(unfold p1; cbn; lia) Lb). }
+      { eapply Clo; [exact R1|]. exact (PRelease early hostv mr2 p1 0 0 ltac:(unfold p1; cbn; lia) Lb). }
       unfold Emb, setu, setl, p1, commit; cbn [p_nc p_nu p_cl p_up]. rewrite !fset_eq, Eb, E1, E2. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [reflexivity|].
       exists (fq ++ [(0, q)]). split; [reflexivity|]. rewrite map_app, Ef. reflexivity.
@@ -730,39 +732,42 @@ Section Embed.
       assert (Li : u_lease (p_up p 0) = LIdle) by (rewrite E2; reflexivity).
       assert (Eb : ccbuf (p_cl p 0) = I.cbuf n) by (rewrite E1; reflexivity).
       set (p1 := commit p 0 0 q r cl w).
-      assert (R1 : PR p1).
-      { eapply PRStep; [exact Rp|]. apply (PAcceptEm early hostv mr2 p 0 0 q r cl w H0c H0u); try rewrite Eb; try assumption.
+      assert (R1 : P p1).
+      { eapply Clo; [exact Rp|]. apply (PAcceptEm early hostv mr2 p 0 0 q r cl w H0c H0u); try rewrite Eb; try assumption.
         rewrite E1. exact Cl. }
       assert (Lb : u_lease (p_up p1 0) = LBusy 0) by (unfold p1, commit; cbn [p_up u_lease]; rewrite fset_eq; reflexivity).
       exists (setu p1 0 (setl (p_up p1 0) LIdle)). split.
-      { eapply PRStep; [exact R1|]. exact (PRelease early hostv mr2 p1 0 0 ltac:(unfold p1; cbn; lia) Lb). }
+      { eapply Clo; [exact R1|]. exact (PRelease early hostv mr2 p1 0 0 ltac:(unfold p1; cbn; lia) Lb). }
       unfold Emb, setu, setl, p1, commit; cbn [p_nc p_nu p_cl p_up]. rewrite !fset_eq, Eb, E1, E2. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [reflexivity|].
       exists (fq ++ [(0, q)]). split; [reflexivity|]. rewrite map_app, Ef. reflexivity.
     - eexists. split.
-      { eapply PRStep; [exact Rp|]. apply (PReject early hostv mr2 p 0 H0c); rewrite E1; assumption. }
+      { eapply Clo; [exact Rp|]. apply (PReject early hostv mr2 p 0 H0c); rewrite E1; assumption. }
       unfold Emb, setc; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, E1. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [reflexivity|]. exists fq. split; [exact E2|exact Ef].
-    - eexists. split; [eapply PRStep; [exact Rp|apply (PClose early hostv mr2 p 0 H0c)]|].
+    - eexists. split; [eapply Clo; [exact Rp|apply (PClose early hostv mr2 p 0 H0c)]|].
       unfold Emb, setc; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, E1. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [reflexivity|]. exists fq. split; [exact E2|exact Ef].
-    - eexists. split; [eapply PRStep; [exact Rp|apply (PUDeliver early hostv mr2 p 0 d H0u); rewrite E2; assumption]|].
+    - eexists. split; [eapply Clo; [exact Rp|apply (PUDeliver early hostv mr2 p 0 d H0u); rewrite E2; assumption]|].
       unfold Emb, setu, setbe; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, E2. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [exact E1|]. exists fq. split; [reflexivity|exact Ef].
     - assert (Ea : uavail (p_up p 0) = I.cavail2 n u) by (rewrite E2; reflexivity).
       eexists. split.
-      { eapply PRStep; [exact Rp|]. apply (PURead early hostv mr2 p 0 q r cl H0u); [rewrite E2; exact B|rewrite Ea; exact E]. }
+      { eapply Clo; [exact Rp|]. apply (PURead early hostv mr2 p 0 q r cl H0u); [rewrite E2; exact B|rewrite Ea; exact E]. }
       unfold Emb, setu, setbe; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, Ea, E2. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [exact E1|]. exists fq. split; [reflexivity|exact Ef].
     - assert (Ea : uavail (p_up p 0) = I.cavail2 n u) by (rewrite E2; reflexivity).
       eexists. split.
-      { eapply PRStep; [exact Rp|]. apply (PURej early hostv mr2 p 0 H0u); [rewrite E2; exact B|rewrite Ea; exact E]. }
+      { eapply Clo; [exact Rp|]. apply (PURej early hostv mr2 p 0 H0u); [rewrite E2; exact B|rewrite Ea; exact E]. }
       unfold Emb, setu, setbe; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, E2. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [exact E1|]. exists fq. split; [reflexivity|exact Ef].
-    - eexists. split; [eapply PRStep; [exact Rp|apply (PUClose early hostv mr2 p 0 H0u)]|].
+    - eexists. split; [eapply Clo; [exact Rp|apply (PUClose early hostv mr2 p 0 H0u)]|].
       unfold Emb, setu, setbe; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, E2. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [exact E1|]. exists fq. split; [reflexivity|exact Ef].
   Qed.
+
+  Lemma raw_step_emb c c' p : R.RStep early hostv mr2 c c' -> PR p -> Emb c p -> exists p', PR p' /\ Emb c' p'.
+  Proof. apply raw_step_emb_gen. intros a b Ra St. exact (PRStep early hostv mr2 a b Ra St). Qed.
 
   (** Every run of [ImplRaw] is a run of the pool. *)
   Theorem raw_embeds c : R.RReach early hostv mr2 c -> exists p, PR p /\ Emb c p.
