@@ -4,8 +4,10 @@
       input.  With [ParserSpace.spec_progress] and [spec_stable]:
       [spec_wellformed], every profile is in [ParserSpace.WellFormed].
     - BC04: [spec_cps]: the consumed prefix alone is accepted, with the
-      same request and close flag and nothing left: no profile looks ahead
-      past the end of a message.  The core is [Req_frame]: a derivation of
+      same request and close flag and nothing left: the result of [spec]
+      (its extension) does not depend on the bytes after the message.  This
+      says nothing about which bytes a program reads at run time; that
+      needs a proof about the implementation.  The core is [Req_frame]: a derivation of
       [Req p] on [u ++ y] that leaves [v ++ y] is a derivation on [u] that
       leaves [v]; every line read stops at an LF inside the consumed
       part ([next_line_cut]), and Content-Length content is counted, not

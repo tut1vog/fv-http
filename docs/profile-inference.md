@@ -1,6 +1,6 @@
 # 闭源实现的 Profile 推断（AA 阶段）
 
-读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
+读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解；BD01–BD10（第 15 节）研究行为偏序与可判定覆盖。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
 
 ## 1. 三个问题分开回答
 
@@ -202,7 +202,7 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 ## 14. 结构假设与覆盖分解（BC01–BC10）
 
-**BC01、BC04 profile 的结构（`theories/SpecStructure.v`）。** `spec_suffix`：剩余字节是输入的后缀；`spec_cps`：被消耗的前缀单独送进解析器，得到同一个请求、同一个关闭标志、剩余为空，即 profile 不越过消息末尾前瞻。核心是 `Req_frame`：`Req p` 在 `u ++ y` 上剩下 `v ++ y` 的推导，就是在 `u` 上剩下 `v` 的推导；每次读行都停在被消耗部分里的 LF 上（`next_line_cut`），Content-Length 的内容按长度数，不靠后面的字节定界。`PrefixSufficient.spec_wellformed`、`spec_wellformed_plus`：每个 profile 满足下面全部四条约束。
+**BC01、BC04 profile 的结构（`theories/SpecStructure.v`）。** `spec_suffix`：剩余字节是输入的后缀；`spec_cps`：被消耗的前缀单独送进解析器，得到同一个请求、同一个关闭标志、剩余为空，即 profile 的解析结果（外延语义）不依赖被消耗前缀之后的字节。这是关于 `spec` 这个函数的结论，不说明某个具体程序运行时没有读取后面的字节：一个实现可能读了再丢掉，执行层面的读取范围需要另外的实现层证明。核心是 `Req_frame`：`Req p` 在 `u ++ y` 上剩下 `v ++ y` 的推导，就是在 `u` 上剩下 `v` 的推导；每次读行都停在被消耗部分里的 LF 上（`next_line_cut`），Content-Length 的内容按长度数，不靠后面的字节定界。`PrefixSufficient.spec_wellformed`、`spec_wellformed_plus`：每个 profile 满足下面全部四条约束。
 
 **BC02 消耗前缀充分性（`theories/PrefixSufficient.v`）。** `ConsumedPrefixSufficient I`：`I x` 接受、`x = u ++ rest` 时，`I u` 以同一请求、同一关闭标志接受且剩余为空。它与 `Stable` 互相独立：`take1` 稳定但不满足它（`take1_not_cps`，需要两个字节才接受却只消耗一个），`stub` 满足它但不稳定（`stub_not_stable`）。
 
@@ -237,7 +237,25 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 **BC10** 见 `docs/assurance.md` 第 7 节的表。
 
-## 15. 后续
+## 15. 行为偏序与可判定覆盖（`theories/BehaviourOrder.v`，BD01–BD10）
+
+**BD01–BD03 代表元。** `accept_le p q`：`p` 接受的输入 `q` 都接受；`obs_leq p q`：24 个探针回答逐位蕴含。`canon p` 直接取探针回答 `pform k p` 作决策点。`canon_equiv`：保持接受；`canon_idem`：幂等；`canon_iff`：`canon` 相同当且仅当接受等价；`canon_norm`：与 `norm` 表示同一组等价类；`canonical_iff`：不动点恰好是满足「`lenient_request_line` 推出 `bare_cr_start`」和「`comp_params` 推出 `other_codings`」的 profile。`norm` 把冗余点清成 `false`，`canon` 把它们设成与观察一致的值，所以前者给出唯一代表，后者的代表与观察偏序一致。
+
+**BD04 观察偏序就是全局接受包含。** `accept_le_iff_obs`：`accept_le p q ⟺ obs_leq p q`。反方向是限制到探针；正方向先在 `canon` 上把观察偏序读成 `profile_le`（`le_of_fld`），再由 `facc_mono` 推到全部输入。所以 24 个探针不仅辨识等价类，还完整表示等价类之间的包含关系。
+
+**BD05 反对称。** `accept_le_antisym`：双向包含即接受等价；`canonical_antisym`：在代表元上就是相等。
+
+**BD06 序同构。** `encode`、`decode` 在代表元与三元组（20 位布尔向量，两条三元链）之间来回。`order_iso`：二者互逆，且 `accept_le` 恰好对应逐分量的序 `tle`；`class_order`：任意两个 profile 的序都由它们代表元的编码读出。所以商空间按序同构于 2^20 × 3 × 3。两条三元链是 (`lenient_request_line`, `bare_cr_start`) ∈ {(F,F) < (F,T) < (T,T)} 和 (`other_codings`, `comp_params`) ∈ {(F,F) < (T,F) < (T,T)}。
+
+**BD07 格。** `join`、`meet` 在代表元上逐位取或、取与。`join_ub_l`、`join_ub_r`、`join_least`：最小上界；`meet_lb_l`、`meet_lb_r`、`meet_greatest`：最大下界；`top_max`、`bot_min`：最大元与最小元，`lenient_top`、`strict_bot`：它们分别与 `lenient`、`strict` 等价；`join_meet_distr`、`meet_join_distr`：两条分配律（作为代表元的等式）。
+
+**BD08 profile 之间的覆盖。** `profile_cover_iff`：对两个 profile，接受包含、探针逐位序、`AcceptCoverage (spec p) q`、`SemanticCloseCoverage (spec p) q`、`TraceCoverage (spec p) q`、`Covers q p` 是同一个关系，并推出带关闭的请求序列覆盖。通用部分由 `spec_pointwise` 和 `pointwise_close_lenient` 自动满足，所以在 profile 之间只剩接受包含。
+
+**BD09 判定。** `obs_leb`：24 次比较；`obs_leb_spec`：它判定 `accept_le`；`accept_le_dec`：构造性的可判定性。`cover_verdict q o`：用 `PropertyVerdict.decide_verdict` 和 `obs_leb` 判断「黑盒（若在 profile 空间内）的连接轨迹被检查器 `q` 覆盖」；`cover_verdict_any`：对任意 oracle 给出的就是 `Judged` 的判断，候选为空时是 Conflict；`cover_verdict_correct`：对 profile `t` 的 oracle，Confirmed 当且仅当 `TraceCoverage (spec t) q`。这是 BB04 判定框架的第一个非平凡可执行实例。
+
+**BD10 适用范围。** 上面的判定都在模型内部：比较的是两个 profile。用到闭源实现上，仍要先有「实现在 profile 空间内」或第 14 节的通用语义覆盖这类表示前提；有限观察确立不了它们（`Limits.backend_certifier_silent`）。
+
+## 16. 后续
 
 - 拒绝状态码的观察等价与对应的等价类数（关闭标志已由 BB02 补上）。
 - 通用部分 `SemanticCloseCoverage I lenient` 能否再拆成按决策点的局部条件，使每一条单独对应一类实现行为。
