@@ -51,7 +51,7 @@
 | 契约 | 用在哪里 | 充分性 | 必要性 |
 | --- | --- | --- | --- |
 | `faithful_tr` | `trace_safe` 及其推论 | — | 记录唯一性**不需要**它（`record_unique_stable`） |
-| 稳定性 | 记录唯一性、`trace_safe` | 只需写入字母表上的稳定性（`record_unique_on`） | `accept_stable` 不必要（`stable_not_necessary`）；只有忠实时不够（`runrec_not_unique`） |
+| 稳定性 | 记录唯一性、`trace_safe` | 记录唯一性只需写入字母表上的稳定性（`record_unique_on`）；**SD37 修订**：`trace_safe` 与 R77–R83 仍需 `accept_stable`，弱化不推广到它们 | `accept_stable` 不必要（`stable_not_necessary`）；只有忠实时不够（`runrec_not_unique`） |
 | `MsgFaithful` | 关闭读取的消息来源 | `h1_exec_msg_provfree_nms` | 用消耗结束代替时失败（`closing_read_adequate`）；不关闭的读取器免费满足（`consumption_msgfaithful`）；某些关闭读取器无法满足（`msgfaithful_unsatisfiable`） |
 | `MsgStable` | v3 的证明 | — | **多余**（`exec_ends_nms`） |
 | `HeadFaithful`、`WHead` | 执行上的参照 | `exec_refexact` | 去掉后参照违反而 `ProvFree` 成立（`head_report_matters`） |
@@ -65,9 +65,9 @@
 **参照依赖的抽象（SD32）。**
 
 - 二元语法：`RefOK` 只比较头部结束。再加一条头部内部的边界（例如请求行结束），得到严格更强的 `RefOK2`（`refok2_refok`、`refok_not_refok2`）。字段级语义、分帧元数据等更细的成分同理，每加一层都可能把 `RefOK` 判为正常的执行判为违反。
-- 只看提交了的消息：`refok_allows_swallow` 中每条消息都 `RefOK`，但第 1 个上游请求整个落在第 0 条消息之后的丢弃区间里。请求的消失属于来源完整性或前缀性质（`CompSpec`），不在 `RefOK` 内。
+- 只看提交了的消息：`refok_allows_swallow` 中每条消息都 `RefOK`，但第 1 个上游请求整个落在第 0 条消息之后的丢弃区间里。请求的消失属于来源完整性或前缀性质（`CompSpec`），不在 `RefOK` 内。（**SD37 修订**：这是抽象配置上的见证，不是执行上的。在忠实、稳定、`MsgFaithful` 的执行上，最后一条消息结束之前的请求不会被吞掉（`SDControls.exec_no_swallow`）；关闭读取丢弃的只能是最后一条消息之后的请求。）
 
-**截短（SD33，O15）。** `RefOK ↔ RefExact ∨ RefTrunc`（`refok_split`）。截短的消息保留头部、失去正文末尾：结构完整、`ProvFree` 成立，改变的是内容（`truncation_structural`），属于 `Integrity` 层。在忠实读取器的执行上不出现截短（`exec_refexact`）。所以「允许截短」不影响执行上的结论，只影响抽象配置上的分类；本阶段把它定为：**截短是内容问题，不是结构问题**。
+**截短（SD33，O15）。** `RefOK ↔ RefExact ∨ RefTrunc`（`refok_split`）。截短的消息保留头部、失去正文末尾：结构完整、`ProvFree` 成立，改变的是内容（`truncation_structural`），属于 `Integrity` 层。在忠实读取器的执行上不出现截短（`exec_refexact`）。（**SD37 修订**：「忠实读取器」是简写，实际前提是忠实、`accept_stable`、`MsgFaithful`、`HeadFaithful`、`WHead` 五项。）所以「允许截短」不影响执行上的结论，只影响抽象配置上的分类；本阶段把它定为：**截短是内容问题，不是结构问题**。
 
 ## 5. 观察精度（SD34）
 
@@ -130,7 +130,7 @@ R1–R70 见前三版。下表是新增的。
 | O10 | 授权的有效期 | 未动 |
 | O11 | 不误收与不遗漏 | H1 载体上已回答（v3），量词层次已澄清（§2） |
 | O12 | 没有来源的提交 | 未动 |
-| O13 | 从执行导出头部结束位置 | **单跳 H1 上已解决**（R81、R82），前提 `HeadFaithful` 待实例化 |
+| O13 | 从执行导出头部结束位置 | **单跳 H1 上已解决**（R81、R82），前提 `HeadFaithful` 待实例化（**SD37 修订**：应读作「条件性解决」，具体读取器的契约未证） |
 | O14 | 记录唯一性 | **已解决**：充分条件 R74，非必要性 R76 |
 | O15 | 截短 | **已定**：截短是内容问题（§4） |
 | O16 | 新增：对具体读取器（例如仓库中已验证的解析器）建立 `MsgFaithful`、`HeadFaithful` | 新增，接 O9、O13 |

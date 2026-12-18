@@ -25,4 +25,8 @@ tmp=$(mktemp -d)
 n=$(grep -c '^Print Assumptions' "$tmp/CheckSD.v")
 [ "$n" -ge 60 ] || { echo "error: only $n SD results found" >&2; exit 1; }
 check_closed "smuggling-definition" "$tmp/CheckSD.v" -R _build/default/theories FvHttp
+# SD37: the signature audit in docs is the one Rocq gives now.
+python3 scripts/sd-signature.py --check docs/smuggling-signature-audit.md
+# SD38: the frozen candidate definitions have not changed.
+python3 scripts/sd-freeze.py --check
 finish_checks
