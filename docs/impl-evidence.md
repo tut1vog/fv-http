@@ -319,7 +319,8 @@ BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对�
 - `lstep_terminal`：`Closed`、`Failed`、`Ended` 都是终止状态。
 - `contract_life_fsim`：契约推出 `FSimStd`。状态关系 `st_rel` 是单向的：
   - 实现可以在参考继续时关闭或拒绝，反过来不行；
-  - 模型关闭时实现必定关闭。
+  - BM 起 `Failed` 只对应参考的 `Open`（原先是任意状态）；
+  - 「模型关闭时实现必定关闭」的准确表述见 19.6 的 `read_close` 与 `life_status`。
 - `refusal_one_way`：拒绝不被精化。`indep` 对一条 chunked 请求回 400，而 strict 参考接受它。
 - `SafeLife b`：`SafeConn` 加上关闭决定。实现已读的请求是客户端字节中连续片段的参考读法，并且除最后一个以外，参考都不会把它们读成「要求关闭」。也就是说，实现绝不会在参考要求关闭的请求之后再读请求。
 - `contract_life_secure`、`indep_life_secure`：经 `ea3_transfer`，`SafeLife` 对实现自身的每个可达状态成立。
@@ -352,10 +353,82 @@ BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对�
 
 它在 `scripts/check-assumptions.sh` 的 BL 块里检查没有任何公理。
 
-## 19. 后续
+## 19. 实现族、可辨识与不可辨识（BM，`IndepFamily.v`、`bridge/theories/ImplFamily.v`）
+
+评审 P1 指出：BL 的推断测试过于特殊，因为 `indep` 对 24 个探针全答 false，而 strict 正是格的最小元。BM 要证明这套方法确实能区分不同实现的语义，并准确刻画它区分不了的部分。
+
+### 19.1 参数化实现族（BM02、BM03）
+
+- `strip x`：跳过开头的若干个 CR LF。
+- `fam θ`：`θ = false` 时就是 `indep`；`θ = true` 时先 `strip` 再交给 `indep`。
+- `ptheta θ`：`false` 对应 `strict`；`true` 对应 `pskip`，即只打开第 4 个字段 `skip_leading_empty`。
+
+`fam true` 是一个独立的解析器，它的接受语言严格大于 `fam false`：它接受 `probe_at 3`（开头带一个空行的 GET），`indep` 拒绝。
+
+独立性：`scripts/check-indep.py` 的实现一侧新增根 `fam`、`strip`、`fam_stable`，仍只到达语义模块、`IndepParser` 与 `IndepFamily`。契约一侧新增 `fam_contract`、`fam_cps`，不到达任何覆盖结论。
+
+### 19.2 每个成员的结论（BM04–BM07）
+
+| 结论 | 定理 |
+| --- | --- |
+| 契约：`Req (ptheta θ)` 读出实现读到的请求 | `fam_req`、`fam_contract`、`fam_contract_self` |
+| 结构：`Stable`、`ConsumedPrefixSufficient`、`WellFormedPlus` | `fam_stable`、`fam_cps`、`fam_wfplus` |
+| 共同功能下界：`Required ⊆ A(fam θ)`，读法相同 | `fam_service` |
+| 上界与最小上界 | `fam_upper_rep`、`fam_least_upper`、`fam_sound_plus` |
+| 可执行推断：`infer_r` 给出的 profile 与 `ptheta θ` 接受等价 | `fam_inferred` |
+| `ptheta true` 严格高于 strict | `fam_nontrivial` |
+
+`fam true` 的契约证明要用 `Req_mono`（strict ≤ pskip）和 `H_skip_empty` 规则：先由 `indep` 的契约得到 `Req strict`，再加上被跳过的空行。
+
+### 19.3 观测能辨识什么（BM08）
+
+- `fam_identify`：24 个探针答案相同，则 θ 相同。区分点是探针 3。
+- `obs_iff_upper`：对任意两个 `UpperRepresented` 的实现 I、J，若最小上界分别为 u、v，则
+
+  24 个探针答案全部相同 ⟺ `acc_equiv u v`。
+
+  观测接口恰好辨识最小上界（在接受等价意义下），不多也不少。
+
+### 19.4 观测辨识不了什么（BM09）
+
+`get_only` 是把 `indep` 放在一个只放行 GET 的消息域后面（`gate (msg_domain …) indep`）。`not_identified` 证明：
+
+- `indep` 与 `get_only` 都 `WellFormedPlus`；
+- 两者 24 个探针答案全部相同；
+- 两者的最小上界都是 strict；
+- 但在 `Required` 中的 POST 请求 `ser q_post` 上，`indep` 接受，`get_only` 拒绝。
+
+所以相同的观测不推出相同的完整语义。推断给出的是上界，上界内部实现接受得更少的部分（这里是消息域的过滤）是观测接口看不到的。
+
+### 19.5 总定理（BM10，`ImplFamily.v`）
+
+`FamTotal I P` 合并：`WellFormedPlus I`、`Required` 的功能下界、`LeastUpper I P`、推断结果与 P 接受等价、实现状态上的 `SafeLife P`。
+
+- `fam_total θ`：`FamTotal (fam θ) (ptheta θ)` 对每个 θ 成立。
+- `fam_family`：对所有 θ 成立；两成员的最小上界不接受等价；探针答案辨识 θ。
+
+对应评审中的目标：对每个 θ，`WellFormedPlus(I_θ) ∧ Required ⊆ A(I_θ) ∧ LeastUpper(I_θ,P_θ) ∧ A(Infer(Obs(I_θ))) = A(P_θ) ∧ SafeLife(P_θ,I_θ)`，并且存在 θ1、θ2 使 `A(P_θ1) ≠ A(P_θ2)`。
+
+### 19.6 关闭断言（P2，`ImplLifecycle.v`）
+
+- `st_rel` 收紧：实现 `Failed` 只对应参考 `Open`。
+- `read_close`：在一次读取上，参考读同样的字节、留下同样的剩余，读出的请求与实现相似；参考要求关闭时，实现也关闭。
+- `life_status`：实现的每个可达状态都有一个参考状态，二者线路字节、待读字节、已读请求一致；参考为 `Closed` 时实现为 `Closed`；实现为 `Failed` 时参考为 `Open`。
+- `fam_close`：上面的结论对实现族的每个成员成立。
+
+EOF/进展仍未证明：`Ended` 与 `ONeedMore` 下未完成消息的处理留给后续（见第 20 节）。
+
+### 19.7 集成基线的加强（BM01）
+
+`IndepBaseline` 新增三项：`indep_inferred`（推断结果与 strict 接受等价）、`service_reachable`（任意保持连接的服务请求串可达并读完），以及两请求见证上的 `l_pend x = []`。
+
+假设审计：`IndepFamily` 的 36 个引理加入 `scripts/check-assumptions.sh` 的推断块；`ImplLifecycle` 的 BL 块增加到 16 条；新增 BM 块（3 条，`ImplFamily`）。
+
+## 20. 后续
 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
-- 为 `indep` 加入一项宽松选择（例如字段区裸 LF），示范 I2 与 I3 同时成立，并使推断辨识不再停在格的最小元。
+- 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但它的决策记录仍是固定的 `strict`。
+- 在开源实现上做盲推断，并与源码证明对照（评审提出的 BM 之后方向）。
 - 等待与拒绝的一致性、EOF 时的未完成消息、多客户端与请求/响应关联（建议由主线 EA3 承担，BN）。
 - 把 `cstep` 嵌入 `ImplRR` 的请求/响应模型，实例化 `rr_transfer`。
 - 在 `Head` 内部建模字段数和字段长度上限。
