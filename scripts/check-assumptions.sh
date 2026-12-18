@@ -2881,7 +2881,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder.
+  BehaviourOrder Approximation.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3130,6 +3130,40 @@ Print Assumptions BehaviourOrder.accept_le_dec.
 Print Assumptions BehaviourOrder.trace_cover_invariant.
 Print Assumptions BehaviourOrder.cover_verdict_any.
 Print Assumptions BehaviourOrder.cover_verdict_correct.
+Print Assumptions Approximation.impl_trace_of_confirmed.
+Print Assumptions Approximation.impl_trace_of_verdict.
+Print Assumptions Approximation.confirmed_self.
+Print Assumptions Approximation.trace_accept.
+Print Assumptions Approximation.jreq_not_probe.
+Print Assumptions Approximation.join_jreq.
+Print Assumptions Approximation.lenient_jreq.
+Print Assumptions Approximation.upper_needed.
+Print Assumptions Approximation.generic_needed.
+Print Assumptions Approximation.universal_refuted_by_witness.
+Print Assumptions Approximation.universal_never_confirmed.
+Print Assumptions Approximation.refuted_sound_any.
+Print Assumptions Approximation.conflict_sound_any.
+Print Assumptions Approximation.no_finite_confirmation.
+Print Assumptions Approximation.close_aware_accept.
+Print Assumptions Approximation.close_aware_iff.
+Print Assumptions Approximation.upper_exists_iff.
+Print Assumptions Approximation.lower_exists_iff.
+Print Assumptions Approximation.upper_le.
+Print Assumptions Approximation.lower_le.
+Print Assumptions Approximation.join_union_incl.
+Print Assumptions Approximation.meet_inter_incl.
+Print Assumptions Approximation.join_not_union.
+Print Assumptions Approximation.upper_meet_closed_iff.
+Print Assumptions Approximation.lower_join_closed_iff.
+Print Assumptions Approximation.no_greatest_lower.
+Print Assumptions Approximation.least_upper_unique.
+Print Assumptions Approximation.least_upper_exists.
+Print Assumptions Approximation.upper_dec_profile.
+Print Assumptions Approximation.down_transfer.
+Print Assumptions Approximation.up_transfer.
+Print Assumptions Approximation.upper_cover.
+Print Assumptions Approximation.lower_serves.
+Print Assumptions Approximation.sandwich_exact.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
