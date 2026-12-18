@@ -1461,6 +1461,37 @@ check_closed "INT integration" "$tmp/CheckINT.v" -R _build/default/theories FvHt
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckINT.v")" -eq 31 ] \
   || { echo "error: expected 31 INT theorems in the list" >&2; exit 1; }
 
+# bridge/ImplEA.v, ImplEAWit.v: end-to-end assurance (docs/end-to-end-assurance.md, EA).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckEA.v" <<'V'
+From FvNgxBridge Require ImplEA ImplEAWit.
+Print Assumptions ImplEA.exact_msgfaithful.
+Print Assumptions ImplEA.exact_me_ce.
+Print Assumptions ImplEA.pool_sd_me.
+Print Assumptions ImplEA.pool_req_safe.
+Print Assumptions ImplEA.int_safe.
+Print Assumptions ImplEA.sufficient_factor.
+Print Assumptions ImplEA.off_sufficient_k3.
+Print Assumptions ImplEA.off_sufficient_k5.
+Print Assumptions ImplEA.off_sufficient_k1.
+Print Assumptions ImplEA.off_sufficient_free.
+Print Assumptions ImplEA.off_not_sufficient_k4.
+Print Assumptions ImplEA.off_not_sufficient_owner.
+Print Assumptions ImplEA.off_own_sufficient_owner.
+Print Assumptions ImplEA.pool_record_function.
+Print Assumptions ImplEA.rrstar_reach.
+Print Assumptions ImplEA.impl_secure.
+Print Assumptions ImplEA.sim_covered.
+Print Assumptions ImplEA.self_fsim.
+Print Assumptions ImplEA.raw_req_safe.
+Print Assumptions ImplEAWit.deploy_sat.
+Print Assumptions ImplEAWit.ea_sat.
+V
+check_closed "EA end-to-end assurance" "$tmp/CheckEA.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckEA.v")" -eq 21 ] \
+  || { echo "error: expected 21 EA theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.
