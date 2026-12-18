@@ -14,7 +14,7 @@
 
 ## 结果
 
-- 当前数目见下方生成节的首行（v14：533 条 SD 结果中 146 条提到契约，新增 10 条来自 SDTransChain、SDTransH23；v13 时为 494 条中 136 条；v12 时为 476 条中 136 条；v11 时为 425 条中 134 条）。
+- 当前数目见下方生成节的首行（v15：589 条 SD 结果中 153 条提到契约，新增 7 条来自 SDTransRun（SDTransMulti 不涉及契约）；v14 时为 533 条中 146 条；v13 时为 494 条中 136 条；v12 时为 476 条中 136 条；v11 时为 425 条中 134 条）。
 - 6 个前提单元格无法判定（`P?`）。它们的证明项在 `let` 或策略生成的结构之后才引入该前提。
 - **2 个前提被证明项判为没有用到**：`SDCarrier.idx_bound` 与 `SDSyntax.locate` 的 `Incr cs`。这两个引理的结论只用列表长度与「最后一个元素」的比较就能推出，不需要单调性。这是签名审计看不到的信息。
 - 稳定性前提一表回答 SD-R13：关于执行的结果里，**只有 `SDUnique.record_unique_on` 用 `StableOn`**。`trace_safe` 的全部推论（`exec_refexact`、`h1_exec_msg_provfree_nms`、`exec_no_swallow` 等）仍然以 `accept_stable` 为前提。
@@ -24,7 +24,7 @@
 
 <!-- sd-signature:begin -->
 
-146 of 533 SD results mention a contract; 6 premise cells are undetermined; 2 contract premises are unused by their proof terms.
+153 of 589 SD results mention a contract; 6 premise cells are undetermined; 2 contract premises are unused by their proof terms.
 
 | theorem | Exec | Reach | RunRec | faithful_tr | accept_stable | StableOn | MsgFaithful | MsgStable | HeadFaithful | WHead | UWF | DWF | InRange | HeadAgree | Incr | Within |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -163,6 +163,13 @@
 | `SDTransH23.h3B_indep` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
 | `SDTransH23.h3_h1_translation` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
 | `SDTransH23.h3_writer_exclusive` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransRun.h2_exec_of_run` | C |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `SDTransRun.h2_translation_run` | C |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransRun.h3_exec_of_run` | C |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `SDTransRun.h3_translation_run` | C |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDTransRun.me_sp_faithful` |  |  |  |  |  |  | C |  |  |  |  |  |  |  |  |  |
+| `SDTransRun.h2_translation_nonvacuous` | C |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `SDTransRun.h3_translation_nonvacuous` | C |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `SDUnique.wire_step` | P |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `SDUnique.exec_alphabet` | P |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `SDUnique.rec_le_pos` | P |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
