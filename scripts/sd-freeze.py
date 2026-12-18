@@ -45,6 +45,9 @@ ROOTS = [
     ("SDCausal.HeadOnly", "head-only reference violation (v6)"),
     ("SDSpec.SmugglingFree", "K3 structural definition (v7, SD55)"),
     ("SDGeneric.StructIntegrity", "protocol-independent structural integrity (v8, SD60)"),
+    ("SDGenericWF.CarrierWF", "carrier well-formedness (v9, SD65)"),
+    ("SDGenericH2.h2_w", "HTTP/2 writer projection (v9, SD67)"),
+    ("SDGenericH2.h2_r", "HTTP/2 reader projection (v9, SD67)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")

@@ -44,9 +44,9 @@ H1 实例：写方报文 `i` 是 `[prev cs i, cs_i)`，读方报文 `j` 是 `[ms
 | --- | --- |
 | `h1_si_formula` | 读方报文非空时，`StructIntegrity` ⟺ K3 公式（`∃i, ms ce j = prev cs i ∧ me_j ≤ cs_i`） |
 | `h1_conservative` | 在 `UWF ∧ DWF ∧ InRange` 上，`StructIntegrity (h1_w cs) (h1_r ce me) ⟺ SDSpec.SmugglingFree cs ce me` |
-| `h1_offdomain` | 去掉 `DWF` 时两者不同：结束早于开始的读方报文足迹为空，通用定义放过，K3 公式不放过 |
+| `h1_offdomain` | 共同良构域之外两者不同。**SD65 更正**：见证的写方终点 `[5;3]` 不递增，违反的是 `UWF`。`SDGenericWF.h1_si_formula_incr` 证明只要写方终点递增，通用定义就等于 K3 公式，对读方没有要求；所以差异来自写方良构性，不来自 `DWF` |
 
-通用定义里没有 K3。等价只用到一个事实：非空区间 `[a,b) ⊆ [a,c)` 当且仅当 `b ≤ c`。所以等价是在双方共同的良构域上成立；域外多出来的语义条件就是 `DWF` 里的「报文非空」。
+通用定义里没有 K3。等价只用到一个事实：非空区间 `[a,b) ⊆ [a,c)` 当且仅当 `b ≤ c`。**SD65 更正**：原文说域外多出来的条件是 `DWF` 里的「报文非空」，这不对。读方报文为空时，写方递增已经保证 K3 公式成立，所以通用定义与 K3 公式之间只差写方递增；`DWF` 只在把 K3 公式换回 `SDSpec.SmugglingFree`（`smuggling_free_iff`）时用到。
 
 ## 4. 非空性与独立性（SD63）
 
@@ -57,7 +57,7 @@ H1 实例：写方报文 `i` 是 `[prev cs i, cs_i)`，读方报文 `j` 是 `[ms
 | 合法重排（多路复用下的完成顺序）不违反 | `si_perm`，`si_interleaved` 第一部分 |
 | 跨报文与中途起读是违反 | `si_straddle_fails`、`si_midstart_fails`、`si_interleaved` 第二部分（吃进另一流的帧） |
 | 与排他性（重试/镜像）独立 | `si_not_exclusive`、`exclusive_not_si` |
-| 与完整性（每条都被读到）独立 | `si_not_complete` |
+| 与完整性（每条都被读到）独立 | `si_not_complete`；反方向 `SDGenericWF.complete_not_si`（SD65 补齐） |
 | 能表达不连续的足迹 | `si_interleaved` |
 
 ## 5. v8 基线（SD64）

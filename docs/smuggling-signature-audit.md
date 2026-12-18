@@ -14,7 +14,7 @@
 
 ## 结果
 
-- 当前数目见下方生成节的首行（v8：350 条 SD 结果中 132 条提到契约，新增 15 条来自 SDGeneric、SDGenericH1，其中只有 `h1_conservative` 带 UWF、DWF、InRange；v7 时为 335 条中 131 条；v6 时为 332 条中 128 条）。
+- 当前数目见下方生成节的首行（v9：382 条 SD 结果中 134 条提到契约，新增 32 条来自 SDGenericWF、SDGenericH2；v8 时为 350 条中 132 条；v7 时为 335 条中 131 条）。
 - 5 个前提单元格无法判定（`P?`）。它们的证明项在 `let` 或策略生成的结构之后才引入该前提。
 - **2 个前提被证明项判为没有用到**：`SDCarrier.idx_bound` 与 `SDSyntax.locate` 的 `Incr cs`。这两个引理的结论只用列表长度与「最后一个元素」的比较就能推出，不需要单调性。这是签名审计看不到的信息。
 - 稳定性前提一表回答 SD-R13：关于执行的结果里，**只有 `SDUnique.record_unique_on` 用 `StableOn`**。`trace_safe` 的全部推论（`exec_refexact`、`h1_exec_msg_provfree_nms`、`exec_no_swallow` 等）仍然以 `accept_stable` 为前提。
@@ -24,7 +24,7 @@
 
 <!-- sd-signature:begin -->
 
-132 of 350 SD results mention a contract; 5 premise cells are undetermined; 2 contract premises are unused by their proof terms.
+134 of 382 SD results mention a contract; 6 premise cells are undetermined; 2 contract premises are unused by their proof terms.
 
 | theorem | Exec | Reach | RunRec | faithful_tr | accept_stable | StableOn | MsgFaithful | MsgStable | HeadFaithful | WHead | UWF | DWF | InRange | HeadAgree | Incr | Within |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -65,6 +65,8 @@
 | `SDCorrespondence.no_desync_provenance` |  |  |  |  |  |  |  |  |  |  |  |  |  |  | P |  |
 | `SDCorrespondence.desync_without_smuggling` |  |  |  |  |  |  |  |  |  |  |  |  |  |  | C |  |
 | `SDGenericH1.h1_conservative` |  |  |  |  |  |  |  |  |  |  | P | P | P |  | d |  |
+| `SDGenericWF.h1_si_formula_incr` |  |  |  |  |  |  |  |  |  |  |  |  |  |  | P |  |
+| `SDGenericWF.h1_wf` |  |  |  |  |  |  |  |  |  |  | P | P? |  |  | d |  |
 | `SDH1.runrec_reach` |  | C | P |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `SDH1.runrec_inv` |  |  | P | P | P |  |  |  |  |  |  |  |  |  |  |  |
 | `SDH1.ends_incr` |  |  |  |  |  |  |  |  |  |  |  |  |  |  | C |  |
