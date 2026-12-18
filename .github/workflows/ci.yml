@@ -79,7 +79,7 @@ jobs:
           - python3 scripts/impl-deps-term.py   # docs/assurance-closure.md
           - python3 scripts/check-indep.py      # docs/impl-evidence.md (BK04)
           - python3 scripts/check-blind.py      # docs/impl-evidence.md (BP09)
-          - python3 scripts/check-vacuous.py    # docs/impl-evidence.md (BQ08)
+          - python3 scripts/check-vacuous.py    # docs/impl-evidence.md (BQ08, BR)
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31

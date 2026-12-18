@@ -29,9 +29,10 @@
       contract on that domain; [hap_vacuous], [ngx_vacuous],
       [hap_d_no_contract], [ngx_d_no_contract].
     - BQ08 audit of the refuted premise: scripts/check-vacuous.py.
-    - BQ09 [Scope], [classify]: consistent, conflict, insufficient
-      evidence, proved not representable; [classify_not_rep],
-      [classify_conflict], [classify_insufficient],
+    - BQ09 [Scope], [classify]: consistent, conflict in the record,
+      conflict with the profile space, insufficient evidence, proved not
+      representable; [classify_not_rep], [classify_record_conflict],
+      [classify_model_conflict], [classify_insufficient],
       [classify_consistent].
     - BQ10 [expressiveness_matrix]. *)
 
@@ -195,7 +196,11 @@ Qed.
 
 (** ** BQ09: results outside the space *)
 
-Inductive Scope := SConsistent (s : list (option bool)) | SConflict | SInsufficient (k : nat) | SNotRepresentable (w : bytes).
+(** BR (review of BQ): a conflict inside the record ([SRecordConflict]:
+    no implementation explains it) is kept apart from a faithful record
+    the profile space cannot explain ([SModelConflict]). *)
+Inductive Scope := SConsistent (s : list (option bool)) | SRecordConflict (k : nat) | SModelConflict
+                 | SInsufficient (k : nat) | SNotRepresentable (w : bytes).
 
 (** A certificate is a list of inputs; one that the record shows accepted
     and that [lenient] refuses proves the implementation outside the
@@ -208,9 +213,9 @@ Definition classify (R : ObsRecord) (cert : list bytes) : Scope :=
   | Some w => SNotRepresentable w
   | None =>
     match infer_rec R with
-    | RIConflict _ => SConflict
+    | RIConflict k => SRecordConflict k
     | RIIncomplete k => SInsufficient k
-    | RIResult IConflict => SConflict
+    | RIResult IConflict => SModelConflict
     | RIResult (IConsistent s) => SConsistent s
     end
   end.
@@ -226,13 +231,21 @@ Proof.
   - destruct (infer_rec R) as [|k|[|s]]; discriminate.
 Qed.
 
-Theorem classify_conflict R cert I : classify R cert = SConflict -> Faithful (or_entries R) I -> ~ UpperRepresented I.
+Theorem classify_record_conflict R cert k : classify R cert = SRecordConflict k ->
+  k < 24 /\ forall I, ~ Faithful (or_entries R) I.
+Proof.
+  unfold classify. destruct (find (residual_cert R) cert); [discriminate|].
+  destruct (infer_rec R) as [j|j|[|s]] eqn:E; try discriminate. intros H. injection H as <-.
+  exact (infer_rec_conflict R j E).
+Qed.
+
+Theorem classify_model_conflict R cert I : classify R cert = SModelConflict -> Faithful (or_entries R) I ->
+  infer_r (oracle_of I) = IConflict /\ ~ UpperRepresented I.
 Proof.
   unfold classify. destruct (find (residual_cert R) cert); [discriminate|].
   destruct (infer_rec R) as [k|k|[|s]] eqn:E; try discriminate; intros _ F.
-  - exfalso. exact (proj2 (infer_rec_conflict R k E) I F).
-  - intros U. pose proof (infer_rec_sound R I _ F E) as Ei. destruct (proj1 (upper_rep_iff_infer I) U) as (s & Es & _).
-    rewrite Es in Ei. discriminate.
+  pose proof (infer_rec_sound R I _ F E) as Ei. split; [symmetry; exact Ei|].
+  intros U. destruct (proj1 (upper_rep_iff_infer I) U) as (s & Es & _). rewrite Es in Ei. discriminate.
 Qed.
 
 Theorem classify_insufficient R cert k : classify R cert = SInsufficient k ->
@@ -280,7 +293,7 @@ Theorem expressiveness_matrix :
   (* the classification of the BP records *)
   (exists s, classify rec_hap_d [] = SConsistent s) /\ classify rec_hap_dc [w_hap] = SNotRepresentable w_hap /\
   (exists s, classify rec_ngx_d [] = SConsistent s) /\ classify rec_ngx_dc [w_ngx] = SNotRepresentable w_ngx /\
-  classify rec_hap [] = SConflict /\ classify rec_ngx [] = SConflict.
+  classify rec_hap [] = SModelConflict /\ classify rec_ngx [] = SModelConflict.
 Proof.
   split; [exists strict; intros x; reflexivity|].
   split; [exact ur_not_exact|].
