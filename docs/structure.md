@@ -237,7 +237,8 @@
 | `theories/H3Abort.v` | RFC 9114 §4.1.1、§7.2.3：取消请求时中止哪些方向、CANCEL_PUSH 时怎样中止推送，作为 HTTP/3 层向 QUIC 发出的请求 |
 | `theories/Schema.v` | profile schema 与语义的连接：限制层（`Limit`、`limit_keeps_agreement`，nginx、HAProxy、Tomcat、Envoy、Node、Pingora、curl 的取值）、请求行偏差词汇（`LeadDev`、`ReqLineDev`）及其见证（`reqline_dev_semantics`）、可观测性标注 |
 | `theories/XReqLine.v` | 请求行偏差的语义：`XLead`、`XReqLine`、`XHead`、`XReq`；不选偏差时等于 `Req`（`xreq_rfc_iff`），每个条目一条见证 |
-| `theories/Candidates.v`、`H1Infer.v`、`InferResult.v`、`ProfileEquiv.v`、`ClassCount.v`、`BehaviourOrder.v`、`Approximation.v`、`BestApprox.v`、`AcceptFilter.v`、`MeetClosure.v`、`ProfileClosure.v`、`ConstrainedSilence.v`、`ProfileV1.v` 等 | 闭源实现的 profile 推断：候选集合、观察等价、计数、行为偏序与格、上下近似、`meet` 是交集与伽罗瓦连接、语言闭包、结构化空间上的不可辨识性、Profile v1 冻结基线（`docs/profile-inference.md`、`docs/profile-v1.md`） |
+| `theories/Candidates.v`、`H1Infer.v`、`InferResult.v`、`ProfileEquiv.v`、`ClassCount.v`、`BehaviourOrder.v`、`Approximation.v`、`BestApprox.v`、`AcceptFilter.v`、`MeetClosure.v`、`ProfileClosure.v`、`ConstrainedSilence.v`、`ProfileV1.v`、`ImplContract.v` 等 | 闭源实现的 profile 推断：候选集合、观察等价、计数、行为偏序与格、上下近似、`meet` 是交集与伽罗瓦连接、语言闭包、结构化空间上的不可辨识性、Profile v1 冻结基线、实现契约（`docs/profile-inference.md`、`docs/profile-v1.md`、`docs/impl-evidence.md`） |
+| `scripts/check-profile-v1.py`、`docs/profile-v1-freeze.txt` | Profile v1 的语义与接口冻结清单及其检查（CI build 作业） |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
