@@ -95,8 +95,9 @@ Section Conn.
 
   (** ** IR06: what nginx writes upstream *)
 
-  (** [h->lowcase_key], which the header parser fills in; not part of
-      [headers_bridge] (trusted, IR08). *)
+  (** [h->lowcase_key], which [ngx_http_process_request_headers] fills
+      in from what the header parser left; [HeaderLowcase.hcaller_lowcase]
+      shows it is this for every field kept (IR2-T6). *)
   Definition t_lowcase (n : list Z) : list Z := zs (lower (bs n)).
 
   Definition c_hdrz (f : list Z * list Z) : W.hdr := W.Hdr (fst f) (snd f) (t_lowcase (fst f)).

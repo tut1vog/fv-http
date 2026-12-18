@@ -95,18 +95,18 @@ nginx 实际上在每次读到新字节后从上次的解析状态继续（`r->s
 | --- | --- | --- | --- |
 | T1 | 请求行、Host 校验、头部行、`process_request_header`、chunked、`create_request` 这六个 C 函数计算 fv-nginx 的 `Spec*` 模型 | VST（fv-nginx），**外部** | 证明在 fv-nginx，`bridge/nginx/` 按哈希固定副本；fv-nginx 自身的可信基包括 `Verif_hash_find.base_aligned8`（一个 `Parameter`）、`ngx_hash_find`/`ngx_http_script_*`/`ngx_create_temp_buf` 等以规格代替的被调函数、CompCert 的 Clight 语义（见 `docs/nginx-bridge.md`） |
 | T2 | `Spec*` 模型与 fv-http 函数模型的对应 | 已证 | 六条桥接定理 |
-| T3 | `c_req` 的组合方式就是 nginx 的调用顺序 | **人工核对** | `ngx_http_wait_request_handler` → `process_request_line` → `process_request_headers` → `process_request_header` → 读请求体；`BridgeHeaders.hcaller`、`BridgeChunked.caller` 是调用方的建模，不是 VST 证明的 C 代码 |
+| T3 | `c_req` 的组合方式就是 nginx 的调用顺序 | **人工核对**（IR2 评估后保留） | `ngx_http_wait_request_handler` → `process_request_line` → `process_request_headers` → `process_request_header` → 读请求体；`BridgeHeaders.hcaller`、`BridgeChunked.caller`、`HeaderLowcase.hcaller_lk` 是调用方的建模，不是 VST 证明的 C 代码。这些调用方函数（事件循环、内存池、连接对象）在 fv-nginx 里没有 VST 规格，接上需要先在那边证明 |
 | T4 | target 字节 `t_target` | **转发部分已接上**（IR2） | `ReqLineUri.reqline_uri`：C 的 `uri_start .. uri_end` 与 `empty_path_in_uri` 由 VST 模型算出，等于模型 target 的 `uri_of`、`em_of`；`ImplConn.cwrite` 现在写的是这段 C 字节（`ImplTarget.c_uri_bridge`）。读到的完整 target 仍取自 fv-http 模型，只用于抽象与提前关闭策略。核对时发现 absolute-form 请求 nginx 只转发 path（见下文 IR2） |
-| T5 | 头部处理函数 `t_handle`（`NgxReq.handle_all`）与保持连接 `t_close` | **人工核对** | fv-nginx 有 `process_connection`、`process_unique_header_line` 的 VST 结果，但合同讲指针与标志，未接到纯函数 |
-| T6 | `lowcase_key` 是名字的小写（`t_lowcase`） | **人工核对** | 由 `ngx_http_parse_header_line` 填写，`headers_bridge` 不涉及 |
-| T7 | 跨缓冲区续读：nginx 从保存的解析状态继续，`c_req` 每次从头判定 | 请求行已证（`SpecProcessLine.reach_parse`，fv-nginx）；**头部与 chunked 未证** | 缓冲区搬移（`ngx_http_alloc_large_header_buffer`）同样只对请求行有证明 |
+| T5 | 头部处理函数 `t_handle`（`NgxReq.handle_all`）与保持连接 `t_close` | **人工核对**（IR2 评估后保留） | fv-nginx 有 `process_connection`、`process_unique_header_line` 的 VST 结果，但合同讲 `r->headers_in` 里的指针与标志，没有纯函数模型可以比较，所以没有接。要接上，需要在 fv-nginx 侧给这两个函数各写一个 `Spec*` 纯函数并证明合同蕴含它，再在这里桥接到 `NgxReq.handle_all` |
+| T6 | `lowcase_key` 是名字的小写（`t_lowcase`） | **已接上**（IR2），`ngx_strlow` 按定义取用 | `HeaderLowcase.parse_lowkey`：调用方的两个分支（`key.len == lowcase_index` 时拷贝 `lowcase_header`，否则 `ngx_strlow`）在每个 `invalid_header` 为 0 的行上给出相同字节，`lowcase_header`、`lowcase_index` 取自 VST 模型；`hcaller_lowcase`：请求头部上每个保留字段的 key 就是 `t_lowcase` 名字 |
+| T7 | 跨缓冲区续读：nginx 从保存的解析状态继续，`c_req` 每次从头判定 | 请求行已证（`SpecProcessLine.reach_parse`，fv-nginx）；**头部行与 chunked 的单次续读已证**（IR2，`ParseResume`）；调用方的跨读循环与缓冲区搬移未证 | `parse_two_calls`：头部行在 `NGX_AGAIN` 后从 `r` 里保存的状态续读，结果与一次读完相同（续读调用没写的指针沿用第一次的）；`chunked_two_calls`：chunked 同理。`ngx_http_alloc_large_header_buffer` 把半行挪到新缓冲区时按同一偏移改写所有保存的指针，这一步和两层调用方的循环仍是人工核对 |
 | T8 | 转发前提 `Fwdable`：nginx 转发的每个请求满足 `ngx_fwd_ok`，请求体短于 10^64 字节 | **已拆分**（AD，`docs/input-domains.md`） | method 条件由 nginx 判定推出（`c_req_method_token`），长度界换成连接长度界（`conn_body_le`）；剩下部署前提 `HostCfg` 与适用范围 `TargetFieldsOk`，后者有 nginx 接受而不满足的见证。`impl_chain_secure_scoped` 是换成这组前提的版本；任意字节客户端的 hop 2 结论见 `ImplRaw.impl_raw_secure` |
 | T9 | 配置：默认 `proxy_pass`（无 URI、无变量）、`proxy_request_buffering on`、`proxy_http_version 1.1`、`underscores_in_headers off`、`ignore_invalid_headers on`、`allow_connect` 关、默认虚拟主机 | **部署前提** | 与 `docs/nginx-bridge.md` 相同 |
 | T10 | 连接与事件：一个客户端连接对一个上游连接，存储转发（请求读完再写），写出按序完整到达，socket 语义是字节流 | **环境模型** | `CStep` 里内核与后端的步就是这些假设；连接复用、`proxy_request_buffering off` 的提前转发、并发调度不在本模型（评审 M3） |
 | T11 | 实现上限：缓冲区大小、`large_client_header_buffers`、`client_max_body_size`、超时 | **不在模型** | 这些只会让 nginx 更早拒绝或关闭，对应 `CReject`/`CClose`，所以不破坏模拟；但它们的值不在定理里 |
 | T12 | 后端读者 | 模型 | `impl_chain_secure` 取 RFC 读者 `spec_full_mr q`；nginx、HAProxy 作后端另见 `ReqFwdSp` |
 
-**整体评价。** 这条链里，nginx 读请求的核心语法判定（请求行、Host、头部行、`process_request_header`、chunked）和写出器都接到了 VST 证明；连接层的状态机（缓冲区、读写位置、提交、关闭）在 Rocq 里对模型做了全称的前向模拟。剩下的缺口集中在 T4–T7：target 字节、头部处理函数、`lowcase_key`、头部与 chunked 的续读。这四项补上后，nginx 读侧的判定将完全来自 VST 证明的 C 代码；T8 已在 AD 中拆分（`docs/input-domains.md`）：剩下的 `TargetFieldsOk` 需要在模型里把 `JStop` 换成「照样转发」，并证明非良构转发请求的后端行为，这是模型层面的工作而非实现层面。
+**整体评价。** 这条链里，nginx 读请求的核心语法判定（请求行、Host、头部行、`process_request_header`、chunked）和写出器都接到了 VST 证明；连接层的状态机（缓冲区、读写位置、提交、关闭）在 Rocq 里对模型做了全称的前向模拟。IR2 之后，T4（转发的 target）、T6（`lowcase_key`）已接到 C 模型，T7 补上了头部行与 chunked 的单次续读；剩下的是 T5（头部处理函数）、T3（调用方的组合与跨读循环）和缓冲区搬移，都需要 fv-nginx 侧先有纯函数规格。T8 已在 AD 中拆分（`docs/input-domains.md`）：剩下的 `TargetFieldsOk` 需要在模型里把 `JStop` 换成「照样转发」，并证明非良构转发请求的后端行为，这是模型层面的工作而非实现层面。
 
 ## IR2：转发的 target（T4）
 
@@ -121,6 +121,13 @@ nginx 用 `proxy_pass`（不带 URI）转发时写的是 `r->unparsed_uri`：`ng
 
 - `ImplConn` 的写出改为 C 的转发 target；`Fwdable` 多一项 origin-form（`ImplTarget.is_origin`），所以 `impl_chain_secure` 与 `ImplScope.impl_chain_secure_scoped` 只覆盖 origin-form 请求。absolute-form 请求在联合模型里 hop 1 的「后端读到的就是客户端发的请求」本来就不成立（target 被改写），这是模型层面的缺口，留给改 `Pair.ngx_fwd` 的工作；
 - `ImplRaw.impl_raw_secure`（任意字节客户端的 hop 2）改为按 nginx 实际转发的请求（`fwq`）陈述，absolute-form 也覆盖；`empty_path_in_uri` 的请求（absolute-form、无 path、有 query）nginx 从 `r->uri` 与 `r->args` 重建 target，没有建模（`RAcceptEm`：写任意字节），作为适用范围排除（`RawScope`）。
+
+## IR2：`lowcase_key`（T6）与续读（T7）
+
+| 文件 | 内容 |
+| --- | --- |
+| `HeaderLowcase.v` | 一次 `ngx_http_parse_header_line` 调用的不变式 `HInv`：名字读到第 `n` 个字节时 `lowcase_index = n mod 32`，`n < 32` 时 `lowcase_header[0..n)` 是名字过 `lowcase` 表的结果，`invalid_header` 为 0 时名字只含字母、数字、`-`（`step_inv`、`run_inv`）。于是 `parse_lowkey`：`key.len == lowcase_index` 只在名字短于 32 字节时成立，此时拷贝出的字节与 `ngx_strlow` 相同。`hcaller_lk` 把调用方填 `lowcase_key` 的规则加进 `BridgeHeaders.hcaller`，`hcaller_lk_eq`、`hcaller_lowcase`：每个保留字段的 key 是 `lower` 名字，即 `ImplConn.t_lowcase` |
+| `ParseResume.v` | `parse_two_calls`：`ngx_http_parse_header_line` 在 `s1` 上返回 `NGX_AGAIN` 后，从 `r` 里保存的状态（`resume`）在 `s1 ++ s2` 上续读，第二次调用没写的指针沿用第一次的（`omerge`），结果与一次读完相同；`resume_ok`：从新一行开始的调用保存的状态总能续读。`chunked_two_calls`：`ngx_http_parse_chunked` 同理 |
 
 ## 构建与检查
 
