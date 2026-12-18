@@ -3462,7 +3462,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -4316,6 +4316,52 @@ Print Assumptions ResidualDomain.syn_optimal.
 Print Assumptions ResidualDomain.fam_alpha.
 Print Assumptions ResidualDomain.fam_optimal.
 Print Assumptions ResidualDomain.residual_domain_matrix.
+Print Assumptions StreamRealize.acc_true.
+Print Assumptions StreamRealize.realizable_necessary.
+Print Assumptions StreamRealize.split_acc_app.
+Print Assumptions StreamRealize.split_acc_ext.
+Print Assumptions StreamRealize.split_acc_some.
+Print Assumptions StreamRealize.split_acc_prefix.
+Print Assumptions StreamRealize.realize_wfp.
+Print Assumptions StreamRealize.realize_acc.
+Print Assumptions StreamRealize.realizable_iff.
+Print Assumptions StreamRealize.facc_up.
+Print Assumptions StreamRealize.ext_realizable_iff.
+Print Assumptions StreamRealize.ext_realizable_suff.
+Print Assumptions StreamRealize.zlang_up.
+Print Assumptions StreamRealize.zlang_nil.
+Print Assumptions StreamRealize.optimal_not_realizable.
+Print Assumptions StreamRealize.forget_rel_of.
+Print Assumptions StreamRealize.same_lang_same_boundary.
+Print Assumptions StreamRealize.same_lang_diff_boundary.
+Print Assumptions StreamRealize.srel_decompose.
+Print Assumptions StreamRealize.srel_disjoint.
+Print Assumptions StreamRealize.forget_score.
+Print Assumptions StreamRealize.forget_sres.
+Print Assumptions StreamRealize.sem_of_wfp.
+Print Assumptions StreamRealize.swait_sem_of.
+Print Assumptions StreamRealize.sem_of_functional.
+Print Assumptions StreamRealize.srealizable_necessary.
+Print Assumptions StreamRealize.srefine_extup.
+Print Assumptions StreamRealize.relabel_wfp.
+Print Assumptions StreamRealize.relabel_acc.
+Print Assumptions StreamRealize.extup_not_srefine.
+Print Assumptions StreamRealize.ext_srel_empty.
+Print Assumptions StreamRealize.srefine_v1.
+Print Assumptions StreamRealize.srefine_v1_upper.
+Print Assumptions StreamRealize.lenient_nul.
+Print Assumptions StreamRealize.facc_nul.
+Print Assumptions StreamRealize.spec_nil.
+Print Assumptions StreamRealize.zp_spec.
+Print Assumptions StreamRealize.zp_wfp.
+Print Assumptions StreamRealize.zp_acc.
+Print Assumptions StreamRealize.rc_nul_lt.
+Print Assumptions StreamRealize.zp_residual.
+Print Assumptions StreamRealize.zp_alpha.
+Print Assumptions StreamRealize.zp_least.
+Print Assumptions StreamRealize.zp_eacc.
+Print Assumptions StreamRealize.zp_srefines.
+Print Assumptions StreamRealize.stream_realize_matrix.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
