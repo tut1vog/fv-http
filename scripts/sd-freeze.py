@@ -91,6 +91,14 @@ ROOTS = [
     ("SDTransMulti.GlobalCoherence", "global coherence (v15, SD127)"),
     ("SDTransMulti.Back", "lifecycle chain (v15, SD128)"),
     ("SDTransRun.me_sp", "message end of the RFC back end (v15, SD122)"),
+    ("SDTransStrong.CommitCover", "structure-to-event coverage (v16, SD131)"),
+    ("SDTransJoint.KStep", "joint three-node step (v16, SD134)"),
+    ("SDTransJoint.kev", "events of a joint step (v16, SD135)"),
+    ("SDTransJoint.ktrace", "trace of a joint run (v16, SD135)"),
+    ("SDTransJoint.MidR", "intermediary relation (v16, SD137)"),
+    ("SDTransJoint.RelF", "forwarding relation (v16, SD137)"),
+    ("SDTransJoint.idown", "owner function of an HTTP/1.1 hop (v16, SD136)"),
+    ("SDTransJointH.E2E3", "three-hop conclusion (v16, SD138)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")

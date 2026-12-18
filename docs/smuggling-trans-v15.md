@@ -8,7 +8,7 @@
 | --- | --- |
 | SD-R49 `src` 不能直接复合 | 中间跳的提交编号与写方编号是两种身份。桥接关系 `Own H p j` 表示「第 p 个提交由 id 为 j 的写方报文拥有」，只由该跳的结构定义。复合来源先定义为关系 `Path`（`src 0 ∘ Own ∘ src 1 ∘ … ∘ Own ∘ src n`），在证明存在、唯一、单射之后，再导出部分函数 `srcN`（`srcN_path`）。反例 `naive_source_wrong`、`naive_not_sem`：直接复合把提交编号当作写方 id，指错来源，语义也不再成立 |
 | SD-R50 执行轨迹单独量化 | `SDTransRun.h2_translation_run`、`h3_translation_run` 只以 `ReachH` 与 `rt_ok` 为前提。后端执行记录由可达性导出（`h2_exec_of_run`、`h3_exec_of_run`），B 跳与记录的选择无关 |
-| SD-R51 生命周期组合 | 一条全局轨迹 `gev`。提交事件 `GCommit k p j` 同时带有两种身份。每段的局部轨迹 `local k tr` 是保序投影。中间跳的一次提交在前一段是 `BCommit j`，在后一段是 `ACommit p`，在全局轨迹中只出现一次（`shared_once`） |
+| SD-R51 生命周期组合 | 一条全局轨迹 `gev`。提交事件 `GCommit k p j` 同时带有两种身份。每段的局部轨迹 `local k tr` 是保序投影。中间跳的一次提交在前一段是 `BCommit j`，在后一段是 `ACommit p`，在 `CommitOnce` 成立时只出现一次（`shared_once`）。`chain_e2e` 不要求也不推出 `CommitOnce`（v16 更正） |
 
 ## 2. 局部条件（都只涉及一段或一跳）
 
@@ -20,7 +20,7 @@
 | `SemSegs n` | 每段 `SemFull` | 语义 |
 | `MidSafe k` | 中间跳：写方写入的内容与读方取得的内容满足 `Mid k` | 语义跨跳 |
 | `LifeSafe (local k tr)` | 每段的局部生命周期 | 生命周期 |
-| `GlobalCoherence` | 每个提交事件的拥有者符合 `Own`（`CommitOwned`），每个开始事件的来源符合 `src`（`StartSourced`） | 生命周期与结构对齐 |
+| `GlobalCoherence` | 每个提交事件的拥有者符合 `Own`（`CommitOwned`），每个开始事件的来源符合 `src`（`StartSourced`）。它不约束事件的个数：既不排除重复，也不要求覆盖结构（v16） | 生命周期与结构对齐 |
 
 这些条件中没有任何一条提到端到端性质。
 
@@ -63,3 +63,5 @@
 ## 6. v15 冻结根
 
 `SDTransMulti.Own`、`BridgeSafe`、`Path`、`srcN`、`RelN`、`MidSafe`、`proj`、`local`、`GlobalCoherence`、`Back`；`SDTransRun.me_sp`。旧哈希不变。
+
+> v16（`smuggling-trans-v16.md`）：`chain_e2e` 不要求也不推出 `CommitOnce`，事件对结构的覆盖由 v16 的 `CommitCover` 补上；具体协议的多跳联合执行见 v16。
