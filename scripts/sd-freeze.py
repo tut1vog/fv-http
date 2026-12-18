@@ -50,6 +50,10 @@ ROOTS = [
     ("SDGenericH2.h2_r", "HTTP/2 reader projection (v9, SD67)"),
     ("SDGenericH3.h3_w", "HTTP/3 writer projection (v10, SD75)"),
     ("SDGenericH3.h3_r", "HTTP/3 reader projection (v10, SD75)"),
+    ("SDObsPos.ReachP", "execution positions (v11, SD84)"),
+    ("SDObsPos.ObsAdequate", "observation adequacy (v11, SD85)"),
+    ("SDObsInst.h3_wn", "HTTP/3 writer with units (v11, SD82)"),
+    ("SDObsInst.alltags", "HTTP/3 available units (v11, SD88)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")

@@ -8,7 +8,7 @@
 | --- | --- |
 | SD-R30 提交时刻 | 新增带幽灵记录的执行 `SDGenericH2T.HReachT`：每条提交记下它发生时已读的帧数。`hreach_timed_iff` 证明这个记录不约束执行。`hreach_timed`：第 i 条日志恰好是读了 `ks_i` 帧之后该流的输入。`h2_chain_si_timed`：按实际提交时刻配对的提交表（执行的函数，不再是选出来的）满足完整性 |
 | SD-R31 状态变化与消息来源 | v9 文档已收窄。`enter_undercount`：一帧标为该流、被 nginx 读入，却不改变任何流的输入，所以在写方足迹里、不在读方足迹里。H2 的读方足迹是**状态变化来源**；它能否代表**消息来源**，仍是假设 |
-| SD-R32 三种唯一性 | 投影唯一性：`h2_w_ids`、`h3_w_ids`，部分来自 `nodup` 的构造。协议事件唯一性：已有的 `h2_chain_corresp`、`h3_chain_corresp` 第二部分（不同提交来自不同流）。投影忠实性：每条提交的属主就是它的流（`h2_chain_si_timed`、`h3_chain_si`）。三者分开陈述，不合并 |
+| SD-R32 三种唯一性 | 投影唯一性：`h2_w_ids`、`h3_w_ids`，部分来自 `nodup` 的构造。协议事件唯一性：已有的 `h2_chain_corresp`、`h3_chain_corresp` 第二部分（不同提交来自不同流）。投影忠实性：每条提交的属主就是它的流（`h2_chain_si_timed`、`h3_chain_si`）。三者分开陈述，不合并**SD81 更正（SD-R36）**：这两条定理的唯一性只覆盖后端已读的提交，且要求 `rt_ok`。全部前端提交的唯一性见 `SDObsInst.h2_front_commits_nodup`、`h3_front_commits_nodup` |
 | SD-R33 见证分级 | `h2_benign` 标为读取器级见证。新增执行级见证 `h2_reach_witness`：`H2Run` 的具体运行是可达执行，两条提交、先开的流后提交，完整性成立 |
 
 ## 2. H3 实例（SD74–SD79，`theories/SDGenericH3.v`）
@@ -42,7 +42,7 @@
 | 定理 | 内容 |
 | --- | --- |
 | `h3_chain_si` | 每个带幽灵记录的可达状态都满足 `StructIntegrity`，提交表是 `combine t_cm lt` |
-| `h3_w_ids` | 写方足迹互不相交；事件 id、锚点、出现次数都唯一（投影唯一性） |
+| `h3_w_ids` | 写方足迹互不相交；事件 id、锚点、出现次数都唯一（投影唯一性）**SD81（SD-R34）**：不含 `NonEmptyW`，因为只发过空块的流也会成为写方对象。满足完整 `CarrierWF` 的版本见 `SDObsInst.h3_wn` |
 | `h3_reach_witness` | **执行级**：`H3Run` 的具体运行（流 4 先于流 0 提交）有两条提交，完整性成立 |
 | `h3_misroute_violates` | **读取器级**：字节来自两条流的提交违反完整性 |
 
@@ -50,7 +50,7 @@
 
 | 模块 | 与 H3 实例的关系 |
 | --- | --- |
-| `H3Chain.h3_chain_corresp` | 协议事件唯一性（不同提交来自不同流），独立于本实例 |
+| `H3Chain.h3_chain_corresp` | 协议事件唯一性（不同提交来自不同流），独立于本实例**SD81 更正**：只覆盖后端已读的提交，见上 |
 | `ChainSecure.BoundarySecure3` | 提交的字节等于该流最终的全部缓冲：这是「读完整条流」，接近 `Complete`，与结构完整性独立。它的 hop 2 部分是 H1 实例 |
 | `ChainSecure.LifecycleSecure3` | 提交的流已打开、数据收齐，且提交时与最终的 QPACK 状态给出同一结果：生命周期与 QPACK 稳定性，独立 |
 | QPACK（`QpackH3`、`DownOrder.H3XF` 的 `SQpack`） | 解码器状态是连接级的，依赖编码器流上的指令。这是**语义依赖**，不在结构足迹里 |
@@ -74,7 +74,7 @@
 | --- | --- | --- | --- |
 | 与通用定义的关系 | 双向等价（`h1_conservative`；与 K3 公式只需写方递增） | 单向（`h2_si`） | 单向（`h3_chain_si`） |
 | 足迹的性质 | 区间 | 状态变化 | 消息来源（标签与缓冲同步） |
-| 实际提交时刻 | `SDH1.RunRec` | `HReachT` | `J3T` |
+| 实际提交时刻 | `SDH1.RunRec` | `HReachT` | `J3T`**SD81（SD-R35）**：这里记录的是输入位置（已读帧数或块数），不是唯一的执行位置；执行位置见 `SDObsPos.ReachP` |
 | 执行级见证 | 有 | `h2_reach_witness` | `h3_reach_witness` |
 | 原始字节到载体 | 字节即载体 | 未连接 `H2Wire` | 块即载体；流内帧切分未纳入足迹 |
 | 实现精化 | INT（nginx C 模型） | 未完成 | 未完成 |
