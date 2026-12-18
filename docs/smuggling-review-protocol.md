@@ -30,7 +30,7 @@ scripts/sd-review.py docs/review/coding-v5.csv docs/review/coding-reviewer.csv
 
 第二条命令汇报两份编码逐字段的一致率、a5 与 K3 判定的 Cohen's kappa，并列出 K3 判定不同的类别。
 
-用 v5 的编码自比，两个 kappa 都是 1.00。这只说明脚本正确，不是证据。
+用 v5 的编码自比，两个 kappa 都是 1.00。这只说明脚本正确，不是证据。（**SD53 修订**：脚本已按 SD-R22 修正：期望一致率为 1 或没有可比项时，kappa 报告为 undefined；缺失值按字段分别剔除，并报告比较数；多值字段按集合比较，一致率与 kappa 用同一规范化；重复类别报错。单元测试见 `scripts/test_sd_review.py`，在 `check-sd.sh` 中运行。）
 
 ## 4. 汇报
 

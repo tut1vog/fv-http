@@ -43,6 +43,7 @@ ROOTS = [
     ("SDControls.MsgViolation", "message provenance violation (v5)"),
     ("SDControls.Swallowed", "swallowed request (v5, O18)"),
     ("SDCausal.HeadOnly", "head-only reference violation (v6)"),
+    ("SDSpec.SmugglingFree", "K3 structural definition (v7, SD55)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")

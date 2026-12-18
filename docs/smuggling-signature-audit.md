@@ -14,7 +14,7 @@
 
 ## 结果
 
-- 当前数目见下方生成节的首行（v6：332 条 SD 结果中 128 条提到契约；v5 时为 319 条中 126 条）。
+- 当前数目见下方生成节的首行（v7：335 条 SD 结果中 131 条提到契约，新增的 3 条来自 SDSpec；v6 时为 332 条中 128 条；v5 时为 319 条中 126 条）。
 - 5 个前提单元格无法判定（`P?`）。它们的证明项在 `let` 或策略生成的结构之后才引入该前提。
 - **2 个前提被证明项判为没有用到**：`SDCarrier.idx_bound` 与 `SDSyntax.locate` 的 `Incr cs`。这两个引理的结论只用列表长度与「最后一个元素」的比较就能推出，不需要单调性。这是签名审计看不到的信息。
 - 稳定性前提一表回答 SD-R13：关于执行的结果里，**只有 `SDUnique.record_unique_on` 用 `StableOn`**。`trace_safe` 的全部推论（`exec_refexact`、`h1_exec_msg_provfree_nms`、`exec_no_swallow` 等）仍然以 `accept_stable` 为前提。
@@ -24,7 +24,7 @@
 
 <!-- sd-signature:begin -->
 
-128 of 332 SD results mention a contract; 5 premise cells are undetermined; 2 contract premises are unused by their proof terms.
+131 of 335 SD results mention a contract; 5 premise cells are undetermined; 2 contract premises are unused by their proof terms.
 
 | theorem | Exec | Reach | RunRec | faithful_tr | accept_stable | StableOn | MsgFaithful | MsgStable | HeadFaithful | WHead | UWF | DWF | InRange | HeadAgree | Incr | Within |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -115,6 +115,9 @@
 | `SDPoint.determined_refine` |  |  |  |  |  |  |  |  |  |  | d | d | d |  | d |  |
 | `SDPoint.abstraction_sound` |  |  |  |  |  |  |  |  |  |  | d | d | d |  | d |  |
 | `SDPoint.abstraction_complete` |  |  |  |  |  |  |  |  |  |  | d | d | d | P? | d |  |
+| `SDSpec.smuggling_free_iff` |  |  |  |  |  |  |  |  |  |  | P | P | P |  | d |  |
+| `SDSpec.smuggling_iff` |  |  |  |  |  |  |  |  |  |  | P | P | P |  | d |  |
+| `SDSpec.exec_smuggling_free` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
 | `SDSynObs.commit_head` |  | P |  | P | P |  |  |  | P |  |  |  |  |  |  |  |
 | `SDSynObs.exec_heads` | P |  |  | P | P |  |  |  | P |  |  |  |  |  |  |  |
 | `SDSynObs.exec_refexact` | P |  |  | P | P |  | P |  | P | P | C | C | C |  |  |  |
@@ -192,6 +195,7 @@ Stability premise of every result about executions (`Exec`, `Reach` or `RunRec` 
 | `SDObs.obs_normal_consumption` | none |
 | `SDObs.real_trace_open` | `accept_stable` |
 | `SDObs.real_trace_msg` | `accept_stable` |
+| `SDSpec.exec_smuggling_free` | `accept_stable` |
 | `SDSynObs.commit_head` | `accept_stable` |
 | `SDSynObs.exec_heads` | `accept_stable` |
 | `SDSynObs.exec_refexact` | `accept_stable` |
