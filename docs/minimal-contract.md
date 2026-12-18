@@ -8,7 +8,7 @@ SR 证明了：只要求连接状态单向一致的合同 `SafeRefinesOn`，就�
 
 冻结的定义（`XSafe`、`VResp`、`rsp_sim`、`ResponseDomain`、`ExchangeRefinesOn`、`SafeRefinesOn`）都没有改动，原有定理的名字和语句也都保留，见下文 SR2-04 至 SR2-06。
 
-代码在 `bridge/theories/ImplSR2.v`，以及 `ImplRR.v`、`ImplSD.v`、`ImplEA.v` 中带 `_bc` 后缀的定理。
+代码在 `bridge/theories/ImplSR2.v`，以及 `ImplRR.v`、`ImplSD.v`、`ImplEA.v` 中带 `_bc` 后缀的定理。SR3 起，这些节只假设使能读取处的合同 `ReadContractOn`（`_rc` 定理），`_bc` 定理是它们的实例，语句不变（`docs/safety-characterization.md`）。
 
 ## 结论
 
@@ -70,7 +70,7 @@ ExchangeRefines ⇒ ExchangeRefinesOn ResponseDomain ⇒ SafeRefinesOn ⇒ Bound
 | --- | --- | --- |
 | `ExchangeRefinesOn ⇒ SafeRefinesOn` | 不能 | `ImplSR.safe_not_refines`（`ngx_relaxed`） |
 | `SafeRefinesOn ⇒ BoundaryContentOn` | 不能 | `bc_not_safe`（`xkeep`：读出 RFC 的响应与边界，总是保持连接；在 `Connection: close` 的响应上违反单向条件） |
-| `BoundaryContentOn ⇒ XSafe` | 未证明 | 见 SR2-08 |
+| `BoundaryContentOn ⇒ XSafe` | 不能（SR3） | `ImplSR3.byte_boundary_unnecessary`（`xpad`：剩余字节倒序，长度相同，安全但不满足字节合同）；必要条件的刻画见 `docs/safety-characterization.md` |
 
 nginx 读者的三个版本：
 
