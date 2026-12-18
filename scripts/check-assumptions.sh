@@ -1739,6 +1739,49 @@ check_closed "RI response implementation" "$tmp/CheckRI.v" -R _build/default/the
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckRI.v")" -eq 52 ] \
   || { echo "error: expected 52 RI theorems in the list" >&2; exit 1; }
 
+# SR: the safety-relevant reader contract (docs/safety-refinement.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckSR.v" <<'V'
+From FvNgxBridge Require ImplSR ImplSRWit.
+Print Assumptions ImplSR.nth_cnorm.
+Print Assumptions ImplSR.xsafe_cnorm.
+Print Assumptions ImplSR.drel_obs.
+Print Assumptions ImplSR.drel_xsafe.
+Print Assumptions ImplSR.xstar_keep.
+Print Assumptions ImplSR.xstar_refines.
+Print Assumptions ImplSR.safe_xsafe_err.
+Print Assumptions ImplSR.ir_lift.
+Print Assumptions ImplSR.safe_xsafe.
+Print Assumptions ImplSR.err_xsafe.
+Print Assumptions ImplSR.relaxed_single.
+Print Assumptions ImplSR.single_safe.
+Print Assumptions ImplSR.relaxed_safe.
+Print Assumptions ImplSR.ca_keep.
+Print Assumptions ImplSR.guarded_relaxed.
+Print Assumptions ImplSR.relaxed_adequate.
+Print Assumptions ImplSR.relaxed_reads_x.
+Print Assumptions ImplSR.relaxed_not_refines.
+Print Assumptions ImplSR.safe_not_refines.
+Print Assumptions ImplSR.relaxed_xsafe.
+Print Assumptions ImplSR.guarded_xsafe_err.
+Print Assumptions ImplSR.reach_read_enabled_on.
+Print Assumptions ImplSR.ciy_ans_tail.
+Print Assumptions ImplSR.guarded_read_enabled.
+Print Assumptions ImplSRWit.f2_refl.
+Print Assumptions ImplSRWit.dom0.
+Print Assumptions ImplSRWit.xshort_parts.
+Print Assumptions ImplSRWit.xdrop_parts.
+Print Assumptions ImplSRWit.reach14.
+Print Assumptions ImplSRWit.reach_sh15.
+Print Assumptions ImplSRWit.reach_dr15.
+Print Assumptions ImplSRWit.short_unsafe.
+Print Assumptions ImplSRWit.drop_unsafe.
+V
+check_closed "SR safety-relevant refinement" "$tmp/CheckSR.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckSR.v")" -eq 33 ] \
+  || { echo "error: expected 33 SR theorems in the list" >&2; exit 1; }
+
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBL.v" <<'V'

@@ -132,5 +132,6 @@ Theorem guarded_xsafe early hostv part prof x :
 
 - `ngx_guarded` 是 nginx 的**受限**版本，不是 nginx 本身。真实 nginx 在三处偏离上的行为由 `ngx_reads_100`、`ngx_drops_103`、`ngx_conn_substring` 刻画，那些输入不在 `guarded_xsafe` 的保证范围内。
 - `NgxResp` 的头部行与头部处理（`urun`、`uhandle`）仍是人工转写；只有状态行有 C 级证明。
-- RC 的 `reach_read_enabled` 只证明读取步**可执行**（enabledness），不证明它最终会执行。`guarded_adequate` 加上它，得到的仍是可执行性。
+- RC 的 `reach_read_enabled` 只证明读取步**可执行**（enabledness），不证明它最终会执行。并且它要求在整个 `ResponseDomain` 上 adequate，`guarded_adequate` 只在子集 `CoverDomain` 上成立，所以两者**不能直接组合**（本文早先的说法有误）。SR 阶段补上了受限版本 `ImplSR.reach_read_enabled_on` 与 `guarded_read_enabled`，见 `docs/safety-refinement.md`。
+- 读者返回 `Err 502` 时模型没有步；SR 阶段加入 nginx 的出错关闭（`ImplSR.BStepE`），`guarded_xsafe_err` 在其上成立。
 - 模型里的上限是 `lim0`；上限的值不在定理里。
