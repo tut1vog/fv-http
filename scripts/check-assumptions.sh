@@ -1866,6 +1866,8 @@ Print Assumptions ImplSR3.short_not_rrsafe.
 Print Assumptions ImplSR3.drop_not_rrsafe.
 Print Assumptions ImplSR3.boundary_indispensable_rr.
 Print Assumptions ImplSR3.content_indispensable_rr.
+Print Assumptions ImplSR3.reader_safe_err.
+Print Assumptions ImplSR3.obs_reader_safe_err.
 Print Assumptions ImplRR.bc_mono.
 Print Assumptions ImplRR.ciy_read_at.
 Print Assumptions ImplRR.bc_rc.
@@ -1881,8 +1883,8 @@ Print Assumptions ImplEA.int_safe_rc.
 V
 check_closed "SR3 safety characterization" "$tmp/CheckSR3.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckSR3.v")" -eq 50 ] \
-  || { echo "error: expected 50 SR3 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckSR3.v")" -eq 52 ] \
+  || { echo "error: expected 52 SR3 theorems in the list" >&2; exit 1; }
 
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
