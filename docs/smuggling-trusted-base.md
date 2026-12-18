@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | T1 | 单跳执行模型：一个前端、一条连接、一个后端，写入、中止、交付、读取、拒绝、关闭任意交错 | `CompTrace.Step` | 多跳（O3）、多路复用（O2）不在内 |
 | T2 | 读取器忠实 | `faithful_tr` | `trace_safe` 及其推论的前提；记录唯一性不需要它（`SDUnique.record_unique_stable`） |
-| T3 | 读取器稳定（只需在写入字母表上） | `accept_stable`、`SDUnique.StableOn` | `runrec_not_unique`：忠实而不稳定时记录不唯一；`stable_not_necessary`：`accept_stable` 不必要 |
+| T3 | 读取器稳定（只需在写入字母表上；**SD37 修订**：这一弱化只对记录唯一性 `record_unique_on` 证明过，`trace_safe` 及其全部推论仍以 `accept_stable` 为前提，见 [`smuggling-signature-audit.md`](smuggling-signature-audit.md) 稳定性一表） | `accept_stable`、`SDUnique.StableOn` | `runrec_not_unique`：忠实而不稳定时记录不唯一；`stable_not_necessary`：`accept_stable` 不必要 |
 | T4 | 消息结束报告 | `MsgFaithful` | `consumption_not_msgfaithful`、`closing_read_adequate`：用消耗结束代替时关闭读取不可信；`msgfaithful_unsatisfiable`：某些关闭读取器无法满足 |
 | T5 | 头部结束报告 | `SDSynObs.HeadFaithful`、`WHead` | `head_report_matters`：去掉后参照违反而 `ProvFree` 成立 |
 | T6 | 两种语法角色（头部、正文） | `SDSyntax.srole`、`RefOK` | `SDPoint.refok_not_refok2`：更细的语法给出更强的参照 |
@@ -21,7 +21,7 @@
 
 ## 2. 前提矩阵
 
-由 `scripts/sd-premises.sh` 生成。脚本对 `theories/SD*.v` 中每条 `Theorem`、`Lemma`、`Corollary` 取 Rocq **检查过的类型**（节关闭之后的类型），列出其中出现的契约。节里声明了而证明没有用到的假设不会出现在类型里，所以矩阵反映的是证明实际依赖的前提，而不是源文件声明的前提。这与主线的证明项依赖审计是同一做法。
+由 `scripts/sd-premises.sh` 生成。脚本对 `theories/SD*.v` 中每条 `Theorem`、`Lemma`、`Corollary` 取 Rocq **检查过的类型**（节关闭之后的类型），列出其中出现的契约。节里声明了而证明没有用到的假设不会出现在类型里，所以矩阵反映的是证明实际依赖的前提，而不是源文件声明的前提。这与主线的证明项依赖审计是同一做法。（**SD37 修订**：过强。本矩阵是**定理签名审计**：它不区分前提与结论、肯定与否定，也看不到经由定义的依赖；「证明实际依赖」只对节假设成立，对陈述中显式写出的前提不成立。前提的证明项使用情况见 [`smuggling-signature-audit.md`](smuggling-signature-audit.md)，那里发现两条显式前提并未被证明使用。）
 
 读法：
 
