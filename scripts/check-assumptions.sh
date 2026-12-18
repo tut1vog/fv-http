@@ -3031,7 +3031,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3425,6 +3425,83 @@ Print Assumptions MeetClosure.galois_constructive.
 Print Assumptions MeetClosure.galois_em.
 Print Assumptions MeetClosure.least_upper_iff_exists.
 Print Assumptions MeetClosure.minimal_upper_least.
+Print Assumptions ProfileClosure.lsub_refl.
+Print Assumptions ProfileClosure.lsub_trans.
+Print Assumptions ProfileClosure.leq_lsub.
+Print Assumptions ProfileClosure.leq_sym.
+Print Assumptions ProfileClosure.upperL_ext.
+Print Assumptions ProfileClosure.upperL_sub.
+Print Assumptions ProfileClosure.galois_ext.
+Print Assumptions ProfileClosure.alpha_by_galois.
+Print Assumptions ProfileClosure.lang_in.
+Print Assumptions ProfileClosure.decides_fin.
+Print Assumptions ProfileClosure.alpha_fin_galois.
+Print Assumptions ProfileClosure.decides_gamma.
+Print Assumptions ProfileClosure.alpha_gamma_exec.
+Print Assumptions ProfileClosure.alpha_join_le.
+Print Assumptions ProfileClosure.alpha_join_galois.
+Print Assumptions ProfileClosure.alpha_fin_join.
+Print Assumptions ProfileClosure.alpha_mono.
+Print Assumptions ProfileClosure.galois_insertion.
+Print Assumptions ProfileClosure.galois_canonical.
+Print Assumptions ProfileClosure.concretize_inj.
+Print Assumptions ProfileClosure.concretize_canon_inj.
+Print Assumptions ProfileClosure.rho_of.
+Print Assumptions ProfileClosure.rho_functional.
+Print Assumptions ProfileClosure.rho_extensive.
+Print Assumptions ProfileClosure.rho_monotone.
+Print Assumptions ProfileClosure.rho_closed.
+Print Assumptions ProfileClosure.rho_idempotent.
+Print Assumptions ProfileClosure.rho_least.
+Print Assumptions ProfileClosure.rho_fin.
+Print Assumptions ProfileClosure.exact_iff_fixpoint.
+Print Assumptions ProfileClosure.exact_iff_rho.
+Print Assumptions ProfileClosure.rho_exact.
+Print Assumptions ProfileClosure.galois_union.
+Print Assumptions ProfileClosure.join_galois.
+Print Assumptions ProfileClosure.join_rho.
+Print Assumptions ProfileClosure.join_rho_strict.
+Print Assumptions ProfileClosure.meet_exact.
+Print Assumptions ProfileClosure.meet_rho.
+Print Assumptions ConstrainedSilence.spec_structured.
+Print Assumptions ConstrainedSilence.pre_spec.
+Print Assumptions ConstrainedSilence.pre_app.
+Print Assumptions ConstrainedSilence.pre_len.
+Print Assumptions ConstrainedSilence.pre_cmp.
+Print Assumptions ConstrainedSilence.target_lenient.
+Print Assumptions ConstrainedSilence.target_strict.
+Print Assumptions ConstrainedSilence.ufields_ok.
+Print Assumptions ConstrainedSilence.fv_fill.
+Print Assumptions ConstrainedSilence.fv_host.
+Print Assumptions ConstrainedSilence.fv_te.
+Print Assumptions ConstrainedSilence.fv_cl.
+Print Assumptions ConstrainedSilence.uhost.
+Print Assumptions ConstrainedSilence.lff_all.
+Print Assumptions ConstrainedSilence.umsg_head.
+Print Assumptions ConstrainedSilence.umsg_body.
+Print Assumptions ConstrainedSilence.umsg_req.
+Print Assumptions ConstrainedSilence.umsg_lenient.
+Print Assumptions ConstrainedSilence.umsg_strict.
+Print Assumptions ConstrainedSilence.umsg_length.
+Print Assumptions ConstrainedSilence.lenient_prefix.
+Print Assumptions ConstrainedSilence.lenient_prefix_rej.
+Print Assumptions ConstrainedSilence.pre_self.
+Print Assumptions ConstrainedSilence.down_agree.
+Print Assumptions ConstrainedSilence.down_structured.
+Print Assumptions ConstrainedSilence.down_not_lower.
+Print Assumptions ConstrainedSilence.strict_prefix.
+Print Assumptions ConstrainedSilence.up_agree.
+Print Assumptions ConstrainedSilence.up_accepts_u.
+Print Assumptions ConstrainedSilence.up_structured.
+Print Assumptions ConstrainedSilence.up_not_upper.
+Print Assumptions ConstrainedSilence.pre_long.
+Print Assumptions ConstrainedSilence.umsg_fresh.
+Print Assumptions ConstrainedSilence.upper_rep_structured_finite_silent.
+Print Assumptions ConstrainedSilence.lower_rep_structured_finite_silent.
+Print Assumptions ConstrainedSilence.upper_rep_structured_adaptive_silent.
+Print Assumptions ConstrainedSilence.lower_rep_structured_adaptive_silent.
+Print Assumptions ProfileV1.profile_v1_probes.
+Print Assumptions ProfileV1.profile_v1_baseline.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
