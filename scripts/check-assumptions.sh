@@ -1677,6 +1677,68 @@ check_closed "RC response contract" "$tmp/CheckRC.v" -R _build/default/theories 
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckRC.v")" -eq 29 ] \
   || { echo "error: expected 29 RC theorems in the list" >&2; exit 1; }
 
+# RI: nginx's response reader refined against the RFC reader (docs/response-implementation.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckRI.v" <<'V'
+From FvNgxBridge Require ImplRI.
+Print Assumptions ImplRI.dg_facts.
+Print Assumptions ImplRI.reason_nocrlf.
+Print Assumptions ImplRI.srun_step.
+Print Assumptions ImplRI.srun_rser.
+Print Assumptions ImplRI.c_status_rser.
+Print Assumptions ImplRI.ltrim_len.
+Print Assumptions ImplRI.ltrim_id.
+Print Assumptions ImplRI.ltrim_sp_id.
+Print Assumptions ImplRI.trim_sp_id.
+Print Assumptions ImplRI.vbyte_b_ok.
+Print Assumptions ImplRI.field_facts.
+Print Assumptions ImplRI.urun_ser.
+Print Assumptions ImplRI.after_sp_http.
+Print Assumptions ImplRI.strip_eol_crlf.
+Print Assumptions ImplRI.sl_reason_rser.
+Print Assumptions ImplRI.uhandle_close.
+Print Assumptions ImplRI.uhandle_ok.
+Print Assumptions ImplRI.rser_split.
+Print Assumptions ImplRI.rser_ok_facts.
+Print Assumptions ImplRI.firstn_len_app.
+Print Assumptions ImplRI.ngx_resp_rser.
+Print Assumptions ImplRI.status_line_split.
+Print Assumptions ImplRI.final_line_rser.
+Print Assumptions ImplRI.ngx_exchange_cons.
+Print Assumptions ImplRI.ngx_exchange_rser.
+Print Assumptions ImplRI.ngx_exchange_rser_ok.
+Print Assumptions ImplRI.resp_exec_conn.
+Print Assumptions ImplRI.spec_exchange_rser.
+Print Assumptions ImplRI.ngx_exchange_resp.
+Print Assumptions ImplRI.resp_ngx_exchange.
+Print Assumptions ImplRI.ngx_exchange_single.
+Print Assumptions ImplRI.ngx_exchange_err.
+Print Assumptions ImplRI.ok103.
+Print Assumptions ImplRI.okX.
+Print Assumptions ImplRI.ngx_reads_100.
+Print Assumptions ImplRI.ngx_drops_103.
+Print Assumptions ImplRI.ngx_conn_substring.
+Print Assumptions ImplRI.ngx_not_refines_on.
+Print Assumptions ImplRI.srun_rser_r.
+Print Assumptions ImplRI.ngx_exchange_nil_not_ok.
+Print Assumptions ImplRI.guarded_refines_on.
+Print Assumptions ImplRI.guarded_rser.
+Print Assumptions ImplRI.one_ok_single.
+Print Assumptions ImplRI.cover_sub.
+Print Assumptions ImplRI.guarded_adequate.
+Print Assumptions ImplRI.rB_fits.
+Print Assumptions ImplRI.cover_nonempty.
+Print Assumptions ImplRI.guarded_not_vacuous.
+Print Assumptions ImplRI.cover_excludes_refuse.
+Print Assumptions ImplRI.never_not_cover.
+Print Assumptions ImplRI.guarded_refuses.
+Print Assumptions ImplRI.guarded_xsafe.
+V
+check_closed "RI response implementation" "$tmp/CheckRI.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckRI.v")" -eq 52 ] \
+  || { echo "error: expected 52 RI theorems in the list" >&2; exit 1; }
+
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBL.v" <<'V'
