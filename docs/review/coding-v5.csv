@@ -1,0 +1,17 @@
+class,name,source,a1_hop,a2_direction,a3_effect,a4_cause,a5_literature
+C1,CL.CL,E0;E1,front-back,request,E_b+L,parser,S
+C2,CL.TE / TE.CL,E0;E1,front-back,request,E_b+L,parser,S
+C3,TE.TE obfuscation,E1,front-back,request,E_b+L,parser,S
+C4,H2.CL,E2,downgrade,request,E_b+L,translation,S
+C5,H2.TE (incl. header injection),E2,downgrade,request,E_b+E_h,translation+injection,S
+C6,H2.X request splitting,E2,downgrade,request,E_h,injection,S
+C7,request tunnelling,E2,downgrade,request,E_b+L+E_h,translation,S
+C8,response queue poisoning,E2,front-back,request+response,E_0+X,parser,Q
+C9,CL.0 / H2.0,E3,front-back,request,E_0,parser,S
+C10,client-side desync,E3,browser-server,request,E_0,parser,S
+C11,pause-based desync,E3,front-back,request,E_0,timeout,S
+C12,first-request validation,E3,none,request,N,connection-state,R
+C13,first-request routing,E3,none,request,N,connection-state,R
+C14,0.CL,E4,front-back,request,L,parser,S
+C15,Expect-based desync,E4,front-back,request,L+E_0,expect,S
+C16,V-H / H-V,E4,front-back,request,E_0+H+F,parser,D
