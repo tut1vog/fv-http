@@ -945,7 +945,7 @@ BS 的扩展 profile 只是字节串集合。解析器还决定消息在哪里�
 
 - `ext_realizable_iff`：`eacc D E` 可实现，当且仅当它后缀封闭且不含空输入；
 - `optimal_not_realizable`：反例。`zpar` 接受 L 以及所有含字节 `Z` 的输入，它是 `WellFormedPlus` 的。它的残差与 `rd3` 的类 2 相交，而类 2 含空输入，所以 `rd3` 上 `zpar` 的任何扩展上界（包括最优的那个）都不可实现。BS 的最优性不推出可实现性；
-- `ext_realizable_suff`：一个充分条件 `GammaUp`。所选类别在追加字节后仍在类别中（或落入 A(P)），且不含空输入。
+- `ext_realizable_suff`：条件 `GammaUp`（所选类别在追加字节后仍在类别中或落入 A(P)）加上类别不含空输入是充分的；BU 的 `ExtContract.gammaup_iff` 证明它也是必要的。
 
 ### 26.2 结构化接受关系（BT04–BT06）
 
@@ -957,6 +957,18 @@ BS 的扩展 profile 只是字节串集合。解析器还决定消息在哪里�
 - `same_lang_same_boundary`：两个 `WellFormedPlus` 解析器接受语言相同，则在同一输入上剩余字节相同（复用 `PrefixSufficient.wellformed_plus_boundary`）；
 - `same_lang_diff_boundary`：去掉消费前缀充分性，边界就不再由语言决定（`take1`、`take2`）；
 - 请求与关闭决定不由语言决定（`PrefixSufficient.boundary_not_reading`、`boundary_not_close`）。
+
+两个接受语言相同的解析器，哪些行为由语言决定：
+
+| 性质 | 是否由接受语言决定 |
+| --- | --- |
+| 接受与否 | 是 |
+| 消费边界、剩余字节 | 在 `WellFormedPlus` 下是（`same_lang_same_boundary`），否则不是 |
+| 读出的请求 | 否（`boundary_not_reading`） |
+| 关闭决定 | 否（`boundary_not_close`） |
+| 拒绝状态码、等待与拒绝的区分 | 否：接受语言不涉及它们 |
+
+这里要求两个语言相等；只有包含关系（如 `Upper`）时不给出边界保证。
 
 结构化核心与残差：
 
@@ -998,17 +1010,76 @@ BS 的扩展 profile 只是字节串集合。解析器还决定消息在哪里�
 
 - 结构化最优近似：加入请求、剩余字节和关闭决定后，BS 的交封闭与最优近似是否仍然成立，本节不作断言。
 - 结构化语义的充分条件：`srealizable_necessary` 只给出必要条件；由一个关系构造解析器需要可判定性或选择，本节没有处理。
-- `GammaUp` 只是充分条件；什么样的分类器同时有语义依据并满足它，有待研究。
+- 什么样的分类器同时有语义依据并满足 `GammaUp`，有待研究（BU 证明了 `GammaUp` 是充要条件）。
 - 本节不推出 `Contract`、`SafeLife` 或 `SoundPlus`；与这些性质的连接是 BU。
 
 假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
 
-## 27. 后续
+## 27. 扩展契约与生命周期安全的迁移（BU，`theories/ExtContract.v`、`bridge/theories/ExtLifecycle.v`）
+
+BU 把 v1 的契约与生命周期安全迁移到扩展语义上。ImplContract.v、ImplLifecycle.v、ImplContractEA.v 和 Profile v1 都不改动。
+
+### 27.1 可实现性与模拟型精化（BU01、BU02）
+
+- `gammaup_iff`：扩展语言 A(P) ∪ γ(S) 可实现，当且仅当 `GammaUp D P S` 且 γ(S) 不含空输入；
+- `SRefinesSim`：与 BT 的 `SRefines` 相同，但请求按 `req_sim` 比较，与 `ImplContract.ReadsAs` 的标准一致；
+- `exact_sim`：`SRefines` 推出 `SRefinesSim`；
+- `readsas_sim`：对固定 profile，`ReadsAs` 就是 `SRefinesSim` 到 `rel_of (spec p)`；
+- `contract_sim`：v1 契约给出到 `spec b` 的模拟型精化。
+
+### 27.2 结构化残差的合法性与组合（BU03、BU04）
+
+残差不再用任意关系表达，而是由一个残差读取器 `Mr`（解析器）给出：
+
+- `ResLegal G Mr`：`Mr` 是 `WellFormedPlus` 的，只接受 G 内的输入；
+- `reslegal_obligations`：于是它满足 BT 的全部流式义务（后缀、进展、接受与拒绝稳定、消费前缀充分），是函数式的，投影落在 G 内；
+- `rr_top_vacuous`：反过来，如果残差关系是 `True`，结构化层在 G 内不施加任何约束。
+
+组合：
+
+- `compose G Mc Mr`：G 内交给 `Mr`，其余交给 `Mc`；
+- `Compatible`：类别由当前负责的解析器已经看到的字节决定。一旦它给出答案，追加字节不改变类别；它消费的前缀与原输入同类；
+- `comp_wfp`：两个 `WellFormedPlus` 解析器在 `Compatible` 下组合后仍是 `WellFormedPlus`；
+- `comp_not_wfp`：反例。两个分别良构的解析器，类别在残差读取器答复后改变，组合后不再稳定。
+
+### 27.3 扩展契约（BU05、BU06）
+
+- `ext_model b G Mr = compose G (spec b) Mr`：扩展参考解析器。`ext_model_wfp`：`Mr` 良构且相容时它良构；
+- `ExtContract D S Mr I b`：在每个被接受的输入上，I 要么像 v1 契约那样按某个选择 profile 读（选择受 b 约束），要么输入在所选类别中并且按 `Mr` 读；两种情况都是请求按 `req_sim`、剩余字节相同、关闭单向；
+- `ext_contract_sim`：扩展契约推出到 `ext_model` 的模拟型精化；
+- `ext_contract_extup`：推出 BS 的扩展上界；
+- `ext_model_empty`、`ext_contract_v1`：没有类别时，扩展参考就是 `spec b`，扩展契约就是 v1 的 `Contract all_inputs I b`。
+
+### 27.4 扩展生命周期安全（BU07–BU09）
+
+- `sim_life_fsim`：任何到良构参考 M 的模拟型精化都给出 EA3 的前向模拟，所用关系是 ImplLifecycle 的 `lrel`（状态单向）；
+- `SafeLifeM M`：请求是 M 对客户端字节的连续分段的读取结果，除最后一个外都不关闭连接。它是 `SafeLife` 对参考解析器的推广；
+- `life_inv_m`、`sim_life_secure`：M 是 `WellFormedPlus` 时，性质经 `ea3_transfer` 迁移到实现自身的可达状态；
+- `ext_life_secure`：总定理。`Mr` 良构、相容，且有扩展契约时，实现的每个可达状态都满足 `SafeLifeM (ext_model b (gamma D S) Mr)`；
+- `safelife_m_spec`：`SafeLifeM (spec b)` 就是 `SafeLife b`；
+- `safelife_ext_empty`：没有类别时，扩展性质就是 v1 的 `SafeLife b`；`ext_life_v1`：此时总定理就是 `contract_life_secure`。
+
+### 27.5 实例（BU10）
+
+- `zp`（第 26.6 节）：`zp_ext_contract`、`nul_reslegal`、`nul_compatible`；扩展参考与 `zp` 逐点相等（`zp_ext_model`）；`zp` 没有 v1 契约（`ext_contract_matrix`）；
+- `zp_life_secure`：`zp` 的每个可达状态满足 `SafeLifeM zp`；
+- `zp_beyond_v1`：可达状态 `zp_state`（读了一个以 NUL 开头的残差请求并关闭）满足扩展性质，但对任何 profile b 都不满足 `SafeLife b`。扩展确实覆盖了 v1 不能表达的连接；
+- `fam_ext_contract`、`fam_life_ext`：独立实现族没有类别，扩展安全性就是 v1 的安全性。
+
+### 27.6 限制
+
+- 安全性质只到 `SafeLifeM`（分段、请求视图、单向关闭）。拒绝状态码、等待与拒绝的区分没有迁移；`ImplContractEA` 的 `SafeConn` 版本没有单独做，它是 `SafeLifeM` 去掉关闭条件的弱化。
+- `ExtContract` 中残差部分的证据（`Mr` 与实现的对应）和 v1 部分一样，来自源码或模型，不来自观测。
+- 结构化最优近似（建议的 BV）不在本节范围内。
+
+假设审计：`ExtContract.v` 的结论加入推断块，`ExtLifecycle.v` 的结论加入单独的 `CheckBU` 块。
+
+## 28. 后续
 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
 - 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能；第 23.5 节给出必要条件：域内残差为空）。
-- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化。后续 BU 证明现有安全性质（`Contract`、`SafeLife`、EA3）的保守扩展与迁移；结构化最优近似与类别的选择依据仍有待研究。Profile v1 保持冻结。
+- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化，BU（第 27 节）把契约与生命周期安全迁移到扩展语义。后续 BV 研究结构化最优近似：确定性结构化语义、允许多种结果的关系语义，以及两者之间的精化；类别的选择依据仍有待研究。Profile v1 保持冻结。
 - 部署元数据：注册表版本与实现构建标识一并纳入 `DeployId`（BO 评审 P2）。
 - 非确定性实现：`conflict_unfaithful` 只对确定性解析器成立。
 - 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。
