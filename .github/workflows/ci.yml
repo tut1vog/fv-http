@@ -44,6 +44,8 @@ jobs:
         run: python3 scripts/check-readme-theorems.py
       - name: Profile v1 freeze (semantic sources and baseline statements)
         run: python3 scripts/check-profile-v1.py
+      - name: Profile v1 freeze script regression tests
+        run: python3 scripts/test_check_profile_v1.py
       - name: Refinement lemmas on the path of the implementation theorems
         run: python3 scripts/impl-deps.py
       # Saved even when a check above fails: what was built is still valid.

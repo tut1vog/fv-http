@@ -281,6 +281,6 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 
 不可能性结论的范围（BH06、G03）：对不受限制的实现空间，以及对满足上述结构约束的实现空间，任何预先给定的有限观察预算都无法普遍决定上下界表示性质；更强的先验（例如实现属于已知有限族）不在此列，属于实现可信证据（BI）。伽罗瓦连接是关系形式的（G01）：只有在上界可判定的语言空间（有限语言、profile 的接受集合）上才有可执行的抽象函数，`minacc` 与 `alpha_fin` 是参考语义，更快的算法要证明与之等价（G02，`ProfileClosure.v`）。Profile v1 的回归基线是 `ProfileV1.profile_v1_baseline`（`docs/profile-v1.md`）。
 
-不依赖观察的证据路线（BI，`docs/impl-evidence.md`）：实现契约 `ImplContract.Contract`（逐输入的读法一致加逐决策点上界）推出通用部分（`reads_generic`）和接受上界，从而对上界之上的每个目标确认覆盖（`contract_confirmed`）；观察只能反驳契约（`contract_refuted`）。HAProxy、nginx 模型的边界一致这一半已由源码模型证明（`hap_boundary_agree`、`ngx_boundary_agree`），接受上界仍是外部前提。
+不依赖观察的证据路线（BI，`docs/impl-evidence.md`）：实现契约 `ImplContract.Contract`（逐输入的读法一致加逐决策点上界）推出通用部分（`reads_generic`）和接受上界，从而对上界之上的每个目标确认覆盖（`contract_confirmed`）；观察只能反驳契约（`contract_refuted`）。HAProxy、nginx 模型的边界一致这一半已由源码模型证明（`hap_boundary_agree`、`ngx_boundary_agree`），接受上界仍是外部前提。BJ（`ContractEvidence.v`）：在全部输入上契约等价于 `SemanticCloseCoverage`（`contract_iff_semantic`），所以契约只有在 `choice` 来自实现的决策记录、义务由局部证明给出时才是独立证据；`hybrid_contract` 是这样一个实例，证明中不假设任何覆盖结论。
 
 证据需求不对称（BE03）：Refuted（某个探针上 `I` 接受而 `q` 不接受）对任意实现成立，不需要表示前提（`Approximation.refuted_sound_any`）；它否定的是所定义的覆盖性质，不推出真实软件有漏洞。Confirmed 是全称结论，有限观察确认不了（`Approximation.no_finite_confirmation`、`universal_never_confirmed`），必须依靠表示假设。准确的必要性是（BF01、BF06）：通用部分与上界表示一起是充分条件；对固定目标 `q` 它们不必要（`BestApprox.fixed_target_not_necessary`：`q = lenient` 时通用部分就够）；对「所有目标的 Confirmed 都可靠」这条统一规则，在候选非空时它们是充要条件（`BestApprox.sound_plus_iff`），候选为空时该规则空真（`sound_plus_conflict`）。
