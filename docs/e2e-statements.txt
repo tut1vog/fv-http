@@ -2882,3 +2882,181 @@ H3Bound.jbrun_sound
        H3Bound.J3ReachB lim reject mp qpf sget promised hostv buffering part wb mr2 t0 S ->
        H3Bound.jbrun lim reject mp qpf sget promised hostv buffering part wb mr2 S es = Some S' ->
        H3Bound.J3ReachB lim reject mp qpf sget promised hostv buffering part wb mr2 t0 S'
+H3Bound.h3_chain_witness_bound
+     : exists S0 : H3Chain.j3,
+         H3Bound.J3ReachB 100 H3Bound.reject_rfc H3Msg.p_h3 Qpack.q_impatient QpackStatic.rfc_sget
+           1 H3Run.hostv3 true H3Run.part3 ReqFwdSp.qw_bytes_sp (InstH1.spec_full_mr Spec.strict)
+           H3Bound.t0_rfc S0 /\
+         H3Run.j3observe S0 =
+         ((0 :: 4 :: nil)%list, (0 :: 4 :: nil)%list, (0 :: 4 :: nil)%list, 2, 2,
+          ((RelayClose.b2
+              (String.String (Ascii.Ascii true true true false false false true false)
+                 (String.String (Ascii.Ascii true false true false false false true false)
+                    (String.String (Ascii.Ascii false false true false true false true false)
+                       String.EmptyString))),
+            RelayClose.b2
+              (String.String (Ascii.Ascii true true true true false true false false)
+                 String.EmptyString),
+            RelayClose.b2
+              (String.String (Ascii.Ascii false true false false false true true false)
+                 String.EmptyString)
+            :: nil, nil)
+           :: (RelayClose.b2
+                 (String.String (Ascii.Ascii false false false false true false true false)
+                    (String.String (Ascii.Ascii true true true true false false true false)
+                       (String.String (Ascii.Ascii true true false false true false true false)
+                          (String.String (Ascii.Ascii false false true false true false true false)
+                             String.EmptyString)))),
+               RelayClose.b2
+                 (String.String (Ascii.Ascii true true true true false true false false)
+                    (String.String (Ascii.Ascii true false false false false true true false)
+                       String.EmptyString)),
+               RelayClose.b2
+                 (String.String (Ascii.Ascii false true false false false true true false)
+                    String.EmptyString)
+               :: nil,
+               RelayClose.b2
+                 (String.String (Ascii.Ascii false false false true false true true false)
+                    (String.String (Ascii.Ascii true false false true false true true false)
+                       String.EmptyString)))
+              :: nil)%list) /\
+         H2Chain.rt_ok (H3Chain.t_ws (H3Chain.j_h3 S0)) /\
+         H3Chain.t_rb (H3Chain.j_h3 S0) 0 = H3Bound.hdr_get /\
+         H3Chain.t_rb (H3Chain.j_h3 S0) 4 = (H3Bound.hdr_post ++ H3Bound.data_hi)%list
+H3Bound.h3_witness_bound_sat
+     : exists S0 : H3Chain.j3,
+         H3Bound.J3ReachB 100 H3Bound.reject_rfc H3Msg.p_h3 Qpack.q_impatient QpackStatic.rfc_sget
+           1 H3Run.hostv3 true H3Run.part3 ReqFwdSp.qw_bytes_sp (InstH1.spec_full_mr Spec.strict)
+           H3Bound.t0_rfc S0 /\
+         H2Chain.rt_ok (H3Chain.t_ws (H3Chain.j_h3 S0)) /\
+         H3Chain.t_cm (H3Chain.j_h3 S0) = (0 :: 4 :: nil)%list /\
+         length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S0)) = 2 /\
+         XSpec.XSecure (H3Chain.t_cm (H3Chain.j_h3 S0)) (XSpec.front_h3 H3Bound.reject_rfc S0)
+           (H2Chain.R_h2 H3Run.hostv3)
+           (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S0)) /\
+         exists
+           (c0 : QpackH3.qconn) (m : H3Wire.h3msg) (hs : list Spec.field) 
+         (sec : QpackH3.qsec) (r : InstQpack.qraw) (tb t1 : Qpack.dqtable),
+           List.In (0, c0, H3Bound.hdr_get) (H3Chain.t_log (H3Chain.j_h3 S0)) /\
+           H3Wire.h3_front H3Bound.reject_rfc true H3Bound.hdr_get = H3Wire.NOk m /\
+           H3Wire.n_header m = H3Live.rfc_block /\
+           QpackH3.dq_conn 0 c0 0 H3Live.rfc_block = H3Msg.QdOk hs /\
+           H3Live.qprefix_parse H3Live.rfc_block = Some r /\
+           InstQpack.qsec_of_raw tb r = Some sec /\
+           QpackH3.tbl_later t1 (QpackH3.qc_tbl c0) /\
+           QpackH3.qdec_sec Qpack.q_impatient QpackStatic.rfc_sget t1 sec = H3Msg.QdOk hs
+ChainSecure.h1_chain_secure
+     : forall (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) 
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (q : Spec.Profile) (O : Type) (orgsB orgsF : nat -> O) (S : ChainTrace.jst),
+       ChainTrace.JReach lim early hostv buffering part (InstH1.spec_full_mr q) S ->
+       ChainSecure.ChainSecure1 lim early hostv buffering part q O orgsB orgsF S
+ChainSecure.h2_chain_secure
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (hostv : Bytes.bytes)
+         (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes) (hp : Hpack.hprofile)
+         (ch : nat -> bool) (q : Spec.Profile) (O : Type) (orgsB orgsF : nat -> O) 
+         (S : H2Chain.hj),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       H2Chain.HReach p r limit false hostv buffering part hp ch ReqFwdSp.qw_bytes_sp
+         (InstH1.spec_full_mr q) S ->
+       H2Chain.rt_ok (H2Chain.h_ws S) -> ChainSecure.ChainSecure2 p r limit hostv O orgsB orgsF S
+ChainSecure.h3_chain_secure
+     : forall (lim : nat) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (q : Spec.Profile) (t0 : Qpack.dqtable) (O : Type) (orgsB orgsF : nat -> O)
+         (S : H3Chain.j3),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       H3Chain.J3Reach lim false reject mp qpf sget promised hostv buffering part
+         ReqFwdSp.qw_bytes_sp (InstH1.spec_full_mr q) t0 S ->
+       H2Chain.rt_ok (H3Chain.t_ws (H3Chain.j_h3 S)) ->
+       ChainSecure.ChainSecure3 reject mp hostv O orgsB orgsF S
+Sat.h1_final_sat
+     : exists S0 : ChainTrace.jst,
+         CompTrace.faithful_tr ReqFwdSp.qw_bytes_sp InstH1.qw_full SpRun.req_sim ReqFwd.qw_ok
+           (InstH1.spec_full_mr Spec.strict) /\
+         CompTrace.accept_stable (InstH1.spec_full_mr Spec.strict) /\
+         ChainTrace.JReach 1000 RelayClose.never ChainRun.hostv_ex true ChainRun.part_ex
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         Sat.NonTrivial1 S0 /\
+         XSpec.XSecure
+           (ListDef.seq 0
+              (length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S0))))
+           (XSpec.front_h1 S0)
+           (fun q a : Spec.request => ScopeCompose.R_chain SpRun.req_sim ChainRun.hostv_ex a q)
+           (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S0))
+Sat.h2_final_sat
+     : exists S0 : H2Chain.hj,
+         (H1Ser.field_ok (Pair.host_hdr H2Run.hostv_h2) &&
+          Abnf.matchb Grammar.host_value H2Run.hostv_h2)%bool =
+         true /\
+         (forall b : Bytes.bytes, List.concat (H2Run.part_h2 b) = b) /\
+         H2Chain.HReach H2State.p_lenient H2State.RServer 100 false H2Run.hostv_h2 true
+           H2Run.part_h2 Hpack.p_std H2Run.ch_ex ReqFwdSp.qw_bytes_sp
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         H2Chain.rt_ok (H2Chain.h_ws S0) /\
+         Sat.NonTrivial2 S0 /\
+         XSpec.XSecure (H2Chain.h_cm S0) (XSpec.front_h2 S0) (H2Chain.R_h2 H2Run.hostv_h2)
+           (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S0))
+Sat.h2_final_strict_sat
+     : exists S0 : H2Chain.hj,
+         H2State.sp_closed_strict H2State.p_strict = true /\
+         (H1Ser.field_ok (Pair.host_hdr H2Run.hostv_h2) &&
+          Abnf.matchb Grammar.host_value H2Run.hostv_h2)%bool =
+         true /\
+         (forall b : Bytes.bytes, List.concat (H2Run.part_h2 b) = b) /\
+         H2Chain.HReach H2State.p_strict H2State.RServer 100 false H2Run.hostv_h2 true
+           H2Run.part_h2 Hpack.p_std H2Run.ch_ex ReqFwdSp.qw_bytes_sp
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         H2Chain.rt_ok (H2Chain.h_ws S0) /\
+         Sat.NonTrivial2 S0 /\
+         H2Run.hobserve S0 =
+         ((1 :: 3 :: nil)%list, (3 :: 1 :: nil)%list, 2, 2,
+          ((RelayClose.b2
+              (String.String (Ascii.Ascii true true true false false false true false)
+                 (String.String (Ascii.Ascii true false true false false false true false)
+                    (String.String (Ascii.Ascii false false true false true false true false)
+                       String.EmptyString))),
+            RelayClose.b2
+              (String.String (Ascii.Ascii true true true true false true false false)
+                 (String.String (Ascii.Ascii false true false false false true true false)
+                    String.EmptyString)),
+            RelayClose.b2
+              (String.String (Ascii.Ascii false true false false false true true false)
+                 String.EmptyString)
+            :: nil, nil)
+           :: (RelayClose.b2
+                 (String.String (Ascii.Ascii false false false false true false true false)
+                    (String.String (Ascii.Ascii true true true true false false true false)
+                       (String.String (Ascii.Ascii true true false false true false true false)
+                          (String.String (Ascii.Ascii false false true false true false true false)
+                             String.EmptyString)))),
+               RelayClose.b2
+                 (String.String (Ascii.Ascii true true true true false true false false)
+                    (String.String (Ascii.Ascii true false false false false true true false)
+                       String.EmptyString)),
+               RelayClose.b2
+                 (String.String (Ascii.Ascii false true false false false true true false)
+                    String.EmptyString)
+               :: nil,
+               RelayClose.b2
+                 (String.String (Ascii.Ascii false false false true false true true false)
+                    (String.String (Ascii.Ascii true false false true false true true false)
+                       String.EmptyString)))
+              :: nil)%list,
+          ((3, nil)
+           :: (1,
+               RelayClose.b2
+                 (String.String (Ascii.Ascii false false false true false true true false)
+                    String.EmptyString)
+               :: RelayClose.b2
+                    (String.String (Ascii.Ascii true false false true false true true false)
+                       String.EmptyString)
+                  :: nil)
+              :: nil)%list) /\
+         (forall (s : nat) (x : H2Chain.sin),
+          List.In (s, x) (H2Chain.h_log S0) ->
+          H2Chain.i_fs (H2Chain.h_in S0 s) = H2Chain.i_fs x /\
+          H2Chain.i_data (H2Chain.h_in S0 s) = H2Chain.i_data x /\ H2Chain.i_fs x <> None)
