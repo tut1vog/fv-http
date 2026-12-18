@@ -2835,7 +2835,8 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 # (docs/profile-inference.md).
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
-  CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp.
+  CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
+  BehaviourOrder.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3039,6 +3040,51 @@ Print Assumptions CoverDecomp.pointwise_strictly_stronger.
 Print Assumptions CoverDecomp.force_close_wellformed.
 Print Assumptions CoverDecomp.wellformed_plus_not_pointwise.
 Print Assumptions CoverDecomp.refuse_pointwise_not_stable.
+Print Assumptions BehaviourOrder.accept_le_trans.
+Print Assumptions BehaviourOrder.fld_canon.
+Print Assumptions BehaviourOrder.pform_canon.
+Print Assumptions BehaviourOrder.canon_equiv.
+Print Assumptions BehaviourOrder.canon_idem.
+Print Assumptions BehaviourOrder.canon_iff.
+Print Assumptions BehaviourOrder.canon_norm.
+Print Assumptions BehaviourOrder.canonical_pform.
+Print Assumptions BehaviourOrder.canonical_iff.
+Print Assumptions BehaviourOrder.le_of_fld.
+Print Assumptions BehaviourOrder.accept_le_iff_obs.
+Print Assumptions BehaviourOrder.accept_le_antisym.
+Print Assumptions BehaviourOrder.canonical_antisym.
+Print Assumptions BehaviourOrder.enc_nth.
+Print Assumptions BehaviourOrder.jdx_idx.
+Print Assumptions BehaviourOrder.decode_canonical.
+Print Assumptions BehaviourOrder.encode_valid.
+Print Assumptions BehaviourOrder.encode_decode.
+Print Assumptions BehaviourOrder.decode_encode.
+Print Assumptions BehaviourOrder.canonical_accept_le.
+Print Assumptions BehaviourOrder.tle_iff.
+Print Assumptions BehaviourOrder.order_iso.
+Print Assumptions BehaviourOrder.accept_le_equiv.
+Print Assumptions BehaviourOrder.accept_le_canon.
+Print Assumptions BehaviourOrder.class_order.
+Print Assumptions BehaviourOrder.pjoin_canonical.
+Print Assumptions BehaviourOrder.pmeet_canonical.
+Print Assumptions BehaviourOrder.join_ub_l.
+Print Assumptions BehaviourOrder.join_ub_r.
+Print Assumptions BehaviourOrder.join_least.
+Print Assumptions BehaviourOrder.meet_lb_l.
+Print Assumptions BehaviourOrder.meet_lb_r.
+Print Assumptions BehaviourOrder.meet_greatest.
+Print Assumptions BehaviourOrder.top_max.
+Print Assumptions BehaviourOrder.bot_min.
+Print Assumptions BehaviourOrder.lenient_top.
+Print Assumptions BehaviourOrder.strict_bot.
+Print Assumptions BehaviourOrder.join_meet_distr.
+Print Assumptions BehaviourOrder.meet_join_distr.
+Print Assumptions BehaviourOrder.profile_cover_iff.
+Print Assumptions BehaviourOrder.obs_leb_spec.
+Print Assumptions BehaviourOrder.accept_le_dec.
+Print Assumptions BehaviourOrder.trace_cover_invariant.
+Print Assumptions BehaviourOrder.cover_verdict_any.
+Print Assumptions BehaviourOrder.cover_verdict_correct.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
