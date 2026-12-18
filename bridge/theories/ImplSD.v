@@ -265,7 +265,7 @@ Section Resp.
   Variable xr : xreader.
   Hypothesis Hc : S.HostCfg hostv.
   Hypothesis Hp : forall b, concat (part b) = b.
-  Hypothesis Hx : ExchangeRefinesOn ResponseDomain xr rp.
+  Hypothesis Hx : BoundaryContentOn ResponseDomain xr rp.
 
   Abbreviation mr := (spec_full_mr prof).
   Abbreviation RReachC := (RRReach early hostv part mr xr).
@@ -284,13 +284,13 @@ Section Resp.
        e_s e = length (W (firstn j (r_ans rfresh))) /\ e_t e = length (W (firstn (S j) (r_ans rfresh)))).
   Proof. intros evs ->. split; [constructor|]. intros _ [|j] e E; discriminate. Qed.
 
-  Theorem ce_reach s : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> forall u, u < p_nu (r_p s) -> CE s u.
+  Theorem ce_reach_bc s : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> forall u, u < p_nu (r_p s) -> CE s u.
   Proof.
     induction 1 as [|s s' Rs IH St]; intros Bd Sc; [intros u Hu; cbn in Hu; lia|].
     destruct (rrstep_back early hostv part prof xr s s' St Bd Sc) as [Bd0 Sc0]. specialize (IH Bd0 Sc0).
     pose proof (gi_reach early hostv part mr _ s Rs) as GIs.
-    pose proof (ci_reach early hostv part prof rp xr Hc Hp Hx s Rs Bd0 Sc0) as CIs.
-    pose proof (ci_reach early hostv part prof rp xr Hc Hp Hx s' (RR1 _ _ _ _ _ _ _ Rs St) Bd Sc) as CIs'.
+    pose proof (ci_reach_bc early hostv part prof rp xr Hc Hp Hx s Rs Bd0 Sc0) as CIs.
+    pose proof (ci_reach_bc early hostv part prof rp xr Hc Hp Hx s' (RR1 _ _ _ _ _ _ _ Rs St) Bd Sc) as CIs'.
     unfold CE, CI in *.
     destruct St as [s p' St Lg Ll|s i u q r c w Hu St Pe De Po Fo|s u Hu St Pe De Po Fo|s u Hu St
                    |s u r Hu Fi La Ir Ok|s u r Hu Fi La Ir Ok|s u b Hu Fi|s u Hu|s u k ks i rs c x' Hu Pe De Li X];
@@ -343,15 +343,15 @@ Section Resp.
       [ce] = [me] the ends of the exchanges nginx read -- has no K3
       violation: every exchange nginx read starts where an answer starts
       and ends where it ends. *)
-  Theorem rr_sd_k3_resp s u : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> u < p_nu (r_p s) ->
+  Theorem rr_sd_k3_resp_bc s u : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> u < p_nu (r_p s) ->
     r_bad (r_u s u) = false ->
     length (resp_ce s u) <= length (rends (r_ans (r_u s u))) /\
     (forall j, j < length (resp_ce s u) -> nth j (resp_ce s u) 0 = nth j (rends (r_ans (r_u s u))) 0) /\
     ~ MsgViolation (rends (r_ans (r_u s u))) (resp_ce s u) (resp_ce s u).
   Proof.
     intros Rs Bd Sc Hu Hb.
-    destruct (ce_reach s Rs Bd Sc u Hu) as [F H].
-    destruct (ci_reach early hostv part prof rp xr Hc Hp Hx s Rs Bd Sc u Hu Hb) as (_ & D1 & _).
+    destruct (ce_reach_bc s Rs Bd Sc u Hu) as [F H].
+    destruct (ci_reach_bc early hostv part prof rp xr Hc Hp Hx s Rs Bd Sc u Hu Hb) as (_ & D1 & _).
     set (evs := filter (ev_on u) (r_ev s)) in *.
     assert (Et : forall j, j < length evs -> nth j (resp_ce s u) 0 = nth j (rends (r_ans (r_u s u))) 0).
     { intros j Lj. unfold resp_ce. fold evs.
@@ -365,6 +365,13 @@ Section Resp.
     unfold ms. destruct j as [|j]; [reflexivity|]. cbn [prev]. exact (Et j ltac:(lia)).
   Qed.
 End Resp.
+
+(** SR2: [Resp] under the full contract. *)
+Definition ce_reach early hostv part prof rp xr Hc Hp (Hx : ExchangeRefinesOn ResponseDomain xr rp) :=
+  ce_reach_bc early hostv part prof rp xr Hc Hp (refines_bc _ _ _ Hx).
+Definition rr_sd_k3_resp early hostv part prof rp xr Hc Hp (Hx : ExchangeRefinesOn ResponseDomain xr rp) :=
+  rr_sd_k3_resp_bc early hostv part prof rp xr Hc Hp (refines_bc _ _ _ Hx).
+
 
 Lemma firstn_skipn_app {X} (l m : list X) k n : k + n <= length l ->
   firstn n (skipn k (l ++ m)) = firstn n (skipn k l).
@@ -383,7 +390,7 @@ Section Int.
   Variable xr : xreader.
   Hypothesis Hc : S.HostCfg hostv.
   Hypothesis Hp : forall b, concat (part b) = b.
-  Hypothesis Hx : ExchangeRefinesOn ResponseDomain xr rp.
+  Hypothesis Hx : BoundaryContentOn ResponseDomain xr rp.
 
   Abbreviation mr := (spec_full_mr prof).
   Abbreviation RReachC := (RRReach early hostv part mr xr).
@@ -402,7 +409,7 @@ Section Int.
         a request [e]'s own client committed from its own bytes; the
         back end read that message as [a], answered [a] with [ans], and
         [e] carries [ans] up to [rsp_sim]. *)
-  Theorem int_secure s u : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> u < p_nu (r_p s) ->
+  Theorem int_secure_bc s u : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> u < p_nu (r_p s) ->
     exists es, RecU hostv part prof (r_p s) u es /\ (forall es', RecU hostv part prof (r_p s) u es' -> es' = es) /\
       ~ MsgViolation (req_cs hostv part (r_p s) u) es es /\
       (r_bad (r_u s u) = false ->
@@ -425,16 +432,16 @@ Section Int.
     pose proof (rr_pool early hostv part mr xr s Rs) as Rp.
     destruct (pool_sd_k3 early hostv part prof Hc Hp (r_p s) u Rp Bd Sc Hu) as (es & Hr & Un & Le & Ee & K3).
     exists es. split; [exact Hr|]. split; [exact Un|]. split; [exact K3|].
-    intros Hb. split; [exact (proj2 (proj2 (rr_sd_k3_resp early hostv part prof rp xr Hc Hp Hx s u Rs Bd Sc Hu Hb)))|].
+    intros Hb. split; [exact (proj2 (proj2 (rr_sd_k3_resp_bc early hostv part prof rp xr Hc Hp Hx s u Rs Bd Sc Hu Hb)))|].
     intros e He Eu. subst u.
-    destruct (rr_e2e_indexed early hostv part prof rp xr Hc Hp Hx s e Rs Bd Sc He Hb)
+    destruct (rr_e2e_indexed_bc early hostv part prof rp xr Hc Hp Hx s e Rs Bd Sc He Hb)
       as (j & q & a & ans & Ej & _ & El & _ & _ & _ & Fw & Ea & Sa & Ean & Ok & Sim).
     assert (Lj : j < length es) by (rewrite Le; apply nth_error_Some; congruence).
     destruct (pool_sd_instance early hostv part prof Hc Hp (r_p s) (e_u e) es j Rp Bd Sc Hu Hr Lj)
       as (i' & q' & a' & El' & _ & _ & _ & _ & _ & _ & _ & Sl).
     rewrite El in El'. injection El' as <- <-.
-    destruct (ce_reach early hostv part prof rp xr Hc Hp Hx s Rs Bd Sc (e_u e) Hu) as [_ H].
-    destruct (ci_reach early hostv part prof rp xr Hc Hp Hx s Rs Bd Sc (e_u e) Hu Hb) as (Ein & D1 & _).
+    destruct (ce_reach_bc early hostv part prof rp xr Hc Hp Hx s Rs Bd Sc (e_u e) Hu) as [_ H].
+    destruct (ci_reach_bc early hostv part prof rp xr Hc Hp Hx s Rs Bd Sc (e_u e) Hu Hb) as (Ein & D1 & _).
     destruct (H Hb j e Ej) as [Es Et].
     set (evs := filter (ev_on (e_u e)) (r_ev s)) in *.
     assert (Lj' : j < length evs) by (apply nth_error_Some; congruence).
@@ -454,6 +461,11 @@ Section Int.
       exact (carrier_slice (fun a0 => concat (map rser a0)) _ j ans Ean).
   Qed.
 End Int.
+
+(** SR2: [Int] under the full contract. *)
+Definition int_secure early hostv part prof rp xr Hc Hp (Hx : ExchangeRefinesOn ResponseDomain xr rp) :=
+  int_secure_bc early hostv part prof rp xr Hc Hp (refines_bc _ _ _ Hx).
+
 
 (** ** INT07: K5 and the K1 diagnostic on the same configurations
 
@@ -507,6 +519,17 @@ Proof.
   intros Hc Hp Hx Rs Bd Sc Hu Hb.
   destruct (rr_sd_k3_resp early hostv part prof rp xr Hc Hp Hx s u Rs Bd Sc Hu Hb) as (Le & Ej & _).
   destruct (ce_reach early hostv part prof rp xr Hc Hp Hx s Rs Bd Sc u Hu) as [F _].
+  exact (aligned_k5 _ _ (rends_incr _ F) Le Ej).
+Qed.
+
+Theorem rr_sd_k5_resp_bc early hostv part prof rp xr s u : S.HostCfg hostv -> (forall b, concat (part b) = b) ->
+  BoundaryContentOn ResponseDomain xr rp -> RRReach early hostv part (spec_full_mr prof) xr s -> Bound (r_p s) -> Scope (r_p s) ->
+  u < p_nu (r_p s) -> r_bad (r_u s u) = false ->
+  ~ Swallowed (rends (r_ans (r_u s u))) (resp_ce s u) (resp_ce s u) /\ ~ Desync (rends (r_ans (r_u s u))) (resp_ce s u).
+Proof.
+  intros Hc Hp Hx Rs Bd Sc Hu Hb.
+  destruct (rr_sd_k3_resp_bc early hostv part prof rp xr Hc Hp Hx s u Rs Bd Sc Hu Hb) as (Le & Ej & _).
+  destruct (ce_reach_bc early hostv part prof rp xr Hc Hp Hx s Rs Bd Sc u Hu) as [F _].
   exact (aligned_k5 _ _ (rends_incr _ F) Le Ej).
 Qed.
 

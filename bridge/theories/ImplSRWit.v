@@ -12,8 +12,8 @@
       a 103).  [XSafe] fails at the read.
 
     The connection state is the third part; SR07 (ImplSR.safe_xsafe)
-    shows [XSafe] needs it only in one direction.  Whether that direction
-    is needed is open: no witness here. *)
+    shows [XSafe] needs it only in one direction, and SR2
+    (ImplSR2.bc_xsafe) that it needs neither. *)
 
 From Stdlib Require Import List Bool Arith Lia ZArith.
 From FvHttp Require Import Bytes Exec Spec SpRun CompSpec CompStream CompTrace InstH1 SpFull Response RSer Server.
