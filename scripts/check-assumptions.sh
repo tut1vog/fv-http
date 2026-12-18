@@ -2582,4 +2582,60 @@ Print Assumptions Sat.chain_secure_sat.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 
+# AA01-AA09: profile inference for closed-source implementations
+# (docs/profile-inference.md).
+cat > "$tmp/CheckInfer.v" <<'V'
+From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation.
+Print Assumptions Candidates.cand_app.
+Print Assumptions Candidates.cand_monotone.
+Print Assumptions Candidates.inference_sound.
+Print Assumptions Candidates.empty_refutes.
+Print Assumptions Candidates.candidate_safety.
+Print Assumptions Candidates.determined_monotone.
+Print Assumptions Candidates.determined_truth.
+Print Assumptions Candidates.candidate_safety_impl.
+Print Assumptions Candidates.cands_spec.
+Print Assumptions ObsEquiv.equiv_indistinguishable.
+Print Assumptions ObsEquiv.not_invariant_undetermined.
+Print Assumptions ObsEquiv.identification_complete.
+Print Assumptions ObsEquiv.separating_exists.
+Print Assumptions ObsEquiv.finite_identification.
+Print Assumptions ObsEquiv.invariant_determined.
+Print Assumptions ObsEquiv.compat_coarsen.
+Print Assumptions Limits.finite_observation_insufficient.
+Print Assumptions Limits.sound_certifier_silent.
+Print Assumptions Limits.backend_insufficient.
+Print Assumptions Limits.refutable_gamma_fresh.
+Print Assumptions Limits.backend_certifier_silent.
+Print Assumptions Observation.project_coarsen.
+Print Assumptions Observation.bview_of_full.
+Print Assumptions H1Infer.facc_mono.
+Print Assumptions H1Infer.probe_formula.
+Print Assumptions H1Infer.h1_cand_iff.
+Print Assumptions H1Infer.h1_truth_kept.
+Print Assumptions H1Infer.h1_identified.
+Print Assumptions H1Infer.h1_undetermined.
+Print Assumptions H1Infer.cand_lens_acc.
+Print Assumptions H1Infer.infer_exact.
+Print Assumptions H1Infer.three_valued_loses.
+Print Assumptions H1Infer.covers_le.
+Print Assumptions H1Infer.cand_covered.
+Print Assumptions H1Infer.cand_not_covered.
+Print Assumptions H1Infer.impl_covered.
+Print Assumptions InferenceValidation.catalogue_recovered.
+Print Assumptions InferenceValidation.infer_truth.
+Print Assumptions InferenceValidation.catalogue_unknowns.
+Print Assumptions InferenceValidation.apache_identified.
+Print Assumptions InferenceValidation.pingora_identified.
+Print Assumptions InferenceValidation.node_ambiguous.
+Print Assumptions InferenceValidation.node_covered.
+Print Assumptions InferenceValidation.node_not_hap_covered.
+Print Assumptions InferenceValidation.rl_conflict.
+Print Assumptions InferenceValidation.ngx_out_of_space.
+Print Assumptions InferenceValidation.hap_out_of_space.
+Print Assumptions InferenceValidation.hap_upper.
+Print Assumptions InferenceValidation.upper_lenient.
+V
+check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
+
 finish_checks
