@@ -2631,7 +2631,7 @@ H2Chain.in_frame =
 fun (hp : Hpack.hprofile) (hst : Hpack.hstate) (I : nat -> H2Chain.sin) 
   (f : H2Wire.frame) (ok : bool) =>
 match H2Chain.in_frame0 hp hst I f with
-| Some (hst', I') => Some (hst', if ok then I' else I)
+| Some (hst', I') => Some (hst', if ok then I' else H2Chain.keep_blk I I' (H2Wire.f_sid f))
 | None => None
 end
      : Hpack.hprofile ->
@@ -2802,19 +2802,29 @@ length
 
 Arguments ChainSecure.BoundaryHop wb%_function_scope s2
 ChainSecure.ChainSecure1 =
-fun (hostv : Bytes.bytes) (O0 : Type) (orgsB orgsF : nat -> O0) (S : ChainTrace.jst) =>
+fun (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+  (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes) (q : Spec.Profile) 
+  (O0 : Type) (orgsB orgsF : nat -> O0) (S : ChainTrace.jst) =>
 ChainSecure.ChainSecure
   (XSpec.XSecure
      (ListDef.seq 0
         (length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S))))
-     (XSpec.front_h1 S) (fun q a : Spec.request => ScopeCompose.R_chain SpRun.req_sim hostv a q)
+     (XSpec.front_h1 S) (fun q0 a : Spec.request => ScopeCompose.R_chain SpRun.req_sim hostv a q0)
      (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)))
   (ChainSecure.OriginSecure1 hostv O0 orgsB orgsF S)
-  (ChainSecure.BoundaryHop ReqFwdSp.qw_bytes_sp (ChainTrace.j2 S)) (ChainSecure.LifecycleSecure1 S)
+  (ChainSecure.BoundaryHop ReqFwdSp.qw_bytes_sp (ChainTrace.j2 S))
+  (ChainSecure.LifecycleSecure1 lim early hostv buffering part q S)
   (ChainSecure.CommitAccepted1 hostv S)
-     : Bytes.bytes -> forall O : Type, (nat -> O) -> (nat -> O) -> ChainTrace.jst -> Prop
+     : nat ->
+       (Bytes.bytes -> Bytes.bytes -> bool) ->
+       Bytes.bytes ->
+       bool ->
+       (Bytes.bytes -> list Bytes.bytes) ->
+       Spec.Profile -> forall O : Type, (nat -> O) -> (nat -> O) -> ChainTrace.jst -> Prop
 
-Arguments ChainSecure.ChainSecure1 hostv O%_type_scope (orgsB orgsF)%_function_scope S
+Arguments ChainSecure.ChainSecure1 lim%_nat_scope early%_function_scope 
+  hostv buffering%_bool_scope part%_function_scope q O%_type_scope (orgsB orgsF)%_function_scope 
+  S
 ChainSecure.ChainSecure2 =
 fun (p : H2State.sprofile) (r : H2State.role) (limit : nat) (hostv : Bytes.bytes) 
   (O : Type) (orgsB orgsF : nat -> O) (S : H2Chain.hj) =>
@@ -2867,3 +2877,153 @@ CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S) <> nil
      : H3Chain.j3 -> Prop
 
 Arguments Sat.NonTrivial3 S
+H2Chain.keep_blk =
+fun (I I' : nat -> H2Chain.sin) (s : nat) =>
+H2Chain.upd_in I s
+  {|
+    H2Chain.i_blk := H2Chain.i_blk (I' s);
+    H2Chain.i_fs := H2Chain.i_fs (I s);
+    H2Chain.i_data := H2Chain.i_data (I s);
+    H2Chain.i_tr := H2Chain.i_tr (I s)
+  |}
+     : (nat -> H2Chain.sin) -> (nat -> H2Chain.sin) -> nat -> nat -> H2Chain.sin
+
+Arguments H2Chain.keep_blk (I I')%_function_scope (s _)%_nat_scope
+ChainSecure.LifecycleSecure1 =
+fun (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes)
+  (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes) (q : Spec.Profile)
+  (S : ChainTrace.jst) =>
+length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)) <=
+length (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)) /\
+length (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)) <=
+length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)) /\
+(CompTrace.s_bclosed Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S) = true ->
+ forall S' : ChainTrace.jst,
+ ChainTrace.JStep lim early hostv buffering part (InstH1.spec_full_mr q) S S' ->
+ CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S') =
+ CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S) /\
+ CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S') =
+ CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S) /\
+ CompTrace.s_bclosed Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S') = true)
+     : nat ->
+       (Bytes.bytes -> Bytes.bytes -> bool) ->
+       Bytes.bytes ->
+       bool -> (Bytes.bytes -> list Bytes.bytes) -> Spec.Profile -> ChainTrace.jst -> Prop
+
+Arguments ChainSecure.LifecycleSecure1 lim%_nat_scope early%_function_scope 
+  hostv buffering%_bool_scope part%_function_scope q S
+ChainSecure.FieldsBound3 =
+fun (reject : nat -> bool) (mp : H2Msg.mprofile) (qpf : Qpack.qprofile)
+  (sget : nat -> option Spec.field) (S : H3Chain.j3) =>
+forall (s : nat) (c0 : QpackH3.qconn) (x : Bytes.bytes),
+List.In (s, c0, x) (H3Chain.t_log (H3Chain.j_h3 S)) ->
+x = H3Chain.t_rb (H3Chain.j_h3 S) s /\
+exists
+  (m : H3Wire.h3msg) (hs : list Spec.field) (q : H2Msg.h2req) (k : Qpack.qpend) 
+(sec : QpackH3.qsec) (r : InstQpack.qraw) (tb t1 : Qpack.dqtable),
+  H3Wire.h3_front reject true x = H3Wire.NOk m /\
+  QpackH3.dq_conn s c0 0 (H3Wire.n_header m) = H3Msg.QdOk hs /\
+  H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c0) mp true x = H3Msg.OAccept q /\
+  QpackH3.sec_at c0 s 0 = Some (k, sec) /\
+  H3Live.qprefix_parse (H3Wire.n_header m) = Some r /\
+  InstQpack.qsec_of_raw tb r = Some sec /\
+  QpackH3.tbl_later t1 (QpackH3.qc_tbl c0) /\ QpackH3.qdec_sec qpf sget t1 sec = H3Msg.QdOk hs
+     : (nat -> bool) ->
+       H2Msg.mprofile -> Qpack.qprofile -> (nat -> option Spec.field) -> H3Chain.j3 -> Prop
+
+Arguments ChainSecure.FieldsBound3 reject%_function_scope mp qpf sget%_function_scope S
+H2Glue.u_step =
+fun (hp : Hpack.hprofile) (st : Hpack.hstate * (nat -> H2Chain.sin)) (u : H2Wire.unit_) =>
+let (hst, M) := st in
+match u with
+| H2Wire.UBlock b =>
+    match Hpack.hdecode_st hp hst (H2Wire.b_raw b) with
+    | Some (fs, hst') =>
+        let x := M (H2Wire.b_sid b) in
+        Some
+          (hst',
+           H2Chain.upd_in M (H2Wire.b_sid b)
+             match H2Chain.i_fs x with
+             | Some _ =>
+                 {|
+                   H2Chain.i_blk := H2Chain.i_blk x;
+                   H2Chain.i_fs := H2Chain.i_fs x;
+                   H2Chain.i_data := H2Chain.i_data x;
+                   H2Chain.i_tr := Some fs
+                 |}
+             | None =>
+                 {|
+                   H2Chain.i_blk := H2Chain.i_blk x;
+                   H2Chain.i_fs := Some fs;
+                   H2Chain.i_data := H2Chain.i_data x;
+                   H2Chain.i_tr := H2Chain.i_tr x
+                 |}
+             end)
+    | None => None
+    end
+| H2Wire.UData s d _ =>
+    let x := M s in
+    Some
+      (hst,
+       H2Chain.upd_in M s
+         {|
+           H2Chain.i_blk := H2Chain.i_blk x;
+           H2Chain.i_fs := H2Chain.i_fs x;
+           H2Chain.i_data := H2Chain.i_data x ++ d :: nil;
+           H2Chain.i_tr := H2Chain.i_tr x
+         |})
+| H2Wire.UOther _ _ => Some (hst, M)
+end
+     : Hpack.hprofile ->
+       Hpack.hstate * (nat -> H2Chain.sin) ->
+       H2Wire.unit_ -> option (Hpack.hstate * (nat -> H2Chain.sin))
+
+Arguments H2Glue.u_step hp st u
+H2Glue.u_run =
+fun hp : Hpack.hprofile =>
+fix u_run (st : Hpack.hstate * (nat -> H2Chain.sin)) (us : list H2Wire.unit_) {struct us} :
+    option (Hpack.hstate * (nat -> H2Chain.sin)) :=
+  match us with
+  | nil => Some st
+  | (u :: us')%list =>
+      match H2Glue.u_step hp st u with
+      | Some st' => u_run st' us'
+      | None => None
+      end
+  end
+     : Hpack.hprofile ->
+       Hpack.hstate * (nat -> H2Chain.sin) ->
+       list H2Wire.unit_ -> option (Hpack.hstate * (nat -> H2Chain.sin))
+
+Arguments H2Glue.u_run hp st us%_list_scope
+H2Glue.Rf =
+fun a b : Hpack.hstate * (nat -> H2Chain.sin) => fst a = fst b /\ H2Glue.fields_eq (snd a) (snd b)
+     : Hpack.hstate * (nat -> H2Chain.sin) -> Hpack.hstate * (nat -> H2Chain.sin) -> Prop
+
+Arguments H2Glue.Rf a b
+H2Glue.fields_eq =
+fun I J : nat -> H2Chain.sin =>
+forall s : nat,
+H2Chain.i_fs (I s) = H2Chain.i_fs (J s) /\
+H2Chain.i_data (I s) = H2Chain.i_data (J s) /\ H2Chain.i_tr (I s) = H2Chain.i_tr (J s)
+     : (nat -> H2Chain.sin) -> (nat -> H2Chain.sin) -> Prop
+
+Arguments H2Glue.fields_eq (I J)%_function_scope
+H2Glue.in_run_z06 =
+fun hp : Hpack.hprofile =>
+fix in_run_z06
+  (st : Hpack.hstate * (nat -> H2Chain.sin)) (fs : list (H2Wire.frame * bool)) {struct fs} :
+    option (Hpack.hstate * (nat -> H2Chain.sin)) :=
+  match fs with
+  | nil => Some st
+  | ((f, ok) :: fs')%list =>
+      match H2Glue.in_frame_z06 hp (fst st) (snd st) f ok with
+      | Some st' => in_run_z06 st' fs'
+      | None => None
+      end
+  end
+     : Hpack.hprofile ->
+       Hpack.hstate * (nat -> H2Chain.sin) ->
+       list (H2Wire.frame * bool) -> option (Hpack.hstate * (nat -> H2Chain.sin))
+
+Arguments H2Glue.in_run_z06 hp st fs%_list_scope

@@ -2801,3 +2801,84 @@ H2Accept.h2_commit_accepted
             H2Msg.q_method qr = Spec.req_method rin /\
             H2Msg.q_path qr = Spec.req_target rin /\
             List.incl (Spec.req_fields rin) (H2Msg.q_fields qr))
+H2Accept.h2_dev_commit
+     : exists (S0 : H2Chain.hj) (x : H2Chain.sin) (rin : Spec.request),
+         H2Chain.HReach H2State.p_lenient H2State.RServer 100 false H2Run.hostv_h2 true
+           H2Run.part_h2 Hpack.p_std H2Run.ch_ex ReqFwdSp.qw_bytes_sp
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         H2Chain.rt_ok (H2Chain.h_ws S0) /\
+         length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S0)) = 1 /\
+         List.nth_error (H2Chain.h_log S0) 0 = Some (1, x) /\
+         H2Accept.H2ImplementationAccepted x rin /\
+         (forall (mp : H2Msg.mprofile) (qr : H2Msg.h2req), ~ H2Accept.H2RFCMessageAccepted mp x qr)
+H2Accept.h2_witness_compat
+     : exists S0 : H2Chain.hj,
+         H2Chain.HReach H2State.p_lenient H2State.RServer 100 false H2Run.hostv_h2 true
+           H2Run.part_h2 Hpack.p_std H2Run.ch_ex ReqFwdSp.qw_bytes_sp
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         length (H2Chain.h_log S0) = 2 /\
+         (forall (s : nat) (x : H2Chain.sin),
+          List.In (s, x) (H2Chain.h_log S0) ->
+          H2Accept.H2Compat H2Msg.p_strict x /\
+          exists (rin : Spec.request) (qr : H2Msg.h2req),
+            H2Accept.H2ImplementationAccepted x rin /\
+            H2Accept.H2RFCMessageAccepted H2Msg.p_strict x qr)
+H3Bound.j3reachb_reach
+     : forall (lim : nat) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (t0 : Qpack.dqtable) (S : H3Chain.j3),
+       H3Bound.J3ReachB lim reject mp qpf sget promised hostv buffering part wb mr2 t0 S ->
+       H3Chain.J3Reach lim false reject mp qpf sget promised hostv buffering part wb mr2 t0 S
+H3Bound.binv_reach
+     : forall (lim : nat) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (t0 : Qpack.dqtable) (S : H3Chain.j3),
+       H3Bound.J3ReachB lim reject mp qpf sget promised hostv buffering part wb mr2 t0 S ->
+       H3Bound.BInv reject qpf sget promised t0 (H3Chain.j_h3 S)
+H3Bound.qpack_section_input_bound
+     : forall (lim : nat) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (t0 : Qpack.dqtable) (S : H3Chain.j3) (sid ord : nat) (k : Qpack.qpend) 
+         (s : QpackH3.qsec),
+       H3Bound.J3ReachB lim reject mp qpf sget promised hostv buffering part wb mr2 t0 S ->
+       QpackH3.sec_at (H3Chain.t_c (H3Chain.j_h3 S)) sid ord = Some (k, s) ->
+       Qpack.qp_sid k = sid /\
+       exists tb : Qpack.dqtable,
+         H3Bound.QSectionBound reject (H3Chain.t_rb (H3Chain.j_h3 S))
+           (H3Chain.t_dr (H3Chain.j_h3 S)) tb sid ord s
+H3Bound.h3_commit_fields_bound
+     : forall (lim : nat) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (t0 : Qpack.dqtable) (S : H3Chain.j3) (s : nat) (c0 : QpackH3.qconn) 
+         (x : Bytes.bytes),
+       H3Bound.J3ReachB lim reject mp qpf sget promised hostv buffering part wb mr2 t0 S ->
+       List.In (s, c0, x) (H3Chain.t_log (H3Chain.j_h3 S)) ->
+       x = H3Chain.t_rb (H3Chain.j_h3 S) s /\
+       exists
+         (m : H3Wire.h3msg) (hs : list Spec.field) (q : H2Msg.h2req) (k : Qpack.qpend) 
+       (sec : QpackH3.qsec) (r : InstQpack.qraw) (tb t1 : Qpack.dqtable),
+         H3Wire.h3_front reject true x = H3Wire.NOk m /\
+         QpackH3.dq_conn s c0 0 (H3Wire.n_header m) = H3Msg.QdOk hs /\
+         H3Msg.h3_outcome_q reject (QpackH3.dq_conn s c0) mp true x = H3Msg.OAccept q /\
+         QpackH3.sec_at c0 s 0 = Some (k, sec) /\
+         H3Live.qprefix_parse (H3Wire.n_header m) = Some r /\
+         InstQpack.qsec_of_raw tb r = Some sec /\
+         QpackH3.tbl_later t1 (QpackH3.qc_tbl c0) /\
+         QpackH3.qdec_sec qpf sget t1 sec = H3Msg.QdOk hs
+H3Bound.jbrun_sound
+     : forall (lim : nat) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (t0 : Qpack.dqtable) (es : list H3Bound.hbev) (S S' : H3Chain.j3),
+       H3Bound.J3ReachB lim reject mp qpf sget promised hostv buffering part wb mr2 t0 S ->
+       H3Bound.jbrun lim reject mp qpf sget promised hostv buffering part wb mr2 S es = Some S' ->
+       H3Bound.J3ReachB lim reject mp qpf sget promised hostv buffering part wb mr2 t0 S'
