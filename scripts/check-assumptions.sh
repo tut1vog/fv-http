@@ -1380,6 +1380,44 @@ check_closed "RR request and response" "$tmp/CheckRR.v" -R _build/default/theori
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckRR.v")" -eq 26 ] \
   || { echo "error: expected 26 RR theorems in the list" >&2; exit 1; }
 
+# bridge/ImplRR.v, ImplRRWit.v: closing the response side (docs/request-response.md,
+# RRC): index-bound e2e, suffix and strict consumption, response tiles,
+# FIN/close lifecycle, delivery bound, and the reader contract.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckRRC.v" <<'V'
+From FvNgxBridge Require ImplRR ImplRRWit.
+Print Assumptions ImplRR.line_suffix.
+Print Assumptions ImplRR.pline_suffix.
+Print Assumptions ImplRR.suffix_trans.
+Print Assumptions ImplRR.Fields_suffix.
+Print Assumptions ImplRR.Chunked_suffix.
+Print Assumptions ImplRR.Body_suffix.
+Print Assumptions ImplRR.Resp_suffix.
+Print Assumptions ImplRR.Exchange_suffix.
+Print Assumptions ImplRR.exchange_suffix.
+Print Assumptions ImplRR.refines_spec.
+Print Assumptions ImplRR.refines_suffix.
+Print Assumptions ImplRR.f2_sim_trans.
+Print Assumptions ImplRR.rr_e2e_indexed.
+Print Assumptions ImplRR.rr_e2e_rfc.
+Print Assumptions ImplRR.rr_deliver_bound.
+Print Assumptions ImplRR.tile_of_read.
+Print Assumptions ImplRR.rr_resp_tiles.
+Print Assumptions ImplRR.rr_instance_resp.
+Print Assumptions ImplRR.rrstep_fin.
+Print Assumptions ImplRR.rr_fin_frozen.
+Print Assumptions ImplRR.pstep_bclosed.
+Print Assumptions ImplRR.rr_bclosed_frozen.
+Print Assumptions ImplRR.shape_sim.
+Print Assumptions ImplRR.rr_exchange_shape_xr.
+Print Assumptions ImplRRWit.rfc_refines.
+Print Assumptions ImplRRWit.naive_not_refines.
+V
+check_closed "RRC response closure" "$tmp/CheckRRC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckRRC.v")" -eq 26 ] \
+  || { echo "error: expected 26 RRC theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.
