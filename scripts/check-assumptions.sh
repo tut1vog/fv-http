@@ -1973,6 +1973,32 @@ check_closed "BM family total theorem" "$tmp/CheckBM.v" -R _build/default/theori
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBM.v")" -eq 3 ] \
   || { echo "error: expected 3 BM theorems in the list" >&2; exit 1; }
 
+# bridge/ExtLifecycle.v: lifecycle safety for extended contracts (docs/impl-evidence.md, BU07-BU10).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckBU.v" <<'V'
+From FvNgxBridge Require ExtLifecycle.
+Print Assumptions ExtLifecycle.sim_life_fsim.
+Print Assumptions ExtLifecycle.life_inv_m.
+Print Assumptions ExtLifecycle.life_model_secure_m.
+Print Assumptions ExtLifecycle.life_obs_preserved_m.
+Print Assumptions ExtLifecycle.sim_life_secure.
+Print Assumptions ExtLifecycle.ext_life_secure.
+Print Assumptions ExtLifecycle.safelife_m_ext.
+Print Assumptions ExtLifecycle.spec_req_forall2.
+Print Assumptions ExtLifecycle.removelast_forall2.
+Print Assumptions ExtLifecycle.safelife_m_spec.
+Print Assumptions ExtLifecycle.safelife_ext_empty.
+Print Assumptions ExtLifecycle.ext_life_v1.
+Print Assumptions ExtLifecycle.zp_life_secure.
+Print Assumptions ExtLifecycle.zp_state_reach.
+Print Assumptions ExtLifecycle.zp_beyond_v1.
+Print Assumptions ExtLifecycle.fam_life_ext.
+V
+check_closed "BU extended lifecycle" "$tmp/CheckBU.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckBU.v")" -eq 16 ] \
+  || { echo "error: expected 16 BU theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.
@@ -3512,7 +3538,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize ExtContract.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -4412,6 +4438,30 @@ Print Assumptions StreamRealize.zp_least.
 Print Assumptions StreamRealize.zp_eacc.
 Print Assumptions StreamRealize.zp_srefines.
 Print Assumptions StreamRealize.stream_realize_matrix.
+Print Assumptions ExtContract.gammaup_iff.
+Print Assumptions ExtContract.exact_sim.
+Print Assumptions ExtContract.readsas_sim.
+Print Assumptions ExtContract.contract_sim.
+Print Assumptions ExtContract.reslegal_obligations.
+Print Assumptions ExtContract.rr_top_vacuous.
+Print Assumptions ExtContract.comp_wfp.
+Print Assumptions ExtContract.wait_all_wfp.
+Print Assumptions ExtContract.comp_not_wfp.
+Print Assumptions ExtContract.ext_model_wfp.
+Print Assumptions ExtContract.gamma_false_of_spec.
+Print Assumptions ExtContract.ext_contract_sim.
+Print Assumptions ExtContract.ext_contract_extup.
+Print Assumptions ExtContract.ext_model_empty.
+Print Assumptions ExtContract.ext_contract_v1.
+Print Assumptions ExtContract.nul_par_wfp.
+Print Assumptions ExtContract.gamma_nul_cons.
+Print Assumptions ExtContract.gamma_nul_nil.
+Print Assumptions ExtContract.nul_reslegal.
+Print Assumptions ExtContract.nul_compatible.
+Print Assumptions ExtContract.zp_ext_model.
+Print Assumptions ExtContract.zp_ext_contract.
+Print Assumptions ExtContract.fam_ext_contract.
+Print Assumptions ExtContract.ext_contract_matrix.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
