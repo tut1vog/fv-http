@@ -63,6 +63,14 @@ ROOTS = [
     ("SDObsH23.dtags", "HTTP/2 DATA units (v12, SD96)"),
     ("SDObsH23.J3TS", "HTTP/3 tag-carrying step (v12, SD92)"),
     ("SDObsH23.sbytes", "HTTP/3 stream bytes (v12, SD98)"),
+    ("SDTrans.HopSI", "per-hop integrity (v13, SD103)"),
+    ("SDTrans.TransSource", "translation source (v13, SD104)"),
+    ("SDTrans.TransInj", "translation injectivity (v13, SD104)"),
+    ("SDTrans.TransPolicy", "translation policy (v13, SD105)"),
+    ("SDTrans.E2EOrigin", "end-to-end origin (v13, SD106)"),
+    ("SDTrans.E2EExclusive", "end-to-end exclusivity (v13, SD106)"),
+    ("SDTrans.SemPres", "semantic preservation (v13, SD107)"),
+    ("SDTrans.LifeSafe", "lifecycle safety (v13, SD108)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
