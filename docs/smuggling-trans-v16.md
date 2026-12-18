@@ -56,3 +56,5 @@
 ## 5. v16 冻结根
 
 `SDTransStrong.CommitCover`；`SDTransJoint.KStep`、`kev`、`ktrace`、`MidR`、`RelF`、`idown`；`SDTransJointH.E2E3`。旧哈希不变。
+
+> v17（`smuggling-sem-v17.md`）：`RelF` 是 `fwd` 的函数图，`SemFull … (RelN …)` 不蕴含独立策略（`const_fwd_violates`）；最终读方提交的策略完整性见 v17。

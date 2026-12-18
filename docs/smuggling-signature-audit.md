@@ -14,7 +14,7 @@
 
 ## 结果
 
-- 当前数目见下方生成节的首行（v16：656 条 SD 结果中 163 条提到契约，新增 10 条来自 SDTransJoint 与 SDTransJointH 各 5 条（SDTransStrong 不涉及契约）；v15 时为 589 条中 153 条；v14 时为 533 条中 146 条；v13 时为 494 条中 136 条；v12 时为 476 条中 136 条；v11 时为 425 条中 134 条）。
+- 当前数目见下方生成节的首行（v17：680 条 SD 结果中 168 条提到契约，新增 5 条：SDSemJoint 4 条、SDSemPolicy 1 条；v16 时为 656 条中 163 条；v15 时为 589 条中 153 条；v14 时为 533 条中 146 条；v13 时为 494 条中 136 条；v12 时为 476 条中 136 条；v11 时为 425 条中 134 条）。
 - 6 个前提单元格无法判定（`P?`）。它们的证明项在 `let` 或策略生成的结构之后才引入该前提。
 - **2 个前提被证明项判为没有用到**：`SDCarrier.idx_bound` 与 `SDSyntax.locate` 的 `Incr cs`。这两个引理的结论只用列表长度与「最后一个元素」的比较就能推出，不需要单调性。这是签名审计看不到的信息。
 - 稳定性前提一表回答 SD-R13：关于执行的结果里，**只有 `SDUnique.record_unique_on` 用 `StableOn`**。`trace_safe` 的全部推论（`exec_refexact`、`h1_exec_msg_provfree_nms`、`exec_no_swallow` 等）仍然以 `accept_stable` 为前提。
@@ -24,7 +24,7 @@
 
 <!-- sd-signature:begin -->
 
-163 of 656 SD results mention a contract; 6 premise cells are undetermined; 2 contract premises are unused by their proof terms.
+168 of 680 SD results mention a contract; 6 premise cells are undetermined; 2 contract premises are unused by their proof terms.
 
 | theorem | Exec | Reach | RunRec | faithful_tr | accept_stable | StableOn | MsgFaithful | MsgStable | HeadFaithful | WHead | UWF | DWF | InRange | HeadAgree | Incr | Within |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -120,6 +120,11 @@
 | `SDPoint.determined_refine` |  |  |  |  |  |  |  |  |  |  | d | d | d |  | d |  |
 | `SDPoint.abstraction_sound` |  |  |  |  |  |  |  |  |  |  | d | d | d |  | d |  |
 | `SDPoint.abstraction_complete` |  |  |  |  |  |  |  |  |  |  | d | d | d | P? | d |  |
+| `SDSemJoint.h2_joint_integrity` | C |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDSemJoint.h3_joint_integrity` | C |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDSemJoint.h2_joint_integrity_nonvacuous` | C |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `SDSemJoint.h3_joint_integrity_nonvacuous` | C |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `SDSemPolicy.h1_read_bridge` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
 | `SDSpec.smuggling_free_iff` |  |  |  |  |  |  |  |  |  |  | P | P | P |  | d |  |
 | `SDSpec.smuggling_iff` |  |  |  |  |  |  |  |  |  |  | P | P | P |  | d |  |
 | `SDSpec.exec_smuggling_free` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
@@ -229,6 +234,7 @@ Stability premise of every result about executions (`Exec`, `Reach` or `RunRec` 
 | `SDObs.real_trace_msg` | `accept_stable` |
 | `SDObsH1.exec_recx` | `accept_stable` |
 | `SDObsH1.h1_obs_adequate` | `accept_stable` |
+| `SDSemPolicy.h1_read_bridge` | `accept_stable` |
 | `SDSpec.exec_smuggling_free` | `accept_stable` |
 | `SDSynObs.commit_head` | `accept_stable` |
 | `SDSynObs.exec_heads` | `accept_stable` |

@@ -99,6 +99,14 @@ ROOTS = [
     ("SDTransJoint.RelF", "forwarding relation (v16, SD137)"),
     ("SDTransJoint.idown", "owner function of an HTTP/1.1 hop (v16, SD136)"),
     ("SDTransJointH.E2E3", "three-hop conclusion (v16, SD138)"),
+    ("SDSemPolicy.fnorm", "field value normalisation (v17, SD142)"),
+    ("SDSemPolicy.Preserve", "end-to-end semantic policy (v17, SD142)"),
+    ("SDSemPolicy.Graph", "graph relation of a function (v17, SD144)"),
+    ("SDSemPolicy.CommitSemIntegrity", "final commit semantic integrity (v17, SD146)"),
+    ("SDSemPolicy.ReadBridge", "reader bridge of the last hop (v17, SD145)"),
+    ("SDSemPolicy.EPol", "policy on a decoded source (v17, SD142)"),
+    ("SDSemJoint.Dec2", "HTTP/2 source decoding (v17, SD148)"),
+    ("SDSemJoint.Dec3", "HTTP/3 source decoding (v17, SD149)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
