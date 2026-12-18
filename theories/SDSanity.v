@@ -36,9 +36,9 @@ Import ListNotations.
 (** ** Tactics for concrete traces *)
 Ltac enum H :=
   apply nth_error_enum in H; cbn in H; repeat destruct H as [H|H]; try contradiction;
-  try discriminate H; injection H; intros; subst.
+  try discriminate H; try (injection H; intros; subst).
 
-Ltac src H := cbn in H; repeat destruct H as [H|H]; try contradiction; injection H; intros; subst.
+Ltac src H := cbn in H; repeat destruct H as [H|H]; try contradiction; try discriminate H; try (injection H; intros; subst).
 
 Ltac acc H := let u := fresh "u" in let E := fresh "E" in let Eu := fresh "Eu" in
   destruct H as (u & E & Eu); enum E; cbn in Eu; subst.
