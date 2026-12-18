@@ -48,6 +48,8 @@ ROOTS = [
     ("SDGenericWF.CarrierWF", "carrier well-formedness (v9, SD65)"),
     ("SDGenericH2.h2_w", "HTTP/2 writer projection (v9, SD67)"),
     ("SDGenericH2.h2_r", "HTTP/2 reader projection (v9, SD67)"),
+    ("SDGenericH3.h3_w", "HTTP/3 writer projection (v10, SD75)"),
+    ("SDGenericH3.h3_r", "HTTP/3 reader projection (v10, SD75)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
