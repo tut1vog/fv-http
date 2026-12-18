@@ -199,7 +199,7 @@
 | `theories/MidChain.v` | `ChainTrace` 联合系统对中间件参数化：读者 `mr1`、写出 `fwd`、检查 `ok`、策略 `Pol`；`MStep`、`MReach`、`mreach_parts`、`mid_trace_safe`（两跳各自 `Inv`，中间件写出是其提交的 `Pol` 像，后端提交是前端写出的 `R_mid` 前缀）、`mid_trace_semantic`，可执行联合步 `mjstep_fn` 与 `mjrun_sound` |
 | `theories/HapChain.v` | HAProxy 接入联合轨迹：`hap_mid_trace`，前端 → HAProxy → RFC 后端 `hap_rfc_mid_trace`、`hap_rfc_mid_trace_semantic`，HAProxy → HAProxy `hap_hap_mid_trace_semantic`；非空见证 `hap_chain_run_witness`（三个写出，HAProxy 读入两个、Host 不变地转发，读到 `Connection: close` 后停读，后端提交两个）与 `hap_chain_run_safe` |
 | `theories/SecLattice.v` | W08：五条安全性质之间的蕴含与独立。Origin 蕴含 Order（`origin_order`），Request 与 Origin 恰为 `Semantic`（`request_origin_semantic`），Boundary、Request、Origin 在单对列表上相互独立（`indep_request`、`indep_origin`、`indep_boundary`），列表语义不足以保证生命周期（`indep_conn`）；`four_suffice` 不含 Connection，五条的最小充分集见 `SecObs.v` |
-| `theories/SD*.v` | 请求走私定义分支（SD01–SD140），候选定义、对照、外部证据归约；正式定义 `SDSpec.SmugglingFree`（K3，`docs/smuggling-k3-spec.md`），与主线的关系见 `docs/smuggling-assurance.md`；检查 `scripts/check-sd.sh` |
+| `theories/SD*.v` | 请求走私定义分支（SD01–SD150），候选定义、对照、外部证据归约；正式定义 `SDSpec.SmugglingFree`（K3，`docs/smuggling-k3-spec.md`），与主线的关系见 `docs/smuggling-assurance.md`；检查 `scripts/check-sd.sh` |
 | `theories/SDGeneric.v`、`SDGenericH1.v` | 协议无关的结构完整性 `StructIntegrity`（载体单元上的锚点与足迹，不要求连续区间）；H1 实例在良构域上等价于 `SDSpec.SmugglingFree`（`h1_conservative`）；见 `docs/smuggling-generic-v8.md` |
 | `theories/SDGenericWF.v`、`SDGenericH2.v` | 通用规范下的良构层（`CarrierWF`、三种身份唯一性）；HTTP/2 实例：写方足迹取帧标签，读方足迹取读方状态变化，nginx H2 链满足 `StructIntegrity`（`h2_chain_si`）；见 `docs/smuggling-h2-v9.md` |
 | `theories/SDGenericH2T.v`、`SDGenericH3.v` | 带实际提交时刻的 H2 执行（`h2_chain_si_timed`、执行级见证）；HTTP/3 实例：读方来源标签与 nginx 缓冲同步，nginx H3 链满足 `StructIntegrity`（`h3_chain_si`）；见 `docs/smuggling-h3-v10.md` |
@@ -212,6 +212,8 @@
 | `theories/SDTransJoint.v` | 前端、HTTP/1.1 中间节点、后端的联合执行 `KStep` 及其轨迹 `ktrace`；由执行推出 `BridgeSafe`、`MidSafe`、生命周期与 `CommitOnce`；`lift` |
 | `theories/SDTransJointH.v` | H2/H3 → H1 → H1 综合定理 `h2_joint_e2e`、`h3_joint_e2e` 及两个非空联合实例 |
 | `theories/JointRun.v` | 两个联合实例的计算部分（第 2 跳的投递与两次读取，`vm_compute`），供 `SDTransJointH` 使用 |
+| `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
+| `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SecObs.v` | X01：链的统一观察对象 `cobs`（第 1 跳、第 2 跳、生命周期分开）上的五个谓词；最小充分集 {Boundary, Request, Origin, Connection}（`five_from_four`），四条各自不可去掉（`obs_indep_*`）；链模型的观察满足全部五条（`chain_obs_secure`，`ConnO` 对任意位置的关闭成立）；联合执行中关闭后提交与写出不再变化（`trace_closed_frozen`） |
 | `theories/ChainOrigin.v` | X03：联合轨迹中的三方独立来源记录。端到端 `Semantic` 当且仅当后端与前端记录一致（`chain_trace_semantic_iff`），每跳一致充分不必要（`chain_trace_origin_hops`、`chain_trace_hop_origin_not_needed`），可达状态上的不一致见证（`chain_trace_origin_mismatch`） |
 | `theories/ChainRelay.v` | X02：联合轨迹与 V 系列批处理中继的对应。nginx 的写出是 `ngx_relay_close` 的前缀（`chain_trace_relay`），后端提交是其上批处理流的前缀（`chain_trace_relay_back`、`chain_trace_hop2`），RFC 后端的端到端关系由 `ngx_e2e_chain` 原样得出（`ngx_rfc_chain_trace_e2e`） |
@@ -265,7 +267,7 @@
 | `theories/H3Abort.v` | RFC 9114 §4.1.1、§7.2.3：取消请求时中止哪些方向、CANCEL_PUSH 时怎样中止推送，作为 HTTP/3 层向 QUIC 发出的请求 |
 | `theories/Schema.v` | profile schema 与语义的连接：限制层（`Limit`、`limit_keeps_agreement`，nginx、HAProxy、Tomcat、Envoy、Node、Pingora、curl 的取值）、请求行偏差词汇（`LeadDev`、`ReqLineDev`）及其见证（`reqline_dev_semantics`）、可观测性标注 |
 | `theories/XReqLine.v` | 请求行偏差的语义：`XLead`、`XReqLine`、`XHead`、`XReq`；不选偏差时等于 `Req`（`xreq_rfc_iff`），每个条目一条见证 |
-| `theories/Candidates.v`、`H1Infer.v`、`InferResult.v`、`ProfileEquiv.v`、`ClassCount.v`、`BehaviourOrder.v`、`Approximation.v`、`BestApprox.v`、`AcceptFilter.v`、`MeetClosure.v`、`ProfileClosure.v`、`ConstrainedSilence.v`、`ProfileV1.v`、`ImplContract.v`、`ContractEvidence.v`、`IndepParser.v`、`IndepService.v`、`IndepFamily.v`、`UpperEvidence.v`、`ObsEvidence.v`、`BlindCompare.v`、`Expressiveness.v`、`DeployDomain.v` 等 | 闭源实现的 profile 推断：候选集合、观察等价、计数、行为偏序与格、上下近似、`meet` 是交集与伽罗瓦连接、语言闭包、结构化空间上的不可辨识性、Profile v1 冻结基线、实现契约与独立证据（`docs/profile-inference.md`、`docs/profile-v1.md`、`docs/impl-evidence.md`） |
+| `theories/Candidates.v`、`H1Infer.v`、`InferResult.v`、`ProfileEquiv.v`、`ClassCount.v`、`BehaviourOrder.v`、`Approximation.v`、`BestApprox.v`、`AcceptFilter.v`、`MeetClosure.v`、`ProfileClosure.v`、`ConstrainedSilence.v`、`ProfileV1.v`、`ImplContract.v`、`ContractEvidence.v`、`IndepParser.v`、`IndepService.v`、`IndepFamily.v`、`UpperEvidence.v`、`ObsEvidence.v`、`BlindCompare.v`、`Expressiveness.v`、`CoreResidual.v`、`DeployDomain.v` 等 | 闭源实现的 profile 推断：候选集合、观察等价、计数、行为偏序与格、上下近似、`meet` 是交集与伽罗瓦连接、语言闭包、结构化空间上的不可辨识性、Profile v1 冻结基线、实现契约与独立证据（`docs/profile-inference.md`、`docs/profile-v1.md`、`docs/impl-evidence.md`） |
 | `scripts/check-indep.py` | 独立实现 `IndepParser.indep` 的证明项依赖审计（BK04，CI audit 作业） |
 | `scripts/check-profile-v1.py`、`scripts/test_check_profile_v1.py`、`docs/profile-v1-freeze.txt` | Profile v1 的语义与接口冻结清单、检查及其回归测试（CI build 作业） |
 | `theories/Main.v` | 主定理 |
