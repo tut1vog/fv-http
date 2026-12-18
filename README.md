@@ -62,6 +62,7 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/NgxCache.v` | nginx `proxy_cache` 作为 RFC 9111 缓存的实例 `ngx_cfg`，`ngx_store_sound` 与有效期偏差 |
 | `theories/NgxH2.v`、`theories/NgxH3.v` | nginx 的 HTTP/2、HTTP/3 接收方（头部节与 DATA 帧的流状态视图）对照 RFC 9113/9114 模型，偏差只来自源码转写 |
 | `bridge/theories/Bridge*.v` | nginx 的函数模型与 fv-nginx 的 VST 模型等价：请求行（含交给 `ngx_http_validate_host` 的主机）、chunked、头部行、`validate_host`，以及写出器 `ngx_http_proxy_create_request`（`create_request_bridge`，默认配置），所以 fv-http 的 nginx 定理说的就是 C 代码；见 `docs/nginx-bridge.md` |
+| `bridge/theories/Impl*.v` | 实现精化（IR01–IR08）：nginx HTTP/1.1 路径的实现层连接状态机（`c->buffer`、`recv()` 任意分片、判定、写上游、关闭），请求判定 `c_req` 由 fv-nginx 的 VST 模型组合而成（`c_req_refines`），单步模拟到 `ChainTrace.JStep`（`csim`、`creach_jreach`），写出字节即 `qw_bytes_sp`（`cwrite_bridge`），`ChainSecure1` 传递到实现（`impl_chain_secure`，非空见证 `impl_sat`）；可信基逐项见 `docs/impl-refinement.md` |
 | `theories/ReqFwdSp.v` | 字段行写成「name: value」的转发请求 `qser_sp`（nginx 真正写出的形式）：严格读者读回 `qser_sp_roundtrip`，nginx、HAProxy、RFC 后端把冒号后的 SP 当 OWS 读掉 `faithful_sp_ngx`/`hap`/`spec`，配对 `pair_ngx_ngx_sp`、`pair_ngx_hap_sp`、`pair_ngx_rfc_sp` |
 | `theories/HapReqLine.v` | HAProxy 3.5.0 `h1_headers_to_hdr_list` 请求行部分的函数模型 `hap_reqline`、与 `HapRL` 的精化、与 RFC `ReqLine`/`Head` 的对齐，以及 HAProxy 的 RFC profile `hap_profile` |
 | `theories/HapHeaders.v` | HAProxy 3.5.0 字段节状态机与逐字段索引（Transfer-Encoding、Content-Length、Connection、Upgrade、Host、带 `_` 的名字）的函数模型；`hap_headers_refines`：模型恰好是 `Fields hap_profile` 再经 `index_all` |

@@ -1159,6 +1159,34 @@ check_closed "nginx bridge" "$tmp/CheckBridge.v" -R _build/default/theories FvHt
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBridge.v")" -eq 6 ] \
   || { echo "error: expected 6 nginx bridge theorems in the list" >&2; exit 1; }
 
+# bridge/Impl*.v: nginx's HTTP/1.1 path refined to the joint model
+# (docs/impl-refinement.md, IR01-IR08).  Own block and count.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckImpl.v" <<'V'
+From FvNgxBridge Require ImplDecide ImplConn ImplSecure.
+Print Assumptions ImplDecide.c_req_enc.
+Print Assumptions ImplDecide.c_req_refines.
+Print Assumptions ImplDecide.c_req_stable.
+Print Assumptions ImplDecide.aout_cenc.
+Print Assumptions ImplConn.cwrite_bridge.
+Print Assumptions ImplConn.recv_any_split.
+Print Assumptions ImplConn.cbuf_avail.
+Print Assumptions ImplConn.mr1_cbuf.
+Print Assumptions ImplConn.csim.
+Print Assumptions ImplConn.creach_jreach.
+Print Assumptions ImplConn.reject_closes.
+Print Assumptions ImplConn.cstar_closed_frozen.
+Print Assumptions ImplSecure.impl_chain_secure.
+Print Assumptions ImplSecure.impl_no_smuggle.
+Print Assumptions ImplSecure.impl_boundary.
+Print Assumptions ImplSecure.impl_lifecycle.
+Print Assumptions ImplSecure.impl_sat.
+V
+check_closed "nginx implementation refinement" "$tmp/CheckImpl.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckImpl.v")" -eq 17 ] \
+  || { echo "error: expected 17 implementation refinement theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.
