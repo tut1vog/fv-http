@@ -1,0 +1,113 @@
+# 实现精化：nginx HTTP/1.1 路径（IR01–IR08）
+
+冻结基线 `dee615d` 之后的第一个实现精化案例。对象是 nginx 1.31.10 作中间代理时的 HTTP/1.1 路径：从客户端连接读请求、判定、转发到上游、关闭。目标是回答「模型能在多大程度上代表实际程序的执行」，方向是
+
+    α(Traces(I)) ⊆ Traces(M)
+
+即实现的每条执行经抽象映射 α 后都是模型 `ChainTrace.JReach` 的执行，于是模型上已证的 `ChainSecure.h1_chain_secure` 对实现成立。
+
+文件都在 `bridge/theories/`（需要 fv-nginx 的模型），全部不含公理，由 `scripts/check-assumptions.sh` 的「nginx implementation refinement」一块逐条 `Print Assumptions`（17 条）。
+
+| 文件 | 内容 |
+| --- | --- |
+| `ImplDecide.v` | IR01、IR03（单请求）：由 C 侧函数组合出的请求判定 `c_req`，与模型读者相等 |
+| `ImplConn.v` | IR02–IR06：实现层连接状态机、抽象 α、单步模拟、分片读取、关闭、写出字节 |
+| `ImplSecure.v` | IR07：`ChainSecure1` 传递到实现，以及非空见证 |
+
+## IR01 实现函数与模型的映射
+
+`ImplDecide.c_req` 在 C 的表示（`list Z`，字节值）上按 nginx 的调用顺序组合出一次请求判定，每一步要么是 fv-nginx VST 证明过的 C 函数模型，要么明确标为可信（`t_*`）：
+
+| nginx 1.31.10 中的步骤 | `c_req` 里用的 | 证据 | 与 fv-http 模型的对应 |
+| --- | --- | --- | --- |
+| `ngx_http_parse_request_line` | `SpecRequestLine.parse`：返回码、`r->request_end` 后的位置、`r->http_version`、`r->method`、`request_start..method_end`、`host_start..host_end` | VST（fv-nginx） | `BridgeReqLine.reqline_bridge` ↔ `NgxReqLine.ngx_reqline`、`NgxReq.rl_host` |
+| `ngx_http_validate_host` | `SpecHost.host_model` | VST | `BridgeHost.validate_host_bridge` ↔ `NgxReq.validate_host` |
+| `ngx_http_process_request_headers` 循环（`ngx_http_parse_header_line`） | `BridgeHeaders.hcaller` | VST（单个调用），循环由桥接定义 | `headers_bridge` ↔ `NgxHeaders.ngx_headers` |
+| `ngx_http_process_host`、`_connection`、`_unique_header_line` 等头部处理函数 | `t_handle` = `NgxReq.handle_all` | **可信**（人工核对，fv-nginx 有两项 VST 结果但未接上） | 同一函数 |
+| `ngx_http_process_request_header` | `SpecPrhHeader.spec_process_request_header` | VST | `BridgePrh.prh_bridge`、`ngx_req_prh` ↔ `NgxReq.ngx_req` 的检查链 |
+| 请求体：`ngx_http_parse_chunked` 或 `content_length_n` 字节 | `BridgeChunked.caller`；定长按 `content_length_n` 切 | VST（单个调用），调用方由桥接定义 | `chunked_bridge` ↔ `NgxChunked.ngx_chunked` |
+| target 字节（`uri_start..uri_end`） | `t_target`，取自 `NgxReqLine.ngx_reqline` | **可信**：`reqline_bridge` 的关系不跟踪 uri 指针 | 同一函数 |
+| 保持连接 / 关闭（`r->keepalive`） | `t_close` = `BridgePrh.keep_of` 的否定 | **可信**（来自头部处理函数） | 同一函数 |
+| `ngx_http_proxy_create_request`（默认配置）及请求体链 | `ImplConn.cwrite` = `SpecProxyRequest.request … ++ body` | VST | `create_request_bridge` ↔ `Pair.ngx_fwd`，`qw_bytes_sp` |
+| `h->lowcase_key` | `ImplConn.t_lowcase` = `lower` | **可信**（由头部解析器填写，不在 `headers_bridge` 里） | — |
+
+**`ImplDecide.c_req_enc`**：对任意字节串 `x`，`c_req early (zs x) = cenc (ngx_full_mr_close lim early x)`，`lim = NGX_MAX_OFF_T_VALUE / 16`。即 C 侧组合出的判定就是模型读者的判定按 C 表示编码。它是六条桥接定理的组合。**`c_req_refines`** 是同一件事的抽象方向：`aout (c_req (zs x)) = ngx_full_mr_close lim early x`。
+
+## IR02 具体状态与抽象关系
+
+`ImplConn.cst` 按 C 代码保存状态的样子分三部分：
+
+- 客户端与内核（`kst`）：客户端已写出的请求、被中止写出的尾部、到达 nginx socket 的字节数 `k_net`（内核接收队列，模型里没有）；
+- nginx（`nst`）：`c->buffer` 的 `b->start..b->last`（`n_in`，`recv()` 读到的全部 C 字节值）与 `b->pos`（`n_pos`）、已提交的请求（`ImplDecide.creq`）、是否关闭了客户端连接、已转发的请求与写到上游的字节 `n_out`；
+- 后端（`ust`）：从 `n_out` 的字节读，读者 `mr2` 任意。
+
+抽象 `alpha : cst -> jst` 把它映到模型的联合状态：hop 1 的已送达数是 `|n_in|`、读位置是 `n_pos`、已提交是 `map areq n_reqs`；hop 2 的写序列是 `map fw n_fq`（`fw q = fwd_of hostv true part (areq q)`）。`CInv` 是抽象依赖的具体事实：缓冲区是客户端字节的已送达前缀、`n_in ≤ k_net ≤ |wire|`、`n_out` 是 `qw_bytes_sp` 写序列的拼接（C 表示）。
+
+## IR03 单步模拟
+
+**`ImplConn.csim`**：每个具体步保持 `CInv`，并且要么对模型不可见（`CNet`：字节进入 socket），要么恰好是一个 `ChainTrace.JStep`：
+
+| 具体步 | 模型步 |
+| --- | --- |
+| `CWrite`、`CAbort`（客户端） | `JFront EWrite` / `EAbort` |
+| `CNet`（内核收到） | 无（stutter） |
+| `CRecv`（`recv()` 任意长度） | `JFront EDeliver` |
+| `CAccept`（`c_req` 接受：提交、按 `cwrite` 写上游、按 close 标志关闭） | `JFwd` |
+| `CReject`（`c_req` 拒绝） | `JMidRead`（`SReadRej`） |
+| `CClose`（超时、lingering close 等） | `JMidClose` |
+| `CUDeliver`、`CURead`、`CURej`、`CUClose`（后端） | `JBack` |
+
+**`creach_jreach`**：每个可达具体状态满足 `CInv`，且其抽象在模型中可达（`JReach D.lim early hostv true part mr2`），前提见下面的 `Fwdable`。
+
+## IR04 分片与增量读取
+
+- **`recv_any_split`**：不论 `recv()` 怎样切分，缓冲区都是客户端字节流的前缀 `zs (firstn d wire)`；
+- **`cbuf_avail`**：nginx 解析的 `b->pos..b->last` 正是模型的 `avail`（已送达未消费的字节）；`mr1_cbuf`：模型读者在其上的判定就是 C 判定的抽象；
+- **`ImplDecide.c_req_stable`**：在已到字节上接受的请求，在更长的缓冲区上同样接受，后续字节原样留下。这是 `accept_stable` 的实现层版本，也是增量读取与「一次读完」等价的原因。
+
+nginx 实际上在每次读到新字节后从上次的解析状态继续（`r->state`），而 `c_req` 每次从缓冲区开头重新判定。对请求行，fv-nginx 的 `SpecProcessLine.reach_parse` 证明了二者相同；**对头部行和 chunked，续读等价没有证明**，是可信基的一项（见 IR08）。
+
+## IR05 错误与关闭
+
+- **`reject_closes`**：`c_req` 拒绝时 nginx 关闭客户端连接，不提交、不写上游；
+- `CAccept` 的 close 标志为真（HTTP/1.0 无 keep-alive、`Connection: close`、提前关闭策略 `early`）时同一步关闭；
+- **`cstar_closed_frozen`**：一旦关闭，此后任意多步（客户端、网络、后端怎样动作都可以）nginx 不再提交、不再转发、不再写上游字节。这是 `SecObs.trace_closed_frozen` 在实现状态上的对应。
+
+## IR06 序列化输出
+
+**`cwrite_bridge`**：对 C 判定产生的请求（`Enc`：字段都是字节值），`cwrite q = zs (qw_bytes_sp (fw q))`。前提：`hostv` 非空，请求体长度小于 10^64（`ngx_sprintf "%O"` 的十进制写法与 `H1Ser.dec` 一致的范围）。`csim` 由此维持 `n_out` 是模型写序列的 `qw_bytes_sp` 拼接：**上游实际收到的字节就是模型 hop 2 的线上字节**。
+
+## IR07 安全性质传递
+
+**`ImplSecure.impl_chain_secure`**：后端是任一 profile `q` 的 RFC 读者（`spec_full_mr q`）时，对每个可达且满足 `AllFwdable` 的实现状态 `c`，`ChainSecure1 hostv O orgsB orgsF (alpha c)` 成立，并且 `bs (n_out c)` 等于模型写序列的拼接。读回实现自身字段的三条推论：
+
+- `impl_no_smuggle`：后端第 i 个请求与客户端第 i 次写出按 `R_chain req_sim hostv` 对应；
+- `impl_boundary`：后端未关闭时，读位置恰在 nginx 写出的前 `|got|` 个请求字节之末；
+- `impl_lifecycle`：后端提交数 ≤ nginx 转发数 ≤ nginx 提交数。
+
+**`impl_sat`**：一条具体执行满足全部前提且非平凡：客户端写一个 POST，内核送达，nginx 一次 `recv()`，`c_req` 在 C 侧求值接受，`cwrite` 写出，后端（`strict` profile）读到一个请求。判定和写出器都是用 `vm_compute` 在 C 侧模型上算出的。
+
+## IR08 实现可信基审计
+
+结论 `impl_chain_secure` 关于 nginx 程序成立，需要下面每一项。已证的项由 Rocq 内核保证；其余各项写明证据。
+
+| 编号 | 项 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| T1 | 请求行、Host 校验、头部行、`process_request_header`、chunked、`create_request` 这六个 C 函数计算 fv-nginx 的 `Spec*` 模型 | VST（fv-nginx），**外部** | 证明在 fv-nginx，`bridge/nginx/` 按哈希固定副本；fv-nginx 自身的可信基包括 `Verif_hash_find.base_aligned8`（一个 `Parameter`）、`ngx_hash_find`/`ngx_http_script_*`/`ngx_create_temp_buf` 等以规格代替的被调函数、CompCert 的 Clight 语义（见 `docs/nginx-bridge.md`） |
+| T2 | `Spec*` 模型与 fv-http 函数模型的对应 | 已证 | 六条桥接定理 |
+| T3 | `c_req` 的组合方式就是 nginx 的调用顺序 | **人工核对** | `ngx_http_wait_request_handler` → `process_request_line` → `process_request_headers` → `process_request_header` → 读请求体；`BridgeHeaders.hcaller`、`BridgeChunked.caller` 是调用方的建模，不是 VST 证明的 C 代码 |
+| T4 | target 字节 `t_target` | **未接上** | `reqline_bridge` 的关系不含 `uri_start..uri_end`；取自 fv-http 模型 |
+| T5 | 头部处理函数 `t_handle`（`NgxReq.handle_all`）与保持连接 `t_close` | **人工核对** | fv-nginx 有 `process_connection`、`process_unique_header_line` 的 VST 结果，但合同讲指针与标志，未接到纯函数 |
+| T6 | `lowcase_key` 是名字的小写（`t_lowcase`） | **人工核对** | 由 `ngx_http_parse_header_line` 填写，`headers_bridge` 不涉及 |
+| T7 | 跨缓冲区续读：nginx 从保存的解析状态继续，`c_req` 每次从头判定 | 请求行已证（`SpecProcessLine.reach_parse`，fv-nginx）；**头部与 chunked 未证** | 缓冲区搬移（`ngx_http_alloc_large_header_buffer`）同样只对请求行有证明 |
+| T8 | 转发前提 `Fwdable`：nginx 转发的每个请求满足 `ngx_fwd_ok`，请求体短于 10^64 字节 | **运行前提** | 模型里不满足 `ngx_fwd_ok` 的请求走 `JStop`（关闭不转发），nginx 实际仍会转发；这类执行不在精化范围内，所以作为整条执行的前提出现在 `creach_jreach`、`impl_chain_secure` 里 |
+| T9 | 配置：默认 `proxy_pass`（无 URI、无变量）、`proxy_request_buffering on`、`proxy_http_version 1.1`、`underscores_in_headers off`、`ignore_invalid_headers on`、`allow_connect` 关、默认虚拟主机 | **部署前提** | 与 `docs/nginx-bridge.md` 相同 |
+| T10 | 连接与事件：一个客户端连接对一个上游连接，存储转发（请求读完再写），写出按序完整到达，socket 语义是字节流 | **环境模型** | `CStep` 里内核与后端的步就是这些假设；连接复用、`proxy_request_buffering off` 的提前转发、并发调度不在本模型（评审 M3） |
+| T11 | 实现上限：缓冲区大小、`large_client_header_buffers`、`client_max_body_size`、超时 | **不在模型** | 这些只会让 nginx 更早拒绝或关闭，对应 `CReject`/`CClose`，所以不破坏模拟；但它们的值不在定理里 |
+| T12 | 后端读者 | 模型 | `impl_chain_secure` 取 RFC 读者 `spec_full_mr q`；nginx、HAProxy 作后端另见 `ReqFwdSp` |
+
+**整体评价。** 这条链里，nginx 读请求的核心语法判定（请求行、Host、头部行、`process_request_header`、chunked）和写出器都接到了 VST 证明；连接层的状态机（缓冲区、读写位置、提交、关闭）在 Rocq 里对模型做了全称的前向模拟。剩下的缺口集中在 T4–T7：target 字节、头部处理函数、`lowcase_key`、头部与 chunked 的续读。这四项补上后，nginx 读侧的判定将完全来自 VST 证明的 C 代码；T8 则需要在模型里把 `JStop` 换成「照样转发」，并证明非良构转发请求的后端行为，这是模型层面的工作而非实现层面。
+
+## 构建与检查
+
+`nix develop -c dune build bridge/theories` 编译这三份文件（`ImplSecure.v` 的见证用 `vm_compute` 在 C 侧模型上求值，约数十秒）。`scripts/check-assumptions.sh` 检查它们不依赖公理。
