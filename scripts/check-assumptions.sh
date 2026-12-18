@@ -1824,6 +1824,66 @@ check_closed "SR2 boundary-and-content contract" "$tmp/CheckSR2.v" -R _build/def
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckSR2.v")" -eq 32 ] \
   || { echo "error: expected 32 SR2 theorems in the list" >&2; exit 1; }
 
+# SR3: the characterization of reader safety (docs/safety-characterization.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckSR3.v" <<'V'
+From FvNgxBridge Require ImplRR ImplSD ImplEA ImplSR3.
+Print Assumptions ImplSR3.xsuffix_on.
+Print Assumptions ImplSR3.bc_obs.
+Print Assumptions ImplSR3.suffix_len_eq.
+Print Assumptions ImplSR3.obs_bc_iff.
+Print Assumptions ImplSR3.xpad_obs.
+Print Assumptions ImplSR3.btail_one.
+Print Assumptions ImplSR3.xpad_not_bc.
+Print Assumptions ImplSR3.sameobs_sym.
+Print Assumptions ImplSR3.sameobs_ok.
+Print Assumptions ImplSR3.rrstep_obs.
+Print Assumptions ImplSR3.rrreach_obs.
+Print Assumptions ImplSR3.xnorm_obs.
+Print Assumptions ImplSR3.xnorm_bc.
+Print Assumptions ImplSR3.rrsafe_obs.
+Print Assumptions ImplSR3.rr_bi_safe.
+Print Assumptions ImplSR3.enabled_read_step.
+Print Assumptions ImplSR3.read_step_enabled.
+Print Assumptions ImplSR3.enabled_rc.
+Print Assumptions ImplSR3.enabled_reach_read.
+Print Assumptions ImplSR3.enabled_obs.
+Print Assumptions ImplSR3.rc_xsafe.
+Print Assumptions ImplSR3.obs_sufficient.
+Print Assumptions ImplSR3.obs_dom_sufficient.
+Print Assumptions ImplSR3.f2_sym.
+Print Assumptions ImplSR3.server_ok_ne.
+Print Assumptions ImplSR3.obs_necessary.
+Print Assumptions ImplSR3.safety_characterization.
+Print Assumptions ImplSR3.safety_characterization_bytes.
+Print Assumptions ImplSR3.reader_characterization.
+Print Assumptions ImplSR3.obs_reader_safe.
+Print Assumptions ImplSR3.byte_boundary_unnecessary.
+Print Assumptions ImplSR3.pt_cat.
+Print Assumptions ImplSR3.env14.
+Print Assumptions ImplSR3.dep15.
+Print Assumptions ImplSR3.short_not_rrsafe.
+Print Assumptions ImplSR3.drop_not_rrsafe.
+Print Assumptions ImplSR3.boundary_indispensable_rr.
+Print Assumptions ImplSR3.content_indispensable_rr.
+Print Assumptions ImplRR.bc_mono.
+Print Assumptions ImplRR.ciy_read_at.
+Print Assumptions ImplRR.bc_rc.
+Print Assumptions ImplRR.ci_reach_rc.
+Print Assumptions ImplRR.rr_e2e_indexed_rc.
+Print Assumptions ImplRR.rr_e2e_rc.
+Print Assumptions ImplRR.rr_deliver_bound_rc.
+Print Assumptions ImplSD.ce_reach_rc.
+Print Assumptions ImplSD.rr_sd_k3_resp_rc.
+Print Assumptions ImplSD.int_secure_rc.
+Print Assumptions ImplSD.rr_sd_k5_resp_rc.
+Print Assumptions ImplEA.int_safe_rc.
+V
+check_closed "SR3 safety characterization" "$tmp/CheckSR3.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckSR3.v")" -eq 50 ] \
+  || { echo "error: expected 50 SR3 theorems in the list" >&2; exit 1; }
+
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBL.v" <<'V'
