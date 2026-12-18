@@ -1638,6 +1638,45 @@ check_closed "IC implementation closure" "$tmp/CheckIC.v" -R _build/default/theo
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIC.v")" -eq 38 ] \
   || { echo "error: expected 38 IC theorems in the list" >&2; exit 1; }
 
+# RC: the response reader contract restricted to ResponseDomain (docs/response-contract.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckRC.v" <<'V'
+From FvNgxBridge Require ImplRR ImplEA ImplRC.
+Print Assumptions ImplRR.ciy_dom.
+Print Assumptions ImplRR.refines_on.
+Print Assumptions ImplRR.refines_on_full.
+Print Assumptions ImplRR.refines_on_mono.
+Print Assumptions ImplRR.forall_skipn.
+Print Assumptions ImplRR.ciy_read.
+Print Assumptions ImplEA.deploy_universal.
+Print Assumptions ImplRC.reach_dom.
+Print Assumptions ImplRC.reach_read_dom.
+Print Assumptions ImplRC.refines_on_suffix.
+Print Assumptions ImplRC.suffix_on.
+Print Assumptions ImplRC.dom_resp.
+Print Assumptions ImplRC.outside_dom.
+Print Assumptions ImplRC.ngx_witnesses_outside.
+Print Assumptions ImplRC.override_on.
+Print Assumptions ImplRC.ngx_wit_outside.
+Print Assumptions ImplRC.ngx_witnesses_on.
+Print Assumptions ImplRC.on_not_suffix.
+Print Assumptions ImplRC.dom_spec_reads.
+Print Assumptions ImplRC.btail_nil.
+Print Assumptions ImplRC.dom_nonempty.
+Print Assumptions ImplRC.adequate_on_reads.
+Print Assumptions ImplRC.spec_on.
+Print Assumptions ImplRC.never_on_vacuous.
+Print Assumptions ImplRC.refuse_not_adequate.
+Print Assumptions ImplRC.ciy_ans.
+Print Assumptions ImplRC.reach_read_enabled.
+Print Assumptions ImplRC.bi_impl_secure_exact_on.
+Print Assumptions ImplRC.bi_impl_secure_exact_universal.
+V
+check_closed "RC response contract" "$tmp/CheckRC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckRC.v")" -eq 29 ] \
+  || { echo "error: expected 29 RC theorems in the list" >&2; exit 1; }
+
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBL.v" <<'V'

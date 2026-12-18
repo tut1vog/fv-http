@@ -19,7 +19,7 @@ Module I := FvNgxBridge.ImplConn.
 Module PW := FvNgxBridge.ImplPool.Witness.
 
 Lemma deploy_sat : Deploy hv pt rstrict rfc.
-Proof. split; [exact PW.host15|exact (fun b => app_nil_r b)|exact rfc_refines]. Qed.
+Proof. split; [exact PW.host15|exact (fun b => app_nil_r b)|exact (refines_on _ _ _ rfc_refines)]. Qed.
 
 Theorem ea_sat :
   exists s, s = w21 /\ RRReach never hv pt mr rfc s /\ IntSafe never hv pt strict s /\

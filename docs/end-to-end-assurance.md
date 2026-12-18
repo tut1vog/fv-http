@@ -15,7 +15,7 @@ EA2（第 5 节，`ImplEA2.v`、`ImplEA2Wit.v`）补上 EA07 的逻辑缺口：`
 | EA05 | 统一安全谓词 | `SDSafe`、`ReqSafe`、`RespSafe`、`IntSafe`；`pool_req_safe`、`int_safe` |
 | EA06 | 参数化的实现行为精化 | `CoveredRR`（覆盖关系）、`FSim`（前向模拟）、`sim_covered`、`self_fsim` |
 | EA07 | 覆盖下的安全性传递 | `impl_secure` |
-| EA08 | 部署与环境假设 | `Deploy`（`HostCfg`、`part`、`ExchangeRefines`）、`Env`（`Bound`、`Scope`）；`r_bad = false` 是 `RespSafe` 内的逐连接前提 |
+| EA08 | 部署与环境假设 | `Deploy`（`HostCfg`、`part`、`ExchangeRefinesOn ResponseDomain`，RC 起；原为全称 `ExchangeRefines`）、`Env`（`Bound`、`Scope`）；`r_bad = false` 是 `RespSafe` 内的逐连接前提 |
 | EA09 | 非空实例与依赖清单 | `ImplEAWit.ea_sat`；单连接实现模型 `ImplRaw` 的请求方向 `raw_req_safe` |
 | EA10 | 端到端 Assurance Matrix | 本文第 4 节 |
 
@@ -23,7 +23,7 @@ EA2（第 5 节，`ImplEA2.v`、`ImplEA2Wit.v`）补上 EA07 的逻辑缺口：`
 
 ```
 H := 执行模型（ImplPool、ImplRR）
-   ∧ 部署假设 Deploy：HostCfg hostv、concat (part b) = b、ExchangeRefines xr rp
+   ∧ 部署假设 Deploy：HostCfg hostv、concat (part b) = b、ExchangeRefinesOn ResponseDomain xr rp（RC）
    ∧ 环境 Env：Bound（客户端连接短于 10^64 字节）、Scope（nginx 提交的请求在 RawScope 内）
    ∧ 后端读请求用 spec_full_mr prof（精确、稳定）
    ∧ 响应方向逐连接：r_bad = false（后端只写回答）
@@ -97,7 +97,7 @@ impl_secure : Deploy → CoveredRR → IReach x → (∀ s, Rel x s → Env s)
 | 单连接实现模型 | `impl_raw_secure`：任意字节客户端下 hop 2 安全 | 机器证明 | `ImplRaw` |
 | 连接池与复用 | `pool_isolation`；`raw_embeds` | 机器证明 | CP |
 | 请求/响应关联 | `rr_e2e_indexed`、`rr_resp_tiles_strong` | 机器证明 | RR、RRC |
-| nginx 的上游响应读者 | 满足 `ExchangeRefines` | **人工假设，且已知有偏差**（`NgxResp.ngx_resp_dev_1xx`：真实 nginx 在 1xx 上与 RFC 读者不同） | `Deploy.d_reader` |
+| nginx 的上游响应读者 | 满足 `ExchangeRefinesOn ResponseDomain`（RC 起只要求在良构后端字节流上；见 `response-contract.md`） | **人工假设**；单响应模型在 1xx 上与 RFC 读者不同（`NgxResp.ngx_resp_dev_1xx`），该输入是否在域内未分析 | `Deploy.d_reader` |
 | 后端 | 读请求用 `spec_full_mr prof`；只写回答（`r_bad = false`） | 人工假设（环境） | 模型参数、`RespSafe` 前提 |
 | 部署配置 | `HostCfg`、默认 `proxy_pass` 等 | 人工假设（部署） | `Deploy.d_host`、T9 |
 | 环境与输入范围 | `Bound`、`Scope`（`RawScope q = S.TargetFieldsOk (T.fwq q) && negb (U.em_of (D.bs (D.c_t q)))`：nginx **转发的** target（`fwq`）与字段在 RFC 范围内，且原 target 不是 `empty_path_in_uri` 的绝对形式；不要求原请求是 origin-form） | 人工假设（环境），部分由定理拆分 | `Env`、`DepI`、`docs/input-domains.md` |
@@ -122,7 +122,7 @@ impl_secure : Deploy → CoveredRR → IReach x → (∀ s, Rel x s → Env s)
 - 对 `ImplRaw`（EA2-08）：这一要求已证明（`Emb` 保持 `RObs` 观察），所以每个满足 `DepI` 的可达 `ImplRaw` 状态，其自身的客户端字节、nginx 接受的请求、写往上游的字节与后端读者状态满足 `SafeObs`（请求方向的 K1、K3、K5 与来源、字节对应），且写往上游的全部字节恰是转发序列（EA3-05）。
 - 对 `ImplBi`（EA3-09）：每个满足 `DepB` 的可达状态，其自身的双向观察满足 `BSafe`：请求方向同上，响应方向在后端只写回答时没有 K1、K3、K5 违反，每个交给客户端的响应是后端对同位置请求的回答。这是两个模型之间的精化，`ImplBi` 本身没有 C 实现级的证明。
 
-**不能说的结论。** 真实 nginx 部署没有请求走私。差距在上表的人工假设与未覆盖项里，最主要的是：nginx 上游响应读者不满足 `ExchangeRefines`（已知 1xx 偏差）、调用方循环与事件层没有机器证明、真实执行被模型覆盖只在请求解析与连接状态机上有证据。
+**不能说的结论。** 真实 nginx 部署没有请求走私。差距在上表的人工假设与未覆盖项里，最主要的是：nginx 上游响应读者在 `ResponseDomain` 上的精化未证（单响应模型有已知的 1xx 偏差）、调用方循环与事件层没有机器证明、真实执行被模型覆盖只在请求解析与连接状态机上有证据。
 
 ## 5. EA2：性质保持精化
 
@@ -221,4 +221,4 @@ ea3_transfer     : FSimStd → ObsPreserved → ModelSecure → DeployTransfer �
 
 `ImplEA3Wit.ea3_sat`：`ImplBi` 自己的九步运行。客户端发带 `Expect` 与正文的 POST，nginx 接受并租用连接，后端收到并读出一条请求，回答 100 与 200，nginx 用 RFC 读者读出这次交换交给客户端。末状态可达、满足 `DepB`、`BSafe (boi x9)`；前向模拟给出的模型状态与它观察相同；一条请求、一个由两个响应组成的回答、一个交给客户端 0 的事件、后端只写了回答。
 
-**仍然成立的限制。** `ImplBi` 是模型级实例：它与 RR 模型状态表示不同、观察分别定义，但没有 C 实现级证明；真实 nginx 的事件循环、上游响应读取（`ExchangeRefines` 的 1xx 偏差）仍按第 4 节。`BObs` 足以判定 `IntSafe`（`int_safe_decomp`），没有证明它是最小的，也没有证明真实系统能提供全部字段。
+**仍然成立的限制。** `ImplBi` 是模型级实例：它与 RR 模型状态表示不同、观察分别定义，但没有 C 实现级证明；真实 nginx 的事件循环、上游响应读取（`d_reader`，RC 后为 `ResponseDomain` 上的合同）仍按第 4 节。`BObs` 足以判定 `IntSafe`（`int_safe_decomp`），没有证明它是最小的，也没有证明真实系统能提供全部字段。

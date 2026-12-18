@@ -19,7 +19,7 @@ Usage: scripts/impl-deps.py [--table]
 import re, sys, pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent / "bridge" / "theories"
-ROOTS = ["impl_chain_secure_scoped", "impl_raw_secure", "pool_isolation", "rr_e2e", "rr_e2e_indexed", "int_secure", "int_safe", "raw_impl_secure", "bi_impl_secure"]
+ROOTS = ["impl_chain_secure_scoped", "impl_raw_secure", "pool_isolation", "rr_e2e", "rr_e2e_indexed", "int_secure", "int_safe", "raw_impl_secure", "bi_impl_secure", "bi_impl_secure_exact"]
 
 # Refinement lemmas the main theorems must rest on: C models (fv-nginx's
 # VST-proven Spec* functions) related to the fv-http models.
@@ -56,6 +56,7 @@ UNUSED = {
     "chunked_calls": "same, chunked, any number of calls (AD2-05)",
     "hreads_eq": "IC05: the header loop across reads equals the one-buffer loop; the model still decides on the whole buffer",
     "status_bridge": "IC08: the upstream status line; the model reads responses with the parameter xr (d_reader), not with NgxResp",
+    "ExchangeRefines": "RC: the universal reader contract; the main theorems assume only ExchangeRefinesOn ResponseDomain (refines_on gives it from the universal one)",
 }
 
 DECL = re.compile(r"^\s*(?:#\[[^\]]*\]\s*)?(?:Local\s+|Global\s+)?(Lemma|Theorem|Corollary|Definition|Fixpoint|Inductive|Record|Ltac|Abbreviation)\s+([A-Za-z_][A-Za-z0-9_']*)", re.M)
