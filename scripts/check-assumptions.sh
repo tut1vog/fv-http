@@ -1569,6 +1569,26 @@ check_closed "EA3 behavioural refinement" "$tmp/CheckEA3.v" -R _build/default/th
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckEA3.v")" -eq 30 ] \
   || { echo "error: expected 30 EA3 theorems in the list" >&2; exit 1; }
 
+# bridge/ImplContractEA.v: a parser contract gives EA3's forward simulation and transfer (docs/impl-evidence.md, BK08-BK10).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckBK.v" <<'V'
+From FvNgxBridge Require ImplContractEA.
+Print Assumptions ImplContractEA.contract_fsim.
+Print Assumptions ImplContractEA.fs_sim_view.
+Print Assumptions ImplContractEA.req_sim_view.
+Print Assumptions ImplContractEA.reqs_view.
+Print Assumptions ImplContractEA.model_inv.
+Print Assumptions ImplContractEA.conn_model_secure.
+Print Assumptions ImplContractEA.conn_obs_preserved.
+Print Assumptions ImplContractEA.contract_impl_secure.
+Print Assumptions ImplContractEA.indep_impl_secure.
+Print Assumptions ImplContractEA.evidence_impl_secure.
+V
+check_closed "BK contract to EA3" "$tmp/CheckBK.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckBK.v")" -eq 10 ] \
+  || { echo "error: expected 10 BK theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.
@@ -3108,7 +3128,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3648,6 +3668,50 @@ Print Assumptions ContractEvidence.hybrid_confirmed.
 Print Assumptions ContractEvidence.contract_refines.
 Print Assumptions ContractEvidence.contract_hop_safety.
 Print Assumptions ContractEvidence.contract_trace_inv.
+Print Assumptions IndepParser.get_line_shape.
+Print Assumptions IndepParser.split_lf_app.
+Print Assumptions IndepParser.strip_cr_snoc.
+Print Assumptions IndepParser.pline_strict.
+Print Assumptions IndepParser.split_at_shape.
+Print Assumptions IndepParser.parse_rl_sound.
+Print Assumptions IndepParser.flush_strict.
+Print Assumptions IndepParser.fields_sound.
+Print Assumptions IndepParser.head_sound.
+Print Assumptions IndepParser.lookup_fv.
+Print Assumptions IndepParser.digit_not_comma.
+Print Assumptions IndepParser.digit_not_ws.
+Print Assumptions IndepParser.split_on_none.
+Print Assumptions IndepParser.ltrim_id.
+Print Assumptions IndepParser.trim_id.
+Print Assumptions IndepParser.digits_pieces.
+Print Assumptions IndepParser.body_sound.
+Print Assumptions IndepParser.indep_head_sound.
+Print Assumptions IndepParser.indep_body_sound.
+Print Assumptions IndepParser.indep_head_bound.
+Print Assumptions IndepParser.indep_body_bound.
+Print Assumptions IndepParser.indep_mod_contract.
+Print Assumptions IndepParser.contract_same_accepts.
+Print Assumptions IndepParser.indep_accepts.
+Print Assumptions IndepParser.indep_contract.
+Print Assumptions IndepParser.indep_trace.
+Print Assumptions IndepParser.get_line_app.
+Print Assumptions IndepParser.get_line_bad.
+Print Assumptions IndepParser.fields_app.
+Print Assumptions IndepParser.head_app.
+Print Assumptions IndepParser.head_bad.
+Print Assumptions IndepParser.body_app.
+Print Assumptions IndepParser.body_bad.
+Print Assumptions IndepParser.indep_stable.
+Print Assumptions IndepParser.contract_suffix_progress.
+Print Assumptions IndepParser.indep_wellformed.
+Print Assumptions IndepParser.mod_run_not_stable.
+Print Assumptions DeployDomain.msg_domain_wfplus.
+Print Assumptions DeployDomain.gate_not_stable.
+Print Assumptions DeployDomain.filter_lift.
+Print Assumptions DeployDomain.gate_filters.
+Print Assumptions DeployDomain.analysis_not_runtime.
+Print Assumptions DeployDomain.deploy_filter_contract.
+Print Assumptions DeployDomain.run_dep_filters.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
