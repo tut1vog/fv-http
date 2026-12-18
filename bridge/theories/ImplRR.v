@@ -25,7 +25,8 @@
       sent it ([rr_queue], [rr_owner], [rr_unique]);
     - RR08 a connection goes back to the pool only once every request on
       it has had its final response, the last one kept the connection
-      open, and nothing unread is left ([RRelease]); a request is sent
+      open, nothing unread is left and the back end has not closed
+      ([RRelease]); a request is sent
       only on such a connection, so the bytes read for it all came after
       it was sent ([rr_read]); a connection nginx stopped using is never
       used again ([rr_dead_frozen]);
@@ -119,12 +120,14 @@ Section Step.
   | RAccept s i u q r c w : u < p_nu (r_p s) ->
       PStep early hostv mr2 (r_p s) (commit (r_p s) i u q r c w) ->
       r_pend (r_u s u) = [] -> r_dead (r_u s u) = false -> r_pos (r_u s u) = length (r_in (r_u s u)) ->
+      r_fin (r_u s u) = false ->
       RRStep s (RR (commit (r_p s) i u q r c w) (fset (r_u s) u (setpend (r_u s u) [length (p_log (r_p s))]))
                    (r_ev s) (r_mk s ++ [length (r_in (r_u s u))]))
   (* RR08: back to the pool once every request had its final response *)
   | RRelease s u : u < p_nu (r_p s) ->
       PStep early hostv mr2 (r_p s) (setu (r_p s) u (setl (p_up (r_p s) u) LIdle)) ->
       r_pend (r_u s u) = [] -> r_dead (r_u s u) = false -> r_pos (r_u s u) = length (r_in (r_u s u)) ->
+      r_fin (r_u s u) = false ->
       RRStep s (setp s (setu (r_p s) u (setl (p_up (r_p s) u) LIdle)))
   | RUpClose s u : u < p_nu (r_p s) ->
       PStep early hostv mr2 (r_p s) (setu (r_p s) u (setl (p_up (r_p s) u) LGone)) ->
@@ -323,7 +326,7 @@ Section Gen.
     pose proof (rr_pool s Rs) as Rp.
     pose proof (pi_reach early hostv mr2 _ Rp) as (_ & PL & _).
     pose proof IH as GIs. destruct IH as [G1 G2 G3 G4 G5 G6 [G7a G7b] G8 G9 G10].
-    destruct St as [s p' St Lg Ll|s i u q r c w Hu St Pe De Po|s u Hu St Pe De Po|s u Hu St
+    destruct St as [s p' St Lg Ll|s i u q r c w Hu St Pe De Po Fo|s u Hu St Pe De Po Fo|s u Hu St
                    |s u r Hu Fi La Ir Ok|s u r Hu Fi La Ir Ok|s u b Hu Fi|s u Hu|s u k ks i rs c x' Hu Pe De Li X].
     - (* the pool's other steps *)
       pose proof (pstep_nu early hostv mr2 _ _ St) as Nu.
@@ -513,7 +516,7 @@ Lemma rrstep_dead early hostv part mr2 xr s s' u : RRStep early hostv part mr2 x
   ids_on (p_log (r_p s')) u = ids_on (p_log (r_p s)) u.
 Proof.
   intros St Dd.
-  destruct St as [s p' St Lg Ll|s i v q r c w Hv St Pe De Po|s v Hv St Pe De Po|s v Hv St
+  destruct St as [s p' St Lg Ll|s i v q r c w Hv St Pe De Po Fo|s v Hv St Pe De Po Fo|s v Hv St
                  |s v r Hv Fi La Ir Ok|s v r Hv Fi La Ir Ok|s v b Hv Fi|s v Hv|s v k ks i rs c x' Hv Pe De Li X];
     cbn [setp setr r_p r_u r_ev r_mk setu p_log commit].
   - rewrite Lg. auto.
@@ -750,13 +753,112 @@ Proof.
   - intros []; reflexivity.
 Qed.
 
-Lemma ciy_read rp y evs g eof up m rs c x' e ks dd :
-  CIy y evs g ->
-  spec_exchange rp eof up m (skipn (r_pos y) (r_in y)) = Ok (rs, c) x' -> e_rs e = rs ->
+(** ** RRC02, RRC03: an exchange consumes a non-empty prefix *)
+
+Lemma line_suffix blf bcr x c x' : line blf bcr x = LOk c x' -> exists p, x = p ++ x'.
+Proof.
+  unfold line, next_line. destruct (split_lf x) as [[raw z]|] eqn:E; [|discriminate].
+  apply split_lf_spec in E as [-> _].
+  assert (G : exists p, raw ++ LF :: z = p ++ z) by (exists (raw ++ [LF]); rewrite <- app_assoc; reflexivity).
+  destruct (strip_cr raw); [|destruct blf]; intros H; inversion H; subst; exact G.
+Qed.
+
+Lemma pline_suffix p pos x c x' : pline p pos x = LOk c x' -> exists q, x = q ++ x'.
+Proof. apply line_suffix. Qed.
+
+Lemma suffix_trans (x y z : bytes) : (exists p, x = p ++ y) -> (exists p, y = p ++ z) -> exists p, x = p ++ z.
+Proof. intros [p1 ->] [p2 ->]. exists (p1 ++ p2). apply app_assoc. Qed.
+
+Lemma Fields_suffix p pos cur first x fs x' : Fields p pos cur first x fs x' -> exists q, x = q ++ x'.
+Proof.
+  induction 1; eauto using suffix_trans, pline_suffix.
+Qed.
+
+Lemma Chunked_suffix p x d tr x' : Chunked p x d tr x' -> exists q, x = q ++ x'.
+Proof.
+  induction 1 as [x x1 zs ext tr x' E _ _ HF|x x1 hs ext d x2 data tr x' E _ _ _ _ Hx1 _ IH].
+  - exact (suffix_trans _ _ _ (line_suffix _ _ _ _ _ E) (Fields_suffix _ _ _ _ _ _ _ HF)).
+  - refine (suffix_trans _ _ _ (line_suffix _ _ _ _ _ E) (suffix_trans _ _ _ _ IH)).
+    exists (d ++ [CR; LF]). rewrite Hx1, <- app_assoc. reflexivity.
+Qed.
+
+Lemma Body_suffix p minor fs x b tr x' f : Body p minor fs x b tr x' f -> exists q, x = q ++ x'.
+Proof.
+  destruct 1 as [y body tr0 y' _ _ _ _ _ _ _ _ _ HC|y n body y' _ _ _ _ _ Hy _|y _ _].
+  - exact (Chunked_suffix _ _ _ _ _ HC).
+  - exists body. exact Hy.
+  - exists []. reflexivity.
+Qed.
+
+Lemma Resp_suffix rp eof m x r x' c : Resp rp eof m x r x' c -> exists q, x = q ++ x' /\ q <> [].
+Proof.
+  intros HR. pose proof (Resp_length _ _ _ _ _ _ _ HR) as L.
+  destruct HR as [x0 maj minor st rs fs x1 body tr x0' c0 c1 Hh _ Hb _].
+  assert (S1 : exists q, x0 = q ++ x1).
+  { destruct Hh as [x c x2 ver st0 rs0 fs0 x3 Hl _ HF].
+    exact (suffix_trans _ _ _ (pline_suffix _ _ _ _ _ Hl) (Fields_suffix _ _ _ _ _ _ _ HF)). }
+  assert (S2 : exists q, x1 = q ++ x0').
+  { destruct Hb as [y|y|y|y|y body0 tr0 y' f _ _ _ HB].
+    1, 2: exists []; reflexivity.
+    1, 2: exists y; rewrite app_nil_r; reflexivity.
+    exact (Body_suffix _ _ _ _ _ _ _ _ HB). }
+  destruct (suffix_trans _ _ _ S1 S2) as [q ->]. exists q. split; [reflexivity|].
+  intros ->. cbn in L. lia.
+Qed.
+
+Lemma Exchange_suffix rp eof up m x rs x' c : Exchange rp eof up m x rs x' c -> exists q, x = q ++ x' /\ q <> [].
+Proof.
+  induction 1 as [x r x' c H _|x r x1 c1 rs x' c H _ _ (q2 & -> & _)].
+  - exact (Resp_suffix _ _ _ _ _ _ _ H).
+  - destruct (Resp_suffix _ _ _ _ _ _ _ H) as (q1 & -> & N). exists (q1 ++ q2). split; [apply app_assoc|].
+    intros E. apply N. destruct q1; [reflexivity|discriminate].
+Qed.
+
+(** What a reader reads is a non-empty prefix of its input. *)
+Definition XSuffix (xr : xreader) : Prop :=
+  forall eof up m x rs c x', xr eof up m x = Ok (rs, c) x' -> exists q, x = q ++ x' /\ q <> [].
+
+Theorem exchange_suffix rp : XSuffix (spec_exchange rp).
+Proof. intros eof up m x rs c x' X. exact (Exchange_suffix _ _ _ _ _ _ _ _ (exchange_exec_sound _ _ _ _ _ _ _ _ _ X)). Qed.
+
+(** RRC08: the contract of a response reader.  Whenever it reads an
+    exchange, the RFC reader in profile [rp] reads the same exchange (up
+    to [rsp_sim]) and stops at the same byte.  It may wait or fail more
+    often: the contract says nothing about when it reads. *)
+Definition ExchangeRefines (xr : xreader) (rp : RProfile) : Prop :=
+  forall eof up m x rs c x', xr eof up m x = Ok (rs, c) x' ->
+    exists rs', spec_exchange rp eof up m x = Ok (rs', c) x' /\ Forall2 rsp_sim rs rs'.
+
+Lemma rsp_sim_refl r : rsp_sim r r.
+Proof. repeat split; apply fs_sim_refl. Qed.
+
+Lemma refines_spec rp : ExchangeRefines (spec_exchange rp) rp.
+Proof.
+  intros eof up m x rs c x' X. exists rs. split; [exact X|]. clear X.
+  induction rs as [|r rs IH]; constructor; [apply rsp_sim_refl|exact IH].
+Qed.
+
+Theorem refines_suffix xr rp : ExchangeRefines xr rp -> XSuffix xr.
+Proof.
+  intros Hx eof up m x rs c x' X. destruct (Hx _ _ _ _ _ _ _ X) as (rs' & X' & _).
+  exact (exchange_suffix rp _ _ _ _ _ _ _ X').
+Qed.
+
+Lemma f2_sim_trans a b c : Forall2 rsp_sim a b -> Forall2 rsp_sim c b -> Forall2 rsp_sim a c.
+Proof.
+  intros H. revert c. induction H as [|x y l l' Hxy _ IH]; intros c Hc.
+  - inversion Hc. constructor.
+  - inversion Hc as [|z y0 lz l0 Hz Hl]; subst.
+    constructor; [exact (rsp_sim_trans _ _ _ Hxy (rsp_sim_sym _ _ Hz))|exact (IH _ Hl)].
+Qed.
+
+Lemma ciy_read rp xr y evs g eof up m rs c x' e ks dd :
+  ExchangeRefines xr rp -> CIy y evs g ->
+  xr eof up m (skipn (r_pos y) (r_in y)) = Ok (rs, c) x' -> e_rs e = rs ->
   (length evs < length g -> up = offers_upgrade (nth (length evs) g rq0) /\ m = req_method (nth (length evs) g rq0)) ->
   CIy (RU (r_in y) (length (r_in y) - length x') ks dd (r_fin y) (r_ans y) (r_cur y) (r_bad y)) (evs ++ [e]) g.
 Proof.
-  intros C X Er Ctx Hb. cbn [r_bad r_in r_pos r_ans r_cur] in *. destruct (C Hb) as (E1 & D1 & P1 & F1 & L1 & S1 & C1 & F2).
+  intros Hx C X0 Er Ctx Hb. destruct (Hx _ _ _ _ _ _ _ X0) as (rs2 & X & S2). clear X0. cbn [r_bad r_in r_pos r_ans r_cur] in *. destruct (C Hb) as (E1 & D1 & P1 & F1 & L1 & S1 & C1 & F2).
   set (D := length evs) in *.
   rewrite E1, P1, (W_split (r_ans y) D), <- app_assoc, skipn_len_app in X.
   destruct (Nat.lt_ge_cases D (length (r_ans y))) as [Lt|Ge].
@@ -768,13 +870,13 @@ Proof.
     set (a := nth D g rq0) in *.
     assert (Ok : server_ok a aD = true) by (exact (S1 D a aD (nth_error_nth' g rq0 Lg) Ea)).
     destruct (server_exchange_roundtrip rp eof a aD (W (skipn (S D) (r_ans y)) ++ concat (map rser (r_cur y))) Ok) as (rs' & c' & X' & Sim).
-    rewrite X' in X. injection X as <- <- <-.
+    rewrite X' in X. injection X as E2 <- <-. subst rs2.
     rewrite length_app. cbn [length]. rewrite Nat.add_1_r. fold D.
     split; [exact E1|]. split; [lia|]. split.
     + rewrite (firstn_S_snoc _ _ _ Ea), W_app, E1, (W_split (r_ans y) D), (skipn_cons_nth _ _ _ Ea).
       change (match r_ans y with [] => [] | _ :: l => skipn D l end) with (skipn (S D) (r_ans y)).
       rewrite !W_cons, !length_app. cbn [length W map concat]. lia.
-    + split; [rewrite (firstn_S_snoc _ _ _ Ea); apply Forall2_app; [exact F1|constructor; [rewrite Er; exact Sim|constructor]]|].
+    + split; [rewrite (firstn_S_snoc _ _ _ Ea); apply Forall2_app; [exact F1|constructor; [rewrite Er; exact (f2_sim_trans _ _ _ Sim S2)|constructor]]|].
       auto.
   - exfalso. replace (skipn D (r_ans y)) with (@nil (list response)) in X by (symmetry; apply skipn_all2; exact Ge).
     cbn [W map concat app] in X. apply exchange_exec_sound in X. revert X. apply no_exchange_interims.
@@ -788,16 +890,18 @@ Definition gl (p : pst) (u : nat) : list request := I.u_got (u_be (p_up p u)).
 
 Section Content.
   Variables (early : bytes -> bytes -> bool) (hostv : bytes) (part : bytes -> list bytes) (prof : Profile) (rp : RProfile).
+  Variable xr : xreader.
   Hypothesis Hc : S.HostCfg hostv.
   Hypothesis Hp : forall b, concat (part b) = b.
+  Hypothesis Hx : ExchangeRefines xr rp.
 
   Abbreviation mr := (spec_full_mr prof).
-  Abbreviation RReachC := (RRReach early hostv part mr (spec_exchange rp)).
+  Abbreviation RReachC := (RRReach early hostv part mr xr).
 
   Definition CI (s : rrs) (u : nat) : Prop := CIy (r_u s u) (filter (ev_on u) (r_ev s)) (gl (r_p s) u).
 
   (** Bounds and scope hold before a step if they hold after it. *)
-  Lemma rrstep_back s s' : RRStep early hostv part mr (spec_exchange rp) s s' ->
+  Lemma rrstep_back s s' : RRStep early hostv part mr xr s s' ->
     Bound (r_p s') -> Scope (r_p s') -> Bound (r_p s) /\ Scope (r_p s).
   Proof.
     intros St Bd Sc.
@@ -840,7 +944,7 @@ Section Content.
     pose proof (gi_reach early hostv part mr _ s Rs) as GIs.
     pose proof (rr_pool early hostv part mr _ s Rs) as Rp.
     unfold CI in *.
-    destruct St as [s p' St Lg Ll|s i u q r c w Hu St Pe De Po|s u Hu St Pe De Po|s u Hu St
+    destruct St as [s p' St Lg Ll|s i u q r c w Hu St Pe De Po Fo|s u Hu St Pe De Po Fo|s u Hu St
                    |s u r Hu Fi La Ir Ok|s u r Hu Fi La Ir Ok|s u b Hu Fi|s u Hu|s u k ks i rs c x' Hu Pe De Li X];
       cbn [setp setr r_p r_u r_ev r_mk] in *.
     - intros v Hv. destruct (Nat.lt_ge_cases v (p_nu (r_p s))) as [Hl|Hl].
@@ -865,7 +969,7 @@ Section Content.
     - intros v Hv. rewrite filter_ev_snoc. cbn [e_u].
       destruct (Nat.eq_dec v u) as [->|Ne].
       + rewrite fset_eq, Nat.eqb_refl.
-        refine (ciy_read rp _ _ _ _ _ _ rs c x' (EV i k u rs c (r_pos (r_u s u)) (length (r_in (r_u s u)) - length x')) ks _ (IH u Hu) X eq_refl _).
+        refine (ciy_read rp xr _ _ _ _ _ _ rs c x' (EV i k u rs c (r_pos (r_u s u)) (length (r_in (r_u s u)) - length x')) ks _ Hx (IH u Hu) X eq_refl _).
         intros Lt. pose proof (ctx_head s u k ks Rs Bd0 Sc0 Hu Pe Lt) as Sim.
         split; [symmetry; exact (offers_upgrade_sim _ _ Sim)|symmetry; exact (proj1 Sim)].
       + rewrite fset_ne by exact Ne. replace (u =? v) with false by (symmetry; apply Nat.eqb_neq; congruence).
@@ -886,9 +990,16 @@ Section Content.
       request it read at the same position on that connection; that
       request is the image of the one nginx forwarded for the response's
       id, and that one the client committed from its own bytes. *)
-  Theorem rr_e2e s e : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> In e (r_ev s) ->
+  (** RRC01: the same, with the four positions tied together: [e] is the
+      [j]-th response handed out on its connection, its id is the [j]-th
+      id sent on that connection, the back end's [j]-th request there is
+      [a], and its [j]-th answer is [ans]. *)
+  Theorem rr_e2e_indexed s e : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> In e (r_ev s) ->
     r_bad (r_u s (e_u e)) = false ->
-    exists q j a ans,
+    exists j q a ans,
+      nth_error (filter (ev_on (e_u e)) (r_ev s)) j = Some e /\
+      nth_error (ids_on (p_log (r_p s)) (e_u e)) j = Some (e_id e) /\
+      nth_error (filter (up_is (e_u e)) (p_log (r_p s))) j = Some (e_cl e, e_u e, q) /\
       nth_error (p_log (r_p s)) (e_id e) = Some (e_cl e, e_u e, q) /\
       e_cl e < p_nc (r_p s) /\ In q (c_reqs (p_cl (r_p s) (e_cl e))) /\
       R.FromWire early (cwire (p_cl (r_p s) (e_cl e))) q /\
@@ -915,10 +1026,230 @@ Section Content.
     destruct (rr_queue early hostv part mr _ s u Rs Hu) as (Q & _).
     assert (Ek : nth_error (ids_on (p_log (r_p s)) u) j = Some (e_id e)).
     { rewrite Q, nth_error_app1 by (rewrite length_map; exact Hj). rewrite nth_error_map, Ej. reflexivity. }
+    assert (Ef' := Ef).
     rewrite <- ids_on_map, nth_error_map, Ek in Ef. cbn in Ef. rewrite (nth_error_nth _ _ d0 Eq0) in Ef.
     injection Ef as Ei Eqq. subst i q0.
-    exists q, j, a, ans.
+    exists j, q, a, ans.
+    split; [exact Ej|]. split; [exact Ek|]. split; [exact Ef'|].
     split; [exact Eq0|]. split; [exact Hi|]. split; [exact Hq|]. split; [exact Fw|].
     split; [exact Ega|]. split; [exact Sa|]. split; [exact Ea|]. split; [exact (S1 j a ans Ega Ea)|exact Sim].
   Qed.
+
+  (** RR10, RRC09: within the scope of [pool_secure], with any response
+      reader that meets [ExchangeRefines], on a connection whose back end
+      only ever wrote conforming answers, every response nginx hands to a
+      client is, up to [rsp_sim], the back end's answer to the request it
+      read at the same position on that connection; that request is the
+      image of the one nginx forwarded for the response's id, and that
+      one the client committed from its own bytes. *)
+  Theorem rr_e2e s e : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> In e (r_ev s) ->
+    r_bad (r_u s (e_u e)) = false ->
+    exists q j a ans,
+      nth_error (p_log (r_p s)) (e_id e) = Some (e_cl e, e_u e, q) /\
+      e_cl e < p_nc (r_p s) /\ In q (c_reqs (p_cl (r_p s) (e_cl e))) /\
+      R.FromWire early (cwire (p_cl (r_p s) (e_cl e))) q /\
+      nth_error (I.u_got (u_be (p_up (r_p s) (e_u e)))) j = Some a /\
+      req_sim a (qw_full (I.fw hostv part (T.fwq q))) /\
+      nth_error (r_ans (r_u s (e_u e))) j = Some ans /\ server_ok a ans = true /\
+      Forall2 rsp_sim ans (e_rs e).
+  Proof.
+    intros Rs Bd Sc He Hb.
+    destruct (rr_e2e_indexed s e Rs Bd Sc He Hb) as (j & q & a & ans & _ & _ & _ & H).
+    exists q, j, a, ans. exact H.
+  Qed.
+
+  (** RRC07: on a connection whose back end only wrote answers, nginx
+      hands out at most one response per answer, and the back end answers
+      at most one per request it read; once its request side has closed
+      ([rr_bclosed_frozen]) the number of responses is bounded for good. *)
+  Theorem rr_deliver_bound s u : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> u < p_nu (r_p s) ->
+    r_bad (r_u s u) = false ->
+    length (filter (ev_on u) (r_ev s)) <= length (r_ans (r_u s u)) /\
+    length (r_ans (r_u s u)) <= length (I.u_got (u_be (p_up (r_p s) u))).
+  Proof. intros Rs Bd Sc Hu Hb. destruct (ci_reach s Rs Bd Sc u Hu Hb) as (_ & D1 & _ & _ & L1 & _). split; assumption. Qed.
+
 End Content.
+
+(** The RFC reader itself meets the contract. *)
+Corollary rr_e2e_rfc early hostv part prof rp s e :
+  S.HostCfg hostv -> (forall b, concat (part b) = b) ->
+  RRReach early hostv part (spec_full_mr prof) (spec_exchange rp) s -> Bound (r_p s) -> Scope (r_p s) ->
+  In e (r_ev s) -> r_bad (r_u s (e_u e)) = false ->
+  exists q j a ans,
+    nth_error (p_log (r_p s)) (e_id e) = Some (e_cl e, e_u e, q) /\
+    e_cl e < p_nc (r_p s) /\ In q (c_reqs (p_cl (r_p s) (e_cl e))) /\
+    R.FromWire early (cwire (p_cl (r_p s) (e_cl e))) q /\
+    nth_error (I.u_got (u_be (p_up (r_p s) (e_u e)))) j = Some a /\
+    req_sim a (qw_full (I.fw hostv part (T.fwq q))) /\
+    nth_error (r_ans (r_u s (e_u e))) j = Some ans /\ server_ok a ans = true /\
+    Forall2 rsp_sim ans (e_rs e).
+Proof. intros Hc Hp. exact (rr_e2e early hostv part prof rp (spec_exchange rp) Hc Hp (refines_spec rp) s e). Qed.
+
+(** ** RRC04, RRC05: response tiles *)
+
+(** Response [e] took the bytes [[e_s e, e_t e)] of its connection's
+    stream [w]: a non-empty stretch, and the reader read exactly it. *)
+Definition RespTile (xr : xreader) (hostv : bytes) (part : bytes -> list bytes) (p : pst) (w : bytes) (e : ev) : Prop :=
+  e_s e < e_t e /\ e_t e <= length w /\
+  exists eof x', xr eof (offers_upgrade (fr hostv part p (e_id e))) (req_method (fr hostv part p (e_id e)))
+                    (firstn (e_t e - e_s e) (skipn (e_s e) w) ++ x') = Ok (e_rs e, e_c e) x'.
+
+Lemma tile_of_read xr w pre more s t rs c x' up m eof :
+  XSuffix xr -> w = pre ++ more -> xr eof up m (skipn s pre) = Ok (rs, c) x' -> t = length pre - length x' ->
+  s < t /\ t <= length w /\ xr eof up m (firstn (t - s) (skipn s w) ++ x') = Ok (rs, c) x'.
+Proof.
+  intros Hs -> X ->. destruct (Hs _ _ _ _ _ _ _ X) as (q & Eq & Nq).
+  assert (Ls : s < length pre).
+  { destruct (Nat.lt_ge_cases s (length pre)) as [H|H]; [exact H|].
+    rewrite skipn_all2 in Eq by exact H. destruct q; [contradiction|discriminate]. }
+  pose proof (f_equal (@length byte) Eq) as Lq. rewrite length_skipn, length_app in Lq.
+  assert (Ew : skipn s (pre ++ more) = (q ++ x') ++ more).
+  { rewrite skipn_app, Eq. replace (s - length pre) with 0 by lia. reflexivity. }
+  assert (Lq0 : 0 < length q) by (destruct q; [contradiction|cbn; lia]).
+  rewrite length_app. split; [lia|]. split; [lia|].
+  replace (length pre - length x' - s) with (length q) by lia.
+  rewrite Ew, <- app_assoc, firstn_app, Nat.sub_diag, firstn_O, app_nil_r, firstn_all. rewrite <- Eq. exact X.
+Qed.
+
+Section Tiles.
+  Variables (early : bytes -> bytes -> bool) (hostv : bytes) (part : bytes -> list bytes).
+  Variable mr2 : mreader request byte.
+  Variable xr : xreader.
+  Hypothesis Hs : XSuffix xr.
+  Abbreviation RReachX := (RRReach early hostv part mr2 xr).
+
+  (** RRC04: the responses read on a connection, in order, take
+      consecutive non-empty stretches of its bytes from 0 to what nginx
+      has read, each read exactly by the reader. *)
+  Theorem rr_resp_tiles s u : RReachX s -> u < p_nu (r_p s) ->
+    chain 0 (filter (ev_on u) (r_ev s)) (r_pos (r_u s u)) /\
+    Forall (RespTile xr hostv part (r_p s) (r_in (r_u s u))) (filter (ev_on u) (r_ev s)).
+  Proof.
+    intros Rs Hu. split; [exact (rr_chain early hostv part mr2 xr s u Rs Hu)|].
+    apply Forall_forall. intros e He. apply filter_In in He as [He Eu]. unfold ev_on in Eu. apply Nat.eqb_eq in Eu.
+    destruct (rr_read early hostv part mr2 xr s e Rs He) as (_ & pre & more & eof & x' & E1 & E2 & E3).
+    rewrite Eu in E1.
+    destruct (tile_of_read xr _ pre more (e_s e) (e_t e) _ _ _ _ _ eof Hs E1 E2 E3) as (A & B & C).
+    split; [exact A|]. split; [exact B|]. exists eof, x'. exact C.
+  Qed.
+
+  (** RRC05: a response and its request instance: the id's client, the
+      stretch of that client's bytes it committed, and the stretch of
+      its connection's response bytes nginx read as its answer, which
+      begins where the connection stood when the request was sent. *)
+  Theorem rr_instance_resp s e : RReachX s -> In e (r_ev s) ->
+    exists q, nth_error (p_log (r_p s)) (e_id e) = Some (e_cl e, e_u e, q) /\
+      (let j := length (filter (owner_is (e_cl e)) (firstn (e_id e) (p_log (r_p s)))) in
+       let x := p_cl (r_p s) (e_cl e) in
+       nth_error (c_reqs x) j = Some q /\
+       exists b b', ImplTiles.Tiles early (cwire x) 0 (firstn j (c_reqs x)) b /\
+         ImplTiles.Tile early (cwire x) b q b' /\
+         ImplTiles.Tiles early (cwire x) b' (skipn (S j) (c_reqs x)) (c_pos x)) /\
+      e_s e = nth (e_id e) (r_mk s) 0 /\
+      RespTile xr hostv part (r_p s) (r_in (r_u s (e_u e))) e.
+  Proof.
+    intros Rs He.
+    destruct (rr_owner early hostv part mr2 xr s e Rs He) as (Hi & Hu & q & Eq).
+    destruct (rr_instance early hostv mr2 (r_p s) (e_id e) (e_cl e) (e_u e) q
+                (rr_pool early hostv part mr2 xr s Rs) Eq) as (_ & _ & I1 & _).
+    destruct (rr_read early hostv part mr2 xr s e Rs He) as (Mk & _).
+    destruct (rr_resp_tiles s (e_u e) Rs Hu) as (_ & F).
+    exists q. split; [exact Eq|]. split; [exact I1|]. split; [exact Mk|].
+    rewrite Forall_forall in F. apply F. apply in_filter_ev; [exact He|reflexivity].
+  Qed.
+End Tiles.
+
+(** ** RRC06, RRC07: closing *)
+
+(** After the back end closes its side, no byte is added to the stream and
+    no request is sent on the connection: nginx only reuses a connection
+    whose back end has not closed ([RAccept], [RRelease]). *)
+Lemma rrstep_fin early hostv part mr2 xr s s' u : RRStep early hostv part mr2 xr s s' -> r_fin (r_u s u) = true ->
+  r_fin (r_u s' u) = true /\ r_in (r_u s' u) = r_in (r_u s u) /\
+  ids_on (p_log (r_p s')) u = ids_on (p_log (r_p s)) u.
+Proof.
+  intros St Fd.
+  destruct St as [s p' St Lg Ll|s i v q r c w Hv St Pe De Po Fo|s v Hv St Pe De Po Fo|s v Hv St
+                 |s v r Hv Fi La Ir Ok|s v r Hv Fi La Ir Ok|s v b Hv Fi|s v Hv|s v k ks i rs c x' Hv Pe De Li X];
+    cbn [setp setr r_p r_u r_ev r_mk setu p_log commit].
+  - rewrite Lg. auto.
+  - destruct (Nat.eq_dec u v) as [->|Ne]; [congruence|]. rewrite fset_ne by exact Ne.
+    rewrite ids_on_snoc. unfold up_is. cbn [fst snd]. replace (v =? u) with false by (symmetry; apply Nat.eqb_neq; congruence).
+    rewrite app_nil_r. auto.
+  - auto.
+  - destruct (Nat.eq_dec u v) as [->|Ne]; [rewrite fset_eq; cbn; auto|rewrite fset_ne by exact Ne; auto].
+  - destruct (Nat.eq_dec u v) as [->|Ne]; [congruence|rewrite fset_ne by exact Ne; auto].
+  - destruct (Nat.eq_dec u v) as [->|Ne]; [congruence|rewrite fset_ne by exact Ne; auto].
+  - destruct (Nat.eq_dec u v) as [->|Ne]; [congruence|rewrite fset_ne by exact Ne; auto].
+  - destruct (Nat.eq_dec u v) as [->|Ne]; [rewrite fset_eq; cbn; auto|rewrite fset_ne by exact Ne; auto].
+  - destruct (Nat.eq_dec u v) as [->|Ne]; [rewrite fset_eq; cbn; auto|rewrite fset_ne by exact Ne; auto].
+Qed.
+
+Theorem rr_fin_frozen early hostv part mr2 xr s s' u : RRStar early hostv part mr2 xr s s' -> r_fin (r_u s u) = true ->
+  r_fin (r_u s' u) = true /\ r_in (r_u s' u) = r_in (r_u s u) /\
+  ids_on (p_log (r_p s')) u = ids_on (p_log (r_p s)) u.
+Proof.
+  induction 1 as [s|s s1 s2 St _ IH]; intros Fd; [auto|].
+  destruct (rrstep_fin _ _ _ _ _ s s1 u St Fd) as (F1 & E1 & I1).
+  destruct (IH F1) as (F2 & E2 & I2). rewrite E2, E1, I2, I1. auto.
+Qed.
+
+(** Once the back end's request side has closed, it reads no more
+    requests. *)
+Lemma pstep_bclosed early hostv mr2 p p' u : PStep early hostv mr2 p p' -> u < p_nu p ->
+  I.u_bclosed (u_be (p_up p u)) = true ->
+  I.u_bclosed (u_be (p_up p' u)) = true /\ I.u_got (u_be (p_up p' u)) = I.u_got (u_be (p_up p u)).
+Proof.
+  intros St Hu B.
+  destruct St as [p|p|p i b Hi F|p i Hi F|p i d Hi L1 L2|p i d Hi Cl L1 L2
+                 |p i v q r c Hi Hv Cl Ec Em Li Fr|p i v q r c w Hi Hv Cl Ec Em Li Fr|p i Hi Cl Ec|p i Hi
+                 |p v i Hv Lb|p v Hv|p v d Hv L1 L2|p v q r c Hv B' Ec|p v Hv B' Ec|p v Hv];
+    cbn [p_up setc setu commit]; auto.
+  all: try (rewrite fset_ne by lia; auto).
+  all: destruct (Nat.eq_dec u v) as [->|Ne]; [rewrite fset_eq|rewrite fset_ne by exact Ne; auto].
+  all: cbn [u_be setbe setl I.u_got I.u_bclosed]; auto; congruence.
+Qed.
+
+Theorem rr_bclosed_frozen early hostv part mr2 xr s s' u : RRStar early hostv part mr2 xr s s' -> u < p_nu (r_p s) ->
+  I.u_bclosed (u_be (p_up (r_p s) u)) = true ->
+  I.u_bclosed (u_be (p_up (r_p s') u)) = true /\ I.u_got (u_be (p_up (r_p s') u)) = I.u_got (u_be (p_up (r_p s) u)).
+Proof.
+  induction 1 as [s|s s1 s2 St _ IH]; intros Hu B; [auto|].
+  assert (G : u < p_nu (r_p s1) /\ I.u_bclosed (u_be (p_up (r_p s1) u)) = true /\
+              I.u_got (u_be (p_up (r_p s1) u)) = I.u_got (u_be (p_up (r_p s) u))).
+  { assert (P : forall p', PStep early hostv mr2 (r_p s) p' ->
+              u < p_nu p' /\ I.u_bclosed (u_be (p_up p' u)) = true /\ I.u_got (u_be (p_up p' u)) = I.u_got (u_be (p_up (r_p s) u))).
+    { intros p' Ps. pose proof (pstep_nu _ _ _ _ _ Ps). destruct (pstep_bclosed _ _ _ _ _ u Ps Hu B). split; [lia|auto]. }
+    destruct St as [s p' St Lg Ll|s i v q r c w Hv St Pe De Po Fo|s v Hv St Pe De Po Fo|s v Hv St
+                   |s v r Hv Fi La Ir Ok|s v r Hv Fi La Ir Ok|s v b Hv Fi|s v Hv|s v k ks i rs c x' Hv Pe De Li X].
+    all: cbn [setp setr r_p].
+    1-4: exact (P _ St).
+    all: auto. }
+  destruct G as (Hu1 & B1 & G1). destruct (IH Hu1 B1) as (B2 & G2). rewrite G2, G1. auto.
+Qed.
+
+(** RR05 for any reader that meets the contract. *)
+Lemma shape_sim up rs rs' : Forall2 rsp_sim rs rs' ->
+  (exists pre fin, rs' = pre ++ [fin] /\ Forall (fun r => interim_up up (rsp_status r) = true) pre /\
+     interim_up up (rsp_status fin) = false) ->
+  exists pre fin, rs = pre ++ [fin] /\ Forall (fun r => interim_up up (rsp_status r) = true) pre /\
+     interim_up up (rsp_status fin) = false.
+Proof.
+  intros H (pre' & fin' & -> & F & I). apply Forall2_app_inv_r in H as (l1 & l2 & H1 & H2 & ->).
+  inversion H2 as [|fin ? l0 ? Hf H0]; subst. inversion H0; subst.
+  exists l1, fin. split; [reflexivity|]. split.
+  - clear H2 H0. induction H1 as [|a b l l' Hab _ IH]; constructor; inversion F; subst; [|auto].
+    destruct Hab as (_ & E & _). rewrite E. assumption.
+  - destruct Hf as (_ & E & _). rewrite E. exact I.
+Qed.
+
+Theorem rr_exchange_shape_xr early hostv part mr2 rp xr s e :
+  ExchangeRefines xr rp -> RRReach early hostv part mr2 xr s -> In e (r_ev s) ->
+  let up := offers_upgrade (fr hostv part (r_p s) (e_id e)) in
+  exists pre fin, e_rs e = pre ++ [fin] /\ Forall (fun r => interim_up up (rsp_status r) = true) pre /\
+    interim_up up (rsp_status fin) = false.
+Proof.
+  intros Hx Rs He up. destruct (rr_read early hostv part mr2 _ s e Rs He) as (_ & pre & more & eof & x' & _ & E & _).
+  destruct (Hx _ _ _ _ _ _ _ E) as (rs' & E' & S').
+  exact (shape_sim _ _ _ S' (exchange_shape _ _ _ _ _ _ _ _ (exchange_exec_sound _ _ _ _ _ _ _ _ _ E'))).
+Qed.

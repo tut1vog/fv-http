@@ -176,7 +176,7 @@ Section Start.
         [apply (PSend never hv mr PW.s6 1 PW.b1); side|intros v Hv; reflexivity]. }
     assert (R10 : RRx w10).
     { refine (RR1 _ _ _ _ _ w9 _ R9 _). unfold w10, acc, PW.fwd.
-      refine (RAccept never hv pt mr xr w9 0 0 _ _ _ _ _ _ _ _ _); [side| |reflexivity|reflexivity|reflexivity].
+      refine (RAccept never hv pt mr xr w9 0 0 _ _ _ _ _ _ _ _ _ _); [side| |reflexivity|reflexivity|reflexivity|reflexivity].
       apply (PAccept never hv mr PW.s9 0 0 _ _ _); try side.
       intros v Hv. replace v with 0 by (vm_compute in Hv; lia). vm_compute. discriminate. }
     assert (R11 : RRx w11).
@@ -212,10 +212,10 @@ Section Run.
 
   Lemma rel_rr s u i : RRx s -> u < p_nu (r_p s) -> u_lease (p_up (r_p s) u) = LBusy i ->
     r_pend (r_u s u) = [] -> r_dead (r_u s u) = false -> r_pos (r_u s u) = length (r_in (r_u s u)) ->
-    RRx (rel s u).
+    r_fin (r_u s u) = false -> RRx (rel s u).
   Proof.
-    intros R A B C E G.
-    exact (RR1 _ _ _ _ _ _ _ R (RRelease never hv pt mr xr s u A (PRelease never hv mr (r_p s) u i A B) C E G)).
+    intros R A B C E G H.
+    exact (RR1 _ _ _ _ _ _ _ R (RRelease never hv pt mr xr s u A (PRelease never hv mr (r_p s) u i A B) C E G H)).
   Qed.
 
   Lemma acc_rr s i : RRx s -> i < p_nc (r_p s) -> 0 < p_nu (r_p s) -> c_closed (p_cl (r_p s) i) = false ->
@@ -224,10 +224,10 @@ Section Run.
              (PW.acc_c (D.c_req never (ccbuf (p_cl (r_p s) i)))) ->
     T.c_em (ccbuf (p_cl (r_p s) i)) = false -> u_lease (p_up (r_p s) 0) = LIdle -> FreeOf (r_p s) i ->
     r_pend (r_u s 0) = [] -> r_dead (r_u s 0) = false -> r_pos (r_u s 0) = length (r_in (r_u s 0)) ->
-    RRx (acc s i 0).
+    r_fin (r_u s 0) = false -> RRx (acc s i 0).
   Proof.
-    intros R Hi Hu Cl E Em Li Fr A B C. refine (RR1 _ _ _ _ _ s _ R _). unfold acc, PW.fwd.
-    exact (RAccept never hv pt mr xr s i 0 _ _ _ _ Hu (PAccept never hv mr (r_p s) i 0 _ _ _ Hi Hu Cl E Em Li Fr) A B C).
+    intros R Hi Hu Cl E Em Li Fr A B C G. refine (RR1 _ _ _ _ _ s _ R _). unfold acc, PW.fwd.
+    exact (RAccept never hv pt mr xr s i 0 _ _ _ _ Hu (PAccept never hv mr (r_p s) i 0 _ _ _ Hi Hu Cl E Em Li Fr) A B C G).
   Qed.
 End Run.
 
@@ -256,7 +256,7 @@ Proof.
   assert (R15 : RRReach never hv pt mr rfc w15) by (apply rd_rr; [exact R14|side..]).
   assert (R16 : RRReach never hv pt mr rfc w16) by (apply (rel_rr rfc w15 0 0); [exact R15|side..]).
   assert (R17 : RRReach never hv pt mr rfc w17).
-  { apply acc_rr; [exact R16|side|side|side|side|side|side| |side|side|side].
+  { apply acc_rr; [exact R16|side|side|side|side|side|side| |side|side|side|side].
     intros v Hv. replace v with 0 by (vm_compute in Hv; lia). vm_compute. discriminate. }
   assert (R18 : RRReach never hv pt mr rfc w18).
   { refine (RR1 _ _ _ _ _ w17 _ R17 (pool_rr rfc w17 (deliver (r_p w17) 0) _ (log_setu (r_p w17) 0 _) _)).
@@ -311,7 +311,7 @@ Proof.
   assert (R14 : RRReach never hv pt mr naive n14) by (apply rd_rr; [exact R13|side..]).
   assert (R15 : RRReach never hv pt mr naive n15) by (apply (rel_rr naive n14 0 0); [exact R14|side..]).
   assert (R16 : RRReach never hv pt mr naive n16).
-  { apply acc_rr; [exact R15|side|side|side|side|side|side| |side|side|side].
+  { apply acc_rr; [exact R15|side|side|side|side|side|side| |side|side|side|side].
     intros v Hv. replace v with 0 by (vm_compute in Hv; lia). vm_compute. discriminate. }
   assert (R17 : RRReach never hv pt mr naive n17) by (apply ansf_rr; [exact R16|side..]).
   apply rd_rr; [exact R17|side..].
@@ -328,3 +328,24 @@ Theorem naive_leak :
   map e_cl (r_ev n18) = [0; 1] /\ map e_id (r_ev n18) = [0; 1] /\
   map e_rs (r_ev n18) = [[r100]; [rA]].
 Proof. split; [exact reach18|]. vm_compute. repeat split; reflexivity. Qed.
+
+(** ** RRC10: the reader contract on the two readers
+
+    [rfc] meets [ExchangeRefines] for [rstrict], so [rr_sat] is an
+    instance of [rr_e2e_indexed].  [naive] does not: on the bytes the
+    back end wrote at [n13] it stops after the 100 and leaves the 200
+    unread, where [spec_exchange] reads both.  [naive_leak] is what that
+    breach of contract costs. *)
+Theorem rfc_refines : ExchangeRefines rfc rstrict.
+Proof. exact (refines_spec rstrict). Qed.
+
+Theorem naive_not_refines : ~ ExchangeRefines naive rstrict.
+Proof.
+  intro H.
+  destruct (H (r_fin (r_u n13 0)) (offers_upgrade (fr hv pt (r_p n13) 0)) (req_method (fr hv pt (r_p n13) 0))
+              (skipn (r_pos (r_u n13 0)) (r_in (r_u n13 0)))
+              (ors (xo naive n13 0 0)) (oc (xo naive n13 0 0)) (ox (xo naive n13 0 0)))
+    as [rs' [E _]].
+  - vm_compute. reflexivity.
+  - revert E. vm_compute. discriminate.
+Qed.
