@@ -9,9 +9,10 @@ appears; Stdlib constants are not followed.  Then it checks:
 
 - IMPL (the parser and its local evidence: the definitions [indep],
   [head3], [body3] and the lemmas [head_sound], [body_sound],
-  [indep_stable]) reaches only constants of the semantics (Bytes, Abnf,
-  Grammar, Viable, Spec), of IndepParser itself, and the two
-  definitions [Coverage.parser] and [ParserSpace.Stable]: no executable reader
+  [indep_stable], [indep_cps]) reaches only constants of the semantics (Bytes, Abnf,
+  Grammar, Viable, Spec), of IndepParser itself, and the
+  definitions [Coverage.parser], [ParserSpace.Stable] and
+  [PrefixSufficient.ConsumedPrefixSufficient]: no executable reader
   (Exec), none of its proofs (Sound, Mono, SpRun, CloseExec, Main, ...),
   no contract or coverage theory.
 - CONTRACT ([indep_contract]) reaches no coverage statement: nothing in
@@ -34,12 +35,12 @@ NAME = re.compile(r"\bFvHttp(?:\.[A-Za-z_][A-Za-z0-9_']*)+")
 SEP = re.compile(r"Corelib\.Init\.Datatypes\.tt\s*:\s*Corelib\.Init\.Datatypes\.unit\s*")
 
 P = "FvHttp.IndepParser."
-IMPL = [P + n for n in ["indep", "head3", "body3", "head_sound", "body_sound", "indep_stable"]]
+IMPL = [P + n for n in ["indep", "head3", "body3", "head_sound", "body_sound", "indep_stable", "indep_cps"]]
 CONTRACT = [P + "indep_contract"]
 CONTROL = "FvHttp.ContractEvidence.hybrid_contract"
 ALLOWED_MODS = {"Bytes", "Abnf", "Grammar", "Viable", "Spec", "IndepParser"}
 # the type of parsers and the statement of stability (definitions, no proofs)
-ALLOWED_CONSTS = {"FvHttp.Coverage.parser", "FvHttp.ParserSpace.Stable"}
+ALLOWED_CONSTS = {"FvHttp.Coverage.parser", "FvHttp.ParserSpace.Stable", "FvHttp.PrefixSufficient.ConsumedPrefixSufficient"}
 FORBIDDEN_CONTRACT = re.compile(r"^FvHttp\.(CloseCoverage|CoverDecomp)\.|Coverage[^.]*$|\.(contract_iff[^.]*|trace_decomp|cover_decomp|semantic_close[^.]*)$")
 
 

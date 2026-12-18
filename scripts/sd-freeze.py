@@ -54,6 +54,15 @@ ROOTS = [
     ("SDObsPos.ObsAdequate", "observation adequacy (v11, SD85)"),
     ("SDObsInst.h3_wn", "HTTP/3 writer with units (v11, SD82)"),
     ("SDObsInst.alltags", "HTTP/3 available units (v11, SD88)"),
+    ("SDObsJoint.ReachH", "one run as a history (v12, SD92)"),
+    ("SDObsJoint.posof", "execution positions of a run (v12, SD92)"),
+    ("SDObsJoint.ghost", "per-entry record of a run (v12, SD92)"),
+    ("SDObsJoint.ObsPreserved", "observation-preserved safety (v12, SD98)"),
+    ("SDObsH1.h1_tg", "HTTP/1.1 observed units (v12, SD94)"),
+    ("SDObsH1.recx", "HTTP/1.1 parsed bytes (v12, SD94)"),
+    ("SDObsH23.dtags", "HTTP/2 DATA units (v12, SD96)"),
+    ("SDObsH23.J3TS", "HTTP/3 tag-carrying step (v12, SD92)"),
+    ("SDObsH23.sbytes", "HTTP/3 stream bytes (v12, SD98)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
