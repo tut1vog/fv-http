@@ -56,6 +56,8 @@ StructViolation tr := ∃ j d i, commits(tr)[j] = d ∧ (i, KData) ∈ d_src d
 
 接收方提交的某个请求，把某个上游请求的**数据**当成了自己的**消息结构**。这正是审查意见中「消息来源纯性违反」一行。
 
+> **SD17 修订**（[`smuggling-claim-audit-v2.md`](smuggling-claim-audit-v2.md) B8）：`KData` 由 `role_of` 决定，即提交起点是否等于写入起点。这是区间起点的判断，不是消息语法角色的判断；`SDSyntax.role_of_not_syntactic` 证明两者在两个方向上都不一致。准确的读法是「某次提交的区间与某个写入重叠，但不从该写入的起点开始」。
+
 **分类边界（SD11，均已证明）：**
 
 | 执行 | 结构 | 来源 | 策略 | 定理 |
@@ -72,6 +74,7 @@ StructViolation tr := ∃ j d i, commits(tr)[j] = d ∧ (i, KData) ∈ d_src d
 - **不带策略参数**。`StructViolation` 的类型里没有策略；`struct_policy_free`：结构违反在任何策略下都违反 `ProvFree`。所以第一版的 `no_policy_independent_definition` 不适用于它。该定理只说明 `ProvFree` 这一族依赖策略，并不说明所有走私定义都依赖策略（SD09 A2、A3）。
 - **仍依赖观察语义**。`no_content_struct`：只看事件顺序、来源标签和内容的观察者无法判定它。
 - **不遗漏（只在 H1 载体上）**。`h1_struct_iff`：在 H1 字节载体的派生轨迹上，`StructIntegrity` 与完整的 `ProvFree` 等价。也就是说，在这个执行域里，`ProvFree` 的每一个违反都是结构违反，`StructViolation` 不会漏掉任何一个。在多路复用协议上，这一点**尚未证明**。
+  > **SD17 修订**（B2、B11）：这里的「不遗漏」只相对 `ProvFree P_h1`，且只在规范化的 `ctrace` 上。相对独立参照 `RefOK`，它会漏掉同一写入内的头部边界分歧（`SDSyntax.interval_misses_data_as_struct`），完整性恰好需要 `HeadAgree`（`headagree_iff`、`struct_ref_agree`）。
 - **不误收（只在已枚举的场景上）**。上表的重复、重排、内部请求、未授权提交都不是结构违反。这是在具体场景上验证的，不是关于所有执行的全称定理。
 
 本阶段把 `StructViolation` 定为**漏洞类别的工作候选**，`ProvFree` 定为**综合来源完整性性质**，`CorrLegal` 定为**综合转发安全性质**。
@@ -91,6 +94,8 @@ StructViolation tr := ∃ j d i, commits(tr)[j] = d ∧ (i, KData) ∈ d_src d
 - 连接保持打开时，派生来源可信：`h1_run_provfree_open`。忠实且稳定的读取器，在任一可达的打开状态上，其运行的派生轨迹满足 `ProvFree P_h1`。
 - 关闭读取时不可信：`closing_read_inadequate`。`faithful_tr` 允许读取器越过自己的写入多消耗一些字节然后关闭，这些字节被丢弃。按消耗区间派生的来源把下一个写入计为 `KData`，于是派生轨迹违反 `ProvFree`，而 `CompTrace.Inv` 仍然成立。**消耗区间是消息来源的过近似**。要让关闭读取也可信，读取器需要分别报告消息结束位置与消耗结束位置。这一点留作开放问题 O9。
 
+> **SD17 修订**（B5、B6）：O9 已解决。`SDMsg.h1_exec_msg_provfree`：在 `MsgFaithful`、`MsgStable` 下，按消息结束位置派生的轨迹对每个执行（含关闭读取）满足 `ProvFree P_h1`。`RunRec` 的覆盖（`reach_runrec`）与唯一性（`runrec_unique` 在忠实且稳定时成立，`runrec_not_unique` 说明一般不成立）也已补上。
+
 ## 4. 九个问题（相对第一版的变化）
 
 **4.1 走私属于哪一种安全性质的违反？** 消息结构完整性（`Purity`）的违反。来源完整性与策略合规的违反同样是转发安全问题，但不属于这个类别（§2 的表）。第一版的回答是「`ProvFree` 的违反」，已修订（SD09 A1）。
@@ -103,6 +108,8 @@ StructViolation tr := ∃ j d i, commits(tr)[j] = d ∧ (i, KData) ∈ d_src d
 - `almost_desync_last`：没有走私的失步，恰好是最后一次提交提前结束。
 
 这些结论的执行域是 `ctrace`：先列出全部写入，再列出全部提交。它是真实运行的一种线性化。`SDH1` 证明了 `CompTrace` 的打开状态满足同一结论，但 `ctrace` 中事件的先后与真实运行中的交错并不相同，这一点只影响 `Causality` 的读法（因为提交只消耗已写入的字节，所以对应的写入一定先于提交），没有单独形式化。
+
+> **SD17 修订**（B1、B7）：已形式化。`SDObs.obs_normal_iff`：对 `CompTrace` 的每个执行（任意读取器），真实交错的轨迹与 `ctrace` 的 `ProvFree P_h1` 判定相同；`nc_transfer` 说明只有 `Causality` 对顺序敏感，`order_matters` 说明它确实敏感，`otr_causal` 说明真实轨迹总是因果的。
 
 **4.3 边界是否不可缺少？** 通用定义中不需要；在 H1 上，边界与结构完整性之间的关系现在是精确的：结构完整 ⟺ 「除最后一次外边界一致」（`h1_struct_iff` 与 `h1_provfree_iff`）。
 
@@ -154,6 +161,8 @@ StructViolation tr := ∃ j d i, commits(tr)[j] = d ∧ (i, KData) ∈ d_src d
 | R40 | `ChainSecure → ProvFree` | 未定 | — | 单跳已由 R37、R38 部分覆盖；两跳来源合成未做（O3） |
 | R41 | `StructViolation` 在 H2/H3 上的完备性 | 未定 | — | O2 |
 
+> **SD17 修订**（[`smuggling-claim-audit-v2.md`](smuggling-claim-audit-v2.md) §1）：R32–R36 的执行域是规范化的 HTTP/1.1 字节区间轨迹 `ctrace`（写入全部在前、身份按位置、来源按区间派生、策略 `P_h1`）。应读作「在 `ctrace` 上，满足所列前提时」。R37–R38 的 `RunRec` 现在有覆盖定理 `SDMsg.reach_runrec`；R39 的缺口由消息记录关闭（`SDMsg.h1_exec_msg_provfree`）。
+
 ## 7. 开放问题 v2
 
 | 编号 | 问题 | 状态 |
@@ -166,14 +175,14 @@ StructViolation tr := ∃ j d i, commits(tr)[j] = d ∧ (i, KData) ∈ d_src d
 | O6 | 合并（`p_fanin`）的语义一致 | 未动 |
 | O7 | 来源的可观察性 | `no_content_struct` 加强了这一点：结构违反也不可由内容观察 |
 | O8 | 前端误解析客户端是否归入走私 | 未动 |
-| O9 | 关闭读取下的来源可信性：区分消息结束与消耗结束 | 新增（R39） |
+| O9 | 关闭读取下的来源可信性：区分消息结束与消耗结束 | 新增（R39）。**SD17 修订：已解决**，见 `SDMsg` |
 | O10 | 授权的有效期与次数 | 新增：`LifecycleWF` 只要求「至多一次」 |
-| O11 | 「不误收」的全称形式：在什么执行类上，所有非结构违反的 `ProvFree` 违反都不是走私 | 新增：现在只有场景证明 |
+| O11 | 「不误收」的全称形式：在什么执行类上，所有非结构违反的 `ProvFree` 违反都不是走私 | 新增：现在只有场景证明。**SD17 修订**：若「走私」即 `StructViolation`，命题循环（SD-R8）；v3 改为相对独立参照 `RefOK` 的比较 |
 | O12 | 没有来源的提交（`Totality` 违反、凭空的请求）是否属于类别 | 新增：H1 载体上不会发生（每次提交都与某个写入重叠）；`CompTrace.abort_reuse_breaks` 那一类（中止后复用连接）需要单独研究 |
 
 ## 8. 结论
 
 1. 第一版的 `ProvFree` 保留为**综合来源完整性性质**，它是三层的合取（R23），三层互相独立（R25）。
-2. 漏洞类别的工作候选是**消息结构完整性的违反** `StructViolation`。它不依赖策略（R26），但依赖观察语义（R27）；在 H1 载体上不遗漏（R33）；在已枚举的场景上不误收（R28、R29）。不误收的全称形式（O11）与多路复用上的完备性（O2）是下一步的核心问题。
-3. 在 H1 的统一执行域上，失步与走私的关系现在是精确的（R32–R36）：走私 ⟹ 失步；没有走私的失步恰好是最后一次提交提前结束。
-4. 现有的 `CompTrace` 安全定理经由已验证的来源，推出单跳 H1 的 `ProvFree`（R37、R38）。唯一的缺口是关闭读取（R39），它暴露出按消耗区间派生的来源只是消息来源的过近似。
+2. 漏洞类别的工作候选是**消息结构完整性的违反** `StructViolation`。它不依赖策略（R26），但依赖观察语义（R27）；在 H1 载体上不遗漏（R33）；在已枚举的场景上不误收（R28、R29）。不误收的全称形式（O11）与多路复用上的完备性（O2）是下一步的核心问题。 **SD17 修订**（B11）：「不遗漏」只相对 `ProvFree P_h1`、只在 `ctrace` 上；相对独立参照的结论见 v3。
+3. 在 H1 的统一执行域上，失步与走私的关系现在是精确的（R32–R36）：走私 ⟹ 失步；没有走私的失步恰好是最后一次提交提前结束。 **SD17 修订**（B1）：执行域是规范化的 `ctrace`；`SDObs.obs_normal_iff` 证明对 `CompTrace` 的执行，规范化不改变判定。
+4. 现有的 `CompTrace` 安全定理经由已验证的来源，推出单跳 H1 的 `ProvFree`（R37、R38）。唯一的缺口是关闭读取（R39），它暴露出按消耗区间派生的来源只是消息来源的过近似。 **SD17 修订**（B6）：这个缺口已由消息记录关闭（`SDMsg`）。
