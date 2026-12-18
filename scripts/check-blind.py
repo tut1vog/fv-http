@@ -15,6 +15,9 @@ appears, as scripts/check-indep.py does.  Then it checks:
   independent parsers (IndepParser, IndepFamily, IndepService) or
   ImplContract, and no profile record ([hap_profile], [strict],
   [lenient], [pskip], [ptheta]).
+- CLASSIFIER (BS01): the residual classifier [ResidualDomain.rc3]
+  reaches only Bytes and ResidualDomain: its classes are read off the
+  bytes, not from any parser, profile or implementation.
 - CONTROL: the faithfulness check [rec_hap_faithful] does reach the
   HAProxy model, so the walk sees what the rules forbid.
 
@@ -31,6 +34,9 @@ SEP = re.compile(r"Corelib\.Init\.Datatypes\.tt\s*:\s*Corelib\.Init\.Datatypes\.
 B = "FvHttp.BlindCompare."
 BLIND = [B + n for n in ["infer_rec", "rec_hap", "rec_ngx", "rec_hap_d", "rec_ngx_d", "rec_fam"]]
 CONTROL = B + "rec_hap_faithful"
+# BS01: the residual classifier reads the bytes only
+CLASSIFIER = ["FvHttp.ResidualDomain.rc3"]
+CLASSIFIER_MODS = {"Bytes", "ResidualDomain"}
 ALLOWED_MODS = {"Bytes", "H1Infer", "InferResult", "ObsEvidence", "BlindCompare"}
 FORBIDDEN = re.compile(r"^FvHttp\.(Hap[A-Za-z]*|Ngx[A-Za-z]*|ReqFwd|InferenceValidation|IndepParser|IndepFamily|IndepService|ImplContract)\.|"
                        r"\.(hap_profile|strict|lenient|pskip|ptheta)$")
@@ -39,7 +45,7 @@ FORBIDDEN = re.compile(r"^FvHttp\.(Hap[A-Za-z]*|Ngx[A-Za-z]*|ReqFwd|InferenceVal
 def rocq(cmds):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "Deps.v"
-        f.write_text("From FvHttp Require BlindCompare.\n"
+        f.write_text("From FvHttp Require BlindCompare ResidualDomain.\n"
                      "Set Printing All.\nSet Printing Fully Qualified.\nSet Printing Width 100000.\nSet Printing Depth 100000000.\n" + cmds)
         r = subprocess.run(["rocq", "compile", *FLAGS, str(f)], cwd=root, capture_output=True, text=True)
         if r.returncode != 0:
@@ -97,7 +103,7 @@ def reach(r):
     return seen
 
 
-walk(BLIND + [CONTROL])
+walk(BLIND + [CONTROL] + CLASSIFIER)
 bad = 0
 seen = set().union(*(reach(r) for r in BLIND))
 for c in sorted(seen):
@@ -105,10 +111,15 @@ for c in sorted(seen):
         print(f"error: blind inference reaches {c}", file=sys.stderr); bad = 1
 if not any(module(c) == "HapReq" for c in reach(CONTROL)):
     print("error: control failed: rec_hap_faithful should reach the HAProxy model", file=sys.stderr); bad = 1
+cseen = set().union(*(reach(r) for r in CLASSIFIER))
+for c in sorted(cseen):
+    if module(c) not in CLASSIFIER_MODS:
+        print(f"error: the residual classifier reaches {c}", file=sys.stderr); bad = 1
 if "--list" in sys.argv:
     for c in sorted(seen):
         print(c)
 mods = sorted({module(c) for c in seen})
 print(f"check-blind: blind inference reaches {len(seen)} FvHttp constants in {', '.join(mods)}; "
-      f"no model, profile or contract; control reaches the HAProxy model")
+      f"no model, profile or contract; control reaches the HAProxy model; "
+      f"the residual classifier rc3 reaches {len(cseen)} constants, only in {', '.join(sorted({module(c) for c in cseen}))}")
 sys.exit(bad)

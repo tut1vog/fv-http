@@ -27,8 +27,9 @@
       iff the core is under [P] and the residual is in [R];
       [outside_needed]: without the side condition the split fails;
       [residual_least]: [residual I] is the least admissible [R];
-      [trivial_r_core_empty]: [R = A(I)] is admissible only when the
-      core is empty.
+      [trivial_r_core_empty], [trivial_r_iff]: [R = A(I)] is admissible
+      exactly when the core is empty; [outside_top_trivial]: the
+      complement of [L] is admissible and covers every implementation.
     - BR09 [conservative_empty], [conservative_no_residual]: with an
       empty [R], or an empty residual, [ExtendedUpper] is [Upper].
     - BR10 [core_residual_matrix]: the HAProxy and nginx models and the
@@ -36,12 +37,14 @@
 
     Also, from the review of BQ: [record_cert], [classify_auto],
     [classify_auto_complete]: every residual certificate already in a
-    record is found. *)
+    record is found.  From the review of BR: [core_parser_not_stable]
+    ([core_parser] projects the acceptance language only, not the
+    streaming behaviour); [record_conflicts], [classify_report]. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Exec Mono H1Infer Candidates InferResult Coverage ProfileEquiv BehaviourOrder
   Approximation BestApprox ImplContract IndepParser IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness.
-From FvHttp Require MeetClosure ContractEvidence.
+From FvHttp Require MeetClosure ContractEvidence ParserSpace.
 Import ListNotations.
 
 (** ** BR01–BR04 *)
@@ -170,6 +173,26 @@ Proof.
   exact (O x A).
 Qed.
 
+(** And conversely (review of BR): [R = A(I)] is admissible exactly when the
+    core is empty. *)
+Theorem trivial_r_iff I : Outside (oracle_of I) <-> forall x, core I x = false.
+Proof.
+  split; [exact (trivial_r_core_empty I)|].
+  intros N x A. specialize (N x). unfold core in N. unfold oracle_of in A. rewrite A in N. exact N.
+Qed.
+
+(** The largest admissible [R], the complement of [L], covers every
+    implementation with [lenient]: [Outside] alone does not make [R]
+    informative (review of BR; BS bounds [R] by finite classes). *)
+Definition r_top (x : bytes) : bool := negb (facc lenient x).
+
+Theorem outside_top_trivial : Outside r_top /\ forall I, ExtendedUpper I lenient r_top.
+Proof.
+  split.
+  - intros x H. unfold r_top in H. apply negb_true_iff in H. exact H.
+  - intros I x _. unfold r_top. destruct (facc lenient x); [left|right]; reflexivity.
+Qed.
+
 Theorem conservative_empty I p : ExtendedUpper I p (fun _ => false) <-> Upper I p.
 Proof.
   split.
@@ -183,6 +206,22 @@ Proof.
   intros O N. rewrite (extended_iff I p R O), (upper_iff_core I p). split.
   - intros [U _]. split; [exact U|exact N].
   - intros [U _]. split; [exact U|intros x H; rewrite N in H; discriminate].
+Qed.
+
+(** [core_parser] is a projection of the acceptance language only: it
+    rejects a prefix of an accepted message that is not yet complete, so it
+    does not keep [ParserSpace.Stable] (review of BR).  A projection that
+    keeps [ONeedMore] is left to BT. *)
+Theorem core_parser_not_stable :
+  ParserSpace.Stable (spec lenient) /\ ~ ParserSpace.Stable (core_parser (spec lenient)).
+Proof.
+  split; [exact (ParserSpace.spec_stable lenient)|].
+  intros [_ SR]. specialize (SR (firstn 1 (probe_at 0)) (skipn 1 (probe_at 0)) 400).
+  rewrite firstn_skipn in SR. unfold core_parser, ContractEvidence.gate in SR.
+  assert (E : facc lenient (firstn 1 (probe_at 0)) = false) by (vm_compute; reflexivity).
+  rewrite E in SR. specialize (SR eq_refl).
+  assert (F : facc lenient (probe_at 0) = true) by (vm_compute; reflexivity).
+  rewrite F in SR. vm_compute in SR. discriminate.
 Qed.
 
 (** ** Review of BQ: residual certificates already in a record *)
@@ -221,6 +260,38 @@ Qed.
 Theorem classify_auto_sound R v I : classify_auto R = SNotRepresentable v -> Faithful (or_entries R) I ->
   Residual I v /\ ~ Representable I.
 Proof. intros C F. destruct (classify_not_rep R _ v I C F) as (_ & Rs & N). split; assumption. Qed.
+
+(** Record quality next to the classification (review of BR): the inputs
+    the record answers both ways.  [classify_auto] reports a residual
+    certificate first; [record_conflicts] says whether the record is
+    usable at all. *)
+Definition is_conflict (a : Answer) : bool := match a with AConflict => true | _ => false end.
+
+Definition record_conflicts (R : ObsRecord) : list bytes :=
+  filter (fun x => is_conflict (answer (or_entries R) x)) (map fst (or_entries R)).
+
+Definition classify_report (R : ObsRecord) : Scope * list bytes := (classify_auto R, record_conflicts R).
+
+Theorem record_conflicts_spec R x :
+  In x (record_conflicts R) <-> answer (or_entries R) x = AConflict.
+Proof.
+  unfold record_conflicts. rewrite filter_In. split.
+  - intros [_ C]. destruct (answer (or_entries R) x); try discriminate. reflexivity.
+  - intros A. split; [|rewrite A; reflexivity].
+    revert A. unfold answer. destruct (known (or_entries R) x) as [|c l] eqn:K; [discriminate|]. intros _.
+    apply (known_in _ x c). rewrite K. left. reflexivity.
+Qed.
+
+Theorem report_unfaithful R : record_conflicts R <> [] -> forall I, ~ Faithful (or_entries R) I.
+Proof.
+  destruct (record_conflicts R) as [|x l] eqn:E; [contradiction|]. intros _.
+  apply (conflict_unfaithful _ x). apply record_conflicts_spec. rewrite E. left. reflexivity.
+Qed.
+
+Theorem report_clean R : record_conflicts R = [] -> forall x, answer (or_entries R) x <> AConflict.
+Proof.
+  intros E x A. apply (proj2 (record_conflicts_spec R x)) in A. rewrite E in A. destruct A.
+Qed.
 
 (** ** BR10: instances *)
 

@@ -3402,7 +3402,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -4204,6 +4204,58 @@ Print Assumptions CoreResidual.ngx_core_probe.
 Print Assumptions CoreResidual.ngx_residual_w.
 Print Assumptions CoreResidual.fam_no_residual.
 Print Assumptions CoreResidual.core_residual_matrix.
+Print Assumptions CoreResidual.trivial_r_iff.
+Print Assumptions CoreResidual.outside_top_trivial.
+Print Assumptions CoreResidual.core_parser_not_stable.
+Print Assumptions CoreResidual.record_conflicts_spec.
+Print Assumptions CoreResidual.report_unfaithful.
+Print Assumptions CoreResidual.report_clean.
+Print Assumptions ResidualDomain.rclass_outside.
+Print Assumptions ResidualDomain.gamma_outside.
+Print Assumptions ResidualDomain.rclass_disjoint.
+Print Assumptions ResidualDomain.rclass_cover.
+Print Assumptions ResidualDomain.gamma_spec.
+Print Assumptions ResidualDomain.gamma_mono.
+Print Assumptions ResidualDomain.gamma_union.
+Print Assumptions ResidualDomain.gamma_inter.
+Print Assumptions ResidualDomain.alpha_dec.
+Print Assumptions ResidualDomain.inalpha_lt.
+Print Assumptions ResidualDomain.alpha_em.
+Print Assumptions ResidualDomain.alpha_list_spec.
+Print Assumptions ResidualDomain.galois.
+Print Assumptions ResidualDomain.best_sound.
+Print Assumptions ResidualDomain.best_least.
+Print Assumptions ResidualDomain.record_alpha_lower.
+Print Assumptions ResidualDomain.gamma_top.
+Print Assumptions ResidualDomain.top_admissible.
+Print Assumptions ResidualDomain.exact_iff.
+Print Assumptions ResidualDomain.informative_iff.
+Print Assumptions ResidualDomain.best_informative_iff.
+Print Assumptions ResidualDomain.facc_lenient.
+Print Assumptions ResidualDomain.eacc_mono.
+Print Assumptions ResidualDomain.ext_le_iff.
+Print Assumptions ResidualDomain.ext_conservative.
+Print Assumptions ResidualDomain.ext_le_v1.
+Print Assumptions ResidualDomain.ext_up_eacc.
+Print Assumptions ResidualDomain.ext_up_iff.
+Print Assumptions ResidualDomain.ext_up_v1.
+Print Assumptions ResidualDomain.optimal_extended.
+Print Assumptions ResidualDomain.optimal_language.
+Print Assumptions ResidualDomain.optimal_exists_em.
+Print Assumptions ResidualDomain.rc3_lt.
+Print Assumptions ResidualDomain.rd3_w_hap.
+Print Assumptions ResidualDomain.rd3_w_ngx.
+Print Assumptions ResidualDomain.rd3_nil.
+Print Assumptions ResidualDomain.rd3_nonempty.
+Print Assumptions ResidualDomain.hap_needs_class.
+Print Assumptions ResidualDomain.ngx_needs_class.
+Print Assumptions ResidualDomain.syn_residual.
+Print Assumptions ResidualDomain.syn_alpha.
+Print Assumptions ResidualDomain.syn_least.
+Print Assumptions ResidualDomain.syn_optimal.
+Print Assumptions ResidualDomain.fam_alpha.
+Print Assumptions ResidualDomain.fam_optimal.
+Print Assumptions ResidualDomain.residual_domain_matrix.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 

@@ -800,7 +800,7 @@ ExactRepresentable ⟹ UpperRepresented ⟹ ∃ LeastUpper ⟹ Representable ⟺
 
 假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
 
-BR 补充（`CoreResidual.v`）：证书不必手工给出。`record_cert R` 取出记录中所有已记录为接受、而 lenient 拒绝的输入，`classify_auto R = classify R (record_cert R)`。`classify_auto_complete`：只要记录中有一个这样的条目，`classify_auto` 就返回 `SNotRepresentable`，即相对于有限记录完备；`classify_auto_sound`：返回 `SNotRepresentable v` 且记录忠实时，v 是实现的残差，实现不可表示。完备性只相对于记录本身：记录之外的残差看不到。
+BR 补充（`CoreResidual.v`）：证书不必手工给出。`record_cert R` 取出记录中所有已记录为接受、而 lenient 拒绝的输入，`classify_auto R = classify R (record_cert R)`。`classify_auto_complete`：只要记录中有一个这样的条目，`classify_auto` 就返回 `SNotRepresentable`，即相对于有限记录完备；`classify_auto_sound`：返回 `SNotRepresentable v` 且记录忠实时，v 是实现的残差，实现不可表示。完备性只相对于记录本身：记录之外的残差看不到。`classify_auto` 先检查残差证书，所以同一记录在别的输入上自相矛盾时也可能先返回 `SNotRepresentable`（其可靠性仍以忠实为前提）。BS 补充了记录质量报告：`classify_report R` 同时给出分类与 `record_conflicts R`（记录中答案自相矛盾的输入，`record_conflicts_spec`）；列表非空时没有实现忠实于记录（`report_unfaithful`），为空时记录中没有冲突答案（`report_clean`）。
 
 ## 24. Profile v2 的基础：核心与残差（BR，`theories/CoreResidual.v`）
 
@@ -832,7 +832,8 @@ BR 补充（`CoreResidual.v`）：证书不必手工给出。`record_cert R` 取
 
 - `outside_needed`：去掉 `Outside`，拆分不成立。取 R 为全集，`spec lenient` 有扩展上界 `(strict, R)`，但核心不在 strict 之下；
 - `residual_outside`、`residual_least`：残差本身满足 `Outside`，并且是可接受的 R 中最小的；
-- `trivial_r_core_empty`：取 R = A(I) 满足 `Outside` 当且仅当核心为空。所以 `Outside` 已排除了“把整个实现语言放进 R”这种平凡做法，除非实现本来就完全在 v1 之外。
+- `trivial_r_iff`（BS 加强，原 `trivial_r_core_empty` 是其中一个方向）：取 R = A(I) 满足 `Outside` 当且仅当核心为空。所以 `Outside` 已排除了“把整个实现语言放进 R”这种平凡做法，除非实现本来就完全在 v1 之外；
+- `outside_top_trivial`：但 `Outside` 不排除最大的 R，即 L 的补集 `r_top`。对任何实现，`(lenient, r_top)` 都是扩展上界，没有提供任何接受范围的限制。这一退化情形是 BS（第 25 节）的出发点。
 
 ### 24.4 保守扩展（BR09）
 
@@ -851,16 +852,88 @@ BR 补充（`CoreResidual.v`）：证书不必手工给出。`record_cert R` 取
 ### 24.6 限制
 
 - 只涉及接受集合。字节集合 R 不描述读到的请求、剩余字节、关闭决定或轨迹，所以本节的任何结论都不推出 `Contract`、`SafeLife` 或 `SoundPlus`。
-- R 目前是任意满足 `Outside` 的布尔函数。要成为可用的 profile，R 需要受限的表达方式和独立证据（后续 BS）。扩展的解析结果与契约语义（BT），以及现有安全性质的保守扩展与迁移（BU），都尚未开始。
+- R 在本节中是任意满足 `Outside` 的布尔函数。BS（第 25 节）把它限制为有限个固定类别的并。扩展的解析结果与契约语义（BT），以及现有安全性质的保守扩展与迁移（BU），都尚未开始。
+- `core_parser` 只是接受语言的投影，不是流式解析器的投影。`core_parser_not_stable`：`spec lenient` 满足 `ParserSpace.Stable`，但 `core_parser (spec lenient)` 不满足，因为它对一个尚未收齐的合法消息前缀返回 `OReject 400`，而补齐后又接受。所以不能一般地由 `WellFormedPlus I` 推出 `WellFormedPlus (core_parser I)`。本节的接受语言结论不受影响；BT 需要另行设计保留 `ONeedMore` 语义的结构化投影。
 
 假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
 
-## 25. 后续
+## 25. 受约束的残差抽象与最优近似（BS，`theories/ResidualDomain.v`）
+
+第 24 节的 `Outside` 允许 R 取 L 的补集，这样的扩展上界覆盖任何实现（`outside_top_trivial`）。BS 把 R 限制为有限个预先固定的类别的并，相当于为残差建立一个有限抽象域。本节仍只涉及接受集合，Profile v1 保持冻结。
+
+### 25.1 类别、空间约束与正交性（BS01–BS03）
+
+- `RDom`：类别数 `rn` 与分类器 `rc : bytes -> nat`（取值小于 `rn`）。分类器只读字节，不以任何解析器、profile 或实现为参数；
+- `rclass D i x = negb (facc lenient x) && (rc x =? i)`，即 C_i = { x ∉ L | rc x = i }；
+- `rclass_outside`、`gamma_outside`：每个类别以及每个 γ(S) 都满足 `Outside`；
+- `rclass_disjoint`：类别两两不相交；`rclass_cover`：类别覆盖 L 的补集。
+
+### 25.2 具体化与抽象（BS04、BS05）
+
+- `gamma D S x = negb (facc lenient x) && S (rc x)`，即 γ(S) = ⋃_{i∈S} C_i；
+- `gamma_spec`、`gamma_mono`、`gamma_union`；`gamma_inter`：γ(S ∩ T) = γ(S) ∩ γ(T)，依赖类别不相交；
+- `InAlpha D X i`：类别 i 与 X 相交，这是一个存在性命题；`IsAlpha D X S`：S 恰好是 α(X)。
+
+存在性与可计算性分开：
+
+- `alpha_dec`：给出每个类别的可判定性时，α(X) 存在；
+- `alpha_em`：以排中律为前提（假设，不是公理），α(X) 存在。类别有限，所以逐个类别构造，不需要选择公理；
+- `alpha_list`：在有限输入列表上 α 可以计算（`alpha_list_spec`）。
+
+### 25.3 Galois 连接与最优残差近似（BS06、BS07）
+
+- `galois`：对 L 之外的 X，α(X) ⊆ S 当且仅当 X ⊆ γ(S)；
+- `best_sound`：Residual(I) ⊆ γ(α(Residual(I)))；
+- `best_least`：任何覆盖残差的 S 都包含 α(Residual(I))；
+- `record_alpha_lower`：忠实记录中残差证书（`record_cert`）所在的类别都属于 α(Residual(I))，所以记录给出最优类别集合的一个可计算下界。
+
+### 25.4 退化与精度（BS08）
+
+- `gamma_top`、`top_admissible`：全部类别的并就是 L 的补集，`(lenient, top)` 覆盖任何实现；
+- `Exact D I S`：γ(S) 恰好等于残差。`exact_iff`：最优类别集合精确，当且仅当残差相交的每个类别都整个落在残差中；
+- `Informative D S`：S 排除了某个非空类别。`informative_iff`：等价于 γ(S) 没有取满 L 的补集；`best_informative_iff`：最优类别集合有信息量，当且仅当某个非空类别与残差不相交。
+
+所以一个残差描述可以分成三种：精确（`Exact`），严格的保守近似（覆盖残差、有信息量但不精确），以及退化的最大近似（`top`，没有信息量）。
+
+### 25.5 扩展 Profile 偏序（BS09）
+
+- `Ext = Profile × (nat -> bool)`，`eacc D (P, S) x = facc P x || gamma D S x`，即 A(P⁺) = A(P) ∪ γ(S)；
+- `ext_le`：P 上的 `accept_le` 加类别集合的包含（只看小于 `rn` 的类别）；`eacc_mono`：按此序单调；
+- `ext_le_iff`：类别都非空（`NonEmpty`）时，这个分量序就是扩展接受语言的包含序；
+- `ExtUp D I E`：E 是 I 的扩展上界；`ext_up_iff`：等价于核心在 P 之下且残差在 γ(S) 中（BR 的 `extended_iff` 的实例）；
+- `ext_conservative`、`ext_le_v1`、`ext_up_v1`：S 为空时，接受语言、序和上界都退化为 v1。
+
+### 25.6 总定理与实例（BS10）
+
+`optimal_extended`：若 P* 是核心的最小上界、S* = α(Residual(I))，则 (P*, S*) 是 I 的扩展上界，并且在分量序下小于 I 的任何扩展上界；`optimal_language` 是按接受语言包含的版本。核心最小上界存在的前提显式保留（第 24.2 节）；`optimal_exists_em` 在排中律前提下给出存在性。
+
+实例 `rd3`（三个类别，只读字节）：
+
+- 类 0：第一行含有请求目标中不允许的字节（`"`、`<`、`>`、`{`、`}`、`|`、`\`、`^`、`` ` ``）；
+- 类 1：否则，含有 `%`；
+- 类 2：其余。
+
+`scripts/check-blind.py` 在证明项层面审计 `rc3` 只到达 Bytes 与 ResidualDomain。`residual_domain_matrix`：
+
+- 三个类别都非空（`rd3_nonempty`，见证 `w_hap`、`w_ngx`、空输入）；
+- HAProxy 模型的任何扩展上界都含类 0（`hap_needs_class`），nginx 模型的都含类 1（`ngx_needs_class`）。这两个模型的完整残差不可计算，所以这里只给出下界；
+- 合成实现 `syn`（L 加类 0）：最优扩展上界是 `(lenient, {0})`，它精确、有信息量，并且严格小于 `(lenient, top)`（`syn_optimal`）；
+- 独立实现族 `fam θ`：残差为空，最优扩展上界是 `(ptheta θ, ∅)`，就是 v1 的最小上界（`fam_optimal`）。
+
+### 25.7 限制
+
+- 类别由人选定。`rd3` 只是演示：类别越粗，最优近似越不精确。类别的选择需要独立的依据，BS 只给出评价它的数学标准（精确、有信息量）。
+- α 对任意的无限输入语言不一定可计算；对模型只能得到下界（来自见证或记录）。
+- 仍然只涉及接受集合，不推出 `Contract`、`SafeLife` 或 `SoundPlus`。解析结果、剩余字节、等待与关闭语义留给 BT，其中 `core_parser_not_stable` 已说明简单的接受投影不保持流式稳定性。
+
+假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
+
+## 26. 后续
 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
 - 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能；第 23.5 节给出必要条件：域内残差为空）。
-- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解。后续 BS 为 R 设计受限的表达方式与证据，BT 把扩展推广到解析结果与契约语义，BU 证明现有安全性质的保守扩展与迁移。Profile v1 保持冻结。
+- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似。后续 BT 把扩展推广到解析结果、剩余字节与关闭语义（需要保留 `ONeedMore` 的结构化投影，见 `core_parser_not_stable`），BU 证明现有安全性质的保守扩展与迁移。类别的选择依据也有待研究。Profile v1 保持冻结。
 - 部署元数据：注册表版本与实现构建标识一并纳入 `DeployId`（BO 评审 P2）。
 - 非确定性实现：`conflict_unfaithful` 只对确定性解析器成立。
 - 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。
