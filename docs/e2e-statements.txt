@@ -2014,3 +2014,429 @@ ChainRelay.chain_trace_hop2
          ws2 /\
        Middle.is_prefix (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S))
          (CompStream.mstream mr2 N2 (ReqFwdSp.qstream_sp ws2))
+ChainRelay.ngx_rfc_chain_trace_e2e
+     : forall (q : Spec.Profile) (lim : nat) (early : Bytes.bytes -> Bytes.bytes -> bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (S : ChainTrace.jst) (N1 N2 : nat),
+       ChainTrace.JReach lim early hostv buffering part (InstH1.spec_full_mr q) S ->
+       CompTrace.s_tail Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S) = nil ->
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)) <= N1 ->
+       length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S)) <= N2 ->
+       CompSpec.prefix_by (NgxE2E.R_e2e hostv)
+         (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j2 S))
+         (ListDef.map InstH1.qw_full
+            (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ChainTrace.j1 S)))
+H2Chain.spec_full_exact_ws
+     : forall q : Spec.Profile,
+       InstH1.faithful_exact Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwd.qw_bytes
+         H2Chain.qw_full_ws SpRun.req_sim NgxH2Pair.qw_ok_ws_rt (InstH1.spec_full_mr q)
+H2Chain.qw_ok_ws_rt_of_ok
+     : forall w : ReqFwd.qwrite,
+       ReqFwd.qw_ok w -> NgxH2Pair.qw_ok_ws_rt w /\ H2Chain.qw_full_ws w = InstH1.qw_full w
+H2Chain.h2tr_policy
+     : forall (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (ch : nat -> bool) (x : H2Chain.sin) (s : nat) (w : ReqFwd.qwrite),
+       H2Chain.h2tr hostv buffering part ch x s w ->
+       exists rin : Spec.request,
+         H2Chain.h2_req x = Some rin /\ NgxPolicy.NgxPolicy hostv rin (InstH1.qw_full w)
+H2Chain.hreach_h2f
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (hp : Hpack.hprofile) (ch : nat -> bool) (wb : ReqFwd.qwrite -> Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte) (S : H2Chain.hj),
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S ->
+       DownOrder.H2ReachF p r limit early (H2Chain.hfwd hostv buffering part ch) 
+         (H2Chain.h_c S) (H2Chain.h_al S) (H2Chain.h_en S) (H2Chain.h_hb S) 
+         (H2Chain.h_rs S) (H2Chain.h_cm S) (H2Chain.h_ws S) /\
+       CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S) = H2Chain.h_ws S /\
+       CompTrace.s_tail Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S) = nil /\
+       CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S) = false
+H2Chain.hreach_reach2
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (hp : Hpack.hprofile) (ch : nat -> bool),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       forall (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (S : H2Chain.hj),
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S ->
+       H2Chain.rt_ok (H2Chain.h_ws S) ->
+       CompTrace.Reach Byte.byte ReqFwd.qwrite Spec.request wb NgxH2Pair.qw_ok_ws_rt mr2
+         (H2Chain.h_s2 S)
+H2Chain.h2_chain_safe
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (hp : Hpack.hprofile) (ch : nat -> bool),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       forall (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte),
+       CompTrace.faithful_tr wb H2Chain.qw_full_ws SpRun.req_sim NgxH2Pair.qw_ok_ws_rt mr2 ->
+       CompTrace.accept_stable mr2 ->
+       forall S : H2Chain.hj,
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S ->
+       H2Chain.rt_ok (H2Chain.h_ws S) ->
+       CompTrace.Inv Byte.byte ReqFwd.qwrite Spec.request Spec.request wb H2Chain.qw_full_ws
+         SpRun.req_sim NgxH2Pair.qw_ok_ws_rt (H2Chain.h_s2 S) /\
+       CompSpec.prefix_by SpRun.req_sim
+         (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S))
+         (ListDef.map H2Chain.qw_full_ws (H2Chain.h_ws S)) /\
+       length (H2Chain.h_ws S) = length (H2Chain.h_cm S)
+H2Chain.h2_chain_corresp
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (hp : Hpack.hprofile) (ch : nat -> bool),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       forall (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte),
+       CompTrace.faithful_tr wb H2Chain.qw_full_ws SpRun.req_sim NgxH2Pair.qw_ok_ws_rt mr2 ->
+       CompTrace.accept_stable mr2 ->
+       forall S : H2Chain.hj,
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S ->
+       H2Chain.rt_ok (H2Chain.h_ws S) ->
+       (forall (i : nat) (a : Spec.request),
+        List.nth_error (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S)) i =
+        Some a ->
+        exists (s : nat) (w : ReqFwd.qwrite) (x : H2Chain.sin) (rin : Spec.request),
+          List.nth_error (H2Chain.h_cm S) i = Some s /\
+          List.nth_error (H2Chain.h_ws S) i = Some w /\
+          List.nth_error (H2Chain.h_log S) i = Some (s, x) /\
+          H2Chain.h2tr hostv buffering part ch x s w /\
+          List.In s (H2Chain.h_al S) /\ H2Chain.h2_req x = Some rin /\ H2Chain.R_h2 hostv rin a) /\
+       (forall i j : nat,
+        i < length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S)) ->
+        j < length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S)) ->
+        ListDef.nth i (H2Chain.h_cm S) 0 = ListDef.nth j (H2Chain.h_cm S) 0 -> i = j)
+H2Run.hrun_sound
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (hp : Hpack.hprofile) (ch : nat -> bool) (wb : ReqFwd.qwrite -> Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte) (es : list H2Run.hev)
+         (S S' : H2Chain.hj),
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S ->
+       H2Run.hrun p r limit early hostv buffering part hp ch wb mr2 S es = Some S' ->
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S'
+H2Run.chain_h2_witness
+     : exists S0 : H2Chain.hj,
+         H2Chain.HReach H2State.p_lenient H2State.RServer 100 false H2Run.hostv_h2 true
+           H2Run.part_h2 Hpack.p_std H2Run.ch_ex ReqFwdSp.qw_bytes_sp
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         H2Run.hobserve S0 =
+         ((1 :: 3 :: nil)%list, (3 :: 1 :: nil)%list, 2, 2,
+          ((RelayClose.b2
+              (String.String (Ascii.Ascii true true true false false false true false)
+                 (String.String (Ascii.Ascii true false true false false false true false)
+                    (String.String (Ascii.Ascii false false true false true false true false)
+                       String.EmptyString))),
+            RelayClose.b2
+              (String.String (Ascii.Ascii true true true true false true false false)
+                 (String.String (Ascii.Ascii false true false false false true true false)
+                    String.EmptyString)),
+            RelayClose.b2
+              (String.String (Ascii.Ascii false true false false false true true false)
+                 String.EmptyString)
+            :: nil, nil)
+           :: (RelayClose.b2
+                 (String.String (Ascii.Ascii false false false false true false true false)
+                    (String.String (Ascii.Ascii true true true true false false true false)
+                       (String.String (Ascii.Ascii true true false false true false true false)
+                          (String.String (Ascii.Ascii false false true false true false true false)
+                             String.EmptyString)))),
+               RelayClose.b2
+                 (String.String (Ascii.Ascii true true true true false true false false)
+                    (String.String (Ascii.Ascii true false false false false true true false)
+                       String.EmptyString)),
+               RelayClose.b2
+                 (String.String (Ascii.Ascii false true false false false true true false)
+                    String.EmptyString)
+               :: nil,
+               RelayClose.b2
+                 (String.String (Ascii.Ascii false false false true false true true false)
+                    (String.String (Ascii.Ascii true false false true false true true false)
+                       String.EmptyString)))
+              :: nil)%list,
+          ((3, nil)
+           :: (1,
+               RelayClose.b2
+                 (String.String (Ascii.Ascii false false false true false true true false)
+                    String.EmptyString)
+               :: RelayClose.b2
+                    (String.String (Ascii.Ascii true false false true false true true false)
+                       String.EmptyString)
+                  :: nil)
+              :: nil)%list) /\
+         H2Chain.h_fr S0 =
+         (H2Run.f_open1 :: H2Run.f_req3 :: H2Run.f_d1 :: H2Run.f_end1 :: nil)%list /\
+         H2Chain.rt_ok (H2Chain.h_ws S0)
+H2Run.chain_h2_witness_corresp
+     : exists S0 : H2Chain.hj,
+         H2Chain.HReach H2State.p_lenient H2State.RServer 100 false H2Run.hostv_h2 true
+           H2Run.part_h2 Hpack.p_std H2Run.ch_ex ReqFwdSp.qw_bytes_sp
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         H2Chain.h_cm S0 = (3 :: 1 :: nil)%list /\
+         length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S0)) = 2 /\
+         (forall (i : nat) (a : Spec.request),
+          List.nth_error (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S0)) i =
+          Some a ->
+          exists (x : H2Chain.sin) (rin : Spec.request),
+            List.nth_error (H2Chain.h_log S0) i = Some (ListDef.nth i (3 :: 1 :: nil) 0, x) /\
+            H2Chain.h2_req x = Some rin /\ H2Chain.R_h2 H2Run.hostv_h2 rin a)
+H3Chain.h3s_h3xf
+     : forall (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (t t' : H3Chain.h3st) (nw : list ReqFwd.qwrite),
+       H3Chain.H3XFs lim early reject mp qpf sget promised hostv buffering part t ->
+       H3Chain.H3S lim early reject mp qpf sget promised hostv buffering part t t' nw ->
+       H3Chain.H3XFs lim early reject mp qpf sget promised hostv buffering part t' /\
+       H3Chain.t_ws t' = (H3Chain.t_ws t ++ nw)%list
+H3Chain.j3reach_h3xf
+     : forall (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (t0 : Qpack.dqtable) (S : H3Chain.j3),
+       H3Chain.J3Reach lim early reject mp qpf sget promised hostv buffering part wb mr2 t0 S ->
+       H3Chain.H3XFs lim early reject mp qpf sget promised hostv buffering part (H3Chain.j_h3 S) /\
+       CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S) =
+       H3Chain.t_ws (H3Chain.j_h3 S) /\
+       CompTrace.s_tail Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S) = nil /\
+       CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S) = false
+H3Chain.h3_chain_safe
+     : forall (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (t0 : Qpack.dqtable),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       CompTrace.faithful_tr wb H2Chain.qw_full_ws SpRun.req_sim NgxH2Pair.qw_ok_ws_rt mr2 ->
+       CompTrace.accept_stable mr2 ->
+       forall S : H3Chain.j3,
+       H3Chain.J3Reach lim early reject mp qpf sget promised hostv buffering part wb mr2 t0 S ->
+       H2Chain.rt_ok (H3Chain.t_ws (H3Chain.j_h3 S)) ->
+       CompTrace.Inv Byte.byte ReqFwd.qwrite Spec.request Spec.request wb H2Chain.qw_full_ws
+         SpRun.req_sim NgxH2Pair.qw_ok_ws_rt (H3Chain.j_s2 S) /\
+       CompSpec.prefix_by SpRun.req_sim
+         (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S))
+         (ListDef.map H2Chain.qw_full_ws (H3Chain.t_ws (H3Chain.j_h3 S)))
+H3Chain.h3_chain_corresp
+     : forall (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (t0 : Qpack.dqtable),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       CompTrace.faithful_tr wb H2Chain.qw_full_ws SpRun.req_sim NgxH2Pair.qw_ok_ws_rt mr2 ->
+       CompTrace.accept_stable mr2 ->
+       forall S : H3Chain.j3,
+       H3Chain.J3Reach lim early reject mp qpf sget promised hostv buffering part wb mr2 t0 S ->
+       H2Chain.rt_ok (H3Chain.t_ws (H3Chain.j_h3 S)) ->
+       (forall (i : nat) (a : Spec.request),
+        List.nth_error (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S)) i =
+        Some a ->
+        exists
+          (s : nat) (w : ReqFwd.qwrite) (c0 : QpackH3.qconn) (x : Bytes.bytes) 
+        (rin : Spec.request),
+          List.nth_error (H3Chain.t_cm (H3Chain.j_h3 S)) i = Some s /\
+          List.nth_error (H3Chain.t_ws (H3Chain.j_h3 S)) i = Some w /\
+          List.nth_error (H3Chain.t_log (H3Chain.j_h3 S)) i = Some (s, c0, x) /\
+          DownOrder.ngx_h3_fwd reject hostv buffering part c0 s x w /\
+          List.In s (InstIdent.h3_opened (H3Chain.t_n (H3Chain.j_h3 S))) /\
+          H3Chain.H3Req reject c0 s x rin /\ H2Chain.R_h2 hostv rin a) /\
+       (forall i j : nat,
+        i < length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S)) ->
+        j < length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S)) ->
+        ListDef.nth i (H3Chain.t_cm (H3Chain.j_h3 S)) 0 =
+        ListDef.nth j (H3Chain.t_cm (H3Chain.j_h3 S)) 0 -> i = j)
+H2Chain.hreach_inputs
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (hp : Hpack.hprofile) (ch : nat -> bool) (wb : ReqFwd.qwrite -> Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte) (S : H2Chain.hj),
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S ->
+       H2Chain.in_run hp (H2Chain.in0 hp) (H2Chain.h_fr S) = Some (H2Chain.h_hp S, H2Chain.h_in S) /\
+       ListDef.map fst (H2Chain.h_log S) = H2Chain.h_cm S /\
+       List.Forall2
+         (fun (e : nat * H2Chain.sin) (w : ReqFwd.qwrite) =>
+          H2Chain.h2tr hostv buffering part ch (snd e) (fst e) w)
+         (H2Chain.h_log S) (H2Chain.h_ws S) /\
+       (forall (i s : nat) (x : H2Chain.sin),
+        List.nth_error (H2Chain.h_log S) i = Some (s, x) ->
+        exists (k : nat) (hst : Hpack.hstate) (I : nat -> H2Chain.sin),
+          k <= length (H2Chain.h_fr S) /\
+          H2Chain.in_run hp (H2Chain.in0 hp) (ListDef.firstn k (H2Chain.h_fr S)) = Some (hst, I) /\
+          x = I s)
+H2Chain.h2_commit_input_bound
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (hp : Hpack.hprofile) (ch : nat -> bool) (wb : ReqFwd.qwrite -> Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte) (S : H2Chain.hj),
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S ->
+       forall (i s : nat) (x : H2Chain.sin),
+       List.nth_error (H2Chain.h_log S) i = Some (s, x) ->
+       List.nth_error (H2Chain.h_cm S) i = Some s /\
+       exists (k : nat) (hst : Hpack.hstate) (I : nat -> H2Chain.sin),
+         k <= length (H2Chain.h_fr S) /\
+         H2Chain.in_run hp (H2Chain.in0 hp) (ListDef.firstn k (H2Chain.h_fr S)) = Some (hst, I) /\
+         x = I s
+H2Chain.h2_commit_fields_exact
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (hp : Hpack.hprofile) (ch : nat -> bool),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       forall (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte),
+       CompTrace.faithful_tr wb H2Chain.qw_full_ws SpRun.req_sim NgxH2Pair.qw_ok_ws_rt mr2 ->
+       CompTrace.accept_stable mr2 ->
+       forall S0 : H2Chain.hj,
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S0 ->
+       H2Chain.rt_ok (H2Chain.h_ws S0) ->
+       forall (i : nat) (a : Spec.request),
+       List.nth_error (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S0)) i =
+       Some a ->
+       exists
+         (s : nat) (x : H2Chain.sin) (hs : list Spec.field) (ps : H2Msg.pseudos) 
+       (kept : list Spec.field),
+         List.nth_error (H2Chain.h_log S0) i = Some (s, x) /\
+         List.nth_error (H2Chain.h_cm S0) i = Some s /\
+         H2Chain.i_fs x = Some hs /\
+         NgxH2.ngx_h2_section hs = Some (ps, kept) /\
+         H2Msg.ps_method ps = Some (Spec.req_method a) /\
+         H2Msg.ps_path ps = Some (Spec.req_target a) /\
+         H2Chain.R_h2 hostv
+           {|
+             Spec.req_method := Spec.req_method a;
+             Spec.req_target := Spec.req_target a;
+             Spec.req_version := (2, 0);
+             Spec.req_fields := kept;
+             Spec.req_body := List.concat (H2Chain.i_data x);
+             Spec.req_trailers := nil
+           |} a
+H2Chain.h2_commit_body_exact
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (hp : Hpack.hprofile) (ch : nat -> bool),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : Bytes.bytes, List.concat (part b) = b) ->
+       forall (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte),
+       CompTrace.faithful_tr wb H2Chain.qw_full_ws SpRun.req_sim NgxH2Pair.qw_ok_ws_rt mr2 ->
+       CompTrace.accept_stable mr2 ->
+       forall S : H2Chain.hj,
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S ->
+       H2Chain.rt_ok (H2Chain.h_ws S) ->
+       forall (i : nat) (a : Spec.request),
+       List.nth_error (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S)) i =
+       Some a ->
+       exists (s : nat) (x : H2Chain.sin),
+         List.nth_error (H2Chain.h_log S) i = Some (s, x) /\
+         List.nth_error (H2Chain.h_cm S) i = Some s /\
+         Spec.req_body a = List.concat (H2Chain.i_data x)
+H2Chain.spec_full_exact_ws_sp
+     : forall q : Spec.Profile,
+       InstH1.faithful_exact Byte.byte ReqFwd.qwrite Spec.request Spec.request ReqFwdSp.qw_bytes_sp
+         H2Chain.qw_full_ws SpRun.req_sim NgxH2Pair.qw_ok_ws_rt (InstH1.spec_full_mr q)
+H2Chain.h2_chain_corresp_sp
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : list Byte.byte -> list (list Byte.byte))
+         (hp : Hpack.hprofile) (ch : nat -> bool) (q : Spec.Profile) (S : H2Chain.hj),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       H2Chain.HReach p r limit early hostv buffering part hp ch ReqFwdSp.qw_bytes_sp
+         (InstH1.spec_full_mr q) S ->
+       H2Chain.rt_ok (H2Chain.h_ws S) ->
+       (forall (i : nat) (a : Spec.request),
+        List.nth_error (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S)) i =
+        Some a ->
+        exists (s : nat) (w : ReqFwd.qwrite) (x : H2Chain.sin) (rin : Spec.request),
+          List.nth_error (H2Chain.h_cm S) i = Some s /\
+          List.nth_error (H2Chain.h_ws S) i = Some w /\
+          List.nth_error (H2Chain.h_log S) i = Some (s, x) /\
+          H2Chain.h2tr hostv buffering part ch x s w /\
+          List.In s (H2Chain.h_al S) /\ H2Chain.h2_req x = Some rin /\ H2Chain.R_h2 hostv rin a) /\
+       (forall i j : nat,
+        i < length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S)) ->
+        j < length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S)) ->
+        ListDef.nth i (H2Chain.h_cm S) 0 = ListDef.nth j (H2Chain.h_cm S) 0 -> i = j)
+H2Run.chain_h2_witness_bound
+     : exists (S0 : H2Chain.hj) (a : Spec.request),
+         H2Chain.HReach H2State.p_lenient H2State.RServer 100 false H2Run.hostv_h2 true
+           H2Run.part_h2 Hpack.p_std H2Run.ch_ex ReqFwdSp.qw_bytes_sp
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         List.nth_error (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S0)) 1 =
+         Some a /\
+         Spec.req_body a =
+         RelayClose.b2
+           (String.String (Ascii.Ascii false false false true false true true false)
+              (String.String (Ascii.Ascii true false false true false true true false)
+                 String.EmptyString)) /\
+         Spec.req_method a =
+         RelayClose.b2
+           (String.String (Ascii.Ascii false false false false true false true false)
+              (String.String (Ascii.Ascii true true true true false false true false)
+                 (String.String (Ascii.Ascii true true false false true false true false)
+                    (String.String (Ascii.Ascii false false true false true false true false)
+                       String.EmptyString)))) /\
+         Spec.req_target a =
+         RelayClose.b2
+           (String.String (Ascii.Ascii true true true true false true false false)
+              (String.String (Ascii.Ascii true false false false false true true false)
+                 String.EmptyString)) /\
+         exists x : H2Chain.sin,
+           List.nth_error (H2Chain.h_log S0) 1 = Some (1, x) /\
+           H2Chain.i_data x =
+           (RelayClose.b2
+              (String.String (Ascii.Ascii false false false true false true true false)
+                 String.EmptyString)
+            :: RelayClose.b2
+                 (String.String (Ascii.Ascii true false false true false true true false)
+                    String.EmptyString)
+               :: nil)%list /\
+           exists (k : nat) (hst : Hpack.hstate) (I : nat -> H2Chain.sin),
+             k <= 4 /\
+             H2Chain.in_run Hpack.p_std (H2Chain.in0 Hpack.p_std)
+               (ListDef.firstn k
+                  (H2Run.f_open1 :: H2Run.f_req3 :: H2Run.f_d1 :: H2Run.f_end1 :: nil)) =
+             Some (hst, I) /\ x = I 1
+H3Chain.h3_hrt_global_false
+     : forall (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes),
+       exists (c0 : QpackH3.qconn) (s : nat) (x : Bytes.bytes) (w : ReqFwd.qwrite),
+         DownOrder.ngx_h3_fwd (fun _ : nat => false) hostv buffering part c0 s x w /\
+         NgxH2Pair.rt_target w = false
+H3Chain.h3_chain_corresp_sp
+     : forall (lim : nat) (early : bool) (reject : nat -> bool) (mp : H2Msg.mprofile)
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : list Byte.byte -> list (list Byte.byte))
+         (q : Spec.Profile) (t0 : Qpack.dqtable) (S : H3Chain.j3),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       H3Chain.J3Reach lim early reject mp qpf sget promised hostv buffering part
+         ReqFwdSp.qw_bytes_sp (InstH1.spec_full_mr q) t0 S ->
+       H2Chain.rt_ok (H3Chain.t_ws (H3Chain.j_h3 S)) ->
+       (forall (i : nat) (a : Spec.request),
+        List.nth_error (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S)) i =
+        Some a ->
+        exists
+          (s : nat) (w : ReqFwd.qwrite) (c0 : QpackH3.qconn) (x : Bytes.bytes) 
+        (rin : Spec.request),
+          List.nth_error (H3Chain.t_cm (H3Chain.j_h3 S)) i = Some s /\
+          List.nth_error (H3Chain.t_ws (H3Chain.j_h3 S)) i = Some w /\
+          List.nth_error (H3Chain.t_log (H3Chain.j_h3 S)) i = Some (s, c0, x) /\
+          DownOrder.ngx_h3_fwd reject hostv buffering part c0 s x w /\
+          List.In s (InstIdent.h3_opened (H3Chain.t_n (H3Chain.j_h3 S))) /\
+          H3Chain.H3Req reject c0 s x rin /\ H2Chain.R_h2 hostv rin a) /\
+       (forall i j : nat,
+        i < length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S)) ->
+        j < length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S)) ->
+        ListDef.nth i (H3Chain.t_cm (H3Chain.j_h3 S)) 0 =
+        ListDef.nth j (H3Chain.t_cm (H3Chain.j_h3 S)) 0 -> i = j)
+H3Run.j3run_sound
+     : forall (lim : nat) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (wb : ReqFwd.qwrite -> Bytes.bytes) (mr2 : CompStream.mreader Spec.request Byte.byte)
+         (t0 : Qpack.dqtable) (es : list H3Run.h3ev) (S S' : H3Chain.j3),
+       H3Chain.J3Reach lim false reject mp qpf sget promised hostv buffering part wb mr2 t0 S ->
+       H3Run.j3run lim reject mp qpf sget promised hostv buffering part wb mr2 S es = Some S' ->
+       H3Chain.J3Reach lim false reject mp qpf sget promised hostv buffering part wb mr2 t0 S'

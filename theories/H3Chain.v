@@ -21,8 +21,11 @@
       related to the request nginx accepted on it; distinct commits come
       from distinct streams.
 
-    [Hrt] (targets in [request-target]) and the configuration conditions
-    are as in [H2Chain]; QPACK decoding correctness stays A7/A9. *)
+    The target condition is [H2Chain.rt_ok] of the run's own writes (Y02;
+    the global form is false, [h3_hrt_global_false]); the configuration
+    conditions are as in [H2Chain]; hop 2's serializer is a parameter
+    ([h3_chain_corresp_sp]: nginx's [qw_bytes_sp]); QPACK decoding
+    correctness stays A7/A9. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec SpRun FwdSer ReqFwd ReqFwdDev Pair
@@ -83,8 +86,9 @@ Section H3Chain.
   Qed.
 
   Abbreviation st := (CompTrace.st byte qwrite request).
+  Variable wb : qwrite -> bytes.
   Variable mr2 : mreader request byte.
-  Abbreviation Step2 := (CompTrace.Step byte qwrite request qw_bytes qw_ok_ws_rt mr2).
+  Abbreviation Step2 := (CompTrace.Step byte qwrite request wb qw_ok_ws_rt mr2).
 
   Record j3 := J3 { j_h3 : h3st; j_s2 : st }.
 
@@ -109,40 +113,44 @@ Section H3Chain.
     - inversion St as [S0 t' nw Hs Fc | S0 e s2' Be S2]; subst; cbn [j_h3 j_s2].
       + destruct (h3s_h3xf _ _ _ Hf Hs) as [Hf' Ew]. split; [exact Hf'|].
         unfold write_all. cbn. rewrite Ef, Ew. auto.
-      + split; [exact Hf|]. destruct (step_back_frame_P _ _ _ _ _ S2 Be) as (E1 & E2 & E3). rewrite E1, E2, E3. auto.
+      + split; [exact Hf|]. destruct (step_back_frame_P _ _ _ _ _ _ S2 Be) as (E1 & E2 & E3). rewrite E1, E2, E3. auto.
   Qed.
 
   Hypothesis Hhost : H1Ser.field_ok (host_hdr hostv) && Abnf.matchb host_value hostv = true.
   Hypothesis Hpart : forall b, concat (part b) = b.
-  Hypothesis Hrt : forall c0 s x w, F c0 s x w -> rt_target w = true.
-
-  Lemma f_ok c0 s x w : F c0 s x w -> qw_ok_ws_rt w.
+  (** Y02: no global hypothesis on targets.  The condition the RFC back
+      end needs ([rt_target]) is asked of the writes of the run at hand
+      only; [h3_hrt_global_false] shows the global form (every write nginx
+      could make, on any QPACK state and bytes) fails. *)
+  Lemma f_ws c0 s x w : F c0 s x w -> qw_ok_ws w.
   Proof.
-    intros H. split; [|exact (Hrt _ _ _ _ H)]. apply ngx_h3_front_ws.
+    intros H. apply ngx_h3_front_ws.
     destruct H as (m & hs & chunked & _ & _ & Ew).
     exists hostv, buffering, part, hs, chunked, (concat (H3Wire.n_data m)).
     split; [exact Ew|]. split; [exact Hhost|]. intros _. apply Hpart.
   Qed.
 
-  Lemma h3s_ok t t' nw : H3S t t' nw -> Forall qw_ok_ws_rt nw.
-  Proof. intros S. destruct S; [constructor|constructor|constructor|constructor; [eapply f_ok; eassumption|constructor]]. Qed.
+  Lemma h3s_ws t t' nw : H3S t t' nw -> Forall qw_ok_ws nw.
+  Proof. intros S. destruct S; [constructor|constructor|constructor|constructor; [eapply f_ws; eassumption|constructor]]. Qed.
 
-  Theorem j3reach_reach2 S : J3Reach S -> Reach _ _ _ qw_bytes qw_ok_ws_rt mr2 (j_s2 S).
+  Theorem j3reach_reach2 S : J3Reach S -> rt_ok (t_ws (j_h3 S)) -> Reach _ _ _ wb qw_ok_ws_rt mr2 (j_s2 S).
   Proof.
-    induction 1 as [|S S' H IH St]; [apply CompTrace.RInit|].
-    inversion St as [S0 t' nw Hs Fc | S0 e s2' Be S2]; subst; cbn [j_s2].
-    - apply write_all_reach; [exact IH|exact Fc|exact (h3s_ok _ _ _ Hs)].
-    - eapply CompTrace.RStep; [exact IH|exact S2].
+    induction 1 as [|S S' H IH St]; intros Rt; [apply CompTrace.RInit|].
+    inversion St as [S0 t' nw Hs Fc | S0 e s2' Be S2]; subst; cbn [j_s2 j_h3] in *.
+    - destruct (j3reach_h3xf S H) as (Hf & _). destruct (h3s_h3xf _ _ _ Hf Hs) as [_ Ew].
+      unfold rt_ok in Rt. rewrite Ew in Rt. apply Forall_app in Rt as [R1 R2].
+      apply write_all_reach; [exact (IH R1)|exact Fc|exact (ok_rt_ok _ (h3s_ws _ _ _ Hs) R2)].
+    - eapply CompTrace.RStep; [exact (IH Rt)|exact S2].
   Qed.
 
-  Hypothesis Hf2 : faithful_tr qw_bytes qw_full_ws req_sim qw_ok_ws_rt mr2.
+  Hypothesis Hf2 : faithful_tr wb qw_full_ws req_sim qw_ok_ws_rt mr2.
   Hypothesis Hs2 : accept_stable mr2.
 
-  Theorem h3_chain_safe S : J3Reach S ->
-    Inv byte qwrite request request qw_bytes qw_full_ws req_sim qw_ok_ws_rt (j_s2 S) /\
+  Theorem h3_chain_safe S : J3Reach S -> rt_ok (t_ws (j_h3 S)) ->
+    Inv byte qwrite request request wb qw_full_ws req_sim qw_ok_ws_rt (j_s2 S) /\
     prefix_by req_sim (s_got _ _ _ (j_s2 S)) (map qw_full_ws (t_ws (j_h3 S))).
   Proof.
-    intros H. pose proof (trace_safe _ _ _ _ _ _ _ _ _ Hf2 Hs2 _ (j3reach_reach2 S H)) as I.
+    intros H Rt. pose proof (trace_safe _ _ _ _ _ _ _ _ _ Hf2 Hs2 _ (j3reach_reach2 S H Rt)) as I.
     destruct (j3reach_h3xf S H) as (_ & Ef & _).
     split; [exact I|]. destruct I as (_ & P & _). rewrite <- Ef. exact P.
   Qed.
@@ -162,7 +170,7 @@ Section H3Chain.
     eexists. split; [|exact Pol]. exists m, hs, ps, kept, mm, t. repeat split; assumption.
   Qed.
 
-  Theorem h3_chain_corresp S : J3Reach S ->
+  Theorem h3_chain_corresp S : J3Reach S -> rt_ok (t_ws (j_h3 S)) ->
     (forall i a, nth_error (s_got _ _ _ (j_s2 S)) i = Some a ->
        exists s w c0 x rin, nth_error (t_cm (j_h3 S)) i = Some s /\ nth_error (t_ws (j_h3 S)) i = Some w /\
          nth_error (t_log (j_h3 S)) i = Some (s, c0, x) /\ F c0 s x w /\ In s (h3_opened (t_n (j_h3 S))) /\
@@ -170,7 +178,7 @@ Section H3Chain.
     (forall i j, i < length (s_got _ _ _ (j_s2 S)) -> j < length (s_got _ _ _ (j_s2 S)) ->
        nth i (t_cm (j_h3 S)) 0 = nth j (t_cm (j_h3 S)) 0 -> i = j).
   Proof.
-    intros H. destruct (h3_chain_safe S H) as (_ & P).
+    intros H Rt. destruct (h3_chain_safe S H Rt) as (_ & P).
     destruct (j3reach_h3xf S H) as (Hf & _). unfold H3XFs in Hf.
     destruct (h3xf_log _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hf) as [Hm Fl].
     destruct (h3x_downgrade_id lim early reject mp qpf sget promised 0 _ _ _ _ _ _ _ (h3xf_h3x _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Hf))
@@ -193,3 +201,57 @@ Section H3Chain.
     - intros i j Li Lj E. apply Inj; [lia|lia|exact E].
   Qed.
 End H3Chain.
+
+(** Y03: with the bytes nginx sends and an RFC back end of any profile. *)
+Corollary h3_chain_corresp_sp lim early reject mp qpf sget promised hostv buffering part q t0 S :
+  H1Ser.field_ok (host_hdr hostv) && Abnf.matchb host_value hostv = true -> (forall b, concat (part b) = b) ->
+  J3Reach lim early reject mp qpf sget promised hostv buffering part ReqFwdSp.qw_bytes_sp (spec_full_mr q) t0 S ->
+  rt_ok (t_ws (j_h3 S)) ->
+  (forall i a, nth_error (s_got _ _ _ (j_s2 S)) i = Some a ->
+     exists s w c0 x rin, nth_error (t_cm (j_h3 S)) i = Some s /\ nth_error (t_ws (j_h3 S)) i = Some w /\
+       nth_error (t_log (j_h3 S)) i = Some (s, c0, x) /\ ngx_h3_fwd reject hostv buffering part c0 s x w /\
+       In s (h3_opened (t_n (j_h3 S))) /\ H3Req reject c0 s x rin /\ R_h2 hostv rin a) /\
+  (forall i j, i < length (s_got _ _ _ (j_s2 S)) -> j < length (s_got _ _ _ (j_s2 S)) ->
+     nth i (t_cm (j_h3 S)) 0 = nth j (t_cm (j_h3 S)) 0 -> i = j).
+Proof.
+  intros Hh Hp H Rt.
+  exact (h3_chain_corresp lim early reject mp qpf sget promised hostv buffering part ReqFwdSp.qw_bytes_sp (spec_full_mr q) t0
+           Hh Hp (spec_full_tr_ws_sp q) (spec_full_stable q) S H Rt).
+Qed.
+
+(** Y02: the global form of the target condition fails.  On a QPACK
+    connection whose static table holds the four fields of
+    [NgxH2.w_path_high] (":path" with a byte above 0x7F, which nginx's
+    byte-class check accepts: [NgxH3.ngx3_path_is_not_h3_conforming]),
+    stream 0's section decodes to them, nginx translates the request, and
+    the write's target is not a [request-target].  So a hypothesis
+    "every [ngx_h3_fwd] write has [rt_target]", quantified over all QPACK
+    states and bytes, is false for every configuration: the earlier
+    [H3Chain] statement under it held vacuously.  [h3_chain_safe] and
+    [h3_chain_corresp] now ask [rt_ok] of the run's own writes. *)
+Definition hp_sget : nat -> option field := fun i => nth_error NgxH2.w_path_high i.
+
+Lemma h3_hrt_global_false hostv buffering part :
+  exists c0 s x w, ngx_h3_fwd (fun _ => false) hostv buffering part c0 s x w /\ rt_target w = false.
+Proof.
+  destruct (QpackH3.qc_step Qpack.q_impatient hp_sget 1 (QpackH3.qc0 QpackH3.ex_t0) (QpackH3.CSection 0 0 ex_qsec))
+    as [c|] eqn:S; [|vm_compute in S; discriminate S].
+  destruct (H3Wire.h3_front (fun _ => false) true ex_h3_bytes) as [m| | | |] eqn:Ef; vm_compute in Ef; try discriminate Ef.
+  assert (Ed : QpackH3.dq_conn 0 c 0 (H3Wire.n_header m) = H3Msg.QdOk NgxH2.w_path_high)
+    by (injection Ef as <-; vm_compute in S; injection S as <-; vm_compute; reflexivity).
+  destruct (NgxH3.ngx3_section NgxH2.w_path_high) as [[ps kept]|] eqn:Es; [|vm_compute in Es; discriminate Es].
+  destruct (H2Msg.ps_method ps) as [mm|] eqn:Em; [|vm_compute in Es; injection Es as <- <-; vm_compute in Em; discriminate Em].
+  destruct (H2Msg.ps_path ps) as [t|] eqn:Et; [|vm_compute in Es; injection Es as <- <-; vm_compute in Et; discriminate Et].
+  exists c, 0, ex_h3_bytes, (ngx_fwd hostv buffering part mm t kept false (concat (H3Wire.n_data m))). split.
+  - exists m, NgxH2.w_path_high, false. split; [exact Ef|]. split; [exact Ed|].
+    unfold ngx_v2_fwd. rewrite Es, Em, Et. reflexivity.
+  - vm_compute in Es. injection Es as <- <-. vm_compute in Et. injection Et as <-.
+    unfold rt_target, ngx_fwd. destruct buffering; vm_compute; reflexivity.
+Qed.
+
+Corollary h3_hrt_global_unsat hostv buffering part :
+  ~ (forall c0 s x w, ngx_h3_fwd (fun _ => false) hostv buffering part c0 s x w -> rt_target w = true).
+Proof.
+  intros H. destruct (h3_hrt_global_false hostv buffering part) as (c0 & s & x & w & F & E).
+  rewrite (H _ _ _ _ F) in E. discriminate E.
+Qed.

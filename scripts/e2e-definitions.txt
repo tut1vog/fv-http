@@ -117,3 +117,9 @@ H3Chain.H3S
 H3Chain.J3Step
 H3Chain.J3Reach
 H3Chain.H3Req
+H2Chain.sin
+H2Chain.in_frame
+H2Chain.in_run
+H2Chain.rt_ok
+CrossOrigin.OriginAgree
+XSpec.XSecure
