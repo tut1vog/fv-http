@@ -77,10 +77,43 @@ Proof.
   rewrite observe_update; assumption.
 Qed.
 
+(** ** Adaptive probing
+
+    The same holds when each probe may depend on the answers so far: a
+    strategy picks the next input from the history.  Redefining the
+    implementation at an input the strategy never asked about leaves the
+    whole history unchanged ([run_update]). *)
+Fixpoint run (strat : list (X * O) -> X) (n : nat) (g : X -> O) : list (X * O) :=
+  match n with
+  | 0 => []
+  | S m => let h := run strat m g in h ++ [(strat h, g (strat h))]
+  end.
+
+Lemma run_update strat n g x0 o :
+  ~ In x0 (map fst (run strat n g)) -> run strat n (update g x0 o) = run strat n g.
+Proof.
+  induction n as [|n IH]; [reflexivity|]. cbn [run]. intros Hn.
+  rewrite map_app, in_app_iff in Hn.
+  rewrite IH by (intros Hi; apply Hn; left; exact Hi).
+  rewrite update_other; [reflexivity|]. intros E. apply Hn. right. left. exact E.
+Qed.
+
+Theorem adaptive_certifier_silent (SI : (X -> O) -> Prop) strat n
+  (cert : list (X * O) -> bool) :
+  RefutableFresh SI ->
+  (forall g, cert (run strat n g) = true -> SI g) ->
+  forall g, cert (run strat n g) = false.
+Proof.
+  intros Hr Hs g. destruct (cert (run strat n g)) eqn:E; [|reflexivity].
+  exfalso. destruct (Hr g (map fst (run strat n g))) as (x0 & o & Hn & Hns).
+  apply Hns, Hs. rewrite run_update; assumption.
+Qed.
+
 End Generic.
 
 Arguments update {X O} eqX g x0 o x.
 Arguments observe {X O} g xs.
+Arguments run {X O} strat n g.
 
 (** ** HTTP back ends *)
 
@@ -139,5 +172,16 @@ Corollary backend_certifier_silent (W : qwrite -> Prop) (w0 : qwrite) (xs : list
   forall be : backend, cert (observe be xs) = false.
 Proof.
   intros Hw Hs. apply (@sound_certifier_silent _ _ bytes_dec (gamma W) xs cert); [|exact Hs].
+  apply (refutable_gamma_fresh W w0 Hw).
+Qed.
+
+(** Adaptive black-box probing of a back end certifies nothing either. *)
+Corollary adaptive_backend_certifier_silent (W : qwrite -> Prop) (w0 : qwrite) strat n
+  (cert : list (bytes * option (bytes * bytes * bytes * bytes)) -> bool) :
+  W w0 ->
+  (forall be : backend, cert (run strat n be) = true -> gamma W be) ->
+  forall be : backend, cert (run strat n be) = false.
+Proof.
+  intros Hw Hs. apply (@adaptive_certifier_silent _ _ bytes_dec (gamma W) strat n cert); [|exact Hs].
   apply (refutable_gamma_fresh W w0 Hw).
 Qed.

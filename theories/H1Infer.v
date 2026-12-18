@@ -471,7 +471,7 @@ Qed.
     profile, the evidence above transfers to it. *)
 Definition Iacc (accepts : bytes -> bool) : bytes -> bool -> Prop := fun x b => accepts x = b.
 
-Theorem impl_covered (accepts : bytes -> bool) t :
+Theorem impl_accept_covered (accepts : bytes -> bool) t :
   (forall x, In x probes -> accepts x = facc t x) ->
   ws_colon t = false ->
   (exists q, Represents semA (Iacc accepts) q) ->

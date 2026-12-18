@@ -21,9 +21,10 @@
        Both accept a request-line with two spaces but reject one split by
        a bare CR, which no profile does ([rl_conflict]: the RFC point
        [lenient_request_line] admits both).  The 24 probes alone leave no
-       candidate ([ngx_out_of_space], [hap_out_of_space]), so the
-       procedure reports an evidence conflict instead of a false profile,
-       and no profile represents either model under exact acceptance.
+       candidate ([ngx_out_of_space], [hap_out_of_space]): no profile
+       represents either model under exact acceptance.  ([H1Infer.infer]
+       itself still returns a summary for these oracles;
+       [InferResult.infer_r] returns [IConflict] for them.)
     3. What the conflict means: under one-sided evidence (a profile must
        accept what the black box accepts, the direction that
        [Refine.gamma_accept_subset] needs) [hap_profile] is consistent

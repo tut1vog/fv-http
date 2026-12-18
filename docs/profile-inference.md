@@ -1,6 +1,6 @@
 # 闭源实现的 Profile 推断（AA 阶段）
 
-读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
+读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
 
 ## 1. 三个问题分开回答
 
@@ -22,6 +22,7 @@
 - **AA04 可靠**：`inference_sound`：若 `p ∈ H` 表示实现（`Represents I p`：实现的每个行为都是 `p` 的行为），且证据确实是在实现上观察到的，`p` 永远不会被删去。
 - **零候选**：`empty_refutes`：候选集合为空，说明 `H` 表达不了这个实现，或者证据不是真的观察。
 - **AA07 不确定下的安全**：`candidate_safety`：对全部候选成立的性质对真实 profile 成立；`PropertyDetermined H E S`：全部候选对 `S` 判断一致；`determined_monotone`、`determined_truth`；`candidate_safety_impl` 经一条传递律把 profile 层的结论推到实现上。
+- **AB04 空集与四值判断**：候选为空时 `PropertyDetermined` 空真，对任何性质和它的否定同时成立（`determined_vacuous`）。对外的判断因此分四种（`Judged`）：Confirmed（候选非空，全部满足）、Refuted（候选非空，全部不满足）、Undetermined（有满足的也有不满足的）、Conflict（候选为空）。`judged_unique`：至多一种成立；`DeterminedPlus` 是非空的确定，`judged_determined_plus`、`determined_plus_judged` 是它与 Confirmed/Refuted 的对应；`judged_truth`：在表示前提下，只有 Confirmed 给出真实 profile 满足性质，只有 Refuted 给出不满足，Conflict 不可能出现。
 
 **可信基边界。** 证据只能说明 `Observed(I) ⊆ Behaviour(I)`，安全传递要的是 `Behaviour(I) ⊆ Behaviour(p)`，方向相反。所以 `Represents` 在每条谈到真实实现的定理里都是显式前提，从来不是结论。第 4 节证明了这一步不能由有限证据补上。
 
@@ -32,11 +33,13 @@
 - **AA05**：`equiv_indistinguishable`：等价的 profile 对任何证据同进同出；`not_invariant_undetermined`：区分两个等价 profile 的性质，任何二者都相容的证据都定不下来。
 - **AA06 / Theorem B**：`identification_complete`：用可分离的探针集探测真实 profile，剩下的恰好是它的等价类；`separating_exists`：每对 profile 要么等价、要么有一个区分输入时（`Distinguishable`），有限可分离探针集存在；`finite_identification` 把两者合起来；`invariant_determined`：等价下不变的性质，类辨识出来后即被决定。
 - `coarser_equiv`、`compat_coarsen`：粗的观察只会合并等价类，细观察下的证据也是粗观察下的证据。
+- **AB07 参数可辨识与行为可辨识**：`BehaviourDetermined H E`：剩余候选在全部输入上行为相同。参数定不下来不等于行为定不下来：语义不读的参数永远定不下来，而行为已经确定（`param_not_behaviour`，一个最小例子）；行为确定后，所有在等价下不变的性质都被决定（`behaviour_determined_invariant`）。第 6 节的两个未定点目前只证明了是**参数**未定；它们是否也是**行为**未定，是开放问题（第 11 节 AC03）。
 
 ## 4. 有限观察的极限（`theories/Limits.v`，AA08 / Theorem A）
 
 - `finite_observation_insufficient`：输入空间总有新输入、观察至少两个值时，对任何实现和任何有限探针表，都有另一个实现在所有探针上一致、在别处不同。
 - `sound_certifier_silent`：一个只看固定探针表观察结果、对所有实现都可靠的认证器，若性质能在任何有限表之外被破坏（`RefutableFresh`），它对任何实现都说「否」。
+- **AB07 自适应探测**：探针可以依赖已有回答时结论不变：`run strat n g` 是按策略 `strat` 自适应探测 `n` 次的历史，`run_update`：在策略从没问过的输入上改动实现，历史不变；`adaptive_certifier_silent`、`adaptive_backend_certifier_silent`：自适应、可靠的有限认证器同样不会认证任何后端。
 - HTTP 实例：`refutable_gamma_fresh`：组合定理用的后端安全性质 `Refine.gamma W` 对任何非空写出类都是这样的性质；`backend_certifier_silent`：没有任何有限黑盒观察能证明一个后端在 `gamma W` 里。
 
 这就是「推断给出的是假设下的结论」的精确含义：推断在 `Represents` 成立的前提下缩小候选；它本身证明不了 `Represents`。
@@ -63,11 +66,11 @@
 - `h1_cand_iff`：24 个探针之后候选集合的精确刻画：每个点都定下来，除了真实 profile 宽松读 request-line 时的 `bare_cr_start`，和真实 profile 拒绝其他编码时的 `comp_params`。
 - `h1_identified`：两种例外都不出现时，在 2^24 个 profile 里唯一确定；`h1_undetermined`：两种例外对这组探针是真的（两个取值都留下）。
 - `cand_lens_acc`：任何更细的 lens 给出的候选集合都在这里面，所以上面的辨识结论对每个 lens 都成立。
-- `infer`、`infer_exact`：盲推断过程只拿一个接受 oracle（profile 不是它的参数），输出三值摘要；对这组探针摘要恰好等于候选集合。
+- `infer`、`infer_exact`：盲推断过程只拿一个接受 oracle（profile 不是它的参数），输出三值摘要。**注意 `infer_exact` 只对形如 `facc t` 的 oracle 成立**，即只在黑盒确实是某个 profile 时保证摘要精确；对假设空间外的 oracle，`infer` 仍然返回一个摘要，不报告冲突。第 8 节的 `infer_r` 修正了这一点。
 - `three_valued_loses`：换一组证据就不行：只看到探针 23 被拒时，`lenient` 被排除，但它的每个点都出现在某个候选里。
-- **AA07 实例**：`Covers f q`：`q` 接受的每个请求，检查器 `f` 都以同样的边界和读法接受（检查器能看到后端真正执行的东西）。`cand_covered`：证据显示黑盒拒绝冒号前空白时，最宽松的 RFC 请求解析器覆盖全部候选，未定的点不影响结论；`cand_not_covered`：证据里一个区分探针就让全部候选都不被覆盖；`impl_covered`：在存在某个 profile 表示实现的前提下推到实现本身。
+- **AA07 实例**：`Covers f q`：`q` 接受的每个请求，检查器 `f` 都以同样的边界和读法接受（检查器能看到后端真正执行的东西）。`cand_covered`：证据显示黑盒拒绝冒号前空白时，最宽松的 RFC 请求解析器覆盖全部候选，未定的点不影响结论；`cand_not_covered`：证据里一个区分探针就让全部候选都不被覆盖；`impl_accept_covered`（AB05 前叫 `impl_covered`）：在存在某个 profile 以接受观察表示实现的前提下，**只把接受覆盖**推到实现上，边界和读法没有传过去，因为实现被看成 `bytes -> bool`。完整的分层见第 9 节。
 
-**限制。** 两个未定点只是对这组探针未定。它们是否在全部输入上观察等价（真正的不可辨识），需要穿过解析器的证明，这里没有做。
+**限制。** 两个未定点只是对这组探针未定，而且只是参数未定（第 3 节 AB07）。它们是否在全部输入上观察等价（行为上的不可辨识），需要穿过解析器的证明，这里没有做。
 
 ## 7. 盲测（`theories/InferenceValidation.v`，AA09）
 
@@ -83,11 +86,41 @@
 
    Node.js 有两个候选，但 `node_covered`：「被最宽松的 RFC 请求解析器覆盖」对全部候选成立；`node_not_hap_covered`：「被 HAProxy 的 profile 覆盖」对全部候选都不成立（探针 11 区分）；`node_ambiguous`：「start-line 接受裸 CR」这一性质定不下来。也就是说，**profile 没有唯一确定，安全性质的判断已经确定**。
 
-2. **不是 profile 的模型当黑盒**：nginx 和 HAProxy 的函数模型（`ReqFwd.be_ngx`、`ReqFwd.be_hap`）。二者都接受两个空格分隔的 request-line，又都拒绝裸 CR 分隔的 request-line，而 RFC 决策点 `lenient_request_line` 把这两种宽松捆在一起，没有 profile 能这样做（`rl_conflict`）。所以 24 个探针就让候选集合为空（`ngx_out_of_space`、`hap_out_of_space`）：推断报告证据冲突，而不是给出一个错的 profile；并且在精确接受观察下没有 profile 表示这两个模型。
+2. **不是 profile 的模型当黑盒**：nginx 和 HAProxy 的函数模型（`ReqFwd.be_ngx`、`ReqFwd.be_hap`）。二者都接受两个空格分隔的 request-line，又都拒绝裸 CR 分隔的 request-line，而 RFC 决策点 `lenient_request_line` 把这两种宽松捆在一起，没有 profile 能这样做（`rl_conflict`）。所以 24 个探针就让候选集合为空（`ngx_out_of_space`、`hap_out_of_space`），在精确接受观察下没有 profile 表示这两个模型。AA 版本里，这个冲突只由单独写的证明给出，`infer` 本身对这两个 oracle 仍返回摘要；AB 版本的 `infer_r` 直接返回 `IConflict`（第 8 节）。候选为空说明当前假设空间解释不了证据，本身不推出软件有漏洞。
 
 3. **单侧证据**：如果只要求 profile 接受黑盒接受的东西（`Refine.gamma_accept_subset` 需要的方向），`hap_profile` 与 HAProxy 模型在探针上相容（`hap_upper`）。但单侧证据向上封闭（`upper_mono`、`upper_lenient`），`lenient` 永远是候选，所以它不能从上方约束黑盒；`Covers` 这类结论需要精确观察下的表示。
 
-## 8. 证据等级：行为证据维度 B
+## 8. 带冲突结果的推断（`theories/InferResult.v`，AB01–AB04）
+
+`infer_r : (bytes -> bool) -> InferenceResult` 返回 `IConflict` 或 `IConsistent summary`。24 个回答之间只有两条跨点约束：探针 4 接受则探针 12 接受，探针 23 接受则探针 11 接受（`obs_consistent`）。以下定理都对**任意 oracle** 成立，不要求它来自某个 profile：
+
+| 定理 | 内容 |
+| --- | --- |
+| `infer_conflict_iff` | 返回冲突，当且仅当候选集合为空 |
+| `infer_consistent_exact` | 返回 `IConsistent s` 时，`s` 精确刻画候选集合 |
+| `infer_consistent_nonempty` | 返回 `IConsistent s` 时，`decode s` 是一个候选 |
+| `infer_total` | 每个 oracle 都得到两种结果之一，摘要长度 24 |
+| `infer_r_profile` | 来自 profile 的 oracle 总是 `IConsistent`，摘要即 `infer` 的结果 |
+| `judge_point_correct` | 每个决策点的四值判断（Confirmed / Refuted / Undetermined / Conflict）正确 |
+
+回归（AB03）：`ngx_infer_conflict`、`hap_infer_conflict`：nginx 和 HAProxy 的函数模型由推断过程本身得到 `IConflict`；`catalogue_consistent`：8 个已编目 profile 都得到 `IConsistent`。`combo_realizable`、`combos_consistent`：四个受约束探针的 16 种回答组合里，恰好 9 种能由某个 profile 产生，其余 7 种都是冲突（与评审的独立穷举一致）。这是抽象组合的计数，不是真实软件里的出现频率。
+
+## 9. 覆盖的分层（`theories/Coverage.v`，AB05–AB06）
+
+`H1Infer.Covers f q` 同时说三件事：接受集合包含、边界一致、读法一致。实现层分开定义，实现看成完整的解析结果 `parser := bytes -> outcome`：
+
+| 层 | 定义 | 传到实现需要的表示前提 |
+| --- | --- | --- |
+| 接受 | `AcceptCoverage` | 接受观察下的表示（`Represents semA`）：`impl_accept_covered` |
+| 边界 | `BoundaryCoverage` | 完整结果的表示 `RepresentsFull`（实现只在 `q` 接受处接受，且结果相同）：`impl_semantic_covered` |
+| 读法 | `SemanticCoverage` | 同上 |
+| 连接轨迹 | `TraceCoverage` | 由读法层推出（`semantic_trace`），不需要另加前提 |
+
+`semantic_boundary`、`boundary_accept`：每一层推出下一层。`impl_semantic_covered_cand`：黑盒在探针上的接受被观察到，又有某个接受相同的 profile 完整表示它时，覆盖全部候选的检查器在读法层覆盖它。
+
+**AB06。** `acceptance_cannot_decide_semantic`：只要 `f` 覆盖 `q` 且 `q` 接受某个输入，就有两个实现，接受行为都与 `q` 处处相同，一个在读法层被覆盖，另一个连边界层都不被覆盖。所以任何接受层的证据、任何接受层的表示前提，都定不下边界层和读法层。`node_acceptance_gap` 是 Node.js profile 与最宽松 RFC 请求解析器的实例。这说明观察能力决定了能传递的性质：接受观察只能传递接受覆盖，边界与读法需要能观察（或假设）完整解析结果。
+
+## 10. 证据等级：行为证据维度 B
 
 L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代码证明为前提，纯行为证据放不进去。这里建议在矩阵里加一列 **B（行为证据）**，与其他维度独立，不直接折算成 L 等级：B3 不比 L2 更可信，二者回答不同的问题。
 
@@ -95,15 +128,21 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 | --- | --- | --- |
 | B0 | 没有行为证据 | — |
 | B1 | 有有限的相容性观察，候选集合没有机器证明 | — |
-| B2 | 候选集合的推断正确性经机器证明（真实 profile 不会被删去，零候选可判） | `inference_sound`、`empty_refutes`、`h1_truth_kept` |
-| B3 | 在声明的假设空间和观察模型内，辨识完备性经机器证明 | `h1_cand_iff`、`h1_identified`、`finite_identification` |
-| B4 | 在写明的实现限制下（如状态数上界），有完备的一致性验证证明 | 未达到；`Limits.v` 说明没有这种限制时不可能 |
+| B2 | 候选集合的推断正确性经机器证明：真实 profile 不会被删去，零候选可判，推断过程对任意 oracle 报告冲突 | `inference_sound`、`empty_refutes`、`infer_conflict_iff` |
+| B3a | 对给定的观察集，候选集合的刻画完备（任意 oracle） | `infer_consistent_exact`、`h1_cand_iff` |
+| B3b | 观察集对假设空间辨识完备：剩余候选在全部输入上观察等价 | **未达到**。`finite_identification` 只是一般的存在定理；当前 24 个探针是否可分离全部 profile、两个未定参数是否行为等价，都没有证明 |
+| B4 | 在写明的实现限制下（如状态数上界），有完备的一致性验证证明 | 未达到；`Limits.v` 说明没有这种限制时不可能（包括自适应探测） |
 
-本阶段的结论都是对模型黑盒说的，没有观察任何真实软件，所以表中各项是方法达到的等级，不是任何真实实现的等级。把 B 列正式并入 `docs/assurance.md` 的矩阵和 README，留到与并行进行的修订合并后再做。
+本阶段的结论都是对模型黑盒说的，没有观察任何真实软件，所以表中各项是方法达到的等级，不是任何真实实现的等级。B 等级只说明候选集合可信到什么程度；从候选集合到实现的安全结论还要经过第 9 节的表示前提，观察到哪一层，就最多传递哪一层。
 
-## 9. 后续
+## 11. 后续
 
-- 证明探针 12、23 的未定点在全部输入上观察等价（或给出区分输入），把「对这组探针未定」升级为真正的不可辨识。
-- 拆分 `lenient_request_line`（多空格与裸 CR 分隔），使 nginx、HAProxy 的 request-line 行为可表达；这是第 7 节第 2 条揭示的可表达性缺口。
-- 用更细的 lens（状态码、边界、关闭）和多报文轨迹做推断，并对写出器加入序列化维度。
-- 偏差层（`Deviation.v`）进入假设空间，使函数模型也有候选。
+评审建议先做 AB（本次已完成），再做 AC：Profile 的观察等价与规范化，暂缓扩充决策点。
+
+- AC01–AC02：为接受、完整结果、边界和轨迹分别定义观察等价，证明它们之间的包含关系。
+- AC03：证明探针 12、23 的未定参数在全部输入上行为等价（或给出区分输入）。若两者在接受观察下都冗余且没有别的冗余，接受观察下的等价类数是 9 × 2^20 = 9,437,184（目前是待证的猜想）。
+- AC04–AC06：profile 规范化函数，证明保持观察语义和唯一性条件。
+- AC07：当前 24 个探针能否辨识全部等价类（即 B3b）。
+- AC08：哪些安全性质在相应等价类中不变。
+- 之后再考虑拆分 `lenient_request_line`（第 7 节第 2 条揭示的可表达性缺口）、偏差层进入假设空间、更细的 lens 与写出器的序列化维度。
+- 研究方向：在尽可能弱的表示前提下传递尽可能强的性质，例如只假设局部精化而不是与某个 profile 完全等价。
