@@ -1,23 +1,37 @@
 #!/usr/bin/env python3
-"""BQ08: audit of the conclusions that rest on a refuted premise.
+"""BQ08, BR: audit of the conclusions that rest on a refuted premise.
 
 BP and BQ prove that the premise [ImplContract.AcceptBound] holds for no
 profile on the HAProxy model ([be_hap]) and on the nginx model
 ([be_ngx lim0]): [BlindCompare.hap_accept_bound_false],
 [ngx_accept_bound_false], [Expressiveness.hap_vacuous], [ngx_vacuous].
 So [ImplContract.hap_contract] and [ngx_contract] are vacuous on all
-inputs.  This script lists every use of those two theorems and of the
-premise in theories/ and bridge/theories/, and fails if any file outside
-the expected ones uses them: a new use would carry a vacuous conclusion
-into another result.
+inputs.  The script makes sure no other result rests on them, in two
+passes.
 
-Rocq names a constant in the source text where it is used, unless it is
-reached through a hint database or an Ltac definition; the script also
-fails on any Hint or Ltac line that mentions one of the names.
+1. Text: every line of theories/ and bridge/theories/ that names
+   [hap_contract], [ngx_contract] or [AcceptBound]; a file outside the
+   expected ones fails, and so does any Hint or Ltac line naming one.
 
-Usage: scripts/check-vacuous.py
+2. Proof terms (BR, after the review of BQ): every top-level
+   declaration of every module that depends, directly or not, on
+   ImplContract (theories/ and bridge/theories/) is a root.  As in
+   scripts/check-indep.py and scripts/check-blind.py, the script prints
+   each constant (`Print`, with `Set Printing All` and `Set Printing
+   Fully Qualified`) and follows the FvHttp and FvNgxBridge names in the
+   bodies, proofs included, until no new one appears.  This sees uses
+   that the text misses: through an intermediate lemma, a notation, a
+   hint or a tactic.  Then
+   - no root other than the two theorems reaches [hap_contract] or
+     [ngx_contract];
+   - the roots that reach [AcceptBound] are exactly the ones in
+     PREMISE_USERS: its definition, the conditional theorems that take
+     it as a premise, and the theorems that refute it.
+
+The second pass needs `dune build` and runs inside `nix develop`.
+Exits 1 on a violation.  Usage: scripts/check-vacuous.py [--text-only]
 """
-import pathlib, re, sys
+import pathlib, re, subprocess, sys, tempfile
 
 root = pathlib.Path(__file__).resolve().parent.parent
 VACUOUS = ["hap_contract", "ngx_contract"]
@@ -29,6 +43,8 @@ EXPECTED = {
     "theories/BlindCompare.v": "BP: hap_accept_bound_false, ngx_accept_bound_false",
     "theories/Expressiveness.v": "BQ: residual_refutes_accept_bound, hap_vacuous, ngx_vacuous",
 }
+
+# ---- pass 1: text --------------------------------------------------------
 pat = re.compile(r"\b(" + "|".join(VACUOUS + PREMISE) + r")\b")
 bad = 0
 uses = {}
@@ -48,5 +64,154 @@ for rel, ls in uses.items():
 for rel, why in EXPECTED.items():
     print(f"check-vacuous: {rel}: {len(uses.get(rel, []))} lines ({why})")
 if not bad:
-    print(f"check-vacuous: {len(files)} files scanned; no other file uses hap_contract, ngx_contract or AcceptBound")
+    print(f"check-vacuous: {len(files)} files scanned; no other file names hap_contract, ngx_contract or AcceptBound")
+if "--text-only" in sys.argv:
+    sys.exit(bad)
+
+# ---- pass 2: proof terms -------------------------------------------------
+IC = "FvHttp.ImplContract."
+TARGET_VAC = {IC + n for n in VACUOUS}
+TARGET_PREM = IC + "AcceptBound"
+# the roots allowed to reach AcceptBound, with why
+PREMISE_USERS = {
+    IC + "AcceptBound": "the definition",
+    IC + "backend_contract": "conditional on AcceptBound, kept",
+    IC + "accept_bound_obs": "refutes AcceptBound on an observed request",
+    IC + "hap_contract": "vacuous",
+    IC + "ngx_contract": "vacuous",
+    "FvHttp.BlindCompare.hap_accept_bound_false": "refutes it on be_hap",
+    "FvHttp.BlindCompare.ngx_accept_bound_false": "refutes it on be_ngx lim0",
+    "FvHttp.BlindCompare.blind_matrix": "states the two refutations",
+    "FvHttp.Expressiveness.residual_refutes_accept_bound": "refutes it from a residual",
+    "FvHttp.Expressiveness.hap_vacuous": "refutes it on be_hap",
+    "FvHttp.Expressiveness.ngx_vacuous": "refutes it on be_ngx lim0",
+}
+
+LIBS = [("theories", "FvHttp"), ("bridge/theories", "FvNgxBridge")]
+FLAGS = ["-R", "_build/default/theories", "FvHttp",
+         "-R", "_build/default/bridge/compcert", "compcert.lib",
+         "-R", "_build/default/bridge/nginx", "NginxFV",
+         "-R", "_build/default/bridge/theories", "FvNgxBridge"]
+NAME = re.compile(r"\b(?:FvHttp|FvNgxBridge)(?:\.[A-Za-z_][A-Za-z0-9_']*)+")
+SEP = re.compile(r"Corelib\.Init\.Datatypes\.tt\s*:\s*Corelib\.Init\.Datatypes\.unit\s*")
+DECL = re.compile(r"^(?:#\[[^\]]*\]\s*)?(?:Local\s+|Global\s+|Program\s+)*"
+                  r"(?:Theorem|Lemma|Corollary|Proposition|Fact|Remark|Definition|Fixpoint|CoFixpoint|Example|Instance)\s+"
+                  r"([A-Za-z_][A-Za-z0-9_']*)", re.M)
+
+# modules and their Require lines
+mods = {}
+for d, lib in LIBS:
+    for f in sorted((root / d).glob("*.v")):
+        mods[f.stem] = (f, lib)
+deps = {}
+for m, (f, _) in mods.items():
+    s = re.sub(r"\(\*.*?\*\)", "", f.read_text(), flags=re.S)
+    words = set()
+    for line in re.findall(r"Require\b[^.]*(?:\.[A-Za-z][A-Za-z0-9_]*)*[^.]*\.", s):
+        words |= set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", line))
+    deps[m] = {w for w in words if w in mods and w != m}
+down = {"ImplContract"}
+changed = True
+while changed:
+    changed = False
+    for m, ds in deps.items():
+        if m not in down and ds & down:
+            down.add(m); changed = True
+down = sorted(down)
+HEADER = "".join(f"From {mods[m][1]} Require {m}.\n" for m in down)
+roots = []
+for m in down:
+    f, lib = mods[m]
+    s = re.sub(r"\(\*.*?\*\)", "", f.read_text(), flags=re.S)
+    roots += [f"{lib}.{m}.{n}" for n in DECL.findall(s)]
+
+
+def rocq(cmds):
+    with tempfile.TemporaryDirectory() as d:
+        f = pathlib.Path(d) / "Deps.v"
+        f.write_text(HEADER + "Set Printing All.\nSet Printing Fully Qualified.\n"
+                     "Set Printing Width 100000.\nSet Printing Depth 100000000.\n" + cmds)
+        r = subprocess.run(["rocq", "compile", *FLAGS, str(f)], cwd=root, capture_output=True, text=True)
+        if r.returncode != 0:
+            sys.stderr.write(r.stdout + r.stderr); sys.exit(2)
+        return r.stdout
+
+
+canon = {}
+def canonical(names):
+    todo = sorted(n for n in names if n not in canon)
+    for i in range(0, len(todo), 400):
+        chunk = todo[i:i + 400]
+        out = rocq("".join(f"About {n}.\n" for n in chunk))
+        exp = re.findall(r"Expands to: (Constant|Inductive|Constructor) (\S+)", out)
+        if len(exp) != len(chunk):
+            sys.exit(f"error: About gave {len(exp)} expansions for {len(chunk)} names")
+        for n, (kind, c) in zip(chunk, exp):
+            canon[n] = (kind, c)
+
+
+edges = {}
+def walk(rs):
+    canonical(rs)
+    frontier = sorted({canon[r][1] for r in rs} - set(edges))
+    while frontier:
+        for i in range(0, len(frontier), 300):
+            chunk = frontier[i:i + 300]
+            out = rocq("".join(f"Print {n}.\nCheck Corelib.Init.Datatypes.tt.\n" for n in chunk))
+            parts = SEP.split(out)
+            if len(parts) != len(chunk) + 1:
+                sys.exit(f"error: could not split the output of {len(chunk)} Print commands")
+            per = [(n, set(NAME.findall(part))) for n, part in zip(chunk, parts)]
+            canonical(set().union(*(fs for _, fs in per)))
+            for n, found in per:
+                edges[n] = {canon[x][1] for x in found} - {n}
+        nxt = set().union(*(edges[n] for n in frontier))
+        # constructors are printed through their inductive
+        ctors = {v for k, v in canon.values() if k == "Constructor"}
+        frontier = sorted(c for c in nxt if c not in edges and c not in ctors)
+        for c in nxt:
+            if c not in edges and c in ctors:
+                edges[c] = set()
+
+
+reach_memo = {}
+def reach(c):
+    if c in reach_memo:
+        return reach_memo[c]
+    seen, todo = {c}, [c]
+    while todo:
+        n = todo.pop()
+        for d in edges.get(n, ()):
+            if d not in seen:
+                seen.add(d); todo.append(d)
+    reach_memo[c] = seen
+    return seen
+
+
+walk(roots)
+for t in TARGET_VAC | {TARGET_PREM}:
+    if t not in edges:
+        print(f"error: {t} was not reached from any root; the walk is broken", file=sys.stderr); bad = 1
+uses_vac, uses_prem = [], []
+for r in sorted(set(roots)):
+    c = canon[r][1]
+    rs = reach(c)
+    if rs & TARGET_VAC and c not in TARGET_VAC:
+        uses_vac.append(c)
+    if TARGET_PREM in rs:
+        uses_prem.append(c)
+for c in uses_vac:
+    print(f"error: {c} rests on hap_contract or ngx_contract", file=sys.stderr); bad = 1
+for c in uses_prem:
+    if c not in PREMISE_USERS:
+        print(f"error: {c} reaches AcceptBound and is not in PREMISE_USERS", file=sys.stderr); bad = 1
+for c in sorted(set(PREMISE_USERS) - set(uses_prem)):
+    print(f"error: {c} is listed in PREMISE_USERS but does not reach AcceptBound", file=sys.stderr); bad = 1
+if "--list" in sys.argv:
+    for c in uses_prem:
+        print(f"  {c}: {PREMISE_USERS.get(c, '?')}")
+if not bad:
+    print(f"check-vacuous: {len(set(roots))} declarations in {len(down)} modules depending on ImplContract, "
+          f"{len(edges)} constants walked; none rests on hap_contract or ngx_contract; "
+          f"{len(uses_prem)} reach AcceptBound, all expected")
 sys.exit(bad)
