@@ -124,3 +124,44 @@
 | 结束 | `PB_done`（`HEADER_DONE`） | — |
 
 前提：`underscores_in_headers off`、`ignore_invalid_headers` 不参与（`au = up = false`，与 IC05 相同）；`PB_inval`、`PB_too_many`、`PB_push_fail`、`PB_low_fail`、关闭与超时只结束运行，不在本定理范围；容量不建模。一行是否收下按无效标志（`inv = 0`），与 `hcaller` 一致。
+
+## CC07：请求体调用方（已完成）
+
+代码在 `bridge/theories/CallerBody.v`，只依赖已复制的 `SpecChunked.v` 与 `ParseResume.krun_app`。
+
+| 定理 | 内容 |
+| --- | --- |
+| `kcfg`、`KStep`、`KStar` | chunked：状态为字节流、缓冲区起点、`b->pos`、保存的状态与 `ctx->size`、已取出的数据。五种转换：读取（`KRead`），`parse_chunked` 返回 AGAIN（`KAgain`）或 OK（`KData`），取出当前 chunk 的任意一段数据并减少 `ctx->size`（`KTake`），缓冲区用完后从头复用（`KReset`） |
+| `KRef`、`kref_caller`、`kref_count` | 参考调用方 `BridgeChunked.caller`（`c_read_body` 用的那个）写成关系；燃料不少于 chunk 数时两者相同，chunk 数不超过流长 |
+| `kinv_step`、`kinv_star` | 每种转换保持 `KInv`：在流的任何延伸上，从调用方当前位置往后 `KRef` 给出的结果，接在已取出的数据之后，就是从正文开头给出的结果 |
+| `body_caller`、`body_caller_bc` | 某次调用返回 NGX_DONE 时，已取出的数据与正文之后的字节，等于流上 `BridgeChunked.caller (S (length s))` 的结果 |
+| `LStep`、`length_caller` | 定长：读取、按 `rb->rest` 取数据、复用缓冲区；`rb->rest` 到 0 时取出的数据就是流的前 `n` 字节，正文结束在 `n` |
+
+前提：字节在 0..255（`bytes_ok`），流长不超过 `NGX_MAX_OFF_T_VALUE - 9`（`finish` 的溢出检查不触发）。调用方允许在 OK 之后分几次取数据，比 C 更一般。
+
+与 fv-nginx `ngx_http_request_body_chunked_filter` 模型（`RbModelChunked`）的对应为 M 级：`KAgain`/`KData` 对应过滤器循环里一次 `parse_chunked` 的 AGAIN/OK 分支，`KTake` 对应把 `min(size, last - pos)` 字节挂到输出链并减少 `ctx->size`，`KReset` 对应 `rb->buf` 用完后重置 `pos = last = start`。过滤器的 `ctx->length`、输出链与 `rb->rest` 的记账不在模型里。
+
+## CC08、CC09：与 `c_req` 的对应、接入实现安全定理（已完成）
+
+代码在 `bridge/theories/CallerCompose.v`。
+
+| 编号 | 定理 | 内容 |
+| --- | --- | --- |
+| CC08 | `rl_parse_ext`、`line_c_req` | 请求行调用方的返回码、版本、`b->pos`（加缓冲区起点），以及保存在 `*r` 中的指针（平移后），等于 `RL.parse W 0 fresh`，`W` 是调用方读到的字节的任意延伸。新增 `CallerLine.line_state`、`line_caller_state` 给出指针部分 |
+| CC08 | `hcaller_fuel`、`header_c_req` | 头部调用方的结果等于 `c_req` 用的 `hcaller (S (S (length s1))) s1 0`（燃料足够且多余燃料不改变结果） |
+| CC08 | `body_c_req_chunked`、`body_c_req_length` | 两种请求体调用方的结果等于 `c_read_body` 的两个分支 |
+| CC08 | `callers_c_req` | 三者接在同一条流上：请求行结束处之后是头部调用方的流，头部结束处之后是请求体调用方的流，`c_req` 的三次调用返回各调用方的结果 |
+| CC09 | `callers_accept` | `c_req` 接受一个 HTTP/1.x 请求时，请求的头部行就是头部调用方收下的字段，版本相同，正文与剩余字节是 `c_read_body` 在头部之后的字节上的结果；chunked 时就是 chunked 调用方取出的数据与剩余字节 |
+| CC09 | `callers_model` | 经 `c_req_enc`，同样的结论对主定理所用的 nginx 模型 `ngx_full_mr_close` 成立 |
+
+依赖审计：`line_caller`、`header_caller`、`body_caller_bc`、`callers_c_req`、`callers_model` 记入 `scripts/impl-deps.py` 的 UNUSED。它们不进入主定理的证明项：主定理在 `c_req` 上判定，这些定理说明 `c_req` 的三次调用就是 C 调用方循环在纯层上算出的结果。所有新定理列入 `scripts/check-assumptions.sh` 的 CC 段（共 73 条，全部闭合）。`docs/impl-closure-map.tsv` 的 M10 改为 off（`CallerLine.line_caller`）。
+
+`c_req` 中其余部分（Host 检查、`t_handle` 分派、`spec_process_request_header`、关闭判定）本来就是这三次调用结果的函数，证据等级不变（见 `docs/impl-closure.md` IC03）。
+
+## CC10：可信基矩阵
+
+更新后的 T3、T7 与逐环证据等级见 `docs/impl-closure.md` 的「CC：调用方组合之后的 T3、T7」。要点如下。
+
+- **已由机器检查（P）**：纯层调用方状态机到 `c_req` 的三次调用。覆盖读取分片、AGAIN、缓冲区清空与搬移，以及 chunk 数据分段取出。
+- **仍是人工对应（M），保留在可信基中**：fv-nginx 的关系合同（`Run`/`AL`/`RD`、`PrhModel`、`RbModelChunked`）到这些状态机的对应。上面各节的对照表逐条列出了差别。
+- **VST 层内部（A）**：被调方合同按调用方重述，没有用 `funspec_sub` 连接。

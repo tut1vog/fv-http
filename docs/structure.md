@@ -55,6 +55,8 @@
 | `bridge/theories/ImplSR3.v` | SR3：读者安全的刻画。RR 模型中 `RRSafeIn ⟺ ObservableBoundaryContentOn (EnabledRead ..)`（`safety_characterization`）；长度边界与字节边界（`obs_bc_iff`、`xpad_not_bc`、`byte_boundary_unnecessary`）；使能读取 `EnabledRead`；只看观察的运行等价 `rrstep_obs`；必要性 `obs_necessary` 不依赖任何读者合同；`ImplRR`、`ImplSD`、`ImplEA` 的节现在只假设使能读取处的合同 `ReadContractOn`（`_rc` 定理）；见 `docs/safety-characterization.md` |
 | `bridge/theories/CallerLine.v` | CC02–CC05：请求行调用方的纯层状态机（读取、AGAIN、清空、搬移），任意分片下等于整条流上的一次解析（`line_caller`）；见 `docs/caller-composition.md` |
 | `bridge/theories/CallerHeader.v` | CC06：头部调用方的纯层状态机（读取、AGAIN、清空、按 `header_name_start` 搬移、逐行收下字段），头部结束时等于整条流上的 `hcaller`（`header_caller`）；见 `docs/caller-composition.md` |
+| `bridge/theories/CallerBody.v` | CC07：请求体调用方（chunked：读取、AGAIN、OK、分段取数据、复用缓冲区；定长），NGX_DONE 时等于 `BridgeChunked.caller`（`body_caller_bc`、`length_caller`）；见 `docs/caller-composition.md` |
+| `bridge/theories/CallerCompose.v` | CC08、CC09：三个调用方与 `c_req` 的三次调用对应（`callers_c_req`），`c_req` 与 nginx 模型接受的请求的字段与正文就是调用方的结果（`callers_accept`、`callers_model`） |
 | `bridge/theories/HeaderReads.v` | IC05：`ngx_http_process_request_headers` 的循环跨读取。一行跨多次读取 `line`，循环 `hreads`；任意切分下等于一次读完的 `hcaller`（`hreads_eq`），再由 `headers_bridge` 等于 `NgxHeaders.ngx_headers`（`hreads_bridge`） |
 | `bridge/theories/ImplLimits.v` | IC07：实现上限。带上限的 nginx（`LStep`：只提交 `within` 上限的请求，超限或超时就关闭）的每一步都是 `ImplRaw` 的步（`lstep_raw`、`lreach_raw`）；`impl_raw_secure` 对任意上限值成立，且转发的每个请求都在上限内（`lim_impl_raw_secure`、`lim_within`） |
 | `bridge/theories/ImplExact.v` | IC09：双向结论加上完整写出与全局请求 id。`XObs`（`BObs` 加连接上请求的全局 id）、`XSafe`（`BSafe`、`OutExact`、`IdsExact`、id 不重复）；模型满足它（`rr_model_xsafe`），传递定理 `xr_transfer`，`ImplBi` 实例 `bi_impl_secure_exact` |

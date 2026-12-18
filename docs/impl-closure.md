@@ -37,7 +37,7 @@
 | M07 | `ngx_http_process_connection` | `Verif_conn.body_…` + `ConnTypePure.conn_type_pure` | `BridgeConn.conn_bridge` | **used（本阶段新增）** |
 | M08 | `ngx_http_parse_status_line` | `Verif_status_line.body_…` | `BridgeStatusLine.status_bridge` | **off（本阶段新增）** |
 | M09 | `ngx_http_parse_header_line`，跨读取 | 同 M03 | `HeaderReads.hreads_eq` | **off（本阶段新增）** |
-| M10 | `ngx_http_parse_request_line`，跨读取 | `SpecRequestLine.parse_concat` | — | manual |
+| M10 | `ngx_http_parse_request_line`，跨读取 | `SpecRequestLine.parse_concat` | `CallerLine.line_caller` | **off（CC 阶段）** |
 | M11 | `ngx_http_process_unique_header_line` | `Verif_unique.body_…` | — | manual |
 | M12 | `ngx_http_process_request_headers`（分派、`max_headers`、缓冲区） | `PrhProps.P_known` 等 | — | manual |
 | M13 | `ngx_http_process_request_line`（408/400/414/505、交给头部处理） | `Verif_process_line.body_…` | — | manual |
@@ -142,6 +142,28 @@
 | P2（EA3） | `ImplBi` 的独立性 | 未说明 | 写明：只是状态表示独立 | — | — | — |
 
 仍是人工假设的项（本阶段结束时）：T3（调用方组合，含读循环、分派、过滤器循环、缓冲区搬移）、T5 的分派与 unique 部分、T7 的缓冲区搬移与调用方循环、T9 配置、T10 环境、T12 后端读者、`d_reader`（RC 已收窄为 `ResponseDomain` 上的合同，nginx 读者在其上的精化未证）、fv-nginx 自身的可信基（`base_aligned8`、以规格代替的被调函数、CompCert Clight 语义、`clightgen`）。
+
+## CC：调用方组合之后的 T3、T7
+
+CC 阶段（`docs/caller-composition.md`）给请求方向的三个调用方循环各写了一个纯层状态机，并证明它们算出的正是 `c_req` 的三次调用。下表按链上每一环标出证据等级：V 为 VST 证明，A 为 VST 合同之间靠人工适配器连接，P 为 fv-http 中的纯函数证明（`Print Assumptions` 闭合），M 为人工对应。
+
+| 环 | 内容 | 证据 | 位置 |
+| --- | --- | --- | --- |
+| 1 | 解析函数的 C 代码计算 `Spec*` | V | M01、M03、M05 |
+| 2 | 调用方 C 函数满足各自的关系合同（`Run`/`RD`/`AL`、`PrhModel`、`RbModelChunked`） | V，被调方合同按调用方重述：A | M13–M16 |
+| 3 | 关系合同 → fv-http 纯层调用方状态机（`LStep`、`HStep`、`KStep`/`LStep`） | **M**（逐条对照表） | `docs/caller-composition.md` |
+| 4 | 纯层状态机 → `c_req` 的三次调用 | **P**：`line_caller`、`header_caller`、`body_caller_bc`、`length_caller`，合在一条流上为 `callers_c_req` | `CallerLine`、`CallerHeader`、`CallerBody`、`CallerCompose` |
+| 5 | `c_req` → nginx 模型 | P，在主路径（`c_req_enc`） | `ImplDecide` |
+| 6 | 调用方的结果就是模型接受的请求的字段与正文 | P，不在主路径（`callers_model`） | `CallerCompose` |
+
+更新后的两行：
+
+| 项 | IC 之后 | CC 之后 | 仍在可信基里的部分 |
+| --- | --- | --- | --- |
+| T3 | 人工；控制流逐段对照见 IC03 | 第 4 环已证：任意读取分片、AGAIN、缓冲区清空与搬移、分段取 chunk 数据之下，三个调用方循环的结果就是 `c_req` 在整条流上的三次调用（P） | 第 3 环（M）；第 2 环的适配器（A）；结束路径之外的分支（DECLINED、ERROR、`PB_inval`、`max_headers`、超时、关闭）；分派与 unique（T5）；HTTP/0.9 交接 |
+| T7 | 头部行循环跨读取已证（`hreads_eq`）；搬移与调用方循环人工 | 搬移（`alloc_large_header_buffer` 的清空与平移，按 `SpecProcessLineMove` 的 `shift`）、请求行循环与请求体循环都在纯层证明（P），M10 改为 off | `AL` 合同的 `relocP` 与 `shift` 的对应（M15，M）；过滤器循环与 `RbModelChunked` 的对应（M16，M）；一行结束后 C 保留 `m1` 其余字段而模型用 `fresh`（M）；`ctx->length`、输出链、`rb->rest` 不建模；容量不建模 |
+
+第 3 环是这条链上仍然依靠人工核对的一环，按要求保留在可信基中。要把它换成机器检查，需要在 fv-nginx 里证明投影定理：`Run`/`PrhModel`/`RbModelChunked` 的每一步都是对应 `LStep`/`HStep`/`KStep` 的一步。这需要 VST 工具链，本阶段没有做。
 
 ## 检查
 

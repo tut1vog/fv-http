@@ -1886,10 +1886,10 @@ check_closed "SR3 safety characterization" "$tmp/CheckSR3.v" -R _build/default/t
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckSR3.v")" -eq 52 ] \
   || { echo "error: expected 52 SR3 theorems in the list" >&2; exit 1; }
 
-# CC: the request-line and header callers, composed (docs/caller-composition.md).
+# CC: the request-line, header and body callers, composed with c_req (docs/caller-composition.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckCC.v" <<'V'
-From FvNgxBridge Require CallerLine CallerHeader.
+From FvNgxBridge Require CallerLine CallerHeader CallerBody CallerCompose.
 Print Assumptions CallerLine.blen_app.
 Print Assumptions CallerLine.blen_skipn.
 Print Assumptions CallerLine.skipn_skipn_z.
@@ -1912,6 +1912,9 @@ Print Assumptions CallerLine.line_buffer.
 Print Assumptions CallerLine.line_stream.
 Print Assumptions CallerLine.line_caller.
 Print Assumptions CallerLine.star_stream.
+Print Assumptions CallerLine.finish_shift_st.
+Print Assumptions CallerLine.line_state.
+Print Assumptions CallerLine.line_caller_state.
 Print Assumptions CallerHeader.shiftm_fresh.
 Print Assumptions CallerHeader.step_shift.
 Print Assumptions CallerHeader.run_shift.
@@ -1928,11 +1931,43 @@ Print Assumptions CallerHeader.hinv_step.
 Print Assumptions CallerHeader.hinv_star.
 Print Assumptions CallerHeader.hinv_init.
 Print Assumptions CallerHeader.header_caller.
+Print Assumptions CallerBody.krun_shift.
+Print Assumptions CallerBody.krun_pos.
+Print Assumptions CallerBody.run_data.
+Print Assumptions CallerBody.adjust_id.
+Print Assumptions CallerBody.wf_after.
+Print Assumptions CallerBody.wf_start.
+Print Assumptions CallerBody.wf_take.
+Print Assumptions CallerBody.seg_app_l.
+Print Assumptions CallerBody.bytes_app.
+Print Assumptions CallerBody.kref_same.
+Print Assumptions CallerBody.kref_data_inv.
+Print Assumptions CallerBody.caller_S.
+Print Assumptions CallerBody.kref_caller.
+Print Assumptions CallerBody.kref_count.
+Print Assumptions CallerBody.kstream.
+Print Assumptions CallerBody.kinv_step.
+Print Assumptions CallerBody.kinv_star.
+Print Assumptions CallerBody.kinv_init.
+Print Assumptions CallerBody.body_caller.
+Print Assumptions CallerBody.body_caller_bc.
+Print Assumptions CallerBody.linv_step.
+Print Assumptions CallerBody.linv_star.
+Print Assumptions CallerBody.length_caller.
+Print Assumptions CallerCompose.rl_parse_ext.
+Print Assumptions CallerCompose.line_c_req.
+Print Assumptions CallerCompose.hcaller_fuel.
+Print Assumptions CallerCompose.header_c_req.
+Print Assumptions CallerCompose.body_c_req_chunked.
+Print Assumptions CallerCompose.body_c_req_length.
+Print Assumptions CallerCompose.callers_c_req.
+Print Assumptions CallerCompose.callers_accept.
+Print Assumptions CallerCompose.callers_model.
 V
 check_closed "CC caller composition" "$tmp/CheckCC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 38 ] \
-  || { echo "error: expected 38 CC theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 73 ] \
+  || { echo "error: expected 73 CC theorems in the list" >&2; exit 1; }
 
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)

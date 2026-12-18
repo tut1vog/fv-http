@@ -56,6 +56,11 @@ UNUSED = {
     "chunked_calls": "same, chunked, any number of calls (AD2-05)",
     "hreads_eq": "IC05: the header loop across reads equals the one-buffer loop; the model still decides on the whole buffer",
     "status_bridge": "IC08: the upstream status line; the model reads responses with the parameter xr (d_reader), not with NgxResp",
+    "line_caller": "CC05: the request-line caller loop (reads, NGX_AGAIN, moved buffers) returns c_req's one call; the main theorems decide on c_req",
+    "header_caller": "CC06: the header caller loop with moved buffers returns hcaller's result; same",
+    "body_caller_bc": "CC07: the chunked body caller loop returns BridgeChunked.caller's result; same",
+    "callers_c_req": "CC08: the three caller loops return c_req's three calls on one stream; same",
+    "callers_model": "CC09: the request the nginx model accepts has the callers' header lines and body (through c_req_enc); a reading of the main theorems, not a step of them",
     "ExchangeRefines": "RC: the universal reader contract; the main theorems assume only ExchangeRefinesOn ResponseDomain (refines_on gives it from the universal one)",
 }
 

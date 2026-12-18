@@ -242,6 +242,30 @@ Proof.
     rewrite finish_shift_pos. destruct (r_pos (finish (run (c_w c) (c_d c + c_p0 c) (b :: l) (fresh_rs y)))); cbn; [f_equal; lia|reflexivity].
 Qed.
 
+Lemma finish_shift_st a o : r_st (finish (shift_out a o)) = shift a (r_st (finish o)).
+Proof. destruct o as [k s|k s|rc s]; cbn; try reflexivity. destruct (s_re s); reflexivity. Qed.
+
+(** The fields saved in [*r] ([request_start], [method_end], the URI and
+    host pointers): those of the call on the whole stream, moved to the
+    buffer's offsets. *)
+Theorem line_state o c : Inv o c -> r_rc (parse (cbuf c) (c_pos c) (c_m c)) <> NGX_AGAIN ->
+  r_st (parse (cbuf c) (c_pos c) (c_m c)) = shift (c_d c) (r_st (parse (c_w c) o fresh)).
+Proof.
+  intros I Na. pose proof I as (Hd & R0 & Ho & y & B). pose proof (reach_bound _ _ _ _ _ R0) as (Hp & Hpb).
+  assert (Lb : blen (cbuf c) = blen (c_w c) - c_d c) by (apply blen_skipn; lia).
+  rewrite (line_buffer o c I) in *. unfold parse in *.
+  assert (Es : skipn (Z.to_nat (c_p0 c)) (cbuf c) = skipn (Z.to_nat (c_d c + c_p0 c)) (c_w c))
+    by (unfold cbuf; apply skipn_skipn_z; lia).
+  rewrite Es in *.
+  assert (Eo : skipn (Z.to_nat o) (c_w c) = seg (c_w c) o (c_d c + c_p0 c) ++ skipn (Z.to_nat (c_d c + c_p0 c)) (c_w c))
+    by (apply skipn_seg; lia).
+  rewrite Eo, run_app, B.
+  destruct (skipn (Z.to_nat (c_d c + c_p0 c)) (c_w c)) as [|b l] eqn:El.
+  - exfalso. apply Na. reflexivity.
+  - rewrite (run_start_any _ _ _ (c_x c) (pshift (c_d c) y)) by discriminate.
+    unfold cbuf. rewrite run_stream by lia. apply finish_shift_st.
+Qed.
+
 (** The caller from the start of a request: whatever reads, NGX_AGAIN
     calls, emptied and moved buffers came before. *)
 Theorem line_caller o w c : 0 <= o <= blen w -> LStar (Cfg w 0 o PNull o fresh) c ->
@@ -249,6 +273,11 @@ Theorem line_caller o w c : 0 <= o <= blen w -> LStar (Cfg w 0 o PNull o fresh) 
   let R := parse (cbuf c) (c_pos c) (c_m c) in let G := parse (c_w c) o fresh in
   r_rc R = r_rc G /\ r_version R = r_version G /\ r_pos G = option_map (fun k => k + c_d c) (r_pos R).
 Proof. intros H S. apply line_stream. exact (inv_star o _ c (inv_init o w H) S). Qed.
+
+Theorem line_caller_state o w c : 0 <= o <= blen w -> LStar (Cfg w 0 o PNull o fresh) c ->
+  r_rc (parse (cbuf c) (c_pos c) (c_m c)) <> NGX_AGAIN ->
+  r_st (parse (cbuf c) (c_pos c) (c_m c)) = shift (c_d c) (r_st (parse (c_w c) o fresh)).
+Proof. intros H S. apply line_state. exact (inv_star o _ c (inv_init o w H) S). Qed.
 
 (** The stream is the bytes read, in order. *)
 Lemma star_stream c c' : LStar c c' -> exists more, c_w c' = c_w c ++ more.
