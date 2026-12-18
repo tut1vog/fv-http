@@ -80,6 +80,17 @@ ROOTS = [
     ("SDTransH23.h3A", "H3 front hop (v14, SD115)"),
     ("SDTransH23.Rel2", "H2 translation relation (v14, SD117)"),
     ("SDTransH23.Rel3", "H3 translation relation (v14, SD117)"),
+    ("SDTransMulti.Own", "owner bridge (v15, SD123)"),
+    ("SDTransMulti.BridgeSafe", "bridge conditions (v15, SD123)"),
+    ("SDTransMulti.Path", "composite source relation (v15, SD124)"),
+    ("SDTransMulti.srcN", "composite source function (v15, SD124)"),
+    ("SDTransMulti.RelN", "composite semantic relation (v15, SD125)"),
+    ("SDTransMulti.MidSafe", "hop semantic bridge (v15, SD126)"),
+    ("SDTransMulti.proj", "local projection of a global event (v15, SD127)"),
+    ("SDTransMulti.local", "local trace (v15, SD127)"),
+    ("SDTransMulti.GlobalCoherence", "global coherence (v15, SD127)"),
+    ("SDTransMulti.Back", "lifecycle chain (v15, SD128)"),
+    ("SDTransRun.me_sp", "message end of the RFC back end (v15, SD122)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
