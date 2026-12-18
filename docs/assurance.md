@@ -237,14 +237,19 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 - 观察到哪一层就最多传递哪一层：接受观察只传递接受覆盖（`H1Infer.impl_accept_covered`），边界与读法需要完整解析结果的表示前提（`Coverage.impl_semantic_covered`），而接受层证据定不下它们（`Coverage.acceptance_cannot_decide_semantic`）。
 - 候选为空（`InferResult.infer_r` 返回 `IConflict`）说明假设空间解释不了证据，不推出软件有漏洞。
 
-每种结论需要的最小表示前提（BB10）。「表示前提」是关于实现的假设，行为证据确立不了它：
+每种结论已证明的表示前提（BB10，BC10 改写）。「表示前提」是关于实现的假设，行为证据确立不了它。「充要」表示前提与结论等价，「充分」表示只证明了一个方向；只有充要的一行可以说是最弱的：
 
-| 结论 | 需要的表示前提 | 定理 |
-| --- | --- | --- |
-| 接受覆盖 | 接受观察下由某个候选 profile 表示（`Represents semA`） | `H1Infer.impl_accept_covered` |
-| 读法覆盖（含边界） | `RepresentsFull I q`，且只在 24 个探针上 `q` 接受则实现接受（`ProbeFaithful`）；未观察输入上可以多拒绝 | `Coverage.impl_semantic_covered_probes`、`probe_premise_strictly_weaker` |
-| 读法覆盖，已知接受覆盖 | 逐点可表示 `PointwiseRep`（每个被接受的输入上与某个 profile 相同，profile 可随输入变） | `ParserSpace.accept_lifts` |
-| 带关闭的请求序列、连接轨迹覆盖 | 同上一行；或者消息层 `SemanticCloseCoverage` | `ParserSpace.accept_lifts_trace`、`CloseCoverage.semantic_close_iff_trace`、`trace_covered_safe` |
-| 请求流覆盖（丢掉关闭标志） | 读法覆盖 | `Coverage.semantic_stream`；它推不出连接轨迹覆盖（`CloseCoverage.forget_separates`） |
-| 结构约束（后缀、消耗、保持） | 不够：接受相同仍定不下边界 | `ParserSpace.wellformed_cannot_decide_boundary` |
-| 不变性质给出 Confirmed / Refuted | 候选空间为 profile；二选一还需要性质本身可判定 | `PropertyVerdict.verdict_iff_decidable`、`decide_verdict_correct` |
+| 结论 | 表示前提 | 性质 | 定理 |
+| --- | --- | --- | --- |
+| 接受覆盖 | 接受观察下由某个候选 profile 表示（`Represents semA`） | 充分 | `H1Infer.impl_accept_covered` |
+| 读法覆盖（含边界） | `RepresentsFull I q`，且只在 24 个探针上 `q` 接受则实现接受（`ProbeFaithful`）；未观察输入上可以多拒绝 | 充分；严格弱于旧前提 | `Coverage.impl_semantic_covered_probes`、`probe_premise_strictly_weaker` |
+| 带关闭的读法覆盖 `SemanticCloseCoverage I f` | 通用部分 `SemanticCloseCoverage I lenient` 加接受覆盖 `AcceptCoverage I f` | **充要** | `CoverDecomp.cover_decomp`、`decomp_le` |
+| 连接轨迹覆盖 `TraceCoverage I f` | `TraceCoverage I lenient` 加接受覆盖 | **充要** | `CoverDecomp.trace_decomp`、`CloseCoverage.semantic_close_iff_trace` |
+| 通用部分 | 逐点可表示 `PointwiseRep` | 充分，严格更强（不必要） | `CoverDecomp.pointwise_close_lenient`、`pointwise_strictly_stronger` |
+| 带关闭的请求序列覆盖 | 带关闭的读法覆盖 | 充分 | `CloseCoverage.semantic_close_aware`、`CoverDecomp.close_aware_of_decomp` |
+| 请求流覆盖（丢掉关闭标志） | 读法覆盖 | 充分；推不出连接轨迹覆盖 | `Coverage.semantic_stream`、`CloseCoverage.forget_separates` |
+| 接受相同推出边界相同 | 后缀、稳定、消耗前缀充分（profile 都满足） | 充分；去掉消耗前缀充分则不成立 | `PrefixSufficient.cps_boundary`、`ParserSpace.wellformed_cannot_decide_boundary` |
+| 接受相同推出读法、关闭相同 | 上一行的结构约束不够 | — | `PrefixSufficient.boundary_not_reading`、`boundary_not_close` |
+| 不变性质给出 Confirmed / Refuted | 候选空间为 profile；二选一还需要性质本身可判定 | 充要（对 `S t ∨ ¬S t`） | `PropertyVerdict.verdict_iff_decidable`、`decide_verdict_correct` |
+
+逐点可表示与结构约束互相独立（`CoverDecomp.wellformed_plus_not_pointwise`、`refuse_pointwise_not_stable`）。

@@ -10,7 +10,8 @@
       suffix of the input ([Suffix]), every accept consumes input
       ([Progress]), accepts and rejects survive more input ([Stable],
       CompAgree.v's [mr_stable]).  Profiles satisfy [Progress] and
-      [Stable] ([spec_progress], [spec_stable]).
+      [Stable] ([spec_progress], [spec_stable]); [Suffix] for profiles is
+      [SpecStructure.spec_suffix] (BC01).
       [wellformed_cannot_decide_boundary]: two parsers satisfying all
       three constraints, with the same acceptance on every input, reading
       the same request with the same close flag, but stopping at

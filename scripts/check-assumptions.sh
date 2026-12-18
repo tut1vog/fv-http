@@ -2835,7 +2835,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 # (docs/profile-inference.md).
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
-  CloseCoverage PropertyVerdict ClassCount ParserSpace.
+  CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -2994,6 +2994,51 @@ Print Assumptions ParserSpace.pointwise_acc_frame.
 Print Assumptions ParserSpace.accept_lifts.
 Print Assumptions ParserSpace.accept_lifts_trace.
 Print Assumptions ParserSpace.wellformed_not_pointwise.
+Print Assumptions SpecStructure.sfx_trans.
+Print Assumptions SpecStructure.next_line_sfx.
+Print Assumptions SpecStructure.line_sfx.
+Print Assumptions SpecStructure.Fields_sfx.
+Print Assumptions SpecStructure.Head_sfx.
+Print Assumptions SpecStructure.Chunked_sfx.
+Print Assumptions SpecStructure.Body_sfx.
+Print Assumptions SpecStructure.ReqBody_sfx.
+Print Assumptions SpecStructure.Req_sfx.
+Print Assumptions SpecStructure.spec_suffix.
+Print Assumptions SpecStructure.split_lf_cut.
+Print Assumptions SpecStructure.next_line_cut.
+Print Assumptions SpecStructure.line_cut.
+Print Assumptions SpecStructure.Fields_frame.
+Print Assumptions SpecStructure.Head_frame.
+Print Assumptions SpecStructure.Chunked_frame.
+Print Assumptions SpecStructure.Body_frame.
+Print Assumptions SpecStructure.ReqBody_frame.
+Print Assumptions SpecStructure.Req_frame.
+Print Assumptions SpecStructure.spec_cps.
+Print Assumptions PrefixSufficient.spec_wellformed.
+Print Assumptions PrefixSufficient.spec_wellformed_plus.
+Print Assumptions PrefixSufficient.take1_not_cps.
+Print Assumptions PrefixSufficient.stub_cps.
+Print Assumptions PrefixSufficient.stub_not_stable.
+Print Assumptions PrefixSufficient.suffix_eq.
+Print Assumptions PrefixSufficient.cps_half.
+Print Assumptions PrefixSufficient.cps_boundary.
+Print Assumptions PrefixSufficient.wellformed_plus_boundary.
+Print Assumptions PrefixSufficient.profile_boundary.
+Print Assumptions PrefixSufficient.take_one_wfp.
+Print Assumptions PrefixSufficient.boundary_not_reading.
+Print Assumptions PrefixSufficient.boundary_not_close.
+Print Assumptions CoverDecomp.pointwise_close_lenient.
+Print Assumptions CoverDecomp.close_accept.
+Print Assumptions CoverDecomp.decomp_le.
+Print Assumptions CoverDecomp.cover_decomp.
+Print Assumptions CoverDecomp.trace_decomp.
+Print Assumptions CoverDecomp.close_aware_of_decomp.
+Print Assumptions CoverDecomp.force_close_generic.
+Print Assumptions CoverDecomp.lenient_get11_open.
+Print Assumptions CoverDecomp.pointwise_strictly_stronger.
+Print Assumptions CoverDecomp.force_close_wellformed.
+Print Assumptions CoverDecomp.wellformed_plus_not_pointwise.
+Print Assumptions CoverDecomp.refuse_pointwise_not_stable.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
