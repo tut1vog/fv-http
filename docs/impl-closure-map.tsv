@@ -11,7 +11,7 @@ M06	ngx_http_proxy_create_request	ngx_http_proxy_create_request-proof	Verif_pcr_
 M07	ngx_http_process_connection	ngx_http_process_connection-proof	ConnTypePure.conn_type_pure	SpecConnType.v	BridgeConn.conn_bridge	NgxReq.handle (Connection)	used
 M08	ngx_http_parse_status_line	ngx_http_parse_status_line-proof-1.31.10	Verif_status_line.body_ngx_http_parse_status_line	SpecStatusLine.v	BridgeStatusLine.status_bridge	NgxResp.srun	off
 M09	ngx_http_parse_header_line (across reads)	ngx_http_parse_header_line-proof-1.31.9	Verif_header.body_ngx_http_parse_header_line	SpecHeader.v	HeaderReads.hreads_eq	BridgeHeaders.hcaller	off
-M10	ngx_http_parse_request_line (across reads)	ngx_http_parse_request_line-proof-1.31.10	SpecRequestLine.parse_concat	SpecRequestLine.v	-	-	manual
+M10	ngx_http_parse_request_line (across reads)	ngx_http_parse_request_line-proof-1.31.10	SpecRequestLine.parse_concat	SpecRequestLine.v	CallerLine.line_caller	ImplDecide.c_req	off
 M11	ngx_http_process_unique_header_line	ngx_http_process_unique_header_line-proof	Verif_unique.body_ngx_http_process_unique_header_line	-	-	NgxReq.handle (unique names)	manual
 M12	ngx_http_process_request_headers (dispatch, max_headers, buffers)	ngx_http_process_request_headers-proof	PrhProps.P_known	-	-	BridgeHeaders.hcaller, NgxReq.handle_all	manual
 M13	ngx_http_process_request_line (408/400/414/505, hand-off)	ngx_http_process_request_line-proof	Verif_process_line.body_ngx_http_process_request_line	-	-	ImplDecide.c_req	manual
