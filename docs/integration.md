@@ -38,7 +38,7 @@ SD 的定义只针对请求方向（SD43 的范围）。它的结构与方向无
 | 编号 | 定理 | 内容 |
 | --- | --- | --- |
 | INT05 | `ce_reach` | 不变式：每个回答至少含一个响应；后端只写回答时（`r_bad = false`），`u` 上第 `j` 个事件恰占 `[|W(ans[0..j))|, |W(ans[0..j]))|)`，即第 `j` 个回答的字节 |
-| INT05 | `rr_sd_k3_resp` | 对满足 `ExchangeRefines` 的读者，后端只写回答时，配置 (`rends`, `resp_ce`, `resp_ce`) 的每一项与回答终点相同，不违反 K3 |
+| INT05 | `rr_sd_k3_resp` | 对满足 `ExchangeRefines` 的读者（RC 起只需 `ExchangeRefinesOn ResponseDomain`），后端只写回答时，配置 (`rends`, `resp_ce`, `resp_ce`) 的每一项与回答终点相同，不违反 K3 |
 | INT05 | `rr_sd_free_resp` | 响应方向的 `SmugglingFree` |
 | INT05 | `rr_sd_k5_resp` | 同一配置也不违反 K5，没有 `Desync` |
 
@@ -53,7 +53,7 @@ SD 的定义只针对请求方向（SD43 的范围）。它的结构与方向无
 
 ## INT07：组合定理
 
-`int_secure`：在 `pool_secure` 的适用范围内，读者满足 `ExchangeRefines xr rp` 时，对每个上游连接 `u`：
+`int_secure`：在 `pool_secure` 的适用范围内，读者满足 `ExchangeRefinesOn ResponseDomain xr rp` 时（RC 起；全称 `ExchangeRefines` 经 `refines_on` 蕴含它），对每个上游连接 `u`：
 
 1. 请求方向：后端记录 `es` 唯一，(`req_cs`, `es`, `es`) 不违反 K3；
 2. 后端只写回答时，响应方向 (`rends`, `resp_ce`, `resp_ce`) 不违反 K3；
@@ -68,7 +68,7 @@ SD 的定义只针对请求方向（SD43 的范围）。它的结构与方向无
 
 ```
 H := 执行模型（ImplPool、ImplRR）∧ 部署假设（HostCfg、part）∧ 环境（Bound、Scope）
-     ∧ 后端读者 spec_full_mr（精确、稳定）∧ ExchangeRefines xr rp ∧ 响应方向 r_bad = false
+     ∧ 后端读者 spec_full_mr（精确、稳定）∧ ExchangeRefinesOn ResponseDomain xr rp ∧ 响应方向 r_bad = false
 
 H ⟹ RR 安全（rr_e2e_indexed）
 H ⟹ SD 安全（请求方向 ¬K1、¬K3、¬K5；响应方向同）
@@ -119,7 +119,7 @@ int_secure、ImplEA.int_safe = 三者的合取
 | 类别 | 结论 |
 | --- | --- |
 | 已证明（无公理） | `exact_runrec`、`exact_k3`；`pool_sd_k3`、`pool_sd_free`、`pool_sd_instance`、`pool_sd_k5`；`ce_reach`、`rr_sd_k3_resp`、`rr_sd_free_resp`、`rr_sd_k5_resp`；`not_violation_free`；`int_secure`；见证 `int_sat`、`naive_resp_k3`、`naive_req_clean`；前置项 `rr_resp_tiles_strong`、`refines_complete_agree`、`rrlate_fin_no_delivery`、`rrlate_accept_unanswered`、`never_vacuous`、`rfc_complete` |
-| 条件成立 | 以上定理在这些前提下成立：`HostCfg`、`Bound`、`Scope`、`concat (part b) = b`、后端读者 `spec_full_mr prof`（精确、稳定）、nginx 读者满足 `ExchangeRefines`、响应方向 `r_bad = false`。真实 nginx 的上游响应解析器是否满足 `ExchangeRefines` 未证明（`NgxResp.ngx_resp_dev_1xx` 显示它在 1xx 上与 RFC 读者不同） |
+| 条件成立 | 以上定理在这些前提下成立：`HostCfg`、`Bound`、`Scope`、`concat (part b) = b`、后端读者 `spec_full_mr prof`（精确、稳定）、nginx 读者满足 `ExchangeRefinesOn ResponseDomain`（RC）、响应方向 `r_bad = false`。真实 nginx 的上游响应解析器是否满足它未证明（`NgxResp.ngx_resp_dev_1xx` 显示它在 1xx 上与 RFC 读者不同） |
 | 尚未覆盖 | K4、`HeadOnly`（投影没有头部边界）；第一跳的 SD 配置（没有写入意图）；`RRLate` 下的 `rr_e2e`；响应方向 K3 作为走私判据的评估；SD 的 O22（独立复核）、O23、O24 |
 
 可信基没有新增假设：`ImplSD.v`、`ImplSDWit.v` 只用到已有的模型与定理。新增定理已加入 `scripts/check-assumptions.sh`；`int_secure` 加入 `scripts/impl-deps.py`、`scripts/impl-deps-term.py` 的根，它在证明项中用到的精化引理与其他根相同。

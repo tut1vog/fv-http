@@ -844,6 +844,88 @@ Proof.
   exact (exchange_suffix rp _ _ _ _ _ _ _ X').
 Qed.
 
+(** ** RC02-RC04: the response input domain and the restricted contract *)
+
+(** RC02.  What a back end that writes only answers can have put in front
+    of nginx's reader, when nginx reads for a request [a] (whose
+    Upgrade offer and method are [up] and [m]): the bytes of an answer
+    that conforms to [a] ([server_ok], RFC 9110), followed by further
+    conforming answers and the interim responses of the next one
+    ([BTail]); or only interim responses that conform to [a]; or
+    nothing.  The domain is built from the back end's rules ([server_ok],
+    [one_ok]) and the serialiser [rser] alone: it mentions no reader, so
+    whether an input lies in it does not depend on [xr]. *)
+Definition Interims (a : request) (cur : list response) : Prop :=
+  Forall (fun r => interim (rsp_status r) = true /\ one_ok a r = true) cur.
+
+Definition BTail (y : bytes) : Prop :=
+  exists l cur, y = W l ++ concat (map rser cur) /\
+    Forall (fun rs => exists a, server_ok a rs = true) l /\ exists a, Interims a cur.
+
+Inductive ResponseDomain (eof up : bool) (m : bytes) : bytes -> Prop :=
+| RDAns a ans y : server_ok a ans = true -> offers_upgrade a = up -> req_method a = m -> BTail y ->
+    ResponseDomain eof up m (concat (map rser ans) ++ y)
+| RDInt a cur : offers_upgrade a = up -> req_method a = m -> Interims a cur ->
+    ResponseDomain eof up m (concat (map rser cur))
+| RDNil : ResponseDomain eof up m [].
+
+(** RC03.  [ExchangeRefines] restricted to a domain [D]: on every input
+    of [D] that the reader reads, the RFC reader reads the same exchange
+    up to [rsp_sim], with the same connection state [c] and the same
+    remainder [x'] (so the same boundary).  Outside [D] nothing is
+    required. *)
+Definition ExchangeRefinesOn (D : bool -> bool -> bytes -> bytes -> Prop) (xr : xreader) (rp : RProfile) : Prop :=
+  forall eof up m x rs c x', D eof up m x -> xr eof up m x = Ok (rs, c) x' ->
+    exists rs', spec_exchange rp eof up m x = Ok (rs', c) x' /\ Forall2 rsp_sim rs rs'.
+
+(** RC04.  The universal contract is the restricted one on the full
+    domain, so every reader that meets it meets the restricted one, on
+    any domain. *)
+Lemma refines_on xr rp D : ExchangeRefines xr rp -> ExchangeRefinesOn D xr rp.
+Proof. intros H eof up m x rs c x' _ X. exact (H _ _ _ _ _ _ _ X). Qed.
+
+Lemma refines_on_full xr rp : ExchangeRefinesOn (fun _ _ _ _ => True) xr rp <-> ExchangeRefines xr rp.
+Proof.
+  split; [|apply refines_on]. intros H eof up m x rs c x' X. exact (H _ _ _ _ _ _ _ I X).
+Qed.
+
+Lemma refines_on_mono xr rp (D D' : bool -> bool -> bytes -> bytes -> Prop) :
+  (forall eof up m x, D eof up m x -> D' eof up m x) -> ExchangeRefinesOn D' xr rp -> ExchangeRefinesOn D xr rp.
+Proof. intros S H eof up m x rs c x' Dx X. exact (H _ _ _ _ _ _ _ (S _ _ _ _ Dx) X). Qed.
+
+Lemma forall_skipn {X} (P : X -> Prop) n l : Forall P l -> Forall P (skipn n l).
+Proof. intros F. rewrite <- (firstn_skipn n l) in F. apply Forall_app in F. exact (proj2 F). Qed.
+
+(** RC05 (the step): on a connection whose back end wrote only answers,
+    what nginx's reader is given when it reads for the request the back
+    end read next lies in [ResponseDomain]. *)
+Lemma ciy_dom y evs g eof up m :
+  CIy y evs g -> r_bad y = false ->
+  (length evs < length g -> up = offers_upgrade (nth (length evs) g rq0) /\ m = req_method (nth (length evs) g rq0)) ->
+  ResponseDomain eof up m (skipn (r_pos y) (r_in y)).
+Proof.
+  intros C Hb Ctx. destruct (C Hb) as (E1 & D1 & P1 & F1 & L1 & S1 & C1 & F2).
+  set (D := length evs) in *.
+  assert (Fa : Forall (fun rs => exists a, server_ok a rs = true) (r_ans y)).
+  { apply Forall_forall. intros rs Hi. destruct (In_nth_error _ _ Hi) as [j Ej].
+    assert (Lj : j < length g) by (assert (j < length (r_ans y)) by (apply nth_error_Some; congruence); lia).
+    exists (nth j g rq0). exact (S1 j _ rs (nth_error_nth' g rq0 Lj) Ej). }
+  rewrite E1, P1, (W_split (r_ans y) D), <- app_assoc, skipn_len_app.
+  destruct (Nat.lt_ge_cases D (length (r_ans y))) as [Lt|Ge].
+  - destruct (nth_error (r_ans y) D) as [aD|] eqn:Ea; [|apply nth_error_None in Ea; lia].
+    rewrite (skipn_cons_nth _ _ _ Ea), W_cons, <- app_assoc.
+    assert (Lg : D < length g) by lia. destruct (Ctx Lg) as [-> ->].
+    apply (RDAns _ _ _ (nth D g rq0)); [exact (S1 D _ aD (nth_error_nth' g rq0 Lg) Ea)|reflexivity|reflexivity|].
+    exists (skipn (S D) (r_ans y)), (r_cur y). split; [reflexivity|]. split; [exact (forall_skipn _ _ _ Fa)|].
+    exists (nth (length (r_ans y)) g rq0). exact F2.
+  - replace (skipn D (r_ans y)) with (@nil (list response)) by (symmetry; apply skipn_all2; exact Ge).
+    cbn [W map concat app].
+    destruct (r_cur y) as [|r0 cur0] eqn:Ec; [apply RDNil|].
+    assert (Lg : D < length g) by (assert (r0 :: cur0 <> []) by discriminate; specialize (C1 H); lia).
+    destruct (Ctx Lg) as [-> ->]. replace (length (r_ans y)) with D in F2 by lia.
+    apply RDInt with (a := nth D g rq0); [reflexivity|reflexivity|exact F2].
+Qed.
+
 Lemma f2_sim_trans a b c : Forall2 rsp_sim a b -> Forall2 rsp_sim c b -> Forall2 rsp_sim a c.
 Proof.
   intros H. revert c. induction H as [|x y l l' Hxy _ IH]; intros c Hc.
@@ -852,13 +934,14 @@ Proof.
     constructor; [exact (rsp_sim_trans _ _ _ Hxy (rsp_sim_sym _ _ Hz))|exact (IH _ Hl)].
 Qed.
 
+(** RC07: [ciy_read] needs the contract only on [ResponseDomain]. *)
 Lemma ciy_read rp xr y evs g eof up m rs c x' e ks dd :
-  ExchangeRefines xr rp -> CIy y evs g ->
+  ExchangeRefinesOn ResponseDomain xr rp -> CIy y evs g ->
   xr eof up m (skipn (r_pos y) (r_in y)) = Ok (rs, c) x' -> e_rs e = rs ->
   (length evs < length g -> up = offers_upgrade (nth (length evs) g rq0) /\ m = req_method (nth (length evs) g rq0)) ->
   CIy (RU (r_in y) (length (r_in y) - length x') ks dd (r_fin y) (r_ans y) (r_cur y) (r_bad y)) (evs ++ [e]) g.
 Proof.
-  intros Hx C X0 Er Ctx Hb. destruct (Hx _ _ _ _ _ _ _ X0) as (rs2 & X & S2). clear X0. cbn [r_bad r_in r_pos r_ans r_cur] in *. destruct (C Hb) as (E1 & D1 & P1 & F1 & L1 & S1 & C1 & F2).
+  intros Hx C X0 Er Ctx Hb. destruct (Hx _ _ _ _ _ _ _ (ciy_dom y evs g eof up m C Hb Ctx) X0) as (rs2 & X & S2). clear X0. cbn [r_bad r_in r_pos r_ans r_cur] in *. destruct (C Hb) as (E1 & D1 & P1 & F1 & L1 & S1 & C1 & F2).
   set (D := length evs) in *.
   rewrite E1, P1, (W_split (r_ans y) D), <- app_assoc, skipn_len_app in X.
   destruct (Nat.lt_ge_cases D (length (r_ans y))) as [Lt|Ge].
@@ -893,7 +976,8 @@ Section Content.
   Variable xr : xreader.
   Hypothesis Hc : S.HostCfg hostv.
   Hypothesis Hp : forall b, concat (part b) = b.
-  Hypothesis Hx : ExchangeRefines xr rp.
+  (* RC07: the restricted contract; [refines_on] gives it from the universal one. *)
+  Hypothesis Hx : ExchangeRefinesOn ResponseDomain xr rp.
 
   Abbreviation mr := (spec_full_mr prof).
   Abbreviation RReachC := (RRReach early hostv part mr xr).
@@ -1036,7 +1120,7 @@ Section Content.
   Qed.
 
   (** RR10, RRC09: within the scope of [pool_secure], with any response
-      reader that meets [ExchangeRefines], on a connection whose back end
+      reader that meets [ExchangeRefinesOn ResponseDomain] (RC07), on a connection whose back end
       only ever wrote conforming answers, every response nginx hands to a
       client is, up to [rsp_sim], the back end's answer to the request it
       read at the same position on that connection; that request is the
@@ -1083,7 +1167,7 @@ Corollary rr_e2e_rfc early hostv part prof rp s e :
     req_sim a (qw_full (I.fw hostv part (T.fwq q))) /\
     nth_error (r_ans (r_u s (e_u e))) j = Some ans /\ server_ok a ans = true /\
     Forall2 rsp_sim ans (e_rs e).
-Proof. intros Hc Hp. exact (rr_e2e early hostv part prof rp (spec_exchange rp) Hc Hp (refines_spec rp) s e). Qed.
+Proof. intros Hc Hp. exact (rr_e2e early hostv part prof rp (spec_exchange rp) Hc Hp (refines_on _ _ _ (refines_spec rp)) s e). Qed.
 
 (** ** RRC04, RRC05: response tiles *)
 
@@ -1307,7 +1391,8 @@ Qed.
     declared domain [D], whenever the RFC reader reads an exchange, [xr]
     reads one with the same connection state and the same remainder;
     [ExchangeComplete] is adequacy on every input.  Safety (the
-    end-to-end theorems) needs only [ExchangeRefines]. *)
+    end-to-end theorems) needs only [ExchangeRefinesOn ResponseDomain]
+    (RC); coverage on that domain is [ImplRC.adequate_on_reads]. *)
 Definition ExchangeAdequate (xr : xreader) (rp : RProfile) (D : bool -> bool -> bytes -> bytes -> Prop) : Prop :=
   forall eof up m x rs c x', D eof up m x -> spec_exchange rp eof up m x = Ok (rs, c) x' ->
     exists rs', xr eof up m x = Ok (rs', c) x'.

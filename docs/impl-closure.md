@@ -94,16 +94,18 @@
 
 ## IC08：上游响应处理的合同与证据
 
-主定理里 nginx 读上游响应用参数 `xr`，部署前提 `d_reader : ExchangeRefines xr rp`：读者读出的每个交换，RFC 读者在 profile `rp` 下读出同样的交换并停在同一字节。
+主定理里 nginx 读上游响应用参数 `xr`。IC 阶段的部署前提是全称合同 `d_reader : ExchangeRefines xr rp`：读者读出的每个交换，RFC 读者在 profile `rp` 下读出同样的交换并停在同一字节。RC 阶段已把它收窄为 `ExchangeRefinesOn ResponseDomain xr rp`（见 `docs/response-contract.md`）。
 
 | 证据 | 定理 | 说明 |
 | --- | --- | --- |
 | 状态行解析接到 C | `BridgeStatusLine.status_bridge`、`status_bridge_rc` | 从 `sw_start`、`status->code`、`count` 清零开始（`ngx_http_proxy_process_status_line` 对新响应的调用），一次整段调用：fv-http 接受当且仅当 C 返回 `NGX_OK`，版本、状态码、行尾相同；错误与 `NGX_ERROR`、等待与 `NGX_AGAIN` 一一对应。分段到达由 fv-nginx 的 `parse_concat` 处理 |
 | C 状态行与 RFC 一致 | `ImplNgxResp.c_status_agree` | C 返回 `NGX_OK` 时，在 RFC 读作状态行的行上给出 RFC 的版本、状态码与行尾（经 `NgxRespAgree.ngx_sl_agree`） |
-| 全称合同对 nginx 不成立 | `ImplNgxResp.no_resp_not_refines`、`ngx_not_refines_09`、`_sp_code`、`_bad_name`、`_iis` | 读到「任何 RFC profile 都读不出响应」的字节就违反 `ExchangeRefines`；nginx 的读者在 `NgxResp` 的四个见证上都会读出响应（HTTP/0.9 回退、状态码中的空格、非 token 字段名、重复状态行）。所以 `d_reader` 对 nginx 的真实读者**不能对所有输入成立** |
+| 单响应模型的偏离（已证） | `NgxResp.ngx_resp_dev_09`、`_sp_code`、`_bad_name`、`_iis` | nginx 的单响应模型 `NgxResp.ngx_resp` 在四个见证上读出响应（HTTP/0.9 回退、状态码中的空格、非 token 字段名、重复状态行），而任何 RFC profile 都读不出响应 |
+| 全称合同的条件性反驳 | `ImplNgxResp.no_resp_not_refines`、`ngx_not_refines_09`、`_sp_code`、`_bad_name`、`_iis` | 形状是 `accepts_r (ngx_resp ...) /\ (xr ... = Ok ... -> ~ ExchangeRefines xr rp)`：**如果**完整交换读者 `xr` 在见证上返回 `Ok`，它就不满足全称合同。没有定理把单响应模型 `ngx_resp` 与完整交换读者 `xr` 连起来，所以「nginx 真实读者不满足全称合同」是**条件性结论**，条件是「真实读者在见证上的行为与 `ngx_resp` 一致」，这一点未证 |
+| 收窄后不受影响（RC） | `ImplRC.ngx_witnesses_outside`、`ImplRC.ngx_witnesses_on` | 四个见证都不在 `ResponseDomain` 内；在四个见证上都读出东西的读者仍可满足 `ExchangeRefinesOn ResponseDomain`。上面的条件性反驳只针对全称合同 |
 | 框架一致（已有） | `NgxRespAgree.ngx_resp_agree` | 两边都读出最终响应时，状态、内容、停止位置相同 |
 
-合同的准确形状：模型里这四类输入只来自写了非响应字节的后端（`BJunk`/`RJunk`，置 `r_bad`），而双向结论 `VResp` 只在 `r_bad = false` 时成立。因此对 nginx 真正需要的是**限制在良构后端字节流上的** `ExchangeRefines`；把 `ImplEA.int_safe` 的前提从全称换成这个受限形式，以及 nginx 读者在良构字节流上的完整精化（头部行走 `allow_underscores`、上游处理函数、1xx 处理），是下一步。状态行一项已经有 C 级证据；上游头部行（`urun`）与处理函数（`uhandle`）仍是人工转写（M17）。
+合同的准确形状：模型里这四类输入只来自写了非响应字节的后端（`BJunk`/`RJunk`，置 `r_bad`），而双向结论 `VResp` 只在 `r_bad = false` 时成立。所以主定理真正需要的是限制在良构后端字节流上的合同。RC 阶段已完成这一收窄（`docs/response-contract.md`）。还没有做的是 nginx 读者在 `ResponseDomain` 上的精化（头部行走 `allow_underscores`、上游处理函数、1xx 处理）。状态行一项已经有 C 级证据；上游头部行（`urun`）与处理函数（`uhandle`）仍是人工转写（M17）。
 
 ## IC09：完整写出与全局请求身份
 
@@ -135,11 +137,11 @@
 | T10 | 连接与事件 | 环境模型 | 不变 | — | — | — |
 | T11 | 实现上限 | 不在模型 | **已证明不影响结论**：任意上限值下 `impl_raw_secure` 成立，转发的请求都在上限内（`lim_impl_raw_secure`）；上限的具体值仍不在定理里，响应方向上限未覆盖 | 新定理是主定理的推论，不改主定理 | 无 | IC07 表 |
 | T12 | 后端读者 | 模型 | 不变 | — | — | — |
-| `d_reader` | 上游响应读者 `ExchangeRefines xr rp` | 部署前提，未分析 | **证明对 nginx 真实读者不能全称成立**；状态行已有 C 级证据；合同应限制在良构后端字节流上 | 不进入 | 指出需要收窄 | M08、M17 |
+| `d_reader` | 上游响应读者 `ExchangeRefines xr rp` | 部署前提，未分析 | **条件性反驳**：若完整交换读者在 `NgxResp` 的见证上返回 `Ok`，则不满足全称合同（单响应模型与 `xr` 的联系未证）；状态行已有 C 级证据。RC 阶段已收窄为 `ExchangeRefinesOn ResponseDomain`（`docs/response-contract.md`） | 不进入 | 指出需要收窄（RC 已完成） | M08、M17 |
 | P1（EA3） | `BSafe` 缺完整写出、缺全局 id | 未覆盖 | **已覆盖**：`XSafe`，模型与 `ImplBi` 实例 | 新定理 `bi_impl_secure_exact`（与 `bi_impl_secure` 同样经 `ea3_transfer`） | 无 | — |
 | P2（EA3） | `ImplBi` 的独立性 | 未说明 | 写明：只是状态表示独立 | — | — | — |
 
-仍是人工假设的项（本阶段结束时）：T3（调用方组合，含读循环、分派、过滤器循环、缓冲区搬移）、T5 的分派与 unique 部分、T7 的缓冲区搬移与调用方循环、T9 配置、T10 环境、T12 后端读者、`d_reader`（且已知需要收窄）、fv-nginx 自身的可信基（`base_aligned8`、以规格代替的被调函数、CompCert Clight 语义、`clightgen`）。
+仍是人工假设的项（本阶段结束时）：T3（调用方组合，含读循环、分派、过滤器循环、缓冲区搬移）、T5 的分派与 unique 部分、T7 的缓冲区搬移与调用方循环、T9 配置、T10 环境、T12 后端读者、`d_reader`（RC 已收窄为 `ResponseDomain` 上的合同，nginx 读者在其上的精化未证）、fv-nginx 自身的可信基（`base_aligned8`、以规格代替的被调函数、CompCert Clight 语义、`clightgen`）。
 
 ## 检查
 
