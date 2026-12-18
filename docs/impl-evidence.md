@@ -604,9 +604,9 @@ BN 把推断可信拆成源码义务（契约）与观测义务（`ProbeLower`�
 
 假设审计：本文件 23 条结论加入 `scripts/check-assumptions.sh` 的推断块。
 
-## 22. 盲推断与源码证据对照（BP，`theories/BlindCompare.v`）
+## 22. 模型内盲推断对照（model-level blind comparison，BP，`theories/BlindCompare.v`）
 
-BP 在已有模型上做独立的形式化对照：用模型计算出 24 个探针的观测记录，作为字面量冻结；推断只读这些记录，再与源码层面的证据比较。全部在模型中进行，不涉及任何网络测试。
+BP 在已有模型上做独立的形式化对照（模型内盲推断对照）：用模型计算出 24 个探针的观测记录，作为字面量冻结；推断只读这些记录，再与源码层面的证据比较。全部在模型中进行，不涉及任何网络测试。
 
 ### 22.1 安全的记录推断入口（BP01）
 
@@ -645,6 +645,8 @@ BP 在已有模型上做独立的形式化对照：用模型计算出 24 个探�
 - `rec_fam θ`：实现族的记录，另含一条未知条目。
 
 每份记录都是字面量。它们对模型的忠实性由 `rec_*_faithful` 对模型计算核对，这是唯一接触模型的地方。
+
+这里证明的是：推断计算不依赖参考答案，冻结记录与模型的接受行为一致。没有证明的是：人工写下记录的过程具有实验盲性，模型与实际运行的二进制对应，外部采集没有引入偏差。
 
 `scripts/check-blind.py` 在证明项层面审计（已加入 CI）：
 
@@ -695,11 +697,110 @@ BP 在已有模型上做独立的形式化对照：用模型计算出 24 个探�
 
 假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
 
-## 23. 后续
+## 23. Profile v1 的表达能力（BQ，`theories/Expressiveness.v`）
+
+BP 显示 nginx、HAProxy 函数模型接受任何 profile 都不接受的输入。BQ 刻画 Profile v1 能表达什么，以及如何显式表达它表达不了的部分。Profile v1 不变。
+
+### 23.1 概念（BQ01–BQ04）
+
+| 概念 | 定义 |
+| --- | --- |
+| `Representable I` | 存在 profile 上界 |
+| `ExactRepresentable I` | 存在接受语言与 I 完全相同的 profile |
+| `Residual I x` | I 接受 x，而 lenient 不接受 x |
+
+- `lmax_lenient`：所有 profile 接受语言的并 `L_max` 就是 `A(lenient)`。
+- `rep_iff_lenient`：存在上界，当且仅当 lenient 是上界（即已有的 `upper_exists_iff`）。
+- `rep_iff_no_residual`：存在上界，当且仅当残差为空。
+- `residual_not_rep`：一个残差输入就足以证明不可表示。
+
+所以对残差非空的实现，增加观测无济于事：Profile v1 中不存在覆盖它的上界。
+
+### 23.2 层级（BQ05）
+
+```
+ExactRepresentable ⟹ UpperRepresented ⟹ ∃ LeastUpper ⟹ Representable ⟺ Upper I lenient ⟺ 残差为空
+```
+
+| 蕴含 | 定理 | 反向 |
+| --- | --- | --- |
+| 精确 ⟹ UR | `exact_ur` | 不成立：`ur_not_exact`（`get_only`） |
+| UR ⟹ 存在最小上界 | `ur_least` | 不成立：`least_not_ur`（`no_root` 的最小上界是 pskip，但它不是 UR） |
+| 存在最小上界 ⟹ 可表示 | `least_rep` | 在上界可判定时成立（`rep_least_dec`）；以排中律为前提时成立（`rep_least_em`，排中律只作定理前提，不作公理） |
+| 可表示 ⟺ lenient 是上界 ⟺ 残差为空 | `rep_iff_lenient`、`rep_iff_no_residual` | 等价 |
+
+评审担心有限空间只保证极小元、未必有最小元。已有结论排除了这个间隙：
+
+- `MeetClosure.meet_is_intersection`：meet 的接受语言就是交集；
+- `minimal_is_least`（即 `MeetClosure.minimal_upper_least`）：每个极小上界都是最小上界。
+
+所以「存在上界 ⟹ 存在最小上界」只差构造性：一般的实现无法判定 `Upper I p`，不用排中律就不能构造出最小上界。在实例上，最小上界通常可以直接证明，例如 `no_root_least`：任一上界与 pskip 的 meet 仍是上界，它接受 `w_skip`，而 strict 不接受 `w_skip`，于是它必须回答探针 3。
+
+### 23.3 严格性见证（BQ06）
+
+| 实现 | 精确 | UR | 最小上界 | 可表示 |
+| --- | --- | --- | --- | --- |
+| `spec strict` | 是 | 是 | strict | 是 |
+| `get_only`、`indep` | 否（`ur_not_exact`） | 是 | strict | 是 |
+| `fam θ` | — | 是 | `ptheta θ` | 是 |
+| `no_root` | 否 | 否（`least_not_ur`） | pskip（`no_root_least`） | 是 |
+| HAProxy、nginx 模型（全部输入或 `in_d` 域） | 否 | 否 | 无 | 否（残差 `w_hap`、`w_ngx`） |
+
+### 23.4 契约成立与前提可满足（BQ07）
+
+- `residual_refutes_contract`：部署域 D 内的一个残差输入，推翻 D 上的任何契约。所以域内残差为空是 D 上存在契约的必要条件。
+- `residual_refutes_accept_bound`：后端的一个残差输入，推翻任何 profile 的 `AcceptBound`。
+- `hap_vacuous`、`ngx_vacuous`：残差 `w_hap`、`w_ngx` 是源码偏差 `hap_dev_target`、`ngx_dev_host_pct` 的字面量，等式由 `w_hap_eq`、`w_ngx_eq` 核对。
+- `hap_d_no_contract`、`ngx_d_no_contract`：BP 的 `in_d` 域上同样不存在任何契约，因为偏差输入落在域内。
+
+条件定理的两件事要分开：一是蕴含本身成立（机器证明），二是前提可满足（需要单独证明非空性）。
+
+### 23.5 已证伪前提的下游审计（BQ08）
+
+`scripts/check-vacuous.py`（已加入 CI）扫描 `theories/` 与 `bridge/theories/` 中 `hap_contract`、`ngx_contract`、`AcceptBound` 的全部使用。它只允许出现在定义处（`ImplContract.v`）和推翻它们的文件（`BlindCompare.v`、本文件）；任何 Hint 或 Ltac 提及这些名字也算失败。
+
+| 结论 | 处理 |
+| --- | --- |
+| `hap_contract`、`ngx_contract` | 全部输入上空真；没有任何其他定理使用它们 |
+| `backend_contract` | 保留：一般的条件定理，前提对 `be_spec q` 一类后端可满足 |
+| `accept_bound_obs` | 保留：它正是用来推翻前提的工具 |
+| `hap_boundary_agree`、`ngx_boundary_agree` 及主线其余结论 | 不依赖 `AcceptBound`，不受影响 |
+| 受限域实例 | 需单独证明前提可满足；`in_d` 已被证明不可满足（23.4） |
+
+### 23.6 抽象范围外的显式结果（BQ09）
+
+`classify R cert : Scope` 有四种结果：
+
+- `SNotRepresentable w`：证书中某个输入 w 被记录显示为接受，而 lenient 拒绝它；
+- `SConflict`：记录冲突，或推断冲突；
+- `SInsufficient k`：探针 k 缺失；
+- `SConsistent s`：一致，但只是候选。
+
+证书检查先于推断。相关定理：
+
+- `classify_not_rep`：结果为 `SNotRepresentable` 且记录忠实时，实现不可表示；
+- `classify_conflict`：结果为 `SConflict` 且记录忠实时，实现不是 UR；
+- `classify_insufficient`：结果为 `SInsufficient k` 时，探针 k 的答案缺失；
+- `classify_consistent`：结果为 `SConsistent s` 时，只给出实现自身的推断结果和候选性质，覆盖需要另有 `HContract` 证据。
+
+### 23.7 分类定理（BQ10）
+
+`expressiveness_matrix` 把 23.3 的表与 BP 记录的分类合在一起：
+
+- `rec_hap_d`、`rec_ngx_d` 在不带证书时分类为 `SConsistent`；
+- 加上残差条目和证书后（`rec_hap_dc`、`rec_ngx_dc`），分类为 `SNotRepresentable`；
+- 全域记录分类为 `SConflict`。
+
+也就是说，一致的推断结果在没有残差证据时会误导，显式结果类型把这种情况分开。
+
+假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
+
+## 24. 后续
 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
-- 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能）。
+- 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能；第 23.5 节给出必要条件：域内残差为空）。
+- Profile 加显式残差（评审倾向的 v2 方向）：`A(I) ⊆ A(P) ∪ R`，R 需独立定义与证据，且表达方式受限，避免取 R = A(I)。BQ 只给出残差的定义与刻画，Profile v1 保持冻结。
 - 部署元数据：注册表版本与实现构建标识一并纳入 `DeployId`（BO 评审 P2）。
 - 非确定性实现：`conflict_unfaithful` 只对确定性解析器成立。
 - 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。
