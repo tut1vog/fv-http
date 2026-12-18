@@ -1,6 +1,6 @@
 # 闭源实现的 Profile 推断（AA 阶段）
 
-读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解；BD01–BD10（第 15 节）研究行为偏序与可判定覆盖；BE01–BE10（第 16 节）研究实现表示与上下近似；BF01–BF10（第 17 节）研究候选与最优近似。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
+读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解；BD01–BD10（第 15 节）研究行为偏序与可判定覆盖；BE01–BE10（第 16 节）研究实现表示与上下近似；BF01–BF10（第 17 节）研究候选与最优近似；BG01–BG10（第 18 节）证明 `meet` 是交集并建立伽罗瓦连接。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
 
 ## 1. 三个问题分开回答
 
@@ -275,13 +275,13 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 **BE05–BE06 上下近似。** `Upper I p := AcceptCoverage I p`（`p` 是 `I` 接受集合的上界），`Lower I p`：`p` 接受的 `I` 都接受。`upper_exists_iff`：有上界当且仅当 `lenient` 是上界；`lower_exists_iff`：有下界当且仅当 `strict` 是下界。`upper_le`、`lower_le`：上界向上封闭、下界向下封闭。
 
-**BE07 格运算与集合运算。** `join_union_incl`：`join` 至少接受并集；`meet_inter_incl`：`meet` 至多接受交集。`join_not_union`：两个单点 profile `only0`、`only6`（只开 `fld 0` 或 `fld 6`）都拒绝 `jreq`，它们的 `join` 接受，所以 `join` 严格大于并集。`meet` 是否等于交集仍然开放（第 17 节 BF07）：`upper_meet_closed_iff` 证明它恰好等价于「对任意实现，上界在 `meet` 下封闭」。
+**BE07 格运算与集合运算。** `join_union_incl`：`join` 至少接受并集；`meet_inter_incl`：`meet` 至多接受交集。`join_not_union`：两个单点 profile `only0`、`only6`（只开 `fld 0` 或 `fld 6`）都拒绝 `jreq`，它们的 `join` 接受，所以 `join` 严格大于并集。`meet` 是否等于交集由第 18 节 BG07 解决（是）：`upper_meet_closed_iff` 证明它恰好等价于「对任意实现，上界在 `meet` 下封闭」。
 
 **BE08 最优近似。** `lower_join_closed_iff`：下界在 `join` 下封闭当且仅当 `join` 等于并集，而 `join_not_union` 说明不是；`no_greatest_lower`：接受集合恰为 `only0 ∪ only6` 的实现以二者为下界，却没有同时大于二者的下界，所以最大下近似一般不存在。`least_upper_unique`：最小上近似在接受等价下唯一；`least_upper_exists`：上界可判定且在 `meet` 下封闭时最小上近似存在（取 9,437,184 个规范形中全部上界的 `meet`）；`upper_dec_profile`：实现本身是 profile 时上界由 `accept_le_dec` 判定。
 
 **BE09 单调性质的传递。** `DownClosed S`：接受集合变小保持 `S`；`UpClosed S`：变大保持。`down_transfer`：上界满足向下封闭的性质则实现也满足；`up_transfer`：下界满足向上封闭的性质则实现也满足。实例：`upper_cover`：上界被 `q` 覆盖（`obs_leb p q`）推出实现接受覆盖，加上通用部分推出轨迹覆盖；`lower_serves`：下界在 `q` 之上推出 `q` 接受的请求实现都接受；`sandwich_exact`：`Lower I pL`、`Upper I pU` 且 `pU ≤ pL` 时 `I` 与 `pU` 接受相同。
 
-**BE10 可信假设矩阵。** 见 [`docs/assurance.md`](assurance.md) 第 7 节：精确表示、单侧上界、单侧下界、双侧夹逼、不可表示五种情形各自能传递的结论与依据的定理。24 参数基线按评审意见冻结，本阶段没有新增 Profile 参数。
+**BE10 可信假设矩阵。** 见 [`docs/assurance.md`](assurance.md) 第 7 节。BF01 起按上界、下界是否存在两个独立维度分四种情形（双侧近似、仅上近似、仅下近似、无 profile 上下界），双侧近似内部再分精确表示、严格夹逼、有界但无最优近似。
 
 ## 17. 候选与最优近似（`theories/BestApprox.v`，BF01–BF10）
 
@@ -302,17 +302,34 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 **BF06 统一传递的充要条件。** `SoundPlus I`：对每个目标 `q`，`TraceProp q` 的 Confirmed 都推出 `TraceCoverage I q`。`sound_plus_iff`：候选非空时，`SoundPlus I ⟺ SemanticCloseCoverage I lenient ∧ UpperRepresented I`。反方向取一个候选 `p` 作目标：所有候选与 `p` 接受等价，所以 Confirmed，于是 `TraceCoverage I p`，再由 `trace_decomp` 拆成通用部分和 `AcceptCoverage I p`。`sound_plus_conflict`：候选为空时 `SoundPlus I` 空真而上界表示不成立，所以候选非空这个前提不能去掉。
 
-**BF07 `meet` 与交集。** 已证明：在 24 个探针上 `meet` 恰是交集、`join` 恰是并集（`meet_inter_probes`、`join_union_probes`）；全局上 `join` 严格大于并集（`join_not_union`）。全局的 `A(p) ∩ A(q) ⊆ A(p ∧ q)` 仍然没有证明，也没有否定。补充的计算证据（不是证明）：在抽取出的 `spec` 上，把请求行、头字段、分帧头、行尾、块体的偏差片段随机组合成 15,000 个输入，其中约 2,800 个被 `lenient` 接受；对每个输入用 6 个随机顺序贪心求极小接受 profile，两两检查它们的 `meet`，没有找到反例。证明它需要对 `spec` 做结构归纳，说明在规范形上每个输入的接受条件是若干决策点的合取。
+**BF07 `meet` 与交集。** 证明了在 24 个探针上 `meet` 恰是交集、`join` 恰是并集（`meet_inter_probes`、`join_union_probes`）；全局上 `join` 严格大于并集（`join_not_union`）。全局的 `meet` 等于交集在第 18 节 BG07 证明。
 
 **BF08 最小上近似的存在条件。** 构造逻辑下有两条路：有上界表示时直接取候选（BF03，不需要可判定性或 `meet` 封闭）；一般情形用 BE08 的 `least_upper_exists`（有上界、上界对 `meet` 封闭、上界可判定）。`minimal_least_of_meet_closed`：上界对 `meet` 封闭时，极小上近似就是最小上近似。在显式的排中律假设下（作为定理的前提，不是公理）：`classical_minimal_upper`：有上界就有极小上近似；`classical_least_upper`：再加上 `meet` 封闭就有最小上近似。所以即使将来证明 `meet` 等于交集，也只是去掉「`meet` 封闭」这个前提；在构造逻辑下，存在性与可判定性仍要单独处理。
 
 **BF09 极小上近似与极大下近似。** `MinimalUpper`、`MaximalLower`；`classical_maximal_lower`：排中律下有下界就有极大下近似。`maximal_lower_not_unique`：`no_greatest_lower` 的实现 `I01` 以 `only0`、`only6` 为两个互不可比的极大下近似（`only0_maximal`、`only6_maximal`），所以下近似可能要保留多个极大元。度量 `weight`（探针回答为 `true` 的个数）沿严格包含严格下降（`weight_lt`），这是有限性在证明中的用处。
 
-**BF10 可信基矩阵。** `least_upper_computed`：有上界表示时，推断不会冲突，推断摘要解码出的 profile 就是最小上近似。`upper_rep_not_identifiable`：`extra` 与 `spec strict` 在全部探针上回答相同，前者没有上界表示，后者有，所以上界表示不能由有限观察辨识。存在、最优、唯一、可计算、可辨识五个方面的矩阵见 `docs/assurance.md` 第 7 节。
+**BF10 可信基矩阵。** `least_upper_computed`：有上界表示时，推断不会冲突，推断摘要解码出的 profile 就是最小上近似。`upper_rep_not_identifiable`：`extra` 与 `spec strict` 在全部探针上回答相同，前者没有上界表示，后者有，所以上界表示不能由这 24 个探针辨识（任意有限观察见第 18 节 BG03）。存在、最优、唯一、可计算、可辨识五个方面的矩阵见 `docs/assurance.md` 第 7 节。
 
-## 18. 后续
+## 18. 接受滤子、Meet 闭包与伽罗瓦连接（`theories/AcceptFilter.v`、`theories/MeetClosure.v`，BG01–BG10）
 
-- 全局 `meet` 是否等于交集（BF07）：需要对 `spec` 的结构归纳。
+**BG01 量化范围的修订。** 第 17 节的不可辨识结论原先只对固定的 24 个探针证明；BG03 补上任意有限观察。经典存在性结论都要求近似集合非空（`classical_minimal_upper`、`classical_maximal_lower` 的前提）。`docs/assurance.md` 第 7 节的矩阵已同步。
+
+**BG02 下界方向的对称定理。** `greatest_lower_computed`：有下界表示时推断不冲突，摘要解码出的 profile 就是最大下近似。`lower_rep_not_identifiable`：`no_greatest_lower` 的实现 `I01` 在探针上与 `join only0 only6` 回答相同（BF07 的 `join_union_probes`），后者有下界表示，`I01` 没有：若有，BF04 给出最大下近似，与 `no_greatest_lower` 矛盾。
+
+**BG03 任意有限观察。** `upper_rep_finite_silent`、`lower_rep_finite_silent`：对任意有限输入表 `T`，有两个实现在 `T` 上回答相同，一个有上（下）界表示，另一个没有。构造：取比 `T` 和探针都长的输入 `z`（`fresh`），`strict` 在 `z` 上拒绝（由 `jreq` 的拒绝和 `spec_stable` 延长），`plus_one z` 只在 `z` 上比 `strict` 多接受；对称地 `minus_one z` 只在 `z` 上比 `lenient` 多拒绝。自适应：`run s o n` 是策略 `s` 按已有回答选下一个查询、问 `n` 次的记录；`run_agree`：两个 oracle 在一次运行的查询上一致，运行就相同。`upper_rep_adaptive_silent`、`lower_rep_adaptive_silent`：对任意策略和次数结论同样成立。这些都是模型内的构造，`plus_one`、`minus_one` 不对应任何真实实现。
+
+**BG04–BG06 每个输入的接受滤子。** `AccSet x`：接受 `x` 的 profile；`accset_up`：向上封闭。`meet_inter_iff_principal`（构造的）：`MeetInter`（`meet` 处处等于交集）当且仅当 `PrincipalAll`（每个非空 `AccSet x` 都是主滤子：有 `m` 使 `p` 接受 `x` 当且仅当 `m ≤ p`）。`minacc x`：所有接受 `x` 的规范形的 `meet`，可计算；`minacc_spec`：在 `MeetInter` 下它生成 `AccSet x`；`minacc_unique`：接受等价下唯一；`minacc_canonical_unique`：规范代表元唯一，`principal_canon` 给出它。
+
+**BG07 Meet 闭包。** `meet_inter`：`MeetInter` 成立；`meet_is_intersection`：`facc (meet p q) x = facc p x && facc q x`。证明在可执行语义上（`pand_accept`）：两个规范 profile 都接受 `x` 时，它们的逐位合取也接受。三次运行读同一行（`line3`）；行内容只在裸 CR 是否换成 SP 上可能不同，而当恰好一方不替换时，它的成功运行说明内容不含 CR（`step_content`、`chunk_content`、`strict_rl_crfree`），否则就是被丢弃的空白开头行。其余决策点都是「条件成立且开关关闭则拒绝」的闸门，两边都通过则合取也通过（`gate3`、`flush3`、`target3`、`body3`）。唯一的「或」在请求行：裸 CR 可以被替换（`bare_cr_start`），也可以当分隔符（`lenient_request_line`）；规范 profile 上后者推出前者（`lenient_bcs`），`reqline3` 用的就是这一点。所以 BB 以来的两条三元链正是让 `meet` 成为交集所需的规范化。推论：`principal_all`、`minacc_least`（`minacc x` 是接受 `x` 的最小 profile）、`upper_meet_closed_all`、`minimal_upper_least`。
+
+**BG08 具体化。** `gamma p := facc p`；`UpperL L p`：语言 `L` 在 `gamma p` 内；`Representable L`：有 profile 上界，`representable_iff`：当且仅当 `L ⊆ gamma lenient`；`gamma_mono`。
+
+**BG09 伽罗瓦连接。** `Galois L a`：对所有 `p`，`L ⊆ gamma p ⟺ a ≤ p`。`upper_iff_minacc_all`：`L ⊆ gamma p` 当且仅当 `L` 中每个 `x` 都有 `minacc x ≤ p`，即 `alpha L` 是 `minacc x`（`x ∈ L`）之并。`galois_constructive`：上界可判定时构造地存在；`galois_em`：在排中律作为定理前提时对所有可表示语言存在；`alpha_gamma`：`alpha (gamma p)` 就是 `p`；`galois_unit`、`galois_unique`。限制：具体语言要可表示；数学上的存在不等于可计算，对闭源实现，`alpha` 依赖的接受集合本身观察不到（BG03）。
+
+**BG10 若 Meet 不成立。** `minimal_below`（排中律为前提）：每个上界之下都有极小上界，所以极小上界集合表示了全部上界；`minimal_upper_unique`：在 `MeetInter` 下极小上界都等价。BG07 证明了 `MeetInter`，所以在当前 24 参数基线上这一支只作为一般格论结论保留：扩展 profile 空间后若出现新的「或」组合，`meet` 可能不再是交集，届时最优上近似要换成极小上界的集合。
+
+## 19. 后续
+
 - 拒绝状态码的观察等价与对应的等价类数（关闭标志已由 BB02 补上）。
 - 通用部分 `SemanticCloseCoverage I lenient` 能否再拆成按决策点的局部条件，使每一条单独对应一类实现行为。
 - 消耗前缀充分性之外，还有哪些与协议无关的结构条件能定到读法或关闭标志。

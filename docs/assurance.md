@@ -268,14 +268,14 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 
 有上界当且仅当 `lenient` 是上界，有下界当且仅当 `strict` 是下界（`Approximation.upper_exists_iff`、`lower_exists_iff`）。双侧近似内部再分三种：精确表示（某个候选与 `I` 接受相同，等价于候选同时是上界和下界，`BestApprox.exact_iff_two_sided`）；严格夹逼（上下界都有但不等价）；有界但不存在最优近似（`no_greatest_lower`：两个互不可比的极大下界，`BestApprox.maximal_lower_not_unique`）。
 
-近似的五个方面要分开看（BF10）：
+近似的五个方面要分开看（BF10，BG01 修订）。BG07 已证明 `meet` 恰是接受集合的交（`MeetClosure.meet_inter`），所以上界集合总对 `meet` 封闭，下表不再以它为前提：
 
 | 性质 | 上近似 | 下近似 | 定理 |
 | --- | --- | --- | --- |
 | 存在（某个上界或下界） | 当且仅当 `lenient` 是上界 | 当且仅当 `strict` 是下界 | `Approximation.upper_exists_iff`、`lower_exists_iff` |
-| 最优者存在 | 有上界表示（某个候选是上界）时，该候选就是最小上近似，无需其他前提；一般情形下，上界可判定且对 `meet` 封闭时存在；在显式的排中律假设下，对 `meet` 封闭即存在，并且极小上近似总存在 | 有下界表示时，该候选就是最大下近似；一般情形下最大下近似可以不存在，在排中律假设下极大下近似总存在 | `BestApprox.candidate_upper_is_least`、`candidate_lower_is_greatest`、`Approximation.least_upper_exists`、`BestApprox.classical_least_upper`、`classical_minimal_upper`、`classical_maximal_lower`、`Approximation.no_greatest_lower` |
-| 唯一 | 最小上近似在接受等价下唯一 | 最大下近似在接受等价下唯一；极大下近似可以有多个 | `Approximation.least_upper_unique`、`BestApprox.greatest_lower_unique`、`maximal_lower_not_unique` |
-| 可计算 | 有上界表示时，最小上近似就是推断摘要解码出的 profile | 有下界表示时，最大下近似同理就是任一候选 | `BestApprox.least_upper_computed`、`candidate_lower_is_greatest` |
-| 有限观察可辨识 | 是否有上界表示由探针回答定不下来 | 同理（表示前提都确立不了） | `BestApprox.upper_rep_not_identifiable`、`Limits.backend_certifier_silent` |
+| 最优者存在 | 上界集合非空时，最小上近似在数学上存在且等于所接受输入的最小接受 profile 之并（`upper_iff_minacc_all`）；构造地得到它：有上界表示时直接取候选，或者上界可判定；在显式排中律假设下，非空上界集合总有最小元 | 有下界表示时该候选就是最大下近似；一般情形下最大下近似可以不存在；在显式排中律假设下，非空下界集合有极大元 | `BestApprox.candidate_upper_is_least`、`MeetClosure.least_upper_iff_exists`、`galois_em`、`BestApprox.candidate_lower_is_greatest`、`classical_maximal_lower`、`Approximation.no_greatest_lower` |
+| 唯一 | 最小上近似在接受等价下唯一；极小上近似都是最小的（`minimal_upper_least`） | 最大下近似在接受等价下唯一；极大下近似可以有多个 | `Approximation.least_upper_unique`、`MeetClosure.minimal_upper_least`、`BestApprox.greatest_lower_unique`、`maximal_lower_not_unique` |
+| 可计算 | 有上界表示时，最小上近似就是推断摘要解码出的 profile | 有下界表示时，最大下近似就是推断摘要解码出的 profile | `BestApprox.least_upper_computed`、`AcceptFilter.greatest_lower_computed` |
+| 有限观察可辨识 | 不可辨识：对任意有限固定观察集和任意自适应观察策略，都有两个实现观察相同，一个有上界表示，另一个没有 | 同上，对下界表示 | `AcceptFilter.upper_rep_finite_silent`、`upper_rep_adaptive_silent`、`lower_rep_finite_silent`、`lower_rep_adaptive_silent`；固定 24 探针的实例 `BestApprox.upper_rep_not_identifiable`、`AcceptFilter.lower_rep_not_identifiable` |
 
 证据需求不对称（BE03）：Refuted（某个探针上 `I` 接受而 `q` 不接受）对任意实现成立，不需要表示前提（`Approximation.refuted_sound_any`）；它否定的是所定义的覆盖性质，不推出真实软件有漏洞。Confirmed 是全称结论，有限观察确认不了（`Approximation.no_finite_confirmation`、`universal_never_confirmed`），必须依靠表示假设。准确的必要性是（BF01、BF06）：通用部分与上界表示一起是充分条件；对固定目标 `q` 它们不必要（`BestApprox.fixed_target_not_necessary`：`q = lenient` 时通用部分就够）；对「所有目标的 Confirmed 都可靠」这条统一规则，在候选非空时它们是充要条件（`BestApprox.sound_plus_iff`），候选为空时该规则空真（`sound_plus_conflict`）。
