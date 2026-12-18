@@ -172,16 +172,16 @@ BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对�
 | 模型安全 `ModelSecure` | `conn_model_secure`：`SafeConn b` |
 | 传递定理 `ea3_transfer` | `contract_impl_secure`、`indep_impl_secure` |
 
-## 14. 证据独立性的等级（BK01）
+## 14. 证据独立性的维度（BK01；BL01 改名为 I1–I4，与 `docs/assurance.md` 的保证等级 L1–L4 无关）
 
 | 等级 | 含义 | `hybrid`（BJ09） | `indep`（BK07） |
 | --- | --- | --- | --- |
-| L1 | 契约证明不预先假设全局覆盖结论 | 达到 | 达到 |
-| L2 | 决策记录来自实现运行，不是固定的单一 profile | 达到（逐输入在 `strict` 与 `hap_profile` 之间变化） | 未达到（只做 `strict` 的选择） |
-| L3 | 底层解析算法独立于 RFC 参考执行器（`Exec`）及其证明（`Sound`） | 未达到（模块就是 `Exec.head_loop`、`Exec.req_body_exec`） | 达到，由 `scripts/check-indep.py` 在证明项层面检查 |
-| L4 | 算法按真实产品源码转写 | 未达到 | 未达到（按 RFC 手写的保守解析器） |
+| I1 | 契约证明不预先假设全局覆盖结论 | 达到 | 达到 |
+| I2 | 决策记录来自实现运行，不是固定的单一 profile | 达到（逐输入在 `strict` 与 `hap_profile` 之间变化） | 未达到（只做 `strict` 的选择） |
+| I3 | 底层解析算法独立于 RFC 参考执行器（`Exec`）及其证明（`Sound`） | 未达到（模块就是 `Exec.head_loop`、`Exec.req_body_exec`） | 达到，由 `scripts/check-indep.py` 在证明项层面检查 |
+| I4 | 算法按真实产品源码转写 | 未达到 | 未达到（按 RFC 手写的保守解析器） |
 
-两个实例各自达到不同的等级；同时达到 L2、L3 并接近 L4 的实例（例如 HAProxy、nginx 模型的模块化版本）仍是后续工作。
+两个实例各自达到不同的等级；同时达到 I2、I3 并接近 I4 的实例（例如 HAProxy、nginx 模型的模块化版本）仍是后续工作。
 
 ## 15. 部署域：结构保持与运行时过滤（BK02、BK03，`DeployDomain.v`）
 
@@ -229,7 +229,7 @@ BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对�
 - `indep_mod`：把 `indep` 包成 BJ 的 `ModImpl`，`indep_head_sound`、`indep_body_sound` 是它的局部契约。
 - `mod_run_not_stable`：BJ 的 `mod_run` 把「不完整」和「无效」都变成 400，所以拒绝了它接受的输入的前缀。`indep` 在同一前缀上等待。
 - `indep_stable`：三值组合下，接受和拒绝在追加输入后都保持。证明靠 `get_line_app`、`fields_app`（含燃料单调）、`head_app`、`body_app` 和对应的 `*_bad` 引理。
-- `indep_wellformed`：`Suffix`、`Progress` 由契约给出（`contract_suffix_progress`），`Stable` 由上一条给出。`ConsumedPrefixSufficient` 未证明。
+- `indep_wellformed`：`Suffix`、`Progress` 由契约给出（`contract_suffix_progress`），`Stable` 由上一条给出。`ConsumedPrefixSufficient` 由 BL02 补上（第 18 节）。
 
 契约（BK07）：
 
@@ -238,21 +238,21 @@ BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对�
 
 依赖审计（BK04，`scripts/check-indep.py`）在证明项层面沿 FvHttp 常量走完闭包，检查三件事：
 
-- 实现一侧（`indep`、`head3`、`body3`、`head_sound`、`body_sound`、`indep_stable`）只用到 `Bytes`、`Abnf`、`Grammar`、`Viable`、`Spec`、`IndepParser` 本身，以及 `Coverage.parser`、`ParserSpace.Stable` 两个定义。
+- 实现一侧（`indep`、`head3`、`body3`、`head_sound`、`body_sound`、`indep_stable`、`indep_cps`）只用到 `Bytes`、`Abnf`、`Grammar`、`Viable`、`Spec`、`IndepParser` 本身，以及 `Coverage.parser`、`ParserSpace.Stable`、`PrefixSufficient.ConsumedPrefixSufficient` 三个定义。
 - `indep_contract` 不触及任何覆盖陈述（`CloseCoverage`、`CoverDecomp`、名字含 `Coverage` 的常量、`contract_iff_*` 等）。它会用到参考的 `spec` 和 `spec_complete`，因为 `ReadsAs` 本来就是相对 `spec` 陈述的。
 - 对照：`hybrid_contract` 确实用到 `Exec.head_loop`，说明审计能看到被禁止的依赖。
 
 剩余假设：
 
 - 可信基是 `Spec` 本身（RFC 的形式化读法）和 `Abnf.matchb`（已由 `matchb_spec` 证明与 `matches` 等价）。
-- `indep` 是按 RFC 手写的模型，不是从真实产品转写的，所以达不到 L4。
-- 它只接受 strict 的一个子集，所以没有宽松决策，达不到 L2。
+- `indep` 是按 RFC 手写的模型，不是从真实产品转写的，所以达不到 I4。
+- 它只接受 strict 的一个子集，所以没有宽松决策，达不到 I2。
 
 ## 17. 端到端连接（BK08–BK10，`bridge/theories/ImplContractEA.v`）
 
 连接状态机 `cstep P`：状态是已收到的字节、待读字节、已读请求、是否已关闭；每一步或者到达新字节，或者由解析器 `P` 从待读字节读出一个请求。
 
-- `contract_fsim`（BK08）：`Contract all_inputs P b` 推出 EA3 的 `FSimStd`，模型是 `cstep (spec b)`。实现每走一步，模型从对应状态走零步（到达字节）或一步（读请求）。关系 `crel` 要求字节和待读字节相同、请求逐个 `req_sim`、模型关闭则实现也关闭。这是带模型步的前向模拟，不是 EA3-01 指出的退化 `StepCoverage`。
+- `contract_fsim`（BK08）：`Contract all_inputs P b` 推出 EA3 的 `FSimStd`，模型是 `cstep (spec b)`。在这个实例里，实现的每一步都由模型侧对应的一步模拟：到达字节对应 `CS_in`，读请求对应 `CS_read`。EA3 框架允许零步或多步模拟，但这个实例不需要停顿步。关系 `crel` 要求字节和待读字节相同、请求逐个 `req_sim`、模型关闭则实现也关闭。这是带模型步的前向模拟，不是 EA3-01 指出的退化 `StepCoverage`。
 - `conn_obs_preserved`：观察 `oc` 是字节、待读字节和每个请求的视图（字段值按 `sq` 规范化），`crel` 保持它。
 - `conn_model_secure`：模型的每个可达状态满足 `SafeConn b`。已读请求是客户端字节中连续片段的参考读法，每段单独由 `Req b` 读出，待读字节正是其后剩余的部分。
 - `contract_impl_secure`（BK09）：用 EA3 的 `ea3_transfer` 得到 `ImplSecure`，结论是关于实现自身状态的：实现切分字节流的位置与参考 `spec b` 完全一致。部署条件这里取恒真；部署证据经 `evidence_impl_secure` 传入（`Evidence M d b` 推出 `run_dep M d` 的同一结论）。
@@ -260,9 +260,102 @@ BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对�
 
 尚未连接的部分：这里的模型是单连接、单解析器的 `cstep (spec b)`，不是 EA3 的请求/响应模型 `rrs`。接到 `rr_transfer` 需要把解析器状态嵌入 `ImplRR` 的连接池，留作后续。
 
-## 18. 后续
+## 18. 非空性、生命周期与推断整合（BL，`IndepParser.v`、`IndepService.v`、`bridge/theories/ImplLifecycle.v`）
 
-- 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 L2、L3，并接近 L4。
-- 为 `indep` 证明 `ConsumedPrefixSufficient`，并加入一项宽松选择（例如字段区裸 LF）以示范 L2 与 L3 同时成立。
+评审 K01 指出：一个永远拒绝的解析器也满足全部覆盖定理和 `SafeConn`。所以安全上界之外，还要证明功能下界：
+
+`Required ⊆ A(indep) ⊆ A(strict)`
+
+### 18.1 结构（BL02）
+
+- `indep_cps`：`indep` 满足 `ConsumedPrefixSufficient`。
+  - 证明靠各模块的「截断」引理：`get_line_cut`、`fields_cut`、`head_cut`、`body_cut`。
+  - 还需要两条辅助引理：`fields_suffix`（剩余部分是输入的后缀）和 `fields_fuel`（燃料只需输入长度加一）。
+- `indep_wfplus`：`indep` 满足 `WellFormedPlus`。
+
+### 18.2 服务语言与功能下界（BL03、BL04，`IndepService.v`）
+
+`Required q` 是对请求描述 `SvcReq`（方法、目标、字段、内容）的布尔条件。它不提 `indep`，只用 RFC 语法（`matchb`）和 `Spec` 的谓词：
+
+- HTTP/1.1，方法是 token 且不是 CONNECT；
+- 目标满足 `request_target` 与 `target_ok strict`；
+- 每个字段名是非空 token，值已去空白，行余部分合法；
+- 恰有一个合法 Host（`host_ok 1`），Connection 无控制字符；
+- 没有 Transfer-Encoding；
+- 内容或者为空且没有 Content-Length，或者由唯一的全数字 Content-Length 给出长度。
+
+`ser q` 是它的线上形式：请求行、`name: value` 字段行、空行、内容。
+
+主要结论：
+
+- `service_complete`（功能下界）：`Required q` 推出 `indep (ser q ++ rest) = OAccept (svc_request q) rest (negb (persistent 1 fs))`，后面跟任何字节都一样。读出的请求就是 `q` 本身，字段按原样保留。
+- `service_sandwich`：同一输入既被 `indep` 接受，也被每个 profile 接受。
+- `required_witnesses`：一个 GET 和一个带 5 字节内容的 POST 满足 `Required`，用 `vm_compute` 检查。
+
+`indep` 的服务范围（评审 K01 的表）不变：拒绝 Transfer-Encoding、CONNECT 和多个 Content-Length，没有宽松选择。`Required` 把这个范围写成明确的规格；以后若有人把解析器改得更保守，`service_complete` 就会失败，功能退化不会被安全证明掩盖。
+
+### 18.3 推断一侧（BL05、BL06）
+
+- `strict_probes`、`indep_probes`：24 个探针在 `strict` 下全部拒绝。由契约，`indep` 也全部拒绝。
+- `indep_cand`：`strict` 是 `indep` 观察下的候选。
+- `indep_upper_rep`、`indep_least_upper`、`indep_sound_plus`：分别得到 `UpperRepresented indep`、`LeastUpper indep strict` 和 `SoundPlus indep`。
+- `indep_inferred`：可执行推断 `infer_r (oracle_of indep)` 返回一致的摘要，其解码是 `indep` 的最小上界，并与 `strict` 接受等价。
+
+所以有限观察推断出的候选，恰好是源码级证明支持的最优上近似。局限是 `strict` 是格的最小元，这个实例在辨识上是最简单的情形。
+
+### 18.4 生命周期（BL07、BL08，`ImplLifecycle.v`）
+
+连接状态机 `lstep P` 只在 `Open` 状态下走步，共四种步：
+
+- 到达字节；
+- 读请求：解析器要求关闭时进入 `Closed`；
+- 拒绝：进入 `Failed s`；
+- 输入结束：进入 `Ended`。
+
+解析器回 `ONeedMore` 时只能等字节或输入结束。资源上限由解析器自身体现（例如 `msg_limit`），这里不单独建模。
+
+主要结论：
+
+- `lstep_terminal`：`Closed`、`Failed`、`Ended` 都是终止状态。
+- `contract_life_fsim`：契约推出 `FSimStd`。状态关系 `st_rel` 是单向的：
+  - 实现可以在参考继续时关闭或拒绝，反过来不行；
+  - 模型关闭时实现必定关闭。
+- `refusal_one_way`：拒绝不被精化。`indep` 对一条 chunked 请求回 400，而 strict 参考接受它。
+- `SafeLife b`：`SafeConn` 加上关闭决定。实现已读的请求是客户端字节中连续片段的参考读法，并且除最后一个以外，参考都不会把它们读成「要求关闭」。也就是说，实现绝不会在参考要求关闭的请求之后再读请求。
+- `contract_life_secure`、`indep_life_secure`：经 `ea3_transfer`，`SafeLife` 对实现自身的每个可达状态成立。
+
+评审 K02 区分的三类结论在这里分别是：
+
+| 结论 | 性质 | 定理 |
+| --- | --- | --- |
+| 分帧与读法安全 | `SafeConn` | `indep_impl_secure` |
+| 生命周期安全 | `SafeLife` | `indep_life_secure` |
+| 服务完整 | `Required ⊆ A(indep)` | `service_complete`、`service_reachable` |
+
+「每条完整合法消息最终都会被读取」在这里只对 `Required` 中的消息成立：可以到达读取后的状态，但不保证每次运行都会读取。等待与拒绝的一致性、多客户端来源、请求与响应关联都不在本阶段范围内。
+
+### 18.5 非空性（BL09）
+
+- `service_reachable`：任意一串满足 `Required` 且保持连接的请求，整段字节到达后可以依次读完。到达的状态里待读为空，已读的请求正是这串请求。
+- `nonvacuous`：GET 加 POST 的两请求运行可达，并且在该状态上 `SafeLife strict` 成立。最终安全定理不是空真的。
+
+### 18.6 集成基线（BL10）
+
+`IndepBaseline` 把下面几项合成一个命题，由 `indep_baseline` 证明：
+
+- 对每个 `b` 的契约；
+- `WellFormedPlus`；
+- 功能下界 `service_complete`；
+- `LeastUpper indep strict` 与 `SoundPlus indep`；
+- 实现状态上的生命周期安全；
+- 两请求的非空见证。
+
+它在 `scripts/check-assumptions.sh` 的 BL 块里检查没有任何公理。
+
+## 19. 后续
+
+- 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
+- 为 `indep` 加入一项宽松选择（例如字段区裸 LF），示范 I2 与 I3 同时成立，并使推断辨识不再停在格的最小元。
+- 等待与拒绝的一致性、EOF 时的未完成消息、多客户端与请求/响应关联（建议由主线 EA3 承担，BN）。
 - 把 `cstep` 嵌入 `ImplRR` 的请求/响应模型，实例化 `rr_transfer`。
 - 在 `Head` 内部建模字段数和字段长度上限。
