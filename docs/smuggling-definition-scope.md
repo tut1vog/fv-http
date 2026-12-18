@@ -1,6 +1,6 @@
 # SD51：K3、K4、K5 的规范职责
 
-本文给出三个候选各自承担的规范职责。它们是三条独立的安全性质，不是同一个定义的强弱版本。
+本文给出三个候选各自承担的规范职责。（**SD53 修订**：原文说三者是「三条独立的安全性质」，与 §2 矛盾。准确的关系是：K3 与 K4 有严格的强弱关系，满足 K4 蕴含满足 K3；K3 与 K5 在当前抽象域上相互独立；三者承担不同的规范职责。）
 
 ## 1. 三条性质
 
@@ -17,7 +17,7 @@
 | K4 ⇒ K3（在良构配置上，不违反 K4 则不违反 K3） | `abstraction_sound`；`refviolation_split` |
 | K3 ⇏ K4 | `p_head`（`k4_head_sensitive`） |
 | K4 违反 = K3 违反 ∪ `HeadOnly` | `refviolation_split` |
-| K3、K5 互相独立 | `p_cl0`、`p_split`（K3 违反，K5 不违反）；`n_swallow`（K5 违反，K3 不违反） |
+| K3、K5 互相独立（在配置这一抽象域上） | `p_cl0`、`p_split`（K3 违反，K5 不违反）；`n_swallow`（K5 违反，K3 不违反） |
 | 契约执行上 K3、K4、K5 都成立 | `exec_refexact`（推出 K4，从而 K3）；`exec_no_swallow`（K5） |
 
 ## 3. 定位
