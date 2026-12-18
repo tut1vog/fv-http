@@ -893,6 +893,16 @@ Lemma refines_on_mono xr rp (D D' : bool -> bool -> bytes -> bytes -> Prop) :
   (forall eof up m x, D eof up m x -> D' eof up m x) -> ExchangeRefinesOn D' xr rp -> ExchangeRefinesOn D xr rp.
 Proof. intros S H eof up m x rs c x' Dx X. exact (H _ _ _ _ _ _ _ (S _ _ _ _ Dx) X). Qed.
 
+(** SR2-02.  The contract without the connection state: the RFC reader
+    reads the same responses, up to [rsp_sim], and stops at the same
+    byte; its connection state is unconstrained. *)
+Definition BoundaryContentOn (D : bool -> bool -> bytes -> bytes -> Prop) (xr : xreader) (rp : RProfile) : Prop :=
+  forall eof up m x rs c x', D eof up m x -> xr eof up m x = Ok (rs, c) x' ->
+    exists rs' c', spec_exchange rp eof up m x = Ok (rs', c') x' /\ Forall2 rsp_sim rs rs'.
+
+Lemma refines_bc D xr rp : ExchangeRefinesOn D xr rp -> BoundaryContentOn D xr rp.
+Proof. intros H eof up m x rs c x' Dx X. destruct (H _ _ _ _ _ _ _ Dx X) as (rs' & E & Sm). exists rs', c. split; assumption. Qed.
+
 Lemma forall_skipn {X} (P : X -> Prop) n l : Forall P l -> Forall P (skipn n l).
 Proof. intros F. rewrite <- (firstn_skipn n l) in F. apply Forall_app in F. exact (proj2 F). Qed.
 
@@ -935,13 +945,13 @@ Proof.
 Qed.
 
 (** RC07: [ciy_read] needs the contract only on [ResponseDomain]. *)
-Lemma ciy_read rp xr y evs g eof up m rs c x' e ks dd :
-  ExchangeRefinesOn ResponseDomain xr rp -> CIy y evs g ->
+Lemma ciy_read_bc rp xr y evs g eof up m rs c x' e ks dd :
+  BoundaryContentOn ResponseDomain xr rp -> CIy y evs g ->
   xr eof up m (skipn (r_pos y) (r_in y)) = Ok (rs, c) x' -> e_rs e = rs ->
   (length evs < length g -> up = offers_upgrade (nth (length evs) g rq0) /\ m = req_method (nth (length evs) g rq0)) ->
   CIy (RU (r_in y) (length (r_in y) - length x') ks dd (r_fin y) (r_ans y) (r_cur y) (r_bad y)) (evs ++ [e]) g.
 Proof.
-  intros Hx C X0 Er Ctx Hb. destruct (Hx _ _ _ _ _ _ _ (ciy_dom y evs g eof up m C Hb Ctx) X0) as (rs2 & X & S2). clear X0. cbn [r_bad r_in r_pos r_ans r_cur] in *. destruct (C Hb) as (E1 & D1 & P1 & F1 & L1 & S1 & C1 & F2).
+  intros Hx C X0 Er Ctx Hb. destruct (Hx _ _ _ _ _ _ _ (ciy_dom y evs g eof up m C Hb Ctx) X0) as (rs2 & c2 & X & S2). clear X0. cbn [r_bad r_in r_pos r_ans r_cur] in *. destruct (C Hb) as (E1 & D1 & P1 & F1 & L1 & S1 & C1 & F2).
   set (D := length evs) in *.
   rewrite E1, P1, (W_split (r_ans y) D), <- app_assoc, skipn_len_app in X.
   destruct (Nat.lt_ge_cases D (length (r_ans y))) as [Lt|Ge].
@@ -969,6 +979,14 @@ Proof.
     revert F2. apply Forall_impl. intros r [I Ok]. split; [exact I|exact (one_ok_rser _ _ Ok)].
 Qed.
 
+(** The original statement, under the full contract. *)
+Lemma ciy_read rp xr y evs g eof up m rs c x' e ks dd :
+  ExchangeRefinesOn ResponseDomain xr rp -> CIy y evs g ->
+  xr eof up m (skipn (r_pos y) (r_in y)) = Ok (rs, c) x' -> e_rs e = rs ->
+  (length evs < length g -> up = offers_upgrade (nth (length evs) g rq0) /\ m = req_method (nth (length evs) g rq0)) ->
+  CIy (RU (r_in y) (length (r_in y) - length x') ks dd (r_fin y) (r_ans y) (r_cur y) (r_bad y)) (evs ++ [e]) g.
+Proof. intros Hx. exact (ciy_read_bc rp xr y evs g eof up m rs c x' e ks dd (refines_bc _ _ _ Hx)). Qed.
+
 Definition gl (p : pst) (u : nat) : list request := I.u_got (u_be (p_up p u)).
 
 Section Content.
@@ -977,7 +995,7 @@ Section Content.
   Hypothesis Hc : S.HostCfg hostv.
   Hypothesis Hp : forall b, concat (part b) = b.
   (* RC07: the restricted contract; [refines_on] gives it from the universal one. *)
-  Hypothesis Hx : ExchangeRefinesOn ResponseDomain xr rp.
+  Hypothesis Hx : BoundaryContentOn ResponseDomain xr rp.
 
   Abbreviation mr := (spec_full_mr prof).
   Abbreviation RReachC := (RRReach early hostv part mr xr).
@@ -1021,7 +1039,7 @@ Section Content.
   Lemma gl_setl p u l v : gl (setu p u (setl (p_up p u) l)) v = gl p v.
   Proof. unfold gl. cbn [setu p_up]. destruct (Nat.eq_dec v u) as [->|Ne]; [rewrite fset_eq|rewrite fset_ne by exact Ne]; reflexivity. Qed.
 
-  Theorem ci_reach s : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> forall u, u < p_nu (r_p s) -> CI s u.
+  Theorem ci_reach_bc s : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> forall u, u < p_nu (r_p s) -> CI s u.
   Proof.
     induction 1 as [|s s' Rs IH St]; intros Bd Sc; [intros u Hu; cbn in Hu; lia|].
     destruct (rrstep_back s s' St Bd Sc) as [Bd0 Sc0]. specialize (IH Bd0 Sc0).
@@ -1053,7 +1071,7 @@ Section Content.
     - intros v Hv. rewrite filter_ev_snoc. cbn [e_u].
       destruct (Nat.eq_dec v u) as [->|Ne].
       + rewrite fset_eq, Nat.eqb_refl.
-        refine (ciy_read rp xr _ _ _ _ _ _ rs c x' (EV i k u rs c (r_pos (r_u s u)) (length (r_in (r_u s u)) - length x')) ks _ Hx (IH u Hu) X eq_refl _).
+        refine (ciy_read_bc rp xr _ _ _ _ _ _ rs c x' (EV i k u rs c (r_pos (r_u s u)) (length (r_in (r_u s u)) - length x')) ks _ Hx (IH u Hu) X eq_refl _).
         intros Lt. pose proof (ctx_head s u k ks Rs Bd0 Sc0 Hu Pe Lt) as Sim.
         split; [symmetry; exact (offers_upgrade_sim _ _ Sim)|symmetry; exact (proj1 Sim)].
       + rewrite fset_ne by exact Ne. replace (u =? v) with false by (symmetry; apply Nat.eqb_neq; congruence).
@@ -1078,7 +1096,7 @@ Section Content.
       [j]-th response handed out on its connection, its id is the [j]-th
       id sent on that connection, the back end's [j]-th request there is
       [a], and its [j]-th answer is [ans]. *)
-  Theorem rr_e2e_indexed s e : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> In e (r_ev s) ->
+  Theorem rr_e2e_indexed_bc s e : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> In e (r_ev s) ->
     r_bad (r_u s (e_u e)) = false ->
     exists j q a ans,
       nth_error (filter (ev_on (e_u e)) (r_ev s)) j = Some e /\
@@ -1096,7 +1114,7 @@ Section Content.
     pose proof (rr_pool early hostv part mr _ s Rs) as Rp.
     destruct (rr_owner early hostv part mr _ s e Rs He) as (Hi & Hu & q0 & Eq0).
     set (u := e_u e) in *.
-    destruct (ci_reach s Rs Bd Sc u Hu Hb) as (_ & D1 & _ & F1 & L1 & S1 & _ & _).
+    destruct (ci_reach_bc s Rs Bd Sc u Hu Hb) as (_ & D1 & _ & F1 & L1 & S1 & _ & _).
     assert (Hf : In e (filter (ev_on u) (r_ev s))) by (apply in_filter_ev; [exact He|reflexivity]).
     destruct (In_nth_error _ _ Hf) as [j Ej].
     destruct (forall2_nth_r _ _ _ j e F1 Ej) as (ans & Ea & Sim).
@@ -1126,7 +1144,7 @@ Section Content.
       read at the same position on that connection; that request is the
       image of the one nginx forwarded for the response's id, and that
       one the client committed from its own bytes. *)
-  Theorem rr_e2e s e : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> In e (r_ev s) ->
+  Theorem rr_e2e_bc s e : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> In e (r_ev s) ->
     r_bad (r_u s (e_u e)) = false ->
     exists q j a ans,
       nth_error (p_log (r_p s)) (e_id e) = Some (e_cl e, e_u e, q) /\
@@ -1138,7 +1156,7 @@ Section Content.
       Forall2 rsp_sim ans (e_rs e).
   Proof.
     intros Rs Bd Sc He Hb.
-    destruct (rr_e2e_indexed s e Rs Bd Sc He Hb) as (j & q & a & ans & _ & _ & _ & H).
+    destruct (rr_e2e_indexed_bc s e Rs Bd Sc He Hb) as (j & q & a & ans & _ & _ & _ & H).
     exists q, j, a, ans. exact H.
   Qed.
 
@@ -1146,13 +1164,24 @@ Section Content.
       hands out at most one response per answer, and the back end answers
       at most one per request it read; once its request side has closed
       ([rr_bclosed_frozen]) the number of responses is bounded for good. *)
-  Theorem rr_deliver_bound s u : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> u < p_nu (r_p s) ->
+  Theorem rr_deliver_bound_bc s u : RReachC s -> Bound (r_p s) -> Scope (r_p s) -> u < p_nu (r_p s) ->
     r_bad (r_u s u) = false ->
     length (filter (ev_on u) (r_ev s)) <= length (r_ans (r_u s u)) /\
     length (r_ans (r_u s u)) <= length (I.u_got (u_be (p_up (r_p s) u))).
-  Proof. intros Rs Bd Sc Hu Hb. destruct (ci_reach s Rs Bd Sc u Hu Hb) as (_ & D1 & _ & _ & L1 & _). split; assumption. Qed.
+  Proof. intros Rs Bd Sc Hu Hb. destruct (ci_reach_bc s Rs Bd Sc u Hu Hb) as (_ & D1 & _ & _ & L1 & _). split; assumption. Qed.
 
 End Content.
+
+(** The theorems of [Content] under the full contract (SR2: the section
+    now assumes only [BoundaryContentOn]). *)
+Definition ci_reach early hostv part prof rp xr Hc Hp (Hx : ExchangeRefinesOn ResponseDomain xr rp) :=
+  ci_reach_bc early hostv part prof rp xr Hc Hp (refines_bc _ _ _ Hx).
+Definition rr_e2e_indexed early hostv part prof rp xr Hc Hp (Hx : ExchangeRefinesOn ResponseDomain xr rp) :=
+  rr_e2e_indexed_bc early hostv part prof rp xr Hc Hp (refines_bc _ _ _ Hx).
+Definition rr_e2e early hostv part prof rp xr Hc Hp (Hx : ExchangeRefinesOn ResponseDomain xr rp) :=
+  rr_e2e_bc early hostv part prof rp xr Hc Hp (refines_bc _ _ _ Hx).
+Definition rr_deliver_bound early hostv part prof rp xr Hc Hp (Hx : ExchangeRefinesOn ResponseDomain xr rp) :=
+  rr_deliver_bound_bc early hostv part prof rp xr Hc Hp (refines_bc _ _ _ Hx).
 
 (** The RFC reader itself meets the contract. *)
 Corollary rr_e2e_rfc early hostv part prof rp s e :

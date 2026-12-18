@@ -181,23 +181,28 @@ Section Safe.
   Qed.
 
   Variables (rp : RProfile) (xr : xreader).
-  Hypothesis Hx : ExchangeRefinesOn ResponseDomain xr rp.
+  Hypothesis Hx : BoundaryContentOn ResponseDomain xr rp.
 
   (** EA05: under the INT premises every connection is [ReqSafe] and
       [RespSafe] with the same record. *)
-  Theorem int_safe s : RRReach early hostv part mr xr s -> Bound (r_p s) -> Scope (r_p s) -> IntSafe s.
+  Theorem int_safe_bc s : RRReach early hostv part mr xr s -> Bound (r_p s) -> Scope (r_p s) -> IntSafe s.
   Proof.
     intros Rs Bd Sc u Hu.
     pose proof (rr_pool early hostv part mr xr s Rs) as Rp.
-    destruct (int_secure early hostv part prof rp xr Hc Hp Hx s u Rs Bd Sc Hu) as (es & Hr & Un & _ & HR).
+    destruct (int_secure_bc early hostv part prof rp xr Hc Hp Hx s u Rs Bd Sc Hu) as (es & Hr & Un & _ & HR).
     destruct (pool_req_safe (r_p s) u Rp Bd Sc Hu) as (es' & Hr' & Un' & Sf & Src).
     assert (E : es' = es) by exact (Un es' Hr'). subst es'.
     exists es. split; [split; [exact Hr'|split; [exact Un'|split; [exact Sf|exact Src]]]|].
     intros Hb. destruct (HR Hb) as (K3 & Own).
-    destruct (rr_sd_k5_resp early hostv part prof rp xr s u Hc Hp Hx Rs Bd Sc Hu Hb) as (K5 & D).
+    destruct (rr_sd_k5_resp_bc early hostv part prof rp xr s u Hc Hp Hx Rs Bd Sc Hu Hb) as (K5 & D).
     split; [split; [exact (not_violation_free _ _ _ K3)|split; assumption]|exact Own].
   Qed.
 End Safe.
+
+(** SR2: [Safe] under the full contract. *)
+Definition int_safe early hostv part prof Hc Hp rp xr (Hx : ExchangeRefinesOn ResponseDomain xr rp) :=
+  int_safe_bc early hostv part prof Hc Hp rp xr (refines_bc _ _ _ Hx).
+
 
 (** ** EA03, EA04: observation sufficiency *)
 

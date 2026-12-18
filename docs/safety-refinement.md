@@ -23,7 +23,7 @@ RI 证明了 nginx 的交换读者不满足 `ExchangeRefinesOn ResponseDomain`�
 | SR05 | 安全相关观察关系 | `XConnMonoOn`、`SafeRefinesOn`、`safe_on_single`、`single_safe` | 已定义 |
 | SR06 | 完整精化蕴含安全相关精化 | `refines_safe` | 已证 |
 | SR07 | 充分性：传到 `XSafe` | `safe_xsafe`、`safe_xsafe_err`（经 `xstar`、`drel_reach`、`drel_xsafe`） | 已证 |
-| SR08 | 必要性 | `ImplSRWit.short_unsafe`、`drop_unsafe`、`xshort_parts`、`xdrop_parts`；`ImplSR.safe_not_refines`、`relaxed_safe`、`relaxed_not_refines` | 已证（一项开放，见下文） |
+| SR08 | 不可删除性 | `ImplSRWit.short_unsafe`、`drop_unsafe`、`xshort_parts`、`xdrop_parts`；`ImplSR.safe_not_refines`、`relaxed_safe`、`relaxed_not_refines` | 已证（一项开放，见下文） |
 | SR09 | 新旧保证的关系 | `relaxed_xsafe`、`relaxed_adequate`、`guarded_relaxed`、`relaxed_reads_x`、`ir_lift` | 已证 |
 | SR10 | 审计 | `check-assumptions.sh` 的 SR 段；`impl-deps.py`、`impl-deps-term.py` 加入根 `relaxed_xsafe` | 已完成 |
 
@@ -102,14 +102,16 @@ Theorem safe_xsafe early hostv part prof rp xr x :
 - `xstar_keep`、`drel_reach`：`xr` 的每次运行，被 `xstar` 的一次运行模拟。两者只差事件的连接状态，以及连接的 dead 标志（`xr` 一侧关得更早）。
 - `drel_xsafe`：由 `xsafe_cnorm` 把 `XSafe` 传回。
 
-## SR08：必要性
+## SR08：不可删除性
+
+（SR2 修订：下表的「必要」应读作「不可删除」：去掉该部分、保留其余部分，存在不安全的读者。这比「每个安全读者都满足该部分」弱。见 `docs/minimal-contract.md`。）
 
 | 合同部分 | 结论 | 证据 |
 | --- | --- | --- |
 | 边界 | **必要** | `xshort` 只错开边界（比 RFC 早停一个字节），内容与连接都和 RFC 一致（`xshort_parts`）。在可达状态 `sh15` 上，后端只写了合规回答，`XSafe` 不成立（`short_unsafe`）。RR09 的 `naive_leak` 也违反边界（同时违反内容） |
 | 内容 | 对 `XSafe` **必要** | `xdrop` 只丢掉中间响应，边界与连接都和 RFC 一致（`xdrop_parts`）。在 `dr15` 上 `XSafe` 不成立（`drop_unsafe`） |
 | 连接：读者关闭、RFC 保持 | **冗余** | `safe_xsafe`；`safe_not_refines` 给出满足 `SafeRefinesOn` 但不满足原合同的读者 |
-| 连接：读者保持、RFC 关闭 | **开放** | 没有见证，也没有证明它冗余。模型中的后端在回答带 `Connection: close` 之后，是否还会读下一个请求，决定这一项是否必要；本阶段没有分析 |
+| 连接：读者保持、RFC 关闭 | **冗余**（SR2） | `ImplSR2.bc_xsafe`：只要求边界与内容就推出 `XSafe`；`bc_not_safe`。适用范围见 `docs/minimal-contract.md` |
 
 `drop_unsafe` 是一个关于 `XSafe` 本身强度的发现。`xdrop` 把客户端 0 自己的最终响应交给客户端 0，没有把一个请求的字节交给另一个客户端；但 `XSafe` 要求交出全部中间响应，所以仍判为不安全。nginx 丢弃 103 正是这种情况。要把它纳入保证，需要一个比 `XSafe` 弱的新性质（只比较最终响应），并且必须换用新名字。本阶段没有做。
 

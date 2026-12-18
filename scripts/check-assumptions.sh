@@ -1782,6 +1782,48 @@ check_closed "SR safety-relevant refinement" "$tmp/CheckSR.v" -R _build/default/
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckSR.v")" -eq 33 ] \
   || { echo "error: expected 33 SR theorems in the list" >&2; exit 1; }
 
+# SR2: the boundary-and-content contract (docs/minimal-contract.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckSR2.v" <<'V'
+From FvNgxBridge Require ImplRR ImplSD ImplEA ImplSR2.
+Print Assumptions ImplSR2.bc_iff.
+Print Assumptions ImplSR2.rr_model_secure_bc.
+Print Assumptions ImplSR2.rr_model_xsafe_bc.
+Print Assumptions ImplSR2.bc_xsafe.
+Print Assumptions ImplSR2.bc_xsafe_err.
+Print Assumptions ImplSR2.safe_bc.
+Print Assumptions ImplSR2.min_bc.
+Print Assumptions ImplSR2.min_xsafe.
+Print Assumptions ImplSR2.relaxed_min.
+Print Assumptions ImplSR2.okC.
+Print Assumptions ImplSR2.f2_refl.
+Print Assumptions ImplSR2.xkeep_bc.
+Print Assumptions ImplSR2.bc_not_safe.
+Print Assumptions ImplSR2.bc_sufficient.
+Print Assumptions ImplSR2.boundary_indispensable.
+Print Assumptions ImplSR2.content_indispensable.
+Print Assumptions ImplSR2.reach_read_dom.
+Print Assumptions ImplRR.refines_bc.
+Print Assumptions ImplRR.ciy_read_bc.
+Print Assumptions ImplRR.ci_reach_bc.
+Print Assumptions ImplRR.rr_e2e_indexed_bc.
+Print Assumptions ImplRR.rr_e2e_bc.
+Print Assumptions ImplRR.rr_deliver_bound_bc.
+Print Assumptions ImplSD.ce_reach_bc.
+Print Assumptions ImplSD.rr_sd_k3_resp_bc.
+Print Assumptions ImplSD.int_secure_bc.
+Print Assumptions ImplSD.rr_sd_k5_resp_bc.
+Print Assumptions ImplEA.int_safe_bc.
+Print Assumptions ImplRR.ciy_read.
+Print Assumptions ImplRR.ci_reach.
+Print Assumptions ImplSD.int_secure.
+Print Assumptions ImplEA.int_safe.
+V
+check_closed "SR2 boundary-and-content contract" "$tmp/CheckSR2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckSR2.v")" -eq 32 ] \
+  || { echo "error: expected 32 SR2 theorems in the list" >&2; exit 1; }
+
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBL.v" <<'V'
