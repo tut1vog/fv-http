@@ -154,3 +154,9 @@ H2Early.pend
 H2Early.EStep
 H2Early.EReach
 H2Early.EI
+H3Early.view
+H3Early.ew3
+H3Early.QStep
+H3Early.QReach
+H3Early.QI
+H3Early.done_ok

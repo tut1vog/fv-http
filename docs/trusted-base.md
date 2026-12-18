@@ -292,6 +292,7 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 | `ChainSecure.h3_chain_secure_bound`（R02） | 组合规格与字段节绑定 | `H3Bound.h3_witness_bound_sat` 的运行 |
 | `H2Glue.in_run_glue`、`in_run_ok_hst`、`hreach_glue`（R01） | 帧拼装精化 | `H2Glue.glue_split_witness` |
 | `StreamTrace.stream_safe`、`H2Early.early_corresp`（F1–F4） | 提前转发的对应 | `H2EarlyRun.early_run_witness`、`early_reset_witness` |
+| `H3Early.early3_corresp`（F5） | HTTP/3 提前转发的对应 | `H3EarlyRun.early3_run_witness`、`early3_reset_witness` |
 
 它们都在全局上下文中封闭（`scripts/check-assumptions.sh` 的迁移块），陈述与关键定义的指纹在 `assurance-e2e.md` 末尾。
 
@@ -354,6 +355,16 @@ graph TD
   H2EarlyRun --> H2Early
   H2EarlyRun --> H2Run
   H2EarlyRun --> StreamTrace
+  H3Early --> H2Chain
+  H3Early --> H2Early
+  H3Early --> H3Chain
+  H3Early --> StreamTrace
+  H3EarlyRun --> H2Chain
+  H3EarlyRun --> H2Early
+  H3EarlyRun --> H3Chain
+  H3EarlyRun --> H3Early
+  H3EarlyRun --> H3Run
+  H3EarlyRun --> StreamTrace
 ```
 
 每个文件的直接依赖与传递闭包大小：
@@ -376,6 +387,8 @@ graph TD
 | `StreamTrace` | — | CompAgree, CompRefine, CompSpec, CompStream, CompTrace | 42 |
 | `H2Early` | H2Chain, H2Glue, StreamTrace | Abnf, Bytes, CompRefine, CompSpec, CompStream, CompTrace, FwdSer, Grammar, H1Ser, H2Msg, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2, NgxH2Pair, NgxPolicy, Pair, ReqFwd, ReqFwdSp, SpRun, Spec | 156 |
 | `H2EarlyRun` | H2Chain, H2Early, H2Run, StreamTrace | Bytes, ChainRun, CompSpec, CompStream, CompTrace, Grammar, H2Frame, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, ReqFwd, ReqFwdSp, SpRun, Spec | 157 |
+| `H3Early` | H2Chain, H2Early, H3Chain, StreamTrace | Abnf, Bytes, CompRefine, CompSpec, CompStream, CompTrace, DownOrder, FwdSer, Grammar, H1Ser, H2Msg, H2Wire, H3Msg, H3Wire, InstH1, InstIdent, NgxH2Pair, NgxH3, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, SpRun, Spec | 158 |
+| `H3EarlyRun` | H2Chain, H2Early, H3Chain, H3Early, H3Run, StreamTrace | Bytes, ChainRun, CompSpec, CompStream, CompTrace, DownOrder, Grammar, H3Msg, H3Wire, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, SpRun, Spec | 160 |
 
 读法：第 6 节的五层对这张图上的每个节点都适用；链层之外的直接依赖分三组——规约层（`Spec`、`Grammar`、`Abnf`、`H2Msg`、`H3Msg`、`H3Wire`、`H3Frame`、`Qpack`、`QpackH3`、`QpackStatic`、`H2State`、`H2Wire`、`Hpack`、`SpRun`、`SpFull`），nginx 模型（`NgxH2`、`NgxH3`、`NgxPolicy`、`NgxH2Pair`、`NgxHeaders`、`ReqFwdSp`），组合框架（`CompSpec`、`CompStream`、`CompRefine`、`CompTrace`、`InstIdent`、`DownOrder`、`CrossId`）。第一组是逐条对照 RFC 的模型即规约，第二组对应外部假设 A7、A9 与 nginx 模块的实现对应，第三组是组合框架与身份模型，其定义（`CompTrace.Step`、`InstIdent.H3X`、`DownOrder.H3XF` 等）属于第 6 节的「模型定义」层。`CrossOrigin`、`H2Accept`、`H3Bound` 在源码上依赖见证文件 `H2Run`、`H3Run`：可执行步与见证用到其中的定义（`H3Run.j3step_fn`、`H2Run.hrun`、`H2Run.lit`），一般定理（`ngx_split`、`h2_impl_rfc`、`h2_commit_accepted`、`binv_reach`、`qpack_section_input_bound`、`h3_commit_fields_bound` 等）只用 `H2Chain`、`H3Chain`、`SFChain` 及其下层的定义。
 
