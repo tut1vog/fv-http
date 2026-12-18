@@ -3065,7 +3065,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3573,6 +3573,38 @@ Print Assumptions ImplContract.contract_weaken.
 Print Assumptions ImplContract.contract_domain.
 Print Assumptions ImplContract.contract_new_version.
 Print Assumptions ImplContract.contract_invalidated.
+Print Assumptions ContractEvidence.contract_iff_semantic_on.
+Print Assumptions ContractEvidence.contract_iff_semantic.
+Print Assumptions ContractEvidence.contract_iff_trace.
+Print Assumptions ContractEvidence.evidence_contract.
+Print Assumptions ContractEvidence.evidence_transfer.
+Print Assumptions ContractEvidence.evidence_not_transfer.
+Print Assumptions ContractEvidence.close_wrap_wf.
+Print Assumptions ContractEvidence.msg_limit_wf.
+Print Assumptions ContractEvidence.msg_limit_reads.
+Print Assumptions ContractEvidence.buffer_limit_not_stable.
+Print Assumptions ContractEvidence.fld_pjoin.
+Print Assumptions ContractEvidence.pjoin_le_l.
+Print Assumptions ContractEvidence.pjoin_le_r.
+Print Assumptions ContractEvidence.le_fld.
+Print Assumptions ContractEvidence.profile_le_trans'.
+Print Assumptions ContractEvidence.mod_req.
+Print Assumptions ContractEvidence.req_reads.
+Print Assumptions ContractEvidence.mod_contract.
+Print Assumptions ContractEvidence.reads_backend.
+Print Assumptions ContractEvidence.backend_not_parser.
+Print Assumptions ContractEvidence.exec_head_sound.
+Print Assumptions ContractEvidence.exec_body_sound.
+Print Assumptions ContractEvidence.fallback_sound.
+Print Assumptions ContractEvidence.exec_head_bound.
+Print Assumptions ContractEvidence.exec_body_bound.
+Print Assumptions ContractEvidence.fallback_bound.
+Print Assumptions ContractEvidence.strict_below.
+Print Assumptions ContractEvidence.hybrid_contract.
+Print Assumptions ContractEvidence.hybrid_confirmed.
+Print Assumptions ContractEvidence.contract_refines.
+Print Assumptions ContractEvidence.contract_hop_safety.
+Print Assumptions ContractEvidence.contract_trace_inv.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
