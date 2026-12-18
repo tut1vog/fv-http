@@ -3027,3 +3027,260 @@ fix in_run_z06
        list (H2Wire.frame * bool) -> option (Hpack.hstate * (nat -> H2Chain.sin))
 
 Arguments H2Glue.in_run_z06 hp st fs%_list_scope
+Inductive
+TStep (A W Q' : Type) (wbytes : W -> list A) (P : W -> Prop) (mr : CompStream.mreader Q' A)
+  : CompTrace.st A W Q' -> StreamTrace.tev W -> CompTrace.st A W Q' -> Prop :=
+    TPart : forall (s : CompTrace.st A W Q') (w : W) (k : nat),
+            P w ->
+            CompTrace.s_fclosed A W Q' s = false ->
+            k < length (wbytes w) ->
+            StreamTrace.is_prefix A (CompTrace.s_tail A W Q' s) (ListDef.firstn k (wbytes w)) ->
+            StreamTrace.TStep A W Q' wbytes P mr s (StreamTrace.TEPart W w k)
+              {|
+                CompTrace.s_fwd := CompTrace.s_fwd A W Q' s;
+                CompTrace.s_tail := ListDef.firstn k (wbytes w);
+                CompTrace.s_fclosed := false;
+                CompTrace.s_dlv := CompTrace.s_dlv A W Q' s;
+                CompTrace.s_got := CompTrace.s_got A W Q' s;
+                CompTrace.s_pos := CompTrace.s_pos A W Q' s;
+                CompTrace.s_bclosed := CompTrace.s_bclosed A W Q' s
+              |}
+  | TDone : forall (s : CompTrace.st A W Q') (w : W),
+            P w ->
+            CompTrace.s_fclosed A W Q' s = false ->
+            StreamTrace.is_prefix A (CompTrace.s_tail A W Q' s) (wbytes w) ->
+            StreamTrace.TStep A W Q' wbytes P mr s (StreamTrace.TEDone W w)
+              {|
+                CompTrace.s_fwd := CompTrace.s_fwd A W Q' s ++ w :: nil;
+                CompTrace.s_tail := nil;
+                CompTrace.s_fclosed := false;
+                CompTrace.s_dlv := CompTrace.s_dlv A W Q' s;
+                CompTrace.s_got := CompTrace.s_got A W Q' s;
+                CompTrace.s_pos := CompTrace.s_pos A W Q' s;
+                CompTrace.s_bclosed := CompTrace.s_bclosed A W Q' s
+              |}
+  | TAbort : forall s : CompTrace.st A W Q',
+             CompTrace.s_fclosed A W Q' s = false ->
+             StreamTrace.TStep A W Q' wbytes P mr s (StreamTrace.TEAbort W)
+               {|
+                 CompTrace.s_fwd := CompTrace.s_fwd A W Q' s;
+                 CompTrace.s_tail := CompTrace.s_tail A W Q' s;
+                 CompTrace.s_fclosed := true;
+                 CompTrace.s_dlv := CompTrace.s_dlv A W Q' s;
+                 CompTrace.s_got := CompTrace.s_got A W Q' s;
+                 CompTrace.s_pos := CompTrace.s_pos A W Q' s;
+                 CompTrace.s_bclosed := CompTrace.s_bclosed A W Q' s
+               |}
+  | TBack : forall (s : CompTrace.st A W Q') (e : CompTrace.ev W) (s' : CompTrace.st A W Q'),
+            StreamTrace.back_e W e ->
+            CompTrace.Step A W Q' wbytes P mr s e s' ->
+            StreamTrace.TStep A W Q' wbytes P mr s (StreamTrace.TEBack W e) s'.
+
+Arguments StreamTrace.TStep (A W Q')%_type_scope (wbytes P)%_function_scope mr _ _ _
+Arguments StreamTrace.TPart (A W Q')%_type_scope (wbytes P)%_function_scope 
+  mr s w k%_nat_scope _ _ _ _
+Arguments StreamTrace.TDone (A W Q')%_type_scope (wbytes P)%_function_scope mr s w _ _ _
+Arguments StreamTrace.TAbort (A W Q')%_type_scope (wbytes P)%_function_scope mr s _
+Arguments StreamTrace.TBack (A W Q')%_type_scope (wbytes P)%_function_scope mr s e s' _ _
+Inductive
+TReach (A W Q' : Type) (wbytes : W -> list A) (P : W -> Prop) (mr : CompStream.mreader Q' A)
+  : CompTrace.st A W Q' -> Prop :=
+    TR0 : StreamTrace.TReach A W Q' wbytes P mr (CompTrace.init A W Q')
+  | TRS : forall (s : CompTrace.st A W Q') (e : StreamTrace.tev W) (s' : CompTrace.st A W Q'),
+          StreamTrace.TReach A W Q' wbytes P mr s ->
+          StreamTrace.TStep A W Q' wbytes P mr s e s' -> StreamTrace.TReach A W Q' wbytes P mr s'.
+
+Arguments StreamTrace.TReach (A W Q')%_type_scope (wbytes P)%_function_scope mr _
+Arguments StreamTrace.TR0 (A W Q')%_type_scope (wbytes P)%_function_scope mr
+Arguments StreamTrace.TRS (A W Q')%_type_scope (wbytes P)%_function_scope mr s e s' _ _
+H2Early.ew_of =
+fun (hostv : Bytes.bytes) (x : H2Chain.sin) =>
+match H2Chain.i_fs x with
+| Some hs =>
+    NgxH2Pair.ngx_v2_fwd NgxH2.ngx_h2_section hostv false (fun _ : Bytes.bytes => H2Chain.i_data x)
+      hs true (List.concat (H2Chain.i_data x))
+| None => None
+end
+     : Bytes.bytes -> H2Chain.sin -> option ReqFwd.qwrite
+
+Arguments H2Early.ew_of hostv x
+H2Early.pend =
+fun w : ReqFwd.qwrite =>
+ListDef.firstn (length (ReqFwdSp.qw_bytes_sp w) - length H2Early.lastc) (ReqFwdSp.qw_bytes_sp w)
+     : ReqFwd.qwrite -> Bytes.bytes
+
+Arguments H2Early.pend w
+Inductive
+EStep (p : H2State.sprofile) (r : H2State.role) (limit : nat) (hostv : Bytes.bytes)
+(hp : Hpack.hprofile) (mr2 : CompStream.mreader Spec.request Byte.byte)
+  : H2Early.ej -> H2Early.ej -> Prop :=
+    EFrameOther : forall (S : H2Early.ej) (f : H2Wire.frame) (res : H2State.conn_step_result)
+                    (c' : H2State.conn) (hst' : Hpack.hstate) (I' : nat -> H2Chain.sin),
+                  H2State.conn_recv p r limit (H2Early.e_c S) f = res ->
+                  InstIdent.survives res c' ->
+                  H2Chain.in_frame hp (H2Early.e_hp S) (H2Early.e_in S) f (H2Chain.ok_of res) =
+                  Some (hst', I') ->
+                  H2Early.e_cur S <> Some (H2Wire.f_sid f) ->
+                  H2Early.EStep p r limit hostv hp mr2 S
+                    (H2Early.fr_upd S c' hst' I' f res (H2Early.e_cur S) 
+                       (H2Early.e_done S) (H2Early.e_s2 S))
+  | EFrameMore : forall (S : H2Early.ej) (f : H2Wire.frame) (res : H2State.conn_step_result)
+                   (c' : H2State.conn) (hst' : Hpack.hstate) (I' : nat -> H2Chain.sin) 
+                   (s : nat) (w : ReqFwd.qwrite),
+                 H2State.conn_recv p r limit (H2Early.e_c S) f = res ->
+                 InstIdent.survives res c' ->
+                 H2Chain.in_frame hp (H2Early.e_hp S) (H2Early.e_in S) f (H2Chain.ok_of res) =
+                 Some (hst', I') ->
+                 H2Early.e_cur S = Some s ->
+                 H2Wire.f_sid f = s ->
+                 ~ List.In s (InstIdent.reset_by f res) ->
+                 ~ List.In s (InstIdent.ended_by (H2Early.e_c S) c' f) ->
+                 H2Early.ew_of hostv (I' s) = Some w ->
+                 CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (H2Early.e_s2 S) = false ->
+                 H2Early.EStep p r limit hostv hp mr2 S
+                   (H2Early.fr_upd S c' hst' I' f res (Some s) (H2Early.e_done S)
+                      (H2Early.part2 (H2Early.e_s2 S) (H2Early.pend w)))
+  | EFrameEnd : forall (S : H2Early.ej) (f : H2Wire.frame) (res : H2State.conn_step_result)
+                  (c' : H2State.conn) (hst' : Hpack.hstate) (I' : nat -> H2Chain.sin) 
+                  (s : nat) (w : ReqFwd.qwrite),
+                H2State.conn_recv p r limit (H2Early.e_c S) f = res ->
+                InstIdent.survives res c' ->
+                H2Chain.in_frame hp (H2Early.e_hp S) (H2Early.e_in S) f (H2Chain.ok_of res) =
+                Some (hst', I') ->
+                H2Early.e_cur S = Some s ->
+                H2Wire.f_sid f = s ->
+                ~ List.In s (InstIdent.reset_by f res) ->
+                List.In s (InstIdent.ended_by (H2Early.e_c S) c' f) ->
+                H2Early.ew_of hostv (I' s) = Some w ->
+                CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (H2Early.e_s2 S) = false ->
+                H2Early.EStep p r limit hostv hp mr2 S
+                  (H2Early.fr_upd S c' hst' I' f res None (H2Early.e_done S ++ (s, I' s) :: nil)
+                     (H2Early.done2 (H2Early.e_s2 S) w))
+  | EFrameReset : forall (S : H2Early.ej) (f : H2Wire.frame) (res : H2State.conn_step_result)
+                    (c' : H2State.conn) (hst' : Hpack.hstate) (I' : nat -> H2Chain.sin) 
+                    (s : nat),
+                  H2State.conn_recv p r limit (H2Early.e_c S) f = res ->
+                  InstIdent.survives res c' ->
+                  H2Chain.in_frame hp (H2Early.e_hp S) (H2Early.e_in S) f (H2Chain.ok_of res) =
+                  Some (hst', I') ->
+                  H2Early.e_cur S = Some s ->
+                  H2Wire.f_sid f = s ->
+                  List.In s (InstIdent.reset_by f res) ->
+                  H2Early.EStep p r limit hostv hp mr2 S
+                    (H2Early.fr_upd S c' hst' I' f res None (H2Early.e_done S)
+                       (H2Early.abort2 (H2Early.e_s2 S)))
+  | ECommit : forall (S : H2Early.ej) (s : nat) (w : ReqFwd.qwrite),
+              H2Early.e_cur S = None ->
+              ~ List.In s (H2Early.e_cm S) ->
+              ~ List.In s (H2Early.e_rs S) ->
+              ~ List.In s (H2Early.e_en S) ->
+              H2Early.ew_of hostv (H2Early.e_in S s) = Some w ->
+              CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (H2Early.e_s2 S) = false ->
+              H2Early.EStep p r limit hostv hp mr2 S
+                {|
+                  H2Early.e_c := H2Early.e_c S;
+                  H2Early.e_hp := H2Early.e_hp S;
+                  H2Early.e_in := H2Early.e_in S;
+                  H2Early.e_fr := H2Early.e_fr S;
+                  H2Early.e_en := H2Early.e_en S;
+                  H2Early.e_rs := H2Early.e_rs S;
+                  H2Early.e_cm := H2Early.e_cm S ++ s :: nil;
+                  H2Early.e_cur := Some s;
+                  H2Early.e_done := H2Early.e_done S;
+                  H2Early.e_heads := H2Early.e_heads S ++ w :: nil;
+                  H2Early.e_s2 := H2Early.part2 (H2Early.e_s2 S) (H2Early.pend w)
+                |}
+  | ECommitWhole : forall (S : H2Early.ej) (s : nat) (w : ReqFwd.qwrite),
+                   H2Early.e_cur S = None ->
+                   ~ List.In s (H2Early.e_cm S) ->
+                   ~ List.In s (H2Early.e_rs S) ->
+                   List.In s (H2Early.e_en S) ->
+                   H2Early.ew_of hostv (H2Early.e_in S s) = Some w ->
+                   CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (H2Early.e_s2 S) =
+                   false ->
+                   H2Early.EStep p r limit hostv hp mr2 S
+                     {|
+                       H2Early.e_c := H2Early.e_c S;
+                       H2Early.e_hp := H2Early.e_hp S;
+                       H2Early.e_in := H2Early.e_in S;
+                       H2Early.e_fr := H2Early.e_fr S;
+                       H2Early.e_en := H2Early.e_en S;
+                       H2Early.e_rs := H2Early.e_rs S;
+                       H2Early.e_cm := H2Early.e_cm S ++ s :: nil;
+                       H2Early.e_cur := None;
+                       H2Early.e_done := H2Early.e_done S ++ (s, H2Early.e_in S s) :: nil;
+                       H2Early.e_heads := H2Early.e_heads S ++ w :: nil;
+                       H2Early.e_s2 := H2Early.done2 (H2Early.e_s2 S) w
+                     |}
+  | EBack : forall (S : H2Early.ej) (e : CompTrace.ev ReqFwd.qwrite)
+              (s2' : CompTrace.st Byte.byte ReqFwd.qwrite Spec.request),
+            StreamTrace.back_e ReqFwd.qwrite e ->
+            CompTrace.Step Byte.byte ReqFwd.qwrite Spec.request ReqFwdSp.qw_bytes_sp
+              NgxH2Pair.qw_ok_ws_rt mr2 (H2Early.e_s2 S) e s2' ->
+            H2Early.EStep p r limit hostv hp mr2 S
+              {|
+                H2Early.e_c := H2Early.e_c S;
+                H2Early.e_hp := H2Early.e_hp S;
+                H2Early.e_in := H2Early.e_in S;
+                H2Early.e_fr := H2Early.e_fr S;
+                H2Early.e_en := H2Early.e_en S;
+                H2Early.e_rs := H2Early.e_rs S;
+                H2Early.e_cm := H2Early.e_cm S;
+                H2Early.e_cur := H2Early.e_cur S;
+                H2Early.e_done := H2Early.e_done S;
+                H2Early.e_heads := H2Early.e_heads S;
+                H2Early.e_s2 := s2'
+              |}.
+
+Arguments H2Early.EStep p r limit%_nat_scope hostv hp mr2 _ _
+Arguments H2Early.EFrameOther p r limit%_nat_scope hostv hp mr2 S f res 
+  c' hst' I'%_function_scope _ _ _ _
+Arguments H2Early.EFrameMore p r limit%_nat_scope hostv hp mr2 S f res 
+  c' hst' I'%_function_scope s%_nat_scope w _ _ _ _ _ _ _ _ _
+Arguments H2Early.EFrameEnd p r limit%_nat_scope hostv hp mr2 S f res c' 
+  hst' I'%_function_scope s%_nat_scope w _ _ _ _ _ _ _ _ _
+Arguments H2Early.EFrameReset p r limit%_nat_scope hostv hp mr2 S f res 
+  c' hst' I'%_function_scope s%_nat_scope _ _ _ _ _ _
+Arguments H2Early.ECommit p r limit%_nat_scope hostv hp mr2 S s%_nat_scope w _ _ _ _ _ _
+Arguments H2Early.ECommitWhole p r limit%_nat_scope hostv hp mr2 S s%_nat_scope w _ _ _ _ _ _
+Arguments H2Early.EBack p r limit%_nat_scope hostv hp mr2 S e s2' _ _
+Inductive
+EReach (p : H2State.sprofile) (r : H2State.role) (limit : nat) (hostv : Bytes.bytes)
+(hp : Hpack.hprofile) (mr2 : CompStream.mreader Spec.request Byte.byte) : 
+H2Early.ej -> Prop :=
+    ER0 : H2Early.EReach p r limit hostv hp mr2 (H2Early.einit hp)
+  | ERS : forall S S' : H2Early.ej,
+          H2Early.EReach p r limit hostv hp mr2 S ->
+          H2Early.EStep p r limit hostv hp mr2 S S' -> H2Early.EReach p r limit hostv hp mr2 S'.
+
+Arguments H2Early.EReach p r limit%_nat_scope hostv hp mr2 _
+Arguments H2Early.ER0 p r limit%_nat_scope hostv hp mr2
+Arguments H2Early.ERS p r limit%_nat_scope hostv hp mr2 S S' _ _
+H2Early.EI =
+fun (hostv : Bytes.bytes) (S : H2Early.ej) =>
+List.Forall2
+  (fun (d : nat * H2Chain.sin) (w : ReqFwd.qwrite) => H2Early.ew_of hostv (snd d) = Some w)
+  (H2Early.e_done S) (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (H2Early.e_s2 S)) /\
+List.NoDup (ListDef.map fst (H2Early.e_done S)) /\
+ListDef.Forall
+  (fun d : nat * H2Chain.sin =>
+   List.In (fst d) (H2Early.e_cm S) /\ List.In (fst d) (H2Early.e_en S))
+  (H2Early.e_done S) /\
+match H2Early.e_cur S with
+| Some s =>
+    List.In s (H2Early.e_cm S) /\
+    ~ List.In s (ListDef.map fst (H2Early.e_done S)) /\
+    CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (H2Early.e_s2 S) = false /\
+    exists w h : ReqFwd.qwrite,
+      H2Early.ew_of hostv (H2Early.e_in S s) = Some w /\
+      List.In h (H2Early.e_heads S) /\
+      ReqFwd.qw_m h = ReqFwd.qw_m w /\
+      ReqFwd.qw_t h = ReqFwd.qw_t w /\
+      CompTrace.s_tail Byte.byte ReqFwd.qwrite Spec.request (H2Early.e_s2 S) = H2Early.pend w
+| None =>
+    CompTrace.s_tail Byte.byte ReqFwd.qwrite Spec.request (H2Early.e_s2 S) = nil \/
+    CompTrace.s_fclosed Byte.byte ReqFwd.qwrite Spec.request (H2Early.e_s2 S) = true
+end
+     : Bytes.bytes -> H2Early.ej -> Prop
+
+Arguments H2Early.EI hostv S

@@ -214,6 +214,9 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/ChainSecure.v` | Z03：组合规格 `ChainSecure`（XSecure、来源、边界、生命周期、提交被接受）在同一执行上的 H1/H2/H3 实例：`h1_chain_secure`、`h2_chain_secure`、`h3_chain_secure`；R02：`h3_chain_secure_bound`（`J3ReachB` 运行同时给出 `ChainSecure3` 与字段节绑定 `FieldsBound3`）；R03：H1 生命周期含后端关闭后状态冻结 |
 | `theories/Sat.v` | Z07：最终定理前提的非平凡满足者：`h1_final_sat`、`h2_final_sat`、`h2_final_strict_sat`、`h3_final_sat`、`chain_secure_sat`；R03：`h2_origin_fires_sat`，两个不同来源、经提交列表一致的记录上来源条件实际生效 |
 | `theories/H2Glue.v` | R01：联合输入模型 `in_run` 对帧拼装 `H2Wire.glue` 的独立单元语义 `u_run` 的精化：`in_run_glue`（全部接受时 HPACK 状态与各流首部节、内容、尾部节相同）、`in_run_ok_blk`、`in_run_ok_hst`（任意接受标志下 HPACK 状态相同）、`hreach_glue`；`glue_split_witness`：字段块拆在被拒 HEADERS 与 CONTINUATION 上，Z06 的读法失败 |
+| `theories/StreamTrace.v` | F1：提前转发的单跳轨迹 `TStep`（待发字节是某个合法写出的前缀，`TDone` 完成，`TAbort` 中止并关闭）；`stream_safe`、`stream_no_pending_commit`：后端请求是已完成写出的前缀，待发字节不产生请求 |
+| `theories/H2Early.v` | F3、F4：nginx 关闭请求缓冲时的 HTTP/2 → HTTP/1.1 联合系统 `EStep`；`ereach_treach`：第二跳是提前转发轨迹；`early_corresp`：后端每个请求属于一个已完成、已结束的流，满足 `R_h2`，不同请求对应不同的流 |
+| `theories/H2EarlyRun.v` | F6：可执行步 `erun_sound`；`early_run_witness`：流未结束时线上已有未完成请求的字节，结束后后端得到 "hi"；`early_reset_witness`：请求体中途重置，之后任何后端事件都不产生请求 |
 | `theories/Security.v` | 五条安全性质在 前端 → nginx → 后端 链上的陈述 `BoundaryI`、`RequestI`、`OriginI`、`OrderI`、`ConnI` 与证明：通用的 `chain_security`，实例 `ngx_rfc_security`、`ngx_hap_security`，轨迹部分 `ngx_rfc_connection_traces`；性质、前提、反例与外部假设的对照见 `docs/security-properties.md` |
 | `theories/ClosePolicy.v` | V07：实现关闭策略的条件精化。附加关闭策略的读者 `with_close`；`close_policy_refines`：精化当且仅当抽象策略关闭蕴含具体策略关闭（条件精确），`close_policy_safe` 传递轨迹安全；nginx 实例 `ngx_close_refines`、`ngx_close_trace_safe`（任意 `early`）、`ngx_close_policy_matters` |
 | `theories/HapFull.v` | V06 / U3（HAProxy）：HAProxy 后端的完整观察。`hap_req_agree_full` 加上版本与字段；`hap_full`、`hap_full_sp`：`qw_ok` 写出下（含 nginx 的「name: value」字节）HAProxy 读到 `Full` 前缀，字段名限于 `keep_hap`（`N_hap`）；`hap_drops_us` |

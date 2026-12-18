@@ -147,3 +147,10 @@ H2Glue.u_run
 H2Glue.Rf
 H2Glue.fields_eq
 H2Glue.in_run_z06
+StreamTrace.TStep
+StreamTrace.TReach
+H2Early.ew_of
+H2Early.pend
+H2Early.EStep
+H2Early.EReach
+H2Early.EI

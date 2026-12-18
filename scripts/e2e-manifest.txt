@@ -235,3 +235,11 @@ H2Glue.in_run_ok_blk
 H2Glue.in_run_ok_hst
 H2Glue.hreach_glue
 H2Glue.glue_split_witness
+StreamTrace.stream_safe
+StreamTrace.stream_no_pending_commit
+H2Early.ereach_treach
+H2Early.early_corresp
+H2EarlyRun.erun_sound
+H2EarlyRun.early_corresp_sp
+H2EarlyRun.early_run_witness
+H2EarlyRun.early_reset_witness
