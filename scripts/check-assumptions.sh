@@ -3402,7 +3402,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -4143,6 +4143,38 @@ Print Assumptions BlindCompare.blind_ngx.
 Print Assumptions BlindCompare.blind_hap_d.
 Print Assumptions BlindCompare.blind_ngx_d.
 Print Assumptions BlindCompare.blind_matrix.
+Print Assumptions Expressiveness.lmax_lenient.
+Print Assumptions Expressiveness.rep_iff_lenient.
+Print Assumptions Expressiveness.rep_iff_no_residual.
+Print Assumptions Expressiveness.residual_not_rep.
+Print Assumptions Expressiveness.exact_ur.
+Print Assumptions Expressiveness.ur_least.
+Print Assumptions Expressiveness.least_rep.
+Print Assumptions Expressiveness.rep_least_dec.
+Print Assumptions Expressiveness.rep_least_em.
+Print Assumptions Expressiveness.minimal_is_least.
+Print Assumptions Expressiveness.ser_q_post_strict.
+Print Assumptions Expressiveness.ur_not_exact.
+Print Assumptions Expressiveness.no_root_least.
+Print Assumptions Expressiveness.least_not_ur.
+Print Assumptions Expressiveness.rep_not_ur.
+Print Assumptions Expressiveness.residual_refutes_contract.
+Print Assumptions Expressiveness.residual_refutes_accept_bound.
+Print Assumptions Expressiveness.w_hap_eq.
+Print Assumptions Expressiveness.w_ngx_eq.
+Print Assumptions Expressiveness.lenient_w_hap.
+Print Assumptions Expressiveness.lenient_w_ngx.
+Print Assumptions Expressiveness.hap_vacuous.
+Print Assumptions Expressiveness.ngx_vacuous.
+Print Assumptions Expressiveness.hap_d_no_contract.
+Print Assumptions Expressiveness.ngx_d_no_contract.
+Print Assumptions Expressiveness.classify_not_rep.
+Print Assumptions Expressiveness.classify_conflict.
+Print Assumptions Expressiveness.classify_insufficient.
+Print Assumptions Expressiveness.classify_consistent.
+Print Assumptions Expressiveness.rec_hap_dc_faithful.
+Print Assumptions Expressiveness.rec_ngx_dc_faithful.
+Print Assumptions Expressiveness.expressiveness_matrix.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
