@@ -1589,6 +1589,30 @@ check_closed "BK contract to EA3" "$tmp/CheckBK.v" -R _build/default/theories Fv
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBK.v")" -eq 10 ] \
   || { echo "error: expected 10 BK theorems in the list" >&2; exit 1; }
 
+# bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckBL.v" <<'V'
+From FvNgxBridge Require ImplLifecycle.
+Print Assumptions ImplLifecycle.lstep_terminal.
+Print Assumptions ImplLifecycle.contract_life_fsim.
+Print Assumptions ImplLifecycle.removelast_snoc.
+Print Assumptions ImplLifecycle.life_inv.
+Print Assumptions ImplLifecycle.life_model_secure.
+Print Assumptions ImplLifecycle.life_obs_preserved.
+Print Assumptions ImplLifecycle.contract_life_secure.
+Print Assumptions ImplLifecycle.indep_life_secure.
+Print Assumptions ImplLifecycle.ir_step.
+Print Assumptions ImplLifecycle.service_reads.
+Print Assumptions ImplLifecycle.service_reachable.
+Print Assumptions ImplLifecycle.nonvacuous.
+Print Assumptions ImplLifecycle.refusal_one_way.
+Print Assumptions ImplLifecycle.indep_baseline.
+V
+check_closed "BL lifecycle and baseline" "$tmp/CheckBL.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckBL.v")" -eq 14 ] \
+  || { echo "error: expected 14 BL theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.
@@ -3128,7 +3152,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3705,6 +3729,17 @@ Print Assumptions IndepParser.indep_stable.
 Print Assumptions IndepParser.contract_suffix_progress.
 Print Assumptions IndepParser.indep_wellformed.
 Print Assumptions IndepParser.mod_run_not_stable.
+Print Assumptions IndepParser.get_line_nocr.
+Print Assumptions IndepParser.get_line_of.
+Print Assumptions IndepParser.get_line_cut.
+Print Assumptions IndepParser.fields_suffix.
+Print Assumptions IndepParser.fields_fuel.
+Print Assumptions IndepParser.fields_cut.
+Print Assumptions IndepParser.head_cut.
+Print Assumptions IndepParser.body_suffix.
+Print Assumptions IndepParser.body_cut.
+Print Assumptions IndepParser.indep_cps.
+Print Assumptions IndepParser.indep_wfplus.
 Print Assumptions DeployDomain.msg_domain_wfplus.
 Print Assumptions DeployDomain.gate_not_stable.
 Print Assumptions DeployDomain.filter_lift.
@@ -3712,6 +3747,21 @@ Print Assumptions DeployDomain.gate_filters.
 Print Assumptions DeployDomain.analysis_not_runtime.
 Print Assumptions DeployDomain.deploy_filter_contract.
 Print Assumptions DeployDomain.run_dep_filters.
+Print Assumptions IndepService.no_crlf_split.
+Print Assumptions IndepService.split_at_of.
+Print Assumptions IndepService.trim_sp.
+Print Assumptions IndepService.fields_complete.
+Print Assumptions IndepService.length_ser_fields.
+Print Assumptions IndepService.service_complete.
+Print Assumptions IndepService.service_sandwich.
+Print Assumptions IndepService.required_witnesses.
+Print Assumptions IndepService.strict_probes.
+Print Assumptions IndepService.indep_probes.
+Print Assumptions IndepService.indep_cand.
+Print Assumptions IndepService.indep_upper_rep.
+Print Assumptions IndepService.indep_least_upper.
+Print Assumptions IndepService.indep_sound_plus.
+Print Assumptions IndepService.indep_inferred.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 

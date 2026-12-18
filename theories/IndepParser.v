@@ -21,6 +21,9 @@
       ContractEvidence.v refuses a prefix of an input it accepts.
     - BK07 [indep_contract], [indep_trace]: the contract, for every upper
       bound, with no premise; so every profile covers [indep].
+    - BL02 [indep_cps], [indep_wfplus]: the consumed prefix suffices,
+      from the cut lemmas [get_line_cut], [fields_cut], [head_cut],
+      [body_cut].
     - BK04: scripts/check-indep.py checks, on the proof terms, that the
       parser and its local evidence reach only Bytes, Abnf, Grammar,
       Viable, Spec, and that [indep_contract] reaches no coverage
@@ -28,7 +31,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec.
-From FvHttp Require ImplContract ContractEvidence ParserSpace SpecStructure Stream Coverage CloseCoverage BehaviourOrder.
+From FvHttp Require ImplContract ContractEvidence ParserSpace SpecStructure Stream Coverage CloseCoverage BehaviourOrder PrefixSufficient.
 From Stdlib Require String.
 Import String.StringSyntax.
 Import ListNotations.
@@ -503,3 +506,121 @@ Proof.
   split; [exact A|split; [exact B|split; [vm_compute; reflexivity|]]].
   intros [_ SR]. destruct B as (r & c & E). rewrite (SR _ w_host _ A) in E. discriminate.
 Qed.
+
+(** ** BL02: the consumed prefix suffices *)
+
+Lemma get_line_nocr x c r : get_line x = Got c r -> forallb (fun b => negb (byte_eqb b CR)) c = true.
+Proof.
+  revert c r. induction x as [|b x IH]; intros c r H; cbn in H; [discriminate|].
+  destruct (byte_eqb b LF) eqn:BL; [discriminate|].
+  destruct (byte_eqb b CR) eqn:BC.
+  - destruct x as [|b2 x]; [discriminate|]. destruct (byte_eqb b2 LF); [|discriminate]. injection H as <- <-. reflexivity.
+  - destruct (get_line x) as [c' r'| |] eqn:E; try discriminate. injection H as <- <-.
+    cbn. rewrite BC, (IH _ _ eq_refl). reflexivity.
+Qed.
+
+Lemma get_line_of c r :
+  forallb (fun b => negb (byte_eqb b LF)) c = true -> forallb (fun b => negb (byte_eqb b CR)) c = true ->
+  get_line (c ++ CR :: LF :: r) = Got c r.
+Proof.
+  induction c as [|b c IH]; intros L C; [reflexivity|]. cbn in L, C |- *.
+  apply andb_true_iff in L as [Lb L]. apply andb_true_iff in C as [Cb C].
+  apply negb_true_iff in Lb, Cb. rewrite Lb, Cb, (IH L C). reflexivity.
+Qed.
+
+Lemma get_line_cut u z c r : get_line (u ++ z) = Got c r -> forall q, r = q ++ z -> get_line u = Got c q.
+Proof.
+  intros G q ->. destruct (get_line_shape _ _ _ G) as [E L]. pose proof (get_line_nocr _ _ _ G) as C.
+  assert (U : u = c ++ CR :: LF :: q).
+  { apply (app_inv_tail z). rewrite E, <- app_assoc. reflexivity. }
+  rewrite U. exact (get_line_of _ _ L C).
+Qed.
+
+Lemma fields_suffix f : forall x fs r, fields_loop f x = Ok3 (fs, r) -> exists p, x = p ++ r.
+Proof.
+  induction f as [|f IH]; intros x fs r H; cbn [fields_loop] in H; [discriminate|].
+  destruct (get_line x) as [l r1| |] eqn:G; try discriminate. destruct (get_line_shape _ _ _ G) as [E _].
+  destruct l as [|b l].
+  - injection H as _ <-. exists [CR; LF]. exact E.
+  - destruct (split_at COLON (b :: l)) as [[n v]|]; [|discriminate].
+    destruct (matchb field_name n && matchb field_line_rest v); [|discriminate].
+    destruct (fields_loop f r1) as [[fs' r']| |] eqn:F; try discriminate. injection H as _ <-.
+    destruct (IH _ _ _ F) as [p ->]. exists ((b :: l) ++ CR :: LF :: p). rewrite E, <- app_assoc. reflexivity.
+Qed.
+
+Lemma fields_fuel f : forall x fs r, fields_loop f x = Ok3 (fs, r) -> fields_loop (S (length x)) x = Ok3 (fs, r).
+Proof.
+  induction f as [|f IH]; intros x fs r H; [discriminate|]. cbn [fields_loop] in H |- *.
+  destruct (get_line x) as [l r1| |] eqn:G; try discriminate. destruct (get_line_shape _ _ _ G) as [E _].
+  destruct l as [|b l]; [exact H|].
+  destruct (split_at COLON (b :: l)) as [[n v]|]; [|discriminate].
+  destruct (matchb field_name n && matchb field_line_rest v); [|discriminate].
+  destruct (fields_loop f r1) as [[fs' r']| |] eqn:F; try discriminate.
+  assert (Lx : S (length r1) <= length x) by (rewrite E, length_app; cbn; lia).
+  pose proof (proj1 (fields_app (S (length r1)) r1 [] (length x) fs' r' Lx) (IH _ _ _ F)) as F'.
+  rewrite !app_nil_r in F'. rewrite F'. exact H.
+Qed.
+
+Lemma fields_cut f : forall u z fs m, fields_loop f (u ++ z) = Ok3 (fs, m ++ z) -> fields_loop f u = Ok3 (fs, m).
+Proof.
+  induction f as [|f IH]; intros u z fs m H; cbn [fields_loop] in H |- *; [discriminate|].
+  destruct (get_line (u ++ z)) as [l r| |] eqn:G; try discriminate.
+  destruct l as [|b l].
+  - injection H as <- E. rewrite (get_line_cut _ _ _ _ G m E). reflexivity.
+  - destruct (split_at COLON (b :: l)) as [[n v]|] eqn:Sp; [|discriminate].
+    destruct (matchb field_name n && matchb field_line_rest v) eqn:Ck; [|discriminate].
+    destruct (fields_loop f r) as [[fs' r']| |] eqn:F; try discriminate. injection H as <- ->.
+    destruct (fields_suffix _ _ _ _ F) as [p Ep].
+    rewrite (get_line_cut _ _ _ _ G (p ++ m) ltac:(rewrite Ep, app_assoc; reflexivity)), Sp, Ck.
+    rewrite (IH (p ++ m) z fs' m ltac:(rewrite <- app_assoc, <- Ep; exact F)). reflexivity.
+Qed.
+
+Lemma head_cut u z rl fs m : head3 (u ++ z) = Ok3 (rl, fs, m ++ z) -> head3 u = Ok3 (rl, fs, m).
+Proof.
+  unfold head3. destruct (get_line (u ++ z)) as [c x1| |] eqn:G; try discriminate.
+  destruct (parse_rl c) as [rl0|] eqn:Pr; [|discriminate].
+  destruct (fields_loop (S (length x1)) x1) as [[fs0 r0]| |] eqn:F; try discriminate. intros H. injection H as <- <- E.
+  subst r0. destruct (fields_suffix _ _ _ _ F) as [p Ep].
+  rewrite (get_line_cut _ _ _ _ G (p ++ m) ltac:(rewrite Ep, app_assoc; reflexivity)).
+  pose proof (fields_cut _ (p ++ m) z fs0 m ltac:(rewrite <- app_assoc, <- Ep; exact F)) as F'.
+  rewrite Pr, (fields_fuel _ _ _ _ F'). reflexivity.
+Qed.
+
+Lemma body_suffix m minor fs x b tr x' f : body3 m minor fs x = Ok3 (b, tr, x', f) -> exists p, x = p ++ x'.
+Proof.
+  unfold body3. destruct (bytes_eqb m s_CONNECT); [discriminate|]. destruct (lookup s_transfer_encoding fs); [|discriminate].
+  destruct (lookup s_content_length fs) as [|v [|v' vs]]; try discriminate.
+  - intros H. injection H as _ _ <- _. exists []. reflexivity.
+  - destruct (all_digits v && matchb content_length v); [|discriminate].
+    destruct (decimal_value v <=? length x); [|discriminate]. intros H. injection H as _ _ <- _.
+    exists (firstn (decimal_value v) x). symmetry. apply firstn_skipn.
+Qed.
+
+Lemma body_cut m minor fs u z b tr q f :
+  body3 m minor fs (u ++ z) = Ok3 (b, tr, q ++ z, f) -> body3 m minor fs u = Ok3 (b, tr, q, f).
+Proof.
+  unfold body3. destruct (bytes_eqb m s_CONNECT); [discriminate|]. destruct (lookup s_transfer_encoding fs); [|discriminate].
+  destruct (lookup s_content_length fs) as [|v [|v' vs]]; try discriminate.
+  - intros H. injection H as <- <- E <-. rewrite (app_inv_tail _ _ _ E). reflexivity.
+  - destruct (all_digits v && matchb content_length v); [|discriminate].
+    destruct (decimal_value v <=? length (u ++ z)) eqn:Le; [|discriminate]. intros H. injection H as <- <- E <-.
+    assert (Ln : decimal_value v <= length u).
+    { pose proof (f_equal (@length byte) E) as L. rewrite length_skipn, !length_app in L. apply Nat.leb_le in Le.
+      rewrite length_app in Le. lia. }
+    rewrite skipn_app in E. replace (decimal_value v - length u) with 0 in E by lia. cbn in E.
+    apply app_inv_tail in E. replace (decimal_value v <=? length u) with true by (symmetry; apply Nat.leb_le; exact Ln).
+    rewrite firstn_app. replace (decimal_value v - length u) with 0 by lia. cbn. rewrite app_nil_r, E. reflexivity.
+Qed.
+
+Theorem indep_cps : PrefixSufficient.ConsumedPrefixSufficient indep.
+Proof.
+  intros x r rest c u. unfold indep. destruct (head3 x) as [[[[[m t] [maj minor]] fs] x1]| |] eqn:H; try discriminate.
+  destruct ((maj =? 1) && target_ok strict m t && host_ok minor fs && conn_noctl fs) eqn:Ck; [|discriminate].
+  destruct (body3 m minor fs x1) as [[[[b tr] x'] f]| |] eqn:Bd; try discriminate.
+  intros E Hx. injection E as <- <- <-. destruct (body_suffix _ _ _ _ _ _ _ _ Bd) as [p ->]. subst x.
+  rewrite (head_cut _ _ _ _ _ H), Ck.
+  rewrite (body_cut m minor fs p x' b tr [] f Bd). reflexivity.
+Qed.
+
+Theorem indep_wfplus : PrefixSufficient.WellFormedPlus indep.
+Proof. split; [exact indep_wellformed|exact indep_cps]. Qed.
