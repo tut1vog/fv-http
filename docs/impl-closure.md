@@ -101,11 +101,11 @@
 | 状态行解析接到 C | `BridgeStatusLine.status_bridge`、`status_bridge_rc` | 从 `sw_start`、`status->code`、`count` 清零开始（`ngx_http_proxy_process_status_line` 对新响应的调用），一次整段调用：fv-http 接受当且仅当 C 返回 `NGX_OK`，版本、状态码、行尾相同；错误与 `NGX_ERROR`、等待与 `NGX_AGAIN` 一一对应。分段到达由 fv-nginx 的 `parse_concat` 处理 |
 | C 状态行与 RFC 一致 | `ImplNgxResp.c_status_agree` | C 返回 `NGX_OK` 时，在 RFC 读作状态行的行上给出 RFC 的版本、状态码与行尾（经 `NgxRespAgree.ngx_sl_agree`） |
 | 单响应模型的偏离（已证） | `NgxResp.ngx_resp_dev_09`、`_sp_code`、`_bad_name`、`_iis` | nginx 的单响应模型 `NgxResp.ngx_resp` 在四个见证上读出响应（HTTP/0.9 回退、状态码中的空格、非 token 字段名、重复状态行），而任何 RFC profile 都读不出响应 |
-| 全称合同的条件性反驳 | `ImplNgxResp.no_resp_not_refines`、`ngx_not_refines_09`、`_sp_code`、`_bad_name`、`_iis` | 形状是 `accepts_r (ngx_resp ...) /\ (xr ... = Ok ... -> ~ ExchangeRefines xr rp)`：**如果**完整交换读者 `xr` 在见证上返回 `Ok`，它就不满足全称合同。没有定理把单响应模型 `ngx_resp` 与完整交换读者 `xr` 连起来，所以「nginx 真实读者不满足全称合同」是**条件性结论**，条件是「真实读者在见证上的行为与 `ngx_resp` 一致」，这一点未证 |
+| 全称合同的条件性反驳 | `ImplNgxResp.no_resp_not_refines`、`ngx_not_refines_09`、`_sp_code`、`_bad_name`、`_iis` | 形状是 `accepts_r (ngx_resp ...) /\ (xr ... = Ok ... -> ~ ExchangeRefines xr rp)`：**如果**完整交换读者 `xr` 在见证上返回 `Ok`，它就不满足全称合同。没有定理把单响应模型 `ngx_resp` 与完整交换读者 `xr` 连起来，所以「nginx 真实读者不满足全称合同」是**条件性结论**，条件是「真实读者在见证上的行为与 `ngx_resp` 一致」，这一点未证。RI 阶段补上了这一联系：完整交换读者 `ImplRI.ngx_exchange` 由 `ngx_resp` 定义（`ngx_exchange_resp`），并无条件证明它连受限合同也不满足（`ImplRI.ngx_not_refines_on`，见 `docs/response-implementation.md`） |
 | 收窄后不受影响（RC） | `ImplRC.ngx_witnesses_outside`、`ImplRC.ngx_witnesses_on` | 四个见证都不在 `ResponseDomain` 内；在四个见证上都读出东西的读者仍可满足 `ExchangeRefinesOn ResponseDomain`。上面的条件性反驳只针对全称合同 |
 | 框架一致（已有） | `NgxRespAgree.ngx_resp_agree` | 两边都读出最终响应时，状态、内容、停止位置相同 |
 
-合同的准确形状：模型里这四类输入只来自写了非响应字节的后端（`BJunk`/`RJunk`，置 `r_bad`），而双向结论 `VResp` 只在 `r_bad = false` 时成立。所以主定理真正需要的是限制在良构后端字节流上的合同。RC 阶段已完成这一收窄（`docs/response-contract.md`）。还没有做的是 nginx 读者在 `ResponseDomain` 上的精化（头部行走 `allow_underscores`、上游处理函数、1xx 处理）。状态行一项已经有 C 级证据；上游头部行（`urun`）与处理函数（`uhandle`）仍是人工转写（M17）。
+合同的准确形状：模型里这四类输入只来自写了非响应字节的后端（`BJunk`/`RJunk`，置 `r_bad`），而双向结论 `VResp` 只在 `r_bad = false` 时成立。所以主定理真正需要的是限制在良构后端字节流上的合同。RC 阶段已完成这一收窄（`docs/response-contract.md`）。nginx 读者在 `ResponseDomain` 上的精化由 RI 阶段完成：nginx 读者有三处偏离（1xx 两处、Connection 子串一处），去掉它们的受限读者 `ngx_guarded` 满足受限合同并代入端到端定理（`ImplRI.guarded_xsafe`，见 `docs/response-implementation.md`）。状态行一项已经有 C 级证据；上游头部行（`urun`）与处理函数（`uhandle`）仍是人工转写（M17）。
 
 ## IC09：完整写出与全局请求身份
 

@@ -18,6 +18,10 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 
 - **结论都在模型里证明。** `theories/` 不含 `Admitted`、不依赖公理；推到真实程序还要求模型与代码一致，这一步证据强弱不一。
 - **等级**：L4 模型与 C 代码之间有机器证明；L3 对手写函数模型有全称精化；L2 profile 模型加有限实测；L1 只读源码。一条结论取所依赖部分的最低等级。配对（不走私）定理大多只到 L1，因为前端写出器多是读源码写的模型；nginx 默认配置作前端是例外（nginx→nginx L4，nginx→HAProxy L3）。
+- **闭源 profile 推断的保证是有条件的**（`docs/impl-evidence.md` 第 20、21 节）：
+  - 有源码并且有契约证明时，结论是机器证明的条件保证；
+  - 闭源但有可信的厂商契约或其他实现证据时，结论是建立在外部证据上的条件保证；
+  - 完全黑盒、只有有限观测时，只能得到候选 profile，无法无条件确认它覆盖实现（`consistency_not_coverage`）。
 - **不在真实环境复现。** 按项目决定，本仓库只做形式化证明和模型中的见证。
 - **审计都在 CI 中**：公理检查、清单定理（`docs/assurance.md`）、端到端（`docs/assurance-e2e.md`）、旧证明迁移（`docs/legacy-proof-audit.md`）、SD 定义、实现精化依赖（`docs/assurance-closure.md`）。可信基见 [`docs/trusted-base.md`](docs/trusted-base.md)，前提可满足性见 `theories/NonVacuous.v`。
 

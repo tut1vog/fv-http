@@ -1677,6 +1677,68 @@ check_closed "RC response contract" "$tmp/CheckRC.v" -R _build/default/theories 
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckRC.v")" -eq 29 ] \
   || { echo "error: expected 29 RC theorems in the list" >&2; exit 1; }
 
+# RI: nginx's response reader refined against the RFC reader (docs/response-implementation.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckRI.v" <<'V'
+From FvNgxBridge Require ImplRI.
+Print Assumptions ImplRI.dg_facts.
+Print Assumptions ImplRI.reason_nocrlf.
+Print Assumptions ImplRI.srun_step.
+Print Assumptions ImplRI.srun_rser.
+Print Assumptions ImplRI.c_status_rser.
+Print Assumptions ImplRI.ltrim_len.
+Print Assumptions ImplRI.ltrim_id.
+Print Assumptions ImplRI.ltrim_sp_id.
+Print Assumptions ImplRI.trim_sp_id.
+Print Assumptions ImplRI.vbyte_b_ok.
+Print Assumptions ImplRI.field_facts.
+Print Assumptions ImplRI.urun_ser.
+Print Assumptions ImplRI.after_sp_http.
+Print Assumptions ImplRI.strip_eol_crlf.
+Print Assumptions ImplRI.sl_reason_rser.
+Print Assumptions ImplRI.uhandle_close.
+Print Assumptions ImplRI.uhandle_ok.
+Print Assumptions ImplRI.rser_split.
+Print Assumptions ImplRI.rser_ok_facts.
+Print Assumptions ImplRI.firstn_len_app.
+Print Assumptions ImplRI.ngx_resp_rser.
+Print Assumptions ImplRI.status_line_split.
+Print Assumptions ImplRI.final_line_rser.
+Print Assumptions ImplRI.ngx_exchange_cons.
+Print Assumptions ImplRI.ngx_exchange_rser.
+Print Assumptions ImplRI.ngx_exchange_rser_ok.
+Print Assumptions ImplRI.resp_exec_conn.
+Print Assumptions ImplRI.spec_exchange_rser.
+Print Assumptions ImplRI.ngx_exchange_resp.
+Print Assumptions ImplRI.resp_ngx_exchange.
+Print Assumptions ImplRI.ngx_exchange_single.
+Print Assumptions ImplRI.ngx_exchange_err.
+Print Assumptions ImplRI.ok103.
+Print Assumptions ImplRI.okX.
+Print Assumptions ImplRI.ngx_reads_100.
+Print Assumptions ImplRI.ngx_drops_103.
+Print Assumptions ImplRI.ngx_conn_substring.
+Print Assumptions ImplRI.ngx_not_refines_on.
+Print Assumptions ImplRI.srun_rser_r.
+Print Assumptions ImplRI.ngx_exchange_nil_not_ok.
+Print Assumptions ImplRI.guarded_refines_on.
+Print Assumptions ImplRI.guarded_rser.
+Print Assumptions ImplRI.one_ok_single.
+Print Assumptions ImplRI.cover_sub.
+Print Assumptions ImplRI.guarded_adequate.
+Print Assumptions ImplRI.rB_fits.
+Print Assumptions ImplRI.cover_nonempty.
+Print Assumptions ImplRI.guarded_not_vacuous.
+Print Assumptions ImplRI.cover_excludes_refuse.
+Print Assumptions ImplRI.never_not_cover.
+Print Assumptions ImplRI.guarded_refuses.
+Print Assumptions ImplRI.guarded_xsafe.
+V
+check_closed "RI response implementation" "$tmp/CheckRI.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckRI.v")" -eq 52 ] \
+  || { echo "error: expected 52 RI theorems in the list" >&2; exit 1; }
+
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBL.v" <<'V'
@@ -3255,7 +3317,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3901,6 +3963,67 @@ Print Assumptions IndepFamily.obs_iff_upper.
 Print Assumptions IndepFamily.get_only_probes.
 Print Assumptions IndepFamily.get_only_least_upper.
 Print Assumptions IndepFamily.not_identified.
+Print Assumptions UpperEvidence.obs_consistent_iff_infer.
+Print Assumptions UpperEvidence.upper_rep_iff_infer.
+Print Assumptions UpperEvidence.obs_consistent_iff_probe.
+Print Assumptions UpperEvidence.upper_rep_iff_probe_lower.
+Print Assumptions UpperEvidence.upper_rep_iff_least.
+Print Assumptions UpperEvidence.least_overshoot_not_rep.
+Print Assumptions UpperEvidence.upper_rep_refuted.
+Print Assumptions UpperEvidence.contract_probe_upper.
+Print Assumptions UpperEvidence.strict_probe_lower.
+Print Assumptions UpperEvidence.strict_contract_upper.
+Print Assumptions UpperEvidence.no_root_probes.
+Print Assumptions UpperEvidence.no_root_w.
+Print Assumptions UpperEvidence.strict_w.
+Print Assumptions UpperEvidence.no_root_wfplus.
+Print Assumptions UpperEvidence.no_root_upper.
+Print Assumptions UpperEvidence.consistency_not_coverage.
+Print Assumptions UpperEvidence.upper_not_consistent.
+Print Assumptions UpperEvidence.consistent_not_upper.
+Print Assumptions UpperEvidence.v11_service.
+Print Assumptions UpperEvidence.v11_probes.
+Print Assumptions UpperEvidence.v11_contract.
+Print Assumptions UpperEvidence.shared_required_not_identified.
+Print Assumptions UpperEvidence.class_inference.
+Print Assumptions UpperEvidence.admissible_iff.
+Print Assumptions UpperEvidence.probe_lowerb_spec.
+Print Assumptions UpperEvidence.hcontract_admissible.
+Print Assumptions UpperEvidence.hcontract_inference.
+Print Assumptions UpperEvidence.hstrict_admissible.
+Print Assumptions UpperEvidence.fam_member.
+Print Assumptions UpperEvidence.indep_member.
+Print Assumptions UpperEvidence.get_only_member.
+Print Assumptions UpperEvidence.v11_member.
+Print Assumptions UpperEvidence.no_root_excluded.
+Print Assumptions UpperEvidence.evidence_member.
+Print Assumptions UpperEvidence.mod_member.
+Print Assumptions UpperEvidence.gate_member.
+Print Assumptions UpperEvidence.conditional_guarantee.
+Print Assumptions UpperEvidence.evidence_guarantee.
+Print Assumptions ObsEvidence.faithfulb_spec.
+Print Assumptions ObsEvidence.faithful_known.
+Print Assumptions ObsEvidence.faithful_answer.
+Print Assumptions ObsEvidence.conflict_unfaithful.
+Print Assumptions ObsEvidence.record_probe_lower.
+Print Assumptions ObsEvidence.record_oracle.
+Print Assumptions ObsEvidence.infer_r_probes.
+Print Assumptions ObsEvidence.record_infer.
+Print Assumptions ObsEvidence.known_inert.
+Print Assumptions ObsEvidence.unknown_inert.
+Print Assumptions ObsEvidence.unknown_faithful.
+Print Assumptions ObsEvidence.missing_insufficient.
+Print Assumptions ObsEvidence.answer_only_inert.
+Print Assumptions ObsEvidence.id_eqb_eq.
+Print Assumptions ObsEvidence.reuse_ext.
+Print Assumptions ObsEvidence.reuse_domain_ext.
+Print Assumptions ObsEvidence.record_member.
+Print Assumptions ObsEvidence.partial_guarantee.
+Print Assumptions ObsEvidence.observed_guarantee.
+Print Assumptions ObsEvidence.rec0_faithful.
+Print Assumptions ObsEvidence.fam_evidence.
+Print Assumptions ObsEvidence.observed_witness.
+Print Assumptions ObsEvidence.reuse_needs_identity.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
