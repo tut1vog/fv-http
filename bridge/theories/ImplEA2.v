@@ -27,7 +27,7 @@
     - EA2-05 [ObsPreserved], [SafetyReflected]: the relation keeps the
       observation on reachable related states (or, weaker, model safety
       of the observation implies implementation safety of it).
-    - EA2-06 [transfer], [ea2_transfer]: forward simulation, observation
+    - EA2-06 [transfer], [ea2_transfer]: step coverage, observation
       preservation, model security and the transfer of the deployment
       assumptions give [ImplSecure]: every reachable implementation state
       in its deployment has a safe observation.  The conclusion is about
@@ -38,7 +38,7 @@
       each upstream connection's bytes and back-end state, the responses
       handed out, the back end's answers) suffices for [IntSafe]; leases,
       buffers, positions and marks do not matter.
-    - EA2-08 [raw_fwdsim], [emb_obs], [raw_model_secure],
+    - EA2-08 [raw_stepcov], [emb_obs], [raw_model_secure],
       [raw_deploy_transfer], [raw_impl_secure]: the instance with
       implementation [ImplRaw] and model the pool. *)
 
@@ -97,9 +97,12 @@ Section Transfer.
   Proof. intros Cv Op. exact (transfer_reflect Cv (obs_reflects Op)). Qed.
 End Transfer.
 
-(** The forward simulation form, for an implementation given by an
-    initial state and a step relation. *)
-Section FwdSim.
+(** Step coverage, for an implementation given by an initial state and a
+    step relation.  (EA3-01: this was called [FwdSim]; it does not say
+    that the new model state is reached from the old one, and it is
+    equivalent to [Covered], [stepcov_iff_covered].  The forward
+    simulation with model steps is [ImplEA3.FSimStd].) *)
+Section StepCov.
   Variables (Im M O : Type) (MReach : M -> Prop) (Rel : Im -> M -> Prop).
   Variables (oi : Im -> O) (om : M -> O) (SafeO : O -> Prop) (DepI : Im -> Prop) (DepM : M -> Prop).
   Variables (init : Im) (step : Im -> Im -> Prop).
@@ -108,32 +111,42 @@ Section FwdSim.
   | IR0 : IR init
   | IR1 x x' : IR x -> step x x' -> IR x'.
 
-  (** One implementation step from a related pair is matched by a
-      reachable related model state (for a model closed under its steps,
-      zero or more model steps). *)
-  Definition FwdSim : Prop :=
+  (** One implementation step from a related pair is matched by some
+      reachable related model state, not necessarily one reached from the
+      current model state. *)
+  Definition StepCoverage : Prop :=
     (exists s0, MReach s0 /\ Rel init s0) /\
     forall x x' s, IR x -> MReach s -> Rel x s -> step x x' -> exists s', MReach s' /\ Rel x' s'.
 
-  Theorem fwdsim_covered : FwdSim -> Covered Im M IR MReach Rel.
+  Theorem stepcov_covered : StepCoverage -> Covered Im M IR MReach Rel.
   Proof.
     intros [(s0 & R0 & E0) H1]. induction 1 as [|x x' Rx IH St].
     - exists s0. split; assumption.
     - destruct IH as (s & Rs & E). exact (H1 x x' s Rx Rs E St).
   Qed.
 
-  (** EA2-06: ForwardSimulation /\ ObservationPreservation /\ ModelSecure
+  (** EA3-01: the converse; the current model state is never used. *)
+  Theorem covered_stepcov : Covered Im M IR MReach Rel -> StepCoverage.
+  Proof.
+    intros Cv. split; [exact (Cv init IR0)|].
+    intros x x' s Rx _ _ St. exact (Cv x' (IR1 x x' Rx St)).
+  Qed.
+
+  Theorem stepcov_iff_covered : StepCoverage <-> Covered Im M IR MReach Rel.
+  Proof. split; [exact stepcov_covered|exact covered_stepcov]. Qed.
+
+  (** EA2-06: StepCoverage /\ ObservationPreservation /\ ModelSecure
       /\ DeploymentAssumptions ==> ImplementationSecure. *)
   Theorem ea2_transfer :
-    FwdSim -> ObsPreserved Im M O IR MReach Rel oi om -> ModelSecure M O MReach om SafeO DepM ->
+    StepCoverage -> ObsPreserved Im M O IR MReach Rel oi om -> ModelSecure M O MReach om SafeO DepM ->
     DeployTransfer Im M IR MReach Rel DepI DepM -> ImplSecure Im O IR oi SafeO DepI.
-  Proof. intros Fs. exact (transfer Im M O IR MReach Rel oi om SafeO DepI DepM (fwdsim_covered Fs)). Qed.
-End FwdSim.
+  Proof. intros Fs. exact (transfer Im M O IR MReach Rel oi om SafeO DepI DepM (stepcov_covered Fs)). Qed.
+End StepCov.
 
 (** [ImplEA.FSim] is an instance. *)
-Lemma fsim_fwdsim early hostv part mr2 xr Sig init step Rel :
+Lemma fsim_stepcov early hostv part mr2 xr Sig init step Rel :
   FSim early hostv part mr2 xr Sig init step Rel ->
-  FwdSim Sig rrs (RRReach early hostv part mr2 xr) Rel init step.
+  StepCoverage Sig rrs (RRReach early hostv part mr2 xr) Rel init step.
 Proof.
   intros [H0 H1]. split; [exists rinit; split; [apply RR0|exact H0]|].
   intros x x' s Rx Rs E St.
@@ -283,8 +296,9 @@ Section Raw.
   Lemma ir_raw c : IR R.rst R.rinit (R.RStep early hostv mr) c -> R.RReach early hostv mr c.
   Proof. induction 1 as [|c c' _ IH St]; [apply R.RRInit|exact (R.RRStep _ _ _ _ _ IH St)]. Qed.
 
-  (** EA2-08: [Emb] is a forward simulation from [ImplRaw] to the pool. *)
-  Theorem raw_fwdsim : FwdSim R.rst pst (PReach early hostv mr) Emb R.rinit (R.RStep early hostv mr).
+  (** EA2-08: [Emb] gives step coverage from [ImplRaw] to the pool (the forward
+      simulation with pool steps is [ImplEA3.raw_fsim_std]). *)
+  Theorem raw_stepcov : StepCoverage R.rst pst (PReach early hostv mr) Emb R.rinit (R.RStep early hostv mr).
   Proof.
     split; [exact (emb_init early hostv mr)|].
     intros c c' p _ Rp E St. exact (raw_step_emb early hostv mr c c' p St Rp E).
@@ -336,7 +350,7 @@ Section Raw.
   Proof.
     intros Rc Dc.
     exact (ea2_transfer R.rst pst RObs (PReach early hostv mr) Emb oi om (SafeObs early hostv part prof) DepI DepM
-             R.rinit (R.RStep early hostv mr) raw_fwdsim raw_obs_preserved raw_model_secure raw_deploy_transfer
+             R.rinit (R.RStep early hostv mr) raw_stepcov raw_obs_preserved raw_model_secure raw_deploy_transfer
              c (raw_ir c Rc) Dc).
   Qed.
 End Raw.
