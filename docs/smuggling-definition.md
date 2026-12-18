@@ -1,5 +1,7 @@
 # SD08：请求走私的形式化定义——第一版评审与基线
 
+> **SD09 修订说明（第二阶段）。** 本文是第一版基线，保留原样以便追溯；经审查（SD-R1–SD-R4）发现的过度陈述已在原处以「SD09 修订」标出。现行基线见 [`smuggling-definition-v2.md`](smuggling-definition-v2.md)，逐条核对见 [`smuggling-claim-audit.md`](smuggling-claim-audit.md)。
+
 本文汇总 SD01–SD07。它是一份评审文档，不是最终定义：所有结论都标明是已证明、在附加前提下成立，还是论证或开放问题。
 
 | 交付物 | 位置 |
@@ -12,7 +14,7 @@
 | SD06 非空性与正常行为 | `theories/SDSanity.v` |
 | SD07 与已有性质的关系 | `theories/SDRelations.v`，本文第 3 节矩阵 |
 
-检查：`scripts/check-sd.sh` 对 `theories/SD*.v` 中每一条 `Theorem`、`Lemma`、`Corollary`（共 91 条）运行 `Print Assumptions`，全部「Closed under the global context」，没有 `Admitted`、没有公理；CI 中有独立一步。SD 只新增文件，没有修改任何已有定理、定义或证明目标。
+检查：`scripts/check-sd.sh` 对 `theories/SD*.v` 中每一条 `Theorem`、`Lemma`、`Corollary`（第一版时 91 条；第二阶段后 151 条）运行 `Print Assumptions`，全部「Closed under the global context」，没有 `Admitted`、没有公理；CI 中有独立一步。SD 只新增文件，没有修改任何已有定理、定义或证明目标。
 
 ## 1. 模型摘要
 
@@ -38,9 +40,9 @@ Integrity P tr := SemConsistent ∧ OriginConsistent
 SmugglingFree Sys P Obs := ∀ e, Sys e → ProvFree P (Obs e)
 ```
 
-**请求走私**（作为漏洞类别）：存在系统的一个执行 `e`，在观察语义 `Obs` 下读出的轨迹违反 `ProvFree P`。也就是说，接收方提交了一个请求，而在这次执行中，它没有一个合法的、经过授权、在提交前已被授权的上游请求作为其消息来源；或者它把某个上游请求的数据当作了消息结构；或者它违反了策略声明的多重性与顺序。
+**请求走私**（作为漏洞类别）（**SD09 修订：过宽。** `ProvFree` 的违反包括单纯的策略违反，例如未授权的重复转发和重排，见 `SDLayers.classify_duplicate`、`classify_reorder`。`ProvFree` 应称为综合的来源完整性性质；漏洞类别的候选改为结构违反 `SDLayers.StructViolation`，见 v2 第 2 节）：存在系统的一个执行 `e`，在观察语义 `Obs` 下读出的轨迹违反 `ProvFree P`。也就是说，接收方提交了一个请求，而在这次执行中，它没有一个合法的、经过授权、在提交前已被授权的上游请求作为其消息来源；或者它把某个上游请求的数据当作了消息结构；或者它违反了策略声明的多重性与顺序。
 
-这是一个**参数化的性质族**，不是一个单一的定义：`no_policy_independent_definition` 证明不存在与策略无关的轨迹谓词同所有 `ProvFree P` 一致；`no_content_definition` 证明，即使固定策略，也不存在只依赖「事件顺序 + 来源标签 + 内容」的谓词与之一致。
+这是一个**参数化的性质族**，不是一个单一的定义：`no_policy_independent_definition` 证明不存在与策略无关的轨迹谓词同所有 `ProvFree P` 一致（**SD09 修订：** 这只说明 `ProvFree` 这一族依赖策略，并不说明所有可能的走私定义都依赖策略；结构违反就不依赖策略，见 `SDLayers.struct_policy_free`）；`no_content_definition` 证明，即使固定策略，也不存在只依赖「事件顺序 + 来源标签 + 内容」的谓词与之一致。
 
 ## 3. 逻辑关系矩阵（SD07）
 
@@ -77,13 +79,13 @@ SmugglingFree Sys P Obs := ∀ e, Sys e → ProvFree P (Obs e)
 
 ### 4.1 请求走私究竟属于哪一种安全性质的违反？
 
-**请求对应的来源完整性**（provenance integrity of request correspondence），不是内容完整性，也不是边界完整性。在本模型中就是 `ProvFree` 的违反：接收方提交的请求，其消息来源不是一个合法的、经授权的上游请求。
+**请求对应的来源完整性**（provenance integrity of request correspondence），不是内容完整性，也不是边界完整性。在本模型中就是 `ProvFree` 的违反：接收方提交的请求，其消息来源不是一个合法的、经授权的上游请求。（**SD09 修订：** 改为「消息结构完整性」的违反，即 `Purity`。`ProvFree` 还包含来源完整性和策略合规两层，见 v2 第 4.1 节。）
 
 支撑：`integrity_provfree_independent`（与内容完整性互相独立）；`desync_without_smuggling`（与边界不等价）；`prefix_not_provfree`（前缀关系不能刻画它）。它是一个**安全性质**（safety，`provfree_prefix`）：违反总能在有限前缀上看到。
 
 ### 4.2 请求走私与请求不同步是否等价？
 
-**不等价。** 在 HTTP/1.1 字节载体上，走私蕴含失步（`no_desync_provenance` 的逆否），失步不蕴含走私（`desync_without_smuggling`：读半个请求后拒绝或关闭）。在多路复用协议上「失步」没有协议无关的定义（见 `smuggling-taxonomy.md` 第 4 节），比较本身不成立。
+**不等价。** 在 HTTP/1.1 字节载体上，走私蕴含失步（`no_desync_provenance` 的逆否），失步不蕴含走私（`desync_without_smuggling`：读半个请求后拒绝或关闭）。（**SD09 修订：** 第一版只证明了 `csingle`，即字节区间上的来源，并没有涉及完整的 `ProvFree`；`desync_without_smuggling` 也只是一组偏移，不是一个满足 `ProvFree` 的执行。完整陈述现由 `SDCarrier.h1_smuggle_desync`、`h1_desync_provfree`、`h1_provfree_iff` 证明，见 v2 第 4.2 节。）在多路复用协议上「失步」没有协议无关的定义（见 `smuggling-taxonomy.md` 第 4 节），比较本身不成立。
 
 ### 4.3 请求边界是否是定义中不可缺少的概念？
 
@@ -138,7 +140,7 @@ SmugglingFree Sys P Obs := ∀ e, Sys e → ProvFree P (Obs e)
 
 ## 5. 结论
 
-1. 没有一个脱离转发策略和观察语义的唯一通用定义：`no_policy_independent_definition` 与 `no_content_definition` 是这一点的形式化。走私应当被定义为参数化的性质族 `SmugglingFree(S, P, O)`。
+1. 没有一个脱离转发策略和观察语义的唯一通用定义：`no_policy_independent_definition` 与 `no_content_definition` 是这一点的形式化。走私应当被定义为参数化的性质族 `SmugglingFree(S, P, O)`。（**SD09 修订：** 前半句只对 `ProvFree` 族成立。结构违反不依赖策略，但仍依赖观察语义（`SDLayers.no_content_struct`）。）
 2. 在这个族中，与策略无关的核心是**来源纯性 + 来源全性 + 因果授权**；多重性与顺序是策略参数；语义一致是完整性，应当分开陈述。
 3. 现有的 `NoSmuggle` 是这个族在「一对一、保序、位置即来源、相等转换」这一点上的**充分条件**的一部分（缺纯性），不是充要定义；`XSecure` 在 `ids` 取自因果来源时更接近；`Boundary` 是 H1 上的充分条件。
 4. 第一版基线：路线 C（`ProvFree`）为工作定义，A、B 保留为附加前提下的充分条件。O1、O2 是把现有定理接到新定义上最直接的下一步。

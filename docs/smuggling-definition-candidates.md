@@ -38,7 +38,7 @@ ProvFree P tr := Totality ∧ Purity ∧ Functionality ∧ Injectivity ∧ Sourc
 | 多跳组合 | **部分**。前缀关系可以沿跳传递（`ChainTrace.chain_trace_safe` 就是这样组合的），但每跳必须是一对一。 | **否**（单跳性质）。两跳各自成立（`BoundaryI`）不说明端到端的对应。 | **部分**。来源可以沿跳复合（`CompSpec.id_preserving_compose` 是身份版本），但 SD 尚未证明 `ProvFree` 的组合定理：这是开放问题 O3。 |
 | 允许合法转换 | 是（经 `p_rel`），但不允许改变条数与顺序（`provfree_not_prefix_retry`）。 | 不涉及内容，平凡允许；但不允许帧化方式改变（跨协议时无定义）。 | 是：改写（`s_rewrite_ok`）、跨协议（`s_h2_ok`）、重试（`s_retry_ok`）、自发请求（`s_health_ok`），都由策略声明。 |
 | 允许拒绝与关闭 | 是（前缀允许提前停止）。 | **否**。半途停止是失步（`desync_without_smuggling`）。 | 是：`provfree_upstream`、`s_close_ok`、`s_refuse_ok`、`s_unread_ok`。 |
-| 语义精确（是否混入其他完整性错误） | **否**。内容不一致（完整性）与多出请求（走私）都表现为前缀关系失败，无法区分。 | 是（只看边界）。但它把「失步而无走私」也判为违反，精确性在另一个方向上不足。 | 是。完整性单独为 `Integrity`；`integrity_provfree_independent` 证明两者互相独立。 |
+| 语义精确（是否混入其他完整性错误） | **否**。内容不一致（完整性）与多出请求（走私）都表现为前缀关系失败，无法区分。 | 是（只看边界）。但它把「失步而无走私」也判为违反，精确性在另一个方向上不足。 | 对内容完整性是：完整性单独为 `Integrity`，`integrity_provfree_independent` 证明两者互相独立。**SD09 修订：** 但它混入了策略违反（重复、重排），见 `SDLayers.classify_duplicate`、`classify_reorder`。 |
 | 非循环 | 是（只用提交与转发两张列表）。 | 是（只用偏移）。 | 是，前提是来源 `d_src` 由执行计算而不是由「是否走私」定义。H1 实例 `csrc` 只用字节区间；这一点需要每个实例单独满足，是对实例的义务。 |
 | 可观察性 | 是：只用内容与顺序。 | 是：只用偏移。 | **否**：`no_content_definition` 证明，只看事件顺序、来源标签和内容的观察者无法判定它；需要模型提供来源。 |
 
@@ -57,6 +57,6 @@ ProvFree P tr := Totality ∧ Purity ∧ Functionality ∧ Injectivity ∧ Sourc
 
 - **A** 是现有定理的形状，易于观察、易于对实现证明；它把完整性和走私合在一起，且只适用于一对一、保序的转发。作为「可证明的充分条件」保留，不作为定义。
 - **B** 是 HTTP/1.1 上走私的必要条件（`no_desync_provenance` 的逆否），也是 H1 上最便宜的检查。作为协议实例层的工具保留，不作为协议无关定义。
-- **C** 是唯一满足协议无关、转换感知、生命周期感知、语义精确四项的路线，代价是可观察性：它需要模型给出来源，而且其判定依赖策略（`no_policy_independent_definition`）。作为第一版的工作定义，以参数化族 `SmugglingFree Sys P Obs` 的形式保留。
+- **C** 是唯一满足协议无关、转换感知、生命周期感知三项的路线（**SD09 修订：** 原文还列了「语义精确」，删去，理由见上表），代价是可观察性：它需要模型给出来源，而且其判定依赖策略（`no_policy_independent_definition`）。作为第一版的工作定义，以参数化族 `SmugglingFree Sys P Obs` 的形式保留。
 
 这三条都还是候选。SD08 的结论是 C 作为工作定义，A、B 分别作为它在附加前提下的充分条件与 H1 必要条件。

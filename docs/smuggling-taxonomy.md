@@ -64,7 +64,7 @@ Desync cs es  :=  ∃ j < |es|, es[j] ≠ cs[j]
 - `desync_without_smuggling`：反之不成立。接收方读了半个写入就停下（拒绝剩余部分或关闭），处于失步，但它唯一的提交来源完全正确。
 - `split_write_smuggles`：接收方把一个写入拆成两次提交，第二次以 `KData` 角色取用了写入 0 的数据。
 
-**结论。** 在 HTTP/1.1 字节载体上：走私 ⟹ 失步，失步 ⇏ 走私。失步与走私不等价。
+**结论。** 在 HTTP/1.1 字节载体上：走私 ⟹ 失步，失步 ⇏ 走私。失步与走私不等价。（**SD09 修订：** 以上两个定理只涉及字节区间来源 `csingle`。完整 `ProvFree` 上的同一结论见 `SDCarrier.h1_smuggle_desync`、`h1_desync_provfree`；精确的刻画见 `h1_provfree_iff`：`ProvFree` 等价于「除最后一次提交可以提前结束外没有失步」。）
 
 **没有协议无关定义的部分。** HTTP/2、HTTP/3 中请求由流与帧界定，「站在写入末尾」没有对应的状态；多路复用下失步要换成流状态之间的对应（`ChainSecure2` 的 `L` 分量：流被打开并结束、未被半关闭或重置）。SD 没有给出一个覆盖两者的失步定义，缺的语义基础是：一个协议无关的「连接状态」抽象，能同时表达字节位置与流状态。这一项留作开放问题。
 
@@ -103,7 +103,7 @@ Integrity P tr      :=  SemConsistent P tr ∧ OriginConsistent tr
 
 ## 7. Request Smuggling（请求走私）
 
-**候选定义**（`SDCorrespondence.ProvFree`，路线 C，见 SD05）：
+**候选定义**（`SDCorrespondence.ProvFree`，路线 C，见 SD05）（**SD09 修订：** 作为漏洞类别过宽，因为它包含策略违反。第二阶段的类别候选是 `SDLayers.StructViolation`，见 `smuggling-definition-v2.md`）：
 
 ```
 ProvFree P tr := Totality ∧ Purity ∧ Functionality ∧ Injectivity ∧ SourceAccepted ∧ OrderPres ∧ Causality
