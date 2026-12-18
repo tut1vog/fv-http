@@ -688,11 +688,12 @@ Section Embed.
   Qed.
 
 
-  (** Every run of [ImplRaw] is a run of the pool. *)
-  Theorem raw_embeds c : R.RReach early hostv mr2 c -> exists p, PR p /\ Emb c p.
+  (** One [ImplRaw] step from a state embedded in a reachable pool state is
+      matched by pool steps to a state embedding the successor (EA2-08:
+      the forward simulation, for any embedding pool state). *)
+  Lemma raw_step_emb c c' p : R.RStep early hostv mr2 c c' -> PR p -> Emb c p -> exists p', PR p' /\ Emb c' p'.
   Proof.
-    induction 1 as [|c c' _ IH St]; [exact emb_init|].
-    destruct IH as (p & Rp & Nc & Nu & E1 & fq & E2 & Ef).
+    intros St Rp (Nc & Nu & E1 & fq & E2 & Ef).
     assert (H0c : 0 < p_nc p) by lia. assert (H0u : 0 < p_nu p) by lia.
     destruct St as [w net n u b|w net n u|k n u d L1 L2|k n u d Cl L1 L2
                    |k n u q r cl Cl E Em|k n u q r cl w Cl E Em|k n u Cl E|k n u|k n u d L1 L2
@@ -761,6 +762,13 @@ Section Embed.
     - eexists. split; [eapply PRStep; [exact Rp|apply (PUClose early hostv mr2 p 0 H0u)]|].
       unfold Emb, setu, setbe; cbn [p_nc p_nu p_cl p_up]. rewrite fset_eq, E2. cbn.
       split; [exact Nc|]. split; [exact Nu|]. split; [exact E1|]. exists fq. split; [reflexivity|exact Ef].
+  Qed.
+
+  (** Every run of [ImplRaw] is a run of the pool. *)
+  Theorem raw_embeds c : R.RReach early hostv mr2 c -> exists p, PR p /\ Emb c p.
+  Proof.
+    induction 1 as [|c c' _ IH St]; [exact emb_init|].
+    destruct IH as (p & Rp & Em). exact (raw_step_emb c c' p St Rp Em).
   Qed.
 End Embed.
 
