@@ -1,6 +1,6 @@
 # 闭源实现的 Profile 推断（AA 阶段）
 
-读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解；BD01–BD10（第 15 节）研究行为偏序与可判定覆盖；BE01–BE10（第 16 节）研究实现表示与上下近似；BF01–BF10（第 17 节）研究候选与最优近似；BG01–BG10（第 18 节）证明 `meet` 是交集并建立伽罗瓦连接。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
+读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解；BD01–BD10（第 15 节）研究行为偏序与可判定覆盖；BE01–BE10（第 16 节）研究实现表示与上下近似；BF01–BF10（第 17 节）研究候选与最优近似；BG01–BG10（第 18 节）证明 `meet` 是交集并建立伽罗瓦连接；BH01–BH08（第 19 节）建立语言闭包、把不可辨识性推广到结构化实现空间，并冻结 Profile v1 基线（`docs/profile-v1.md`）。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
 
 ## 1. 三个问题分开回答
 
@@ -328,8 +328,33 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 **BG10 若 Meet 不成立。** `minimal_below`（排中律为前提）：每个上界之下都有极小上界，所以极小上界集合表示了全部上界；`minimal_upper_unique`：在 `MeetInter` 下极小上界都等价。BG07 证明了 `MeetInter`，所以在当前 24 参数基线上这一支只作为一般格论结论保留：扩展 profile 空间后若出现新的「或」组合，`meet` 可能不再是交集，届时最优上近似要换成极小上界的集合。
 
-## 19. 后续
+## 19. 语言闭包与 Profile v1 冻结（`theories/ProfileClosure.v`、`theories/ConstrainedSilence.v`、`theories/ProfileV1.v`，BH01–BH08）
 
+**G01 关系形式。** 第 18 节的伽罗瓦连接是关系形式的：`Galois L a` 是命题「`a` 是 `L` 的最优 profile 上界」，不是关于 `L` 的函数；对一般的 `L : bytes -> bool` 没有可执行的 `alpha`，因为只把 `L` 当作黑盒时，有限次查询定不了它的上界（BG03，以及下面的 BH06）。
+
+**BH01 具体语言空间与可执行的 α。** 具体一侧是输入语言 `L : bytes -> bool`，按包含（`LSub`）排序；抽象一侧是 profile 的接受偏序 `accept_le`，其商是行为类。`galois_ext`：`Galois` 只依赖 `L` 的逐点取值。当「`p` 是不是 `L` 的上界」可由布尔函数 `u` 判定时（`DecidesUpper L u`），`alpha_by u`（通过 `u` 的规范形的 `meet`）就是可执行的抽象：`alpha_by_galois`。两类语言因此有可执行的 α：有限语言 `lang xs`（`alpha_fin_galois`，判定函数 `upper_fin xs` 逐个检查 `facc p x`），以及接受集合 `gamma q`（`alpha_gamma_exec`，判定函数 `obs_leb q`）。`alpha_join xs` 是 `minacc x`（`x ∈ xs`）之并，`alpha_join_galois`、`alpha_fin_join`：它与 `alpha_fin xs` 接受等价。
+
+**G02 参考语义。** `minacc`、`alpha_by`、`alpha_fin` 都在 `nf_list`（9,437,184 个规范形）上折叠，可计算但代价高，定位是参考语义：今后任何更快的算法（例如按 24 个探针直接构造），都要证明与它们接受等价，`galois_unique` 给出的等价判据正是为此准备的：两者满足同一个 `Galois L _` 即等价。
+
+**BH02 单调与插入。** `alpha_mono`：`L1 ⊆ L2` 时 `alpha L1 ≤ alpha L2`。`galois_insertion`：`Galois (gamma p) a` 当且仅当 `a` 与 `p` 接受等价，所以先具体化再抽象在行为类商上是恒等（伽罗瓦插入）；`galois_canonical`：取规范代表元时就是 `canon p` 本身。`concretize_inj`、`concretize_canon_inj`：`gamma` 在商上单射，在规范 profile 上单射。
+
+**BH03 闭包。** `Rho L M`：`M` 是 `gamma (alpha L)`（存在 `a` 使 `Galois L a` 且 `M` 逐点等于 `gamma a`）。`rho_functional`：闭包至多一个（逐点）；`rho_extensive`：`L ⊆ ρ(L)`；`rho_monotone`；`rho_closed`、`rho_idempotent`：`ρ(ρ(L)) = ρ(L)`；`rho_least`：`ρ(L)` 是包含 `L` 的最小可精确表示语言；`rho_fin`：有限语言的闭包可执行。
+
+**BH04 不动点。** `ExactRep L`：`L` 恰是某个 profile 的接受集合。`exact_iff_fixpoint`：`ExactRep L` 当且仅当 `L` 是自己的闭包；`exact_iff_rho`：有闭包 `M` 时，`L` 可精确表示当且仅当 `L = M`；`rho_exact`：闭包总是可精确表示的。
+
+**BH05 并与交。** `galois_union`：`alpha (L ∪ M) = alpha L ∨ alpha M`；`join_galois`、`join_rho`：`gamma (join p q) = ρ(gamma p ∪ gamma q)`；`join_rho_strict`：闭包确实可能加入新输入（`join_not_union`）。对比 `meet_exact`、`meet_rho`：`gamma (meet p q)` 恰是 `gamma p ∩ gamma q`，交不需要闭包。
+
+**BH06 结构约束下的不可辨识性。** BG03 的 `plus_one z`、`minus_one z` 只改一个输入，破坏前缀稳定性，属于不受限制的实现空间。`Structured I` 把推断用到的结构约束合在一起：`WellFormedPlus I`（后缀、进展、稳定、消耗前缀充分）、`SemanticCloseCoverage I lenient`，再加 `PointwiseRep I`（每个接受输出都是某个 profile 在同一输入上的输出）；`spec_structured`：每个 profile 的解析器都满足。构造：`umsg n` 是一条完整请求，目标是带 userinfo 的 http URI（24 个字段之一 `userinfo_ok`），另加 `n` 行填充头，由 H1Ser.v 的 `ser` 写出；`umsg_lenient`：`lenient` 整条读完、不剩字节；`umsg_strict`：`strict` 不接受；`umsg_length`：长度超过 `n`。对这样的 `u`，`up u` 在以 `u` 开头的输入上取 `lenient`，在 `u` 的真前缀上答 `ONeedMore`，其余取 `strict`；`down u` 在以 `u` 开头的输入上拒绝，其余取 `lenient`。`up_structured`、`down_structured`：两者都满足 `Structured`；关键是完整消息 `u` 的真前缀既不被 `lenient` 接受也不被拒绝（`lenient_prefix`、`lenient_prefix_rej`），`strict` 也不接受（`strict_prefix`）。结论：`upper_rep_structured_finite_silent`、`lower_rep_structured_finite_silent`（任意有限输入表），`upper_rep_structured_adaptive_silent`、`lower_rep_structured_adaptive_silent`（任意自适应策略和次数），一个成员就是 profile 本身。所以 BG03 的结论不依赖于离开结构化空间。
+
+**G03 适用范围。** 不可能性结论的准确表述：对不受限制的实现空间（BG03），以及对满足 `Structured` 的实现空间（BH06），任何预先给定的有限观察预算都无法普遍决定上下界表示性质。它不排除更强的、非结构性的先验（例如「实现属于某个已知有限族」，或「实现就是某个 profile」时 `profile_upper_rep` 直接给出表示）；这类先验是实现可信证据的问题，留给 BI 阶段。所有构造都是模型内的解析器，不对应任何真实实现。
+
+**BH07 依赖与可信基。** 见 `docs/profile-v1.md`：AA–BH 的核心定理依赖链、可信基与未解决假设。
+
+**BH08 冻结 Profile v1。** `ProfileV1.profile_v1_baseline` 把今后语义扩展必须保持（或明确替换）的结论写成一个命题：24 个探针、`3·3·2^20` 个行为类、每个 profile 的结构性质、偏序与格、关系伽罗瓦连接与闭包、最优界的计算、覆盖分解、结构化空间上的不可辨识性。每个合取项由原定理证明，任何一个被破坏，这个文件就编译不过；它的 `Print Assumptions` 与其他推断定理一起在 CI 中检查。
+
+## 20. 后续
+
+- BI：实现可信证据。厂商行为契约、可验证的配置与版本约束、独立模型的精化证明、部分源码下的模块化验证、实现假设的可审计性；评审建议先做这一步，再增加 Profile 参数。
 - 拒绝状态码的观察等价与对应的等价类数（关闭标志已由 BB02 补上）。
 - 通用部分 `SemanticCloseCoverage I lenient` 能否再拆成按决策点的局部条件，使每一条单独对应一类实现行为。
 - 消耗前缀充分性之外，还有哪些与协议无关的结构条件能定到读法或关闭标志。
