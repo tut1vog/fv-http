@@ -30,7 +30,7 @@ From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec CompStream CompTrace ReqFwd Pair ReqFwdSp ChainTrace ChainSecure
   InstH1 SpFull ClosePolicy.
 From FvHttp Require NgxReqLine NgxHeaders NgxChunked NgxReq NgxPolicy.
-From FvNgxBridge Require ReqLineStep ImplDecide ImplTarget ImplConn ImplSecure.
+From FvNgxBridge Require ReqLineStep ImplDecide ImplTarget ImplConn ImplSecure ImplTiles.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope string_scope.
@@ -172,26 +172,26 @@ Section Conn.
 
   Abbreviation CReachI := (I.CReach early hostv mr2).
 
-  (** Each committed request is nginx's decision on a stretch of the
-      client's bytes. *)
-  Definition FromWire (k : I.kst) (q : D.creq) : Prop :=
-    exists x r cl, D.c_req early (ReqLineStep.zs x) = D.CAcc q r cl /\ length x <= length (I.cwire k).
+  (** Each committed request is nginx's decision on a contiguous
+      stretch of the client's bytes ([ImplTiles.WireSlice]). *)
+  Definition FromWire (k : I.kst) (q : D.creq) : Prop := ImplTiles.WireSlice early (I.cwire k) q.
 
+  (** The buffer is the delivered prefix of the client's bytes, and the
+      committed requests tile the client's bytes from 0 to [b->pos], in
+      order ([ImplTiles.Tiles]). *)
   Definition BufInv (c : I.cst) : Prop :=
     I.n_in (I.cn c) = ReqLineStep.zs (firstn (length (I.n_in (I.cn c))) (I.cwire (I.ck c))) /\
     length (I.n_in (I.cn c)) <= I.k_net (I.ck c) /\ I.k_net (I.ck c) <= length (I.cwire (I.ck c)) /\
     (I.k_tail (I.ck c) = [] \/ I.k_fclosed (I.ck c) = true) /\
-    (forall q, In q (I.n_reqs (I.cn c)) -> FromWire (I.ck c) q).
-
-  Lemma from_wire_mono k k' q : length (I.cwire k) <= length (I.cwire k') -> FromWire k q -> FromWire k' q.
-  Proof. intros L (x & r & cl & E & Lx). exists x, r, cl. split; [exact E|lia]. Qed.
+    I.n_pos (I.cn c) <= length (I.n_in (I.cn c)) /\
+    ImplTiles.Tiles early (I.cwire (I.ck c)) 0 (I.n_reqs (I.cn c)) (I.n_pos (I.cn c)).
 
   Theorem buf_inv c : CReachI c -> BufInv c.
   Proof.
     induction 1 as [|c c' _ IH St].
     - unfold BufInv, I.cinit, I.cwire. cbn. split; [reflexivity|]. split; [lia|]. split; [lia|].
-      split; [left; reflexivity|]. intros q [].
-    - destruct IH as (Hin & H1 & H2 & Ht & Hf).
+      split; [left; reflexivity|]. split; [lia|reflexivity].
+    - destruct IH as (Hin & H1 & H2 & Ht & Hp & Hf).
       destruct St as [fw0 tl net n u w Pw|fw0 tl net n u w j Pw Lj|k n u d L1 L2|k n u d Cl L1 L2
                      |k n u q r cl Cl E|k n u Cl E|k n u|k n u d L1 L2|k n u q r cl B E|k n u B E|k n u];
         cbn [I.ck I.cn I.cu I.k_fwd I.k_tail I.k_fclosed I.k_net I.n_in I.n_pos I.n_reqs I.n_closed
@@ -202,37 +202,49 @@ Section Conn.
           by (unfold I.cwire; cbn; rewrite flat_map_app; cbn; rewrite !app_nil_r; reflexivity).
         rewrite Ew, I.firstn_ext_app by lia.
         split; [exact Hin|]. split; [lia|]. split; [rewrite length_app; lia|]. split; [left; reflexivity|].
-        intros q Hq. apply (from_wire_mono (I.K fw0 [] false net)); [rewrite Ew, length_app; lia|exact (Hf q Hq)].
+        split; [exact Hp|]. apply ImplTiles.tiles_ext. exact Hf.
       + destruct Ht as [-> | Hc]; [|discriminate].
         assert (Ew : I.cwire (I.K fw0 (firstn j (qw_bytes w)) true net) = I.cwire (I.K fw0 [] false net) ++ firstn j (qw_bytes w))
           by (unfold I.cwire; cbn; rewrite app_nil_r; reflexivity).
         rewrite Ew, I.firstn_ext_app by lia.
         split; [exact Hin|]. split; [lia|]. split; [rewrite length_app; lia|]. split; [right; reflexivity|].
-        intros q Hq. apply (from_wire_mono (I.K fw0 [] false net)); [rewrite Ew, length_app; lia|exact (Hf q Hq)].
+        split; [exact Hp|]. apply ImplTiles.tiles_ext. exact Hf.
       + assert (Ew : I.cwire (I.K (I.k_fwd k) (I.k_tail k) (I.k_fclosed k) d) = I.cwire k) by reflexivity.
-        rewrite Ew. split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|].
-        intros q Hq. apply (from_wire_mono k); [rewrite Ew; lia|exact (Hf q Hq)].
+        rewrite Ew. split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. split; [exact Hp|exact Hf].
       + destruct (I.recv_any_split (I.n_in n) (I.cwire k) d Hin L1 ltac:(lia)) as [E1 E2].
-        rewrite E2. split; [exact E1|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. exact Hf.
-      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|].
-        intros q' Hq'. apply in_app_or in Hq' as [Hq'|[<-|[]]]; [exact (Hf q' Hq')|].
-        exists (skipn (I.n_pos n) (firstn (length (I.n_in n)) (I.cwire k))), r, cl. split.
-        * unfold I.cbuf in E. rewrite Hin in E at 1. unfold ReqLineStep.zs in E |- *. rewrite <- skipn_map. exact E.
-        * rewrite length_skipn, length_firstn. lia.
-      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. exact Hf.
-      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. exact Hf.
-      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. exact Hf.
-      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. exact Hf.
-      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. exact Hf.
-      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. exact Hf.
+        rewrite E2. split; [exact E1|]. split; [lia|]. split; [lia|]. split; [exact Ht|].
+        split; [lia|exact Hf].
+      + destruct (ImplTiles.tiles_accept early (I.cwire k) (I.n_in n) (I.n_pos n) (I.n_reqs n) q r cl
+                    Hin ltac:(lia) Hp Hf E) as [T Lp].
+        split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. split; [exact Lp|exact T].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. split; [exact Hp|exact Hf].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. split; [exact Hp|exact Hf].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. split; [exact Hp|exact Hf].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. split; [exact Hp|exact Hf].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. split; [exact Hp|exact Hf].
+      + split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [exact Ht|]. split; [exact Hp|exact Hf].
   Qed.
+
+  (** AD2-01: each committed request is nginx's decision on a contiguous
+      stretch of the client's bytes. *)
+  Corollary conn_from_wire c q : CReachI c -> In q (I.n_reqs (I.cn c)) -> FromWire (I.ck c) q.
+  Proof.
+    intros R Hq. destruct (buf_inv c R) as (_ & _ & _ & _ & _ & Hf).
+    exact (ImplTiles.tiles_slice early _ _ _ _ q Hf Hq).
+  Qed.
+
+  (** AD2-02: the committed requests consumed consecutive stretches of
+      the client's bytes, in order, from its first byte to [b->pos]. *)
+  Corollary conn_tiles c : CReachI c ->
+    ImplTiles.Tiles early (I.cwire (I.ck c)) 0 (I.n_reqs (I.cn c)) (I.n_pos (I.cn c)).
+  Proof. intros R. destruct (buf_inv c R) as (_ & _ & _ & _ & _ & Hf). exact Hf. Qed.
 
   (** AD3: no committed body is longer than what the client sent. *)
   Corollary conn_body_le c q : CReachI c -> In q (I.n_reqs (I.cn c)) ->
     length (D.c_body q) <= length (I.cwire (I.ck c)).
   Proof.
-    intros R Hq. destruct (buf_inv c R) as (_ & _ & _ & _ & Hf).
-    destruct (Hf q Hq) as (x & r & cl & E & Lx). pose proof (c_req_body_le _ _ _ _ _ E). lia.
+    intros R Hq. destruct (conn_from_wire c q R Hq) as (a & e & r & cl & Hae & Le & E).
+    pose proof (c_req_body_le _ _ _ _ _ E). rewrite ImplTiles.length_sl in * by exact Le. lia.
   Qed.
 
   Lemma host_cfg_nonnil : HostCfg hostv -> hostv <> [].
@@ -246,8 +258,7 @@ Section Conn.
     (forall q, In q (I.n_reqs (I.cn c)) -> T.is_origin q = true) ->
     ImplSecure.AllFwdable hostv c.
   Proof.
-    intros R Hc Lw Ht Ho q Hq. destruct (buf_inv c R) as (_ & _ & _ & _ & Hf).
-    destruct (Hf q Hq) as (x & r & cl & E & Lx).
+    intros R Hc Lw Ht Ho q Hq. destruct (conn_from_wire c q R Hq) as (a & e & r & cl & _ & _ & E).
     destruct (c_req_method_token _ _ _ _ _ E) as [Hm Hn].
     split.
     - apply (ok_of_split hostv q (proj1 Hc) Hm Hn). split; [exact Hc|exact (Ht q Hq)].

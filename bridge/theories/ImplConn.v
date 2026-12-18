@@ -55,7 +55,7 @@ From Stdlib Require Import List Bool Arith Lia ZArith.
 From FvHttp Require Import Bytes Spec CompStream CompRefine CompTrace ReqFwd Pair ReqFwdSp ChainTrace ClosePolicy.
 From FvHttp Require NgxPolicy Middle.
 From NginxFV Require SpecProxyRequest.
-From FvNgxBridge Require ReqLineStep BridgeProxyRequest ImplDecide ImplTarget.
+From FvNgxBridge Require ReqLineStep BridgeProxyRequest ImplDecide ImplTarget HeaderLowcase.
 Import ListNotations.
 
 Module W := NginxFV.SpecProxyRequest.
@@ -97,7 +97,9 @@ Section Conn.
 
   (** [h->lowcase_key], which [ngx_http_process_request_headers] fills
       in from what the header parser left; [HeaderLowcase.hcaller_lowcase]
-      shows it is this for every field kept (IR2-T6). *)
+      shows it is this for every field kept (IR2-T6).  [CAccept] writes
+      the keys the C model computes ([cwrite_k], [HeaderLowcase.c_keys]);
+      [cwrite_k_bridge] brings them back to this (AD2-04). *)
   Definition t_lowcase (n : list Z) : list Z := zs (lower (bs n)).
 
   Definition c_hdrz (f : list Z * list Z) : W.hdr := W.Hdr (fst f) (snd f) (t_lowcase (fst f)).
@@ -107,6 +109,27 @@ Section Conn.
   Definition cwrite (q : D.creq) : list Z :=
     W.request (W.proxy_vf 0 1 (Z.of_nat (length (D.c_body q))) false) W.default_hidden
       (D.c_m q) (D.c_t q) (zs hostv) (W.default_entries 0 1) (map c_hdrz (D.c_fs q)) ++ D.c_body q.
+
+  (** The same buffer with each field's [h->lowcase_key] as nginx
+      computed it ([HeaderLowcase.c_keys]), not as [t_lowcase] says it
+      is: what [CAccept] writes (AD2-04). *)
+  Definition c_hdrk (p : (list Z * list Z) * list Z) : W.hdr := W.Hdr (fst (fst p)) (snd (fst p)) (snd p).
+
+  Definition cwrite_k (q : D.creq) (ks : list (list Z)) : list Z :=
+    W.request (W.proxy_vf 0 1 (Z.of_nat (length (D.c_body q))) false) W.default_hidden
+      (D.c_m q) (D.c_t q) (zs hostv) (W.default_entries 0 1) (map c_hdrk (combine (D.c_fs q) ks)) ++ D.c_body q.
+
+  Lemma cwrite_k_eq q ks : ks = map (fun f => t_lowcase (fst f)) (D.c_fs q) -> cwrite_k q ks = cwrite q.
+  Proof.
+    intros ->. unfold cwrite_k, cwrite. do 2 f_equal.
+    induction (D.c_fs q) as [|f fs IH]; [reflexivity|]. cbn [map combine]. rewrite IH. reflexivity.
+  Qed.
+
+  (** The keys nginx computed on a buffer it accepted are [t_lowcase] of
+      the names ([HeaderLowcase.c_keys_bridge]). *)
+  Lemma cwrite_k_bridge x q r c t : D.c_req early (zs x) = D.CAcc q r c ->
+    cwrite_k (T.set_t q t) (HeaderLowcase.c_keys (zs x)) = cwrite (T.set_t q t).
+  Proof. intros E. apply cwrite_k_eq. exact (HeaderLowcase.c_keys_bridge early x q r c E). Qed.
 
   (** The model's write for a request nginx committed. *)
   Definition fw (q : D.creq) : qwrite := fwd_of hostv true part (D.areq q).
@@ -174,7 +197,7 @@ Section Conn.
   | CAccept k n u q r c : n_closed n = false -> D.c_req early (cbuf n) = D.CAcc q r c ->
       CStep (C k n u)
         (C k (Nn (n_in n) (n_pos n + (length (cbuf n) - length r)) (n_reqs n ++ [q]) c
-                 (n_fq n ++ [q]) (n_out n ++ cwrite (T.set_t q (T.c_uri (cbuf n))))) u)
+                 (n_fq n ++ [q]) (n_out n ++ cwrite_k (T.set_t q (T.c_uri (cbuf n))) (HeaderLowcase.c_keys (cbuf n)))) u)
   (* nginx: the request is refused (error page, then close) *)
   | CReject k n u : n_closed n = false -> D.c_req early (cbuf n) = D.CRej ->
       CStep (C k n u) (C k (Nn (n_in n) (n_pos n) (n_reqs n) true (n_fq n) (n_out n)) u)
@@ -307,8 +330,8 @@ Section Conn.
       destruct Fq as (Ok & Bd & Ho).
       pose proof (cbuf_avail (C k n u) Ic) as Eb. cbn [cn] in Eb.
       rewrite Eb in E. destruct (c_req_enc_shape _ _ _ _ E) as [Enq Er].
-      assert (Ew : cwrite (T.set_t q (T.c_uri (cbuf n))) = cwrite q).
-      { rewrite Eb, (proj1 (T.c_uri_bridge _ _ _ _ _ E)). fold (T.fwq q).
+      assert (Ew : cwrite_k (T.set_t q (T.c_uri (cbuf n))) (HeaderLowcase.c_keys (cbuf n)) = cwrite q).
+      { rewrite Eb, (cwrite_k_bridge _ _ _ _ _ E), (proj1 (T.c_uri_bridge _ _ _ _ _ E)). fold (T.fwq q).
         destruct Enq as (m0 & t0 & v0 & fs0 & b0 & Eq0).
         rewrite (T.fwq_origin q t0); [reflexivity| |exact Ho]. rewrite Eq0. reflexivity. }
       assert (M1 := mr1_cbuf (C k n u) Ic). cbn [cn] in M1. rewrite Eb, E in M1. cbn [D.aout] in M1.

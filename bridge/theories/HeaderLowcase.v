@@ -28,18 +28,24 @@
       field's [lowcase_key] the way the caller does; [hcaller_lk_eq]: the
       key of every field is [ImplConn.t_lowcase] of its name.
 
+    - [c_keys], [c_keys_bridge] (AD2-04): the keys nginx computes for a
+      buffer, from the C request-line model and [hcaller_lk]; on every
+      request nginx commits they are the lower-cased names.  The
+      implementation's write ([ImplConn.cwrite_k]) takes them.
+
     [ngx_strlow] is taken as its definition (a loop of [ngx_tolower],
     src/core/ngx_string.c); it has no VST proof here. *)
 
 From Stdlib Require Import List Bool Arith Lia ZArith.
 From FvHttp Require Import Bytes.
-From NginxFV Require SpecHeader.
+From NginxFV Require SpecHeader SpecRequestLine.
 From FvNgxBridge Require ReqLineStep BridgeHeaders ImplDecide.
 From FvHttp Require NgxHeaders.
 Import ListNotations.
 
 Module C := NginxFV.SpecHeader.
 Module BH := FvNgxBridge.BridgeHeaders.
+Module RL := NginxFV.SpecRequestLine.
 Abbreviation zs := ReqLineStep.zs.
 
 Local Open Scope Z_scope.
@@ -341,4 +347,53 @@ Proof.
   destruct (NgxHeaders.ngx_headers x) as [fs0 r0| |]; cbn [BH.lift with_key]; try discriminate.
   intros H. injection H as <- _. rewrite map_map. apply Forall_map. apply Forall_forall.
   intros f _. cbn [fst snd]. rewrite ImplDecide.bs_zs, strlow_zs. reflexivity.
+Qed.
+
+(** ** AD2-04: the keys of a committed request *)
+
+(** The [lowcase_key]s nginx computes for the fields of the request in
+    [s]: the request line parsed by the C code ([SpecRequestLine.parse]),
+    then [hcaller_lk] on the bytes after it (no fields for HTTP/0.9). *)
+Definition c_keys (s : list Z) : list (list Z) :=
+  let r := RL.parse s 0 RL.fresh in
+  match RL.r_pos r, RL.r_version r with
+  | Some k, Some ver =>
+      if ver <? 1000 then []
+      else
+        let s1 := skipn (Z.to_nat k) s in
+        match hcaller_lk (Datatypes.S (Datatypes.S (length s1))) s1 0 with
+        | HLDone fs _ => map snd fs
+        | _ => []
+        end
+  | _, _ => []
+  end.
+
+(** On every request nginx commits, the keys it computed are, field by
+    field, the lower-cased names of the fields the decision returns. *)
+Theorem c_keys_bridge early x q r c : ImplDecide.c_req early (zs x) = ImplDecide.CAcc q r c ->
+  c_keys (zs x) = map (fun f => zs (lower (ImplDecide.bs (fst f)))) (ImplDecide.c_fs q).
+Proof.
+  unfold ImplDecide.c_req, c_keys. cbv zeta.
+  destruct (RL.r_rc (RL.parse (zs x) 0 RL.fresh) =? RL.NGX_AGAIN); [discriminate|].
+  destruct (negb (RL.r_rc (RL.parse (zs x) 0 RL.fresh) =? RL.NGX_OK)); [discriminate|].
+  destruct (RL.r_pos (RL.parse (zs x) 0 RL.fresh)) as [k|]; [|discriminate].
+  destruct (RL.r_version (RL.parse (zs x) 0 RL.fresh)) as [ver|]; [|discriminate].
+  destruct (RL.s_rs (RL.r_st (RL.parse (zs x) 0 RL.fresh))), (RL.s_me (RL.r_st (RL.parse (zs x) 0 RL.fresh)));
+    try discriminate.
+  destruct (negb (ImplDecide.c_host_ok (zs x) (RL.r_st (RL.parse (zs x) 0 RL.fresh)))); [discriminate|].
+  destruct (ver <? 1000).
+  { intros H. injection H as <- _ _. reflexivity. }
+  assert (Es : skipn (Z.to_nat k) (zs x) = zs (skipn (Z.to_nat k) x))
+    by (unfold zs, ReqLineStep.zs; rewrite skipn_map; reflexivity).
+  rewrite Es. rewrite hcaller_lk_eq by lia.
+  replace (length (zs (skipn (Z.to_nat k) x))) with (length (skipn (Z.to_nat k) x))
+    by (unfold zs, ReqLineStep.zs; rewrite length_map; reflexivity).
+  rewrite BH.headers_bridge.
+  destruct (NgxHeaders.ngx_headers (skipn (Z.to_nat k) x)) as [fs0 r0| |]; cbn [BH.lift with_key]; try discriminate.
+  match goal with |- context [ImplDecide.t_handle ?l] => destruct (ImplDecide.t_handle l) end; [|discriminate].
+  match goal with |- context [if negb ?b then _ else _] => destruct (negb b) end; [discriminate|].
+  match goal with |- context [ImplDecide.c_read_body ?a ?b] => destruct (ImplDecide.c_read_body a b) end;
+    try discriminate.
+  intros H. injection H as <- _ _. cbn [ImplDecide.c_fs].
+  rewrite !map_map. apply map_ext. intros f. cbn [fst snd]. rewrite ImplDecide.bs_zs, strlow_zs. reflexivity.
 Qed.
