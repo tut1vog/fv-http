@@ -194,7 +194,7 @@ Section Input.
       end
     else Some (hst, upd_in I s (SIn blk (i_fs x) (i_data x) (i_tr x))).
 
-  Definition in_frame (hst : Hpack.hstate) (I : nat -> sin) (f : H2Wire.frame) : option (Hpack.hstate * (nat -> sin)) :=
+  Definition in_frame0 (hst : Hpack.hstate) (I : nat -> sin) (f : H2Wire.frame) : option (Hpack.hstate * (nat -> sin)) :=
     let s := H2Wire.f_sid f in
     let fl := H2Wire.f_flags f in
     if Nat.eqb (H2Wire.f_type f) H2Wire.FT_HEADERS then
@@ -211,22 +211,37 @@ Section Input.
       end
     else Some (hst, I).
 
-  Definition in0 : Hpack.hstate * (nat -> sin) := (Hpack.hstate0 hp, fun _ => sin0).
-
-  Fixpoint in_run (st : Hpack.hstate * (nat -> sin)) (fs : list H2Wire.frame) : option (Hpack.hstate * (nat -> sin)) :=
-    match fs with
-    | [] => Some st
-    | f :: fs' => match in_frame (fst st) (snd st) f with Some st' => in_run st' fs' | None => None end
+  (** Z06: a frame the stream did not accept ([ok] false: the connection
+      answered with a stream error) still goes through the HPACK decoder,
+      which keeps the connection's table in step (RFC 9113 §4.3), but
+      adds nothing to the stream's input. *)
+  Definition in_frame (hst : Hpack.hstate) (I : nat -> sin) (f : H2Wire.frame) (ok : bool)
+    : option (Hpack.hstate * (nat -> sin)) :=
+    match in_frame0 hst I f with
+    | Some (hst', I') => Some (hst', if ok then I' else I)
+    | None => None
     end.
 
-  Lemma in_run_app st fs f : in_run st (fs ++ [f]) =
-    match in_run st fs with Some st' => in_frame (fst st') (snd st') f | None => None end.
+  Definition in0 : Hpack.hstate * (nat -> sin) := (Hpack.hstate0 hp, fun _ => sin0).
+
+  Fixpoint in_run (st : Hpack.hstate * (nat -> sin)) (fs : list (H2Wire.frame * bool)) : option (Hpack.hstate * (nat -> sin)) :=
+    match fs with
+    | [] => Some st
+    | (f, ok) :: fs' => match in_frame (fst st) (snd st) f ok with Some st' => in_run st' fs' | None => None end
+    end.
+
+  Lemma in_run_app st fs f ok : in_run st (fs ++ [(f, ok)]) =
+    match in_run st fs with Some st' => in_frame (fst st') (snd st') f ok | None => None end.
   Proof.
-    revert st. induction fs as [|g fs IH]; intros st; cbn.
-    - destruct (in_frame (fst st) (snd st) f) as [[a b]|]; reflexivity.
-    - destruct (in_frame (fst st) (snd st) g) as [st1|]; [apply IH|reflexivity].
+    revert st. induction fs as [|[g o] fs IH]; intros st; cbn.
+    - destruct (in_frame (fst st) (snd st) f ok) as [[a b]|]; reflexivity.
+    - destruct (in_frame (fst st) (snd st) g o) as [st1|]; [apply IH|reflexivity].
   Qed.
 End Input.
+
+(** Whether the stream accepted the frame. *)
+Definition ok_of (res : H2State.conn_step_result) : bool :=
+  match res with H2State.CStepOk _ => true | _ => false end.
 
 (** ** X06, X04: nginx's translation of a stream, and the request it accepted *)
 Section H2Chain.
@@ -286,13 +301,14 @@ Section H2Chain.
   (** ** X07: the joint system *)
   Abbreviation st := (CompTrace.st byte qwrite request).
 
-  (** [h_fr]: the frames of the run the connection survived, in order;
+  (** [h_fr]: the frames of the run the connection survived, in order, each
+      with whether its stream accepted it ([ok_of]);
       [h_hp], [h_in]: the HPACK state and the streams' inputs they give;
       [h_log]: each commit with the stream's input at that moment. *)
   Record hj := HJ {
     h_c : H2State.conn; h_al : list nat; h_en : list nat; h_hb : list nat; h_rs : list nat; h_cm : list nat;
     h_ws : list qwrite; h_s2 : st;
-    h_fr : list H2Wire.frame; h_hp : Hpack.hstate; h_in : nat -> sin; h_log : list (nat * sin);
+    h_fr : list (H2Wire.frame * bool); h_hp : Hpack.hstate; h_in : nat -> sin; h_log : list (nat * sin);
   }.
 
   Definition hinit : hj := HJ H2State.conn0 [] [] [] [] [] [] (init _ _ _) [] (Hpack.hstate0 hp) (fun _ => sin0) [].
@@ -311,11 +327,11 @@ Section H2Chain.
   Inductive HStep : hj -> hj -> Prop :=
   | HFrame S f res c' hst' I' nw :
       H2State.conn_recv p r limit (h_c S) f = res -> survives res c' ->
-      in_frame hp (h_hp S) (h_in S) f = Some (hst', I') ->
+      in_frame hp (h_hp S) (h_in S) f (ok_of res) = Some (hst', I') ->
       Forall2 (fun s w => h2tr (I' s) s w) (cmn S f res c') nw -> s_fclosed _ _ _ (h_s2 S) = false ->
       HStep S (HJ c' (h_al S ++ opened_by (h_c S) c' f) (h_en S ++ ended_by (h_c S) c' f) (hb_next (h_hb S) f res)
                  (h_rs S ++ reset_by f res) (h_cm S ++ cmn S f res c') (h_ws S ++ nw) (write_all (h_s2 S) nw)
-                 (h_fr S ++ [f]) hst' I' (h_log S ++ map (fun s => (s, I' s)) (cmn S f res c')))
+                 (h_fr S ++ [(f, ok_of res)]) hst' I' (h_log S ++ map (fun s => (s, I' s)) (cmn S f res c')))
   | HBack S e s2' : back_ev e -> Step2 (h_s2 S) e s2' ->
       HStep S (HJ (h_c S) (h_al S) (h_en S) (h_hb S) (h_rs S) (h_cm S) (h_ws S) s2' (h_fr S) (h_hp S) (h_in S) (h_log S)).
 
@@ -367,7 +383,7 @@ Section H2Chain.
           split; [rewrite length_app; lia|]. split; [|reflexivity].
           rewrite firstn_app, (proj2 (Nat.sub_0_le k (length (h_fr S))) Lk), firstn_O, app_nil_r. exact Ek.
         * apply nth_error_In in E. apply in_map_iff in E as (s0 & Eq & _). injection Eq as E1 E2. subst.
-          exists (length (h_fr S ++ [f])), hst', I'. split; [lia|]. split; [|reflexivity].
+          exists (length (h_fr S ++ [(f, ok_of (H2State.conn_recv p r limit (h_c S) f))])), hst', I'. split; [lia|]. split; [|reflexivity].
           rewrite firstn_all, in_run_app, Er. exact Ei.
   Qed.
 

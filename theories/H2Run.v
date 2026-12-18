@@ -75,7 +75,7 @@ Section Fn.
     match e with
     | HEFrame f =>
         let res := H2State.conn_recv p r limit (h_c S) f in
-        match c_of res, in_frame hp (h_hp S) (h_in S) f with
+        match c_of res, in_frame hp (h_hp S) (h_in S) f (ok_of res) with
         | Some c', Some (hst', I') =>
             match ws_of I' (cmn early S f res c') with
             | None => None
@@ -83,7 +83,7 @@ Section Fn.
                 if s_fclosed _ _ _ (h_s2 S) then None else
                 Some (HJ c' (h_al S ++ opened_by (h_c S) c' f) (h_en S ++ ended_by (h_c S) c' f) (hb_next (h_hb S) f res)
                          (h_rs S ++ reset_by f res) (h_cm S ++ cmn early S f res c') (h_ws S ++ nw) (write_all (h_s2 S) nw)
-                         (h_fr S ++ [f]) hst' I' (h_log S ++ map (fun s => (s, I' s)) (cmn early S f res c')))
+                         (h_fr S ++ [(f, ok_of res)]) hst' I' (h_log S ++ map (fun s => (s, I' s)) (cmn early S f res c')))
             end
         | _, _ => None
         end
@@ -108,7 +108,7 @@ Section Fn.
   Proof.
     intros H. destruct e as [f|e]; cbn [hstep_fn] in H.
     - destruct (c_of _) as [c'|] eqn:Ec; [|discriminate].
-      destruct (in_frame hp (h_hp S) (h_in S) f) as [[hst' I']|] eqn:Ei; [|discriminate].
+      destruct (in_frame hp (h_hp S) (h_in S) f _) as [[hst' I']|] eqn:Ei; [|discriminate].
       destruct (ws_of _ _) as [nw|] eqn:Ew; [|discriminate].
       destruct (s_fclosed _ _ _ (h_s2 S)) eqn:Fc; [discriminate|]. injection H as <-.
       eapply HFrame; [reflexivity|apply c_of_survives, Ec|exact Ei|apply ws_of_sound, Ew|exact Fc].
@@ -189,7 +189,7 @@ Theorem chain_h2_witness :
     hobserve S = ([1; 3], [3; 1], 2, 2,
                   [(b2 "GET", b2 "/b", [b2 "b"], []); (b2 "POST", b2 "/a", [b2 "b"], b2 "hi")],
                   [(3, []); (1, [b2 "h"; b2 "i"])]) /\
-    h_fr S = [f_open1; f_req3; f_d1; f_end1] /\ rt_ok (h_ws S).
+    h_fr S = [(f_open1, true); (f_req3, true); (f_d1, true); (f_end1, true)] /\ rt_ok (h_ws S).
 Proof.
   destruct run_d_some as [S HS]. exists S. split; [exact (run_d_reach S HS)|].
   vm_compute in HS. injection HS as <-. split; [vm_compute; reflexivity|]. split; [reflexivity|].
@@ -222,7 +222,7 @@ Theorem chain_h2_witness_bound :
   exists S a, HRex S /\ nth_error (s_got _ _ _ (h_s2 S)) 1 = Some a /\
     req_body a = b2 "hi" /\ req_method a = b2 "POST" /\ req_target a = b2 "/a" /\
     exists x, nth_error (h_log S) 1 = Some (1, x) /\ i_data x = [b2 "h"; b2 "i"] /\
-      exists k hst I, k <= 4 /\ in_run Hpack.p_std (in0 Hpack.p_std) (firstn k [f_open1; f_req3; f_d1; f_end1]) = Some (hst, I) /\ x = I 1.
+      exists k hst I, k <= 4 /\ in_run Hpack.p_std (in0 Hpack.p_std) (firstn k [(f_open1, true); (f_req3, true); (f_d1, true); (f_end1, true)]) = Some (hst, I) /\ x = I 1.
 Proof.
   destruct chain_h2_witness as (S & H & O & Ef & Rt).
   destruct (nth_error (s_got _ _ _ (h_s2 S)) 1) as [a|] eqn:Ea;
