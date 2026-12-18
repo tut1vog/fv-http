@@ -44,7 +44,7 @@ From Stdlib Require Import List Bool Arith Lia ZArith NArith.
 From FvHttp Require Import Bytes.
 From FvHttp Require Spec NgxReqLine NgxHeaders NgxChunked NgxReq NgxPolicy CompStream NgxNgx.
 From NginxFV Require SpecRequestLine SpecHost SpecPrhHeader SpecChunked.
-From FvNgxBridge Require ReqLineStep BridgeReqLine BridgeHost BridgeHeaders BridgeChunked BridgePrh.
+From FvNgxBridge Require ReqLineStep BridgeReqLine BridgeHost BridgeHeaders BridgeChunked BridgePrh BridgeConn.
 Import ListNotations.
 Local Open Scope list_scope.
 
@@ -129,7 +129,10 @@ Section Decide.
   Definition t_target (s : list Z) : list Z :=
     match N.ngx_reqline (bs s) with N.LDone (_, t, _) _ => zs t | _ => [] end.
 
-  Definition t_handle (fs : list Spec.field) : option R.nix := R.handle_all R.nix0 fs.
+  (** IC04: the handler chain, with the Connection handler's connection
+      type computed by the C model ([BridgeConn.c_handle]); the dispatch
+      by name and the other handlers are still read from the source. *)
+  Definition t_handle (fs : list Spec.field) : option R.nix := FvNgxBridge.BridgeConn.c_handle_all R.nix0 fs.
 
   Definition t_close (v : nat * nat) (st : R.nix) : bool := negb (BP.keep_of v st).
 
@@ -287,6 +290,7 @@ Section Decide.
         rewrite BH.headers_bridge.
         destruct (NgxHeaders.ngx_headers x') as [fs x2| |] eqn:Ehd; cbn [BH.lift]; try reflexivity.
         rewrite bpair_zs. unfold t_handle.
+        rewrite (FvNgxBridge.BridgeConn.c_handle_all_eq fs (FvNgxBridge.BridgeConn.ngx_headers_nonul _ _ _ Ehd)).
         destruct (R.handle_all R.nix0 fs) as [s|] eqn:Ehs; [|reflexivity].
         pose proof (BP.ngx_req_prh lim x m t (1, mi) x' fs x2 s Erl Eh eq_refl Ehd Ehs) as Q.
         unfold R.ngx_req in Q. rewrite Erl, Eh, Ehd, Ehs in Q. cbn [fst Nat.eqb] in Q. rewrite Q. clear Q.

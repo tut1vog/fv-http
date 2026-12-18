@@ -60,18 +60,21 @@ hop 2 的前缀定理不受影响，`conn_body_le`、`fwdable_of_parts` 改为�
 
 | 引理 | `impl_chain_secure_scoped` | `impl_raw_secure` | `pool_isolation` | `rr_e2e` | `rr_e2e_indexed` | `int_secure` | `int_safe` | `raw_impl_secure` | `bi_impl_secure` | 说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `reqline_bridge`、`headers_bridge`、`chunked_bridge`、`prh_bridge`、`host_ok_corr`、`create_request_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | VST 模型与 fv-http 函数模型的六条桥接（T1、T2） |
+| `reqline_bridge`、`headers_bridge`、`chunked_bridge`、`prh_bridge`、`validate_host_bridge`、`host_ok_corr`、`create_request_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | VST 模型与 fv-http 函数模型的六条桥接（T1、T2） |
 | `c_req_enc` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `c_req` 由 C 模型组合而成 |
 | `reqline_uri`、`c_uri_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 转发 target（T4） |
 | `parse_lowkey`、`hcaller_lk_eq`、`c_keys_bridge`、`cwrite_k_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `lowcase_key`（T6，AD2-04） |
 | `cwrite_bridge` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | C 写出等于 `fwd_of` 的序列化（IR06） |
 | `recv_any_split` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `recv()` 任意分片（IR04） |
 | `ngx_req_suffix`、`tiles_accept` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 来源与消费区间（AD2-01、02） |
+| `conn_bridge`、`c_handle_all_eq`、`ngx_headers_nonul` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Connection 处理函数取 C 模型（IC04，`docs/impl-closure.md`） |
 | `c_req_stable` | — | — | — | — | — | — | — | — | — | 模型每次在整个缓冲区上重新判定，不需要它 |
 | `hcaller_lowcase` | — | — | — | — | — | — | — | — | — | 主路径上由 `c_keys_bridge` 取代 |
 | `parse_two_calls`、`parse_calls`、`chunked_two_calls`、`chunked_calls` | — | — | — | — | — | — | — | — | — | 论证「`c_req` 一次调用」这一建模选择（T7）；C 侧没有调用方循环的规格可以组合 |
+| `hreads_eq` | — | — | — | — | — | — | — | — | — | 头部行循环跨读取等于一次读完（IC05）；模型仍在整个缓冲区上判定 |
+| `status_bridge` | — | — | — | — | — | — | — | — | — | 上游状态行（IC08）；模型读响应用参数 `xr`（`d_reader`），不用 `NgxResp` |
 
-最后一行是仍然存在的组合缺口：`ImplDecide.c_req` 把头部行和 chunked 解析器各调用一次，作用在已收到的全部字节上；nginx 则是每次 `recv()` 后续读。续读引理证明了两者对解析器本身给出相同结果，但 nginx 的调用方循环（`ngx_http_read_request_header`、`ngx_http_process_request_headers`、请求体过滤器）和缓冲区搬移（`ngx_http_alloc_large_header_buffer`）在 fv-nginx 里没有 VST 规格，因此没有一个「调用方循环 = `c_req`」的机器检查定理。这仍是 T3、T7 的人工核对项。
+「未用到」的后几行是仍然存在的组合缺口：`ImplDecide.c_req` 把头部行和 chunked 解析器各调用一次，作用在已收到的全部字节上；nginx 则是每次 `recv()` 后续读。续读引理证明了两者对解析器本身给出相同结果，但 nginx 的调用方循环（`ngx_http_read_request_header`、`ngx_http_process_request_headers`、请求体过滤器）和缓冲区搬移（`ngx_http_alloc_large_header_buffer`）在 fv-nginx 里只有事件序列或指针形式的 VST 合同、没有可组合的纯函数规格（见 `docs/impl-closure.md` IC03），因此没有一个「调用方循环 = `c_req`」的机器检查定理。这仍是 T3、T7 的人工核对项。IC05 把头部行循环这一层证了出来（`HeaderReads.hreads_eq`：任意切分下的循环等于一次读完），但主定理的实现模型仍在整个缓冲区上判定，所以它不在证明项里（`docs/impl-closure.md`）。
 
 ## AD2-05：任意有限次续读
 

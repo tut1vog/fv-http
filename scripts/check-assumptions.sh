@@ -1589,6 +1589,55 @@ check_closed "BK contract to EA3" "$tmp/CheckBK.v" -R _build/default/theories Fv
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBK.v")" -eq 10 ] \
   || { echo "error: expected 10 BK theorems in the list" >&2; exit 1; }
 
+# IC: nginx implementation closure (docs/impl-closure.md): IC04 BridgeConn, IC05 HeaderReads, IC07 ImplLimits,
+# IC08 BridgeStatusLine and ImplNgxResp, IC09 ImplExact.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIC.v" <<'V'
+From FvNgxBridge Require BridgeConn BridgeStatusLine HeaderReads ImplExact ImplLimits ImplNgxResp.
+Print Assumptions ImplExact.ids_exact_app.
+Print Assumptions ImplExact.rr_model_xsafe.
+Print Assumptions ImplExact.xr_transfer.
+Print Assumptions ImplExact.ids_on_log0.
+Print Assumptions ImplExact.bi_xobs_preserved.
+Print Assumptions ImplExact.bi_impl_secure_exact.
+Print Assumptions BridgeStatusLine.step_corr.
+Print Assumptions BridgeStatusLine.srun_len.
+Print Assumptions BridgeStatusLine.run_corr.
+Print Assumptions BridgeStatusLine.status_bridge.
+Print Assumptions BridgeStatusLine.status_bridge_rc.
+Print Assumptions ImplNgxResp.no_resp_not_refines.
+Print Assumptions ImplNgxResp.ngx_not_refines_09.
+Print Assumptions ImplNgxResp.ngx_not_refines_sp_code.
+Print Assumptions ImplNgxResp.ngx_not_refines_bad_name.
+Print Assumptions ImplNgxResp.ngx_not_refines_iis.
+Print Assumptions ImplNgxResp.c_status_agree.
+Print Assumptions BridgeConn.pre_corr.
+Print Assumptions BridgeConn.has_corr.
+Print Assumptions BridgeConn.cstr_nonul.
+Print Assumptions BridgeConn.conn_bridge.
+Print Assumptions BridgeConn.handle_conn_bridge.
+Print Assumptions BridgeConn.hstep_nonul.
+Print Assumptions BridgeConn.hrun_nonul.
+Print Assumptions BridgeConn.ngx_headers_nonul.
+Print Assumptions BridgeConn.c_handle_eq.
+Print Assumptions BridgeConn.c_handle_all_eq.
+Print Assumptions HeaderReads.line_spec.
+Print Assumptions HeaderReads.step_bnd.
+Print Assumptions HeaderReads.run_bnd.
+Print Assumptions HeaderReads.slice_prefix.
+Print Assumptions HeaderReads.hreads_eq.
+Print Assumptions HeaderReads.hreads_bridge.
+Print Assumptions ImplLimits.lstep_raw.
+Print Assumptions ImplLimits.lreach_raw.
+Print Assumptions ImplLimits.rstep_reqs.
+Print Assumptions ImplLimits.lim_within.
+Print Assumptions ImplLimits.lim_impl_raw_secure.
+V
+check_closed "IC implementation closure" "$tmp/CheckIC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIC.v")" -eq 38 ] \
+  || { echo "error: expected 38 IC theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.

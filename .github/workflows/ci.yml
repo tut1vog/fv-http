@@ -48,6 +48,8 @@ jobs:
         run: python3 scripts/test_check_profile_v1.py
       - name: Refinement lemmas on the path of the implementation theorems
         run: python3 scripts/impl-deps.py
+      - name: Implementation closure map and pinned scope (docs/impl-closure.md)
+        run: python3 scripts/check-impl-closure.py
       # Saved even when a check above fails: what was built is still valid.
       - name: Trim the dune cache
         if: always()
