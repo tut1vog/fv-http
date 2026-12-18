@@ -201,11 +201,15 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | `theories/ChainRelay.v` | X02：联合轨迹与 V 系列批处理中继的对应。nginx 的写出是 `ngx_relay_close` 的前缀（`chain_trace_relay`），后端提交是其上批处理流的前缀（`chain_trace_relay_back`、`chain_trace_hop2`），RFC 后端的端到端关系由 `ngx_e2e_chain` 原样得出（`ngx_rfc_chain_trace_e2e`） |
 | `theories/H2Chain.v` | X04–X07、Y01–Y03：HTTP/2 客户端 → nginx → HTTP/1.1 后端作为一个执行系统。放宽写出类上的 RFC 忠实性 `spec_full_exact_ws`，nginx 实际字节上的版本 `spec_full_exact_ws_sp`；每条流的输入由本次运行的帧给出（`in_frame`、`in_run`，HPACK 按连接状态解码），`hreach_inputs`、`h2_commit_input_bound`、`h2_commit_fields_exact`、`h2_commit_body_exact`；nginx 的实际 H2 翻译 `h2tr`；跨协议关系 `R_h2`；`h2_chain_corresp`（及 `qw_bytes_sp` 实例 `h2_chain_corresp_sp`）：每个后端提交有且仅有一个前端流，且不同提交对应不同流；target 条件只要求本次运行的写出（`rt_ok`） |
 | `theories/H2Run.v` | X08、Y01：HTTP/2 联合系统的可执行步与一次具体运行 `chain_h2_witness`（帧载荷带 HPACK 编码的字段块与 DATA；两个并发流，完成顺序与打开顺序相反，后端按 3、1 提交）；`chain_h2_witness_bound`：后端请求的内容与方法、target 来自本次运行的帧 |
-| `theories/H3Chain.v` | X09、Y02：HTTP/3 的对应结论，复用 `H3XF`、`ngx_h3_fwd` 与 QPACK 状态：`h3_chain_safe`、`h3_chain_corresp`、`h3_chain_corresp_sp`；`h3_hrt_global_false`：原来的全称 target 前提不可满足，现改为 `rt_ok` |
+| `theories/H3Chain.v` | X09、Y02：HTTP/3 的对应结论，复用 `H3XF`、`ngx_h3_fwd` 与 QPACK 状态：`h3_chain_safe`、`h3_chain_corresp`、`h3_chain_corresp_sp`；`h3_hrt_global_false`：原来的全称 target 前提在 `reject := fun _ => false` 这类配置下不可满足，现改为 `rt_ok` |
 | `theories/H3Run.v` | Y04：HTTP/3 联合系统的可执行步 `j3run_sound` 与一次具体运行 `chain_h3_witness`（两条流，流 4 先于流 0 提交，内容来自本次运行的 DATA 帧），`chain_h3_witness_corresp` 实例化全部前提 |
-| `theories/SFChain.v` | Y05：store-and-forward 的跨协议定理 `h2_chain_store_forward`、`h3_chain_store_forward`：提交时请求已完整到达并被接受，后端提交的就是那时到达的内容 |
+| `theories/SFChain.v` | Y05：store-and-forward 的跨协议定理 `h2_chain_store_forward`、`h3_chain_store_forward`：提交时请求已完整到达并被接受，后端提交的就是那时到达的内容；Z06：`h2_commit_final`、`h3_commit_final`，提交时记录的内容在之后每个状态不变 |
 | `theories/CrossOrigin.v` | Y06：跨协议的独立来源记录，经 nginx 的提交列表比较（`OriginAgree`）：`h2_origin_corresp`、`h3_origin_corresp`、`h2_origin_iff`；按位置比较在具体运行上失败（`h2_origin_positional_fails`、`h3_origin_positional_fails`） |
 | `theories/XSpec.v` | Y07：三种前端共用的安全陈述 `XSecure` 与实例 `h1_xsecure`、`h2_xsecure`、`h3_xsecure` |
+| `theories/H2Accept.v` | Z01：HTTP/2 的 nginx 接受（`H2ImplementationAccepted`）与 RFC 消息层接受（`H2RFCMessageAccepted`）分开定义，差异由兼容条件 `H2Compat` 列出：`h2_impl_rfc`、`h2_commit_accepted`；nginx 提交而 RFC 拒绝的可达运行 `h2_dev_commit` |
+| `theories/H3Bound.v` | Z02、Z05：HTTP/3 字段节由本次运行的 HEADERS 字节读出（`QSectionBound`、`J3ReachB`）：`qpack_section_input_bound`、`h3_commit_fields_bound`；RFC 9204 静态表、RFC 初始表上的运行 `h3_chain_witness_bound` |
+| `theories/ChainSecure.v` | Z03：组合规格 `ChainSecure`（XSecure、来源、边界、生命周期、提交被接受）在同一执行上的 H1/H2/H3 实例：`h1_chain_secure`、`h2_chain_secure`、`h3_chain_secure` |
+| `theories/Sat.v` | Z07：最终定理前提的非平凡满足者：`h1_final_sat`、`h2_final_sat`、`h2_final_strict_sat`、`h3_final_sat`、`chain_secure_sat` |
 | `theories/Security.v` | 五条安全性质在 前端 → nginx → 后端 链上的陈述 `BoundaryI`、`RequestI`、`OriginI`、`OrderI`、`ConnI` 与证明：通用的 `chain_security`，实例 `ngx_rfc_security`、`ngx_hap_security`，轨迹部分 `ngx_rfc_connection_traces`；性质、前提、反例与外部假设的对照见 `docs/security-properties.md` |
 | `theories/ClosePolicy.v` | V07：实现关闭策略的条件精化。附加关闭策略的读者 `with_close`；`close_policy_refines`：精化当且仅当抽象策略关闭蕴含具体策略关闭（条件精确），`close_policy_safe` 传递轨迹安全；nginx 实例 `ngx_close_refines`、`ngx_close_trace_safe`（任意 `early`）、`ngx_close_policy_matters` |
 | `theories/HapFull.v` | V06 / U3（HAProxy）：HAProxy 后端的完整观察。`hap_req_agree_full` 加上版本与字段；`hap_full`、`hap_full_sp`：`qw_ok` 写出下（含 nginx 的「name: value」字节）HAProxy 读到 `Full` 前缀，字段名限于 `keep_hap`（`N_hap`）；`hap_drops_us` |

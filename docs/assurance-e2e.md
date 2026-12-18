@@ -18,8 +18,8 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 ### 0.1 机械检查
 
-- `scripts/e2e-manifest.txt` 列出本文审计的 208 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
-- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 125 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`，RFC 9204 附录 A 的静态表 `QpackStatic.qpack_static`，轨迹精化的读者关系 `TraceRefine.RefinesClose` 与状态关系 `TraceRefine.StRel`，可执行语义的规范关闭标志 `CloseExec.close_of`，中间件的读写系统 `Middle.RReach` 与 nginx 的读入转发循环 `Middle.ngx_relay`，nginx 作为整条请求读者 `NgxFull.ngx_full_mr` 及其与写出请求的关系 `NgxFull.R_ngx`、改写 `NgxFull.W_ngx`、保留的字段名 `NgxFull.N_ngx`，带关闭标志的 nginx 中继 `RelayClose.ngx_relay_close`，与 `req_sim` 相容的观察 `TraceFull.ReqSimCompat`，「name: value」字节上的发送方逻辑请求 `SpFull.h1_sent_sp`，nginx 的转发策略关系 `NgxPolicy.NgxPolicy`、它转发的读入 `NgxPolicy.ngx_reads_close` 与带提前关闭的整条请求读者 `NgxPolicy.ngx_full_mr_close`，端到端关系 `NgxE2E.R_e2e`、改写 `NgxE2E.W_e2e` 与共同观察范围 `NgxE2E.N_e2e`，HAProxy 作为整条请求读者 `HapFull.hap_full_mr`、其关系 `HapFull.R_hap`、保留的字段名 `HapFull.keep_hap` 与 `HapFull.N_hap`，任意后端的链关系 `ScopeCompose.R_chain`、后端保持的维度 `ScopeCompose.BackSem` 与组合观察范围 `ScopeCompose.N_chain`，带附加关闭策略的读者 `ClosePolicy.with_close` 与 nginx 的实例 `ClosePolicy.ngx_close_mr`，五条安全性质 `Security.BoundaryI`、`Security.RequestI`、`Security.OriginI`、`Security.OrderI`、`Security.ConnI`，nginx 实际关闭读者上的逻辑请求 `SecTight.ngx_read_close`，联合系统的转发 `ChainTrace.fwd_of`、联合步 `ChainTrace.JStep`、可达 `ChainTrace.JReach`、中间关系 `ChainTrace.Mid` 与联合不变式 `ChainTrace.JInv`，nginx 写出与提交的对应 `ChainBatch.Fwd` 与批处理链 `ChainBatch.chain_batch`，可执行的单跳步 `ChainRun.step_fn`、联合步 `ChainRun.jstep_fn` 与运行 `ChainRun.jrun`，连接生命周期的列表形式 `SecLattice.CloseL`，链的统一观察对象 `SecObs.cobs` 及其上的五个谓词 `SecObs.BoundaryO`、`SecObs.RequestO`、`SecObs.OriginO`、`SecObs.OrderO`、`SecObs.ConnO` 与合取 `SecObs.Secure`，nginx 关闭位置 `SecObs.close_at` 与链模型的观察 `SecObs.obs_chain`，nginx 在联合轨迹中自己的来源记录 `ChainOrigin.j_mid`，转发到第一个策略检查失败为止 `ChainRelay.take_ok`，RFC 接收方从放宽写出类读到的请求 `H2Chain.qw_full_ws`，nginx 的 HTTP/2 翻译 `H2Chain.h2tr`、它在流上接受的请求 `H2Chain.h2_req` 与跨协议关系 `H2Chain.R_h2`，HTTP/2 联合系统 `H2Chain.HStep`、`H2Chain.HReach`，HTTP/3 单步 `H3Chain.H3S`、联合系统 `H3Chain.J3Step`、`H3Chain.J3Reach` 与流上接受的请求 `H3Chain.H3Req`，HTTP/2 流的输入 `H2Chain.sin`、帧对输入的作用 `H2Chain.in_frame` 与其折叠 `H2Chain.in_run`，本次运行写出的 target 条件 `H2Chain.rt_ok`，跨协议来源一致 `CrossOrigin.OriginAgree`，三种前端共用的安全陈述 `XSpec.XSecure`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
+- `scripts/e2e-manifest.txt` 列出本文审计的 230 条顶层定理，`docs/e2e-statements.txt` 是 Rocq 对它们打印出的完整陈述；
+- `scripts/e2e-definitions.txt` 列出这些定理所谈论的 141 个关键定义（写出类 `ReqFwd.qw_ok`，改写 `InstH1.W_h1`，`CompSpec.Full`、`CompSpec.Identity`、`CompSpec.same_meaning`、`CompSpec.prefix_by`、`CompSpec.IdPreserving`，生成器 `CompIdent.Gen`，`CompCompose.Relay`，`CompTrace.Reach`，可达关系 `InstIdent.H2Reach`、`InstIdent.QReach` 及其事件函数 `InstIdent.opened_by`、`InstIdent.ended_by`、`InstIdent.hb_next`、`InstIdent.reset_by`、`InstIdent.ready`、`InstIdent.committed_by`，执行历史 `InstQpack.HRun` 与 `InstQpack.ArrivalCorrespondence`，H1 读写 `InstH1.h1_lreq_of`、`InstH1.h1_read`、`InstH1.h1_sent`，gRPC 消息域 `InstGrpc.msgs_on`、`InstGrpc.obs_msgs` 与消息边界 `InstGrpc.msg_ends`、`InstGrpc.msg_lreqs`，HTTP/3 提交与接受 `InstIdent.HeaderDecided`、`InstIdent.HeaderAccepted`、`InstIdent.MessageDecided`、`InstIdent.RequestAccepted`、`InstIdent.commit_ok`、`InstIdent.H3X`，带写出的运行 `DownOrder.H3XF`、`DownOrder.H2ReachF` 与 nginx 的 H3 翻译 `DownOrder.ngx_h3_fwd`，独立调度 `DownOrder.QSched`，端到端身份映射 `E2E.HopM`、`E2E.chain_map`、`E2E.EndToEndId`，生命周期 `E2E.ProvisionalSuffix`、`E2E.Erases`，具体的 QPACK 前缀解析器 `H3Live.qprefix_parse`，RFC 9204 附录 A 的静态表 `QpackStatic.qpack_static`，轨迹精化的读者关系 `TraceRefine.RefinesClose` 与状态关系 `TraceRefine.StRel`，可执行语义的规范关闭标志 `CloseExec.close_of`，中间件的读写系统 `Middle.RReach` 与 nginx 的读入转发循环 `Middle.ngx_relay`，nginx 作为整条请求读者 `NgxFull.ngx_full_mr` 及其与写出请求的关系 `NgxFull.R_ngx`、改写 `NgxFull.W_ngx`、保留的字段名 `NgxFull.N_ngx`，带关闭标志的 nginx 中继 `RelayClose.ngx_relay_close`，与 `req_sim` 相容的观察 `TraceFull.ReqSimCompat`，「name: value」字节上的发送方逻辑请求 `SpFull.h1_sent_sp`，nginx 的转发策略关系 `NgxPolicy.NgxPolicy`、它转发的读入 `NgxPolicy.ngx_reads_close` 与带提前关闭的整条请求读者 `NgxPolicy.ngx_full_mr_close`，端到端关系 `NgxE2E.R_e2e`、改写 `NgxE2E.W_e2e` 与共同观察范围 `NgxE2E.N_e2e`，HAProxy 作为整条请求读者 `HapFull.hap_full_mr`、其关系 `HapFull.R_hap`、保留的字段名 `HapFull.keep_hap` 与 `HapFull.N_hap`，任意后端的链关系 `ScopeCompose.R_chain`、后端保持的维度 `ScopeCompose.BackSem` 与组合观察范围 `ScopeCompose.N_chain`，带附加关闭策略的读者 `ClosePolicy.with_close` 与 nginx 的实例 `ClosePolicy.ngx_close_mr`，五条安全性质 `Security.BoundaryI`、`Security.RequestI`、`Security.OriginI`、`Security.OrderI`、`Security.ConnI`，nginx 实际关闭读者上的逻辑请求 `SecTight.ngx_read_close`，联合系统的转发 `ChainTrace.fwd_of`、联合步 `ChainTrace.JStep`、可达 `ChainTrace.JReach`、中间关系 `ChainTrace.Mid` 与联合不变式 `ChainTrace.JInv`，nginx 写出与提交的对应 `ChainBatch.Fwd` 与批处理链 `ChainBatch.chain_batch`，可执行的单跳步 `ChainRun.step_fn`、联合步 `ChainRun.jstep_fn` 与运行 `ChainRun.jrun`，连接生命周期的列表形式 `SecLattice.CloseL`，链的统一观察对象 `SecObs.cobs` 及其上的五个谓词 `SecObs.BoundaryO`、`SecObs.RequestO`、`SecObs.OriginO`、`SecObs.OrderO`、`SecObs.ConnO` 与合取 `SecObs.Secure`，nginx 关闭位置 `SecObs.close_at` 与链模型的观察 `SecObs.obs_chain`，nginx 在联合轨迹中自己的来源记录 `ChainOrigin.j_mid`，转发到第一个策略检查失败为止 `ChainRelay.take_ok`，RFC 接收方从放宽写出类读到的请求 `H2Chain.qw_full_ws`，nginx 的 HTTP/2 翻译 `H2Chain.h2tr`、它在流上接受的请求 `H2Chain.h2_req` 与跨协议关系 `H2Chain.R_h2`，HTTP/2 联合系统 `H2Chain.HStep`、`H2Chain.HReach`，HTTP/3 单步 `H3Chain.H3S`、联合系统 `H3Chain.J3Step`、`H3Chain.J3Reach` 与流上接受的请求 `H3Chain.H3Req`，HTTP/2 流的输入 `H2Chain.sin`、帧对输入的作用 `H2Chain.in_frame` 与其折叠 `H2Chain.in_run`，本次运行写出的 target 条件 `H2Chain.rt_ok`，跨协议来源一致 `CrossOrigin.OriginAgree`，三种前端共用的安全陈述 `XSpec.XSecure`，HTTP/2 的两种接受 `H2Accept.H2ImplementationAccepted`、`H2Accept.H2RFCMessageAccepted` 与兼容条件 `H2Accept.H2Compat`，HTTP/3 字段节绑定 `H3Bound.QSectionBound` 及受限执行 `H3Bound.H3SB`、`H3Bound.J3ReachB`，RFC 取值 `H3Bound.reject_rfc`、`H3Bound.t0_rfc`，组合规格 `ChainSecure.ChainSecure`、`ChainSecure.BoundaryHop`、`ChainSecure.ChainSecure1`、`ChainSecure.ChainSecure2`、`ChainSecure.ChainSecure3`，非平凡性 `Sat.NonTrivial1`、`Sat.NonTrivial2`、`Sat.NonTrivial3`），`docs/e2e-definitions.txt` 是 Rocq 对它们打印出的定义体；
 - 本文末尾的「指纹」表是每条陈述、每个定义体的 sha256 前 12 位，由脚本生成。
 
 `scripts/check-e2e.sh`（CI 中运行）机械保证的只有以下几件事：
@@ -370,14 +370,14 @@ X02：`relay_mstream` 说明 V 系列的中继 `ngx_relay_close` 就是 nginx �
 | 类别 | 内容 |
 | --- | --- |
 | P | `DownOrder.H2ReachF`、`H3XF`、`h3xf_log`、`h3xf_h3x`、`ngx_h3_fwd`；`CrossId.h2_downgrade_id`、`h3x_downgrade_id`；`NgxH2Pair.roundtrip_ws_rt`、`ngx_h2_front_ws`、`ngx_h3_front_ws`、`qw_ok_dev_ws`；`ReqFwdDev.qser_ok_ctl_wider`、`qser_ok_dev_wider`；`Ambiguity.req_unique`；`NgxPolicy.ngx_fwd_policy`；`CompTrace.trace_safe`；`ChainRun.step_fn_sound` |
-| M | store-and-forward：提交流的那一步写出它的翻译，只用一条后端连接；HTTP/2 流的已解码字段块与 DATA 原由输入 `msg` 给出（Y01 起改为由本次运行的帧给出，见 E27），HTTP/3 由 `H3XF` 的流字节与 QPACK 状态给出；nginx 的 `chunked` 标志任意；RFC 后端要求 target 属于 `request-target`（原为全称前提 `Hrt`；HTTP/3 版本的这个前提不可满足，Y02 起改为本次运行写出上的 `rt_ok`，见 E27） |
+| M | store-and-forward：提交流的那一步写出它的翻译，只用一条后端连接；HTTP/2 流的已解码字段块与 DATA 原由输入 `msg` 给出（Y01 起改为由本次运行的帧给出，见 E27），HTTP/3 由 `H3XF` 的流字节与 QPACK 状态给出；nginx 的 `chunked` 标志任意；RFC 后端要求 target 属于 `request-target`（原为全称前提 `Hrt`；HTTP/3 版本的这个前提在 `reject := fun _ => false` 这类配置下不可满足，因而旧定理只在这类配置下空真；Y02 起改为本次运行写出上的 `rt_ok`，见 E27） |
 | X | HPACK/QPACK 解码正确（A7、A9）；nginx 的 H2/H3 模块与 `ngx_h2_section`/`ngx3_section`、`ngx_v2_fwd` 一致；其余同 E21 |
 
 X05：nginx 的 HTTP/2、HTTP/3 写出属于放宽类 `qw_ok_ws`（字段值可带首尾空白），不属于 `qw_ok`。`spec_full_exact_ws`：任意 RFC profile 在 `qw_ok_ws_rt` 上对 `qw_full_ws`（值去首尾空白后的请求）在 `req_sim` 意义下 `faithful_exact`；`qw_ok_ws_rt_of_ok`：`qw_ok` 写出属于 `qw_ok_ws_rt`，且两种观察在其上相同。两类写出经这个观察相容，并不相等。X06：`h2tr` 是 nginx 的实际翻译（`ngx_v2_fwd ngx_h2_section`），不再有抽象的 `fwd`。X04：`h2_req` 是 nginx 在流上接受的请求，`R_h2` 说明后端读到的请求在 `req_sim` 与去空白意义下是它的 `NgxPolicy` 像（`h2tr_policy`）。
 
 X07：`HStep` 把 HTTP/2 连接状态机（`H2State.conn_recv`）与第 2 跳的 `CompTrace` 合成一个系统；`hreach_h2f` 说明前半是 `H2ReachF` 运行，第 2 跳恰好承载其写出；`hreach_reach2` 说明第 2 跳可达；`h2_chain_safe` 给出第 2 跳 `Inv` 与 `req_sim` 前缀；`h2_chain_corresp`：后端第 i 个提交恰对应 nginx 第 i 个提交的流（该流已在连接上打开），与该流上被接受的请求 `R_h2` 相关，且不同提交对应不同的流：每个后端提交有且仅有一个前端流，任何流不会被用两次。X08：`chain_h2_witness` 是一次具体运行，两个并发流按与打开相反的顺序完成，后端在第二个流结束之前已提交第一个，最终按 3、1 的顺序提交两个请求，Host 改写为 `b`，POST 内容 `hi` 保持；`chain_h2_witness_corresp` 把 `h2_chain_corresp` 用到该状态上。X09：`H3S` 是 `H3XF` 的单步，`J3Step` 把它与第 2 跳合成；`h3_chain_safe`、`h3_chain_corresp` 是 HTTP/3 的对应结论（流的请求按其提交时的 QPACK 状态解码，`H3Req`）。HTTP/3 的具体非空运行尚未给出（Y04 补上，见 E27）。
 
-**更正（Y02）**：E26 中 HTTP/3 的 `h3_chain_safe`、`h3_chain_corresp` 原来带全称前提 `Hrt`（任意 QPACK 状态、任意字节上 nginx 的每个写出都有合法 target）。`H3Chain.h3_hrt_global_false` 证明这个前提对任何配置都不成立（nginx 的 `:path` 字节类检查接受 0x80），所以原陈述是空真的。现在两条定理改为只要求本次运行的写出满足 `rt_ok`。
+**更正（Y02）**：E26 中 HTTP/3 的 `h3_chain_safe`、`h3_chain_corresp` 原来带全称前提 `Hrt`（任意 QPACK 状态、任意字节上 nginx 的每个写出都有合法 target）。`H3Chain.h3_hrt_global_false` 证明在 `reject := fun _ => false` 这类配置下这个前提不成立（nginx 的 `:path` 字节类检查接受 0x80），所以原陈述在这类配置下是空真的；它没有说明其他 `reject` 取值下的情形。现在两条定理改为只要求本次运行的写出满足 `rt_ok`。
 
 ### E27 输入绑定与假设消减：Y01–Y08
 
@@ -393,7 +393,7 @@ X07：`HStep` 把 HTTP/2 连接状态机（`H2State.conn_recv`）与第 2 跳的
 
 Y01：HTTP/2 联合状态多了 `h_fr`（本次运行接受的帧）、`h_hp`（HPACK 连接状态）、`h_in`（每条流的 `sin`：正在收集的字段块、已解码的首部节、DATA 载荷、尾部节）和 `h_log`（每次提交时该流的输入快照）。`in_frame` 是一帧对输入的作用（HEADERS/CONTINUATION 去填充与优先级后累积，END_HEADERS 时用连接的 HPACK 状态解码，DATA 去填充后追加），`in_run` 是它在帧序列上的折叠。`hreach_inputs`：输入恰是 `in_run` 作用于本次运行的帧；`h2_commit_input_bound`：每次提交记录的输入是提交之前那段帧给出的；`h2_commit_fields_exact`：后端请求的方法与 target 是从本次运行的 HEADERS 字节解出的 `:method`、`:path`，nginx 读到的请求保留的字段恰是 `ngx_h2_section` 留下的那些；`h2_commit_body_exact`：后端请求的内容恰是本次运行该流 DATA 载荷的拼接。`msg` 不再存在。`chain_h2_witness_bound`：具体运行上，后端第二个请求的内容 `hi` 来自流 1 的两个 DATA 帧，方法与 target 来自其 HEADERS 帧，流 3 的 `:authority` 取自流 1 写入的 HPACK 动态表项，解码依赖运行顺序。
 
-Y02：`rt_ok` 只要求本次运行的写出满足 `rt_target`；`h3_hrt_global_false` 说明全称形式不可满足。HTTP/2 也同步局部化。Y04：`chain_h3_witness` 是 HTTP/3 的具体运行（流 0 先打开、后完成，流 4 先完成；QPACK 字段节按静态表；流 0 的内容 `hi` 来自本次运行的 DATA 帧），所有前提（Host 值、`part`、RFC 后端及其稳定性、`rt_ok`）都实例化；`chain_h3_witness_corresp` 由此得到后端提交 0 是流 4、提交 1 是流 0。
+Y02：`rt_ok` 只要求本次运行的写出满足 `rt_target`；`h3_hrt_global_false` 说明全称形式在 `reject := fun _ => false` 这类配置下不可满足（它固定了 `reject`，所以不能据此说旧定理对所有 `reject` 都空真，只能说在这类配置下空真）。HTTP/2 也同步局部化。Y04：`chain_h3_witness` 是 HTTP/3 的具体运行（流 0 先打开、后完成，流 4 先完成；QPACK 字段节按静态表；流 0 的内容 `hi` 来自本次运行的 DATA 帧），所有前提（Host 值、`part`、RFC 后端及其稳定性、`rt_ok`）都实例化；`chain_h3_witness_corresp` 由此得到后端提交 0 是流 4、提交 1 是流 0。
 
 Y03：`spec_full_exact_ws_sp` 说明 RFC 后端在 nginx 实际写出的字节 `qw_bytes_sp` 上同样忠实（多出的空格是读方去掉的首尾空白，`qw_ok_ws_rt` 在 `sp_w` 下封闭、观察不变）。`HReach`、`J3Reach` 的第 2 跳序列化器改为参数，`h2_chain_corresp_sp`、`h3_chain_corresp_sp` 是 `qw_bytes_sp` 上的实例，两个具体运行都在 `qw_bytes_sp` 上执行。
 
@@ -404,6 +404,34 @@ Y06：`OriginAgree` 通过 nginx 的提交列表比较后端记录与前端记�
 Y07：`XSecure ids Front R got` 是三种前端共用的陈述：后端每个提交都有前端单元（H1 是第 1 跳上的位置，H2/H3 是流号）及其请求，二者满足声明的关系，且不同提交用不同单元。`h1_xsecure`（`ChainTrace.JReach`，关系 `R_chain`）、`h2_xsecure`、`h3_xsecure`（关系 `R_h2`）。`xsecure_prefix`：它对后端提交的前缀封闭。
 
 Y08：最终定理的依赖分层见 [`trusted-base.md`](trusted-base.md) 第 6 节。
+
+### E28 提交接受、字段节绑定、组合规格与可满足性：Z01–Z08
+
+**定理**：`SFChain.h2_commit_final`、`SFChain.h3_commit_final`；`H2Accept.ngx_split`、`H2Accept.h2_impl_rfc`、`H2Accept.h2_commit_accepted`、`H2Accept.h2_dev_commit`、`H2Accept.h2_witness_compat`；`H3Bound.j3reachb_reach`、`H3Bound.binv_reach`、`H3Bound.qpack_section_input_bound`、`H3Bound.h3_commit_fields_bound`、`H3Bound.jbrun_sound`、`H3Bound.h3_chain_witness_bound`、`H3Bound.h3_witness_bound_sat`；`ChainSecure.h1_chain_secure`、`ChainSecure.h2_chain_secure`、`ChainSecure.h3_chain_secure`；`Sat.h1_final_sat`、`Sat.h2_final_sat`、`Sat.h2_final_strict_sat`、`Sat.h3_final_sat`、`Sat.chain_secure_sat`。
+
+**定义**：`H2Accept.H2ImplementationAccepted`、`H2Accept.H2RFCMessageAccepted`、`H2Accept.H2Compat`、`H3Bound.QSectionBound`、`H3Bound.H3SB`、`H3Bound.J3ReachB`、`H3Bound.reject_rfc`、`H3Bound.t0_rfc`、`ChainSecure.ChainSecure`、`ChainSecure.BoundaryHop`、`ChainSecure.ChainSecure1`、`ChainSecure.ChainSecure2`、`ChainSecure.ChainSecure3`、`Sat.NonTrivial1`、`Sat.NonTrivial2`、`Sat.NonTrivial3`。
+
+| 类别 | 内容 |
+| --- | --- |
+| P | E27 的全部；`H2Msg.accept`、`H2Msg.project`、`H2Msg.guards`、`NgxH2.ngx_h2_section`、`NgxH2.rfc_rejects_all`、`NgxH2.ngx_dev_edge_ws`；`QpackH3.dq_conn_sound`、`qc_run_grows_secs`、`sec_tags_at`；`H3Live.qprefix_parse`、`InstQpack.qsec_of_raw`；`InstIdent.h2_committed_opened_ended`、`h2_inv` |
+| M | store-and-forward；Z06 的 HTTP/2 部分要求 "closed" 严格（`sp_closed_strict`，§5.1 的 MAY）；HTTP/3 的字段节只在所有字节到达后从流字节读出（`J3ReachB`），QPACK 前缀与行编码的子集同 `H3Live`；`H2Compat` 是显式的兼容条件，不是定理 |
+| X | nginx 的 H2 消息层与 `ngx_h2_section` 一致、HPACK 同 A7；QPACK 线格式解析 `qprefix_parse` 覆盖的编码子集之外的块不在模型中（A9）；其余同 E27 |
+
+Z01：`H2ImplementationAccepted x rin`（nginx 的消息层接受流输入 `x`，构造出 `rin`）与 `H2RFCMessageAccepted mp x q`（RFC 9113 §8 消息层在 profile `mp` 下接受 `x` 的首部节、内容与尾部节，得到 `q`）分开定义，不要求两者相等。`ngx_split`：nginx 的伪首部循环与 RFC 的投影收集同一组伪首部，nginx 保留的字段是 RFC 普通字段的子列表。`h2_impl_rfc`：nginx 接受且 `H2Compat mp x` 成立时，RFC 层接受，方法、路径、内容相同，nginx 保留的字段都在 RFC 的字段中。`H2Compat` 恰好列出两者可能不同的点：尾部节中的伪首部（§8.1）、http(s) 的空 `:path`（§8.3.1）、profile 的守卫（`H2Msg.guards`：字段名与值的语法、伪首部值、Content-Length、Host）。`h2_commit_accepted`：后端每个提交都对应一个被 nginx 接受的、提交时记录的流输入；对它兼容的每个 profile，RFC 层也接受，且 RFC 请求的内容等于后端请求的内容。`h2_dev_commit`：一次可达运行，nginx 提交了一个所有 RFC profile 都拒绝的流（值带前导空格，`ngx_dev_edge_ws`）：兼容条件不是空的，两种接受集合在真实运行上不同。`h2_witness_compat`：`H2Run` 的运行上最严格的 RFC profile 的兼容条件成立，两层都接受每个提交的流。
+
+Z02：`QSectionBound rb dr tb sid ord s`：流 `sid` 的全部字节已到达，`h3_front` 把它们分成消息 `m`，序号 `ord`（0 是首部节，1 是尾部节）选出 `m` 的字段块 `y`，`qprefix_parse y` 与 `qsec_of_raw tb` 读出的正是 `s`。`H3SB`/`J3ReachB` 是同一执行的受限版本：登记字段节只能取这样读出的节，其他步不改变字段节；`(流号, 序号)` 的身份机制保持。`j3reachb_reach`：受限运行是 `J3Reach` 运行，E26、E27 与本节的所有 H3 定理都适用。`qpack_section_input_bound`：连接持有的每个字段节，在之后的每个状态都与该流最终的字节绑定。`h3_commit_fields_bound`：提交时接受的输出所用的首部字段，是从被提交字节的 HEADERS 载荷解析出的字段节在某个不晚于提交时的表上的 QPACK 解码。
+
+Z03：`ChainSecure X O B L A := X ∧ O ∧ B ∧ L ∧ A`，保留 `XSecure` 为第一项。`h1_chain_secure`、`h2_chain_secure`、`h3_chain_secure` 在同一执行上同时给出：`XSecure`；来源（记录经提交列表一致时，后端第 i 个请求的来源就是第 i 个提交的流，其请求与后端请求相关）；边界（`BoundaryHop`：后端读位置恰在第 |got| 个写出的末尾；HTTP/2 的后端内容恰是该流的 DATA，HTTP/3 被提交的字节是该流的全部字节）；生命周期（HTTP/1.1：后端提交数 ≤ nginx 写出数 ≤ nginx 在第 1 跳提交数；HTTP/2：提交时该流已打开、已结束、未被 nginx 半关闭、未被重置；HTTP/3：已打开、Data Recvd、结束时的输出与提交时相同）；提交被接受（HTTP/1.1：nginx 在该位置提交了前端请求并按策略写出；HTTP/2：同 Z01；HTTP/3：RFC 9114 消息层在提交时接受）。
+
+Z04 由单独的审计给出（`trusted-base.md` 第 7 节）；本节吸收了其中三条建议：F09（字段节与字节绑定，Z02）、F28/F32 的见证取值与 F33 的初始表（Z05）。
+
+Z05：`h3_chain_witness_bound` 在 RFC 9204 附录 A 静态表（`QpackStatic.rfc_sget`）、RFC 初始动态表（`t0_rfc = dq0 0`：容量 0、无条目）与 RFC 9114 的帧类型拒绝（`reject_rfc`：§7.2.8 的保留类型与不允许出现在请求流上的类型）上执行：字段节由可执行步从 HEADERS 字节读出（`jbrun_sound`），流 0 的 GET 与流 4 的 POST（内容 `hi`）都到达后端。`h3_witness_bound_sat`：在该运行上 `h3_xsecure` 适用，流 0 的提交解码的正是从其 HEADERS 字节 `rfc_block` 解析出的字段节。
+
+Z06：`h2_commit_final`（"closed" 严格）：提交时记录的首部节与内容在之后的每个状态都是该流的首部节与内容（已提交流在 `en` 中、`rended` 永远为真，严格档位下它只能再收 CONTINUATION，而 `in_frame` 只在帧被流接受时才作用于流输入）。`h3_commit_final`：提交时的字节是之后每个状态的接收缓冲，流保持 Data Recvd，最终 QPACK 状态给出与提交时相同的被接受请求，不需要 `rt_ok`。
+
+Z07：`NonTrivial` 指前端至少接受一个请求、nginx 至少写出一次、后端至少提交一个请求。`h1_final_sat`、`h2_final_sat`、`h3_final_sat`：存在满足最终定理全部前提的非平凡运行，并在其上实例化结论；`h2_final_strict_sat`：同样的帧在 `H2State.p_strict` 下的运行，满足 `h2_commit_final` 的全部前提；`chain_secure_sat`：四个运行（含 Z05 的 RFC 表运行）上 `ChainSecure` 成立，且对任意来源记录成立。
+
+Z08：基线与依赖图见 [`trusted-base.md`](trusted-base.md) 第 8 节。
 
 ### E10 端到端组合（E05）
 
@@ -655,7 +683,7 @@ Y08：最终定理的依赖分层见 [`trusted-base.md`](trusted-base.md) 第 6 
 | 定理 `H2Run.chain_h2_witness_bound` | `23a4554e4131` |
 | 定理 `H3Chain.h3_hrt_global_false` | `e3f4c95db849` |
 | 定理 `H3Chain.h3_chain_corresp_sp` | `996bd1073879` |
-| 定理 `H3Run.j3run_sound` | `d5ebbeca6d84` |
+| 定理 `H3Run.j3run_sound` | `61bf9745ffe2` |
 | 定理 `H3Run.chain_h3_witness` | `c9fd11cf8b4f` |
 | 定理 `H3Run.chain_h3_witness_corresp` | `c12c527aa818` |
 | 定理 `SFChain.hreach_run` | `2848ae67d0a7` |
@@ -667,10 +695,32 @@ Y08：最终定理的依赖分层见 [`trusted-base.md`](trusted-base.md) 第 6 
 | 定理 `CrossOrigin.h3_origin_corresp` | `11f6ed2aa8f7` |
 | 定理 `CrossOrigin.h2_origin_positional_fails` | `574542090afe` |
 | 定理 `CrossOrigin.h3_origin_positional_fails` | `7aff7ba551be` |
-| 定理 `XSpec.xsecure_prefix` | `23558b038aa4` |
+| 定理 `XSpec.xsecure_prefix` | `0bd0d7e2413b` |
 | 定理 `XSpec.h1_xsecure` | `d00d0f900fe0` |
 | 定理 `XSpec.h2_xsecure` | `df19be803436` |
 | 定理 `XSpec.h3_xsecure` | `1f38db63f126` |
+| 定理 `SFChain.h2_commit_final` | `db8c98dd87e3` |
+| 定理 `SFChain.h3_commit_final` | `cfffefaf8646` |
+| 定理 `H2Accept.ngx_split` | `a105601037e1` |
+| 定理 `H2Accept.h2_impl_rfc` | `0ca8d7c0a6ee` |
+| 定理 `H2Accept.h2_commit_accepted` | `4e14114b58f1` |
+| 定理 `H2Accept.h2_dev_commit` | `4cee0e932e5c` |
+| 定理 `H2Accept.h2_witness_compat` | `513f4d3324fe` |
+| 定理 `H3Bound.j3reachb_reach` | `e949266f9314` |
+| 定理 `H3Bound.binv_reach` | `eceab7280710` |
+| 定理 `H3Bound.qpack_section_input_bound` | `33b8bf55cf5e` |
+| 定理 `H3Bound.h3_commit_fields_bound` | `b5dc8ee770f9` |
+| 定理 `H3Bound.jbrun_sound` | `53fb01681b76` |
+| 定理 `H3Bound.h3_chain_witness_bound` | `d3269b01a79b` |
+| 定理 `H3Bound.h3_witness_bound_sat` | `aeeeec613949` |
+| 定理 `ChainSecure.h1_chain_secure` | `a2de2dc4d00d` |
+| 定理 `ChainSecure.h2_chain_secure` | `92280c98a494` |
+| 定理 `ChainSecure.h3_chain_secure` | `87456679e261` |
+| 定理 `Sat.h1_final_sat` | `2e20f765b5c8` |
+| 定理 `Sat.h2_final_sat` | `dbe8f44c7e06` |
+| 定理 `Sat.h2_final_strict_sat` | `45169a8a0477` |
+| 定理 `Sat.h3_final_sat` | `fa3d547b5539` |
+| 定理 `Sat.chain_secure_sat` | `e1204c843dfc` |
 | 定义 `ReqFwd.qw_ok` | `7665ecd673cf` |
 | 定义 `InstH1.W_h1` | `7cc8148016cc` |
 | 定义 `InstH1.h1_lreq_of` | `1501323cc63c` |
@@ -784,17 +834,33 @@ Y08：最终定理的依赖分层见 [`trusted-base.md`](trusted-base.md) 第 6 
 | 定义 `H2Chain.h2tr` | `eafee5bf15ff` |
 | 定义 `H2Chain.h2_req` | `27b8b00bc4cd` |
 | 定义 `H2Chain.R_h2` | `626052f3ff25` |
-| 定义 `H2Chain.HStep` | `a7529c713556` |
+| 定义 `H2Chain.HStep` | `6610ba395160` |
 | 定义 `H2Chain.HReach` | `aefc0179d810` |
 | 定义 `H3Chain.H3S` | `4c51dd75ce1b` |
 | 定义 `H3Chain.J3Step` | `4abe151aad02` |
 | 定义 `H3Chain.J3Reach` | `575f2e2598e3` |
 | 定义 `H3Chain.H3Req` | `50ae30890805` |
 | 定义 `H2Chain.sin` | `f2230c62b8f1` |
-| 定义 `H2Chain.in_frame` | `e6793a283890` |
-| 定义 `H2Chain.in_run` | `6ae45c729caa` |
+| 定义 `H2Chain.in_frame` | `b0e7cafe9b2e` |
+| 定义 `H2Chain.in_run` | `73310dabe305` |
 | 定义 `H2Chain.rt_ok` | `c000628821a6` |
 | 定义 `CrossOrigin.OriginAgree` | `22958ae55c46` |
 | 定义 `XSpec.XSecure` | `b1bed9e16de0` |
+| 定义 `H2Accept.H2ImplementationAccepted` | `fb2184c2d5c4` |
+| 定义 `H2Accept.H2RFCMessageAccepted` | `3ff6f5cab2d3` |
+| 定义 `H2Accept.H2Compat` | `c3261fd2b59b` |
+| 定义 `H3Bound.QSectionBound` | `eab1773ee80a` |
+| 定义 `H3Bound.H3SB` | `5cffe8755c33` |
+| 定义 `H3Bound.J3ReachB` | `d7af78b48a4a` |
+| 定义 `H3Bound.reject_rfc` | `71bcb79914ef` |
+| 定义 `H3Bound.t0_rfc` | `38f9628cfbe0` |
+| 定义 `ChainSecure.ChainSecure` | `726a6afb4602` |
+| 定义 `ChainSecure.BoundaryHop` | `16ec13708c2d` |
+| 定义 `ChainSecure.ChainSecure1` | `6f02193fa236` |
+| 定义 `ChainSecure.ChainSecure2` | `a38a85d5f8da` |
+| 定义 `ChainSecure.ChainSecure3` | `c4c7fa850c16` |
+| 定义 `Sat.NonTrivial1` | `45b8e9933787` |
+| 定义 `Sat.NonTrivial2` | `7a16393a22e3` |
+| 定义 `Sat.NonTrivial3` | `479b451e7522` |
 
 <!-- e2e-fingerprints:end -->

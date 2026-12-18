@@ -22,7 +22,8 @@
       from distinct streams.
 
     The target condition is [H2Chain.rt_ok] of the run's own writes (Y02;
-    the global form is false, [h3_hrt_global_false]); the configuration
+    the global form fails with [reject := fun _ => false],
+    [h3_hrt_global_false]); the configuration
     conditions are as in [H2Chain]; hop 2's serializer is a parameter
     ([h3_chain_corresp_sp]: nginx's [qw_bytes_sp]); QPACK decoding
     correctness stays A7/A9. *)
@@ -121,7 +122,8 @@ Section H3Chain.
   (** Y02: no global hypothesis on targets.  The condition the RFC back
       end needs ([rt_target]) is asked of the writes of the run at hand
       only; [h3_hrt_global_false] shows the global form (every write nginx
-      could make, on any QPACK state and bytes) fails. *)
+      could make, on any QPACK state and bytes) fails when
+      [reject := fun _ => false]. *)
   Lemma f_ws c0 s x w : F c0 s x w -> qw_ok_ws w.
   Proof.
     intros H. apply ngx_h3_front_ws.
@@ -226,8 +228,10 @@ Qed.
     stream 0's section decodes to them, nginx translates the request, and
     the write's target is not a [request-target].  So a hypothesis
     "every [ngx_h3_fwd] write has [rt_target]", quantified over all QPACK
-    states and bytes, is false for every configuration: the earlier
-    [H3Chain] statement under it held vacuously.  [h3_chain_safe] and
+    states and bytes, is false for every configuration with
+    [reject := fun _ => false] (the lemma fixes [reject]; other values of
+    [reject] are not covered): for that class of configurations the
+    earlier [H3Chain] statement under it held vacuously.  [h3_chain_safe] and
     [h3_chain_corresp] now ask [rt_ok] of the run's own writes. *)
 Definition hp_sget : nat -> option field := fun i => nth_error NgxH2.w_path_high i.
 

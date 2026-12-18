@@ -163,7 +163,9 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 
 **X04–X09**（`assurance-e2e.md` E26）：HTTP/2、HTTP/3 前端经 nginx 到 HTTP/1.1 后端的联合执行中，每个后端提交唯一对应一个前端流（`H2Chain.h2_chain_corresp`、`H3Chain.h3_chain_corresp`）。新增的模型前提：HTTP/2 流的已解码内容由输入给出；外部假设仍是 HPACK/QPACK 解码正确与 nginx 的 H2/H3 模块与模型一致；RFC 后端的 target 条件是显式前提。仍限于 store-and-forward。
 
-**Y01–Y08**（`assurance-e2e.md` E27）：输入绑定与假设消减。HTTP/2 不再有外部输入 `msg`：每条流的字段节与内容由本次运行的帧经模型 HPACK 解码器与 DATA 拼接得出；HTTP/3 的全称 target 前提被证明不可满足（之前的 H3 定理空真），改为本次运行的 `rt_ok`，并给出满足全部前提的具体运行；跨协议结论改在 nginx 的实际字节 `qw_bytes_sp` 上；store-and-forward 有专门定理；三种前端统一为 `XSecure`。依赖分层见第 6 节。
+**Y01–Y08**（`assurance-e2e.md` E27）：输入绑定与假设消减。HTTP/2 不再有外部输入 `msg`：每条流的字段节与内容由本次运行的帧经模型 HPACK 解码器与 DATA 拼接得出；HTTP/3 的全称 target 前提被证明在 `reject := fun _ => false` 这类配置下不可满足（之前的 H3 定理在这类配置下空真；`h3_hrt_global_false` 固定了 `reject`，不涉及其他取值），改为本次运行的 `rt_ok`，并给出满足全部前提的具体运行；跨协议结论改在 nginx 的实际字节 `qw_bytes_sp` 上；store-and-forward 有专门定理；三种前端统一为 `XSecure`。依赖分层见第 6 节。
+
+**Z01–Z08**（`assurance-e2e.md` E28）：HTTP/2 的提交与完整消息层接受衔接：nginx 接受与 RFC 接受分开定义，二者之间的差异由显式兼容条件 `H2Compat` 列出，并有一次可达运行说明二者确实不同（`H2Accept`）；HTTP/3 的字段节可以限定为从本次运行的 HEADERS 字节读出（`H3Bound.J3ReachB`），第 7 节的 F09 在这类运行上不再是自由输入；组合规格 `ChainSecure`；提交时刻与最终状态一致；最终定理的前提有非平凡的满足者（`Sat`）；HTTP/3 见证改用 RFC 9204 静态表、RFC 初始表与 RFC 9114 的帧类型拒绝（F28、F32、F33）。基线与依赖图见第 8 节。
 
 ## 6. 最终定理的依赖分层（Y08）
 
@@ -270,3 +272,93 @@ U1 在后续一步拆成三层（评审 R03）：U1a（同步转发模型）已�
 | F38 来源记录 | 自由函数，一致性是前提 | 不变（A13）；线上没有来源字段，只能由部署保证 |
 
 所有「否」项都在定理的全称参数里：现有定理对它们的任意取值成立，所以没有一条定理因此变假；收缩它们改变的是见证与模型对真实执行的忠实程度，而不是安全结论的强度。例外是 F09：在它被绑定之前，H3 的「字段节来自本次运行的字节」不是定理内容（第 6 节的 A7/A9）。
+
+### 7.7 Z02、Z05 之后
+
+7.6 表中的前四行在本轮有了模型内的处理：F09——在受限执行 `H3Bound.J3ReachB` 上，`CSection sid _ s` 的 `s` 必须是 `sid` 全部字节到达后由 `h3_front`、`qprefix_parse`、`qsec_of_raw` 从对应字段块读出的节（`QSectionBound`），`qpack_section_input_bound`、`h3_commit_fields_bound` 把它推到最终状态与提交；不受限的 `J3Reach` 仍保留（它是 `J3ReachB` 的上界，`j3reachb_reach`），所以旧定理不变、新定理更强。F28、F32、F33——见证 `H3Bound.h3_chain_witness_bound` 用 `reject_rfc`、`QpackStatic.rfc_sget` 与 `t0_rfc = dq0 0`。F17、F18（`chunked`）未改：它只影响 `buffering = false` 时的写出形状。
+
+## 8. 研究基线与可信依赖图（Z08）
+
+**基线。** 本节所在的合并提交是 Z 系列之后冻结的研究基线。`docs/baseline-z.txt` 记录基线的最终定理清单与每个理论文件的 sha256（`scripts/baseline.sh` 生成；`scripts/baseline.sh --check` 列出之后改动过的文件）。最终定理：
+
+| 定理 | 内容 | 前提的满足者 |
+| --- | --- | --- |
+| `XSpec.h1_xsecure`、`h2_xsecure`、`h3_xsecure` | 统一陈述 `XSecure` | `Sat.h1_final_sat`、`h2_final_sat`、`h3_final_sat` |
+| `SFChain.h2_chain_store_forward`、`h3_chain_store_forward` | store-and-forward 的逐提交对应 | 同上 |
+| `SFChain.h2_commit_final`、`h3_commit_final` | 提交时刻与最终状态一致 | `Sat.h2_final_strict_sat`、`Sat.h3_final_sat` |
+| `H2Accept.h2_commit_accepted` | 提交与 nginx / RFC 消息层接受 | `H2Accept.h2_witness_compat`（兼容）、`h2_dev_commit`（不兼容） |
+| `H3Bound.qpack_section_input_bound`、`h3_commit_fields_bound` | 字段节与 HEADERS 字节绑定 | `H3Bound.h3_witness_bound_sat` |
+| `ChainSecure.h1_chain_secure`、`h2_chain_secure`、`h3_chain_secure` | 组合规格 | `Sat.chain_secure_sat` |
+
+它们都在全局上下文中封闭（`scripts/check-assumptions.sh` 的迁移块），陈述与关键定义的指纹在 `assurance-e2e.md` 末尾。
+
+**依赖图。** `scripts/dep-graph.py` 按 `From FvHttp Require` 扫描链层文件（源码层，不是 Rocq 查询）。链层内部：
+
+```mermaid
+graph TD
+  H2Chain --> ChainTrace
+  H3Chain --> ChainTrace
+  H3Chain --> H2Chain
+  SFChain --> ChainTrace
+  SFChain --> H2Chain
+  SFChain --> H3Chain
+  CrossOrigin --> ChainTrace
+  CrossOrigin --> H2Chain
+  CrossOrigin --> H2Run
+  CrossOrigin --> H3Chain
+  CrossOrigin --> H3Run
+  XSpec --> ChainTrace
+  XSpec --> H2Chain
+  XSpec --> H3Chain
+  H2Accept --> ChainTrace
+  H2Accept --> H2Chain
+  H2Accept --> H2Run
+  H2Accept --> SFChain
+  H3Bound --> ChainTrace
+  H3Bound --> H2Chain
+  H3Bound --> H3Chain
+  H3Bound --> H3Run
+  H3Bound --> SFChain
+  H3Bound --> XSpec
+  ChainSecure --> ChainTrace
+  ChainSecure --> CrossOrigin
+  ChainSecure --> H2Accept
+  ChainSecure --> H2Chain
+  ChainSecure --> H3Chain
+  ChainSecure --> SFChain
+  ChainSecure --> XSpec
+  H2Run --> ChainTrace
+  H2Run --> H2Chain
+  H3Run --> ChainTrace
+  H3Run --> H2Chain
+  H3Run --> H3Chain
+  Sat --> ChainSecure
+  Sat --> ChainTrace
+  Sat --> H2Chain
+  Sat --> H2Run
+  Sat --> H3Bound
+  Sat --> H3Chain
+  Sat --> H3Run
+  Sat --> SFChain
+  Sat --> XSpec
+```
+
+每个文件的直接依赖与传递闭包大小：
+
+| 文件 | 直接依赖（链层内） | 直接依赖（链层外） | 传递闭包大小 |
+| --- | --- | --- | --- |
+| `ChainTrace` | — | Bytes, ClosePolicy, CompRefine, CompSpec, CompStream, CompTrace, FwdSer, Grammar, InstH1, Middle, NgxE2E, NgxFull, NgxPolicy, Pair, RelayClose, ReqFwd, ReqFwdSp, ScopeCompose, SpFull, SpRun, Spec | 134 |
+| `H2Chain` | ChainTrace | Abnf, Ambiguity, Bytes, ChainBatch, CompRefine, CompSpec, CompStream, CompTrace, CrossId, DownOrder, Exec, FwdSer, Grammar, H1Ser, H2Msg, H2State, H2Wire, Hpack, InstH1, InstIdent, Main, NgxH2, NgxH2Pair, NgxHeaders, NgxPolicy, Pair, ReqFwd, ReqFwdDev, ReqFwdSp, SpRun, Spec | 151 |
+| `H3Chain` | ChainTrace, H2Chain | Abnf, Bytes, CompRefine, CompSpec, CompStream, CompTrace, CrossId, DownOrder, Exec, FwdSer, Grammar, H1Ser, H2Msg, H3Msg, H3Wire, InstH1, InstIdent, Main, NgxH2Pair, NgxH3, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdDev, SpRun, Spec | 152 |
+| `SFChain` | ChainTrace, H2Chain, H3Chain | Abnf, Bytes, CompSpec, CompStream, CompTrace, CrossId, DownOrder, Grammar, H1Ser, H2Msg, H2State, H2Wire, H3Msg, H3Wire, Hpack, InstH1, InstIdent, NgxH2, NgxH2Pair, NgxH3, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, SpRun, Spec | 153 |
+| `CrossOrigin` | ChainTrace, H2Chain, H2Run, H3Chain, H3Run | Abnf, Bytes, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2State, H2Wire, H3Msg, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, SpRun, Spec | 156 |
+| `XSpec` | ChainTrace, H2Chain, H3Chain | Abnf, Bytes, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2State, H3Msg, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, ScopeCompose, SpRun, Spec | 153 |
+| `H2Accept` | ChainTrace, H2Chain, H2Run, SFChain | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2Msg, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2, NgxH2Pair, NgxPolicy, Pair, RelayClose, ReqFwd, ReqFwdSp, SpRun, Spec | 156 |
+| `H3Bound` | ChainTrace, H2Chain, H3Chain, H3Run, SFChain, XSpec | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, DownOrder, Grammar, H1Ser, H2Msg, H3Frame, H3Live, H3Msg, H3Wire, InstH1, InstIdent, InstQpack, NgxH2Pair, NgxH3, NgxPolicy, Pair, Qpack, QpackH3, QpackStatic, RelayClose, ReqFwd, ReqFwdSp, SpRun, Spec | 160 |
+| `ChainSecure` | ChainTrace, CrossOrigin, H2Accept, H2Chain, H3Chain, SFChain, XSpec | Abnf, Bytes, CompRefine, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2Msg, H2State, H3Msg, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, Qpack, QpackH3, ReqFwd, ReqFwdSp, ScopeCompose, SpFull, SpRun, Spec | 160 |
+| `H2Run` | ChainTrace, H2Chain | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2, NgxH2Pair, NgxPolicy, Pair, RelayClose, ReqFwd, SpRun, Spec | 153 |
+| `H3Run` | ChainTrace, H2Chain, H3Chain | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, DownOrder, Grammar, H1Ser, H2Msg, H3Msg, H3Wire, InstH1, InstIdent, NgxH2Pair, NgxH3, NgxPolicy, Pair, Qpack, QpackH3, RelayClose, ReqFwd, SpRun, Spec | 154 |
+| `Sat` | ChainSecure, ChainTrace, H2Chain, H2Run, H3Bound, H3Chain, H3Run, SFChain, XSpec | Abnf, Bytes, ChainRun, CompSpec, CompStream, CompTrace, Grammar, H1Ser, H2State, H2Wire, Hpack, InstH1, InstIdent, NgxH2Pair, NgxPolicy, Pair, RelayClose, ReqFwd, ReqFwdSp, ScopeCompose, SpFull, SpRun, Spec | 165 |
+
+读法：第 6 节的五层对这张图上的每个节点都适用；链层之外的直接依赖分三组——规约层（`Spec`、`Grammar`、`Abnf`、`H2Msg`、`H3Msg`、`H3Wire`、`H3Frame`、`Qpack`、`QpackH3`、`QpackStatic`、`H2State`、`H2Wire`、`Hpack`、`SpRun`、`SpFull`），nginx 模型（`NgxH2`、`NgxH3`、`NgxPolicy`、`NgxH2Pair`、`NgxHeaders`、`ReqFwdSp`），组合框架（`CompSpec`、`CompStream`、`CompRefine`、`CompTrace`、`InstIdent`、`DownOrder`、`CrossId`）。第一组是逐条对照 RFC 的模型即规约，第二组对应外部假设 A7、A9 与 nginx 模块的实现对应，第三组是组合框架与身份模型，其定义（`CompTrace.Step`、`InstIdent.H3X`、`DownOrder.H3XF` 等）属于第 6 节的「模型定义」层。`CrossOrigin`、`H2Accept`、`H3Bound` 在源码上依赖见证文件 `H2Run`、`H3Run`：可执行步与见证用到其中的定义（`H3Run.j3step_fn`、`H2Run.hrun`、`H2Run.lit`），一般定理（`ngx_split`、`h2_impl_rfc`、`h2_commit_accepted`、`binv_reach`、`qpack_section_input_bound`、`h3_commit_fields_bound` 等）只用 `H2Chain`、`H3Chain`、`SFChain` 及其下层的定义。
+
