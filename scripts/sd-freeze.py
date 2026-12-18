@@ -71,6 +71,15 @@ ROOTS = [
     ("SDTrans.E2EExclusive", "end-to-end exclusivity (v13, SD106)"),
     ("SDTrans.SemPres", "semantic preservation (v13, SD107)"),
     ("SDTrans.LifeSafe", "lifecycle safety (v13, SD108)"),
+    ("SDTransChain.SemFull", "semantic totality+preservation (v14, SD117)"),
+    ("SDTransChain.h1hop", "H1 back hop from one execution (v14, SD114)"),
+    ("SDTransChain.ctrace", "lifecycle trace of one execution (v14, SD118)"),
+    ("SDTransChain.E2EWriterExclusive", "writer-level exclusivity (v14, SD116)"),
+    ("SDTransH23.srcw", "state source map (v14, SD113)"),
+    ("SDTransH23.h2A", "H2 front hop (v14, SD114)"),
+    ("SDTransH23.h3A", "H3 front hop (v14, SD115)"),
+    ("SDTransH23.Rel2", "H2 translation relation (v14, SD117)"),
+    ("SDTransH23.Rel3", "H3 translation relation (v14, SD117)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
