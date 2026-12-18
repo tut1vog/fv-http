@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X09, Y01-Y08, Z01-Z08, R01-R04, F01-F06): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v, H2Chain.v, H2Run.v, H3Chain.v, H3Run.v, SFChain.v, CrossOrigin.v, XSpec.v, H2Accept.v, H3Bound.v, ChainSecure.v, Sat.v, H2Glue.v, StreamTrace.v, H2Early.v, H2EarlyRun.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X09, Y01-Y08, Z01-Z08, R01-R04, F01-F06): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v, H2Chain.v, H2Run.v, H3Chain.v, H3Run.v, SFChain.v, CrossOrigin.v, XSpec.v, H2Accept.v, H3Bound.v, ChainSecure.v, Sat.v, H2Glue.v, StreamTrace.v, H2Early.v, H2EarlyRun.v, H3Early.v, H3EarlyRun.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay H2Chain H2Run H3Chain H3Run SFChain CrossOrigin XSpec H2Accept H3Bound ChainSecure Sat H2Glue StreamTrace H2Early H2EarlyRun.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay H2Chain H2Run H3Chain H3Run SFChain CrossOrigin XSpec H2Accept H3Bound ChainSecure Sat H2Glue StreamTrace H2Early H2EarlyRun H3Early H3EarlyRun.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2648,6 +2648,48 @@ Print Assumptions H2EarlyRun.rt_of_forallb.
 Print Assumptions H2EarlyRun.nonempty_ne.
 Print Assumptions H2EarlyRun.early_run_witness.
 Print Assumptions H2EarlyRun.early_reset_witness.
+Print Assumptions H3Early.take_app.
+Print Assumptions H3Early.varint_app.
+Print Assumptions H3Early.varint_len.
+Print Assumptions H3Early.scan_app.
+Print Assumptions H3Early.h3_done_app.
+Print Assumptions H3Early.data_of_app.
+Print Assumptions H3Early.view_app.
+Print Assumptions H3Early.tail_data.
+Print Assumptions H3Early.assemble_view.
+Print Assumptions H3Early.front_view.
+Print Assumptions H3Early.ew3_shape.
+Print Assumptions H3Early.ew3_ws.
+Print Assumptions H3Early.ew3_next.
+Print Assumptions H3Early.upd3_same.
+Print Assumptions H3Early.upd3_ne.
+Print Assumptions H3Early.cview_grow.
+Print Assumptions H3Early.not_in_done_cm.
+Print Assumptions H3Early.mono3.
+Print Assumptions H3Early.back_keeps3.
+Print Assumptions H3Early.qinv_init.
+Print Assumptions H3Early.qinv_step.
+Print Assumptions H3Early.qreach_inv.
+Print Assumptions H3Early.qheads_grow.
+Print Assumptions H3Early.ew3_P.
+Print Assumptions H3Early.pend3_lt.
+Print Assumptions H3Early.qreach_treach.
+Print Assumptions H3Early.done_policy.
+Print Assumptions H3Early.early3_corresp.
+Print Assumptions H3EarlyRun.other_frame_sound.
+Print Assumptions H3EarlyRun.qstep_fn_sound.
+Print Assumptions H3EarlyRun.qrun_sound.
+Print Assumptions H3EarlyRun.qrun_back.
+Print Assumptions H3EarlyRun.early3_corresp_sp.
+Print Assumptions H3EarlyRun.rt3_of_forallb.
+Print Assumptions H3EarlyRun.hostv3_ok.
+Print Assumptions H3EarlyRun.qrun_chain.
+Print Assumptions H3EarlyRun.qa_obs.
+Print Assumptions H3EarlyRun.qc_obs.
+Print Assumptions H3EarlyRun.qr_obs.
+Print Assumptions H3EarlyRun.qr2_obs.
+Print Assumptions H3EarlyRun.early3_run_witness.
+Print Assumptions H3EarlyRun.early3_reset_witness.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

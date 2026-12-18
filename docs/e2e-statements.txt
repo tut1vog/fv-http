@@ -3060,3 +3060,117 @@ Sat.h2_final_strict_sat
           List.In (s, x) (H2Chain.h_log S0) ->
           H2Chain.i_fs (H2Chain.h_in S0 s) = H2Chain.i_fs x /\
           H2Chain.i_data (H2Chain.h_in S0 s) = H2Chain.i_data x /\ H2Chain.i_fs x <> None)
+Sat.h3_final_sat
+     : exists S0 : H3Chain.j3,
+         (H1Ser.field_ok (Pair.host_hdr H3Run.hostv3) &&
+          Abnf.matchb Grammar.host_value H3Run.hostv3)%bool =
+         true /\
+         (forall b : Bytes.bytes, List.concat (H3Run.part3 b) = b) /\
+         H3Chain.J3Reach 100 false H3Run.reject3 H3Msg.p_h3 Qpack.q_impatient H3Run.sget3 1
+           H3Run.hostv3 true H3Run.part3 ReqFwdSp.qw_bytes_sp (InstH1.spec_full_mr Spec.strict)
+           QpackH3.ex_t0 S0 /\
+         H2Chain.rt_ok (H3Chain.t_ws (H3Chain.j_h3 S0)) /\
+         Sat.NonTrivial3 S0 /\
+         XSpec.XSecure (H3Chain.t_cm (H3Chain.j_h3 S0)) (XSpec.front_h3 H3Run.reject3 S0)
+           (H2Chain.R_h2 H3Run.hostv3)
+           (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H3Chain.j_s2 S0)) /\
+         H3Chain.t_log (H3Chain.j_h3 S0) <> nil /\
+         (forall (s : nat) (c0 : QpackH3.qconn) (x : Bytes.bytes),
+          List.In (s, c0, x) (H3Chain.t_log (H3Chain.j_h3 S0)) ->
+          x = H3Chain.t_rb (H3Chain.j_h3 S0) s)
+Sat.chain_secure_sat
+     : forall (O0 : Type) (orgsB orgsF : nat -> O0),
+       (exists S0 : ChainTrace.jst,
+          ChainTrace.JReach 1000 RelayClose.never ChainRun.hostv_ex true ChainRun.part_ex
+            (InstH1.spec_full_mr Spec.strict) S0 /\
+          Sat.NonTrivial1 S0 /\
+          ChainSecure.ChainSecure1 1000 RelayClose.never ChainRun.hostv_ex true ChainRun.part_ex
+            Spec.strict O0 orgsB orgsF S0) /\
+       (exists S0 : H2Chain.hj,
+          H2Chain.HReach H2State.p_lenient H2State.RServer 100 false H2Run.hostv_h2 true
+            H2Run.part_h2 Hpack.p_std H2Run.ch_ex ReqFwdSp.qw_bytes_sp
+            (InstH1.spec_full_mr Spec.strict) S0 /\
+          Sat.NonTrivial2 S0 /\
+          ChainSecure.ChainSecure2 H2State.p_lenient H2State.RServer 100 H2Run.hostv_h2 O0 orgsB
+            orgsF S0) /\
+       (exists S0 : H3Chain.j3,
+          H3Chain.J3Reach 100 false H3Run.reject3 H3Msg.p_h3 Qpack.q_impatient H3Run.sget3 1
+            H3Run.hostv3 true H3Run.part3 ReqFwdSp.qw_bytes_sp (InstH1.spec_full_mr Spec.strict)
+            QpackH3.ex_t0 S0 /\
+          Sat.NonTrivial3 S0 /\
+          ChainSecure.ChainSecure3 H3Run.reject3 H3Msg.p_h3 H3Run.hostv3 O0 orgsB orgsF S0) /\
+       exists S0 : H3Chain.j3,
+         H3Bound.J3ReachB 100 H3Bound.reject_rfc H3Msg.p_h3 Qpack.q_impatient QpackStatic.rfc_sget
+           1 H3Run.hostv3 true H3Run.part3 ReqFwdSp.qw_bytes_sp (InstH1.spec_full_mr Spec.strict)
+           H3Bound.t0_rfc S0 /\
+         Sat.NonTrivial3 S0 /\
+         ChainSecure.ChainSecure3 H3Bound.reject_rfc H3Msg.p_h3 H3Run.hostv3 O0 orgsB orgsF S0
+ChainSecure.h3_chain_secure_bound
+     : forall (lim : nat) (reject : nat -> bool) (mp : H2Msg.mprofile) 
+         (qpf : Qpack.qprofile) (sget : nat -> option Spec.field) (promised : nat)
+         (hostv : Bytes.bytes) (buffering : bool) (part : list Byte.byte -> list (list Byte.byte))
+         (q : Spec.Profile) (t0 : Qpack.dqtable) (O : Type) (orgsB orgsF : nat -> O)
+         (S : H3Chain.j3),
+       (H1Ser.field_ok (Pair.host_hdr hostv) && Abnf.matchb Grammar.host_value hostv)%bool = true ->
+       (forall b : list Byte.byte, List.concat (part b) = b) ->
+       H3Bound.J3ReachB lim reject mp qpf sget promised hostv buffering part ReqFwdSp.qw_bytes_sp
+         (InstH1.spec_full_mr q) t0 S ->
+       H2Chain.rt_ok (H3Chain.t_ws (H3Chain.j_h3 S)) ->
+       ChainSecure.ChainSecure3 reject mp hostv O orgsB orgsF S /\
+       ChainSecure.FieldsBound3 reject mp qpf sget S
+Sat.h2_origin_fires_sat
+     : exists S0 : H2Chain.hj,
+         H2Chain.HReach H2State.p_lenient H2State.RServer 100 false H2Run.hostv_h2 true
+           H2Run.part_h2 Hpack.p_std H2Run.ch_ex ReqFwdSp.qw_bytes_sp
+           (InstH1.spec_full_mr Spec.strict) S0 /\
+         Sat.NonTrivial2 S0 /\
+         CrossOrigin.OriginAgree nat Sat.orgs_b2 Sat.orgs_f2 (H2Chain.h_cm S0)
+           (length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S0))) /\
+         Sat.orgs_b2 0 <> Sat.orgs_b2 1 /\
+         length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S0)) = 2 /\
+         (forall (i : nat) (a : Spec.request),
+          List.nth_error (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (H2Chain.h_s2 S0)) i =
+          Some a ->
+          exists (s : nat) (rin : Spec.request),
+            List.nth_error (H2Chain.h_cm S0) i = Some s /\
+            Sat.orgs_b2 i = Sat.orgs_f2 s /\
+            XSpec.front_h2 S0 s rin /\ H2Chain.R_h2 H2Run.hostv_h2 rin a)
+H2Glue.in_run_glue
+     : forall (hp : Hpack.hprofile) (v : bool) (fs : list H2Wire.frame) 
+         (us : list H2Wire.unit_) (h : Hpack.hstate) (I : nat -> H2Chain.sin),
+       H2Wire.glue v fs = H2Wire.GOk us ->
+       H2Glue.orel H2Glue.Rf (H2Chain.in_run hp (h, I) (H2Glue.all_ok fs))
+         (H2Glue.u_run hp (h, I) us)
+H2Glue.in_run_ok_blk
+     : forall (hp : Hpack.hprofile) (fs : list H2Wire.frame) (oks : list bool) 
+         (h : Hpack.hstate) (I J : nat -> H2Chain.sin),
+       length oks = length fs ->
+       H2Glue.blk_eq I J ->
+       H2Glue.orel H2Glue.Bq (H2Chain.in_run hp (h, I) (List.combine fs oks))
+         (H2Chain.in_run hp (h, J) (H2Glue.all_ok fs))
+H2Glue.in_run_ok_hst
+     : forall (hp : Hpack.hprofile) (v : bool) (fs : list H2Wire.frame) 
+         (us : list H2Wire.unit_) (oks : list bool) (h : Hpack.hstate) 
+         (I : nat -> H2Chain.sin),
+       H2Wire.glue v fs = H2Wire.GOk us ->
+       length oks = length fs ->
+       H2Glue.orel (fun a b : Hpack.hstate * (nat -> H2Chain.sin) => fst a = fst b)
+         (H2Chain.in_run hp (h, I) (List.combine fs oks)) (H2Glue.u_run hp (h, I) us)
+H2Glue.hreach_glue
+     : forall (p : H2State.sprofile) (r : H2State.role) (limit : nat) (early : bool)
+         (hostv : Bytes.bytes) (buffering : bool) (part : Bytes.bytes -> list Bytes.bytes)
+         (hp : Hpack.hprofile) (ch : nat -> bool) (wb : ReqFwd.qwrite -> Bytes.bytes)
+         (mr2 : CompStream.mreader Spec.request Byte.byte) (S : H2Chain.hj) 
+         (v : bool) (us : list H2Wire.unit_),
+       H2Chain.HReach p r limit early hostv buffering part hp ch wb mr2 S ->
+       H2Wire.glue v (ListDef.map fst (H2Chain.h_fr S)) = H2Wire.GOk us ->
+       exists J : nat -> H2Chain.sin,
+         H2Glue.u_run hp (H2Chain.in0 hp) us = Some (H2Chain.h_hp S, J) /\
+         (List.forallb snd (H2Chain.h_fr S) = true -> H2Glue.fields_eq (H2Chain.h_in S) J)
+H2Glue.glue_split_witness
+     : H2Wire.glue true (ListDef.map fst H2Glue.fr_split) = H2Wire.GOk H2Glue.us_split /\
+       (exists z : Hpack.hstate * (nat -> H2Chain.sin),
+          H2Glue.u_run Hpack.p_std (H2Chain.in0 Hpack.p_std) H2Glue.us_split = Some z /\
+          option_map fst (H2Chain.in_run Hpack.p_std (H2Chain.in0 Hpack.p_std) H2Glue.fr_split) =
+          Some (fst z) /\ fst z <> Hpack.hstate0 Hpack.p_std) /\
+       H2Glue.in_run_z06 Hpack.p_std (H2Chain.in0 Hpack.p_std) H2Glue.fr_split = None
