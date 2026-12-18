@@ -14,11 +14,11 @@
     with language [A(P) ∪ gamma(S)].
 
     - BS01 [RDom]: a number of classes and a classifier into them.
-    - BS02 [rclass_outside], [gamma_outside]: every class, and every
+    - BS02 [rclass_outside], [rgamma_outside]: every class, and every
       [gamma S], lies outside [L].
     - BS03 [rclass_disjoint], [rclass_cover]: the classes are pairwise
-      disjoint and cover the complement of [L]; [gamma_inter] uses it.
-    - BS04 [gamma], [gamma_spec], [gamma_mono], [gamma_union].
+      disjoint and cover the complement of [L]; [rgamma_inter] uses it.
+    - BS04 [gamma], [rgamma_spec], [rgamma_mono], [rgamma_union].
     - BS05 [InAlpha] (a class meets [X]: an existence statement),
       [IsAlpha]; [alpha_dec], [alpha_em] (when it exists); [alpha_list]
       (computable on a finite list of inputs, e.g. a record).
@@ -26,7 +26,7 @@
     - BS07 [best_sound], [best_least]: [alpha(Residual I)] is the least
       admissible class set; [record_alpha_lower]: the classes of the
       residual certificates of a faithful record are in it.
-    - BS08 [gamma_top], [top_admissible]: all classes always cover;
+    - BS08 [rgamma_top], [top_admissible]: all classes always cover;
       [Exact], [exact_iff], [Informative], [informative_iff],
       [best_informative_iff].
     - BS09 [Ext], [eacc], [ext_le], [eacc_mono], [ext_le_iff],
@@ -59,7 +59,7 @@ Definition gamma (D : RDom) (S : nat -> bool) (x : bytes) : bool := negb (facc l
 Theorem rclass_outside D i : Outside (rclass D i).
 Proof. intros x H. unfold rclass in H. apply andb_true_iff in H as [H _]. apply negb_true_iff. exact H. Qed.
 
-Theorem gamma_outside D S : Outside (gamma D S).
+Theorem rgamma_outside D S : Outside (gamma D S).
 Proof. intros x H. unfold gamma in H. apply andb_true_iff in H as [H _]. apply negb_true_iff. exact H. Qed.
 
 Theorem rclass_disjoint D i j x : i <> j -> rclass D i x && rclass D j x = false.
@@ -73,7 +73,7 @@ Proof.
   intros F. exists (rc D x). split; [exact (rc_lt D x)|]. unfold rclass. rewrite F, Nat.eqb_refl. reflexivity.
 Qed.
 
-Theorem gamma_spec D S x : gamma D S x = true <-> exists i, i < rn D /\ S i = true /\ rclass D i x = true.
+Theorem rgamma_spec D S x : gamma D S x = true <-> exists i, i < rn D /\ S i = true /\ rclass D i x = true.
 Proof.
   unfold gamma, rclass. split.
   - intros H. apply andb_true_iff in H as [F H]. exists (rc D x). rewrite F, Nat.eqb_refl, H.
@@ -82,17 +82,17 @@ Proof.
     rewrite F, Si. reflexivity.
 Qed.
 
-Theorem gamma_mono D (S T : nat -> bool) x : (forall i, i < rn D -> S i = true -> T i = true) ->
+Theorem rgamma_mono D (S T : nat -> bool) x : (forall i, i < rn D -> S i = true -> T i = true) ->
   gamma D S x = true -> gamma D T x = true.
 Proof.
   intros M H. unfold gamma in *. apply andb_true_iff in H as [F H]. rewrite F, (M _ (rc_lt D x) H). reflexivity.
 Qed.
 
-Theorem gamma_union D S T x : gamma D (fun i => S i || T i) x = gamma D S x || gamma D T x.
+Theorem rgamma_union D S T x : gamma D (fun i => S i || T i) x = gamma D S x || gamma D T x.
 Proof. unfold gamma. destruct (facc lenient x), (S (rc D x)), (T (rc D x)); reflexivity. Qed.
 
 (** Intersection commutes with [gamma] because each input is in one class. *)
-Theorem gamma_inter D S T x : gamma D (fun i => S i && T i) x = gamma D S x && gamma D T x.
+Theorem rgamma_inter D S T x : gamma D (fun i => S i && T i) x = gamma D S x && gamma D T x.
 Proof. unfold gamma. destruct (facc lenient x), (S (rc D x)), (T (rc D x)); reflexivity. Qed.
 
 (** ** BS05: abstraction *)
@@ -184,11 +184,11 @@ Qed.
 
 Definition top (_ : nat) : bool := true.
 
-Theorem gamma_top D x : gamma D top x = negb (facc lenient x).
+Theorem rgamma_top D x : gamma D top x = negb (facc lenient x).
 Proof. unfold gamma, top. rewrite andb_true_r. reflexivity. Qed.
 
 Theorem top_admissible D I : ExtendedUpper I lenient (gamma D top).
-Proof. intros x _. rewrite gamma_top. destruct (facc lenient x); [left|right]; reflexivity. Qed.
+Proof. intros x _. rewrite rgamma_top. destruct (facc lenient x); [left|right]; reflexivity. Qed.
 
 Definition Exact (D : RDom) (I : parser) (S : nat -> bool) : Prop := forall x, gamma D S x = residual I x.
 
@@ -198,11 +198,11 @@ Theorem exact_iff D I S : IsAlpha D (residual I) S ->
   (Exact D I S <-> forall i x, InAlpha D (residual I) i -> rclass D i x = true -> residual I x = true).
 Proof.
   intros A. split.
-  - intros E i x Hi C. rewrite <- E. apply (gamma_spec D S x). exists i.
+  - intros E i x Hi C. rewrite <- E. apply (rgamma_spec D S x). exists i.
     split; [|split; [apply A; exact Hi|exact C]].
     unfold rclass in C. apply andb_true_iff in C as [_ C]. apply Nat.eqb_eq in C. subst i. exact (rc_lt D x).
   - intros W x. destruct (gamma D S x) eqn:G.
-    + apply gamma_spec in G as (i & _ & Si & C). symmetry. apply (W i x); [apply A; exact Si|exact C].
+    + apply rgamma_spec in G as (i & _ & Si & C). symmetry. apply (W i x); [apply A; exact Si|exact C].
     + destruct (residual I x) eqn:Rx; [|reflexivity]. rewrite (best_sound D I S A x Rx) in G. discriminate.
 Qed.
 
@@ -245,7 +245,7 @@ Theorem eacc_mono D E F : ext_le D E F -> forall x, eacc D E x = true -> eacc D 
 Proof.
   intros [P S] x H. unfold eacc in *. apply orb_true_iff in H as [H|H].
   - rewrite (P x H). reflexivity.
-  - rewrite (gamma_mono D _ _ x S H). apply orb_true_r.
+  - rewrite (rgamma_mono D _ _ x S H). apply orb_true_r.
 Qed.
 
 (** With non-empty classes, the componentwise order is the language order. *)
@@ -282,7 +282,7 @@ Qed.
 
 Theorem ext_up_iff D I p S : ExtUp D I (p, S) <->
   Upper (core_parser I) p /\ forall x, residual I x = true -> gamma D S x = true.
-Proof. exact (extended_iff I p (gamma D S) (gamma_outside D S)). Qed.
+Proof. exact (extended_iff I p (gamma D S) (rgamma_outside D S)). Qed.
 
 Theorem ext_up_v1 D I p : ExtUp D I (p, empty) <-> Upper I p.
 Proof.

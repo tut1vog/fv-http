@@ -865,13 +865,13 @@ BR 补充（`CoreResidual.v`）：证书不必手工给出。`record_cert R` 取
 
 - `RDom`：类别数 `rn` 与分类器 `rc : bytes -> nat`（取值小于 `rn`）。分类器只读字节，不以任何解析器、profile 或实现为参数；
 - `rclass D i x = negb (facc lenient x) && (rc x =? i)`，即 C_i = { x ∉ L | rc x = i }；
-- `rclass_outside`、`gamma_outside`：每个类别以及每个 γ(S) 都满足 `Outside`；
+- `rclass_outside`、`rgamma_outside`：每个类别以及每个 γ(S) 都满足 `Outside`；
 - `rclass_disjoint`：类别两两不相交；`rclass_cover`：类别覆盖 L 的补集。
 
 ### 25.2 具体化与抽象（BS04、BS05）
 
 - `gamma D S x = negb (facc lenient x) && S (rc x)`，即 γ(S) = ⋃_{i∈S} C_i；
-- `gamma_spec`、`gamma_mono`、`gamma_union`；`gamma_inter`：γ(S ∩ T) = γ(S) ∩ γ(T)，依赖类别不相交；
+- `rgamma_spec`、`rgamma_mono`、`rgamma_union`；`rgamma_inter`：γ(S ∩ T) = γ(S) ∩ γ(T)，依赖类别不相交；
 - `InAlpha D X i`：类别 i 与 X 相交，这是一个存在性命题；`IsAlpha D X S`：S 恰好是 α(X)。
 
 存在性与可计算性分开：
@@ -889,7 +889,7 @@ BR 补充（`CoreResidual.v`）：证书不必手工给出。`record_cert R` 取
 
 ### 25.4 退化与精度（BS08）
 
-- `gamma_top`、`top_admissible`：全部类别的并就是 L 的补集，`(lenient, top)` 覆盖任何实现；
+- `rgamma_top`、`top_admissible`：全部类别的并就是 L 的补集，`(lenient, top)` 覆盖任何实现；
 - `Exact D I S`：γ(S) 恰好等于残差。`exact_iff`：最优类别集合精确，当且仅当残差相交的每个类别都整个落在残差中；
 - `Informative D S`：S 排除了某个非空类别。`informative_iff`：等价于 γ(S) 没有取满 L 的补集；`best_informative_iff`：最优类别集合有信息量，当且仅当某个非空类别与残差不相交。
 

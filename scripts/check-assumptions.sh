@@ -4211,13 +4211,13 @@ Print Assumptions CoreResidual.record_conflicts_spec.
 Print Assumptions CoreResidual.report_unfaithful.
 Print Assumptions CoreResidual.report_clean.
 Print Assumptions ResidualDomain.rclass_outside.
-Print Assumptions ResidualDomain.gamma_outside.
+Print Assumptions ResidualDomain.rgamma_outside.
 Print Assumptions ResidualDomain.rclass_disjoint.
 Print Assumptions ResidualDomain.rclass_cover.
-Print Assumptions ResidualDomain.gamma_spec.
-Print Assumptions ResidualDomain.gamma_mono.
-Print Assumptions ResidualDomain.gamma_union.
-Print Assumptions ResidualDomain.gamma_inter.
+Print Assumptions ResidualDomain.rgamma_spec.
+Print Assumptions ResidualDomain.rgamma_mono.
+Print Assumptions ResidualDomain.rgamma_union.
+Print Assumptions ResidualDomain.rgamma_inter.
 Print Assumptions ResidualDomain.alpha_dec.
 Print Assumptions ResidualDomain.inalpha_lt.
 Print Assumptions ResidualDomain.alpha_em.
@@ -4226,7 +4226,7 @@ Print Assumptions ResidualDomain.galois.
 Print Assumptions ResidualDomain.best_sound.
 Print Assumptions ResidualDomain.best_least.
 Print Assumptions ResidualDomain.record_alpha_lower.
-Print Assumptions ResidualDomain.gamma_top.
+Print Assumptions ResidualDomain.rgamma_top.
 Print Assumptions ResidualDomain.top_admissible.
 Print Assumptions ResidualDomain.exact_iff.
 Print Assumptions ResidualDomain.informative_iff.
