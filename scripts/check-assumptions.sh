@@ -1233,6 +1233,32 @@ check_closed "IR2 forwarded target" "$tmp/CheckIR2.v" -R _build/default/theories
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIR2.v")" -eq 8 ] \
   || { echo "error: expected 8 IR2 theorems in the list" >&2; exit 1; }
 
+# bridge/HeaderLowcase.v, ParseResume.v: lowcase_key and resumed parsing
+# (docs/impl-refinement.md, IR2-T6/T7).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIR2b.v" <<'V'
+From FvNgxBridge Require HeaderLowcase ParseResume.
+Print Assumptions HeaderLowcase.strlow_lowc.
+Print Assumptions HeaderLowcase.strlow_zs.
+Print Assumptions HeaderLowcase.step_inv.
+Print Assumptions HeaderLowcase.run_inv.
+Print Assumptions HeaderLowcase.parse_lowkey.
+Print Assumptions HeaderLowcase.hcaller_lk_eq.
+Print Assumptions HeaderLowcase.hcaller_lowcase.
+Print Assumptions ParseResume.step_merge.
+Print Assumptions ParseResume.run_merge.
+Print Assumptions ParseResume.run_app.
+Print Assumptions ParseResume.merge_resume.
+Print Assumptions ParseResume.parse_two_calls.
+Print Assumptions ParseResume.resume_ok.
+Print Assumptions ParseResume.krun_app.
+Print Assumptions ParseResume.chunked_two_calls.
+V
+check_closed "IR2 lowcase_key and resumption" "$tmp/CheckIR2b.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIR2b.v")" -eq 15 ] \
+  || { echo "error: expected 15 IR2 lowcase/resumption theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.
