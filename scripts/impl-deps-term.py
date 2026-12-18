@@ -32,7 +32,7 @@ exec(src.split("DECL = ")[0], ns)
 USED, UNUSED = ns["USED"], ns["UNUSED"]
 
 ROOTS = ["FvNgxBridge.ImplScope.impl_chain_secure_scoped", "FvNgxBridge.ImplRaw.impl_raw_secure",
-         "FvNgxBridge.ImplPool.pool_isolation", "FvNgxBridge.ImplRR.rr_e2e", "FvNgxBridge.ImplRR.rr_e2e_indexed", "FvNgxBridge.ImplSD.int_secure"]
+         "FvNgxBridge.ImplPool.pool_isolation", "FvNgxBridge.ImplRR.rr_e2e", "FvNgxBridge.ImplRR.rr_e2e_indexed", "FvNgxBridge.ImplSD.int_secure", "FvNgxBridge.ImplEA.int_safe"]
 FLAGS = ["-R", "_build/default/theories", "FvHttp", "-R", "_build/default/bridge/nginx", "NginxFV",
          "-R", "_build/default/bridge/compcert", "compcert.lib", "-R", "_build/default/bridge/theories", "FvNgxBridge"]
 NAME = re.compile(r"\bFvNgxBridge(?:\.[A-Za-z_][A-Za-z0-9_']*)+")

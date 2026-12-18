@@ -62,13 +62,21 @@ SD 的定义只针对请求方向（SD43 的范围）。它的结构与方向无
    - 请求配置的消息 `j` 恰是 nginx 为 `u` 上第 `j` 条记录 `(e_cl e, u, q)` 写出的字节，`q` 来自 `e` 自己的客户端的字节（`FromWire`）；
    - 后端把消息 `j` 读成 `a`，`server_ok a ans`，`e` 的响应逐个 `rsp_sim` 于 `ans`。
 
-所以，在这些前提下，主线的端到端性质蕴含：两个方向上的 SD 结构核心（K3）都不被违反，并且两个方向的第 `j` 条消息属于同一个请求实例。
+所以，在这些前提下，两个方向上的 SD 结构核心（K3）都不被违反，并且两个方向的第 `j` 条消息属于同一个请求实例。
+
+**逻辑结构（EA01 更正）。** 这里证明的不是「RR 安全蕴含 SD 安全」。`int_secure` 的证明分别用了 `rr_e2e_indexed`（RR 安全）、`pool_sd_k3`、`pool_sd_instance`（请求方向 SD 安全与字节对应）、`rr_sd_k3_resp`、`ce_reach`、`ci_reach`（响应方向 SD 安全与字节对应）；后几条直接从执行模型与读者性质证明，不经过 RR 安全。所以实际结构是：
 
 ```
-实现精化 ∧ 部署假设（HostCfg、Bound、Scope、part、后端读者、ExchangeRefines、r_bad = false）
-  ⟹ RR 安全（rr_e2e_indexed）
-  ⟹ SD 安全：请求方向 ¬K3 ∧ ¬K5 ∧ ¬Desync，响应方向 ¬K3 ∧ ¬K5 ∧ ¬Desync，二者按 j 对齐
+H := 执行模型（ImplPool、ImplRR）∧ 部署假设（HostCfg、part）∧ 环境（Bound、Scope）
+     ∧ 后端读者 spec_full_mr（精确、稳定）∧ ExchangeRefines xr rp ∧ 响应方向 r_bad = false
+
+H ⟹ RR 安全（rr_e2e_indexed）
+H ⟹ SD 安全（请求方向 ¬K1、¬K3、¬K5；响应方向同）
+H ⟹ 联合对应（两方向的消息 j、转发记录 j、后端请求与回答 j、投递事件同属一个实例）
+int_secure、ImplEA.int_safe = 三者的合取
 ```
+
+单独的「RR 安全 ⟹ SD 安全」没有证明。作为两个谓词之间的一般蕴含，按现在 RR 安全的形式它也不成立：`rr_e2e_indexed` 只对已经投递的事件做全称断言，在没有投递事件的状态上空成立；而请求方向的 SD 安全还约束后端已经读到、尚未得到响应的请求。要得到那种蕴含，需要先把 RR 安全写成覆盖所有后端提交的谓词，并列出桥接条件；这是开放项（`docs/end-to-end-assurance.md`）。
 
 ## INT08：投影的充分性
 
@@ -78,7 +86,7 @@ SD 的定义只针对请求方向（SD43 的范围）。它的结构与方向无
 | --- | --- | --- |
 | 请求结束偏移 `cs` | 保留，取自 nginx 实际写出的字节（`pool_secure` 证明 `u_out` 就是这些写出的拼接） | — |
 | 后端消费偏移 `ce` | 保留，取自后端执行的记录 `RunRec`，不是由结论构造的；记录唯一 | — |
-| 消息偏移 `me` | 用 `ce` 代替 | 只对精确读者正确。`exact_runrec` 证明两者相等；对丢弃余量的读者（SD 的 O9）这一代替不成立，投影会把丢弃的字节算进消息 |
+| 消息偏移 `me` | INT 中用 `ce` 代替；EA02 起作为独立观察 | `ImplEA.pool_sd_me`：任何满足 `SDMsg.MsgFaithful` 的消息终点函数 `me`，在后端的每次执行上给出的消息记录 `recm me h` 都等于消费记录 `recf h`，也等于 INT 的 `es`；这样的 `me` 存在（`cons_end`，`exact_msgfaithful`）。对丢弃余量的读者（SD 的 O9）两者不同，那时必须用独立的 `me` |
 | 头部结束 `hs`、`gs` | **不保留** | K4 `RefViolation` 与 `HeadOnly` 不能在投影上判定。按 v6 的分层，K3 是结构核心，K4 是语法一致性，所以对接到 K3 是有意义的；但「主线蕴含 K4 不违反」没有证明 |
 | 字段内容 | 不在 K3 配置里 | 由 `req_sim`、`rsp_sim`（`pool_sd_instance`、`int_secure` 的第 3 项）另行保证 |
 | 第一跳（客户端 → nginx） | **没有投影** | 写入方是客户端，任意字节，没有「写入意图」（SD 的 A1），所以没有 `cs`。主线对第一跳给出的是消费的连续性与来源（`Tiles`、`FromWire`），不是 K3 |
