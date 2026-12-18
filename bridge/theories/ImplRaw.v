@@ -12,13 +12,21 @@
     forwards every request it accepts (no [JStop]).  What is claimed is
     the hop that smuggling attacks: between nginx and the back end.
 
+    nginx writes the target it forwards, [r->unparsed_uri] as the C code
+    leaves it ([ImplTarget.c_uri]): for an absolute-form target that is
+    its path ([ImplTarget.fwq]).  When [empty_path_in_uri] is set
+    (absolute-form, no path, a query) nginx builds the target from
+    [r->uri] and [r->args] instead; that write is not modelled
+    ([RAcceptEm]: any bytes) and such requests are outside the theorem.
+
     [impl_raw_secure]: for every reachable state, with a valid
-    [proxy_pass] host, a connection shorter than 10^64 bytes and the
-    targets and forwarded fields of the committed requests in RFC syntax
-    ([ImplScope.TargetFieldsOk]):
+    [proxy_pass] host, a connection shorter than 10^64 bytes, and, for
+    each committed request, the target nginx forwards and the forwarded
+    fields in RFC syntax and no [empty_path_in_uri] ([RawScope]):
 
     - the bytes on the upstream connection are the [qw_bytes_sp]
-      serialisations of [fwd_of] of nginx's commits, in order;
+      serialisations of [fwd_of] of nginx's commits (with the target
+      nginx forwards), in order;
     - the back end's requests are, position by position, [req_sim] images
       of those writes ([prefix_by]): it reads no request nginx did not
       send, in no other order, and none spanning two of nginx's writes;
@@ -34,12 +42,14 @@
 From Stdlib Require Import List Bool Arith Lia ZArith.
 From FvHttp Require Import Bytes Spec SpRun CompSpec CompStream CompRefine CompTrace ReqFwd Pair ReqFwdSp ChainTrace
   NgxPolicy InstH1 SpFull.
-From FvNgxBridge Require ReqLineStep ImplDecide ImplConn ImplScope.
+From FvNgxBridge Require ReqLineStep ReqLineUri ImplDecide ImplTarget ImplConn ImplScope.
 Import ListNotations.
 
 Module D := FvNgxBridge.ImplDecide.
 Module I := FvNgxBridge.ImplConn.
 Module S := FvNgxBridge.ImplScope.
+Module T := FvNgxBridge.ImplTarget.
+Module U := FvNgxBridge.ReqLineUri.
 Abbreviation zs := ReqLineStep.zs.
 
 #[local] Opaque D.lim.
@@ -65,9 +75,17 @@ Section Raw.
         (RS k (I.Nn (I.n_in n ++ zs (firstn (d - length (I.n_in n)) (skipn (length (I.n_in n)) (r_wire k))))
                     (I.n_pos n) (I.n_reqs n) false (I.n_fq n) (I.n_out n)) u)
   | RAccept k n u q r c : I.n_closed n = false -> D.c_req early (I.cbuf n) = D.CAcc q r c ->
+      T.c_em (I.cbuf n) = false ->
       RStep (RS k n u)
         (RS k (I.Nn (I.n_in n) (I.n_pos n + (length (I.cbuf n) - length r)) (I.n_reqs n ++ [q]) c
-                    (I.n_fq n ++ [q]) (I.n_out n ++ I.cwrite hostv q)) u)
+                    (I.n_fq n ++ [T.fwq q]) (I.n_out n ++ I.cwrite hostv (T.set_t q (T.c_uri (I.cbuf n))))) u)
+  (* [empty_path_in_uri]: nginx forwards a target rebuilt from [r->uri]
+     and [r->args], not modelled; any bytes *)
+  | RAcceptEm k n u q r c w : I.n_closed n = false -> D.c_req early (I.cbuf n) = D.CAcc q r c ->
+      T.c_em (I.cbuf n) = true ->
+      RStep (RS k n u)
+        (RS k (I.Nn (I.n_in n) (I.n_pos n + (length (I.cbuf n) - length r)) (I.n_reqs n ++ [q]) c
+                    (I.n_fq n ++ [q]) (I.n_out n ++ w)) u)
   | RReject k n u : I.n_closed n = false -> D.c_req early (I.cbuf n) = D.CRej ->
       RStep (RS k n u) (RS k (I.Nn (I.n_in n) (I.n_pos n) (I.n_reqs n) true (I.n_fq n) (I.n_out n)) u)
   | RClose k n u :
@@ -92,7 +110,7 @@ Section Raw.
   Lemma rstep_reqs c c' : RStep c c' -> forall q, In q (I.n_reqs (rn c)) -> In q (I.n_reqs (rn c')).
   Proof.
     intros St q Hq. destruct St; cbn [rn I.n_reqs]; try exact Hq.
-    apply in_or_app; left; exact Hq.
+    all: apply in_or_app; left; exact Hq.
   Qed.
 
   (** Hop 2 as a [CompTrace] state. *)
@@ -108,7 +126,7 @@ Section Raw.
   Definition RInv (c : rst) : Prop :=
     I.n_in (rn c) = zs (firstn (length (I.n_in (rn c))) (r_wire (rkk c))) /\
     length (I.n_in (rn c)) <= r_net (rkk c) /\ r_net (rkk c) <= length (r_wire (rkk c)) /\
-    I.n_fq (rn c) = I.n_reqs (rn c) /\
+    I.n_fq (rn c) = map T.fwq (I.n_reqs (rn c)) /\
     I.n_out (rn c) = zs (flat_map qw_bytes_sp (map (I.fw hostv part) (I.n_fq (rn c)))) /\
     (forall q, In q (I.n_reqs (rn c)) -> FromWire (r_wire (rkk c)) q) /\
     Reach2 (beta c).
@@ -119,15 +137,30 @@ Section Raw.
   Lemma from_wire_mono w w' q : length w <= length w' -> FromWire w q -> FromWire w' q.
   Proof. intros L (x & r & cl & E & Lx). exists x, r, cl. split; [exact E|lia]. Qed.
 
-  (** A request nginx accepted from the wire is forwardable once its
-      target and fields are. *)
+  (** What the theorem covers: the request nginx forwards (target
+      rewritten by [ImplTarget.fwq]) has its target and fields in RFC
+      syntax, and the target was not an absolute-form one with an empty
+      path and a query ([empty_path_in_uri]). *)
+  Definition RawScope (q : D.creq) : bool :=
+    S.TargetFieldsOk (T.fwq q) && negb (U.em_of (D.bs (D.c_t q))).
+
+  (** A request nginx accepted from the wire is forwardable, with the
+      target nginx forwards, once that target and the fields are in RFC
+      syntax. *)
   Lemma fwdable_from_wire w q :
-    (Z.of_nat (length w) < 10 ^ 64)%Z -> FromWire w q -> S.TargetFieldsOk q = true -> I.Fwdable hostv q.
+    (Z.of_nat (length w) < 10 ^ 64)%Z -> FromWire w q -> RawScope q = true ->
+    ok_of hostv (D.areq (T.fwq q)) = true /\ (Z.of_nat (length (D.c_body (T.fwq q))) < 10 ^ 64)%Z.
   Proof.
-    intros Lw (x & r & cl & E & Lx) Ht.
+    intros Lw (x & r & cl & E & Lx) Ht. apply andb_true_iff in Ht as [Ht _].
     destruct (S.c_req_method_token _ _ _ _ _ E) as [Hm Hn].
     pose proof (S.c_req_body_le _ _ _ _ _ E).
-    split; [apply (S.ok_of_split hostv q (proj1 Hc) Hm Hn); split; [exact Hc|exact Ht]|lia].
+    split; [apply (S.ok_of_split hostv (T.fwq q) (proj1 Hc) Hm Hn); split; [exact Hc|exact Ht]|cbn [D.c_body T.fwq T.set_t]; lia].
+  Qed.
+
+  Lemma enc_fwq q : I.Enc q -> I.Enc (T.fwq q).
+  Proof.
+    intros (m & t & v & fs & b & ->). exists m, (U.uri_of t), v, fs, b.
+    unfold T.fwq, T.set_t. cbn [D.c_m D.c_t D.c_v D.c_fs D.c_body]. rewrite D.bs_zs. reflexivity.
   Qed.
 
   Ltac rinv_easy Hin H1 H2 Hfq Hout Hf :=
@@ -136,18 +169,19 @@ Section Raw.
 
   Theorem rinv_reach c : RReach c ->
     (Z.of_nat (length (r_wire (rkk c))) < 10 ^ 64)%Z ->
-    (forall q, In q (I.n_reqs (rn c)) -> S.TargetFieldsOk q = true) ->
+    (forall q, In q (I.n_reqs (rn c)) -> RawScope q = true) ->
     RInv c.
   Proof.
     induction 1 as [|c c' R IH St]; intros Lw Ht.
     - unfold RInv, rinit, beta. cbn. split; [reflexivity|]. split; [lia|]. split; [lia|].
       split; [reflexivity|]. split; [reflexivity|]. split; [intros q []|]. apply RInit.
     - assert (Lw0 : (Z.of_nat (length (r_wire (rkk c))) < 10 ^ 64)%Z) by (pose proof (rstep_wire c c' St); lia).
-      assert (Ht0 : forall q, In q (I.n_reqs (rn c)) -> S.TargetFieldsOk q = true).
+      assert (Ht0 : forall q, In q (I.n_reqs (rn c)) -> RawScope q = true).
       { intros q Hq. apply Ht. exact (rstep_reqs c c' St q Hq). }
       destruct (IH Lw0 Ht0) as (Hin & H1 & H2 & Hfq & Hout & Hf & R2). clear IH.
       destruct St as [w net n u b|w net n u|k n u d L1 L2|k n u d Cl L1 L2
-                     |k n u q r cl Cl E|k n u Cl E|k n u|k n u d L1 L2|k n u q r cl B E|k n u B E|k n u];
+                     |k n u q r cl Cl E Em|k n u q r cl w Cl E Em|k n u Cl E|k n u|k n u d L1 L2
+                     |k n u q r cl B E|k n u B E|k n u];
         cbn [rkk rn ru r_wire r_fclosed r_net I.n_in I.n_pos I.n_reqs I.n_closed I.n_fq I.n_out
              I.u_dlv I.u_got I.u_pos I.u_bclosed] in *; unfold RInv; unfold beta in *;
         cbn [rkk rn ru r_wire r_fclosed r_net I.n_in I.n_pos I.n_reqs I.n_closed I.n_fq I.n_out
@@ -163,24 +197,32 @@ Section Raw.
         rewrite E2. split; [exact E1|]. split; [lia|]. split; [lia|]. split; [exact Hfq|].
         split; [exact Hout|]. split; [exact Hf|exact R2].
       + (* accept: forward *)
-        assert (Fw : FromWire (r_wire k) q).
-        { exists (skipn (I.n_pos n) (firstn (length (I.n_in n)) (r_wire k))), r, cl. split.
-          - unfold I.cbuf in E. rewrite Hin in E at 1. unfold ReqLineStep.zs in E |- *. rewrite <- skipn_map. exact E.
-          - rewrite length_skipn, length_firstn. lia. }
-        assert (Fq : I.Fwdable hostv q) by (apply (fwdable_from_wire (r_wire k)); [exact Lw|exact Fw|apply Ht; apply in_or_app; right; left; reflexivity]).
-        destruct Fq as [Ok Bd].
-        destruct Fw as (x & r0 & cl0 & Ex & _). destruct (I.c_req_enc_shape early x q r0 cl0 Ex) as [Enq _].
-        split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [rewrite Hfq; reflexivity|].
+        set (x0 := skipn (I.n_pos n) (firstn (length (I.n_in n)) (r_wire k))).
+        assert (Eb : I.cbuf n = zs x0).
+        { unfold I.cbuf, x0. rewrite Hin at 1. unfold ReqLineStep.zs. rewrite <- skipn_map. reflexivity. }
+        assert (Lx0 : length x0 <= length (r_wire k)) by (unfold x0; rewrite length_skipn, length_firstn; lia).
+        rewrite Eb in E, Em.
+        assert (Fw : FromWire (r_wire k) q) by (exists x0, r, cl; split; [exact E|exact Lx0]).
+        assert (Hs : RawScope q = true) by (apply Ht; apply in_or_app; right; left; reflexivity).
+        destruct (fwdable_from_wire (r_wire k) q Lw Fw Hs) as [Ok Bd].
+        destruct (I.c_req_enc_shape early x0 q r cl E) as [Enq _].
+        assert (Ew : I.cwrite hostv (T.set_t q (T.c_uri (I.cbuf n))) = I.cwrite hostv (T.fwq q)).
+        { rewrite Eb, (proj1 (T.c_uri_bridge _ _ _ _ _ E)). reflexivity. }
+        split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [rewrite Hfq, map_app; reflexivity|].
         split.
-        { rewrite Hout, (I.cwrite_bridge hostv part q Enq (proj1 Hc) Bd), map_app, flat_map_app.
+        { rewrite Ew, Hout, (I.cwrite_bridge hostv part (T.fwq q) (enc_fwq q Enq) (proj1 Hc) Bd), map_app, flat_map_app.
           cbn [map flat_map]. rewrite app_nil_r, ReqLineStep.zs_app. reflexivity. }
         split.
-        { intros q' Hq'. apply in_app_or in Hq' as [Hq'|[<-|[]]]; [exact (Hf q' Hq')|].
-          exists (skipn (I.n_pos n) (firstn (length (I.n_in n)) (r_wire k))), r, cl. split.
-          - unfold I.cbuf in E. rewrite Hin in E at 1. unfold ReqLineStep.zs in E |- *. rewrite <- skipn_map. exact E.
-          - rewrite length_skipn, length_firstn. lia. }
+        { intros q' Hq'. apply in_app_or in Hq' as [Hq'|[<-|[]]]; [exact (Hf q' Hq')|exact Fw]. }
         eapply CompTrace.RStep; [exact R2|]. rewrite map_app. cbn [map].
-        apply SWrite; [exact (fwd_of_ok hostv true part (D.areq q) Hp Ok)|reflexivity].
+        apply SWrite; [exact (fwd_of_ok hostv true part (D.areq (T.fwq q)) Hp Ok)|reflexivity].
+      + (* accept, empty path: outside the premise *)
+        exfalso.
+        assert (Eb : I.cbuf n = zs (skipn (I.n_pos n) (firstn (length (I.n_in n)) (r_wire k)))).
+        { unfold I.cbuf. rewrite Hin at 1. unfold ReqLineStep.zs. rewrite <- skipn_map. reflexivity. }
+        rewrite Eb in E, Em. rewrite (proj2 (T.c_uri_bridge _ _ _ _ _ E)) in Em.
+        assert (Hs : RawScope q = true) by (apply Ht; apply in_or_app; right; left; reflexivity).
+        unfold RawScope in Hs. rewrite Em in Hs. rewrite andb_false_r in Hs. discriminate Hs.
       + rinv_easy Hin H1 H2 Hfq Hout Hf. exact R2.
       + rinv_easy Hin H1 H2 Hfq Hout Hf. exact R2.
       + (* back end: delivery *)
@@ -230,21 +272,22 @@ Theorem impl_raw_secure (early : bytes -> bytes -> bool) (hostv : bytes) (part :
   S.HostCfg hostv -> (forall b, concat (part b) = b) ->
   RReach early hostv (spec_full_mr q) c ->
   (Z.of_nat (length (r_wire (rkk c))) < 10 ^ 64)%Z ->
-  (forall r, In r (I.n_reqs (rn c)) -> S.TargetFieldsOk r = true) ->
-  let ws := map (I.fw hostv part) (I.n_reqs (rn c)) in
+  (forall r, In r (I.n_reqs (rn c)) -> RawScope r = true) ->
+  let ws := map (fun r => I.fw hostv part (T.fwq r)) (I.n_reqs (rn c)) in
   D.bs (I.n_out (rn c)) = flat_map qw_bytes_sp ws /\
   prefix_by req_sim (I.u_got (ru c)) (map qw_full ws) /\
   (I.u_bclosed (ru c) = false ->
      I.u_pos (ru c) = length (flat_map qw_bytes_sp (firstn (length (I.u_got (ru c))) ws))) /\
-  (forall r, In r (I.n_reqs (rn c)) -> NgxPolicy hostv (D.areq r) (qw_full (I.fw hostv part r))) /\
+  (forall r, In r (I.n_reqs (rn c)) -> NgxPolicy hostv (D.areq (T.fwq r)) (qw_full (I.fw hostv part (T.fwq r)))) /\
   (forall r, In r (I.n_reqs (rn c)) -> FromWire early (r_wire (rkk c)) r).
 Proof.
   intros Hc Hp R Lw Ht ws.
   destruct (rinv_reach early hostv part (spec_full_mr q) Hc Hp c R Lw Ht) as (_ & _ & _ & Hfq & Hout & Hf & R2).
   pose proof (trace_safe byte qwrite request request qw_bytes_sp qw_full req_sim qw_ok (spec_full_mr q)
                 (spec_full_tr_sp q) (spec_full_stable q) _ R2) as (_ & Pf & Bd & _).
-  unfold beta in Pf, Bd. cbn [s_got s_fwd s_bclosed s_pos] in Pf, Bd. rewrite Hfq in Pf, Bd, Hout.
-  split; [rewrite Hout; apply D.bs_zs|]. split; [exact Pf|]. split.
+  unfold beta in Pf, Bd. cbn [s_got s_fwd s_bclosed s_pos] in Pf, Bd. rewrite Hfq, map_map in Pf, Bd, Hout.
+  rewrite map_map in Pf.
+  split; [rewrite Hout; apply D.bs_zs|]. split; [unfold ws; rewrite map_map; exact Pf|]. split.
   - intros B. rewrite (Bd B). unfold carrier. reflexivity.
   - split; [intros r _; apply fwd_of_policy|exact Hf].
 Qed.

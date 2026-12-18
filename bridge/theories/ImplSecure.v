@@ -26,7 +26,7 @@
 From Stdlib Require Import List Bool Arith Lia ZArith.
 From FvHttp Require Import Bytes Spec SpRun CompStream CompRefine CompTrace ReqFwd Pair ReqFwdSp ChainTrace ChainSecure
   XSpec InstH1 SpFull ClosePolicy ChainRun ScopeCompose.
-From FvNgxBridge Require ReqLineStep ImplDecide ImplConn.
+From FvNgxBridge Require ReqLineStep ImplDecide ImplTarget ImplConn.
 Import ListNotations.
 
 Module D := FvNgxBridge.ImplDecide.
@@ -112,7 +112,7 @@ Section Witness.
   Definition c4 := acc_c dec3.
   Definition n4 : I.nst :=
     I.Nn (I.n_in n3) (I.n_pos n3 + (length (I.cbuf n3) - length r4)) (I.n_reqs n3 ++ [q4]) c4
-      (I.n_fq n3 ++ [q4]) (I.n_out n3 ++ I.cwrite hv q4).
+      (I.n_fq n3 ++ [q4]) (I.n_out n3 ++ I.cwrite hv (ImplTarget.set_t q4 (ImplTarget.c_uri (I.cbuf n3)))).
   Definition dl2 : nat := length (I.n_out n4).
   Definition u5 : I.ust := I.U dl2 [] 0 false.
   Definition rd5 := mr (I.cavail2 n4 u5).
@@ -151,7 +151,7 @@ Section Witness.
 
   Lemma final_fwdable : AllFwdable hv final.
   Proof.
-    intros r [<-|[]]. split; vm_compute; reflexivity.
+    intros r [<-|[]]. split; [|split]; vm_compute; reflexivity.
   Qed.
 
   #[local] Opaque dec3 rd5 q4 r4 c4 a5 r5 c5.

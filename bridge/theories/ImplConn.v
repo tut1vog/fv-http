@@ -22,7 +22,8 @@
     nginx's steps: [recv()] of any number of the bytes that reached the
     socket (IR04: any fragmentation), one call of the request decision
     [ImplDecide.c_req] on [b->pos .. b->last] (accept: commit, forward with
-    [cwrite] -- [ngx_http_proxy_create_request]'s buffer then the body --
+    [cwrite] -- [ngx_http_proxy_create_request]'s buffer then the body,
+    with the target it copies, [r->unparsed_uri] ([ImplTarget.c_uri]) --
     and keep or close the connection; refuse: close), or a close.
 
     - IR02 [alpha]: the abstraction to [ChainTrace.jst]; [CInv]: the
@@ -45,17 +46,21 @@
     [ngx_fwd_ok] (otherwise [JStop]) is not a step of nginx: nginx always
     forwards what it accepted.  It becomes a hypothesis on the run
     ([Fwdable] for every committed request, [creach_jreach]); runs that
-    break it are outside the refinement (IR08). *)
+    break it are outside the refinement (IR08).  [Fwdable] also asks for
+    an origin-form target: on an absolute-form one nginx forwards only
+    the path ([ImplTarget.c_req_abs_target]), while the model's [fwd_of]
+    forwards the target it read. *)
 
 From Stdlib Require Import List Bool Arith Lia ZArith.
 From FvHttp Require Import Bytes Spec CompStream CompRefine CompTrace ReqFwd Pair ReqFwdSp ChainTrace ClosePolicy.
 From FvHttp Require NgxPolicy Middle.
 From NginxFV Require SpecProxyRequest.
-From FvNgxBridge Require ReqLineStep BridgeProxyRequest ImplDecide.
+From FvNgxBridge Require ReqLineStep BridgeProxyRequest ImplDecide ImplTarget.
 Import ListNotations.
 
 Module W := NginxFV.SpecProxyRequest.
 Module D := FvNgxBridge.ImplDecide.
+Module T := FvNgxBridge.ImplTarget.
 Abbreviation zs := ReqLineStep.zs.
 Abbreviation bs := D.bs.
 
@@ -168,7 +173,7 @@ Section Conn.
   | CAccept k n u q r c : n_closed n = false -> D.c_req early (cbuf n) = D.CAcc q r c ->
       CStep (C k n u)
         (C k (Nn (n_in n) (n_pos n + (length (cbuf n) - length r)) (n_reqs n ++ [q]) c
-                 (n_fq n ++ [q]) (n_out n ++ cwrite q)) u)
+                 (n_fq n ++ [q]) (n_out n ++ cwrite (T.set_t q (T.c_uri (cbuf n))))) u)
   (* nginx: the request is refused (error page, then close) *)
   | CReject k n u : n_closed n = false -> D.c_req early (cbuf n) = D.CRej ->
       CStep (C k n u) (C k (Nn (n_in n) (n_pos n) (n_reqs n) true (n_fq n) (n_out n)) u)
@@ -202,10 +207,11 @@ Section Conn.
     (k_tail (ck c) = [] \/ k_fclosed (ck c) = true) /\
     n_out (cn c) = zs (flat_map qw_bytes_sp (map fw (n_fq (cn c)))).
 
-  (** What nginx may forward in the model: it passes [ngx_fwd_ok], and
-      its body fits [ngx_sprintf "%O"]'s 64-digit bound. *)
+  (** What nginx may forward in the model: it passes [ngx_fwd_ok], its
+      body fits [ngx_sprintf "%O"]'s 64-digit bound, and its target is
+      origin-form, so the one nginx forwards is the one it read. *)
   Definition Fwdable (q : D.creq) : Prop :=
-    ok_of hostv (D.areq q) = true /\ (Z.of_nat (length (D.c_body q)) < 10 ^ 64)%Z.
+    ok_of hostv (D.areq q) = true /\ (Z.of_nat (length (D.c_body q)) < 10 ^ 64)%Z /\ T.is_origin q = true.
 
   (** ** IR04: the bytes nginx parses *)
 
@@ -297,14 +303,18 @@ Section Conn.
         apply SDeliver; cbn [s_dlv]; [lia|]. unfold wire. cbn [s_fwd s_tail carrier]. unfold cwire in *. unfold carrier. lia.
     - (* accept *)
       assert (Fq : Fwdable q) by (apply Fa; cbn; apply in_or_app; right; left; reflexivity).
-      destruct Fq as [Ok Bd].
+      destruct Fq as (Ok & Bd & Ho).
       pose proof (cbuf_avail (C k n u) Ic) as Eb. cbn [cn] in Eb.
       rewrite Eb in E. destruct (c_req_enc_shape _ _ _ _ E) as [Enq Er].
+      assert (Ew : cwrite (T.set_t q (T.c_uri (cbuf n))) = cwrite q).
+      { rewrite Eb, (proj1 (T.c_uri_bridge _ _ _ _ _ E)). fold (T.fwq q).
+        destruct Enq as (m0 & t0 & v0 & fs0 & b0 & Eq0).
+        rewrite (T.fwq_origin q t0); [reflexivity| |exact Ho]. rewrite Eq0. reflexivity. }
       assert (M1 := mr1_cbuf (C k n u) Ic). cbn [cn] in M1. rewrite Eb, E in M1. cbn [D.aout] in M1.
       rewrite <- Eb in E.
       split.
       + unfold CInv. st_eq. split; [exact Hin|]. split; [lia|]. split; [lia|]. split; [assumption|].
-        rewrite Hout, (cwrite_bridge q Enq Hh Bd), map_app, flat_map_app. cbn [flat_map].
+        rewrite Ew, Hout, (cwrite_bridge q Enq Hh Bd), map_app, flat_map_app. cbn [flat_map].
         rewrite ?app_nil_r. rewrite ReqLineStep.zs_app. cbn [map flat_map]. rewrite app_nil_r. reflexivity.
       + right. destruct n as [inb pos reqs cl0 fq out]. cbn in Cl. subst cl0. cbn [n_in n_pos n_reqs n_closed n_fq n_out] in *; cbn [n_in n_pos n_reqs n_closed n_fq n_out].
         rewrite (length_zs_eq _ _ Eb), <- (length_bs r).

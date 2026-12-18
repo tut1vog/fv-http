@@ -26,8 +26,10 @@
 
     Three pieces have no code-level proof and are taken from fv-http's
     model, named [t_*] so the trusted part is visible (IR08,
-    [docs/impl-refinement.md]): the target bytes ([uri_start .. uri_end]
-    are not in [reqline_bridge]'s relation), the header handlers
+    [docs/impl-refinement.md]): the target bytes as read ([t_target];
+    since IR2 the part nginx forwards, [uri_start .. uri_end], is read
+    off the C model and shown equal to [ReqLineUri.uri_of] of it,
+    [ImplTarget.c_uri_bridge]), the header handlers
     ([ngx_http_process_host], [_connection], [_unique_header_line]:
     [NgxReq.handle_all]) and the keep-alive decision derived from them.
 

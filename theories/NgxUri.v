@@ -32,7 +32,10 @@
     - [ngx_target_verbatim]: without a URI part the back end gets the
       received target, byte for byte: the pair theorems of [Pair] are about
       that target, so they hold unchanged; what differs is the path nginx
-      routes on, which is [ngx_norm]'s.
+      routes on, which is [ngx_norm]'s.  This holds for an origin-form
+      target: [r->unparsed_uri] starts at [r->uri_start], which for an
+      absolute-form target is its path, so nginx forwards only the path
+      (bridge/theories/ImplTarget.v, [c_req_abs_target], from the C code).
     - [ngx_escape_safe]: an escaped path has no SP, no CTL, no "#", "?"
       or "%" except as the start of an escape: it cannot split the request
       line or start a query or fragment.

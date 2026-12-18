@@ -12,7 +12,7 @@
       forwarded fields are [field_ok].
     - Discharged from nginx's own decision ([c_req]): every request it
       accepts has a method that is a [token] and is not CONNECT
-      ([c_req_method_token], through [ngx_req_method]), which is the rest
+      ([c_req_method_token], through [ImplTarget.ngx_req_method]), which is the rest
       of [ok_of]; its body and the bytes left over fit in the bytes it
       parsed ([c_req_body_le], through [ngx_req_len]).
     - Not dischargeable, with witnesses evaluated on the C side: nginx
@@ -30,13 +30,14 @@ From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec CompStream CompTrace ReqFwd Pair ReqFwdSp ChainTrace ChainSecure
   InstH1 SpFull ClosePolicy.
 From FvHttp Require NgxReqLine NgxHeaders NgxChunked NgxReq NgxPolicy.
-From FvNgxBridge Require ReqLineStep ImplDecide ImplConn ImplSecure.
+From FvNgxBridge Require ReqLineStep ImplDecide ImplTarget ImplConn ImplSecure.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope string_scope.
 
 Module D := FvNgxBridge.ImplDecide.
 Module I := FvNgxBridge.ImplConn.
+Module T := FvNgxBridge.ImplTarget.
 Module N := FvHttp.NgxReqLine.
 Module R := FvHttp.NgxReq.
 Module NC := FvHttp.NgxChunked.
@@ -100,34 +101,6 @@ Qed.
 
 (** ** AD1: the method *)
 
-Lemma tchar_mc b : N.method_char b = true -> matchb tchar [b] = true.
-Proof. destruct b; vm_compute; intros H; first [discriminate H | reflexivity]. Qed.
-
-Lemma s_connect_eq : s_CONNECT = R.s2b "CONNECT".
-Proof. vm_compute. reflexivity. Qed.
-
-Theorem ngx_req_method lim x m t v fs b r c :
-  R.ngx_req lim x = R.NAccept m t v fs b r c -> matchb method_r m = true /\ bytes_eqb m s_CONNECT = false.
-Proof.
-  intros H. destruct (D.ngx_req_line _ _ _ _ _ _ _ _ _ H) as [x1 E1].
-  pose proof E1 as E1'. apply N.ngx_reqline_refines in E1' as (lead & cc & eol & _ & _ & HL & _).
-  inversion HL as [m0 w1 t0 ue w2 mi w3 Hne Hmc | w1 t0 ue w3]; subst.
-  - (* HTTP/1.x *)
-    split.
-    + apply matchb_spec. apply plus_of; [exact Hne|].
-      eapply Forall_impl; [|exact Hmc]. intros a Ha. exact (tchar_mc a Ha).
-    + revert H. unfold R.ngx_req. rewrite E1. cbn [fst Nat.eqb].
-      rewrite s_connect_eq.
-      repeat (match goal with
-              | |- context [match ?e with _ => _ end] => let E := fresh "E" in destruct e eqn:E
-              | |- context [if ?e then _ else _] => let E := fresh "E" in destruct e eqn:E
-              end); intros Hq; try discriminate; injection Hq; intros; subst.
-      all: match goal with Ho : (bytes_eqb ?m0 _ || _) = false |- _ =>
-             apply orb_false_iff in Ho; exact (proj1 Ho) end.
-  - (* HTTP/0.9: GET *)
-    split; vm_compute; reflexivity.
-Qed.
-
 Corollary c_req_method_token early x q r c :
   D.c_req early (ReqLineStep.zs x) = D.CAcc q r c ->
   matchb method_r (D.bs (D.c_m q)) = true /\ bytes_eqb (D.bs (D.c_m q)) s_CONNECT = false.
@@ -135,7 +108,7 @@ Proof.
   rewrite D.c_req_enc. unfold NgxPolicy.ngx_full_mr_close.
   destruct (R.ngx_req D.lim x) as [m t v fs b r0 c0| |] eqn:E; try discriminate.
   cbn [D.cenc]. intros H. injection H as <- _ _. cbn [D.c_m]. rewrite D.bs_zs.
-  exact (ngx_req_method _ _ _ _ _ _ _ _ _ E).
+  exact (T.ngx_req_method _ _ _ _ _ _ _ _ _ E).
 Qed.
 
 (** ** AD1: splitting [ok_of] *)
@@ -270,32 +243,37 @@ Section Conn.
   Theorem fwdable_of_parts c : CReachI c -> HostCfg hostv ->
     (Z.of_nat (length (I.cwire (I.ck c))) < 10 ^ 64)%Z ->
     (forall q, In q (I.n_reqs (I.cn c)) -> TargetFieldsOk q = true) ->
+    (forall q, In q (I.n_reqs (I.cn c)) -> T.is_origin q = true) ->
     ImplSecure.AllFwdable hostv c.
   Proof.
-    intros R Hc Lw Ht q Hq. destruct (buf_inv c R) as (_ & _ & _ & _ & Hf).
+    intros R Hc Lw Ht Ho q Hq. destruct (buf_inv c R) as (_ & _ & _ & _ & Hf).
     destruct (Hf q Hq) as (x & r & cl & E & Lx).
     destruct (c_req_method_token _ _ _ _ _ E) as [Hm Hn].
     split.
     - apply (ok_of_split hostv q (proj1 Hc) Hm Hn). split; [exact Hc|exact (Ht q Hq)].
-    - pose proof (conn_body_le c q R Hq). lia.
+    - split; [pose proof (conn_body_le c q R Hq); lia|exact (Ho q Hq)].
   Qed.
 End Conn.
 
 (** ** The scoped theorem *)
 
 (** [impl_chain_secure] with its premise split: a valid [proxy_pass]
-    host, a connection shorter than 10^64 bytes, and the targets and
-    forwarded fields of the committed requests in the RFC's syntax. *)
+    host, a connection shorter than 10^64 bytes, the targets and
+    forwarded fields of the committed requests in the RFC's syntax, and
+    origin-form targets (nginx rewrites an absolute-form target to its
+    path, [ImplTarget.c_req_abs_target], which the joint model's
+    [fwd_of] does not; [ImplRaw.impl_raw_secure] covers those on hop 2). *)
 Theorem impl_chain_secure_scoped (early : bytes -> bytes -> bool) (hostv : bytes) (part : bytes -> list bytes)
     (q : Profile) (O : Type) (orgsB orgsF : nat -> O) c :
   HostCfg hostv -> (forall b, concat (part b) = b) ->
   I.CReach early hostv (spec_full_mr q) c ->
   (Z.of_nat (length (I.cwire (I.ck c))) < 10 ^ 64)%Z ->
   (forall r, In r (I.n_reqs (I.cn c)) -> TargetFieldsOk r = true) ->
+  (forall r, In r (I.n_reqs (I.cn c)) -> T.is_origin r = true) ->
   ChainSecure1 D.lim early hostv true part q O orgsB orgsF (I.alpha hostv part c) /\
   D.bs (I.n_out (I.cn c)) = flat_map qw_bytes_sp (map (I.fw hostv part) (I.n_fq (I.cn c))).
 Proof.
-  intros Hc Hp R Lw Ht.
+  intros Hc Hp R Lw Ht Ho.
   apply (ImplSecure.impl_chain_secure early hostv part q O orgsB orgsF (host_cfg_nonnil hostv Hc) Hp c R).
-  exact (fwdable_of_parts early hostv (spec_full_mr q) c R Hc Lw Ht).
+  exact (fwdable_of_parts early hostv (spec_full_mr q) c R Hc Lw Ht Ho).
 Qed.
