@@ -1886,6 +1886,54 @@ check_closed "SR3 safety characterization" "$tmp/CheckSR3.v" -R _build/default/t
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckSR3.v")" -eq 52 ] \
   || { echo "error: expected 52 SR3 theorems in the list" >&2; exit 1; }
 
+# CC: the request-line and header callers, composed (docs/caller-composition.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckCC.v" <<'V'
+From FvNgxBridge Require CallerLine CallerHeader.
+Print Assumptions CallerLine.blen_app.
+Print Assumptions CallerLine.blen_skipn.
+Print Assumptions CallerLine.skipn_skipn_z.
+Print Assumptions CallerLine.seg_skipn.
+Print Assumptions CallerLine.seg_firstn.
+Print Assumptions CallerLine.firstn_plus.
+Print Assumptions CallerLine.seg_split.
+Print Assumptions CallerLine.shift_fresh_rs.
+Print Assumptions CallerLine.j_fresh.
+Print Assumptions CallerLine.run_stream.
+Print Assumptions CallerLine.finish_shift_rc.
+Print Assumptions CallerLine.finish_shift_pos.
+Print Assumptions CallerLine.finish_shift_ver.
+Print Assumptions CallerLine.blank_extend.
+Print Assumptions CallerLine.reach_bound.
+Print Assumptions CallerLine.inv_step.
+Print Assumptions CallerLine.inv_star.
+Print Assumptions CallerLine.inv_init.
+Print Assumptions CallerLine.line_buffer.
+Print Assumptions CallerLine.line_stream.
+Print Assumptions CallerLine.line_caller.
+Print Assumptions CallerLine.star_stream.
+Print Assumptions CallerHeader.shiftm_fresh.
+Print Assumptions CallerHeader.step_shift.
+Print Assumptions CallerHeader.run_shift.
+Print Assumptions CallerHeader.step_ns.
+Print Assumptions CallerHeader.step_fresh.
+Print Assumptions CallerHeader.run_ns.
+Print Assumptions CallerHeader.run_fresh.
+Print Assumptions CallerHeader.call_merged.
+Print Assumptions CallerHeader.hline_eq.
+Print Assumptions CallerHeader.appf_app.
+Print Assumptions CallerHeader.slice_skipn.
+Print Assumptions CallerHeader.ole_le.
+Print Assumptions CallerHeader.hinv_step.
+Print Assumptions CallerHeader.hinv_star.
+Print Assumptions CallerHeader.hinv_init.
+Print Assumptions CallerHeader.header_caller.
+V
+check_closed "CC caller composition" "$tmp/CheckCC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 38 ] \
+  || { echo "error: expected 38 CC theorems in the list" >&2; exit 1; }
+
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBL.v" <<'V'
