@@ -1447,6 +1447,9 @@ Print Assumptions ImplSD.int_secure.
 Print Assumptions ImplSD.aligned_k5.
 Print Assumptions ImplSD.pool_sd_k5.
 Print Assumptions ImplSD.rr_sd_k5_resp.
+Print Assumptions ImplSD.not_violation_free.
+Print Assumptions ImplSD.pool_sd_free.
+Print Assumptions ImplSD.rr_sd_free_resp.
 Print Assumptions ImplRRWit.never_vacuous.
 Print Assumptions ImplRRWit.rfc_complete.
 Print Assumptions ImplSDWit.int_sat.
@@ -1455,8 +1458,8 @@ Print Assumptions ImplSDWit.naive_req_clean.
 V
 check_closed "INT integration" "$tmp/CheckINT.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckINT.v")" -eq 28 ] \
-  || { echo "error: expected 28 INT theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckINT.v")" -eq 31 ] \
+  || { echo "error: expected 31 INT theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not

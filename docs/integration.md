@@ -28,6 +28,7 @@ SD 的核心定义是 K3 `SDControls.MsgViolation cs ce me`：存在消息 `j`�
 | INT02 | `exact_k3`、`exact_record_unique` | 精确读者的任何执行，其配置 (`ends`, `es`, `es`) 不违反 K3；记录是状态的函数 |
 | INT02、INT04 | `pool_sd_k3` | 在 `pool_secure` 的适用范围内（`HostCfg`、`Bound`、`Scope`、`concat (part b) = b`，后端读者 `spec_full_mr prof`），每个上游连接恰有一条后端记录；它的项数等于后端读到的请求数；第 `j` 项等于 nginx 第 `j` 次写出的结束偏移；配置 (`req_cs`, `es`, `es`) 不违反 K3 |
 | INT03、INT04 | `pool_sd_instance` | 配置中的消息 `j` 恰是一次完整写出：它在 `u_out` 中的字节等于 nginx 为 `u` 上第 `j` 条记录 `(i, u, q)` 写出的 `qw_bytes_sp (fw (fwq q))`；`q` 是客户端 `i` 的提交，`FromWire`（来自 `i` 自己字节的一个连续区间）；后端把它读成 `a`，`req_sim a (fw q)` |
+| — | `pool_sd_free` | 同一结论用 `SDSpec.SmugglingFree`（SD55，K3 的正面形式）陈述：`not_violation_free` 证明不违反 K3 即 `SmugglingFree`，不需要 `UWF`、`DWF` 前提 |
 | — | `pool_sd_k5` | 同一配置也不违反 K5 `Swallowed`（没有请求的起点被吞掉），没有 K1 `Desync`，因此 `ProvFree P_h1`（`SDCarrier.h1_no_desync_provfree`） |
 
 ## INT05：响应方向
@@ -38,6 +39,7 @@ SD 的定义只针对请求方向（SD43 的范围）。它的结构与方向无
 | --- | --- | --- |
 | INT05 | `ce_reach` | 不变式：每个回答至少含一个响应；后端只写回答时（`r_bad = false`），`u` 上第 `j` 个事件恰占 `[|W(ans[0..j))|, |W(ans[0..j]))|)`，即第 `j` 个回答的字节 |
 | INT05 | `rr_sd_k3_resp` | 对满足 `ExchangeRefines` 的读者，后端只写回答时，配置 (`rends`, `resp_ce`, `resp_ce`) 的每一项与回答终点相同，不违反 K3 |
+| INT05 | `rr_sd_free_resp` | 响应方向的 `SmugglingFree` |
 | INT05 | `rr_sd_k5_resp` | 同一配置也不违反 K5，没有 `Desync` |
 
 ## INT06：连接生命周期
@@ -108,7 +110,7 @@ SD 的定义只针对请求方向（SD43 的范围）。它的结构与方向无
 
 | 类别 | 结论 |
 | --- | --- |
-| 已证明（无公理） | `exact_runrec`、`exact_k3`；`pool_sd_k3`、`pool_sd_instance`、`pool_sd_k5`；`ce_reach`、`rr_sd_k3_resp`、`rr_sd_k5_resp`；`int_secure`；见证 `int_sat`、`naive_resp_k3`、`naive_req_clean`；前置项 `rr_resp_tiles_strong`、`refines_complete_agree`、`rrlate_fin_no_delivery`、`rrlate_accept_unanswered`、`never_vacuous`、`rfc_complete` |
+| 已证明（无公理） | `exact_runrec`、`exact_k3`；`pool_sd_k3`、`pool_sd_free`、`pool_sd_instance`、`pool_sd_k5`；`ce_reach`、`rr_sd_k3_resp`、`rr_sd_free_resp`、`rr_sd_k5_resp`；`not_violation_free`；`int_secure`；见证 `int_sat`、`naive_resp_k3`、`naive_req_clean`；前置项 `rr_resp_tiles_strong`、`refines_complete_agree`、`rrlate_fin_no_delivery`、`rrlate_accept_unanswered`、`never_vacuous`、`rfc_complete` |
 | 条件成立 | 以上定理在这些前提下成立：`HostCfg`、`Bound`、`Scope`、`concat (part b) = b`、后端读者 `spec_full_mr prof`（精确、稳定）、nginx 读者满足 `ExchangeRefines`、响应方向 `r_bad = false`。真实 nginx 的上游响应解析器是否满足 `ExchangeRefines` 未证明（`NgxResp.ngx_resp_dev_1xx` 显示它在 1xx 上与 RFC 读者不同） |
 | 尚未覆盖 | K4、`HeadOnly`（投影没有头部边界）；第一跳的 SD 配置（没有写入意图）；`RRLate` 下的 `rr_e2e`；响应方向 K3 作为走私判据的评估；SD 的 O22（独立复核）、O23、O24 |
 

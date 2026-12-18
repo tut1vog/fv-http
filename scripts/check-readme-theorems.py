@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Checks that every theorem quoted in README.md's ```coq blocks states
+"""Checks that every theorem quoted in the ```coq blocks of README.md and
+docs/theorems.md states
 what the source states: same name, same hypotheses, same conclusion.
 
 The README writes `Theorem n : forall a b, H -> C.` (or keeps the source's
@@ -57,7 +58,7 @@ for f in glob.glob("theories/*.v") + glob.glob("bridge/theories/*.v"):
     for m in re.finditer(r"^(?:Theorem|Corollary|Lemma)\s+(\w+)(.*?)\bProof\b", t, re.S | re.M):
         src.setdefault(m.group(1), []).append(body_src(m.group(2)))
 
-readme = open("README.md", encoding="utf-8").read()
+readme = "\n".join(open(f, encoding="utf-8").read() for f in ("README.md", "docs/theorems.md"))
 bad = 0
 n = 0
 for b in re.findall(r"```coq\n(.*?)```", readme, re.S):

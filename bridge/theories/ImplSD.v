@@ -30,7 +30,7 @@
 From Stdlib Require Import List Bool Arith Lia ZArith.
 From FvHttp Require Import Bytes Exec Spec SpRun CompSpec CompStream CompRefine CompTrace ReqFwd ReqFwdSp
   InstH1 SpFull Response RSer Server.
-From FvHttp Require Import SDExecution SDCorrespondence SDCarrier SDH1 SDMsg SDContract SDSyntax SDControls.
+From FvHttp Require Import SDExecution SDCorrespondence SDCarrier SDH1 SDMsg SDContract SDSyntax SDControls SDSpec.
 From FvNgxBridge Require ImplDecide ImplTarget ImplConn ImplScope ImplTiles ImplRaw ImplPool ImplRR.
 Import ListNotations.
 Import FvNgxBridge.ImplPool FvNgxBridge.ImplRR.
@@ -508,4 +508,34 @@ Proof.
   destruct (rr_sd_k3_resp early hostv part prof rp xr Hc Hp Hx s u Rs Bd Sc Hu Hb) as (Le & Ej & _).
   destruct (ce_reach early hostv part prof rp xr Hc Hp Hx s Rs Bd Sc u Hu) as [F _].
   exact (aligned_k5 _ _ (rends_incr _ F) Le Ej).
+Qed.
+
+(** ** Stated with [SDSpec.SmugglingFree]
+
+    [SmugglingFree] (SD55) is the positive form of K3: every message is
+    interval-clean.  Without K3 violation it holds outright, with no
+    well-formedness premise. *)
+Lemma not_violation_free cs ce me : ~ MsgViolation cs ce me -> SmugglingFree cs ce me.
+Proof.
+  intros N j Lj i k M. destruct k; [reflexivity|exfalso].
+  apply N. exists j. split; [exact Lj|]. intros Cl. discriminate (Cl i KData M).
+Qed.
+
+Corollary pool_sd_free early hostv part prof p u : S.HostCfg hostv -> (forall b, concat (part b) = b) ->
+  PReach early hostv (spec_full_mr prof) p -> Bound p -> Scope p -> u < p_nu p ->
+  exists es, RecU hostv part prof p u es /\ (forall es', RecU hostv part prof p u es' -> es' = es) /\
+    SmugglingFree (req_cs hostv part p u) es es.
+Proof.
+  intros Hc Hp Rp Bd Sc Hu.
+  destruct (pool_sd_k3 early hostv part prof Hc Hp p u Rp Bd Sc Hu) as (es & Hr & Un & _ & _ & K).
+  exists es. split; [exact Hr|]. split; [exact Un|]. exact (not_violation_free _ _ _ K).
+Qed.
+
+Corollary rr_sd_free_resp early hostv part prof rp xr s u : S.HostCfg hostv -> (forall b, concat (part b) = b) ->
+  ExchangeRefines xr rp -> RRReach early hostv part (spec_full_mr prof) xr s -> Bound (r_p s) -> Scope (r_p s) ->
+  u < p_nu (r_p s) -> r_bad (r_u s u) = false ->
+  SmugglingFree (rends (r_ans (r_u s u))) (resp_ce s u) (resp_ce s u).
+Proof.
+  intros Hc Hp Hx Rs Bd Sc Hu Hb. apply not_violation_free.
+  exact (proj2 (proj2 (rr_sd_k3_resp early hostv part prof rp xr Hc Hp Hx s u Rs Bd Sc Hu Hb))).
 Qed.
