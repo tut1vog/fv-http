@@ -37,8 +37,10 @@
 ```
 ProvFree P tr := Totality ∧ Purity ∧ Functionality ∧ Injectivity ∧ SourceAccepted ∧ OrderPres ∧ Causality
 Integrity P tr := SemConsistent ∧ OriginConsistent
-SmugglingFree Sys P Obs := ∀ e, Sys e → ProvFree P (Obs e)
+SDRelations.SmugglingFree Sys P Obs := ∀ e, Sys e → ProvFree P (Obs e)
 ```
+
+**SD-R23**：此处的 `SmugglingFree` 是 `SDRelations.SmugglingFree`，v1 的历史候选。正式定义是 `SDSpec.SmugglingFree`（K3，见 `smuggling-k3-spec.md`）。
 
 **请求走私**（作为漏洞类别）（**SD09 修订：过宽。** `ProvFree` 的违反包括单纯的策略违反，例如未授权的重复转发和重排，见 `SDLayers.classify_duplicate`、`classify_reorder`。`ProvFree` 应称为综合的来源完整性性质；漏洞类别的候选改为结构违反 `SDLayers.StructViolation`，见 v2 第 2 节）：存在系统的一个执行 `e`，在观察语义 `Obs` 下读出的轨迹违反 `ProvFree P`。也就是说，接收方提交了一个请求，而在这次执行中，它没有一个合法的、经过授权、在提交前已被授权的上游请求作为其消息来源；或者它把某个上游请求的数据当作了消息结构；或者它违反了策略声明的多重性与顺序。
 

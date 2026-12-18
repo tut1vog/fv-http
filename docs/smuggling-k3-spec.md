@@ -11,19 +11,21 @@
 - `start(m_j) = ms ce j = prev ce j`，`end(m_j) = me_j`；`start(r_i) = prev cs i`，`end(r_i) = cs_i`。
 
 ```
-SmugglingFree(R, M)  ⟺  ∀ m ∈ M, ∃ r ∈ R:  start(m) = start(r)  ∧  end(m) ≤ end(r)
+SDSpec.SmugglingFree(R, M)  ⟺  ∀ m ∈ M, ∃ r ∈ R:  start(m) = start(r)  ∧  end(m) ≤ end(r)
 ```
 
 即：读方解析出的每条报文都从写方某条报文的起点开始，并且不越过那条报文的终点。走私（K3 违反）就是存在一条报文，它要么从写方报文的中间开始，要么吞进了写方下一条报文的字节。
+
+**命名（SD-R23）**：仓库里还有 `SDRelations.SmugglingFree`，是 v1 的参数化来源完整性（`∀ e, Sys e → ProvFree P (Obs e)`），现在只作为历史候选保留，以维持旧证明。正式文档一律写完整限定名；不带模块名的 `SmugglingFree` 不再使用。
 
 ## 2. Rocq 中的对应
 
 | 名字 | 文件 | 内容 |
 | --- | --- | --- |
 | `SDSpec.SmugglingFree cs ce me` | `theories/SDSpec.v` | `∀ j < |me|, MClean cs ce me j`；已加入冻结快照 |
-| `SDSpec.smuggling_free_iff` | 同上 | 在 `UWF`、`DWF`、`InRange` 下，`SmugglingFree` 与第 1 节的公式（`∃ i < |cs|, ms ce j = prev cs i ∧ me_j ≤ cs_i`）等价 |
-| `SDSpec.smuggling_iff` | 同上 | 同样前提下，`MsgViolation cs ce me ↔ ¬ SmugglingFree cs ce me`。K3 违反就是本规范的否定，不依赖经典逻辑（`MClean` 可判定） |
-| `SDSpec.exec_smuggling_free` | 同上 | 执行模型中，只要读方忠实（`faithful_tr`）、接受稳定（`accept_stable`）、报文忠实（`MsgFaithful`），且每次写都非空，整个执行的 `(ends(fwd), recf, recm)` 满足 `SmugglingFree` |
+| `SDSpec.smuggling_free_iff` | 同上 | 在 `UWF`、`DWF`、`InRange` 下，`SDSpec.SmugglingFree` 与第 1 节的公式（`∃ i < |cs|, ms ce j = prev cs i ∧ me_j ≤ cs_i`）等价 |
+| `SDSpec.smuggling_iff` | 同上 | 同样前提下，`MsgViolation cs ce me ↔ ¬ SDSpec.SmugglingFree cs ce me`。K3 违反就是本规范的否定，不依赖经典逻辑（`MClean` 可判定） |
+| `SDSpec.exec_smuggling_free` | 同上 | 执行模型中，只要读方忠实（`faithful_tr`）、接受稳定（`accept_stable`）、报文忠实（`MsgFaithful`），且每次写都非空，整个执行的 `(ends(fwd), recf, recm)` 满足 `SDSpec.SmugglingFree` |
 | `SDControls.msgb_spec`、`classify_sound` | `theories/SDControls.v` | 有限配置上的可执行判定，与 `MsgViolation` 一致 |
 
 `exec_smuggling_free` 不需要头部契约（`HeadFaithful`、`gs`、`hs`）。这与 `SDCausal.k3_head_invariant` 一致：K3 只看边界，不看头部解释。

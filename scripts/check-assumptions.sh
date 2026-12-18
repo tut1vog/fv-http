@@ -3031,7 +3031,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3341,6 +3341,90 @@ Print Assumptions BestApprox.least_upper_computed.
 Print Assumptions BestApprox.upper_rep_not_identifiable.
 Print Assumptions BestApprox.meet_inter_probes.
 Print Assumptions BestApprox.join_union_probes.
+Print Assumptions AcceptFilter.greatest_lower_computed.
+Print Assumptions AcceptFilter.profile_cand.
+Print Assumptions AcceptFilter.profile_upper_rep.
+Print Assumptions AcceptFilter.profile_lower_rep.
+Print Assumptions AcceptFilter.lower_rep_not_identifiable.
+Print Assumptions AcceptFilter.len_le_sum.
+Print Assumptions AcceptFilter.fresh_not_in.
+Print Assumptions AcceptFilter.strict_rejects_fresh.
+Print Assumptions AcceptFilter.lenient_accepts_fresh.
+Print Assumptions AcceptFilter.plus_one_agree.
+Print Assumptions AcceptFilter.minus_one_agree.
+Print Assumptions AcceptFilter.cand_transfer.
+Print Assumptions AcceptFilter.plus_one_not_upper.
+Print Assumptions AcceptFilter.minus_one_not_lower.
+Print Assumptions AcceptFilter.upper_rep_finite_silent.
+Print Assumptions AcceptFilter.lower_rep_finite_silent.
+Print Assumptions AcceptFilter.run_agree.
+Print Assumptions AcceptFilter.upper_rep_adaptive_silent.
+Print Assumptions AcceptFilter.lower_rep_adaptive_silent.
+Print Assumptions AcceptFilter.accset_up.
+Print Assumptions AcceptFilter.top_accepts.
+Print Assumptions AcceptFilter.minacc_accepts.
+Print Assumptions AcceptFilter.minacc_le.
+Print Assumptions AcceptFilter.minacc_spec.
+Print Assumptions AcceptFilter.meet_inter_iff_principal.
+Print Assumptions AcceptFilter.minacc_unique.
+Print Assumptions AcceptFilter.minacc_canonical_unique.
+Print Assumptions AcceptFilter.principal_canon.
+Print Assumptions AcceptFilter.representable_iff.
+Print Assumptions AcceptFilter.gamma_mono.
+Print Assumptions AcceptFilter.upperL_set.
+Print Assumptions AcceptFilter.upper_iff_minacc.
+Print Assumptions AcceptFilter.upperL_meet.
+Print Assumptions AcceptFilter.galois_classical.
+Print Assumptions AcceptFilter.galois_decidable.
+Print Assumptions AcceptFilter.alpha_gamma.
+Print Assumptions AcceptFilter.galois_unit.
+Print Assumptions AcceptFilter.galois_unique.
+Print Assumptions AcceptFilter.minimal_below.
+Print Assumptions AcceptFilter.minimal_upper_unique.
+Print Assumptions MeetClosure.pmeet_pand.
+Print Assumptions MeetClosure.bare_lf_pand.
+Print Assumptions MeetClosure.bare_cr_pand.
+Print Assumptions MeetClosure.unfold_pand.
+Print Assumptions MeetClosure.nul_sp_pand.
+Print Assumptions MeetClosure.ctl_ok_pand.
+Print Assumptions MeetClosure.ws_colon_at_pand.
+Print Assumptions MeetClosure.crmap_crfree.
+Print Assumptions MeetClosure.cv_crfree.
+Print Assumptions MeetClosure.cv_nil.
+Print Assumptions MeetClosure.cv_cons_nil.
+Print Assumptions MeetClosure.res_map_ok.
+Print Assumptions MeetClosure.line3.
+Print Assumptions MeetClosure.cv_and.
+Print Assumptions MeetClosure.cv_mixed.
+Print Assumptions MeetClosure.sp_crmap.
+Print Assumptions MeetClosure.ws_name_crfree.
+Print Assumptions MeetClosure.fl_cur_crfree.
+Print Assumptions MeetClosure.step_content.
+Print Assumptions MeetClosure.chunk_content.
+Print Assumptions MeetClosure.strict_rl_crfree.
+Print Assumptions MeetClosure.gate3.
+Print Assumptions MeetClosure.lenient_bcs.
+Print Assumptions MeetClosure.reqline_same.
+Print Assumptions MeetClosure.target3.
+Print Assumptions MeetClosure.flush3.
+Print Assumptions MeetClosure.fields3.
+Print Assumptions MeetClosure.reqline3.
+Print Assumptions MeetClosure.head3.
+Print Assumptions MeetClosure.chunk3.
+Print Assumptions MeetClosure.body3.
+Print Assumptions MeetClosure.framing3.
+Print Assumptions MeetClosure.core3.
+Print Assumptions MeetClosure.pand_accept.
+Print Assumptions MeetClosure.meet_inter.
+Print Assumptions MeetClosure.meet_is_intersection.
+Print Assumptions MeetClosure.principal_all.
+Print Assumptions MeetClosure.minacc_least.
+Print Assumptions MeetClosure.upper_meet_closed_all.
+Print Assumptions MeetClosure.upper_iff_minacc_all.
+Print Assumptions MeetClosure.galois_constructive.
+Print Assumptions MeetClosure.galois_em.
+Print Assumptions MeetClosure.least_upper_iff_exists.
+Print Assumptions MeetClosure.minimal_upper_least.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
