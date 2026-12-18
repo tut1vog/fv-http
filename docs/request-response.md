@@ -72,13 +72,13 @@ RR 证明了归属与端到端内容，但读者固定为 `spec_exchange`，`rr_
 | RRC01 | `rr_e2e_indexed` | `rr_e2e` 的结论加上四个下标的显式绑定：`e` 是连接 `u` 上第 `j` 个投递事件（`nth_error (filter (ev_on u) r_ev) j = Some e`）；`e_id e` 是 `u` 上发出的第 `j` 个 id（`nth_error (ids_on p_log u) j`）；`p_log` 中在 `u` 上的第 `j` 项是 `(e_cl e, u, q)`；后端在 `u` 上读到的第 `j` 条请求是 `a`，第 `j` 个回答是 `ans`。`rr_e2e` 现在是它的推论 |
 | RRC02 | `line_suffix`、`Fields_suffix`、`Chunked_suffix`、`Body_suffix`、`Resp_suffix`、`Exchange_suffix`、`exchange_suffix` | `spec_exchange rp` 成功时，剩余字节是输入的后缀：`x = q ++ x'`（`XSuffix`）。逐层从行、字段、chunked、消息体、单个响应到交换证明 |
 | RRC03 | 同上（`q <> []`） | 成功的交换严格消费：`q` 非空。所以 `r_pos` 每次读都前进，同一段字节不会被读成两个交换 |
-| RRC04 | `rr_resp_tiles`、`tile_of_read`、`RespTile` | 对满足 `XSuffix` 的读者：连接 `u` 上的事件按顺序铺满 `[0, r_pos)`（`chain`），每个事件占一段非空区间 `[e_s, e_t)`，且读者恰好在这段字节（加上当时的剩余）上读出这些响应 |
+| RRC04 | `rr_resp_tiles`、`tile_of_read`、`RespTile`；强形式 `rr_resp_tiles_strong`、`RespTileS`（INT 前置项） | 对满足 `XSuffix` 的读者：连接 `u` 上的事件按顺序铺满 `[0, r_pos)`（`chain`），每个事件占一段非空区间 `[e_s, e_t)`，且读者恰好在这段字节（加上当时的剩余）上读出这些响应 |
 | RRC05 | `rr_instance_resp` | 把 RR01 的请求实例与 RRC04 的响应区间合在一条定理里：id 的客户端、它在客户端字节里占的区间（`Tile`/`Tiles`），以及它的响应在连接响应字节中的区间，起点等于该 id 发出时连接已有的字节数（`e_s e = r_mk[e_id e]`） |
 | RRC06 | `rrstep_fin`、`rr_fin_frozen`、`pstep_bclosed`、`rr_bclosed_frozen` | 后端关闭写端（`r_fin`）后，该连接的响应字节冻结，且此后不再在其上发送任何请求；后端请求侧关闭（`u_bclosed`）后，它读到的请求冻结 |
 | RRC07 | `rr_deliver_bound` | 后端合规时，连接上投递的事件数 ≤ 后端的完整回答数 ≤ 后端读到的请求数；结合 RRC06，关闭后投递数有固定上界，不会凭空多出响应 |
 | RRC08 | `ExchangeRefines`、`refines_spec`、`refines_suffix`、`rr_exchange_shape_xr` | 读者契约（见下） |
 | RRC09 | `rr_e2e_indexed`、`rr_e2e` 对任意 `xr` | 端到端定理的前提从「`xr = spec_exchange rp`」换成「`ExchangeRefines xr rp`」；`rr_e2e_rfc` 是 `spec_exchange` 的实例 |
-| RRC10 | `ImplRRWit.rfc_refines`、`ImplRRWit.naive_not_refines` | 两个见证读者在契约上的位置：`rfc` 满足契约，`rr_sat` 因而是 RRC09 的实例；`naive` 不满足（在 `n13` 的后端字节上它读到 100 就停，留下 200 未读，`spec_exchange` 会两个都读），`naive_leak` 正是违约的后果 |
+| RRC10 | `ImplRRWit.rfc_refines`、`ImplRRWit.naive_not_refines` | 两个见证读者在契约上的位置：`rfc` 满足契约，`rr_sat` 因而是 RRC09 的实例；`naive` 不满足（在 `n13`，后端只写了 100；`naive` 把这些字节当作一次完整的交换读出，`spec_exchange` 则还在等最终响应），`naive_leak` 正是违约的后果 |
 
 ### 读者契约
 
@@ -93,6 +93,8 @@ ExchangeRefines xr rp :=
 
 这把「nginx 的上游响应解析器是否正确」与「池与关联的组合是否正确」分开：后者已在模型中证明，前者成为一个单独的、可以对具体解析器逐个检查的义务。模型中的响应语义是 RFC 9110/9112（`Response.spec_exchange`），不是 nginx 真实的上游解析器；`NgxResp.ngx_resp_dev_1xx` 已经说明真实 nginx 在 1xx 上与 RFC 读者不同，因此真实 nginx 是否满足契约仍是开放问题。
 
+契约之外另有两层覆盖性质（INT 前置项）：`ExchangeAdequate xr rp D`（在声明的输入域上 RFC 读者成功时 `xr` 也成功）与 `ExchangeComplete`（输入域为全体）。只满足契约的读者可能永不成功（`ImplRRWit.never_vacuous`）；端到端定理只需要契约。见 `docs/integration.md`。
+
 ### 连接生命周期的四层
 
 | 层 | 模型中的对象 | 定理 |
@@ -102,7 +104,7 @@ ExchangeRefines xr rp :=
 | 复用策略 | `RAccept`、`RRelease` 的前提：`r_pend = []`、`r_pos = length r_in`、`r_dead = false`、`r_fin = false` | `rr_queue`、`rr_fin_frozen` |
 | 复用失败的处理 | 读不出交换时 nginx 只能 `RUpClose`；等待中的请求不会得到任何投递 | `rr_deliver_bound`：投递数不超过后端的完整回答数 |
 
-`r_fin = false` 这一前提把「后端已关闭」直接交给复用策略，相当于假设 nginx 在复用前已观察到关闭。真实 nginx 在后端关闭与观察到关闭之间可能复用连接；这段时间差不在模型内。模型能说的是：即便复用了，`rr_fin_frozen` 保证之后没有新的响应字节，等待中的请求读不到交换，只能走第四层的失败处理。
+`r_fin = false` 这一前提把「后端已关闭」直接交给复用策略，相当于假设 nginx 在复用前已观察到关闭。`rr_fin_frozen` 是在这个前提下证明的，它本身不能说明延迟观察时会发生什么。延迟观察由单独的模型 `RRLate` 处理（INT 前置项，见 `docs/integration.md`）：它在 `RRStep` 之外允许 `r_fin = true` 时仍然发送请求或归还连接（`LAccept`、`LRelease`）。在这个模型里，`rrlate_fin_no_delivery` 证明：后端关闭且字节已读完的连接上，此后不再有任何投递；`rrlate_accept_unanswered` 证明：晚到的请求得不到任何响应，因此也不会得到别人的响应。这两条只用到读者的后缀性质 `XSuffix`。
 
 ### 前提与反例
 
