@@ -45,7 +45,7 @@ Section Secure.
   Definition AllFwdable (c : I.cst) : Prop := forall r, In r (I.n_reqs (I.cn c)) -> I.Fwdable hostv r.
 
   Theorem impl_chain_secure c : CReachI c -> AllFwdable c ->
-    ChainSecure1 hostv O orgsB orgsF (alpha c) /\
+    ChainSecure1 D.lim early hostv true part q O orgsB orgsF (alpha c) /\
     D.bs (I.n_out (I.cn c)) = flat_map qw_bytes_sp (map (I.fw hostv part) (I.n_fq (I.cn c))).
   Proof.
     intros R Fa. destruct (I.creach_jreach early hostv part (spec_full_mr q) Hh Hp c R Fa) as [Inv J].
@@ -82,7 +82,8 @@ Section Secure.
     length (I.u_got (I.cu c)) <= length (I.n_fq (I.cn c)) /\ length (I.n_fq (I.cn c)) <= length (I.n_reqs (I.cn c)).
   Proof.
     intros R Fa. destruct (impl_chain_secure c R Fa) as [(_ & _ & _ & L & _) _].
-    unfold LifecycleSecure1 in L. cbn [I.alpha j1 j2 s_got s_fwd] in L. rewrite !length_map in L. exact L.
+    destruct L as (L1 & L2 & _). cbn [I.alpha j1 j2 s_got s_fwd] in L1, L2. idtac.
+    rewrite ?length_map in L1; rewrite ?length_map in L2. split; lia.
   Qed.
 End Secure.
 
@@ -162,7 +163,7 @@ Section Witness.
   Theorem impl_sat :
     exists c, I.CReach never hv mr c /\ AllFwdable hv c /\
       I.n_fq (I.cn c) <> [] /\ I.u_got (I.cu c) <> [] /\
-      ChainSecure1 hv nat id id (I.alpha hv pt c).
+      ChainSecure1 D.lim never hv true pt strict nat id id (I.alpha hv pt c).
   Proof.
     exists final. split; [exact final_reach|]. split; [exact final_fwdable|].
     split; [exact (proj1 final_nontrivial)|]. split; [exact (proj1 (proj2 final_nontrivial))|].
