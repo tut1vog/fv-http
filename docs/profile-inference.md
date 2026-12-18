@@ -1,6 +1,6 @@
 # 闭源实现的 Profile 推断（AA 阶段）
 
-读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
+读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
 
 ## 1. 三个问题分开回答
 
@@ -196,13 +196,50 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 | 单个 profile 完整表示（`RepresentsFull`） | 同上 | `represents_pointwise` 把它归入上一行 |
 | RFC profile 空间 | 同上，且有限探针辨识完备 | 第 11 节，BB06–BB07 |
 
-`spec_progress`、`spec_stable`：profile 满足消耗与保持两条结构约束（后缀约束在这里没有为 profile 单独证明）。`wellformed_cannot_decide_boundary`：两个满足全部三条约束的解析器，处处接受相同，读到同一个请求、同一个关闭标志，但一个消耗 1 字节、一个消耗 2 字节。`accept_lifts`、`accept_lifts_trace`：逐点可表示的实现，只要被 profile 检查器接受覆盖，就被带关闭的读法层覆盖，从而被连接轨迹覆盖。`wellformed_not_pointwise`：上面的两个结构良好的解析器不可能都逐点可表示。所以把接受证据向上传递需要的是逐点可表示，而不是结构约束；它比「与某个 profile 完全等价」弱得多，profile 可以随输入变化。
+`spec_progress`、`spec_stable`：profile 满足消耗与保持两条结构约束（后缀约束由 BC01 补上）。`wellformed_cannot_decide_boundary`：两个满足全部三条约束的解析器，处处接受相同，读到同一个请求、同一个关闭标志，但一个消耗 1 字节、一个消耗 2 字节。`accept_lifts`、`accept_lifts_trace`：逐点可表示的实现，只要被 profile 检查器接受覆盖，就被带关闭的读法层覆盖，从而被连接轨迹覆盖。`wellformed_not_pointwise`：上面的两个结构良好的解析器不可能都逐点可表示。所以在这两个条件里，能把接受证据向上传递的是逐点可表示，而不是这三条结构约束；它比「与某个 profile 完全等价」弱得多，profile 可以随输入变化。逐点可表示只是充分条件；BC07 给出充要条件。
 
-**BB10 最小表示前提。** 每种结论需要的前提列在 `docs/assurance.md` 第 7 节的表里。
+**BB10 表示前提表。** 每种结论需要的前提列在 `docs/assurance.md` 第 7 节的表里（BC10 改写，区分充分、必要与充要）。
 
-## 14. 后续
+## 14. 结构假设与覆盖分解（BC01–BC10）
+
+**BC01、BC04 profile 的结构（`theories/SpecStructure.v`）。** `spec_suffix`：剩余字节是输入的后缀；`spec_cps`：被消耗的前缀单独送进解析器，得到同一个请求、同一个关闭标志、剩余为空，即 profile 不越过消息末尾前瞻。核心是 `Req_frame`：`Req p` 在 `u ++ y` 上剩下 `v ++ y` 的推导，就是在 `u` 上剩下 `v` 的推导；每次读行都停在被消耗部分里的 LF 上（`next_line_cut`），Content-Length 的内容按长度数，不靠后面的字节定界。`PrefixSufficient.spec_wellformed`、`spec_wellformed_plus`：每个 profile 满足下面全部四条约束。
+
+**BC02 消耗前缀充分性（`theories/PrefixSufficient.v`）。** `ConsumedPrefixSufficient I`：`I x` 接受、`x = u ++ rest` 时，`I u` 以同一请求、同一关闭标志接受且剩余为空。它与 `Stable` 互相独立：`take1` 稳定但不满足它（`take1_not_cps`，需要两个字节才接受却只消耗一个），`stub` 满足它但不稳定（`stub_not_stable`）。
+
+**BC03 接受相同推出边界相同。** `cps_boundary`：两个满足 `Suffix`、`Stable`、`ConsumedPrefixSufficient` 的解析器，若处处接受相同，则在两者都接受的输入上边界相同（不需要 `Progress`）。证明正是评审给出的论证：消耗较少的一方单独接受它的前缀，另一方于是也接受这个前缀，稳定性使它在原输入上停在这个前缀之后，所以不会消耗更多。结论与 HTTP 无关。`profile_boundary`：对 profile 由此重新得到「接受等价推出边界相同」，不经过 `Ambiguity.req_unique`。
+
+**BC05 边界之外定不下。** `boundary_not_reading`、`boundary_not_close`：两个满足全部四条约束的解析器，接受处处相同、边界处处相同，读到的请求可以不 `req_sim`，关闭标志可以不同。所以结构约束最多定到边界。
+
+**BC06–BC08 覆盖分解（`theories/CoverDecomp.v`）。**
+
+  SemanticCloseCoverage I f  ⟺  SemanticCloseCoverage I lenient ∧ AcceptCoverage I f
+
+`cover_decomp`；`decomp_le` 对任何 `f ≤ g` 成立，`lenient` 是 profile 序的最大元。证明按评审的思路：正向用 `CloseExec.stricter_close_eq` 把覆盖从 `f` 传到 `lenient`，反向用 `spec_close_agree` 和 `req_sim_trans`。前一半与 `f` 无关，可以在不同检查器之间复用，而且对每个 `f` 都是必要的，所以它恰好是接受覆盖缺的那部分。`trace_decomp`：连接轨迹层同样分解；`close_aware_of_decomp`：两半合起来给出带关闭的请求序列覆盖和轨迹覆盖。`pointwise_close_lenient`（BC06）：逐点可表示推出前一半。`SemanticCloseCoverage I lenient` 仍是关于实现的全局假设，有限观察确立不了它（`Limits.backend_certifier_silent` 的论证同样适用）。
+
+**BC09 强弱与独立。**
+
+| 关系 | 定理 |
+| --- | --- |
+| 逐点可表示 ⇒ 通用部分 `SemanticCloseCoverage I lenient` | `pointwise_close_lenient` |
+| 反过来不成立：比 `lenient` 更常关闭的解析器有通用部分，却不逐点可表示 | `pointwise_strictly_stronger` |
+| 四条结构约束 ⇏ 逐点可表示（同一个更常关闭的解析器） | `force_close_wellformed`、`wellformed_plus_not_pointwise` |
+| 逐点可表示 ⇏ 稳定性：拒绝一个前缀被 `lenient` 接受的输入 | `refuse_pointwise_not_stable` |
+
+所以逐点可表示与结构约束是两条独立的轴，不能排成一条强弱链；结构约束定到边界（BC03），通用部分加接受覆盖定到读法、关闭和轨迹（BC07）。
+
+| 实现空间 | 接受相同能定边界 | 能定读法 | 能定关闭 |
+| --- | --- | --- | --- |
+| 任意函数 | 否（`acceptance_cannot_decide_semantic`） | 否 | 否 |
+| `WellFormed` | 否（`wellformed_cannot_decide_boundary`） | 否 | 否 |
+| `WellFormed` + 消耗前缀充分 | 是（`cps_boundary`） | 否（`boundary_not_reading`） | 否（`boundary_not_close`） |
+| `PointwiseRep` | 是（`pointwise_agree`） | 是，按 `req_sim` | 是 |
+| RFC profile 空间 | 是 | 是，按 `req_sim` | 是 |
+
+**BC10** 见 `docs/assurance.md` 第 7 节的表。
+
+## 15. 后续
 
 - 拒绝状态码的观察等价与对应的等价类数（关闭标志已由 BB02 补上）。
-- 为 profile 证明后缀约束，把 profile 空间正式放进 `WellFormed`。
-- 结构约束与逐点可表示之间的中间条件：例如只要求实现与某个 profile 在每个输入上的边界一致，而不要求读法一致，能传递到哪一层。
+- 通用部分 `SemanticCloseCoverage I lenient` 能否再拆成按决策点的局部条件，使每一条单独对应一类实现行为。
+- 消耗前缀充分性之外，还有哪些与协议无关的结构条件能定到读法或关闭标志。
 - 拆分 `lenient_request_line`、偏差层（`Deviation.v`）进入假设空间：评审建议在 24 参数基线固定之后再做，扩展时可以用 BB06–BB07 的计数衡量表达能力换来的辨识代价。
