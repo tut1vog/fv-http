@@ -1111,6 +1111,39 @@ Proof.
   rewrite Ew, <- app_assoc, firstn_app, Nat.sub_diag, firstn_O, app_nil_r, firstn_all. rewrite <- Eq. exact X.
 Qed.
 
+(** P1 of the RRC review: [RespTile] leaves the remainder [x'] free.  The
+    strong form binds it too: nginx had [d] bytes when it read, and the
+    reader, on [w[s, d)], returned exactly [w[t, d)] as unread. *)
+Definition RespTileS (xr : xreader) (hostv : bytes) (part : bytes -> list bytes) (p : pst) (w : bytes) (e : ev) : Prop :=
+  e_s e < e_t e /\
+  exists eof d, e_t e <= d /\ d <= length w /\
+    xr eof (offers_upgrade (fr hostv part p (e_id e))) (req_method (fr hostv part p (e_id e)))
+       (firstn (d - e_s e) (skipn (e_s e) w)) = Ok (e_rs e, e_c e) (firstn (d - e_t e) (skipn (e_t e) w)).
+
+Lemma firstn_skipn_pre {X} (pre more : list X) k : k <= length pre ->
+  firstn (length pre - k) (skipn k (pre ++ more)) = skipn k pre.
+Proof.
+  intros L. rewrite skipn_app. replace (k - length pre) with 0 by lia. rewrite skipn_O, firstn_app, length_skipn, Nat.sub_diag, firstn_O, app_nil_r.
+  apply firstn_all2. rewrite length_skipn. lia.
+Qed.
+
+Lemma tile_of_read_strong xr w pre more s t rs c x' up m eof :
+  XSuffix xr -> w = pre ++ more -> xr eof up m (skipn s pre) = Ok (rs, c) x' -> t = length pre - length x' ->
+  s < t /\ t <= length pre /\ length pre <= length w /\
+  xr eof up m (firstn (length pre - s) (skipn s w)) = Ok (rs, c) (firstn (length pre - t) (skipn t w)).
+Proof.
+  intros Hs -> X ->. destruct (Hs _ _ _ _ _ _ _ X) as (q & Eq & Nq).
+  assert (Ls : s < length pre).
+  { destruct (Nat.lt_ge_cases s (length pre)) as [H|H]; [exact H|].
+    rewrite skipn_all2 in Eq by exact H. destruct q; [contradiction|discriminate]. }
+  pose proof (f_equal (@length byte) Eq) as Lq. rewrite length_skipn, length_app in Lq.
+  assert (Lq0 : 0 < length q) by (destruct q; [contradiction|cbn; lia]).
+  assert (Ex : skipn (length pre - length x') pre = x').
+  { replace (length pre - length x') with (length q + s) by lia. rewrite <- skipn_skipn, Eq, skipn_len_app. reflexivity. }
+  rewrite length_app. split; [lia|]. split; [lia|]. split; [lia|].
+  rewrite !firstn_skipn_pre by lia. rewrite Ex. exact X.
+Qed.
+
 Section Tiles.
   Variables (early : bytes -> bytes -> bool) (hostv : bytes) (part : bytes -> list bytes).
   Variable mr2 : mreader request byte.
@@ -1156,6 +1189,18 @@ Section Tiles.
     destruct (rr_resp_tiles s (e_u e) Rs Hu) as (_ & F).
     exists q. split; [exact Eq|]. split; [exact I1|]. split; [exact Mk|].
     rewrite Forall_forall in F. apply F. apply in_filter_ev; [exact He|reflexivity].
+  Qed.
+
+  (** RRC04, strong form: each response's tile binds what nginx read and
+      what it left unread. *)
+  Theorem rr_resp_tiles_strong s u : RReachX s -> u < p_nu (r_p s) ->
+    Forall (RespTileS xr hostv part (r_p s) (r_in (r_u s u))) (filter (ev_on u) (r_ev s)).
+  Proof.
+    intros Rs Hu. apply Forall_forall. intros e He. apply filter_In in He as [He Eu]. unfold ev_on in Eu. apply Nat.eqb_eq in Eu.
+    destruct (rr_read early hostv part mr2 xr s e Rs He) as (_ & pre & more & eof & x' & E1 & E2 & E3).
+    rewrite Eu in E1.
+    destruct (tile_of_read_strong xr _ pre more (e_s e) (e_t e) _ _ _ _ _ eof Hs E1 E2 E3) as (A & B & C & D).
+    split; [exact A|]. exists eof, (length pre). split; [exact B|]. split; [exact C|]. exact D.
   Qed.
 End Tiles.
 
@@ -1252,4 +1297,120 @@ Proof.
   intros Hx Rs He up. destruct (rr_read early hostv part mr2 _ s e Rs He) as (_ & pre & more & eof & x' & _ & E & _).
   destruct (Hx _ _ _ _ _ _ _ E) as (rs' & E' & S').
   exact (shape_sim _ _ _ S' (exchange_shape _ _ _ _ _ _ _ _ (exchange_exec_sound _ _ _ _ _ _ _ _ _ E'))).
+Qed.
+
+(** ** INT pre-work: the reader contract in three layers
+
+    [ExchangeRefines] only constrains successful reads, so a reader that
+    never succeeds meets it ([ImplRRWit.never_vacuous]).  Coverage is a
+    separate property: [ExchangeAdequate xr rp D] says that on the
+    declared domain [D], whenever the RFC reader reads an exchange, [xr]
+    reads one with the same connection state and the same remainder;
+    [ExchangeComplete] is adequacy on every input.  Safety (the
+    end-to-end theorems) needs only [ExchangeRefines]. *)
+Definition ExchangeAdequate (xr : xreader) (rp : RProfile) (D : bool -> bool -> bytes -> bytes -> Prop) : Prop :=
+  forall eof up m x rs c x', D eof up m x -> spec_exchange rp eof up m x = Ok (rs, c) x' ->
+    exists rs', xr eof up m x = Ok (rs', c) x'.
+
+Definition ExchangeComplete (xr : xreader) (rp : RProfile) : Prop :=
+  ExchangeAdequate xr rp (fun _ _ _ _ => True).
+
+Lemma spec_complete_x rp : ExchangeComplete (spec_exchange rp) rp.
+Proof. intros eof up m x rs c x' _ E. exists rs. exact E. Qed.
+
+(** A reader that refines the RFC reader and is complete accepts exactly
+    the RFC reader's exchanges, with the same boundary and connection
+    state and the same responses up to [rsp_sim]. *)
+Theorem refines_complete_agree xr rp : ExchangeRefines xr rp -> ExchangeComplete xr rp ->
+  forall eof up m x rs c x', spec_exchange rp eof up m x = Ok (rs, c) x' ->
+    exists rs', xr eof up m x = Ok (rs', c) x' /\ Forall2 rsp_sim rs' rs.
+Proof.
+  intros Hr Hc eof up m x rs c x' E. destruct (Hc eof up m x rs c x' I E) as (rs' & X).
+  destruct (Hr _ _ _ _ _ _ _ X) as (rs'' & E' & S). rewrite E in E'. injection E' as <-.
+  exists rs'. split; [exact X|exact S].
+Qed.
+
+(** ** INT pre-work: delayed observation of FIN
+
+    [RAccept] and [RRelease] require [r_fin = false]: the model assumes
+    nginx has seen the back end's FIN before it reuses a connection.
+    [RRLate] drops that assumption: nginx may send a request on (or
+    release) a connection whose back end has already closed its side,
+    as long as nothing is waiting and nothing is unread. *)
+Inductive RRLate early hostv part mr2 xr : rrs -> rrs -> Prop :=
+| LStep s s' : RRStep early hostv part mr2 xr s s' -> RRLate early hostv part mr2 xr s s'
+| LAccept s i u q r c w : u < p_nu (r_p s) ->
+    PStep early hostv mr2 (r_p s) (commit (r_p s) i u q r c w) ->
+    r_pend (r_u s u) = [] -> r_dead (r_u s u) = false -> r_pos (r_u s u) = length (r_in (r_u s u)) ->
+    RRLate early hostv part mr2 xr s (RR (commit (r_p s) i u q r c w) (fset (r_u s) u (setpend (r_u s u) [length (p_log (r_p s))]))
+                   (r_ev s) (r_mk s ++ [length (r_in (r_u s u))]))
+| LRelease s u : u < p_nu (r_p s) ->
+    PStep early hostv mr2 (r_p s) (setu (r_p s) u (setl (p_up (r_p s) u) LIdle)) ->
+    r_pend (r_u s u) = [] -> r_dead (r_u s u) = false -> r_pos (r_u s u) = length (r_in (r_u s u)) ->
+    RRLate early hostv part mr2 xr s (setp s (setu (r_p s) u (setl (p_up (r_p s) u) LIdle))).
+
+Inductive RRLateStar early hostv part mr2 xr : rrs -> rrs -> Prop :=
+| LS0 s : RRLateStar early hostv part mr2 xr s s
+| LS1 s s1 s2 : RRLate early hostv part mr2 xr s s1 -> RRLateStar early hostv part mr2 xr s1 s2 ->
+    RRLateStar early hostv part mr2 xr s s2.
+
+Lemma rrlate_strict early hostv part mr2 xr s s' : RRStep early hostv part mr2 xr s s' -> RRLate early hostv part mr2 xr s s'.
+Proof. apply LStep. Qed.
+
+(** One step of the delayed model on a connection whose back end has
+    closed and whose bytes have all been read: the bytes, the read
+    position and the responses handed out on it do not change. *)
+Lemma rrlate_fin_drained early hostv part mr2 xr s s' u : XSuffix xr -> RRLate early hostv part mr2 xr s s' ->
+  r_fin (r_u s u) = true -> r_pos (r_u s u) = length (r_in (r_u s u)) ->
+  r_fin (r_u s' u) = true /\ r_in (r_u s' u) = r_in (r_u s u) /\ r_pos (r_u s' u) = r_pos (r_u s u) /\
+  filter (ev_on u) (r_ev s') = filter (ev_on u) (r_ev s).
+Proof.
+  intros Hs St Fd Dr.
+  destruct St as [s s' St|s i v q r c w Hv St Pe De Po|s v Hv St Pe De Po].
+  - destruct St as [s p' St Lg Ll|s i v q r c w Hv St Pe De Po Fo|s v Hv St Pe De Po Fo|s v Hv St
+                   |s v r Hv Fi La Ir Ok|s v r Hv Fi La Ir Ok|s v b Hv Fi|s v Hv|s v k ks i rs c x' Hv Pe De Li X];
+      cbn [setp setr r_p r_u r_ev r_mk].
+    + auto.
+    + destruct (Nat.eq_dec u v) as [->|Ne]; [congruence|]. rewrite fset_ne by exact Ne. auto.
+    + auto.
+    + destruct (Nat.eq_dec u v) as [->|Ne]; [rewrite fset_eq; cbn; auto|rewrite fset_ne by exact Ne; auto].
+    + destruct (Nat.eq_dec u v) as [->|Ne]; [congruence|rewrite fset_ne by exact Ne; auto].
+    + destruct (Nat.eq_dec u v) as [->|Ne]; [congruence|rewrite fset_ne by exact Ne; auto].
+    + destruct (Nat.eq_dec u v) as [->|Ne]; [congruence|rewrite fset_ne by exact Ne; auto].
+    + destruct (Nat.eq_dec u v) as [->|Ne]; [rewrite fset_eq; cbn; auto|rewrite fset_ne by exact Ne; auto].
+    + destruct (Nat.eq_dec u v) as [->|Ne].
+      * exfalso. rewrite Dr, skipn_all in X. destruct (Hs _ _ _ _ _ _ _ X) as (q & Eq & Nq).
+        destruct q; [contradiction|discriminate].
+      * rewrite fset_ne by exact Ne. rewrite filter_ev_snoc0. cbn [e_u].
+        replace (v =? u) with false by (symmetry; apply Nat.eqb_neq; congruence). cbv beta iota. rewrite app_nil_r. auto.
+  - cbn [r_u r_ev]. destruct (Nat.eq_dec u v) as [->|Ne]; [rewrite fset_eq; cbn; auto|rewrite fset_ne by exact Ne; auto].
+  - cbn [setp r_u r_ev]. auto.
+Qed.
+
+(** Even when nginx may reuse a connection before it has seen the back
+    end's FIN, a connection whose back end has closed and whose bytes have
+    all been read hands out no further response: a request sent on it
+    late gets none, so it cannot get another request's. *)
+Theorem rrlate_fin_no_delivery early hostv part mr2 xr s s' u : XSuffix xr -> RRLateStar early hostv part mr2 xr s s' ->
+  r_fin (r_u s u) = true -> r_pos (r_u s u) = length (r_in (r_u s u)) ->
+  r_in (r_u s' u) = r_in (r_u s u) /\ filter (ev_on u) (r_ev s') = filter (ev_on u) (r_ev s).
+Proof.
+  intros Hs. induction 1 as [s|s s1 s2 St _ IH]; intros Fd Dr; [auto|].
+  destruct (rrlate_fin_drained early hostv part mr2 xr s s1 u Hs St Fd Dr) as (F1 & I1 & P1 & E1).
+  destruct (IH F1 ltac:(rewrite P1, I1; exact Dr)) as (I2 & E2). rewrite I2, I1, E2, E1. auto.
+Qed.
+
+(** Every late accept starts from a drained connection, so after a late
+    accept on a closed connection nothing more is handed out on it. *)
+Corollary rrlate_accept_unanswered early hostv part mr2 xr s i u q r c w s' : XSuffix xr ->
+  u < p_nu (r_p s) -> PStep early hostv mr2 (r_p s) (commit (r_p s) i u q r c w) ->
+  r_pend (r_u s u) = [] -> r_dead (r_u s u) = false -> r_pos (r_u s u) = length (r_in (r_u s u)) ->
+  r_fin (r_u s u) = true ->
+  RRLateStar early hostv part mr2 xr (RR (commit (r_p s) i u q r c w) (fset (r_u s) u (setpend (r_u s u) [length (p_log (r_p s))]))
+                   (r_ev s) (r_mk s ++ [length (r_in (r_u s u))])) s' ->
+  filter (ev_on u) (r_ev s') = filter (ev_on u) (r_ev s).
+Proof.
+  intros Hs Hu St Pe De Po Fd R.
+  destruct (rrlate_fin_no_delivery early hostv part mr2 xr _ s' u Hs R) as (_ & E);
+    cbn [r_u r_ev] in *; rewrite ?fset_eq; cbn; auto.
 Qed.
