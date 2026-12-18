@@ -115,6 +115,11 @@ ROOTS = [
     ("SDAudit.NgxAuth", "nginx's authorised rewrites (v18, SD156)"),
     ("SDAudit.BoundaryViolation", "smuggling as a boundary violation (v18, SD159)"),
     ("SDAudit.RequestIntegrity", "request integrity (v18, SD159)"),
+    ("SDConsolidate.PreserveSem", "field-semantic preservation under an interpretation (v19, SD167)"),
+    ("SDChainInt.mid_spec", "hop spec of the HTTP/1.1 reader of hop 1 (v19, SD168)"),
+    ("SDChainInt.chain_spec", "hop spec of the three-hop chain (v19, SD168)"),
+    ("SDChainInt.EConf", "end-to-end conformance to a hop spec (v19, SD168)"),
+    ("SDChainInt.ChainIntegrity3", "chain-level request integrity (v19, SD169)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")

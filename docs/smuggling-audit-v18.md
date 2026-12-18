@@ -2,6 +2,8 @@
 
 本阶段不扩展执行模型，只审计 SD1–SD150 各项定义的强度、独立性和适用边界。v13–v17 的冻结定义全部不变。新的证明都在 `theories/SDAudit.v` 中。
 
+> v19 修订（`smuggling-core-v19.md`）：第 4、5、7 节有几处说法强于当时的定理，第 6 节关于 Expect、Via 的说法有误。已在原处改正，改动处标「v19 更正」。
+
 文中每条声明都标出类别：
 
 - **定理**：已在 Rocq 中证明。
@@ -11,57 +13,7 @@
 
 ## 1. SD151：依赖图
 
-下表由 `scripts/sd-depgraph.py` 生成，`check-sd.sh` 会检查它与源码是否一致。「层」指该文件在 SD 依赖图中的最长依赖链长度。
-
-<!-- sd-depgraph:begin -->
-
-| 文件 | 层 | 定义 | 结论 | 直接依赖的 SD 文件 |
-| --- | --- | --- | --- | --- |
-| `JointRun` | 0 | 4 | 2 | — |
-| `SDExecution` | 0 | 23 | 19 | — |
-| `SDGeneric` | 0 | 13 | 12 | — |
-| `SDObsPos` | 0 | 5 | 2 | — |
-| `SDCorrespondence` | 1 | 25 | 23 | SDExecution |
-| `SDObsJoint` | 1 | 8 | 19 | SDObsPos |
-| `SDTrans` | 1 | 30 | 16 | SDGeneric |
-| `SDSanity` | 2 | 24 | 18 | SDCorrespondence, SDExecution |
-| `SDRelations` | 3 | 15 | 31 | SDCorrespondence, SDExecution, SDSanity |
-| `SDLayers` | 4 | 14 | 17 | SDCorrespondence, SDExecution, SDRelations, SDSanity |
-| `SDCarrier` | 5 | 11 | 31 | SDCorrespondence, SDExecution, SDLayers |
-| `SDH1` | 6 | 9 | 12 | SDCarrier, SDCorrespondence, SDExecution |
-| `SDMsg` | 7 | 28 | 27 | SDCarrier, SDCorrespondence, SDExecution, SDH1 |
-| `SDContract` | 8 | 3 | 8 | SDCarrier, SDCorrespondence, SDExecution, SDH1, SDMsg |
-| `SDObs` | 8 | 4 | 23 | SDCarrier, SDCorrespondence, SDExecution, SDH1, SDMsg |
-| `SDObsH1` | 9 | 3 | 5 | SDCarrier, SDContract, SDCorrespondence, SDExecution, SDH1, SDMsg, SDObsPos |
-| `SDSyntax` | 9 | 18 | 25 | SDCarrier, SDCorrespondence, SDExecution, SDLayers, SDObs |
-| `SDUnique` | 9 | 4 | 14 | SDCarrier, SDCorrespondence, SDExecution, SDH1, SDMsg, SDObs |
-| `SDPoint` | 10 | 14 | 19 | SDCarrier, SDCorrespondence, SDExecution, SDLayers, SDObs, SDSyntax |
-| `SDSynObs` | 11 | 12 | 18 | SDCarrier, SDContract, SDCorrespondence, SDExecution, SDH1, SDLayers, SDMsg, SDObs, SDPoint, SDSyntax |
-| `SDControls` | 12 | 36 | 34 | SDCarrier, SDContract, SDCorrespondence, SDExecution, SDH1, SDLayers, SDMsg, SDObs, SDPoint, SDSynObs, SDSyntax |
-| `SDBridge` | 13 | 4 | 4 | SDControls, SDPoint |
-| `SDCausal` | 13 | 2 | 8 | SDCarrier, SDControls, SDCorrespondence, SDExecution, SDLayers, SDPoint, SDSyntax |
-| `SDNegative` | 13 | 5 | 1 | SDControls, SDPoint |
-| `SDSpec` | 14 | 1 | 3 | SDCarrier, SDCausal, SDContract, SDControls, SDCorrespondence, SDExecution, SDH1, SDLayers, SDMsg, SDPoint, SDSynObs, SDSyntax |
-| `SDGenericH1` | 15 | 3 | 3 | SDCorrespondence, SDGeneric, SDSpec, SDSyntax |
-| `SDGenericWF` | 16 | 10 | 8 | SDCorrespondence, SDGeneric, SDGenericH1, SDSyntax |
-| `SDTransChain` | 16 | 10 | 23 | SDCarrier, SDContract, SDCorrespondence, SDExecution, SDGeneric, SDGenericH1, SDH1, SDMsg, SDObsJoint, SDSyntax, SDTrans |
-| `SDGenericH2` | 17 | 18 | 24 | SDGeneric, SDGenericWF |
-| `SDGenericH3` | 17 | 14 | 17 | SDGeneric, SDGenericWF |
-| `SDTransMulti` | 17 | 36 | 47 | SDGeneric, SDTrans, SDTransChain |
-| `SDGenericH2T` | 18 | 2 | 6 | SDGeneric, SDGenericH2, SDGenericWF |
-| `SDObsInst` | 18 | 3 | 18 | SDGeneric, SDGenericH2, SDGenericH3, SDGenericWF, SDObsPos |
-| `SDTransStrong` | 18 | 6 | 13 | SDGeneric, SDTrans, SDTransChain, SDTransMulti |
-| `SDObsH23` | 19 | 14 | 27 | SDGeneric, SDGenericH2, SDGenericH2T, SDGenericH3, SDGenericWF, SDObsInst, SDObsJoint, SDObsPos |
-| `SDTransH23` | 20 | 17 | 16 | SDCarrier, SDContract, SDCorrespondence, SDExecution, SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDGenericWF, SDH1, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDObsPos, SDSyntax, SDTrans, SDTransChain |
-| `SDTransInst` | 20 | 0 | 2 | SDGeneric, SDGenericH2, SDObsH23, SDTrans |
-| `SDTransJoint` | 21 | 18 | 31 | SDGeneric, SDGenericH1, SDH1, SDMsg, SDObsJoint, SDTrans, SDTransChain, SDTransH23, SDTransMulti, SDTransStrong |
-| `SDTransRun` | 21 | 1 | 9 | SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDTrans, SDTransChain, SDTransH23 |
-| `SDSemPolicy` | 22 | 9 | 16 | SDGeneric, SDGenericH1, SDH1, SDMsg, SDTrans, SDTransChain, SDTransJoint, SDTransMulti |
-| `SDTransJointH` | 22 | 10 | 23 | JointRun, SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDH1, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDTrans, SDTransChain, SDTransH23, SDTransJoint, SDTransMulti, SDTransRun, SDTransStrong |
-| `SDSemJoint` | 23 | 2 | 8 | SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDH1, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDSemPolicy, SDTrans, SDTransChain, SDTransH23, SDTransJoint, SDTransJointH, SDTransMulti, SDTransRun, SDTransStrong |
-| `SDAudit` | 24 | 17 | 23 | SDControls, SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDH1, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDSemJoint, SDSemPolicy, SDSpec, SDSyntax, SDTrans, SDTransChain, SDTransH23, SDTransJoint, SDTransJointH, SDTransMulti, SDTransRun, SDTransStrong |
-
-<!-- sd-depgraph:end -->
+依赖图已移到 `smuggling-core-v19.md` 第 1 节，那里的表包含 v19 新增的文件。
 
 主干依赖链如下：
 
@@ -150,7 +102,7 @@
 结论：
 
 - 在 `RequestIntegrity` 的四个组成部分中，`CommitSemIntegrity` 蕴含末跳 `HopSI`，所以末跳 `HopSI` 这一项是冗余的；保留它只是为了与 K3 的对应关系一目了然。
-- 其余各项两两独立，没有冗余。
+- ~~其余各项两两独立，没有冗余。~~ v19 更正：这一句过强。上表只说明每个反例里某一项不由某一项推出，没有逐项对「其余各项的合取」作独立性检查。而且在 `WellAnchored` 的跳上，`Exclusive` 可由 `CommitSemIntegrity` 与 `E2EExclusive` 推出（`SDConsolidate.integrity_exclusive`）。分三个层次的最小集合见 v19 第 4 节。
 
 ## 5. SD159：请求完整性与请求走私
 
@@ -162,12 +114,12 @@
   - `CommitSemIntegrity`。
 
   多跳情形下，再加上各跳的 `BridgeSafe`，以及生命周期性质 `CommitOnce`、`CommitCover`（v16）。
-- **请求走私**：某一跳出现 `BoundaryViolation`，即读方报文没有写方报文拥有，或两个读方报文对应同一个写方报文。在 HTTP/1.1 跳上，这正是冻结的 K3 违反（`h1_smuggling_boundary`）。
+- **请求走私**：某一跳出现 `BoundaryViolation`，即读方报文没有写方报文拥有，或两个读方报文对应同一个写方报文。在 HTTP/1.1 跳上，`h1_smuggling_boundary` 只证明了 K3 违反 ⇔ ¬`HopSI`，即第一个析取项。v19 更正：完整的 K3 违反 ⇔ `BoundaryViolation` 由 `SDConsolidate.h1_msg_boundary` 给出，它用到良构读方的 `Exclusive`（`h1_exclusive`）。
 
 定理：
 
 - `boundary_not_integrity`：边界违反蕴含完整性违反，所以请求走私包含在请求完整性理论之内。
-- `corruption_not_boundary`：存在边界完整、来源排他，但内容违反策略的情形。它是完整性违反，却不是走私，所以上述包含是严格的。
+- `corruption_not_boundary`：存在边界完整、来源排他，但内容违反策略的情形。它是完整性违反，却不是走私，所以上述包含是严格的。v19 更正：这个反例的策略恒为假，且源映射超出了源跳范围，失败原因不止内容一项。只有内容失败、策略可满足的反例见 `SDConsolidate.corruption_strict`。
 
 据此对其他现象分类：
 
@@ -188,20 +140,20 @@
 | --- | --- |
 | 定理 | 第 3–5 节，以及 v13–v17 的全部结论。`check-sd` 检查全部闭合 |
 | 模型假设 | `KStep` 的一对一立即转发；`CompTrace` 连接模型；足迹与锚点的构造；nginx 行为模型 `ngx_fwd`（对应 C 代码的部分见 `docs/trusted-base.md`） |
-| 规范选择 | `Preserve` 的范围（method、target、content、`keep`）；`fnorm` 归一化（来自 `req_sim`）；`Kreq` 中包含 Expect 和 Via；请求走私 = 边界违反 |
+| 规范选择 | `Preserve` 的范围（method、target、content、`keep`）；`fnorm` 归一化（来自 `req_sim`）；`Kreq` 不含 Expect 和 Via（两者列在 `rfc_rewritable` 中，允许改写；v19 更正，原文误写为包含）；请求走私 = 边界违反 |
 | 外部义务 | 前端解码符合 RFC 9113/9114；读方契约（`faithful_tr`、`MsgFaithful`）在真实实现上成立；模型与实现一致 |
-| 未完成 | 授权改写接入联合执行定理（目前只有 `last_hop_auth`）；异步转发、重试、扇出（R57） |
+| 未完成 | ~~授权改写接入联合执行定理~~（v19 已完成：`SDChainInt`）；异步转发、重试、扇出（R57） |
 
 ## 7. 理论覆盖矩阵
 
 | 维度 | 状态 | 依据 |
 | --- | --- | --- |
-| 边界完整性（走私） | 已证，并与 K3 等价 | `h1_conservative`、`h1_smuggling_boundary` |
+| 边界完整性（走私） | 已证；v18 只证了 K3 违反 ⇔ ¬`HopSI`，与 `BoundaryViolation` 的完整等价在 v19 | `h1_conservative`、`h1_smuggling_boundary`、`SDConsolidate.h1_msg_boundary` |
 | 来源与排他 | 已证 | v13–v16 |
 | 生命周期 | 已证，限当前执行模型 | v16 |
-| 语义保持 | 已证，限 `Kreq` 和 `fnorm` | v17、SD154 |
-| 授权改写 | 已有接口和末跳结论，尚未端到端接入 | SD156 |
-| 定义的独立性 | 已证，第 4 节 | SD158 |
+| 语义保持 | 已证，限 `Kreq` 和 `fnorm`（归一化层级，见 v19 第 5 节） | v17、SD154 |
+| 授权改写 | 已有接口和末跳结论；v19 接入联合执行定理 | SD156、SD168 |
+| 定义的独立性 | 已证若干对；最小集合见 v19 第 4 节 | SD158、SD166 |
 | 走私与完整性的包含关系 | 已证，且为严格包含 | SD159 |
 | 实现一致性 | 外部义务 | `smuggling-trusted-base.md` |
 
