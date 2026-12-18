@@ -1,6 +1,6 @@
 # 闭源实现的 Profile 推断（AA 阶段）
 
-读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解；BD01–BD10（第 15 节）研究行为偏序与可判定覆盖。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
+读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化；BB01–BB10（第 13 节）补上关闭语义、计数与下界，并削弱表示前提；BC01–BC10（第 14 节）研究结构假设与覆盖分解；BD01–BD10（第 15 节）研究行为偏序与可判定覆盖；BE01–BE10（第 16 节）研究实现表示与上下近似。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
 
 ## 1. 三个问题分开回答
 
@@ -253,10 +253,39 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 **BD09 判定。** `obs_leb`：24 次比较；`obs_leb_spec`：它判定 `accept_le`；`accept_le_dec`：构造性的可判定性。`cover_verdict q o`：用 `PropertyVerdict.decide_verdict` 和 `obs_leb` 判断「黑盒（若在 profile 空间内）的连接轨迹被检查器 `q` 覆盖」；`cover_verdict_any`：对任意 oracle 给出的就是 `Judged` 的判断，候选为空时是 Conflict；`cover_verdict_correct`：对 profile `t` 的 oracle，Confirmed 当且仅当 `TraceCoverage (spec t) q`。这是 BB04 判定框架的第一个非平凡可执行实例。
 
-**BD10 适用范围。** 上面的判定都在模型内部：比较的是两个 profile。用到闭源实现上，仍要先有「实现在 profile 空间内」或第 14 节的通用语义覆盖这类表示前提；有限观察确立不了它们（`Limits.backend_certifier_silent`）。
+**BD10 适用范围（BE01 修正）。** 上面的判定都在模型内部：比较的是两个 profile。用到闭源实现 `I` 上，Confirmed 要传递成「`I` 的连接轨迹被 `q` 覆盖」，需要同时满足两个条件：
 
-## 16. 后续
+1. 通用语义覆盖 `SemanticCloseCoverage I lenient`（第 14 节，关于读法与关闭标志）；
+2. 接受上界 `UpperRepresented I`：某个与 `I` 的探针回答一致的候选 profile 接受 `I` 接受的全部输入（关于未观察输入上的接受）。
 
+两个条件互相独立，缺一不可（第 16 节 `upper_needed`、`generic_needed`），有限观察都确立不了（`Limits.backend_certifier_silent`）。Refuted 与 Conflict 不需要它们（`refuted_sound_any`、`conflict_sound_any`）。
+
+## 16. 实现表示与上下近似（`theories/Approximation.v`，BE01–BE10）
+
+记 `oracle_of I x = acc (I x)`，`TraceProp q p = TraceCoverage (spec p) q`。
+
+**BE01–BE02 Confirmed 向实现传递。** `UpperRepresented I`：存在 `p ∈ Cand(E_box (oracle_of I))` 且 `AcceptCoverage I p`。`impl_trace_of_confirmed`：通用部分、上界表示和 `TraceProp q` 的 Confirmed 一起推出 `TraceCoverage I q`；`impl_trace_of_verdict` 是用可执行的 `cover_verdict` 的版本。证明是：Confirmed 给出上界 `p` 满足 `accept_le p q`（`profile_cover_iff`），于是 `AcceptCoverage I q`，再由 `trace_decomp` 与通用部分合成。两个前提都不能去掉：
+
+- `upper_needed`：`extra` 在探针上与 `strict` 一致、只在探针外的一个输入 `jreq`（裸 LF 请求行加折叠头）上像 `lenient` 一样接受。它满足通用部分，探针证据给出 Confirmed（检查器 `strict`），但没有上界表示，也不被 `strict` 覆盖。
+- `generic_needed`：`forget strict`（接受与 `strict` 相同，关闭标志一律清掉）有上界表示，也得到 Confirmed，但通用部分不成立，连接轨迹也不被覆盖。
+
+**BE03 确认与反驳不对称。** 纯逻辑层（Section `Asymmetry`）：对全称性质 `∀y, R y (g y)`，`universal_refuted_by_witness`：观察集上一个反例否定所有与观察一致的 `g`；`universal_never_confirmed`：只要有一个未观察输入 `x` 和一个使 `R x o` 不成立的输出 `o`，就有与观察一致但性质不成立的 `g`。HTTP 实例：`refuted_sound_any`：覆盖判定 Refuted 时，对任意实现都有一个探针 `I` 接受而 `q` 拒绝，所以 `I` 既不接受覆盖也不轨迹覆盖，不需要任何表示前提；`conflict_sound_any`：Conflict 时没有 profile 与 `I` 的探针回答一致；`no_finite_confirmation`：任何实现都有一个探针回答相同、却不被 `strict` 接受覆盖的实现。
+
+**BE04 带关闭的请求序列覆盖。** `close_aware_accept`：`CloseAwareCoverage I f` 推出 `AcceptCoverage I f`（取 fuel 1）；`close_aware_iff`：对 profile，`accept_le p q ⟺ CloseAwareCoverage (spec p) q`。于是第 15 节的等价链补上了这一环。
+
+**BE05–BE06 上下近似。** `Upper I p := AcceptCoverage I p`（`p` 是 `I` 接受集合的上界），`Lower I p`：`p` 接受的 `I` 都接受。`upper_exists_iff`：有上界当且仅当 `lenient` 是上界；`lower_exists_iff`：有下界当且仅当 `strict` 是下界。`upper_le`、`lower_le`：上界向上封闭、下界向下封闭。
+
+**BE07 格运算与集合运算。** `join_union_incl`：`join` 至少接受并集；`meet_inter_incl`：`meet` 至多接受交集。`join_not_union`：两个单点 profile `only0`、`only6`（只开 `fld 0` 或 `fld 6`）都拒绝 `jreq`，它们的 `join` 接受，所以 `join` 严格大于并集。`meet` 是否等于交集仍然开放：没有找到反例，`upper_meet_closed_iff` 证明它恰好等价于「对任意实现，上界在 `meet` 下封闭」。
+
+**BE08 最优近似。** `lower_join_closed_iff`：下界在 `join` 下封闭当且仅当 `join` 等于并集，而 `join_not_union` 说明不是；`no_greatest_lower`：接受集合恰为 `only0 ∪ only6` 的实现以二者为下界，却没有同时大于二者的下界，所以最大下近似一般不存在。`least_upper_unique`：最小上近似在接受等价下唯一；`least_upper_exists`：上界可判定且在 `meet` 下封闭时最小上近似存在（取 9,437,184 个规范形中全部上界的 `meet`）；`upper_dec_profile`：实现本身是 profile 时上界由 `accept_le_dec` 判定。
+
+**BE09 单调性质的传递。** `DownClosed S`：接受集合变小保持 `S`；`UpClosed S`：变大保持。`down_transfer`：上界满足向下封闭的性质则实现也满足；`up_transfer`：下界满足向上封闭的性质则实现也满足。实例：`upper_cover`：上界被 `q` 覆盖（`obs_leb p q`）推出实现接受覆盖，加上通用部分推出轨迹覆盖；`lower_serves`：下界在 `q` 之上推出 `q` 接受的请求实现都接受；`sandwich_exact`：`Lower I pL`、`Upper I pU` 且 `pU ≤ pL` 时 `I` 与 `pU` 接受相同。
+
+**BE10 可信假设矩阵。** 见 [`docs/assurance.md`](assurance.md) 第 7 节：精确表示、单侧上界、单侧下界、双侧夹逼、不可表示五种情形各自能传递的结论与依据的定理。24 参数基线按评审意见冻结，本阶段没有新增 Profile 参数。
+
+## 17. 后续
+
+- `meet` 是否等于交集，即最小上近似是否总存在（BE07–BE08）。
 - 拒绝状态码的观察等价与对应的等价类数（关闭标志已由 BB02 补上）。
 - 通用部分 `SemanticCloseCoverage I lenient` 能否再拆成按决策点的局部条件，使每一条单独对应一类实现行为。
 - 消耗前缀充分性之外，还有哪些与协议无关的结构条件能定到读法或关闭标志。

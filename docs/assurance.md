@@ -235,7 +235,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 - 行为证据单独记为 B0–B4，不折算成 L 等级。B3 拆成 B3a（对给定观察集，候选集合刻画完备，已达到）和 B3b（观察集对假设空间辨识完备）；HTTP/1.1 请求 profile 在接受、分帧、带关闭标志的分帧和连接轨迹观察下两者都已达到：24 个探针分离全部 9,437,184 个等价类（`ProfileEquiv.probes_separate`、`ClassCount.classes_count`、`CloseCoverage.acc_iff_trace`），并且 24 是逐位观察的下界，自适应也一样（`ClassCount.probes_optimal`）。
 - 推断只能在「某个 profile 表示该实现」的前提下缩小候选，不能确立这个前提：任何有限的黑盒观察，固定探针表或自适应探测都一样，都证明不了后端在 `gamma W` 里（`Limits.backend_certifier_silent`、`adaptive_backend_certifier_silent`）。
 - 有限观察能支持的结论取决于观察维度与实现假设两者。对不受限制的实现，接受信息定不下边界或读法（`Coverage.acceptance_cannot_decide_semantic`），接受观察只传递接受覆盖（`H1Infer.impl_accept_covered`）。实现满足相应的结构约束时，接受相同能定下边界（`PrefixSufficient.cps_boundary`）；实现满足与目标无关的通用语义覆盖时，接受覆盖能提升到带关闭的读法层和连接轨迹层（`CoverDecomp.cover_decomp`、`trace_decomp`）。这些约束和前提本身都是关于实现的假设，行为证据确立不了。
-- 在 profile 空间内部，接受包含、语义覆盖和连接轨迹覆盖是同一个关系，由 24 个探针的逐位比较判定（`BehaviourOrder.profile_cover_iff`、`obs_leb_spec`）；这只是模型内部的判定，用于闭源实现时仍需要上一条的表示前提。
+- 在 profile 空间内部，接受包含、语义覆盖和连接轨迹覆盖是同一个关系，由 24 个探针的逐位比较判定（`BehaviourOrder.profile_cover_iff`、`obs_leb_spec`）；这只是模型内部的判定。用于闭源实现时，Confirmed 需要通用部分和上界表示两个前提，Refuted 和 Conflict 不需要任何表示前提（BE01–BE03，见下面的可信假设矩阵）。
 - 候选为空（`InferResult.infer_r` 返回 `IConflict`）说明假设空间解释不了证据，不推出软件有漏洞。
 
 每种结论已证明的表示前提（BB10，BC10 改写）。「表示前提」是关于实现的假设，行为证据确立不了它。「充要」表示前提与结论等价，「充分」表示只证明了一个方向；只有充要的一行可以说是最弱的：
@@ -252,6 +252,19 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | 接受相同推出边界相同 | 后缀、稳定、消耗前缀充分（profile 都满足） | 充分；去掉消耗前缀充分则不成立 | `PrefixSufficient.cps_boundary`、`ParserSpace.wellformed_cannot_decide_boundary` |
 | 接受相同推出读法、关闭相同 | 上一行的结构约束不够 | — | `PrefixSufficient.boundary_not_reading`、`boundary_not_close` |
 | 不变性质给出 Confirmed / Refuted | 候选空间为 profile；二选一还需要性质本身可判定 | 充要（对 `S t ∨ ¬S t`） | `PropertyVerdict.verdict_iff_decidable`、`decide_verdict_correct` |
+| 两个 profile 之间的接受、语义、带关闭、轨迹覆盖 | 无（模型内部）；四者等价，由探针逐位比较判定 | 充要 | `BehaviourOrder.profile_cover_iff`、`obs_leb_spec`、`cover_verdict_any` |
+| 覆盖判定 Confirmed 推出实现的连接轨迹覆盖 | 通用部分 `SemanticCloseCoverage I lenient` 加上界表示 `UpperRepresented I`（某个与探针回答一致的 profile 接受 `I` 接受的全部输入） | 充分；两个前提缺一不可 | `Approximation.impl_trace_of_confirmed`、`upper_needed`、`generic_needed` |
 
 逐点可表示与结构约束互相独立（`CoverDecomp.wellformed_plus_not_pointwise`、`refuse_pointwise_not_stable`）。
-| 两个 profile 之间的接受、语义、带关闭、轨迹覆盖 | 无（模型内部）；四者等价，由探针逐位比较判定 | 充要 | `BehaviourOrder.profile_cover_iff`、`obs_leb_spec`、`cover_verdict_any` |
+
+实现表示的可信假设矩阵（BE10）。闭源实现 `I` 与 profile 的关系按下面五种情形区分。「上界」`Upper I p`：`I` 接受的 `p` 都接受；「下界」`Lower I p`：`p` 接受的 `I` 都接受。这些都是关于实现的假设，行为证据只能否定它们，确立不了：
+
+| 表示情形 | 假设 | 能传递到实现的结论 | 不能传递的 | 定理 |
+| --- | --- | --- | --- | --- |
+| 精确表示 | 某个 profile `t` 与 `I` 接受相同，且通用部分成立 | 所有在接受等价下不变的性质，Confirmed 与 Refuted 都成立 | — | `Approximation.sandwich_exact`、`impl_trace_of_confirmed`、`BehaviourOrder.cover_verdict_correct` |
+| 单侧上界 | `Upper I p` | 在接受集合上向下封闭的性质（覆盖类：检查器 `q` 覆盖、不多接受）；加上通用部分后得到连接轨迹覆盖 | 向上封闭的性质（服务类：`I` 一定接受某些请求） | `Approximation.down_transfer`、`upper_cover` |
+| 单侧下界 | `Lower I p` | 在接受集合上向上封闭的性质（服务类：发送方 `q` 产生的请求都被接受） | 覆盖类性质 | `Approximation.up_transfer`、`lower_serves` |
+| 双侧夹逼 | `Lower I pL`、`Upper I pU`，且 `pU ≤ pL` | 接受行为被定下：`I` 与 `pU` 接受相同，退化为精确表示 | — | `Approximation.sandwich_exact` |
+| 不可表示 | 没有上界（等价于 `lenient` 也不是上界），或没有下界（等价于 `strict` 也不是下界） | 只有不依赖表示的结论：Refuted 与 Conflict | 一切 Confirmed | `Approximation.upper_exists_iff`、`lower_exists_iff`、`refuted_sound_any`、`conflict_sound_any` |
+
+证据需求不对称（BE03）：Refuted（某个探针上 `I` 接受而 `q` 不接受）对任意实现成立，不需要表示前提（`Approximation.refuted_sound_any`）；Confirmed 是全称结论，有限观察确认不了（`Approximation.no_finite_confirmation`、`universal_never_confirmed`），必须依靠上表的表示假设。
