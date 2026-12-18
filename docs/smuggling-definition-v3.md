@@ -32,7 +32,7 @@
 | 记录是否唯一？ | 忠实且稳定的读取器：是。一般：否 | `runrec_unique`；`runrec_not_unique` |
 | 到达同一状态的不同执行是否恢复同一历史？ | 同上 | `exec_record_unique`；`runrec_not_unique` |
 
-`runrec_not_unique` 的读取器 `mrx` 满足 `faithful_tr`，但不满足 `accept_stable`：恰好两个字节时它取一个请求并消耗这两个字节，更长的输入上它不会做同样的决定。两个执行写入相同、交付的分段不同，到达同一状态，记录分别是 `[4; 6]` 和 `[2; 6]`。所以唯一性需要稳定性；只靠忠实不够。另有一条不需要任何前提的事实：记录的最后一项就是接收方当前的位置（`runrec_last`）。
+`runrec_not_unique` 的读取器 `mrx` 满足 `faithful_tr`，但不满足 `accept_stable`：恰好两个字节时它取一个请求并消耗这两个字节，更长的输入上它不会做同样的决定。两个执行写入相同、交付的分段不同，到达同一状态，记录分别是 `[4; 6]` 和 `[2; 6]`。所以唯一性需要稳定性；只靠忠实不够。**SD27 修订**（[`smuggling-claim-audit-v3.md`](smuggling-claim-audit-v3.md) C3）：这只说明不能只靠忠实；没有证明稳定性是必要的。`SDUnique.record_unique_on` 证明只需写入字母表上的稳定性（不需要忠实），`stable_not_necessary` 给出一个不满足 `accept_stable`、记录却唯一的读取器。另有一条不需要任何前提的事实：记录的最后一项就是接收方当前的位置（`runrec_last`）。
 
 ## 2. 观察语义（SD19）
 
@@ -68,6 +68,8 @@ MsgStable   : mr x = MAcc … → me (x ++ z) = me x
 - `h1_exec_msg_provfree`：按消息结束派生的轨迹，对**每个执行**（含关闭读取）满足 `ProvFree P_h1`。
 
 O9 因此解决。`closing_read_adequate` 把 v2 的反例重新走了一遍：消息记录 `[3]`，消耗记录 `[5]`，丢弃区间 `[3,5)`；消息轨迹满足 `ProvFree`，消耗轨迹不满足。`consumption_not_msgfaithful` 说明消耗结束位置本身不满足 `MsgFaithful`，所以 O9 恰好就是两个位置的差别。关闭读取的证明前提是：**读取器报告的消息结束满足 `MsgFaithful` 与 `MsgStable`**。
+
+> **SD27 修订**（C2、C5）：O9 应读作**抽象层已解决，实例化待完成**。`MsgStable` 是多余的（`SDContract.h1_exec_msg_provfree_nms`）；`MsgFaithful` 是实现必须承担的义务，对不关闭的读取器可以免费满足（`consumption_msgfaithful`），对某些关闭读取器根本无法满足（`msgfaithful_unsatisfiable`）。
 
 ## 4. 三种来源（SD22–SD24）
 
@@ -114,11 +116,13 @@ RefViolation := ∃ j, ¬RefOK j
 | `RefOK j ↔ MClean j ∧ HeadOK j` | `ref_iff` |
 | 对齐且在写入内结束的消息，头部边界分歧恰好是 `DataAsStruct`、`StructAsData` 或 `EndInHead` 之一 | `headok_iff` |
 | 区间来源对参照是**可靠的**：`StructViolation (ctrace cs me) → RefViolation` | `struct_ref_sound` |
-| 区间来源对参照**完全**，当且仅当 `HeadAgree`（两侧在起点一致、消息在写入内结束时，对头部结束位置也一致） | `headagree_iff`、`struct_ref_agree` |
+| 区间来源对参照**逐消息完全**（每条区间干净的消息都满足参照），当且仅当 `HeadAgree`；`HeadAgree` 足以保证轨迹级等价（**SD27 修订** C1：轨迹级等价不推出 `HeadAgree`，见 `SDPoint.trace_agree_not_headagree`） | `headagree_iff`、`struct_ref_agree` |
 | 一般情形：`RefViolation ↔ StructViolation (ctrace cs me) ∨` 对齐消息上的头部边界分歧 | `ref_violation_iff` |
 | 不完全的见证：`ProvFree P_h1`、无 `StructViolation`，但有 `DataAsStruct`、有 `RefViolation`，`HeadAgree` 不成立 | `interval_misses_data_as_struct` |
 
 于是 O11 可以非循环地表述并在 H1 载体上回答：**在消息轨迹上，`StructViolation` 不误收（相对 `RefOK`）；它恰好在 `HeadAgree` 下不遗漏；不满足 `HeadAgree` 时，漏掉的恰好是同一写入内的头部边界分歧。**
+
+> **SD27 修订**（C1，SD-R9）：「恰好在 `HeadAgree` 下」是**逐消息**意义上的。轨迹级的 `StructViolation ↔ RefViolation` 可以在 `HeadAgree` 不成立时成立（两边由不同的消息见证），见 `SDPoint.trace_agree_not_headagree`。
 
 ## 6. 逻辑关系矩阵 v3
 
@@ -129,9 +133,9 @@ R1–R22 见 `smuggling-definition.md` §3，R23–R41 见 `smuggling-definition
 | R42 | `Reach s → ∃ es, RunRec s es` | 蕴含 | `SDMsg.reach_runrec` | 任意读取器 |
 | R43 | `RunRec s es ↔ ∃ h, Exec (s :: h) ∧ recf (s :: h) = es` | 等价 | `exec_runrec`、`runrec_exec` | 任意读取器 |
 | R44 | 记录的最后一项等于当前位置 | 已证 | `runrec_last` | 任意读取器 |
-| R45 | 记录由状态唯一决定 | 附加前提（蕴含） | `runrec_unique`、`exec_record_unique` | `faithful_tr`、`accept_stable` |
+| R45 | 记录由状态唯一决定 | 附加前提（蕴含） | `runrec_unique`、`exec_record_unique` | `faithful_tr`、`accept_stable`（**SD27 修订** C4：忠实不需要，见 `SDUnique.record_unique_stable`） |
 | R46 | 忠实 ⇏ 记录唯一 | 独立（反例） | `runrec_not_unique` | 读取器不稳定 |
-| R47 | 消息结束 = 写入结束 ≤ 消耗结束 | 附加前提（蕴含） | `exec_ends` | 忠实、稳定、`MsgFaithful`、`MsgStable` |
+| R47 | 消息结束 = 写入结束 ≤ 消耗结束 | 附加前提（蕴含） | `exec_ends` | 忠实、稳定、`MsgFaithful`、`MsgStable`（**SD27 修订** C5：`MsgStable` 多余，见 `SDContract.exec_ends_nms`） |
 | R48 | 丢弃区间只出现在关闭接收方的最后一次提交 | 附加前提（蕴含） | `exec_discard`、`exec_open_records` | 同上 |
 | R49 | 消息轨迹对每个执行满足 `ProvFree P_h1` | 附加前提（蕴含） | `h1_exec_msg_provfree` | 同上，写入非空 |
 | R50 | O9 的例子：消息轨迹满足、消耗轨迹不满足 `ProvFree` | 已证（场景） | `closing_read_adequate` | |
@@ -150,7 +154,7 @@ R1–R22 见 `smuggling-definition.md` §3，R23–R41 见 `smuggling-definition
 | R63 | 偏移 `cs ce` 不决定消息来源 | 不可定义性（见证） | `consumption_obs_incomplete` | |
 | R64 | `RefOK → MClean` | 蕴含 | `ref_sound` | `UWF` |
 | R65 | `RefOK ↔ MClean ∧ HeadOK`；`HeadOK` 的三种失败 | 附加前提（等价） | `ref_iff`、`headok_iff` | `UWF`、`DWF`、`InRange` |
-| R66 | 区间来源对参照完全 ⟺ `HeadAgree` | 等价 | `headagree_iff` | 同上 |
+| R66 | 区间来源对参照**逐消息**完全 ⟺ `HeadAgree` | 等价 | `headagree_iff` | 同上（**SD27 修订** C1） |
 | R67 | `StructViolation (ctrace cs me) → RefViolation` | 附加前提（蕴含） | `struct_ref_sound` | `UWF`，只有最后一次提交有丢弃 |
 | R68 | `StructViolation ↔ RefViolation` | 附加前提（等价） | `struct_ref_agree` | 再加 `DWF`、`InRange`、`HeadAgree` |
 | R69 | `RefViolation ↔ StructViolation ∨` 对齐消息的头部边界分歧 | 附加前提（等价） | `ref_violation_iff` | 同 R67 加 `DWF`、`InRange` |
@@ -161,8 +165,8 @@ R1–R22 见 `smuggling-definition.md` §3，R23–R41 见 `smuggling-definition
 本阶段的结论依赖以下建模选择与前提。它们没有被证明，是结论的可信基。
 
 1. **执行模型**：`CompTrace` 的单跳语义（一个前端、一条连接、一个后端，写入、中止、交付、读取、拒绝、关闭任意交错）。多跳与多路复用不在内。
-2. **读取器前提**：`faithful_tr`、`accept_stable`（v2 已有）；关闭读取另需 `MsgFaithful`、`MsgStable`，即读取器报告的消息结束位置与它取出的消息一致，且不受后续字节影响。`runrec_not_unique` 与 `consumption_not_msgfaithful` 说明这些前提不能省略。
-3. **语法配置的来源**：`SDSyntax` 中的头部结束位置 `hs`（上游）与 `gs`（下游）是配置的输入，尚未从 `CompTrace` 的执行中导出（见 O13）。消息结束 `me` 与消耗结束 `ce` 已由 SD20 从执行中导出。
+2. **读取器前提**：`faithful_tr`、`accept_stable`（v2 已有）；关闭读取另需 `MsgFaithful`、`MsgStable`，即读取器报告的消息结束位置与它取出的消息一致，且不受后续字节影响。`runrec_not_unique` 与 `consumption_not_msgfaithful` 说明这些前提不能省略。 **SD27 修订**（C3、C5）：这句过度。`MsgStable` 可以省略；`runrec_not_unique` 只说明不能只靠忠实。
+3. **语法配置的来源**：`SDSyntax` 中的头部结束位置 `hs`（上游）与 `gs`（下游）是配置的输入，尚未从 `CompTrace` 的执行中导出（见 O13）。 **SD27 修订**（C7）：已导出，见 `SDSynObs.exec_refexact`，前提是 `HeadFaithful` 与 `WHead`。消息结束 `me` 与消耗结束 `ce` 已由 SD20 从执行中导出。
 4. **参照的选择**：`RefOK` 把「下游消息就是某个上游请求（正文可截短）」作为合法。允许截短与 `AlmostBoundary` 一致。它按位置比较，不比较内容；内容的变换属于 `Integrity`。
 5. **身份按位置**：`ctrace` 与 `otr` 中第 `i` 个写入的身份是 `i`。在单连接、按序写入的 H1 上这是自然的；在多路复用上不再成立。
 6. **策略 `P_h1`**：起作用的字段是 `p_fanin = false`、`p_fanout = false`、`p_order = true`、`p_self = False`（`h1_rel_irrelevant`）。
@@ -179,18 +183,18 @@ R1–R22 见 `smuggling-definition.md` §3，R23–R41 见 `smuggling-definition
 | O6 | 合并（`p_fanin`）的语义一致 | 未动 |
 | O7 | 来源的可观察性 | 加强：R62、R63 给出 H1 上偏移观察不足的具体见证 |
 | O8 | 前端误解析客户端是否归入走私 | 未动 |
-| O9 | 关闭读取下的来源可信性 | **已解决**（R47–R51） |
+| O9 | 关闭读取下的来源可信性 | **已解决**（R47–R51）。**SD27 修订**：抽象层已解决，实例化待完成 |
 | O10 | 授权的有效期与次数 | 未动 |
 | O11 | 不误收与不遗漏的全称形式 | **在 H1 载体上非循环地回答**（R67–R70）；其他载体上需要各自的参照 |
 | O12 | 没有来源的提交是否属于类别 | 未动 |
 | O13 | 新增：从执行语义导出头部结束位置（读取器报告 `gs`，写入类给出 `hs`），并从两侧解析器的性质推出 `HeadAgree` | 新增 |
-| O14 | 新增：只有稳定性（不要求忠实）时记录是否唯一 | 新增：R45 用了两者，R46 说明只有忠实不够 |
+| O14 | 新增：只有稳定性（不要求忠实）时记录是否唯一 | 新增：R45 用了两者，R46 说明只有忠实不够。**SD27**：充分性已证（`SDUnique`） |
 | O15 | 新增：参照是否应允许最后一条消息截短（与 `AlmostBoundary` 的取舍一致） | 新增：建模选择 |
 
 ## 9. 结论
 
-1. **消息的来源是它的消息区间，不是消耗区间。** 在单跳 H1 上，消息区间可以从执行语义中可靠地确定，前提是读取器报告的消息结束满足 `MsgFaithful` 与 `MsgStable`（R47–R49）。消耗区间只在关闭读取时多出丢弃区间（R48），这是 O9 的全部内容。
-2. **记录语义现在与可达执行完全对应**（R42、R43）。记录唯一需要读取器稳定，这一点已证明为必要（R45、R46）。
+1. **消息的来源是它的消息区间，不是消耗区间。** 在单跳 H1 上，消息区间可以从执行语义中可靠地确定，前提是读取器报告的消息结束满足 `MsgFaithful` 与 `MsgStable`（R47–R49）。 **SD27 修订**（C2）：只需 `MsgFaithful`，它是实现义务，尚待实例化。消耗区间只在关闭读取时多出丢弃区间（R48），这是 O9 的全部内容。
+2. **记录语义现在与可达执行完全对应**（R42、R43）。记录唯一需要读取器稳定，这一点已证明为必要（R45、R46）。 **SD27 修订**（C3）：过度。已证明的是不能只靠忠实；稳定性充分但不必要（`SDUnique`）。
 3. **规范化是语义保持的，但只在 `CompTrace` 上。** `ProvFree` 中只有 `Causality` 对顺序敏感（R52、R53），而 `CompTrace` 的真实轨迹总是因果的（R54），所以 R32–R39 的结论对真实交错同样成立（R55、R56）。
 4. **区间来源决定「哪些写入是来源」，但不决定「字节扮演什么角色」。** `role_of` 是起点对齐的判断（R59）；要判定语法角色，还需要两侧的头部结束位置，而这些位置不在偏移中（R62）。
-5. **`StructViolation` 相对独立参照是可靠的；它在 `HeadAgree` 下完全，且这一前提不可去掉**（R66–R70）。v2 的「不遗漏」只相对 `ProvFree P_h1` 成立。剩下的可信基（§7）里最重要的一项是头部结束位置的来源（O13）。
+5. **`StructViolation` 相对独立参照是可靠的；它在 `HeadAgree` 下完全，且这一前提不可去掉**（R66–R70）。 **SD27 修订**（C1）：「完全」是逐消息的；「不可去掉」指一般定理不能删去这一前提，不指每条轨迹上的等价都要求它。v2 的「不遗漏」只相对 `ProvFree P_h1` 成立。剩下的可信基（§7）里最重要的一项是头部结束位置的来源（O13）。
