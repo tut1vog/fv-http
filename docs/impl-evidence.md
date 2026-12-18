@@ -757,7 +757,10 @@ ExactRepresentable ⟹ UpperRepresented ⟹ ∃ LeastUpper ⟹ Representable ⟺
 
 ### 23.5 已证伪前提的下游审计（BQ08）
 
-`scripts/check-vacuous.py`（已加入 CI）扫描 `theories/` 与 `bridge/theories/` 中 `hap_contract`、`ngx_contract`、`AcceptBound` 的全部使用。它只允许出现在定义处（`ImplContract.v`）和推翻它们的文件（`BlindCompare.v`、本文件）；任何 Hint 或 Ltac 提及这些名字也算失败。
+`scripts/check-vacuous.py`（已加入 CI）分两遍检查。
+
+- 文本：扫描 `theories/` 与 `bridge/theories/` 中 `hap_contract`、`ngx_contract`、`AcceptBound` 的全部使用。它们只允许出现在定义处（`ImplContract.v`）和推翻它们的文件（`BlindCompare.v`、本文件）；任何 Hint 或 Ltac 提及这些名字也算失败。
+- 证明项（BR 补充）：以所有直接或间接依赖 `ImplContract` 的模块（含 `bridge/theories/`）中每个顶层声明为根，沿 `Print` 出的证明项传递追踪 FvHttp、FvNgxBridge 常量，机制与 `check-indep.py`、`check-blind.py` 相同。这样经由中间引理、记号、提示或策略的间接使用也能看到。检查两件事：除两条定理自身外，没有任何声明到达 `hap_contract`、`ngx_contract`；到达 `AcceptBound` 的声明恰好是脚本中 `PREMISE_USERS` 列出的定义、条件定理和推翻它的定理。
 
 | 结论 | 处理 |
 | --- | --- |
@@ -772,14 +775,16 @@ ExactRepresentable ⟹ UpperRepresented ⟹ ∃ LeastUpper ⟹ Representable ⟺
 `classify R cert : Scope` 有四种结果：
 
 - `SNotRepresentable w`：证书中某个输入 w 被记录显示为接受，而 lenient 拒绝它；
-- `SConflict`：记录冲突，或推断冲突；
+- `SRecordConflict k`：记录本身冲突（探针 k 有两个不同答案），任何确定性实现都不忠实于它；
+- `SModelConflict`：记录一致，但推断在 Profile v1 中冲突，即实现超出 v1 的表达范围；
 - `SInsufficient k`：探针 k 缺失；
 - `SConsistent s`：一致，但只是候选。
 
 证书检查先于推断。相关定理：
 
 - `classify_not_rep`：结果为 `SNotRepresentable` 且记录忠实时，实现不可表示；
-- `classify_conflict`：结果为 `SConflict` 且记录忠实时，实现不是 UR；
+- `classify_record_conflict`：结果为 `SRecordConflict k` 时，k < 24，且没有实现忠实于该记录；
+- `classify_model_conflict`：结果为 `SModelConflict` 且记录忠实时，实现的推断为 `IConflict`，实现不是 UR；
 - `classify_insufficient`：结果为 `SInsufficient k` 时，探针 k 的答案缺失；
 - `classify_consistent`：结果为 `SConsistent s` 时，只给出实现自身的推断结果和候选性质，覆盖需要另有 `HContract` 证据。
 
@@ -789,18 +794,73 @@ ExactRepresentable ⟹ UpperRepresented ⟹ ∃ LeastUpper ⟹ Representable ⟺
 
 - `rec_hap_d`、`rec_ngx_d` 在不带证书时分类为 `SConsistent`；
 - 加上残差条目和证书后（`rec_hap_dc`、`rec_ngx_dc`），分类为 `SNotRepresentable`；
-- 全域记录分类为 `SConflict`。
+- 全域记录分类为 `SModelConflict`（记录一致，冲突来自模型超出 v1）。
 
 也就是说，一致的推断结果在没有残差证据时会误导，显式结果类型把这种情况分开。
 
 假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
 
-## 24. 后续
+BR 补充（`CoreResidual.v`）：证书不必手工给出。`record_cert R` 取出记录中所有已记录为接受、而 lenient 拒绝的输入，`classify_auto R = classify R (record_cert R)`。`classify_auto_complete`：只要记录中有一个这样的条目，`classify_auto` 就返回 `SNotRepresentable`，即相对于有限记录完备；`classify_auto_sound`：返回 `SNotRepresentable v` 且记录忠实时，v 是实现的残差，实现不可表示。完备性只相对于记录本身：记录之外的残差看不到。
+
+## 24. Profile v2 的基础：核心与残差（BR，`theories/CoreResidual.v`）
+
+本节只研究抽象语义，不改变 HTTP 解析规则，Profile v1 的 24 个参数和全部 v1 结论保持冻结。记 L = A(lenient)，即所有 profile 语言的并（`lmax_lenient`）。
+
+### 24.1 分解（BR01–BR04）
+
+- `core I x = acc (I x) && facc lenient x`，即 Core(I) = A(I) ∩ L；
+- `residual I x = acc (I x) && negb (facc lenient x)`，即 Residual(I) = A(I) \ L；
+- `core_parser I`：只接受核心的解析器（`ContractEvidence.gate` 的实例，`core_parser_acc`）。
+
+定理：`decompose`（A(I) = Core ∪ Residual）、`disjoint`（两者不交）、`residual_spec`（与 BQ 的 `Residual` 一致）、`canonical_unique`（任何把 A(I) 分成 L 内一部分和 L 外一部分的拆分，就是这一个）。
+
+### 24.2 核心的 v1 上界（BR05、BR06）
+
+- `core_representable`：核心总有 v1 上界（lenient）；
+- `core_least_dec`、`core_least_em`：在可判定性前提或排中律前提下核心有最小上界（复用 BQ 的 `rep_least_dec`、`rep_least_em`，前提显式给出，不引入公理）；
+- `upper_iff_core`：`Upper I p` 当且仅当核心在 p 之下且残差为空；
+- `least_upper_core`：I 可表示时，I 的最小上界就是核心的最小上界。
+
+### 24.3 扩展上界（BR07、BR08）
+
+- `ExtendedUpper I P R`：A(I) ⊆ A(P) ∪ R；
+- `Outside R`：R ∩ L = ∅。
+
+`extended_iff`：在 `Outside R` 下，`ExtendedUpper I P R` 当且仅当 Core(I) ⊆ A(P) 且 Residual(I) ⊆ R。于是扩展上界的义务拆成核心上的 v1 义务和残差上的义务两部分。
+
+边界：
+
+- `outside_needed`：去掉 `Outside`，拆分不成立。取 R 为全集，`spec lenient` 有扩展上界 `(strict, R)`，但核心不在 strict 之下；
+- `residual_outside`、`residual_least`：残差本身满足 `Outside`，并且是可接受的 R 中最小的；
+- `trivial_r_core_empty`：取 R = A(I) 满足 `Outside` 当且仅当核心为空。所以 `Outside` 已排除了“把整个实现语言放进 R”这种平凡做法，除非实现本来就完全在 v1 之外。
+
+### 24.4 保守扩展（BR09）
+
+- `conservative_empty`：R 为空时，`ExtendedUpper I P R` 就是 v1 的 `Upper I P`；
+- `conservative_no_residual`：实现的残差为空时，任何满足 `Outside` 的 R 都不改变结论。
+
+所以 v1 的每个上界结论在 v2 中原样成立。
+
+### 24.5 实例（BR10）
+
+`core_residual_matrix`：
+
+- HAProxy、nginx 模型（`set_parser o_hap`、`set_parser o_ngx`）：核心与残差都非空（`probe_at 0` 在核心中，`w_hap`、`w_ngx` 在残差中）；`(lenient, residual)` 是扩展上界；核心可表示，模型本身不可表示；
+- 独立实现族 `fam θ`：残差为空（`fam_no_residual`），对任何满足 `Outside` 的 R，`(ptheta θ, R)` 是扩展上界，且 `ptheta θ` 是核心的最小上界。
+
+### 24.6 限制
+
+- 只涉及接受集合。字节集合 R 不描述读到的请求、剩余字节、关闭决定或轨迹，所以本节的任何结论都不推出 `Contract`、`SafeLife` 或 `SoundPlus`。
+- R 目前是任意满足 `Outside` 的布尔函数。要成为可用的 profile，R 需要受限的表达方式和独立证据（后续 BS）。扩展的解析结果与契约语义（BT），以及现有安全性质的保守扩展与迁移（BU），都尚未开始。
+
+假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
+
+## 25. 后续
 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
 - 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能；第 23.5 节给出必要条件：域内残差为空）。
-- Profile 加显式残差（评审倾向的 v2 方向）：`A(I) ⊆ A(P) ∪ R`，R 需独立定义与证据，且表达方式受限，避免取 R = A(I)。BQ 只给出残差的定义与刻画，Profile v1 保持冻结。
+- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解。后续 BS 为 R 设计受限的表达方式与证据，BT 把扩展推广到解析结果与契约语义，BU 证明现有安全性质的保守扩展与迁移。Profile v1 保持冻结。
 - 部署元数据：注册表版本与实现构建标识一并纳入 `DeployId`（BO 评审 P2）。
 - 非确定性实现：`conflict_unfaithful` 只对确定性解析器成立。
 - 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。

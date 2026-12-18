@@ -1782,6 +1782,48 @@ check_closed "SR safety-relevant refinement" "$tmp/CheckSR.v" -R _build/default/
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckSR.v")" -eq 33 ] \
   || { echo "error: expected 33 SR theorems in the list" >&2; exit 1; }
 
+# SR2: the boundary-and-content contract (docs/minimal-contract.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckSR2.v" <<'V'
+From FvNgxBridge Require ImplRR ImplSD ImplEA ImplSR2.
+Print Assumptions ImplSR2.bc_iff.
+Print Assumptions ImplSR2.rr_model_secure_bc.
+Print Assumptions ImplSR2.rr_model_xsafe_bc.
+Print Assumptions ImplSR2.bc_xsafe.
+Print Assumptions ImplSR2.bc_xsafe_err.
+Print Assumptions ImplSR2.safe_bc.
+Print Assumptions ImplSR2.min_bc.
+Print Assumptions ImplSR2.min_xsafe.
+Print Assumptions ImplSR2.relaxed_min.
+Print Assumptions ImplSR2.okC.
+Print Assumptions ImplSR2.f2_refl.
+Print Assumptions ImplSR2.xkeep_bc.
+Print Assumptions ImplSR2.bc_not_safe.
+Print Assumptions ImplSR2.bc_sufficient.
+Print Assumptions ImplSR2.boundary_indispensable.
+Print Assumptions ImplSR2.content_indispensable.
+Print Assumptions ImplSR2.reach_read_dom.
+Print Assumptions ImplRR.refines_bc.
+Print Assumptions ImplRR.ciy_read_bc.
+Print Assumptions ImplRR.ci_reach_bc.
+Print Assumptions ImplRR.rr_e2e_indexed_bc.
+Print Assumptions ImplRR.rr_e2e_bc.
+Print Assumptions ImplRR.rr_deliver_bound_bc.
+Print Assumptions ImplSD.ce_reach_bc.
+Print Assumptions ImplSD.rr_sd_k3_resp_bc.
+Print Assumptions ImplSD.int_secure_bc.
+Print Assumptions ImplSD.rr_sd_k5_resp_bc.
+Print Assumptions ImplEA.int_safe_bc.
+Print Assumptions ImplRR.ciy_read.
+Print Assumptions ImplRR.ci_reach.
+Print Assumptions ImplSD.int_secure.
+Print Assumptions ImplEA.int_safe.
+V
+check_closed "SR2 boundary-and-content contract" "$tmp/CheckSR2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckSR2.v")" -eq 32 ] \
+  || { echo "error: expected 32 SR2 theorems in the list" >&2; exit 1; }
+
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBL.v" <<'V'
@@ -3360,7 +3402,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -4127,12 +4169,41 @@ Print Assumptions Expressiveness.ngx_vacuous.
 Print Assumptions Expressiveness.hap_d_no_contract.
 Print Assumptions Expressiveness.ngx_d_no_contract.
 Print Assumptions Expressiveness.classify_not_rep.
-Print Assumptions Expressiveness.classify_conflict.
+Print Assumptions Expressiveness.classify_record_conflict.
+Print Assumptions Expressiveness.classify_model_conflict.
 Print Assumptions Expressiveness.classify_insufficient.
 Print Assumptions Expressiveness.classify_consistent.
 Print Assumptions Expressiveness.rec_hap_dc_faithful.
 Print Assumptions Expressiveness.rec_ngx_dc_faithful.
 Print Assumptions Expressiveness.expressiveness_matrix.
+Print Assumptions CoreResidual.core_parser_acc.
+Print Assumptions CoreResidual.decompose.
+Print Assumptions CoreResidual.disjoint.
+Print Assumptions CoreResidual.residual_spec.
+Print Assumptions CoreResidual.canonical_unique.
+Print Assumptions CoreResidual.core_representable.
+Print Assumptions CoreResidual.core_least_dec.
+Print Assumptions CoreResidual.core_least_em.
+Print Assumptions CoreResidual.upper_iff_core.
+Print Assumptions CoreResidual.least_upper_core.
+Print Assumptions CoreResidual.extended_iff.
+Print Assumptions CoreResidual.outside_needed.
+Print Assumptions CoreResidual.residual_outside.
+Print Assumptions CoreResidual.residual_least.
+Print Assumptions CoreResidual.trivial_r_core_empty.
+Print Assumptions CoreResidual.conservative_empty.
+Print Assumptions CoreResidual.conservative_no_residual.
+Print Assumptions CoreResidual.find_none_forall.
+Print Assumptions CoreResidual.known_in.
+Print Assumptions CoreResidual.answer_known_in.
+Print Assumptions CoreResidual.classify_auto_complete.
+Print Assumptions CoreResidual.classify_auto_sound.
+Print Assumptions CoreResidual.hap_core_probe.
+Print Assumptions CoreResidual.hap_residual_w.
+Print Assumptions CoreResidual.ngx_core_probe.
+Print Assumptions CoreResidual.ngx_residual_w.
+Print Assumptions CoreResidual.fam_no_residual.
+Print Assumptions CoreResidual.core_residual_matrix.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
