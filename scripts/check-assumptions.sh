@@ -1418,6 +1418,46 @@ check_closed "RRC response closure" "$tmp/CheckRRC.v" -R _build/default/theories
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckRRC.v")" -eq 26 ] \
   || { echo "error: expected 26 RRC theorems in the list" >&2; exit 1; }
 
+# bridge/ImplSD.v, ImplSDWit.v (and the INT pre-work in ImplRR.v,
+# ImplRRWit.v): the pool and request/response model read through the SD
+# definitions (docs/integration.md, INT).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckINT.v" <<'V'
+From FvNgxBridge Require ImplRR ImplRRWit ImplSD ImplSDWit.
+Print Assumptions ImplRR.tile_of_read_strong.
+Print Assumptions ImplRR.rr_resp_tiles_strong.
+Print Assumptions ImplRR.spec_complete_x.
+Print Assumptions ImplRR.refines_complete_agree.
+Print Assumptions ImplRR.rrlate_strict.
+Print Assumptions ImplRR.rrlate_fin_drained.
+Print Assumptions ImplRR.rrlate_fin_no_delivery.
+Print Assumptions ImplRR.rrlate_accept_unanswered.
+Print Assumptions ImplSD.exact_tr.
+Print Assumptions ImplSD.exact_runrec.
+Print Assumptions ImplSD.exact_k3.
+Print Assumptions ImplSD.exact_record_unique.
+Print Assumptions ImplSD.qw_bytes_sp_ne.
+Print Assumptions ImplSD.carrier_slice.
+Print Assumptions ImplSD.pool_sd_k3.
+Print Assumptions ImplSD.pool_sd_instance.
+Print Assumptions ImplSD.rends_incr.
+Print Assumptions ImplSD.ce_reach.
+Print Assumptions ImplSD.rr_sd_k3_resp.
+Print Assumptions ImplSD.int_secure.
+Print Assumptions ImplSD.aligned_k5.
+Print Assumptions ImplSD.pool_sd_k5.
+Print Assumptions ImplSD.rr_sd_k5_resp.
+Print Assumptions ImplRRWit.never_vacuous.
+Print Assumptions ImplRRWit.rfc_complete.
+Print Assumptions ImplSDWit.int_sat.
+Print Assumptions ImplSDWit.naive_resp_k3.
+Print Assumptions ImplSDWit.naive_req_clean.
+V
+check_closed "INT integration" "$tmp/CheckINT.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckINT.v")" -eq 28 ] \
+  || { echo "error: expected 28 INT theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.

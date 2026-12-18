@@ -332,10 +332,10 @@ Proof. split; [exact reach18|]. vm_compute. repeat split; reflexivity. Qed.
 (** ** RRC10: the reader contract on the two readers
 
     [rfc] meets [ExchangeRefines] for [rstrict], so [rr_sat] is an
-    instance of [rr_e2e_indexed].  [naive] does not: on the bytes the
-    back end wrote at [n13] it stops after the 100 and leaves the 200
-    unread, where [spec_exchange] reads both.  [naive_leak] is what that
-    breach of contract costs. *)
+    instance of [rr_e2e_indexed].  [naive] does not: at [n13] the back
+    end has written only the 100; [naive] reads those bytes as a whole
+    exchange, where [spec_exchange] still waits for the final response.
+    [naive_leak] is what that breach of contract costs. *)
 Theorem rfc_refines : ExchangeRefines rfc rstrict.
 Proof. exact (refines_spec rstrict). Qed.
 
@@ -349,3 +349,25 @@ Proof.
   - vm_compute. reflexivity.
   - revert E. vm_compute. discriminate.
 Qed.
+
+
+(** ** INT pre-work: the contract alone is not coverage
+
+    A reader that never reads anything meets [ExchangeRefines] for free;
+    it is not [ExchangeComplete]: on the bytes of [w20] the RFC reader
+    reads client 1's exchange, it does not. *)
+Definition xnever : xreader := fun _ _ _ _ => More.
+
+Theorem never_vacuous : ExchangeRefines xnever rstrict /\ ~ ExchangeComplete xnever rstrict.
+Proof.
+  split; [intros eof up m x rs c x' E; discriminate E|].
+  intros H.
+  destruct (H (r_fin (r_u w20 0)) (offers_upgrade (fr hv pt (r_p w20) 1)) (req_method (fr hv pt (r_p w20) 1))
+              (skipn (r_pos (r_u w20 0)) (r_in (r_u w20 0)))
+              (ors (xo rfc w20 0 1)) (oc (xo rfc w20 0 1)) (ox (xo rfc w20 0 1)) I) as (rs' & E).
+  - vm_compute. reflexivity.
+  - discriminate E.
+Qed.
+
+Theorem rfc_complete : ExchangeRefines rfc rstrict /\ ExchangeComplete rfc rstrict.
+Proof. split; [exact rfc_refines|exact (spec_complete_x rstrict)]. Qed.
