@@ -354,7 +354,7 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 
 ## 20. 后续
 
-- BI：实现可信证据，见 `docs/impl-evidence.md`（实现契约 `ImplContract.v`）。BJ（同一文档第 7–13 节，`ContractEvidence.v`）证明契约与覆盖等价，并给出由模块决策记录和局部证明组合出的契约实例；BK（第 14–17 节）给出独立实现 `IndepParser.indep` 及其到 EA3 的端到端连接；BL（第 18 节）补上功能下界 `Required ⊆ A(indep)`、生命周期安全、非空见证，并证明推断出的候选正是 `indep` 的最小上近似（`indep_inferred`）。评审建议先做这一步，再增加 Profile 参数。BM（第 19 节，`IndepFamily.v`）给出参数化实现族：推断能区分最小上界不同的成员，探针答案相同当且仅当最小上界接受等价（`obs_iff_upper`），而上界之内的差别（例如消息域过滤）观测不到（`not_identified`）。BN（第 20 节，`UpperEvidence.v`）回答 `UpperRepresented` 从哪里来：它等价于推断结果覆盖实现，可以由源码契约加 24 次观测检查给出，也可能在结构良好的实现上失败（`consistency_not_coverage`）。BO（第 21 节，`ObsEvidence.v`）把观测义务落到独立的观测记录上（`observed_guarantee`）。
+- BI：实现可信证据，见 `docs/impl-evidence.md`（实现契约 `ImplContract.v`）。BJ（同一文档第 7–13 节，`ContractEvidence.v`）证明契约与覆盖等价，并给出由模块决策记录和局部证明组合出的契约实例；BK（第 14–17 节）给出独立实现 `IndepParser.indep` 及其到 EA3 的端到端连接；BL（第 18 节）补上功能下界 `Required ⊆ A(indep)`、生命周期安全、非空见证，并证明推断出的候选正是 `indep` 的最小上近似（`indep_inferred`）。评审建议先做这一步，再增加 Profile 参数。BM（第 19 节，`IndepFamily.v`）给出参数化实现族：推断能区分最小上界不同的成员，探针答案相同当且仅当最小上界接受等价（`obs_iff_upper`），而上界之内的差别（例如消息域过滤）观测不到（`not_identified`）。BN（第 20 节，`UpperEvidence.v`）回答 `UpperRepresented` 从哪里来：它等价于推断结果覆盖实现，可以由源码契约加 24 次观测检查给出，也可能在结构良好的实现上失败（`consistency_not_coverage`）。BO（第 21 节，`ObsEvidence.v`）把观测义务落到独立的观测记录上（`observed_guarantee`）。BP（第 22 节，`BlindCompare.v`）在冻结的模型记录上做盲推断，并与源码证据对照（`blind_matrix`）。
 - 拒绝状态码的观察等价与对应的等价类数（关闭标志已由 BB02 补上）。
 - 通用部分 `SemanticCloseCoverage I lenient` 能否再拆成按决策点的局部条件，使每一条单独对应一类实现行为。
 - 消耗前缀充分性之外，还有哪些与协议无关的结构条件能定到读法或关闭标志。

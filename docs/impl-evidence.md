@@ -56,8 +56,8 @@
 
 | 模型 | `BoundaryAgree` | `AcceptBound` |
 | --- | --- | --- |
-| HAProxy（`be_hap`） | 对每个 `q` 都已证明：`hap_boundary_agree`，由 `HapReq.hap_req_agree` 推出 | 外部前提；一次观察可以反驳它（`accept_bound_obs`） |
-| nginx（`be_ngx lim`） | 对每个满足 `ngx_agree_profile q` 的 `q` 已证明：`ngx_boundary_agree`，由 `NgxReq.ngx_req_agree` 推出 | 同上 |
+| HAProxy（`be_hap`） | 对每个 `q` 都已证明：`hap_boundary_agree`，由 `HapReq.hap_req_agree` 推出 | 外部前提；一次观察可以反驳它（`accept_bound_obs`）。BP 证明它在全部输入上对任何 `q` 都不成立（`BlindCompare.hap_accept_bound_false`） |
+| nginx（`be_ngx lim`） | 对每个满足 `ngx_agree_profile q` 的 `q` 已证明：`ngx_boundary_agree`，由 `NgxReq.ngx_req_agree` 推出 | 同上；对 `lim0` 同样对任何 `q` 都不成立（`ngx_accept_bound_false`） |
 
 这两个模型在观察路线上都推断冲突（`InferResult.hap_infer_conflict`、`ngx_infer_conflict`），即没有任何 profile 与它们的探针回答一致，所以观察路线给不出 Confirmed。契约路线仍可用：边界一致这一半已由源码模型证明，剩下的只是接受上界。
 
@@ -80,7 +80,7 @@
 | Confirmed 对 `t ≥ b` | `contract_confirmed`，不需要观察 | 同上 | 同上 | — |
 | 契约被反驳 | `contract_refuted`、`accept_bound_obs` | 观察是模型 oracle | — | — |
 | HAProxy、nginx 模型的边界一致 | `hap_boundary_agree`、`ngx_boundary_agree` | 两个模型忠实于各自源码（人工对照） | — | — |
-| HAProxy、nginx 模型的接受上界 | — | — | `AcceptBound` | 由各自源码模型证明接受上界 |
+| HAProxy、nginx 模型的接受上界 | — | — | `AcceptBound`（BP：在全部输入上不可满足） | 只能在排除源码偏差的部署域上成立，且需由源码模型证明 |
 | 部署包装（上限、关闭） | `deploy_contract` | 包装就是部署的全部效果 | 部署确实如此配置 | — |
 | 版本、配置变化 | `contract_weaken`、`contract_domain`、`contract_new_version`、`contract_invalidated` | — | 新版本的读法一致 | 自动判定版本差异落在哪些决策点 |
 
@@ -604,11 +604,104 @@ BN 把推断可信拆成源码义务（契约）与观测义务（`ProbeLower`�
 
 假设审计：本文件 23 条结论加入 `scripts/check-assumptions.sh` 的推断块。
 
-## 22. 后续
+## 22. 盲推断与源码证据对照（BP，`theories/BlindCompare.v`）
+
+BP 在已有模型上做独立的形式化对照：用模型计算出 24 个探针的观测记录，作为字面量冻结；推断只读这些记录，再与源码层面的证据比较。全部在模型中进行，不涉及任何网络测试。
+
+### 22.1 安全的记录推断入口（BP01）
+
+`infer_rec R : RecordInference` 是从记录到结果的唯一入口：
+
+- 某个探针的答案冲突时，返回 `RIConflict k`（`infer_rec_conflict`：此时记录不忠实于任何实现）；
+- 某个探针缺失时，返回 `RIIncomplete k`（`infer_rec_incomplete`）；
+- 只有其余情况才返回 `RIResult r`。`infer_rec_result` 证明此时记录完整，`infer_rec_sound` 证明忠实时 r 就是实现自身的推断结果，`infer_rec_complete` 证明完整记录必得 `RIResult`。
+
+`oracle_rec` 仍保留，但不完整记录不会经由 `infer_rec` 产生看似有效的结果。
+
+### 22.2 部分记录的加强（BP02）
+
+- `sufficient_record_oracle`、`sufficient_record_infer`：在契约 `Contract all_inputs I b` 下，忠实且充分的记录读成 oracle 后，在 24 个探针上与实现一致，推断结果相同，不需要 `complete`。理由正是评审给出的三点。
+- `observed_guarantee_sufficient`：BO 总定理去掉 `complete` 前提。
+- `contract_needed`：去掉契约就不成立。空记录对 `fam true` 忠实，对 strict 充分，但读出的推断结果与 `fam true` 的不同。所以这一加强只适用于有契约的场景，不能推广到纯黑盒。
+
+### 22.3 分层忠实性（BP03）
+
+| 层 | 记录的拒绝表示 | 定义 |
+| --- | --- | --- |
+| 接受忠实 | 实现没有接受（可能是等待） | `Faithful`（BO） |
+| 结果忠实 | 实现返回 `OReject`（不是 `ONeedMore`） | `OutcomeFaithful` |
+| 状态码忠实 | 实现返回 `OReject s`，s 与记录相同 | `StatusFaithful` |
+
+- `status_outcome`、`outcome_accept`：强层推出弱层。
+- `outcome_strict`：`indep` 对空输入等待，记成拒绝时接受忠实但结果不忠实。
+- `status_strict`：一次拒绝记成别的状态码时，结果忠实但状态码不忠实。
+
+后端模型（`ReqFwd.backend`）只给出接受与否，所以对它们只用接受忠实。
+
+### 22.4 冻结记录与独立性（BP04、BP07、BP09）
+
+- `rec_hap`、`rec_ngx`：HAProxy、nginx 函数模型在全部输入上的 24 条记录。
+- `rec_hap_d`、`rec_ngx_d`：同一模型部署在「不含两个连续空格」的部署域 `in_d` 上的记录（部署域编号 1）。
+- `rec_fam θ`：实现族的记录，另含一条未知条目。
+
+每份记录都是字面量。它们对模型的忠实性由 `rec_*_faithful` 对模型计算核对，这是唯一接触模型的地方。
+
+`scripts/check-blind.py` 在证明项层面审计（已加入 CI）：
+
+- `infer_rec` 和全部冻结记录只到达 Bytes、H1Infer、InferResult、ObsEvidence 与本文件；
+- 不到达任何模型（Hap*、Ngx*、ReqFwd、InferenceValidation）、独立解析器、`ImplContract`，也不到达任何 profile 记录（`hap_profile`、`strict`、`lenient`、`pskip`、`ptheta`）；
+- 对照项：`rec_hap_faithful` 确实到达 HAProxy 模型。
+
+### 22.5 源码证据（BP05、BP06）
+
+- `hap_no_upper`、`ngx_no_upper`：源码层面已证明的偏差 `HapReq.hap_dev_target`（目标含 `"`）和 `NgxReq.ngx_dev_host_pct`（Host 含非法百分号编码）都是模型接受、而任何 profile 都不接受的输入，并且都落在 `in_d` 部署域内。所以无论在全部输入上还是在 `in_d` 上，都没有任何 profile 是模型的上界。
+- `hap_accept_bound_false`、`ngx_accept_bound_false`：第 4 节的外部前提 `AcceptBound` 对任何 profile 都不成立，`hap_contract`、`ngx_contract` 在全部输入上是空真的。接受上界只可能在排除这些偏差的部署域上取得。
+- `hap_profile_overshoot`：从 HAProxy 源码读出的 profile 记录 `hap_profile` 在两个探针上比模型宽：
+  - 探针 10：HTTP/1.0 的 GET 带 chunked 内容，模型按 `h1_handle_headers` 的 413 规则拒绝，这条依赖方法的规则不在 profile 空间里；
+  - 探针 12：request-line 中的裸 CR。
+  
+  所以 `hap_profile` 不是候选。
+
+### 22.6 对照结果（BP08、BP10）
+
+| 实现 | 盲推断（`infer_rec`） | 源码证据 | 结论类别 | 定理 |
+| --- | --- | --- | --- | --- |
+| `fam false`（`indep`） | `IConsistent s`，`decode s` 与 strict 接受等价 | 契约 `fam_contract_self`，`HContract` 成员 | 推断与源码最小上界接受等价 | `blind_fam` |
+| `fam true` | `IConsistent s`，`decode s` 与 pskip 接受等价 | 同上 | 推断与源码最小上界接受等价 | `blind_fam` |
+| HAProxy 模型，全部输入 | `IConflict` | 无任何 profile 上界；`AcceptBound` 不可满足；`hap_profile` 不是候选 | 证明不满足 UpperRepresented；推断正确地报告冲突 | `blind_hap` |
+| nginx 模型，全部输入 | `IConflict` | 无任何 profile 上界；`AcceptBound` 不可满足 | 同上 | `blind_ngx` |
+| HAProxy 模型，`in_d` 部署域 | `IConsistent s` | 无任何 profile 上界，偏差在域内 | 推断一致但不覆盖实现（BN05 现象在真实模型上出现） | `blind_hap_d` |
+| nginx 模型，`in_d` 部署域 | `IConsistent s` | 同上 | 同上 | `blind_ngx_d` |
+
+`blind_matrix` 把上面各项合成一个定理。
+
+几点说明：
+
+- 两个模型都没有恢复出源码 profile，这不是推断失败。在全部输入上，冲突结果是正确的；在 `in_d` 上，一致结果之所以错误，是因为实现在 profile 空间之外接受输入，这正是 BN 中 `consistency_not_coverage` 刻画的情形。
+- 源码给出的 `hap_profile` 本身也不是模型的上界（`hap_no_upper`），所以与它不相等也不能判为推断失败。
+- 「推断覆盖实现、但与源码保守上界不同」这一类，本次实例中没有出现。
+- 证据不足的部分：在排除偏差的部署域上，两个模型的 `AcceptBound` 都尚未证明。
+
+### 22.7 证据矩阵
+
+| 证据项 | `fam` | HAProxy 模型 | nginx 模型 |
+| --- | --- | --- | --- |
+| 实现模型 | 独立解析器（I3，`check-indep.py`） | 按源码转写的函数模型 | 按源码转写的函数模型（IC 有 C 对应） |
+| 边界一致 | 由契约给出 | `hap_boundary_agree` | `ngx_boundary_agree` |
+| 接受上界 | `fam_contract_self` | 全部输入上不可满足；在受限域上未证明 | 同左 |
+| 冻结记录忠实 | `rec_fam_faithful`（接受忠实） | `rec_hap_faithful`、`rec_hap_d_faithful` | `rec_ngx_faithful`、`rec_ngx_d_faithful` |
+| 推断独立性 | `check-blind.py` | 同左 | 同左 |
+| 未满足的假设 | 模型就是被观测软件 | 受限域上的 `AcceptBound`；模型对应 | 同左 |
+
+假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
+
+## 23. 后续
 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
-- 在开源实现上做盲推断，并与源码证明对照（BP）：对每个实现分别给出第 20 节的源码义务（契约）与第 21 节的观测记录。
+- 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能）。
+- 部署元数据：注册表版本与实现构建标识一并纳入 `DeployId`（BO 评审 P2）。
+- 非确定性实现：`conflict_unfaithful` 只对确定性解析器成立。
 - 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。
 - 拒绝状态码目前不进入忠实性（只比较接受与否）。
 - 部署域对探针的放行条件（`gate_member`）在真实部署配置上的取得方式。
