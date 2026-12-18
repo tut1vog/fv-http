@@ -3317,7 +3317,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -4024,6 +4024,40 @@ Print Assumptions ObsEvidence.rec0_faithful.
 Print Assumptions ObsEvidence.fam_evidence.
 Print Assumptions ObsEvidence.observed_witness.
 Print Assumptions ObsEvidence.reuse_needs_identity.
+Print Assumptions BlindCompare.find_none_seq.
+Print Assumptions BlindCompare.find_some_seq.
+Print Assumptions BlindCompare.infer_rec_result.
+Print Assumptions BlindCompare.infer_rec_sound.
+Print Assumptions BlindCompare.infer_rec_conflict.
+Print Assumptions BlindCompare.infer_rec_incomplete.
+Print Assumptions BlindCompare.infer_rec_complete.
+Print Assumptions BlindCompare.sufficient_record_oracle.
+Print Assumptions BlindCompare.sufficient_record_infer.
+Print Assumptions BlindCompare.observed_guarantee_sufficient.
+Print Assumptions BlindCompare.contract_needed.
+Print Assumptions BlindCompare.status_outcome.
+Print Assumptions BlindCompare.outcome_accept.
+Print Assumptions BlindCompare.outcome_strict.
+Print Assumptions BlindCompare.status_strict.
+Print Assumptions BlindCompare.faithfulO_check.
+Print Assumptions BlindCompare.oracle_set.
+Print Assumptions BlindCompare.rec_hap_faithful.
+Print Assumptions BlindCompare.rec_ngx_faithful.
+Print Assumptions BlindCompare.rec_hap_d_faithful.
+Print Assumptions BlindCompare.rec_ngx_d_faithful.
+Print Assumptions BlindCompare.rec_fam_faithful.
+Print Assumptions BlindCompare.no_profile_facc.
+Print Assumptions BlindCompare.hap_no_upper.
+Print Assumptions BlindCompare.ngx_no_upper.
+Print Assumptions BlindCompare.hap_accept_bound_false.
+Print Assumptions BlindCompare.ngx_accept_bound_false.
+Print Assumptions BlindCompare.hap_profile_overshoot.
+Print Assumptions BlindCompare.blind_fam.
+Print Assumptions BlindCompare.blind_hap.
+Print Assumptions BlindCompare.blind_ngx.
+Print Assumptions BlindCompare.blind_hap_d.
+Print Assumptions BlindCompare.blind_ngx_d.
+Print Assumptions BlindCompare.blind_matrix.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
