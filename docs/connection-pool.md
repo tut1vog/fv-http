@@ -46,7 +46,7 @@
 | CP05 | `pu_reach`、`pool_secure` | 每个上游连接上的字节是其上转发的请求的序列化依次拼接；后端读到的请求逐位置是这些写出的像（`prefix_by req_sim`），后端未关闭时停在某次写出的末尾 |
 | CP06 | `pool_tiles` | 每个客户端的提交按序首尾相接地铺满它自己字节的 `[0, b->pos)`，每个提交是 nginx 在其中一个连续区间上的判定；不要求 `Scope` |
 | CP03 | `pool_log` | 转发记录的两种投影（见上） |
-| CP07 | `pool_isolation` | 后端在连接 `u` 上读到的第 `k` 条请求，是记录中 `u` 上第 `k` 条 `(i, u, q)` 的像：`i` 是存在的客户端，`q` 是 `i` 的提交之一，且 `R.FromWire early (cwire (p_cl p i)) q`（`q` 是 nginx 在 `i` 自己字节的一个连续区间上的判定）。所以没有一条后端请求由两个客户端的字节组成，也没有一条被归到没有发送它的客户端 |
+| CP07 | `pool_isolation` | 请求来源隔离（Request Provenance Isolation）：后端在连接 `u` 上读到的第 `k` 条请求，是记录中 `u` 上第 `k` 条 `(i, u, q)` 的像：`i` 是存在的客户端，`q` 是 `i` 的提交之一，且 `R.FromWire early (cwire (p_cl p i)) q`（`q` 是 nginx 在 `i` 自己字节的一个连续区间上的判定）。所以没有一条后端请求由两个客户端的字节组成，也没有一条被归到没有发送它的客户端 |
 | CP08 | `raw_embeds` | `ImplRaw` 的每个可达状态都是连接池的可达状态（一个客户端、一个上游连接，`Emb`）：`ImplRaw` 的每一步对应池的一步或零步，接受一条请求对应 `PAccept` 后紧跟 `PRelease` |
 | CP09 | `Witness.pool_sat` | 非空见证：两个客户端（一个带 body 的 POST、一个 GET），一个上游连接先承载客户端 0 的请求，归还后承载客户端 1 的请求，后端两条都读到；`pool_secure`、`pool_isolation` 的全部前提（`HostCfg`、`Bound`、`Scope`）在这个状态上成立 |
 
@@ -60,7 +60,7 @@
 
 | 不在模型内 | 说明 |
 | --- | --- |
-| 响应方向 | 后端的响应、nginx 读响应、把响应发回客户端都没有建模；归还的时机因此不受响应约束：`PRelease` 可在任意时刻发生，这是放宽（包含 nginx 读完响应才归还的所有执行） |
+| 响应方向 | 本模型中没有建模；归还的时机因此不受响应约束：`PRelease` 可在任意时刻发生，这是放宽（包含 nginx 读完响应才归还的所有执行）。响应方向与收紧的归还条件见 `docs/request-response.md`（RR） |
 | 提前转发 | `proxy_request_buffering off`、分块写出：写出是整条请求的一步 |
 | `empty_path_in_uri` | `PAcceptEm` 写任意字节；结论通过 `Scope`（`RawScope` 要求非 em）排除这些请求 |
 | 后端提前响应、提前关闭后 nginx 的处理 | 后端可随时关闭（`PUClose`、`PURej`），但 nginx 对此的反应（是否不再复用）没有建模；`PUpClose` 可在任意时刻发生 |
@@ -69,4 +69,6 @@
 
 ## 依赖审计
 
-`scripts/impl-deps.py` 与 `scripts/impl-deps-term.py` 的根加了 `pool_isolation`：源码扫描与证明项扫描都显示 17 条被审计的引理在三条根的依赖里（见 `docs/assurance-closure.md`）。
+`scripts/impl-deps.py` 与 `scripts/impl-deps-term.py` 的根加了 `pool_isolation`（RR 又加了 `rr_e2e`）：源码扫描与证明项扫描都显示 17 条被审计的引理在各条根的依赖里（见 `docs/assurance-closure.md`）。
+
+`pool_isolation` 是请求方向的来源隔离，不是观察意义上的非干扰；响应方向的归属见 `docs/request-response.md`。

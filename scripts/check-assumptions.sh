@@ -1342,6 +1342,44 @@ check_closed "CP connection pool" "$tmp/CheckCP.v" -R _build/default/theories Fv
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckCP.v")" -eq 25 ] \
   || { echo "error: expected 25 CP theorems in the list" >&2; exit 1; }
 
+# bridge/ImplRR.v, ImplRRWit.v: responses on the pool, each one tied to
+# a request instance and handed to the client that sent it
+# (docs/request-response.md, RR).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckRR.v" <<'V'
+From FvNgxBridge Require ImplRR ImplRRWit.
+Print Assumptions ImplRR.ids_on_snoc.
+Print Assumptions ImplRR.pstep_fresh.
+Print Assumptions ImplRR.pool_fresh.
+Print Assumptions ImplRR.rr_pool.
+Print Assumptions ImplRR.gi_reach.
+Print Assumptions ImplRR.rr_queue.
+Print Assumptions ImplRR.rr_owner.
+Print Assumptions ImplRR.rr_unique.
+Print Assumptions ImplRR.rr_read.
+Print Assumptions ImplRR.rr_chain.
+Print Assumptions ImplRR.rrstep_dead.
+Print Assumptions ImplRR.rr_dead_frozen.
+Print Assumptions ImplRR.exchange_shape.
+Print Assumptions ImplRR.rr_exchange_shape.
+Print Assumptions ImplRR.tiles_nth.
+Print Assumptions ImplRR.rr_instance.
+Print Assumptions ImplRR.offers_upgrade_sim.
+Print Assumptions ImplRR.no_exchange_interims.
+Print Assumptions ImplRR.ids_on_map.
+Print Assumptions ImplRR.ciy_read.
+Print Assumptions ImplRR.ci_reach.
+Print Assumptions ImplRR.rr_e2e.
+Print Assumptions ImplRRWit.reach21.
+Print Assumptions ImplRRWit.rr_sat.
+Print Assumptions ImplRRWit.reach18.
+Print Assumptions ImplRRWit.naive_leak.
+V
+check_closed "RR request and response" "$tmp/CheckRR.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckRR.v")" -eq 26 ] \
+  || { echo "error: expected 26 RR theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.
