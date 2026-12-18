@@ -36,7 +36,7 @@
 ## 4. 安全性质的两个层次（SD98）
 
 - **观察定义**（`ObsDefined`）：性质直接写在观察上。结论的意义依赖对观察语义的信任。
-- **观察保持**（`ObsPreserved`）：执行上的性质独立陈述，由观察推出。`transfer` 把两者组合起来；`defined_not_preserved` 说明没有充分性前提时，前者推不出后者。
+- **观察保持**（`ObsPreserved`）：执行上的性质独立陈述，由观察推出。`transfer` 把两者组合起来；`defined_not_preserved` 说明没有充分性前提时，前者推不出后者。SD101：`transfer` 只是逻辑组合，承担证明责任的是 `ObsPreserved` 本身；下表三条内容定理还没有包装成 `ObsPreserved` 的实例，留到第一次实际使用时再做。
 
 | 定理 | 层次 |
 | --- | --- |
@@ -52,8 +52,8 @@
 | 箭头 | H1 | H2 | H3 |
 | --- | --- | --- | --- |
 | 协议假设 | `faithful_tr`、`accept_stable`、`MsgFaithful`（定理前提）；A1 | A1（帧头的流标签）；**假**：头部来源由 HPACK 连接状态承担 | A1（STREAM 块的流 id）；**假**：块即解析出的 QUIC 数据（无乱序重组）；QPACK 状态 |
-| 假设 ⇒ 观察 | **证** `h1_obs_adequate` | DATA **证** `h2_commit_data`；头部 **假**（`h2_header_nonlocal` 说明无法流内化） | **证** `h3_obs_adequate` |
-| 观察 ⇒ 结构 | **证** `exec_smuggling_free`、`h1_conservative` | **证** `h2_chain_si_timed`；足迹是状态变化，**定** | **证** `h3_chain_si`、`h3_carrier_wf` |
+| 假设 ⇒ 观察 | **证** `h1_obs_adequate` | DATA **证** `h2_commit_data`（SD101：内容、顺序、无重复是实质证明；覆盖分量 `tg = avail` 两边都是 `dtags`，**定**）；头部 **假**（`h2_header_nonlocal` 说明无法流内化） | **证** `h3_obs_adequate` |
+| 观察 ⇒ 结构 | **证** `exec_smuggling_free`、`h1_conservative` | **证** `h2_chain_si_timed`；足迹是状态变化，**定**（SD101：这里的观察是 `Enter`，上一行是 `dtags`，两个观察函数不同；结构保证不是由 `h2_commit_data` 推出，二者只是通过 `h2_joint` 落在同一次执行上） | **证** `h3_chain_si`、`h3_carrier_wf` |
 | 同一次执行 | **定**（`Exec`） | **证** `h2_joint` | **证** `h3_joint` |
 | 日志内容追加 | **定**（`recf`/`recm`/`recx`） | **证** `h2_append` + `fixed_at` | **证** `g3_append_log` + `fixed_at` |
 | 观察保持性质 | **证** `exec_recx` | **证** `h2_data_bytes` | **证** `h3_stream_bytes` |

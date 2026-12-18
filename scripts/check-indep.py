@@ -9,13 +9,14 @@ appears; Stdlib constants are not followed.  Then it checks:
 
 - IMPL (the parser and its local evidence: the definitions [indep],
   [head3], [body3] and the lemmas [head_sound], [body_sound],
-  [indep_stable], [indep_cps]) reaches only constants of the semantics (Bytes, Abnf,
-  Grammar, Viable, Spec), of IndepParser itself, and the
+  [indep_stable], [indep_cps]; BM03: the family [IndepFamily.fam], its
+  pre-pass [strip] and [fam_stable]) reaches only constants of the semantics (Bytes, Abnf,
+  Grammar, Viable, Spec), of IndepParser and IndepFamily, and the
   definitions [Coverage.parser], [ParserSpace.Stable] and
   [PrefixSufficient.ConsumedPrefixSufficient]: no executable reader
   (Exec), none of its proofs (Sound, Mono, SpRun, CloseExec, Main, ...),
   no contract or coverage theory.
-- CONTRACT ([indep_contract]) reaches no coverage statement: nothing in
+- CONTRACT ([indep_contract]; BM03: [fam_contract], [fam_cps]) reaches no coverage statement: nothing in
   CloseCoverage or CoverDecomp, no constant whose name contains Coverage,
   [contract_iff_*], [trace_decomp], [cover_decomp], [semantic_close_*].
   (It does reach the executable reference [spec] and [spec_complete]:
@@ -35,10 +36,12 @@ NAME = re.compile(r"\bFvHttp(?:\.[A-Za-z_][A-Za-z0-9_']*)+")
 SEP = re.compile(r"Corelib\.Init\.Datatypes\.tt\s*:\s*Corelib\.Init\.Datatypes\.unit\s*")
 
 P = "FvHttp.IndepParser."
-IMPL = [P + n for n in ["indep", "head3", "body3", "head_sound", "body_sound", "indep_stable", "indep_cps"]]
-CONTRACT = [P + "indep_contract"]
+FM = "FvHttp.IndepFamily."
+IMPL = [P + n for n in ["indep", "head3", "body3", "head_sound", "body_sound", "indep_stable", "indep_cps"]] + \
+       [FM + n for n in ["fam", "strip", "fam_stable"]]
+CONTRACT = [P + "indep_contract", FM + "fam_contract", FM + "fam_cps"]
 CONTROL = "FvHttp.ContractEvidence.hybrid_contract"
-ALLOWED_MODS = {"Bytes", "Abnf", "Grammar", "Viable", "Spec", "IndepParser"}
+ALLOWED_MODS = {"Bytes", "Abnf", "Grammar", "Viable", "Spec", "IndepParser", "IndepFamily"}
 # the type of parsers and the statement of stability (definitions, no proofs)
 ALLOWED_CONSTS = {"FvHttp.Coverage.parser", "FvHttp.ParserSpace.Stable", "FvHttp.PrefixSufficient.ConsumedPrefixSufficient"}
 FORBIDDEN_CONTRACT = re.compile(r"^FvHttp\.(CloseCoverage|CoverDecomp)\.|Coverage[^.]*$|\.(contract_iff[^.]*|trace_decomp|cover_decomp|semantic_close[^.]*)$")
@@ -47,7 +50,7 @@ FORBIDDEN_CONTRACT = re.compile(r"^FvHttp\.(CloseCoverage|CoverDecomp)\.|Coverag
 def rocq(cmds):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "Deps.v"
-        f.write_text("From FvHttp Require IndepParser ContractEvidence.\n"
+        f.write_text("From FvHttp Require IndepParser IndepFamily ContractEvidence.\n"
                      "Set Printing All.\nSet Printing Fully Qualified.\nSet Printing Width 100000.\nSet Printing Depth 100000000.\n" + cmds)
         r = subprocess.run(["rocq", "compile", *FLAGS, str(f)], cwd=root, capture_output=True, text=True)
         if r.returncode != 0:
@@ -114,7 +117,7 @@ for c in sorted(impl_seen):
 con_seen = set().union(*(reach(r) for r in CONTRACT))
 for c in sorted(con_seen):
     if FORBIDDEN_CONTRACT.search(c):
-        print(f"error: indep_contract reaches the coverage statement {c}", file=sys.stderr); bad = 1
+        print(f"error: the contract side reaches the coverage statement {c}", file=sys.stderr); bad = 1
 if "FvHttp.Exec.head_loop" not in reach(CONTROL):
     print("error: control failed: hybrid_contract should reach Exec.head_loop", file=sys.stderr); bad = 1
 if "--list" in sys.argv:
@@ -122,5 +125,5 @@ if "--list" in sys.argv:
         print(c)
 mods = sorted({module(c) for c in impl_seen})
 print(f"check-indep: implementation side {len(impl_seen)} FvHttp constants in {', '.join(mods)}; "
-      f"indep_contract {len(con_seen)} constants, none about coverage; control reaches Exec.head_loop")
+      f"contract side {len(con_seen)} constants, none about coverage; control reaches Exec.head_loop")
 sys.exit(bad)

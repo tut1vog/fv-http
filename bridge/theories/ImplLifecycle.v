@@ -14,7 +14,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Exec Main SpRun CloseExec SpecStructure Coverage H1Infer ImplContract.
-From FvHttp Require ContractEvidence IndepParser IndepService BehaviourOrder PrefixSufficient Approximation BestApprox.
+From FvHttp Require ContractEvidence IndepParser IndepService BehaviourOrder PrefixSufficient Approximation BestApprox InferResult ProfileEquiv.
 From FvNgxBridge Require ImplEA2 ImplEA3 ImplContractEA.
 Import ListNotations.
 From Stdlib Require String.
@@ -54,7 +54,7 @@ Definition st_rel (i m : status) : Prop :=
   match i with
   | Open => m = Open
   | Closed => m = Closed \/ m = Open
-  | Failed _ => True
+  | Failed _ => m = Open
   | Ended => m = Ended
   end.
 
@@ -78,6 +78,31 @@ Proof.
         -- destruct c1; [rewrite (C1 eq_refl); left; reflexivity|]. destruct c; cbn; auto.
     + exists (LS w p rss Open). split; [apply E3.MS0|]. cbn. repeat split; auto.
     + exists (LS w p rss Ended). split; [eapply E3.MS1; [apply L_eof|apply E3.MS0]|repeat split; auto].
+Qed.
+
+(** BM (P2): the close claim, precisely.  At a read, the reference reads
+    the same bytes, leaves the same rest, and if it closes so does the
+    implementation. *)
+Theorem read_close P b p r rest c : Contract all_inputs P b -> P p = OAccept r rest c ->
+  exists r2 c2, spec b p = OAccept r2 rest c2 /\ req_sim r r2 /\ (c2 = true -> c = true).
+Proof.
+  intros (f & R & B) E. destruct (R p r rest c eq_refl E) as (r1 & c1 & E1 & S1 & C1).
+  destruct (stricter_close_eq (f p) b p r1 rest c1 (BehaviourOrder.le_of_fld _ _ (B p eq_refl)) E1) as (r2 & E2 & S2).
+  exists r2, c1. split; [exact E2|split; [exact (req_sim_trans _ _ _ S1 S2)|exact C1]].
+Qed.
+
+(** Along a run: every reachable implementation state has a reference
+    state on the same bytes with the same requests, in which a closed
+    reference means a closed implementation, and a failed implementation
+    means an open reference (refusal is the only one-way step). *)
+Theorem life_status P b x : Contract all_inputs P b -> E2.IR lst linit (lstep P) x ->
+  exists s, E3.MR lst linit (lstep (spec b)) s /\ lrel x s /\
+    (l_status s = Closed -> l_status x = Closed) /\ (forall st, l_status x = Failed st -> l_status s = Open).
+Proof.
+  intros K Rx. destruct (E3.fsim_std_covered _ _ _ _ _ _ _ (contract_life_fsim P b K) x Rx) as (s & Rs & L).
+  exists s. split; [exact Rs|split; [exact L|]]. destruct L as (_ & _ & _ & Es).
+  destruct (l_status x), (l_status s); cbn in Es; split; intros; try discriminate; try reflexivity;
+    destruct Es as [Es|Es]; discriminate.
 Qed.
 
 (** ** The observation and lifecycle safety *)
@@ -210,7 +235,13 @@ Definition IndepBaseline : Prop :=
        OAccept (IndepService.svc_request q) rest (negb (persistent 1 (IndepService.sv_fields q)))) /\
   Approximation.LeastUpper IndepParser.indep strict /\ BestApprox.SoundPlus IndepParser.indep /\
   E2.ImplSecure lst CE.cobs (E2.IR lst linit (lstep IndepParser.indep)) ol (SafeLife strict) (fun _ => True) /\
-  (exists x, E2.IR lst linit (lstep IndepParser.indep) x /\ length (l_reqs x) = 2 /\ SafeLife strict (ol x)).
+  (exists s, InferResult.infer_r (Approximation.oracle_of IndepParser.indep) = InferResult.IConsistent s /\
+     Approximation.LeastUpper IndepParser.indep (InferResult.decode s) /\ ProfileEquiv.acc_equiv (InferResult.decode s) strict) /\
+  (forall qs, Forall (fun q => IndepService.Required q = true /\ persistent 1 (IndepService.sv_fields q) = true) qs ->
+     E2.IR lst linit (lstep IndepParser.indep)
+       (LS (concat (map IndepService.ser qs)) [] (map IndepService.svc_request qs) Open)) /\
+  (exists x, E2.IR lst linit (lstep IndepParser.indep) x /\ length (l_reqs x) = 2 /\ l_pend x = [] /\
+     SafeLife strict (ol x)).
 
 Theorem indep_baseline : IndepBaseline.
 Proof.
@@ -220,5 +251,7 @@ Proof.
   split; [exact IndepService.indep_least_upper|].
   split; [exact IndepService.indep_sound_plus|].
   split; [exact indep_life_secure|].
-  destruct nonvacuous as (x & H & L & _ & S). exists x. auto.
+  split; [exact IndepService.indep_inferred|].
+  split; [exact service_reachable|].
+  exact nonvacuous.
 Qed.
