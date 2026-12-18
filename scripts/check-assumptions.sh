@@ -1638,12 +1638,53 @@ check_closed "IC implementation closure" "$tmp/CheckIC.v" -R _build/default/theo
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIC.v")" -eq 38 ] \
   || { echo "error: expected 38 IC theorems in the list" >&2; exit 1; }
 
+# RC: the response reader contract restricted to ResponseDomain (docs/response-contract.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckRC.v" <<'V'
+From FvNgxBridge Require ImplRR ImplEA ImplRC.
+Print Assumptions ImplRR.ciy_dom.
+Print Assumptions ImplRR.refines_on.
+Print Assumptions ImplRR.refines_on_full.
+Print Assumptions ImplRR.refines_on_mono.
+Print Assumptions ImplRR.forall_skipn.
+Print Assumptions ImplRR.ciy_read.
+Print Assumptions ImplEA.deploy_universal.
+Print Assumptions ImplRC.reach_dom.
+Print Assumptions ImplRC.reach_read_dom.
+Print Assumptions ImplRC.refines_on_suffix.
+Print Assumptions ImplRC.suffix_on.
+Print Assumptions ImplRC.dom_resp.
+Print Assumptions ImplRC.outside_dom.
+Print Assumptions ImplRC.ngx_witnesses_outside.
+Print Assumptions ImplRC.override_on.
+Print Assumptions ImplRC.ngx_wit_outside.
+Print Assumptions ImplRC.ngx_witnesses_on.
+Print Assumptions ImplRC.on_not_suffix.
+Print Assumptions ImplRC.dom_spec_reads.
+Print Assumptions ImplRC.btail_nil.
+Print Assumptions ImplRC.dom_nonempty.
+Print Assumptions ImplRC.adequate_on_reads.
+Print Assumptions ImplRC.spec_on.
+Print Assumptions ImplRC.never_on_vacuous.
+Print Assumptions ImplRC.refuse_not_adequate.
+Print Assumptions ImplRC.ciy_ans.
+Print Assumptions ImplRC.reach_read_enabled.
+Print Assumptions ImplRC.bi_impl_secure_exact_on.
+Print Assumptions ImplRC.bi_impl_secure_exact_universal.
+V
+check_closed "RC response contract" "$tmp/CheckRC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckRC.v")" -eq 29 ] \
+  || { echo "error: expected 29 RC theorems in the list" >&2; exit 1; }
+
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBL.v" <<'V'
 From FvNgxBridge Require ImplLifecycle.
 Print Assumptions ImplLifecycle.lstep_terminal.
 Print Assumptions ImplLifecycle.contract_life_fsim.
+Print Assumptions ImplLifecycle.read_close.
+Print Assumptions ImplLifecycle.life_status.
 Print Assumptions ImplLifecycle.removelast_snoc.
 Print Assumptions ImplLifecycle.life_inv.
 Print Assumptions ImplLifecycle.life_model_secure.
@@ -1659,8 +1700,21 @@ Print Assumptions ImplLifecycle.indep_baseline.
 V
 check_closed "BL lifecycle and baseline" "$tmp/CheckBL.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckBL.v")" -eq 14 ] \
-  || { echo "error: expected 14 BL theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckBL.v")" -eq 16 ] \
+  || { echo "error: expected 16 BL theorems in the list" >&2; exit 1; }
+
+# bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckBM.v" <<'V'
+From FvNgxBridge Require ImplFamily.
+Print Assumptions ImplFamily.fam_total.
+Print Assumptions ImplFamily.fam_family.
+Print Assumptions ImplFamily.fam_close.
+V
+check_closed "BM family total theorem" "$tmp/CheckBM.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckBM.v")" -eq 3 ] \
+  || { echo "error: expected 3 BM theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
@@ -3201,7 +3255,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3811,6 +3865,42 @@ Print Assumptions IndepService.indep_upper_rep.
 Print Assumptions IndepService.indep_least_upper.
 Print Assumptions IndepService.indep_sound_plus.
 Print Assumptions IndepService.indep_inferred.
+Print Assumptions IndepFamily.strip_shape.
+Print Assumptions IndepFamily.strip_empties.
+Print Assumptions IndepFamily.strip_noncr.
+Print Assumptions IndepFamily.strip_app.
+Print Assumptions IndepFamily.indep_nil.
+Print Assumptions IndepFamily.indep_cr.
+Print Assumptions IndepFamily.decided_strip.
+Print Assumptions IndepFamily.indep_first.
+Print Assumptions IndepFamily.mod_record_indep.
+Print Assumptions IndepFamily.indep_req.
+Print Assumptions IndepFamily.strict_le_pskip.
+Print Assumptions IndepFamily.req_skip.
+Print Assumptions IndepFamily.req_empties.
+Print Assumptions IndepFamily.fam_req.
+Print Assumptions IndepFamily.fam_contract.
+Print Assumptions IndepFamily.fam_contract_self.
+Print Assumptions IndepFamily.fam_stable.
+Print Assumptions IndepFamily.fam_cps.
+Print Assumptions IndepFamily.fam_wfplus.
+Print Assumptions IndepFamily.ser_first.
+Print Assumptions IndepFamily.fam_service.
+Print Assumptions IndepFamily.pskip_probes.
+Print Assumptions IndepFamily.fam_probe3.
+Print Assumptions IndepFamily.ptheta_probes.
+Print Assumptions IndepFamily.fam_cand.
+Print Assumptions IndepFamily.fam_least_upper.
+Print Assumptions IndepFamily.fam_upper_rep.
+Print Assumptions IndepFamily.fam_sound_plus.
+Print Assumptions IndepFamily.fam_inferred.
+Print Assumptions IndepFamily.fam_nontrivial.
+Print Assumptions IndepFamily.fam_identify.
+Print Assumptions IndepFamily.cand_least.
+Print Assumptions IndepFamily.obs_iff_upper.
+Print Assumptions IndepFamily.get_only_probes.
+Print Assumptions IndepFamily.get_only_least_upper.
+Print Assumptions IndepFamily.not_identified.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 

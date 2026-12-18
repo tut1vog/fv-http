@@ -53,7 +53,7 @@
 
 ### RR10：组合定理
 
-`rr_e2e`：在 `pool_secure` 的适用范围内（`HostCfg`、`Bound`、`Scope`、`concat (part b) = b`，后端读请求用 `spec_full_mr prof`），nginx 用满足 `ExchangeRefines xr rp` 的读者 `xr` 读响应（`spec_exchange rp` 本身满足，`rr_e2e_rfc`），若某连接的后端只写合规回答（`r_bad = false`），则交给客户端 `c` 的每个事件 `e` 满足：
+`rr_e2e`：在 `pool_secure` 的适用范围内（`HostCfg`、`Bound`、`Scope`、`concat (part b) = b`，后端读请求用 `spec_full_mr prof`），nginx 用满足 `ExchangeRefines xr rp`（RC 起只需 `ExchangeRefinesOn ResponseDomain xr rp`，见 `response-contract.md`）的读者 `xr` 读响应（`spec_exchange rp` 本身满足，`rr_e2e_rfc`），若某连接的后端只写合规回答（`r_bad = false`），则交给客户端 `c` 的每个事件 `e` 满足：
 
 - 存在 `q`，`p_log` 的第 `e_id e` 项是 `(c, e_u e, q)`；`q` 是 `c` 的提交之一，且是 nginx 在 `c` 自己字节的一个连续区间上的判定（`FromWire`）；
 - 后端在该连接上读到的第 `j` 条请求 `a`（`j` 是 `e` 在该连接事件中的序号）与 nginx 为 `q` 写出的请求 `req_sim`；

@@ -55,7 +55,7 @@ Proof.
                 (rr_pool never hv pt mr rfc w21 R) Bd Sc Hu) as (es & Hr & _ & L & _ & K).
     exists es. split; [exact Hr|]. split; [rewrite L; vm_compute; reflexivity|exact K].
   - split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|].
-    exact (proj2 (proj2 (rr_sd_k3_resp never hv pt strict rstrict rfc PW.host15 (fun b => app_nil_r b) rfc_refines
+    exact (proj2 (proj2 (rr_sd_k3_resp never hv pt strict rstrict rfc PW.host15 (fun b => app_nil_r b) (refines_on _ _ _ rfc_refines)
                            w21 0 R Bd Sc Hu Hb))).
 Qed.
 

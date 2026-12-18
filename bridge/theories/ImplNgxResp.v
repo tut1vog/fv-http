@@ -1,25 +1,33 @@
 (** * IC08: the contract of nginx's upstream response reader, and the evidence
 
     The request/response model ([ImplRR]) takes nginx's upstream reader as
-    a parameter [xr] and its security result ([ImplEA.int_safe], and every
-    transfer built on it) assumes [ExchangeRefines xr rp]: whenever the
-    reader reads an exchange, an RFC reader in profile [rp] reads the same
-    one and stops at the same byte (deployment item [d_reader]).  This file
-    pins down what is and is not known about that assumption for nginx
-    1.31.10's real reader.
+    a parameter [xr].  Up to IC its security result ([ImplEA.int_safe],
+    and every transfer built on it) assumed the universal contract
+    [ExchangeRefines xr rp]: whenever the reader reads an exchange, an
+    RFC reader in profile [rp] reads the same one and stops at the same
+    byte.  Since RC the deployment item [d_reader] is only
+    [ExchangeRefinesOn ResponseDomain xr rp] (see [ImplRC]).  This file
+    pins down what is and is not known about the universal contract for
+    nginx 1.31.10's real reader.
 
     - [no_resp_not_refines]: a reader that reads anything from bytes no
       RFC profile reads as a response cannot meet [ExchangeRefines] for
       any profile.
     - [ngx_not_refines_09], [ngx_not_refines_sp_code],
-      [ngx_not_refines_bad_name], [ngx_not_refines_iis]: nginx's reader
-      ([NgxResp.ngx_resp]) reads each of the four witnesses of
-      [NgxResp]; so a reader that behaves like nginx on any of them does
-      not meet [ExchangeRefines] for any profile, and [d_reader] cannot
-      hold for nginx's reader on all inputs.  In the model these inputs
-      come only from a back end that wrote bytes other than responses,
-      which sets [r_bad] and takes the connection out of [VResp] (see
-      docs/impl-closure.md, IC08).
+      [ngx_not_refines_bad_name], [ngx_not_refines_iis]: conditional
+      refutations.  nginx's single-response model ([NgxResp.ngx_resp])
+      reads each of the four witnesses of [NgxResp] (proven); and IF a
+      full exchange reader [xr] returns [Ok] on the witness, it does not
+      meet [ExchangeRefines] for any profile.  No theorem relates
+      [ngx_resp] to the exchange reader [xr], so "nginx's real reader
+      does not meet the universal contract" holds only under the
+      unproven premise that the real reader behaves like [ngx_resp] on
+      the witness.  The witnesses lie outside [ResponseDomain], so none
+      of this bears on the restricted contract
+      ([ImplRC.ngx_witnesses_outside], [ImplRC.ngx_witnesses_on]).  In
+      the model these inputs come only from a back end that wrote bytes
+      other than responses, which sets [r_bad] and takes the connection
+      out of [VResp] (see docs/impl-closure.md, IC08).
     - [c_status_agree]: the C function [ngx_http_parse_status_line]
       (through [BridgeStatusLine.status_bridge] and the VST proof in
       fv-nginx), when it returns NGX_OK on a line an RFC reader reads as a
@@ -38,7 +46,7 @@ Import FvNgxBridge.ImplRR.
 Module C := NginxFV.SpecStatusLine.
 Module B := FvNgxBridge.BridgeStatusLine.
 
-(** ** The universal contract is too strong for nginx *)
+(** ** Conditional refutations of the universal contract *)
 
 Theorem no_resp_not_refines xr rp eof up m w rs c x' :
   (forall rp', ~ exists r rest c', Resp rp' eof m w r rest c') ->

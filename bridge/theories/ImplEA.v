@@ -181,7 +181,7 @@ Section Safe.
   Qed.
 
   Variables (rp : RProfile) (xr : xreader).
-  Hypothesis Hx : ExchangeRefines xr rp.
+  Hypothesis Hx : ExchangeRefinesOn ResponseDomain xr rp.
 
   (** EA05: under the INT premises every connection is [ReqSafe] and
       [RespSafe] with the same record. *)
@@ -283,7 +283,13 @@ Qed.
 Record Deploy (hostv : bytes) (part : bytes -> list bytes) (rp : RProfile) (xr : xreader) : Prop := {
   d_host : S.HostCfg hostv;
   d_part : forall b, concat (part b) = b;
-  d_reader : ExchangeRefines xr rp }.
+  d_reader : ExchangeRefinesOn ResponseDomain xr rp }.
+
+(** RC04, RC09: a reader that meets the universal contract gives a
+    deployment; [d_reader] itself asks only for [ResponseDomain]. *)
+Lemma deploy_universal hostv part rp xr :
+  S.HostCfg hostv -> (forall b, concat (part b) = b) -> ExchangeRefines xr rp -> Deploy hostv part rp xr.
+Proof. intros Hc Hp Hx. exact (Build_Deploy _ _ _ _ Hc Hp (refines_on _ _ _ Hx)). Qed.
 
 (** The environment of one state: every client connection is shorter than
     10^64 bytes, and every request nginx committed is in [RawScope]. *)

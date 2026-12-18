@@ -22,7 +22,7 @@
     - INT05, response direction (back end -> nginx on [u]): [cs] are the
       ends of the back end's answers, [ce] = [me] are the ends of the
       exchanges nginx read.  [rr_sd_k3_resp]: on a connection whose back
-      end wrote only answers, and for a reader meeting [ExchangeRefines],
+      end wrote only answers, and for a reader meeting [ExchangeRefinesOn ResponseDomain],
       no K3 violation.
     - INT07: [int_secure] puts both directions and [rr_e2e_indexed]
       together. *)
@@ -265,7 +265,7 @@ Section Resp.
   Variable xr : xreader.
   Hypothesis Hc : S.HostCfg hostv.
   Hypothesis Hp : forall b, concat (part b) = b.
-  Hypothesis Hx : ExchangeRefines xr rp.
+  Hypothesis Hx : ExchangeRefinesOn ResponseDomain xr rp.
 
   Abbreviation mr := (spec_full_mr prof).
   Abbreviation RReachC := (RRReach early hostv part mr xr).
@@ -383,13 +383,13 @@ Section Int.
   Variable xr : xreader.
   Hypothesis Hc : S.HostCfg hostv.
   Hypothesis Hp : forall b, concat (part b) = b.
-  Hypothesis Hx : ExchangeRefines xr rp.
+  Hypothesis Hx : ExchangeRefinesOn ResponseDomain xr rp.
 
   Abbreviation mr := (spec_full_mr prof).
   Abbreviation RReachC := (RRReach early hostv part mr xr).
 
   (** INT07.  Within the scope of [pool_secure], with a response reader
-      meeting [ExchangeRefines], on every upstream connection [u]:
+      meeting [ExchangeRefinesOn ResponseDomain] (RC08), on every upstream connection [u]:
       - request direction: the back end's record [es] is unique and the
         configuration ([req_cs], [es], [es]) has no K3 violation;
       - response direction, when the back end wrote only answers: the
@@ -500,7 +500,7 @@ Proof.
 Qed.
 
 Theorem rr_sd_k5_resp early hostv part prof rp xr s u : S.HostCfg hostv -> (forall b, concat (part b) = b) ->
-  ExchangeRefines xr rp -> RRReach early hostv part (spec_full_mr prof) xr s -> Bound (r_p s) -> Scope (r_p s) ->
+  ExchangeRefinesOn ResponseDomain xr rp -> RRReach early hostv part (spec_full_mr prof) xr s -> Bound (r_p s) -> Scope (r_p s) ->
   u < p_nu (r_p s) -> r_bad (r_u s u) = false ->
   ~ Swallowed (rends (r_ans (r_u s u))) (resp_ce s u) (resp_ce s u) /\ ~ Desync (rends (r_ans (r_u s u))) (resp_ce s u).
 Proof.
@@ -532,7 +532,7 @@ Proof.
 Qed.
 
 Corollary rr_sd_free_resp early hostv part prof rp xr s u : S.HostCfg hostv -> (forall b, concat (part b) = b) ->
-  ExchangeRefines xr rp -> RRReach early hostv part (spec_full_mr prof) xr s -> Bound (r_p s) -> Scope (r_p s) ->
+  ExchangeRefinesOn ResponseDomain xr rp -> RRReach early hostv part (spec_full_mr prof) xr s -> Bound (r_p s) -> Scope (r_p s) ->
   u < p_nu (r_p s) -> r_bad (r_u s u) = false ->
   SmugglingFree (rends (r_ans (r_u s u))) (resp_ce s u) (resp_ce s u).
 Proof.
