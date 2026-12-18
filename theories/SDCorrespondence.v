@@ -49,9 +49,12 @@
       write);
       [not_desync_iff_boundary]; [no_desync_provenance]: without
       desynchronization every commitment realizes exactly its own write
-      ([csingle]); [desync_without_smuggling]: the converse fails --
-      a receiver that stops in the middle of a write and closes is
-      desynchronized and committed nothing smuggled. *)
+      ([csingle]); [desync_without_smuggling]: the converse fails for
+      byte-range provenance -- a receiver that stops in the middle of a
+      write and closes is desynchronized, and its one commitment has
+      [csingle].  Both are about [csingle] only; for the full [ProvFree]
+      of the carrier's trace see [SDCarrier.h1_smuggle_desync],
+      [SDCarrier.h1_desync_provfree] and [SDCarrier.h1_provfree_iff]. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import SDExecution CompSpec.
