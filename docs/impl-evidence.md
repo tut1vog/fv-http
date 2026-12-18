@@ -490,7 +490,9 @@ BN 不重复这些结论，而是在它们之上补齐刻画、类和证据划�
 
 - `Admissible H`：H 中每个实现都 `UpperRepresented`。
 - `class_inference`：H 可容许、I ∈ H、推断返回 `IConsistent s`，则 `LeastUpper I (decode s)`。这正是评审要的形式 `Admissible(H) ∧ I ∈ H ∧ Infer(Obs(I)) = P ⟹ LeastUpper(I, P)`。
-- `admissible_iff`：只要 H 的成员观测一致，「推断在 H 上处处正确」与「H 可容许」等价。所以可容许性不比需要的更强。
+- `admissible_iff`：只要 H 的成员观测一致，「推断在 H 上处处正确」与「H 可容许」等价。所以可容许性不比需要的更强。对外陈述时必须保留这个前提：若有成员推断冲突，右边对它空真，等价不再成立。
+
+`Admissible` 本身仍是语义定义，不降低证明难度；提供结构性价值的是下面的具体类及其归属定理（`hcontract_admissible`、`hstrict_admissible`、`mod_member`、`evidence_member`、`gate_member`）。
 
 ### 20.7 归属证据的分离（BN08、BN09）
 
@@ -533,11 +535,82 @@ BN 不重复这些结论，而是在它们之上补齐刻画、类和证据划�
 
 其余步骤都是机器证明，`scripts/check-assumptions.sh` 的推断块检查本文件的 38 条结论都没有公理。
 
-## 21. 后续
+## 21. 观测记录作为证据（BO，`theories/ObsEvidence.v`）
+
+BN 把推断可信拆成源码义务（契约）与观测义务（`ProbeLower`）。BO 让观测义务从一份独立的观测记录中取得，并让记录与数学 oracle 的关系作为显式前提进入定理。
+
+### 21.1 记录、结果与部署身份（BO01、BO02、BO07）
+
+- `Verdict`：`VAccept`、`VReject s`、`VUnknown`、`VError`。未知与观测错误单独成类，不等同于拒绝。
+- `DeployId`：部署身份，含版本、配置、长度上限、关闭标志和部署域的名字；部署域经注册表 `Registry` 解释。`dep_of reg i` 由身份唯一确定一个 `Deployment`。
+- `ObsRecord`：一个部署身份加一串（输入，结果）。它与 `oracle_of` 是不同的对象。
+
+### 21.2 忠实性与完整性（BO03、BO04）
+
+- `Faithful es I`：记录中每条接受或拒绝都是 I 的实际行为；未知与错误不作任何断言。
+- `FaithfulObservation R M reg`：记录忠实于它自己所名的部署上运行的实现。这是外部假设，在下面每个定理里都作为前提出现。
+- `answer`：对一个输入，记录给出已知、缺失（只有未知或错误条目，或没有条目）或冲突三种答案。
+- `conflict_unfaithful`：有冲突的记录不忠实于任何实现。所以冲突可以直接用来否定忠实性假设。
+- `complete R`：24 个探针都有已知答案。`sufficient R b`：b 在探针上接受的，记录都显示为接受。二者以及 `applicable` 都是可计算的检查。
+
+### 21.3 从记录到观测义务（BO05）
+
+- `record_probe_lower`：忠实且充分的记录推出 `ProbeLower I b`。记录不必完整。
+- `infer_r_probes`：推断只读 24 个探针。
+- `record_infer`：忠实且完整的记录，按普通 oracle 交给已有的 `infer_r`，结果与实现自身 oracle 的推断结果相同。
+
+记录不被逐点汇总成三值 profile：已有的 `three_valued_loses` 说明那样会丢失候选之间的关联。记录只在完整时被读成 oracle，推断算法沿用 `infer_r`。
+
+### 21.4 保守性（BO06）
+
+- `unknown_inert`、`unknown_faithful`：追加未知或错误条目，不改变任何答案，也不改变忠实性。
+- `answer_only_inert`：一个输入只有未知或错误条目时，答案是缺失。
+- `missing_insufficient`：b 接受的某个探针答案缺失，记录就不充分。所以未知结果永远不会被当作已确认的接受。
+
+### 21.5 证据的适用与复用（BO08）
+
+- `applicable R i`：记录所名的部署身份就是 i（可判定）。
+- `reuse_ext`：两个实现在所有输入上接受与否相同，忠实性就可以转移。
+- `reuse_domain_ext`：两个身份只差部署域的名字，且注册的部署域逐点相同，则两次运行相同。
+- `reuse_needs_identity`：同一份记录 `rec0` 不适用于只差部署域的 `id1`，在那里也不忠实（部署域拒绝探针 3）。一般情况下证据不能跨部署复用。
+
+### 21.6 条件保证（BO09、BO10）
+
+- `record_member`：实现证据 `Evidence` 加上忠实、适用、充分的记录，推出 `HContract b`。
+- `partial_guarantee`：记录不完整时，结论是实现自身 oracle 的推断结果为 b 的最小上界。
+- `observed_guarantee`：评审要求的总定理。
+
+  `Evidence(M, d, b) ∧ FaithfulObservation(R) ∧ applicable(R, d) ∧ complete(R) ∧ sufficient(R, b)` ⟹ 由记录推断得 `IConsistent s`，`LeastUpper(run_dep M d, decode s)`，`decode s` 与 b 接受等价，且 `SoundPlus`。
+
+- `observed_witness`：模型中的实例，说明前提可以同时满足。`fam true` 部署在全域上，记录含 24 条探针结果，外加一条未知和一条错误。
+
+信任来源：
+
+| 前提 | 性质 | 如何得到 |
+| --- | --- | --- |
+| `Evidence M d b` | 源码义务 | 对实现模型的机器证明 |
+| `FaithfulObservation R M reg` | 外部假设 | 不形式化；冲突记录可否定它（`conflict_unfaithful`） |
+| `applicable`、`complete`、`sufficient` | 可判定检查 | 对记录计算 |
+| 注册表 `reg` 对部署域的解释 | 外部假设 | 部署配置与模型的对应 |
+| 模型 M 就是被观测的软件 | 外部假设 | 源码对应（I4） |
+
+### 21.7 三种使用场景
+
+| 场景 | 能给出的保证 |
+| --- | --- |
+| 有源码、有契约证明 | 机器证明的条件保证（`observed_guarantee`，外部假设只剩观测忠实性与部署对应） |
+| 闭源、有可信厂商契约或其他实现证据 | 建立在外部证据上的条件保证（`Evidence` 由外部提供） |
+| 完全黑盒、只有有限观测 | 候选 profile；无法无条件确认覆盖（`consistency_not_coverage`、`no_finite_confirmation`） |
+
+假设审计：本文件 23 条结论加入 `scripts/check-assumptions.sh` 的推断块。
+
+## 22. 后续
 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
-- 在开源实现上做盲推断，并与源码证明对照：对每个实现分别给出第 20 节的源码义务（契约）与观测义务（`probe_lowerb`）。
+- 在开源实现上做盲推断，并与源码证明对照（BP）：对每个实现分别给出第 20 节的源码义务（契约）与第 21 节的观测记录。
+- 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。
+- 拒绝状态码目前不进入忠实性（只比较接受与否）。
 - 部署域对探针的放行条件（`gate_member`）在真实部署配置上的取得方式。
 - 等待与拒绝的一致性、EOF 时的未完成消息、多客户端与请求/响应关联（建议由主线 EA3 承担，BN）。
 - 把 `cstep` 嵌入 `ImplRR` 的请求/响应模型，实例化 `rr_transfer`。

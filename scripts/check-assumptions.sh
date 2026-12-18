@@ -3255,7 +3255,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -3939,6 +3939,29 @@ Print Assumptions UpperEvidence.mod_member.
 Print Assumptions UpperEvidence.gate_member.
 Print Assumptions UpperEvidence.conditional_guarantee.
 Print Assumptions UpperEvidence.evidence_guarantee.
+Print Assumptions ObsEvidence.faithfulb_spec.
+Print Assumptions ObsEvidence.faithful_known.
+Print Assumptions ObsEvidence.faithful_answer.
+Print Assumptions ObsEvidence.conflict_unfaithful.
+Print Assumptions ObsEvidence.record_probe_lower.
+Print Assumptions ObsEvidence.record_oracle.
+Print Assumptions ObsEvidence.infer_r_probes.
+Print Assumptions ObsEvidence.record_infer.
+Print Assumptions ObsEvidence.known_inert.
+Print Assumptions ObsEvidence.unknown_inert.
+Print Assumptions ObsEvidence.unknown_faithful.
+Print Assumptions ObsEvidence.missing_insufficient.
+Print Assumptions ObsEvidence.answer_only_inert.
+Print Assumptions ObsEvidence.id_eqb_eq.
+Print Assumptions ObsEvidence.reuse_ext.
+Print Assumptions ObsEvidence.reuse_domain_ext.
+Print Assumptions ObsEvidence.record_member.
+Print Assumptions ObsEvidence.partial_guarantee.
+Print Assumptions ObsEvidence.observed_guarantee.
+Print Assumptions ObsEvidence.rec0_faithful.
+Print Assumptions ObsEvidence.fam_evidence.
+Print Assumptions ObsEvidence.observed_witness.
+Print Assumptions ObsEvidence.reuse_needs_identity.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
