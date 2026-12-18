@@ -46,6 +46,8 @@ jobs:
         run: nix develop --command scripts/check-legacy.sh
       - name: README theorem statements match the sources
         run: python3 scripts/check-readme-theorems.py
+      - name: Refinement lemmas on the path of the implementation theorems (docs/assurance-closure.md)
+        run: python3 scripts/impl-deps.py
       # Saved even when a check above fails: what was built is still valid.
       - name: Trim the dune cache
         if: always()

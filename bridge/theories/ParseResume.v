@@ -20,6 +20,11 @@
     - [chunked_two_calls]: the same for [ngx_http_parse_chunked], whose
       state is [ctx->state] and [ctx->size].
 
+    AD2-05: [parse_calls], [chunked_calls]: the same for any number of
+    calls, one after each piece of input; the [adjust] premise of
+    [chunked_two_calls] holds on every saved state ([KInv],
+    [chunked_saved_adjust]).
+
     Not covered: the callers' own loops across reads
     ([ngx_http_read_request_header], the request body filters) and the
     move of a partial line to a larger buffer
@@ -177,3 +182,129 @@ Proof.
   rewrite krun_app, E. cbn [Z.eqb Pos.eqb]. unfold K.NGX_AGAIN. rewrite Z.eqb_refl.
   rewrite skipn_app, Nat2Z.id, skipn_all, Nat.sub_diag, skipn_O. cbn [app]. rewrite Ha. reflexivity.
 Qed.
+
+(** ** AD2-05: any number of calls *)
+
+(** The bytes arrive as [buf], then the pieces [ss]; nginx calls the
+    header-line parser on what it has, and again from where it stopped,
+    resuming the saved state, after each piece, until a call ends with
+    something other than [NGX_AGAIN].  The pointers a later call does not
+    write stay as earlier calls left them ([omerge]). *)
+Fixpoint calls (buf : list Z) (pos : Z) (m : C.pm) (ss : list (list Z)) : C.out :=
+  match ss with
+  | [] => C.parse false false buf pos m
+  | s :: ss' =>
+      match C.parse false false buf pos m with
+      | C.OAgain m1 => omerge m1 (calls (buf ++ s) (Z.of_nat (length buf)) (resume m1) ss')
+      | o => o
+      end
+  end.
+
+Lemma saved_resume m : Saved (resume m).
+Proof. unfold Saved, resume, C.init. destruct (C.st m); cbn; discriminate. Qed.
+
+(** A call that ends before the buffer does ends the same on any longer one. *)
+Lemma parse_prefix s z pos m o : (0 <= pos <= Z.of_nat (length s))%Z ->
+  C.parse false false s pos m = o -> (forall m1, o <> C.OAgain m1) -> C.parse false false (s ++ z) pos m = o.
+Proof.
+  intros Hp E Ho. unfold C.parse in *.
+  rewrite skipn_app. replace (Z.to_nat pos - length s)%nat with 0%nat by lia. rewrite skipn_O.
+  rewrite run_app, (run_buf (s ++ z) s), E.
+  destruct o as [m1| | |]; [exfalso; exact (Ho m1 eq_refl)|reflexivity..].
+Qed.
+
+(** However the bytes were split, the calls give what one call on all of
+    them gives. *)
+Theorem parse_calls ss : forall buf pos m, (0 <= pos <= Z.of_nat (length buf))%Z -> Saved m ->
+  calls buf pos m ss = C.parse false false (buf ++ concat ss) pos m.
+Proof.
+  induction ss as [|s ss IH]; intros buf pos m Hp Hs; cbn [calls concat].
+  - rewrite app_nil_r. reflexivity.
+  - destruct (C.parse false false buf pos m) as [m1|k m1|k m1|m1] eqn:E.
+    + assert (Hs1 : Saved m1) by (unfold C.parse in E; exact (run_saved _ _ _ _ _ Hs E)).
+      rewrite IH by (try apply saved_resume; rewrite length_app; lia).
+      rewrite <- app_assoc. symmetry. exact (parse_two_calls buf (s ++ concat ss) pos m m1 Hp E Hs1).
+    + symmetry. apply (parse_prefix _ _ _ _ _ Hp E). discriminate.
+    + symmetry. apply (parse_prefix _ _ _ _ _ Hp E). discriminate.
+    + symmetry. apply (parse_prefix _ _ _ _ _ Hp E). discriminate.
+Qed.
+
+(** From the start of a line. *)
+Corollary parse_calls_fresh ss buf pos : (0 <= pos <= Z.of_nat (length buf))%Z ->
+  calls buf pos C.fresh ss = C.parse false false (buf ++ concat ss) pos C.fresh.
+Proof. intros Hp. apply parse_calls; [exact Hp|]. unfold Saved. cbn. discriminate. Qed.
+
+(** *** Chunked bodies *)
+
+(** [ctx->size] is not 0 in the states between a chunk's size and its
+    data, so [adjust] never fires on a state the parser saved. *)
+Definition KInv (q : K.cst) (sz : Z) : Prop :=
+  match q with K.CExt | K.CExtAlmost | K.CData => sz <> 0 | _ => True end.
+
+Lemma kstep_inv kt q sz c q' sz' : KInv q sz -> K.step kt q sz c = K.RCont q' sz' -> KInv q' sz'.
+Proof.
+  unfold KInv, K.step. intros H S.
+  destruct q;
+    repeat match type of S with context [if ?e then _ else _] => let E := fresh "E" in destruct e eqn:E end;
+    try discriminate S; injection S as <- <-; try exact I; try exact H.
+  all: try (apply Z.eqb_neq; assumption).
+Qed.
+
+Lemma krun_inv kt : forall l k q sz rc k1 q1 sz1, KInv q sz ->
+  K.run kt k l q sz = K.OEnd rc k1 q1 sz1 -> KInv q1 sz1 /\ (rc = K.NGX_OK \/ (rc = K.NGX_AGAIN /\ k1 = k + Z.of_nat (length l))).
+Proof.
+  induction l as [|c l IH]; intros k q sz rc k1 q1 sz1 H E; cbn [K.run] in E.
+  - injection E as <- <- <- <-. split; [exact H|right; split; [reflexivity|cbn; lia]].
+  - destruct (K.step kt q sz c) as [q' sz'| | |] eqn:S; try discriminate E.
+    + destruct (IH _ _ _ _ _ _ _ (kstep_inv kt q sz c q' sz' H S) E) as [H1 [Hr|[Hr Hk]]].
+      * split; [exact H1|left; exact Hr].
+      * split; [exact H1|right; split; [exact Hr|rewrite Hk, length_cons; lia]].
+    + injection E as <- <- <- <-. split; [exact H|left; reflexivity].
+Qed.
+
+Lemma adjust_inv q sz : KInv q sz -> K.adjust q sz = q.
+Proof. unfold KInv, K.adjust. destruct q; try reflexivity. intros H. apply Z.eqb_neq in H. rewrite H. reflexivity. Qed.
+
+(** The same caller for [ngx_http_parse_chunked]. *)
+Fixpoint kcalls (kt : bool) (buf : list Z) (pos : Z) (q : K.cst) (sz : Z) (ss : list (list Z)) : K.out :=
+  match ss with
+  | [] => K.run kt pos (skipn (Z.to_nat pos) buf) (K.adjust q sz) sz
+  | s :: ss' =>
+      match K.run kt pos (skipn (Z.to_nat pos) buf) (K.adjust q sz) sz with
+      | K.OEnd rc k q1 sz1 => if (rc =? K.NGX_AGAIN)%Z then kcalls kt (buf ++ s) k q1 sz1 ss' else K.OEnd rc k q1 sz1
+      | o => o
+      end
+  end.
+
+Theorem chunked_calls kt ss : forall buf pos q sz, (0 <= pos <= Z.of_nat (length buf))%Z -> KInv (K.adjust q sz) sz ->
+  kcalls kt buf pos q sz ss = K.run kt pos (skipn (Z.to_nat pos) (buf ++ concat ss)) (K.adjust q sz) sz.
+Proof.
+  induction ss as [|s ss IH]; intros buf pos q sz Hp Hi; cbn [kcalls concat].
+  - rewrite app_nil_r. reflexivity.
+  - rewrite skipn_app. replace (Z.to_nat pos - length buf)%nat with 0%nat by lia. rewrite skipn_O, krun_app.
+    destruct (K.run kt pos (skipn (Z.to_nat pos) buf) (K.adjust q sz) sz) as [rc k q1 sz1| |] eqn:E; try reflexivity.
+    destruct (rc =? K.NGX_AGAIN)%Z eqn:Erc; [|reflexivity].
+    apply Z.eqb_eq in Erc. subst rc.
+    destruct (krun_inv kt _ _ _ _ _ _ _ _ Hi E) as [H1 [Hr|[_ Hk]]]; [unfold K.NGX_OK, K.NGX_AGAIN in Hr; lia|].
+    rewrite length_skipn in Hk.
+    rewrite IH by (try (rewrite adjust_inv by exact H1; exact H1); rewrite length_app; lia).
+    rewrite (adjust_inv q1 sz1 H1). f_equal.
+    replace (Z.to_nat k) with (length buf) by lia. rewrite <- app_assoc, skipn_app, skipn_all, Nat.sub_diag, skipn_O.
+    reflexivity.
+Qed.
+
+(** Hence the call nginx's caller ends with, [finish]ed, is one call of
+    [ngx_http_parse_chunked] on everything, however the bytes came.  At
+    the start of a body ([sw_chunk_start], size 0) the premise holds. *)
+Corollary chunked_calls_finish kt ss buf pos q sz : (0 <= pos <= Z.of_nat (length buf))%Z -> KInv (K.adjust q sz) sz ->
+  K.finish (kcalls kt buf pos q sz ss) = K.chunked kt (buf ++ concat ss) pos q sz.
+Proof. intros Hp Hi. rewrite chunked_calls by assumption. reflexivity. Qed.
+
+Lemma kinv_start : KInv (K.adjust K.CStart 0) 0.
+Proof. exact I. Qed.
+
+(** The premise of [chunked_two_calls] holds on every state a call
+    saves when it started from one satisfying [KInv]. *)
+Corollary chunked_saved_adjust kt l k q sz k1 q1 sz1 : KInv q sz ->
+  K.run kt k l q sz = K.OEnd K.NGX_AGAIN k1 q1 sz1 -> K.adjust q1 sz1 = q1.
+Proof. intros H E. apply adjust_inv. exact (proj1 (krun_inv kt _ _ _ _ _ _ _ _ H E)). Qed.

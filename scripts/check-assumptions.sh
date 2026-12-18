@@ -1259,6 +1259,44 @@ check_closed "IR2 lowcase_key and resumption" "$tmp/CheckIR2b.v" -R _build/defau
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIR2b.v")" -eq 15 ] \
   || { echo "error: expected 15 IR2 lowcase/resumption theorems in the list" >&2; exit 1; }
 
+# bridge/ImplTiles.v and the AD2 additions: provenance of committed
+# requests, the computed lowcase_key in the write, resumption over any
+# number of calls (docs/assurance-closure.md, AD2).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckAD2.v" <<'V'
+From FvNgxBridge Require ImplTiles HeaderLowcase ParseResume ImplConn ImplScope ImplRaw.
+Print Assumptions ImplTiles.rrun_suffix.
+Print Assumptions ImplTiles.hrun_suffix.
+Print Assumptions ImplTiles.ngx_run_suffix.
+Print Assumptions ImplTiles.ngx_req_suffix.
+Print Assumptions ImplTiles.c_req_suffix.
+Print Assumptions ImplTiles.sl_app_le.
+Print Assumptions ImplTiles.sl_split.
+Print Assumptions ImplTiles.cbuf_sl.
+Print Assumptions ImplTiles.tile_of.
+Print Assumptions ImplTiles.tiles_snoc.
+Print Assumptions ImplTiles.tiles_ext.
+Print Assumptions ImplTiles.tiles_le.
+Print Assumptions ImplTiles.tiles_accept.
+Print Assumptions ImplTiles.tiles_slice.
+Print Assumptions ImplScope.conn_from_wire.
+Print Assumptions ImplScope.conn_tiles.
+Print Assumptions HeaderLowcase.c_keys_bridge.
+Print Assumptions ImplConn.cwrite_k_eq.
+Print Assumptions ImplConn.cwrite_k_bridge.
+Print Assumptions ParseResume.parse_prefix.
+Print Assumptions ParseResume.parse_calls.
+Print Assumptions ParseResume.parse_calls_fresh.
+Print Assumptions ParseResume.krun_inv.
+Print Assumptions ParseResume.chunked_calls.
+Print Assumptions ParseResume.chunked_calls_finish.
+Print Assumptions ParseResume.chunked_saved_adjust.
+V
+check_closed "AD2 provenance and composition" "$tmp/CheckAD2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
+  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckAD2.v")" -eq 26 ] \
+  || { echo "error: expected 26 AD2 theorems in the list" >&2; exit 1; }
+
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
 # move when these grow.
