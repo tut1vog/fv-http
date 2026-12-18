@@ -2748,10 +2748,10 @@ Print Assumptions H3EarlyRun.early3_reset_witness.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 
-# AA01-AA09, AB01-AB07: profile inference for closed-source implementations
+# AA01-AA09, AB01-AB07, AC01-AC08: profile inference for closed-source implementations
 # (docs/profile-inference.md).
 cat > "$tmp/CheckInfer.v" <<'V'
-From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage.
+From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -2830,6 +2830,29 @@ Print Assumptions Coverage.impl_semantic_covered.
 Print Assumptions Coverage.impl_semantic_covered_cand.
 Print Assumptions Coverage.acceptance_cannot_decide_semantic.
 Print Assumptions Coverage.node_acceptance_gap.
+Print Assumptions ProfileEquiv.bcs_req.
+Print Assumptions ProfileEquiv.cp_req.
+Print Assumptions ProfileEquiv.ReqLine_uncr.
+Print Assumptions ProfileEquiv.acc_frame.
+Print Assumptions ProfileEquiv.acc_iff_frame.
+Print Assumptions ProfileEquiv.frame_stream.
+Print Assumptions ProfileEquiv.stream_frame.
+Print Assumptions ProfileEquiv.bcs_redundant.
+Print Assumptions ProfileEquiv.cp_redundant.
+Print Assumptions ProfileEquiv.norm_equiv.
+Print Assumptions ProfileEquiv.norm_idem.
+Print Assumptions ProfileEquiv.equiv_iff_norm.
+Print Assumptions ProfileEquiv.probes_separate.
+Print Assumptions ProfileEquiv.cand_iff_equiv.
+Print Assumptions ProfileEquiv.cand_behaviour.
+Print Assumptions ProfileEquiv.covers_invariant.
+Print Assumptions ProfileEquiv.inspector_invariant.
+Print Assumptions ProfileEquiv.backend_invariant.
+Print Assumptions ProfileEquiv.pointwise_gamma.
+Print Assumptions ProfileEquiv.pointwise_nosmuggle.
+Print Assumptions ProfileEquiv.property_decided.
+Print Assumptions ProfileEquiv.norm_fixed.
+Print Assumptions ProfileEquiv.node_param_vs_behaviour.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 

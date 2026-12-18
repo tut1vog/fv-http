@@ -1,6 +1,6 @@
 # 闭源实现的 Profile 推断（AA 阶段）
 
-读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
+读不到源码时，能否只凭有限的外部可观测行为，形式化地推断实现可能属于哪些 profile，并证明在这些可能的 profile 下哪些安全性质仍然成立？本阶段（AA01–AA09）在 Rocq 里回答这个问题；AB01–AB08 是对 AA 的评审修订，第 8、9 节和各节标注 AB 的部分是修订内容；AC01–AC08（第 11 节）研究 profile 的观察等价与规范化。按项目决定，这里的「黑盒」全部是本仓库里的模型，不运行任何真实程序。
 
 ## 1. 三个问题分开回答
 
@@ -33,7 +33,7 @@
 - **AA05**：`equiv_indistinguishable`：等价的 profile 对任何证据同进同出；`not_invariant_undetermined`：区分两个等价 profile 的性质，任何二者都相容的证据都定不下来。
 - **AA06 / Theorem B**：`identification_complete`：用可分离的探针集探测真实 profile，剩下的恰好是它的等价类；`separating_exists`：每对 profile 要么等价、要么有一个区分输入时（`Distinguishable`），有限可分离探针集存在；`finite_identification` 把两者合起来；`invariant_determined`：等价下不变的性质，类辨识出来后即被决定。
 - `coarser_equiv`、`compat_coarsen`：粗的观察只会合并等价类，细观察下的证据也是粗观察下的证据。
-- **AB07 参数可辨识与行为可辨识**：`BehaviourDetermined H E`：剩余候选在全部输入上行为相同。参数定不下来不等于行为定不下来：语义不读的参数永远定不下来，而行为已经确定（`param_not_behaviour`，一个最小例子）；行为确定后，所有在等价下不变的性质都被决定（`behaviour_determined_invariant`）。第 6 节的两个未定点目前只证明了是**参数**未定；它们是否也是**行为**未定，是开放问题（第 11 节 AC03）。
+- **AB07 参数可辨识与行为可辨识**：`BehaviourDetermined H E`：剩余候选在全部输入上行为相同。参数定不下来不等于行为定不下来：语义不读的参数永远定不下来，而行为已经确定（`param_not_behaviour`，一个最小例子）；行为确定后，所有在等价下不变的性质都被决定（`behaviour_determined_invariant`）。第 6 节的两个未定点是**参数**未定，但不是**行为**未定：第 11 节证明它们在全部输入上冗余，Node.js 的候选集合因此是 `param_not_behaviour` 的一个真实 HTTP 实例（`ProfileEquiv.node_param_vs_behaviour`）。
 
 ## 4. 有限观察的极限（`theories/Limits.v`，AA08 / Theorem A）
 
@@ -70,7 +70,7 @@
 - `three_valued_loses`：换一组证据就不行：只看到探针 23 被拒时，`lenient` 被排除，但它的每个点都出现在某个候选里。
 - **AA07 实例**：`Covers f q`：`q` 接受的每个请求，检查器 `f` 都以同样的边界和读法接受（检查器能看到后端真正执行的东西）。`cand_covered`：证据显示黑盒拒绝冒号前空白时，最宽松的 RFC 请求解析器覆盖全部候选，未定的点不影响结论；`cand_not_covered`：证据里一个区分探针就让全部候选都不被覆盖；`impl_accept_covered`（AB05 前叫 `impl_covered`）：在存在某个 profile 以接受观察表示实现的前提下，**只把接受覆盖**推到实现上，边界和读法没有传过去，因为实现被看成 `bytes -> bool`。完整的分层见第 9 节。
 
-**限制。** 两个未定点只是对这组探针未定，而且只是参数未定（第 3 节 AB07）。它们是否在全部输入上观察等价（行为上的不可辨识），需要穿过解析器的证明，这里没有做。
+**两个未定点在行为上冗余。** 第 11 节（AC03）证明：request-line 宽松时 `bare_cr_start` 的取值、拒绝其他编码时 `comp_params` 的取值，都不改变任何输入上的 `Req` 推导。所以候选集合里剩下的 profile 在全部输入上行为相同，未定的只是参数。
 
 ## 7. 盲测（`theories/InferenceValidation.v`，AA09）
 
@@ -130,19 +130,33 @@ L1–L4 和 `docs/assurance.md` 第 5 节的 S/M/I/V/C/R 都以读源码或代�
 | B1 | 有有限的相容性观察，候选集合没有机器证明 | — |
 | B2 | 候选集合的推断正确性经机器证明：真实 profile 不会被删去，零候选可判，推断过程对任意 oracle 报告冲突 | `inference_sound`、`empty_refutes`、`infer_conflict_iff` |
 | B3a | 对给定的观察集，候选集合的刻画完备（任意 oracle） | `infer_consistent_exact`、`h1_cand_iff` |
-| B3b | 观察集对假设空间辨识完备：剩余候选在全部输入上观察等价 | **未达到**。`finite_identification` 只是一般的存在定理；当前 24 个探针是否可分离全部 profile、两个未定参数是否行为等价，都没有证明 |
+| B3b | 观察集对假设空间辨识完备：剩余候选在全部输入上观察等价 | 对 HTTP/1.1 请求 profile 的接受、分帧与连接序列观察**已达到**（AC07）：`ProfileEquiv.probes_separate`、`cand_iff_equiv`、`cand_behaviour`。`finite_identification` 仍只是一般的存在定理 |
 | B4 | 在写明的实现限制下（如状态数上界），有完备的一致性验证证明 | 未达到；`Limits.v` 说明没有这种限制时不可能（包括自适应探测） |
 
 本阶段的结论都是对模型黑盒说的，没有观察任何真实软件，所以表中各项是方法达到的等级，不是任何真实实现的等级。B 等级只说明候选集合可信到什么程度；从候选集合到实现的安全结论还要经过第 9 节的表示前提，观察到哪一层，就最多传递哪一层。
 
-## 11. 后续
+## 11. 观察等价与规范化（`theories/ProfileEquiv.v`，AC01–AC08）
 
-评审建议先做 AB（本次已完成），再做 AC：Profile 的观察等价与规范化，暂缓扩充决策点。
+**AC01–AC02 三种观察等价。** `acc_equiv`（接受）、`frame_equiv`（后端视图 `be_spec`：方法、target、内容、剩余字节）、`stream_equiv`（一条连接上的请求序列 `be_stream`）。在 profile 空间里三者重合：`acc_frame`、`acc_iff_frame`、`frame_stream`、`stream_frame`。原因是两个 profile 都接受时读法和边界相同（`Ambiguity.req_unique`），所以接受相同就推出分帧相同。对任意实现这不成立（第 9 节 `acceptance_cannot_decide_semantic`），差别正在于 profile 空间本身的结构。完整结果（含拒绝状态码与关闭标志）的等价比这三者细，这里没有用到。
 
-- AC01–AC02：为接受、完整结果、边界和轨迹分别定义观察等价，证明它们之间的包含关系。
-- AC03：证明探针 12、23 的未定参数在全部输入上行为等价（或给出区分输入）。若两者在接受观察下都冗余且没有别的冗余，接受观察下的等价类数是 9 × 2^20 = 9,437,184（目前是待证的猜想）。
-- AC04–AC06：profile 规范化函数，证明保持观察语义和唯一性条件。
-- AC07：当前 24 个探针能否辨识全部等价类（即 B3b）。
-- AC08：哪些安全性质在相应等价类中不变。
-- 之后再考虑拆分 `lenient_request_line`（第 7 节第 2 条揭示的可表达性缺口）、偏差层进入假设空间、更细的 lens 与写出器的序列化维度。
+**AC03 两个未定参数在全部输入上冗余。**
+
+| 定理 | 内容 | 原因 |
+| --- | --- | --- |
+| `bcs_req`、`bcs_redundant` | `lenient_request_line` 为真时，`bare_cr_start` 的取值不改变任何 `Req` 推导 | 宽松的 request-line 本来就把裸 CR 当空白读（`ReqLine_uncr`：CR 换成 SP 前后读出同一个 request-line）；PStart 位置别处没有裸 CR 能起作用 |
+| `cp_req`、`cp_redundant` | `other_codings` 为假时，`comp_params` 的取值不改变任何 `Req` 推导 | 带参数的压缩编码要求编码列表不只是 `chunked`，而那时已经被 `other_codings` 拒绝（`comp_param_chunked`） |
+
+证明靠一组同余引理（`Fields_congr`、`Chunked_congr`、`Body_congr`、`Framing_congr`、`ReqBody_congr`、`ReqLine_congr`、`target_ok_congr`）：每个关系只通过列出的决策点读 profile。
+
+**AC04–AC06 规范形。** `norm` 把两个冗余点清成 `false`。`norm_equiv`：规范化保持行为；`norm_idem`：幂等；`equiv_iff_norm`：两个 profile 等价当且仅当规范形相同，所以规范形恰好代表等价类；`norm_fixed`：规范形就是满足「宽松 request-line 则 `bare_cr_start` 为假」和「拒绝其他编码则 `comp_params` 为假」的 profile，共 3 × 3 × 2^20 = 9,437,184 个。这就是接受（也是分帧、连接序列）观察下的等价类数，评审里的猜想由此得证。
+
+**AC07 探针集辨识完备。** `probes_separate`：两个 profile 等价，当且仅当它们对 24 个探针的回答相同；`cand_iff_equiv`：探测任何 profile 后的候选集合恰好是它的等价类；`cand_behaviour`：剩余候选的行为总是确定的。这把第 10 节的 B3b 升级为已达到（对这三种观察）。
+
+**AC08 等价类内不变的性质。** `covers_invariant`、`inspector_invariant`：`Covers f q` 对后端一侧和检查器一侧都在等价类内不变；`backend_invariant`：只逐点读后端视图的性质都不变，`pointwise_gamma`、`pointwise_nosmuggle` 说明 `Refine.gamma W` 和 `Refine.NoSmuggle F` 属于这类；`property_decided`：任何不变性质，对任何真实 profile，24 个探针给出的判断都是 Confirmed 或 Refuted，不会是 Undetermined。
+
+## 12. 后续
+
+- 完整结果（拒绝状态码、关闭标志）的观察等价与对应的等价类数。
+- 拆分 `lenient_request_line`（第 7 节第 2 条揭示的可表达性缺口），之后重新计算等价类与探针集。
+- 偏差层（`Deviation.v`）进入假设空间，使函数模型也有候选；写出器的序列化维度。
 - 研究方向：在尽可能弱的表示前提下传递尽可能强的性质，例如只假设局部精化而不是与某个 profile 完全等价。
