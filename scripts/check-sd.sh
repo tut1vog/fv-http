@@ -30,7 +30,7 @@ python3 scripts/sd-signature.py --check docs/smuggling-signature-audit.md
 # SD38: the frozen candidate definitions have not changed.
 python3 scripts/sd-freeze.py --check
 # SD151: the dependency graph in the v18 audit is the one the sources give.
-python3 scripts/sd-depgraph.py --check docs/smuggling-audit-v18.md
+python3 scripts/sd-depgraph.py --check docs/smuggling-core-v19.md
 # SD54: the review script's unit tests and the v5 reproduction.
 python3 scripts/test_sd_review.py
 finish_checks
