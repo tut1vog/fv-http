@@ -9,7 +9,7 @@ Usage: scripts/dep-graph.py [--mermaid]
 import re, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent / "theories"
 LAYER = ["ChainTrace", "H2Chain", "H3Chain", "SFChain", "CrossOrigin", "XSpec",
-         "H2Accept", "H3Bound", "ChainSecure", "H2Run", "H3Run", "Sat"]
+         "H2Accept", "H3Bound", "ChainSecure", "H2Run", "H3Run", "Sat", "H2Glue"]
 
 def deps(name):
     src = (root / f"{name}.v").read_text()

@@ -214,11 +214,18 @@ Section Input.
   (** Z06: a frame the stream did not accept ([ok] false: the connection
       answered with a stream error) still goes through the HPACK decoder,
       which keeps the connection's table in step (RFC 9113 §4.3), but
-      adds nothing to the stream's input. *)
+      adds nothing to the stream's input.  R01: the field block it
+      carries is still assembled ([i_blk]), so that a CONTINUATION that
+      follows a rejected HEADERS frame decodes the whole block: the
+      decoder state does not depend on which frames the streams accepted
+      ([H2Glue.in_run_ok_hst]). *)
+  Definition keep_blk (I I' : nat -> sin) (s : nat) : nat -> sin :=
+    upd_in I s (SIn (i_blk (I' s)) (i_fs (I s)) (i_data (I s)) (i_tr (I s))).
+
   Definition in_frame (hst : Hpack.hstate) (I : nat -> sin) (f : H2Wire.frame) (ok : bool)
     : option (Hpack.hstate * (nat -> sin)) :=
     match in_frame0 hst I f with
-    | Some (hst', I') => Some (hst', if ok then I' else I)
+    | Some (hst', I') => Some (hst', if ok then I' else keep_blk I I' (H2Wire.f_sid f))
     | None => None
     end.
 

@@ -129,7 +129,7 @@ Qed.
     non-trivially, for any origin records. *)
 Theorem chain_secure_sat (O : Type) (orgsB orgsF : nat -> O) :
   (exists S, JReach 1000 never hostv_ex true part_ex (spec_full_mr strict) S /\ NonTrivial1 S /\
-     ChainSecure1 hostv_ex O orgsB orgsF S) /\
+     ChainSecure1 1000 never hostv_ex true part_ex strict O orgsB orgsF S) /\
   (exists S, HRex S /\ NonTrivial2 S /\
      ChainSecure2 H2State.p_lenient H2State.RServer 100 hostv_h2 O orgsB orgsF S) /\
   (exists S, JRex S /\ NonTrivial3 S /\
@@ -153,4 +153,36 @@ Proof.
                   (spec_full_tr_ws_sp strict) (spec_full_stable strict) S Hr Rt) as ((_ & P & _) & _).
       intros E. pose proof (prefix_by_length _ _ _ P) as L. destruct (j3reach_h3xf _ _ _ _ _ _ _ _ _ _ _ _ _ S Hr) as (_ & Ef & _). rewrite Ef, E, Lg in L. cbn in L. lia.
     + exact (h3_chain_secure _ _ _ _ _ _ _ _ part3 strict _ O orgsB orgsF S hostv3_ok (fun b => app_nil_r b) Hr Rt).
+Qed.
+
+(** ** R03: the origin condition fires.  On the HTTP/2 run the commit list
+    is [[3; 1]] and the back end got two requests.  A back-end record
+    [orgs_b2] that gives request [i] the origin of the [i]-th committed
+    stream, and front-end labels that name each stream by its number,
+    agree through the commit list ([OriginAgree]) with two distinct
+    origins; [ChainSecure2]'s origin conjunct then gives each back-end
+    request its stream, carrying that stream's origin. *)
+Definition orgs_b2 (i : nat) : nat := nth i [3; 1] 0.
+Definition orgs_f2 (s : nat) : nat := s.
+
+Theorem h2_origin_fires_sat :
+  exists S, HRex S /\ NonTrivial2 S /\
+    CrossOrigin.OriginAgree nat orgs_b2 orgs_f2 (h_cm S) (length (s_got _ _ _ (h_s2 S))) /\
+    orgs_b2 0 <> orgs_b2 1 /\
+    length (s_got _ _ _ (h_s2 S)) = 2 /\
+    (forall i a, nth_error (s_got _ _ _ (h_s2 S)) i = Some a ->
+      exists s rin, nth_error (h_cm S) i = Some s /\ orgs_b2 i = orgs_f2 s /\
+        front_h2 S s rin /\ R_h2 hostv_h2 rin a).
+Proof.
+  destruct chain_h2_witness as (S & H & Ob & _ & Rt).
+  pose proof Ob as Ob'. unfold hobserve in Ob'. injection Ob' as _ Ecm Lw Lg _ _.
+  assert (Hc : ChainSecure2 H2State.p_lenient H2State.RServer 100 hostv_h2 nat orgs_b2 orgs_f2 S)
+    by exact (h2_chain_secure _ _ _ _ _ part_h2 _ _ strict nat orgs_b2 orgs_f2 S hostv_h2_ok (fun b => app_nil_r b) H Rt).
+  assert (A : CrossOrigin.OriginAgree nat orgs_b2 orgs_f2 (h_cm S) (length (s_got _ _ _ (h_s2 S)))).
+  { intros i Hi. rewrite Lg in Hi. rewrite Ecm. unfold orgs_b2, orgs_f2.
+    destruct i as [|[|i]]; [reflexivity|reflexivity|lia]. }
+  exists S. split; [exact H|]. split.
+  - repeat split; intros E; [rewrite E in Ecm|rewrite E in Lw|rewrite E in Lg]; discriminate.
+  - split; [exact A|]. split; [unfold orgs_b2; cbn; discriminate|]. split; [exact Lg|].
+    destruct Hc as (_ & Ho & _). exact (Ho A).
 Qed.

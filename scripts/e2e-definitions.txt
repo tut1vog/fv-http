@@ -139,3 +139,11 @@ ChainSecure.ChainSecure3
 Sat.NonTrivial1
 Sat.NonTrivial2
 Sat.NonTrivial3
+H2Chain.keep_blk
+ChainSecure.LifecycleSecure1
+ChainSecure.FieldsBound3
+H2Glue.u_step
+H2Glue.u_run
+H2Glue.Rf
+H2Glue.fields_eq
+H2Glue.in_run_z06

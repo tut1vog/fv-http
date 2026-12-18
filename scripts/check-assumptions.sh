@@ -2069,9 +2069,9 @@ Print Assumptions InstGrpc.grpc_msg_ends_ex.
 V
 check_closed "instantiation" "$tmp/CheckInst.v" -R _build/default/theories FvHttp
 
-# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X09, Y01-Y08, Z01-Z08): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v, H2Chain.v, H2Run.v, H3Chain.v, H3Run.v, SFChain.v, CrossOrigin.v, XSpec.v, H2Accept.v, H3Bound.v, ChainSecure.v, Sat.v.
+# Proof migration (E01-E05, U1, R01-R06, U5, U2, U3, V01-V07, security, W01-W08, X01-X09, Y01-Y08, Z01-Z08, R01-R04): every lemma and theorem of Legacy.v, ProfileRefine.v, CrossId.v, E2E.v, DownOrder.v, H3Live.v, TraceRefine.v, CloseExec.v, Middle.v, NgxFull.v, RelayClose.v, TraceFull.v, SpFull.v, NgxPolicy.v, NgxE2E.v, HapFull.v, ScopeCompose.v, ClosePolicy.v, Security.v, SecTight.v, ChainTrace.v, ChainBatch.v, ChainRun.v, HapTrace.v, SecLattice.v, SecObs.v, ChainOrigin.v, ChainRelay.v, H2Chain.v, H2Run.v, H3Chain.v, H3Run.v, SFChain.v, CrossOrigin.v, XSpec.v, H2Accept.v, H3Bound.v, ChainSecure.v, Sat.v, H2Glue.v.
 cat > "$tmp/CheckLegacy.v" <<'V'
-From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay H2Chain H2Run H3Chain H3Run SFChain CrossOrigin XSpec H2Accept H3Bound ChainSecure Sat.
+From FvHttp Require Legacy ProfileRefine CrossId E2E DownOrder H3Live QpackStatic TraceRefine CloseExec Middle NgxFull RelayClose TraceFull SpFull NgxPolicy NgxE2E HapFull ScopeCompose ClosePolicy Security SecTight ChainTrace ChainBatch ChainRun HapTrace SecLattice SecObs ChainOrigin ChainRelay H2Chain H2Run H3Chain H3Run SFChain CrossOrigin XSpec H2Accept H3Bound ChainSecure Sat H2Glue.
 Print Assumptions Legacy.Forall2_eq_refl.
 Print Assumptions Legacy.Forall2_eq_eq.
 Print Assumptions Legacy.legacy_prefix_by.
@@ -2572,6 +2572,7 @@ Print Assumptions ChainSecure.forall2_nth_r.
 Print Assumptions ChainSecure.h1_chain_secure.
 Print Assumptions ChainSecure.h2_chain_secure.
 Print Assumptions ChainSecure.h3_chain_secure.
+Print Assumptions ChainSecure.h3_chain_secure_bound.
 Print Assumptions Sat.h1_final_sat.
 Print Assumptions Sat.h2_final_sat.
 Print Assumptions Sat.st_d_some.
@@ -2579,6 +2580,36 @@ Print Assumptions Sat.st_d_reach.
 Print Assumptions Sat.h2_final_strict_sat.
 Print Assumptions Sat.h3_final_sat.
 Print Assumptions Sat.chain_secure_sat.
+Print Assumptions Sat.h2_origin_fires_sat.
+Print Assumptions H2Glue.orel_trans.
+Print Assumptions H2Glue.fields_eq_refl.
+Print Assumptions H2Glue.fields_eq_trans.
+Print Assumptions H2Glue.Rf_trans.
+Print Assumptions H2Glue.Bq_trans.
+Print Assumptions H2Glue.fields_eq_upd.
+Print Assumptions H2Glue.blk_eq_upd.
+Print Assumptions H2Glue.upd_in_same.
+Print Assumptions H2Glue.upd_in_ne.
+Print Assumptions H2Glue.strip_pad_false.
+Print Assumptions H2Glue.strip_headers_false.
+Print Assumptions H2Glue.in_run_app2.
+Print Assumptions H2Glue.in_frame_true.
+Print Assumptions H2Glue.in_frame0_other.
+Print Assumptions H2Glue.close_u.
+Print Assumptions H2Glue.close_blk_fields.
+Print Assumptions H2Glue.in_frame0_cont.
+Print Assumptions H2Glue.cont_run.
+Print Assumptions H2Glue.in_run_glue_fuel.
+Print Assumptions H2Glue.in_run_glue.
+Print Assumptions H2Glue.close_blk_blk.
+Print Assumptions H2Glue.in_frame0_blk.
+Print Assumptions H2Glue.in_frame_blk.
+Print Assumptions H2Glue.in_run_ok_blk.
+Print Assumptions H2Glue.in_run_ok_hst.
+Print Assumptions H2Glue.combine_split_fs.
+Print Assumptions H2Glue.all_ok_fst.
+Print Assumptions H2Glue.hreach_glue.
+Print Assumptions H2Glue.glue_split_witness.
 V
 check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 

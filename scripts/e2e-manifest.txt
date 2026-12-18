@@ -228,3 +228,10 @@ Sat.h2_final_sat
 Sat.h2_final_strict_sat
 Sat.h3_final_sat
 Sat.chain_secure_sat
+ChainSecure.h3_chain_secure_bound
+Sat.h2_origin_fires_sat
+H2Glue.in_run_glue
+H2Glue.in_run_ok_blk
+H2Glue.in_run_ok_hst
+H2Glue.hreach_glue
+H2Glue.glue_split_witness
