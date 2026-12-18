@@ -14,8 +14,10 @@ fv-http 的 nginx 定理（`ngx_refines`、`ngx_headers_refines`、`ngx_reqline_
 | `BridgeHost.validate_host_bridge` | `NgxReq.validate_host` | `SpecHost.host_model`（`Verif_host.body_ngx_http_validate_host`） | 任意字节串：fv-http 接受当且仅当 C 返回 `NGX_OK` |
 | `BridgePrh.prh_bridge`、`BridgePrh.ngx_req_prh` | `NgxReq.ngx_req` 在 `handle_all` 与读体之间的检查链（`BridgePrh.fv_prh`） | `SpecPrhHeader.spec_process_request_header`（`Verif_prh_header.body_ngx_http_process_request_header`） | `ngx_http_process_request_header`：对请求行给出的方法与版本、头部处理函数留下的 Host / Content-Length / Transfer-Encoding，fv-http 拒绝当且仅当 C 返回 `NGX_ERROR`；接受时 fv-http 读体的方式（chunked、定长、无体）就是 C 留在 `r->headers_in` 里的 `chunked` 与 `content_length_n`。`ngx_req_prh` 说明 `ngx_req` 正是按这条检查链决定的 |
 | `BridgeProxyRequest.create_request_bridge` | `Pair.ngx_fwd hostv true part m t fs ch body`（写出器） | `SpecProxyRequest.request`（`Verif_pcr_main.body_pcr`，fv-nginx 的 `ngx_http_proxy_create_request-proof`） | 默认配置（只配 `proxy_pass`，`proxy_request_buffering on`）：C 写进它分配的缓冲区的字节，接上它链在后面的客户端请求体，就是 `ngx_fwd` 那条请求的字节，只是每个字段行写成「name: value」（`qw_bytes_sp`）；`create_request_bridge_qw` 把它写成 fv-http 自己的形式：`qw_bytes` 作用在同一条请求、每个字段值前多一个 SP 上 |
+| `BridgeConn.conn_bridge`、`handle_conn_bridge`（IC04） | `NgxReq.handle` 的 Connection 分支 | `SpecConnType.conn_type`（fv-nginx `ConnTypePure.conn_type_pure` 证明它就是 `Verif_conn.body_ngx_http_process_connection` 合同里的 `HdrModel.conn_type`） | 值不含 NUL、后跟调用方写的 NUL 时，连接类型相同；`ImplDecide.t_handle` 直接用 C 模型（见 `docs/impl-closure.md`） |
+| `BridgeStatusLine.status_bridge`（IC08） | `NgxResp.srun` | `SpecStatusLine.parse`（`Verif_status_line.body_ngx_http_parse_status_line`） | 上游状态行，一次整段调用：接受当且仅当 `NGX_OK`，版本、状态码、行尾相同 |
 
-六组定理都不依赖任何公理（`Print Assumptions` 为 `Closed under the global context`）。
+八组定理都不依赖任何公理（`Print Assumptions` 为 `Closed under the global context`）。
 
 `reqline_bridge` 这次多给出一项：C 留下的方法码 `r->method` 是方法字节的 `ReqLineStep.mval`。`prh_bridge` 用的方法码就是它，版本是 `1000 + minor`（`BridgePrh.reqline_major`：HTTP/0.9 之外主版本号只能是 1），所以两条定理接得上。`prh_bridge` 的前提是 fv-http 建模的默认配置（`allow_connect` 关），以及 `ngx_http_set_virtual_server` 被调用时成功（只在请求行和 Host 都没给出主机时调用，默认配置下取默认 server；fv-http 不建虚拟主机）。
 
@@ -23,7 +25,7 @@ fv-http 的 nginx 定理（`ngx_refines`、`ngx_headers_refines`、`ngx_reqline_
 
 fv-nginx 一侧这条合同有一处要注意：它的审计结果（`build-status.tsv`）记着依赖一个未证明的 `Parameter`，`Verif_hash_find.base_aligned8`（来自它调用的 `ngx_http_set_virtual_server` 所用的 `ngx_hash_find` 证明，说散列表基址按 8 字节对齐）。这是 fv-nginx 的可信基，不是桥接引入的；桥接定理本身没有公理。
 
-fv-nginx 一侧的模型原样复制在 `bridge/nginx/`，`bridge/nginx/MANIFEST.sha256` 记下它们的哈希；它们来自 fv-nginx 的 `results/ngx_http_parse_request_line-proof-1.31.10`、`ngx_http_parse_chunked-proof`、`ngx_http_parse_header_line-proof-1.31.9`、`ngx_http_validate_host-proof`、`ngx_http_process_request_header-proof`、`ngx_http_proxy_create_request-proof`（这几个结果的 `targets` 都含 1.31.10；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间没有变化）。fv-nginx 更新这些文件时，按哈希核对后再复制。
+fv-nginx 一侧的模型原样复制在 `bridge/nginx/`，`bridge/nginx/MANIFEST.sha256` 记下它们的哈希；它们来自 fv-nginx 的 `results/ngx_http_parse_request_line-proof-1.31.10`、`ngx_http_parse_chunked-proof`、`ngx_http_parse_header_line-proof-1.31.9`、`ngx_http_validate_host-proof`、`ngx_http_process_request_header-proof`、`ngx_http_proxy_create_request-proof`，以及 IC 阶段的 `ngx_http_process_connection-proof`（`SpecConnType.v`，fv-nginx 提交 8615ffd）、`ngx_http_parse_status_line-proof-1.31.10`（`SpecStatusLine.v`）（这几个结果的 `targets` 都含 1.31.10；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间没有变化）。fv-nginx 更新这些文件时，按哈希核对后再复制。
 
 请求行分几次读到、或被挪到更大的缓冲区时，fv-nginx 的 `SpecProcessLine.reach_parse` 说明结果与一次读完整行相同，所以 `reqline_bridge` 也覆盖调用方。chunked 和头部行的调用方按「一个缓冲区装下全部输入」建模；跨缓冲区续读没有证明。
 
@@ -67,7 +69,7 @@ fv-nginx 的 `ngx_http_proxy_create_request-proof` 证明：在默认配置走�
 
 ## 还没有接上的部分
 
-- `ngx_http_process_connection`、unique header 检查和 1xx 处理：fv-nginx 有前两项的 VST 结果（`ngx_http_process_connection-proof`、`ngx_http_process_unique_header_line-proof`），但它们的合同直接讲 `r->headers_in` 里的指针与标志，没有像 `SpecPrhHeader` 那样的纯函数模型可以比较，这次没有接。`NgxReq.handle_all` 与这两个处理函数之间仍是人工核对（再加上 `validation/nginx-h2h3/` 在 HTTP/2、HTTP/3 上对同一批处理函数的实测）。
+- （IC04 起 `ngx_http_process_connection` 已接上，见上表。）unique header 检查和 1xx 处理：fv-nginx 有前一项的 VST 结果（`ngx_http_process_unique_header_line-proof`），但它的合同直接讲 `r->headers_in` 里的槽位，没有像 `SpecPrhHeader` 那样的纯函数模型可以比较，这次没有接。`NgxReq.handle_all` 的分派与 unique 部分仍是人工核对（再加上 `validation/nginx-h2h3/` 在 HTTP/2、HTTP/3 上对同一批处理函数的实测）。
 - chunked 与头部行跨缓冲区续读（见上）。
 - 实现上限（缓冲区大小、`max_headers`、`client_max_body_size`）照旧不在模型里。
 

@@ -1,0 +1,21 @@
+# IC02: C function -> fv-nginx result and VST statement -> pinned pure model -> fv-http bridge theorem -> fv-http model -> link to the main theorems.
+# Checked by scripts/check-impl-closure.py (fv-http side always; fv-nginx side when FV_NGINX points to a checkout of the pinned commit).
+# link: used = in the proof term of every main theorem (scripts/impl-deps.py USED); off = proven, not on that path (UNUSED); manual = no machine-checked link.
+id	c_function	fv_nginx_result	vst_statement	spec_file	bridge_theorem	fvhttp_model	link
+M01	ngx_http_parse_request_line	ngx_http_parse_request_line-proof-1.31.10	Verif_request_line.body_ngx_http_parse_request_line	SpecRequestLine.v	BridgeReqLine.reqline_bridge	NgxReqLine.ngx_reqline	used
+M02	ngx_http_validate_host	ngx_http_validate_host-proof	Verif_host.body_ngx_http_validate_host	SpecHost.v	BridgeHost.validate_host_bridge	NgxReq.validate_host	used
+M03	ngx_http_parse_header_line	ngx_http_parse_header_line-proof-1.31.9	Verif_header.body_ngx_http_parse_header_line	SpecHeader.v	BridgeHeaders.headers_bridge	NgxHeaders.ngx_headers	used
+M04	ngx_http_process_request_header	ngx_http_process_request_header-proof	Verif_prh_header.body_ngx_http_process_request_header	SpecPrhHeader.v	BridgePrh.prh_bridge	BridgePrh.fv_prh	used
+M05	ngx_http_parse_chunked	ngx_http_parse_chunked-proof	Verif_chunked.body_ngx_http_parse_chunked	SpecChunked.v	BridgeChunked.chunked_bridge	NgxChunked.ngx_chunked	used
+M06	ngx_http_proxy_create_request	ngx_http_proxy_create_request-proof	Verif_pcr_main.body_pcr	SpecProxyRequest.v	BridgeProxyRequest.create_request_bridge	Pair.ngx_fwd	used
+M07	ngx_http_process_connection	ngx_http_process_connection-proof	ConnTypePure.conn_type_pure	SpecConnType.v	BridgeConn.conn_bridge	NgxReq.handle (Connection)	used
+M08	ngx_http_parse_status_line	ngx_http_parse_status_line-proof-1.31.10	Verif_status_line.body_ngx_http_parse_status_line	SpecStatusLine.v	BridgeStatusLine.status_bridge	NgxResp.srun	off
+M09	ngx_http_parse_header_line (across reads)	ngx_http_parse_header_line-proof-1.31.9	Verif_header.body_ngx_http_parse_header_line	SpecHeader.v	HeaderReads.hreads_eq	BridgeHeaders.hcaller	off
+M10	ngx_http_parse_request_line (across reads)	ngx_http_parse_request_line-proof-1.31.10	SpecRequestLine.parse_concat	SpecRequestLine.v	-	-	manual
+M11	ngx_http_process_unique_header_line	ngx_http_process_unique_header_line-proof	Verif_unique.body_ngx_http_process_unique_header_line	-	-	NgxReq.handle (unique names)	manual
+M12	ngx_http_process_request_headers (dispatch, max_headers, buffers)	ngx_http_process_request_headers-proof	PrhProps.P_known	-	-	BridgeHeaders.hcaller, NgxReq.handle_all	manual
+M13	ngx_http_process_request_line (408/400/414/505, hand-off)	ngx_http_process_request_line-proof	Verif_process_line.body_ngx_http_process_request_line	-	-	ImplDecide.c_req	manual
+M14	ngx_http_read_request_header	ngx_http_read_request_header-proof	Verif_read_header.body_ngx_http_read_request_header	-	-	ImplConn recv step	manual
+M15	ngx_http_alloc_large_header_buffer	ngx_http_alloc_large_header_buffer-proof	Verif_alloc_large.body_alloc_large	-	-	-	manual
+M16	ngx_http_request_body_chunked_filter	ngx_http_request_body_chunked_filter-proof	Verif_rb_chunked.body_chunked	-	-	BridgeChunked.caller	manual
+M17	ngx_http_proxy_process_header (upstream header lines and handlers)	-	-	-	-	NgxResp.urun, NgxResp.uhandle_all	manual

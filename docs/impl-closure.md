@@ -1,0 +1,148 @@
+# IC：nginx 实现闭合（固定版本、固定配置、固定协议路径）
+
+本阶段的问题是：对固定版本、固定配置、固定协议路径的 nginx，从真实 C 代码到最终安全性质的人工假设，有多少可以换成机器检查的证明。每一项按四个维度评估：
+
+- **假设消解**：消掉了哪一条人工假设；
+- **证明连接**：新定理是否进入主定理的证明项（`scripts/impl-deps.py` 源码扫描，`scripts/impl-deps-term.py` 证明项检查）；
+- **适用范围**：是否增加了输入或配置上的新限制；
+- **实现对应**：能否追到固定版本下的具体 C 函数与 VST 合同（`docs/impl-closure-map.tsv`，`scripts/check-impl-closure.py` 检查）。
+
+本项目只做形式化证明和模型里的见证，不在真实 nginx 上复现任何行为。
+
+## IC01：固定的范围
+
+| 项 | 固定值 |
+| --- | --- |
+| nginx | 1.31.10，源码包 sha256 `a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3`（fv-nginx 各结果 `result.json` 的 `targets` 记录同一值；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间未变，故 `parse_header_line` 用 1.31.9 的结果，其 `targets` 也含 1.31.10） |
+| fv-nginx | 提交 `8615ffd941edf170ab19d8edd4514596bfb0fab1`（含本阶段新增的 `SpecConnType.v`、`ConnTypePure.v`） |
+| fv-nginx 工具链 | Rocq 9.1.1、VST 2.17、CompCert 3.18 的 `clightgen`（原结果在 arm64-macosx 上生成 Clight，LP64、`char` 有符号；本阶段在 x86_64-linux 上用同一版本重建了 `ngx_http_process_connection-proof`，两种目标上 `char` 都有符号、`long` 都是 64 位） |
+| fv-http 工具链 | Rocq 9.3（`flake.nix` 固定的 nixpkgs），`dune build`；`bridge/nginx/` 里的 fv-nginx 纯模型按 `MANIFEST.sha256` 固定 |
+| 配置（T9） | 只配 `proxy_pass`（无 URI、无变量）；`proxy_request_buffering on`；`proxy_http_version 1.1`；`underscores_in_headers off`；`ignore_invalid_headers on`；`allow_connect` 关；默认虚拟主机；上游连接池（`keepalive`）按 `ImplPool` 建模；无缓存、无 SSL、无子请求 |
+| 协议路径 | 客户端 HTTP/1.x → nginx 默认缓冲代理 → 上游 HTTP/1.1；HTTP/2、HTTP/3、`proxy_request_buffering off`、WebSocket 升级后的隧道不在范围内 |
+
+`check-impl-closure.py` 核对：本文固定的 fv-nginx 提交与 nginx 源码哈希；对应表里每个 `bridge/nginx/` 文件的哈希；设置 `FV_NGINX` 指向 fv-nginx 检出时，还核对每个结果的 `targets`、VST 语句名和纯模型副本逐字节相同。
+
+## IC02：对应清单
+
+`docs/impl-closure-map.tsv` 每行一条：C 函数 → fv-nginx 结果与 VST 语句 → `bridge/nginx/` 里固定的纯模型 → fv-http 桥接定理 → fv-http 模型 → 与主定理的关系（`used`：进入全部主定理的证明项；`off`：已证、不在主路径；`manual`：没有机器检查的连接）。
+
+| 编号 | C 函数 | VST 语句（fv-nginx） | 桥接定理 | 关系 |
+| --- | --- | --- | --- | --- |
+| M01 | `ngx_http_parse_request_line` | `Verif_request_line.body_…` | `BridgeReqLine.reqline_bridge` | used |
+| M02 | `ngx_http_validate_host` | `Verif_host.body_…` | `BridgeHost.validate_host_bridge` | used |
+| M03 | `ngx_http_parse_header_line` | `Verif_header.body_…` | `BridgeHeaders.headers_bridge` | used |
+| M04 | `ngx_http_process_request_header` | `Verif_prh_header.body_…` | `BridgePrh.prh_bridge` | used |
+| M05 | `ngx_http_parse_chunked` | `Verif_chunked.body_…` | `BridgeChunked.chunked_bridge` | used |
+| M06 | `ngx_http_proxy_create_request` | `Verif_pcr_main.body_pcr` | `BridgeProxyRequest.create_request_bridge` | used |
+| M07 | `ngx_http_process_connection` | `Verif_conn.body_…` + `ConnTypePure.conn_type_pure` | `BridgeConn.conn_bridge` | **used（本阶段新增）** |
+| M08 | `ngx_http_parse_status_line` | `Verif_status_line.body_…` | `BridgeStatusLine.status_bridge` | **off（本阶段新增）** |
+| M09 | `ngx_http_parse_header_line`，跨读取 | 同 M03 | `HeaderReads.hreads_eq` | **off（本阶段新增）** |
+| M10 | `ngx_http_parse_request_line`，跨读取 | `SpecRequestLine.parse_concat` | — | manual |
+| M11 | `ngx_http_process_unique_header_line` | `Verif_unique.body_…` | — | manual |
+| M12 | `ngx_http_process_request_headers`（分派、`max_headers`、缓冲区） | `PrhProps.P_known` 等 | — | manual |
+| M13 | `ngx_http_process_request_line`（408/400/414/505、交给头部处理） | `Verif_process_line.body_…` | — | manual |
+| M14 | `ngx_http_read_request_header` | `Verif_read_header.body_…` | — | manual |
+| M15 | `ngx_http_alloc_large_header_buffer` | `Verif_alloc_large.body_alloc_large` | — | manual |
+| M16 | `ngx_http_request_body_chunked_filter` | `Verif_rb_chunked.body_chunked` | — | manual |
+| M17 | `ngx_http_proxy_process_header`（上游头部行与处理函数） | — | — | manual |
+
+## IC03：调用方组合与实际控制流
+
+`ImplDecide.c_req` 是主定理里 nginx 读一条请求的判定：在已收到的全部字节上，依次调用请求行、Host、头部行循环、头部处理函数、`process_request_header`、读体。逐段对照 nginx 1.31.10 的控制流：
+
+| nginx 控制流 | `c_req` 中的对应 | 证据 | 状态 |
+| --- | --- | --- | --- |
+| `ngx_http_wait_request_handler` 读第一段字节，`ngx_http_process_request_line` 循环：`ngx_http_read_request_header` → `ngx_http_parse_request_line` → 遇 `NGX_AGAIN` 再读或 `alloc_large_header_buffer` | 一次 `SpecRequestLine.parse s 0 fresh` | 解析器：VST（M01）。跨读取：fv-nginx `SpecRequestLine.parse_concat`、`SpecProcessLine.reach_parse`（纯模型上的定理，未接到 `c_req`）。循环本身：fv-nginx 有 `process_request_line` 的 VST 合同（M13，事件序列形式），没有接到 fv-http | 解析器已接；调用方人工 |
+| 请求行之后：`ngx_http_process_request_uri`、`ngx_http_validate_host`（请求行里的 host） | `c_host_ok` | VST（M02） | 已接 |
+| HTTP/0.9（版本 < 1000）直接交给 `ngx_http_process_request` | `ver <? 1000` 分支 | fv-nginx `Verif_process_line_props.P_next` | 对照一致（人工） |
+| `ngx_http_process_request_headers` 循环：每行 `ngx_http_parse_header_line`，`invalid_header` 的行在 `ignore_invalid_headers on` 下丢弃，其余按 `lowcase_key` 查 `headers_in_hash` 分派处理函数 | `BridgeHeaders.hcaller`，再 `t_handle` | 解析：VST（M03）；跨读取：`HeaderReads.hreads_eq`（本阶段，M09）；`lowcase_key`：`HeaderLowcase`（T6）；分派与 `max_headers`：fv-nginx `PrhProps.P_known`、`P_invalid_ignored`、`P_max_headers`（未接） | 解析已接；分派人工 |
+| 处理函数：`ngx_http_process_host`、`process_unique_header_line`（11 个名字）、`process_connection`、`process_user_agent`、其他只存储 | `NgxReq.handle` | Host：`validate_host`（M02）；Connection：**`BridgeConn`（本阶段，M07）**；unique：fv-nginx 有 VST 合同（M11），合同说的是 `r->headers_in` 里的槽位是否为空，fv-http 的 `seen` 与它之间的对应未证 | Connection、Host 已接；unique 与分派人工 |
+| `ngx_http_process_request_header` | `P.spec_process_request_header` | VST（M04） | 已接 |
+| `ngx_http_handler` 的保持连接判定（`connection_type`、HTTP 版本） | `t_close` | `BridgePrh.keep_of` 读的是 `n_ctype`，后者现在由 C 模型算出（M07） | 输入已接；判定公式人工 |
+| `ngx_http_read_client_request_body` 与请求体过滤器（`proxy_request_buffering on`：读完再转发） | `c_read_body`：chunked 走 `BridgeChunked.caller`，定长取前 n 字节 | `parse_chunked`：VST（M05）；过滤器循环：fv-nginx 有 `request_body_chunked_filter` 的 VST 合同（M16），未接；跨读取：`ParseResume.chunked_calls`（解析器层） | 解析器已接；过滤器循环人工 |
+| `ngx_http_proxy_create_request` | `ImplConn.cwrite_k` | VST（M06），`lowcase_key`（T6），target（T4） | 已接 |
+
+结论：判定链上每个**解析函数**都接到了 VST；**调用方**（读循环、分派、过滤器循环、缓冲区搬移）在 fv-nginx 里大多有 VST 合同，但都是事件序列或指针形式，没有纯函数模型可比，所以 fv-http 侧仍按「一次在全部字节上判定」建模，这一组合方式是人工核对项（T3）。本阶段把其中头部行循环的跨读取等价证了出来（IC05），并把 Connection 处理函数接进了判定（IC04）。
+
+## IC04：头部处理函数与连接关闭判定
+
+- fv-nginx（本阶段新增）：`SpecConnType.v`（只用 Stdlib）给出纯函数 `conn_type v`；`ConnTypePure.conn_type_pure` 证明 VST 合同里的 `HdrModel.conn_type vb ct` 恰好是它（`Verif_conn.body_ngx_http_process_connection` 证明 C 函数把 `r->headers_in.connection_type` 置为 `HdrModel.conn_type`）。
+- fv-http：`BridgeConn.conn_bridge`：值不含 NUL、后面跟着调用方写的 NUL（`h->value.data[h->value.len] = '\0'`）时，`NgxReq.handle` 在 Connection 行上算出的连接类型与 C 相同，常量也一致（1、2）。`ngx_headers_nonul`：请求方向头部行模型给出的值从不含 NUL，所以前提总成立。
+- 证明连接：`ImplDecide.t_handle` 现在是 `BridgeConn.c_handle_all`，Connection 分支直接取 C 模型；`c_req_enc` 经 `c_handle_all_eq` 把它化回 `NgxReq.handle_all`。`conn_bridge`、`c_handle_all_eq`、`ngx_headers_nonul` 进入全部九条主定理的证明项（`impl-deps.py` 的 USED）。
+- 适用范围：无新限制。
+- 剩下：`headers_in_hash` 的分派（哪个名字调哪个处理函数）、unique 处理函数与 `seen` 的对应、`ngx_http_handler` 里由 `connection_type` 与版本得出保持连接的公式。
+
+## IC05、IC06：跨缓冲区搬移与解析状态保持
+
+- `HeaderReads.line`：一行跨多次读取：每次 `NGX_AGAIN` 后把下一段追加到同一缓冲区，从 `r` 里保存的状态（`ParseResume.resume`）续读，指针按 `omerge` 合并。`hreads`：行接行的循环，字段从行结束时的缓冲区里切出。
+- `hreads_eq`：任意切分下，`hreads` 等于一次读完的 `BridgeHeaders.hcaller`；`hreads_bridge`：再由 `headers_bridge` 等于 `NgxHeaders.ngx_headers`。证明里需要的「指针不越过当前字节」（`step_bnd`、`run_bnd`）是对 `SpecHeader.step` 的直接验证。
+- 证明连接（IC06）：**没有进入主定理**。主定理的实现模型 `ImplConn`/`ImplRaw` 只保存已收到的全部字节，每次在整个缓冲区上重新判定；要让续读进入证明项，需要一个保存解析状态的实现模型，并对它证前向模拟（像 `ImplBi` 那样）。`hreads_eq` 在 `impl-deps.py` 里记为 UNUSED，理由写在那里。
+- 剩下：`ngx_http_alloc_large_header_buffer`（把半行搬到大缓冲区并按同一偏移改写全部保存的指针；fv-nginx 有 VST 合同和 `relocate_*` 性质）、请求行与请求体过滤器的调用方循环。
+
+## IC07：实现上限
+
+| 上限 | nginx 的行为（1.31.10） | fv-nginx 证据 | 模型里的对应 |
+| --- | --- | --- | --- |
+| `client_header_buffer_size`、`large_client_header_buffers` | 请求行太长 414，头部行太长 494，关闭 | `Verif_process_line_props.P_too_long`、`PrhProps.P_too_large` | `ImplLimits.over` → `LOver`（= `RClose`） |
+| `max_headers` | 494 | `PrhProps.P_max_headers` | `within` 的字段数条件；超出则不提交 |
+| `client_max_body_size` | 413 | `ngx_http_read_client_request_body-proof` | `within` 的内容长度条件 |
+| `client_header_timeout`、`client_body_timeout` | 408，关闭 | `PrhProps.P_timeout`、`Verif_process_line_props.P_timeout` | `LTimeout`（= `RClose`，任何时刻） |
+| `keepalive_requests`、`keepalive_timeout`、lingering close | 回应后关闭 | — | 模型参数 `early`（已在 `c_req` 中）与 `RClose` |
+| chunk-size 上限 `NGX_MAX_OFF_T_VALUE` | 400 | `SpecChunked` | 在模型里（`ImplDecide.lim`） |
+
+`ImplLimits` 把「上限只会让 nginx 更早拒绝或关闭」写成定理：带上限的步 `LStep`（只提交 `within` 的请求；`over` 或超时就关闭）都是 `ImplRaw` 的步（`lstep_raw`），所以 `impl_raw_secure` 对任意上限值成立（`lim_impl_raw_secure`），并且转发的每个请求都在上限内（`lim_within`）。上限的值不影响安全结论。没有覆盖：改变接受内容的上限（这条路径上没有发现），以及响应方向的上限（`proxy_buffer_size`、`proxy_read_timeout`），那一侧的读者是参数 `xr`。
+
+## IC08：上游响应处理的合同与证据
+
+主定理里 nginx 读上游响应用参数 `xr`，部署前提 `d_reader : ExchangeRefines xr rp`：读者读出的每个交换，RFC 读者在 profile `rp` 下读出同样的交换并停在同一字节。
+
+| 证据 | 定理 | 说明 |
+| --- | --- | --- |
+| 状态行解析接到 C | `BridgeStatusLine.status_bridge`、`status_bridge_rc` | 从 `sw_start`、`status->code`、`count` 清零开始（`ngx_http_proxy_process_status_line` 对新响应的调用），一次整段调用：fv-http 接受当且仅当 C 返回 `NGX_OK`，版本、状态码、行尾相同；错误与 `NGX_ERROR`、等待与 `NGX_AGAIN` 一一对应。分段到达由 fv-nginx 的 `parse_concat` 处理 |
+| C 状态行与 RFC 一致 | `ImplNgxResp.c_status_agree` | C 返回 `NGX_OK` 时，在 RFC 读作状态行的行上给出 RFC 的版本、状态码与行尾（经 `NgxRespAgree.ngx_sl_agree`） |
+| 全称合同对 nginx 不成立 | `ImplNgxResp.no_resp_not_refines`、`ngx_not_refines_09`、`_sp_code`、`_bad_name`、`_iis` | 读到「任何 RFC profile 都读不出响应」的字节就违反 `ExchangeRefines`；nginx 的读者在 `NgxResp` 的四个见证上都会读出响应（HTTP/0.9 回退、状态码中的空格、非 token 字段名、重复状态行）。所以 `d_reader` 对 nginx 的真实读者**不能对所有输入成立** |
+| 框架一致（已有） | `NgxRespAgree.ngx_resp_agree` | 两边都读出最终响应时，状态、内容、停止位置相同 |
+
+合同的准确形状：模型里这四类输入只来自写了非响应字节的后端（`BJunk`/`RJunk`，置 `r_bad`），而双向结论 `VResp` 只在 `r_bad = false` 时成立。因此对 nginx 真正需要的是**限制在良构后端字节流上的** `ExchangeRefines`；把 `ImplEA.int_safe` 的前提从全称换成这个受限形式，以及 nginx 读者在良构字节流上的完整精化（头部行走 `allow_underscores`、上游处理函数、1xx 处理），是下一步。状态行一项已经有 C 级证据；上游头部行（`urun`）与处理函数（`uhandle`）仍是人工转写（M17）。
+
+## IC09：完整写出与全局请求身份
+
+`ImplExact`：
+
+- `XObs`：`BObs` 加 `x_ids`，连接上转发的请求的全局 id，按序；模型里取 `ids_on (p_log p) u`。
+- `XSafe o`：`BSafe` ∧ `OutExact`（连接上写出的全部字节，包括后端没读到的，就是转发请求的序列化）∧ `IdsExact`（连接上第 j 个交出的响应带的是第 j 个 id：`nth_error (v_ev o) j = Some e → nth_error (x_ids o) j = Some (e_id e)`）∧ `NoDup x_ids`。
+- `rr_model_xsafe`：模型每个可达状态、每条打开的连接都满足 `XSafe`（`OutExact` 来自池不变式 `pu_reach`，`IdsExact` 来自 `rr_queue`）。
+- `xr_transfer`、`bi_impl_secure_exact`：传递定理与 `ImplBi` 实例；`ImplBi` 里请求的 id 就是位置，`x_ids = seq 0 n`（`ids_on_log0`）。
+
+这回答了评审的两条 P1：`BSafe` 缺 `OutputExact`，`BObs` 没有全局 id。`BObs` 本身没有改（其他线程用到它），扩展放在 `XObs`。
+
+**`ImplBi` 的独立性（P2）。** `ImplBi` 的状态表示独立于 `ImplRR`：没有池、日志、客户端编号，id 只是位置。但它不是一个独立实现：请求方向的步就是 `ImplRaw.RStep`，共用 `ImplDecide.c_req`（解码器）、`ImplConn.cwrite_k`（转发写出器）、后端读者与响应读者 `xr`。所以 `bi_impl_secure` 说明的是「换一种状态表示，结论仍成立」，不是「另一个实现也安全」。
+
+## IC10：实现级 Assurance Matrix
+
+逐项列出主定理链上的人工假设，标出本阶段的变化。四个维度：消解（本阶段消掉了什么）、连接（是否进入主定理证明项）、范围（是否新增限制）、对应（M 编号）。
+
+| 项 | 内容 | IC 之前 | IC 之后 | 连接 | 范围 | 对应 |
+| --- | --- | --- | --- | --- | --- | --- |
+| T1 | 解析函数与写出器的 C 代码计算 `Spec*` | VST（外部） | 不变；新增 `process_connection`、`parse_status_line` 两项接到 fv-http | — | — | M01–M08 |
+| T2 | `Spec*` 与 fv-http 模型对应 | 六条桥接 | **八条**：加 `conn_bridge`、`status_bridge` | `conn_bridge` 进入；`status_bridge` 不进入 | 无 | M07、M08 |
+| T3 | `c_req` 的组合方式就是 nginx 的调用顺序 | 人工 | 人工；控制流逐段对照见 IC03，头部循环跨读取已证 | — | — | M10–M16 |
+| T5 | 头部处理函数与保持连接 | 人工 | **Connection 处理函数已接并进入主定理**；分派、unique、保持连接公式仍人工 | 进入 | 无 | M07、M11、M12 |
+| T6 | `lowcase_key` | 已接 | 不变 | 进入 | — | — |
+| T7 | 跨缓冲区续读 | 解析器层已证，不在主路径 | **头部行循环跨读取已证**（`hreads_eq`）；仍不在主路径；缓冲区搬移、请求行与请求体调用方循环人工 | 不进入 | 无 | M09、M10、M15、M16 |
+| T8 | 转发前提 | 已拆分 | 不变 | — | — | — |
+| T9 | 配置 | 部署前提 | 固定并写明（IC01） | — | — | — |
+| T10 | 连接与事件 | 环境模型 | 不变 | — | — | — |
+| T11 | 实现上限 | 不在模型 | **已证明不影响结论**：任意上限值下 `impl_raw_secure` 成立，转发的请求都在上限内（`lim_impl_raw_secure`）；上限的具体值仍不在定理里，响应方向上限未覆盖 | 新定理是主定理的推论，不改主定理 | 无 | IC07 表 |
+| T12 | 后端读者 | 模型 | 不变 | — | — | — |
+| `d_reader` | 上游响应读者 `ExchangeRefines xr rp` | 部署前提，未分析 | **证明对 nginx 真实读者不能全称成立**；状态行已有 C 级证据；合同应限制在良构后端字节流上 | 不进入 | 指出需要收窄 | M08、M17 |
+| P1（EA3） | `BSafe` 缺完整写出、缺全局 id | 未覆盖 | **已覆盖**：`XSafe`，模型与 `ImplBi` 实例 | 新定理 `bi_impl_secure_exact`（与 `bi_impl_secure` 同样经 `ea3_transfer`） | 无 | — |
+| P2（EA3） | `ImplBi` 的独立性 | 未说明 | 写明：只是状态表示独立 | — | — | — |
+
+仍是人工假设的项（本阶段结束时）：T3（调用方组合，含读循环、分派、过滤器循环、缓冲区搬移）、T5 的分派与 unique 部分、T7 的缓冲区搬移与调用方循环、T9 配置、T10 环境、T12 后端读者、`d_reader`（且已知需要收窄）、fv-nginx 自身的可信基（`base_aligned8`、以规格代替的被调函数、CompCert Clight 语义、`clightgen`）。
+
+## 检查
+
+- `scripts/check-assumptions.sh` 的 IC 块：本阶段 38 条定理都是 `Closed under the global context`。
+- `scripts/impl-deps.py`、`impl-deps-term.py`：`conn_bridge`、`c_handle_all_eq`、`ngx_headers_nonul` 在全部主定理证明项中；`hreads_eq`、`status_bridge` 不在。
+- `scripts/check-impl-closure.py`：IC01 的固定值与 IC02 的对应表。

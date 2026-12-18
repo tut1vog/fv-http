@@ -28,6 +28,7 @@ USED = {
     "headers_bridge": "BridgeHeaders: header lines",
     "chunked_bridge": "BridgeChunked: chunked body",
     "prh_bridge": "BridgePrh: ngx_http_process_request_header",
+    "validate_host_bridge": "BridgeHost: ngx_http_validate_host",
     "host_ok_corr": "ImplDecide: Host validation",
     "create_request_bridge": "BridgeProxyRequest: ngx_http_proxy_create_request",
     "c_req_enc": "ImplDecide: c_req composed from the C models",
@@ -41,6 +42,9 @@ USED = {
     "recv_any_split": "ImplConn: any recv() fragmentation (IR04)",
     "ngx_req_suffix": "ImplTiles: the parser consumes a prefix (AD2-01)",
     "tiles_accept": "ImplTiles: commits tile the client's bytes (AD2-02)",
+    "conn_bridge": "BridgeConn: Connection handler's type = C model (IC04)",
+    "c_handle_all_eq": "BridgeConn: handler chain with the C connection type (IC04)",
+    "ngx_headers_nonul": "BridgeConn: no NUL in request header values (IC04)",
 }
 # Proven, but not on the path of the main theorems (and why).
 UNUSED = {
@@ -50,6 +54,8 @@ UNUSED = {
     "parse_calls": "same, any number of calls (AD2-05)",
     "chunked_two_calls": "same, chunked (T7)",
     "chunked_calls": "same, chunked, any number of calls (AD2-05)",
+    "hreads_eq": "IC05: the header loop across reads equals the one-buffer loop; the model still decides on the whole buffer",
+    "status_bridge": "IC08: the upstream status line; the model reads responses with the parameter xr (d_reader), not with NgxResp",
 }
 
 DECL = re.compile(r"^\s*(?:#\[[^\]]*\]\s*)?(?:Local\s+|Global\s+)?(Lemma|Theorem|Corollary|Definition|Fixpoint|Inductive|Record|Ltac|Abbreviation)\s+([A-Za-z_][A-Za-z0-9_']*)", re.M)
