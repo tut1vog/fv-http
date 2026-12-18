@@ -21,7 +21,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec SpRun ReqFwd Pair CompSpec CompStream CompTrace InstIdent InstH1
-  NgxPolicy NgxH2Pair RelayClose ScopeCompose ChainTrace ChainRun H2Chain H3Chain H2Run H3Run SFChain XSpec SpFull.
+  NgxPolicy NgxH2Pair RelayClose ScopeCompose ChainTrace ChainRun H2Chain H3Chain H2Run H3Run SFChain XSpec SpFull ChainSecure H3Bound.
 From FvHttp Require H2State H2Wire H1Ser Abnf Hpack ReqFwdSp.
 Import ListNotations.
 Import String.StringSyntax.
@@ -123,4 +123,34 @@ Proof.
     destruct (s_got _ _ _ (j_s2 S)) as [|a l] eqn:Eg; [discriminate Lg|].
     destruct (C 0 a eq_refl) as (s & c0 & x & _ & _ & _ & El & _). intros E. rewrite E in El. discriminate El.
   - intros s c0 x I. exact (proj1 (h3_commit_final _ _ _ _ _ _ _ _ _ _ _ _ _ H s c0 x I)).
+Qed.
+
+(** ** Z03 on the same runs: the composite specification holds,
+    non-trivially, for any origin records. *)
+Theorem chain_secure_sat (O : Type) (orgsB orgsF : nat -> O) :
+  (exists S, JReach 1000 never hostv_ex true part_ex (spec_full_mr strict) S /\ NonTrivial1 S /\
+     ChainSecure1 hostv_ex O orgsB orgsF S) /\
+  (exists S, HRex S /\ NonTrivial2 S /\
+     ChainSecure2 H2State.p_lenient H2State.RServer 100 hostv_h2 O orgsB orgsF S) /\
+  (exists S, JRex S /\ NonTrivial3 S /\
+     ChainSecure3 reject3 H3Msg.p_h3 hostv3 O orgsB orgsF S) /\
+  (exists S, JRB_rfc S /\ NonTrivial3 S /\
+     ChainSecure3 reject_rfc H3Msg.p_h3 hostv3 O orgsB orgsF S).
+Proof.
+  split; [|split; [|split]].
+  - destruct h1_final_sat as (S & _ & _ & H & N & _). exists S. split; [exact H|]. split; [exact N|].
+    exact (h1_chain_secure 1000 never hostv_ex true part_ex strict O orgsB orgsF S H).
+  - destruct h2_final_sat as (S & Hh & Hp & H & Rt & N & _). exists S. split; [exact H|]. split; [exact N|].
+    exact (h2_chain_secure _ _ _ _ _ part_h2 _ _ strict O orgsB orgsF S Hh Hp H Rt).
+  - destruct h3_final_sat as (S & Hh & Hp & H & Rt & N & _). exists S. split; [exact H|]. split; [exact N|].
+    exact (h3_chain_secure _ _ _ _ _ _ _ _ part3 strict _ O orgsB orgsF S Hh Hp H Rt).
+  - destruct h3_witness_bound_sat as (S & H & Rt & Ecm & Lg & _).
+    pose proof (j3reachb_reach _ _ _ _ _ _ _ _ _ _ _ _ S H) as Hr.
+    exists S. split; [exact H|].
+    split.
+    + split; [rewrite Ecm; discriminate|]. split; [|intros E; rewrite E in Lg; discriminate].
+      destruct (h3_chain_safe _ _ _ _ _ _ _ _ _ part3 _ _ _ hostv3_ok (fun b => app_nil_r b)
+                  (spec_full_tr_ws_sp strict) (spec_full_stable strict) S Hr Rt) as ((_ & P & _) & _).
+      intros E. pose proof (prefix_by_length _ _ _ P) as L. destruct (j3reach_h3xf _ _ _ _ _ _ _ _ _ _ _ _ _ S Hr) as (_ & Ef & _). rewrite Ef, E, Lg in L. cbn in L. lia.
+    + exact (h3_chain_secure _ _ _ _ _ _ _ _ part3 strict _ O orgsB orgsF S hostv3_ok (fun b => app_nil_r b) Hr Rt).
 Qed.
