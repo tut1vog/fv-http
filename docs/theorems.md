@@ -146,7 +146,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESPool.single_embed`、`ESPoolWitness.two_conns` | 单连接执行是一条连接的连接池运行；两条连接交错、提交顺序与请求顺序相反的可达运行 | 无中止 |
 | `ESReach.da_to_es`、`ESReach.es_to_da`、`ESReachWitness.h1rep_unsafe` | 历史性质在 DA 与执行之间恰好在 `ExactRep` 上双向迁移；不安全的 `H1Rep` 历史只由不满足合同的读方产生 | 读方合同（`da_to_es`） |
 
-## 8. 证明与证伪 PF（PF01–PF70）
+## 8. 证明与证伪 PF（PF01–PF80）
 
 抽象轨迹语义上的定理，不依赖任何 HTTP 定义。经典原则只作显式前提或等价式的一边（`PFLogic.LEM`、`PFLogic.DNE`、`PFLogic.MP`、`PFLogic.LPO`）。
 
@@ -210,6 +210,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `PFCert.intended_holds`、`PFCert.holds_not_intended`、`PFCert.report_blind_to_intent` | 实现满足规范与规范充分表达想要的性质分开：两者合起来才给出想要的性质，报告看不出充分性 | 充分性 |
 | `AssureMatrix.na_zero_vs_applicable` | 「不适用」读作零证据与只取适用维度的两种取最低只在规约核心与缓存上不同 | — |
 | `AssureAudit.audit_summary_values`、`AssureAudit.reconcile_levels`、`AssureAudit.audit_sd` | 六类语义层十三份认证报告：只有模型层主张到 `Full`；与 assurance 等级一致之处与差异；SD 的充分性待外部审阅 | 登记的外部证据 |
+| `PFEvidence.finite_support_general`、`PFEvidence.supported_not_established`、`PFEvidence.cert_status_sound` | 有限支持推不出全称命题；依赖 Supported 证据的报告被标记，这些证据始终需要信任 | — |
+| `PFEvidence.str_le_sound`、`PFEvidence.obs_not_full`、`PFEvidence.obs_goal_transfer` | 精化强度的蕴含格及其严格性；只经过观察的目标在观察等价下迁移 | — |
+| `PFEvidence.nv_unknown_both`、`PFEvidence.nonvac_false_not_empty` | 没有非空见证不等于范围为空 | — |
+| `PFUnify.unified_assurance`、`PFUnify.unified_instance` | 统一安全保证：认证的模型保证加覆盖与保持推出具体系统安全，迁移条件是报告中列出的外部假设；全部前提可同时满足 | 外部假设清单 |
+| `PFUnify.cert_partial_sound`、`PFUnify.route_residual_iff` | 未完成的证明在剩余义务下给出保证；与 PF-II 的路线剩余义务一致 | 剩余义务 |
+| `PFUnify.five_closed_intended`、`PFUnify.five_separation` | 逻辑、充分性、精化、证据、部署五维都闭合才推出想要的性质；任何一维可以单独失败 | — |
+| `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
+| `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
 ## 9. 互操作语言 IL（IL01–IL20）
 
