@@ -16,6 +16,7 @@
 - **定义充分性（DA）。** 从不引用 SD 定义的五个独立安全原则出发，在共享载体上重新推出 SD 的判定，并给出每个前提必要性的反例。独立的事件表示在 H1、H2、H3 上都与 SD 载体一致（`DAAbs.evsafe_iff`、`DAMux.msafe_iff`、`DAH3Obs.h3_obs_equal`）。对外部文献（RFC 9112、CWE-444、PortSwigger、T-Reqs 等）：SD 刻画的是现象层；`BoundaryViolation` 恰好分解为三种文献读法（`DAExternal.bv_iff_readings`），其中 ¬`HopSI` 与多数现象层定义有条件对应，¬`Exclusive` 是 SD 主动引入的身份唯一性扩展（[`docs/da-external-v2.md`](docs/da-external-v2.md)）。
 - **执行语义（ES）。** 把 SD 的一对一立即转发扩展为异步 FIFO、部分写入与连接关闭、顺序重试，证明链级安全结论迁移到这些执行上（`ESChainAsync.es_h2_async`、`ESAbortChain.es_h2_xboundary`、`ESRetryConc.es_z_safe`）。其中证明了重复提交不是走私：每条连接都边界完整时，任意重试仍可重复提交（`ESRetryWitness2.i_dup`）。对只能看到观察历史的前端，按观察层级（只看自己、交付反馈、关闭信息、提交确认）给出了最大可靠重试策略的可执行精确判定（`ESObsDec.es_exec_o01`、`ESObsDec.es_exec_o2`、`ESObsDec.es_exec_o3`），并证明在读方接受完整请求时，相对于逻辑至多一次的最大策略与它一致（`ESObsDec.es_amo_ks`）。
 - **闭源 Profile（Profile v2，冻结）。** 观测只能缩小候选，不能独立确立实现的语义（`UpperEvidence.consistency_not_coverage`）；契约、观测记录和比较证书给出后，上界、扩展上界、生命周期安全与最优参考的认证都有机器证明（`ProfileV2.profile_v2_baseline`）。总结见 [`docs/profile-research-summary.md`](docs/profile-research-summary.md)。
+- **证明与证伪（PF）。** 「证不出安全」与「不安全」之间的精确距离：安全与违反的对偶在构造逻辑下各需要什么原则（¬Safe ⇒ Violation 对所有系统恰好等价于 DNE，在 nat 可判定性质上恰好是 Markov 原则，`PFDual.calib_not_safe_violation_dne`、`PFDual.calib_not_safe_violation_mp`）；可靠且完备的判定器与语义真值等价（`PFDecide.sound_both_iff`），但对全体系统构造它等价于 LPO（`PFDecide.seq_sound_both_lpo`）；`Unknown` 不蕴含不安全（`PFVerdict.unknown_on_both`）。第二阶段把未完成的证明形式化为证明义务与部分证明状态：已证义务给出单调增强的条件性保证（`PFRoute.pf15_partial_sound`、`PFInfo.stle_entails`），路线失败不推出不安全（`PFRoute.pf17_route_failure_not_falsity`），压成三值结果会丢失语义信息（`PFInfo.forget_information_loss`）。见 [`docs/pf-v1.md`](docs/pf-v1.md)、[`docs/pf-v2.md`](docs/pf-v2.md)。
 - **从 C 代码到组合定理。** nginx 1.31.10 的请求解析与上游写出由 VST 证明计算函数模型，三个调用方状态机组合成实现层判定，实现连接状态机模拟到链模型，最终得到实现层的不走私定理（`ImplSecure.impl_no_smuggle`）。
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -23,7 +24,7 @@
 - RFC 9112 的可执行参考解析器留在 RFC 关系内，任何两个 RFC profile 对同一输入切出相同的边界（`Main.spec_sound`、`Ambiguity.req_unique`）；
 - nginx、HAProxy、Node.js、Pingora、curl 的函数模型对各自 profile 的精化；
 - 配对、降级（H2/H3 → H1）、WAF、存储转发链上的不走私定理；
-- SD v1.0 的 38 条核心定理，DA01–DA80、ES01–ES80 的结论；
+- SD v1.0 的 38 条核心定理，DA01–DA80、ES01–ES80、PF01–PF20 的结论；
 - Profile v1、v2 的基线命题。
 
 完整索引见 [`docs/theorems.md`](docs/theorems.md)。
@@ -68,13 +69,13 @@
   - 有源码并且有契约证明时，结论是机器证明的条件保证；
   - 闭源但有可信的厂商契约或其他实现证据时，结论是建立在外部证据上的条件保证；
   - 完全黑盒、只有有限观测时，只能得到候选 profile，无法无条件确认它覆盖实现（`consistency_not_coverage`）。
-- **审计都在 CI 中**：公理检查、清单定理（`docs/assurance.md`）、端到端（`docs/assurance-e2e.md`）、旧证明迁移（`docs/legacy-proof-audit.md`）、SD 定义（`check-sd`）、DA（`check-da`）、ES（`check-es`）、实现精化依赖（`docs/assurance-closure.md`）、三个实现的代码层证明。可信基见 [`docs/trusted-base.md`](docs/trusted-base.md)，前提可满足性见 `theories/NonVacuous.v`。
+- **审计都在 CI 中**：公理检查、清单定理（`docs/assurance.md`）、端到端（`docs/assurance-e2e.md`）、旧证明迁移（`docs/legacy-proof-audit.md`）、SD 定义（`check-sd`）、DA（`check-da`）、ES（`check-es`）、PF（`check-pf`）、实现精化依赖（`docs/assurance-closure.md`）、三个实现的代码层证明。可信基见 [`docs/trusted-base.md`](docs/trusted-base.md)，前提可满足性见 `theories/NonVacuous.v`。
 
 ## 结构
 
 | 目录 | 内容 |
 | --- | --- |
-| `theories/` | 主规范、H2/H3、各实现的函数模型与 profile、Profile v1/v2、配对与组合定理、走私定义（`SD*.v`）、定义充分性（`DA*.v`）、执行语义（`ES*.v`） |
+| `theories/` | 主规范、H2/H3、各实现的函数模型与 profile、Profile v1/v2、配对与组合定理、走私定义（`SD*.v`）、定义充分性（`DA*.v`）、执行语义（`ES*.v`）、证明与证伪（`PF*.v`，抽象理论，不依赖 HTTP 定义） |
 | `implementations/` | 各实现的代码层验证，组织原则见 [`implementations/README.md`](implementations/README.md) |
 | `implementations/nginx/` | nginx 的纯模型（`model/`）、VST 证明（`proofs/`，来源记录见 [`docs/nginx-port.md`](docs/nginx-port.md)）、桥接与实现精化（`bridge/`，`Impl*.v`） |
 | `implementations/haproxy/`、`implementations/curl/` | HAProxy、curl 的 VST / Clight 代码证明 |

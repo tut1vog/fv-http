@@ -271,7 +271,10 @@
 | `theories/PFProof.v` | PF05：证明失败、不可证明、语义为假、否定可证明的区分与重合条件 |
 | `theories/PFDecide.v` | PF06–PF08：判定器的可靠性、完备性、与语义真值的等价；有限轨迹与有界观察上的可判定性，全族判定器的代价（LPO/WLPO） |
 | `theories/PFVerdict.v` | PF09：三值验证结果，Unknown 不蕴含不安全 |
-| `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 引用的名字存在 |
+| `theories/PFOblig.v` | PF11：世界框架、证明路线、证明义务、部分证明状态与障碍标签；见 `docs/pf-v2.md` |
+| `theories/PFRoute.v` | PF12–PF17：分解可靠性、充分与必要条件、部分证明、剩余义务、替代路线，四类障碍的语义刻画 |
+| `theories/PFInfo.v` | PF18–PF19：部分证明的信息偏序与单调性，压缩为三值结果的信息丢失 |
+| `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md`、`docs/pf-v2.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
