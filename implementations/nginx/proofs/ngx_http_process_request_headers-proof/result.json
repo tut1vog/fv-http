@@ -143,6 +143,11 @@
       "file": "theories/PrhHand.v",
       "name": "PrhHand.headers_exit",
       "text": "Theorem headers_exit S2 c k m1' : HRel S2 c -> parse false false (SC.hbuf c) (SC.h_pos c) (SC.h_m c) = OHDone k m1' -> let S3 := after S2 (OHDone k m1') in b_bs (s_buf S3) = b_bs (s_buf S2) /\\ b_pos (s_buf S3) = k + 1 /\\ SC.h_pos c <= k /\\ k < SC.blen (SC.hbuf c) /\\ Zlength (b_bs (s_buf S2)) = SC.blen (SC.hbuf c) /\\ skipn (Z.to_nat (k + 1)) (bytes (b_bs (s_buf S2))) = skipn (Z.to_nat (k + 1)) (SC.hbuf c)."
+    },
+    {
+      "file": "theories/LinkHeader.v",
+      "name": "LinkHeader.parse_header_line_linked",
+      "text": "Corollary parse_header_line_linked P : initial_world.find_id ngx_http_parse_header_line._ngx_http_parse_header_line (Gprog P) = Some (snd Verif_header.ngx_http_parse_header_line_spec) /\\ @semax_body Verif_header.Vprog Verif_header.Gprog Verif_header.CompSpecs ngx_http_parse_header_line.f_ngx_http_parse_header_line Verif_header.ngx_http_parse_header_line_spec."
     }
   ],
   "assumptions": [

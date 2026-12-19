@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""CL02: compare the struct layouts of caller and callee shims on each linked
+call edge (contract-links.tsv).
+
+For every struct both C files define, prints `same`, `prefix` (the callee's
+fields are the caller's first fields, same names and types, so the callee's
+fields sit at the same offsets) or `different` (some field the callee uses
+sits elsewhere in the caller's struct: the two units do not describe the same
+memory, and no funspec_sub between their contracts can hold until one proof is
+redone over the other's layout).  With --check, fails when a row of
+contract-links.tsv marked `linked` has a struct that is `different`, or one
+marked `layout` has none.
+usage: tools/compare-shims.py [--check]"""
+import csv, json, os, re, sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+MACROS = {"NGX_HTTP_LC_HEADER_LEN": "32"}
+
+
+def structs(path):
+    s = open(path).read()
+    s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
+    s = re.sub(r"//[^\n]*", "", s)
+    for k, v in MACROS.items():
+        s = s.replace(k, v)
+    out = {}
+    for m in re.finditer(r"struct\s+(\w+)\s*\{(.*?)\}\s*\w*\s*;", s, flags=re.S):
+        fields = []
+        for decl in m.group(2).split(";"):
+            decl = " ".join(decl.split())
+            fm = re.match(r"(.*?)(\**)\s*(\w+)\s*(\[[^\]]*\])?$", decl)
+            if fm:
+                fields.append((fm.group(3), (fm.group(1) + fm.group(2) + (fm.group(4) or "")).strip()))
+        out[m.group(1)] = fields
+    return out
+
+
+def unit_structs(unit, files):
+    d = {}
+    for f in files.split(","):
+        d.update(structs(os.path.join(ROOT, "clight", unit, f)))
+    return d
+
+
+bad = 0
+for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimiter="\t"):
+    if row["caller"].startswith("#"):
+        continue
+    cs = unit_structs(row["caller"], row["caller_c"])
+    es = unit_structs(row["callee"], row["callee_c"])
+    diff = []
+    print(f"{row['edge']}: {row['caller']} -> {row['callee']} [{row['status']}]")
+    for n, fl in sorted(es.items()):
+        if n not in cs:
+            continue
+        c = cs[n]
+        kind = "same" if c == fl else "prefix" if c[: len(fl)] == fl else "different"
+        if kind == "different":
+            diff.append(n)
+            moved = [f for i, f in enumerate(fl) if f not in c or c.index(f) != i]
+            print(f"  {n}: different ({len(fl)} callee / {len(c)} caller fields; first moved: {moved[0][0]})")
+        else:
+            print(f"  {n}: {kind} ({len(fl)}/{len(c)})")
+    if "--check" in sys.argv:
+        if row["status"] == "linked":
+            j = json.load(open(os.path.join(ROOT, "proofs", row["caller"], "result.json")))
+            if row["theorem"] not in {x["name"] for x in j.get("statements", [])}:
+                bad += 1; print(f"  error: {row['theorem']} is not an audited statement of {row['caller']}")
+        if row["status"] == "linked" and diff:
+            bad += 1; print(f"  error: marked linked but {diff} differ")
+        if row["status"] == "layout" and not diff:
+            bad += 1; print("  error: marked layout but every shared struct agrees")
+sys.exit(1 if bad else 0)
