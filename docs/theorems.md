@@ -47,7 +47,8 @@
 | `BridgeProxyRequest.create_request_bridge` | nginx 上游请求写出器（默认配置）的 C 代码计算 `Pair.ngx_fwd` | 同上 |
 | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req` | 请求行、头部、请求体三个调用方状态机的组合等于整条流上的判定 `c_req` | 调用方状态机由 VST 合同模拟（同一份纯模型） |
 | `CallerHandoff.unified_c_req`、`CallerHandoff.unified_model` | 三个调用方按 nginx 的交接接起来（头部从请求行结束处、sw_start 开始；请求体从头部结束的 LF 之后开始），在它们读到的字节流上 `c_req` 接受同一请求 | 交接两端由 VST 定理给出；单元间字段对应与初始化仍是前提（`impl-closure.md` CH 节） |
-| `LinkChunked.body_parse_chunked_as_caller`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked` | 三条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同） | 程序级链接未做；其余 5 条边见 `contract-links.tsv` |
+| `LinkChunked.body_parse_chunked_as_caller`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked`、`LinkReqLine.body_parse_caller_env` | 四条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同）；`LinkHost`、`LinkReqLine` 两条在调用方的复合类型环境中成立（链接等级 L2） | 程序级链接（L3）未做；`LinkReqLine` 依赖统一的请求行 shim（UL），shim 与真实 nginx 的对应是可信基；其余 4 条边见 `contract-links.tsv` |
+| `LinkReqLine.reqline_layout` | 统一 shim 中 `ngx_http_request_t`、`ngx_buf_t` 的 CompCert 布局（大小、对齐、30 个字段偏移）在调用方与解析器两个环境中相同 | 是 shim 的布局，不是 nginx 的 |
 | `ImplDecide.c_req_refines` | 实现层判定 `c_req` 精化模型判定 | — |
 | `ImplConn.csim`、`ImplConn.creach_jreach` | nginx 实现层连接状态机单步模拟到链模型 `JStep` | — |
 
@@ -209,6 +210,29 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `PFCert.intended_holds`、`PFCert.holds_not_intended`、`PFCert.report_blind_to_intent` | 实现满足规范与规范充分表达想要的性质分开：两者合起来才给出想要的性质，报告看不出充分性 | 充分性 |
 | `AssureMatrix.na_zero_vs_applicable` | 「不适用」读作零证据与只取适用维度的两种取最低只在规约核心与缓存上不同 | — |
 | `AssureAudit.audit_summary_values`、`AssureAudit.reconcile_levels`、`AssureAudit.audit_sd` | 六类语义层十三份认证报告：只有模型层主张到 `Full`；与 assurance 等级一致之处与差异；SD 的充分性待外部审阅 | 登记的外部证据 |
+
+## 9. 互操作语言 IL（IL01–IL10）
+
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。详见 [`il-v1.md`](il-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ILCore.weak_iff_gamma` | `gamma W be` ⇔ `be [] = None` 且 `W` 中每个写出 `weak_at be` | — |
+| `ILCore.ILp_ILs`、`ILCore.ILs_ILw` | `ILp ⊆ ILs ⊆ ILw` | — |
+| `ILCore.compatW_iff`、`ILCore.compatS_iff`、`ILCore.compatP_iff` | 兼容 ⇔ `WF B` 且包含于对应的 IL | — |
+| `ILCore.ILw_is_greatest`、`ILCore.ILs_is_greatest`、`ILCore.ILp_is_greatest` | 每层 IL 是最大兼容语言（基础性质，展开定义即得） | `WF B` |
+| `ILCore.ILw_unique`、`ILCore.ILs_unique`、`ILCore.ILp_unique` | 任何极大兼容语言外延等于对应的 IL | `WF B` |
+| `ILCore.maximal_greatest`、`ILWitness.maximal_not_greatest` | 并封闭时极大即最大；不并封闭时可有两个极大、没有最大 | — |
+| `ILCore.not_WF_no_compat`、`ILWitness.ilw_without_wf` | 有成员从空输入读出请求时没有任何兼容语言，即使 `ILw` 非空 | — |
+| `ILCore.empty_compat`、`ILCore.fempty_all`、`ILWitness.all_reject` | 空语言兼容 ⇔ `WF`；空族的 IL 是全体写出；全拒绝时 `ILw` 为全体、`ILs`、`ILp` 为空 | 后者要求族非空 |
+| `ILCore.ILw_antitone`、`ILCore.ILw_plus`、`ILWitness.antitone_strict` | 族变大语言变小；不交并的语言是交集；严格 | — |
+| `ILCore.il_galois`、`ILCore.il_gamma_il` | `WF B ∧ L ⊆ ILw B` ⇔ `B` 是 `gamma L` 的子族；`ILw ∘ gamma ∘ ILw = ILw` | — |
+| `ILCore.il_compose`、`ILCore.compat_compose` | 写出在 Weak IL 中，族的每个成员 `NoSmuggle` | `WF B` |
+| `ILCore.ils_compose_progress` | Strong：观察到的前缀非空 | `WF B` |
+| `ILCore.ilp_exact` | Persistent：燃料足够时观察到的恰好是全部转发 | `WF B` |
+| `ILWitness.weak_not_strong`、`ILWitness.strong_not_pers`、`ILWitness.compat_strict` | 三层严格（抽象接收者） | — |
+| `ILWitness.single_not_weak`、`ILWitness.accept_not_weak`、`ILWitness.weak_no_progress` | 单独读对不够；接受不等于一致；Weak 不是可用性 | — |
+| `ILCore.ctl_weak_spec`、`ILCore.ok_pers_spec`、`ILCore.dev_weak_ngx_hap` | 已有写出类在全体 profile 族、nginx/HAProxy 模型族的 IL 中 | — |
 
 ---
 

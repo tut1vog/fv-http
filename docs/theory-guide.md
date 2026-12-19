@@ -33,6 +33,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 连接池 | `ESPool.PStep`、`ESPool.GlobalProvenance`、`ESPool.GlobalAMO` | 多条连接交错、一条连接按 FIFO 承载多个请求；全局来源指每个后端提交都对应唯一的全局请求 |
 | 资源池与代次 | `ESRes.QStep`、`ESRes.Sim`、`ESRes.RProv` | 只保存 `N` 个槽位，槽位按代次复用；逻辑连接池作为 ghost 历史，只在证明中出现；运行态性质用（槽位，代次，序号）和连接记下的归属请求陈述 |
 | 可达历史层级 | `ESReach.ObserveExec`、`ESReach.ExactRep`、`ESReach.HContract` | 执行产生的 DA 历史；`ExactRep` 是第 j 条消息恰为第 j 次写入的历史，恰好是满足合同的执行能产生的历史 |
+| 互操作语言 | `ILCore.family`、`ILCore.ILw`、`ILCore.ILs`、`ILCore.ILp` | 给定接收者族，族中每个成员都以相同方式读出的写出；三层分别允许拒绝与关闭、要求接受、要求接受且保留后续字节 |
 | 安全与违反 | `PFTrace.Safe`、`PFTrace.Violation` | 抽象系统上「所有允许轨迹满足 P」与「存在不满足 P 的允许轨迹」；二者的对偶各需要什么逻辑原则见 PF04 |
 | 三值验证结果 | `PFVerdict.Verdict` | Safe、Violated、Unknown；Unknown 不蕴含不安全 |
 | 证明路线与部分证明 | `PFOblig.Route`、`PFOblig.Entails` | 一组充分义务；部分证明状态已经给出的保证 |
@@ -69,6 +70,10 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 6. [`pf-v6.md`](pf-v6.md)：一条定理通过之后，真实系统得到了什么保证；第 8 节是报告格式与 assurance 矩阵的映射。
 7. [`pf-v7.md`](pf-v7.md)：仓库自己的定理有多可信；第 5 节是六类语义层的审计表，第 7 节是综合摘要。
 
+### 互操作语言
+
+1. [`il-v1.md`](il-v1.md)：三层定义（第 3 节）、最大性与其理论价值的说明（第 4、7 节）、空真的边界（第 5 节）、与 `compose` 的连接（第 6 节）。
+
 ### 闭源 Profile
 
 1. [`profile-research-summary.md`](profile-research-summary.md)：最初的问题与答案、v2 基线、依赖图、信任假设、正反例。
@@ -78,7 +83,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 
 1. [`assurance.md`](assurance.md)：逐实现的模型与代码关系、按结论的等级矩阵。
 2. [`implementations/README.md`](../implementations/README.md)：代码层证明的组织原则。
-3. [`nginx-port.md`](nginx-port.md)、[`nginx-bridge.md`](nginx-bridge.md)、[`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)：nginx 从 C 到组合定理的每一环；`impl-closure.md` 的 CH、CL 节讲调用方之间的交接与被调方合同的链接。
+3. [`nginx-port.md`](nginx-port.md)、[`nginx-bridge.md`](nginx-bridge.md)、[`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)：nginx 从 C 到组合定理的每一环；`impl-closure.md` 的 CH、CL、UL 节讲调用方之间的交接、被调方合同的链接（链接等级 L1–L3）与结构体布局的统一。
 4. [`trusted-base.md`](trusted-base.md)：顶层定理每个前提的分类。
 
 ### 逐文件
@@ -90,6 +95,6 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 层次 | 文档 | 用法 |
 | --- | --- | --- |
 | 入口 | `README.md`、`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md` | 当前有效的总览 |
-| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA、ES 与 PF 各阶段文档 | 每条研究线的结论 |
+| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA、ES、PF 与 IL 各阶段文档 | 每条研究线的结论 |
 | 审计与可信基 | `assurance*.md`、`trusted-base.md`、`smuggling-trusted-base.md`、`impl-closure.md`、`nginx-port.md` | 前提、证据与 CI 检查 |
 | 历史记录 | `smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等阶段报告 | 保留原样；被后续阶段更正的结论以总结文档为准 |

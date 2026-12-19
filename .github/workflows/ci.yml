@@ -120,6 +120,7 @@ jobs:
           - scripts/check-da.sh                 # definition adequacy (DA)
           - scripts/check-es.sh                 # execution semantics (ES)
           - scripts/check-pf.sh                 # proof and falsification (PF)
+          - scripts/check-il.sh                 # interoperability language (IL)
           - scripts/check-assurance.sh          # docs/assurance.md
           - scripts/check-e2e.sh                # docs/assurance-e2e.md
           - scripts/check-legacy.sh             # docs/legacy-proof-audit.md
@@ -249,6 +250,11 @@ jobs:
       - name: Contract links (CL; shim layouts on each call edge, linked theorems audited)
         if: always()
         run: python3 implementations/nginx/tools/compare-shims.py --check
+      - name: Layout matrix (UL01, UL04; every unit's shims against each other and nginx 1.31.10)
+        if: always()
+        run: |
+          python3 implementations/nginx/tools/layout-audit.py --tsv /tmp/layout-matrix.tsv > /dev/null
+          diff -u implementations/nginx/layout-matrix.tsv /tmp/layout-matrix.tsv
       - uses: actions/upload-artifact@v4
         if: always()
         with:

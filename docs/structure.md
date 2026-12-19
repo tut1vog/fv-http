@@ -288,7 +288,10 @@
 | `theories/PFCert.v` | PF-F06、PF61–PF62：派生历史与证书（`DerivedOK` 由有效历史推出）、三种事实来源、规范充分性；只依赖 Stdlib 与 `PFAssure`；见 `docs/pf-v7.md` |
 | `theories/AssureAudit.v` | PF63–PF70：连接模块，用 `PFAssure`、`PFCert` 审计规约核心、Profile、函数模型、C 层证明、组合、SD 六类语义层的代表定理，与 assurance 等级对照，综合摘要；不修改原定理；见 `docs/pf-v7.md` |
 | `theories/PFTransfer.v` | PF31–PF39：具体与抽象语义、观察映射、覆盖与欠近似、性质保持、安全与违反的迁移、假设迁移、条件性保证与非空性的迁移、多层组合；见 `docs/pf-v4.md` |
+| `theories/ILCore.v` | IL01–IL06、IL08–IL10：接收者族、Weak/Strong/Persistent 三层互操作语言、兼容性与包含、最大与极大、唯一性、空真边界、族反单调性与 Galois 连接、接入 `Refine.compose` 与实例；见 `docs/il-v1.md` |
+| `theories/ILWitness.v` | IL07：抽象接收者上的严格性与空真见证（三层严格、后缀量化、接受不等于一致、Weak 不是可用性、非良构族、极大非最大）；见 `docs/il-v1.md` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v7.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
+| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
