@@ -2,7 +2,7 @@
 # Build one ported nginx proof unit (implementations/nginx/units.tsv) the way
 # fv-nginx's results/<unit>/scripts/check.sh did, from fv-http's files only:
 #   1. stage _build/<unit>/theories/ with the unit's files (model/, proofs/_shared/,
-#      proofs/<unit>/), byte-identical to the fv-nginx result (checked here);
+#      proofs/<unit>/), each with the sha256 units.tsv records (checked here);
 #   2. stage c/ (clight/<unit>/); a unit with extract.sh cuts its C verbatim from
 #      the nginx 1.31.10 source tree in $NGINX_SRC (tools/nginx-src.sh);
 #   3. generate theories/X.v from c/X.c with clightgen for every module X the
@@ -18,15 +18,15 @@ rm -rf "$B"; mkdir -p "$B/theories" "$B/c" "$B/scripts"
 awk -F'\t' -v u="$U" '$1 == u && $2 != "not-ported" && $2 != "replaced" && $2 != "difftest" { print $2 "\t" $3 "\t" $4 "\t" $5 }' "$ROOT/units.tsv" |
 while IFS="$(printf '\t')" read -r role orig ported sum; do
   case $role in
-    model|shared|unit) dst=theories/$(basename "$orig") ;;
-    c) dst=c/$(basename "$orig") ;;
+    model|shared|unit) dst=theories/$(basename "$ported") ;;
+    c) dst=c/$(basename "$ported") ;;
     extract) dst=scripts/extract.sh ;;
     meta) dst=result.json ;;
     *) echo "unknown role $role" >&2; exit 1 ;;
   esac
   cp "$ROOT/$ported" "$B/$dst"
   got=$(sha256sum "$B/$dst" | cut -d' ' -f1)
-  [ "$got" = "$sum" ] || { echo "$U: $ported differs from fv-nginx $orig" >&2; exit 1; }
+  [ "$got" = "$sum" ] || { echo "$U: $ported does not have the sha256 units.tsv records" >&2; exit 1; }
 done
 cd "$B"
 if [ -e scripts/extract.sh ]; then

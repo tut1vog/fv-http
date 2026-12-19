@@ -1,7 +1,9 @@
 # fv-nginx 6cc635916df8eae72890f47bc3473f4461d06565: every file of the 14 ported results.
 # role: model | shared | unit (staged into the unit's theories/ at build), c | extract (clight/),
 #   meta, difftest, not-ported (needs a real nginx build or reproduces behaviour), replaced.
-# sha256 is the file in fv-nginx; scripts/nginx-port/check-port.py checks the ported copy has it.
+# sha256: the file's current content (build-unit.sh and check-port.py check it).  At the port it was the
+#   fv-nginx file's; port-baseline.tsv keeps that record.  A file fv-http adds has fv_nginx_path '-';
+#   a ported file fv-http edits keeps its fv_nginx_path and gets the new sha256.
 unit	role	fv_nginx_path	ported_path	sha256
 ngx_http_parse_request_line-proof-1.31.10	model	theories/SpecHost.v	model/SpecHost.v	f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18
 ngx_http_parse_request_line-proof-1.31.10	model	theories/SpecRequestLine.v	model/SpecRequestLine.v	cf9560fb437f13990c6951c329f2aab2f8cf67660931405cfb77169a53a8a9d9

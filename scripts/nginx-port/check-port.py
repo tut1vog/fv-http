@@ -62,7 +62,27 @@ for top in ("scripts", ".github", "implementations", "theories", "common"):
                 for i, l in enumerate(open(p, errors="replace"), 1):
                     if pat.search(l):
                         err.append(f"{os.path.relpath(p, root)}:{i}: refers to fv-nginx: {l.strip()[:80]}")
+base = {}
+for line in open(os.path.join(ng, "port-baseline.tsv")):
+    if line.startswith("#") or line.startswith("unit\t"):
+        continue
+    c = line.rstrip("\n").split("\t")
+    base[(c[0], c[3])] = c[4]
+changed = added = 0
+for line in open(os.path.join(ng, "units.tsv")):
+    if line.startswith("#") or line.startswith("unit\t"):
+        continue
+    c = line.rstrip("\n").split("\t")
+    if c[3] == "-" or c[1] == "replaced":
+        continue
+    if (c[0], c[3]) not in base:
+        added += 1
+    elif base[(c[0], c[3])] != c[4]:
+        changed += 1
+        print(f"note: {c[0]}: {c[3]} changed since the port")
+
 for e in err:
     print("error:", e)
+print(f"since the port: {changed} files changed, {added} added (port-baseline.tsv)")
 print(f"{n} ported files checked, {len([m for m in models if m.endswith('.v')])} models, {len(err)} errors")
 sys.exit(1 if err else 0)

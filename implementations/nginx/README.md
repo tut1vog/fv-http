@@ -58,6 +58,16 @@ make -C implementations/nginx U=ngx_http_parse_chunked-proof
 
 已知的 extra 公理只有一条，与 fv-nginx 一致：`ngx_http_process_request_header-proof` 经 `VsHash` 导入的 `Verif_hash_find.base_aligned8`（`ngx_hash_find` 证明里的 `Parameter`）。
 
+## 维护约定（新增与修改证明）
+
+这里的证明由 fv-http 维护，新工作直接写在这里，不再经过 fv-nginx。
+
+- **纯层证明**（Stdlib 与 fv-http 模型，Rocq 9.3）：放在 `bridge/`，dune 自动编译（theory `FvNgxBridge`）；在 `scripts/check-assumptions.sh` 对应的块里列出新定理，在 `scripts/impl-deps.py` 的 `USED`/`UNUSED` 里登记。新的纯模型（`Spec*.v`，只依赖 Stdlib 与 `compcert.lib`）放在 `model/`。
+- **VST 证明加到已有单元**：文件放在 `proofs/<单元>/`，并在 `units.tsv` 加一行：`<单元>	unit	-	proofs/<单元>/<文件>	<sha256>`（`fv_nginx_path` 写 `-` 表示 fv-http 新增）。`_build/<单元>/theories/` 里能 `From NginxFV Require` 到本单元的全部文件和 `model/`。新定理要进入审计，就把它加到该单元 `result.json` 的 `statements`。
+- **新单元**（新的 C 函数或新的 shim）：建 `proofs/<新单元>/`（含 `result.json`，格式同已有单元）、`clight/<新单元>/`，在 `units.tsv` 登记全部文件；`audit-baseline.tsv` 不加行，`check-audit.py` 要求它的审计为 `ok`。
+- **修改移植来的文件**：直接修改，并把 `units.tsv` 里该行的 sha256 改成新值；`port-baseline.tsv` 不改，它保留移植时的记录，`check-port.py` 会列出与它不同的文件。
+- 单元之间不能互相 `Require`（每个单元的 shim 结构体不同，各自是一个 Rocq 工程）。跨单元的组合在纯层（`bridge/`）完成：各单元把 VST 合同投影到 `model/` 里的纯状态机，`bridge/` 再组合这些状态机，CPJ 就是这样做的。
+
 ## 可信基
 
 每个单元的 `proofs/<单元>/result.json` 的 `assumptions` 列出它的可信基：VST 与 Stdlib 的标准公理、CompCert Clight 语义与 clightgen、手写 C 副本（由 `difftest/` 的差分测试支撑），以及被调函数的合同（`uses` 里的 ideal，作为假设进入调用方的证明）。被调合同在 fv-http 里仍是假设，见 `docs/nginx-port.md` 第 3 节。
