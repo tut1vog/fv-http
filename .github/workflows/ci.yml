@@ -196,6 +196,9 @@ jobs:
       - name: Port integrity (files byte-identical to the fv-nginx commit recorded in units.tsv)
         if: always()
         run: python3 scripts/nginx-port/check-port.py
+      - name: Contract links (CL; shim layouts on each call edge, linked theorems audited)
+        if: always()
+        run: python3 implementations/nginx/tools/compare-shims.py --check
       - uses: actions/upload-artifact@v4
         if: always()
         with:
