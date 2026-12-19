@@ -48,7 +48,18 @@ Profile v2 的组成：
 | 接口冻结 | 上面八个命题和 `SLeDecided` 的陈述文本 | `docs/profile-v2-freeze.txt`，由 `scripts/check-profile-v2.py` 检查（CI 的 build 作业） |
 | 语义冻结 | v2 概念的定义句：`core`、`residual`、`gamma`、`eacc`、`ExtUp`、`rel_of`、`SRefines`、`SRefinesSim`、`Compatible`、`ext_model`、`ExtContract`、`SLe`、`SLeast`、`SMinimal`、`ExtClass`、`RLe`、`minimals`、`verdict`、`CertOK`、`rmeet`、`FinExt` 等 51 个 | 同一清单；去掉注释、压缩空白后取 SHA-256 |
 
-v2 的定义与证明在同一文件里，所以语义冻结按定义句做，不按整个文件做：证明的改动不改变清单。`scripts/test_check_profile_v2.py` 是冻结脚本的回归测试。
+v2 的定义与证明在同一文件里，所以语义冻结按定义句做，不按整个文件做：证明的改动不改变清单。脚本先对整个文件做词法扫描，只在有效代码中定位定义：注释、字符串里的同名定义不会被取到，同名定义出现多处时报错（BX 评审 P1）。`scripts/test_check_profile_v2.py` 是冻结脚本的回归测试；v1 的接口冻结用同一个定位函数。
+
+冻结的覆盖边界（BX 评审 P2）：
+
+| 冻结层次 | 当前状态 |
+|---|---|
+| 基线命题陈述（`V2Decomposition` … `V2Limits`、`V2Lifecycle`、`SLeDecided`） | 已冻结（文本） |
+| 指定的 51 个核心定义句 | 已冻结（文本） |
+| 这些定义的全部传递依赖（例如 `req_sim`、`WellFormedPlus`、`SafeLifeM`、`LifeOK`、`GammaUp`、`spec`） | 未完整冻结；其中 `spec` 及其依赖由 v1 的语义冻结覆盖，其余可以在清单不变时改变 |
+| Rocq 证明 | 允许重构；定理冻结只要求基线定理仍然成立 |
+
+所以清单不变不等于语义完全不变。它保证的是：基线陈述的文本不变，所列定义的文本不变，并且基线定理仍可证明。
 
 各命题的内容：
 
@@ -114,11 +125,13 @@ flowchart TD
 | 候选与推断正确 | `inference_sound`、`infer_conflict_iff` | 观测记录忠实于被测实现（`ObsEvidence` 的忠实性前提） | 观测只看接受与否；24 个探针 |
 | 最小接受上界 | `least_upper_computed`、`upper_rep_iff_infer` | `UpperRepresented`，或可推出它的契约 | `spec` 是 RFC 的正确读法 |
 | 契约给出上界与覆盖 | `contract_upper_rep`、`contract_confirmed` | `ReadsAs`、`Bounded`：真实代码与模型 `I` 一致，逐决策点有上界 | 24 个决策点覆盖实现的全部宽松选择 |
-| 扩展上界 | `extended_iff`、`optimal_extended` | 残差确实落在声明的类别中（`IsAlpha` 的前提） | 残差域 `D` 的类别划分 |
-| 扩展契约 | `ext_contract_iff`、`ext_model_wfp` | `ExtContract D S Mr I b` 本身 | 残差读取器 `Mr` 是对残差输入的合理读法 |
-| 扩展生命周期安全 | `ext_life_secure`、`sim_life_secure` | 同上 | EA3 的连接模型（`ImplLifecycle.lstep`） |
-| 最优参考认证 | `fin_least_iff`、`verdict_unique`、`verdict_many` | `CertOK`：每个证书对应的 `SLe` 命题有证明 | 参考类 `Hs` 由人固定 |
-| 认证参考的生命周期安全 | `verdict_unique_life`、`verdict_many_life` | `CertOK`；类中成员良构 | 同上 |
+| 扩展上界 | `extended_iff`、`galois` | 核心有 v1 上界 `Upper (core_parser I) p`；残差落在所选类别中（`forall x, residual I x = true -> gamma D S x = true`）；所选残差集合在 A(lenient) 之外（`Outside`） | 残差域 `D` 的类别划分 |
+| 最优扩展上界 | `optimal_extended` | 核心最小上界 `LeastUpper (core_parser I) P`；残差抽象精确 `IsAlpha D (residual I) S`（S 恰是残差碰到的类别）。只证明残差落在类别中不够 | 同上 |
+| 扩展参考良构 | `ext_model_wfp`、`comp_wfp` | `WellFormedPlus Mr`；`Compatible (gamma D S) (spec b) Mr` | 残差读取器 `Mr` 是对残差输入的合理读法 |
+| 扩展契约 | `ext_contract_iff` | `ExtContract D S Mr I b` | 同上 |
+| 扩展生命周期安全 | `ext_life_secure`、`sim_life_secure` | 三个前提都要：`WellFormedPlus Mr`、`Compatible (gamma D S) (spec b) Mr`、`ExtContract D S Mr I b` | EA3 的连接模型（`ImplLifecycle.lstep`）；`SafeLifeM` 是要求的安全性质 |
+| 最优参考认证 | `fin_least_iff`、`verdict_unique`、`verdict_many` | `CertOK g Hs I ci cc`：每个给出的证书对应的 `SLe` 命题有证明 | 参考类 `Hs` 由人固定 |
+| 认证参考的生命周期安全 | `verdict_unique_life`、`verdict_many_life` | `CertOK`；类中每个成员 `WellFormedPlus` | 同上 |
 | v1、v2 冻结不变 | `profile_v1_baseline`、`profile_v2_baseline` | — | 清单记录的定义就是要冻结的语义 |
 
 排中律只作为显式前提出现（`profile-v1.md` 第 3 节），不是全局公理。`verdict` 本身不检查证书的布尔值对应什么命题，它的输出只在同时给出 `CertOK` 证明时才有表中的语义。对真实闭源实现，最难取得的正是 `ci` 证据（`SLe I M` 的证明）。
@@ -223,7 +236,12 @@ nix develop -c scripts/check-profile-research.sh [--quick]
 | 独立性 | `check-indep.py`、`check-blind.py` | 独立实现不依赖参考执行器；盲推断不读模型与 profile |
 | README | `check-readme-theorems.py` | 文档中的定理陈述与源码一致 |
 
-CI 分别运行这些检查（`.github/workflows/ci.yml`）。这个入口只是本地一次跑全的方式。
+CI 分别运行这些检查（`.github/workflows/ci.yml`）。这个入口只是本地一次跑全的方式。脚本结束时写出机器可读的摘要 `_build/profile-research-audit.json`，内容包括：
+
+- 提交 SHA、Rocq 版本、v1 与 v2 冻结清单的 SHA-256；
+- 各检查的状态与最后一行输出；
+- `Print Assumptions` 的条数与其中闭合的条数（来自 `check-assumptions.sh` 的推断块与 `CheckBU` 块，`--quick` 时为空）；
+- 被跳过的检查，以及 `complete` 字段：只有没有跳过、全部通过时才为 true，所以 `--quick` 不会被读成完整审计。
 
 ## 10. 已解决、开放与非目标（BX10）
 

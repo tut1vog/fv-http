@@ -17,8 +17,13 @@
       [verdict], ...), comments and layout ignored;
       scripts/check-profile-v2.py checks both.
 
-    Profile v1 is unchanged: [V2Contract] contains the two conservativity
-    results ([conservative_empty], [ext_contract_v1]).
+    Profile v1 is unchanged: the two conservativity results are
+    [conservative_empty] (in [V2Decomposition]) and [ext_contract_v1] (in
+    [V2Contract]); [V2Lifecycle] adds [safelife_ext_empty].
+
+    The semantic freeze covers the listed definitions only, not everything
+    they depend on ([req_sim], [WellFormedPlus], [SafeLifeM], ...); see
+    docs/profile-research-summary.md section 2.
 
     The statements are about abstract parsers and synthetic witnesses; they
     say nothing about any real implementation without the evidence that

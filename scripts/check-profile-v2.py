@@ -43,10 +43,7 @@ INTERFACE = {
 
 
 def sentence(src, path, name):
-    m = re.search(r"^(Definition|Record|Inductive|Fixpoint) " + re.escape(name) + r"\b", src, re.M)
-    if not m:
-        sys.exit(f"error: definition {name} not found in {path}")
-    return v1.definition_from(src, m.start())
+    return v1.locate(src, name, ("Definition", "Record", "Inductive", "Fixpoint"), path)
 
 
 def current():

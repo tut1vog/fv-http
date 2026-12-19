@@ -35,6 +35,34 @@ class Sentence(unittest.TestCase):
         self.assertNotEqual(s("Definition A := f x.\n", "A"), s("Definition A := f y.\n", "A"))
 
 
+class LiveCode(unittest.TestCase):
+    """BX review P1: a definition in a comment or a string is never frozen."""
+
+    def test_commented_old_definition(self):
+        src = "(*\nDefinition A := 1.\n*)\n\nDefinition A := 2.\n"
+        self.assertEqual(s(src, "A"), "Definition A := 2.")
+        self.assertNotEqual(s(src, "A"), s(src.replace(":= 2", ":= 3"), "A"))
+
+    def test_nested_comment(self):
+        src = "(* outer (* inner *)\nDefinition A := 1.\n*)\nDefinition A := 2.\n"
+        self.assertEqual(s(src, "A"), "Definition A := 2.")
+
+    def test_definition_in_string(self):
+        src = 'Definition t := "\nDefinition A := 1.\n".\nDefinition A := 2.\n'
+        self.assertEqual(s(src, "A"), "Definition A := 2.")
+
+    def test_only_in_comment_fails(self):
+        with self.assertRaises(SystemExit):
+            s("(* Definition A := 1. *)\n", "A")
+
+    def test_duplicate_fails(self):
+        with self.assertRaises(SystemExit):
+            s("Definition A := 1.\nModule M.\nDefinition A := 2.\nEnd M.\n", "A")
+
+    def test_indented_in_section(self):
+        self.assertEqual(s("Section S.\n  Definition A := 1.\nEnd S.\n", "A"), "Definition A := 1.")
+
+
 class Manifest(unittest.TestCase):
     def test_manifest_matches(self):
         os.chdir(os.path.join(here, ".."))
