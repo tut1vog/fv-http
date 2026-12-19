@@ -34,6 +34,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 安全与违反 | `PFTrace.Safe`、`PFTrace.Violation` | 抽象系统上「所有允许轨迹满足 P」与「存在不满足 P 的允许轨迹」；二者的对偶各需要什么逻辑原则见 PF04 |
 | 三值验证结果 | `PFVerdict.Verdict` | Safe、Violated、Unknown；Unknown 不蕴含不安全 |
 | 证明路线与部分证明 | `PFOblig.Route`、`PFOblig.Entails` | 一组充分义务；部分证明状态已经给出的保证 |
+| 非空保证 | `PFCons.SatE`、`PFCons.NVEntails` | 存在与事实相容的世界时，保证才不是空真的 |
 | 证据等级 | [`assurance.md`](assurance.md) | L1 只读源码、L2 profile 加有限实测、L3 函数模型全称精化、L4 代码层机器证明 |
 
 ## 3. 阅读路径
@@ -55,6 +56,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 
 1. [`pf-v1.md`](pf-v1.md)：证不出安全是否意味着不安全；对偶、判定器、三值结果。第 3、5 节的表是结论。
 2. [`pf-v2.md`](pf-v2.md)：证明没完成时已经知道什么；第 8 节是诊断边界。
+3. [`pf-v3.md`](pf-v3.md)：保证何时非空、证据何时能合并；第 7 节是各接口「违反」的强度，第 8 节是可信保证的条件。
 
 ### 闭源 Profile
 
