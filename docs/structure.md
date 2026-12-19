@@ -309,7 +309,12 @@
 | `theories/IPRelate.v` | IP09：意图等价与原始相等、规范化相等、字段语义的蕴含条件与反例 |
 | `theories/IPBridge.v` | IP01、IP09：SD 策略作为观察者；`EPol` 是 IP 可靠性；`CommitSemIntegrity` = 边界部分 ∧ IP 内容保持，边界部分不是 IP 性质。唯一依赖 SD 的 IP 文件 |
 | `theories/IPInstance.v` | IP10：小型跨协议模型上各核心定义的成立与不成立实例 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除 `IPBridge.v` 外只依赖 IP 文件、`docs/ip-v1.md` 引用的名字存在 |
+| `theories/IPJoint.v` | IP11–IP13：联合观察及其投影、联合保持 ⇔ 交观察者保持、联合推出逐项、独立性、去相关化、关联丢失定理；见 `docs/ip-v2.md` |
+| `theories/IPRect.v` | IP14–IP16：矩形闭包、矩形极大性、两侧矩形下的提升、单侧矩形（单向包含）与单侧细/无歧义（精确提升）；运行例 `sshape` |
+| `theories/IPLift.v` | IP17–IP18：条件格与严格性、提升 ⇔ 细的充要条件及其转换形式、独立性必要的反例 |
+| `theories/IPFamily.v` | IP19：有限观察者族、族矩形下的提升、三比特奇偶例（两两保持不推出整体保持） |
+| `theories/IPInstance2.v` | IP20：关系读法（R ⊆ A×B 被投影唯一决定 ⇔ 细）、退化情形、非空实例汇总 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除 `IPBridge.v` 外只依赖 IP 文件、`docs/ip-v1.md` 与 `docs/ip-v2.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |

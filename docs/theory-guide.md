@@ -52,6 +52,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 证据等级 | [`assurance.md`](assurance.md) | L1 只读源码、L2 profile 加有限实测、L3 函数模型全称精化、L4 代码层机器证明；是工程分类，多维证据只成偏序（`PFAssure.no_faithful_level`） |
 | 意图等价 | `IPIntent.IEq`、`IPIntent.Observer` | 两条消息（可在不同协议中）在某个观察者下的意义集合相同；观察者是意图上的等价关系 |
 | 意图保持 | `IPPreserve.IPExact`、`IPPreserve.IPSound`、`IPPreserve.IPAccept` | 转换的输出与输入意义相同、不发明意图；`IPAccept` 另要求输入有意义且被接受，排除空真 |
+| 联合观察与矩形性 | `IPJoint.JSeen`、`IPRect.JRect`、`IPRect.JThin` | 两个字段一起看到的意义；矩形：字段独立变化；细：歧义只在一个字段上，是逐字段保持能提升为联合保持的输入侧充要条件 |
 
 ## 3. 阅读路径
 
@@ -88,6 +89,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 ### 意图保持
 
 1. [`ip-v1.md`](ip-v1.md)：转换之后意图是否还在；第 0 节是结论摘要，第 8 节回答 `CommitSemIntegrity` 是否是 IP 实例，第 9 节是退化情形的处理。
+2. [`ip-v2.md`](ip-v2.md)：逐字段保持何时推出联合保持；第 0 节是结论摘要，第 7 节是条件格，第 8 节是充要条件及其为何不是循环定义，第 9 节是 n ≥ 3。
 
 ### 闭源 Profile
 
