@@ -253,9 +253,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILCode.table_char` | 任意语言：必要条件为非空、前缀、一致；加可计算精确码表则充分 | 码表 |
 | `ILByte.qw_ok_code` | 写出器的写出是非空、观察一致、唯一可解码的前缀码 | — |
 
-## 9. 意图保持 IP（IP01–IP10）
+## 9. 意图保持 IP（IP01–IP20）
 
-除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)。
+除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）与 [`ip-v2.md`](ip-v2.md)（IP11–IP20）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -282,6 +282,20 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `IPBridge.csi_not_relational` | 边界部分不是诱导转换关系的性质，所以 `CommitSemIntegrity` 不是 IP 实例 | — |
 | `IPBridge.corruption_ip` | SD 的严格包含反例：边界完整，IP 精确保持失败 | — |
 | `IPInstance.ip_nonvacuous` | 每个核心定义在跨协议小模型上都有成立与不成立的实例 | — |
+
+IP-II（IP11–IP20，观察者组合与语义关联），详见 [`ip-v2.md`](ip-v2.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPJoint.jeq_meet`、`IPJoint.jeq_comp` | 联合观察相等 ⇔ 交观察者下意图等价；联合保持推出逐项保持 | — |
+| `IPJoint.indep_loss` | 两个独立且非平凡的观察者下，存在逐项等价而联合不等价的消息 | 独立、非平凡 |
+| `IPRect.jrect_iff`、`IPRect.rect_maximal` | 矩形 ⇔ 联合观察等于投影之积；矩形类是投影决定联合观察的极大类 | 独立（极大性） |
+| `IPRect.rect_lift`、`IPRect.rect_in_sound`、`IPRect.one_rect_not_exact` | 两侧矩形：逐项 ⇒ 联合；单侧矩形只得一个方向的包含 | — |
+| `IPRect.unamb_l_lift`、`IPRect.thin_l_lift` | 单侧无歧义、单侧细即可提升 | — |
+| `IPLift.lifts_iff`、`IPLift.lift_iff_thin`、`IPLift.lifts_needs_indep` | 输入对所有目标都能提升 ⇔ 输入是细的；独立性不能去掉 | 独立、可判定 |
+| `IPLift.strict_chain`、`IPLift.jpair_strict` | 无歧义 ⊊ 交无歧义 ⊊ 细 ⊊ 矩形；成对条件链的严格性 | — |
+| `IPFamily.frect_lift`、`IPFamily.parity_not_joint` | 族矩形下逐项 ⇒ 族联合；三个字段时两两保持不推出整体保持 | 族非空 |
+| `IPInstance2.rel_det_iff`、`IPInstance2.ip2_nonvacuous` | 关系被投影唯一决定 ⇔ 细；IP-II 各定义的非空实例 | 相等可判定 |
 
 ---
 
