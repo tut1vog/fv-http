@@ -11,7 +11,7 @@
 | 请求走私定义 SD（SD01–SD176） | v1.0 冻结，转入维护 | [`smuggling-theory-summary.md`](smuggling-theory-summary.md) |
 | 实现闭包与调用方组合（IC、CC、CPJ、CH），合同链接（CL） | nginx HTTP/1.1 路径主体完成；8 条移植内调用边中 3 条已链接 | [`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md) |
 | nginx 代码层证明移植 | 完成，fv-http 不再依赖 fv-nginx | [`nginx-port.md`](nginx-port.md) |
-| 定义充分性 DA（DA01–DA60） | 六个阶段完成 | [`da-h3obs-v1.md`](da-h3obs-v1.md) 第 9 节 |
+| 定义充分性 DA（DA01–DA80） | 已闭合，进入维护状态，不开启 DA81；剩余义务：O2.3（按来源开放）、O2.4（部分成立，关联 O11）、O2-r（外部审阅）、O-a′（转入 ES）、O-d 与 O-e（延后）。只有新的定义争议、外部审阅反馈或其他分支发现基本假设不成立时才重新开启 | [`da-external-v2.md`](da-external-v2.md) 第 10 节 |
 | 执行语义 ES（ES01–ES80） | ES-I 到 ES-IV-D 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画 | [`execution-semantics-v8.md`](execution-semantics-v8.md) |
 
 ## 2. 提高证据强度
@@ -28,7 +28,7 @@
 
 | 方向 | 内容 | 对应义务 |
 | --- | --- | --- |
-| 定义的现实充分性 | 说明 SD v1.0 的数学性质为什么能代表现实中的请求走私（DA 的下一步） | O2 |
+| 定义的现实充分性 | DA61–DA80 已给出文献读法、条件对应与审阅规范；剩下的是按 [`da-external-v2.md`](da-external-v2.md) 第 8 节做专家审阅 | O2-r |
 | 执行语义 ES-R | 反向可达性 O-a′：每个 `H1Rep` 历史都能由执行产生（已排期，下一阶段） | O-a′ |
 | 执行语义（之后） | 加入后端响应；同一连接上的重试；连接池；不可信或延迟的观察信息 | O4、O10 |
 | H2 实际来源 | 定义 H2 读方内部的数据来源，与 `Assigned` 比较 | O-e |

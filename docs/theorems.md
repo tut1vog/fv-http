@@ -85,7 +85,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `SDCore.ci3_not_life`、`SDCore.life_not_ci3` | 三跳完整性与生命周期互不蕴含 | 具体反例 |
 | `SDCoreJoint.h2_joint_full`、`SDCoreJoint.h3_joint_full` | 每个可达 H2/H3 联合执行满足 `ChainIntegrityFull` 且无链级走私 | 读写契约、`rt_ok`、中间节点与后端的 `HopSpec` |
 
-## 6. 定义充分性 DA（DA01–DA60）
+## 6. 定义充分性 DA（DA01–DA80）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -100,6 +100,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAH2Obs.h2_obs_adequate` | H2 路由读方上，观察足迹与贡献足迹给出相同判定 | `Routed` |
 | `DAMuxEvent.obs_agree_iff` | 两种足迹判定一致的确切条件 | — |
 | `DAH3Obs.h3_obs_equal` | H3 可达执行中读方标签就是独立的字节归属 | — |
+| `DAExternal.bv_iff_readings` | `BoundaryViolation` ⇔ `Hidden` ∨ `Overread` ∨ `DupRead`（不用 SD 谓词写出的文献读法；穷尽、可单独出现、不互斥） | `WellAnchored`；排中律作为前提 |
+| `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
+| `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
 ## 7. 执行语义 ES（ES01–ES80）
 
