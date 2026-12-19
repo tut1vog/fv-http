@@ -1,6 +1,6 @@
 # nginx：fv-http 的函数模型就是 C 代码算的东西
 
-> **移植说明（2026-12-19）**：文中「fv-nginx 的……」所指的 VST 证明与纯模型已移植到本仓库：证明在 `implementations/nginx/proofs/<fv-nginx 结果 id>/`，纯模型在 `implementations/nginx/model/`（唯一一份，原 `bridge/nginx/` 的固定副本与 `MANIFEST.sha256` 已删除）。fv-http 不再依赖 fv-nginx；见 [`docs/nginx-port.md`](nginx-port.md)。
+> **移植说明（2026-12-19）**：文中「fv-nginx 的……」所指的 VST 证明与纯模型已移植到本仓库：证明在 `implementations/nginx/proofs/<fv-nginx 结果 id>/`，纯模型在 `implementations/nginx/model/`（唯一一份，原 `implementations/nginx/model/` 的固定副本与 `MANIFEST.sha256` 已删除）。fv-http 不再依赖 fv-nginx；见 [`docs/nginx-port.md`](nginx-port.md)。
 
 fv-http 的 nginx 定理（`ngx_refines`、`ngx_headers_refines`、`ngx_reqline_refines`、`ngx_req_agree` 和各条 `*_needed`）都是关于手写的函数模型的：`theories/NgxChunked.v`、`NgxHeaders.v`、`NgxReqLine.v`、`NgxReq.v` 按 nginx 1.31.10 的源码逐字节转写。这些模型与 C 代码之间原来只有人工核对。
 

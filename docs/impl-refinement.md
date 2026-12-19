@@ -1,6 +1,6 @@
 # 实现精化：nginx HTTP/1.1 路径（IR01–IR08）
 
-> **移植说明（2026-12-19）**：文中「fv-nginx 的……」所指的 VST 证明与纯模型已移植到本仓库：证明在 `implementations/nginx/proofs/<fv-nginx 结果 id>/`，纯模型在 `implementations/nginx/model/`（唯一一份，原 `bridge/nginx/` 的固定副本与 `MANIFEST.sha256` 已删除）。fv-http 不再依赖 fv-nginx；见 [`docs/nginx-port.md`](nginx-port.md)。
+> **移植说明（2026-12-19）**：文中「fv-nginx 的……」所指的 VST 证明与纯模型已移植到本仓库：证明在 `implementations/nginx/proofs/<fv-nginx 结果 id>/`，纯模型在 `implementations/nginx/model/`（唯一一份，原 `implementations/nginx/model/` 的固定副本与 `MANIFEST.sha256` 已删除）。fv-http 不再依赖 fv-nginx；见 [`docs/nginx-port.md`](nginx-port.md)。
 
 冻结基线 `dee615d` 之后的第一个实现精化案例。对象是 nginx 1.31.10 作中间代理时的 HTTP/1.1 路径：从客户端连接读请求、判定、转发到上游、关闭。目标是回答「模型能在多大程度上代表实际程序的执行」，方向是
 

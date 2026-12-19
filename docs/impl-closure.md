@@ -251,6 +251,80 @@ fv-nginx 提交 `6cc6359`（PR 6），`ngx_http_request_body_chunked_filter-proo
 - **出口**：错误码（400、413、内存不足）只说明在哪里结束，没有接到 `c_req` 的 `CRej`；`chunked` 的 `max_client_body_size` 由 `cmbs` 参数给出，fv-http 不建模。
 - **被调方合同**（A）：`parse_chunked`、`ngx_alloc_chain_link`、`ngx_calloc_buf` 的合同按本单元重述。
 
+## CPJ09：从三个调用方运行到 `c_req` 的组合定理
+
+`CallerCompose.callers_run_c_req`（P，`Print Assumptions` 闭合）：客户端发送 `W`；请求行调用方从新请求运行到 NGX_OK（`LStar`），头部调用方运行到头部结束（`HStar` 到 `OHDone`），请求体调用方运行到请求体结束（`BodyRun`：无正文、定长、chunked），每一段读的都是 `W` 剩下部分的前缀。则
+
+`c_req early W = CAcc (CReq m t ver (h_fs c2) out) (skipn e3 s2) close`
+
+即 `c_req` 接受的请求的方法与目标取自请求行，版本是请求行调用方的，头部行是头部调用方收下的，正文是请求体调用方取的，剩下的字节从请求体之后开始。`callers_run_model` 经 `c_req_enc` 把同一结论搬到主定理用的 nginx 模型 `ngx_full_mr_close` 上。三段运行分别是 fv-nginx 投影定理的结论：`Verif_process_line_proj.run_headers_stream`、`PrhProj.run_headers_sinv`、`RbProj.kfinal_proj`/`ostep_proj`，所以定理的「调用方运行」前提都由 VST 合同推出（V），不再靠人工对照。
+
+定理中不是调用方运行的前提，原样写出：
+
+| 前提 | 内容 | 证据 |
+| --- | --- | --- |
+| `firstn (length …) W = …`（三处） | 每个调用方读到的字节是客户端字节流剩下部分的前缀 | M：事件循环与 `recv` 按序读同一个连接（T10） |
+| `ver ≥ 1000`，`s_rs = PAt a`，`s_me = PAt e` | HTTP/1.x，请求行有方法与目标 | 由解析器结果给出（V，M01）；HTTP/0.9 交接人工 |
+| `c_host_ok W … = true` | Host 检查通过 | V（M02） |
+| `t_handle (map bpair (h_fs c2)) = Some st` | 头部处理函数接受这些行 | Connection：V（M07）；分派与 unique：M（M11、M12） |
+| `out_ret o = NGX_OK`，`BodyRun o …` | `process_request_header` 通过，请求体关系对它返回的 `o` 成立 | V（M04）；`BodyRun` 由 CPJ08 的投影给出 |
+| `BodyLater` | chunked 时后续字节在合同的范围内 | 字节范围：P；`MAXOFF` 上限：容量不建模（T11） |
+| 段与段之间的交接 | 请求行 `Ok` 出口的 `Sh` 就是头部第一次调用的状态；头部结束出口就是请求体第一次调用的状态 | M（见下表） |
+
+`callers_run_c_req`、`callers_run_model` 不在主定理的证明项中（`impl-deps.py` 的 UNUSED）：主定理在 `c_req` 上判定，这两条说明 `c_req` 的判定就是 nginx 三个调用方的运行结果。
+
+## CPJ10：CPJ 之后的可信基矩阵
+
+证据等级：V 为 VST 证明（含 fv-nginx 中由合同推出的投影定理），A 为 VST 合同之间靠人工适配器连接（被调方合同按调用方重述，没有 `funspec_sub`），P 为纯函数证明，M 为人工对应。
+
+**第 3 环（关系合同 → 纯层调用方状态机），逐段：**
+
+| 段 | CC 之后 | CPJ 之后 | 定理 |
+| --- | --- | --- | --- |
+| 请求行 | M | **V** | `Verif_process_line_proj.run_proj`、`run_headers_stream`（M13 off） |
+| 头部 | M | **V** | `PrhProj.chain_proj`、`calls_proj`、`run_headers_sinv`（M18 off） |
+| 请求体，chunked（一次调用） | M | **V** | `RbProj.kloop_proj`、`kfinal_proj`（M16 off） |
+| 请求体，定长（一个输入缓冲） | M | **V** | `RbProj.ostep_proj`（M19 off） |
+| 三段合到 `c_req` | P（第 4 环），第 3 环 M | **P**，前提全部是 V 的结论或写明的前提 | `CallerCompose.callers_run_c_req` |
+
+**已经消掉的人工假设：**
+
+| 原假设 | 等级变化 | 由 |
+| --- | --- | --- |
+| `Run` 的每一步是 `LStep` 的一步（请求行，M13） | M → V | `run_proj` |
+| `AL` 合同的 `relocP` 与 `shift` 的对应（请求行与头部的搬移，CC 表中 M15 一项） | M → V | `al_proj`、`rel_alloc`（`offset_inj` 给出同一偏移） |
+| `PrhModel` 的每一步是 `HStep` 的一步（头部） | M → V | `rel_read`、`rel_pb`、`chain_proj` |
+| 一行结束后 C 保留 `m1` 其余字段，模型用 `fresh` | M → V | CPJ06：`run_obs`、`parse_obs`、`obs_start` |
+| 收下的名字与值就是 `h_fs`（C 在其后写 NUL） | M → V | `HRel` 只约束行首之后的字节，`field_line` |
+| 过滤器循环与 `RbModelChunked` 的对应（M16） | M → V（一次调用） | `kfinal_proj`（原地 `memmove` 由 `move_low`/`move_last`/`move_high` 证明） |
+| 定长过滤器与 `LStep` 的对应 | M → V（一个输入缓冲） | `ostep_proj` |
+| 三种请求体分别对照 `c_read_body` | P（chunked、定长两条） → P（一条统一关系，含无正文） | `BodyRun`、`body_c_req` |
+
+**仍然留下的（都写在定理前提里，不是新公理）：**
+
+| 项 | 等级 | 说明 |
+| --- | --- | --- |
+| 被调方合同按调用方重述 | A | `RD`、`AL`、解析器、URI、host（请求行）；alloc、read、处理函数（头部）；`parse_chunked`、链节点与缓冲区分配（请求体）。fv-nginx 各结果的 debts |
+| 第一次调用的状态 | M | 请求行：`line_inv S0 s0 p0 PNull fresh o`（`wait_request_handler` 交来的状态，`p0 = 0`，流水线请求的 `p0 > 0` 未接）；头部：sw_start，从 `b->pos` 开始；请求体：初始解析状态、`rb->rest = -1` |
+| 段与段之间的交接 | M | 请求行 `Ok` 出口的 `Sh` 与头部第一次调用；头部结束出口与请求体第一次调用。两边都已是 V 的结论，连接它们需要 `ngx_http_process_request`/`read_client_request_body` 的合同 |
+| 跨调用 | M | 两次处理函数调用之间没有别的代码改 `*r`（事件循环不在 VST 证明里）；请求体两次过滤器调用之间 `do_read` 的读取与缓冲区回收（`KRead`、`KReset`、`LRead`、`LReset`） |
+| 过滤器输入链 | M | chunked 合同限于一个输入缓冲；定长过滤器整条输入链的组合没有写成一条定理 |
+| 无正文 | M | 非 chunked 且 `content_length_n < 0` 时 nginx 不调用过滤器，与 `BRNone` 对照 |
+| 分派与 unique | M | M11、M12（`t_handle` 的前提） |
+| 出错与非接受出口 | M | DECLINED、ERROR、`PB_inval`、`max_headers`、400/413/414/505、内存不足、超时、关闭：投影说明在哪个调用方状态结束，没有接到 `c_req` 的 `CRej`/`CMore` |
+| HTTP/0.9 交接 | M | `ver < 1000` 分支 |
+| 配置 | 部署前提 | `cfp`：`underscores_in_headers off`、`ignore_invalid_headers on`（T9），写在每一轮上 |
+| 字节流 | M | 每段读的是连接上剩下字节的前缀（T10） |
+| 容量 | 不建模 | `MAXOFF`、缓冲区大小、`client_max_body_size`（`cmbs`）（T11） |
+| fv-nginx 自身 | 工具链 | `base_aligned8`、CompCert Clight 语义、`clightgen` |
+
+更新后的 T3、T7：
+
+| 项 | CC 之后 | CPJ 之后 | 仍在可信基里的部分 |
+| --- | --- | --- | --- |
+| T3 | 第 4 环 P，第 3 环 M | 第 3 环三段都是 V，组合为 `callers_run_c_req`（P） | 上表的 A 与 M 项：被调方合同重述、第一次调用与段间交接、跨调用、分派与 unique、出错出口、HTTP/0.9 |
+| T7 | 搬移与调用方循环在纯层（P），关系合同与纯层的对应 M | 对应也已机器检查（V）：请求行与头部的搬移、一行结束后的保留字段、过滤器一次调用 | 请求体跨调用的读取与缓冲区管理；`ctx->length` 不建模；容量不建模 |
+
 ## 检查
 
 - `scripts/check-assumptions.sh` 的 IC 块：本阶段 38 条定理都是 `Closed under the global context`。

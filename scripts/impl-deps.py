@@ -62,6 +62,8 @@ UNUSED = {
     "length_caller": "CPJ08: the fixed-length body caller loop returns firstn/skipn of Content-Length; same",
     "body_c_req": "CPJ08: the one body relation (no body, fixed length, chunked) gives c_read_body's result; same",
     "callers_c_req": "CC08: the three caller loops return c_req's three calls on one stream; same",
+    "callers_run_c_req": "CPJ09: the three caller runs (projected from the VST contracts) give c_req's acceptance; a reading of the main theorems, not a step of them",
+    "callers_run_model": "CPJ09: same, on the nginx model through c_req_enc",
     "callers_model": "CC09: the request the nginx model accepts has the callers' header lines and body (through c_req_enc); a reading of the main theorems, not a step of them",
     "ExchangeRefines": "RC: the universal reader contract; the main theorems assume only ExchangeRefinesOn ResponseDomain (refines_on gives it from the universal one)",
 }
