@@ -47,6 +47,7 @@ Corollary body_parse_header_line_caller_env :
   @semax_body Verif_header.Vprog Verif_header.Gprog PrhCross.CompSpecs
     ngx_http_parse_header_line.f_ngx_http_parse_header_line Verif_header.ngx_http_parse_header_line_spec.
 Proof.
-  eapply semax_body_cenv_sub; [exact cs_sub_header | | exact Verif_header.body_ngx_http_parse_header_line].
+  apply (@semax_body_cenv_sub Verif_header.CompSpecs PrhCross.CompSpecs cs_sub_header);
+    [| exact Verif_header.body_ngx_http_parse_header_line].
   simpl. repeat constructor.
 Qed.
