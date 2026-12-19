@@ -111,7 +111,7 @@ forward_if (EX n : Z, EX pre : list ev, EX q1 : rq,
   SEP (rec (tr ++ pre); req_at sh F q1; func_ptr' (recv_spec rec) (f_fp F);
        dat shs t_mod (Vlong (Int64.repr ci)) (gv _ngx_http_core_module);
        dat shs (tarray (tptr tvoid) (Zlength confs)) confs (f_sc F);
-       dat shs t_cscf (Vlong (Int64.repr t)) cscf;
+       cscf_at shs t cscf;
        cstring shs msg_closed (gv ___stringlit_1))).
 { (* rev->ready: recv *)
   assert (Hr1 : q_rdy q = 1).
@@ -129,7 +129,7 @@ forward_if (EX n : Z, EX pre : list ev, EX q1 : rq,
                 sublist (q_last q) (f_cap F) (q_cts q), tr).
   { sameblk (f_st F). }
   { entailer!. rewrite (sub_pp_off (f_st F) (f_cap F)) by (auto; lia). reflexivity. }
-  { cancel. }
+  { unfold conn_at, ev_at. cancel. }
   { rewrite Zlength_sublist by lia. lia. }
   Intros vret. destruct vret as [[[n out] rdy'] ts']. simpl fst in *; simpl snd in *.
   forward.
@@ -181,17 +181,20 @@ forward_if.
          req_at sh F (set_ts 1 q1); func_ptr' (recv_spec rec) (f_fp F);
          dat shs t_mod (Vlong (Int64.repr ci)) (gv _ngx_http_core_module);
          dat shs (tarray (tptr tvoid) (Zlength confs)) confs (f_sc F);
-         dat shs t_cscf (Vlong (Int64.repr t)) cscf;
+         cscf_at shs t cscf;
          cstring shs msg_closed (gv ___stringlit_1))).
   { (* timer not set *)
     assert (Hts0 : q_ts q1 = 0).
     { destruct Hq1ts as [E|E]; auto. rewrite E in *. discriminate. }
-    forward. forward. forward. rewrite <- Hcscf. forward.
+    forward. forward. forward.
+    { rewrite <- Hcscf. unfold cscf_at. entailer!. }
+    rewrite <- Hcscf. unfold cscf_at. forward.
     forward_call (sh, f_rev F, q_rdy q1, q_ts q1, t, tr ++ pre).
+    { unfold ev_at. cancel. }
     rewrite Hts0, Z.eqb_refl.
     unfold req_at, set_ts, conn_at, ev_at, log_at.
     cbn [q_err q_rdy q_ts q_act q_pos q_last q_cts].
-    rewrite <- app_assoc, <- Hcscf. entailer!. }
+    rewrite <- app_assoc, <- Hcscf. unfold cscf_at. entailer!. }
   { (* timer set *)
     assert (Hts1 : q_ts q1 = 1).
     { destruct Hq1ts as [E|E]; auto; rewrite E in *;
@@ -206,6 +209,7 @@ forward_if.
   cbn [q_rdy q_ts set_ts].
   forward_call (sh, f_rev F, q_rdy q1, 1, 0,
                 tr ++ pre ++ (if q_ts q1 =? 0 then [EvAddTimer (f_rev F) t] else [])).
+  { unfold ev_at. cancel. }
   Intros rc.
   forward_if.
   { (* arming failed: close *)
@@ -263,7 +267,7 @@ destruct Hcase as [Hn0 | [Hn1 | Hpos]].
          req_at sh F (after_recv q out rdy ts); func_ptr' (recv_spec rec) (f_fp F);
          dat shs t_mod (Vlong (Int64.repr ci)) (gv _ngx_http_core_module);
          dat shs (tarray (tptr tvoid) (Zlength confs)) confs (f_sc F);
-         dat shs t_cscf (Vlong (Int64.repr t)) cscf;
+         cscf_at shs t cscf;
          cstring shs msg_closed (gv ___stringlit_1))).
   { forward. forward. forward_if.
     { forward.

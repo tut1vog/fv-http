@@ -5,8 +5,8 @@
     this unit's [REQ].  The parser's proved contract
     ([Verif_request_line_defs.ngx_http_parse_request_line_spec], unit
     ngx_http_parse_request_line-proof-1.31.10) is stated over the same C
-    struct: both units' C include [clight/_shared/ngx_http_reqline_shim.h]
-    (UL02), so [ngx_http_request_t] has one definition, 30 fields, and the
+    struct: both units' C include [clight/_shared/ngx_http_shim.h]
+    (UL, the final layout), so [ngx_http_request_t] has one definition, 47 fields, and the
     parser's contract owns 21 of them ([req_at]), [b->pos] and [b->last].
 
     - [usual_ident]: the caller's [_usual] is the parser's;
@@ -58,9 +58,9 @@ Ltac to_caller :=
   end.
 
 (** UL03: CompCert's layout of the shared structs, computed in both units'
-    composite environments: [ngx_http_request_t] is 312 bytes, 8-aligned,
-    with its 30 fields at these offsets (in declaration order), and
-    [ngx_buf_t] is 32 bytes, in the parser's environment and in the
+    composite environments: [ngx_http_request_t] is 760 bytes, 8-aligned,
+    with its 47 fields at these offsets (in declaration order), and
+    [ngx_buf_t] is 120 bytes, in the parser's environment and in the
     caller's.  ([cs_sub] below gives the whole environment; this is the
     table a reader checks the shim against.) *)
 Definition req_offsets (cs : compspecs) : list Z :=
@@ -68,14 +68,15 @@ Definition req_offsets (cs : compspecs) : list Z :=
       (map name_member (co_members (@get_co D.CompSpecs C._ngx_http_request_s))).
 
 Definition req_layout : list Z :=
-  [0; 8; 16; 24; 96; 104; 112; 128; 144; 160; 176; 184; 188; 192; 196;
-   200; 208; 216; 224; 232; 240; 248; 256; 264; 272; 280; 288; 296; 304; 306].
+  [0; 8; 16; 24; 32; 40; 48; 56; 432; 440; 448; 456; 472; 488; 504; 520; 528;
+   536; 540; 544; 548; 552; 556; 560; 564; 568; 576; 584; 592; 600; 632; 640;
+   648; 656; 664; 672; 680; 688; 696; 704; 712; 720; 728; 736; 744; 752; 754].
 
 Lemma reqline_layout :
-  @sizeof P.CompSpecs P.treq = 312 /\ @sizeof D.CompSpecs t_req = 312 /\
+  @sizeof P.CompSpecs P.treq = 760 /\ @sizeof D.CompSpecs t_req = 760 /\
   @alignof P.CompSpecs P.treq = 8 /\ @alignof D.CompSpecs t_req = 8 /\
   req_offsets P.CompSpecs = req_layout /\ req_offsets D.CompSpecs = req_layout /\
-  @sizeof P.CompSpecs P.tbuf = 32 /\ @sizeof D.CompSpecs t_buf = 32.
+  @sizeof P.CompSpecs P.tbuf = 120 /\ @sizeof D.CompSpecs t_buf = 120.
 Proof. repeat split; vm_compute; reflexivity. Qed.
 
 Section DS.
@@ -114,7 +115,7 @@ Lemma buf_split (S : D.xs) :
   fat Tsh t_buf (DOT C._start) (D.x_st S) (D.x_hb S) *
   fat Tsh t_buf (DOT C._end) (offset_val (D.x_cap S) (D.x_st S)) (D.x_hb S).
 Proof.
-  unfold D.buf_at. unfold_data_at (data_at _ _ _ (D.x_hb S)). rewrite !sepcon_assoc. reflexivity.
+  reflexivity.
 Qed.
 
 Lemma cts_pre (st : val) (cap : Z) (cts : list val) (s : list byte) :

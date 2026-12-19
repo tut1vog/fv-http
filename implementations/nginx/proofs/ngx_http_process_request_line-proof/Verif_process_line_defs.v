@@ -96,14 +96,23 @@ Definition with_P (S : xs) (P : pf) : xs :=
 Definition ev_at (F : fx) (S : xs) : mpred :=
   dat Tsh t_ev (f_c F, (vi (q_rdy (x_q S)), (vi (f_etmo F), (vi (q_ts (x_q S)), x_hdl S))))
     (f_rev F).
+(** [*c] and [*r->header_in] field by field: the shared shim (UL) has more
+    fields than this unit uses ([c->pool]; [ngx_buf_t] has 21), and the
+    contracts own only these. *)
 Definition conn_at (F : fx) (S : xs) : mpred :=
-  dat Tsh t_conn (f_r F, (f_rev F, (f_fp F, (f_lg F, (vi (q_err (x_q S)), vi (x_ctmo S))))))
-    (f_c F).
+  (fat Tsh t_conn (DOT _data) (f_r F) (f_c F) *
+  fat Tsh t_conn (DOT _read) (f_rev F) (f_c F) *
+  fat Tsh t_conn (DOT _recv) (f_fp F) (f_c F) *
+  fat Tsh t_conn (DOT _log) (f_lg F) (f_c F) *
+  fat Tsh t_conn (DOT _timedout) (vi (x_ctmo S)) (f_c F) *
+  fat Tsh t_conn (DOT _error) (vi (q_err (x_q S))) (f_c F))%logic.
 Definition log_at (F : fx) (act : val) : mpred :=
   dat Tsh t_log (vl (f_lvl F), act) (f_lg F).
 Definition buf_at (S : xs) : mpred :=
-  dat Tsh t_buf (offset_val (q_pos (x_q S)) (x_st S), (offset_val (q_last (x_q S)) (x_st S),
-                 (x_st S, offset_val (x_cap S) (x_st S)))) (x_hb S).
+  (fat Tsh t_buf (DOT _pos) (offset_val (q_pos (x_q S)) (x_st S)) (x_hb S) *
+  fat Tsh t_buf (DOT _last) (offset_val (q_last (x_q S)) (x_st S)) (x_hb S) *
+  fat Tsh t_buf (DOT _start) (x_st S) (x_hb S) *
+  fat Tsh t_buf (DOT _end) (offset_val (x_cap S) (x_st S)) (x_hb S))%logic.
 Definition cts_at (S : xs) : mpred :=
   dat Tsh (tarray tuchar (x_cap S)) (q_cts (x_q S)) (x_st S).
 

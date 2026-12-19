@@ -10,9 +10,12 @@ memory: the existing definitions differ, and no layout-compatibility proof
 links the two contracts).  This is a regex comparison of C declarations, a CI
 consistency check; it does not compute CompCert's sizeof, alignof,
 field_offset or composite_env.  With --check, fails when a row of
-contract-links.tsv marked `linked` has a struct that is `different` or a theorem that is not
-an audited statement of the caller's or the callee's unit, or one marked
-`layout` has none.  A shim's `#include "x.h"` is read from clight/_shared.
+contract-links.tsv at level L1, L2 or L3 (link levels: L1 the callee's body
+meets the caller's contract, L2 in the caller's composite environment, L3
+program-level linking) has a struct that is `different` or a theorem that is
+not an audited statement of the caller's or the callee's unit, when an L2/L3
+theorem is not a semax_body in the caller's environment (column caller_env),
+or when a row at level A has no differing struct.  A shim's `#include "x.h"` is read from clight/_shared.
 usage: tools/compare-shims.py [--check]"""
 import csv, json, os, re, sys
 
@@ -65,7 +68,7 @@ for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimi
     cs = unit_structs(row["caller"], row["caller_c"])
     es = unit_structs(row["callee"], row["callee_c"])
     diff = []
-    print(f"{row['edge']}: {row['caller']} -> {row['callee']} [{row['status']}]")
+    print(f"{row['edge']}: {row['caller']} -> {row['callee']} [{row['level']}]")
     for n, fl in sorted(es.items()):
         if n not in cs:
             continue
@@ -78,15 +81,20 @@ for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimi
         else:
             print(f"  {n}: {kind} ({len(fl)}/{len(c)})")
     if "--check" in sys.argv:
-        if row["status"] == "linked":
-            names = set()
+        lv = row["level"]
+        if lv not in ("A", "L1", "L2", "L3"):
+            bad += 1; print(f"  error: level {lv} is not A, L1, L2 or L3")
+        if lv != "A":
+            st = {}
             for u in (row["caller"], row["callee"]):
                 j = json.load(open(os.path.join(ROOT, "proofs", u, "result.json")))
-                names |= {x["name"] for x in j.get("statements", [])}
-            if row["theorem"] not in names:
+                st.update({x["name"]: x.get("text", "") for x in j.get("statements", [])})
+            if row["theorem"] not in st:
                 bad += 1; print(f"  error: {row['theorem']} is not an audited statement of the caller or the callee")
-        if row["status"] == "linked" and diff:
-            bad += 1; print(f"  error: marked linked but {diff} differ")
-        if row["status"] == "layout" and not diff:
-            bad += 1; print("  error: marked layout but every shared struct agrees")
+            elif lv in ("L2", "L3") and not ("semax_body" in st[row["theorem"]] and row["caller_env"] in st[row["theorem"]]):
+                bad += 1; print(f"  error: {lv} needs a semax_body in the caller's environment {row['caller_env']}")
+            if diff:
+                bad += 1; print(f"  error: level {lv} but {diff} differ")
+        if lv == "A" and not diff:
+            bad += 1; print("  error: level A but every shared struct agrees")
 sys.exit(1 if bad else 0)

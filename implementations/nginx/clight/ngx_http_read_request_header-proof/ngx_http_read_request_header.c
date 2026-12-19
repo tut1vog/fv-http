@@ -10,15 +10,16 @@
  * Shim (LP64, as in ngx_config.h / ngx_core.h / ngx_log.h / ngx_buf.h /
  * ngx_event.h / ngx_event_timer.h / ngx_connection.h / ngx_http_config.h /
  * ngx_http_core_module.h / ngx_http_request.h), and every difference:
- *   1. ngx_buf_t, ngx_event_t, ngx_connection_t, ngx_log_t, ngx_module_t,
- *      ngx_http_core_srv_conf_t and ngx_http_request_t keep only the fields
- *      the function or the callee ideals use, in their original order, with
- *      their struct tags (a tag, ngx_http_core_srv_conf_s, added to the
- *      anonymous ngx_http_core_srv_conf_t; ngx_buf_t: pos, last, start, end; ngx_event_t:
- *      ready, timer_set; ngx_connection_t: read, recv, log, error;
- *      ngx_log_t: log_level, action; ngx_module_t: ctx_index;
- *      ngx_http_core_srv_conf_t: client_header_timeout; ngx_http_request_t:
- *      connection, srv_conf, header_in).
+ *   1. The types and structs are those of the shared shim
+ *      clight/_shared/ngx_http_shim.h (UL, the final layout of the request
+ *      path): each struct keeps the fields that the eight units on the
+ *      linked call edges use, in nginx's order, with their struct tags (a
+ *      tag, ngx_http_core_srv_conf_s, added to the anonymous
+ *      ngx_http_core_srv_conf_t).  This function uses ngx_buf_t: pos, last,
+ *      start, end; ngx_event_t: ready, timer_set; ngx_connection_t: read,
+ *      recv, log, error; ngx_log_t: log_level, action; ngx_module_t:
+ *      ctx_index; ngx_http_core_srv_conf_t: client_header_timeout;
+ *      ngx_http_request_t: connection, srv_conf, header_in.
  *   2. The bitfields `unsigned ready:1`, `unsigned timer_set:1` (ngx_event_t)
  *      and `unsigned error:1` (ngx_connection_t) are plain `unsigned`: VST
  *      does not support bitfields.  The function only tests the first two
@@ -31,16 +32,7 @@
  *   5. `static` dropped (above).
  * The macros ngx_http_get_module_srv_conf and ngx_log_error are the
  * originals (the variadic-macro form of ngx_log.h). */
-typedef unsigned long   size_t;
-typedef long            ssize_t;
-typedef long            intptr_t;
-typedef unsigned long   uintptr_t;
-typedef unsigned char   u_char;
-typedef intptr_t        ngx_int_t;
-typedef uintptr_t       ngx_uint_t;
-typedef int             ngx_err_t;
-typedef ngx_uint_t      ngx_rbtree_key_t;
-typedef ngx_rbtree_key_t ngx_msec_t;
+#include "ngx_http_shim.h"
 
 #define NGX_OK          0
 #define NGX_ERROR      -1
@@ -48,53 +40,6 @@ typedef ngx_rbtree_key_t ngx_msec_t;
 #define NGX_LOG_INFO    7
 #define NGX_HTTP_BAD_REQUEST               400
 #define NGX_HTTP_INTERNAL_SERVER_ERROR     500
-
-typedef struct ngx_buf_s         ngx_buf_t;
-typedef struct ngx_event_s       ngx_event_t;
-typedef struct ngx_connection_s  ngx_connection_t;
-typedef struct ngx_log_s         ngx_log_t;
-typedef struct ngx_module_s      ngx_module_t;
-typedef struct ngx_http_request_s ngx_http_request_t;
-
-typedef ssize_t (*ngx_recv_pt)(ngx_connection_t *c, u_char *buf, size_t size);
-
-struct ngx_buf_s {
-    u_char          *pos;
-    u_char          *last;
-    u_char          *start;
-    u_char          *end;
-};
-
-struct ngx_event_s {
-    unsigned         ready;
-    unsigned         timer_set;
-};
-
-struct ngx_log_s {
-    ngx_uint_t       log_level;
-    char            *action;
-};
-
-struct ngx_connection_s {
-    ngx_event_t     *read;
-    ngx_recv_pt      recv;
-    ngx_log_t       *log;
-    unsigned         error;
-};
-
-struct ngx_module_s {
-    ngx_uint_t       ctx_index;
-};
-
-typedef struct ngx_http_core_srv_conf_s {
-    ngx_msec_t       client_header_timeout;
-} ngx_http_core_srv_conf_t;
-
-struct ngx_http_request_s {
-    ngx_connection_t *connection;
-    void            **srv_conf;
-    ngx_buf_t        *header_in;
-};
 
 extern ngx_module_t  ngx_http_core_module;
 

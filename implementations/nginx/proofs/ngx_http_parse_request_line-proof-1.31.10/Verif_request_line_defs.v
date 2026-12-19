@@ -46,8 +46,8 @@ Definition fval (f : bool) (v0 : val) : val := if f then vs 1 else v0.
 (** The fields of [*r] the function reads or writes, one [field_at] each,
     with [r->state = stv], [r->http_version = verv] and the other fields
     from the model state [m].  [*r] is the request-line [ngx_http_request_t]
-    shared with the caller ([clight/_shared/ngx_http_reqline_shim.h], 30
-    fields): the contract owns these 21 and leaves the other nine (and the
+    shared with the caller ([clight/_shared/ngx_http_shim.h], 47 fields):
+    the contract owns these 21 and leaves the other fields (and the
     padding) to the caller's frame. *)
 Definition req_at (shr : share) (fx : fixed) (buf : val) (stv verv : val) (m : st) (r : val)
     : list mpred :=

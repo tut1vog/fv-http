@@ -105,7 +105,7 @@ Proof.
     match goal with Hx : _ \/ rc = -1 |- _ => destruct Hx as [(-> & Pe & ->) | ->] end.
     + simpl (0 =? 0).
       forward_if; [exfalso; congruence|].
-      unfold conn_at, log_at, ev_at. forward. forward. forward.
+      unfold conn_at, log_at, ev_at. Intros. forward. forward. forward.
       rewrite <- (field_at_data_at Tsh t_req [StructField _headers; StructField _headers_in]
         (list_ok_val (field_address t_req [StructField _headers; StructField _headers_in] (f_r F)) (f_pool F) e 20 56)
         (f_r F)).
