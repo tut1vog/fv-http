@@ -11,11 +11,19 @@
 #   under the global context" and every shard compiled.  It prints
 #   "ok: N LABEL theorems closed under the global context" for each file.
 #
+# CHECK_PART=I/N (CI only) runs only every N-th shard, counting shards
+# across all files in the order queued, starting with the I-th (1-based);
+# the N jobs I=1..N together run every shard once.  Each shard is checked
+# on its own (every Print in it answered "Closed"), so a file's check is
+# the same whether its shards ran in one job or in several.
+#
 # Loading the libraries takes about a second; the Print Assumptions
 # themselves are the cost, so sharding checks the same theorems in the
 # same contexts, side by side instead of one after another.
 CHECK_JOBS=${CHECK_JOBS:-$(nproc)}
 CLOSED_SHARD=${CLOSED_SHARD:-40}
+CHECK_PART=${CHECK_PART:-1/1}
+part_i=$(( ${CHECK_PART%/*} - 1 )) part_n=${CHECK_PART#*/} check_seq=0
 check_dirs=() check_labels=() check_files=() check_shards=()
 trap 'rm -rf "${check_dirs[@]}"' EXIT
 
@@ -27,6 +35,7 @@ check_closed() {
   check_dirs+=("$(dirname "$file")") check_labels+=("$label") check_files+=("$file") check_shards+=("$ns")
   for ((k = 0; k < ns; k++)); do
     shard="${base}_s$k.v"
+    if [ $(( check_seq++ % part_n )) -ne "$part_i" ]; then echo skip > "$shard.status"; continue; fi
     awk -v k="$k" -v c="$CLOSED_SHARD" \
       '/^Print Assumptions/ { if (int(i++ / c) == k) print; next } { print }' "$file" > "$shard"
     while [ "$(jobs -rp | wc -l)" -ge "$CHECK_JOBS" ]; do wait -n || true; done
@@ -36,19 +45,27 @@ check_closed() {
 
 finish_checks() {
   wait
-  local i k fail=0 bad want n base
+  local i k fail=0 bad want n base sh ran w c
   for i in "${!check_files[@]}"; do
     base=${check_files[$i]%.v}
-    want=$(grep -c '^Print Assumptions' "${check_files[$i]}" || true)
-    n=0 bad=0
+    want=0 n=0 bad=0 ran=0
     for ((k = 0; k < check_shards[i]; k++)); do
-      n=$(( n + $(grep -c 'Closed under the global context' "${base}_s$k.v.log" || true) ))
-      [ "$(cat "${base}_s$k.v.status")" -eq 0 ] || bad=1
+      sh="${base}_s$k.v"
+      [ "$(cat "$sh.status")" != skip ] || continue
+      ran=$((ran + 1))
+      w=$(grep -c '^Print Assumptions' "$sh" || true)
+      c=$(grep -c 'Closed under the global context' "$sh.log" || true)
+      want=$((want + w)) n=$((n + c))
+      if [ "$(cat "$sh.status")" -ne 0 ] || [ "$c" -ne "$w" ]; then
+        cat "$sh.log" >&2; bad=1
+      fi
     done
-    if [ "$bad" -ne 0 ] || [ "$n" -ne "$want" ]; then
-      for ((k = 0; k < check_shards[i]; k++)); do cat "${base}_s$k.v.log" >&2; done
+    [ "$ran" -gt 0 ] || continue
+    if [ "$bad" -ne 0 ]; then
       echo "error: expected $want assumption-free ${check_labels[$i]} theorems, got $n" >&2
       fail=1
+    elif [ "$ran" -lt "${check_shards[$i]}" ]; then
+      echo "ok: $n ${check_labels[$i]} theorems closed under the global context ($ran of ${check_shards[$i]} shards; CHECK_PART=$CHECK_PART)"
     else
       echo "ok: $n ${check_labels[$i]} theorems closed under the global context"
     fi
