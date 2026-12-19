@@ -16,7 +16,9 @@
     - ES76 ([kd2_needs_acc]): with the same reader, a request delivered
       whole and then closed.  It can never commit, so [KS O2] allows the
       retry, but [KD2] does not: the completeness of [KD2]
-      ([ESObsDec.es_kd2_complete]) needs [ESObsDec.AccAll].
+      ([ESObsDec.es_kd2_complete]) cannot drop [ESObsDec.AccAll]
+      unconditionally.  Whether [AccAll] is the weakest such condition
+      is left open.
     Model witnesses only; nothing is run against an implementation. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import CompSpec CompStream CompRefine CompTrace ESClose ESRetry ESRetryConc ESRetryWitness2 ESObs ESObsDec.
