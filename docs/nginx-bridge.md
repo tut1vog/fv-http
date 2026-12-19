@@ -4,7 +4,7 @@
 
 fv-http 的 nginx 定理（`ngx_refines`、`ngx_headers_refines`、`ngx_reqline_refines`、`ngx_req_agree` 和各条 `*_needed`）都是关于手写的函数模型的：`theories/NgxChunked.v`、`NgxHeaders.v`、`NgxReqLine.v`、`NgxReq.v` 按 nginx 1.31.10 的源码逐字节转写。这些模型与 C 代码之间原来只有人工核对。
 
-[fv-nginx](https://github.com/tut1vog/fv-nginx) 用 VST 证明了同一批 C 函数计算另一组 Rocq 模型（`Spec*.v`）。`bridge/` 把两边接起来：证明 fv-http 的模型与 fv-nginx 的模型在所有输入上给出相同的结果。两段证明合起来，fv-http 的 nginx 定理就是关于编译出来的 C 代码的。
+`implementations/nginx/proofs/` 的 VST 证明（原在 [fv-nginx](https://github.com/tut1vog/fv-nginx)，2026-12 移植到本仓库）说明同一批 C 函数计算另一组 Rocq 模型（`implementations/nginx/model/Spec*.v`）。`bridge/` 把两边接起来：证明 fv-http 的模型与 fv-nginx 的模型在所有输入上给出相同的结果。两段证明合起来，fv-http 的 nginx 定理就是关于编译出来的 C 代码的。
 
 ## 证了什么
 
@@ -27,7 +27,7 @@ fv-http 的 nginx 定理（`ngx_refines`、`ngx_headers_refines`、`ngx_reqline_
 
 fv-nginx 一侧这条合同有一处要注意：它的审计结果（`build-status.tsv`）记着依赖一个未证明的 `Parameter`，`Verif_hash_find.base_aligned8`（来自它调用的 `ngx_http_set_virtual_server` 所用的 `ngx_hash_find` 证明，说散列表基址按 8 字节对齐）。这是 fv-nginx 的可信基，不是桥接引入的；桥接定理本身没有公理。
 
-fv-nginx 一侧的模型原样复制在 `implementations/nginx/model/`，`implementations/nginx/model/MANIFEST.sha256` 记下它们的哈希；它们来自 fv-nginx 的 `results/ngx_http_parse_request_line-proof-1.31.10`、`ngx_http_parse_chunked-proof`、`ngx_http_parse_header_line-proof-1.31.9`、`ngx_http_validate_host-proof`、`ngx_http_process_request_header-proof`、`ngx_http_proxy_create_request-proof`，以及 IC 阶段的 `ngx_http_process_connection-proof`（`SpecConnType.v`，fv-nginx 提交 8615ffd）、`ngx_http_parse_status_line-proof-1.31.10`（`SpecStatusLine.v`），以及 CPJ 阶段的 `ngx_http_process_request_line-proof` 第 2 版（`SpecLineCaller.v`，fv-nginx 提交 988ec2c）、`ngx_http_process_request_headers-proof` 第 6 版（`SpecHeaderCaller.v`，fv-nginx 提交 b823bef）和 `ngx_http_request_body_chunked_filter-proof` 第 2 版（`SpecBodyCaller.v`，fv-nginx 提交 6cc6359）（这几个结果的 `targets` 都含 1.31.10；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间没有变化）。fv-nginx 更新这些文件时，按哈希核对后再复制。
+纯模型在 `implementations/nginx/model/`，VST 证明与桥接定理共用这一份源文件（移植前是按 `MANIFEST.sha256` 核对的副本，该清单已删除，逐文件来源见 `implementations/nginx/units.tsv`）；它们来自 fv-nginx 的 `results/ngx_http_parse_request_line-proof-1.31.10`、`ngx_http_parse_chunked-proof`、`ngx_http_parse_header_line-proof-1.31.9`、`ngx_http_validate_host-proof`、`ngx_http_process_request_header-proof`、`ngx_http_proxy_create_request-proof`，以及 IC 阶段的 `ngx_http_process_connection-proof`（`SpecConnType.v`，fv-nginx 提交 8615ffd）、`ngx_http_parse_status_line-proof-1.31.10`（`SpecStatusLine.v`），以及 CPJ 阶段的 `ngx_http_process_request_line-proof` 第 2 版（`SpecLineCaller.v`，fv-nginx 提交 988ec2c）、`ngx_http_process_request_headers-proof` 第 6 版（`SpecHeaderCaller.v`，fv-nginx 提交 b823bef）和 `ngx_http_request_body_chunked_filter-proof` 第 2 版（`SpecBodyCaller.v`，fv-nginx 提交 6cc6359）（这几个结果的 `targets` 都含 1.31.10；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间没有变化）。移植后这些文件只在本仓库维护。
 
 请求行分几次读到、或被挪到更大的缓冲区时，fv-nginx 的 `SpecProcessLine.reach_parse` 说明结果与一次读完整行相同，所以 `reqline_bridge` 也覆盖调用方。chunked 和头部行的调用方按「一个缓冲区装下全部输入」建模；跨缓冲区续读没有证明。
 

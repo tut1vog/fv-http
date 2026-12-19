@@ -90,7 +90,7 @@ impl_secure : Deploy → CoveredRR → IReach x → (∀ s, Rel x s → Env s)
 | 环节 | 结论 | 类别 | 依据 |
 | --- | --- | --- | --- |
 | RFC 语义 | `Spec`、`Response.spec_exchange`、`RSer` 是 RFC 9110/9112 的形式化 | 人工假设（解释的准确性） | `docs/rfc-coverage.md`、`docs/rfc-requirements.md` |
-| nginx 请求解析的 C 代码 | 六个 C 函数计算 fv-nginx 的 `Spec*` 模型 | 外部证明（VST，fv-nginx；CompCert Clight 语义；`base_aligned8` 等参数） | `docs/impl-refinement.md` T1、`docs/nginx-bridge.md` |
+| nginx 请求解析的 C 代码 | 六个 C 函数计算 `implementations/nginx/model/` 的 `Spec*` 模型 | VST 证明（`implementations/nginx/proofs/`，Rocq 9.1.1 工具链；被调方合同、CompCert Clight 语义、`base_aligned8` 等参数为假设） | `docs/impl-refinement.md` T1、`docs/nginx-bridge.md` |
 | C 模型与 fv-http 模型 | 六条桥接定理、`lowcase_key`、target | 机器证明 | T2、T4、T6 |
 | 调用方组合与跨读循环 | `c_req` 一次从头判定等于 nginx 的调用顺序 | 人工假设（续读等价已证，调用方循环与缓冲区搬移未证） | T3、T7 |
 | 头部处理函数 | `t_handle`、`t_close` | 人工假设 | T5 |

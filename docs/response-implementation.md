@@ -27,7 +27,7 @@ RC 把部署前提收窄成 `ExchangeRefinesOn ResponseDomain xr rp`，但 `xr` 
 
 | 响应语义 | 已证 | 人工建模 | 未覆盖 |
 | --- | --- | --- | --- |
-| 状态行：版本、状态码、行尾 | `srun_rser`；C 级：`c_status_rser`（`ngx_http_parse_status_line` 的 VST 证明 + `status_bridge`） | `srun` 本身与 C 等价，不再是人工建模 | 分段到达由 fv-nginx 的 `parse_concat` 处理，本阶段只用一次整段调用 |
+| 状态行：版本、状态码、行尾 | `srun_rser`；C 级：`c_status_rser`（`ngx_http_parse_status_line` 的 VST 证明 + `status_bridge`） | `srun` 本身与 C 等价，不再是人工建模 | 分段到达由 VST 证明单元中的 `parse_concat` 处理，本阶段只用一次整段调用 |
 | 原因短语 | `sl_reason_rser`：从状态行字节观察得到，等于 `rsp_reason` | 观察函数 `sl_reason`、`final_line`（对应 `u->headers_in.status_line`） | — |
 | 头部字段 | `urun_ser`：`field_ok` 字段原样读出（名字、值、顺序） | `urun`（`ngx_http_parse_header_line` 的上游调用） | 上游头部行没有 C 级证明（M17） |
 | 头部处理（CL、TE、Connection） | `uhandle_ok`、`uhandle_close`、`ngx_exchange_rser_ok` | `uhandle`（`ngx_http_upstream_process_headers` 与 proxy 的头部回调） | C 级证明（M17） |
@@ -69,7 +69,7 @@ RC 把部署前提收窄成 `ExchangeRefinesOn ResponseDomain xr rp`，但 `xr` 
 
 所以两边的观察只在连接状态上可能不同：nginx 看 Connection 值里是否**包含**子串 "close"，RFC 看是否有 "close" 这个**选项**。
 
-状态行的 C 级证据：`c_status_rser` 用 `BridgeStatusLine.status_bridge`（fv-nginx 对 `ngx_http_parse_status_line` 的 VST 证明），证明 C 函数在 `rser` 的状态行上返回 `NGX_OK`，位置、主次版本 1.1、状态码与 `srun_rser` 一致。
+状态行的 C 级证据：`c_status_rser` 用 `BridgeStatusLine.status_bridge`（`implementations/nginx/proofs/` 中 `ngx_http_parse_status_line` 的 VST 证明），证明 C 函数在 `rser` 的状态行上返回 `NGX_OK`，位置、主次版本 1.1、状态码与 `srun_rser` 一致。
 
 ## RI08：受限合同
 

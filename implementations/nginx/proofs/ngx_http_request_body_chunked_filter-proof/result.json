@@ -47,6 +47,16 @@
       "file": "theories/RbProj.v",
       "name": "RbProj.ostep_proj",
       "text": "Theorem ostep_proj x rest nb tag c : LRel x rest c -> 0 < rest -> let e := ostep x rest nb tag in exists c', SB.LStarB c c' /\\ SB.l_out c' = SB.l_out c ++ bytes (sublist (i_pos x) (ppos e) (i_s x)) /\\ SB.l_p c' = ppos e /\\ SB.l_rest c' = prest e /\\ SB.lbuf c' = SB.lbuf c."
+    },
+    {
+      "file": "theories/RbHand.v",
+      "name": "RbHand.lplan_proj",
+      "text": "Theorem lplan_proj nb tag : forall L rest c x, hd_error L = Some x -> LRel x rest c -> LW c -> 0 <= rest -> lchain rest L nb tag -> exists c', SB.LStarB c c' /\\ SB.l_out c' = SB.l_out c ++ lbytes rest L nb tag /\\ SB.l_rest c' = plast (lplan rest L nb tag) rest /\\ LW c'."
+    },
+    {
+      "file": "theories/RbHand.v",
+      "name": "RbHand.kcalls_proj",
+      "text": "Theorem kcalls_proj cmbs : forall q sz calls out, KCalls cmbs q sz calls out -> cwf q sz -> forall c x, hd_error calls = Some x -> KW c -> SB.k_p c = ki_pos x -> SB.k_q c = q -> SB.k_sz c = sz -> SB.blen (SB.kbuf c) = Zlength (ki_s x) -> skipn (Z.to_nat (ki_pos x)) (bytes (ki_s x)) = skipn (Z.to_nat (ki_pos x)) (SB.kbuf c) -> exists c' kb sz1, SB.KStar c c' /\\ SB.kcall c' = ODone kb sz1 /\\ SB.k_out c' = SB.k_out c ++ out."
     }
   ],
   "assumptions": [

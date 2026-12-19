@@ -1,0 +1,80 @@
+# 理论架构
+
+本文说明 fv-http 各条研究线之间的关系，并标出每条关系的性质。三种性质：
+
+- **已证**：Rocq 中有定理连接两端。除特别说明外，在主工具链（Rocq 9.3，dune）中编译，`Print Assumptions` 闭合。
+- **概念**：设计上的对应。两端之间没有定理，靠定义的写法、人工核对、读源码或测试来支持。
+- **待证**：两端都已形式化，但中间的定理还没有；或者问题本身是外部义务，本仓库不打算用定理覆盖。
+
+核心定理按研究线列在 [`theorems.md`](theorems.md)，已知局限集中在 [`limitations.md`](limitations.md)，阅读顺序见 [`theory-guide.md`](theory-guide.md)。
+
+## 1. 总图
+
+实线表示已证，虚线表示概念或待证（边上标注）。
+
+```mermaid
+flowchart TD
+    R["RFC 文本<br/>9110/9112/9113/9114/7541/9204"] -.->|概念：人工形式化 + 规约验证| A["HTTP 协议形式化<br/>Allowed、H2/H3 线格式与状态机"]
+    A -->|已证：spec_sound / spec_complete| B["参考语义<br/>可执行 spec、stream"]
+    B -->|已证：profile_v1_baseline| C1["Profile v1（冻结）"]
+    C1 -->|已证：profile_v2_baseline| C["Profile v2（冻结）<br/>v1 + 有限残差域 + 残差读取器"]
+    D["实现函数模型<br/>nginx、HAProxy、Node、Pingora、curl"] -->|已证：*_refines、*_agree| C1
+    P["profile 模型<br/>Envoy、Tomcat、Apache、Go、浏览器"] -.->|概念：读源码、文档与有限实测| C1
+    E["VST 代码证明<br/>implementations/"] -->|已证（VST 工具链）+ 桥接定理| D
+    C1 -->|已证：compose、pair_*| F["精化与系统组合<br/>配对、降级、链、实现状态机"]
+    C -->|已证：v2_lifecycle_baseline| F
+    G["执行语义 ES<br/>异步、中止关闭、重试"] -->|已证：es_* 迁移定理| F
+    H["请求走私定义 SD v1.0（冻结）<br/>BoundaryViolation、ChainSmuggling"] -->|已证：h1_msg_boundary 等| I["安全性质<br/>边界、请求完整性、生命周期"]
+    J["定义充分性 DA"] -->|已证：独立原则 ⇔ SD 载体上的 NoBV| H
+    F -->|已证：h2_joint_full、impl_chain_secure、es_h2_async 等| I
+    I -.->|概念：等级与证据分类，CI 审计| K["Assurance 与可信基"]
+    X["现实中的走私类别<br/>Kettle 等"] -.->|待证：外部义务 O2| H
+    Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
+```
+
+## 2. 逐条关系
+
+| 关系 | 性质 | 依据 | 说明 |
+| --- | --- | --- | --- |
+| RFC 文本 → 协议形式化 | 概念 | `docs/rfc-requirements.md`、`docs/rfc-coverage.md`、`docs/validation.md`（ABNF 等价、RFC 示例、按文法生成）、`validation/xcheck/` | RFC 是自然语言，形式化的忠实性只能靠核对与用例对照 |
+| 协议形式化 → 参考语义 | 已证 | `Main.spec_sound`、`Main.spec_complete`、`Ambiguity.allowed_accept_iff`、`Ambiguity.req_unique` | 可执行解析器留在 RFC 关系 `Allowed` 内；接受分支上 `Allowed` 恰好是 profile 的并。拒绝分支上 `Allowed` 有意更宽（`allowed_reject_not_complete`） |
+| 参考语义 → Profile v1 | 已证 | `ProfileV1.profile_v1_baseline` | 五个命题（辨识、代数、覆盖、抽象、限制），接口与语义按哈希冻结（`docs/profile-v1-freeze.txt`） |
+| Profile v1 → Profile v2 | 已证 | `ProfileV2.profile_v2_baseline` | 七个命题；扩展参考 `ext_model` 在残差类别上用残差读取器，其余输入用 v1 的 `spec`（`docs/profile-research-summary.md` 第 2 节） |
+| 实现函数模型 → Profile | 已证 | `NgxChunked.ngx_refines`、`ngx_headers_refines`、`hap_req_agree`、`node_req_agree`、`pg_default_agree` 等（[`theorems.md`](theorems.md) 第 3 节） | 函数模型对 profile 的全称精化（等级 L3） |
+| profile 模型 → Profile | 概念 | `docs/*-profile.md`、`docs/impl-evidence.md` | 没有函数模型，profile 是按源码、文档与有限实测写出的；闭源时只能得到候选 profile（`UpperEvidence.consistency_not_coverage`） |
+| VST 代码证明 → 函数模型 | 已证，分两个工具链 | nginx：14 个单元（`implementations/nginx/proofs/`）+ 桥接定理（`BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh`、`BridgeStatusLine`、`BridgeProxyRequest`）；HAProxy、curl 见各自目录 | VST 证明在 Rocq 9.1.1 下检查，桥接在 Rocq 9.3 下检查，两边引用同一份纯模型源文件（`implementations/nginx/model/`）。被调方合同是假设（[`limitations.md`](limitations.md) 第 2 节） |
+| 实现调用方 → 判定函数 | 已证（请求行、头部、请求体三段） | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req`、`ImplDecide.c_req_refines` | 读循环、分派、缓冲区搬移的其余部分仍有人工核对项（`docs/impl-closure.md`） |
+| Profile → 精化与系统组合 | 已证 | `Refine.compose`、`Pair.pair_ngx_ngx`、`Pair.ngx_fwd_is_qser`、`DownOrder.ngx_h3_downgrade`、`XSpec.h2_xsecure` | 前端写出器多是读源码写的模型，配对结论大多只到 L1；nginx 默认配置作前端例外 |
+| Profile v2 → 组合 | 已证（经 EA3） | `ProfileV2Life.v2_lifecycle_baseline`、`ExtLifecycle.ext_life_secure` | 扩展 profile 的生命周期安全，前提是扩展契约与残差读取器良构、相容 |
+| 实现状态机 → 链模型 | 已证 | `ImplConn.csim`、`ImplConn.creach_jreach`、`ImplSecure.impl_chain_secure`、`ImplScope.impl_chain_secure_scoped` | nginx HTTP/1.1 路径的连接状态机单步模拟到 `ChainTrace.JStep` |
+| 执行语义 → 组合 | 已证 | `ESSim.es_sim`、`ESChainAsync.es_h2_async`、`ESAbortChain.es_h2_xboundary`、`ESCloseChain.es_h2_yfull`、`ESRetryConc.es_z_safe` | 异步 FIFO、部分写入与关闭、重试在各自模型内迁移 SD 的链级结论 |
+| 执行语义 → 现实调度 | 待证（外部义务 O10） | `docs/execution-semantics-v6.md` 第 11 节 | 无连接池、同一连接上的重试、响应驱动的调度 |
+| SD v1.0 → 安全性质 | 已证 | `SDConsolidate.h1_msg_boundary`、`SDCore.no_smuggling_iff`、`SDAudit.boundary_not_integrity`、`SDConsolidate.ri_general` | 走私是请求完整性违反的真子类（`SDConsolidate.corruption_strict`） |
+| 组合 → 安全性质 | 已证 | `SDCoreJoint.h2_joint_full`、`SDCoreJoint.h3_joint_full`、`ImplSecure.impl_no_smuggle` | 前提是读写契约与中间节点、后端的 `HopSpec` |
+| DA → SD v1.0 | 已证（数学层） | `DACompare.dtoken_iff`、`DAAbs.evsafe_iff`、`DAH1.nobv_k3`、`DAMux.msafe_iff`、`DAMux.evsafe_msafe` | 从不引用 SD 定义的独立原则出发，在共享载体上重新得到 SD 的判定；独立性由 `scripts/da-indep.py` 检查 |
+| 现实走私类别 → SD v1.0 | 待证（外部义务 O2） | `docs/kettle-mapping.md`（逐类映射，概念） | DA 只说明 SD 与若干独立原则一致，不说明现实中的走私恰好由它们刻画 |
+| 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
+| 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
+
+## 3. 冻结的部分
+
+| 研究线 | 冻结清单 | 检查 |
+| --- | --- | --- |
+| Profile v1 | `docs/profile-v1-freeze.txt` | `scripts/check-profile-v1.py` |
+| Profile v2 | `docs/profile-v2-freeze.txt` | `scripts/check-profile-v2.py` |
+| SD v1.0 | `docs/smuggling-candidates-frozen.txt`，接口指纹在 `docs/smuggling-core-v1.md` | `scripts/check-sd.sh`、`scripts/sd-core.py --check` |
+| 旧证明迁移 | `docs/legacy-statements.txt` | `scripts/check-legacy.sh` |
+
+冻结的定义只增不改。DA 与 ES 都在 SD v1.0 之上新增结论，没有改动冻结定义（`check-da.sh`、`check-es.sh` 会再跑一次 `sd-freeze.py --check`）。
+
+## 4. 代码层证明的位置
+
+代码层证明按实现组织，原则见 [`implementations/README.md`](../implementations/README.md)：
+
+| 实现 | 目录 | 连接到 |
+| --- | --- | --- |
+| nginx 1.31.10 | `implementations/nginx/`（`model/` 纯模型、`proofs/` 14 个 VST 单元、`bridge/` 桥接与实现精化） | `theories/` 中 nginx 的函数模型；来源记录在 [`nginx-port.md`](nginx-port.md) |
+| HAProxy 3.5.0 | `implementations/haproxy/` | chunk、Content-Length 与主解析器的一部分 |
+| curl 8.24.0 | `implementations/curl/` | 数字解析、Content-Length、`Curl_verify_header`、chunk 解码器 |
+
+nginx 的纯模型只有一份源文件，同时供 VST 证明与主理论使用，所以 VST 结论里的模型与桥接前提里的模型是同一个定义。
