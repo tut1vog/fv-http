@@ -97,7 +97,7 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 
 | 类别 | 内容 |
 | --- | --- |
-| P | `ReqFwdSp.faithful_sp_hap`；`ReqFwdDev.be_stream_prefix_on`；`NgxH2Pair.ngx_v2_front_ws`；C 层：`BridgeProxyRequest.create_request_bridge`（fv-nginx 的 VST 证明，不在本仓库 CI） |
+| P | `ReqFwdSp.faithful_sp_hap`；`ReqFwdDev.be_stream_prefix_on`；`NgxH2Pair.ngx_v2_front_ws`；C 层：`BridgeProxyRequest.create_request_bridge`（`implementations/nginx/proofs/` 的 VST 证明，CI 的 `nginx-vst` 任务） |
 | M | `Forall Pair.ngx_front ws`（nginx 前端写出类）；`NgxH2Pair.sec_ok sec`（HPACK 解码后字段节到伪首部的切分满足的条件）与 `Forall (ngx_v2_front sec) ws` |
 | X | 见 `assurance.md` 第 4 节「nginx → nginx / HAProxy / RFC 后端」「H2/H3 → H1 降级」两行：默认配置下 nginx 写出器 L4、HAProxy 后端 L3；H2 降级写出器 `ngx_v2_fwd` 只读源码（L1）；HPACK 解码正确 |
 
@@ -249,7 +249,7 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | --- | --- |
 | P | E15 的 `Middle.ngx_relay_prefix`、`ngx_relay_front`；`NgxNgx.ngx_mr`；E14 的 `profile_trace_safe_close`；`InstH1.spec_full_tr`、`spec_full_stable`、`req_sim_meaning`、`hop_safe_ends`；`ReqFwdSp.qser_sp_roundtrip`；`Main.spec_complete` |
 | M | V01：中继在转发当前请求后按 `c || early m t` 停止，提前关闭策略 `early` 是参数；V02：观察关系 `R` 与 `req_sim` 相容（`ReqSimCompat`）；V03：写出 `Forall qw_ok ws`，线上字节是 `qw_bytes_sp` |
-| X | V01 同 E15；V02 同 E13；V03：nginx 写出 `qw_bytes_sp`（fv-nginx 的 VST 证明，A1） |
+| X | V01 同 E15；V02 同 E13；V03：nginx 写出 `qw_bytes_sp`（`implementations/nginx/proofs/` 的 VST 证明，A1） |
 
 V01：`ngx_relay_close` 的写出是 `Middle.ngx_relay` 写出的前缀，所以 E15 的结论对它都成立；其视图是 nginx 关闭读者 `ngx_mr lim early` 所读序列的前缀：nginx 不在它关闭的请求之后再转发。`ngx_relay_close_stops`：两个流水线请求、第一个带 `Connection: close` 时，`ngx_relay` 转发两个，`ngx_relay_close` 只转发一个。V02：`profile_trace_safe_compat` 对与 `req_sim` 相容的 `R` 去掉 E14 结论里的存在量词；`h1_full_trace_safe_close` 以完整写出请求（`qw_full`）为观察，`h1_profile_trace_semantic` 给出 `InstH1.W_h1` 下所有字段名的 `Semantic` 前缀，对 `p ⊑ q` 的 profile `p` 的系统（关闭标志在内）在每个可达状态成立。轨迹包含仍是改标后的包含。V03：`h1_full_sp` 在 nginx 真实写出的「name: value」字节上给出 `Full`，请求结束位置按真实偏移计；`h1_full_sp_trace_safe_close` 是它的轨迹版本。
 

@@ -49,7 +49,7 @@
 
 - nginx、HAProxy 的代码与模型 `ngx_req`、`ngx_fwd`、`hap_req`、中继循环的对应（X7 及各 profile 文档）；
 - nginx 的实际提前关闭策略（`early` 是参数）；
-- nginx 写出 `qw_bytes_sp`（fv-nginx 的证明，A1）；
+- nginx 写出 `qw_bytes_sp`（`implementations/nginx/proofs/` 的 VST 证明，A1）；
 - 转发方式是 store-and-forward：nginx 读完整个请求才转发。early-forwarding（边读边转发）不在模型中。
 
 见 [`trusted-base.md`](trusted-base.md) 与 [`assurance-e2e.md`](assurance-e2e.md) E21。

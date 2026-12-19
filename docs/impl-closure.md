@@ -177,7 +177,7 @@ CPJ 阶段（`docs/caller-composition.md` 的 CPJ 节）把请求行一段的第
 - 把 fv-http 的纯层调用方移到 fv-nginx（`SpecLineCaller.v`）；
 - 在同一个 Rocq 工程里证明 `Run` 由 `LStep` 有限步模拟。
 
-fv-http 按哈希固定同一份 `SpecLineCaller.v`（`implementations/nginx/model/`），`CallerLine` 直接用它，所以 fv-nginx 结论里的 `LStar` 就是 `line_c_req` 前提里的 `LStar`。
+VST 证明与 `CallerLine` 引用 `implementations/nginx/model/` 的同一份 `SpecLineCaller.v`（移植前按哈希固定副本），所以 VST 结论里的 `LStar` 就是 `line_c_req` 前提里的 `LStar`。
 
 | 环（请求行） | 内容 | CC 之后 | CPJ 之后 | 位置 |
 | --- | --- | --- | --- | --- |
@@ -187,7 +187,7 @@ fv-http 按哈希固定同一份 `SpecLineCaller.v`（`implementations/nginx/mod
 | 3c | `AL` 清空/搬移 → `LClear`/`LMove`（`relocP` 与 `shift`） | M（M15） | **V**（`al_proj`：`request_start` 是模型的，`offset_inj` 给出同一个偏移） | 同上 |
 | 3d | 整个循环 → `LStar`，出口分四类（处理函数返回、NGX_OK 后 `Ok`、解析错误、缓冲区满） | M | **V**（`run_proj`） | 同上 |
 | 3e | 交给头部处理的 `Sh` 的缓冲区和 `b->pos` 就是调用方状态的，版本 ≥ 1.0 | M | **V**（`run_headers`、`run_headers_stream`） | 同上 |
-| 3→4 | fv-nginx 结论与 fv-http 前提用同一份定义 | — | 文件按 `MANIFEST.sha256` 逐字节一致（与 M01–M07 的模型同一种连接） | `implementations/nginx/model/SpecLineCaller.v` |
+| 3→4 | VST 结论与桥接前提用同一份定义 | — | 同一份源文件，由两个工具链分别编译（移植前按 `MANIFEST.sha256` 核对副本） | `implementations/nginx/model/SpecLineCaller.v` |
 | 4 | `LStar` → `c_req` 的请求行一段 | P | P（`line_c_req`，`CallerLine.line_caller` 包装 `SpecLineCaller.line_caller`） | `CallerCompose` |
 
 请求行一段仍然留着的前提（都明确写在定理里，不是新公理）：
@@ -202,7 +202,7 @@ fv-http 按哈希固定同一份 `SpecLineCaller.v`（`implementations/nginx/mod
 
 fv-nginx 提交 `b823bef`（PR 5），`ngx_http_process_request_headers-proof` 第 6 版。合同本身没改：`prh_post`（tmo = 0）给出每次调用的迭代 `chain G S0 true its fin`，投影直接读这个关系。
 
-- `SpecHeaderCaller.v`（纯，只依赖 `SpecHeader`）：fv-http 的 `HStep` 状态机移到 fv-nginx，fv-http 按哈希固定同一份，`CallerHeader.header_caller` 的前提 `HStar` 就是 fv-nginx 结论里的 `HStar`。
+- `SpecHeaderCaller.v`（纯，只依赖 `SpecHeader`）：fv-http 的 `HStep` 状态机移到 fv-nginx，现在随移植回到 `implementations/nginx/model/`，`CallerHeader.header_caller` 的前提 `HStar` 就是 VST 结论里的 `HStar`。
 - **CPJ06，保留字段与 `fresh`。** 一行结束后 nginx 只把 `r->state` 置回 sw_start，`header_hash`、`lowcase_index`、`lowcase_header`、四个指针、`invalid_header` 都留着上一行的值；纯层每行从 `C.fresh` 开始。`obs` 按状态只保留本行已写过的字段（`lowcase_header` 一律不保留，没有一步读它）。`run_obs`/`parse_obs`：`obs` 相同的两个状态，调用结果在 `obsD`（完成的行：除 `lowcase_header` 外全部字段）、`obsH`（头部结束：`invalid_header`、`header_name_start`、`header_end`）、`obsI`（非法行：`header_name_start`、`header_end`）下相同。`obs_start`：sw_start 的状态都与 `fresh` 有相同的 `obs`。所以保留字段对后续结果没有可观察的影响；不被观察的只有完成行的 `lowcase_header`，以及头部结束时的 `hash`、`lowcase_index`、`header_name_end`、`header_start`（nginx 留旧值，`PB_done` 不读）。
 - **CPJ07，表示关系从合同状态读出。** `HRel S c`：缓冲区从行首起的字节就是流上的字节（行首之前可以不同：nginx 在收下的名字和值后面写了 NUL），`b->pos = h_pos`，解析状态与调用方状态 `obs` 相同，另有边界。每一条都由 `alloc_ok`、`read_ok`、`parsed`/`stored_state`/`h_step` 推出。
 
@@ -230,7 +230,7 @@ fv-nginx 提交 `b823bef`（PR 5），`ngx_http_process_request_headers-proof` �
 
 fv-nginx 提交 `6cc6359`（PR 6），`ngx_http_request_body_chunked_filter-proof` 第 2 版。合同不变：`body_chunked` 的后置条件给出 `kfinal cmbs (mkck s pos q sz …)`，`body_length` 的后置条件给出每个输入缓冲的 `ostep`；投影直接读这两个模型。
 
-- `SpecBodyCaller.v`（纯，只依赖 `SpecChunked`）：fv-http 的 `KStep`（chunked）与 `LStep`（定长）状态机移到 fv-nginx，fv-http 按哈希固定同一份。
+- `SpecBodyCaller.v`（纯，只依赖 `SpecChunked`）：fv-http 的 `KStep`（chunked）与 `LStep`（定长）状态机移到 fv-nginx，现在随移植回到 `implementations/nginx/model/`。
 - **chunked，表示关系。** `KRel out0 st c`：`b->pos`、解析状态、`size` 与调用方状态相同，缓冲区从 `b->pos` 起的字节相同，调用方已取的数据是 `out0` 加上 nginx 输出链里各缓冲区的字节（`OI`：输出缓冲区都在最后一个的末尾之前，最后一个以 `bl` 结尾）。原地 `memmove`（chunk 数据向低处合并）由 `move_low`、`move_last`、`move_high` 证明不改变输出链的字节。
 - **定长，表示关系。** `LRel x rest c`：`b->pos`、`rb->rest` 与调用方状态相同，缓冲区从 `b->pos` 起的字节相同。
 

@@ -2,6 +2,8 @@
 
 逐文件说明（原在 README 中）。新增文件时在这里加一行。
 
+本文是参考手册，不适合通读。总览先读 [`architecture.md`](architecture.md)（研究线之间的关系）与 [`theory-guide.md`](theory-guide.md)（核心概念与阅读路径）；核心定理见 [`theorems.md`](theorems.md)，已知局限见 [`limitations.md`](limitations.md)。
+
 | 文件 | 内容 |
 | --- | --- |
 | `theories/Bytes.v` | 字节串与辅助函数（行切分、trim、分割） |
@@ -32,7 +34,7 @@
 | `theories/NgxCache.v` | nginx `proxy_cache` 作为 RFC 9111 缓存的实例 `ngx_cfg`，`ngx_store_sound` 与有效期偏差 |
 | `theories/NgxH2.v`、`theories/NgxH3.v` | nginx 的 HTTP/2、HTTP/3 接收方（头部节与 DATA 帧的流状态视图）对照 RFC 9113/9114 模型，偏差只来自源码转写 |
 | `implementations/nginx/bridge/Bridge*.v` | nginx 的函数模型与 nginx 纯模型（`implementations/nginx/model`，VST 证明在 `implementations/nginx/proofs`）等价：请求行（含交给 `ngx_http_validate_host` 的主机）、chunked、头部行、`validate_host`，以及写出器 `ngx_http_proxy_create_request`（`create_request_bridge`，默认配置），所以 fv-http 的 nginx 定理说的就是 C 代码；见 `docs/nginx-bridge.md` |
-| `implementations/nginx/bridge/Impl*.v` | 实现精化（IR01–IR08）：nginx HTTP/1.1 路径的实现层连接状态机（`c->buffer`、`recv()` 任意分片、判定、写上游、关闭），请求判定 `c_req` 由 fv-nginx 的 VST 模型组合而成（`c_req_refines`），单步模拟到 `ChainTrace.JStep`（`csim`、`creach_jreach`），写出字节即 `qw_bytes_sp`（`cwrite_bridge`），`ChainSecure1` 传递到实现（`impl_chain_secure`，非空见证 `impl_sat`）；可信基逐项见 `docs/impl-refinement.md` |
+| `implementations/nginx/bridge/Impl*.v` | 实现精化（IR01–IR08）：nginx HTTP/1.1 路径的实现层连接状态机（`c->buffer`、`recv()` 任意分片、判定、写上游、关闭），请求判定 `c_req` 由 VST 证明所用的纯模型组合而成（`c_req_refines`），单步模拟到 `ChainTrace.JStep`（`csim`、`creach_jreach`），写出字节即 `qw_bytes_sp`（`cwrite_bridge`），`ChainSecure1` 传递到实现（`impl_chain_secure`，非空见证 `impl_sat`）；可信基逐项见 `docs/impl-refinement.md` |
 | `implementations/nginx/bridge/ImplScope.v`、`ImplRaw.v` | 假设消解与输入域（AD）：`AllFwdable` 拆成部署前提 `HostCfg` 与请求条件 `TargetFieldsOk`（`ok_of_split`），method 条件与长度界由 nginx 判定和连接推出（`c_req_method_token`、`conn_body_le`、`impl_chain_secure_scoped`），nginx 接受而超出范围的见证（`c_req_accepts_bad_target`、`c_req_accepts_ctl_value`）；客户端发任意字节（截断、分片、提前关闭）时 hop 2 不走私（`impl_raw_secure`、`raw_closed_frozen`）；输入域分类见 `docs/input-domains.md` |
 | `implementations/nginx/bridge/ReqLineUri.v`、`ImplTarget.v` | IR2-T4：nginx 转发的 target 由 C 代码算出：`uri_start .. uri_end` 与 `empty_path_in_uri` 等于模型 target 的 `uri_of`、`em_of`（`reqline_uri`、`c_uri_bridge`）；absolute-form 请求 nginx 只转发 path（`c_req_abs_target`），与原样转发的 `Pair.ngx_fwd` 不同，`impl_chain_secure_scoped` 因此只覆盖 origin-form，`impl_raw_secure` 按实际转发的请求陈述 |
 | `implementations/nginx/bridge/HeaderLowcase.v`、`ParseResume.v` | IR2-T6、T7：调用方填的 `lowcase_key` 在每个保留字段上就是小写名字，取自 VST 模型的 `lowcase_header`、`lowcase_index`（`parse_lowkey`、`hcaller_lowcase`）；头部行与 chunked 在 `NGX_AGAIN` 后从保存的状态续读，与一次读完相同（`parse_two_calls`、`chunked_two_calls`） |
@@ -53,7 +55,7 @@
 | `implementations/nginx/bridge/ImplSRWit.v` | SR08：边界与内容的必要性见证（`short_unsafe`、`drop_unsafe`） |
 | `implementations/nginx/bridge/ImplSR2.v` | SR2：边界与内容合同 `BoundaryContentOn` 足以推出 `XSafe`（`bc_xsafe`、`bc_xsafe_err`），严格弱于 `SafeRefinesOn`（`bc_not_safe`）；只拒绝 1xx 与 CONNECT 的 nginx 读者 `ngx_min` 与 `min_xsafe`；充分、不可删除、必要的区分与可达读取 `ReachRead`；`ImplRR`、`ImplSD`、`ImplEA` 的节现在假设 `BoundaryContentOn`（`_bc` 定理），原定理保留为实例；见 `docs/minimal-contract.md` |
 | `implementations/nginx/bridge/ImplSR3.v` | SR3：读者安全的刻画。RR 模型中 `RRSafeIn ⟺ ObservableBoundaryContentOn (EnabledRead ..)`（`safety_characterization`）；长度边界与字节边界（`obs_bc_iff`、`xpad_not_bc`、`byte_boundary_unnecessary`）；使能读取 `EnabledRead`；只看观察的运行等价 `rrstep_obs`；必要性 `obs_necessary` 不依赖任何读者合同；`ImplRR`、`ImplSD`、`ImplEA` 的节现在只假设使能读取处的合同 `ReadContractOn`（`_rc` 定理）；见 `docs/safety-characterization.md` |
-| `implementations/nginx/bridge/CallerLine.v` | CC02–CC05：请求行调用方的纯层状态机（读取、AGAIN、清空、搬移），任意分片下等于整条流上的一次解析（`line_caller`）。CPJ 起状态机本身在 `implementations/nginx/model/SpecLineCaller.v`（fv-nginx 固定副本，那里证明了 VST 合同 `Run` 由它模拟），本文件只留两个包装；见 `docs/caller-composition.md` |
+| `implementations/nginx/bridge/CallerLine.v` | CC02–CC05：请求行调用方的纯层状态机（读取、AGAIN、清空、搬移），任意分片下等于整条流上的一次解析（`line_caller`）。CPJ 起状态机本身在 `implementations/nginx/model/SpecLineCaller.v`（VST 单元 `ngx_http_process_request_line-proof` 证明合同 `Run` 由它模拟），本文件只留两个包装；见 `docs/caller-composition.md` |
 | `implementations/nginx/bridge/CallerHeader.v` | CC06：头部调用方的纯层状态机（读取、AGAIN、清空、按 `header_name_start` 搬移、逐行收下字段），头部结束时等于整条流上的 `hcaller`（`header_caller`）。CPJ 起状态机本身在 `implementations/nginx/model/SpecHeaderCaller.v`；见 `docs/caller-composition.md` |
 | `implementations/nginx/bridge/CallerBody.v` | CC07：请求体调用方（chunked：读取、AGAIN、OK、分段取数据、复用缓冲区；定长），NGX_DONE 时等于 `BridgeChunked.caller`（`body_caller_bc`、`length_caller`）。CPJ08 起状态机本身在 `implementations/nginx/model/SpecBodyCaller.v`；见 `docs/caller-composition.md` |
 | `implementations/nginx/bridge/CallerCompose.v` | CC08、CC09：三个调用方与 `c_req` 的三次调用对应（`callers_c_req`），`c_req` 与 nginx 模型接受的请求的字段与正文就是调用方的结果（`callers_accept`、`callers_model`）；CPJ08 的统一请求体关系 `BodyRun`（无正文、定长、chunked）与 `body_c_req` |
@@ -62,9 +64,9 @@
 | `implementations/nginx/bridge/ImplExact.v` | IC09：双向结论加上完整写出与全局请求 id。`XObs`（`BObs` 加连接上请求的全局 id）、`XSafe`（`BSafe`、`OutExact`、`IdsExact`、id 不重复）；模型满足它（`rr_model_xsafe`），传递定理 `xr_transfer`，`ImplBi` 实例 `bi_impl_secure_exact` |
 | `implementations/nginx/model/` | nginx C 函数的纯函数模型（`Spec*.v`），全仓库唯一一份；`implementations/nginx/proofs/` 的 VST 证明说明 C 代码计算它们，`implementations/nginx/bridge/` 把它们接到 fv-http 的 nginx 模型（见 `implementations/nginx/README.md`） |
 | `implementations/nginx/proofs/`、`clight/`、`difftest/`、`tools/`、`units.tsv` | 14 个 VST 证明单元（2026-12-19 从 fv-nginx `6cc6359` 移植）：合同与证明、生成 Clight 的 C、手写副本的差分测试、构建与审计工具、逐文件来源；见 `docs/nginx-port.md` |
-| `implementations/nginx/model/SpecHeaderCaller.v` | CPJ06–CPJ07：头部调用方的纯层状态机 `HStep` 与观察等价 `obs`（保留的解析器字段不改变可观察结果），fv-nginx `ngx_http_process_request_headers-proof` 第 6 版（自 fv-nginx 移植）；fv-nginx 在同一工程里证明合同 `chain` 由它模拟（`PrhProj.run_headers_sinv`） |
-| `implementations/nginx/model/SpecBodyCaller.v` | CPJ08：请求体调用方的纯层状态机 `KStep`（chunked）与 `LStep`（定长），fv-nginx `ngx_http_request_body_chunked_filter-proof` 第 2 版（自 fv-nginx 移植）；fv-nginx 在同一工程里证明过滤器合同由它模拟（`RbProj.kfinal_proj`、`ostep_proj`） |
-| `implementations/nginx/model/SpecLineCaller.v` | CPJ：请求行调用方的纯层状态机与 `line_caller`，fv-nginx `ngx_http_process_request_line-proof` 第 2 版（自 fv-nginx 移植）；fv-nginx 在同一工程里证明 VST 合同 `Run` 由它模拟（`run_headers_stream`） |
+| `implementations/nginx/model/SpecHeaderCaller.v` | CPJ06–CPJ07：头部调用方的纯层状态机 `HStep` 与观察等价 `obs`（保留的解析器字段不改变可观察结果），来自 fv-nginx `ngx_http_process_request_headers-proof` 第 6 版；同一 VST 单元（`implementations/nginx/proofs/`）证明合同 `chain` 由它模拟（`PrhProj.run_headers_sinv`） |
+| `implementations/nginx/model/SpecBodyCaller.v` | CPJ08：请求体调用方的纯层状态机 `KStep`（chunked）与 `LStep`（定长），来自 fv-nginx `ngx_http_request_body_chunked_filter-proof` 第 2 版；同一 VST 单元证明过滤器合同由它模拟（`RbProj.kfinal_proj`、`ostep_proj`） |
+| `implementations/nginx/model/SpecLineCaller.v` | CPJ：请求行调用方的纯层状态机与 `line_caller`，来自 fv-nginx `ngx_http_process_request_line-proof` 第 2 版；同一 VST 单元证明合同 `Run` 由它模拟（`run_headers_stream`） |
 | `docs/impl-closure.md`、`docs/impl-closure-map.tsv`、`scripts/check-impl-closure.py` | IC：固定版本与配置、C 函数到主定理的对应表（脚本检查）、调用方审计、上限映射、实现级 Assurance Matrix |
 | `docs/response-contract.md` | RC：响应读者合同收窄到 `ResponseDomain`，RC01–RC10 的定理、各层前提与依赖审计 |
 | `implementations/nginx/bridge/ImplContractEA.v` | 解析器契约到 EA3（BK08–BK10）：单连接状态机 `cstep`，契约推出 `FSimStd`（`contract_fsim`），观察保持与模型安全 `SafeConn`，传递定理 `contract_impl_secure`，独立实现的集成实例 `indep_impl_secure`；见 `docs/impl-evidence.md` 第 17 节 |
@@ -336,6 +338,11 @@
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
+| `docs/architecture.md` | 理论架构：研究线之间的关系图，逐条标出已证、概念与待证 |
+| `docs/theory-guide.md` | 理论导读：要回答的问题、核心概念与定义位置、按主题的阅读路径、文档层次 |
+| `docs/theorems.md` | 核心定理索引（按研究线，`scripts/check-readme-theorems.py` 核对名字），附录 A 是早期主定理的完整陈述 |
+| `docs/limitations.md` | 已知局限的统一入口：范围、可信基、外部义务、代码层证明的未接部分、各研究线模型的范围 |
+| `docs/roadmap.md` | 路线图：已完成的阶段、提高证据强度与扩大覆盖的方向、非目标 |
 | `docs/assurance.md` | 可信等级：可信基四层、定义保证与证明的区别、审计清单、前提可满足、规范修订后的适用范围（第 0 节），框架与精化方向，各实现的证据，L1–L4 等级与多维证据矩阵，提升等级的路线 |
 | `docs/traceability.md` | RFC 条款追溯表与已知近似 |
 | `docs/rfc-requirements.md` | RFC 9112/9110/9111 逐条条款基线与状态（由 `scripts/rfc-reqs/build.sh` 生成） |
@@ -343,7 +350,7 @@
 | `docs/h2-h3-design.md`、`docs/h2-requirements.md`、`docs/h3-requirements.md` | HTTP/2、HTTP/3 部分的设计与 RFC 9113/7541、9114/9204 逐条条款基线 |
 | `docs/profile-design.md` | 实现 profile 的设计稿（决策点目录、偏差、分帧一致查询） |
 | `docs/tomcat-profile.md` | Apache Tomcat 11.0.30 的 H1 profile：读源码 + 实测得出，**没有证明**；偏差、限制与 schema 表达不了的地方 |
-| `docs/nginx-bridge.md` | nginx 的函数模型与 fv-nginx VST 证明的连接：四条桥接定理、借此找到并改掉的两处模型错误（请求行主机漏了端口、chunk-size 读到一半的大小检查）、核对过的可疑点和还没接上的部分 |
+| `docs/nginx-bridge.md` | nginx 的函数模型与 VST 证明的连接：四条桥接定理、借此找到并改掉的两处模型错误（请求行主机漏了端口、chunk-size 读到一半的大小检查）、核对过的可疑点和还没接上的部分 |
 | `docs/node-profile.md` | Node.js 26.15.0 `http` 模块（llhttp 9.5.0）的 H1 服务器 profile：函数模型与精化证明、分帧一致定理及其唯一例外、十八条偏差（标明证明/读源码/实测）、限制、schema 缺口与配置 |
 | `docs/curl-profile.md` | curl 8.24.0 的 H1 客户端 profile（响应解析与请求序列化）：函数模型、偏差定理、状态行与 chunked 的一致性定理、实测；十三条偏差及其分类（哪些真正改变边界）、与 nginx/HAProxy 服务器侧偏差的对照、schema 缺口 |
 | `docs/pingora-profile.md` | Pingora 0.9.1 的 H1 profile（反向代理）：函数模型 + 证明，请求方向的分帧一致定理，请求、chunked、上游响应三个方向的偏差（逐条标注读源码/实测），实测程序在 `diff/pingora/` |

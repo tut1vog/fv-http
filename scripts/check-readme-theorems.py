@@ -77,4 +77,27 @@ for b in re.findall(r"```coq\n(.*?)```", readme, re.S):
             print(f"error: README statement of {name} differs from the source\n  README: {rd}\n  source: {cands[0]}")
             bad += 1
 print(f"{n} README theorem statements checked, {bad} mismatches")
+
+# Qualified names `Module.name` in the index documents must name something
+# that Module.v (theories/ or implementations/nginx/bridge/) defines.
+mods = {}
+for f in glob.glob("theories/*.v") + glob.glob("implementations/nginx/bridge/*.v"):
+    mods[os.path.basename(f)[:-2]] = f
+KW = r"(?:Theorem|Lemma|Corollary|Fact|Proposition|Remark|Definition|Fixpoint|Inductive|Record|Class|CoInductive|Variant|Notation|Let)"
+idx_bad = 0
+idx_n = 0
+for doc in ("README.md", "docs/theorems.md", "docs/architecture.md", "docs/limitations.md", "docs/theory-guide.md"):
+    if not os.path.exists(doc):
+        continue
+    text = open(doc, encoding="utf-8").read()
+    for mod, name in sorted(set(re.findall(r"`([A-Z][A-Za-z0-9]*)\.([A-Za-z_][A-Za-z0-9_']*)`", text))):
+        if mod not in mods:
+            continue
+        idx_n += 1
+        t = open(mods[mod], encoding="utf-8").read()
+        if not re.search(r"^\s*" + KW + r"\s+" + re.escape(name) + r"\b", t, re.M):
+            print(f"error: {doc}: `{mod}.{name}` is not defined in {mods[mod]}")
+            idx_bad += 1
+print(f"{idx_n} qualified names in index documents checked, {idx_bad} missing")
+bad += idx_bad
 sys.exit(1 if bad else 0)

@@ -1,6 +1,126 @@
-# 主定理
+# 核心定理索引
 
-`theories/` 下均不含 Admitted，且不依赖任何公理。下面都是关于模型的定理；它们推到真实程序时的等级见 [`assurance.md`](assurance.md)。本文件和 README 里 `coq` 代码块中的陈述由 `scripts/check-readme-theorems.py` 在 CI 中与源码逐条比对。
+本文是 fv-http 全部研究线的统一定理索引，只收主要结论，不收辅助引理。每条都是关于模型的定理；它们推到真实程序时的等级见 [`assurance.md`](assurance.md)，前提的性质见 [`limitations.md`](limitations.md)，研究线之间的关系见 [`architecture.md`](architecture.md)。
+
+- `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`、`check-sd.sh`、`check-da.sh`、`check-es.sh` 逐条 `Print Assumptions`）。
+- 表中每个 `模块.名字` 由 `scripts/check-readme-theorems.py` 在 CI 中核对：名字必须在该模块中有定义。附录 A 的 `coq` 代码块与 README 中的陈述，由同一脚本与源码逐条比对。
+- 「条件」一列写定理的实质前提。写「—」的是无前提的结论或具体实例；完整陈述以源码为准。
+
+## 1. HTTP/1.1 主规范与参考语义
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Main.spec_sound` | 可执行解析器的输出都在 RFC 关系 `Allowed` 内 | profile 不打开「字段名与冒号间空白」决策点 |
+| `Main.spec_complete` | profile 关系 `Req` 接受的请求，可执行解析器也接受，切出的位置相同，请求在 `req_sim` 意义下相同 | — |
+| `Ambiguity.allowed_accept_iff` | 接受分支上，`Allowed` 恰好是所有 RFC profile 的并 | — |
+| `Ambiguity.req_unique` | 同一输入上任何两个 profile 切出的边界相同 | — |
+| `Stream.stream_comparable` | 一条连接上任何两个 profile 切出的请求序列互为前缀 | — |
+| `Response.resp_unique` | 响应方向同上 | — |
+| `H1Ser.no_smuggling_through_proxy` | 经 RFC 代理转发后，任何后端恰好读出一个请求，方法、目标、内容一致 | 转发结果可序列化 |
+
+## 2. Profile v1 与 v2（冻结）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ProfileV1.profile_v1_baseline` | v1 的五个基线命题：辨识、代数、覆盖、抽象、限制 | 冻结，见 `profile-v1.md` |
+| `ProfileV2.profile_v2_baseline` | v2 的七个基线命题：分解、抽象、可实现、契约、序、选择、限制 | 冻结，见 `profile-research-summary.md` 第 2 节 |
+| `ProfileV2Life.v2_lifecycle_baseline` | 经 EA3 的 v2 生命周期命题 | 冻结 |
+| `Candidates.inference_sound` | 候选 profile 推断可靠 | 观察来自模型 oracle |
+| `Limits.finite_observation_insufficient` | 有限观测一般不能恢复完整实现语义 | — |
+| `BestApprox.least_upper_computed` | 最小接受上界可计算 | `UpperRepresented` |
+| `UpperEvidence.consistency_not_coverage` | 观测一致不推出覆盖 | — |
+| `CoreResidual.extended_iff` | v1 无法表达的实现，在有限残差证据下可扩展表示 | 残差落在有限类别中 |
+| `ExtLifecycle.ext_life_secure` | 扩展 profile 的生命周期安全 | 扩展契约；残差读取器良构、相容 |
+| `StructOrder.minimal_not_least` | 结构化最优参考不一定唯一存在 | — |
+| `StructSelect.fin_least_iff` | 有限类中最优候选可认证 | 比较证书正确（`CertOK`） |
+| `BlindCompare.hap_accept_bound_false` | 某些前提在全部输入上不可满足，说明无条件保证不可得 | — |
+
+## 3. 实现函数模型与代码层证明
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxReqLine.ngx_reqline_refines`、`NgxHeaders.ngx_headers_refines`、`NgxChunked.ngx_refines` | nginx 请求行、头部、chunked 的函数模型与 profile 关系精确对应 | nginx 对应的 profile 档 |
+| `NgxChunked.nginx_rfc_agree` | nginx chunked 与 RFC chunked 在可接受输入上一致 | — |
+| `HapHeaders.hap_headers_refines`、`HapChunked.hap_chunked_refines`、`HapReq.hap_req_agree` | HAProxy 函数模型对 profile 精化 | — |
+| `LlhttpReq.node_req_agree`、`PingoraReq.pg_default_agree` | Node.js（llhttp）、Pingora 同上 | — |
+| `BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh.prh_bridge`、`BridgeStatusLine.status_bridge` | nginx 的 C 函数（VST 证明）计算的就是函数模型 | VST 证明中的被调方合同假设；两个工具链 |
+| `BridgeProxyRequest.create_request_bridge` | nginx 上游请求写出器（默认配置）的 C 代码计算 `Pair.ngx_fwd` | 同上 |
+| `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req` | 请求行、头部、请求体三个调用方状态机的组合等于整条流上的判定 `c_req` | 调用方状态机由 VST 合同模拟（同一份纯模型） |
+| `ImplDecide.c_req_refines` | 实现层判定 `c_req` 精化模型判定 | — |
+| `ImplConn.csim`、`ImplConn.creach_jreach` | nginx 实现层连接状态机单步模拟到链模型 `JStep` | — |
+
+HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementations/haproxy/`、`implementations/curl/`，尚未桥接到函数模型（[`limitations.md`](limitations.md) 第 2 节）。
+
+## 4. 组合与端到端
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Refine.compose` | 前端写出类 `F` 包含在后端已证忠实的写出类 `W` 中时，前端加后端不走私 | `F ⊆ W`；`gamma W be` |
+| `Pair.pair_ngx_ngx`、`Pair.pair_ngx_hap`、`Pair.pair_hap_ngx` | 后端读出的请求序列是前端转发序列的前缀 | 前端写出满足 `ngx_front`/`hap_front` |
+| `Pair.ngx_fwd_is_qser`、`ReqFwd.qser_roundtrip` | nginx 写出是通用发送器的输出；严格接收方原样读回 | Host 合法；分片拼回原文 |
+| `Waf.waf_no_bypass` | 后端读出的是 WAF 检查过的请求序列的前缀，每条都通过规则 | 前端写出类上后端忠实（`faithful_on`）；WAF 看到全部字节 |
+| `DownOrder.ngx_h3_downgrade`、`DownOrder.h2f_h1_identity` | H2/H3 → H1 降级：写出合法、与提交一一对应、顺序与身份保持 | nginx 翻译模型；不提前转发 |
+| `XSpec.h1_xsecure`、`XSpec.h2_xsecure`、`XSpec.h3_xsecure` | 每个可达链状态都安全 | Host 合法、分片拼回、后端读方忠实且前缀稳定 |
+| `SFChain.h2_chain_store_forward`、`SFChain.h3_chain_store_forward` | 存储转发链上的同一结论 | 同上 |
+| `ImplSecure.impl_chain_secure`、`ImplSecure.impl_no_smuggle` | `ChainSecure1` 与不走私传递到 nginx 实现状态机 | 后端是 RFC 读者；`AllFwdable` |
+| `ImplScope.impl_chain_secure_scoped`、`ImplPool.pool_isolation` | 同上，限定作用域；连接池中每条上游连接读出的请求都来自某条客户端连接上实际收到的请求 | Host 合法、分片拼回、实现上限与作用域 |
+| `ImplRI.guarded_xsafe` | 请求与响应交换：加守卫的 nginx 交换在每个可达状态上安全 | Host 合法、分片拼回；守卫拒绝覆盖域外的响应 |
+
+## 5. 请求走私定义 SD v1.0（冻结）
+
+完整的 38 条清单与适用域在 [`smuggling-core-v1.md`](smuggling-core-v1.md) 第 2 节，由 `scripts/sd-core.py --check` 检查。这里只列主干。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SDSpec.smuggling_iff` | 报文违反 ⇔ 不满足冻结的 K3 定义 | 良构 H1 跳（`UWF`、`DWF`、`InRange`） |
+| `SDConsolidate.h1_msg_boundary` | 良构 H1 上 K3 违反 ⇔ `BoundaryViolation`：新定义是保守扩展 | 同上 |
+| `SDCore.h1_smuggling_chain` | 良构 H1 链上，链级走私 ⇔ 存在一跳违反 K3 | 每跳良构 |
+| `SDCore.no_smuggling_iff` | ¬`ChainSmuggling` ⇔ 每跳 ¬`BoundaryViolation` | — |
+| `SDAudit.boundary_not_integrity` | 边界违反蕴含请求完整性违反 | — |
+| `SDConsolidate.corruption_strict` | 反方向不成立：走私是完整性违反的真子类 | 具体反例 |
+| `SDConsolidate.ri_general` | `RequestIntegrity` ⇔ `Exclusive` ∧ `E2EExclusive` ∧ `CommitSemIntegrity` | — |
+| `SDConsolidate.norm_not_sem`、`SDConsolidate.sem_not_norm` | 规范化保持与字段语义保持互不蕴含 | 具体反例 |
+| `SDCore.ci3_not_life`、`SDCore.life_not_ci3` | 三跳完整性与生命周期互不蕴含 | 具体反例 |
+| `SDCoreJoint.h2_joint_full`、`SDCoreJoint.h3_joint_full` | 每个可达 H2/H3 联合执行满足 `ChainIntegrityFull` 且无链级走私 | 读写契约、`rt_ok`、中间节点与后端的 `HopSpec` |
+
+## 6. 定义充分性 DA（DA01–DA60）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DACompare.dtoken_iff` | 「来源真实性 + 起点令牌唯一」等价于 SD 的 NoBV | 无额外前提 |
+| `DACompare.dauth_nobv`、`DACompare.dunit_iff`、`DACompare.nobv_matched` | 「授权唯一」「逐单元授权」「事件匹配」推出或等价于 NoBV | 分别需 `PairCover`、`MaxAt`、`AnchorInj`；必要性有反例 |
+| `DACompare.resource_not_si` | 「资源消费」推不出 SD：漏掉跨发送的接收 | 具体反例 |
+| `DAAbs.evsafe_iff` | 独立事件表示上的 `EvSafe` 经 `alpha` 等价于 SD 载体上的 NoBV | 两个域条件，各自必要 |
+| `DAH1.evsafe_k3`、`DAH1.nobv_k3` | H1 上 `EvSafe`、K3、NoBV 两两等价 | `UWF`、`DWF`、`InRange` |
+| `DAH1.ev_roundtrip` | 良构 H1 配置与 `H1Rep` 历史之间的往返 | 同上 |
+| `DAMux.msafe_iff`、`DAMux.evsafe_msafe` | 多路复用表示 `MSafe` ⇔ NoBV(`beta`)；H1 的 `EvSafe` 是特例 | 映射定律 |
+| `DAMuxH23.h2_chain_msafe`、`DAMuxH23.h3_chain_msafe` | nginx H2/H3 链的可达状态都 `MSafe` | 继承联合执行的契约前提 |
+| `DAH2Obs.h2_obs_adequate` | H2 路由读方上，观察足迹与贡献足迹给出相同判定 | `Routed` |
+| `DAMuxEvent.obs_agree_iff` | 两种足迹判定一致的确切条件 | — |
+| `DAH3Obs.h3_obs_equal` | H3 可达执行中读方标签就是独立的字节归属 | — |
+
+## 7. 执行语义 ES（ES01–ES60）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ESSim.es_sim` | 异步 FIFO 执行被同步执行模拟（不假设模拟关系） | — |
+| `ESCore.es_h2_boundary` | 未排空的异步状态上 `ChainBoundary` 与 ¬`ChainSmuggling` 成立 | SD 联合执行的前提 |
+| `ESTrace.es_async_integrity` | 有限未完成执行的生命周期完整性 | — |
+| `ESChainAsync.es_h2_async`、`ESChainAsync.es_h3_async` | `ChainIntegrityFull` 与 ¬`ChainSmuggling` 绑定到同一次异步执行的历史 | 同上 |
+| `ESAbort.es_x_received` | 部分写入后中止：后端只收到完整写出的请求 | — |
+| `ESAbortChain.es_h2_xboundary`、`ESAbortChain.es_h2_xintegrity` | 部分写入、关闭下的边界安全与显式终态完整性 | 语句中没有新增前提 |
+| `ESCloseChain.es_h2_yfull` | 关闭执行上 `CommitCover`，写出投影上 `ChainIntegrityFull` | 含中止的完整轨迹上原定义不成立，定理如实说明 |
+| `ESRetry.es_attempt_amo`、`ESRetry.es_safe_logical_amo` | 每尝试至多一次总成立；每逻辑请求至多一次在 `SafeRetry` 下成立 | 重试授权 |
+| `ESRetryConc.es_z_sd_boundary` | 具体重试执行的每条连接满足 SD 边界完整性 | 读方合同（`faithful_tr`、`MsgFaithful`） |
+| `ESRetryConc.es_z_safe` | `SafeRetry` 授权的具体执行每逻辑请求至多一次 | 同上 |
+| `ESRetryWitness2.i_dup` | 每条连接都边界完整时，任意重试仍可重复提交：重复提交不是走私 | 具体实例 |
+| `ESRetryWitness2.i_unobservable` | `SafeRetry` 不能由前端可观察的部分判定 | 具体实例 |
+
+---
+
+# 附录 A：早期主定理的完整陈述
+
+下面的 `coq` 代码块是 HTTP/1.1 主规范、配对与 H2/H3 等早期结论的完整陈述，由 `scripts/check-readme-theorems.py` 与源码逐条比对。
 
 ```coq
 (* ws_colon p = false：字段名与冒号之间有空白时拒绝而不是去掉空白

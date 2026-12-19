@@ -1,0 +1,70 @@
+# 理论导读
+
+本文给出 fv-http 的核心概念和阅读路径。读完这一页，应当能找到任何一条结论所在的文件和它依赖的前提。总图见 [`architecture.md`](architecture.md)，定理索引见 [`theorems.md`](theorems.md)，局限见 [`limitations.md`](limitations.md)。
+
+## 1. 要回答的问题
+
+HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边界时：前端认为它转发了一条请求，后端读出了两条，或者读出的请求不是前端发出的那一条。本项目用 Rocq 回答三个问题：
+
+1. **什么是走私？** 给出一个与协议无关、可以机器检查的定义（SD v1.0），并检验这个定义是否充分（DA）。
+2. **在什么条件下不会走私？** 从 RFC 的形式化出发，经过实现模型与代码层证明，证明具体的组件组合在给定前提下不走私；在更现实的执行语义（ES）下这些结论还成立多少。
+3. **对读不到源码的实现能说什么？** 闭源 Profile 研究给出有前提的结论，并证明无前提的结论不可得。
+
+## 2. 核心概念
+
+| 概念 | 定义位置 | 含义 |
+| --- | --- | --- |
+| RFC 关系 | `Spec.Allowed` | 对输入 `x`，RFC 允许的所有结果（接受时切出的请求和剩余字节，或拒绝的状态码） |
+| profile | `Spec.Profile`、`Spec.Req` | RFC 留给实现的决策点的一组选择；`Req p` 是 profile `p` 下的请求关系 |
+| 参考解析器 | `Exec.spec` | 按 profile 执行的可执行解析器，已证留在 `Allowed` 内 |
+| 函数模型 | `theories/Ngx*.v`、`Hap*.v` 等 | 读源码写出的实现解析函数；对 profile 有全称精化 |
+| Profile v2 | `ExtContract.ext_model` | v1 profile 加上有限残差域与残差读取器 |
+| 写出类与精化 | `Refine.NoSmuggle`、`Refine.compose` | 前端可能写出的字节类；后端在这个类上忠实时，组合不走私 |
+| 一跳走私 | `SDAudit.BoundaryViolation` | 某个读方报文不归属任何写方报文，或两个读方报文共用一个锚点 |
+| 链级走私 | `SDCore.ChainSmuggling` | 有限链上存在一跳 `BoundaryViolation` |
+| 请求完整性 | `SDAudit.RequestIntegrity` | 边界、端到端来源排他与内容保持；走私是它被违反的一种情形 |
+| 完整链性质 | `SDCore.ChainIntegrityFull` | 三跳链上的完整性加生命周期 |
+| 独立原则 | `DALogic.NoBV`、`DAEvent.EvSafe`、`DAMuxEvent.MSafe` | DA 中不用 SD 定义写出的安全原则，用来检验 SD |
+| 异步执行 | `ESTrace.ARunH` | 前一跳提交与后一跳写出之间有 FIFO 队列的执行 |
+| 重试授权 | `ESRetry.RetryPolicy`、`ESRetry.SafeRetry` | 显式的重试策略；`SafeRetry` 只在先前每次尝试都已死亡时重试 |
+| 证据等级 | [`assurance.md`](assurance.md) | L1 只读源码、L2 profile 加有限实测、L3 函数模型全称精化、L4 代码层机器证明 |
+
+## 3. 阅读路径
+
+### 五分钟
+
+1. 仓库根目录的 `README.md`：问题、原创结果、已证与有条件的部分。
+2. [`architecture.md`](architecture.md) 第 1 节的总图。
+3. [`limitations.md`](limitations.md) 第 1、2 节。
+
+### 走私理论
+
+1. [`smuggling-theory-summary.md`](smuggling-theory-summary.md)：SD 的定义与六条主要结论，不需要读历次报告。
+2. [`smuggling-core-v1.md`](smuggling-core-v1.md)：冻结接口、38 条核心定理、证明义务。
+3. DA 六个阶段，按顺序：[`da-independence-v1.md`](da-independence-v1.md) → [`da-carrier-v1.md`](da-carrier-v1.md) → [`da-h1-v1.md`](da-h1-v1.md) → [`da-mux-v1.md`](da-mux-v1.md) → [`da-h2obs-v1.md`](da-h2obs-v1.md) → [`da-h3obs-v1.md`](da-h3obs-v1.md)。每篇最后一节是结论表。
+4. ES 六个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v6.md`](execution-semantics-v6.md)。每篇第 0 节是结论摘要。
+
+### 闭源 Profile
+
+1. [`profile-research-summary.md`](profile-research-summary.md)：最初的问题与答案、v2 基线、依赖图、信任假设、正反例。
+2. 需要细节时再读 [`profile-inference.md`](profile-inference.md)、[`profile-v1.md`](profile-v1.md)、[`impl-evidence.md`](impl-evidence.md)。
+
+### 实现与代码层证明
+
+1. [`assurance.md`](assurance.md)：逐实现的模型与代码关系、按结论的等级矩阵。
+2. [`implementations/README.md`](../implementations/README.md)：代码层证明的组织原则。
+3. [`nginx-port.md`](nginx-port.md)、[`nginx-bridge.md`](nginx-bridge.md)、[`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)：nginx 从 C 到组合定理的每一环。
+4. [`trusted-base.md`](trusted-base.md)：顶层定理每个前提的分类。
+
+### 逐文件
+
+[`structure.md`](structure.md) 逐文件说明 `theories/`、`implementations/` 与 `docs/` 中的每个文件。它是参考手册，不适合通读。
+
+## 4. 文档的层次
+
+| 层次 | 文档 | 用法 |
+| --- | --- | --- |
+| 入口 | `README.md`、`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md` | 当前有效的总览 |
+| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA 与 ES 各阶段文档 | 每条研究线的结论 |
+| 审计与可信基 | `assurance*.md`、`trusted-base.md`、`smuggling-trusted-base.md`、`impl-closure.md`、`nginx-port.md` | 前提、证据与 CI 检查 |
+| 历史记录 | `smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等阶段报告 | 保留原样；被后续阶段更正的结论以总结文档为准 |

@@ -10,7 +10,7 @@
 
 | 等级 | 含义 |
 | --- | --- |
-| V | fv-nginx 的 VST 证明：C 函数满足合同 |
+| V | VST 证明（`implementations/nginx/proofs/`，原在 fv-nginx）：C 函数满足合同 |
 | L | 调用方证明中使用的被调合同，已用 `funspec_sub` 链接到被调方自己证明过的合同 |
 | A | 调用方证明中使用的被调合同是「按调用方重述」的版本，与被调方证明过的合同之间的对应由人工写出（adapter），没有 `funspec_sub` |
 | P | 纯函数定理：只用纯模型（fv-nginx `Spec*.v`，fv-http 原样复制在 `implementations/nginx/model/`）或 fv-http 自身的模型 |
@@ -210,7 +210,7 @@ fv-nginx 提交 `988ec2c`（PR 4），结果 `ngx_http_process_request_line-proo
 | CPJ05 | `run_headers` | 事件把 `Sh` 交给 `ngx_http_process_request_headers` 时，行在某个调用方状态以 NGX_OK 结束，版本 ≥ 1000；`Sh` 的缓冲区与 `b->pos` 就是该状态的 |
 | CPJ05 | `run_headers_stream` | 从新请求出发（`line_inv S0 s0 p0 PNull fresh o`，`pos = p0`），结合 `SpecLineCaller.line_caller`：返回码、版本、位置与在整条流上调用一次解析器相同 |
 
-`SpecLineCaller.v` 是 CC02–CC05 的纯层（`cfg`、`LStep`、`Inv`、`line_caller` 等）原样移到 fv-nginx，加上 `lstar_trans`。fv-http 按 `MANIFEST.sha256` 固定它；`CallerLine.v` 只保留 `line_caller`、`line_caller_state` 两个包装（`scripts/impl-deps.py` 与对应表用这两个名字），`CallerHeader`、`CallerBody`、`CallerCompose` 的 `CL` 改为指向 `NginxFV.SpecLineCaller`。`Print Assumptions`：fv-nginx 的 `run_headers_stream` 只依赖 `prop_ext` 与 `functional_extensionality_dep`（VST 自带）；fv-http 的 CC 段增加到 76 条，全部闭合。
+`SpecLineCaller.v` 是 CC02–CC05 的纯层（`cfg`、`LStep`、`Inv`、`line_caller` 等）原样移到 fv-nginx，加上 `lstar_trans`。移植前 fv-http 按 `MANIFEST.sha256` 固定它，移植后两边用 `implementations/nginx/model/` 的同一份源文件；`CallerLine.v` 只保留 `line_caller`、`line_caller_state` 两个包装（`scripts/impl-deps.py` 与对应表用这两个名字），`CallerHeader`、`CallerBody`、`CallerCompose` 的 `CL` 改为指向 `NginxFV.SpecLineCaller`。`Print Assumptions`：fv-nginx 的 `run_headers_stream` 只依赖 `prop_ext` 与 `functional_extensionality_dep`（VST 自带）；fv-http 的 CC 段增加到 76 条，全部闭合。
 
 对照表 M13 改为 off：VST 语句是 `Verif_process_line_proj.run_headers_stream`，模型文件是 `SpecLineCaller.v`，桥接定理是 `CallerLine.line_caller`。仍然留下的前提见 `docs/impl-closure.md` 的 CPJ 节：第一次调用的状态、跨调用、被调方合同（A）、`Ok` 之后的头部状态、出错路径。头部见下一节；请求体见 CPJ08 一节。
 
