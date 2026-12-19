@@ -120,7 +120,7 @@ DA19 的反例 `feet_only_insufficient` 用了一个起点不是足迹最小元�
 | 选择 | 在 H1 上是否充分 | 定理 |
 | --- | --- | --- |
 | {发送足迹, 接收足迹} | 充分 | `h1_feet_suffice`（经 `feet_suffice`、`ae_fe_nobv`） |
-| {发送起点, 接收足迹} | 在 `InRange` 下充分 | `h1_sendanchor_suffice` |
+| {发送起点, 接收足迹} | 在 `InRange` 下充分 | `h1_sendanchor_suffice`（同一接收侧）；`h1_sendanchor_recvfeet_suffice`（两个独立配置，只要求接收足迹外延相等，经 `h1_recv_feet_determine`：H1 上接收足迹决定报文起点与终点；第四阶段补充） |
 | 不含接收足迹 | 不充分：发送相同、接收起点相同，判定不同 | `h1_recv_foot_needed` |
 | 不含任何发送字段 | 不充分：接收相同，判定不同 | `h1_sends_needed` |
 

@@ -7,9 +7,9 @@ mentions is followed transitively.  The closure must contain none of
 FORBIDDEN.  What it does contain outside DADefs is the shared carrier;
 it is listed between <!-- da-indep:begin --> and <!-- da-indep:end --> in
 the DA report, and `--check DOC` fails if that list is stale.  The
-definitions of theories/DAEvent.v (DA14) are checked more strictly: their
-closure may contain no FvHttp constant outside DAEvent, not even the
-carrier.
+definitions of theories/DAEvent.v (DA14) and theories/DAMuxEvent.v (DA34)
+are checked more strictly: their closure may contain no FvHttp constant
+outside those two files, not even the carrier.
 
 Run inside `nix develop` after building theories/DA*.v.  Usage:
   scripts/da-indep.py              print the generated section
@@ -31,7 +31,7 @@ def defs(mod):
 
 ROOTS = defs("DADefs")
 # DA14: the raw event representation may use no FvHttp definition at all.
-RAW = defs("DAEvent")
+RAW = defs("DAEvent") + defs("DAMuxEvent")
 MODS = {p.stem for p in (root / "theories").glob("*.v")}
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
 BEGIN, END = "<!-- da-indep:begin -->", "<!-- da-indep:end -->"
@@ -40,7 +40,7 @@ BEGIN, END = "<!-- da-indep:begin -->", "<!-- da-indep:end -->"
 def print_each(keys):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "DaIndep.v"
-        f.write_text("From FvHttp Require DADefs DAEvent.\n"
+        f.write_text("From FvHttp Require DADefs DAEvent DAMuxEvent.\n"
                      "Set Printing All.\nSet Printing Width 1000000.\n"
                      + "".join(f"Print {k}.\nCheck (I : True).\n" for k in keys))
         r = subprocess.run(["rocq", "c", "-R", "_build/default/theories", "FvHttp", str(f)],
@@ -65,9 +65,9 @@ def closure(roots):
     return seen
 
 
-raw = sorted(k for k in closure(RAW) if not k.startswith("DAEvent."))
+raw = sorted(k for k in closure(RAW) if not k.startswith(("DAEvent.", "DAMuxEvent.")))
 if not RAW or raw:
-    sys.exit("error: the DA14 event representation uses FvHttp definitions: " + ", ".join(raw))
+    sys.exit("error: the DA14/DA34 event representations use FvHttp definitions: " + ", ".join(raw))
 seen = closure(ROOTS)
 
 bad = sorted(set(seen) & FORBIDDEN)

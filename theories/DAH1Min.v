@@ -26,7 +26,11 @@
     order and multiplicity being redundant on H1):
     - sufficient: {send footprint, receive footprint} ([h1_feet_suffice])
       and, under [InRange], {send start, receive footprint}
-      ([h1_sendanchor_suffice]);
+      ([h1_sendanchor_suffice] for one receive side;
+      [h1_sendanchor_recvfeet_suffice] for two independent configurations
+      whose receive footprints are only extensionally equal, through
+      [h1_recv_feet_determine]: on H1 receive footprints determine the
+      message start and end);
     - the receive footprint is necessary: same sends and same receive
       start points, different verdict ([h1_recv_foot_needed]);
     - some send field is necessary: same receives, different verdict
@@ -166,4 +170,50 @@ Proof.
   split; [wf_solve|]. split; [wf_solve|]. split; [wf_solve|]. split; [wf_solve|].
   split; [intros R; destruct (R 0 ltac:(cbn; lia)) as (_ & X); cbn in X; lia|].
   split; [reflexivity|]. split; rewrite <- k3b_spec; [reflexivity|discriminate].
+Qed.
+
+(** ** DA29, independent configurations: {send start, receive footprint}
+    with the receive footprints only extensionally equal. *)
+Lemma iv_ext a b a' b' : a < b -> a' < b' -> (forall u, iv a b u <-> iv a' b' u) -> a = a' /\ b = b'.
+Proof.
+  intros L L' E. unfold iv in E.
+  pose proof (proj1 (E a) ltac:(lia)). pose proof (proj2 (E a') ltac:(lia)).
+  pose proof (proj1 (E (b - 1)) ltac:(lia)). pose proof (proj2 (E (b' - 1)) ltac:(lia)). lia.
+Qed.
+
+Lemma h1_r_nth' ce me j : j < length me -> nth_error (h1_r ce me) j = Some (RM (ms ce j) (iv (ms ce j) (nth j me 0))).
+Proof. intros L. unfold h1_r. rewrite nth_error_map, nth_error_seq. destruct (Nat.ltb_spec j (length me)); [reflexivity|lia]. Qed.
+
+Lemma k3_congr cs ce me ce' me' : length me = length me' ->
+  (forall j, j < length me -> ms ce j = ms ce' j /\ nth j me 0 = nth j me' 0) ->
+  (K3Formula cs ce me <-> K3Formula cs ce' me').
+Proof.
+  intros L P. unfold K3Formula. split; intros K j Lj.
+  - destruct (P j ltac:(lia)) as (A & B). destruct (K j ltac:(lia)) as (i & Li & E & F). exists i. split; [exact Li|]. split; congruence.
+  - destruct (P j Lj) as (A & B). destruct (K j ltac:(lia)) as (i & Li & E & F). exists i. split; [exact Li|]. split; congruence.
+Qed.
+
+Theorem h1_recv_feet_determine ce me gs ce' me' gs' : DWF ce me gs -> DWF ce' me' gs' ->
+  Forall2 (fun r r' => forall u, r_foot _ r u <-> r_foot _ r' u) (h1_r ce me) (h1_r ce' me') ->
+  length me = length me' /\ forall j, j < length me -> ms ce j = ms ce' j /\ nth j me 0 = nth j me' 0.
+Proof.
+  intros (_ & _ & D) (_ & _ & D') F. assert (L : length me = length me').
+  { apply Forall2_length in F. unfold h1_r in F. rewrite !length_map, !length_seq in F. exact F. }
+  split; [exact L|]. intros j Lj.
+  destruct (f2_nth _ _ _ j _ F (h1_r_nth' ce' me' j ltac:(lia))) as (x & Ex & Px).
+  rewrite h1_r_nth' in Ex by exact Lj. injection Ex as <-. cbn in Px.
+  destruct (D j Lj) as (D1 & D2 & _), (D' j ltac:(lia)) as (D1' & D2' & _).
+  apply iv_ext in Px as (A & B); [split; assumption|lia|lia].
+Qed.
+
+Theorem h1_sendanchor_recvfeet_suffice cs hs ce me gs cs' hs' ce' me' gs' :
+  UWF cs hs -> DWF ce me gs -> InRange cs me -> UWF cs' hs' -> DWF ce' me' gs' -> InRange cs' me' ->
+  length cs = length cs' -> (forall i, i < length cs -> prev cs i = prev cs' i) ->
+  Forall2 (fun r r' => forall u, r_foot _ r u <-> r_foot _ r' u) (h1_r ce me) (h1_r ce' me') ->
+  (K3Formula cs ce me <-> K3Formula cs' ce' me').
+Proof.
+  intros U D R U' D' R' L P F. destruct (h1_recv_feet_determine ce me gs ce' me' gs' D D' F) as (Lm & Q).
+  assert (R'' : InRange cs' me).
+  { intros j Lj. destruct (Q j Lj) as (_ & B). rewrite B. apply R'. lia. }
+  rewrite (h1_sendanchor_suffice cs hs cs' hs' ce me U U' R R'' L P). apply k3_congr; assumption.
 Qed.
