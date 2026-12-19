@@ -104,7 +104,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES100）
+## 7. 执行语义 ES（ES01–ES110）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -132,9 +132,16 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESReach.h1rep_layer` | `H1Rep` 恰好是一个固定的无合同读方、配置良构的执行产生的历史 | 无 |
 | `ESReachWitness.exact_strict`、`ESReachWitness.refexact_not_exact`、`ESReachWitness.rfc_strict` | `ExactRep ⊊ H1Rep`（截断、跨写入、跳过写入）；逐条 `RefExact` 不蕴含合同可达；RFC 参考模型可达的历史严格在 `ExactRep` 之内 | 具体实例 |
 | `ESPool.es_pinv`、`ESPool.es_proj_exec`、`ESPool.es_ids` | 连接池每个可达状态上：分配单射、连接隔离、生命周期合法、提交记录准确；每条连接的投影是合法单连接执行 | 无 |
-| `ESPool.compose_provenance`、`ESPool.compose_amo` | `LocalBoundary ∧ Isolation ∧ LogOK ⇒ GlobalProvenance`；`AssignIntegrity ∧ LogOK ⇒ GlobalAMO` | 无（任意状态） |
+| `ESPool.compose_provenance`、`ESPool.compose_amo` | `LocalBoundary ∧ Isolation ∧ LogOK ⇒ GlobalProvenance`；`AssignIntegrity ∧ LogOK ⇒ GlobalAMO`（`LocalBoundary` 是按位置的请求语义前缀，不是 SD 边界完整性；`LogOK` 充分但不是各自最弱，见 `ESRes` 一行） | 无（任意状态） |
 | `ESPool.es_pool_safe`、`ESPool.es_pool_sd` | 连接池每个可达状态有全局来源与至多一次；每条连接 `SmugglingFree` | 读方合同（`es_pool_sd` 再加 `MsgFaithful`、不写空请求） |
 | `ESPoolWitness.w_assign`、`ESPoolWitness.w_isolation`、`ESPoolWitness.w_local`、`ESPoolWitness.w_lifecycle` | 逐连接安全推不出连接池安全；组合定理的三个前提各自必要，生命周期完整性不必要 | 具体实例 |
+| `ESRes.compose_provenance_sound`、`ESRes.compose_amo_unique`、`ESRes.logok_split` | `LogOK` 拆成可靠、完整、不重复；全局来源只用可靠，至多一次只用不重复 | 无（任意状态） |
+| `ESResWitness.w_sound`、`ESResWitness.w_unique`、`ESResWitness.w_complete` | 去掉可靠则来源不成立，去掉不重复则至多一次不成立，去掉完整两者仍成立 | 具体实例 |
+| `ESResWitness.w_sd_not_prov`、`ESRes.es_pool_system` | 逐连接 `SmugglingFree` 加隔离、分配单射、准确日志仍推不出全局来源（可达反例）；读方合同下 SD、`LocalBoundary`、来源与至多一次在每个可达状态上同时成立 | 反例：只满足 `MsgFaithful` 的读方；定理：读方合同、`MsgFaithful`、不写空请求 |
+| `ESRes.res_sim_step`、`ESRes.res_refines` | 只保存 `N` 个槽位的资源模型的每一步由逻辑连接池模拟（清除为零步），对任意对应的 ghost 状态成立 | 无 |
+| `ESRes.res_owner`、`ESRes.res_lifecycle`、`ESRes.res_gen_isolation`、`ESRes.res_gen_log`、`ESRes.res_ids` | 槽位中的连接有唯一逻辑所有者；代次小于计数器；槽位状态是从初态开始的执行；当前代的日志恰好是它自己的提交；（槽位，代次，序号）唯一确定提交 | 无 |
+| `ESRes.res_safe`、`ESRes.res_sd` | 每个可达资源状态满足运行态上的来源 `RProv`、至多一次 `RAMO`、身份 `RIds`；槽位中的连接 `SmugglingFree` | 读方合同（`res_sd` 再加 `MsgFaithful`、不写空请求） |
+| `ESResWitness.cap1_generations`、`ESResWitness.two_slots`、`ESResWitness.w_stale` | 容量 1 的两代连续运行；两槽交错运行；复用槽位不清除旧状态的管理器到达违反 `RProv` 的状态 | 具体实例 |
 | `ESPool.single_embed`、`ESPoolWitness.two_conns` | 单连接执行是一条连接的连接池运行；两条连接交错、提交顺序与请求顺序相反的可达运行 | 无中止 |
 | `ESReach.da_to_es`、`ESReach.es_to_da`、`ESReachWitness.h1rep_unsafe` | 历史性质在 DA 与执行之间恰好在 `ExactRep` 上双向迁移；不安全的 `H1Rep` 历史只由不满足合同的读方产生 | 读方合同（`da_to_es`） |
 

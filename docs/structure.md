@@ -258,6 +258,8 @@
 | `theories/ESReachWitness.v` | ES85–ES89 的反例：无合同时离开 `H1Rep`（`any_empty`、`any_out_of_range`）；`ExactRep ⊊ H1Rep`（`exact_strict`）；`refexact_not_exact`；`h1rep_unsafe`；`obs_not_injective`；RFC 参考模型 `rfc_exactrep`、`rfc_strict`；`empty_write_not_h1rep` |
 | `theories/ESPool.v` | ES91–ES100：有限连接池 `PStep`（逻辑连接、槽位、代次，分配、释放、关闭、回收，逐连接 `CompTrace`）；不变量 `es_pinv`；投影 `es_proj_exec`、`pstep_frame`；身份 `es_ids`、`slot_determines`、`gen_inj`；组合定理 `compose_provenance`、`compose_amo`；`es_pool_local`、`es_pool_sd`、`es_pool_safe`；单连接退化 `single_embed` |
 | `theories/ESPoolWitness.v` | ES99–ES100：组合前提的必要性 `w_assign`、`w_isolation`、`w_local`，生命周期不必要 `w_lifecycle`；两条连接交错的可达运行 `two_conns` |
+| `theories/ESRes.v` | ES101–ES109：有限槽位资源模型 `QStep`（槽位代次计数器、排空、内部清除 `QWipe`，运行态不含 ghost）；对应关系 `Sim`、`SlotRel`、`LogRel`；模拟 `res_sim_step`、`res_refines`；所有者与生命周期 `res_owner`、`res_lifecycle`；代次隔离 `res_gen_isolation`、`res_gen_log`、`res_log_prefix`；运行态性质 `RProv`、`RAMO`、`RIds` 与 `res_safe`、`res_ids`、`res_sd`；`LogOK` 拆分 `logok_split`、`compose_provenance_sound`、`compose_amo_unique`；系统级载体 `es_pool_system` |
+| `theories/ESResWitness.v` | ES109–ES110：`LogOK` 各部分的反例 `w_sound`、`w_unique`、`w_complete`；逐连接 SD 推不出来源 `w_sd_not_prov`；容量 1 两代 `cap1_generations`、两槽交错 `two_slots`、实例安全 `lp_res_safe`；不清状态的复用 `w_stale` |
 | `theories/ESObsWitness.v` | ES64、ES66、ES69–ES70：完整历史不可区分 `h_unobservable`；O2 及以下无精确策略 `no_exact_below_o3`；严格包含 `o1_o2_strict`、`o2_o3_strict`；`KD O2` 授权的执行 `i_kd_run` |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
