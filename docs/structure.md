@@ -241,6 +241,9 @@
 | `theories/ESCloseTrace.v` | ES33：连接事件 `ctrace`、`es_ctrace`；ES36–ES38 通用部分：`es_xintegrity_gen`、写出投影 `es_wtrace_filter`、来源 `es_abort_unsourced`、`es_x_sourced`；清理路径 `es_y_cleanup` 与不强制 `es_y_idle`；ES39：`es_ytrace_prefix`、`es_xtrace_gtrace` |
 | `theories/ESCloseChain.v` | ES36–ES38 在 H2/H3 链上：关闭执行上的原 `ChainIntegrityFull`（写出投影）、`CommitCover`、`GlobalCoherence`（`es_h2_yfull`、`es_h3_yfull`）；ES28 带干净关闭（`es_h2_yboundary`、`es_h3_yboundary`） |
 | `theories/ESWitness4.v` | ES40：干净关闭、已写未投递、已投递未消费、读端关闭的实例 `es_witness4`，部分写入后关闭 `es_witness4_abort`；真实 H2/H3 前端上的两种关闭状态（`es_h2_ynonvacuous`、`es_h3_ynonvacuous`） |
+| `theories/ESRetry.v` | ES42–ES48：逻辑请求、尝试、后端提交三种身份与显式重试授权 `RetryPolicy`、`Authorized`；来源与唯一性 `es_r_inv`；每尝试至多一次 `es_attempt_amo`；`SafeRetry` 下每逻辑请求至多一次 `es_safe_logical_amo`；尝试生命周期 `es_att_step`；逻辑请求状态 `lstat_of`、`es_lstat_spec`、`es_lmulti_iff`；禁用重试 `es_noretry`；见 `docs/execution-semantics-v5.md` |
+| `theories/ESRetryEmbed.v` | ES48：ES-III-B 的可达状态读成身份模型后满足全部不变式，尝试 i 即逻辑请求 i（`es_y_retry_embed`） |
+| `theories/ESRetryWitness.v` | ES49–ES50：重复提交、无重试的边界失败、未授权单次提交、安全重试、同内容不同身份的实例；蕴含与非蕴含汇总 `es_retry_independent` |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
