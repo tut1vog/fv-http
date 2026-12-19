@@ -138,7 +138,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESPool.single_embed`、`ESPoolWitness.two_conns` | 单连接执行是一条连接的连接池运行；两条连接交错、提交顺序与请求顺序相反的可达运行 | 无中止 |
 | `ESReach.da_to_es`、`ESReach.es_to_da`、`ESReachWitness.h1rep_unsafe` | 历史性质在 DA 与执行之间恰好在 `ExactRep` 上双向迁移；不安全的 `H1Rep` 历史只由不满足合同的读方产生 | 读方合同（`da_to_es`） |
 
-## 8. 证明与证伪 PF（PF01–PF30）
+## 8. 证明与证伪 PF（PF01–PF40）
 
 抽象轨迹语义上的定理，不依赖任何 HTTP 定义。经典原则只作显式前提或等价式的一边（`PFLogic.LEM`、`PFLogic.DNE`、`PFLogic.MP`、`PFLogic.LPO`）。
 
@@ -172,6 +172,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `PFCons.top_iff_unsat`、`PFCons.pf28_decided_top` | 信息序的最大元恰好是不可满足状态；完全决定、压成 VSafe 的状态可以不可满足 | — |
 | `PFCons.cond_nv_iff`、`PFCons.refuted_residual_vacuous` | 条件性保证在前件与事实相容时等价于非空保证；有义务被否定后「剩余义务 ⇒ 目标」空真 | — |
 | `PFCons.forgetx_violated_level`、`PFCons.forgetx_violation_upgrade_dne` | 路线压缩的 VViolated 只承诺 ¬Safe；统一升级为 Violation ⇔ DNE | 路线精确、状态正确 |
+| `PFTransfer.safe_transfer` | 模型安全迁移到具体系统 | 覆盖（过近似）、性质保持 |
+| `PFTransfer.violation_transfer`、`PFTransfer.notsafe_transfer` | 模型中的违反（¬Safe）迁移到具体系统，构造见证 | 欠近似、违反可见 |
+| `PFTransfer.spurious_counterexample`、`PFTransfer.notsafe_not_transfer` | 只有覆盖与保持时，模型中的违反与 ¬Safe 都不迁移 | — |
+| `PFTransfer.exact_transfer_iff` | 精确抽象下 Safe 与 Violation 两个方向都等价 | 精确、两种保持 |
+| `PFTransfer.transfer_under`、`PFTransfer.assumption_not_dropped` | 迁移保留拉回的模型假设；假设不能自动消去 | 覆盖、性质保持 |
+| `PFTransfer.abs_sat_not_conc`、`PFTransfer.transfer_under_vacuous` | 模型非空不推出具体系统非空；迁移后的条件性保证可能空真 | — |
+| `PFTransfer.pull_valid_gap` | 抽象状态在某个抽象世界正确，不推出在实际具体世界的像上正确 | — |
+| `PFTransfer.safe_transfer_comp`、`PFTransfer.chain_transfer`、`PFTransfer.comp_unproved_layer` | 多层迁移组合成端到端迁移；中间一层缺少保持时失败 | 每层覆盖与保持 |
 
 ---
 
