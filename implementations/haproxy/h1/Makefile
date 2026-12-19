@@ -11,7 +11,7 @@ all: Clight/hap_h1.v $(FVHTTP) Makefile.coq
 Clight/hap_h1.v: ../c/hap_h1.c
 	cd Clight && $(CLIGHTGEN) -normalize -fstruct-passing -o hap_h1.v ../../c/hap_h1.c
 
-_fvhttp/%.v: ../../theories/%.v
+_fvhttp/%.v: ../../../theories/%.v
 	mkdir -p _fvhttp
 	cp $< $@
 

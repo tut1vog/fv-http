@@ -15,7 +15,7 @@ theories/Clight/%.v: c/%.c
 	$(CLIGHTGEN) -normalize -o $@ $<
 
 # The fv-http model, compiled here with this toolchain's Rocq (9.1.1).
-_fvhttp/%.v: ../theories/%.v
+_fvhttp/%.v: ../../theories/%.v
 	mkdir -p _fvhttp
 	cp $< $@
 

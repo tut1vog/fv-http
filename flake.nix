@@ -5,6 +5,14 @@
     let
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
       forAll = f: nixpkgs.lib.genAttrs systems (s: f nixpkgs.legacyPackages.${s});
+      hapTc = pkgs: let
+            cp = pkgs.coqPackages_9_1.overrideScope (self: super: {
+              compcert = super.compcert.overrideAttrs (o: { patches = [ ./implementations/haproxy/compcert-8135de0.patch ]; });
+            });
+          in rec {
+            paths = [ cp.coq cp.stdlib cp.flocq cp.compcert cp.VST ];
+            env = pkgs.buildEnv { name = "haproxy-vst-toolchain"; inherit paths; pathsToLink = [ "/bin" "/lib" ]; };
+          };
       nginxTc = pkgs: let
               cp = pkgs.coqPackages_9_1;
               darwinCc = pkgs.runCommand "darwin-cc" { } ''
@@ -69,6 +77,17 @@
           };
         }))
         (forAll (pkgs: {
+          # implementations/haproxy/: VST and Clight proofs of HAProxy's C code
+          # (Rocq 9.1.1, VST 2.17, CompCert 3.18 for x86_64-linux).  The CompCert
+          # patch is fetched from github.com/AbsInt/CompCert/commit/...patch in
+          # nixpkgs, which some environments cannot reach; the same commit,
+          # exported with git format-patch, is vendored there.  Was
+          # haproxy-c/flake.nix, with the same nixpkgs.
+          haproxy = pkgs.mkShell {
+            packages = (hapTc pkgs).paths ++ [ pkgs.gnumake pkgs.gcc pkgs.python3 ];
+          };
+        }))
+        (forAll (pkgs: {
           # implementations/nginx/: VST proofs of nginx's C code, ported from
           # fv-nginx (docs/nginx-port.md).  The toolchain those proofs were
           # checked with: Rocq 9.1.1, VST 2.17, CompCert 3.18 configured for
@@ -82,6 +101,6 @@
         }))
       ];
       # The same toolchain as one store path, for the CI's binary cache.
-      packages = forAll (pkgs: { nginx-toolchain = (nginxTc pkgs).env; });
+      packages = forAll (pkgs: { nginx-toolchain = (nginxTc pkgs).env; haproxy-toolchain = (hapTc pkgs).env; });
     };
 }

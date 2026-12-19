@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the VST toolchain into vst/_deps: CompCert 3.18 (its Rocq library and
+# Build the VST toolchain into implementations/curl/_deps: CompCert 3.18 (its Rocq library and
 # clightgen; INRIA non-commercial licence) and VST 2.17, against Rocq 9.2.
 # Run inside `nix develop .#vst`.  Takes about an hour.
 set -euo pipefail

@@ -14,7 +14,7 @@ all: proofs/verif_strnum.vo proofs/verif_strparse.vo proofs/verif_clength.vo \
   proofs/verif_verify_header.vo proofs/verif_chunk.vo
 
 # The model files are compiled again with this Rocq (9.2), from the same source.
-_build/fvhttp/%.v: ../theories/%.v
+_build/fvhttp/%.v: ../../theories/%.v
 	mkdir -p _build/fvhttp && cp $< $@
 _build/fvhttp/Bytes.vo: _build/fvhttp/Bytes.v
 	coqc $(FLAGS) $<
