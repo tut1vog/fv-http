@@ -15,7 +15,7 @@
 | ES95 结构不变量 | 每个可达状态上：分配单射、连接流恰好是分配给它的请求、生命周期合法、槽位不冲突、提交日志准确。不需要读方合同 | `ESPool.es_pinv` |
 | ES96 投影 | 每条连接的投影是合法的单连接执行；一步只改变它所指的连接 | `ESPool.es_proj_exec`、`ESPool.pstep_frame` |
 | ES97 三种身份 | 全局请求 g、连接 i、连接内序号 k：`(i, k) ↦ g` 是单射，值小于已分配数，并且指向真实的请求 | `ESPool.es_ids` |
-| ES98 逐连接迁移 | 读方合同下每条连接满足单连接的边界性质；有消息终点时每条连接 `SmugglingFree` | `ESPool.es_pool_local`、`ESPool.es_pool_sd` |
+| ES98 逐连接迁移 | 读方合同下每条连接满足按位置的请求语义前缀关系（`LocalBoundary`，不是 SD 的边界完整性）；有消息终点时每条连接另外 `SmugglingFree` | `ESPool.es_pool_local`、`ESPool.es_pool_sd` |
 | ES99 组合 | 逐连接安全不足以推出连接池安全。精确的组合：`LocalBoundary ∧ Isolation ∧ LogOK ⇒ GlobalProvenance`，`AssignIntegrity ∧ LogOK ⇒ GlobalAMO`；`LifecycleIntegrity` 两者都不需要。三个前提各有反例；在模型中它们都是定理，所以每个可达状态都有全局来源与至多一次 | `ESPool.compose_provenance`、`ESPool.compose_amo`、`ESPool.es_pool_safe`、`ESPoolWitness.w_assign`、`ESPoolWitness.w_isolation`、`ESPoolWitness.w_local`、`ESPoolWitness.w_lifecycle` |
 | ES100 退化与非空 | 每个没有中止的单连接执行都是一条连接的连接池运行；一个两条连接交错、提交顺序与请求顺序相反的可达运行 | `ESPool.single_embed`、`ESPoolWitness.two_conns` |
 
@@ -99,7 +99,9 @@ H2 是关键。单连接上，“请求是谁”由位置给出；在连接池�
 
 1. 只有逐连接安全（`∀ c, BoundarySafe(c)`）推不出连接池安全：`w_assign` 中每条连接都边界安全，同一请求却提交了两次；`w_isolation` 中每条连接也都边界安全，提交却来自错误的请求。
 2. 研究目标中的组合形式需要调整：全局来源由 `LocalBoundary ∧ Isolation ∧ LogOK` 推出，全局至多一次由 `AssignIntegrity ∧ LogOK` 推出；`LifecycleIntegrity` 对这两个性质都不是必要的。它的作用在身份层：只有在它成立时，槽位才能唯一确定一个活动的逻辑连接（`ESPool.slot_determines`）。如果实现按槽位而不是按逻辑连接保存后端状态，槽位复用就会破坏隔离，这时生命周期才间接影响来源。
-3. `LogOK` 是隐含的第五个条件：提交日志必须如实记录每条连接上的提交。模型中它是定理，不是假设。
+3. `LogOK` 是隐含的第五个条件：提交日志要如实记录每条连接上的提交。模型中它是定理，不是假设。整个 `LogOK` 是充分条件，但不是两个结论各自最弱的条件：`compose_provenance` 只用它的第一部分（每个日志项对应真实提交），`compose_amo` 只用第三部分（每个提交身份只记一次），见 [`execution-semantics-v11.md`](execution-semantics-v11.md) 第 6 节。
+
+`LocalBoundary` 是按位置的请求语义前缀关系 `prefix_by R got (map view fwd)`，与 SD 的 `SmugglingFree`（`ESPool.es_pool_sd`）是两条不同的结论。本轮分别得到逐连接 SD 边界安全、全局来源和全局至多一次，没有一条定理把三者连起来；v11 的 `ESRes.es_pool_system` 把它们放在同一个可达状态上，并给出逐连接 SD 推不出来源的可达反例（[`execution-semantics-v11.md`](execution-semantics-v11.md) 第 6、8 节）。
 
 **在模型中**：`ESPool.es_pool_safe`：读方合同下，每个可达状态同时满足五个组合前提、`GlobalProvenance` 与 `GlobalAMO`。系统级来源正确性没有作为模型假设，前提都由 `ESPool.es_pinv` 与 `ESPool.es_pool_local` 证明。
 
@@ -123,8 +125,8 @@ H2 是关键。单连接上，“请求是谁”由位置给出；在连接池�
 ## 7. 限制与待办
 
 1. 没有中止、重试、响应；释放（`PRelease`）没有和响应关联，只表示前端不再等这个请求。
-2. 后端状态按逻辑连接保存，所以隔离在模型中成立。按槽位保存后端状态的实现需要另外证明隔离；`w_isolation` 给出它不成立时的后果，但本轮没有建立按槽位保存的模型。
+2. 后端状态按逻辑连接保存，所以隔离在模型中成立。按槽位保存后端状态的实现需要另外证明隔离；`w_isolation` 给出它不成立时的后果，但本轮没有建立按槽位保存的模型（v11 建立，见 [`execution-semantics-v11.md`](execution-semantics-v11.md)）。
 3. 没有 HTTP/2 多路复用与跨连接迁移；一条连接上的请求严格按 FIFO。
 4. 系统级性质只到来源与至多一次；跨连接的顺序性质（例如同一客户端的请求顺序）没有讨论。
 5. 全部结论是模型内的证明与见证，没有在任何真实实现或环境中运行。
-6. 下一阶段按用户的安排是 ES-V-B（连接复用与跨连接调度）。
+6. 下一阶段是 ES-V-B：按有限槽位保存连接状态的资源模型及其到本模型的精化，见 [`execution-semantics-v11.md`](execution-semantics-v11.md)。
