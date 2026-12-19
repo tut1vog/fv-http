@@ -21,23 +21,18 @@
  * scripts/request_line_difftest.sh compares this function with the verbatim
  * original compiled both ways.
  *
- * Shim (LP64, as in ngx_config.h / ngx_core.h / ngx_string.h / ngx_buf.h /
- * ngx_http_request.h):
- *   - ngx_buf_t and ngx_http_request_t keep only the fields this function
- *     uses, in their original order; struct tag added to ngx_str_t.
+ * Shim: the structs are those of ngx_http_reqline_shim.h (UL02), the one
+ * definition the caller ngx_http_process_request_line.c includes too.
+ * Before UL this file had its own shim with only the fields this function
+ * uses (ngx_buf_t: pos, last; ngx_http_request_t: 21 fields).  In both:
  *   - `unsigned complex_uri:1; quoted_uri:1; plus_in_uri:1;
  *     empty_path_in_uri:1;` are plain `unsigned` (the function only stores 1
  *     into them), and `unsigned http_minor:16; http_major:16;` are
  *     `unsigned short`: VST does not support bitfields.  A 16-bit unsigned
  *     bitfield and an unsigned short are both promoted to int when read and
  *     truncated to 16 bits when written. */
-typedef unsigned long   size_t;
-typedef long            intptr_t;
-typedef unsigned long   uintptr_t;
+#include "ngx_http_reqline_shim.h"
 typedef unsigned int    uint32_t;
-typedef unsigned char   u_char;
-typedef intptr_t        ngx_int_t;
-typedef uintptr_t       ngx_uint_t;
 
 #define NULL            ((void *) 0)
 #define NGX_OK          0
@@ -66,40 +61,6 @@ typedef uintptr_t       ngx_uint_t;
 #define NGX_HTTP_PARSE_INVALID_REQUEST     11
 #define NGX_HTTP_PARSE_INVALID_VERSION     12
 #define NGX_HTTP_PARSE_INVALID_09_METHOD   13
-
-typedef struct ngx_str_s {
-    size_t      len;
-    u_char     *data;
-} ngx_str_t;
-
-typedef struct ngx_buf_s {
-    u_char          *pos;
-    u_char          *last;
-} ngx_buf_t;
-
-typedef struct ngx_http_request_s {
-    ngx_uint_t                        method;
-    ngx_uint_t                        http_version;
-    ngx_str_t                         http_protocol;
-    unsigned                          complex_uri;         /* :1 in nginx */
-    unsigned                          quoted_uri;          /* :1 in nginx */
-    unsigned                          plus_in_uri;         /* :1 in nginx */
-    unsigned                          empty_path_in_uri;   /* :1 in nginx */
-    ngx_uint_t                        state;
-    u_char                           *uri_start;
-    u_char                           *uri_end;
-    u_char                           *uri_ext;
-    u_char                           *args_start;
-    u_char                           *request_start;
-    u_char                           *request_end;
-    u_char                           *method_end;
-    u_char                           *schema_start;
-    u_char                           *schema_end;
-    u_char                           *host_start;
-    u_char                           *host_end;
-    unsigned short                    http_minor;          /* unsigned :16 in nginx */
-    unsigned short                    http_major;          /* unsigned :16 in nginx */
-} ngx_http_request_t;
 
 static uint32_t  usual[] = {
     0x00000000, /* 0000 0000 0000 0000  0000 0000 0000 0000 */

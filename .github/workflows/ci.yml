@@ -249,6 +249,11 @@ jobs:
       - name: Contract links (CL; shim layouts on each call edge, linked theorems audited)
         if: always()
         run: python3 implementations/nginx/tools/compare-shims.py --check
+      - name: Layout matrix (UL01, UL04; every unit's shims against each other and nginx 1.31.10)
+        if: always()
+        run: |
+          python3 implementations/nginx/tools/layout-audit.py --tsv /tmp/layout-matrix.tsv > /dev/null
+          diff -u implementations/nginx/layout-matrix.tsv /tmp/layout-matrix.tsv
       - uses: actions/upload-artifact@v4
         if: always()
         with:

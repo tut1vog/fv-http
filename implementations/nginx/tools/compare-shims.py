@@ -6,10 +6,13 @@ For every struct both C files define, prints `same`, `prefix` (the callee's
 fields are the caller's first fields, same names and types, so the callee's
 fields sit at the same offsets) or `different` (some field the callee uses
 sits elsewhere in the caller's struct: the two units do not describe the same
-memory, and no funspec_sub between their contracts can hold until one proof is
-redone over the other's layout).  With --check, fails when a row of
-contract-links.tsv marked `linked` has a struct that is `different`, or one
-marked `layout` has none.
+memory: the existing definitions differ, and no layout-compatibility proof
+links the two contracts).  This is a regex comparison of C declarations, a CI
+consistency check; it does not compute CompCert's sizeof, alignof,
+field_offset or composite_env.  With --check, fails when a row of
+contract-links.tsv marked `linked` has a struct that is `different` or a theorem that is not
+an audited statement of the caller's or the callee's unit, or one marked
+`layout` has none.  A shim's `#include "x.h"` is read from clight/_shared.
 usage: tools/compare-shims.py [--check]"""
 import csv, json, os, re, sys
 
@@ -17,8 +20,21 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 MACROS = {"NGX_HTTP_LC_HEADER_LEN": "32"}
 
 
-def structs(path):
+def read_c(path):
+    """The file's text with each `#include "x.h"` replaced by x.h, looked up
+    next to the file and in clight/_shared (the shared shims, UL02)."""
     s = open(path).read()
+    def sub(m):
+        for d in (os.path.dirname(path), os.path.join(ROOT, "clight", "_shared")):
+            p = os.path.join(d, m.group(1))
+            if os.path.exists(p):
+                return read_c(p)
+        return m.group(0)
+    return re.sub(r'^\s*#\s*include\s+"([^"]+)"', sub, s, flags=re.M)
+
+
+def structs(path):
+    s = read_c(path)
     s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
     s = re.sub(r"//[^\n]*", "", s)
     for k, v in MACROS.items():
@@ -63,9 +79,12 @@ for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimi
             print(f"  {n}: {kind} ({len(fl)}/{len(c)})")
     if "--check" in sys.argv:
         if row["status"] == "linked":
-            j = json.load(open(os.path.join(ROOT, "proofs", row["caller"], "result.json")))
-            if row["theorem"] not in {x["name"] for x in j.get("statements", [])}:
-                bad += 1; print(f"  error: {row['theorem']} is not an audited statement of {row['caller']}")
+            names = set()
+            for u in (row["caller"], row["callee"]):
+                j = json.load(open(os.path.join(ROOT, "proofs", u, "result.json")))
+                names |= {x["name"] for x in j.get("statements", [])}
+            if row["theorem"] not in names:
+                bad += 1; print(f"  error: {row['theorem']} is not an audited statement of the caller or the callee")
         if row["status"] == "linked" and diff:
             bad += 1; print(f"  error: marked linked but {diff} differ")
         if row["status"] == "layout" and not diff:
