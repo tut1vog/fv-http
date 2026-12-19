@@ -138,7 +138,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESPool.single_embed`、`ESPoolWitness.two_conns` | 单连接执行是一条连接的连接池运行；两条连接交错、提交顺序与请求顺序相反的可达运行 | 无中止 |
 | `ESReach.da_to_es`、`ESReach.es_to_da`、`ESReachWitness.h1rep_unsafe` | 历史性质在 DA 与执行之间恰好在 `ExactRep` 上双向迁移；不安全的 `H1Rep` 历史只由不满足合同的读方产生 | 读方合同（`da_to_es`） |
 
-## 8. 证明与证伪 PF（PF01–PF40）
+## 8. 证明与证伪 PF（PF01–PF49）
 
 抽象轨迹语义上的定理，不依赖任何 HTTP 定义。经典原则只作显式前提或等价式的一边（`PFLogic.LEM`、`PFLogic.DNE`、`PFLogic.MP`、`PFLogic.LPO`）。
 
@@ -180,6 +180,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `PFTransfer.abs_sat_not_conc`、`PFTransfer.transfer_under_vacuous` | 模型非空不推出具体系统非空；迁移后的条件性保证可能空真 | — |
 | `PFTransfer.pull_valid_gap` | 抽象状态在某个抽象世界正确，不推出在实际具体世界的像上正确 | — |
 | `PFTransfer.safe_transfer_comp`、`PFTransfer.chain_transfer`、`PFTransfer.comp_unproved_layer` | 多层迁移组合成端到端迁移；中间一层缺少保持时失败 | 每层覆盖与保持 |
+| `PFExpress.preserves_not_expresses`、`PFExpress.unexpressible_but_transferable` | 性质保持不蕴含精确表达；不可表达的性质仍可有非空的充分保证并迁移安全 | — |
+| `ProfileAssure.upper_covers`、`ProfileAssure.upper_safe_transfer` | `Upper` 恰好是 PF 的覆盖；profile 上的安全迁移到实现的接受语言 | — |
+| `ProfileAssure.accept_not_parse` | 接受语言的覆盖不给出解析层覆盖，解析结果的性质不迁移 | — |
+| `ProfileAssure.consistency_no_cover`、`ProfileAssure.probe_check_needed` | 观察一致的安全 profile 不推出实现安全；合同界限可靠而推断结果不可靠 | — |
+| `ProfileAssure.contract_transfer`、`ProfileAssure.hcontract_transfer` | 合同（及探针检查）作为显式前提时安全迁移到实现 | 合同 |
+| `ProfileAssure.candidate_assurance`、`ProfileAssure.c1_c3_not_c2`、`ProfileAssure.no_c1_vacuous`、`ProfileAssure.c3_needed` | 候选集合的实际覆盖与全部安全推出实现安全；非空、覆盖、全部安全三个条件各自必要 | 实际覆盖 |
+| `ProfileAssure.cjudge_sound`、`ProfileAssure.cviolated_upper_not_enough` | 候选三值结论在上下界都有时可靠；只有上界时「全部违反」可以是虚假反例 | 上界、下界 |
+| `ProfileAssure.pf47_jointly_unsat`、`ProfileAssure.c3_monotone`、`ProfileAssure.c2_lost` | 分别一致的观察证据可以联合不一致；增加证据保持全部安全，可能丢失非空与实际覆盖 | — |
 
 ---
 
