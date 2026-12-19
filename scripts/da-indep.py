@@ -6,7 +6,10 @@ All`, so no notation hides a constant) and every FvHttp constant it
 mentions is followed transitively.  The closure must contain none of
 FORBIDDEN.  What it does contain outside DADefs is the shared carrier;
 it is listed between <!-- da-indep:begin --> and <!-- da-indep:end --> in
-the DA report, and `--check DOC` fails if that list is stale.
+the DA report, and `--check DOC` fails if that list is stale.  The
+definitions of theories/DAEvent.v (DA14) are checked more strictly: their
+closure may contain no FvHttp constant outside DAEvent, not even the
+carrier.
 
 Run inside `nix develop` after building theories/DA*.v.  Usage:
   scripts/da-indep.py              print the generated section
@@ -21,8 +24,14 @@ FORBIDDEN = {
     "SDAudit.BoundaryViolation", "SDAudit.RequestIntegrity", "SDCore.ChainSmuggling", "SDCore.ChainBoundary",
     "SDControls.MsgViolation", "SDSpec.SmugglingFree", "SDSyntax.MClean",
 }
-src = (root / "theories" / "DADefs.v").read_text()
-ROOTS = ["DADefs." + n for n in re.findall(r"^\s*Definition ([A-Za-z_][A-Za-z0-9_']*)", src, re.M)]
+def defs(mod):
+    src = (root / "theories" / f"{mod}.v").read_text()
+    return [f"{mod}." + n for n in re.findall(r"^\s*Definition ([A-Za-z_][A-Za-z0-9_']*)", src, re.M)]
+
+
+ROOTS = defs("DADefs")
+# DA14: the raw event representation may use no FvHttp definition at all.
+RAW = defs("DAEvent")
 MODS = {p.stem for p in (root / "theories").glob("*.v")}
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
 BEGIN, END = "<!-- da-indep:begin -->", "<!-- da-indep:end -->"
@@ -31,7 +40,7 @@ BEGIN, END = "<!-- da-indep:begin -->", "<!-- da-indep:end -->"
 def print_each(keys):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "DaIndep.v"
-        f.write_text("From FvHttp Require DADefs.\n"
+        f.write_text("From FvHttp Require DADefs DAEvent.\n"
                      "Set Printing All.\nSet Printing Width 1000000.\n"
                      + "".join(f"Print {k}.\nCheck (I : True).\n" for k in keys))
         r = subprocess.run(["rocq", "c", "-R", "_build/default/theories", "FvHttp", str(f)],
@@ -45,13 +54,21 @@ def print_each(keys):
     return {k: " ".join(c.split("\nArguments")[0].split()) for k, c in zip(keys, chunks)}
 
 
-seen = {}
-todo = set(ROOTS)
-while todo:
-    got = print_each(sorted(todo))
-    seen.update(got)
-    todo = {q for t in got.values() for q in QNAME.findall(t)
-            if q.split(".")[0] in MODS and q not in seen} - set(seen)
+def closure(roots):
+    seen = {}
+    todo = set(roots)
+    while todo:
+        got = print_each(sorted(todo))
+        seen.update(got)
+        todo = {q for t in got.values() for q in QNAME.findall(t)
+                if q.split(".")[0] in MODS and q not in seen} - set(seen)
+    return seen
+
+
+raw = sorted(k for k in closure(RAW) if not k.startswith("DAEvent."))
+if not RAW or raw:
+    sys.exit("error: the DA14 event representation uses FvHttp definitions: " + ", ".join(raw))
+seen = closure(ROOTS)
 
 bad = sorted(set(seen) & FORBIDDEN)
 if bad:
@@ -65,6 +82,7 @@ if len(sys.argv) == 3 and sys.argv[1] == "--check":
     cur = doc[doc.index(BEGIN):doc.index(END) + len(END)] + "\n"
     if cur != section:
         sys.exit(f"error: {sys.argv[2]} shared-carrier list is stale (scripts/da-indep.py)")
-    print(f"ok: {len(ROOTS)} DA definitions use none of {len(FORBIDDEN)} SD definitions; {len(shared)} shared carrier names")
+    print(f"ok: {len(ROOTS)} DA definitions use none of {len(FORBIDDEN)} SD definitions; {len(shared)} shared carrier names;"
+          f" {len(RAW)} event definitions use no FvHttp definition")
 else:
     sys.stdout.write(section)
