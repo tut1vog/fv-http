@@ -48,7 +48,8 @@ flowchart TD
 | Profile v2 → 组合 | 已证（经 EA3） | `ProfileV2Life.v2_lifecycle_baseline`、`ExtLifecycle.ext_life_secure` | 扩展 profile 的生命周期安全，前提是扩展契约与残差读取器良构、相容 |
 | 实现状态机 → 链模型 | 已证 | `ImplConn.csim`、`ImplConn.creach_jreach`、`ImplSecure.impl_chain_secure`、`ImplScope.impl_chain_secure_scoped` | nginx HTTP/1.1 路径的连接状态机单步模拟到 `ChainTrace.JStep` |
 | 执行语义 → 组合 | 已证 | `ESSim.es_sim`、`ESChainAsync.es_h2_async`、`ESAbortChain.es_h2_xboundary`、`ESCloseChain.es_h2_yfull`、`ESRetryConc.es_z_safe` | 异步 FIFO、部分写入与关闭、重试在各自模型内迁移 SD 的链级结论 |
-| 观察历史 → 重试决定 | 已证 | `ESObs.ks_maximal`、`ESObsDec.es_exec_o01`、`ESObsDec.es_exec_o2`、`ESObsDec.es_exec_o3`、`ESObsDec.es_amo_ks` | 每个观察层级上，最大的可靠重试策略有可执行的精确判定；O2 需要读方接受完整请求（`ESObsDec.AccAll`），这个前提是必要的（`ESObsDecWitness.kd2_needs_acc`） |
+| 观察历史 → 重试决定 | 已证 | `ESObs.ks_maximal`、`ESObsDec.es_exec_o01`、`ESObsDec.es_exec_o2`、`ESObsDec.es_exec_o3`、`ESObsDec.es_amo_ks` | 每个观察层级上，最大的可靠重试策略有可执行的精确判定；O2 需要读方接受完整请求（`ESObsDec.AccAll`），这个前提不能无条件删除（`ESObsDecWitness.kd2_needs_acc`），它是否为最弱必要条件仍待研究 |
+| DA 历史 → 执行（反向可达） | 已证（按层级） | `ESReach.contract_layer`、`ESReach.h1rep_layer`、`ESReach.es_da_safety`、`ESReachWitness.exact_strict` | 满足读方合同的执行恰好产生 `ExactRep` 历史，严格小于 `H1Rep`；`H1Rep` 由一个固定的无合同读方的良构执行产生；RFC 参考模型可达集合的精确刻画仍开放 |
 | 执行语义 → 现实调度 | 待证（外部义务 O10） | `docs/execution-semantics-v6.md` 第 11 节、`docs/execution-semantics-v8.md` 第 9 节 | 无连接池、同一连接上的重试、响应驱动的调度；观察信息按可信建模 |
 | SD v1.0 → 安全性质 | 已证 | `SDConsolidate.h1_msg_boundary`、`SDCore.no_smuggling_iff`、`SDAudit.boundary_not_integrity`、`SDConsolidate.ri_general` | 走私是请求完整性违反的真子类（`SDConsolidate.corruption_strict`） |
 | 组合 → 安全性质 | 已证 | `SDCoreJoint.h2_joint_full`、`SDCoreJoint.h3_joint_full`、`ImplSecure.impl_no_smuggle` | 前提是读写契约与中间节点、后端的 `HopSpec` |

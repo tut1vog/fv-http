@@ -12,7 +12,7 @@
 | 实现闭包与调用方组合（IC、CC、CPJ、CH），合同链接（CL） | nginx HTTP/1.1 路径主体完成；8 条移植内调用边中 3 条已链接 | [`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md) |
 | nginx 代码层证明移植 | 完成，fv-http 不再依赖 fv-nginx | [`nginx-port.md`](nginx-port.md) |
 | 定义充分性 DA（DA01–DA60） | 六个阶段完成 | [`da-h3obs-v1.md`](da-h3obs-v1.md) 第 9 节 |
-| 执行语义 ES（ES01–ES80） | ES-I 到 ES-IV-D 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画 | [`execution-semantics-v8.md`](execution-semantics-v8.md) |
+| 执行语义 ES（ES01–ES90） | ES-I 到 ES-IV-D、ES-R-I 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画；HTTP/1.1 历史的反向可达性（O-a′）按层级解决 | [`execution-semantics-v8.md`](execution-semantics-v8.md)、[`execution-semantics-v9.md`](execution-semantics-v9.md) |
 
 ## 2. 提高证据强度
 
@@ -29,7 +29,8 @@
 | 方向 | 内容 | 对应义务 |
 | --- | --- | --- |
 | 定义的现实充分性 | 说明 SD v1.0 的数学性质为什么能代表现实中的请求走私（DA 的下一步） | O2 |
-| 执行语义 ES-R | 反向可达性 O-a′：每个 `H1Rep` 历史都能由执行产生（已排期，下一阶段） | O-a′ |
+| 执行语义 ES-R 的余项 | RFC 参考模型可达历史的精确刻画；正方向前提（不写空请求）与 O2 完备性前提 `AccAll` 的最弱形式 | O-a′ 余项（[`execution-semantics-v9.md`](execution-semantics-v9.md) 第 9 节） |
+| 执行语义 ES-V 到 ES-VII | 连接池（下一阶段）；并发与多路复用；实现调度精化 | O10 |
 | 执行语义（之后） | 加入后端响应；同一连接上的重试；连接池；不可信或延迟的观察信息 | O4、O10 |
 | H2 实际来源 | 定义 H2 读方内部的数据来源，与 `Assigned` 比较 | O-e |
 | 协议面缺口 | 按 [`modeling-gaps.md`](modeling-gaps.md)「建议的推进顺序」：带偏差的发送器、`BodyDev`、连接级 profile 与时间、Expect、降级的正面定理 | 模型范围 |
