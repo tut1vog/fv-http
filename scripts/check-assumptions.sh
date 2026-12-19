@@ -2008,10 +2008,10 @@ check_closed "BM family total theorem" "$tmp/CheckBM.v" -R _build/default/theori
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBM.v")" -eq 3 ] \
   || { echo "error: expected 3 BM theorems in the list" >&2; exit 1; }
 
-# bridge/ExtLifecycle.v, ExtInstance.v: lifecycle safety for extended contracts (docs/impl-evidence.md, BU07-BU10, BV10).
+# bridge/ExtLifecycle.v, ExtInstance.v, ExtSelect.v: lifecycle safety for extended contracts (docs/impl-evidence.md, BU07-BU10, BV10, BW09-BW10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBU.v" <<'V'
-From FvNgxBridge Require ExtLifecycle ExtInstance.
+From FvNgxBridge Require ExtLifecycle ExtInstance ExtSelect.
 Print Assumptions ExtLifecycle.sim_life_fsim.
 Print Assumptions ExtLifecycle.life_inv_m.
 Print Assumptions ExtLifecycle.life_model_secure_m.
@@ -2030,11 +2030,16 @@ Print Assumptions ExtLifecycle.zp_beyond_v1.
 Print Assumptions ExtLifecycle.fam_life_ext.
 Print Assumptions ExtInstance.zq_life_secure.
 Print Assumptions ExtInstance.zq_core_closed.
+Print Assumptions ExtSelect.verdict_unique_life.
+Print Assumptions ExtSelect.verdict_many_life.
+Print Assumptions ExtSelect.inst_a_life.
+Print Assumptions ExtSelect.inst_b_life.
+Print Assumptions ExtSelect.ib_two_requests.
 V
 check_closed "BU extended lifecycle" "$tmp/CheckBU.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckBU.v")" -eq 18 ] \
-  || { echo "error: expected 18 BU theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckBU.v")" -eq 23 ] \
+  || { echo "error: expected 23 BU theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
@@ -3575,7 +3580,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize ExtContract StructOrder.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize ExtContract StructOrder StructSelect.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -4535,6 +4540,71 @@ Print Assumptions StructOrder.zq_ext_contract.
 Print Assumptions StructOrder.zq_differs.
 Print Assumptions StructOrder.zq_residual.
 Print Assumptions StructOrder.struct_order_matrix.
+Print Assumptions StructSelect.forallb_ex.
+Print Assumptions StructSelect.filter_len_le.
+Print Assumptions StructSelect.filter_len_lt.
+Print Assumptions StructSelect.blt_iff.
+Print Assumptions StructSelect.minimals_spec.
+Print Assumptions StructSelect.allrel_spec.
+Print Assumptions StructSelect.minimals_cover.
+Print Assumptions StructSelect.minimals_nil.
+Print Assumptions StructSelect.least_iff.
+Print Assumptions StructSelect.in_cands.
+Print Assumptions StructSelect.d_refl.
+Print Assumptions StructSelect.d_trans.
+Print Assumptions StructSelect.front_cands.
+Print Assumptions StructSelect.fin_cover.
+Print Assumptions StructSelect.fin_minimal_iff.
+Print Assumptions StructSelect.least_sle_iff.
+Print Assumptions StructSelect.fin_least_iff.
+Print Assumptions StructSelect.fin_none.
+Print Assumptions StructSelect.front_nil.
+Print Assumptions StructSelect.verdict_unknown_iff.
+Print Assumptions StructSelect.cert_DI.
+Print Assumptions StructSelect.cert_D.
+Print Assumptions StructSelect.verdict_none.
+Print Assumptions StructSelect.verdict_unique.
+Print Assumptions StructSelect.verdict_many.
+Print Assumptions StructSelect.rinter_not_glb.
+Print Assumptions StructSelect.rmeet_lower.
+Print Assumptions StructSelect.rmeet_greatest.
+Print Assumptions StructSelect.rmeet_close.
+Print Assumptions StructSelect.finext_extclass.
+Print Assumptions StructSelect.finext_wfp.
+Print Assumptions StructSelect.heads_wfp.
+Print Assumptions StructSelect.heads_in.
+Print Assumptions StructSelect.heads_out.
+Print Assumptions StructSelect.sle_heads.
+Print Assumptions StructSelect.sle_heads_take.
+Print Assumptions StructSelect.sle_refute.
+Print Assumptions StructSelect.req_b_a.
+Print Assumptions StructSelect.not_take_heads2.
+Print Assumptions StructSelect.not_ia_b.
+Print Assumptions StructSelect.cert_a.
+Print Assumptions StructSelect.inst_a_unique.
+Print Assumptions StructSelect.inst_a_nondegenerate.
+Print Assumptions StructSelect.len_two.
+Print Assumptions StructSelect.rd2_wfp.
+Print Assumptions StructSelect.rd2_reslegal.
+Print Assumptions StructSelect.rd2_compatible.
+Print Assumptions StructSelect.en_wfp.
+Print Assumptions StructSelect.en_nul.
+Print Assumptions StructSelect.sle_en.
+Print Assumptions StructSelect.ib_fa.
+Print Assumptions StructSelect.ib_fb.
+Print Assumptions StructSelect.not_fa_fb.
+Print Assumptions StructSelect.not_fb_fa.
+Print Assumptions StructSelect.cert_b.
+Print Assumptions StructSelect.inst_b_class.
+Print Assumptions StructSelect.inst_b_many.
+Print Assumptions StructSelect.inst_b_nondegenerate.
+Print Assumptions StructSelect.extat_extclass.
+Print Assumptions StructSelect.gamma_nul_any.
+Print Assumptions StructSelect.extat_no_least.
+Print Assumptions StructSelect.cert_c.
+Print Assumptions StructSelect.inst_c_none.
+Print Assumptions StructSelect.inst_d_unknown.
+Print Assumptions StructSelect.struct_select_matrix.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
