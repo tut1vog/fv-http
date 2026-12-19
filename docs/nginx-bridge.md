@@ -1,12 +1,14 @@
 # nginx：fv-http 的函数模型就是 C 代码算的东西
 
+> **移植说明（2026-12-19）**：文中「fv-nginx 的……」所指的 VST 证明与纯模型已移植到本仓库：证明在 `implementations/nginx/proofs/<fv-nginx 结果 id>/`，纯模型在 `implementations/nginx/model/`（唯一一份，原 `implementations/nginx/model/` 的固定副本与 `MANIFEST.sha256` 已删除）。fv-http 不再依赖 fv-nginx；见 [`docs/nginx-port.md`](nginx-port.md)。
+
 fv-http 的 nginx 定理（`ngx_refines`、`ngx_headers_refines`、`ngx_reqline_refines`、`ngx_req_agree` 和各条 `*_needed`）都是关于手写的函数模型的：`theories/NgxChunked.v`、`NgxHeaders.v`、`NgxReqLine.v`、`NgxReq.v` 按 nginx 1.31.10 的源码逐字节转写。这些模型与 C 代码之间原来只有人工核对。
 
 [fv-nginx](https://github.com/tut1vog/fv-nginx) 用 VST 证明了同一批 C 函数计算另一组 Rocq 模型（`Spec*.v`）。`bridge/` 把两边接起来：证明 fv-http 的模型与 fv-nginx 的模型在所有输入上给出相同的结果。两段证明合起来，fv-http 的 nginx 定理就是关于编译出来的 C 代码的。
 
 ## 证了什么
 
-| 定理（`bridge/theories/`） | fv-http 一侧 | fv-nginx 一侧（VST 证明） | 内容 |
+| 定理（`implementations/nginx/bridge/`） | fv-http 一侧 | fv-nginx 一侧（VST 证明） | 内容 |
 | --- | --- | --- | --- |
 | `BridgeReqLine.reqline_bridge` | `NgxReqLine.ngx_reqline`、`NgxReq.rl_host` | `SpecRequestLine.parse`（`Verif_request_line.body_ngx_http_parse_request_line`） | 从新请求开始、偏移 0 处解析一整行：结果（接受 / 拒绝 / 要更多字节）、消耗的字节数、方法字节（`request_start .. method_end`）、版本号，以及 `ngx_http_process_request_line` 交给 `ngx_http_validate_host` 的主机（`host_start .. host_end`）都相同 |
 | `BridgeChunked.chunked_bridge` | `NgxChunked.ngx_chunked lim` | `SpecChunked.chunked`（`Verif_chunked.body_ngx_http_parse_chunked`） | 请求体调用方（`keep_trailers = 0`，`NGX_OK` 时取 `ctx->size` 个数据字节、把 `ctx->size` 置 0 再调用）在整个输入上：body、剩余字节、错误、要更多字节都相同；`lim = NGX_MAX_OFF_T_VALUE / 16` |
@@ -21,11 +23,11 @@ fv-http 的 nginx 定理（`ngx_refines`、`ngx_headers_refines`、`ngx_reqline_
 
 `reqline_bridge` 这次多给出一项：C 留下的方法码 `r->method` 是方法字节的 `ReqLineStep.mval`。`prh_bridge` 用的方法码就是它，版本是 `1000 + minor`（`BridgePrh.reqline_major`：HTTP/0.9 之外主版本号只能是 1），所以两条定理接得上。`prh_bridge` 的前提是 fv-http 建模的默认配置（`allow_connect` 关），以及 `ngx_http_set_virtual_server` 被调用时成功（只在请求行和 Host 都没给出主机时调用，默认配置下取默认 server；fv-http 不建虚拟主机）。
 
-`SpecPrhHeader.v` 用 CompCert 的机器整数（`Integers.Byte`、`Int64.max_signed`），所以 `bridge/compcert/` 原样带上 CompCert 3.18 的 `lib/Coqlib.v`、`lib/Zbits.v`、`lib/Integers.v`（LGPL-2.1 或更高版本，另有 INRIA 非商业许可，见文件头；哈希在 `bridge/compcert/MANIFEST.sha256`），逻辑路径与 fv-nginx 的 VST 证明里相同（`compcert.lib`）。`Integers.v` 引用的 `Archi` 只用到 `ptr64`，`bridge/compcert/Archi.v` 是只含这一项的替身（取 x86_64 的值），`Byte` 与 `Int64` 不依赖它。
+`SpecPrhHeader.v` 用 CompCert 的机器整数（`Integers.Byte`、`Int64.max_signed`），所以 `common/compcert/` 原样带上 CompCert 3.18 的 `lib/Coqlib.v`、`lib/Zbits.v`、`lib/Integers.v`（LGPL-2.1 或更高版本，另有 INRIA 非商业许可，见文件头；哈希在 `common/compcert/MANIFEST.sha256`），逻辑路径与 fv-nginx 的 VST 证明里相同（`compcert.lib`）。`Integers.v` 引用的 `Archi` 只用到 `ptr64`，`common/compcert/Archi.v` 是只含这一项的替身（取 x86_64 的值），`Byte` 与 `Int64` 不依赖它。
 
 fv-nginx 一侧这条合同有一处要注意：它的审计结果（`build-status.tsv`）记着依赖一个未证明的 `Parameter`，`Verif_hash_find.base_aligned8`（来自它调用的 `ngx_http_set_virtual_server` 所用的 `ngx_hash_find` 证明，说散列表基址按 8 字节对齐）。这是 fv-nginx 的可信基，不是桥接引入的；桥接定理本身没有公理。
 
-fv-nginx 一侧的模型原样复制在 `bridge/nginx/`，`bridge/nginx/MANIFEST.sha256` 记下它们的哈希；它们来自 fv-nginx 的 `results/ngx_http_parse_request_line-proof-1.31.10`、`ngx_http_parse_chunked-proof`、`ngx_http_parse_header_line-proof-1.31.9`、`ngx_http_validate_host-proof`、`ngx_http_process_request_header-proof`、`ngx_http_proxy_create_request-proof`，以及 IC 阶段的 `ngx_http_process_connection-proof`（`SpecConnType.v`，fv-nginx 提交 8615ffd）、`ngx_http_parse_status_line-proof-1.31.10`（`SpecStatusLine.v`），以及 CPJ 阶段的 `ngx_http_process_request_line-proof` 第 2 版（`SpecLineCaller.v`，fv-nginx 提交 988ec2c）、`ngx_http_process_request_headers-proof` 第 6 版（`SpecHeaderCaller.v`，fv-nginx 提交 b823bef）和 `ngx_http_request_body_chunked_filter-proof` 第 2 版（`SpecBodyCaller.v`，fv-nginx 提交 6cc6359）（这几个结果的 `targets` 都含 1.31.10；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间没有变化）。fv-nginx 更新这些文件时，按哈希核对后再复制。
+fv-nginx 一侧的模型原样复制在 `implementations/nginx/model/`，`implementations/nginx/model/MANIFEST.sha256` 记下它们的哈希；它们来自 fv-nginx 的 `results/ngx_http_parse_request_line-proof-1.31.10`、`ngx_http_parse_chunked-proof`、`ngx_http_parse_header_line-proof-1.31.9`、`ngx_http_validate_host-proof`、`ngx_http_process_request_header-proof`、`ngx_http_proxy_create_request-proof`，以及 IC 阶段的 `ngx_http_process_connection-proof`（`SpecConnType.v`，fv-nginx 提交 8615ffd）、`ngx_http_parse_status_line-proof-1.31.10`（`SpecStatusLine.v`），以及 CPJ 阶段的 `ngx_http_process_request_line-proof` 第 2 版（`SpecLineCaller.v`，fv-nginx 提交 988ec2c）、`ngx_http_process_request_headers-proof` 第 6 版（`SpecHeaderCaller.v`，fv-nginx 提交 b823bef）和 `ngx_http_request_body_chunked_filter-proof` 第 2 版（`SpecBodyCaller.v`，fv-nginx 提交 6cc6359）（这几个结果的 `targets` 都含 1.31.10；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间没有变化）。fv-nginx 更新这些文件时，按哈希核对后再复制。
 
 请求行分几次读到、或被挪到更大的缓冲区时，fv-nginx 的 `SpecProcessLine.reach_parse` 说明结果与一次读完整行相同，所以 `reqline_bridge` 也覆盖调用方。chunked 和头部行的调用方按「一个缓冲区装下全部输入」建模；跨缓冲区续读没有证明。
 
@@ -52,7 +54,7 @@ fv-nginx 的 `ngx_http_proxy_create_request-proof` 证明：在默认配置走�
 
 ## 找到并改掉的两处模型错误
 
-做桥接前先用抽取出来的两组模型跑了差分测试（`bridge/difftest/`，随机生成请求行、主机、头部行、chunked 输入，各数十万次），找到两处 fv-http 模型与 C 不一致；改掉之后差分测试不再有分歧，上面的定理也是在改过的模型上证的。
+做桥接前先用抽取出来的两组模型跑了差分测试（`implementations/nginx/bridge-difftest/`，随机生成请求行、主机、头部行、chunked 输入，各数十万次），找到两处 fv-http 模型与 C 不一致；改掉之后差分测试不再有分歧，上面的定理也是在改过的模型上证的。
 
 1. **请求行里的主机少了端口**（`NgxReq.rl_host`）。原模型把 absolute-form 和 CONNECT 的主机截到 `:` 为止再交给 `validate_host`。C 代码里 `sw_host_end` 遇到 `:` 不设 `host_end`，要到 `sw_port` 读完数字才设，所以 `ngx_http_validate_host` 拿到的是带端口的 `host:port`，会检查端口不超过 65535。例子：`GET http://h:99999/ HTTP/1.1`、`CONNECT h:99999 HTTP/1.1`，nginx 回 400，原模型接受。原模型比 nginx 宽，所以已有的分帧一致定理仍然成立（它们说的是两边都接受时的情况）；改过之后模型与 nginx 完全一致。
 2. **chunk-size 行读到一半时的大小检查**（`NgxChunked.ngx_run`）。C 在循环之后（`data:`）还有一道检查：`ctx->size > NGX_MAX_OFF_T_VALUE - 9` 就返回错误，原模型漏了。这个值只可能在 chunk-size 还没读完时出现（读完的 chunk-size 每个字节前都检查过不超过 `NGX_MAX_OFF_T_VALUE / 16`），所以只影响「缓冲区在一个超长的 chunk-size 中间结束」：nginx 马上报错，原模型说要更多字节。接受的集合不变，`ngx_refines` 不受影响；模型加了 `size_cap`。
@@ -75,4 +77,4 @@ fv-nginx 的 `ngx_http_proxy_create_request-proof` 证明：在默认配置走�
 
 ## 构建
 
-`nix develop -c dune build` 会一起编译 `bridge/`（`bridge/theories/ReqLineStep.v` 最慢，约两分钟；内存紧张时加 `-j1`）。差分测试：`nix develop -c dune exec bridge/difftest/diff.exe -- SEED N`。
+`nix develop -c dune build` 会一起编译 `bridge/`（`implementations/nginx/bridge/ReqLineStep.v` 最慢，约两分钟；内存紧张时加 `-j1`）。差分测试：`nix develop -c dune exec implementations/nginx/bridge-difftest/diff.exe -- SEED N`。

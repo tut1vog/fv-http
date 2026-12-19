@@ -10,7 +10,7 @@
 - 后端把整条连接当作一个字符串一次读完（`be_stream`），读的边界、提前回应、隧道都表达不出来；
 - 证不出来的配置没有给见证。
 
-这次两端都还是 nginx 1.31.10 的代码级模型（前端 `ngx_http_proxy_create_request`，后端 `NgxReq.ngx_req`，它经 `bridge/` 连到 fv-nginx 的 VST 证明），细化的是配置、读的粒度、提前回应、隧道这几层。
+这次两端都还是 nginx 1.31.10 的代码级模型（前端 `ngx_http_proxy_create_request`，后端 `NgxReq.ngx_req`，它经 `implementations/nginx/bridge/` 连到 `implementations/nginx/proofs` 的 VST 证明），细化的是配置、读的粒度、提前回应、隧道这几层。
 
 ## 结论
 

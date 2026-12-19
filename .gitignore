@@ -13,9 +13,9 @@ diff/results/results.json
 diff/results/tomcat/results.json
 diff/targets/tomcat/target/
 diff/results/envoy/results.json
-vst/_deps/
-vst/_build/
+implementations/curl/_deps/
+implementations/curl/_build/
 scratch/
-vst/c/curl.v
-vst/.nia.cache
-vst/.lia.cache
+implementations/curl/c/curl.v
+implementations/curl/.nia.cache
+implementations/curl/.lia.cache

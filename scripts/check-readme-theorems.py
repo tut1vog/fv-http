@@ -53,7 +53,7 @@ def body_src(s):
     return s[k + 3:].strip() if k >= 0 else s
 
 src = {}
-for f in glob.glob("theories/*.v") + glob.glob("bridge/theories/*.v"):
+for f in glob.glob("theories/*.v") + glob.glob("implementations/nginx/bridge/*.v"):
     t = open(f, encoding="utf-8").read()
     for m in re.finditer(r"^(?:Theorem|Corollary|Lemma)\s+(\w+)(.*?)\bProof\b", t, re.S | re.M):
         src.setdefault(m.group(1), []).append(body_src(m.group(2)))

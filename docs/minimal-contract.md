@@ -8,7 +8,7 @@ SR 证明了：只要求连接状态单向一致的合同 `SafeRefinesOn`，就�
 
 冻结的定义（`XSafe`、`VResp`、`rsp_sim`、`ResponseDomain`、`ExchangeRefinesOn`、`SafeRefinesOn`）都没有改动，原有定理的名字和语句也都保留，见下文 SR2-04 至 SR2-06。
 
-代码在 `bridge/theories/ImplSR2.v`，以及 `ImplRR.v`、`ImplSD.v`、`ImplEA.v` 中带 `_bc` 后缀的定理。SR3 起，这些节只假设使能读取处的合同 `ReadContractOn`（`_rc` 定理），`_bc` 定理是它们的实例，语句不变（`docs/safety-characterization.md`）。
+代码在 `implementations/nginx/bridge/ImplSR2.v`，以及 `ImplRR.v`、`ImplSD.v`、`ImplEA.v` 中带 `_bc` 后缀的定理。SR3 起，这些节只假设使能读取处的合同 `ReadContractOn`（`_rc` 定理），`_bc` 定理是它们的实例，语句不变（`docs/safety-characterization.md`）。
 
 ## 结论
 

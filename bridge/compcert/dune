@@ -1,9 +1,0 @@
-; lib/Coqlib.v, lib/Zbits.v and lib/Integers.v of CompCert 3.18, verbatim
-; (LGPL-2.1-or-later, also under the INRIA Non-Commercial License; see the
-; file headers), for the machine-integer definitions the fv-nginx models in
-; bridge/nginx/ use.  Archi.v is a stand-in, see the file.  MANIFEST.sha256
-; has the hashes of the verbatim files.
-(rocq.theory
- (name compcert.lib)
- (theories Stdlib)
- (flags (:standard -w -all)))

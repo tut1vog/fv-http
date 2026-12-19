@@ -1,12 +1,14 @@
 # 实现精化：nginx HTTP/1.1 路径（IR01–IR08）
 
+> **移植说明（2026-12-19）**：文中「fv-nginx 的……」所指的 VST 证明与纯模型已移植到本仓库：证明在 `implementations/nginx/proofs/<fv-nginx 结果 id>/`，纯模型在 `implementations/nginx/model/`（唯一一份，原 `implementations/nginx/model/` 的固定副本与 `MANIFEST.sha256` 已删除）。fv-http 不再依赖 fv-nginx；见 [`docs/nginx-port.md`](nginx-port.md)。
+
 冻结基线 `dee615d` 之后的第一个实现精化案例。对象是 nginx 1.31.10 作中间代理时的 HTTP/1.1 路径：从客户端连接读请求、判定、转发到上游、关闭。目标是回答「模型能在多大程度上代表实际程序的执行」，方向是
 
     α(Traces(I)) ⊆ Traces(M)
 
 即实现的每条执行经抽象映射 α 后都是模型 `ChainTrace.JReach` 的执行，于是模型上已证的 `ChainSecure.h1_chain_secure` 对实现成立。
 
-文件都在 `bridge/theories/`（需要 fv-nginx 的模型），全部不含公理，由 `scripts/check-assumptions.sh` 的「nginx implementation refinement」一块逐条 `Print Assumptions`（17 条）。
+文件都在 `implementations/nginx/bridge/`（需要 fv-nginx 的模型），全部不含公理，由 `scripts/check-assumptions.sh` 的「nginx implementation refinement」一块逐条 `Print Assumptions`（17 条）。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -93,7 +95,7 @@ nginx 实际上在每次读到新字节后从上次的解析状态继续（`r->s
 
 | 编号 | 项 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| T1 | 请求行、Host 校验、头部行、`process_request_header`、chunked、`create_request` 这六个 C 函数计算 fv-nginx 的 `Spec*` 模型 | VST（fv-nginx），**外部** | 证明在 fv-nginx，`bridge/nginx/` 按哈希固定副本；fv-nginx 自身的可信基包括 `Verif_hash_find.base_aligned8`（一个 `Parameter`）、`ngx_hash_find`/`ngx_http_script_*`/`ngx_create_temp_buf` 等以规格代替的被调函数、CompCert 的 Clight 语义（见 `docs/nginx-bridge.md`） |
+| T1 | 请求行、Host 校验、头部行、`process_request_header`、chunked、`create_request` 这六个 C 函数计算 fv-nginx 的 `Spec*` 模型 | VST（fv-nginx），**外部** | 证明在 fv-nginx，`implementations/nginx/model/` 按哈希固定副本；fv-nginx 自身的可信基包括 `Verif_hash_find.base_aligned8`（一个 `Parameter`）、`ngx_hash_find`/`ngx_http_script_*`/`ngx_create_temp_buf` 等以规格代替的被调函数、CompCert 的 Clight 语义（见 `docs/nginx-bridge.md`） |
 | T2 | `Spec*` 模型与 fv-http 函数模型的对应 | 已证 | 六条桥接定理 |
 | T3 | `c_req` 的组合方式就是 nginx 的调用顺序 | **人工核对**（IR2 评估后保留） | `ngx_http_wait_request_handler` → `process_request_line` → `process_request_headers` → `process_request_header` → 读请求体；`BridgeHeaders.hcaller`、`BridgeChunked.caller`、`HeaderLowcase.hcaller_lk` 是调用方的建模，不是 VST 证明的 C 代码。这些调用方函数（事件循环、内存池、连接对象）在 fv-nginx 里没有 VST 规格，接上需要先在那边证明。IC（`docs/impl-closure.md` IC03）：逐段对照 nginx 1.31.10 控制流，头部行循环跨读取已证（`HeaderReads.hreads_eq`），其余调用方仍人工 |
 | T4 | target 字节 `t_target` | **转发部分已接上**（IR2） | `ReqLineUri.reqline_uri`：C 的 `uri_start .. uri_end` 与 `empty_path_in_uri` 由 VST 模型算出，等于模型 target 的 `uri_of`、`em_of`；`ImplConn.cwrite` 现在写的是这段 C 字节（`ImplTarget.c_uri_bridge`）。读到的完整 target 仍取自 fv-http 模型，只用于抽象与提前关闭策略。核对时发现 absolute-form 请求 nginx 只转发 path（见下文 IR2） |
@@ -131,4 +133,4 @@ nginx 用 `proxy_pass`（不带 URI）转发时写的是 `r->unparsed_uri`：`ng
 
 ## 构建与检查
 
-`nix develop -c dune build bridge/theories` 编译这三份文件（`ImplSecure.v` 的见证用 `vm_compute` 在 C 侧模型上求值，约数十秒）。`scripts/check-assumptions.sh` 检查它们不依赖公理。
+`nix develop -c dune build implementations/nginx/bridge` 编译这三份文件（`ImplSecure.v` 的见证用 `vm_compute` 在 C 侧模型上求值，约数十秒）。`scripts/check-assumptions.sh` 检查它们不依赖公理。

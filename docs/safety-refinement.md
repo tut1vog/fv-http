@@ -10,7 +10,7 @@ RI 证明了 nginx 的交换读者不满足 `ExchangeRefinesOn ResponseDomain`�
 
 `XSafe`、`rsp_sim`、`ResponseDomain`、`ExchangeRefinesOn` 的定义都没有改。新的、较弱的合同用新名字 `SafeRefinesOn`。
 
-代码在 `bridge/theories/ImplSR.v` 与 `bridge/theories/ImplSRWit.v`。
+代码在 `implementations/nginx/bridge/ImplSR.v` 与 `implementations/nginx/bridge/ImplSRWit.v`。
 
 ## 结论
 

@@ -1,0 +1,259 @@
+{
+  "id": "nginx/ngx_http_process_unique_header_line-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_process_unique_header_line stores the first line of a header and answers a second one with 400",
+  "subject": "nginx:src/http/ngx_http_request.c:ngx_http_process_unique_header_line",
+  "tags": [
+    "component:http-request",
+    "input:client"
+  ],
+  "proves": [
+    "nginx/ngx_http_process_unique_header_line-ideal"
+  ],
+  "refutes": [],
+  "uses": [
+    "nginx/ngx_http_finalize_request-ideal-header-handler",
+    "nginx/ngx_log_error_core-ideal-header-handler"
+  ],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_unique.v",
+      "name": "Verif_unique.body_ngx_http_process_unique_header_line",
+      "text": "Lemma body_ngx_http_process_unique_header_line {XR : Type} (Rq : XR -> mpred) :\n  semax_body Vprog (Gprog Rq) f_ngx_http_process_unique_header_line\n    (ngx_http_process_unique_header_line_spec Rq)."
+    },
+    {
+      "file": "theories/Adapt_unique.v",
+      "name": "Adapt_unique.unique_sub",
+      "text": "Lemma unique_sub P G f R :\n  f <> g_gv G _ngx_http_process_proxy_connection ->\n  RL P = HD.lit (g_gv G) HU.___stringlit_1 HD.s_dup_fmt * R ->\n  funspec_sub (snd (HD.ngx_http_process_unique_header_line_spec uq_rest)) (handler_spec P G f)."
+    }
+  ],
+  "assumptions": [
+    "Rocq standard library and VST axioms, as Print Assumptions reports them: ClassicalDedekindReals.sig_not_dec, ClassicalDedekindReals.sig_forall_dec, Axioms.prop_ext, FunctionalExtensionality.functional_extensionality_dep, Classical_Prop.classic, Ensembles.Extensionality_Ensembles",
+    "CompCert Clight semantics and clightgen (arm64-macosx)",
+    "hand-written LP64 shim in c/ngx_http_header_handlers.c: the request structs as the block shared with the caller and ngx_http_process_host, the other structs cut to the fields used, the bitfields connection_type:2 and msie..konqueror:1 as unsigned, ngx_log_error as fixed-arity stand-ins ngx_log_error0 / ngx_log_error_vvvv evaluated always, the #if 0 block dropped, the functions not static, default: break; added to the user-agent switch (verified by the differential test against unmodified nginx 1.31.10)"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh",
+  "tests": [
+    {
+      "tool": "differential test (clang 14 ASan/UBSan)",
+      "check": "scripts/linux.sh scripts/header_handlers_difftest.sh",
+      "title": "c/ngx_http_header_handlers.c (with the verified c/ngx_string_strn.c) against the verbatim ngx_http_process_header_line, _unique_header_line, _connection, _proxy_connection and _user_agent of nginx 1.31.10 (real bitfields, variadic ngx_log_error macro, verbatim ngx_strstrn, ngx_strcasestrn, ngx_strncasecmp), under ASan and UBSan",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "scripts/header_handlers_difftest.sh",
+          "role": "harness",
+          "sha256": "4832ede96eec478e006bef6b6307f7dbddcae53c5c63098a179ca6fcba78b5e6"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        },
+        {
+          "path": "tests/header_handlers_diff.c",
+          "role": "harness",
+          "sha256": "055f2cc5a1043a4df069d0cbfb48c535b4797ba4b0de80dbf4bb5537c35934ad"
+        },
+        {
+          "path": "tests/header_handlers_orig.h",
+          "role": "harness",
+          "sha256": "c630341edbdfb701afa74a1319e49e504b6ff5b73efe0242b8e667dde8241f7e"
+        },
+        {
+          "path": "tests/header_handlers_io.h",
+          "role": "harness",
+          "sha256": "579f67dc07cbe57943792fae7e284d5802824e751205c358942a048da345849f"
+        },
+        {
+          "path": "tests/header_handlers_wrap.c",
+          "role": "harness",
+          "sha256": "48e486d2c84cc84dc1bb02ea34e576430caa221ec3731c6261b026e6786a0f85"
+        },
+        {
+          "path": "c/ngx_string_strn.c",
+          "role": "input",
+          "sha256": "6b1eb07d45fbd2cb74758651f44406e99696588c10bbb9674de77042a0eae6a2"
+        }
+      ],
+      "statements": [
+        {
+          "name": "scripts/header_handlers_difftest.sh",
+          "text": "1,000,000 random cases (header_line 200,225, unique 199,684, connection 200,220, proxy_connection 199,882, user_agent 199,989), 0 differences, ASan+UBSan; the connection counterexample reproduced on the originals"
+        },
+        {
+          "name": "tests/header_handlers_diff.c",
+          "text": "1000000 cases (header_line 200225, unique 199684, connection 200220, proxy_connection 199882, user_agent 199989), 0 differences (seed 1)"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs: 1,000,000 random request states (8 elements, lists on 31 fields, random values built from browser and Connection fragments, connection_type 0..2, flags, http_version 9..3000, log level 6 or 7), seed 1",
+        "finalize and log are stubs that record their arguments; both copies call the same verbatim ngx_strncasecmp and the libc strncmp"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "theories/Adapt_unique.v",
+      "role": "proof",
+      "sha256": "cd4d3b75fe877c7c9bb2768ca1486b344f71f66f4afa00c6a32b89c355a0caed"
+    },
+    {
+      "path": "c/ngx_http_process_request_headers.c",
+      "role": "input",
+      "sha256": "a461921161df69d8b4477cb007ec5f1aaaa411522d051b3c7e8dd3b5445023ce"
+    },
+    {
+      "path": "c/ngx_http_header_handlers.c",
+      "role": "input",
+      "sha256": "a284a8258cc39c8b3de7885056e1f24ed874b8a7d44bd5029b53fceb8be3a571"
+    },
+    {
+      "path": "theories/PrhModel.v",
+      "role": "model",
+      "sha256": "17d5b01828e119321de1c116321312d7febdf5ec007ae26796861a53c71739a3"
+    },
+    {
+      "path": "theories/VerifLib.v",
+      "role": "proof",
+      "sha256": "a74660b27f49a108cd3b6fbbb0bbabf61916731787f4d8200cac8e57cf3592b6"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/SpecHeader.v",
+      "role": "model",
+      "sha256": "05b576770df9890ef25bf4891bdda9fcdfa2028e9a7590398a17752310855e8e"
+    },
+    {
+      "path": "theories/SpecHash.v",
+      "role": "model",
+      "sha256": "c13f232846be916d9a699363083267a171429844e83eae21c4c84068b49d386d"
+    },
+    {
+      "path": "theories/Props_header.v",
+      "role": "model",
+      "sha256": "8b3ff7ecdb70453a9adad841106ffdb98c15f80e06102aa9c10ad983d4b2c098"
+    },
+    {
+      "path": "theories/Verif_header.v",
+      "role": "proof",
+      "sha256": "216da895c6b27f1dfe46417b38f4524fd5ee347b3e2ee1c88ac3f9f5473078e9"
+    },
+    {
+      "path": "c/ngx_http_parse_header_line.c",
+      "role": "input",
+      "sha256": "65c2a2acba0b35749e048b7d9ed741faaa4c0bab71bffb67e8c98f137c847f3e"
+    },
+    {
+      "path": "theories/PrhCross.v",
+      "role": "proof",
+      "sha256": "04b46930acaccb2b2a2741f3df529ca614ea9e0bc3c67cc0b9dc3d17bbccaeb4"
+    },
+    {
+      "path": "theories/PrhDefs.v",
+      "role": "model",
+      "sha256": "e1bba488ba65b982dcfe0f6826f9cfebb65bbfd110353137d3f32728797554fa"
+    },
+    {
+      "path": "theories/HdrModel.v",
+      "role": "model",
+      "sha256": "5a45a0a350c5272222f9a04d898eab726753052295ddede16c3f31968f4ce6db"
+    },
+    {
+      "path": "theories/SpecStrn.v",
+      "role": "model",
+      "sha256": "c3fc706aee48228c344a01ddce8fd59c16c1272d0f7023562e897006447e702c"
+    },
+    {
+      "path": "theories/LibcGeneral.v",
+      "role": "model",
+      "sha256": "713f10d87cf070cddce8c48a0dc7d7652258b8d219f96ae22efa77a9f8a92f9a"
+    },
+    {
+      "path": "theories/HdrDefs.v",
+      "role": "model",
+      "sha256": "a36ac09c3bed69a2c0322f7ae8e2ac8d6a3a9ff92561e02bcbb84299977d3a4f"
+    },
+    {
+      "path": "theories/HdlSub.v",
+      "role": "proof",
+      "sha256": "4b6b6356ff5ebf39d792616878835fb8781f085b01a788cd00781ff45df19d71"
+    },
+    {
+      "path": "theories/HdlList.v",
+      "role": "proof",
+      "sha256": "bcc946feefe6b6a836493179d2e7c9a829139f0a151cd180cb4e0572903ed743"
+    },
+    {
+      "path": "theories/HdlLib.v",
+      "role": "proof",
+      "sha256": "1bda502879a121301a4ee4471c87c7e6fdb1baec1957ee0a6032961abfc67320"
+    },
+    {
+      "path": "theories/HdlEls.v",
+      "role": "proof",
+      "sha256": "11521bfb93b9106cc42b2b7a551e7c25aa1a40b84fccf4ee5a2c2ace6e11c28e"
+    },
+    {
+      "path": "theories/HdlBuf.v",
+      "role": "proof",
+      "sha256": "9fe0a6eb02e36018805ccf255b756142b0a4f6f83f87c124c1c8f92eab56384b"
+    },
+    {
+      "path": "theories/Verif_unique.v",
+      "role": "proof",
+      "sha256": "64f1baa855c8bc7df2050a91efd794c8c1f154332d66977ac5e1de7e76739afe"
+    },
+    {
+      "path": "theories/HdrLemmas.v",
+      "role": "proof",
+      "sha256": "e4b3c78bd7b3c81e26b72f82777a15fe7f4fc6467314c2058c1cbc9c9cdfaff7"
+    },
+    {
+      "path": "theories/StrnLemmas.v",
+      "role": "proof",
+      "sha256": "39d260780c7e0921fdeab1f026ea3217bfd2d85ed95660ce6f9dd9a4edc8eb22"
+    },
+    {
+      "path": "theories/LibcAdaptStr.v",
+      "role": "proof",
+      "sha256": "68cadc9ae9eefbe1d49a47eb4b865ebbff44f96d9f9a933714f70d8bbaf04127"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "theories/LogFmt.v",
+      "role": "model",
+      "sha256": "7510b0c1db896b40ff1c63305de98d3aee8be18f23b4671d803731a80b636a2b"
+    }
+  ],
+  "revision": 5,
+  "written_at": "2026-12-09T12:03:53.426288+00:00",
+  "body": "Proves [[nginx/ngx_http_process_unique_header_line-ideal]] on a rewritten copy (`c/ngx_http_header_handlers.c`, `Qed`, no admit); the differential test of the copy against the original is in the evidence (`tests`). It assumes [[nginx/ngx_http_finalize_request-ideal-header-handler]] and [[nginx/ngx_log_error_core-ideal-header-handler]] (the four-%V stand-in), both open.\n\n`Adapt_unique.unique_sub` proves the `funspec_sub` adapter from this contract to [[nginx/ngx_http_header_handler_pt-ideal]] (revision 3), for every `P` and `G`, given that the handler's address is not that of ngx_http_process_proxy_connection (and, since revision 5, that `RL P` holds the unit's literal `___stringlit_1`). The earlier element's key and value come from the buffer the type ideal's pre-lists places them in (the header buffer or an earlier one); the handler's own record is allocated before the call and dropped after. **Revision 2 of this contract** also takes the key and the value of each element at separate shares (`shh`, `shqq`): the type ideal does not say an element's key and value are disjoint, and the code does not need it; the old form asked one share over both. The ideal proved is unchanged.\n\n**Revision 3**: re-verified against revision 2 of [[nginx/ngx_log_error_core-ideal-header-handler]], whose level is now 0..8 (`err_levels[level]` has 9 entries, src/core/ngx_log.c:73-83, :120); the stand-in `ngx_log_error_vvvv_spec` in `theories/HdrDefs.v` takes `0 <= level <= 8`, and the call passes NGX_LOG_INFO (7). Nothing else changed; the ideal proved is unchanged.\n\n**Revision 4**: `Adapt_unique.unique_sub` re-proved against revision 3 of [[nginx/ngx_http_header_handler_pt-ideal]] (the configured servers' memory, srv_rep and `RS P`, read only and given back): `RS P` is added to the frame the handler does not touch. The theories PrhModel.v and PrhDefs.v are those of revision 3 of [[nginx/ngx_http_process_request_headers-proof]]. Nothing else changed; the ideal proved is unchanged.\n\n**Revision 5**: re-verified against revision 3 of [[nginx/ngx_log_error_core-ideal-header-handler]], which takes the format string's memory and ties its conversions to the arguments, and proves revision 2 of [[nginx/ngx_http_process_unique_header_line-ideal]] (`pre-literal`): the contract holds the unit's literal `___stringlit_1` (\"client sent duplicate header line: \\\"%V: %V\\\", previous value: \\\"%V: %V\\\"\", `HdrDefs.s_dup_fmt`, four %V: `s_dup_fmt_convs`) as `lit gv ___stringlit_1 s_dup_fmt`, read only, in its pre and its post on both paths, and passes it to `ngx_log_error_vvvv` as `cstring Ers s_dup_fmt (gv ___stringlit_1)` (`lit_cstring`). `Adapt_unique.unique_sub` now has the hypothesis `RL P = HD.lit (g_gv G) HU.___stringlit_1 HD.s_dup_fmt * R`. New file theories/LogFmt.v. The C copy and the differential test are unchanged."
+}

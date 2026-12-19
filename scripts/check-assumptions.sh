@@ -1136,14 +1136,16 @@ Print Assumptions NgxTomcat.tc_relaxed_brace.
 V
 check_closed "main" "$tmp/Check.v" -R _build/default/theories FvHttp
 
-# bridge/: the nginx models against fv-nginx's VST-verified models.
-if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' bridge/theories/*.v bridge/nginx/*.v; then
-  echo "error: unfinished proof or axiom in bridge/" >&2
+# implementations/nginx/bridge: the fv-http nginx models against the nginx
+# pure models in implementations/nginx/model, which the VST proofs in
+# implementations/nginx/proofs tie to the C code (one copy: check-port.py).
+if grep -nE '\b(Admitted|admit|Axiom|Parameter|Conjecture)\b' implementations/nginx/bridge/*.v implementations/nginx/model/*.v; then
+  echo "error: unfinished proof or axiom in implementations/nginx/bridge or model" >&2
   exit 1
 fi
-(cd bridge/nginx && sha256sum -c --quiet MANIFEST.sha256)
-(cd bridge/compcert && sha256sum -c --quiet MANIFEST.sha256)
-dune build bridge/theories
+python3 scripts/nginx-port/check-port.py
+(cd common/compcert && sha256sum -c --quiet MANIFEST.sha256)
+dune build implementations/nginx/bridge
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBridge.v" <<'V'
 From FvNgxBridge Require BridgeReqLine BridgeChunked BridgeHeaders BridgeHost BridgePrh.
@@ -1154,8 +1156,8 @@ Print Assumptions BridgeHost.validate_host_bridge.
 Print Assumptions BridgePrh.prh_bridge.
 Print Assumptions BridgePrh.ngx_req_prh.
 V
-check_closed "nginx bridge" "$tmp/CheckBridge.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "nginx bridge" "$tmp/CheckBridge.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBridge.v")" -eq 6 ] \
   || { echo "error: expected 6 nginx bridge theorems in the list" >&2; exit 1; }
 
@@ -1182,8 +1184,8 @@ Print Assumptions ImplSecure.impl_boundary.
 Print Assumptions ImplSecure.impl_lifecycle.
 Print Assumptions ImplSecure.impl_sat.
 V
-check_closed "nginx implementation refinement" "$tmp/CheckImpl.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "nginx implementation refinement" "$tmp/CheckImpl.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckImpl.v")" -eq 17 ] \
   || { echo "error: expected 17 implementation refinement theorems in the list" >&2; exit 1; }
 
@@ -1209,8 +1211,8 @@ Print Assumptions ImplRaw.rstep_closed.
 Print Assumptions ImplRaw.raw_closed_frozen.
 Print Assumptions ImplRaw.impl_raw_secure.
 V
-check_closed "assumption discharge and input domains" "$tmp/CheckAD.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "assumption discharge and input domains" "$tmp/CheckAD.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckAD.v")" -eq 16 ] \
   || { echo "error: expected 16 assumption discharge theorems in the list" >&2; exit 1; }
 
@@ -1228,8 +1230,8 @@ Print Assumptions ImplTarget.c_uri_bridge.
 Print Assumptions ImplTarget.fwq_origin.
 Print Assumptions ImplTarget.c_req_abs_target.
 V
-check_closed "IR2 forwarded target" "$tmp/CheckIR2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "IR2 forwarded target" "$tmp/CheckIR2.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIR2.v")" -eq 8 ] \
   || { echo "error: expected 8 IR2 theorems in the list" >&2; exit 1; }
 
@@ -1254,8 +1256,8 @@ Print Assumptions ParseResume.resume_ok.
 Print Assumptions ParseResume.krun_app.
 Print Assumptions ParseResume.chunked_two_calls.
 V
-check_closed "IR2 lowcase_key and resumption" "$tmp/CheckIR2b.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "IR2 lowcase_key and resumption" "$tmp/CheckIR2b.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIR2b.v")" -eq 15 ] \
   || { echo "error: expected 15 IR2 lowcase/resumption theorems in the list" >&2; exit 1; }
 
@@ -1300,8 +1302,8 @@ Print Assumptions ImplRaw.raw_tiles.
 Print Assumptions ImplRaw.raw_from_wire.
 Print Assumptions ImplRaw.raw_progress.
 V
-check_closed "AD2 provenance and composition" "$tmp/CheckAD2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "AD2 provenance and composition" "$tmp/CheckAD2.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckAD2.v")" -eq 34 ] \
   || { echo "error: expected 34 AD2 theorems in the list" >&2; exit 1; }
 
@@ -1337,8 +1339,8 @@ Print Assumptions ImplPool.raw_embeds.
 Print Assumptions ImplPool.Witness.reach15.
 Print Assumptions ImplPool.Witness.pool_sat.
 V
-check_closed "CP connection pool" "$tmp/CheckCP.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "CP connection pool" "$tmp/CheckCP.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckCP.v")" -eq 25 ] \
   || { echo "error: expected 25 CP theorems in the list" >&2; exit 1; }
 
@@ -1375,8 +1377,8 @@ Print Assumptions ImplRRWit.rr_sat.
 Print Assumptions ImplRRWit.reach18.
 Print Assumptions ImplRRWit.naive_leak.
 V
-check_closed "RR request and response" "$tmp/CheckRR.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "RR request and response" "$tmp/CheckRR.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckRR.v")" -eq 26 ] \
   || { echo "error: expected 26 RR theorems in the list" >&2; exit 1; }
 
@@ -1413,8 +1415,8 @@ Print Assumptions ImplRR.rr_exchange_shape_xr.
 Print Assumptions ImplRRWit.rfc_refines.
 Print Assumptions ImplRRWit.naive_not_refines.
 V
-check_closed "RRC response closure" "$tmp/CheckRRC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "RRC response closure" "$tmp/CheckRRC.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckRRC.v")" -eq 26 ] \
   || { echo "error: expected 26 RRC theorems in the list" >&2; exit 1; }
 
@@ -1456,8 +1458,8 @@ Print Assumptions ImplSDWit.int_sat.
 Print Assumptions ImplSDWit.naive_resp_k3.
 Print Assumptions ImplSDWit.naive_req_clean.
 V
-check_closed "INT integration" "$tmp/CheckINT.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "INT integration" "$tmp/CheckINT.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckINT.v")" -eq 31 ] \
   || { echo "error: expected 31 INT theorems in the list" >&2; exit 1; }
 
@@ -1488,8 +1490,8 @@ Print Assumptions ImplEA.raw_req_safe.
 Print Assumptions ImplEAWit.deploy_sat.
 Print Assumptions ImplEAWit.ea_sat.
 V
-check_closed "EA end-to-end assurance" "$tmp/CheckEA.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "EA end-to-end assurance" "$tmp/CheckEA.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckEA.v")" -eq 22 ] \
   || { echo "error: expected 22 EA theorems in the list" >&2; exit 1; }
 
@@ -1524,8 +1526,8 @@ Print Assumptions ImplEA2Wit.reach6.
 Print Assumptions ImplEA2Wit.dep6.
 Print Assumptions ImplEA2Wit.ea2_sat.
 V
-check_closed "EA2 property-preserving refinement" "$tmp/CheckEA2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "EA2 property-preserving refinement" "$tmp/CheckEA2.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckEA2.v")" -eq 26 ] \
   || { echo "error: expected 26 EA2 theorems in the list" >&2; exit 1; }
 
@@ -1564,8 +1566,8 @@ Print Assumptions ImplEA3Wit.reach9.
 Print Assumptions ImplEA3Wit.dep9.
 Print Assumptions ImplEA3Wit.ea3_sat.
 V
-check_closed "EA3 behavioural refinement" "$tmp/CheckEA3.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "EA3 behavioural refinement" "$tmp/CheckEA3.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckEA3.v")" -eq 30 ] \
   || { echo "error: expected 30 EA3 theorems in the list" >&2; exit 1; }
 
@@ -1584,8 +1586,8 @@ Print Assumptions ImplContractEA.contract_impl_secure.
 Print Assumptions ImplContractEA.indep_impl_secure.
 Print Assumptions ImplContractEA.evidence_impl_secure.
 V
-check_closed "BK contract to EA3" "$tmp/CheckBK.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "BK contract to EA3" "$tmp/CheckBK.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBK.v")" -eq 10 ] \
   || { echo "error: expected 10 BK theorems in the list" >&2; exit 1; }
 
@@ -1633,8 +1635,8 @@ Print Assumptions ImplLimits.rstep_reqs.
 Print Assumptions ImplLimits.lim_within.
 Print Assumptions ImplLimits.lim_impl_raw_secure.
 V
-check_closed "IC implementation closure" "$tmp/CheckIC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "IC implementation closure" "$tmp/CheckIC.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIC.v")" -eq 38 ] \
   || { echo "error: expected 38 IC theorems in the list" >&2; exit 1; }
 
@@ -1672,8 +1674,8 @@ Print Assumptions ImplRC.reach_read_enabled.
 Print Assumptions ImplRC.bi_impl_secure_exact_on.
 Print Assumptions ImplRC.bi_impl_secure_exact_universal.
 V
-check_closed "RC response contract" "$tmp/CheckRC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "RC response contract" "$tmp/CheckRC.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckRC.v")" -eq 29 ] \
   || { echo "error: expected 29 RC theorems in the list" >&2; exit 1; }
 
@@ -1734,8 +1736,8 @@ Print Assumptions ImplRI.never_not_cover.
 Print Assumptions ImplRI.guarded_refuses.
 Print Assumptions ImplRI.guarded_xsafe.
 V
-check_closed "RI response implementation" "$tmp/CheckRI.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "RI response implementation" "$tmp/CheckRI.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckRI.v")" -eq 52 ] \
   || { echo "error: expected 52 RI theorems in the list" >&2; exit 1; }
 
@@ -1777,8 +1779,8 @@ Print Assumptions ImplSRWit.reach_dr15.
 Print Assumptions ImplSRWit.short_unsafe.
 Print Assumptions ImplSRWit.drop_unsafe.
 V
-check_closed "SR safety-relevant refinement" "$tmp/CheckSR.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "SR safety-relevant refinement" "$tmp/CheckSR.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckSR.v")" -eq 33 ] \
   || { echo "error: expected 33 SR theorems in the list" >&2; exit 1; }
 
@@ -1819,8 +1821,8 @@ Print Assumptions ImplRR.ci_reach.
 Print Assumptions ImplSD.int_secure.
 Print Assumptions ImplEA.int_safe.
 V
-check_closed "SR2 boundary-and-content contract" "$tmp/CheckSR2.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "SR2 boundary-and-content contract" "$tmp/CheckSR2.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckSR2.v")" -eq 32 ] \
   || { echo "error: expected 32 SR2 theorems in the list" >&2; exit 1; }
 
@@ -1881,8 +1883,8 @@ Print Assumptions ImplSD.int_secure_rc.
 Print Assumptions ImplSD.rr_sd_k5_resp_rc.
 Print Assumptions ImplEA.int_safe_rc.
 V
-check_closed "SR3 safety characterization" "$tmp/CheckSR3.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "SR3 safety characterization" "$tmp/CheckSR3.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckSR3.v")" -eq 52 ] \
   || { echo "error: expected 52 SR3 theorems in the list" >&2; exit 1; }
 
@@ -2009,8 +2011,8 @@ Print Assumptions CallerCompose.callers_model.
 Print Assumptions CallerCompose.callers_run_c_req.
 Print Assumptions CallerCompose.callers_run_model.
 V
-check_closed "CC caller composition" "$tmp/CheckCC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "CC caller composition" "$tmp/CheckCC.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 117 ] \
   || { echo "error: expected 117 CC theorems in the list" >&2; exit 1; }
 
@@ -2035,8 +2037,8 @@ Print Assumptions ImplLifecycle.nonvacuous.
 Print Assumptions ImplLifecycle.refusal_one_way.
 Print Assumptions ImplLifecycle.indep_baseline.
 V
-check_closed "BL lifecycle and baseline" "$tmp/CheckBL.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "BL lifecycle and baseline" "$tmp/CheckBL.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBL.v")" -eq 16 ] \
   || { echo "error: expected 16 BL theorems in the list" >&2; exit 1; }
 
@@ -2048,8 +2050,8 @@ Print Assumptions ImplFamily.fam_total.
 Print Assumptions ImplFamily.fam_family.
 Print Assumptions ImplFamily.fam_close.
 V
-check_closed "BM family total theorem" "$tmp/CheckBM.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "BM family total theorem" "$tmp/CheckBM.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBM.v")" -eq 3 ] \
   || { echo "error: expected 3 BM theorems in the list" >&2; exit 1; }
 
@@ -2082,8 +2084,8 @@ Print Assumptions ExtSelect.inst_b_life.
 Print Assumptions ExtSelect.ib_two_requests.
 Print Assumptions ProfileV2Life.v2_lifecycle_baseline.
 V
-check_closed "BU extended lifecycle" "$tmp/CheckBU.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
-  -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
+check_closed "BU extended lifecycle" "$tmp/CheckBU.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBU.v")" -eq 24 ] \
   || { echo "error: expected 24 BU theorems in the list" >&2; exit 1; }
 

@@ -8,7 +8,7 @@ kernel reaches from it, through transparent bodies and opaque proofs
 alike (the traversal `Print Assumptions` does, reporting the constants
 instead of only the axioms).  `Set Printing Fully Qualified` makes the
 names full paths; the FvNgxBridge ones are the constants of
-bridge/theories the root rests on.
+implementations/nginx/bridge the root rests on.
 
 Unlike the source scan, this sees exactly the constants in the kernel's
 proof terms: lemmas found by automation (auto, eauto, typeclass
@@ -21,7 +21,7 @@ One Rocq run does all roots (about a minute after the build).  Until
 All`) and followed the names in the text, one Rocq run per level of the
 walk; that took twenty minutes in CI and gave the same verdicts.
 
-Run after `dune build bridge/theories`, inside `nix develop`.
+Run after `dune build implementations/nginx/bridge`, inside `nix develop`.
 Usage: scripts/impl-deps-term.py [--table]
 """
 import re, subprocess, sys, tempfile, pathlib
@@ -36,9 +36,9 @@ USED, UNUSED = ns["USED"], ns["UNUSED"]
 
 ROOTS = ["FvNgxBridge.ImplScope.impl_chain_secure_scoped", "FvNgxBridge.ImplRaw.impl_raw_secure",
          "FvNgxBridge.ImplPool.pool_isolation", "FvNgxBridge.ImplRR.rr_e2e", "FvNgxBridge.ImplRR.rr_e2e_indexed", "FvNgxBridge.ImplSD.int_secure", "FvNgxBridge.ImplEA.int_safe", "FvNgxBridge.ImplEA2.raw_impl_secure", "FvNgxBridge.ImplBi.bi_impl_secure", "FvNgxBridge.ImplExact.bi_impl_secure_exact", "FvNgxBridge.ImplRI.guarded_xsafe", "FvNgxBridge.ImplSR.relaxed_xsafe", "FvNgxBridge.ImplSR2.min_xsafe"]
-FLAGS = ["-R", "_build/default/theories", "FvHttp", "-R", "_build/default/bridge/nginx", "NginxFV",
-         "-R", "_build/default/bridge/compcert", "compcert.lib", "-R", "_build/default/bridge/theories", "FvNgxBridge"]
-MODS = sorted({p.stem for p in (root / "bridge" / "theories").glob("*.v")})
+FLAGS = ["-R", "_build/default/theories", "FvHttp", "-R", "_build/default/implementations/nginx/model", "NginxFV",
+         "-R", "_build/default/common/compcert", "compcert.lib", "-R", "_build/default/implementations/nginx/bridge", "FvNgxBridge"]
+MODS = sorted({p.stem for p in (root / "implementations" / "nginx" / "bridge").glob("*.v")})
 
 def rocq(cmds):
     with tempfile.TemporaryDirectory() as d:

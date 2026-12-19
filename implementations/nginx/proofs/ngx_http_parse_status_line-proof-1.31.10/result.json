@@ -1,0 +1,209 @@
+{
+  "id": "nginx/ngx_http_parse_status_line-proof-1.31.10",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_parse_status_line computes SpecStatusLine.parse and records status->line_start, the first byte of the line (1.31.10)",
+  "subject": "nginx:src/http/ngx_http_parse.c:ngx_http_parse_status_line",
+  "tags": [
+    "component:http-parse",
+    "input:upstream",
+    "cve:CVE-2026-42946"
+  ],
+  "proves": [
+    "nginx/ngx_http_parse_status_line-ideal-model-1.31.10"
+  ],
+  "refutes": [],
+  "uses": [],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_status_line.v",
+      "name": "Verif_status_line.body_ngx_http_parse_status_line",
+      "text": "semax_body Vprog Gprog f_ngx_http_parse_status_line ngx_http_parse_status_line_spec"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.parse_concat",
+      "text": "0 <= pos <= Z.of_nat (length l1) -> parse (l1 ++ l2) pos s0 = match run pos (skipn (Z.to_nat pos) l1) s0 with | OAgain k1 s1 => parse (l1 ++ l2) (Z.of_nat (length l1)) s1 | o => finish o end"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.feed_concat",
+      "text": "feed seen pos s chunks = parse (seen ++ concat chunks) pos s"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.split_error_differs",
+      "text": "0 <= pos < Z.of_nat (length l1) -> run pos (skipn (Z.to_nat pos) l1) s0 = OAgain k1 s1 -> r_rc (parse (l1 ++ l2) pos s0) = NGX_ERROR -> let whole := parse (l1 ++ l2) pos s0 in let second := parse (l1 ++ l2) (Z.of_nat (length l1)) s1 in second = whole /\\ pos_after pos whole = pos /\\ state_after (s_q s0) whole = sst_code (s_q s0) /\\ pos_after (Z.of_nat (length l1)) second = Z.of_nat (length l1) /\\ state_after (s_q s1) second = sst_code (s_q s1) /\\ sst_code (s_q s1) <> 0"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.parse_pos",
+      "text": "0 <= pos <= Z.of_nat (length bs) -> let r := parse bs pos s0 in pos <= pos_after pos r <= Z.of_nat (length bs) /\\ (r_rc r = NGX_AGAIN -> r_pos r = Some (Z.of_nat (length bs))) /\\ (r_rc r = NGX_OK -> pos < pos_after pos r) /\\ (r_rc r = NGX_ERROR -> r_pos r = None /\\ r_state r = None)"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.parse_ptrs",
+      "text": "0 <= pos <= Z.of_nat (length bs) -> min_pos (s_q s0) <= pos -> ptrs_ok (Z.of_nat (length bs)) s0 (r_st (parse bs pos s0))"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.wf_init",
+      "text": "0 <= pos -> wf pos (St SStart mj mn 0 0 st0 None ls0)"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.parse_wf",
+      "text": "bytes_ok bs -> 0 <= pos <= Z.of_nat (length bs) -> wf pos s0 -> r_rc (parse bs pos s0) = NGX_AGAIN -> wf (Z.of_nat (length bs)) (r_st (parse bs pos s0)) /\\ r_pos (parse bs pos s0) = Some (Z.of_nat (length bs)) /\\ r_state (parse bs pos s0) = Some (sst_code (s_q (r_st (parse bs pos s0))))"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.parse_ok",
+      "text": "bytes_ok bs -> 0 <= pos <= Z.of_nat (length bs) -> wf pos s0 -> let r := parse bs pos s0 in r_rc r = NGX_OK -> exists k a e, r_pos r = Some (k + 1) /\\ pos <= k < Z.of_nat (length bs) /\\ r_state r = Some 0 /\\ r_start r = Some a /\\ r_end r = Some e /\\ 0 <= a /\\ a + 3 <= e /\\ (e = k \\/ e = k - 1) /\\ r_count r = 3 /\\ 0 <= r_code r <= 999 /\\ r_version r = Some (r_major r * 1000 + r_minor r) /\\ 1 <= r_major r <= 999 /\\ 0 <= r_minor r <= 999"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.parse_start_indep",
+      "text": "let r0 := parse bs pos (with_start None s) in let r := parse bs pos (with_start a0 s) in r_rc r = r_rc r0 /\\ r_pos r = r_pos r0 /\\ r_state r = r_state r0 /\\ r_version r = r_version r0 /\\ r_st r = with_start (keep_start a0 (r_start r0)) (r_st r0)"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.ex_before_buffer",
+      "text": "r_start (parse (str (\"0\" ++ LFs)) 0 (St SStatus 1 1 20 2 None None None)) = Some (-2)"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.parse_line_start",
+      "text": "0 <= pos < Z.of_nat (length bs) -> s_q s0 = SStart -> let r := parse bs pos s0 in (r_rc r = NGX_AGAIN \\/ r_rc r = NGX_OK \\/ r_rc r = NGX_ERROR) /\\ r_line_start r = Some pos"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.feed_line_start",
+      "text": "0 <= pos <= Z.of_nat (length seen) -> s_q s = SStart -> pos < Z.of_nat (length (seen ++ concat chunks)) -> r_line_start (feed seen pos s chunks) = Some pos"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.split_error_line_start",
+      "text": "0 <= pos < Z.of_nat (length l1) -> s_q s0 = SStart -> run pos (skipn (Z.to_nat pos) l1) s0 = OAgain k1 s1 -> let second := parse (l1 ++ l2) (Z.of_nat (length l1)) s1 in s_ls s1 = Some pos /\\ r_line_start second = Some pos /\\ (r_rc second = NGX_ERROR -> pos_after (Z.of_nat (length l1)) second = Z.of_nat (length l1))"
+    },
+    {
+      "file": "theories/SpecStatusLine.v",
+      "name": "SpecStatusLine.parse_line_start_indep",
+      "text": "let r0 := parse bs pos (with_ls None s) in let r := parse bs pos (with_ls a0 s) in r_rc r = r_rc r0 /\\ r_pos r = r_pos r0 /\\ r_state r = r_state r0 /\\ r_version r = r_version r0 /\\ r_st r = with_ls (keep_start a0 (r_line_start r0)) (r_st r0)"
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen",
+    "hand-written LP64 shim in c/ngx_http_parse_status_line.c (16-bit bitfields as unsigned short)"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh",
+  "tests": [
+    {
+      "tool": "differential-test",
+      "check": "scripts/check.sh --prepare && NGX_VERSION=1.31.10 scripts/linux.sh scripts/status_line_difftest.sh",
+      "title": "the restructured copy of ngx_http_parse_status_line behaves like the original",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "c/ngx_http_parse_status_line.c",
+          "role": "input",
+          "sha256": "24fa81b39355e521003e66adf603ee0a344f7bdd7aac5481812d7add7aabd000"
+        },
+        {
+          "path": "tests/status_line_diff.c",
+          "role": "harness",
+          "sha256": "4f47cc977dcaacfcd3c28982e4d96c9f5a8e49acfd40c56c7002eb3eeae9865c"
+        },
+        {
+          "path": "tests/status_line_wrap.c",
+          "role": "harness",
+          "sha256": "1016dea7e648057796722f6451b632bf2b3ea36ca5374161c3f0d2502e429d4b"
+        },
+        {
+          "path": "scripts/status_line_difftest.sh",
+          "role": "harness",
+          "sha256": "a09eac6b1b16b38c0a5f447730cb47d3dcdb305659524d340b386568a43380a7"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        }
+      ],
+      "statements": [
+        {
+          "name": "tests/status_line_diff.c",
+          "text": "against 1.31.10: 91,229 calls (20,000 iterations), and 4,491,401 and 4,488,772 calls (1,000,000 iterations, seeds 1 and 2), status lines fed in random pieces, original vs restructured, line_start compared too: no difference; the planted bugs line_start = p + 1 and a removed store are caught on the first call"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs",
+        "both sides built under ASan and UBSan",
+        "random status lines (valid, mutated prefix, long or zero version numbers, spaces inside the code, 1 to 5 digits, no reason phrase, NUL, CR and stray bytes, bare LF, no line end) fed in random pieces the way nginx does, in one run out of four continuing after NGX_OK and NGX_ERROR without a reset, plus single calls from random saved states, version numbers, codes, counts and end pointers"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "c/ngx_http_parse_status_line.c",
+      "role": "input",
+      "sha256": "24fa81b39355e521003e66adf603ee0a344f7bdd7aac5481812d7add7aabd000"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "scripts/status_line_callers.sh",
+      "role": "harness",
+      "sha256": "37b5dce908d97cd512b76bac2f78f8980291864ecc8399a94a5d1af025f7b38d"
+    },
+    {
+      "path": "tests/status_line_upstream.py",
+      "role": "harness",
+      "sha256": "84bb910e2064ec68478349cee2a75ee7076816b7686aaf8dd4e83498fdafe593"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/SpecStatusLine.v",
+      "role": "model",
+      "sha256": "3617aba00b1c4e3a57690ddef1ad08f855370ac75987adae2e636ed3e756330c"
+    },
+    {
+      "path": "theories/VerifLib.v",
+      "role": "proof",
+      "sha256": "a74660b27f49a108cd3b6fbbb0bbabf61916731787f4d8200cac8e57cf3592b6"
+    },
+    {
+      "path": "theories/Verif_status_line.v",
+      "role": "proof",
+      "sha256": "583bf5dc976568a4f4a686a4b31c79a993a9e5866552aa6225b2bf404d01da7b"
+    }
+  ],
+  "revision": 1,
+  "written_at": "2026-12-04T03:02:22.861106+00:00",
+  "body": "# ngx_http_parse_status_line\n\nParses the status line of an upstream response for the proxy, SCGI and uwsgi modules. It is resumable: on `NGX_AGAIN` it saves its state in `r->state`, the version numbers and `*status`. Proved on a restructured copy, linked to the original by `nginx/parse-status-line-restructured`. No callees.\n\nCVE-2026-42946 was in the callers: after `NGX_AGAIN` then `NGX_ERROR`, SCGI and uwsgi went on to parse headers without restoring `u->buffer.pos` and `r->state`. [[nginx/ngx_http_parse_status_line-ideal-model#post-split-error]] states exactly what a caller must restore. The callers in 1.30.6 were audited against the model and on an ASan build with a fake upstream (`scripts/status_line_callers.sh`, 22 responses: splits, `NGX_AGAIN` then `NGX_ERROR`, a closing upstream followed by a backup server or `error_page`, a 103 response followed by more): all three restore what they read, reset `*status` and `r->state` before every new status line, and satisfy [[nginx/ngx_http_parse_status_line-ideal-model#pre-min-pos]]. The audit found [[nginx/ngx_http_proxy_process_status_line-cex]].\n\nWithin the proved bounds the parser is lax: see [[nginx/ngx_http_parse_status_line-cex-spaced-code]] and [[nginx/ngx_http_parse_status_line-cex]].\n\nMutation check: `status->start = p - 3`; `r->http_major > 999`; `++status->count == 4`; `b->pos = p` after `done:`; `status->end = p` in `sw_almost_done`; `ch < '0'` for the first major digit; `r->state = state` after `done:` each break the proof.\n\nIts ASan builds run in a Linux container (`scripts/linux.sh`): ASan hangs on the macOS host. Its scripts take the release from `NGX_VERSION` (default: the one they name).\n\nFor 1.31.10: the copy and its shim have `line_start` (identical in 1.31.0-1.31.10 by git; only 1.31.10's tarball and difftest were run), `SpecStatusLine.st` has the field `s_ls`, written only in SStart before the byte is read. The new theorems `parse_line_start`, `feed_line_start`, `split_error_line_start` prove post-line-start; `parse_line_start_indep` ties the arbitrary entry value of line_start to the model as `parse_start_indep` does for start. 1.30.0-1.30.7 stay with [[nginx/ngx_http_parse_status_line-proof]]."
+}

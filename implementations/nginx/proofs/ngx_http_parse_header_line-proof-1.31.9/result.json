@@ -1,0 +1,198 @@
+{
+  "id": "nginx/ngx_http_parse_header_line-proof-1.31.9",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_parse_header_line parses one header line ending its name at a colon; header_hash covers only the valid name bytes (1.31.9+)",
+  "subject": "nginx:src/http/ngx_http_parse.c:ngx_http_parse_header_line",
+  "tags": [
+    "component:http-parse",
+    "input:client",
+    "input:upstream",
+    "cve:CVE-2009-3896",
+    "cve:CVE-2012-1180"
+  ],
+  "proves": [
+    "nginx/ngx_http_parse_header_line-ideal-kept-hash-1.31.9"
+  ],
+  "refutes": [],
+  "uses": [],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.9",
+      "source_sha256": "a11c5eeee2e257f4478f0e649f84b0040787d277d2d3e5233952aa6b6dcb80ad"
+    },
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_header.v",
+      "name": "Verif_header.body_ngx_http_parse_header_line",
+      "text": "semax_body Vprog Gprog f_ngx_http_parse_header_line ngx_http_parse_header_line_spec"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.phl_ok_fresh",
+      "text": "phl s pos au fx SStart h0 i0 lc0 hs0 = ODone k m -> pos <= k < Zlength s /\\ final (negb (au =? 0)) (bytes s) pos k m"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.final_name_colon",
+      "text": "final au s lo k m -> hne m = Some b -> Znth b s = 58 /\\ exists c, hvs m = Some c /\\ b < c"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.phl_name_crlf_invalid",
+      "text": "0 <= pos < j -> j < Zlength s -> (forall i, pos <= i < j -> namec (is_up (f_up fx)) (Znth i (bytes s)) = true) -> Znth j (bytes s) = 13 \\/ Znth j (bytes s) = 10 -> exists m, phl s pos au fx SStart h0 i0 lc0 hs0 = OInval m /\\ hve m = Some j"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.phl_ok_resumed",
+      "text": "0 <= pos <= Zlength s -> Zlength lc0 = 32 -> (st0 = SName -> 0 <= i0 < 32 /\\ 0 <= hs0 <= pos) -> st m0 = st0 -> hsh m0 = h0 -> idx m0 = i0 -> lc m0 = bytes lc0 -> (st0 = SName -> hns m0 = Some hs0) -> 0 <= lo <= pos -> good (negb (au =? 0)) (bytes s) lo pos m0 -> phl s pos au fx st0 h0 i0 lc0 hs0 = ODone k m -> 0 <= k < Zlength s /\\ final (negb (au =? 0)) (bytes s) lo k (fill m0 m)"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.phl_again_resumed",
+      "text": "0 <= pos <= Zlength s -> Zlength lc0 = 32 -> (st0 = SName -> 0 <= i0 < 32 /\\ 0 <= hs0 <= pos) -> st m0 = st0 -> hsh m0 = h0 -> idx m0 = i0 -> lc m0 = bytes lc0 -> (st0 = SName -> hns m0 = Some hs0) -> 0 <= lo <= pos -> good (negb (au =? 0)) (bytes s) lo pos m0 -> phl s pos au fx st0 h0 i0 lc0 hs0 = OAgain m -> good (negb (au =? 0)) (bytes s) lo (Zlength s) (fill m0 m)"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.phl_hdone_fresh",
+      "text": "phl s pos au fx SStart h0 i0 lc0 hs0 = OHDone k m -> pos <= k < Zlength s /\\ finalH (bytes s) pos k m"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.phl_hdone_resumed",
+      "text": "0 <= pos <= Zlength s -> Zlength lc0 = 32 -> (st0 = SName -> 0 <= i0 < 32 /\\ 0 <= hs0 <= pos) -> st m0 = st0 -> hsh m0 = h0 -> idx m0 = i0 -> lc m0 = bytes lc0 -> (st0 = SName -> hns m0 = Some hs0) -> 0 <= lo <= pos -> good (negb (au =? 0)) (bytes s) lo pos m0 -> phl s pos au fx st0 h0 i0 lc0 hs0 = OHDone k m -> 0 <= k < Zlength s /\\ finalH (bytes s) lo k (fill m0 m)"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.final_lowcase_copy",
+      "text": "final au s lo k m -> hns m = Some a -> hne m = Some b -> b - a = idx m -> sublist 0 (b - a) (lc m) = lower (sublist a b s)"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.final_hash_valid",
+      "text": "final au s lo k m -> hns m = Some a -> hne m = Some b -> valid au s a b = true -> hsh m = hash (lower (sublist a b s))"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.final_invalid",
+      "text": "final au s lo k m -> hns m = Some a -> hne m = Some b -> inv m = Some (if valid au s a b then 0 else 1)"
+    },
+    {
+      "file": "theories/Props_header.v",
+      "name": "Props_header.phl_lowcase_bound",
+      "text": "Zlength lc0 = 32 -> 0 <= i0 < 32 -> Zlength (lc (out_m (phl s pos au fx st0 h0 i0 lc0 hs0))) = 32 /\\ 0 <= out_idx (phl s pos au fx st0 h0 i0 lc0 hs0) i0 < 32"
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen",
+    "hand-written LP64 shim in c/ngx_http_parse_header_line.c"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh",
+  "tests": [
+    {
+      "tool": "differential-test",
+      "check": "scripts/check.sh --prepare && NGX_VERSION=1.31.10 scripts/linux.sh scripts/parse_header_difftest.sh",
+      "title": "the restructured copy of ngx_http_parse_header_line behaves like the original",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "c/ngx_http_parse_header_line.c",
+          "role": "input",
+          "sha256": "65c2a2acba0b35749e048b7d9ed741faaa4c0bab71bffb67e8c98f137c847f3e"
+        },
+        {
+          "path": "tests/parse_header_diff.c",
+          "role": "harness",
+          "sha256": "814af9916b7fba568312573d7f3a19a2ca448f93b34dfbc818eee446186d358b"
+        },
+        {
+          "path": "tests/parse_header_wrap.c",
+          "role": "harness",
+          "sha256": "2542fa55171db6e758bb285f17a38651668ae1250d0cee8eb208735f63db7be2"
+        },
+        {
+          "path": "scripts/parse_header_difftest.sh",
+          "role": "harness",
+          "sha256": "cf286e6173534afa9a9f2483e4a9805349111516b2df1bf8bd3d2e7a63744fe1"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        }
+      ],
+      "statements": [
+        {
+          "name": "tests/parse_header_diff.c",
+          "text": "148,488 calls (1,872 NGX_OK, 7,270 header done, 81,426 invalid) on random header blocks fed in growing chunks, original 1.31.10 (real bitfield, both gotos) vs restructured: no difference; against 1.31.8 the same test reports a mismatch (the colon-less branches)"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "c/ngx_http_parse_header_line.c",
+      "role": "input",
+      "sha256": "65c2a2acba0b35749e048b7d9ed741faaa4c0bab71bffb67e8c98f137c847f3e"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "theories/SpecHash.v",
+      "role": "model",
+      "sha256": "c13f232846be916d9a699363083267a171429844e83eae21c4c84068b49d386d"
+    },
+    {
+      "path": "theories/SpecHeader.v",
+      "role": "model",
+      "sha256": "05b576770df9890ef25bf4891bdda9fcdfa2028e9a7590398a17752310855e8e"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/VerifLib.v",
+      "role": "proof",
+      "sha256": "a74660b27f49a108cd3b6fbbb0bbabf61916731787f4d8200cac8e57cf3592b6"
+    },
+    {
+      "path": "theories/Verif_header.v",
+      "role": "proof",
+      "sha256": "216da895c6b27f1dfe46417b38f4524fd5ee347b3e2ee1c88ac3f9f5473078e9"
+    },
+    {
+      "path": "theories/Props_header.v",
+      "role": "proof",
+      "sha256": "8b3ff7ecdb70453a9adad841106ffdb98c15f80e06102aa9c10ad983d4b2c098"
+    }
+  ],
+  "revision": 1,
+  "written_at": "2026-12-04T02:42:35.070075+00:00",
+  "body": "# ngx_http_parse_header_line\n\nParses every request header line and every upstream response header line (proxy, FastCGI, uwsgi, SCGI). A resumable state machine: on `NGX_AGAIN` it saves its state in `r`. Proved on a restructured copy, linked to the original by `nginx/parse-header-line-restructured`. `SpecHeader.v` models all 8 states, one `step` per byte; 17 examples are checked by computation. `lowcase_init` checks that the `lowcase` table in the spec is the C initializer. `Props_header.v` proves from the model what the callers use: the order of the four pointers (fresh and resumed calls), the hash, lowcase_index, lowcase_header and invalid_header of the name ([[nginx/ngx_http_parse_header_line-ideal-kept-hash-1.31.9]]). The hash leaves out invalid name bytes, which refutes [[nginx/ngx_http_parse_header_line-ideal-1.31.9#post-hash]] ([[nginx/ngx_http_parse_header_line-cex-hash-skips-bytes]]).\n\nIts ASan builds run in a Linux container (`scripts/linux.sh`): ASan hangs on the macOS host. Its scripts take the release from `NGX_VERSION` (default: the one they name).\n\nFor 1.31.9 and later (commit da92f58a0, \"Disabled handling of headers without a colon\"): the copy is the 1.31.10 function (identical in 1.31.9), `SpecHeader.step` has no colon-less branch in `SName`, and `final` requires the ':' at header_name_end. `Props_header.final_name_colon` and `phl_name_crlf_invalid` prove the stronger post-pointers. 1.30.0-1.31.8 stay with [[nginx/ngx_http_parse_header_line-proof]]."
+}

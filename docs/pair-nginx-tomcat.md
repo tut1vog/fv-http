@@ -4,7 +4,7 @@
 
 ## 先说清楚证明建立在什么上
 
-nginx 一侧是代码级的：`Pair.ngx_fwd` 是 `ngx_http_proxy_create_request` 的模型，nginx 读请求的模型经 `bridge/` 连到 fv-nginx 的 VST 证明。
+nginx 一侧是代码级的：`Pair.ngx_fwd` 是 `ngx_http_proxy_create_request` 的模型，nginx 读请求的模型经 `implementations/nginx/bridge/` 连到 `implementations/nginx/proofs` 的 VST 证明。
 
 **Tomcat 一侧不是。** Tomcat 是 Java 写的，没有像 VST 那样能把 Java 代码接到 Rocq 的工具链，仓库里也没有 Tomcat 解析器的函数模型。这里用的是 `TomcatProfile.v` 的 profile：每个决策点的取值是读 Tomcat 11.0.30 源码定的，再在真实 Tomcat 上用约 2300 个报文比对过（`docs/tomcat-profile.md`），没有发现「两边都接受却切出不同请求」的报文。所以：
 

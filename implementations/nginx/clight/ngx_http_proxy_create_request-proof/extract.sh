@@ -1,0 +1,392 @@
+#!/bin/sh
+# Builds c/ngx_http_proxy_create_request.c: a hand-written LP64 shim followed
+# by functions cut VERBATIM from the pinned nginx release, with the three
+# mechanical edits listed below applied by sed (each edited line is marked
+# "FV: n").  Nothing else is changed; `diff` of the cut against the original
+# shows exactly these lines.
+#
+#   from src/http/modules/ngx_http_proxy_module.c:
+#     ngx_http_proxy_version, ngx_http_proxy_version_11 (the two literals)
+#     ngx_http_proxy_create_request
+#   from src/http/ngx_http_script.c (the four codes a header such as
+#   `Content-Length: $proxy_internal_body_length` compiles to):
+#     ngx_http_script_copy_len_code, ngx_http_script_copy_code,
+#     ngx_http_script_copy_var_len_code, ngx_http_script_copy_var_code
+#
+# Edits:
+#   1. `*(uintptr_t *) le.ip` / `*(uintptr_t *) e.ip` (the loop tests over
+#      code arrays) read the cell through the type the next statement uses,
+#      `*(ngx_http_script_len_code_pt *) le.ip` / `*(ngx_http_script_code_pt *)
+#      e.ip`.  The cell holds a function pointer or 0; VST types memory and a
+#      cell holding a pointer cannot be loaded as an integer.  Same machine
+#      code (as in results/ngx_http_script_run-proof, edit 1).
+#   2. The three struct assignments `method = u->method;`,
+#      `method = r->method_name;` and `host = ctx->vars.host_header;` are two
+#      field assignments each (VST has no rule for struct assignment).
+#   3. None in the script codes.
+#
+# Shim (LP64, as in ngx_config.h, ngx_core.h, ngx_string.h, ngx_array.h,
+# ngx_list.h, ngx_hash.h, ngx_buf.h, ngx_log.h, ngx_http_variables.h,
+# ngx_http_script.h, ngx_http_request.h, ngx_http_upstream.h,
+# ngx_http_proxy_module.h):
+#   - structs keep the fields these functions use, in the real order and
+#     with the real types; struct tags added; ngx_buf_t has all its fields;
+#     the pool, the file, the complex value and the log are opaque or cut.
+#   - 1-bit bitfields are plain `unsigned` (VST rejects bitfields): the
+#     flags of ngx_buf_t, r->valid_location, r->valid_unparsed_uri,
+#     r->quoted_uri, r->internal, r->reading_body, r->discard_body,
+#     r->request_body_no_buffering, r->headers_in.chunked, u->cacheable,
+#     ctx->head, ctx->internal_chunked, e->flushed, e->skip and the fields of
+#     ngx_variable_value_t (len:28 is a plain unsigned too).  They are read
+#     as 0/1 and assigned 0/1; `len` is read as a size.
+#   - NGX_HTTP_CACHE is 1 (the default build); NGX_SUPPRESS_WARN undefined.
+#   - `static` is defined away: clightgen drops a static function that
+#     nothing in the unit calls.
+#   - ngx_log_error(level, log, err, fmt) is, as in ngx_log.h,
+#     `if ((log)->log_level >= level) ngx_log_error_core(...)`, with the
+#     non-variadic stand-in ngx_log_error_core0 (one call, no arguments);
+#     ngx_log_debug2 expands to nothing (a build without --with-debug).
+#   - ngx_memzero, ngx_memcpy, ngx_cpymem, ngx_copy, ngx_alloc_buf,
+#     ngx_http_get_module_loc_conf, ngx_http_get_module_ctx, ngx_min,
+#     CR, LF, CRLF are the real macros.
+#   - Declared, not defined (specified in theories/Verif_pcr_defs.v, not
+#     verified here): memset, memcpy, ngx_palloc, ngx_create_temp_buf,
+#     ngx_alloc_chain_link, ngx_strncasecmp, ngx_hash_find,
+#     ngx_http_script_flush_no_cacheable_variables,
+#     ngx_http_script_check_length, ngx_http_get_indexed_variable,
+#     ngx_http_get_flushed_variable, ngx_http_complex_value, ngx_escape_uri,
+#     ngx_http_proxy_body_output_filter, ngx_log_error_core0.  The proof uses
+#     the specifications of those it reaches under its precondition.
+set -eu
+cd "$(dirname "$0")/.."
+VER=${NGX_VERSION:-1.31.10}
+PRX=vendor/nginx-$VER/src/http/modules/ngx_http_proxy_module.c
+SCR=vendor/nginx-$VER/src/http/ngx_http_script.c
+
+# fn FILE NAME: print from the return-type line preceding "^NAME(" up to the closing "^}"
+fn() { awk -v f="^$2\\\\(" '
+  { prev = cur; cur = $0 }
+  $0 ~ f { print prev; on = 1 }
+  on { print }
+  on && /^}/ { exit }' "$1"; }
+
+edit() { sed \
+  -e 's/while (\*(uintptr_t \*) le\.ip) {$/while (*(ngx_http_script_len_code_pt *) le.ip) {      \/* FV: 1 *\//' \
+  -e 's/while (\*(uintptr_t \*) e\.ip) {$/while (*(ngx_http_script_code_pt *) e.ip) {  \/* FV: 1 *\//' \
+  -e 's/for (val_len = 0; \*(uintptr_t \*) le\.ip; val_len += lcode(&le)) {$/for (val_len = 0; *(ngx_http_script_len_code_pt *) le.ip; val_len += lcode(\&le)) { \/* FV: 1 *\//' \
+  -e 's/^\( *\)method = u->method;$/\1method.len = u->method.len; method.data = u->method.data;  \/* FV: 2 *\//' \
+  -e 's/^\( *\)method = r->method_name;$/\1method.len = r->method_name.len; method.data = r->method_name.data;  \/* FV: 2 *\//' \
+  -e 's/^\( *\)host = ctx->vars\.host_header;$/\1host.len = ctx->vars.host_header.len; host.data = ctx->vars.host_header.data;  \/* FV: 2 *\//'; }
+
+OUT=c/ngx_http_proxy_create_request.c
+mkdir -p c
+{
+cat <<'HDR'
+/* AUTO-GENERATED by scripts/extract.sh -- do not edit.  Shim (see the
+ * header of scripts/extract.sh), then functions cut from nginx with the
+ * edits marked "FV: n". */
+typedef unsigned long   size_t;
+typedef long            ssize_t;
+typedef long            off_t;
+typedef long            intptr_t;
+typedef unsigned long   uintptr_t;
+typedef unsigned char   u_char;
+typedef intptr_t        ngx_int_t;
+typedef uintptr_t       ngx_uint_t;
+typedef intptr_t        ngx_flag_t;
+typedef int             ngx_err_t;
+
+#define NULL            ((void *) 0)
+#define NGX_OK          0
+#define NGX_ERROR      -1
+#define NGX_LOG_ERR     4
+#define NGX_ESCAPE_URI  0
+#define NGX_HTTP_VERSION_11  1001
+#define NGX_HTTP_CACHE  1
+#define CR              (u_char) '\r'
+#define LF              (u_char) '\n'
+#define CRLF            "\r\n"
+#define ngx_min(val1, val2)  ((val1 > val2) ? (val2) : (val1))
+
+typedef struct ngx_pool_s  ngx_pool_t;
+typedef struct ngx_file_s  ngx_file_t;
+typedef void              *ngx_buf_tag_t;
+
+typedef struct ngx_str_s {
+    size_t      len;
+    u_char     *data;
+} ngx_str_t;
+
+typedef struct ngx_array_s {
+    void        *elts;
+    ngx_uint_t   nelts;
+    size_t       size;
+    ngx_uint_t   nalloc;
+    ngx_pool_t  *pool;
+} ngx_array_t;
+
+typedef struct ngx_list_part_s  ngx_list_part_t;
+
+struct ngx_list_part_s {
+    void             *elts;
+    ngx_uint_t        nelts;
+    ngx_list_part_t  *next;
+};
+
+typedef struct ngx_list_s {
+    ngx_list_part_t  *last;
+    ngx_list_part_t   part;
+    size_t            size;
+    ngx_uint_t        nalloc;
+    ngx_pool_t       *pool;
+} ngx_list_t;
+
+typedef struct ngx_table_elt_s  ngx_table_elt_t;
+
+struct ngx_table_elt_s {
+    ngx_uint_t        hash;
+    ngx_str_t         key;
+    ngx_str_t         value;
+    u_char           *lowcase_key;
+    ngx_table_elt_t  *next;
+};
+
+typedef struct ngx_hash_s {
+    void            **buckets;
+    ngx_uint_t        size;
+} ngx_hash_t;
+
+typedef struct ngx_buf_s  ngx_buf_t;
+
+struct ngx_buf_s {
+    u_char          *pos;
+    u_char          *last;
+    off_t            file_pos;
+    off_t            file_last;
+
+    u_char          *start;
+    u_char          *end;
+    ngx_buf_tag_t    tag;
+    ngx_file_t      *file;
+    ngx_buf_t       *shadow;
+
+    unsigned         temporary;
+    unsigned         memory;
+    unsigned         mmap;
+    unsigned         recycled;
+    unsigned         in_file;
+    unsigned         flush;
+    unsigned         sync;
+    unsigned         last_buf;
+    unsigned         last_in_chain;
+    unsigned         last_shadow;
+    unsigned         temp_file;
+
+    int              num;
+};
+
+typedef struct ngx_chain_s  ngx_chain_t;
+
+struct ngx_chain_s {
+    ngx_buf_t    *buf;
+    ngx_chain_t  *next;
+};
+
+typedef ngx_int_t (*ngx_output_chain_filter_pt)(void *ctx, ngx_chain_t *in);
+
+typedef struct ngx_output_chain_ctx_s {
+    ngx_output_chain_filter_pt   output_filter;
+    void                        *filter_ctx;
+} ngx_output_chain_ctx_t;
+
+typedef struct ngx_log_s {
+    ngx_uint_t   log_level;
+} ngx_log_t;
+
+typedef struct ngx_connection_s {
+    ngx_log_t   *log;
+} ngx_connection_t;
+
+typedef struct ngx_module_s {
+    ngx_uint_t   ctx_index;
+} ngx_module_t;
+
+typedef struct ngx_variable_value_s {
+    unsigned    len;
+    unsigned    valid;
+    unsigned    no_cacheable;
+    unsigned    not_found;
+    unsigned    escape;
+    u_char     *data;
+} ngx_variable_value_t;
+
+typedef ngx_variable_value_t  ngx_http_variable_value_t;
+
+typedef struct ngx_http_complex_value_s  ngx_http_complex_value_t;
+
+typedef struct ngx_http_upstream_conf_s {
+    ngx_flag_t   pass_request_headers;
+    ngx_flag_t   pass_request_body;
+} ngx_http_upstream_conf_t;
+
+typedef struct ngx_http_upstream_s {
+    ngx_chain_t              *request_bufs;
+    ngx_output_chain_ctx_t    output;
+    ngx_str_t                 method;
+    ngx_str_t                 uri;
+    unsigned                  cacheable;
+} ngx_http_upstream_t;
+
+typedef struct ngx_http_headers_in_s {
+    ngx_list_t   headers;
+    off_t        content_length_n;
+    unsigned     chunked;
+} ngx_http_headers_in_t;
+
+typedef struct ngx_http_request_s  ngx_http_request_t;
+
+struct ngx_http_request_s {
+    ngx_connection_t        *connection;
+    void                   **ctx;
+    void                   **loc_conf;
+    ngx_http_upstream_t     *upstream;
+    ngx_pool_t              *pool;
+    ngx_http_headers_in_t    headers_in;
+    ngx_str_t                uri;
+    ngx_str_t                args;
+    ngx_str_t                unparsed_uri;
+    ngx_str_t                method_name;
+    unsigned                 valid_location;
+    unsigned                 valid_unparsed_uri;
+    unsigned                 quoted_uri;
+    unsigned                 internal;
+    unsigned                 reading_body;
+    unsigned                 discard_body;
+    unsigned                 request_body_no_buffering;
+};
+
+typedef struct ngx_http_script_engine_s {
+    u_char                     *ip;
+    u_char                     *pos;
+    u_char                     *end;
+    ngx_http_variable_value_t  *sp;
+
+    ngx_str_t                   buf;
+    ngx_str_t                   line;
+
+    u_char                     *args;
+
+    unsigned                    flushed;
+    unsigned                    skip;
+    unsigned                    quote;
+    unsigned                    is_args;
+    unsigned                    log;
+
+    ngx_int_t                   status;
+    ngx_http_request_t         *request;
+} ngx_http_script_engine_t;
+
+typedef void (*ngx_http_script_code_pt) (ngx_http_script_engine_t *e);
+typedef size_t (*ngx_http_script_len_code_pt) (ngx_http_script_engine_t *e);
+
+typedef struct ngx_http_script_copy_code_s {
+    ngx_http_script_code_pt     code;
+    uintptr_t                   len;
+} ngx_http_script_copy_code_t;
+
+typedef struct ngx_http_script_var_code_s {
+    ngx_http_script_code_pt     code;
+    uintptr_t                   index;
+} ngx_http_script_var_code_t;
+
+typedef struct ngx_http_proxy_vars_s {
+    ngx_str_t                      key_start;
+    ngx_str_t                      schema;
+    ngx_str_t                      host_header;
+    ngx_str_t                      port;
+    ngx_str_t                      uri;
+} ngx_http_proxy_vars_t;
+
+typedef struct ngx_http_proxy_headers_s {
+    ngx_array_t                   *flushes;
+    ngx_array_t                   *lengths;
+    ngx_array_t                   *values;
+    ngx_hash_t                     hash;
+} ngx_http_proxy_headers_t;
+
+typedef struct ngx_http_proxy_loc_conf_s {
+    ngx_http_upstream_conf_t       upstream;
+    ngx_array_t                   *body_flushes;
+    ngx_array_t                   *body_lengths;
+    ngx_array_t                   *body_values;
+    ngx_http_proxy_headers_t       headers;
+    ngx_http_proxy_headers_t       headers_cache;
+    ngx_http_complex_value_t      *host_value;
+    ngx_array_t                   *proxy_lengths;
+    ngx_http_complex_value_t      *method;
+    ngx_str_t                      location;
+    ngx_uint_t                     http_version;
+} ngx_http_proxy_loc_conf_t;
+
+typedef struct ngx_http_proxy_ctx_s {
+    ngx_http_proxy_vars_t          vars;
+    off_t                          internal_body_length;
+    unsigned                       head;
+    unsigned                       internal_chunked;
+} ngx_http_proxy_ctx_t;
+
+extern ngx_module_t  ngx_http_proxy_module;
+
+void *memset(void *s, int c, size_t n);
+void *memcpy(void *dst, const void *src, size_t n);
+void *ngx_palloc(ngx_pool_t *pool, size_t size);
+ngx_buf_t *ngx_create_temp_buf(ngx_pool_t *pool, size_t size);
+ngx_chain_t *ngx_alloc_chain_link(ngx_pool_t *pool);
+ngx_int_t ngx_strncasecmp(u_char *s1, u_char *s2, size_t n);
+void *ngx_hash_find(ngx_hash_t *hash, ngx_uint_t key, u_char *name,
+    size_t len);
+void ngx_http_script_flush_no_cacheable_variables(ngx_http_request_t *r,
+    ngx_array_t *indices);
+ngx_int_t ngx_http_script_check_length(ngx_http_script_engine_t *e,
+    size_t len);
+ngx_http_variable_value_t *ngx_http_get_indexed_variable(ngx_http_request_t *r,
+    ngx_uint_t index);
+ngx_http_variable_value_t *ngx_http_get_flushed_variable(ngx_http_request_t *r,
+    ngx_uint_t index);
+ngx_int_t ngx_http_complex_value(ngx_http_request_t *r,
+    ngx_http_complex_value_t *val, ngx_str_t *value);
+uintptr_t ngx_escape_uri(u_char *dst, u_char *src, size_t size,
+    ngx_uint_t type);
+ngx_int_t ngx_http_proxy_body_output_filter(void *data, ngx_chain_t *in);
+void ngx_log_error_core0(ngx_uint_t level, ngx_log_t *log, ngx_err_t err,
+    const char *fmt);
+
+#define ngx_log_error(level, log, err, fmt)                                   \
+    if ((log)->log_level >= level) ngx_log_error_core0(level, log, err, fmt)
+#define ngx_log_debug2(level, log, err, fmt, arg1, arg2)
+
+#define ngx_memzero(buf, n)       (void) memset(buf, 0, n)
+#define ngx_memcpy(dst, src, n)   (void) memcpy(dst, src, n)
+#define ngx_cpymem(dst, src, n)   (((u_char *) memcpy(dst, src, n)) + (n))
+#define ngx_copy                  ngx_cpymem
+#define ngx_alloc_buf(pool)       ngx_palloc(pool, sizeof(ngx_buf_t))
+#define ngx_http_get_module_ctx(r, module)  (r)->ctx[module.ctx_index]
+#define ngx_http_get_module_loc_conf(r, module)  (r)->loc_conf[module.ctx_index]
+
+/* clightgen drops a static function nothing in the unit calls */
+#define static
+
+HDR
+echo "/* $SCR */"
+fn "$SCR" ngx_http_script_copy_len_code; echo
+fn "$SCR" ngx_http_script_copy_code; echo
+fn "$SCR" ngx_http_script_copy_var_len_code; echo
+fn "$SCR" ngx_http_script_copy_var_code; echo
+echo "/* $PRX */"
+grep -E '^static char  ngx_http_proxy_version(_11)?\[\] = ' "$PRX"; echo
+fn "$PRX" ngx_http_proxy_create_request | edit
+} > "$OUT"
+# the edits took: exactly 8 + 3 lines changed
+n=$(grep -c 'FV: [12]' "$OUT")
+[ "$n" -eq 11 ] || { echo "extract.sh: expected 11 edited lines, got $n" >&2; exit 1; }
+echo "wrote $OUT"

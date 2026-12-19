@@ -9,13 +9,13 @@ So [ImplContract.hap_contract] and [ngx_contract] are vacuous on all
 inputs.  The script makes sure no other result rests on them, in two
 passes.
 
-1. Text: every line of theories/ and bridge/theories/ that names
+1. Text: every line of theories/ and implementations/nginx/bridge/ that names
    [hap_contract], [ngx_contract] or [AcceptBound]; a file outside the
    expected ones fails, and so does any Hint or Ltac line naming one.
 
 2. Proof terms (BR, after the review of BQ): every top-level
    declaration of every module that depends, directly or not, on
-   ImplContract (theories/ and bridge/theories/) is a root.  As in
+   ImplContract (theories/ and implementations/nginx/bridge/) is a root.  As in
    scripts/check-indep.py and scripts/check-blind.py, the script prints
    each constant (`Print`, with `Set Printing All` and `Set Printing
    Fully Qualified`) and follows the FvHttp and FvNgxBridge names in the
@@ -48,7 +48,7 @@ EXPECTED = {
 pat = re.compile(r"\b(" + "|".join(VACUOUS + PREMISE) + r")\b")
 bad = 0
 uses = {}
-files = sorted(list((root / "theories").glob("*.v")) + list((root / "bridge" / "theories").glob("*.v")))
+files = sorted(list((root / "theories").glob("*.v")) + list((root / "implementations" / "nginx" / "bridge").glob("*.v")))
 for f in files:
     rel = str(f.relative_to(root))
     for n, line in enumerate(f.read_text().splitlines(), 1):
@@ -87,11 +87,11 @@ PREMISE_USERS = {
     "FvHttp.Expressiveness.ngx_vacuous": "refutes it on be_ngx lim0",
 }
 
-LIBS = [("theories", "FvHttp"), ("bridge/theories", "FvNgxBridge")]
+LIBS = [("theories", "FvHttp"), ("implementations/nginx/bridge", "FvNgxBridge")]
 FLAGS = ["-R", "_build/default/theories", "FvHttp",
-         "-R", "_build/default/bridge/compcert", "compcert.lib",
-         "-R", "_build/default/bridge/nginx", "NginxFV",
-         "-R", "_build/default/bridge/theories", "FvNgxBridge"]
+         "-R", "_build/default/common/compcert", "compcert.lib",
+         "-R", "_build/default/implementations/nginx/model", "NginxFV",
+         "-R", "_build/default/implementations/nginx/bridge", "FvNgxBridge"]
 NAME = re.compile(r"\b(?:FvHttp|FvNgxBridge)(?:\.[A-Za-z_][A-Za-z0-9_']*)+")
 SEP = re.compile(r"Corelib\.Init\.Datatypes\.tt\s*:\s*Corelib\.Init\.Datatypes\.unit\s*")
 DECL = re.compile(r"^(?:#\[[^\]]*\]\s*)?(?:Local\s+|Global\s+|Program\s+)*"

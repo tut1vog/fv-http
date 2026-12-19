@@ -148,3 +148,117 @@ jobs:
       - name: nginx 1.31.10 grpc_pass against NgxGrpc (validation/nginx-grpc)
         shell: bash
         run: /tmp/venv/bin/python validation/nginx-grpc/run.py /tmp/nginx/objs/nginx
+
+  # implementations/nginx: the VST proofs of nginx's C code ported from fv-nginx
+  # (docs/nginx-port.md), built from this repository alone.  The toolchain
+  # (CompCert is unfree, so not in cache.nixos.org) is kept in a local binary
+  # cache keyed by flake.nix and flake.lock.
+  nginx-vst:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    defaults:
+      run:
+        shell: bash
+    env:
+      NIXPKGS_ALLOW_UNFREE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-substituters = file:///tmp/nix-nginx?trusted=1
+            require-sigs = false
+      - uses: actions/cache/restore@v4
+        id: tc
+        with:
+          path: /tmp/nix-nginx
+          key: nix-nginx-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+      - name: Toolchain (Rocq 9.1.1, VST 2.17, CompCert 3.18 arm64-macosx)
+        run: |
+          nix build --impure --no-link --print-out-paths .#nginx-toolchain
+          nix develop --impure .#nginx --command sh -c 'echo "$FV_NGINX_TOOLCHAIN"; rocq --version; clightgen -version; clightgen-x86_64-linux -version'
+      - name: Save the toolchain
+        continue-on-error: true
+        if: steps.tc.outputs.cache-hit != 'true'
+        run: |
+          sudo "$(command -v nix)" copy --to file:///tmp/nix-nginx $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#nginx-toolchain) | grep -E "compcert|VST|clightgen|nginx-vst")
+          sudo chown -R "$(id -u):$(id -g)" /tmp/nix-nginx
+      - uses: actions/cache/save@v4
+        if: steps.tc.outputs.cache-hit != 'true'
+        with:
+          path: /tmp/nix-nginx
+          key: nix-nginx-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+      - name: nginx 1.31.10 source for the verbatim extraction scripts
+        run: echo "NGINX_SRC=$(implementations/nginx/tools/nginx-src.sh /tmp/nginx-src)" >> "$GITHUB_ENV"
+      - name: Build and audit every unit, compare with fv-nginx's audits
+        run: nix develop --impure .#nginx --command make -C implementations/nginx -k -j3
+      - name: Port integrity (files byte-identical to the fv-nginx commit recorded in units.tsv)
+        if: always()
+        run: python3 scripts/nginx-port/check-port.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nginx-vst-logs
+          path: |
+            implementations/nginx/_build/logs/
+            implementations/nginx/_build/SUMMARY.tsv
+            implementations/nginx/_build/*/audit.out
+            implementations/nginx/_build/*/c/*_extract.c
+
+  # implementations/haproxy: VST proofs (chunk-size line, Content-Length) and the
+  # Clight-level proofs of h1_headers_to_hdr_list (h1/).
+  haproxy-vst:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    env:
+      NIXPKGS_ALLOW_UNFREE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-substituters = file:///tmp/nix-hap?trusted=1
+            require-sigs = false
+      - uses: actions/cache/restore@v4
+        id: tc
+        with:
+          path: /tmp/nix-hap
+          key: nix-hap-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', 'implementations/haproxy/compcert-8135de0.patch') }}
+      - name: Toolchain (Rocq 9.1.1, VST 2.17, CompCert 3.18 x86_64-linux)
+        run: nix build --impure --no-link .#haproxy-toolchain
+      - name: Save the toolchain
+        continue-on-error: true
+        if: steps.tc.outputs.cache-hit != 'true'
+        run: |
+          sudo "$(command -v nix)" copy --to file:///tmp/nix-hap $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#haproxy-toolchain) | grep -E "compcert|VST|haproxy-vst")
+          sudo chown -R "$(id -u):$(id -g)" /tmp/nix-hap
+      - uses: actions/cache/save@v4
+        if: steps.tc.outputs.cache-hit != 'true'
+        with:
+          path: /tmp/nix-hap
+          key: nix-hap-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', 'implementations/haproxy/compcert-8135de0.patch') }}
+      - name: VST proofs and assumption check (implementations/haproxy)
+        run: nix develop --impure .#haproxy --command make -C implementations/haproxy -j3
+      - name: Clight proofs of h1_headers_to_hdr_list (implementations/haproxy/h1)
+        run: nix develop --impure .#haproxy --command make -C implementations/haproxy/h1 -j3
+
+  # implementations/curl: VST proofs of curl's number parsing, Content-Length,
+  # Curl_verify_header and the chunk decoder.  setup.sh builds CompCert and VST
+  # into _deps (about an hour), cached by the script's hash.
+  curl-vst:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - uses: actions/cache@v4
+        with:
+          path: implementations/curl/_deps
+          key: curl-deps-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', 'implementations/curl/setup.sh') }}
+      - name: Toolchain (implementations/curl/setup.sh)
+        run: nix develop .#vst --command bash implementations/curl/setup.sh
+      - name: VST proofs (implementations/curl)
+        run: nix develop .#vst --command make -C implementations/curl

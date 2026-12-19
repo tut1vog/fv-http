@@ -1,0 +1,14 @@
+implementations/nginx/ is ported from fv-nginx (github.com/tut1vog/fv-nginx),
+commit 6cc635916df8eae72890f47bc3473f4461d06565; units.tsv names the original
+path and sha256 of every file.  fv-nginx and fv-http have the same owner.
+
+The C files under clight/ and difftest/, and the C that clight/*/extract.sh
+cuts at build time, contain code of nginx 1.31.10 (verbatim, or restructured as
+each file's header says).  nginx is distributed under the 2-clause BSD licence;
+its copyright notice and the licence text are in the LICENSE file of the
+nginx 1.31.10 release (also in the tree tools/nginx-src.sh fetches).  Those
+conditions apply to that code here.
+
+The proofs depend on CompCert 3.18 (INRIA Non-Commercial License Agreement;
+clightgen and its Rocq library) and VST 2.17 (BSD), installed by
+`nix develop .#nginx`, not redistributed here.
