@@ -1889,7 +1889,7 @@ check_closed "SR3 safety characterization" "$tmp/CheckSR3.v" -R _build/default/t
 # CC: the request-line, header and body callers, composed with c_req (docs/caller-composition.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckCC.v" <<'V'
-From NginxFV Require SpecLineCaller.
+From NginxFV Require SpecLineCaller SpecHeaderCaller.
 From FvNgxBridge Require CallerLine CallerHeader CallerBody CallerCompose.
 Print Assumptions SpecLineCaller.blen_app.
 Print Assumptions SpecLineCaller.blen_skipn.
@@ -1922,10 +1922,10 @@ Print Assumptions SpecLineCaller.line_caller_state.
 Print Assumptions CallerHeader.shiftm_fresh.
 Print Assumptions CallerHeader.step_shift.
 Print Assumptions CallerHeader.run_shift.
-Print Assumptions CallerHeader.step_ns.
-Print Assumptions CallerHeader.step_fresh.
-Print Assumptions CallerHeader.run_ns.
-Print Assumptions CallerHeader.run_fresh.
+Print Assumptions SpecHeaderCaller.step_ns.
+Print Assumptions SpecHeaderCaller.step_fresh.
+Print Assumptions SpecHeaderCaller.run_ns.
+Print Assumptions SpecHeaderCaller.run_fresh.
 Print Assumptions CallerHeader.call_merged.
 Print Assumptions CallerHeader.hline_eq.
 Print Assumptions CallerHeader.appf_app.
@@ -1935,6 +1935,34 @@ Print Assumptions CallerHeader.hinv_step.
 Print Assumptions CallerHeader.hinv_star.
 Print Assumptions CallerHeader.hinv_init.
 Print Assumptions CallerHeader.header_caller.
+Print Assumptions SpecHeaderCaller.hstar_trans.
+Print Assumptions SpecHeaderCaller.hstar_one.
+Print Assumptions SpecHeaderCaller.step_start.
+Print Assumptions SpecHeaderCaller.run_start.
+Print Assumptions SpecHeaderCaller.step_obs.
+Print Assumptions SpecHeaderCaller.run_obs.
+Print Assumptions SpecHeaderCaller.parse_obs.
+Print Assumptions SpecHeaderCaller.obs_start.
+Print Assumptions SpecHeaderCaller.parse_start.
+Print Assumptions SpecHeaderCaller.obs_shift.
+Print Assumptions SpecHeaderCaller.obs_st.
+Print Assumptions SpecHeaderCaller.obs_hns.
+Print Assumptions SpecHeaderCaller.oobs_again.
+Print Assumptions SpecHeaderCaller.oobs_done.
+Print Assumptions SpecHeaderCaller.oobs_hdone.
+Print Assumptions SpecHeaderCaller.oobs_inval.
+Print Assumptions SpecHeaderCaller.FieldsIn_Fields.
+Print Assumptions SpecHeaderCaller.trk_obs.
+Print Assumptions SpecHeaderCaller.FieldsIn_obsD.
+Print Assumptions SpecHeaderCaller.step_trk.
+Print Assumptions SpecHeaderCaller.step_trk_done.
+Print Assumptions SpecHeaderCaller.trk_mono.
+Print Assumptions SpecHeaderCaller.run_trk.
+Print Assumptions SpecHeaderCaller.trk_shift.
+Print Assumptions SpecHeaderCaller.trk_start.
+Print Assumptions SpecHeaderCaller.ns_shift.
+Print Assumptions SpecHeaderCaller.field_obsD.
+Print Assumptions CallerHeader.blen_L.
 Print Assumptions CallerBody.krun_shift.
 Print Assumptions CallerBody.krun_pos.
 Print Assumptions CallerBody.run_data.
@@ -1970,8 +1998,8 @@ Print Assumptions CallerCompose.callers_model.
 V
 check_closed "CC caller composition" "$tmp/CheckCC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 76 ] \
-  || { echo "error: expected 76 CC theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 104 ] \
+  || { echo "error: expected 104 CC theorems in the list" >&2; exit 1; }
 
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)

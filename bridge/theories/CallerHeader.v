@@ -35,6 +35,7 @@ From Stdlib Require Import List Bool Arith Lia ZArith.
 From NginxFV Require SpecHeader SpecProcessLine.
 From FvNgxBridge Require BridgeHeaders ParseResume HeaderReads.
 From NginxFV Require SpecLineCaller.
+From NginxFV Require Import SpecHeaderCaller.
 Import ListNotations.
 
 Module C := NginxFV.SpecHeader.
@@ -47,12 +48,6 @@ Module CL := NginxFV.SpecLineCaller.
 Local Open Scope Z_scope.
 
 (** ** The parser under a shift of offsets *)
-
-Definition oshift (a : Z) (o : option Z) : option Z := option_map (fun k => k - a) o.
-
-Definition shiftm (a : Z) (m : C.pm) : C.pm :=
-  C.PM (C.st m) (C.hsh m) (C.idx m) (C.lc m) (C.inv m)
-       (oshift a (C.hns m)) (oshift a (C.hne m)) (oshift a (C.hvs m)) (oshift a (C.hve m)).
 
 Definition shiftr (a : Z) (r : C.res) : C.res :=
   match r with
@@ -85,45 +80,6 @@ Proof.
   replace (k - a + 1) with (k + 1 - a) by lia. apply IH.
 Qed.
 
-(** ** Where a line's state is *)
-
-(** Inside a line: past its first byte, not in the state for an ignored
-    line (only with [r->upstream]). *)
-Definition NS (m : C.pm) : Prop := C.st m <> C.SStart /\ C.st m <> C.SIgnore.
-
-Lemma step_ns s k c m m' : NS m -> C.step false false s k c m = C.RCont m' -> NS m' /\ C.hns m' = C.hns m.
-Proof.
-  unfold NS, C.step. rewrite !andb_false_r. cbn [andb]. intros (N1 & N2) S.
-  destruct m as [q h i l iv x1 x2 x3 x4]. cbn [C.st] in *.
-  destruct q; try congruence;
-    repeat match type of S with context [if ?e then _ else _] => destruct e end;
-    try discriminate S; injection S as <-; cbn; repeat split; discriminate.
-Qed.
-
-Lemma step_fresh s k c m' : C.step false false s k c C.fresh = C.RCont m' -> NS m' /\ C.hns m' = Some k.
-Proof.
-  unfold NS, C.step. rewrite !andb_false_r. cbn [andb C.st C.fresh].
-  intros S. repeat match type of S with context [if ?e then _ else _] => destruct e end;
-    try discriminate S; injection S as <-; cbn; repeat split; discriminate.
-Qed.
-
-Lemma run_ns s : forall l k m m1, NS m -> C.run false false s k l m = C.OAgain m1 -> NS m1 /\ C.hns m1 = C.hns m.
-Proof.
-  induction l as [|c l IH]; intros k m m1 N E; cbn [C.run] in E.
-  - injection E as <-. split; [exact N|reflexivity].
-  - destruct (C.step false false s k c m) as [m'|m'|m'|m'] eqn:S; try discriminate E.
-    destruct (step_ns _ _ _ _ _ N S) as (N' & H'). destruct (IH _ _ _ N' E) as (N1 & H1).
-    split; [exact N1|congruence].
-Qed.
-
-Lemma run_fresh s l k m1 : l <> [] -> C.run false false s k l C.fresh = C.OAgain m1 -> NS m1 /\ C.hns m1 = Some k.
-Proof.
-  destruct l as [|c l]; [intros N; exfalso; exact (N eq_refl)|]. intros _ E. cbn [C.run] in E.
-  destruct (C.step false false s k c C.fresh) as [m'|m'|m'|m'] eqn:S; try discriminate E.
-  destruct (step_fresh _ _ _ _ S) as (N' & H'). destruct (run_ns _ _ _ _ _ N' E) as (N1 & H1).
-  split; [exact N1|congruence].
-Qed.
-
 (** The C call: from the state saved in [*r], the pointers it did not
     write kept. *)
 Lemma call_merged s pos m : PR.Saved m ->
@@ -134,38 +90,8 @@ Qed.
 
 (** ** The caller *)
 
-(** The stream; where the buffer starts in it; the line's start and
-    [b->pos] in the buffer; the parser state (buffer offsets); the lines
-    done and the names and values kept. *)
-Record hcfg := HC { h_w : list Z; h_d : Z; h_p0 : Z; h_pos : Z; h_m : C.pm; h_n : nat;
-                    h_fs : list (list Z * list Z) }.
-
-Definition hbuf (c : hcfg) : list Z := skipn (Z.to_nat (h_d c)) (h_w c).
-
-Definition field (b : list Z) (m : C.pm) : list (list Z * list Z) :=
-  match C.hns m, C.hne m, C.hvs m, C.hve m, C.inv m with
-  | Some a, Some e, Some v, Some t, Some z =>
-      if z =? 0 then [(C.slice b a (e - a), C.slice b v (t - v))] else []
-  | _, _, _, _, _ => []
-  end.
-
-Definition Fields (m : C.pm) : Prop :=
-  exists a e v t z, C.hns m = Some a /\ C.hne m = Some e /\ C.hvs m = Some v /\ C.hve m = Some t /\ C.inv m = Some z.
-
-Inductive HStep : hcfg -> hcfg -> Prop :=
-  | HRead c more : HStep c (HC (h_w c ++ more) (h_d c) (h_p0 c) (h_pos c) (h_m c) (h_n c) (h_fs c))
-  | HAgain c m1 : C.parse false false (hbuf c) (h_pos c) (h_m c) = C.OAgain m1 ->
-      HStep c (HC (h_w c) (h_d c) (h_p0 c) (L.blen (hbuf c)) m1 (h_n c) (h_fs c))
-  | HClear c : h_pos c = L.blen (hbuf c) -> C.st (h_m c) = C.SStart ->
-      HStep c (HC (h_w c) (h_d c + h_pos c) 0 0 (h_m c) (h_n c) (h_fs c))
-  | HMove c a : h_pos c = L.blen (hbuf c) -> C.st (h_m c) <> C.SStart -> C.hns (h_m c) = Some a ->
-      HStep c (HC (h_w c) (h_d c + a) 0 (h_pos c - a) (shiftm a (h_m c)) (h_n c) (h_fs c))
-  | HLine c k m1 : C.parse false false (hbuf c) (h_pos c) (h_m c) = C.ODone k m1 -> Fields m1 ->
-      HStep c (HC (h_w c) (h_d c) (k + 1) (k + 1) C.fresh (S (h_n c)) (h_fs c ++ field (hbuf c) m1)).
-
-Inductive HStar : hcfg -> hcfg -> Prop :=
-  | HS0 c : HStar c c
-  | HS1 c c' c'' : HStep c c' -> HStar c' c'' -> HStar c c''.
+Lemma blen_L x : blen x = L.blen x.
+Proof. reflexivity. Qed.
 
 Definition appf (fs : list (list Z * list Z)) (r : BH.hcres) : BH.hcres :=
   match r with BH.HCDone fs' rest => BH.HCDone (fs ++ fs') rest | o => o end.
@@ -215,7 +141,8 @@ Theorem hinv_step o c c' : HInv o c -> HStep c c' -> HInv o c'.
 Proof.
   intros I St. pose proof I as (Hd & Hp & Hpb & R & D & Ho & Lp).
   assert (Lb : L.blen (hbuf c) = L.blen (h_w c) - h_d c) by (apply CL.blen_skipn; lia).
-  destruct St as [c more|c m1 A|c Pf Q|c a Pf Q Ha|c k m1 Dn Fs]; unfold HInv, hbuf, Loop in *; cbn [h_w h_d h_p0 h_pos h_m h_n h_fs] in *.
+  destruct St as [c more|c m1 A|c Pf Q|c a Pf Q Ha|c k m1 Dn Fs]; rewrite ?blen_L in *;
+    unfold HInv, hbuf, Loop in *; cbn [h_w h_d h_p0 h_pos h_m h_n h_fs] in *.
   - (* read *)
     assert (Lw : L.blen (h_w c ++ more) = L.blen (h_w c) + L.blen more) by apply CL.blen_app.
     assert (Lm : 0 <= L.blen more) by (unfold L.blen; lia).
