@@ -227,6 +227,11 @@
 | `theories/ESSim.v` | ES05–ES07：模拟关系 `SimR`、异步执行到同步 `KStep` 执行的前向模拟 `es_sim`、反向嵌入 `es_embed`、排空时同步可达 `es_drained` |
 | `theories/ESSeg.v`、`ESCore.v` | ES08：第 2 跳状态与事件性质的迁移、未排空时的段定理 `es_seg`；H2/H3 链在每个异步状态上的 `ChainBoundary` 与 ¬`ChainSmuggling`（`es_h2_boundary`、`es_h3_boundary`），排空时的 `ChainIntegrityFull` |
 | `theories/ESWitness.v` | ES09：nginx H2 链的两个请求经异步队列、交错写出与投递、RFC 后端读取直至排空的可达实例 `es_witness` |
+| `theories/ESBlocks.v` | ES12：分层计数块的一般理论（`blk`、`LRun`、`blk_in`、`blk_nodup`、`blk_before`、`blk_fifo`），以及轨迹中事件先后与唯一性的引理 |
+| `theories/ESTrace.v` | ES12–ES17：带历史的异步运行 `ARunH`、异步全局轨迹 `atrace`/`gtrace`；前端投影 `es_front_proj`、后端投影 `es_back_proj`；三态 `es_status`、唯一 `es_unique`、因果 `es_causal`、FIFO `es_fifo`；`AsyncIntegrity` 与 `es_async_integrity`；见 `docs/execution-semantics-v2.md` |
+| `theories/ESChainAsync.v` | ES18：H2/H3 链的 `ChainIntegrityFull` 与 ¬`ChainSmuggling` 绑定到同一次异步执行的历史（`es_h2_async`、`es_h3_async`），不要求排空 |
+| `theories/ESSync.v` | ES19：嵌入的同步执行上 `gtrace = ktrace`（`es_sync_trace`）、排空时两轨迹为置换（`es_drained_perm`）、同步轨迹的立即写出性质 `kt_immediate` |
+| `theories/ESWitness2.v` | ES20：带历史的见证（未入队、已入队未写出、交错后排空），其轨迹不是任何同步执行的轨迹；`es_h2_async` 前提在 SD140 H2 执行上的实例 |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
