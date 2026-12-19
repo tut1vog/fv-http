@@ -10,9 +10,15 @@
     - Matrix.  The S/M/I/V/C/R table of §5 as evidence vectors
       ([row_*]).  A '–' cell is [None]: the dimension does not apply to
       the component (the spec core has no implementation and is not
-      composed; the RFC 9111 cache part has no implementation).  For the
-      order and the level, [fill0] reads '–' as 0, the conservative
-      choice: no evidence on that dimension.  Computed facts: incomparable
+      composed; the RFC 9111 cache part has no implementation).  Two
+      readings of '–', kept apart (PF-F07): [vec_na_as_zero] and
+      [level_na_as_zero] read '–' as 0, the conservative choice (no
+      evidence on that dimension; used for the order between rows);
+      [vec_applicable] and [level_applicable] drop it (the lowest score
+      among the dimensions that apply to the component).  They differ on
+      the spec core (0 / 4) and the cache (0 / 1); the first is never
+      above the second ([na_zero_vs_applicable],
+      [na_zero_le_applicable]).  Computed facts: incomparable
       pairs ([nginx_envoy_incomparable], [node_pingora_incomparable],
       [curl_envoy_incomparable]), one comparable pair
       ([haproxy_le_nginx]), the "take the lowest" levels ([levels]), and
@@ -80,37 +86,90 @@ Definition row_browser  : list (option nat) := map Some [1; 3; 1; 0; 3; 4].
 Definition row_waf      : list (option nat) := map Some [2; 3; 1; 0; 3; 4].
 Definition row_cache    : list (option nat) := [Some 2; Some 3; None; Some 1; Some 2; Some 4].
 
-(** '–' read as no evidence. *)
-Definition fill0 (r : list (option nat)) : Vec := map (fun o => match o with Some n => n | None => 0 end) r.
+(** PF-F07.  '–' read as no evidence: conservative; a dimension that
+    does not apply counts as one with no evidence.  Used for the order
+    between rows. *)
+Definition vec_na_as_zero (r : list (option nat)) : Vec :=
+  map (fun o => match o with Some n => n | None => 0 end) r.
 
-(** The level over the dimensions that apply. *)
-Definition defined (r : list (option nat)) : Vec :=
+(** Only the dimensions that apply to the component. *)
+Definition vec_applicable (r : list (option nat)) : Vec :=
   flat_map (fun o => match o with Some n => [n] | None => [] end) r.
 
-Theorem nginx_envoy_incomparable : Incomparable (fill0 row_nginx) (fill0 row_envoy).
+Definition level_na_as_zero (r : list (option nat)) : nat := level (vec_na_as_zero r).
+Definition level_applicable (r : list (option nat)) : nat := level (vec_applicable r).
+
+
+Theorem nginx_envoy_incomparable : Incomparable (vec_na_as_zero row_nginx) (vec_na_as_zero row_envoy).
 Proof. apply incomparable_b; reflexivity. Qed.
 
-Theorem node_pingora_incomparable : Incomparable (fill0 row_node) (fill0 row_pingora).
+Theorem node_pingora_incomparable : Incomparable (vec_na_as_zero row_node) (vec_na_as_zero row_pingora).
 Proof. apply incomparable_b; reflexivity. Qed.
 
-Theorem curl_envoy_incomparable : Incomparable (fill0 row_curl) (fill0 row_envoy).
+Theorem curl_envoy_incomparable : Incomparable (vec_na_as_zero row_curl) (vec_na_as_zero row_envoy).
 Proof. apply incomparable_b; reflexivity. Qed.
 
-Theorem haproxy_le_nginx : vle (fill0 row_haproxy) (fill0 row_nginx).
+Theorem haproxy_le_nginx : vle (vec_na_as_zero row_haproxy) (vec_na_as_zero row_nginx).
 Proof. apply vleb_spec. reflexivity. Qed.
 
 (** "取最低": the engineering level of each row. *)
 Theorem levels :
-  map (fun r => level (fill0 r))
+  map level_na_as_zero
     [row_spec_core; row_nginx; row_haproxy; row_node; row_pingora; row_curl; row_envoy;
      row_tomcat; row_httpd; row_go; row_browser; row_waf; row_cache]
   = [0; 3; 3; 2; 2; 2; 1; 1; 1; 0; 0; 0; 0] /\
-  level (defined row_spec_core) = 4 /\ level (defined row_cache) = 1.
+  level_applicable row_spec_core = 4 /\ level_applicable row_cache = 1.
 Proof. split; [|split]; reflexivity. Qed.
+
+(** PF-F07: the two readings differ exactly on the rows with a '–'. *)
+Theorem na_zero_vs_applicable :
+  level_na_as_zero row_spec_core = 0 /\ level_applicable row_spec_core = 4 /\
+  level_na_as_zero row_cache = 0 /\ level_applicable row_cache = 1 /\
+  Forall (fun r => level_na_as_zero r = level_applicable r)
+    [row_nginx; row_haproxy; row_node; row_pingora; row_curl; row_envoy;
+     row_tomcat; row_httpd; row_go; row_browser; row_waf].
+Proof. split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|]]]]. repeat constructor. Qed.
+
+Lemma fold_min_in_or r x : fold_left Nat.min r x = x \/ In (fold_left Nat.min r x) r.
+Proof.
+  revert x. induction r as [|u r IH]; intros x; simpl; [left; reflexivity|].
+  destruct (IH (Nat.min x u)) as [E|E]; [|right; right; exact E].
+  rewrite E. destruct (Nat.le_ge_cases x u) as [H|H].
+  - left. apply Nat.min_l, H.
+  - right. left. symmetry. apply Nat.min_r, H.
+Qed.
+
+Lemma level_in a : a <> [] -> In (level a) a.
+Proof.
+  destruct a as [|x r]; [congruence|]. intros _. simpl.
+  destruct (fold_min_in_or r x) as [E|E]; [left; symmetry; exact E|right; exact E].
+Qed.
+
+Lemma applicable_incl r : incl (vec_applicable r) (vec_na_as_zero r).
+Proof.
+  induction r as [|[n|] r IH]; simpl; intros y Hy; [exact Hy| |right; apply IH, Hy].
+  destruct Hy as [<-|Hy]; [left; reflexivity|right; apply IH, Hy].
+Qed.
+
+Lemma applicable_nil r : vec_applicable r = [] -> Forall (fun n => n = 0) (vec_na_as_zero r).
+Proof.
+  induction r as [|[n|] r IH]; simpl; intros E; [constructor|discriminate|constructor; auto].
+Qed.
+
+(** PF-F07: reading '–' as 0 never gives a higher level. *)
+Theorem na_zero_le_applicable r : level_na_as_zero r <= level_applicable r.
+Proof.
+  unfold level_na_as_zero, level_applicable.
+  destruct (vec_applicable r) as [|x a] eqn:E.
+  - apply applicable_nil in E. destruct (vec_na_as_zero r) as [|y b] eqn:F; [reflexivity|].
+    assert (H : In (level (y :: b)) (y :: b)) by (apply level_in; discriminate).
+    rewrite Forall_forall in E. rewrite (E _ H). apply Nat.le_0_l.
+  - apply level_lower, applicable_incl. rewrite E. apply level_in. discriminate.
+Qed.
 
 (** Envoy's level is below nginx's, yet Envoy is not below nginx. *)
 Theorem envoy_nginx_level_lossy :
-  level (fill0 row_envoy) <= level (fill0 row_nginx) /\ ~ vle (fill0 row_envoy) (fill0 row_nginx).
+  level (vec_na_as_zero row_envoy) <= level (vec_na_as_zero row_nginx) /\ ~ vle (vec_na_as_zero row_envoy) (vec_na_as_zero row_nginx).
 Proof.
   split; [apply Nat.leb_le; reflexivity|]. intros H. apply vleb_spec in H. discriminate.
 Qed.

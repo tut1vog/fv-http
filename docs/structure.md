@@ -285,8 +285,10 @@
 | `theories/ProfileAssure.v` | PF41–PF49：Profile 理论与 PF 的连接模块（接受语言与解析层的系统、`Upper` 与覆盖、观察一致性、合同证据、候选集合的三个条件、证据合并与单调性、保证边界）；PF 文件不依赖它；见 `docs/pf-v5.md` |
 | `theories/PFAssure.v` | PF51–PF59：证明保证的统一表示（主张、证据方式、假设种类与剩余义务、范围与非空、依赖、串联与并联组合、证据偏序与工程等级、可信基四层、单调性、报告）；只依赖 Stdlib；见 `docs/pf-v6.md` |
 | `theories/AssureMatrix.v` | PF60：连接模块，把 `docs/assurance.md` 的四层、S/M/I/V/C/R 矩阵和三条已有配对定理写成 `PFAssure` 的主张与报告，不修改原定理；PF 文件不依赖它；见 `docs/pf-v6.md` 第 8 节 |
+| `theories/PFCert.v` | PF-F06、PF61–PF62：派生历史与证书（`DerivedOK` 由有效历史推出）、三种事实来源、规范充分性；只依赖 Stdlib 与 `PFAssure`；见 `docs/pf-v7.md` |
+| `theories/AssureAudit.v` | PF63–PF70：连接模块，用 `PFAssure`、`PFCert` 审计规约核心、Profile、函数模型、C 层证明、组合、SD 六类语义层的代表定理，与 assurance 等级对照，综合摘要；不修改原定理；见 `docs/pf-v7.md` |
 | `theories/PFTransfer.v` | PF31–PF39：具体与抽象语义、观察映射、覆盖与欠近似、性质保持、安全与违反的迁移、假设迁移、条件性保证与非空性的迁移、多层组合；见 `docs/pf-v4.md` |
-| `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v6.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v` |
+| `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v7.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
