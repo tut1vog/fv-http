@@ -1889,32 +1889,36 @@ check_closed "SR3 safety characterization" "$tmp/CheckSR3.v" -R _build/default/t
 # CC: the request-line, header and body callers, composed with c_req (docs/caller-composition.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckCC.v" <<'V'
+From NginxFV Require SpecLineCaller.
 From FvNgxBridge Require CallerLine CallerHeader CallerBody CallerCompose.
-Print Assumptions CallerLine.blen_app.
-Print Assumptions CallerLine.blen_skipn.
-Print Assumptions CallerLine.skipn_skipn_z.
-Print Assumptions CallerLine.seg_skipn.
-Print Assumptions CallerLine.seg_firstn.
-Print Assumptions CallerLine.firstn_plus.
-Print Assumptions CallerLine.seg_split.
-Print Assumptions CallerLine.shift_fresh_rs.
-Print Assumptions CallerLine.j_fresh.
-Print Assumptions CallerLine.run_stream.
-Print Assumptions CallerLine.finish_shift_rc.
-Print Assumptions CallerLine.finish_shift_pos.
-Print Assumptions CallerLine.finish_shift_ver.
-Print Assumptions CallerLine.blank_extend.
-Print Assumptions CallerLine.reach_bound.
-Print Assumptions CallerLine.inv_step.
-Print Assumptions CallerLine.inv_star.
-Print Assumptions CallerLine.inv_init.
-Print Assumptions CallerLine.line_buffer.
-Print Assumptions CallerLine.line_stream.
+Print Assumptions SpecLineCaller.blen_app.
+Print Assumptions SpecLineCaller.blen_skipn.
+Print Assumptions SpecLineCaller.skipn_skipn_z.
+Print Assumptions SpecLineCaller.seg_skipn.
+Print Assumptions SpecLineCaller.seg_firstn.
+Print Assumptions SpecLineCaller.firstn_plus.
+Print Assumptions SpecLineCaller.seg_split.
+Print Assumptions SpecLineCaller.shift_fresh_rs.
+Print Assumptions SpecLineCaller.j_fresh.
+Print Assumptions SpecLineCaller.run_stream.
+Print Assumptions SpecLineCaller.finish_shift_rc.
+Print Assumptions SpecLineCaller.finish_shift_pos.
+Print Assumptions SpecLineCaller.finish_shift_ver.
+Print Assumptions SpecLineCaller.blank_extend.
+Print Assumptions SpecLineCaller.reach_bound.
+Print Assumptions SpecLineCaller.inv_step.
+Print Assumptions SpecLineCaller.inv_star.
+Print Assumptions SpecLineCaller.inv_init.
+Print Assumptions SpecLineCaller.line_buffer.
+Print Assumptions SpecLineCaller.line_stream.
 Print Assumptions CallerLine.line_caller.
-Print Assumptions CallerLine.star_stream.
-Print Assumptions CallerLine.finish_shift_st.
-Print Assumptions CallerLine.line_state.
+Print Assumptions SpecLineCaller.star_stream.
+Print Assumptions SpecLineCaller.finish_shift_st.
+Print Assumptions SpecLineCaller.line_state.
 Print Assumptions CallerLine.line_caller_state.
+Print Assumptions SpecLineCaller.lstar_trans.
+Print Assumptions SpecLineCaller.line_caller.
+Print Assumptions SpecLineCaller.line_caller_state.
 Print Assumptions CallerHeader.shiftm_fresh.
 Print Assumptions CallerHeader.step_shift.
 Print Assumptions CallerHeader.run_shift.
@@ -1966,8 +1970,8 @@ Print Assumptions CallerCompose.callers_model.
 V
 check_closed "CC caller composition" "$tmp/CheckCC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 73 ] \
-  || { echo "error: expected 73 CC theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 76 ] \
+  || { echo "error: expected 76 CC theorems in the list" >&2; exit 1; }
 
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)

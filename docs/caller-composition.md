@@ -77,7 +77,7 @@
 
 ## CC02–CC05：请求行调用方（已完成）
 
-代码在 `bridge/theories/CallerLine.v`，只依赖纯模型 `SpecRequestLine.v`、`SpecProcessLine.v` 与本阶段新复制的 `SpecProcessLineMove.v`（与 fv-nginx `ngx_http_process_request_line-proof` 中的副本逐字节相同，记在 `bridge/nginx/MANIFEST.sha256`）。
+代码原在 `bridge/theories/CallerLine.v`（CPJ 阶段移到 fv-nginx 的 `SpecLineCaller.v`，再按哈希复制回 `bridge/nginx/`，见文末 CPJ 节），只依赖纯模型 `SpecRequestLine.v`、`SpecProcessLine.v` 与本阶段新复制的 `SpecProcessLineMove.v`（与 fv-nginx `ngx_http_process_request_line-proof` 中的副本逐字节相同，记在 `bridge/nginx/MANIFEST.sha256`）。
 
 | 编号 | 定理 | 内容 |
 | --- | --- | --- |
@@ -165,3 +165,49 @@
 - **已由机器检查（P）**：纯层调用方状态机到 `c_req` 的三次调用。覆盖读取分片、AGAIN、缓冲区清空与搬移，以及 chunk 数据分段取出。
 - **仍是人工对应（M），保留在可信基中**：fv-nginx 的关系合同（`Run`/`AL`/`RD`、`PrhModel`、`RbModelChunked`）到这些状态机的对应。上面各节的对照表逐条列出了差别。
 - **VST 层内部（A）**：被调方合同按调用方重述，没有用 `funspec_sub` 连接。
+
+## CPJ01–CPJ05：请求行从 VST 合同投影到调用方（已完成）
+
+fv-nginx 提交 `988ec2c`（PR 4），结果 `ngx_http_process_request_line-proof` 第 2 版。
+
+**CPJ01：版本与依赖。** fv-nginx 原在 `8615ffd`，现固定在 `988ec2c`。工具链是 Rocq 9.1.1、VST 2.17、CompCert 3.18（clightgen 配置为 arm64-macosx）。本阶段在 x86_64-linux 上从各自的发布标签构建了这套工具链，原结果不改一字就能重编通过（约 5 分钟）。需要投影的关系与状态如下：
+
+- `Run` 的七个构造子；
+- `RD` 的五个后置条件（pending、read、again、closed、result）；
+- `parse_pre` 与 `parse_upd`；
+- `AL` 的 crlf 与 move 两支；
+- 不变量 `line_inv`：缓冲区、`pos`/`last`、`[start, last)` 中的字节、`pf_rep` 表示的解析器字段、`Reach`。
+
+**审计发现。** 原来的 `Run` 在解析一步里把模型状态 `m0` 写成存在量，只要求 `parse_pre S1 s m0 o`。`pf_rep` 对 `PKeep` 的字段取 `o` 中的旧值，所以同一组 VST 字段可以代表不同的模型状态，`m0` 不由 `S1` 唯一确定。由此，纯层调用方的 `c_m` 在相邻两步之间不一定连续。不能在投影里假定它连续，那等于把人工对应包装成公理。
+
+**CPJ02：表示关系，从合同里得到，不是人工指定。** 改法是加强合同，让 `Run` 带上模型状态，各处取值如下：
+
+- 解析时用的就是循环带着的 `m`；
+- NGX_AGAIN 之后是 `r_st`；
+- 分配返回 NGX_OK 之后是 `al_st m'`：清空时不变，搬移时 `shift`；
+- `al_ok` 说 `*r` 里的 `request_start` 就是 `s_rs m'`。
+
+读返回 NGX_AGAIN 时，留下的请求仍代表同一个 `m`。VST 证明从循环不变量得到这些，没有新假设：
+
+- `parse_again_inv` 给出 `m' = r_st …`；
+- `alloc_crlf_inv`、`alloc_move_inv` 给出显式见证；
+- `al_ok_of` 由 `reach_ptrs` 与 `run_rs_set` 得到。
+
+表示关系 `LRepS c S s` 只说以下几件事，每一条都由合同自己的关系推出（`line_inv_rep`、`rd_proj`、`again_proj`、`al_proj`）：
+
+- `b->pos` 等于 `c_pos`；
+- `[start, last)` 中的字节 `s` 就是 `cbuf c`；
+- 解析状态是 `Run` 的下标；
+- 另有边界：`pos ≤ last ≤ cap ≤ PTRDIFF_MAX`、`ready` 是标志、`c_d` 在流内。
+
+| 编号 | 定理（`Verif_process_line_proj.v`） | 内容 |
+| --- | --- | --- |
+| CPJ03 | `rd_proj`、`rd_again`、`rd_stop_nohdr` | 读到字节：缓冲区里还有字节时什么也不做，否则 `LRead` 新字节。新字节由 `post_read` 保持前缀和 `Vubyte` 单射得到。读返回 NGX_AGAIN：缓冲区不变。读返回 NGX_AGAIN/ERROR 时事件里没有交给头部处理 |
+| CPJ04 | `again_proj`、`al_proj` | NGX_AGAIN 是 `LAgain`（`b->pos` 到缓冲区末尾，状态是 `r_st`）。`AL` 清空是 `LClear`；`AL` 搬移是 `LMove`：`AL` 给出的偏移 `a'` 与模型的 `request_start` `a` 由 `offset_inj` 相等，`relocP` 后的缓冲区是 `bytes (sublist a len s)` |
+| CPJ05 | `run_proj` | 每个 `Run` 都由 `LStep` 有限步模拟（`LStar c c'`），事件分成前缀（无交接）与出口 `Last c' Et fin`。出口有四种：处理函数返回（请求保留，仍代表 `c_m c'`）、NGX_OK 后接 `Ok`、解析错误、满缓冲区（414 或无内存） |
+| CPJ05 | `run_headers` | 事件把 `Sh` 交给 `ngx_http_process_request_headers` 时，行在某个调用方状态以 NGX_OK 结束，版本 ≥ 1000；`Sh` 的缓冲区与 `b->pos` 就是该状态的 |
+| CPJ05 | `run_headers_stream` | 从新请求出发（`line_inv S0 s0 p0 PNull fresh o`，`pos = p0`），结合 `SpecLineCaller.line_caller`：返回码、版本、位置与在整条流上调用一次解析器相同 |
+
+`SpecLineCaller.v` 是 CC02–CC05 的纯层（`cfg`、`LStep`、`Inv`、`line_caller` 等）原样移到 fv-nginx，加上 `lstar_trans`。fv-http 按 `MANIFEST.sha256` 固定它；`CallerLine.v` 只保留 `line_caller`、`line_caller_state` 两个包装（`scripts/impl-deps.py` 与对应表用这两个名字），`CallerHeader`、`CallerBody`、`CallerCompose` 的 `CL` 改为指向 `NginxFV.SpecLineCaller`。`Print Assumptions`：fv-nginx 的 `run_headers_stream` 只依赖 `prop_ext` 与 `functional_extensionality_dep`（VST 自带）；fv-http 的 CC 段增加到 76 条，全部闭合。
+
+对照表 M13 改为 off：VST 语句是 `Verif_process_line_proj.run_headers_stream`，模型文件是 `SpecLineCaller.v`，桥接定理是 `CallerLine.line_caller`。仍然留下的前提见 `docs/impl-closure.md` 的 CPJ 节：第一次调用的状态、跨调用、被调方合同（A）、`Ok` 之后的头部状态、出错路径。头部（CPJ06/CPJ07）与请求体（CPJ08）的投影尚未做。

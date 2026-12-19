@@ -24,7 +24,7 @@
     - [callers_c_req]: the three, glued on one stream. *)
 
 From Stdlib Require Import List Bool Arith Lia ZArith.
-From NginxFV Require SpecRequestLine SpecProcessLine SpecProcessLineMove SpecHeader SpecChunked SpecPrhHeader.
+From NginxFV Require SpecRequestLine SpecProcessLine SpecProcessLineMove SpecLineCaller SpecHeader SpecChunked SpecPrhHeader.
 From FvHttp Require NgxPolicy.
 From FvNgxBridge Require BridgeHeaders BridgeChunked HeaderReads CallerLine CallerHeader CallerBody ImplDecide.
 Import ListNotations.
@@ -38,7 +38,8 @@ Module P := NginxFV.SpecPrhHeader.
 Module BH := FvNgxBridge.BridgeHeaders.
 Module BC := FvNgxBridge.BridgeChunked.
 Module HR := FvNgxBridge.HeaderReads.
-Module CL := FvNgxBridge.CallerLine.
+Module CL := NginxFV.SpecLineCaller.
+Module CLW := FvNgxBridge.CallerLine.
 Module CH := FvNgxBridge.CallerHeader.
 Module CB := FvNgxBridge.CallerBody.
 Module D := FvNgxBridge.ImplDecide.
@@ -66,8 +67,8 @@ Theorem line_c_req w c z : CL.LStar (CL.Cfg w 0 0 RL.PNull 0 RL.fresh) c ->
 Proof.
   intros S Na. cbv zeta.
   assert (H0 : 0 <= 0 <= PL.blen w) by (unfold PL.blen; lia).
-  destruct (CL.line_caller 0 w c H0 S Na) as (E1 & E2 & E3). cbv zeta in E1, E2, E3.
-  pose proof (CL.line_caller_state 0 w c H0 S Na) as E4.
+  destruct (CLW.line_caller 0 w c H0 S Na) as (E1 & E2 & E3). cbv zeta in E1, E2, E3.
+  pose proof (CLW.line_caller_state 0 w c H0 S Na) as E4.
   rewrite rl_parse_ext by (rewrite <- E1; exact Na).
   split; [auto|]. split; [auto|]. split; [exact E3|exact E4].
 Qed.

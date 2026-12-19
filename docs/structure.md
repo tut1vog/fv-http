@@ -53,7 +53,7 @@
 | `bridge/theories/ImplSRWit.v` | SR08：边界与内容的必要性见证（`short_unsafe`、`drop_unsafe`） |
 | `bridge/theories/ImplSR2.v` | SR2：边界与内容合同 `BoundaryContentOn` 足以推出 `XSafe`（`bc_xsafe`、`bc_xsafe_err`），严格弱于 `SafeRefinesOn`（`bc_not_safe`）；只拒绝 1xx 与 CONNECT 的 nginx 读者 `ngx_min` 与 `min_xsafe`；充分、不可删除、必要的区分与可达读取 `ReachRead`；`ImplRR`、`ImplSD`、`ImplEA` 的节现在假设 `BoundaryContentOn`（`_bc` 定理），原定理保留为实例；见 `docs/minimal-contract.md` |
 | `bridge/theories/ImplSR3.v` | SR3：读者安全的刻画。RR 模型中 `RRSafeIn ⟺ ObservableBoundaryContentOn (EnabledRead ..)`（`safety_characterization`）；长度边界与字节边界（`obs_bc_iff`、`xpad_not_bc`、`byte_boundary_unnecessary`）；使能读取 `EnabledRead`；只看观察的运行等价 `rrstep_obs`；必要性 `obs_necessary` 不依赖任何读者合同；`ImplRR`、`ImplSD`、`ImplEA` 的节现在只假设使能读取处的合同 `ReadContractOn`（`_rc` 定理）；见 `docs/safety-characterization.md` |
-| `bridge/theories/CallerLine.v` | CC02–CC05：请求行调用方的纯层状态机（读取、AGAIN、清空、搬移），任意分片下等于整条流上的一次解析（`line_caller`）；见 `docs/caller-composition.md` |
+| `bridge/theories/CallerLine.v` | CC02–CC05：请求行调用方的纯层状态机（读取、AGAIN、清空、搬移），任意分片下等于整条流上的一次解析（`line_caller`）。CPJ 起状态机本身在 `bridge/nginx/SpecLineCaller.v`（fv-nginx 固定副本，那里证明了 VST 合同 `Run` 由它模拟），本文件只留两个包装；见 `docs/caller-composition.md` |
 | `bridge/theories/CallerHeader.v` | CC06：头部调用方的纯层状态机（读取、AGAIN、清空、按 `header_name_start` 搬移、逐行收下字段），头部结束时等于整条流上的 `hcaller`（`header_caller`）；见 `docs/caller-composition.md` |
 | `bridge/theories/CallerBody.v` | CC07：请求体调用方（chunked：读取、AGAIN、OK、分段取数据、复用缓冲区；定长），NGX_DONE 时等于 `BridgeChunked.caller`（`body_caller_bc`、`length_caller`）；见 `docs/caller-composition.md` |
 | `bridge/theories/CallerCompose.v` | CC08、CC09：三个调用方与 `c_req` 的三次调用对应（`callers_c_req`），`c_req` 与 nginx 模型接受的请求的字段与正文就是调用方的结果（`callers_accept`、`callers_model`） |
@@ -61,6 +61,7 @@
 | `bridge/theories/ImplLimits.v` | IC07：实现上限。带上限的 nginx（`LStep`：只提交 `within` 上限的请求，超限或超时就关闭）的每一步都是 `ImplRaw` 的步（`lstep_raw`、`lreach_raw`）；`impl_raw_secure` 对任意上限值成立，且转发的每个请求都在上限内（`lim_impl_raw_secure`、`lim_within`） |
 | `bridge/theories/ImplExact.v` | IC09：双向结论加上完整写出与全局请求 id。`XObs`（`BObs` 加连接上请求的全局 id）、`XSafe`（`BSafe`、`OutExact`、`IdsExact`、id 不重复）；模型满足它（`rr_model_xsafe`），传递定理 `xr_transfer`，`ImplBi` 实例 `bi_impl_secure_exact` |
 | `bridge/nginx/SpecStatusLine.v`、`SpecConnType.v` | IC08、IC04：fv-nginx 纯模型的固定副本（`MANIFEST.sha256`） |
+| `bridge/nginx/SpecLineCaller.v` | CPJ：请求行调用方的纯层状态机与 `line_caller`，fv-nginx `ngx_http_process_request_line-proof` 第 2 版的固定副本（`MANIFEST.sha256`）；fv-nginx 在同一工程里证明 VST 合同 `Run` 由它模拟（`run_headers_stream`） |
 | `docs/impl-closure.md`、`docs/impl-closure-map.tsv`、`scripts/check-impl-closure.py` | IC：固定版本与配置、C 函数到主定理的对应表（脚本检查）、调用方审计、上限映射、实现级 Assurance Matrix |
 | `docs/response-contract.md` | RC：响应读者合同收窄到 `ResponseDomain`，RC01–RC10 的定理、各层前提与依赖审计 |
 | `bridge/theories/ImplContractEA.v` | 解析器契约到 EA3（BK08–BK10）：单连接状态机 `cstep`，契约推出 `FSimStd`（`contract_fsim`），观察保持与模型安全 `SafeConn`，传递定理 `contract_impl_secure`，独立实现的集成实例 `indep_impl_secure`；见 `docs/impl-evidence.md` 第 17 节 |
