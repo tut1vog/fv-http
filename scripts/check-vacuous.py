@@ -139,9 +139,18 @@ def rocq(cmds):
 
 
 # The chunks of one round are independent `rocq compile` runs (each loads
-# HEADER and prints its own names), so they run side by side, at most one
-# per CPU; the results are merged in chunk order, as if run one by one.
-JOBS = int(os.environ.get("CHECK_JOBS") or os.cpu_count() or 1)
+# HEADER and prints its own names), so they run side by side; the results
+# are merged in chunk order, as if run one by one.  One run peaks near
+# 6 GB, so the number side by side is bounded by the memory available as
+# well as by the CPUs (a 16 GB CI runner takes two).
+def default_jobs():
+    cpus = os.cpu_count() or 1
+    try:
+        avail_kb = next(int(l.split()[1]) for l in open("/proc/meminfo") if l.startswith("MemAvailable:"))
+    except (OSError, StopIteration):
+        return 1
+    return max(1, min(cpus, avail_kb // (6 * 1024 * 1024)))
+JOBS = int(os.environ.get("CHECK_JOBS") or default_jobs())
 def pmap(f, xs):
     with ThreadPoolExecutor(max(1, min(JOBS, len(xs)))) as ex:
         return list(ex.map(f, xs))
