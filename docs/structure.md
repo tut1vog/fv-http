@@ -223,6 +223,10 @@
 | `theories/SDTransJoint.v` | 前端、HTTP/1.1 中间节点、后端的联合执行 `KStep` 及其轨迹 `ktrace`；由执行推出 `BridgeSafe`、`MidSafe`、生命周期与 `CommitOnce`；`lift` |
 | `theories/SDTransJointH.v` | H2/H3 → H1 → H1 综合定理 `h2_joint_e2e`、`h3_joint_e2e` 及两个非空联合实例 |
 | `theories/JointRun.v` | 两个联合实例的计算部分（第 2 跳的投递与两次读取，`vm_compute`），供 `SDTransJointH` 使用 |
+| `theories/ESAsync.v` | ES02–ES04：异步 FIFO 转发的状态 `ast` 与迁移 `AStep`（前端提交、入队、出队写入、后端执行分开），队列守恒 `es_qinv`、`es_conserve_all`、`es_source_map`，可排空性 `es_drainable`；见 `docs/execution-semantics-v1.md` |
+| `theories/ESSim.v` | ES05–ES07：模拟关系 `SimR`、异步执行到同步 `KStep` 执行的前向模拟 `es_sim`、反向嵌入 `es_embed`、排空时同步可达 `es_drained` |
+| `theories/ESSeg.v`、`ESCore.v` | ES08：第 2 跳状态与事件性质的迁移、未排空时的段定理 `es_seg`；H2/H3 链在每个异步状态上的 `ChainBoundary` 与 ¬`ChainSmuggling`（`es_h2_boundary`、`es_h3_boundary`），排空时的 `ChainIntegrityFull` |
+| `theories/ESWitness.v` | ES09：nginx H2 链的两个请求经异步队列、交错写出与投递、RFC 后端读取直至排空的可达实例 `es_witness` |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
