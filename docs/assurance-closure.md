@@ -103,7 +103,7 @@ hop 2 的前缀定理不受影响，`conn_body_le`、`fwdable_of_parts` 改为�
 | 定理前提（写出器） | `concat (part b) = b` |
 | 模型选择 | 客户端写 `qw_ok` 的请求，可在中途停下（`CWrite`、`CAbort`）；后端是 RFC 读者 `spec_full_mr q` |
 | 已证并在依赖链上 | 上表「用到」的全部引理；`buf_inv`（含 `Tiles`）、`fwdable_of_parts`、`ImplSecure.impl_chain_secure`、`ImplConn.creach_jreach` |
-| 实现可信基 | T1（fv-nginx 的 VST 证明，外部）、T3、T5、T7 的调用方部分（人工核对）、T9 配置、T10 连接与事件、T11 实现上限、T12 后端读者；见 `docs/impl-refinement.md` |
+| 实现可信基 | T1（VST 证明，`implementations/nginx/proofs/`，被调方合同为假设）、T3、T5、T7 的调用方部分（人工核对）、T9 配置、T10 连接与事件、T11 实现上限、T12 后端读者；见 `docs/impl-refinement.md` |
 
 ### `ImplRaw.impl_raw_secure`（输入域 D2、D3：任意字节、截断、分片、提前关闭）
 

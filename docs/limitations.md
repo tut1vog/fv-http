@@ -1,0 +1,58 @@
+# 已知局限
+
+本文是已知局限的统一入口。每一项只写结论和链接；细节、证据和历史在被链接的审计文档里。研究线之间的关系见 [`architecture.md`](architecture.md)，后续工作见 [`roadmap.md`](roadmap.md)。
+
+## 1. 范围
+
+- **只在模型中。** 本项目只做形式化证明和模型中的见证（`*_smuggles`、`*_bypass`、`*_witness`）。不在真实软件或真实环境中复现走私或其他漏洞，也不搭建用于复现的实验环境。所以任何结论推到真实部署，都要经过第 3 节的外部义务。
+- **结论都是关于模型的定理。** 推到真实程序时的等级（L1–L4）逐条列在 [`assurance.md`](assurance.md) 第 4、5 节。配对定理大多只到 L1，因为前端写出器多是读源码写的模型；nginx 默认配置作前端是例外。
+
+## 2. 可信基
+
+| 项 | 内容 | 详细 |
+| --- | --- | --- |
+| Rocq 内核 | 主理论在 Rocq 9.3 下检查，不含 `Admitted`、不依赖公理 | `scripts/check-assumptions.sh` |
+| 两个工具链 | nginx 的 VST 证明在 Rocq 9.1.1、VST 2.17 下检查；桥接定理在 Rocq 9.3 下检查。两边引用同一份纯模型源文件，由两个工具链分别编译，没有一次内核检查跨过两边 | [`nginx-port.md`](nginx-port.md) 第 4 节 |
+| 被调方合同 | nginx 14 个 VST 单元假设 67 条被调函数合同：8 条有本仓库移植的证明，18 条在 fv-nginx 中有证明但没有移植，41 条没有证明。这三类在本仓库的定理里都是假设：调用方假设的合同与被调方证明的合同之间没有机械化的 `funspec_sub` | `implementations/nginx/callee-contracts.tsv`、[`nginx-port.md`](nginx-port.md) 第 2 节 |
+| VST 参数 | `Verif_hash_find.base_aligned8`（哈希表基址按 8 字节对齐），`ngx_http_process_request_header-proof` 审计中的唯一额外假设 | [`nginx-port.md`](nginx-port.md) 第 5 节 |
+| CompCert | Clight 语义与 `clightgen` 3.18 的翻译（arm64-macosx 配置，一个单元用 x86_64-linux 的 clightgen） | [`nginx-port.md`](nginx-port.md) 第 4 节 |
+| 模型即规约 | H2 连接状态机、HPACK/QPACK 解码器、nginx 的 H2/H3 翻译、`CompTrace` 等模型定义本身 | [`trusted-base.md`](trusted-base.md) 第 6 节 |
+| 实现对应 | nginx HPACK/QPACK 解码与模型一致（A7、A9）、按 `qw_bytes_sp` 序列化、提交时转发且只用一条上游连接（A14） | [`trusted-base.md`](trusted-base.md) 第 6、7 节 |
+| SD 分支 | 读方契约、前端解码、中间节点与后端规范 | [`smuggling-trusted-base.md`](smuggling-trusted-base.md) |
+
+## 3. 外部义务
+
+这些问题本仓库不打算用定理覆盖，或者只覆盖了一部分。编号沿用 [`smuggling-core-v1.md`](smuggling-core-v1.md) 第 5 节。
+
+| 编号 | 内容 | 状态 |
+| --- | --- | --- |
+| O2 | SD v1.0 的定义覆盖现实中被称为走私的现象 | DA 证明了 SD 与若干独立原则在共享载体上一致，但「现实中的走私恰好由这些原则刻画」仍未证明（[`da-h3obs-v1.md`](da-h3obs-v1.md) 第 9 节）；`kettle-mapping.md` 是逐类的概念映射 |
+| O5 | 读方契约 `faithful_tr`、`MsgFaithful` 在实际读方上成立 | 未完成 |
+| O6 | H2/H3 前端解码符合 RFC 9113/9114 | 部分：解码唯一性已证 |
+| O9 | 各实现的 profile 覆盖真实行为 | 函数模型有全称精化（L3），代码证明只到第 4 节所列部分；闭源实现只能得到候选 profile（`UpperEvidence.consistency_not_coverage`） |
+| O10 | 执行模型覆盖现实调度 | ES 扩展到异步 FIFO、中止关闭、顺序重试；第 5 节所列仍未覆盖 |
+| O-e | H2 读方内部的实际数据来源 | 未定义；H3 已由 `DAH3Obs.h3_obs_equal` 回答 |
+
+## 4. 代码层证明的未接部分
+
+| 实现 | 已接 | 未接 | 详细 |
+| --- | --- | --- | --- |
+| nginx | 请求行、头部行、chunked、`validate_host`、`process_request_header`、状态行、默认配置下的 `ngx_http_proxy_create_request`；三个调用方（请求行、头部、请求体）的状态机由 VST 合同模拟 | `ngx_http_process_connection`、unique header 检查、`ngx_http_alloc_large_header_buffer`（缓冲区搬移）、1xx 处理、默认以外配置的写出器；调用方之间的部分仍有人工核对（T3、T5、T7） | [`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)、[`modeling-gaps.md`](modeling-gaps.md) 第 12 节 |
+| HAProxy | chunk 与 Content-Length 解析的 VST 证明；主解析器 `h1_headers_to_hdr_list` 在 Clight 上证到请求行、头部段与 `http_msg_last_lf` 的组合 | 函数入口与收尾；与函数模型的桥接 | `implementations/haproxy/` |
+| curl | 数字解析、Content-Length 循环、`Curl_verify_header`、chunk 解码器的 VST 证明 | 与函数模型的桥接 | `implementations/curl/` |
+| 其他实现 | Node.js、Pingora 有函数模型；Envoy、Tomcat、Apache、Go、浏览器只有 profile 模型 | 代码层证明 | [`assurance.md`](assurance.md) 第 3 节 |
+
+## 5. 模型的范围
+
+| 研究线 | 局限 | 详细 |
+| --- | --- | --- |
+| 主规范 | 拒绝分支上 `Allowed` 有意过度近似（上限类状态码），与 profile 并集相等只对接受分支成立；连接生命周期不由 `req_unique` 给出 | `Ambiguity.allowed_reject_not_complete`、[`theorems.md`](theorems.md) 附录 A |
+| 协议面 | `BodyDev` 偏差词汇、连接级 profile、时间、Expect/100-continue、隧道、读粒度、缓存与 desync 的组合等缺口 | [`modeling-gaps.md`](modeling-gaps.md) 总表 |
+| Profile v2 | 只冻结了陈述与 51 个核心定义句，这些定义的传递依赖没有完整冻结；对任意闭源产品没有无条件保证 | [`profile-research-summary.md`](profile-research-summary.md) 第 2、10 节 |
+| SD v1.0 | 生命周期需要 `ChainIntegrityFull`，`ChainIntegrity3` 不够；内容保证只到规范化层级；SD 自身的执行模型是一对一立即转发 | [`smuggling-core-v1.md`](smuggling-core-v1.md) 第 6 节 |
+| ES | 单连接、无连接池；一条连接只承载一次尝试，同一连接上的重试没有建模；没有后端响应；重试的具体实例用 `nat` 载体；`BoundaryOK` 与 SD 语义层的对应只是解释 | [`execution-semantics-v6.md`](execution-semantics-v6.md) 第 11 节，以及 v1–v5 各自的限制一节 |
+| DA | 独立性是语法上的（定义闭包不含 SD 定义）；所有候选共享载体假设 S1–S3；H1 上只证明了执行 ⇒ `H1Rep` 一个方向 | [`da-independence-v1.md`](da-independence-v1.md) 第 8 节、[`da-h1-v1.md`](da-h1-v1.md) 第 7 节 |
+
+## 6. 文档
+
+研究过程中的阶段报告（`smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等）保留原样，作为历史记录。其中的结论如果被后续阶段更正，以后续文档和本文为准；当前有效的清单是 [`theorems.md`](theorems.md)、[`smuggling-core-v1.md`](smuggling-core-v1.md) 与 [`profile-research-summary.md`](profile-research-summary.md)。

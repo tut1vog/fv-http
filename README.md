@@ -1,46 +1,90 @@
 # fv-http
 
-HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文分帧（RFC 9112，请求与响应两个方向）的主规范（master spec）和可执行的参考解析器；在它之上有：
+用 Rocq 形式化 HTTP 报文分帧与请求走私。本项目只做形式化证明和模型中的见证，不在真实软件或真实环境中复现走私，也不搭建复现环境。
 
-- HTTP/2、HTTP/3（RFC 9113、7541、9114、9204）的线格式、帧层、流状态与报文层，以及 H2/H3 → H1 的降级翻译；
-- 实现模型：nginx 1.31.10、HAProxy 3.5.0、Node.js 26.15.0（llhttp 9.5.0）、Pingora 0.9.1、curl 8.24.0 的函数模型，Envoy 1.40.2、Tomcat 11.0.30、Apache httpd 2.4.72、Go 1.27.5 net/http 的 profile 模型，浏览器（Chromium、Firefox）作客户端；
-- 配对定理：前端写出、后端读入，后端按位置读出的请求序列是前端转发序列的前缀（不走私），统一在 `theories/Refine.v` 的组合定理下；H2/H3 客户端经 nginx、HAProxy、Envoy 降级到 H1 后端也有同样的定理；
-- WAF（ModSecurity v2/v3、Coraza）作为检查器的不绕过定理，缓存（RFC 9111）与缓存键，PortSwigger（James Kettle）desync 工作的逐类映射；
-- 模型中的走私与 bypass 见证（`*_smuggles`、`*_bypass`、`*_witness`）：在模型上可计算，说明某个前提一旦去掉结论就不成立；
-- 代码层证明：nginx 解析器经 `implementations/nginx/proofs` 的 VST 证明桥接；HAProxy 的 chunk 与 Content-Length 解析有 VST 证明，主解析器 `h1_headers_to_hdr_list` 在 Clight 上已证到请求行、头部段与 `http_msg_last_lf` 的组合（`rq_hdrs_ok`），函数入口与收尾、与模型的对应还在做；curl 的数字解析、Content-Length 循环、`Curl_verify_header` 和 chunk 解码器 `httpchunk_readwrite` 有 VST 证明（`implementations/haproxy/`、`implementations/curl/`）；nginx 的上游请求写出器 `ngx_http_proxy_create_request`（默认配置）经 `implementations/nginx/proofs` 的 VST 证明桥接到 `Pair.ngx_fwd`（`implementations/nginx/bridge/BridgeProxyRequest.v`）；
-- 独立来源的用例对照：h2spec、gRPC 官方文档与互通测试、RFC 9204 附录 B、RFC 9114 §4.2–§4.3，以及 H3 请求流经 QPACK 解码器连接的组合用例，交给抽取出的模型，不运行任何实现（`validation/xcheck/`，见下文「独立用例对照」）。
+## 研究成果概览
+
+**要解决的问题。** 两个 HTTP 组件对同一串字节切出不同的请求边界时，就会发生请求走私：前端以为转发了一条请求，后端却读出两条，或者读出一条前端没有发出的请求。本项目回答三个问题：
+
+1. 什么是走私？要有一个与协议无关、可以机器检查的定义。
+2. 什么条件下不会走私？要从 RFC 一路证到具体实现的组合，并说明结论在更现实的执行下还成立多少。
+3. 读不到源码时还能保证什么？
+
+**原创理论结果。**
+
+- **与协议无关的走私定义（SD v1.0，冻结）。** 一跳走私是读方提交的请求不能归属任何写方报文，或者两次提交共用一个起点（`BoundaryViolation`）；链级走私是某一跳发生走私（`ChainSmuggling`）。这个定义在良构 HTTP/1.1 上与经典的 K3 定义等价（`SDConsolidate.h1_msg_boundary`），所以是保守扩展；它是请求完整性违反的真子类（`SDConsolidate.corruption_strict`）。总结见 [`docs/smuggling-theory-summary.md`](docs/smuggling-theory-summary.md)。
+- **定义充分性（DA）。** 从不引用 SD 定义的五个独立安全原则出发，在共享载体上重新推出 SD 的判定，并给出每个前提必要性的反例。独立的事件表示在 H1、H2、H3 上都与 SD 载体一致（`DAAbs.evsafe_iff`、`DAMux.msafe_iff`、`DAH3Obs.h3_obs_equal`）。
+- **执行语义（ES）。** 把 SD 的一对一立即转发扩展为异步 FIFO、部分写入与连接关闭、顺序重试，证明链级安全结论迁移到这些执行上（`ESChainAsync.es_h2_async`、`ESAbortChain.es_h2_xboundary`、`ESRetryConc.es_z_safe`）。其中证明了重复提交不是走私：每条连接都边界完整时，任意重试仍可重复提交（`ESRetryWitness2.i_dup`）。
+- **闭源 Profile（Profile v2，冻结）。** 观测只能缩小候选，不能独立确立实现的语义（`UpperEvidence.consistency_not_coverage`）；契约、观测记录和比较证书给出后，上界、扩展上界、生命周期安全与最优参考的认证都有机器证明（`ProfileV2.profile_v2_baseline`）。总结见 [`docs/profile-research-summary.md`](docs/profile-research-summary.md)。
+- **从 C 代码到组合定理。** nginx 1.31.10 的请求解析与上游写出由 VST 证明计算函数模型，三个调用方状态机组合成实现层判定，实现连接状态机模拟到链模型，最终得到实现层的不走私定理（`ImplSecure.impl_no_smuggle`）。
+
+**已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
+
+- RFC 9112 的可执行参考解析器留在 RFC 关系内，任何两个 RFC profile 对同一输入切出相同的边界（`Main.spec_sound`、`Ambiguity.req_unique`）；
+- nginx、HAProxy、Node.js、Pingora、curl 的函数模型对各自 profile 的精化；
+- 配对、降级（H2/H3 → H1）、WAF、存储转发链上的不走私定理；
+- SD v1.0 的 38 条核心定理，DA01–DA60、ES01–ES60 的结论；
+- Profile v1、v2 的基线命题。
+
+完整索引见 [`docs/theorems.md`](docs/theorems.md)。
+
+**有条件的。** 推到真实程序时，结论依赖以下前提（[`docs/limitations.md`](docs/limitations.md)）：
+
+- 模型与实现一致。nginx 的核心路径有代码层证明（L4），其余实现多是函数模型（L3）或读源码写的 profile（L1–L2）；
+- nginx 的 VST 证明假设 67 条被调函数合同、一个对齐参数 `base_aligned8`，并且在与主理论不同的 Rocq 版本下检查；
+- 读方契约、前端解码、profile 覆盖真实行为、执行模型覆盖现实调度，这些是外部义务；
+- SD 定义刻画现实中的走私（O2），DA 支持它，但没有证明。
+
+**从哪里开始读。**
+
+1. [`docs/architecture.md`](docs/architecture.md)：研究线之间的关系，标出哪些已证、哪些是概念对应、哪些待证；
+2. [`docs/theory-guide.md`](docs/theory-guide.md)：核心概念与按主题的阅读路径；
+3. [`docs/theorems.md`](docs/theorems.md)、[`docs/limitations.md`](docs/limitations.md)、[`docs/roadmap.md`](docs/roadmap.md)：定理索引、已知局限、后续方向。
 
 设计文档：<https://claude.ai/artifact/2d5Enbz1v9etTDz4sY9STV>
 
+## 覆盖范围
+
+核心是 HTTP/1.1 报文分帧（RFC 9112，请求与响应两个方向）的主规范和可执行的参考解析器。在它之上有：
+
+- HTTP/2、HTTP/3（RFC 9113、7541、9114、9204）的线格式、帧层、流状态与报文层，以及 H2/H3 → H1 的降级翻译；
+- 实现模型：nginx 1.31.10、HAProxy 3.5.0、Node.js 26.15.0（llhttp 9.5.0）、Pingora 0.9.1、curl 8.24.0 的函数模型；Envoy 1.40.2、Tomcat 11.0.30、Apache httpd 2.4.72、Go 1.27.5 net/http 的 profile 模型；浏览器（Chromium、Firefox）作客户端；
+- 配对定理：前端写出、后端读入，后端按位置读出的请求序列是前端转发序列的前缀（不走私），统一在 `theories/Refine.v` 的组合定理下；H2/H3 客户端经 nginx、HAProxy、Envoy 降级到 H1 后端也有同样的定理；
+- WAF（ModSecurity v2/v3、Coraza）作为检查器的不绕过定理，缓存（RFC 9111）与缓存键，PortSwigger（James Kettle）desync 工作的逐类映射；
+- 模型中的走私与 bypass 见证（`*_smuggles`、`*_bypass`、`*_witness`）：在模型上可计算，说明某个前提一旦去掉结论就不成立；
+- 代码层证明（`implementations/`）：
+  - nginx：请求行、头部行、chunked、Host 校验、`process_request_header`、状态行与默认配置下的上游写出器 `ngx_http_proxy_create_request` 的 VST 证明，经桥接定理连到函数模型（`implementations/nginx/`）；
+  - HAProxy：chunk 与 Content-Length 解析有 VST 证明，主解析器 `h1_headers_to_hdr_list` 在 Clight 上已证到请求行、头部段与 `http_msg_last_lf` 的组合，函数入口与收尾、与模型的对应还在做；
+  - curl：数字解析、Content-Length 循环、`Curl_verify_header` 和 chunk 解码器 `httpchunk_readwrite` 有 VST 证明；
+- 独立来源的用例对照：h2spec、gRPC 官方文档与互通测试、RFC 9204 附录 B、RFC 9114 §4.2–§4.3，以及 H3 请求流经 QPACK 解码器连接的组合用例，交给抽取出的模型，不运行任何实现（`validation/xcheck/`）。
+
 ## 可信等级
 
-**先读 [`docs/assurance.md`](docs/assurance.md)**（按结论列出依赖、精化方向、未验证假设和等级）。要点：
+逐条结论的依赖、精化方向、未验证假设和等级见 [`docs/assurance.md`](docs/assurance.md)。要点：
 
-- **结论都在模型里证明。** `theories/` 不含 `Admitted`、不依赖公理；推到真实程序还要求模型与代码一致，这一步证据强弱不一。
+- **结论都在模型里证明。** `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`、不依赖公理；推到真实程序还要求模型与代码一致，这一步证据强弱不一。
 - **等级**：L4 模型与 C 代码之间有机器证明；L3 对手写函数模型有全称精化；L2 profile 模型加有限实测；L1 只读源码。一条结论取所依赖部分的最低等级。配对（不走私）定理大多只到 L1，因为前端写出器多是读源码写的模型；nginx 默认配置作前端是例外（nginx→nginx L4，nginx→HAProxy L3）。
 - **闭源 profile 推断的保证是有条件的**（`docs/impl-evidence.md` 第 20、21 节）：
   - 有源码并且有契约证明时，结论是机器证明的条件保证；
   - 闭源但有可信的厂商契约或其他实现证据时，结论是建立在外部证据上的条件保证；
   - 完全黑盒、只有有限观测时，只能得到候选 profile，无法无条件确认它覆盖实现（`consistency_not_coverage`）。
-  - 整个研究分支（AA–BW）的结论、信任假设、正反例和证据等级汇总在 [`docs/profile-research-summary.md`](docs/profile-research-summary.md)。
-- **不在真实环境复现。** 按项目决定，本仓库只做形式化证明和模型中的见证。
-- **审计都在 CI 中**：公理检查、清单定理（`docs/assurance.md`）、端到端（`docs/assurance-e2e.md`）、旧证明迁移（`docs/legacy-proof-audit.md`）、SD 定义、实现精化依赖（`docs/assurance-closure.md`）。可信基见 [`docs/trusted-base.md`](docs/trusted-base.md)，前提可满足性见 `theories/NonVacuous.v`。
+- **审计都在 CI 中**：公理检查、清单定理（`docs/assurance.md`）、端到端（`docs/assurance-e2e.md`）、旧证明迁移（`docs/legacy-proof-audit.md`）、SD 定义（`check-sd`）、DA（`check-da`）、ES（`check-es`）、实现精化依赖（`docs/assurance-closure.md`）、三个实现的代码层证明。可信基见 [`docs/trusted-base.md`](docs/trusted-base.md)，前提可满足性见 `theories/NonVacuous.v`。
 
 ## 结构
 
 | 目录 | 内容 |
 | --- | --- |
-| `theories/` | 主规范、H2/H3、各实现的函数模型与 profile、配对定理、走私定义（`SD*.v`） |
+| `theories/` | 主规范、H2/H3、各实现的函数模型与 profile、Profile v1/v2、配对与组合定理、走私定义（`SD*.v`）、定义充分性（`DA*.v`）、执行语义（`ES*.v`） |
 | `implementations/` | 各实现的代码层验证，组织原则见 [`implementations/README.md`](implementations/README.md) |
-| `implementations/nginx/` | nginx 的纯模型（`model/`）、VST 证明（`proofs/`，2026-12 从 fv-nginx 移植，见 [`docs/nginx-port.md`](docs/nginx-port.md)）、桥接与实现精化（`bridge/`，`Impl*.v`） |
+| `implementations/nginx/` | nginx 的纯模型（`model/`）、VST 证明（`proofs/`，来源记录见 [`docs/nginx-port.md`](docs/nginx-port.md)）、桥接与实现精化（`bridge/`，`Impl*.v`） |
 | `implementations/haproxy/`、`implementations/curl/` | HAProxy、curl 的 VST / Clight 代码证明 |
 | `common/compcert/` | CompCert 3.18 的整数库副本（nginx 纯模型在 Rocq 9.3 下用） |
 | `extraction/`、`tests/` | 抽取的可执行解析器与回归语料 |
 | `validation/`、`diff/`、`garden/` | 规约验证、独立用例对照与早期差分实测工具（不进证明） |
 | `scripts/` | CI 检查脚本 |
-| `docs/` | 设计、审计与各 profile 文档 |
+| `docs/` | 入口文档（`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md`）、各研究线总结、审计与各 profile 文档 |
 
-逐文件说明见 [`docs/structure.md`](docs/structure.md)，全部主定理见 [`docs/theorems.md`](docs/theorems.md)。
+逐文件说明见 [`docs/structure.md`](docs/structure.md)，核心定理索引见 [`docs/theorems.md`](docs/theorems.md)。
 
 ## 核心定理
 
