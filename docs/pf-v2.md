@@ -29,6 +29,8 @@
 
 **部分证明的可靠性。** 任何状态都给出条件性保证「剩余义务 ⇒ 目标」（`PFRoute.pf15_partial_sound`），状态正确时在实际世界成立（`PFRoute.pf15_partial_valid`）。
 
+> 第三阶段补充：一旦有义务被否定，剩余义务包含这个被否定的义务，所以与事实相容的世界里剩余义务都不成立，「剩余义务 ⇒ 目标」是空真的（`PFCons.refuted_residual_vacuous`）。它非空当且仅当没有被否定的义务，并且路线的义务在框架中联合可满足（`PFCons.residual_nv_route_iff`）。见 [`pf-v3.md`](pf-v3.md) 第 6 节。
+
 **消去已证义务。** 把义务 `i` 标为已证（`PFRoute.prove`）后，剩余义务恰好去掉 `i`（`PFRoute.pf15_prove_residual`），剩余义务变弱（`PFRoute.pf15_prove_residual_weaker`），条件性保证变强（`PFRoute.pf15_prove_guarantee_stronger`），原有保证都保留（`PFRoute.pf15_prove_monotone`），新状态仍正确（`PFRoute.pf15_prove_valid`）。
 
 **条件性结论。**
@@ -67,7 +69,9 @@
 
 所以障碍分类是诊断信息，不是语义信息：它说明证明为什么停下，但不改变已经建立的结论。要让标签可信，需要上表右列的证据，比如规约障碍要有另一条成功的路线，建模障碍要有反模型。
 
-**与证伪的连接。** 在所有世界都允许某条轨迹 `t` 的框架中，「`t` 是好的」是安全的必要条件（`PFRoute.pf17_trace_ob_necessary`）。任何路线里蕴含它的义务被否定时，可以构造性地得到带见证的 `Violation`，不需要 DNE（`PFRoute.pf17_route_refute_violation`）。被否定的义务能推出违反，当且仅当它是必要的，并且它的否定落在一条具体的轨迹上。
+**与证伪的连接。** 在所有世界都允许某条轨迹 `t` 的框架中，「`t` 是好的」是安全的必要条件（`PFRoute.pf17_trace_ob_necessary`）。`PFRoute.pf17_route_refute_violation` 证明的是一个充分条件：路线里的某个义务 `i` 被否定、状态在实际世界 `w0` 正确，并且在 `w0` 上「`t` 是好的」蕴含义务 `i`（前提 `P t → ob R i w0`，即义务 `i` 不强于「`t` 是好的」），那么 `t` 就是违反见证，构造性地得到 `Violation`，不需要 DNE。这条定理不给出必要性：没有证明「否定的义务推出 Violation」只能以这种方式发生。
+
+> 第三阶段更正（PF-F01）：原文此处写「被否定的义务能推出违反，当且仅当它是必要的，并且它的否定落在一条具体的轨迹上」，并把前提说成「蕴含它的义务」。这两处都与定理不符：定理只有充分方向，前提方向是「`t` 是好的」蕴含该义务。已按定理陈述收窄。
 
 ## 6. PF18：信息偏序（验收定理 4）
 
@@ -85,6 +89,8 @@
 `PFInfo.forget`：全部已证为 `VSafe`，否则为 `VUnknown`。`PFInfo.forgetx` 另外在有被否定的义务时给出 `VViolated`。
 
 - 两者都可靠：`PFInfo.forget_sound`、`PFInfo.forgetx_sound_safe`；`forgetx` 的 `VViolated` 只在路线精确时可靠（`PFInfo.forgetx_sound_violated`）。
+
+> 第三阶段更正（PF-F02）：`PFInfo.forgetx_sound_violated` 的结论是 ¬Goal，即目标被否定，不是带见证的 `Violation`。目标为 Safe 时，它给出的是 ¬Safe（`PFCons.forgetx_violated_level`）；把它统一升级为 `Violation` 恰好等价于 DNE（`PFCons.forgetx_violation_upgrade_dne`）。各接口中 `VViolated` 的承诺见 [`pf-v3.md`](pf-v3.md) 第 7 节。
 - 两者都单调：`PFInfo.forget_monotone`、`PFInfo.forgetx_monotone`。
 
 **信息丢失定理** `PFInfo.forget_information_loss` 用的例子如下：

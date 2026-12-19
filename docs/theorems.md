@@ -128,7 +128,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESObsDec.es_amo_iff`、`ESObsDec.es_amo_ks` | 读方接受完整请求时，AMO 可靠的策略在其授权执行上只在 `SafeRetry` 允许时重试，并包含于 `KS` | 读方合同、`AccAll`、`HP` |
 | `ESObsDecWitness.amo_not_safe` | 读方从不接受时，任意策略都 AMO 可靠，`KS` 不是 AMO 意义下最大的 | 具体实例 |
 
-## 8. 证明与证伪 PF（PF01–PF20）
+## 8. 证明与证伪 PF（PF01–PF30）
 
 抽象轨迹语义上的定理，不依赖任何 HTTP 定义。经典原则只作显式前提或等价式的一边（`PFLogic.LEM`、`PFLogic.DNE`、`PFLogic.MP`、`PFLogic.LPO`）。
 
@@ -154,6 +154,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `PFRoute.pf17_route_refute_violation` | 否定的义务蕴含一条具体轨迹为好时，构造地得到 Violation | 该轨迹在所有世界中允许 |
 | `PFInfo.stle_entails` | 增加有效证据不削弱已建立的保证 | 路线与框架不变 |
 | `PFInfo.forget_information_loss`、`PFInfo.forget_loses_general` | 两个部分证明状态都压成 Unknown，但一个严格蕴含更多结论 | — |
+| `PFCons.sat_not_entails_false`、`PFCons.cons_sat_dne` | 可满足的状态不蕴含 False；「一致 ⇒ 可满足」对所有框架 ⇔ DNE | — |
+| `PFCons.entails_all_iff_unsat` | 状态蕴含一切 ⇔ 不可满足（空真蕴含） | — |
+| `PFCons.valid_nv` | 对实际世界正确的状态，其保证非空且在实际世界成立 | 状态正确 |
+| `PFCons.merge_valid`、`PFCons.pmerge_valid` | 对同一世界正确的证据合并后仍正确；路线状态不冲突 | 同一世界 |
+| `PFCons.pf27_indirect_conflict`、`PFCons.pf27_pairwise_not_joint` | 分别（两两）可满足的证据合并后可以不可满足，即使没有同一义务上的冲突 | — |
+| `PFCons.top_iff_unsat`、`PFCons.pf28_decided_top` | 信息序的最大元恰好是不可满足状态；完全决定、压成 VSafe 的状态可以不可满足 | — |
+| `PFCons.cond_nv_iff`、`PFCons.refuted_residual_vacuous` | 条件性保证在前件与事实相容时等价于非空保证；有义务被否定后「剩余义务 ⇒ 目标」空真 | — |
+| `PFCons.forgetx_violated_level`、`PFCons.forgetx_violation_upgrade_dne` | 路线压缩的 VViolated 只承诺 ¬Safe；统一升级为 Violation ⇔ DNE | 路线精确、状态正确 |
 
 ---
 
