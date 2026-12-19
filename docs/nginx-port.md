@@ -13,9 +13,9 @@
 | 消除重复的纯模型定义 | 完成 | `implementations/nginx/model/` 是唯一一份；`check-port.py` 检查仓库里没有同名的第二份 |
 | 消除对 fv-nginx 的构建、导入和证明依赖 | 完成 | 构建文件、脚本、CI 中没有 fv-nginx 检出或 `FV_NGINX`（`check-port.py` 第 3 项） |
 | 不再需要跨仓库模型同步机制 | 完成 | `bridge/nginx/MANIFEST.sha256` 与 `check-impl-closure.py` 的 fv-nginx 侧检查已删除 |
-| 移植前后定理、合同及公理依赖对照审计 | 见第 5 节 | `tools/check-audit.py`、`audit-baseline.tsv` |
+| 移植前后定理、合同及公理依赖对照审计 | 完成，一致 | `tools/check-audit.py`、`audit-baseline.tsv` |
 | 保留原始证明的来源及版本信息 | 完成 | `units.tsv`（每个文件的 fv-nginx 路径与 sha256）、`proofs/*/result.json`、`NOTICE` |
-| 在不存在 fv-nginx 的干净环境中全量构建 | 见第 5 节 | CI 任务 `build`、`nginx-vst`、`haproxy-vst`、`curl-vst` |
+| 在不存在 fv-nginx 的干净环境中全量构建 | 完成 | CI 任务 `build`、`nginx-vst`、`haproxy-vst`、`curl-vst` |
 
 ## 2. 范围：传递依赖闭包
 
@@ -75,16 +75,40 @@ Rocq 模块的逻辑名没有改变（`NginxFV.*`、`FvNgxBridge.*`、`FvHttp.*`
 
 ## 5. 对照审计与干净环境构建
 
-CI 在全新的 GitHub Actions 机器上从本仓库检出构建，环境里没有 fv-nginx：
+CI 在全新的 GitHub Actions 机器上检出本仓库并完成构建，环境里没有 fv-nginx（PR #274，提交 `ae9c854`，2026-12-19）。以下四项全部通过：
 
 | 任务 | 内容 | 结果 |
 | --- | --- | --- |
-| `build` 与审计任务 | `dune build`（核心理论、nginx 纯模型、桥接），`check-assumptions.sh` 等 | 见 PR 的 CI |
-| `nginx-vst` | 14 个单元的 VST 证明与公理审计，与 fv-nginx 的审计逐单元对照；`check-port.py` | 见 PR 的 CI |
-| `haproxy-vst` | HAProxy 的 VST 证明与 `h1/` 的 Clight 证明 | 见 PR 的 CI |
-| `curl-vst` | curl 的 VST 证明 | 见 PR 的 CI |
+| `build` 与 9 个审计任务 | `dune build`（核心理论、nginx 纯模型、桥接），以及 `check-assumptions.sh`（其中包含 CC 的 117 条定理和 `check-port.py`）、`check-impl-closure.py`、`impl-deps.py`、`impl-deps-term.py`、`check-vacuous.py` 等 | 通过 |
+| `nginx-vst` | 编译 14 个单元的全部 `.v`，对每个单元 `result.json` 中列出的定理逐条做 `Print Assumptions` | 14/14 通过，共 113 条定理 |
+| `haproxy-vst` | HAProxy 的 VST 证明与 `check-assumptions.sh`；`h1/` 的 Clight 证明 | 通过（顺带补上了 `_CoqProject` 漏列的 `Viable.v`：这个项目以前不在 CI 里，`Spec.v` 依赖 `Viable.v` 之后一直无法构建） |
+| `curl-vst` | curl 的 VST 证明 | 通过 |
 
-逐单元的对照结果在 `nginx-vst` 任务上传的 `nginx-vst-logs`（`SUMMARY.tsv`、每个单元的 `audit.out`）里。
+逐单元对照（`tools/check-audit.py`，基准为 `audit-baseline.tsv`，即 fv-nginx 的 `build-status.tsv`）：
+
+| 单元 | fv-nginx 记录 | 移植后 | 定理数 |
+| --- | --- | --- | --- |
+| `ngx_http_alloc_large_header_buffer-proof` | pass, ok | pass, ok | 14 |
+| `ngx_http_parse_chunked-proof` | pass, ok | pass, ok | 6 |
+| `ngx_http_parse_header_line-proof-1.31.9` | pass, ok | pass, ok | 12 |
+| `ngx_http_parse_request_line-proof-1.31.10` | pass, ok | pass, ok | 14 |
+| `ngx_http_parse_status_line-proof-1.31.10` | pass, ok | pass, ok | 15 |
+| `ngx_http_process_connection-proof` | pass, ok | pass, ok | 3 |
+| `ngx_http_process_request_header-proof` | pass, extra `Verif_hash_find.base_aligned8` | pass, extra `Verif_hash_find.base_aligned8` | 1 |
+| `ngx_http_process_request_headers-proof` | pass, ok | pass, ok | 19 |
+| `ngx_http_process_request_line-proof` | pass, ok | pass, ok | 15 |
+| `ngx_http_process_unique_header_line-proof` | pass, ok | pass, ok | 2 |
+| `ngx_http_proxy_create_request-proof` | 无记录（在 fv-nginx 那轮全量构建之后加入） | pass, ok | 5 |
+| `ngx_http_read_request_header-proof` | pass, ok | pass, ok | 1 |
+| `ngx_http_request_body_chunked_filter-proof` | pass, ok | pass, ok | 3 |
+| `ngx_http_validate_host-proof` | pass, ok | pass, ok | 3 |
+
+- **定理语句**：每个单元编译的文件与 fv-nginx 逐字节相同（`build-unit.sh` 与 `check-port.py` 都核对 sha256），定理清单就是原样保留的 `result.json`，所以语句与移植前相同。
+- **公理**：「ok」表示 `Print Assumptions` 只给出 Stdlib、VST、CompCert 的公理。唯一的 extra 与 fv-nginx 的记录相同，没有新增公理，也没有消失的公理。`ngx_http_proxy_create_request-proof` 在 fv-nginx 没有全量构建记录，这次是它在干净环境中的第一次独立检查，审计为 ok。
+- **依赖**：桥接层文件与移植前的 main 逐字节相同；`impl-deps.py` 的 USED/UNUSED 清单、`impl-deps-term.py` 的证明项检查、`check-impl-closure.py` 的对应表（19 行：7 条 used、7 条 off、5 条 manual）都没有变化。
+- **源码哈希**：`ngx_http_validate_host-proof` 与 `ngx_http_parse_chunked-proof` 从 GitHub `release-1.31.10` 标签切 C 时用到的三个源文件，其哈希固定在 `tools/nginx-src.sha256`（取自这次 CI 的输出），此后每次构建都核对。
+
+每个单元的 `audit.out` 和 `SUMMARY.tsv` 在 `nginx-vst` 任务上传的 `nginx-vst-logs` 中。
 
 ## 6. 构建隔离
 
