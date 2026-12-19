@@ -9,7 +9,7 @@
     and cancel events removed ([es_wtrace_filter]: it is [filter keepW] of
     [xtrace]): it keeps only whole writes.  On it the lifecycle part of
     [ChainIntegrityFull] holds with the original source map [srcw (s_fwd)]
-    ([es_wlife]).  On the full trace [xtrace], an aborted request's
+    ([wlife]).  On the full trace [xtrace], an aborted request's
     [GStart 2 j j] has no source under [srcw (s_fwd)] ([es_abort_unsourced]),
     so the original [StartSourced] fails exactly when a request was
     aborted; with the source map extended by the aborted request
