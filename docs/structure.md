@@ -249,6 +249,8 @@
 | `theories/ESRetryExec.v` | ES56：ES-III-B 的每个执行对应一个无重试的身份模型执行（`es_y_rrun`、`es_y_rrun_auth`）；像的必要形状 `es_y_image_shape` |
 | `theories/ESRetryConc.v` | ES52–ES59：具体重试执行模型（每次尝试一条新连接，`ZStep`、`ZRun`）与抽象映射 `abs`；不变式 `es_zinv`；到身份模型的模拟 `es_z_rrun`、`es_z_auth`；尝试层性质 `es_z_attempt_level`；`BoundaryOK` 与 SD 边界 `es_z_boundaryok`、`es_z_sd_boundary`、`es58_both`；`SafeRetry` 迁移 `es_z_safe`、`es_z_noretry`；可实现性 `es_z_one_queued` |
 | `theories/ESRetryWitness2.v` | ES56、ES58–ES60：非像的抽象执行 `w_not_image_y`、`w_not_image_z`；具体实例 `i_noretry`、`i_safe`、`i_dup`；`BoundaryOK` 与 SD 边界互不蕴含 `i_bok_not_sd`、`i_sd_not_bok`；前端不可观察 `i_unobservable`；汇总 `es_retry_instances` |
+| `theories/ESObs.v` | ES61–ES68：观察层级 `lvl`（O0–O3）；逐事件观察 `oev_of` 与观察历史 `ohist`；投影 `ohist_proj`、`obseq_mono`；历史决定视图 `es_recon`；观察策略的可靠性 `Sound` 与授权 `ZOAuth`、`es_obs_logical`；O3 精确 `es_o3_exact`；保守策略 `KS` 的可靠性 `ks_sound`、最大性 `ks_maximal`、单调 `ks_mono`；下界 `kd_sound`；见 `docs/execution-semantics-v7.md` |
+| `theories/ESObsWitness.v` | ES64、ES66、ES69–ES70：完整历史不可区分 `h_unobservable`；O2 及以下无精确策略 `no_exact_below_o3`；严格包含 `o1_o2_strict`、`o2_o3_strict`；`KD O2` 授权的执行 `i_kd_run` |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
