@@ -76,6 +76,8 @@
 
 ## 6. 三种冻结（BI01，评审 H03）
 
+Profile v2 用同样的三种冻结，见 [`profile-research-summary.md`](profile-research-summary.md) 第 2 节（`ProfileV2.v`、`scripts/check-profile-v2.py`）。
+
 | 冻结 | 保证 | 机制 |
 | --- | --- | --- |
 | 定理冻结 | 已有数学性质继续成立 | `profile_v1_baseline` 编译，`Print Assumptions` 闭合 |

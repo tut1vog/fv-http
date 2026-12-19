@@ -2008,10 +2008,10 @@ check_closed "BM family total theorem" "$tmp/CheckBM.v" -R _build/default/theori
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBM.v")" -eq 3 ] \
   || { echo "error: expected 3 BM theorems in the list" >&2; exit 1; }
 
-# bridge/ExtLifecycle.v, ExtInstance.v, ExtSelect.v: lifecycle safety for extended contracts (docs/impl-evidence.md, BU07-BU10, BV10, BW09-BW10).
+# bridge/ExtLifecycle.v, ExtInstance.v, ExtSelect.v, ProfileV2Life.v: lifecycle safety for extended contracts (docs/impl-evidence.md, BU07-BU10, BV10, BW09-BW10, BX01).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBU.v" <<'V'
-From FvNgxBridge Require ExtLifecycle ExtInstance ExtSelect.
+From FvNgxBridge Require ExtLifecycle ExtInstance ExtSelect ProfileV2Life.
 Print Assumptions ExtLifecycle.sim_life_fsim.
 Print Assumptions ExtLifecycle.life_inv_m.
 Print Assumptions ExtLifecycle.life_model_secure_m.
@@ -2035,11 +2035,12 @@ Print Assumptions ExtSelect.verdict_many_life.
 Print Assumptions ExtSelect.inst_a_life.
 Print Assumptions ExtSelect.inst_b_life.
 Print Assumptions ExtSelect.ib_two_requests.
+Print Assumptions ProfileV2Life.v2_lifecycle_baseline.
 V
 check_closed "BU extended lifecycle" "$tmp/CheckBU.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckBU.v")" -eq 23 ] \
-  || { echo "error: expected 23 BU theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckBU.v")" -eq 24 ] \
+  || { echo "error: expected 24 BU theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
@@ -3580,7 +3581,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize ExtContract StructOrder StructSelect.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize ExtContract StructOrder StructSelect ProfileV2.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -4605,6 +4606,14 @@ Print Assumptions StructSelect.cert_c.
 Print Assumptions StructSelect.inst_c_none.
 Print Assumptions StructSelect.inst_d_unknown.
 Print Assumptions StructSelect.struct_select_matrix.
+Print Assumptions ProfileV2.v2_decomposition_baseline.
+Print Assumptions ProfileV2.v2_abstraction_baseline.
+Print Assumptions ProfileV2.v2_realization_baseline.
+Print Assumptions ProfileV2.v2_contract_baseline.
+Print Assumptions ProfileV2.v2_order_baseline.
+Print Assumptions ProfileV2.v2_selection_baseline.
+Print Assumptions ProfileV2.v2_limits_baseline.
+Print Assumptions ProfileV2.profile_v2_baseline.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 
