@@ -176,9 +176,11 @@ jobs:
           nix build --impure --no-link --print-out-paths .#nginx-toolchain
           nix develop --impure .#nginx --command sh -c 'echo "$FV_NGINX_TOOLCHAIN"; rocq --version; clightgen -version; clightgen-x86_64-linux -version'
       - name: Save the toolchain
+        continue-on-error: true
         if: steps.tc.outputs.cache-hit != 'true'
         run: |
-          nix copy --to file:///tmp/nix-nginx $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#nginx-toolchain) | grep -E "compcert|VST|clightgen|nginx-vst")
+          sudo "$(command -v nix)" copy --to file:///tmp/nix-nginx $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#nginx-toolchain) | grep -E "compcert|VST|clightgen|nginx-vst")
+          sudo chown -R "$(id -u):$(id -g)" /tmp/nix-nginx
       - uses: actions/cache/save@v4
         if: steps.tc.outputs.cache-hit != 'true'
         with:
@@ -226,8 +228,11 @@ jobs:
       - name: Toolchain (Rocq 9.1.1, VST 2.17, CompCert 3.18 x86_64-linux)
         run: nix build --impure --no-link .#haproxy-toolchain
       - name: Save the toolchain
+        continue-on-error: true
         if: steps.tc.outputs.cache-hit != 'true'
-        run: nix copy --to file:///tmp/nix-hap $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#haproxy-toolchain) | grep -E "compcert|VST|haproxy-vst")
+        run: |
+          sudo "$(command -v nix)" copy --to file:///tmp/nix-hap $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#haproxy-toolchain) | grep -E "compcert|VST|haproxy-vst")
+          sudo chown -R "$(id -u):$(id -g)" /tmp/nix-hap
       - uses: actions/cache/save@v4
         if: steps.tc.outputs.cache-hit != 'true'
         with:
