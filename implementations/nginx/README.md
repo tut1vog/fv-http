@@ -8,11 +8,12 @@ fv-http 用到的 nginx 代码层证明。它们原在 fv-nginx，2026-12-19 从
 | --- | --- |
 | `model/` | nginx C 函数的纯函数模型（`Spec*.v`，只依赖 Stdlib 与 CompCert 的 `Integers`），全仓库唯一一份。dune 用 Rocq 9.3 编译为 `NginxFV`，供 `bridge/` 与 fv-http 的主定理使用；VST 证明在构建时用同一份源文件 |
 | `clight/<单元>/` | 生成 Clight AST 的 C：手写的结构调整副本（文件头逐条列出与原函数的差别）或 `extract.sh` 从发布源码逐字切出的函数。Clight（`theories/X.v`）由 clightgen 在构建时生成，不提交，与 fv-nginx 相同 |
+| `clight/_shared/` | 几个单元共用的结构体 shim（UL02）：`ngx_http_reqline_shim.h` 由请求行处理与 `parse_request_line` 两个单元的 C 包含，两边的结构体是同一份定义。在 `units.tsv` 中以角色 `c` 登记到用它的单元，构建时放进 `c/` |
 | `proofs/<单元>/` | 每个单元的 VST 合同与证明，及 fv-nginx 的元数据 `result.json`（定理清单 `statements`、被调合同 `uses`、假设 `assumptions`，原样保留） |
 | `proofs/_shared/` | 两个以上单元逐字节相同的 VST 层文件（`VerifLib.v`、`Verif_header.v` 等），只存一份 |
 | `bridge/` | fv-http 的 nginx 模型与这里的纯模型之间的桥接定理，以及实现精化（`Impl*.v`、`Caller*.v`），dune theory `FvNgxBridge` |
 | `difftest/<单元>/` | 手写 C 副本与原函数的差分测试（ASan/UBSan、随机用例），是 `assumptions` 里「手写 shim」一项的证据；不进 CI |
-| `tools/` | 单元构建 `build-unit.sh`、公理审计 `audit.py`（fv-nginx 原样）、审计对照 `check-audit.py`、源码获取 `nginx-src.sh` |
+| `tools/` | 单元构建 `build-unit.sh`、公理审计 `audit.py`（fv-nginx 原样）、审计对照 `check-audit.py`、源码获取 `nginx-src.sh`、调用边结构体比较 `compare-shims.py`（CL02）、布局矩阵 `layout-audit.py`（UL01，输出 `layout-matrix.tsv`） |
 | `units.tsv` | 每个单元的每个文件：角色、fv-nginx 原路径、移植后路径、sha256 |
 | `audit-baseline.tsv` | fv-nginx 记录的各单元构建与审计结论，对照用 |
 
@@ -25,12 +26,12 @@ fv-http 用到的 nginx 代码层证明。它们原在 fv-nginx，2026-12-19 从
 | `ngx_http_alloc_large_header_buffer-proof` | M15 | `Verif_alloc_large.body_alloc_large` | 14 | 2/0/21 | 1 |
 | `ngx_http_parse_chunked-proof` | M05 | `Verif_chunked.body_ngx_http_parse_chunked` | 6 | 2/1/1 | 1 |
 | `ngx_http_parse_header_line-proof-1.31.9` | M03、M09 | `Verif_header.body_ngx_http_parse_header_line` | 12 | 3/3/0 | 1 |
-| `ngx_http_parse_request_line-proof-1.31.10` | M01、M10 | `Verif_request_line.body_ngx_http_parse_request_line` | 14 | 3/1/11 | 1 |
+| `ngx_http_parse_request_line-proof-1.31.10` | M01、M10 | `Verif_request_line.body_ngx_http_parse_request_line` | 18 | 6/1/13 | 3 |
 | `ngx_http_parse_status_line-proof-1.31.10` | M08 | `Verif_status_line.body_ngx_http_parse_status_line` | 15 | 2/1/1 | 1 |
 | `ngx_http_process_connection-proof` | M07 | `Verif_conn.body_ngx_http_process_connection` | 3 | 4/15/5 | 4 |
 | `ngx_http_process_request_header-proof` | M04 | `Verif_prh_header.body_ngx_http_process_request_header` | 1 | 3/2/22 | 3 |
 | `ngx_http_process_request_headers-proof` | M12、M18 | `Verif_prh.body_ngx_http_process_request_headers` | 19 | 4/6/29 | 2 |
-| `ngx_http_process_request_line-proof` | M13 | `Verif_process_line.body_ngx_http_process_request_line` | 15 | 7/1/23 | 2 |
+| `ngx_http_process_request_line-proof` | M13 | `Verif_process_line.body_ngx_http_process_request_line` | 21 | 7/1/27 | 3 |
 | `ngx_http_process_unique_header_line-proof` | M11 | `Verif_unique.body_ngx_http_process_unique_header_line` | 2 | 3/16/5 | 4 |
 | `ngx_http_proxy_create_request-proof` | M06 | `Verif_pcr_main.body_pcr` | 5 | 1/0/15 | 1 |
 | `ngx_http_read_request_header-proof` | M14 | `Verif_read_header.body_ngx_http_read_request_header` | 1 | 0/1/3 | 1 |

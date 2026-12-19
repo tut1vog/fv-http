@@ -47,7 +47,8 @@
 | `BridgeProxyRequest.create_request_bridge` | nginx 上游请求写出器（默认配置）的 C 代码计算 `Pair.ngx_fwd` | 同上 |
 | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req` | 请求行、头部、请求体三个调用方状态机的组合等于整条流上的判定 `c_req` | 调用方状态机由 VST 合同模拟（同一份纯模型） |
 | `CallerHandoff.unified_c_req`、`CallerHandoff.unified_model` | 三个调用方按 nginx 的交接接起来（头部从请求行结束处、sw_start 开始；请求体从头部结束的 LF 之后开始），在它们读到的字节流上 `c_req` 接受同一请求 | 交接两端由 VST 定理给出；单元间字段对应与初始化仍是前提（`impl-closure.md` CH 节） |
-| `LinkChunked.body_parse_chunked_as_caller`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked` | 三条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同） | 程序级链接未做；其余 5 条边见 `contract-links.tsv` |
+| `LinkChunked.body_parse_chunked_as_caller`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked`、`LinkReqLine.body_parse_caller_env` | 四条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同）；`LinkHost`、`LinkReqLine` 两条在调用方的复合类型环境中成立（链接等级 L2） | 程序级链接（L3）未做；`LinkReqLine` 依赖统一的请求行 shim（UL），shim 与真实 nginx 的对应是可信基；其余 4 条边见 `contract-links.tsv` |
+| `LinkReqLine.reqline_layout` | 统一 shim 中 `ngx_http_request_t`、`ngx_buf_t` 的 CompCert 布局（大小、对齐、30 个字段偏移）在调用方与解析器两个环境中相同 | 是 shim 的布局，不是 nginx 的 |
 | `ImplDecide.c_req_refines` | 实现层判定 `c_req` 精化模型判定 | — |
 | `ImplConn.csim`、`ImplConn.creach_jreach` | nginx 实现层连接状态机单步模拟到链模型 `JStep` | — |
 
@@ -145,7 +146,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESPool.single_embed`、`ESPoolWitness.two_conns` | 单连接执行是一条连接的连接池运行；两条连接交错、提交顺序与请求顺序相反的可达运行 | 无中止 |
 | `ESReach.da_to_es`、`ESReach.es_to_da`、`ESReachWitness.h1rep_unsafe` | 历史性质在 DA 与执行之间恰好在 `ExactRep` 上双向迁移；不安全的 `H1Rep` 历史只由不满足合同的读方产生 | 读方合同（`da_to_es`） |
 
-## 8. 证明与证伪 PF（PF01–PF49）
+## 8. 证明与证伪 PF（PF01–PF60）
 
 抽象轨迹语义上的定理，不依赖任何 HTTP 定义。经典原则只作显式前提或等价式的一边（`PFLogic.LEM`、`PFLogic.DNE`、`PFLogic.MP`、`PFLogic.LPO`）。
 
@@ -192,9 +193,17 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ProfileAssure.accept_not_parse` | 接受语言的覆盖不给出解析层覆盖，解析结果的性质不迁移 | — |
 | `ProfileAssure.consistency_no_cover`、`ProfileAssure.probe_check_needed` | 观察一致的安全 profile 不推出实现安全；合同界限可靠而推断结果不可靠 | — |
 | `ProfileAssure.contract_transfer`、`ProfileAssure.hcontract_transfer` | 合同（及探针检查）作为显式前提时安全迁移到实现 | 合同 |
-| `ProfileAssure.candidate_assurance`、`ProfileAssure.c1_c3_not_c2`、`ProfileAssure.no_c1_vacuous`、`ProfileAssure.c3_needed` | 候选集合的实际覆盖与全部安全推出实现安全；非空、覆盖、全部安全三个条件各自必要 | 实际覆盖 |
+| `ProfileAssure.candidate_assurance`、`ProfileAssure.c1_c3_not_c2`、`ProfileAssure.no_c1_vacuous`、`ProfileAssure.c3_needed` | 候选集合的实际覆盖（C2）与全部安全（C3）推出实现安全；C2 ⇒ C1，三者是三种不同的保证责任而非相互独立的必要条件：缺 C2 时实现可以违反，缺 C1 时 C3 空真，缺 C3 时模型层不安全 | 实际覆盖 |
 | `ProfileAssure.cjudge_sound`、`ProfileAssure.cviolated_upper_not_enough` | 候选三值结论在上下界都有时可靠；只有上界时「全部违反」可以是虚假反例 | 上界、下界 |
 | `ProfileAssure.pf47_jointly_unsat`、`ProfileAssure.c3_monotone`、`ProfileAssure.c2_lost` | 分别一致的观察证据可以联合不一致；增加证据保持全部安全，可能丢失非空与实际覆盖 | — |
+| `PFAssure.reported_holds`、`PFAssure.residual_unsound` | 主张有效、证据可靠、剩余义务为空 ⇒ 主张成立；剩余不空就报告不可靠 | 证据可靠 |
+| `PFAssure.chain_valid`、`PFAssure.chain_keeps_hyps`、`PFAssure.chain_report_needs`、`PFAssure.drop_unsound` | A ⇒ P 与 B ∧ P ⇒ Q 组合成 A ∧ B ⇒ Q，假设一个不丢；Q 只有在 A、B 都解除时才能报告；丢掉 A 不可靠 | 结论编号一致 |
+| `PFAssure.external_not_dropped`、`PFAssure.derive_keeps_ext`、`PFAssure.circular_unsound` | 外部证据在报告与依赖中都不会被吞掉；循环依赖不给出保证 | — |
+| `PFAssure.vle_not_total`、`PFAssure.model_proof_vs_tests`、`PFAssure.no_faithful_level` | 多维证据是偏序不是全序；函数模型的全称证明与真实程序的有限测试不可比较；不存在忠实反映偏序的一维等级 | 维数 ≥ 2 |
+| `PFAssure.level_separation`、`PFAssure.axiom_closed_not_real` | 逻辑闭合、显式前提、精化、部署四层互不蕴含；公理闭合的有效主张仍可不成立 | — |
+| `PFAssure.mono_report`、`PFAssure.widen_loses` | 增加证据保持报告与外部证据清单；放宽范围或增加假设可能失去保证 | — |
+| `PFAssure.report_full_sound_checked`、`PFAssure.report_cond_lists`、`PFAssure.full_vacuous` | 最终保证 `Full` 只需信任 Rocq 检查的部分；`ConditionalOn` 恰好列出用到的外部证据；`Full` 还需非空 | — |
+| `AssureMatrix.nginx_envoy_incomparable`、`AssureMatrix.envoy_nginx_level_lossy`、`AssureMatrix.report_env_none` | assurance 矩阵中 nginx 与 Envoy 的证据不可比较，取最低的等级有损；`EnvoyPair.pair_ngx_env` 的报告剩下两条精化、一条部署假设 | — |
 
 ## 9. 意图保持 IP（IP01–IP10）
 

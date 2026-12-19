@@ -113,7 +113,7 @@ Proof.
     pose proof (line_parse_pre S1 s1 p0 x m o LI1) as PP.
     rewrite (req_focus_buf F S1). unfold buf_at. Intros. forward.
     fold_focus req_focus_buf F S1 ltac:(fun H => unfold buf_at in H).
-    forward_call (F, S1, s1, m, o, (tr ++ E1) ++ E1r).
+    forward_call (F, S1, s1, m, o, (tr ++ E1) ++ E1r, gv).
     forward.
     assert (HCr : forall E2 fin, Run t rd_msg rd_act F gv S m (E1r ++ E2) fin ->
                                  RUNA ((E1 ++ E1r) ++ E2) fin).

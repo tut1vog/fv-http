@@ -187,8 +187,18 @@ Definition client_msg (gv : globals) (rc : Z) : val :=
   if rc =? 10 then gv ___stringlit_4 else if rc =? 11 then gv ___stringlit_3
   else if rc =? 12 then gv ___stringlit_2 else gv ___stringlit_1.
 
+(** nginx's [static uint32_t usual[]] (ngx_http_parse.c), the table that
+    ngx_http_parse_request_line reads: a global of the program, so the
+    caller's contracts hold it in [GLOB] and pass it to the parser
+    ([parse_spec]).  The ident is the one clightgen gives [usual] in the
+    parser's Clight ([LinkReqLine.usual_ident]). *)
+Definition _usual : ident := Eval compute in compcert.export.Ctypesdefs.ident_of_string "usual"%string.
+Definition usual_at (gv : globals) : mpred :=
+  dat Ews (tarray tuint 8) (map (fun z => Vint (Int.repr z)) usual_tbl) (gv _usual).
+
 Definition GLOB (gv : globals) : list mpred :=
-  [ dat Ews (tarray (tptr tschar) 4)
+  [ usual_at gv;
+    dat Ews (tarray (tptr tschar) 4)
         [gv ___stringlit_4; gv ___stringlit_3; gv ___stringlit_2; gv ___stringlit_1]
         (gv _ngx_http_client_errors);
     cstring Ers msg1 (gv ___stringlit_1); cstring Ers msg2 (gv ___stringlit_2);
@@ -767,15 +777,16 @@ Definition read_spec :=
 
 Definition parse_spec :=
  DECLARE _ngx_http_parse_request_line
-  WITH F : fx, Sx : xs, s : list byte, m0 : st, o : pf, tr : list ev
+  WITH F : fx, Sx : xs, s : list byte, m0 : st, o : pf, tr : list ev, gv : globals
   PRE [ tptr t_req, tptr t_buf ]
     PROP (parse_pre Sx s m0 o)
     PARAMS (f_r F; x_hb Sx)
-    SEP (rec tr; REQ F Sx; CONF)
+    GLOBALS (gv)
+    SEP (rec tr; REQ F Sx; usual_at gv; CONF)
   POST [ tlong ]
     PROP ()
     RETURN (vl (r_rc (res_of s (q_pos (x_q Sx)) m0)))
-    SEP (rec tr; REQ F (parse_upd Sx s m0 o); CONF).
+    SEP (rec tr; REQ F (parse_upd Sx s m0 o); usual_at gv; CONF).
 
 (** [nginx/ngx_http_alloc_large_header_buffer-ideal], revision 2, for
     [request_line] = 1, restated over [REQ]: [alloc_pre] is its
