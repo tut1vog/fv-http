@@ -1,0 +1,249 @@
+{
+  "id": "nginx/ngx_http_parse_request_line-proof-1.31.10",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_parse_request_line computes the model, accepts no URI with spaces or control bytes, and no CONNECT target without a port (1.31.10)",
+  "subject": "nginx:src/http/ngx_http_parse.c:ngx_http_parse_request_line",
+  "tags": [
+    "component:http-parse",
+    "input:client",
+    "cve:CVE-2013-4547"
+  ],
+  "proves": [
+    "nginx/ngx_http_parse_request_line-ideal-model-1.31.10"
+  ],
+  "refutes": [],
+  "uses": [],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_request_line.v",
+      "name": "Verif_request_line.body_ngx_http_parse_request_line",
+      "text": "semax_body Vprog Gprog f_ngx_http_parse_request_line ngx_http_parse_request_line_spec"
+    },
+    {
+      "file": "theories/SpecRequestLine.v",
+      "name": "SpecRequestLine.feed_concat",
+      "text": "feed seen pos s chunks = parse (seen ++ concat chunks) pos s"
+    },
+    {
+      "file": "theories/SpecRequestLine.v",
+      "name": "SpecRequestLine.parse_concat",
+      "text": "0 <= pos <= Z.of_nat (length l1) -> mok pos s0 -> parse (l1 ++ l2) pos s0 = match run l1 pos (skipn (Z.to_nat pos) l1) s0 with | OAgain k1 s1 => parse (l1 ++ l2) (Z.of_nat (length l1)) s1 | o => finish o end"
+    },
+    {
+      "file": "theories/SpecRequestLine.v",
+      "name": "SpecRequestLine.split_error_differs",
+      "text": "0 <= pos <= Z.of_nat (length l1) -> mok pos s0 -> run l1 pos (skipn (Z.to_nat pos) l1) s0 = OAgain k1 s1 -> r_pos (parse (l1 ++ l2) pos s0) = None -> let whole := parse (l1 ++ l2) pos s0 in let second := parse (l1 ++ l2) (Z.of_nat (length l1)) s1 in second = whole /\\ pos_after pos whole = pos /\\ state_after (s_q s0) whole = sst_code (s_q s0) /\\ pos_after (Z.of_nat (length l1)) second = Z.of_nat (length l1) /\\ state_after (s_q s1) second = sst_code (s_q s1)"
+    },
+    {
+      "file": "theories/SpecRequestLine.v",
+      "name": "SpecRequestLine.again_start_parse",
+      "text": "r_rc (parse bs pos s0) = NGX_AGAIN -> r_state (parse bs pos s0) = Some 0 -> s_q s0 = QStart /\\ Forall (fun c => c = 13 \\/ c = 10) (skipn (Z.to_nat pos) bs)"
+    },
+    {
+      "file": "theories/SpecRequestLine.v",
+      "name": "SpecRequestLine.parse_pos",
+      "text": "0 <= pos <= Z.of_nat (length bs) -> let r := parse bs pos s0 in pos <= pos_after pos r <= Z.of_nat (length bs) /\\ (r_rc r = NGX_AGAIN -> r_pos r = Some (Z.of_nat (length bs))) /\\ (r_rc r = NGX_OK \\/ r_rc r = INVALID_09_METHOD -> pos < pos_after pos r /\\ r_state r = Some 0) /\\ (r_rc r = 10 \\/ r_rc r = 11 \\/ r_rc r = 12 -> r_pos r = None /\\ r_state r = None)"
+    },
+    {
+      "file": "theories/SpecRequestLine.v",
+      "name": "SpecRequestLine.parse_ptrs",
+      "text": "bytes_ok bs -> 0 <= pos <= Z.of_nat (length bs) -> safe (Z.of_nat (length bs)) pos s0 -> ptrs_ok (Z.of_nat (length bs)) s0 (r_st (parse bs pos s0))"
+    },
+    {
+      "file": "theories/SpecRequestLine.v",
+      "name": "SpecRequestLine.parse_safe",
+      "text": "bytes_ok bs -> 0 <= pos <= Z.of_nat (length bs) -> safe (Z.of_nat (length bs)) pos s0 -> r_rc (parse bs pos s0) = NGX_AGAIN -> safe (Z.of_nat (length bs)) (Z.of_nat (length bs)) (r_st (parse bs pos s0))"
+    },
+    {
+      "file": "theories/SpecRequestLineProps.v",
+      "name": "SpecRequestLineProps.ok_line",
+      "text": "Variable bs : list Z. Hypothesis Hbs : bytes_ok bs. Variable p0 : Z.; 0 <= p0 <= blen bs -> r_rc (parse bs p0 fresh) = NGX_OK -> exists k a e u v ver, let r := parse bs p0 fresh in let f := r_st r in r_pos r = Some (k + 1) /\\ r_state r = Some 0 /\\ p0 <= k < blen bs /\\ Bb k = 10 /\\ (s_re f = PAt k \\/ s_re f = PAt (k - 1)) /\\ s_rs f = PAt a /\\ s_me f = PAt e /\\ p0 <= a <= e /\\ e + 1 < u /\\ allbb (fun c => (c =? 13) || (c =? 10)) p0 a /\\ allbb is_mchar a (e + 1) /\\ Bb (e + 1) = 32 /\\ s_method f = mval (sub bs a (e + 1)) /\\ s_us f = PAt u /\\ s_ue f = PAt v /\\ u < v <= k /\\ allbb uric u v /\\ r_version r = Some ver /\\ ((ver = 9 /\\ s_method f = M_GET /\\ s_hp f = PNull) \\/ (1000 <= ver <= 1999 /\\ s_hp f <> PNull)) /\\ fin_c k f"
+    },
+    {
+      "file": "theories/SpecRequestLineProps.v",
+      "name": "SpecRequestLineProps.ok_uri",
+      "text": "Variable bs : list Z. Hypothesis Hbs : bytes_ok bs. Variable p0 : Z.; 0 <= p0 <= blen bs -> r_rc (parse bs p0 fresh) = NGX_OK -> exists u v, s_us (r_st (parse bs p0 fresh)) = PAt u /\\ s_ue (r_st (parse bs p0 fresh)) = PAt v /\\ p0 <= u < v /\\ v < blen bs /\\ forall x, u <= x < v -> 32 < Bb x /\\ Bb x <> 127"
+    },
+    {
+      "file": "theories/SpecRequestLineProps.v",
+      "name": "SpecRequestLineProps.ok_normal",
+      "text": "Variable bs : list Z. Hypothesis Hbs : bytes_ok bs. Variable p0 : Z.; 0 <= p0 <= blen bs -> r_rc (parse bs p0 fresh) = NGX_OK -> let f := r_st (parse bs p0 fresh) in s_cx f = false -> s_qu f = false -> s_em f = false -> exists u v pe, s_us f = PAt u /\\ s_ue f = PAt v /\\ u < pe <= v /\\ normal_path (sub bs u pe) /\\ s_ux f = ext_scan u (sub bs u pe) /\\ s_pl f = has_plus (sub bs u pe) /\\ ((s_as f = PNull /\\ pe = v) \\/ (s_as f = PAt (pe + 1) /\\ Bb pe = 63 /\\ allbb nohash (pe + 1) v))"
+    },
+    {
+      "file": "theories/SpecRequestLineProps.v",
+      "name": "SpecRequestLineProps.ok_connect_port",
+      "text": "Variable bs : list Z. Hypothesis Hbs : bytes_ok bs. Variable p0 : Z.; 0 <= p0 <= blen bs -> r_rc (parse bs p0 fresh) = NGX_OK -> s_method (r_st (parse bs p0 fresh)) = M_CONNECT -> exists h j z, s_hs (r_st (parse bs p0 fresh)) = PAt h /\\ s_he (r_st (parse bs p0 fresh)) = PAt z /\\ h <= j /\\ j + 1 < z /\\ Bb j = 58 /\\ allbb is_digit (j + 1) z"
+    },
+    {
+      "file": "theories/SpecRequestLineProps.v",
+      "name": "SpecRequestLineProps.normal_path_no",
+      "text": "normal_path l -> ~ In 37 l /\\ ~ In 35 l /\\ ~ In 63 l /\\ (forall l1 l2, l <> l1 ++ [47; 47] ++ l2) /\\ (forall l1 l2, l <> l1 ++ [47; 46] ++ l2)"
+    },
+    {
+      "file": "theories/SpecRequestLine.v",
+      "name": "SpecRequestLine.ex_cve_2013_4547",
+      "text": "r_rc (ex (\"GET /a /../b.php HTTP/1.1\" ++ CRLF)) = INVALID_REQUEST"
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen",
+    "hand-written LP64 shim in c/ngx_http_parse_request_line.c (one-bit flags as unsigned, http_major/http_minor as unsigned short, byte-wise ngx_str3_cmp .. ngx_str9cmp: the build without NGX_HAVE_LITTLE_ENDIAN && NGX_HAVE_NONALIGNED)"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh",
+  "tests": [
+    {
+      "tool": "differential-test",
+      "check": "scripts/check.sh --prepare && NGX_VERSION=1.31.10 scripts/linux.sh scripts/request_line_difftest.sh",
+      "title": "the restructured copy of ngx_http_parse_request_line behaves like the original",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "c/ngx_http_parse_request_line.c",
+          "role": "input",
+          "sha256": "290c8e2288a8bcf8698892083bd47a11d59bc99d0fa81278d6ce27e2f1fb8ae7"
+        },
+        {
+          "path": "tests/request_line_diff.c",
+          "role": "harness",
+          "sha256": "92c8831c1078a853694aaad46edd3703b1994281523a9e5ec2a5edfbda47e5d9"
+        },
+        {
+          "path": "tests/request_line_wrap.c",
+          "role": "harness",
+          "sha256": "2f37ba3dd48c36d97a344bb91257f80f88a02d16ab837df6a4cf838859978130"
+        },
+        {
+          "path": "scripts/request_line_difftest.sh",
+          "role": "harness",
+          "sha256": "13afdfa42c58ea28c902c7cc749e43fea7a292ae7fa4247a5803c1f76123dc56"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        }
+      ],
+      "statements": [
+        {
+          "name": "tests/request_line_diff.c",
+          "text": "against 1.31.10: 48,607 calls, then 4,836,570 and 4,828,020 calls (seeds 1 and 2), random request lines fed in pieces from random states 0..26, original vs restructured: no difference; against 1.30.7 the test stops at the first call that saves state 12 vs 13; two mutants of sw_port_start caught"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs",
+        "random request lines (all 16 methods, near misses, unknown and invalid ones; origin, absolute and authority form; dots, slashes, %, +, #, ?, control and high bytes; versions 0.9 to 2.0; CR LF, LF, CR, nothing) fed in random pieces, plus single calls from random saved states within safe, each on a heap block of exactly the available bytes under ASan and UBSan",
+        "in 127,164 calls the uint32_t variant reads one byte past b->last; the harness supplies that byte (see nginx/ngx_http_parse_request_line-cex-method-overread)"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "c/ngx_http_parse_request_line.c",
+      "role": "input",
+      "sha256": "290c8e2288a8bcf8698892083bd47a11d59bc99d0fa81278d6ce27e2f1fb8ae7"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/SpecRequestLine.v",
+      "role": "model",
+      "sha256": "cf9560fb437f13990c6951c329f2aab2f8cf67660931405cfb77169a53a8a9d9"
+    },
+    {
+      "path": "theories/SpecRequestLineProps.v",
+      "role": "proof",
+      "sha256": "8eeb7c1d7ae3ce70a55ef233613ec14843dfcaea0e6c5a5b2666044ff928bb75"
+    },
+    {
+      "path": "theories/VerifLib.v",
+      "role": "proof",
+      "sha256": "a74660b27f49a108cd3b6fbbb0bbabf61916731787f4d8200cac8e57cf3592b6"
+    },
+    {
+      "path": "theories/Verif_request_line.v",
+      "role": "proof",
+      "sha256": "0d27838c93cc303a786ae1d0ea71ebdbc544bf9edc6753ae4e2fa949cd1f8834"
+    },
+    {
+      "path": "theories/Verif_request_line_a.v",
+      "role": "proof",
+      "sha256": "937faa79713ec355c4c1c0610f687e48397062bb809dcd244499c828b6ab0279"
+    },
+    {
+      "path": "theories/Verif_request_line_b.v",
+      "role": "proof",
+      "sha256": "702363b6feab0824061b0a53a68b5a20f36c4a9f886ef17cb5fe1ae6263780b6"
+    },
+    {
+      "path": "theories/Verif_request_line_c.v",
+      "role": "proof",
+      "sha256": "976521069df4eaf53b0303f09e23093de169dff884da05bccc540de3ef5c28c6"
+    },
+    {
+      "path": "theories/Verif_request_line_d.v",
+      "role": "proof",
+      "sha256": "cd8efe17bf20d5bd464a222a68103300623dd6dbab1fe27b717ca5ea11cf69a1"
+    },
+    {
+      "path": "theories/Verif_request_line_defs.v",
+      "role": "proof",
+      "sha256": "8226d26cd9cc8eaf8c088ea8fb432c0bc1d16eb67093c891f55f7847d87bd0b6"
+    },
+    {
+      "path": "theories/Verif_request_line_m.v",
+      "role": "proof",
+      "sha256": "60a78a27cf235bc61883f8bd48f0d4fe565be721595283f93675e562d7db843e"
+    },
+    {
+      "path": "theories/Verif_request_line_m1.v",
+      "role": "proof",
+      "sha256": "432e05ca60c4ec4cec774296aae8b5d36a436809cece6b74385f90aeb17a6f41"
+    },
+    {
+      "path": "theories/Verif_request_line_m2.v",
+      "role": "proof",
+      "sha256": "76cee4716873b5066d9df79be31b2739e3e233545a31d9af33b2cbf765b5a9d4"
+    },
+    {
+      "path": "theories/Verif_request_line_m3.v",
+      "role": "proof",
+      "sha256": "23d97d5cf317ec41078f9f975801820623889b17e25007adc56abfb4f79eb65c"
+    },
+    {
+      "path": "theories/Verif_request_line_split.v",
+      "role": "proof",
+      "sha256": "1f25776a00c67baf70ed71c387d12728abaff03fb5b3c67b6443a9dcf0760da9"
+    }
+  ],
+  "revision": 1,
+  "written_at": "2026-12-04T03:38:02.695840+00:00",
+  "body": "# ngx_http_parse_request_line\n\nParses the first line of every HTTP/1.x request: a resumable state machine of 27 states (26 before 1.31.0). Proved on a restructured copy, linked to the original by `nginx/parse-request-line-restructured`. The method names are compared with the byte-wise `ngx_str*cmp` macros of the arm64 build; the `uint32_t` macros of x86 builds are covered only by the differential test, and their `ngx_str6cmp` reads one byte too far ([[nginx/ngx_http_parse_request_line-cex-method-overread]], reproduced on 1.31.10). No callees. Within the proved properties the parser is lax, see [[nginx/ngx_http_parse_request_line-cex]]. `ok_normal` is what lets `ngx_http_process_request_uri` skip [[nginx/ngx_http_parse_complex_uri-ideal-in-buffer]].\n\nMutation check: a space marked usual in the table, `ch < 0x1f` in `sw_check_uri`, the byte-wise `ngx_str6cmp` reading `m[7]`, `b->pos = p` in the done code, `r->http_major > 2`, and the CVE-2013-4547 bug in `sw_http_09` each break the proof.\n\nIts ASan builds run in a Linux container (`scripts/linux.sh`): ASan hangs on the macOS host. Its scripts take the release from `NGX_VERSION` (default: the one they name).\n\nFor 1.31.10: the copy is the 1.31.10 function (byte-identical from 1.31.0 to 1.31.10 by git; the 1.31.8 and 1.31.10 tarballs give the same text), with sw_port_start at enum position 11. `SpecRequestLine` gains `QPortStart` and the lemma `port_start_port` (the fall-through computes what sw_port does); `ok_connect_port` proves [[nginx/ngx_http_parse_request_line-ideal-model-1.31.10#post-connect-port]] with a new invariant `Ie` carried through `run_inv`. The statement texts of the twelve earlier properties are unchanged; `sst_code` and `hostish` changed meaning with the new state. Two mutants of the new case (the CONNECT return removed, `state = sw_port` removed) are caught by the difftest. 1.30.0-1.30.7 stay with [[nginx/ngx_http_parse_request_line-proof]]."
+}

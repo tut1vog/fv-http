@@ -1,0 +1,81 @@
+{
+  "id": "nginx/ngx_http_proxy_create_request-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_proxy_create_request meets its ideal on nginx 1.31.10 (default configuration)",
+  "subject": "nginx:src/http/modules/ngx_http_proxy_module.c:ngx_http_proxy_create_request",
+  "tags": [
+    "component:http-proxy",
+    "input:client"
+  ],
+  "proves": [
+    "nginx/ngx_http_proxy_create_request-ideal"
+  ],
+  "refutes": [],
+  "uses": [
+    "nginx/ngx_alloc_chain_link-ideal-proxy-request",
+    "nginx/ngx_create_temp_buf-ideal-proxy-request",
+    "nginx/ngx_hash_find-ideal-proxy-request",
+    "nginx/ngx_http_get_indexed_variable-ideal-proxy-request",
+    "nginx/ngx_http_script_check_length-ideal-proxy-request",
+    "nginx/ngx_http_script_flush_no_cacheable_variables-ideal-proxy-request",
+    "nginx/ngx_palloc-ideal-proxy-request",
+    "nginx/ngx_strncasecmp-ideal-proxy-request"
+  ],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_pcr_main.v",
+      "name": "Verif_pcr_main.body_pcr",
+      "text": "Variable Rv : mpred. Variable gv : Z -> bool -> Z -> option (list Z). Variable Rh : val -> mpred. Variable hkey : list Z -> Z. Variable hidden : list (list Z).; Lemma body_pcr : semax_body Vprog (Gprog Rv Rh hkey hidden) f_ngx_http_proxy_create_request (ngx_http_proxy_create_request_spec Rv gv Rh hkey hidden)."
+    },
+    {
+      "file": "theories/Verif_pcr_codes.v",
+      "name": "Verif_pcr_codes.body_copy_len",
+      "text": "ngx_http_script_copy_len_code meets copy_len_spec"
+    },
+    {
+      "file": "theories/Verif_pcr_codes.v",
+      "name": "Verif_pcr_codes.body_var_len",
+      "text": "ngx_http_script_copy_var_len_code meets var_len_spec"
+    },
+    {
+      "file": "theories/Verif_pcr_codes.v",
+      "name": "Verif_pcr_codes.body_copy",
+      "text": "ngx_http_script_copy_code meets copy_spec"
+    },
+    {
+      "file": "theories/Verif_pcr_codes.v",
+      "name": "Verif_pcr_codes.body_copy_var",
+      "text": "ngx_http_script_copy_var_code meets var_spec"
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen (x86_64-linux)",
+    "hand-written LP64 shim in c/ngx_http_proxy_create_request.c, and the three mechanical edits of scripts/extract.sh (each edited line marked FV: n): the loop tests read the code cell through the function-pointer type, and the three struct assignments are two field assignments each",
+    "the 1-bit bit-fields the function touches (the flags of ngx_buf_t, r->valid_unparsed_uri, r->reading_body, r->discard_body, r->request_body_no_buffering, r->headers_in.chunked, u->cacheable, ctx->head, ctx->internal_chunked, e->flushed, e->skip, the fields of ngx_variable_value_t) are plain unsigned fields in the shim (VST rejects bit-fields); they are read as 0/1 and assigned 0/1, and len:28 is read as a size",
+    "ngx_hash_find: the contract returns a valid pointer for a hidden name where nginx stores the token (void *) 1 (nginx/ngx_hash_find-ideal-proxy-request); only its comparison with NULL is used",
+    "memcpy and memset by the contracts memcpy_spec and memset_spec in theories/Verif_pcr_defs.v (separate objects; bytes or one ngx_buf_t; zeroing the script engine)",
+    "callees by the ideals listed in uses, not proved here"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh theories/Verif_pcr_main.vo theories/Verif_pcr_codes.vo",
+  "tests": [],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, x86_64-linux)",
+  "platform": [
+    "os:linux",
+    "arch:x86_64",
+    "abi:lp64"
+  ],
+  "artifacts": [],
+  "revision": 1,
+  "written_at": "2026-12-17T01:14:51.876380+00:00",
+  "body": "Proves [[nginx/ngx_http_proxy_create_request-ideal]] on nginx 1.31.10 (`Qed`, no admits), for every `Rv`, `gv`, `Rh`, `hkey` and `hidden`. The function body is proved in pieces (`Verif_pcr_seq`: `rk (piece i j) c`): `Verif_pcr_main` up to the allocations, `Verif_pcr_hlen` and `Verif_pcr_clen` (the length pass over the header script and the client's header list), `Verif_pcr_head` (request line, Host line, engine setup), `Verif_pcr_vals` (the header script's values), `Verif_pcr_hcopy` (the client's header lines, skipping hidden names), `Verif_pcr_tail` (the empty line, the body chain, flush). `Verif_pcr_codes` proves the four script codes it calls through `e.ip` (verbatim from src/http/ngx_http_script.c). `SpecProxyRequest.v` is the model, independent of C; fv-http's `bridge/theories/BridgeProxyRequest.v` connects it to its writer model `Pair.ngx_fwd`."
+}

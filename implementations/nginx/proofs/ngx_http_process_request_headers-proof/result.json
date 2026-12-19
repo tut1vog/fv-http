@@ -1,0 +1,437 @@
+{
+  "id": "nginx/ngx_http_process_request_headers-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_process_request_headers stores each header line as the parser bounds it, within the buffer limits and max_headers, logging only bytes of the header buffer",
+  "subject": "nginx:src/http/ngx_http_request.c:ngx_http_process_request_headers",
+  "tags": [
+    "component:http-request",
+    "input:client"
+  ],
+  "proves": [
+    "nginx/ngx_http_process_request_headers-ideal-as-parsed"
+  ],
+  "refutes": [],
+  "uses": [
+    "nginx/ngx_hash_find-ideal",
+    "nginx/ngx_http_alloc_large_header_buffer-ideal",
+    "nginx/ngx_http_close_request-ideal-process-headers",
+    "nginx/ngx_http_finalize_request-ideal-process-headers",
+    "nginx/ngx_http_header_handler_pt-ideal",
+    "nginx/ngx_http_parse_header_line-ideal-kept-hash-1.31.9",
+    "nginx/ngx_http_process_request-ideal-process-headers",
+    "nginx/ngx_http_process_request_header-ideal-process-headers",
+    "nginx/ngx_http_read_request_header-ideal",
+    "nginx/ngx_http_run_posted_requests-ideal-process-headers",
+    "nginx/ngx_list_push-ideal",
+    "nginx/ngx_log_error-ideal-process-headers",
+    "nginx/ngx_log_error-ideal-process-headers-s",
+    "nginx/ngx_log_error-ideal-process-headers-sx",
+    "nginx/ngx_memcpy-ideal",
+    "nginx/ngx_pnalloc-ideal",
+    "nginx/ngx_strlow-ideal"
+  ],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_prh.v",
+      "name": "Verif_prh.body_ngx_http_process_request_headers",
+      "text": "Lemma body_ngx_http_process_request_headers P : semax_body Vprog (Gprog P) f_ngx_http_process_request_headers (ngx_http_process_request_headers_spec P)."
+    },
+    {
+      "file": "theories/PrhProps.v",
+      "name": "PrhProps.P_header",
+      "text": "Variables (G : gl) (S0 : rs) (its : list itr) (fin : result).; Hypothesis Hch : chain G S0 true its fin.; Hypothesis Hs0 : sinv S0.; Theorem P_header : forall it E, In it its -> i_el it = Some E -> exists S2 k m1 p q a b c d, i_mid it = Some S2 /\\ parse_of S2 = ODone k m1 /\\ skip S2 m1 = false /\\ p <> nullval /\\ q <> nullval /\\ E = elt_of S2 m1 p q Vundef /\\ firstn 2 (i_e2 it) = [EvPush p; EvPnalloc q] /\\ hns m1 = Some a /\\ hne m1 = Some b /\\ hvs m1 = Some c /\\ hve m1 = Some d /\\ 0 <= a < b /\\ b < c <= d /\\ d <= k /\\ k < b_last (s_buf S2) /\\ final (negb (c_au (s_cf S2) =? 0)) (bytes (b_bs (s_buf S2))) 0 k m1 /\\ e_lkb E = lowb (sublist a b (b_bs (s_buf S2))) /\\ e_hash E = hsh m1 mod 2 ^ 64 /\\ (i_r it = RGone \\/ exists S' els0 nx, i_r it = RNext false S' /\\ b_bs (s_buf S') = nul_bufs S2 m1 /\\ s_els S' = els0 ++ [elt_of S2 m1 p q nx] /\\ map (set_next nullval) els0 = map (set_next nullval) (s_els S2))."
+    },
+    {
+      "file": "theories/PrhProps.v",
+      "name": "PrhProps.P_known",
+      "text": "Variables (G : gl) (S0 : rs) (its : list itr) (fin : result).; Hypothesis Hch : chain G S0 true its fin.; Hypothesis Hs0 : sinv S0.; Theorem P_known : forall it E, In it its -> i_el it = Some E -> exists S2 k m1 p q lv, i_mid it = Some S2 /\\ parse_of S2 = ODone k m1 /\\ i_e2 it = [EvPush p; EvPnalloc q] /\\ match find_val G (e_hash E) (e_lkb E) with | Vptr _ _ as hh => exists off f, hh_info (g_hh G) hh = Some (off, f) /\\ (i_r it = RGone \\/ exists S', h_step off (stored_state (done_state S2 k m1) m1 lv E) (s_els (done_state S2 k m1)) E S' /\\ i_r it = RNext false S') | _ => i_r it = RNext false (stored_state (done_state S2 k m1) m1 lv E) end."
+    },
+    {
+      "file": "theories/PrhProps.v",
+      "name": "PrhProps.P_invalid_ignored",
+      "text": "Variables (G : gl) (S0 : rs) (its : list itr) (fin : result).; Hypothesis Hch : chain G S0 true its fin.; Hypothesis Hs0 : sinv S0.; Theorem P_invalid_ignored : forall it S2 k m1, In it its -> i_mid it = Some S2 -> parse_of S2 = ODone k m1 -> (exists z, inv m1 = Some z /\\ z <> 0) -> c_ig (s_cf S2) <> 0 -> i_el it = None /\\ ~ (exists p, In (EvPush p) (i_e2 it)) /\\ i_r it = RNext false (done_state S2 k m1)."
+    },
+    {
+      "file": "theories/PrhProps.v",
+      "name": "PrhProps.P_max_headers",
+      "text": "Variables (G : gl) (S0 : rs) (its : list itr) (fin : result).; Hypothesis Hch : chain G S0 true its fin.; Hypothesis Hs0 : sinv S0.; Theorem P_max_headers : forall pre it post S2 k m1, its = pre ++ it :: post -> i_mid it = Some S2 -> parse_of S2 = ODone k m1 -> skip S2 m1 = false -> s_cnt S2 = s_cnt S0 + nstored pre /\\ (c_mx (s_cf S2) <= s_cnt S0 + nstored pre -> i_e2 it = [EvLog LOG_INFO (g_gv G _ngx_fmt_too_many) LA0; EvFinalize 494] /\\ i_el it = None /\\ i_r it = RGone) /\\ (s_cnt S0 + nstored pre < c_mx (s_cf S2) -> ~ In (EvFinalize 494) (i_e2 it))."
+    },
+    {
+      "file": "theories/PrhProps.v",
+      "name": "PrhProps.P_too_large",
+      "text": "Variables (G : gl) (S0 : rs) (its : list itr) (fin : result).; Hypothesis Hch : chain G S0 true its fin.; Hypothesis Hs0 : sinv S0.; Theorem P_too_large : forall it b, In it its -> In (EvAlloc NGX_DECLINED b) (i_e1 it) -> exists e, i_e1 it = EvAlloc NGX_DECLINED (b_ptr (s_buf (i_S it))) :: e ++ [EvFinalize 494] /\\ i_mid it = None /\\ i_r it = RGone."
+    },
+    {
+      "file": "theories/PrhProps.v",
+      "name": "PrhProps.P_invalid_line",
+      "text": "Variables (G : gl) (S0 : rs) (its : list itr) (fin : result).; Hypothesis Hch : chain G S0 true its fin.; Hypothesis Hs0 : sinv S0.; Theorem P_invalid_line : forall it S2 m1, In it its -> i_mid it = Some S2 -> parse_of S2 = OInval m1 -> exists lg, i_e2 it = [lg; EvFinalize 400] /\\ i_r it = RGone."
+    },
+    {
+      "file": "theories/PrhProps.v",
+      "name": "PrhProps.P_log_bounds",
+      "text": "Variables (G : gl) (S0 : rs) (its : list itr) (fin : result).; Hypothesis Hch : chain G S0 true its fin.; Hypothesis Hs0 : sinv S0.; Theorem P_log_bounds : forall it e, In it its -> In e (it_evs it) -> log_ok G it e."
+    },
+    {
+      "file": "theories/PrhProps.v",
+      "name": "PrhProps.P_request_length",
+      "text": "Variables (G : gl) (S0 : rs) (its : list itr) (fin : result).; Hypothesis Hch : chain G S0 true its fin.; Hypothesis Hs0 : sinv S0.; Theorem P_request_length : forall it S2, In it its -> i_mid it = Some S2 -> s_rl S2 = s_rl (i_S it) /\\ (forall k m1, parse_of S2 = ODone k m1 -> forall a' S', i_r it = RNext a' S' -> s_rl S' = s_rl S2 + (k + 1 - line_start m1)) /\\ (forall k m1, parse_of S2 = OHDone k m1 -> exists rc, hd (EvRunPosted) (i_e2 it) = EvProcHeader (s_rl S2 + (k + 1 - line_start m1)) rc) /\\ (forall m1, parse_of S2 = OAgain m1 -> forall a' S', i_r it = RNext a' S' -> s_rl S' = s_rl S2)."
+    },
+    {
+      "file": "theories/PrhProps.v",
+      "name": "PrhProps.P_done",
+      "text": "Variables (G : gl) (S0 : rs) (its : list itr) (fin : result).; Hypothesis Hch : chain G S0 true its fin.; Hypothesis Hs0 : sinv S0.; Theorem P_done : forall it S2 k m1, In it its -> i_mid it = Some S2 -> parse_of S2 = OHDone k m1 -> exists rc, i_e2 it = [EvProcHeader (s_rl S2 + (k + 1 - line_start m1)) rc] ++ (if rc =? 0 then [EvProcRequest] else []) /\\ i_r it = RGone."
+    },
+    {
+      "file": "theories/PrhProps.v",
+      "name": "PrhProps.P_timeout",
+      "text": "Theorem P_timeout P G S0 l g tmo : tmo <> 0 -> prh_post P G S0 l g tmo = EX cv : reptype tconn, data_at (g_sh G) tev (g_c G, vi tmo) (g_rev G) * frame_rep P G * ghost_var gsh1 (l ++ [EvLog LOG_INFO (g_gv G _ngx_fmt_timed_out) LA0; EvClose 408]) g * RW P g * data_at Tsh tconn cv (g_c G) * (EX C : cf, srv_rep G C)."
+    },
+    {
+      "file": "theories/SpecHeaderCaller.v",
+      "name": "SpecHeaderCaller.run_obs",
+      "text": "Theorem run_obs s s' : forall l k m m', obs m = obs m' -> oobs (C.run false false s k l m) = oobs (C.run false false s' k l m')."
+    },
+    {
+      "file": "theories/SpecHeaderCaller.v",
+      "name": "SpecHeaderCaller.parse_obs",
+      "text": "Theorem parse_obs s s' pos m m' : skipn (Z.to_nat pos) s = skipn (Z.to_nat pos) s' -> obs m = obs m' -> oobs (C.parse false false s pos m) = oobs (C.parse false false s' pos m')."
+    },
+    {
+      "file": "theories/SpecHeaderCaller.v",
+      "name": "SpecHeaderCaller.obs_start",
+      "text": "Theorem obs_start m : C.st m = C.SStart -> obs m = obs C.fresh."
+    },
+    {
+      "file": "theories/SpecHeaderCaller.v",
+      "name": "SpecHeaderCaller.run_trk",
+      "text": "Theorem run_trk s : forall l lo k m, lo <= k -> trk lo k m -> match C.run false false s k l m with | C.OAgain m1 => trk lo (k + Z.of_nat (length l)) m1 | C.ODone k1 m1 => k <= k1 < k + Z.of_nat (length l) /\\ FieldsIn lo k1 m1 | C.OHDone k1 _ => k <= k1 < k + Z.of_nat (length l) | C.OInval _ => True end."
+    },
+    {
+      "file": "theories/PrhProj.v",
+      "name": "PrhProj.chain_proj",
+      "text": "Theorem chain_proj G : forall its S a fin c, chain G S a its fin -> HRel S c -> (forall it, In it its -> cfp (s_cf (i_S it))) -> exists c', SC.HStar c c' /\\ SC.h_fs c' = SC.h_fs c ++ fs_of its /\\ match fin with | RNext _ S' | RAlive S' => HRel S' c' | RGone => exists it, In it its /\\ i_r it = RGone /\\ Ends it c' end."
+    },
+    {
+      "file": "theories/PrhProj.v",
+      "name": "PrhProj.calls_proj",
+      "text": "Theorem calls_proj G S calls fin c : Calls G S calls fin -> HRel S c -> (forall it, In it (concat calls) -> cfp (s_cf (i_S it))) -> exists c', SC.HStar c c' /\\ SC.h_fs c' = SC.h_fs c ++ fs_of (concat calls) /\\ match fin with | RNext _ S' | RAlive S' => HRel S' c' | RGone => exists it, In it (concat calls) /\\ i_r it = RGone /\\ Ends it c' end."
+    },
+    {
+      "file": "theories/PrhProj.v",
+      "name": "PrhProj.run_headers_caller",
+      "text": "Theorem run_headers_caller G S0 calls : Calls G S0 calls RGone -> st (s_m S0) = SStart -> 0 <= b_pos (s_buf S0) <= b_last (s_buf S0) -> Zlength (b_tl (s_buf S0)) = b_cap (s_buf S0) - b_last (s_buf S0) -> (forall it, In it (concat calls) -> cfp (s_cf (i_S it))) -> headers_outcome S0 calls."
+    },
+    {
+      "file": "theories/PrhProj.v",
+      "name": "PrhProj.run_headers_sinv",
+      "text": "Corollary run_headers_sinv G S0 calls : Calls G S0 calls RGone -> PrhDefs.sinv S0 -> st (s_m S0) = SStart -> (forall it, In it (concat calls) -> cfp (s_cf (i_S it))) -> headers_outcome S0 calls."
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen",
+    "hand-written LP64 shim in c/ngx_http_process_request_headers.c",
+    "the alloc adapter argument (DRAFT: free buffers reset and non-empty, size > 0, request_length bound)",
+    "the alloc callee returns the old header buffer's bytes unchanged in s_ob (it stays allocated in hc->busy and is not written), which the alloc ideal does not state"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh -j8",
+  "tests": [
+    {
+      "tool": "differential-test",
+      "check": "scripts/check.sh --prepare && scripts/linux.sh sh scripts/process_request_headers_difftest.sh 200000 1",
+      "title": "the cut of ngx_http_process_request_headers behaves like the original",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "scripts/process_request_headers_difftest.sh",
+          "role": "harness",
+          "sha256": "d419f4e408b09c4c8ee565744f9e31231717b2c7955fe585e5db4f863d27b80e"
+        },
+        {
+          "path": "tests/process_request_headers_diff.c",
+          "role": "harness",
+          "sha256": "1bd64eb4660359a23c500db70c26fe0a46a514eb28c11aed831b70352501bd96"
+        },
+        {
+          "path": "tests/process_request_headers_wrap.c",
+          "role": "harness",
+          "sha256": "a5062f6a7c0a823cb70fd3f2c4d9e820eb3a611a4f44f19502d6fecdbd448bc5"
+        },
+        {
+          "path": "tests/process_request_headers_io.h",
+          "role": "harness",
+          "sha256": "be2da116b344f26b5c55bfe87c4c9936e2fac4ac012c952f1e94ec1ad40922b7"
+        },
+        {
+          "path": "tests/process_request_headers_orig.h",
+          "role": "harness",
+          "sha256": "c9f4c033cfe0ca980fd762751cd11fab1dfbb0b43a6aac1f41566a6f3cf502b9"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        },
+        {
+          "path": "scripts/check.sh",
+          "role": "config",
+          "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+        },
+        {
+          "path": "c/ngx_http_process_request_headers.c",
+          "role": "input",
+          "sha256": "a461921161df69d8b4477cb007ec5f1aaaa411522d051b3c7e8dd3b5445023ce"
+        },
+        {
+          "path": "c/ngx_http_parse_header_line.c",
+          "role": "input",
+          "sha256": "65c2a2acba0b35749e048b7d9ed741faaa4c0bab71bffb67e8c98f137c847f3e"
+        }
+      ],
+      "statements": [
+        {
+          "name": "tests/process_request_headers_diff.c",
+          "text": "884,244 cases (grid, random and printed cases), the cut and the verbatim function and parser through the same stubs, ASan+UBSan: 0 divergences, no sanitizer report"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs",
+        "the stub of the alloc models hc->free as empty"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "c/ngx_http_process_request_headers.c",
+      "role": "input",
+      "sha256": "a461921161df69d8b4477cb007ec5f1aaaa411522d051b3c7e8dd3b5445023ce"
+    },
+    {
+      "path": "c/ngx_http_parse_header_line.c",
+      "role": "input",
+      "sha256": "65c2a2acba0b35749e048b7d9ed741faaa4c0bab71bffb67e8c98f137c847f3e"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/SpecHash.v",
+      "role": "model",
+      "sha256": "c13f232846be916d9a699363083267a171429844e83eae21c4c84068b49d386d"
+    },
+    {
+      "path": "theories/SpecHeader.v",
+      "role": "model",
+      "sha256": "05b576770df9890ef25bf4891bdda9fcdfa2028e9a7590398a17752310855e8e"
+    },
+    {
+      "path": "theories/VerifLib.v",
+      "role": "proof",
+      "sha256": "a74660b27f49a108cd3b6fbbb0bbabf61916731787f4d8200cac8e57cf3592b6"
+    },
+    {
+      "path": "theories/Props_header.v",
+      "role": "proof",
+      "sha256": "8b3ff7ecdb70453a9adad841106ffdb98c15f80e06102aa9c10ad983d4b2c098"
+    },
+    {
+      "path": "theories/Verif_header.v",
+      "role": "proof",
+      "sha256": "216da895c6b27f1dfe46417b38f4524fd5ee347b3e2ee1c88ac3f9f5473078e9"
+    },
+    {
+      "path": "theories/PrhCross.v",
+      "role": "model",
+      "sha256": "04b46930acaccb2b2a2741f3df529ca614ea9e0bc3c67cc0b9dc3d17bbccaeb4"
+    },
+    {
+      "path": "theories/PrhModel.v",
+      "role": "model",
+      "sha256": "17d5b01828e119321de1c116321312d7febdf5ec007ae26796861a53c71739a3"
+    },
+    {
+      "path": "theories/PrhDefs.v",
+      "role": "model",
+      "sha256": "b6a83b99ec123f57252405d892912fbcf9b6f86542189350957e9259b27d2078"
+    },
+    {
+      "path": "theories/PrhInv.v",
+      "role": "proof",
+      "sha256": "2f6904643eac28dab59bb95e323d0ea46f3b378133c7a56f525b0e948ee6f2cc"
+    },
+    {
+      "path": "theories/PrhLemmas_run.v",
+      "role": "proof",
+      "sha256": "d18c2d8461167d765ae3c9b5f8d8947aa94f09b860dcc11d7ea5c724ae240c2d"
+    },
+    {
+      "path": "theories/PrhLemmas_sinv.v",
+      "role": "proof",
+      "sha256": "6dc267dac8b8493632d419d22a365b45995f4d6c09fbbe86a330c3d79a4b8d9a"
+    },
+    {
+      "path": "theories/PrhLemmas.v",
+      "role": "proof",
+      "sha256": "0b14739678206fbf994f43889ddc429e660027ddc55e606504f555930600d6f7"
+    },
+    {
+      "path": "theories/PrhMem.v",
+      "role": "proof",
+      "sha256": "bc0e5b51d00daee77c45ac87ca05b7ddc4153743a990b71858cfc5b332b3df68"
+    },
+    {
+      "path": "theories/PrhMemB.v",
+      "role": "proof",
+      "sha256": "227f02043ee7445cca941261025f1440405328f5543249fe85bfdb8b41411771"
+    },
+    {
+      "path": "theories/PrhB.v",
+      "role": "proof",
+      "sha256": "f8adc9bcbef2d05bb81482f40127e1c3058e6270943cfb73b51535c874fd5e88"
+    },
+    {
+      "path": "theories/PrhOK.v",
+      "role": "proof",
+      "sha256": "6c30625c28a3540c9453b08504f736d65d4ed9ac64e701f0e58d0d2538baf7d5"
+    },
+    {
+      "path": "theories/PrhStale.v",
+      "role": "proof",
+      "sha256": "81abaf67f41f222329087f7ec655042a625ee2bb48d2ff48262ae3a601c62594"
+    },
+    {
+      "path": "theories/PrhHinv.v",
+      "role": "proof",
+      "sha256": "adffb392f506203a1601f549acbe40ca9d709ad92f5c80f62930845938a14722"
+    },
+    {
+      "path": "theories/PrhAdapt.v",
+      "role": "proof",
+      "sha256": "a69d1669db053d77699ccd346bfe445dc9bd12696408289fe1966e7c8d65b5c3"
+    },
+    {
+      "path": "theories/Verif_prh_a0.v",
+      "role": "proof",
+      "sha256": "21331a32359b28a4b410b8630a128d795ac18e4453ac5707a012a4d9f97f2ce3"
+    },
+    {
+      "path": "theories/Verif_prh_a.v",
+      "role": "proof",
+      "sha256": "0fdf4b48f726be481da190f23bf7ed217c336fdccb778dc084d43fa3ece8946d"
+    },
+    {
+      "path": "theories/Verif_prh_b.v",
+      "role": "proof",
+      "sha256": "db19a82e8a4f4dff7ae5b0dc0c2f6a845d17ca8f6983b0c4c77c9eae4c67676f"
+    },
+    {
+      "path": "theories/Verif_prh_bd.v",
+      "role": "proof",
+      "sha256": "2c576f91f7d0d1180b9079cb3aad34eb5615b32704002edf484e2b68938ee107"
+    },
+    {
+      "path": "theories/Verif_prh_bi.v",
+      "role": "proof",
+      "sha256": "685a831bda289c873da794f370e067916bb7e3e34a33d7355a09a6d6bc32baa5"
+    },
+    {
+      "path": "theories/Verif_prh_ok.v",
+      "role": "proof",
+      "sha256": "e1df6fa37fde20d9d32e8e5c573a66304677089d1cdb7eef955e7ffe45b076a0"
+    },
+    {
+      "path": "theories/Verif_prh_ok2.v",
+      "role": "proof",
+      "sha256": "322671169949ea3bd92ffe558f646bddce13eb948f98f48988994fa87c1daa15"
+    },
+    {
+      "path": "theories/Verif_prh_ok3.v",
+      "role": "proof",
+      "sha256": "afa8eaeda3696b4be2c4e16b6cd077b51c24c2779222324563d00ff990afeac7"
+    },
+    {
+      "path": "theories/Verif_prh_ok3b.v",
+      "role": "proof",
+      "sha256": "7899fe7d79be7450e05759377b02b628057b86dd1a61413f607f1d21673ebbe8"
+    },
+    {
+      "path": "theories/Verif_prh_ok4.v",
+      "role": "proof",
+      "sha256": "953ca634249c367a3d7645af0d85e9e7a97c45226a1a58677c3a65dd62e918a5"
+    },
+    {
+      "path": "theories/Verif_prh_ok5.v",
+      "role": "proof",
+      "sha256": "c139695b65edcee95f07341318f320114eee319e65a10f78e0f0e8509a3d5b62"
+    },
+    {
+      "path": "theories/Verif_prh.v",
+      "role": "proof",
+      "sha256": "a6c6deaac1b259c6b8df4f2b69d2b346f5de5ee43dd4773ca3f32ce7fe2119f4"
+    },
+    {
+      "path": "theories/PrhProps_lem.v",
+      "role": "proof",
+      "sha256": "919f122a304cff7fcb8c38191c5104368b92598602ca83204a4518d072bc26f8"
+    },
+    {
+      "path": "theories/PrhProps.v",
+      "role": "proof",
+      "sha256": "577a4547fc3c347a3cb18ccd86e8dfed530d3b78cd10b4488ea4370ae9667140"
+    },
+    {
+      "path": "theories/LogFmt.v",
+      "role": "model",
+      "sha256": "7510b0c1db896b40ff1c63305de98d3aee8be18f23b4671d803731a80b636a2b"
+    },
+    {
+      "path": "theories/PrhFmt.v",
+      "role": "proof",
+      "sha256": "39fe50f9489023f0f8be53a54730cc2da8a1dc0ba4117d62a627ee7af3ee7a43"
+    },
+    {
+      "path": "theories/LogScan.v",
+      "role": "model",
+      "sha256": "5691724fc9debdead25e074f655cc1488e462d5ba5902fcfae63e3f3c42bd761"
+    },
+    {
+      "path": "theories/SpecHeaderCaller.v",
+      "role": "model",
+      "sha256": "3d135b2236df0dc12fb3a02318cb8409f605d0ec1ec4ce526eeaec22a6222c4c"
+    },
+    {
+      "path": "theories/PrhProj.v",
+      "role": "proof",
+      "sha256": "d32d0b9257b30c86219d7f6ac7025806b74a3840e9b38cbc5923f875b77a2da7"
+    }
+  ],
+  "revision": 6,
+  "written_at": "2026-12-19T02:52:33.343788+00:00",
+  "body": "Proved on the hand-written cut c/ngx_http_process_request_headers.c of src/http/ngx_http_request.c:1400-1597 (1.31.10), linked with the verified copy of the header parser; the differential test compares it with the verbatim function. The proof is cut into one lemma per block (phase A: alloc and read; phase B: again, header done, invalid; the NGX_OK path in six files). Revision 2: re-verified against [[nginx/ngx_http_header_handler_pt-ideal]] revision 2 (the corrected type ideal). The precondition adds `hinv S0` (pre-event: the header pointer fields of r->headers_in head lists of stored elements, as ngx_http_create_request (all NULL) or an earlier call left them; keys and values lie in the header buffers) and the alive post keeps it. post-known is now stated by the state the call leaves: an iteration that stored a known header ends with the request gone or in a state `h_step off` from the stored state, for the offset of the header's table entry (P_known); the earlier elements keep everything but `next` (P_header). Debts: (0) the alloc callee returns the old buffer's bytes unchanged (s_ob), which its ideal does not state; (1) pre-request-length (rlok) and the bound s_rl + capacity <= Int64.max_signed assumed of ngx_http_alloc_large_header_buffer on NGX_OK, which its ideal does not state; (2) pre-free, open, the hc->free case (not reproduced); (3) the alloc adapter is a written argument over this unit's memory (free buffers reset and non-empty, size > 0, the alloc ideal's preconditions on hc), not a funspec_sub; the read, list_push and pnalloc contracts are restated in this unit's terms. h->next is not written for headers without a handler; by reading, every reader in 1.31.10 sets it first. Callee ideals: [[nginx/ngx_http_alloc_large_header_buffer-ideal]], [[nginx/ngx_http_read_request_header-ideal]], [[nginx/ngx_http_parse_header_line-ideal-kept-hash-1.31.9]], [[nginx/ngx_list_push-ideal]], [[nginx/ngx_pnalloc-ideal]], [[nginx/ngx_memcpy-ideal]], [[nginx/ngx_strlow-ideal]], [[nginx/ngx_hash_find-ideal]], [[nginx/ngx_http_header_handler_pt-ideal]], [[nginx/ngx_http_finalize_request-ideal-process-headers]], [[nginx/ngx_http_close_request-ideal-process-headers]], [[nginx/ngx_http_process_request_header-ideal-process-headers]], [[nginx/ngx_http_process_request-ideal-process-headers]], [[nginx/ngx_http_run_posted_requests-ideal-process-headers]], [[nginx/ngx_log_error-ideal-process-headers-s]], [[nginx/ngx_log_error-ideal-process-headers-sx]].\n\n**Revision 3**: re-verified against revision 3 of [[nginx/ngx_http_header_handler_pt-ideal]] and proves revision 4 of [[nginx/ngx_http_process_request_headers-ideal-as-parsed]] (pre-servers). `PrhModel.gl` has the configured servers `g_cfs`; `srv_rep G C` (theories/PrhDefs.v) is every configured server's srv_conf array and core server configuration, the one r->srv_conf points to apart; `cf_ok` adds `In C (g_cfs G)`; the contract parameter `rp` has `RS`, the rest of what ngx_http_set_virtual_server reads, held in `frame_rep` and passed to every handler call. The proof changed only where it unfolds srv_rep.\n\n**Revision 4**: re-verified against the corrected log stand-ins: revision 2 of [[nginx/ngx_log_error-ideal-process-headers-s]] and [[nginx/ngx_log_error-ideal-process-headers-sx]], and [[nginx/ngx_log_error-ideal-process-headers]], the no-argument stand-in `ngx_log_error0_spec`, which was in this proof without an ideal and now has one. Each takes the format at a readable share in its pre and post (`cstring shf sf fmt`), its tie to the arguments (`LogFmt.fmt_convs sf = Some []` for the no-argument form; for the `%*s` forms, outside the general ideal's scanner, the format is one of the call sites' formats) and the level 0..8. The six formats are in `frame_rep` (`fmts_rep`, [[nginx/ngx_http_process_request_headers-ideal-as-parsed#pre-literal]], corrected in place), checked against the clightgen output and the release; at each call `PrhFmt.frame_open` takes the format out and `frame_close` puts it back. Nothing else changed. None of the three stand-ins follows from [[nginx/ngx_log_error_core-ideal-general]] by `funspec_sub`: the record is `ghost_var gsh1 l g`, whose update needs the other half, and the general ideal does not cover `%*s` and `%02xd`.\n\n**Revision 5**: re-verified against the corrected log stand-ins [[nginx/ngx_log_error-ideal-process-headers]], [[nginx/ngx_log_error-ideal-process-headers-s]], [[nginx/ngx_log_error-ideal-process-headers-sx]], which take and give back the record's write capability `RW P g` (a new field of the abstract parameter `P : rp`, theories/PrhDefs.v) and state their formats by `LogScan.fmt_args` (`[FSN]`, `[FSN; FUD]`) with `len < Int64.max_unsigned`. The contract holds `RW P g` next to its half of the record in the pre, in the loop's assertions and on every path of the post (`prh_post`; [[nginx/ngx_http_process_request_headers-ideal-as-parsed#pre-log-write]]); the stand-ins now follow from [[nginx/ngx_log_error_core-ideal-general-nomin]] for the record's other half as `RW` ([[nginx/ngx_log_error-proof-process-headers]], `-s`, `-sx`). `theories/LogScan.v` is added (imported by PrhDefs.v). Nothing else changed.\n\n**Revision 6** (caller projection): `theories/SpecHeaderCaller.v` (pure, only `SpecHeader`) is the header loop as a state machine over the client's byte stream (`HStep`: read, NGX_AGAIN, emptied buffer, moved buffer, a done line with its name and value, the next line from `fresh`), shared with fv-http, which proves its runs give its whole-stream header parser. It also states what the parser state nginx keeps between lines can change (`obs`): by state, the fields written in the current line; `run_obs`/`parse_obs`: states with the same `obs` give calls with the same result up to `obsD` (a done line: all but `lowcase_header`), `obsH` (header done: `invalid_header`, `header_name_start`, `header_end`), `obsI` (invalid line: `header_name_start`, `header_end`); `obs_start`: every state at sw_start has the `obs` of `fresh`, so the hash, lowcase_index, lowcase_header and pointers left by the last line change nothing that is observed. `theories/PrhProj.v` reads a representation `HRel` off the contract's own state (the buffer's bytes from the line's start, `b->pos`, the parser state up to `obs`; bytes before the line may differ, nginx wrote NULs after the names and values it stored) and proves that every iteration of `chain` is a finite run of `HStep` (`chain_proj`), across calls that leave the request alive (`calls_proj`), and from the first call to the one that ends the request (`run_headers_caller`, `run_headers_sinv`): the names and values nginx stored are the caller's, and the request ended at the end of the header section (the caller's call returns it at the same LF), at an invalid line (likewise), at a line nginx stopped at (too many headers, no memory, a handler that finalized), or in phase A (no large buffer, read error). Premise `cfp` on every iteration's configuration: underscores_in_headers off and ignore_invalid_headers on (`chain` does not record `cf_ok` for the configurations a Host handler switches to). Nothing else changed; no new assumption (Print Assumptions: functional_extensionality_dep, from VST)."
+}

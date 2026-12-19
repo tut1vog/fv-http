@@ -1,0 +1,101 @@
+(** * ngx_http_process_request_headers, NGX_OK: ngx_pnalloc for the lowcase key (500 on NULL) *)
+
+Require Import VST.floyd.proofauto.
+Require Import VST.concurrency.ghosts.
+Require Import VST.msl.iter_sepcon.
+From NginxFV Require Import SpecHost SpecHash SpecHeader VerifLib Props_header.
+From NginxFV Require Import ngx_http_process_request_headers PrhCross PrhModel PrhDefs PrhInv
+  PrhMem PrhMemB PrhLemmas PrhHinv PrhB PrhOK Verif_prh_ok4.
+Import VST.floyd.proofauto.
+Local Open Scope logic.
+
+Ltac change_compspecs_warning A cs cs' ::= idtac.
+Ltac tcs := solve [entailer!; first [apply isptr_is_pointer_or_null; auto | auto]].
+Ltac fw := forward; try tcs.
+Ltac unf := unfold req_mem, req_fields, prefix_fields, buf_rep, buf_val.
+Ltac rsimpl := cbn [s_buf s_m s_pf s_rl s_cnt s_ling s_hst s_lv s_cf s_els s_h s_ob set_h set_ob set_buf set_par set_rl
+  set_cnt set_ling set_hst set_lv set_cf set_els] in *.
+
+Ltac bad := exfalso; first
+  [ match goal with H : ?x <> ?y |- _ => apply H; reflexivity end
+  | match goal with H : Int.repr ?x = Int.zero |- _ =>
+      change Int.zero with (Int.repr 0) in H; apply repr_inj_signed in H; rep_lia end
+  | match goal with H : Int.repr ?x = Int.repr ?y |- _ => apply repr_inj_signed in H; rep_lia end
+  | discriminate ].
+
+Ltac sb := entailer!; first [apply sameblock_offsets; auto | apply prop_right; apply sameblock_offsets; auto].
+
+Section K.
+Context {Espec : OracleKind}.
+Variables (P : rp) (G : gl) (S0 : rs) (l : list ev) (g : gname).
+Local Notation Delta0 := (func_tycontext f_ngx_http_process_request_headers Vprog (Gprog P) nil).
+Hypothesis Gok : g_ok G.
+
+Lemma ok_pn its S a e1 S2 k1 m1 N R :
+  chain G S0 true its (RNext a S) ->
+  (if a then pa G S e1 (inr S2) else e1 = [] /\ S2 = S) ->
+  sinv S2 -> cf_ok G (s_cf S2) -> 0 < b_last (s_buf S2) -> parse_of S2 = ODone k1 m1 -> hinv S2 ->
+  semax Delta0 (OK25 P G l g its S2 k1 m1 e1) okR12 (okpost P G S0 l g N R).
+Proof.
+  intros Hch Ha Hs2 Hcf Hl2 Eo Hh2.
+  pose proof Gok as (Rsh & Tne & WF & Tent & Hhh & Ci & Ci2 & Ci3 & FCm & Pr & Pc & Plg & Pmc & Ppool).
+  pose proof Hs2 as (Pb & Pbp & Hpos & Hlast & Hcap & Htl & _).
+  pose proof Hcf as (Hci & Hcs & Hau & Hmx & Hig & Psc & Pcs & Hcin).
+  destruct (done_facts S2 k1 m1 Hs2 Eo) as (a0 & b0 & c0 & d0 & Ha0 & Hb0 & Hc0 & Hd0 & Hab & Hbc & Hd & Hk
+    & Hfin & Hidx & Hlc & Hlcr).
+  unfold b_last in *.
+  destruct R as [Rn Rb Rc Rr]. unfold okpost, overridePost, loop1_ret_assert.
+  unfold OK25, LOCOK, okR12. abbreviate_semax. Intros p lv k. rename H into Hsk, H0 into Hlt, H1 into Hp.
+  assert (E1 : p_hns (s_pf (done_state S2 k1 m1)) = offset_val a0 (b_base (s_buf S2)))
+    by (unfold done_state, parsed, pf_after, opt_ptr'; simpl; rewrite Ha0; reflexivity).
+  assert (E2 : p_hne (s_pf (done_state S2 k1 m1)) = offset_val b0 (b_base (s_buf S2)))
+    by (unfold done_state, parsed, pf_after, opt_ptr'; simpl; rewrite Hb0; reflexivity).
+  assert (E3 : p_hvs (s_pf (done_state S2 k1 m1)) = offset_val c0 (b_base (s_buf S2)))
+    by (unfold done_state, parsed, pf_after, opt_ptr'; simpl; rewrite Hc0; reflexivity).
+  assert (E4 : p_hve (s_pf (done_state S2 k1 m1)) = offset_val d0 (b_base (s_buf S2)))
+    by (unfold done_state, parsed, pf_after, opt_ptr'; simpl; rewrite Hd0; reflexivity).
+  assert (E5 : hsh (s_m (done_state S2 k1 m1)) = hsh m1) by reflexivity.
+  assert (E6 : s_buf (done_state S2 k1 m1) = set_pos (k1 + 1) (s_buf S2)) by reflexivity.
+  set (bs1 := upd_Znth b0 (b_bs (s_buf S2)) Byte.zero).
+  unfold S_nul. unf. Intros. rsimpl. rewrite E1, E2, E3, E4, E5, E6. unfold set_pos, nul_bufs, elt_of, el_val.
+  cbn [b_ptr b_base b_cap b_bs b_tl b_pos e_hash e_klen e_kp e_vlen e_vp e_lk e_next].
+  rewrite Ha0, Hb0, Hc0, Hd0. cbn [optz]. fold bs1.
+  (* ngx_pnalloc *)
+  fw. fw.
+  forward_call (g_pool G, b0 - a0, (l ++ evs_of its ++ e1) ++ [EvPush p], g).
+  Intros q.
+  forward.
+  fw.
+  destruct (eq_dec q nullval) as [Hq | Hq].
+  { (* pnalloc failed *)
+    subst q.
+    forward_if; [| bad].
+    unfold conn_rep.
+    (* the element pushed is not stored: it goes with the request *)
+    match goal with |- context [data_at Tsh telt ?v p] => sep_apply (data_at_data_at_ Tsh telt v p) end.
+    forward_call (G, S_nul S2 k1 m1 lv, k, (g_r G, (g_lg G, g_ct G)), 500,
+                  ((l ++ evs_of its ++ e1) ++ [EvPush p]) ++ [EvPnalloc nullval], g, [p]).
+    { unfold S_nul. unf. rsimpl. rewrite E1, E2, E3, E4, E5, E6. unfold set_pos, nul_bufs.
+      cbn [b_ptr b_base b_cap b_bs b_tl b_pos]. rewrite Hb0, Hd0. cbn [optz]. subst bs1. unfold b_last; cbn [b_bs]. rewrite ?Zlength_upd_Znth.
+      unfold pend_rep; simpl iter_sepcon. cancel. }
+    Intros cv.
+    forward.
+    set (e2 := [EvPush p; EvPnalloc nullval; EvClose 500]).
+    destruct (chain_b_end G S0 its S a e1 S2 e2 None RGone) as [Hc He]; auto.
+    { eapply PB_low_fail; eauto. }
+    unfold BRK, FRAME, fin_rep, gone_rep.
+    Exists (its ++ [IT S a e1 (Some S2) e2 None RGone]) RGone.
+    rewrite He. subst e2. rewrite <- !app_assoc. simpl app.
+    Exists cv (s_cf S2). unfold frame_rep. entailer!. }
+  forward_if.
+  { contradiction. }
+  unfold MORE_COMMANDS, POSTCONDITION, abbreviate.
+  eapply semax_pre; [| apply (ok_low P G S0 l g Gok its S a e1 S2 k1 m1 N
+     {| RA_normal := Rn; RA_break := Rb; RA_continue := Rc; RA_return := Rr |}); auto].
+  unfold OK3, LOCOK. Exists p lv k q. entailer!.
+  unfold S_nul. unf. rsimpl. rewrite E1, E2, E3, E4, E5, E6. unfold set_pos, nul_bufs, elt_of, el_val.
+  cbn [b_ptr b_base b_cap b_bs b_tl b_pos e_hash e_klen e_kp e_vlen e_vp e_lk e_next].
+  rewrite Ha0, Hb0, Hc0, Hd0. cbn [optz]. subst bs1. rewrite vl_mod. unfold b_last; cbn [b_bs]. rewrite ?Zlength_upd_Znth. cancel.
+Qed.
+
+End K.

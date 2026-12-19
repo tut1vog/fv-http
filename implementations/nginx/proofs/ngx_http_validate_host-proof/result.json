@@ -1,0 +1,164 @@
+{
+  "id": "nginx/ngx_http_validate_host-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_validate_host computes host_model and keeps a safe path component",
+  "subject": "nginx:src/http/ngx_http_request.c:ngx_http_validate_host",
+  "tags": [
+    "component:http-request",
+    "input:client"
+  ],
+  "proves": [
+    "nginx/ngx_http_validate_host-ideal-model"
+  ],
+  "refutes": [],
+  "uses": [
+    "nginx/ngx_pnalloc-ideal",
+    "nginx/ngx_strlow-ideal"
+  ],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.30.0",
+      "source_sha256": "058188c64bf22baecaa72b809a6318a4f9ba623889c554feab03f7cb853ab31b"
+    },
+    {
+      "version": "1.30.1",
+      "source_sha256": "99765000d974896b31ca5882d8c279ce3fe7ef6f5c6f9f0a967ed7fd3407f9cc"
+    },
+    {
+      "version": "1.30.2",
+      "source_sha256": "7df3090907fca3cc0e456d6dc00ceb230da74ea88026ceff0affc29dbbd9ac4c"
+    },
+    {
+      "version": "1.30.3",
+      "source_sha256": "e5823dc6f45610993def93ebf6cfce68264af4958c77e874b7d20f3709001b8f"
+    },
+    {
+      "version": "1.30.4",
+      "source_sha256": "4261dc90e9e47c1c4041276e9aaa3d48ebe2e664f728e14fa95ae6c67d57a08b"
+    },
+    {
+      "version": "1.30.5",
+      "source_sha256": "6c20565aa2325cb82216ae804f4a4ff1875179014759a381c42ddc8e11c4906d"
+    },
+    {
+      "version": "1.30.6",
+      "source_sha256": "3cf46f5ed7504d460125866b7bea99fb357f31d887e2e63b35503310e9b8b6c8"
+    },
+    {
+      "version": "1.30.7",
+      "source_sha256": "2565b5c837050e958f70fb0f73c48e2bca4542ad349fd356f46fb0c72610bc6e"
+    },
+    {
+      "version": "1.31.0",
+      "source_sha256": "6d5b00d45393af2e4e7c52a442d2a198f0ccbc7678ed062a46f403edd833ebaa"
+    },
+    {
+      "version": "1.31.1",
+      "source_sha256": "9fcaaeb8f22544b09a19a761f3412c4112215422401634bebdd1296a403cc4bc"
+    },
+    {
+      "version": "1.31.2",
+      "source_sha256": "af2a957c41da636ddc4f883e4523c6d140b4784dbce42000c364ae5092aa473c"
+    },
+    {
+      "version": "1.31.3",
+      "source_sha256": "a7657c50811c2d92d9895395e8b873ef60398142c4db21eb647811c38f6dd525"
+    },
+    {
+      "version": "1.31.4",
+      "source_sha256": "e6f20b644a17a643f059ae6467a1971fe2811587d025e071068753a1f1e3b3c3"
+    },
+    {
+      "version": "1.31.5",
+      "source_sha256": "e951607d534836624bd36b6b45a71dbfb055237deae3738da6bbf3270dada279"
+    },
+    {
+      "version": "1.31.6",
+      "source_sha256": "974ed5298a5e398e008704ed5db284e655fc270c596493dbccada452448fc9f1"
+    },
+    {
+      "version": "1.31.7",
+      "source_sha256": "89ea8a3dc171511f7325043b50e4c036248d9fad5feb7ec809c0b82d5df42c65"
+    },
+    {
+      "version": "1.31.8",
+      "source_sha256": "0652b760b3b772d2ec17b47c2fc15d9a95e6fe35cd5b877eadc1a62d9bc75af1"
+    },
+    {
+      "version": "1.31.9",
+      "source_sha256": "a11c5eeee2e257f4478f0e649f84b0040787d277d2d3e5233952aa6b6dcb80ad"
+    },
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_host.v",
+      "name": "Verif_host.body_ngx_http_validate_host",
+      "text": "semax_body Vprog Gprog f_ngx_http_validate_host ngx_http_validate_host_spec"
+    },
+    {
+      "file": "theories/HostProps.v",
+      "name": "HostProps.accepted_host",
+      "text": "host_model s = Some (h, p, u) -> let out := map tolower (sublist 0 h s) in Zlength out = h /\\ 0 < h <= Zlength s /\\ 0 <= p <= 65535 /\\ (forall k, 0 <= k < h -> allowed (Znth k out) = true /\\ is_upper (Znth k out) = false) /\\ no_dotdot out /\\ Znth (h - 1) out <> 46 /\\ (u = false -> out = sublist 0 h s)"
+    },
+    {
+      "file": "theories/HostProps.v",
+      "name": "HostProps.accepted_host_safe",
+      "text": "host_model s = Some (h, p, u) -> let out := map tolower (sublist 0 h s) in ~ In 47 out /\\ ~ In 92 out /\\ ~ In 0 out /\\ ~ In 32 out /\\ no_dotdot out /\\ out <> [46] /\\ out <> [46; 46]"
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen",
+    "hand-written LP64 shim in scripts/extract.sh"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh",
+  "tests": null,
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "scripts/extract.sh",
+      "role": "config",
+      "sha256": "9a938690ae54f33450891399a25b2d9b8e0738ffb42a9f2c1dee57bf3404055e"
+    },
+    {
+      "path": "theories/HostProps.v",
+      "role": "proof",
+      "sha256": "eafc219d2e80390f2267b53e5814bf4fb3fa0265028707d6037042473e897a75"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/VerifLib.v",
+      "role": "proof",
+      "sha256": "a74660b27f49a108cd3b6fbbb0bbabf61916731787f4d8200cac8e57cf3592b6"
+    },
+    {
+      "path": "theories/Verif_host.v",
+      "role": "proof",
+      "sha256": "527df337bbb5253c156dd1663bd647ebb5871d9afac4fd92871b960a3c37ec54"
+    }
+  ],
+  "revision": 8,
+  "written_at": "2026-12-03T19:35:23.410933+00:00",
+  "body": "# ngx_http_validate_host\n\nVerbatim C. Used for the Host header, the request-line host and SNI. Proved memory-safe and path-safe; within that it is lax, see [[nginx/ngx_http_validate_host-cex]].\n\nMutation check: port guard `(ch - '0') > 5` to `> 6`; `dot_pos == i - 1` to `i - 2`; `host_len--` to `host_len -= 0`; an extra `case '/':` in `sw_host` each break the proof.\n\nIts scripts take the release from `NGX_VERSION` (default: the one they name). Re-checked on 1.31.10: the functions it depends on are unchanged from 1.31.9, and its check and tests pass with `NGX_VERSION=1.31.10`."
+}

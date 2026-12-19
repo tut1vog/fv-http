@@ -1,0 +1,192 @@
+{
+  "id": "nginx/ngx_http_parse_chunked-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_parse_chunked keeps the chunk size and length in range",
+  "subject": "nginx:src/http/ngx_http_parse.c:ngx_http_parse_chunked",
+  "tags": [
+    "component:http-parse",
+    "input:client",
+    "input:upstream",
+    "cve:CVE-2013-2028",
+    "cve:CVE-2013-2070"
+  ],
+  "proves": [
+    "nginx/ngx_http_parse_chunked-ideal"
+  ],
+  "refutes": [],
+  "uses": [],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.30.6",
+      "source_sha256": "3cf46f5ed7504d460125866b7bea99fb357f31d887e2e63b35503310e9b8b6c8"
+    },
+    {
+      "version": "1.30.7",
+      "source_sha256": "2565b5c837050e958f70fb0f73c48e2bca4542ad349fd356f46fb0c72610bc6e"
+    },
+    {
+      "version": "1.31.4",
+      "source_sha256": "e6f20b644a17a643f059ae6467a1971fe2811587d025e071068753a1f1e3b3c3"
+    },
+    {
+      "version": "1.31.5",
+      "source_sha256": "e951607d534836624bd36b6b45a71dbfb055237deae3738da6bbf3270dada279"
+    },
+    {
+      "version": "1.31.6",
+      "source_sha256": "974ed5298a5e398e008704ed5db284e655fc270c596493dbccada452448fc9f1"
+    },
+    {
+      "version": "1.31.7",
+      "source_sha256": "89ea8a3dc171511f7325043b50e4c036248d9fad5feb7ec809c0b82d5df42c65"
+    },
+    {
+      "version": "1.31.8",
+      "source_sha256": "0652b760b3b772d2ec17b47c2fc15d9a95e6fe35cd5b877eadc1a62d9bc75af1"
+    },
+    {
+      "version": "1.31.9",
+      "source_sha256": "a11c5eeee2e257f4478f0e649f84b0040787d277d2d3e5233952aa6b6dcb80ad"
+    },
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_chunked.v",
+      "name": "Verif_chunked.body_ngx_http_parse_chunked",
+      "text": "semax_body Vprog Gprog f_ngx_http_parse_chunked ngx_http_parse_chunked_spec"
+    },
+    {
+      "file": "theories/SpecChunked.v",
+      "name": "SpecChunked.chunked_size_ok",
+      "text": "bytes_ok s -> wf q0 sz0 -> 0 <= r_size (chunked kt s pos q0 sz0) <= MAXOFF"
+    },
+    {
+      "file": "theories/SpecChunked.v",
+      "name": "SpecChunked.chunked_length_ok",
+      "text": "bytes_ok s -> wf q0 sz0 -> let r := chunked kt s pos q0 sz0 in (r_rc r = NGX_OK \\/ r_rc r = NGX_AGAIN) -> (exists len, r_length r = Some len /\\ 1 <= len <= MAXOFF) /\\ (r_rc r = NGX_OK -> r_state r = Some (cst_code CData) /\\ 0 < r_size r)"
+    },
+    {
+      "file": "theories/SpecChunked.v",
+      "name": "SpecChunked.chunked_inv",
+      "text": "bytes_ok s -> wf q0 sz0 -> r_state (chunked kt s pos q0 sz0) = Some (cst_code q) -> r_rc (chunked kt s pos q0 sz0) = rc -> rc = NGX_OK \\/ rc = NGX_AGAIN -> wf q (r_size (chunked kt s pos q0 sz0))"
+    },
+    {
+      "file": "theories/SpecChunked.v",
+      "name": "SpecChunked.ex_max",
+      "text": "r_rc (ex (\"7ffffffffffffff\" ++ CRLF)) = NGX_AGAIN"
+    },
+    {
+      "file": "theories/SpecChunked.v",
+      "name": "SpecChunked.ex_max1",
+      "text": "r_rc (ex (\"800000000000000\" ++ CRLF)) = NGX_ERROR"
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen",
+    "hand-written LP64 shim in c/ngx_http_parse_chunked.c"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh",
+  "tests": [
+    {
+      "tool": "differential-test",
+      "check": "scripts/check.sh --prepare && scripts/linux.sh scripts/parse_chunked_difftest.sh",
+      "title": "the restructured copy of ngx_http_parse_chunked behaves like the original",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "c/ngx_http_parse_chunked.c",
+          "role": "input",
+          "sha256": "7ff37cff6e7171b97d5acca85e18e19c03bf9202e73013583fdecc98d6918647"
+        },
+        {
+          "path": "tests/parse_chunked_diff.c",
+          "role": "harness",
+          "sha256": "06a9e0a843c845788ba272a22c340b056d872e1c97e3692f16b50ea624e3d951"
+        },
+        {
+          "path": "tests/parse_chunked_wrap.c",
+          "role": "harness",
+          "sha256": "0f32616d257c87a9db4dae8544f6d49c0a1b2fae32b8ee13b62181056ad52f3f"
+        },
+        {
+          "path": "scripts/parse_chunked_difftest.sh",
+          "role": "harness",
+          "sha256": "3d010e266278eb55cbb7fcb3712564877406c0501d31e564cfcfd7f97e469777"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        }
+      ],
+      "statements": [
+        {
+          "name": "tests/parse_chunked_diff.c",
+          "text": "17,147,308 calls over two seeds (10,285,176 NGX_OK, 3,662,053 NGX_AGAIN, 1,015,579 NGX_DONE, 2,184,500 NGX_ERROR), original vs restructured: no difference"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs",
+        "random chunked bodies (extensions, trailers, bad bytes, bare LF, huge sizes, leading zeros) fed in random pieces, plus single calls from random saved states"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "c/ngx_http_parse_chunked.c",
+      "role": "input",
+      "sha256": "7ff37cff6e7171b97d5acca85e18e19c03bf9202e73013583fdecc98d6918647"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "scripts/extract.sh",
+      "role": "config",
+      "sha256": "9a938690ae54f33450891399a25b2d9b8e0738ffb42a9f2c1dee57bf3404055e"
+    },
+    {
+      "path": "theories/SpecChunked.v",
+      "role": "model",
+      "sha256": "014afe50980b42823768a69258676a8b489ac6d92046e649dfc5e7176b9e20d7"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/VerifLib.v",
+      "role": "proof",
+      "sha256": "a74660b27f49a108cd3b6fbbb0bbabf61916731787f4d8200cac8e57cf3592b6"
+    },
+    {
+      "path": "theories/Verif_chunked.v",
+      "role": "proof",
+      "sha256": "2c386e359153585d11b085aa8d90d0f47463eeab3345bd374a6f423032976e7d"
+    }
+  ],
+  "revision": 8,
+  "written_at": "2026-12-03T19:35:20.890686+00:00",
+  "body": "# ngx_http_parse_chunked\n\nParses chunked framing (sizes, extensions, trailers) for the HTTP/1.1 request body filter and the proxy. Proved on a restructured copy, linked to the original by `nginx/parse-chunked-restructured`. It does not consume chunk data: it stops at the first data byte with `NGX_OK`, and the caller lowers `ctx->size`. The size check runs before every byte in `sw_chunk_size`, so the largest chunk accepted is `2^59 - 1` (15 hex digits, `ex_max` / `ex_max1`); the check after the loop never fires on sizes parsed here. No finding.\n\nIts ASan builds run in a Linux container (`scripts/linux.sh`): ASan hangs on the macOS host. Its scripts take the release from `NGX_VERSION` (default: the one they name). Re-checked on 1.31.10: the functions it depends on are unchanged from 1.31.9, and its check and tests pass with `NGX_VERSION=1.31.10`."
+}

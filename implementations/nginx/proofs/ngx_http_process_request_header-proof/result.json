@@ -1,0 +1,251 @@
+{
+  "id": "nginx/ngx_http_process_request_header-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_process_request_header meets its ideal on nginx 1.31.10",
+  "subject": "nginx:src/http/ngx_http_request.c:ngx_http_process_request_header",
+  "tags": [
+    "component:http-request",
+    "input:client"
+  ],
+  "proves": [
+    "nginx/ngx_http_process_request_header-ideal"
+  ],
+  "refutes": [],
+  "uses": [
+    "nginx/ngx_atoof-ideal-process-header",
+    "nginx/ngx_atotm-ideal-process-header",
+    "nginx/ngx_http_finalize_request-ideal-set-vserver",
+    "nginx/ngx_http_set_virtual_server-ideal-process-header",
+    "nginx/ngx_log_error_core-ideal-any-level",
+    "nginx/ngx_strncasecmp-ideal-process-header"
+  ],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_prh_header.v",
+      "name": "Verif_prh_header.body_ngx_http_process_request_header",
+      "text": "Variable RQ : val -> list ev -> mpred. Variable REG : val -> mpred. Variable LG : val -> mpred.; Lemma body_ngx_http_process_request_header : semax_body Vprog (Gprog RQ REG LG) f_ngx_http_process_request_header (ngx_http_process_request_header_spec RQ REG LG)."
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen (arm64-macosx)",
+    "hand-written LP64 shim in c/ngx_http_process_request_header.c (verified by scripts/prh_header_difftest.sh against unmodified nginx 1.31.10: textual comparison, then edge cases and 200,000 random cases under ASan/UBSan, 0 differences)",
+    "the layouts of c/ngx_http_process_request_header.c and c/ngx_http_vserver.c agree on the request's first four fields and the shared structs (proved in theories/PrhVsLayout.v, change_composite_env)",
+    "Verif_hash_find.base_aligned8 (a Parameter of the restored proof of ngx_hash_find, imported through VsHash)"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh theories/Verif_prh_header.vo",
+  "tests": [
+    {
+      "tool": "differential test (clang ASan/UBSan)",
+      "check": "scripts/linux.sh scripts/prh_header_difftest.sh",
+      "title": "c/ngx_http_process_request_header.c against nginx 1.31.10: the function's text equal to the original up to `static` and the fixed-arity log stand-ins; the verbatim original (real bitfields, variadic ngx_log_error) and the copy, linked with the verbatim ngx_atoof, ngx_atotm and ngx_strncasecmp, compared on return, content_length_n, chunked, keep_alive_n and the calls of ngx_http_set_virtual_server, ngx_http_finalize_request (and its status) and ngx_log_error, edge cases and 200,000 random cases (seed 1), ASan + UBSan: 0 differences",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "scripts/prh_header_difftest.sh",
+          "role": "harness",
+          "sha256": "ebf11e54e880cf632785d525a9f0634a280c7fad30b7755110c5fdc5c8f0517a"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        },
+        {
+          "path": "tests/prh_header_diff.c",
+          "role": "harness",
+          "sha256": "a3cef04f0403e2c2973706b7d2cd51575f17ff0221835f7381dba2bf803b8095"
+        }
+      ],
+      "statements": [
+        {
+          "name": "scripts/prh_header_difftest.sh",
+          "text": "PASS: all edge cases + 200000 random cases matched (seed=1)"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs: edge cases and 200,000 random requests",
+        "ngx_http_set_virtual_server, ngx_http_finalize_request and ngx_log_error are stubs that record their calls"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "c/ngx_hash_find.c",
+      "role": "input",
+      "sha256": "e6d555a55b7ad8d1dd1b252be9d3c3058854cc859427957cda166d79d1e3c577"
+    },
+    {
+      "path": "c/ngx_http_process_request_header.c",
+      "role": "input",
+      "sha256": "3433e1526a999777fe22a706bdb63c79ae7942f7c975da707387b2206acd751a"
+    },
+    {
+      "path": "c/ngx_http_vserver.c",
+      "role": "input",
+      "sha256": "00d5dfddf540a88cec0ec4df2deab04c453945faed921ba25ecded77cdfff7f5"
+    },
+    {
+      "path": "theories/PrhDefs.v",
+      "role": "proof",
+      "sha256": "0ffb9065bcc7eacee01600daa8126c65e6f074431826038e03794acd42b14622"
+    },
+    {
+      "path": "theories/PrhGlue.v",
+      "role": "proof",
+      "sha256": "4fc1a73a401e84624d2069b9e8bf37d844ddf0a813fb8f479047ec812ce1bd59"
+    },
+    {
+      "path": "theories/PrhLemmas.v",
+      "role": "proof",
+      "sha256": "e89f6f6a294708576851c1743236460dfcc8bb105d4bff884d6ffefad66d2caf"
+    },
+    {
+      "path": "theories/PrhRest.v",
+      "role": "proof",
+      "sha256": "b1f937531f1a2a7a595f96ce393c461e885afb0c09c65cc6f4301750441bcb0b"
+    },
+    {
+      "path": "theories/PrhVsConf.v",
+      "role": "proof",
+      "sha256": "2a7d28672a59c23cb653e9e772aba4eeed3ddf5237a2b06727f2eb4121303446"
+    },
+    {
+      "path": "theories/PrhVsLayout.v",
+      "role": "proof",
+      "sha256": "1f7276023a60a10e769e90a642108b5ffb0b19e18fbd6d9298926564012cceb0"
+    },
+    {
+      "path": "theories/SpecHash.v",
+      "role": "model",
+      "sha256": "c13f232846be916d9a699363083267a171429844e83eae21c4c84068b49d386d"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/SpecPrhHeader.v",
+      "role": "model",
+      "sha256": "084016968ac33e8fe463f8612f91a6bc7ce9fecc3589a0d82557ff3c0efbf088"
+    },
+    {
+      "path": "theories/StrAt.v",
+      "role": "model",
+      "sha256": "dfaaf6d8f6e43dbd87d8d6d5bb15b19cdc8730f0ddd99e6c8f86acb991b2a8b6"
+    },
+    {
+      "path": "theories/VerifLib.v",
+      "role": "proof",
+      "sha256": "a74660b27f49a108cd3b6fbbb0bbabf61916731787f4d8200cac8e57cf3592b6"
+    },
+    {
+      "path": "theories/Verif_hash_find.v",
+      "role": "proof",
+      "sha256": "4b092da8809ce5d5e0a0c3cd666693557706996fbcd0d3a3080adaa7ed8b6788"
+    },
+    {
+      "path": "theories/Verif_prh_cl.v",
+      "role": "proof",
+      "sha256": "7668fad222e335ea9a9634b144daca9cd1f2570378c77cbaa594c382738b0dec"
+    },
+    {
+      "path": "theories/Verif_prh_conn.v",
+      "role": "proof",
+      "sha256": "af0a1ca5578a50734b9cf0f94dc86a50afa84986a00f6fe82a9a625c4fa3ef0c"
+    },
+    {
+      "path": "theories/Verif_prh_header.v",
+      "role": "proof",
+      "sha256": "2c89bec6918b2174ef945b40d03dec6ca7f5c3888ef4641d2a61f2f5ad94094d"
+    },
+    {
+      "path": "theories/Verif_prh_rest1.v",
+      "role": "proof",
+      "sha256": "a29a517291dc359f1f2e61a988492617ab34ecbd0c08624054dd869c3cd29abb"
+    },
+    {
+      "path": "theories/Verif_prh_rest2.v",
+      "role": "proof",
+      "sha256": "0faa545b53dfbdd1f3cc97b721115586016271b454fa3d46a94c744a3a4251f0"
+    },
+    {
+      "path": "theories/Verif_prh_te.v",
+      "role": "proof",
+      "sha256": "843c93a2df0dfce1df5333c3277f4b700ecce43120c6e9659124508fd0b69ee5"
+    },
+    {
+      "path": "theories/Verif_prh_techk.v",
+      "role": "proof",
+      "sha256": "015e2ace47e1bff08cdd6f048cd7bb4490f1b1b3e3f01140a0adf1f0f2ba1d51"
+    },
+    {
+      "path": "theories/Verif_prh_trace.v",
+      "role": "proof",
+      "sha256": "490238d2f5c6d2672d28c811e8c89d7ec172b062d0e15702f35f04ee8816a17c"
+    },
+    {
+      "path": "theories/VsDefs.v",
+      "role": "proof",
+      "sha256": "5f49c0a11020b2660a884b55bfaa50141e96f9f1e610a63d28f12f4d0e18c3f9"
+    },
+    {
+      "path": "theories/VsFindLemmas.v",
+      "role": "proof",
+      "sha256": "6fe619d048ab4a8e72856cbb4044ed5daede6d408e9814233c35d0c5dd4d63ea"
+    },
+    {
+      "path": "theories/VsHash.v",
+      "role": "proof",
+      "sha256": "244c3bfa694c82cf4729195c94293fbd3272ea126adc642d94f2c9e95bcaa186"
+    },
+    {
+      "path": "theories/VsHash0.v",
+      "role": "model",
+      "sha256": "16690271353d89bcb18ef495184f57e927860e3c070ca61b5256d21cafb733d7"
+    },
+    {
+      "path": "theories/VsHashLemmas.v",
+      "role": "proof",
+      "sha256": "2f2412cd0f6d6f4f6de77f9b5d57de10f33d59cb04d7da9bd4aac705677a50c6"
+    },
+    {
+      "path": "theories/VsSetDefs.v",
+      "role": "proof",
+      "sha256": "48ec220eb9ee78305387e8780d6384c797540542ad7f5ddc1253c61feb3b9fd9"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "theories/LogFmt.v",
+      "role": "model",
+      "sha256": "7510b0c1db896b40ff1c63305de98d3aee8be18f23b4671d803731a80b636a2b"
+    }
+  ],
+  "revision": 5,
+  "written_at": "2026-12-09T12:03:54.287974+00:00",
+  "body": "Proves [[nginx/ngx_http_process_request_header-ideal]] (revision 3) on nginx 1.31.10 (`Qed`, no admits), for every `RQ`, `REG` and `LG`. It assumes [[nginx/ngx_http_set_virtual_server-ideal-process-header]] (proved from the general ideal by [[nginx/ngx_http_set_virtual_server-proof-process-header]]), [[nginx/ngx_http_finalize_request-ideal-set-vserver]], [[nginx/ngx_atoof-ideal-process-header]], [[nginx/ngx_atotm-ideal-process-header]], [[nginx/ngx_strncasecmp-ideal-process-header]] and, for the two fixed-arity stand-ins of ngx_log_error (`ngx_log_error0`, `ngx_log_error_v`), [[nginx/ngx_log_error_core-ideal-any-level#pre-core0]] and [[nginx/ngx_log_error_core-ideal-any-level#pre-core1]] with the log resource `LG`. Revision 1 assumed ngx_http_finalize_request-ideal-process-header and that the log stand-ins are no-ops on the heap; both are replaced by these ideals.\n\nThe proof is split by statement: `Verif_prh_rest1` (Host), `Verif_prh_cl` (Content-Length), `Verif_prh_te` and `Verif_prh_techk` (Transfer-Encoding), `Verif_prh_rest2` (Keep-Alive, cscf), `Verif_prh_conn` (CONNECT), `Verif_prh_trace` (TRACE, return); `Verif_prh_header` does the call of ngx_http_set_virtual_server and picks the installed server's srv_conf array and allow_connect out of the configuration (`PrhGlue.vconf_pick`).\n\n**Revision 3**: re-verified against revision 4 of [[nginx/ngx_log_error_core-ideal-any-level]]: `ngx_log_error0_spec` and `ngx_log_error_v_spec` (theories/PrhDefs.v) take a level 0..8 (`err_levels[level]` has 9 entries, src/core/ngx_log.c:73-83, :120) and any error number; each call passes NGX_LOG_INFO (7) and err 0. Nothing else changed; the ideal proved is unchanged.\n\n**Revision 4**: [[nginx/ngx_http_process_request_header-ideal]] revision 3 and [[nginx/ngx_http_set_virtual_server-ideal-process-header]] revision 3: the empty `headers_in.server` may have NULL data, and then the SNI name is not empty (`PrhDefs`: the site spec's `is_pointer_or_null hd; hd = nullval -> sni_ne (rv_sni V)`, the function's `in_server_len x = 0 -> is_pointer_or_null p_srv /\\ (p_srv = nullval -> sni_ne (rv_sni V))`); `Verif_prh_header` passes both to the call. The hash files it imports state the name as `str_at` (`theories/StrAt.v`, `theories/VsHash0.v`). Nothing else changed.\n\n**Revision 5**: re-verified against revision 5 of [[nginx/ngx_log_error_core-ideal-any-level]] (format as a readable C string with `fmt_convs s` = `[]` or `[CV]`, theories/LogFmt.v; `ngx_log_error_v_spec` is its pre-core1s, the WITH now in the order of the other units), proving revision 4 of [[nginx/ngx_http_process_request_header-ideal]]: `ngx_http_process_request_header_spec` holds the eight literals `lit gv ___stringlit_k s_..` (k = 1, 2, 3, 5..9) in pre and post, as do `rest_sep` and `rest_post` (PrhRest.v) and the assertions of Verif_prh_header.v; each log call turns its literal into `cstring Ers s (gv ___stringlit_k)` (`lit_cstring`). The literals' bytes were read from clightgen's output and match the release. Nothing else changed."
+}

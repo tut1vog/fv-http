@@ -1,0 +1,368 @@
+{
+  "id": "nginx/ngx_http_process_request_line-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_process_request_line answers 408, 400, 414 and 505 as its ideal says and hands a good request line to header processing",
+  "subject": "nginx:src/http/ngx_http_request.c:ngx_http_process_request_line",
+  "tags": [
+    "component:http-request",
+    "input:client"
+  ],
+  "proves": [
+    "nginx/ngx_http_process_request_line-ideal"
+  ],
+  "refutes": [],
+  "uses": [
+    "nginx/ngx_http_alloc_large_header_buffer-ideal",
+    "nginx/ngx_http_close_request-ideal-process-line",
+    "nginx/ngx_http_finalize_request-ideal-process-line",
+    "nginx/ngx_http_parse_request_line-ideal-model-1.31.10",
+    "nginx/ngx_http_process_request-ideal-process-line",
+    "nginx/ngx_http_process_request_headers-ideal",
+    "nginx/ngx_http_process_request_uri-ideal-exten-dots",
+    "nginx/ngx_http_read_request_header-ideal",
+    "nginx/ngx_http_run_posted_requests-ideal-process-line",
+    "nginx/ngx_http_set_virtual_server-ideal-process-line",
+    "nginx/ngx_http_validate_host-ideal-model",
+    "nginx/ngx_list_init-ideal",
+    "nginx/ngx_log_error_core-ideal-read-header",
+    "nginx/ngx_recv_pt-ideal-read-header"
+  ],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_process_line.v",
+      "name": "Verif_process_line.body_ngx_http_process_request_line",
+      "text": "Variable rec : list ev -> mpred.; Variable CONF : mpred.; Variables (t : Z) (rd_msg rd_act : val).; Theorem body_ngx_http_process_request_line : semax_body Vprog (Gprog rec CONF t rd_msg rd_act) f_ngx_http_process_request_line (process_line_spec rec CONF t rd_msg rd_act)."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.P_timeout",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Theorem P_timeout S0 m E fin : f_etmo F <> 0 -> Main t rd_msg rd_act F gv S0 m E fin -> E = logif (f_lvl F) (EvLog 7 110 (gv ___stringlit_5)) ++ [EvClose 408 (with_ctmo S0 1)] /\\ fin = None."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.P_loop",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Theorem P_loop S0 m E fin : f_etmo F = 0 -> Main t rd_msg rd_act F gv S0 m E fin -> exists E', Run t rd_msg rd_act F gv S0 m E' fin /\\ E = E' ++ [EvPosted]."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.P_ok_first",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Theorem P_ok_first S m ver E fin : Ok F gv S m ver E fin -> exists rc E', E = EvUri (line_set S m) rc :: E'."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.P_request_line",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Theorem P_request_line S1 s1 p0 x m o : line_inv S1 s1 p0 x m o -> q_pos (x_q S1) < q_last (x_q S1) -> r_rc (res_of s1 (q_pos (x_q S1)) m) = NGX_OK -> let S2 := parse_upd S1 s1 m o in let L := x_L (line_set S2 (r_st (res_of s1 (q_pos (x_q S1)) m))) in exists a e re, p_rs (x_P S2) = offset_val a (x_st S2) /\\ p_me (x_P S2) = offset_val e (x_st S2) /\\ p_re (x_P S2) = offset_val re (x_st S2) /\\ 0 <= a <= e /\\ e < re /\\ re < q_pos (x_q S2) /\\ q_pos (x_q S2) <= x_cap S2 /\\ l_line L = (vl (re - a), offset_val a (x_st S2)) /\\ l_mname L = (vl (e - a + 1), offset_val a (x_st S2)) /\\ l_len L = vl (q_pos (x_q S2) - a)."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.P_protocol",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Theorem P_protocol S1 s1 p0 x m o : line_inv S1 s1 p0 x m o -> q_pos (x_q S1) < q_last (x_q S1) -> r_rc (res_of s1 (q_pos (x_q S1)) m) = NGX_OK -> let S2 := parse_upd S1 s1 m o in let m2 := r_st (res_of s1 (q_pos (x_q S1)) m) in let L := x_L (line_set S2 m2) in (s_hp m2 = PNull /\\ p_hp (x_P S2) = nullval /\\ l_hplen L = l_hplen (x_L S2)) \\/ (exists h re, s_hp m2 = PAt h /\\ p_hp (x_P S2) = offset_val h (x_st S2) /\\ p_re (x_P S2) = offset_val re (x_st S2) /\\ 0 <= h <= re /\\ l_hplen L = vl (re - h))."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.P_absolute_host",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Theorem P_absolute_host S m ver E fin : Host F gv S m ver E fin -> s_he m <> PNull -> exists hs he sh q, s_hs m = PAt hs /\\ s_he m = PAt he /\\ sublist hs he (q_cts (x_q S)) = map Vubyte sh /\\ let hm := host_model (bytes sh) in let hv := vh_host hm (he - hs) (offset_val hs (x_st S)) 0 q in (vh_ret hm 0 q = NGX_DECLINED /\\ E = logif (f_lvl F) (EvLog 7 0 (gv ___stringlit_6)) ++ [EvFinalize 400 S] /\\ fin = None) \\/ (vh_ret hm 0 q = NGX_ERROR /\\ E = [EvClose 500 S] /\\ fin = None) \\/ (vh_ret hm 0 q = NGX_OK /\\ E = [EvVS hv NGX_ERROR] /\\ fin = None) \\/ (vh_ret hm 0 q = NGX_OK /\\ exists rcv E', rcv <> NGX_ERROR /\\ E = EvVS hv rcv :: E' /\\ Next F gv (srv_set S hv (vh_port hm 0 q Vundef)) ver E' fin)."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.vh_declined",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Lemma vh_declined mo q : vh_ret mo 0 q = NGX_DECLINED <-> mo = None."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.P_no_host",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Theorem P_no_host S m ver E fin : Host F gv S m ver E fin -> s_he m = PNull -> Next F gv S ver E fin."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.P_parse_errors",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Theorem P_parse_errors s pos m rc : rc = r_rc (res_of s pos m) -> rc <> NGX_OK -> rc <> NGX_AGAIN -> 10 <= rc <= 13 /\\ client_msg gv rc = Znth (rc - 10) [gv ___stringlit_4; gv ___stringlit_3; gv ___stringlit_2; gv ___stringlit_1] /\\ code_of rc = (if rc =? 12 then 505 else 400)."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.P_too_long",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Theorem P_too_long S : l_line (x_L (too_long S)) = (vl (x_cap S - off_of (x_st S) (p_rs (x_P S))), p_rs (x_P S))."
+    },
+    {
+      "file": "theories/Verif_process_line_props.v",
+      "name": "Verif_process_line_props.P_next",
+      "text": "Variables (t : Z) (rd_msg rd_act : val) (F : fx) (gv : globals).; Theorem P_next S ver E fin : Next F gv S ver E fin -> fin = None /\\ (ver < 1000 -> (hlen S <> vl 0 /\\ E = [EvProcess S]) \\/ (hlen S = vl 0 /\\ exists rcv, E = EvVS (l_srv (x_L S)) rcv :: (if rcv =? NGX_ERROR then [] else [EvProcess S]))) /\\ (1000 <= ver -> (exists v, E = [EvClose 500 (list_set S v)]) \\/ (exists e, isptr e /\\ E = [EvHeaders (act_set (list_set S (list_ok_val (field_address t_req (DOT _headers_in DOT _headers) (f_r F)) (f_pool F) e 20 56)) (gv ___stringlit_7) (gv _ngx_http_process_request_headers))]))."
+    },
+    {
+      "file": "theories/Verif_process_line_proj.v",
+      "name": "Verif_process_line_proj.run_proj",
+      "text": "Variables (t : Z) (rm ra : val) (F : fx) (gv : globals).; Theorem run_proj S m E fin : Run t rm ra F gv S m E fin -> forall c, LRep c S -> c_m c = m -> exists c' Ep Et, LStar c c' /\\ E = Ep ++ Et /\\ nohdr Ep /\\ Last c' Et fin."
+    },
+    {
+      "file": "theories/Verif_process_line_proj.v",
+      "name": "Verif_process_line_proj.run_headers",
+      "text": "Variables (t : Z) (rm ra : val) (F : fx) (gv : globals).; Theorem run_headers S m E fin c Sh : Run t rm ra F gv S m E fin -> LRep c S -> c_m c = m -> In (EvHeaders Sh) E -> exists c' s, LStar c c' /\\ cbuf c' = bytes s /\\ let R := parse (cbuf c') (c_pos c') (c_m c') in r_rc R = NGX_OK /\\ 1000 <= (match r_version R with Some v => v | None => 0 end) /\\ q_pos (x_q Sh) = pos_after (c_pos c') R /\\ q_last (x_q Sh) = Zlength s /\\ sublist 0 (Zlength s) (q_cts (x_q Sh)) = map Vubyte s."
+    },
+    {
+      "file": "theories/Verif_process_line_proj.v",
+      "name": "Verif_process_line_proj.run_headers_stream",
+      "text": "Variables (t : Z) (rm ra : val) (F : fx) (gv : globals).; Theorem run_headers_stream S0 s0 p0 o E fin Sh : line_inv S0 s0 p0 PNull fresh o -> q_pos (x_q S0) = p0 -> Run t rm ra F gv S0 fresh E fin -> In (EvHeaders Sh) E -> exists c' s, LStar (Cfg (bytes s0) 0 p0 PNull p0 fresh) c' /\\ cbuf c' = bytes s /\\ let R := parse (cbuf c') (c_pos c') (c_m c') in let G := parse (c_w c') p0 fresh in r_rc G = NGX_OK /\\ r_rc R = NGX_OK /\\ 1000 <= (match r_version G with Some v => v | None => 0 end) /\\ r_version R = r_version G /\\ r_pos G = option_map (fun k => k + c_d c') (r_pos R) /\\ q_pos (x_q Sh) = pos_after (c_pos c') R /\\ q_last (x_q Sh) = Zlength s /\\ sublist 0 (Zlength s) (q_cts (x_q Sh)) = map Vubyte s."
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen",
+    "hand-written LP64 shim in c/ngx_http_process_request_line.c",
+    "the callee contracts restated over this unit's structs (debts 1-3 of the body)"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh -j8",
+  "tests": [
+    {
+      "tool": "differential-test",
+      "check": "scripts/process_line_difftest.sh 50000 2",
+      "title": "the copy of ngx_http_process_request_line behaves like the original",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "scripts/process_line_difftest.sh",
+          "role": "harness",
+          "sha256": "a3824705414bd5b322b60319912afcc14965b809c4ae422f92ae686ead129c1e"
+        },
+        {
+          "path": "tests/process_line_diff.c",
+          "role": "harness",
+          "sha256": "e7d1bb5f15175219a00fce47e8f72d04b244a9a3c08c75dc3662845c6db8c3ae"
+        },
+        {
+          "path": "tests/process_line_side.c",
+          "role": "harness",
+          "sha256": "745b199aff384dbf63382513f6ce1e434133fe784cbbc59c98e4b1f478113bfa"
+        },
+        {
+          "path": "tests/process_line_scen.h",
+          "role": "harness",
+          "sha256": "a043d3e2f4990543c4bde096553f2ba5d1e6ca31ec47730808af3b64b7cc63d4"
+        },
+        {
+          "path": "tests/process_line_host.c",
+          "role": "harness",
+          "sha256": "e5ee6b430bad105b49a936dafea4e1fbeea85b6700e896e0895169e735202726"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        },
+        {
+          "path": "scripts/check.sh",
+          "role": "config",
+          "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+        },
+        {
+          "path": "c/ngx_http_process_request_line.c",
+          "role": "input",
+          "sha256": "92c2c1429c21a68553d47e3e7154045a7da95422d73a506d51b32a33a5d6c21e"
+        },
+        {
+          "path": "c/ngx_http_parse_request_line.c",
+          "role": "input",
+          "sha256": "290c8e2288a8bcf8698892083bd47a11d59bc99d0fa81278d6ce27e2f1fb8ae7"
+        }
+      ],
+      "statements": [
+        {
+          "name": "tests/process_line_diff.c",
+          "text": "text check (the copy is the original but for the two documented changes); 50,896 scenarios (896 directed: 32 lines x 28 presets; 50,000 fuzzed, seed 2), real parser and ngx_http_validate_host, ASan+UBSan: 0 mismatches, every coverage key hit; 7 of 7 planted mutants caught"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs",
+        "callees other than the parser and ngx_http_validate_host are scripted or recording models"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "c/ngx_http_process_request_line.c",
+      "role": "input",
+      "sha256": "92c2c1429c21a68553d47e3e7154045a7da95422d73a506d51b32a33a5d6c21e"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "theories/VerifLib.v",
+      "role": "proof",
+      "sha256": "a74660b27f49a108cd3b6fbbb0bbabf61916731787f4d8200cac8e57cf3592b6"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/SpecRequestLine.v",
+      "role": "model",
+      "sha256": "cf9560fb437f13990c6951c329f2aab2f8cf67660931405cfb77169a53a8a9d9"
+    },
+    {
+      "path": "theories/SpecRequestLineProps.v",
+      "role": "model",
+      "sha256": "8eeb7c1d7ae3ce70a55ef233613ec14843dfcaea0e6c5a5b2666044ff928bb75"
+    },
+    {
+      "path": "theories/SpecProcessLine.v",
+      "role": "model",
+      "sha256": "4fd25861a78246a1480265251bc22b925ed88cbd92ee5e314aaf69a4cd95450a"
+    },
+    {
+      "path": "theories/SpecProcessLineMove.v",
+      "role": "model",
+      "sha256": "556d80e62345569f405eda7d37772b14e738d370a95e5d107a7542ff9e767e51"
+    },
+    {
+      "path": "theories/SpecProcessLineOk.v",
+      "role": "model",
+      "sha256": "e5280556ed3f3100284f79996123859ae416038c317e4c0cdda82cffb17689ae"
+    },
+    {
+      "path": "theories/SpecLineCaller.v",
+      "role": "model",
+      "sha256": "e330d4ef7ccfefd37c51f850bfb97fe1096a17cab728c419173b030835e6e3af"
+    },
+    {
+      "path": "theories/Verif_process_line_defs.v",
+      "role": "model",
+      "sha256": "a9803be879af7fc102e45291e7bfd5eca401a957c0f5ad8138c8457b41b69352"
+    },
+    {
+      "path": "theories/Verif_process_line_lemmas.v",
+      "role": "proof",
+      "sha256": "620b9dee9e7f15730cb013c54eb9e0da41ecb18c8b1440fd144c8e7a56021245"
+    },
+    {
+      "path": "theories/Verif_process_line_okdefs.v",
+      "role": "model",
+      "sha256": "9335bb84956d97cc9de2919b11d83ea07f3c2fce48aaa4686b3090cf433d9afd"
+    },
+    {
+      "path": "theories/Verif_process_line_oklemmas.v",
+      "role": "proof",
+      "sha256": "5c1610da9bb1ca77e2f0f1212e1a088249bcb6b0d9dc08537b6a447c4c770c36"
+    },
+    {
+      "path": "theories/Verif_process_line_parts.v",
+      "role": "proof",
+      "sha256": "a920e3bf792c1d7a10fdba8eb709631633484322e71c7e4c96be97fd2d6daf23"
+    },
+    {
+      "path": "theories/Verif_process_line_parts2.v",
+      "role": "proof",
+      "sha256": "6f1ee13d1910eb0019fe3c043752d93a49f3f13dc1c8537e9f1ec25e012b8a20"
+    },
+    {
+      "path": "theories/Verif_process_line_parts3.v",
+      "role": "proof",
+      "sha256": "bdc3fa01ee6d112a9d4fa1d7706c29fadbc27f8e759ebccf02daf1caf8753a40"
+    },
+    {
+      "path": "theories/Verif_process_line_focus.v",
+      "role": "proof",
+      "sha256": "0ecc53934c2fd970dbc327ce39bd4f1885684400f79aa7846398dde88a737c1d"
+    },
+    {
+      "path": "theories/Verif_process_line_focus2.v",
+      "role": "proof",
+      "sha256": "77d02e77b70b47f9fcc1540d812d73c793d6400300cb32c3499dc5071c893ebf"
+    },
+    {
+      "path": "theories/Verif_process_line_hostdefs.v",
+      "role": "model",
+      "sha256": "d7d306c082d6bbe00b225465b0981810c557e65d1a524a5fd812b2ebb3b9293a"
+    },
+    {
+      "path": "theories/Verif_process_line_host_ok.v",
+      "role": "proof",
+      "sha256": "0e96a190d32fd9c2cba7e0318c96e97d8c4fb7157cd57b081faf4ef68071a53b"
+    },
+    {
+      "path": "theories/Verif_process_line_host_err.v",
+      "role": "proof",
+      "sha256": "273b706cb3dab6e15992d3fc7e4a1f87f821ff6828533362ac8bde60c486f2d9"
+    },
+    {
+      "path": "theories/Verif_process_line_host.v",
+      "role": "proof",
+      "sha256": "728f04872d922a9c176b11411dc3f0749e6daa75c535077441f4ac4b40ad543e"
+    },
+    {
+      "path": "theories/Verif_process_line_next.v",
+      "role": "proof",
+      "sha256": "598c65d4d8873ba9a60e6468a4471b20d7e005f44dee955d662872b72d2d9fca"
+    },
+    {
+      "path": "theories/Verif_process_line_uri.v",
+      "role": "proof",
+      "sha256": "165accfd5a9f3a97e40fe4de2d07fb87f2f6b48e2bc5522f97d05ba812600913"
+    },
+    {
+      "path": "theories/Verif_process_line_line.v",
+      "role": "proof",
+      "sha256": "bfe3304a08d46117cdea241bbb7b18d060302dc452bbb21c6f78904fbd9885ae"
+    },
+    {
+      "path": "theories/Verif_process_line_err.v",
+      "role": "proof",
+      "sha256": "f3ab2d75262e582d3100580c52fc9c3472af14d334c545bbd98b0f5d38671f7f"
+    },
+    {
+      "path": "theories/Verif_process_line_long.v",
+      "role": "proof",
+      "sha256": "b328b21a15405a7e19331407278d7afd7519d66baebef7b9cd593322cfbd7433"
+    },
+    {
+      "path": "theories/Verif_process_line_alloc.v",
+      "role": "proof",
+      "sha256": "5bad38d0cc90808ed2aa0279ff0d514aa716f022f12f990a47126dd17795e425"
+    },
+    {
+      "path": "theories/Verif_process_line_iter.v",
+      "role": "proof",
+      "sha256": "65ee8f2b32e25070c8b5d56bdc1daec32c6d0784c6e426c3b9dcf4897e1ad1a0"
+    },
+    {
+      "path": "theories/Verif_process_line.v",
+      "role": "proof",
+      "sha256": "90d849f11b38a83f39af6e17d101b8b874ae6136381fbafc3526176feeb97e9c"
+    },
+    {
+      "path": "theories/Verif_process_line_props.v",
+      "role": "proof",
+      "sha256": "56bd54f60fdfd01c85c56d933ab90e914fd64d011a524cfd4935ebaee56929da"
+    },
+    {
+      "path": "theories/Verif_process_line_proj.v",
+      "role": "proof",
+      "sha256": "7bdfac7b18a9925c739bf63f83c0ec69f943f80d3f91ca3ba8f797c7a82d5b35"
+    }
+  ],
+  "revision": 2,
+  "written_at": "2026-12-19T01:50:16.618558+00:00",
+  "body": "Proved on the copy c/ngx_http_process_request_line.c of src/http/ngx_http_request.c:1114-1277 (1.31.10): the original but for `static` and the struct assignment `r->headers_in.server = host` written as two field assignments, over an LP64 shim without bitfields; the differential test checks the text and compares it with the verbatim function. One lemma per block (iteration, line, URI, host, next, error, alloc, too long), no file over a minute. Every callee appends to the record `rec`, which only callees can write. Debts: (1) the read contract states two facts its ideal does not (flags 0/1 when the result is not NGX_ERROR; recv returns NGX_AGAIN, NGX_ERROR or >= 0), which follow from its proof; (2) four facts of the parser model are proved here (SpecProcessLineOk.v: nest_ok, ord_ok, uri_ok, hp_ok) that the request-line ideal should state; (3) the alloc, read, parser, URI, host and log contracts are restated over this unit's structs by written argument, not funspec_sub; alloc's pre-conf and hc state are in the abstract CONF, and AL does not say when alloc declines, so 414 is shown exactly when it declines on a full buffer; (4) at the call of ngx_http_process_request_headers its revision 2 preconditions pre-stale (the four header pointers, NULL from ngx_pcalloc in ngx_http_alloc_request :589, never written here), pre-free (hc->free, in CONF), the header parser's own fields and the configuration are not established; (5) finalize and close are not given CONF, and run_posted_requests is given no memory though it reads c->destroyed (:2688); the -process-headers versions give *c back. No property was found false. The proof also states what the ideal does not name: r->schema (schema_set) and the exits where an allocation fails (500) or a callee ended the request. Callee ideals: [[nginx/ngx_http_read_request_header-ideal]], [[nginx/ngx_recv_pt-ideal-read-header]], [[nginx/ngx_http_parse_request_line-ideal-model-1.31.10]], [[nginx/ngx_http_alloc_large_header_buffer-ideal]], [[nginx/ngx_http_process_request_uri-ideal-exten-dots]], [[nginx/ngx_http_validate_host-ideal-model]], [[nginx/ngx_list_init-ideal]], [[nginx/ngx_log_error_core-ideal-read-header]], [[nginx/ngx_http_process_request_headers-ideal]], [[nginx/ngx_http_finalize_request-ideal-process-line]], [[nginx/ngx_http_close_request-ideal-process-line]], [[nginx/ngx_http_set_virtual_server-ideal-process-line]], [[nginx/ngx_http_process_request-ideal-process-line]], [[nginx/ngx_http_run_posted_requests-ideal-process-line]]. Revision 2 (caller projection): [Run] is indexed by the model state [m] its parser fields stand for ([line_inv]); the parser is called with that [m], the state after NGX_AGAIN is [r_st] of the parse, the state after ngx_http_alloc_large_header_buffer returned NGX_OK is [al_st] (unchanged when emptied, [shift] by request_start when moved), with [al_ok] (request_start in *r is the model's, from [reach_ptrs]/[run_rs_set]); a read that returned NGX_AGAIN leaves a request that still stands for [m]. The VST proof establishes these from the loop invariant; no new hypothesis. Verif_process_line_proj.v shows every [Run] is simulated by finitely many steps of the pure caller SpecLineCaller.v (read, NGX_AGAIN, emptied, moved: [run_proj], with the exit at the last caller state: handler returned, NGX_OK then [Ok], parse error, full buffer); when the events hand the request to ngx_http_process_request_headers ([EvHeaders Sh]), the line ended with NGX_OK at that caller state, HTTP/1.0 or later, and Sh's buffer and b->pos are the caller's ([run_headers]); from a fresh request this is the code, version and position of one parser call on the whole stream ([run_headers_stream], with SpecLineCaller.line_caller)."
+}

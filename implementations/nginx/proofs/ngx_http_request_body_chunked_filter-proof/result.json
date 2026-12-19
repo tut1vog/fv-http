@@ -1,0 +1,324 @@
+{
+  "id": "nginx/ngx_http_request_body_chunked_filter-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_request_body_chunked_filter decodes chunked framing as its ideal says, while its byte counters fit",
+  "subject": "nginx:src/http/ngx_http_request_body.c:ngx_http_request_body_chunked_filter",
+  "tags": [
+    "component:http-core",
+    "input:client"
+  ],
+  "proves": [
+    "nginx/ngx_http_request_body_chunked_filter-ideal-counters-fit"
+  ],
+  "refutes": [],
+  "uses": [
+    "nginx/ngx_chain_get_free_buf-ideal",
+    "nginx/ngx_chain_update_chains-ideal",
+    "nginx/ngx_http_parse_chunked-ideal",
+    "nginx/ngx_http_request_body_filter_pt-ideal",
+    "nginx/ngx_memmove-ideal-bytes",
+    "nginx/ngx_memzero-ideal-buf",
+    "nginx/ngx_pcalloc-ideal-request-body"
+  ],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.9",
+      "source_sha256": "a11c5eeee2e257f4478f0e649f84b0040787d277d2d3e5233952aa6b6dcb80ad"
+    },
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_rb_chunked.v",
+      "name": "Verif_rb_chunked.body_chunked",
+      "text": "Variable ST : val -> val -> mpred. Variable PASSED : val -> mpred.; semax_body Vprog (Gprog ST PASSED) f_ngx_http_request_body_chunked_filter (chunked_filter_spec ST PASSED)"
+    },
+    {
+      "file": "theories/RbProj.v",
+      "name": "RbProj.kfinal_proj",
+      "text": "Theorem kfinal_proj cmbs s pos q sz len cln orc c : 0 <= pos <= Zlength s -> cwf q sz -> SB.k_p c = pos -> SB.k_q c = q -> SB.k_sz c = sz -> SB.blen (SB.kbuf c) = Zlength s -> skipn (Z.to_nat pos) (bytes s) = skipn (Z.to_nat pos) (SB.kbuf c) -> exists c', SB.KStar c c' /\\ KOut (SB.k_out c) (kfinal cmbs (mkck s pos q sz len cln None [] orc [] false)) c'."
+    },
+    {
+      "file": "theories/RbProj.v",
+      "name": "RbProj.ostep_proj",
+      "text": "Theorem ostep_proj x rest nb tag c : LRel x rest c -> 0 < rest -> let e := ostep x rest nb tag in exists c', SB.LStarB c c' /\\ SB.l_out c' = SB.l_out c ++ bytes (sublist (i_pos x) (ppos e) (i_s x)) /\\ SB.l_p c' = ppos e /\\ SB.l_rest c' = prest e /\\ SB.lbuf c' = SB.lbuf c."
+    }
+  ],
+  "assumptions": [
+    "VST 2.17 standard axioms (Print Assumptions of the theorems: sig_not_dec, sig_forall_dec, prop_ext, functional_extensionality_dep, classic, Extensionality_Ensembles); nothing else",
+    "CompCert 3.18 Clight semantics and clightgen -normalize on aarch64-macos (LP64)",
+    "hand-written copy c/ngx_http_request_body_filters.c: the four functions without their log calls and `static`, the buffer tag (ngx_buf_tag_t) &ngx_http_read_client_request_body replaced by the address of a global no other object shares (differential test in tests); LP64 shim with the fields the functions use, in the real order and types, the 1-bit bit-fields as plain unsigned",
+    "dropping ngx_log_error/ngx_log_debug assumes they have no effect besides writing to the log",
+    "stated inside a Section for any ST (the request state behind rb->free and rb->busy) and PASSED (what the next filter keeps of the chain it is given): it holds for every instance",
+    "target 1.31.9: src/http/ngx_http_request_body.c and the headers of the shim are byte-identical in 1.31.9 and 1.31.10; the proof reads no tarball (hand-written C, no scripts/extract.sh)",
+    "ngx_http_parse_chunked is assumed through parse_chunked_spec (theories/RbDefs.v), the proved Verif_chunked.ngx_http_parse_chunked_spec restated over this shim's ngx_buf_t (the callee reads and writes only pos and last, the first two fields in both shims); the adapter (funspec_sub) between the two is not mechanised: an open debt"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh",
+  "tests": [
+    {
+      "tool": "differential-test",
+      "check": "scripts/check.sh --prepare && scripts/linux.sh scripts/reqbody_filters_difftest.sh",
+      "title": "the restructured copy of the four request body filters behaves like the verbatim functions of the release",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "scripts/reqbody_filters_difftest.sh",
+          "role": "harness",
+          "sha256": "1f363921decb778173fede5566a9926ba618affeffc444e03244bb45b0534929"
+        },
+        {
+          "path": "tests/reqbody_filters_diff.c",
+          "role": "harness",
+          "sha256": "af78f4d7f9b22efc54dc984dcaf9303d3a4d6e8aacd87d6c1315f6b4faa23e7b"
+        },
+        {
+          "path": "c/ngx_http_request_body_filters.c",
+          "role": "input",
+          "sha256": "d2e3924dc0ea7f2e7a3a7ee29db35dde3ab3e86e06e989ba3b1500941f0033bc"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        }
+      ],
+      "statements": [
+        {
+          "name": "tests/reqbody_filters_diff.c",
+          "text": "100000 cases (seed 1, Linux, ASan+UBSan), original vs restructured: no difference (final rc of orig: OK 59550, 400 16127, 413 8915, 500 15408); earlier runs: 1.2M cases with UBSan on macOS and 300k with ASan+UBSan on Linux, no difference; 6 of 8 mutants caught, the other 2 equivalent"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs",
+        "random chunked and Content-Length bodies (extensions, trailers, leading zeros, small and large chunks, huge sizes, corrupted framing, pipelined bytes) in random buffers, with scripted allocation failures and next-filter results; both sides call the verbatim ngx_http_parse_chunked and models of the core callees"
+      ]
+    },
+    {
+      "tool": "reproduction",
+      "check": "scripts/check.sh --prepare && scripts/linux.sh scripts/reqbody_filters_repro.sh",
+      "title": "witnesses (a)-(d) behave the same on the verbatim functions and on the verified copy",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "scripts/reqbody_filters_repro.sh",
+          "role": "harness",
+          "sha256": "bd4af9d7f9890d8b413732284d868537fa8b0a564e37bba0f761fdf261e12336"
+        },
+        {
+          "path": "scripts/reqbody_filters_difftest.sh",
+          "role": "harness",
+          "sha256": "1f363921decb778173fede5566a9926ba618affeffc444e03244bb45b0534929"
+        },
+        {
+          "path": "tests/reqbody_filters_repro.c",
+          "role": "harness",
+          "sha256": "c8e1e10a27fef7df519ca254c23fcb8dc5338c4a5ca31e9a175a5c30d84809f2"
+        },
+        {
+          "path": "c/ngx_http_request_body_filters.c",
+          "role": "input",
+          "sha256": "d2e3924dc0ea7f2e7a3a7ee29db35dde3ab3e86e06e989ba3b1500941f0033bc"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        }
+      ],
+      "statements": [
+        {
+          "name": "scripts/reqbody_filters_repro.sh",
+          "text": "overhead (a): discard filter consumes all, chunked filter 400; chain (b): two links of whole bodies give two last_buf; overlap (c): memmove(buf + 4, buf + 10, 128), output correct; negcl (d): UBSan pointer overflow at ngx_http_request_body.c:927 with content_length_n = -1"
+        }
+      ],
+      "assumptions": [
+        "function-level harness with the callee models of the differential test"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "theories/RbChainLib.v",
+      "role": "model",
+      "sha256": "306529b6a9b41d5c4435fdcb8a0e68073c2696e93138d954a824007373e47e6b"
+    },
+    {
+      "path": "theories/RbDefs.v",
+      "role": "model",
+      "sha256": "d46a9cc9e9be1534d4bd34a99702390eafacecb954ecf7f46141a8fa130968f8"
+    },
+    {
+      "path": "theories/RbLib.v",
+      "role": "proof",
+      "sha256": "73fbbfeeaf60a0282353054e6024e30633bb9655e589baf51b36ddbf880d128c"
+    },
+    {
+      "path": "theories/RbModel.v",
+      "role": "model",
+      "sha256": "6111c8096c8fa3012e0b0e8881919102c8d7f5799c4036d2ec971a7f1f548961"
+    },
+    {
+      "path": "theories/RbModelChunked.v",
+      "role": "model",
+      "sha256": "433a1ea5dedfd3dfcf61ad2589fbcbf84ac37ee4730064b9c9f497e0748478c8"
+    },
+    {
+      "path": "theories/RbSpecChunked.v",
+      "role": "model",
+      "sha256": "94a40a898c3be05ff74879e2a60f708be2a3fe7df7715aa1552eb7c6c646d820"
+    },
+    {
+      "path": "theories/RbSpecDiscard.v",
+      "role": "model",
+      "sha256": "3725a051f3473af5fda29e278ac5382505c22c0fe8232740434efafb40d4c7e6"
+    },
+    {
+      "path": "theories/RbSpecFilter.v",
+      "role": "model",
+      "sha256": "ee4075a5416480446587ac17c8847dd6b8436fcdbacb94a478bd9e6a27eb5d51"
+    },
+    {
+      "path": "theories/RbSpecLength.v",
+      "role": "model",
+      "sha256": "15b1c1bc5943846a90d4148de1623492c3e3545ed8fbb316b13bead70ae52193"
+    },
+    {
+      "path": "theories/SpecChunked.v",
+      "role": "model",
+      "sha256": "014afe50980b42823768a69258676a8b489ac6d92046e649dfc5e7176b9e20d7"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/VerifLib.v",
+      "role": "proof",
+      "sha256": "a74660b27f49a108cd3b6fbbb0bbabf61916731787f4d8200cac8e57cf3592b6"
+    },
+    {
+      "path": "theories/Verif_rb_chunked.v",
+      "role": "proof",
+      "sha256": "b66d336da3908ee6f8ba1708afd52821ad0ebb574a93f316042e2e61c987cd03"
+    },
+    {
+      "path": "theories/Verif_rb_ck_defs.v",
+      "role": "proof",
+      "sha256": "ad86175c141b5eb21c06086bdfde8474e41d31dfc7c33706896c94a41271240f"
+    },
+    {
+      "path": "theories/Verif_rb_ck_done.v",
+      "role": "proof",
+      "sha256": "d6a8a19a060a1a74d125ce2502c35896e6069fa9eaeafceacb4d254aa6efd32e"
+    },
+    {
+      "path": "theories/Verif_rb_ck_inner.v",
+      "role": "proof",
+      "sha256": "4731b1925d9773d0d9c8df2895b7ec7d48f645220b3c5d2d1141d1b99064a3c6"
+    },
+    {
+      "path": "theories/Verif_rb_ck_ip.v",
+      "role": "proof",
+      "sha256": "d5d76488d5912923e0fe4211d53287132e3696c8eb4af8cb908c337040fa5f26"
+    },
+    {
+      "path": "theories/Verif_rb_ck_loop.v",
+      "role": "proof",
+      "sha256": "40e65d20b20ebe42626e52908e0b9a55ca3f6b24bae89e9586f5f2a62d6c974a"
+    },
+    {
+      "path": "theories/Verif_rb_ck_ok.v",
+      "role": "proof",
+      "sha256": "9b2f98dc626d1fd9496d9eef1d234746ca37a3378f6382d990279c6df6e00a7d"
+    },
+    {
+      "path": "theories/Verif_rb_ck_outer.v",
+      "role": "proof",
+      "sha256": "d12010594199b26cca9880cb6c6cf6b3a13f2e60e3e1867dfe39e94f67880beb"
+    },
+    {
+      "path": "theories/Verif_rb_ck_rcv.v",
+      "role": "proof",
+      "sha256": "74dc3a7143f63d0d5312735c1ae8e161a999f515579f34ad2bd11620d158eafe"
+    },
+    {
+      "path": "theories/Verif_rb_ck_tail.v",
+      "role": "proof",
+      "sha256": "fc9f73fc15471b9a6000621d6a6f50b6b76be7d4dbebecf4038810e1f45cfa02"
+    },
+    {
+      "path": "theories/Verif_rb_ck_take.v",
+      "role": "proof",
+      "sha256": "36e43df6dabc7ba7e3dcb601264db8185102443b18bb304b6dabd1115b1088ba"
+    },
+    {
+      "path": "theories/Verif_rb_discard.v",
+      "role": "proof",
+      "sha256": "46e2bdd66f2f61718c8fcd572c1acbcf79752ee46cf4a658ed929c31bc5244af"
+    },
+    {
+      "path": "theories/Verif_rb_filter.v",
+      "role": "proof",
+      "sha256": "69885e12e3461a6c34c5d6f52ad7227be7c3c2b0af628f4bebc86549a7b118e7"
+    },
+    {
+      "path": "theories/Verif_rb_length.v",
+      "role": "proof",
+      "sha256": "99e8cb0bb65299842b00081ec14a731cb9a52671feb700cfd56713b4546e82dd"
+    },
+    {
+      "path": "theories/Verif_rb_length_defs.v",
+      "role": "proof",
+      "sha256": "c18a9376588b5f72c47050b73fbd5516ecd2d16826b6c51956657463271f1c5a"
+    },
+    {
+      "path": "theories/Verif_rb_length_tail.v",
+      "role": "proof",
+      "sha256": "f3e0f0f2077fa0370535821dc9a2d4466fcde0cafd856348f7316f1483b0c988"
+    },
+    {
+      "path": "c/ngx_http_request_body_filters.c",
+      "role": "input",
+      "sha256": "d2e3924dc0ea7f2e7a3a7ee29db35dde3ab3e86e06e989ba3b1500941f0033bc"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "theories/SpecBodyCaller.v",
+      "role": "model",
+      "sha256": "44a8275b8a40643a555db41abdf18ba42ff151178835f57be3beec70a9507529"
+    },
+    {
+      "path": "theories/RbProj.v",
+      "role": "proof",
+      "sha256": "f4aa1d05c03c02e483294f874bfc05371cec03a9790e260125465c6ef11784f3"
+    }
+  ],
+  "revision": 2,
+  "written_at": "2026-12-19T03:12:39.240813+00:00",
+  "body": "Proof of [[nginx/ngx_http_request_body_chunked_filter-ideal-counters-fit]]: `Verif_rb_chunked.body_chunked` against `chunked_filter_spec` (theories/RbSpecChunked.v), split into parts of about a minute (Verif_rb_ck_*.v). The model `kfinal` (theories/RbModelChunked.v) is the walk over the one input buffer; `cpost`/`kpost` give rc, content_length_n, lingering_close, rb->rest, rb->received, the parser state, b->pos, the array's bytes, the allocation outcomes and the buffers passed on.\n\nCallees, through the ideals their specs state: [[nginx/ngx_http_parse_chunked-ideal]] (proved; adapter not mechanised, see assumptions), [[nginx/ngx_pcalloc-ideal-request-body]], [[nginx/ngx_memzero-ideal-buf]], [[nginx/ngx_memmove-ideal-bytes]], [[nginx/ngx_chain_get_free_buf-ideal]], [[nginx/ngx_chain_update_chains-ideal]], and the next filter through [[nginx/ngx_http_request_body_filter_pt-ideal]] (`filter_pt_spec`, which needs [[nginx/ngx_http_request_body_filter_pt-ideal#post-no-write]] as corrected). The record of callee outcomes is `ghost_var gsh1 h g`; only the callees append to it.\n\n**Revision 2** (caller projection): `theories/SpecBodyCaller.v` (pure, only `SpecChunked`) holds the body callers as state machines over the client's byte stream, shared with fv-http, which proves their runs give its whole-stream chunked decoder and Content-Length split: `KStep` (read, parser call returning NGX_AGAIN or NGX_OK, taking chunk data, buffer reused) and `LStep` (read, taking bytes up to the length, buffer reused). `theories/RbProj.v` reads the representation off the models (`b->pos`, the parser state and `ctx->size`, the buffer's bytes from `b->pos` on) and proves: `kfinal_proj`, the walk `kfinal cmbs (kstart s pos q sz len cln orc)` that `kpost` gives for one call is a finite `KStep` run (NGX_OK is `KData`, the chunk data put in a new output buffer or moved down by memmove behind the previous data is `KTake`, NGX_AGAIN is `KAgain`), the bytes of the output buffers, read in the array as it is at the end, are the data `KStep` took, and at NGX_DONE the caller's call returns the same LF; `ostep_proj`, each input link of the length filter (`ostep`) is one `LTake` (none for an empty link) with the same `b->pos` and `rb->rest` after it. The proofs are about this result's models; `RbSpecLength` is in this result's theories (it is also `ngx_http_request_body_length_filter-proof`'s). Nothing else changed; Print Assumptions: closed."
+}

@@ -1,0 +1,138 @@
+{
+  "id": "nginx/ngx_http_read_request_header-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_read_request_header returns the bytes not yet parsed, or reads more into the free part of the header buffer",
+  "subject": "nginx:src/http/ngx_http_request.c:ngx_http_read_request_header",
+  "tags": [
+    "component:http-request",
+    "input:client"
+  ],
+  "proves": [
+    "nginx/ngx_http_read_request_header-ideal"
+  ],
+  "refutes": [],
+  "uses": [
+    "nginx/ngx_event_add_timer-ideal-read-header",
+    "nginx/ngx_handle_read_event-ideal-read-header",
+    "nginx/ngx_http_close_request-ideal-read-header",
+    "nginx/ngx_http_finalize_request-ideal-read-header",
+    "nginx/ngx_log_error_core-ideal-read-header",
+    "nginx/ngx_recv_pt-ideal-read-header"
+  ],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_read_header.v",
+      "name": "Verif_read_header.body_ngx_http_read_request_header",
+      "text": "Variable rec : list ev -> mpred.; semax_body Vprog (Gprog rec) f_ngx_http_read_request_header (ngx_http_read_request_header_spec rec)"
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen",
+    "hand-written LP64 shim in c/ngx_http_read_request_header.c"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh",
+  "tests": [
+    {
+      "tool": "differential-test",
+      "check": "scripts/check.sh --prepare && scripts/linux.sh scripts/read_header_difftest.sh",
+      "title": "the copy of ngx_http_read_request_header behaves like the original and meets the ideal",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "scripts/read_header_difftest.sh",
+          "role": "harness",
+          "sha256": "99f813ced5b39481c61f8d03580c82cba15a7e45e6c7a259523818221294a862"
+        },
+        {
+          "path": "tests/read_header_diff.c",
+          "role": "harness",
+          "sha256": "94f1eb1ad3e413eb017c7a52cd7747a56d6b96930a0218cdc58f9afa3fb8bae4"
+        },
+        {
+          "path": "tests/read_header_wrap.c",
+          "role": "harness",
+          "sha256": "44a57d27ca62b521a12ddb232b031a4d9df9ceb0b345c3165b6fd263e14a7f19"
+        },
+        {
+          "path": "tests/read_header_io.h",
+          "role": "harness",
+          "sha256": "3fded7c282e1b637ae747a476c4a69513e9e6ffe738cee4625c211feafc6bc80"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        },
+        {
+          "path": "c/ngx_http_read_request_header.c",
+          "role": "input",
+          "sha256": "e2e74087ca937baf687d37a0531bc7bbf511d72d3364e57d10c600f07289d630"
+        }
+      ],
+      "statements": [
+        {
+          "name": "tests/read_header_diff.c",
+          "text": "435,968 scenarios (buffer sizes 0-16, every pos <= last <= end, the three flags, four log levels, every recv result, handle_read_event NGX_OK or NGX_ERROR), original (real bitfields, variadic log) vs copy with recording stubs, finalize and close freeing the request: 0 differ, 0 violate the ideal; planted mutants caught (c->error dropped, n >= 0, timer always added, log action after finalize: ASan use-after-free)"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "c/ngx_http_read_request_header.c",
+      "role": "input",
+      "sha256": "e2e74087ca937baf687d37a0531bc7bbf511d72d3364e57d10c600f07289d630"
+    },
+    {
+      "path": "theories/SpecReadHeader.v",
+      "role": "model",
+      "sha256": "5c658b7df42efbd754b5a15106ab6e2429177d2b52084a4476fade8c8fff0613"
+    },
+    {
+      "path": "theories/ReadHeaderLemmas.v",
+      "role": "proof",
+      "sha256": "720b76a2e64014ef51d169801c5dff4413dc80cf9902783d3d8c97d8ebc4eb90"
+    },
+    {
+      "path": "theories/Verif_read_header.v",
+      "role": "proof",
+      "sha256": "82aecb52734514009fdcd9547baf45ae29ab3ff95b0e1be5e368343981e9ac63"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "theories/LogFmt.v",
+      "role": "model",
+      "sha256": "7510b0c1db896b40ff1c63305de98d3aee8be18f23b4671d803731a80b636a2b"
+    }
+  ],
+  "revision": 2,
+  "written_at": "2026-12-09T12:03:54.552636+00:00",
+  "body": "Proved on a copy whose function is lines 1599-1653 of src/http/ngx_http_request.c (1.31.10) byte for byte, but for `static`, over an LP64 shim (c/ngx_http_read_request_header.c lists the differences: the fields kept, three bitfields as plain unsigned, ngx_log_error_core without `...`, ngx_add_timer as an external function). Every callee appends an event to the abstract record `rec`, which the caller's proof cannot write; finalize and close take all of the request's memory, so the proof shows nothing touches r or c after them. Callee ideals assumed, all open: [[nginx/ngx_recv_pt-ideal-read-header]], [[nginx/ngx_event_add_timer-ideal-read-header]], [[nginx/ngx_handle_read_event-ideal-read-header]], [[nginx/ngx_http_finalize_request-ideal-read-header]], [[nginx/ngx_http_close_request-ideal-read-header]], [[nginx/ngx_log_error_core-ideal-read-header]]. The recv ideal admits size 0 (last = end), which the callers avoid by growing the buffer first; not followed further.\n\n**Revision 2**: re-verified against revision 2 of [[nginx/ngx_log_error_core-ideal-read-header]], corrected in place: the stand-in `log_spec` (theories/SpecReadHeader.v) now takes the level 0..8 and the tie between the format and the arguments, `LogFmt.fmt_convs s = Some []` (no conversion, no variadic argument; `LogFmt.v` of [[nginx/ngx_log_error_core-ideal-general]]). The call at src/http/ngx_http_request.c:1638-1639 passes NGX_LOG_INFO (7) and the literal \"client prematurely closed connection\" (`___stringlit_1`, `msg_closed`, checked against the clightgen output and the release), which the function's pre already held as `cstring shs msg_closed (gv ___stringlit_1)` (pre-log of [[nginx/ngx_http_read_request_header-ideal]], unchanged); `msg_closed_convs` discharges the tie. The stand-in follows from the general ideal for every record `rec tr = R * ghost_var Tsh tr g` ([[nginx/ngx_log_error_core-proof-read-header]]); this proof holds for every `rec`. The ideal proved is unchanged."
+}

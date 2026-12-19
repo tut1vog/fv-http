@@ -1,0 +1,295 @@
+{
+  "id": "nginx/ngx_http_alloc_large_header_buffer-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_alloc_large_header_buffer moves the unfinished line into a large buffer and relocates every parser pointer, within the configured limits",
+  "subject": "nginx:src/http/ngx_http_request.c:ngx_http_alloc_large_header_buffer",
+  "tags": [
+    "component:http-request",
+    "input:client"
+  ],
+  "proves": [
+    "nginx/ngx_http_alloc_large_header_buffer-ideal"
+  ],
+  "refutes": [],
+  "uses": [
+    "nginx/ngx_alloc_chain_link-ideal-alloc-large",
+    "nginx/ngx_create_temp_buf-ideal-outcome",
+    "nginx/ngx_memcpy-ideal"
+  ],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_alloc_large.v",
+      "name": "Verif_alloc_large.body_alloc_large",
+      "text": "Lemma body_alloc_large : semax_body Vprog Gprog f_ngx_http_alloc_large_header_buffer alloc_large_spec."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.pre_request_line",
+      "text": "Theorem pre_request_line rl hs f ov : rl <> 0 -> fields_at rl hs f ov -> forall i, In i rl_fields -> orig ov i = pval hs (Znth i f)."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.pre_header_line",
+      "text": "Theorem pre_header_line hs f ov : fields_at 0 hs f ov -> forall i, In i hl_fields -> orig ov i = pval hs (Znth i f)."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.pre_in_buffer",
+      "text": "Theorem pre_in_buffer rl hs P f ov i : fields_ok P f -> fields_at rl hs f ov -> mine rl i = true -> orig ov i = nullval \\/ exists z, 0 <= z <= P /\\ orig ov i = offset_val z hs."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.pre_line_start",
+      "text": "Theorem pre_line_start rl hs P O f ov : isptr hs -> 0 <= O <= P -> P <= Int64.max_signed -> fields_ok P f -> fields_at rl hs f ov -> Znth (old_ix rl) ov = offset_val O hs -> Znth (old_ix rl) f = Some O."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.pre_others",
+      "text": "Theorem pre_others rl hs f ov ov' : fields_at rl hs f ov -> (forall i, In i (if rl =? 0 then hl_fields else rl_fields) -> Znth i ov' = Znth i ov) -> fields_at rl hs f ov'."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.pre_unread",
+      "text": "Theorem pre_unread rl st P O size hs f ov (cl : val) len nbusy num : st = 0 \\/ size <= P - O \\/ (cl <> nullval /\\ len < P - O) \\/ (cl = nullval /\\ num <= nbusy) -> (st <> 0 -> P - O < size -> (cl <> nullval -> P - O <= len) -> (cl = nullval -> nbusy < num) -> fields_ok P f /\\ fields_at rl hs f ov /\\ (rl <> 0 -> nest_ok f))."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.post_relocate_request_line",
+      "text": "Theorem post_relocate_request_line rl O nb hs f ov : rl <> 0 -> forall i, In i rl_fields -> reloc_fields rl O nb hs f ov i = reloc O nb (Znth i f)."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.post_relocate_header_line",
+      "text": "Theorem post_relocate_header_line O nb hs f ov : forall i, In i hl_fields -> reloc_fields 0 O nb hs f ov i = reloc O nb (Znth i f)."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.post_relocate_others",
+      "text": "Theorem post_relocate_others rl O nb hs f ov i : 0 <= i < 16 -> ~ In i (if rl =? 0 then hl_fields else rl_fields) -> reloc_fields rl O nb hs f ov i = orig ov i."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.relocate_nested",
+      "text": "Theorem relocate_nested rl O nb hs f ov : isptr nb -> Znth (old_ix rl) f = Some O -> (rl <> 0 -> nest_ok f) -> forall i, reloc_code rl O nb hs f ov i = reloc_fields rl O nb hs f ov i."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.relocate_stale_schema_end",
+      "text": "Theorem relocate_stale_schema_end (b1 b2 : block) (ov : list val) : b1 <> b2 -> fields_ok 1 (stale_f 13) /\\ ~ nest_ok (stale_f 13) /\\ reloc_code 1 0 (Vptr b2 Ptrofs.zero) (Vptr b1 Ptrofs.zero) (stale_f 13) ov 13 = offset_val 1 (Vptr b1 Ptrofs.zero) /\\ reloc_fields 1 0 (Vptr b2 Ptrofs.zero) (Vptr b1 Ptrofs.zero) (stale_f 13) ov 13 = offset_val 1 (Vptr b2 Ptrofs.zero) /\\ offset_val 1 (Vptr b1 Ptrofs.zero) <> offset_val 1 (Vptr b2 Ptrofs.zero)."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.relocate_stale_host_end",
+      "text": "Theorem relocate_stale_host_end (b1 b2 : block) (ov : list val) : b1 <> b2 -> fields_ok 1 (stale_f 15) /\\ ~ nest_ok (stale_f 15) /\\ reloc_code 1 0 (Vptr b2 Ptrofs.zero) (Vptr b1 Ptrofs.zero) (stale_f 15) ov 15 = offset_val 1 (Vptr b1 Ptrofs.zero) /\\ reloc_fields 1 0 (Vptr b2 Ptrofs.zero) (Vptr b1 Ptrofs.zero) (stale_f 15) ov 15 = offset_val 1 (Vptr b2 Ptrofs.zero) /\\ offset_val 1 (Vptr b1 Ptrofs.zero) <> offset_val 1 (Vptr b2 Ptrofs.zero)."
+    },
+    {
+      "file": "theories/Verif_alloc_large_props.v",
+      "name": "Verif_alloc_large_props.parser_schema_host",
+      "text": "Theorem parser_schema_host bs pos s0 : 0 <= pos <= Z.of_nat (length bs) -> nest pos s0 -> r_rc (parse bs pos s0) = NGX_AGAIN -> let s := r_st (parse bs pos s0) in (s_se s <> PNull -> s_ss s <> PNull) /\\ (s_he s <> PNull -> s_hs s <> PNull)."
+    }
+  ],
+  "assumptions": [
+    "VST standard classical and extensionality axioms",
+    "CompCert Clight semantics and clightgen",
+    "hand-written LP64 shim in c/ngx_http_alloc_large_header_buffer.c"
+  ],
+  "tool": "rocq+vst",
+  "check": "scripts/check.sh -j8",
+  "tests": [
+    {
+      "tool": "differential-test",
+      "check": "scripts/check.sh --prepare && sh scripts/alloc_large_difftest.sh 1000000 1 && sh scripts/alloc_large_mutants.sh",
+      "title": "the copy of ngx_http_alloc_large_header_buffer behaves like the original",
+      "platform": [
+        "os:linux",
+        "arch:aarch64",
+        "abi:lp64"
+      ],
+      "artifacts": [
+        {
+          "path": "scripts/alloc_large_difftest.sh",
+          "role": "harness",
+          "sha256": "fb821f2da2be4d61c791f53d9e358e1c66a7cfb6dd21201641d2598fa86dba15"
+        },
+        {
+          "path": "scripts/alloc_large_mutants.sh",
+          "role": "harness",
+          "sha256": "e9559e37f688b4fef456c013593b174a2c8e8fd9d5ba6d049f1f89875407f2ef"
+        },
+        {
+          "path": "tests/alloc_large_diff.c",
+          "role": "harness",
+          "sha256": "e0b7bee98c4672707e55e4a1d082cebc6aec29aa8e89d764b55192e4dbb25838"
+        },
+        {
+          "path": "scripts/linux.sh",
+          "role": "config",
+          "sha256": "2f135700a00dd1920d14ac9bdff3baf795d5326a39f275ffff76464019892563"
+        },
+        {
+          "path": "scripts/check.sh",
+          "role": "config",
+          "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+        },
+        {
+          "path": "c/ngx_http_alloc_large_header_buffer.c",
+          "role": "input",
+          "sha256": "91dc5cc8264724151841902913586e299681bbd067f8a3ccec56795fcb901d99"
+        }
+      ],
+      "statements": [
+        {
+          "name": "tests/alloc_large_diff.c",
+          "text": "1,000,000 random states (seed 1), the verbatim original against the copy under ASan+UBSan, every path and boundary case forced (pos - old == size and size - 1, short free buffers, nbusy == num, nested and stale fields, fields of the running parser in another object on every non-relocating path): no difference; 11 planted mutants all caught"
+        }
+      ],
+      "assumptions": [
+        "equivalence is not proved for untested inputs"
+      ]
+    }
+  ],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "c/ngx_http_alloc_large_header_buffer.c",
+      "role": "input",
+      "sha256": "91dc5cc8264724151841902913586e299681bbd067f8a3ccec56795fcb901d99"
+    },
+    {
+      "path": "scripts/check.sh",
+      "role": "config",
+      "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
+    },
+    {
+      "path": "theories/SpecRequestLine.v",
+      "role": "model",
+      "sha256": "cf9560fb437f13990c6951c329f2aab2f8cf67660931405cfb77169a53a8a9d9"
+    },
+    {
+      "path": "theories/SpecRequestLineNest.v",
+      "role": "model",
+      "sha256": "042fc30d6100a6f5c1baf889bbaedbd70fa1c4386853f7391a04a22464162563"
+    },
+    {
+      "path": "theories/Verif_alloc_large.v",
+      "role": "proof",
+      "sha256": "92bc7b69bae30f37a479d48283e2941a98f475e6020eb52bb3699bd46904f2ba"
+    },
+    {
+      "path": "theories/Verif_alloc_large_copy.v",
+      "role": "proof",
+      "sha256": "a51a5df4e974fb0b9fb94920abb4b3685d5ca39bd8929f7154e10db77d422175"
+    },
+    {
+      "path": "theories/Verif_alloc_large_crlf.v",
+      "role": "proof",
+      "sha256": "97a06dfc62e4a2d627693c6ef47cb98369e8d47092e9417571e5e927aa38c0be"
+    },
+    {
+      "path": "theories/Verif_alloc_large_defs.v",
+      "role": "proof",
+      "sha256": "87ba1bd97096a0fcf2bc8d1151b898aac06142ceffec06a4466353c441a5d2d7"
+    },
+    {
+      "path": "theories/Verif_alloc_large_fin.v",
+      "role": "proof",
+      "sha256": "cdc5399f954fdc6cca7d98371ab69f1cc7ed8e8d9d579cfa8f19a9d6b529b30f"
+    },
+    {
+      "path": "theories/Verif_alloc_large_fit.v",
+      "role": "proof",
+      "sha256": "21869c32034855cb90c76a4bd2e074ef06ce7eb98060c08e16fc7f413f45669c"
+    },
+    {
+      "path": "theories/Verif_alloc_large_head.v",
+      "role": "proof",
+      "sha256": "57b182de55a5f36e780a02a4dc07ba0e619503a250abf7c16867349169d97b19"
+    },
+    {
+      "path": "theories/Verif_alloc_large_lib.v",
+      "role": "proof",
+      "sha256": "805785516fdcd9cfbebeab338e3738b82ac0d60d7329a1eae2db1ea38903142c"
+    },
+    {
+      "path": "theories/Verif_alloc_large_link.v",
+      "role": "proof",
+      "sha256": "e580f26ec3b06d72b6faf6ddadf3f9e4bb03cb7ac443369935e230deaa56f4ac"
+    },
+    {
+      "path": "theories/Verif_alloc_large_new.v",
+      "role": "proof",
+      "sha256": "921b56256472c1db457f368beb9a82b49230d1bcdc8b48472fbc1d02c867f34c"
+    },
+    {
+      "path": "theories/Verif_alloc_large_new_cases.v",
+      "role": "proof",
+      "sha256": "4ef15004c9a5a9318c163811870ae908d31ba03ef6ada89dfaef7921d3fb9609"
+    },
+    {
+      "path": "theories/Verif_alloc_large_new_link.v",
+      "role": "proof",
+      "sha256": "a423d93fb7c67f1a86560a1d30b7497dd0cc69065b7ed3f50c82bcaf8a858922"
+    },
+    {
+      "path": "theories/Verif_alloc_large_old.v",
+      "role": "proof",
+      "sha256": "0939c91d54c6adff689f87fd72c740a1f3e198b7a17f057a8582cba8d88890e6"
+    },
+    {
+      "path": "theories/Verif_alloc_large_props.v",
+      "role": "proof",
+      "sha256": "25f41b5e7d6db328846c81c76c7027eb99bf64da38f626996ebc5f73621f4cd0"
+    },
+    {
+      "path": "theories/Verif_alloc_large_reloc.v",
+      "role": "proof",
+      "sha256": "b43efc90a6515cc58e48da02e81d1a20db4dac4c1f22382204d78f98d281cca9"
+    },
+    {
+      "path": "theories/Verif_alloc_large_reloc_a.v",
+      "role": "proof",
+      "sha256": "0d1def093ecbb9e8ce7096f0c017e984110acbed6af1282a69bf62237483ce3b"
+    },
+    {
+      "path": "theories/Verif_alloc_large_reloc_b.v",
+      "role": "proof",
+      "sha256": "23840394639f969b4741c881df66747d44195645623981bae60cc3e74fe49e7e"
+    },
+    {
+      "path": "theories/Verif_alloc_large_reloc_c.v",
+      "role": "proof",
+      "sha256": "6befd58250611bba87e828edca9a457c96699b7689dc18b7e8c936a2907c2066"
+    },
+    {
+      "path": "theories/Verif_alloc_large_relocs.v",
+      "role": "proof",
+      "sha256": "3cfeb7e877cf091e8bd27aca5257215ef6662f76b07568c6cbb6affe53e2645a"
+    },
+    {
+      "path": "theories/Verif_alloc_large_steps.v",
+      "role": "proof",
+      "sha256": "5a4c3adb700396cfbb2dbbbaea8e3d103f9997a2dc7e611a507604cd2e7d29c7"
+    },
+    {
+      "path": "theories/Verif_alloc_large_take.v",
+      "role": "proof",
+      "sha256": "9906e1338d6e7876e54ace395b0eabf8fa31fcce89ac3563c9e3e110eaf89642"
+    }
+  ],
+  "revision": 1,
+  "written_at": "2026-12-04T15:49:12.943823+00:00",
+  "body": "Proved on a copy whose function is lines 1657-1821 of src/http/ngx_http_request.c (1.31.10) without its five logging statements and `static`, over an LP64 shim (c/ngx_http_alloc_large_header_buffer.c; the difftest checks the text). The proof is cut into one continuation-style semax lemma per block, one relocation lemma per shape instantiated sixteen times; no file takes more than about 50 s. The relocation is code-exact (reloc_code) and equals the uniform one (reloc_fields) under the nesting the request-line parser guarantees (parser_schema_host from parse_nest); relocate_stale_schema_end and relocate_stale_host_end show it is needed. Notes: a stale header field before `old` is relocated to b->start plus a negative offset, defined in CompCert but outside the array in ISO C (6.5.6p8); by reading the parser it is rewritten before any read. Open, on the caller's side: a header line moved into a buffer from hc->free shorter than the current size, after a buffer that filled at a line end, leaves header fields pointing into the previous buffer, so ngx_http_process_request_headers would call this function outside pre-parser-state (a cross-buffer subtraction); not reproduced. Callee ideals: [[nginx/ngx_create_temp_buf-ideal-outcome]], [[nginx/ngx_memcpy-ideal]], and, open, [[nginx/ngx_alloc_chain_link-ideal-alloc-large]]. clightgen -version prints 3.17 in the switch whose coq-compcert package is 3.18."
+}
