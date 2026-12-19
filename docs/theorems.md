@@ -104,7 +104,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES80）
+## 7. 执行语义 ES（ES01–ES90）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -124,9 +124,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESObsWitness.no_exact_below_o3` | O2 及以下没有观察策略与 `SafeRetry` 处处一致 | 具体实例 |
 | `ESObsDec.es_ks_o0_o1` | 在每个可达历史上 `KS O0 = KS O1`：交付反馈不扩大可靠重试的范围 | 读方合同 |
 | `ESObsDec.es_exec_o01`、`ESObsDec.es_exec_o2`、`ESObsDec.es_exec_o3` | 每个观察层级上 `KS` 在可达决定点上由 `bool` 程序精确实现 | O0/O1：读方合同；O2：再加 `AccAll`；O3：无 |
-| `ESObsDecWitness.kd_o2_incomplete`、`ESObsDecWitness.kd2_needs_acc` | 只读最终交付数的 `KD O2` 不完备；O2 的完备性需要 `AccAll` | 具体实例 |
+| `ESObsDecWitness.kd_o2_incomplete`、`ESObsDecWitness.kd2_needs_acc` | 只读最终交付数的 `KD O2` 不完备；无条件删除 `AccAll` 时 O2 的完备性不成立（是否最弱待研究） | 具体实例 |
 | `ESObsDec.es_amo_iff`、`ESObsDec.es_amo_ks` | 读方接受完整请求时，AMO 可靠的策略在其授权执行上只在 `SafeRetry` 允许时重试，并包含于 `KS` | 读方合同、`AccAll`、`HP` |
 | `ESObsDecWitness.amo_not_safe` | 读方从不接受时，任意策略都 AMO 可靠，`KS` 不是 AMO 意义下最大的 | 具体实例 |
+| `ESReach.exec_exactrep`、`ESReach.exec_h1rep`、`ESReach.exec_evsafe` | 每次执行的观察历史中第 j 条消息恰好是第 j 次写入（`ExactRep`），因而在 `H1Rep` 中且 `EvSafe` | 读方合同、`MsgFaithful`、不写空请求；不需要头部合同 |
+| `ESReach.contract_layer`、`ESReach.ulp_uniform` | 满足合同的实例（并集）产生的历史恰好是 `ExactRep`，单个固定合同实例只到达其子集；一个固定的满足合同的实例到达全部 `ExactRep` 历史 | 无（实例与合同都是定理） |
+| `ESReach.h1rep_layer` | `H1Rep` 恰好是一个固定的无合同读方、配置良构的执行产生的历史 | 无 |
+| `ESReachWitness.exact_strict`、`ESReachWitness.refexact_not_exact`、`ESReachWitness.rfc_strict` | `ExactRep ⊊ H1Rep`（截断、跨写入、跳过写入）；逐条 `RefExact` 不蕴含合同可达；RFC 参考模型可达的历史严格在 `ExactRep` 之内 | 具体实例 |
+| `ESReach.da_to_es`、`ESReach.es_to_da`、`ESReachWitness.h1rep_unsafe` | 历史性质在 DA 与执行之间恰好在 `ExactRep` 上双向迁移；不安全的 `H1Rep` 历史只由不满足合同的读方产生 | 读方合同（`da_to_es`） |
 
 ## 8. 证明与证伪 PF（PF01–PF49）
 
