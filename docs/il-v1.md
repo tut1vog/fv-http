@@ -15,7 +15,7 @@
 | `ReqFwd.faithful` | 只对 `qw_ok` 写出，`r = y` | 单个接收者、固定写出类、无关闭 |
 | `ReqFwdDev.faithful_on P` | 写出类 `P`，`r = y` | 不允许关闭；加上接受即 Persistent 层（`ILCore.pers_iff_faithful_accept`） |
 | `Expect.faithful_close_on P`、`ReqFwd.faithful_cl P` | 写出类 `P`，`r = y ∨ r = []` | 允许关闭；逐写出即 Weak 层的单接收者条件 |
-| `Refine.gamma W` | `= faithful_close_on W` | 恰好是单成员族的 Weak 兼容性（`ILCore.gamma_iff_weak`） |
+| `Refine.gamma W` | `= faithful_close_on W` | 恰好是单成员族的 Weak 兼容性（`ILCore.weak_iff_gamma`） |
 | `Refine.compose` | `F ⊆ W`、`be ∈ gamma W` ⇒ `NoSmuggle F be` | IL10 的复用对象 |
 | `ESObsDec.AccAll` | 抽象读方接受每个写出 | 与 Strong 层的接受性同类，但在 ES 的抽象读方上，不在 `backend` 上；本阶段不连接 |
 

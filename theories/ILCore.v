@@ -116,7 +116,7 @@ Definition CompatP (L : lang) (B : family) : Prop :=
 (** ** IL01: the layers in terms of the existing definitions *)
 
 (** [gamma] is [ILw] of a one-member family, plus [WF]. *)
-Theorem gamma_iff_weak W be :
+Theorem weak_iff_gamma W be :
   gamma W be <-> be [] = None /\ sub W (weak_at be).
 Proof.
   unfold gamma, faithful_close_on, sub, weak_at. split.
@@ -167,8 +167,8 @@ Theorem compatW_iff L B : CompatW L B <-> WF B /\ sub L (ILw B).
 Proof.
   split.
   - intros H. split; [intros i; exact (proj1 (H i))|].
-    intros w Hw i. apply (proj1 (gamma_iff_weak L (rcv B i)) (H i)), Hw.
-  - intros [Hn Hs] i. apply gamma_iff_weak. split; [apply Hn|].
+    intros w Hw i. apply (proj1 (weak_iff_gamma L (rcv B i)) (H i)), Hw.
+  - intros [Hn Hs] i. apply weak_iff_gamma. split; [apply Hn|].
     intros w Hw. apply Hs, Hw.
 Qed.
 
@@ -410,7 +410,7 @@ Definition gfam (L : lang) : family := mkFam {be : backend | gamma L be} (fun s 
 
 Lemma gamma_ext L be be' : (forall x, be x = be' x) -> gamma L be -> gamma L be'.
 Proof.
-  intros E H. apply gamma_iff_weak in H as [Hn Hs]. apply gamma_iff_weak.
+  intros E H. apply weak_iff_gamma in H as [Hn Hs]. apply weak_iff_gamma.
   split; [rewrite <- E; exact Hn|]. intros w Hw. apply (weak_at_ext be be' w E), Hs, Hw.
 Qed.
 
@@ -426,7 +426,7 @@ Qed.
 
 (** The two closure properties of the connection. *)
 Corollary il_gamma_unit L : sub L (ILw (gfam L)).
-Proof. intros w Hw [be Hbe]. cbn. apply (proj1 (gamma_iff_weak L be) Hbe), Hw. Qed.
+Proof. intros w Hw [be Hbe]. cbn. apply (proj1 (weak_iff_gamma L be) Hbe), Hw. Qed.
 
 Corollary il_gamma_counit B : WF B -> fsub B (gfam (ILw B)).
 Proof. intros Hn. apply il_galois. split; [exact Hn|]. intros w H; exact H. Qed.
