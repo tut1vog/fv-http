@@ -4,7 +4,7 @@
 # Admitted, no axioms); no classical library is imported, so a classical
 # step can only enter as an explicit hypothesis (LEM, DNE, MP, ... of
 # theories/PFLogic.v); the PF files depend on nothing in FvHttp but each
-# other; the theorem names docs/pf-v1.md and docs/pf-v2.md cite exist in the sources.
+# other; the theorem names docs/pf-v1.md to docs/pf-v3.md cite exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -38,7 +38,7 @@ check_closed "proof-and-falsification" "$tmp/CheckPF.v" -R _build/default/theori
 finish_checks
 
 missing=0
-for doc in docs/pf-v1.md docs/pf-v2.md; do
+for doc in docs/pf-v1.md docs/pf-v2.md docs/pf-v3.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
