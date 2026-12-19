@@ -15,7 +15,8 @@
     this unit's layout of [*r], [*c], [*rev], [*c->log] and the header
     buffer (one representation predicate [REQ] for all of them), framed onto
     it where the ideal speaks of a part.  The configuration and the callees'
-    statics they read are one abstract predicate [CONF]. *)
+    statics they read are one abstract predicate [CONF sc gv] of
+    [r->srv_conf] and the globals. *)
 
 Require Import VST.floyd.proofauto.
 From Stdlib Require Import Strings.String Strings.Ascii.
@@ -47,16 +48,16 @@ Definition t_pool := Tstruct _ngx_pool_s noattr.
 (** ** The state *)
 
 (** What does not change: [r], [c], [rev], [c->log], [r->pool], [c->recv],
-    the log level, [rev->timedout]. *)
+    the log level, [rev->timedout], [r->srv_conf]. *)
 Record fx := FX {
   f_r : val; f_c : val; f_rev : val; f_lg : val; f_pool : val; f_fp : val;
-  f_lvl : Z; f_etmo : Z }.
+  f_lvl : Z; f_etmo : Z; f_sc : val }.
 
 (** [c->log->log_level] replaced: ngx_http_set_virtual_server sets it from
     the error log of the server it selects (ngx_set_connection_log,
     src/http/ngx_http_request.c:2551). *)
 Definition with_lvl (F : fx) (lv : Z) : fx :=
-  FX (f_r F) (f_c F) (f_rev F) (f_lg F) (f_pool F) (f_fp F) lv (f_etmo F).
+  FX (f_r F) (f_c F) (f_rev F) (f_lg F) (f_pool F) (f_fp F) lv (f_etmo F) (f_sc F).
 
 (** What ngx_http_read_request_header may change (as in its contract):
     [c->error], [rev->ready], [rev->timer_set], [c->log->action], [pos] and
@@ -96,14 +97,23 @@ Definition with_P (S : xs) (P : pf) : xs :=
 Definition ev_at (F : fx) (S : xs) : mpred :=
   dat Tsh t_ev (f_c F, (vi (q_rdy (x_q S)), (vi (f_etmo F), (vi (q_ts (x_q S)), x_hdl S))))
     (f_rev F).
+(** [*c] and [*r->header_in] field by field: the shared shim (UL) has more
+    fields than this unit uses ([c->pool]; [ngx_buf_t] has 21), and the
+    contracts own only these. *)
 Definition conn_at (F : fx) (S : xs) : mpred :=
-  dat Tsh t_conn (f_r F, (f_rev F, (f_fp F, (f_lg F, (vi (q_err (x_q S)), vi (x_ctmo S))))))
-    (f_c F).
+  (fat Tsh t_conn (DOT _data) (f_r F) (f_c F) *
+  fat Tsh t_conn (DOT _read) (f_rev F) (f_c F) *
+  fat Tsh t_conn (DOT _recv) (f_fp F) (f_c F) *
+  fat Tsh t_conn (DOT _log) (f_lg F) (f_c F) *
+  fat Tsh t_conn (DOT _timedout) (vi (x_ctmo S)) (f_c F) *
+  fat Tsh t_conn (DOT _error) (vi (q_err (x_q S))) (f_c F))%logic.
 Definition log_at (F : fx) (act : val) : mpred :=
   dat Tsh t_log (vl (f_lvl F), act) (f_lg F).
 Definition buf_at (S : xs) : mpred :=
-  dat Tsh t_buf (offset_val (q_pos (x_q S)) (x_st S), (offset_val (q_last (x_q S)) (x_st S),
-                 (x_st S, offset_val (x_cap S) (x_st S)))) (x_hb S).
+  (fat Tsh t_buf (DOT _pos) (offset_val (q_pos (x_q S)) (x_st S)) (x_hb S) *
+  fat Tsh t_buf (DOT _last) (offset_val (q_last (x_q S)) (x_st S)) (x_hb S) *
+  fat Tsh t_buf (DOT _start) (x_st S) (x_hb S) *
+  fat Tsh t_buf (DOT _end) (offset_val (x_cap S) (x_st S)) (x_hb S))%logic.
 Definition cts_at (S : xs) : mpred :=
   dat Tsh (tarray tuchar (x_cap S)) (q_cts (x_q S)) (x_st S).
 
@@ -142,7 +152,8 @@ Definition REQL (F : fx) (S : xs) : list mpred :=
     fat Tsh t_req (DOT _host_end) (p_he P) r;
     fat Tsh t_req (DOT _http_minor) (p_minor P) r;
     fat Tsh t_req (DOT _http_major) (p_major P) r;
-    conn_at F S; ev_at F S; log_at F (q_act (x_q S)); buf_at S; cts_at S ].
+    conn_at F S; ev_at F S; log_at F (q_act (x_q S)); buf_at S; cts_at S;
+    fat Tsh t_req (DOT _srv_conf) (f_sc F) r ].
 
 Definition REQ (F : fx) (S : xs) : mpred := fold_right_sepcon (REQL F S).
 
@@ -736,18 +747,28 @@ Qed.
 
 Section Specs.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val).
 
 (** The ideal of [ngx_recv_pt] (from the proof of
-    ngx_http_read_request_header), over this layout. *)
+    ngx_http_read_request_header), over this layout, as that proof states
+    it: the handler owns [c->read], [c->recv], [c->log], [c->error],
+    [rev->ready], [rev->timer_set], the log and the buffer it fills. *)
+Definition rcv_conn (sh : share) (c rev fp lg : val) (err : Z) : mpred :=
+  (fat sh t_conn (DOT _read) rev c * fat sh t_conn (DOT _recv) fp c *
+   fat sh t_conn (DOT _log) lg c * fat sh t_conn (DOT _error) (vi err) c)%logic.
+Definition rcv_ev (sh : share) (rev : val) (rdy ts : Z) : mpred :=
+  (fat sh t_ev (DOT _ready) (vi rdy) rev * fat sh t_ev (DOT _timer_set) (vi ts) rev)%logic.
+
 Definition recv_spec : funspec :=
-  WITH F : fx, Sx : xs, buf : val, size : Z, cts : list val, tr : list ev
+  WITH sh : share, c : val, rev : val, fp : val, lg : val, err : Z,
+       rdy : Z, ts : Z, lvl : Z, act : val, buf : val, size : Z,
+       cts : list val, tr : list ev
   PRE [ tptr t_conn, tptr tuchar, tulong ]
-    PROP (Zlength cts = size; 0 <= size <= Int64.max_signed)
-    PARAMS (f_c F; buf; vl size)
-    SEP (rec tr; conn_at F Sx; ev_at F Sx; log_at F (q_act (x_q Sx));
-         dat Tsh (tarray tuchar size) cts buf)
+    PROP (writable_share sh; Zlength cts = size; 0 <= size <= Int64.max_signed)
+    PARAMS (c; buf; vl size)
+    SEP (rec tr; rcv_conn sh c rev fp lg err; rcv_ev sh rev rdy ts;
+         dat sh t_log (vl lvl, act) lg; dat sh (tarray tuchar size) cts buf)
   POST [ tlong ]
     EX n : Z, EX out : list val, EX rdy' : Z, EX ts' : Z,
     PROP (n = NGX_AGAIN \/ n = NGX_ERROR \/ n = 0 \/ 1 <= n <= size;
@@ -756,24 +777,24 @@ Definition recv_spec : funspec :=
           flag rdy'; flag ts')
     RETURN (vl n)
     SEP (rec (tr ++ [EvRecv buf size n out rdy' ts']);
-         conn_at F Sx; ev_at F (with_q Sx (RQ (q_err (x_q Sx)) rdy' ts' (q_act (x_q Sx))
-                                         (q_pos (x_q Sx)) (q_last (x_q Sx)) (q_cts (x_q Sx))));
-         log_at F (q_act (x_q Sx)); dat Tsh (tarray tuchar size) out buf).
+         rcv_conn sh c rev fp lg err; rcv_ev sh rev rdy' ts';
+         dat sh t_log (vl lvl, act) lg; dat sh (tarray tuchar size) out buf).
 
 Definition read_spec :=
  DECLARE _ngx_http_read_request_header
-  WITH F : fx, Sx : xs, tr : list ev
+  WITH F : fx, Sx : xs, tr : list ev, gv : globals
   PRE [ tptr t_req ]
     PROP (pre_buffer Sx; flag (q_err (x_q Sx)); flag (q_rdy (x_q Sx)); flag (q_ts (x_q Sx));
           0 <= f_lvl F <= Int64.max_unsigned)
     PARAMS (f_r F)
-    SEP (rec tr; REQ F Sx; func_ptr' recv_spec (f_fp F); CONF)
+    GLOBALS (gv)
+    SEP (rec tr; REQ F Sx; func_ptr' recv_spec (f_fp F); CONF (f_sc F) gv)
   POST [ tlong ]
     EX res : Z, EX tr' : list ev, EX Sx' : xs,
     PROP (RD t rd_msg rd_act F Sx res tr' Sx')
     RETURN (vl res)
     SEP (rec (tr ++ tr'); if res =? NGX_ERROR then emp else REQ F Sx';
-         func_ptr' recv_spec (f_fp F); CONF).
+         func_ptr' recv_spec (f_fp F); CONF (f_sc F) gv).
 
 Definition parse_spec :=
  DECLARE _ngx_http_parse_request_line
@@ -782,32 +803,32 @@ Definition parse_spec :=
     PROP (parse_pre Sx s m0 o)
     PARAMS (f_r F; x_hb Sx)
     GLOBALS (gv)
-    SEP (rec tr; REQ F Sx; usual_at gv; CONF)
+    SEP (rec tr; REQ F Sx; usual_at gv; CONF (f_sc F) gv)
   POST [ tlong ]
     PROP ()
     RETURN (vl (r_rc (res_of s (q_pos (x_q Sx)) m0)))
-    SEP (rec tr; REQ F (parse_upd Sx s m0 o); usual_at gv; CONF).
+    SEP (rec tr; REQ F (parse_upd Sx s m0 o); usual_at gv; CONF (f_sc F) gv).
 
 (** [nginx/ngx_http_alloc_large_header_buffer-ideal], revision 2, for
     [request_line] = 1, restated over [REQ]: [alloc_pre] is its
     pre-parser-state and pre-technical, [AL] the cases of its post. *)
 Definition alloc_spec :=
  DECLARE _ngx_http_alloc_large_header_buffer
-  WITH F : fx, Sx : xs, tr : list ev
+  WITH F : fx, Sx : xs, tr : list ev, gv : globals
   PRE [ tptr t_req, tulong ]
     PROP (alloc_pre Sx)
     PARAMS (f_r F; vl 1)
-    SEP (rec tr; REQ F Sx; CONF)
+    SEP (rec tr; REQ F Sx; CONF (f_sc F) gv)
   POST [ tlong ]
     EX rv : Z, EX Sx' : xs,
     PROP (AL Sx rv Sx')
     RETURN (vl rv)
-    SEP (rec tr; REQ F Sx'; CONF).
+    SEP (rec tr; REQ F Sx'; CONF (f_sc F) gv).
 
 Definition uri_spec :=
  DECLARE _ngx_http_process_request_uri
   WITH F : fx, Sx : xs, u : Z, s : list byte, x : byte, cx : bool, qu : bool, epi : bool,
-       ast : option Z, ext : option Z, tr : list ev
+       ast : option Z, ext : option Z, tr : list ev, gv : globals
   PRE [ tptr t_req ]
     PROP (0 < Zlength s < Int64.max_signed; 0 <= u; u + Zlength s + 1 <= x_cap Sx;
           p_us (x_P Sx) = offset_val u (x_st Sx);
@@ -821,12 +842,12 @@ Definition uri_spec :=
           uflags cx qu epi = false -> normal_pre (bytes s) ast ext;
           isptr (f_pool F))
     PARAMS (f_r F)
-    SEP (rec tr; REQ F Sx; CONF)
+    SEP (rec tr; REQ F Sx; CONF (f_sc F) gv)
   POST [ tlong ]
     EX rc : Z, EX qu' : val, EX pl' : val, EX ux' : val, EX ars' : val,
     PROP (rc = NGX_OK \/ rc = NGX_ERROR)
     RETURN (vl rc)
-    SEP (rec (tr ++ [EvUri Sx rc]); CONF;
+    SEP (rec (tr ++ [EvUri Sx rc]); CONF (f_sc F) gv;
          if rc =? NGX_OK then REQ F (with_uri Sx qu' pl' ux' ars') else emp).
 
 Definition vh_spec :=
@@ -855,17 +876,18 @@ Definition vh_spec :=
     selected server's error log (line 2551). *)
 Definition vs_spec :=
  DECLARE _ngx_http_set_virtual_server
-  WITH F : fx, Sx : xs, h : val, hv : val * val, inr : bool, X : list (val * Z), tr : list ev
+  WITH F : fx, Sx : xs, h : val, hv : val * val, inr : bool, X : list (val * Z), tr : list ev,
+       gv : globals
   PRE [ tptr t_req, tptr t_str ]
     PROP (inr = true -> h = field_address t_req (DOT _headers_in DOT _server) (f_r F) /\
                         hv = l_srv (x_L Sx))
     PARAMS (f_r F; h)
-    SEP (rec tr; REQ F Sx; junk X; CONF; if inr then emp else dat Tsh t_str hv h)
+    SEP (rec tr; REQ F Sx; junk X; CONF (f_sc F) gv; if inr then emp else dat Tsh t_str hv h)
   POST [ tlong ]
     EX rc : Z, EX lv : Z,
     PROP (Int64.min_signed <= rc <= Int64.max_signed)
     RETURN (vl rc)
-    SEP (rec (tr ++ [EvVS hv rc]); CONF; if inr then emp else dat Tsh t_str hv h;
+    SEP (rec (tr ++ [EvVS hv rc]); CONF (f_sc F) gv; if inr then emp else dat Tsh t_str hv h;
          if rc =? NGX_ERROR then emp else REQ (with_lvl F lv) Sx * junk X).
 
 (** [nginx/ngx_list_init-ideal], as written. *)
@@ -886,15 +908,15 @@ Definition list_init_spec :=
     takes the request. *)
 Definition process_spec :=
  DECLARE _ngx_http_process_request
-  WITH F : fx, Sx : xs, X : list (val * Z), tr : list ev
+  WITH F : fx, Sx : xs, X : list (val * Z), tr : list ev, gv : globals
   PRE [ tptr t_req ]
     PROP ()
     PARAMS (f_r F)
-    SEP (rec tr; REQ F Sx; junk X; CONF)
+    SEP (rec tr; REQ F Sx; junk X; CONF (f_sc F) gv)
   POST [ tvoid ]
     PROP ()
     RETURN ()
-    SEP (rec (tr ++ [EvProcess Sx]); CONF).
+    SEP (rec (tr ++ [EvProcess Sx]); CONF (f_sc F) gv).
 
 (** [nginx/ngx_http_process_request_headers-ideal], pre-event and
     pre-request-length, as this function establishes them: rev->data = c
@@ -904,7 +926,8 @@ Definition process_spec :=
     says; c->recv.  It takes the request. *)
 Definition headers_spec :=
  DECLARE _ngx_http_process_request_headers
-  WITH F : fx, Sx : xs, e : val, s : list byte, X : list (val * Z), tr : list ev
+  WITH F : fx, Sx : xs, e : val, s : list byte, X : list (val * Z), tr : list ev,
+       gv : globals
   PRE [ tptr t_ev ]
     PROP (l_list (x_L Sx) = list_ok_val (field_address t_req (DOT _headers_in DOT _headers) (f_r F))
                                        (f_pool F) e 20 56;
@@ -913,11 +936,11 @@ Definition headers_spec :=
           hdr_buf Sx s;
           len_ok Sx)
     PARAMS (f_rev F)
-    SEP (rec tr; REQ F Sx; junk X; func_ptr' recv_spec (f_fp F); CONF)
+    SEP (rec tr; REQ F Sx; junk X; func_ptr' recv_spec (f_fp F); CONF (f_sc F) gv)
   POST [ tvoid ]
     PROP ()
     RETURN ()
-    SEP (rec (tr ++ [EvHeaders Sx]); CONF).
+    SEP (rec (tr ++ [EvHeaders Sx]); CONF (f_sc F) gv).
 
 (** ngx_http_finalize_request and ngx_http_close_request (new ideals
     [-ideal-process-line]): they may free the request, so they take all of
@@ -995,13 +1018,13 @@ Definition process_line_spec :=
           0 <= f_etmo F <= Int.max_unsigned; isptr (f_pool F))
     PARAMS (f_rev F)
     GLOBALS (gv)
-    SEP (rec tr; REQ F S0; func_ptr' recv_spec (f_fp F); CONF;
+    SEP (rec tr; REQ F S0; func_ptr' recv_spec (f_fp F); CONF (f_sc F) gv;
          fold_right_sepcon (GLOB gv))
   POST [ tvoid ]
     EX E : list ev, EX fin : option xs,
     PROP (Main F gv S0 m E fin; fin_ok fin)
     RETURN ()
-    SEP (rec (tr ++ E); fin_at F fin; func_ptr' recv_spec (f_fp F); CONF;
+    SEP (rec (tr ++ E); fin_at F fin; func_ptr' recv_spec (f_fp F); CONF (f_sc F) gv;
          fold_right_sepcon (GLOB gv)).
 
 Definition Gprog : funspecs :=

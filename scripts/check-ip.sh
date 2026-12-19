@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# IP (intent preservation) branch: every Theorem, Lemma, Corollary and
+# Example in theories/IP*.v is closed under the global context (no
+# Admitted, no axioms); no classical or extensionality library is
+# imported; the abstract IP files depend on nothing in FvHttp but each
+# other, and only the bridge theories/IPBridge.v imports SD modules; the
+# theorem names docs/ip-v1.md cites exist in the sources.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/closed-lib.sh
+
+BRIDGE=theories/IPBridge.v
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IP*.v; then
+  echo "error: unfinished proof or axiom in theories/IP*.v" >&2
+  exit 1
+fi
+if grep -nE 'Classical|ClassicalFacts|FunctionalExtensionality|PropExtensionality|ProofIrrelevance|Epsilon|ChoiceFacts|Description' theories/IP*.v | grep -vE '^\S+:[0-9]+: *\(\*|^\S+:[0-9]+:.*\*\)' ; then
+  echo "error: classical or extensionality library mentioned in theories/IP*.v" >&2
+  exit 1
+fi
+# Abstract theory: outside the bridge, the only FvHttp modules an IP file may require are IP files.
+for f in theories/IP*.v; do
+  [ "$f" != "$BRIDGE" ] || continue
+  if grep -nE '^ *From FvHttp Require' "$f" | grep -vE 'Require (Import |Export )?(IP[A-Za-z]+ ?)+\.' ; then
+    echo "error: $f depends on a non-IP FvHttp module (only $BRIDGE may)" >&2
+    exit 1
+  fi
+done
+
+dune build $(for f in theories/IP*.v; do echo "./${f%.v}.vo"; done)
+tmp=$(mktemp -d)
+{
+  echo "From FvHttp Require $(for f in theories/IP*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
+  for f in theories/IP*.v; do
+    m=$(basename "${f%.v}")
+    { grep -oE '^ *(Theorem|Lemma|Corollary|Example) [A-Za-z_0-9'"'"']+' "$f" || true; } | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
+  done
+} > "$tmp/CheckIP.v"
+n=$(grep -c '^Print Assumptions' "$tmp/CheckIP.v")
+[ "$n" -ge 140 ] || { echo "error: only $n IP results found" >&2; exit 1; }
+check_closed "intent-preservation" "$tmp/CheckIP.v" -R _build/default/theories FvHttp
+finish_checks
+
+missing=0
+for doc in docs/ip-v1.md; do
+  while read -r ref; do
+    m=${ref%%.*} t=${ref#*.}
+    [ "$t" != v ] || continue
+    if ! grep -qE "^ *(Theorem|Lemma|Corollary|Example|Definition|Fixpoint|Inductive|Record) $t\b" "theories/$m.v"; then
+      echo "error: $doc cites $ref, not found in theories/$m.v" >&2; missing=1
+    fi
+  done < <(grep -oE '`IP[A-Za-z]+\.[A-Za-z_0-9'"'"']+`' "$doc" | tr -d '`' | sort -u)
+done
+[ "$missing" -eq 0 ]

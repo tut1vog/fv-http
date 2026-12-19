@@ -95,7 +95,7 @@
     {
       "file": "theories/LinkReqLine.v",
       "name": "LinkReqLine.reqline_layout",
-      "text": "Lemma reqline_layout : @sizeof P.CompSpecs P.treq = 312 /\\ @sizeof D.CompSpecs t_req = 312 /\\ @alignof P.CompSpecs P.treq = 8 /\\ @alignof D.CompSpecs t_req = 8 /\\ req_offsets P.CompSpecs = req_layout /\\ req_offsets D.CompSpecs = req_layout /\\ @sizeof P.CompSpecs P.tbuf = 32 /\\ @sizeof D.CompSpecs t_buf = 32."
+      "text": "Lemma reqline_layout : @sizeof P.CompSpecs P.treq = 760 /\\ @sizeof D.CompSpecs t_req = 760 /\\ @alignof P.CompSpecs P.treq = 8 /\\ @alignof D.CompSpecs t_req = 8 /\\ req_offsets P.CompSpecs = req_layout /\\ req_offsets D.CompSpecs = req_layout /\\ @sizeof P.CompSpecs P.tbuf = 120 /\\ @sizeof D.CompSpecs t_buf = 120."
     },
     {
       "file": "theories/LinkReqLine.v",

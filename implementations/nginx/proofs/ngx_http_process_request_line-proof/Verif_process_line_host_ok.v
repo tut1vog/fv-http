@@ -13,7 +13,7 @@ Set Printing Depth 300.
 Section HostOk.
 Context {Espec : OracleKind}.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val) (F : fx) (S0 : xs) (mi : st) (gv : globals)
           (tr : list ev) (hp pp : val).
 Local Notation Delta :=
@@ -35,7 +35,7 @@ Proof.
   forward_if; [if_absurd|].
   forward_if; [if_absurd|].
   forward_call (F, S, hp, vh_host (host_model (bytes sh)) (he - hs) (offset_val hs (x_st S)) 0 q,
-                false, X ++ vh_junk (host_model (bytes sh)) q, tr ++ Eacc).
+                false, X ++ vh_junk (host_model (bytes sh)) q, tr ++ Eacc, gv).
   Intros vret. destruct vret as [rcv lv]. cbn [fst snd] in *.
   destruct (Z.eq_dec rcv NGX_ERROR) as [Ve | Ve].
   - rewrite Ve. simpl (NGX_ERROR =? NGX_ERROR). unfold NGX_ERROR.

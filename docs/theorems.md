@@ -2,7 +2,7 @@
 
 本文是 fv-http 全部研究线的统一定理索引，只收主要结论，不收辅助引理。每条都是关于模型的定理；它们推到真实程序时的等级见 [`assurance.md`](assurance.md)，前提的性质见 [`limitations.md`](limitations.md)，研究线之间的关系见 [`architecture.md`](architecture.md)。
 
-- `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`、`check-sd.sh`、`check-da.sh`、`check-es.sh` 逐条 `Print Assumptions`）。
+- `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`、`check-sd.sh`、`check-da.sh`、`check-es.sh`、`check-ip.sh` 逐条 `Print Assumptions`）。
 - 表中每个 `模块.名字` 由 `scripts/check-readme-theorems.py` 在 CI 中核对：名字必须在该模块中有定义。附录 A 的 `coq` 代码块与 README 中的陈述，由同一脚本与源码逐条比对。
 - 「条件」一列写定理的实质前提。写「—」的是无前提的结论或具体实例；完整陈述以源码为准。
 
@@ -47,7 +47,7 @@
 | `BridgeProxyRequest.create_request_bridge` | nginx 上游请求写出器（默认配置）的 C 代码计算 `Pair.ngx_fwd` | 同上 |
 | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req` | 请求行、头部、请求体三个调用方状态机的组合等于整条流上的判定 `c_req` | 调用方状态机由 VST 合同模拟（同一份纯模型） |
 | `CallerHandoff.unified_c_req`、`CallerHandoff.unified_model` | 三个调用方按 nginx 的交接接起来（头部从请求行结束处、sw_start 开始；请求体从头部结束的 LF 之后开始），在它们读到的字节流上 `c_req` 接受同一请求 | 交接两端由 VST 定理给出；单元间字段对应与初始化仍是前提（`impl-closure.md` CH 节） |
-| `LinkChunked.body_parse_chunked_as_caller`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked`、`LinkReqLine.body_parse_caller_env` | 四条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同）；`LinkHost`、`LinkReqLine` 两条在调用方的复合类型环境中成立（链接等级 L2） | 程序级链接（L3）未做；`LinkReqLine` 依赖统一的请求行 shim（UL），shim 与真实 nginx 的对应是可信基；其余 4 条边见 `contract-links.tsv` |
+| `LinkChunked.body_parse_chunked_as_caller`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked`、`LinkReqLine.body_parse_caller_env`、`LinkReadHeader.body_read_shared_env` | 五条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同）；`LinkHost`、`LinkReqLine` 两条在调用方的复合类型环境中成立，`LinkReadHeader` 在包含两个单元环境的共享环境 `ShimEnv` 中成立，调用方函数体也搬到了这个环境（`body_process_line_shared_env`）（链接等级 L2）。`LinkReadHeader` 把被调方的 `rec` 按每次调用实例化，`rd_of` 证明被调方的后置条件经事件翻译正是调用方的 `RD` | 程序级链接（L3）未做；`LinkReqLine`、`LinkReadHeader` 依赖统一布局 `ngx_http_shim.h`（UL），它与真实 nginx 的对应是可信基；`LinkReadHeader` 的被调方被调合同（`Gl`）、`CONF` 的初始化仍是假设；其余 3 条边见 `contract-links.tsv` |
 | `LinkReqLine.reqline_layout` | 统一 shim 中 `ngx_http_request_t`、`ngx_buf_t` 的 CompCert 布局（大小、对齐、30 个字段偏移）在调用方与解析器两个环境中相同 | 是 shim 的布局，不是 nginx 的 |
 | `ImplDecide.c_req_refines` | 实现层判定 `c_req` 精化模型判定 | — |
 | `ImplConn.csim`、`ImplConn.creach_jreach` | nginx 实现层连接状态机单步模拟到链模型 `JStep` | — |
@@ -168,7 +168,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVPool.pinv_ind`、`INVPool.pool_log_event`、`INVPool.res_fwdsim` | `PInv` 是归纳不变量；日志只增是事件安全；资源池到连接池的前向模拟 | 无 |
 | `INVPool.res_ids_inv`、`INVPool.res_life_inv`、`INVPool.res_prov_inv` | 资源池的身份、生命周期、来源经模拟从连接池迁移 | `res_prov_inv`：读方合同 |
 
-## 8. 证明与证伪 PF（PF01–PF60）
+## 8. 证明与证伪 PF（PF01–PF80）
 
 抽象轨迹语义上的定理，不依赖任何 HTTP 定义。经典原则只作显式前提或等价式的一边（`PFLogic.LEM`、`PFLogic.DNE`、`PFLogic.MP`、`PFLogic.LPO`）。
 
@@ -224,8 +224,22 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `PFAssure.vle_not_total`、`PFAssure.model_proof_vs_tests`、`PFAssure.no_faithful_level` | 多维证据是偏序不是全序；函数模型的全称证明与真实程序的有限测试不可比较；不存在忠实反映偏序的一维等级 | 维数 ≥ 2 |
 | `PFAssure.level_separation`、`PFAssure.axiom_closed_not_real` | 逻辑闭合、显式前提、精化、部署四层互不蕴含；公理闭合的有效主张仍可不成立 | — |
 | `PFAssure.mono_report`、`PFAssure.widen_loses` | 增加证据保持报告与外部证据清单；放宽范围或增加假设可能失去保证 | — |
-| `PFAssure.report_full_sound_checked`、`PFAssure.report_cond_lists`、`PFAssure.full_vacuous` | 最终保证 `Full` 只需信任 Rocq 检查的部分；`ConditionalOn` 恰好列出用到的外部证据；`Full` 还需非空 | — |
+| `PFAssure.report_full_sound_checked`、`PFAssure.report_cond_lists`、`PFAssure.full_vacuous` | 计算得到的 `Full` 在 Checked 与 Derived 证据都可靠时给出主张成立（无派生历史时 Derived 可靠是前提，见下一行 PFCert）；`ConditionalOn` 恰好列出用到的外部证据；`Full` 还需非空 | — |
 | `AssureMatrix.nginx_envoy_incomparable`、`AssureMatrix.envoy_nginx_level_lossy`、`AssureMatrix.report_env_none` | assurance 矩阵中 nginx 与 Envoy 的证据不可比较，取最低的等级有损；`EnvoyPair.pair_ngx_env` 的报告剩下两条精化、一条部署假设 | — |
+| `PFCert.valid_history_derived_ok`、`PFCert.circular_not_history` | 有效派生历史（每步只用之前的状态）加可靠的基础证据 ⇒ 派生证据可靠；循环派生不是有效历史 | 基础证据可靠 |
+| `PFCert.cert_full_sound`、`PFCert.computed_full_unsound` | 认证的 `Full` 只需 Rocq 检查的部分可靠；只计算得到的 `Full` 可以不可靠 | Checked 证据可靠 |
+| `PFCert.cert_cond_trace`、`PFCert.src_split_partition` | `ConditionalOn` 的每个外部证据都能沿依赖追溯；外部证据按 Rocq、外部工具、人工与环境三种来源划分 | — |
+| `PFCert.intended_holds`、`PFCert.holds_not_intended`、`PFCert.report_blind_to_intent` | 实现满足规范与规范充分表达想要的性质分开：两者合起来才给出想要的性质，报告看不出充分性 | 充分性 |
+| `AssureMatrix.na_zero_vs_applicable` | 「不适用」读作零证据与只取适用维度的两种取最低只在规约核心与缓存上不同 | — |
+| `AssureAudit.audit_summary_values`、`AssureAudit.reconcile_levels`、`AssureAudit.audit_sd` | 六类语义层十三份认证报告：只有模型层主张到 `Full`；与 assurance 等级一致之处与差异；SD 的充分性待外部审阅 | 登记的外部证据 |
+| `PFEvidence.finite_support_general`、`PFEvidence.supported_not_established`、`PFEvidence.cert_status_sound` | 有限支持推不出全称命题；依赖 Supported 证据的报告被标记，这些证据始终需要信任 | — |
+| `PFEvidence.str_le_sound`、`PFEvidence.obs_not_full`、`PFEvidence.obs_goal_transfer` | 精化强度的蕴含格及其严格性；只经过观察的目标在观察等价下迁移 | — |
+| `PFEvidence.nv_unknown_both`、`PFEvidence.nonvac_false_not_empty` | 没有非空见证不等于范围为空 | — |
+| `PFUnify.unified_assurance`、`PFUnify.unified_instance` | 统一安全保证：认证的模型保证加覆盖与保持推出具体系统安全，迁移条件是报告中列出的外部假设；全部前提可同时满足 | 外部假设清单 |
+| `PFUnify.cert_partial_sound`、`PFUnify.route_residual_iff` | 未完成的证明在剩余义务下给出保证；与 PF-II 的路线剩余义务一致 | 剩余义务 |
+| `PFUnify.five_closed_intended`、`PFUnify.five_separation` | 逻辑、充分性、精化、证据、部署五维都闭合才推出想要的性质；任何一维可以单独失败 | — |
+| `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
+| `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
 ## 9. 互操作语言 IL（IL01–IL20）
 
@@ -260,6 +274,36 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILCode.finite_char` | 有限语言：Rocq 解码器存在 ⇔ 非空、前缀、一致 | 符号相等可判定 |
 | `ILCode.table_char` | 任意语言：必要条件为非空、前缀、一致；加可计算精确码表则充分 | 码表 |
 | `ILByte.qw_ok_code` | 写出器的写出是非空、观察一致、唯一可解码的前缀码 | — |
+
+## 9. 意图保持 IP（IP01–IP10）
+
+除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPIntent.ieq_refl`、`IPIntent.ieq_sym`、`IPIntent.ieq_trans` | 意图等价是等价关系（对称、传递允许跨消息空间） | — |
+| `IPIntent.ieq_lift` | 意图等价 ⇔ 两边每个意图在另一边有观察者等价的意图 | 观察者是等价关系 |
+| `IPPreserve.ip_exact_iff` | 精确保持 ⇔ 可靠 ∧ 完备 | — |
+| `IPPreserve.ipf_exact_graph`、`IPPreserve.ipp_exact_graph` | 函数、部分函数版本就是关系版本在函数图上 | — |
+| `IPPreserve.ip_empty`、`IPPreserve.sound_into_junk`、`IPPreserve.complete_into_all` | 拒绝一切、输出无意义、输出意味一切时，相应保证空真地成立 | — |
+| `IPPreserve.ipaccept_witness`、`IPPreserve.ipaccept_reject_all` | 「接受并保持」在非空定义域上给出实际相关的意图对；全拒绝不满足它 | 定义域非空 |
+| `IPPreserve.ip_id_exact`、`IPPreserve.ipaccept_id` | 恒等转换保持意图；在 D 上接受并保持 ⇔ D 中消息都有意义 | — |
+| `IPCompose.ip_exact_comp`、`IPCompose.ip_sound_comp`、`IPCompose.ip_complete_comp` | 三种保证在顺序组合下保持 | 同一中间解释 |
+| `IPCompose.ip_exact_comp_agree_iff`、`IPCompose.ip_exact_comp_needs_agree` | 中间读法不一时，整体精确 ⇔ 两种读法在中间消息上等价；否则每段正确而整体不正确 | 两段各自精确 |
+| `IPCompose.ipaccept_comp` | 接受并保持在组合下保持 | 值域落在下一段的定义域 |
+| `IPRefine.ip_exact_finer`、`IPRefine.finer_converse_fails` | 细观察者的保持推出粗观察者的保持，反之不成立 | 观察者精化 |
+| `IPRefine.finer_iff_ip` | 观察者精化序 ⇔ 保持序 | 规范解释 |
+| `IPRefine.meet_ieq_unamb`、`IPRefine.meet_not_ieq` | 对两个观察者分别保持推出对其交保持；非确定解释下不成立 | 解释无歧义 |
+| `IPRefine.degenerate_iff` | 观察者使所有转换都精确 ⇔ 它关联所有意图 | 规范解释 |
+| `IPRelate.norm_ip_iff`、`IPRelate.norm_char` | 规范化函数保持意图 ⇔ 解释在规范化下不变；加上规范性时规范化相等 ⇔ 意图等价 | `NormInv`、`Canonical` |
+| `IPRelate.normeq_not_ieq`、`IPRelate.ieq_not_normeq`、`IPRelate.field_not_factor` | 规范化相等、意图等价、字段视图相等之间缺少条件时互不蕴含 | — |
+| `IPBridge.preserve_ieq` | `Preserve k` 是规范解释下的意图等价 | — |
+| `IPBridge.norm_sem_incomparable`、`IPBridge.norm_sem_ip_split` | 规范化与字段语义观察者互不精化，各有只对一方保持的转换 | — |
+| `IPBridge.epol_sound`、`IPBridge.epol_exact`、`IPBridge.epol_not_exact` | `EPol` 是 IP 可靠性；解码确定时是精确保持，有歧义时不是 | 解码确定到 `Preserve k` |
+| `IPBridge.csi_decompose`、`IPBridge.csi_preserve_exact`、`IPBridge.csi_epol_sound` | `CommitSemIntegrity` = 边界部分 ∧ 诱导转换的 IP 内容保持 | — |
+| `IPBridge.csi_not_relational` | 边界部分不是诱导转换关系的性质，所以 `CommitSemIntegrity` 不是 IP 实例 | — |
+| `IPBridge.corruption_ip` | SD 的严格包含反例：边界完整，IP 精确保持失败 | — |
+| `IPInstance.ip_nonvacuous` | 每个核心定义在跨协议小模型上都有成立与不成立的实例 | — |
 
 ---
 

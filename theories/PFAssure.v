@@ -828,7 +828,11 @@ Theorem report_full_sound kind den c d :
 Proof. intros H Hv Hs. apply (reported_holds den c d Hv Hs), (report_full kind c d H). Qed.
 
 (* Full needs no trust in External evidence: the Rocq-checked entries
-   and the derived ones suffice. *)
+   and the derived ones suffice.  [DerivedOK] is a premise here: a
+   [Derived l] entry records no derivation, so nothing checks it
+   (PFCert.computed_full_unsound).  For a Full computed from a valid
+   derivation history, PFCert.cert_full_sound needs only the Checked base
+   entries, and PFCert.valid_history_derived_ok proves DerivedOK. *)
 Theorem report_full_sound_checked kind den c d :
   r_final (report kind c d) = Full -> Valid den c -> CheckedOK den d -> DerivedOK den d -> Holds c.
 Proof.

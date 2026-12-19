@@ -48,12 +48,12 @@ Definition BR (Q B : environ -> mpred) : ret_assert :=
 
 Section Asserts.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val) (F : fx) (S0 : xs) (mi : st) (o : pf) (gv : globals)
           (tr : list ev) (hp pp : val).
 
 Definition FR : list mpred :=
-  [func_ptr' (recv_spec rec) (f_fp F); CONF] ++ GLOB gv.
+  [func_ptr' (recv_spec rec) (f_fp F); CONF (f_sc F) gv] ++ GLOB gv.
 
 Definition LOCS : list localdef :=
   [temp _r (f_r F); temp _c (f_c F); temp _rev (f_rev F);

@@ -122,6 +122,7 @@ jobs:
           - scripts/check-pf.sh                 # proof and falsification (PF)
           - scripts/check-inv.sh                # invariant framework (INV)
           - scripts/check-il.sh                 # interoperability language (IL)
+          - scripts/check-ip.sh                 # intent preservation (IP)
           - scripts/check-assurance.sh          # docs/assurance.md
           - scripts/check-e2e.sh                # docs/assurance-e2e.md
           - scripts/check-legacy.sh             # docs/legacy-proof-audit.md

@@ -21,8 +21,9 @@
  * scripts/request_line_difftest.sh compares this function with the verbatim
  * original compiled both ways.
  *
- * Shim: the structs are those of ngx_http_reqline_shim.h (UL02), the one
- * definition the caller ngx_http_process_request_line.c includes too.
+ * Shim: the structs are those of clight/_shared/ngx_http_shim.h (UL, the
+ * final layout of the request path), the one definition the caller
+ * ngx_http_process_request_line.c includes too.
  * Before UL this file had its own shim with only the fields this function
  * uses (ngx_buf_t: pos, last; ngx_http_request_t: 21 fields).  In both:
  *   - `unsigned complex_uri:1; quoted_uri:1; plus_in_uri:1;
@@ -31,7 +32,7 @@
  *     `unsigned short`: VST does not support bitfields.  A 16-bit unsigned
  *     bitfield and an unsigned short are both promoted to int when read and
  *     truncated to 16 bits when written. */
-#include "ngx_http_reqline_shim.h"
+#include "ngx_http_shim.h"
 typedef unsigned int    uint32_t;
 
 #define NULL            ((void *) 0)
