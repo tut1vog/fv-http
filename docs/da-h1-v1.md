@@ -147,7 +147,7 @@ O-a 的评估：在数学上可表示的层次已经闭合。执行可达性只�
 
 剩余义务：
 
-- **O-a′**：每个 `H1Rep` 历史是否都能由某次执行产生（反方向的可达性）。属于 ES 分支的执行语义，这里不做。（ES-R-I 已按层级回答，见 [`execution-semantics-v9.md`](execution-semantics-v9.md)：满足合同的执行恰好产生 `ExactRep`，严格小于 `H1Rep`。）
+- **O-a′**：每个 `H1Rep` 历史是否都能由某次执行产生（反方向的可达性）。属于 ES 分支的执行语义，这里不做。主问题已分层解决（ES v9）：H_RFC ⊊ HContract = ExactRep ⊊ H1Rep（`ESReachWitness.rfc_exactrep`、`ESReachWitness.rfc_strict`、`ESReach.contract_layer`、`ESReachWitness.exact_strict`）。HContract 对满足合同的实例取存在量化；对单个固定的合同实例 I，一般只有 H_I ⊆ ExactRep（`ESReach.exec_exactrep`）。余项留在 ES：RFC 参考模型可达集合的精确刻画、无合同实例并集的完整刻画、“不写空请求”前提与 `AccAll` 的最弱形式。见 [`execution-semantics-v9.md`](execution-semantics-v9.md) 第 9 节。
 - **O-b**：`EvSafe` 的三条原则与 SD 高度一致。SD 能准确表达它们，并不说明现实中的走私恰好由它们刻画。这仍是 O2，不能提前宣布解决。
 - **O-d**：多路复用协议（H2/H3）的可表示历史类与相应的最小性，留给下一阶段。
 
