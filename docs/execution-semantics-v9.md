@@ -88,7 +88,7 @@ DA 分支的 `DAH1.H1Rep` 是“能由一个良构配置表示”的历史类，
 
 `ESReach.exactrep_reach_lp`：对 `ExactRep E`，构造执行：把第 i 次写入写成首字节为 `(len_i, len_i)` 的块，全部写出，一次交付全部字节，然后读 `k` 次。第 j 次读时读方站在 `prev cs j`，消费并报告到 `cs_j`。由此：
 
-- `ESReach.contract_layer`：`HContract E ↔ ExactRep E`；
+- `ESReach.contract_layer`：`HContract E ↔ ExactRep E`。`HContract` 对满足合同的实例存在量化，所以这是合同实例并集的刻画；对任意一个固定的合同实例 `I`，一般只有 `H_exec(I) ⊆ ExactRep`（`ESReach.exec_exactrep`），可以严格（RFC，第 5.3 节）。引用时须保留这个量词；
 - `ESReach.ulp_uniform`：这一个实例满足合同，并且 `ReachE(ulp) E ↔ ExactRep E`。
 
 `ESReachWitness.exact_strict` 给出三个在 `H1Rep` 中却不在 `H_contract` 中的历史：
@@ -170,7 +170,7 @@ DA 分支的 `DAH1.H1Rep` 是“能由一个良构配置表示”的历史类，
 | ES → DA | `ESReach.es_to_da` | 在固定合同实例全部执行的观察上成立的性质，在每个 `ExactRep` 历史上成立 |
 | ES → DA（`H1Rep`） | `ESReach.es_to_da_h1` | 在固定无合同实例的配置良构执行上成立的性质，在每个 `H1Rep` 历史上成立 |
 
-`ESReachWitness.h1rep_unsafe`：一条消息跨两次写入的历史在 `H1Rep` 中，不 `EvSafe`，由无合同的固定读方到达，不在合同层。所以 DA 在 `H1Rep` 上找到的不安全历史都是真实的执行（不是只在数学载体上存在），但产生它们的执行违反读方合同；在合同层中它们不出现。
+`ESReachWitness.h1rep_unsafe`：一条消息跨两次写入的历史在 `H1Rep` 中，不 `EvSafe`，由无合同的固定读方到达，不在合同层。所以每个 `H1Rep` 历史（包括 DA 找到的不安全历史）都可由所构造的无合同抽象实例的一次模型执行产生，但该实例违反读方合同；在合同层中它们不出现。它们在指定 HTTP 实现上是否可达，仍需单独证明。
 
 ## 9. ES90：总结
 
@@ -192,9 +192,11 @@ DA 分支的 `DAH1.H1Rep` 是“能由一个良构配置表示”的历史类，
 3. 正方向前提的最弱形式：例如只要求可达执行中实际出现的写入非空；
 4. 多连接、连接池、多路复用、重试下的历史（不在本轮范围内）。
 
+**引用时的量词。** `H_contract = ExactRep` 是对合同实例并集的陈述；单个固定合同实例只满足 `H_exec(I) ⊆ ExactRep`。`ESReach.ulp_uniform` 的等号只对所构造的那个实例成立，它使用抽象载体，不能解释为现实 HTTP 实现具有同样的表达能力。
+
 **与 DA 的接口。** DA 的历史结论有两种读法：在 `ExactRep` 上，它们与合同执行的结论完全一致（双向迁移）；在 `H1Rep \ ExactRep` 上，它们描述的是违反读方合同的执行。DA 的 `H1Rep` 定义不变；它对合同执行是过近似。
 
-**与 PF 的接口。** 按 PF-RQ4 的说法，`H1Rep` 是合同执行历史的过近似：`H1Rep` 上的安全结论迁移到合同执行（`ESReach.da_to_es` 加 `ESReach.exactrep_h1rep`），`H1Rep` 上的违反不一定迁移（`ESReachWitness.h1rep_unsafe`）。`ExactRep` 是精确的：安全与违反都双向迁移。
+**与 PF 的接口。** 按 PF-RQ4 的说法，`H1Rep` 是合同执行历史的过近似：`H1Rep` 上的安全结论迁移到合同执行（`ESReach.da_to_es` 加 `ESReach.exactrep_h1rep`），`H1Rep` 上的违反不一定迁移（`ESReachWitness.h1rep_unsafe`）。`ExactRep` 对合同实例并集是精确的：其上普遍成立的性质迁移到每个合同执行，其上的违反迁移到某个合同实例（`ESReach.contract_layer`）；但某个合同实例上的违反不保证其他固定实例也有。
 
 ## 10. 限制与待办
 
