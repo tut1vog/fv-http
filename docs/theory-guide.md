@@ -9,7 +9,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. **什么是走私？** 给出一个与协议无关、可以机器检查的定义（SD v1.0），并检验这个定义是否充分（DA）。
 2. **在什么条件下不会走私？** 从 RFC 的形式化出发，经过实现模型与代码层证明，证明具体的组件组合在给定前提下不走私；在更现实的执行语义（ES）下这些结论还成立多少。
 3. **对读不到源码的实现能说什么？** 闭源 Profile 研究给出有前提的结论，并证明无前提的结论不可得。
-4. **凭什么相信验证的结论？** 证明与证伪（PF）研究证不出安全与不安全之间的距离、Unknown 的含义，以及未完成的证明已经建立了什么。
+4. **转换之后意图还在吗？** 意图保持（IP）研究请求经过解析、转换、规范化和重新序列化之后，哪些语义被保持，以及请求完整性中哪一部分是意图保持。
+5. **凭什么相信验证的结论？** 证明与证伪（PF）研究证不出安全与不安全之间的距离、Unknown 的含义，以及未完成的证明已经建立了什么。
 
 ## 2. 核心概念
 
@@ -47,6 +48,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 证据状态与精化强度 | `PFEvidence.EStatus`、`PFEvidence.Strength` | Established / Assumed / Supported / Open；完整等价、观察等价、单向、限定范围 |
 | 可信基四层 | `PFAssure.LogicClosed`、`PFAssure.PremiseClosed`、`PFAssure.RefineClosed`、`PFAssure.EnvClosed` | 逻辑闭合、显式前提、精化、部署；互不蕴含，`Print Assumptions` 只检查第一层 |
 | 证据等级 | [`assurance.md`](assurance.md) | L1 只读源码、L2 profile 加有限实测、L3 函数模型全称精化、L4 代码层机器证明；是工程分类，多维证据只成偏序（`PFAssure.no_faithful_level`） |
+| 意图等价 | `IPIntent.IEq`、`IPIntent.Observer` | 两条消息（可在不同协议中）在某个观察者下的意义集合相同；观察者是意图上的等价关系 |
+| 意图保持 | `IPPreserve.IPExact`、`IPPreserve.IPSound`、`IPPreserve.IPAccept` | 转换的输出与输入意义相同、不发明意图；`IPAccept` 另要求输入有意义且被接受，排除空真 |
 
 ## 3. 阅读路径
 
@@ -79,6 +82,10 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. [`il-v1.md`](il-v1.md)：三层定义（第 3 节）、最大性与其理论价值的说明（第 4、7 节）、空真的边界（第 5 节）、与 `compose` 的连接（第 6 节）。
 2. [`il-v2.md`](il-v2.md)：编码结构；第 0 节是摘要，第 5 节是层分离表，第 7 节是可实现性的刻画与缺失条件。
 
+### 意图保持
+
+1. [`ip-v1.md`](ip-v1.md)：转换之后意图是否还在；第 0 节是结论摘要，第 8 节回答 `CommitSemIntegrity` 是否是 IP 实例，第 9 节是退化情形的处理。
+
 ### 闭源 Profile
 
 1. [`profile-research-summary.md`](profile-research-summary.md)：最初的问题与答案、v2 基线、依赖图、信任假设、正反例。
@@ -100,6 +107,6 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 层次 | 文档 | 用法 |
 | --- | --- | --- |
 | 入口 | `README.md`、`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md` | 当前有效的总览 |
-| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA、ES、PF 与 IL 各阶段文档 | 每条研究线的结论 |
+| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA、ES、PF、IL 与 IP 各阶段文档 | 每条研究线的结论 |
 | 审计与可信基 | `assurance*.md`、`trusted-base.md`、`smuggling-trusted-base.md`、`impl-closure.md`、`nginx-port.md` | 前提、证据与 CI 检查 |
 | 历史记录 | `smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等阶段报告 | 保留原样；被后续阶段更正的结论以总结文档为准 |

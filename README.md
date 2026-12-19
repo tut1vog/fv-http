@@ -18,6 +18,7 @@
 - **闭源 Profile（Profile v2，冻结）。** 观测只能缩小候选，不能独立确立实现的语义（`UpperEvidence.consistency_not_coverage`）；契约、观测记录和比较证书给出后，上界、扩展上界、生命周期安全与最优参考的认证都有机器证明（`ProfileV2.profile_v2_baseline`）。总结见 [`docs/profile-research-summary.md`](docs/profile-research-summary.md)。
 - **证明与证伪（PF）。** 「证不出安全」与「不安全」之间的精确距离：安全与违反的对偶在构造逻辑下各需要什么原则（¬Safe ⇒ Violation 对所有系统恰好等价于 DNE，在 nat 可判定性质上恰好是 Markov 原则，`PFDual.calib_not_safe_violation_dne`、`PFDual.calib_not_safe_violation_mp`）；可靠且完备的判定器与语义真值等价（`PFDecide.sound_both_iff`），但对全体系统构造它等价于 LPO（`PFDecide.seq_sound_both_lpo`）；`Unknown` 不蕴含不安全（`PFVerdict.unknown_on_both`）。第二阶段把未完成的证明形式化为证明义务与部分证明状态：已证义务给出单调增强的条件性保证（`PFRoute.pf15_partial_sound`、`PFInfo.stle_entails`），路线失败不推出不安全（`PFRoute.pf17_route_failure_not_falsity`），压成三值结果会丢失语义信息（`PFInfo.forget_information_loss`）。第三阶段研究证明状态的一致性：不可满足的状态蕴含一切，并且是信息序的最大元（`PFCons.entails_all_iff_unsat`、`PFCons.top_iff_unsat`）；分别可满足的证据合并后可以不可满足，共同正确的证据合并后仍正确（`PFCons.pf27_indirect_conflict`、`PFCons.merge_valid`）；一旦有义务被否定，「剩余义务 ⇒ 目标」是空真的（`PFCons.refuted_residual_vacuous`）。第四阶段研究模型到系统的迁移：覆盖与性质保持迁移安全（`PFTransfer.safe_transfer`），欠近似迁移违反（`PFTransfer.violation_transfer`），过近似下的违反可以是虚假反例（`PFTransfer.spurious_counterexample`），模型假设不会被迁移自动消去（`PFTransfer.assumption_not_dropped`），多层迁移可以组合（`PFTransfer.safe_transfer_comp`）。第五阶段把已有的 Profile 证据接到 PF：`Upper` 恰好是 PF 的覆盖（`ProfileAssure.upper_covers`），候选集合上实际覆盖与全部候选安全推出实现安全，非空、实际覆盖、全部安全是三种不同的保证责任（`ProfileAssure.candidate_assurance`、`ProfileAssure.c1_c3_not_c2`），接受语言的覆盖不迁移解析结果的性质（`ProfileAssure.accept_not_parse`）。第六阶段统一保证的表示：主张、按种类登记的假设、由证据解除，组合不丢假设（`PFAssure.chain_keeps_hyps`、`PFAssure.drop_unsound`）；证据是偏序而非全序，取最低的工程等级是有损分类（`PFAssure.no_faithful_level`）；逻辑闭合、显式前提、精化、部署四层互不蕴含（`PFAssure.level_separation`），已有配对定理的报告剩下的是精化与部署（`AssureMatrix.report_env_none`）。第七阶段给出带可检查派生历史的保证证书：有效历史加可靠的基础证据推出派生证据可靠（`PFCert.valid_history_derived_ok`），只有认证的 `Full` 才不需要额外的可靠性前提（`PFCert.cert_full_sound`、`PFCert.computed_full_unsound`）；规范充分性与实现满足规范分开（`PFCert.holds_not_intended`）；用同一套表示审计了规约核心、Profile、函数模型、C 层证明、组合、SD 六类语义层，关于真实程序的主张都停在有条件或未决，剩余依据按 Rocq、外部工具、人工与环境三种来源列出（`AssureAudit.audit_summary_values`）。第八阶段闭合：证据支持与命题成立分开（`PFEvidence.supported_not_established`），精化按完整等价、观察等价、单向、限定范围分级（`PFEvidence.str_le_sound`），非空性分为已见证、已证为空、未知；统一安全保证定理把有效主张、可靠证据、有效派生历史、非空范围、覆盖与保持接到具体系统的安全，迁移条件作为显式的外部假设列出（`PFUnify.unified_assurance`）；逻辑、充分性、精化、证据、部署五维可信基互不蕴含（`PFUnify.five_separation`），审计的证书没有一份五维全部闭合（`AssureAudit.audit_five_values`）；最初的研究问题逐条见 `theories/PFClosure.v`。见 [`docs/pf-v1.md`](docs/pf-v1.md) 到 [`docs/pf-v8.md`](docs/pf-v8.md)。
 - **互操作语言（IL）。** 给定任意索引的接收者族，定义三层互操作语言：Weak（允许拒绝与关闭，接受时读法一致）、Strong（全部接受）、Persistent（全部接受且完整保留后续字节），都对任意后缀量化。三层严格包含（`ILWitness.weak_not_strong`、`ILWitness.strong_not_pers`）；在接收者不从空输入读出请求（`WF`）时，每层都是唯一的最大兼容语言，且兼容 ⇔ 包含于该语言（`ILCore.compatW_iff`、`ILCore.ILw_is_greatest`）；这一最大性是展开定义即得的基础性质。有独立内容的结论：极大与最大一般不同，这里重合是因为兼容性对并封闭（`ILCore.maximal_greatest`、`ILWitness.maximal_not_greatest`）；Weak IL 与 `gamma` 构成语言与接收者族之间的 Galois 连接（`ILCore.il_galois`）；三层在连接上分别给出可能为空的前缀、非空前缀与全部转发（`ILCore.ils_compose_progress`、`ILCore.ilp_exact`）；Weak IL 不是可用性保证（`ILWitness.weak_no_progress`）。写出器的写出在全体 RFC profile 族的 Persistent IL 中（`ILCore.ok_pers_spec`）。第二阶段研究编码结构：Persistent IL 在非空族上是观察一致的前缀码（`ILByte.ilp_prefix_view`），唯一可解码有码论与执行两条独立证明（`ILCode.code_ud`、`ILCode.decoder_ud`）；反过来，一个语言能被某个确定性接收者以 Persistent 语义实现，当且仅当它是非空、观察一致的前缀码（函数关系层面 `ILCode.rel_char`，有限语言的可计算构造 `ILCode.finite_char`，无限语言在给定可计算码表时 `ILCode.table_char`）；Persistent 严格强于唯一可解码（`ILCode.ud_not_prefix_free`），Strong 层不保前缀性（`ILByte.ils_not_prefix_free`）。见 [`docs/il-v1.md`](docs/il-v1.md)、[`docs/il-v2.md`](docs/il-v2.md)。
+- **意图保持（IP）。** 请求经过转换后是否仍表达发送者的意图：与协议无关地定义解释（一条消息可以有零个、一个或多个意图）、观察者（意图上的等价关系）与跨消息空间的意图等价，区分精确、可靠（不发明意图）、完备（不丢失意图）三种保持，以及排除空真的「接受并保持」（`IPPreserve.ip_exact_iff`、`IPPreserve.ipaccept_witness`）。同一中间解释下三种保持都可组合，两个组件对中间消息读法不一时，每段都正确而整体不正确（`IPCompose.ip_exact_comp_needs_agree`）；观察者精化序恰好是保持序（`IPRefine.finer_iff_ip`）。SD 的 `CommitSemIntegrity` 不是 IP 的实例：它恰好是边界唯一性与 IP 内容保持的合取（`IPBridge.csi_decompose`），对 `EPol` 内容部分是可靠性保持（`IPBridge.csi_epol_sound`），边界部分不能由任何只依赖转换关系的性质表达（`IPBridge.csi_not_relational`）。见 [`docs/ip-v1.md`](docs/ip-v1.md)。
 - **从 C 代码到组合定理。** nginx 1.31.10 的请求解析与上游写出由 VST 证明计算函数模型，三个调用方状态机组合成实现层判定，实现连接状态机模拟到链模型，最终得到实现层的不走私定理（`ImplSecure.impl_no_smuggle`）。
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -25,7 +26,7 @@
 - RFC 9112 的可执行参考解析器留在 RFC 关系内，任何两个 RFC profile 对同一输入切出相同的边界（`Main.spec_sound`、`Ambiguity.req_unique`）；
 - nginx、HAProxy、Node.js、Pingora、curl 的函数模型对各自 profile 的精化；
 - 配对、降级（H2/H3 → H1）、WAF、存储转发链上的不走私定理；
-- SD v1.0 的 38 条核心定理，DA01–DA80、ES01–ES110、PF01–PF80、IL01–IL20 的结论；
+- SD v1.0 的 38 条核心定理，DA01–DA80、ES01–ES110、PF01–PF80、IL01–IL20、IP01–IP10 的结论；
 - Profile v1、v2 的基线命题。
 
 完整索引见 [`docs/theorems.md`](docs/theorems.md)。
@@ -70,13 +71,13 @@
   - 有源码并且有契约证明时，结论是机器证明的条件保证；
   - 闭源但有可信的厂商契约或其他实现证据时，结论是建立在外部证据上的条件保证；
   - 完全黑盒、只有有限观测时，只能得到候选 profile，无法无条件确认它覆盖实现（`consistency_not_coverage`）。
-- **审计都在 CI 中**：公理检查、清单定理（`docs/assurance.md`）、端到端（`docs/assurance-e2e.md`）、旧证明迁移（`docs/legacy-proof-audit.md`）、SD 定义（`check-sd`）、DA（`check-da`）、ES（`check-es`）、PF（`check-pf`）、实现精化依赖（`docs/assurance-closure.md`）、三个实现的代码层证明。可信基见 [`docs/trusted-base.md`](docs/trusted-base.md)，前提可满足性见 `theories/NonVacuous.v`。
+- **审计都在 CI 中**：公理检查、清单定理（`docs/assurance.md`）、端到端（`docs/assurance-e2e.md`）、旧证明迁移（`docs/legacy-proof-audit.md`）、SD 定义（`check-sd`）、DA（`check-da`）、ES（`check-es`）、PF（`check-pf`）、IP（`check-ip`）、实现精化依赖（`docs/assurance-closure.md`）、三个实现的代码层证明。可信基见 [`docs/trusted-base.md`](docs/trusted-base.md)，前提可满足性见 `theories/NonVacuous.v`。
 
 ## 结构
 
 | 目录 | 内容 |
 | --- | --- |
-| `theories/` | 主规范、H2/H3、各实现的函数模型与 profile、Profile v1/v2、配对与组合定理、走私定义（`SD*.v`）、定义充分性（`DA*.v`）、执行语义（`ES*.v`）、证明与证伪（`PF*.v`，抽象理论，不依赖 HTTP 定义；与 Profile 的连接在 `theories/ProfileAssure.v`，与 assurance 矩阵的连接在 `theories/AssureMatrix.v`，具体定理的保证审计在 `theories/AssureAudit.v`） |
+| `theories/` | 主规范、H2/H3、各实现的函数模型与 profile、Profile v1/v2、配对与组合定理、走私定义（`SD*.v`）、定义充分性（`DA*.v`）、执行语义（`ES*.v`）、证明与证伪（`PF*.v`，抽象理论，不依赖 HTTP 定义；与 Profile 的连接在 `theories/ProfileAssure.v`，与 assurance 矩阵的连接在 `theories/AssureMatrix.v`，具体定理的保证审计在 `theories/AssureAudit.v`）、意图保持（`IP*.v`，除桥接文件 IPBridge 外不依赖 HTTP 定义） |
 | `implementations/` | 各实现的代码层验证，组织原则见 [`implementations/README.md`](implementations/README.md) |
 | `implementations/nginx/` | nginx 的纯模型（`model/`）、VST 证明（`proofs/`，来源记录见 [`docs/nginx-port.md`](docs/nginx-port.md)）、桥接与实现精化（`bridge/`，`Impl*.v`） |
 | `implementations/haproxy/`、`implementations/curl/` | HAProxy、curl 的 VST / Clight 代码证明 |

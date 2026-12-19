@@ -2,7 +2,7 @@
 
 本文是 fv-http 全部研究线的统一定理索引，只收主要结论，不收辅助引理。每条都是关于模型的定理；它们推到真实程序时的等级见 [`assurance.md`](assurance.md)，前提的性质见 [`limitations.md`](limitations.md)，研究线之间的关系见 [`architecture.md`](architecture.md)。
 
-- `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`、`check-sd.sh`、`check-da.sh`、`check-es.sh` 逐条 `Print Assumptions`）。
+- `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`、`check-sd.sh`、`check-da.sh`、`check-es.sh`、`check-ip.sh` 逐条 `Print Assumptions`）。
 - 表中每个 `模块.名字` 由 `scripts/check-readme-theorems.py` 在 CI 中核对：名字必须在该模块中有定义。附录 A 的 `coq` 代码块与 README 中的陈述，由同一脚本与源码逐条比对。
 - 「条件」一列写定理的实质前提。写「—」的是无前提的结论或具体实例；完整陈述以源码为准。
 
@@ -252,6 +252,36 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILCode.finite_char` | 有限语言：Rocq 解码器存在 ⇔ 非空、前缀、一致 | 符号相等可判定 |
 | `ILCode.table_char` | 任意语言：必要条件为非空、前缀、一致；加可计算精确码表则充分 | 码表 |
 | `ILByte.qw_ok_code` | 写出器的写出是非空、观察一致、唯一可解码的前缀码 | — |
+
+## 9. 意图保持 IP（IP01–IP10）
+
+除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPIntent.ieq_refl`、`IPIntent.ieq_sym`、`IPIntent.ieq_trans` | 意图等价是等价关系（对称、传递允许跨消息空间） | — |
+| `IPIntent.ieq_lift` | 意图等价 ⇔ 两边每个意图在另一边有观察者等价的意图 | 观察者是等价关系 |
+| `IPPreserve.ip_exact_iff` | 精确保持 ⇔ 可靠 ∧ 完备 | — |
+| `IPPreserve.ipf_exact_graph`、`IPPreserve.ipp_exact_graph` | 函数、部分函数版本就是关系版本在函数图上 | — |
+| `IPPreserve.ip_empty`、`IPPreserve.sound_into_junk`、`IPPreserve.complete_into_all` | 拒绝一切、输出无意义、输出意味一切时，相应保证空真地成立 | — |
+| `IPPreserve.ipaccept_witness`、`IPPreserve.ipaccept_reject_all` | 「接受并保持」在非空定义域上给出实际相关的意图对；全拒绝不满足它 | 定义域非空 |
+| `IPPreserve.ip_id_exact`、`IPPreserve.ipaccept_id` | 恒等转换保持意图；在 D 上接受并保持 ⇔ D 中消息都有意义 | — |
+| `IPCompose.ip_exact_comp`、`IPCompose.ip_sound_comp`、`IPCompose.ip_complete_comp` | 三种保证在顺序组合下保持 | 同一中间解释 |
+| `IPCompose.ip_exact_comp_agree_iff`、`IPCompose.ip_exact_comp_needs_agree` | 中间读法不一时，整体精确 ⇔ 两种读法在中间消息上等价；否则每段正确而整体不正确 | 两段各自精确 |
+| `IPCompose.ipaccept_comp` | 接受并保持在组合下保持 | 值域落在下一段的定义域 |
+| `IPRefine.ip_exact_finer`、`IPRefine.finer_converse_fails` | 细观察者的保持推出粗观察者的保持，反之不成立 | 观察者精化 |
+| `IPRefine.finer_iff_ip` | 观察者精化序 ⇔ 保持序 | 规范解释 |
+| `IPRefine.meet_ieq_unamb`、`IPRefine.meet_not_ieq` | 对两个观察者分别保持推出对其交保持；非确定解释下不成立 | 解释无歧义 |
+| `IPRefine.degenerate_iff` | 观察者使所有转换都精确 ⇔ 它关联所有意图 | 规范解释 |
+| `IPRelate.norm_ip_iff`、`IPRelate.norm_char` | 规范化函数保持意图 ⇔ 解释在规范化下不变；加上规范性时规范化相等 ⇔ 意图等价 | `NormInv`、`Canonical` |
+| `IPRelate.normeq_not_ieq`、`IPRelate.ieq_not_normeq`、`IPRelate.field_not_factor` | 规范化相等、意图等价、字段视图相等之间缺少条件时互不蕴含 | — |
+| `IPBridge.preserve_ieq` | `Preserve k` 是规范解释下的意图等价 | — |
+| `IPBridge.norm_sem_incomparable`、`IPBridge.norm_sem_ip_split` | 规范化与字段语义观察者互不精化，各有只对一方保持的转换 | — |
+| `IPBridge.epol_sound`、`IPBridge.epol_exact`、`IPBridge.epol_not_exact` | `EPol` 是 IP 可靠性；解码确定时是精确保持，有歧义时不是 | 解码确定到 `Preserve k` |
+| `IPBridge.csi_decompose`、`IPBridge.csi_preserve_exact`、`IPBridge.csi_epol_sound` | `CommitSemIntegrity` = 边界部分 ∧ 诱导转换的 IP 内容保持 | — |
+| `IPBridge.csi_not_relational` | 边界部分不是诱导转换关系的性质，所以 `CommitSemIntegrity` 不是 IP 实例 | — |
+| `IPBridge.corruption_ip` | SD 的严格包含反例：边界完整，IP 精确保持失败 | — |
+| `IPInstance.ip_nonvacuous` | 每个核心定义在跨协议小模型上都有成立与不成立的实例 | — |
 
 ---
 
