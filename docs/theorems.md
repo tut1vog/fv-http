@@ -205,9 +205,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `PFAssure.report_full_sound_checked`、`PFAssure.report_cond_lists`、`PFAssure.full_vacuous` | 最终保证 `Full` 只需信任 Rocq 检查的部分；`ConditionalOn` 恰好列出用到的外部证据；`Full` 还需非空 | — |
 | `AssureMatrix.nginx_envoy_incomparable`、`AssureMatrix.envoy_nginx_level_lossy`、`AssureMatrix.report_env_none` | assurance 矩阵中 nginx 与 Envoy 的证据不可比较，取最低的等级有损；`EnvoyPair.pair_ngx_env` 的报告剩下两条精化、一条部署假设 | — |
 
-## 9. 互操作语言 IL（IL01–IL10）
+## 9. 互操作语言 IL（IL01–IL20）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。详见 [`il-v1.md`](il-v1.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -227,6 +227,17 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILWitness.weak_not_strong`、`ILWitness.strong_not_pers`、`ILWitness.compat_strict` | 三层严格（抽象接收者） | — |
 | `ILWitness.single_not_weak`、`ILWitness.accept_not_weak`、`ILWitness.weak_no_progress` | 单独读对不够；接受不等于一致；Weak 不是可用性 | — |
 | `ILCore.ctl_weak_spec`、`ILCore.ok_pers_spec`、`ILCore.dev_weak_ngx_hap` | 已有写出类在全体 profile 族、nginx/HAProxy 模型族的 IL 中 | — |
+| `ILByte.ilp_coherent`、`ILByte.ilp_prefix_view`、`ILByte.blp_prefix_free` | Persistent IL：编码相同则观察相同；码字后接 `s` 仍是码字则 `s = []` | 族非空 |
+| `ILByte.ilp_nonempty` | Persistent IL 的码字非空 | 族非空、`WF B` |
+| `ILCode.code_ud`、`ILByte.ilp_ud_code` | 非空、前缀、一致 ⇒ 唯一可解码（码论证明） | — |
+| `ILCode.decoder_ud`、`ILByte.ilp_ud_exact` | 存在实现语言的解码器 ⇒ 唯一可解码（执行证明） | — |
+| `ILCode.code_ud_premises`、`ILCode.ud_not_prefix_free` | `code_ud` 的三个前提各不可少；唯一可解码不推出前缀码，也不推出可实现 | — |
+| `ILByte.ils_coherent`、`ILByte.ils_not_prefix_free`、`ILByte.ilw_not_coherent`、`ILCode.layer_witnesses` | Strong 保一致与非空但不保前缀与唯一可解码；Weak 都不保 | — |
+| `ILByte.ilp_writes_not_unique` | 唯一的是观察，不是写出 | — |
+| `ILCode.rel_char`、`ILCode.rcan_total_iff` | 函数关系实现 ⇔ 非空、前缀、一致；其全域性 ⇔「以码字开头」的排中 | — |
+| `ILCode.finite_char` | 有限语言：Rocq 解码器存在 ⇔ 非空、前缀、一致 | 符号相等可判定 |
+| `ILCode.table_char` | 任意语言：必要条件为非空、前缀、一致；加可计算精确码表则充分 | 码表 |
+| `ILByte.qw_ok_code` | 写出器的写出是非空、观察一致、唯一可解码的前缀码 | — |
 
 ---
 
