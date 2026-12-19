@@ -36,7 +36,9 @@
     - [naive_obs_vs_assigned]: for SD71's misrouting reader the observed
       verdict is "unsafe" and the assigned one "safe": the assigned
       footprint is computed from frame labels and cannot see a reader that
-      ignores them.  The condition [Honest observed] is exact.
+      ignores them.  [Honest observed] is sufficient for agreement, and
+      necessary where the assigned verdict is safe; the exact condition
+      is [MSafe assigned -> Honest observed] ([DAMuxEvent.obs_agree_iff]).
     Premises are reader properties ([Routed]) or nothing; [StructIntegrity]
     and [MSafe] are never premises.
 

@@ -56,7 +56,20 @@
       observation exactly when it is itself honest;
     - [obs_honest_iff]: two honest observations give the same verdict,
       whatever their footprints;
-    - [obs_shrink]: a smaller observation of an honest one is honest. *)
+    - [obs_shrink]: a smaller observation of an honest one is honest
+      (preservation, one direction); [obs_grow]: a larger observation of
+      a safe one is safe exactly when it is honest (reflection needs an
+      ownership guarantee); [obs_shrink_not_reflect]: it can fail;
+    - [obs_agree_iff] (DA50 correction): the verdicts agree exactly when
+      [MSafe E' -> Honest E]; [Honest E] is sufficient, not necessary.
+
+    DA54 (issued tokens).  [WithSends l E] replaces the issued tokens.
+    - [sends_mono]: more issued tokens preserve [MSafe];
+    - [sends_exact]: fewer tokens keep it exactly when every claimed token
+      is still issued;
+    - [sends_reflect]: if every producing token is issued ([Productive])
+      and no receive is empty, the issued set does not matter: [Issued]
+      follows from [Honest] ([productive_issued]). *)
 From Stdlib Require Import List Arith Lia.
 Import ListNotations.
 
@@ -175,12 +188,49 @@ Section Mux.
     intros Q Sub H' j s c t C Ct. destruct (same_claims E E' j s c Q C) as (c' & C').
     destruct Q as (_ & P & _). unfold MSent. rewrite P. exact (H' j s c' t C' (Sub j s c c' t C C' Ct)).
   Qed.
+
+  (** DA50 correction: [obs_exact] gives agreement of the two verdicts
+      exactly when the reference verdict implies honesty; [Honest E] is
+      sufficient, and necessary only where [E'] is safe. *)
+  Theorem obs_agree_iff E E' : SameClaims E E' -> Honest E' -> ((MSafe E <-> MSafe E') <-> (MSafe E' -> Honest E)).
+  Proof. intros Q H'. rewrite (obs_exact E E' Q H'). tauto. Qed.
+
+  (** Reflection along a larger observation needs the larger one honest. *)
+  Theorem obs_grow E E' : SameClaims E E' -> MSafe E -> (MSafe E' <-> Honest E').
+  Proof.
+    intros Q S. rewrite (obs_exact E' E (same_sym E E' Q) (proj1 (proj2 (proj1 (msafe_three E) S)))). tauto.
+  Qed.
+
+  (** ** DA54 (generic): the set of issued tokens *)
+  Definition WithSends (l : list nat) (E : mhist) : mhist := MHist l (mprod E) (mrecvs E).
+  Definition Productive (l : list nat) (E : mhist) : Prop := forall s t, mprod E t = Some s -> In s l.
+
+  Theorem sends_mono l l' E : incl l l' -> MSafe (WithSends l E) -> MSafe (WithSends l' E).
+  Proof. intros Il S j s c C. destruct (S j s c C) as (I & R). split; [exact (Il s I)|exact R]. Qed.
+
+  Theorem sends_exact l l' E : incl l l' ->
+    (MSafe (WithSends l E) <-> MSafe (WithSends l' E) /\ forall j s c, Claims E j s c -> In s l).
+  Proof.
+    intros Il. split.
+    - intros S. split; [exact (sends_mono l l' E Il S)|]. intros j s c C. exact (proj1 (S j s c C)).
+    - intros (S & I) j s c C. destruct (S j s c C) as (_ & R). split; [exact (I j s c C)|exact R].
+  Qed.
+
+  Theorem productive_issued l E : Productive l E -> Honest E -> MNonEmpty E -> Issued (WithSends l E).
+  Proof. intros P H N j s c C. destruct (N j s c C) as (t & Ct). exact (P s t (H j s c t C Ct)). Qed.
+
+  Theorem sends_reflect l l' E : incl l l' -> Productive l E -> MNonEmpty E ->
+    (MSafe (WithSends l E) <-> MSafe (WithSends l' E)).
+  Proof.
+    intros Il P N. rewrite (sends_exact l l' E Il). split; [tauto|]. intros S. split; [exact S|].
+    apply (productive_issued l E P); [|exact N]. intros j s c t C Ct. exact (proj1 (proj2 (S j s c C)) t Ct).
+  Qed.
 End Mux.
 
 Arguments MHist {T}. Arguments msends {T}. Arguments mprod {T}. Arguments mrecvs {T}.
 Arguments MSent {T}. Arguments Claims {T}. Arguments MSafe {T}. Arguments MSafeUnit {T}.
 Arguments MNonEmpty {T}. Arguments Honest {T}. Arguments TokLinear {T}. Arguments Rename {T}.
-Arguments Issued {T}. Arguments SameClaims {T}.
+Arguments Issued {T}. Arguments SameClaims {T}. Arguments WithSends {T}. Arguments Productive {T}.
 
 (** ** Witnesses, units are numbers.  Unit 0 and 1 are produced by sends 0 and 1. *)
 Definition prod2 (t : nat) : option nat := match t with 0 => Some 0 | 1 => Some 1 | _ => None end.
@@ -225,4 +275,16 @@ Proof.
   - intros j s c C. destruct j as [|[|j]]; unfold Claims in C; cbn in C; [injection C as <- <-|injection C as <- <-|destruct j; discriminate];
       eexists; reflexivity.
   - intros S. destruct (S 0 0 (fun t => t = 0) eq_refl) as (_ & _ & L). specialize (L 1 (fun t => t = 1) eq_refl). discriminate L.
+Qed.
+
+(** Shrinking an observation does not reflect safety. *)
+Theorem obs_shrink_not_reflect :
+  exists E E' : mhist nat, SameClaims E E' /\ (forall j s c c' t, Claims E j s c -> Claims E' j s c' -> c t -> c' t) /\
+    MSafe E /\ ~ MSafe E'.
+Proof.
+  exists (MHist [0; 1] prod2 [(0, fun _ => False)]), (MHist [0; 1] prod2 [(0, fun t => t = 1)]).
+  split; [split; [reflexivity|split; [reflexivity|reflexivity]]|]. split; [intros j s c c' t C _ Ct; claims_inv C; destruct Ct|]. split.
+  - intros j s c C. claims_inv C. split; [left; reflexivity|]. split; [intros t Ct; destruct Ct|].
+    intros k c' C'. destruct k as [|[|k]]; [reflexivity|discriminate C'|destruct k; discriminate C'].
+  - intros S. destruct (S 0 0 (fun t => t = 1) eq_refl) as (_ & U & _). specialize (U 1 eq_refl). discriminate U.
 Qed.
