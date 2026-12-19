@@ -224,6 +224,20 @@
 | `theories/SDTransJoint.v` | 前端、HTTP/1.1 中间节点、后端的联合执行 `KStep` 及其轨迹 `ktrace`；由执行推出 `BridgeSafe`、`MidSafe`、生命周期与 `CommitOnce`；`lift` |
 | `theories/SDTransJointH.v` | H2/H3 → H1 → H1 综合定理 `h2_joint_e2e`、`h3_joint_e2e` 及两个非空联合实例 |
 | `theories/JointRun.v` | 两个联合实例的计算部分（第 2 跳的投递与两次读取，`vm_compute`），供 `SDTransJointH` 使用 |
+| `theories/ESAsync.v` | ES02–ES04：异步 FIFO 转发的状态 `ast` 与迁移 `AStep`（前端提交、入队、出队写入、后端执行分开），队列守恒 `es_qinv`、`es_conserve_all`、`es_source_map`，可排空性 `es_drainable`；见 `docs/execution-semantics-v1.md` |
+| `theories/ESSim.v` | ES05–ES07：模拟关系 `SimR`、异步执行到同步 `KStep` 执行的前向模拟 `es_sim`、反向嵌入 `es_embed`、排空时同步可达 `es_drained` |
+| `theories/ESSeg.v`、`ESCore.v` | ES08：第 2 跳状态与事件性质的迁移、未排空时的段定理 `es_seg`；H2/H3 链在每个异步状态上的 `ChainBoundary` 与 ¬`ChainSmuggling`（`es_h2_boundary`、`es_h3_boundary`），排空时的 `ChainIntegrityFull` |
+| `theories/ESWitness.v` | ES09：nginx H2 链的两个请求经异步队列、交错写出与投递、RFC 后端读取直至排空的可达实例 `es_witness` |
+| `theories/ESBlocks.v` | ES12：分层计数块的一般理论（`blk`、`LRun`、`blk_in`、`blk_nodup`、`blk_before`、`blk_fifo`），以及轨迹中事件先后与唯一性的引理 |
+| `theories/ESTrace.v` | ES12–ES17：带历史的异步运行 `ARunH`、异步全局轨迹 `atrace`/`gtrace`；前端投影 `es_front_proj`、后端投影 `es_back_proj`；三态 `es_status`、唯一 `es_unique`、因果 `es_causal`、FIFO `es_fifo`；`AsyncIntegrity` 与 `es_async_integrity`；见 `docs/execution-semantics-v2.md` |
+| `theories/ESChainAsync.v` | ES18：H2/H3 链的 `ChainIntegrityFull` 与 ¬`ChainSmuggling` 绑定到同一次异步执行的历史（`es_h2_async`、`es_h3_async`），不要求排空 |
+| `theories/ESSync.v` | ES19：嵌入的同步执行上 `gtrace = ktrace`（`es_sync_trace`）、排空时两轨迹为置换（`es_drained_perm`）、同步轨迹的立即写出性质 `kt_immediate` |
+| `theories/ESWitness2.v` | ES20：带历史的见证（未入队、已入队未写出、交错后排空），其轨迹不是任何同步执行的轨迹；`es_h2_async` 前提在 SD140 H2 执行上的实例 |
+| `theories/ESPrefix.v` | ES22：异步轨迹的前缀稳定性 `es_trace_prefix`，终态标签 `h_cm` 不改写较早事件（`es_h2_prefix`、`es_h3_prefix`）；真实 H2/H3 前端上的未排空异步实例（`es_h2_interleaved`、`es_h3_interleaved`）；见 `docs/execution-semantics-v3.md` |
+| `theories/ESAbort.v` | ES23–ES27：部分写入后中止 `XA`、关闭后取消 `XK` 的扩展执行 `XRunH`；请求级与字节级守恒 `es_xinv`、`es_xbytes`，五态 `es_xstatus`，关闭后冻结 `es_closed_frozen`、后端只收完整请求 `es_x_received`、清理终止 `es_cleanup`；保守扩展 `es_x_embed`、`es_x_restrict`，`es_x_not_sync` |
+| `theories/ESAbortChain.v` | ES28：扩展状态（含关闭与部分写入）上的段定理 `es_x_seg`、H2/H3 链 `ChainBoundary` 与 ¬`ChainSmuggling`（`es_h2_xboundary`、`es_h3_xboundary`）；ES29 链上推论 `es_h2_xintegrity`、`es_h3_xintegrity` |
+| `theories/ESAbortTrace.v` | ES29：带显式终态（写出 `GFin`、中止 `GAbort`、取消 `GCancel`）的轨迹 `xtrace` 与 `XIntegrity`、`es_x_integrity`，清理后全部结束 `es_x_resolved`，前缀稳定 `es_xtrace_prefix` |
+| `theories/ESWitness3.v` | ES30：计数前端上三种终态与「已关闭、队列未处理」的实例 `es_witness3`；真实 H2/H3 前端上部分写入后中止的关闭状态满足 ES28/ES29（`es_h2_xnonvacuous`、`es_h3_xnonvacuous`） |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
@@ -232,6 +246,16 @@
 | `theories/SDCore.v` | 任意有限链上的走私 `ChainSmuggling` 与 `ChainBoundary`、与 K3 和组合定理的关系、链级完整性加生命周期 `ChainIntegrityFull` 及两者互不蕴含的反例；见 `docs/smuggling-core-v1.md` |
 | `theories/SDCoreJoint.v` | H2/H3 联合执行的统一定理：同一运行上 `ChainIntegrityFull` 与无链级走私，及两个非空实例 |
 | `scripts/sd-core.py` | 检查 `docs/smuggling-core-v1.md` 的 v1.0 稳定接口（全部冻结、指纹一致）和核心定理清单（由 `check-sd.sh` 调用） |
+| `theories/DADefs.v` | 请求走私定义的独立替代定义（DA02–DA06）：来源真实性、授权唯一性、逐单元授权、事件匹配、资源消费，只用共享载体，不用 SD 定义；见 `docs/da-independence-v1.md` |
+| `theories/DACompare.v` | 替代定义与 SD v1.0 的比较（DA07–DA09）：双向蕴含、精确前提（必要与充分）、区分反例、良构 H1 上的一致性 |
+| `scripts/check-da.sh` | DA 分支检查：结论闭合，替代定义的闭包不含 SD 定义（`scripts/da-indep.py`） |
+| `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
+| `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
+| `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
+| `theories/DAAbs.v` | DA15–DA18：事件历史到 SD 载体的抽象 `alpha`，保持与反射（各自前提的必要性），信息损失 |
+| `theories/DAMinimal.v` | DA19：载体极小性，起点、足迹、接收重数必要，编号与顺序冗余 |
+| `theories/DAH1.v` | DA21–DA27：H1 可表示事件历史 `H1Rep`、H1 配置与事件历史的双向映射与往返、两条到 SD 载体路径的一致、`EvSafe` 与 K3、NoBV 的等价；见 `docs/da-h1-v1.md` |
+| `theories/DAH1Min.v` | DA28–DA29：H1 上起点可由足迹恢复，两个极小充分字段选择 |
 | `theories/SecObs.v` | X01：链的统一观察对象 `cobs`（第 1 跳、第 2 跳、生命周期分开）上的五个谓词；最小充分集 {Boundary, Request, Origin, Connection}（`five_from_four`），四条各自不可去掉（`obs_indep_*`）；链模型的观察满足全部五条（`chain_obs_secure`，`ConnO` 对任意位置的关闭成立）；联合执行中关闭后提交与写出不再变化（`trace_closed_frozen`） |
 | `theories/ChainOrigin.v` | X03：联合轨迹中的三方独立来源记录。端到端 `Semantic` 当且仅当后端与前端记录一致（`chain_trace_semantic_iff`），每跳一致充分不必要（`chain_trace_origin_hops`、`chain_trace_hop_origin_not_needed`），可达状态上的不一致见证（`chain_trace_origin_mismatch`） |
 | `theories/ChainRelay.v` | X02：联合轨迹与 V 系列批处理中继的对应。nginx 的写出是 `ngx_relay_close` 的前缀（`chain_trace_relay`），后端提交是其上批处理流的前缀（`chain_trace_relay_back`、`chain_trace_hop2`），RFC 后端的端到端关系由 `ngx_e2e_chain` 原样得出（`ngx_rfc_chain_trace_e2e`） |
