@@ -1,7 +1,7 @@
 (** * ES49-ES50 (file ESRetryWitness): what implies what among the retry properties
 
     Five properties of a run of the identity model ([ESRetry]):
-    - boundary integrity ([BoundaryOK eq]: what the back end read is the
+    - abstract boundary consistency ([BoundaryOK eq]: what the back end read is the
       logical request's content);
     - attempt integrity ([RInv]: every attempt and commit has its
       source);
@@ -17,14 +17,14 @@
 
     Non-implications, each by a run on contents [nat]:
     - [w_dup]: two authorized attempts (policy [AnyRetry]) of one
-      logical request, both committed: boundary integrity, attempt
+      logical request, both committed: abstract boundary consistency, attempt
       integrity, authorization and attempt at-most-once hold, logical
-      at-most-once fails.  A duplicate commit is not a boundary failure;
+      at-most-once fails.  A duplicate commit needs no [BoundaryOK] failure;
     - [w_smuggle]: no retry at all, one commit whose content is not the
-      request's: everything holds except boundary integrity.  A boundary
+      request's: everything holds except [BoundaryOK].  A [BoundaryOK]
       failure needs no duplicate;
     - [w_unauth]: a retry no policy but [AnyRetry] allows (the first
-      attempt was alive), committed once: boundary integrity and logical
+      attempt was alive), committed once: [BoundaryOK] and logical
       at-most-once hold, authorization by [SafeRetry] and by [NoRetry]
       fails.  Logical at-most-once does not imply authorization;
     - [w_safe]: a retry after the first attempt's back end stopped
@@ -34,11 +34,14 @@
     - [w_same]: two logical requests with the same content, each
       committed once: logical at-most-once holds while at-most-once by
       content ([ContentAMO]) fails.  Identity is not content.
-    [es_retry_independent] collects them.  Together with
-    [SDLayers.classify_duplicate] (on SD's own traces a duplicate
-    violates policy compliance, not structural integrity) this places
-    duplicate commit outside request smuggling as SD defines it: it is a
-    policy question.
+    [es_retry_independent] collects them.  [BoundaryOK] is content only,
+    not SD's boundary integrity (anchors, byte footprints, exclusivity),
+    so these witnesses separate duplicate commit from abstract content
+    consistency, not from smuggling as SD defines it.  On SD's own traces
+    [SDLayers.classify_duplicate] classifies a duplicate as a policy
+    violation, not a structural one; on concrete connections ES59
+    ([ESRetryWitness2.i_dup]) gives a duplicate with SD's boundary
+    integrity on every connection.
     Model witnesses only; nothing is run against an implementation. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import ESClose ESRetry.
@@ -181,9 +184,9 @@ Theorem es_retry_independent :
   (forall (s : St) h, Run s h -> RInv _ _ s /\ AttemptAMO _ _ s) /\
   (forall (s : St) h, Run s h -> Authorized _ _ SafeRetry h -> LogicalAMO _ _ s) /\
   (forall (s : St) h, Run s h -> Authorized _ _ NoRetry h -> LogicalAMO _ _ s) /\
-  (* authorization (even of every retry) does not give logical at-most-once; boundary integrity neither *)
+  (* authorization (even of every retry) does not give logical at-most-once; [BoundaryOK] neither *)
   (exists (s : St) h, Run s h /\ Authorized _ _ AnyRetry h /\ BoundaryOK _ _ eq s /\ AttemptAMO _ _ s /\ ~ LogicalAMO _ _ s) /\
-  (* a boundary failure needs no retry and no duplicate *)
+  (* a [BoundaryOK] failure needs no retry and no duplicate *)
   (exists (s : St) h, Run s h /\ Authorized _ _ NoRetry h /\ LogicalAMO _ _ s /\ ~ BoundaryOK _ _ eq s) /\
   (* logical at-most-once does not give authorization *)
   (exists (s : St) h, Run s h /\ BoundaryOK _ _ eq s /\ LogicalAMO _ _ s /\ ~ Authorized _ _ SafeRetry h /\ ~ Authorized _ _ NoRetry h) /\
