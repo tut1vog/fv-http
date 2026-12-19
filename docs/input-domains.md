@@ -5,7 +5,7 @@
 1. 把 `AllFwdable` 拆开，能从 nginx 自己的判定、配置和可达性推出的部分推出来，推不出的部分明确划出定理的适用范围（AD1、AD3）。准确地说，这是对 `AllFwdable` 的分解、部分消解与剩余假设分类，**不是**完全消除：转发前提里仍有部署前提 `HostCfg` 与适用范围 `TargetFieldsOk`、origin-form（或 `RawScope`）；
 2. 去掉客户端的 `qw_ok` 约束，对任意字节流（含截断、分片、提前关闭）证明 hop 2 不走私（AD2），并把四类输入域各自得到的保证列清楚。
 
-文件都在 `bridge/theories/`，不含公理，由 `scripts/check-assumptions.sh` 的「assumption discharge and input domains」一块逐条 `Print Assumptions`（16 条）。IR2 之后 `ngx_req_method` 移到了 `ImplTarget.v`，`impl_raw_secure` 的前提由 `TargetFieldsOk` 换成 `RawScope`（见 `docs/impl-refinement.md` 的 IR2 一节）。AD2 把 `FromWire` 加强为真实字节区间，并加了提交按序消费的不变式 `Tiles`（`docs/assurance.md`）。
+文件都在 `implementations/nginx/bridge/`，不含公理，由 `scripts/check-assumptions.sh` 的「assumption discharge and input domains」一块逐条 `Print Assumptions`（16 条）。IR2 之后 `ngx_req_method` 移到了 `ImplTarget.v`，`impl_raw_secure` 的前提由 `TargetFieldsOk` 换成 `RawScope`（见 `docs/impl-refinement.md` 的 IR2 一节）。AD2 把 `FromWire` 加强为真实字节区间，并加了提交按序消费的不变式 `Tiles`（`docs/assurance.md`）。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -92,4 +92,4 @@
 
 ## 构建与检查
 
-`nix develop -c dune build bridge/theories`；`scripts/check-assumptions.sh` 的「assumption discharge and input domains」一块检查 16 条定理不依赖公理。
+`nix develop -c dune build implementations/nginx/bridge`；`scripts/check-assumptions.sh` 的「assumption discharge and input domains」一块检查 16 条定理不依赖公理。

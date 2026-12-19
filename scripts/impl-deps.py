@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """AD2-04: which refinement lemmas the implementation-level theorems use.
 
-Source-level scan of bridge/theories/*.v: every declaration (Lemma,
+Source-level scan of implementations/nginx/bridge/*.v: every declaration (Lemma,
 Theorem, Corollary, Definition, Fixpoint, Inductive, Record, Ltac) is a
 node; its text (statement and proof, up to the next declaration) links it
 to every other declared name it mentions (a qualified name M.x counts as
@@ -18,7 +18,7 @@ Usage: scripts/impl-deps.py [--table]
 """
 import re, sys, pathlib
 
-root = pathlib.Path(__file__).resolve().parent.parent / "bridge" / "theories"
+root = pathlib.Path(__file__).resolve().parent.parent / "implementations" / "nginx" / "bridge"
 ROOTS = ["impl_chain_secure_scoped", "impl_raw_secure", "pool_isolation", "rr_e2e", "rr_e2e_indexed", "int_secure", "int_safe", "raw_impl_secure", "bi_impl_secure", "bi_impl_secure_exact", "guarded_xsafe", "relaxed_xsafe", "min_xsafe"]
 
 # Refinement lemmas the main theorems must rest on: C models (fv-nginx's
@@ -114,7 +114,7 @@ if table:
 for group, want in (("USED", True), ("UNUSED", False)):
     for lem, why in (USED if want else UNUSED).items():
         if lem not in names:
-            print(f"error: {lem} not declared in bridge/theories", file=sys.stderr); bad = 1; continue
+            print(f"error: {lem} not declared in implementations/nginx/bridge", file=sys.stderr); bad = 1; continue
         hits = [lem in seen[r] for r in ROOTS]
         if table:
             print(f"| `{lem}` | " + " | ".join("✓" if h else "—" for h in hits) + f" | {why} |")

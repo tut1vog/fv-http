@@ -1,6 +1,6 @@
 # 主线与请求走私定义的对接（INT）
 
-`bridge/theories/ImplSD.v` 把连接池与请求/响应模型（`ImplPool`、`ImplRR`）投影到 SD 分支的形式化定义上，并在投影上证明 SD 的安全性质。`bridge/theories/ImplSDWit.v` 是具体运行上的见证。全部无公理（`scripts/check-assumptions.sh` 的「INT integration」一块）。
+`implementations/nginx/bridge/ImplSD.v` 把连接池与请求/响应模型（`ImplPool`、`ImplRR`）投影到 SD 分支的形式化定义上，并在投影上证明 SD 的安全性质。`implementations/nginx/bridge/ImplSDWit.v` 是具体运行上的见证。全部无公理（`scripts/check-assumptions.sh` 的「INT integration」一块）。
 
 要回答的问题是：主线已经证明的性质（`pool_isolation`、`rr_e2e_indexed` 等），放到 SD 的请求走私定义下，究竟意味着什么。答案写成定理，而不是两个定义直觉上的相似。
 

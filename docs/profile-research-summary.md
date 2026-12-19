@@ -44,7 +44,7 @@ Profile v2 的组成：
 
 | 冻结 | 内容 | 机制 |
 |---|---|---|
-| 定理冻结 | 七个命题 `V2Decomposition`、`V2Abstraction`、`V2Realization`、`V2Contract`、`V2Order`、`V2Selection`、`V2Limits`，由 `ProfileV2.profile_v2_baseline` 汇总；经 EA3 的部分是 `V2Lifecycle`（`bridge/theories/ProfileV2Life.v`，`v2_lifecycle_baseline`） | 编译，加 `Print Assumptions` 闭合（推断块、`CheckBU` 块） |
+| 定理冻结 | 七个命题 `V2Decomposition`、`V2Abstraction`、`V2Realization`、`V2Contract`、`V2Order`、`V2Selection`、`V2Limits`，由 `ProfileV2.profile_v2_baseline` 汇总；经 EA3 的部分是 `V2Lifecycle`（`implementations/nginx/bridge/ProfileV2Life.v`，`v2_lifecycle_baseline`） | 编译，加 `Print Assumptions` 闭合（推断块、`CheckBU` 块） |
 | 接口冻结 | 上面八个命题和 `SLeDecided` 的陈述文本 | `docs/profile-v2-freeze.txt`，由 `scripts/check-profile-v2.py` 检查（CI 的 build 作业） |
 | 语义冻结 | v2 概念的定义句：`core`、`residual`、`gamma`、`eacc`、`ExtUp`、`rel_of`、`SRefines`、`SRefinesSim`、`Compatible`、`ext_model`、`ExtContract`、`SLe`、`SLeast`、`SMinimal`、`ExtClass`、`RLe`、`minimals`、`verdict`、`CertOK`、`rmeet`、`FinExt` 等 51 个 | 同一清单；去掉注释、压缩空白后取 SHA-256 |
 
@@ -81,6 +81,7 @@ v2 的定义与证明在同一文件里，所以语义冻结按定义句做，�
 | 日期 | 修改 | 受影响的结论 |
 |---|---|---|
 | 2026-12-19 | 建立清单（BX01） | — |
+| 2026-12-19 | 只改路径：`implementations/nginx/bridge/ProfileV2Life.v` 随 nginx 移植移到 `implementations/nginx/bridge/ProfileV2Life.v`，清单里 `V2Lifecycle` 的键随之改名，哈希不变（`docs/nginx-port.md`） | 无 |
 
 ## 3. 主要定理依赖图（BX03）
 
@@ -185,7 +186,7 @@ flowchart TD
 
 与主线的关系：
 
-- EA3 是主线的实现状态安全迁移框架（`bridge/theories/ImplEA3.v`）。v1、v2 都只是提供前向模拟和模型侧安全性质的一方，不修改 EA3。
+- EA3 是主线的实现状态安全迁移框架（`implementations/nginx/bridge/ImplEA3.v`）。v1、v2 都只是提供前向模拟和模型侧安全性质的一方，不修改 EA3。
 - `V1Compatible` 是后续模型对 v1 欠下的兼容性义务。v2 通过 `ext_model_empty` 满足它的语义形式：无类别时逐输入与 v1 相同。
 
 ## 7. 证据等级（BX07）

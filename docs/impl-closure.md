@@ -9,22 +9,24 @@
 
 本项目只做形式化证明和模型里的见证，不在真实 nginx 上复现任何行为。
 
+> **移植说明（2026-12-19）**：下文称为「fv-nginx 的结果」的 VST 证明已全部移植到本仓库的 `implementations/nginx/proofs/<结果 id>/`（单元名与 fv-nginx 的结果 id 相同），纯模型在 `implementations/nginx/model/`，只有一份；fv-http 不再构建、导入或引用 fv-nginx。下文按阶段记录的「fv-nginx 证明了……」是这些证明的来源历史。移植范围、逐文件来源与前后对照审计见 [`docs/nginx-port.md`](nginx-port.md)。
+
 ## IC01：固定的范围
 
 | 项 | 固定值 |
 | --- | --- |
 | nginx | 1.31.10，源码包 sha256 `a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3`（fv-nginx 各结果 `result.json` 的 `targets` 记录同一值；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间未变，故 `parse_header_line` 用 1.31.9 的结果，其 `targets` 也含 1.31.10） |
-| fv-nginx | 提交 `6cc635916df8eae72890f47bc3473f4461d06565`（含 IC 阶段新增的 `SpecConnType.v`、`ConnTypePure.v`，CPJ 阶段 `ngx_http_process_request_line-proof` 第 2 版的 `SpecLineCaller.v`、`Verif_process_line_proj.v`，以及 `ngx_http_process_request_headers-proof` 第 6 版的 `SpecHeaderCaller.v`、`PrhProj.v`，`ngx_http_request_body_chunked_filter-proof` 第 2 版的 `SpecBodyCaller.v`、`RbProj.v`） |
+| fv-nginx | 提交 `6cc635916df8eae72890f47bc3473f4461d06565`，即移植来源（`implementations/nginx/units.tsv`；含 IC 阶段新增的 `SpecConnType.v`、`ConnTypePure.v`，CPJ 阶段 `ngx_http_process_request_line-proof` 第 2 版的 `SpecLineCaller.v`、`Verif_process_line_proj.v`，以及 `ngx_http_process_request_headers-proof` 第 6 版的 `SpecHeaderCaller.v`、`PrhProj.v`，`ngx_http_request_body_chunked_filter-proof` 第 2 版的 `SpecBodyCaller.v`、`RbProj.v`） |
 | fv-nginx 工具链 | Rocq 9.1.1、VST 2.17、CompCert 3.18 的 `clightgen`（原结果在 arm64-macosx 上生成 Clight，LP64、`char` 有符号；本阶段在 x86_64-linux 上用同一版本重建了 `ngx_http_process_connection-proof`，两种目标上 `char` 都有符号、`long` 都是 64 位；CPJ 阶段在 x86_64-linux 上从各自的发布标签构建同一版本的工具链（CompCert 仍配置为 arm64-macosx），重建并扩展了 `ngx_http_process_request_line-proof`） |
-| fv-http 工具链 | Rocq 9.3（`flake.nix` 固定的 nixpkgs），`dune build`；`bridge/nginx/` 里的 fv-nginx 纯模型按 `MANIFEST.sha256` 固定 |
+| fv-http 工具链 | Rocq 9.3（`flake.nix` 固定的 nixpkgs），`dune build`，编译 `implementations/nginx/model/` 的纯模型与 `bridge/`；VST 证明用 `nix develop .#nginx`（Rocq 9.1.1、VST 2.17、CompCert 3.18 arm64-macosx），CI 任务 `nginx-vst` |
 | 配置（T9） | 只配 `proxy_pass`（无 URI、无变量）；`proxy_request_buffering on`；`proxy_http_version 1.1`；`underscores_in_headers off`；`ignore_invalid_headers on`；`allow_connect` 关；默认虚拟主机；上游连接池（`keepalive`）按 `ImplPool` 建模；无缓存、无 SSL、无子请求 |
 | 协议路径 | 客户端 HTTP/1.x → nginx 默认缓冲代理 → 上游 HTTP/1.1；HTTP/2、HTTP/3、`proxy_request_buffering off`、WebSocket 升级后的隧道不在范围内 |
 
-`check-impl-closure.py` 核对：本文固定的 fv-nginx 提交与 nginx 源码哈希；对应表里每个 `bridge/nginx/` 文件的哈希；设置 `FV_NGINX` 指向 fv-nginx 检出时，还核对每个结果的 `targets`、VST 语句名和纯模型副本逐字节相同。
+`check-impl-closure.py` 只用本仓库核对：本文记录的 fv-nginx 提交就是 `units.tsv` 的导入来源；nginx 源码哈希；对应表里每个纯模型在 `implementations/nginx/model/`；每个证明单元的 `targets`、VST 语句名，以及单元构建时用的正是 `model/` 里那份模型。逐文件与 fv-nginx 字节相同由 `scripts/nginx-port/check-port.py` 核对。
 
 ## IC02：对应清单
 
-`docs/impl-closure-map.tsv` 每行一条：C 函数 → fv-nginx 结果与 VST 语句 → `bridge/nginx/` 里固定的纯模型 → fv-http 桥接定理 → fv-http 模型 → 与主定理的关系（`used`：进入全部主定理的证明项；`off`：已证、不在主路径；`manual`：没有机器检查的连接）。
+`docs/impl-closure-map.tsv` 每行一条：C 函数 → 证明单元（fv-nginx 结果 id）与 VST 语句 → `implementations/nginx/model/` 里的纯模型 → fv-http 桥接定理 → fv-http 模型 → 与主定理的关系（`used`：进入全部主定理的证明项；`off`：已证、不在主路径；`manual`：没有机器检查的连接）。
 
 | 编号 | C 函数 | VST 语句（fv-nginx） | 桥接定理 | 关系 |
 | --- | --- | --- | --- | --- |
@@ -175,7 +177,7 @@ CPJ 阶段（`docs/caller-composition.md` 的 CPJ 节）把请求行一段的第
 - 把 fv-http 的纯层调用方移到 fv-nginx（`SpecLineCaller.v`）；
 - 在同一个 Rocq 工程里证明 `Run` 由 `LStep` 有限步模拟。
 
-fv-http 按哈希固定同一份 `SpecLineCaller.v`（`bridge/nginx/`），`CallerLine` 直接用它，所以 fv-nginx 结论里的 `LStar` 就是 `line_c_req` 前提里的 `LStar`。
+fv-http 按哈希固定同一份 `SpecLineCaller.v`（`implementations/nginx/model/`），`CallerLine` 直接用它，所以 fv-nginx 结论里的 `LStar` 就是 `line_c_req` 前提里的 `LStar`。
 
 | 环（请求行） | 内容 | CC 之后 | CPJ 之后 | 位置 |
 | --- | --- | --- | --- | --- |
@@ -185,7 +187,7 @@ fv-http 按哈希固定同一份 `SpecLineCaller.v`（`bridge/nginx/`），`Call
 | 3c | `AL` 清空/搬移 → `LClear`/`LMove`（`relocP` 与 `shift`） | M（M15） | **V**（`al_proj`：`request_start` 是模型的，`offset_inj` 给出同一个偏移） | 同上 |
 | 3d | 整个循环 → `LStar`，出口分四类（处理函数返回、NGX_OK 后 `Ok`、解析错误、缓冲区满） | M | **V**（`run_proj`） | 同上 |
 | 3e | 交给头部处理的 `Sh` 的缓冲区和 `b->pos` 就是调用方状态的，版本 ≥ 1.0 | M | **V**（`run_headers`、`run_headers_stream`） | 同上 |
-| 3→4 | fv-nginx 结论与 fv-http 前提用同一份定义 | — | 文件按 `MANIFEST.sha256` 逐字节一致（与 M01–M07 的模型同一种连接） | `bridge/nginx/SpecLineCaller.v` |
+| 3→4 | fv-nginx 结论与 fv-http 前提用同一份定义 | — | 文件按 `MANIFEST.sha256` 逐字节一致（与 M01–M07 的模型同一种连接） | `implementations/nginx/model/SpecLineCaller.v` |
 | 4 | `LStar` → `c_req` 的请求行一段 | P | P（`line_c_req`，`CallerLine.line_caller` 包装 `SpecLineCaller.line_caller`） | `CallerCompose` |
 
 请求行一段仍然留着的前提（都明确写在定理里，不是新公理）：
@@ -212,7 +214,7 @@ fv-nginx 提交 `b823bef`（PR 5），`ngx_http_process_request_headers-proof` �
 | 3c | 解析结果 → `HAgain`、`HLine`；跳过的行与收下的行的名字、值 | M（含「保留 `m1` 其余字段」一项） | **V**（`rel_pb`，用 CPJ06 的 `parse_obs`） | 同上 |
 | 3d | 整次调用、跨调用 → `HStar`，收下的名字与值就是 `h_fs` | M | **V**（`chain_proj`、`calls_proj`） | 同上 |
 | 3e | 从第一次调用到结束请求的那次：出口分四类 | M | **V**（`run_headers_caller`、`run_headers_sinv`） | 同上 |
-| 3→4 | fv-nginx 结论与 fv-http 前提用同一份定义 | — | 文件逐字节一致（`MANIFEST.sha256`） | `bridge/nginx/SpecHeaderCaller.v` |
+| 3→4 | fv-nginx 结论与 fv-http 前提用同一份定义 | — | 文件逐字节一致（`MANIFEST.sha256`） | `implementations/nginx/model/SpecHeaderCaller.v` |
 | 4 | `HStar` → `hcaller` | P | P（`header_caller`） | `CallerHeader` |
 
 头部一段仍然留着的前提（都写在定理里）：
@@ -237,7 +239,7 @@ fv-nginx 提交 `6cc6359`（PR 6），`ngx_http_request_body_chunked_filter-proo
 | 2 | `request_body_chunked_filter`、`request_body_length_filter` 满足 `RbModelChunked`/`RbSpecLength` | V；被调方合同按调用方重述：A | 同左（不变） | fv-nginx `Verif_rb_*.v` |
 | 3a | chunked 一次调用：解析一段 → `KData`/`KTake`，解析器返回 AGAIN、DONE、错误 → 出口 | M（M16） | **V**（`kloop_proj`、`kfinal_proj`：`KStar`，出口 `KOut`：AGAIN 时 `b->pos` 在缓冲区末尾，DONE 时 `kcall = ODone kb _` 且 `b->pos = kb + 1`） | `RbProj.v` |
 | 3b | 定长一个输入缓冲：取 `min(rest, last - pos)` 字节 → `LTake` | M | **V**（`ostep_proj`） | 同上 |
-| 3→4 | fv-nginx 结论与 fv-http 前提用同一份定义 | — | 文件逐字节一致（`MANIFEST.sha256`） | `bridge/nginx/SpecBodyCaller.v` |
+| 3→4 | fv-nginx 结论与 fv-http 前提用同一份定义 | — | 文件逐字节一致（`MANIFEST.sha256`） | `implementations/nginx/model/SpecBodyCaller.v` |
 | 4 | `KStar`/`LStarB` → `c_read_body` | P | P（`body_caller_bc`、`length_caller`；统一为 `CallerCompose.BodyRun` 与 `body_c_req`：无正文、定长、chunked 三种） | `CallerBody`、`CallerCompose` |
 
 请求体一段仍然留着的前提（都写在定理里）：

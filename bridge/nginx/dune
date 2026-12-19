@@ -1,6 +1,0 @@
-; Verbatim copies of the models from tut1vog/fv-nginx (see MANIFEST.sha256);
-; the VST proofs there show the C code computes them.  SpecPrhHeader.v uses
-; CompCert's Integers (bridge/compcert/), the others only Stdlib.
-(rocq.theory
- (name NginxFV)
- (theories Stdlib compcert.lib))

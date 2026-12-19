@@ -1,0 +1,7 @@
+; The nginx pure models, the one copy in fv-http (implementations/nginx/README.md).
+; The VST proofs in ../proofs show the C code computes them; they compile these
+; same files with the nginx toolchain (tools/build-unit.sh).  SpecPrhHeader.v
+; uses CompCert's Integers (common/compcert/), the others only Stdlib.
+(rocq.theory
+ (name NginxFV)
+ (theories Stdlib compcert.lib))

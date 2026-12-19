@@ -2,7 +2,7 @@
 
 主线模型里，nginx 读上游响应用的是参数 `xr`。到 IC 为止，安全定理假设全称合同 `ExchangeRefines xr rp`：对**任意**输入，`xr` 读出的交换，RFC 读者在 profile `rp` 下也读出同样的交换，并停在同一字节。RC 把这个假设收窄到良构后端能产生的输入上，同时保持结论不变。
 
-代码在 `bridge/theories/ImplRR.v`（定义与链上的定理）、`ImplSD.v`、`ImplEA.v`（链上的定理改用受限前提），以及 `ImplRC.v`（新增的定理）。
+代码在 `implementations/nginx/bridge/ImplRR.v`（定义与链上的定理）、`ImplSD.v`、`ImplEA.v`（链上的定理改用受限前提），以及 `ImplRC.v`（新增的定理）。
 
 ## 结论
 

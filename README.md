@@ -7,7 +7,7 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 - 配对定理：前端写出、后端读入，后端按位置读出的请求序列是前端转发序列的前缀（不走私），统一在 `theories/Refine.v` 的组合定理下；H2/H3 客户端经 nginx、HAProxy、Envoy 降级到 H1 后端也有同样的定理；
 - WAF（ModSecurity v2/v3、Coraza）作为检查器的不绕过定理，缓存（RFC 9111）与缓存键，PortSwigger（James Kettle）desync 工作的逐类映射；
 - 模型中的走私与 bypass 见证（`*_smuggles`、`*_bypass`、`*_witness`）：在模型上可计算，说明某个前提一旦去掉结论就不成立；
-- 代码层证明：nginx 解析器经 fv-nginx 的 VST 证明桥接；HAProxy 的 chunk 与 Content-Length 解析有 VST 证明，主解析器 `h1_headers_to_hdr_list` 在 Clight 上已证到请求行、头部段与 `http_msg_last_lf` 的组合（`rq_hdrs_ok`），函数入口与收尾、与模型的对应还在做；curl 的数字解析、Content-Length 循环、`Curl_verify_header` 和 chunk 解码器 `httpchunk_readwrite` 有 VST 证明（`implementations/haproxy/`、`implementations/curl/`）；nginx 的上游请求写出器 `ngx_http_proxy_create_request`（默认配置）经 fv-nginx 的 VST 证明桥接到 `Pair.ngx_fwd`（`bridge/theories/BridgeProxyRequest.v`）；
+- 代码层证明：nginx 解析器经 `implementations/nginx/proofs` 的 VST 证明桥接；HAProxy 的 chunk 与 Content-Length 解析有 VST 证明，主解析器 `h1_headers_to_hdr_list` 在 Clight 上已证到请求行、头部段与 `http_msg_last_lf` 的组合（`rq_hdrs_ok`），函数入口与收尾、与模型的对应还在做；curl 的数字解析、Content-Length 循环、`Curl_verify_header` 和 chunk 解码器 `httpchunk_readwrite` 有 VST 证明（`implementations/haproxy/`、`implementations/curl/`）；nginx 的上游请求写出器 `ngx_http_proxy_create_request`（默认配置）经 `implementations/nginx/proofs` 的 VST 证明桥接到 `Pair.ngx_fwd`（`implementations/nginx/bridge/BridgeProxyRequest.v`）；
 - 独立来源的用例对照：h2spec、gRPC 官方文档与互通测试、RFC 9204 附录 B、RFC 9114 §4.2–§4.3，以及 H3 请求流经 QPACK 解码器连接的组合用例，交给抽取出的模型，不运行任何实现（`validation/xcheck/`，见下文「独立用例对照」）。
 
 设计文档：<https://claude.ai/artifact/2d5Enbz1v9etTDz4sY9STV>
@@ -31,8 +31,10 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
 | 目录 | 内容 |
 | --- | --- |
 | `theories/` | 主规范、H2/H3、各实现的函数模型与 profile、配对定理、走私定义（`SD*.v`） |
-| `bridge/theories/` | 与 fv-nginx VST 模型的桥接和实现精化（`Impl*.v`） |
-| `implementations/haproxy/`、`implementations/curl/` | HAProxy、curl 的 VST / Clight 代码证明（不在根 dune 构建里，见各自 README） |
+| `implementations/` | 各实现的代码层验证，组织原则见 [`implementations/README.md`](implementations/README.md) |
+| `implementations/nginx/` | nginx 的纯模型（`model/`）、VST 证明（`proofs/`，2026-12 从 fv-nginx 移植，见 [`docs/nginx-port.md`](docs/nginx-port.md)）、桥接与实现精化（`bridge/`，`Impl*.v`） |
+| `implementations/haproxy/`、`implementations/curl/` | HAProxy、curl 的 VST / Clight 代码证明 |
+| `common/compcert/` | CompCert 3.18 的整数库副本（nginx 纯模型在 Rocq 9.3 下用） |
 | `extraction/`、`tests/` | 抽取的可执行解析器与回归语料 |
 | `validation/`、`diff/`、`garden/` | 规约验证、独立用例对照与早期差分实测工具（不进证明） |
 | `scripts/` | CI 检查脚本 |
@@ -82,9 +84,14 @@ nix develop                    # Rocq 9.3、stdlib、stdpp、dune、OCaml（版�
 dune build                     # 编译全部证明与抽取
 dune test --force              # 回归语料
 scripts/check-assumptions.sh   # 没有 Admitted / 公理；其余检查见 .github/workflows/ci.yml
+
+# 代码层证明（各自的工具链；CompCert 是非自由软件，需要 NIXPKGS_ALLOW_UNFREE=1 --impure）
+nix develop --impure .#nginx   --command make -C implementations/nginx -j3
+nix develop --impure .#haproxy --command make -C implementations/haproxy
+nix develop .#vst --command bash implementations/curl/setup.sh && nix develop .#vst --command make -C implementations/curl
 ```
 
-CI 先构建一次，再把各项审计并行跑；`implementations/haproxy/` 和 `implementations/curl/` 不在 CI 里（`implementations/curl/` 用 `nix develop .#vst`、`implementations/curl/setup.sh`、`make -C vst`）。
+CI 先构建一次，再把各项审计并行跑；三个实现的代码层证明各有一个任务（`nginx-vst`、`haproxy-vst`、`curl-vst`），从干净检出用各自的工具链构建，不依赖任何其他仓库（`implementations/README.md`）。
 
 ## 验证
 

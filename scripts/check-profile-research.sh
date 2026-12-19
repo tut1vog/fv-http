@@ -56,8 +56,8 @@ counts=$(mktemp)
 if [ "$quick" = 0 ]; then
   tmp=$(mktemp -d)
   b0="$PWD/_build/default"
-  flags=(-R "$b0/theories" FvHttp -R "$b0/bridge/nginx" NginxFV
-         -R "$b0/bridge/compcert" compcert.lib -R "$b0/bridge/theories" FvNgxBridge)
+  flags=(-R "$b0/theories" FvHttp -R "$b0/implementations/nginx/model" NginxFV
+         -R "$b0/common/compcert" compcert.lib -R "$b0/implementations/nginx/bridge" FvNgxBridge)
   for b in CheckInfer CheckBU; do
     awk -v b="$b" '$0 ~ "cat > \"\\$tmp/"b".v\" <<.V."{f=1;next} f&&/^V$/{f=0} f' scripts/check-assumptions.sh >"$tmp/$b.v"
     total=$(grep -c '^Print Assumptions' "$tmp/$b.v")

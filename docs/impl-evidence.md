@@ -1,4 +1,4 @@
-# 实现可信证据（BI、BJ、BK 阶段，`theories/ImplContract.v`、`theories/ContractEvidence.v`、`theories/IndepParser.v`、`theories/DeployDomain.v`、`bridge/theories/ImplContractEA.v`）
+# 实现可信证据（BI、BJ、BK 阶段，`theories/ImplContract.v`、`theories/ContractEvidence.v`、`theories/IndepParser.v`、`theories/DeployDomain.v`、`implementations/nginx/bridge/ImplContractEA.v`）
 
 闭源 profile 推断的 Confirmed 结论依赖两个全局事实：被观察实现 `I` 有接受上界表示（`UpperRepresented`），以及通用部分 `SemanticCloseCoverage I lenient`（`BestApprox.sound_plus_iff`）。BG03 和 BH06 表明，即使解析器具有结构约束、逐点可表示性及通用语义覆盖，任何预先给定的有限观察预算仍不足以普遍确认候选上界或下界表示（BH06 的 `Structured` 本身就含 `SemanticCloseCoverage I lenient`，所以它说的是表示性质不可辨识，不是通用覆盖不可辨识）。对不受限制的实现，通用语义覆盖还需独立证据。BI 阶段给出另一条证据路线：从逐输入、逐决策点的实现事实推出这两个全局事实。这些事实可以由代码审查、精化证明、厂商文档或配置约束分别确立。
 
@@ -162,7 +162,7 @@ BI 的 `deploy` 只用到上限和关闭方式，版本、配置、域不影响�
 - `contract_hop_safety`：于是 `safety_preservation` 把 `spec b` 的逐跳性质（`prefix_by`）搬到实现上，只差一个 `req_sim`。
 - `contract_trace_inv`：迹上的不变式（`CompTrace.trace_covered_safe`）同样适用。
 
-BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对应。BK08、BK09 已在 bridge 库里正式实例化（第 17 节）。按 EA3 的改名，对应关系如下：
+BJ 阶段只给出了与 `implementations/nginx/bridge/ImplEA2.v` 中 EA2 框架的名字对应。BK08、BK09 已在 bridge 库里正式实例化（第 17 节）。按 EA3 的改名，对应关系如下：
 
 | EA2/EA3 | 本仓库 |
 | --- | --- |
@@ -248,7 +248,7 @@ BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对�
 - `indep` 是按 RFC 手写的模型，不是从真实产品转写的，所以达不到 I4。
 - 它只接受 strict 的一个子集，所以没有宽松决策，达不到 I2。
 
-## 17. 端到端连接（BK08–BK10，`bridge/theories/ImplContractEA.v`）
+## 17. 端到端连接（BK08–BK10，`implementations/nginx/bridge/ImplContractEA.v`）
 
 连接状态机 `cstep P`：状态是已收到的字节、待读字节、已读请求、是否已关闭；每一步或者到达新字节，或者由解析器 `P` 从待读字节读出一个请求。
 
@@ -260,7 +260,7 @@ BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对�
 
 尚未连接的部分：这里的模型是单连接、单解析器的 `cstep (spec b)`，不是 EA3 的请求/响应模型 `rrs`。接到 `rr_transfer` 需要把解析器状态嵌入 `ImplRR` 的连接池，留作后续。
 
-## 18. 非空性、生命周期与推断整合（BL，`IndepParser.v`、`IndepService.v`、`bridge/theories/ImplLifecycle.v`）
+## 18. 非空性、生命周期与推断整合（BL，`IndepParser.v`、`IndepService.v`、`implementations/nginx/bridge/ImplLifecycle.v`）
 
 评审 K01 指出：一个永远拒绝的解析器也满足全部覆盖定理和 `SafeConn`。所以安全上界之外，还要证明功能下界：
 
@@ -353,7 +353,7 @@ BJ 阶段只给出了与 `bridge/theories/ImplEA2.v` 中 EA2 框架的名字对�
 
 它在 `scripts/check-assumptions.sh` 的 BL 块里检查没有任何公理。
 
-## 19. 实现族、可辨识与不可辨识（BM，`IndepFamily.v`、`bridge/theories/ImplFamily.v`）
+## 19. 实现族、可辨识与不可辨识（BM，`IndepFamily.v`、`implementations/nginx/bridge/ImplFamily.v`）
 
 评审 P1 指出：BL 的推断测试过于特殊，因为 `indep` 对 24 个探针全答 false，而 strict 正是格的最小元。BM 要证明这套方法确实能区分不同实现的语义，并准确刻画它区分不了的部分。
 
@@ -759,8 +759,8 @@ ExactRepresentable ⟹ UpperRepresented ⟹ ∃ LeastUpper ⟹ Representable ⟺
 
 `scripts/check-vacuous.py`（已加入 CI）分两遍检查。
 
-- 文本：扫描 `theories/` 与 `bridge/theories/` 中 `hap_contract`、`ngx_contract`、`AcceptBound` 的全部使用。它们只允许出现在定义处（`ImplContract.v`）和推翻它们的文件（`BlindCompare.v`、本文件）；任何 Hint 或 Ltac 提及这些名字也算失败。
-- 证明项（BR 补充）：以所有直接或间接依赖 `ImplContract` 的模块（含 `bridge/theories/`）中每个顶层声明为根，沿 `Print` 出的证明项传递追踪 FvHttp、FvNgxBridge 常量，机制与 `check-indep.py`、`check-blind.py` 相同。这样经由中间引理、记号、提示或策略的间接使用也能看到。检查两件事：除两条定理自身外，没有任何声明到达 `hap_contract`、`ngx_contract`；到达 `AcceptBound` 的声明恰好是脚本中 `PREMISE_USERS` 列出的定义、条件定理和推翻它的定理。
+- 文本：扫描 `theories/` 与 `implementations/nginx/bridge/` 中 `hap_contract`、`ngx_contract`、`AcceptBound` 的全部使用。它们只允许出现在定义处（`ImplContract.v`）和推翻它们的文件（`BlindCompare.v`、本文件）；任何 Hint 或 Ltac 提及这些名字也算失败。
+- 证明项（BR 补充）：以所有直接或间接依赖 `ImplContract` 的模块（含 `implementations/nginx/bridge/`）中每个顶层声明为根，沿 `Print` 出的证明项传递追踪 FvHttp、FvNgxBridge 常量，机制与 `check-indep.py`、`check-blind.py` 相同。这样经由中间引理、记号、提示或策略的间接使用也能看到。检查两件事：除两条定理自身外，没有任何声明到达 `hap_contract`、`ngx_contract`；到达 `AcceptBound` 的声明恰好是脚本中 `PREMISE_USERS` 列出的定义、条件定理和推翻它的定理。
 
 | 结论 | 处理 |
 | --- | --- |
@@ -1015,7 +1015,7 @@ BS 的扩展 profile 只是字节串集合。解析器还决定消息在哪里�
 
 假设审计：本文件全部结论加入 `scripts/check-assumptions.sh` 的推断块。
 
-## 27. 扩展契约与生命周期安全的迁移（BU，`theories/ExtContract.v`、`bridge/theories/ExtLifecycle.v`）
+## 27. 扩展契约与生命周期安全的迁移（BU，`theories/ExtContract.v`、`implementations/nginx/bridge/ExtLifecycle.v`）
 
 BU 把 v1 的契约与生命周期安全迁移到扩展语义上。ImplContract.v、ImplLifecycle.v、ImplContractEA.v 和 Profile v1 都不改动。
 
@@ -1074,7 +1074,7 @@ BU 把 v1 的契约与生命周期安全迁移到扩展语义上。ImplContract.
 
 假设审计：`ExtContract.v` 的结论加入推断块，`ExtLifecycle.v` 的结论加入单独的 `CheckBU` 块。
 
-## 28. 结构化最优近似（BV，`theories/StructOrder.v`、`bridge/theories/ExtInstance.v`）
+## 28. 结构化最优近似（BV，`theories/StructOrder.v`、`implementations/nginx/bridge/ExtInstance.v`）
 
 BS 在接受语言空间中有最优扩展上界。BV 研究结构化参考解析器之间的序：当参考解析器还要决定请求、剩余字节和关闭决定时，最优近似是否仍然存在，以及与接受语言最优相比损失了什么。本节仍用抽象解析器与独立合成实例。
 
@@ -1130,7 +1130,7 @@ BS 在接受语言空间中有最优扩展上界。BV 研究结构化参考解�
 
 假设审计：`StructOrder.v` 的结论加入推断块，`ExtInstance.v` 的结论加入 `CheckBU` 块。
 
-## 29. 固定有限类中的最优候选选择（BW，`theories/StructSelect.v`、`bridge/theories/ExtSelect.v`）
+## 29. 固定有限类中的最优候选选择（BW，`theories/StructSelect.v`、`implementations/nginx/bridge/ExtSelect.v`）
 
 BV 说明最小参考是否存在取决于事先固定的参考类 H。BW 把 H 固定为有限列表，问最优候选集合能否计算并认证。本节仍用抽象解析器与独立合成实例；所有实例都是模型内的见证，不对应真实软件的运行。
 

@@ -1,5 +1,7 @@
 # CC：nginx C 调用方的组合
 
+> **移植说明（2026-12-19）**：文中「fv-nginx 的……」所指的 VST 证明与纯模型已移植到本仓库：证明在 `implementations/nginx/proofs/<fv-nginx 结果 id>/`，纯模型在 `implementations/nginx/model/`（唯一一份，原 `bridge/nginx/` 的固定副本与 `MANIFEST.sha256` 已删除）。fv-http 不再依赖 fv-nginx；见 [`docs/nginx-port.md`](nginx-port.md)。
+
 目标：把 IC 阶段留下的 T3（`c_req` 的组合方式就是 nginx 的调用顺序）与 T7（跨缓冲区续读）从人工核对项，变成有明确证据等级的定理。每一条对应关系都标出证据等级，没有机器证明的一律留在可信基中。
 
 本文先给出 CC01 的审计结果（基于 fv-nginx `8615ffd`，nginx 1.31.10），然后写下 CC02–CC10 的做法。
@@ -11,7 +13,7 @@
 | V | fv-nginx 的 VST 证明：C 函数满足合同 |
 | L | 调用方证明中使用的被调合同，已用 `funspec_sub` 链接到被调方自己证明过的合同 |
 | A | 调用方证明中使用的被调合同是「按调用方重述」的版本，与被调方证明过的合同之间的对应由人工写出（adapter），没有 `funspec_sub` |
-| P | 纯函数定理：只用纯模型（fv-nginx `Spec*.v`，fv-http 原样复制在 `bridge/nginx/`）或 fv-http 自身的模型 |
+| P | 纯函数定理：只用纯模型（fv-nginx `Spec*.v`，fv-http 原样复制在 `implementations/nginx/model/`）或 fv-http 自身的模型 |
 | M | 人工对应：两个形式对象之间的关系只在文档中核对 |
 
 ## CC01：调用方合同审计
@@ -40,10 +42,10 @@
 
 | 定理 | 文件 | 说明 |
 | --- | --- | --- |
-| `parse_calls` | `bridge/theories/ParseResume.v` | 请求行解析器跨任意次调用等于一次调用（解析器层） |
+| `parse_calls` | `implementations/nginx/bridge/ParseResume.v` | 请求行解析器跨任意次调用等于一次调用（解析器层） |
 | `chunked_calls` | 同上 | chunked 解析器跨任意次调用 |
-| `hreads_eq` | `bridge/theories/HeaderReads.v` | 头部行循环跨读取等于一个缓冲区上的循环 |
-| `recv_any_split` | `bridge/theories/ImplConn.v` | 任意 recv 分片 |
+| `hreads_eq` | `implementations/nginx/bridge/HeaderReads.v` | 头部行循环跨读取等于一个缓冲区上的循环 |
+| `recv_any_split` | `implementations/nginx/bridge/ImplConn.v` | 任意 recv 分片 |
 
 ### 结论
 
@@ -77,7 +79,7 @@
 
 ## CC02–CC05：请求行调用方（已完成）
 
-代码原在 `bridge/theories/CallerLine.v`（CPJ 阶段移到 fv-nginx 的 `SpecLineCaller.v`，再按哈希复制回 `bridge/nginx/`，见文末 CPJ 节），只依赖纯模型 `SpecRequestLine.v`、`SpecProcessLine.v` 与本阶段新复制的 `SpecProcessLineMove.v`（与 fv-nginx `ngx_http_process_request_line-proof` 中的副本逐字节相同，记在 `bridge/nginx/MANIFEST.sha256`）。
+代码原在 `implementations/nginx/bridge/CallerLine.v`（CPJ 阶段移到 fv-nginx 的 `SpecLineCaller.v`，再按哈希复制回 `implementations/nginx/model/`，见文末 CPJ 节），只依赖纯模型 `SpecRequestLine.v`、`SpecProcessLine.v` 与本阶段新复制的 `SpecProcessLineMove.v`（与 fv-nginx `ngx_http_process_request_line-proof` 中的副本逐字节相同，记在 `implementations/nginx/model/MANIFEST.sha256`）。
 
 | 编号 | 定理 | 内容 |
 | --- | --- | --- |
@@ -101,7 +103,7 @@
 
 ## CC06：头部调用方（已完成）
 
-代码在 `bridge/theories/CallerHeader.v`，只依赖已复制的纯模型 `SpecHeader.v`（模块 `C`），以及 `ParseResume.v`、`HeaderReads.v` 里已有的续读引理（`PR.run_app`、`PR.parse_prefix`、`HR.run_bnd`、`HR.run_done_ge`、`HR.slice_prefix`）。它把 IC05 的 `hreads_bridge`（一块不搬移的缓冲区上多次读取）推广到 nginx 调用方会做的清空与搬移。
+代码在 `implementations/nginx/bridge/CallerHeader.v`，只依赖已复制的纯模型 `SpecHeader.v`（模块 `C`），以及 `ParseResume.v`、`HeaderReads.v` 里已有的续读引理（`PR.run_app`、`PR.parse_prefix`、`HR.run_bnd`、`HR.run_done_ge`、`HR.slice_prefix`）。它把 IC05 的 `hreads_bridge`（一块不搬移的缓冲区上多次读取）推广到 nginx 调用方会做的清空与搬移。
 
 | 编号 | 定理 | 内容 |
 | --- | --- | --- |
@@ -127,7 +129,7 @@
 
 ## CC07：请求体调用方（已完成）
 
-代码在 `bridge/theories/CallerBody.v`，只依赖已复制的 `SpecChunked.v` 与 `ParseResume.krun_app`。
+代码在 `implementations/nginx/bridge/CallerBody.v`，只依赖已复制的 `SpecChunked.v` 与 `ParseResume.krun_app`。
 
 | 定理 | 内容 |
 | --- | --- |
@@ -143,7 +145,7 @@
 
 ## CC08、CC09：与 `c_req` 的对应、接入实现安全定理（已完成）
 
-代码在 `bridge/theories/CallerCompose.v`。
+代码在 `implementations/nginx/bridge/CallerCompose.v`。
 
 | 编号 | 定理 | 内容 |
 | --- | --- | --- |

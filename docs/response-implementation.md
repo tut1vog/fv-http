@@ -4,7 +4,7 @@ RC 把部署前提收窄成 `ExchangeRefinesOn ResponseDomain xr rp`，但 `xr` 
 
 主线安全性质（`IntSafe`、`BSafe`、`XSafe`、`OutExact`、`IdsExact`）、`ResponseDomain`、`rsp_sim` 与 `ExchangeRefinesOn` 的定义都没有改动。
 
-代码在 `bridge/theories/ImplRI.v`。
+代码在 `implementations/nginx/bridge/ImplRI.v`。
 
 ## 结论
 

@@ -2,21 +2,20 @@
 """IC01, IC02: check the pinned scope and the correspondence map.
 
 docs/impl-closure-map.tsv lists, per C function on nginx's HTTP/1.1
-buffered proxy path, the fv-nginx result and VST statement, the pure model
-pinned in bridge/nginx/, the fv-http bridge theorem, the fv-http model and
-whether the bridge is in the main theorems' proof terms.
-
-Always checked (fv-http side):
-  - each pinned spec file exists and its sha256 is the one in
-    bridge/nginx/MANIFEST.sha256, and every file there is listed;
-  - each bridge theorem File.name is declared in bridge/theories/File.v;
+buffered proxy path, the proof unit and VST statement (implementations/nginx/
+proofs/<unit>, ported from fv-nginx), the pure model in
+implementations/nginx/model/, the fv-http bridge theorem, the fv-http model
+and whether the bridge is in the main theorems' proof terms.  Everything is
+checked from this repository alone:
+  - the fv-nginx commit docs/impl-closure.md records as the provenance is the
+    one implementations/nginx/units.tsv was imported from;
+  - each model file in the map exists in implementations/nginx/model/;
+  - each unit exists, its result.json targets nginx 1.31.10 with the pinned
+    tarball sha256 and lists the VST statement (or one of the unit's files
+    declares it), and the unit stages the map's model file (units.tsv);
+  - each bridge theorem File.name is declared in implementations/nginx/bridge/File.v;
   - link 'used' rows name a lemma in scripts/impl-deps.py USED, 'off'
     rows one in UNUSED, 'manual' rows have no bridge theorem.
-With FV_NGINX=<checkout of fv-nginx at the pinned commit>:
-  - the checkout is at the commit pinned in docs/impl-closure.md;
-  - each result exists, targets nginx 1.31.10 with the pinned tarball
-    sha256, and lists the VST statement (or declares it in its theories/);
-  - each pinned spec file is byte-identical to the result's copy.
 Exits 1 on any mismatch.
 """
 import hashlib, os, pathlib, re, subprocess, sys, json
@@ -38,11 +37,19 @@ ns = {"__file__": str(root / "scripts" / "impl-deps.py")}
 exec((root / "scripts" / "impl-deps.py").read_text().split("DECL = ")[0], ns)
 USED, UNUSED = ns["USED"], ns["UNUSED"]
 
-manifest = {}
-for line in (root / "bridge" / "nginx" / "MANIFEST.sha256").read_text().splitlines():
-    if line.strip():
-        h, f = line.split()
-        manifest[f] = h
+ng = root / "implementations" / "nginx"
+model = {p.name for p in (ng / "model").glob("*.v")}
+units = {}  # unit -> {file name in its theories/: ported path}
+port_commit = None
+for line in (ng / "units.tsv").read_text().splitlines():
+    mm = re.match(r"# fv-nginx ([0-9a-f]{40})", line)
+    if mm:
+        port_commit = mm.group(1)
+    if not line.strip() or line.startswith("#") or line.startswith("unit\t"):
+        continue
+    u, role, orig, ported, _ = line.split("\t")
+    if orig.startswith("theories/"):
+        units.setdefault(u, {})[orig[len("theories/"):]] = ported
 
 rows = []
 for line in (root / "docs" / "impl-closure-map.tsv").read_text().splitlines():
@@ -58,16 +65,10 @@ def err(msg):
     global bad
     print("error: " + msg, file=sys.stderr); bad = 1
 
-sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-listed = {r["spec"] for r in rows if r["spec"] != "-"}
-for f, h in manifest.items():
-    p = root / "bridge" / "nginx" / f
-    if not p.exists():
-        err(f"{f} in MANIFEST.sha256 but not in bridge/nginx/")
-    elif sha(p) != h:
-        err(f"bridge/nginx/{f}: sha256 differs from MANIFEST.sha256")
-for f in sorted(listed - set(manifest)):
-    err(f"{f} is in the map but not pinned in MANIFEST.sha256")
+if port_commit != PIN:
+    err(f"docs/impl-closure.md records fv-nginx {PIN}, implementations/nginx/units.tsv was imported from {port_commit}")
+for f in sorted({r["spec"] for r in rows if r["spec"] != "-"} - model):
+    err(f"{f} is in the map but not in implementations/nginx/model/")
 
 decl = re.compile(r"^\s*(?:Lemma|Theorem|Corollary|Definition|Fixpoint)\s+([A-Za-z_][A-Za-z0-9_']*)", re.M)
 for r in rows:
@@ -78,9 +79,9 @@ for r in rows:
             err(f"{r['id']}: no bridge theorem but link {r['link']}")
         continue
     mod, name = r["bridge"].split(".", 1)
-    p = root / "bridge" / "theories" / f"{mod}.v"
+    p = ng / "bridge" / f"{mod}.v"
     if not p.exists() or name not in decl.findall(p.read_text()):
-        err(f"{r['id']}: {r['bridge']} is not declared in bridge/theories/{mod}.v")
+        err(f"{r['id']}: {r['bridge']} is not declared in implementations/nginx/bridge/{mod}.v")
     if r["link"] == "used" and name not in USED:
         err(f"{r['id']}: {name} marked used but not in impl-deps.py USED")
     if r["link"] == "off" and name not in UNUSED:
@@ -88,36 +89,26 @@ for r in rows:
     if r["link"] == "manual":
         err(f"{r['id']}: a bridge theorem is named but link is manual")
 
-fv = os.environ.get("FV_NGINX")
-if fv:
-    fv = pathlib.Path(fv)
-    head = subprocess.run(["git", "-C", str(fv), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    if head != PIN:
-        print(f"note: FV_NGINX is at {head}, the pin is {PIN}; checking against it anyway", file=sys.stderr)
-    for r in rows:
-        if r["result"] == "-":
-            continue
-        d = fv / "results" / r["result"]
-        if not (d / "result.json").exists():
-            err(f"{r['id']}: no fv-nginx result {r['result']}"); continue
-        j = json.loads((d / "result.json").read_text())
-        if not any(t.get("version") == NGINX_VERSION and t.get("source_sha256") == NGINX_SHA for t in j.get("targets", [])):
-            err(f"{r['id']}: {r['result']} does not target nginx {NGINX_VERSION} with the pinned sha256")
-        names = {s["name"] for s in j.get("statements", [])}
-        if r["stmt"] != "-" and r["stmt"] not in names:
-            mod, name = r["stmt"].split(".", 1)
-            p = d / "theories" / f"{mod}.v"
-            if not p.exists() or name not in decl.findall(p.read_text()):
-                err(f"{r['id']}: {r['stmt']} is neither a statement of {r['result']} nor declared in its theories/")
-        if r["spec"] != "-":
-            p = d / "theories" / r["spec"]
-            if not p.exists():
-                err(f"{r['id']}: {r['result']}/theories/{r['spec']} missing")
-            elif sha(p) != manifest.get(r["spec"]):
-                err(f"{r['id']}: {r['spec']} differs from the copy in {r['result']}")
+for r in rows:
+    if r["result"] == "-":
+        continue
+    if r["result"] not in units:
+        err(f"{r['id']}: no ported unit {r['result']} in implementations/nginx/units.tsv"); continue
+    files = units[r["result"]]
+    j = json.loads((ng / "proofs" / r["result"] / "result.json").read_text())
+    if not any(t.get("version") == NGINX_VERSION and t.get("source_sha256") == NGINX_SHA for t in j.get("targets", [])):
+        err(f"{r['id']}: {r['result']} does not target nginx {NGINX_VERSION} with the pinned sha256")
+    names = {s["name"] for s in j.get("statements", [])}
+    if r["stmt"] != "-" and r["stmt"] not in names:
+        mod, name = r["stmt"].split(".", 1)
+        p = ng / files.get(f"{mod}.v", "-")
+        if not p.is_file() or name not in decl.findall(p.read_text()):
+            err(f"{r['id']}: {r['stmt']} is neither a statement of {r['result']} nor declared in its files")
+    if r["spec"] != "-" and files.get(r["spec"]) != f"model/{r['spec']}":
+        err(f"{r['id']}: {r['result']} does not stage model/{r['spec']}")
 
 n = {k: sum(1 for r in rows if r["link"] == k) for k in ("used", "off", "manual")}
 if not bad:
     print(f"check-impl-closure: {len(rows)} rows ({n['used']} used, {n['off']} off, {n['manual']} manual), "
-          f"{len(manifest)} pinned models" + (", fv-nginx side checked" if fv else ""))
+          f"{len(model)} models, {len(units)} proof units")
 sys.exit(bad)

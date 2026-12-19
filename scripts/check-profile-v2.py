@@ -10,7 +10,7 @@ semantic part hashes definition sentences, not whole files.
   StructSelect.v, comments and layout ignored.
 - interface: the sentences of the baseline propositions [V2Decomposition]
   ... [V2Limits] (theories/ProfileV2.v) and [V2Lifecycle]
-  (bridge/theories/ProfileV2Life.v).
+  (implementations/nginx/bridge/ProfileV2Life.v).
 
 A deliberate change runs this script with --update and records, in
 docs/profile-research-summary.md (section "冻结记录"), what changed and
@@ -38,7 +38,7 @@ SEMANTIC = {
 INTERFACE = {
     "theories/ProfileV2.v": ["V2Decomposition", "V2Abstraction", "V2Realization", "V2Contract", "V2Order",
                              "SLeDecided", "V2Selection", "V2Limits"],
-    "bridge/theories/ProfileV2Life.v": ["V2Lifecycle"],
+    "implementations/nginx/bridge/ProfileV2Life.v": ["V2Lifecycle"],
 }
 
 

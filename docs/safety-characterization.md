@@ -21,7 +21,7 @@ Theorem safety_characterization early hostv part prof rp xr :
 
 冻结的定义（`XSafe`、`VResp`、`rsp_sim`、`ResponseDomain`、`ExchangeRefinesOn`、`SafeRefinesOn`、`BoundaryContentOn`）都没有改动。新的合同和观察都用了新名字。
 
-代码在 `bridge/theories/ImplSR3.v`；`ImplRR.v`、`ImplSD.v`、`ImplEA.v` 中带 `_rc` 后缀的定理是这次的推广（见 SR3-06）。
+代码在 `implementations/nginx/bridge/ImplSR3.v`；`ImplRR.v`、`ImplSD.v`、`ImplEA.v` 中带 `_rc` 后缀的定理是这次的推广（见 SR3-06）。
 
 本模型的后端不建模连接关闭和协议切换（只有 `r_fin`），这一范围限制与 RR、SR、SR2 相同。
 

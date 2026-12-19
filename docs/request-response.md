@@ -1,6 +1,6 @@
 # 请求与响应关联（RR）
 
-`bridge/theories/ImplRR.v` 在连接池模型 `ImplPool` 上加入响应方向：后端在每个上游连接上写出的响应字节，nginx 读取它们，再把每个响应交给某个客户端。`bridge/theories/ImplRRWit.v` 是两个具体运行。
+`implementations/nginx/bridge/ImplRR.v` 在连接池模型 `ImplPool` 上加入响应方向：后端在每个上游连接上写出的响应字节，nginx 读取它们，再把每个响应交给某个客户端。`implementations/nginx/bridge/ImplRRWit.v` 是两个具体运行。
 
 要回答的问题是：一个客户端收到的响应，是不是对它自己的请求的回答；一个连接上的字节会不会被错配到另一条请求、另一个客户端。
 

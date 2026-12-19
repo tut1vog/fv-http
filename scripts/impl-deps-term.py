@@ -10,7 +10,7 @@ FvNgxBridge.* name it finds to its canonical path (`About`: module
 aliases such as `D.c_req` become `ImplDecide.c_req`), and follows those
 names until no new FvNgxBridge constant appears.  Constants outside
 FvNgxBridge (FvHttp, NginxFV, Stdlib) are not followed: the lemmas
-audited here are all in bridge/theories.
+audited here are all in implementations/nginx/bridge.
 
 Unlike the source scan, this sees exactly the constants in the kernel's
 proof terms: lemmas found by automation (auto, eauto, typeclass
@@ -18,7 +18,7 @@ resolution) are included, a name mentioned only in a comment or a
 same-named declaration elsewhere is not.  It exits 1 if a lemma in USED
 is not reached from every root, or one in UNUSED is reached from any.
 
-Run after `dune build bridge/theories`, inside `nix develop`.
+Run after `dune build implementations/nginx/bridge`, inside `nix develop`.
 Usage: scripts/impl-deps-term.py [--table]
 """
 import re, subprocess, sys, tempfile, pathlib
@@ -33,10 +33,10 @@ USED, UNUSED = ns["USED"], ns["UNUSED"]
 
 ROOTS = ["FvNgxBridge.ImplScope.impl_chain_secure_scoped", "FvNgxBridge.ImplRaw.impl_raw_secure",
          "FvNgxBridge.ImplPool.pool_isolation", "FvNgxBridge.ImplRR.rr_e2e", "FvNgxBridge.ImplRR.rr_e2e_indexed", "FvNgxBridge.ImplSD.int_secure", "FvNgxBridge.ImplEA.int_safe", "FvNgxBridge.ImplEA2.raw_impl_secure", "FvNgxBridge.ImplBi.bi_impl_secure", "FvNgxBridge.ImplExact.bi_impl_secure_exact", "FvNgxBridge.ImplRI.guarded_xsafe", "FvNgxBridge.ImplSR.relaxed_xsafe", "FvNgxBridge.ImplSR2.min_xsafe"]
-FLAGS = ["-R", "_build/default/theories", "FvHttp", "-R", "_build/default/bridge/nginx", "NginxFV",
-         "-R", "_build/default/bridge/compcert", "compcert.lib", "-R", "_build/default/bridge/theories", "FvNgxBridge"]
+FLAGS = ["-R", "_build/default/theories", "FvHttp", "-R", "_build/default/implementations/nginx/model", "NginxFV",
+         "-R", "_build/default/common/compcert", "compcert.lib", "-R", "_build/default/implementations/nginx/bridge", "FvNgxBridge"]
 NAME = re.compile(r"\bFvNgxBridge(?:\.[A-Za-z_][A-Za-z0-9_']*)+")
-MODS = sorted({p.stem for p in (root / "bridge" / "theories").glob("*.v")})
+MODS = sorted({p.stem for p in (root / "implementations" / "nginx" / "bridge").glob("*.v")})
 
 def rocq(cmds):
     with tempfile.TemporaryDirectory() as d:

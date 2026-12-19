@@ -2,7 +2,7 @@
 
 接在 INT（`docs/integration.md`）之后。这一轮不加新的协议或实现，而是审计整条论证：从实现行为到模型、从模型到安全谓词、从安全谓词到 SD 定义，每一步靠什么成立。
 
-新文件 `bridge/theories/ImplEA.v`、`ImplEAWit.v`。全部无公理（`scripts/check-assumptions.sh` 的「EA end-to-end assurance」一块）。
+新文件 `implementations/nginx/bridge/ImplEA.v`、`ImplEAWit.v`。全部无公理（`scripts/check-assumptions.sh` 的「EA end-to-end assurance」一块）。
 
 EA2（第 5 节，`ImplEA2.v`、`ImplEA2Wit.v`）补上 EA07 的逻辑缺口：`impl_secure` 的结论落在相关的模型状态上，仅有覆盖关系推不出实现自身安全。EA3（第 6 节，`ImplEA3.v`、`ImplBi.v`、`ImplEA3Wit.v`）把状态覆盖换成带模型步的前向模拟，并把传递推广到两个方向。
 
@@ -126,7 +126,7 @@ impl_secure : Deploy → CoveredRR → IReach x → (∀ s, Rel x s → Env s)
 
 ## 5. EA2：性质保持精化
 
-新文件 `bridge/theories/ImplEA2.v`、`ImplEA2Wit.v`；`ImplPool.raw_step_emb`（`raw_embeds` 的单步形式）。全部无公理（`scripts/check-assumptions.sh` 的「EA2 property-preserving refinement」一块）。
+新文件 `implementations/nginx/bridge/ImplEA2.v`、`ImplEA2Wit.v`；`ImplPool.raw_step_emb`（`raw_embeds` 的单步形式）。全部无公理（`scripts/check-assumptions.sh` 的「EA2 property-preserving refinement」一块）。
 
 | 编号 | 工作 | 结果 |
 | --- | --- | --- |
@@ -175,7 +175,7 @@ ea2_transfer : StepCoverage → ObsPreserved → ModelSecure → DeployTransfer 
 
 ## 6. EA3：行为精化与双向传递
 
-新文件 `bridge/theories/ImplEA3.v`、`ImplBi.v`、`ImplEA3Wit.v`；`ImplPool.raw_step_emb_gen`；`ImplEA2` 里 `FwdSim` 改名 `StepCoverage`。全部无公理（`scripts/check-assumptions.sh` 的「EA3 behavioural refinement」一块）。
+新文件 `implementations/nginx/bridge/ImplEA3.v`、`ImplBi.v`、`ImplEA3Wit.v`；`ImplPool.raw_step_emb_gen`；`ImplEA2` 里 `FwdSim` 改名 `StepCoverage`。全部无公理（`scripts/check-assumptions.sh` 的「EA3 behavioural refinement」一块）。
 
 | 编号 | 工作 | 结果 |
 | --- | --- | --- |
