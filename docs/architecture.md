@@ -28,7 +28,7 @@ flowchart TD
     J["定义充分性 DA"] -->|已证：独立原则 ⇔ SD 载体上的 NoBV| H
     F -->|已证：h2_joint_full、impl_chain_secure、es_h2_async 等| I
     I -.->|概念：等级与证据分类，CI 审计| K["Assurance 与可信基"]
-    PF["证明与证伪 PF<br/>对偶、判定器、三值结果、部分证明"] -.->|概念：抽象理论，尚未实例化到 SD/Profile| K
+    PF["证明与证伪 PF<br/>对偶、判定器、三值结果、部分证明、一致性"] -.->|概念：抽象理论，尚未实例化到 SD/Profile| K
     X["现实中的走私类别<br/>RFC、CWE、PortSwigger、学术文献"] -.->|概念：条件对应（C 级），专家审阅待做 O2-r| H
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
 ```
@@ -55,7 +55,7 @@ flowchart TD
 | 组合 → 安全性质 | 已证 | `SDCoreJoint.h2_joint_full`、`SDCoreJoint.h3_joint_full`、`ImplSecure.impl_no_smuggle` | 前提是读写契约与中间节点、后端的 `HopSpec` |
 | DA → SD v1.0 | 已证（数学层） | `DACompare.dtoken_iff`、`DAAbs.evsafe_iff`、`DAH1.nobv_k3`、`DAMux.msafe_iff`、`DAMux.evsafe_msafe` | 从不引用 SD 定义的独立原则出发，在共享载体上重新得到 SD 的判定；独立性由 `scripts/da-indep.py` 检查 |
 | 现实走私类别 → SD v1.0 | 概念（条件对应）；专家审阅待做（外部义务 O2-r） | `DAExternal.bv_iff_readings`、`DAExternal.core_readings`、`docs/da-external-v1.md`、`docs/da-external-v2.md`；`docs/kettle-mapping.md` 只是覆盖证据 | SD 刻画现象层。¬`HopSI` 与 RFC 9112 §11.2、PortSwigger、T-Reqs、Gudifu 的读法有条件对应；¬`Exclusive` 是身份唯一性扩展，无外部文献支持；CWE-444 更宽。读法是否代表作者原意不能由定理担保 |
-| 证明与证伪 PF → Assurance | 概念（PF 内部已证） | `PFDual.calib_not_safe_violation_dne`、`PFDecide.sound_both_iff`、`PFVerdict.unknown_on_both`、`PFRoute.pf15_partial_sound`、`PFInfo.forget_information_loss`；[`pf-v1.md`](pf-v1.md)、[`pf-v2.md`](pf-v2.md) | PF 在抽象轨迹语义上说明验证结论凭什么可信：证不出安全与不安全的距离、Unknown 的含义、部分证明的保证。还没有把 SD、Profile 或 ES 的结论套进 PF 的 `Sys`、`Route` 中，模型到现实的迁移是 PF-III |
+| 证明与证伪 PF → Assurance | 概念（PF 内部已证） | `PFDual.calib_not_safe_violation_dne`、`PFDecide.sound_both_iff`、`PFVerdict.unknown_on_both`、`PFRoute.pf15_partial_sound`、`PFInfo.forget_information_loss`、`PFCons.valid_nv`、`PFCons.top_iff_unsat`；[`pf-v1.md`](pf-v1.md)、[`pf-v2.md`](pf-v2.md)、[`pf-v3.md`](pf-v3.md) | PF 在抽象轨迹语义上说明验证结论凭什么可信：证不出安全与不安全的距离、Unknown 的含义、部分证明的保证，以及保证非空的条件（一致性、证据合并）。还没有把 SD、Profile 或 ES 的结论套进 PF 的 `Sys`、`Route` 中，模型到现实的迁移是 PF-IV |
 | 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 
