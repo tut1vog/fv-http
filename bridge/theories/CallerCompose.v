@@ -24,7 +24,7 @@
     - [callers_c_req]: the three, glued on one stream. *)
 
 From Stdlib Require Import List Bool Arith Lia ZArith.
-From NginxFV Require SpecRequestLine SpecProcessLine SpecProcessLineMove SpecLineCaller SpecHeader SpecChunked SpecPrhHeader.
+From NginxFV Require SpecRequestLine SpecProcessLine SpecProcessLineMove SpecLineCaller SpecHeader SpecHeaderCaller SpecChunked SpecPrhHeader.
 From FvHttp Require NgxPolicy.
 From FvNgxBridge Require BridgeHeaders BridgeChunked HeaderReads CallerLine CallerHeader CallerBody ImplDecide.
 Import ListNotations.
@@ -41,6 +41,7 @@ Module HR := FvNgxBridge.HeaderReads.
 Module CL := NginxFV.SpecLineCaller.
 Module CLW := FvNgxBridge.CallerLine.
 Module CH := FvNgxBridge.CallerHeader.
+Module HSC := NginxFV.SpecHeaderCaller.
 Module CB := FvNgxBridge.CallerBody.
 Module D := FvNgxBridge.ImplDecide.
 
@@ -92,10 +93,10 @@ Proof.
   - exact (IH (k + 1) fs r ltac:(lia) H g ltac:(lia)).
 Qed.
 
-Theorem header_c_req w c kh m1 z : CH.HStar (CH.HC w 0 0 0 C.fresh 0 []) c ->
-  C.parse false false (CH.hbuf c) (CH.h_pos c) (CH.h_m c) = C.OHDone kh m1 ->
-  BH.hcaller (S (S (length (CH.h_w c ++ z)))) (CH.h_w c ++ z) 0 =
-  BH.HCDone (CH.h_fs c) (skipn (Z.to_nat (CH.h_d c + kh + 1)) (CH.h_w c ++ z)).
+Theorem header_c_req w c kh m1 z : HSC.HStar (HSC.HC w 0 0 0 C.fresh 0 []) c ->
+  C.parse false false (HSC.hbuf c) (HSC.h_pos c) (HSC.h_m c) = C.OHDone kh m1 ->
+  BH.hcaller (S (S (length (HSC.h_w c ++ z)))) (HSC.h_w c ++ z) 0 =
+  BH.HCDone (HSC.h_fs c) (skipn (Z.to_nat (HSC.h_d c + kh + 1)) (HSC.h_w c ++ z)).
 Proof.
   intros S Dn.
   pose proof (CH.header_caller 0 w c kh m1 ltac:(unfold PL.blen; lia) S Dn z) as E.
@@ -140,16 +141,16 @@ Theorem callers_c_req W c1 w1 k1 c2 w2 kh m1 c3 w3 kb sz1 :
   RL.r_pos (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = Some k1 ->
   firstn (length (CL.c_w c1)) W = CL.c_w c1 ->
   let s1 := skipn (Z.to_nat (k1 + CL.c_d c1)) W in
-  CH.HStar (CH.HC w2 0 0 0 C.fresh 0 []) c2 ->
-  C.parse false false (CH.hbuf c2) (CH.h_pos c2) (CH.h_m c2) = C.OHDone kh m1 ->
-  firstn (length (CH.h_w c2)) s1 = CH.h_w c2 ->
-  let s2 := skipn (Z.to_nat (CH.h_d c2 + kh + 1)) s1 in
+  HSC.HStar (HSC.HC w2 0 0 0 C.fresh 0 []) c2 ->
+  C.parse false false (HSC.hbuf c2) (HSC.h_pos c2) (HSC.h_m c2) = C.OHDone kh m1 ->
+  firstn (length (HSC.h_w c2)) s1 = HSC.h_w c2 ->
+  let s2 := skipn (Z.to_nat (HSC.h_d c2 + kh + 1)) s1 in
   K.bytes_ok w3 -> CB.KStar (CB.KC w3 0 0 K.CStart 0 []) c3 -> CB.kcall c3 = K.ODone kb sz1 ->
   firstn (length (CB.k_w c3)) s2 = CB.k_w c3 -> K.bytes_ok s2 -> PL.blen s2 <= K.MAXOFF - 9 ->
   RL.r_rc (RL.parse W 0 RL.fresh) = RL.NGX_OK /\
   RL.r_pos (RL.parse W 0 RL.fresh) = Some (k1 + CL.c_d c1) /\
   RL.r_st (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = MV.shift (CL.c_d c1) (RL.r_st (RL.parse W 0 RL.fresh)) /\
-  BH.hcaller (S (S (length s1))) s1 0 = BH.HCDone (CH.h_fs c2) s2 /\
+  BH.hcaller (S (S (length s1))) s1 0 = BH.HCDone (HSC.h_fs c2) s2 /\
   (forall o, P.out_chunked o = 1 ->
      D.c_read_body s2 o = D.BDone (CB.k_out c3) (skipn (Z.to_nat (CB.k_d c3 + kb + 1)) s2)).
 Proof.
@@ -160,7 +161,7 @@ Proof.
   destruct (line_c_req w1 c1 (skipn (length (CL.c_w c1)) W) S1 Na) as (E1 & _ & E3 & E4).
   rewrite <- EW in E1, E3, E4. rewrite Pk in E3. cbn [option_map] in E3.
   assert (E1' : RL.r_rc (RL.parse W 0 RL.fresh) = RL.NGX_OK) by (rewrite E1; exact Ok).
-  assert (Es1 : s1 = CH.h_w c2 ++ skipn (length (CH.h_w c2)) s1) by (rewrite <- Pw2 at 1; symmetry; apply firstn_skipn).
+  assert (Es1 : s1 = HSC.h_w c2 ++ skipn (length (HSC.h_w c2)) s1) by (rewrite <- Pw2 at 1; symmetry; apply firstn_skipn).
   assert (Es2 : s2 = CB.k_w c3 ++ skipn (length (CB.k_w c3)) s2) by (rewrite <- Pw3 at 1; symmetry; apply firstn_skipn).
   split; [exact E1'|]. split; [exact E3|]. split; [exact E4|]. split.
   - rewrite Es1. rewrite (header_c_req w2 c2 kh m1 _ S2 Dn). rewrite <- Es1. reflexivity.
@@ -183,14 +184,14 @@ Theorem callers_accept early W c1 w1 k1 ver c2 w2 kh m1 c3 w3 kb sz1 q r cl :
   RL.r_version (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = Some ver -> 1000 <= ver ->
   firstn (length (CL.c_w c1)) W = CL.c_w c1 ->
   let s1 := skipn (Z.to_nat (k1 + CL.c_d c1)) W in
-  CH.HStar (CH.HC w2 0 0 0 C.fresh 0 []) c2 ->
-  C.parse false false (CH.hbuf c2) (CH.h_pos c2) (CH.h_m c2) = C.OHDone kh m1 ->
-  firstn (length (CH.h_w c2)) s1 = CH.h_w c2 ->
-  let s2 := skipn (Z.to_nat (CH.h_d c2 + kh + 1)) s1 in
+  HSC.HStar (HSC.HC w2 0 0 0 C.fresh 0 []) c2 ->
+  C.parse false false (HSC.hbuf c2) (HSC.h_pos c2) (HSC.h_m c2) = C.OHDone kh m1 ->
+  firstn (length (HSC.h_w c2)) s1 = HSC.h_w c2 ->
+  let s2 := skipn (Z.to_nat (HSC.h_d c2 + kh + 1)) s1 in
   K.bytes_ok w3 -> CB.KStar (CB.KC w3 0 0 K.CStart 0 []) c3 -> CB.kcall c3 = K.ODone kb sz1 ->
   firstn (length (CB.k_w c3)) s2 = CB.k_w c3 -> K.bytes_ok s2 -> PL.blen s2 <= K.MAXOFF - 9 ->
   D.c_req early W = D.CAcc q r cl ->
-  D.c_fs q = CH.h_fs c2 /\ D.c_v q = ver /\
+  D.c_fs q = HSC.h_fs c2 /\ D.c_v q = ver /\
   exists o, D.c_read_body s2 o = D.BDone (D.c_body q) r /\
     (P.out_chunked o = 1 -> D.c_body q = CB.k_out c3 /\ r = skipn (Z.to_nat (CB.k_d c3 + kb + 1)) s2).
 Proof.
@@ -210,7 +211,7 @@ Proof.
   destruct (negb (D.c_host_ok W (RL.r_st (RL.parse W 0 RL.fresh)))); [discriminate Acc|].
   rewrite (proj2 (Z.ltb_ge ver 1000) Hv) in Acc.
   subst s1 s2. rewrite Eh in Acc.
-  destruct (D.t_handle (map D.bpair (CH.h_fs c2))) as [st|]; [|discriminate Acc].
+  destruct (D.t_handle (map D.bpair (HSC.h_fs c2))) as [st|]; [|discriminate Acc].
   match type of Acc with context [P.spec_process_request_header ?x] => set (o := P.spec_process_request_header x) in Acc end.
   destruct (negb (P.out_ret o =? P.NGX_OK)); [discriminate Acc|].
   match type of Acc with context [match D.c_read_body ?s o with _ => _ end] => destruct (D.c_read_body s o) as [b r2| |] eqn:Er end; try discriminate Acc.
@@ -229,14 +230,14 @@ Corollary callers_model early x c1 w1 k1 ver c2 w2 kh m1 c3 w3 kb sz1 q r cl :
   RL.r_version (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = Some ver -> 1000 <= ver ->
   firstn (length (CL.c_w c1)) (D.zs x) = CL.c_w c1 ->
   let s1 := skipn (Z.to_nat (k1 + CL.c_d c1)) (D.zs x) in
-  CH.HStar (CH.HC w2 0 0 0 C.fresh 0 []) c2 ->
-  C.parse false false (CH.hbuf c2) (CH.h_pos c2) (CH.h_m c2) = C.OHDone kh m1 ->
-  firstn (length (CH.h_w c2)) s1 = CH.h_w c2 ->
-  let s2 := skipn (Z.to_nat (CH.h_d c2 + kh + 1)) s1 in
+  HSC.HStar (HSC.HC w2 0 0 0 C.fresh 0 []) c2 ->
+  C.parse false false (HSC.hbuf c2) (HSC.h_pos c2) (HSC.h_m c2) = C.OHDone kh m1 ->
+  firstn (length (HSC.h_w c2)) s1 = HSC.h_w c2 ->
+  let s2 := skipn (Z.to_nat (HSC.h_d c2 + kh + 1)) s1 in
   K.bytes_ok w3 -> CB.KStar (CB.KC w3 0 0 K.CStart 0 []) c3 -> CB.kcall c3 = K.ODone kb sz1 ->
   firstn (length (CB.k_w c3)) s2 = CB.k_w c3 -> K.bytes_ok s2 -> PL.blen s2 <= K.MAXOFF - 9 ->
   D.cenc (NgxPolicy.ngx_full_mr_close D.lim early x) = D.CAcc q r cl ->
-  D.c_fs q = CH.h_fs c2 /\ D.c_v q = ver /\
+  D.c_fs q = HSC.h_fs c2 /\ D.c_v q = ver /\
   exists o, D.c_read_body s2 o = D.BDone (D.c_body q) r /\
     (P.out_chunked o = 1 -> D.c_body q = CB.k_out c3 /\ r = skipn (Z.to_nat (CB.k_d c3 + kb + 1)) s2).
 Proof.

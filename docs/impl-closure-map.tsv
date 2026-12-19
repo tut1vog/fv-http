@@ -19,3 +19,4 @@ M14	ngx_http_read_request_header	ngx_http_read_request_header-proof	Verif_read_h
 M15	ngx_http_alloc_large_header_buffer	ngx_http_alloc_large_header_buffer-proof	Verif_alloc_large.body_alloc_large	-	-	-	manual
 M16	ngx_http_request_body_chunked_filter	ngx_http_request_body_chunked_filter-proof	Verif_rb_chunked.body_chunked	-	-	BridgeChunked.caller	manual
 M17	ngx_http_proxy_process_header (upstream header lines and handlers)	-	-	-	-	NgxResp.urun, NgxResp.uhandle_all	manual
+M18	ngx_http_process_request_headers (line loop: reads, buffer moves, stored lines)	ngx_http_process_request_headers-proof	PrhProj.run_headers_sinv	SpecHeaderCaller.v	CallerHeader.header_caller	BridgeHeaders.hcaller	off

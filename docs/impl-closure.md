@@ -14,7 +14,7 @@
 | 项 | 固定值 |
 | --- | --- |
 | nginx | 1.31.10，源码包 sha256 `a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3`（fv-nginx 各结果 `result.json` 的 `targets` 记录同一值；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间未变，故 `parse_header_line` 用 1.31.9 的结果，其 `targets` 也含 1.31.10） |
-| fv-nginx | 提交 `988ec2c97315fe33f22b8df922272cea84ee1453`（含 IC 阶段新增的 `SpecConnType.v`、`ConnTypePure.v`，以及 CPJ 阶段 `ngx_http_process_request_line-proof` 第 2 版的 `SpecLineCaller.v`、`Verif_process_line_proj.v`） |
+| fv-nginx | 提交 `b823bef11332d1a0d55af8438f5138475b0fcde0`（含 IC 阶段新增的 `SpecConnType.v`、`ConnTypePure.v`，CPJ 阶段 `ngx_http_process_request_line-proof` 第 2 版的 `SpecLineCaller.v`、`Verif_process_line_proj.v`，以及 `ngx_http_process_request_headers-proof` 第 6 版的 `SpecHeaderCaller.v`、`PrhProj.v`） |
 | fv-nginx 工具链 | Rocq 9.1.1、VST 2.17、CompCert 3.18 的 `clightgen`（原结果在 arm64-macosx 上生成 Clight，LP64、`char` 有符号；本阶段在 x86_64-linux 上用同一版本重建了 `ngx_http_process_connection-proof`，两种目标上 `char` 都有符号、`long` 都是 64 位；CPJ 阶段在 x86_64-linux 上从各自的发布标签构建同一版本的工具链（CompCert 仍配置为 arm64-macosx），重建并扩展了 `ngx_http_process_request_line-proof`） |
 | fv-http 工具链 | Rocq 9.3（`flake.nix` 固定的 nixpkgs），`dune build`；`bridge/nginx/` 里的 fv-nginx 纯模型按 `MANIFEST.sha256` 固定 |
 | 配置（T9） | 只配 `proxy_pass`（无 URI、无变量）；`proxy_request_buffering on`；`proxy_http_version 1.1`；`underscores_in_headers off`；`ignore_invalid_headers on`；`allow_connect` 关；默认虚拟主机；上游连接池（`keepalive`）按 `ImplPool` 建模；无缓存、无 SSL、无子请求 |
@@ -45,6 +45,7 @@
 | M15 | `ngx_http_alloc_large_header_buffer` | `Verif_alloc_large.body_alloc_large` | — | manual |
 | M16 | `ngx_http_request_body_chunked_filter` | `Verif_rb_chunked.body_chunked` | — | manual |
 | M17 | `ngx_http_proxy_process_header`（上游头部行与处理函数） | — | — | manual |
+| M18 | `ngx_http_process_request_headers`（行循环：读取、AGAIN、清空与搬移、收下的名字与值） | `PrhProj.run_headers_sinv`（由 `body_…` 的合同 `chain` 证得） | `CallerHeader.header_caller` | **off（CPJ 阶段）** |
 
 ## IC03：调用方组合与实际控制流
 
@@ -193,6 +194,34 @@ fv-http 按哈希固定同一份 `SpecLineCaller.v`（`bridge/nginx/`），`Call
 - **被调方合同**：`RD`、`AL`、解析器、URI、host 的合同按本单元的结构体重述，不是 `funspec_sub`（A，fv-nginx 结果的 debts 1–3）。
 - **`Ok` 之后**：`run_headers` 只说明 `EvHeaders Sh` 交出时的缓冲区与位置；`Sh` 的其余字段（头部解析器状态、`pre-stale`、`pre-free`）没有接到头部调用方（CPJ06/CPJ07）。
 - **出错路径**：`Last` 的 `last_err`、`last_full` 只说明在哪个调用方状态出错；400/414/505 的响应内容由 `Verif_process_line_props` 给出，没有接到 `c_req` 的 `CRej`。
+
+## CPJ：头部行循环从 VST 合同到 `hcaller`（CPJ06、CPJ07）
+
+fv-nginx 提交 `b823bef`（PR 5），`ngx_http_process_request_headers-proof` 第 6 版。合同本身没改：`prh_post`（tmo = 0）给出每次调用的迭代 `chain G S0 true its fin`，投影直接读这个关系。
+
+- `SpecHeaderCaller.v`（纯，只依赖 `SpecHeader`）：fv-http 的 `HStep` 状态机移到 fv-nginx，fv-http 按哈希固定同一份，`CallerHeader.header_caller` 的前提 `HStar` 就是 fv-nginx 结论里的 `HStar`。
+- **CPJ06，保留字段与 `fresh`。** 一行结束后 nginx 只把 `r->state` 置回 sw_start，`header_hash`、`lowcase_index`、`lowcase_header`、四个指针、`invalid_header` 都留着上一行的值；纯层每行从 `C.fresh` 开始。`obs` 按状态只保留本行已写过的字段（`lowcase_header` 一律不保留，没有一步读它）。`run_obs`/`parse_obs`：`obs` 相同的两个状态，调用结果在 `obsD`（完成的行：除 `lowcase_header` 外全部字段）、`obsH`（头部结束：`invalid_header`、`header_name_start`、`header_end`）、`obsI`（非法行：`header_name_start`、`header_end`）下相同。`obs_start`：sw_start 的状态都与 `fresh` 有相同的 `obs`。所以保留字段对后续结果没有可观察的影响；不被观察的只有完成行的 `lowcase_header`，以及头部结束时的 `hash`、`lowcase_index`、`header_name_end`、`header_start`（nginx 留旧值，`PB_done` 不读）。
+- **CPJ07，表示关系从合同状态读出。** `HRel S c`：缓冲区从行首起的字节就是流上的字节（行首之前可以不同：nginx 在收下的名字和值后面写了 NUL），`b->pos = h_pos`，解析状态与调用方状态 `obs` 相同，另有边界。每一条都由 `alloc_ok`、`read_ok`、`parsed`/`stored_state`/`h_step` 推出。
+
+| 环（头部） | 内容 | CPJ 之前 | CPJ 之后 | 位置 |
+| --- | --- | --- | --- | --- |
+| 2 | `process_request_headers` 满足 `chain`（每轮 A 阶段分配/读取，B 阶段解析一行） | V；被调方合同按调用方重述：A | 同左（不变） | fv-nginx `Verif_prh*.v` |
+| 3a | `read_ok` → `HRead`（缓冲区里还有字节时零步，读返回 NGX_AGAIN 时零步） | M | **V**（`rel_read`） | `PrhProj.v` |
+| 3b | `alloc_ok` 清空/搬移 → `HClear`/`HMove`（`shift` 与 `shiftm` 相同，搬移起点就是 `header_name_start`） | M（M15） | **V**（`rel_alloc`） | 同上 |
+| 3c | 解析结果 → `HAgain`、`HLine`；跳过的行与收下的行的名字、值 | M（含「保留 `m1` 其余字段」一项） | **V**（`rel_pb`，用 CPJ06 的 `parse_obs`） | 同上 |
+| 3d | 整次调用、跨调用 → `HStar`，收下的名字与值就是 `h_fs` | M | **V**（`chain_proj`、`calls_proj`） | 同上 |
+| 3e | 从第一次调用到结束请求的那次：出口分四类 | M | **V**（`run_headers_caller`、`run_headers_sinv`） | 同上 |
+| 3→4 | fv-nginx 结论与 fv-http 前提用同一份定义 | — | 文件逐字节一致（`MANIFEST.sha256`） | `bridge/nginx/SpecHeaderCaller.v` |
+| 4 | `HStar` → `hcaller` | P | P（`header_caller`） | `CallerHeader` |
+
+头部一段仍然留着的前提（都写在定理里）：
+
+- **配置**：`cfp`，每轮的配置都是 `underscores_in_headers off`、`ignore_invalid_headers on`。fv-http 的解析器按这两项建模；Host 处理函数可能换到别的 server 配置，`chain` 没有记下这些配置的 `cf_ok`，所以前提写在每一轮上。
+- **第一次调用的状态**：`r->state` 为 sw_start，头部从 `b->pos` 开始，流就是缓冲区当时的字节。它来自请求行一段的 `Ok` 之后，没有和 `run_headers` 的 `Sh` 连起来（请求行留下的前提「`Ok` 之后」仍在）。
+- **跨调用**：`Calls` 要求下一次调用从上一次留下的 `RAlive Sx` 开始，即两次调用之间没有别的代码改 `*r`（事件循环不在 VST 证明里）。
+- **出口**：头部结束时纯层在同一个 LF 返回 `OHDone`，正好是 `header_caller` 的前提；非法行双方都返回 `OInval`；`max_headers`、内存不足、处理函数结束请求、分配失败或拒绝、读错误只说明在哪里结束，没有接到 `c_req` 的 `CRej`。
+- **分派**：每行交给哪个处理函数、`max_headers` 计数仍是 M12（人工）。
+- **被调方合同**（A）：alloc、read、处理函数的合同按本单元重述。
 
 ## 检查
 

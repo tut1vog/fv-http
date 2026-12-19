@@ -210,4 +210,20 @@ fv-nginx 提交 `988ec2c`（PR 4），结果 `ngx_http_process_request_line-proo
 
 `SpecLineCaller.v` 是 CC02–CC05 的纯层（`cfg`、`LStep`、`Inv`、`line_caller` 等）原样移到 fv-nginx，加上 `lstar_trans`。fv-http 按 `MANIFEST.sha256` 固定它；`CallerLine.v` 只保留 `line_caller`、`line_caller_state` 两个包装（`scripts/impl-deps.py` 与对应表用这两个名字），`CallerHeader`、`CallerBody`、`CallerCompose` 的 `CL` 改为指向 `NginxFV.SpecLineCaller`。`Print Assumptions`：fv-nginx 的 `run_headers_stream` 只依赖 `prop_ext` 与 `functional_extensionality_dep`（VST 自带）；fv-http 的 CC 段增加到 76 条，全部闭合。
 
-对照表 M13 改为 off：VST 语句是 `Verif_process_line_proj.run_headers_stream`，模型文件是 `SpecLineCaller.v`，桥接定理是 `CallerLine.line_caller`。仍然留下的前提见 `docs/impl-closure.md` 的 CPJ 节：第一次调用的状态、跨调用、被调方合同（A）、`Ok` 之后的头部状态、出错路径。头部（CPJ06/CPJ07）与请求体（CPJ08）的投影尚未做。
+对照表 M13 改为 off：VST 语句是 `Verif_process_line_proj.run_headers_stream`，模型文件是 `SpecLineCaller.v`，桥接定理是 `CallerLine.line_caller`。仍然留下的前提见 `docs/impl-closure.md` 的 CPJ 节：第一次调用的状态、跨调用、被调方合同（A）、`Ok` 之后的头部状态、出错路径。头部见下一节；请求体（CPJ08）的投影尚未做。
+
+## CPJ06–CPJ07：头部行循环从 VST 合同投影到调用方（已完成）
+
+fv-nginx 提交 `b823bef`（PR 5），结果 `ngx_http_process_request_headers-proof` 第 6 版；合同不变，投影直接读 `prh_post` 给出的 `chain`。
+
+**审计。** `PrhModel` 的状态 `rs` 直接带着模型状态 `s_m`（没有请求行那样的 `PKeep` 问题），所以不必改合同。差别在两处：一行结束后 `parsed` 用 `set_st SStart m1`，保留上一行的其余字段，而纯层用 `C.fresh`；收下一行时 `stored_state` 在名字和值的末尾写 NUL，缓冲区在行首之前与流不同。
+
+| 编号 | 定理 | 内容 |
+| --- | --- | --- |
+| CPJ06 | `SpecHeaderCaller.run_obs`、`parse_obs`、`obs_start` | `obs` 按状态只保留本行写过的字段；`obs` 相同则调用结果在 `obsD`/`obsH`/`obsI` 下相同；sw_start 的状态与 `fresh` 的 `obs` 相同。`run_trk`：本行字段在 `[行首, pos)` 内，完成的行五个字段齐全且不超过 LF 的位置 |
+| CPJ07 | `PrhProj.rel_read`、`rel_alloc` | 读取是零步或一步 `HRead`；分配返回 NGX_OK 是 `HClear`（sw_start）或 `HMove`（按 `header_name_start` 搬移，`shift` 与 `shiftm` 相同） |
+| CPJ07 | `PrhProj.rel_pb` | NGX_AGAIN 是 `HAgain`；跳过的行与收下的行是 `HLine`（`ignore_invalid_headers on` 时跳过的行 `field` 为空，收下的行 `field` 就是缓冲区里的名字和值）；头部结束、非法行、其余出错各自分类 |
+| CPJ07 | `PrhProj.chain_proj`、`calls_proj` | 一次调用、以及接连几次调用的全部迭代都由 `HStep` 有限步模拟，`h_fs` 增加的正是 nginx 收下的名字与值 |
+| CPJ07 | `PrhProj.run_headers_caller`、`run_headers_sinv` | 从第一次调用（sw_start，头部从 `b->pos` 开始）到结束请求的那次：一条从 `HC w 0 o o C.fresh 0 []` 出发的 `HStar` 运行；在头部结束出口，纯层在同一 LF 返回 `OHDone`，接上 `CallerHeader.header_caller` 得到 `hcaller` 的结果 |
+
+fv-http 的 `CallerHeader.v` 不再定义 `hcfg`、`HStep`、`HStar`、`field`、`shiftm`、`NS` 及 `step_ns` 等四个引理，改为 `Require Import SpecHeaderCaller`；`CallerCompose` 用 `HSC` 指向它。CC 段 `Print Assumptions` 增加到 104 条，全部闭合；fv-nginx 新定理只依赖 `functional_extensionality_dep`（VST 自带）。对照表新增 M18（off）。剩余前提见 `docs/impl-closure.md` 的头部 CPJ 节。
