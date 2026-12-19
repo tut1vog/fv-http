@@ -205,6 +205,29 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `PFAssure.report_full_sound_checked`、`PFAssure.report_cond_lists`、`PFAssure.full_vacuous` | 最终保证 `Full` 只需信任 Rocq 检查的部分；`ConditionalOn` 恰好列出用到的外部证据；`Full` 还需非空 | — |
 | `AssureMatrix.nginx_envoy_incomparable`、`AssureMatrix.envoy_nginx_level_lossy`、`AssureMatrix.report_env_none` | assurance 矩阵中 nginx 与 Envoy 的证据不可比较，取最低的等级有损；`EnvoyPair.pair_ngx_env` 的报告剩下两条精化、一条部署假设 | — |
 
+## 9. 互操作语言 IL（IL01–IL10）
+
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。详见 [`il-v1.md`](il-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ILCore.weak_iff_gamma` | `gamma W be` ⇔ `be [] = None` 且 `W` 中每个写出 `weak_at be` | — |
+| `ILCore.ILp_ILs`、`ILCore.ILs_ILw` | `ILp ⊆ ILs ⊆ ILw` | — |
+| `ILCore.compatW_iff`、`ILCore.compatS_iff`、`ILCore.compatP_iff` | 兼容 ⇔ `WF B` 且包含于对应的 IL | — |
+| `ILCore.ILw_is_greatest`、`ILCore.ILs_is_greatest`、`ILCore.ILp_is_greatest` | 每层 IL 是最大兼容语言（基础性质，展开定义即得） | `WF B` |
+| `ILCore.ILw_unique`、`ILCore.ILs_unique`、`ILCore.ILp_unique` | 任何极大兼容语言外延等于对应的 IL | `WF B` |
+| `ILCore.maximal_greatest`、`ILWitness.maximal_not_greatest` | 并封闭时极大即最大；不并封闭时可有两个极大、没有最大 | — |
+| `ILCore.not_WF_no_compat`、`ILWitness.ilw_without_wf` | 有成员从空输入读出请求时没有任何兼容语言，即使 `ILw` 非空 | — |
+| `ILCore.empty_compat`、`ILCore.fempty_all`、`ILWitness.all_reject` | 空语言兼容 ⇔ `WF`；空族的 IL 是全体写出；全拒绝时 `ILw` 为全体、`ILs`、`ILp` 为空 | 后者要求族非空 |
+| `ILCore.ILw_antitone`、`ILCore.ILw_plus`、`ILWitness.antitone_strict` | 族变大语言变小；不交并的语言是交集；严格 | — |
+| `ILCore.il_galois`、`ILCore.il_gamma_il` | `WF B ∧ L ⊆ ILw B` ⇔ `B` 是 `gamma L` 的子族；`ILw ∘ gamma ∘ ILw = ILw` | — |
+| `ILCore.il_compose`、`ILCore.compat_compose` | 写出在 Weak IL 中，族的每个成员 `NoSmuggle` | `WF B` |
+| `ILCore.ils_compose_progress` | Strong：观察到的前缀非空 | `WF B` |
+| `ILCore.ilp_exact` | Persistent：燃料足够时观察到的恰好是全部转发 | `WF B` |
+| `ILWitness.weak_not_strong`、`ILWitness.strong_not_pers`、`ILWitness.compat_strict` | 三层严格（抽象接收者） | — |
+| `ILWitness.single_not_weak`、`ILWitness.accept_not_weak`、`ILWitness.weak_no_progress` | 单独读对不够；接受不等于一致；Weak 不是可用性 | — |
+| `ILCore.ctl_weak_spec`、`ILCore.ok_pers_spec`、`ILCore.dev_weak_ngx_hap` | 已有写出类在全体 profile 族、nginx/HAProxy 模型族的 IL 中 | — |
+
 ---
 
 # 附录 A：早期主定理的完整陈述

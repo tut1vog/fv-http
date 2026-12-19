@@ -14,6 +14,7 @@
 | 定义充分性 DA（DA01–DA80） | 已闭合，进入维护状态，不开启 DA81；剩余义务：O2.3（按来源开放）、O2.4（部分成立，关联 O11）、O2-r（外部审阅）、O-a′（主问题已在 ES v9 分层解决，余项留在 ES）、O-d 与 O-e（延后）。只有新的定义争议、外部审阅反馈或其他分支发现基本假设不成立时才重新开启 | [`da-external-v2.md`](da-external-v2.md) 第 10 节 |
 | 证明与证伪 PF（PF01–PF60） | PF-I（对偶、判定器、三值结果）、PF-II（证明义务与诊断信息）、PF-III（一致性与非空性）、PF-IV（模型到系统的迁移）、PF-V（Profile 证据与安全保证）、PF-VI / PA-I（证明保证的统一表示）完成 | [`pf-v1.md`](pf-v1.md) 到 [`pf-v6.md`](pf-v6.md) |
 | 执行语义 ES（ES01–ES110） | ES-I 到 ES-IV-D、ES-R-I、ES-V-A、ES-V-B 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画；HTTP/1.1 历史的反向可达性（O-a′）按层级解决；有限连接池的组合定理；有限槽位资源模型到逻辑连接池的精化与安全性质迁移 | [`execution-semantics-v8.md`](execution-semantics-v8.md)、[`execution-semantics-v9.md`](execution-semantics-v9.md)、[`execution-semantics-v10.md`](execution-semantics-v10.md)、[`execution-semantics-v11.md`](execution-semantics-v11.md) |
+| 互操作语言 IL（IL01–IL10） | IL-I 完成：接收者族、Weak/Strong/Persistent 三层、包含与严格性、最大性与唯一性、族反单调性与 Galois 连接、接入 `Refine.compose` | [`il-v1.md`](il-v1.md) |
 
 ## 2. 提高证据强度
 
@@ -36,6 +37,7 @@
 | H2 实际来源 | 定义 H2 读方内部的数据来源，与 `Assigned` 比较 | O-e |
 | 协议面缺口 | 按 [`modeling-gaps.md`](modeling-gaps.md)「建议的推进顺序」：带偏差的发送器、`BodyDev`、连接级 profile 与时间、Expect、降级的正面定理 | 模型范围 |
 | 证明与证伪 PF-VII / PA-II、PF-VIII | PF-VII：对具体 HTTP 定理做保证审计，逐条给出 `PFAssure.Report` 格式的报告（主张、范围、逻辑假设、精化、外部假设、非空、迁移、剩余义务、最终保证），把 SD、Profile、ES 的已有结论与见证套进 PF 框架，区分 Violation 意义的证伪与只有 ¬Safe 的结论；PF-VIII：统一与闭合，包括迁移条件在 ES 历史表示上的实例化与解析层性质经 Profile v2 扩展契约的迁移 | O9、闭源 Profile 的结论强度 |
+| 互操作语言 IL-II 及之后 | 对具体接收者族给出不依赖定义展开的 IL 刻画；IL 能否由流式解析器识别与执行（可实现性）；扩大观察范围（Host、其他字段）；与 `ESObsDec.AccAll`、SD 接收者合同的连接 | IL 的基础性质之外的理论内容 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
 
 ## 4. 非目标
