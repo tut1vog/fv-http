@@ -1889,7 +1889,7 @@ check_closed "SR3 safety characterization" "$tmp/CheckSR3.v" -R _build/default/t
 # CC: the request-line, header and body callers, composed with c_req (docs/caller-composition.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckCC.v" <<'V'
-From NginxFV Require SpecLineCaller SpecHeaderCaller.
+From NginxFV Require SpecLineCaller SpecHeaderCaller SpecBodyCaller.
 From FvNgxBridge Require CallerLine CallerHeader CallerBody CallerCompose.
 Print Assumptions SpecLineCaller.blen_app.
 Print Assumptions SpecLineCaller.blen_skipn.
@@ -1992,14 +1992,25 @@ Print Assumptions CallerCompose.hcaller_fuel.
 Print Assumptions CallerCompose.header_c_req.
 Print Assumptions CallerCompose.body_c_req_chunked.
 Print Assumptions CallerCompose.body_c_req_length.
+Print Assumptions SpecBodyCaller.kstar_trans.
+Print Assumptions SpecBodyCaller.kstar_one.
+Print Assumptions SpecBodyCaller.lstarb_trans.
+Print Assumptions SpecBodyCaller.lstarb_one.
+Print Assumptions SpecBodyCaller.finish_ok.
+Print Assumptions SpecBodyCaller.finish_again.
+Print Assumptions SpecBodyCaller.run_rc.
+Print Assumptions SpecBodyCaller.finish_done.
+Print Assumptions CallerBody.blen_L.
+Print Assumptions CallerBody.seg_L.
+Print Assumptions CallerCompose.body_c_req.
 Print Assumptions CallerCompose.callers_c_req.
 Print Assumptions CallerCompose.callers_accept.
 Print Assumptions CallerCompose.callers_model.
 V
 check_closed "CC caller composition" "$tmp/CheckCC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 104 ] \
-  || { echo "error: expected 104 CC theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 115 ] \
+  || { echo "error: expected 115 CC theorems in the list" >&2; exit 1; }
 
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
