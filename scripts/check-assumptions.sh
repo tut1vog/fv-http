@@ -2008,10 +2008,10 @@ check_closed "BM family total theorem" "$tmp/CheckBM.v" -R _build/default/theori
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBM.v")" -eq 3 ] \
   || { echo "error: expected 3 BM theorems in the list" >&2; exit 1; }
 
-# bridge/ExtLifecycle.v: lifecycle safety for extended contracts (docs/impl-evidence.md, BU07-BU10).
+# bridge/ExtLifecycle.v, ExtInstance.v: lifecycle safety for extended contracts (docs/impl-evidence.md, BU07-BU10, BV10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBU.v" <<'V'
-From FvNgxBridge Require ExtLifecycle.
+From FvNgxBridge Require ExtLifecycle ExtInstance.
 Print Assumptions ExtLifecycle.sim_life_fsim.
 Print Assumptions ExtLifecycle.life_inv_m.
 Print Assumptions ExtLifecycle.life_model_secure_m.
@@ -2028,11 +2028,13 @@ Print Assumptions ExtLifecycle.zp_life_secure.
 Print Assumptions ExtLifecycle.zp_state_reach.
 Print Assumptions ExtLifecycle.zp_beyond_v1.
 Print Assumptions ExtLifecycle.fam_life_ext.
+Print Assumptions ExtInstance.zq_life_secure.
+Print Assumptions ExtInstance.zq_core_closed.
 V
 check_closed "BU extended lifecycle" "$tmp/CheckBU.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckBU.v")" -eq 16 ] \
-  || { echo "error: expected 16 BU theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckBU.v")" -eq 18 ] \
+  || { echo "error: expected 18 BU theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
@@ -3573,7 +3575,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize ExtContract.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize ExtContract StructOrder.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -4497,6 +4499,42 @@ Print Assumptions ExtContract.zp_ext_model.
 Print Assumptions ExtContract.zp_ext_contract.
 Print Assumptions ExtContract.fam_ext_contract.
 Print Assumptions ExtContract.ext_contract_matrix.
+Print Assumptions StructOrder.ext_model_sub.
+Print Assumptions StructOrder.ext_model_exact.
+Print Assumptions StructOrder.ext_model_lang_iff.
+Print Assumptions StructOrder.ext_model_lang_strict.
+Print Assumptions StructOrder.wfp_ext.
+Print Assumptions StructOrder.ext_contract_iff.
+Print Assumptions StructOrder.compatible_not_necessary.
+Print Assumptions StructOrder.sle_refl.
+Print Assumptions StructOrder.sle_trans.
+Print Assumptions StructOrder.sle_lang.
+Print Assumptions StructOrder.self_least.
+Print Assumptions StructOrder.extclass_wfp.
+Print Assumptions StructOrder.extclass_contract.
+Print Assumptions StructOrder.no_common_upper.
+Print Assumptions StructOrder.rle_self.
+Print Assumptions StructOrder.runion_upper.
+Print Assumptions StructOrder.runion_least.
+Print Assumptions StructOrder.runion_stable.
+Print Assumptions StructOrder.runion_not_functional.
+Print Assumptions StructOrder.rinter_lower.
+Print Assumptions StructOrder.rinter_closed.
+Print Assumptions StructOrder.rel_of_properties.
+Print Assumptions StructOrder.sleast_unique.
+Print Assumptions StructOrder.sleast_minimal.
+Print Assumptions StructOrder.sle_wait.
+Print Assumptions StructOrder.not_sle_ab.
+Print Assumptions StructOrder.not_sle_ba.
+Print Assumptions StructOrder.minimal_not_least.
+Print Assumptions StructOrder.lang_below_struct.
+Print Assumptions StructOrder.headp_wfp.
+Print Assumptions StructOrder.struct_price.
+Print Assumptions StructOrder.zq_sle_ext.
+Print Assumptions StructOrder.zq_ext_contract.
+Print Assumptions StructOrder.zq_differs.
+Print Assumptions StructOrder.zq_residual.
+Print Assumptions StructOrder.struct_order_matrix.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 

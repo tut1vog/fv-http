@@ -1070,16 +1070,72 @@ BU 把 v1 的契约与生命周期安全迁移到扩展语义上。ImplContract.
 
 - 安全性质只到 `SafeLifeM`（分段、请求视图、单向关闭）。拒绝状态码、等待与拒绝的区分没有迁移；`ImplContractEA` 的 `SafeConn` 版本没有单独做，它是 `SafeLifeM` 去掉关闭条件的弱化。
 - `ExtContract` 中残差部分的证据（`Mr` 与实现的对应）和 v1 部分一样，来自源码或模型，不来自观测。
-- 结构化最优近似（建议的 BV）不在本节范围内。
+- 结构化最优近似见第 28 节（BV）。BV 还补充了本节的三点：扩展参考的接受语言只在残差读取器精确时等于 A(P) ∪ γ(S)（`ext_model_lang_iff`）；`ExtContract` 恰好等价于到扩展参考的 `SRefinesSim`（`ext_contract_iff`）；`Compatible` 只是充分条件（`compatible_not_necessary`）。
 
 假设审计：`ExtContract.v` 的结论加入推断块，`ExtLifecycle.v` 的结论加入单独的 `CheckBU` 块。
 
-## 28. 后续
+## 28. 结构化最优近似（BV，`theories/StructOrder.v`、`bridge/theories/ExtInstance.v`）
+
+BS 在接受语言空间中有最优扩展上界。BV 研究结构化参考解析器之间的序：当参考解析器还要决定请求、剩余字节和关闭决定时，最优近似是否仍然存在，以及与接受语言最优相比损失了什么。本节仍用抽象解析器与独立合成实例。
+
+### 28.1 残差精确性与扩展契约的刻画（BV01、BV02）
+
+- `ResidualExact G Mr`：残差读取器恰好接受 G；
+- `ext_model_sub`：扩展参考接受的总在 A(P) ∪ G 之内；`ext_model_exact`：读取器精确时恰好相等；
+- `ext_model_lang_iff`：在 `ResLegal` 下，扩展参考的语言等于 `eacc D (b, S)`，当且仅当读取器精确；
+- `ext_model_lang_strict`：合法但不精确的读取器（什么都不读的 `wait_all`）使参考严格小于 A(P) ∪ γ(S)；
+- `ext_contract_iff`：`ExtContract D S Mr I b` 当且仅当 `SRefinesSim I (rel_of (ext_model b (gamma D S) Mr))`。逐输入的选择 profile 不改变语义，只用于拆分实现一侧的证明；
+- `compatible_not_necessary`：同一个解析器放在两侧时，组合总是良构的，而 `Compatible` 可以不成立。所以 `Compatible` 是充分条件，不是必要条件。分支选择稳定、最终结果稳定、组合解析器良构三者是不同的性质；更弱的语义条件留待研究。
+
+### 28.2 结构化精化预序（BV03–BV05）
+
+- `SLe I M := SRefinesSim I (rel_of M)`：`sle_refl`、`sle_trans`；`SEq` 是相互 `SLe`；
+- `sle_lang`：`SLe` 推出接受语言包含；
+- `SLeast H I M`、`SMinimal H I M`：相对于允许的参考类 H 的最小与极小上界；
+- `self_least`：如果 H 包含实现自身，实现就是最小参考。所以必须预先固定 H；
+- `ExtClass D Rs`：以域 D、残差读取器集合 Rs 构成的扩展参考类；`extclass_wfp`：类中都是良构参考；`extclass_contract`：类中参考的结构化上界给出扩展契约，从而接到 BU。
+
+### 28.3 共同上界、关系语义与最小性（BV06–BV08）
+
+- `no_common_upper`：`take_one req_a` 与 `take_one req_b` 都良构，接受语言相同，边界相同，但读出的请求不 `req_sim`，所以在 `SLe` 下没有任何共同上界；而它们的接受语言当然有共同上界。结构化空间不是上半格；
+- 关系语义（`RLe`、`runion`、`rinter`）：并是最小上界（`runion_upper`、`runion_least`），保持接受稳定和消费前缀充分（`runion_stable`），但不保持函数性（`runion_not_functional`）；交是下界，保持函数性、稳定性和消费前缀充分（`rinter_lower`、`rinter_closed`）；良构解析器的关系三者都满足（`rel_of_properties`）。所以确定性参考的共同上界要退到关系语义才存在，再从关系回到确定性实现需要另外的精化；
+- `sleast_unique`：最小参考在 `SEq` 意义下唯一；`sleast_minimal`：最小推出极小；
+- `minimal_not_least`：类 `two = {take_one req_a, take_one req_b}` 中两者都是极小上界，但没有最小上界。
+
+可计算性：本节不讨论最小参考的计算。
+
+### 28.4 结构的代价（BV09）
+
+- `LangLeast H I M`：在 H 中按接受语言最小的上界；
+- `lang_below_struct`：如果语言最小上界和结构化最小上界都存在，前者的语言包含于后者的语言，即 A* ⊆ A(M*)；
+- `struct_price`：包含可以是严格的。实现 `headp x41 req_a` 只接受以 `A` 开头的输入，读出 `req_a`。在类 `{headp x41 req_b, take_one req_a}` 中，语言最小上界是 `headp x41 req_b`（语言与实现相同，但读出的请求不同），而唯一的结构化上界 `take_one req_a` 接受所有非空输入（例如 `B`）。
+
+所以保留请求内容会付出接受语言精度的代价：接受语言最优未必能在结构化参考中实现。
+
+### 28.5 实现与参考不同的实例（BV10）
+
+`zq`：`zp` 在每个请求后都关闭连接。
+
+- `zq_sle_ext`、`zq_ext_contract`：`zq` 在 `SLe` 下位于扩展参考之下，因此有扩展契约；
+- `zq_differs`：在核心请求 `probe_at 0` 上，`zq` 关闭而参考不关闭，两者不同（单向关闭允许）；
+- `zq_residual`：残差非空；
+- `zq_life_secure`（bridge）：经 BU 的 `ext_life_secure`，`zq` 的每个可达状态满足 `SafeLifeM`（对扩展参考）；`zq_core_closed`：一个读了核心请求并关闭的可达状态，参考在同一输入上不关闭，安全性质在该状态成立；
+- `struct_order_matrix` 汇总本节结论。
+
+### 28.6 限制
+
+- 允许的参考类由人给出；`ExtClass` 是一个自然选择，但类中最小参考的存在条件与计算没有建立。
+- `minimal_not_least`、`struct_price` 都是小的抽象见证，说明一般结论不成立，不是对 HTTP 模型的结论。
+- 真实闭源实现的对应证明仍依赖实现证据、分类依据和观测忠实性。
+
+假设审计：`StructOrder.v` 的结论加入推断块，`ExtInstance.v` 的结论加入 `CheckBU` 块。
+
+## 29. 后续
 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
 - 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能；第 23.5 节给出必要条件：域内残差为空）。
-- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化，BU（第 27 节）把契约与生命周期安全迁移到扩展语义。后续 BV 研究结构化最优近似：确定性结构化语义、允许多种结果的关系语义，以及两者之间的精化；类别的选择依据仍有待研究。Profile v1 保持冻结。
+- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化，BU（第 27 节）把契约与生命周期安全迁移到扩展语义，BV（第 28 节）给出结构化序与最优近似的边界。后续：扩展参考类中最小参考的存在条件与计算、比 `Compatible` 弱的组合条件、类别的选择依据，以及把拒绝状态码与等待语义纳入迁移。Profile v1 保持冻结。
 - 部署元数据：注册表版本与实现构建标识一并纳入 `DeployId`（BO 评审 P2）。
 - 非确定性实现：`conflict_unfaithful` 只对确定性解析器成立。
 - 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。
