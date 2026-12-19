@@ -532,3 +532,201 @@ Section YT.
     split; [intros j; reflexivity|]. split; reflexivity.
   Qed.
 End YT.
+
+(** ** ES33: the connection's events; ES39: prefix stability and compatibility *)
+Section YT2.
+  Variables (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st byte qwrite request).
+  Variable fwd : request -> qwrite.
+  Variables (wb3 : qwrite -> bytes) (view3 : qwrite -> request) (R3 : request -> request -> Prop) (P3 : qwrite -> Prop).
+  Variable mr3 : mreader request byte.
+  Hypotheses (Hf3 : faithful_tr wb3 view3 R3 P3 mr3) (Hs3 : accept_stable mr3).
+  Hypothesis X0 : s_got _ _ _ (s1 x0) = [].
+  Variable ncm : X -> nat.
+  Hypothesis FInit : ncm x0 = 0.
+  Hypothesis NMono : forall x x', StpX x x' -> ncm x <= ncm x'.
+  Variable o : nat -> nat.
+
+  Local Abbreviation St := (CompTrace.st byte qwrite request).
+  Local Abbreviation Step3 := (CompTrace.Step byte qwrite request wb3 P3 mr3).
+  Local Abbreviation got s := (s_got byte qwrite request s).
+  Local Abbreviation fwds s := (s_fwd byte qwrite request s).
+  Local Abbreviation fcl s := (s_fclosed byte qwrite request s).
+  Local Abbreviation bclosed s := (s_bclosed byte qwrite request s).
+  Local Abbreviation xst := (xst X).
+  Local Abbreviation yst := (yst X).
+  Local Abbreviation XStep := (XStep X StpX s1 fwd wb3 P3 mr3).
+  Local Abbreviation YStep := (YStep X StpX s1 fwd wb3 P3 mr3).
+  Local Abbreviation YRunH := (YRunH X x0 StpX s1 fwd wb3 P3 mr3).
+  Local Abbreviation lvx := (lvx X s1 ncm).
+  Local Abbreviation wcl := (wcl X).
+  Local Abbreviation bcl := (bcl X).
+
+  (** The write side's event: how it closed. *)
+  Definition wev (y : yst) : cev := match xa X (ya X y) with Some _ => CWAbort (length (fwds (xb X (ya X y)))) | None => CWClean end.
+
+  Definition cevs (y y' : yst) : list cev :=
+    (if negb (wcl y) && wcl y' then [wev y'] else []) ++ (if negb (bcl y) && bcl y' then [CRClose] else []).
+
+  Fixpoint cpairs (l : list yst) : list cev :=
+    match l with
+    | Y :: r => match r with Y' :: _ => cevs Y Y' ++ cpairs r | [] => [] end
+    | [] => []
+    end.
+
+  (** The connection trace of a run. *)
+  Definition ctrace (hs : list (yst * list (obs X))) (y : yst) : list cev := cpairs (map fst hs ++ [y]).
+
+  Definition isR (c : cev) : bool := match c with CRClose => true | _ => false end.
+
+  Lemma isR_wev y : isR (wev y) = false.
+  Proof. unfold wev. destruct (xa X (ya X y)); reflexivity. Qed.
+
+  Lemma cpairs_cc a b r : cpairs (a :: b :: r) = cevs a b ++ cpairs (b :: r).
+  Proof. reflexivity. Qed.
+
+  Lemma cpairs_snoc l Y Y' : cpairs (l ++ [Y; Y']) = cpairs (l ++ [Y]) ++ cevs Y Y'.
+  Proof.
+    induction l as [|a l IH]; [cbn; rewrite !app_nil_r; reflexivity|].
+    destruct l as [|b l].
+    - cbn. rewrite !app_nil_r. reflexivity.
+    - change ((a :: b :: l) ++ [Y; Y']) with (a :: b :: (l ++ [Y; Y'])).
+      change ((a :: b :: l) ++ [Y]) with (a :: b :: (l ++ [Y])).
+      rewrite !cpairs_cc. change (b :: l ++ [Y; Y']) with ((b :: l) ++ [Y; Y']).
+      change (b :: l ++ [Y]) with ((b :: l) ++ [Y]). rewrite IH, app_assoc. reflexivity.
+  Qed.
+
+  Lemma ctrace_snoc hs y l y' : ctrace (hs ++ [(y, l)]) y' = ctrace hs y ++ cevs y y'.
+  Proof. unfold ctrace. rewrite map_app, <- app_assoc. cbn. exact (cpairs_snoc _ y y'). Qed.
+
+  Lemma step3_bclosed s e s' : Step3 s e s' -> bclosed s = true -> bclosed s' = true.
+  Proof. intros St B. inversion St; subst; cbn in *; congruence. Qed.
+
+  Lemma bcl_mono y l y' : YStep y l y' -> bcl y = true -> bcl y' = true.
+  Proof.
+    intros St B. unfold ESClose.bcl in *.
+    destruct St as [a l a' Sx|a l a' Sx Nw|a Eq Ea Fc|x r q n s ab c]; cbn [ya] in *; [| |exact B|exact B];
+      destruct Sx as [x x' q n s ab c Sx G|x x' q n s ab c r Sx G|x q n s ab c r Er|x r q n s s' ab c Wr|x q n s s' ab c e Bv Wr
+                     |x r q n s s' k c Ab|x r q n s ab c Fk]; cbn [xb] in *; try exact B; eapply step3_bclosed; eassumption.
+  Qed.
+
+  Lemma yinit_open : wcl (yinit X x0) = false /\ bcl (yinit X x0) = false.
+  Proof. split; reflexivity. Qed.
+
+  (** Each side's closing event occurs at most once, exactly when that side is closed, and says how. *)
+  Theorem es_ctrace y hs : YRunH y hs ->
+    filter isR (ctrace hs y) = (if bcl y then [CRClose] else []) /\
+    filter (fun c => negb (isR c)) (ctrace hs y) = (if wcl y then [wev y] else []) /\
+    (wcl y = true -> (wev y = CWClean <-> yz X y = true) /\
+                     (forall j, wev y = CWAbort j <-> xa X (ya X y) <> None /\ j = length (fwds (xb X (ya X y))))).
+  Proof.
+    intros H. split; [|split].
+    - induction H as [|y y' hs l H IH St]; [reflexivity|].
+      rewrite ctrace_snoc, filter_app, IH. unfold cevs. rewrite filter_app.
+      destruct (bcl y) eqn:B.
+      + rewrite (bcl_mono _ _ _ St B). cbn. destruct (negb (wcl y) && wcl y'); cbn; rewrite ?isR_wev; reflexivity.
+      + destruct (bcl y'); cbn; destruct (negb (wcl y) && wcl y'); cbn; rewrite ?isR_wev; reflexivity.
+    - induction H as [|y y' hs l H IH St]; [reflexivity|].
+      rewrite ctrace_snoc, filter_app, IH. unfold cevs. rewrite filter_app.
+      pose proof (es_yinv _ _ _ _ _ _ _ _ _ _ H) as I.
+      destruct (wcl y) eqn:W.
+      + destruct (es_wclosed_frozen X StpX s1 fwd wb3 P3 mr3 y l y' I St W) as (W' & Fw & Ea & _).
+        rewrite W'. cbn. destruct (negb (bcl y) && bcl y'); cbn; unfold wev; rewrite Ea, Fw; reflexivity.
+      + destruct (wcl y'); cbn; destruct (negb (bcl y) && bcl y'); cbn; rewrite ?isR_wev; reflexivity.
+    - intros W. destruct (es_yinv _ _ _ _ _ _ _ _ _ _ H) as (_ & _ & _ & Cl). unfold ESClose.wcl in W. unfold wev.
+      destruct Cl as [(Ea & Fc & _)|(Z & r & k & Ea & _)]; rewrite Ea.
+      + rewrite Fc in W. cbn in W. split; [split; auto|]. intros j. split; [discriminate|intros (N & _); contradiction].
+      + split; [split; [discriminate|congruence]|]. intros j. split; [intros E; injection E as <-; split; [discriminate|reflexivity]|].
+        intros (_ & ->). reflexivity.
+  Qed.
+
+  (** *** ES39: prefix stability *)
+  Lemma ykind_step y hs l y' j : YRunH y hs -> YStep y l y' -> j < lvx 3 (ya X y) -> kind X (ya X y') j = kind X (ya X y) j.
+  Proof.
+    intros H St Lj. destruct (es_yinv _ _ _ _ _ _ _ _ _ _ H) as (_ & _ & _ & Cl).
+    destruct St as [a l a' Sx|a l a' Sx Nw|a Eq Ea Fc|x r q n s ab c]; cbn [ya yz] in *; [| |reflexivity|reflexivity].
+    - destruct Sx as [x x' q n s ab c Sx G|x x' q n s ab c r Sx G|x q n s ab c r Er|x r q n s s' ab c Wr|x q n s s' ab c e Bv Wr
+                     |x r q n s s' k c Ab|x r q n s ab c Fk]; try reflexivity; cbn [xb xa xc ESAbortTrace.lvx] in *.
+      + assert (Fo : fcl s = false) by (inversion Wr; subst; assumption).
+        destruct Cl as [(-> & _ & _ & Hc)|(_ & r' & k & _ & D & _)]; [|cbn [xb] in D; congruence]. rewrite (Hc eq_refl) in Lj. cbn in Lj.
+        rewrite !(kind_wr X x0 ncm FInit); [reflexivity|cbn; lia|]. cbn. rewrite (proj1 (write_fwds _ _ _ _ _ _ Wr)), length_app. lia.
+      + unfold kind. cbn [xb xa]. rewrite (proj1 (bev_fwds _ _ _ _ _ _ Bv Wr)). reflexivity.
+      + assert (Fo : fcl s = false) by (inversion Ab; subst; assumption).
+        destruct Cl as [(_ & _ & _ & Hc)|(_ & r' & k' & D & _)]; [|discriminate D]. rewrite (Hc eq_refl) in Lj. cbn in Lj.
+        rewrite !(kind_wr X x0 ncm FInit); [reflexivity|cbn; lia|]. cbn. rewrite (proj2 (abort_got _ _ _ _ _ _ _ Ab)). lia.
+    - destruct Cl as [(Ea & Fc & _)|(D & _)]; [|discriminate D].
+      destruct Sx as [x x' q n s ab c Sx G|x x' q n s ab c r Sx G|x q n s ab c r Er|x r q n s s' ab c Wr|x q n s s' ab c e Bv Wr
+                     |x r q n s s' k c Ab|x r q n s ab c Fk]; try reflexivity; cbn [xb xa xc ESAbortTrace.lvx] in *.
+      + exfalso. exact (nowa_write X _ Nw).
+      + unfold kind. cbn [xb xa]. rewrite (proj1 (bev_fwds _ _ _ _ _ _ Bv Wr)). reflexivity.
+      + exfalso. exact (nowa_abort X _ _ Nw).
+  Qed.
+
+  Lemma ykind_run y' H : YRunH y' H -> forall y, In y (map fst H ++ [y']) ->
+    lvx 3 (ya X y) <= lvx 3 (ya X y') /\ forall j, j < lvx 3 (ya X y) -> kind X (ya X y') j = kind X (ya X y) j.
+  Proof.
+    induction 1 as [|b y' H0 l HH IH St]; intros y I.
+    - destruct I as [<-|[]]. split; [lia|reflexivity].
+    - rewrite map_app in I. cbn in I. rewrite <- app_assoc in I. cbn in I.
+      apply in_app_or in I as [I|[<-|[<-|[]]]].
+      + destruct (IH y (in_or_app _ _ _ (or_introl I))) as (Le & K). pose proof (ylv_mono X x0 StpX s1 fwd wb3 P3 mr3 ncm FInit NMono _ _ _ St 3) as M.
+        split; [lia|]. intros j Lj. rewrite (ykind_step b H0 l y' j HH St ltac:(lia)). exact (K j Lj).
+      + pose proof (ylv_mono X x0 StpX s1 fwd wb3 P3 mr3 ncm FInit NMono _ _ _ St 3) as M. split; [exact M|].
+        intros j Lj. exact (ykind_step _ _ _ _ j HH St Lj).
+      + split; [lia|reflexivity].
+  Qed.
+
+  Lemma yrunh_prefix y' H : YRunH y' H -> forall hs y l ext, H = hs ++ (y, l) :: ext -> YRunH y hs.
+  Proof.
+    induction 1 as [|b b' H0 l0 HH IH St]; intros hs y l ext E.
+    - destruct hs; discriminate E.
+    - induction ext as [|z ext' _] using rev_ind.
+      + apply app_inj_tail in E as (-> & E). injection E as -> ->. exact HH.
+      + rewrite app_comm_cons, app_assoc in E. apply app_inj_tail in E as (E & _). exact (IH _ _ _ _ E).
+  Qed.
+
+  Theorem es_ytrace_prefix y' hs y l ext : YRunH y' (hs ++ (y, l) :: ext) -> YBd X s1 ncm (hs ++ (y, l) :: ext) y' ->
+    YRunH y hs /\ exists R, ytrace X s1 ncm o (hs ++ (y, l) :: ext) y' = ytrace X s1 ncm o hs y ++ R.
+  Proof.
+    intros H B. pose proof (yrunh_prefix _ _ H hs y l ext eq_refl) as H'.
+    assert (E : map fst (ymap X (hs ++ (y, l) :: ext)) ++ [ya X y'] = map fst (ymap X hs) ++ ya X y :: (map fst (ymap X ext) ++ [ya X y'])).
+    { unfold ymap. rewrite !map_app. cbn. rewrite <- app_assoc. reflexivity. }
+    assert (B' : YBd X s1 ncm hs y).
+    { intros Y I. apply B. rewrite E. apply in_app_or in I as [I|[<-|[]]]; apply in_or_app; [left; exact I|right; left; reflexivity]. }
+    split; [exact H'|]. unfold ytrace, ESAbortTrace.xtrace, xblk.
+    rewrite E, blk_app, flat_map_app. eexists. f_equal.
+    apply flat_map_ext_in'. intros (k, j) I.
+    apply (blk_in _ _ _ _ _ (ylrun X x0 StpX s1 fwd wb3 view3 R3 P3 mr3 Hf3 Hs3 X0 ncm FInit NMono y hs H' B')) in I as (Lk & Lj).
+    destruct k as [|[|[|[|[|k]]]]]; try reflexivity. cbn [evX].
+    assert (Ia : In y (map fst (hs ++ (y, l) :: ext) ++ [y'])) by (rewrite map_app; cbn; apply in_or_app; left; apply in_or_app; right; left; reflexivity).
+    rewrite (proj2 (ykind_run y' _ H y Ia) j Lj). reflexivity.
+  Qed.
+
+  (** *** ES39: on an asynchronous run (ES-I/ES-II), [xtrace] is [gtrace] *)
+  Lemma lvx_xl k a : lvx k (xl X a) = ESTrace.lv X s1 ncm k a.
+  Proof. destruct k as [|[|[|[|[|k]]]]]; cbn; lia. Qed.
+
+  Lemma blk_xl l : blk xst 5 lvx (map (xl X) l) = blk (ast X) 5 (ESTrace.lv X s1 ncm) l.
+  Proof.
+    induction l as [|a l IH]; [reflexivity|]. destruct l as [|b l]; [reflexivity|].
+    change (map (xl X) (a :: b :: l)) with (xl X a :: xl X b :: map (xl X) l).
+    rewrite !blk_cc. change (xl X b :: map (xl X) l) with (map (xl X) (b :: l)). rewrite IH. f_equal.
+    unfold sblk, lvl. apply flat_map_ext'. intros k. rewrite !lvx_xl. reflexivity.
+  Qed.
+
+  Theorem es_xtrace_gtrace a hs : ARunH X x0 StpX s1 fwd wb3 P3 mr3 a hs -> Bd X s1 ncm hs a ->
+    xtrace X s1 ncm o (map (fun p => (xl X (fst p), snd p)) hs) (xl X a) = gtrace X s1 ncm o hs a /\
+    wtrace X s1 ncm o (map (fun p => (xl X (fst p), snd p)) hs) (xl X a) = gtrace X s1 ncm o hs a.
+  Proof.
+    intros H B. pose proof (arunh_lrun X x0 StpX s1 fwd wb3 view3 R3 P3 mr3 Hf3 Hs3 X0 ncm FInit NMono a hs H B) as LR.
+    assert (Eb : xblk X s1 ncm (map (fun p => (xl X (fst p), snd p)) hs) (xl X a) = ablk X s1 ncm hs a).
+    { unfold xblk, ablk. rewrite map_map. cbn. change (xl X a :: []) with (map (xl X) [a]).
+      rewrite <- map_map with (f := fst) (g := xl X), <- map_app. apply blk_xl. }
+    assert (Ex : forall b, In b (ablk X s1 ncm hs a) -> evX X o (xl X a) b = evG o b /\ evW X o (xl X a) b = evG o b).
+    { intros (k, j) I. apply (blk_in _ _ _ _ _ LR) in I as (Lk & Lj).
+      destruct k as [|[|[|[|[|k]]]]]; try (split; reflexivity); try lia.
+      cbn [ESTrace.lv] in Lj.
+      assert (K : kind X (xl X a) j = KWr) by (unfold kind; cbn [xl xb xa]; destruct (Nat.ltb_spec j (length (fwds (ab X a)))); [reflexivity|lia]).
+      unfold ESAbortTrace.evX, evW. rewrite K. split; reflexivity. }
+    unfold ESAbortTrace.xtrace, wtrace, gtrace. rewrite Eb. split; apply flat_map_ext_in'; intros b I; apply Ex; exact I.
+  Qed.
+End YT2.
