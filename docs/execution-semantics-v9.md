@@ -194,7 +194,7 @@ DA 分支的 `DAH1.H1Rep` 是“能由一个良构配置表示”的历史类，
 
 **引用时的量词。** `H_contract = ExactRep` 是对合同实例并集的陈述；单个固定合同实例只满足 `H_exec(I) ⊆ ExactRep`。`ESReach.ulp_uniform` 的等号只对所构造的那个实例成立，它使用抽象载体，不能解释为现实 HTTP 实现具有同样的表达能力。
 
-**与 DA 的接口。** DA 的历史结论有两种读法：在 `ExactRep` 上，它们与合同执行的结论完全一致（双向迁移）；在 `H1Rep \ ExactRep` 上，它们描述的是违反读方合同的执行。DA 的 `H1Rep` 定义不变；它对合同执行是过近似。
+**与 DA 的接口。** DA 的历史结论有两种读法：在 `ExactRep` 上，它们与合同执行的结论完全一致（双向迁移）；在 `H1Rep \ ExactRep` 上，它们描述的是违反读方合同的抽象实例的模型执行。DA 的 `H1Rep` 定义不变；它对合同执行是过近似。
 
 **与 PF 的接口。** 按 PF-RQ4 的说法，`H1Rep` 是合同执行历史的过近似：`H1Rep` 上的安全结论迁移到合同执行（`ESReach.da_to_es` 加 `ESReach.exactrep_h1rep`），`H1Rep` 上的违反不一定迁移（`ESReachWitness.h1rep_unsafe`）。`ExactRep` 对合同实例并集是精确的：其上普遍成立的性质迁移到每个合同执行，其上的违反迁移到某个合同实例（`ESReach.contract_layer`）；但某个合同实例上的违反不保证其他固定实例也有。
 
