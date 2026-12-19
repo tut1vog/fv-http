@@ -28,9 +28,10 @@ flowchart TD
     J["定义充分性 DA"] -->|已证：独立原则 ⇔ SD 载体上的 NoBV| H
     F -->|已证：h2_joint_full、impl_chain_secure、es_h2_async 等| I
     I -.->|概念：等级与证据分类，CI 审计| K["Assurance 与可信基"]
-    PF["证明与证伪 PF<br/>对偶、判定器、三值结果、部分证明、一致性、迁移"] -.->|概念：抽象理论| K
+    PF["证明与证伪 PF<br/>对偶、判定器、三值结果、部分证明、一致性、迁移、保证表示"] -.->|概念：抽象理论；已证：AssureMatrix（矩阵与三条配对定理）| K
     INV["统一不变量框架 INV<br/>归纳、历史与事件、模拟迁移"] -->|已证：pinv_ind、res_fwdsim、share_fwdsim| G
     C1 -->|已证：ProfileAssure（接受语言）| PF
+    IL["互操作语言 IL<br/>接收者族、三层语言、最大性、前缀码刻画"] -->|已证：il_compose、il_galois| F
     X["现实中的走私类别<br/>RFC、CWE、PortSwigger、学术文献"] -.->|概念：条件对应（C 级），专家审阅待做 O2-r| H
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
 ```
@@ -45,8 +46,8 @@ flowchart TD
 | Profile v1 → Profile v2 | 已证 | `ProfileV2.profile_v2_baseline` | 七个命题；扩展参考 `ext_model` 在残差类别上用残差读取器，其余输入用 v1 的 `spec`（`docs/profile-research-summary.md` 第 2 节） |
 | 实现函数模型 → Profile | 已证 | `NgxChunked.ngx_refines`、`ngx_headers_refines`、`hap_req_agree`、`node_req_agree`、`pg_default_agree` 等（[`theorems.md`](theorems.md) 第 3 节） | 函数模型对 profile 的全称精化（等级 L3） |
 | profile 模型 → Profile | 概念 | `docs/*-profile.md`、`docs/impl-evidence.md` | 没有函数模型，profile 是按源码、文档与有限实测写出的；闭源时只能得到候选 profile（`UpperEvidence.consistency_not_coverage`） |
-| VST 代码证明 → 函数模型 | 已证，分两个工具链 | nginx：14 个单元（`implementations/nginx/proofs/`）+ 桥接定理（`BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh`、`BridgeStatusLine`、`BridgeProxyRequest`）；HAProxy、curl 见各自目录 | VST 证明在 Rocq 9.1.1 下检查，桥接在 Rocq 9.3 下检查，两边引用同一份纯模型源文件（`implementations/nginx/model/`）。被调方合同是假设，其中 3 条调用边已用 `funspec_sub` 连到被调方证明（CL，`contract-links.tsv`）；其余见 [`limitations.md`](limitations.md) 第 2 节 |
-| 实现调用方 → 判定函数 | 已证（请求行、头部、请求体三段，及段间交接） | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req`、`CallerHandoff.unified_c_req`、`ImplDecide.c_req_refines` | 交接两端是 VST 定理，单元之间的字段对应（两个 shim 的布局不同）与初始化函数的合同仍是前提（`docs/impl-closure.md` CH、CL 节） |
+| VST 代码证明 → 函数模型 | 已证，分两个工具链 | nginx：14 个单元（`implementations/nginx/proofs/`）+ 桥接定理（`BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh`、`BridgeStatusLine`、`BridgeProxyRequest`）；HAProxy、curl 见各自目录 | VST 证明在 Rocq 9.1.1 下检查，桥接在 Rocq 9.3 下检查，两边引用同一份纯模型源文件（`implementations/nginx/model/`）。被调方合同是假设，其中 4 条调用边已用 `funspec_sub` 或同一合同连到被调方证明（CL、UL，`contract-links.tsv`）；请求行处理与 `parse_request_line` 共用一份 shim（`clight/_shared/`）；其余见 [`limitations.md`](limitations.md) 第 2 节 |
+| 实现调用方 → 判定函数 | 已证（请求行、头部、请求体三段，及段间交接） | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req`、`CallerHandoff.unified_c_req`、`ImplDecide.c_req_refines` | 交接两端是 VST 定理，单元之间的字段对应（多数单元的 shim 布局不同，UL 正在统一）与初始化函数的合同仍是前提（`docs/impl-closure.md` CH、CL、UL 节） |
 | Profile → 精化与系统组合 | 已证 | `Refine.compose`、`Pair.pair_ngx_ngx`、`Pair.ngx_fwd_is_qser`、`DownOrder.ngx_h3_downgrade`、`XSpec.h2_xsecure` | 前端写出器多是读源码写的模型，配对结论大多只到 L1；nginx 默认配置作前端例外 |
 | Profile v2 → 组合 | 已证（经 EA3） | `ProfileV2Life.v2_lifecycle_baseline`、`ExtLifecycle.ext_life_secure` | 扩展 profile 的生命周期安全，前提是扩展契约与残差读取器良构、相容 |
 | 实现状态机 → 链模型 | 已证 | `ImplConn.csim`、`ImplConn.creach_jreach`、`ImplSecure.impl_chain_secure`、`ImplScope.impl_chain_secure_scoped` | nginx HTTP/1.1 路径的连接状态机单步模拟到 `ChainTrace.JStep` |
@@ -62,8 +63,9 @@ flowchart TD
 | 组合 → 安全性质 | 已证 | `SDCoreJoint.h2_joint_full`、`SDCoreJoint.h3_joint_full`、`ImplSecure.impl_no_smuggle` | 前提是读写契约与中间节点、后端的 `HopSpec` |
 | DA → SD v1.0 | 已证（数学层） | `DACompare.dtoken_iff`、`DAAbs.evsafe_iff`、`DAH1.nobv_k3`、`DAMux.msafe_iff`、`DAMux.evsafe_msafe` | 从不引用 SD 定义的独立原则出发，在共享载体上重新得到 SD 的判定；独立性由 `scripts/da-indep.py` 检查 |
 | 现实走私类别 → SD v1.0 | 概念（条件对应）；专家审阅待做（外部义务 O2-r） | `DAExternal.bv_iff_readings`、`DAExternal.core_readings`、`docs/da-external-v1.md`、`docs/da-external-v2.md`；`docs/kettle-mapping.md` 只是覆盖证据 | SD 刻画现象层。¬`HopSI` 与 RFC 9112 §11.2、PortSwigger、T-Reqs、Gudifu 的读法有条件对应；¬`Exclusive` 是身份唯一性扩展，无外部文献支持；CWE-444 更宽。读法是否代表作者原意不能由定理担保 |
-| 证明与证伪 PF → Assurance | 概念（PF 内部已证） | `PFDual.calib_not_safe_violation_dne`、`PFDecide.sound_both_iff`、`PFVerdict.unknown_on_both`、`PFRoute.pf15_partial_sound`、`PFInfo.forget_information_loss`、`PFCons.valid_nv`、`PFCons.top_iff_unsat`、`PFTransfer.safe_transfer`、`PFTransfer.spurious_counterexample`；[`pf-v1.md`](pf-v1.md) 到 [`pf-v5.md`](pf-v5.md) | PF 在抽象轨迹语义上说明验证结论凭什么可信：证不出安全与不安全的距离、Unknown 的含义、部分证明的保证、保证非空的条件（一致性、证据合并），以及模型结论迁移到系统所需的覆盖、欠近似与性质保持。还没有把 SD、Profile 或 ES 的结论套进 PF 的 `Sys`、`Route` 中，迁移条件已在抽象层建立（PF-IV）；与 Profile 的连接见下一行 |
+| 证明与证伪 PF → Assurance | 概念（PF 内部已证） | `PFDual.calib_not_safe_violation_dne`、`PFDecide.sound_both_iff`、`PFVerdict.unknown_on_both`、`PFRoute.pf15_partial_sound`、`PFInfo.forget_information_loss`、`PFCons.valid_nv`、`PFCons.top_iff_unsat`、`PFTransfer.safe_transfer`、`PFTransfer.spurious_counterexample`；`PFAssure.chain_keeps_hyps`、`PFAssure.level_separation`、`AssureMatrix.report_env_none`；[`pf-v1.md`](pf-v1.md) 到 [`pf-v6.md`](pf-v6.md) | PF 在抽象轨迹语义上说明验证结论凭什么可信：证不出安全与不安全的距离、Unknown 的含义、部分证明的保证、保证非空的条件（一致性、证据合并），以及模型结论迁移到系统所需的覆盖、欠近似与性质保持。还没有把 SD、Profile 或 ES 的结论套进 PF 的 `Sys`、`Route` 中，迁移条件已在抽象层建立（PF-IV）；与 Profile 的连接见下一行。PF-VI 给出统一的保证表示（主张、假设、证据、四层可信基），`theories/AssureMatrix.v` 把 assurance 矩阵与三条配对定理写成主张；逐条审计具体定理是 PF-VII |
 | Profile v1 → 证明与证伪 PF | 已证（接受语言） | `ProfileAssure.upper_covers`、`ProfileAssure.candidate_assurance`、`ProfileAssure.accept_not_parse`、`ProfileAssure.consistency_no_cover`；[`pf-v5.md`](pf-v5.md) | `Upper` 是 PF 的覆盖，候选集合是 PF 的相容世界；结论只关于接受语言与只依赖输入的解析层性质，请求边界等解析结果的性质不随 `Upper` 迁移 |
+| 互操作语言 IL → 组合 | 已证 | `ILCore.compatW_iff`、`ILCore.ILw_is_greatest`、`ILCore.il_galois`、`ILCore.il_compose`、`ILCore.ils_compose_progress`、`ILCore.ilp_exact`、`ILWitness.weak_not_strong`、`ILByte.ilp_prefix_view`、`ILCode.rel_char`、`ILCode.finite_char`；[`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md) | 对接收者族，`compose` 需要的写出类 `W` 的最大者就是 Weak IL；Strong、Persistent 两层在连接上给出更强的结论。最大性是展开定义即得的基础性质。IL-II 给出不提接收者的刻画：可被某个接收者以 Persistent 语义实现的语言恰好是非空、观察一致的前缀码（无限语言的可计算版本只有充分条件）；流式可实现性未做 |
 | 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 

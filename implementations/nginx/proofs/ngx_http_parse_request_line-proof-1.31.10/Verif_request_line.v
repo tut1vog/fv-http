@@ -239,7 +239,7 @@ Proof.
   assert (Pbuf : isptr buf) by (destruct FCb; auto).
   assert (LEN := array_len_fits _ _ FCb).
   assert (Hq0 : 0 <= sst_code (s_q m0) <= 26) by (destruct (s_q m0); simpl; lia).
-  unfold req_rep.
+  rewrite req_open. rl_simpl.
   forward.
   forward.
   rewrite Int64.unsigned_repr by rep_lia.
@@ -248,8 +248,7 @@ Proof.
   continue: (CONT shr shb shs shu r b buf s cap pos m0 fx gv)
   break: (BRK shr shb shs shu r b buf s cap pos m0 fx gv).
   - unfold INV. Exists pos m0.
-    erewrite <- sep_cons_app by (apply req_split).
-    unfold rest_at, req_rep. entailer!!.
+    rl_simpl. entailer!!.
     rewrite sublist_nil. reflexivity.
   - unfold INV. Intros k m. rl_simpl.
     match goal with H : run _ _ _ _ = OAgain _ _ |- _ => rename H into Hrun end.
@@ -337,7 +336,7 @@ Proof.
     forward.
     forward.
     forward.
-    rewrite Hp. rewrite req_split. res_simpl. cbn [fold_right_sepcon].
+    rewrite Hp. res_simpl. unfold req_at. cbn [fold_right_sepcon].
     rewrite Int.signed_repr by (destruct (s_q m); simpl; rep_lia).
     entailer!!.
 Qed.

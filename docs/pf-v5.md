@@ -56,7 +56,7 @@
 - 候选 profile 是世界：框架 `ProfileAssure.cand_frame` 的世界是 profile，目标是「该 profile 上安全」。证据状态 `ProfileAssure.cand_ev` 每个探针观察一条断言（`ProfileAssure.factsE_ev_list`）。
 - 证据状态可满足 ⇔ 推断返回一致结果（`ProfileAssure.cand_sat_iff`，经 `UpperEvidence.obs_consistent_iff_infer`）；PF 的保证 ⇔ 所有候选安全（`ProfileAssure.cand_entails_iff`）；某个 profile 是正确世界 ⇔ 它与观察一致（`ProfileAssure.cand_valid_iff`）。
 
-**三个条件，三种责任。**
+**三种保证责任（第六阶段更正，PF-F04）。** C1、C2、C3 不是三个相互独立的必要条件：C2 ⇒ C1（`ProfileAssure.c2_c1`），迁移定理只用 C2 ∧ C3（`ProfileAssure.candidate_assurance`）。三者的区别在于各自承担的证明责任，以及缺了哪一个会出什么问题：
 
 | 条件 | 定义 | 责任 |
 | --- | --- | --- |
@@ -64,7 +64,7 @@
 | C2 | `ProfileAssure.C2` = `UpperRepresented`：某个候选覆盖实现 | 实际覆盖，把模型连到实现 |
 | C3 | `ProfileAssure.C3`：所有候选在性质上安全 | 模型层的安全 |
 
-- 正面结论：C2 ∧ C3 ⇒ 实现安全（`ProfileAssure.candidate_assurance`）；C2 ⇒ C1（`ProfileAssure.c2_c1`）；此时 PF 意义下的保证非空（`ProfileAssure.candidate_assurance_nv`）。
+- 正面结论：C2 ∧ C3 ⇒ 实现安全（`ProfileAssure.candidate_assurance`）。C1 不是额外前提：C2 已经蕴含它（`ProfileAssure.c2_c1`），此时 PF 意义下的保证非空（`ProfileAssure.candidate_assurance_nv`）。单独列出 C1，是因为在没有覆盖证据时，它仍是能单独检查的一项（候选集合是否为空可以计算），而它不成立时 C3 是空真的。
 - C1 ∧ C3 不够，缺少 C2 时实现可以违反（`ProfileAssure.c1_c3_not_c2`，`no_root`）。
 - 没有 C1 时 C3 对任何性质都成立，包括处处为假的性质（`ProfileAssure.no_c1_vacuous`，经 `PFCons.unsat_entails_all`）；具体实例里实现确实违反该性质（`ProfileAssure.vacuous_example`）。
 - C1 ∧ C2 不够，C3 必须单独建立（`ProfileAssure.c3_needed`）。
@@ -78,7 +78,9 @@
 ## 5. PF47–PF48：证据一致性与保证单调性
 
 - 观察证据的合并就是 PF-III 的 `mergeE`（`ProfileAssure.merge_cand`，经 `Candidates.cand_app`、`PFCons.mergeE_facts`）。
-- **分别一致、合并不一致**：E1 = 探针 0 被接受，E2 = 探针 0 被拒绝。两者各有候选（lenient、strict），合并后没有候选，于是蕴含 False（`ProfileAssure.pf47_jointly_unsat`）。这样的证据不可能来自同一个实现（`ProfileAssure.pf47_not_one_impl`）。同一实现的真实观察总是联合一致的（`ProfileAssure.true_obs_joint`）。
+- **分别一致、合并不一致**：E1 = 探针 0 被接受，E2 = 探针 0 被拒绝。两者各有候选（lenient、strict），合并后没有候选，于是蕴含 False（`ProfileAssure.pf47_jointly_unsat`）。这样的证据不可能来自同一个实现（`ProfileAssure.pf47_not_one_impl`）。反过来，`ProfileAssure.true_obs_joint` 说的是一个有前提的结论（第六阶段更正，PF-F05）：若实现 `I` 的全部探针观察 `E_box (oracle_of I)` 已经有一个相容候选（C1），那么它的任意两个子集合并后仍可满足。它不说「同一实现的真实观察总是联合一致」：
+  - 前提 C1 是关于全部观察的，不能从两个子集各自可满足推出；
+  - 观察之间相容，也不等于当前 Profile 语言能表达实现：`no_root` 的全部探针观察有相容的候选（推断出的 profile），所以 C1 成立，这条定理适用；但没有任何 profile 覆盖 `no_root` 的接受语言，C2 不成立（`ProfileAssure.consistency_no_cover`、`ProfileAssure.c2_lost`）。相容性是证据之间的性质，可表达性是 Profile 语言相对实现的性质，两者要分别建立。
 - **单调性**：增加证据只缩小候选集合，所以 C3 保持（`ProfileAssure.c3_monotone`；PF 形式 `ProfileAssure.c3_monotone_pf`，经 `PFCons.merge_entails_l`）。
 - **非空性可能丢失**：加入冲突证据后保证变成空真（`ProfileAssure.nv_lost`）。
 - **C2 也可能丢失**：
@@ -126,4 +128,4 @@
 2. C2（实际覆盖）不能由有限观察建立（`UpperEvidence.consistency_not_coverage`），只能来自合同、可接受类等外部证据。PF 理论说明了它承担的逻辑责任，但不提供它。
 3. 系统级保证（多组件、连接、部署）没有在这里建模。
 
-**PF-VI（下一阶段）。** 统一理论与阶段闭合：把 PF01–PF49 的结论整理成一份统一的可信保证理论，回答最初的问题，并决定哪些方向留作外部义务。
+**PF-VI（下一阶段，已调整）。** 原计划是统一理论与阶段闭合：把 PF01–PF49 的结论整理成一份统一的可信保证理论，回答最初的问题，并决定哪些方向留作外部义务。 第六阶段审查后改为：PF-VI / PA-I 先统一保证的表示（[`pf-v6.md`](pf-v6.md)），PF-VII / PA-II 审计具体 HTTP 定理，PF-VIII 统一与闭合。

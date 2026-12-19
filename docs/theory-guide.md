@@ -35,13 +35,17 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 不变量框架 | `INVCore.Invariant`、`INVCore.IndInv`、`INVCore.FwdSimStar` | 可达状态上成立、任意状态上保持与归纳不同；历史与事件性质化为历史扩展系统的状态不变量；抽象不变量经模拟迁移 |
 | 资源池与代次 | `ESRes.QStep`、`ESRes.Sim`、`ESRes.RProv` | 只保存 `N` 个槽位，槽位按代次复用；逻辑连接池作为 ghost 历史，只在证明中出现；运行态性质用（槽位，代次，序号）和连接记下的归属请求陈述 |
 | 可达历史层级 | `ESReach.ObserveExec`、`ESReach.ExactRep`、`ESReach.HContract` | 执行产生的 DA 历史；`ExactRep` 是第 j 条消息恰为第 j 次写入的历史，恰好是满足合同的执行能产生的历史 |
+| 互操作语言 | `ILCore.family`、`ILCore.ILw`、`ILCore.ILs`、`ILCore.ILp` | 给定接收者族，族中每个成员都以相同方式读出的写出；三层分别允许拒绝与关闭、要求接受、要求接受且保留后续字节 |
+| 观察一致的前缀码 | `ILCode.PrefixFree`、`ILCode.Coherent`、`ILCode.Realizes` | 没有码字是另一个的真前缀、编码相同则观察相同；恰好是能被某个接收者以 Persistent 语义实现的语言 |
 | 安全与违反 | `PFTrace.Safe`、`PFTrace.Violation` | 抽象系统上「所有允许轨迹满足 P」与「存在不满足 P 的允许轨迹」；二者的对偶各需要什么逻辑原则见 PF04 |
 | 三值验证结果 | `PFVerdict.Verdict` | Safe、Violated、Unknown；Unknown 不蕴含不安全 |
 | 证明路线与部分证明 | `PFOblig.Route`、`PFOblig.Entails` | 一组充分义务；部分证明状态已经给出的保证 |
 | 非空保证 | `PFCons.SatE`、`PFCons.NVEntails` | 存在与事实相容的世界时，保证才不是空真的 |
 | 覆盖与欠近似 | `PFTransfer.Covers`、`PFTransfer.Reflects` | 模型包含系统的全部观察（迁移安全）；模型的每条轨迹都由系统实现（迁移违反） |
-| 候选保证的三个条件 | `ProfileAssure.C1`、`ProfileAssure.C2`、`ProfileAssure.C3` | 候选集合非空、某个候选覆盖实现、所有候选安全；分别排除空真、连接模型与实现、给出模型层安全 |
-| 证据等级 | [`assurance.md`](assurance.md) | L1 只读源码、L2 profile 加有限实测、L3 函数模型全称精化、L4 代码层机器证明 |
+| 候选保证的三个条件 | `ProfileAssure.C1`、`ProfileAssure.C2`、`ProfileAssure.C3` | 候选集合非空、某个候选覆盖实现、所有候选安全；三种保证责任：排除空真、连接模型与实现、给出模型层安全。C2 ⇒ C1，迁移只需 C2 ∧ C3 |
+| 保证主张与报告 | `PFAssure.Claim`、`PFAssure.Report` | 主张 = 对象、范围（输入、配置、语义）、目标、假设；报告列出逻辑、精化、外部假设、剩余义务和最终保证（`Full`、`ConditionalOn`、`Open`） |
+| 可信基四层 | `PFAssure.LogicClosed`、`PFAssure.PremiseClosed`、`PFAssure.RefineClosed`、`PFAssure.EnvClosed` | 逻辑闭合、显式前提、精化、部署；互不蕴含，`Print Assumptions` 只检查第一层 |
+| 证据等级 | [`assurance.md`](assurance.md) | L1 只读源码、L2 profile 加有限实测、L3 函数模型全称精化、L4 代码层机器证明；是工程分类，多维证据只成偏序（`PFAssure.no_faithful_level`） |
 
 ## 3. 阅读路径
 
@@ -66,6 +70,12 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 3. [`pf-v3.md`](pf-v3.md)：保证何时非空、证据何时能合并；第 7 节是各接口「违反」的强度，第 8 节是可信保证的条件。
 4. [`pf-v4.md`](pf-v4.md)：模型里的结论何时适用于系统；第 3 节的表是两个迁移方向各自的条件，第 8 节是迁移边界。
 5. [`pf-v5.md`](pf-v5.md)：已有的 Profile 证据能支持哪些保证；第 7 节是保证矩阵。
+6. [`pf-v6.md`](pf-v6.md)：一条定理通过之后，真实系统得到了什么保证；第 8 节是报告格式与 assurance 矩阵的映射。
+
+### 互操作语言
+
+1. [`il-v1.md`](il-v1.md)：三层定义（第 3 节）、最大性与其理论价值的说明（第 4、7 节）、空真的边界（第 5 节）、与 `compose` 的连接（第 6 节）。
+2. [`il-v2.md`](il-v2.md)：编码结构；第 0 节是摘要，第 5 节是层分离表，第 7 节是可实现性的刻画与缺失条件。
 
 ### 闭源 Profile
 
@@ -76,7 +86,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 
 1. [`assurance.md`](assurance.md)：逐实现的模型与代码关系、按结论的等级矩阵。
 2. [`implementations/README.md`](../implementations/README.md)：代码层证明的组织原则。
-3. [`nginx-port.md`](nginx-port.md)、[`nginx-bridge.md`](nginx-bridge.md)、[`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)：nginx 从 C 到组合定理的每一环；`impl-closure.md` 的 CH、CL 节讲调用方之间的交接与被调方合同的链接。
+3. [`nginx-port.md`](nginx-port.md)、[`nginx-bridge.md`](nginx-bridge.md)、[`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)：nginx 从 C 到组合定理的每一环；`impl-closure.md` 的 CH、CL、UL 节讲调用方之间的交接、被调方合同的链接（链接等级 L1–L3）与结构体布局的统一。
 4. [`trusted-base.md`](trusted-base.md)：顶层定理每个前提的分类。
 
 ### 逐文件
@@ -88,6 +98,6 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 层次 | 文档 | 用法 |
 | --- | --- | --- |
 | 入口 | `README.md`、`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md` | 当前有效的总览 |
-| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA、ES 与 PF 各阶段文档 | 每条研究线的结论 |
+| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA、ES、PF 与 IL 各阶段文档 | 每条研究线的结论 |
 | 审计与可信基 | `assurance*.md`、`trusted-base.md`、`smuggling-trusted-base.md`、`impl-closure.md`、`nginx-port.md` | 前提、证据与 CI 检查 |
 | 历史记录 | `smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等阶段报告 | 保留原样；被后续阶段更正的结论以总结文档为准 |

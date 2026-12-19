@@ -429,10 +429,10 @@ CPJ、CH 之后，调用方单元假设的被调方合同仍按调用方的结�
 
 | 编号 | 调用方 | 被调方 | 调用方假设的合同 | 被调方已证合同 | 结果 |
 | --- | --- | --- | --- | --- | --- |
-| CL03 | 请求行处理 | `parse_request_line` | `Verif_process_line_defs.parse_spec`（在 `REQ`、`rec`、`CONF` 上重述） | `Verif_request_line_defs.ngx_http_parse_request_line_spec` | 布局不同，未链接（A） |
-| CL04 | 头部处理 | `parse_header_line` | `Gprog` 中就是 `Verif_header.ngx_http_parse_header_line_spec` | 同一条 | **L**：`LinkHeader.parse_header_line_linked` |
-| CL05 | chunked 过滤器 | `parse_chunked` | `RbDefs.parse_chunked_spec`（宽 `ngx_buf_t`） | `Verif_chunked.ngx_http_parse_chunked_spec` | **L**：`LinkChunked.parse_chunked_link`、`body_parse_chunked_as_caller` |
-| CL06 | 请求行处理 | `validate_host` | `Verif_process_line_defs.vh_spec`（主机名字节在 `REQ` 的缓冲区里） | `Verif_host.ngx_http_validate_host_spec` | **L**：`LinkHost.validate_host_link`、`body_validate_host_caller_env` |
+| CL03 | 请求行处理 | `parse_request_line` | `Verif_process_line_defs.parse_spec`（在 `REQ`、`rec`、`CONF` 上重述） | `Verif_request_line_defs.ngx_http_parse_request_line_spec` | **L2**（UL 试点）：`LinkReqLine.parse_link`、`body_parse_as_caller`、`body_parse_caller_env` |
+| CL04 | 头部处理 | `parse_header_line` | `Gprog` 中就是 `Verif_header.ngx_http_parse_header_line_spec` | 同一条 | **L1**：`LinkHeader.parse_header_line_linked` |
+| CL05 | chunked 过滤器 | `parse_chunked` | `RbDefs.parse_chunked_spec`（宽 `ngx_buf_t`） | `Verif_chunked.ngx_http_parse_chunked_spec` | **L1**：`LinkChunked.parse_chunked_link`、`body_parse_chunked_as_caller` |
+| CL06 | 请求行处理 | `validate_host` | `Verif_process_line_defs.vh_spec`（主机名字节在 `REQ` 的缓冲区里） | `Verif_host.ngx_http_validate_host_spec` | **L2**：`LinkHost.validate_host_link`、`body_validate_host_caller_env` |
 | CL07a | 请求行处理 | `read_request_header` | 在 `REQ`、`rec` 上重述 | `SpecReadHeader` 的合同（自己的 `req_at`、`rec`） | 布局不同，未链接（A） |
 | CL07b | 头部处理 | `read_request_header` | 在 `req_mem` 上重述 | 同上 | 布局不同，未链接（A） |
 | CL08a | 请求行处理 | `alloc_large_header_buffer` | `alloc_spec`（`AL`） | alloc 单元的合同 | 布局不同，未链接（A） |
@@ -440,12 +440,13 @@ CPJ、CH 之后，调用方单元假设的被调方合同仍按调用方的结�
 
 ### CL02：两个单元的结构体与内存表示
 
-`tools/compare-shims.py` 逐条边比较调用方与被调方 shim 中同名结构体（C 源文件 `clight/<单元>/`）：
+`tools/compare-shims.py` 逐条边比较调用方与被调方 shim 中同名结构体（C 源文件 `clight/<单元>/`）。它用正则表达式取 C 源中的字段名、类型与顺序做比较，是 CI 的一致性检查，不计算 CompCert 的 `sizeof`、`alignof`、`field_offset` 或 `composite_env`，不是布局（不）兼容的形式证明：
 
 - **相同或前缀**：被调方的字段就是调用方结构体的前几个字段，名字、类型、顺序都一样，所以偏移相同。CL04（`ngx_http_request_t` 前 10 个字段，`ngx_buf_t` 前 2 个）、CL05（`ngx_buf_t` 前 2 个，`ngx_http_chunked_t` 相同）、CL06（`ngx_str_t` 相同）属于这一类。这时两个复合类型环境里的 `field_at`、`data_at` 可以机器证明相等（`LinkChunked.fa_pos`、`fa_last`、`ctx_x`，`LinkHost.str_x`、`arr_x`），其余字段作为 frame。
-- **不同**：CL03、CL07a/b、CL08a/b 中被调方用到的字段在调用方结构体里位置不同。例如被调方 `parse_request_line` 的 `ngx_http_request_t` 从 `method` 开始，调用方的从 `connection`、`pool`、`header_in`、`headers_in` 开始；alloc 单元的 `ngx_buf_t` 有 21 个字段，调用方只有 4 个。两个单元描述的不是同一块内存的同一种布局，被调方的 Clight 函数体也是按它自己的偏移编译的。所以这 5 条边上，调用方重述的合同与被调方的合同之间**不存在**可证的 `funspec_sub`，需要先把被调方证明重做在调用方的布局上（或两边改用同一份 shim：nginx 真实字段顺序下各自用到字段的并集）。这与 CH 的段间交接（请求行单元与头部单元的 `ngx_http_request_t` 也不同）是同一个问题。
+- **同一份定义**：CL03 在 UL 之后，两边的 C 都包含 `clight/_shared/ngx_http_reqline_shim.h`，所有共有结构体相同（`ngx_http_request_t` 30 个字段）。脚本读取 `#include "x.h"` 时到 `clight/_shared/` 查找。
+- **不同**：CL07a/b、CL08a/b 中被调方用到的字段在调用方结构体里位置不同（UL 之前 CL03 也是：被调方 `parse_request_line` 的 `ngx_http_request_t` 从 `method` 开始，调用方的从 `connection`、`pool`、`header_in`、`headers_in` 开始）；alloc 单元的 `ngx_buf_t` 有 21 个字段，调用方只有 4 个。两个单元描述的不是同一块内存的同一种布局，被调方的 Clight 函数体也是按它自己的偏移编译的。所以这些边上，现有的两份结构体定义有差异，还没有可用于直接链接的布局兼容性证明；按现有定义，被调方证明的是另一种布局下的函数体。要链接，需要先把被调方证明重做在调用方的布局上（或两边改用同一份 shim：nginx 真实字段顺序下各自用到字段的并集）。这与 CH 的段间交接（请求行单元与头部单元的 `ngx_http_request_t` 也不同）是同一个问题。
 
-`compare-shims.py --check` 在 CI 中运行：标为 `linked` 的边不能有布局不同的结构体，且其定理必须在调用方单元 `result.json` 的 `statements` 里（由 `tools/audit.py` 审计）；标为 `layout` 的边必须确实有布局不同的结构体。
+`compare-shims.py --check` 在 CI 中运行：标为 `linked` 的边不能有布局不同的结构体，且其定理必须在调用方或被调方单元 `result.json` 的 `statements` 里（由 `tools/audit.py` 审计）；标为 `layout` 的边必须确实有布局不同的结构体。
 
 ### CL04、CL05、CL06：已链接的三条边
 
@@ -457,26 +458,74 @@ CPJ、CH 之后，调用方单元假设的被调方合同仍按调用方的结�
 
 ### CL09：链接结果的组合
 
-对三条已链接的边，调用方证明里作为假设的那条合同，现在都有一份函数体证明直接满足它（CL05、CL06 由 `semax_body_funspec_sub`，CL04 本来就是同一条），原来的书面适配论证不再需要。还没有做的是程序级链接：把调用方与被调方两个单元的 Clight 程序合成一个程序并用 `semax_prog`（或 VST 的 VSU）组合。这一步需要两边的复合类型环境相容：CL06 已证子环境关系；CL04、CL05 中被调方的 `ngx_buf_t`/`ngx_http_request_t` 是调用方的前缀而不是同一个定义，`cspecs_sub` 不成立，函数体证明停在被调方的环境里。
+对已链接的边（CL 的三条，加上 UL 试点的 CL03），调用方证明里作为假设的那条合同，现在都有一份函数体证明直接满足它（CL05、CL06 由 `semax_body_funspec_sub`，CL04 本来就是同一条），原来的书面适配论证不再需要。还没有做的是程序级链接：把调用方与被调方两个单元的 Clight 程序合成一个程序并用 `semax_prog`（或 VST 的 VSU）组合。这一步需要两边的复合类型环境相容：CL06、CL03（UL 之后）已证子环境关系；CL04、CL05 中被调方的 `ngx_buf_t`/`ngx_http_request_t` 是调用方的前缀而不是同一个定义，`cspecs_sub` 不成立，函数体证明停在被调方的环境里。
 
 ### CL10：A → L 转换与剩下的前提
 
+L 分三级（链接等级，与 [`assurance.md`](assurance.md) 的 L1–L4 是两套编号）：**L1** 被调方函数体满足调用方要求的合同；**L2** 这一结论在调用方的复合类型环境（`CompSpecs`）中成立；**L3** 调用方与被调方完成程序级链接（`semax_prog` 或 VSU）。目前 CL04、CL05 为 L1，CL03、CL06 为 L2，没有 L3。
+
 | 调用边 | CL 之前 | CL 之后 | 剩下的前提 |
 | --- | --- | --- | --- |
-| CL04 parse_header_line | A（记为被调合同假设） | L | 程序级链接；前缀结构体下的环境相容 |
-| CL05 parse_chunked | A（`funspec_sub` 未机械化，fv-nginx 债务） | L | 同上 |
-| CL06 validate_host | A（书面论证，债务 3） | L（含调用方环境） | 程序级链接；被调方自己的被调（`ngx_pnalloc`）仍是它的假设 |
-| CL03 parse_request_line | A | A | 两边 `ngx_http_request_t` 布局不同；调用方合同还带 `rec`、`CONF`；被调方合同需要 `GLOBALS` 中的 `usual` 表 |
+| CL04 parse_header_line | A（记为被调合同假设） | L1 | 程序级链接；前缀结构体下的环境相容 |
+| CL05 parse_chunked | A（`funspec_sub` 未机械化，fv-nginx 债务） | L1 | 同上 |
+| CL06 validate_host | A（书面论证，债务 3） | L2 | 程序级链接；被调方自己的被调（`ngx_pnalloc`）仍是它的假设 |
+| CL03 parse_request_line | A | L2（UL） | 程序级链接；统一 shim 与真实 nginx 布局的对应（UL04，可信基） |
 | CL07a/b read_request_header | A | A | 布局不同；两边各有自己的事件记录类型 `rec`，还需要事件之间的对应 |
 | CL08a/b alloc_large_header_buffer | A | A | 布局不同（alloc 单元的 `ngx_buf_t` 21 个字段）；alloc 的 `AL` 与被调方后置条件之间还有书面论证（头部单元债务 0、1、3） |
 
-T3 中「被调方合同按调用方重述（A）」一项：8 条边中 3 条消掉，5 条留下，留下的原因由 `compare-shims.py` 给出，不是书面判断。
+T3 中「被调方合同按调用方重述（A）」一项：8 条边中 4 条消掉（CL 3 条，UL 试点 1 条），4 条留下，留下的原因由 `compare-shims.py` 给出，不是书面判断。
 
 **迁移快照与迁移后的演进分开记录。** `implementations/nginx/port-baseline.tsv` 保留移植时每个文件的 fv-nginx 路径与 sha256，不随后续修改变化；`implementations/nginx/units.tsv` 记录当前文件的 sha256，第三列为 `-` 的行是 fv-http 新增的文件（CH 的 `*Hand.v`、CL 的 `Link*.v`，以及为链接而在调用方单元里重复登记的被调方文件）。`check-port.py` 逐个列出与移植快照不同或新增的文件，所以 `units.tsv` 里的哈希不应读作 fv-nginx 原文件的哈希；原始哈希只看 `port-baseline.tsv`。
+
+## UL：统一布局（CL03 纵向试点）
+
+CL 留下的 5 条边都卡在同一处：两个单元各自写了一份精简的 nginx 结构体（shim），字段集合、顺序不同，被调方的函数体是按自己的偏移证明的。UL 先在一条边上把整条路径走通：统一请求行路径的结构体 → 在统一布局下重新验证 `parse_request_line` → 完成 CL03 → 在调用方的类型环境中得到函数体证明。试点可行之后再迁移其余单元；本阶段不增加新的 nginx 函数验证范围。
+
+| 编号 | 内容 | 状态 | 位置 |
+| --- | --- | --- | --- |
+| UL01 | 14 个单元的结构体布局矩阵：每个结构体在每个单元中的字段、各单元是否同一定义、与 nginx 1.31.10 声明的关系 | 完成 | `implementations/nginx/tools/layout-audit.py`、`implementations/nginx/layout-matrix.tsv` |
+| UL02 | 一份权威结构体定义 | 请求行路径完成：`clight/_shared/ngx_http_reqline_shim.h`，调用方与解析器共用；其余单元未迁移 | 同左 |
+| UL03 | CompCert 层的布局核查（偏移、大小、对齐、类型） | 请求行路径完成：`LinkReqLine.reqline_layout` 在两个单元的环境中计算出 `ngx_http_request_t` 312 字节、8 字节对齐、30 个字段的偏移，`ngx_buf_t` 32 字节；`LinkReqLine.cs_sub` 证明解析器的整个复合类型环境包含于调用方的 | `LinkReqLine.v` |
+| UL04 | 统一 shim 与真实 nginx 的对应 | 记为可信基项（见下） | 本节、[`limitations.md`](limitations.md) |
+| UL05 | `parse_request_line` 迁移（CL03） | 完成，L2 | `Verif_request_line_defs.v`、`LinkReqLine.v` |
+| UL06 | `read_request_header`（CL07a/b） | 未开始 | |
+| UL07 | `alloc_large_header_buffer`（CL08a/b） | 未开始 | |
+| UL08 | CL04、CL05 提升到 L2 | 未开始（两边是前缀关系，需要先统一定义） | |
+| UL09 | 统一的 `CompSpecs` | 请求行路径的两个单元已是同一组结构体定义（`cs_sub`）；全局统一未开始 | |
+| UL10 | 自动化布局与链接审计 | `compare-shims.py`、`layout-audit.py` 读取共享头文件；CI 检查 8 条边的状态与定理登记，并把布局矩阵与 `layout-matrix.tsv` 比对 | `.github/workflows/ci.yml` |
+
+### UL02、UL05：统一布局下的解析器
+
+共享头文件取调用方原有的定义（`ngx_http_request_t` 30 个字段、`ngx_buf_t` 4 个字段、`ngx_connection_t` 6 个字段等）：解析器原来的 21 个字段在 nginx 中的相对顺序与调用方一致，是这 30 个字段的子集，所以并集就是调用方的定义。两边 C 文件只把类型与结构体声明换成 `#include`，函数体不变。
+
+解析器的合同改为逐字段：前后置条件持有它读写的 21 个字段（`req_at`，每个字段一条 `field_at`）与 `b->pos`、`b->last`，不再持有整个结构体。其余 9 个字段、`b->start`、`b->end` 与填充都不归它，由调用方作为 frame 保留。这样合同不依赖结构体的总体布局，证明各状态的引理（`Verif_request_line_a.v` … `_m3.v`）原本就是逐字段的，改动只在合同、帧引理（`rest_at`、`MFRAME`）与主证明的开头结尾。审计结果与迁移前相同（`tools/audit.py`：ok）。
+
+### CL03：链接
+
+调用方的 `parse_spec` 补上了被调方需要而原来缺的部分：`WITH gv`、`GLOBALS (gv)` 与 `usual` 表（`usual_at gv`，nginx 中是 `static uint32_t usual[]`，非 `const`，所以份额是 `Ews`）。`usual` 是程序的全局变量，调用方主合同的 `GLOB gv` 也加上了它。调用方单元在这一改动下重新编译、审计通过。
+
+- `parse_link`（L1）：对任意 `rec`、`CONF`，`funspec_sub (snd ngx_http_parse_request_line_spec) (snd (parse_spec rec CONF))`。见证取调用方的 `r`、`b`、缓冲区、模型状态，被调方只保留不写的字段取自调用方的 `o`（`fx_of`）；frame 是 `rec tr`、`CONF` 与 `around`（`REQ` 中解析器不持有的部分）。`buf_split` 把调用方的 4 字段缓冲区拆成字段，`cts_pre`、`cts_post` 在调用方的 `[st, st+cap)` 与解析器的可读字节加其后的 `memory_block` 之间转换；`field_at`、`data_at` 由 `change_composite_env`（`make_cs_preserve`）换到调用方环境。
+- `body_parse_as_caller`（L1）：`semax_body_funspec_sub` 给出解析器的 C 函数体满足调用方假设的合同。
+- `cs_sub`、`body_parse_caller_env`（L2）：解析器的复合类型环境包含于调用方的，`semax_body_cenv_sub` 给出同一结论在调用方环境中成立。
+
+这些定理只依赖 VST 的标准公理，登记在解析器单元的 `result.json` 中（该单元为此额外编译调用方的 `Verif_process_line_defs.v` 与 C 文件）。
+
+### UL04：统一 shim 与真实 nginx
+
+共享头文件是精简的 shim，不是 nginx 的头文件。它与真实 nginx 的对应是可信基项，不是定理，固定条件是：nginx 1.31.10（`tools/nginx-src.sh` 校验源码包的 sha256）；Clight 由 CompCert 3.18 的 `clightgen` 按 arm64-macosx 配置生成。已知的对应关系与差异：
+
+- `ngx_http_request_t` 的 30 个字段都是 nginx 结构体的字段，且相对顺序与 nginx 一致（`layout-matrix.tsv`：`nginx order`）；`ngx_connection_t` 的 6 个字段相对顺序与 nginx 不同（沿用调用方原有的 shim）。
+- shim 省略了大量字段，所以它的偏移、大小（`reqline_layout`）不是 nginx 的；函数体证明按字段名访问，结论对 shim 的布局成立。把结论推到真实 nginx，依赖「被证明的函数只访问这些字段，且字段类型与 nginx 一致」这一书面对应。
+- 字段类型逐一取自 nginx 声明，未做机器比较（`layout-audit.py` 只比较字段名与顺序）。
+
+### 试点之后
+
+试点说明统一布局的路线可行：解析器证明的改动集中在合同与帧引理，调用方证明只改了一处调用。下一步按同样做法迁移 CL07a/b、CL08a/b（UL06、UL07）：这两条边的被调方结构体与调用方差别更大（alloc 单元的 `ngx_buf_t` 21 个字段），需要先把共享头文件扩成这些单元所用字段的并集，再让各单元的合同改为逐字段。
 
 ## 检查
 
 - `implementations/nginx/tools/compare-shims.py --check`：CL 的 8 条调用边，结构体布局与已链接定理的审计登记。
+- `implementations/nginx/tools/layout-audit.py`：UL01 的布局矩阵，CI 中与 `implementations/nginx/layout-matrix.tsv` 比对。
 - `scripts/check-assumptions.sh` 的 CH 块：`CallerHandoff` 的 16 条定理都是 `Closed under the global context`；VST 层的 CH 定理（`Verif_process_line_hand`、`PrhHand`、`RbHand`）在各单元的 `result.json` 的 `statements` 里，由 `tools/audit.py` 审计。
 - `scripts/check-assumptions.sh` 的 IC 块：本阶段 38 条定理都是 `Closed under the global context`。
 - `scripts/impl-deps.py`、`impl-deps-term.py`：`conn_bridge`、`c_handle_all_eq`、`ngx_headers_nonul` 在全部主定理证明项中；`hreads_eq`、`status_bridge` 不在。
