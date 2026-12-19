@@ -202,3 +202,130 @@ Section Abort2.
           replace (i - (w + 0 + nc)) with (i - w - length (xc X a)) by (unfold nc; lia). congruence.
   Qed.
 End Abort2.
+
+Section Abort3.
+  Variables (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st byte qwrite request).
+  Variable fwd : request -> qwrite.
+  Variables (wb3 : qwrite -> bytes) (view3 : qwrite -> request) (R3 : request -> request -> Prop) (P3 : qwrite -> Prop).
+  Variable mr3 : mreader request byte.
+  Hypotheses (Hf3 : faithful_tr wb3 view3 R3 P3 mr3) (Hs3 : accept_stable mr3).
+  Hypothesis X0 : s_got _ _ _ (s1 x0) = [].
+
+  Local Abbreviation St := (CompTrace.st byte qwrite request).
+  Local Abbreviation Step3 := (CompTrace.Step byte qwrite request wb3 P3 mr3).
+  Local Abbreviation got s := (s_got byte qwrite request s).
+  Local Abbreviation fwds s := (s_fwd byte qwrite request s).
+  Local Abbreviation fcl s := (s_fclosed byte qwrite request s).
+  Local Abbreviation XRunH := (XRunH X x0 StpX s1 fwd wb3 P3 mr3).
+  Local Abbreviation XStep := (XStep X StpX s1 fwd wb3 P3 mr3).
+  Local Abbreviation C a := (got (s1 (xx X a))).
+
+  (** ** ES26: after the close *)
+  Theorem es_closed_frozen a l a' : XStep a l a' -> fcl (xb X a) = true ->
+    fcl (xb X a') = true /\ fwds (xb X a') = fwds (xb X a) /\ xa X a' = xa X a /\
+    (forall w, l <> [OH (EWrite qwrite w)]) /\ (forall w k, l <> [OH (EAbort qwrite w k)]).
+  Proof.
+    intros St Fc. destruct St as [x x' q n s ab c Sx G|x x' q n s ab c r Sx G|x q n s ab c r Er|x r q n s s' ab c Wr|x q n s s' ab c e Bv Wr
+                     |x r q n s s' k c Ab|x r q n s ab c Fk]; cbn [xb xa] in *;
+      try (split; [exact Fc|]; split; [reflexivity|]; split; [reflexivity|]; split; intros; discriminate).
+    - inversion Wr; subst. cbn in Fc. congruence.
+    - destruct (bev_fwds _ _ _ _ _ _ Bv Wr) as (Fw & _ & Cw). rewrite Cw, Fw. split; [exact Fc|]. split; [reflexivity|].
+      split; [reflexivity|]. split; intros; intros E; injection E as Ee; subst; cbn in Bv; contradiction.
+    - inversion Ab; subst. cbn in Fc. congruence.
+  Qed.
+
+  Lemma closed_persist a l a' : XStep a l a' -> fcl (xb X a) = true -> fcl (xb X a') = true.
+  Proof. intros St Fc. exact (proj1 (es_closed_frozen a l a' St Fc)). Qed.
+
+  (** The back end has taken only whole written requests; the aborted one never. *)
+  Theorem es_x_received a hs : XRunH a hs ->
+    prefix_by R3 (got (xb X a)) (map view3 (fwds (xb X a))) /\ length (got (xb X a)) <= length (fwds (xb X a)).
+  Proof.
+    intros H. destruct (es_xinv _ _ _ _ _ _ _ _ _ _ H) as (R & _).
+    destruct (trace_safe _ _ _ _ wb3 view3 R3 P3 mr3 Hf3 Hs3 _ R) as (_ & P & _).
+    split; [exact P|]. pose proof (prefix_by_length _ _ _ P) as L. rewrite length_map in L. exact L.
+  Qed.
+
+  (** Termination of the clean-up: cancel the queue, then enqueue and cancel each remaining commit. *)
+  Lemma cancel_all q : forall x n s ab c hs, XRunH (XS X x q n s ab c) hs -> fcl s = true ->
+    exists ext, XRunH (XS X x [] n s ab (c ++ q)) (hs ++ ext) /\ length ext = length q.
+  Proof.
+    induction q as [|r q IH]; intros x n s ab c hs H Fc.
+    - exists []. rewrite !app_nil_r. auto.
+    - pose proof (XRHS _ _ _ _ _ _ _ _ _ _ _ _ H (XK X StpX s1 fwd wb3 P3 mr3 x r q n s ab c Fc)) as H1.
+      destruct (IH x n s ab (c ++ [r]) _ H1 Fc) as (ext & H2 & L). rewrite <- !app_assoc in H2.
+      exists ([(XS X x (r :: q) n s ab c, [])] ++ ext). split; [exact H2|]. cbn. lia.
+  Qed.
+
+  Lemma skipn_nth_cons' {T} (l : list T) n r : nth_error l n = Some r -> skipn n l = r :: skipn (S n) l.
+  Proof. revert l. induction n as [|n IH]; intros [|x l] E; cbn in *; try discriminate E; [injection E as ->; reflexivity|exact (IH l E)]. Qed.
+
+  Lemma enq_cancel m : forall x n s ab c hs, XRunH (XS X x [] n s ab c) hs -> fcl s = true ->
+    length (got (s1 x)) - n = m -> n <= length (got (s1 x)) ->
+    exists ext, XRunH (XS X x [] (length (got (s1 x))) s ab (c ++ skipn n (got (s1 x)))) (hs ++ ext) /\ length ext = 2 * m.
+  Proof.
+    induction m as [|m IH]; intros x n s ab c hs H Fc Em Ln.
+    - assert (n = length (got (s1 x))) as -> by lia. rewrite skipn_all, !app_nil_r. exists []. rewrite app_nil_r. auto.
+    - destruct (nth_error (got (s1 x)) n) as [r|] eqn:Er; [|apply nth_error_None in Er; lia].
+      pose proof (XRHS _ _ _ _ _ _ _ _ _ _ _ _ H (XE X StpX s1 fwd wb3 P3 mr3 x [] n s ab c r Er)) as H1. cbn [app] in H1.
+      pose proof (XRHS _ _ _ _ _ _ _ _ _ _ _ _ H1 (XK X StpX s1 fwd wb3 P3 mr3 x r [] (S n) s ab c Fc)) as H2.
+      destruct (IH x (S n) s ab (c ++ [r]) _ H2 Fc ltac:(lia) ltac:(lia)) as (ext & H3 & L).
+      rewrite <- !app_assoc in H3. rewrite (skipn_nth_cons' _ n r Er). cbn [app] in H3 |- *.
+      eexists. split; [exact H3|]. cbn. lia.
+  Qed.
+
+  (** ES26 (termination): from a closed state, [|Q| + 2 |U|] enqueue/cancel steps resolve every committed request. *)
+  Theorem es_cleanup a hs : XRunH a hs -> fcl (xb X a) = true ->
+    exists ext a', XRunH a' (hs ++ ext) /\ length ext = length (xq X a) + 2 * (length (C a) - xn X a) /\
+      xx X a' = xx X a /\ xb X a' = xb X a /\ xa X a' = xa X a /\ xq X a' = [] /\ xn X a' = length (C a) /\
+      xc X a' = xc X a ++ xq X a ++ skipn (xn X a) (C a).
+  Proof.
+    intros H Fc. destruct (es_xinv _ _ _ _ _ _ _ _ _ _ H) as (_ & _ & Ln & _).
+    destruct a as [x q n s ab c]. cbn [xx xq xn xb xa xc] in *.
+    destruct (cancel_all q x n s ab c hs H Fc) as (e1 & H1 & L1).
+    destruct (enq_cancel _ x n s ab (c ++ q) _ H1 Fc eq_refl Ln) as (e2 & H2 & L2).
+    rewrite <- (app_assoc hs e1 e2) in H2. exists (e1 ++ e2). eexists. split; [exact H2|]. rewrite length_app, L1, L2.
+    cbn. rewrite <- app_assoc. repeat split; try reflexivity; lia.
+  Qed.
+
+  (** ** ES27: conservative extension *)
+  Definition xl (a : ast X) : xst X := XS X (ax X a) (aq X a) (an X a) (ab X a) None [].
+  Definition xp (a : xst X) : ast X := AS (xx X a) (xq X a) (xn X a) (xb X a).
+
+  Theorem es_x_embed a hs : ARunH X x0 StpX s1 fwd wb3 P3 mr3 a hs -> XRunH (xl a) (map (fun p => (xl (fst p), snd p)) hs).
+  Proof.
+    induction 1 as [|a a' hs l H IH St]; [constructor|]. rewrite map_app. cbn. eapply XRHS; [exact IH|].
+    destruct St as [x x' q n s Sx G|x x' q n s r Sx G|x q n s r Er|x r q n s s' W|x q n s s' e Bv W]; unfold xl; cbn.
+    - apply XF; assumption.
+    - eapply XC; eassumption.
+    - apply XE; assumption.
+    - apply XD; assumption.
+    - apply XB; assumption.
+  Qed.
+
+  Theorem es_x_restrict a hs : XRunH a hs -> fcl (xb X a) = false ->
+    xa X a = None /\ xc X a = [] /\ ARunH X x0 StpX s1 fwd wb3 P3 mr3 (xp a) (map (fun p => (xp (fst p), snd p)) hs).
+  Proof.
+    intros H. induction H as [|a a' hs l H IH St]; intros Fc; [split; [reflexivity|]; split; [reflexivity|constructor]|].
+    assert (Fa : fcl (xb X a) = false).
+    { destruct (fcl (xb X a)) eqn:E; [|reflexivity]. rewrite (closed_persist _ _ _ St E) in Fc. discriminate Fc. }
+    destruct (IH Fa) as (Ea & Ec & HA). rewrite map_app. cbn.
+    destruct St as [x x' q n s ab c Sx G|x x' q n s ab c r Sx G|x q n s ab c r Er|x r q n s s' ab c Wr|x q n s s' ab c e Bv Wr
+                   |x r q n s s' k c Ab|x r q n s ab c Fk]; cbn [xa xc xb] in *; subst;
+      try (split; [reflexivity|]; split; [reflexivity|]; eapply ARHS; [exact HA|]; unfold xp; cbn).
+    - apply AF; assumption.
+    - eapply AC; eassumption.
+    - apply AE; assumption.
+    - apply AD; assumption.
+    - apply AB; assumption.
+    - inversion Ab; subst. cbn in Fc. discriminate Fc.
+    - congruence.
+  Qed.
+
+  (** The FIFO simulation stops at the close: a closed hop-2 state is that of no synchronous run. *)
+  Theorem es_x_not_sync a hs : XRunH a hs -> fcl (xb X a) = true ->
+    forall K h, ReachH _ (k0 X x0) (KStep X StpX s1 fwd wb3 P3 mr3) K h -> snd K <> xb X a.
+  Proof.
+    intros _ Fc K h Hh E. destruct (kinv X x0 StpX s1 fwd wb3 P3 mr3 X0 K h Hh) as (_ & _ & _ & F). rewrite E in F. congruence.
+  Qed.
+End Abort3.
