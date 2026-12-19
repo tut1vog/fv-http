@@ -232,6 +232,11 @@
 | `theories/ESChainAsync.v` | ES18：H2/H3 链的 `ChainIntegrityFull` 与 ¬`ChainSmuggling` 绑定到同一次异步执行的历史（`es_h2_async`、`es_h3_async`），不要求排空 |
 | `theories/ESSync.v` | ES19：嵌入的同步执行上 `gtrace = ktrace`（`es_sync_trace`）、排空时两轨迹为置换（`es_drained_perm`）、同步轨迹的立即写出性质 `kt_immediate` |
 | `theories/ESWitness2.v` | ES20：带历史的见证（未入队、已入队未写出、交错后排空），其轨迹不是任何同步执行的轨迹；`es_h2_async` 前提在 SD140 H2 执行上的实例 |
+| `theories/ESPrefix.v` | ES22：异步轨迹的前缀稳定性 `es_trace_prefix`，终态标签 `h_cm` 不改写较早事件（`es_h2_prefix`、`es_h3_prefix`）；真实 H2/H3 前端上的未排空异步实例（`es_h2_interleaved`、`es_h3_interleaved`）；见 `docs/execution-semantics-v3.md` |
+| `theories/ESAbort.v` | ES23–ES27：部分写入后中止 `XA`、关闭后取消 `XK` 的扩展执行 `XRunH`；请求级与字节级守恒 `es_xinv`、`es_xbytes`，五态 `es_xstatus`，关闭后冻结 `es_closed_frozen`、后端只收完整请求 `es_x_received`、清理终止 `es_cleanup`；保守扩展 `es_x_embed`、`es_x_restrict`，`es_x_not_sync` |
+| `theories/ESAbortChain.v` | ES28：扩展状态（含关闭与部分写入）上的段定理 `es_x_seg`、H2/H3 链 `ChainBoundary` 与 ¬`ChainSmuggling`（`es_h2_xboundary`、`es_h3_xboundary`）；ES29 链上推论 `es_h2_xintegrity`、`es_h3_xintegrity` |
+| `theories/ESAbortTrace.v` | ES29：带显式终态（写出 `GFin`、中止 `GAbort`、取消 `GCancel`）的轨迹 `xtrace` 与 `XIntegrity`、`es_x_integrity`，清理后全部结束 `es_x_resolved`，前缀稳定 `es_xtrace_prefix` |
+| `theories/ESWitness3.v` | ES30：计数前端上三种终态与「已关闭、队列未处理」的实例 `es_witness3`；真实 H2/H3 前端上部分写入后中止的关闭状态满足 ES28/ES29（`es_h2_xnonvacuous`、`es_h3_xnonvacuous`） |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
