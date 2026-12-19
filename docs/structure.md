@@ -253,6 +253,8 @@
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
 | `theories/DAAbs.v` | DA15–DA18：事件历史到 SD 载体的抽象 `alpha`，保持与反射（各自前提的必要性），信息损失 |
 | `theories/DAMinimal.v` | DA19：载体极小性，起点、足迹、接收重数必要，编号与顺序冗余 |
+| `theories/DAH1.v` | DA21–DA27：H1 可表示事件历史 `H1Rep`、H1 配置与事件历史的双向映射与往返、两条到 SD 载体路径的一致、`EvSafe` 与 K3、NoBV 的等价；见 `docs/da-h1-v1.md` |
+| `theories/DAH1Min.v` | DA28–DA29：H1 上起点可由足迹恢复，两个极小充分字段选择 |
 | `theories/SecObs.v` | X01：链的统一观察对象 `cobs`（第 1 跳、第 2 跳、生命周期分开）上的五个谓词；最小充分集 {Boundary, Request, Origin, Connection}（`five_from_four`），四条各自不可去掉（`obs_indep_*`）；链模型的观察满足全部五条（`chain_obs_secure`，`ConnO` 对任意位置的关闭成立）；联合执行中关闭后提交与写出不再变化（`trace_closed_frozen`） |
 | `theories/ChainOrigin.v` | X03：联合轨迹中的三方独立来源记录。端到端 `Semantic` 当且仅当后端与前端记录一致（`chain_trace_semantic_iff`），每跳一致充分不必要（`chain_trace_origin_hops`、`chain_trace_hop_origin_not_needed`），可达状态上的不一致见证（`chain_trace_origin_mismatch`） |
 | `theories/ChainRelay.v` | X02：联合轨迹与 V 系列批处理中继的对应。nginx 的写出是 `ngx_relay_close` 的前缀（`chain_trace_relay`），后端提交是其上批处理流的前缀（`chain_trace_relay_back`、`chain_trace_hop2`），RFC 后端的端到端关系由 `ngx_e2e_chain` 原样得出（`ngx_rfc_chain_trace_e2e`） |

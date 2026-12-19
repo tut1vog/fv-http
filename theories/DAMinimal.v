@@ -13,8 +13,12 @@
       set of sends counts (order and duplicates do not);
     - receive order is not needed: [recv_perm_irrelevant] (through
       [excl_nodup]: exclusivity is "no start point received twice").
-    So the least carrier is a set of (start point, footprint) pairs for
-    sends and a multiset of them for receives.  The phase-1 resource view
+    So on the general carrier no field among start point, footprint and
+    receive multiplicity can be deleted, and sends may be taken as a set
+    of (start point, footprint) pairs, receives as a multiset.  This is
+    field-deletion necessity on the general carrier only: on HTTP/1.1
+    hops start points are recoverable from footprints and other
+    selections suffice (DA28-DA29, DAH1Min).  The phase-1 resource view
     splits along the same line: [excl_anchor_only] (exclusivity reads only
     receive start points), [unitlinear_foot_only] (unit linearity reads
     only receive footprints). *)

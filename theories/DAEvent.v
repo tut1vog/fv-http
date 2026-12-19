@@ -20,14 +20,16 @@
       unit is attributed to one of the [nsend] sends) and [DRecv] (every
       receive consumed at least one unit).
 
-    General vs reachable (requirement of DA14): [hist] is any abstract
-    history.  [SeqHist] is the class a sequential byte stream can
-    produce: sends are contiguous nonempty runs in send order and each
-    receive consumes an interval.  [seq_domain]: reachable histories meet
-    both domain conditions.  [interleaved_safe]: there are safe histories
+    General vs sequential shape (requirement of DA14): [hist] is any
+    abstract history.  [SeqHist] is the class of histories with the shape
+    of a sequential byte stream: sends are contiguous nonempty runs in
+    send order and each receive consumes an interval.  It does not order
+    receives, keep them disjoint or inside the sent bytes, so it is not
+    yet the class an HTTP/1.1 hop can produce (DA21-DA22, DAH1: [H1Rep]).
+    [seq_domain]: such histories meet both domain conditions.  [interleaved_safe]: there are safe histories
     (multiplexed, interleaved sends) that are not sequential, so results
     stated for [hist] are strictly more general.  [seq_recv_set]: on
-    reachable histories a receive is determined by its set of units,
+    such histories a receive is determined by its set of units,
     which DA18 uses to separate the losses of the two classes. *)
 From Stdlib Require Import List Arith Lia.
 Import ListNotations.
