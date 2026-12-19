@@ -189,4 +189,17 @@ Section Sync.
     apply NoDup_Permutation; [exact (gtrace_nodup a hs H (BA _ H))|exact (gtrace_nodup a hs' H' (BA _ H'))|].
     intros g. rewrite (gtrace_in a hs g H (BA _ H)), (gtrace_in a hs' g H' (BA _ H')). reflexivity.
   Qed.
+
+  (** The lifecycle conjuncts of [joint_trace], recovered from the asynchronous ones through the embedding. *)
+  Corollary es_sync_life K h : ReachH _ (k0 X x0) KS K h -> (forall hs, ARunH (emb K) hs -> Bd X s1 ncm hs (emb K)) ->
+    LifeSafe (local 0 (ktrace h K)) /\ LifeSafe (local 1 (ktrace h K)) /\ CommitOnce (ktrace h K) /\
+    exists hs, ARunH (emb K) hs /\ gtrace hs (emb K) = ktrace h K /\ AsyncIntegrity X s1 fwd ncm o hs (emb K).
+  Proof.
+    intros Hh BA. destruct (es_sync_trace K h Hh) as (hs & H & E). pose proof (BA hs H) as B. rewrite <- E.
+    split; [exact (es_life0 X x0 StpX s1 fwd wb3 view3 R3 P3 mr3 Hf3 Hs3 X0 ncm FInit NMono o _ hs H B)|].
+    split; [exact (es_life1 X x0 StpX s1 fwd wb3 view3 R3 P3 mr3 Hf3 Hs3 X0 ncm FInit NMono o _ hs H B)|].
+    split; [exact (es_commit_once X x0 StpX s1 fwd wb3 view3 R3 P3 mr3 Hf3 Hs3 X0 ncm FInit NMono o _ hs H B)|].
+    exists hs. split; [exact H|]. split; [reflexivity|].
+    exact (es_async_integrity X x0 StpX s1 fwd wb3 view3 R3 P3 mr3 Hf3 Hs3 X0 ncm FInit NMono o _ hs H B).
+  Qed.
 End Sync.
