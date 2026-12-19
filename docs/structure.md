@@ -258,8 +258,12 @@
 | `theories/ESReachWitness.v` | ES85–ES89 的反例：无合同时离开 `H1Rep`（`any_empty`、`any_out_of_range`）；`ExactRep ⊊ H1Rep`（`exact_strict`）；`refexact_not_exact`；`h1rep_unsafe`；`obs_not_injective`；RFC 参考模型 `rfc_exactrep`、`rfc_strict`；`empty_write_not_h1rep` |
 | `theories/ESPool.v` | ES91–ES100：有限连接池 `PStep`（逻辑连接、槽位、代次，分配、释放、关闭、回收，逐连接 `CompTrace`）；不变量 `es_pinv`；投影 `es_proj_exec`、`pstep_frame`；身份 `es_ids`、`slot_determines`、`gen_inj`；组合定理 `compose_provenance`、`compose_amo`；`es_pool_local`、`es_pool_sd`、`es_pool_safe`；单连接退化 `single_embed` |
 | `theories/ESPoolWitness.v` | ES99–ES100：组合前提的必要性 `w_assign`、`w_isolation`、`w_local`，生命周期不必要 `w_lifecycle`；两条连接交错的可达运行 `two_conns` |
-| `theories/ESRes.v` | ES101–ES109：有限槽位资源模型 `QStep`（槽位代次计数器、排空、内部清除 `QWipe`，运行态不含 ghost）；对应关系 `Sim`、`SlotRel`、`LogRel`；模拟 `res_sim_step`、`res_refines`；所有者与生命周期 `res_owner`、`res_lifecycle`；代次隔离 `res_gen_isolation`、`res_gen_log`、`res_log_prefix`；运行态性质 `RProv`、`RAMO`、`RIds` 与 `res_safe`、`res_ids`、`res_sd`；`LogOK` 拆分 `logok_split`、`compose_provenance_sound`、`compose_amo_unique`；系统级载体 `es_pool_system` |
+| `theories/ESRes.v` | ES101–ES109：有限槽位资源模型 `QStep`（槽位代次计数器、回收、内部清除 `QWipe`，运行态不含 ghost）；对应关系 `Sim`、`SlotRel`、`LogRel`；模拟 `res_sim_step`、`res_refines`；所有者与生命周期 `res_owner`、`res_lifecycle`；代次隔离 `res_gen_isolation`、`res_gen_log`、`res_log_prefix`；运行态性质 `RProv`、`RAMO`、`RIds` 与 `res_safe`、`res_ids`、`res_sd`；`LogOK` 拆分 `logok_split`、`compose_provenance_sound`、`compose_amo_unique`；系统级载体 `es_pool_system` |
 | `theories/ESResWitness.v` | ES109–ES110：`LogOK` 各部分的反例 `w_sound`、`w_unique`、`w_complete`；逐连接 SD 推不出来源 `w_sd_not_prov`；容量 1 两代 `cap1_generations`、两槽交错 `two_slots`、实例安全 `lp_res_safe`；不清状态的复用 `w_stale` |
+| `theories/ESShare.v` | ES111–ES119：客户端共享的持久连接 `XStep`（提交、逐客户端 FIFO 派发、与连接池相同的连接步骤）；身份 `cidx`、`Origin`；到连接池的多步模拟 `share_fwdsim`、`share_pool`；共享不变量 `share_inv`；`share_ids`、`cidx_inj`、`share_prov`、`share_amo`、`share_client_unique`、`share_proj`、`share_lifecycle`；连接池日志顺序 `pool_logmono`；`share_client_order`；单客户端退化 `share_single` |
+| `theories/ESShareWitness.v` | ES118–ES120：两个客户端共享一条持久连接 `shared_persistent`；同一客户端跨连接完成反序 `cross_conn_inversion` |
+| `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
+| `theories/INVPool.v` | INV09：`PStep`、`QStep` 接入框架（`preach_iff`、`qreach_iff`、`pinv_ind`、`pool_log_event`、`res_log_event`、`res_fwdsim`）；经模拟迁移的资源池不变量 `res_ids_inv`、`res_life_inv`、`res_prov_inv` |
 | `theories/ESObsWitness.v` | ES64、ES66、ES69–ES70：完整历史不可区分 `h_unobservable`；O2 及以下无精确策略 `no_exact_below_o3`；严格包含 `o1_o2_strict`、`o2_o3_strict`；`KD O2` 授权的执行 `i_kd_run` |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
@@ -292,6 +296,7 @@
 | `theories/ILByte.v` | IL11–IL17 的 HTTP 实例：接收者即解码器，Persistent IL 的前缀码与唯一可解码、Strong/Weak 的 HTTP 见证、写出器写出的码性质；见 `docs/il-v2.md` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v6.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v` |
 | `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md`、`docs/il-v2.md` 引用的名字存在 |
+| `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、节假设不出现不变量或模拟、`docs/inv-v1.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |

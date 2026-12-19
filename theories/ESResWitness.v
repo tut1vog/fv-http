@@ -21,7 +21,7 @@
       (open, assign, commit, close, reclaim, wipe, open again); the log
       names slot 0 generation 0 and slot 0 generation 1;
     - [two_slots]: two slots, interleaved, commits in the other order;
-    - [w_stale]: a resource manager that reopens a drained slot keeping
+    - [w_stale]: a resource manager that reopens a reclaimed slot keeping
       its connection state ([SStale], not in [ESRes.QStep]) reaches a
       state without [ESRes.RProv]: the new generation commits the old
       generation's request.  The reader contract holds throughout.

@@ -105,7 +105,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES110）
+## 7. 执行语义 ES（ES01–ES120）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -145,6 +145,28 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESResWitness.cap1_generations`、`ESResWitness.two_slots`、`ESResWitness.w_stale` | 容量 1 的两代连续运行；两槽交错运行；复用槽位不清除旧状态的管理器到达违反 `RProv` 的状态 | 具体实例 |
 | `ESPool.single_embed`、`ESPoolWitness.two_conns` | 单连接执行是一条连接的连接池运行；两条连接交错、提交顺序与请求顺序相反的可达运行 | 无中止 |
 | `ESReach.da_to_es`、`ESReach.es_to_da`、`ESReachWitness.h1rep_unsafe` | 历史性质在 DA 与执行之间恰好在 `ExactRep` 上双向迁移；不安全的 `H1Rep` 历史只由不满足合同的读方产生 | 读方合同（`da_to_es`） |
+
+| `ESShare.share_fwdsim`、`ESShare.share_pool`、`ESShare.share_single` | 客户端共享模型被连接池多步模拟，可达状态的像可达；单客户端时派发顺序等于提交顺序 | 无 |
+| `ESShare.share_inv`、`ESShare.share_ids`、`ESShare.cidx_inj` | 派发唯一、有来源、每个客户端内 FIFO、连接内按派发顺序；（客户端，客户端内序号）唯一确定提交 | 无（相对 `PInv` 归纳） |
+| `ESShare.share_prov`、`ESShare.share_origin_fun`、`ESShare.share_client_unique`、`ESShare.share_amo` | 每个后端提交恰有一个来源，属于唯一客户端，读到的请求与该客户端自己的请求相关；一个来源只对应一个提交 | `share_prov`：读方合同 |
+| `ESShare.share_lifecycle`、`ESShare.share_proj` | 持久连接的存活、占用、在途、等待；每个已分配请求已提交或在途；投影合法 | 无 |
+| `ESShare.pool_logmono`、`ESShare.share_client_order`、`ESShareWitness.cross_conn_inversion` | 同一连接上提交按连接内顺序记录；同一客户端同一连接上按客户端顺序完成；跨连接可以反序 | 无；反例为具体实例 |
+| `ESShareWitness.shared_persistent` | 一条连接先后承载两个客户端的请求，后提交的客户端先完成，来源各归其主 | 具体实例 |
+
+## 9. 统一不变量框架 INV（INV01–INV10）
+
+任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `INVCore.ind_invariant`、`INVCore.reach_strongest`、`INVCore.inv_iff_strengthen` | 归纳不变量是不变量；可达集合是最强且归纳的不变量；每个不变量有归纳加强 | — |
+| `INVCore.inv_not_preserved`、`INVCore.ind_not_weaken` | 不变量不一定在任意状态上保持；归纳性对弱化不封闭 | 具体实例 |
+| `INVCore.inv_and`、`INVCore.inv_weaken`、`INVCore.ind_and` | 不变量对合取、弱化封闭；归纳不变量对合取封闭 | — |
+| `INVCore.ind_aux`、`INVCore.rel_invariant`、`INVCore.joint_invariant` | 辅助不变量、相对已证不变量的归纳、联合归纳 | — |
+| `INVCore.hist_iff`、`INVCore.event_iff`、`INVCore.state_as_history`、`INVCore.event_local` | 历史不变量与事件安全是历史扩展系统的状态不变量；状态不变量是历史不变量的特例；逐步检查得事件安全 | — |
+| `INVCore.sim_reach`、`INVCore.sim_reach_star`、`INVCore.inv_transfer`、`INVCore.inv_transfer_reach`、`INVCore.inv_transfer_star` | 带停顿或多步的前向模拟下，具体可达状态与抽象可达状态相关，抽象不变量经桥接迁移 | 模拟由局部义务证明 |
+| `INVPool.pinv_ind`、`INVPool.pool_log_event`、`INVPool.res_fwdsim` | `PInv` 是归纳不变量；日志只增是事件安全；资源池到连接池的前向模拟 | 无 |
+| `INVPool.res_ids_inv`、`INVPool.res_life_inv`、`INVPool.res_prov_inv` | 资源池的身份、生命周期、来源经模拟从连接池迁移 | `res_prov_inv`：读方合同 |
 
 ## 8. 证明与证伪 PF（PF01–PF60）
 
