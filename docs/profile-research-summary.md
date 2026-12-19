@@ -243,6 +243,16 @@ CI 分别运行这些检查（`.github/workflows/ci.yml`）。这个入口只是
 - `Print Assumptions` 的条数与其中闭合的条数（来自 `check-assumptions.sh` 的推断块与 `CheckBU` 块，`--quick` 时为空）；
 - 被跳过的检查，以及 `complete` 字段：只有没有跳过、全部通过时才为 true，所以 `--quick` 不会被读成完整审计。
 
+退出码与 `complete` 一致：
+
+| 情况 | `complete` | 退出码 |
+|---|---|---|
+| 完整审计通过 | true | 0 |
+| `--quick` 检查通过 | false | 0 |
+| 公理条数不符或未全部闭合 | false | 1 |
+| 摘要写不出 | — | 1 |
+| 任一检查失败 | false | 1 |
+
 ## 10. 已解决、开放与非目标（BX10）
 
 **已解决**

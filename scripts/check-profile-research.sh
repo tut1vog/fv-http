@@ -12,7 +12,10 @@
 # _build/profile-research-audit.json: commit, Rocq version, manifest
 # hashes, the status of each check, the Profile assumption counts, the
 # skipped checks, and "complete", which is true only when nothing was
-# skipped and everything passed.
+# skipped and everything passed.  Exit status: 0 when every run check
+# passed (full or --quick); 1 when a check failed, an assumption count does
+# not match, or the summary could not be written.  "complete" is false
+# under --quick, with exit 0.
 set -u
 cd "$(dirname "$0")/.."
 
@@ -69,7 +72,8 @@ if [ "$quick" = 1 ]; then
 fi
 
 skipped_list=$(printf '%s|' ${skipped[@]+"${skipped[@]}"})
-RESULTS="$results" COUNTS="$counts" SKIPPED="$skipped_list" FAILED="$failed" python3 - <<'PY'
+summary_ok=1
+RESULTS="$results" COUNTS="$counts" SKIPPED="$skipped_list" FAILED="$failed" QUICK="$quick" python3 - <<'PY' || summary_ok=0
 import hashlib, json, os, subprocess
 
 def run(cmd):
@@ -106,9 +110,20 @@ os.makedirs("_build", exist_ok=True)
 with open("_build/profile-research-audit.json", "w") as fh:
     json.dump(summary, fh, indent=2)
 print("summary: _build/profile-research-audit.json (complete: %s)" % str(summary["complete"]).lower())
+# A full run must have counted both blocks, each fully closed.
+if os.environ["QUICK"] == "0" and (set(counts) != {"CheckInfer", "CheckBU"} or not ok_counts):
+    for b, c in counts.items():
+        print(f"assumption count mismatch in {b}: {c['closed']} closed of {c['print_assumptions']}")
+    raise SystemExit("error: Profile assumption counts are incomplete or not all closed")
 PY
 rm -f "$results" "$counts"
 
+# Exit status (BX review): 0 for a passed full or quick run; 1 for a failed
+# check, an assumption count mismatch, or a summary that was not written.
+if [ "$summary_ok" = 0 ]; then
+  echo "error: audit summary failed (see above)"
+  exit 1
+fi
 if [ "$failed" -gt 0 ]; then
   echo "$failed check(s) failed"
   exit 1
