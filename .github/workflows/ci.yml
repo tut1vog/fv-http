@@ -77,6 +77,7 @@ jobs:
         check:
           - scripts/check-assumptions.sh        # no Admitted, no axioms
           - scripts/check-sd.sh                 # smuggling definition (SD)
+          - scripts/check-da.sh                 # definition adequacy (DA)
           - scripts/check-es.sh                 # execution semantics (ES)
           - scripts/check-assurance.sh          # docs/assurance.md
           - scripts/check-e2e.sh                # docs/assurance-e2e.md
