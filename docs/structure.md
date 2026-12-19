@@ -237,6 +237,10 @@
 | `theories/ESAbortChain.v` | ES28：扩展状态（含关闭与部分写入）上的段定理 `es_x_seg`、H2/H3 链 `ChainBoundary` 与 ¬`ChainSmuggling`（`es_h2_xboundary`、`es_h3_xboundary`）；ES29 链上推论 `es_h2_xintegrity`、`es_h3_xintegrity` |
 | `theories/ESAbortTrace.v` | ES29：带显式终态（写出 `GFin`、中止 `GAbort`、取消 `GCancel`）的轨迹 `xtrace` 与 `XIntegrity`、`es_x_integrity`，清理后全部结束 `es_x_resolved`，前缀稳定 `es_xtrace_prefix` |
 | `theories/ESWitness3.v` | ES30：计数前端上三种终态与「已关闭、队列未处理」的实例 `es_witness3`；真实 H2/H3 前端上部分写入后中止的关闭状态满足 ES28/ES29（`es_h2_xnonvacuous`、`es_h3_xnonvacuous`） |
+| `theories/ESClose.v` | ES32：干净关闭 `YStep`（`YZ`、`YC`、`YK`），守恒 `es_yinv`，写端关闭后冻结 `es_wclosed_frozen`；ES34：请求完成状态 `rst` 与刻画 `es_rst_spec`；ES35：只前进 `es_rst_adv`、蕴含 `es_rst_impl`；见 `docs/execution-semantics-v4.md` |
+| `theories/ESCloseTrace.v` | ES33：连接事件 `ctrace`、`es_ctrace`；ES36–ES38 通用部分：`es_xintegrity_gen`、写出投影 `es_wtrace_filter`、来源 `es_abort_unsourced`、`es_x_sourced`；清理路径 `es_y_cleanup` 与不强制 `es_y_idle`；ES39：`es_ytrace_prefix`、`es_xtrace_gtrace` |
+| `theories/ESCloseChain.v` | ES36–ES38 在 H2/H3 链上：关闭执行上的原 `ChainIntegrityFull`（写出投影）、`CommitCover`、`GlobalCoherence`（`es_h2_yfull`、`es_h3_yfull`）；ES28 带干净关闭（`es_h2_yboundary`、`es_h3_yboundary`） |
+| `theories/ESWitness4.v` | ES40：干净关闭、已写未投递、已投递未消费、读端关闭的实例 `es_witness4`，部分写入后关闭 `es_witness4_abort`；真实 H2/H3 前端上的两种关闭状态（`es_h2_ynonvacuous`、`es_h3_ynonvacuous`） |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
