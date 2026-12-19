@@ -52,12 +52,21 @@
     the nginx writer bridge and HAProxy; 340–348 SD; 350–353 the VST
     trusted base (350 VST's logical axioms, KLogic; 351 Clight semantics
     and clightgen, KRefine; 352 x86-64 LP64, KEnv; 353 fv-nginx's
-    unproved alignment parameter and function specifications, KRefine). *)
+    unproved alignment parameter and function specifications, KRefine).
+
+    PF-VIII (PF71–PF80), at the end of the section, leaves everything
+    above unchanged and adds: the evidence statuses [est_audit] (PF71),
+    the refinement strengths [str_audit] with the new evidence ids 314,
+    323, 328, 338 and the restated claim 324 (PF72), the non-vacuity
+    status (PF73), the regenerated reports [audit_summary_v2] and their
+    difference from PA-II [audit_v2_diff] (PF74, PF77), the premises left
+    by dimension [audit_open_by_dim] (PF78), and the five trusted-base
+    dimensions of each certificate [audit_five_values] (PF80). *)
 
 From Stdlib Require Import List Arith Bool.
-From FvHttp Require Import PFAssure PFCert.
+From FvHttp Require Import PFAssure PFCert PFEvidence PFUnify.
 From FvHttp Require Bytes Spec SpRun Exec Main Ambiguity Coverage ImplContract ProfileRefine ContractEvidence
-  HapReqLine NgxReqLine Llhttp LlhttpHeaders ReqFwd Pair ReqFwdSp CompStream CompTrace SDH1 SDMsg SDSpec
+  HapReqLine NgxReq NgxReqLine Llhttp LlhttpHeaders ReqFwd Pair ReqFwdSp CompStream CompTrace SDH1 SDMsg SDSpec
   AssureMatrix.
 Import ListNotations.
 
@@ -745,5 +754,440 @@ Section Audit.
       [cert_spec_sound; cert_req_unique; cert_adeq_spec; cert_contract; cert_hybrid; cert_ngx_real;
        cert_ll_real; cert_pair_c; cert_back; cert_env; cert_go; cert_go_read; cert_sd; cert_adeq_sd].
   Proof. repeat constructor; apply coherent_no_rocq_external; apply src_coherentb_spec; reflexivity. Qed.
+
+  (* ================================================================ *)
+  (** ** PF-VIII (PF71–PF80) in the audit
+
+      The PA-II registration above is kept unchanged; the theorems above
+      state its values.  This part adds the PF71–PF74 dimensions
+      ([PFEvidence]) and the PF80 trusted base ([PFUnify]) on top of it.
+
+      New ids (PF71, PF72), each the level the existing evidence actually
+      supports, Established, kind KRefine, source STool:
+      - 314 (SScoped): the contract of the real parser on the
+        differential-test domain [TestDom] (what the tests behind 311
+        show);
+      - 323 (SObs): the real request-line function and the model agree on
+        what [BridgeReqLine.reqline_bridge] compares: outcome, method
+        bytes, version code, bytes consumed, host ([rl_obs]);
+      - 328 (SScoped): llhttp agrees with the model on the inputs of the
+        reproduced deviations [LlTests];
+      - 338 (SScoped): the real HAProxy back end agrees with
+        [ReqFwd.be_hap] on the differential-test corpus [HapTests].
+      The pointwise relations 322, 327, 336 stay as they were and become
+      Assumed.  324 is the request-line claim restated at the observation
+      level ([claim_ngx_obs]), which needs only 323. *)
+
+  Variable TestDom : Bytes.bytes -> bool.
+  Variable LlTests : Llhttp.lx -> Bytes.bytes -> Prop.
+  Variable HapTests : Bytes.bytes -> Prop.
+
+  Inductive RLObs := ROk (m : Bytes.bytes) (ver : nat) (restlen : nat) (host : option Bytes.bytes) | RErr | RMore.
+
+  Definition rl_obs (r : NgxReqLine.lres) : RLObs :=
+    match r with
+    | NgxReqLine.LDone (m, t, (maj, mi)) x' => ROk m (maj * 1000 + mi) (length x') (NgxReq.rl_host m t)
+    | NgxReqLine.LErr => RErr
+    | NgxReqLine.LMore => RMore
+    end.
+
+  Definition den_v2 : Den := fun h =>
+    if Nat.eqb h 314 then ImplContract.Contract TestDom I_real b_real
+    else if Nat.eqb h 323 then (AxVST -> ClightOK -> ArchOK -> FunObsEq rl_obs real_reqline NgxReqLine.ngx_reqline)
+    else if Nat.eqb h 328 then (forall s x, LlTests s x -> real_ll s x = Llhttp.ll_headers s x)
+    else if Nat.eqb h 338 then (forall y, HapTests y -> be_real_hap y = ReqFwd.be_hap y)
+    else den_audit h.
+
+  Definition kind_v2 : Kinds := fun h =>
+    if existsb (Nat.eqb h) [314; 323; 328; 338] then KRefine else kind_audit h.
+
+  (** 322 (the pointwise reading of the C function) is accepted by hand,
+      not shown by the VST work: SHuman.  The new evidence ids are STool. *)
+  Definition src_v2 : Sources := fun h =>
+    if Nat.eqb h 322 then SHuman
+    else if existsb (Nat.eqb h) [314; 323; 328; 338] then STool
+    else src_audit h.
+
+  (** PF71: the status of each External id.  Supported: evidence about the
+      id's own proposition that falls short of it (finite tests of a
+      universal contract or class membership, source reading, a
+      requirement or literature audit).  Assumed: accepted without
+      evidence of its own (logical axioms, semantics, platform,
+      configuration, bridge premises, and the pointwise relations whose
+      evidence is now registered at its own level under 323, 328, 338).
+      Established: the rest (proofs, checked tests at their scope). *)
+  Definition est_audit : Statuses := fun h =>
+    if existsb (Nat.eqb h) [311; 100; 101; 200; 303; 304; 347] then Supported
+    else if existsb (Nat.eqb h) [322; 327; 336; 350; 351; 352; 353; 332; 333; 102] then Assumed
+    else Established.
+
+  (** What the evidence of each id shows: for an Established id, the id
+      itself; for 311, the contract on the test domain; nothing for the
+      others. *)
+  Definition evp_audit : nat -> Prop := fun h =>
+    if Nat.eqb h 311 then ImplContract.Contract TestDom I_real b_real
+    else match est_audit h with Established => den_v2 h | _ => True end.
+
+  (** PF72: the strength each refinement id asserts. *)
+  Definition str_audit : Strengths := fun h =>
+    if existsb (Nat.eqb h) [322; 327; 336; 331; 351] then SFull
+    else if Nat.eqb h 323 then SObs
+    else if existsb (Nat.eqb h) [314; 328; 338; 337] then SScoped
+    else SRefine.
+
+  Theorem evp_adequate : EvAdequate den_v2 est_audit evp_audit.
+  Proof.
+    intros h E Hp. unfold evp_audit in Hp. destruct (Nat.eqb h 311) eqn:H3.
+    - apply Nat.eqb_eq in H3. subst h. discriminate E.
+    - rewrite E in Hp. exact Hp.
+  Qed.
+
+  (** The same registry is adequate for the PA-II interpretation: the new
+      ids are [True] there. *)
+  Theorem evp_adequate_v1 : EvAdequate den_audit est_audit evp_audit.
+  Proof.
+    intros h E Hp. pose proof (evp_adequate h E Hp) as H. unfold den_v2 in H.
+    destruct (Nat.eqb h 314) eqn:K1; [apply Nat.eqb_eq in K1; subst; exact Logic.I|].
+    destruct (Nat.eqb h 323) eqn:K2; [apply Nat.eqb_eq in K2; subst; exact Logic.I|].
+    destruct (Nat.eqb h 328) eqn:K3; [apply Nat.eqb_eq in K3; subst; exact Logic.I|].
+    destruct (Nat.eqb h 338) eqn:K4; [apply Nat.eqb_eq in K4; subst; exact Logic.I|].
+    exact H.
+  Qed.
+
+  (* ---------------------------------------------------------------- *)
+  (** *** PF71: evidence adequacy (PF-F08) *)
+
+  Definition one_test (x : Bytes.bytes) : bool := match x with [] => true | _ => false end.
+
+  (** The gap of 311 on a real parser: the lenient reference parser
+      passes a contract test on the one input [] (it asks for more
+      bytes), yet fails the contract on all inputs
+      ([ImplContract.contract_invalidated]). *)
+  Theorem audit_finite_contract_gap :
+    ImplContract.Contract one_test (Exec.spec Spec.lenient) Spec.strict /\
+    ~ ImplContract.Contract ImplContract.all_inputs (Exec.spec Spec.lenient) Spec.strict.
+  Proof.
+    split; [|exact (proj1 (proj2 ImplContract.contract_invalidated))].
+    exists (fun _ => Spec.strict). split.
+    - intros x r rest c Dx Ex. destruct x; [vm_compute in Ex; discriminate Ex|discriminate Dx].
+    - intros x _ i _ H. exact H.
+  Qed.
+
+  (** 311 is Supported: the contract report is flagged, 311 is still to
+      be assumed, and the universal contract gives the tested one, not
+      conversely. *)
+  Theorem audit_contract_supported :
+    est_audit 311 = Supported /\
+    fr_flag (freport kind_v2 src_v2 est_audit str_audit cert_contract None) = true /\
+    trusted est_audit (cert_ext cert_contract) = [311] /\
+    (ImplContract.Contract ImplContract.all_inputs I_real b_real -> den_v2 314) /\
+    evp_audit 311 = den_v2 314.
+  Proof.
+    split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [|reflexivity]]]].
+    intros H. apply (ImplContract.contract_domain ImplContract.all_inputs TestDom); [reflexivity|exact H].
+  Qed.
+
+  (** Soundness with statuses: the contract claim needs 311 itself; the
+      test evidence (314) is not enough. *)
+  Theorem audit_contract_status :
+    (den_audit 311 -> Holds claim_contract) /\ trusted est_audit [311] = [311].
+  Proof.
+    split; [|reflexivity]. intros H.
+    apply (cert_status_sound cert_contract [311] est_audit evp_audit eq_refl).
+    - no_checked.
+    - exact evp_adequate_v1.
+    - intros h [<-|[]] E. discriminate E.
+    - intros h [<-|[]]. exact H.
+  Qed.
+
+  (* ---------------------------------------------------------------- *)
+  (** *** PF72: refinement strength (PF-F09) *)
+
+  Definition RLSpec (x : Bytes.bytes) (r : NgxReqLine.lres) : Prop :=
+    forall rl x', r = NgxReqLine.LDone rl x' <-> NgxReqLine.NgxRL x rl x'.
+
+  (** The real output looks, on what the bridge compares, like an output
+      that is exactly the deviation grammar's. *)
+  Definition ReqlineObsGoal (f : Bytes.bytes -> NgxReqLine.lres) (x : Bytes.bytes) : Prop :=
+    exists r, rl_obs (f x) = rl_obs r /\ RLSpec x r.
+
+  Definition claim_ngx_obs : Claim :=
+    mkClaim Bytes.bytes (full_scope _) (ReqlineObsGoal real_reqline) [320; 323; 350; 351; 352] 324.
+
+  (** Proved by [NgxReqLine.ngx_reqline_refines] (through 320) and
+      [PFEvidence.obs_goal_transfer]: the goal factors through [rl_obs]. *)
+  Theorem ngx_obs_valid : Valid den_v2 claim_ngx_obs.
+  Proof.
+    intros H x _.
+    pose proof (H 320 (in1 _ _) : Holds claim_ngx_model) as Hm.
+    pose proof ((H 323 (in2 _ _ _) : AxVST -> ClightOK -> ArchOK -> FunObsEq rl_obs real_reqline NgxReqLine.ngx_reqline)
+                 (H 350 (in3 _ _ _ _)) (H 351 (in4 _ _ _ _ _)) (H 352 (in5 _ _ _ _ _ _))) as Eo.
+    apply (obs_goal_transfer Bytes.bytes NgxReqLine.lres rl_obs real_reqline NgxReqLine.ngx_reqline
+             (fun x y => exists r, rl_obs y = rl_obs r /\ RLSpec x r) Eo).
+    - exists (fun x z => exists r, z = rl_obs r /\ RLSpec x r). intros x0 y. apply iff_refl.
+    - intros x0. exists (NgxReqLine.ngx_reqline x0). split; [reflexivity|]. exact (Hm x0 (full_in x0)).
+  Qed.
+
+  Theorem ngx_model_valid2 : Valid den_v2 claim_ngx_model.
+  Proof. intros _ x _. exact (NgxReqLine.ngx_reqline_refines x). Qed.
+
+  Theorem ngx_model_coherent2 : Coherent den_v2 claim_ngx_model.
+  Proof. split; intros H; exact H. Qed.
+
+  Definition step_ngx_model2 : Step den_v2 := mkStep den_v2 claim_ngx_model ngx_model_valid2 ngx_model_coherent2.
+
+  Definition cert_ngx_obs : Cert den_v2 :=
+    mkCert den_v2 claim_ngx_obs [E 323; E 350; E 351; E 352] [step_ngx_model2] ngx_obs_valid
+      (basicb_spec [E 323; E 350; E 351; E 352] eq_refl)
+      (vhb_spec den_v2 [E 323; E 350; E 351; E 352] [step_ngx_model2] eq_refl)
+      [[]] (Forall_cons _ (full_in _) (Forall_nil _)).
+
+  (** The pointwise reading 322 gives the observation reading 323
+      ([PFEvidence.str_le_sound]: SObs below SFull); not conversely in
+      general ([PFEvidence.obs_not_full]). *)
+  Theorem reqline_full_obs : den_audit 322 -> den_v2 323.
+  Proof.
+    intros H Ax Cl Ar. apply (proj2 (funobs_obs _ _ _ _ _)).
+    apply (str_le_sound _ _ rl_obs (fun _ => True) SObs SFull); [reflexivity|].
+    apply funeq_sem. exact (H Ax Cl Ar).
+  Qed.
+
+  (** PF72: what each pointwise refinement id rests on now: Assumed at
+      full strength, with the evidence registered at its own level. *)
+  Theorem audit_refine_registry :
+    map (fun h => (h, est_audit h, str_audit h, src_v2 h)) [322; 323; 327; 328; 336; 337; 338; 311; 314] =
+    [(322, Assumed, SFull, SHuman); (323, Established, SObs, STool);
+     (327, Assumed, SFull, SHuman); (328, Established, SScoped, STool);
+     (336, Assumed, SFull, SHuman); (337, Established, SScoped, STool); (338, Established, SScoped, STool);
+     (311, Supported, SRefine, STool); (314, Established, SScoped, STool)].
+  Proof. reflexivity. Qed.
+
+  (** The full claim rests on Assumed 322; the restated claim rests on
+      Established 323 and the VST trusted base. *)
+  Theorem audit_ngx_restated :
+    cert_final cert_ngx_obs = ConditionalOn [323; 350; 351; 352] /\
+    trusted est_audit (cert_ext cert_ngx_obs) = [350; 351; 352] /\
+    trusted est_audit (cert_ext cert_ngx_real) = [322; 350; 351; 352] /\
+    (HypsHold den_v2 [350; 351; 352] -> den_v2 323 -> Holds claim_ngx_obs).
+  Proof.
+    split; [reflexivity|split; [reflexivity|split; [reflexivity|]]].
+    intros H H3. apply (cert_status_sound cert_ngx_obs _ est_audit evp_audit eq_refl).
+    - no_checked.
+    - exact evp_adequate.
+    - intros h Hh E0. destruct Hh as [<-|Hh]; [exact H3|].
+      repeat (destruct Hh as [<-|Hh]; [discriminate E0|]). destruct Hh.
+    - intros h Hh. apply H. exact Hh.
+  Qed.
+
+  (* ---------------------------------------------------------------- *)
+  (** *** PF73: non-vacuity status (PF-F10) *)
+
+  (** No emptiness proof is registered for any audited claim; the
+      certificates that carry a witness are Witnessed, the two SD
+      certificates are NVUnknown (not ProvenEmpty). *)
+  Theorem audit_sd_nv :
+    nv_of cert_sd None = NVUnknown /\ nv_of cert_adeq_sd None = NVUnknown /\
+    cert_nonvac cert_sd = false /\ nv_of cert_pair_c None = Witnessed.
+  Proof. repeat split. Qed.
+
+  (* ---------------------------------------------------------------- *)
+  (** *** PF74, PF77: the regenerated reports *)
+
+  Definition fr {d} (c : Cert d) : FReport := freport kind_v2 src_v2 est_audit str_audit c None.
+
+  (** The thirteen PA-II reports, regenerated, and the restated
+      request-line claim 324. *)
+  Definition audit_summary_v2 : list (nat * nat * FReport) :=
+    [(1, 300, fr cert_spec_sound);
+     (1, 301, fr cert_req_unique);
+     (1, 305, fr cert_adeq_spec);
+     (2, 310, fr cert_contract);
+     (2, 312, fr cert_hybrid);
+     (3, 321, fr cert_ngx_real);
+     (3, 326, fr cert_ll_real);
+     (4, 335, fr cert_pair_c);
+     (5, 140, fr cert_back);
+     (5, 130, fr cert_env);
+     (5, 230, fr cert_go);
+     (6, 340, fr cert_sd);
+     (6, 345, fr cert_adeq_sd);
+     (3, 324, fr cert_ngx_obs)].
+
+  Definition summary_v2_line (e : nat * nat * FReport) :=
+    let '(l, k, r) := e in (l, k, fr_final r, fr_established r, fr_assumed r, fr_supported r, fr_nonvac r, fr_flag r).
+
+  (** Every audited base is coherent with the status registry (no
+      External entry is OpenS) and with the v2 sources. *)
+  Theorem audit_v2_coherent :
+    Forall (fun c : Cert den_audit => RegCoherent (ce_base c) est_audit /\ SourceCoherent src_v2 (ce_base c))
+      [cert_spec_sound; cert_req_unique; cert_adeq_spec; cert_contract; cert_hybrid; cert_ngx_real;
+       cert_ll_real; cert_pair_c; cert_back; cert_env; cert_go; cert_go_read; cert_sd; cert_adeq_sd] /\
+    RegCoherent (ce_base cert_ngx_obs) est_audit /\ SourceCoherent src_v2 (ce_base cert_ngx_obs).
+  Proof.
+    split; [repeat constructor|split]; try apply reg_coherentb_spec; try apply src_coherentb_spec; reflexivity.
+  Qed.
+
+  (** PF74, PF77: the regenerated summary.  Columns: layer, claim, final
+      (unchanged type), Established, Assumed, Supported External ids,
+      non-vacuity status, flag "rests on supported-not-established". *)
+  Theorem audit_summary_v2_values :
+    map summary_v2_line audit_summary_v2 =
+    [(1, 300, Full, [], [], [], Witnessed, false);
+     (1, 301, Full, [], [], [], Witnessed, false);
+     (1, 305, ConditionalOn [303; 304], [], [], [303; 304], Witnessed, true);
+     (2, 310, ConditionalOn [311], [], [], [311], Witnessed, true);
+     (2, 312, Full, [], [], [], Witnessed, false);
+     (3, 321, ConditionalOn [322; 350; 351; 352], [], [322; 350; 351; 352], [], Witnessed, false);
+     (3, 326, ConditionalOn [327], [], [327], [], Witnessed, false);
+     (4, 335, ConditionalOn [331; 350; 351; 352; 353; 332; 333; 336; 337], [331; 337],
+        [350; 351; 352; 353; 332; 333; 336], [], Witnessed, false);
+     (5, 140, ConditionalOn [101; 102; 100], [], [102], [101; 100], Witnessed, true);
+     (5, 130, ConditionalOn [100; 101; 102], [], [102], [100; 101], Witnessed, true);
+     (5, 230, Open [200], [], [102], [101], Witnessed, true);
+     (6, 340, ConditionalOn [341; 342; 343; 344], [341; 342; 343; 344], [], [], NVUnknown, false);
+     (6, 345, Open [348], [], [], [347], NVUnknown, true);
+     (3, 324, ConditionalOn [323; 350; 351; 352], [323], [350; 351; 352], [], Witnessed, false)].
+  Proof. reflexivity. Qed.
+
+  (** The strength column: the refinement ids each report rests on or
+      leaves open. *)
+  Theorem audit_strength_values :
+    map (fun e => fr_refine (snd e)) audit_summary_v2 =
+    [[]; []; []; [(311, SRefine)]; []; [(322, SFull); (351, SFull)]; [(327, SFull)];
+     [(331, SFull); (351, SFull); (353, SRefine); (336, SFull); (337, SScoped)];
+     [(101, SRefine); (100, SRefine)]; [(100, SRefine); (101, SRefine)]; [(200, SRefine); (101, SRefine)];
+     [(341, SRefine); (342, SRefine); (343, SRefine)]; []; [(323, SObs); (351, SFull)]].
+  Proof. reflexivity. Qed.
+
+  Definition ext_v1 : list nat := nodup Nat.eq_dec (flat_map (fun e => cr_external (snd e)) audit_summary).
+  Definition not_established_v2 : list nat :=
+    nodup Nat.eq_dec (flat_map (fun e => fr_assumed (snd e) ++ fr_supported (snd e)) (firstn 13 audit_summary_v2)).
+
+  (** PF77: the difference from PA-II.  On the same thirteen claims:
+      every final and every External list is the same; the External ids
+      that PA-II counted as evidence without a status and that are not
+      Established are [not_established_v2]; six reports are flagged; the
+      two reports without a witness are NVUnknown; only 322 changes
+      source. *)
+  Theorem audit_v2_diff :
+    map (fun e => fr_final (snd e)) (firstn 13 audit_summary_v2) = map (fun e => cr_final (snd e)) audit_summary /\
+    map (fun e => fr_external (snd e)) (firstn 13 audit_summary_v2) = map (fun e => cr_external (snd e)) audit_summary /\
+    not_established_v2 = [303; 304; 311; 322; 327; 350; 351; 352; 353; 332; 333; 336; 100; 102; 101; 347] /\
+    filter (fun h => estatus_eqb (est_audit h) Established) ext_v1 = [331; 337; 341; 342; 343; 344] /\
+    map (fun e => snd (fst e)) (filter (fun e => fr_flag (snd e)) audit_summary_v2) = [305; 310; 140; 130; 230; 345] /\
+    map (fun e => snd (fst e)) (filter (fun e => match fr_nonvac (snd e) with NVUnknown => true | _ => false end)
+                                  audit_summary_v2) = [340; 345] /\
+    map (fun e => snd (fst e)) (filter (fun e => negb (cr_nonvac (snd e))) audit_summary) = [340; 345] /\
+    filter (fun h => negb (source_eqb (src_v2 h) (src_audit h))) ext_v1 = [322].
+  Proof. repeat split. Qed.
+
+  (* ---------------------------------------------------------------- *)
+  (** *** PF78: the premises left, by trusted-base dimension *)
+
+  (** The ids of a report that are not established: residual, Assumed,
+      Supported (on a coherent registry this is [PFUnify.open_ids]). *)
+  Definition fr_open (r : FReport) : list nat := fr_remaining r ++ fr_assumed r ++ fr_supported r.
+
+  Definition open_in_dim (d : Dim) : list nat :=
+    nodup Nat.eq_dec (flat_map (fun e => filter (fun h => dim_eqb (dim_of_kind (kind_v2 h)) d) (fr_open (snd e)))
+                        audit_summary_v2).
+
+  Theorem fr_open_ids {d} (c : Cert d) h :
+    RegCoherent (ce_base c) est_audit -> In h (fr_open (fr c)) <-> In h (open_ids est_audit c).
+  Proof.
+    intros Hc. unfold fr_open, open_ids. rewrite !in_app_iff.
+    pose proof (freport_trusted_exact kind_v2 src_v2 est_audit str_audit c None h Hc) as T. simpl in T.
+    unfold fr. simpl. rewrite <- T. tauto.
+  Qed.
+
+  (** Per claim. *)
+  Theorem audit_open_per_claim :
+    map (fun e => (snd (fst e), fr_open (snd e))) audit_summary_v2 =
+    [(300, []); (301, []); (305, [303; 304]); (310, [311]); (312, []); (321, [322; 350; 351; 352]);
+     (326, [327]); (335, [350; 351; 352; 353; 332; 333; 336]); (140, [102; 101; 100]); (130, [102; 100; 101]);
+     (230, [200; 102; 101]); (340, []); (345, [348; 347]); (324, [350; 351; 352])].
+  Proof. reflexivity. Qed.
+
+  (** By dimension (adequacy has no ids: see [audit_five_values]), each
+      id with its status (OpenS for the residual) and source. *)
+  Theorem audit_open_by_dim :
+    map (fun d => (d, open_in_dim d)) [DLogic; DRefine; DEvidence; DDeploy] =
+    [(DLogic, [350]);
+     (DRefine, [311; 322; 327; 353; 336; 100; 200; 101; 351]);
+     (DEvidence, [303; 304; 332; 348; 347]);
+     (DDeploy, [333; 102; 352])] /\
+    map (fun h => (h, est_audit h, src_v2 h)) [350; 311; 322; 327; 353; 336; 100; 200; 101; 351; 303; 304; 332; 347; 333; 102; 352] =
+    [(350, Assumed, STool); (311, Supported, STool); (322, Assumed, SHuman); (327, Assumed, SHuman);
+     (353, Assumed, STool); (336, Assumed, SHuman); (100, Supported, STool); (200, Supported, SHuman);
+     (101, Supported, SHuman); (351, Assumed, STool); (303, Supported, STool); (304, Supported, SHuman);
+     (332, Assumed, SHuman); (347, Supported, SHuman); (333, Assumed, SHuman); (102, Assumed, SHuman);
+     (352, Assumed, SHuman)] /\
+    cert_final cert_adeq_sd = Open [348] /\ cert_final cert_go = Open [200].
+  Proof. repeat split. Qed.
+
+  (* ---------------------------------------------------------------- *)
+  (** *** PF80: the five dimensions of each audited certificate *)
+
+  (** Logic, adequacy, refinement (with strength), external evidence,
+      deployment.  Adequacy is [None] when no adequacy certificate is
+      registered for the claim, [Some b] for the spec core (with
+      [cert_adeq_spec]) and SD (with [cert_adeq_sd]). *)
+  Definition five {d} (c : Cert d) (adq : option bool) : bool * option bool * bool * bool * bool :=
+    (dim_closedb kind_v2 est_audit c DLogic, adq,
+     dim_closedb kind_v2 est_audit c DRefine && refine_strongb kind_v2 str_audit str_audit c,
+     dim_closedb kind_v2 est_audit c DEvidence, dim_closedb kind_v2 est_audit c DDeploy).
+
+  Definition adq_of {d} (a : Cert d) : option bool :=
+    Some (match open_ids est_audit a with [] => true | _ => false end).
+
+  Definition audit_five : list (nat * (bool * option bool * bool * bool * bool)) :=
+    [(300, five cert_spec_sound (adq_of cert_adeq_spec));
+     (301, five cert_req_unique None);
+     (305, five cert_adeq_spec None);
+     (310, five cert_contract None);
+     (312, five cert_hybrid None);
+     (321, five cert_ngx_real None);
+     (326, five cert_ll_real None);
+     (335, five cert_pair_c None);
+     (140, five cert_back None);
+     (130, five cert_env None);
+     (230, five cert_go None);
+     (340, five cert_sd (adq_of cert_adeq_sd));
+     (345, five cert_adeq_sd None);
+     (324, five cert_ngx_obs None)].
+
+  Theorem audit_five_values : audit_five =
+    [(300, (true, Some false, true, true, true));
+     (301, (true, None, true, true, true));
+     (305, (true, None, true, false, true));
+     (310, (true, None, false, true, true));
+     (312, (true, None, true, true, true));
+     (321, (false, None, false, true, false));
+     (326, (true, None, false, true, true));
+     (335, (false, None, false, false, false));
+     (140, (true, None, false, true, false));
+     (130, (true, None, false, true, false));
+     (230, (true, None, false, true, false));
+     (340, (true, Some false, true, true, true));
+     (345, (true, None, true, false, true));
+     (324, (false, None, false, true, false))].
+  Proof. reflexivity. Qed.
+
+  (** The spec core has its four id dimensions closed; its adequacy
+      certificate is not (303, 304 Supported), so
+      [PFUnify.five_closed_intended] does not apply.  With adequacy
+      established it would give the intended property. *)
+  Theorem audit_spec_five :
+    (forall dm, dm <> DAdequacy ->
+       Closed5 kind_v2 est_audit str_audit str_audit cert_spec_sound cert_adeq_spec RFCPermits dm) /\
+    ~ Closed5 kind_v2 est_audit str_audit str_audit cert_spec_sound cert_adeq_spec RFCPermits DAdequacy /\
+    open_ids est_audit cert_adeq_spec = [303; 304].
+  Proof.
+    split; [|split; [|reflexivity]].
+    - intros dm Hd. destruct dm; try congruence; cbv [Closed5];
+        first [ apply dim_closedb_spec; reflexivity
+              | split; [apply dim_closedb_spec; reflexivity|apply refine_strongb_spec; reflexivity] ].
+    - intros [_ X]. discriminate X.
+  Qed.
 
 End Audit.
