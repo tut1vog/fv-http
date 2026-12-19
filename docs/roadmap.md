@@ -14,6 +14,9 @@
 | 定义充分性 DA（DA01–DA80） | 已闭合，进入维护状态，不开启 DA81；剩余义务：O2.3（按来源开放）、O2.4（部分成立，关联 O11）、O2-r（外部审阅）、O-a′（主问题已在 ES v9 分层解决，余项留在 ES）、O-d 与 O-e（延后）。只有新的定义争议、外部审阅反馈或其他分支发现基本假设不成立时才重新开启 | [`da-external-v2.md`](da-external-v2.md) 第 10 节 |
 | 证明与证伪 PF（PF01–PF60） | PF-I（对偶、判定器、三值结果）、PF-II（证明义务与诊断信息）、PF-III（一致性与非空性）、PF-IV（模型到系统的迁移）、PF-V（Profile 证据与安全保证）、PF-VI / PA-I（证明保证的统一表示）完成 | [`pf-v1.md`](pf-v1.md) 到 [`pf-v6.md`](pf-v6.md) |
 | 执行语义 ES（ES01–ES110） | ES-I 到 ES-IV-D、ES-R-I、ES-V-A、ES-V-B 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画；HTTP/1.1 历史的反向可达性（O-a′）按层级解决；有限连接池的组合定理；有限槽位资源模型到逻辑连接池的精化与安全性质迁移 | [`execution-semantics-v8.md`](execution-semantics-v8.md)、[`execution-semantics-v9.md`](execution-semantics-v9.md)、[`execution-semantics-v10.md`](execution-semantics-v10.md)、[`execution-semantics-v11.md`](execution-semantics-v11.md) |
+| 证明与证伪 PF（PF01–PF40） | PF-I（对偶、判定器、三值结果）、PF-II（证明义务与诊断信息）、PF-III（一致性与非空性）、PF-IV（模型到系统的迁移）完成 | [`pf-v1.md`](pf-v1.md) 到 [`pf-v4.md`](pf-v4.md) |
+| 意图保持 IP（IP01–IP10） | IP-I（抽象基础：解释、观察者、三种保持、组合、精化、与 SD 的关系）完成 | [`ip-v1.md`](ip-v1.md) |
+| 执行语义 ES（ES01–ES100） | ES-I 到 ES-IV-D、ES-R-I、ES-V-A 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画；HTTP/1.1 历史的反向可达性（O-a′）按层级解决；有限连接池的组合定理 | [`execution-semantics-v8.md`](execution-semantics-v8.md)、[`execution-semantics-v9.md`](execution-semantics-v9.md)、[`execution-semantics-v10.md`](execution-semantics-v10.md) |
 
 ## 2. 提高证据强度
 
@@ -36,6 +39,9 @@
 | H2 实际来源 | 定义 H2 读方内部的数据来源，与 `Assigned` 比较 | O-e |
 | 协议面缺口 | 按 [`modeling-gaps.md`](modeling-gaps.md)「建议的推进顺序」：带偏差的发送器、`BodyDev`、连接级 profile 与时间、Expect、降级的正面定理 | 模型范围 |
 | 证明与证伪 PF-VII / PA-II、PF-VIII | PF-VII：对具体 HTTP 定理做保证审计，逐条给出 `PFAssure.Report` 格式的报告（主张、范围、逻辑假设、精化、外部假设、非空、迁移、剩余义务、最终保证），把 SD、Profile、ES 的已有结论与见证套进 PF 框架，区分 Violation 意义的证伪与只有 ¬Safe 的结论；PF-VIII：统一与闭合，包括迁移条件在 ES 历史表示上的实例化与解析层性质经 Profile v2 扩展契约的迁移 | O9、闭源 Profile 的结论强度 |
+| 证明与证伪 PF-VI | 统一理论与阶段闭合；把迁移条件实例化到 ES 的历史表示（过近似与精确表示）；把 SD、Profile 的已有结论与见证套进 PF 的框架，区分 Violation 意义的证伪与只有 ¬Safe 的结论；解析层性质经 Profile v2 扩展契约的迁移 | O9、闭源 Profile 的结论强度 |
+| 证明与证伪 PF-V、PF-VI | 把 PF-IV 的迁移条件实例化到 ES 的历史表示（过近似与精确表示）和 Profile 的候选集合；候选模型集合上的三值结论；把 SD、Profile 的已有结论与见证套进 PF 的框架，区分 Violation 意义的证伪与只有 ¬Safe 的结论；与 Profile 证据体系衔接（PF-V）；PF-VI 统一理论与阶段闭合 | O9、闭源 Profile 的结论强度 |
+| 意图保持 IP-II | 在 H2→H1、H3→H1 翻译模型上定义解释并证明或否定 IP；多消息转换与边界部分的关系；允许授权改写的偏序观察者；中间消息解释分歧与走私的形式关系 | [`ip-v1.md`](ip-v1.md) 第 13 节 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
 
 ## 4. 非目标

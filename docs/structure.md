@@ -287,6 +287,14 @@
 | `theories/AssureMatrix.v` | PF60：连接模块，把 `docs/assurance.md` 的四层、S/M/I/V/C/R 矩阵和三条已有配对定理写成 `PFAssure` 的主张与报告，不修改原定理；PF 文件不依赖它；见 `docs/pf-v6.md` 第 8 节 |
 | `theories/PFTransfer.v` | PF31–PF39：具体与抽象语义、观察映射、覆盖与欠近似、性质保持、安全与违反的迁移、假设迁移、条件性保证与非空性的迁移、多层组合；见 `docs/pf-v4.md` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v6.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v` |
+| `theories/IPIntent.v` | 意图保持（IP02–IP04）：解释 `Sem`、观察者 `Observer`、观察到的意义 `Seen`、跨消息空间的意图等价 `IEq` 与包含 `ISub`；见 `docs/ip-v1.md` |
+| `theories/IPPreserve.v` | IP05–IP06：精确、可靠、完备三种保持，函数与部分函数（显式拒绝）版本，带守卫的 `IPAccept`，退化情形，恒等转换 |
+| `theories/IPCompose.v` | IP07：顺序组合，中间解释一致与值域条件，及其必要性反例 |
+| `theories/IPRefine.v` | IP08：观察者精化与保持的单调性、逆命题反例、精化序即保持序、交观察者、退化观察者的刻画 |
+| `theories/IPRelate.v` | IP09：意图等价与原始相等、规范化相等、字段语义的蕴含条件与反例 |
+| `theories/IPBridge.v` | IP01、IP09：SD 策略作为观察者；`EPol` 是 IP 可靠性；`CommitSemIntegrity` = 边界部分 ∧ IP 内容保持，边界部分不是 IP 性质。唯一依赖 SD 的 IP 文件 |
+| `theories/IPInstance.v` | IP10：小型跨协议模型上各核心定义的成立与不成立实例 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除 `IPBridge.v` 外只依赖 IP 文件、`docs/ip-v1.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
