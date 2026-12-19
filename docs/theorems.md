@@ -104,7 +104,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES100）
+## 7. 执行语义 ES（ES01–ES110）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -132,13 +132,20 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESReach.h1rep_layer` | `H1Rep` 恰好是一个固定的无合同读方、配置良构的执行产生的历史 | 无 |
 | `ESReachWitness.exact_strict`、`ESReachWitness.refexact_not_exact`、`ESReachWitness.rfc_strict` | `ExactRep ⊊ H1Rep`（截断、跨写入、跳过写入）；逐条 `RefExact` 不蕴含合同可达；RFC 参考模型可达的历史严格在 `ExactRep` 之内 | 具体实例 |
 | `ESPool.es_pinv`、`ESPool.es_proj_exec`、`ESPool.es_ids` | 连接池每个可达状态上：分配单射、连接隔离、生命周期合法、提交记录准确；每条连接的投影是合法单连接执行 | 无 |
-| `ESPool.compose_provenance`、`ESPool.compose_amo` | `LocalBoundary ∧ Isolation ∧ LogOK ⇒ GlobalProvenance`；`AssignIntegrity ∧ LogOK ⇒ GlobalAMO` | 无（任意状态） |
+| `ESPool.compose_provenance`、`ESPool.compose_amo` | `LocalBoundary ∧ Isolation ∧ LogOK ⇒ GlobalProvenance`；`AssignIntegrity ∧ LogOK ⇒ GlobalAMO`（`LocalBoundary` 是按位置的请求语义前缀，不是 SD 边界完整性；`LogOK` 充分但不是各自最弱，见 `ESRes` 一行） | 无（任意状态） |
 | `ESPool.es_pool_safe`、`ESPool.es_pool_sd` | 连接池每个可达状态有全局来源与至多一次；每条连接 `SmugglingFree` | 读方合同（`es_pool_sd` 再加 `MsgFaithful`、不写空请求） |
 | `ESPoolWitness.w_assign`、`ESPoolWitness.w_isolation`、`ESPoolWitness.w_local`、`ESPoolWitness.w_lifecycle` | 逐连接安全推不出连接池安全；组合定理的三个前提各自必要，生命周期完整性不必要 | 具体实例 |
+| `ESRes.compose_provenance_sound`、`ESRes.compose_amo_unique`、`ESRes.logok_split` | `LogOK` 拆成可靠、完整、不重复；全局来源只用可靠，至多一次只用不重复 | 无（任意状态） |
+| `ESResWitness.w_sound`、`ESResWitness.w_unique`、`ESResWitness.w_complete` | 去掉可靠则来源不成立，去掉不重复则至多一次不成立，去掉完整两者仍成立 | 具体实例 |
+| `ESResWitness.w_sd_not_prov`、`ESRes.es_pool_system` | 逐连接 `SmugglingFree` 加隔离、分配单射、准确日志仍推不出全局来源（可达反例）；读方合同下 SD、`LocalBoundary`、来源与至多一次在每个可达状态上同时成立 | 反例：只满足 `MsgFaithful` 的读方；定理：读方合同、`MsgFaithful`、不写空请求 |
+| `ESRes.res_sim_step`、`ESRes.res_refines` | 只保存 `N` 个槽位的资源模型的每一步由逻辑连接池模拟（清除为零步），对任意对应的 ghost 状态成立 | 无 |
+| `ESRes.res_owner`、`ESRes.res_lifecycle`、`ESRes.res_gen_isolation`、`ESRes.res_gen_log`、`ESRes.res_ids` | 槽位中的连接有唯一逻辑所有者；代次小于计数器；槽位状态是从初态开始的执行；当前代的日志恰好是它自己的提交；（槽位，代次，序号）唯一确定提交 | 无 |
+| `ESRes.res_safe`、`ESRes.res_sd` | 每个可达资源状态满足运行态上的来源 `RProv`、至多一次 `RAMO`、身份 `RIds`；槽位中的连接 `SmugglingFree` | 读方合同（`res_sd` 再加 `MsgFaithful`、不写空请求） |
+| `ESResWitness.cap1_generations`、`ESResWitness.two_slots`、`ESResWitness.w_stale` | 容量 1 的两代连续运行；两槽交错运行；复用槽位不清除旧状态的管理器到达违反 `RProv` 的状态 | 具体实例 |
 | `ESPool.single_embed`、`ESPoolWitness.two_conns` | 单连接执行是一条连接的连接池运行；两条连接交错、提交顺序与请求顺序相反的可达运行 | 无中止 |
 | `ESReach.da_to_es`、`ESReach.es_to_da`、`ESReachWitness.h1rep_unsafe` | 历史性质在 DA 与执行之间恰好在 `ExactRep` 上双向迁移；不安全的 `H1Rep` 历史只由不满足合同的读方产生 | 读方合同（`da_to_es`） |
 
-## 8. 证明与证伪 PF（PF01–PF40）
+## 8. 证明与证伪 PF（PF01–PF49）
 
 抽象轨迹语义上的定理，不依赖任何 HTTP 定义。经典原则只作显式前提或等价式的一边（`PFLogic.LEM`、`PFLogic.DNE`、`PFLogic.MP`、`PFLogic.LPO`）。
 
@@ -180,6 +187,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `PFTransfer.abs_sat_not_conc`、`PFTransfer.transfer_under_vacuous` | 模型非空不推出具体系统非空；迁移后的条件性保证可能空真 | — |
 | `PFTransfer.pull_valid_gap` | 抽象状态在某个抽象世界正确，不推出在实际具体世界的像上正确 | — |
 | `PFTransfer.safe_transfer_comp`、`PFTransfer.chain_transfer`、`PFTransfer.comp_unproved_layer` | 多层迁移组合成端到端迁移；中间一层缺少保持时失败 | 每层覆盖与保持 |
+| `PFExpress.preserves_not_expresses`、`PFExpress.unexpressible_but_transferable` | 性质保持不蕴含精确表达；不可表达的性质仍可有非空的充分保证并迁移安全 | — |
+| `ProfileAssure.upper_covers`、`ProfileAssure.upper_safe_transfer` | `Upper` 恰好是 PF 的覆盖；profile 上的安全迁移到实现的接受语言 | — |
+| `ProfileAssure.accept_not_parse` | 接受语言的覆盖不给出解析层覆盖，解析结果的性质不迁移 | — |
+| `ProfileAssure.consistency_no_cover`、`ProfileAssure.probe_check_needed` | 观察一致的安全 profile 不推出实现安全；合同界限可靠而推断结果不可靠 | — |
+| `ProfileAssure.contract_transfer`、`ProfileAssure.hcontract_transfer` | 合同（及探针检查）作为显式前提时安全迁移到实现 | 合同 |
+| `ProfileAssure.candidate_assurance`、`ProfileAssure.c1_c3_not_c2`、`ProfileAssure.no_c1_vacuous`、`ProfileAssure.c3_needed` | 候选集合的实际覆盖与全部安全推出实现安全；非空、覆盖、全部安全三个条件各自必要 | 实际覆盖 |
+| `ProfileAssure.cjudge_sound`、`ProfileAssure.cviolated_upper_not_enough` | 候选三值结论在上下界都有时可靠；只有上界时「全部违反」可以是虚假反例 | 上界、下界 |
+| `ProfileAssure.pf47_jointly_unsat`、`ProfileAssure.c3_monotone`、`ProfileAssure.c2_lost` | 分别一致的观察证据可以联合不一致；增加证据保持全部安全，可能丢失非空与实际覆盖 | — |
 
 ## 9. 意图保持 IP（IP01–IP10）
 
