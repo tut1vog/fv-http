@@ -13,6 +13,10 @@ This reads C declarations with regular expressions (comments, #if blocks and
 bit-field widths dropped); it is an audit table, not a layout proof: offsets,
 sizes and alignment of a shim are CompCert's (UL03), and a shim leaves out
 fields, so its offsets are not nginx's.
+Columns defined_in (the unit's own C, or a shared header in clight/_shared)
+and final_shim (the unit's fields against the final shared shim
+clight/_shared/ngx_http_shim.h: the same, an in-order subset, or not a subset)
+track the migration to one layout (UL10).
 usage: NGINX_SRC=... tools/layout-audit.py [--tsv OUT] [--check]"""
 import glob, os, re, sys
 
@@ -87,16 +91,25 @@ def structs(text):
     return out
 
 
+INCLUDED = {}
+TARGET = structs(read_c(os.path.join(ROOT, "clight", "_shared", "ngx_http_shim.h")))
+
+
 def unit_shims():
     res = {}
     for d in sorted(glob.glob(os.path.join(ROOT, "clight", "*"))):
         u = os.path.basename(d)
         if u == "_shared":
             continue
-        st = {}
+        st, inc = {}, set()
         for f in sorted(glob.glob(os.path.join(d, "*.c")) + glob.glob(os.path.join(d, "extract.sh"))):
-            st.update(structs(read_c(f)))
+            own = structs(open(f).read())
+            for k, v in structs(read_c(f)).items():
+                st[k] = v
+                if k not in own:
+                    inc.add(k)
         res[u] = st
+        INCLUDED[u] = inc
     return res
 
 
@@ -129,16 +142,19 @@ for n in names:
             rel = ("not in nginx: " + ",".join(missing)) if missing else ("nginx order" if is_subseq(fl, r) else "order differs from nginx")
         if "--check" in sys.argv and r is not None and rel != "nginx order":
             bad += 1
-        rows.append((n, u, len(fl), agree, rel, ",".join(fl)))
+        tg = TARGET.get(n)
+        src_ = "shared" if n in INCLUDED.get(u, ()) else "own"
+        tgt = "no target" if tg is None else ("target" if fl == tg else ("subset" if is_subseq(fl, tg) else "not a subset"))
+        rows.append((n, u, len(fl), agree, rel, src_, tgt, ",".join(fl)))
 for n in names:
     print(f"{n}:")
     for row in rows:
         if row[0] == n:
-            print(f"  {row[1]}: {row[2]} fields, {row[3]}, {row[4]}")
+            print(f"  {row[1]}: {row[2]} fields, {row[3]}, {row[4]}, {row[5]}, {row[6]}")
 if "--tsv" in sys.argv:
     out = sys.argv[sys.argv.index("--tsv") + 1]
     with open(out, "w") as f:
-        f.write("struct\tunit\tfields\tunits_agree\tnginx\tfield_list\n")
+        f.write("struct\tunit\tfields\tunits_agree\tnginx\tdefined_in\tfinal_shim\tfield_list\n")
         for row in rows:
             f.write("\t".join(map(str, row)) + "\n")
 sys.exit(1 if bad else 0)

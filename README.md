@@ -34,7 +34,7 @@
 **有条件的。** 推到真实程序时，结论依赖以下前提（[`docs/limitations.md`](docs/limitations.md)）：
 
 - 模型与实现一致。nginx 的核心路径有代码层证明（L4），其余实现多是函数模型（L3）或读源码写的 profile（L1–L2）；
-- nginx 的 VST 证明假设 67 条被调函数合同（其中 4 条已由 `funspec_sub` 或同一合同与被调方的函数体证明连起来，见 CL 与 UL；`parse_request_line` 一条在统一结构体布局后连到调用方的类型环境）、一个对齐参数 `base_aligned8`，并且在与主理论不同的 Rocq 版本下检查；
+- nginx 的 VST 证明假设 67 条被调函数合同（其中 5 条已由 `funspec_sub` 或同一合同与被调方的函数体证明连起来，见 CL 与 UL；`parse_request_line`、`read_request_header` 两条在统一结构体布局后连到调用方的类型环境或包含它的共享环境）、一个对齐参数 `base_aligned8`，并且在与主理论不同的 Rocq 版本下检查；
 - 读方契约、前端解码、profile 覆盖真实行为、执行模型覆盖现实调度，这些是外部义务；
 - SD 定义刻画现实中的走私（O2）：DA 给出与部分外部定义的条件对应（C 级），读法本身需要专家审阅，可能永久保留为外部义务。DA01–DA80 已闭合并进入维护状态，但这不等于 O2 全部闭合（见 [`docs/da-external-v2.md`](docs/da-external-v2.md) 第 10 节）。
 

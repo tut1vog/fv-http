@@ -14,7 +14,7 @@ Definition s_htail := Eval cbv beta iota delta [sub s_hthen] in sub [Rgt; Rgt; R
 
 Section HostDefs.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (F : fx) (gv : globals) (tr : list ev) (hp pp : val).
 
 (** After [if (r->host_end) { ... }] when it did not leave the loop; [lv]
@@ -29,7 +29,7 @@ Definition host_post (S : xs) (hs he : Z) (sh : list byte) (Eacc : list ev)
            REQ (with_lvl F lv) (srv_set S (vh_host (host_model (bytes sh)) (he - hs) (offset_val hs (x_st S)) 0 q) (vh_port (host_model (bytes sh)) 0 q Vundef));
            junk (X ++ vh_junk (host_model (bytes sh)) q);
            dat Tsh t_str (vh_host (host_model (bytes sh)) (he - hs) (offset_val hs (x_st S)) 0 q) hp;
-           dat Tsh tushort (vh_port (host_model (bytes sh)) 0 q Vundef) pp; func_ptr' (recv_spec rec) (f_fp F); CONF;
+           dat Tsh tushort (vh_port (host_model (bytes sh)) 0 q Vundef) pp; func_ptr' (recv_spec rec) (f_fp F); CONF (f_sc F) gv;
            fold_right_sepcon (GLOB gv)]))))).
 
 (** After [rc = ngx_http_validate_host(&host, &port, r->pool, 0)], with

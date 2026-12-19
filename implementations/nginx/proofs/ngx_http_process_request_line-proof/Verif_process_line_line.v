@@ -19,7 +19,7 @@ Set Printing Depth 300.
 Section Line.
 Context {Espec : OracleKind}.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val) (F : fx) (S0 : xs) (mi : st) (gv : globals)
           (tr : list ev) (hp pp : val).
 Local Notation Delta :=
@@ -51,7 +51,7 @@ Proof.
   pose proof LIN as (a & e & re & Hrs & Hme & Hre & Prs & Pme & Pre & Hae & Her & Hrp & Hpc & HP).
   unfold s_okb, ok_at, LOCS, FR, BR, GLOB. simpl app. abbreviate_semax.
   rewrite (req_focus_line F S). Intros.
-  unfold buf_at. rewrite Prs, Pme, Pre.
+  unfold buf_at. Intros. rewrite Prs, Pme, Pre.
   destruct (l_line (x_L S)) as [ll ld] eqn:El. destruct (l_mname (x_L S)) as [ml md] eqn:Em.
   (* r->request_line.len = r->request_end - r->request_start *)
   forward. forward. forward. { entailer!. apply prop_right. apply sameblock_off; auto. }

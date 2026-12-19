@@ -14,10 +14,11 @@
  * Shim (LP64, as in ngx_config.h / ngx_core.h / ngx_log.h / ngx_errno.h /
  * ngx_string.h / ngx_buf.h / ngx_list.h / ngx_hash.h / ngx_event.h /
  * ngx_connection.h / ngx_http_request.h), and every difference:
- *   1. ngx_buf_t, ngx_event_t, ngx_connection_t, ngx_log_t, ngx_list_t,
- *      ngx_http_headers_in_t and ngx_http_request_t keep only the fields the
- *      function or the callee ideals it assumes use, in their original order,
- *      with their struct tags (tags ngx_list_part_s, ngx_list_s,
+ *   1. The types and structs are those of the shared shim
+ *      clight/_shared/ngx_http_shim.h (UL, the final layout of the request
+ *      path; the parser includes it too): each struct keeps the fields that
+ *      the eight units on the linked call edges use, in nginx's order, with
+ *      their struct tags (tags ngx_list_part_s, ngx_list_s,
  *      ngx_http_headers_in_s added).  ngx_table_elt_t is complete (its size
  *      is passed to ngx_list_init); ngx_pool_t is incomplete.
  *   2. Bitfields are plain `unsigned` (VST does not support bitfields):
@@ -36,7 +37,7 @@
  *      an external function, whose ideal the proof assumes.
  *   5. NGX_ETIMEDOUT is ETIMEDOUT of Linux (110); macOS has 60.  The value
  *      is only passed to the log. */
-#include "ngx_http_reqline_shim.h"
+#include "ngx_http_shim.h"
 
 #define NULL            ((void *) 0)
 #define NGX_OK          0
