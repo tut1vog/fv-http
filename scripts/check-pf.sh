@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# PF (proof and falsification) branch: every Theorem, Lemma, Corollary and
+# Example in theories/PF*.v is closed under the global context (no
+# Admitted, no axioms); no classical library is imported, so a classical
+# step can only enter as an explicit hypothesis (LEM, DNE, MP, ... of
+# theories/PFLogic.v); the PF files depend on nothing in FvHttp but each
+# other; the theorem names docs/pf-v1.md cites exist in the sources.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/closed-lib.sh
+
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/PF*.v; then
+  echo "error: unfinished proof or axiom in theories/PF*.v" >&2
+  exit 1
+fi
+if grep -nE 'Classical|ClassicalFacts|FunctionalExtensionality|ProofIrrelevance|Epsilon|ChoiceFacts|Description' theories/PF*.v | grep -vE '^\S+:[0-9]+: *\(\*|^\S+:[0-9]+:.*\*\)' ; then
+  echo "error: classical or extensionality library mentioned in theories/PF*.v" >&2
+  exit 1
+fi
+# Abstract theory: the only FvHttp modules a PF file may require are PF files.
+if grep -nE '^ *From FvHttp Require' theories/PF*.v | grep -vE 'Require (Import |Export )?(PF[A-Za-z]+ ?)+\.' ; then
+  echo "error: a PF file depends on a non-PF FvHttp module" >&2
+  exit 1
+fi
+
+dune build $(for f in theories/PF*.v; do echo "./${f%.v}.vo"; done)
+tmp=$(mktemp -d)
+{
+  echo "From FvHttp Require $(for f in theories/PF*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
+  for f in theories/PF*.v; do
+    m=$(basename "${f%.v}")
+    { grep -oE '^ *(Theorem|Lemma|Corollary|Example) [A-Za-z_0-9'"'"']+' "$f" || true; } | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
+  done
+} > "$tmp/CheckPF.v"
+n=$(grep -c '^Print Assumptions' "$tmp/CheckPF.v")
+[ "$n" -ge 100 ] || { echo "error: only $n PF results found" >&2; exit 1; }
+check_closed "proof-and-falsification" "$tmp/CheckPF.v" -R _build/default/theories FvHttp
+finish_checks
+
+missing=0
+for doc in docs/pf-v1.md; do
+  while read -r ref; do
+    m=${ref%%.*} t=${ref#*.}
+    if ! grep -qE "^ *(Theorem|Lemma|Corollary|Example|Definition|Fixpoint|Inductive|Record) $t\b" "theories/$m.v"; then
+      echo "error: $doc cites $ref, not found in theories/$m.v" >&2; missing=1
+    fi
+  done < <(grep -oE '`PF[A-Za-z]+\.[A-Za-z_0-9'"'"']+`' "$doc" | tr -d '`' | sort -u)
+done
+[ "$missing" -eq 0 ]
