@@ -11,9 +11,12 @@
     retry, attempt [i] is logical request [i] (the position identity of
     ES-I to ES-III-B), every logical request is committed at most once,
     and what the back end read is, under the reader's relation, the
-    logical request's forwarded content ([BoundaryOK]).  The identity
-    model adds identities and policy; with retries disabled it says
-    nothing beyond ES-III-B. *)
+    logical request's forwarded content ([BoundaryOK], abstract content
+    consistency, not SD's boundary integrity).  This is a statement about
+    states (every reachable state of ES-III-B satisfies the invariants),
+    not about runs; the run-level statement is ES56
+    ([ESRetryExec.es_y_rrun]; the converse fails,
+    [ESRetryWitness2.w_not_image_y]). *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec ReqFwd CompSpec CompStream CompRefine CompTrace ESAbort ESClose ESRetry.
 Import ListNotations.

@@ -155,7 +155,9 @@ Section Retry.
     forall c c' i i' q q' x x', nth_error (rk s) c = Some (i, q) -> nth_error (rk s) c' = Some (i', q') ->
       nth_error (ra s) i = Some x -> nth_error (ra s) i' = Some x' -> a_lid x = a_lid x' -> c = c'.
 
-  (** Boundary integrity, abstractly: what the back end read is, under [R], the logical request's content. *)
+  (** Abstract boundary consistency: what the back end read is, under [R], the logical request's content.
+      Content only: SD's boundary integrity (anchors, byte footprints, exclusivity) is not expressed here;
+      see [ESRetryConc.SDBoundary] and ES58. *)
   Definition BoundaryOK (R : Q' -> Q -> Prop) (s : rs) : Prop :=
     forall c i q x, nth_error (rk s) c = Some (i, q) -> nth_error (ra s) i = Some x ->
       exists p, nth_error (rc s) (a_lid x) = Some p /\ R q p.

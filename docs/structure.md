@@ -244,6 +244,10 @@
 | `theories/ESRetry.v` | ES42–ES48：逻辑请求、尝试、后端提交三种身份与显式重试授权 `RetryPolicy`、`Authorized`；来源与唯一性 `es_r_inv`；每尝试至多一次 `es_attempt_amo`；`SafeRetry` 下每逻辑请求至多一次 `es_safe_logical_amo`；尝试生命周期 `es_att_step`；逻辑请求状态 `lstat_of`、`es_lstat_spec`、`es_lmulti_iff`；禁用重试 `es_noretry`；见 `docs/execution-semantics-v5.md` |
 | `theories/ESRetryEmbed.v` | ES48：ES-III-B 的可达状态读成身份模型后满足全部不变式，尝试 i 即逻辑请求 i（`es_y_retry_embed`） |
 | `theories/ESRetryWitness.v` | ES49–ES50：重复提交、无重试的边界失败、未授权单次提交、安全重试、同内容不同身份的实例；蕴含与非蕴含汇总 `es_retry_independent` |
+| `theories/ESRetrySim.v` | ES55–ES56 的工具：身份模型的有限路径 `RStarN`、无重试历史 `NoRetryH`；只改状态与读端的同步路径 `es_sync`；见 `docs/execution-semantics-v6.md` |
+| `theories/ESRetryExec.v` | ES56：ES-III-B 的每个执行对应一个无重试的身份模型执行（`es_y_rrun`、`es_y_rrun_auth`）；像的必要形状 `es_y_image_shape` |
+| `theories/ESRetryConc.v` | ES52–ES59：具体重试执行模型（每次尝试一条新连接，`ZStep`、`ZRun`）与抽象映射 `abs`；不变式 `es_zinv`；到身份模型的模拟 `es_z_rrun`、`es_z_auth`；尝试层性质 `es_z_attempt_level`；`BoundaryOK` 与 SD 边界 `es_z_boundaryok`、`es_z_sd_boundary`、`es58_both`；`SafeRetry` 迁移 `es_z_safe`、`es_z_noretry`；可实现性 `es_z_one_queued` |
+| `theories/ESRetryWitness2.v` | ES56、ES58–ES60：非像的抽象执行 `w_not_image_y`、`w_not_image_z`；具体实例 `i_noretry`、`i_safe`、`i_dup`；`BoundaryOK` 与 SD 边界互不蕴含 `i_bok_not_sd`、`i_sd_not_bok`；前端不可观察 `i_unobservable`；汇总 `es_retry_instances` |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
