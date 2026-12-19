@@ -59,5 +59,21 @@ class Interface(unittest.TestCase):
         self.assertEqual(freeze.interface_text(src, "A"), "Definition A := 2.")
 
 
+class InterfaceLiveCode(unittest.TestCase):
+    """BX review P1, same locator as check-profile-v2.py."""
+
+    def test_commented_old_definition(self):
+        src = "(*\nDefinition A := 1.\n*)\n\nDefinition A := 2.\n"
+        self.assertEqual(freeze.interface_text(src, "A"), "Definition A := 2.")
+
+    def test_definition_in_string(self):
+        src = 'Definition t := "\nDefinition A := 1.\n".\nDefinition A := 2.\n'
+        self.assertEqual(freeze.interface_text(src, "A"), "Definition A := 2.")
+
+    def test_duplicate_fails(self):
+        with self.assertRaises(SystemExit):
+            freeze.interface_text("Definition A := 1.\nDefinition A := 2.\n", "A")
+
+
 if __name__ == "__main__":
     unittest.main()
