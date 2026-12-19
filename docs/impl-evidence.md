@@ -1130,12 +1130,84 @@ BS 在接受语言空间中有最优扩展上界。BV 研究结构化参考解�
 
 假设审计：`StructOrder.v` 的结论加入推断块，`ExtInstance.v` 的结论加入 `CheckBU` 块。
 
-## 29. 后续
+## 29. 固定有限类中的最优候选选择（BW，`theories/StructSelect.v`、`bridge/theories/ExtSelect.v`）
+
+BV 说明最小参考是否存在取决于事先固定的参考类 H。BW 把 H 固定为有限列表，问最优候选集合能否计算并认证。本节仍用抽象解析器与独立合成实例；所有实例都是模型内的见证，不对应真实软件的运行。
+
+### 29.1 有限结构化参考类与候选（BW01–BW03）
+
+- `FinExt b D ps`：由（残差类别集合，残差读取器）对的列表给出的有限扩展参考类，每个成员带合法性 `ResLegal` 与相容性 `Compatible`；`finext_extclass`：成员属于 `ExtClass`；`finext_wfp`：成员都良构；
+- `HCls g Hs`：列表 `Hs` 中元素 `a` 对应的参考 `g a` 构成的类；候选集合 C(I) 是满足 `SLe I M` 的成员；
+- 非退化（BW02）：下面实例中的实现良构、接受语言非空、且不在类中（任何成员都不 `SLe` 于实现，所以类中没有实现的 `SEq` 拷贝；`inst_a_nondegenerate`、`inst_b_nondegenerate`）。
+
+### 29.2 极小候选、覆盖与最小元（BW04–BW06）
+
+一般结论先在任意有限列表与布尔预序上证明：
+
+- `minimals le l`：列表中的极小元；`minimals_spec` 刻画它；
+- `minimals_cover`：在 `l` 上自反、传递时，每个元素之上都有一个极小元（对“严格更小的元素个数”做强归纳）；
+- `least_iff`：存在最小元，当且仅当极小元非空且两两可比。
+
+在显式前提下（布尔函数 `dI`、`d` 在类上判定 `SLe I ·` 与成员之间的 `SLe`）：
+
+- `fin_cover`：∀M ∈ C(I)，∃M' ∈ F(I)，M' ⪯ M；
+- `fin_minimal_iff`：`SMinimal` 的参考恰好是计算出的 F(I)；
+- `fin_least_iff`：∃M*，`SLeast` ⟺ F(I) 非空且是一个 `SEq` 等价类，即 |F(I)/≃| = 1；
+- `fin_none`：没有候选 ⟺ 候选列表为空。
+
+### 29.3 结构化 Meet（BW07）
+
+- `rinter_not_glb`：普通关系交不是 `RLe` 的最大下界。`take_one req_a true` 在 `take_one req_a false` 与自身之下（只差关闭决定，单向关闭允许），但两者的交是空关系，不在它之上；
+- `rmeet R1 R2`：请求与两边都 `req_sim`、剩余字节相同、任一边关闭则关闭；`rmeet_lower`、`rmeet_greatest`：它是 `RLe` 下的最大下界；`rmeet_close`：在上述反例上它恰好是关闭的那个解析器。
+
+所以集合交与精化序下的 Meet 是两回事：前者只是下界，后者要把关闭决定取“或”，把请求取到相似类。
+
+### 29.4 证书参数化的选择算法（BW08）
+
+`SLe` 一般不可判定，所以算法不判定它，而以可选证书为输入：`ci a : option bool` 表示 `SLe I (g a)` 是否成立，`cc a b : option bool` 表示成员之间是否 `SLe`。`CertOK` 要求给出的证书都正确；`complete` 检查所需证书是否齐全（每个成员的 `ci`，候选两两的 `cc`）。
+
+`verdict Hs ci cc` 是可执行的函数，返回四种结果之一：
+
+| 结果 | 定理 | 含义 |
+|---|---|---|
+| `VNone` | `verdict_none` | 类中没有候选 |
+| `VUnique m` | `verdict_unique` | `g m` 是 `SLeast`，所有极小候选都与它 `SEq` |
+| `VMany F` | `verdict_many` | F 恰为全部极小候选，覆盖所有候选，其中有不可比的两个，且没有最小参考 |
+| `VUnknown` | `verdict_unknown_iff` | 恰当所需证书缺失时返回 |
+
+“证据不足”与“已证明无候选”是不同结论：`inst_d_unknown` 中证书缺一项，算法返回 `VUnknown`，而类中确有候选。
+
+### 29.5 生命周期（BW09）
+
+- `verdict_unique_life`、`verdict_many_life`（bridge）：类中成员都良构时，算法认证的每个参考（唯一最优，或多个极小参考中的每一个）都经 BU 的 `sim_life_secure` 给出 `SafeLifeM` 下的生命周期安全。
+
+### 29.6 实例（BW10）
+
+| 实例 | 实现 | 类 | 结果 |
+|---|---|---|---|
+| (a) `inst_a_unique` | `heads [A] req_a` | `take_one req_a`、`heads [A;B] req_a`、`take_one req_b` | `VUnique 1`；`take_one req_a` 是候选但不是极小 |
+| (b) `inst_b_many` | `ib = en fi`（核心照 lenient，残差 `00 41` 读 `req_b`，`00` 后其他字节拒绝） | `en fa`、`en fb`（同一 `ExtClass`，残差读取器在 `00 42` 上读出不同请求） | `VMany [0;1]`，两者都极小、互不可比、无最小 |
+| (c) `inst_c_none` | `heads [A] req_a` | `take_one req_b`、`heads [B] req_a` | `VNone` |
+| (d) `inst_d_unknown` | 同 (a) | 同 (a)，缺一项证书 | `VUnknown`，但候选存在 |
+
+- (b) 回答 BV 评审的 P1 与 P2：两个极小参考都在 `ExtClass` 中（`inst_b_class`），接受语言非空，共同下界 `ib` 良构、关系函数性（`inst_b_nondegenerate`）。`extat_no_least` 更进一步：固定 profile 为 `lenient`、读取器取 `rd2 fa` 或 `rd2 fb`、残差类别集合 S 任意时，整个类中有两个候选却没有最小参考。所以在 `ExtClass` 中存在候选不推出存在最小参考，结论取决于读取器集合 Rs。
+- 多消息实例（bridge，`ib_two_requests`）：`ib` 在一条连接上先读一个核心请求（探针，连接保持打开），再读残差请求 `00 41`（连接关闭），该可达状态有两个请求，对两个极小参考都满足 `SafeLifeM`（`inst_b_life`）。
+- `struct_select_matrix` 汇总四个结果，由计算得到。
+
+### 29.7 限制
+
+- 证书是输入，正确性由人给出的证明保证；本节不声称 `SLe` 一般可判定，也不自动生成证书。
+- `extat_no_least` 固定了 profile；profile 也可变的整个 `ExtClass` 是否有最小参考没有建立。
+- 实例都是小的抽象见证，不是对 HTTP 模型或真实实现的结论。
+
+假设审计：`StructSelect.v` 的结论加入推断块，`ExtSelect.v` 的结论加入 `CheckBU` 块。
+
+## 30. 后续
 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
 - 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能；第 23.5 节给出必要条件：域内残差为空）。
-- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化，BU（第 27 节）把契约与生命周期安全迁移到扩展语义，BV（第 28 节）给出结构化序与最优近似的边界。后续：扩展参考类中最小参考的存在条件与计算、比 `Compatible` 弱的组合条件、类别的选择依据，以及把拒绝状态码与等待语义纳入迁移。Profile v1 保持冻结。
+- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化，BU（第 27 节）把契约与生命周期安全迁移到扩展语义，BV（第 28 节）给出结构化序与最优近似的边界，BW（第 29 节）在固定有限类中由证书计算最优候选集合。后续：按评审建议暂停增加新的抽象层，回到可信证据、可执行推断和已有实现模型的独立验证；仍开放的有 profile 可变时 `ExtClass` 中最小参考的存在条件、比 `Compatible` 弱的组合条件、类别的选择依据，以及把拒绝状态码与等待语义纳入迁移。Profile v1 保持冻结。
 - 部署元数据：注册表版本与实现构建标识一并纳入 `DeployId`（BO 评审 P2）。
 - 非确定性实现：`conflict_unfaithful` 只对确定性解析器成立。
 - 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。
