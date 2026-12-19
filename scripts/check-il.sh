@@ -4,7 +4,7 @@
 # Admitted, no axioms; in particular no functional or propositional
 # extensionality: languages are compared with lequiv, families with
 # pointwise equality); the SD v1.0 sources are unchanged; the theorem
-# names docs/il-v1.md cites exist in the sources.
+# names docs/il-v1.md and docs/il-v2.md cite exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -34,7 +34,7 @@ check_closed "interoperability-language" "$tmp/CheckIL.v" -R _build/default/theo
 finish_checks
 
 missing=0
-for doc in docs/il-v1.md; do
+for doc in docs/il-v1.md docs/il-v2.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
