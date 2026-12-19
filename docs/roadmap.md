@@ -21,7 +21,7 @@
 
 | 方向 | 内容 | 消去的局限 |
 | --- | --- | --- |
-| 被调方合同的蕴含 | CL 已连接 3 条；UL 定下最终布局 `ngx_http_shim.h`，完成 CL03 与 CL07a（L2，CL07a 含两个单元事件类型的对应与共享复合环境 `ShimEnv`，`impl-closure.md` CL、UL 节）。下一步：头部处理单元迁移后完成 CL07b，alloc 合同改为逐字段后完成 CL08a/b（UL06、UL07），再把 CL04、CL05 提到 L2（UL08）；随后做程序级链接（L3，`semax_prog`/VSU，义务见 `impl-closure.md` L3 义务清单） | 67 条被调方合同假设中的一部分；CH 的单元间字段对应 |
+| 被调方合同的蕴含 | CL 已连接 3 条；UL 定下最终布局 `ngx_http_shim.h`，完成 CL03 与 CL07a（L2，CL07a 含两个单元事件类型的对应与共享复合环境 `ShimEnv`，`impl-closure.md` CL、UL 节）；头部处理与 `parse_header_line` 迁移到最终布局，CL04 提到 L2。下一步：重述头部处理单元的 read 合同完成 CL07b，alloc 合同改为逐字段后完成 CL08a/b（UL06、UL07），再把 CL05 提到 L2（UL08）；随后做程序级链接（L3，`semax_prog`/VSU，义务见 `impl-closure.md` L3 义务清单） | 67 条被调方合同假设中的一部分；CH 的单元间字段对应 |
 | 工具链统一 | VST 支持 Rocq 9.3 后，纯模型只编译一次，VST 结论与桥接定理在同一次内核检查中连接 | 两个工具链 |
 | nginx 剩余调用方 | `ngx_http_alloc_large_header_buffer` 的缓冲区搬移、`process_connection`、unique header 检查接到纯模型 | T3、T5、T7 的人工核对项 |
 | HAProxy、curl 的桥接 | 把已有 VST 结论桥接到 `theories/` 中的函数模型；HAProxy 主解析器补上入口与收尾 | 代码层证明的未接部分 |

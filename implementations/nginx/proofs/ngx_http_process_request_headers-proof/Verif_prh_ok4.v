@@ -12,7 +12,7 @@ Local Open Scope logic.
 Ltac change_compspecs_warning A cs cs' ::= idtac.
 Ltac tcs := solve [entailer!; first [apply isptr_is_pointer_or_null; auto | auto]].
 Ltac fw := forward; try tcs.
-Ltac unf := unfold req_mem, req_fields, prefix_fields, buf_rep, buf_val.
+Ltac unf := unfold req_mem, req_fields, pfx_fields, buf_rep.
 Ltac rsimpl := cbn [s_buf s_m s_pf s_rl s_cnt s_ling s_hst s_lv s_cf s_els s_h s_ob set_h set_ob set_buf set_par set_rl
   set_cnt set_ling set_hst set_lv set_cf set_els] in *.
 
@@ -74,7 +74,7 @@ Proof.
   fw. fw.
   match goal with |- semax _ (PROPx ?Pp (LOCALx ?Q (SEPx ?Rr))) _ _ =>
     forward_if (PROPx [] (LOCALx Q
-      (SEPx [data_at (g_sh G) tev (g_c G, vi 0) (g_rev G); frame_rep P G; conn_rep G;
+      (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep G;
              req_mem P G (stored_state (done_state S2 k1 m1) m1 lv E) k; srv_rep G (s_cf S2);
              ghost_var gsh1 (((l ++ evs_of its ++ e1) ++ [EvPush p]) ++ [EvPnalloc q]) g; RW P g]))) end.
   { (* memcpy from r->lowcase_header *)

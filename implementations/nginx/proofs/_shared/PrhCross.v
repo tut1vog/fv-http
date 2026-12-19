@@ -1,16 +1,19 @@
 (** * ngx_http_process_request_headers (nginx-1.31.10): [*r] and [*b] in two units
 
-    The verified C is [c/ngx_http_process_request_headers.c].  Its
-    [ngx_http_request_t] and [ngx_buf_t] start with the fields of the shim
-    of ngx_http_parse_header_line ([c/ngx_http_parse_header_line.c]), in
-    their order, so that the callee's contract
-    ([Verif_header.ngx_http_parse_header_line_spec], stated in its own
-    compilation unit) applies to the start of [*r] and [*b].  This file has
-    the compspecs of this unit and the lemmas [req_split] and [buf_split]
-    that cut [*r] and [*b] into the callee's struct and the other fields. *)
+    The verified C is [c/ngx_http_process_request_headers.c]; the callee's
+    contract ([Verif_header.ngx_http_parse_header_line_spec]) is stated in
+    the callee's own compilation unit and holds the ten fields of [*r] and
+    the two of [*b] it uses one [field_at] each ([Verif_header.req_at]).
+    In the unit of ngx_http_process_request_headers (UL: both C files
+    include [clight/_shared/ngx_http_shim.h]) these fields have the same
+    offsets and types in both units; in the header handlers' units (which
+    keep the pre-UL shims, where [ngx_http_request_t] began with the
+    callee's ten fields) too.  This file has the compspecs of this unit,
+    the lemmas [fx_*] that move one field between the two units, and
+    [req_at_cross]: the callee's [req_at] as fields of this unit. *)
 
 Require Import VST.floyd.proofauto.
-From NginxFV Require Verif_header ngx_http_parse_header_line.
+From NginxFV Require SpecHeader Verif_header ngx_http_parse_header_line.
 From NginxFV Require Import ngx_http_process_request_headers.
 
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
@@ -34,10 +37,19 @@ Notation tpool := (Tstruct _ngx_pool_s noattr).
 Notation tlog := (Tstruct _ngx_log_s noattr).
 Notation dat := (@data_at CompSpecs).
 
-(** The callee's [*r]. *)
-Definition prefix (up inv stv hv iv : val) (lc : list val) (hns hne hvs hve : val)
-  : @reptype PH.CompSpecs PH.treq :=
+(** The values of the ten fields of [*r] the callee uses, in its order. *)
+Definition pfx : Type := val * (val * (val * (val * (val * (list val * (val * (val * (val * val)))))))).
+
+Definition prefix (up inv stv hv iv : val) (lc : list val) (hns hne hvs hve : val) : pfx :=
   (up, (inv, (stv, (hv, (iv, (lc, (hns, (hne, (hvs, hve))))))))).
+
+(** The values [Verif_header.req_at] gives the ten fields. *)
+Definition rq_of (fx : PH.fixed) (buf : val) (stv hv iv : Z) (m : SpecHeader.pm) : pfx :=
+  prefix (PH.f_up fx) (PH.opt_int (SpecHeader.inv m) (PH.f_inv fx))
+    (Vlong (Int64.repr stv)) (Vlong (Int64.repr hv)) (Vlong (Int64.repr iv))
+    (map PH.vb (SpecHeader.lc m))
+    (PH.opt_ptr buf (SpecHeader.hns m) (PH.f_hns fx)) (PH.opt_ptr buf (SpecHeader.hne m) (PH.f_hne fx))
+    (PH.opt_ptr buf (SpecHeader.hvs m) (PH.f_hvs fx)) (PH.opt_ptr buf (SpecHeader.hve m) (PH.f_hve fx)).
 
 #[local] Instance CCE1 : change_composite_env CompSpecs PH.CompSpecs.
 Proof. make_cs_preserve CompSpecs PH.CompSpecs. Defined.
@@ -45,58 +57,74 @@ Proof. make_cs_preserve CompSpecs PH.CompSpecs. Defined.
 Lemma fc_cross r :
   @field_compatible CompSpecs treq [] r -> @field_compatible PH.CompSpecs PH.treq [] r.
 Proof.
-  intros (Hp & Hl & Hs & Ha & Hn).
-  destruct r; try contradiction.
-  split; [exact I|]. split; [reflexivity|]. split.
-  - simpl in Hs |- *. lia.
-  - split; [|exact I].
-    hnf in Ha |- *.
-    eapply align_compatible_rec_Tstruct; [reflexivity | reflexivity |].
-    intros i0 t0 z0 Ht Ho.
-    destruct (Maps.PTree.get _ngx_http_request_s (@cenv_cs CompSpecs)) as [co|] eqn:Eco;
-      [| vm_compute in Eco; discriminate].
-    pose proof (@align_compatible_rec_Tstruct_inv (@cenv_cs CompSpecs) _ _ _ _ Eco Ha) as A.
-    vm_compute in Eco. injection Eco as <-.
-    cbn -[ident_eq] in Ht, Ho.
-    revert Ht Ho.
-    repeat match goal with
-    | |- (if ?d then _ else _) = _ -> _ =>
-        destruct d as [E|?];
-        [ intros Ht Ho; injection Ht as <-;
-          rewrite <- (@align_compatible_rec_change_composite CompSpecs PH.CompSpecs CCE1) by reflexivity;
-          apply (A i0); subst i0; [vm_compute; reflexivity | vm_compute in Ho |- *; exact Ho] | ]
-    end.
-    intro Ht; discriminate Ht.
+  (* UL: both units' struct is the one of the shared header; in the header
+     handlers' units (pre-UL shims) the callee's struct is a prefix. *)
+  first
+  [ intro H0; apply (proj1 (@field_compatible_change_composite CompSpecs PH.CompSpecs CCE1 treq
+                              ltac:(reflexivity) [] _)); exact H0
+  | intros (Hp & Hl & Hs & Ha & Hn);
+    destruct r; try contradiction;
+    split; [exact I|]; split; [reflexivity|]; split;
+    [ simpl in Hs |- *; lia
+    | split; [|exact I];
+      hnf in Ha |- *;
+      eapply align_compatible_rec_Tstruct; [reflexivity | reflexivity |];
+      intros i0 t0 z0 Ht Ho;
+      destruct (Maps.PTree.get _ngx_http_request_s (@cenv_cs CompSpecs)) as [co|] eqn:Eco;
+        [| vm_compute in Eco; discriminate];
+      pose proof (@align_compatible_rec_Tstruct_inv (@cenv_cs CompSpecs) _ _ _ _ Eco Ha) as A;
+      vm_compute in Eco; injection Eco as <-;
+      cbn -[ident_eq] in Ht, Ho;
+      revert Ht Ho;
+      repeat match goal with
+      | |- (if ?d then _ else _) = _ -> _ =>
+          destruct d as [E|?];
+          [ intros Ht Ho; injection Ht as <-;
+            rewrite <- (@align_compatible_rec_change_composite CompSpecs PH.CompSpecs CCE1) by reflexivity;
+            apply (A i0); subst i0; [vm_compute; reflexivity | vm_compute in Ho |- *; exact Ho] | ]
+      end;
+      intro Ht; discriminate Ht ] ].
 Qed.
 
 Lemma fcb_cross b :
   @field_compatible CompSpecs tbuf [] b -> @field_compatible PH.CompSpecs PH.tbuf [] b.
 Proof.
-  intros (Hp & Hl & Hs & Ha & Hn).
-  destruct b; try contradiction.
-  split; [exact I|]. split; [reflexivity|]. split.
-  - simpl in Hs |- *. lia.
-  - split; [|exact I].
-    hnf in Ha |- *.
-    eapply align_compatible_rec_Tstruct; [reflexivity | reflexivity |].
-    intros i0 t0 z0 Ht Ho.
-    destruct (Maps.PTree.get _ngx_buf_s (@cenv_cs CompSpecs)) as [co|] eqn:Eco;
-      [| vm_compute in Eco; discriminate].
-    pose proof (@align_compatible_rec_Tstruct_inv (@cenv_cs CompSpecs) _ _ _ _ Eco Ha) as A.
-    vm_compute in Eco. injection Eco as <-.
-    cbn -[ident_eq] in Ht, Ho.
-    revert Ht Ho.
-    repeat match goal with
-    | |- (if ?d then _ else _) = _ -> _ =>
-        destruct d as [E|?];
-        [ intros Ht Ho; injection Ht as <-;
-          rewrite <- (@align_compatible_rec_change_composite CompSpecs PH.CompSpecs CCE1) by reflexivity;
-          apply (A i0); subst i0; [vm_compute; reflexivity | vm_compute in Ho |- *; exact Ho] | ]
-    end.
-    intro Ht; discriminate Ht.
+  (* UL: both units' struct is the one of the shared header; in the header
+     handlers' units (pre-UL shims) the callee's struct is a prefix. *)
+  first
+  [ intro H0; apply (proj1 (@field_compatible_change_composite CompSpecs PH.CompSpecs CCE1 tbuf
+                              ltac:(reflexivity) [] _)); exact H0
+  | intros (Hp & Hl & Hs & Ha & Hn);
+    destruct b; try contradiction;
+    split; [exact I|]; split; [reflexivity|]; split;
+    [ simpl in Hs |- *; lia
+    | split; [|exact I];
+      hnf in Ha |- *;
+      eapply align_compatible_rec_Tstruct; [reflexivity | reflexivity |];
+      intros i0 t0 z0 Ht Ho;
+      destruct (Maps.PTree.get _ngx_buf_s (@cenv_cs CompSpecs)) as [co|] eqn:Eco;
+        [| vm_compute in Eco; discriminate];
+      pose proof (@align_compatible_rec_Tstruct_inv (@cenv_cs CompSpecs) _ _ _ _ Eco Ha) as A;
+      vm_compute in Eco; injection Eco as <-;
+      cbn -[ident_eq] in Ht, Ho;
+      revert Ht Ho;
+      repeat match goal with
+      | |- (if ?d then _ else _) = _ -> _ =>
+          destruct d as [E|?];
+          [ intros Ht Ho; injection Ht as <-;
+            rewrite <- (@align_compatible_rec_change_composite CompSpecs PH.CompSpecs CCE1) by reflexivity;
+            apply (A i0); subst i0; [vm_compute; reflexivity | vm_compute in Ho |- *; exact Ho] | ]
+      end;
+      intro Ht; discriminate Ht ] ].
 Qed.
 
+Ltac fa_cross_tac_shared :=
+  intros _; apply (f_equal (fun h => h _));
+  apply (@field_at_change_composite CompSpecs PH.CompSpecs CCE1); [apply JMeq_refl | reflexivity].
+
 Ltac fa_cross_tac fc :=
+  first [ solve [fa_cross_tac_shared] | fa_cross_tac_prefix fc ]
+with fa_cross_tac_prefix fc :=
   let H := fresh in let H' := fresh in
   intro H; pose proof (fc _ H) as H';
   unfold field_at; apply andp_prop_ext;
@@ -154,9 +182,10 @@ Lemma fx_last v : @field_at CompSpecs sh tbuf (DOT _last) v b =
 Proof. revert FC. fa_cross_tac fcb_cross. Qed.
 End CrossB.
 
-(** The ten fields of the callee's shim, as fields of [*r] here, are the
-    callee's [*r] ([field_compatible] of the whole [*r] here comes from
-    the other fields). *)
+(** The ten fields and the padding after [invalid_header], in the pre-UL
+    layout of the header handlers' units (where [ngx_http_request_t]
+    begins with them).  Not used in the unit of
+    ngx_http_process_request_headers, which uses [pfx_fields]. *)
 Definition prefix_fields (sh : share) (up inv stv hv iv : val) (lc : list val)
     (hns hne hvs hve : val) (r : val) : mpred :=
   field_at sh treq (DOT _upstream) up r * field_at sh treq (DOT _invalid_header) inv r *
@@ -165,35 +194,30 @@ Definition prefix_fields (sh : share) (up inv stv hv iv : val) (lc : list val)
   field_at sh treq (DOT _header_name_start) hns r * field_at sh treq (DOT _header_name_end) hne r *
   field_at sh treq (DOT _header_start) hvs r * field_at sh treq (DOT _header_end) hve r.
 
-Lemma prefix_split sh up inv stv hv iv lc hns hne hvs hve r :
+(** The ten fields, one [field_at] each, without the padding (UL: in the
+    final layout they are not contiguous). *)
+Definition pfx_fields (sh : share) (up inv stv hv iv : val) (lc : list val)
+    (hns hne hvs hve : val) (r : val) : mpred :=
+  field_at sh treq (DOT _upstream) up r * field_at sh treq (DOT _invalid_header) inv r *
+  field_at sh treq (DOT _state) stv r * field_at sh treq (DOT _header_hash) hv r *
+  field_at sh treq (DOT _lowcase_index) iv r * field_at sh treq (DOT _lowcase_header) lc r *
+  field_at sh treq (DOT _header_name_start) hns r * field_at sh treq (DOT _header_name_end) hne r *
+  field_at sh treq (DOT _header_start) hvs r * field_at sh treq (DOT _header_end) hve r.
+
+Definition pfx_at (sh : share) (t : pfx) (r : val) : mpred :=
+  let '(up, (inv, (stv, (hv, (iv, (lc, (hns, (hne, (hvs, hve))))))))) := t in
+  pfx_fields sh up inv stv hv iv lc hns hne hvs hve r.
+
+(** The callee's [*r] is these fields of [*r] here. *)
+Lemma req_at_cross sh fx buf stv hv iv m r :
   @field_compatible CompSpecs treq [] r ->
-  PH.dat sh PH.treq (prefix up inv stv hv iv lc hns hne hvs hve) r =
-  prefix_fields sh up inv stv hv iv lc hns hne hvs hve r.
+  fold_right_sepcon (PH.req_at sh fx buf stv hv iv m r) = pfx_at sh (rq_of fx buf stv hv iv m) r.
 Proof.
-  intro FC. unfold prefix_fields, prefix.
-  unfold_data_at (@data_at PH.CompSpecs sh PH.treq _ r).
+  intro FC. unfold PH.req_at. cbn [fold_right_sepcon pfx_at rq_of prefix]. unfold pfx_fields.
   rewrite <- (fx_up sh r FC), <- (fx_inv sh r FC), <- (fx_st sh r FC), <- (fx_hh sh r FC),
     <- (fx_li sh r FC), <- (fx_lh sh r FC), <- (fx_hns sh r FC), <- (fx_hne sh r FC),
     <- (fx_hvs sh r FC), <- (fx_hve sh r FC).
   apply pred_ext; cancel.
-Qed.
-
-(** [*b] is the callee's [ngx_buf_t] (pos, last) followed by start and end. *)
-Lemma buf_split sh p l s e b :
-  data_at sh tbuf (p, (l, (s, e))) b =
-  PH.dat sh PH.tbuf (p, l) b * field_at sh tbuf (DOT _start) s b * field_at sh tbuf (DOT _end) e b.
-Proof.
-  apply pred_ext.
-  - assert_PROP (@field_compatible CompSpecs tbuf [] b) as FC by entailer!.
-    unfold_data_at (@data_at CompSpecs sh tbuf _ b).
-    unfold_data_at (@data_at PH.CompSpecs sh PH.tbuf _ b).
-    rewrite (fx_pos sh b FC), (fx_last sh b FC). cancel.
-  - assert_PROP (@field_compatible CompSpecs tbuf (DOT _start) b) as FC0 by entailer!.
-    assert (FC : @field_compatible CompSpecs tbuf [] b)
-      by (apply field_compatible_cons in FC0; simpl in FC0; tauto).
-    unfold_data_at (@data_at CompSpecs sh tbuf _ b).
-    unfold_data_at (@data_at PH.CompSpecs sh PH.tbuf _ b).
-    rewrite (fx_pos sh b FC), (fx_last sh b FC). cancel.
 Qed.
 
 (** Arrays of bytes have no struct in them: the same in both units. *)

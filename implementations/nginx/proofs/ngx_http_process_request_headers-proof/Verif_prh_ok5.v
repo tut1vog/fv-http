@@ -12,7 +12,7 @@ Local Open Scope logic.
 Ltac change_compspecs_warning A cs cs' ::= idtac.
 Ltac tcs := solve [entailer!; first [apply isptr_is_pointer_or_null; auto | auto]].
 Ltac fw := forward; try tcs.
-Ltac unf := unfold req_mem, req_fields, prefix_fields, buf_rep, buf_val.
+Ltac unf := unfold req_mem, req_fields, pfx_fields, buf_rep.
 Ltac rsimpl := cbn [s_buf s_m s_pf s_rl s_cnt s_ling s_hst s_lv s_cf s_els s_h s_ob set_h set_ob set_buf set_par set_rl
   set_cnt set_ling set_hst set_lv set_cf set_els] in *.
 
@@ -167,7 +167,7 @@ Proof.
             rc = 0 -> h_step off Sst (s_els D) E S' /\ cf_ok G (s_cf S'))
       LOCAL (temp _t'10 (vi (if rc =? 0 then 0 else 1)); temp _rc (vl NGX_OK); temp _r (g_r G);
              temp _c (g_c G); temp _cmcf (g_cmcf G); gvars (g_gv G))
-      SEP (dat (g_sh G) tev (g_c G, vi 0) (g_rev G); frame_rep P G;
+      SEP (ev_rep G (vi 0); frame_rep P G;
            ghost_var gsh1 (((l ++ evs_of its ++ e1) ++ [EvPush p]) ++ [EvPnalloc q]) g; RW P g;
            if rc =? 0
            then req_mem P G S' k' * srv_rep G (s_cf S') * conn_rep G

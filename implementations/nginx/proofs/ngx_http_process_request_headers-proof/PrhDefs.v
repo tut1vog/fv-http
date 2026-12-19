@@ -42,12 +42,15 @@ Definition _ngx_http_process_proxy_connection : ident :=
     any). *)
 Record rp := RP { RR : Z -> mpred; RT : mpred; RL : mpred; RS : mpred; RW : gname -> mpred }.
 
-Definition buf_val (B : bf) : reptype tbuf :=
-  (offset_val (b_pos B) (b_base B), (offset_val (b_last B) (b_base B),
-   (b_base B, offset_val (b_cap B) (b_base B)))).
-
+(** The header buffer: the four fields of [*b] the function uses
+    ([clight/_shared/ngx_http_shim.h]: [ngx_buf_t] has 21 fields; before UL
+    the unit's [ngx_buf_t] had only these four and [buf_rep] held all of
+    it) and its bytes. *)
 Definition buf_rep (B : bf) : mpred :=
-  data_at Tsh tbuf (buf_val B) (b_ptr B) *
+  field_at Tsh tbuf (DOT _pos) (offset_val (b_pos B) (b_base B)) (b_ptr B) *
+  field_at Tsh tbuf (DOT _last) (offset_val (b_last B) (b_base B)) (b_ptr B) *
+  field_at Tsh tbuf (DOT _start) (b_base B) (b_ptr B) *
+  field_at Tsh tbuf (DOT _end) (offset_val (b_cap B) (b_base B)) (b_ptr B) *
   data_at Tsh (tarray tuchar (b_cap B)) (map Vubyte (b_bs B) ++ b_tl B) (b_base B).
 
 Definition el_val (E : el) : reptype telt :=
@@ -60,7 +63,7 @@ Definition el_rep (E : el) : mpred :=
 (** [*r], field by field. *)
 Definition req_fields (G : gl) (S : rs) : mpred :=
   let m := s_m S in let p := s_pf S in let r := g_r G in
-  prefix_fields Tsh nullval (p_inv p) (vl (pst_code (st m))) (vl (hsh m)) (vl (idx m))
+  pfx_fields Tsh nullval (p_inv p) (vl (pst_code (st m))) (vl (hsh m)) (vl (idx m))
     (map vb (lc m)) (p_hns p) (p_hne p) (p_hvs p) (p_hve p) r *
   field_at Tsh treq (DOT _main_conf) (g_mc G) r *
   field_at Tsh treq (DOT _srv_conf) (c_sc (s_cf S)) r *
@@ -109,13 +112,17 @@ Definition req_mem (P : rp) (G : gl) (S : rs) (k : Z) : mpred :=
   req_fields G S * buf_rep (s_buf S) * iter_sepcon el_rep (s_els S) *
   hin_rep G (s_h S) * ob_rep (s_ob S) * RR P k.
 
-Definition cscf_val (C : cf) : reptype tcscf := (vl (c_mx C), (vl (c_ig C), vl (c_au C))).
+Definition cscf_val (C : cf) : val * (val * val) := (vl (c_mx C), (vl (c_ig C), vl (c_au C))).
 
-(** One server's configuration: its srv_conf array and its core server
-    configuration. *)
+(** One server's configuration: its srv_conf array and the three fields of
+    its core server configuration the function reads (UL: the final
+    [ngx_http_core_srv_conf_t] has five; before UL the unit's had only these
+    three). *)
 Definition srv1 (G : gl) (C : cf) : mpred :=
   data_at (g_sh G) (tarray (tptr tvoid) (Zlength (c_confs C))) (c_confs C) (c_sc C) *
-  data_at (g_sh G) tcscf (cscf_val C) (c_cscf C).
+  field_at (g_sh G) tcscf (DOT _max_headers) (vl (c_mx C)) (c_cscf C) *
+  field_at (g_sh G) tcscf (DOT _ignore_invalid_headers) (vl (c_ig C)) (c_cscf C) *
+  field_at (g_sh G) tcscf (DOT _underscores_in_headers) (vl (c_au C)) (c_cscf C).
 
 Definition cf_eq_dec (a b : cf) : {a = b} + {a <> b}.
 Proof.
@@ -145,8 +152,30 @@ Definition cf_ok (G : gl) (C : cf) : Prop :=
   Int64.min_signed <= c_ig C <= Int64.max_signed /\ isptr (c_sc C) /\ isptr (c_cscf C) /\
   In C (g_cfs G).
 
+(** The connection: all of [*c] (the callees that finalize or close the
+    request take all of it), with [data], [log] and [timedout] as [G] says
+    (UL: the final [ngx_connection_t] has seven fields; before UL the unit's
+    had only these three). *)
+Definition conn_val (G : gl) (rd rv pl er : val) : reptype tconn :=
+  (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))).
+
 Definition conn_rep (G : gl) : mpred :=
-  data_at Tsh tconn (g_r G, (g_lg G, g_ct G)) (g_c G).
+  EX rd : val, EX rv : val, EX pl : val, EX er : val, data_at Tsh tconn (conn_val G rd rv pl er) (g_c G).
+
+Lemma conn_fold G rd rv pl er : data_at Tsh tconn (conn_val G rd rv pl er) (g_c G) |-- conn_rep G.
+Proof. unfold conn_rep. Exists rd rv pl er. auto. Qed.
+
+(** The read event: the two fields of [*rev] the function reads (UL: the
+    final [ngx_event_t] has five; before UL the unit's had only these two
+    and the contracts held all of it). *)
+Definition ev_rep (G : gl) (tmo : val) : mpred :=
+  field_at (g_sh G) tev (DOT _data) (g_c G) (g_rev G) *
+  field_at (g_sh G) tev (DOT _timedout) tmo (g_rev G).
+
+Lemma ev_fold G tmo :
+  field_at (g_sh G) tev (DOT _data) (g_c G) (g_rev G) *
+  field_at (g_sh G) tev (DOT _timedout) tmo (g_rev G) |-- ev_rep G tmo.
+Proof. unfold ev_rep. auto. Qed.
 
 (** ** Callee contracts *)
 
@@ -591,7 +620,7 @@ Definition prh_post (P : rp) (G : gl) (S0 : rs) (l : list ev) (g : gname) (tmo :
   if tmo =? 0 then
     EX its : list itr, EX fin : result,
     !! (chain G S0 true its fin /\ (forall a Sx, fin <> RNext a Sx)) &&
-    (data_at (g_sh G) tev (g_c G, vi tmo) (g_rev G) * frame_rep P G *
+    (ev_rep G (vi tmo) * frame_rep P G *
      ghost_var gsh1 (l ++ evs_of its ++ [EvRunPosted]) g * RW P g *
      match fin with
      | RAlive Sx => !! (sinv Sx /\ cf_ok G (s_cf Sx) /\ stale_ok G Sx) && !! hinv Sx &&
@@ -600,7 +629,7 @@ Definition prh_post (P : rp) (G : gl) (S0 : rs) (l : list ev) (g : gname) (tmo :
      end)
   else
     EX cv : reptype tconn,
-    data_at (g_sh G) tev (g_c G, vi tmo) (g_rev G) * frame_rep P G *
+    ev_rep G (vi tmo) * frame_rep P G *
     ghost_var gsh1 (l ++ [EvLog LOG_INFO (g_gv G _ngx_fmt_timed_out) LA0; EvClose 408]) g * RW P g *
     data_at Tsh tconn cv (g_c G) * (EX C : cf, srv_rep G C).
 
@@ -611,7 +640,7 @@ Definition ngx_http_process_request_headers_spec (P : rp) :=
     PROP (g_gv G = gv; g_ok G; sinv S0; cf_ok G (s_cf S0); tmo = 0 \/ tmo = 1;
           stale_ok G S0; free_ok G; hinv S0)
     PARAMS (g_rev G) GLOBALS (gv)
-    SEP (data_at (g_sh G) tev (g_c G, vi tmo) (g_rev G); conn_rep G;
+    SEP (ev_rep G (vi tmo); conn_rep G;
          req_mem P G S0 k; srv_rep G (s_cf S0); frame_rep P G; ghost_var gsh1 l g; RW P g)
   POST [ tvoid ]
     PROP () RETURN ()

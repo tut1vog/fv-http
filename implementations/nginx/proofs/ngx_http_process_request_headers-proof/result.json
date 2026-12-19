@@ -92,7 +92,7 @@
     {
       "file": "theories/PrhProps.v",
       "name": "PrhProps.P_timeout",
-      "text": "Theorem P_timeout P G S0 l g tmo : tmo <> 0 -> prh_post P G S0 l g tmo = EX cv : reptype tconn, data_at (g_sh G) tev (g_c G, vi tmo) (g_rev G) * frame_rep P G * ghost_var gsh1 (l ++ [EvLog LOG_INFO (g_gv G _ngx_fmt_timed_out) LA0; EvClose 408]) g * RW P g * data_at Tsh tconn cv (g_c G) * (EX C : cf, srv_rep G C)."
+      "text": "Theorem P_timeout P G S0 l g tmo : tmo <> 0 -> prh_post P G S0 l g tmo = EX cv : reptype tconn, ev_rep G (vi tmo) * frame_rep P G * ghost_var gsh1 (l ++ [EvLog LOG_INFO (g_gv G _ngx_fmt_timed_out) LA0; EvClose 408]) g * RW P g * data_at Tsh tconn cv (g_c G) * (EX C : cf, srv_rep G C)."
     },
     {
       "file": "theories/SpecHeaderCaller.v",
@@ -148,6 +148,11 @@
       "file": "theories/LinkHeader.v",
       "name": "LinkHeader.parse_header_line_linked",
       "text": "Corollary parse_header_line_linked P : initial_world.find_id ngx_http_parse_header_line._ngx_http_parse_header_line (Gprog P) = Some (snd Verif_header.ngx_http_parse_header_line_spec) /\\ @semax_body Verif_header.Vprog Verif_header.Gprog Verif_header.CompSpecs ngx_http_parse_header_line.f_ngx_http_parse_header_line Verif_header.ngx_http_parse_header_line_spec."
+    },
+    {
+      "file": "theories/LinkHeader.v",
+      "name": "LinkHeader.body_parse_header_line_caller_env",
+      "text": "Corollary body_parse_header_line_caller_env : @semax_body Verif_header.Vprog Verif_header.Gprog PrhCross.CompSpecs ngx_http_parse_header_line.f_ngx_http_parse_header_line Verif_header.ngx_http_parse_header_line_spec."
     }
   ],
   "assumptions": [
