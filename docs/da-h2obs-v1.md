@@ -76,9 +76,12 @@
 | `Issued`、`TokLinear` 只依赖骨架（发送、`mprod`、被声明的令牌序列），`SameClaims` 下保持 | `same_issued`、`same_toklinear` |
 | 骨架相同、E′ 诚实时：`MSafe E` ⇔ `MSafe E′` ∧ `Honest E` | `obs_exact` |
 | 骨架相同、两者都诚实时：`MSafe E` ⇔ `MSafe E′` | `obs_honest_iff` |
-| 骨架相同时把足迹缩小（观察缺失）保持 `Honest`，因而保持 `MSafe` | `obs_shrink` + `msafe_three` |
+| 保持：骨架相同时把足迹缩小（观察缺失）保持 `Honest`，因而保持 `MSafe` | `obs_shrink` + `msafe_three` |
+| 反射：小足迹安全时，大足迹安全当且仅当大足迹诚实 | `obs_grow` |
+| 反射可以不成立 | `obs_shrink_not_reflect` |
+| 判定等价当且仅当 `MSafe E′ → Honest E` | `obs_agree_iff` |
 
-所以足迹只经由 `Honest` 影响判定。观察缺失（`obs_shrink`）不会把安全变成不安全；观察多出的部分只要仍由所声明的流产生，就无害。
+所以足迹只经由 `Honest` 影响判定。观察缺失只在一个方向上无害：大足迹安全推出小足迹安全（保持）；反过来，小足迹安全推出大足迹安全（反射）需要额外的归属保证，即大足迹诚实。（修正：初版把单向保持写成了「观察缺失无害」。）
 
 H2 上（`h2hist` 用观察足迹，`h2ahist` 用贡献足迹，两者骨架相同 `h2_same`；贡献足迹总是诚实 `assigned_honest`）：
 
@@ -88,9 +91,15 @@ H2 上（`h2hist` 用观察足迹，`h2ahist` 用贡献足迹，两者骨架相�
 | `MSafe(F_o)` ⇔ `MSafe(F_c)` | `Routed` | `h2_obs_adequate`（经 `obs_honest`） |
 | 不路由时不成立：SD71 的错误路由读方，观察判定不安全，贡献判定安全 | — | `naive_obs_vs_assigned` |
 
-**确切条件**：`Honest(F_o)`，即每个观察到的帧都由所声明的流产生。它是读方性质，`Routed` 是它的充分条件，nginx 满足。前提里没有 `StructIntegrity`，也没有 `MSafe`。
+**条件**：由 `h2_obs_exact`（A ⇔ B ∧ H）只能推出 (A ⇔ B) ⇔ (B → H)（`obs_agree_iff`）。所以：
 
-反例说明了贡献足迹的局限：`Assigned` 由帧标号计算，看不到忽略标号的读方。所以对读方安全而言，F_c 不能取代 F_o；二者一致恰好在读方诚实时。
+- `Honest(F_o)` 是判定一致的**充分**条件；
+- 在贡献侧安全（`MSafe(F_c)`）时它也是**必要**条件；
+- 无条件的精确刻画是 `MSafe(F_c) → Honest(F_o)`；贡献侧不安全时，即使观察不诚实，两个判定也可以一致（都为「不安全」）。
+
+`Routed` 是 `Honest(F_o)` 的充分条件，nginx 满足。前提里没有 `StructIntegrity`，也没有 `MSafe`。（修正：初版写作「恰好在读方诚实时」，过强。）
+
+反例说明了贡献足迹的局限：`Assigned` 由帧标号计算，看不到忽略标号的读方。所以对读方安全而言，F_c 不能取代 F_o。
 
 ## 6. DA48：流身份能否恢复
 
@@ -130,7 +139,7 @@ H2 上（`h2hist` 用观察足迹，`h2ahist` 用贡献足迹，两者骨架相�
 
 仍未解决：
 
-- **实际来源**：`Assigned` 是协议层分配，不是读方内部真实的数据来源（provenance）；读方内部的来源关系没有定义。
+- **O-e 实际来源充分性（Actual Provenance Adequacy）**：`Assigned` 是协议层分配，不是读方内部真实使用的数据来源；已证的是状态变化观察与协议分配观察的判定关系，未证的是它们与实际来源的判定关系。
 - **不改变输入的 HEADERS 片段**：判定上无害（`h2_obs_adequate`），但若规范要求「每个被分配的帧都被消费」，需要另一个完整性性质，这里不讨论。
-- **H3**：同样的比较留给 DA51–60；`h3_w_not_nonempty` 的空消息问题仍在。
+- **H3**：见 `docs/da-h3obs-v1.md`（DA51–DA60）。
 - **O2**：令牌原则是否就是现实中的走私，仍属外部义务。
