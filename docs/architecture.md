@@ -29,6 +29,7 @@ flowchart TD
     F -->|已证：h2_joint_full、impl_chain_secure、es_h2_async 等| I
     I -.->|概念：等级与证据分类，CI 审计| K["Assurance 与可信基"]
     PF["证明与证伪 PF<br/>对偶、判定器、三值结果、部分证明、一致性、迁移"] -.->|概念：抽象理论| K
+    INV["统一不变量框架 INV<br/>归纳、历史与事件、模拟迁移"] -->|已证：pinv_ind、res_fwdsim、share_fwdsim| G
     C1 -->|已证：ProfileAssure（接受语言）| PF
     X["现实中的走私类别<br/>RFC、CWE、PortSwigger、学术文献"] -.->|概念：条件对应（C 级），专家审阅待做 O2-r| H
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
@@ -54,6 +55,8 @@ flowchart TD
 | DA 历史 → 执行（反向可达） | 已证（按层级） | `ESReach.contract_layer`、`ESReach.h1rep_layer`、`ESReach.es_da_safety`、`ESReachWitness.exact_strict` | 满足读方合同的实例（并集）恰好产生 `ExactRep` 历史，严格小于 `H1Rep`；单个固定合同实例只到达其子集；`H1Rep` 由一个固定的无合同读方的良构执行产生；RFC 参考模型可达集合的精确刻画仍开放 |
 | 单连接 → 连接池 | 已证（有限连接池，无中止、重试、多路复用） | `ESPool.es_pool_safe`、`ESRes.compose_provenance_sound`、`ESRes.compose_amo_unique`、`ESPoolWitness.w_assign` | 逐连接按位置的请求语义前缀（`LocalBoundary`）加连接隔离与可靠的提交记录推出全局来源；分配完整性加不重复的提交记录推出至多一次；只有逐连接安全不够，逐连接 SD 边界安全也推不出来源 |
 | 逻辑连接池 → 有限资源池 | 已证（前向模拟，槽位复用，无持久连接复用与跨客户端共享） | `ESRes.res_sim_step`、`ESRes.res_refines`、`ESRes.res_safe`、`ESResWitness.w_stale` | 只保存 `N` 个槽位、按代次复用的资源模型被逻辑连接池模拟（清除是内部步骤），ghost 历史不参与调度；全局来源、至多一次与逐连接 SD 安全迁移到运行态性质；复用而不清除旧状态会破坏来源 |
+| 连接池 → 客户端共享的持久连接 | 已证（请求方向，无响应、重试、多路复用，未与资源池组合） | `ESShare.share_fwdsim`、`ESShare.share_prov`、`ESShare.share_amo`、`ESShare.share_client_order` | 客户端共享模型被连接池多步模拟；每个提交有唯一来源与唯一客户端；同一客户端同一连接上按客户端顺序完成，跨连接不保证 |
+| 执行模型 → 统一不变量框架 INV | 已证（`PStep`、`QStep`、共享模型已接入） | `INVPool.pinv_ind`、`INVPool.res_fwdsim`、`INVPool.res_ids_inv`、`ESShare.share_inv` | 已有的初态与一步引理成为框架的局部义务；资源池性质经模拟迁移；其余 ES 模型的接入成本见 `docs/inv-v1.md` 第 7 节 |
 | 执行语义 → 现实调度 | 待证（外部义务 O10） | `docs/execution-semantics-v6.md` 第 11 节、`docs/execution-semantics-v8.md` 第 9 节 | 无连接池、同一连接上的重试、响应驱动的调度；观察信息按可信建模 |
 | SD v1.0 → 安全性质 | 已证 | `SDConsolidate.h1_msg_boundary`、`SDCore.no_smuggling_iff`、`SDAudit.boundary_not_integrity`、`SDConsolidate.ri_general` | 走私是请求完整性违反的真子类（`SDConsolidate.corruption_strict`） |
 | 组合 → 安全性质 | 已证 | `SDCoreJoint.h2_joint_full`、`SDCoreJoint.h3_joint_full`、`ImplSecure.impl_no_smuggle` | 前提是读写契约与中间节点、后端的 `HopSpec` |

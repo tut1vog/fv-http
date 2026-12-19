@@ -13,7 +13,8 @@
 | nginx 代码层证明移植 | 完成，fv-http 不再依赖 fv-nginx | [`nginx-port.md`](nginx-port.md) |
 | 定义充分性 DA（DA01–DA80） | 已闭合，进入维护状态，不开启 DA81；剩余义务：O2.3（按来源开放）、O2.4（部分成立，关联 O11）、O2-r（外部审阅）、O-a′（主问题已在 ES v9 分层解决，余项留在 ES）、O-d 与 O-e（延后）。只有新的定义争议、外部审阅反馈或其他分支发现基本假设不成立时才重新开启 | [`da-external-v2.md`](da-external-v2.md) 第 10 节 |
 | 证明与证伪 PF（PF01–PF49） | PF-I（对偶、判定器、三值结果）、PF-II（证明义务与诊断信息）、PF-III（一致性与非空性）、PF-IV（模型到系统的迁移）、PF-V（Profile 证据与安全保证）完成 | [`pf-v1.md`](pf-v1.md) 到 [`pf-v5.md`](pf-v5.md) |
-| 执行语义 ES（ES01–ES110） | ES-I 到 ES-IV-D、ES-R-I、ES-V-A、ES-V-B 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画；HTTP/1.1 历史的反向可达性（O-a′）按层级解决；有限连接池的组合定理；有限槽位资源模型到逻辑连接池的精化与安全性质迁移 | [`execution-semantics-v8.md`](execution-semantics-v8.md)、[`execution-semantics-v9.md`](execution-semantics-v9.md)、[`execution-semantics-v10.md`](execution-semantics-v10.md)、[`execution-semantics-v11.md`](execution-semantics-v11.md) |
+| 执行语义 ES（ES01–ES120） | ES-I 到 ES-IV-D、ES-R-I、ES-V-A、ES-V-B、ES-V-C 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画；HTTP/1.1 历史的反向可达性（O-a′）按层级解决；有限连接池的组合定理；有限槽位资源模型到逻辑连接池的精化与安全性质迁移；多客户端共享持久连接的逐客户端来源与顺序 | [`execution-semantics-v8.md`](execution-semantics-v8.md) 到 [`execution-semantics-v12.md`](execution-semantics-v12.md) |
+| 统一不变量框架 INV（INV01–INV10） | INV-I 完成：归纳、组合、辅助与相对归纳、历史与事件、带停顿与多步的模拟迁移；`PStep`、`QStep`、共享连接模型已接入 | [`inv-v1.md`](inv-v1.md) |
 
 ## 2. 提高证据强度
 
@@ -31,7 +32,8 @@
 | --- | --- | --- |
 | 定义的现实充分性 | DA61–DA80 已给出文献读法、条件对应与审阅规范；剩下的是按 [`da-external-v2.md`](da-external-v2.md) 第 8 节做专家审阅 | O2-r |
 | 执行语义 ES-R 的余项 | RFC 参考模型可达历史的精确刻画；正方向前提（不写空请求）与 O2 完备性前提 `AccAll` 的最弱形式 | O-a′ 余项（[`execution-semantics-v9.md`](execution-semantics-v9.md) 第 9 节） |
-| 执行语义 ES-V-C 到 ES-VII | 持久连接复用与跨客户端连接共享（下一阶段）；资源模型的反向模拟与有界缓冲；中止与重试进入连接池；并发与多路复用；实现调度精化 | O10 |
+| 执行语义 ES-VI 到 ES-VII | 共享连接与资源池的组合；响应方向的归属；资源模型的反向模拟与有界缓冲；中止与重试进入连接池；并发与多路复用；实现调度精化 | O10 |
+| 统一不变量框架 INV-II | 不变量分类、依赖与组合；其余 ES 模型接入；反向模拟与精化复合 | — |
 | 执行语义（之后） | 加入后端响应；同一连接上的重试；连接池；不可信或延迟的观察信息 | O4、O10 |
 | H2 实际来源 | 定义 H2 读方内部的数据来源，与 `Assigned` 比较 | O-e |
 | 协议面缺口 | 按 [`modeling-gaps.md`](modeling-gaps.md)「建议的推进顺序」：带偏差的发送器、`BodyDev`、连接级 profile 与时间、Expect、降级的正面定理 | 模型范围 |

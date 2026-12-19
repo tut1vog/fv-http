@@ -31,6 +31,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 重试授权 | `ESRetry.RetryPolicy`、`ESRetry.SafeRetry` | 显式的重试策略；`SafeRetry` 只在先前每次尝试都已死亡时重试 |
 | 观察策略 | `ESObs.OPol`、`ESObs.KS`、`ESObsDec.Executable` | 只读前端观察历史的重试策略；`KS` 是给定观察层级下最大的可靠策略；可执行指有 `bool` 程序反映它 |
 | 连接池 | `ESPool.PStep`、`ESPool.GlobalProvenance`、`ESPool.GlobalAMO` | 多条连接交错、一条连接按 FIFO 承载多个请求；全局来源指每个后端提交都对应唯一的全局请求 |
+| 客户端共享 | `ESShare.XStep`、`ESShare.Origin`、`ESShare.cidx` | 多个客户端的请求按各自顺序派发到共享的持久连接；提交经派发位置、提交下标追溯到（客户端，客户端内序号） |
+| 不变量框架 | `INVCore.Invariant`、`INVCore.IndInv`、`INVCore.FwdSimStar` | 可达状态上成立、任意状态上保持与归纳不同；历史与事件性质化为历史扩展系统的状态不变量；抽象不变量经模拟迁移 |
 | 资源池与代次 | `ESRes.QStep`、`ESRes.Sim`、`ESRes.RProv` | 只保存 `N` 个槽位，槽位按代次复用；逻辑连接池作为 ghost 历史，只在证明中出现；运行态性质用（槽位，代次，序号）和连接记下的归属请求陈述 |
 | 可达历史层级 | `ESReach.ObserveExec`、`ESReach.ExactRep`、`ESReach.HContract` | 执行产生的 DA 历史；`ExactRep` 是第 j 条消息恰为第 j 次写入的历史，恰好是满足合同的执行能产生的历史 |
 | 安全与违反 | `PFTrace.Safe`、`PFTrace.Violation` | 抽象系统上「所有允许轨迹满足 P」与「存在不满足 P 的允许轨迹」；二者的对偶各需要什么逻辑原则见 PF04 |
@@ -54,7 +56,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. [`smuggling-theory-summary.md`](smuggling-theory-summary.md)：SD 的定义与六条主要结论，不需要读历次报告。
 2. [`smuggling-core-v1.md`](smuggling-core-v1.md)：冻结接口、38 条核心定理、证明义务。
 3. DA 八个阶段，按顺序：[`da-independence-v1.md`](da-independence-v1.md) → [`da-carrier-v1.md`](da-carrier-v1.md) → [`da-h1-v1.md`](da-h1-v1.md) → [`da-mux-v1.md`](da-mux-v1.md) → [`da-h2obs-v1.md`](da-h2obs-v1.md) → [`da-h3obs-v1.md`](da-h3obs-v1.md) → [`da-external-v1.md`](da-external-v1.md) → [`da-external-v2.md`](da-external-v2.md)。每篇最后一节是结论表；只想知道 SD 与外部文献的关系，直接读 `da-external-v2.md` 第 10 节。
-4. ES 十一个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v11.md`](execution-semantics-v11.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略；v9 是 DA 历史的反向可达性；v10 是连接池；v11 是有限资源池的精化。
+4. ES 十二个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v12.md`](execution-semantics-v12.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略；v9 是 DA 历史的反向可达性；v10 是连接池；v11 是有限资源池的精化；v12 是客户端共享的持久连接。
+5. 统一不变量框架：[`inv-v1.md`](inv-v1.md)。第 1 节是现有不变量清单，第 7 节是各模型接入框架的成本。
 
 ### 证明与证伪
 
