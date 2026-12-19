@@ -2006,11 +2006,13 @@ Print Assumptions CallerCompose.body_c_req.
 Print Assumptions CallerCompose.callers_c_req.
 Print Assumptions CallerCompose.callers_accept.
 Print Assumptions CallerCompose.callers_model.
+Print Assumptions CallerCompose.callers_run_c_req.
+Print Assumptions CallerCompose.callers_run_model.
 V
 check_closed "CC caller composition" "$tmp/CheckCC.v" -R _build/default/theories FvHttp -R _build/default/bridge/nginx NginxFV \
   -R _build/default/bridge/compcert compcert.lib -R _build/default/bridge/theories FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 115 ] \
-  || { echo "error: expected 115 CC theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 117 ] \
+  || { echo "error: expected 117 CC theorems in the list" >&2; exit 1; }
 
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
