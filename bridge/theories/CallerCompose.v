@@ -283,3 +283,94 @@ Proof.
   exact (callers_accept early (D.zs x) c1 w1 k1 ver c2 w2 kh m1 c3 w3 kb sz1 q r cl
            S1 Ok Pk Vr Hv Pw1 S2 Dn Pw2 B3 S3 Dk Pw3 Bs2 Hm Acc).
 Qed.
+
+(** ** CPJ09: one composed theorem, from the three caller runs to [c_req]
+
+    The client sends [W].  The request-line caller ran from a new request
+    to NGX_OK (an [LStar] run, as [Verif_process_line_proj.run_headers_stream]
+    projects the VST contract of [ngx_http_process_request_line] onto); the
+    header caller ran to the end of the header ([HStar], as
+    [PrhProj.run_headers_sinv] projects [ngx_http_process_request_headers]);
+    the body caller ran to the end of the body ([BodyRun], as
+    [RbProj.kfinal_proj] and [RbProj.ostep_proj] project the two body
+    filters).  Each read a prefix of what was left of [W].  Then [c_req]
+    accepts the request with the request line's method and target, the
+    version, the header caller's lines and the body caller's data, and
+    leaves the bytes after the body.
+
+    The premises that are not caller runs are stated as they are, on the
+    values [c_req] computes from the request line and header lines:
+    the Host check passes, the header handlers [t_handle] accept the
+    lines, [spec_process_request_header] returns NGX_OK, and the body
+    relation is for the [prh_out] it returns.  They are proved elsewhere
+    (M02, M04, M07) or by hand (M11, M12: dispatch, unique headers). *)
+Theorem callers_run_c_req early W c1 w1 k1 ver a e c2 w2 kh m1 st w3 r3 out e3 :
+  CL.LStar (CL.Cfg w1 0 0 RL.PNull 0 RL.fresh) c1 ->
+  RL.r_rc (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = RL.NGX_OK ->
+  RL.r_pos (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = Some k1 ->
+  RL.r_version (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = Some ver -> 1000 <= ver ->
+  firstn (length (CL.c_w c1)) W = CL.c_w c1 ->
+  let r := RL.parse W 0 RL.fresh in
+  RL.s_rs (RL.r_st r) = RL.PAt a -> RL.s_me (RL.r_st r) = RL.PAt e ->
+  D.c_host_ok W (RL.r_st r) = true ->
+  let s1 := skipn (Z.to_nat (k1 + CL.c_d c1)) W in
+  HSC.HStar (HSC.HC w2 0 0 0 C.fresh 0 []) c2 ->
+  C.parse false false (HSC.hbuf c2) (HSC.h_pos c2) (HSC.h_m c2) = C.OHDone kh m1 ->
+  firstn (length (HSC.h_w c2)) s1 = HSC.h_w c2 ->
+  let s2 := skipn (Z.to_nat (HSC.h_d c2 + kh + 1)) s1 in
+  D.t_handle (map D.bpair (HSC.h_fs c2)) = Some st ->
+  let o := P.spec_process_request_header (D.c_prh_in (RL.s_method (RL.r_st r)) ver st) in
+  P.out_ret o = P.NGX_OK ->
+  BodyRun o w3 r3 out e3 -> firstn (length r3) s2 = r3 -> BodyLater o r3 (skipn (length r3) s2) ->
+  D.c_req early W =
+    D.CAcc (D.CReq (D.zsl W a (e + 1)) (D.t_target W) ver (HSC.h_fs c2) out) (skipn e3 s2)
+      (D.t_close (D.vdec ver) st || early (D.bs (D.zsl W a (e + 1))) (D.bs (D.t_target W))).
+Proof.
+  intros S1 Ok Pk Vr Hv Pw1 r Ra Me Ho s1 S2 Dn Pw2 s2 Th o Ro B Pw3 L.
+  assert (Na : RL.r_rc (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) <> RL.NGX_AGAIN)
+    by (rewrite Ok; discriminate).
+  assert (EW : W = CL.c_w c1 ++ skipn (length (CL.c_w c1)) W) by (rewrite <- Pw1 at 1; symmetry; apply firstn_skipn).
+  destruct (line_c_req w1 c1 (skipn (length (CL.c_w c1)) W) S1 Na) as (E1 & E2 & E3 & _).
+  rewrite <- EW in E1, E2, E3. rewrite Pk in E3. cbn [option_map] in E3. rewrite Vr in E2.
+  assert (Es1 : s1 = HSC.h_w c2 ++ skipn (length (HSC.h_w c2)) s1) by (rewrite <- Pw2 at 1; symmetry; apply firstn_skipn).
+  assert (Eh : BH.hcaller (S (S (length s1))) s1 0 = BH.HCDone (HSC.h_fs c2) s2).
+  { rewrite Es1. rewrite (header_c_req w2 c2 kh m1 _ S2 Dn). rewrite <- Es1. reflexivity. }
+  assert (Es2 : s2 = r3 ++ skipn (length r3) s2) by (rewrite <- Pw3 at 1; symmetry; apply firstn_skipn).
+  assert (Eb : D.c_read_body s2 o = D.BDone out (skipn e3 s2)).
+  { rewrite Es2. rewrite (body_c_req o w3 r3 out e3 _ B L). rewrite <- Es2. reflexivity. }
+  unfold D.c_req. subst r. rewrite E1, Ok, E3, E2.
+  change (RL.NGX_OK =? RL.NGX_AGAIN) with false. change (negb (RL.NGX_OK =? RL.NGX_OK)) with false.
+  cbv iota. rewrite Ra, Me, Ho. cbn [negb]. rewrite (proj2 (Z.ltb_ge ver 1000) Hv).
+  fold s1. rewrite Eh, Th. fold o. rewrite Ro, Z.eqb_refl. cbn [negb]. rewrite Eb. reflexivity.
+Qed.
+
+(** Through [c_req_enc], the same of the nginx model the main theorems
+    use: on the client's bytes [D.zs x], the model accepts the request
+    the three callers returned. *)
+Corollary callers_run_model early x c1 w1 k1 ver a e c2 w2 kh m1 st w3 r3 out e3 :
+  CL.LStar (CL.Cfg w1 0 0 RL.PNull 0 RL.fresh) c1 ->
+  RL.r_rc (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = RL.NGX_OK ->
+  RL.r_pos (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = Some k1 ->
+  RL.r_version (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = Some ver -> 1000 <= ver ->
+  firstn (length (CL.c_w c1)) (D.zs x) = CL.c_w c1 ->
+  let r := RL.parse (D.zs x) 0 RL.fresh in
+  RL.s_rs (RL.r_st r) = RL.PAt a -> RL.s_me (RL.r_st r) = RL.PAt e ->
+  D.c_host_ok (D.zs x) (RL.r_st r) = true ->
+  let s1 := skipn (Z.to_nat (k1 + CL.c_d c1)) (D.zs x) in
+  HSC.HStar (HSC.HC w2 0 0 0 C.fresh 0 []) c2 ->
+  C.parse false false (HSC.hbuf c2) (HSC.h_pos c2) (HSC.h_m c2) = C.OHDone kh m1 ->
+  firstn (length (HSC.h_w c2)) s1 = HSC.h_w c2 ->
+  let s2 := skipn (Z.to_nat (HSC.h_d c2 + kh + 1)) s1 in
+  D.t_handle (map D.bpair (HSC.h_fs c2)) = Some st ->
+  let o := P.spec_process_request_header (D.c_prh_in (RL.s_method (RL.r_st r)) ver st) in
+  P.out_ret o = P.NGX_OK ->
+  BodyRun o w3 r3 out e3 -> firstn (length r3) s2 = r3 -> BodyLater o r3 (skipn (length r3) s2) ->
+  D.cenc (NgxPolicy.ngx_full_mr_close D.lim early x) =
+    D.CAcc (D.CReq (D.zsl (D.zs x) a (e + 1)) (D.t_target (D.zs x)) ver (HSC.h_fs c2) out) (skipn e3 s2)
+      (D.t_close (D.vdec ver) st || early (D.bs (D.zsl (D.zs x) a (e + 1))) (D.bs (D.t_target (D.zs x)))).
+Proof.
+  intros S1 Ok Pk Vr Hv Pw1 r Ra Me Ho s1 S2 Dn Pw2 s2 Th o Ro B Pw3 L.
+  rewrite <- D.c_req_enc.
+  exact (callers_run_c_req early (D.zs x) c1 w1 k1 ver a e c2 w2 kh m1 st w3 r3 out e3
+           S1 Ok Pk Vr Hv Pw1 Ra Me Ho S2 Dn Pw2 Th Ro B Pw3 L).
+Qed.

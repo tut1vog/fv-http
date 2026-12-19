@@ -240,3 +240,7 @@ fv-nginx 提交 `6cc6359`（PR 6），结果 `ngx_http_request_body_chunked_filt
 | CPJ08 | `CallerCompose.BodyRun`、`body_c_req` | 统一的请求体关系：无正文（非 chunked 且 `n < 0`）、定长（`LStarB` 到 `l_rest = 0`）、chunked（`KStar` 到 `ODone`）；三种都推出 `c_read_body (r ++ z) o = BDone out (skipn e (r ++ z))`。chunked 一种另需后续字节 `z` 满足 `BodyLater` |
 
 fv-http 的 `CallerBody.v` 不再定义 `kcfg`、`KStep`、`KStar`、`lcfg`、`LStep`、`LStarB`，改为 `Require Import SpecBodyCaller`；`CallerCompose` 用 `BSC` 指向它。CC 段 `Print Assumptions` 增加到 115 条，全部闭合；fv-nginx 的 `kfinal_proj`、`ostep_proj` 不依赖任何公理。对照表 M16 改为 off，新增 M19（定长过滤器，off）。剩余前提见 `docs/impl-closure.md` 的请求体 CPJ 节。
+
+## CPJ09：组合定理
+
+`CallerCompose.callers_run_c_req`：请求行调用方运行到 NGX_OK（`LStar`）、头部调用方运行到头部结束（`HStar`）、请求体调用方运行到结束（`BodyRun`），各读客户端字节流剩下部分的前缀；再加上 Host 检查通过、`t_handle` 接受头部行、`process_request_header` 返回 NGX_OK 这些写明的前提，`c_req` 接受的请求就是三个调用方的结果，剩下的字节从请求体之后开始。`callers_run_model` 是它在 nginx 模型上的形式。三段运行都是 fv-nginx 投影定理的结论。前提的证据等级与 CPJ 之后的可信基矩阵见 `docs/impl-closure.md` 的 CPJ09、CPJ10 节。CC 段 `Print Assumptions` 117 条，全部闭合。
