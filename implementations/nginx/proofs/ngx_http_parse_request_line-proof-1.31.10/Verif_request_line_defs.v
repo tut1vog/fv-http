@@ -43,20 +43,35 @@ Definition pval (p : pv) (v0 buf : val) : val :=
 (** A flag: 1 once it is set, else its old value. *)
 Definition fval (f : bool) (v0 : val) : val := if f then vs 1 else v0.
 
-(** [*r], with [r->state = stv], [r->http_version = verv] and the other
-    fields from the model state [m]. *)
-Definition req_rep (fx : fixed) (buf : val) (stv verv : val) (m : st) : reptype treq :=
-  (vl (s_method m), (verv, ((f_hplen fx, pval (s_hp m) (f_hp fx) buf),
-  (fval (s_cx m) (f_cx fx), (fval (s_qu m) (f_qu fx),
-  (fval (s_pl m) (f_pl fx), (fval (s_em m) (f_em fx),
-  (stv,
-  (pval (s_us m) (f_us fx) buf, (pval (s_ue m) (f_ue fx) buf,
-  (pval (s_ux m) (f_ux fx) buf, (pval (s_as m) (f_as fx) buf,
-  (pval (s_rs m) (f_rs fx) buf, (pval (s_re m) (f_re fx) buf,
-  (pval (s_me m) (f_me fx) buf,
-  (pval (s_ss m) (f_ss fx) buf, (pval (s_se m) (f_se fx) buf,
-  (pval (s_hs m) (f_hs fx) buf, (pval (s_he m) (f_he fx) buf,
-  (vs (s_minor m), vs (s_major m))))))))))))))))))))).
+(** The fields of [*r] the function reads or writes, one [field_at] each,
+    with [r->state = stv], [r->http_version = verv] and the other fields
+    from the model state [m].  [*r] is the request-line [ngx_http_request_t]
+    shared with the caller ([clight/_shared/ngx_http_reqline_shim.h], 30
+    fields): the contract owns these 21 and leaves the other nine (and the
+    padding) to the caller's frame. *)
+Definition req_at (shr : share) (fx : fixed) (buf : val) (stv verv : val) (m : st) (r : val)
+    : list mpred :=
+  [ field_at shr treq (DOT _method) (vl (s_method m)) r;
+    field_at shr treq (DOT _http_version) verv r;
+    field_at shr treq (DOT _http_protocol) (f_hplen fx, pval (s_hp m) (f_hp fx) buf) r;
+    field_at shr treq (DOT _complex_uri) (fval (s_cx m) (f_cx fx)) r;
+    field_at shr treq (DOT _quoted_uri) (fval (s_qu m) (f_qu fx)) r;
+    field_at shr treq (DOT _plus_in_uri) (fval (s_pl m) (f_pl fx)) r;
+    field_at shr treq (DOT _empty_path_in_uri) (fval (s_em m) (f_em fx)) r;
+    field_at shr treq (DOT _state) stv r;
+    field_at shr treq (DOT _uri_start) (pval (s_us m) (f_us fx) buf) r;
+    field_at shr treq (DOT _uri_end) (pval (s_ue m) (f_ue fx) buf) r;
+    field_at shr treq (DOT _uri_ext) (pval (s_ux m) (f_ux fx) buf) r;
+    field_at shr treq (DOT _args_start) (pval (s_as m) (f_as fx) buf) r;
+    field_at shr treq (DOT _request_start) (pval (s_rs m) (f_rs fx) buf) r;
+    field_at shr treq (DOT _request_end) (pval (s_re m) (f_re fx) buf) r;
+    field_at shr treq (DOT _method_end) (pval (s_me m) (f_me fx) buf) r;
+    field_at shr treq (DOT _schema_start) (pval (s_ss m) (f_ss fx) buf) r;
+    field_at shr treq (DOT _schema_end) (pval (s_se m) (f_se fx) buf) r;
+    field_at shr treq (DOT _host_start) (pval (s_hs m) (f_hs fx) buf) r;
+    field_at shr treq (DOT _host_end) (pval (s_he m) (f_he fx) buf) r;
+    field_at shr treq (DOT _http_minor) (vs (s_minor m)) r;
+    field_at shr treq (DOT _http_major) (vs (s_major m)) r ].
 
 (** The static [usual] table. *)
 Definition usual_vals : list val := map (fun z => Vint (Int.repr z)) usual_tbl.
@@ -70,7 +85,8 @@ Proof. reflexivity. Qed.
 Definition res_of (s : list byte) (pos : Z) (m0 : st) : result := parse (bytes s) pos m0.
 
 (** Contract.  [buf .. buf + |s|) is readable, [b->pos = buf + pos],
-    [b->last = buf + |s|]; [*r] and [*b] are writable.
+    [b->last = buf + |s|]; the 21 fields of [*r] it uses ([req_at]) and
+    [b->pos], [b->last] are writable (the contract owns no other field).
     [buf .. buf + cap) is the allocated part of the buffer ([cap > 0]); the
     bytes after [b->last] need not be initialised and are not read.
     [m0] holds the fields of [*r] the function may read; [safe] is what it
@@ -92,19 +108,20 @@ Definition ngx_http_parse_request_line_spec :=
           safe (Zlength s) pos m0)
     PARAMS (r; b)
     GLOBALS (gv)
-    SEP (data_at shr treq (req_rep fx buf (vl (sst_code (s_q m0))) (f_ver fx) m0) r;
-         data_at shb tbuf (offset_val pos buf, offset_val (Zlength s) buf) b;
+    SEP (fold_right_sepcon (req_at shr fx buf (vl (sst_code (s_q m0))) (f_ver fx) m0 r);
+         field_at shb tbuf (DOT _pos) (offset_val pos buf) b;
+         field_at shb tbuf (DOT _last) (offset_val (Zlength s) buf) b;
          data_at shs (tarray tuchar (Zlength s)) (map Vubyte s) buf;
          memory_block shs (cap - Zlength s) (offset_val (Zlength s) buf);
          data_at shu (tarray tuint 8) usual_vals (gv _usual))
   POST [ tlong ]
     PROP ()
     RETURN (vl (r_rc (res_of s pos m0)))
-    SEP (data_at shr treq
-           (req_rep fx buf (opt_l (r_state (res_of s pos m0)) (vl (sst_code (s_q m0))))
-                    (opt_l (r_version (res_of s pos m0)) (f_ver fx)) (r_st (res_of s pos m0))) r;
-         data_at shb tbuf
-           (offset_val (pos_after pos (res_of s pos m0)) buf, offset_val (Zlength s) buf) b;
+    SEP (fold_right_sepcon
+           (req_at shr fx buf (opt_l (r_state (res_of s pos m0)) (vl (sst_code (s_q m0))))
+                   (opt_l (r_version (res_of s pos m0)) (f_ver fx)) (r_st (res_of s pos m0)) r);
+         field_at shb tbuf (DOT _pos) (offset_val (pos_after pos (res_of s pos m0)) buf) b;
+         field_at shb tbuf (DOT _last) (offset_val (Zlength s) buf) b;
          data_at shs (tarray tuchar (Zlength s)) (map Vubyte s) buf;
          memory_block shs (cap - Zlength s) (offset_val (Zlength s) buf);
          data_at shu (tarray tuint 8) usual_vals (gv _usual)).
@@ -186,39 +203,11 @@ Definition cs_almost := Eval cbv [s_case ls_head ls_drop sw_cases] in s_case 26.
 
 (** ** Assertions *)
 
-(** [*r] field by field.  A store into the 21-field struct through
-    [data_at] takes VST about 10 s, through the [field_at] of one field a
-    fraction of a second; so the lemmas about the states use this form, and
-    the main proof converts once ([req_split]). *)
-Definition req_at (shr : share) (fx : fixed) (buf : val) (stv verv : val) (m : st) (r : val)
-    : list mpred :=
-  [ field_at shr treq (DOT _method) (vl (s_method m)) r;
-    field_at shr treq (DOT _http_version) verv r;
-    field_at shr treq (DOT _http_protocol) (f_hplen fx, pval (s_hp m) (f_hp fx) buf) r;
-    field_at shr treq (DOT _complex_uri) (fval (s_cx m) (f_cx fx)) r;
-    field_at shr treq (DOT _quoted_uri) (fval (s_qu m) (f_qu fx)) r;
-    field_at shr treq (DOT _plus_in_uri) (fval (s_pl m) (f_pl fx)) r;
-    field_at shr treq (DOT _empty_path_in_uri) (fval (s_em m) (f_em fx)) r;
-    field_at shr treq (DOT _state) stv r;
-    field_at shr treq (DOT _uri_start) (pval (s_us m) (f_us fx) buf) r;
-    field_at shr treq (DOT _uri_end) (pval (s_ue m) (f_ue fx) buf) r;
-    field_at shr treq (DOT _uri_ext) (pval (s_ux m) (f_ux fx) buf) r;
-    field_at shr treq (DOT _args_start) (pval (s_as m) (f_as fx) buf) r;
-    field_at shr treq (DOT _request_start) (pval (s_rs m) (f_rs fx) buf) r;
-    field_at shr treq (DOT _request_end) (pval (s_re m) (f_re fx) buf) r;
-    field_at shr treq (DOT _method_end) (pval (s_me m) (f_me fx) buf) r;
-    field_at shr treq (DOT _schema_start) (pval (s_ss m) (f_ss fx) buf) r;
-    field_at shr treq (DOT _schema_end) (pval (s_se m) (f_se fx) buf) r;
-    field_at shr treq (DOT _host_start) (pval (s_hs m) (f_hs fx) buf) r;
-    field_at shr treq (DOT _host_end) (pval (s_he m) (f_he fx) buf) r;
-    field_at shr treq (DOT _http_minor) (vs (s_minor m)) r;
-    field_at shr treq (DOT _http_major) (vs (s_major m)) r;
-    spacer shr 148 152 r ].
-
 (** The buffer descriptor, the buffer and the table: unchanged by the loop. *)
 Definition rest_at (shb shs shu : share) (b buf : val) (s : list byte) (cap pos : Z)
     (gv : globals) : list mpred :=
-  [ dat shb tbuf (offset_val pos buf, offset_val (Zlength s) buf) b;
+  [ field_at shb tbuf (DOT _pos) (offset_val pos buf) b;
+    field_at shb tbuf (DOT _last) (offset_val (Zlength s) buf) b;
     dat shs (tarray tuchar (Zlength s)) (map Vubyte s) buf;
     memory_block shs (cap - Zlength s) (offset_val (Zlength s) buf);
     dat shu (tarray tuint 8) usual_vals (gv _usual) ].
@@ -562,7 +551,7 @@ Ltac rl_simpl :=
        s_cx s_qu s_pl s_em
        set_q set_method set_major set_minor set_rs set_me set_ss set_se set_hs set_he set_us
        set_ue set_ux set_as set_re set_hp set_cx set_qu set_pl set_em sst_code hostish
-       req_rep req_at rest_at app pval fval padd] in *.
+       req_at rest_at app pval fval padd] in *.
 
 (** Turn comparison facts in hypotheses into [Z] facts. *)
 Ltac zhyps :=

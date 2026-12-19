@@ -92,11 +92,12 @@ Qed.
 
 (** Everything but [*r] and the method bytes [buf + a .. buf + k). *)
 Definition MFRAME (a k : Z) : mpred :=
-  (dat shb tbuf (offset_val pos buf, offset_val n buf) b *
+  (field_at shb tbuf (DOT _pos) (offset_val pos buf) b *
+   (field_at shb tbuf (DOT _last) (offset_val n buf) b *
    (dat shs (tarray tuchar a) (map Vubyte (sublist 0 a s)) buf *
     (dat shs (tarray tuchar (n - k)) (map Vubyte (sublist k n s)) (offset_val k buf) *
      (memory_block shs (cap - n) (offset_val n buf) *
-      dat shu (tarray tuint 8) usual_vals (gv _usual)))))%logic.
+      dat shu (tarray tuint 8) usual_vals (gv _usual))))))%logic.
 
 Lemma msplit a k :
   0 <= a <= k -> k <= n ->

@@ -9,7 +9,7 @@
 | HTTP/1.1 主规范、H2/H3、配对与降级 | 主体完成，按 `modeling-gaps.md` 继续补缺口 | [`theorems.md`](theorems.md) 附录 A |
 | 闭源 Profile 研究（AA–BX） | 阶段性终点，Profile v1、v2 冻结 | [`profile-research-summary.md`](profile-research-summary.md) |
 | 请求走私定义 SD（SD01–SD176） | v1.0 冻结，转入维护 | [`smuggling-theory-summary.md`](smuggling-theory-summary.md) |
-| 实现闭包与调用方组合（IC、CC、CPJ、CH），合同链接（CL） | nginx HTTP/1.1 路径主体完成；8 条移植内调用边中 3 条已链接 | [`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md) |
+| 实现闭包与调用方组合（IC、CC、CPJ、CH），合同链接（CL），统一布局（UL） | nginx HTTP/1.1 路径主体完成；8 条移植内调用边中 4 条已链接（UL 试点完成 CL03） | [`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md) |
 | nginx 代码层证明移植 | 完成，fv-http 不再依赖 fv-nginx | [`nginx-port.md`](nginx-port.md) |
 | 定义充分性 DA（DA01–DA60） | 六个阶段完成 | [`da-h3obs-v1.md`](da-h3obs-v1.md) 第 9 节 |
 | 执行语义 ES（ES01–ES80） | ES-I 到 ES-IV-D 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画 | [`execution-semantics-v8.md`](execution-semantics-v8.md) |
@@ -18,7 +18,7 @@
 
 | 方向 | 内容 | 消去的局限 |
 | --- | --- | --- |
-| 被调方合同的蕴含 | CL 已连接 3 条（`impl-closure.md` CL 节）。下一步：为布局不同的 5 条边统一 `ngx_http_request_t`、`ngx_buf_t`、`ngx_connection_t` 等的 shim（nginx 真实字段顺序下的字段并集），把 `parse_request_line`、`read_request_header`、`alloc_large_header_buffer` 的证明重做在统一布局上再证 `funspec_sub`；随后做程序级链接（`semax_prog`/VSU） | 67 条被调方合同假设中的一部分；CH 的单元间字段对应 |
+| 被调方合同的蕴含 | CL 已连接 3 条，UL 试点在统一的请求行 shim 上完成 CL03（L2，`impl-closure.md` CL、UL 节）。下一步：把共享 shim 扩到 `read_request_header`、`alloc_large_header_buffer` 所用字段的并集，迁移 CL07a/b、CL08a/b（UL06、UL07），再把 CL04、CL05 提到 L2（UL08）；随后做程序级链接（L3，`semax_prog`/VSU） | 67 条被调方合同假设中的一部分；CH 的单元间字段对应 |
 | 工具链统一 | VST 支持 Rocq 9.3 后，纯模型只编译一次，VST 结论与桥接定理在同一次内核检查中连接 | 两个工具链 |
 | nginx 剩余调用方 | `ngx_http_alloc_large_header_buffer` 的缓冲区搬移、`process_connection`、unique header 检查接到纯模型 | T3、T5、T7 的人工核对项 |
 | HAProxy、curl 的桥接 | 把已有 VST 结论桥接到 `theories/` 中的函数模型；HAProxy 主解析器补上入口与收尾 | 代码层证明的未接部分 |

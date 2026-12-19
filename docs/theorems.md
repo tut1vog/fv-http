@@ -47,7 +47,8 @@
 | `BridgeProxyRequest.create_request_bridge` | nginx 上游请求写出器（默认配置）的 C 代码计算 `Pair.ngx_fwd` | 同上 |
 | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req` | 请求行、头部、请求体三个调用方状态机的组合等于整条流上的判定 `c_req` | 调用方状态机由 VST 合同模拟（同一份纯模型） |
 | `CallerHandoff.unified_c_req`、`CallerHandoff.unified_model` | 三个调用方按 nginx 的交接接起来（头部从请求行结束处、sw_start 开始；请求体从头部结束的 LF 之后开始），在它们读到的字节流上 `c_req` 接受同一请求 | 交接两端由 VST 定理给出；单元间字段对应与初始化仍是前提（`impl-closure.md` CH 节） |
-| `LinkChunked.body_parse_chunked_as_caller`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked` | 三条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同） | 程序级链接未做；其余 5 条边见 `contract-links.tsv` |
+| `LinkChunked.body_parse_chunked_as_caller`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked`、`LinkReqLine.body_parse_caller_env` | 四条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同）；`LinkHost`、`LinkReqLine` 两条在调用方的复合类型环境中成立（链接等级 L2） | 程序级链接（L3）未做；`LinkReqLine` 依赖统一的请求行 shim（UL），shim 与真实 nginx 的对应是可信基；其余 4 条边见 `contract-links.tsv` |
+| `LinkReqLine.reqline_layout` | 统一 shim 中 `ngx_http_request_t`、`ngx_buf_t` 的 CompCert 布局（大小、对齐、30 个字段偏移）在调用方与解析器两个环境中相同 | 是 shim 的布局，不是 nginx 的 |
 | `ImplDecide.c_req_refines` | 实现层判定 `c_req` 精化模型判定 | — |
 | `ImplConn.csim`、`ImplConn.creach_jreach` | nginx 实现层连接状态机单步模拟到链模型 `JStep` | — |
 

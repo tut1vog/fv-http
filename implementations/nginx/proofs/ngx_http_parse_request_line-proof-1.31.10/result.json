@@ -91,6 +91,26 @@
       "file": "theories/SpecRequestLine.v",
       "name": "SpecRequestLine.ex_cve_2013_4547",
       "text": "r_rc (ex (\"GET /a /../b.php HTTP/1.1\" ++ CRLF)) = INVALID_REQUEST"
+    },
+    {
+      "file": "theories/LinkReqLine.v",
+      "name": "LinkReqLine.reqline_layout",
+      "text": "Lemma reqline_layout : @sizeof P.CompSpecs P.treq = 312 /\\ @sizeof D.CompSpecs t_req = 312 /\\ @alignof P.CompSpecs P.treq = 8 /\\ @alignof D.CompSpecs t_req = 8 /\\ req_offsets P.CompSpecs = req_layout /\\ req_offsets D.CompSpecs = req_layout /\\ @sizeof P.CompSpecs P.tbuf = 32 /\\ @sizeof D.CompSpecs t_buf = 32."
+    },
+    {
+      "file": "theories/LinkReqLine.v",
+      "name": "LinkReqLine.parse_link",
+      "text": "Theorem parse_link (rec : list D.ev -> mpred) (CONF : mpred) : funspec_sub (snd P.ngx_http_parse_request_line_spec) (snd (D.parse_spec rec CONF))."
+    },
+    {
+      "file": "theories/LinkReqLine.v",
+      "name": "LinkReqLine.body_parse_as_caller",
+      "text": "Corollary body_parse_as_caller rec CONF : @semax_body P.Vprog P.Gprog P.CompSpecs ngx_http_parse_request_line.f_ngx_http_parse_request_line (D.parse_spec rec CONF)."
+    },
+    {
+      "file": "theories/LinkReqLine.v",
+      "name": "LinkReqLine.body_parse_caller_env",
+      "text": "Corollary body_parse_caller_env rec CONF : @semax_body P.Vprog P.Gprog D.CompSpecs ngx_http_parse_request_line.f_ngx_http_parse_request_line (D.parse_spec rec CONF)."
     }
   ],
   "assumptions": [
