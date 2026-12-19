@@ -31,6 +31,7 @@ From Stdlib Require Import List Bool Arith Lia ZArith.
 From NginxFV Require SpecChunked SpecProcessLine.
 From FvNgxBridge Require BridgeChunked ParseResume.
 From NginxFV Require SpecLineCaller.
+From NginxFV Require Import SpecBodyCaller.
 Import ListNotations.
 
 Module K := NginxFV.SpecChunked.
@@ -200,31 +201,15 @@ Qed.
 
 (** ** CC07: the chunked body caller *)
 
-(** The stream [k_w], the buffer's start in it [k_d], [b->pos] in the
-    buffer [k_p], the saved state and [ctx->size], the data taken. *)
-Record kcfg := KC { k_w : list Z; k_d : Z; k_p : Z; k_q : K.cst; k_sz : Z; k_out : list Z }.
+(** [kcfg], [kbuf], [kcall], [KStep], [KStar] (and below [lcfg], [lbuf],
+    [LStep], [LStarB]) are in [SpecBodyCaller] (CPJ08: pinned from
+    fv-nginx, where the body filters' contracts are projected onto them). *)
 
-Definition kbuf (c : kcfg) : list Z := skipn (Z.to_nat (k_d c)) (k_w c).
+Lemma blen_L x : blen x = L.blen x.
+Proof. reflexivity. Qed.
 
-(** [ngx_http_parse_chunked] on the buffer from [b->pos]. *)
-Definition kcall (c : kcfg) : K.out :=
-  K.run false (k_p c) (skipn (Z.to_nat (k_p c)) (kbuf c)) (K.adjust (k_q c) (k_sz c)) (k_sz c).
-
-Inductive KStep : kcfg -> kcfg -> Prop :=
-  | KRead c more : K.bytes_ok more ->
-      KStep c (KC (k_w c ++ more) (k_d c) (k_p c) (k_q c) (k_sz c) (k_out c))
-  | KAgain c k q1 sz1 : kcall c = K.OEnd K.NGX_AGAIN k q1 sz1 ->
-      KStep c (KC (k_w c) (k_d c) k q1 sz1 (k_out c))
-  | KData c k q1 sz1 : kcall c = K.OEnd K.NGX_OK k q1 sz1 ->
-      KStep c (KC (k_w c) (k_d c) k q1 sz1 (k_out c))
-  | KTake c t : k_q c = K.CData -> 0 < t <= k_sz c -> k_p c + t <= L.blen (kbuf c) ->
-      KStep c (KC (k_w c) (k_d c) (k_p c + t) K.CData (k_sz c - t) (k_out c ++ L.seg (kbuf c) (k_p c) (k_p c + t)))
-  | KReset c : k_p c = L.blen (kbuf c) ->
-      KStep c (KC (k_w c) (k_d c + k_p c) 0 (k_q c) (k_sz c) (k_out c)).
-
-Inductive KStar : kcfg -> kcfg -> Prop :=
-  | KS0 c : KStar c c
-  | KS1 c c' c'' : KStep c c' -> KStar c' c'' -> KStar c c''.
+Lemma seg_L x i j : seg x i j = L.seg x i j.
+Proof. reflexivity. Qed.
 
 (** What is left to do from the caller's position, after what it took,
     is what is to do from the body's start: on every extension. *)
@@ -256,7 +241,7 @@ Theorem kinv_step o c c' : KInv o c -> KStep c c' -> KInv o c'.
 Proof.
   intros I St. pose proof I as (Hd & Hp & Hb & Hw & Ho & Lp).
   assert (Lb : L.blen (kbuf c) = L.blen (k_w c) - k_d c) by (apply CL.blen_skipn; lia).
-  destruct St as [c more Bm|c k q1 sz1 A|c k q1 sz1 A|c t Q Ht Hpt|c Pf]; unfold KInv, KLoop in *;
+  destruct St as [c more Bm|c k q1 sz1 A|c k q1 sz1 A|c t Q Ht Hpt|c Pf]; rewrite ?blen_L, ?seg_L in *; unfold KInv, KLoop in *;
     cbn [k_w k_d k_p k_q k_sz k_out] in *.
   - (* read *)
     assert (Lw : L.blen (k_w c ++ more) = L.blen (k_w c) + L.blen more) by apply CL.blen_app.
@@ -374,22 +359,8 @@ Qed.
 
 (** ** CC07: the [Content-Length] body *)
 
-(** The stream, the buffer's start, [b->pos], the bytes still to come
-    ([rb->rest]), the data taken. *)
-Record lcfg := LC { l_w : list Z; l_d : Z; l_p : Z; l_rest : Z; l_out : list Z }.
-
-Definition lbuf (c : lcfg) : list Z := skipn (Z.to_nat (l_d c)) (l_w c).
-
-Inductive LStep : lcfg -> lcfg -> Prop :=
-  | LRead c more : LStep c (LC (l_w c ++ more) (l_d c) (l_p c) (l_rest c) (l_out c))
-  | LTake c t : 0 < t <= l_rest c -> l_p c + t <= L.blen (lbuf c) ->
-      LStep c (LC (l_w c) (l_d c) (l_p c + t) (l_rest c - t) (l_out c ++ L.seg (lbuf c) (l_p c) (l_p c + t)))
-  | LReset c : l_p c = L.blen (lbuf c) -> LStep c (LC (l_w c) (l_d c + l_p c) 0 (l_rest c) (l_out c)).
-
-Inductive LStarB : lcfg -> lcfg -> Prop :=
-  | LB0 c : LStarB c c
-  | LB1 c c' c'' : LStep c c' -> LStarB c' c'' -> LStarB c c''.
-
+(** The data taken is the stream's first bytes, up to the caller's
+    position, and [rb->rest] is what is left of the length. *)
 Definition LInv (n : Z) (c : lcfg) : Prop :=
   0 <= l_d c <= L.blen (l_w c) /\ 0 <= l_p c <= L.blen (lbuf c) /\
   l_rest c = n - (l_d c + l_p c) /\ l_out c = firstn (Z.to_nat (l_d c + l_p c)) (l_w c).
@@ -397,7 +368,7 @@ Definition LInv (n : Z) (c : lcfg) : Prop :=
 Lemma linv_step n c c' : LInv n c -> LStep c c' -> LInv n c'.
 Proof.
   intros (Hd & Hp & Hr & Ho) St. assert (Lb : L.blen (lbuf c) = L.blen (l_w c) - l_d c) by (apply CL.blen_skipn; lia).
-  destruct St as [c more|c t Ht Hpt|c Pf]; unfold LInv, lbuf in *; cbn [l_w l_d l_p l_rest l_out] in *.
+  destruct St as [c more|c t Ht Hpt|c Pf]; rewrite ?blen_L, ?seg_L in *; unfold LInv, lbuf in *; cbn [l_w l_d l_p l_rest l_out] in *.
   - assert (Lw : L.blen (l_w c ++ more) = L.blen (l_w c) + L.blen more) by apply CL.blen_app.
     assert (Lm : 0 <= L.blen more) by (unfold L.blen; lia).
     assert (Lb' : L.blen (skipn (Z.to_nat (l_d c)) (l_w c ++ more)) = L.blen (l_w c ++ more) - l_d c)

@@ -46,6 +46,10 @@ jobs:
         run: python3 scripts/check-profile-v1.py
       - name: Profile v1 freeze script regression tests
         run: python3 scripts/test_check_profile_v1.py
+      - name: Profile v2 freeze (definitions and baseline statements)
+        run: python3 scripts/check-profile-v2.py
+      - name: Profile v2 freeze script regression tests
+        run: python3 scripts/test_check_profile_v2.py
       - name: Refinement lemmas on the path of the implementation theorems
         run: python3 scripts/impl-deps.py
       - name: Implementation closure map and pinned scope (docs/impl-closure.md)

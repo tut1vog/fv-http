@@ -95,11 +95,28 @@ def digest_source(src):
     return hashlib.sha256(normalize(scan(src)).encode()).hexdigest()
 
 
+def locate(src, name, kinds=("Definition",), where="source"):
+    """Finds the one sentence [KIND NAME ...] of live code (BX review P1):
+    the source is scanned first, so a definition inside a comment or a
+    string literal is never picked; the keyword must start its line (after
+    layout).  Returns the sentence, normalized.  Fails when the name is
+    defined nowhere or more than once."""
+    pieces = scan(src)
+    code = "".join(t if k == "code" else " " * len(t) for k, t in pieces)
+    pat = re.compile(r"^[ \t]*(?:" + "|".join(kinds) + r") " + re.escape(name) + r"(?![A-Za-z0-9_'])", re.M)
+    hits = [m.start() for m in pat.finditer(code)]
+    if not hits:
+        sys.exit(f"error: {'/'.join(kinds)} {name} not found in {where}")
+    if len(hits) > 1:
+        sys.exit(f"error: {name} is defined {len(hits)} times in {where}")
+    text = "".join(t for _, t in pieces)
+    # [code] blanks string literals in place and drops each comment to one
+    # space, as [text] does, so offsets agree.
+    return definition_from(text, hits[0])
+
+
 def interface_text(src, name):
-    m = re.search(r"^Definition " + name + r"\b", src, re.M)
-    if not m:
-        sys.exit(f"error: Definition {name} not found in {INTERFACE_FILE}")
-    return definition_from(src, m.start())
+    return locate(src, name, ("Definition",), INTERFACE_FILE)
 
 
 def definition_from(src, start):

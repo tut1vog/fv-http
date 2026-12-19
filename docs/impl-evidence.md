@@ -1145,7 +1145,7 @@ BV 说明最小参考是否存在取决于事先固定的参考类 H。BW 把 H 
 一般结论先在任意有限列表与布尔预序上证明：
 
 - `minimals le l`：列表中的极小元；`minimals_spec` 刻画它；
-- `minimals_cover`：在 `l` 上自反、传递时，每个元素之上都有一个极小元（对“严格更小的元素个数”做强归纳）；
+- `minimals_cover`：在 `l` 上自反、传递时，每个元素之下都有一个极小元，即存在极小元 m 满足 m ⪯ a（对“严格更小的元素个数”做强归纳）；
 - `least_iff`：存在最小元，当且仅当极小元非空且两两可比。
 
 在显式前提下（布尔函数 `dI`、`d` 在类上判定 `SLe I ·` 与成员之间的 `SLe`）：
@@ -1164,7 +1164,7 @@ BV 说明最小参考是否存在取决于事先固定的参考类 H。BW 把 H 
 
 ### 29.4 证书参数化的选择算法（BW08）
 
-`SLe` 一般不可判定，所以算法不判定它，而以可选证书为输入：`ci a : option bool` 表示 `SLe I (g a)` 是否成立，`cc a b : option bool` 表示成员之间是否 `SLe`。`CertOK` 要求给出的证书都正确；`complete` 检查所需证书是否齐全（每个成员的 `ci`，候选两两的 `cc`）。
+`SLe` 一般不可判定，所以算法不判定它，而以可选证书为输入：`ci a : option bool` 表示 `SLe I (g a)` 是否成立，`cc a b : option bool` 表示成员之间是否 `SLe`。`CertOK` 要求给出的证书都正确。`verdict` 本身不检查输入的布尔值对应的命题：下表的语义只在同时给出 `CertOK` 的证明时成立，对真实闭源实现，最难的一步正是取得可信的 `ci`；`complete` 检查所需证书是否齐全（每个成员的 `ci`，候选两两的 `cc`）。
 
 `verdict Hs ci cc` 是可执行的函数，返回四种结果之一：
 
@@ -1173,9 +1173,9 @@ BV 说明最小参考是否存在取决于事先固定的参考类 H。BW 把 H 
 | `VNone` | `verdict_none` | 类中没有候选 |
 | `VUnique m` | `verdict_unique` | `g m` 是 `SLeast`，所有极小候选都与它 `SEq` |
 | `VMany F` | `verdict_many` | F 恰为全部极小候选，覆盖所有候选，其中有不可比的两个，且没有最小参考 |
-| `VUnknown` | `verdict_unknown_iff` | 恰当所需证书缺失时返回 |
+| `VUnknown` | `verdict_unknown_iff` | 恰当算法要求的证书不齐全时返回 |
 
-“证据不足”与“已证明无候选”是不同结论：`inst_d_unknown` 中证书缺一项，算法返回 `VUnknown`，而类中确有候选。
+`VUnknown` 是保守策略：`complete` 要求每个成员的 `ci` 和候选两两的 `cc` 都齐全，而有时用自反、传递已能补出缺的比较。所以它的含义是“算法要求的证据尚未齐全”，不是“逻辑上无法确定”；放宽是工程优化，不影响正确性。“证据不足”与“已证明无候选”是不同结论：`inst_d_unknown` 中证书缺一项，算法返回 `VUnknown`，而类中确有候选。
 
 ### 29.5 生命周期（BW09）
 
@@ -1190,7 +1190,7 @@ BV 说明最小参考是否存在取决于事先固定的参考类 H。BW 把 H 
 | (c) `inst_c_none` | `heads [A] req_a` | `take_one req_b`、`heads [B] req_a` | `VNone` |
 | (d) `inst_d_unknown` | 同 (a) | 同 (a)，缺一项证书 | `VUnknown`，但候选存在 |
 
-- (b) 回答 BV 评审的 P1 与 P2：两个极小参考都在 `ExtClass` 中（`inst_b_class`），接受语言非空，共同下界 `ib` 良构、关系函数性（`inst_b_nondegenerate`）。`extat_no_least` 更进一步：固定 profile 为 `lenient`、读取器取 `rd2 fa` 或 `rd2 fb`、残差类别集合 S 任意时，整个类中有两个候选却没有最小参考。所以在 `ExtClass` 中存在候选不推出存在最小参考，结论取决于读取器集合 Rs。
+- (b) 回答 BV 评审的 P1 与 P2：两个极小参考都在 `ExtClass` 中（`inst_b_class`），接受语言非空，共同下界 `ib` 良构、关系函数性（`inst_b_nondegenerate`）。`extat_no_least` 更进一步：固定 profile 为 `lenient`、读取器取 `rd2 fa` 或 `rd2 fb`、残差类别集合 S 任意时，整个类中有两个候选却没有最小参考。所以在指定的固定 profile 扩展参考类 `ExtAt` 中，候选存在不保证最小参考存在，结论取决于读取器集合 Rs。允许 profile 变化（整个 `ExtClass`）时的结论尚待证明：扩大参考类后，最小参考仍可能出现。
 - 多消息实例（bridge，`ib_two_requests`）：`ib` 在一条连接上先读一个核心请求（探针，连接保持打开），再读残差请求 `00 41`（连接关闭），该可达状态有两个请求，对两个极小参考都满足 `SafeLifeM`（`inst_b_life`）。
 - `struct_select_matrix` 汇总四个结果，由计算得到。
 
@@ -1207,7 +1207,7 @@ BV 说明最小参考是否存在取决于事先固定的参考类 H。BW 把 H 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
 - 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能；第 23.5 节给出必要条件：域内残差为空）。
-- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化，BU（第 27 节）把契约与生命周期安全迁移到扩展语义，BV（第 28 节）给出结构化序与最优近似的边界，BW（第 29 节）在固定有限类中由证书计算最优候选集合。后续：按评审建议暂停增加新的抽象层，回到可信证据、可执行推断和已有实现模型的独立验证；仍开放的有 profile 可变时 `ExtClass` 中最小参考的存在条件、比 `Compatible` 弱的组合条件、类别的选择依据，以及把拒绝状态码与等待语义纳入迁移。Profile v1 保持冻结。
+- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化，BU（第 27 节）把契约与生命周期安全迁移到扩展语义，BV（第 28 节）给出结构化序与最优近似的边界，BW（第 29 节）在固定有限类中由证书计算最优候选集合；BX 冻结 Profile v2 基线（`ProfileV2.v`）并给出研究总览 `docs/profile-research-summary.md`。后续：按评审建议暂停增加新的抽象层，回到可信证据、可执行推断和已有实现模型的独立验证；仍开放的有 profile 可变时 `ExtClass` 中最小参考的存在条件、比 `Compatible` 弱的组合条件、类别的选择依据，以及把拒绝状态码与等待语义纳入迁移。Profile v1 保持冻结。
 - 部署元数据：注册表版本与实现构建标识一并纳入 `DeployId`（BO 评审 P2）。
 - 非确定性实现：`conflict_unfaithful` 只对确定性解析器成立。
 - 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。

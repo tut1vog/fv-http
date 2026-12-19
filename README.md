@@ -22,6 +22,7 @@ HTTP 报文分帧与请求走私的 Rocq 形式化。核心是 HTTP/1.1 报文�
   - 有源码并且有契约证明时，结论是机器证明的条件保证；
   - 闭源但有可信的厂商契约或其他实现证据时，结论是建立在外部证据上的条件保证；
   - 完全黑盒、只有有限观测时，只能得到候选 profile，无法无条件确认它覆盖实现（`consistency_not_coverage`）。
+  - 整个研究分支（AA–BW）的结论、信任假设、正反例和证据等级汇总在 [`docs/profile-research-summary.md`](docs/profile-research-summary.md)。
 - **不在真实环境复现。** 按项目决定，本仓库只做形式化证明和模型中的见证。
 - **审计都在 CI 中**：公理检查、清单定理（`docs/assurance.md`）、端到端（`docs/assurance-e2e.md`）、旧证明迁移（`docs/legacy-proof-audit.md`）、SD 定义、实现精化依赖（`docs/assurance-closure.md`）。可信基见 [`docs/trusted-base.md`](docs/trusted-base.md)，前提可满足性见 `theories/NonVacuous.v`。
 

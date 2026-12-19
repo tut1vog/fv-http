@@ -14,7 +14,7 @@
 | 项 | 固定值 |
 | --- | --- |
 | nginx | 1.31.10，源码包 sha256 `a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3`（fv-nginx 各结果 `result.json` 的 `targets` 记录同一值；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间未变，故 `parse_header_line` 用 1.31.9 的结果，其 `targets` 也含 1.31.10） |
-| fv-nginx | 提交 `b823bef11332d1a0d55af8438f5138475b0fcde0`（含 IC 阶段新增的 `SpecConnType.v`、`ConnTypePure.v`，CPJ 阶段 `ngx_http_process_request_line-proof` 第 2 版的 `SpecLineCaller.v`、`Verif_process_line_proj.v`，以及 `ngx_http_process_request_headers-proof` 第 6 版的 `SpecHeaderCaller.v`、`PrhProj.v`） |
+| fv-nginx | 提交 `6cc635916df8eae72890f47bc3473f4461d06565`（含 IC 阶段新增的 `SpecConnType.v`、`ConnTypePure.v`，CPJ 阶段 `ngx_http_process_request_line-proof` 第 2 版的 `SpecLineCaller.v`、`Verif_process_line_proj.v`，以及 `ngx_http_process_request_headers-proof` 第 6 版的 `SpecHeaderCaller.v`、`PrhProj.v`，`ngx_http_request_body_chunked_filter-proof` 第 2 版的 `SpecBodyCaller.v`、`RbProj.v`） |
 | fv-nginx 工具链 | Rocq 9.1.1、VST 2.17、CompCert 3.18 的 `clightgen`（原结果在 arm64-macosx 上生成 Clight，LP64、`char` 有符号；本阶段在 x86_64-linux 上用同一版本重建了 `ngx_http_process_connection-proof`，两种目标上 `char` 都有符号、`long` 都是 64 位；CPJ 阶段在 x86_64-linux 上从各自的发布标签构建同一版本的工具链（CompCert 仍配置为 arm64-macosx），重建并扩展了 `ngx_http_process_request_line-proof`） |
 | fv-http 工具链 | Rocq 9.3（`flake.nix` 固定的 nixpkgs），`dune build`；`bridge/nginx/` 里的 fv-nginx 纯模型按 `MANIFEST.sha256` 固定 |
 | 配置（T9） | 只配 `proxy_pass`（无 URI、无变量）；`proxy_request_buffering on`；`proxy_http_version 1.1`；`underscores_in_headers off`；`ignore_invalid_headers on`；`allow_connect` 关；默认虚拟主机；上游连接池（`keepalive`）按 `ImplPool` 建模；无缓存、无 SSL、无子请求 |
@@ -43,9 +43,10 @@
 | M13 | `ngx_http_process_request_line`（交给头部处理） | `Verif_process_line_proj.run_headers_stream`（由 `body_…` 的合同 `Run` 证得） | `CallerLine.line_caller` | **off（CPJ 阶段）** |
 | M14 | `ngx_http_read_request_header` | `Verif_read_header.body_…` | — | manual |
 | M15 | `ngx_http_alloc_large_header_buffer` | `Verif_alloc_large.body_alloc_large` | — | manual |
-| M16 | `ngx_http_request_body_chunked_filter` | `Verif_rb_chunked.body_chunked` | — | manual |
+| M16 | `ngx_http_request_body_chunked_filter` | `RbProj.kfinal_proj`（由 `Verif_rb_chunked.body_chunked` 的合同证得） | `CallerBody.body_caller_bc` | **off（CPJ 阶段）** |
 | M17 | `ngx_http_proxy_process_header`（上游头部行与处理函数） | — | — | manual |
 | M18 | `ngx_http_process_request_headers`（行循环：读取、AGAIN、清空与搬移、收下的名字与值） | `PrhProj.run_headers_sinv`（由 `body_…` 的合同 `chain` 证得） | `CallerHeader.header_caller` | **off（CPJ 阶段）** |
+| M19 | `ngx_http_request_body_length_filter` | `RbProj.ostep_proj`（由 `Verif_rb_length.body_length` 的合同里每个输入缓冲的一步证得） | `CallerBody.length_caller` | **off（CPJ 阶段）** |
 
 ## IC03：调用方组合与实际控制流
 
@@ -60,7 +61,7 @@
 | 处理函数：`ngx_http_process_host`、`process_unique_header_line`（11 个名字）、`process_connection`、`process_user_agent`、其他只存储 | `NgxReq.handle` | Host：`validate_host`（M02）；Connection：**`BridgeConn`（本阶段，M07）**；unique：fv-nginx 有 VST 合同（M11），合同说的是 `r->headers_in` 里的槽位是否为空，fv-http 的 `seen` 与它之间的对应未证 | Connection、Host 已接；unique 与分派人工 |
 | `ngx_http_process_request_header` | `P.spec_process_request_header` | VST（M04） | 已接 |
 | `ngx_http_handler` 的保持连接判定（`connection_type`、HTTP 版本） | `t_close` | `BridgePrh.keep_of` 读的是 `n_ctype`，后者现在由 C 模型算出（M07） | 输入已接；判定公式人工 |
-| `ngx_http_read_client_request_body` 与请求体过滤器（`proxy_request_buffering on`：读完再转发） | `c_read_body`：chunked 走 `BridgeChunked.caller`，定长取前 n 字节 | `parse_chunked`：VST（M05）；过滤器循环：fv-nginx 有 `request_body_chunked_filter` 的 VST 合同（M16），未接；跨读取：`ParseResume.chunked_calls`（解析器层） | 解析器已接；过滤器循环人工 |
+| `ngx_http_read_client_request_body` 与请求体过滤器（`proxy_request_buffering on`：读完再转发） | `c_read_body`：chunked 走 `BridgeChunked.caller`，定长取前 n 字节 | `parse_chunked`：VST（M05）；过滤器循环：`request_body_chunked_filter` 的 VST 合同投影到 `KStar`（M16，CPJ08），`request_body_length_filter` 每个输入缓冲投影到 `LStarB`（M19，CPJ08）；跨读取：`ParseResume.chunked_calls`（解析器层） | 解析器已接；单次过滤器调用已投影（off）；跨调用的读取与缓冲区管理人工 |
 | `ngx_http_proxy_create_request` | `ImplConn.cwrite_k` | VST（M06），`lowcase_key`（T6），target（T4） | 已接 |
 
 结论：判定链上每个**解析函数**都接到了 VST；**调用方**（读循环、分派、过滤器循环、缓冲区搬移）在 fv-nginx 里大多有 VST 合同，但都是事件序列或指针形式，没有纯函数模型可比，所以 fv-http 侧仍按「一次在全部字节上判定」建模，这一组合方式是人工核对项（T3）。本阶段把其中头部行循环的跨读取等价证了出来（IC05），并把 Connection 处理函数接进了判定（IC04）。
@@ -222,6 +223,31 @@ fv-nginx 提交 `b823bef`（PR 5），`ngx_http_process_request_headers-proof` �
 - **出口**：头部结束时纯层在同一个 LF 返回 `OHDone`，正好是 `header_caller` 的前提；非法行双方都返回 `OInval`；`max_headers`、内存不足、处理函数结束请求、分配失败或拒绝、读错误只说明在哪里结束，没有接到 `c_req` 的 `CRej`。
 - **分派**：每行交给哪个处理函数、`max_headers` 计数仍是 M12（人工）。
 - **被调方合同**（A）：alloc、read、处理函数的合同按本单元重述。
+
+## CPJ：请求体过滤器从 VST 合同到 `c_read_body`（CPJ08）
+
+fv-nginx 提交 `6cc6359`（PR 6），`ngx_http_request_body_chunked_filter-proof` 第 2 版。合同不变：`body_chunked` 的后置条件给出 `kfinal cmbs (mkck s pos q sz …)`，`body_length` 的后置条件给出每个输入缓冲的 `ostep`；投影直接读这两个模型。
+
+- `SpecBodyCaller.v`（纯，只依赖 `SpecChunked`）：fv-http 的 `KStep`（chunked）与 `LStep`（定长）状态机移到 fv-nginx，fv-http 按哈希固定同一份。
+- **chunked，表示关系。** `KRel out0 st c`：`b->pos`、解析状态、`size` 与调用方状态相同，缓冲区从 `b->pos` 起的字节相同，调用方已取的数据是 `out0` 加上 nginx 输出链里各缓冲区的字节（`OI`：输出缓冲区都在最后一个的末尾之前，最后一个以 `bl` 结尾）。原地 `memmove`（chunk 数据向低处合并）由 `move_low`、`move_last`、`move_high` 证明不改变输出链的字节。
+- **定长，表示关系。** `LRel x rest c`：`b->pos`、`rb->rest` 与调用方状态相同，缓冲区从 `b->pos` 起的字节相同。
+
+| 环（请求体） | 内容 | CPJ 之前 | CPJ 之后 | 位置 |
+| --- | --- | --- | --- | --- |
+| 2 | `request_body_chunked_filter`、`request_body_length_filter` 满足 `RbModelChunked`/`RbSpecLength` | V；被调方合同按调用方重述：A | 同左（不变） | fv-nginx `Verif_rb_*.v` |
+| 3a | chunked 一次调用：解析一段 → `KData`/`KTake`，解析器返回 AGAIN、DONE、错误 → 出口 | M（M16） | **V**（`kloop_proj`、`kfinal_proj`：`KStar`，出口 `KOut`：AGAIN 时 `b->pos` 在缓冲区末尾，DONE 时 `kcall = ODone kb _` 且 `b->pos = kb + 1`） | `RbProj.v` |
+| 3b | 定长一个输入缓冲：取 `min(rest, last - pos)` 字节 → `LTake` | M | **V**（`ostep_proj`） | 同上 |
+| 3→4 | fv-nginx 结论与 fv-http 前提用同一份定义 | — | 文件逐字节一致（`MANIFEST.sha256`） | `bridge/nginx/SpecBodyCaller.v` |
+| 4 | `KStar`/`LStarB` → `c_read_body` | P | P（`body_caller_bc`、`length_caller`；统一为 `CallerCompose.BodyRun` 与 `body_c_req`：无正文、定长、chunked 三种） | `CallerBody`、`CallerCompose` |
+
+请求体一段仍然留着的前提（都写在定理里）：
+
+- **跨调用的读取与缓冲区**：`ngx_http_read_client_request_body`/`do_read` 在两次过滤器调用之间读入新字节、回收缓冲区（`KRead`、`KReset`、`LRead`、`LReset`），没有 VST 合同，属于 M。投影只覆盖一次过滤器调用。
+- **一次调用的输入链**：chunked 合同限于输入链只有一个缓冲（`body_chunked` 的前置条件）；定长投影是一个输入缓冲一步，整条输入链的组合按 `lplanr` 逐个缓冲套用 `ostep_proj`，没有写成一条定理。
+- **第一次调用的状态**：`rb->rest = -1`、解析状态为初始、`b->pos` 在头部末尾（`kfinal_proj` 的 `mkck s pos q sz … None []`）；它来自头部处理之后，没有和 `run_headers_sinv` 的出口连起来。
+- **无正文**：`c_read_body` 的 `n < 0` 分支（`BodyRun` 的 `BRNone`）只是 `c_read_body` 自身的一支，nginx 一侧 `r->headers_in.content_length_n < 0` 且非 chunked 时不调用过滤器，这一点是人工对照。
+- **出口**：错误码（400、413、内存不足）只说明在哪里结束，没有接到 `c_req` 的 `CRej`；`chunked` 的 `max_client_body_size` 由 `cmbs` 参数给出，fv-http 不建模。
+- **被调方合同**（A）：`parse_chunked`、`ngx_alloc_chain_link`、`ngx_calloc_buf` 的合同按本单元重述。
 
 ## 检查
 

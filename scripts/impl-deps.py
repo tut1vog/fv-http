@@ -59,6 +59,8 @@ UNUSED = {
     "line_caller": "CC05: the request-line caller loop (reads, NGX_AGAIN, moved buffers) returns c_req's one call; the main theorems decide on c_req",
     "header_caller": "CC06: the header caller loop with moved buffers returns hcaller's result; same",
     "body_caller_bc": "CC07: the chunked body caller loop returns BridgeChunked.caller's result; same",
+    "length_caller": "CPJ08: the fixed-length body caller loop returns firstn/skipn of Content-Length; same",
+    "body_c_req": "CPJ08: the one body relation (no body, fixed length, chunked) gives c_read_body's result; same",
     "callers_c_req": "CC08: the three caller loops return c_req's three calls on one stream; same",
     "callers_model": "CC09: the request the nginx model accepts has the callers' header lines and body (through c_req_enc); a reading of the main theorems, not a step of them",
     "ExchangeRefines": "RC: the universal reader contract; the main theorems assume only ExchangeRefinesOn ResponseDomain (refines_on gives it from the universal one)",
