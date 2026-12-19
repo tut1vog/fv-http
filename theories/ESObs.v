@@ -29,7 +29,9 @@
     ([Idle], [zn]) is observable ([obseq_decision]).
 
     ES65, policies on observations ([OPol]): a predicate on the history
-    and the logical request.  It is implementable by its type.  It is
+    and the logical request.  By its type it depends only on the
+    observations; that alone does not make it decidable or executable
+    (ES71, [ESObsDec.Executable]).  It is
     sound ([Sound]) when it allows a retry only where [SafeRetry] does on
     the true state; then every run it authorizes ([ZOAuth]) is
     authorized by [SafeRetry] and commits every logical request at most

@@ -99,7 +99,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAMuxEvent.obs_agree_iff` | 两种足迹判定一致的确切条件 | — |
 | `DAH3Obs.h3_obs_equal` | H3 可达执行中读方标签就是独立的字节归属 | — |
 
-## 7. 执行语义 ES（ES01–ES60）
+## 7. 执行语义 ES（ES01–ES80）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -115,6 +115,13 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESRetryConc.es_z_safe` | `SafeRetry` 授权的具体执行每逻辑请求至多一次 | 同上 |
 | `ESRetryWitness2.i_dup` | 每条连接都边界完整时，任意重试仍可重复提交：重复提交不是走私 | 具体实例 |
 | `ESRetryWitness2.i_unobservable` | `SafeRetry` 不能由前端可观察的部分判定 | 具体实例 |
+| `ESObs.ks_sound`、`ESObs.ks_maximal` | 观察层级上的保守策略 `KS` 可靠，并包含每个可靠的观察策略 | — |
+| `ESObsWitness.no_exact_below_o3` | O2 及以下没有观察策略与 `SafeRetry` 处处一致 | 具体实例 |
+| `ESObsDec.es_ks_o0_o1` | 在每个可达历史上 `KS O0 = KS O1`：交付反馈不扩大可靠重试的范围 | 读方合同 |
+| `ESObsDec.es_exec_o01`、`ESObsDec.es_exec_o2`、`ESObsDec.es_exec_o3` | 每个观察层级上 `KS` 在可达决定点上由 `bool` 程序精确实现 | O0/O1：读方合同；O2：再加 `AccAll`；O3：无 |
+| `ESObsDecWitness.kd_o2_incomplete`、`ESObsDecWitness.kd2_needs_acc` | 只读最终交付数的 `KD O2` 不完备；O2 的完备性需要 `AccAll` | 具体实例 |
+| `ESObsDec.es_amo_iff`、`ESObsDec.es_amo_ks` | 读方接受完整请求时，AMO 可靠的策略在其授权执行上只在 `SafeRetry` 允许时重试，并包含于 `KS` | 读方合同、`AccAll`、`HP` |
+| `ESObsDecWitness.amo_not_safe` | 读方从不接受时，任意策略都 AMO 可靠，`KS` 不是 AMO 意义下最大的 | 具体实例 |
 
 ---
 
