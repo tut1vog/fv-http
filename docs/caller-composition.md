@@ -210,7 +210,7 @@ fv-nginx 提交 `988ec2c`（PR 4），结果 `ngx_http_process_request_line-proo
 
 `SpecLineCaller.v` 是 CC02–CC05 的纯层（`cfg`、`LStep`、`Inv`、`line_caller` 等）原样移到 fv-nginx，加上 `lstar_trans`。fv-http 按 `MANIFEST.sha256` 固定它；`CallerLine.v` 只保留 `line_caller`、`line_caller_state` 两个包装（`scripts/impl-deps.py` 与对应表用这两个名字），`CallerHeader`、`CallerBody`、`CallerCompose` 的 `CL` 改为指向 `NginxFV.SpecLineCaller`。`Print Assumptions`：fv-nginx 的 `run_headers_stream` 只依赖 `prop_ext` 与 `functional_extensionality_dep`（VST 自带）；fv-http 的 CC 段增加到 76 条，全部闭合。
 
-对照表 M13 改为 off：VST 语句是 `Verif_process_line_proj.run_headers_stream`，模型文件是 `SpecLineCaller.v`，桥接定理是 `CallerLine.line_caller`。仍然留下的前提见 `docs/impl-closure.md` 的 CPJ 节：第一次调用的状态、跨调用、被调方合同（A）、`Ok` 之后的头部状态、出错路径。头部见下一节；请求体（CPJ08）的投影尚未做。
+对照表 M13 改为 off：VST 语句是 `Verif_process_line_proj.run_headers_stream`，模型文件是 `SpecLineCaller.v`，桥接定理是 `CallerLine.line_caller`。仍然留下的前提见 `docs/impl-closure.md` 的 CPJ 节：第一次调用的状态、跨调用、被调方合同（A）、`Ok` 之后的头部状态、出错路径。头部见下一节；请求体见 CPJ08 一节。
 
 ## CPJ06–CPJ07：头部行循环从 VST 合同投影到调用方（已完成）
 
@@ -227,3 +227,16 @@ fv-nginx 提交 `b823bef`（PR 5），结果 `ngx_http_process_request_headers-p
 | CPJ07 | `PrhProj.run_headers_caller`、`run_headers_sinv` | 从第一次调用（sw_start，头部从 `b->pos` 开始）到结束请求的那次：一条从 `HC w 0 o o C.fresh 0 []` 出发的 `HStar` 运行；在头部结束出口，纯层在同一 LF 返回 `OHDone`，接上 `CallerHeader.header_caller` 得到 `hcaller` 的结果 |
 
 fv-http 的 `CallerHeader.v` 不再定义 `hcfg`、`HStep`、`HStar`、`field`、`shiftm`、`NS` 及 `step_ns` 等四个引理，改为 `Require Import SpecHeaderCaller`；`CallerCompose` 用 `HSC` 指向它。CC 段 `Print Assumptions` 增加到 104 条，全部闭合；fv-nginx 新定理只依赖 `functional_extensionality_dep`（VST 自带）。对照表新增 M18（off）。剩余前提见 `docs/impl-closure.md` 的头部 CPJ 节。
+
+## CPJ08：请求体过滤器从 VST 合同投影到调用方（已完成）
+
+fv-nginx 提交 `6cc6359`（PR 6），结果 `ngx_http_request_body_chunked_filter-proof` 第 2 版；合同不变，投影直接读后置条件里的 `kfinal` 与 `ostep`。
+
+| 编号 | 定理 | 内容 |
+| --- | --- | --- |
+| CPJ08 | `RbProj.krel_data`、`krel_take`、`krel_inplace` | chunked 过滤器一轮：解析出一段数据是 `KData`；把数据接到输出链是 `KTake`；数据原地合并（`memmove` 到上一个输出缓冲末尾）不改变输出链的字节 |
+| CPJ08 | `RbProj.kloop_proj`、`kfinal_proj` | 一次调用的全部轮次由 `KStep` 有限步模拟（`KStar`）；出口 `KOut`：AGAIN 时调用方状态仍满足 `KRel` 且 `b->pos` 在末尾，DONE 时调用方的 `kcall` 返回 `ODone kb _`，`b->pos = kb + 1`；调用方已取的数据就是输出链的字节 |
+| CPJ08 | `RbProj.ostep_proj` | 定长过滤器处理一个输入缓冲：`LStarB` 取走 nginx 交给输出链的字节，`b->pos`、`rb->rest` 与 nginx 相同 |
+| CPJ08 | `CallerCompose.BodyRun`、`body_c_req` | 统一的请求体关系：无正文（非 chunked 且 `n < 0`）、定长（`LStarB` 到 `l_rest = 0`）、chunked（`KStar` 到 `ODone`）；三种都推出 `c_read_body (r ++ z) o = BDone out (skipn e (r ++ z))`。chunked 一种另需后续字节 `z` 满足 `BodyLater` |
+
+fv-http 的 `CallerBody.v` 不再定义 `kcfg`、`KStep`、`KStar`、`lcfg`、`LStep`、`LStarB`，改为 `Require Import SpecBodyCaller`；`CallerCompose` 用 `BSC` 指向它。CC 段 `Print Assumptions` 增加到 115 条，全部闭合；fv-nginx 的 `kfinal_proj`、`ostep_proj` 不依赖任何公理。对照表 M16 改为 off，新增 M19（定长过滤器，off）。剩余前提见 `docs/impl-closure.md` 的请求体 CPJ 节。
