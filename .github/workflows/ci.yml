@@ -197,12 +197,14 @@ jobs:
   nginx-vst:
     needs: changes
     if: needs.changes.outputs.nginx == 'true'
-    # On main, a newer push supersedes this job: its tree contains every
-    # earlier merge, so only the newest main commit is proved (an older run
-    # still in progress is cancelled).  Pull requests are unaffected.
+    # On main, one run of this job at a time: a newer push waits for the
+    # running one, and replaces any push still waiting (its tree contains
+    # every earlier merge).  A running job is never cancelled, so a burst of
+    # merges cannot keep the job from ever finishing.  Pull requests are
+    # unaffected (a group of their own run).
     concurrency:
       group: ${{ github.event_name == 'push' && 'vst-nginx-main' || format('vst-nginx-{0}', github.run_id) }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 340
     defaults:
@@ -262,12 +264,14 @@ jobs:
   haproxy-vst:
     needs: changes
     if: needs.changes.outputs.haproxy == 'true'
-    # On main, a newer push supersedes this job: its tree contains every
-    # earlier merge, so only the newest main commit is proved (an older run
-    # still in progress is cancelled).  Pull requests are unaffected.
+    # On main, one run of this job at a time: a newer push waits for the
+    # running one, and replaces any push still waiting (its tree contains
+    # every earlier merge).  A running job is never cancelled, so a burst of
+    # merges cannot keep the job from ever finishing.  Pull requests are
+    # unaffected (a group of their own run).
     concurrency:
       group: ${{ github.event_name == 'push' && 'vst-haproxy-main' || format('vst-haproxy-{0}', github.run_id) }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 240
     defaults:
@@ -311,12 +315,14 @@ jobs:
   curl-vst:
     needs: changes
     if: needs.changes.outputs.curl == 'true'
-    # On main, a newer push supersedes this job: its tree contains every
-    # earlier merge, so only the newest main commit is proved (an older run
-    # still in progress is cancelled).  Pull requests are unaffected.
+    # On main, one run of this job at a time: a newer push waits for the
+    # running one, and replaces any push still waiting (its tree contains
+    # every earlier merge).  A running job is never cancelled, so a burst of
+    # merges cannot keep the job from ever finishing.  Pull requests are
+    # unaffected (a group of their own run).
     concurrency:
       group: ${{ github.event_name == 'push' && 'vst-curl-main' || format('vst-curl-{0}', github.run_id) }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
