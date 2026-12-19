@@ -12,6 +12,7 @@
 | 实现闭包与调用方组合（IC、CC、CPJ、CH） | nginx HTTP/1.1 路径主体完成 | [`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md) |
 | nginx 代码层证明移植 | 完成，fv-http 不再依赖 fv-nginx | [`nginx-port.md`](nginx-port.md) |
 | 定义充分性 DA（DA01–DA60） | 六个阶段完成 | [`da-h3obs-v1.md`](da-h3obs-v1.md) 第 9 节 |
+| 证明与证伪 PF（PF01–PF20） | PF-I（对偶、判定器、三值结果）与 PF-II（证明义务与诊断信息）完成 | [`pf-v1.md`](pf-v1.md)、[`pf-v2.md`](pf-v2.md) |
 | 执行语义 ES（ES01–ES80） | ES-I 到 ES-IV-D 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画 | [`execution-semantics-v8.md`](execution-semantics-v8.md) |
 
 ## 2. 提高证据强度
@@ -33,6 +34,7 @@
 | 执行语义（之后） | 加入后端响应；同一连接上的重试；连接池；不可信或延迟的观察信息 | O4、O10 |
 | H2 实际来源 | 定义 H2 读方内部的数据来源，与 `Assigned` 比较 | O-e |
 | 协议面缺口 | 按 [`modeling-gaps.md`](modeling-gaps.md)「建议的推进顺序」：带偏差的发送器、`BodyDev`、连接级 profile 与时间、Expect、降级的正面定理 | 模型范围 |
+| 证明与证伪 PF-III | 模型安全迁移到真实系统的条件：过近似与欠近似分别保持 Safe 与 Violation；候选模型集合上的三值结论；把 SD、Profile 的已有结论与见证套进 PF 的框架，区分 Violation 意义的证伪与只有 ¬Safe 的结论 | O9、闭源 Profile 的结论强度 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
 
 ## 4. 非目标

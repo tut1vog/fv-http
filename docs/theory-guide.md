@@ -9,6 +9,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. **什么是走私？** 给出一个与协议无关、可以机器检查的定义（SD v1.0），并检验这个定义是否充分（DA）。
 2. **在什么条件下不会走私？** 从 RFC 的形式化出发，经过实现模型与代码层证明，证明具体的组件组合在给定前提下不走私；在更现实的执行语义（ES）下这些结论还成立多少。
 3. **对读不到源码的实现能说什么？** 闭源 Profile 研究给出有前提的结论，并证明无前提的结论不可得。
+4. **凭什么相信验证的结论？** 证明与证伪（PF）研究证不出安全与不安全之间的距离、Unknown 的含义，以及未完成的证明已经建立了什么。
 
 ## 2. 核心概念
 
@@ -28,6 +29,9 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 异步执行 | `ESTrace.ARunH` | 前一跳提交与后一跳写出之间有 FIFO 队列的执行 |
 | 重试授权 | `ESRetry.RetryPolicy`、`ESRetry.SafeRetry` | 显式的重试策略；`SafeRetry` 只在先前每次尝试都已死亡时重试 |
 | 观察策略 | `ESObs.OPol`、`ESObs.KS`、`ESObsDec.Executable` | 只读前端观察历史的重试策略；`KS` 是给定观察层级下最大的可靠策略；可执行指有 `bool` 程序反映它 |
+| 安全与违反 | `PFTrace.Safe`、`PFTrace.Violation` | 抽象系统上「所有允许轨迹满足 P」与「存在不满足 P 的允许轨迹」；二者的对偶各需要什么逻辑原则见 PF04 |
+| 三值验证结果 | `PFVerdict.Verdict` | Safe、Violated、Unknown；Unknown 不蕴含不安全 |
+| 证明路线与部分证明 | `PFOblig.Route`、`PFOblig.Entails` | 一组充分义务；部分证明状态已经给出的保证 |
 | 证据等级 | [`assurance.md`](assurance.md) | L1 只读源码、L2 profile 加有限实测、L3 函数模型全称精化、L4 代码层机器证明 |
 
 ## 3. 阅读路径
@@ -44,6 +48,11 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 2. [`smuggling-core-v1.md`](smuggling-core-v1.md)：冻结接口、38 条核心定理、证明义务。
 3. DA 六个阶段，按顺序：[`da-independence-v1.md`](da-independence-v1.md) → [`da-carrier-v1.md`](da-carrier-v1.md) → [`da-h1-v1.md`](da-h1-v1.md) → [`da-mux-v1.md`](da-mux-v1.md) → [`da-h2obs-v1.md`](da-h2obs-v1.md) → [`da-h3obs-v1.md`](da-h3obs-v1.md)。每篇最后一节是结论表。
 4. ES 八个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v8.md`](execution-semantics-v8.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略。
+
+### 证明与证伪
+
+1. [`pf-v1.md`](pf-v1.md)：证不出安全是否意味着不安全；对偶、判定器、三值结果。第 3、5 节的表是结论。
+2. [`pf-v2.md`](pf-v2.md)：证明没完成时已经知道什么；第 8 节是诊断边界。
 
 ### 闭源 Profile
 
@@ -66,6 +75,6 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 层次 | 文档 | 用法 |
 | --- | --- | --- |
 | 入口 | `README.md`、`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md` | 当前有效的总览 |
-| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA 与 ES 各阶段文档 | 每条研究线的结论 |
+| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA、ES 与 PF 各阶段文档 | 每条研究线的结论 |
 | 审计与可信基 | `assurance*.md`、`trusted-base.md`、`smuggling-trusted-base.md`、`impl-closure.md`、`nginx-port.md` | 前提、证据与 CI 检查 |
 | 历史记录 | `smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等阶段报告 | 保留原样；被后续阶段更正的结论以总结文档为准 |

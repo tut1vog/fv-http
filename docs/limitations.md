@@ -51,6 +51,7 @@
 | Profile v2 | 只冻结了陈述与 51 个核心定义句，这些定义的传递依赖没有完整冻结；对任意闭源产品没有无条件保证 | [`profile-research-summary.md`](profile-research-summary.md) 第 2、10 节 |
 | SD v1.0 | 生命周期需要 `ChainIntegrityFull`，`ChainIntegrity3` 不够；内容保证只到规范化层级；SD 自身的执行模型是一对一立即转发 | [`smuggling-core-v1.md`](smuggling-core-v1.md) 第 6 节 |
 | ES | 单连接、无连接池；一条连接只承载一次尝试，同一连接上的重试没有建模；没有后端响应；重试的具体实例用 `nat` 载体；`BoundaryOK` 与 SD 语义层的对应只是解释；观察信息（交付反馈、关闭、提交确认）按可信建模；O2 的精确判定与两种最大性的一致需要读方接受每个完整请求（`AccAll`）；反向可达性 O-a′ 待证 | [`execution-semantics-v8.md`](execution-semantics-v8.md) 第 9 节、[`execution-semantics-v6.md`](execution-semantics-v6.md) 第 11 节，以及 v1–v7 各自的限制一节 |
+| PF | 只在抽象轨迹语义上；尚未实例化到 SD、Profile、ES 的具体结论；模型到现实的双向保证（PF-RQ4）与候选模型集合上的结论（PF-RQ5）未做；障碍标签是元数据，不是定理；部分证明状态只在固定路线内比较，跨路线的信息比较未定义 | [`pf-v1.md`](pf-v1.md) 第 7 节、[`pf-v2.md`](pf-v2.md) 第 8 节 |
 | DA | 独立性是语法上的（定义闭包不含 SD 定义）；所有候选共享载体假设 S1–S3；H1 上只证明了执行 ⇒ `H1Rep` 一个方向 | [`da-independence-v1.md`](da-independence-v1.md) 第 8 节、[`da-h1-v1.md`](da-h1-v1.md) 第 7 节 |
 
 ## 6. 文档
