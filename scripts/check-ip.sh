@@ -4,7 +4,8 @@
 # Admitted, no axioms); no classical or extensionality library is
 # imported; the abstract IP files depend on nothing in FvHttp but each
 # other, and only the bridge theories/IPBridge.v imports SD modules; the
-# theorem names docs/ip-v1.md cites exist in the sources.
+# theorem names docs/ip-v1.md (IP-I) and docs/ip-v2.md (IP-II) cite
+# exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -37,12 +38,12 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIP.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIP.v")
-[ "$n" -ge 140 ] || { echo "error: only $n IP results found" >&2; exit 1; }
+[ "$n" -ge 250 ] || { echo "error: only $n IP results found" >&2; exit 1; }
 check_closed "intent-preservation" "$tmp/CheckIP.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/ip-v1.md; do
+for doc in docs/ip-v1.md docs/ip-v2.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
