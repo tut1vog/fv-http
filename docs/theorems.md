@@ -85,7 +85,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `SDCore.ci3_not_life`、`SDCore.life_not_ci3` | 三跳完整性与生命周期互不蕴含 | 具体反例 |
 | `SDCoreJoint.h2_joint_full`、`SDCoreJoint.h3_joint_full` | 每个可达 H2/H3 联合执行满足 `ChainIntegrityFull` 且无链级走私 | 读写契约、`rt_ok`、中间节点与后端的 `HopSpec` |
 
-## 6. 定义充分性 DA（DA01–DA60）
+## 6. 定义充分性 DA（DA01–DA80）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -100,6 +100,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAH2Obs.h2_obs_adequate` | H2 路由读方上，观察足迹与贡献足迹给出相同判定 | `Routed` |
 | `DAMuxEvent.obs_agree_iff` | 两种足迹判定一致的确切条件 | — |
 | `DAH3Obs.h3_obs_equal` | H3 可达执行中读方标签就是独立的字节归属 | — |
+| `DAExternal.bv_iff_readings` | `BoundaryViolation` ⇔ `Hidden` ∨ `Overread` ∨ `DupRead`（不用 SD 谓词写出的文献读法；穷尽、可单独出现、不互斥） | `WellAnchored`；排中律作为前提 |
+| `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
+| `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
 ## 7. 执行语义 ES（ES01–ES90）
 
@@ -129,6 +132,33 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESReach.h1rep_layer` | `H1Rep` 恰好是一个固定的无合同读方、配置良构的执行产生的历史 | 无 |
 | `ESReachWitness.exact_strict`、`ESReachWitness.refexact_not_exact`、`ESReachWitness.rfc_strict` | `ExactRep ⊊ H1Rep`（截断、跨写入、跳过写入）；逐条 `RefExact` 不蕴含合同可达；RFC 参考模型可达的历史严格在 `ExactRep` 之内 | 具体实例 |
 | `ESReach.da_to_es`、`ESReach.es_to_da`、`ESReachWitness.h1rep_unsafe` | 历史性质在 DA 与执行之间恰好在 `ExactRep` 上双向迁移；不安全的 `H1Rep` 历史只由不满足合同的读方产生 | 读方合同（`da_to_es`） |
+
+## 8. 证明与证伪 PF（PF01–PF20）
+
+抽象轨迹语义上的定理，不依赖任何 HTTP 定义。经典原则只作显式前提或等价式的一边（`PFLogic.LEM`、`PFLogic.DNE`、`PFLogic.MP`、`PFLogic.LPO`）。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PFTrace.safe_violation_exclusive` | `Safe` 与 `Violation` 互斥 | — |
+| `PFDual.calib_not_safe_violation_dne` | 「¬Safe ⇒ Violation」对所有系统成立 ⇔ DNE | — |
+| `PFDual.calib_not_safe_violation_mp` | 同一命题在 nat 上可判定性质的全体上 ⇔ Markov 原则 | — |
+| `PFDual.calib_dichotomy_lem`、`PFDual.calib_dichotomy_lpo` | 「Safe ∨ Violation」对所有系统 ⇔ LEM；nat 可判定类上 ⇔ LPO | — |
+| `PFDual.finite_dec_dual` | 有限轨迹集合、可判定性质上两个对偶都构造地成立 | 有限、可判定 |
+| `PFProof.single_failure_not_unprovable` | 有限燃料的证明搜索失败不推出不可证明 | — |
+| `PFProof.unprovable_safe_not_implies_violation` | 可靠系统中「安全」不可证不推出违反 | — |
+| `PFProof.sound_complete_negcomplete_iff_dec` | 可靠完备系统否定完备 ⇔ 语义可判定 | 可靠、完备 |
+| `PFDecide.sound_both_iff` | 两向可靠的判定器：答安全 ⇔ Safe，答违反 ⇔ Violation，且 Safe ∨ Violation | 判定器两向可靠 |
+| `PFDecide.seq_sound_both_lpo`、`PFDecide.seq_sound_complete_wlpo` | 对 nat 可判定类构造这样的判定器 ⇒ LPO；只判定安全 ⇒ WLPO | — |
+| `PFDecide.upto_not_safe` | 有界观察下的安全不推出完整安全 | — |
+| `PFVerdict.unknown_on_both`、`PFVerdict.unknown_at_fuel_uninformative` | 可靠验证器可在安全与违反的系统上都答 Unknown；有限资源下的 Unknown 不区分两者 | — |
+| `PFVerdict.vsound_complete_iff` | 可靠完备的三值验证器与语义真值逐值等价 | 可靠、完备 |
+| `PFRoute.pf15_partial_sound` | 部分证明给出「剩余义务 ⇒ 目标」 | — |
+| `PFRoute.pf14_necessary_refute`、`PFRoute.pf14_sufficient_refute_not_sound` | 否定必要条件推出目标为假；否定充分条件不提供信息 | — |
+| `PFRoute.pf17_route_failure_not_falsity`、`PFRoute.pf17_spec_barrier` | 证明路线失败不推出目标为假；不变式太弱时路线失败而系统安全 | — |
+| `PFRoute.pf17_model_barrier` | 模型假设允许反例时，只从模型假设推出义务的路线都不存在 | — |
+| `PFRoute.pf17_route_refute_violation` | 否定的义务蕴含一条具体轨迹为好时，构造地得到 Violation | 该轨迹在所有世界中允许 |
+| `PFInfo.stle_entails` | 增加有效证据不削弱已建立的保证 | 路线与框架不变 |
+| `PFInfo.forget_information_loss`、`PFInfo.forget_loses_general` | 两个部分证明状态都压成 Unknown，但一个严格蕴含更多结论 | — |
 
 ---
 
