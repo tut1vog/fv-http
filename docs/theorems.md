@@ -43,9 +43,11 @@
 | `NgxChunked.nginx_rfc_agree` | nginx chunked 与 RFC chunked 在可接受输入上一致 | — |
 | `HapHeaders.hap_headers_refines`、`HapChunked.hap_chunked_refines`、`HapReq.hap_req_agree` | HAProxy 函数模型对 profile 精化 | — |
 | `LlhttpReq.node_req_agree`、`PingoraReq.pg_default_agree` | Node.js（llhttp）、Pingora 同上 | — |
-| `BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh.prh_bridge`、`BridgeStatusLine.status_bridge` | nginx 的 C 函数（VST 证明）计算的就是函数模型 | VST 证明中的被调方合同假设；两个工具链 |
+| `BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh.prh_bridge`、`BridgeStatusLine.status_bridge` | nginx 的 C 函数（VST 证明）计算的就是函数模型 | VST 证明中的被调方合同假设（3 条已链接，CL）；两个工具链 |
 | `BridgeProxyRequest.create_request_bridge` | nginx 上游请求写出器（默认配置）的 C 代码计算 `Pair.ngx_fwd` | 同上 |
 | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req` | 请求行、头部、请求体三个调用方状态机的组合等于整条流上的判定 `c_req` | 调用方状态机由 VST 合同模拟（同一份纯模型） |
+| `CallerHandoff.unified_c_req`、`CallerHandoff.unified_model` | 三个调用方按 nginx 的交接接起来（头部从请求行结束处、sw_start 开始；请求体从头部结束的 LF 之后开始），在它们读到的字节流上 `c_req` 接受同一请求 | 交接两端由 VST 定理给出；单元间字段对应与初始化仍是前提（`impl-closure.md` CH 节） |
+| `LinkChunked.body_parse_chunked_as_caller`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked` | 三条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同） | 程序级链接未做；其余 5 条边见 `contract-links.tsv` |
 | `ImplDecide.c_req_refines` | 实现层判定 `c_req` 精化模型判定 | — |
 | `ImplConn.csim`、`ImplConn.creach_jreach` | nginx 实现层连接状态机单步模拟到链模型 `JStep` | — |
 
@@ -102,7 +104,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES60）
+## 7. 执行语义 ES（ES01–ES80）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -118,6 +120,13 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESRetryConc.es_z_safe` | `SafeRetry` 授权的具体执行每逻辑请求至多一次 | 同上 |
 | `ESRetryWitness2.i_dup` | 每条连接都边界完整时，任意重试仍可重复提交：重复提交不是走私 | 具体实例 |
 | `ESRetryWitness2.i_unobservable` | `SafeRetry` 不能由前端可观察的部分判定 | 具体实例 |
+| `ESObs.ks_sound`、`ESObs.ks_maximal` | 观察层级上的保守策略 `KS` 可靠，并包含每个可靠的观察策略 | — |
+| `ESObsWitness.no_exact_below_o3` | O2 及以下没有观察策略与 `SafeRetry` 处处一致 | 具体实例 |
+| `ESObsDec.es_ks_o0_o1` | 在每个可达历史上 `KS O0 = KS O1`：交付反馈不扩大可靠重试的范围 | 读方合同 |
+| `ESObsDec.es_exec_o01`、`ESObsDec.es_exec_o2`、`ESObsDec.es_exec_o3` | 每个观察层级上 `KS` 在可达决定点上由 `bool` 程序精确实现 | O0/O1：读方合同；O2：再加 `AccAll`；O3：无 |
+| `ESObsDecWitness.kd_o2_incomplete`、`ESObsDecWitness.kd2_needs_acc` | 只读最终交付数的 `KD O2` 不完备；O2 的完备性需要 `AccAll` | 具体实例 |
+| `ESObsDec.es_amo_iff`、`ESObsDec.es_amo_ks` | 读方接受完整请求时，AMO 可靠的策略在其授权执行上只在 `SafeRetry` 允许时重试，并包含于 `KS` | 读方合同、`AccAll`、`HP` |
+| `ESObsDecWitness.amo_not_safe` | 读方从不接受时，任意策略都 AMO 可靠，`KS` 不是 AMO 意义下最大的 | 具体实例 |
 
 ---
 

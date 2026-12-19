@@ -9,16 +9,16 @@
 | HTTP/1.1 主规范、H2/H3、配对与降级 | 主体完成，按 `modeling-gaps.md` 继续补缺口 | [`theorems.md`](theorems.md) 附录 A |
 | 闭源 Profile 研究（AA–BX） | 阶段性终点，Profile v1、v2 冻结 | [`profile-research-summary.md`](profile-research-summary.md) |
 | 请求走私定义 SD（SD01–SD176） | v1.0 冻结，转入维护 | [`smuggling-theory-summary.md`](smuggling-theory-summary.md) |
-| 实现闭包与调用方组合（IC、CC、CPJ、CH） | nginx HTTP/1.1 路径主体完成 | [`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md) |
+| 实现闭包与调用方组合（IC、CC、CPJ、CH），合同链接（CL） | nginx HTTP/1.1 路径主体完成；8 条移植内调用边中 3 条已链接 | [`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md) |
 | nginx 代码层证明移植 | 完成，fv-http 不再依赖 fv-nginx | [`nginx-port.md`](nginx-port.md) |
 | 定义充分性 DA（DA01–DA80） | 已闭合，进入维护状态，不开启 DA81；剩余义务：O2.3（按来源开放）、O2.4（部分成立，关联 O11）、O2-r（外部审阅）、O-a′（转入 ES）、O-d 与 O-e（延后）。只有新的定义争议、外部审阅反馈或其他分支发现基本假设不成立时才重新开启 | [`da-external-v2.md`](da-external-v2.md) 第 10 节 |
-| 执行语义 ES（ES01–ES60） | ES-I 到 ES-IV-B 完成 | [`execution-semantics-v6.md`](execution-semantics-v6.md) |
+| 执行语义 ES（ES01–ES80） | ES-I 到 ES-IV-D 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画 | [`execution-semantics-v8.md`](execution-semantics-v8.md) |
 
 ## 2. 提高证据强度
 
 | 方向 | 内容 | 消去的局限 |
 | --- | --- | --- |
-| 被调方合同的蕴含 | 对同一工具链下可达的被调合同，机械化地证明 `funspec_sub`；先做已有移植证明的 8 条 | 67 条被调方合同假设中的一部分 |
+| 被调方合同的蕴含 | CL 已连接 3 条（`impl-closure.md` CL 节）。下一步：为布局不同的 5 条边统一 `ngx_http_request_t`、`ngx_buf_t`、`ngx_connection_t` 等的 shim（nginx 真实字段顺序下的字段并集），把 `parse_request_line`、`read_request_header`、`alloc_large_header_buffer` 的证明重做在统一布局上再证 `funspec_sub`；随后做程序级链接（`semax_prog`/VSU） | 67 条被调方合同假设中的一部分；CH 的单元间字段对应 |
 | 工具链统一 | VST 支持 Rocq 9.3 后，纯模型只编译一次，VST 结论与桥接定理在同一次内核检查中连接 | 两个工具链 |
 | nginx 剩余调用方 | `ngx_http_alloc_large_header_buffer` 的缓冲区搬移、`process_connection`、unique header 检查接到纯模型 | T3、T5、T7 的人工核对项 |
 | HAProxy、curl 的桥接 | 把已有 VST 结论桥接到 `theories/` 中的函数模型；HAProxy 主解析器补上入口与收尾 | 代码层证明的未接部分 |
@@ -29,7 +29,8 @@
 | 方向 | 内容 | 对应义务 |
 | --- | --- | --- |
 | 定义的现实充分性 | DA61–DA80 已给出文献读法、条件对应与审阅规范；剩下的是按 [`da-external-v2.md`](da-external-v2.md) 第 8 节做专家审阅 | O2-r |
-| 执行语义 ES-IV-C | 加入后端响应；研究 `SafeRetry` 的可观察性与可实现性；同一连接上的重试；连接池 | O4、O10 |
+| 执行语义 ES-R | 反向可达性 O-a′：每个 `H1Rep` 历史都能由执行产生（已排期，下一阶段） | O-a′ |
+| 执行语义（之后） | 加入后端响应；同一连接上的重试；连接池；不可信或延迟的观察信息 | O4、O10 |
 | H2 实际来源 | 定义 H2 读方内部的数据来源，与 `Assigned` 比较 | O-e |
 | 协议面缺口 | 按 [`modeling-gaps.md`](modeling-gaps.md)「建议的推进顺序」：带偏差的发送器、`BodyDev`、连接级 profile 与时间、Expect、降级的正面定理 | 模型范围 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |

@@ -252,6 +252,8 @@
 | `theories/ESRetryConc.v` | ES52–ES59：具体重试执行模型（每次尝试一条新连接，`ZStep`、`ZRun`）与抽象映射 `abs`；不变式 `es_zinv`；到身份模型的模拟 `es_z_rrun`、`es_z_auth`；尝试层性质 `es_z_attempt_level`；`BoundaryOK` 与 SD 边界 `es_z_boundaryok`、`es_z_sd_boundary`、`es58_both`；`SafeRetry` 迁移 `es_z_safe`、`es_z_noretry`；可实现性 `es_z_one_queued` |
 | `theories/ESRetryWitness2.v` | ES56、ES58–ES60：非像的抽象执行 `w_not_image_y`、`w_not_image_z`；具体实例 `i_noretry`、`i_safe`、`i_dup`；`BoundaryOK` 与 SD 边界互不蕴含 `i_bok_not_sd`、`i_sd_not_bok`；前端不可观察 `i_unobservable`；汇总 `es_retry_instances` |
 | `theories/ESObs.v` | ES61–ES68：观察层级 `lvl`（O0–O3）；逐事件观察 `oev_of` 与观察历史 `ohist`；投影 `ohist_proj`、`obseq_mono`；历史决定视图 `es_recon`；观察策略的可靠性 `Sound` 与授权 `ZOAuth`、`es_obs_logical`；O3 精确 `es_o3_exact`；保守策略 `KS` 的可靠性 `ks_sound`、最大性 `ks_maximal`、单调 `ks_mono`；下界 `kd_sound`；见 `docs/execution-semantics-v7.md` |
+| `theories/ESObsDec.v` | ES71–ES80：可观察、可判定、可执行的区分（`Decidable`、`Executable`、`ExecOn`）；可执行策略 `KDb`、`KDb2` 及反射；O0/O1 的执行变换 `es_surgery` 与完备性 `es_kd_complete01`、`es_ks_o0_o1`；O2 的早关闭标志、`kd2_sound`、执行变换 `es_surgery2`、完备性 `es_kd2_complete`；O3 `es_exec_o3`；AMO 可靠与 `SafeRetry` 可靠的比较 `es_amo_iff`、`es_amo_ks`；见 `docs/execution-semantics-v8.md` |
+| `theories/ESObsDecWitness.v` | ES76、ES79：朴素 `KD O2` 不完备 `kd_o2_incomplete`；`AccAll` 的必要性 `kd2_needs_acc`；从不接受的读方下两种最大性不同 `amo_not_safe` |
 | `theories/ESObsWitness.v` | ES64、ES66、ES69–ES70：完整历史不可区分 `h_unobservable`；O2 及以下无精确策略 `no_exact_below_o3`；严格包含 `o1_o2_strict`、`o2_o3_strict`；`KD O2` 授权的执行 `i_kd_run` |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
@@ -264,6 +266,12 @@
 | `theories/DADefs.v` | 请求走私定义的独立替代定义（DA02–DA06）：来源真实性、授权唯一性、逐单元授权、事件匹配、资源消费，只用共享载体，不用 SD 定义；见 `docs/da-independence-v1.md` |
 | `theories/DACompare.v` | 替代定义与 SD v1.0 的比较（DA07–DA09）：双向蕴含、精确前提（必要与充分）、区分反例、良构 H1 上的一致性 |
 | `scripts/check-da.sh` | DA 分支检查：结论闭合，替代定义的闭包不含 SD 定义（`scripts/da-indep.py`） |
+| `theories/PFTrace.v`、`PFLogic.v` | 证明与证伪（PF01–PF03）：抽象系统与轨迹语义、`Safe` 与 `Violation` 及其互斥；非构造原则（LEM、DNE、MP、LPO 等）的定义，只作显式前提；见 `docs/pf-v1.md` |
+| `theories/PFDual.v` | PF04：安全与违反的逻辑对偶，每个方向所需的原则（逐实例条件与全称校准：DNE、LEM、MP、LPO、WLEM） |
+| `theories/PFProof.v` | PF05：证明失败、不可证明、语义为假、否定可证明的区分与重合条件 |
+| `theories/PFDecide.v` | PF06–PF08：判定器的可靠性、完备性、与语义真值的等价；有限轨迹与有界观察上的可判定性，全族判定器的代价（LPO/WLPO） |
+| `theories/PFVerdict.v` | PF09：三值验证结果，Unknown 不蕴含不安全 |
+| `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |

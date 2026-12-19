@@ -125,6 +125,21 @@
       "file": "theories/Verif_process_line_hand.v",
       "name": "Verif_process_line_hand.line_inv_init",
       "text": "Lemma line_inv_init S s p0 o : pre_buffer S -> 0 < x_cap S -> Zlength s = q_last (x_q S) -> sublist 0 (Zlength s) (q_cts (x_q S)) = map Vubyte s -> q_pos (x_q S) = p0 -> x_P S = pf_rep o (x_st S) (vl 0) (p_ver o) fresh -> p_cx o = vi 0 -> p_qu o = vi 0 -> p_pl o = vi 0 -> p_em o = vi 0 -> flag (q_err (x_q S)) -> flag (q_rdy (x_q S)) -> flag (q_ts (x_q S)) -> (exists sl sd, l_srv (x_L S) = (vl sl, sd)) -> line_inv S s p0 PNull fresh o."
+    },
+    {
+      "file": "theories/LinkHost.v",
+      "name": "LinkHost.validate_host_link",
+      "text": "Theorem validate_host_link : funspec_sub (snd V.ngx_http_validate_host_spec) (snd D.vh_spec)."
+    },
+    {
+      "file": "theories/LinkHost.v",
+      "name": "LinkHost.body_validate_host_as_caller",
+      "text": "Corollary body_validate_host_as_caller : @semax_body V.Vprog V.Gprog V.CompSpecs ngx_http_host_extract.f_ngx_http_validate_host D.vh_spec."
+    },
+    {
+      "file": "theories/LinkHost.v",
+      "name": "LinkHost.body_validate_host_caller_env",
+      "text": "Corollary body_validate_host_caller_env : @semax_body V.Vprog V.Gprog D.CompSpecs ngx_http_host_extract.f_ngx_http_validate_host D.vh_spec."
     }
   ],
   "assumptions": [

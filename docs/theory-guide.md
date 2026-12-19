@@ -28,6 +28,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 文献读法 | `DAExternal.Hidden`、`DAExternal.Overread`、`DAExternal.DupRead` | 外部文献中走私概念的三种读法：多出的请求、吞进他人字节的请求、同一请求被读两次 |
 | 异步执行 | `ESTrace.ARunH` | 前一跳提交与后一跳写出之间有 FIFO 队列的执行 |
 | 重试授权 | `ESRetry.RetryPolicy`、`ESRetry.SafeRetry` | 显式的重试策略；`SafeRetry` 只在先前每次尝试都已死亡时重试 |
+| 观察策略 | `ESObs.OPol`、`ESObs.KS`、`ESObsDec.Executable` | 只读前端观察历史的重试策略；`KS` 是给定观察层级下最大的可靠策略；可执行指有 `bool` 程序反映它 |
 | 证据等级 | [`assurance.md`](assurance.md) | L1 只读源码、L2 profile 加有限实测、L3 函数模型全称精化、L4 代码层机器证明 |
 
 ## 3. 阅读路径
@@ -43,7 +44,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. [`smuggling-theory-summary.md`](smuggling-theory-summary.md)：SD 的定义与六条主要结论，不需要读历次报告。
 2. [`smuggling-core-v1.md`](smuggling-core-v1.md)：冻结接口、38 条核心定理、证明义务。
 3. DA 八个阶段，按顺序：[`da-independence-v1.md`](da-independence-v1.md) → [`da-carrier-v1.md`](da-carrier-v1.md) → [`da-h1-v1.md`](da-h1-v1.md) → [`da-mux-v1.md`](da-mux-v1.md) → [`da-h2obs-v1.md`](da-h2obs-v1.md) → [`da-h3obs-v1.md`](da-h3obs-v1.md) → [`da-external-v1.md`](da-external-v1.md) → [`da-external-v2.md`](da-external-v2.md)。每篇最后一节是结论表；只想知道 SD 与外部文献的关系，直接读 `da-external-v2.md` 第 10 节。
-4. ES 六个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v6.md`](execution-semantics-v6.md)。每篇第 0 节是结论摘要。
+4. ES 八个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v8.md`](execution-semantics-v8.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略。
 
 ### 闭源 Profile
 
@@ -54,7 +55,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 
 1. [`assurance.md`](assurance.md)：逐实现的模型与代码关系、按结论的等级矩阵。
 2. [`implementations/README.md`](../implementations/README.md)：代码层证明的组织原则。
-3. [`nginx-port.md`](nginx-port.md)、[`nginx-bridge.md`](nginx-bridge.md)、[`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)：nginx 从 C 到组合定理的每一环。
+3. [`nginx-port.md`](nginx-port.md)、[`nginx-bridge.md`](nginx-bridge.md)、[`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)：nginx 从 C 到组合定理的每一环；`impl-closure.md` 的 CH、CL 节讲调用方之间的交接与被调方合同的链接。
 4. [`trusted-base.md`](trusted-base.md)：顶层定理每个前提的分类。
 
 ### 逐文件

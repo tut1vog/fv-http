@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | Rocq 内核 | 主理论在 Rocq 9.3 下检查，不含 `Admitted`、不依赖公理 | `scripts/check-assumptions.sh` |
 | 两个工具链 | nginx 的 VST 证明在 Rocq 9.1.1、VST 2.17 下检查；桥接定理在 Rocq 9.3 下检查。两边引用同一份纯模型源文件，由两个工具链分别编译，没有一次内核检查跨过两边 | [`nginx-port.md`](nginx-port.md) 第 4 节 |
-| 被调方合同 | nginx 14 个 VST 单元假设 67 条被调函数合同：8 条有本仓库移植的证明，18 条在 fv-nginx 中有证明但没有移植，41 条没有证明。这三类在本仓库的定理里都是假设：调用方假设的合同与被调方证明的合同之间没有机械化的 `funspec_sub` | `implementations/nginx/callee-contracts.tsv`、[`nginx-port.md`](nginx-port.md) 第 2 节 |
+| 被调方合同 | nginx 14 个 VST 单元假设 67 条被调函数合同：8 条有本仓库移植的证明，18 条在 fv-nginx 中有证明但没有移植，41 条没有证明。这三类在本仓库的定理里都是假设。8 条中的 3 条（`parse_chunked`、`validate_host`、`parse_header_line`）已机器连接（CL：`funspec_sub` 或同一合同，加被调方函数体证明）；另 5 条（`parse_request_line`、两条 `read_request_header`、两条 `alloc_large_header_buffer`）两个单元的结构体布局不同，`funspec_sub` 不成立，要先把被调方证明重做在调用方布局上。已连接的边仍缺程序级链接（`semax_prog`） | `implementations/nginx/callee-contracts.tsv`、`implementations/nginx/contract-links.tsv`、[`nginx-port.md`](nginx-port.md) 第 2 节、[`impl-closure.md`](impl-closure.md) CL 节 |
 | VST 参数 | `Verif_hash_find.base_aligned8`（哈希表基址按 8 字节对齐），`ngx_http_process_request_header-proof` 审计中的唯一额外假设 | [`nginx-port.md`](nginx-port.md) 第 5 节 |
 | CompCert | Clight 语义与 `clightgen` 3.18 的翻译（arm64-macosx 配置，一个单元用 x86_64-linux 的 clightgen） | [`nginx-port.md`](nginx-port.md) 第 4 节 |
 | 模型即规约 | H2 连接状态机、HPACK/QPACK 解码器、nginx 的 H2/H3 翻译、`CompTrace` 等模型定义本身 | [`trusted-base.md`](trusted-base.md) 第 6 节 |
@@ -50,7 +50,7 @@
 | 协议面 | `BodyDev` 偏差词汇、连接级 profile、时间、Expect/100-continue、隧道、读粒度、缓存与 desync 的组合等缺口 | [`modeling-gaps.md`](modeling-gaps.md) 总表 |
 | Profile v2 | 只冻结了陈述与 51 个核心定义句，这些定义的传递依赖没有完整冻结；对任意闭源产品没有无条件保证 | [`profile-research-summary.md`](profile-research-summary.md) 第 2、10 节 |
 | SD v1.0 | 生命周期需要 `ChainIntegrityFull`，`ChainIntegrity3` 不够；内容保证只到规范化层级；SD 自身的执行模型是一对一立即转发 | [`smuggling-core-v1.md`](smuggling-core-v1.md) 第 6 节 |
-| ES | 单连接、无连接池；一条连接只承载一次尝试，同一连接上的重试没有建模；没有后端响应；重试的具体实例用 `nat` 载体；`BoundaryOK` 与 SD 语义层的对应只是解释 | [`execution-semantics-v6.md`](execution-semantics-v6.md) 第 11 节，以及 v1–v5 各自的限制一节 |
+| ES | 单连接、无连接池；一条连接只承载一次尝试，同一连接上的重试没有建模；没有后端响应；重试的具体实例用 `nat` 载体；`BoundaryOK` 与 SD 语义层的对应只是解释；观察信息（交付反馈、关闭、提交确认）按可信建模；O2 的精确判定与两种最大性的一致需要读方接受每个完整请求（`AccAll`）；反向可达性 O-a′ 待证 | [`execution-semantics-v8.md`](execution-semantics-v8.md) 第 9 节、[`execution-semantics-v6.md`](execution-semantics-v6.md) 第 11 节，以及 v1–v7 各自的限制一节 |
 | DA | 独立性是语法上的（定义闭包不含 SD 定义）；所有候选共享载体假设 S1–S3；H1 上只证明了执行 ⇒ `H1Rep` 一个方向；文献读法沿用 SD 的载体表示（起点加足迹），外部充分性最高为条件对应（C 级），不能由定理担保作者原意 | [`da-independence-v1.md`](da-independence-v1.md) 第 8 节、[`da-h1-v1.md`](da-h1-v1.md) 第 7 节、[`da-external-v2.md`](da-external-v2.md) 第 4、10 节 |
 
 ## 6. 文档

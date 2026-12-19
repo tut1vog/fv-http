@@ -57,6 +57,16 @@
       "file": "theories/RbHand.v",
       "name": "RbHand.kcalls_proj",
       "text": "Theorem kcalls_proj cmbs : forall q sz calls out, KCalls cmbs q sz calls out -> cwf q sz -> forall c x, hd_error calls = Some x -> KW c -> SB.k_p c = ki_pos x -> SB.k_q c = q -> SB.k_sz c = sz -> SB.blen (SB.kbuf c) = Zlength (ki_s x) -> skipn (Z.to_nat (ki_pos x)) (bytes (ki_s x)) = skipn (Z.to_nat (ki_pos x)) (SB.kbuf c) -> exists c' kb sz1, SB.KStar c c' /\\ SB.kcall c' = ODone kb sz1 /\\ SB.k_out c' = SB.k_out c ++ out."
+    },
+    {
+      "file": "theories/LinkChunked.v",
+      "name": "LinkChunked.parse_chunked_link",
+      "text": "Theorem parse_chunked_link : funspec_sub (snd V.ngx_http_parse_chunked_spec) (snd R.parse_chunked_spec)."
+    },
+    {
+      "file": "theories/LinkChunked.v",
+      "name": "LinkChunked.body_parse_chunked_as_caller",
+      "text": "Corollary body_parse_chunked_as_caller : @semax_body V.Vprog V.Gprog V.CompSpecs ngx_http_parse_chunked.f_ngx_http_parse_chunked R.parse_chunked_spec."
     }
   ],
   "assumptions": [

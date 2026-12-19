@@ -31,7 +31,8 @@ passes.
 The second pass needs `dune build` and runs inside `nix develop`.
 Exits 1 on a violation.  Usage: scripts/check-vacuous.py [--text-only]
 """
-import pathlib, re, subprocess, sys, tempfile
+import os, pathlib, re, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 root = pathlib.Path(__file__).resolve().parent.parent
 VACUOUS = ["hap_contract", "ngx_contract"]
@@ -137,16 +138,41 @@ def rocq(cmds):
         return r.stdout
 
 
+# The chunks of one round are independent `rocq compile` runs (each loads
+# HEADER and prints its own names), so they run side by side; the results
+# are merged in chunk order, as if run one by one.  One run peaks near
+# 6 GB, so the number side by side is bounded by the memory available as
+# well as by the CPUs (a 16 GB CI runner takes two).
+def default_jobs():
+    cpus = os.cpu_count() or 1
+    try:
+        avail_kb = next(int(l.split()[1]) for l in open("/proc/meminfo") if l.startswith("MemAvailable:"))
+    except (OSError, StopIteration):
+        return 1
+    return max(1, min(cpus, avail_kb // (6 * 1024 * 1024)))
+JOBS = int(os.environ.get("CHECK_JOBS") or default_jobs())
+def pmap(f, xs):
+    with ThreadPoolExecutor(max(1, min(JOBS, len(xs)))) as ex:
+        return list(ex.map(f, xs))
+
+
+def chunks(xs, k):
+    # at least one chunk per CPU when there is enough to split
+    k = max(1, min(k, -(-len(xs) // JOBS)))
+    return [xs[i:i + k] for i in range(0, len(xs), k)]
+
+
 canon = {}
 def canonical(names):
     todo = sorted(n for n in names if n not in canon)
-    for i in range(0, len(todo), 400):
-        chunk = todo[i:i + 400]
+    def about(chunk):
         out = rocq("".join(f"About {n}.\n" for n in chunk))
         exp = re.findall(r"Expands to: (Constant|Inductive|Constructor) (\S+)", out)
         if len(exp) != len(chunk):
             sys.exit(f"error: About gave {len(exp)} expansions for {len(chunk)} names")
-        for n, (kind, c) in zip(chunk, exp):
+        return list(zip(chunk, exp))
+    for res in pmap(about, chunks(todo, 400)):
+        for n, (kind, c) in res:
             canon[n] = (kind, c)
 
 
@@ -155,16 +181,16 @@ def walk(rs):
     canonical(rs)
     frontier = sorted({canon[r][1] for r in rs} - set(edges))
     while frontier:
-        for i in range(0, len(frontier), 300):
-            chunk = frontier[i:i + 300]
+        def prints(chunk):
             out = rocq("".join(f"Print {n}.\nCheck Corelib.Init.Datatypes.tt.\n" for n in chunk))
             parts = SEP.split(out)
             if len(parts) != len(chunk) + 1:
                 sys.exit(f"error: could not split the output of {len(chunk)} Print commands")
-            per = [(n, set(NAME.findall(part))) for n, part in zip(chunk, parts)]
-            canonical(set().union(*(fs for _, fs in per)))
-            for n, found in per:
-                edges[n] = {canon[x][1] for x in found} - {n}
+            return [(n, set(NAME.findall(part))) for n, part in zip(chunk, parts)]
+        per = [x for res in pmap(prints, chunks(frontier, 300)) for x in res]
+        canonical(set().union(*(fs for _, fs in per)))
+        for n, found in per:
+            edges[n] = {canon[x][1] for x in found} - {n}
         nxt = set().union(*(edges[n] for n in frontier))
         # constructors are printed through their inductive
         ctors = {v for k, v in canon.values() if k == "Constructor"}

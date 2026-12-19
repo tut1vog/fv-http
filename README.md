@@ -14,7 +14,7 @@
 
 - **与协议无关的走私定义（SD v1.0，冻结）。** 一跳走私是读方提交的请求不能归属任何写方报文，或者两次提交共用一个起点（`BoundaryViolation`）；链级走私是某一跳发生走私（`ChainSmuggling`）。这个定义在良构 HTTP/1.1 上与经典的 K3 定义等价（`SDConsolidate.h1_msg_boundary`），所以是保守扩展；它是请求完整性违反的真子类（`SDConsolidate.corruption_strict`）。总结见 [`docs/smuggling-theory-summary.md`](docs/smuggling-theory-summary.md)。
 - **定义充分性（DA）。** 从不引用 SD 定义的五个独立安全原则出发，在共享载体上重新推出 SD 的判定，并给出每个前提必要性的反例。独立的事件表示在 H1、H2、H3 上都与 SD 载体一致（`DAAbs.evsafe_iff`、`DAMux.msafe_iff`、`DAH3Obs.h3_obs_equal`）。对外部文献（RFC 9112、CWE-444、PortSwigger、T-Reqs 等）：SD 刻画的是现象层；`BoundaryViolation` 恰好分解为三种文献读法（`DAExternal.bv_iff_readings`），其中 ¬`HopSI` 与多数现象层定义有条件对应，¬`Exclusive` 是 SD 主动引入的身份唯一性扩展（[`docs/da-external-v2.md`](docs/da-external-v2.md)）。
-- **执行语义（ES）。** 把 SD 的一对一立即转发扩展为异步 FIFO、部分写入与连接关闭、顺序重试，证明链级安全结论迁移到这些执行上（`ESChainAsync.es_h2_async`、`ESAbortChain.es_h2_xboundary`、`ESRetryConc.es_z_safe`）。其中证明了重复提交不是走私：每条连接都边界完整时，任意重试仍可重复提交（`ESRetryWitness2.i_dup`）。
+- **执行语义（ES）。** 把 SD 的一对一立即转发扩展为异步 FIFO、部分写入与连接关闭、顺序重试，证明链级安全结论迁移到这些执行上（`ESChainAsync.es_h2_async`、`ESAbortChain.es_h2_xboundary`、`ESRetryConc.es_z_safe`）。其中证明了重复提交不是走私：每条连接都边界完整时，任意重试仍可重复提交（`ESRetryWitness2.i_dup`）。对只能看到观察历史的前端，按观察层级（只看自己、交付反馈、关闭信息、提交确认）给出了最大可靠重试策略的可执行精确判定（`ESObsDec.es_exec_o01`、`ESObsDec.es_exec_o2`、`ESObsDec.es_exec_o3`），并证明在读方接受完整请求时，相对于逻辑至多一次的最大策略与它一致（`ESObsDec.es_amo_ks`）。
 - **闭源 Profile（Profile v2，冻结）。** 观测只能缩小候选，不能独立确立实现的语义（`UpperEvidence.consistency_not_coverage`）；契约、观测记录和比较证书给出后，上界、扩展上界、生命周期安全与最优参考的认证都有机器证明（`ProfileV2.profile_v2_baseline`）。总结见 [`docs/profile-research-summary.md`](docs/profile-research-summary.md)。
 - **从 C 代码到组合定理。** nginx 1.31.10 的请求解析与上游写出由 VST 证明计算函数模型，三个调用方状态机组合成实现层判定，实现连接状态机模拟到链模型，最终得到实现层的不走私定理（`ImplSecure.impl_no_smuggle`）。
 
@@ -23,7 +23,7 @@
 - RFC 9112 的可执行参考解析器留在 RFC 关系内，任何两个 RFC profile 对同一输入切出相同的边界（`Main.spec_sound`、`Ambiguity.req_unique`）；
 - nginx、HAProxy、Node.js、Pingora、curl 的函数模型对各自 profile 的精化；
 - 配对、降级（H2/H3 → H1）、WAF、存储转发链上的不走私定理；
-- SD v1.0 的 38 条核心定理，DA01–DA80、ES01–ES60 的结论；
+- SD v1.0 的 38 条核心定理，DA01–DA80、ES01–ES80 的结论；
 - Profile v1、v2 的基线命题。
 
 完整索引见 [`docs/theorems.md`](docs/theorems.md)。
@@ -31,7 +31,7 @@
 **有条件的。** 推到真实程序时，结论依赖以下前提（[`docs/limitations.md`](docs/limitations.md)）：
 
 - 模型与实现一致。nginx 的核心路径有代码层证明（L4），其余实现多是函数模型（L3）或读源码写的 profile（L1–L2）；
-- nginx 的 VST 证明假设 67 条被调函数合同、一个对齐参数 `base_aligned8`，并且在与主理论不同的 Rocq 版本下检查；
+- nginx 的 VST 证明假设 67 条被调函数合同（其中 3 条已由 `funspec_sub` 或同一合同与被调方的函数体证明连起来，见 CL）、一个对齐参数 `base_aligned8`，并且在与主理论不同的 Rocq 版本下检查；
 - 读方契约、前端解码、profile 覆盖真实行为、执行模型覆盖现实调度，这些是外部义务；
 - SD 定义刻画现实中的走私（O2）：DA 给出与部分外部定义的条件对应（C 级），读法本身需要专家审阅，可能永久保留为外部义务。DA01–DA80 已闭合并进入维护状态，但这不等于 O2 全部闭合（见 [`docs/da-external-v2.md`](docs/da-external-v2.md) 第 10 节）。
 
@@ -142,3 +142,8 @@ CI 先构建一次，再把各项审计并行跑；三个实现的代码层证�
 - **独立用例对照**：h2spec、gRPC 官方文档、RFC 9204 附录 B、RFC 9114 的用例交给抽取出的模型（不运行任何实现），见 [`validation/xcheck/README.md`](validation/xcheck/README.md)。
 - **规约验证**（ABNF 等价、RFC 示例、按文法生成）：[`docs/validation.md`](docs/validation.md)。
 - **差分实测（M2，已停止扩充）**：早期工具在 `diff/`，结论见 [`docs/differential.md`](docs/differential.md)。
+
+## 开发规范
+
+- 每个研究阶段完成时，如果新增了核心理论成果、改变了证明边界或者消除了已有局限，就在同一个 PR 中同步更新相关入口文档：`README.md`、[`docs/architecture.md`](docs/architecture.md)、[`docs/theorems.md`](docs/theorems.md)、[`docs/limitations.md`](docs/limitations.md)、[`docs/roadmap.md`](docs/roadmap.md)、[`docs/theory-guide.md`](docs/theory-guide.md)，以及 [`docs/structure.md`](docs/structure.md) 中的文件说明。这样入口文档始终与源码一致，不需要周期性的集中整理。
+- 只做形式化证明和模型中的见证，不在真实软件或真实环境中复现走私或漏洞，也不搭建复现环境。
