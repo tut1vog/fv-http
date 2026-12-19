@@ -42,7 +42,7 @@ Import ListNotations.
 
 Definition olist {T} (o : option T) : list T := match o with Some x => [x] | None => [] end.
 
-Section Abort.
+Section Abort1.
   Variables (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st byte qwrite request).
   Variable fwd : request -> qwrite.
   Variables (wb3 : qwrite -> bytes) (P3 : qwrite -> Prop) (mr3 : mreader request byte).
@@ -119,7 +119,7 @@ Section Abort.
       + split; [exact R|]. destruct Cl as [(_ & D & _)|(r' & k & Ea & Cl)]; [congruence|].
         split; [exists W; rewrite E, <- !app_assoc; auto|]. split; [exact L|]. right. exists r', k. auto.
   Qed.
-End Abort.
+End Abort1.
 
 Section Abort2.
   Variables (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st byte qwrite request).

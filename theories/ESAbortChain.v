@@ -20,7 +20,11 @@
     [SAbort]), and the connection is not reused after an abort ([SWrite]
     needs [s_fclosed = false]).  The second is necessary:
     [CompTrace.abort_reuse_breaks] is a faithful, stable reader that takes a
-    request never written when a front end keeps writing after an abort. *)
+    request never written when a front end keeps writing after an abort.
+
+    [es_h2_xintegrity], [es_h3_xintegrity] (ES29 on the chains): the
+    lifecycle integrity [ESAbortTrace.XIntegrity] holds on every extended
+    run of the H2/H3 chains, with the front's own commit label. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec SpRun ReqFwd Pair CompSpec CompStream CompTrace InstH1 SpFull
   NgxPolicy NgxH2Pair ChainTrace H2Chain H3Chain SDMsg SDH1 SDGeneric SDGenericH1 SDGenericH2 SDGenericH2T
