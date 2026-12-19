@@ -4,6 +4,7 @@
 _fvhttp/Bytes.v
 _fvhttp/Abnf.v
 _fvhttp/Grammar.v
+_fvhttp/Viable.v
 _fvhttp/Spec.v
 _fvhttp/Exec.v
 _fvhttp/Mono.v
