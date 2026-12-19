@@ -142,9 +142,11 @@ hop 2 的前缀定理不受影响，`conn_body_le`、`fwdable_of_parts` 改为�
 
 ### 证明项级依赖审计
 
-`scripts/impl-deps.py` 扫的是源码。`scripts/impl-deps-term.py` 直接问 Rocq：从各条根定理（两条主定理、`ImplPool.pool_isolation`、`ImplRR.rr_e2e`、`ImplRR.rr_e2e_indexed`、`ImplSD.int_secure`、`ImplEA.int_safe`、`ImplEA2.raw_impl_secure`、`ImplBi.bi_impl_secure`、`ImplExact.bi_impl_secure_exact`）出发，对每个常量用 `Print` 打印证明项（`Set Printing All`、`Set Printing Fully Qualified`，不限打印深度，避免记法与短名藏住常量，也避免深层子项被省略成 `...`）；用 `About` 把找到的每个 `FvNgxBridge.*` 名字化成规范路径（`D.c_req` 这类模块别名化为 `ImplDecide.c_req`）；一直追到没有新的 `FvNgxBridge` 常量为止。`FvHttp`、`NginxFV`、标准库里的常量不追（被审计的引理都在 `bridge/theories`）。
+`scripts/impl-deps.py` 扫的是源码。`scripts/impl-deps-term.py` 直接问 Rocq：对各条根定理（脚本中的 `ROOTS`，现为 13 条：两条主定理、`ImplPool.pool_isolation`、`ImplRR.rr_e2e`、`ImplRR.rr_e2e_indexed`、`ImplSD.int_secure`、`ImplEA.int_safe`、`ImplEA2.raw_impl_secure`、`ImplBi.bi_impl_secure`、`ImplExact.bi_impl_secure_exact`、`ImplRI.guarded_xsafe`、`ImplSR.relaxed_xsafe`、`ImplSR2.min_xsafe`）执行 `Print All Dependencies`，由内核列出从根出发经透明定义与不透明证明可达的全部常量（与 `Print Assumptions` 同一遍历，只是报告常量而非公理）；`Set Printing Fully Qualified` 下取其中 `FvNgxBridge.*` 的名字。一次 Rocq 运行做完全部根，构建后约 1 分钟。
 
-这样看到的正是内核里证明项引用的常量：自动化（`auto`、`eauto`、类型类）找到的引理也在内；只在注释里出现的名字、别处同名的声明不在内。它检查的引理表与源码扫描相同，结果也相同：17 条在七条根定理的证明项里，6 条不在。两条主定理各自的闭包约有 6100 个 `FvNgxBridge` 常量。连接池的 `pool_isolation` 经 `pool_secure`、`pu_reach`、`pool_tiles` 用到同一组 17 条：池模型的每个上游连接复用单连接的写出与来源结论，没有绕开它们（`docs/connection-pool.md`）；`rr_e2e` 经 `pool_isolation` 用到同一组（`docs/request-response.md`）；`rr_e2e_indexed` 同样，`rr_e2e` 现在是它的推论；`int_secure` 经 `pool_sd_k3` 与 `rr_e2e_indexed` 用到同一组（`docs/integration.md`）；`int_safe` 经 `int_secure` 用到同一组（`docs/end-to-end-assurance.md`）。
+早先的版本对每个常量用 `Print` 打印证明项（`Set Printing All`），用 `About` 把名字化成规范路径，逐层追到没有新的 `FvNgxBridge` 常量为止；每层要重新启动 Rocq 加载全部模块，CI 上到了约 20 分钟。两种做法给出的依赖表逐字相同（2026-12-19 在 `0d1c669` 上对比）。旧做法的闭包还含归纳类型、构造子与记录字段名（打印归纳类型时会列出），新做法只含证明项实际引用的常量，所以下面的常量数比旧数字小。
+
+这样看到的正是内核里证明项引用的常量：自动化（`auto`、`eauto`、类型类）找到的引理也在内；只在注释里出现的名字、别处同名的声明不在内。它检查的引理表与源码扫描相同，结果也相同：17 条在七条根定理的证明项里，6 条不在。两条主定理各自的闭包约有 3700 个 `FvNgxBridge` 常量（旧做法连同归纳类型与构造子约 6100 个）。连接池的 `pool_isolation` 经 `pool_secure`、`pu_reach`、`pool_tiles` 用到同一组 17 条：池模型的每个上游连接复用单连接的写出与来源结论，没有绕开它们（`docs/connection-pool.md`）；`rr_e2e` 经 `pool_isolation` 用到同一组（`docs/request-response.md`）；`rr_e2e_indexed` 同样，`rr_e2e` 现在是它的推论；`int_secure` 经 `pool_sd_k3` 与 `rr_e2e_indexed` 用到同一组（`docs/integration.md`）；`int_safe` 经 `int_secure` 用到同一组（`docs/end-to-end-assurance.md`）。
 
 三种检查的分工：
 
@@ -156,4 +158,4 @@ hop 2 的前缀定理不受影响，`conn_body_le`、`fwdable_of_parts` 改为�
 
 ## 构建与检查
 
-`nix develop -c dune build bridge/theories`；`scripts/check-assumptions.sh` 的「AD2 provenance and composition」一块；`python3 scripts/impl-deps.py`（`--table` 打印上面的依赖表）；`nix develop -c python3 scripts/impl-deps-term.py`（约 3 分钟）。
+`nix develop -c dune build bridge/theories`；`scripts/check-assumptions.sh` 的「AD2 provenance and composition」一块；`python3 scripts/impl-deps.py`（`--table` 打印上面的依赖表）；`nix develop -c python3 scripts/impl-deps-term.py`（构建后约 1 分钟）。
