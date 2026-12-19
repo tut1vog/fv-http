@@ -23,7 +23,7 @@
     go through the attribution argument (one shared unit forces the same
     send, [firstof_iff] ties "first unit" to the start point).
     [evsafe_iff]: on the domain the two coincide; [seq_evsafe_iff]: on
-    every reachable history with no premise.
+    every history of sequential-stream shape with no premise.
 
     DA18 information loss.  [HopEq]: equality of carriers up to
     extensional footprints; [nobv_respects]: [NoBV] respects it;
@@ -31,7 +31,7 @@
     What [alpha] forgets ([lost_order], [lost_mult]): the order and the
     multiplicity of units inside one receive (different histories, equal
     carriers).  These losses do not change safety ([evsafe_factor]) and
-    vanish on reachable histories, where a receive is an interval and is
+    vanish on histories of sequential-stream shape, where a receive is an interval and is
     determined by its unit set ([DAEvent.seq_recv_set]).  Outside the
     domain [alpha] also invents a start point for an empty receive
     ([reflect_needs_drecv]). *)
