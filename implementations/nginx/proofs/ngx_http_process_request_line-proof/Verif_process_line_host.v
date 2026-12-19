@@ -14,7 +14,7 @@ Set Printing Depth 300.
 Section Host.
 Context {Espec : OracleKind}.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val) (F : fx) (S0 : xs) (mi : st) (gv : globals)
           (tr : list ev) (hp pp : val).
 Local Notation Delta :=
@@ -43,7 +43,7 @@ Proof.
     forward_if (PROP () LOCAL (temp _r (f_r F); temp _c (f_c F); temp _rev (f_rev F);
                                lvar _port tushort pp; lvar _host t_str hp; gvars gv)
       SEP (rec (tr ++ Eacc); REQ F S; junk X; data_at Tsh t_str hv hp;
-           data_at Tsh tushort Vundef pp; func_ptr' (recv_spec rec) (f_fp F); CONF;
+           data_at Tsh tushort Vundef pp; func_ptr' (recv_spec rec) (f_fp F); CONF (f_sc F) gv;
            fold_right_sepcon (GLOB gv))).
     + exfalso. exact H.
     + forward. rewrite (req_focus_host F S), Hhe. unfold GLOB. simpl fold_right_sepcon.
@@ -91,7 +91,8 @@ Proof.
           (vh_port (host_model (bytes sh)) 0 q Vundef)
           (X ++ vh_junk (host_model (bytes sh)) q) sb)].
       * unfold LOCS, FR, GLOB. simpl app. rewrite ?app_assoc.
-        cbn [with_lvl f_r f_c f_rev f_fp]. entailer!!.
+        cbn [with_lvl f_r f_c f_rev f_fp f_sc]. entailer!!.
+      * reflexivity.
       * reflexivity.
       * reflexivity.
       * reflexivity.

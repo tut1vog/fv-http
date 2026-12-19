@@ -28,7 +28,7 @@ Ltac ra_triv := intros; apply andp_left2; first [apply derives_refl | apply FF_l
 Set Printing Depth 300.
 Section Main.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val).
 
 Theorem body_ngx_http_process_request_line :

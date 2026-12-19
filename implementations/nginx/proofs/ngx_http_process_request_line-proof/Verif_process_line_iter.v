@@ -26,7 +26,7 @@ Set Printing Depth 300.
 Section Iter.
 Context {Espec : OracleKind}.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val) (F : fx) (S0 : xs) (mi : st) (o : pf) (gv : globals)
           (tr : list ev) (hp pp : val).
 Local Notation Delta :=
@@ -48,7 +48,7 @@ Proof.
   (* if (rc == NGX_AGAIN) n = ngx_http_read_request_header(r) *)
   forward.
   apply semax_if_seq. forward_if; [|if_abs].
-  forward_call (F, S, tr ++ E1).
+  forward_call (F, S, tr ++ E1, gv).
   Intros vret. destruct vret as [[res E1r] S1]. cbn [fst snd] in *.
   match goal with Hx : RD _ _ _ _ _ _ _ _ |- _ => rename Hx into HRD end.
   assert (Hres : res = NGX_AGAIN \/ res = NGX_ERROR \/ 0 < res).

@@ -10,7 +10,7 @@ From NginxFV Require Import ngx_http_process_request_line Verif_process_line_def
 Section Err.
 Context {Espec : OracleKind}.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val) (F : fx) (S0 : xs) (mi : st) (gv : globals)
           (tr : list ev) (hp pp : val).
 Local Notation Delta :=
@@ -65,7 +65,7 @@ Proof.
                                lvar _port tushort pp; lvar _host t_str hp; gvars gv)
       SEP (rec ((tr ++ Eacc) ++ logif (f_lvl F) (EvLog 7 0 (client_msg gv rc)) ++
                 [EvFinalize (code_of rc) S]);
-           data_at_ Tsh t_str hp; data_at_ Tsh tushort pp; func_ptr' (recv_spec rec) (f_fp F); CONF;
+           data_at_ Tsh t_str hp; data_at_ Tsh tushort pp; func_ptr' (recv_spec rec) (f_fp F); CONF (f_sc F) gv;
            fold_right_sepcon (GLOB gv))).
     + forward_call (F, S, @nil (val * Z), 505, (tr ++ Eacc) ++ logif (f_lvl F) (EvLog 7 0 (client_msg gv rc))).
       assert (rc = 12) by (apply Int64.same_if_eq in H0; apply (f_equal Int64.signed) in H0;

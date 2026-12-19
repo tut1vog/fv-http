@@ -67,18 +67,19 @@ Section DS.
 #[local] Existing Instance D.CompSpecs.
 
 (** The rest of [REQ] around the host bytes [hs, he) of the buffer. *)
+Definition others (F : D.fx) (S : D.xs) : list mpred :=
+  firstn 35 (D.REQL F S) ++ skipn 36 (D.REQL F S).
+
 Definition around (F : D.fx) (S : D.xs) (hs he : Z) : mpred :=
-  fold_right_sepcon (removelast (D.REQL F S)) *
+  fold_right_sepcon (others F S) *
   data_at Tsh (tarray tuchar hs) (sublist 0 hs (D.q_cts (D.x_q S))) (D.x_st S) *
   data_at Tsh (tarray tuchar (D.x_cap S - he)) (sublist he (D.x_cap S) (D.q_cts (D.x_q S)))
     (offset_val he (D.x_st S)).
 
-Lemma reql_last F S : D.REQL F S = removelast (D.REQL F S) ++ [D.cts_at S].
-Proof. reflexivity. Qed.
-
-Lemma req_last F S : D.REQ F S = fold_right_sepcon (removelast (D.REQL F S)) * D.cts_at S.
+Lemma req_last F S : D.REQ F S = fold_right_sepcon (others F S) * D.cts_at S.
 Proof.
-  unfold D.REQ. rewrite reql_last at 1. rewrite fold_right_sepcon_app. cbn [fold_right_sepcon]. rewrite sepcon_emp. reflexivity.
+  unfold D.REQ, others. cbn [D.REQL firstn skipn app fold_right_sepcon].
+  apply pred_ext; cancel.
 Qed.
 
 Lemma req_len F S : 0 <= D.x_cap S -> D.REQ F S |-- !! (Zlength (D.q_cts (D.x_q S)) = D.x_cap S).

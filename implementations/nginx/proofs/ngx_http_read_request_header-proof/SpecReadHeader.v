@@ -63,21 +63,33 @@ Inductive ev : Type :=
 
 Definition flag (z : Z) := z = 0 \/ z = 1.
 
+(** Each structure field by field: the shared shim (UL) has more fields
+    than this function uses, and the contract owns only these. *)
 Definition ev_at sh rev rdy ts :=
-  dat sh t_ev (Vint (Int.repr rdy), Vint (Int.repr ts)) rev.
+  (field_at sh t_ev (DOT _ready) (Vint (Int.repr rdy)) rev *
+   field_at sh t_ev (DOT _timer_set) (Vint (Int.repr ts)) rev)%logic.
 Definition log_at sh lg lvl act :=
   dat sh t_log (Vlong (Int64.repr lvl), act) lg.
 Definition conn_at sh c rev fp lg err :=
-  dat sh t_conn (rev, (fp, (lg, Vint (Int.repr err)))) c.
+  (field_at sh t_conn (DOT _read) rev c *
+   field_at sh t_conn (DOT _recv) fp c *
+   field_at sh t_conn (DOT _log) lg c *
+   field_at sh t_conn (DOT _error) (Vint (Int.repr err)) c)%logic.
+
+Definition cscf_at sh t cscf :=
+  field_at sh t_cscf (DOT _client_header_timeout) (Vlong (Int64.repr t)) cscf.
 
 Definition req_at (sh : share) (F : fx) (q : rq) : mpred :=
-  (dat sh t_req (f_c F, (f_sc F, f_hb F)) (f_r F) *
+  (field_at sh t_req (DOT _connection) (f_c F) (f_r F) *
+  field_at sh t_req (DOT _srv_conf) (f_sc F) (f_r F) *
+  field_at sh t_req (DOT _header_in) (f_hb F) (f_r F) *
   conn_at sh (f_c F) (f_rev F) (f_fp F) (f_lg F) (q_err q) *
   ev_at sh (f_rev F) (q_rdy q) (q_ts q) *
   log_at sh (f_lg F) (f_lvl F) (q_act q) *
-  dat sh t_buf (offset_val (q_pos q) (f_st F),
-               (offset_val (q_last q) (f_st F),
-               (f_st F, offset_val (f_cap F) (f_st F)))) (f_hb F) *
+  field_at sh t_buf (DOT _pos) (offset_val (q_pos q) (f_st F)) (f_hb F) *
+  field_at sh t_buf (DOT _last) (offset_val (q_last q) (f_st F)) (f_hb F) *
+  field_at sh t_buf (DOT _start) (f_st F) (f_hb F) *
+  field_at sh t_buf (DOT _end) (offset_val (f_cap F) (f_st F)) (f_hb F) *
   dat sh (tarray tuchar (f_cap F)) (q_cts q) (f_st F))%logic.
 
 (** The format string of the one log call. *)
@@ -287,7 +299,7 @@ Definition ngx_http_read_request_header_spec :=
     SEP (rec tr; req_at sh F q; func_ptr' recv_spec (f_fp F);
          dat shs t_mod (Vlong (Int64.repr ci)) (gv _ngx_http_core_module);
          dat shs (tarray (tptr tvoid) (Zlength confs)) confs (f_sc F);
-         dat shs t_cscf (Vlong (Int64.repr t)) cscf;
+         cscf_at shs t cscf;
          cstring shs msg_closed (gv ___stringlit_1))
   POST [ tlong ]
     EX res : Z, EX tr' : list ev, EX q' : rq,
@@ -300,7 +312,7 @@ Definition ngx_http_read_request_header_spec :=
     SEP (rec (tr ++ tr'); if res =? NGX_ERROR then emp else req_at sh F q';
          dat shs t_mod (Vlong (Int64.repr ci)) (gv _ngx_http_core_module);
          dat shs (tarray (tptr tvoid) (Zlength confs)) confs (f_sc F);
-         dat shs t_cscf (Vlong (Int64.repr t)) cscf;
+         cscf_at shs t cscf;
          cstring shs msg_closed (gv ___stringlit_1)).
 
 Definition Gprog : funspecs :=

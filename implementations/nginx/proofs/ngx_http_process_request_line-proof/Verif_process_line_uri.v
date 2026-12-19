@@ -35,7 +35,7 @@ Set Printing Depth 300.
 Section Uri.
 Context {Espec : OracleKind}.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val) (F : fx) (S0 : xs) (mi : st) (gv : globals)
           (tr : list ev) (hp pp : val).
 Local Notation Delta :=
@@ -91,7 +91,7 @@ Proof.
   intros K (u & s & xb & ast & ext & Hs & Hu & Hcu & Hus & Hue & Hsub & Hcx & Hqu & Hem & Hux &
             Has & Hargs & Hz0 & Hnorm) SI HI Hbuf Hlen Hst Hcap Hver Hvr Hsrv Hpool Hst0 Hlvl.
   unfold s_uri, ok_at, LOCS, FR, BR, GLOB. simpl app. abbreviate_semax.
-  forward_call (F, line_set S m, u, s, xb, s_cx m, s_qu m, s_em m, ast, ext, tr ++ Eacc).
+  forward_call (F, line_set S m, u, s, xb, s_cx m, s_qu m, s_em m, ast, ext, tr ++ Eacc, gv).
   Intros vret. destruct vret as [[[[rc qu'] pl'] ux'] ars']. cbn [fst snd] in *.
   destruct H as [-> | ->].
   2: { simpl (NGX_ERROR =? NGX_OK). unfold NGX_ERROR. forward_if; [|if_abs].
