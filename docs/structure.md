@@ -258,6 +258,8 @@
 | `theories/ESReachWitness.v` | ES85–ES89 的反例：无合同时离开 `H1Rep`（`any_empty`、`any_out_of_range`）；`ExactRep ⊊ H1Rep`（`exact_strict`）；`refexact_not_exact`；`h1rep_unsafe`；`obs_not_injective`；RFC 参考模型 `rfc_exactrep`、`rfc_strict`；`empty_write_not_h1rep` |
 | `theories/ESPool.v` | ES91–ES100：有限连接池 `PStep`（逻辑连接、槽位、代次，分配、释放、关闭、回收，逐连接 `CompTrace`）；不变量 `es_pinv`；投影 `es_proj_exec`、`pstep_frame`；身份 `es_ids`、`slot_determines`、`gen_inj`；组合定理 `compose_provenance`、`compose_amo`；`es_pool_local`、`es_pool_sd`、`es_pool_safe`；单连接退化 `single_embed` |
 | `theories/ESPoolWitness.v` | ES99–ES100：组合前提的必要性 `w_assign`、`w_isolation`、`w_local`，生命周期不必要 `w_lifecycle`；两条连接交错的可达运行 `two_conns` |
+| `theories/ESRes.v` | ES101–ES109：有限槽位资源模型 `QStep`（槽位代次计数器、排空、内部清除 `QWipe`，运行态不含 ghost）；对应关系 `Sim`、`SlotRel`、`LogRel`；模拟 `res_sim_step`、`res_refines`；所有者与生命周期 `res_owner`、`res_lifecycle`；代次隔离 `res_gen_isolation`、`res_gen_log`、`res_log_prefix`；运行态性质 `RProv`、`RAMO`、`RIds` 与 `res_safe`、`res_ids`、`res_sd`；`LogOK` 拆分 `logok_split`、`compose_provenance_sound`、`compose_amo_unique`；系统级载体 `es_pool_system` |
+| `theories/ESResWitness.v` | ES109–ES110：`LogOK` 各部分的反例 `w_sound`、`w_unique`、`w_complete`；逐连接 SD 推不出来源 `w_sd_not_prov`；容量 1 两代 `cap1_generations`、两槽交错 `two_slots`、实例安全 `lp_res_safe`；不清状态的复用 `w_stale` |
 | `theories/ESObsWitness.v` | ES64、ES66、ES69–ES70：完整历史不可区分 `h_unobservable`；O2 及以下无精确策略 `no_exact_below_o3`；严格包含 `o1_o2_strict`、`o2_o3_strict`；`KD O2` 授权的执行 `i_kd_run` |
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
@@ -279,10 +281,14 @@
 | `theories/PFRoute.v` | PF12–PF17：分解可靠性、充分与必要条件、部分证明、剩余义务、替代路线，四类障碍的语义刻画 |
 | `theories/PFInfo.v` | PF18–PF19：部分证明的信息偏序与单调性，压缩为三值结果的信息丢失 |
 | `theories/PFCons.v` | PF21–PF29：证据状态的可满足性与一致性、空真蕴含、非空保证、有效性桥、证据合并与联合一致、保持一致的信息增长、条件性保证；三级保证（Safe、¬Safe、Violation）；见 `docs/pf-v3.md` |
+| `theories/PFExpress.v` | PF-F03：精确表达与单向性质保持的区别；见 `docs/pf-v5.md` 第 6 节 |
+| `theories/ProfileAssure.v` | PF41–PF49：Profile 理论与 PF 的连接模块（接受语言与解析层的系统、`Upper` 与覆盖、观察一致性、合同证据、候选集合的三个条件、证据合并与单调性、保证边界）；PF 文件不依赖它；见 `docs/pf-v5.md` |
+| `theories/PFAssure.v` | PF51–PF59：证明保证的统一表示（主张、证据方式、假设种类与剩余义务、范围与非空、依赖、串联与并联组合、证据偏序与工程等级、可信基四层、单调性、报告）；只依赖 Stdlib；见 `docs/pf-v6.md` |
+| `theories/AssureMatrix.v` | PF60：连接模块，把 `docs/assurance.md` 的四层、S/M/I/V/C/R 矩阵和三条已有配对定理写成 `PFAssure` 的主张与报告，不修改原定理；PF 文件不依赖它；见 `docs/pf-v6.md` 第 8 节 |
 | `theories/PFTransfer.v` | PF31–PF39：具体与抽象语义、观察映射、覆盖与欠近似、性质保持、安全与违反的迁移、假设迁移、条件性保证与非空性的迁移、多层组合；见 `docs/pf-v4.md` |
 | `theories/ILCore.v` | IL01–IL06、IL08–IL10：接收者族、Weak/Strong/Persistent 三层互操作语言、兼容性与包含、最大与极大、唯一性、空真边界、族反单调性与 Galois 连接、接入 `Refine.compose` 与实例；见 `docs/il-v1.md` |
 | `theories/ILWitness.v` | IL07：抽象接收者上的严格性与空真见证（三层严格、后缀量化、接受不等于一致、Weak 不是可用性、非良构族、极大非最大）；见 `docs/il-v1.md` |
-| `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v4.md` 引用的名字存在 |
+| `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v6.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v` |
 | `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |

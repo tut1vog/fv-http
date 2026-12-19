@@ -28,8 +28,9 @@ flowchart TD
     J["定义充分性 DA"] -->|已证：独立原则 ⇔ SD 载体上的 NoBV| H
     F -->|已证：h2_joint_full、impl_chain_secure、es_h2_async 等| I
     I -.->|概念：等级与证据分类，CI 审计| K["Assurance 与可信基"]
+    PF["证明与证伪 PF<br/>对偶、判定器、三值结果、部分证明、一致性、迁移、保证表示"] -.->|概念：抽象理论；已证：AssureMatrix（矩阵与三条配对定理）| K
+    C1 -->|已证：ProfileAssure（接受语言）| PF
     IL["互操作语言 IL<br/>接收者族、Weak/Strong/Persistent、最大性"] -->|已证：il_compose、il_galois| F
-    PF["证明与证伪 PF<br/>对偶、判定器、三值结果、部分证明、一致性、迁移"] -.->|概念：抽象理论，尚未实例化到 SD/Profile| K
     X["现实中的走私类别<br/>RFC、CWE、PortSwigger、学术文献"] -.->|概念：条件对应（C 级），专家审阅待做 O2-r| H
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
 ```
@@ -52,14 +53,16 @@ flowchart TD
 | 执行语义 → 组合 | 已证 | `ESSim.es_sim`、`ESChainAsync.es_h2_async`、`ESAbortChain.es_h2_xboundary`、`ESCloseChain.es_h2_yfull`、`ESRetryConc.es_z_safe` | 异步 FIFO、部分写入与关闭、重试在各自模型内迁移 SD 的链级结论 |
 | 观察历史 → 重试决定 | 已证 | `ESObs.ks_maximal`、`ESObsDec.es_exec_o01`、`ESObsDec.es_exec_o2`、`ESObsDec.es_exec_o3`、`ESObsDec.es_amo_ks` | 每个观察层级上，最大的可靠重试策略有可执行的精确判定；O2 需要读方接受完整请求（`ESObsDec.AccAll`），这个前提不能无条件删除（`ESObsDecWitness.kd2_needs_acc`），它是否为最弱必要条件仍待研究 |
 | DA 历史 → 执行（反向可达） | 已证（按层级） | `ESReach.contract_layer`、`ESReach.h1rep_layer`、`ESReach.es_da_safety`、`ESReachWitness.exact_strict` | 满足读方合同的实例（并集）恰好产生 `ExactRep` 历史，严格小于 `H1Rep`；单个固定合同实例只到达其子集；`H1Rep` 由一个固定的无合同读方的良构执行产生；RFC 参考模型可达集合的精确刻画仍开放 |
-| 单连接 → 连接池 | 已证（有限连接池，无中止、重试、多路复用） | `ESPool.es_pool_safe`、`ESPool.compose_provenance`、`ESPool.compose_amo`、`ESPoolWitness.w_assign` | 逐连接边界安全加连接隔离、分配完整性、准确的提交记录，推出全局来源与至多一次；只有逐连接安全不够 |
+| 单连接 → 连接池 | 已证（有限连接池，无中止、重试、多路复用） | `ESPool.es_pool_safe`、`ESRes.compose_provenance_sound`、`ESRes.compose_amo_unique`、`ESPoolWitness.w_assign` | 逐连接按位置的请求语义前缀（`LocalBoundary`）加连接隔离与可靠的提交记录推出全局来源；分配完整性加不重复的提交记录推出至多一次；只有逐连接安全不够，逐连接 SD 边界安全也推不出来源 |
+| 逻辑连接池 → 有限资源池 | 已证（前向模拟，槽位复用，无持久连接复用与跨客户端共享） | `ESRes.res_sim_step`、`ESRes.res_refines`、`ESRes.res_safe`、`ESResWitness.w_stale` | 只保存 `N` 个槽位、按代次复用的资源模型被逻辑连接池模拟（清除是内部步骤），ghost 历史不参与调度；全局来源、至多一次与逐连接 SD 安全迁移到运行态性质；复用而不清除旧状态会破坏来源 |
 | 执行语义 → 现实调度 | 待证（外部义务 O10） | `docs/execution-semantics-v6.md` 第 11 节、`docs/execution-semantics-v8.md` 第 9 节 | 无连接池、同一连接上的重试、响应驱动的调度；观察信息按可信建模 |
 | SD v1.0 → 安全性质 | 已证 | `SDConsolidate.h1_msg_boundary`、`SDCore.no_smuggling_iff`、`SDAudit.boundary_not_integrity`、`SDConsolidate.ri_general` | 走私是请求完整性违反的真子类（`SDConsolidate.corruption_strict`） |
 | 组合 → 安全性质 | 已证 | `SDCoreJoint.h2_joint_full`、`SDCoreJoint.h3_joint_full`、`ImplSecure.impl_no_smuggle` | 前提是读写契约与中间节点、后端的 `HopSpec` |
 | DA → SD v1.0 | 已证（数学层） | `DACompare.dtoken_iff`、`DAAbs.evsafe_iff`、`DAH1.nobv_k3`、`DAMux.msafe_iff`、`DAMux.evsafe_msafe` | 从不引用 SD 定义的独立原则出发，在共享载体上重新得到 SD 的判定；独立性由 `scripts/da-indep.py` 检查 |
 | 现实走私类别 → SD v1.0 | 概念（条件对应）；专家审阅待做（外部义务 O2-r） | `DAExternal.bv_iff_readings`、`DAExternal.core_readings`、`docs/da-external-v1.md`、`docs/da-external-v2.md`；`docs/kettle-mapping.md` 只是覆盖证据 | SD 刻画现象层。¬`HopSI` 与 RFC 9112 §11.2、PortSwigger、T-Reqs、Gudifu 的读法有条件对应；¬`Exclusive` 是身份唯一性扩展，无外部文献支持；CWE-444 更宽。读法是否代表作者原意不能由定理担保 |
+| 证明与证伪 PF → Assurance | 概念（PF 内部已证） | `PFDual.calib_not_safe_violation_dne`、`PFDecide.sound_both_iff`、`PFVerdict.unknown_on_both`、`PFRoute.pf15_partial_sound`、`PFInfo.forget_information_loss`、`PFCons.valid_nv`、`PFCons.top_iff_unsat`、`PFTransfer.safe_transfer`、`PFTransfer.spurious_counterexample`；`PFAssure.chain_keeps_hyps`、`PFAssure.level_separation`、`AssureMatrix.report_env_none`；[`pf-v1.md`](pf-v1.md) 到 [`pf-v6.md`](pf-v6.md) | PF 在抽象轨迹语义上说明验证结论凭什么可信：证不出安全与不安全的距离、Unknown 的含义、部分证明的保证、保证非空的条件（一致性、证据合并），以及模型结论迁移到系统所需的覆盖、欠近似与性质保持。还没有把 SD、Profile 或 ES 的结论套进 PF 的 `Sys`、`Route` 中，迁移条件已在抽象层建立（PF-IV）；与 Profile 的连接见下一行。PF-VI 给出统一的保证表示（主张、假设、证据、四层可信基），`theories/AssureMatrix.v` 把 assurance 矩阵与三条配对定理写成主张；逐条审计具体定理是 PF-VII |
+| Profile v1 → 证明与证伪 PF | 已证（接受语言） | `ProfileAssure.upper_covers`、`ProfileAssure.candidate_assurance`、`ProfileAssure.accept_not_parse`、`ProfileAssure.consistency_no_cover`；[`pf-v5.md`](pf-v5.md) | `Upper` 是 PF 的覆盖，候选集合是 PF 的相容世界；结论只关于接受语言与只依赖输入的解析层性质，请求边界等解析结果的性质不随 `Upper` 迁移 |
 | 互操作语言 IL → 组合 | 已证 | `ILCore.compatW_iff`、`ILCore.ILw_is_greatest`、`ILCore.il_galois`、`ILCore.il_compose`、`ILCore.ils_compose_progress`、`ILCore.ilp_exact`、`ILWitness.weak_not_strong`；[`il-v1.md`](il-v1.md) | 对接收者族，`compose` 需要的写出类 `W` 的最大者就是 Weak IL；Strong、Persistent 两层在连接上给出更强的结论。最大性是展开定义即得的基础性质；不依赖定义展开的 IL 刻画与可实现性未做 |
-| 证明与证伪 PF → Assurance | 概念（PF 内部已证） | `PFDual.calib_not_safe_violation_dne`、`PFDecide.sound_both_iff`、`PFVerdict.unknown_on_both`、`PFRoute.pf15_partial_sound`、`PFInfo.forget_information_loss`、`PFCons.valid_nv`、`PFCons.top_iff_unsat`、`PFTransfer.safe_transfer`、`PFTransfer.spurious_counterexample`；[`pf-v1.md`](pf-v1.md) 到 [`pf-v4.md`](pf-v4.md) | PF 在抽象轨迹语义上说明验证结论凭什么可信：证不出安全与不安全的距离、Unknown 的含义、部分证明的保证、保证非空的条件（一致性、证据合并），以及模型结论迁移到系统所需的覆盖、欠近似与性质保持。还没有把 SD、Profile 或 ES 的结论套进 PF 的 `Sys`、`Route` 中，迁移条件已在抽象层建立（PF-IV），实例化到 ES、Profile 是 PF-V |
 | 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 

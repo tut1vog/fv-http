@@ -31,6 +31,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 重试授权 | `ESRetry.RetryPolicy`、`ESRetry.SafeRetry` | 显式的重试策略；`SafeRetry` 只在先前每次尝试都已死亡时重试 |
 | 观察策略 | `ESObs.OPol`、`ESObs.KS`、`ESObsDec.Executable` | 只读前端观察历史的重试策略；`KS` 是给定观察层级下最大的可靠策略；可执行指有 `bool` 程序反映它 |
 | 连接池 | `ESPool.PStep`、`ESPool.GlobalProvenance`、`ESPool.GlobalAMO` | 多条连接交错、一条连接按 FIFO 承载多个请求；全局来源指每个后端提交都对应唯一的全局请求 |
+| 资源池与代次 | `ESRes.QStep`、`ESRes.Sim`、`ESRes.RProv` | 只保存 `N` 个槽位，槽位按代次复用；逻辑连接池作为 ghost 历史，只在证明中出现；运行态性质用（槽位，代次，序号）和连接记下的归属请求陈述 |
 | 可达历史层级 | `ESReach.ObserveExec`、`ESReach.ExactRep`、`ESReach.HContract` | 执行产生的 DA 历史；`ExactRep` 是第 j 条消息恰为第 j 次写入的历史，恰好是满足合同的执行能产生的历史 |
 | 互操作语言 | `ILCore.family`、`ILCore.ILw`、`ILCore.ILs`、`ILCore.ILp` | 给定接收者族，族中每个成员都以相同方式读出的写出；三层分别允许拒绝与关闭、要求接受、要求接受且保留后续字节 |
 | 安全与违反 | `PFTrace.Safe`、`PFTrace.Violation` | 抽象系统上「所有允许轨迹满足 P」与「存在不满足 P 的允许轨迹」；二者的对偶各需要什么逻辑原则见 PF04 |
@@ -38,7 +39,10 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 证明路线与部分证明 | `PFOblig.Route`、`PFOblig.Entails` | 一组充分义务；部分证明状态已经给出的保证 |
 | 非空保证 | `PFCons.SatE`、`PFCons.NVEntails` | 存在与事实相容的世界时，保证才不是空真的 |
 | 覆盖与欠近似 | `PFTransfer.Covers`、`PFTransfer.Reflects` | 模型包含系统的全部观察（迁移安全）；模型的每条轨迹都由系统实现（迁移违反） |
-| 证据等级 | [`assurance.md`](assurance.md) | L1 只读源码、L2 profile 加有限实测、L3 函数模型全称精化、L4 代码层机器证明 |
+| 候选保证的三个条件 | `ProfileAssure.C1`、`ProfileAssure.C2`、`ProfileAssure.C3` | 候选集合非空、某个候选覆盖实现、所有候选安全；三种保证责任：排除空真、连接模型与实现、给出模型层安全。C2 ⇒ C1，迁移只需 C2 ∧ C3 |
+| 保证主张与报告 | `PFAssure.Claim`、`PFAssure.Report` | 主张 = 对象、范围（输入、配置、语义）、目标、假设；报告列出逻辑、精化、外部假设、剩余义务和最终保证（`Full`、`ConditionalOn`、`Open`） |
+| 可信基四层 | `PFAssure.LogicClosed`、`PFAssure.PremiseClosed`、`PFAssure.RefineClosed`、`PFAssure.EnvClosed` | 逻辑闭合、显式前提、精化、部署；互不蕴含，`Print Assumptions` 只检查第一层 |
+| 证据等级 | [`assurance.md`](assurance.md) | L1 只读源码、L2 profile 加有限实测、L3 函数模型全称精化、L4 代码层机器证明；是工程分类，多维证据只成偏序（`PFAssure.no_faithful_level`） |
 
 ## 3. 阅读路径
 
@@ -53,7 +57,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. [`smuggling-theory-summary.md`](smuggling-theory-summary.md)：SD 的定义与六条主要结论，不需要读历次报告。
 2. [`smuggling-core-v1.md`](smuggling-core-v1.md)：冻结接口、38 条核心定理、证明义务。
 3. DA 八个阶段，按顺序：[`da-independence-v1.md`](da-independence-v1.md) → [`da-carrier-v1.md`](da-carrier-v1.md) → [`da-h1-v1.md`](da-h1-v1.md) → [`da-mux-v1.md`](da-mux-v1.md) → [`da-h2obs-v1.md`](da-h2obs-v1.md) → [`da-h3obs-v1.md`](da-h3obs-v1.md) → [`da-external-v1.md`](da-external-v1.md) → [`da-external-v2.md`](da-external-v2.md)。每篇最后一节是结论表；只想知道 SD 与外部文献的关系，直接读 `da-external-v2.md` 第 10 节。
-4. ES 十个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v10.md`](execution-semantics-v10.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略；v9 是 DA 历史的反向可达性；v10 是连接池。
+4. ES 十一个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v11.md`](execution-semantics-v11.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略；v9 是 DA 历史的反向可达性；v10 是连接池；v11 是有限资源池的精化。
 
 ### 证明与证伪
 
@@ -61,6 +65,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 2. [`pf-v2.md`](pf-v2.md)：证明没完成时已经知道什么；第 8 节是诊断边界。
 3. [`pf-v3.md`](pf-v3.md)：保证何时非空、证据何时能合并；第 7 节是各接口「违反」的强度，第 8 节是可信保证的条件。
 4. [`pf-v4.md`](pf-v4.md)：模型里的结论何时适用于系统；第 3 节的表是两个迁移方向各自的条件，第 8 节是迁移边界。
+5. [`pf-v5.md`](pf-v5.md)：已有的 Profile 证据能支持哪些保证；第 7 节是保证矩阵。
+6. [`pf-v6.md`](pf-v6.md)：一条定理通过之后，真实系统得到了什么保证；第 8 节是报告格式与 assurance 矩阵的映射。
 
 ### 互操作语言
 
