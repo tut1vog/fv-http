@@ -133,6 +133,16 @@
       "file": "theories/PrhProj.v",
       "name": "PrhProj.run_headers_sinv",
       "text": "Corollary run_headers_sinv G S0 calls : Calls G S0 calls RGone -> PrhDefs.sinv S0 -> st (s_m S0) = SStart -> (forall it, In it (concat calls) -> cfp (s_cf (i_S it))) -> headers_outcome S0 calls."
+    },
+    {
+      "file": "theories/PrhHand.v",
+      "name": "PrhHand.headers_entry",
+      "text": "Theorem headers_entry G S0 calls : Calls G S0 calls RGone -> PrhDefs.sinv S0 -> Vlong (Int64.repr (pst_code (st (s_m S0)))) = Vlong (Int64.repr 0) -> (forall it, In it (concat calls) -> cfp (s_cf (i_S it))) -> headers_outcome S0 calls."
+    },
+    {
+      "file": "theories/PrhHand.v",
+      "name": "PrhHand.headers_exit",
+      "text": "Theorem headers_exit S2 c k m1' : HRel S2 c -> parse false false (SC.hbuf c) (SC.h_pos c) (SC.h_m c) = OHDone k m1' -> let S3 := after S2 (OHDone k m1') in b_bs (s_buf S3) = b_bs (s_buf S2) /\\ b_pos (s_buf S3) = k + 1 /\\ SC.h_pos c <= k /\\ k < SC.blen (SC.hbuf c) /\\ Zlength (b_bs (s_buf S2)) = SC.blen (SC.hbuf c) /\\ skipn (Z.to_nat (k + 1)) (bytes (b_bs (s_buf S2))) = skipn (Z.to_nat (k + 1)) (SC.hbuf c)."
     }
   ],
   "assumptions": [

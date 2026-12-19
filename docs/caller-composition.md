@@ -246,3 +246,7 @@ fv-http 的 `CallerBody.v` 不再定义 `kcfg`、`KStep`、`KStar`、`lcfg`、`L
 ## CPJ09：组合定理
 
 `CallerCompose.callers_run_c_req`：请求行调用方运行到 NGX_OK（`LStar`）、头部调用方运行到头部结束（`HStar`）、请求体调用方运行到结束（`BodyRun`），各读客户端字节流剩下部分的前缀；再加上 Host 检查通过、`t_handle` 接受头部行、`process_request_header` 返回 NGX_OK 这些写明的前提，`c_req` 接受的请求就是三个调用方的结果，剩下的字节从请求体之后开始。`callers_run_model` 是它在 nginx 模型上的形式。三段运行都是 fv-nginx 投影定理的结论。前提的证据等级与 CPJ 之后的可信基矩阵见 `docs/impl-closure.md` 的 CPJ09、CPJ10 节。CC 段 `Print Assumptions` 117 条，全部闭合。
+
+## CH：调用方之间的交接
+
+`CallerHandoff.unified_c_req` 把 CPJ09 的三段运行接起来：头部调用方从请求行调用方最后一个缓冲区、请求行结束处、sw_start 开始（`head_start`），请求体调用方从头部调用方缓冲区上结束头部的 LF 之后开始（`BodyAt`），客户端字节流定义为三段依次读到的字节（`stream`），于是 CPJ09 的三条前缀前提和三个独立起点不再需要。交接两端由 VST 定理给出：`Verif_process_line_hand.run_headers_state`、`PrhHand.headers_entry`、`PrhHand.headers_exit`；请求体跨缓冲区与跨调用由 `RbHand.lplan_proj`、`RbHand.kcalls_proj` 给出。剩下的人工项（两个单元 shim 之间的字段对应、`create_request` 等函数的初始化、`do_read` 的续读）与更新后的 T3、T7、T10 见 `docs/impl-closure.md` 的 CH 节。CH 段 `Print Assumptions` 16 条，全部闭合。

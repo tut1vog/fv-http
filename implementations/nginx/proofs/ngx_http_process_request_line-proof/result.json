@@ -110,6 +110,21 @@
       "file": "theories/Verif_process_line_proj.v",
       "name": "Verif_process_line_proj.run_headers_stream",
       "text": "Variables (t : Z) (rm ra : val) (F : fx) (gv : globals).; Theorem run_headers_stream S0 s0 p0 o E fin Sh : line_inv S0 s0 p0 PNull fresh o -> q_pos (x_q S0) = p0 -> Run t rm ra F gv S0 fresh E fin -> In (EvHeaders Sh) E -> exists c' s, LStar (Cfg (bytes s0) 0 p0 PNull p0 fresh) c' /\\ cbuf c' = bytes s /\\ let R := parse (cbuf c') (c_pos c') (c_m c') in let G := parse (c_w c') p0 fresh in r_rc G = NGX_OK /\\ r_rc R = NGX_OK /\\ 1000 <= (match r_version G with Some v => v | None => 0 end) /\\ r_version R = r_version G /\\ r_pos G = option_map (fun k => k + c_d c') (r_pos R) /\\ q_pos (x_q Sh) = pos_after (c_pos c') R /\\ q_last (x_q Sh) = Zlength s /\\ sublist 0 (Zlength s) (q_cts (x_q Sh)) = map Vubyte s."
+    },
+    {
+      "file": "theories/Verif_process_line_hand.v",
+      "name": "Verif_process_line_hand.run_headers_state",
+      "text": "Theorem run_headers_state S m E fin c Sh : Run t rm ra F gv S m E fin -> LRep c S -> c_m c = m -> In (EvHeaders Sh) E -> p_state (x_P Sh) = vl 0."
+    },
+    {
+      "file": "theories/Verif_process_line_hand.v",
+      "name": "Verif_process_line_hand.run_headers_stream_state",
+      "text": "Corollary run_headers_stream_state S0 s0 p0 o E fin Sh : line_inv S0 s0 p0 PNull fresh o -> q_pos (x_q S0) = p0 -> Run t rm ra F gv S0 fresh E fin -> In (EvHeaders Sh) E -> p_state (x_P Sh) = vl 0."
+    },
+    {
+      "file": "theories/Verif_process_line_hand.v",
+      "name": "Verif_process_line_hand.line_inv_init",
+      "text": "Lemma line_inv_init S s p0 o : pre_buffer S -> 0 < x_cap S -> Zlength s = q_last (x_q S) -> sublist 0 (Zlength s) (q_cts (x_q S)) = map Vubyte s -> q_pos (x_q S) = p0 -> x_P S = pf_rep o (x_st S) (vl 0) (p_ver o) fresh -> p_cx o = vi 0 -> p_qu o = vi 0 -> p_pl o = vi 0 -> p_em o = vi 0 -> flag (q_err (x_q S)) -> flag (q_rdy (x_q S)) -> flag (q_ts (x_q S)) -> (exists sl sd, l_srv (x_L S) = (vl sl, sd)) -> line_inv S s p0 PNull fresh o."
     }
   ],
   "assumptions": [

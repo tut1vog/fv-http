@@ -2016,6 +2016,32 @@ check_closed "CC caller composition" "$tmp/CheckCC.v" -R _build/default/theories
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 117 ] \
   || { echo "error: expected 117 CC theorems in the list" >&2; exit 1; }
 
+# CH: the callers handed over to each other on one stream (docs/impl-closure.md, CH).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckCH.v" <<'V'
+From FvNgxBridge Require CallerHandoff.
+Print Assumptions CallerHandoff.parse_skipn.
+Print Assumptions CallerHandoff.hcaller_skipn.
+Print Assumptions CallerHandoff.kref_skipn.
+Print Assumptions CallerHandoff.chunked_at.
+Print Assumptions CallerHandoff.linvo_step.
+Print Assumptions CallerHandoff.linvo_star.
+Print Assumptions CallerHandoff.length_at.
+Print Assumptions CallerHandoff.lstar_grow.
+Print Assumptions CallerHandoff.hstar_grow.
+Print Assumptions CallerHandoff.kstar_grow.
+Print Assumptions CallerHandoff.lstarb_grow.
+Print Assumptions CallerHandoff.body_at_grow.
+Print Assumptions CallerHandoff.body_at_c_req.
+Print Assumptions CallerHandoff.run_hdone.
+Print Assumptions CallerHandoff.unified_c_req.
+Print Assumptions CallerHandoff.unified_model.
+V
+check_closed "CH caller handoff" "$tmp/CheckCH.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckCH.v")" -eq 16 ] \
+  || { echo "error: expected 16 CH theorems in the list" >&2; exit 1; }
+
 # bridge/ImplLifecycle.v: lifecycle, reachability and the integrated baseline (docs/impl-evidence.md, BL07-BL10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBL.v" <<'V'
