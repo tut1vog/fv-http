@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | Rocq 内核 | 主理论在 Rocq 9.3 下检查，不含 `Admitted`、不依赖公理 | `scripts/check-assumptions.sh` |
 | 两个工具链 | nginx 的 VST 证明在 Rocq 9.1.1、VST 2.17 下检查；桥接定理在 Rocq 9.3 下检查。两边引用同一份纯模型源文件，由两个工具链分别编译，没有一次内核检查跨过两边 | [`nginx-port.md`](nginx-port.md) 第 4 节 |
-| 被调方合同 | nginx 14 个 VST 单元假设 67 条被调函数合同：8 条有本仓库移植的证明，18 条在 fv-nginx 中有证明但没有移植，41 条没有证明。这三类在本仓库的定理里都是假设：调用方假设的合同与被调方证明的合同之间没有机械化的 `funspec_sub` | `implementations/nginx/callee-contracts.tsv`、[`nginx-port.md`](nginx-port.md) 第 2 节 |
+| 被调方合同 | nginx 14 个 VST 单元假设 67 条被调函数合同：8 条有本仓库移植的证明，18 条在 fv-nginx 中有证明但没有移植，41 条没有证明。这三类在本仓库的定理里都是假设。8 条中的 3 条（`parse_chunked`、`validate_host`、`parse_header_line`）已机器连接（CL：`funspec_sub` 或同一合同，加被调方函数体证明）；另 5 条（`parse_request_line`、两条 `read_request_header`、两条 `alloc_large_header_buffer`）两个单元的结构体布局不同，`funspec_sub` 不成立，要先把被调方证明重做在调用方布局上。已连接的边仍缺程序级链接（`semax_prog`） | `implementations/nginx/callee-contracts.tsv`、`implementations/nginx/contract-links.tsv`、[`nginx-port.md`](nginx-port.md) 第 2 节、[`impl-closure.md`](impl-closure.md) CL 节 |
 | VST 参数 | `Verif_hash_find.base_aligned8`（哈希表基址按 8 字节对齐），`ngx_http_process_request_header-proof` 审计中的唯一额外假设 | [`nginx-port.md`](nginx-port.md) 第 5 节 |
 | CompCert | Clight 语义与 `clightgen` 3.18 的翻译（arm64-macosx 配置，一个单元用 x86_64-linux 的 clightgen） | [`nginx-port.md`](nginx-port.md) 第 4 节 |
 | 模型即规约 | H2 连接状态机、HPACK/QPACK 解码器、nginx 的 H2/H3 翻译、`CompTrace` 等模型定义本身 | [`trusted-base.md`](trusted-base.md) 第 6 节 |
