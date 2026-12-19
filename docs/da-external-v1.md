@@ -229,4 +229,4 @@ SD v1.0 的 `BoundaryViolation` 只在现象层定义：读方报文与写方报
 - **O2-x（Exclusive 子句）**：需要决定是保留 `DupRead` 作为规范选择并单独说明，还是在报告中把 `ChainSmuggling` 区分为「文献核心」（¬`HopSI`）与「扩展」（¬`Exclusive`）两部分。冻结接口不变，这只是文档层面的选择。
 - **O2-c（CWE 范围）**：如果采用 L_CWE，就要把 S 与 `RequestIntegrity` 合起来比较，而不是只用 S。
 - **O2-u（未取到的原文）**：A1 的正文、W1 白皮书全文、A5 的作者与年份。
-- O-e 与 O-d 维持上一阶段的状态；O-a′ 按建议交给 ES 分支。
+- O-e 与 O-d 维持上一阶段的状态；O-a′ 按建议交给 ES 分支（之后已在 ES v9 分层解决，见 [`da-external-v2.md`](da-external-v2.md) 第 10 节）。
