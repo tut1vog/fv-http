@@ -21,7 +21,7 @@
          equal projections make both sides thin, hence rectangular)
       => joint preservation ([IPRect.rect_lift]);
     one side rectangular gives one inclusion only ([IPRect.rect_in_sound],
-    [IPRect.rect_out_complete]).  [pair_strict]: each step is strict --
+    [IPRect.rect_out_complete]).  [jpair_strict]: each step is strict --
     [Row]/[Row] (thin, neither unambiguous), [Full]/[Full] (rectangular,
     neither thin), [Diag]/[Diag] (jointly equal, neither rectangular:
     rectangularity is not necessary for a given pair), [Full]/[Diag]
@@ -175,7 +175,7 @@ Proof.
   intros U. discriminate (U (false, false) (false, true) eq_refl eq_refl).
 Qed.
 
-Theorem pair_strict :
+Theorem jpair_strict :
   (JThin OA OB sshape Row /\ ~ Unambiguous sshape Row) /\
   (JRect OA OB sshape Full /\ ~ JThin OA OB sshape Full) /\
   (IEq sshape sshape (obs_meet OA OB) Diag Diag /\ ~ JRect OA OB sshape Diag) /\
@@ -203,5 +203,5 @@ Qed.
 Theorem shape_lifts : Lifts OA OB sshape Row /\ ~ Lifts OA OB sshape Full.
 Proof.
   split; [apply thin_lifts, (proj1 strict_chain)|].
-  intros L. destruct pair_strict as (_ & _ & _ & _ & C & N). exact (N (L _ sshape Diag C)).
+  intros L. destruct jpair_strict as (_ & _ & _ & _ & C & N). exact (N (L _ sshape Diag C)).
 Qed.

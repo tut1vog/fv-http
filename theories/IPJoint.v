@@ -212,5 +212,5 @@ Section Joint.
 End Joint.
 
 (** IP-I's counterexample is an instance of [indep_loss]: the two coordinates of [bool * bool] are independent. *)
-Theorem pair_indep {A B : Type} : Indep (obs_ker (@fst A B)) (obs_ker (@snd A B)).
+Theorem jpair_indep {A B : Type} : Indep (obs_ker (@fst A B)) (obs_ker (@snd A B)).
 Proof. intros k k'. exists (fst k, snd k'). split; reflexivity. Qed.

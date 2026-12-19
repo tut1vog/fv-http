@@ -115,7 +115,7 @@ Section Rel.
     (MargDet R <-> Thin R).
   Proof.
     intros DA DB. split; [|apply rel_thin_det].
-    intros H. apply thin_jthin. apply (lifts_thin KA KB srel R pair_indep); [intros i j; apply DA|intros i j; apply DB|].
+    intros H. apply thin_jthin. apply (lifts_thin KA KB srel R jpair_indep); [intros i j; apply DA|intros i j; apply DB|].
     intros M2 S2 y [C1 C2].
     assert (E : REq R (fun a b => S2 y (a, b))).
     { apply H, margeq_comp. split; intros p; rewrite seen_rel_of; [apply C1|apply C2]. }
@@ -160,14 +160,14 @@ Theorem ip2_nonvacuous :
   (Rect rrow /\ ~ Rect rdiag) /\ (Thin rrow /\ ~ Thin rdiag) /\ (MargDet rrow /\ ~ MargDet rdiag).
 Proof.
   destruct strict_chain as (Th & NMu & Re & NTh & _ & _).
-  destruct pair_strict as (_ & _ & (Dg & NRe) & _ & Cf & NJ).
+  destruct jpair_strict as (_ & _ & (Dg & NRe) & _ & Cf & NJ).
   assert (NThd : ~ Thin rdiag).
   { intros T. destruct (T false false true true false false true true eq_refl eq_refl eq_refl eq_refl) as [E|E]; discriminate E. }
   split; [split; [exact Cf|]|].
   { intros [H _]. destruct (proj2 (H (true, true)) (seen_intro _ _ _ _ Logic.I)) as (k & E & E'). cbn in E, E'. subst k. cbn in E'. discriminate E'. }
   split; [split; [exact Dg|exact NJ]|]. split; [split; [exact Re|exact NRe]|]. split; [split; [exact Th|exact NTh]|].
   split; [split; [apply unamb_munamb; intros k k' A B; cbn in *; congruence|exact NMu]|].
-  split; [split; [apply pair_indep|exact (proj2 (proj2 lifts_needs_indep))]|].
+  split; [split; [apply jpair_indep|exact (proj2 (proj2 lifts_needs_indep))]|].
   split; [exact shape_lifts|]. split; [split; [apply frect_pair, parity_pair_rect|apply parity_not_frect]|].
   split; [split|].
   - intros a b (b0 & H) _. exact H.

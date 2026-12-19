@@ -12,7 +12,7 @@
 4. **矩形闭包。** `IPRect.JRect`：消息的任意两个意图 k、k′，存在一个意图在 O1 上同 k、在 O2 上同 k′；等价于联合观察等于其投影之积（`IPRect.jrect_iff`）。两边都矩形时逐项保持 ⇔ 联合保持（`IPRect.rect_lift_iff`）。矩形类是使投影决定联合观察的极大类（`IPRect.rect_maximal`）。
 5. **单侧条件（IP16）。** 单侧矩形只恢复一个方向：输入矩形 ⇒ 不发明联合意图（可靠，`IPRect.rect_in_sound`），输出矩形 ⇒ 不丢失联合意图（完备，`IPRect.rect_out_complete`），不能得到精确（`IPRect.one_rect_not_exact`）。**单侧无歧义就足够**得到精确的联合保持（`IPRect.unamb_l_lift`），IP-I 的 `meet_ieq_unamb` 要求两侧；原因是更弱的单侧条件「细」（`IPRect.JThin`）已经足够（`IPRect.thin_l_lift`）。
 6. **充要条件（IP18）。** 在观察者独立且等价关系可判定的前提下：对输入 x，「对任何目标格式、任何解释、任何输出，逐项保持都推出联合保持」⇔ x 是细的（`IPLift.lifts_iff`）；转换形式 `IPLift.lift_iff_thin`。细：x 的任意四个意图 k1、k2、k3、k4，要么 k1、k2 在 O1 上相同，要么 k3、k4 在 O2 上相同；经典地说，就是 x 的歧义只出现在一个字段上。独立性不能去掉（`IPLift.lifts_needs_indep`）。
-7. **条件格**（IP17）：无歧义 ⊊ 交无歧义 ⊊ 细 ⊊ 矩形，每个包含都有严格性反例（`IPLift.strict_chain`）；成对条件的链与严格性见 `IPLift.pair_strict`。
+7. **条件格**（IP17）：无歧义 ⊊ 交无歧义 ⊊ 细 ⊊ 矩形，每个包含都有严格性反例（`IPLift.strict_chain`）；成对条件的链与严格性见 `IPLift.jpair_strict`。
 8. **有限族（IP19）。** 族矩形 `IPFamily.FRect` 下逐项保持推出联合保持（`IPFamily.frect_lift`，族非空）。n = 3 时，所有两两联合观察都保持也不推出整体联合保持（奇偶例：`IPFamily.parity_pairwise`、`IPFamily.parity_not_joint`），两两矩形也不推出族矩形（`IPFamily.parity_pair_rect`、`IPFamily.parity_not_frect`）。
 
 ## 1. 文件与检查
@@ -40,7 +40,7 @@ IP12：`IPJoint.jeq_proj_l`、`IPJoint.jeq_proj_r`、`IPJoint.jeq_comp`（消息
 
 ## 3. IP13：关联信息的丢失
 
-- **独立性** `IPJoint.Indep O1 O2`：任意 k、k′，存在 c 在 O1 上同 k、在 O2 上同 k′。乘积空间的两个坐标核是独立的（`IPJoint.pair_indep`）；平凡观察者与任何观察者独立（`IPInstance2.total_indep`）；两个相同的非平凡观察者不独立（`IPLift.lifts_needs_indep`）。
+- **独立性** `IPJoint.Indep O1 O2`：任意 k、k′，存在 c 在 O1 上同 k、在 O2 上同 k′。乘积空间的两个坐标核是独立的（`IPJoint.jpair_indep`）；平凡观察者与任何观察者独立（`IPInstance2.total_indep`）；两个相同的非平凡观察者不独立（`IPLift.lifts_needs_indep`）。
 - **一般的丢失定理** `IPJoint.indep_loss`：O1、O2 独立，且存在 a ≁₁ a′、b ≁₂ b′，则存在一个解释与两条消息，逐项等价而联合不等价。构造正是 IP-I 例子的抽象形式：{(a,b),(a′,b′)} 对 {(a,b′),(a′,b)}。IP-I 的 `meet_not_ieq` 是它在 bool×bool 上的实例，同一个例子在运行例中为 `IPRect.diag_anti_loss`。
 - **非平凡性不能去掉**：`IPJoint.total_l_lift`、`IPJoint.total_r_lift`，一个观察者平凡时逐项即联合。
 - **去相关化** `IPJoint.sdec S`：把 x 的意图集合换成「O1 上像 x 的某个意图、O2 上像 x 的另一个意图」的全体。它逐项不可见（`IPJoint.sdec_comp`），不丢失联合意图（`IPJoint.sdec_complete`）；它发明联合意图当且仅当 x 不是矩形的（`IPRect.sdec_exact_iff`，需要独立性）。所以「逐项检查」能看到的只是 x 的去相关化：关联信息恰是 x 与其去相关化的差。
@@ -93,7 +93,7 @@ Unambiguous ⊊ MUnamb ⊊ JThin ⊊ JRect
 ```
 
 - `IPLift.thin_pair_rect`：逐项等价时，单侧细推出两侧都细，因而两侧矩形。
-- 严格性 `IPLift.pair_strict`：(`Row`,`Row`) 细而两侧都有歧义；(`Full`,`Full`) 两侧矩形而都不细；(`Diag`,`Diag`) 联合等价而都不矩形（所以对一对给定的消息，矩形性不是必要条件）；(`Full`,`Diag`) 单侧矩形、逐项等价、联合不等价。
+- 严格性 `IPLift.jpair_strict`：(`Row`,`Row`) 细而两侧都有歧义；(`Full`,`Full`) 两侧矩形而都不细；(`Diag`,`Diag`) 联合等价而都不矩形（所以对一对给定的消息，矩形性不是必要条件）；(`Full`,`Diag`) 单侧矩形、逐项等价、联合不等价。
 
 ## 8. IP18：充要条件
 
@@ -163,7 +163,7 @@ Unambiguous ⊊ MUnamb ⊊ JThin ⊊ JRect
 | `IPRect.isub_rect`、`IPRect.rect_lift` | 两侧矩形：逐项 ⇒ 联合 | — |
 | `IPRect.rect_in_sound`、`IPRect.rect_out_complete`、`IPRect.one_rect_not_exact` | 单侧矩形只得一个方向 | — |
 | `IPRect.unamb_l_lift`、`IPRect.thin_l_lift` | 单侧无歧义 / 单侧细：逐项 ⇒ 联合 | — |
-| `IPLift.strict_chain`、`IPLift.pair_strict` | 条件格的严格包含 | — |
+| `IPLift.strict_chain`、`IPLift.jpair_strict` | 条件格的严格包含 | — |
 | `IPLift.lifts_iff`、`IPLift.lift_iff_thin` | 充要条件：提升 ⇔ 细 | 独立、可判定 |
 | `IPLift.lifts_needs_indep` | 独立性不能去掉 | — |
 | `IPFamily.frect_lift` | 族矩形：逐项 ⇒ 族联合 | 族非空 |

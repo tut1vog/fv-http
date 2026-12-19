@@ -293,7 +293,7 @@ IP-II（IP11–IP20，观察者组合与语义关联），详见 [`ip-v2.md`](ip
 | `IPRect.rect_lift`、`IPRect.rect_in_sound`、`IPRect.one_rect_not_exact` | 两侧矩形：逐项 ⇒ 联合；单侧矩形只得一个方向的包含 | — |
 | `IPRect.unamb_l_lift`、`IPRect.thin_l_lift` | 单侧无歧义、单侧细即可提升 | — |
 | `IPLift.lifts_iff`、`IPLift.lift_iff_thin`、`IPLift.lifts_needs_indep` | 输入对所有目标都能提升 ⇔ 输入是细的；独立性不能去掉 | 独立、可判定 |
-| `IPLift.strict_chain`、`IPLift.pair_strict` | 无歧义 ⊊ 交无歧义 ⊊ 细 ⊊ 矩形；成对条件链的严格性 | — |
+| `IPLift.strict_chain`、`IPLift.jpair_strict` | 无歧义 ⊊ 交无歧义 ⊊ 细 ⊊ 矩形；成对条件链的严格性 | — |
 | `IPFamily.frect_lift`、`IPFamily.parity_not_joint` | 族矩形下逐项 ⇒ 族联合；三个字段时两两保持不推出整体保持 | 族非空 |
 | `IPInstance2.rel_det_iff`、`IPInstance2.ip2_nonvacuous` | 关系被投影唯一决定 ⇔ 细；IP-II 各定义的非空实例 | 相等可判定 |
 
