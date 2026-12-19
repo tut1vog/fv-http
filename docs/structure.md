@@ -280,7 +280,10 @@
 | `theories/PFInfo.v` | PF18–PF19：部分证明的信息偏序与单调性，压缩为三值结果的信息丢失 |
 | `theories/PFCons.v` | PF21–PF29：证据状态的可满足性与一致性、空真蕴含、非空保证、有效性桥、证据合并与联合一致、保持一致的信息增长、条件性保证；三级保证（Safe、¬Safe、Violation）；见 `docs/pf-v3.md` |
 | `theories/PFTransfer.v` | PF31–PF39：具体与抽象语义、观察映射、覆盖与欠近似、性质保持、安全与违反的迁移、假设迁移、条件性保证与非空性的迁移、多层组合；见 `docs/pf-v4.md` |
+| `theories/ILCore.v` | IL01–IL06、IL08–IL10：接收者族、Weak/Strong/Persistent 三层互操作语言、兼容性与包含、最大与极大、唯一性、空真边界、族反单调性与 Galois 连接、接入 `Refine.compose` 与实例；见 `docs/il-v1.md` |
+| `theories/ILWitness.v` | IL07：抽象接收者上的严格性与空真见证（三层严格、后缀量化、接受不等于一致、Weak 不是可用性、非良构族、极大非最大）；见 `docs/il-v1.md` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v4.md` 引用的名字存在 |
+| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
