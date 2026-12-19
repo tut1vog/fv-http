@@ -136,7 +136,7 @@
 | `r_remaining` | 剩余义务 |
 | `r_final` | 最终保证：`Full`、`ConditionalOn l`、`Open l` |
 
-- `Full`：剩余为空，且没有用到外部证据（`PFAssure.report_full`）。此时只需信任 Rocq 检查的部分，主张就成立（`PFAssure.report_full_sound_checked`；全部证据可靠时见 `PFAssure.report_full_sound`）。
+- `Full`：剩余为空，且没有用到外部证据（`PFAssure.report_full`）。此时主张成立需要 Rocq 检查的部分可靠，以及 `Derived` 证据可靠（`PFAssure.report_full_sound_checked`；全部证据可靠时见 `PFAssure.report_full_sound`）。第七阶段更正（PF-F06）：`DerivedOK` 是这条定理的前提，计算得到的 `Full` 本身不保证它；只有带可检查派生历史的证书才把它变成定理（`PFCert.cert_derived_ok`、`PFCert.cert_full_sound`），见 [`pf-v7.md`](pf-v7.md) 第 1–2 节。
 - `ConditionalOn l`：剩余为空，`l` 恰好是用到的外部证据，且非空（`PFAssure.report_cond_exact`、`PFAssure.report_cond_lists`）。
 - `Open l`：剩余不空，`l` 就是剩余义务（`PFAssure.report_open_iff`、`PFAssure.report_open_lists`）。
 - 最终保证还要求非空：`Full` 的报告可以属于空范围上的假目标（`PFAssure.full_vacuous`）；`Full` 加非空才给出成立与范围内的见证（`PFAssure.certified_sound`）。
@@ -144,7 +144,7 @@
 **PF60：`AssureMatrix.v`。**
 
 1. **四层。** [`assurance.md`](assurance.md) 第 0.1 节的逻辑、规范、实现、部署对应 `KLogic`、`KPremise`、`KRefine`、`KEnv`（`AssureMatrix.layer_kind_bij`）。这只是标签之间的一一对应，有一处不完全重合：「规范」层问的是 Rocq 定义是否表达了想要的性质，这是主张的 `goal` 本身是否选对，不是任何一个假设能登记的；映射把它记作显式前提，是为了让它出现在报告里。
-2. **多维矩阵。** 第 5 节 S/M/I/V/C/R 表的十三行原样写成向量，「–」记为 `None`（`AssureMatrix.row_nginx` 等）。比较和取最低时把「–」读作 0，即没有该维证据（`AssureMatrix.fill0`）。
+2. **多维矩阵。** 第 5 节 S/M/I/V/C/R 表的十三行原样写成向量，「–」记为 `None`（`AssureMatrix.row_nginx` 等）。比较和取最低时把「–」读作 0，即没有该维证据（`AssureMatrix.vec_na_as_zero`；第七阶段更正 PF-F07：「不适用」与「零证据」分开命名，只取适用维度的是 `AssureMatrix.level_applicable`，见 [`pf-v7.md`](pf-v7.md) 第 3 节）。
    - nginx 与 Envoy、Node 与 Pingora、curl 与 Envoy 不可比较（`AssureMatrix.nginx_envoy_incomparable`、`AssureMatrix.node_pingora_incomparable`、`AssureMatrix.curl_envoy_incomparable`）；HAProxy 按分量不高于 nginx（`AssureMatrix.haproxy_le_nginx`）。
    - 每行取最低的结果见 `AssureMatrix.levels`。Envoy 的等级低于 nginx，但 Envoy 的向量并不低于 nginx（`AssureMatrix.envoy_nginx_level_lossy`）：等级比较出来的先后，向量上不成立。
    - 第 4 节「X → Node.js：L1（前端）/ L3（后端）」取最低是 L1（`AssureMatrix.node_pair_grade`）。

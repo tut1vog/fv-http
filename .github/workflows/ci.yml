@@ -120,6 +120,7 @@ jobs:
           - scripts/check-da.sh                 # definition adequacy (DA)
           - scripts/check-es.sh                 # execution semantics (ES)
           - scripts/check-pf.sh                 # proof and falsification (PF)
+          - scripts/check-il.sh                 # interoperability language (IL)
           - scripts/check-ip.sh                 # intent preservation (IP)
           - scripts/check-assurance.sh          # docs/assurance.md
           - scripts/check-e2e.sh                # docs/assurance-e2e.md
