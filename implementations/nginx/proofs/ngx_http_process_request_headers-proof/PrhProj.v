@@ -298,7 +298,7 @@ Qed.
 Inductive hend (S2 : rs) (c : SC.hcfg) : Prop :=
   | HE_hdone k m1 m1' : parse_of S2 = OHDone k m1 ->
       parse false false (SC.hbuf c) (SC.h_pos c) (SC.h_m c) = OHDone k m1' -> SC.obsH m1 = SC.obsH m1' ->
-      hend S2 c
+      HRel S2 c -> hend S2 c
   | HE_inval m1 m1' : parse_of S2 = OInval m1 ->
       parse false false (SC.hbuf c) (SC.h_pos c) (SC.h_m c) = OInval m1' -> SC.obsI m1 = SC.obsI m1' ->
       hend S2 c
@@ -429,7 +429,7 @@ Proof.
     pose proof (hrel_parse _ _ R Hau) as Ex. rewrite Dn in Ex. cbn [SC.oobs] in Ex. symmetry in Ex.
     destruct (SC.oobs_hdone _ _ _ Ex) as (m1' & E1 & E2).
     exists c. split; [constructor|]. split; [rewrite app_nil_r; reflexivity|].
-    exact (HE_hdone _ _ _ _ _ Dn E1 (eq_sym E2)).
+    exact (HE_hdone _ _ _ _ _ Dn E1 (eq_sym E2) R).
   - (* NGX_AGAIN *)
     pose proof (hrel_parse _ _ R Hau) as Ex. rewrite Dn in Ex. cbn [SC.oobs] in Ex. symmetry in Ex.
     destruct (SC.oobs_again _ _ Ex) as (m1' & E1 & E2).
@@ -569,7 +569,8 @@ Definition headers_outcome (S0 : rs) (calls : list (list itr)) : Prop :=
     | None => True
     | Some S2 =>
         (exists k m1 m1', parse_of S2 = OHDone k m1 /\
-           parse false false (SC.hbuf c) (SC.h_pos c) (SC.h_m c) = OHDone k m1' /\ SC.obsH m1 = SC.obsH m1') \/
+           parse false false (SC.hbuf c) (SC.h_pos c) (SC.h_m c) = OHDone k m1' /\ SC.obsH m1 = SC.obsH m1' /\
+           HRel S2 c) \/
         (exists m1 m1', parse_of S2 = OInval m1 /\
            parse false false (SC.hbuf c) (SC.h_pos c) (SC.h_m c) = OInval m1' /\ SC.obsI m1 = SC.obsI m1') \/
         (exists k m1, parse_of S2 = ODone k m1)
@@ -585,7 +586,7 @@ Proof.
   destruct (calls_proj G S0 calls RGone _ Hc (hrel_init S0 Q P T) Cf) as (c & St & F & it & Hi & Ri & E).
   unfold headers_outcome. exists c, it. split; [exact St|]. split; [exact F|]. split; [exact Hi|]. split; [exact Ri|].
   unfold Ends in E. destruct (i_mid it) as [S2|]; [|exact I].
-  destruct E as [k m1 m1' D1 D2 D3|m1 m1' D1 D2 D3|k m1 D1].
+  destruct E as [k m1 m1' D1 D2 D3 D4|m1 m1' D1 D2 D3|k m1 D1].
   - left. exists k, m1, m1'. auto.
   - right; left. exists m1, m1'. auto.
   - right; right. exists k, m1. exact D1.

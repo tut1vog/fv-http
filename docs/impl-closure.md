@@ -325,8 +325,105 @@ fv-nginx 提交 `6cc6359`（PR 6），`ngx_http_request_body_chunked_filter-proo
 | T3 | 第 4 环 P，第 3 环 M | 第 3 环三段都是 V，组合为 `callers_run_c_req`（P） | 上表的 A 与 M 项：被调方合同重述、第一次调用与段间交接、跨调用、分派与 unique、出错出口、HTTP/0.9 |
 | T7 | 搬移与调用方循环在纯层（P），关系合同与纯层的对应 M | 对应也已机器检查（V）：请求行与头部的搬移、一行结束后的保留字段、过滤器一次调用 | 请求体跨调用的读取与缓冲区管理；`ctx->length` 不建模；容量不建模 |
 
+## CH：调用方交接与跨调用组合
+
+CPJ09 的 `callers_run_c_req` 把三段调用方运行各自从自己的起点开始，再用三条「读到的是剩下字节的前缀」前提拼到一起，段与段之间的交接全是人工对照（CPJ10 表中「第一次调用的状态」「段与段之间的交接」「跨调用」「过滤器输入链」）。CH 把交接写成定理：头部调用方从请求行调用方最后一个缓冲区、请求行结束的位置、sw_start 开始；请求体调用方从头部调用方最后一个缓冲区、结束头部的 LF 之后开始；客户端字节流就**定义**为三段依次读到的字节。
+
+### CH01：迁移之后的依赖
+
+纯层证明都在 `implementations/nginx/bridge/`（理论 `FvNgxBridge`），模型只有 `implementations/nginx/model/` 一份，VST 证明在 `implementations/nginx/proofs/<单元>/`，构建不需要外部 fv-nginx。CH 新增文件（路径相对 `implementations/nginx/`）：
+
+| 文件 | 层 | 内容 |
+| --- | --- | --- |
+| `proofs/ngx_http_process_request_line/Verif_process_line_hand.v` | V | 请求行出口状态（CH04）、第一次调用的不变式（CH03） |
+| `proofs/ngx_http_process_request_headers/PrhHand.v` | V | 头部入口与出口（CH04、CH05） |
+| `proofs/ngx_http_process_request_headers/PrhProj.v`（改） | V | 头部结束出口带上 `HRel`（出口状态与纯层配置的对应） |
+| `proofs/ngx_http_request_body_chunked_filter/RbHand.v` | V | 缓冲区之间的续读 `BCont`、定长整条输入链（CH07）、chunked 跨调用（CH08） |
+| `bridge/CallerHandoff.v` | P | 从偏移开始的调用方（CH06）、交接后的统一运行（CH02、CH09） |
+
+各单元不能互相 `Require`（各自的 shim 结构体不同），所以跨单元的交接在纯层拼接；每个单元导出的是模型语言里的端点。
+
+### CH02：统一的调用方交接关系
+
+`CallerHandoff.head_start c1 k1`：请求行调用方 `Ok` 出口的缓冲区 `cbuf c1`，`b->pos = k1`（解析器返回的结束位置），头部解析状态 `fresh`，没有已收的行。`BodyAt o (hbuf c2) (kh+1) r3 out e3`：请求体调用方从头部调用方的缓冲区 `hbuf c2`、`b->pos = kh+1` 开始；按 `process_request_header` 的输出 `o` 分三种：无正文（不读）、定长（`LC w 0 o n []`，`rb->rest` 为 `content_length_n`）、chunked（`KC w 0 o CStart 0 []`，第一次调用分配 `*rb->chunked`，状态 sw_chunk_start）。
+
+### CH03：请求行的初始状态
+
+`Verif_process_line_hand.line_inv_init`（V）：`wait_request_handler`/`create_request` 交来的状态满足的字段条件（缓冲区、`r->state = 0`、各计数为 0、标志与 `l_srv` 的形状）推出 `line_inv S s p0 PNull fresh o`，即 `run_proj` 的前提。第一个请求 `p0 = 0`；流水线中后续请求 `p0 > 0` 时 `line_inv` 同样成立，但 `c_req` 在偏移 0 上判定，后续请求的移位见下面「仍然留下的」。
+
+### CH04：请求行 → 头部
+
+- `Verif_process_line_hand.run_headers_state`（V）：`Run` 中出现 `EvHeaders Sh`（请求行处理函数调用 `ngx_http_process_request_headers`）时，`Sh` 的 `r->state` 是 0。`run_headers_stream_state` 是从 `line_inv` 出发的版本。
+- `PrhHand.headers_entry`（V）：`r->state` 为 0 的头部第一次调用、`sinv` 与配置成立时，整段调用序列落在 `headers_outcome` 中。
+- 纯层：`head_start` 就是头部调用方在 `HStar` 上的起点；`hcaller_skipn` 说明从偏移开始的头部调用方与在整条流上从该偏移开始的一样（CH06）。
+
+### CH05：头部 → 请求体
+
+- `PrhProj` 的 `headers_outcome` 第一项现在带上出口的 `HRel S2 c`。
+- `PrhHand.headers_exit`（V）：头部结束时 `b->pos = k+1`，缓冲区字节不变，`h_pos c ≤ k < blen (hbuf c)`，并且 `b->pos` 之后的字节就是纯层 `hbuf c` 在 `k+1` 之后的字节。这正是 `BodyAt … (kh+1)` 的起点。
+
+### CH06：统一的逻辑字节流
+
+`CallerHandoff.stream c1 c2 r3 z = firstn (c_d c1) (c_w c1) ++ firstn (h_d c2) (h_w c2) ++ r3 ++ z`：客户端发送的字节就是请求行调用方读到的（扣掉交给头部的部分）、头部调用方读到的（扣掉交给请求体的部分）、请求体调用方读到的，再加上之后的字节 `z`。CPJ09 的三条「前缀」前提因此不再是前提：`lstar_grow`、`hstar_grow`、`kstar_grow`、`lstarb_grow` 说明每段的窗口只增长，`hcaller_skipn`、`kref_skipn`、`chunked_at`、`length_at` 说明从偏移开始的调用方就是 `c_req` 在流的该偏移上的调用。
+
+### CH07：定长过滤器的整条输入链
+
+`RbHand.lplan_proj`（V）：输入链 `L` 中各缓冲区按 `lchain` 相接（`BCont`：后一个缓冲区要么是前一个的延续，要么是读完之后的新缓冲区），过滤器在整条链上的输出是 `lbytes rest L`，`rb->rest` 是 `lplan` 的最后一项，对应纯层 `LStarB` 的一段运行。CPJ 只有一个输入缓冲的 `ostep_proj`。
+
+### CH08：chunked 过滤器跨调用
+
+`RbHand.kcalls_proj`（V）：`KCalls` 是一串过滤器调用，中间各次返回 `NGX_AGAIN`，最后一次返回 `NGX_DONE`；相邻两次之间缓冲区按 `BCont` 相接，chunked 解析状态 `q`、`size` 由上一次交给下一次。这样的一串调用对应纯层 `KStar` 到 `ODone` 的一段运行，输出是各次输出的连接。CPJ 只有一次调用的 `kfinal_proj`。
+
+### CH09：统一的成功运行定理
+
+`CallerHandoff.unified_c_req`（P，`Print Assumptions` 闭合）：
+
+- 请求行调用方从新请求运行到 `NGX_OK`（`LStar` 从 `Cfg w1 0 0 PNull 0 fresh`），版本 ≥ 1000；
+- 头部调用方从 `head_start c1 k1` 运行到头部结束（`HStar`，`OHDone kh m1`）；
+- 请求体调用方从 `hbuf c2` 的 `kh+1` 开始运行完（`BodyAt`）；
+- 以及显式的环境与判定前提：方法与目标位置、Host 检查、头部处理函数 `t_handle`、`process_request_header` 返回 `NGX_OK`、chunked 时 `BodyLater`。
+
+则在 `W := stream c1 c2 r3 z` 上 `c_req early W = CAcc (CReq … ver (h_fs c2) out) (skipn e3 (r3 ++ z)) close`。`unified_model` 经 `c_req_enc` 搬到 `ngx_full_mr_close` 上，前提为 `zs x = stream …`。
+
+与 `callers_run_c_req` 相比少了三条前缀前提和三个独立起点；没有引入新的 `Record` 把交接假设打包，交接本身是 `head_start`、`BodyAt` 的定义加上 CH04、CH05 的 VST 定理。`unified_c_req`、`unified_model` 不在主定理的证明项中（`impl-deps.py` 的 UNUSED）。
+
+### CH10：CH 之后的可信基
+
+**已经消掉的人工假设：**
+
+| 原假设（CPJ10 表） | 等级变化 | 由 |
+| --- | --- | --- |
+| 三段各读客户端剩下字节的前缀（三条 `firstn` 前提） | M → 定义 | `stream`；`*_grow`、`hcaller_skipn`、`chunked_at`、`length_at`（P） |
+| 头部第一次调用从 sw_start 开始，从请求行结束处开始 | M → V + P | `run_headers_state`、`headers_entry`、`head_start` |
+| 请求体第一次调用从结束头部的 LF 之后开始 | M → V + P | `headers_exit`（`HRel` 出口）、`BodyAt` |
+| 请求行第一次调用的状态（`line_inv`） | M → V（从字段条件） | `line_inv_init` |
+| 定长过滤器整条输入链 | M → V | `lplan_proj` |
+| chunked 两次过滤器调用之间 `q`、`size` 的传递 | M → V | `kcalls_proj` |
+
+**仍然留下的（都写在定理前提或交接定义的边上，不是新公理）：**
+
+| 项 | 等级 | 说明 |
+| --- | --- | --- |
+| 两个单元 shim 之间的字段对应 | M | 请求行出口 `Sh` 的 `q_pos`、`q_last`、`cts`、`p_state` 与头部单元 `S0` 的 `b_pos`、`b_bs`、`r->state` 是同一块内存的两种写法；头部出口的 `header_in` 与过滤器的输入缓冲（`process_request`、`read_client_request_body` 没有合同）。两边端点都是 V，连接它们的只是字段改名，归 CL |
+| 头部入口除状态与缓冲区以外的前提 | M | `sinv` 其余部分、`stale_ok`、`free_ok`、`hinv`、`cf_ok`：`create_request` 建立，未从其合同推出（CL） |
+| `line_inv_init` 的字段条件 | M | 由 `create_request`/`wait_request_handler` 建立，这两个函数没有合同（CL） |
+| 缓冲区之间与调用之间的读取 | M | `BCont`：`do_read`/`recv` 只往缓冲区末尾追加或换新缓冲区（T10） |
+| 请求体第一次调用 | M | chunked 的 `q = CStart`、`size = 0`，定长的 `rb->rest = content_length_n`（`read_client_request_body` 的初始化，CL） |
+| 流水线中的后续请求 | M | `p0 > 0` 时 `line_inv` 成立，但没有接到 `c_req` 在偏移 0 上的判定（需要整体移位） |
+| 字节流 | 定义 + M | `c_req` 的输入定义为调用方读到的字节；「这就是客户端在连接上发送的字节」仍是 T10 |
+| 被调方合同重述、分派与 unique、出错出口、HTTP/0.9、配置、容量、fv-nginx 工具链 | 不变 | 同 CPJ10 |
+
+更新后的 T3、T7、T10：
+
+| 项 | CPJ 之后 | CH 之后 | 仍在可信基里的部分 |
+| --- | --- | --- | --- |
+| T3 | 第 3 环三段都是 V，组合为 `callers_run_c_req`（P），起点与段间交接 M | 起点与段间交接为 V（端点）+ P（拼接），组合为 `unified_c_req`（P） | 两个 shim 之间的字段对应、`create_request`/`process_request`/`read_client_request_body` 的初始化（CL）；被调方合同重述（A）；分派与 unique；出错出口；HTTP/0.9；流水线移位 |
+| T7 | 请求体跨调用的读取与缓冲区管理 M | 定长整条输入链、chunked 跨调用的状态传递为 V | `BCont` 本身（`do_read` 没有合同）；`ctx->length` 不建模；容量不建模 |
+| T10 | 每段读的是连接上剩下字节的前缀（M） | 三段之间的前缀关系消掉，字节流由调用方读到的字节定义 | 调用方读到的字节就是连接上客户端发送的字节；`recv` 按序、不丢不重；超时与关闭 |
+
 ## 检查
 
+- `scripts/check-assumptions.sh` 的 CH 块：`CallerHandoff` 的 16 条定理都是 `Closed under the global context`；VST 层的 CH 定理（`Verif_process_line_hand`、`PrhHand`、`RbHand`）在各单元的 `result.json` 的 `statements` 里，由 `tools/audit.py` 审计。
 - `scripts/check-assumptions.sh` 的 IC 块：本阶段 38 条定理都是 `Closed under the global context`。
 - `scripts/impl-deps.py`、`impl-deps-term.py`：`conn_bridge`、`c_handle_all_eq`、`ngx_headers_nonul` 在全部主定理证明项中；`hreads_eq`、`status_bridge` 不在。
 - `scripts/check-impl-closure.py`：IC01 的固定值与 IC02 的对应表。

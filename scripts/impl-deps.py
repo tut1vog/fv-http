@@ -64,6 +64,10 @@ UNUSED = {
     "callers_c_req": "CC08: the three caller loops return c_req's three calls on one stream; same",
     "callers_run_c_req": "CPJ09: the three caller runs (projected from the VST contracts) give c_req's acceptance; a reading of the main theorems, not a step of them",
     "callers_run_model": "CPJ09: same, on the nginx model through c_req_enc",
+    "unified_c_req": "CH09: the callers handed over (line -> headers at b->pos, sw_start; headers -> body past the LF) on the stream they read give c_req's acceptance; a reading of the main theorems, not a step of them",
+    "unified_model": "CH09: same, on the nginx model through c_req_enc",
+    "body_at_c_req": "CH06: the body caller started at an offset of the header caller's buffer gives c_read_body on the stream from that offset; same",
+    "hcaller_skipn": "CH06: hcaller from an offset is hcaller on the stream from that offset; same",
     "callers_model": "CC09: the request the nginx model accepts has the callers' header lines and body (through c_req_enc); a reading of the main theorems, not a step of them",
     "ExchangeRefines": "RC: the universal reader contract; the main theorems assume only ExchangeRefinesOn ResponseDomain (refines_on gives it from the universal one)",
 }
