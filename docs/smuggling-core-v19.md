@@ -1,64 +1,14 @@
 # 请求走私核心定义：收敛版（v19，SD161–SD170）
 
+> v1.0 发布清单见 `smuggling-core-v1.md`，理论总结见 `smuggling-theory-summary.md`。
+
 本阶段回应 v18 复核的 R62–R65：补齐 v18 中强于定理的说法，并给出核心定义的候选稳定版。执行模型不扩展，v13–v18 的冻结定义与哈希全部不变。新证明在 `theories/SDConsolidate.v`（SD161–SD167）和 `theories/SDChainInt.v`（SD168–SD169）。v18 报告中的错误已在原处标「v19 更正」。
 
 类别标注与 v18 相同：**定理**（Rocq 已证）、**模型假设**、**规范选择**、**外部义务**。充分性与必要性分开给出依据。
 
 ## 1. 依赖图
 
-下表由 `scripts/sd-depgraph.py` 生成，`check-sd.sh` 检查它与源码一致。「层」是该文件在 SD 依赖图中的最长依赖链长度。
-
-<!-- sd-depgraph:begin -->
-
-| 文件 | 层 | 定义 | 结论 | 直接依赖的 SD 文件 |
-| --- | --- | --- | --- | --- |
-| `JointRun` | 0 | 4 | 2 | — |
-| `SDExecution` | 0 | 23 | 19 | — |
-| `SDGeneric` | 0 | 13 | 12 | — |
-| `SDObsPos` | 0 | 5 | 2 | — |
-| `SDCorrespondence` | 1 | 25 | 23 | SDExecution |
-| `SDObsJoint` | 1 | 8 | 19 | SDObsPos |
-| `SDTrans` | 1 | 30 | 16 | SDGeneric |
-| `SDSanity` | 2 | 24 | 18 | SDCorrespondence, SDExecution |
-| `SDRelations` | 3 | 15 | 31 | SDCorrespondence, SDExecution, SDSanity |
-| `SDLayers` | 4 | 14 | 17 | SDCorrespondence, SDExecution, SDRelations, SDSanity |
-| `SDCarrier` | 5 | 11 | 31 | SDCorrespondence, SDExecution, SDLayers |
-| `SDH1` | 6 | 9 | 12 | SDCarrier, SDCorrespondence, SDExecution |
-| `SDMsg` | 7 | 28 | 27 | SDCarrier, SDCorrespondence, SDExecution, SDH1 |
-| `SDContract` | 8 | 3 | 8 | SDCarrier, SDCorrespondence, SDExecution, SDH1, SDMsg |
-| `SDObs` | 8 | 4 | 23 | SDCarrier, SDCorrespondence, SDExecution, SDH1, SDMsg |
-| `SDObsH1` | 9 | 3 | 5 | SDCarrier, SDContract, SDCorrespondence, SDExecution, SDH1, SDMsg, SDObsPos |
-| `SDSyntax` | 9 | 18 | 25 | SDCarrier, SDCorrespondence, SDExecution, SDLayers, SDObs |
-| `SDUnique` | 9 | 4 | 14 | SDCarrier, SDCorrespondence, SDExecution, SDH1, SDMsg, SDObs |
-| `SDPoint` | 10 | 14 | 19 | SDCarrier, SDCorrespondence, SDExecution, SDLayers, SDObs, SDSyntax |
-| `SDSynObs` | 11 | 12 | 18 | SDCarrier, SDContract, SDCorrespondence, SDExecution, SDH1, SDLayers, SDMsg, SDObs, SDPoint, SDSyntax |
-| `SDControls` | 12 | 36 | 34 | SDCarrier, SDContract, SDCorrespondence, SDExecution, SDH1, SDLayers, SDMsg, SDObs, SDPoint, SDSynObs, SDSyntax |
-| `SDBridge` | 13 | 4 | 4 | SDControls, SDPoint |
-| `SDCausal` | 13 | 2 | 8 | SDCarrier, SDControls, SDCorrespondence, SDExecution, SDLayers, SDPoint, SDSyntax |
-| `SDNegative` | 13 | 5 | 1 | SDControls, SDPoint |
-| `SDSpec` | 14 | 1 | 3 | SDCarrier, SDCausal, SDContract, SDControls, SDCorrespondence, SDExecution, SDH1, SDLayers, SDMsg, SDPoint, SDSynObs, SDSyntax |
-| `SDGenericH1` | 15 | 3 | 3 | SDCorrespondence, SDGeneric, SDSpec, SDSyntax |
-| `SDGenericWF` | 16 | 10 | 8 | SDCorrespondence, SDGeneric, SDGenericH1, SDSyntax |
-| `SDTransChain` | 16 | 10 | 23 | SDCarrier, SDContract, SDCorrespondence, SDExecution, SDGeneric, SDGenericH1, SDH1, SDMsg, SDObsJoint, SDSyntax, SDTrans |
-| `SDGenericH2` | 17 | 18 | 24 | SDGeneric, SDGenericWF |
-| `SDGenericH3` | 17 | 14 | 17 | SDGeneric, SDGenericWF |
-| `SDTransMulti` | 17 | 36 | 47 | SDGeneric, SDTrans, SDTransChain |
-| `SDGenericH2T` | 18 | 2 | 6 | SDGeneric, SDGenericH2, SDGenericWF |
-| `SDObsInst` | 18 | 3 | 18 | SDGeneric, SDGenericH2, SDGenericH3, SDGenericWF, SDObsPos |
-| `SDTransStrong` | 18 | 6 | 13 | SDGeneric, SDTrans, SDTransChain, SDTransMulti |
-| `SDObsH23` | 19 | 14 | 27 | SDGeneric, SDGenericH2, SDGenericH2T, SDGenericH3, SDGenericWF, SDObsInst, SDObsJoint, SDObsPos |
-| `SDTransH23` | 20 | 17 | 16 | SDCarrier, SDContract, SDCorrespondence, SDExecution, SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDGenericWF, SDH1, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDObsPos, SDSyntax, SDTrans, SDTransChain |
-| `SDTransInst` | 20 | 0 | 2 | SDGeneric, SDGenericH2, SDObsH23, SDTrans |
-| `SDTransJoint` | 21 | 18 | 31 | SDGeneric, SDGenericH1, SDH1, SDMsg, SDObsJoint, SDTrans, SDTransChain, SDTransH23, SDTransMulti, SDTransStrong |
-| `SDTransRun` | 21 | 1 | 9 | SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDTrans, SDTransChain, SDTransH23 |
-| `SDSemPolicy` | 22 | 9 | 16 | SDGeneric, SDGenericH1, SDH1, SDMsg, SDTrans, SDTransChain, SDTransJoint, SDTransMulti |
-| `SDTransJointH` | 22 | 10 | 23 | JointRun, SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDH1, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDTrans, SDTransChain, SDTransH23, SDTransJoint, SDTransMulti, SDTransRun, SDTransStrong |
-| `SDSemJoint` | 23 | 2 | 8 | SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDH1, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDSemPolicy, SDTrans, SDTransChain, SDTransH23, SDTransJoint, SDTransJointH, SDTransMulti, SDTransRun, SDTransStrong |
-| `SDAudit` | 24 | 17 | 23 | SDControls, SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDH1, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDSemJoint, SDSemPolicy, SDSpec, SDSyntax, SDTrans, SDTransChain, SDTransH23, SDTransJoint, SDTransJointH, SDTransMulti, SDTransRun, SDTransStrong |
-| `SDConsolidate` | 25 | 10 | 27 | SDAudit, SDControls, SDCorrespondence, SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDH1, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDSemJoint, SDSemPolicy, SDSpec, SDSyntax, SDTrans, SDTransChain, SDTransH23, SDTransJoint, SDTransJointH, SDTransMulti, SDTransRun, SDTransStrong |
-| `SDChainInt` | 26 | 6 | 14 | SDAudit, SDConsolidate, SDGeneric, SDGenericH1, SDGenericH2, SDGenericH2T, SDGenericH3, SDH1, SDMsg, SDObsH23, SDObsInst, SDObsJoint, SDSemJoint, SDSemPolicy, SDSpec, SDTrans, SDTransChain, SDTransH23, SDTransJoint, SDTransJointH, SDTransMulti, SDTransRun, SDTransStrong |
-
-<!-- sd-depgraph:end -->
+依赖图已移到 `smuggling-core-v1.md` 第 7 节。
 
 ## 2. SD161–SD162：边界违反与 K3 的完整等价（R62）
 

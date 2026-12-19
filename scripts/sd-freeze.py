@@ -120,6 +120,10 @@ ROOTS = [
     ("SDChainInt.chain_spec", "hop spec of the three-hop chain (v19, SD168)"),
     ("SDChainInt.EConf", "end-to-end conformance to a hop spec (v19, SD168)"),
     ("SDChainInt.ChainIntegrity3", "chain-level request integrity (v19, SD169)"),
+    ("SDCore.ChainBoundary", "boundary integrity of every hop of a finite chain (v1.0, SD173)"),
+    ("SDCore.ChainSmuggling", "request smuggling on a finite chain (v1.0, SD173)"),
+    ("SDCore.ChainLife3", "lifecycle guarantees of a three-hop chain (v1.0, SD174)"),
+    ("SDCore.ChainIntegrityFull", "chain integrity with the full lifecycle (v1.0, SD174)"),
 ]
 FOLLOW = re.compile(r"^SD[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")

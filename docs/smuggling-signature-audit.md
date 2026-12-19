@@ -14,7 +14,7 @@
 
 ## 结果
 
-- 当前数目见下方生成节的首行（v19：744 条 SD 结果中 176 条提到契约，新增 7 条来自 SDConsolidate（`h1_exclusive`、`h1_msg_boundary`、`h1_free_boundary`）和 SDChainInt（两个联合执行链级完整性定理及其非空实例）；v18 时为 703 条中 169 条；v17 时为 680 条中 168 条；v16 时为 656 条中 163 条；v15 时为 589 条中 153 条；v14 时为 533 条中 146 条；v13 时为 494 条中 136 条；v12 时为 476 条中 136 条；v11 时为 425 条中 134 条）。
+- 当前数目见下方生成节的首行（v1.0：765 条 SD 结果中 181 条提到契约，新增 5 条来自 SDCore（`h1_smuggling_chain`）和 SDCoreJoint（两个统一定理及其非空实例）；v19 时为 744 条中 176 条，新增 7 条来自 SDConsolidate（`h1_exclusive`、`h1_msg_boundary`、`h1_free_boundary`）和 SDChainInt（两个联合执行链级完整性定理及其非空实例）；v18 时为 703 条中 169 条；v17 时为 680 条中 168 条；v16 时为 656 条中 163 条；v15 时为 589 条中 153 条；v14 时为 533 条中 146 条；v13 时为 494 条中 136 条；v12 时为 476 条中 136 条；v11 时为 425 条中 134 条）。
 - 6 个前提单元格无法判定（`P?`）。它们的证明项在 `let` 或策略生成的结构之后才引入该前提。
 - **2 个前提被证明项判为没有用到**：`SDCarrier.idx_bound` 与 `SDSyntax.locate` 的 `Incr cs`。这两个引理的结论只用列表长度与「最后一个元素」的比较就能推出，不需要单调性。这是签名审计看不到的信息。
 - 稳定性前提一表回答 SD-R13：关于执行的结果里，**只有 `SDUnique.record_unique_on` 用 `StableOn`**。`trace_safe` 的全部推论（`exec_refexact`、`h1_exec_msg_provfree_nms`、`exec_no_swallow` 等）仍然以 `accept_stable` 为前提。
@@ -24,7 +24,7 @@
 
 <!-- sd-signature:begin -->
 
-176 of 744 SD results mention a contract; 6 premise cells are undetermined; 2 contract premises are unused by their proof terms.
+181 of 765 SD results mention a contract; 6 premise cells are undetermined; 2 contract premises are unused by their proof terms.
 
 | theorem | Exec | Reach | RunRec | faithful_tr | accept_stable | StableOn | MsgFaithful | MsgStable | HeadFaithful | WHead | UWF | DWF | InRange | HeadAgree | Incr | Within |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -69,6 +69,11 @@
 | `SDControls.wfb_spec` |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | C |
 | `SDControls.classify_sound` |  |  |  |  |  |  |  |  |  |  |  |  |  | C |  |  |
 | `SDControls.exec_no_swallow` | P |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDCore.h1_smuggling_chain` |  |  |  |  |  |  |  |  |  |  | P | P | P |  | d |  |
+| `SDCoreJoint.h2_joint_full` | C |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDCoreJoint.h3_joint_full` | C |  |  | P | P |  | P |  |  |  |  |  |  |  |  |  |
+| `SDCoreJoint.h2_joint_full_nonvacuous` | C |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `SDCoreJoint.h3_joint_full_nonvacuous` | C |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `SDCorrespondence.incr_mono` |  |  |  |  |  |  |  |  |  |  |  |  |  |  | P |  |
 | `SDCorrespondence.no_desync_provenance` |  |  |  |  |  |  |  |  |  |  |  |  |  |  | P |  |
 | `SDCorrespondence.desync_without_smuggling` |  |  |  |  |  |  |  |  |  |  |  |  |  |  | C |  |
