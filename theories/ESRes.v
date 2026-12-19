@@ -23,8 +23,10 @@
     the logical pool state [z] of [Sim], which no runtime guard reads.
 
     ES103-ES104: opening a slot starts generation [s_gen] and bumps the
-    counter; reclaiming drains the slot; wiping it ([QWipe], an internal
-    step) discards the connection.  [res_owner]: every connection in a
+    counter; reclaiming releases the slot while the back end may still
+    move; wiping it ([QWipe], an internal step) discards the connection.
+    A wipe needs only a reclaim, not that the back end has read what
+    was delivered.  [res_owner]: every connection in a
     slot has exactly one logical owner, the one whose slot and
     generation it carries; [res_lifecycle]: busy implies open, open
     implies held, the generation is below the counter.

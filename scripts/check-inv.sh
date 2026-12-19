@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# INV (invariant framework) branch: every Theorem, Lemma and Corollary in
+# theories/INV*.v is closed under the global context (no Admitted, no
+# axioms); theories/INVCore.v depends on nothing in FvHttp (only Stdlib);
+# no INV section hypothesis assumes an invariant, a preservation or a
+# simulation; the theorem names docs/inv-v1.md cites exist in the sources.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/closed-lib.sh
+
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/INV*.v; then
+  echo "error: unfinished proof or axiom in theories/INV*.v" >&2
+  exit 1
+fi
+if grep -nE '^ *From FvHttp Require' theories/INVCore.v; then
+  echo "error: theories/INVCore.v depends on an FvHttp module" >&2
+  exit 1
+fi
+if grep -nE '^ *(Hypothes[ie]s?|Variables?)\b.*\b(Invariant|IndInv|Preserved|Initiated|FwdSim|EventSafe|HInvariant|Sim)\b' theories/INV*.v; then
+  echo "error: an INV section assumes an invariant or a simulation" >&2
+  exit 1
+fi
+
+dune build $(for f in theories/INV*.v; do echo "./${f%.v}.vo"; done)
+tmp=$(mktemp -d)
+{
+  echo "From FvHttp Require $(for f in theories/INV*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
+  for f in theories/INV*.v; do
+    m=$(basename "${f%.v}")
+    { grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$f" || true; } | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
+  done
+} > "$tmp/CheckINV.v"
+n=$(grep -c '^Print Assumptions' "$tmp/CheckINV.v")
+[ "$n" -ge 20 ] || { echo "error: only $n INV results found" >&2; exit 1; }
+check_closed "invariant-framework" "$tmp/CheckINV.v" -R _build/default/theories FvHttp
+finish_checks
+
+missing=0
+for doc in docs/inv-v1.md; do
+  while read -r ref; do
+    m=${ref%%.*} t=${ref#*.}
+    [ "$t" != v ] || continue
+    if ! grep -qE "^ *(Theorem|Lemma|Corollary|Definition|Fixpoint|Inductive|Record) $t\b" "theories/$m.v"; then
+      echo "error: $doc cites $ref, not found in theories/$m.v" >&2; missing=1
+    fi
+  done < <(grep -oE '`INV[A-Za-z]+\.[A-Za-z_0-9'"'"']+`' "$doc" | tr -d '`' | sort -u)
+done
+[ "$missing" -eq 0 ]
