@@ -1,9 +1,9 @@
-# haproxy-c：HAProxy chunked 与 Content-Length 解析 C 代码的 VST 证明
+# implementations/haproxy：HAProxy chunked 与 Content-Length 解析 C 代码的 VST 证明
 
-`theories/HapChunked.v` 里的 HAProxy chunked 模型和 `theories/HapHeaders.v` 里的 Content-Length 模型（`cl_parse`）是按 C 代码手写的；这里用 VST 证明 HAProxy v3.5.0（commit cf7df90c）的 C 代码确实实现了这个模型，把"手写模型忠实于 C"这一假设换成机器检查的定理。工具链：Rocq 9.1.1、VST 2.17、CompCert 3.18 的 clightgen（`flake.nix`，CompCert 是非自由软件，需要 `NIXPKGS_ALLOW_UNFREE=1 nix develop --impure`）。
+`theories/HapChunked.v` 里的 HAProxy chunked 模型和 `theories/HapHeaders.v` 里的 Content-Length 模型（`cl_parse`）是按 C 代码手写的；这里用 VST 证明 HAProxy v3.5.0（commit cf7df90c）的 C 代码确实实现了这个模型，把"手写模型忠实于 C"这一假设换成机器检查的定理。工具链：Rocq 9.1.1、VST 2.17、CompCert 3.18 的 clightgen（根目录 `flake.nix` 的 `.#haproxy`，CompCert 是非自由软件，需要 `NIXPKGS_ALLOW_UNFREE=1 nix develop --impure .#haproxy`）。
 
 ```
-NIXPKGS_ALLOW_UNFREE=1 nix develop --impure --command make   # 证明 + 公理检查
+NIXPKGS_ALLOW_UNFREE=1 nix develop --impure .#haproxy --command make -C implementations/haproxy   # 证明 + 公理检查
 sh scripts/difftest/run.sh 300000 1                          # 去 goto 副本的差分测试
 sh scripts/difftest/run_clen.sh 300000 1                     # Content-Length 副本的差分测试
 ```

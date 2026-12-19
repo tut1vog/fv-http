@@ -1,6 +1,6 @@
 # Clight-level proofs of HAProxy v3.5.0 h1_headers_to_hdr_list.
 # Toolchain: Rocq 9.1.1 and CompCert 3.18 (clightgen and its Rocq library);
-# VST is not used.  NIXPKGS_ALLOW_UNFREE=1 nix develop --impure .. (the haproxy-c shell)
+# VST is not used.  NIXPKGS_ALLOW_UNFREE=1 nix develop --impure .#haproxy (root flake)
 CLIGHTGEN ?= clightgen
 FVHTTP := $(shell grep '^_fvhttp/' _CoqProject)
 

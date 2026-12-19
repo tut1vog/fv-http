@@ -161,7 +161,7 @@
 
 **影响。** Node D16（Upgrade 之后的字节同一次读丢掉、下一次读照常处理）、curl N1/G9（chunked 之后同一次读到的字节被丢弃，之后才到的留在连接上）；nginx 跨缓冲区续读没有证明；HAProxy 的环形缓冲区外层循环靠差分测试。
 
-**出处。** `docs/node-profile.md` G6；`docs/curl-profile.md` G9；`docs/nginx-bridge.md`「还没有接上的部分」；`haproxy-c/README.md`「没有证明的部分」。
+**出处。** `docs/node-profile.md` G6；`docs/curl-profile.md` G9；`docs/nginx-bridge.md`「还没有接上的部分」；`implementations/haproxy/README.md`「没有证明的部分」。
 
 > **状态：规范侧已补上**（`theories/Reads.v`）。`rd_stream` 以读为单位：每次读追加到缓冲区，取出缓冲区里能取的所有请求。`rd_stream_concat`：它取出的请求与 `stream_fuel` 在拼接后的字节上取出的完全相同，所以读法与切分无关（`rd_split_invariant`）。偏差 `rd_drop`（请求结束时丢掉同一次读里剩下的字节，curl G9、Node D16 的形状）：`rd_drop_split_matters` 证明同样的字节按切分不同读出两条或一条请求。仍未做：nginx 跨缓冲区续读与 HAProxy 环形缓冲区的 C 层证明（属第 12 条）。
 
@@ -209,7 +209,7 @@
 | 实现 | 已接上 | 还靠人工核对或测试 | 出处 |
 | --- | --- | --- | --- |
 | nginx 1.31.10 | 请求行（含交给 `validate_host` 的主机与方法码）、chunked、头部行、`validate_host`、`ngx_http_process_request_header`（`BridgePrh.prh_bridge`）五组桥接定理 | `ngx_http_process_connection`、unique header 检查（fv-nginx 的合同没有纯函数模型，没接；HTTP/2、HTTP/3 上有实测）；1xx 处理；跨缓冲区续读；响应读取、转发、缓存模型全部只靠读源码；fv-nginx 的 `process_request_header` 合同依赖未证明的 `Verif_hash_find.base_aligned8` | `docs/nginx-bridge.md` |
-| HAProxy 3.5.0 | chunked：字符表、`hex2i`、`h1_parse_chunk_ext`、chunk-size 行；Content-Length 值：`http_parse_cont_len_header` 精化 `HapHeaders.cl_parse`（`Verif_clen.body_clen`，untrusted 加固配置）（VST） | 去 goto 改写、结构体赋值改写与环形缓冲区外层循环靠差分测试；`h1_skip_chunk_crlf` 与 `b_peek` 等没证；Content-Length 空值；请求行与字段节（`h1_headers_to_hdr_list`，上千行的 goto 状态机）、整条请求、响应、转发、缓存模型没有 C 层证明；终止性没有证明 | `haproxy-c/README.md` |
+| HAProxy 3.5.0 | chunked：字符表、`hex2i`、`h1_parse_chunk_ext`、chunk-size 行；Content-Length 值：`http_parse_cont_len_header` 精化 `HapHeaders.cl_parse`（`Verif_clen.body_clen`，untrusted 加固配置）（VST） | 去 goto 改写、结构体赋值改写与环形缓冲区外层循环靠差分测试；`h1_skip_chunk_crlf` 与 `b_peek` 等没证；Content-Length 空值；请求行与字段节（`h1_headers_to_hdr_list`，上千行的 goto 状态机）、整条请求、响应、转发、缓存模型没有 C 层证明；终止性没有证明 | `implementations/haproxy/README.md` |
 | curl 8.24.0 | `str_num_base`、`Curl_verify_header`（VST） | 调用方 `curlx_str_numblanks`、`http_header_c`、`http_rw_hd`，chunk 解码器的 17 位上限；`base = 8` 路径 | `docs/curl-profile.md`「与 C 代码的对接」 |
 | Node.js / llhttp 9.5.0 | 无 | `Llhttp.v` 是按 llparse 状态图手写的模型，与生成的 C 代码之间没有机器检查 | `theories/Llhttp.v` |
 | Pingora 0.9.1 / httparse 1.10.1 | 无 | httparse 的 Rocq 模型与 fv-httparse 的 Lean 抽取之间没有等价证明 | `docs/pingora-profile.md`「已知局限」 |

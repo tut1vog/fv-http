@@ -16,9 +16,9 @@ Rocq 定理全部通过，并不等于真实程序满足这些性质。本文把
 
 | 层 | 内容 | 由什么保证 | 在哪里写明 |
 | --- | --- | --- | --- |
-| **逻辑** | Rocq 9.x 内核与其逻辑；定理实际依赖的公理 | 内核检查证明；`Print Assumptions`。主仓库定理不依赖任何公理（0.3 节）；VST/Clight 证明额外依赖 VST 用的排中律、函数外延、Dedekind 实数两条，以及 CompCert 外部调用语义的参数 | `scripts/check-assumptions.sh`、`scripts/check-assurance.sh`、`haproxy-c/README.md`、`vst/` |
+| **逻辑** | Rocq 9.x 内核与其逻辑；定理实际依赖的公理 | 内核检查证明；`Print Assumptions`。主仓库定理不依赖任何公理（0.3 节）；VST/Clight 证明额外依赖 VST 用的排中律、函数外延、Dedekind 实数两条，以及 CompCert 外部调用语义的参数 | `scripts/check-assumptions.sh`、`scripts/check-assurance.sh`、`implementations/haproxy/README.md`、`implementations/curl/` |
 | **规范** | RFC 自然语言被正确理解；`Spec.v`、`Response.v` 等忠实表达这种理解；安全性质（`NoSmuggle`、`faithful`、`waf_no_bypass` 的结论）就是想要的性质；范围外的东西已写明 | **不由内核保证**。证据：ABNF 与机械抽取文法的语言等价、RFC 示例、按文法生成的报文、HTTP Garden 对照、外部 Lean 规约对照、需求审计（`docs/validation.md`） | `docs/validation.md`、`docs/traceability.md`、`docs/modeling-gaps.md` |
-| **实现** | 函数模型与真实代码一致：Clight 语义、clightgen、x86-64 LP64、prelude 宏替换、去 goto 改写、外部函数的规格；没有代码层证明的部分靠转写与实测 | VST/Clight 证明覆盖的部分由内核检查（相对于 CompCert 语义）；其余是第 3 节逐实现列出的人工判断 | 第 3 节；`docs/nginx-bridge.md`；`haproxy-c/README.md` |
+| **实现** | 函数模型与真实代码一致：Clight 语义、clightgen、x86-64 LP64、prelude 宏替换、去 goto 改写、外部函数的规格；没有代码层证明的部分靠转写与实测 | VST/Clight 证明覆盖的部分由内核检查（相对于 CompCert 语义）；其余是第 3 节逐实现列出的人工判断 | 第 3 节；`docs/nginx-bridge.md`；`implementations/haproxy/README.md` |
 | **部署** | 真实部署的版本、配置、拓扑与定理前提一致（默认配置、untrusted 加固、`proxy_request_buffering on` 等） | **不由任何证明保证**，是结论的适用条件 | 各 profile 文档的「配置」节；第 4 节末尾 |
 
 用 AI 写证明不扩大逻辑层：证明仍要过内核。但 AI 写的定义、命题和模型是否正确，属于规范层和实现层，靠的是上表右边两列。
@@ -147,7 +147,7 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 | 实现 | 作为后端（读请求） | 作为前端（写请求） | 模型 ↔ 代码 | 实测 |
 | --- | --- | --- | --- | --- |
 | nginx 1.31.10 | 函数模型 `ngx_req`；对 `XReq` 精确（`ngx_reqline_refines`、`ngx_headers_refines`、`ngx_refines`）；整条请求的接受集合是过近似（不含 URI 规范化、缓冲区上限），按 `gamma_accept_subset` 是可靠方向 | `Pair.ngx_fwd`，读 `ngx_http_proxy_create_request` 的源码写出 | 请求行、头部行、chunked、`validate_host`、`process_request_header` 五组桥接定理连到 fv-nginx 的 VST 证明（`docs/nginx-bridge.md`），在单缓冲区上精确。写出器：`create_request_bridge` 连到 fv-nginx 对 `ngx_http_proxy_create_request` 的 VST 证明（默认配置，`proxy_request_buffering on`），C 写出的字节就是 `ngx_fwd` 的请求，只差每个字段值前一个 SP（「name: value」），后端把它当 OWS 读掉（`ReqFwdSp`）。`process_connection`、unique header、1xx、跨缓冲区续读：只核对过源码 | H2/H3 见证已复现 |
-| HAProxy 3.5.0（untrusted） | 函数模型 `hap_req`；字段节对 `hap_profile` 精确 | `Pair.hap_fwd_req`，读源码 | VST：字符表、`hex2i`、chunk-ext、chunk-size 行、Content-Length 值；`h1_headers_to_hdr_list` 的 Clight 证明进行中（`haproxy-c/h1/`）；去 goto 的改写靠差分测试；**写出器**只读源码 | 见证已在编译出的 haproxy 上复现 |
+| HAProxy 3.5.0（untrusted） | 函数模型 `hap_req`；字段节对 `hap_profile` 精确 | `Pair.hap_fwd_req`，读源码 | VST：字符表、`hex2i`、chunk-ext、chunk-size 行、Content-Length 值；`h1_headers_to_hdr_list` 的 Clight 证明进行中（`implementations/haproxy/h1/`）；去 goto 的改写靠差分测试；**写出器**只读源码 | 见证已在编译出的 haproxy 上复现 |
 | HAProxy trusted | `hap_headers_t`（字段节）；请求层没有模型 | 同上 | 只读源码，`diff/hap_hardening.py` 核对 | 部分 |
 | Node.js 26.15.0 / llhttp 9.5.0 | 函数模型 `ll_req`；字段节对 `node_profile` 精确 | 不作前端 | 照 llparse 状态图手写，与生成出的 C 之间没有机器检查 | 十八条偏差已复现 |
 | Pingora 0.9.1 | 函数模型 `pg_req`（httparse 加 Pingora） | `PingoraFwd.pg_fwd`，读源码 | 与 fv-httparse 的 Lean/Aeneas 抽取之间没有等价证明 | 部分偏差已复现 |

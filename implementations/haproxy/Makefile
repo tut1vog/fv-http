@@ -1,5 +1,5 @@
 # VST proofs of HAProxy v3.5.0 C code against the fv-http models.
-# Toolchain: NIXPKGS_ALLOW_UNFREE=1 nix develop --impure   (CompCert is non-free)
+# Toolchain: NIXPKGS_ALLOW_UNFREE=1 nix develop --impure .#haproxy   (CompCert is non-free)
 # Build:     make
 CLIGHTGEN ?= clightgen
 CLIGHT := theories/Clight/hap_chunk.v theories/Clight/hap_chunk_nogoto.v theories/Clight/hap_clen_nogoto.v
