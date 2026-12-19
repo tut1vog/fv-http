@@ -55,7 +55,7 @@
 - 单元类型 `T` 任意，不排序，也不假设可判定相等；
 - 接收内、接收之间都没有消费顺序。
 
-无序这一点由定理检查：`msafe_rename` 表明，任意可逆的单元重命名都不改变安全性。
+单元名字无关由定理检查：`msafe_rename` 表明，可逆的单元重命名保持安全性。它只说明单元的名字不重要，不能单独推出「任意执行交错都无害」：交错改变的是哪些单元进入哪个接收，这由 `mprod` 与足迹决定，不是重命名。（修正：初版写作「无序」，范围过宽。）
 
 流身份与单元的关系（DA33）：
 
@@ -74,7 +74,7 @@
 
 | 关系 | 定理 |
 | --- | --- |
-| 接收非空时，`MSafe` ⇒ `MSafeUnit` | `msafe_unit` |
+| `MSafe` ⇒ `MSafeUnit`（无前提；初版多带了未使用的 `MNonEmpty`，已删） | `msafe_unit` |
 | 反过来不成立：误声明 | `unit_misclaim` |
 | 声明诚实也不成立：同一流分成两个请求，单元互不相交 | `unit_split` |
 | 接收非空时，`MSafe` ⇔ `MSafeUnit` ∧ `Honest` ∧ `TokLinear` | `msafe_decompose` |
@@ -98,7 +98,7 @@
 
 | 结论 | 前提 | 定理 |
 | --- | --- | --- |
-| `MSafe E` ⇔ NoBV(`beta E`) | 无 | `msafe_iff` |
+| `MSafe E` ⇔ NoBV(`beta E`) | 无额外历史前提；依赖上面两条映射定律（`proj (su t) = Some t`、`ss` 单射） | `msafe_iff` |
 | H2 载体 = `beta`（`h2hist`）：起点相等，足迹外延相等 | 无 | `h2_beta`、`h2_msafe_nobv` |
 | H3 载体 = `beta`（`h3hist`） | 无 | `h3_beta`、`h3_msafe_nobv` |
 | 给定 H2 结构完整性，`MSafe` ⇔ 提交的流互不相同 | `StructIntegrity` | `h2_msafe_si`；路由读方 `h2_msafe_nodup` |
@@ -131,7 +131,7 @@
 | 声明的令牌（流身份） | 必要，不能由单元恢复 | `id_not_from_units` |
 | 接收重数 | 必要（同一流两个请求） | `unit_split` |
 | 首单元 | 不需要 | `mux_safe_not_positional` |
-| 单元名字与顺序、交错方式 | 不影响 | `msafe_rename` |
+| 单元名字 | 不影响（不覆盖交错方式，见第 3 节） | `msafe_rename` |
 | 接收顺序 | 不影响 | `mux_recv_perm` |
 | 发送的重复与顺序 | 不影响 | `mux_send_set` |
 | 经 `beta` 后 | `MSafe` 只依赖起点与足迹（外延） | `msafe_factor` |
@@ -155,7 +155,7 @@
 
 H2/H3 分别还需履行的义务：
 
-- **H2**：读方足迹会漏掉不改变输入的 HEADERS/CONTINUATION 片段（`enter_undercount`）。所以 `MSafe` 只约束改变了输入的帧，不约束全部帧。这些片段是否需要进入安全性质，留给 DA41–50。
+- **H2**：读方足迹会漏掉不改变输入的 HEADERS/CONTINUATION 片段（`enter_undercount`）。所以 `MSafe` 只约束改变了输入的帧，不约束全部帧。这些片段是否需要进入安全性质，留给 DA41–50；结论见 `docs/da-h2obs-v1.md`：对路由读方不影响判定。
 - **H3**：写方会为空块产生空消息（`h3_w_not_nonempty`）。`MSafe` 对此不敏感（令牌有效即可），但「令牌已发出」的含义（看到过流 id，还是发过字节）需要在 DA51–60 明确。
 - **两者**：`h2_chain_msafe`、`h3_chain_msafe` 依赖已有的完整性定理和前端提交唯一性，它们的合同前提照原样继承。
 - **O2**：令牌原则（归属 + 授权唯一）是否就是现实中的走私，仍属外部义务，这里不宣布解决。

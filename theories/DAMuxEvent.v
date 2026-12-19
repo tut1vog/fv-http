@@ -29,16 +29,34 @@
       under which the two coincide.
 
     DA35, token vs unit principles.
-    - [msafe_unit]: [MSafe] gives [MSafeUnit] when receives are nonempty;
+    - [msafe_unit]: [MSafe] gives [MSafeUnit] (no premise);
     - [unit_misclaim]: not conversely, a receive may claim the wrong
       stream (the shape of SD71's misrouting reader);
     - [unit_split]: not even with honest claims: one stream delivered as
       two requests on disjoint units;
     - [msafe_decompose]: on nonempty receives, [MSafe] is exactly
       [MSafeUnit] + [Honest] (each receive's units come from the send it
-      claims) + [TokLinear] (no token claimed twice).
-    - [msafe_rename]: [MSafe] is invariant under any bijective renaming
-      of units, so no global order of units is presupposed. *)
+      claims) + [TokLinear] (no token claimed twice); nonemptiness is used
+      only from right to left, to tie the send of [MSafeUnit] to the claim.
+    - [msafe_three]: with no premise, [MSafe] is [Issued] + [Honest] +
+      [TokLinear].
+    - [msafe_rename]: [MSafe] is preserved by renaming units through any
+      map with a left inverse.  This shows that the definition uses no
+      order or naming of units; it does not by itself show that every
+      interleaving an execution may produce leaves the verdict unchanged
+      (that is a statement about executions, ES).
+
+    DA46-DA47 (observation): two histories with the same skeleton
+    ([SameClaims]: same sends, same production, same list of claimed
+    tokens) differ only in what is observed as consumed.
+    - [same_issued], [same_toklinear]: the skeleton decides [Issued] and
+      [TokLinear];
+    - [obs_exact]: so [MSafe E <-> MSafe E' /\ Honest E] whenever [E'] is
+      honest: an observation gives the verdict of an honest reference
+      observation exactly when it is itself honest;
+    - [obs_honest_iff]: two honest observations give the same verdict,
+      whatever their footprints;
+    - [obs_shrink]: a smaller observation of an honest one is honest. *)
 From Stdlib Require Import List Arith Lia.
 Import ListNotations.
 
@@ -62,6 +80,10 @@ Section Mux.
   Definition Honest (E : mhist) : Prop := forall j s c t, Claims E j s c -> c t -> MSent E s t.
   Definition TokLinear (E : mhist) : Prop := forall j k s c c', Claims E j s c -> Claims E k s c' -> j = k.
 
+  Definition Issued (E : mhist) : Prop := forall j s c, Claims E j s c -> In s (msends E).
+  Definition SameClaims (E E' : mhist) : Prop :=
+    msends E = msends E' /\ (forall t, mprod E t = mprod E' t) /\ map fst (mrecvs E) = map fst (mrecvs E').
+
   Definition Rename (g : T -> T) (E : mhist) : mhist :=
     MHist (msends E) (fun t => mprod E (g t)) (map (fun x => (fst x, fun t => snd x (g t))) (mrecvs E)).
 
@@ -70,9 +92,9 @@ Section Mux.
   Proof. intros S C Ct M. destruct (S j s c C) as (_ & U & _). unfold MSent in *. rewrite (U t Ct) in M. congruence. Qed.
 
   (** ** DA35 *)
-  Theorem msafe_unit E : MNonEmpty E -> MSafe E -> MSafeUnit E.
+  Theorem msafe_unit E : MSafe E -> MSafeUnit E.
   Proof.
-    intros N S. split.
+    intros S. split.
     - intros j s c C. destruct (S j s c C) as (I & U & _). exists s. auto.
     - intros j k s s' c c' t C C' Ct Ct'. destruct (S j s c C) as (_ & U & L). destruct (S k s' c' C') as (_ & U' & _).
       pose proof (U t Ct) as A. pose proof (U' t Ct') as B. unfold MSent in A, B. rewrite A in B. injection B as ->.
@@ -82,7 +104,7 @@ Section Mux.
   Theorem msafe_decompose E : MNonEmpty E -> (MSafe E <-> MSafeUnit E /\ Honest E /\ TokLinear E).
   Proof.
     intros N. split.
-    - intros S. split; [exact (msafe_unit E N S)|]. split.
+    - intros S. split; [exact (msafe_unit E S)|]. split.
       + intros j s c t C Ct. destruct (S j s c C) as (_ & U & _). exact (U t Ct).
       + intros j k s c c' C C'. destruct (S j s c C) as (_ & _ & L). symmetry. exact (L k c' C').
     - intros ((A & _) & H & L) j s c C. destruct (A j s c C) as (s0 & I & U). destruct (N j s c C) as (t & Ct).
@@ -105,11 +127,60 @@ Section Mux.
     - intros k c' C'. apply claims_rename in C' as (c1 & C' & _). exact (L k c1 C').
   Qed.
 
+  Theorem msafe_three E : MSafe E <-> Issued E /\ Honest E /\ TokLinear E.
+  Proof.
+    split.
+    - intros S. split; [intros j s c C; exact (proj1 (S j s c C))|]. split.
+      + intros j s c t C Ct. exact (proj1 (proj2 (S j s c C)) t Ct).
+      + intros j k s c c' C C'. symmetry. exact (proj2 (proj2 (S j s c C)) k c' C').
+    - intros (I & H & L) j s c C. split; [exact (I j s c C)|]. split; [intros t Ct; exact (H j s c t C Ct)|].
+      intros k c' C'. exact (L k j s c' c C' C).
+  Qed.
+
+  Lemma same_claims E E' j s c : SameClaims E E' -> Claims E j s c -> exists c', Claims E' j s c'.
+  Proof.
+    intros (_ & _ & M) C. unfold Claims in *. assert (X : nth_error (map fst (mrecvs E)) j = Some s) by (rewrite nth_error_map, C; reflexivity).
+    rewrite M, nth_error_map in X. destruct (nth_error (mrecvs E') j) as [[s' c']|]; cbn in X; [injection X as ->; eauto|discriminate].
+  Qed.
+
+  Lemma same_sym E E' : SameClaims E E' -> SameClaims E' E.
+  Proof. intros (A & B & C). split; [auto|split; [intros t; symmetry; apply B|auto]]. Qed.
+
+  Theorem same_issued E E' : SameClaims E E' -> Issued E -> Issued E'.
+  Proof.
+    intros Q I j s c C. destruct (same_claims E' E j s c (same_sym E E' Q) C) as (c0 & C0).
+    destruct Q as (A & _). rewrite <- A. exact (I j s c0 C0).
+  Qed.
+
+  Theorem same_toklinear E E' : SameClaims E E' -> TokLinear E -> TokLinear E'.
+  Proof.
+    intros Q L j k s c c' C C'. destruct (same_claims E' E j s c (same_sym E E' Q) C) as (c0 & C0).
+    destruct (same_claims E' E k s c' (same_sym E E' Q) C') as (c1 & C1). exact (L j k s c0 c1 C0 C1).
+  Qed.
+
+  Theorem obs_exact E E' : SameClaims E E' -> Honest E' -> (MSafe E <-> MSafe E' /\ Honest E).
+  Proof.
+    intros Q H'. rewrite !msafe_three. split.
+    - intros (I & H & L). split; [split; [exact (same_issued E E' Q I)|split; [exact H'|exact (same_toklinear E E' Q L)]]|exact H].
+    - intros ((I & _ & L) & H). split; [exact (same_issued E' E (same_sym E E' Q) I)|].
+      split; [exact H|exact (same_toklinear E' E (same_sym E E' Q) L)].
+  Qed.
+
+  Theorem obs_honest_iff E E' : SameClaims E E' -> Honest E -> Honest E' -> (MSafe E <-> MSafe E').
+  Proof. intros Q H H'. rewrite (obs_exact E E' Q H'). tauto. Qed.
+
+  Theorem obs_shrink E E' : SameClaims E E' ->
+    (forall j s c c' t, Claims E j s c -> Claims E' j s c' -> c t -> c' t) -> Honest E' -> Honest E.
+  Proof.
+    intros Q Sub H' j s c t C Ct. destruct (same_claims E E' j s c Q C) as (c' & C').
+    destruct Q as (_ & P & _). unfold MSent. rewrite P. exact (H' j s c' t C' (Sub j s c c' t C C' Ct)).
+  Qed.
 End Mux.
 
 Arguments MHist {T}. Arguments msends {T}. Arguments mprod {T}. Arguments mrecvs {T}.
 Arguments MSent {T}. Arguments Claims {T}. Arguments MSafe {T}. Arguments MSafeUnit {T}.
 Arguments MNonEmpty {T}. Arguments Honest {T}. Arguments TokLinear {T}. Arguments Rename {T}.
+Arguments Issued {T}. Arguments SameClaims {T}.
 
 (** ** Witnesses, units are numbers.  Unit 0 and 1 are produced by sends 0 and 1. *)
 Definition prod2 (t : nat) : option nat := match t with 0 => Some 0 | 1 => Some 1 | _ => None end.
