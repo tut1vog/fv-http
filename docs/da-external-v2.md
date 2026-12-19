@@ -237,7 +237,7 @@ CWE-444 描述的是中间方对请求（或响应）的解释与端点不一致
 | O2-r 专家审阅 | 外部 |
 | O-e H2 实际来源 | 暂缓 |
 | O-d 可达历史在 `mhist` 中的像 | 暂缓 |
-| O-a′ H1 可表示历史的反向可达性 | ES 分支 |
+| O-a′ H1 可表示历史的反向可达性 | ES 分支（已于 ES v9 分层解决，见下方阶段闭合表） |
 
 ### 阶段闭合（2026-12-19）
 
@@ -250,7 +250,7 @@ DA01–DA80 阶段闭合，DA 分支进入维护状态，不再开启 DA81。DA 
 | O2.3 | 开放，按来源保留 |
 | O2.4 | 部分成立，与 O11 关联 |
 | O2-r | 开放，外部审阅 |
-| O-a′ | 开放，转入 ES 分支 |
+| O-a′ | 主问题分层解决（ES v9）：H_RFC ⊊ HContract = ExactRep ⊊ H1Rep（`ESReachWitness.rfc_exactrep`、`ESReachWitness.rfc_strict`、`ESReach.contract_layer`、`ESReachWitness.exact_strict`）。HContract 对满足合同的实例取存在量化；对单个固定的合同实例 I，一般只有 H_I ⊆ ExactRep（`ESReach.exec_exactrep`）。余项留在 ES：RFC 参考模型可达集合的精确刻画、无合同实例并集的完整刻画、“不写空请求”前提与 `AccAll` 的最弱形式 |
 | O-d | 开放，延后 |
 | O-e | 开放，延后 |
 
