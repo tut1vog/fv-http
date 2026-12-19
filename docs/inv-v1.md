@@ -87,7 +87,7 @@ ES01–ES110 中每个执行模型都用自己的归纳证明自己的不变量�
 | `INVPool.pool_log_event`、`INVPool.res_log_event` | `ESRes.res_log_prefix` | 一步的日志引理 |
 | `INVPool.res_fwdsim` | `ESRes.sim_init`、`ESRes.res_sim_step` | 无，把清除对应到停顿 |
 | `INVPool.res_ids_inv`、`INVPool.res_life_inv` | `ESPool.gen_inj`、`PInv` | 两个桥接引理 `INVPool.ids_bridge`、`INVPool.life_bridge`，只用 `Sim` 与 `PInv` |
-| `INVPool.res_prov_inv` | `ESRes.res_safe` | 桥接需要具体可达性 |
+| `INVPool.res_prov_inv` | `ESPool.GlobalProvenance`、`ESRes.res_src` | 桥接 `INVPool.prov_bridge` 经 `LogRel` 读出抽象来源；具体可达性只用于“提交时记录了来源”（INV11 改写，见 [`inv-v2.md`](inv-v2.md) 第 1 节） |
 
 `ESPool.es_pinv` 与 `INVPool.pinv_invariant` 是同一结论，后者只用两个局部义务；`ESRes.res_ids` 与 `INVPool.res_ids_inv` 也是，后者不再对资源模型做归纳，而是通过模拟从抽象不变量得到。
 
@@ -113,6 +113,6 @@ ES01–ES110 中每个执行模型都用自己的归纳证明自己的不变量�
 
 1. 第一阶段只接入了 `PStep`、`QStep` 和新的共享连接模型；其余 ES 模型的接入按上表进行，尚未完成。
 2. 框架只有安全性（不变量、历史、事件）；活性、公平性没有涉及。
-3. 模拟只有前向形式；反向模拟、双模拟、精化的复合（`QStep ⪯ PStep ⪯ …`）留到下一阶段。
-4. 不变量的分类（INV-II：结构、身份、来源、生命周期等）与它们之间的依赖图尚未建立。
+3. 模拟只有前向形式；反向模拟、双模拟留到之后。精化的复合与多投影已在 INV-II 建立（[`inv-v2.md`](inv-v2.md)）。
+4. 不变量的分类与依赖已在 INV-II 建立（[`inv-v2.md`](inv-v2.md) 第 2、6 节）。
 5. 全部结论是模型内的证明，没有在任何真实实现或环境中运行。

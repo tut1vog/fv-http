@@ -105,7 +105,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES120）
+## 7. 执行语义 ES（ES01–ES130）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -152,8 +152,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESShare.share_lifecycle`、`ESShare.share_proj` | 持久连接的存活、占用、在途、等待；每个已分配请求已提交或在途；投影合法 | 无 |
 | `ESShare.pool_logmono`、`ESShare.share_client_order`、`ESShareWitness.cross_conn_inversion` | 同一连接上提交按连接内顺序记录；同一客户端同一连接上按客户端顺序完成；跨连接可以反序 | 无；反例为具体实例 |
 | `ESShareWitness.shared_persistent` | 一条连接先后承载两个客户端的请求，后提交的客户端先完成，来源各归其主 | 具体实例 |
+| `ESUnify.unify_res`、`ESUnify.unify_share`、`ESUnify.unify_paths` | 共享客户端加有限槽位的统一模型被资源模型（函数 `aR`）和共享模型（关系 `RS`）多步模拟；两条复合路径到连接池 | 无 |
+| `ESUnify.unify_obs`、`ESUnify.unify_obs_full` | 两条路径在请求序列、计数、应答上相容；再加每个应答归属的请求 | `unify_obs_full`：读方合同 |
+| `ESUnify.unify_safe`、`ESUnify.unify_ids`、`ESUnify.unify_classes` | 每条提交有派发来源与客户端、读到的请求相关；没有提交被回答两次；（槽位，代次，序号）唯一；完整身份链；分类不变量族 | 读方合同 |
+| `ESUnify.unify_sd`、`ESUnify.unify_gen_isolation`、`ESUnify.unify_lifecycle`、`ESUnify.unify_dispatch` | 槽位中的连接 `SmugglingFree`、是合法执行、生命周期合法；派发每客户端 FIFO 且不重复 | `unify_sd`：读方合同、`MsgFaithful`、不写空请求 |
+| `ESUnify.unify_client_order`、`ESUnifyWitness.unify_cross_slot` | 同一客户端在同一（槽位，代次）上按客户端顺序提交；不同槽位可以反序 | 无；反例为具体实例 |
+| `ESUnifyWitness.unify_multi_gen` | 一个槽位、两个客户端、两个代次的运行 | 具体实例 |
 
-## 9. 统一不变量框架 INV（INV01–INV10）
+## 9. 统一不变量框架 INV（INV01–INV20）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -166,7 +172,13 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVCore.hist_iff`、`INVCore.event_iff`、`INVCore.state_as_history`、`INVCore.event_local` | 历史不变量与事件安全是历史扩展系统的状态不变量；状态不变量是历史不变量的特例；逐步检查得事件安全 | — |
 | `INVCore.sim_reach`、`INVCore.sim_reach_star`、`INVCore.inv_transfer`、`INVCore.inv_transfer_reach`、`INVCore.inv_transfer_star` | 带停顿或多步的前向模拟下，具体可达状态与抽象可达状态相关，抽象不变量经桥接迁移 | 模拟由局部义务证明 |
 | `INVPool.pinv_ind`、`INVPool.pool_log_event`、`INVPool.res_fwdsim` | `PInv` 是归纳不变量；日志只增是事件安全；资源池到连接池的前向模拟 | 无 |
-| `INVPool.res_ids_inv`、`INVPool.res_life_inv`、`INVPool.res_prov_inv` | 资源池的身份、生命周期、来源经模拟从连接池迁移 | `res_prov_inv`：读方合同 |
+| `INVPool.res_ids_inv`、`INVPool.res_life_inv`、`INVPool.res_prov_inv`、`INVPool.res_amo_inv` | 资源池的身份、生命周期、来源、至多一次经模拟从连接池迁移；来源的桥接经 `LogRel` 读出抽象的 `GlobalProvenance`，不调用 `res_safe` | `res_prov_inv`、`res_amo_inv`：读方合同 |
+| `INVCompose.inv_allk`、`INVCompose.inv_select` | 带类别的性质族是不变量当且仅当每个成员是；按类选取保持 | — |
+| `INVCompose.reach_implies_inv`、`INVCompose.rel_implies_inv`、`INVCompose.reach_equiv_inv`、`INVCompose.depends_inv`、`INVCompose.reach_implies_strict` | 可达蕴含、相对蕴含、可达等价下迁移不变量；依赖的性质都是不变量则被依赖者是；可达蕴含严格弱于全状态蕴含 | 反例为具体实例 |
+| `INVCompose.simultaneous_inv`、`INVCompose.post_dep_inv`、`INVCompose.post_cycle_unsound` | 前状态上的循环依赖可以同步归纳；后状态上可用已证不变量；后状态上的循环假设不成立 | 反例为具体实例 |
+| `INVCompose.fwdsim_compose`、`INVCompose.fwdsim_star_compose`、`INVCompose.star_lift` | 带停顿、多步的前向模拟可以复合 | 模拟由局部义务证明 |
+| `INVCompose.joint_transfer`、`INVCompose.joint_bridge` | 两个抽象的不变量在具体系统上联合成立 | — |
+| `INVCompose.compatible_via`、`INVCompose.common_transfer`、`INVCompose.proj_incompatible` | 观察相容由共同的具体观察推出，相容时观察性质跨抽象迁移；两条模拟分别存在不保证相容 | 反例为具体实例 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 

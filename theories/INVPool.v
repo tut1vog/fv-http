@@ -15,9 +15,12 @@
     - [res_ids_inv], [res_life_inv]: two resource invariants obtained by
       [INVCore.inv_transfer] from [PInv] through bridges stated on
       [Sim] alone ([ids_bridge], [life_bridge]);
-    - [res_prov_inv]: under the reader contract, [ESRes.RProv] by
-      [INVCore.inv_transfer_reach], whose bridge also uses the concrete
-      run ([ESRes.res_src]).
+    - [res_prov_inv] (INV11): under the reader contract, [ESRes.RProv] by
+      [INVCore.inv_transfer_reach] from the pool's [GlobalProvenance];
+      the bridge [prov_bridge] goes through [ESRes.LogRel] and uses of
+      the concrete run only that each commit recorded a source
+      ([ESRes.res_src]), not [ESRes.res_safe]; [res_amo_inv]: [ESRes.RAMO]
+      from [GlobalAMO] through [amo_bridge].
 
     Model only. *)
 From Stdlib Require Import List Arith Lia.
@@ -118,14 +121,46 @@ Section Pool.
       destruct (es_pool_safe A W Q Q' L wb view R P mr fwd N Hf Hs z H) as (_ & _ & _ & _ & _ & G & M). split; assumption.
     Qed.
 
-    (** The bridge needs the concrete run: the attribution recorded at a commit. *)
+    (** INV11.  The bridge reads the abstract [GlobalProvenance] through
+        the correspondence: [LogRel] maps a runtime commit to a pool
+        commit on the same connection and index, the source it recorded
+        to the pool connection's request, [Isolation] bounds that request
+        by [p_next].  Its only concrete fact is that each commit recorded
+        a source ([ESRes.res_src]); [ESRes.res_safe] is not used. *)
+    Lemma prov_bridge r z : Forall (fun e => l_src Q' e <> None) (q_log A W Q' L r) -> Sim A W Q' L N r z ->
+      PInv A W Q' L wb P mr fwd N z -> GlobalProvenance A W Q Q' L view R fwd z -> RProv A W Q Q' L view R fwd r.
+    Proof.
+      intros Fs (Eq & En & _ & _ & Lg) (_ & Is & _) Gp m e Em.
+      destruct (l_src Q' e) as [g|] eqn:Eg; [|exfalso; exact (proj1 (Forall_forall _ _) Fs e (nth_error_In _ _ Em) Eg)].
+      destruct (forall2_nth_l _ _ _ m e Lg Em) as ([[i j] q] & Ea & (c & Ec & _ & _ & _ & H4 & H5)).
+      destruct (Gp m i j q Ea) as (c0 & g0 & x & Ec0 & Eg0 & Ex & Rq). rewrite Ec in Ec0. injection Ec0 as <-.
+      rewrite (H5 g Eg) in Eg0. injection Eg0 as <-.
+      exists g, x. split; [reflexivity|].
+      split; [rewrite En; exact (owns_lt A W Q' L fwd _ _ c g (Is i c Ec) (nth_error_In _ _ (H5 g Eg)))|].
+      rewrite Eq, H4. split; assumption.
+    Qed.
+
     Theorem res_prov_inv : Invariant rst (rev W L) QInit QSt (RProv A W Q Q' L view R fwd).
     Proof.
       apply (inv_transfer_reach _ _ _ _ _ _ _ _ _
                (fun z => PInv A W Q' L wb P mr fwd N z /\ GlobalProvenance A W Q Q' L view R fwd z) _ res_fwdsim).
       - exact (inv_and _ _ _ _ _ _ pinv_invariant (fun z H => proj1 (pool_safe_inv z H))).
-      - intros r z Hr (_ & _ & _ & _ & Lg) _. apply qreach_iff in Hr.
-        exact (proj1 (res_safe A W Q Q' L wb view R P mr fwd N Hf Hs r Hr)).
+      - intros r z Hr Sz (Pz & Gz). apply qreach_iff in Hr.
+        exact (prov_bridge r z (res_src A W Q Q' L wb view R P mr fwd N Hf Hs r Hr) Sz Pz Gz).
+    Qed.
+
+    (** At most once, from the abstract [GlobalAMO] alone. *)
+    Lemma amo_bridge r z : Sim A W Q' L N r z -> GlobalAMO A W Q' L z -> RAMO A W Q' L r.
+    Proof.
+      intros (_ & _ & _ & _ & Lg) Am m m' e e' g Em Em' Eg Eg'.
+      destruct (forall2_nth_l _ _ _ m e Lg Em) as ([[i j] q] & Ea & (c & Ec & _ & _ & _ & _ & H5)).
+      destruct (forall2_nth_l _ _ _ m' e' Lg Em') as ([[i' j'] q'] & Ea' & (c' & Ec' & _ & _ & _ & _ & H5')).
+      exact (Am m m' i i' j j' q q' c c' g Ea Ea' Ec Ec' (H5 g Eg) (H5' g Eg')).
+    Qed.
+
+    Theorem res_amo_inv : Invariant rst (rev W L) QInit QSt (RAMO A W Q' L).
+    Proof.
+      exact (inv_transfer _ _ _ _ _ _ _ _ _ _ _ res_fwdsim (fun z H => proj2 (pool_safe_inv z H)) amo_bridge).
     Qed.
   End Contract.
 End Pool.

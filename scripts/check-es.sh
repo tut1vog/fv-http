@@ -2,7 +2,7 @@
 # ES (execution semantics) branch: every Theorem, Lemma and Corollary in
 # theories/ES*.v is closed under the global context (no Admitted, no
 # axioms); the SD v1.0 sources the ES files build on are unchanged; the
-# theorem names docs/execution-semantics-v1.md to -v12.md cite exist in the sources.
+# theorem names docs/execution-semantics-v1.md to -v13.md cite exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -14,7 +14,7 @@ fi
 
 # The simulation is proved, never assumed: no hypothesis of an ES section
 # mentions the runs or the relation.
-if grep -nE '^ *Hypothes[ie]s?\b.*\b(SimR|KStep|KRun|ARun|Path|QInv)\b' theories/ES*.v; then
+if grep -nE '^ *Hypothes[ie]s?\b.*\b(SimR|KStep|KRun|ARun|Path|PathS|PathR|QInv|RS|Sim|Compatible)\b' theories/ES*.v; then
   echo "error: an ES hypothesis assumes a run property" >&2
   exit 1
 fi
@@ -39,7 +39,7 @@ finish_checks
 
 # Every `ESFile.name` cited in the ES documents is a result of that file.
 missing=0
-for doc in docs/execution-semantics-v1.md docs/execution-semantics-v2.md docs/execution-semantics-v3.md docs/execution-semantics-v4.md docs/execution-semantics-v5.md docs/execution-semantics-v6.md docs/execution-semantics-v7.md docs/execution-semantics-v8.md docs/execution-semantics-v9.md docs/execution-semantics-v10.md docs/execution-semantics-v11.md docs/execution-semantics-v12.md; do
+for doc in docs/execution-semantics-v1.md docs/execution-semantics-v2.md docs/execution-semantics-v3.md docs/execution-semantics-v4.md docs/execution-semantics-v5.md docs/execution-semantics-v6.md docs/execution-semantics-v7.md docs/execution-semantics-v8.md docs/execution-semantics-v9.md docs/execution-semantics-v10.md docs/execution-semantics-v11.md docs/execution-semantics-v12.md docs/execution-semantics-v13.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] && [ "$m" != ESFile ] || continue
