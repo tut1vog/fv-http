@@ -14,8 +14,8 @@
 | 项 | 固定值 |
 | --- | --- |
 | nginx | 1.31.10，源码包 sha256 `a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3`（fv-nginx 各结果 `result.json` 的 `targets` 记录同一值；`ngx_http_parse.c` 在 1.31.9 与 1.31.10 之间未变，故 `parse_header_line` 用 1.31.9 的结果，其 `targets` 也含 1.31.10） |
-| fv-nginx | 提交 `8615ffd941edf170ab19d8edd4514596bfb0fab1`（含本阶段新增的 `SpecConnType.v`、`ConnTypePure.v`） |
-| fv-nginx 工具链 | Rocq 9.1.1、VST 2.17、CompCert 3.18 的 `clightgen`（原结果在 arm64-macosx 上生成 Clight，LP64、`char` 有符号；本阶段在 x86_64-linux 上用同一版本重建了 `ngx_http_process_connection-proof`，两种目标上 `char` 都有符号、`long` 都是 64 位） |
+| fv-nginx | 提交 `988ec2c97315fe33f22b8df922272cea84ee1453`（含 IC 阶段新增的 `SpecConnType.v`、`ConnTypePure.v`，以及 CPJ 阶段 `ngx_http_process_request_line-proof` 第 2 版的 `SpecLineCaller.v`、`Verif_process_line_proj.v`） |
+| fv-nginx 工具链 | Rocq 9.1.1、VST 2.17、CompCert 3.18 的 `clightgen`（原结果在 arm64-macosx 上生成 Clight，LP64、`char` 有符号；本阶段在 x86_64-linux 上用同一版本重建了 `ngx_http_process_connection-proof`，两种目标上 `char` 都有符号、`long` 都是 64 位；CPJ 阶段在 x86_64-linux 上从各自的发布标签构建同一版本的工具链（CompCert 仍配置为 arm64-macosx），重建并扩展了 `ngx_http_process_request_line-proof`） |
 | fv-http 工具链 | Rocq 9.3（`flake.nix` 固定的 nixpkgs），`dune build`；`bridge/nginx/` 里的 fv-nginx 纯模型按 `MANIFEST.sha256` 固定 |
 | 配置（T9） | 只配 `proxy_pass`（无 URI、无变量）；`proxy_request_buffering on`；`proxy_http_version 1.1`；`underscores_in_headers off`；`ignore_invalid_headers on`；`allow_connect` 关；默认虚拟主机；上游连接池（`keepalive`）按 `ImplPool` 建模；无缓存、无 SSL、无子请求 |
 | 协议路径 | 客户端 HTTP/1.x → nginx 默认缓冲代理 → 上游 HTTP/1.1；HTTP/2、HTTP/3、`proxy_request_buffering off`、WebSocket 升级后的隧道不在范围内 |
@@ -40,7 +40,7 @@
 | M10 | `ngx_http_parse_request_line`，跨读取 | `SpecRequestLine.parse_concat` | `CallerLine.line_caller` | **off（CC 阶段）** |
 | M11 | `ngx_http_process_unique_header_line` | `Verif_unique.body_…` | — | manual |
 | M12 | `ngx_http_process_request_headers`（分派、`max_headers`、缓冲区） | `PrhProps.P_known` 等 | — | manual |
-| M13 | `ngx_http_process_request_line`（408/400/414/505、交给头部处理） | `Verif_process_line.body_…` | — | manual |
+| M13 | `ngx_http_process_request_line`（交给头部处理） | `Verif_process_line_proj.run_headers_stream`（由 `body_…` 的合同 `Run` 证得） | `CallerLine.line_caller` | **off（CPJ 阶段）** |
 | M14 | `ngx_http_read_request_header` | `Verif_read_header.body_…` | — | manual |
 | M15 | `ngx_http_alloc_large_header_buffer` | `Verif_alloc_large.body_alloc_large` | — | manual |
 | M16 | `ngx_http_request_body_chunked_filter` | `Verif_rb_chunked.body_chunked` | — | manual |
@@ -52,7 +52,7 @@
 
 | nginx 控制流 | `c_req` 中的对应 | 证据 | 状态 |
 | --- | --- | --- | --- |
-| `ngx_http_wait_request_handler` 读第一段字节，`ngx_http_process_request_line` 循环：`ngx_http_read_request_header` → `ngx_http_parse_request_line` → 遇 `NGX_AGAIN` 再读或 `alloc_large_header_buffer` | 一次 `SpecRequestLine.parse s 0 fresh` | 解析器：VST（M01）。跨读取：fv-nginx `SpecRequestLine.parse_concat`、`SpecProcessLine.reach_parse`（纯模型上的定理，未接到 `c_req`）。循环本身：fv-nginx 有 `process_request_line` 的 VST 合同（M13，事件序列形式），没有接到 fv-http | 解析器已接；调用方人工 |
+| `ngx_http_wait_request_handler` 读第一段字节，`ngx_http_process_request_line` 循环：`ngx_http_read_request_header` → `ngx_http_parse_request_line` → 遇 `NGX_AGAIN` 再读或 `alloc_large_header_buffer` | 一次 `SpecRequestLine.parse s 0 fresh` | 解析器：VST（M01）。跨读取：fv-nginx `SpecRequestLine.parse_concat`、`SpecProcessLine.reach_parse`（纯模型上的定理，未接到 `c_req`）。循环本身：fv-nginx 有 `process_request_line` 的 VST 合同（M13，事件序列形式），IC 阶段没有接到 fv-http（CPJ 阶段已接上，见 CPJ 节） | 解析器已接；调用方人工 |
 | 请求行之后：`ngx_http_process_request_uri`、`ngx_http_validate_host`（请求行里的 host） | `c_host_ok` | VST（M02） | 已接 |
 | HTTP/0.9（版本 < 1000）直接交给 `ngx_http_process_request` | `ver <? 1000` 分支 | fv-nginx `Verif_process_line_props.P_next` | 对照一致（人工） |
 | `ngx_http_process_request_headers` 循环：每行 `ngx_http_parse_header_line`，`invalid_header` 的行在 `ignore_invalid_headers on` 下丢弃，其余按 `lowcase_key` 查 `headers_in_hash` 分派处理函数 | `BridgeHeaders.hcaller`，再 `t_handle` | 解析：VST（M03）；跨读取：`HeaderReads.hreads_eq`（本阶段，M09）；`lowcase_key`：`HeaderLowcase`（T6）；分派与 `max_headers`：fv-nginx `PrhProps.P_known`、`P_invalid_ignored`、`P_max_headers`（未接） | 解析已接；分派人工 |
@@ -163,7 +163,36 @@ CC 阶段（`docs/caller-composition.md`）给请求方向的三个调用方循�
 | T3 | 人工；控制流逐段对照见 IC03 | 第 4 环已证：任意读取分片、AGAIN、缓冲区清空与搬移、分段取 chunk 数据之下，三个调用方循环的结果就是 `c_req` 在整条流上的三次调用（P） | 第 3 环（M）；第 2 环的适配器（A）；结束路径之外的分支（DECLINED、ERROR、`PB_inval`、`max_headers`、超时、关闭）；分派与 unique（T5）；HTTP/0.9 交接 |
 | T7 | 头部行循环跨读取已证（`hreads_eq`）；搬移与调用方循环人工 | 搬移（`alloc_large_header_buffer` 的清空与平移，按 `SpecProcessLineMove` 的 `shift`）、请求行循环与请求体循环都在纯层证明（P），M10 改为 off | `AL` 合同的 `relocP` 与 `shift` 的对应（M15，M）；过滤器循环与 `RbModelChunked` 的对应（M16，M）；一行结束后 C 保留 `m1` 其余字段而模型用 `fresh`（M）；`ctx->length`、输出链、`rb->rest` 不建模；容量不建模 |
 
-第 3 环是这条链上仍然依靠人工核对的一环，按要求保留在可信基中。要把它换成机器检查，需要在 fv-nginx 里证明投影定理：`Run`/`PrhModel`/`RbModelChunked` 的每一步都是对应 `LStep`/`HStep`/`KStep` 的一步。这需要 VST 工具链，本阶段没有做。
+第 3 环是这条链上仍然依靠人工核对的一环，按要求保留在可信基中。要把它换成机器检查，需要在 fv-nginx 里证明投影定理：`Run`/`PrhModel`/`RbModelChunked` 的每一步都是对应 `LStep`/`HStep`/`KStep` 的一步。这需要 VST 工具链，CC 阶段没有做；请求行一段在 CPJ 阶段完成（下一节）。
+
+## CPJ：请求行从 VST 合同到 `c_req`
+
+CPJ 阶段（`docs/caller-composition.md` 的 CPJ 节）把请求行一段的第 3 环换成了机器检查。fv-nginx 提交 `988ec2c` 中的 `ngx_http_process_request_line-proof` 第 2 版做了三件事：
+
+- 让合同关系 `Run` 带上解析器字段所代表的模型状态；
+- 把 fv-http 的纯层调用方移到 fv-nginx（`SpecLineCaller.v`）；
+- 在同一个 Rocq 工程里证明 `Run` 由 `LStep` 有限步模拟。
+
+fv-http 按哈希固定同一份 `SpecLineCaller.v`（`bridge/nginx/`），`CallerLine` 直接用它，所以 fv-nginx 结论里的 `LStar` 就是 `line_c_req` 前提里的 `LStar`。
+
+| 环（请求行） | 内容 | CC 之后 | CPJ 之后 | 位置 |
+| --- | --- | --- | --- | --- |
+| 2 | `process_request_line` 满足 `Run`（`Run` 现带模型状态 `m`：解析用 `m`，`NGX_AGAIN` 后是 `r_st`，分配返回 NGX_OK 后是 `al_st`，`al_ok` 说 `request_start` 就是模型的） | V；被调方合同按调用方重述：A | 同左（`Run` 加强后重证，无新假设） | fv-nginx `Verif_process_line*.v` |
+| 3a | `RD` 读取 → `LRead` | M | **V**（`rd_proj`、`rd_again`、`rd_stop_nohdr`） | `Verif_process_line_proj.v` |
+| 3b | 解析返回 NGX_AGAIN → `LAgain` | M | **V**（`again_proj`） | 同上 |
+| 3c | `AL` 清空/搬移 → `LClear`/`LMove`（`relocP` 与 `shift`） | M（M15） | **V**（`al_proj`：`request_start` 是模型的，`offset_inj` 给出同一个偏移） | 同上 |
+| 3d | 整个循环 → `LStar`，出口分四类（处理函数返回、NGX_OK 后 `Ok`、解析错误、缓冲区满） | M | **V**（`run_proj`） | 同上 |
+| 3e | 交给头部处理的 `Sh` 的缓冲区和 `b->pos` 就是调用方状态的，版本 ≥ 1.0 | M | **V**（`run_headers`、`run_headers_stream`） | 同上 |
+| 3→4 | fv-nginx 结论与 fv-http 前提用同一份定义 | — | 文件按 `MANIFEST.sha256` 逐字节一致（与 M01–M07 的模型同一种连接） | `bridge/nginx/SpecLineCaller.v` |
+| 4 | `LStar` → `c_req` 的请求行一段 | P | P（`line_c_req`，`CallerLine.line_caller` 包装 `SpecLineCaller.line_caller`） | `CallerCompose` |
+
+请求行一段仍然留着的前提（都明确写在定理里，不是新公理）：
+
+- **第一次调用的状态**：`run_headers_stream` 要求第一次调用时 `line_inv S0 s0 p0 PNull fresh o` 且 `q_pos = p0`。这是 `ngx_http_wait_request_handler`（或 keepalive/流水线路径）交给本函数的状态，没有证明，属于 M。`line_c_req` 用的是 `p0 = 0`（缓冲区从请求开始）；流水线请求的 `p0 > 0` 没有接到 `c_req`。
+- **跨调用**：读返回 NGX_AGAIN 时处理函数返回，`Run` 保证留下的请求仍然代表同一个 `m`（`run_stop` 的前提）。下一次调用合同对任意 `m` 成立，调用方取这个 `m` 即可；事件循环把处理函数再调一次，这一点不在 VST 证明里。
+- **被调方合同**：`RD`、`AL`、解析器、URI、host 的合同按本单元的结构体重述，不是 `funspec_sub`（A，fv-nginx 结果的 debts 1–3）。
+- **`Ok` 之后**：`run_headers` 只说明 `EvHeaders Sh` 交出时的缓冲区与位置；`Sh` 的其余字段（头部解析器状态、`pre-stale`、`pre-free`）没有接到头部调用方（CPJ06/CPJ07）。
+- **出错路径**：`Last` 的 `last_err`、`last_full` 只说明在哪个调用方状态出错；400/414/505 的响应内容由 `Verif_process_line_props` 给出，没有接到 `c_req` 的 `CRej`。
 
 ## 检查
 

@@ -29,14 +29,15 @@
 
 From Stdlib Require Import List Bool Arith Lia ZArith.
 From NginxFV Require SpecChunked SpecProcessLine.
-From FvNgxBridge Require BridgeChunked ParseResume CallerLine.
+From FvNgxBridge Require BridgeChunked ParseResume.
+From NginxFV Require SpecLineCaller.
 Import ListNotations.
 
 Module K := NginxFV.SpecChunked.
 Module L := NginxFV.SpecProcessLine.
 Module BC := FvNgxBridge.BridgeChunked.
 Module PR := FvNgxBridge.ParseResume.
-Module CL := FvNgxBridge.CallerLine.
+Module CL := NginxFV.SpecLineCaller.
 
 Local Open Scope Z_scope.
 

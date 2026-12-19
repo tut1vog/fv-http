@@ -33,7 +33,8 @@
 
 From Stdlib Require Import List Bool Arith Lia ZArith.
 From NginxFV Require SpecHeader SpecProcessLine.
-From FvNgxBridge Require BridgeHeaders ParseResume HeaderReads CallerLine.
+From FvNgxBridge Require BridgeHeaders ParseResume HeaderReads.
+From NginxFV Require SpecLineCaller.
 Import ListNotations.
 
 Module C := NginxFV.SpecHeader.
@@ -41,7 +42,7 @@ Module L := NginxFV.SpecProcessLine.
 Module BH := FvNgxBridge.BridgeHeaders.
 Module PR := FvNgxBridge.ParseResume.
 Module HR := FvNgxBridge.HeaderReads.
-Module CL := FvNgxBridge.CallerLine.
+Module CL := NginxFV.SpecLineCaller.
 
 Local Open Scope Z_scope.
 

@@ -14,7 +14,7 @@ M09	ngx_http_parse_header_line (across reads)	ngx_http_parse_header_line-proof-1
 M10	ngx_http_parse_request_line (across reads)	ngx_http_parse_request_line-proof-1.31.10	SpecRequestLine.parse_concat	SpecRequestLine.v	CallerLine.line_caller	ImplDecide.c_req	off
 M11	ngx_http_process_unique_header_line	ngx_http_process_unique_header_line-proof	Verif_unique.body_ngx_http_process_unique_header_line	-	-	NgxReq.handle (unique names)	manual
 M12	ngx_http_process_request_headers (dispatch, max_headers, buffers)	ngx_http_process_request_headers-proof	PrhProps.P_known	-	-	BridgeHeaders.hcaller, NgxReq.handle_all	manual
-M13	ngx_http_process_request_line (408/400/414/505, hand-off)	ngx_http_process_request_line-proof	Verif_process_line.body_ngx_http_process_request_line	-	-	ImplDecide.c_req	manual
+M13	ngx_http_process_request_line (hand-off to the header handler)	ngx_http_process_request_line-proof	Verif_process_line_proj.run_headers_stream	SpecLineCaller.v	CallerLine.line_caller	ImplDecide.c_req	off
 M14	ngx_http_read_request_header	ngx_http_read_request_header-proof	Verif_read_header.body_ngx_http_read_request_header	-	-	ImplConn recv step	manual
 M15	ngx_http_alloc_large_header_buffer	ngx_http_alloc_large_header_buffer-proof	Verif_alloc_large.body_alloc_large	-	-	-	manual
 M16	ngx_http_request_body_chunked_filter	ngx_http_request_body_chunked_filter-proof	Verif_rb_chunked.body_chunked	-	-	BridgeChunked.caller	manual
