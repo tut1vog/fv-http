@@ -26,7 +26,7 @@ From FvHttp Require Import Bytes Grammar Spec SpRun ReqFwd Pair CompSpec CompStr
   NgxPolicy NgxH2Pair ChainTrace H2Chain H3Chain SDMsg SDH1 SDGeneric SDGenericH1 SDGenericH2 SDGenericH2T
   SDGenericH3 SDObsJoint SDObsInst SDObsH23 SDTrans SDTransChain SDTransH23 SDTransRun SDTransMulti SDTransStrong
   SDTransJoint SDTransJointH SDSemPolicy SDSemJoint SDAudit SDConsolidate SDChainInt SDCore SDCoreJoint H2Run H3Run
-  ESAsync ESSim ESSeg ESCore ESTrace ESAbort.
+  ESAsync ESSim ESSeg ESCore ESTrace ESChainAsync ESAbort ESAbortTrace.
 From FvHttp Require ReqFwdSp H2State Hpack H3Msg Qpack QpackH3 H2Msg SDSpec.
 Import ListNotations.
 
@@ -81,6 +81,21 @@ Section XGen.
     apply (f_equal (firstn (length W))) in E. rewrite firstn_firstn, Nat.min_l in E by exact L.
     rewrite E, firstn_app, Nat.sub_diag, firstn_O, app_nil_r. symmetry. apply firstn_all.
   Qed.
+
+  Lemma xrunh_fin a hs : XRunH a hs -> forall Y, In Y (map fst hs ++ [a]) -> In (xx X Y) (xfhist hs ++ [xx X a]).
+  Proof.
+    induction 1 as [|a a' hs l H IH St]; intros Y I.
+    - destruct I as [<-|[]]. left. reflexivity.
+    - rewrite map_app in I. cbn in I. rewrite <- app_assoc in I. cbn in I.
+      assert (Ih : In Y (map fst hs ++ [a]) \/ Y = a').
+      { apply in_app_or in I as [I|[<-|[<-|[]]]];
+          [left; apply in_or_app; left; exact I|left; apply in_or_app; right; left; reflexivity|right; reflexivity]. }
+      unfold xfhist in *. rewrite filter_app, map_app.
+      destruct Ih as [Ih| ->]; [pose proof (IH Y Ih) as J; clear IH I|];
+        destruct St as [x x' q n s ab c Sx G|x x' q n s ab c r Sx G|x q n s ab c r Er|x r q n s s' ab c Wr|x q n s s' ab c e Bv Wr
+                       |x r q n s s' k c Ab|x r q n s ab c Fk]; cbn in *;
+        first [apply in_or_app; left; exact J | apply in_or_app; right; left; reflexivity | rewrite app_nil_r; exact J].
+  Qed.
 End XGen.
 
 Section H2X.
@@ -123,6 +138,26 @@ Section H2X.
     assert (CB : ChainBoundary (H3f A B1 B2) 2).
     { intros k Lk. destruct k as [|[|[|k]]]; [| | |lia]; cbn [H3f]; split; assumption. }
     split; [exact CB|exact (boundary_no_smuggling _ _ 2 CB)].
+  Qed.
+
+  Lemma h2_xbd a hs : XRunH a hs -> rt_ok (h_ws (xx hj a)) -> XBd hj h_s2 ncm2 hs a.
+  Proof.
+    intros H Rt Y IY. pose proof (xrunh_fin _ _ _ _ _ _ _ _ a hs H Y IY) as IF. pose proof (x_front _ _ _ _ _ _ _ _ _ _ H) as Rf.
+    destruct (hist_prefix (hinit hp) Stp h_ws (h2_ws p r limit early hostv buffering part hp ch wb mr2) (xx hj a) (xfhist hj hs) Rf (xx hj Y) IF)
+      as (RZ & d & Ed).
+    apply reachh_iff in RZ as (hz & HZ).
+    assert (HRZ : HReach p r limit early hostv buffering part hp ch wb mr2 (xx hj Y)) by (apply h2_joint_iff; eauto).
+    assert (RtZ : rt_ok (h_ws (xx hj Y))) by (unfold rt_ok in *; rewrite Ed in Rt; apply Forall_app in Rt; tauto).
+    destruct (h2_chain_safe _ _ _ _ _ _ _ _ _ Hhost Hpart wb mr2 Hf2 Hs2 _ HRZ RtZ) as (_ & P & L).
+    pose proof (prefix_by_length _ _ _ P) as Lg. rewrite length_map in Lg. unfold ncm2. lia.
+  Qed.
+
+  (** ES29 on H2: the lifecycle integrity of every extended run, with the commit label of its own front. *)
+  Corollary es_h2_xintegrity a hs : XRunH a hs -> rt_ok (h_ws (xx hj a)) ->
+    XIntegrity hj h_s2 ncm2 (fun c => nth c (h_cm (xx hj a)) 0) hs a.
+  Proof.
+    intros H Rt. exact (es_x_integrity _ _ _ _ fwd wb3 view3 R3 P3 mr3 Hf3 Hs3 (h2_x0 hp) ncm2 (h2_finit hp)
+                          (h2_nmono p r limit early hostv buffering part hp ch wb mr2) _ a hs H (h2_xbd a hs H Rt)).
   Qed.
 End H2X.
 
@@ -169,5 +204,27 @@ Section H3X.
     assert (CB : ChainBoundary (H3f A B1 B2) 2).
     { intros k Lk. destruct k as [|[|[|k]]]; [| | |lia]; cbn [H3f]; split; assumption. }
     split; [exact CB|exact (boundary_no_smuggling _ _ 2 CB)].
+  Qed.
+
+  Lemma h3_xbd a hs : XRunH a hs -> rt_ok (gw (xx g3 a)) -> XBd g3 gs2 ncm3 hs a.
+  Proof.
+    intros H Rt Y IY. pose proof (xrunh_fin _ _ _ _ _ _ _ _ a hs H Y IY) as IF. pose proof (x_front _ _ _ _ _ _ _ _ _ _ H) as Rf.
+    destruct (hist_prefix (g3init t0) Stp3 gw (h3_ws lim early reject mp qpf sget promised hostv buffering part wb mr2)
+                (xx g3 a) (xfhist g3 hs) Rf (xx g3 Y) IF) as (RZ & d & Ed).
+    apply reachh_iff in RZ as (hz & HZ).
+    pose proof (h3_front _ _ _ _ _ _ _ _ _ _ _ _ t0 _ _ HZ) as HRZ.
+    assert (RtZ : rt_ok (gw (xx g3 Y))) by (unfold rt_ok in *; rewrite Ed in Rt; apply Forall_app in Rt; tauto).
+    destruct (h3_chain_safe _ _ _ _ _ _ _ _ _ _ _ _ t0 Hhost Hpart Hf2 Hs2 _ HRZ RtZ) as (_ & P).
+    destruct (g3_front_facts _ _ _ _ _ _ _ _ _ _ _ _ _ (xx g3 Y) HRZ) as (_ & EmZ & FlZ).
+    pose proof (prefix_by_length _ _ _ P) as Lg. rewrite length_map in Lg.
+    pose proof (Forall2_length FlZ) as L1. apply (f_equal (@length _)) in EmZ. rewrite length_map in EmZ.
+    unfold ncm3, gs2. unfold gw, glog in *. lia.
+  Qed.
+
+  Corollary es_h3_xintegrity a hs : XRunH a hs -> rt_ok (gw (xx g3 a)) ->
+    XIntegrity g3 gs2 ncm3 (fun c => nth c (t_cm (j_h3 (g_s (xx g3 a)))) 0) hs a.
+  Proof.
+    intros H Rt. exact (es_x_integrity _ _ _ _ fwd wb3 view3 R3 P3 mr3 Hf3 Hs3 (g3_x0 t0) ncm3 eq_refl
+                          (h3_nmono lim early reject mp qpf sget promised hostv buffering part wb mr2) _ a hs H (h3_xbd a hs H Rt)).
   Qed.
 End H3X.
