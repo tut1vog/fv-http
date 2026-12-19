@@ -89,7 +89,7 @@ Definition fx_of (S : D.xs) (o : D.pf) : P.fixed :=
        (D.p_us o) (D.p_ue o) (D.p_ux o) (D.p_as o) (D.p_rs o) (D.p_re o) (D.p_me o)
        (D.p_ss o) (D.p_se o) (D.p_hs o) (D.p_he o).
 
-(** Everything of [REQ] that the parser does not own: the other nine fields
+(** Everything of [REQ] that the parser does not own: the other ten fields
     of [*r], [*c], [*rev], [*c->log], [b->start] and [b->end]. *)
 Definition around (F : D.fx) (S : D.xs) : mpred :=
   let r := D.f_r F in let L := D.x_L S in
@@ -106,7 +106,8 @@ Definition around (F : D.fx) (S : D.xs) : mpred :=
     fat Tsh t_req (DOT C._port) (D.l_port L) r;
     D.conn_at F S; D.ev_at F S; D.log_at F (D.q_act (D.x_q S));
     fat Tsh t_buf (DOT C._start) (D.x_st S) (D.x_hb S);
-    fat Tsh t_buf (DOT C._end) (offset_val (D.x_cap S) (D.x_st S)) (D.x_hb S) ].
+    fat Tsh t_buf (DOT C._end) (offset_val (D.x_cap S) (D.x_st S)) (D.x_hb S);
+    fat Tsh t_req (DOT C._srv_conf) (D.f_sc F) r ].
 
 Lemma buf_split (S : D.xs) :
   D.buf_at S =
@@ -170,8 +171,8 @@ Ltac vals := unfold P.pval, D.pval, P.fval, D.fval, P.vl, D.vl, P.vs, D.vi, P.op
     assumes, for every [rec] and [CONF].  Witnesses: the caller's [r], [b],
     buffer and model state; [fx_of] for the fields the parser only keeps;
     the table [usual] at [gv _usual] (Ews: [static], not [const]).  Frame:
-    [rec tr], [CONF] and [around]. *)
-Theorem parse_link (rec : list D.ev -> mpred) (CONF : mpred) :
+    [rec tr], [CONF sc gv] and [around]. *)
+Theorem parse_link (rec : list D.ev -> mpred) (CONF : val -> globals -> mpred) :
   funspec_sub (snd P.ngx_http_parse_request_line_spec) (snd (D.parse_spec rec CONF)).
 Proof.
   apply NDsubsume_subsume. { split; reflexivity. }
@@ -184,7 +185,7 @@ Proof.
   { unfold D.REQ, D.REQL, D.cts_at. cbn [fold_right_sepcon]. entailer!. }
   destruct HLF as [Hlen FC].
   Exists (Tsh, Tsh, Tsh, Ews, D.f_r F, D.x_hb Sx, D.x_st Sx, s, D.x_cap Sx, D.q_pos (D.x_q Sx), m0,
-          fx_of Sx o, gv) (rec tr * CONF * around F Sx).
+          fx_of Sx o, gv) (rec tr * CONF (D.f_sc F) gv * around F Sx).
   simpl. unfold_for_go_lower. simpl. normalize.
   apply andp_right.
   2:{ unfold D.REQ, D.REQL, around, D.usual_at, D.cts_at. cbn [fold_right_sepcon].

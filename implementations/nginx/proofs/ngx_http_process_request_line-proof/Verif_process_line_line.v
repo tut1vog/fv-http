@@ -19,7 +19,7 @@ Set Printing Depth 300.
 Section Line.
 Context {Espec : OracleKind}.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val) (F : fx) (S0 : xs) (mi : st) (gv : globals)
           (tr : list ev) (hp pp : val).
 Local Notation Delta :=

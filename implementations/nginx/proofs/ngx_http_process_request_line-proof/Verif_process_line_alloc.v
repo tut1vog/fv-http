@@ -13,7 +13,7 @@ Set Printing Depth 300.
 Section Alloc.
 Context {Espec : OracleKind}.
 Variable rec : list ev -> mpred.
-Variable CONF : mpred.
+Variable CONF : val -> globals -> mpred.
 Variables (t : Z) (rd_msg rd_act : val) (F : fx) (S0 : xs) (mi : st) (o : pf) (gv : globals)
           (tr : list ev) (hp pp : val).
 Local Notation Delta :=
@@ -57,7 +57,7 @@ Proof.
       pose proof LI as ((_ & Hl1 & Hc1 & _) & _ & Hs1 & _). rep_lia. }
     pose proof (alloc_pre_of S1 s1 p0 x m o LI Hlt A Hb) as AP.
     fold_focus req_focus_buf F S2 ltac:(fun H => unfold buf_at in H).
-    forward_call (F, S2, tr ++ Eacc).
+    forward_call (F, S2, tr ++ Eacc, gv).
     Intros vret. destruct vret as [rv S3]. simpl fst in *; simpl snd in *.
     rename H0 into HAL.
     assert (Jn : emp |-- junk []) by (unfold junk; simpl; auto).

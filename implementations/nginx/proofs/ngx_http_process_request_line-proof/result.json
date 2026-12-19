@@ -140,6 +140,41 @@
       "file": "theories/LinkHost.v",
       "name": "LinkHost.body_validate_host_caller_env",
       "text": "Corollary body_validate_host_caller_env : @semax_body V.Vprog V.Gprog D.CompSpecs ngx_http_host_extract.f_ngx_http_validate_host D.vh_spec."
+    },
+    {
+      "file": "theories/LinkReadHeader.v",
+      "name": "LinkReadHeader.rd_of",
+      "text": "Lemma rd_of (t : Z) (gv : globals) (rd_msg rd_act : val) (F : D.fx) (S : D.xs) (res : Z) (tr' : list V.ev) (q' : V.rq) : D.pre_buffer S -> D.flag (D.q_err (D.x_q S)) -> D.flag (D.q_rdy (D.x_q S)) -> D.flag (D.q_ts (D.x_q S)) -> gv RC.___stringlit_1 = rd_msg -> gv RC.___stringlit_2 = rd_act -> Forall wf_ev tr' -> V.post_pending (fx_of F S) (qt (D.x_q S)) res tr' q' -> V.post_read (fx_of F S) (qt (D.x_q S)) res tr' q' -> V.post_again (fx_of F S) t (qt (D.x_q S)) res tr' q' -> V.post_closed (fx_of F S) gv (qt (D.x_q S)) res tr' -> V.post_result res q' -> D.RD t rd_msg rd_act F S res (map (tev S) tr') (D.with_q S (tq q')) /\\ existsb term_ev tr' = (res =? D.NGX_ERROR)."
+    },
+    {
+      "file": "theories/LinkReadHeader.v",
+      "name": "LinkReadHeader.recv_link",
+      "text": "Lemma recv_link F S tr0 : funspec_sub (D.recv_spec rec) (V.recv_spec (R F S tr0))."
+    },
+    {
+      "file": "theories/LinkReadHeader.v",
+      "name": "LinkReadHeader.req_pre",
+      "text": "Lemma req_pre F S : D.REQ F S |-- REST F S * V.req_at Tsh (fx_of F S) (qt (D.x_q S))."
+    },
+    {
+      "file": "theories/LinkReadHeader.v",
+      "name": "LinkReadHeader.req_post",
+      "text": "Lemma req_post F S q : REST F S * V.req_at Tsh (fx_of F S) q |-- D.REQ F (D.with_q S (tq q))."
+    },
+    {
+      "file": "theories/LinkReadHeader.v",
+      "name": "LinkReadHeader.body_read_as_caller",
+      "text": "Theorem body_read_as_caller : @semax_body V.Vprog Gl V.CompSpecs RC.f_ngx_http_read_request_header (D.read_spec rec RCONF t rd_msg rd_act)."
+    },
+    {
+      "file": "theories/LinkReadHeader.v",
+      "name": "LinkReadHeader.body_read_shared_env",
+      "text": "Corollary body_read_shared_env : @semax_body V.Vprog Gl ShimEnv.CompSpecs RC.f_ngx_http_read_request_header (D.read_spec rec RCONF t rd_msg rd_act)."
+    },
+    {
+      "file": "theories/LinkReadHeader.v",
+      "name": "LinkReadHeader.body_process_line_shared_env",
+      "text": "Corollary body_process_line_shared_env : @semax_body D.Vprog (D.Gprog rec RCONF t rd_msg rd_act) ShimEnv.CompSpecs C.f_ngx_http_process_request_line (D.process_line_spec rec RCONF t rd_msg rd_act)."
     }
   ],
   "assumptions": [

@@ -11,7 +11,8 @@ links the two contracts).  This is a regex comparison of C declarations, a CI
 consistency check; it does not compute CompCert's sizeof, alignof,
 field_offset or composite_env.  With --check, fails when a row of
 contract-links.tsv at level L1, L2 or L3 (link levels: L1 the callee's body
-meets the caller's contract, L2 in the caller's composite environment, L3
+meets the caller's contract, L2 in the caller's composite environment or in
+the shim's whole one, ShimEnv, which contains the caller's, L3
 program-level linking) has a struct that is `different` or a theorem that is
 not an audited statement of the caller's or the callee's unit, when an L2/L3
 theorem is not a semax_body in the caller's environment (column caller_env),
