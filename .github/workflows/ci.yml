@@ -24,6 +24,44 @@ defaults:
     shell: nix develop --command bash -eo pipefail {0}
 
 jobs:
+  # Which of the VST jobs below a pull request can affect.  Each reads only
+  # its own implementations/<name>/ tree, plus (haproxy, curl) the fv-http
+  # model files its Makefile copies from theories/; the toolchain comes
+  # from flake.nix/flake.lock.  A pull request that touches none of these
+  # skips the job; pushes to main and manual runs always run all three.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      nginx: ${{ steps.f.outputs.nginx }}
+      haproxy: ${{ steps.f.outputs.haproxy }}
+      curl: ${{ steps.f.outputs.curl }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: f
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ]; then
+            for j in nginx haproxy curl; do echo "$j=true" >> "$GITHUB_OUTPUT"; done; exit 0
+          fi
+          git diff --name-only "$(git merge-base "$BASE" HEAD)" HEAD > /tmp/changed
+          echo "changed files:"; sed 's/^/  /' /tmp/changed
+          shared='^(flake\.nix|flake\.lock|\.github/workflows/ci\.yml)$'
+          hap_model=$(grep -h '^_fvhttp/' implementations/haproxy/_CoqProject implementations/haproxy/h1/_CoqProject \
+            | sed 's#^_fvhttp/#theories/#' | sort -u)
+          curl_model=$(grep -oh '_build/fvhttp/[A-Za-z0-9_]*\.v' implementations/curl/Makefile \
+            | sed 's#^_build/fvhttp/#theories/#' | sort -u)
+          hit() { if grep -qE "$1" /tmp/changed || grep -qxF -f <(printf '%s\n' $2 /nonexistent) /tmp/changed; then echo true; else echo false; fi; }
+          echo "nginx=$(hit "$shared|^implementations/nginx/|^scripts/nginx-port/" "")" >> "$GITHUB_OUTPUT"
+          echo "haproxy=$(hit "$shared|^implementations/haproxy/" "$hap_model")" >> "$GITHUB_OUTPUT"
+          echo "curl=$(hit "$shared|^implementations/curl/" "$curl_model")" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   # Build once, run the quick checks, save the cache for the jobs below.
   build:
     runs-on: ubuntu-latest
@@ -75,7 +113,9 @@ jobs:
       fail-fast: false
       matrix:
         check:
-          - scripts/check-assumptions.sh        # no Admitted, no axioms
+          # no Admitted, no axioms: the shards split over two jobs
+          - CHECK_PART=1/2 scripts/check-assumptions.sh
+          - CHECK_PART=2/2 scripts/check-assumptions.sh
           - scripts/check-sd.sh                 # smuggling definition (SD)
           - scripts/check-da.sh                 # definition adequacy (DA)
           - scripts/check-es.sh                 # execution semantics (ES)
@@ -155,6 +195,8 @@ jobs:
   # (CompCert is unfree, so not in cache.nixos.org) is kept in a local binary
   # cache keyed by flake.nix and flake.lock.
   nginx-vst:
+    needs: changes
+    if: needs.changes.outputs.nginx == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 340
     defaults:
@@ -196,6 +238,9 @@ jobs:
       - name: Port integrity (files byte-identical to the fv-nginx commit recorded in units.tsv)
         if: always()
         run: python3 scripts/nginx-port/check-port.py
+      - name: Contract links (CL; shim layouts on each call edge, linked theorems audited)
+        if: always()
+        run: python3 implementations/nginx/tools/compare-shims.py --check
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -209,6 +254,8 @@ jobs:
   # implementations/haproxy: VST proofs (chunk-size line, Content-Length) and the
   # Clight-level proofs of h1_headers_to_hdr_list (h1/).
   haproxy-vst:
+    needs: changes
+    if: needs.changes.outputs.haproxy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     defaults:
@@ -250,6 +297,8 @@ jobs:
   # Curl_verify_header and the chunk decoder.  setup.sh builds CompCert and VST
   # into _deps (about an hour), cached by the script's hash.
   curl-vst:
+    needs: changes
+    if: needs.changes.outputs.curl == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
