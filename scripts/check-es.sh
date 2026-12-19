@@ -2,7 +2,7 @@
 # ES (execution semantics) branch: every Theorem, Lemma and Corollary in
 # theories/ES*.v is closed under the global context (no Admitted, no
 # axioms); the SD v1.0 sources the ES files build on are unchanged; the
-# theorem names docs/execution-semantics-v1.md cites exist in the sources.
+# theorem names docs/execution-semantics-v1.md and -v2.md cite exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -37,14 +37,15 @@ check_closed "execution-semantics" "$tmp/CheckES.v" -R _build/default/theories F
 
 finish_checks
 
-# Every `ESFile.name` cited in the ES document is a result of that file.
-doc=docs/execution-semantics-v1.md
+# Every `ESFile.name` cited in the ES documents is a result of that file.
 missing=0
-while read -r ref; do
-  m=${ref%%.*} t=${ref#*.}
-  [ "$t" != v ] && [ "$m" != ESFile ] || continue
-  if ! grep -qE "^ *(Theorem|Lemma|Corollary|Definition|Inductive|Record) $t\b" "theories/$m.v"; then
-    echo "error: $doc cites $ref, not found in theories/$m.v" >&2; missing=1
-  fi
-done < <(grep -oE '`ES[A-Za-z]+\.[A-Za-z_0-9]+`' "$doc" | tr -d '`' | sort -u)
+for doc in docs/execution-semantics-v1.md docs/execution-semantics-v2.md; do
+  while read -r ref; do
+    m=${ref%%.*} t=${ref#*.}
+    [ "$t" != v ] && [ "$m" != ESFile ] || continue
+    if ! grep -qE "^ *(Theorem|Lemma|Corollary|Definition|Fixpoint|Inductive|Record) $t\b" "theories/$m.v"; then
+      echo "error: $doc cites $ref, not found in theories/$m.v" >&2; missing=1
+    fi
+  done < <(grep -oE '`ES[A-Za-z0-9]+\.[A-Za-z_0-9]+`' "$doc" | tr -d '`' | sort -u)
+done
 [ "$missing" -eq 0 ]
