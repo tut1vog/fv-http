@@ -287,7 +287,7 @@
 | `theories/DAMuxH23.v` | DA36：H2、H3 的 SD 载体是 `beta` 的像；在已有完整性定理下只剩「同一流不提交两次」 |
 | `theories/DAH2Obs.v` | DA43–DA49：H2 观察充分性：独立贡献关系 `Assigned`、与观察足迹的比较、判定一致的确切条件（`Honest`）、实际提交时刻、相对最小表示；见 `docs/da-h2obs-v1.md` |
 | `theories/DAH3Obs.v` | DA52–DA59：H3 身份有效性（出现、产生、提交）、`h3_w` 与 `h3_wn` 下判定的关系、独立字节归属 `Attr3` 与来源标签在实际提交时刻相等、流身份恢复、相对最小表示；见 `docs/da-h3obs-v1.md` |
-| `theories/DAExternal.v` | DA66–DA67：文献读法 `Hidden`、`Overread`、`DupRead`（不用 SD 谓词）与 `BoundaryViolation` 的关系；见 `docs/da-external-v1.md` |
+| `theories/DAExternal.v` | DA66–DA67、DA74–DA75：文献读法 `Hidden`、`Overread`、`DupRead`（不用 SD 谓词）与 `BoundaryViolation` 的关系（穷尽、可单独出现、不互斥），¬`HopSI` 与 ¬`Exclusive` 分别对应的读法；见 `docs/da-external-v1.md`、`docs/da-external-v2.md` |
 | `theories/SecObs.v` | X01：链的统一观察对象 `cobs`（第 1 跳、第 2 跳、生命周期分开）上的五个谓词；最小充分集 {Boundary, Request, Origin, Connection}（`five_from_four`），四条各自不可去掉（`obs_indep_*`）；链模型的观察满足全部五条（`chain_obs_secure`，`ConnO` 对任意位置的关闭成立）；联合执行中关闭后提交与写出不再变化（`trace_closed_frozen`） |
 | `theories/ChainOrigin.v` | X03：联合轨迹中的三方独立来源记录。端到端 `Semantic` 当且仅当后端与前端记录一致（`chain_trace_semantic_iff`），每跳一致充分不必要（`chain_trace_origin_hops`、`chain_trace_hop_origin_not_needed`），可达状态上的不一致见证（`chain_trace_origin_mismatch`） |
 | `theories/ChainRelay.v` | X02：联合轨迹与 V 系列批处理中继的对应。nginx 的写出是 `ngx_relay_close` 的前缀（`chain_trace_relay`），后端提交是其上批处理流的前缀（`chain_trace_relay_back`、`chain_trace_hop2`），RFC 后端的端到端关系由 `ngx_e2e_chain` 原样得出（`ngx_rfc_chain_trace_e2e`） |

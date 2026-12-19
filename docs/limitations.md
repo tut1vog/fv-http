@@ -26,7 +26,7 @@
 
 | 编号 | 内容 | 状态 |
 | --- | --- | --- |
-| O2 | SD v1.0 的定义覆盖现实中被称为走私的现象 | DA 证明了 SD 与若干独立原则在共享载体上一致，但「现实中的走私恰好由这些原则刻画」仍未证明（[`da-h3obs-v1.md`](da-h3obs-v1.md) 第 9 节）；`kettle-mapping.md` 是逐类的概念映射 |
+| O2 | SD v1.0 的定义覆盖现实中被称为走私的现象 | 部分：SD 刻画现象层；¬`HopSI` 与 RFC 9112 §11.2、PortSwigger、T-Reqs、Gudifu 的定义有条件对应（C 级），¬`Exclusive`（`DupRead`）没有外部文献支持，是规范扩展；CWE-444 更宽；对于违反既定内容保持策略的字段差异，边界完整性本身不足以保证请求内容完整性（O2.4 部分成立，策略范围见 O11）。DA 阶段已闭合，但 O2 没有全部闭合：O2.1 有条件（C 级），O2.2 已证明，O2.3 按来源开放，O2-r 待外部审阅。从 S 到各来源的包含（O2.3）是开放的解释性命题；读法是否代表作者原意需要专家审阅（O2-r，审阅规范见 [`da-external-v2.md`](da-external-v2.md) 第 8 节）。`kettle-mapping.md` 只是覆盖证据 |
 | O5 | 读方契约 `faithful_tr`、`MsgFaithful` 在实际读方上成立 | 未完成 |
 | O6 | H2/H3 前端解码符合 RFC 9113/9114 | 部分：解码唯一性已证 |
 | O9 | 各实现的 profile 覆盖真实行为 | 函数模型有全称精化（L3），代码证明只到第 4 节所列部分；闭源实现只能得到候选 profile（`UpperEvidence.consistency_not_coverage`） |
@@ -52,7 +52,7 @@
 | SD v1.0 | 生命周期需要 `ChainIntegrityFull`，`ChainIntegrity3` 不够；内容保证只到规范化层级；SD 自身的执行模型是一对一立即转发 | [`smuggling-core-v1.md`](smuggling-core-v1.md) 第 6 节 |
 | ES | 单连接、无连接池；一条连接只承载一次尝试，同一连接上的重试没有建模；没有后端响应；重试的具体实例用 `nat` 载体；`BoundaryOK` 与 SD 语义层的对应只是解释；观察信息（交付反馈、关闭、提交确认）按可信建模；O2 的精确判定与两种最大性的一致需要读方接受每个完整请求（`AccAll`）；反向可达性 O-a′ 待证 | [`execution-semantics-v8.md`](execution-semantics-v8.md) 第 9 节、[`execution-semantics-v6.md`](execution-semantics-v6.md) 第 11 节，以及 v1–v7 各自的限制一节 |
 | PF | 只在抽象轨迹语义上；尚未实例化到 SD、Profile、ES 的具体结论；模型到现实的双向保证（PF-RQ4）与候选模型集合上的结论（PF-RQ5）未做；障碍标签是元数据，不是定理；部分证明状态只在固定路线内比较，跨路线的信息比较未定义 | [`pf-v1.md`](pf-v1.md) 第 7 节、[`pf-v2.md`](pf-v2.md) 第 8 节 |
-| DA | 独立性是语法上的（定义闭包不含 SD 定义）；所有候选共享载体假设 S1–S3；H1 上只证明了执行 ⇒ `H1Rep` 一个方向 | [`da-independence-v1.md`](da-independence-v1.md) 第 8 节、[`da-h1-v1.md`](da-h1-v1.md) 第 7 节 |
+| DA | 独立性是语法上的（定义闭包不含 SD 定义）；所有候选共享载体假设 S1–S3；H1 上只证明了执行 ⇒ `H1Rep` 一个方向；文献读法沿用 SD 的载体表示（起点加足迹），外部充分性最高为条件对应（C 级），不能由定理担保作者原意 | [`da-independence-v1.md`](da-independence-v1.md) 第 8 节、[`da-h1-v1.md`](da-h1-v1.md) 第 7 节、[`da-external-v2.md`](da-external-v2.md) 第 4、10 节 |
 
 ## 6. 文档
 
