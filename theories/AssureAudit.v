@@ -419,7 +419,7 @@ Section Audit.
   Lemma conn_in : InScope (AssureMatrix.conn_scope RW) (0, []).
   Proof. split; [constructor|split; exact Logic.I]. Qed.
 
-  Lemma pair_in : InScope (cscope claim_pair_c) (0, []).
+  Lemma pairc_in : InScope (cscope claim_pair_c) (0, []).
   Proof. split; [constructor|split; exact Logic.I]. Qed.
 
   Ltac no_checked :=
@@ -455,7 +455,7 @@ Section Audit.
   Definition pair_base : DState := [E 331; E 350; E 351; E 352; E 353; E 332; E 333; E 336; E 337].
   Definition cert_pair_c : Cert den_audit :=
     cert_of claim_pair_c pair_base [step_writer_bytes] claim_pair_c_valid eq_refl eq_refl
-      [(0, [])] (Forall_cons _ pair_in (Forall_nil _)).
+      [(0, [])] (Forall_cons _ pairc_in (Forall_nil _)).
 
   (** PF67 *)
   Definition cert_back : Cert den_audit :=
