@@ -12,7 +12,7 @@ ES-IV-B（v6）的 `ESRetryWitness2.i_unobservable` 说明，前端在某一时�
 | ES62 逐事件观察与观察历史 | 前端自己的步骤总是可见；后端步骤只显示其层级可见的变化；只等待更多字节的读什么也不产生 | `ESObs.oev_of`、`ESObs.ohist` |
 | ES63 观察等价 | 等价关系；历史随最后一步增长；低层级是高层级的投影，高层级等价蕴含低层级等价；观察历史决定前端对每次尝试的视图，也决定能否作出重试决定 | `ESObs.ohist_snoc`、`ESObs.ohist_proj`、`ESObs.obseq_mono`、`ESObs.es_recon`、`ESObs.obseq_decision` |
 | ES64 历史层面的不可区分 | 两个执行在 O2 下完整观察历史相同，都处于可以决定重试的状态，`SafeRetry` 一个允许、一个不允许 | `ESObsWitness.h_unobservable` |
-| ES65 观察策略 | 策略是观察历史与逻辑请求上的谓词，按类型即可实现。可靠的策略授权的每个执行都被 `SafeRetry` 授权，每逻辑请求至多一次 | `ESObs.Sound`、`ESObs.ZOAuth`、`ESObs.es_obs_auth`、`ESObs.es_obs_logical` |
+| ES65 观察策略 | 策略是观察历史与逻辑请求上的谓词，按类型保证只依赖观察信息（是否可判定、可执行是另外的问题，见 v8 ES71）。可靠的策略授权的每个执行都被 `SafeRetry` 授权，每逻辑请求至多一次 | `ESObs.Sound`、`ESObs.ZOAuth`、`ESObs.es_obs_auth`、`ESObs.es_obs_logical` |
 | ES66 精确实现 | O3 下可以：`SafeRetry` 是观察历史的函数。O0、O1、O2 下不可以：没有任何观察策略与 `SafeRetry` 处处一致 | `ESObs.es_o3_exact`、`ESObsWitness.no_exact_below_o3` |
 | ES67 保守策略 | `KS lv o l`：与观察历史 o 一致、且可以决定重试的每个执行都允许重试 l | `ESObs.KS` |
 | ES68 可靠性与最大允许性 | `KS` 可靠；每个可靠的观察策略都包含于 `KS`。可计算的下界 `KD` 也可靠 | `ESObs.ks_sound`、`ESObs.ks_maximal`、`ESObs.kd_sound`、`ESObs.kd_ks` |
@@ -67,7 +67,7 @@ ES-IV-B（v6）的 `ESRetryWitness2.i_unobservable` 说明，前端在某一时�
 
 ## 5. ES65：只依赖观察历史的策略
 
-- 观察策略 `OPol` 是 `list oev -> nat -> Prop`。它只能读观察历史，所以按类型就是可实现的。
+- 观察策略 `OPol` 是 `list oev -> nat -> Prop`。它只能读观察历史，所以按类型保证只依赖观察信息。这不等于可实现：返回 `Prop` 的谓词不一定可判定，更不一定是前端能运行的程序（例如 `KS` 对所有执行量化）。可观察、可判定、可执行三者的区分见 [`execution-semantics-v8.md`](execution-semantics-v8.md) 第 1 节（ES71）。
 - 可靠性 `Sound lv Pol`：对每个执行，若它处于可决定重试的状态且 `Pol` 在它的观察历史上允许重试 l，则 `SafeRetry` 在真实状态上也允许。
 - 授权 `ZOAuth lv Pol h`：执行中每次 `ZRetry l` 都被 `Pol` 在它之前的观察历史上允许。
 - `ESObs.es_obs_auth`：可靠策略授权的执行被 `SafeRetry` 授权（`ZAuth SafeRetry`）。`ESObs.es_obs_logical`：在读方合同下，这样的执行每逻辑请求至多一次。
@@ -94,9 +94,9 @@ ES-IV-B（v6）的 `ESRetryWitness2.i_unobservable` 说明，前端在某一时�
 - 单调：`ESObs.ks_mono`。低层级 `KS` 允许的重试，高层级 `KS` 也允许。
 - O1 → O2 严格：`ESObsWitness.o1_o2_strict`。执行如下：请求只交付了 3 个字节中的 2 个，后端就关闭了读端，前端随后放弃。`KS O2` 允许重试，由 `KD O2` 证明。`KS O1` 与 `KS O0` 不允许：另一个执行有相同的 O1 历史，但后端没有关闭，那里第一次尝试仍是已写、读端开着，没有死亡。
 - O2 → O3 严格：`ESObsWitness.o2_o3_strict`，用 ES64 的第 2 个执行。`KS O3` 允许重试，`KS O2` 不允许。
-- O0 与 O1：`KD` 在两者上相同，`KS O0 ⊆ KS O1`。两者是否相等本轮没有证明；在本轮实例中，交付反馈单独不改变判断，要有关闭信息才有用。
+- O0 与 O1：`KD` 在两者上相同，`KS O0 ⊆ KS O1`。两者是否相等本轮没有证明；在本轮实例中，交付反馈单独不改变判断，要有关闭信息才有用。（v8 已证明两者在每个可达历史上相等：`ESObsDec.es_ks_o0_o1`。）
 
-所以，增加可信的观察信息确实扩大可靠重试的范围：关闭信息使“请求未完整交付就被关闭”的尝试变成可判定的死亡；提交确认使 `SafeRetry` 完全可实现。
+所以，增加可信的观察信息确实扩大可靠重试的范围：关闭信息使“请求未完整交付就被关闭”的尝试变成可判定的死亡；提交确认使 `SafeRetry` 成为观察历史的函数，并且有可执行的判定程序（v8：`ESObsDec.es_exec_o3`）。
 
 ## 9. ES70：实例、审计与阶段总结
 
@@ -124,10 +124,10 @@ ES-IV-B（v6）的 `ESRetryWitness2.i_unobservable` 说明，前端在某一时�
 
 ## 10. 限制与待办
 
-1. `KS` 的最大性只相对于 `SafeRetry`；相对于 `LogicalAMO` 的最大性没有证明。
-2. O0 与 O1 的允许集合是否相等没有证明；O2 下 `KS` 的精确刻画（`KD O2` 是否等于 `KS O2`）也没有证明，本轮只有下界和实例上的上界。精确刻画需要对一般执行做改写论证（去掉隐藏的关闭或提交后仍得到可达执行）。
+1. `KS` 的最大性只相对于 `SafeRetry`；相对于 `LogicalAMO` 的最大性没有证明。（v8 ES79 已回答：读方接受完整请求时两者在授权历史上一致，否则不一致。）
+2. O0 与 O1 的允许集合是否相等没有证明；O2 下 `KS` 的精确刻画（`KD O2` 是否等于 `KS O2`）也没有证明，本轮只有下界和实例上的上界。精确刻画需要对一般执行做改写论证（去掉隐藏的关闭或提交后仍得到可达执行）。（v8 ES73–ES76 已完成：O0 与 O1 相等；`KD O2` 不完备，加早关闭标志后的 `KD2` 在读方接受完整请求时精确。）
 3. 观察模型中没有响应、超时、重排；O1–O3 的额外信息按“可信”建模，没有考虑伪造或延迟的确认。
 4. 仍是一条连接一次尝试，不含连接池。按审查意见，连接池放到可观察性研究之后。
 5. 实例用玩具载体，没有用 HTTP 字节实例化。
-6. **ES 待办义务 O-a′（来自 DA 分支的移交，未排期）**：每个 H1 可表示（`H1Rep`）的历史能否由执行产生，即反向可达性。登记于此，何时开展由用户决定。
+6. **ES 待办义务 O-a′（来自 DA 分支的移交，未排期）**：每个 H1 可表示（`H1Rep`）的历史能否由执行产生，即反向可达性。登记于此，何时开展由用户决定。（已排期：ES-IV-D 之后的 ES-R 阶段，见 v8 第 9 节。）
 7. 本文全部结论都是模型内的证明和见证，没有在任何真实实现或环境中运行。
