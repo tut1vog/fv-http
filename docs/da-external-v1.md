@@ -212,7 +212,7 @@ SD v1.0 的 `BoundaryViolation` 只在现象层定义：读方报文与写方报
 | O2.1 | 在 `Hidden`、`Overread` 读法下，R1、K1–K3、A4 认定的走私都是 `BoundaryViolation` | C 级：`hidden_bv`、`overread_bv` |
 | O2.2 | 每个 `BoundaryViolation` 都属于 `Hidden`、`Overread`、`DupRead` 之一 | 定理：`bv_readings` |
 | O2.3 | 除 `DupRead` 片段外，在至少两方、连接复用的条件下，S 属于 L_RFC 与 L_Kettle | 已收窄为开放的解释性命题，见 `da-external-v2.md` 第 3 节 |
-| O2.4 | L_CWE 中同边界的字段差异不在 S 中，由 `RequestIntegrity` 的内容部分覆盖 | 定理（`corruption_strict`）加解释 |
+| O2.4 | 对于违反既定内容保持策略的字段差异，边界完整性本身不足以保证请求内容完整性（v2 第 9 节收窄；同边界的差异不都违反 `RequestIntegrity`，取决于内容策略，见 O11） | 存在性由定理给出（`corruption_strict`），其余为解释 |
 
 ### 四类陈述
 

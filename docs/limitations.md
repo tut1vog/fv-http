@@ -26,7 +26,7 @@
 
 | 编号 | 内容 | 状态 |
 | --- | --- | --- |
-| O2 | SD v1.0 的定义覆盖现实中被称为走私的现象 | 部分：SD 刻画现象层；¬`HopSI` 与 RFC 9112 §11.2、PortSwigger、T-Reqs、Gudifu 的定义有条件对应（C 级），¬`Exclusive`（`DupRead`）没有外部文献支持，是规范扩展；CWE-444 更宽，需要 `RequestIntegrity` 的内容部分。从 S 到各来源的包含（O2.3）是开放的解释性命题；读法是否代表作者原意需要专家审阅（O2-r，审阅规范见 [`da-external-v2.md`](da-external-v2.md) 第 8 节）。`kettle-mapping.md` 只是覆盖证据 |
+| O2 | SD v1.0 的定义覆盖现实中被称为走私的现象 | 部分：SD 刻画现象层；¬`HopSI` 与 RFC 9112 §11.2、PortSwigger、T-Reqs、Gudifu 的定义有条件对应（C 级），¬`Exclusive`（`DupRead`）没有外部文献支持，是规范扩展；CWE-444 更宽；对于违反既定内容保持策略的字段差异，边界完整性本身不足以保证请求内容完整性（O2.4 部分成立，策略范围见 O11）。DA 阶段已闭合，但 O2 没有全部闭合：O2.1 有条件（C 级），O2.2 已证明，O2.3 按来源开放，O2-r 待外部审阅。从 S 到各来源的包含（O2.3）是开放的解释性命题；读法是否代表作者原意需要专家审阅（O2-r，审阅规范见 [`da-external-v2.md`](da-external-v2.md) 第 8 节）。`kettle-mapping.md` 只是覆盖证据 |
 | O5 | 读方契约 `faithful_tr`、`MsgFaithful` 在实际读方上成立 | 未完成 |
 | O6 | H2/H3 前端解码符合 RFC 9113/9114 | 部分：解码唯一性已证 |
 | O9 | 各实现的 profile 覆盖真实行为 | 函数模型有全称精化（L3），代码证明只到第 4 节所列部分；闭源实现只能得到候选 profile（`UpperEvidence.consistency_not_coverage`） |
