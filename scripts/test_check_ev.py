@@ -18,8 +18,9 @@ def setup():
     os.makedirs(os.path.join(d, "docs"))
     shutil.copy(os.path.join(ROOT, "scripts", "check-ev.py"), os.path.join(d, "scripts"))
     shutil.copytree(os.path.join(ROOT, "evidence"), os.path.join(d, "evidence"))
-    for f in ("ev-v1.md", "ev-protocol.md"):
-        shutil.copy(os.path.join(ROOT, "docs", f), os.path.join(d, "docs"))
+    for f in os.listdir(os.path.join(ROOT, "docs")):
+        if f.startswith("ev-") and f.endswith(".md"):
+            shutil.copy(os.path.join(ROOT, "docs", f), os.path.join(d, "docs"))
     os.symlink(os.path.join(ROOT, "theories"), os.path.join(d, "theories"))
     return d
 
@@ -110,7 +111,42 @@ def m_summary(d):
         f.write(s.replace("| `SUPPORTED` |", "| `SUPPORTED` | 9 |", 1))
 
 
-MUTATIONS = [m_forbidden, m_internal, m_unknown_theorem, m_hist_supported, m_unknown_no_question,
+def m_claim_text(d):
+    # EV-F01: a frozen claim cannot be reworded under the same id.
+    edit(d, "claims.json", lambda x: claim(x, "CLM-01").__setitem__("text", claim(x, "CLM-01")["text"] + "（改写）"))
+
+
+def m_source_changed(d):
+    edit(d, "sources.json", lambda x: x["sources"][1].__setitem__("version_scope", "Pingora < 0.6.0"))
+
+
+def m_source_removed(d):
+    edit(d, "sources.json", lambda x: x["sources"].pop())
+
+
+def m_claim_removed(d):
+    edit(d, "claims.json", lambda x: x["claims"].pop(0))
+
+
+def m_bad_supersedes(d):
+    edit(d, "claims.json", lambda x: x["claims"].append(dict(claim(x, "CLM-01"), id="CLM-01.9", supersedes="CLM-99")))
+
+
+def m_no_independence(d):
+    edit(d, "results.json", lambda x: x.__setitem__("independence", {}))
+
+
+def m_empirical_dependent(d):
+    def f(x):
+        r = result(x, "RES-01")
+        r["novelty"] = "EMPIRICAL"
+        r["independent_confirmation"] = ["SRC-CF-PINGORA"]
+    edit(d, "results.json", f)
+
+
+MUTATIONS = [m_claim_text, m_source_changed, m_source_removed, m_claim_removed, m_bad_supersedes,
+             m_no_independence, m_empirical_dependent,
+             m_forbidden, m_internal, m_unknown_theorem, m_hist_supported, m_unknown_no_question,
              m_empirical, m_theoretical, m_unconditional, m_drop_round, m_frozen_result,
              m_prior_sample, m_no_evidence, m_dup, m_summary]
 

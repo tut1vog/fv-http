@@ -1,6 +1,16 @@
 {
   "schema": "ev-results/1",
   "note": "每个 round 冻结后只增不改：修改形式化定义或事实基准后，新的评价写成新的 round，旧 round 保留，其哈希在 freeze.json。trusted_base 沿用 PF80 的五个维度与 PF71 的证据状态（Established、Assumed、Supported、OpenS），NA 表示该维度与本主张无关。",
+  "independence": {
+    "EV-I-r1": {
+      "material": "yes",
+      "sample_not_in_design": "partial",
+      "annotator": "no",
+      "evaluator": "no",
+      "protocol_precedence": "none",
+      "note": "材料全部来自外部；五个案例此前未被仓库使用，但 RFC 9112 与 DA78 情形参与过 DA 的设计；事实由本项目的 Agent 抽取与标注，评价也由本项目完成；EV-I 的协议与结果在同一个提交中，哈希冻结只能检查此后的修改，不能证明协议先于结果（该维度在 EV-F02 中补登记）"
+    }
+  },
   "rounds": [
     {
       "round": "EV-I-r1",
