@@ -33,7 +33,9 @@ flowchart TD
     C1 -->|已证：ProfileAssure（接受语言）| PF
     IL["互操作语言 IL<br/>接收者族、三层语言、最大性、前缀码刻画、在线解码"] -->|已证：il_compose、il_galois| F
     IP["意图保持 IP v1.0（冻结）<br/>解释、观察者、授权改写、多消息身份、资源敏感保持、精确组合、H2/H3 统一定理"] -->|已证：csi_decompose、ri_linear（RequestIntegrity ⇔ LinearSound）、ipu_h2/ipu_h3| I
+    PS["协议安全基础 PS<br/>主张分类、四种协议歧义、共同接受唯一性判据、条件分帧定理"] -->|已证：h1_coaccept_unique、ps1_conditional_framing（复用 req_unique、stream_comparable）| B
     X["现实中的走私类别<br/>RFC、CWE、PortSwigger、学术文献"] -.->|概念：条件对应（C 级），专家审阅待做 O2-r| H
+    X -.->|概念：PS01 主张整理与 PS02 分类| PS
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
 ```
 
@@ -43,6 +45,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | RFC 文本 → 协议形式化 | 概念 | `docs/rfc-requirements.md`、`docs/rfc-coverage.md`、`docs/validation.md`（ABNF 等价、RFC 示例、按文法生成）、`validation/xcheck/` | RFC 是自然语言，形式化的忠实性只能靠核对与用例对照 |
 | 协议形式化 → 参考语义 | 已证 | `Main.spec_sound`、`Main.spec_complete`、`Ambiguity.allowed_accept_iff`、`Ambiguity.req_unique` | 可执行解析器留在 RFC 关系 `Allowed` 内；接受分支上 `Allowed` 恰好是 profile 的并。拒绝分支上 `Allowed` 有意更宽（`allowed_reject_not_complete`） |
+| 外部协议安全主张 → 参考语义 | 已证（模型内的数学成分）；概念（主张的分类与语境） | `PSH1.h1_coaccept_unique`、`PSH1.ps1_conditional_framing`、`PSH1.ps1_ambiguity_needs_uncovered`、`PSDefs.coaccept_unique_join` | PS-I：Kettle *HTTP/1.1 Must Die* 的 20 条主张中，范围内的数学成分与模型全部相容；RFC 允许的选择在共同接受时不产生边界歧义，条件是每个读方被某个 profile 覆盖（O9），见 [`ps-v1.md`](ps-v1.md) |
 | 参考语义 → Profile v1 | 已证 | `ProfileV1.profile_v1_baseline` | 五个命题（辨识、代数、覆盖、抽象、限制），接口与语义按哈希冻结（`docs/profile-v1-freeze.txt`） |
 | Profile v1 → Profile v2 | 已证 | `ProfileV2.profile_v2_baseline` | 七个命题；扩展参考 `ext_model` 在残差类别上用残差读取器，其余输入用 v1 的 `spec`（`docs/profile-research-summary.md` 第 2 节） |
 | 实现函数模型 → Profile | 已证 | `NgxChunked.ngx_refines`、`ngx_headers_refines`、`hap_req_agree`、`node_req_agree`、`pg_default_agree` 等（[`theorems.md`](theorems.md) 第 3 节） | 函数模型对 profile 的全称精化（等级 L3） |
