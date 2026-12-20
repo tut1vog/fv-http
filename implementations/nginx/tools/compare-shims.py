@@ -18,7 +18,10 @@ not an audited statement of the caller's or the callee's unit, when an L2/L3
 theorem is not a semax_body in the caller's environment (column caller_env),
 or when a row at level A does not match its reason (column a_reason: `layout`,
 some shared struct differs; `contract`, every shared struct agrees and the
-contracts are not linked yet).  A shim's `#include "x.h"` is read from clight/_shared.
+contracts are not linked yet), or when the column prog_link (CL2-02: a lemma
+that CompCert's linker accepts the caller's and the callee's Clight programs,
+`exists p, link ... = Some p`) is missing at level L1 or above, or names no
+audited statement of that form.  A shim's `#include "x.h"` is read from clight/_shared.
 usage: tools/compare-shims.py [--check]"""
 import csv, json, os, re, sys
 
@@ -98,6 +101,15 @@ for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimi
                 bad += 1; print(f"  error: {lv} needs a semax_body in the caller's environment {row['caller_env']}")
             if diff:
                 bad += 1; print(f"  error: level {lv} but {diff} differ")
+        pl = row.get("prog_link", "-")
+        if pl != "-" or lv != "A":
+            st2 = {}
+            for u in (row["caller"], row["callee"]):
+                j = json.load(open(os.path.join(ROOT, "proofs", u, "result.json")))
+                st2.update({x["name"]: x.get("text", "") for x in j.get("statements", [])})
+            t = st2.get(pl, "")
+            if not re.search(r"exists p, link .* = Some p", t):
+                bad += 1; print(f"  error: prog_link {pl} is not an audited `exists p, link ... = Some p` statement")
         if lv == "A":
             why = row.get("a_reason", "-")
             if why == "layout" and not diff:
