@@ -268,9 +268,9 @@ Definition post_closed (F : fx) (gv : globals) (q : rq) (res : Z) (tr' : list ev
     n = 0 \/ n = NGX_ERROR ->
     res = NGX_ERROR /\
     rest = (if andb (n =? 0) (NGX_LOG_INFO <=? f_lvl F)
-            then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv ___stringlit_1)] else []) ++
+            then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv _ngx_rrh_fmt_closed)] else []) ++
            [EvFinalize F 400
-              (RQ 1 rdy ts (gv ___stringlit_2) (q_pos q) (q_last q)
+              (RQ 1 rdy ts (gv _ngx_rrh_action) (q_pos q) (q_last q)
                   (sublist 0 (q_last q) (q_cts q) ++ out))].
 
 (** post-result: NGX_AGAIN, NGX_ERROR, or the positive number of bytes in
@@ -300,7 +300,7 @@ Definition ngx_http_read_request_header_spec :=
          dat shs t_mod (Vlong (Int64.repr ci)) (gv _ngx_http_core_module);
          dat shs (tarray (tptr tvoid) (Zlength confs)) confs (f_sc F);
          cscf_at shs t cscf;
-         cstring shs msg_closed (gv ___stringlit_1))
+         cstring shs msg_closed (gv _ngx_rrh_fmt_closed))
   POST [ tlong ]
     EX res : Z, EX tr' : list ev, EX q' : rq,
     PROP (post_pending F q res tr' q';
@@ -313,7 +313,7 @@ Definition ngx_http_read_request_header_spec :=
          dat shs t_mod (Vlong (Int64.repr ci)) (gv _ngx_http_core_module);
          dat shs (tarray (tptr tvoid) (Zlength confs)) confs (f_sc F);
          cscf_at shs t cscf;
-         cstring shs msg_closed (gv ___stringlit_1)).
+         cstring shs msg_closed (gv _ngx_rrh_fmt_closed)).
 
 Definition Gprog : funspecs :=
   [add_timer_spec; handle_read_spec; finalize_spec; close_spec; log_spec;
