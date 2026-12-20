@@ -74,7 +74,7 @@ Proof.
   fw. fw.
   match goal with |- semax _ (PROPx ?Pp (LOCALx ?Q (SEPx ?Rr))) _ _ =>
     forward_if (PROPx [] (LOCALx Q
-      (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep G;
+      (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep P G;
              req_mem P G (stored_state (done_state S2 k1 m1) m1 lv E) k; srv_rep G (s_cf S2);
              ghost_var gsh1 (((l ++ evs_of its ++ e1) ++ [EvPush p]) ++ [EvPnalloc q]) g; RW P g]))) end.
   { (* memcpy from r->lowcase_header *)

@@ -32,7 +32,7 @@ Definition AFT (its : list itr) (S : rs) : environ -> mpred := (
         sinv S1; s_cf S1 = s_cf S; stale_ok G S1; hinv S1)
   LOCAL (temp _rc (vl NGX_AGAIN); temp _r (g_r G); temp _c (g_c G); temp _cmcf (g_cmcf G);
          gvars (g_gv G))
-  SEP (ev_rep G (vi 0); frame_rep P G; conn_rep G;
+  SEP (ev_rep G (vi 0); frame_rep P G; conn_rep P G;
        req_mem P G S1 k1; srv_rep G (s_cf S); ghost_var gsh1 (l ++ evs_of its ++ e) g; RW P g))%assert.
 
 (** [header_name_start] when the buffer is full. *)
@@ -66,9 +66,12 @@ Proof.
   unfold AFT, a_read. abbreviate_semax.
   Intros S1 e k1. rename H into He1, H0 into Hs1, H1 into Ecf, H2 into Hst1, H3 into Hh1.
   rewrite <- Ecf.
-  pose proof Hs1 as (Pb & Pbp & Hpos & Hlast & Hcap & _).
+  pose proof Hs1 as (Pb & Pbp & Hpos & Hlast & Hcap & Htl & _).
+  assert (Hcf1 : cf_ok G (s_cf S1)) by (rewrite Ecf; exact Hcf).
   forward_call (G, S1, k1, l ++ evs_of its ++ e, g).
   Intros vret. destruct vret as [[[n nb] S2] k2]. simpl fst in *; simpl snd in *.
+  viewshift_SEP 0 (ghost_var gsh1 ((l ++ evs_of its ++ e) ++ [EvRead n nb]) g * RW P g).
+  { go_lowerx. rewrite sepcon_emp. apply bupd_fupd. }
   rename H into Hrd, H0 into Erh, H1 into Ero.
   assert (Ecf2 : s_cf S2 = s_cf S1) by apply Hrd.
   assert (Hnr : -2 <= n <= Int64.max_signed).

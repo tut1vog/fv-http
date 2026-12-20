@@ -23,7 +23,7 @@ Definition frame_hole (P : rp) (G : gl) (i : ident) : mpred :=
     (g_gv G ngx_http_parse_header_line._lowcase) *
   PH.dat Ers (tarray tschar 5) (map Vbyte PH.http_lit)
     (g_gv G ngx_http_parse_header_line.___stringlit_1) *
-  fmts_wo (g_gv G) i *
+  fmts_wo (g_gv G) i * RX P G *
   valid_pointer nullval.
 
 Lemma fmts_split gv i s : In (i, s) FMTS -> fmts_rep gv = cstring Ers s (gv i) * fmts_wo gv i.

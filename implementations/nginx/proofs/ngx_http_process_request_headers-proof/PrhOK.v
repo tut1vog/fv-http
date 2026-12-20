@@ -43,7 +43,7 @@ Definition OK1 (its : list itr) (S2 : rs) (k1 : Z) (m1 : pm) (e1 : list ev) (k :
   environ -> mpred :=
   PROPx [skip S2 m1 = false]
   (LOCALx (LOCOK S2)
-  (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep G;
+  (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep P G;
         req_mem P G (done_state S2 k1 m1) k; srv_rep G (s_cf S2);
         ghost_var gsh1 (l ++ evs_of its ++ e1) g; RW P g])).
 
@@ -56,7 +56,7 @@ Definition OK2 (its : list itr) (S2 : rs) (k1 : Z) (m1 : pm) (e1 : list ev) : en
   @exp (environ -> mpred) _ Z (fun k =>
   PROPx [skip S2 m1 = false; s_cnt S2 < c_mx (s_cf S2); p <> nullval]
   (LOCALx (temp _h p :: LOCOK S2)
-  (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep G;
+  (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep P G;
         req_mem P G (S_push S2 k1 m1 lv) k; data_at_ Tsh telt p; srv_rep G (s_cf S2);
         ghost_var gsh1 ((l ++ evs_of its ++ e1) ++ [EvPush p]) g; RW P g]))))).
 
@@ -73,7 +73,7 @@ Definition OK25 (its : list itr) (S2 : rs) (k1 : Z) (m1 : pm) (e1 : list ev) : e
   @exp (environ -> mpred) _ Z (fun k =>
   PROPx [skip S2 m1 = false; s_cnt S2 < c_mx (s_cf S2); p <> nullval]
   (LOCALx (temp _h p :: LOCOK S2)
-  (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep G;
+  (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep P G;
         req_mem P G (S_nul S2 k1 m1 lv) k;
         data_at Tsh telt (el_val (elt_of S2 m1 p Vundef Vundef)) p;
         srv_rep G (s_cf S2);
@@ -84,7 +84,7 @@ Definition OK3 (its : list itr) (S2 : rs) (k1 : Z) (m1 : pm) (e1 : list ev) : en
   @exp (environ -> mpred) _ Z (fun k => @exp (environ -> mpred) _ val (fun q =>
   PROPx [skip S2 m1 = false; s_cnt S2 < c_mx (s_cf S2); p <> nullval; q <> nullval]
   (LOCALx (temp _h p :: LOCOK S2)
-  (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep G;
+  (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep P G;
         req_mem P G (S_nul S2 k1 m1 lv) k;
         data_at Tsh telt (el_val (elt_of S2 m1 p q Vundef)) p;
         data_at_ Tsh (tarray tuchar (e_klen (elt_of S2 m1 p q Vundef))) q;
@@ -97,7 +97,7 @@ Definition OK4 (its : list itr) (S2 : rs) (k1 : Z) (m1 : pm) (e1 : list ev) : en
   @exp (environ -> mpred) _ Z (fun k => @exp (environ -> mpred) _ val (fun q =>
   PROPx [skip S2 m1 = false; s_cnt S2 < c_mx (s_cf S2); p <> nullval; q <> nullval]
   (LOCALx (temp _h p :: LOCOK S2)
-  (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep G;
+  (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep P G;
         req_mem P G (stored_state (done_state S2 k1 m1) m1 lv (elt_of S2 m1 p q Vundef)) k;
         srv_rep G (s_cf S2);
         ghost_var gsh1 (((l ++ evs_of its ++ e1) ++ [EvPush p]) ++ [EvPnalloc q]) g; RW P g])))))).

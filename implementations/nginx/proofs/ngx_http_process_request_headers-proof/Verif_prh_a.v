@@ -25,7 +25,7 @@ Lemma part_a its S a k R :
   (a = false -> 0 < b_last (s_buf S)) -> stale_ok G S -> free_ok G -> hinv S ->
   semax Delta0
     (PROPx [] (LOCALx (loc G a)
-      (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep G;
+      (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep P G;
              req_mem P G S k; srv_rep G (s_cf S); ghost_var gsh1 (l ++ evs_of its) g; RW P g])))
     partA
     (overridePost (MIDA P G S0 l g 0)
@@ -58,6 +58,8 @@ Proof.
         - (* a line the callee may move: the header pointers are in the buffer *)
           exact (stale_pre G S Hs Hfull Hst). }
       Intros vret. destruct vret as [[rv S'] k']. simpl fst in *; simpl snd in *.
+      viewshift_SEP 4 (ghost_var gsh1 ((l ++ evs_of its) ++ [EvAlloc rv (b_ptr (s_buf S'))]) g * RW P g).
+      { go_lowerx. rewrite sepcon_emp. apply bupd_fupd. }
       rename H into Hrv, H0 into Hac, H1 into Hho.
       forward_if.
       { (* NGX_ERROR *)
@@ -67,7 +69,7 @@ Proof.
         unfold conn_rep, conn_val. Intros rd rv pl er.
         forward_call (G, S, k', (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 500,
                       (l ++ evs_of its) ++ [EvAlloc NGX_ERROR (b_ptr (s_buf S))], g, @nil val).
-        { unfold pend_rep; simpl iter_sepcon. cancel. }
+        { unfold pend_rep, cv_recv; simpl iter_sepcon; cbn [fst snd]. cancel. }
         Intros cv.
         forward.
         destruct (chain_a_end G S0 its S [EvAlloc NGX_ERROR (b_ptr (s_buf S)); EvClose 500] RGone)
@@ -93,7 +95,7 @@ Proof.
           forward_call (G, set_ling (vi 1) S, k', (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 494,
                         ((l ++ evs_of its) ++ [e0]) ++ [EvLog LOG_INFO (g_gv G _ngx_fmt_too_large) LA0], g,
                         @nil val).
-          { unf; rsimpl. rewrite Hn. unfold pend_rep; simpl iter_sepcon. cancel. }
+          { unf; rsimpl. rewrite Hn. unfold pend_rep, cv_recv; simpl iter_sepcon; cbn [fst snd]. cancel. }
           Intros cv.
           forward.
           destruct (chain_a_end G S0 its S (e0 :: decl_logs G S (line_start (s_m S)) ++ [EvFinalize 494]) RGone)
@@ -143,7 +145,7 @@ Proof.
         set (lg1 := EvLog LOG_INFO (g_gv G _ngx_fmt_too_long) (LAS (sublist a0 (a0 + len) (b_bs (s_buf S))))).
         forward_call (G, set_ling (vi 1) S, k', (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 494,
                       ((l ++ evs_of its) ++ [e0]) ++ [lg1], g, @nil val).
-        { unf; rsimpl. rewrite Hp. unfold pend_rep; simpl iter_sepcon. cancel. }
+        { unf; rsimpl. rewrite Hp. unfold pend_rep, cv_recv; simpl iter_sepcon; cbn [fst snd]. cancel. }
         Intros cv.
         forward.
         assert (Hd : decl_logs G S a0 = [lg1]).

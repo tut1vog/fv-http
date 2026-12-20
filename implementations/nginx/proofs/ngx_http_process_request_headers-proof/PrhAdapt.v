@@ -22,7 +22,7 @@ Definition ngx_http_finalize_request_nolist_spec (P : rp) :=
   PRE [ tptr treq, tlong ]
     PROP (Int64.min_signed <= rc <= Int64.max_signed)
     PARAMS (g_r G; vl rc)
-    SEP (req_mem P G S k; data_at Tsh tconn cv (g_c G); ghost_var gsh1 l g)
+    SEP (req_mem P G S k; data_at Tsh tconn cv (g_c G); RF P (cv_recv cv); ghost_var gsh1 l g)
   POST [ tvoid ]
     EX cv' : reptype tconn,
     PROP () RETURN ()
@@ -34,7 +34,7 @@ Definition ngx_http_close_request_nolist_spec (P : rp) :=
   PRE [ tptr treq, tlong ]
     PROP (Int64.min_signed <= rc <= Int64.max_signed)
     PARAMS (g_r G; vl rc)
-    SEP (req_mem P G S k; data_at Tsh tconn cv (g_c G); ghost_var gsh1 l g)
+    SEP (req_mem P G S k; data_at Tsh tconn cv (g_c G); RF P (cv_recv cv); ghost_var gsh1 l g)
   POST [ tvoid ]
     EX cv' : reptype tconn,
     PROP () RETURN ()
