@@ -330,6 +330,626 @@
       "historical_version": "Node.js 14.x/16.x/18.x（2022）",
       "version_alignment": "different",
       "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-02.2",
+      "supersedes": "CLM-02",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "（修正 CLM-02 的量词）在一个固定输入 w_cl 上（带 Content-Length 的 POST，内容本身是一条请求），任何 RFC profile 都把内容读完、连接上不留字节（Kettle.cl0_needs_a_deviation，实例）；对一般输入与任意时机，ExpectTiming.expect_timing_safe 给出：只要每个位置都不早答后跳过内容、发送方不停发后复用，服务器读出的是完整发出请求的前缀。",
+      "claimed_in": "EV-II 对 CLM-02 的修正（研究负责人审阅意见）",
+      "formal_refs": [
+        "Kettle.cl0_needs_a_deviation",
+        "ExpectTiming.expect_timing_safe"
+      ],
+      "model_version": "RFC 9112 参考模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-07.2",
+      "supersedes": "CLM-07",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-ND-01",
+        "CASE-ND-03"
+      ],
+      "text": "（修正 CLM-07 的覆盖前提）若两个接收方在同一输入上的读法都等于某个 RFC profile 的 Req，则二者都接受时剩余输入相同（Ambiguity.req_unique）。所以两个接收方都接受却切出不同边界时，至少一方的读法不属于任何 RFC profile。本条检验 Transfer-Encoding 两个案例是否与此一致。",
+      "claimed_in": "EV-II 对 CLM-07 的修正",
+      "formal_refs": [
+        "Ambiguity.req_unique"
+      ],
+      "model_version": "RFC 9112 参考模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-08.2",
+      "supersedes": "CLM-08",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-ND-02",
+        "CASE-ND-04"
+      ],
+      "text": "（修正 CLM-08 的覆盖前提）同 CLM-07.2 的定理用于两个行结束案例：若双方读法都等于某个 RFC profile 的 Req（含 §2.2 允许的单独 LF），都接受时边界相同。",
+      "claimed_in": "EV-II 对 CLM-08 的修正",
+      "formal_refs": [
+        "Ambiguity.req_unique"
+      ],
+      "model_version": "RFC 9112 参考模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-20",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "Pingora 修复规约（复用前排空，否则不复用）在模型中对单连接前缀性质是充分的：在任意时机排程下，只要每个位置的动作都是读完或关闭，且发送方写出合规、不停发后复用，服务器读出的就是完整发出请求的前缀。",
+      "claimed_in": "EV-II（EV15，RM-PG-01）",
+      "formal_refs": [
+        "ExpectTiming.expect_timing_safe"
+      ],
+      "model_version": "RFC profile 读法的服务器；Pingora 的复用代码没有模型",
+      "historical_version": "Pingora 0.5.0 起",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-21",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "充分性定理的前提对每个位置全称量化：任何一个位置采用「早答后跳过内容」就足以让服务器读出发送方没有发出的请求。修复把排空从各个过滤器移到会话结束处统一执行，与这一全称形式一致；修复前依赖逐路径的纪律，缓存命中路径漏掉了它。",
+      "claimed_in": "EV-II（EV19）",
+      "formal_refs": [
+        "ExpectTiming.expect_timing_safe",
+        "ExpectTiming.expect_skip_smuggles"
+      ],
+      "model_version": "同 CLM-20",
+      "historical_version": "Pingora < 0.5.0 与 0.5.0",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-22",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "修复后的保证还依赖发送方条件：上游发送方不得在停发内容后复用同一连接。若违反，即使服务器每个位置都读完或关闭，三种 RFC 服务器动作都会把下一条请求读成内容。厂商材料只约束 Pingora 自己的读取与复用，没有提到这一条件。",
+      "claimed_in": "EV-II（EV17、EV19）",
+      "formal_refs": [
+        "ExpectTiming.expect_timing_safe",
+        "ExpectTiming.expect_abort_reuse_desyncs"
+      ],
+      "model_version": "同 CLM-20",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-23",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-ND-01",
+        "CASE-ND-03"
+      ],
+      "text": "RFC 的 chunked 规则（全部 TE 字段行合并后最后一个元素是 chunked，元素合法）作为某个 RFC profile 的一部分时，任意两个这样的接收方在都接受的输入上边界相同；llhttp v6.0.7 的「chunked 之后禁止其他值」只是这条规则的一个必要部分，不是充分条件。",
+      "claimed_in": "EV-II（EV13、EV15，RM-ND-01、RM-RFC-01）",
+      "formal_refs": [
+        "Spec.Body",
+        "Ambiguity.req_unique"
+      ],
+      "model_version": "RFC 9112 参考模型",
+      "historical_version": "llhttp v6.0.7",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-24",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-ND-01"
+      ],
+      "text": "在双方都接受的输入上，Transfer-Encoding 元素是否逐个校验文法对边界一致不是必要的：llhttp 9.5.0 的模型接受元素不合法的 TE（D8），但除升级提前退出外，在双方都接受的输入上与任何 RFC profile 边界相同。所以「正确校验 TE」这一厂商描述中，与边界相关的部分是元素的位置与合并规则，而不是元素文法。",
+      "claimed_in": "EV-II（EV19）",
+      "formal_refs": [
+        "NodeReq.node_dev_te_junk",
+        "LlhttpReq.node_req_agree"
+      ],
+      "model_version": "Node.js 26.15.0，llhttp 9.5.0（用作存在性实例）",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-25",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-ND-02",
+        "CASE-ND-04"
+      ],
+      "text": "在 RFC 接收方之间，字段行是否必须以 CRLF 结束与边界一致无关：§2.2 的两种取值都是 RFC profile，req_unique 对任意两个 profile 成立。所以 llhttp v6.0.7 的 CRLF 修复的安全作用，只能来自对 RFC 之外接收方的防御或把接受变成拒绝；这一点 fv-http 没有定理，厂商材料也没有说明。",
+      "claimed_in": "EV-II（EV15、EV19，RM-ND-02）",
+      "formal_refs": [
+        "Ambiguity.req_unique"
+      ],
+      "model_version": "RFC 9112 参考模型",
+      "historical_version": "llhttp v6.0.7",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-26",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-ND-01"
+      ],
+      "text": "对 2022-09 公告描述的代理场景，Refine.compose 给出一条与厂商修复不同的充分条件：代理只写出满足写出合同的报文，后端忠实时，后端观察到的是转发序列的前缀。厂商修复改的是读取（续行时不再是 chunked），形式化条件约束的是写出；后者需要代理的写出模型，Node.js 没有。",
+      "claimed_in": "EV-II（EV15、EV17，RM-ND-03、RM-RFC-02）",
+      "formal_refs": [
+        "Refine.compose",
+        "ReqFwd.qw_ok"
+      ],
+      "model_version": "写出器合同",
+      "historical_version": "Node.js 14/16/18（2022-09 之前）",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-27",
+      "origin": "inferred",
+      "subject": "historical_impl",
+      "cases": [
+        "CASE-PG-01",
+        "CASE-ND-01",
+        "CASE-ND-02",
+        "CASE-ND-03",
+        "CASE-ND-04"
+      ],
+      "text": "fv-http 为任何修复版本（Pingora 0.5.0 及以后、llhttp v6.0.7、v6.0.10）提供实现层（R3）保证。",
+      "claimed_in": "EV 构造的可能误读",
+      "formal_refs": [],
+      "model_version": "Pingora 0.9.1（不含复用代码）；Node.js 26.15.0（llhttp 9.5.0）",
+      "historical_version": "Pingora 0.5.0；llhttp 6.0.7、6.0.10",
+      "version_alignment": "different",
+      "guarantee": "conditional_impl"
+    },
+    {
+      "id": "CLM-28",
+      "origin": "inferred",
+      "subject": "fix",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "Pingora 0.5.0 的修复（会话结束时排空）覆盖了缓存命中路径。",
+      "claimed_in": "EV 构造的问题：修复提交没有提到缓存命中，公告没有描述代码改动",
+      "formal_refs": [],
+      "model_version": "无",
+      "historical_version": "Pingora 0.5.0",
+      "version_alignment": "unknown",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-30",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-01：在良构 HTTP/1.1 配置上，旧的消息级违反定义与新的跳级边界违反定义等价：新定义是旧定义的保守扩展。 这一结论的知识增量等级是 NA（内部结论）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "SDConsolidate.h1_msg_boundary"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-31",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-02：结构完整（边界、唯一归属、端到端唯一）严格弱于语义完整：存在所有结构性质都成立而转发改变了请求含义的配置。 这一结论的知识增量等级是 N1（已有自然语言结论的机器检查）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "SDConsolidate.corruption_strict",
+        "SDConsolidate.ri_general"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-32",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-03：在写出起点互不相同时，跳上的边界违反恰好是三种读法（读到没有写出的起点、从写出起点读过界、两次读同一写出）之一；三种读法可以单独出现。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings",
+        "DAExternal.core_readings",
+        "DAExternal.hidden_only"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-33",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-04：一段消息历史能由满足合同的读写执行产生，当且仅当它是精确表示（第 j 条消息恰是第 j 次写出）。 这一结论的知识增量等级是 NA（内部结论）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "ESReach.contract_layer"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-34",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-05：一个性质是不变式，当且仅当它被某个归纳不变式蕴含；不变式不必在所有状态上保持。 这一结论的知识增量等级是 N0（外部已有同等数学结论）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "INVCore.inv_iff_strengthen",
+        "INVCore.inv_not_preserved"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-35",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-06：提交语义完整性恰好分解为两部分：边界部分（每个最终提交有唯一来源）与沿转发诱导的源到终变换的逐对策略。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "IPBridge.csi_decompose"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-36",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-07：在末跳写出起点互不相同时，端到端请求完整性等价于一种资源敏感的授权：每个最终提交在归属关系内有自己的源提交，没有源被使用两次，且源内容授权它。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "IPLinearBridge.ri_linear",
+        "IPLinearBridge.ri_linear_general"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-37",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-08：可信基的五个维度（逻辑、规约充分、精化、证据、部署）全部闭合时预期性质成立；任何一个维度都可以单独失败并使预期性质不成立。 这一结论的知识增量等级是 N1（已有自然语言结论的机器检查）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "PFUnify.five_separation",
+        "PFUnify.five_closed_intended"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-38",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-09：持久连接上的接收（读出一条、恰好留下后续字节）可实现，当且仅当写出语言是非空、一致的前缀码；唯一可译码不够。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "ILCode.rel_char",
+        "ILCode.ud_not_prefix_free",
+        "ILCode.layer_witnesses"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-39",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-10：任意长度帧的前缀码不能由有限状态的在线解码器实现。 这一结论的知识增量等级是 N1（已有自然语言结论的机器检查）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "ILResource.frame_not_finite"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-40",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-11：接收方在持久兼容意义下读取（模型读取器实现写出语言的前缀码）且接受稳定时，执行上没有边界违反，读出序列等于写出序列。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "ILSD.il_sd_safe"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-41",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-12：任意两个 RFC 允许的接收方读法（可以在单独 LF、续行替换、TE 与 CL 并存的处理等 MAY 选项上不同），只要都接受同一输入，就切出相同的边界；整条流上的读出序列互为前缀。 这一结论的知识增量等级是 N3（检索范围内未找到等价先例的候选理论贡献）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-42",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-13：前端的每次写出属于写出合同、后端在合同上忠实并在关闭时停止时，后端观察到的请求是转发序列的前缀。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "Refine.compose"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-43",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-14：在任意时机排程下，服务器在每个位置都读完或关闭（不早答后跳过内容）、发送方写出合规且不在停发内容后复用连接时，服务器读出的是完整发出请求的前缀。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "ExpectTiming.expect_timing_safe"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-44",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "fv-http 至少有一项理论贡献已经独立领域专家确认为原创（N4）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "Ambiguity.req_unique"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-45",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-12.2：任意两个 RFC 可选行为组合不同的接收方读法（单独 LF、续行替换、TE 与 CL 并存的处理等），对任意字节输入，只要都接受，就切出相同的边界（读出在 req_sim 下相同、剩余输入相同）；整条请求流上，两边的读出序列在 req_sim 下互为前缀。本条不主张首次形式化证明 HTTP/1.1 分帧无歧义。 这一结论的知识增量等级是 N3（检索范围内未找到等价先例的候选理论贡献）。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-41"
+    },
+    {
+      "id": "CLM-46",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "ImplSecure.impl_no_smuggle 的证明经过 nginx 七个处理函数的桥接定理，即它依赖 model/ 中这些 C 函数的纯函数模型。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle",
+        "BridgeReqLine.reqline_bridge"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-47",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "impl_no_smuggle 与 nginx C 函数的 VST 证明在同一个由 Rocq 内核检查的证明中连接起来。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle",
+        "Verif_request_line.body_ngx_http_parse_request_line"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-48",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "VST 合同的前置条件与 impl_no_smuggle 的前提在同一组前提下连接，并在同一实例上联合满足。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_sat"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-49",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "impl_no_smuggle 的前提不是空真的：存在一次具体运行同时满足全部前提，且有转发与后端读出。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_sat"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-50",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "fv-http 为 nginx 1.31.10（声明配置）提供了 R3 = ESTABLISHED 的实现级不走私保证。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-51",
+      "origin": "formal",
+      "subject": "implementation_proof",
+      "text": "nginx 的请求行、Host 校验、头部行、process_request_header、chunked、create_request 六个 C 函数有 VST 证明：C 函数体计算 model/ 中对应的纯函数（部分正确性，被调合同作为假设）。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "Verif_request_line.body_ngx_http_parse_request_line"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-52",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "HAProxy 与 curl 的代码层证明没有接到 fv-http 的组合安全定理。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-53",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "按 README 的等级规则（一条结论取所依赖部分的最低等级），nginx 实现级不走私结论 impl_no_smuggle 整体达到 L4（模型与 C 代码之间有机器证明）。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
     }
   ]
 }

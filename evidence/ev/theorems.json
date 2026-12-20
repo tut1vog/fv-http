@@ -1,0 +1,495 @@
+{
+  "schema": "ev-theorems/1",
+  "note": "EV14：被 EV-II 引用的已有定理与定义的精确范围。scope：general 对所有输入成立；instance 只对固定输入成立；witness 是存在性或固定输入上的计算。coverage_premise 是把结论用于真实接收方时需要的模型覆盖前提。",
+  "theorems": [
+    {
+      "ref": "Ambiguity.req_unique",
+      "scope": "general",
+      "quantifies": "任意两个 profile p、q，任意输入 x，以及 x 上的两组读出结果",
+      "premises": "Req p x r1 rest1 c1 与 Req q x r2 rest2 c2 同时成立（两者都接受 x）",
+      "conclusion": "req_sim r1 r2（只允许字段值中 SP 串长度不同）且 rest1 = rest2（剩余输入相同，即边界相同）",
+      "does_not_say": "不说连接关闭决定 c1、c2 相同；不说一方接受、另一方拒绝时的任何事；不说任何不能写成某个 profile 的 Req 的接收方",
+      "coverage_premise": "真实接收方在被比较的输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9；当前实现只有函数模型或 profile 模型）"
+    },
+    {
+      "ref": "Stream.stream_comparable",
+      "scope": "general",
+      "quantifies": "任意两个 profile p、q，任意连接字节 x",
+      "premises": "无（stream 是可计算函数）",
+      "conclusion": "两者在 x 上读出的请求序列互为前缀",
+      "does_not_say": "不说两个序列相等（一方可以更早停止或拒绝）；不涉及偏离 RFC 的读法",
+      "coverage_premise": "真实接收方在被比较的输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9；当前实现只有函数模型或 profile 模型）"
+    },
+    {
+      "ref": "Spec.Body",
+      "scope": "general",
+      "quantifies": "（归纳定义，不是定理）任意 profile p、版本、字段表 fs",
+      "premises": "chunked 分支：fs 中全部 Transfer-Encoding 字段行的值按顺序合并后拆成元素，非空，每个元素符合 transfer-coding 文法，最后一个是 chunked，并满足 profile 对 TE+CL、HTTP/1.0、其他编码、参数的取值",
+      "conclusion": "RFC 9112 §6.1、§6.3 与 RFC 9110 §5.3 对内容分帧的形式化",
+      "does_not_say": "不规定读到不满足条件的字段时回哪个状态码；不涉及续行之外的字段值清洗",
+      "coverage_premise": "真实接收方在被比较的输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9；当前实现只有函数模型或 profile 模型）",
+      "note": "定义；在 EV14 中登记是为了写明多行 Transfer-Encoding 在规约中按合并后的列表处理"
+    },
+    {
+      "ref": "Kettle.cl0_needs_a_deviation",
+      "scope": "instance",
+      "quantifies": "任意 profile p，但只针对一个固定输入 w_cl（带 Content-Length: 31 的 POST，内容本身是一条请求）",
+      "premises": "Req p w_cl r rest c",
+      "conclusion": "rest = [] 且读出的内容恰为那 31 字节",
+      "does_not_say": "不说对其他输入、其他长度或其他内容成立；不是「任何不读完内容的接收方都偏离 RFC」的一般定理",
+      "coverage_premise": "真实接收方在被比较的输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9；当前实现只有函数模型或 profile 模型）",
+      "note": "EV-I 的 CLM-02 把它表述成一般命题，超出范围；见 CLM-02.2"
+    },
+    {
+      "ref": "Kettle.prefix_is_a_request",
+      "scope": "witness",
+      "quantifies": "存在性",
+      "premises": "无",
+      "conclusion": "存在 r、c 使 Req strict w_prefix r [] c，且目标为 /evil",
+      "does_not_say": "只说明那段内容本身可以被读成一条合法请求",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "BodyDev.cl0_backend_smuggles",
+      "scope": "witness",
+      "quantifies": "存在一个 nginx 前端写出 w",
+      "premises": "无",
+      "conclusion": "按偏差 cl0_all 读取的后端从 w 的字节中读出两条请求",
+      "does_not_say": "只是一个固定输入上的计算",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "Expect.early_skip_smuggles",
+      "scope": "witness",
+      "quantifies": "固定输入 w_cl",
+      "premises": "无",
+      "conclusion": "早答后从头部结束处继续读的后端读出两条请求；strict profile 只读出一条",
+      "does_not_say": "只是一个固定输入上的计算",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "Expect.pair_ngx_eclose",
+      "scope": "general",
+      "quantifies": "任意提前回答谓词 early、任意 profile q、fuel、nginx 前端写出序列 ws",
+      "premises": "Forall ngx_front_ctl ws",
+      "conclusion": "存在 k ≤ |ws|，后端（按 q 读，early 为真时回答后关闭）读出的序列等于前 k 条写出",
+      "does_not_say": "k 可以为 0（前缀性质不含活性）；前端固定为 nginx 写出器模型",
+      "coverage_premise": "后端读法为某个 RFC profile；前端写出等于 nginx 模型的写出"
+    },
+    {
+      "ref": "ExpectTiming.expect_timing_safe",
+      "scope": "general",
+      "quantifies": "任意 profile q、任意逐位置服务器动作 sa、fuel、起点 i、带客户端动作的写出序列 ws",
+      "premises": "∀ j, sa j ≠ SFinalSkip（任何位置都不「早答后跳过内容」）；Forall c_ok ws（每条写出合规，客户端动作只能是完整发送或在请求内部停发后关闭，不能停发后复用）",
+      "conclusion": "存在 k ≤ |csent ws|，服务器读出的序列等于完整发出的前 k 条请求的视图",
+      "does_not_say": "k 可以为 0（不含活性，需另证）；不说服务器读法以外的实现；服务器每个位置的读取都是 RFC profile q 或其提前关闭版本；没有时钟，只有排程",
+      "coverage_premise": "服务器在读取的位置上的读法等于 RFC profile q；发送方的写出满足 qw_ok_ctl 且不在停发后复用连接"
+    },
+    {
+      "ref": "ExpectTiming.expect_skip_smuggles",
+      "scope": "witness",
+      "quantifies": "固定写出（一条内容本身是请求的 POST）",
+      "premises": "无",
+      "conclusion": "SFinalSkip 的服务器读出两条请求；其余三种动作下 strict 服务器恰好读出那条 POST 及其完整内容",
+      "does_not_say": "只是一个固定输入、一个 profile 上的计算",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "ExpectTiming.expect_abort_reuse_desyncs",
+      "scope": "witness",
+      "quantifies": "固定写出（停发后复用连接）",
+      "premises": "无",
+      "conclusion": "三种 RFC 服务器动作都把下一条请求读成 POST 的内容",
+      "does_not_say": "只是一个固定输入上的计算",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "ExpectTiming.w_ok",
+      "scope": "instance",
+      "quantifies": "固定写出",
+      "premises": "无",
+      "conclusion": "这些写出满足 qw_ok_ctl，且停发位置在请求内部",
+      "does_not_say": "只说明 c_ok 的前提可以被满足",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "Refine.compose",
+      "scope": "general",
+      "quantifies": "任意写出谓词 F、W 与后端 be",
+      "premises": "F ⊆ W，且 be 在 W 的写出上忠实并在关闭时停止（gamma W be）",
+      "conclusion": "NoSmuggle F be：对任意 fuel 与满足 F 的写出序列，后端观察到的是转发序列的前缀",
+      "does_not_say": "前缀性质不含活性；不说真实前端的写出属于 F（这是写出器精化，O9）",
+      "coverage_premise": "真实前端的每次写出属于 F；真实后端的读法等于 be"
+    },
+    {
+      "ref": "ReqFwd.qw_ok",
+      "scope": "general",
+      "quantifies": "（定义）任意写出 w",
+      "premises": "—",
+      "conclusion": "写出合规：头部、请求行与字段可序列化，分帧字段与内容一致",
+      "does_not_say": "不涉及写出是否与前端自己读到的请求一致（那是另一个精化义务）",
+      "coverage_premise": "—",
+      "note": "定义"
+    },
+    {
+      "ref": "NonVacuous.live_ngx_pg",
+      "scope": "witness",
+      "quantifies": "固定的 nginx 前端写出 ngx_ws",
+      "premises": "无",
+      "conclusion": "Pingora 模型作后端时读出全部写出（full）",
+      "does_not_say": "只是一个固定写出上的计算",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "NonVacuous.ngx_front_w0",
+      "scope": "witness",
+      "quantifies": "固定写出 ngx_ws",
+      "premises": "无",
+      "conclusion": "这些写出满足 nginx 前端谓词",
+      "does_not_say": "—",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "NgxNgx.ngx_ngx_set_cl_smuggles",
+      "scope": "witness",
+      "quantifies": "固定配置",
+      "premises": "无",
+      "conclusion": "前端按配置写错 Content-Length 时，后端读出前端没有发出的第二条请求；该配置不满足 set_ok",
+      "does_not_say": "只是一个固定配置上的计算",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "LlhttpHeaders.ll_headers_refines",
+      "scope": "general",
+      "quantifies": "llhttp 9.5.0 字段节模型的任意状态与输入",
+      "premises": "无",
+      "conclusion": "模型完成字段节 ⇔ 字段节属于 Fields node_profile 且逐字段处理成功",
+      "does_not_say": "不说 llparse 生成的 C 与模型一致（读源码转写，Assumed）；只针对 llhttp 9.5.0",
+      "coverage_premise": "模型等于 llhttp 9.5.0 的实际行为"
+    },
+    {
+      "ref": "LlhttpReq.node_req_agree",
+      "scope": "general",
+      "quantifies": "任意 profile q、任意输入 x",
+      "premises": "llhttp 9.5.0 模型接受 x，且 Req q x 成立",
+      "conclusion": "方法、目标、版本、字段相同；除升级提前退出外，内容、trailer 与下一条请求的起点相同",
+      "does_not_say": "不说一方拒绝时的事；不说 llhttp 其他版本",
+      "coverage_premise": "模型等于 llhttp 9.5.0 的实际行为"
+    },
+    {
+      "ref": "NodeReq.node_dev_te_junk",
+      "scope": "witness",
+      "quantifies": "固定输入",
+      "premises": "无",
+      "conclusion": "llhttp 9.5.0 模型接受元素不是 token 的 Transfer-Encoding，而任何 RFC profile 都不接受",
+      "does_not_say": "只是一个固定输入上的计算",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "NodeReq.node_dev_upgrade_chunked",
+      "scope": "witness",
+      "quantifies": "固定输入",
+      "premises": "无",
+      "conclusion": "llhttp 9.5.0 模型认为没有内容并升级，而 lenient_req profile 读出 chunked 内容与其后的下一条请求",
+      "does_not_say": "只是一个固定输入上的计算",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "DAExternal.hidden_bv",
+      "scope": "general",
+      "quantifies": "任意写方报文 W 与读方报文 M",
+      "premises": "Hidden W M",
+      "conclusion": "BoundaryViolation (Hop W M)",
+      "does_not_say": "不说外部描述如何映射到 W、M",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "DAExternal.core_readings",
+      "scope": "general",
+      "quantifies": "任意 W、M",
+      "premises": "排中律（作为前提）与 WellAnchored W",
+      "conclusion": "¬HopSI ⇔ Hidden ∨ Overread",
+      "does_not_say": "不说文献中的概念具有同样的结构",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "DAExternal.bv_iff_readings",
+      "scope": "general",
+      "quantifies": "任意 W、M",
+      "premises": "排中律与 WellAnchored W",
+      "conclusion": "BoundaryViolation ⇔ Hidden ∨ Overread ∨ DupRead",
+      "does_not_say": "同上",
+      "coverage_premise": "—"
+    },
+    {
+      "ref": "SDConsolidate.h1_msg_boundary",
+      "scope": "general",
+      "quantifies": "任意 H1 配置 cs、hs、ce、me、gs",
+      "premises": "UWF cs hs、DWF ce me gs、InRange cs me（上游与下游良构，消息落在范围内）",
+      "conclusion": "冻结的 K3 违反 MsgViolation 与跳上的 BoundaryViolation 等价",
+      "does_not_say": "不说这两个定义与文献中的走私概念一致（那是 DA 的问题）；不说良构条件之外的配置",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "SDConsolidate.corruption_strict",
+      "scope": "witness",
+      "quantifies": "一个固定的两消息跳 Hna、源映射 s2、两个提交映射 cf_good 与 cf_bad",
+      "premises": "无（存在性陈述）",
+      "conclusion": "所有结构性质（HopSI、Exclusive、WellAnchored、源与端到端唯一）都成立，cf_good 满足语义完整性，只改提交 1 的方法的 cf_bad 不满足",
+      "does_not_say": "不说语义破坏在真实实现中如何发生；只说结构完整推不出语义完整",
+      "coverage_premise": "见证只说明模型中的分离",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "SDConsolidate.ri_general",
+      "scope": "general",
+      "quantifies": "任意源跳 H0、末跳 Hn、源映射 s、内容 c0 与 cf、策略 Pol",
+      "premises": "无",
+      "conclusion": "RequestIntegrity 等价于 Exclusive ∧ E2EExclusive ∧ CommitSemIntegrity",
+      "does_not_say": "不说三个成员各自是否必要（见 indep_integrity、indep_e2e）",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "SDConsolidate.indep_integrity",
+      "scope": "witness",
+      "quantifies": "一个固定的跳 Hna",
+      "premises": "无（存在性陈述）",
+      "conclusion": "WellAnchored、Exclusive、E2EExclusive 都成立而 CommitSemIntegrity 不成立",
+      "does_not_say": "只给一个实例",
+      "coverage_premise": "见证只说明模型中的分离",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "SDConsolidate.indep_e2e",
+      "scope": "witness",
+      "quantifies": "一个固定的跳 Hna",
+      "premises": "无（存在性陈述）",
+      "conclusion": "WellAnchored、Exclusive、CommitSemIntegrity 都成立而 E2EExclusive 不成立",
+      "does_not_say": "只给一个实例",
+      "coverage_premise": "见证只说明模型中的分离",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "DAExternal.hidden_only",
+      "scope": "witness",
+      "quantifies": "一个固定的写出 w0 与读出 rm 2 2 5",
+      "premises": "无",
+      "conclusion": "Hidden 成立而 Overread、DupRead 不成立",
+      "does_not_say": "只给一个实例；同文件另有 overread_only、dupread_only",
+      "coverage_premise": "三种读法是对文献的解释（DA），不是文献原文",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ESReach.contract_layer",
+      "scope": "general",
+      "quantifies": "任意历史 E",
+      "premises": "无",
+      "conclusion": "HContract E（某个满足合同的读写实例能产生 E）等价于 ExactRep E（第 j 条消息恰是第 j 次写出）",
+      "does_not_say": "不说任何真实实现满足合同；不说历史包含了字节或关闭信息（ES88：观察不单射）",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "INVCore.inv_iff_strengthen",
+      "scope": "general",
+      "quantifies": "任意迁移系统与任意性质 I",
+      "premises": "无",
+      "conclusion": "I 是不变式当且仅当存在蕴含 I 的归纳不变式 J",
+      "does_not_say": "不说 J 可以有效找到",
+      "coverage_premise": "不涉及 HTTP",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "INVCore.inv_not_preserved",
+      "scope": "witness",
+      "quantifies": "一个固定的玩具系统",
+      "premises": "无",
+      "conclusion": "n ≠ 2 是不变式但不是在所有状态上保持的性质",
+      "does_not_say": "只给一个实例",
+      "coverage_premise": "不涉及 HTTP",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "IPBridge.csi_decompose",
+      "scope": "general",
+      "quantifies": "节内固定的源跳、末跳、源映射与内容；任意策略 Pol",
+      "premises": "无",
+      "conclusion": "CommitSemIntegrity Pol 等价于 Boundary（平凡策略下的完整性：每个最终提交有唯一来源且双方内容存在）且沿诱导变换 LinkT 的每一对满足 Pol",
+      "does_not_say": "不说 Pol 应该是什么；不说真实转发满足 Boundary",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "IPLinearBridge.ri_linear",
+      "scope": "general",
+      "quantifies": "节内固定的跳 H0、Hn 与源映射 s；任意策略 Pol 与两个内容列表 X、Y",
+      "premises": "末跳写出 WellAnchored；X、Y 的长度等于两跳的读出数",
+      "conclusion": "RequestIntegrity 等价于 LinearSound：每个最终提交在归属关系内有自己的源提交（没有源被用两次），且源内容授权它",
+      "does_not_say": "不说没有 WellAnchored 时的情形（见 ri_linear_general）；不说策略的选择",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "IPLinearBridge.ri_linear_general",
+      "scope": "general",
+      "quantifies": "同上",
+      "premises": "只有两个长度前提",
+      "conclusion": "RequestIntegrity 等价于 Exclusive ∧ O3Unique ∧ LinearSound",
+      "does_not_say": "不说 Exclusive、O3Unique 可以去掉",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "PFUnify.five_separation",
+      "scope": "general",
+      "quantifies": "任意一个维度 d（逻辑、规约充分、精化、证据、部署）",
+      "premises": "无（对每个 d 构造一个实例）",
+      "conclusion": "存在一个证书与评价，使除 d 以外的四个维度都闭合、d 不闭合，且预期性质在声明范围内不成立",
+      "does_not_say": "不说真实证书中哪一维会失败；是对每个维度的存在性分离",
+      "coverage_premise": "PF 的证书演算，不涉及具体协议",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "PFUnify.five_closed_intended",
+      "scope": "general",
+      "quantifies": "任意证书、评价与预期性质 I",
+      "premises": "证据充分、证据成立、基检查通过、五个维度全部闭合",
+      "conclusion": "预期性质在声明范围内成立",
+      "does_not_say": "不说五个维度可以由检查器自动闭合",
+      "coverage_premise": "PF 的证书演算，不涉及具体协议",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ILCode.rel_char",
+      "scope": "general",
+      "quantifies": "任意抽象写出类型、编码 enc、观察 view 与语言 L",
+      "premises": "无",
+      "conclusion": "存在实现 L 的函数关系（持久读取：读出 view w、恰好留下后续输入）当且仅当 L 非空、前缀无关且一致（编码相同则观察相同）",
+      "does_not_say": "不说存在可计算的解码器（另见 finite_char、table_realizes）",
+      "coverage_premise": "把 HTTP 写出实例化为 qw_bytes、qw_view 时才是关于 HTTP 的陈述（ILByte）",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ILCode.ud_not_prefix_free",
+      "scope": "witness",
+      "quantifies": "一个固定的语言 l_ud",
+      "premises": "无",
+      "conclusion": "l_ud 唯一可译码但不是前缀码，也没有解码器实现它",
+      "does_not_say": "只给一个实例",
+      "coverage_premise": "抽象编码，不涉及 HTTP",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ILCode.layer_witnesses",
+      "scope": "witness",
+      "quantifies": "两个固定的语言 l_strong、l_weak",
+      "premises": "无",
+      "conclusion": "Strong 层不给出前缀码或唯一可译；Weak 层连一致与非空都不给出",
+      "does_not_say": "只给实例",
+      "coverage_premise": "抽象编码，不涉及 HTTP",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ILResource.frame_not_finite",
+      "scope": "general",
+      "quantifies": "任意前缀无关语言 L 与在线解码器 D",
+      "premises": "L 前缀无关、对每个 N 都有长度为 N 的帧、D 在线实现 L",
+      "conclusion": "D 不是有限状态的",
+      "does_not_say": "不说具体的状态下界常数（另见 frame_states、frame_bits）",
+      "coverage_premise": "把 HTTP 写出实例化时适用于任意长度的 Content-Length 帧（ILResource.qw_ok_seps）",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ILSD.il_sd_safe",
+      "scope": "general",
+      "quantifies": "任意语言 L、读取器 mr 与执行 s :: t",
+      "premises": "CompatP L（单 profile 族上的持久兼容）、accept_stable mr、执行合法",
+      "conclusion": "执行上没有出处违反，HopSI、Exclusive 成立，没有 BoundaryViolation，读出的消息序列等于写出序列",
+      "does_not_say": "不说真实接收方满足 CompatP；不说多跳",
+      "coverage_premise": "真实接收方的读法要等于模型读取器 mr",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ImplSecure.impl_no_smuggle",
+      "scope": "general",
+      "quantifies": "节变量 early、hostv、part、q；任意实现状态 c、位置 i、请求 a",
+      "premises": "hostv 非空；concat (part b) = b；CReach c（实现连接状态机可达）；AllFwdable c（每个已提交请求满足转发前提 Fwdable）",
+      "conclusion": "后端第 i 个请求 a 存在 nginx 第 i 次转发 w，且 R_chain req_sim hostv a (qw_full w)",
+      "does_not_say": "不说 AllFwdable 由 nginx 自己的判定推出（见 impl_chain_secure_scoped、impl_raw_secure 的作用域前提）；不说后端是真实服务器（后端是 RFC 读者 spec_full_mr q）；不含活性",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ImplSecure.impl_chain_secure",
+      "scope": "general",
+      "quantifies": "同上",
+      "premises": "同上",
+      "conclusion": "ChainSecure1 在实现状态的抽象上成立，且 nginx 写到上游的字节是模型写出的 qw_bytes_sp 拼接",
+      "does_not_say": "同上",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ImplSecure.impl_sat",
+      "scope": "instance",
+      "quantifies": "一次固定的运行（一个客户端 POST，一次 recv 读入，转发，后端读出）",
+      "premises": "无",
+      "conclusion": "该运行可达、AllFwdable、有转发与后端读出、ChainSecure1 成立；判定与写出在 C 模型一侧求值",
+      "does_not_say": "不说 VST 合同的前提在这次运行上成立",
+      "coverage_premise": "实例只说明桥接层前提可以联合满足",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ImplScope.impl_chain_secure_scoped",
+      "scope": "general",
+      "quantifies": "任意 early、hostv、part、q、O、实现状态 c",
+      "premises": "HostCfg hostv；concat (part b) = b；CReach c；客户端字节少于 10^64；每个已提交请求 TargetFieldsOk 且 target 为 origin-form",
+      "conclusion": "ChainSecure1 在实现状态的抽象上成立，且 nginx 写到上游的字节是模型写出的拼接（同 impl_chain_secure，前提换成作用域条件）",
+      "does_not_say": "TargetFieldsOk 不能由 nginx 的判定推出（有见证）",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ImplRaw.impl_raw_secure",
+      "scope": "general",
+      "quantifies": "任意 early、hostv、part、q、任意字节客户端的状态 c",
+      "premises": "HostCfg hostv；concat (part b) = b；RReach c；字节少于 10^64；每个已提交请求 RawScope",
+      "conclusion": "nginx 写出的字节是转发序列的 qw_bytes_sp 拼接，后端读出的是转发序列在 req_sim 下的前缀，等等",
+      "does_not_say": "RawScope 不能由 nginx 的判定推出（c_req_accepts_bad_target 等见证）",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ImplConn.creach_jreach",
+      "scope": "general",
+      "quantifies": "任意实现状态 c",
+      "premises": "CReach c；每个已提交请求 Fwdable",
+      "conclusion": "实现不变式 CInv c 成立，且抽象 alpha c 是模型 JReachM 的可达状态",
+      "does_not_say": "不说实现状态机就是 nginx 的 C 代码（调用方循环人工核对）",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "BridgeReqLine.reqline_bridge",
+      "scope": "general",
+      "quantifies": "任意字节串 x",
+      "premises": "无",
+      "conclusion": "model/ 的 Spec 请求行解析 parse 在 x 上的结果与 fv-http 的 nginx 请求行模型 ngx_reqline 一致",
+      "does_not_say": "不说 C 代码计算 parse（那是 VST 一侧的 body_ngx_http_parse_request_line）",
+      "coverage_premise": "桥接只连接两个纯模型",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "Verif_request_line.body_ngx_http_parse_request_line",
+      "scope": "general",
+      "quantifies": "VST：ngx_http_parse_request_line 的函数体",
+      "premises": "函数规范的前置条件（内存布局、调用方给出的缓冲区与请求结构）；被调合同（uses）；Rocq 9.1.1、VST 2.17、CompCert 3.18 arm64-macosx",
+      "conclusion": "C 函数体满足规范：返回值与写回的字段等于 model/ 的 Spec 函数",
+      "does_not_say": "部分正确性，不含终止；不在 Rocq 9.3 的主理论中，主定理的证明项不引用它",
+      "coverage_premise": "C 代码按 clightgen 生成的 Clight 语义运行；目标 ABI 为 arm64-macosx",
+      "round": "EV-IV-r4"
+    }
+  ]
+}

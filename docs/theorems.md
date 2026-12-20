@@ -49,6 +49,7 @@
 | `CallerHandoff.unified_c_req`、`CallerHandoff.unified_model` | 三个调用方按 nginx 的交接接起来（头部从请求行结束处、sw_start 开始；请求体从头部结束的 LF 之后开始），在它们读到的字节流上 `c_req` 接受同一请求 | 交接两端由 VST 定理给出；单元间字段对应与初始化仍是前提（`impl-closure.md` CH 节） |
 | `LinkChunked.body_parse_chunked_caller_env`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked`、`LinkHeader.body_parse_header_line_caller_env`、`LinkReqLine.body_parse_caller_env`、`LinkReadHeader.body_read_shared_env` | 五条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同）；`LinkChunked`、`LinkHost`、`LinkReqLine`、`LinkHeader` 四条在调用方的复合类型环境中成立，`LinkReadHeader` 在包含两个单元环境的共享环境 `ShimEnv` 中成立，调用方函数体也搬到了这个环境（`body_process_line_shared_env`）（链接等级 L2）。`LinkReadHeader` 把被调方的 `rec` 按每次调用实例化，`rd_of` 证明被调方的后置条件经事件翻译正是调用方的 `RD` | 程序级链接（L3）未做；`LinkChunked`、`LinkReqLine`、`LinkHeader`、`LinkReadHeader` 依赖统一布局 `ngx_http_shim.h`（UL），它与真实 nginx 的对应是可信基；`LinkReadHeader` 的被调方被调合同（`Gl`）、`CONF` 的初始化仍是假设；其余 3 条边见 `contract-links.tsv` |
 | `LinkProgReqLine.prog_link_reqline`、`LinkProgHeader.prog_link_header`、`LinkProgChunked.prog_link_CL05` 与各边的 `prog_link_CLxx`；`LinkProgReqLine.ul06_clash_detected` | CompCert 的 Clight 链接接受 8 条调用边上调用方与被调方的程序（请求行组 5 个、头部组 4 个整体可链接），即同名全局定义相容、不引用对方私有符号、同名结构体相同；UL06 修正前的 `read_request_header` 副本与调用方链接失败 | 只是 L3 的前提，不是程序级验证；不说明合同可满足（CL2-03） |
+| `SatReqLine.glob_wit_reqline`、`SatHeader.glob_wit_header` | 链接后程序全部全局变量的初始值（`globvars2pred`）推出 CL03、CL06、CL07a、CL04 调用点处前置条件的全局部分（请求行的 `GLOB` 与 `read_request_header` 的格式串；`parse_header_line` 的 `lowcase` 表、"HTTP" 与头部处理的 6 个日志格式串），逐字节等于 C 初始化 | 只覆盖全局部分；外部全局量、经指针交给的对象、抽象谓词未覆盖（`sat-matrix.tsv`） |
 | `LinkReqLine.reqline_layout` | 统一 shim 中 `ngx_http_request_t`、`ngx_buf_t` 的 CompCert 布局（大小、对齐、30 个字段偏移）在调用方与解析器两个环境中相同 | 是 shim 的布局，不是 nginx 的 |
 | `ImplDecide.c_req_refines` | 实现层判定 `c_req` 精化模型判定 | — |
 | `ImplConn.csim`、`ImplConn.creach_jreach` | nginx 实现层连接状态机单步模拟到链模型 `JStep` | — |
@@ -382,9 +383,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL180）
+## 9. 互操作语言 IL（IL01–IL180，IL-F01–IL-F05；IL v1.0 已冻结）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`，状态下界在 `theories/ILResource.v`，可表示性判定与 Persistent 在线实现在 `theories/ILRepr.v`，Weak 语言的语言论刻画在 `theories/ILWeak.v`，等待语义与可延伸性在 `theories/ILPending.v`，写出上 Weak 判定性的边界在 `theories/ILDecide.v`，与 ES 执行语义的连接在 `theories/ILExec.v`，与 SD 请求走私定义的连接在 `theories/ILSD.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)、[`il-v12.md`](il-v12.md)、[`il-v13.md`](il-v13.md)、[`il-v14.md`](il-v14.md)、[`il-v15.md`](il-v15.md)、[`il-v16.md`](il-v16.md)、[`il-v17.md`](il-v17.md)、[`il-v18.md`](il-v18.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`，状态下界在 `theories/ILResource.v`，可表示性判定与 Persistent 在线实现在 `theories/ILRepr.v`，Weak 语言的语言论刻画在 `theories/ILWeak.v`，等待语义与可延伸性在 `theories/ILPending.v`，写出上 Weak 判定性的边界在 `theories/ILDecide.v`，与 ES 执行语义的连接在 `theories/ILExec.v`，与 SD 请求走私定义的连接在 `theories/ILSD.v`，统一入口在 `theories/ILConsolidate.v`（IL v1.0 冻结，总结见 [`interoperability-language-summary.md`](interoperability-language-summary.md)）。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)、[`il-v12.md`](il-v12.md)、[`il-v13.md`](il-v13.md)、[`il-v14.md`](il-v14.md)、[`il-v15.md`](il-v15.md)、[`il-v16.md`](il-v16.md)、[`il-v17.md`](il-v17.md)、[`il-v18.md`](il-v18.md)、[`il-v19.md`](il-v19.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -552,6 +553,8 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILSD.e2e_recv` | 从独立接收语法 `RecvBO` 到任意 profile 每次执行的前缀不变式、`ProvFree` 与无 `BoundaryViolation` | — |
 | `ILSD.integrity_boundary` | 边界安全不推出观察之外的内容正确、持续读取；Weak 层缺消息结束 | — |
 | `ILSD.sd_closure` | IL-V-B 汇总 | — |
+| `ILConsolidate.il_e2e_recv`、`ILConsolidate.il_e2e_send` | IL v1.0 主定理：独立接收（发送）语法的写出，任意 RFC profile 的每次执行前缀一致、`ProvFree`、无 `BoundaryViolation` | — |
+| `ILConsolidate.il_sd_safe_main`、`ILConsolidate.il_integrity_boundary`、`ILConsolidate.il_es_contract`、`ILConsolidate.il_greatest`、`ILConsolidate.il_online_char`、`ILConsolidate.il_recv_grammar`、`ILConsolidate.il_send_canon` | IL v1.0 统一入口中的代表陈述（各以原定理为证明，由 `il-freeze.py` 冻结） | 同原定理 |
 
 ## 9. 意图保持 IP（IP01–IP120）
 
@@ -734,9 +737,15 @@ IP-VI-B（总结与冻结，无新定理）：**IP v1.0 — Frozen**。核心结
 
 ---
 
-## 10. 独立评价 EV（EV01–EV10）
+## 10. 独立评价 EV（EV01–EV40）
 
 EV-I 没有新增定理。它引用的已有定理（`Ambiguity.req_unique`、`Kettle.cl0_needs_a_deviation`、`DAExternal.hidden_bv` 等）由 `scripts/check-ev.py` 核对在 `theories/` 中存在；每条结论与历史事实的对应最高只到 C 级，见 [`ev-v1.md`](ev-v1.md)。
+
+EV-II 也没有新增定理。被引用定理的确切范围登记在 `evidence/ev/theorems.json`（量词、前提、结论、它不说什么、对真实接收方需要的模型覆盖前提），v2 轮次只能引用登记过的定理，修复充分性只能由 `general` 范围的定理给出。两处范围更正：`Ambiguity.req_unique` 说的是两个满足本仓库 `Req` 关系的结果剩余输入相同，用于真实接收方需要读法等于某个 RFC profile 的 `Req`；`Kettle.cl0_needs_a_deviation` 只对固定输入 `w_cl` 成立。修复保证的四层结论见 [`ev-v2.md`](ev-v2.md)。
+
+EV-III 也没有新增定理。它对 14 项已有定理评价其陈述的原则关系与知识增量（N0–N4），新增 19 条范围登记。按范围区分：`SDConsolidate.corruption_strict`、`indep_integrity`、`indep_e2e`、`DAExternal.hidden_only`、`ILCode.ud_not_prefix_free`、`layer_witnesses`、`INVCore.inv_not_preserved` 是见证；`IPBridge.csi_decompose`、`IPLinearBridge.ri_linear` 在节变量上一般，后者需要 WellAnchored；`ILSD.il_sd_safe` 需要持久兼容与接受稳定。见 [`ev-v3.md`](ev-v3.md)。
+
+EV-IV 也没有新增定理。它为 nginx 实现链新增 8 条范围登记（`ImplSecure.impl_no_smuggle`、`impl_chain_secure`、`impl_sat`、`ImplScope.impl_chain_secure_scoped`、`ImplRaw.impl_raw_secure`、`ImplConn.creach_jreach`、`BridgeReqLine.reqline_bridge`、`Verif_request_line.body_ngx_http_parse_request_line`）。按依赖区分：`impl_no_smuggle` 的证明项经桥接定理到达 `model/` 的纯函数，不引用任何 VST 定理；VST 函数体证明在另一个 Rocq 版本中编译同一份模型源文件；`impl_sat` 只在桥接层见证前提非空。见 [`ev-v4.md`](ev-v4.md)。
 
 # 附录 A：早期主定理的完整陈述
 

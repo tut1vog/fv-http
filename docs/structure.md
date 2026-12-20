@@ -365,11 +365,12 @@
 | `theories/ILDecide.v` | IL151–IL160：构造逻辑审计、写出的头部总会结束、等待分类、Content-Length 等待可延伸、`dom_len` 上的精确判定、组合、正负证书、`ilw_dec_cert` 判定定理、`decide_closure` |
 | `theories/ILExec.v` | IL161–IL170：IL 与 ES 的接口审计、`pkeep`/`pclose` 投影、写出与观察桥、Strong ⇒ `AccAll`、ES 合同 ⇔ Persistent 兼容 + 稳定、忠实 ⇔ Weak + `CloseOK`、`CompTrace` 与 O2 重试结论的保持、关闭语义、假设审计、`exec_closure` |
 | `theories/ILSD.v` | IL171–IL180：三种边界、`me_rem`、Persistent + 稳定 ⇒ `MsgFaithful`/`MsgStable`、执行级 `ProvFree` 与无 `BoundaryViolation`、三层比较、RFC 实例、`e2e_recv`、完整性边界、`sd_closure` |
+| `theories/ILConsolidate.v` | IL-F01：IL v1.0 统一入口，28 条主定理陈述（每条以已有结论为证明），主定理 `il_e2e_recv`、`il_e2e_send` |
 | `theories/ILPending.v` | IL141–IL150：`ONeedMore` 与 `More`、fuel 充分性、以 `Req` 定义的接受语言与语义等待、等待的完备性、`conn_doomed` 与 `LiveP lenient` 的否定、写出上的判定归约、`conn_b` 与 `ilw_b` 判定桥、`pending_closure` |
 | `theories/ILWeak.v` | IL131–IL140：抽象三值解码器与四个性质、前缀闭包、可延伸/不可延伸/注定失败、Weak 的刻画（`ilw_pers_or_doomed`、`ilw_cases`）、以不可延伸性判定为参数的 `ilw_b`、四个抽象分离、`weak_closure` |
 | `theories/ILRepr.v` | IL121–IL130：`qwrite` 的有限表示 `frep`、`Repr ⇔ FRepr`、表示上界、`repr_b` 判定、`ILp fam_spec` 的精确码表与在线实现（不可有限状态）、`x_inc` 的可表示性、可表示语言中的可达性分类、`repr_closure` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v8.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
-| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v9.md` 引用的名字存在 |
+| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v19.md` 与 IL 总结引用的名字存在、IL v1.0 冻结不变（`il-freeze.py`） |
 | `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、`INVInterval` 只依赖 `INVCore`、`INVEvent`、`INVChain` 与 `SDGeneric`、节假设不出现不变量或模拟、`INVOblig` 只依赖 `INVCore`、`INVEvent`、`INVChain`、`INVJoint` 只依赖 `INVCore` 与 `INVOblig`、`docs/inv-v1.md` 到 `docs/inv-v8.md` 引用的名字存在 |
 | `theories/IPIntent.v` | 意图保持（IP02–IP04）：解释 `Sem`、观察者 `Observer`、观察到的意义 `Seen`、跨消息空间的意图等价 `IEq` 与包含 `ISub`；见 `docs/ip-v1.md` |
 | `theories/IPPreserve.v` | IP05–IP06：精确、可靠、完备三种保持，函数与部分函数（显式拒绝）版本，带守卫的 `IPAccept`，退化情形，恒等转换 |
@@ -427,6 +428,7 @@
 | `theories/IPXUnify.v` | IP118–IP119 桥接：各类保证的关系；IP 与主线 `ChainIntegrity3` 的统一定理与两个非空实例 |
 | `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`、`IPH23Bridge.v`、`IPH23Instance.v`、`IPFieldObs.v`、`IPFieldAudit.v`、`IPFieldChain.v`、`IPXComp.v`、`IPXJoint.v`、`IPXUnify.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v12.md` 引用的名字存在；IP v1.0 冻结检查（调用 `scripts/ip-freeze.py`）；`docs/intent-preservation-summary.md` 引用的 `theories/` 中名字（含 SD 与主线）存在 |
 | `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |
+| `scripts/il-freeze.py`、`docs/il-v1-freeze.txt`、`docs/interoperability-language-summary.md` | IL-F05（IL v1.0 — Frozen）：28 个核心定义（`Print`）与 `theories/ILConsolidate.v` 的主定理陈述（`Check`，不含证明）沿 IL 定义传递展开后的 SHA-256（`--write` 生成，`--check` 由 `check-il.sh` 运行）；证明、辅助引理、新增实例与文件不受影响 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
@@ -494,8 +496,8 @@
 | `theories/Schema.v` | profile schema 与语义的连接：限制层（`Limit`、`limit_keeps_agreement`，nginx、HAProxy、Tomcat、Envoy、Node、Pingora、curl 的取值）、请求行偏差词汇（`LeadDev`、`ReqLineDev`）及其见证（`reqline_dev_semantics`）、可观测性标注 |
 | `theories/XReqLine.v` | 请求行偏差的语义：`XLead`、`XReqLine`、`XHead`、`XReq`；不选偏差时等于 `Req`（`xreq_rfc_iff`），每个条目一条见证 |
 | `theories/Candidates.v`、`H1Infer.v`、`InferResult.v`、`ProfileEquiv.v`、`ClassCount.v`、`BehaviourOrder.v`、`Approximation.v`、`BestApprox.v`、`AcceptFilter.v`、`MeetClosure.v`、`ProfileClosure.v`、`ConstrainedSilence.v`、`ProfileV1.v`、`ImplContract.v`、`ContractEvidence.v`、`IndepParser.v`、`IndepService.v`、`IndepFamily.v`、`UpperEvidence.v`、`ObsEvidence.v`、`BlindCompare.v`、`Expressiveness.v`、`CoreResidual.v`、`ResidualDomain.v`、`StreamRealize.v`、`ExtContract.v`、`StructOrder.v`、`StructSelect.v`、`ProfileV2.v`、`DeployDomain.v` 等 | 闭源实现的 profile 推断：候选集合、观察等价、计数、行为偏序与格、上下近似、`meet` 是交集与伽罗瓦连接、语言闭包、结构化空间上的不可辨识性、Profile v1、v2 冻结基线、实现契约与独立证据（`docs/profile-inference.md`、`docs/profile-v1.md`、`docs/impl-evidence.md`；总览 `docs/profile-research-summary.md`） |
-| `scripts/check-ev.py`、`scripts/test_check_ev.py`、`Makefile` | EV 证据文件的一致性检查（引用完整、事实基准独立、版本规则、`UNKNOWN` 保留、创新类别与证据等级、无条件实现保证、冻结、汇总表）及其变异测试；`make check-ev`，CI build 作业 |
-| `evidence/ev/` | EV 的数据：来源 `sources.json`、事实基准 `facts.json`、对照 `controls.json`、被评价主张 `claims.json`、评价结果 `results.json`（按轮次）、冻结哈希 `freeze.json` |
+| `scripts/check-ev.py`、`scripts/test_check_ev.py`、`Makefile` | EV 证据文件的一致性检查（引用完整、事实基准独立、版本规则、`UNKNOWN` 保留、创新类别与证据等级、无条件实现保证、冻结、逐条冻结与新版本、独立性分级、修复保证各层证据与组合、非空性、定理范围登记、N0–N4 等级的最低证据、汇总表）及其变异测试；`make check-ev`，CI build 作业 |
+| `evidence/ev/` | EV 的数据：来源 `sources.json`、事实基准 `facts.json`、对照 `controls.json`、被评价主张 `claims.json`、评价结果 `results.json`（按轮次，含四维独立性）、冻结哈希 `freeze.json`；EV-II 增加事实 `facts-2.json`、被引用定理范围 `theorems.json`、修复保证 `remediation.json`；EV-III 增加外部知识基准 `facts-3.json` 与贡献登记 `contributions.json`；EV-IV 增加先例源码事实 `facts-4.json` 与实现保证 `implementation.json` |
 | `scripts/check-indep.py` | 独立实现 `IndepParser.indep` 的证明项依赖审计（BK04，CI audit 作业） |
 | `scripts/check-profile-v1.py`、`scripts/test_check_profile_v1.py`、`docs/profile-v1-freeze.txt` | Profile v1 的语义与接口冻结清单、检查及其回归测试（CI build 作业） |
 | `scripts/check-profile-v2.py`、`scripts/test_check_profile_v2.py`、`docs/profile-v2-freeze.txt` | Profile v2 的定义与基线命题冻结清单、检查及其回归测试（CI build 作业，BX01） |
@@ -505,7 +507,7 @@
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
 | `docs/architecture.md` | 理论架构：研究线之间的关系图，逐条标出已证、概念与待证 |
 | `docs/theory-guide.md` | 理论导读：要回答的问题、核心概念与定义位置、按主题的阅读路径、文档层次 |
-| `docs/ev-protocol.md`、`docs/ev-v1.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、局限 |
+| `docs/ev-protocol.md`、`docs/ev-protocol-v2.md`、`docs/ev-protocol-v3.md`、`docs/ev-protocol-v4.md`、`docs/ev-v1.md`、`docs/ev-v2.md`、`docs/ev-v3.md`、`docs/ev-v4.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议（v1 到 v4）、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、EV-II 阶段报告（修复保证 R1–R4）、EV-III 阶段报告（安全原则关系与知识增量）、EV-IV 阶段报告（nginx 实现保证矩阵与 R3 分维）、局限 |
 | `docs/theorems.md` | 核心定理索引（按研究线，`scripts/check-readme-theorems.py` 核对名字），附录 A 是早期主定理的完整陈述 |
 | `docs/limitations.md` | 已知局限的统一入口：范围、可信基、外部义务、代码层证明的未接部分、各研究线模型的范围 |
 | `docs/roadmap.md` | 路线图：已完成的阶段、提高证据强度与扩大覆盖的方向、非目标 |

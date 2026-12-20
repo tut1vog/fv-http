@@ -115,6 +115,9 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 16. [`il-v16.md`](il-v16.md)：写出上 Weak 判定性的精确边界；第 1 节是构造逻辑审计，第 2–4 节是受限域、等待分类与受限归约，第 5–7 节是可判定片段、证书与判定定理，第 8 节是剩余边界。
 17. [`il-v17.md`](il-v17.md)：IL 与 ES 执行语义的连接；第 1 节是接口审计，第 2–3 节是读取器投影与写出、观察桥，第 4–5 节是接受性桥与精确桥，第 6–7 节是执行保持与关闭语义，第 8 节是假设审计，第 9 节登记 IL-Open-01。
 18. [`il-v18.md`](il-v18.md)：IL 与 SD 请求走私定义的连接；第 1 节是三种边界的审计，第 2–3 节是消息结束位置与执行、边界桥，第 4 节是三层比较，第 5 节是 RFC 实例与端到端定理，第 6 节是完整性边界。
+19. [`il-v19.md`](il-v19.md)：统一入口、审计与冻结。
+
+**IL v1.0 已冻结。** 先读 [`interoperability-language-summary.md`](interoperability-language-summary.md)：第 1 节是最终保证（主定理 `ILConsolidate.il_e2e_recv`）及其边界，第 2–8 节回答互操作语言的核心问题，第 9 节是可信基与假设审计，第 10 节是开放问题登记，第 11 节是冻结。
 
 ### 意图保持
 
@@ -149,7 +152,10 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 
 1. [`ev-protocol.md`](ev-protocol.md)：冻结的研究协议；第 3 节是事实基准的独立性规则，第 4 节是两个评价维度（事实符合程度与知识创新程度），第 5 节是版本规则。
 2. [`ev-v1.md`](ev-v1.md)：EV-I 阶段报告。开头的结论概要与第 10 节对五个验收问题的回答；第 7 节是 fv-http 相对原始文献增加了什么。数据在 `evidence/ev/`，由 `make check-ev` 检查。
-3. [`ev-limitations.md`](ev-limitations.md)：样本、来源、方法与版本的局限。
+3. [`ev-protocol-v2.md`](ev-protocol-v2.md)、[`ev-v2.md`](ev-v2.md)：EV-II 的协议与报告。第 1 节是 R1–R4 四层与不升级规则，第 4 节是被引用定理的确切范围，第 7 节回答「已知修复时 fv-http 还能多告诉什么」。
+4. [`ev-protocol-v3.md`](ev-protocol-v3.md)、[`ev-v3.md`](ev-v3.md)：EV-III 的协议与报告。协议第 4 节是 N0–N4 等级与最低证据；报告开头回答「fv-http 是否证明了文献没有论证的原则关系」，第 4 节是文献优先性检索，第 6 节区分能公开主张的内容与仍需外部确认的内容。
+5. [`ev-protocol-v4.md`](ev-protocol-v4.md)、[`ev-v4.md`](ev-v4.md)：EV-IV 的协议与报告。协议第 2 节冻结评价对象，第 3 节是依赖边类型，第 4 节是 R3a–R3d；报告开头回答「组合定理是否真正依赖 VST 成果」，第 6 节是实现保证矩阵，第 8 节是未清偿义务与允许的公开主张。
+6. [`ev-limitations.md`](ev-limitations.md)：样本、来源、方法、版本、修复保证、独立性、文献检索与实现保证的局限。
 
 EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq 定理通过，只说明形式化命题成立，不说明它对历史文献的解释正确。
 
@@ -162,7 +168,7 @@ EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq
 | 层次 | 文档 | 用法 |
 | --- | --- | --- |
 | 入口 | `README.md`、`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md` | 当前有效的总览 |
-| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、`intent-preservation-summary.md`、DA、ES、PF、IL 与 IP 各阶段文档 | 每条研究线的结论 |
+| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、`intent-preservation-summary.md`、`interoperability-language-summary.md`、DA、ES、PF、IL 与 IP 各阶段文档 | 每条研究线的结论 |
 | 独立评价 | `ev-protocol.md`、`ev-v1.md`、`ev-limitations.md`、`evidence/ev/` | 用外部历史材料检验各分支结论，允许否定 |
 | 审计与可信基 | `assurance*.md`、`trusted-base.md`、`smuggling-trusted-base.md`、`impl-closure.md`、`nginx-port.md` | 前提、证据与 CI 检查 |
 | 历史记录 | `smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等阶段报告 | 保留原样；被后续阶段更正的结论以总结文档为准 |

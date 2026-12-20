@@ -18,15 +18,21 @@ def setup():
     os.makedirs(os.path.join(d, "docs"))
     shutil.copy(os.path.join(ROOT, "scripts", "check-ev.py"), os.path.join(d, "scripts"))
     shutil.copytree(os.path.join(ROOT, "evidence"), os.path.join(d, "evidence"))
-    for f in ("ev-v1.md", "ev-protocol.md"):
-        shutil.copy(os.path.join(ROOT, "docs", f), os.path.join(d, "docs"))
+    for f in os.listdir(os.path.join(ROOT, "docs")):
+        if f.startswith("ev-") and f.endswith(".md"):
+            shutil.copy(os.path.join(ROOT, "docs", f), os.path.join(d, "docs"))
     os.symlink(os.path.join(ROOT, "theories"), os.path.join(d, "theories"))
+    os.symlink(os.path.join(ROOT, "implementations"), os.path.join(d, "implementations"))
     return d
 
 
-def run(d):
-    p = subprocess.run([sys.executable, "-I", os.path.join(d, "scripts", "check-ev.py")],
-                       capture_output=True, text=True)
+def run(d, freeze_first=False):
+    script = os.path.join(d, "scripts", "check-ev.py")
+    if freeze_first:
+        # Register new entries first (existing hashes are never overwritten),
+        # so that the rule under test, not the freeze, has to reject them.
+        subprocess.run([sys.executable, "-I", script, "--freeze", "--write-summary"], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, "-I", script], capture_output=True, text=True)
     return p.returncode, p.stdout
 
 
@@ -40,7 +46,7 @@ def edit(d, name, fn):
 
 
 def result(data, rid):
-    return next(r for r in data["rounds"][-1]["results"] if r["id"] == rid)
+    return next(r for rd in data["rounds"] for r in rd["results"] if r["id"] == rid)
 
 
 def claim(data, cid):
@@ -110,9 +116,374 @@ def m_summary(d):
         f.write(s.replace("| `SUPPORTED` |", "| `SUPPORTED` | 9 |", 1))
 
 
-MUTATIONS = [m_forbidden, m_internal, m_unknown_theorem, m_hist_supported, m_unknown_no_question,
+def m_claim_text(d):
+    # EV-F01: a frozen claim cannot be reworded under the same id.
+    edit(d, "claims.json", lambda x: claim(x, "CLM-01").__setitem__("text", claim(x, "CLM-01")["text"] + "（改写）"))
+
+
+def m_source_changed(d):
+    edit(d, "sources.json", lambda x: x["sources"][1].__setitem__("version_scope", "Pingora < 0.6.0"))
+
+
+def m_source_removed(d):
+    edit(d, "sources.json", lambda x: x["sources"].pop())
+
+
+def m_claim_removed(d):
+    edit(d, "claims.json", lambda x: x["claims"].pop(0))
+
+
+def m_bad_supersedes(d):
+    edit(d, "claims.json", lambda x: x["claims"].append(dict(claim(x, "CLM-01"), id="CLM-01.9", supersedes="CLM-99")))
+
+
+def m_no_independence(d):
+    edit(d, "results.json", lambda x: x.__setitem__("independence", {}))
+
+
+def m_empirical_dependent(d):
+    def f(x):
+        r = result(x, "RES-01")
+        r["novelty"] = "EMPIRICAL"
+        r["independent_confirmation"] = ["SRC-CF-PINGORA"]
+    edit(d, "results.json", f)
+
+
+def rem(data, mid):
+    return next(m for m in data["items"] if m["id"] == mid)
+
+
+def new_rem(d, mid, fn):
+    """A new remediation entry that supersedes mid (EV-F03), changed by fn."""
+    def f(x):
+        m = json.loads(json.dumps(rem(x, mid)))
+        m["id"], m["supersedes"] = mid + ".9", mid
+        fn(m)
+        x["items"].append(m)
+    edit(d, "remediation.json", f)
+
+
+def fresh(fn):
+    fn.freeze_first = True
+    return fn
+
+
+# EV-F03: frozen theorem audits and remediation entries cannot be rewritten.
+def m_theorem_changed(d):
+    edit(d, "theorems.json", lambda x: next(t for t in x["theorems"] if t["ref"] == "ExpectTiming.expect_timing_safe")
+         .__setitem__("conclusion", "服务器读出的就是发送方发出的全部请求"))
+
+
+def m_theorem_removed(d):
+    edit(d, "theorems.json", lambda x: x["theorems"].pop())
+
+
+def m_sufficiency_any(d):
+    edit(d, "remediation.json", lambda x: rem(x, "RM-PG-01")["sufficiency"].__setitem__("conditions", ["任意服务器，无前提"]))
+
+
+def m_remediation_emptied(d):
+    edit(d, "remediation.json", lambda x: x.__setitem__("items", []))
+
+
+@fresh
+def m_theorem_bad_supersedes(d):
+    def f(x):
+        t = dict(x["theorems"][0], rev=2, supersedes="Ambiguity.req_unique@7")
+        x["theorems"].append(t)
+    edit(d, "theorems.json", f)
+
+
+# Rules on new entries (registered first, so the rule itself must reject them).
+@fresh
+def m_r2_established(d):
+    new_rem(d, "RM-PG-01", lambda m: m["layers"]["R2"].__setitem__("status", "ESTABLISHED"))
+
+
+@fresh
+def m_r1_implies_r2(d):
+    # A vendor "fixed" claim alone does not give R2.
+    new_rem(d, "RM-ND-02", lambda m: m["layers"]["R2"].update(status="CONDITIONAL", evidence=["Ambiguity.req_unique"]))
+
+
+@fresh
+def m_witness_sufficiency(d):
+    # Sufficiency must rest on general theorems, not witnesses or instances.
+    new_rem(d, "RM-PG-01", lambda m: m["sufficiency"].__setitem__("formal_refs", ["ExpectTiming.expect_skip_smuggles"]))
+
+
+@fresh
+def m_no_nonvacuity(d):
+    new_rem(d, "RM-RFC-02", lambda m: m["nonvacuity"].pop("normal_accepted"))
+
+
+@fresh
+def m_r3_version_mismatch(d):
+    def f(m):
+        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["PingoraReq.pg_req_agree"])
+        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+        m["r3_parts"] = parts()
+    new_rem(d, "RM-PG-01", f)
+
+
+@fresh
+def m_r3_no_impl_evidence(d):
+    def f(m):
+        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_r4_no_deployment(d):
+    new_rem(d, "RM-RFC-02", lambda m: m["layers"]["R4"].update(status="CONDITIONAL", evidence=["Refine.compose"]))
+
+
+@fresh
+def m_r1_no_vendor(d):
+    new_rem(d, "RM-ND-02", lambda m: m["layers"]["R1"].__setitem__("evidence", ["F-RFC-02"]))
+
+
+def parts(**st):
+    out = {}
+    for k in ("R3a", "R3b", "R3c", "R3d"):
+        v = st.get(k, "CONDITIONAL")
+        out[k] = {"status": v, "evidence": ["LlhttpReq.node_req_agree"],
+                  "evidence_status": "Established" if v == "ESTABLISHED" else "Supported",
+                  "open_assumptions": [] if v == "ESTABLISHED" else ["x"]}
+    return out
+
+
+# EV-F04: R3 may be decided while R2 is open; this must be accepted.
+@fresh
+def p_r3_without_r2(d):
+    def f(m):
+        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+        m["r3_parts"] = parts()
+    new_rem(d, "RM-ND-01", f)
+
+
+# EV-F06: the reviewer's case -- same version, model Supported, source
+# refinement OpenS, R3 ESTABLISHED -- must be rejected.
+@fresh
+def m_r3_established_loose(d):
+    def f(m):
+        m["layers"]["R3"].update(status="ESTABLISHED", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+        m["impl_evidence"]["source_refinement"] = {"status": "OpenS", "note": ""}
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_r3_above_parts(d):
+    def f(m):
+        m["layers"]["R3"].update(status="ESTABLISHED", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+        m["impl_evidence"]["model_satisfies"] = {"status": "Established", "note": "x"}
+        m["r3_parts"] = parts(R3a="ESTABLISHED", R3b="ESTABLISHED", R3c="ESTABLISHED")
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_r3_part_established_open(d):
+    def f(m):
+        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+        pr = parts()
+        pr["R3b"].update(status="ESTABLISHED", evidence_status="Supported")
+        m["r3_parts"] = pr
+    new_rem(d, "RM-ND-01", f)
+
+
+def m_unaudited_theorem(d):
+    # v2 rounds may cite only theorems whose scope is recorded in theorems.json.
+    edit(d, "theorems.json", lambda x: x["theorems"].pop(0))
+
+
+def m_summary2(d):
+    path = os.path.join(d, "docs", "ev-v2.md")
+    with open(path, encoding="utf-8") as f:
+        s = f.read()
+    with open(path, "w", encoding="utf-8") as f:
+        pre, post = s.split("<!-- ev2-summary:begin -->", 1)
+        f.write(pre + "<!-- ev2-summary:begin -->" + post.replace("`NONE`", "`UNKNOWN`", 1))
+
+
+def ctr(data, cid):
+    return next(c for c in data["contributions"] if c["id"] == cid)
+
+
+def new_ct(d, cid, fn):
+    """A new contribution entry that supersedes cid (EV-F03), changed by fn."""
+    def f(x):
+        c = json.loads(json.dumps(ctr(x, cid)))
+        c["id"], c["supersedes"] = cid + ".9", cid
+        fn(c)
+        x["contributions"].append(c)
+    edit(d, "contributions.json", f)
+
+
+# EV-III: contributions and novelty levels.
+def m_contribution_changed(d):
+    edit(d, "contributions.json", lambda x: ctr(x, "CT-07").__setitem__("novelty_n", "N3"))
+
+
+def m_lit_forbidden(d):
+    edit(d, "facts-3.json", lambda x: x["facts"][2].__setitem__("statement", x["facts"][2]["statement"] + " BoundaryViolation"))
+
+
+@fresh
+def m_n3_to_n4(d):
+    # N3 is never promoted to N4 without external review evidence.
+    new_ct(d, "CT-12", lambda c: c.__setitem__("novelty_n", "N4"))
+
+
+@fresh
+def m_n4_self_review(d):
+    def f(c):
+        c["novelty_n"] = "N4"
+        c["external_review"] = [{"reviewer": "the same agent", "independent": False, "source": "SRC-LIT-TREQS"}]
+    new_ct(d, "CT-12", f)
+
+
+@fresh
+def m_n3_no_prior_art(d):
+    new_ct(d, "CT-07", lambda c: c.__setitem__("novelty_n", "N3"))
+
+
+@fresh
+def m_n3_thin_search(d):
+    new_ct(d, "CT-12", lambda c: c["prior_art"].__setitem__("keywords", ["HTTP smuggling proof"]))
+
+
+@fresh
+def m_n3_witness_only(d):
+    def f(c):
+        c["formal_refs"] = ["SDConsolidate.corruption_strict"]
+    new_ct(d, "CT-12", f)
+
+
+@fresh
+def m_n0_without_math(d):
+    new_ct(d, "CT-08", lambda c: c.__setitem__("novelty_n", "N0"))
+
+
+@fresh
+def m_n2_single_item(d):
+    new_ct(d, "CT-08", lambda c: c.__setitem__("novelty_n", "N2"))
+
+
+@fresh
+def m_ct_unaudited_ref(d):
+    new_ct(d, "CT-10", lambda c: c["formal_refs"].append("ILResource.frame_bits"))
+
+
+@fresh
+def m_ct_non_lit_fact(d):
+    new_ct(d, "CT-08", lambda c: c["principles"].append("F-PG-01"))
+
+
+@fresh
+def m_novelty_mismatch(d):
+    def f(x):
+        rd = json.loads(json.dumps(x["rounds"][-1]))
+        rd["round"], rd["frozen"] = "EV-T", False
+        rd["results"] = [dict(rd["results"][5], id="RES-T1", novelty="THEORETICAL")]
+        x["rounds"].append(rd)
+        x["independence"]["EV-T"] = x["independence"]["EV-III-r3"]
+    edit(d, "results.json", f)
+
+
+# --- EV-IV (implementation assurance) ---
+
+def impl_edit(d, fn, unfreeze=True):
+    """Edit implementation.json; with unfreeze, drop its whole-file hash so that
+    --freeze re-registers it and the rule under test has to reject the edit."""
+    edit(d, "implementation.json", fn)
+    if unfreeze:
+        def u(fz):
+            fz["files"].pop("evidence/ev/implementation.json", None)
+        edit(d, "freeze.json", u)
+
+
+def layer(x, lid):
+    return next(L for L in x["layers"] if L["id"] == lid)
+
+
+def m_impl_changed(d):
+    impl_edit(d, lambda x: x["r3"].update(R3="CONDITIONAL"), unfreeze=False)
+
+
+@fresh
+def m_impl_composed_established(d):
+    def f(x):
+        L = layer(x, "IA-L6")
+        L.update(rating="ESTABLISHED", external_assumptions=[])
+        L["machine_check"]["status"] = "Established"
+    impl_edit(d, f)
+
+
+@fresh
+def m_impl_contract_count(d):
+    impl_edit(d, lambda x: x["contracts"].update(unproved=0))
+
+
+@fresh
+def m_impl_r3_established(d):
+    impl_edit(d, lambda x: x["r3"].update(R3="ESTABLISHED"))
+
+
+@fresh
+def m_impl_r3_part_loose(d):
+    def f(x):
+        x["r3"]["r3_parts"]["R3d"].update(status="ESTABLISHED", evidence=["ImplSecure.impl_sat"])
+    impl_edit(d, f)
+
+
+@fresh
+def m_impl_bad_edge_kind(d):
+    impl_edit(d, lambda x: x["chain"][4].update(kind="trusted"))
+
+
+@fresh
+def m_impl_conditional_no_assumption(d):
+    impl_edit(d, lambda x: layer(x, "IA-L5").update(external_assumptions=[]))
+
+
+@fresh
+def m_impl_unknown_ref(d):
+    impl_edit(d, lambda x: layer(x, "IA-L3").update(refs=["Verif_nonexistent.body_ngx_magic"]))
+
+
+def m_impl_audit_unknown(d):
+    def f(x):
+        r = result(x, "RES-48")
+        r.setdefault("evidence", {})["audit"] = ["IA-E99"]
+    edit(d, "results.json", f)
+
+
+MUTATIONS = [m_impl_changed, m_impl_composed_established, m_impl_contract_count, m_impl_r3_established,
+             m_impl_r3_part_loose, m_impl_bad_edge_kind, m_impl_conditional_no_assumption, m_impl_unknown_ref,
+             m_impl_audit_unknown,
+             m_claim_text, m_source_changed, m_source_removed, m_claim_removed, m_bad_supersedes,
+             m_no_independence, m_empirical_dependent,
+             m_theorem_changed, m_theorem_removed, m_sufficiency_any, m_remediation_emptied, m_theorem_bad_supersedes,
+             m_r2_established, m_r1_implies_r2, m_witness_sufficiency, m_no_nonvacuity,
+             m_r3_version_mismatch, m_r3_no_impl_evidence, m_r4_no_deployment, m_r1_no_vendor,
+             m_r3_established_loose, m_r3_above_parts, m_r3_part_established_open,
+             m_unaudited_theorem, m_summary2,
+             m_contribution_changed, m_lit_forbidden, m_n3_to_n4, m_n4_self_review, m_n3_no_prior_art,
+             m_n3_thin_search, m_n3_witness_only, m_n0_without_math, m_n2_single_item, m_ct_unaudited_ref,
+             m_ct_non_lit_fact, m_novelty_mismatch,
+             m_forbidden, m_internal, m_unknown_theorem, m_hist_supported, m_unknown_no_question,
              m_empirical, m_theoretical, m_unconditional, m_drop_round, m_frozen_result,
              m_prior_sample, m_no_evidence, m_dup, m_summary]
+
+ACCEPT = [p_r3_without_r2]
 
 
 def main():
@@ -125,11 +496,23 @@ def main():
             return 1
     finally:
         shutil.rmtree(d)
+    for p in ACCEPT:
+        d = setup()
+        try:
+            p(d)
+            rc, out = run(d, getattr(p, "freeze_first", False))
+            if rc != 0:
+                print(f"FAIL {p.__name__}: rejected\n{out}")
+                fails += 1
+            else:
+                print(f"ok   {p.__name__}: accepted")
+        finally:
+            shutil.rmtree(d)
     for m in MUTATIONS:
         d = setup()
         try:
             m(d)
-            rc, out = run(d)
+            rc, out = run(d, getattr(m, "freeze_first", False))
             if rc == 0:
                 print(f"FAIL {m.__name__}: accepted")
                 fails += 1
@@ -137,7 +520,7 @@ def main():
                 print(f"ok   {m.__name__}: {out.splitlines()[0]}")
         finally:
             shutil.rmtree(d)
-    print(f"test_check_ev: {len(MUTATIONS) - fails}/{len(MUTATIONS)} mutations rejected")
+    print(f"test_check_ev: {len(ACCEPT)} acceptance checks, {len(MUTATIONS)} mutations; {fails} failure(s)")
     return 1 if fails else 0
 
 

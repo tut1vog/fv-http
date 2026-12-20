@@ -10,11 +10,17 @@
       "url": "https://www.rfc-editor.org/rfc/rfc9112.html",
       "published": "2022-06",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary", "repo_extract"],
+      "retrieval": [
+        "tool_summary",
+        "repo_extract"
+      ],
       "retrieval_note": "条款原文与 docs/rfc-requirements.md 中由 httpwg/http-core XML 抽取的句子逐字一致；两条途径互相核对",
       "version_scope": "RFC 9112（STD 99）",
       "independence": "external",
-      "prior_use": ["DA61–DA80 的来源 R1（RFC 9112 §11.2）", "docs/rfc-requirements.md 条款基线"],
+      "prior_use": [
+        "DA61–DA80 的来源 R1（RFC 9112 §11.2）",
+        "docs/rfc-requirements.md 条款基线"
+      ],
       "role": "normative"
     },
     {
@@ -25,7 +31,9 @@
       "url": "https://blog.cloudflare.com/resolving-a-request-smuggling-vulnerability-in-pingora/",
       "published": "2025-05-22",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "本会话的网络策略不允许直接访问 blog.cloudflare.com；经抓取工具读取，只保留短引文",
       "version_scope": "Pingora < 0.5.0，启用 pingora-proxy 与 pingora-cache 的缓存功能",
       "independence": "external",
@@ -40,7 +48,9 @@
       "url": "https://cveawg.mitre.org/api/cve/CVE-2025-4366",
       "published": "2025-05-22",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "CVE JSON 记录，经抓取工具读取",
       "version_scope": "Pingora 0 至 0.5.0（不含）",
       "independence": "external",
@@ -55,7 +65,9 @@
       "url": "https://nodejs.org/en/blog/vulnerability/july-2022-security-releases",
       "published": "2022-07-07",
       "retrieved": "2026-12-20",
-      "retrieval": ["html_text"],
+      "retrieval": [
+        "html_text"
+      ],
       "retrieval_note": "原始 HTML 由脚本抽取全文，引文逐字",
       "version_scope": "Node.js 14.x、16.x、18.x；修复版本 14.20.0、16.16.0、18.5.0",
       "independence": "external",
@@ -70,7 +82,9 @@
       "url": "https://nodejs.org/en/blog/vulnerability/september-2022-security-releases",
       "published": "2022-09-23",
       "retrieved": "2026-12-20",
-      "retrieval": ["html_text"],
+      "retrieval": [
+        "html_text"
+      ],
       "retrieval_note": "原始 HTML 由脚本抽取全文，引文逐字",
       "version_scope": "Node.js 14.x、16.x、18.x；修复版本 14.20.1、16.17.1、18.9.1",
       "independence": "external",
@@ -85,7 +99,9 @@
       "url": "https://cveawg.mitre.org/api/cve/CVE-2022-32213",
       "published": "2022-07-14",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "CVE JSON 记录（最后更新 2025-04-30），经抓取工具读取",
       "version_scope": "Node.js 14 < 14.20.1，16 < 16.17.1，18 < 18.9.1",
       "independence": "external",
@@ -100,7 +116,9 @@
       "url": "https://cveawg.mitre.org/api/cve/CVE-2022-32214",
       "published": "2022-07-14",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "CVE JSON 记录（最后更新 2025-04-30），经抓取工具读取",
       "version_scope": "Node.js 14 < 14.20.0，16 < 16.20.0，18 < 18.5.0",
       "independence": "external",
@@ -115,7 +133,9 @@
       "url": "https://cveawg.mitre.org/api/cve/CVE-2022-32215",
       "published": "2022-07-14",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "CVE JSON 记录（最后更新 2025-04-30），经抓取工具读取",
       "version_scope": "Node.js 14 < 14.20.1，16 < 16.17.1，18 < 18.9.1",
       "independence": "external",
@@ -130,7 +150,9 @@
       "url": "https://cveawg.mitre.org/api/cve/CVE-2022-35256",
       "published": "2022-12-05",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "CVE JSON 记录（最后更新 2025-04-30），经抓取工具读取",
       "version_scope": "Node.js 14 < 14.20.1，16 < 16.17.1，18 < 18.9.1",
       "independence": "external",
@@ -145,12 +167,291 @@
       "url": "docs/da-external-v2.md",
       "published": "2026-12-19",
       "retrieved": "2026-12-20",
-      "retrieval": ["repo_extract"],
+      "retrieval": [
+        "repo_extract"
+      ],
       "retrieval_note": "fv-http 主线 d751ae05",
       "version_scope": "SD v1.0",
       "independence": "internal",
-      "prior_use": ["DA78 情形表，由 SD 定义作者构造并已给出 SD 判定"],
+      "prior_use": [
+        "DA78 情形表，由 SD 定义作者构造并已给出 SD 判定"
+      ],
       "role": "prior_sample"
+    },
+    {
+      "id": "SRC-PG-FDA3317",
+      "title": "cloudflare/pingora commit fda3317ec822678564d641e7cf1c9b77ee3759ff「Always drain v1 request body before session reuse」",
+      "publisher": "Cloudflare（Pingora 维护者）",
+      "kind": "vendor_commit",
+      "url": "https://github.com/cloudflare/pingora/commit/fda3317ec822678564d641e7cf1c9b77ee3759ff",
+      "published": "2025-04（页面元数据约为 2025-04-25；CVE 记录把它列为修复提交）",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "本会话不能通过 gh api 访问该仓库；经抓取工具读取提交页面，提交说明为转述，代码片段为短引文",
+      "version_scope": "pingora-core 的 v1、v2 服务端会话；进入 0.5.0",
+      "independence": "external",
+      "prior_use": [],
+      "role": "fact"
+    },
+    {
+      "id": "SRC-LLHTTP-4B9B57D",
+      "title": "nodejs/llhttp commit 4b9b57d「Chunked transfer encoding (#161)」",
+      "publisher": "Node.js project（llhttp 维护者）",
+      "kind": "vendor_commit",
+      "url": "https://github.com/nodejs/llhttp/commit/4b9b57d9a62ae6bc6f31a8a485ca58a9f090493f",
+      "published": "2022-07-06",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "git_source"
+      ],
+      "retrieval_note": "git clone 公开仓库后直接读取提交说明与 src/llhttp/http.ts 的改动；tag v6.0.7 包含该提交",
+      "version_scope": "llhttp v6.0.7",
+      "independence": "external",
+      "prior_use": [],
+      "role": "fact"
+    },
+    {
+      "id": "SRC-LLHTTP-F49FBF5",
+      "title": "nodejs/llhttp commit f49fbf5「Disable chunked on obs (#196)」",
+      "publisher": "Node.js project（llhttp 维护者）",
+      "kind": "vendor_commit",
+      "url": "https://github.com/nodejs/llhttp/commit/f49fbf5c818ccc7e4d9994393b8f8e1d96483d7e",
+      "published": "2022-09-23",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "git_source"
+      ],
+      "retrieval_note": "git clone 公开仓库后直接读取提交说明与 src/llhttp/http.ts 的改动；v6.0.9..v6.0.10 之间唯一的功能提交",
+      "version_scope": "llhttp v6.0.10",
+      "independence": "external",
+      "prior_use": [],
+      "role": "fact"
+    },
+    {
+      "id": "SRC-RFC9110",
+      "title": "RFC 9110: HTTP Semantics",
+      "publisher": "IETF (R. Fielding, M. Nottingham, J. Reschke, Eds.)",
+      "kind": "standard",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "published": "2022-06",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "repo_extract"
+      ],
+      "retrieval_note": "条款原文取自 docs/rfc-requirements.md（由 httpwg/http-core XML 抽取）；未直接访问 rfc-editor.org",
+      "version_scope": "RFC 9110（STD 97）",
+      "independence": "external",
+      "prior_use": [
+        "docs/rfc-requirements.md 条款基线"
+      ],
+      "role": "normative"
+    },
+    {
+      "id": "SRC-LIT-TREQS",
+      "title": "T-Reqs: HTTP Request Smuggling with Differential Fuzzing",
+      "publisher": "B. Jabiyev, S. Sprecher, K. Onarlioglu, E. Kirda（ACM CCS 2021）",
+      "kind": "paper",
+      "url": "https://swsprec.com/papers/treqs.pdf",
+      "published": "2021-11",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-GARDEN",
+      "title": "The HTTP Garden: Discovering Parsing Vulnerabilities in HTTP/1.1 Implementations by Differential Fuzzing of Request Streams",
+      "publisher": "B. Kallus, P. Anantharaman, M. Locasto, S. W. Smith（arXiv:2405.17737）",
+      "kind": "preprint",
+      "url": "https://arxiv.org/abs/2405.17737",
+      "published": "2024-05-28",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-LANGSEC",
+      "title": "The Halting Problems of Network Stack Insecurity",
+      "publisher": "L. Sassaman, M. L. Patterson, S. Bratus, A. Shubina（;login: 36(6), 2011）",
+      "kind": "paper",
+      "url": "https://www.cs.dartmouth.edu/~sergey/langsec/papers/Sassaman.pdf",
+      "published": "2011-12",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；LangSec 技术报告（langsec-tr.pdf）因站点 robots 规则无法读取",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-EVERPARSE",
+      "title": "EverParse: Verified Secure Zero-Copy Parsers for Authenticated Message Formats",
+      "publisher": "T. Ramananandro, A. Delignat-Lavaud, C. Fournet, N. Swamy 等（USENIX Security 2019）",
+      "kind": "paper",
+      "url": "https://www.usenix.org/system/files/sec19-ramananandro_0.pdf",
+      "published": "2019-08",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；Definition 2 只取得开头半句原文",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-CODES",
+      "title": "CSC310 Information Theory, Lecture 2: Uniquely and Instantaneously Decodable Codes",
+      "publisher": "S. Roweis（University of Toronto 课程讲义）",
+      "kind": "lecture_notes",
+      "url": "https://cs.nyu.edu/home/people/in_memoriam/roweis/csc310-2006/notes/lec2x.pdf",
+      "published": "2006-09-13",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；作为编码理论教科书结论的代表来源",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-INJAGREE",
+      "title": "Injective Synchronisation: an extension of the authentication hierarchy",
+      "publisher": "C. J. F. Cremers, S. Mauw, E. P. de Vink（预印本，转述 Lowe 的单射一致定义）",
+      "kind": "paper",
+      "url": "https://core.ac.uk/download/31200416.pdf",
+      "published": "2006-05-16",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-LEANHTTP1",
+      "title": "lean-http1: HTTP/1.1 message framing (RFC 9112 §6.1) proved unambiguous in Lean 4",
+      "publisher": "keithadler（GitHub 仓库，未经同行评审）",
+      "kind": "code_repository",
+      "url": "https://github.com/keithadler/lean-http1",
+      "published": "未标日期（读取时 7 个提交）",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；页面没有日期，与 fv-http 相关定理的先后无法确定",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-RFC9413",
+      "title": "RFC 9413: Maintaining Robust Protocols",
+      "publisher": "IAB（M. Thomson, D. Schinazi）",
+      "kind": "standard",
+      "url": "https://www.rfc-editor.org/rfc/rfc9413.html",
+      "published": "2023-06",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-HOSTAMB",
+      "title": "Multiple Host Ambiguity（ietf-http-wg 邮件列表）",
+      "publisher": "Jian Jiang（2016-05-05）",
+      "kind": "mailing_list",
+      "url": "https://lists.w3.org/Archives/Public/ietf-http-wg/2016AprJun/0236.html",
+      "published": "2016-05-05",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；对应的 CCS 2016 论文 Host of Troubles 的书目页无法读取",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-INVNOTES",
+      "title": "CSE 505 Week 04 - Transition Systems: Inductive Invariants",
+      "publisher": "University of Washington 课程讲义",
+      "kind": "lecture_notes",
+      "url": "https://courses.cs.washington.edu/courses/cse505/23wi/notes/notes/week04/",
+      "published": "2023",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；作为不变式理论教科书结论的代表来源",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-RUSHBY",
+      "title": "The Interpretation and Evaluation of Assurance Cases",
+      "publisher": "J. Rushby（SRI-CSL-15-01）",
+      "kind": "tech_report",
+      "url": "https://www.csl.sri.com/~rushby/papers/sri-csl-15-1-assurance-cases.pdf",
+      "published": "2015-07",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；只读取了前 100000 字符",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-LEANHTTP1-SRC",
+      "supersedes": "SRC-LIT-LEANHTTP1",
+      "title": "lean-http1 源码与提交历史（直接核查）",
+      "publisher": "keithadler（GitHub 仓库，未经同行评审）",
+      "kind": "code_repository",
+      "url": "https://github.com/keithadler/lean-http1",
+      "published": "2026-09-28（首个提交 58a8184）",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "git_source"
+      ],
+      "retrieval_note": "git clone 后直接读取 Http1/Framing.lean、Message.lean、Field.lean、Header.lean、BodyProof.lean（HEAD aaf0960，2026-11-20），提交日期取自 git log；定理原文逐字复制",
+      "version_scope": "提交 58a8184（2026-09-28）至 aaf0960（2026-11-20）",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
     }
   ]
 }
