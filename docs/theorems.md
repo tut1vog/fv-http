@@ -106,7 +106,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES210）
+## 7. 执行语义 ES（ES01–ES230）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -209,13 +209,29 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESMuxTermWitness.tw_resets`、`ESMuxTermWitness.tw_no_late_remote`、`ESMuxTermWitness.tw_goaway2`、`ESMuxTermWitness.tw_goaway_rejects`、`ESMuxTermWitness.tw_drop`、`ESMuxTermWitness.tw_drop_open`、`ESMuxTermWitness.tw_contradiction`、`ESMuxTermWitness.tw_unproc_needs_contract` | 多流重置（本地重置为可能已处理、拒绝为确定未处理、第三个流完成）；远端重置后无在途帧；连续 GOAWAY 界下降、界内流完成；上升的界与排空中开流被拒绝；无 GOAWAY 断开为可能已处理且两种可能都满足合同；界低于已完成流时没有合同成立；没有合同时确定未处理不可靠 | 具体实例 |
 | `ESMuxTermMain.es200` | 任意有限执行：`TInv`；核心上 ES190 的全部结论；在途到达无核心标签；`Honest` 下证据可靠；`EDone` 从任一前缀保持；GOAWAY 界单调；排空中不开新流 | 初态 |
 | `ESFlow.fstep`、`ESFlow.fstep_base`、`ESFlow.frun_base` | 流量控制模型：双层窗口、DATA、WINDOW_UPDATE、SETTINGS、双向在途队列；每步对基础状态至多一步 ES-VI-B，任意执行的基础部分是 ES-VI-B 的执行 | 无 |
-| `ESFlow.send_windows`、`ESFlow.send_nonpos`、`ESFlow.recv_late` | DATA 需要两级窗口；发送方流窗口 ≤ 0 时只能发空 DATA；本地重置后到达的 DATA 扣减接收方窗口而不交付 | 无 |
+| `ESFlow.send_windows`、`ESFlow.send_nonpos`、`ESFlow.send_negative`、`ESFlow.recv_late` | DATA 需要两级窗口；发送方流窗口 ≤ 0 时不能发非空 DATA，严格为负时任何 DATA 都不可发送；本地重置后到达的 DATA 扣减接收方窗口而不交付 | 无 |
 | `ESFlowMain.Enab`、`ESFlowMain.StateComm`、`ESFlowMain.ObsComm`、`ESFlowMain.state_enab`、`ESFlowMain.obs_enab` | 三种交换性：可执行性、资源与生命周期状态等价、逐流观察等价；后两者蕴含前者 | 无 |
 | `ESFlowMain.send_send_enab_iff`、`ESFlowMain.send_send_comm`、`ESFlowMain.send_send_slots` | 同一连接上不同流的两个 DATA 两种顺序都可执行当且仅当连接窗口覆盖两者，此时状态等价、在途帧逐流相同、观察等价；不同连接上的两帧交换后终态相同 | 各自窗口足够 |
 | `ESFlowWitness.fw_race`、`ESFlowWitness.fw_state_not_obs`、`ESFlowWitness.fw_obs_not_state`、`ESFlowWitness.fw_negative`、`ESFlowWitness.fw_late` | 共享窗口竞争使两个各自可执行的 DATA 不可交换；状态等价不蕴含观察等价，反之亦然；负窗口阻止发送并由 WINDOW_UPDATE 恢复；重置后在途 DATA 消耗连接窗口、不交付，WINDOW_UPDATE 归还 | 具体实例 |
 | `ESFlowMain.es210`、`ESFlowMain.es210_es200` | 任意有限执行：`FInv`；基础部分是 ES-VI-B 的执行且 ES200 成立；接收方连接窗口非负；记账等式；窗口上界 | 初态 |
+| `ESFrame.xframe`、`ESFrame.xwire`、`ESFrame.strip_xwire`、`ESFrame.strip_headers_xwire`、`ESFrame.cont_xwire` | 抽象帧（HEADERS、CONTINUATION、DATA，标志与填充）编码为 `H2Wire` 帧，去填充还原内容与片段；连续性检查与 `H2Frame.cont_step` 一致 | 无 |
+| `ESFrame.len3`、`ESFrame.len3_data` | 帧载荷长度、流量控制长度、消息内容长度分开：流量控制长度 = 内容长度 + 填充 | 无 |
+| `ESFrame.sauto`、`ESFrame.sauto_h2state`、`ESFrame.h2state_closed_forbids`、`ESFrame.h2state_cont_gap` | 逐流帧自动机与 `H2State.send_step` 对应；旧表 `H2State.send_step_core` 拒绝 END_STREAM 无 END_HEADERS 的 HEADERS 之后的 CONTINUATION，帧模型与修正后的 `send_step` 允许 | 无 |
+| `ESFrame.send_contig`、`ESFrame.send_interleave`、`ESFrame.send_after_end` | 发送端的未完成字段块是连接级状态；字段块打开时只能发同一流的 CONTINUATION；发送端发出 END_STREAM 后不能再发 DATA 或 HEADERS | 无 |
+| `ESFrame.xrun_flow`、`ESFrame.recv_data_flow`、`ESFrame.recv_late_frame` | 帧模型的执行投影到 ES-VI-C；DATA 的接收是 `FRecv`；本地重置后的帧不交付，字段块仍送入解码器 | 无 |
+| `ESFrameWitness.fx_multi`、`ESFrameWitness.fx_split`、`ESFrameWitness.fx_malformed`、`ESFrameWitness.fx_decode_error` | 多流交错、字段块拆分、填充与尾部字段；END_STREAM 无 END_HEADERS 期间不能发 DATA，发送端已终止而接收端未见；DATA 先于 HEADERS 的畸形消息不交付；解码失败断开连接 | 具体实例 |
+| `ESFrameMain.es220`、`ESFrameMain.es220_es200` | 任意有限执行：`XInv`；流量控制部分是 ES-VI-C 的执行，ES210 的记账与窗口界成立；基础部分是 ES-VI-B 的执行且 ES200 成立 | 初态 |
+| `H2State.send_step_noncont`、`H2State.send_step_cont`、`H2State.send_core_cont_gap`、`ESFrame.sauto_h2state_all` | ES221：CONTINUATION 不改变流状态（只在 idle 流上禁止），其他帧与旧表相同；发送端帧自动机的每一步都是修正后 `send_step` 的一步 | 无 |
+| `ESMsg.RespValid`、`ESMsg.resp_check_iff`、`ESMsg.status_sec_iff`、`ESMsg.status_code_iff`、`ESMsg.cl_consistent_iff`、`ESMsg.no_content_iff` | 独立的响应合法性判据（`:status`、字段、尾部字段、Content-Length、请求方法上下文）与 `H2Resp.accept_resp` 构成的判定等价 | 无 |
+| `ESMsg.valid_project`、`ESMsg.valid_pseudo`、`ESMsg.valid_no_content` | 合法消息投影为响应，字段保持顺序；恰一个 `:status` 在首位；无内容的响应没有消息体 | `RespValid` |
+| `ESMsgFrame.reasm`、`ESMsgFrame.on_block_mblock`、`ESMsgFrame.on_data_mdata`、`ESMsgFrame.rnext_lscan` | 单流帧语义（分帧、解码、组装）；`ESFrame` 接收端的每次消息更新是它的一步 | 无 |
+| `ESMsgFrame.framing_invariance` | 重新分帧（片段拆分、DATA 拆分、填充）不改变重组结果、解码器状态、发送端判定与内容长度 | `Refr` |
+| `ESMsgFrame.realize`、`ESMsgFrame.realize_refr` | 合法响应是其规范分帧及任何重新分帧的重组结果 | `EncOK` |
+| `ESMsgMain.vdel_iff`、`ESMsgMain.invalid_not_delivered`、`ESMsgMain.es228_step`、`ESMsgMain.levels` | 经过验证的交付恰是合法的结构交付；它们是完整消息、两端已终止、响应体是 DATA 内容 | `XInv` |
+| `ESMsgWitness.mw_refr`、`ESMsgWitness.mw_complete_invalid`、`ESMsgWitness.mw_messages` | 两种分帧交付同一消息；结构完整但不合法的消息不被验证交付；方法上下文、信息性响应与 `:status` 的实例 | 具体实例 |
+| `ESMsgMain.es230`、`ESMsgMain.es230_es220` | 任意有限执行：`MsgInv`；ES220 的全部结论；每个经过验证的交付满足 ES228 | 初态 |
 
-## 9. 统一不变量框架 INV（INV01–INV100）
+## 9. 统一不变量框架 INV（INV01–INV120）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -274,7 +290,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVMuxTerm.done_stays`、`INVMuxTerm.late_evid` | 完成的证据在每一步保持；在途帧不改变证据 | `TInv` |
 | `INVFlow.FInv`、`INVFlow.SlotOK`、`INVFlow.finv_init`、`INVFlow.finv_step`、`INVFlow.finv`、`INVFlow.finv_run` | 流量控制联合不变量：基础 `TInv`、窗口表与流键一致、逐槽位的记账与范围；初态成立、每类事件保持、沿任意有限执行保持 | 无 |
 | `ESFlowMain.conn_accounting`、`ESFlowMain.str_accounting`、`ESFlowMain.settings_accounting`、`ESFlowMain.rcw_nonneg`、`ESFlowMain.windows_bounded` | 连接级、流级、初始窗口的记账守恒；接收方连接窗口非负；窗口范围 | `FInv` |
-| `ESFlowMain.nonpos_no_data`、`ESFlowMain.recv_accounting` | 负窗口期间只能发空 DATA；接收的窗口效果与是否交付无关 | 无 |
+| `ESFlowMain.nonpos_no_data`、`ESFlowMain.recv_accounting` | 流窗口 ≤ 0 时不能发非空 DATA；接收的窗口效果与是否交付无关 | 无 |
+| `INVFrame.XInv`、`INVFrame.SlotX`、`INVFrame.StrOK`、`INVFrame.xinv_init`、`INVFrame.xinv_step`、`INVFrame.xinv_run`、`INVFrame.xinv_reach` | 帧层联合不变量：`FInv`、帧队列与在途 DATA 一致、连续性、帧归属、逐流的前缀、自动机与消息体条件；初态成立、每类事件保持、沿任意有限执行保持 | 无 |
+| `ESFrameMain.own_unique`、`ESFrameMain.block_exclusive`、`ESFrameMain.wire_contig`、`ESFrameMain.recv_contig` | 每个在途帧恰属于一个流；同一连接至多一个未完成字段块；接收端收到的每帧通过连续性检查 | `XInv` |
+| `ESFrameMain.block_order`、`ESFrameMain.body_order`、`ESFrameMain.len_stream`、`ESFrameMain.len_inflight` | 字段块片段按发送顺序拼接；消息体是已收 DATA 内容的拼接；流量控制长度 = 消息体长度 + 填充；连接级记账用帧长度表达 | `XInv` |
+| `ESFrameMain.end_only_cont`、`ESFrameMain.no_send_after_end`、`ESFrameMain.deliver_complete` | END_STREAM 之后只有 CONTINUATION；发送端终态后不能发 DATA 或 HEADERS；交付时两端都已终止、没有在途帧与未完成字段块，消息体完整 | `XInv` |
+| `INVMsg.MsgInv`、`INVMsg.Phase`、`INVMsg.msginv_init`、`INVMsg.msginv_step`、`INVMsg.msginv_run`、`INVMsg.phase_consistency` | 消息语义联合不变量：`XInv` 加逐流消息阶段条件；初态成立、每步保持、沿任意有限执行保持 | 无 |
+| `INVMsg.rout_mstep`、`INVMsg.rout_keeps_head`、`INVMsg.xrecv_keeps_head` | 接收端的消息更新是消息步骤；最终响应头之后消息身份不变 | `XInv` |
+| `INVMsg.malformed_no_delivery`、`ESMsgMain.body_len` | 发现畸形的一步不交付；消息体长度等于已收 DATA 内容长度 | `XInv` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
@@ -349,9 +372,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL160）
+## 9. 互操作语言 IL（IL01–IL180）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`，状态下界在 `theories/ILResource.v`，可表示性判定与 Persistent 在线实现在 `theories/ILRepr.v`，Weak 语言的语言论刻画在 `theories/ILWeak.v`，等待语义与可延伸性在 `theories/ILPending.v`，写出上 Weak 判定性的边界在 `theories/ILDecide.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)、[`il-v12.md`](il-v12.md)、[`il-v13.md`](il-v13.md)、[`il-v14.md`](il-v14.md)、[`il-v15.md`](il-v15.md)、[`il-v16.md`](il-v16.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`，状态下界在 `theories/ILResource.v`，可表示性判定与 Persistent 在线实现在 `theories/ILRepr.v`，Weak 语言的语言论刻画在 `theories/ILWeak.v`，等待语义与可延伸性在 `theories/ILPending.v`，写出上 Weak 判定性的边界在 `theories/ILDecide.v`，与 ES 执行语义的连接在 `theories/ILExec.v`，与 SD 请求走私定义的连接在 `theories/ILSD.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)、[`il-v12.md`](il-v12.md)、[`il-v13.md`](il-v13.md)、[`il-v14.md`](il-v14.md)、[`il-v15.md`](il-v15.md)、[`il-v16.md`](il-v16.md)、[`il-v17.md`](il-v17.md)、[`il-v18.md`](il-v18.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -495,6 +518,30 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILDecide.ilw_dec_cert_sound`、`ILDecide.ilw_dec_cert_exact` | 带证书的 Weak 判定处处可靠，在覆盖域上精确 | `Covered`（精确性） |
 | `ILDecide.w_lenp_decided`、`ILDecide.w_chkp_cert` | Content-Length 等待与 chunked 等待的写出见证 | — |
 | `ILDecide.decide_closure` | IL-IV-E2-B 汇总 | — |
+| `ILExec.be_mr_audit`、`ILExec.proj_exec_split` | 现有嵌入 `be_mr` 把 IL 的 `None` 执行为拒绝；投影相同的读取器在空连接上一个关闭、一个等待 | — |
+| `ILExec.keep_spec`、`ILExec.be_mr_keep`、`ILExec.keep_norm` | `pkeep (spec_view_mr q) = be_spec q`；`be_mr ∘ pkeep` 恰好清除关闭标志、把等待变成拒绝 | — |
+| `ILExec.carrier_qstream`、`ILExec.faithful_vmap`、`ILExec.vmap_not_lift` | 载体即 `qstream`；完整请求下的忠实投影到三元组观察，反之不成立 | — |
+| `ILExec.strong_accall`、`ILExec.strong_accall_close`、`ILExec.fam_accall`、`ILExec.accall_not_strong` | Strong（`pkeep` 或 `pclose`）推出 `ESObsDec.AccAll`；`AccAll` 严格更弱 | — |
+| `ILExec.es_contract_iff`、`ILExec.es_contract_greatest`、`ILExec.fam_es_contract` | `faithful_tr ∧ accept_stable ∧ AccAll` ⇔ `pkeep` 下 `CompatP` ∧ 稳定；`ILp` 是 ES 合同成立的最大写出类 | `WF`、稳定（最大性） |
+| `ILExec.faithful_iff_weak`、`ILExec.drain_strong_not_faithful` | 忠实 ⇔ `WF` ∧ `pclose` 下 `ILw` ∧ `CloseOK`；没有 `CloseOK` 时 Strong 也不推出忠实 | — |
+| `ILExec.es_contract_strong_close` | ES 合同推出 `pclose` 下的 Strong | — |
+| `ILExec.il_trace_safe`、`ILExec.il_trace_safe_w`、`ILExec.spec_il_trace` | IL 兼容加稳定性推出 `CompTrace` 每个可达状态的前缀与边界不变式 | 稳定；Weak 形式另需 `CloseOK` |
+| `ILExec.il_exec_o2`、`ILExec.il_amo_safe`、`ILExec.spec_il_exec_o2` | O2 级精确可执行重试策略；AMO 可靠策略不超出 `SafeRetry` | 稳定；每个逻辑请求可写（AMO） |
+| `ILExec.pers_close_noclose`、`ILExec.pers_close_iff_stable` | `pclose` 持久 ⇔ `pkeep` 持久且从不以关闭接受 | 稳定（等价） |
+| `ILExec.cl_at_most_one`、`ILExec.cl_not_pers_close`、`ILExec.cl_contrast` | 总是关闭的 RFC 读取器满足 ES 合同与 `pkeep` 下 `ILp`，每次运行至多提交一个请求 | — |
+| `ILExec.unstable_pers`、`ILExec.rej_faithful_stable`、`ILExec.assumption_audit` | 稳定性、`CloseOK`、后缀接受、`AccAll`、不关闭各自不可省略 | — |
+| `ILExec.exec_closure` | IL-V-A 汇总 | — |
+| `ILSD.recm_rem_recf` | 以解析器剩余定义的消息结束 `me_rem`：任意执行的 SD 消息记录等于消费记录 | — |
+| `ILSD.rem_faithful_iff`、`ILSD.pers_nodiscard`、`ILSD.pers_msgfaithful` | 忠实读取器上 `MsgFaithful (me_rem) ⇔ NoDiscard`；`pkeep` 下 Persistent 推出它 | 忠实；稳定（`pers_msgfaithful`） |
+| `ILSD.stable_msgstable` | `accept_stable` 推出 `MsgStable (me_rem)` | — |
+| `ILSD.sd_safe_me` | 任意满足两前提的 `me`：`ProvFree`、`HopSI`、`Exclusive`、无 `BoundaryViolation` | 忠实、稳定、写出非空 |
+| `ILSD.il_sd_safe`、`ILSD.il_sd_boundary` | Persistent 兼容加稳定性：每次执行 `ProvFree`、`HopSI`、`Exclusive`、无 `BoundaryViolation`，消息记录等于消费记录 | 稳定 |
+| `ILSD.strong_stable_pers`、`ILSD.il_sd_safe_strong` | 稳定性下 `pkeep` 的 Strong 等于 Persistent，Strong 足以推出 SD 边界安全 | `WF`、稳定 |
+| `ILSD.il_sd_safe_w`、`ILSD.skip_needs_me` | Weak 层需外部给出消息结束；`mr_skip1` 忠实、稳定、Weak，`me_rem` 不忠实 | `CloseOK`、稳定、给定 `me` |
+| `ILSD.spec_sd_safe`、`ILSD.spec_sd_safe_sub`、`ILSD.spec_sd_ok`、`ILSD.spec_sd_sat` | 每个 RFC profile 在 `ILp fam_spec`、`qw_ok`、`Sat qw_ok` 上的 SD 边界安全 | — |
+| `ILSD.e2e_recv` | 从独立接收语法 `RecvBO` 到任意 profile 每次执行的前缀不变式、`ProvFree` 与无 `BoundaryViolation` | — |
+| `ILSD.integrity_boundary` | 边界安全不推出观察之外的内容正确、持续读取；Weak 层缺消息结束 | — |
+| `ILSD.sd_closure` | IL-V-B 汇总 | — |
 
 ## 9. 意图保持 IP（IP01–IP120）
 

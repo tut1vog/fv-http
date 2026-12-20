@@ -14,7 +14,7 @@ INV-IX（[`inv-v9.md`](inv-v9.md)）在终止模型上建立了 `TInv`。本轮�
 | INV94 DATA 同时满足两级约束 | 发送时不超过发送方的连接窗口与流窗口；接收方连接窗口从不为负 | `ESFlow.send_windows`、`ESFlowMain.rcw_nonneg` |
 | INV95 WINDOW_UPDATE 的范围 | 更新量至少为 1；所有窗口不超过 2^31−1；连接窗口与初始窗口在 [0, 2^31−1] | `ESFlowMain.windows_bounded` |
 | INV96 SETTINGS 保持差额关系 | 接收方与发送方初始窗口之差等于在途 SETTINGS 差额之和；流级差额关系在 SETTINGS 发送与到达时都保持 | `ESFlowMain.settings_accounting`、`INVFlow.finv_set`、`INVFlow.finv_uarr` |
-| INV97 负窗口期间的发送限制 | 发送方流窗口 ≤ 0 时只能发送空 DATA | `ESFlowMain.nonpos_no_data` |
+| INV97 负窗口期间的发送限制 | 发送方流窗口 ≤ 0 时不能发送非空 DATA（必要条件）；流窗口严格为负时任何 DATA 都不可发送 | `ESFlowMain.nonpos_no_data`、`ESFlow.send_negative` |
 | INV98 重置后记账与交付独立 | 接收一帧对窗口的影响与它是被交付还是作为在途到达无关；本地重置的流上没有交付，核心不变 | `ESFlowMain.recv_accounting` |
 | INV99 任意有限交错执行 | `FInv` 在每类事件下保持，是不变量，沿任意有限执行保持 | `INVFlow.finv_step`、`INVFlow.finv`、`INVFlow.finv_run` |
 | INV100 接入 ES210 并投影到 ES200 | ES210 的第一项是 `FInv`；基础部分是 ES-VI-B 的一条执行，ES200 的结论对它成立 | `ESFlowMain.es210`、`ESFlowMain.es210_es200`、`ESFlow.frun_base` |
