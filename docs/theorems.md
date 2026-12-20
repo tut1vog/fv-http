@@ -43,7 +43,7 @@
 | `NgxChunked.nginx_rfc_agree` | nginx chunked 与 RFC chunked 在可接受输入上一致 | — |
 | `HapHeaders.hap_headers_refines`、`HapChunked.hap_chunked_refines`、`HapReq.hap_req_agree` | HAProxy 函数模型对 profile 精化 | — |
 | `LlhttpReq.node_req_agree`、`PingoraReq.pg_default_agree` | Node.js（llhttp）、Pingora 同上 | — |
-| `BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh.prh_bridge`、`BridgeStatusLine.status_bridge` | nginx 的 C 函数（VST 证明）计算的就是函数模型 | VST 证明中的被调方合同假设（3 条已链接，CL）；两个工具链 |
+| `BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh.prh_bridge`、`BridgeStatusLine.status_bridge` | nginx 的 C 函数（VST 证明）计算的就是函数模型 | VST 证明中的被调方合同假设（3 条已链接，CL）；桥接在 Rocq 9.3 中检查，与 VST 合同的同一内核连接见下方 `Link.*`（七个单元） |
 | `BridgeProxyRequest.create_request_bridge` | nginx 上游请求写出器（默认配置）的 C 代码计算 `Pair.ngx_fwd` | 同上 |
 | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req` | 请求行、头部、请求体三个调用方状态机的组合等于整条流上的判定 `c_req` | 调用方状态机由 VST 合同模拟（同一份纯模型） |
 | `CallerHandoff.unified_c_req`、`CallerHandoff.unified_model` | 三个调用方按 nginx 的交接接起来（头部从请求行结束处、sw_start 开始；请求体从头部结束的 LF 之后开始），在它们读到的字节流上 `c_req` 接受同一请求 | 交接两端由 VST 定理给出；单元间字段对应与初始化仍是前提（`impl-closure.md` CH 节） |
@@ -53,6 +53,7 @@
 | `LinkReqLine.reqline_layout` | 统一 shim 中 `ngx_http_request_t`、`ngx_buf_t` 的 CompCert 布局（大小、对齐、30 个字段偏移）在调用方与解析器两个环境中相同 | 是 shim 的布局，不是 nginx 的 |
 | `ImplDecide.c_req_refines` | 实现层判定 `c_req` 精化模型判定 | — |
 | `ImplConn.csim`、`ImplConn.creach_jreach` | nginx 实现层连接状态机单步模拟到链模型 `JStep` | — |
+| `Link.code_contracts`、`Link.rl_call`、`Link.host_call`、`Link.hdr_call`、`Link.hdr_calls`、`Link.chk_call`、`Link.prh_call`、`Link.pcr_call`、`Link.conn_call`（`implementations/nginx/e2e/`，Rocq 9.1.1 单一内核） | 七个 VST 单元与主定理的全部依赖在同一次编译的 `model/` 上检查：七条 `semax_body` 原样成立；决策函数对模型函数的每类调用都是某个已证合同的实例，前置条件的 PROP 部分成立，合同的结果就是决策用的值（PROP 与返回值由 Ltac 从 funspec 对象读出，不复写合同）；`validate_host` 返回 `NGX_DECLINED` 当且仅当 fv-http 的 `validate_host` 拒绝；头部循环可能到达的每个位置都在 `parse_header_line` 合同范围内 | 主机名短于 `SIZE_MAX`；头部与 chunked 调用要求缓冲区非空；`process_request_header` 的配置前提（虚拟主机、日志）与 `create_request` 的前置条件不在调用点上检查；空间部分（SEP）不构造；见 [`vst-link.md`](vst-link.md) |
 
 HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementations/haproxy/`、`implementations/curl/`，尚未桥接到函数模型（[`limitations.md`](limitations.md) 第 2 节）。
 
@@ -68,6 +69,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `XSpec.h1_xsecure`、`XSpec.h2_xsecure`、`XSpec.h3_xsecure` | 每个可达链状态都安全 | Host 合法、分片拼回、后端读方忠实且前缀稳定 |
 | `SFChain.h2_chain_store_forward`、`SFChain.h3_chain_store_forward` | 存储转发链上的同一结论 | 同上 |
 | `ImplSecure.impl_chain_secure`、`ImplSecure.impl_no_smuggle` | `ChainSecure1` 与不走私传递到 nginx 实现状态机 | 后端是 RFC 读者；`AllFwdable` |
+| `Link.nginx_c_no_smuggle`、`Joint.nginx_c_sat`（`implementations/nginx/e2e/`） | 一个证明项同时引用七条 VST 定理、调用覆盖与 `impl_no_smuggle`；`impl_sat` 的同一次运行上，主定理的前提与结论和这次运行中每次已证 C 函数调用（请求行、头部循环每一次、`process_request_header`、上游写出）的合同前提同时成立 | 是合取：主定理的结论不是由 VST 定理推出的（VST 的可靠性定理没有实例化到 Clight 执行）；调用顺序仍是人工核对；PROP 部分；见 [`vst-link.md`](vst-link.md) 第 5 节 |
 | `ImplScope.impl_chain_secure_scoped`、`ImplPool.pool_isolation` | 同上，限定作用域；连接池中每条上游连接读出的请求都来自某条客户端连接上实际收到的请求 | Host 合法、分片拼回、实现上限与作用域 |
 | `ImplRI.guarded_xsafe` | 请求与响应交换：加守卫的 nginx 交换在每个可达状态上安全 | Host 合法、分片拼回；守卫拒绝覆盖域外的响应 |
 
@@ -107,7 +109,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES300）
+## 7. 执行语义 ES（ES01–ES310）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -292,8 +294,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESStreamResp.fb_early_validated`、`ESStreamRespH2.es299_boundary` | 边界：完整缓冲下提前响应只回答已验证的请求；流式下可回答未验证的请求 | 同上；具体实例 |
 | `ESStreamRespH2.es299_normal`、`ESStreamRespH2.es299_reuse`、`ESStreamRespH2.es299_early`、`ESStreamRespH2.es299_cancel` | ES299：正常响应、投递后复用、提前响应、提前响应后取消并在新一代回答 | 具体实例 |
 | `ESStreamResp.es300`、`ESStreamRespH2.es300_h2` | ES300：流式请求与后端响应的联合生命周期主定理；实例合同全部已证 | 保守策略、六条合同、`EfC` |
+| `ESXRoute.xrs`、`ESXRoute.XRStep` | ES301：ES250 的联合状态加转发记录；`XRFwd` 按 `route` 转发下一个交出的 HTTP/1.1 响应 | 定义 |
+| `ESXRoute.route_chain` | ES302、ES303：响应的后端位置是其唯一所有者提交的派发位置，路由到 `xmap` 中该提交的流 | ES250 的前提 |
+| `ESXRoute.route_iff` | ES303：两个响应同流 ⇔ 同客户端 ⇔ 同后端位置 | 同上 |
+| `ESXRoute.route_final_unique` | ES304：每个流至多一个最终响应 | 同上 |
+| `ESXRoute.route_interim` | ES305：同流上较早的响应是信息响应，同位置同客户端 | 同上 |
+| `ESStreamRoute.early_route`、`ESStreamRoute.final_route` | ES306：提前响应路由到开始时记下的流，位置上没有后端提交；最终响应对应已验证并被提交的请求 | E2-C 的前提 |
+| `ESXRoute.fwd_three`、`ESXRoute.term_no_delivery`、`ESStreamRoute.abort_drop` | ES307：归属、可投递性、投递分开；终止的流（中止的请求）此后不再投递 | 同上 |
+| `ESXRoute.fwd_isolation` | ES308：不同后端位置去不同的流，同连接同代按序 | ES250 的前提 |
+| `ESXRouteWitness.xr_run`、`ESStreamRouteH2.es309_stream` | ES309：多流乱序响应与流重置；提前响应、中止与重新打开的代 | 实例 |
+| `ESXRoute.es310` | ES310：跨协议响应路由主定理 | ES250 的前提 |
 
-## 9. 统一不变量框架 INV（INV01–INV190）
+## 9. 统一不变量框架 INV（INV01–INV200）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -382,6 +394,15 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESStreamResp.reuse_both`、`ESStreamResp.closed_both`、`ESStreamLife.stream_frozen` | INV186、INV187：复用需要两侧完成；关闭的代两侧冻结 | 不变量 |
 | `ESStreamLifeH2.ivfin2` | INV188：实例的 `IVFin` 对每个配置成立 | 无 |
 | `ESStreamResp.inv190` | INV190：请求侧是 E2-B 的执行，`Concl290` 成立 | 同 INV181 |
+| `ESXRoute.XRInv`、`ESXRoute.xrinv_init` | INV191：转发项的流是对应交出响应的路由 | ES250 的前提 |
+| `ESXRoute.route_chain` | INV192、INV193：唯一来源提交，反向映射恢复原始流 | 同上 |
+| `ESXRoute.route_interim` | INV194：信息响应保持归属 | 同上 |
+| `ESXRoute.fwd_final_once` | INV195：每流至多一项最终响应 | 同上 |
+| `ESStreamRoute.fwd_keeps` | INV196：转发不改变请求与响应事实 | E2-C 的前提 |
+| `ESXRoute.term_no_delivery` | INV197：终止的流没有新的投递 | ES250 的前提 |
+| `ESXRoute.fwd_isolation` | INV198：跨连接与跨代隔离 | 同上 |
+| `ESXRoute.xrinv_reach`、`ESStreamRoute.srinv_reach` | INV199：有限执行保持不变量 | 同上 |
+| `ESXRoute.es310` | INV200：接入 ES310，复用 `XInv` | 同上 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 

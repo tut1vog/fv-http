@@ -44,6 +44,7 @@ jobs:
       nginx: ${{ steps.plan.outputs.nginx }}
       haproxy: ${{ steps.plan.outputs.haproxy }}
       curl: ${{ steps.plan.outputs.curl }}
+      e2e: ${{ steps.plan.outputs.e2e }}
     defaults:
       run:
         shell: bash
@@ -66,6 +67,11 @@ jobs:
           path: .vst-ledger/curl
           key: vst-ledger-v1-curl-${{ github.run_id }}
           restore-keys: vst-ledger-v1-curl-
+      - uses: actions/cache/restore@v4
+        with:
+          path: .vst-ledger/e2e
+          key: vst-ledger-v1-e2e-${{ github.run_id }}
+          restore-keys: vst-ledger-v1-e2e-
       # A pull request's own results, so a later push reuses an earlier one's.
       # GitHub scopes these caches to the pull request: main never sees them.
       - uses: actions/cache/restore@v4
@@ -86,6 +92,12 @@ jobs:
           path: .vst-prledger/curl
           key: vst-prledger-v1-curl-${{ github.event.pull_request.number }}-${{ github.run_id }}
           restore-keys: vst-prledger-v1-curl-${{ github.event.pull_request.number }}-
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'pull_request'
+        with:
+          path: .vst-prledger/e2e
+          key: vst-prledger-v1-e2e-${{ github.event.pull_request.number }}-${{ github.run_id }}
+          restore-keys: vst-prledger-v1-e2e-${{ github.event.pull_request.number }}-
       - name: Plan
         id: plan
         env:
@@ -158,6 +170,8 @@ jobs:
         run: python3 scripts/impl-deps.py
       - name: Implementation closure map and pinned scope (docs/impl-closure.md)
         run: python3 scripts/check-impl-closure.py
+      - name: e2e/closure.txt is the Require closure of implementations/nginx/e2e (docs/vst-link.md)
+        run: python3 implementations/nginx/tools/check-e2e.py --closure
       # Saved even when a check above fails: what was built is still valid.
       - name: Trim the dune cache
         if: always()
@@ -338,6 +352,92 @@ jobs:
         if: steps.late.outputs.reused != 'true'
         run: echo "NGINX_SRC=$(implementations/nginx/tools/nginx-src.sh /tmp/nginx-src)" >> "$GITHUB_ENV"
       - name: Build and audit ${{ matrix.name }}
+        if: steps.late.outputs.reused != 'true'
+        run: nix develop --impure .#nginx --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vst-result-${{ matrix.slug }}
+          path: /tmp/vst-out/
+
+  # implementations/nginx/e2e (docs/vst-link.md): the seven nginx units the
+  # composed theorem's models come from, the fv-http files it needs and the
+  # linking theorems, in one Rocq 9.1.1 kernel.  One target (e2e/nginx) of
+  # the incremental plan: built only when one of its inputs changed (every
+  # file of e2e/, e2e/closure.txt, model/, the seven units' staged files, the
+  # toolchain and the scripts), and in full on the daily schedule.
+  e2e-unit:
+    needs: vst-plan
+    if: needs.vst-plan.outputs.e2e != '[]'
+    name: e2e-unit (${{ matrix.name }})
+    # On main, one build of a unit at a time: a newer push waits for the
+    # running one and replaces any push still waiting.  Pull requests are
+    # unaffected (a group of their own run).
+    concurrency:
+      group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.vst-plan.outputs.e2e) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    env:
+      NIXPKGS_ALLOW_UNFREE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      # A run on main or a pull request may have been planned while an
+      # earlier run on main was still building: if that run has since verified
+      # the same inputs, take its result instead of building (docs/ci.md §3).
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        with:
+          path: .vst-ledger/e2e
+          key: vst-ledger-v1-e2e-${{ github.run_id }}-late
+          restore-keys: vst-ledger-v1-e2e-
+      - name: Verified since this run was planned?
+        id: late
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          mkdir -p .vst-ledger
+          python3 scripts/vst/vstplan.py reuse "${{ matrix.target }}" --ledger .vst-ledger --out /tmp/vst-out
+      - uses: cachix/install-nix-action@v31
+        if: steps.late.outputs.reused != 'true'
+        with:
+          extra_nix_config: |
+            extra-substituters = file:///tmp/nix-nginx?trusted=1
+            require-sigs = false
+      - uses: actions/cache/restore@v4
+        if: steps.late.outputs.reused != 'true'
+        id: tc
+        with:
+          path: /tmp/nix-nginx
+          key: nix-nginx-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+      - name: Toolchain (Rocq 9.1.1, VST 2.17, CompCert 3.18 arm64-macosx)
+        if: steps.late.outputs.reused != 'true'
+        run: |
+          nix build --impure --no-link --print-out-paths .#nginx-toolchain
+          nix develop --impure .#nginx --command sh -c 'echo "$FV_NGINX_TOOLCHAIN"; rocq --version; clightgen -version; clightgen-x86_64-linux -version'
+      - name: Save the toolchain
+        continue-on-error: true
+        if: steps.late.outputs.reused != 'true' && (steps.tc.outputs.cache-hit != 'true')
+        run: |
+          sudo "$(command -v nix)" copy --to file:///tmp/nix-nginx $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#nginx-toolchain) | grep -E "compcert|VST|clightgen|nginx-vst")
+          sudo chown -R "$(id -u):$(id -g)" /tmp/nix-nginx
+      - uses: actions/cache/save@v4
+        continue-on-error: true
+        if: steps.late.outputs.reused != 'true' && (steps.tc.outputs.cache-hit != 'true')
+        with:
+          path: /tmp/nix-nginx
+          key: nix-nginx-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+      - name: nginx 1.31.10 source for the verbatim extraction scripts
+        if: steps.late.outputs.reused != 'true'
+        run: echo "NGINX_SRC=$(implementations/nginx/tools/nginx-src.sh /tmp/nginx-src)" >> "$GITHUB_ENV"
+      - name: Build the seven units, the fv-http closure and e2e/ in one kernel, then audit
         if: steps.late.outputs.reused != 'true'
         run: nix develop --impure .#nginx --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
       - uses: actions/upload-artifact@v4
@@ -602,3 +702,44 @@ jobs:
           impl: curl
           matrix-result: ${{ needs.curl-unit.result }}
           planned: ${{ needs.vst-plan.outputs.curl }}
+
+  nginx-e2e:
+    needs: [vst-plan, e2e-unit]
+    if: always() && needs.vst-plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vst-plan
+          path: /tmp/vst-plan
+      # Nothing to download when nothing was built; a result that is missing
+      # makes the verdict below fail.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: vst-result-e2e--*
+          path: /tmp/vst-res
+          merge-multiple: true
+      - name: Results of this run and reused results
+        run: |
+          mkdir -p /tmp/vst-res
+          python3 scripts/vst/vstplan.py verdict --impl e2e --plan /tmp/vst-plan --results /tmp/vst-res \
+            --ledger /tmp/vst-plan/ledger --pr-ledger /tmp/vst-plan/prledger --out /tmp/vst-verdict \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Axioms of the end-to-end theorems (e2e/axioms.txt), built or reused
+        run: |
+          fp=$(awk -F'\t' '$1 == "e2e/nginx" { print $2 }' /tmp/vst-plan/plan.tsv)
+          for d in /tmp/vst-res/e2e--nginx /tmp/vst-plan/ledger/e2e/e2e--nginx/"$fp" /tmp/vst-plan/prledger/e2e/e2e--nginx/"$fp"; do
+            [ -f "$d/audit.out" ] || continue
+            echo "$d"; python3 implementations/nginx/tools/check-e2e.py --audit "$d/audit.out"
+          done
+      - uses: ./.github/actions/vst-ledger
+        with:
+          impl: e2e
+          matrix-result: ${{ needs.e2e-unit.result }}
+          planned: ${{ needs.vst-plan.outputs.e2e }}
