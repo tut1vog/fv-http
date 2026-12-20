@@ -141,7 +141,7 @@ nix develop --impure .#haproxy --command make -C implementations/haproxy
 nix develop .#vst --command bash implementations/curl/setup.sh && nix develop .#vst --command make -C implementations/curl
 ```
 
-CI 先构建一次，再把各项审计并行跑；三个实现的代码层证明各有一个任务（`nginx-vst`、`haproxy-vst`、`curl-vst`），从干净检出用各自的工具链构建，不依赖任何其他仓库（`implementations/README.md`）。
+CI 先构建一次，再把各项审计并行跑；三个实现的代码层证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）从干净检出用各自的工具链构建，不依赖任何其他仓库（`implementations/README.md`）。代码层证明按目标增量构建：只构建输入指纹没有被 main 上的可信运行验证过的目标，nginx 每个单元一台 Runner；每日定时、手动触发和发布时全量构建（`docs/ci.md`）。
 
 ## 验证
 

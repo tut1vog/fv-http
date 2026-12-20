@@ -1,0 +1,19 @@
+# Seconds each target took in its last full CI build (#363 and #364 runs,
+# 2026-12-20).  Only the order of the matrix uses it: longest first.
+nginx/ngx_http_parse_request_line-proof-1.31.10	4620
+nginx/ngx_http_proxy_create_request-proof	3546
+nginx/ngx_http_request_body_chunked_filter-proof	2334
+nginx/ngx_http_process_request_headers-proof	2076
+nginx/ngx_http_process_request_line-proof	1530
+nginx/ngx_http_parse_status_line-proof-1.31.10	1416
+nginx/ngx_http_process_request_header-proof	1002
+nginx/ngx_http_process_unique_header_line-proof	714
+nginx/ngx_http_alloc_large_header_buffer-proof	678
+nginx/ngx_http_parse_header_line-proof-1.31.9	600
+nginx/ngx_http_process_connection-proof	588
+nginx/ngx_http_parse_chunked-proof	414
+nginx/ngx_http_validate_host-proof	246
+nginx/ngx_http_read_request_header-proof	240
+haproxy/h1	1296
+haproxy/main	150
+curl/main	645

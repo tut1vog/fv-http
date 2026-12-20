@@ -108,15 +108,15 @@ CI 在全新的 GitHub Actions 机器上检出本仓库并完成构建，环境�
 - **依赖**：桥接层文件与移植前的 main 逐字节相同；`impl-deps.py` 的 USED/UNUSED 清单、`impl-deps-term.py` 的证明项检查、`check-impl-closure.py` 的对应表（19 行：7 条 used、7 条 off、5 条 manual）都没有变化。
 - **源码哈希**：`ngx_http_validate_host-proof` 与 `ngx_http_parse_chunked-proof` 从 GitHub `release-1.31.10` 标签切 C 时用到的三个源文件，其哈希固定在 `tools/nginx-src.sha256`（取自这次 CI 的输出），此后每次构建都核对。
 
-每个单元的 `audit.out` 和 `SUMMARY.tsv` 在 `nginx-vst` 任务上传的 `nginx-vst-logs` 中。
+每个单元的 `audit.out` 和 `SUMMARY.tsv` 在 `nginx-vst` 任务上传的 `nginx-vst-logs` 中（复用的单元，其审计行取自验证它的那次运行，见 `docs/ci.md`）。
 
 ## 6. 构建隔离
 
 - 修改 HTTP 理论：`dune build` 只编译核心理论、协议层模型、nginx 纯模型与桥接，不重编任何 VST 证明。
 - 单个实现的代码层证明：`make -C implementations/nginx U=<单元>`、`make -C implementations/haproxy`、`make -C implementations/curl`，各用自己的工具链。
-- 全量：上面各项之和，CI 中是 `build` 与三个 `*-vst` 任务并行。
-- 复用：`tools/build-unit.sh` 给每个单元算一个输入戳（该单元在 `units.tsv` 中的全部行及其 sha256、`flake.lock`、`tools/nginx-src.sha256`、构建与审计脚本）。戳与上次通过的构建相同的单元不重编，直接复用它的审计行。CI 中 `nginx-vst` 在推到 main 时设 `FV_NO_REUSE=1`，全部单元从头构建并保存 `_build` 缓存；PR 恢复 main 的缓存，只重编它改到的单元。
-- 合并规则（2026-12-20 起）：本仓库的 VST 证明 PR，在本地对所改单元做带审计的单元构建（`tools/build-unit.sh`，审计 ok 或与基准相同）且其余 CI 任务通过后即可合并；完整的 `nginx-vst` 由合并后推到 main 的那次运行补跑，失败按回归处理。
+- 全量：上面各项之和。CI 中 `build` 与三个实现的 VST 任务并行；VST 部分按目标增量构建，nginx 每个单元一个任务（`docs/ci.md`）。
+- 复用：每个单元有一个输入指纹（`scripts/vst/vstplan.py`：该单元在 `units.tsv` 中的全部行、它编译的每个文件的实际内容、工具链、构建与审计脚本）。CI 只构建指纹不在可信账本中的单元；账本只由 main 上全部构建与审计通过的运行写入。PR 只构建它改到的单元。每日定时、手动触发和发布时全部单元从头构建。
+- 合并规则：改 nginx 证明的 PR，CI 的 `nginx-vst` 会构建并审计它改到的单元，通过后即可合并。
 
 ## 7. 维护与后续
 

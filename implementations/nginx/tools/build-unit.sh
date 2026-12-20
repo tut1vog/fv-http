@@ -15,16 +15,15 @@ set -eu
 U=$1
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 B=$ROOT/_build/$U
-# Reuse (CI caches _build/): the stamp is the unit's units.tsv rows (every
-# file it stages, with its sha256), the toolchain lock, the pinned nginx
-# source, this script and the audit tool.  A unit whose stamp equals the one
-# its last passing build recorded is not rebuilt: its audit line is printed
-# again.  FV_NO_REUSE=1 (pushes to main) rebuilds every unit from scratch.
-STAMP=$({ awk -F'\t' -v u="$U" '$1 == u' "$ROOT/units.tsv"
-          cat "$ROOT/../../flake.lock" "$ROOT/tools/nginx-src.sha256" "$ROOT/tools/build-unit.sh" "$ROOT/tools/audit.py"
-        } | sha256sum | cut -d' ' -f1)
-if [ -z "${FV_NO_REUSE:-}" ] && [ -f "$B/.stamp" ] && [ "$(cat "$B/.stamp")" = "$STAMP" ] && [ -f "$B/audit.line" ]; then
-  echo "$U: inputs unchanged since its last passing build (stamp $STAMP), audit reused"
+# Local reuse: a unit whose input fingerprint (scripts/vst/vstplan.py: every
+# file it stages, hashed as it is on disk, the toolchain and the build
+# scripts) equals the one its last passing build here recorded is not
+# rebuilt: its audit line is printed again.  FV_NO_REUSE=1 rebuilds; CI
+# always sets it (scripts/vst/build-target.sh) and reuses through its own
+# ledger of trusted results instead (docs/ci.md).
+STAMP=$(python3 "$ROOT/../../scripts/vst/vstplan.py" fp "nginx/$U" 2>/dev/null || echo none)
+if [ -z "${FV_NO_REUSE:-}" ] && [ "$STAMP" != none ] && [ -f "$B/.stamp" ] && [ "$(cat "$B/.stamp")" = "$STAMP" ] && [ -f "$B/audit.line" ]; then
+  echo "$U: inputs unchanged since its last passing build here (fingerprint $STAMP), audit reused"
   cat "$B/audit.line"
   exit 0
 fi
@@ -65,4 +64,4 @@ ulimit -s 65520 2>/dev/null || true
 make -f Makefile.check ${MAKE_JOBS:+-j$MAKE_JOBS}
 python3 "$ROOT/tools/audit.py" "$B" > "$B/audit.line" || { cat "$B/audit.line"; exit 1; }
 cat "$B/audit.line"
-echo "$STAMP" > "$B/.stamp"
+[ "$STAMP" = none ] || echo "$STAMP" > "$B/.stamp"

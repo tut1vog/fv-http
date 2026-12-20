@@ -4,11 +4,16 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Full VST builds, reusing nothing (docs/ci.md): daily, by hand, at a release.
+  schedule:
+    - cron: '17 18 * * *'
   workflow_dispatch:
+  release:
+    types: [published]
 
 # A newer push to the same pull request makes the older run moot.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event.pull_request.number || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -24,17 +29,21 @@ defaults:
     shell: nix develop --command bash -eo pipefail {0}
 
 jobs:
-  # Which of the VST jobs below a pull request can affect.  Each reads only
-  # its own implementations/<name>/ tree, plus (haproxy, curl) the fv-http
-  # model files its Makefile copies from theories/; the toolchain comes
-  # from flake.nix/flake.lock.  A pull request that touches none of these
-  # skips the job; pushes to main and manual runs always run all three.
-  changes:
+  # Which VST targets this run builds (scripts/vst/vstplan.py, docs/ci.md).
+  # A target is an nginx unit, haproxy/main, haproxy/h1 or curl/main; its
+  # fingerprint hashes every file its build reads.  A target whose
+  # fingerprint a trusted run on main already verified is reused, not built:
+  # on pushes to main as on pull requests.  A pull request also leaves to
+  # main the targets it does not change.  Scheduled, manual and release runs
+  # build everything.  The ledger of verified results is cached per
+  # implementation; only main writes the trusted one (vst-ledger-v1-*), after
+  # every build and audit of that implementation passed.
+  vst-plan:
     runs-on: ubuntu-latest
     outputs:
-      nginx: ${{ steps.f.outputs.nginx }}
-      haproxy: ${{ steps.f.outputs.haproxy }}
-      curl: ${{ steps.f.outputs.curl }}
+      nginx: ${{ steps.plan.outputs.nginx }}
+      haproxy: ${{ steps.plan.outputs.haproxy }}
+      curl: ${{ steps.plan.outputs.curl }}
     defaults:
       run:
         shell: bash
@@ -42,25 +51,66 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - id: f
+      - uses: actions/cache/restore@v4
+        with:
+          path: .vst-ledger/nginx
+          key: vst-ledger-v1-nginx-${{ github.run_id }}
+          restore-keys: vst-ledger-v1-nginx-
+      - uses: actions/cache/restore@v4
+        with:
+          path: .vst-ledger/haproxy
+          key: vst-ledger-v1-haproxy-${{ github.run_id }}
+          restore-keys: vst-ledger-v1-haproxy-
+      - uses: actions/cache/restore@v4
+        with:
+          path: .vst-ledger/curl
+          key: vst-ledger-v1-curl-${{ github.run_id }}
+          restore-keys: vst-ledger-v1-curl-
+      # A pull request's own results, so a later push reuses an earlier one's.
+      # GitHub scopes these caches to the pull request: main never sees them.
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'pull_request'
+        with:
+          path: .vst-prledger/nginx
+          key: vst-prledger-v1-nginx-${{ github.event.pull_request.number }}-${{ github.run_id }}
+          restore-keys: vst-prledger-v1-nginx-${{ github.event.pull_request.number }}-
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'pull_request'
+        with:
+          path: .vst-prledger/haproxy
+          key: vst-prledger-v1-haproxy-${{ github.event.pull_request.number }}-${{ github.run_id }}
+          restore-keys: vst-prledger-v1-haproxy-${{ github.event.pull_request.number }}-
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'pull_request'
+        with:
+          path: .vst-prledger/curl
+          key: vst-prledger-v1-curl-${{ github.event.pull_request.number }}-${{ github.run_id }}
+          restore-keys: vst-prledger-v1-curl-${{ github.event.pull_request.number }}-
+      - name: Plan
+        id: plan
         env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [ "${{ github.event_name }}" != pull_request ]; then
-            for j in nginx haproxy curl; do echo "$j=true" >> "$GITHUB_OUTPUT"; done; exit 0
-          fi
-          git diff --name-only "$(git merge-base "$BASE" HEAD)" HEAD > /tmp/changed
-          echo "changed files:"; sed 's/^/  /' /tmp/changed
-          shared='^(flake\.nix|flake\.lock|\.github/workflows/ci\.yml)$'
-          hap_model=$(grep -h '^_fvhttp/' implementations/haproxy/_CoqProject implementations/haproxy/h1/_CoqProject \
-            | sed 's#^_fvhttp/#theories/#' | sort -u)
-          curl_model=$(grep -oh '_build/fvhttp/[A-Za-z0-9_]*\.v' implementations/curl/Makefile \
-            | sed 's#^_build/fvhttp/#theories/#' | sort -u)
-          hit() { if grep -qE "$1" /tmp/changed || grep -qxF -f <(printf '%s\n' $2 /nonexistent) /tmp/changed; then echo true; else echo false; fi; }
-          echo "nginx=$(hit "$shared|^implementations/nginx/|^scripts/nginx-port/" "")" >> "$GITHUB_OUTPUT"
-          echo "haproxy=$(hit "$shared|^implementations/haproxy/" "$hap_model")" >> "$GITHUB_OUTPUT"
-          echo "curl=$(hit "$shared|^implementations/curl/" "$curl_model")" >> "$GITHUB_OUTPUT"
+          mkdir -p .vst-ledger .vst-prledger
+          case $EVENT in
+            pull_request)
+              git worktree add -q --detach /tmp/vst-base "$(git merge-base "$BASE" HEAD)"
+              args=(--mode pr --pr-ledger .vst-prledger --base-root /tmp/vst-base) ;;
+            push) args=(--mode main) ;;
+            *) args=(--mode full) ;;
+          esac
+          python3 scripts/vst/vstplan.py plan "${args[@]}" --ledger .vst-ledger --out /tmp/vst-plan
+          { echo '### VST plan'; echo; echo '```'; cat /tmp/vst-plan/plan.tsv; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p /tmp/vst-plan/ledger && cp -r .vst-ledger/. /tmp/vst-plan/ledger/
+          mkdir -p /tmp/vst-plan/prledger && cp -r .vst-prledger/. /tmp/vst-plan/prledger/
           cat "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vst-plan
+          path: /tmp/vst-plan/
+          include-hidden-files: true
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:
@@ -96,6 +146,8 @@ jobs:
         run: python3 scripts/impl-deps.py
       - name: Implementation closure map and pinned scope (docs/impl-closure.md)
         run: python3 scripts/check-impl-closure.py
+      - name: Incremental VST planner regression tests (docs/ci.md)
+        run: python3 scripts/vst/test_vstplan.py
       # Saved even when a check above fails: what was built is still valid.
       - name: Trim the dune cache
         if: always()
@@ -198,22 +250,26 @@ jobs:
         run: /tmp/venv/bin/python validation/nginx-grpc/run.py /tmp/nginx/objs/nginx
 
   # implementations/nginx: the VST proofs of nginx's C code ported from fv-nginx
-  # (docs/nginx-port.md), built from this repository alone.  The toolchain
-  # (CompCert is unfree, so not in cache.nixos.org) is kept in a local binary
-  # cache keyed by flake.nix and flake.lock.
-  nginx-vst:
-    needs: changes
-    if: needs.changes.outputs.nginx == 'true'
-    # On main, one run of this job at a time: a newer push waits for the
-    # running one, and replaces any push still waiting (its tree contains
-    # every earlier merge).  A running job is never cancelled, so a burst of
-    # merges cannot keep the job from ever finishing.  Pull requests are
+  # (docs/nginx-port.md), built from this repository alone, one job per unit
+  # (the units are independent), longest first.  The toolchain (CompCert is
+  # unfree, so not in cache.nixos.org) is kept in a local binary cache keyed
+  # by flake.nix and flake.lock.
+  nginx-unit:
+    needs: vst-plan
+    if: needs.vst-plan.outputs.nginx != '[]'
+    name: nginx-unit (${{ matrix.name }})
+    # On main, one build of a unit at a time: a newer push waits for the
+    # running one and replaces any push still waiting.  Pull requests are
     # unaffected (a group of their own run).
     concurrency:
-      group: ${{ github.event_name == 'push' && 'vst-nginx-main' || format('vst-nginx-{0}', github.run_id) }}
+      group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
       cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.vst-plan.outputs.nginx) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 240
     defaults:
       run:
         shell: bash
@@ -242,67 +298,34 @@ jobs:
           sudo "$(command -v nix)" copy --to file:///tmp/nix-nginx $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#nginx-toolchain) | grep -E "compcert|VST|clightgen|nginx-vst")
           sudo chown -R "$(id -u):$(id -g)" /tmp/nix-nginx
       - uses: actions/cache/save@v4
+        continue-on-error: true
         if: steps.tc.outputs.cache-hit != 'true'
         with:
           path: /tmp/nix-nginx
           key: nix-nginx-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
       - name: nginx 1.31.10 source for the verbatim extraction scripts
         run: echo "NGINX_SRC=$(implementations/nginx/tools/nginx-src.sh /tmp/nginx-src)" >> "$GITHUB_ENV"
-      # Units whose inputs did not change since a cached passing build are not
-      # rebuilt (tools/build-unit.sh: the stamp is the unit's units.tsv rows
-      # with their sha256, flake.lock, the nginx source pin and the build and
-      # audit scripts).  Pull requests reuse main's cache, so they rebuild
-      # only the units they touch; pushes to main rebuild every unit from
-      # scratch (FV_NO_REUSE) and save the cache for the next pull requests.
-      - uses: actions/cache/restore@v4
-        if: github.event_name == 'pull_request'
-        with:
-          path: implementations/nginx/_build
-          key: nginx-build-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
-          restore-keys: nginx-build-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
-      - name: Build and audit every unit, compare with fv-nginx's audits
-        env:
-          FV_NO_REUSE: ${{ github.event_name != 'pull_request' && '1' || '' }}
-        run: nix develop --impure .#nginx --command make -C implementations/nginx -k -j3
-      - uses: actions/cache/save@v4
-        if: always() && github.event_name != 'pull_request'
-        with:
-          path: implementations/nginx/_build
-          key: nginx-build-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
-      - name: Port integrity (files byte-identical to the fv-nginx commit recorded in units.tsv)
-        if: always()
-        run: python3 scripts/nginx-port/check-port.py
-      - name: Contract links (CL; shim layouts on each call edge, linked theorems audited)
-        if: always()
-        run: python3 implementations/nginx/tools/compare-shims.py --check
-      - name: Layout matrix (UL01, UL04; every unit's shims against each other and nginx 1.31.10)
-        if: always()
-        run: |
-          python3 implementations/nginx/tools/layout-audit.py --tsv /tmp/layout-matrix.tsv > /dev/null
-          diff -u implementations/nginx/layout-matrix.tsv /tmp/layout-matrix.tsv
+      - name: Build and audit ${{ matrix.name }}
+        run: nix develop --impure .#nginx --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nginx-vst-logs
-          path: |
-            implementations/nginx/_build/logs/
-            implementations/nginx/_build/SUMMARY.tsv
-            implementations/nginx/_build/*/audit.out
-            implementations/nginx/_build/*/c/*_extract.c
+          name: vst-result-${{ matrix.slug }}
+          path: /tmp/vst-out/
 
-  # implementations/haproxy: VST proofs (chunk-size line, Content-Length) and the
-  # Clight-level proofs of h1_headers_to_hdr_list (h1/).
-  haproxy-vst:
-    needs: changes
-    if: needs.changes.outputs.haproxy == 'true'
-    # On main, one run of this job at a time: a newer push waits for the
-    # running one, and replaces any push still waiting (its tree contains
-    # every earlier merge).  A running job is never cancelled, so a burst of
-    # merges cannot keep the job from ever finishing.  Pull requests are
-    # unaffected (a group of their own run).
+  # implementations/haproxy: VST proofs (chunk-size line, Content-Length) and,
+  # as a target of its own, the Clight-level proofs of h1_headers_to_hdr_list (h1/).
+  haproxy-unit:
+    needs: vst-plan
+    if: needs.vst-plan.outputs.haproxy != '[]'
+    name: haproxy-unit (${{ matrix.name }})
     concurrency:
-      group: ${{ github.event_name == 'push' && 'vst-haproxy-main' || format('vst-haproxy-{0}', github.run_id) }}
+      group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
       cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.vst-plan.outputs.haproxy) }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     defaults:
@@ -331,29 +354,33 @@ jobs:
           sudo "$(command -v nix)" copy --to file:///tmp/nix-hap $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#haproxy-toolchain) | grep -E "compcert|VST|haproxy-vst")
           sudo chown -R "$(id -u):$(id -g)" /tmp/nix-hap
       - uses: actions/cache/save@v4
+        continue-on-error: true
         if: steps.tc.outputs.cache-hit != 'true'
         with:
           path: /tmp/nix-hap
           key: nix-hap-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', 'implementations/haproxy/compcert-8135de0.patch') }}
-      - name: VST proofs and assumption check (implementations/haproxy)
-        run: nix develop --impure .#haproxy --command make -C implementations/haproxy -j3
-      - name: Clight proofs of h1_headers_to_hdr_list (implementations/haproxy/h1)
-        run: nix develop --impure .#haproxy --command make -C implementations/haproxy/h1 -j3
+      - name: Build and check ${{ matrix.target }}
+        run: nix develop --impure .#haproxy --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vst-result-${{ matrix.slug }}
+          path: /tmp/vst-out/
 
   # implementations/curl: VST proofs of curl's number parsing, Content-Length,
   # Curl_verify_header and the chunk decoder.  setup.sh builds CompCert and VST
   # into _deps (about an hour), cached by the script's hash.
-  curl-vst:
-    needs: changes
-    if: needs.changes.outputs.curl == 'true'
-    # On main, one run of this job at a time: a newer push waits for the
-    # running one, and replaces any push still waiting (its tree contains
-    # every earlier merge).  A running job is never cancelled, so a burst of
-    # merges cannot keep the job from ever finishing.  Pull requests are
-    # unaffected (a group of their own run).
+  curl-unit:
+    needs: vst-plan
+    if: needs.vst-plan.outputs.curl != '[]'
+    name: curl-unit (${{ matrix.name }})
     concurrency:
-      group: ${{ github.event_name == 'push' && 'vst-curl-main' || format('vst-curl-{0}', github.run_id) }}
+      group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
       cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.vst-plan.outputs.curl) }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -365,5 +392,134 @@ jobs:
           key: curl-deps-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', 'implementations/curl/setup.sh') }}
       - name: Toolchain (implementations/curl/setup.sh)
         run: nix develop .#vst --command bash implementations/curl/setup.sh
-      - name: VST proofs (implementations/curl)
-        run: nix develop .#vst --command make -C implementations/curl
+      - name: Build ${{ matrix.target }}
+        run: nix develop .#vst --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vst-result-${{ matrix.slug }}
+          path: /tmp/vst-out/
+
+  # The verdict of each implementation: every target built in this run passed,
+  # every other one reused from a trusted result for the same inputs (or, on a
+  # pull request, unchanged from the base).  On main, a success of nginx-vst
+  # means every unit is verified for the inputs of this commit.  Only then is
+  # the trusted ledger extended (main) or the pull request's own (pull requests).
+  nginx-vst:
+    needs: [vst-plan, nginx-unit]
+    if: always() && needs.vst-plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vst-plan
+          path: /tmp/vst-plan
+      # Nothing to download when nothing was built; a result that is missing
+      # makes the verdict below fail.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: vst-result-nginx--*
+          path: /tmp/vst-res
+          merge-multiple: true
+      - name: Results of this run and reused results
+        run: |
+          mkdir -p /tmp/vst-res
+          python3 scripts/vst/vstplan.py verdict --impl nginx --plan /tmp/vst-plan --results /tmp/vst-res \
+            --ledger /tmp/vst-plan/ledger --pr-ledger /tmp/vst-plan/prledger --out /tmp/vst-verdict \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Audits against fv-nginx's (tools/check-audit.py; every unit on main)
+        run: python3 implementations/nginx/tools/check-audit.py /tmp/vst-verdict/SUMMARY.tsv
+      - name: nginx 1.31.10 source for the layout audit
+        if: always()
+        run: echo "NGINX_SRC=$(implementations/nginx/tools/nginx-src.sh /tmp/nginx-src)" >> "$GITHUB_ENV"
+      - name: Port integrity (files byte-identical to the fv-nginx commit recorded in units.tsv)
+        if: always()
+        run: python3 scripts/nginx-port/check-port.py
+      - name: Contract links (CL; shim layouts on each call edge, linked theorems audited)
+        if: always()
+        run: python3 implementations/nginx/tools/compare-shims.py --check
+      - name: Layout matrix (UL01, UL04; every unit's shims against each other and nginx 1.31.10)
+        if: always()
+        run: |
+          python3 implementations/nginx/tools/layout-audit.py --tsv /tmp/layout-matrix.tsv > /dev/null
+          diff -u implementations/nginx/layout-matrix.tsv /tmp/layout-matrix.tsv
+      - uses: ./.github/actions/vst-ledger
+        with:
+          impl: nginx
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nginx-vst-logs
+          path: |
+            /tmp/vst-res/
+            /tmp/vst-verdict/
+
+  haproxy-vst:
+    needs: [vst-plan, haproxy-unit]
+    if: always() && needs.vst-plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vst-plan
+          path: /tmp/vst-plan
+      # Nothing to download when nothing was built; a result that is missing
+      # makes the verdict below fail.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: vst-result-haproxy--*
+          path: /tmp/vst-res
+          merge-multiple: true
+      - name: Results of this run and reused results
+        run: |
+          mkdir -p /tmp/vst-res
+          python3 scripts/vst/vstplan.py verdict --impl haproxy --plan /tmp/vst-plan --results /tmp/vst-res \
+            --ledger /tmp/vst-plan/ledger --pr-ledger /tmp/vst-plan/prledger --out /tmp/vst-verdict \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/vst-ledger
+        with:
+          impl: haproxy
+
+  curl-vst:
+    needs: [vst-plan, curl-unit]
+    if: always() && needs.vst-plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vst-plan
+          path: /tmp/vst-plan
+      # Nothing to download when nothing was built; a result that is missing
+      # makes the verdict below fail.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: vst-result-curl--*
+          path: /tmp/vst-res
+          merge-multiple: true
+      - name: Results of this run and reused results
+        run: |
+          mkdir -p /tmp/vst-res
+          python3 scripts/vst/vstplan.py verdict --impl curl --plan /tmp/vst-plan --results /tmp/vst-res \
+            --ledger /tmp/vst-plan/ledger --pr-ledger /tmp/vst-plan/prledger --out /tmp/vst-verdict \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/vst-ledger
+        with:
+          impl: curl
