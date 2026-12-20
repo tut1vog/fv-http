@@ -377,7 +377,12 @@
 | `theories/IPSeqRIComp.v` | IP76、IP78–IP80：`mcomp` 与实际中间见证 `PairsInVia`；`SeqRI` 组合与中间内容一致性条件；`ListRI`；带身份意图形式的组合；局部与全局；n 跳 |
 | `theories/IPMultiBridge.v` | IP75、IP77–IP79 桥接：`SDTransMulti.Path`、`srcN`、`E2EOriginR`、`E2EExclusiveR` 与 IP 多跳归属的对应；逐跳 `RequestIntegrity` 的组合；`HopSpec` 的三个层次（只导入 SD，不修改） |
 | `theories/IPInstance8.v` | IP80 桥接：SDTransMulti 三跳模型上的非空组合；中间跳非 `WellAnchored` 的写方丢失；`srcN` 需要忠实属主函数 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v8.md` 引用的名字存在 |
+| `theories/IPLinear.v` | IP82–IP84、IP86：资源敏感（单射见证）的授权可靠性 `LinearSound`、意图形式 `IdLSound`；与 `IdASound`、`OExcl`、`OUnique`、`DstIn` 的精确关系与陷阱；子归属刻画；完备、精确与 `Bij`、`IdPres`；见 `docs/ip-v9.md` |
+| `theories/IPLinearComp.v` | IP87：线性可靠、完备、精确的顺序组合；中间一致性条件；逆命题反例；n 段 |
+| `theories/IPMultiset.v` | IP88：计数定义的多重集包含；= 忘掉归属的线性可靠；置换 = 全关系上的精确；多重集不表达消息身份 |
+| `theories/IPLinearBridge.v` | IP85、IP89 桥接：`RequestIntegrity ⇔ LinearSound`（`WellAnchored`、长度）；不要 `WellAnchored` 时 ⇔ 锚点匹配 ∧ 双重唯一 ∧ `LinearSound`；锚点与写方出现作资源 |
+| `theories/IPInstance9.v` | IP90 桥接：SD 上的陷阱、`ri_linear` 前提极小性、三分解各部分的必要性、写方出现的反例、非空实例 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v9.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
