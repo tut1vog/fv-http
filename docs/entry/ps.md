@@ -2,7 +2,7 @@
      scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
 
 <!-- entry readme-results 1000 -->
-- **协议安全基础（PS）。** 判断外部提出的 HTTP 安全主张哪些能在模型中严格证明、哪些依赖额外假设、哪些属于经验或工程判断。PS-I（[`docs/ps-v1.md`](docs/ps-v1.md)）整理并分类了 Kettle *HTTP/1.1 Must Die* 的 20 条主张，把「协议歧义」拆成接受差异、边界歧义、语义差异、流解析差异四种（`theories/PSDefs.v`），并给出共同接受唯一性的一般判据：两个读方都在同一个读方之下就共同接受唯一（`PSDefs.below_common_coaccept`），对两个读方这也是必要的（`PSDefs.coaccept_unique_join`）。HTTP/1.1 上每个 profile 都在 `lenient` 之下（`PSH1.h1_below_lenient`），这就是 `req_unique` 成立的原因：在已形式化的请求解析片段内，任意两个 profile 共同接受同一输入时剩余字节相同、请求满足 `req_sim`（close 标志等其他差异不在结论内）。条件分帧定理 `PSH1.ps1_conditional_framing`：读法各自被某个 RFC profile 覆盖的两个接收方，共同接受时边界相同，请求序列可比；逆否是边界歧义必然来自越出 profile 的读法（`PSH1.ps1_ambiguity_needs_uncovered`）。前提非空（`PSH1.h1_coaccept_te_cl` 等），覆盖前提也非平凡（`PSH1.cl0_reader_not_covered`）；单请求唯一 ⇒ 流可比 ⇍，即使流处处相等边界仍可不同（`PSDefs.stream_eq_not_coaccept`）。结论是 RFC 允许的差异不必然导致共同接受时的边界歧义；它不证明 HTTP/1.1 整体安全，也不否定 Kettle 关于实现、Expect 类 desync 与升级到 HTTP/2 的判断。PS-II-A（[`docs/ps-v2.md`](docs/ps-v2.md)）回答模型中的结论何时能归属于规范：按 MUST/SHOULD/MAY/未规定与发送方、接收方、连接管理者给出角色化符合性（`theories/PSConform.v`），区分协议内在、带显式合同的条件保证与实现级保证，并证明三者的蕴含与反例。符合 RFC 关系 `Allowed` 的读方一定被覆盖（`PSH1Conform.rfc_reader_covered`），反之不成立；于是 PS-I 的分帧结论推广到任意两个符合 `Allowed` 的读方，成为相对 `Allowed` 的内在分帧性质（`PSH1Conform.h1_intrinsic_framing`）；将其归属于 RFC MUST 级符合性，需要额外的规范覆盖证明或明确的充分性假设。Expect/100-continue 的分帧保证在强化合同 `ob82` 的读法下是内在的，在 MUST 级不是（`PSH1Conform.expect_level`），并且要求发送方与接收方共同承担；`ob82` 强于 RFC 原文，这不是 RFC 的 MUST/SHOULD 分界。nginx、HAProxy 的函数模型不被任何 profile 覆盖（`PSH1Conform.ngx_not_covered`、`hap_not_covered`），它们与 profile 的共同接受一致性不能传递（`PSConform.coagree_not_transitive`）。PS-II-B（[`docs/ps-v3.md`](docs/ps-v3.md)）审计这些形式义务是否如实表达 RFC 原文：把要求拆成触发、例外与履行（`theories/PSAdequacy.v`），给出等价、强化、弱化、不可比与 UNREPRESENTABLE 五种翻译状态及各自的迁移方向（安全性质沿弱化迁移，见证沿强化迁移，`PSAdequacy.weak_transfer`、`strong_witness_transfer`），并证明对所有不受约束的理由谓词均成立的保证等价于 MUST 级保证（`PSAdequacy.should_robust_iff_must`；现实中哪些理由合理需要额外的可接受性假设）。实例上，RFC 9110 §7.5 的触发与例外在 Expect 载体上不可表达，`ob82` 恰是它的必然像并严格更强（`PSH1Adequacy.ob82_strong`）；在自由上下文及三条义务的形式模型中，按原文 Expect 的保证即使在 MUST+SHOULD 级也不是内在的（`PSH1Adequacy.expect_full_not_intrinsic_rfc82`；对可实现执行与完整 RFC 义务集合仍为 `UNKNOWN`），证明实际只需「截断后不复用连接」（`PSH1Adequacy.expect_conditional_noreuse`）。`Allowed` 拒绝 RFC 只以 SHOULD 要求拒绝的非文法输入（`PSH1Adequacy.allowed_rejects_ungrammatical`），所以分帧结论到 MUST 级需要桥梁（`PSH1Adequacy.must_framing_if_bridge`）。PS-II-C（[`docs/ps-v4.md`](docs/ps-v4.md)）把可实现的完整行为集合 `W` 作为显式参数（`theories/PSRealize.v`，复用 PF 的 `Sys` 与 `Expressible`）：一条规范性质能被模型精确表达，当且仅当它在每个可实现的观察等价类上恒定（`PSRealize.expressible_iff`）；可实现性约束只会缩小必然像与可能像之间的不确定区，可能让自由上下文中不可表达的性质变得可表达（`PSRealize.restrict_gains`）。PS-II-B 关于 #82 的结论因此改写为带可实现性前提的形式（`PSH1Realize.r82_unrep_w`、`expect_rfc82_not_intrinsic_w`），前提本身是对协议执行的外部义务（它们是充分前提，不是必要前提）。**PS-II 已闭合并冻结**（[`docs/ps-ii.md`](docs/ps-ii.md)）：215 条结果的核心定理与依赖关系、K01–K20 的重新评价（保留 `UNKNOWN` 与 `OUT_OF_SCOPE`）、外部假设与开放问题 PS-Open-01–06；62 个核心定义与 95 条核心陈述由 `scripts/ps-freeze.py` 冻结（证明不冻结）。PS-III 研究安全保证的系统组合。PS-III-A（[`docs/ps-v5.md`](docs/ps-v5.md)）盘点已有组合定理，区分局部保证（同一输入上的解析一致、写出正确、读方忠实、语义保持、执行保证）与系统保证（边界完整、请求完整、策略保持、意图保持），给出两者之间已证、已否定与未证明的关系矩阵（`theories/PSCompose.v`）：后端在写出类上的完整性加上关系保留策略信息（`Keeps`）足以保持前端逐条检查的策略（`PSCompose.integ_policy`），对所有满足前提的跳这一条件也是必要的（`PSCompose.keeps_iff_all_hops`）；逐跳完整性只在中间写出类闭合时沿链组合（`PSCompose.integ_comp`，反例 `integ_comp_needs_outputs`）。`Refine.NoSmuggle` 与 `TwoHop.validation_each_safe` 是这些定理的实例（`PSH1Compose.integ_iff_nosmuggle`、`validation_each_safe_integ`），后者只覆盖 Host 校验性质；K09、K17 中可形式化的防御主张据此得到条件评价，n 跳 HTTP 实例与 Host 以外的校验策略为 `UNKNOWN`。
+- **协议安全基础（PS）。** 判断外部提出的 HTTP 安全主张哪些能在模型中严格证明、哪些依赖额外假设、哪些属于经验或工程判断。PS-I（[`docs/ps-v1.md`](docs/ps-v1.md)）整理并分类了 Kettle *HTTP/1.1 Must Die* 的 20 条主张，把「协议歧义」拆成接受差异、边界歧义、语义差异、流解析差异四种（`theories/PSDefs.v`），并给出共同接受唯一性的一般判据：两个读方都在同一个读方之下就共同接受唯一（`PSDefs.below_common_coaccept`），对两个读方这也是必要的（`PSDefs.coaccept_unique_join`）。HTTP/1.1 上每个 profile 都在 `lenient` 之下（`PSH1.h1_below_lenient`），这就是 `req_unique` 成立的原因：在已形式化的请求解析片段内，任意两个 profile 共同接受同一输入时剩余字节相同、请求满足 `req_sim`（close 标志等其他差异不在结论内）。条件分帧定理 `PSH1.ps1_conditional_framing`：读法各自被某个 RFC profile 覆盖的两个接收方，共同接受时边界相同，请求序列可比；逆否是边界歧义必然来自越出 profile 的读法（`PSH1.ps1_ambiguity_needs_uncovered`）。前提非空（`PSH1.h1_coaccept_te_cl` 等），覆盖前提也非平凡（`PSH1.cl0_reader_not_covered`）；单请求唯一 ⇒ 流可比 ⇍，即使流处处相等边界仍可不同（`PSDefs.stream_eq_not_coaccept`）。结论是 RFC 允许的差异不必然导致共同接受时的边界歧义；它不证明 HTTP/1.1 整体安全，也不否定 Kettle 关于实现、Expect 类 desync 与升级到 HTTP/2 的判断。PS-II-A（[`docs/ps-v2.md`](docs/ps-v2.md)）回答模型中的结论何时能归属于规范：按 MUST/SHOULD/MAY/未规定与发送方、接收方、连接管理者给出角色化符合性（`theories/PSConform.v`），区分协议内在、带显式合同的条件保证与实现级保证，并证明三者的蕴含与反例。符合 RFC 关系 `Allowed` 的读方一定被覆盖（`PSH1Conform.rfc_reader_covered`），反之不成立；于是 PS-I 的分帧结论推广到任意两个符合 `Allowed` 的读方，成为相对 `Allowed` 的内在分帧性质（`PSH1Conform.h1_intrinsic_framing`）；将其归属于 RFC MUST 级符合性，需要额外的规范覆盖证明或明确的充分性假设。Expect/100-continue 的分帧保证在强化合同 `ob82` 的读法下是内在的，在 MUST 级不是（`PSH1Conform.expect_level`），并且要求发送方与接收方共同承担；`ob82` 强于 RFC 原文，这不是 RFC 的 MUST/SHOULD 分界。nginx、HAProxy 的函数模型不被任何 profile 覆盖（`PSH1Conform.ngx_not_covered`、`hap_not_covered`），它们与 profile 的共同接受一致性不能传递（`PSConform.coagree_not_transitive`）。PS-II-B（[`docs/ps-v3.md`](docs/ps-v3.md)）审计这些形式义务是否如实表达 RFC 原文：把要求拆成触发、例外与履行（`theories/PSAdequacy.v`），给出等价、强化、弱化、不可比与 UNREPRESENTABLE 五种翻译状态及各自的迁移方向（安全性质沿弱化迁移，见证沿强化迁移，`PSAdequacy.weak_transfer`、`strong_witness_transfer`），并证明对所有不受约束的理由谓词均成立的保证等价于 MUST 级保证（`PSAdequacy.should_robust_iff_must`；现实中哪些理由合理需要额外的可接受性假设）。实例上，RFC 9110 §7.5 的触发与例外在 Expect 载体上不可表达，`ob82` 恰是它的必然像并严格更强（`PSH1Adequacy.ob82_strong`）；在自由上下文及三条义务的形式模型中，按原文 Expect 的保证即使在 MUST+SHOULD 级也不是内在的（`PSH1Adequacy.expect_full_not_intrinsic_rfc82`；对可实现执行与完整 RFC 义务集合仍为 `UNKNOWN`），证明实际只需「截断后不复用连接」（`PSH1Adequacy.expect_conditional_noreuse`）。`Allowed` 拒绝 RFC 只以 SHOULD 要求拒绝的非文法输入（`PSH1Adequacy.allowed_rejects_ungrammatical`），所以分帧结论到 MUST 级需要桥梁（`PSH1Adequacy.must_framing_if_bridge`）。PS-II-C（[`docs/ps-v4.md`](docs/ps-v4.md)）把可实现的完整行为集合 `W` 作为显式参数（`theories/PSRealize.v`，复用 PF 的 `Sys` 与 `Expressible`）：一条规范性质能被模型精确表达，当且仅当它在每个可实现的观察等价类上恒定（`PSRealize.expressible_iff`）；可实现性约束只会缩小必然像与可能像之间的不确定区，可能让自由上下文中不可表达的性质变得可表达（`PSRealize.restrict_gains`）。PS-II-B 关于 #82 的结论因此改写为带可实现性前提的形式（`PSH1Realize.r82_unrep_w`、`expect_rfc82_not_intrinsic_w`），前提本身是对协议执行的外部义务（它们是充分前提，不是必要前提）。**PS-II 已闭合并冻结**（[`docs/ps-ii.md`](docs/ps-ii.md)）：215 条结果的核心定理与依赖关系、K01–K20 的重新评价（保留 `UNKNOWN` 与 `OUT_OF_SCOPE`）、外部假设与开放问题 PS-Open-01–06；62 个核心定义与 95 条核心陈述由 `scripts/ps-freeze.py` 冻结（证明不冻结）。PS-III 研究安全保证的系统组合。PS-III-A（[`docs/ps-v5.md`](docs/ps-v5.md)）盘点已有组合定理，区分局部保证（同一输入上的解析一致、写出正确、读方忠实、语义保持、执行保证）与系统保证（边界完整、请求完整、策略保持、意图保持），给出两者之间已证、已否定与未证明的关系矩阵（`theories/PSCompose.v`）：后端在写出类上的完整性加上关系保留策略信息（`Keeps`）足以保持前端逐条检查的策略（`PSCompose.integ_policy`），对所有满足前提的跳，受限于写出类的版本 `KeepsOn W` 也是必要的（`PSCompose.keeps_iff_all_hops`；不受限的 `Keeps` 只是充分）；中间写出类闭合是逐跳完整性沿链组合的已证充分条件（`PSCompose.integ_comp`），去掉它一般组合定理不成立（`integ_comp_needs_outputs`），这不说明每个安全系统都必须满足它。`Refine.NoSmuggle` 与 `TwoHop.validation_each_safe` 是这些定理的实例（`PSH1Compose.integ_iff_nosmuggle`、`validation_each_safe_integ`），后者只覆盖 Host 校验性质；K09、K17 中可形式化的防御主张据此得到条件评价，Host 以外的校验策略为 `UNKNOWN`。PS-III-B（[`docs/ps-v6.md`](docs/ps-v6.md)）把中间组件写成「读方 + 写方」（`theories/PSH1Chain.v`），中继的两条局部义务是写出类包含（`RwOk`）与请求视图保持（`RwPres`），由已有的读方忠实性与 nginx、HAProxy 写方正确性证明给出；在这两条义务下，任意有限中继链的末端读方读到的是前端转发请求视图（方法、目标、内容）的前缀（`PSH1Chain.http_chain_integrity`），三个中继（RFC 参考、nginx、HAProxy 函数模型）组成的非空实例已证（`PSH1Chain.chain_nonempty`）。字段（包括 Host）不在视图内，转发客户端字段的中继与更宽的写出类为 `UNKNOWN`。
 
 <!-- entry roadmap-done 1600 -->
 | 协议安全基础 PS-I（PS01–PS10） | 完成：Kettle *HTTP/1.1 Must Die* 20 条主张的整理与分类（数学、经验、概率、工程）；四种协议歧义的定义；`req_unique`、`stream_comparable` 的量词审计与模型覆盖审计；共同接受唯一性的一般判据及其必要性；非空性；单请求唯一、流可比、完整一致三者的严格强弱链；条件分帧定理 `PSH1.ps1_conditional_framing`。没有修改任何已有定义 | [`ps-v1.md`](ps-v1.md) |
@@ -59,7 +59,7 @@
 | 模型观察 → 可实现的完整行为（抽象充分性） | 已证（相对可实现集合 `W`，`W` 为参数）；外部义务（具体完整行为是否可实现） | `PSRealize.expressible_iff`、`PSRealize.dia_guarantee`、`PFExpress.Expressible`、`PSH1Realize.r82_unrep_w` | PS-II-C：可表达 ⇔ 在可实现观察类上恒定；PS-II-B 的不可表达与不内在结论各自依赖的可实现完整行为被写成显式前提，见 [`ps-v4.md`](ps-v4.md) |
 
 <!-- entry architecture-relations 900 -->
-| 局部保证 → 系统保证（组合） | 已证充分条件（写出类闭合、读方忠实、`Keeps`）；`Keeps` 对所有满足前提的跳必要；n 跳 HTTP 实例 `UNKNOWN` | `PSCompose.integ_policy`、`PSCompose.keeps_iff_all_hops`、`PSCompose.integ_comp`、`PSH1Compose.integ_iff_nosmuggle`（[`ps-v5.md`](ps-v5.md)） |
+| 局部保证 → 系统保证（组合） | 已证充分条件（写出类闭合、读方忠实、`Keeps` 或受限的 `KeepsOn W`）；`KeepsOn W` 对所有满足前提的跳必要；HTTP 中继链在视图层面已证（PS-III-B），字段层面 `UNKNOWN` | `PSCompose.integ_policy`、`PSCompose.keeps_iff_all_hops`、`PSCompose.integ_comp`、`PSH1Compose.integ_iff_nosmuggle`（[`ps-v5.md`](ps-v5.md)）、`PSH1Chain.http_chain_integrity`（[`ps-v6.md`](ps-v6.md)） |
 
 <!-- entry guide-concepts 5400 -->
 | 协议歧义的四种 | `PSDefs.AcceptDiff`、`PSDefs.BoundaryAmb`、`PSDefs.SemDiff`、`PSDefs.StreamIncomparable` | 两个读方在同一输入上：一方接受一方不接受；都接受但剩余不同；剩余相同但消息不同；同一连接上的消息序列不可比 |
@@ -74,7 +74,7 @@
 | 可实现性与可表达性 | `PSRealize.ConstW`、`PSRealize.BoxW`、`PSRealize.DiaW`、`PSRealize.Finer`、`PFExpress.Expressible` | 只在可实现的完整行为 `W` 上量化：性质可表达当且仅当在每个可实现观察类上恒定；没有可实现行为的观察使 `BoxW` 空真；观察变细或 `W` 变小时可表达性保持 |
 
 <!-- entry guide-concepts 5800 -->
-| 局部保证与系统保证的组合 | `PSCompose.Integ`、`PSCompose.Keeps`、`PSCompose.PolicyPres`、`PSCompose.Outputs` | 局部保证要变成系统保证，需要写出类闭合与读方忠实（不是同一输入上的解析一致）；策略要在观察关系下保持（`Keeps`）；多跳需要中间写出类闭合 |
+| 局部保证与系统保证的组合 | `PSCompose.Integ`、`PSCompose.Keeps`、`PSCompose.KeepsOn`、`PSCompose.PolicyPres`、`PSCompose.Outputs` | 局部保证要变成系统保证，需要写出类闭合与读方忠实（不是同一输入上的解析一致）；策略要在观察关系下保持（`Keeps`）；多跳需要中间写出类闭合 |
 
 <!-- entry guide-concepts 5900 -->
 | 翻译关系与不可表达 | `PSAdequacy.nreq`、`PSAdequacy.TRel`、`PSAdequacy.Unrep`、`PSAdequacy.SysConfJ` | RFC 要求拆成触发、例外与履行；形式谓词相对原文是等价、强化、弱化或不可比；载体丢掉了原文依赖的信息时是 UNREPRESENTABLE，不能默认取真或取假；SHOULD 的合理理由是未知参数，`LFull` 与 `LMust` 只是它的两个极端 |
@@ -105,8 +105,11 @@
 <!-- entry guide-paths 7700 -->
 7. [`ps-v5.md`](ps-v5.md)：PS-III-A。PS44 是局部保证与系统保证的关系矩阵，PS46、PS47 是单跳与多跳的条件陈述，PS50 是系统组合保证矩阵。
 
+<!-- entry guide-paths 7750 -->
+8. [`ps-v6.md`](ps-v6.md)：PS-III-B。PS52–PS54 是中继合同，PS59 是有限链 HTTP 组合定理，PS60 是 HTTP 组合保证矩阵。代码在 `theories/PSH1Chain.v`。
+
 <!-- entry guide-paths 7800 -->
-8. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
+9. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
 
 PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出的协议安全主张。一条主张与模型「一致」不等于被证明：PS-I 只在已形式化片段中证明分帧层面的结论，经验、概率与工程判断只登记不评价。
 
@@ -217,9 +220,34 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `PSCompose.integ_policy`、`contract_compose` | 后端在写出类 `W` 上有 `Integ W R h`、关系 `R` 把策略 `P` 带到 `P'`（`Keeps`）时，前端逐条满足 `P` 推出后端观察逐条满足 `P'` | 前端写出在 `W` 中 |
-| `PSCompose.keeps_needed`、`keeps_iff_all_hops` | 「每个满足 `Integ W R` 的跳都保持策略」⇔ `R` 在 `W` 上把 `P` 带到 `P'` | 消息类型上相等可判定 |
+| `PSCompose.keeps_needed`、`keeps_iff_all_hops`、`integ_policy_on`、`keepson_not_keeps` | 「每个满足 `Integ W R` 的跳都保持策略」⇔ 受限版本 `KeepsOn W P P' R`；`KeepsOn W` 已充分；不受限的 `Keeps` 严格更强、不必要（PS-F13） | 消息类型上相等可判定（仅必要方向） |
 | `PSCompose.integ_not_policy`、`first_only_not_policy`、`contract_needs_class`、`contract_needs_keeps` | `Integ` 单独不保持策略；只检查首条不够；去掉写出类或 `Keeps` 条件后组合失败 | 见证（`bool`） |
 | `PSCompose.integ_comp`、`prefixr_comp`、`integ_chain`、`policy_chain` | 第一跳输出落在第二跳写出类中（`Outputs`）时，`Integ` 沿链组合，关系为 `IPCompose.comp`；有限链上关系自反传递时同样成立 | `Outputs` |
 | `PSCompose.integ_comp_needs_outputs` | 两跳各自有 `Integ`，缺少 `Outputs` 时链不再有 `Integ` | 见证（`bool`） |
 | `PSH1Compose.integ_iff_nosmuggle`、`integ_of_compose` | `Refine.NoSmuggle F be` 恰是对每个燃料的 `Integ F (是其视图)`；`Refine.compose` 的这一形式 | — |
 | `PSH1Compose.host_integ_spec`、`host_integ_ngx`、`validation_each_safe_integ`、`host_policy_scope` | `TwoHop.pair_hosts` 是 Host 关系上的 `Integ`；`validation_each_safe` 由 `integ_policy` 推出，只覆盖 Host 校验性质 | `qw_ok_ctl` |
+
+<!-- entry roadmap-coverage 2350 -->
+| 协议安全基础 PS-III-B（PS51–PS60，PS-F13、PS-F14） | 完成：HTTP 组合接口盘点；中间组件 = 读方 + 写方，义务 `RwOk`（写出类包含）与 `RwPres`（视图保持）；RFC 参考、nginx、HAProxy 函数模型中继已认证；两跳与有限链 HTTP 组合定理及非空实例；HTTP 组合保证矩阵。PS-F13 新增受限 `KeepsOn`，PS-F14 区分充分与必要。PS-Open-07 部分解决 | [`ps-v6.md`](ps-v6.md) |
+
+<!-- entry limitations-scope 1900 -->
+| PS-III-B | HTTP 中继链只在视图（方法、目标、内容）层面、`qw_ok` 写出类上、函数模型中已证；中继不转发客户端字段，写方只用 Content-Length 分帧（nginx）或自带 Host（HAProxy）；字段与 Host 策略、更宽写出类、chunked 写方为 `UNKNOWN`；与 `MidChain` 执行语义框架的对应未建立（PS-Open-10）；所有结论都是充分条件 | [`ps-v6.md`](ps-v6.md) |
+
+<!-- entry guide-concepts 5850 -->
+| HTTP 中继链 | `PSH1Chain.relay`、`PSH1Chain.RwOk`、`PSH1Chain.RwPres`、`PSH1Chain.http_chain_integrity` | 中间组件先读后写；读方忠实、写方保持视图且写出留在 `qw_ok` 内时，整条链保持请求视图 |
+
+<!-- entry theorems-lines 1800 -->
+
+## 16. 协议安全基础 PS-III-B（PS51–PS60）
+
+见 [`ps-v6.md`](ps-v6.md)。中继 = 读方（`ReqFwd.backend`）+ 写方（`view → qwrite`）。只陈述充分条件。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSH1Chain.wire_integ`、`relay_integ_exact`、`relay_integ` | 忠实读方是视图上的 `Integ`；认证中继在 `qw_ok` 上有 `Integ ViewEq` | 读方忠实；`RwPres` |
+| `PSH1Chain.relay_outputs` | `RwOk` 给出中继的 `Outputs qw_ok qw_ok` | 读方忠实 |
+| `PSH1Chain.http_two_hop`、`http_chain_integrity`、`http_chain_policy` | 前端 → 有限中继链 → 忠实读方：末端读到前端转发请求视图的前缀；视图上的策略沿链保持 | 每个中继 `HopCertified ∧ InterfaceOK`；末端忠实 |
+| `PSH1Chain.rw_ngx_ok`、`rw_hap_ok`、`canon_relay_ok`、`ngx_relay_ok`、`hap_relay_ok` | RFC 参考读方、nginx、HAProxy 函数模型读方配上 nginx、HAProxy 函数模型写方（不转发客户端字段）是认证中继 | Host 值合法 |
+| `PSH1Chain.chain_nonempty` | 三个中继组成的链满足全部前提，一条请求经过后被读出 | 无（具体实例） |
+| `PSH1Chain.rwok_independent`、`rwpres_independent` | `RwOk` 与 `RwPres` 互不蕴含 | 见证 |
+| `PSCompose.outputs_comp`、`outputs_chain` | `Outputs` 沿链组合 | — |
