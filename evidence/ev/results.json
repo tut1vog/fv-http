@@ -1,6 +1,24 @@
 {
   "schema": "ev-results/1",
   "note": "每个 round 冻结后只增不改：修改形式化定义或事实基准后，新的评价写成新的 round，旧 round 保留，其哈希在 freeze.json。trusted_base 沿用 PF80 的五个维度与 PF71 的证据状态（Established、Assumed、Supported、OpenS），NA 表示该维度与本主张无关。",
+  "independence": {
+    "EV-I-r1": {
+      "material": "yes",
+      "sample_not_in_design": "partial",
+      "annotator": "no",
+      "evaluator": "no",
+      "protocol_precedence": "none",
+      "note": "材料全部来自外部；五个案例此前未被仓库使用，但 RFC 9112 与 DA78 情形参与过 DA 的设计；事实由本项目的 Agent 抽取与标注，评价也由本项目完成；EV-I 的协议与结果在同一个提交中，哈希冻结只能检查此后的修改，不能证明协议先于结果（该维度在 EV-F02 中补登记）"
+    },
+    "EV-II-r2": {
+      "material": "yes",
+      "sample_not_in_design": "partial",
+      "annotator": "no",
+      "evaluator": "no",
+      "protocol_precedence": "git_history_self_controlled",
+      "note": "新增的修复提交来自外部；案例与 EV-I 相同，RFC 仍是 DA 用过的来源；事实与评价由本项目完成；协议 v2 在评价结果之前单独提交（9031636），但提交由项目自己产生"
+    }
+  },
   "rounds": [
     {
       "round": "EV-I-r1",
@@ -874,6 +892,586 @@
             "deploy": {
               "status": "Assumed",
               "note": "默认配置"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "round": "EV-II-r2",
+      "date": "2026-12-20",
+      "frozen": true,
+      "protocol": "v2",
+      "basis": {
+        "fvhttp_commit": "origin/main 0a91624",
+        "sd_version": "v1.0",
+        "protocol": "docs/ev-protocol-v2.md",
+        "protocol_commit": "9031636",
+        "facts": "evidence/ev/facts.json + evidence/ev/facts-2.json",
+        "theorems": "evidence/ev/theorems.json",
+        "remediation": "evidence/ev/remediation.json"
+      },
+      "results": [
+        {
+          "id": "RES-20",
+          "claim": "CLM-02.2",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "FORMALIZED",
+          "evidence": {
+            "facts": [
+              "F-PG-01",
+              "F-RFC-01",
+              "F-PG-11"
+            ],
+            "controls": [],
+            "formal": [
+              "Kettle.cl0_needs_a_deviation",
+              "ExpectTiming.expect_timing_safe"
+            ]
+          },
+          "justification": "修正后的主张把实例结论与一般结论分开：cl0_needs_a_deviation 只在 w_cl 上成立；一般情形由 expect_timing_safe 给出。历史事实（未读内容留在连接上；§9.3）与一般结论的前提划分一致。CLM-02 的第一轮结果（SUPPORTED）保留，但其表述超出了被引定理的范围。",
+          "novelty_basis": "§9.3 已写明要求与后果；PortSwigger 2022 已有 CL.0。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性 303、304 为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "Cloudflare 材料经抓取工具读取"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-21",
+          "claim": "CLM-07.2",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-ND-01",
+              "F-ND-03",
+              "F-ND-05",
+              "F-ND-06",
+              "F-ND-21",
+              "F-RFC-05",
+              "F-RFC-11"
+            ],
+            "controls": [],
+            "formal": [
+              "Ambiguity.req_unique"
+            ]
+          },
+          "justification": "与 RES-07 相同，另有修复提交（F-ND-21）表明 v6.0.7 的改动是把 TE 处理向 RFC 规则收紧，说明修复前的读法不属于 RFC profile。修正后的表述写明了模型覆盖前提：只有当读法等于某个 RFC profile 的 Req 时定理才适用。",
+          "novelty_basis": "同 RES-07；作为数学结论的优先性仍未核查。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性 303、304 为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "Node.js 公告与 llhttp 提交为逐字引文"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-22",
+          "claim": "CLM-08.2",
+          "verdict": "UNKNOWN",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ND-02",
+              "F-ND-07",
+              "F-ND-22",
+              "F-ND-23",
+              "F-RFC-02"
+            ],
+            "controls": [
+              "CTL-04"
+            ],
+            "formal": [
+              "Ambiguity.req_unique"
+            ]
+          },
+          "justification": "修复提交补上了一部分行为细节：v6.0.7 要求字段值后是 CRLF，v6.0.10 拒绝字段值前空白中的单独 LF。但修复前 llhttp 的完整读法仍然不知道，另一方的读法也不知道，所以无法判断定理前提是否成立。",
+          "open_question": "需要修复前版本的状态图（可从公开仓库的历史中取得）与受影响部署中另一方的行为。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性 303、304 为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "OpenS",
+              "note": "缺少修复前的完整行为"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-23",
+          "claim": "CLM-20",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "FORMALIZED",
+          "evidence": {
+            "facts": [
+              "F-PG-11",
+              "F-PG-12",
+              "F-RFC-01"
+            ],
+            "controls": [
+              "CTL-01"
+            ],
+            "formal": [
+              "ExpectTiming.expect_timing_safe",
+              "ExpectTiming.w_ok",
+              "ExpectTiming.expect_skip_smuggles"
+            ]
+          },
+          "justification": "修复规约的两个动作（排空、超时或不保持连接时关闭）都落在定理允许的服务器动作内，修复前缓存命中的行为正是被排除的动作。定理对任意 profile、任意排程成立，非空真三项都有已有定理支持（RM-PG-01）。对应到 Pingora 需要假设其读取等于某个 RFC profile，所以只到 C 级，R2 为 CONDITIONAL。",
+          "novelty_basis": "RFC 9112 §9.3 已经陈述这一原则及其理由；fv-http 把它在任意时机下的充分性写成机器检查的定理，并写明前提。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性 303、304 为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "Pingora 的复用代码没有模型"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "修复提交经抓取工具读取"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-24",
+          "claim": "CLM-21",
+          "verdict": "SUPPORTED",
+          "evidence_level": "I",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-PG-01",
+              "F-PG-11"
+            ],
+            "controls": [],
+            "formal": [
+              "ExpectTiming.expect_timing_safe",
+              "ExpectTiming.expect_skip_smuggles"
+            ]
+          },
+          "justification": "修复提交说明，复用安全原本由各个过滤器实现负责，现在在会话结束时统一执行（F-PG-11）；公告说缓存命中时这一逻辑被跳过（F-PG-01）。定理的前提是对每个位置的全称条件，见证说明一个位置违反即足以出错。把「代码路径」对到「连接上的位置」是解释，所以是 I 级。",
+          "novelty_basis": "指出修复的结构与定理前提的量词形式一致，是解释性的；修复本身由厂商给出。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性 303、304 为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "经抓取工具读取"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-25",
+          "claim": "CLM-22",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-PG-11",
+              "F-PG-12",
+              "F-PG-13"
+            ],
+            "controls": [],
+            "formal": [
+              "ExpectTiming.expect_timing_safe",
+              "ExpectTiming.expect_abort_reuse_desyncs"
+            ]
+          },
+          "justification": "修复提交与公告只描述 Pingora 自己的读取与复用（F-PG-11 至 F-PG-13），没有关于上游发送方的条件。定理的前提 c_ok 排除停发后复用，见证说明违反时三种 RFC 服务器动作都出错。所以修复后的保证在模型中是有条件的，条件落在 Pingora 之外。",
+          "novelty_basis": "停发后复用导致的错位（0.CL）在 PortSwigger 2025 中已知；fv-http 增加的是指出它是这项修复保证的前提，厂商材料中没有。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性 303、304 为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "发送方没有模型"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "经抓取工具读取"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-26",
+          "claim": "CLM-23",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-ND-21",
+              "F-ND-05",
+              "F-ND-06",
+              "F-RFC-05",
+              "F-RFC-11"
+            ],
+            "controls": [],
+            "formal": [
+              "Spec.Body",
+              "Ambiguity.req_unique"
+            ]
+          },
+          "justification": "v6.0.7 的规则（chunked 之后禁止其他值）是 Spec.Body 中「合并后最后一个是 chunked」的必要部分；Spec.Body 还要求元素合法、处理续行等。2022-09 的两项更正（多行 TE 的不完整修复、续行绕过）都落在单项规则与整套规则之间，与主张一致。",
+          "novelty_basis": "规则本身是 RFC 已有的；把单项修复对到规约的确切位置、说明它不是充分条件，是解释性的。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性 303、304 为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "逐字引文"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-27",
+          "claim": "CLM-24",
+          "verdict": "SUPPORTED",
+          "evidence_level": "I",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-ND-01",
+              "F-ND-21"
+            ],
+            "controls": [],
+            "formal": [
+              "NodeReq.node_dev_te_junk",
+              "LlhttpReq.node_req_agree"
+            ]
+          },
+          "justification": "v6.0.7 的 TE 改动是位置规则（chunked 之后禁止其他值），不是元素文法校验（F-ND-21），与主张一致。主张的数学部分依赖 llhttp 9.5.0 的模型作为存在性实例：模型等于真实 llhttp 9.5.0 是 Assumed，但作为「存在一个不校验元素文法仍然一致的读法」的数学实例，它不依赖这一点。升级提前退出（D18）是例外。把它推到厂商描述的「校验」一词上是解释，所以是 I 级。",
+          "novelty_basis": "没有在原始材料中看到这一区分；优先性未核查，所以不记为 THEORETICAL。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性 303、304 为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "Assumed",
+              "note": "llhttp 模型读源码转写"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "逐字引文"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-28",
+          "claim": "CLM-25",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-RFC-02",
+              "F-ND-22"
+            ],
+            "controls": [
+              "CTL-04"
+            ],
+            "formal": [
+              "Ambiguity.req_unique"
+            ]
+          },
+          "justification": "§2.2 允许接收方把单独 LF 当作行结束（MAY），所以两种取值都在 RFC 内；req_unique 对任意两个 profile 成立。修复提交把单独 LF 改为报错（F-ND-22），没有说明它防的是哪类对端。",
+          "novelty_basis": "Kettle 映射（docs/kettle-mapping.md 第 2 行）已在仓库内指出同一跳上 MAY 取值的分歧只能是接受与拒绝之差；对这项修复的定位是新的解释。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性 303、304 为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "逐字引文"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-29",
+          "claim": "CLM-26",
+          "verdict": "SUPPORTED",
+          "evidence_level": "I",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-ND-06",
+              "F-ND-23",
+              "F-RFC-03"
+            ],
+            "controls": [],
+            "formal": [
+              "Refine.compose",
+              "ReqFwd.qw_ok",
+              "NgxNgx.ngx_ngx_set_cl_smuggles"
+            ]
+          },
+          "justification": "公告描述的是代理转发了它自己当作 chunked 的不合法值（F-ND-06）；修复改的是读取（F-ND-23）。compose 的前提约束写出，违反写出合同的反例存在（ngx_ngx_set_cl_smuggles）。Node.js 没有写出模型，所以只是 R2 层的替代原则，没有 R3。",
+          "novelty_basis": "写出器合同是仓库已有的配对定理前提；把它作为该历史案例的替代修复原则，是解释性的。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性 303、304 为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "Node.js 没有代理写出模型"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "逐字引文"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-30",
+          "claim": "CLM-27",
+          "verdict": "OUT_OF_SCOPE",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-PG-04",
+              "F-PG-11",
+              "F-ND-04",
+              "F-ND-05"
+            ],
+            "controls": [],
+            "formal": []
+          },
+          "justification": "fv-http 的模型是 Pingora 0.9.1（不含复用代码）与 Node.js 26.15.0（llhttp 9.5.0）；修复版本都不在模型声明范围内，也没有桥接证据。所以 R3 对所有修复版本都是 NONE（remediation.json）。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "NA",
+              "note": ""
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": ""
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "修复版本没有模型"
+            },
+            "evidence": {
+              "status": "OpenS",
+              "note": ""
+            },
+            "deploy": {
+              "status": "OpenS",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-31",
+          "claim": "CLM-28",
+          "verdict": "UNKNOWN",
+          "evidence_level": "I",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-PG-11",
+              "F-PG-13",
+              "F-PG-01"
+            ],
+            "controls": [],
+            "formal": []
+          },
+          "justification": "修复提交把排空放在结束会话、尝试复用之前，从结构上看适用于所有走到复用的路径；但提交说明没有提到缓存命中，公告也没有描述代码改动（F-PG-13），EV 也没有阅读 0.5.0 的缓存路径源码。",
+          "open_question": "需要阅读 0.5.0 中缓存命中路径是否经过同一个会话结束与复用函数（公开源码可以回答）。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "NA",
+              "note": ""
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": ""
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "厂商材料"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
             }
           }
         }
