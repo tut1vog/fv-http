@@ -120,13 +120,17 @@
 | CT-13 | 核心规约 | implication | `Refine.compose` | general | C | F-LIT-01、F-LIT-09、F-LIT-03 | `N2` |
 | CT-14 | 核心规约 | implication | `ExpectTiming.expect_timing_safe` | general | C | F-LIT-01、F-LIT-02 | `N2` |
 | CT-12.2 | 核心规约 | implication | `Ambiguity.req_unique`、`Stream.stream_comparable` | general | C | F-LIT-01、F-LIT-16、F-LIT-17、F-LIT-18、F-LIT-06 | `N3` |
+| CT-03.2 | DA | decomposition | `DAExternal.bv_iff_readings`、`DAExternal.core_readings`、`DAExternal.hidden_only`、`DAExternal.overread_only`、`DAExternal.dupread_only`、`DAExternal.readings_overlap`、`DAExternal.hidden_overread_at` | general、witness | C | F-LIT-04、F-LIT-03 | `N2` |
+| CT-07.2 | IP | equivalence | `IPLinearBridge.ri_linear`、`IPLinearBridge.ri_linear_general` | general | I | F-LIT-11、F-LIT-03 | `N2` |
+| CT-09.2 | IL | characterization | `ILCode.rel_char`、`ILCode.ud_not_prefix_free`、`ILCode.layer_witnesses` | general、witness | C | F-LIT-10、F-LIT-09 | `N2` |
+| CT-12.3 | 核心规约 | implication | `Ambiguity.req_unique`、`Stream.stream_comparable` | general | C | F-LIT-01、F-LIT-16、F-LIT-17、F-LIT-18、F-LIT-06 | `N3` |
 
 | 等级 | 含义 | 条数 |
 | --- | --- | --- |
 | `N0` | 外部已有同等数学结论 | 1 |
 | `N1` | 自然语言结论获得机器检查 | 3 |
-| `N2` | 已有知识的新统一解释 | 7 |
-| `N3` | 检索范围内未找到等价先例的候选 | 2 |
+| `N2` | 已有知识的新统一解释 | 10 |
+| `N3` | 检索范围内未找到等价先例的候选 | 3 |
 | `N4` | 经独立专家确认 | 0 |
 | `NA` | 内部结论 | 2 |
 
@@ -193,3 +197,11 @@
 - 本轮不评价定理本身是否正确：那由 Rocq 检查。本轮也不评价被引用定理对真实实现的意义：那是 EV-II 与外部义务 O9 的问题。
 
 更多限制见 [ev-limitations.md](ev-limitations.md)。
+
+**EV-VI 的后续更正。** 本报告中的三处表述已由 EV-VI 的陈述核对更正（[ev-v6.md](ev-v6.md) 第 2 节），数据中的旧条目保持冻结：
+
+- CT-09 的「非空、一致的前缀码」中，「非空」指每个合法码字的编码非空，不是写出语言非空（CT-09.2）。
+- CT-03 缺少排中律前提；「相互独立」不成立，三种读法可以在同一历史中同时出现（CT-03.2）。
+- CT-07 缺少两个列表长度前提（CT-07.2）。
+
+CT-13 的创新等级在 EV-VI 复核中由 N2 降为 N1。

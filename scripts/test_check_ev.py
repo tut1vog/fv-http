@@ -17,6 +17,10 @@ def setup():
     os.makedirs(os.path.join(d, "scripts"))
     os.makedirs(os.path.join(d, "docs"))
     shutil.copy(os.path.join(ROOT, "scripts", "check-ev.py"), os.path.join(d, "scripts"))
+    # final-6.json names other scripts in its check commands (EV58); they only need to exist
+    for f in os.listdir(os.path.join(ROOT, "scripts")):
+        if f != "check-ev.py" and os.path.isfile(os.path.join(ROOT, "scripts", f)):
+            open(os.path.join(d, "scripts", f), "w").close()
     shutil.copytree(os.path.join(ROOT, "evidence"), os.path.join(d, "evidence"))
     for f in os.listdir(os.path.join(ROOT, "docs")):
         if f.startswith("ev-") and f.endswith(".md"):
@@ -398,7 +402,7 @@ def m_ct_non_lit_fact(d):
 @fresh
 def m_novelty_mismatch(d):
     def f(x):
-        rd = json.loads(json.dumps(x["rounds"][-1]))
+        rd = json.loads(json.dumps(next(r for r in x["rounds"] if r["round"] == "EV-III-r3")))
         rd["round"], rd["frozen"] = "EV-T", False
         rd["results"] = [dict(rd["results"][5], id="RES-T1", novelty="THEORETICAL")]
         x["rounds"].append(rd)
@@ -745,7 +749,232 @@ def p_links_promoted(d):
     own_links(d, lambda ls: [l.replace("\tA\t", "\tL2\t") if l.startswith("CL08a\t") else l for l in ls])
 
 
-MUTATIONS = [m_links_demoted, m_links_edge_dropped, m_cmp_changed, m_cmp_questions, m_cmp_b0_formal, m_cmp_b1_internal, m_cmp_b1_eng_in_b0, m_cmp_b1_proof,
+# --- EV-VI (protocol v6) ---
+def a2(x, q, g):
+    return next(a for a in x["answers"] if a["question"] == q and a["group"] == g)
+
+
+def row6(x, target):
+    return next(r for r in x["rows"] if r["target"] == target)
+
+
+def pc(x, i):
+    return next(p for p in x["public_claims"] if p["id"] == i)
+
+
+def fq(x, i):
+    return next(q for q in x["closure"]["final_questions"] if q["id"] == i)
+
+
+def nr(x, c):
+    return next(r for r in x["novelty_review"] if r["contribution"] == c)
+
+
+@fresh
+def m6_q08_explanatory(d):
+    # EV-F09: a name is not a proved property; Q08's increment must stay UNKNOWN
+    frozen_edit(d, "comparison-2.json", lambda x: inc(x, "Q08").update(type="EXPLANATORY"))
+
+
+@fresh
+def m6_term_witness_for_all(d):
+    def f(x):
+        t = next(t for t in a2(x, "Q08", "B2")["terms"] if not t["basis"])
+        t["basis"] = ["DAExternal.hidden_only"]
+    frozen_edit(d, "comparison-2.json", f)
+
+
+@fresh
+def m6_term_fake_definition(d):
+    frozen_edit(d, "comparison-2.json", lambda x: a2(x, "Q07", "B2")["terms"][0]["basis"].append("def:ILCode.Observable"))
+
+
+@fresh
+def m6_total_score(d):
+    frozen_edit(d, "comparison-2.json", lambda x: a2(x, "Q01", "B2").update(total=8))
+
+
+@fresh
+def m6_machine_without_formal(d):
+    frozen_edit(d, "comparison-2.json", lambda x: a2(x, "Q04", "B1").update(form="MACHINE"))
+
+
+@fresh
+def m6_low_correctness_no_errors(d):
+    frozen_edit(d, "comparison-2.json", lambda x: a2(x, "Q06", "B0").update(factual_correctness=1))
+
+
+@fresh
+def m6_unsupported_but_precise(d):
+    frozen_edit(d, "comparison-2.json", lambda x: a2(x, "Q08", "B2").update(semantic_precision=2))
+
+
+@fresh
+def m6_rescoring_missing(d):
+    frozen_edit(d, "comparison-2.json", lambda x: x.__setitem__(
+        "rescoring", [r for r in x["rescoring"] if not (r["answer"] == "A2-Q08-B2" and r["dimension"] == "strength")]))
+
+
+@fresh
+def m6_rescoring_mismatch(d):
+    frozen_edit(d, "comparison-2.json", lambda x: a2(x, "Q07", "B2")["v5_rescored"].update(semantic_precision=0))
+
+
+@fresh
+def m6_cmp2_superseded_ct(d):
+    def f(x):
+        i = inc(x, "Q07")
+        i["contributions"] = ["CT-09"]
+        i["evidence"]["contributions"] = ["CT-09"]
+    frozen_edit(d, "comparison-2.json", f)
+
+
+def m6_cmp2_changed(d):
+    frozen_edit(d, "comparison-2.json", lambda x: a2(x, "Q03", "B0").update(answer="改动"), unfreeze=False)
+
+
+@fresh
+def m6_misstated_no_correction(d):
+    frozen_edit(d, "statements-6.json", lambda x: row6(x, "ILCode.rel_char").pop("correction"))
+
+
+@fresh
+def m6_wrong_correction(d):
+    frozen_edit(d, "statements-6.json", lambda x: row6(x, "ILCode.rel_char").update(correction="ILCode.layer_witnesses@2"))
+
+
+@fresh
+def m6_accurate_with_issue(d):
+    frozen_edit(d, "statements-6.json", lambda x: row6(x, "Ambiguity.req_unique")["checks"].update(premises="ISSUE"))
+
+
+@fresh
+def m6_statement_unaudited(d):
+    frozen_edit(d, "statements-6.json", lambda x: x["rows"].remove(row6(x, "Refine.compose")))
+
+
+def m6_statements_changed(d):
+    frozen_edit(d, "statements-6.json", lambda x: row6(x, "CT-09").update(verdict="ACCURATE"), unfreeze=False)
+
+
+@fresh
+def m6_novelty_raised(d):
+    frozen_edit(d, "final-6.json", lambda x: nr(x, "CT-02").update(n_after="N2"))
+
+
+@fresh
+def m6_novelty_n4(d):
+    frozen_edit(d, "final-6.json", lambda x: nr(x, "CT-12.3").update(n_after="N4"))
+
+
+@fresh
+def m6_n3_no_limits(d):
+    frozen_edit(d, "final-6.json", lambda x: nr(x, "CT-12.3").update(priority_limits=""))
+
+
+@fresh
+def m6_negative_wrong_class(d):
+    frozen_edit(d, "final-6.json", lambda x: next(n for n in x["negatives"] if n["ref"] == "RES-60").update({"class": "insufficient_evidence"}))
+
+
+@fresh
+def m6_negative_missing(d):
+    frozen_edit(d, "final-6.json", lambda x: x.__setitem__("negatives", [n for n in x["negatives"] if n["ref"] != "INC2-Q08"]))
+
+
+@fresh
+def m6_validity_missing(d):
+    frozen_edit(d, "final-6.json", lambda x: x.__setitem__("validity", [v for v in x["validity"] if v["type"] != "evaluator_bias"]))
+
+
+@fresh
+def m6_index_missing(d):
+    frozen_edit(d, "final-6.json", lambda x: x["reproducibility"]["evidence_index"].pop(0))
+
+
+@fresh
+def m6_command_no_script(d):
+    frozen_edit(d, "final-6.json", lambda x: x["reproducibility"]["commands"].append({"cmd": "python3 scripts/no-such-check.py", "checks": "x"}))
+
+
+@fresh
+def m6_review_performed(d):
+    frozen_edit(d, "final-6.json", lambda x: x["reproducibility"]["external_review"].update(status="PERFORMED"))
+
+
+@fresh
+def m6_public_on_refuted(d):
+    frozen_edit(d, "final-6.json", lambda x: pc(x, "PC-01")["basis"].append("RES-60"))
+
+
+@fresh
+def m6_public_on_superseded(d):
+    frozen_edit(d, "final-6.json", lambda x: pc(x, "PC-03").update(basis=["RES-34"]))
+
+
+@fresh
+def m6_public_forbidden_words(d):
+    frozen_edit(d, "final-6.json", lambda x: pc(x, "PC-06").update(text=pc(x, "PC-06")["text"] + "这是首次证明。"))
+
+
+@fresh
+def m6_not_yet_missing(d):
+    frozen_edit(d, "final-6.json", lambda x: x["public_claims"].remove(pc(x, "PC-10")))
+
+
+@fresh
+def m6_conditional_no_conditions(d):
+    frozen_edit(d, "final-6.json", lambda x: pc(x, "PC-07").update(conditions=[]))
+
+
+@fresh
+def m6_fq3_yes(d):
+    frozen_edit(d, "final-6.json", lambda x: fq(x, "FQ3").update(answer="YES"))
+
+
+@fresh
+def m6_fq4_yes(d):
+    frozen_edit(d, "final-6.json", lambda x: fq(x, "FQ4").update(answer="YES"))
+
+
+@fresh
+def m6_no_obligations(d):
+    frozen_edit(d, "final-6.json", lambda x: x["closure"].update(obligations=[]))
+
+
+@fresh
+def m6_not_closed(d):
+    frozen_edit(d, "final-6.json", lambda x: x["closure"].update(status="OPEN"))
+
+
+@fresh
+def m6_scope_round_missing(d):
+    frozen_edit(d, "final-6.json", lambda x: x["scope"]["rounds"].remove("EV-I-r1"))
+
+
+@fresh
+def m6_scope_hash(d):
+    frozen_edit(d, "final-6.json", lambda x: x["scope"]["protocols"][0].update(sha256="0" * 64))
+
+
+@fresh
+def m6_result_on_superseded_ct(d):
+    edit(d, "results.json", lambda x: result(x, "RES-75").update(contribution="CT-09"))
+    edit(d, "freeze.json", lambda fz: (fz["rounds"].pop("EV-VI-r6", None), fz["round_claims"].pop("EV-VI-r6", None)))
+
+
+MUTATIONS_V6 = [m6_q08_explanatory, m6_term_witness_for_all, m6_term_fake_definition, m6_total_score,
+                m6_machine_without_formal, m6_low_correctness_no_errors, m6_unsupported_but_precise,
+                m6_rescoring_missing, m6_rescoring_mismatch, m6_cmp2_superseded_ct, m6_cmp2_changed,
+                m6_misstated_no_correction, m6_wrong_correction, m6_accurate_with_issue, m6_statement_unaudited,
+                m6_statements_changed, m6_novelty_raised, m6_novelty_n4, m6_n3_no_limits, m6_negative_wrong_class,
+                m6_negative_missing, m6_validity_missing, m6_index_missing, m6_command_no_script, m6_review_performed,
+                m6_public_on_refuted, m6_public_on_superseded, m6_public_forbidden_words, m6_not_yet_missing,
+                m6_conditional_no_conditions, m6_fq3_yes, m6_fq4_yes, m6_no_obligations, m6_not_closed,
+                m6_scope_round_missing, m6_scope_hash, m6_result_on_superseded_ct]
+
+
+MUTATIONS = MUTATIONS_V6 + [m_links_demoted, m_links_edge_dropped, m_cmp_changed, m_cmp_questions, m_cmp_b0_formal, m_cmp_b1_internal, m_cmp_b1_eng_in_b0, m_cmp_b1_proof,
              m_cmp_not_monotone, m_cmp_none_but_stronger, m_cmp_theory_superseded, m_cmp_explanatory_n1,
              m_cmp_assurance_not_stronger, m_cmp_no_own_evidence, m_cmp_same_evidence, m_cmp_negative_not_refuted,
              m_cmp_cost_no_commit, m_cmp_cost_unknown_no_reason, m_v5_forbidden_claim,

@@ -211,3 +211,5 @@ CT-12.2 取代 CT-12，保留 N3，并写明「本条不主张首次形式化证
 更多限制见 [ev-limitations.md](ev-limitations.md)。
 
 **合同统计是评价时的快照。** `implementation.json` 与 `implementation-2.json` 的 `contracts` 记录评价时 `callee-contracts.tsv` 与 `contract-links.tsv` 的状态，按哈希冻结。此后 nginx 证明工作的进展不改写冻结的评价。例如 PR #368 把 CL07b 从 A 推到 L2，但冻结记录中 CL07b 仍是 A。检查器只要求登记文件不弱于冻结快照：不能删去调用边，不能降级，已证合同不能减少，否则冻结的评价就会过强。在评价中计入更强的状态，需要新一轮的实现记录。
+
+**EV-VI 的后续更正。** 上文「两边的读出序列在 `req_sim` 下互为前缀」应为「可比：其中一个是另一个的前缀」。`Stream.stream_comparable` 的 `comparable` 是两个方向的析取，不是合取。更正条目是 CT-12.3、CLM-71 与 `Stream.stream_comparable@2`（[ev-v6.md](ev-v6.md) 第 2 节）。
