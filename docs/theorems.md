@@ -275,7 +275,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 
 ## 9. 互操作语言 IL（IL01–IL60）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -334,6 +334,12 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILCompute.prompt_ext_dec`、`ILCompute.prompt_char` | 即时拒绝可实现 ⇔ 在线可实现 ∧ 非空前缀可延伸性可判定 | — |
 | `ILCompute.lq_separation` | `{0ⁿ1 0ᵐ1 \| Q(n,m)}` 总是在线可实现；`∃m Q` 不可判定时不能即时拒绝 | — |
 | `ILCompute.realizability_hierarchy` | IL-III 可实现性层次汇总 | — |
+| `ILProfile.be_spec_mono`、`ILProfile.pers_up`、`ILProfile.strong_up`、`ILProfile.weak_down` | profile 序上接受单调（观察与剩余不变）；Persistent、Strong 向上传播，Weak 向下传播 | `profile_le` |
+| `ILProfile.ilp_strict`、`ILProfile.ils_strict`、`ILProfile.ils_ilp_spec` | `fam_spec` 的 Persistent、Strong 语言等于 `strict` 的；二者在 `fam_spec` 上相等 | 任意写出 |
+| `ILProfile.ilw_lenient`、`ILProfile.weak_strict_not_all`、`ILProfile.pers_lenient_not_all` | Weak 语言等于 `lenient` 的；两个代表不能互换 | 任意写出 |
+| `ILProfile.be_spec_suffix`、`ILProfile.pers_once`、`ILProfile.once_not_pers` | 每个 profile 后缀稳定；后缀稳定时 Persistent ⇔ 单次完整解析；否则不然 | — |
+| `ILProfile.ilp_spec_char`、`ILProfile.ilp_dec_ok` | `ILp fam_spec w ⇔ be_spec strict (qw_bytes w) = Some (观察, [])`；可执行判定正确且完备 | 任意写出 |
+| `ILProfile.rfc_reduction` | IL-IV-A 汇总 | — |
 
 ## 9. 意图保持 IP（IP01–IP50）
 
