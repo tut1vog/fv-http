@@ -123,6 +123,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Incremental VST planner regression tests
         run: python3 scripts/vst/test_vstplan.py
+      - name: Proof-term audit reuse regression tests (scripts/audit-cache.py)
+        run: python3 scripts/test_audit_cache.py
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:
@@ -207,8 +209,36 @@ jobs:
           key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
       - name: Build (from the cache)
         run: dune build
+      # check-vacuous, check-indep, check-blind: reuse a result that a run on
+      # main verified for the same compiled modules (scripts/audit-cache.py,
+      # docs/ci.md §8).  Full runs (schedule, manual, release) run them all.
+      - id: ac
+        shell: bash
+        run: echo "audit=$(python3 scripts/audit-cache.py name '${{ matrix.check }}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        if: steps.ac.outputs.audit != ''
+        with:
+          path: .audit-ledger/${{ steps.ac.outputs.audit }}
+          key: audit-ledger-v1-${{ steps.ac.outputs.audit }}-${{ github.run_id }}
+          restore-keys: audit-ledger-v1-${{ steps.ac.outputs.audit }}-
       - name: ${{ matrix.check }}
-        run: ${{ matrix.check }}
+        id: run
+        env:
+          AUDIT: ${{ steps.ac.outputs.audit }}
+          MODE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 'reuse' || 'full' }}
+          RECORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release' }}
+        run: |
+          if [ -n "$AUDIT" ]; then
+            python3 scripts/audit-cache.py run "$AUDIT" --ledger .audit-ledger --mode "$MODE" \
+              $([ "$RECORD" = true ] && echo --record) -- ${{ matrix.check }}
+          else
+            ${{ matrix.check }}
+          fi
+      - uses: actions/cache/save@v4
+        if: steps.run.outputs.recorded == 'true'
+        with:
+          path: .audit-ledger/${{ steps.ac.outputs.audit }}
+          key: audit-ledger-v1-${{ steps.ac.outputs.audit }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   # The executable checks against independent sources and real nginx.
   validation:
