@@ -1,5 +1,7 @@
 # PS-III-A：局部保证与系统保证（PS41–PS50，PS-F11、PS-F12）
 
+> **PS-III-B 更正。** PS-F13：必要条件是受限版本 `KeepsOn W P P' R`，不是不受限的 `Keeps`；已在 `PSCompose.v` 中新增 `KeepsOn`，`keeps_iff_all_hops` 的右端改为 `KeepsOn W`。PS-F14：凡写「需要」「不能省」之处，已证的都是充分条件或「去掉后一般定理不成立」的见证，不是对每个安全系统的必要性。下文已按此改写，详见 [`ps-v6.md`](ps-v6.md)。
+
 PS-III 研究协议安全保证的系统组合：当各个 HTTP 组件分别具有某项安全保证时，在什么条件下整个系统继承这项保证。PS-III-A 不扩展协议行为模型，也不追求新增大量定理；它盘点已有的组合定理，把局部保证与系统保证分类，给出两者之间已证、已否定与未证明的关系，并据此评价 K09、K17 中有形式化基础的防御主张。
 
 新增的 Rocq 文件只补缺少的连接定理：
@@ -9,7 +11,7 @@ PS-III 研究协议安全保证的系统组合：当各个 HTTP 组件分别具�
 | `theories/PSCompose.v` | 与协议无关的组合词汇：跳 `hop`、按关系的前缀 `PrefixR`、系统保证 `Integ`、策略保持 `PolicyPres` 与接口条件 `Keeps`；单跳的充分与必要条件；多跳组合与反例；防御合同的组合与反例。关系复合复用 `IPCompose.comp` |
 | `theories/PSH1Compose.v` | 把 `Refine.NoSmuggle`、`Refine.compose`、`TwoHop.pair_hosts`、`TwoHop.validation_each_safe` 写成上述词汇下的实例，不新增协议行为 |
 
-计数（按 `scripts/check-ps.sh` 的规则：`theories/PS*.v` 中以 `Theorem`、`Lemma`、`Corollary` 开头的声明）：PSCompose 23、PSH1Compose 9，本阶段新增 32 <!-- ps-count: PSCompose PSH1Compose = 32 -->；PS 累计 247 <!-- ps-count: PSDefs PSH1 PSConform PSH1Conform PSAdequacy PSH1Adequacy PSRealize PSH1Realize PSCompose PSH1Compose = 247 -->。全部在全局上下文下闭合（`Print Assumptions`），没有 `Admitted`、公理或参数。PS-II 的冻结定义与陈述没有改动（`scripts/ps-freeze.py --check`）。
+计数（按 `scripts/check-ps.sh` 的规则：`theories/PS*.v` 中以 `Theorem`、`Lemma`、`Corollary` 开头的声明）：PSCompose 23、PSH1Compose 9，本阶段新增 32；PS 累计 247。PS-III-B 的 PS-F13 在 `PSCompose.v` 中增加 5 条（`KeepsOn` 及相关结果，见 [`ps-v6.md`](ps-v6.md)），这两个文件现在共 <!-- ps-count: PSCompose PSH1Compose = 37 --> 37 条；到这两个文件为止的累计现为 <!-- ps-count: PSDefs PSH1 PSConform PSH1Conform PSAdequacy PSH1Adequacy PSRealize PSH1Realize PSCompose PSH1Compose = 252 --> 252 条。全部在全局上下文下闭合（`Print Assumptions`），没有 `Admitted`、公理或参数。PS-II 的冻结定义与陈述没有改动（`scripts/ps-freeze.py --check`）。
 
 ## PS-II 表述修正
 
@@ -75,7 +77,7 @@ L1 与 L2、L3 的区别是关键：L1 比较两个读方对**同一输入**的�
 | L2 ∧ L3（低估写出类） | G1 | ⇏ | `Refine.under_approx_front_unsound` |
 | G1 / G2（`Integ W R h`） | G3 | ⇏ | `PSCompose.integ_not_policy`：关系可能丢失策略关心的信息 |
 | G2 ∧ `Keeps P P' R` | G3 | ⇒ | `PSCompose.integ_policy` |
-| 「每个满足 `Integ W R` 的跳都保持策略」 | `Keeps`（限于 `W`） | ⇔（消息类型可判定相等时） | `PSCompose.keeps_needed`、`keeps_iff_all_hops` |
+| 「每个满足 `Integ W R` 的跳都保持策略」 | 受限版本 `KeepsOn W P P' R` | ⇔（消息类型可判定相等时） | `PSCompose.keeps_needed`、`keeps_iff_all_hops`（PS-F13：必要的是 `KeepsOn W`，不受限的 `Keeps` 只是充分，`keepson_not_keeps`） |
 | 只检查首条消息 | G3 | ⇏ | `PSCompose.first_only_not_policy`；HTTP 见证 `TwoHop.first_request_validation_bypass` |
 | G1 | G4 | ⇏ | `CompSpec.boundary_not_semantic`；`IPXComp.frm_chain_gap` |
 | G4 | G1 | ⇏ | `CompSpec.semantic_not_boundary` |
@@ -106,25 +108,25 @@ L1 与 L2、L3 的区别是关键：L1 比较两个读方对**同一输入**的�
 
 > 若前端只写出 `W` 中的消息且每条都满足策略 `P`，后端在 `W` 上有 `Integ W R h`，并且 `R` 把 `P` 带到 `P'`（`Keeps P P' R`），则后端观察到的每条消息都满足 `P'`。
 
-- 这是**充分条件**。`Keeps` 在「对所有满足 `Integ W R` 的跳都成立」的意义下也是**必要条件**（`keeps_iff_all_hops`，前提是消息类型上相等可判定）；对某一个具体的跳，`Keeps` 不必要。
+- 这是**充分条件**；把 `Keeps` 换成受限版本 `KeepsOn W P P' R`（只对 `W` 中的 `m` 要求）仍然充分（`integ_policy_on`）。在「对所有满足 `Integ W R` 的跳都成立」的意义下，**必要的是 `KeepsOn W`，不是不受限的 `Keeps`**（`keeps_iff_all_hops`，前提是消息类型上相等可判定；`keepson_not_keeps` 说明 `Keeps` 严格更强，PS-F13）。对某一个具体的跳，二者都不必要。
 - 已有定理是它的实例：`Refine.NoSmuggle` 恰是 `Integ`（`integ_iff_nosmuggle`，充要）；`TwoHop.pair_hosts` 是 Host 关系上的 `Integ`（`host_integ_spec`、`host_integ_ngx`）；`validation_each_safe` 由 `integ_policy` 重新推出（`validation_each_safe_integ`），所需的 `Keeps` 成立是因为策略只是 Host 值的函数（`host_policy_scope`）。
-- 单跳的 G1 由 L2 ∧ L3 推出（`integ_of_compose`），不由 L1 推出。
+- L2 ∧ L3 是单跳 G1 的已证充分条件（`integ_of_compose`）；其必要性及更弱的替代合同仍需独立评价（PS-F14）。L1 不能充当这里的前提。
 
 ## PS47 多跳组合保证
 
 - **两跳。** `PSCompose.integ_comp`：第一跳在 `W1` 上有 `Integ W1 R1 h1`，第一跳的输出落在第二跳的写出类中（`Outputs W1 W2 h1`），第二跳有 `Integ W2 R2 h2`；则整条链在 `W1` 上有 `Integ`，关系为 `IPCompose.comp R2 R1`。
-- **`Outputs` 不能省。** `integ_comp_needs_outputs`：两跳各自有 `Integ`，但第一跳的输出越出第二跳的写出类时，链不再有 `Integ`。这正是「逐跳安全不推出整链安全」的形式内容，与 `PFTransfer.comp_unproved_layer`、`INVChain.amo_comp_fails` 同型。
+- **一般组合定理不能去掉 `Outputs`。** `integ_comp_needs_outputs`：两跳各自有 `Integ`，但第一跳的输出越出第二跳的写出类时，链不再有 `Integ`。这说明去掉 `Outputs` 后一般组合定理不成立，**不**说明每个安全系统都必须满足当前形式的 `Outputs`（PS-F14）。它是「逐跳安全不推出整链安全」的形式内容，与 `PFTransfer.comp_unproved_layer`、`INVChain.amo_comp_fails` 同型。
 - **有限链。** `integ_chain`、`policy_chain`：同一消息类型上，每跳都有 `Integ W R` 且输出留在 `W` 中、`R` 自反且传递时，整条链有 `Integ W R`；`Keeps P P R` 时策略沿整条链保持。
-- **HTTP 实例的状态。** 已有的 HTTP 链定理是「一个前端 + 一个后端」（`XSpec`、`SFChain`、`ImplSecure`），以及抽象 H1 链模型上的 `SDCore.h1_smuggling_chain`。对于每一跳都重新编码的 n 跳 HTTP 代理链，`Outputs` 需要中间组件的写出类落在下一跳的忠实类中；这一点对已建模的 nginx、HAProxy 写出类**没有逐对证明**，记为 `UNKNOWN`（PS-Open-07）。
+- **HTTP 实例的状态。** 已有的 HTTP 链定理是「一个前端 + 一个后端」（`XSpec`、`SFChain`、`ImplSecure`），以及抽象 H1 链模型上的 `SDCore.h1_smuggling_chain`。对于每一跳都重新编码的 n 跳 HTTP 代理链，应用 `integ_comp` 要求中间组件的写出类落在下一跳的忠实类中；这一点对已建模的 nginx、HAProxy 写出类**没有逐对证明**，记为 `UNKNOWN`（PS-Open-07；PS-III-B 已在视图层面给出证明，见 [`ps-v6.md`](ps-v6.md)）。
 
 ## PS48 防御合同的组合
 
 | 问题 | 结论 | 依据 |
 | --- | --- | --- |
 | 前端合同（逐条校验、写出在 `W`）+ 后端合同（`Integ` on `W`）+ 接口（`Keeps`）能否支持系统保证 | 能，三者合取充分 | `contract_compose` |
-| 去掉写出类条件 | 不能 | `contract_needs_class` |
-| 去掉接口条件 `Keeps` | 不能 | `contract_needs_keeps` |
-| 前端只校验首条请求 | 不能 | `first_only_not_policy`；`TwoHop.first_request_validation_bypass` |
+| 去掉写出类条件 | 一般结论不成立（见证） | `contract_needs_class` |
+| 去掉接口条件 `Keeps` | 一般结论不成立（见证） | `contract_needs_keeps` |
+| 前端只校验首条请求 | 一般结论不成立（见证） | `first_only_not_policy`；`TwoHop.first_request_validation_bypass` |
 | WAF 作为前端合同 | 需要 `full` 与后端在前端写出类上的忠实性；不满足时已有模型见证 | `Waf.waf_no_bypass`；`Waf.partial_bypass`、`msn_set_cl_bypass` |
 | 合同是否最弱 | 一般不是：已证的防御合同可能包含不必要的限制 | PS-II `noreuse_weaker`；PS-Open-06 |
 | 局部合同的组合是否交换、可独立替换 | 不能任意替换下游规约 | `IPFieldAudit.ngxa_needs_p2`、`ngxa_needs_p3` |
@@ -135,25 +137,25 @@ L1 与 L2、L3 的区别是关键：L1 比较两个读方对**同一输入**的�
 
 | 主张 | 可形式化成分 | 映射到的组合定理 | 评价 |
 | --- | --- | --- | --- |
-| K09 "HTTP/1.1 is only simple if you're not proxying." | 不经过代理时只需单读方的 L1；经过代理时需要 G1 | L1 ⇏ G1（PS44 第一行）；G1 需要 L2 ∧ L3（`Refine.compose`） | **一致**：模型中转发情形需要额外的写出与忠实合同，不由两两唯一性推出。"simple" 无定义，不评价 |
+| K09 "HTTP/1.1 is only simple if you're not proxying." | 不经过代理时只涉及单读方的 L1；经过代理时涉及 G1 | L1 不能充当 G1 的前提（PS44 第一行）；L2 ∧ L3 是 G1 的已证充分条件（`Refine.compose`），其必要性及更弱的替代合同仍需独立评价（PS-F14） | **一致**：模型中转发情形的已证保证依赖额外的写出与忠实合同，不由两两唯一性推出。"simple" 无定义，不评价 |
 | K17 "Enable all available normalization and validation options on the front-end server" — 校验 | 前端逐条校验 + 后端忠实 ⇒ 策略保持 | `contract_compose`；`validation_each_safe` | **条件成立**：充分条件为逐条校验、写出类闭合、后端忠实、`Keeps`。已证实例只覆盖 Host 校验性质；对其他字段的策略为 `UNKNOWN`。只校验首条不够（`first_request_validation_bypass`） |
 | K17 同上 — 规范化 | 前端写出落在后端忠实的类中 | `Refine.compose`、`Pair.ngx_fwd_is_qser` | **条件成立**（单跳，已建模的写出类）；"all available options" 在现实部署上是否足够：`OUT_OF_SCOPE` |
 | K17 "Reject requests that have a body, if the method doesn't require one (GET/HEAD/OPTIONS)" | 限制写出类，使后端的内容偏差不触发 | `BodyDev.faithful_xspec`（在 `qw_xok d` 上忠实）+ `Refine.compose` | **部分一致**：对已建模的内容偏差，写出类限制是充分条件；它是否必要、是否覆盖其他偏差为 `UNKNOWN` |
 | K17 "consider disabling upstream connection reuse" | 不复用连接作为防御合同 | PS-II `expect_conditional_noreuse`；`ESPoolWitness.w_isolation` | **部分一致**：在 Expect 三条义务模型中 `NoReuse` 充分（PS-II）；一般情形 `UNKNOWN` |
 | K17 "be wary of vendor claims that WAFs can thwart desync attacks" | WAF 保证需要 `full` 与后端忠实 | `Waf.waf_no_bypass` 及其已有见证 | **一致**：WAF 的保证是条件保证，条件不满足时已有模型见证 |
 | K17 其余（优先 Apache/nginx、定期扫描） | — | — | E/G，`OUT_OF_SCOPE` |
-| K03、K18 的转发情形（PS-F11） | 前端转发并可能重新编码 | 需要 G1/G2，而非 L1 | `UNKNOWN`：L1 不适用；若前端与后端满足 L2 ∧ L3，则 G1 成立，但已建模实现的逐对证明见 PS-Open-07 |
+| K03、K18 的转发情形（PS-F11） | 前端转发并可能重新编码 | 相关的是 G1/G2，而非 L1 | `UNKNOWN`：L1 不适用；若前端与后端满足 L2 ∧ L3，则 G1 成立，但已建模实现的逐对证明见 PS-Open-07 |
 
 ## PS50 阶段结论：系统组合保证矩阵
 
 | 安全主张 | 局部保证 | 组合保证 | 额外合同 | 证据范围 |
 | --- | --- | --- | --- | --- |
-| 分帧一致性 | L1 只对同一输入；单跳需 L2 ∧ L3 | 单跳 ⇒（`Refine.compose`）；多跳在 `Outputs` 下 ⇒（`integ_comp`、`integ_chain`），否则 ⇏ | 前端写出类 ⊆ 后端忠实类；中间跳写出闭合 | 模型；nginx/HAProxy 单跳为实现函数模型；n 跳 HTTP 实例 `UNKNOWN` |
+| 分帧一致性 | L1 只对同一输入；单跳的已证充分条件为 L2 ∧ L3 | 单跳 ⇒（`Refine.compose`）；多跳在 `Outputs` 下 ⇒（`integ_comp`、`integ_chain`）；去掉 `Outputs` 后一般定理不成立（见证），`Outputs` 是否必要未证明 | 前端写出类 ⊆ 后端忠实类；中间跳写出闭合 | 模型；nginx/HAProxy 单跳为实现函数模型；n 跳 HTTP 实例 `UNKNOWN` |
 | 请求完整性 | L3 在内容关系 `R` 上 | `Integ W R h`；关系沿链复合为 `IPCompose.comp` | 同上，且关系保留所需信息 | 模型；Host 关系为实现函数模型（`host_integ_ngx`） |
-| 校验策略保持 | 前端逐条校验 | 充分：`contract_compose`；对任意满足 `Integ` 的跳必要：`Keeps`（`keeps_iff_all_hops`）；只校验首条 ⇏ | 写出类闭合；`Keeps P P' R` | 模型；已证 HTTP 实例只覆盖 Host 校验性质（`validation_each_safe`） |
+| 校验策略保持 | 前端逐条校验 | 充分：`contract_compose`（`Keeps`）或 `integ_policy_on`（`KeepsOn W`）；对所有满足 `Integ` 的跳必要：`KeepsOn W`（`keeps_iff_all_hops`），不受限的 `Keeps` 不必要（`keepson_not_keeps`）；只校验首条 ⇏ | 写出类闭合；`KeepsOn W P P' R` | 模型；已证 HTTP 实例只覆盖 Host 校验性质（`validation_each_safe`） |
 | 请求意图保持 | L4 逐段精确 | 共享中间解释时 ⇒（`ip_exact_comp`、`xc_chain_sound`）；不一致时 ⇏ | 中间读法一致 | 抽象模型与 IP 模型 |
 
-**证据边界。** 充分条件都有 Rocq 证明；必要性只有一处（`keeps_iff_all_hops`，在「对所有满足前提的跳」的量词下，需要可判定相等）；其余关系或为见证（⇏），或为 `UNKNOWN`。没有一条结论来自真实部署。HTTP/2、HTTP/3 不在本阶段。
+**证据边界。** 充分条件都有 Rocq 证明；必要性只有一处（`keeps_iff_all_hops`：在「对所有满足前提的跳」的量词下，受限的 `KeepsOn W` 必要，需要可判定相等）；其余关系或为见证（⇏），或为 `UNKNOWN`。没有一条结论来自真实部署。HTTP/2、HTTP/3 不在本阶段。
 
 **新增开放问题。**
 

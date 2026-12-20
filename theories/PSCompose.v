@@ -21,8 +21,9 @@
       becomes [P'] on observed ones.
     - PS44 [integ_policy]: [Integ] and [Keeps] are sufficient for
       [PolicyPres]; [keeps_iff_all_hops]: under decidable equality on
-      [M], [Keeps] (on [W]) is also necessary for the policy to be kept
-      by every hop with [Integ].  [integ_not_policy]: [Integ] alone is not
+      [M], [KeepsOn W] is also necessary for the policy to be kept
+      by every hop with [Integ]; the unrestricted [Keeps] is sufficient
+      but not necessary ([keepson_not_keeps], PS-F13).  [integ_not_policy]: [Integ] alone is not
       sufficient.  [first_only_not_policy]: checking only the first
       forwarded message is not sufficient.
     - [integ_class_mono], [integ_rel_mono]: the guarantee survives a
@@ -66,6 +67,15 @@ Definition Integ (W : M -> Prop) (R : N -> M -> Prop) (h : hop) : Prop :=
 Definition Keeps (P : M -> Prop) (P' : N -> Prop) (R : N -> M -> Prop) : Prop :=
   forall n m, R n m -> P m -> P' n.
 
+(** PS-F13: [Keeps] restricted to the write class.  This, not [Keeps],
+    is what [keeps_needed] shows necessary; [Keeps] implies it
+    ([keeps_keepson]) and is strictly stronger ([keepson_not_keeps]). *)
+Definition KeepsOn (W : M -> Prop) (P : M -> Prop) (P' : N -> Prop) (R : N -> M -> Prop) : Prop :=
+  forall n m, W m -> R n m -> P m -> P' n.
+
+Lemma keeps_keepson W P P' R : Keeps P P' R -> KeepsOn W P P' R.
+Proof. intros K n m _. apply K. Qed.
+
 Definition PolicyPres (W : M -> Prop) (P : M -> Prop) (P' : N -> Prop) (h : hop) : Prop :=
   forall ms, Forall W ms -> Forall P ms -> Forall P' (h ms).
 
@@ -88,13 +98,24 @@ Proof.
   exact (forall2_keeps P P' R _ _ K F (forall_firstn P k ms Hp)).
 Qed.
 
-(** [Keeps] restricted to [W] is necessary: if every hop with [Integ]
+Theorem integ_policy_on W R P P' h : Integ W R h -> KeepsOn W P P' R -> PolicyPres W P P' h.
+Proof.
+  intros I K ms Hw Hp. destruct (I ms Hw) as (k & _ & F).
+  assert (Hwp : Forall (fun m => W m /\ P m) (firstn k ms)).
+  { apply forall_firstn. clear F. induction ms; [constructor|].
+    inversion Hw; inversion Hp; subst. constructor; auto. }
+  clear I Hw Hp. revert F Hwp. generalize (firstn k ms). intros l F.
+  induction F; intros Hx; [constructor|]. inversion Hx as [|? ? [Hw' Hp'] Ht]; subst.
+  constructor; [exact (K _ _ Hw' H Hp')|exact (IHF Ht)].
+Qed.
+
+(** [KeepsOn W] (not the unrestricted [Keeps]) is necessary: if every hop with [Integ]
     keeps the policy, then [R] carries [P] to [P'] on [W].  The hop used
     observes [n] exactly when the forwarded sequence is [[m]]; building
     it needs decidable equality on [M]. *)
 Theorem keeps_needed (dec : forall a b : M, {a = b} + {a <> b}) W R P P' :
   (forall h, Integ W R h -> PolicyPres W P P' h) ->
-  forall n m, W m -> R n m -> P m -> P' n.
+  KeepsOn W P P' R.
 Proof.
   intros H n m Hw Hr Hp.
   set (h := fun ms : list M => if list_eq_dec dec ms [m] then [n] else []).
@@ -108,17 +129,10 @@ Proof.
 Qed.
 
 Theorem keeps_iff_all_hops (dec : forall a b : M, {a = b} + {a <> b}) W R P P' :
-  (forall h, Integ W R h -> PolicyPres W P P' h) <->
-  (forall n m, W m -> R n m -> P m -> P' n).
+  (forall h, Integ W R h -> PolicyPres W P P' h) <-> KeepsOn W P P' R.
 Proof.
   split; [apply keeps_needed; exact dec|].
-  intros K h I ms Hw Hp. destruct (I ms Hw) as (k & _ & F).
-  assert (Hwp : Forall (fun m => W m /\ P m) (firstn k ms)).
-  { apply forall_firstn. clear F. induction ms; [constructor|].
-    inversion Hw; inversion Hp; subst. constructor; auto. }
-  clear I Hw Hp. revert F Hwp. generalize (firstn k ms). intros l F.
-  induction F; intros Hx; [constructor|]. inversion Hx as [|? ? [Hw' Hp'] Ht]; subst.
-  constructor; [exact (K _ _ Hw' H Hp')|exact (IHF Ht)].
+  intros K h I. exact (integ_policy_on W R P P' h I K).
 Qed.
 
 Theorem integ_class_mono (W W' : M -> Prop) R h :
@@ -139,6 +153,7 @@ Arguments hop : clear implicits.
 Arguments Integ {M N}.
 Arguments Keeps {M N}.
 Arguments PolicyPres {M N}.
+Arguments KeepsOn {M N}.
 
 (** With [R] equality, [PrefixR] is the plain prefix order
     ([Refine.obs_prefix] has this right-hand side). *)
@@ -156,6 +171,17 @@ Proof.
 Qed.
 
 (** ** Witnesses for PS44 (on [bool]) *)
+
+(** PS-F13: the unrestricted [Keeps] is not necessary: [KeepsOn W] can
+    hold while [Keeps] fails outside [W]. *)
+Theorem keepson_not_keeps :
+  KeepsOn (fun b => b = true) (fun _ => True) (fun b => b = true) eq /\
+  ~ Keeps (fun _ => True) (fun b => b = true) (@eq bool).
+Proof.
+  split.
+  - intros n m Hw Hr _. subst. reflexivity.
+  - intros K. discriminate (K false false eq_refl I).
+Qed.
 
 (** [Integ] alone does not keep a policy: the relation can forget the
     property the policy is about. *)
@@ -244,6 +270,11 @@ Proof.
     subst. discriminate.
 Qed.
 
+(** [Outputs] composes: a chain of hops each staying in [W] stays in [W]. *)
+Theorem outputs_comp {M N O} (W1 : M -> Prop) (W2 : N -> Prop) (W3 : O -> Prop) h1 h2 :
+  Outputs W1 W2 h1 -> Outputs W2 W3 h2 -> Outputs W1 W3 (fun ms => h2 (h1 ms)).
+Proof. intros O1 O2 ms H. exact (O2 _ (O1 _ H)). Qed.
+
 (** A finite chain of hops over one message type. *)
 Fixpoint run {M} (hs : list (hop M M)) (ms : list M) : list M :=
   match hs with [] => ms | h :: hs' => run hs' (h ms) end.
@@ -259,6 +290,10 @@ Proof.
     exists k. split; [exact Hk|]. refine (Forall2_impl _ _ F).
     intros a c (b & E1 & E2). exact (Rt _ _ _ E1 E2).
 Qed.
+
+Theorem outputs_chain {M} (W : M -> Prop) (hs : list (hop M M)) :
+  Forall (Outputs W W) hs -> Outputs W W (run hs).
+Proof. induction 1 as [|h hs Oh _ IH]; intros ms H; [exact H|]. exact (IH _ (Oh _ H)). Qed.
 
 Theorem policy_chain {M} (W P : M -> Prop) (R : M -> M -> Prop) (hs : list (hop M M)) :
   (forall m, R m m) -> (forall a b c, R a b -> R b c -> R a c) -> Keeps P P R ->
