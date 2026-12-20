@@ -188,7 +188,7 @@ Proof.
     by (unfold VRL.res_of, NginxFV.RL.VerifLib.bytes, s; rewrite unsigned_cbytes; reflexivity).
   split; [|split; [exact R|]].
   - unfold rl_pre, cap. pose proof (Zlength_nonneg s).
-    psplit; try apply RLm.safe_fresh; pdone.
+    psplit; first [ lazymatch goal with |- RLm.safe _ _ _ => apply RLm.safe_fresh end | pdone ].
   - unfold rl_ret, VRL.vl. rewrite R. reflexivity.
 Qed.
 
@@ -411,7 +411,8 @@ Theorem nginx_c_no_smuggle :
   (forall x pos q r b ctx buf len0, (0 < length x)%nat -> (0 <= pos <= Z.of_nat (length x))%Z ->
      chk_pre Tsh Tsh Tsh r b ctx buf (cbytes x) pos 0 q 0 len0 /\
      VCK.res_of (cbytes x) pos 0 q 0 = CKm.chunked false (ReqLineStep.zs x) pos q 0) /\
-  (forall early hostv part q O (orgsB orgsF : nat -> O),
+  (forall (early : FvHttp.Bytes.bytes -> FvHttp.Bytes.bytes -> bool) (hostv : FvHttp.Bytes.bytes)
+     (part : FvHttp.Bytes.bytes -> list FvHttp.Bytes.bytes) (q : FvHttp.Spec.Profile) (O : Type) (orgsB orgsF : nat -> O),
      hostv <> [] -> (forall b, concat (part b) = b) ->
      forall c, I.CReach early hostv (FvHttp.InstH1.spec_full_mr q) c -> ImplSecure.AllFwdable hostv c ->
      forall i a, nth_error (I.u_got (I.cu c)) i = Some a ->

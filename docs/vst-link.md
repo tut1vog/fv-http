@@ -68,5 +68,5 @@
 - **被调合同。** 七条 `semax_body` 的 `Gprog` 里的被调合同仍是假设，与 [`limitations.md`](limitations.md) 第 2 节相同。
 - **两个跨层不匹配**（本阶段发现）：
   - `validate_host` 的合同要求主机名长度小于 `SIZE_MAX`，模型的缓冲区没有长度上界。`host_call` 把它写成前提；任何实际缓冲区都满足它。
-  - `parse_header_line` 与 `parse_chunked` 的合同要求缓冲区非空（`0 < Zlength s`，为了让指针比较有定义）。当请求行恰好在缓冲区末尾结束时，决策会在空缓冲区上调用头部循环，这次调用不在合同范围内。`hdr_calls` 因此以非空为前提。nginx 的缓冲区在 `b->pos` 之前总有 `b->start`，这个前提在 C 中可以去掉，但需要改合同，本阶段没有改（CL2 线程正在修改相关单元）。
+  - `parse_header_line` 与 `parse_chunked` 的合同要求缓冲区非空（`0 < Zlength s`，为了让指针比较有定义）。当请求行恰好在缓冲区末尾结束时，决策会在空缓冲区上调用头部循环，这次调用不在合同范围内。`hdr_calls` 因此以非空为前提。nginx 的缓冲区在 `b->pos` 之前总有 `b->start`，这个前提在 C 中可以去掉，但需要改合同，本阶段没有改，留作后续。
 - **Rocq 版本。** 端到端定理在 Rocq 9.1.1 中检查；主定理同时在 Rocq 9.3 中检查。两次检查用的源文件只差 `Abbreviation`/`Notation` 这一个关键字（`staged.sha256` 记录复制后的文件）。

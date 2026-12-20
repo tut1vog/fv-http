@@ -107,7 +107,9 @@ Definition qw : D.creq := ImplTarget.set_t S.q4 (ImplTarget.c_uri (I.cbuf S.n3))
 Definition ksw : list (list Z) := HeaderLowcase.c_keys (I.cbuf S.n3).
 
 Lemma write_w : I.n_out (I.cn S.final) = I.cwrite_k hv qw ksw.
-Proof. reflexivity. Qed.
+Proof.
+  unfold S.final, S.n4, qw, ksw. cbn [I.cn I.n_out]. unfold S.n3. cbn [I.n_out app]. reflexivity.
+Qed.
 
 (** C header records with the writer's headers ([hash], pointers: any). *)
 Definition csw : list NginxFV.Pcr.Verif_pcr_defs.hc :=
