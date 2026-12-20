@@ -115,6 +115,9 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 16. [`il-v16.md`](il-v16.md)：写出上 Weak 判定性的精确边界；第 1 节是构造逻辑审计，第 2–4 节是受限域、等待分类与受限归约，第 5–7 节是可判定片段、证书与判定定理，第 8 节是剩余边界。
 17. [`il-v17.md`](il-v17.md)：IL 与 ES 执行语义的连接；第 1 节是接口审计，第 2–3 节是读取器投影与写出、观察桥，第 4–5 节是接受性桥与精确桥，第 6–7 节是执行保持与关闭语义，第 8 节是假设审计，第 9 节登记 IL-Open-01。
 18. [`il-v18.md`](il-v18.md)：IL 与 SD 请求走私定义的连接；第 1 节是三种边界的审计，第 2–3 节是消息结束位置与执行、边界桥，第 4 节是三层比较，第 5 节是 RFC 实例与端到端定理，第 6 节是完整性边界。
+19. [`il-v19.md`](il-v19.md)：统一入口、审计与冻结。
+
+**IL v1.0 已冻结。** 先读 [`interoperability-language-summary.md`](interoperability-language-summary.md)：第 1 节是最终保证（主定理 `ILConsolidate.il_e2e_recv`）及其边界，第 2–8 节回答互操作语言的核心问题，第 9 节是可信基与假设审计，第 10 节是开放问题登记，第 11 节是冻结。
 
 ### 意图保持
 
@@ -163,7 +166,7 @@ EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq
 | 层次 | 文档 | 用法 |
 | --- | --- | --- |
 | 入口 | `README.md`、`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md` | 当前有效的总览 |
-| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、`intent-preservation-summary.md`、DA、ES、PF、IL 与 IP 各阶段文档 | 每条研究线的结论 |
+| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、`intent-preservation-summary.md`、`interoperability-language-summary.md`、DA、ES、PF、IL 与 IP 各阶段文档 | 每条研究线的结论 |
 | 独立评价 | `ev-protocol.md`、`ev-v1.md`、`ev-limitations.md`、`evidence/ev/` | 用外部历史材料检验各分支结论，允许否定 |
 | 审计与可信基 | `assurance*.md`、`trusted-base.md`、`smuggling-trusted-base.md`、`impl-closure.md`、`nginx-port.md` | 前提、证据与 CI 检查 |
 | 历史记录 | `smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等阶段报告 | 保留原样；被后续阶段更正的结论以总结文档为准 |
