@@ -335,9 +335,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILCompute.lq_separation` | `{0ⁿ1 0ᵐ1 \| Q(n,m)}` 总是在线可实现；`∃m Q` 不可判定时不能即时拒绝 | — |
 | `ILCompute.realizability_hierarchy` | IL-III 可实现性层次汇总 | — |
 
-## 9. 意图保持 IP（IP01–IP40）
+## 9. 意图保持 IP（IP01–IP50）
 
-除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）与 [`ip-v4.md`](ip-v4.md)（IP31–IP40）。
+除桥接文件 `IPBridge`、`IPAuthBridge` 外不依赖任何 HTTP 定义；两个桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）与 [`ip-v5.md`](ip-v5.md)（IP41–IP50）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -403,6 +403,18 @@ IP-III-A（IP31–IP40，非对称提升与相对矩形闭包），详见 [`ip-v
 | `IPDual.fcomplete_into_iff`、`IPDual.fcomplete_lifts_iff`、`IPDual.fcomplete_degenerate_iff` | 目标侧完备 ⇔ 输出相对矩形；源侧完备 ⇔ 无逃逸，独立族上只剩无意义消息 | 无；可判定；整体独立、可判定、两个非平凡位置 |
 | `IPDual.flifts_sound_completeeq`、`IPAsym.fsound_complete_flifts` | 精确提升 ⇔ 可靠提升 ∧ 完备一半；可靠 ∧ 完备提升 ⇒ 精确提升，反之不成立 | — |
 | `IPInstance4.strict_asym`、`IPInstance4.asym_table`、`IPInstance4.ip4_nonvacuous` | 严格包含（XOR、重复成员、空解释、奇偶）、总表、非空实例 | — |
+
+IP-III-B（IP41–IP50，授权改写与语义关联），详见 [`ip-v5.md`](ip-v5.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPSat.relrect_sat_iff`、`IPSat.fsound_sat_iff` | 相对闭包与可靠性提升只依赖约束 V 在联合观察者下的饱和（更正 ip-v4 第 13 节） | — |
+| `IPAuth.asound_oeq`、`IPAuth.aexact_oeq`、`IPAuth.asound_isub_char` | A 为观察者等价时授权可靠 = 输出 ⊆ 输入，授权精确 = `IEq`；处处一致当且仅当 A 就是该等价 | — |
+| `IPAuth.isub_of_asound`、`IPAuth.ieq_of_aexact`、`IPAuth.afixes_iff` | A 只改变受保护维度以外时：授权可靠 ⇒ 受保护维度可靠，授权精确 ⇒ 精确；假设一致地不可减弱 | A 固定 P |
+| `IPAuthJoint.field_corr_loss`、`IPAuthJoint.fauth_lifts_iff` | 逐字段授权不推出联合授权（对角 → 反对角）；对一切相容逐字段授权提升 ⇔ 输入族矩形 | 族非空（不需独立、可判定） |
+| `IPAuthComp.asound_comp`、`IPAuthComp.atrans_iff` | 分段授权 ⇒ 关系复合授权；单一策略封闭 ⇔ 传递 | — |
+| `IPAuthBridge.conforms_apres`、`IPAuthBridge.seq_not_chain`、`IPAuthBridge.econf_asound`、`IPAuthBridge.econf_not_split` | `Conforms` = 保留字段等价 ∧ 授权可靠；`seq` 严格弱于两跳链；`EConf` = 单见证授权可靠 | — |
+| `IPInstance5.ip5_nonvacuous`、`IPInstance5.taexact_duplicates`、`IPInstance5.taexact_merges` | 非空实例；授权精确不保持消息数量与来源 | — |
 
 ---
 
