@@ -107,7 +107,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES300）
+## 7. 执行语义 ES（ES01–ES310）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -292,8 +292,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESStreamResp.fb_early_validated`、`ESStreamRespH2.es299_boundary` | 边界：完整缓冲下提前响应只回答已验证的请求；流式下可回答未验证的请求 | 同上；具体实例 |
 | `ESStreamRespH2.es299_normal`、`ESStreamRespH2.es299_reuse`、`ESStreamRespH2.es299_early`、`ESStreamRespH2.es299_cancel` | ES299：正常响应、投递后复用、提前响应、提前响应后取消并在新一代回答 | 具体实例 |
 | `ESStreamResp.es300`、`ESStreamRespH2.es300_h2` | ES300：流式请求与后端响应的联合生命周期主定理；实例合同全部已证 | 保守策略、六条合同、`EfC` |
+| `ESXRoute.xrs`、`ESXRoute.XRStep` | ES301：ES250 的联合状态加转发记录；`XRFwd` 按 `route` 转发下一个交出的 HTTP/1.1 响应 | 定义 |
+| `ESXRoute.route_chain` | ES302、ES303：响应的后端位置是其唯一所有者提交的派发位置，路由到 `xmap` 中该提交的流 | ES250 的前提 |
+| `ESXRoute.route_iff` | ES303：两个响应同流 ⇔ 同客户端 ⇔ 同后端位置 | 同上 |
+| `ESXRoute.route_final_unique` | ES304：每个流至多一个最终响应 | 同上 |
+| `ESXRoute.route_interim` | ES305：同流上较早的响应是信息响应，同位置同客户端 | 同上 |
+| `ESStreamRoute.early_route`、`ESStreamRoute.final_route` | ES306：提前响应路由到开始时记下的流，位置上没有后端提交；最终响应对应已验证并被提交的请求 | E2-C 的前提 |
+| `ESXRoute.fwd_three`、`ESXRoute.term_no_delivery`、`ESStreamRoute.abort_drop` | ES307：归属、可投递性、投递分开；终止的流（中止的请求）此后不再投递 | 同上 |
+| `ESXRoute.fwd_isolation` | ES308：不同后端位置去不同的流，同连接同代按序 | ES250 的前提 |
+| `ESXRouteWitness.xr_run`、`ESStreamRouteH2.es309_stream` | ES309：多流乱序响应与流重置；提前响应、中止与重新打开的代 | 实例 |
+| `ESXRoute.es310` | ES310：跨协议响应路由主定理 | ES250 的前提 |
 
-## 9. 统一不变量框架 INV（INV01–INV190）
+## 9. 统一不变量框架 INV（INV01–INV200）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -382,6 +392,15 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESStreamResp.reuse_both`、`ESStreamResp.closed_both`、`ESStreamLife.stream_frozen` | INV186、INV187：复用需要两侧完成；关闭的代两侧冻结 | 不变量 |
 | `ESStreamLifeH2.ivfin2` | INV188：实例的 `IVFin` 对每个配置成立 | 无 |
 | `ESStreamResp.inv190` | INV190：请求侧是 E2-B 的执行，`Concl290` 成立 | 同 INV181 |
+| `ESXRoute.XRInv`、`ESXRoute.xrinv_init` | INV191：转发项的流是对应交出响应的路由 | ES250 的前提 |
+| `ESXRoute.route_chain` | INV192、INV193：唯一来源提交，反向映射恢复原始流 | 同上 |
+| `ESXRoute.route_interim` | INV194：信息响应保持归属 | 同上 |
+| `ESXRoute.fwd_final_once` | INV195：每流至多一项最终响应 | 同上 |
+| `ESStreamRoute.fwd_keeps` | INV196：转发不改变请求与响应事实 | E2-C 的前提 |
+| `ESXRoute.term_no_delivery` | INV197：终止的流没有新的投递 | ES250 的前提 |
+| `ESXRoute.fwd_isolation` | INV198：跨连接与跨代隔离 | 同上 |
+| `ESXRoute.xrinv_reach`、`ESStreamRoute.srinv_reach` | INV199：有限执行保持不变量 | 同上 |
+| `ESXRoute.es310` | INV200：接入 ES310，复用 `XInv` | 同上 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
