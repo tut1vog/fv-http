@@ -349,6 +349,7 @@
 | `theories/ILDecode.v` | IL101–IL110：树检查器的完备性、语法树恢复 `decode_tree` 及其可靠性与完备性、接收与发送语言（含 `qw_ok`）的精确码表、码性质、在线可实现性、`decode_closure` |
 | `theories/ILResource.v` | IL111–IL120：边界与完整观察两种资源模型、规范写出族 `wl`、分帧状态下界与无界不可有限状态、完整观察的 `256ⁿ` 状态与 `8n` 比特下界、五个 HTTP 语言中的迁移、`resource_closure` |
 | `theories/ILDecide.v` | IL151–IL160：构造逻辑审计、写出的头部总会结束、等待分类、Content-Length 等待可延伸、`dom_len` 上的精确判定、组合、正负证书、`ilw_dec_cert` 判定定理、`decide_closure` |
+| `theories/ILExec.v` | IL161–IL170：IL 与 ES 的接口审计、`pkeep`/`pclose` 投影、写出与观察桥、Strong ⇒ `AccAll`、ES 合同 ⇔ Persistent 兼容 + 稳定、忠实 ⇔ Weak + `CloseOK`、`CompTrace` 与 O2 重试结论的保持、关闭语义、假设审计、`exec_closure` |
 | `theories/ILPending.v` | IL141–IL150：`ONeedMore` 与 `More`、fuel 充分性、以 `Req` 定义的接受语言与语义等待、等待的完备性、`conn_doomed` 与 `LiveP lenient` 的否定、写出上的判定归约、`conn_b` 与 `ilw_b` 判定桥、`pending_closure` |
 | `theories/ILWeak.v` | IL131–IL140：抽象三值解码器与四个性质、前缀闭包、可延伸/不可延伸/注定失败、Weak 的刻画（`ilw_pers_or_doomed`、`ilw_cases`）、以不可延伸性判定为参数的 `ilw_b`、四个抽象分离、`weak_closure` |
 | `theories/ILRepr.v` | IL121–IL130：`qwrite` 的有限表示 `frep`、`Repr ⇔ FRepr`、表示上界、`repr_b` 判定、`ILp fam_spec` 的精确码表与在线实现（不可有限状态）、`x_inc` 的可表示性、可表示语言中的可达性分类、`repr_closure` |
