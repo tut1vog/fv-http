@@ -107,7 +107,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES230）
+## 7. 执行语义 ES（ES01–ES240）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -231,8 +231,16 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESMsgMain.vdel_iff`、`ESMsgMain.invalid_not_delivered`、`ESMsgMain.es228_step`、`ESMsgMain.levels` | 经过验证的交付恰是合法的结构交付；它们是完整消息、两端已终止、响应体是 DATA 内容 | `XInv` |
 | `ESMsgWitness.mw_refr`、`ESMsgWitness.mw_complete_invalid`、`ESMsgWitness.mw_messages` | 两种分帧交付同一消息；结构完整但不合法的消息不被验证交付；方法上下文、信息性响应与 `:status` 的实例 | 具体实例 |
 | `ESMsgMain.es230`、`ESMsgMain.es230_es220` | 任意有限执行：`MsgInv`；ES220 的全部结论；每个经过验证的交付满足 ES228 | 初态 |
+| `ESBi.qsend_shape`、`ESBi.qsend_interleave`、`ESBi.qsend_after_end`、`ESBi.qsend_reset` | 请求方向的发送：槽位、字段块与帧自动机、窗口、核心流状态的守卫；字段块未完成时不能交错；发送端终态与重置后不能发送 | 无 |
+| `ESBi.qrecv_shape`、`ESBi.qnext_block`、`ESBi.qrout_data`、`ESBi.qdel_iff` | 请求方向的接收：按序重组字段块，DATA 内容与填充，解码失败与越过窗口是连接错误；请求在重组完成且 `H2Msg.accept` 接受时交付 | 无 |
+| `ESReq.accept_head`、`ESReq.req_framing_invariance`、`ESReq.realize_req`、`ESReq.realize_req_refr` | `accept` 接受时首部检查接受且方法相同；请求的分帧不变性；合法请求可由规范分帧及其重新分帧实现 | `Refr`；`EncOK` |
+| `ESBiMain.RequestMethod`、`ESBiMain.rm_unique`、`ESBiMain.shared_identity`、`ESBiMain.meth_rm` | 提交、流身份与请求方法的映射，方法来自同一流已验证的请求首部；对固定流提交与方法唯一 | `BInv` |
+| `ESBiMain.bresp_sound`、`ESBiMain.delivered_has_method`、`ESBiMain.bqdel_sound` | 响应交付使用该流的请求方法且合法；请求交付满足 `ReqValid` | `BInv` |
+| `ESBiMain.resp_needs_head`、`ESBiMain.late_isolation`、`ESBiMain.dead_slot`、`ESBiMain.reopen_isolation` | 响应开始只要求首部已验证；重置后、关闭后与重开后的隔离 | `BInv` |
+| `ESBiMain.es240`、`ESBiMain.es240_es230` | 任意有限执行：`BInv`；响应方向是 `ESFrame` 执行；每个经过验证的响应有唯一的 `RequestMethod` 且合法；请求合法；同流请求与响应方法一致；ES230 取 `meth := bmeth s` 成立 | 初态 |
+| `ESBiWitness.bw_early`、`ESBiWitness.bw_early_es240`、`ESBiWitness.bw_gate`、`ESBiWitness.bw_reopen` | 提前响应、方法门控、重开后同一 Stream ID 的隔离 | 具体实例 |
 
-## 9. 统一不变量框架 INV（INV01–INV120）
+## 9. 统一不变量框架 INV（INV01–INV130）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -299,6 +307,8 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVMsg.MsgInv`、`INVMsg.Phase`、`INVMsg.msginv_init`、`INVMsg.msginv_step`、`INVMsg.msginv_run`、`INVMsg.phase_consistency` | 消息语义联合不变量：`XInv` 加逐流消息阶段条件；初态成立、每步保持、沿任意有限执行保持 | 无 |
 | `INVMsg.rout_mstep`、`INVMsg.rout_keeps_head`、`INVMsg.xrecv_keeps_head` | 接收端的消息更新是消息步骤；最终响应头之后消息身份不变 | `XInv` |
 | `INVMsg.malformed_no_delivery`、`ESMsgMain.body_len` | 发现畸形的一步不交付；消息体长度等于已收 DATA 内容长度 | `XInv` |
+| `INVBi.BInv`、`INVBi.binv_init`、`INVBi.binv_step`、`INVBi.binv_run`、`INVBi.binv_reach` | 双向联合不变量：`XInv`、键与提交一致、响应发送需方法已知、请求记录与连接的记账、字段块归属；初态成立、每步保持 | 无 |
+| `ESBiMain.rm_step`、`ESBiMain.rm_run`、`ESBiMain.meth_isolation` | 请求方法确定后不变；一步只能确定接收首部的那个流的方法 | 无 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
