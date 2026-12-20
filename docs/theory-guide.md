@@ -69,8 +69,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. [`smuggling-theory-summary.md`](smuggling-theory-summary.md)：SD 的定义与六条主要结论，不需要读历次报告。
 2. [`smuggling-core-v1.md`](smuggling-core-v1.md)：冻结接口、38 条核心定理、证明义务。
 3. DA 八个阶段，按顺序：[`da-independence-v1.md`](da-independence-v1.md) → [`da-carrier-v1.md`](da-carrier-v1.md) → [`da-h1-v1.md`](da-h1-v1.md) → [`da-mux-v1.md`](da-mux-v1.md) → [`da-h2obs-v1.md`](da-h2obs-v1.md) → [`da-h3obs-v1.md`](da-h3obs-v1.md) → [`da-external-v1.md`](da-external-v1.md) → [`da-external-v2.md`](da-external-v2.md)。每篇最后一节是结论表；只想知道 SD 与外部文献的关系，直接读 `da-external-v2.md` 第 10 节。
-4. ES 十三个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v13.md`](execution-semantics-v13.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略；v9 是 DA 历史的反向可达性；v10 是连接池；v11 是有限资源池的精化；v12 是客户端共享的持久连接；v13 是共享客户端与有限资源池的统一。
-5. 统一不变量框架：[`inv-v1.md`](inv-v1.md)、[`inv-v2.md`](inv-v2.md)。v1 第 1 节是现有不变量清单，第 7 节是各模型接入框架的成本；v2 是分类、依赖、模拟复合与多投影，第 6 节是依赖矩阵。
+4. ES 十四个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v14.md`](execution-semantics-v14.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略；v9 是 DA 历史的反向可达性；v10 是连接池；v11 是有限资源池的精化；v12 是客户端共享的持久连接；v13 是共享客户端与有限资源池的统一；v14 是请求与响应的对应。
+5. 统一不变量框架：[`inv-v1.md`](inv-v1.md)、[`inv-v2.md`](inv-v2.md)、[`inv-v3.md`](inv-v3.md)。v1 第 1 节是现有不变量清单，第 7 节是各模型接入框架的成本；v2 是分类、依赖、模拟复合与多投影，第 6 节是依赖矩阵；v3 是事件对应与观察迹迁移，第 1 节是分类修正。
 
 ### 证明与证伪
 

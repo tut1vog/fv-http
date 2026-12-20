@@ -3,7 +3,8 @@
     INV-II.  On top of [INVCore]; only [Stdlib] and [INVCore] are used.
 
     INV12 [kind]: the classes structure, identity, provenance, boundary,
-    lifecycle, order, authorisation; a classified family [cprop] and
+    lifecycle, order, authorisation, and (INV21) execution legality and
+    semantic agreement; a classified family [cprop] and
     its conjunction [AllK]; [inv_allk], [inv_select]: a family is
     invariant iff each member is, and so is every class of it.
     INV13 relations between properties: [Implies] (on all states),
@@ -33,7 +34,10 @@ From FvHttp Require Import INVCore.
 Import ListNotations.
 
 (** ** INV12: classes *)
-Inductive kind := KStruct | KIdent | KProv | KBound | KLife | KOrder | KAuth.
+(** [KExec] (INV21): an execution is legal (a projection is a run of the
+    single-connection system); [KSem]: two descriptions of one run agree;
+    [KBound] is kept for SD boundary safety. *)
+Inductive kind := KStruct | KIdent | KProv | KBound | KLife | KOrder | KAuth | KExec | KSem.
 
 Definition kind_eq_dec (k k' : kind) : {k = k'} + {k <> k'}.
 Proof. decide equality. Defined.

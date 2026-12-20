@@ -2,9 +2,9 @@
 # INV (invariant framework) branch: every Theorem, Lemma and Corollary in
 # theories/INV*.v is closed under the global context (no Admitted, no
 # axioms); theories/INVCore.v depends on nothing in FvHttp (only Stdlib) and
-# theories/INVCompose.v only on INVCore;
+# theories/INVCompose.v and theories/INVEvent.v only on INVCore;
 # no INV section hypothesis assumes an invariant, a preservation or a
-# simulation; the theorem names docs/inv-v1.md and docs/inv-v2.md cite exist in the sources.
+# simulation; the theorem names docs/inv-v1.md to docs/inv-v3.md cite exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -19,6 +19,10 @@ if grep -nE '^ *From FvHttp Require' theories/INVCore.v; then
 fi
 if grep -nE '^ *From FvHttp Require' theories/INVCompose.v | grep -vE 'Require Import INVCore\.$'; then
   echo "error: theories/INVCompose.v depends on an FvHttp module other than INVCore" >&2
+  exit 1
+fi
+if grep -nE '^ *From FvHttp Require' theories/INVEvent.v | grep -vE 'Require Import INVCore\.$'; then
+  echo "error: theories/INVEvent.v depends on an FvHttp module other than INVCore" >&2
   exit 1
 fi
 if grep -nE '^ *(Hypothes[ie]s?|Variables?)\b.*\b(Invariant|IndInv|Preserved|Initiated|FwdSim|FwdSimStar|EventSafe|HInvariant|Sim|Compatible|Simultaneous|DependsOn)\b' theories/INV*.v; then
@@ -41,7 +45,7 @@ check_closed "invariant-framework" "$tmp/CheckINV.v" -R _build/default/theories 
 finish_checks
 
 missing=0
-for doc in docs/inv-v1.md docs/inv-v2.md; do
+for doc in docs/inv-v1.md docs/inv-v2.md docs/inv-v3.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue

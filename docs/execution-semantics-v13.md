@@ -13,7 +13,7 @@ ES-V-B（v11，`ESRes`）证明了有限槽位、跨代复用的资源模型精�
 | ES123 统一迁移 | 前端：提交、派发（每客户端 FIFO，派发到某槽位当前代次的打开空闲连接）；资源：打开、关闭、回收、清除；后端：释放、后端步骤、提交 | `ESUnify.UStep` |
 | ES124 到 ESShare 的前向模拟 | 关系 `RS`：提交、派发相同，且 `aR u` 与 `alpha x` 满足 `ESRes.Sim`；每步由 ESShare 的零步或一步匹配 | `ESUnify.unify_share`、`ESUnify.pother_lift`、`ESUnify.share_dispatch` |
 | ES125 到 ESRes 的前向模拟 | 函数 `aR`；提交是停顿，派发对应前端追加和分配两步 | `ESUnify.unify_res`、`ESUnify.ustep_res` |
-| ES126 观察一致 | 经 ESShare 和经 ESRes 到连接池的两条复合模拟，在共同观察（请求序列、计数、日志中的应答）上相容；读方合同下，连应答所归属的请求也一致 | `ESUnify.unify_paths`、`ESUnify.unify_obs`、`ESUnify.unify_obs_full` |
+| ES126 观察一致 | 经 ESShare 和经 ESRes 到连接池的两条复合模拟，在共同观察（请求序列、计数、日志中后端读到并提交的请求）上相容；读方合同下，连每条提交所归属的派发来源也一致（这是后端请求提交的来源归属，不是 HTTP 响应到客户端的归属） | `ESUnify.unify_paths`、`ESUnify.unify_obs`、`ESUnify.unify_obs_full` |
 | ES127 身份对应 | 提交记录 →（槽位，代次，序号）与派发位置都唯一确定它 → 派发位置确定提交下标 →（客户端，客户端内序号）唯一确定提交下标 | `ESUnify.unify_ids` |
 | ES128 性质迁移 | 客户端来源、来源唯一（至多一次）、运行时身份唯一由两边已有结论联合得到；局部 SD 安全、代次隔离、生命周期直接取自 ESRes；派发 FIFO 取自 ESShare | `ESUnify.unify_safe`、`ESUnify.unify_sd`、`ESUnify.unify_gen_isolation`、`ESUnify.unify_lifecycle`、`ESUnify.unify_dispatch` |
 | ES129 顺序 | 同一客户端在同一（槽位，代次）上的两个请求按客户端顺序提交；不同槽位之间不成立 | `ESUnify.unify_client_order`、`ESUnifyWitness.unify_cross_slot` |
@@ -25,7 +25,7 @@ ES-V-B（v11，`ESRes`）证明了有限槽位、跨代复用的资源模型精�
 | --- | --- | --- | --- |
 | 前端状态 | 提交 `x_sub`、派发 `x_disp` | 请求 `q_reqs`、计数 `q_next` | 提交、派发；`aR` 把派发投影为 `q_reqs`、`length` 为 `q_next` |
 | 连接状态 | 逻辑连接列表，保存全部历史 | `N` 个槽位，只保存当前代次 | 槽位（同 ESRes） |
-| 日志 | `(连接, 序号, 应答)` | `lent`：槽位、代次、序号、来源、应答 | `lent`（同 ESRes） |
+| 日志 | `(连接, 序号, 后端读到的请求)` | `lent`：槽位、代次、序号、来源、后端读到的请求 | `lent`（同 ESRes） |
 | 调度 | 派发：任意客户端中最早未派发的请求 | 分配：下一个全局请求 | 派发：同 ESShare 的守卫，目标是槽位中的连接 |
 | 身份 | 提交下标、客户端内序号、派发位置 | （槽位，代次，序号）、来源 | 两者都有 |
 | 守卫读取 | 状态本身 | 运行时状态本身 | 前端读提交、派发和所选槽位；资源与后端只读槽位 |
@@ -68,7 +68,7 @@ ES-V-B（v11，`ESRes`）证明了有限槽位、跨代复用的资源模型精�
 
 `ESUnify.unify_paths`：两者都是统一模型到连接池的多步前向模拟。`ESUnify.paths_sim`：两条路径上得到的连接池状态都与 `aR u` 满足 `ESRes.Sim`。
 
-共同观察 `ESUnify.pobs`：请求序列、计数、日志中的应答序列。`ESUnify.unify_obs`：两条路径在 `pobs` 上相容（`INVCompose.Compatible`），证明经 `INVCompose.compatible_via` 归到统一模型自己的观察 `ESUnify.uobs`。加上每个应答归属的请求（`ESUnify.pobs_full`），需要每条提交记录都有来源，这在读方合同下成立（`ESRes.res_src`）：`ESUnify.unify_obs_full`。
+共同观察 `ESUnify.pobs`：请求序列、计数、日志中后端读到并提交的请求序列（`Q'`，是请求而不是响应）。`ESUnify.unify_obs`：两条路径在 `pobs` 上相容（`INVCompose.Compatible`），证明经 `INVCompose.compatible_via` 归到统一模型自己的观察 `ESUnify.uobs`。加上每条提交归属的派发来源（`ESUnify.pobs_full`），需要每条提交记录都有来源，这在读方合同下成立（`ESRes.res_src`）：`ESUnify.unify_obs_full`。
 
 相容性限定在这些共同观察上。两条路径得到的连接池状态的连接下标可以不同：ESRes 一侧的 `Sim` 不是函数，连接列表只由槽位代次决定到同构。连接下标、退休连接的内部状态都不在观察里。
 
@@ -86,7 +86,7 @@ ES-V-B（v11，`ESRes`）证明了有限槽位、跨代复用的资源模型精�
 
 `ESUnify.unify_ids`：完整的身份链。其余性质直接从一边取得：`ESUnify.unify_sd`（每个槽位当前连接的投影 SD 安全，`ESRes.res_sd`）、`ESUnify.unify_gen_isolation`（`ESRes.res_gen_isolation`）、`ESUnify.unify_lifecycle`（`ESRes.res_lifecycle`）、`ESUnify.unify_dispatch`（`ESShare.share_inv`）。
 
-`ESUnify.unify_classes` 把这些不变量按 INV12 的类别列出并一次证明（`INVCompose.inv_allk`）；`ESUnify.unify_no_auth`：授权类为空，没有建模。
+`ESUnify.unify_classes` 把这些不变量按 INV12 的类别列出并一次证明（`INVCompose.inv_allk`）；`ESUnify.unify_no_auth`：授权类为空，没有建模。INV21 修正了其中 `ESUnify.ULocal` 的类别（执行合法，不是边界安全），并单独登记边界安全与语义一致，见 [`inv-v3.md`](inv-v3.md) 第 1 节。
 
 ## 6. ES129：顺序
 
@@ -113,7 +113,7 @@ ES-V-B（v11，`ESRes`）证明了有限槽位、跨代复用的资源模型精�
 ## 8. 限制
 
 1. 只有请求方向；响应、重试、中止、多路复用、连接迁移都没有建模。
-2. 观察一致只覆盖请求序列、计数、应答及其归属；连接下标与退休连接内部状态不在观察里。
+2. 观察一致只覆盖请求序列、计数、后端提交的请求及其派发来源；连接下标与退休连接内部状态不在观察里。
 3. “授权”只指派发记录确定的来源，不涉及应用权限或响应归属。
 4. 同一槽位跨代次的提交顺序未写成定理。
 5. 全部结论是模型内的证明，没有在任何真实实现或环境中运行。
