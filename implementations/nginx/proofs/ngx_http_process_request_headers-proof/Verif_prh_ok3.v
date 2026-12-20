@@ -12,7 +12,7 @@ Local Open Scope logic.
 Ltac change_compspecs_warning A cs cs' ::= idtac.
 Ltac tcs := solve [entailer!; first [apply isptr_is_pointer_or_null; auto | auto]].
 Ltac fw := forward; try tcs.
-Ltac unf := unfold req_mem, req_fields, prefix_fields, buf_rep, buf_val.
+Ltac unf := unfold req_mem, req_fields, pfx_fields, buf_rep.
 Ltac rsimpl := cbn [s_buf s_m s_pf s_rl s_cnt s_ling s_hst s_lv s_cf s_els s_h s_ob set_h set_ob set_buf set_par set_rl
   set_cnt set_ling set_hst set_lv set_cf set_els] in *.
 

@@ -72,14 +72,30 @@ Definition opt_ptr (buf : val) (o : option Z) (v0 : val) : val :=
 Definition opt_int (o : option Z) (v0 : val) : val :=
   match o with Some z => vb z | None => v0 end.
 
-(** [*r], with [state], [header_hash], [lowcase_index] = [stv], [hv], [iv]
-    and the other written fields from [m]. *)
-Definition req_rep (fx : fixed) (buf : val) (stv hv iv : Z) (m : pm) : reptype treq :=
-  (f_up fx, (opt_int (inv m) (f_inv fx),
-  (Vlong (Int64.repr stv), (Vlong (Int64.repr hv), (Vlong (Int64.repr iv),
-  (map vb (lc m),
-  (opt_ptr buf (hns m) (f_hns fx), (opt_ptr buf (hne m) (f_hne fx),
-  (opt_ptr buf (hvs m) (f_hvs fx), opt_ptr buf (hve m) (f_hve fx)))))))))).
+(** The fields of [*r] the function reads or writes, one [field_at] each,
+    with [state], [header_hash], [lowcase_index] = [stv], [hv], [iv] and
+    the other written fields from [m].  [*r] is the [ngx_http_request_t] of
+    [clight/_shared/ngx_http_shim.h] (UL, 47 fields), shared with the
+    caller: the contract owns these 10 fields and leaves the others (and the
+    padding) to the caller's frame.  Before UL the unit had its own
+    10-field struct and the contract held all of it with one [data_at]. *)
+Definition req_at (shr : share) (fx : fixed) (buf : val) (stv hv iv : Z) (m : pm) (r : val)
+    : list mpred :=
+  [ field_at shr treq (DOT _upstream) (f_up fx) r;
+    field_at shr treq (DOT _invalid_header) (opt_int (inv m) (f_inv fx)) r;
+    field_at shr treq (DOT _state) (Vlong (Int64.repr stv)) r;
+    field_at shr treq (DOT _header_hash) (Vlong (Int64.repr hv)) r;
+    field_at shr treq (DOT _lowcase_index) (Vlong (Int64.repr iv)) r;
+    field_at shr treq (DOT _lowcase_header) (map vb (lc m)) r;
+    field_at shr treq (DOT _header_name_start) (opt_ptr buf (hns m) (f_hns fx)) r;
+    field_at shr treq (DOT _header_name_end) (opt_ptr buf (hne m) (f_hne fx)) r;
+    field_at shr treq (DOT _header_start) (opt_ptr buf (hvs m) (f_hvs fx)) r;
+    field_at shr treq (DOT _header_end) (opt_ptr buf (hve m) (f_hve fx)) r ].
+
+(** [b->pos] and [b->last], the two fields of [*b] the function uses
+    (before UL the unit's [ngx_buf_t] had only these two). *)
+Definition buf_at (shb : share) (p l : val) (b : val) : list mpred :=
+  [ field_at shb tbuf (DOT _pos) p b; field_at shb tbuf (DOT _last) l b ].
 
 (** What the call stores in [r->state], [header_hash], [lowcase_index]
     and [b->pos]. *)
@@ -124,8 +140,9 @@ Definition ngx_http_parse_header_line_spec :=
           is_pointer_or_null (f_up fx))
     PARAMS (r; b; Vlong (Int64.repr au))
     GLOBALS (gv)
-    SEP (data_at shr treq (req_rep fx buf (pst_code st0) h0 i0 (init st0 h0 i0 (bytes lc0) hs0)) r;
-         data_at shb tbuf (offset_val pos buf, offset_val (Zlength s) buf) b;
+    SEP (fold_right_sepcon (req_at shr fx buf (pst_code st0) h0 i0 (init st0 h0 i0 (bytes lc0) hs0) r);
+         field_at shb tbuf (DOT _pos) (offset_val pos buf) b;
+         field_at shb tbuf (DOT _last) (offset_val (Zlength s) buf) b;
          data_at shs (tarray tuchar (Zlength s)) (map Vubyte s) buf;
          data_at shl (tarray tuchar 256) (map vb lowcase_table) (gv _lowcase);
          data_at Ers (tarray tschar 5) (map Vbyte http_lit) (gv ___stringlit_1);
@@ -133,13 +150,14 @@ Definition ngx_http_parse_header_line_spec :=
   POST [ tlong ]
     PROP ()
     RETURN (Vlong (Int64.repr (ret_code (phl s pos au fx st0 h0 i0 lc0 hs0))))
-    SEP (data_at shr treq
-           (req_rep fx buf (out_state (phl s pos au fx st0 h0 i0 lc0 hs0) st0)
-                           (out_hash (phl s pos au fx st0 h0 i0 lc0 hs0) h0)
-                           (out_idx (phl s pos au fx st0 h0 i0 lc0 hs0) i0)
-                           (out_m (phl s pos au fx st0 h0 i0 lc0 hs0))) r;
-         data_at shb tbuf (offset_val (out_pos (phl s pos au fx st0 h0 i0 lc0 hs0) pos (Zlength s)) buf,
-                           offset_val (Zlength s) buf) b;
+    SEP (fold_right_sepcon
+           (req_at shr fx buf (out_state (phl s pos au fx st0 h0 i0 lc0 hs0) st0)
+                              (out_hash (phl s pos au fx st0 h0 i0 lc0 hs0) h0)
+                              (out_idx (phl s pos au fx st0 h0 i0 lc0 hs0) i0)
+                              (out_m (phl s pos au fx st0 h0 i0 lc0 hs0)) r);
+         field_at shb tbuf (DOT _pos)
+           (offset_val (out_pos (phl s pos au fx st0 h0 i0 lc0 hs0) pos (Zlength s)) buf) b;
+         field_at shb tbuf (DOT _last) (offset_val (Zlength s) buf) b;
          data_at shs (tarray tuchar (Zlength s)) (map Vubyte s) buf;
          data_at shl (tarray tuchar 256) (map vb lowcase_table) (gv _lowcase);
          data_at Ers (tarray tschar 5) (map Vbyte http_lit) (gv ___stringlit_1);
@@ -462,22 +480,33 @@ Ltac wvp_buf :=
 (** Keep [simpl] from unfolding the 256-entry table. *)
 Opaque lowcase_table.
 
+(** [*r]'s and [*b]'s fields as separate items of [SEP]. *)
+Ltac ro := unfold req_at, buf_at in *; cbn [app] in *.
+
+Lemma sep_open (P : list Prop) (Q : list localdef) (L R : list mpred) (A : mpred) :
+  A = fold_right_sepcon L ->
+  PROPx P (LOCALx Q (SEPx (A :: R))) = PROPx P (LOCALx Q (SEPx (L ++ R))).
+Proof.
+  intros ->. unfold PROPx, LOCALx, SEPx. extensionality rho.
+  rewrite fold_right_sepcon_app. reflexivity.
+Qed.
+
 (** The loop's [continue] assertion: the byte at [k] has been consumed. *)
 Definition CONT shr shb shs shl r b buf s pos au fx st0 h0 i0 lc0 hs0 gv : environ -> mpred :=
   EX k : Z, EX m : pm,
-  PROP (pos <= k < Zlength s;
+  PROPx [pos <= k < Zlength s;
         run (negb (au =? 0)) (is_up (f_up fx)) (bytes s) pos (sublist pos (k + 1) (bytes s))
             (init st0 h0 i0 (bytes lc0) hs0) = OAgain m;
-        ok (k + 1) m)
-  LOCAL (temp _p (offset_val k buf); temp _state (Vint (Int.repr (pst_code (st m))));
+        ok (k + 1) m]
+  (LOCALx [temp _p (offset_val k buf); temp _state (Vint (Int.repr (pst_code (st m))));
          temp _hash (Vlong (Int64.repr (hsh m))); temp _i (Vlong (Int64.repr (idx m)));
-         gvars gv; temp _r r; temp _b b; temp _allow_underscores (Vlong (Int64.repr au)))
-  SEP (dat shr treq (req_rep fx buf (pst_code st0) h0 i0 m) r;
-       dat shb tbuf (offset_val pos buf, offset_val (Zlength s) buf) b;
-       dat shs (tarray tuchar (Zlength s)) (map Vubyte s) buf;
+         gvars gv; temp _r r; temp _b b; temp _allow_underscores (Vlong (Int64.repr au))]
+  (SEPx (req_at shr fx buf (pst_code st0) h0 i0 m r ++
+        buf_at shb (offset_val pos buf) (offset_val (Zlength s) buf) b ++
+      [dat shs (tarray tuchar (Zlength s)) (map Vubyte s) buf;
        dat shl (tarray tuchar 256) (map vb lowcase_table) (gv _lowcase);
        dat Ers (tarray tschar 5) (map Vbyte http_lit) (gv ___stringlit_1);
-       valid_pointer (f_up fx)).
+       valid_pointer (f_up fx)]))).
 
 (** Turn comparison facts in hypotheses into [Z] facts. *)
 Ltac zhyps :=
@@ -568,7 +597,7 @@ Ltac cont_gen brk m' :=
     assert (Hs : step au up s k c m = RCont m') by solve_step;
     rewrite Hs in Hn; simpl lift in Hn;
     (match brk with true => forward | false => idtac end);
-    unfold CONT; Exists k m'; unfold req_rep; simpl_m;
+    unfold CONT; Exists k m'; ro; simpl_m;
     entailer!!;
     [ first [ solve [eapply step_ok; [lia | eassumption | exact Hs]]
             | split; [eapply step_ok; [lia | eassumption | exact Hs] | fix_vals]
@@ -590,8 +619,8 @@ Ltac stop R :=
     assert (Hq : forall m', lift k R <> OAgain m') by (simpl; let E := fresh in intros ? E; discriminate E);
     specialize (Hp Hq); clear Hq;
     repeat forward;
-    rewrite Hp; unfold out_state, out_hash, out_idx, out_pos, out_m, ret_code, lift, req_rep;
-    simpl_m; entailer!!; fix_vals
+    rewrite Hp; unfold out_state, out_hash, out_idx, out_pos, out_m, ret_code, lift;
+    ro; cbn [fold_right_sepcon]; simpl_m; entailer!!; fix_vals
   end.
 
 (** [forward_if] on [if (..) t = ..; else t = ..;]: the post is the current
@@ -629,7 +658,7 @@ Ltac bool_branch :=
 (** After the inner [switch (ch)], [break] out of the outer one. *)
 Ltac after_inner :=
   unfold CONT; let k' := fresh "k'" in let m' := fresh "m'" in
-  Intros k' m'; forward; Exists k' m'; entailer!!.
+  Intros k' m'; forward; Exists k' m'; ro; entailer!!.
 
 (** Discharge the switch cases that cannot be taken. *)
 Ltac kill_cases :=
@@ -647,48 +676,49 @@ Proof.
   set (UP := is_up (f_up fx)).
   set (m0 := init st0 h0 i0 (bytes lc0) hs0).
   assert (Hbs : Zlength bs = n) by (subst bs n; unfold bytes; apply Zlength_map).
-  unfold req_rep.
+  rewrite (sep_open _ _ (req_at _ _ _ _ _ _ _ _)) by reflexivity.
+  ro.
   forward. forward. forward. forward. forward.
   rewrite Int64.unsigned_repr by (destruct st0; simpl; rep_lia).
   assert_PROP (field_compatible (tarray tuchar n) [] buf) as FCb by entailer!.
   assert (Pbuf : isptr buf) by (destruct FCb; auto).
   assert (LEN := array_len_fits _ _ FCb).
   forward_loop (EX k : Z, EX m : pm,
-    PROP (pos <= k <= n; run AU UP bs pos (sublist pos k bs) m0 = OAgain m; ok k m)
-    LOCAL (temp _p (offset_val k buf); temp _state (Vint (Int.repr (pst_code (st m))));
+    PROPx [pos <= k <= n; run AU UP bs pos (sublist pos k bs) m0 = OAgain m; ok k m]
+  (LOCALx [temp _p (offset_val k buf); temp _state (Vint (Int.repr (pst_code (st m))));
            temp _hash (Vlong (Int64.repr (hsh m))); temp _i (Vlong (Int64.repr (idx m)));
-           gvars gv; temp _r r; temp _b b; temp _allow_underscores (Vlong (Int64.repr au)))
-    SEP (dat shr treq (req_rep fx buf (pst_code st0) h0 i0 m) r;
-         dat shb tbuf (offset_val pos buf, offset_val n buf) b;
-         dat shs (tarray tuchar n) (map Vubyte s) buf;
-         dat shl (tarray tuchar 256) (map vb lowcase_table) (gv _lowcase);
-         dat Ers (tarray tschar 5) (map Vbyte http_lit) (gv ___stringlit_1);
-         valid_pointer (f_up fx)))
+           gvars gv; temp _r r; temp _b b; temp _allow_underscores (Vlong (Int64.repr au))]
+  (SEPx (req_at shr fx buf (pst_code st0) h0 i0 m r ++
+          buf_at shb (offset_val pos buf) (offset_val n buf) b ++
+         [dat shs (tarray tuchar n) (map Vubyte s) buf;
+          dat shl (tarray tuchar 256) (map vb lowcase_table) (gv _lowcase);
+          dat Ers (tarray tschar 5) (map Vbyte http_lit) (gv ___stringlit_1);
+          valid_pointer (f_up fx)]))))
   continue: (CONT shr shb shs shl r b buf s pos au fx st0 h0 i0 lc0 hs0 gv)
   break: (EX m : pm,
-    PROP (run AU UP bs pos (sublist pos n bs) m0 = OAgain m; ok n m)
-    LOCAL (temp _p (offset_val n buf); temp _state (Vint (Int.repr (pst_code (st m))));
+    PROPx [run AU UP bs pos (sublist pos n bs) m0 = OAgain m; ok n m]
+  (LOCALx [temp _p (offset_val n buf); temp _state (Vint (Int.repr (pst_code (st m))));
            temp _hash (Vlong (Int64.repr (hsh m))); temp _i (Vlong (Int64.repr (idx m)));
-           gvars gv; temp _r r; temp _b b; temp _allow_underscores (Vlong (Int64.repr au)))
-    SEP (dat shr treq (req_rep fx buf (pst_code st0) h0 i0 m) r;
-         dat shb tbuf (offset_val pos buf, offset_val n buf) b;
-         dat shs (tarray tuchar n) (map Vubyte s) buf;
-         dat shl (tarray tuchar 256) (map vb lowcase_table) (gv _lowcase);
-         dat Ers (tarray tschar 5) (map Vbyte http_lit) (gv ___stringlit_1);
-         valid_pointer (f_up fx))).
-  - Exists pos m0. entailer!!.
+           gvars gv; temp _r r; temp _b b; temp _allow_underscores (Vlong (Int64.repr au))]
+  (SEPx (req_at shr fx buf (pst_code st0) h0 i0 m r ++
+          buf_at shb (offset_val pos buf) (offset_val n buf) b ++
+         [dat shs (tarray tuchar n) (map Vubyte s) buf;
+          dat shl (tarray tuchar 256) (map vb lowcase_table) (gv _lowcase);
+          dat Ers (tarray tschar 5) (map Vbyte http_lit) (gv ___stringlit_1);
+          valid_pointer (f_up fx)])))).
+  - Exists pos m0. ro. entailer!!.
     rewrite sublist_nil. split; [reflexivity|]. apply init_ok.
     + unfold bytes. rewrite Zlength_map. auto.
     + intro E. destruct (H5 E) as (? & ? & ?). auto.
   - Intros k m. rename H7 into Hk, H8 into Hrun, H9 into Hok.
     pose proof Hok as [Hlc Hnm].
-    unfold req_rep.
+    ro.
     forward.
     forward_if.
     { apply test_order_offsets; [auto | wvp_buf | wvp_buf]. }
     2: { rewrite (cmp_lt_buf n) in H7 by (auto; lia).
          destruct (Z.ltb_spec k n); [unfold typed_false in H7; simpl in H7; discriminate|].
-         forward. Exists m. replace k with n in * by lia. entailer!!. }
+         forward. Exists m. replace k with n in * by lia. ro. entailer!!. }
     rewrite (cmp_lt_buf n) in H7 by (auto; lia).
     destruct (Z.ltb_spec k n) as [Hkn|]; [|unfold typed_true in H7; simpl in H7; discriminate].
     clear H7.
@@ -851,12 +881,13 @@ Proof.
 
   - (* p++ *)
     unfold CONT. Intros k m. forward.
-    Exists (k + 1) m. entailer!!.
+    Exists (k + 1) m. ro. entailer!!.
   - Intros m. rename H7 into Hrun, H8 into Hok.
     assert (Hp : phl s pos au fx st0 h0 i0 lc0 hs0 = OAgain m).
     { unfold phl. fold bs AU UP m0. rewrite parse_full by lia. rewrite Hbs. exact Hrun. }
-    unfold req_rep. repeat forward.
-    rewrite Hp; unfold out_state, out_hash, out_idx, out_pos, out_m, ret_code, req_rep.
+    ro. repeat forward.
+    rewrite Hp; unfold out_state, out_hash, out_idx, out_pos, out_m, ret_code.
+    ro; cbn [fold_right_sepcon].
     rewrite Int.signed_repr by (destruct (st m); simpl; rep_lia).
     entailer!!.
 Qed.

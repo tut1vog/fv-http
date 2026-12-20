@@ -25,7 +25,7 @@ Lemma part_a its S a k R :
   (a = false -> 0 < b_last (s_buf S)) -> stale_ok G S -> free_ok G -> hinv S ->
   semax Delta0
     (PROPx [] (LOCALx (loc G a)
-      (SEPx [data_at (g_sh G) tev (g_c G, vi 0) (g_rev G); frame_rep P G; conn_rep G;
+      (SEPx [ev_rep G (vi 0); frame_rep P G; conn_rep G;
              req_mem P G S k; srv_rep G (s_cf S); ghost_var gsh1 (l ++ evs_of its) g; RW P g])))
     partA
     (overridePost (MIDA P G S0 l g 0)
@@ -38,10 +38,10 @@ Proof.
   forward_if.
   { destruct a; [| match goal with H : Int64.eq _ _ = true |- _ => vm_compute in H; discriminate end].
     match goal with H : Int64.eq _ _ = true |- _ => clear H end.
-    unfold req_mem, buf_rep, buf_val. Intros.
+    unfold req_mem, buf_rep. Intros.
     pose proof Hs as (Pb & Pbp & Hpos & Hlast & Hcap & Htl & _).
     assert_PROP (field_compatible (tarray tuchar (b_cap (s_buf S))) [] (b_base (s_buf S))) as FCb by entailer!.
-    unfold req_fields, prefix_fields. Intros.
+    unfold req_fields, pfx_fields. Intros.
     fw. fw. fw. fw.
     forward_if (AFT its S).
     { apply test_eq_offsets; auto; wvp. }
@@ -50,7 +50,7 @@ Proof.
         assert (Hfull : full S) by exact H; clear H end.
       pose proof Hs as (_ & _ & _ & _ & _ & _ & Hg & _ & _ & _ & Hpf & _).
       forward_call (G, S, k, l ++ evs_of its, g).
-      { unfold req_mem, req_fields, prefix_fields, buf_rep, buf_val; cancel. }
+      { unfold req_mem, req_fields, pfx_fields, buf_rep; cancel. }
       { split.
         - (* between lines header_name_start is initialised *)
           intros _. destruct (full_hns S Hs Hfull) as [-> | (a0 & _ & -> & _)];
@@ -64,8 +64,8 @@ Proof.
         assert (rv = NGX_ERROR /\ S' = S) as [-> ->].
         { destruct Hrv as [[[E|E] ->] | [E _]]; subst rv; try discriminate; auto;
           match goal with H : Vlong _ = Vlong _ |- _ => inversion H end. }
-        unfold conn_rep.
-        forward_call (G, S, k', (g_r G, (g_lg G, g_ct G)), 500,
+        unfold conn_rep, conn_val. Intros rd rv pl er.
+        forward_call (G, S, k', (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 500,
                       (l ++ evs_of its) ++ [EvAlloc NGX_ERROR (b_ptr (s_buf S))], g, @nil val).
         { unfold pend_rep; simpl iter_sepcon. cancel. }
         Intros cv.
@@ -86,11 +86,11 @@ Proof.
         set (e0 := EvAlloc NGX_DECLINED (b_ptr (s_buf S))).
         destruct (full_hns S Hs Hfull) as [Hn | (a0 & Ha0 & Hp & Hline)].
         { rewrite Hn. fw. fw. forward_if; [| contradiction].
-          unfold conn_rep. fw.
+          unfold conn_rep, conn_val. Intros rd rv pl er. fw.
           sep_apply (frame_open P G _ngx_fmt_too_large fmt_too_large ltac:(fmt_in)).
           forward_call (LOG_INFO, g_lg G, 0, g_gv G _ngx_fmt_too_large, Ers, fmt_too_large, (l ++ evs_of its) ++ [e0], g); try (match goal with |- semax _ _ _ _ => fail 1 | _ => first [solve [cancel] | solve [repeat split; auto; try rep_lia; try apply readable_Ers; first [apply fmt_timed_out_convs | apply fmt_too_large_convs | apply fmt_too_many_convs]]] end).
           sep_apply (frame_close P G _ngx_fmt_too_large fmt_too_large ltac:(fmt_in)).
-          forward_call (G, set_ling (vi 1) S, k', (g_r G, (g_lg G, g_ct G)), 494,
+          forward_call (G, set_ling (vi 1) S, k', (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 494,
                         ((l ++ evs_of its) ++ [e0]) ++ [EvLog LOG_INFO (g_gv G _ngx_fmt_too_large) LA0], g,
                         @nil val).
           { unf; rsimpl. rewrite Hn. unfold pend_rep; simpl iter_sepcon. cancel. }
@@ -131,7 +131,7 @@ Proof.
         assert (Htl0 : b_tl (s_buf S) = []) by (apply Zlength_nil_inv; lia).
         set (len := Z.min (b_cap (s_buf S) - a0) MAX_ERR_LEN).
         assert (Hlen : 0 <= len <= b_cap (s_buf S) - a0) by (subst len; unfold MAX_ERR_LEN; lia).
-        unfold conn_rep. fw. fw.
+        unfold conn_rep, conn_val. Intros rd rv pl er. fw. fw.
         sep_apply (frame_open P G _ngx_fmt_too_long fmt_too_long ltac:(fmt_in)).
         forward_call (LOG_INFO, g_lg G, 0, g_gv G _ngx_fmt_too_long, Ers, fmt_too_long, Tsh, b_base (s_buf S),
                       b_cap (s_buf S), map Vubyte (b_bs (s_buf S)) ++ b_tl (s_buf S), a0, len,
@@ -141,7 +141,7 @@ Proof.
           try exact Hfull'; try (rewrite sublist_map; auto). }
         sep_apply (frame_close P G _ngx_fmt_too_long fmt_too_long ltac:(fmt_in)).
         set (lg1 := EvLog LOG_INFO (g_gv G _ngx_fmt_too_long) (LAS (sublist a0 (a0 + len) (b_bs (s_buf S))))).
-        forward_call (G, set_ling (vi 1) S, k', (g_r G, (g_lg G, g_ct G)), 494,
+        forward_call (G, set_ling (vi 1) S, k', (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 494,
                       ((l ++ evs_of its) ++ [e0]) ++ [lg1], g, @nil val).
         { unf; rsimpl. rewrite Hp. unfold pend_rep; simpl iter_sepcon. cancel. }
         Intros cv.

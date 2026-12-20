@@ -16,7 +16,7 @@ Local Open Scope logic.
 Ltac change_compspecs_warning A cs cs' ::= idtac.
 Ltac tcs := solve [entailer!; first [apply isptr_is_pointer_or_null; auto | auto]].
 Ltac fw := forward; try tcs.
-Ltac unf := unfold req_mem, req_fields, prefix_fields, buf_rep, buf_val.
+Ltac unf := unfold req_mem, req_fields, pfx_fields, buf_rep.
 Ltac skip_if :=
   match goal with |- semax _ (PROPx ?P (LOCALx ?Q (SEPx ?R))) _ _ =>
     forward_if (PROPx P (LOCALx Q (SEPx R))); [ discriminate | forward; entailer! | ] end.

@@ -17,7 +17,7 @@ Local Open Scope logic.
 Ltac change_compspecs_warning A cs cs' ::= idtac.
 Ltac tcs := solve [entailer!; first [apply isptr_is_pointer_or_null; auto | auto]].
 Ltac fw := forward; try tcs.
-Ltac unf := unfold req_mem, req_fields, prefix_fields, buf_rep, buf_val.
+Ltac unf := unfold req_mem, req_fields, pfx_fields, buf_rep.
 Ltac skip_if :=
   match goal with |- semax _ (PROPx ?P (LOCALx ?Q (SEPx ?R))) _ _ =>
     forward_if (PROPx P (LOCALx Q (SEPx R))); [ discriminate | forward; entailer! | ] end.
@@ -49,7 +49,7 @@ Proof.
   { unfold parsedI; rsimpl. entailer!. }
   unfold parsedI, pf_after, opt_ptr'. rsimpl. cbn [p_hns p_hve] in *.
   rewrite Ha0, Hd.
-  unfold conn_rep. fw. fw. fw. fw. fw.
+  unfold conn_rep, conn_val. Intros rd rv pl er. fw. fw. fw. fw. fw.
   assert (Hdz : 0 <= d < Zlength (b_bs (s_buf S2))) by (unfold b_last in *; lia).
   assert_PROP (offset_val d (b_base (s_buf S2)) =
                field_address (tarray tuchar (b_cap (s_buf S2))) [ArraySubsc d] (b_base (s_buf S2))) as Ead.
@@ -75,7 +75,7 @@ Proof.
       replace (a0 + (d - a0)) with d by lia. reflexivity. }
   sep_apply (frame_close P G _ngx_fmt_invalid_x fmt_invalid_x ltac:(fmt_in)).
   set (lg1 := EvLog LOG_INFO (g_gv G _ngx_fmt_invalid_x) (LASX (sublist a0 d (b_bs (s_buf S2))) x)).
-  forward_call (G, parsedI S2 m1, k, (g_r G, (g_lg G, g_ct G)), 400, (l ++ evs_of its ++ e1) ++ [lg1], g,
+  forward_call (G, parsedI S2 m1, k, (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 400, (l ++ evs_of its ++ e1) ++ [lg1], g,
                 @nil val).
   { unf. unfold parsedI, pf_after, opt_ptr'. rsimpl. cbn [p_hns p_hve] in *. rewrite Ha0, Hd.
     unfold pend_rep; simpl iter_sepcon. cancel. }

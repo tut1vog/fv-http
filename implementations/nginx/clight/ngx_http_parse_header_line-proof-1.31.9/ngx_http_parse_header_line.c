@@ -13,19 +13,17 @@
  * scripts/parse_header_difftest.sh compares this function with the verbatim
  * original.
  *
- * Shim (LP64, as in ngx_config.h / ngx_string.h / ngx_hash.h / ngx_buf.h /
- * ngx_http_request.h):
- *   - ngx_buf_t and ngx_http_request_t keep only the fields this function
- *     uses; struct tags added; the upstream is opaque.
+ * Shim: the structs are those of clight/_shared/ngx_http_shim.h (UL, the
+ * final layout of the request path), the one definition the caller
+ * ngx_http_process_request_headers.c includes too.
+ * Before UL this file had its own shim with only the fields this function
+ * uses (ngx_buf_t: pos, last; ngx_http_request_t: upstream, invalid_header,
+ * state, header_hash, lowcase_index, lowcase_header and the four header
+ * pointers).  In both:
  *   - `unsigned invalid_header:1` is a plain `unsigned`: VST does not support
  *     bitfields.  The function only stores 0 and 1 into it.
  *   - strncmp is declared, not defined (specified, not verified). */
-typedef unsigned long   size_t;
-typedef long            intptr_t;
-typedef unsigned long   uintptr_t;
-typedef unsigned char   u_char;
-typedef intptr_t        ngx_int_t;
-typedef uintptr_t       ngx_uint_t;
+#include "ngx_http_shim.h"
 
 int strncmp(const char *s1, const char *s2, size_t n);
 
@@ -38,26 +36,6 @@ int strncmp(const char *s1, const char *s2, size_t n);
 #define CR     (u_char) '\r'
 #define ngx_hash(key, c)        ((ngx_uint_t) key * 31 + c)
 #define ngx_strncmp(s1, s2, n)  strncmp((const char *) s1, (const char *) s2, n)
-
-typedef struct ngx_buf_s {
-    u_char          *pos;
-    u_char          *last;
-} ngx_buf_t;
-
-typedef struct ngx_http_upstream_s  ngx_http_upstream_t;
-
-typedef struct ngx_http_request_s {
-    ngx_http_upstream_t  *upstream;
-    unsigned              invalid_header;      /* :1 in nginx */
-    ngx_uint_t            state;
-    ngx_uint_t            header_hash;
-    ngx_uint_t            lowcase_index;
-    u_char                lowcase_header[NGX_HTTP_LC_HEADER_LEN];
-    u_char               *header_name_start;
-    u_char               *header_name_end;
-    u_char               *header_start;
-    u_char               *header_end;
-} ngx_http_request_t;
 
 /* the code after the `done:` label */
 #define JUMP_DONE                                                             \

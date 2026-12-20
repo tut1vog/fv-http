@@ -13,7 +13,7 @@ Local Open Scope logic.
 Ltac change_compspecs_warning A cs cs' ::= idtac.
 Ltac tcs := solve [entailer!; first [apply isptr_is_pointer_or_null; auto | auto]].
 Ltac fw := forward; try tcs.
-Ltac unf := unfold req_mem, req_fields, prefix_fields, buf_rep, buf_val.
+Ltac unf := unfold req_mem, req_fields, pfx_fields, buf_rep.
 Ltac rsimpl := cbn [s_buf s_m s_pf s_rl s_cnt s_ling s_hst s_lv s_cf s_els s_h s_ob set_h set_ob set_buf set_par set_rl
   set_cnt set_ling set_hst set_lv set_cf set_els] in *.
 
@@ -54,11 +54,11 @@ Proof.
     assert (Hge : c_mx (s_cf S2) <= s_cnt S2).
     { lia. }
     fw.
-    unfold conn_rep. fw.
+    unfold conn_rep, conn_val. Intros rd rv pl er. fw.
     sep_apply (frame_open P G _ngx_fmt_too_many fmt_too_many ltac:(fmt_in)).
     forward_call (LOG_INFO, g_lg G, 0, g_gv G _ngx_fmt_too_many, Ers, fmt_too_many, l ++ evs_of its ++ e1, g); try (match goal with |- semax _ _ _ _ => fail 1 | _ => first [solve [cancel] | solve [repeat split; auto; try rep_lia; try apply readable_Ers; first [apply fmt_timed_out_convs | apply fmt_too_large_convs | apply fmt_too_many_convs]]] end).
     sep_apply (frame_close P G _ngx_fmt_too_many fmt_too_many ltac:(fmt_in)).
-    forward_call (G, set_ling (vi 1) (set_cnt (s_cnt S2 + 1) D), k, (g_r G, (g_lg G, g_ct G)), 494,
+    forward_call (G, set_ling (vi 1) (set_cnt (s_cnt S2 + 1) D), k, (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 494,
                   (l ++ evs_of its ++ e1) ++ [EvLog LOG_INFO (g_gv G _ngx_fmt_too_many) LA0], g, @nil val).
     { unf. rsimpl. unfold pend_rep; simpl iter_sepcon. cancel. }
     Intros cv.
@@ -80,8 +80,8 @@ Proof.
   destruct (eq_dec p nullval) as [Hp | Hp].
   { (* push failed *)
     subst p.
-    forward_if; [| bad]. unfold conn_rep.
-    forward_call (G, set_lv lv (set_cnt (s_cnt S2 + 1) D), k2, (g_r G, (g_lg G, g_ct G)), 500,
+    forward_if; [| bad]. unfold conn_rep, conn_val. Intros rd rv pl er.
+    forward_call (G, set_lv lv (set_cnt (s_cnt S2 + 1) D), k2, (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 500,
                   (l ++ evs_of its ++ e1) ++ [EvPush nullval], g, @nil val).
     Intros cv.
     forward.

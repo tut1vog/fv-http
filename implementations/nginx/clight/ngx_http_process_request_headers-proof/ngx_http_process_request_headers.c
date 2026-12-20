@@ -31,19 +31,16 @@
  * scripts/process_request_headers_difftest.sh compares this function with
  * the verbatim original.
  *
- * Shim (LP64, as in ngx_config.h, ngx_core.h, ngx_string.h, ngx_buf.h,
- * ngx_list.h, ngx_hash.h, ngx_connection.h, ngx_event.h,
- * ngx_http_request.h, ngx_http_core_module.h):
- *   - every struct keeps only the fields this function uses, except the
- *     structs of the block shared with the header handlers' units (below:
- *     ngx_list_t, ngx_table_elt_t, ngx_connection_t, ngx_http_headers_in_t,
- *     ngx_http_request_t), which also hold the fields the handlers use;
- *     in ngx_http_request_t and ngx_buf_t the fields of the shim of
- *     ngx_http_parse_header_line (c/ngx_http_parse_header_line.c) first and in
- *     its order, so that its contract (theories/Verif_header.v) applies to
- *     the start of *r and *b; ngx_list_t is whole (only its address is used);
- *     struct tags added; ngx_log_t, ngx_pool_t, the upstream and the hash
- *     elements are opaque;
+ * Shim: the structs are those of clight/_shared/ngx_http_shim.h (UL, the
+ * final layout of the request path), the one definition that the callees
+ * ngx_http_parse_header_line.c and ngx_http_read_request_header.c include
+ * too.  Before UL this file had its own shim: every struct kept only the
+ * fields this function uses, except the block shared with the header
+ * handlers' units (ngx_list_t, ngx_table_elt_t, ngx_connection_t,
+ * ngx_http_headers_in_t, ngx_http_request_t), and ngx_http_request_t began
+ * with the fields of the shim of ngx_http_parse_header_line.  The handlers'
+ * units keep that older shim (their copies of this file are the pre-UL
+ * text).  In both:
  *   - the bitfields invalid_header:1, http_state:4, lingering_close:1 (of
  *     ngx_http_request_t), timedout:1 (of ngx_event_t and ngx_connection_t)
  *     are plain unsigned: VST does not support bitfields.  The function
@@ -54,17 +51,7 @@
  *   - the callees are declared, not defined (specified, not verified);
  *   - the function is not static, as it is in nginx: clightgen drops an
  *     unused static function. */
-typedef unsigned long   size_t;
-typedef long            ssize_t;
-typedef long            off_t;
-typedef unsigned short  in_port_t;
-typedef long            intptr_t;
-typedef unsigned long   uintptr_t;
-typedef unsigned char   u_char;
-typedef intptr_t        ngx_int_t;
-typedef uintptr_t       ngx_uint_t;
-typedef intptr_t        ngx_flag_t;
-typedef int             ngx_err_t;
+#include "ngx_http_shim.h"
 
 #define NULL            ((void *) 0)
 #define NGX_OK          0
@@ -84,173 +71,6 @@ typedef int             ngx_err_t;
 #define NGX_HTTP_REQUEST_HEADER_TOO_LARGE  494
 #define NGX_HTTP_INTERNAL_SERVER_ERROR     500
 #define NGX_HTTP_PROCESS_REQUEST_STATE     2
-
-typedef struct ngx_str_s {
-    size_t      len;
-    u_char     *data;
-} ngx_str_t;
-
-typedef struct ngx_log_s            ngx_log_t;
-typedef struct ngx_pool_s           ngx_pool_t;
-typedef struct ngx_http_upstream_s  ngx_http_upstream_t;
-typedef struct ngx_hash_elt_s       ngx_hash_elt_t;
-
-typedef struct ngx_buf_s {
-    u_char          *pos;
-    u_char          *last;
-    u_char          *start;
-    u_char          *end;
-} ngx_buf_t;
-
-typedef struct ngx_hash_s {
-    ngx_hash_elt_t  **buckets;
-    ngx_uint_t        size;
-} ngx_hash_t;
-
-typedef struct ngx_module_s {
-    ngx_uint_t        ctx_index;
-} ngx_module_t;
-
-typedef struct ngx_event_s {
-    void             *data;
-    unsigned          timedout;          /* :1 in nginx */
-} ngx_event_t;
-
-/* The structs below are the same text in the three units of the request
- * header handlers and their caller (c/ngx_http_process_request_headers.c,
- * c/ngx_http_header_handlers.c, c/ngx_http_process_host.c), so that the
- * contract of a handler and the function pointer type the caller assumes
- * speak of one layout of *r: the fields each unit uses, ngx_http_request_t
- * beginning with the shim of ngx_http_parse_header_line, the
- * ngx_table_elt_t * fields host .. cookie of ngx_http_headers_in_t in
- * nginx's order (with NGX_HTTP_GZIP, NGX_HTTP_HEADERS,
- * NGX_HTTP_X_FORWARDED_FOR, NGX_HTTP_REALIP, NGX_HTTP_DAV), which the offset
- * of an entry of ngx_http_headers_in[] names; the bitfields as plain
- * unsigned (VST does not support bitfields). */
-typedef struct ngx_list_part_s  ngx_list_part_t;
-
-struct ngx_list_part_s {
-    void             *elts;
-    ngx_uint_t        nelts;
-    ngx_list_part_t  *next;
-};
-
-typedef struct ngx_list_s {
-    ngx_list_part_t  *last;
-    ngx_list_part_t   part;
-    size_t            size;
-    ngx_uint_t        nalloc;
-    ngx_pool_t       *pool;
-} ngx_list_t;
-
-typedef struct ngx_table_elt_s  ngx_table_elt_t;
-
-struct ngx_table_elt_s {
-    ngx_uint_t        hash;
-    ngx_str_t         key;
-    ngx_str_t         value;
-    u_char           *lowcase_key;
-    ngx_table_elt_t  *next;
-};
-
-typedef struct ngx_connection_s {
-    void             *data;
-    ngx_log_t        *log;
-    unsigned          timedout;          /* :1 in nginx */
-} ngx_connection_t;
-
-typedef struct ngx_http_headers_in_s {
-    ngx_list_t        headers;
-    ngx_uint_t        count;
-    ngx_table_elt_t  *host;
-    ngx_table_elt_t  *connection;
-    ngx_table_elt_t  *if_modified_since;
-    ngx_table_elt_t  *if_unmodified_since;
-    ngx_table_elt_t  *if_match;
-    ngx_table_elt_t  *if_none_match;
-    ngx_table_elt_t  *user_agent;
-    ngx_table_elt_t  *referer;
-    ngx_table_elt_t  *content_length;
-    ngx_table_elt_t  *content_range;
-    ngx_table_elt_t  *content_type;
-    ngx_table_elt_t  *range;
-    ngx_table_elt_t  *if_range;
-    ngx_table_elt_t  *transfer_encoding;
-    ngx_table_elt_t  *te;
-    ngx_table_elt_t  *expect;
-    ngx_table_elt_t  *upgrade;
-    ngx_table_elt_t  *accept_encoding;
-    ngx_table_elt_t  *via;
-    ngx_table_elt_t  *authorization;
-    ngx_table_elt_t  *proxy_authorization;
-    ngx_table_elt_t  *keep_alive;
-    ngx_table_elt_t  *x_forwarded_for;
-    ngx_table_elt_t  *x_real_ip;
-    ngx_table_elt_t  *accept;
-    ngx_table_elt_t  *accept_language;
-    ngx_table_elt_t  *depth;
-    ngx_table_elt_t  *destination;
-    ngx_table_elt_t  *overwrite;
-    ngx_table_elt_t  *date;
-    ngx_table_elt_t  *cookie;
-    ngx_str_t         server;
-    unsigned          connection_type;   /* :2 in nginx */
-    unsigned          msie;              /* :1 in nginx */
-    unsigned          msie6;             /* :1 in nginx */
-    unsigned          opera;             /* :1 in nginx */
-    unsigned          gecko;             /* :1 in nginx */
-    unsigned          chrome;            /* :1 in nginx */
-    unsigned          safari;            /* :1 in nginx */
-    unsigned          konqueror;         /* :1 in nginx */
-} ngx_http_headers_in_t;
-
-typedef struct ngx_http_request_s  ngx_http_request_t;
-
-struct ngx_http_request_s {
-    /* the shim of ngx_http_parse_header_line */
-    ngx_http_upstream_t    *upstream;
-    unsigned                invalid_header;      /* :1 in nginx */
-    ngx_uint_t              state;
-    ngx_uint_t              header_hash;
-    ngx_uint_t              lowcase_index;
-    u_char                  lowcase_header[32];  /* NGX_HTTP_LC_HEADER_LEN */
-    u_char                 *header_name_start;
-    u_char                 *header_name_end;
-    u_char                 *header_start;
-    u_char                 *header_end;
-    /* the other fields used */
-    void                  **main_conf;
-    void                  **srv_conf;
-    ngx_pool_t             *pool;
-    ngx_buf_t              *header_in;
-    ngx_http_headers_in_t   headers_in;
-    off_t                   request_length;
-    unsigned                http_state;          /* :4 in nginx */
-    unsigned                lingering_close;     /* :1 in nginx */
-    ngx_connection_t       *connection;
-    ngx_uint_t              http_version;
-    in_port_t               port;
-};
-/* end of the shared structs */
-
-typedef ngx_int_t (*ngx_http_header_handler_pt)(ngx_http_request_t *r,
-    ngx_table_elt_t *h, ngx_uint_t offset);
-
-typedef struct ngx_http_header_s {
-    ngx_str_t                   name;
-    ngx_uint_t                  offset;
-    ngx_http_header_handler_pt  handler;
-} ngx_http_header_t;
-
-typedef struct ngx_http_core_main_conf_s {
-    ngx_hash_t        headers_in_hash;
-} ngx_http_core_main_conf_t;
-
-typedef struct ngx_http_core_srv_conf_s {
-    ngx_uint_t        max_headers;
-    ngx_flag_t        ignore_invalid_headers;
-    ngx_flag_t        underscores_in_headers;
-} ngx_http_core_srv_conf_t;
 
 extern ngx_module_t  ngx_http_core_module;
 
