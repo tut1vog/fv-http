@@ -416,9 +416,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILDecode.ilp_online_iff`、`ILDecode.ilp_not_recv_tbl` | `ILp fam_spec` 在线可实现 ⇔ 有精确码表；`recv_tbl` 不是它的码表（`Repr` 的判定未完成） | — |
 | `ILDecode.decode_closure` | IL-IV-D1 汇总 | — |
 
-## 9. 意图保持 IP（IP01–IP80）
+## 9. 意图保持 IP（IP01–IP90）
 
-除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）与 [`ip-v8.md`](ip-v8.md)（IP71–IP80）。
+除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8`、`IPLinearBridge`、`IPInstance9` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）、[`ip-v8.md`](ip-v8.md)（IP71–IP80）与 [`ip-v9.md`](ip-v9.md)（IP81–IP90）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -535,6 +535,18 @@ IP-IV-C（IP71–IP80，多跳归属与精确组合），详见 [`ip-v8.md`](ip-
 | `IPMultiBridge.chain_ri`、`IPInstance8.toy_chain_ri` | 逐跳 `RequestIntegrity` ⇒ SD 关于 `srcN n` 的端到端 `RequestIntegrity`；非空 | `OwnerFaithful` |
 | `IPMultiBridge.level2_not_level3`、`IPMultiBridge.seq_not_level2`、`IPMultiBridge.seq_level2_fixed` | 实际中间消息作见证 ⊊ 存在中间消息 ⊊ `Conforms (seq P Q)`；后两者在授权固定保留字段时相等 | `AFixes`（充分不必要） |
 | `IPSeqRIComp.listri_not_local`、`IPAttrComp.acomp_not_reflect`、`IPMultiBridge.e2e_not_local_ip` | 端到端完整性不给出逐跳完整性 | — |
+
+IP-IV-D（IP81–IP90，资源敏感的意图保持与统一表达），详见 [`ip-v9.md`](ip-v9.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPLinear.idlsound_linear`、`IPLinear.linear_idsound`、`IPLinear.linear_le` | 单射见证的带身份意图授权可靠 ⇔ `LinearSound`；它推出普通可靠与输出数 ≤ 输入数 | 同一内容类型（仅意图形式） |
+| `IPLinear.excl_linear`、`IPLinear.linear_trap`、`IPLinear.linear_unique_iff`、`IPLinear.linear_needs_dstin`、`IPLinear.linear_sub_iff` | `OExcl ∧ IdASound ⇒ LinearSound`；反向不成立（存在匹配但归属不排他）；唯一与目标有效下等价；一般地 ⇔ 存在部分单射子归属 | `OUnique`、`DstIn` |
+| `IPLinearBridge.ri_linear`、`IPInstance9.ri_linear_needs_wa`、`IPInstance9.ri_trap_sd` | `RequestIntegrity` ⇔ `LinearSound Pol X Y OriginP`；`WellAnchored` 与两个长度各不可去 | `WellAnchored`、长度 |
+| `IPLinearBridge.ri_linear_general`、`IPLinearBridge.ri_resource`、`IPLinearBridge.exclusive_amatch`、`IPInstance9.ri_not_linear3` | 不要 `WellAnchored`：⇔ `Exclusive ∧ O3Unique ∧ LinearSound`，`Exclusive` ⇔ 锚点单射分配；三元归属上的资源性质不够 | 长度 |
+| `IPLinear.linear_exact_iff`、`IPLinear.exact_unique_iff`、`IPLinear.exact_idpres` | 精确 ⇔ 可靠 ∧ 长度相等；唯一性下 ⇔ `Bij ∧ PairsIn`，保序时 ⇔ `IdPres ∧ PairsIn` | `OUnique`、`AttrWF` |
+| `IPLinearComp.linear_acomp`、`IPLinearComp.linear_acomp_needs_agree`、`IPLinearComp.linear_not_reflect`、`IPLinearComp.linear_N` | 线性可靠沿共享中间列表无条件组合；中间不一致时不组合；逆命题不成立 | 共享中间列表 |
+| `IPMultiset.linear_msub`、`IPMultiset.msub_iff`、`IPMultiset.perm_exact`、`IPMultiset.msub_not_identity` | 多重集包含 = 忘掉归属的线性可靠；置换 = 全关系上的精确；多重集不表达身份 | 内容可判定相等（计数） |
 
 ---
 
