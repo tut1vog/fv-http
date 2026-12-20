@@ -435,8 +435,8 @@ CPJ、CH 之后，调用方单元假设的被调方合同仍按调用方的结�
 | CL06 | 请求行处理 | `validate_host` | `Verif_process_line_defs.vh_spec`（主机名字节在 `REQ` 的缓冲区里） | `Verif_host.ngx_http_validate_host_spec` | **L2**：`LinkHost.validate_host_link`、`body_validate_host_caller_env` |
 | CL07a | 请求行处理 | `read_request_header` | `Verif_process_line_defs.read_spec`（在 `REQ`、`rec`、`CONF` 上重述） | `SpecReadHeader` 的合同（自己的 `req_at`、`rec`） | **L2**（UL06）：`LinkReadHeader.body_read_as_caller`、`body_read_shared_env` |
 | CL07b | 头部处理 | `read_request_header` | 在 `req_mem` 上重述 | 同上 | 同一份布局（UL），合同未连接（A） |
-| CL08a | 请求行处理 | `alloc_large_header_buffer` | `alloc_spec`（`AL`） | alloc 单元的合同 | 布局不同，未链接（A） |
-| CL08b | 头部处理 | `alloc_large_header_buffer` | 在 `req_mem` 上重述 | 同上 | 布局不同，未链接（A） |
+| CL08a | 请求行处理 | `alloc_large_header_buffer` | `alloc_spec`（`AL`） | alloc 单元的合同 | 同一布局（UL07），合同未连接（A） |
+| CL08b | 头部处理 | `alloc_large_header_buffer` | 在 `req_mem` 上重述 | 同上 | 同一布局（UL07），合同未连接（A） |
 
 ### CL02：两个单元的结构体与内存表示
 
@@ -472,7 +472,7 @@ L 分三级（链接等级，与 [`assurance.md`](assurance.md) 的 L1–L4 是�
 | CL03 parse_request_line | A | L2（UL） | 程序级链接；统一 shim 与真实 nginx 布局的对应（UL04，可信基） |
 | CL07a read_request_header | A | L2（UL06） | 程序级链接；`Gl` 中被调方的被调合同、`CONF` 的初始化（L3 义务清单）。被调方的字符串常量已改为具名数组（UL06 修正） |
 | CL07b read_request_header | A | A（原因：合同，见「CL07b 的证明义务」） | 两个单元已是同一份布局（UL06），字符串常量已分开（UL06 修正）。调用方合同表达不了被调方的前置条件：`c->read = rev` 等藏在 `conn_rep` 的存在量里，且三个被调合同会改写它们；整个调用方合同不持有 `rev->ready`、`rev->timer_set`、日志结构与 `client_header_timeout`；事件记录是半份额 `ghost_var` |
-| CL08a/b alloc_large_header_buffer | A | A | 布局不同（alloc 单元的 `ngx_buf_t` 21 个字段）；alloc 的 `AL` 与被调方后置条件之间还有书面论证（头部单元债务 0、1、3） |
+| CL08a/b alloc_large_header_buffer | A | A（原因：合同，见「CL08 的证明义务」） | 布局已统一（UL07）；调用方合同不持有被调方读写的部分资源，见下 |
 
 T3 中「被调方合同按调用方重述（A）」一项：8 条边中 5 条消掉（CL 3 条，UL 2 条），3 条留下，留下的原因由 `compare-shims.py` 给出，不是书面判断。
 
@@ -490,7 +490,7 @@ CL 留下的 5 条边都卡在同一处：两个单元各自写了一份精简�
 | UL04 | 统一 shim 与真实 nginx 的对应 | 记为可信基项（见下） | 本节、[`limitations.md`](limitations.md) |
 | UL05 | `parse_request_line` 迁移（CL03） | 完成，L2 | `Verif_request_line_defs.v`、`LinkReqLine.v` |
 | UL06 | `read_request_header`（CL07a/b） | CL07a 完成，L2；CL07b：调用方（头部处理单元）已迁移到最终布局，合同未连接 | `LinkReadHeader.v`、`proofs/_shared/LinkGen.v` |
-| UL07 | `alloc_large_header_buffer`（CL08a/b） | 未开始 | |
+| UL07 | `alloc_large_header_buffer`（CL08a/b） | alloc 单元迁到最终布局，合同逐字段（revision 2）；CL08a/b 合同未连接 | `Verif_alloc_large_defs.req_rep`、`cfg_at` |
 | UL08 | CL04、CL05 提升到 L2 | CL04 完成（随头部处理与 `parse_header_line` 迁移）；CL05 未开始（两边是前缀关系，需要先统一定义） | `LinkHeader.v` |
 | UL09 | 统一的 `CompSpecs` | `ShimEnv.CompSpecs`：共享头文件全部 21 个结构体的复合类型环境；已证包含请求行处理、`read_request_header` 两个单元的环境（`LinkReadHeader.cs_sub_caller`、`cs_sub_callee`）；其余单元未做 | `clight/_shared/ngx_http_shim_env.c`、`proofs/_shared/ShimEnv.v` |
 | UL10 | 自动化布局与链接审计 | `contract-links.tsv` 的 `level` 列为 A、L1、L2、L3；`compare-shims.py --check` 要求 L1 及以上的定理已审计、L2/L3 的定理是调用方环境（`caller_env` 列）中的 `semax_body`、A 级的边在 `a_reason` 列写明原因（布局差异，或布局相同而合同未连接）；`layout-audit.py` 读取共享头文件，并标出每个单元每个结构体的定义来源（自己的 C 或共享头文件）与对最终布局的关系；CI 把布局矩阵与 `layout-matrix.tsv` 比对 | `.github/workflows/ci.yml` |
@@ -603,7 +603,24 @@ clightgen 按字面量在文件中的位置命名为 `___stringlit_<n>`，`ident
 
 ### 之后
 
-CL07b 的合同连接（见上）。CL08a/b（UL07）的被调方合同持有整个 `ngx_buf_t`（21 个字段）与 `ngx_http_connection_t`，要先改为逐字段。CL05（UL08）的两边要先改用同一份定义。
+### UL07：alloc 单元迁到最终布局
+
+C 副本的结构体声明换成 `#include "ngx_http_shim.h"`，函数体不变。`ngx_buf_t`、`ngx_chain_t`、`ngx_bufs_t`、`ngx_module_t`、`ngx_http_connection_t` 与原来相同；`ngx_connection_t`、`ngx_http_core_srv_conf_t`、`ngx_http_request_t` 字段更多，合同改为只持有函数用到的字段：`req_rep`（`*r` 的 22 个字段，每个一条 `field_at`，原来是整个 21 字段结构体），`cfg_at` 中的 `c->pool` 与 `cscf->large_client_header_buffers`。证明原本就经 `req_split` 逐字段进行，步骤不变（单元重新编译、14 条陈述审计通过）。两条边的布局差异由此消除，`contract-links.tsv` 中 CL08a/b 的原因改为「合同」。
+
+### CL08 的证明义务（保留 A）
+
+alloc 的合同没有抽象记录（不像 `read_request_header` 的 `rec`），所以被调方要的资源只能来自调用方的读合同的前置条件。对照请求行单元（`Verif_process_line_defs.alloc_spec`：`rec tr * REQ F Sx * CONF (f_sc F) gv`）：
+
+1. `REQ` 不持有 `r->http_connection`、头部解析器的 4 个指针字段（`header_name_start` 至 `header_end`）、`r->header_in` 除 `pos`、`last`、`start`、`end` 外的 17 个字段，也不持有 `*hc`（`busy`、`nbusy`、`free`）与空闲链。`CONF` 只按 `r->srv_conf` 与全局量索引，不能指称 `hc` 或当前缓冲区，所以这些只能加入 `REQ`（CL07a 加入 `r->srv_conf` 的做法），请求行单元的全部证明与 CL03、CL06、CL07a 的链接随之重验。
+2. 分配记录 `ghost_var gsh1 l g` 与 `c->pool`、模块下标、`large_client_header_buffers` 可以放进 `CONF` 的实例（同 `RCONF`）。
+3. 搬移后旧缓冲区（结构体与字节）与新链节交给了 `hc->busy`；`AL` 的后置条件只给新缓冲区，所以 `REQ` 或 `CONF` 要持有 busy 链的表示（或以存在量吸收），这要在合同里说清。
+4. 后置条件的对应：`final` 的 crlf、too-long、limit、memory、copy/relocate 各情形对应 `AL` 的分支，`reloc_fields` 对应 `relocP`（`mine` 字段 0、5–15 与 `ptr_fields` 的 12 个字段），容量上界来自 `fre_ok` 与 `cfg_ok`。这部分是纯命题推理，没有障碍。
+
+头部处理单元（CL08b）的 `req_mem` 同样不持有 `r->http_connection`、`*hc` 与缓冲区其余字段，`conn_rep` 持有整个连接（`c->pool` 可得），另有 CL07b 第 1 条的问题。两条边都要扩充调用方的请求表示，保留 A。
+
+### 之后
+
+CL05（UL08）：两边改用同一份定义后提到 L2。CL08a 按上面 1–3 扩充 `REQ` 后链接。
 
 ## 检查
 

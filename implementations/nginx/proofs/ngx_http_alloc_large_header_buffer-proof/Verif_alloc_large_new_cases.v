@@ -22,7 +22,7 @@ Local Notation nbusy := (w_nbusy w). Local Notation fr := (w_fr w).
 
 (** The memory of the function as at entry, with [hc->free] empty. *)
 Definition orig_sep : mpred :=
-  (data_at Tsh treq (req_at c hplen hcp hb st (orig ov)) r *
+  (req_rep c hplen hcp hb st (orig ov) r *
    data_at Tsh tbuf (bufat ho hs hend) hb *
    data_at Tsh thc (busy, (vl nbusy, nullval)) hcp)%logic.
 

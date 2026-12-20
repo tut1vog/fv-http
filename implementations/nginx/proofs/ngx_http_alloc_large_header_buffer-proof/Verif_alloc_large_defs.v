@@ -133,10 +133,10 @@ Record cfg := Cf {
 }.
 
 Definition cfg_at (sh : share) (gv : globals) (c : cfg) : mpred :=
-  (data_at sh tconn (c_pool c) (c_conn c) *
+  (field_at sh tconn (DOT _pool) (c_pool c) (c_conn c) *
    data_at sh (tarray (tptr tvoid) (Zlength (c_confs c))) (c_confs c) (c_srv c) *
    data_at sh tmodule (vl (c_idx c)) (gv _ngx_http_core_module) *
-   data_at sh tcscf (vl (c_num c), vl (c_size c)) (c_cscf c))%logic.
+   field_at sh tcscf (DOT _large_client_header_buffers) (vl (c_num c), vl (c_size c)) (c_cscf c))%logic.
 
 (** The assumption about [ngx_http_get_module_srv_conf(r, ngx_http_core_module)]:
     [r->srv_conf[ngx_http_core_module.ctx_index]] is the core server
@@ -174,10 +174,37 @@ Definition fre_ok (x : fre) : Prop :=
       3 header_start, 4 header_end, 5 uri_start, 6 uri_end, 7 uri_ext,
       8 args_start, 9 request_start, 10 request_end, 11 method_end,
       12 schema_start, 13 schema_end, 14 host_start, 15 host_end.
-    [*r] with [r->header_in = hin], [r->state = st] and field [i] = [F i]. *)
-Definition req_at (c : cfg) (hplen hcp hin : val) (st : Z) (F : Z -> val) : reptype treq :=
-  (c_conn c, (c_srv c, (hin, ((hplen, F 0), (hcp, (vl st, (F 1, (F 2, (F 3, (F 4,
-  (F 5, (F 6, (F 7, (F 8, (F 9, (F 10, (F 11, (F 12, (F 13, (F 14, F 15)))))))))))))))))))).
+    [req_rep c hplen hcp hin st F r]: the fields of [*r] the function
+    uses, each a [field_at] (UL07: the final [ngx_http_request_t] has
+    more fields; before UL07 the unit's had only these and the contract
+    held all of it), with [r->header_in = hin], [r->state = st] and field
+    [i] = [F i]. *)
+Definition req_ptrs (r : val) (F : Z -> val) : mpred :=
+  (field_at Tsh treq [StructField _data; StructField _http_protocol] (F 0) r *
+  field_at Tsh treq [StructField _header_name_start] (F 1) r *
+  field_at Tsh treq [StructField _header_name_end] (F 2) r *
+  field_at Tsh treq [StructField _header_start] (F 3) r *
+  field_at Tsh treq [StructField _header_end] (F 4) r *
+  field_at Tsh treq [StructField _uri_start] (F 5) r *
+  field_at Tsh treq [StructField _uri_end] (F 6) r *
+  field_at Tsh treq [StructField _uri_ext] (F 7) r *
+  field_at Tsh treq [StructField _args_start] (F 8) r *
+  field_at Tsh treq [StructField _request_start] (F 9) r *
+  field_at Tsh treq [StructField _request_end] (F 10) r *
+  field_at Tsh treq [StructField _method_end] (F 11) r *
+  field_at Tsh treq [StructField _schema_start] (F 12) r *
+  field_at Tsh treq [StructField _schema_end] (F 13) r *
+  field_at Tsh treq [StructField _host_start] (F 14) r *
+  field_at Tsh treq [StructField _host_end] (F 15) r)%logic.
+
+Definition req_rep (c : cfg) (hplen hcp hin : val) (st : Z) (F : Z -> val) (r : val) : mpred :=
+  (field_at Tsh treq [StructField _connection] (c_conn c) r *
+   field_at Tsh treq [StructField _srv_conf] (c_srv c) r *
+   field_at Tsh treq [StructField _header_in] hin r *
+   field_at Tsh treq [StructField _len; StructField _http_protocol] hplen r *
+   field_at Tsh treq [StructField _http_connection] hcp r *
+   field_at Tsh treq [StructField _state] (Vlong (Int64.repr st)) r *
+   req_ptrs r F)%logic.
 
 (** Field [i] before the call: any value, [Znth i ov].  The function reads
     a field only on the paths named in the contract. *)
@@ -239,7 +266,7 @@ Local Open Scope logic.
 Definition final (r : val) (rl st P O : Z) (c : cfg) (hplen hcp hb : val) (ho : bufo)
     (hs hend : val) (hbytes : list val) (f : list (option Z)) (ov : list val) (busy : val)
     (nbusy : Z) (fr : fre) (ret : Z) (la : list bool) : mpred :=
-  let REQ (hin : val) (F : Z -> val) := data_at Tsh treq (req_at c hplen hcp hin st F) r in
+  let REQ (hin : val) (F : Z -> val) := req_rep c hplen hcp hin st F r in
   let HB (o : bufo) := data_at Tsh tbuf (bufat o hs hend) hb in
   let HC (b : val) (n : Z) (fl : val) := data_at Tsh thc (b, (vl n, fl)) hcp in
   let ORIG := (REQ hb (orig ov) * HB ho * HC busy nbusy (fr_cl fr) * free_at fr)%logic in
@@ -353,7 +380,7 @@ Definition alloc_large_spec :=
           fre_ok fr)
     PARAMS (r; vl rl)
     GLOBALS (gv)
-    SEP (data_at Tsh treq (req_at c (Znth 16 ov) hcp hb st (orig ov)) r;
+    SEP (req_rep c (Znth 16 ov) hcp hb st (orig ov) r;
          data_at Tsh tbuf (bufat ho hs hend) hb;
          data_at shb (tarray tuchar P) hbytes hs;
          data_at Tsh thc (busy, (vl nbusy, fr_cl fr)) hcp;

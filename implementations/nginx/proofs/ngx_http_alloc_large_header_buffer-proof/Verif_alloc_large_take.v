@@ -24,7 +24,7 @@ Proof.
   destruct fr as [fcl fb fnx fo fs fL fbytes]. unfold fre_ok in Hfr.
   cbn [fr_cl fr_b fr_next fr_o fr_s fr_len fr_bytes] in *.
   unfold vl in *.
-  set (RQ := data_at Tsh treq _ r). set (HB := data_at Tsh tbuf _ hb).
+  set (RQ := req_rep _ _ _ _ _ _ r). set (HB := data_at Tsh tbuf _ hb).
   assert_PROP (is_pointer_or_null fcl) as Pfr.
   { pose proof (free_at_ptr (Fr fcl fb fnx fo fs fL fbytes)) as FP. simpl in FP.
     go_lower. sep_apply FP. entailer!. }
