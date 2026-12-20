@@ -80,6 +80,10 @@ jobs:
         run: dune test --force
       - name: Theorem statements in README.md and docs/theorems.md match the sources
         run: python3 scripts/check-readme-theorems.py
+      - name: EV evidence files and their checker (docs/ev-protocol.md)
+        run: |
+          python3 scripts/check-ev.py
+          python3 scripts/test_check_ev.py
       - name: Profile v1 freeze (semantic sources and baseline statements)
         run: python3 scripts/check-profile-v1.py
       - name: Profile v1 freeze script regression tests

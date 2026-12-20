@@ -1,0 +1,335 @@
+{
+  "schema": "ev-claims/1",
+  "note": "EV04、EV06、EV07 的被评价主张。origin：formal 为 fv-http 的形式化结论或其直接应用；vendor 为厂商的修复声明；inferred 为 EV 构造的、读者可能从 fv-http 推出的结论（登记它们是为了检验，不代表 fv-http 作过这样的主张）。subject：framework 为对所有模型成立的定理；sd_definition 为 SD/DA 的分类与对应；current_model 为对当前版本模型的陈述；historical_impl 为对历史版本真实软件的陈述；fix 为修复声明。guarantee 取 none、model_only、conditional_impl、unconditional_impl。",
+  "claims": [
+    {
+      "id": "CLM-01",
+      "origin": "formal",
+      "subject": "sd_definition",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "按冻结的 SD v1.0，F-PG-01 所述现象（读方把发送方一条请求的内容读成另一条请求）属于 BoundaryViolation 中的 Hidden 一类。",
+      "claimed_in": "docs/da-external-v2.md 第 4、10 节（读法与对应关系；本条是 EV 把它应用到本案例）",
+      "formal_refs": [
+        "DAExternal.hidden_bv",
+        "DAExternal.core_readings"
+      ],
+      "model_version": "SD v1.0",
+      "historical_version": "Pingora < 0.5.0",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-02",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "一跳不读完 Content-Length 声明的内容就继续在同一连接上读取时，内容中的字节会被读成下一条请求；任何 RFC profile 在同样的字节上都把内容读完，所以这种读法只能来自偏离 RFC 的一方。",
+      "claimed_in": "docs/kettle-mapping.md 第 5 行（CL.0）",
+      "formal_refs": [
+        "Kettle.cl0_needs_a_deviation",
+        "Kettle.prefix_is_a_request",
+        "BodyDev.cl0_backend_smuggles",
+        "Expect.early_skip_smuggles"
+      ],
+      "model_version": "RFC 9112 参考模型与偏差词汇 BodyDev",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-03",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "服务器提前回答后关闭连接（不复用）时，配对定理成立：后端读到的请求是前端发出请求的前缀。",
+      "claimed_in": "docs/kettle-mapping.md 第 8 行",
+      "formal_refs": [
+        "Expect.pair_ngx_eclose"
+      ],
+      "model_version": "nginx 前端模型与提前回答后关闭的后端",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-04",
+      "origin": "inferred",
+      "subject": "current_model",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "fv-http 的 Pingora 0.9.1 模型（pg_req_agree、pg_default_agree）覆盖或排除 CVE-2025-4366 所涉的行为。",
+      "claimed_in": "EV 构造的可能误读：docs/pingora-profile.md 没有这样主张，登记它是为了检验读者可能作出的推论",
+      "formal_refs": [
+        "PingoraReq.pg_req_agree",
+        "PingoraReq.pingora_profile"
+      ],
+      "model_version": "Pingora 0.9.1（commit f86ffda5），httparse 1.10.1；不含 pingora-cache 与缓存命中路径",
+      "historical_version": "Pingora < 0.5.0",
+      "version_alignment": "different",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-05",
+      "origin": "inferred",
+      "subject": "historical_impl",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "Pingora 0.5.0 之前版本的读取行为可以由 fv-http 的 Pingora 模型推出。",
+      "claimed_in": "EV 构造的可能误读",
+      "formal_refs": [],
+      "model_version": "Pingora 0.9.1",
+      "historical_version": "Pingora < 0.5.0",
+      "version_alignment": "different",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-06",
+      "origin": "vendor",
+      "subject": "fix",
+      "cases": [
+        "CASE-PG-01"
+      ],
+      "text": "Pingora 0.5.0 及以后版本修复了该问题：缓存命中时不再在连接上留下未读的请求内容。",
+      "claimed_in": "SRC-CF-PINGORA；SRC-CVE-2025-4366（CNA 也是 Cloudflare，与前者不独立）",
+      "formal_refs": [],
+      "model_version": "无",
+      "historical_version": "Pingora 0.5.0",
+      "version_alignment": "unknown",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-07",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-ND-01",
+        "CASE-ND-03"
+      ],
+      "text": "任何两个 RFC profile 接受同一输入时切出的边界相同（req_unique）；所以历史上的分帧分歧至少有一方偏离 RFC。本条检验 Transfer-Encoding 两个案例（含 2022-09 的更正）是否与之一致。",
+      "claimed_in": "README「已经证明的」；docs/kettle-mapping.md 第 1 行",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "model_version": "RFC 9112 参考模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-08",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-ND-02",
+        "CASE-ND-04"
+      ],
+      "text": "与 CLM-07 同一条定理，检验两个行结束（CRLF）案例：它预言，只要两边都在 RFC 允许的取值内（含 §2.2 允许的单独 LF），分歧只能是一方接受、一方拒绝。",
+      "claimed_in": "docs/kettle-mapping.md 第 2 行",
+      "formal_refs": [
+        "Ambiguity.req_unique"
+      ],
+      "model_version": "RFC 9112 参考模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-09",
+      "origin": "formal",
+      "subject": "framework",
+      "cases": [
+        "CASE-ND-01"
+      ],
+      "text": "配对定理把「前端按自己读到的内容重新写出合规报文」作为写出器前提（qw_ok，经 Refine.compose 组合）；2022-09 公告所述代理把自己当作 chunked 的折叠字段原样以不合法值转发，正是这一前提不成立的情形。",
+      "claimed_in": "EV 对 docs/forwarding-models.md 与 theories/Refine.v 前提结构的解释",
+      "formal_refs": [
+        "ReqFwd.qw_ok",
+        "Refine.compose"
+      ],
+      "model_version": "RFC 写出器合同",
+      "historical_version": "Node.js 14/16/18（2022-09 之前）",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-10",
+      "origin": "inferred",
+      "subject": "current_model",
+      "cases": [
+        "CASE-ND-01",
+        "CASE-ND-02",
+        "CASE-ND-03",
+        "CASE-ND-04"
+      ],
+      "text": "Node.js 26.15.0 默认配置下，llhttp 拒绝字段行的单独 LF 与 obs-fold（ll_headers_refines 证明），拒绝 TE 与 CL 并存（读源码，实测 400）；因此 2022 年这几类问题在 26.15.0 上不存在。",
+      "claimed_in": "docs/node-profile.md「决策点上的取值」；结论部分是 EV 构造的推论",
+      "formal_refs": [
+        "LlhttpHeaders.ll_headers_refines",
+        "LlhttpHeaders.node_profile",
+        "LlhttpReq.node_req_agree"
+      ],
+      "model_version": "Node.js 26.15.0（commit d818f1a8），llhttp 9.5.0，默认配置",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-11",
+      "origin": "inferred",
+      "subject": "historical_impl",
+      "cases": [
+        "CASE-ND-01",
+        "CASE-ND-02",
+        "CASE-ND-03",
+        "CASE-ND-04"
+      ],
+      "text": "fv-http 的 Node.js 模型可以说明 2022 年受影响版本（14.x、16.x、18.x，llhttp 6.0.10 之前）的行为。",
+      "claimed_in": "EV 构造的可能误读",
+      "formal_refs": [],
+      "model_version": "Node.js 26.15.0，llhttp 9.5.0",
+      "historical_version": "Node.js 14.x/16.x/18.x，llhttp < 6.0.10",
+      "version_alignment": "different",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-12",
+      "origin": "vendor",
+      "subject": "fix",
+      "cases": [
+        "CASE-ND-01"
+      ],
+      "text": "2022-07 的发布（llhttp v6.0.7、v2.1.5；Node.js 14.20.0、16.16.0、18.5.0）修复了 CVE-2022-32213。",
+      "claimed_in": "SRC-NODE-2022-07",
+      "formal_refs": [],
+      "model_version": "无",
+      "historical_version": "Node.js 14.20.0、16.16.0、18.5.0",
+      "version_alignment": "unknown",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-13",
+      "origin": "vendor",
+      "subject": "fix",
+      "cases": [
+        "CASE-ND-03"
+      ],
+      "text": "2022-07 的发布修复了 CVE-2022-32215。",
+      "claimed_in": "SRC-NODE-2022-07",
+      "formal_refs": [],
+      "model_version": "无",
+      "historical_version": "Node.js 14.20.0、16.16.0、18.5.0",
+      "version_alignment": "unknown",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-14",
+      "origin": "vendor",
+      "subject": "fix",
+      "cases": [
+        "CASE-ND-02"
+      ],
+      "text": "2022-07 的发布修复了 CVE-2022-32214，16.x 上的修复版本是 16.16.0。",
+      "claimed_in": "SRC-NODE-2022-07",
+      "formal_refs": [],
+      "model_version": "无",
+      "historical_version": "Node.js 14.20.0、16.16.0、18.5.0",
+      "version_alignment": "unknown",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-15",
+      "origin": "vendor",
+      "subject": "fix",
+      "cases": [
+        "CASE-ND-01",
+        "CASE-ND-03",
+        "CASE-ND-04"
+      ],
+      "text": "2022-09 的发布（llhttp v6.0.10；Node.js 14.20.1、16.17.1、18.9.1）修复了 CVE-2022-32213 的绕过、CVE-2022-32215 的不完整修复与 CVE-2022-35256。",
+      "claimed_in": "SRC-NODE-2022-09",
+      "formal_refs": [],
+      "model_version": "无",
+      "historical_version": "Node.js 14.20.1、16.17.1、18.9.1",
+      "version_alignment": "unknown",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-16",
+      "origin": "formal",
+      "subject": "sd_definition",
+      "cases": [
+        "CASE-ND-01",
+        "CASE-ND-02",
+        "CASE-ND-03",
+        "CASE-ND-04"
+      ],
+      "text": "按冻结的 SD v1.0，可以对 Node.js 2022 年的四个案例分别给出判定（BoundaryViolation 或不是）。",
+      "claimed_in": "EV 对 SD v1.0 的检验（SD 处在现象层，见 docs/da-external-v2.md 第 2 节）",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings"
+      ],
+      "model_version": "SD v1.0",
+      "historical_version": "Node.js 14.x/16.x/18.x",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-17",
+      "origin": "formal",
+      "subject": "sd_definition",
+      "cases": [
+        "NORM"
+      ],
+      "text": "DA80 结论 4：¬HopSI（Hidden ∨ Overread）与 RFC 9112 §11.2 的定义有条件对应（C 级）。本条检验 EV-I 能否为这一对应提供独立于 DA 的证据。",
+      "claimed_in": "docs/da-external-v2.md 第 10 节",
+      "formal_refs": [
+        "DAExternal.core_readings"
+      ],
+      "model_version": "SD v1.0",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-18",
+      "origin": "formal",
+      "subject": "sd_definition",
+      "cases": [],
+      "text": "DA80 结论 5：¬Exclusive（DupRead）是 SD 主动引入的身份唯一性扩展，没有外部文献支持。",
+      "claimed_in": "docs/da-external-v2.md 第 6、10 节",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings"
+      ],
+      "model_version": "SD v1.0",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "model_only"
+    },
+    {
+      "id": "CLM-19",
+      "origin": "inferred",
+      "subject": "current_model",
+      "cases": [
+        "CASE-ND-01"
+      ],
+      "text": "Node.js 26.15.0 模型中的偏差 D8（Transfer-Encoding 的元素不必是 token，只看最后一个是否为 chunked）与 CVE-2022-32213 所述「没有正确解析和校验 Transfer-Encoding」是同一缺陷。",
+      "claimed_in": "EV 构造的对照问题；docs/node-profile.md 只列出 D8，没有这样主张",
+      "formal_refs": [
+        "NodeReq.node_dev_te_junk"
+      ],
+      "model_version": "Node.js 26.15.0，llhttp 9.5.0",
+      "historical_version": "Node.js 14.x/16.x/18.x（2022）",
+      "version_alignment": "different",
+      "guarantee": "model_only"
+    }
+  ]
+}

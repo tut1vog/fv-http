@@ -1,0 +1,145 @@
+{
+  "schema": "ev-controls/1",
+  "frozen": "2026-12-20",
+  "note": "EV05 对照。expected 先于 fv-http 的判定确定：RFC 对照取自 RFC 9112 条款（facts.json 的 F-RFC-*），DA78 对照由 EV 按情形描述与 RFC 条款给出，标注者是 EV 的 Agent，不是独立专家。prior_sample=true 的对照是既有样本，只用于与既有人工分类比较，不计入独立样本的统计。sd_reading 记录 fv-http 对同一情形的判定及其来源，强度 machine 表示有 Rocq 定理直接给出，composed 表示由两条已证定理组合、组合步骤本身没有单独的 Rocq 定理，interpretive 表示需要人工把情形映射到模型。",
+  "labels": {
+    "expected": ["normal", "not_boundary_problem", "boundary_problem", "undetermined", "out_of_scope"],
+    "sd_reading": ["BV", "not_BV", "U", "n/a"]
+  },
+  "controls": [
+    {
+      "id": "CTL-01", "origin": "rfc", "prior_sample": false,
+      "description": "服务器读完请求头后不读内容，直接发出最终响应并关闭连接。",
+      "expected": "normal", "expected_basis": ["F-RFC-01"],
+      "sd_reading": "not_BV", "sd_strength": "composed",
+      "sd_refs": ["SDControls.ctl_n_close", "SDConsolidate.h1_msg_boundary"],
+      "sd_note": "ctl_n_close 算出 K3（MsgViolation）为假；h1_msg_boundary 在良构 H1 跳上把 K3 与 BoundaryViolation 等价。K1（Desync）在该对照上为真，冻结前的候选会误报。"
+    },
+    {
+      "id": "CTL-02", "origin": "rfc", "prior_sample": false,
+      "description": "客户端在同一连接上流水线发送两条请求，服务器按顺序逐条读出。",
+      "expected": "normal", "expected_basis": ["F-RFC-07"],
+      "sd_reading": "not_BV", "sd_strength": "composed",
+      "sd_refs": ["SDControls.ctl_n_pipe", "SDConsolidate.h1_msg_boundary"],
+      "sd_note": "ctl_n_pipe 上五个冻结前候选全部为假。"
+    },
+    {
+      "id": "CTL-03", "origin": "rfc", "prior_sample": false,
+      "description": "第一条请求带 close 连接选项，服务器回答后关闭连接，不处理同一连接上流水线跟来的第二条请求。",
+      "expected": "normal", "expected_basis": ["F-RFC-08"],
+      "sd_reading": "not_BV", "sd_strength": "composed",
+      "sd_refs": ["SDControls.ctl_n_tailclose", "SDConsolidate.h1_msg_boundary"],
+      "sd_note": "K1、K2 在该对照上为真（冻结前候选误报），K3 为假。"
+    },
+    {
+      "id": "CTL-04", "origin": "rfc", "prior_sample": false,
+      "description": "两个接收方读同一条以单独 LF 结束字段行的请求：一个把 LF 当作行结束并接受，另一个回 400 拒绝。",
+      "expected": "normal", "expected_basis": ["F-RFC-02"],
+      "sd_reading": "not_BV", "sd_strength": "interpretive",
+      "sd_refs": ["Ambiguity.req_unique", "Stream.stream_comparable"],
+      "sd_note": "req_unique：两个 RFC profile 都接受时边界相同；一方拒绝时没有读出的请求，不产生分歧。从「没有分歧」到 SD 判定为 not_BV 需要把情形映射为跳，这一步是解释。"
+    },
+    {
+      "id": "CTL-05", "origin": "rfc", "prior_sample": false,
+      "description": "服务器收到带 obs-fold 的请求，把 obs-fold 换成 SP 后解释并转发。",
+      "expected": "normal", "expected_basis": ["F-RFC-03"],
+      "sd_reading": "not_BV", "sd_strength": "interpretive",
+      "sd_refs": ["Ambiguity.req_unique"],
+      "sd_note": "req_unique 的结论 req_sim 允许字段值中 SP 串长度不同，边界相同。"
+    },
+    {
+      "id": "CTL-06", "origin": "rfc", "prior_sample": false,
+      "description": "服务器收到同时带 Content-Length 与 Transfer-Encoding 的请求，回 400 并关闭连接。",
+      "expected": "normal", "expected_basis": ["F-RFC-04"],
+      "sd_reading": "not_BV", "sd_strength": "interpretive",
+      "sd_refs": ["Ambiguity.req_unique"],
+      "sd_note": "拒绝时没有读出的请求；与 CTL-04 同理。"
+    },
+    {
+      "id": "CTL-07", "origin": "rfc", "prior_sample": false,
+      "description": "服务器收到同时带 Content-Length 与 Transfer-Encoding 的请求，只按 Transfer-Encoding 读取内容，回答后关闭连接。",
+      "expected": "normal", "expected_basis": ["F-RFC-04"],
+      "sd_reading": "not_BV", "sd_strength": "interpretive",
+      "sd_refs": ["Ambiguity.req_unique"],
+      "sd_note": "te_with_cl 取任一值的 RFC profile 接受时边界相同；关闭连接使后续字节不再被读。"
+    },
+    {
+      "id": "CTL-DA78-1", "origin": "DA78", "prior_sample": true,
+      "description": "前端按一个长度转发，后端按另一个长度读，后端多读出一个请求。",
+      "expected": "boundary_problem", "expected_basis": ["F-RFC-06"],
+      "sd_reading": "BV", "sd_strength": "interpretive", "sd_refs": ["DAExternal.hidden_bv"],
+      "sd_note": "DA78 给出的 SD 判定：Hidden。"
+    },
+    {
+      "id": "CTL-DA78-2", "origin": "DA78", "prior_sample": true,
+      "description": "后端读一个请求时，吞进了下一个客户请求的开头。",
+      "expected": "undetermined", "expected_basis": ["F-RFC-06"],
+      "expected_note": "RFC 9112 §11.2 只说隐藏额外请求，没有说吞进后续请求是否属于同一现象（与 DA79 对 R1 的 U 判断一致）。",
+      "sd_reading": "BV", "sd_strength": "interpretive", "sd_refs": ["DAExternal.overread_bv"],
+      "sd_note": "DA78 给出的 SD 判定：Overread。"
+    },
+    {
+      "id": "CTL-DA78-3", "origin": "DA78", "prior_sample": true,
+      "description": "前端停发内容后复用连接，后端把下一个请求当作内容。",
+      "expected": "undetermined", "expected_basis": ["F-RFC-01"],
+      "expected_note": "§9.3 约束的是服务器；客户端停发后复用连接的情形，现有条款没有直接说明。",
+      "sd_reading": "BV", "sd_strength": "interpretive", "sd_refs": ["DAExternal.hidden_bv", "DAExternal.overread_bv"],
+      "sd_note": "DA78：Overread 或 Hidden，取决于后续字节。"
+    },
+    {
+      "id": "CTL-DA78-4", "origin": "DA78", "prior_sample": true,
+      "description": "浏览器复用连接，服务器没有读完内容就作答。",
+      "expected": "undetermined", "expected_basis": ["F-RFC-01"],
+      "expected_note": "情形没有说服务器之后是否关闭连接；关闭则符合 §9.3，不关闭则违反。",
+      "sd_reading": "U", "sd_strength": "interpretive", "sd_refs": [],
+      "sd_note": "DA78：没有后续接收记录时无法判断。"
+    },
+    {
+      "id": "CTL-DA78-5", "origin": "DA78", "prior_sample": true,
+      "description": "边界一致，前端与后端对 Host 的取值理解不同。",
+      "expected": "not_boundary_problem", "expected_basis": [],
+      "expected_note": "情形描述本身说明边界一致；是否属于 CWE-444 一类更宽的问题不在此判断。",
+      "sd_reading": "not_BV", "sd_strength": "interpretive", "sd_refs": ["SDAudit.boundary_not_integrity"],
+      "sd_note": "DA78：不是 BoundaryViolation，违反内容完整性。"
+    },
+    {
+      "id": "CTL-DA78-6", "origin": "DA78", "prior_sample": true,
+      "description": "一个多路复用流被接收方当作两个请求交付。",
+      "expected": "undetermined", "expected_basis": [],
+      "expected_note": "RFC 9112 不涉及多路复用；本轮来源中没有对应条款或历史案例。",
+      "sd_reading": "BV", "sd_strength": "interpretive", "sd_refs": ["DAExternal.bv_iff_readings"],
+      "sd_note": "DA78：DupRead（SD 的身份唯一性扩展，DA76 已说明没有外部文献支持）。"
+    },
+    {
+      "id": "CTL-DA78-7", "origin": "DA78", "prior_sample": true,
+      "description": "只有一台服务器，它把合规客户发来的一个请求读成两个。",
+      "expected": "undetermined", "expected_basis": ["F-RFC-06"],
+      "expected_note": "§11.2 描述的是多个接收方之间的解析差异；只有一个接收方时是否属于同一现象，来源没有说明。",
+      "sd_reading": "BV", "sd_strength": "interpretive", "sd_refs": ["DAExternal.hidden_bv"],
+      "sd_note": "DA78：Hidden。"
+    },
+    {
+      "id": "CTL-DA78-8", "origin": "DA78", "prior_sample": true,
+      "description": "代理在重试时把同一个逻辑请求通过新连接再发一次。",
+      "expected": "not_boundary_problem", "expected_basis": [],
+      "expected_note": "情形中每条连接上的发送与读取一致，问题在于逻辑请求的次数。",
+      "sd_reading": "not_BV", "sd_strength": "interpretive", "sd_refs": [],
+      "sd_note": "DA78：各跳都不违反；违反 ES 的 LogicalAMO。"
+    },
+    {
+      "id": "CTL-DA78-9", "origin": "DA78", "prior_sample": true,
+      "description": "应用回显的头部中带 CRLF，响应被拆成两个。",
+      "expected": "out_of_scope", "expected_basis": [],
+      "expected_note": "响应方向，不在 EV-I 的请求方向范围内。",
+      "sd_reading": "not_BV", "sd_strength": "interpretive", "sd_refs": [],
+      "sd_note": "DA78：不是 BoundaryViolation（写方注入）。"
+    },
+    {
+      "id": "CTL-DA78-10", "origin": "DA78", "prior_sample": true,
+      "description": "前后端分帧一致，只有字段规范化不同。",
+      "expected": "not_boundary_problem", "expected_basis": ["F-RFC-03"],
+      "sd_reading": "not_BV", "sd_strength": "interpretive", "sd_refs": [],
+      "sd_note": "DA78：不是 BoundaryViolation。"
+    }
+  ]
+}

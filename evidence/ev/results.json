@@ -1,0 +1,883 @@
+{
+  "schema": "ev-results/1",
+  "note": "每个 round 冻结后只增不改：修改形式化定义或事实基准后，新的评价写成新的 round，旧 round 保留，其哈希在 freeze.json。trusted_base 沿用 PF80 的五个维度与 PF71 的证据状态（Established、Assumed、Supported、OpenS），NA 表示该维度与本主张无关。",
+  "rounds": [
+    {
+      "round": "EV-I-r1",
+      "date": "2026-12-20",
+      "frozen": true,
+      "basis": {
+        "fvhttp_commit": "d751ae05",
+        "sd_version": "v1.0",
+        "protocol": "docs/ev-protocol.md",
+        "facts": "evidence/ev/facts.json",
+        "controls": "evidence/ev/controls.json"
+      },
+      "results": [
+        {
+          "id": "RES-01",
+          "claim": "CLM-01",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "KNOWN",
+          "evidence": {
+            "facts": [
+              "F-PG-01",
+              "F-PG-02",
+              "F-RFC-01"
+            ],
+            "controls": [],
+            "formal": [
+              "DAExternal.hidden_bv"
+            ]
+          },
+          "justification": "两份外部来源（Cloudflare 公告与 CVE 记录）都把该案例称为请求走私（CWE-444）；所述机制是未读内容留在连接上、后续字节被当作请求，与 RFC 9112 §9.3 的「剩余数据会被误读为下一条请求」一致。把这一描述读作 Hidden（读出的请求起点落在发送方一条请求的足迹内部）是解释步骤：来源没有给出字节，也没有说明哪一方是写方，所以只到 C 级。这是 SD 判定与外部标签在独立样本上一致的唯一一例。",
+          "novelty_basis": "分类本身由厂商公告与 CVE 记录给出；SD 的判定与之一致，没有增加知识。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "OpenS",
+              "note": "SD 定义的充分性：文献对应（347）Supported，专家审阅（348，O2-r）未履行",
+              "pf_ids": [
+                347,
+                348
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": "不涉及实现"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "来源经抓取工具读取，只有短引文"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-02",
+          "claim": "CLM-02",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "FORMALIZED",
+          "evidence": {
+            "facts": [
+              "F-PG-01",
+              "F-RFC-01"
+            ],
+            "controls": [],
+            "formal": [
+              "Kettle.cl0_needs_a_deviation",
+              "BodyDev.cl0_backend_smuggles",
+              "Expect.early_skip_smuggles"
+            ]
+          },
+          "justification": "历史案例中读取下游连接的一方（Pingora）在缓存命中时没有读完内容却保留连接，这正是 RFC 9112 §9.3 禁止的做法，也是 CLM-02 所说的偏离 RFC 的一方。定理在模型中成立（M）；把它对应到本案例需要假设内容由 Content-Length 定界、连接被复用（来源只说连接上留下未读字节），所以对应为 C 级。",
+          "novelty_basis": "RFC 9112 §9.3 已经写明这条要求及其后果；PortSwigger 2022 已有 CL.0 一类。fv-http 的贡献是把「RFC 读法唯一、所以必须有偏差」写成定理，属于对已有知识的形式化。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性：文法一致（303）与由此推出的充分性（304）均为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": "不涉及实现"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "来源经抓取工具读取"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-03",
+          "claim": "CLM-03",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "FORMALIZED",
+          "evidence": {
+            "facts": [
+              "F-PG-01",
+              "F-RFC-01"
+            ],
+            "controls": [
+              "CTL-01"
+            ],
+            "formal": [
+              "Expect.pair_ngx_eclose"
+            ]
+          },
+          "justification": "Cloudflare 描述的正常设计是「读完内容，否则不复用连接」，即 §9.3 的第二个选项；定理说明这一选项下没有分歧。历史问题恰好出在这一设计被跳过的路径上，与定理的前提划分一致。定理的模型是 nginx 前端加提前回答后关闭的后端，与 Pingora 的拓扑不是同一对象，所以对应为 C 级。",
+          "novelty_basis": "§9.3 已给出这一安全条件。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性：文法一致（303）与由此推出的充分性（304）均为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": "不涉及 Pingora 实现"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "来源经抓取工具读取"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-04",
+          "claim": "CLM-04",
+          "verdict": "OUT_OF_SCOPE",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-PG-03",
+              "F-PG-04"
+            ],
+            "controls": [],
+            "formal": [
+              "PingoraReq.pg_req_agree"
+            ]
+          },
+          "justification": "docs/pingora-profile.md 的模型是 pingora-core 的 v1 会话读取与 pingora-proxy 的上游写出，配置不含缓存，文档没有出现 pingora-cache 或缓存命中路径。CVE-2025-4366 只在启用缓存时出现（F-PG-03）。模型的声明范围不包括这一路径，版本也不同（0.9.1 对 < 0.5.0）。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性：文法一致（303）与由此推出的充分性（304）均为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "缓存路径没有模型"
+            },
+            "evidence": {
+              "status": "NA",
+              "note": ""
+            },
+            "deploy": {
+              "status": "Assumed",
+              "note": "默认配置，无缓存"
+            }
+          }
+        },
+        {
+          "id": "RES-05",
+          "claim": "CLM-05",
+          "verdict": "UNKNOWN",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-PG-04"
+            ],
+            "controls": [],
+            "formal": []
+          },
+          "justification": "模型版本是 0.9.1，历史版本是 0.5.0 之前；仓库中没有任何关于两版本之间读取代码差异的证据。",
+          "open_question": "需要 0.5.0 之前版本的源码对照或该版本的模型，才能判断。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "NA",
+              "note": ""
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": ""
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "历史版本没有模型"
+            },
+            "evidence": {
+              "status": "OpenS",
+              "note": "没有桥接证据"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-06",
+          "claim": "CLM-06",
+          "verdict": "UNKNOWN",
+          "evidence_level": "I",
+          "novelty": "KNOWN",
+          "evidence": {
+            "facts": [
+              "F-PG-04",
+              "F-PG-05"
+            ],
+            "controls": [],
+            "formal": []
+          },
+          "justification": "修复声明来自 Cloudflare 公告与 CVE 记录，两者的发布方都是 Cloudflare，不是彼此独立的证据。fv-http 没有 0.5.0 及以后缓存路径的模型（0.9.1 模型不含缓存），所以没有形式化保证。没有收集到第三方对修复充分性的确认。",
+          "open_question": "需要独立于厂商的证据（例如对修复提交的审阅，或带缓存路径的模型及其分帧定理）。",
+          "novelty_basis": "修复声明是厂商已有知识。",
+          "trusted_base": {
+            "logic": {
+              "status": "NA",
+              "note": ""
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": ""
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "修复版本没有模型"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "只有厂商声明"
+            },
+            "deploy": {
+              "status": "Assumed",
+              "note": "启用缓存的配置"
+            }
+          }
+        },
+        {
+          "id": "RES-07",
+          "claim": "CLM-07",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-ND-01",
+              "F-ND-03",
+              "F-ND-05",
+              "F-ND-06",
+              "F-RFC-03",
+              "F-RFC-05"
+            ],
+            "controls": [
+              "CTL-05",
+              "CTL-06",
+              "CTL-07"
+            ],
+            "formal": [
+              "Ambiguity.req_unique"
+            ]
+          },
+          "justification": "两个 Transfer-Encoding 案例的来源都把问题描述为解析器没有正确解析、校验或处理该字段，即至少一方偏离规范；2022-09 的更正（F-ND-06）进一步写明代理转发了不合法的值，这违反 §5.2 对 obs-fold 的要求（先替换为 SP 再转发）。这与定理的推论一致：分帧分歧需要偏离 RFC 的一方。来源没有给出另一方的行为，所以只能说明存在偏离方，不能说明分歧只来自它，对应为 C 级。",
+          "novelty_basis": "RFC 9112 §11.2 已说明新的分帧要求旨在降低走私；fv-http 把「RFC 内的接收方对边界没有分歧」证明为对所有 profile 成立的定理，并据此把每个分歧归到某个偏离上，这是统一解释。作为数学结论是否已有先例没有核查，所以不记为 THEORETICAL。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性：文法一致（303）与由此推出的充分性（304）均为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": "不涉及实现"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "Node.js 公告为逐字引文；描述粒度粗"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-08",
+          "claim": "CLM-08",
+          "verdict": "UNKNOWN",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ND-02",
+              "F-ND-07",
+              "F-ND-11",
+              "F-RFC-02"
+            ],
+            "controls": [
+              "CTL-04"
+            ],
+            "formal": [
+              "Ambiguity.req_unique"
+            ]
+          },
+          "justification": "RFC 9112 §2.2 允许接收方把单独 LF 当作行结束（MAY），所以「不严格使用 CRLF」本身可以在 RFC 内。来源没有说明 llhttp 具体接受了什么（单独 LF、单独 CR 还是别的字节），也没有说明另一方如何读取。因此无法判断定理的前提（两方都在 RFC 内）是否成立：若两方都在 RFC 内，定理预言不会有边界分歧，这与厂商称可导致走私并不矛盾，只说明实际行为必然超出了 MAY 的范围或另一方偏离。现有证据既不支持也不反驳。",
+          "open_question": "需要该版本 llhttp 对行结束的实际处理（源码或修复提交）以及受影响部署中另一方的行为。",
+          "clue": "对安全研究人员：「不严格使用 CRLF」在厂商描述中同时覆盖 RFC 允许的单独 LF 与不允许的其他行为，修复范围因此不清楚；按定理，有意义的分歧只能出在超出 §2.2 的那部分行为上。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性：文法一致（303）与由此推出的充分性（304）均为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "OpenS",
+              "note": "缺少行为细节"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-09",
+          "claim": "CLM-09",
+          "verdict": "SUPPORTED",
+          "evidence_level": "I",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-ND-06",
+              "F-RFC-03"
+            ],
+            "controls": [
+              "CTL-05"
+            ],
+            "formal": [
+              "ReqFwd.qw_ok",
+              "Refine.compose"
+            ]
+          },
+          "justification": "F-ND-06 描述的代理把自己按 chunked 处理的请求以不合法的 Transfer-Encoding 值转发，写出的分帧与读到的不一致；fv-http 的配对定理要求写出器写出合规且与所读一致的报文（qw_ok），因此该案例正好落在定理前提之外。这是把自然语言描述对到定理前提上，只到 I 级。",
+          "novelty_basis": "指出该更正落在配对定理的哪一条前提上，是解释性的；更正本身由厂商给出。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性：文法一致（303）与由此推出的充分性（304）均为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": "不涉及 Node.js 实现模型"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "Node.js 公告为逐字引文"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-10",
+          "claim": "CLM-10",
+          "verdict": "UNKNOWN",
+          "evidence_level": "I",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ND-01",
+              "F-ND-02",
+              "F-ND-03",
+              "F-ND-07",
+              "F-ND-11"
+            ],
+            "controls": [],
+            "formal": [
+              "LlhttpHeaders.ll_headers_refines",
+              "LlhttpReq.node_req_agree"
+            ]
+          },
+          "justification": "前半句是仓库内的结论：字段节取值由 ll_headers_refines 证明，te_with_cl 读源码，均在 26.15.0 上实测确认（不是 EV 的事实基准）。后半句要求把 2022 年的四个案例逐一映射到决策点上，但来源只给出粗粒度描述（F-ND-11），例如「没有正确处理多行 Transfer-Encoding」不对应任何一个已有决策点（llhttp 的逐字段处理在 lindex 中，读源码）。另外 D8 说明 26.15.0 对 Transfer-Encoding 元素的校验仍比 RFC 宽（见 RES-19）。",
+          "open_question": "需要把每个 CVE 的修复提交映射到 llhttp 状态或决策点上，再检查 26.15.0 的模型。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性：文法一致（303）与由此推出的充分性（304）均为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "Assumed",
+              "note": "llhttp 模型按源码逐状态转写，llparse 生成的 C 没有与模型机器比较"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "26.15.0 上有限实测"
+            },
+            "deploy": {
+              "status": "Assumed",
+              "note": "默认配置，不开 insecureHTTPParser"
+            }
+          }
+        },
+        {
+          "id": "RES-11",
+          "claim": "CLM-11",
+          "verdict": "UNKNOWN",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ND-04",
+              "F-ND-05",
+              "F-ND-08"
+            ],
+            "controls": [],
+            "formal": []
+          },
+          "justification": "模型是 Node.js 26.15.0（llhttp 9.5.0），受影响的是 14.x/16.x/18.x（llhttp 6.0.10 之前）；两者之间没有桥接证据。",
+          "open_question": "需要受影响版本的 llhttp 模型，或从 llhttp 6.0.x 到 9.5.0 的状态图差异证据。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "NA",
+              "note": ""
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": ""
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "历史版本没有模型"
+            },
+            "evidence": {
+              "status": "OpenS",
+              "note": "没有桥接证据"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-12",
+          "claim": "CLM-12",
+          "verdict": "REFUTED",
+          "evidence_level": "I",
+          "novelty": "KNOWN",
+          "evidence": {
+            "facts": [
+              "F-ND-04",
+              "F-ND-06",
+              "F-ND-08"
+            ],
+            "controls": [],
+            "formal": []
+          },
+          "justification": "2022-09 的公告称该修复可以借助 obs-fold 绕过；CVE 记录（2025-04-30 更新）把 14.20.0、16.16.0、18.5.0 列为受影响。所以「2022-07 的发布修复了 CVE-2022-32213」作为完整修复的声明被后续证据反驳。反驳来自厂商自己的更正与 CVE 记录，不来自 fv-http。",
+          "novelty_basis": "更正本身是已有知识；fv-http 没有参与发现。",
+          "trusted_base": {
+            "logic": {
+              "status": "NA",
+              "note": ""
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": ""
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "该版本没有模型"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "更正公告逐字引文；CVE 记录经抓取工具读取"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-13",
+          "claim": "CLM-13",
+          "verdict": "REFUTED",
+          "evidence_level": "I",
+          "novelty": "KNOWN",
+          "evidence": {
+            "facts": [
+              "F-ND-04",
+              "F-ND-05",
+              "F-ND-08"
+            ],
+            "controls": [],
+            "formal": []
+          },
+          "justification": "2022-09 的公告明确称 CVE-2022-32215 的修复不完整，16.16.0 与 18.7.0 仍受影响；CVE 记录的受影响范围包含 2022-07 的发布版本。",
+          "novelty_basis": "同 RES-12。",
+          "trusted_base": {
+            "logic": {
+              "status": "NA",
+              "note": ""
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": ""
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "该版本没有模型"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "更正公告逐字引文"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-14",
+          "claim": "CLM-14",
+          "verdict": "UNKNOWN",
+          "evidence_level": "I",
+          "novelty": "KNOWN",
+          "evidence": {
+            "facts": [
+              "F-ND-04",
+              "F-ND-07",
+              "F-ND-09"
+            ],
+            "controls": [],
+            "formal": []
+          },
+          "justification": "14.x、18.x 的修复版本在公告与 CVE 记录之间一致；16.x 不一致：公告说 16.16.0，CVE 记录写 16 < 16.20.0（F-ND-09）。另外 CVE-2022-35256（字段行不以 CRLF 结束）在 18.7.0 上被报告，但厂商把它作为新编号发布，没有称为 32214 的不完整修复，所以不能据此反驳。现有来源不足以判断。",
+          "open_question": "需要 16.16.0 至 16.19.x 的 llhttp 版本与修复提交，或 CVE 记录修改的说明。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "NA",
+              "note": ""
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": ""
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "该版本没有模型"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "来源之间冲突"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-15",
+          "claim": "CLM-15",
+          "verdict": "UNKNOWN",
+          "evidence_level": "I",
+          "novelty": "KNOWN",
+          "evidence": {
+            "facts": [
+              "F-ND-05",
+              "F-ND-06",
+              "F-ND-07",
+              "F-ND-08",
+              "F-ND-10"
+            ],
+            "controls": [],
+            "formal": []
+          },
+          "justification": "CVE 记录的受影响上界（14.20.1、16.17.1、18.9.1）与该修复声明一致，但 CVE 记录与公告来自同一披露流程，不构成独立确认；本轮没有收集 2022-12 之后的公告，也没有独立审阅。",
+          "open_question": "需要后续公告的检索（是否再有更正）与独立于厂商的证据。",
+          "novelty_basis": "修复声明是厂商已有知识。",
+          "trusted_base": {
+            "logic": {
+              "status": "NA",
+              "note": ""
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": ""
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "修复版本没有模型"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "只有厂商与 CNA 的记录"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-16",
+          "claim": "CLM-16",
+          "verdict": "UNKNOWN",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ND-11",
+              "F-ND-06"
+            ],
+            "controls": [],
+            "formal": [
+              "DAExternal.bv_iff_readings"
+            ]
+          },
+          "justification": "SD v1.0 处在现象层，需要知道写方发出了哪些请求、读方读出了哪些请求。Node.js 公告只描述解析器机制（F-ND-11），没有字节、拓扑或另一方的读法；唯一涉及两方的 F-ND-06 也没有说明下游如何读取不合法的值。所以在不额外假设部署的前提下，SD 无法对这四个案例给出判定。这不是 SD 的错误，而是 SD 的判定对象与厂商公告的描述层次不同（DA72 已指出 SD 在现象层）。",
+          "open_question": "需要包含两方行为的原始报告（例如 HackerOne 报告或修复提交的测试用例）；这些报告属于第三方材料，下一轮可以登记。",
+          "clue": "五个独立案例中有四个无法直接用 SD 判定：形式化定义的现象层与公告的机制层之间缺一层可核对的映射。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "OpenS",
+              "note": "SD 定义的充分性：文献对应（347）Supported，专家审阅（348，O2-r）未履行",
+              "pf_ids": [
+                347,
+                348
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "OpenS",
+              "note": "缺少现象层的事实"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-17",
+          "claim": "CLM-17",
+          "verdict": "UNKNOWN",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-RFC-06"
+            ],
+            "controls": [
+              "CTL-DA78-1",
+              "CTL-DA78-2",
+              "CTL-DA78-7"
+            ],
+            "formal": [
+              "DAExternal.core_readings"
+            ]
+          },
+          "justification": "EV-I 使用的 RFC 9112 正是 DA 的来源 R1（SRC-RFC9112 已标注 prior_use），不能算作独立证据；对照中与 §11.2 相关的三个 DA78 情形也是既有样本。DA 的对应不是由 SD 判定反推出 RFC 的标签，所以没有严格意义上的循环；但它也没有得到 DA 之外的确认。EV-I 中唯一独立支持 ¬HopSI 外部对应的是 CASE-PG-01（RES-01），它对应的是厂商标签与 CWE-444，不是 RFC §11.2。O2.1 维持 C 级。",
+          "open_question": "需要 DA78 规范下的第三方审阅（O2-r）。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "OpenS",
+              "note": "SD 定义的充分性：文献对应（347）Supported，专家审阅（348，O2-r）未履行",
+              "pf_ids": [
+                347,
+                348
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "文献对应 347 为 Supported",
+              "pf_ids": [
+                347
+              ]
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-18",
+          "claim": "CLM-18",
+          "verdict": "OUT_OF_SCOPE",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [],
+            "controls": [
+              "CTL-DA78-6"
+            ],
+            "formal": [
+              "DAExternal.bv_iff_readings"
+            ]
+          },
+          "justification": "EV-I 的案例都是 HTTP/1.1，没有多路复用，不能检验身份唯一性扩展；对应的 DA78 情形 6 的 expected 也是 undetermined。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "OpenS",
+              "note": "SD 定义的充分性：文献对应（347）Supported，专家审阅（348，O2-r）未履行",
+              "pf_ids": [
+                347,
+                348
+              ]
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "OpenS",
+              "note": "本轮无相关来源"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-19",
+          "claim": "CLM-19",
+          "verdict": "UNKNOWN",
+          "evidence_level": "I",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ND-01",
+              "F-ND-06",
+              "F-ND-11"
+            ],
+            "controls": [],
+            "formal": [
+              "NodeReq.node_dev_te_junk",
+              "LlhttpReq.node_req_agree"
+            ]
+          },
+          "justification": "CVE-2022-32213 的描述只说没有正确解析和校验，没有说明是哪一方面；D8 是 26.15.0 模型中的一条偏差（证明 + 实测），版本不同。按 node_req_agree，D8 单独只造成接受与拒绝的差异，不挪动边界。所以无法判断两者是否同一缺陷。",
+          "open_question": "需要 32213 修复提交的具体改动。",
+          "clue": "对安全研究人员：llhttp 9.5.0 对 Transfer-Encoding 元素只检查最后一个是否为 chunked（D8），与 2022 年同一字段的校验问题相邻；按模型，它与另一跳的相反选择组合时才可能有意义。",
+          "novelty_basis": "D8 是否已被公开记录没有核查。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合，check-assumptions.sh 与各分支检查逐条 Print Assumptions"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约的充分性：文法一致（303）与由此推出的充分性（304）均为 Supported",
+              "pf_ids": [
+                303,
+                304
+              ]
+            },
+            "refine": {
+              "status": "Assumed",
+              "note": "llhttp 模型读源码转写"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "26.15.0 上实测"
+            },
+            "deploy": {
+              "status": "Assumed",
+              "note": "默认配置"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

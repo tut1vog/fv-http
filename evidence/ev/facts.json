@@ -1,0 +1,485 @@
+{
+  "schema": "ev-facts/1",
+  "frozen": "2026-12-20",
+  "note": "EV03 独立事实基准。statement 用中性语言转述来源，不使用 fv-http 的任何定义名或判定词（由 check-ev.py 检查）；来源自己的分类写在 source_label，只作记录，不作为 EV 的标签。只引用 independence=external 的来源。冻结后修改须开新版本，旧版本的哈希保留在 freeze.json。",
+  "cases": [
+    {
+      "id": "CASE-PG-01",
+      "title": "Pingora 缓存命中时未消费请求体（CVE-2025-4366）",
+      "component": "Pingora（pingora-proxy、pingora-cache）",
+      "independent_sample": true
+    },
+    {
+      "id": "CASE-ND-01",
+      "title": "Node.js llhttp 的 Transfer-Encoding 解析与校验（CVE-2022-32213）",
+      "component": "Node.js http 模块（llhttp）",
+      "independent_sample": true
+    },
+    {
+      "id": "CASE-ND-02",
+      "title": "Node.js llhttp 不严格以 CRLF 分隔（CVE-2022-32214）",
+      "component": "Node.js http 模块（llhttp）",
+      "independent_sample": true
+    },
+    {
+      "id": "CASE-ND-03",
+      "title": "Node.js llhttp 多行 Transfer-Encoding（CVE-2022-32215）",
+      "component": "Node.js http 模块（llhttp）",
+      "independent_sample": true
+    },
+    {
+      "id": "CASE-ND-04",
+      "title": "Node.js llhttp 字段行不以 CRLF 结束（CVE-2022-35256）",
+      "component": "Node.js http 模块（llhttp）",
+      "independent_sample": true
+    },
+    {
+      "id": "NORM",
+      "title": "RFC 9112 的规范性条款",
+      "component": "规范",
+      "independent_sample": false
+    }
+  ],
+  "facts": [
+    {
+      "id": "F-PG-01",
+      "case": "CASE-PG-01",
+      "kind": "event",
+      "statement": "Pingora 通常会把下游请求的内容读完，否则不复用该连接；在缓存命中时这一步被跳过，未读的请求内容字节留在连接上。",
+      "evidence": [
+        {
+          "source": "SRC-CF-PINGORA",
+          "locator": "正文",
+          "quote": "this logic was skipped on cache hits"
+        },
+        {
+          "source": "SRC-CVE-2025-4366",
+          "locator": "descriptions",
+          "quote": "allows malicious HTTP requests to be injected via manipulated request bodies on cache HITs"
+        }
+      ],
+      "source_label": "request smuggling；CWE-444"
+    },
+    {
+      "id": "F-PG-02",
+      "case": "CASE-PG-01",
+      "kind": "impact",
+      "statement": "来源所述的后果：留在连接上的字节可以改变发往源站的请求的头部或 URL；CVE 记录称影响同一条 HTTP/1.1 连接上的后续请求。",
+      "evidence": [
+        {
+          "source": "SRC-CF-PINGORA",
+          "locator": "正文",
+          "quote": "modify request headers and/or URL sent to customer origins"
+        },
+        {
+          "source": "SRC-CVE-2025-4366",
+          "locator": "descriptions",
+          "quote": "subsequent requests on the same HTTP/1.1 connection"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-PG-03",
+      "case": "CASE-PG-01",
+      "kind": "configuration",
+      "statement": "只在使用缓存功能时受影响：使用开源 pingora-proxy 与 pingora-cache 缓存功能的用户可能受影响；Cloudflare 自己的 CDN 中，正在灰度到部分免费计划流量的组件也受影响。",
+      "evidence": [
+        {
+          "source": "SRC-CF-PINGORA",
+          "locator": "正文",
+          "quote": "caching functionality provided in the open source pingora-proxy and pingora-cache crates"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-PG-04",
+      "case": "CASE-PG-01",
+      "kind": "affected_versions",
+      "statement": "受影响版本为 0.5.0 之前；修复版本为 0.5.0；修复提交为 fda3317ec822678564d641e7cf1c9b77ee3759ff。",
+      "versions": {
+        "affected": [
+          "< 0.5.0"
+        ],
+        "fixed": [
+          "0.5.0"
+        ]
+      },
+      "evidence": [
+        {
+          "source": "SRC-CF-PINGORA",
+          "locator": "正文",
+          "quote": "Pingora 0.5.0 or later"
+        },
+        {
+          "source": "SRC-CVE-2025-4366",
+          "locator": "affected[0].versions",
+          "quote": "0 lessThan 0.5.0 (versionType git)"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-PG-05",
+      "case": "CASE-PG-01",
+      "kind": "timeline",
+      "statement": "时间线（UTC）：2025-04-11 收到报告；2025-04-12 停止向受影响组件导流；2025-04-19 发布补丁并使缓存失效；2025-05-22 公开。来源称没有发现被利用的证据。",
+      "evidence": [
+        {
+          "source": "SRC-CF-PINGORA",
+          "locator": "Timeline",
+          "quote": "no evidence that the vulnerability was being exploited"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-ND-01",
+      "case": "CASE-ND-01",
+      "kind": "event",
+      "statement": "llhttp 没有正确解析和校验 Transfer-Encoding 字段。公告没有给出具体输入，也没有说明会导致哪两个接收方之间出现何种不一致。",
+      "evidence": [
+        {
+          "source": "SRC-NODE-2022-07",
+          "locator": "CVE-2022-32213 节",
+          "quote": "The llhttp parser in the http module does not correctly parse and validate Transfer-Encoding headers."
+        }
+      ],
+      "source_label": "HTTP Request Smuggling；CWE-444"
+    },
+    {
+      "id": "F-ND-02",
+      "case": "CASE-ND-02",
+      "kind": "event",
+      "statement": "llhttp 不严格使用 CRLF 分隔请求。公告没有给出具体输入或接收方之间不一致的形态。",
+      "evidence": [
+        {
+          "source": "SRC-NODE-2022-07",
+          "locator": "CVE-2022-32214 节",
+          "quote": "The llhttp parser in the http module does not strictly use the CRLF sequence to delimit HTTP requests."
+        }
+      ],
+      "source_label": "HTTP Request Smuggling；CWE-444"
+    },
+    {
+      "id": "F-ND-03",
+      "case": "CASE-ND-03",
+      "kind": "event",
+      "statement": "llhttp 没有正确处理多行的 Transfer-Encoding 字段。公告没有给出具体输入或接收方之间不一致的形态。",
+      "evidence": [
+        {
+          "source": "SRC-NODE-2022-07",
+          "locator": "CVE-2022-32215 节",
+          "quote": "The llhttp parser in the http module does not correctly handle multi-line Transfer-Encoding headers."
+        }
+      ],
+      "source_label": "HTTP Request Smuggling；CWE-444"
+    },
+    {
+      "id": "F-ND-04",
+      "case": "CASE-ND-01",
+      "kind": "fix_statement",
+      "statement": "2022-07-07 的公告就 CVE-2022-32213、32214、32215 三项说明：修复包含在 llhttp v6.0.7 与 v2.1.5 中，并已更新进 Node.js；发布版本为 14.20.0、16.16.0、18.5.0。",
+      "versions": {
+        "fixed": [
+          "14.20.0",
+          "16.16.0",
+          "18.5.0"
+        ]
+      },
+      "also_cases": [
+        "CASE-ND-02",
+        "CASE-ND-03"
+      ],
+      "evidence": [
+        {
+          "source": "SRC-NODE-2022-07",
+          "locator": "三节的 Impacts 段",
+          "quote": "llhttp v6.0.7 and llhttp v2.1.5 contains the fixes that were updated inside Node.js"
+        },
+        {
+          "source": "SRC-NODE-2022-07",
+          "locator": "Downloads and release details",
+          "quote": "Node.js v14.20.0 (LTS) Node.js v16.16.0 (LTS) Node.js v18.5.0 (Current)"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-ND-05",
+      "case": "CASE-ND-03",
+      "kind": "correction",
+      "statement": "2022-09-23 的公告称 CVE-2022-32215 的修复不完整：Node.js v16.16.0 与 18.7.0 中的 llhttp 仍没有正确处理多行 Transfer-Encoding；修复包含在 llhttp v6.0.10 中。",
+      "versions": {
+        "affected": [
+          "16.16.0",
+          "18.7.0"
+        ],
+        "fixed": [
+          "14.20.1",
+          "16.17.1",
+          "18.9.1"
+        ]
+      },
+      "evidence": [
+        {
+          "source": "SRC-NODE-2022-09",
+          "locator": "improper fix for CVE-2022-32215 节",
+          "quote": "Due to an incomplete fix for CVE-2022-32215, the llhttp parser in the http module in Node.js v16.16.0 and 18.7.0 still does not correctly handle multi-line Transfer-Encoding headers."
+        }
+      ],
+      "source_label": "HTTP Request Smuggling"
+    },
+    {
+      "id": "F-ND-06",
+      "case": "CASE-ND-01",
+      "kind": "correction",
+      "statement": "2022-09-23 的公告称 CVE-2022-32213 的修复可以借助 obs-fold 绕过：Node.js 的 http 模块作为代理时，把被折叠的 Transfer-Encoding 当作 chunked 处理，同时把不合法的值「chunked abc」转发给下游服务器。公告没有说明下游服务器如何读取该值。",
+      "evidence": [
+        {
+          "source": "SRC-NODE-2022-09",
+          "locator": "CVE-2022-32213 bypass via obs-fold mechanic 节",
+          "quote": "If the Node.js HTTP module is used as a proxy, then it incorrectly parses the transfer-encoding header as indicative of chunked request, while folding the headers and hence forwarding Transfer-Encoding: chunked abc which is not a valid transfer-encoding header to the downstream server."
+        }
+      ],
+      "source_label": "HTTP request smuggling"
+    },
+    {
+      "id": "F-ND-07",
+      "case": "CASE-ND-04",
+      "kind": "event",
+      "statement": "2022-09-23 的公告称 Node.js v18.7.0 的 llhttp 没有正确处理不以 CRLF 结束的字段行；作为新的 CVE 编号发布，公告没有把它说成 CVE-2022-32214 的不完整修复。",
+      "evidence": [
+        {
+          "source": "SRC-NODE-2022-09",
+          "locator": "CVE-2022-35256 节",
+          "quote": "The llhttp parser in the http module in Node.js v18.7.0 does not correctly handle header fields that are not terminated with CLRF."
+        }
+      ],
+      "source_label": "HTTP Request Smuggling；CWE-444"
+    },
+    {
+      "id": "F-ND-08",
+      "case": "CASE-ND-01",
+      "kind": "affected_versions",
+      "statement": "CVE-2022-32213 与 CVE-2022-32215 的 CVE 记录（2025-04-30 更新）把受影响范围写成 14 < 14.20.1、16 < 16.17.1、18 < 18.9.1，即包含 2022-07 公告所说的修复版本 14.20.0、16.16.0、18.5.0。",
+      "versions": {
+        "affected": [
+          "14 < 14.20.1",
+          "16 < 16.17.1",
+          "18 < 18.9.1"
+        ]
+      },
+      "also_cases": [
+        "CASE-ND-03"
+      ],
+      "evidence": [
+        {
+          "source": "SRC-CVE-2022-32213",
+          "locator": "affected versions",
+          "quote": "14.0 lessThan 14.20.1; 16.0 lessThan 16.17.1; 18.0 lessThan 18.9.1"
+        },
+        {
+          "source": "SRC-CVE-2022-32215",
+          "locator": "affected versions",
+          "quote": "14.0 lessThan 14.20.1; 16.0 lessThan 16.17.1; 18.0 lessThan 18.9.1"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-ND-09",
+      "case": "CASE-ND-02",
+      "kind": "conflict",
+      "statement": "CVE-2022-32214 的 CVE 记录把 16.x 的受影响范围写成 16 < 16.20.0，而 2022-07 公告说 16.16.0 已包含修复；两份来源在 16.16.0 至 16.19.x 是否受影响上不一致。14.x、18.x 的范围（< 14.20.0、< 18.5.0）与公告一致。现有来源不足以判断哪一方正确。",
+      "versions": {
+        "affected": [
+          "14 < 14.20.0",
+          "16 < 16.20.0",
+          "18 < 18.5.0"
+        ]
+      },
+      "evidence": [
+        {
+          "source": "SRC-CVE-2022-32214",
+          "locator": "affected versions",
+          "quote": "14.0 lessThan 14.20.0; 16.0 lessThan 16.20.0; 18.0 lessThan 18.5.0"
+        },
+        {
+          "source": "SRC-NODE-2022-07",
+          "locator": "Downloads and release details",
+          "quote": "Node.js v16.16.0 (LTS)"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-ND-10",
+      "case": "CASE-ND-04",
+      "kind": "affected_versions",
+      "statement": "CVE-2022-35256 的 CVE 记录 2022-12-05 公开，受影响范围为 14 < 14.20.1、16 < 16.17.1、18 < 18.9.1。",
+      "versions": {
+        "affected": [
+          "14 < 14.20.1",
+          "16 < 16.17.1",
+          "18 < 18.9.1"
+        ]
+      },
+      "evidence": [
+        {
+          "source": "SRC-CVE-2022-35256",
+          "locator": "affected versions",
+          "quote": "14.0 lessThan 14.20.1; 16.0 lessThan 16.17.1; 18.0 lessThan 18.9.1"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-ND-11",
+      "case": "CASE-ND-01",
+      "kind": "absence",
+      "statement": "两份 Node.js 公告中关于这四个编号的段落只描述解析器的缺陷，没有给出任何具体字节、部署拓扑，也没有说明另一个接收方如何读取同一段字节；唯一提到第二方的是 F-ND-06 中「作为代理、向下游转发」的描述。",
+      "also_cases": [
+        "CASE-ND-02",
+        "CASE-ND-03",
+        "CASE-ND-04"
+      ],
+      "evidence": [
+        {
+          "source": "SRC-NODE-2022-07",
+          "locator": "三节全文",
+          "quote": "This can lead to HTTP Request Smuggling (HRS)."
+        },
+        {
+          "source": "SRC-NODE-2022-09",
+          "locator": "三节全文",
+          "quote": "This may result in HTTP Request Smuggling."
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-RFC-01",
+      "case": "NORM",
+      "kind": "normative",
+      "statement": "服务器必须读完整个请求内容，或者在发出响应后关闭连接；否则持久连接上剩下的数据会被误读为下一条请求。",
+      "evidence": [
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§9.3",
+          "quote": "A server MUST read the entire request message body or close the connection after sending its response; otherwise, the remaining data on a persistent connection would be misinterpreted as the next request."
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-RFC-02",
+      "case": "NORM",
+      "kind": "normative",
+      "statement": "起始行与字段行以 CRLF 结束，但接收方可以把单独的 LF 当作行结束并忽略之前的 CR（MAY）。",
+      "evidence": [
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§2.2",
+          "quote": "a recipient MAY recognize a single LF as a line terminator and ignore any preceding CR."
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-RFC-03",
+      "case": "NORM",
+      "kind": "normative",
+      "statement": "服务器在请求中收到 obs-fold 时，必须二选一：回 400 拒绝，或者把每个 obs-fold 换成一个或多个 SP 之后再解释或转发。",
+      "evidence": [
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§5.2",
+          "quote": "MUST either reject the message by sending a 400 (Bad Request), [...] or replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream."
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-RFC-04",
+      "case": "NORM",
+      "kind": "normative",
+      "statement": "服务器可以拒绝同时带 Content-Length 与 Transfer-Encoding 的请求，或者只按 Transfer-Encoding 处理；无论哪种，回应之后都必须关闭连接。",
+      "evidence": [
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§6.1",
+          "quote": "A server MAY reject a request that contains both Content-Length and Transfer-Encoding or process such a request in accordance with the Transfer-Encoding alone."
+        },
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§6.1",
+          "quote": "Regardless, the server MUST close the connection after responding to such a request to avoid the potential attacks."
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-RFC-05",
+      "case": "NORM",
+      "kind": "normative",
+      "statement": "请求带 Transfer-Encoding 而 chunked 不是最后一个编码时，内容长度无法可靠确定，服务器必须回 400 并关闭连接。",
+      "evidence": [
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§6.3 第 4 项",
+          "quote": "the server MUST respond with the 400 (Bad Request) status code and then close the connection."
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-RFC-06",
+      "case": "NORM",
+      "kind": "normative",
+      "statement": "RFC 9112 §11.2 把这类问题描述为利用不同接收方之间协议解析差异的手法，并说明本规范对请求解析、特别是报文分帧提出了新的要求，以降低其有效性。",
+      "evidence": [
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§11.2",
+          "quote": "exploits differences in protocol parsing among various recipients"
+        }
+      ],
+      "source_label": "Request Smuggling（RFC 标题）"
+    },
+    {
+      "id": "F-RFC-07",
+      "case": "NORM",
+      "kind": "normative",
+      "statement": "支持持久连接的客户端可以流水线发送请求，即不等每个响应就发送多条请求（MAY）。",
+      "evidence": [
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§9.3.2",
+          "quote": "A client that supports persistent connections MAY pipeline its requests (i.e., send multiple requests without waiting for each response)."
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-RFC-08",
+      "case": "NORM",
+      "kind": "normative",
+      "statement": "服务器收到 close 连接选项后，发出该请求的最终响应后必须开始关闭连接，并且不得再处理该连接上收到的后续请求。",
+      "evidence": [
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§9.6",
+          "quote": "A server that receives a \"close\" connection option MUST initiate closure of the connection (see below) after it sends the final response to the request that contained the \"close\" connection option."
+        },
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§9.6",
+          "quote": "The server MUST NOT process any further requests received on that connection."
+        }
+      ],
+      "source_label": null
+    }
+  ]
+}
