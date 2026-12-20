@@ -323,7 +323,11 @@
 | `theories/IPFLift.v` | IP21–IP27：有限族提升 `FLifts`、整体与两两独立、「至多一个维度有歧义」的三种形式、两两细 ⇒ 族提升、必要性、充要条件 `flifts_iff`、二元退化；见 `docs/ip-v3.md` |
 | `theories/IPFDep.v` | IP28：非独立观察者的边界：分裂独立 = 整体独立、XOR 族（两两独立不够）、重复与冗余成员 |
 | `theories/IPInstance3.v` | IP29：三比特族上的实例、奇偶不两两细、空族与单元素族等退化情形、非空实例汇总 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除 `IPBridge.v` 外只依赖 IP 文件、`docs/ip-v1.md`、`docs/ip-v2.md`、`docs/ip-v3.md` 引用的名字存在 |
+| `theories/IPAsym.v` | IP31–IP34：四种非对称提升（源侧/目标侧、可靠/完备）、族去关联 `fdec`、族矩形 ⇒ 可靠性提升、整体独立下的必要性与充要条件、二元一致；见 `docs/ip-v4.md` |
+| `theories/IPRelRect.v` | IP35–IP36：相对矩形闭包 `FRelRect` 与带约束的 `FRelRectV`、可靠性提升 ⇔ 相对矩形（无前提）、与族矩形、细、精确提升的关系 |
+| `theories/IPDual.v` | IP37–IP38：目标侧完备 ⇔ 相对矩形、源侧完备 ⇔ 无逃逸及其退化定理、精确提升与可靠/完备提升的关系 |
+| `theories/IPInstance4.v` | IP39–IP40：XOR、重复成员、空解释、空族、奇偶、钉住例、约束 V 的严格分离实例；总表与非空实例 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除 `IPBridge.v` 外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v4.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
