@@ -1,0 +1,11 @@
+# The axioms the end-to-end theorems may rest on (tools/check-e2e.py --audit).
+# Stdlib and VST's standard axioms, as in every unit's audit (tools/audit.py):
+ClassicalDedekindReals.sig_not_dec
+ClassicalDedekindReals.sig_forall_dec
+Axioms.prop_ext
+FunctionalExtensionality.functional_extensionality_dep
+Classical_Prop.classic
+Ensembles.Extensionality_Ensembles
+# the alignment parameter of ngx_hash_find's proof (Prh unit), already in
+# audit-baseline.tsv and docs/limitations.md section 2:
+Verif_hash_find.base_aligned8

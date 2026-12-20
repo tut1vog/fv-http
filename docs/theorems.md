@@ -43,7 +43,7 @@
 | `NgxChunked.nginx_rfc_agree` | nginx chunked 与 RFC chunked 在可接受输入上一致 | — |
 | `HapHeaders.hap_headers_refines`、`HapChunked.hap_chunked_refines`、`HapReq.hap_req_agree` | HAProxy 函数模型对 profile 精化 | — |
 | `LlhttpReq.node_req_agree`、`PingoraReq.pg_default_agree` | Node.js（llhttp）、Pingora 同上 | — |
-| `BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh.prh_bridge`、`BridgeStatusLine.status_bridge` | nginx 的 C 函数（VST 证明）计算的就是函数模型 | VST 证明中的被调方合同假设（3 条已链接，CL）；两个工具链 |
+| `BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh.prh_bridge`、`BridgeStatusLine.status_bridge` | nginx 的 C 函数（VST 证明）计算的就是函数模型 | VST 证明中的被调方合同假设（3 条已链接，CL）；桥接在 Rocq 9.3 中检查，与 VST 合同的同一内核连接见下方 `Link.*`（七个单元） |
 | `BridgeProxyRequest.create_request_bridge` | nginx 上游请求写出器（默认配置）的 C 代码计算 `Pair.ngx_fwd` | 同上 |
 | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req` | 请求行、头部、请求体三个调用方状态机的组合等于整条流上的判定 `c_req` | 调用方状态机由 VST 合同模拟（同一份纯模型） |
 | `CallerHandoff.unified_c_req`、`CallerHandoff.unified_model` | 三个调用方按 nginx 的交接接起来（头部从请求行结束处、sw_start 开始；请求体从头部结束的 LF 之后开始），在它们读到的字节流上 `c_req` 接受同一请求 | 交接两端由 VST 定理给出；单元间字段对应与初始化仍是前提（`impl-closure.md` CH 节） |
@@ -53,6 +53,7 @@
 | `LinkReqLine.reqline_layout` | 统一 shim 中 `ngx_http_request_t`、`ngx_buf_t` 的 CompCert 布局（大小、对齐、30 个字段偏移）在调用方与解析器两个环境中相同 | 是 shim 的布局，不是 nginx 的 |
 | `ImplDecide.c_req_refines` | 实现层判定 `c_req` 精化模型判定 | — |
 | `ImplConn.csim`、`ImplConn.creach_jreach` | nginx 实现层连接状态机单步模拟到链模型 `JStep` | — |
+| `Link.code_contracts`、`Link.rl_call`、`Link.host_call`、`Link.hdr_call`、`Link.hdr_calls`、`Link.chk_call`、`Link.prh_call`、`Link.pcr_call`、`Link.conn_call`（`implementations/nginx/e2e/`，Rocq 9.1.1 单一内核） | 七个 VST 单元与主定理的全部依赖在同一次编译的 `model/` 上检查：七条 `semax_body` 原样成立；决策函数对模型函数的每类调用都是某个已证合同的实例，前置条件的 PROP 部分成立，合同的结果就是决策用的值（PROP 与返回值由 Ltac 从 funspec 对象读出，不复写合同）；`validate_host` 返回 `NGX_DECLINED` 当且仅当 fv-http 的 `validate_host` 拒绝；头部循环可能到达的每个位置都在 `parse_header_line` 合同范围内 | 主机名短于 `SIZE_MAX`；头部与 chunked 调用要求缓冲区非空；`process_request_header` 的配置前提（虚拟主机、日志）与 `create_request` 的前置条件不在调用点上检查；空间部分（SEP）不构造；见 [`vst-link.md`](vst-link.md) |
 
 HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementations/haproxy/`、`implementations/curl/`，尚未桥接到函数模型（[`limitations.md`](limitations.md) 第 2 节）。
 
@@ -68,6 +69,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `XSpec.h1_xsecure`、`XSpec.h2_xsecure`、`XSpec.h3_xsecure` | 每个可达链状态都安全 | Host 合法、分片拼回、后端读方忠实且前缀稳定 |
 | `SFChain.h2_chain_store_forward`、`SFChain.h3_chain_store_forward` | 存储转发链上的同一结论 | 同上 |
 | `ImplSecure.impl_chain_secure`、`ImplSecure.impl_no_smuggle` | `ChainSecure1` 与不走私传递到 nginx 实现状态机 | 后端是 RFC 读者；`AllFwdable` |
+| `Link.nginx_c_no_smuggle`、`Joint.nginx_c_sat`（`implementations/nginx/e2e/`） | 一个证明项同时引用七条 VST 定理、调用覆盖与 `impl_no_smuggle`；`impl_sat` 的同一次运行上，主定理的前提与结论和这次运行中每次已证 C 函数调用（请求行、头部循环每一次、`process_request_header`、上游写出）的合同前提同时成立 | 是合取：主定理的结论不是由 VST 定理推出的（VST 的可靠性定理没有实例化到 Clight 执行）；调用顺序仍是人工核对；PROP 部分；见 [`vst-link.md`](vst-link.md) 第 5 节 |
 | `ImplScope.impl_chain_secure_scoped`、`ImplPool.pool_isolation` | 同上，限定作用域；连接池中每条上游连接读出的请求都来自某条客户端连接上实际收到的请求 | Host 合法、分片拼回、实现上限与作用域 |
 | `ImplRI.guarded_xsafe` | 请求与响应交换：加守卫的 nginx 交换在每个可达状态上安全 | Host 合法、分片拼回；守卫拒绝覆盖域外的响应 |
 
