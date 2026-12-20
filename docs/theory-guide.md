@@ -70,6 +70,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 消息归属与身份 | `IPSeq.Attr`、`IPSeq.OExists`、`IPSeq.OExcl`、`IPSeqOrder.IdPres` | 一次执行中输出位置由哪个输入位置产生；来源存在、唯一、排他、覆盖分别研究；身份保持 = 保序双射，此时归属就是位置上的恒等；内容相同的出现对任何解释不可区分，所以这些性质只能在位置上陈述 |
 | 协议歧义的四种 | `PSDefs.AcceptDiff`、`PSDefs.BoundaryAmb`、`PSDefs.SemDiff`、`PSDefs.StreamIncomparable` | 两个读方在同一输入上：一方接受一方不接受；都接受但剩余不同；剩余相同但消息不同；同一连接上的消息序列不可比 |
 | 共同接受唯一与覆盖 | `PSDefs.CoAcceptUnique`、`PSDefs.Below`、`PSH1.Covered` | 都接受时边界相同、消息相关；一个读方接受的另一个也以相同剩余接受；读法被某个 RFC profile 覆盖（PS10 的模型覆盖前提） |
+| 三类保证 | `PSConform.Intrinsic`、`PSConform.Conditional`、`PSConform.ImplSafe`、`PSConform.SysConf` | 规范允许的全部行为都安全；加上显式额外合同后安全；某个实现的行为都安全。规范允许按 MUST 或 MUST+SHOULD 级、按角色定义 |
 
 ## 3. 阅读路径
 
@@ -172,6 +173,7 @@ EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq
 1. [`ps-v1.md`](ps-v1.md)：PS-I 阶段报告。PS01、PS02 是 Kettle *HTTP/1.1 Must Die* 的主张表与分类（每条注明原文章节与是否在范围内）；PS04、PS05 是 `req_unique` 与 `stream_comparable` 的量词审计；PS10 是条件分帧定理的陈述、自然语言解释与它不说明的事。
 2. `theories/PSDefs.v`：与协议无关的读方之间的四种差异、共同接受唯一性的判据（`below_common_coaccept`）及其必要性（`coaccept_unique_join`）、三层性质的强弱与反例。
 3. `theories/PSH1.v`：HTTP/1.1 实例、非空性与 `ps1_conditional_framing`。
+4. [`ps-v2.md`](ps-v2.md)：PS-II-A。PS13 是三层行为集合的对应表，PS15 是 `Covered` 与 RFC 符合的关系，PS19 是三类保证的关系表与 Expect 实例，PS20 是 PS-I 各结论的重新归属。代码在 `theories/PSConform.v`（通用）与 `theories/PSH1Conform.v`（fv-http 实例）。
 
 PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出的协议安全主张。一条主张与模型「一致」不等于被证明：PS-I 只在已形式化片段中证明分帧层面的结论，经验、概率与工程判断只登记不评价。
 

@@ -447,6 +447,9 @@
 | `theories/PSH1.v` | PS07、PS08、PS10：HTTP/1.1 实例（每个 profile 在 `lenient` 之下）、非空性见证、条件分帧定理 `ps1_conditional_framing` 与覆盖前提的非平凡性 |
 | `scripts/check-ps.sh` | PS 分支检查：`theories/PS*.v` 无 `Admitted` 与公理，每条结论 `Print Assumptions` 闭合 |
 | `docs/ps-v1.md` | PS-I 阶段报告：Kettle *HTTP/1.1 Must Die* 的主张整理与分类、`req_unique` 与 `stream_comparable` 审计、模型覆盖审计、条件分帧定理 |
+| `theories/PSConform.v` | PS11–PS14、PS16–PS19：义务强度、符合性级别与角色；规范、模型、实现三层行为集合的迁移；三类保证的定义、关系与反例 |
+| `theories/PSH1Conform.v` | PS13–PS20 的 fv-http 实例：`RfcReader`（符合 `Allowed`）、RFC 符合 ⇒ 覆盖、内在分帧定理、nginx/HAProxy 不被覆盖、Expect/100-continue 的按角色与强度的义务表 |
+| `docs/ps-v2.md` | PS-II-A 阶段报告：规范符合性与安全保证归属，PS-I 各结论的重新归属 |
 | `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |
 | `scripts/il-freeze.py`、`docs/il-v1-freeze.txt`、`docs/interoperability-language-summary.md` | IL-F05（IL v1.0 — Frozen）：28 个核心定义（`Print`）与 `theories/ILConsolidate.v` 的主定理陈述（`Check`，不含证明）沿 IL 定义传递展开后的 SHA-256（`--write` 生成，`--check` 由 `check-il.sh` 运行）；证明、辅助引理、新增实例与文件不受影响 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
