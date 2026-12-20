@@ -195,6 +195,15 @@ class Runs(Base):
         os.remove(os.path.join(d, "output.txt"))
         self.assertIsNone(A.entry(self.ledger, "indep", fp))
 
+    def test_command_line(self):
+        os.makedirs(self.ledger, exist_ok=True)
+        cmd = [sys.executable, os.path.join(REPO, "scripts/audit-cache.py"), "run", "indep", "--ledger", self.ledger,
+               "--mode", "reuse", "--", sys.executable, "-c", "print('hello')"]
+        import subprocess
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("hello", p.stdout)
+
     def test_prune(self):
         self.run_("indep")
         later = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=A.KEEP_DAYS + 1)

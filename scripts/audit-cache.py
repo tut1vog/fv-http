@@ -224,6 +224,9 @@ def run(audit, ledger, mode, do_record, cmd, root=REPO, env=os.environ, out=sys.
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    cmd = argv[argv.index("--") + 1:] if "--" in argv else []
+    argv = argv[:argv.index("--")] if "--" in argv else argv
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("name"); p.add_argument("check")
@@ -232,7 +235,6 @@ def main(argv=None):
     p = sub.add_parser("run")
     p.add_argument("audit", choices=sorted(AUDITS)); p.add_argument("--ledger", required=True)
     p.add_argument("--mode", choices=["full", "reuse"], required=True); p.add_argument("--record", action="store_true")
-    p.add_argument("command", nargs=argparse.REMAINDER)
     a = ap.parse_args(argv)
     if a.cmd == "name":
         print(name_of(a.check))
@@ -241,7 +243,8 @@ def main(argv=None):
     elif a.cmd == "fp":
         print(fingerprint(a.audit, a.root))
     else:
-        cmd = a.command[1:] if a.command[:1] == ["--"] else a.command
+        if not cmd:
+            ap.error("run needs -- COMMAND...")
         rc, how, rec = run(a.audit, a.ledger, a.mode, a.record, cmd)
         gh = os.environ.get("GITHUB_OUTPUT")
         if gh:
