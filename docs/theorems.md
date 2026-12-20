@@ -253,9 +253,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL40）
+## 9. 互操作语言 IL（IL01–IL50）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -301,6 +301,13 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILFinite.fin_prompt_reject` | 有限构造拒绝 ⇔ 没有码字以已读符号开头 | 有限语言 |
 | `ILFinite.l1_not_finite`、`ILFinite.l2_finite`、`ILFinite.l3_not_finite` | `{0ⁿ1ⁿ2}` 在线但无有限状态实现；`{0ⁿ1}` 无限而单状态；同样的帧以 `n` 为观察则无有限状态实现 | 见证 |
 | `ILFinite.finite_resource_char` | IL40 汇总 | — |
+| `ILResidual.req_congr`、`ILResidual.trans_complete`、`ILResidual.trans_extend` | 剩余等价对追加输入同余；等价前缀在完成与真延伸后缀上行为一致 | `OnlineRealizes` |
+| `ILResidual.same_state_req`、`ILResidual.state_res` | 到达同一运行状态的前缀剩余等价；剩余由状态决定 | `OnlineRealizes` |
+| `ILResidual.state_lower_bound`、`ILResidual.state_count_bound`、`ILResidual.unbounded_not_finite` | `k` 个两两不等价活前缀 ⇒ 至少 `k` 个可达运行状态；无界 ⇒ 无有限状态实现 | 任意正确解码器 |
+| `ILResidual.rt_realizes`、`ILResidual.rt_finite` | 合法剩余表给出有限状态在线实现 | 非空、前缀、一致 |
+| `ILResidual.rt_minimal` | 约化剩余表的解码器达到状态下界；活前缀恰与一个代表等价 | 非空、前缀、一致 |
+| `ILResidual.compress_const`、`ILResidual.compress_view`、`ILResidual.reject_free` | `{00, 10}`：常量观察最小 2 态（前缀构造 3 态），不同观察最小 3 态；拒绝策略不唯一 | 见证 |
+| `ILResidual.finite_state_char` | 有限状态可实现：必要条件（码性质、精确码表、剩余类有界）与充分条件（剩余表） | — |
 
 ## 9. 意图保持 IP（IP01–IP20）
 
