@@ -112,6 +112,8 @@ class PullRequest(unittest.TestCase):
         self.r.write("docs/entry/a.md", "<!-- entry lst 1 -->\n- one\n")
         ed.generate(self.r.root)
         self.r.git("init", "-q", "-b", "main")
+        self.r.git("config", "user.name", "t")              # CI runners have no identity
+        self.r.git("config", "user.email", "t@example.invalid")
         self.r.commit("base")
 
     def tearDown(self):
