@@ -41,6 +41,14 @@
       "evaluator": "no",
       "protocol_precedence": "git_history_self_controlled",
       "note": "B0、B1 的来源是外部材料（B1 由 EV 直接核查上游仓库），B2 是被评价对象自己；问题由研究负责人与 EV 选定；三组由同一代理依次作答，不是相互隔离的团队。协议提交在结果之前推送。"
+    },
+    "EV-VI-r6": {
+      "material": "partial",
+      "sample_not_in_design": "no",
+      "annotator": "no",
+      "evaluator": "no",
+      "protocol_precedence": "git_history_self_controlled",
+      "note": "最终自评：协议、核对、评分与总结都由同一代理完成；EV-F09、EV-F10、EV-F11 来自研究负责人的复核，不是独立第三方。协议先于结果推送。"
     }
   },
   "rounds": [
@@ -3134,6 +3142,563 @@
               "note": ""
             }
           }
+        }
+      ]
+    },
+    {
+      "round": "EV-VI-r6",
+      "date": "2026-12-20",
+      "frozen": true,
+      "protocol": "v6",
+      "basis": {
+        "fvhttp_commit": "origin/main e566872（PR #365 的合并提交）",
+        "sd_version": "SD v1.0",
+        "protocol": "docs/ev-protocol-v6.md",
+        "protocol_commit": "5cd246f",
+        "comparison": "comparison-2.json",
+        "statements": "statements-6.json",
+        "final": "final-6.json",
+        "implementation": "implementation-2.json",
+        "vst_ci": "评价时 main e566872 上的 nginx-vst 尚未完成，d3a25c8 上的运行在合并前被取消；最后一次成功记录仍是 0a91624（run 50602386867）。EV-VI 不依赖新的 VST 运行，对 nginx 函数级证明的评价沿用 EV-IV、EV-V 的 Supported。"
+      },
+      "results": [
+        {
+          "id": "RES-68",
+          "claim": "CLM-66",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-LIT-04",
+              "F-LIT-03"
+            ],
+            "formal": [
+              "DAExternal.bv_iff_readings",
+              "DAExternal.core_readings",
+              "DAExternal.hidden_only",
+              "DAExternal.overread_only",
+              "DAExternal.dupread_only",
+              "DAExternal.readings_overlap",
+              "DAExternal.hidden_overread_at"
+            ]
+          },
+          "justification": "EV52 更正 CT-03：补上排中律前提，登记 overread_only、dupread_only、readings_overlap、hidden_overread_at，删去「相互独立」。更正后的陈述与 Rocq 陈述逐条一致；对文献的对应仍是 DA 的解释（C 级）。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          },
+          "contribution": "CT-03.2",
+          "novelty_basis": "文献已有统一的自然语言成因（边界不一致），fv-http 在排中律与 WellAnchored 下把它精确为三种读法的析取并证明穷尽；每种读法有单独出现的见证，但三者可以同时出现，不是互斥分类（EV-VI 更正 CT-03 的「相互独立」）。第三种读法（DupRead）没有文献来源，是 SD 的规范选择。"
+        },
+        {
+          "id": "RES-69",
+          "claim": "CLM-67",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-LIT-03",
+              "F-LIT-11"
+            ],
+            "comparison": [
+              "INC2-Q02",
+              "A2-Q02-B2"
+            ],
+            "formal": [
+              "IPBridge.csi_decompose",
+              "IPLinearBridge.ri_linear",
+              "IPLinearBridge.ri_linear_general"
+            ]
+          },
+          "justification": "EV-F10：写出 ri_linear 的 WellAnchored 与两个列表长度前提，并区分 ri_linear_general 只用长度前提的形式。增量类型仍是 EXPLANATORY（CT-06、CT-07.2，N2）。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-70",
+          "claim": "CLM-68",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-LIT-09",
+              "F-LIT-10"
+            ],
+            "comparison": [
+              "INC2-Q07",
+              "A2-Q07-B2"
+            ],
+            "formal": [
+              "ILCode.rel_char",
+              "ILCode.ud_not_prefix_free"
+            ]
+          },
+          "justification": "EV-F10：NonEmpty 是 ∀w, L w → enc w ≠ []（每个合法码字的编码非空）；rel_char 只说函数关系存在，不说可计算解码器存在。按研究负责人给出的表述更正。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-71",
+          "claim": "CLM-69",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-LIT-04"
+            ],
+            "comparison": [
+              "INC2-Q08",
+              "A2-Q08-B2"
+            ],
+            "formal": [
+              "DAExternal.bv_iff_readings"
+            ]
+          },
+          "justification": "EV-F09：Hidden 的定义只比较读写起点，theories/ 中没有把网关输出映射到读写起点的观察函数，所以 B2 关于可观察性的回答没有定理支持；按协议 v6 第 5 节，增量为 UNKNOWN。三种读法的分解本身保留（CT-03.2）。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-72",
+          "claim": "CLM-70",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ENG-01"
+            ],
+            "comparison": [
+              "INC2-Q01",
+              "INC2-Q02",
+              "INC2-Q03",
+              "INC2-Q04",
+              "INC2-Q05",
+              "INC2-Q06",
+              "INC2-Q07",
+              "INC2-Q08"
+            ]
+          },
+          "justification": "按 comparison-2.json 计数：CONDITIONAL_ASSURANCE 2，EXPLANATORY 2，NEGATIVE 1，NONE 1，THEORY_CANDIDATE 1，UNKNOWN 1。问题不是抽样，分布不能外推。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-73",
+          "claim": "CLM-71",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "THEORETICAL",
+          "evidence": {
+            "facts": [
+              "F-LIT-16",
+              "F-LIT-17",
+              "F-LIT-18",
+              "F-LIT-01"
+            ],
+            "controls": [],
+            "formal": [
+              "Ambiguity.req_unique",
+              "Stream.stream_comparable"
+            ]
+          },
+          "justification": "EV52 把「互为前缀」更正为「可比（一个是另一个的前缀）」；其余同 RES-47。N3 不升级，仍是检索范围内的候选，尚无独立确认。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合（桥接层 Rocq 9.3）"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约充分性 PF 303、304"
+            },
+            "refine": {
+              "status": "NA",
+              "note": "关系陈述"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "lean-http1 定理原文逐字核查"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          },
+          "contribution": "CT-12.3",
+          "novelty_basis": "直接核查 lean-http1 后：分帧一致、字节边界与字段解析都已有更早的机器证明（2026-09-28），不能作为 fv-http 的原创贡献。检索范围内没有找到的是两点：(1) 接受集合不同的两个选项组合，在任意字节输入的共同接受上边界相同；(2) 跨选项组合的请求流前缀可比。N3 只针对这两点。",
+          "theorem_level": "M",
+          "priority_check": {
+            "scope": "通用网页搜索与逐页读取：HTTP 请求走私的形式定义与形式验证、HTTP/1.1 分帧无歧义的机器证明、解析器不可塑与前缀性质",
+            "keywords": [
+              "HTTP request smuggling formal verification",
+              "HTTP/1.1 message framing proof unambiguous",
+              "parser differential equivalence undecidable",
+              "non-malleability strong prefix property parser",
+              "RFC 9112 message length compliant parsers agree"
+            ],
+            "sources_examined": [
+              "SRC-LIT-LEANHTTP1-SRC",
+              "SRC-LIT-EVERPARSE",
+              "SRC-LIT-LANGSEC",
+              "SRC-LIT-TREQS",
+              "SRC-LIT-GARDEN"
+            ],
+            "closest": "lean-http1（58a8184 至 aaf0960，2026-09-28 起）：no_desync（已解析记录上，同一一致性函数下 CL 与 TE 两种读法分帧相同）；message_boundary_length/chunked、full_message_boundary_length、parseField_serField（规范序列化消息的往返边界与字段唯一读法）",
+            "semantic_difference": "no_desync 的输入是已解析的记录，比较同一个一致性函数下的两种读法；边界定理是序列化后再解析的往返性质，只覆盖规范序列化的消息，不比较两个读法。fv-http 的 req_unique 的输入是任意字节，比较接受集合不同的任意两个 RFC 选项组合，结论是共同接受时边界相同；stream_comparable 把它推广到请求流。lean-http1 不含续行、块扩展与尾部字段；fv-http 的 profile 覆盖续行的两种处理。",
+            "limitations": "检索只用了网页搜索与 lean-http1 的直接源码核查，没有使用学术数据库与引文追踪；fv-http 本仓库历史从 2026-12-19 开始，更早的工作记录（若有）不在本仓库，先后只按可查到的记录判断：lean-http1 的相关提交早于本仓库中 req_unique 的最早记录。"
+          }
+        },
+        {
+          "id": "RES-74",
+          "claim": "CLM-72",
+          "verdict": "SUPPORTED",
+          "evidence_level": "I",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-LIT-11",
+              "F-LIT-03"
+            ],
+            "formal": [
+              "IPLinearBridge.ri_linear",
+              "IPLinearBridge.ri_linear_general"
+            ]
+          },
+          "justification": "EV-F10：补上两个列表长度前提；对单射一致的对应仍是结构类比（I 级）。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          },
+          "contribution": "CT-07.2",
+          "novelty_basis": "单射对应在认证协议理论中是已知概念（Lowe 的单射一致）；fv-http 证明 HTTP 转发的请求完整性恰好是这种单射授权，把两个领域的已知概念联系起来。检索中没有找到把请求走私与单射一致联系起来的先例，但核心数学结构不新，所以不列为 N3。"
+        },
+        {
+          "id": "RES-75",
+          "claim": "CLM-73",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-LIT-10",
+              "F-LIT-09"
+            ],
+            "formal": [
+              "ILCode.rel_char",
+              "ILCode.ud_not_prefix_free",
+              "ILCode.layer_witnesses"
+            ]
+          },
+          "justification": "EV-F10：NonEmpty 指码字编码非空。等级保持 N2：已知的两条编码理论结论在持久连接上的交点。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          },
+          "contribution": "CT-09.2",
+          "novelty_basis": "前缀码与即时可译的等价、唯一可译严格更弱，都是编码理论的已知结论；EverParse 已证明顺序拼接需要强前缀性质。fv-http 的贡献是把持久连接复用解释为这两条已知结论的交点。"
+        },
+        {
+          "id": "RES-76",
+          "claim": "CLM-74",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-LIT-04"
+            ],
+            "comparison": [
+              "A2-Q08-B1",
+              "A2-Q08-B2",
+              "RS-03",
+              "RS-06",
+              "RS-18",
+              "RS-21",
+              "RS-22"
+            ]
+          },
+          "justification": "Q08：B2 的语义精确性 1 低于 B1 的 2；v5 的 B2 回答按新尺度重评后，Q01、Q02、Q07、Q08 的语义精确性下调（见 rescoring 中 direction 为 down 的条目）。去掉形式偏差后，B0、B1 如实说明材料不足的回答上调。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-77",
+          "claim": "CLM-75",
+          "verdict": "UNKNOWN",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "comparison": [
+              "INC2-Q01"
+            ],
+            "formal": [
+              "Ambiguity.req_unique",
+              "Stream.stream_comparable"
+            ]
+          },
+          "justification": "唯一的 N3 是 CT-12.3，它是检索范围内（网页搜索与 lean-http1 源码核查，未用学术数据库与引文追踪）的候选；没有外部审阅，不能称为已确认的原创突破。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          },
+          "open_question": "需要学术数据库与引文追踪的优先性检索，以及独立领域专家的审阅（N4 的条件）。"
+        },
+        {
+          "id": "RES-78",
+          "claim": "CLM-76",
+          "verdict": "REFUTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ENG-03"
+            ],
+            "audit": [
+              "IA2-E05",
+              "IA2-E08",
+              "IA2-L6"
+            ]
+          },
+          "justification": "impl_no_smuggle 的证明项不引用 VST 证明（只经共享源文件），调用方循环人工核对，41 个被调合同没有证明，R3 为 UNKNOWN（implementation-2.json）。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖（O9）"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "VST 与桥接层没有内核级连接"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-79",
+          "claim": "CLM-77",
+          "verdict": "UNKNOWN",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "comparison": [
+              "INC2-Q05",
+              "INC2-Q06"
+            ],
+            "audit": [
+              "IA2-L7"
+            ]
+          },
+          "justification": "fv-http 的反例与见证都在模型中（按项目规则不在真实软件或环境中复现），也没有第三方确认的来源；项目不做未知漏洞搜寻。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "评价由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          },
+          "open_question": "需要安全专家在本项目之外独立确认某个模型见证对应真实软件中此前未知的问题；本项目不产出 PoC，也不做复现。"
         }
       ]
     }

@@ -14,7 +14,7 @@
 | `Main.spec_complete` | profile 关系 `Req` 接受的请求，可执行解析器也接受，切出的位置相同，请求在 `req_sim` 意义下相同 | — |
 | `Ambiguity.allowed_accept_iff` | 接受分支上，`Allowed` 恰好是所有 RFC profile 的并 | — |
 | `Ambiguity.req_unique` | 同一输入上任何两个 profile 切出的边界相同 | — |
-| `Stream.stream_comparable` | 一条连接上任何两个 profile 切出的请求序列互为前缀 | — |
+| `Stream.stream_comparable` | 一条连接上任何两个 profile 切出的请求序列可比：其中一个是另一个的前缀 | — |
 | `Response.resp_unique` | 响应方向同上 | — |
 | `H1Ser.no_smuggling_through_proxy` | 经 RFC 代理转发后，任何后端恰好读出一个请求，方法、目标、内容一致 | 转发结果可序列化 |
 
@@ -436,7 +436,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILCode.rel_char`、`ILCode.rcan_total_iff` | 函数关系实现 ⇔ 非空、前缀、一致；其全域性 ⇔「以码字开头」的排中 | — |
 | `ILCode.finite_char` | 有限语言：Rocq 解码器存在 ⇔ 非空、前缀、一致 | 符号相等可判定 |
 | `ILCode.table_char` | 任意语言：必要条件为非空、前缀、一致；加可计算精确码表则充分 | 码表 |
-| `ILByte.qw_ok_code` | 写出器的写出是非空、观察一致、唯一可解码的前缀码 | — |
+| `ILByte.qw_ok_code` | 写出器的写出是码字非空、观察一致、唯一可解码的前缀码 | — |
 | `ILOnline.chunk_invariance`、`ILOnline.bytes_invariance` | 任意分块（含空块、逐字节）与整段输入的提交序列和最终状态相等 | 任意在线解码器 |
 | `ILOnline.output_monotone`、`ILOnline.reject_absorbing` | 追加输入不撤销提交；拒绝不可恢复 | 任意在线解码器 |
 | `ILOnline.online_seq`、`ILOnline.online_boundary` | 码字序列被完整读出；码字恰在最后一个符号处提交 | `OnlineRealizes` |
@@ -497,7 +497,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILDecode.decode_sound`、`ILDecode.decode_complete`、`ILDecode.decode_iff` | `decode_tree x = Some T ⇔ RValid T ∧ ryield T = x`（保持原始字节） | — |
 | `ILDecode.recv_tbl_exact`、`ILDecode.recv_dec` | 接收语言的精确码表；成员可判定 | — |
 | `ILDecode.send_tbl_exact`、`ILDecode.qw_ok_table`、`ILDecode.sat_table` | 发送语言的精确码表，同时是 `qw_ok`、`Sat qw_ok` 的精确码表 | — |
-| `ILDecode.recv_code_of`、`ILDecode.recv_code`、`ILDecode.send_code`、`ILDecode.ilp_code` | 被接收语言读出的写出语言都是非空、观察一致的前缀码 | — |
+| `ILDecode.recv_code_of`、`ILDecode.recv_code`、`ILDecode.send_code`、`ILDecode.ilp_code` | 被接收语言读出的写出语言都是码字非空（没有空码字）、观察一致的前缀码 | — |
 | `ILDecode.recv_online`、`ILDecode.send_online`、`ILDecode.qw_ok_online`、`ILDecode.sat_online` | 在线可实现（零前瞻、末字节提交、任意输入可靠；缓存无界） | — |
 | `ILDecode.ilp_online_iff`、`ILDecode.ilp_not_recv_tbl` | `ILp fam_spec` 在线可实现 ⇔ 有精确码表；`recv_tbl` 不是它的码表（`Repr` 的判定未完成） | — |
 | `ILDecode.decode_closure` | IL-IV-D1 汇总 | — |
@@ -770,6 +770,19 @@ EV-IV 也没有新增定理。它为 nginx 实现链新增 8 条范围登记（`
 
 EV-V 也没有新增定理，也没有新增范围登记。它引用的定理都已在 `theorems.json` 中登记。证明项级审计（`scripts/ev-term-deps.py`，CI 核对）显示：`ImplSecure.impl_no_smuggle`、`impl_chain_secure`、`impl_sat` 的证明项都到达七条桥接定理与八个 NginxFV 纯函数模块，不到达 `CallerCompose` 等调用方组合定理，也不到达 VST 或 Clight 常量。见 [`ev-v5.md`](ev-v5.md) 第 5 节。
 
+EV-VI 也没有新增定理。它逐条核对已登记的范围，更正了四条：
+- `ILCode.rel_char@2`：`NonEmpty` 指每个码字的编码非空，不是语言非空；
+- `ILCode.layer_witnesses@2`：同一处措辞；
+- `Stream.stream_comparable@2`：结论是可比，即一个序列是另一个的前缀，不是互为前缀；
+- `ImplRaw.impl_raw_secure@2`：写出全部六个合取项。
+
+它还为 DAExternal 中已有的四条定理补登范围：
+- `overread_only`、`dupread_only`：各是一个只出现一种读法的见证；
+- `readings_overlap`：三种读法在同一历史中同时成立的见证；
+- `hidden_overread_at`：一般定理，只对同一条读出消息，Hidden 与 Overread 互斥。
+
+因此三种读法是穷尽的析取（需要排中律与 WellAnchored），不是互斥分类；`Hidden` 是关于读写起点的定义，不涉及网关输出的观察。见 [`ev-v6.md`](ev-v6.md) 第 2 节。
+
 # 附录 A：早期主定理的完整陈述
 
 下面的 `coq` 代码块是 HTTP/1.1 主规范、配对与 H2/H3 等早期结论的完整陈述，由 `scripts/check-readme-theorems.py` 与源码逐条比对。
@@ -808,7 +821,7 @@ Theorem allowed_reject_not_complete :
 ```
 
 ```coq
-(* 一条连接上，任何两个 profile 切出的请求序列互为前缀 *)
+(* 一条连接上，任何两个 profile 切出的请求序列可比：其中一个是另一个的前缀 *)
 Theorem stream_comparable : forall p q x,
   comparable (fst (stream p x)) (fst (stream q x)).
 Theorem agree_all : forall p q, Agree p q.

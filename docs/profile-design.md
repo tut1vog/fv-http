@@ -160,7 +160,7 @@ Definition Ambiguous (x : bytes) := exists p q,
 | 接受分支完备 | `Ambiguity.allowed_accept_iff` | `Allowed x (OAccept …) ↔ ∃ p, RfcProfile p ∧ Req p x …`，即 `spec_sound` 的反方向 |
 | 边界唯一 | `Ambiguity.req_unique`、`no_rfc_framing_ambiguity` | 同一段输入上，任何两个 profile 接受时剩余字节相同，请求在 SP 串等价（`SpRun.req_sim`）下相同 |
 | 拒绝分支不完备 | `Ambiguity.allowed_reject_not_complete` | `Allowed [LF] (OReject 431)` 成立（上限类状态码与输入无关），但没有 profile 产生 431；403 已不被允许（`reject_403_not_allowed`） |
-| 流级别一致 | `Stream.stream_comparable`、`agree_all` | 一条连接上，任何两个 profile 切出的请求序列互为前缀；`Agree` 对所有 profile 对成立 |
+| 流级别一致 | `Stream.stream_comparable`、`agree_all` | 一条连接上，任何两个 profile 切出的请求序列可比（其中一个是另一个的前缀）；`Agree` 对所有 profile 对成立 |
 | 等待是真的 | `Stream.stream_wait_is_real` | `stream` 报告等待时，确实存在一个输入让 `spec` 等待，不是模型步数用完 |
 
 两条要点：

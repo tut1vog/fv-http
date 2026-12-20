@@ -1,0 +1,1009 @@
+{
+  "schema": "EV-VI 主张与定理逐条核对（docs/ev-protocol-v6.md 第 3 节）",
+  "protocol": "v6",
+  "method": "用 /tmp 中的脚本从 theories/ 与 implementations/ 抽取每条登记定理的 Rocq 陈述，逐条与 theorems.json 的量词、前提、结论对照；贡献与主张对照其引用定理的登记与 Rocq 陈述。由同一代理完成，不是独立审阅。",
+  "rows": [
+    {
+      "id": "ST-001",
+      "kind": "theorem",
+      "target": "Ambiguity.req_unique",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-002",
+      "kind": "theorem",
+      "target": "Stream.stream_comparable",
+      "verdict": "MISSTATED",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "登记写「互为前缀」。comparable l1 l2 定义为 list_prefix l1 l2 ∨ list_prefix l2 l1，是「其中一个是另一个的前缀」；「互为前缀」字面上是两个方向都成立（即相等），比定理更强。",
+      "correction": "Stream.stream_comparable@2"
+    },
+    {
+      "id": "ST-003",
+      "kind": "theorem",
+      "target": "Spec.Body",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "归纳定义，不是定理；登记把它写成定义，不主张性质"
+    },
+    {
+      "id": "ST-004",
+      "kind": "theorem",
+      "target": "Kettle.cl0_needs_a_deviation",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "instance：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-005",
+      "kind": "theorem",
+      "target": "Kettle.prefix_is_a_request",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-006",
+      "kind": "theorem",
+      "target": "BodyDev.cl0_backend_smuggles",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-007",
+      "kind": "theorem",
+      "target": "Expect.early_skip_smuggles",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-008",
+      "kind": "theorem",
+      "target": "Expect.pair_ngx_eclose",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-009",
+      "kind": "theorem",
+      "target": "ExpectTiming.expect_timing_safe",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-010",
+      "kind": "theorem",
+      "target": "ExpectTiming.expect_skip_smuggles",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-011",
+      "kind": "theorem",
+      "target": "ExpectTiming.expect_abort_reuse_desyncs",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-012",
+      "kind": "theorem",
+      "target": "ExpectTiming.w_ok",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "instance：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-013",
+      "kind": "theorem",
+      "target": "Refine.compose",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-014",
+      "kind": "theorem",
+      "target": "ReqFwd.qw_ok",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-015",
+      "kind": "theorem",
+      "target": "NonVacuous.live_ngx_pg",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-016",
+      "kind": "theorem",
+      "target": "NonVacuous.ngx_front_w0",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-017",
+      "kind": "theorem",
+      "target": "NgxNgx.ngx_ngx_set_cl_smuggles",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-018",
+      "kind": "theorem",
+      "target": "LlhttpHeaders.ll_headers_refines",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-019",
+      "kind": "theorem",
+      "target": "LlhttpReq.node_req_agree",
+      "verdict": "IMPRECISE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "「除升级提前退出外」没有写出 CONNECT 的情形：定理的条件是 e ≠ MUpgrade ∨ m = CONNECT。",
+      "impact": "登记的结论比定理弱（少说了 CONNECT 情形），没有主张因此过强；不登记新版本。"
+    },
+    {
+      "id": "ST-020",
+      "kind": "theorem",
+      "target": "NodeReq.node_dev_te_junk",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-021",
+      "kind": "theorem",
+      "target": "NodeReq.node_dev_upgrade_chunked",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-022",
+      "kind": "theorem",
+      "target": "DAExternal.hidden_bv",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-023",
+      "kind": "theorem",
+      "target": "DAExternal.core_readings",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-024",
+      "kind": "theorem",
+      "target": "DAExternal.bv_iff_readings",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-025",
+      "kind": "theorem",
+      "target": "SDConsolidate.h1_msg_boundary",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-026",
+      "kind": "theorem",
+      "target": "SDConsolidate.corruption_strict",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-027",
+      "kind": "theorem",
+      "target": "SDConsolidate.ri_general",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-028",
+      "kind": "theorem",
+      "target": "SDConsolidate.indep_integrity",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-029",
+      "kind": "theorem",
+      "target": "SDConsolidate.indep_e2e",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-030",
+      "kind": "theorem",
+      "target": "DAExternal.hidden_only",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-031",
+      "kind": "theorem",
+      "target": "ESReach.contract_layer",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-032",
+      "kind": "theorem",
+      "target": "INVCore.inv_iff_strengthen",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-033",
+      "kind": "theorem",
+      "target": "INVCore.inv_not_preserved",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-034",
+      "kind": "theorem",
+      "target": "IPBridge.csi_decompose",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-035",
+      "kind": "theorem",
+      "target": "IPLinearBridge.ri_linear",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-036",
+      "kind": "theorem",
+      "target": "IPLinearBridge.ri_linear_general",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-037",
+      "kind": "theorem",
+      "target": "PFUnify.five_separation",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-038",
+      "kind": "theorem",
+      "target": "PFUnify.five_closed_intended",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-039",
+      "kind": "theorem",
+      "target": "ILCode.rel_char",
+      "verdict": "MISSTATED",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "登记把 NonEmpty L 写成「L 非空」。NonEmpty L 的定义是 ∀w, L w → enc w ≠ []（每个合法码字的编码非空），不是 L ≠ ∅（EV-F10）。",
+      "correction": "ILCode.rel_char@2"
+    },
+    {
+      "id": "ST-040",
+      "kind": "theorem",
+      "target": "ILCode.ud_not_prefix_free",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-041",
+      "kind": "theorem",
+      "target": "ILCode.layer_witnesses",
+      "verdict": "IMPRECISE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "「连一致与非空都不给出」中的「非空」同样指码字编码非空（NonEmpty），不是语言非空。",
+      "correction": "ILCode.layer_witnesses@2"
+    },
+    {
+      "id": "ST-042",
+      "kind": "theorem",
+      "target": "ILResource.frame_not_finite",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-043",
+      "kind": "theorem",
+      "target": "ILSD.il_sd_safe",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-044",
+      "kind": "theorem",
+      "target": "ImplSecure.impl_no_smuggle",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-045",
+      "kind": "theorem",
+      "target": "ImplSecure.impl_chain_secure",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-046",
+      "kind": "theorem",
+      "target": "ImplSecure.impl_sat",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "instance：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-047",
+      "kind": "theorem",
+      "target": "ImplScope.impl_chain_secure_scoped",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-048",
+      "kind": "theorem",
+      "target": "ImplRaw.impl_raw_secure",
+      "verdict": "IMPRECISE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "结论以「等等」结尾，省略了读取位置、NgxPolicy、FromWire 与 Tiles 四个合取项。",
+      "correction": "ImplRaw.impl_raw_secure@2"
+    },
+    {
+      "id": "ST-049",
+      "kind": "theorem",
+      "target": "ImplConn.creach_jreach",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-050",
+      "kind": "theorem",
+      "target": "BridgeReqLine.reqline_bridge",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-051",
+      "kind": "theorem",
+      "target": "Verif_request_line.body_ngx_http_parse_request_line",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-052",
+      "kind": "theorem",
+      "target": "DAExternal.overread_only",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-053",
+      "kind": "theorem",
+      "target": "DAExternal.dupread_only",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-054",
+      "kind": "theorem",
+      "target": "DAExternal.readings_overlap",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "witness：只支持存在性或实例的说法；量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-055",
+      "kind": "theorem",
+      "target": "DAExternal.hidden_overread_at",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "量词、前提与结论与 Rocq 陈述一致"
+    },
+    {
+      "id": "ST-056",
+      "kind": "contribution",
+      "target": "CT-01",
+      "verdict": "IMPRECISE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "ISSUE",
+        "conclusion": "OK"
+      },
+      "issue": "「良构 HTTP/1.1 配置」对应 UWF 与 DWF，没有写出第三个前提 InRange（消息落在范围内）。",
+      "impact": "CT-01 的创新等级为 NA，EV-VI 的对外主张不使用它；定理登记（SDConsolidate.h1_msg_boundary）已列出 InRange。"
+    },
+    {
+      "id": "ST-057",
+      "kind": "contribution",
+      "target": "CT-02",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "陈述的量词、前提与结论与所引定理一致"
+    },
+    {
+      "id": "ST-058",
+      "kind": "contribution",
+      "target": "CT-03",
+      "verdict": "MISSTATED",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "ISSUE",
+        "conclusion": "ISSUE"
+      },
+      "issue": "(1) 省略排中律前提（bv_iff_readings、core_readings 都以 LEM 为前提）；(2) 「三种读法可以单独出现」只登记了 hidden_only 一个见证；(3) novelty_basis 写「相互独立」，而 readings_overlap 表明三种读法可以在同一历史中同时出现，只在同一条读出消息上 Hidden 与 Overread 互斥（EV-F09）。",
+      "correction": "CT-03.2"
+    },
+    {
+      "id": "ST-059",
+      "kind": "contribution",
+      "target": "CT-04",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "陈述的量词、前提与结论与所引定理一致"
+    },
+    {
+      "id": "ST-060",
+      "kind": "contribution",
+      "target": "CT-05",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "陈述的量词、前提与结论与所引定理一致"
+    },
+    {
+      "id": "ST-061",
+      "kind": "contribution",
+      "target": "CT-06",
+      "verdict": "IMPRECISE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "边界部分（Boundary）是「每个最终提交有唯一来源，且源与终的内容都存在」，陈述只写了前一半；定理在节内固定的跳与映射上陈述。",
+      "impact": "省略的合取项只会使陈述更弱；Q02 的 v6 回答写出了完整的 Boundary。不登记新版本。"
+    },
+    {
+      "id": "ST-062",
+      "kind": "contribution",
+      "target": "CT-07",
+      "verdict": "IMPRECISE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "ISSUE",
+        "conclusion": "OK"
+      },
+      "issue": "只写了 WellAnchored，没有写 ri_linear 的两个列表长度前提（length X = length (hr H0)、length Y = length (hr Hn)）（EV-F10）。",
+      "correction": "CT-07.2"
+    },
+    {
+      "id": "ST-063",
+      "kind": "contribution",
+      "target": "CT-08",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "陈述的量词、前提与结论与所引定理一致"
+    },
+    {
+      "id": "ST-064",
+      "kind": "contribution",
+      "target": "CT-09",
+      "verdict": "MISSTATED",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "「非空、一致的前缀码」把 NonEmpty（每个码字编码非空）读成写出语言非空（EV-F10）。",
+      "correction": "CT-09.2"
+    },
+    {
+      "id": "ST-065",
+      "kind": "contribution",
+      "target": "CT-10",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "陈述的量词、前提与结论与所引定理一致"
+    },
+    {
+      "id": "ST-066",
+      "kind": "contribution",
+      "target": "CT-11",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "陈述的量词、前提与结论与所引定理一致"
+    },
+    {
+      "id": "ST-067",
+      "kind": "contribution",
+      "target": "CT-13",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "陈述的量词、前提与结论与所引定理一致"
+    },
+    {
+      "id": "ST-068",
+      "kind": "contribution",
+      "target": "CT-14",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "陈述的量词、前提与结论与所引定理一致"
+    },
+    {
+      "id": "ST-069",
+      "kind": "contribution",
+      "target": "CT-12.2",
+      "verdict": "IMPRECISE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "「互为前缀」应为「可比（一个是另一个的前缀）」，见 Stream.stream_comparable 的登记更正。",
+      "correction": "CT-12.3"
+    },
+    {
+      "id": "ST-070",
+      "kind": "claim",
+      "target": "CLM-45",
+      "verdict": "IMPRECISE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "「互为前缀」应为「可比」。",
+      "correction": "CLM-71"
+    },
+    {
+      "id": "ST-071",
+      "kind": "claim",
+      "target": "CLM-54",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "与所引定理、审计条目或对照记录一致"
+    },
+    {
+      "id": "ST-072",
+      "kind": "claim",
+      "target": "CLM-55",
+      "verdict": "IMPRECISE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "ISSUE",
+        "conclusion": "OK"
+      },
+      "issue": "「它和单射授权的等价」省略了 ri_linear 的 WellAnchored 与两个列表长度前提。",
+      "correction": "CLM-67"
+    },
+    {
+      "id": "ST-073",
+      "kind": "claim",
+      "target": "CLM-56",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "与所引定理、审计条目或对照记录一致"
+    },
+    {
+      "id": "ST-074",
+      "kind": "claim",
+      "target": "CLM-57",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "与所引定理、审计条目或对照记录一致"
+    },
+    {
+      "id": "ST-075",
+      "kind": "claim",
+      "target": "CLM-58",
+      "verdict": "MISSTATED",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "「完整推出」与 EV-IV、EV-V 的审计不符：VST 证明只经共享源文件连接，调用方循环人工核对。",
+      "refuted_by": "RES-60"
+    },
+    {
+      "id": "ST-076",
+      "kind": "claim",
+      "target": "CLM-59",
+      "verdict": "MISSTATED",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "三组都没有部署证据。",
+      "refuted_by": "RES-61"
+    },
+    {
+      "id": "ST-077",
+      "kind": "claim",
+      "target": "CLM-60",
+      "verdict": "MISSTATED",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "「写出语言是非空」误读了 NonEmpty；也没有保留「不证明可计算解码器存在」的限制（EV-F10）。",
+      "correction": "CLM-68"
+    },
+    {
+      "id": "ST-078",
+      "kind": "claim",
+      "target": "CLM-61",
+      "verdict": "MISSTATED",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "「只有一种在输出中隐藏」把谓词名 Hidden 的字面含义当成了已证明的性质。Hidden 是读出起点不对应任何写出起点，不涉及网关输出的观察函数；hidden_only 只是一个实例（EV-F09）。",
+      "correction": "CLM-69"
+    },
+    {
+      "id": "ST-079",
+      "kind": "claim",
+      "target": "CLM-62",
+      "verdict": "IMPRECISE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "分布依赖 Q08 的 EXPLANATORY 判定，而该判定在 EV-VI 改为 UNKNOWN。",
+      "correction": "CLM-70"
+    },
+    {
+      "id": "ST-080",
+      "kind": "claim",
+      "target": "CLM-63",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "与所引定理、审计条目或对照记录一致"
+    },
+    {
+      "id": "ST-081",
+      "kind": "claim",
+      "target": "CLM-64",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "与所引定理、审计条目或对照记录一致"
+    },
+    {
+      "id": "ST-082",
+      "kind": "claim",
+      "target": "CLM-65",
+      "verdict": "ACCURATE",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "OK"
+      },
+      "note": "与所引定理、审计条目或对照记录一致"
+    }
+  ]
+}
