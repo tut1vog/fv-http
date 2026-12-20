@@ -24,6 +24,7 @@ Proof.
     destruct H as (Rsh & Tne & WF & Tent & Hhh & Ci & Ci2 & Ci3 & FCm & Pr & Pc & Plg & Pmc & Ppool) end.
   rename H into Hgv.
   unfold conn_rep, conn_val, ev_rep. Intros rd rv pl er.
+  match goal with Hc : conn_ok _ _ _ _ |- _ => rename Hc into Hco end.
   forward.
   forward.
   forward.
@@ -36,13 +37,13 @@ Proof.
     forward.
     forward_call (G, S0, k, (g_r G, (rd, (rv, (g_lg G, (pl, (Vint (Int.repr 1), er)))))), 408, l ++ [EvLog LOG_INFO (gv _ngx_fmt_timed_out) LA0], g,
                   @nil val).
-    { unfold pend_rep; simpl iter_sepcon. cancel. }
+    { unfold pend_rep, cv_recv; simpl iter_sepcon; cbn [fst snd]. cancel. }
     Intros cv.
     forward.
     unfold prh_post. destruct H3 as [-> | ->]; [contradiction H; reflexivity|].
     simpl. Exists cv (s_cf S0). rewrite <- app_assoc. try rewrite Hgv. simpl. unfold ev_rep. entailer!. }
   assert (tmo = 0) by (destruct H3 as [-> | ->]; [auto | discriminate]). subst tmo.
-  sep_apply (conn_fold G rd rv pl er). sep_apply (ev_fold G (vi 0)).
+  sep_apply (conn_fold P G rd rv pl er Hco). sep_apply (ev_fold G (vi 0)).
   unfold frame_rep, req_mem, req_fields, pfx_fields. rewrite Hgv. Intros.
   fw. fw. forward.
   { entailer!. match goal with |- context [Znth ?i ?l] =>
@@ -70,7 +71,7 @@ Proof.
       rewrite (prop_true_andp (sinv S /\ cf_ok G (s_cf S) /\ stale_ok G S)) by exact HA.
       entailer!.
       Exists k'. unfold conn_rep, conn_val. Exists rd0 rv0 pl0 er0.
-      match goal with H : Some _ <> None -> _ |- _ => rewrite H by discriminate end. cancel.
+      match goal with H : Some _ <> None -> _ |- _ => rewrite H by discriminate end. entailer!.
     - unfold fin_rep, gone_rep. Intros cv C.
       forward_call (G, @None (rs * Z), cv, l ++ evs_of its, g).
       { cancel. } Intros cv'. forward.

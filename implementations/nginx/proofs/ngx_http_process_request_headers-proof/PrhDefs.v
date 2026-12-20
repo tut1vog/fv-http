@@ -38,9 +38,22 @@ Definition _ngx_http_process_proxy_connection : ident :=
     ([RW g], abstract: this function cannot use it to change the record;
     the logger's adapter, nginx/ngx_log_error-proof-process-headers, is
     proved for [RW g = EX l, ghost_var gsh2 l g], the other half of the
-    record).  All are parameters of the contracts (the result holds for
+    record).  CL2-06: [RR] is indexed by the request [G] and its header
+    buffer [r->header_in] too (the request's memory that this function never touches, such
+    as [r->http_connection], [*hc] and the fields of the header buffer
+    besides the four of [buf_rep], is in it for the callees that use it:
+    [LinkAlloc] instantiates it); [RX G] is what
+    ngx_http_read_request_header and ngx_http_alloc_large_header_buffer
+    read besides the request, the connection and the server configuration
+    held here (the read event's [ready] and [timer_set], the log, their
+    format string, every configured server's [client_header_timeout] and
+    [large_client_header_buffers]: [LinkReadHeaderB.RXc]), in
+    [frame_rep]; [RF v] is what the connection's [recv] handler [v] is
+    ([LinkReadHeaderB]: a function meeting the ideal of [ngx_recv_pt]), in
+    [conn_rep].  All are parameters of the contracts (the result holds for
     any). *)
-Record rp := RP { RR : Z -> mpred; RT : mpred; RL : mpred; RS : mpred; RW : gname -> mpred }.
+Record rp := RP { RR : gl -> val -> Z -> mpred; RT : mpred; RL : mpred; RS : mpred; RW : gname -> mpred;
+                  RX : gl -> mpred; RF : val -> mpred }.
 
 (** The header buffer: the four fields of [*b] the function uses
     ([clight/_shared/ngx_http_shim.h]: [ngx_buf_t] has 21 fields; before UL
@@ -110,7 +123,7 @@ Definition ob_rep (Bs : list bf) : mpred :=
     there). *)
 Definition req_mem (P : rp) (G : gl) (S : rs) (k : Z) : mpred :=
   req_fields G S * buf_rep (s_buf S) * iter_sepcon el_rep (s_els S) *
-  hin_rep G (s_h S) * ob_rep (s_ob S) * RR P k.
+  hin_rep G (s_h S) * ob_rep (s_ob S) * RR P G (b_ptr (s_buf S)) k.
 
 Definition cscf_val (C : cf) : val * (val * val) := (vl (c_mx C), (vl (c_ig C), vl (c_au C))).
 
@@ -155,15 +168,28 @@ Definition cf_ok (G : gl) (C : cf) : Prop :=
 (** The connection: all of [*c] (the callees that finalize or close the
     request take all of it), with [data], [log] and [timedout] as [G] says
     (UL: the final [ngx_connection_t] has seven fields; before UL the unit's
-    had only these three). *)
+    had only these three).  CL2-07: [c->read] is the read event, [c->pool]
+    is a pointer (CL2-08: the allocator's precondition), [c->error] is 0
+    or 1 and the [recv] handler is as [RF] says
+    (ngx_http_read_request_header's precondition, pre-connection); every
+    callee that gives the connection back as [conn_rep] keeps this. *)
 Definition conn_val (G : gl) (rd rv pl er : val) : reptype tconn :=
   (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))).
 
-Definition conn_rep (G : gl) : mpred :=
-  EX rd : val, EX rv : val, EX pl : val, EX er : val, data_at Tsh tconn (conn_val G rd rv pl er) (g_c G).
+(** The [recv] field of a connection value: finalizing or closing the
+    request hands its [RF] back with the connection. *)
+Definition cv_recv (cv : reptype tconn) : val := fst (snd (snd cv)).
 
-Lemma conn_fold G rd rv pl er : data_at Tsh tconn (conn_val G rd rv pl er) (g_c G) |-- conn_rep G.
-Proof. unfold conn_rep. Exists rd rv pl er. auto. Qed.
+Definition conn_ok (G : gl) (rd pl er : val) : Prop := rd = g_rev G /\ isptr pl /\ (er = vi 0 \/ er = vi 1).
+
+Definition conn_rep (P : rp) (G : gl) : mpred :=
+  EX rd : val, EX rv : val, EX pl : val, EX er : val,
+  !! conn_ok G rd pl er && (data_at Tsh tconn (conn_val G rd rv pl er) (g_c G) * RF P rv).
+
+Lemma conn_fold P G rd rv pl er :
+  conn_ok G rd pl er ->
+  data_at Tsh tconn (conn_val G rd rv pl er) (g_c G) * RF P rv |-- conn_rep P G.
+Proof. intros H. unfold conn_rep. Exists rd rv pl er. entailer!. Qed.
 
 (** The read event: the two fields of [*rev] the function reads (UL: the
     final [ngx_event_t] has five; before UL the unit's had only these two
@@ -211,7 +237,7 @@ Definition handler_spec (P : rp) (G : gl) (f : val) : funspec :=
           nul_after (s_buf S) (e_kp E) (e_klen E); nul_after (s_buf S) (e_vp E) (e_vlen E);
           isptr (g_r G); isptr (g_c G); isptr (g_lg G); isptr (g_pool G))
     PARAMS (g_r G; e_p E; vl off) GLOBALS (g_gv G)
-    SEP (req_mem P G S k; srv_rep G (s_cf S); conn_rep G; RS P; RL P; ghost_var gsh1 l g)
+    SEP (req_mem P G S k; srv_rep G (s_cf S); conn_rep P G; RS P; RL P; ghost_var gsh1 l g)
   POST [ tlong ]
     EX rc : Z, EX S' : rs, EX k' : Z,
     PROP (Int64.min_signed <= rc <= Int64.max_signed;
@@ -219,7 +245,7 @@ Definition handler_spec (P : rp) (G : gl) (f : val) : funspec :=
     RETURN (vl rc)
     SEP (RS P; RL P; ghost_var gsh1 l g;
          if rc =? 0
-         then req_mem P G S' k' * srv_rep G (s_cf S') * conn_rep G
+         then req_mem P G S' k' * srv_rep G (s_cf S') * conn_rep P G
          else (EX cv : reptype tconn, data_at Tsh tconn cv (g_c G)) *
               (EX C : cf, srv_rep G C)).
 
@@ -269,7 +295,7 @@ Definition frame_rep (P : rp) (G : gl) : mpred :=
     (g_gv G ngx_http_parse_header_line._lowcase) *
   PH.dat Ers (tarray tschar 5) (map Vbyte PH.http_lit)
     (g_gv G ngx_http_parse_header_line.___stringlit_1) *
-  fmts_rep (g_gv G) *
+  fmts_rep (g_gv G) * RX P G *
   valid_pointer nullval.
 
 (** What does not change: the table's names are lowercase header names
@@ -299,6 +325,52 @@ Definition fields_in (S : rs) : Prop :=
   let B := s_buf S in let p := s_pf S in
   fld_in B (p_hns p) /\ fld_in B (p_hne p) /\ fld_in B (p_hvs p) /\ fld_in B (p_hve p).
 
+(** ** The state between calls *)
+
+(** The state between calls: the buffer, the parser's state for the
+    bytes before [pos] ([good]; the hash over unbounded integers, the C
+    field is it modulo 2^64), the pointer fields of [*r] for the offsets
+    of the model, [header_name_start] NULL or in the buffer when the
+    parser is between lines (or nothing of this buffer was read). *)
+Definition sinv (S : rs) : Prop :=
+  let B := s_buf S in let m := s_m S in
+  isptr (b_base B) /\ isptr (b_ptr B) /\
+  0 <= b_pos B <= b_last B /\ b_last B <= b_cap B /\ 0 < b_cap B <= Int64.max_signed /\
+  Zlength (b_tl B) = b_cap B - b_last B /\
+  good (negb (c_au (s_cf S) =? 0)) (bytes (b_bs B)) 0 (b_pos B) m /\
+  st m <> SIgnore /\ 0 <= idx m < 32 /\ Forall (fun z => 0 <= z <= 255) (lc m) /\
+  pf_rel (b_base B) m (s_pf S) /\
+  (st m = SStart -> p_hns (s_pf S) = nullval \/
+     (exists a, 0 <= a <= b_pos B /\ p_hns (s_pf S) = offset_val a (b_base B)) \/
+     b_pos B = 0) /\
+  0 <= s_cnt S <= Int64.max_unsigned /\
+  Forall (fun E => 0 <= e_klen E <= Int64.max_unsigned) (s_els S) /\
+  rlok S.
+
+(** The header pointers of [*r] that the parser's state does not need
+    are stale.  [stale_ok]: they are NULL or in [b->start .. b->pos] (the
+    lines parsed in this buffer left them), or no line of this buffer is
+    finished, its first line starts at [b->start] and the buffer is at
+    least large_client_header_buffers.size long (they point into the buffer
+    left by ngx_http_alloc_large_header_buffer, or before the start of
+    this one; the line then reaches the size before the buffer is full,
+    and the callee declines before it reads them). *)
+Definition first_line (S : rs) : Prop :=
+  match st (s_m S) with SStart => b_pos (s_buf S) = 0 | _ => line_start (s_m S) = 0 end.
+
+Definition stale_ok (G : gl) (S : rs) : Prop :=
+  fields_in S \/
+  (first_line S /\ g_ls G (c_cscf (s_cf S)) <= b_cap (s_buf S)).
+
+(** [free_ok] (open): [hc->free] holds no buffer shorter than the
+    large_client_header_buffers.size of any server configuration.  It
+    holds when the servers the connection can reach have one size; nginx
+    does not check it otherwise.  A shorter buffer, taken between two
+    lines, would be full before its first line reaches the size, with the
+    header pointers still in the buffer before it. *)
+Definition free_ok (G : gl) : Prop :=
+  forall len, In len (g_fr G) -> forall v, g_ls G v <= len.
+
 (** [ngx_http_alloc_large_header_buffer(r, 0)]
     (nginx/ngx_http_alloc_large_header_buffer-ideal revision 2, in the
     terms of this unit).  Called with the buffer full.
@@ -312,7 +384,12 @@ Definition fields_in (S : rs) : Prop :=
     line is shorter than the size.
     NGX_ERROR and NGX_DECLINED: [*r] and the buffer unchanged.  NGX_OK:
     [alloc_ok], in a buffer as [alloc_cap] says; the old buffer goes to
-    what the request owns ([hc->busy]). *)
+    what the request owns ([hc->busy]).
+    CL2-08 (CL08b): the callee reads [c->pool] ([conn_rep]), the module
+    index and [large_client_header_buffers] ([frame_rep], with [RX]), and
+    [r->http_connection], [*hc], the free and busy chains, the other
+    fields of the header buffer and the request line's pointer fields
+    ([RR]); it takes the write capability [RW P g] with the record. *)
 Definition ngx_http_alloc_large_header_buffer_spec (P : rp) :=
  DECLARE _ngx_http_alloc_large_header_buffer
   WITH G : gl, S : rs, k : Z, l : list ev, g : gname
@@ -321,37 +398,46 @@ Definition ngx_http_alloc_large_header_buffer_spec (P : rp) :=
           good (negb (c_au (s_cf S) =? 0)) (bytes (b_bs (s_buf S))) 0 (b_pos (s_buf S)) (s_m S);
           st (s_m S) = SStart -> p_hns (s_pf S) <> Vundef;
           st (s_m S) <> SStart ->
-            b_pos (s_buf S) - line_start (s_m S) < g_ls G (c_cscf (s_cf S)) -> fields_in S)
-    PARAMS (g_r G; vl 0)
-    SEP (req_mem P G S k; srv_rep G (s_cf S); ghost_var gsh1 l g)
+            b_pos (s_buf S) - line_start (s_m S) < g_ls G (c_cscf (s_cf S)) -> fields_in S;
+          sinv S; cf_ok G (s_cf S); free_ok G; g_ok G)
+    PARAMS (g_r G; vl 0) GLOBALS (g_gv G)
+    SEP (req_mem P G S k; srv_rep G (s_cf S); conn_rep P G; frame_rep P G; ghost_var gsh1 l g; RW P g)
   POST [ tlong ]
     EX rv : Z, EX S' : rs, EX k' : Z,
     PROP ((rv = NGX_ERROR \/ rv = NGX_DECLINED) /\ S' = S \/ rv = NGX_OK /\ alloc_ok S S';
           rv = NGX_OK -> alloc_cap G S S';
           rv = NGX_OK -> s_h S' = s_h S /\ s_ob S' = s_ob S ++ [s_buf S])
     RETURN (vl rv)
-    SEP (req_mem P G S' k'; srv_rep G (s_cf S);
-         ghost_var gsh1 (l ++ [EvAlloc rv (b_ptr (s_buf S'))]) g).
+    SEP (req_mem P G S' k'; srv_rep G (s_cf S); conn_rep P G; frame_rep P G;
+         |==> (ghost_var gsh1 (l ++ [EvAlloc rv (b_ptr (s_buf S'))]) g * RW P g)).
 
 (** [ngx_http_read_request_header(r)] (nginx/ngx_http_read_request_header-ideal
     revision 2, its post-pending, post-read, post-again, post-closed,
     post-result as this caller sees them: [read_ok]; the record keeps the
-    bytes appended).  NGX_ERROR: the request has been finalized or closed. *)
+    bytes appended).  NGX_ERROR: the request has been finalized or closed.
+    CL2-07 (CL07b): the callee reads the module index, the format string,
+    the read event's flags, the log and [client_header_timeout] ([frame_rep],
+    with [RX]) and the connection's [read], [recv] and [error]
+    ([conn_rep]); it takes the write capability [RW P g] with the record
+    and gives both back updated ([|==>]: the record's two halves change
+    together; the logger's calls do the same). *)
 Definition ngx_http_read_request_header_spec (P : rp) :=
  DECLARE _ngx_http_read_request_header
   WITH G : gl, S : rs, k : Z, l : list ev, g : gname
   PRE [ tptr treq ]
     PROP (0 <= b_pos (s_buf S) <= b_last (s_buf S); b_last (s_buf S) <= b_cap (s_buf S);
-          b_cap (s_buf S) <= Int64.max_signed)
-    PARAMS (g_r G)
-    SEP (req_mem P G S k; srv_rep G (s_cf S); conn_rep G; ghost_var gsh1 l g)
+          b_cap (s_buf S) <= Int64.max_signed;
+          Zlength (b_tl (s_buf S)) = b_cap (s_buf S) - b_last (s_buf S); cf_ok G (s_cf S); g_ok G)
+    PARAMS (g_r G) GLOBALS (g_gv G)
+    SEP (req_mem P G S k; srv_rep G (s_cf S); conn_rep P G; frame_rep P G;
+         ghost_var gsh1 l g; RW P g)
   POST [ tlong ]
     EX n : Z, EX nb : list byte, EX S' : rs, EX k' : Z,
     PROP (read_ok S n nb S'; s_h S' = s_h S; s_ob S' = s_ob S)
     RETURN (vl n)
-    SEP (ghost_var gsh1 (l ++ [EvRead n nb]) g; srv_rep G (s_cf S);
+    SEP (|==> (ghost_var gsh1 (l ++ [EvRead n nb]) g * RW P g); srv_rep G (s_cf S); frame_rep P G;
          if n =? NGX_ERROR then EX cv : reptype tconn, data_at Tsh tconn cv (g_c G)
-         else req_mem P G S' k' * conn_rep G).
+         else req_mem P G S' k' * conn_rep P G).
 
 (** [ngx_list_push(&r->headers_in.headers)] (nginx/ngx_list_push-ideal, on
     headers_in instead of headers_out; the record keeps the result): only
@@ -448,7 +534,8 @@ Definition ngx_http_finalize_request_spec (P : rp) :=
   PRE [ tptr treq, tlong ]
     PROP (Int64.min_signed <= rc <= Int64.max_signed)
     PARAMS (g_r G; vl rc)
-    SEP (req_mem P G S k; pend_rep ps; data_at Tsh tconn cv (g_c G); ghost_var gsh1 l g)
+    SEP (req_mem P G S k; pend_rep ps; data_at Tsh tconn cv (g_c G); RF P (cv_recv cv);
+         ghost_var gsh1 l g)
   POST [ tvoid ]
     EX cv' : reptype tconn,
     PROP () RETURN ()
@@ -460,7 +547,8 @@ Definition ngx_http_close_request_spec (P : rp) :=
   PRE [ tptr treq, tlong ]
     PROP (Int64.min_signed <= rc <= Int64.max_signed)
     PARAMS (g_r G; vl rc)
-    SEP (req_mem P G S k; pend_rep ps; data_at Tsh tconn cv (g_c G); ghost_var gsh1 l g)
+    SEP (req_mem P G S k; pend_rep ps; data_at Tsh tconn cv (g_c G); RF P (cv_recv cv);
+         ghost_var gsh1 l g)
   POST [ tvoid ]
     EX cv' : reptype tconn,
     PROP () RETURN ()
@@ -474,13 +562,13 @@ Definition ngx_http_process_request_header_spec (P : rp) :=
   PRE [ tptr treq ]
     PROP ()
     PARAMS (g_r G)
-    SEP (req_mem P G S k; conn_rep G; ghost_var gsh1 l g)
+    SEP (req_mem P G S k; conn_rep P G; ghost_var gsh1 l g)
   POST [ tlong ]
     EX rc : Z,
     PROP (Int64.min_signed <= rc <= Int64.max_signed)
     RETURN (vl rc)
     SEP (ghost_var gsh1 (l ++ [EvProcHeader (s_rl S) rc]) g;
-         if rc =? 0 then EX S' : rs, EX k' : Z, req_mem P G S' k' * conn_rep G
+         if rc =? 0 then EX S' : rs, EX k' : Z, req_mem P G S' k' * conn_rep P G
          else EX cv : reptype tconn, data_at Tsh tconn cv (g_c G)).
 
 (** ngx_http_process_request (open): takes the request. *)
@@ -490,7 +578,7 @@ Definition ngx_http_process_request_spec (P : rp) :=
   PRE [ tptr treq ]
     PROP ()
     PARAMS (g_r G)
-    SEP (req_mem P G S k; conn_rep G; ghost_var gsh1 l g)
+    SEP (req_mem P G S k; conn_rep P G; ghost_var gsh1 l g)
   POST [ tvoid ]
     EX cv : reptype tconn,
     PROP () RETURN ()
@@ -569,50 +657,6 @@ Definition ngx_log_error_sx_spec (P : rp) :=
 
 (** ** The function's contract *)
 
-(** The state between calls: the buffer, the parser's state for the
-    bytes before [pos] ([good]; the hash over unbounded integers, the C
-    field is it modulo 2^64), the pointer fields of [*r] for the offsets
-    of the model, [header_name_start] NULL or in the buffer when the
-    parser is between lines (or nothing of this buffer was read). *)
-Definition sinv (S : rs) : Prop :=
-  let B := s_buf S in let m := s_m S in
-  isptr (b_base B) /\ isptr (b_ptr B) /\
-  0 <= b_pos B <= b_last B /\ b_last B <= b_cap B /\ 0 < b_cap B <= Int64.max_signed /\
-  Zlength (b_tl B) = b_cap B - b_last B /\
-  good (negb (c_au (s_cf S) =? 0)) (bytes (b_bs B)) 0 (b_pos B) m /\
-  st m <> SIgnore /\ 0 <= idx m < 32 /\ Forall (fun z => 0 <= z <= 255) (lc m) /\
-  pf_rel (b_base B) m (s_pf S) /\
-  (st m = SStart -> p_hns (s_pf S) = nullval \/
-     (exists a, 0 <= a <= b_pos B /\ p_hns (s_pf S) = offset_val a (b_base B)) \/
-     b_pos B = 0) /\
-  0 <= s_cnt S <= Int64.max_unsigned /\
-  Forall (fun E => 0 <= e_klen E <= Int64.max_unsigned) (s_els S) /\
-  rlok S.
-
-(** The header pointers of [*r] that the parser's state does not need
-    are stale.  [stale_ok]: they are NULL or in [b->start .. b->pos] (the
-    lines parsed in this buffer left them), or no line of this buffer is
-    finished, its first line starts at [b->start] and the buffer is at
-    least large_client_header_buffers.size long (they point into the buffer
-    left by ngx_http_alloc_large_header_buffer, or before the start of
-    this one; the line then reaches the size before the buffer is full,
-    and the callee declines before it reads them). *)
-Definition first_line (S : rs) : Prop :=
-  match st (s_m S) with SStart => b_pos (s_buf S) = 0 | _ => line_start (s_m S) = 0 end.
-
-Definition stale_ok (G : gl) (S : rs) : Prop :=
-  fields_in S \/
-  (first_line S /\ g_ls G (c_cscf (s_cf S)) <= b_cap (s_buf S)).
-
-(** [free_ok] (open): [hc->free] holds no buffer shorter than the
-    large_client_header_buffers.size of any server configuration.  It
-    holds when the servers the connection can reach have one size; nginx
-    does not check it otherwise.  A shorter buffer, taken between two
-    lines, would be full before its first line reaches the size, with the
-    header pointers still in the buffer before it. *)
-Definition free_ok (G : gl) : Prop :=
-  forall len, In len (g_fr G) -> forall v, g_ls G v <= len.
-
 (** The request left alive (the handler waits for more bytes) is in a
     state the next call's precondition holds in: [sinv], [cf_ok],
     [stale_ok], [hinv]. *)
@@ -624,7 +668,7 @@ Definition prh_post (P : rp) (G : gl) (S0 : rs) (l : list ev) (g : gname) (tmo :
      ghost_var gsh1 (l ++ evs_of its ++ [EvRunPosted]) g * RW P g *
      match fin with
      | RAlive Sx => !! (sinv Sx /\ cf_ok G (s_cf Sx) /\ stale_ok G Sx) && !! hinv Sx &&
-                    (EX k : Z, req_mem P G Sx k * srv_rep G (s_cf Sx) * conn_rep G)
+                    (EX k : Z, req_mem P G Sx k * srv_rep G (s_cf Sx) * conn_rep P G)
      | _ => (EX cv : reptype tconn, data_at Tsh tconn cv (g_c G)) * (EX C : cf, srv_rep G C)
      end)
   else
@@ -640,7 +684,7 @@ Definition ngx_http_process_request_headers_spec (P : rp) :=
     PROP (g_gv G = gv; g_ok G; sinv S0; cf_ok G (s_cf S0); tmo = 0 \/ tmo = 1;
           stale_ok G S0; free_ok G; hinv S0)
     PARAMS (g_rev G) GLOBALS (gv)
-    SEP (ev_rep G (vi tmo); conn_rep G;
+    SEP (ev_rep G (vi tmo); conn_rep P G;
          req_mem P G S0 k; srv_rep G (s_cf S0); frame_rep P G; ghost_var gsh1 l g; RW P g)
   POST [ tvoid ]
     PROP () RETURN ()

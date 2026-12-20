@@ -26,7 +26,7 @@ Definition INV : environ -> mpred :=
   PROPx [chain G S0 true its (RNext a S); sinv S; cf_ok G (s_cf S);
          a = false -> 0 < b_last (s_buf S); stale_ok G S; hinv S]
   (LOCALx (loc a)
-  (SEPx (FRAME ++ [conn_rep G; req_mem P G S k; srv_rep G (s_cf S);
+  (SEPx (FRAME ++ [conn_rep P G; req_mem P G S k; srv_rep G (s_cf S);
                    ghost_var gsh1 (l ++ evs_of its) g; RW P g]))).
 
 (** Before the parser: phase A ran (or not, if [rc == NGX_OK]). *)
@@ -36,7 +36,7 @@ Definition MIDA : environ -> mpred :=
          if a then pa G S e1 (inr S2) else e1 = [] /\ S2 = S;
          sinv S2; cf_ok G (s_cf S2); 0 < b_last (s_buf S2); stale_ok G S2; hinv S2]
   (LOCALx (loc a)
-  (SEPx (FRAME ++ [conn_rep G; req_mem P G S2 k; srv_rep G (s_cf S2);
+  (SEPx (FRAME ++ [conn_rep P G; req_mem P G S2 k; srv_rep G (s_cf S2);
                    ghost_var gsh1 (l ++ evs_of its ++ e1) g; RW P g]))).
 
 Definition gone_rep : mpred :=
@@ -45,7 +45,7 @@ Definition gone_rep : mpred :=
 Definition fin_rep (fin : result) : mpred :=
   match fin with
   | RAlive Sx => !! (sinv Sx /\ cf_ok G (s_cf Sx) /\ stale_ok G Sx) && !! hinv Sx &&
-                 (EX k : Z, req_mem P G Sx k * srv_rep G (s_cf Sx) * conn_rep G)
+                 (EX k : Z, req_mem P G Sx k * srv_rep G (s_cf Sx) * conn_rep P G)
   | _ => gone_rep
   end.
 

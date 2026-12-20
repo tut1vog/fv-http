@@ -78,7 +78,7 @@ Proof.
   forward_call (G, parsedI S2 m1, k, (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 400, (l ++ evs_of its ++ e1) ++ [lg1], g,
                 @nil val).
   { unf. unfold parsedI, pf_after, opt_ptr'. rsimpl. cbn [p_hns p_hve] in *. rewrite Ha0, Hd.
-    unfold pend_rep; simpl iter_sepcon. cancel. }
+    unfold pend_rep, cv_recv; simpl iter_sepcon; cbn [fst snd]. cancel. }
   Intros cv.
   forward.
   set (e2 := [EvLog LOG_INFO (g_gv G _ngx_fmt_invalid_x)
