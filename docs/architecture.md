@@ -14,6 +14,7 @@
 
 ```mermaid
 flowchart TD
+<!-- BEGIN entry architecture-graph -->
     R["RFC 文本<br/>9110/9112/9113/9114/7541/9204"] -.->|概念：人工形式化 + 规约验证| A["HTTP 协议形式化<br/>Allowed、H2/H3 线格式与状态机"]
     A -->|已证：spec_sound / spec_complete| B["参考语义<br/>可执行 spec、stream"]
     B -->|已证：profile_v1_baseline| C1["Profile v1（冻结）"]
@@ -37,10 +38,12 @@ flowchart TD
     X["现实中的走私类别<br/>RFC、CWE、PortSwigger、学术文献"] -.->|概念：条件对应（C 级），专家审阅待做 O2-r| H
     X -.->|概念：PS01 主张整理与 PS02 分类| PS
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
+<!-- END entry architecture-graph -->
 ```
 
 ## 2. 逐条关系
 
+<!-- BEGIN entry architecture-relations -->
 | 关系 | 性质 | 依据 | 说明 |
 | --- | --- | --- | --- |
 | RFC 文本 → 协议形式化 | 概念 | `docs/rfc-requirements.md`、`docs/rfc-coverage.md`、`docs/validation.md`（ABNF 等价、RFC 示例、按文法生成）、`validation/xcheck/` | RFC 是自然语言，形式化的忠实性只能靠核对与用例对照 |
@@ -49,7 +52,7 @@ flowchart TD
 | 规范允许的读方 → profile（安全归属） | 已证（相对 `Allowed`）；概念（`Allowed` 与 RFC 原文的对应） | `PSH1Conform.rfc_reader_covered`、`PSH1Conform.h1_intrinsic_framing`、`PSConform.down_transfer2` | PS-II-A：符合 `Allowed` 的读方都在某个 profile 之下，PS-I 的分帧结论因此是相对 `Allowed` 的内在分帧性质，归属于 RFC MUST 级需要额外的覆盖证明或充分性假设；nginx、HAProxy 函数模型不被覆盖（`ngx_not_covered`、`hap_not_covered`），见 [`ps-v2.md`](ps-v2.md) |
 | 形式义务 → RFC 原文（语义充分性） | 已证（翻译关系与迁移方向）；`UNKNOWN`（`Allowed` 与 MUST 级符合集合、K05 的两个解释点） | `PSAdequacy.unrep_no_exact`、`PSAdequacy.should_robust_iff_must`、`PSH1Adequacy.ob82_strong`、`PSH1Adequacy.expect_full_not_intrinsic_rfc82`、`PSH1Adequacy.must_framing_if_bridge` | PS-II-B：`ob82` 是 RFC 9110 §7.5 的强化翻译，触发与例外在 Expect 载体上不可表达，按原文 Expect 的保证不是内在的；`ob100` 在服务器动作字母表上等价；`Allowed` 相对 MUST 级是强化翻译的候选，见 [`ps-v3.md`](ps-v3.md) |
 | 模型观察 → 可实现的完整行为（抽象充分性） | 已证（相对可实现集合 `W`，`W` 为参数）；外部义务（具体完整行为是否可实现） | `PSRealize.expressible_iff`、`PSRealize.dia_guarantee`、`PFExpress.Expressible`、`PSH1Realize.r82_unrep_w` | PS-II-C：可表达 ⇔ 在可实现观察类上恒定；PS-II-B 的不可表达与不内在结论各自依赖的可实现完整行为被写成显式前提，见 [`ps-v4.md`](ps-v4.md) |
-| 局部保证 → 系统保证（组合） | 已证充分条件（写出类闭合、读方忠实、`Keeps` 或受限的 `KeepsOn W`）；`KeepsOn W` 对所有满足前提的跳必要；HTTP 中继链在视图层面已证（PS-III-B），字段层面 `UNKNOWN` | `PSCompose.integ_policy`、`PSCompose.keeps_iff_all_hops`、`PSCompose.integ_comp`、`PSH1Compose.integ_iff_nosmuggle`（[`ps-v5.md`](ps-v5.md)）、`PSH1Chain.http_chain_integrity`（[`ps-v6.md`](ps-v6.md)） |
+| 局部保证 → 系统保证（组合） | 已证充分条件（写出类闭合、读方忠实、`Keeps`）；`Keeps` 对所有满足前提的跳必要；n 跳 HTTP 实例 `UNKNOWN` | `PSCompose.integ_policy`、`PSCompose.keeps_iff_all_hops`、`PSCompose.integ_comp`、`PSH1Compose.integ_iff_nosmuggle`（[`ps-v5.md`](ps-v5.md)） |
 | 参考语义 → Profile v1 | 已证 | `ProfileV1.profile_v1_baseline` | 五个命题（辨识、代数、覆盖、抽象、限制），接口与语义按哈希冻结（`docs/profile-v1-freeze.txt`） |
 | Profile v1 → Profile v2 | 已证 | `ProfileV2.profile_v2_baseline` | 七个命题；扩展参考 `ext_model` 在残差类别上用残差读取器，其余输入用 v1 的 `spec`（`docs/profile-research-summary.md` 第 2 节） |
 | 实现函数模型 → Profile | 已证 | `NgxChunked.ngx_refines`、`ngx_headers_refines`、`hap_req_agree`、`node_req_agree`、`pg_default_agree` 等（[`theorems.md`](theorems.md) 第 3 节） | 函数模型对 profile 的全称精化（等级 L3） |
@@ -109,9 +112,11 @@ flowchart TD
 | 意图保持 IP v1.0 总结与冻结 | 冻结（IP-VI-B：无新证明） | `IPLinearBridge.ri_linear`、`IPXUnify.ipu_h2`、`IPXUnify.ipu_h3`；[`intent-preservation-summary.md`](intent-preservation-summary.md) | 核心结论、信息损失表、假设审计与开放问题登记；`theories/IP*.v` 按文件哈希冻结（`docs/ip-v1-freeze.txt`） |
 | 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
+<!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
 
+<!-- BEGIN entry architecture-frozen -->
 | 研究线 | 冻结清单 | 检查 |
 | --- | --- | --- |
 | Profile v1 | `docs/profile-v1-freeze.txt` | `scripts/check-profile-v1.py` |
@@ -121,6 +126,7 @@ flowchart TD
 | IP v1.0 | `docs/ip-v1-freeze.txt`（54 个 `theories/IP*.v` 的字节哈希、1139 条结论名单） | `scripts/check-ip.sh`（调用 `scripts/ip-freeze.py`） |
 | IL v1.0 | `docs/il-v1-freeze.txt`（28 个核心定义与 `theories/ILConsolidate.v` 的 28 条主定理陈述，沿 IL 定义传递展开，283 段文本的 SHA-256；证明不冻结） | `scripts/check-il.sh`（调用 `scripts/il-freeze.py`） |
 | EV 协议（v1、v2、v3）、事实基准（含外部知识基准）、对照、逐条来源、主张、定理范围、修复条目与贡献、各轮次的主张快照与已冻结的评价轮次 | `evidence/ev/freeze.json` | `scripts/check-ev.py` |
+<!-- END entry architecture-frozen -->
 
 冻结的定义只增不改。DA 与 ES 都在 SD v1.0 之上新增结论，没有改动冻结定义（`check-da.sh`、`check-es.sh` 会再跑一次 `sd-freeze.py --check`）。IP v1.0 的冻结比定义冻结更严：`theories/IP*.v` 的任何字节改变或新增 IP 文件都会让 `check-ip.sh` 失败，只能经 `scripts/ip-freeze.py --write` 有意解冻。
 

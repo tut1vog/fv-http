@@ -22,6 +22,7 @@
 - 已经获得此前未知且独立确认的现实安全发现。
 
 
+<!-- BEGIN entry limitations-trusted -->
 | 项 | 内容 | 详细 |
 | --- | --- | --- |
 | Rocq 内核 | 主理论在 Rocq 9.3 下检查，不含 `Admitted`、不依赖公理 | `scripts/check-assumptions.sh` |
@@ -32,11 +33,13 @@
 | 模型即规约 | H2 连接状态机、HPACK/QPACK 解码器、nginx 的 H2/H3 翻译、`CompTrace` 等模型定义本身 | [`trusted-base.md`](trusted-base.md) 第 6 节 |
 | 实现对应 | nginx HPACK/QPACK 解码与模型一致（A7、A9）、按 `qw_bytes_sp` 序列化、提交时转发且只用一条上游连接（A14） | [`trusted-base.md`](trusted-base.md) 第 6、7 节 |
 | SD 分支 | 读方契约、前端解码、中间节点与后端规范 | [`smuggling-trusted-base.md`](smuggling-trusted-base.md) |
+<!-- END entry limitations-trusted -->
 
 ## 3. 外部义务
 
 这些问题本仓库不打算用定理覆盖，或者只覆盖了一部分。编号沿用 [`smuggling-core-v1.md`](smuggling-core-v1.md) 第 5 节。
 
+<!-- BEGIN entry limitations-obligations -->
 | 编号 | 内容 | 状态 |
 | --- | --- | --- |
 | O2 | SD v1.0 的定义覆盖现实中被称为走私的现象 | 部分：SD 刻画现象层；¬`HopSI` 与 RFC 9112 §11.2、PortSwigger、T-Reqs、Gudifu 的定义有条件对应（C 级），¬`Exclusive`（`DupRead`）没有外部文献支持，是规范扩展；CWE-444 更宽；对于违反既定内容保持策略的字段差异，边界完整性本身不足以保证请求内容完整性（O2.4 部分成立，策略范围见 O11）。DA 阶段已闭合，但 O2 没有全部闭合：O2.1 有条件（C 级），O2.2 已证明，O2.3 按来源开放，O2-r 待外部审阅。从 S 到各来源的包含（O2.3）是开放的解释性命题；读法是否代表作者原意需要专家审阅（O2-r，审阅规范见 [`da-external-v2.md`](da-external-v2.md) 第 8 节）。`kettle-mapping.md` 只是覆盖证据 |
@@ -53,18 +56,22 @@
 | O9 | 各实现的 profile 覆盖真实行为 | 函数模型有全称精化（L3），代码证明只到第 4 节所列部分；闭源实现只能得到候选 profile（`UpperEvidence.consistency_not_coverage`）。PS-I 把它写成条件分帧定理的显式前提 `PSH1.Covered`：分帧结论只对被覆盖的读方成立，而 PS-I 不对任何实现证明覆盖（[`ps-v1.md`](ps-v1.md) PS10） |
 | O10 | 执行模型覆盖现实调度 | ES 扩展到异步 FIFO、中止关闭、顺序重试；第 5 节所列仍未覆盖 |
 | O-e | H2 读方内部的实际数据来源 | 未定义；H3 已由 `DAH3Obs.h3_obs_equal` 回答 |
+<!-- END entry limitations-obligations -->
 
 ## 4. 代码层证明的未接部分
 
+<!-- BEGIN entry limitations-code -->
 | 实现 | 已接 | 未接 | 详细 |
 | --- | --- | --- | --- |
 | nginx | 请求行、头部行、chunked、`validate_host`、`process_request_header`、状态行、默认配置下的 `ngx_http_proxy_create_request`；三个调用方（请求行、头部、请求体）的状态机由 VST 合同模拟 | `ngx_http_process_connection`、unique header 检查、`ngx_http_alloc_large_header_buffer`（缓冲区搬移）、1xx 处理、默认以外配置的写出器；调用方之间的部分仍有人工核对（T3、T5、T7） | [`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)、[`modeling-gaps.md`](modeling-gaps.md) 第 12 节 |
 | HAProxy | chunk 与 Content-Length 解析的 VST 证明；主解析器 `h1_headers_to_hdr_list` 在 Clight 上证到请求行、头部段与 `http_msg_last_lf` 的组合 | 函数入口与收尾；与函数模型的桥接 | `implementations/haproxy/` |
 | curl | 数字解析、Content-Length 循环、`Curl_verify_header`、chunk 解码器的 VST 证明 | 与函数模型的桥接 | `implementations/curl/` |
 | 其他实现 | Node.js、Pingora 有函数模型；Envoy、Tomcat、Apache、Go、浏览器只有 profile 模型 | 代码层证明 | [`assurance.md`](assurance.md) 第 3 节 |
+<!-- END entry limitations-code -->
 
 ## 5. 模型的范围
 
+<!-- BEGIN entry limitations-scope -->
 | 研究线 | 局限 | 详细 |
 | --- | --- | --- |
 | 主规范 | 拒绝分支上 `Allowed` 有意过度近似（上限类状态码），与 profile 并集相等只对接受分支成立；连接生命周期不由 `req_unique` 给出 | `Ambiguity.allowed_reject_not_complete`、[`theorems.md`](theorems.md) 附录 A |
@@ -83,7 +90,7 @@
 | PS-II（总） | PS-II 已冻结；开放问题 PS-Open-01–06（`Allowed` 与 MUST 符合集合、RFC 原文与形式义务的一致性、`Adm`、A100、`W` 的现实证据、`NoReuse` 是否最弱）不在 PS-II 内解决 | [`ps-ii.md`](ps-ii.md) 第 4 节 |
 | PS-II-C | 可实现集合 `W` 是参数，fv-http 不证明任何 `W` 是真实可实现集合；`r82_unrep_w`、`expect_rfc82_not_intrinsic_w` 以 `(xb_abort, ctx_quiet)`、`(xb_abort, ctx_loud)` 可实现为充分前提，这是对协议执行的外部义务，排除这两个行为不推出可表达（PS-F09）；三分法 `BoxW`/`¬DiaW`/`Split` 的完备性只在可判定前提下证明（PS-F10）；观察精化只有「由函数得到 ⇒ 更细」一个方向；`AdmRobust` 的可接受性假设 `Adm` 未给出；`NoReuse` 是严格更弱的充分条件，未证明最弱 | [`ps-v4.md`](ps-v4.md) |
 | PS-III-A | 组合定理是充分条件；必要性只在「对所有满足 `Integ` 的跳」的量词下证明（`keeps_iff_all_hops`，需可判定相等）。已有 HTTP 链定理是一个前端加一个后端；n 跳重新编码的 HTTP 链需要中间写出类闭合，对已建模实现未逐对证明（PS-Open-07）；`validation_each_safe` 只覆盖 Host 校验性质，其他策略的 `Keeps` 为 `UNKNOWN`（PS-Open-08）；防御合同的最弱形式未知（PS-Open-09）；HTTP/2、HTTP/3 不在内 | [`ps-v5.md`](ps-v5.md) |
-| PS-III-B | HTTP 中继链只在视图（方法、目标、内容）层面、`qw_ok` 写出类上、函数模型中已证；中继不转发客户端字段，写方只用 Content-Length 分帧（nginx）或自带 Host（HAProxy）；字段与 Host 策略、更宽写出类、chunked 写方为 `UNKNOWN`；与 `MidChain` 执行语义框架的对应未建立（PS-Open-10）；所有结论都是充分条件 | [`ps-v6.md`](ps-v6.md) |
+<!-- END entry limitations-scope -->
 
 ## 6. 文档
 
