@@ -55,7 +55,19 @@
       "CLM-50": "7f6cbf788a15c41f6bfcb8b6b20c5ef9c84522254e78fcdf05d04472ab6d3038",
       "CLM-51": "5fe82478afb420ee3225a1ba5d08c7db903dd6ab8196381740dc1a86d029dca5",
       "CLM-52": "593b6ef209b33c92e6376ec24c3bae7f5276dd4513e8562651c578fb10c44f14",
-      "CLM-53": "89cd7d0632b7e1e4fbc1286144a1faf8341d6dee80f691ef4ef17f8be2e6a99a"
+      "CLM-53": "89cd7d0632b7e1e4fbc1286144a1faf8341d6dee80f691ef4ef17f8be2e6a99a",
+      "CLM-54": "723ef35129b83e5a99045ef9b76e1443045a60b58b5fbd0ea96c2a81f23a36b2",
+      "CLM-55": "69665c24ebd4c93296d700a1c920c2b5db05cf96696e5ae036fa461b674809c3",
+      "CLM-56": "efb7847bf209639c56ef106df19ef42fac91af8c5641998bf950677ceae81ec9",
+      "CLM-57": "c9b6d0d54623ba7ab44f591e598b3449c7fc7f99eee8690f1f21bc1ceffef9b1",
+      "CLM-58": "ef40723f71a72d0b2521ee1bcfca6e101d19114499332b2343f70142c50631e2",
+      "CLM-59": "c1b3877ffb9901d7178ce87ab8c44989eff2e96ca6ef2bb063dbcdb5313c57f1",
+      "CLM-60": "50d2aff20096650aa94436db79d4b61374b8b21a7a6976eaccd6c49031139d73",
+      "CLM-61": "6251cff6b7fe7c38f97480d73de864dfccdf2d270619d31f81c007d2a4d92d13",
+      "CLM-62": "24f25bbabb9c2f01006664fe7ca2fcd05be99f64787b9c140dceb0dba33fc92e",
+      "CLM-63": "dbf9ceb83f0347b911ccf2ba291eeb25426a5b4accc51a0075ee4152d2c64eb1",
+      "CLM-64": "e8f7ddb27e8309034991eb132cc8bb9777784d00bea2a307ab4b9370c6cf8217",
+      "CLM-65": "88f1b9e177acee19314de66f72844284f9c966c5821ba4ba59114c780cde790c"
     },
     "contributions": {
       "CT-01": "d29e03fae6892ca6bc6adad5c6aa1180d88ba99aea3111b861de9db4e5867251",
@@ -90,6 +102,9 @@
       "SRC-CVE-2022-35256": "fb0b71f18249cc44c42de594e41f4f974a48cee0a81f63e94f064a1e3bbbd348",
       "SRC-CVE-2025-4366": "bef01592e5f8a5ae789a062c1719cab0926a33208a6000cd4de71bb8cd881bdf",
       "SRC-DA78": "c8367b23b9472cf40bc154c7884ab1c418ddd81e030117296d83ac668c6caf94",
+      "SRC-ENG-LLHTTP-TESTS": "883fd41503cbc93ca7bc39652d7eddf807fa263c6cc4332d174ac0273a50a947",
+      "SRC-ENG-NGX-SRC": "de1b87ef71a20727154dc23f91f36be400ee7ee01d260c40852a24d1de7df4cb",
+      "SRC-ENG-NGX-TESTS": "bfa6c79600f3695fd176f3f3a7c01b1ed14fc4927d8cbcd5b295aff35483dee0",
       "SRC-LIT-CODES": "9148a709c5d10771b1df2a2ccd8c843adb4909ce46ff8e46617265c5aa93217a",
       "SRC-LIT-EVERPARSE": "24b5bd6349433e369a71962720ff7c78cf0dc3b7a6942014060a52d1ad94466a",
       "SRC-LIT-GARDEN": "abc7a6386931e8bffb7c2f3b4afa8315be24e840da8a90c7d0108a110fb5801f",
@@ -168,13 +183,18 @@
     "docs/ev-protocol-v2.md": "ee00dc180e8167affd9997c8c7340a04a6c2b98cdf4af333959d251bb065358e",
     "docs/ev-protocol-v3.md": "e5034aa95ec86d977a52bbd4378f7faa9a2205217bbc09d8b9255e8a1535fbd6",
     "docs/ev-protocol-v4.md": "20e5a255e596461cc0b50036b34e07c4b0ad43e293c2246ea58333b4d6b37e8f",
+    "docs/ev-protocol-v5.md": "10b547cfeb265091c47264f419e48baea3d3d2306f634f9ee22673a25f9d4c2f",
     "docs/ev-protocol.md": "8deeaf4643aa143cafcc08b99d9757131fed37f3ecef8258d76905dd11d74edc",
+    "evidence/ev/comparison.json": "4c9c4bc9889adec11abb7fccdbd2d053e391d95a35f85a6c988b83388fd1b58d",
     "evidence/ev/controls.json": "a353e011cf9ef52acef402edcc3ccdf60172eabdd755c693f43e563b1f785832",
     "evidence/ev/facts-2.json": "a17487b2033cf16c260cce5d264b7d41a0d904f72ca8af1a78f59cc3fd91148f",
     "evidence/ev/facts-3.json": "619f982d3931aa0d9fcb8d9419a59bf65b8fa9662953e37c4df1e6852c1c506a",
     "evidence/ev/facts-4.json": "6648f73278a5f1cb83876755ff41135eaa01251ab4fdee0d59270673d7e9295f",
+    "evidence/ev/facts-5.json": "7f838652fd364355642de5f5beadf9829845cb489c1a1a02bece57cb1d84013b",
     "evidence/ev/facts.json": "1ae68793289bcc5f82791591d9fb34b9550131cb881ace397e7de28515b45d42",
-    "evidence/ev/implementation.json": "8e1dd3cfa974e202fa582372f56cc84ad274ee7bec933c3de5d7015973c6c3c6"
+    "evidence/ev/implementation-2.json": "d12da171c300d2b65f9647e274169838e3d67e3fcc42aa6c18452eed95ccf409",
+    "evidence/ev/implementation.json": "8e1dd3cfa974e202fa582372f56cc84ad274ee7bec933c3de5d7015973c6c3c6",
+    "evidence/ev/term-deps.json": "a250cffdf87f65eee4c4be577dad085ee878e9dc1fbdb762b1a0b2cc55d9360f"
   },
   "round_claims": {
     "EV-I-r1": {
@@ -239,12 +259,27 @@
       "CLM-51": "5fe82478afb420ee3225a1ba5d08c7db903dd6ab8196381740dc1a86d029dca5",
       "CLM-52": "593b6ef209b33c92e6376ec24c3bae7f5276dd4513e8562651c578fb10c44f14",
       "CLM-53": "89cd7d0632b7e1e4fbc1286144a1faf8341d6dee80f691ef4ef17f8be2e6a99a"
+    },
+    "EV-V-r5": {
+      "CLM-54": "723ef35129b83e5a99045ef9b76e1443045a60b58b5fbd0ea96c2a81f23a36b2",
+      "CLM-55": "69665c24ebd4c93296d700a1c920c2b5db05cf96696e5ae036fa461b674809c3",
+      "CLM-56": "efb7847bf209639c56ef106df19ef42fac91af8c5641998bf950677ceae81ec9",
+      "CLM-57": "c9b6d0d54623ba7ab44f591e598b3449c7fc7f99eee8690f1f21bc1ceffef9b1",
+      "CLM-58": "ef40723f71a72d0b2521ee1bcfca6e101d19114499332b2343f70142c50631e2",
+      "CLM-59": "c1b3877ffb9901d7178ce87ab8c44989eff2e96ca6ef2bb063dbcdb5313c57f1",
+      "CLM-60": "50d2aff20096650aa94436db79d4b61374b8b21a7a6976eaccd6c49031139d73",
+      "CLM-61": "6251cff6b7fe7c38f97480d73de864dfccdf2d270619d31f81c007d2a4d92d13",
+      "CLM-62": "24f25bbabb9c2f01006664fe7ca2fcd05be99f64787b9c140dceb0dba33fc92e",
+      "CLM-63": "dbf9ceb83f0347b911ccf2ba291eeb25426a5b4accc51a0075ee4152d2c64eb1",
+      "CLM-64": "e8f7ddb27e8309034991eb132cc8bb9777784d00bea2a307ab4b9370c6cf8217",
+      "CLM-65": "88f1b9e177acee19314de66f72844284f9c966c5821ba4ba59114c780cde790c"
     }
   },
   "rounds": {
     "EV-I-r1": "f415251c7789a717099850dee82043c5743e7267be4c00e41201c3dfb5f4bbd4",
     "EV-II-r2": "6fdb0a515cec8ef45ec764b54708d61e8d94e01e9856706af2d93f2196e5c545",
     "EV-III-r3": "d5450c0c497ccdcab813e6882aa13de33a5b76707974d2116e64b907e0dd8a40",
-    "EV-IV-r4": "f2949d0ecf6976267c199285217b60b0b8d06abfc1e2101b4aa01d1eb42f0849"
+    "EV-IV-r4": "f2949d0ecf6976267c199285217b60b0b8d06abfc1e2101b4aa01d1eb42f0849",
+    "EV-V-r5": "fa202521378f45737f8fc59b23e867010f4446b1dec51288d9c63953d72db1f4"
   }
 }

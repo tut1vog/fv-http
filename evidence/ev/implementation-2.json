@@ -1,0 +1,554 @@
+{
+  "schema": "EV-V 实现保证（docs/ev-protocol-v5.md §6、§7：EV-F07 类型化 R3 证据，EV-F08 证明项依赖）",
+  "target": {
+    "software": "nginx",
+    "version": "1.31.10（GitHub 标签 release-1.31.10；tools/nginx-src.sha256 核对 3 个源文件）",
+    "config": "docs/impl-refinement.md T9：默认 proxy_pass（无 URI、无变量）、proxy_request_buffering on、proxy_http_version 1.1、underscores_in_headers off、ignore_invalid_headers on、allow_connect 关、默认虚拟主机",
+    "source_scope": "implementations/nginx/units.tsv 登记的 14 个单元：6 个 C 函数接入组合定理（请求行、Host 校验、头部行、process_request_header、chunked、create_request），另有 process_connection 经 BridgeConn 接入；其余单元有 VST 证明但不在组合定理路径上",
+    "toolchain": "代码层 Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx 配置；proxy_create_request 单元用 x86_64-linux 配置的 clightgen）；桥接与主定理 Rocq 9.3（dune）",
+    "property_refs": [
+      "ImplSecure.impl_no_smuggle",
+      "ImplScope.impl_chain_secure_scoped",
+      "ImplRaw.impl_raw_secure"
+    ],
+    "eval_commit": "793b237（PR #365；实现目录与 main 772ff75 相同）",
+    "vst_ci": {
+      "ok": false,
+      "summary": "CI 任务 nginx-vst 最后一次在 main 上成功是 0a91624（run 50602386867）；本 PR 上（实现目录与 main 772ff75 相同）的 nginx-vst 运行在评价时尚未完成"
+    }
+  },
+  "inventory": [
+    {
+      "id": "IA2-INV-NGX",
+      "software": "nginx 1.31.10",
+      "refs": [
+        "Verif_request_line.body_ngx_http_parse_request_line",
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "coverage": "14 个 VST 单元（请求行、Host、头部行、process_request_header/headers/line、chunked、请求体 chunked 过滤器、create_request、read_request_header、alloc_large_header_buffer、process_connection、unique_header_line、status_line）；桥接、调用方建模与连接状态机精化；组合定理 impl_no_smuggle 等",
+      "connected_to_security": true,
+      "note": "唯一接到组合安全定理的实现"
+    },
+    {
+      "id": "IA2-INV-HAP",
+      "software": "HAProxy v3.5.0（cf7df90c）",
+      "refs": [],
+      "coverage": "chunk-size 行、chunk 扩展、hex2i、字符类表、Content-Length 解析（7 条定理，部分正确性，x86-64 LP64）；h1_parse_chunk_size 外层循环与缓冲区函数未证",
+      "connected_to_security": false,
+      "note": "接到 fv-http 的 chunk 行规范关系（Bridge.c_line_ok），没有接到组合安全定理"
+    },
+    {
+      "id": "IA2-INV-CURL",
+      "software": "curl 8.24.0（e84766b6）",
+      "refs": [],
+      "coverage": "str_num_base 等数字解析、chunk 与 Content-Length 相关函数（proofs/ 下 6 个文件，直接针对 CurlCore）",
+      "connected_to_security": false,
+      "note": "响应方向读者的函数级证明，没有接到组合安全定理"
+    }
+  ],
+  "layers": [
+    {
+      "id": "IA2-L1",
+      "name": "RFC 规约",
+      "refs": [
+        "Ambiguity.req_unique"
+      ],
+      "machine_check": {
+        "status": "Established",
+        "evidence": "dune build（CI build 任务）"
+      },
+      "external_assumptions": [
+        "规范解释：RFC 主规约的充分性 PF 303、304 为 Supported",
+        "模型覆盖前提 O9"
+      ],
+      "rating": "CONDITIONAL",
+      "r3_part": "R2"
+    },
+    {
+      "id": "IA2-L2",
+      "name": "Profile 与 nginx 函数模型",
+      "refs": [
+        "BridgeReqLine.reqline_bridge"
+      ],
+      "machine_check": {
+        "status": "Established",
+        "evidence": "dune build；桥接定理无公理（check-assumptions.sh）"
+      },
+      "external_assumptions": [
+        "fv-http 的 nginx 模型与 model/ 的 Spec 函数一致只对六个函数与 Connection 处理证明；其余处理函数（分派、unique 头）人工核对（T5）"
+      ],
+      "rating": "CONDITIONAL",
+      "r3_part": "R3a"
+    },
+    {
+      "id": "IA2-L3",
+      "name": "函数实现（VST）",
+      "refs": [
+        "Verif_request_line.body_ngx_http_parse_request_line"
+      ],
+      "machine_check": {
+        "status": "Supported",
+        "evidence": "CI 任务 nginx-vst 最后一次在 main 上成功是 0a91624（run 50602386867）；本 PR 上（实现目录与 main 772ff75 相同）的 nginx-vst 运行在评价时尚未完成"
+      },
+      "external_assumptions": [
+        "67 个被调理想合同作为假设（41 个没有任何证明）",
+        "Verif_hash_find.base_aligned8（Parameter）",
+        "CompCert Clight 语义与 clightgen",
+        "手写结构调整副本与原函数一致（difftest 差分测试，不进 CI）",
+        "部分正确性，不含终止"
+      ],
+      "rating": "CONDITIONAL",
+      "r3_part": "R3b"
+    },
+    {
+      "id": "IA2-L4",
+      "name": "调用关系（CL/UL）",
+      "refs": [],
+      "machine_check": {
+        "status": "Supported",
+        "evidence": "CL03、CL04、CL05、CL06、CL07a 为 L2 机器链接；CL07b、CL08a、CL08b 为 A（被调合同假设）；没有 L3 程序级链接"
+      },
+      "external_assumptions": [
+        "调用方循环（ngx_http_read_request_header、process_request_headers、请求体过滤器）、缓冲区搬移人工核对（T3、T7）",
+        "统一 shim 与真实 nginx 结构体布局的对应（UL04）"
+      ],
+      "rating": "UNKNOWN",
+      "r3_part": "R3b",
+      "results_text": "contract-links.tsv 的 8 条调用边"
+    },
+    {
+      "id": "IA2-L5",
+      "name": "状态机精化（Impl 系列）",
+      "refs": [
+        "ImplConn.creach_jreach"
+      ],
+      "machine_check": {
+        "status": "Established",
+        "evidence": "dune build；impl-deps-term.py 在 CI 中核对根定理的证明项依赖"
+      },
+      "external_assumptions": [
+        "环境模型 T10：一客户端一上游、存储转发、socket 为字节流",
+        "T11 实现上限只会更早拒绝（ImplLimits 已证）",
+        "T12 后端是 RFC 读者"
+      ],
+      "rating": "CONDITIONAL",
+      "r3_part": "R3a"
+    },
+    {
+      "id": "IA2-L6",
+      "name": "组合安全",
+      "refs": [
+        "ImplSecure.impl_no_smuggle",
+        "ImplScope.impl_chain_secure_scoped",
+        "ImplRaw.impl_raw_secure"
+      ],
+      "machine_check": {
+        "status": "Established",
+        "evidence": "dune build；check-assumptions.sh 无公理；impl-deps.py 源码扫描显示 impl_no_smuggle 经过七条桥接定理"
+      },
+      "external_assumptions": [
+        "AllFwdable 或 TargetFieldsOk、origin-form、RawScope（不能由 nginx 判定推出）",
+        "HostCfg（部署）",
+        "concat (part b) = b",
+        "IA-L2 至 IA-L5 的全部假设"
+      ],
+      "rating": "CONDITIONAL",
+      "r3_part": "R3a",
+      "composed": true
+    },
+    {
+      "id": "IA2-L7",
+      "name": "完整部署",
+      "refs": [],
+      "machine_check": {
+        "status": "NA",
+        "evidence": "没有部署证据"
+      },
+      "external_assumptions": [],
+      "rating": "NONE",
+      "r3_part": "R4"
+    }
+  ],
+  "chain": [
+    {
+      "id": "IA2-E01",
+      "from": "ImplSecure.impl_no_smuggle",
+      "to": "ImplSecure.impl_chain_secure",
+      "kind": "kernel",
+      "on_main_path": true,
+      "namespace": "FvNgxBridge",
+      "verified_by": "term-deps",
+      "term_root": "ImplSecure.impl_no_smuggle",
+      "term_targets": [
+        "impl_chain_secure"
+      ],
+      "evidence": "Print All Dependencies（term-deps.json）"
+    },
+    {
+      "id": "IA2-E02",
+      "from": "ImplSecure.impl_chain_secure",
+      "to": "ImplConn.creach_jreach、ChainSecure.h1_chain_secure",
+      "kind": "kernel",
+      "on_main_path": true,
+      "namespace": "FvNgxBridge",
+      "verified_by": "term-deps",
+      "term_root": "ImplSecure.impl_chain_secure",
+      "term_targets": [
+        "creach_jreach",
+        "h1_chain_secure"
+      ],
+      "evidence": "Print All Dependencies（term-deps.json）"
+    },
+    {
+      "id": "IA2-E03",
+      "from": "ImplSecure.impl_no_smuggle（经 ImplConn、ImplDecide.c_req）",
+      "to": "七条桥接定理",
+      "kind": "kernel",
+      "on_main_path": true,
+      "namespace": "FvNgxBridge",
+      "verified_by": "term-deps",
+      "term_root": "ImplSecure.impl_no_smuggle",
+      "term_targets": [
+        "reqline_bridge",
+        "headers_bridge",
+        "chunked_bridge",
+        "prh_bridge",
+        "validate_host_bridge",
+        "create_request_bridge",
+        "conn_bridge"
+      ],
+      "evidence": "EV-F08：Print All Dependencies 显示 impl_no_smuggle 的证明项到达全部七条桥接定理；IA-E03 的源码扫描结论由证明项确认，因此本记录改为 kernel（不是由源码扫描自动提升）"
+    },
+    {
+      "id": "IA2-E04a",
+      "from": "BridgeReqLine.reqline_bridge",
+      "to": "model/ 的 NginxFV.SpecRequestLine",
+      "kind": "kernel",
+      "on_main_path": true,
+      "namespace": "FvNgxBridge",
+      "verified_by": "term-deps",
+      "term_root": "BridgeReqLine.reqline_bridge",
+      "term_targets": [
+        "SpecRequestLine"
+      ],
+      "evidence": "Print All Dependencies：该桥接定理的证明项到达的 NginxFV 模块（VST 证明所关于的纯函数）"
+    },
+    {
+      "id": "IA2-E04b",
+      "from": "BridgeHeaders.headers_bridge",
+      "to": "model/ 的 NginxFV.SpecHash、NginxFV.SpecHeader",
+      "kind": "kernel",
+      "on_main_path": true,
+      "namespace": "FvNgxBridge",
+      "verified_by": "term-deps",
+      "term_root": "BridgeHeaders.headers_bridge",
+      "term_targets": [
+        "SpecHash",
+        "SpecHeader"
+      ],
+      "evidence": "Print All Dependencies：该桥接定理的证明项到达的 NginxFV 模块（VST 证明所关于的纯函数）"
+    },
+    {
+      "id": "IA2-E04c",
+      "from": "BridgeChunked.chunked_bridge",
+      "to": "model/ 的 NginxFV.SpecChunked",
+      "kind": "kernel",
+      "on_main_path": true,
+      "namespace": "FvNgxBridge",
+      "verified_by": "term-deps",
+      "term_root": "BridgeChunked.chunked_bridge",
+      "term_targets": [
+        "SpecChunked"
+      ],
+      "evidence": "Print All Dependencies：该桥接定理的证明项到达的 NginxFV 模块（VST 证明所关于的纯函数）"
+    },
+    {
+      "id": "IA2-E04d",
+      "from": "BridgePrh.prh_bridge",
+      "to": "model/ 的 NginxFV.SpecPrhHeader、NginxFV.SpecRequestLine",
+      "kind": "kernel",
+      "on_main_path": true,
+      "namespace": "FvNgxBridge",
+      "verified_by": "term-deps",
+      "term_root": "BridgePrh.prh_bridge",
+      "term_targets": [
+        "SpecPrhHeader",
+        "SpecRequestLine"
+      ],
+      "evidence": "Print All Dependencies：该桥接定理的证明项到达的 NginxFV 模块（VST 证明所关于的纯函数）"
+    },
+    {
+      "id": "IA2-E04e",
+      "from": "BridgeHost.validate_host_bridge",
+      "to": "model/ 的 NginxFV.SpecHost",
+      "kind": "kernel",
+      "on_main_path": true,
+      "namespace": "FvNgxBridge",
+      "verified_by": "term-deps",
+      "term_root": "BridgeHost.validate_host_bridge",
+      "term_targets": [
+        "SpecHost"
+      ],
+      "evidence": "Print All Dependencies：该桥接定理的证明项到达的 NginxFV 模块（VST 证明所关于的纯函数）"
+    },
+    {
+      "id": "IA2-E04f",
+      "from": "BridgeProxyRequest.create_request_bridge",
+      "to": "model/ 的 NginxFV.SpecProxyRequest",
+      "kind": "kernel",
+      "on_main_path": true,
+      "namespace": "FvNgxBridge",
+      "verified_by": "term-deps",
+      "term_root": "BridgeProxyRequest.create_request_bridge",
+      "term_targets": [
+        "SpecProxyRequest"
+      ],
+      "evidence": "Print All Dependencies：该桥接定理的证明项到达的 NginxFV 模块（VST 证明所关于的纯函数）"
+    },
+    {
+      "id": "IA2-E04g",
+      "from": "BridgeConn.conn_bridge",
+      "to": "model/ 的 NginxFV.SpecConnType",
+      "kind": "kernel",
+      "on_main_path": true,
+      "namespace": "FvNgxBridge",
+      "verified_by": "term-deps",
+      "term_root": "BridgeConn.conn_bridge",
+      "term_targets": [
+        "SpecConnType"
+      ],
+      "evidence": "Print All Dependencies：该桥接定理的证明项到达的 NginxFV 模块（VST 证明所关于的纯函数）"
+    },
+    {
+      "id": "IA2-E05",
+      "from": "model/ 的 Spec* 纯函数（Rocq 9.3 编译）",
+      "to": "VST 函数体证明（Rocq 9.1.1 编译同一份源文件）",
+      "kind": "shared_source",
+      "on_main_path": true,
+      "evidence": "docs/nginx-port.md：两个工具链分别编译 model/ 的同一份源文件，units.tsv 登记 sha256；主定理的证明项不引用任何 VST 定理。EV-F08：impl_no_smuggle 的证明项没有到达 VST 或 Clight 常量；VST 证明不在桥接层的加载路径上，这是结构性事实"
+    },
+    {
+      "id": "IA2-E06",
+      "from": "VST 函数体证明",
+      "to": "Clight（clightgen 从 clight/<单元>/ 的 C 生成）",
+      "kind": "kernel",
+      "on_main_path": true,
+      "evidence": "semax_body 针对 clightgen 生成的函数定义；nginx-vst 构建；CI 任务 nginx-vst 最后一次在 main 上成功是 0a91624（run 50602386867）；本 PR 上（实现目录与 main 772ff75 相同）的 nginx-vst 运行在评价时尚未完成",
+      "namespace": "VST",
+      "verified_by": "vst-build"
+    },
+    {
+      "id": "IA2-E07",
+      "from": "clight/<单元>/ 的 C",
+      "to": "nginx 1.31.10 原始源码",
+      "kind": "manual",
+      "on_main_path": true,
+      "evidence": "validate_host、parse_chunked 由 extract.sh 逐字切出并核对源码哈希；其余单元是手写结构调整副本，文件头列出差别，差分测试（difftest/，不进 CI）"
+    },
+    {
+      "id": "IA2-E08",
+      "from": "ImplDecide.c_req 的调用顺序",
+      "to": "nginx 的调用方控制流",
+      "kind": "manual",
+      "on_main_path": true,
+      "evidence": "docs/impl-refinement.md T3：人工核对。EV-F08：impl_no_smuggle 的证明项没有到达任何调用方组合定理（line_caller、header_caller、body_caller_bc、callers_c_req、unified_c_req 等），与源码扫描一致"
+    },
+    {
+      "id": "IA2-E09",
+      "from": "VST 单元之间",
+      "to": "调用边的合同",
+      "kind": "premise",
+      "on_main_path": false,
+      "evidence": "callee-contracts.tsv 与 contract-links.tsv；被调合同作为 funspec 假设进入调用方证明"
+    },
+    {
+      "id": "IA2-E10",
+      "from": "impl_no_smuggle 的前提",
+      "to": "VST 合同的前置条件",
+      "kind": "premise",
+      "on_main_path": false,
+      "evidence": "两组前提没有出现在同一个陈述里；#358 的 SatReqLine、SatHeader 给出部分全局前置条件的机器见证（sat-matrix.tsv），未覆盖的部分逐条列出"
+    }
+  ],
+  "contracts": {
+    "source": "implementations/nginx/callee-contracts.tsv、contract-links.tsv",
+    "ideals_total": 67,
+    "proved_in_port": 8,
+    "proved_fv_nginx_not_ported": 18,
+    "unproved": 41,
+    "links": {
+      "L2": [
+        "CL03",
+        "CL04",
+        "CL05",
+        "CL06",
+        "CL07a"
+      ],
+      "A": [
+        "CL07b",
+        "CL08a",
+        "CL08b"
+      ]
+    }
+  },
+  "joint_sat": [
+    {
+      "id": "IA2-S01",
+      "theorem": "ImplSecure.impl_no_smuggle",
+      "refs": [
+        "ImplSecure.impl_sat"
+      ],
+      "covers": "桥接层的全部前提（CReach、AllFwdable、hostv 非空、part）在一次具体运行上联合满足，判定与写出在 C 模型一侧求值",
+      "not_covers": "VST 合同的前置条件（内存布局、被调合同）不在这次运行上；impl_sat 用的是 early = never、strict profile 的实例"
+    },
+    {
+      "id": "IA2-S02",
+      "theorem": "VST 调用边 CL03、CL04、CL06、CL07a",
+      "refs": [],
+      "covers": "#358：全局部分的实例化前置条件有机器见证（sat-matrix.tsv）",
+      "not_covers": "通过指针传入的请求结构与缓冲区、ngx_http_core_module、配置数组、函数指针（L3）等，sat-matrix.tsv 的 not_covered 列"
+    }
+  ],
+  "composition": [
+    {
+      "id": "IA2-C01",
+      "from": "VST 层",
+      "to": "桥接层",
+      "shared_premises": "model/ 的同一份 Spec 源文件",
+      "mismatch": "不同 Rocq 版本；VST 的前置条件不进入桥接层的定理；字节表示由 Z 列表（VST）与 bytes（fv-http）经 zs 转换"
+    },
+    {
+      "id": "IA2-C02",
+      "from": "桥接层",
+      "to": "连接状态机（ImplConn）",
+      "shared_premises": "c_req 由 C 模型组合（c_req_enc）",
+      "mismatch": "c_req 每次在整个缓冲区上从头判定，nginx 跨 recv 续读；续读等价已证（ParseResume、HeaderReads）但不在主定理依赖上"
+    },
+    {
+      "id": "IA2-C03",
+      "from": "连接状态机",
+      "to": "组合安全（ChainSecure1）",
+      "shared_premises": "creach_jreach 把实现可达状态映到模型可达状态",
+      "mismatch": "无（内核检查）"
+    }
+  ],
+  "r3": {
+    "R3": "UNKNOWN",
+    "r3_parts": {
+      "R3a": {
+        "status": "CONDITIONAL",
+        "evidence": [
+          {
+            "ref": "ImplSecure.impl_no_smuggle",
+            "type": "model_theorem",
+            "object": "nginx 实现状态机（ImplConn，由 C 模型组合）上的组合不走私"
+          },
+          {
+            "ref": "ImplConn.creach_jreach",
+            "type": "model_theorem",
+            "object": "实现可达状态到模型可达状态"
+          }
+        ],
+        "evidence_status": "Established",
+        "open_assumptions": [
+          "AllFwdable 或作用域前提（TargetFieldsOk、origin-form、RawScope）",
+          "HostCfg",
+          "后端为 RFC 读者",
+          "环境模型 T10"
+        ]
+      },
+      "R3b": {
+        "status": "UNKNOWN",
+        "evidence": [
+          {
+            "ref": "Verif_request_line.body_ngx_http_parse_request_line",
+            "type": "source_proof",
+            "object": "ngx_http_parse_request_line 的 Clight 函数体"
+          },
+          {
+            "ref": "BridgeReqLine.reqline_bridge",
+            "type": "bridge_theorem",
+            "object": "请求行 Spec 纯函数与 fv-http 的 nginx 模型"
+          }
+        ],
+        "evidence_status": "Supported",
+        "open_assumptions": [
+          "调用方循环与缓冲区搬移人工核对（T3、T7）",
+          "分派与 unique 头处理人工核对（T5）",
+          "VST 与主定理经共享源文件连接，不是同一证明项（证明项只到达桥接定理与 NginxFV 纯函数，见 IA2-E03、IA2-E04*、IA2-E05）",
+          "手写副本与原函数的一致只有差分测试",
+          "当前提交的 nginx-vst 尚无成功记录"
+        ]
+      },
+      "R3c": {
+        "status": "CONDITIONAL",
+        "evidence": [
+          {
+            "ref": "tools/nginx-src.sha256",
+            "type": "version_record",
+            "object": "nginx 1.31.10 的三个源文件"
+          },
+          {
+            "ref": "flake.nix .#nginx",
+            "type": "build_record",
+            "object": "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx 配置）"
+          },
+          {
+            "ref": "docs/impl-refinement.md T9",
+            "type": "config_record",
+            "object": "声明的反向代理配置"
+          }
+        ],
+        "evidence_status": "Supported",
+        "open_assumptions": [
+          "源码版本 1.31.10 由三个源文件的哈希核对，其余单元的 C 是手写副本",
+          "CompCert 配置为 arm64-macosx（create_request 单元为 x86_64-linux），与 x86_64 Linux 部署的 ABI 对应未论证",
+          "配置 T9 是定理外的部署前提"
+        ]
+      },
+      "R3d": {
+        "status": "UNKNOWN",
+        "evidence": [
+          {
+            "ref": "implementations/nginx/callee-contracts.tsv",
+            "type": "contract_proof",
+            "object": "本仓库已证的 8 个被调合同"
+          }
+        ],
+        "evidence_status": "OpenS",
+        "open_assumptions": [
+          "41 个被调理想合同没有任何证明，18 个只在 fv-nginx 证明且未移植",
+          "Verif_hash_find.base_aligned8",
+          "CL07b、CL08a、CL08b 只有合同假设，没有 L3 程序级链接",
+          "环境与事件循环（T10）"
+        ]
+      }
+    }
+  },
+  "increment": [
+    {
+      "id": "IA2-I01",
+      "vs": "源码审阅",
+      "without_fvhttp": "审阅者读 ngx_http_parse_request_line 等函数，判断它们的行为与 RFC 是否一致；结论是人工判断",
+      "with_fvhttp": "六个函数的 C 代码计算的是一个具体的纯函数（VST，部分正确性），该纯函数与 fv-http 的 nginx 模型等价（桥接），模型满足组合安全；人工判断缩小到调用方循环、手写副本与被调合同",
+      "value": "可验证知识：函数级行为由机器检查，误差来源被逐条列出"
+    },
+    {
+      "id": "IA2-I02",
+      "vs": "规范声明",
+      "without_fvhttp": "nginx 文档与 RFC 说明应当如何处理分帧，但不说明实现在组合中是否保证后端读出的是转发序列",
+      "with_fvhttp": "在实现状态机上，后端第 i 个请求对应客户端第 i 次写出（impl_no_smuggle），前提逐条写明且有联合满足的实例（impl_sat）",
+      "value": "条件保证：在模型与声明前提下成立，不是对部署的保证"
+    },
+    {
+      "id": "IA2-I03",
+      "vs": "已有测试",
+      "without_fvhttp": "nginx 的测试与差分模糊测试只覆盖有限输入",
+      "with_fvhttp": "对任意字节、任意分片、提前关闭的客户端（impl_raw_secure），结论对所有可达执行成立；但需要 RawScope，它不能由 nginx 的判定推出",
+      "value": "全称覆盖输入空间，代价是作用域前提"
+    }
+  ],
+  "protocol": "v5",
+  "supersedes": "implementation.json",
+  "supersede_reason": "EV-F07：implementation.json 的 R3c 以 R3a 的模型定理 impl_no_smuggle 为证据，R3 各维度证据没有类型；EV-F08：IA-E03 是源码扫描。本记录按 v5 规则重写，其余判断不变，除非下文注明。"
+}

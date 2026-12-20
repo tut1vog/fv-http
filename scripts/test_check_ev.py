@@ -244,25 +244,37 @@ def m_r1_no_vendor(d):
     new_rem(d, "RM-ND-02", lambda m: m["layers"]["R1"].__setitem__("evidence", ["F-RFC-02"]))
 
 
+TYPED = {"R3a": ("LlhttpReq.node_req_agree", "model_theorem", "llhttp 模型"),
+         "R3b": ("Src.llhttp_refines", "source_proof", "llhttp.c"),
+         "R3c": ("SRC-LLHTTP-4B9B57D", "version_record", "llhttp 版本"),
+         "R3d": ("Env.llhttp_contracts", "contract_proof", "被调函数")}
+
+
 def parts(**st):
     out = {}
     for k in ("R3a", "R3b", "R3c", "R3d"):
         v = st.get(k, "CONDITIONAL")
-        out[k] = {"status": v, "evidence": ["LlhttpReq.node_req_agree"],
+        ref, ty, obj = TYPED[k]
+        out[k] = {"status": v, "evidence": [{"ref": ref, "type": ty, "object": obj}],
                   "evidence_status": "Established" if v == "ESTABLISHED" else "Supported",
                   "open_assumptions": [] if v == "ESTABLISHED" else ["x"]}
     return out
 
 
+def r3_base(m):
+    """A consistent CONDITIONAL R3 record (EV-F07)."""
+    m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
+    m["impl_evidence"]["version_alignment"] = "same"
+    m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+    m["impl_evidence"]["source_refinement"] = {"status": "Supported", "note": "x"}
+    m["impl_evidence"]["contracts"] = {"status": "Supported", "note": "x"}
+    m["r3_parts"] = parts()
+
+
 # EV-F04: R3 may be decided while R2 is open; this must be accepted.
 @fresh
 def p_r3_without_r2(d):
-    def f(m):
-        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
-        m["impl_evidence"]["version_alignment"] = "same"
-        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
-        m["r3_parts"] = parts()
-    new_rem(d, "RM-ND-01", f)
+    new_rem(d, "RM-ND-01", r3_base)
 
 
 # EV-F06: the reviewer's case -- same version, model Supported, source
@@ -290,12 +302,8 @@ def m_r3_above_parts(d):
 @fresh
 def m_r3_part_established_open(d):
     def f(m):
-        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
-        m["impl_evidence"]["version_alignment"] = "same"
-        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
-        pr = parts()
-        pr["R3b"].update(status="ESTABLISHED", evidence_status="Supported")
-        m["r3_parts"] = pr
+        r3_base(m)
+        m["r3_parts"]["R3b"].update(status="ESTABLISHED", evidence_status="Supported")
     new_rem(d, "RM-ND-01", f)
 
 
@@ -466,7 +474,286 @@ def m_impl_audit_unknown(d):
     edit(d, "results.json", f)
 
 
-MUTATIONS = [m_impl_changed, m_impl_composed_established, m_impl_contract_count, m_impl_r3_established,
+# --- EV-F07: implementation evidence consistency ---
+
+# The reviewer's EV-IV case: model Supported, source refinement OpenS,
+# R3a-R3d all ESTABLISHED on one model theorem, R3 ESTABLISHED.
+@fresh
+def m_f07_reviewer_case(d):
+    def f(m):
+        m["layers"]["R3"].update(status="ESTABLISHED", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+        m["impl_evidence"]["source_refinement"] = {"status": "OpenS", "note": ""}
+        m["r3_parts"] = {k: {"status": "ESTABLISHED", "evidence_status": "Established", "open_assumptions": [],
+                             "evidence": [{"ref": "LlhttpReq.node_req_agree", "type": t, "object": "x"}]}
+                         for k, t in (("R3a", "model_theorem"), ("R3b", "source_proof"),
+                                      ("R3c", "version_record"), ("R3d", "contract_proof"))}
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_untyped(d):
+    def f(m):
+        r3_base(m)
+        m["r3_parts"]["R3b"]["evidence"] = ["Src.llhttp_refines"]
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_shared_ref(d):
+    def f(m):
+        r3_base(m)
+        m["r3_parts"]["R3c"]["evidence"] = [{"ref": "LlhttpReq.node_req_agree", "type": "version_record", "object": "x"}]
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_wrong_type(d):
+    def f(m):
+        r3_base(m)
+        m["r3_parts"]["R3b"]["evidence"][0]["type"] = "model_theorem"
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_above_source(d):
+    def f(m):
+        r3_base(m)
+        m["impl_evidence"]["source_refinement"] = {"status": "OpenS", "note": ""}
+        m["layers"]["R3"]["status"] = "UNKNOWN"
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_evidence_status(d):
+    def f(m):
+        r3_base(m)
+        m["r3_parts"]["R3b"]["evidence_status"] = "Established"
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_r3c_incomplete(d):
+    def f(m):
+        r3_base(m)
+        m["r3_parts"]["R3c"].update(status="ESTABLISHED", evidence_status="Established", open_assumptions=[])
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_no_contracts(d):
+    def f(m):
+        r3_base(m)
+        del m["impl_evidence"]["contracts"]
+    new_rem(d, "RM-ND-01", f)
+
+
+# --- EV-V (comparison, EV-F08) ---
+
+def frozen_edit(d, name, fn, unfreeze=True):
+    edit(d, name, fn)
+    if unfreeze:
+        def u(fz):
+            fz["files"].pop("evidence/ev/" + name, None)
+        edit(d, "freeze.json", u)
+
+
+def ans(x, q, g):
+    return next(a for a in x["answers"] if a["question"] == q and a["group"] == g)
+
+
+def inc(x, q):
+    return next(i for i in x["increments"] if i["question"] == q)
+
+
+def m_cmp_changed(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q06", "B2").update(strength="STATED"), unfreeze=False)
+
+
+@fresh
+def m_cmp_questions(d):
+    frozen_edit(d, "comparison.json", lambda x: x["questions"].pop())
+
+
+@fresh
+def m_cmp_b0_formal(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q01", "B0")["evidence"]["formal"].append("Ambiguity.req_unique"))
+
+
+@fresh
+def m_cmp_b1_internal(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q02", "B1")["evidence"]["sources"].append("SRC-DA78"))
+
+
+@fresh
+def m_cmp_b1_eng_in_b0(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q04", "B0").update(strength="TESTED", evidence={"facts": ["F-ENG-01"]}))
+
+
+@fresh
+def m_cmp_b1_proof(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q04", "B1").update(strength="CONDITIONAL_PROOF"))
+
+
+@fresh
+def m_cmp_not_monotone(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q07", "B1").update(strength="NONE"))
+
+
+@fresh
+def m_cmp_none_but_stronger(d):
+    def f(x):
+        i = inc(x, "Q04")
+        i.update(type="NONE")
+    frozen_edit(d, "comparison.json", f)
+
+
+@fresh
+def m_cmp_theory_superseded(d):
+    def f(x):
+        i = inc(x, "Q01")
+        i["contributions"] = ["CT-12"]
+        i["evidence"]["contributions"] = ["CT-12"]
+    frozen_edit(d, "comparison.json", f)
+
+
+@fresh
+def m_cmp_explanatory_n1(d):
+    def f(x):
+        i = inc(x, "Q02")
+        i["contributions"] = ["CT-02"]
+    frozen_edit(d, "comparison.json", f)
+
+
+@fresh
+def m_cmp_assurance_not_stronger(d):
+    frozen_edit(d, "comparison.json", lambda x: inc(x, "Q06").update(type="ASSURANCE"))
+
+
+@fresh
+def m_cmp_no_own_evidence(d):
+    def f(x):
+        i = inc(x, "Q01")
+        i["evidence"] = {"facts": ["F-ENG-01"], "formal": [], "audit": [], "sources": [], "contributions": []}
+        i["contributions"] = ["CT-12.2"]
+    frozen_edit(d, "comparison.json", f)
+
+
+@fresh
+def m_cmp_same_evidence(d):
+    def f(x):
+        inc(x, "Q08")["evidence"] = dict(inc(x, "Q07")["evidence"])
+        inc(x, "Q08")["contributions"] = ["CT-09"]
+    frozen_edit(d, "comparison.json", f)
+
+
+@fresh
+def m_cmp_negative_not_refuted(d):
+    frozen_edit(d, "comparison.json", lambda x: x["negatives"][1]["evidence"].update(results=["RES-47"]))
+
+
+@fresh
+def m_cmp_cost_no_commit(d):
+    frozen_edit(d, "comparison.json", lambda x: x["costs"][0].pop("commit"))
+
+
+@fresh
+def m_cmp_cost_unknown_no_reason(d):
+    frozen_edit(d, "comparison.json", lambda x: x["costs"][-1].pop("reason"))
+
+
+@fresh
+def m_v5_forbidden_claim(d):
+    def f(x):
+        c = claim(x, "CLM-63")
+        c["text"] = c["text"] + "这是受控实验的结论。"
+    edit(d, "claims.json", f)
+
+    def g(fz):
+        fz["entries"]["claims"].pop("CLM-63", None)
+        fz["round_claims"].pop("EV-V-r5", None)
+    edit(d, "freeze.json", g)
+
+
+def chain(x, eid):
+    return next(e for e in x["chain"] if e["id"] == eid)
+
+
+@fresh
+def m_f08_kernel_no_term(d):
+    frozen_edit(d, "implementation-2.json", lambda x: chain(x, "IA2-E03").pop("verified_by"))
+
+
+@fresh
+def m_f08_target_not_reached(d):
+    frozen_edit(d, "implementation-2.json", lambda x: chain(x, "IA2-E03")["term_targets"].append("line_caller"))
+
+
+@fresh
+def m_f08_bridge_scan(d):
+    frozen_edit(d, "implementation-2.json", lambda x: chain(x, "IA2-E04c").update(verified_by="dune-build"))
+
+
+def m_f08_term_deps_changed(d):
+    frozen_edit(d, "term-deps.json", lambda x: x["roots"]["ImplSecure.impl_no_smuggle"]["watched_reached"].append("line_caller"), unfreeze=False)
+
+
+@fresh
+def m_f07_impl_shared_ref(d):
+    def f(x):
+        x["r3"]["r3_parts"]["R3c"]["evidence"].append({"ref": "ImplSecure.impl_no_smuggle", "type": "version_record", "object": "x"})
+    frozen_edit(d, "implementation-2.json", f)
+
+
+@fresh
+def m_f07_impl_r3b_above_layers(d):
+    def f(x):
+        x["r3"]["r3_parts"]["R3b"].update(status="CONDITIONAL")
+    frozen_edit(d, "implementation-2.json", f)
+
+
+def own_links(d, fn):
+    """Give the test copy its own contract-links.tsv (the rest of implementations/ stays linked)."""
+    impl = os.path.join(d, "implementations")
+    os.unlink(impl)
+    os.makedirs(os.path.join(impl, "nginx"))
+    src = os.path.join(ROOT, "implementations")
+    for f in os.listdir(src):
+        if f != "nginx":
+            os.symlink(os.path.join(src, f), os.path.join(impl, f))
+    for f in os.listdir(os.path.join(src, "nginx")):
+        if f != "contract-links.tsv":
+            os.symlink(os.path.join(src, "nginx", f), os.path.join(impl, "nginx", f))
+    with open(os.path.join(src, "nginx", "contract-links.tsv"), encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    with open(os.path.join(impl, "nginx", "contract-links.tsv"), "w", encoding="utf-8") as f:
+        f.write("\n".join(fn(lines)) + "\n")
+
+
+def m_links_demoted(d):
+    # a frozen record is a snapshot; the register may become stronger, never weaker than it
+    own_links(d, lambda ls: [l.replace("\tL2\t", "\tA\t") if l.startswith("CL03\t") else l for l in ls])
+
+
+def m_links_edge_dropped(d):
+    own_links(d, lambda ls: [l for l in ls if not l.startswith("CL04\t")])
+
+
+def p_links_promoted(d):
+    # promoting an A edge to L2 after the record was frozen must not invalidate the frozen evaluation
+    own_links(d, lambda ls: [l.replace("\tA\t", "\tL2\t") if l.startswith("CL08a\t") else l for l in ls])
+
+
+MUTATIONS = [m_links_demoted, m_links_edge_dropped, m_cmp_changed, m_cmp_questions, m_cmp_b0_formal, m_cmp_b1_internal, m_cmp_b1_eng_in_b0, m_cmp_b1_proof,
+             m_cmp_not_monotone, m_cmp_none_but_stronger, m_cmp_theory_superseded, m_cmp_explanatory_n1,
+             m_cmp_assurance_not_stronger, m_cmp_no_own_evidence, m_cmp_same_evidence, m_cmp_negative_not_refuted,
+             m_cmp_cost_no_commit, m_cmp_cost_unknown_no_reason, m_v5_forbidden_claim,
+             m_f08_kernel_no_term, m_f08_target_not_reached, m_f08_bridge_scan, m_f08_term_deps_changed,
+             m_f07_impl_shared_ref, m_f07_impl_r3b_above_layers,
+             m_f07_reviewer_case, m_f07_untyped, m_f07_shared_ref, m_f07_wrong_type, m_f07_above_source,
+             m_f07_evidence_status, m_f07_r3c_incomplete, m_f07_no_contracts,
+             m_impl_changed, m_impl_composed_established, m_impl_contract_count, m_impl_r3_established,
              m_impl_r3_part_loose, m_impl_bad_edge_kind, m_impl_conditional_no_assumption, m_impl_unknown_ref,
              m_impl_audit_unknown,
              m_claim_text, m_source_changed, m_source_removed, m_claim_removed, m_bad_supersedes,
@@ -483,7 +770,7 @@ MUTATIONS = [m_impl_changed, m_impl_composed_established, m_impl_contract_count,
              m_empirical, m_theoretical, m_unconditional, m_drop_round, m_frozen_result,
              m_prior_sample, m_no_evidence, m_dup, m_summary]
 
-ACCEPT = [p_r3_without_r2]
+ACCEPT = [p_r3_without_r2, p_links_promoted]
 
 
 def main():

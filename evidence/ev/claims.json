@@ -950,6 +950,182 @@
       "historical_version": "n/a",
       "version_alignment": "n/a",
       "guarantee": "none"
+    },
+    {
+      "id": "CLM-54",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在 Q01（RFC 接收方边界一致性）上，相对文献组与工程组，fv-http 提供的增量是候选理论贡献：跨 profile 的共同接受一致性与请求流前缀可比性的条件定理。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-55",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在 Q02（请求完整性的组成）上，fv-http 提供解释性增量：完整性的数学分解与它和单射授权的等价。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [
+        "IPBridge.csi_decompose",
+        "IPLinearBridge.ri_linear"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-56",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在 Q03（历史修复充分性）上，fv-http 对 Pingora 修复给出厂商声明与测试之外的条件充分性证明，并写出不可去掉的条件；对 llhttp 单项修复没有充分性增量。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [
+        "ExpectTiming.expect_timing_safe"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-57",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在 Q04（nginx 实现正确性）上，fv-http 提供源码与测试之外的条件保证：六个请求解析函数的函数级机器证明。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [
+        "Verif_request_line.body_ngx_http_parse_request_line"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-58",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "fv-http 已从真实 nginx 1.31.10 的 C 程序完整推出了处理链的组合安全性。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-59",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "fv-http 对实际部署安全提供了文献与工程材料之外的增量。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-60",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在 Q07（持久连接复用的条件）上，fv-http 提供解释性增量：持久读取可实现当且仅当写出语言是非空、一致的前缀码。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [
+        "ILCode.rel_char"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-61",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在 Q08（解析差异的可观察性）上，fv-http 提供解释性增量：边界违反恰好分为三种读法，只有一种在输出中隐藏。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-62",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在八个对照问题上，形式化组相对工程组的增量分布是：候选理论 1，解释 3，条件保证 2，否定 1，无增量 1。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-63",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "fv-http 当前最有价值的贡献是精确揭示安全保证所依赖的证据与假设，并纠正过强的结论。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-64",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "ImplSecure.impl_no_smuggle 的证明项（由 Rocq 内核展开）经过 nginx 的全部七条桥接定理。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-65",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "ImplSecure.impl_no_smuggle 的证明项不引用任何调用方组合定理（line_caller、unified_c_req 等），也不引用任何 VST 或 Clight 常量。",
+      "claimed_in": "docs/ev-v5.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
     }
   ]
 }

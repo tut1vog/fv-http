@@ -14,6 +14,8 @@
 - **调用关系与部署是最弱的两层。** 67 个被调理想合同中，41 个没有任何证明。调用方循环与缓冲区搬移是人工核对。部署层没有证据（NONE）。
 - **HAProxy 与 curl** 有函数级 VST 证明，但没有接到组合安全定理（CLM-52，SUPPORTED）。
 
+> **后续（EV-V）。** 第 3 节说 IA-E03 是源码扫描；EV-F08 已用证明项确认它，`implementation-2.json` 把它改记为 kernel。EV-F07 还查出本报告的 R3c 以 R3a 的模型定理为证据，`implementation-2.json` 已改正。见 [ev-v5.md](ev-v5.md) 第 4、5 节。
+
 ## 1. 冻结的评价协议（EV31）
 
 [ev-protocol-v4.md](ev-protocol-v4.md) §2 在结果之前固定了以下内容：
@@ -207,3 +209,5 @@ CT-12.2 取代 CT-12，保留 N3，并写明「本条不主张首次形式化证
 - 本轮不做漏洞搜寻、攻击复现或真实部署探测。
 
 更多限制见 [ev-limitations.md](ev-limitations.md)。
+
+**合同统计是评价时的快照。** `implementation.json` 与 `implementation-2.json` 的 `contracts` 记录评价时 `callee-contracts.tsv` 与 `contract-links.tsv` 的状态，按哈希冻结。此后 nginx 证明工作的进展不改写冻结的评价。例如 PR #368 把 CL07b 从 A 推到 L2，但冻结记录中 CL07b 仍是 A。检查器只要求登记文件不弱于冻结快照：不能删去调用边，不能降级，已证合同不能减少，否则冻结的评价就会过强。在评价中计入更强的状态，需要新一轮的实现记录。
