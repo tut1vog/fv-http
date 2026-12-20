@@ -73,7 +73,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 共同接受唯一与覆盖 | `PSDefs.CoAcceptUnique`、`PSDefs.Below`、`PSH1.Covered` | 都接受时边界相同、消息相关；一个读方接受的另一个也以相同剩余接受；读法被某个 RFC profile 覆盖（PS10 的模型覆盖前提） |
 | 三类保证 | `PSConform.Intrinsic`、`PSConform.Conditional`、`PSConform.ImplSafe`、`PSConform.SysConf` | 规范允许的全部行为都安全；加上显式额外合同后安全；某个实现的行为都安全。规范允许按 MUST 或 MUST+SHOULD 级、按角色定义 |
 | 可实现性与可表达性 | `PSRealize.ConstW`、`PSRealize.BoxW`、`PSRealize.DiaW`、`PSRealize.Finer`、`PFExpress.Expressible` | 只在可实现的完整行为 `W` 上量化：性质可表达当且仅当在每个可实现观察类上恒定；没有可实现行为的观察使 `BoxW` 空真；观察变细或 `W` 变小时可表达性保持 |
-| 局部保证与系统保证的组合 | `PSCompose.Integ`、`PSCompose.Keeps`、`PSCompose.PolicyPres`、`PSCompose.Outputs` | 局部保证要变成系统保证，需要写出类闭合与读方忠实（不是同一输入上的解析一致）；策略要在观察关系下保持（`Keeps`）；多跳需要中间写出类闭合 |
+| 局部保证与系统保证的组合 | `PSCompose.Integ`、`PSCompose.Keeps`、`PSCompose.KeepsOn`、`PSCompose.PolicyPres`、`PSCompose.Outputs` | 局部保证要变成系统保证，需要写出类闭合与读方忠实（不是同一输入上的解析一致）；策略要在观察关系下保持（`Keeps`）；多跳需要中间写出类闭合 |
+| HTTP 中继链 | `PSH1Chain.relay`、`PSH1Chain.RwOk`、`PSH1Chain.RwPres`、`PSH1Chain.http_chain_integrity` | 中间组件先读后写；读方忠实、写方保持视图且写出留在 `qw_ok` 内时，整条链保持请求视图 |
 | 翻译关系与不可表达 | `PSAdequacy.nreq`、`PSAdequacy.TRel`、`PSAdequacy.Unrep`、`PSAdequacy.SysConfJ` | RFC 要求拆成触发、例外与履行；形式谓词相对原文是等价、强化、弱化或不可比；载体丢掉了原文依赖的信息时是 UNREPRESENTABLE，不能默认取真或取假；SHOULD 的合理理由是未知参数，`LFull` 与 `LMust` 只是它的两个极端 |
 <!-- END entry guide-concepts -->
 
@@ -184,7 +185,8 @@ EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq
 5. [`ps-v3.md`](ps-v3.md)：PS-II-B。开头的核心关系表给出五种翻译状态下安全性质与见证的迁移方向；PS27、PS28 是 `ob82`、`ob100` 的审计表；PS29 是 `Allowed` 与 MUST 级符合的已有与缺失关系；PS30 是 PS-I、PS-II-A 各结论的重新归属。代码在 `theories/PSAdequacy.v`（通用）与 `theories/PSH1Adequacy.v`（fv-http 实例）。
 6. [`ps-v4.md`](ps-v4.md)：PS-II-C。PS34 是可表达性的充要条件，PS37、PS38 是迁移表，PS39 把 PS-II-B 的结论逐条改写为带可实现性前提的形式，PS40 区分自由上下文结论、可实现上下文结论与外部义务。代码在 `theories/PSRealize.v`（通用，复用 PF）与 `theories/PSH1Realize.v`。
 7. [`ps-v5.md`](ps-v5.md)：PS-III-A。PS44 是局部保证与系统保证的关系矩阵，PS46、PS47 是单跳与多跳的条件陈述，PS50 是系统组合保证矩阵。
-8. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
+8. [`ps-v6.md`](ps-v6.md)：PS-III-B。PS52–PS54 是中继合同，PS59 是有限链 HTTP 组合定理，PS60 是 HTTP 组合保证矩阵。代码在 `theories/PSH1Chain.v`。
+9. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
 
 PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出的协议安全主张。一条主张与模型「一致」不等于被证明：PS-I 只在已形式化片段中证明分帧层面的结论，经验、概率与工程判断只登记不评价。
 <!-- END entry guide-paths -->

@@ -976,12 +976,26 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `PSCompose.integ_policy`、`contract_compose` | 后端在写出类 `W` 上有 `Integ W R h`、关系 `R` 把策略 `P` 带到 `P'`（`Keeps`）时，前端逐条满足 `P` 推出后端观察逐条满足 `P'` | 前端写出在 `W` 中 |
-| `PSCompose.keeps_needed`、`keeps_iff_all_hops` | 「每个满足 `Integ W R` 的跳都保持策略」⇔ `R` 在 `W` 上把 `P` 带到 `P'` | 消息类型上相等可判定 |
+| `PSCompose.keeps_needed`、`keeps_iff_all_hops`、`integ_policy_on`、`keepson_not_keeps` | 「每个满足 `Integ W R` 的跳都保持策略」⇔ 受限版本 `KeepsOn W P P' R`；`KeepsOn W` 已充分；不受限的 `Keeps` 严格更强、不必要（PS-F13） | 消息类型上相等可判定（仅必要方向） |
 | `PSCompose.integ_not_policy`、`first_only_not_policy`、`contract_needs_class`、`contract_needs_keeps` | `Integ` 单独不保持策略；只检查首条不够；去掉写出类或 `Keeps` 条件后组合失败 | 见证（`bool`） |
 | `PSCompose.integ_comp`、`prefixr_comp`、`integ_chain`、`policy_chain` | 第一跳输出落在第二跳写出类中（`Outputs`）时，`Integ` 沿链组合，关系为 `IPCompose.comp`；有限链上关系自反传递时同样成立 | `Outputs` |
 | `PSCompose.integ_comp_needs_outputs` | 两跳各自有 `Integ`，缺少 `Outputs` 时链不再有 `Integ` | 见证（`bool`） |
 | `PSH1Compose.integ_iff_nosmuggle`、`integ_of_compose` | `Refine.NoSmuggle F be` 恰是对每个燃料的 `Integ F (是其视图)`；`Refine.compose` 的这一形式 | — |
 | `PSH1Compose.host_integ_spec`、`host_integ_ngx`、`validation_each_safe_integ`、`host_policy_scope` | `TwoHop.pair_hosts` 是 Host 关系上的 `Integ`；`validation_each_safe` 由 `integ_policy` 推出，只覆盖 Host 校验性质 | `qw_ok_ctl` |
+
+## 16. 协议安全基础 PS-III-B（PS51–PS60）
+
+见 [`ps-v6.md`](ps-v6.md)。中继 = 读方（`ReqFwd.backend`）+ 写方（`view → qwrite`）。只陈述充分条件。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSH1Chain.wire_integ`、`relay_integ_exact`、`relay_integ` | 忠实读方是视图上的 `Integ`；认证中继在 `qw_ok` 上有 `Integ ViewEq` | 读方忠实；`RwPres` |
+| `PSH1Chain.relay_outputs` | `RwOk` 给出中继的 `Outputs qw_ok qw_ok` | 读方忠实 |
+| `PSH1Chain.http_two_hop`、`http_chain_integrity`、`http_chain_policy` | 前端 → 有限中继链 → 忠实读方：末端读到前端转发请求视图的前缀；视图上的策略沿链保持 | 每个中继 `HopCertified ∧ InterfaceOK`；末端忠实 |
+| `PSH1Chain.rw_ngx_ok`、`rw_hap_ok`、`canon_relay_ok`、`ngx_relay_ok`、`hap_relay_ok` | RFC 参考读方、nginx、HAProxy 函数模型读方配上 nginx、HAProxy 函数模型写方（不转发客户端字段）是认证中继 | Host 值合法 |
+| `PSH1Chain.chain_nonempty` | 三个中继组成的链满足全部前提，一条请求经过后被读出 | 无（具体实例） |
+| `PSH1Chain.rwok_independent`、`rwpres_independent` | `RwOk` 与 `RwPres` 互不蕴含 | 见证 |
+| `PSCompose.outputs_comp`、`outputs_chain` | `Outputs` 沿链组合 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
