@@ -2,6 +2,8 @@
 
 EV 是 fv-http 的独立评价分支：用不由 fv-http 产生的公开材料检验其他分支的结论，并允许否定它们。EV-I 用五个有修复记录的公开历史案例（Pingora 一例、Node.js 四例）、RFC 9112 的规范性条款和 DA78 的十个既有情形，检验 SD、DA 与实现模型的结论。本轮没有新增 Rocq 定理，也不涉及任何复现、探测或实验环境。
 
+> **勘误（EV-II，见 [`ev-v2.md`](ev-v2.md) §4）。** 本轮的 CLM-02、CLM-07、CLM-08 对定理范围表述过宽：`Kettle.cl0_needs_a_deviation` 只对固定输入 `w_cl` 成立；`Ambiguity.req_unique` 说的是两个满足本仓库 `Req` 关系的结果剩余输入相同，用于真实接收方需要「读法等于某个 RFC profile 的 `Req`」这一模型覆盖前提。三条主张已出新版本 CLM-02.2、CLM-07.2、CLM-08.2（`supersedes`），在 EV-II-r2 中重新评价；下面 EV-I-r1 的结果按冻结规则原样保留。另：EV-I 只有一次提交，不能证明协议先于结果；四个独立性维度的评价见 `results.json` 的 `independence`。
+
 ## 结论概要
 
 1. **事实基准独立于 fv-http，但规模很小。** 24 条事实全部引用外部来源，陈述中不出现 fv-http 的定义名与判定词（`check-ev.py` 检查）。五个案例的来源此前没有被仓库使用过；RFC 9112 已被 DA 使用，标为既有来源，DA78 情形标为既有样本。

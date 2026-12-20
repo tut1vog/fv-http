@@ -376,6 +376,7 @@ def main():
             err(f"round {rd.get('round')}: independence.protocol_precedence missing")
 
     # --- results ---
+    evaluated = set()
     for rd in rounds:
         rname = rd.get("round", "?")
         seen = {}
@@ -457,9 +458,12 @@ def main():
                     err(f"{rid}: {c['id']} is marked as an unconditional implementation guarantee but {', '.join(bad)} not Established")
             if c.get("guarantee") == "conditional_impl" and tb.get("refine", {}).get("status") == "NA":
                 err(f"{rid}: an implementation guarantee cannot have refine NA")
-        missing = [x for x in clm if x not in seen]
-        if missing:
-            err(f"{rname}: claims without a result: {', '.join(missing)}")
+        evaluated.update(seen)
+    # Every claim is evaluated in some round; a round evaluates the claims it
+    # lists, and its snapshot (freeze.json round_claims) pins their text.
+    missing = [x for x in clm if x not in evaluated]
+    if missing:
+        err(f"claims without a result in any round: {', '.join(missing)}")
 
     # --- freeze (Rule 7) ---
     fpath = os.path.join(EV, "freeze.json")

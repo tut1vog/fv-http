@@ -41,7 +41,7 @@ def edit(d, name, fn):
 
 
 def result(data, rid):
-    return next(r for r in data["rounds"][-1]["results"] if r["id"] == rid)
+    return next(r for rd in data["rounds"] for r in rd["results"] if r["id"] == rid)
 
 
 def claim(data, cid):
@@ -144,8 +144,61 @@ def m_empirical_dependent(d):
     edit(d, "results.json", f)
 
 
+def rem(data, mid):
+    return next(m for m in data["items"] if m["id"] == mid)
+
+
+def m_r3_above_r2(d):
+    # EV-II: layers never escalate; R3 cannot exceed R2.
+    edit(d, "remediation.json", lambda x: rem(x, "RM-ND-01")["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"]))
+
+
+def m_r2_established(d):
+    edit(d, "remediation.json", lambda x: rem(x, "RM-PG-01")["layers"]["R2"].__setitem__("status", "ESTABLISHED"))
+
+
+def m_r1_implies_r2(d):
+    # A vendor "fixed" claim alone does not give R2.
+    def f(x):
+        m = rem(x, "RM-ND-02")
+        m["layers"]["R2"].update(status="CONDITIONAL", evidence=["Ambiguity.req_unique"])
+    edit(d, "remediation.json", f)
+
+
+def m_witness_sufficiency(d):
+    # Sufficiency must rest on general theorems, not witnesses or instances.
+    edit(d, "remediation.json", lambda x: rem(x, "RM-PG-01")["sufficiency"].__setitem__("formal_refs", ["ExpectTiming.expect_skip_smuggles"]))
+
+
+def m_no_nonvacuity(d):
+    edit(d, "remediation.json", lambda x: rem(x, "RM-RFC-02")["nonvacuity"].pop("normal_accepted"))
+
+
+def m_r3_version_mismatch(d):
+    edit(d, "remediation.json", lambda x: rem(x, "RM-PG-01")["layers"]["R3"].update(status="CONDITIONAL", evidence=["PingoraReq.pg_req_agree"]))
+
+
+def m_r1_no_vendor(d):
+    edit(d, "remediation.json", lambda x: rem(x, "RM-ND-02")["layers"]["R1"].__setitem__("evidence", ["F-RFC-02"]))
+
+
+def m_unaudited_theorem(d):
+    # v2 rounds may cite only theorems whose scope is recorded in theorems.json.
+    edit(d, "theorems.json", lambda x: x["theorems"].pop(0))
+
+
+def m_summary2(d):
+    path = os.path.join(d, "docs", "ev-v2.md")
+    with open(path, encoding="utf-8") as f:
+        s = f.read()
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(s.replace("`NONE`", "`UNKNOWN`", 1))
+
+
 MUTATIONS = [m_claim_text, m_source_changed, m_source_removed, m_claim_removed, m_bad_supersedes,
              m_no_independence, m_empirical_dependent,
+             m_r3_above_r2, m_r2_established, m_r1_implies_r2, m_witness_sufficiency, m_no_nonvacuity,
+             m_r3_version_mismatch, m_r1_no_vendor, m_unaudited_theorem, m_summary2,
              m_forbidden, m_internal, m_unknown_theorem, m_hist_supported, m_unknown_no_question,
              m_empirical, m_theoretical, m_unconditional, m_drop_round, m_frozen_result,
              m_prior_sample, m_no_evidence, m_dup, m_summary]
