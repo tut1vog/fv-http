@@ -107,7 +107,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES240）
+## 7. 执行语义 ES（ES01–ES250）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -239,8 +239,15 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESBiMain.resp_needs_head`、`ESBiMain.late_isolation`、`ESBiMain.dead_slot`、`ESBiMain.reopen_isolation` | 响应开始只要求首部已验证；重置后、关闭后与重开后的隔离 | `BInv` |
 | `ESBiMain.es240`、`ESBiMain.es240_es230` | 任意有限执行：`BInv`；响应方向是 `ESFrame` 执行；每个经过验证的响应有唯一的 `RequestMethod` 且合法；请求合法；同流请求与响应方法一致；ES230 取 `meth := bmeth s` 成立 | 初态 |
 | `ESBiWitness.bw_early`、`ESBiWitness.bw_early_es240`、`ESBiWitness.bw_gate`、`ESBiWitness.bw_reopen` | 提前响应、方法门控、重开后同一 Stream ID 的隔离 | 具体实例 |
+| `ESXJoint.XStep`、`ESXJoint.XReach`、`ESXJoint.xsubmit`、`ESXJoint.dels_once` | ES241–ES242：联合状态（HTTP/2 前端、HTTP/1.1 侧、翻译记录）与三类联合步骤；HTTP/2 交付请求的同一步以新客户端编号提交其降级；同一 ES240 执行中每个流键至多交付一次 | 无 |
+| `ESXJoint.x_proj2`、`ESXJoint.x_proj1`、`ESXJoint.x_lift2`、`ESXJoint.x_lift1` | ES246–ES247：联合执行投影为 ES240 执行（翻译记录 = 交付序列）与 ES180 可达状态（提交序列 = 翻译记录的降级）；两侧执行可以提升为联合执行 | 无 |
+| `ESXMain.x_chain`、`ESXMain.x_inj` | ES243：每个派发的来源链（翻译记录、`ReqValid`、`RequestMethod`、`JId`）；派发位置、HTTP/1.1 提交、流键、HTTP/2 提交、后端位置两两对应 | ES180 合同 |
+| `ESXMain.x_preserve`、`ESXMain.x_order` | 方法与消息体保持，后端提交与写出视图一致并位于写出位置；同一后端连接上派发顺序等于写出顺序 | ES180 合同 |
+| `ESXMain.es250` | 任意有限联合执行：`XInv`；ES240 的响应结论；ES180 的完成响应归属；来源链与保持；单连接顺序 | ES180 合同 |
+| `ESXHttp.hx_es250`、`ESXHttp.hx_accept`、`ESXHttp.hx_down`、`ESXHttp.hx_write`、`ESXHttp.hx_ip` | 完整 HTTP 实例（nginx `fwd_of`、RFC 解析与响应读写）：ES244 派发的请求是 `H2Msg.accept` 接受的请求的降级；ES245 写出是 `fwd_of` 并满足 nginx 策略；ES248 后端提交与派发请求在 IP 观察量上一致，`Hcx` 由 IP 意图等价消去 | 无 |
+| `ESXWitness.xw_run`、`ESXWitness.xw_chain` | ES249：两个流乱序完成、派发顺序不同于提交顺序、两个后端连接各自提交；经 `hx_es250` 读出来源流与方法 | 具体实例 |
 
-## 9. 统一不变量框架 INV（INV01–INV130）
+## 9. 统一不变量框架 INV（INV01–INV140）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -309,6 +316,8 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVMsg.malformed_no_delivery`、`ESMsgMain.body_len` | 发现畸形的一步不交付；消息体长度等于已收 DATA 内容长度 | `XInv` |
 | `INVBi.BInv`、`INVBi.binv_init`、`INVBi.binv_step`、`INVBi.binv_run`、`INVBi.binv_reach` | 双向联合不变量：`XInv`、键与提交一致、响应发送需方法已知、请求记录与连接的记账、字段块归属；初态成立、每步保持 | 无 |
 | `ESBiMain.rm_step`、`ESBiMain.rm_run`、`ESBiMain.meth_isolation` | 请求方法确定后不变；一步只能确定接收首部的那个流的方法 | 无 |
+| `ESXMain.XInv`、`ESXMain.x_inv` | INV131、INV139：跨协议联合身份不变量（`BInv`、ES180 可达与 `JInv`、提交序列 = 翻译记录、流键不重复、来源合法、派发来自翻译记录），任意有限联合前缀成立 | ES180 合同 |
+| `INVX.SentOrd`、`INVX.sent_order` | INV137：同一后端连接、同一代次上，先写出的派发在更前的连接位置 | 无 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
