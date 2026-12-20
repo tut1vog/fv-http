@@ -57,6 +57,12 @@ EV-VI（docs/ev-protocol-v6.md）另加：
  35. EV59、EV60：对外主张类别、三条暂缓主张、五个最终问题与闭合；
  36. EV-VI 轮次的结果不得依赖被取代的贡献；docs/ev-v6.md 的汇总块与数据一致。
 
+EV-FINAL（docs/ev-protocol-v7.md）另加：
+ 37. 规则 27–36 作用于最新版本：comparison-3.json、final-7.json，以及合并 statements-7.json 勘误行后的核对；
+ 38. 勘误行的 amends 指向 statements-6.json 中同一对象的行；
+ 39. 最终评价的范围与否定覆盖包括它的协议之前的全部已冻结轮次；
+ 40. 闭合保持 CLOSED / EV v1.0，重开条件不含「其他分支新增定理」。
+
 用法：
   python3 scripts/check-ev.py                 # 检查
   python3 scripts/check-ev.py --write-summary # 重新生成 docs/ev-v1.md 的汇总块
@@ -82,7 +88,7 @@ NGX = os.path.join(ROOT, "implementations", "nginx")
 
 def frozen_files():
     out = []
-    for rel in ["docs/ev-protocol.md", "docs/ev-protocol-v2.md", "docs/ev-protocol-v3.md", "docs/ev-protocol-v4.md", "docs/ev-protocol-v5.md", "docs/ev-protocol-v6.md"]:
+    for rel in ["docs/ev-protocol.md", "docs/ev-protocol-v2.md", "docs/ev-protocol-v3.md", "docs/ev-protocol-v4.md", "docs/ev-protocol-v5.md", "docs/ev-protocol-v6.md", "docs/ev-protocol-v7.md"]:
         if os.path.exists(os.path.join(ROOT, rel)):
             out.append(rel)
     for name in sorted(os.listdir(EV)):
@@ -331,7 +337,29 @@ def main():
     opt = lambda n: load(n) if os.path.exists(os.path.join(EV, n)) else {}
     st6, cmp2, fin = opt("statements-6.json"), opt("comparison-2.json"), opt("final-6.json")
     cmp2_sup = cmp2.get("supersedes") == "comparison.json"
-    v6corr = {r.get("correction") for r in st6.get("rows", []) if r.get("correction")}
+    cmp_all = [d for d in (opt("comparison-2.json"), opt("comparison-3.json")) if d]
+    # protocol v7 (rule 37): v6 rules act on the latest version of each file.  Errata rows in
+    # statements-7.json replace the statements-6.json row they amend (rule 38).
+    st7 = opt("statements-7.json")
+    if st7:
+        by_id = {r.get("id"): r for r in st6.get("rows", [])}
+        for r in st7.get("rows", []):
+            old = by_id.get(r.get("amends"))
+            if old is None or old.get("target") != r.get("target") or old.get("kind") != r.get("kind"):
+                err(f"{r.get('id')}: amends {r.get('amends')} is not a statements-6.json row about {r.get('target')} (protocol v7 rule 38)")
+        gone = {r.get("amends") for r in st7.get("rows", [])}
+        st6 = dict(st6, rows=[r for r in st6.get("rows", []) if r.get("id") not in gone] + st7.get("rows", []))
+    c3 = opt("comparison-3.json")
+    if c3:
+        if c3.get("supersedes") != "comparison-2.json":
+            err("comparison-3.json: must supersede comparison-2.json")
+        cmp2 = dict(c3, supersedes="comparison.json")
+    f7 = opt("final-7.json")
+    if f7:
+        if f7.get("supersedes") != "final-6.json":
+            err("final-7.json: must supersede final-6.json")
+        fin = f7
+    v6corr = {r.get("correction") for r in st6.get("rows", []) + opt("statements-6.json").get("rows", []) if r.get("correction")}
     sup_pre6 = {c.get("supersedes") for c in cts if c.get("supersedes") and c.get("id") not in v6corr}
 
     ids = {}
@@ -920,8 +948,8 @@ def main():
     # --- EV-VI (protocol v6) ---
     check_v6({"thms": thms, "thm": thm, "cts": cts, "ctm": ctm, "claims": claims, "clm": clm, "rounds": rounds,
               "src": src, "fact": fact, "iaids": iaids, "sources": sources, "cmp_": cmp_, "st6": st6, "cmp2": cmp2, "fin": fin,
-              "impls": impls})
-    cmpids |= {i.get("id") for k in ("answers", "increments", "negatives", "rescoring") for i in cmp2.get(k, [])}
+              "impls": impls, "cmp_all": cmp_all})
+    cmpids |= {i.get("id") for d_ in cmp_all for k in ("answers", "increments", "negatives", "rescoring") for i in d_.get(k, [])}
 
     # --- independence (EV-F02) ---
     for rd in rounds:
@@ -967,13 +995,13 @@ def main():
                 if x not in ctl:
                     err(f"{rid}: unknown control {x}")
             check_formal(fm, rid)
-            if rd.get("protocol") in ("v2", "v3", "v4", "v5", "v6"):
+            if rd.get("protocol") in ("v2", "v3", "v4", "v5", "v6", "v7"):
                 for ref in list(fm) + list(c.get("formal_refs", [])):
                     if ref not in thm:
                         err(f"{rid}: {ref} is cited in a v2 round but has no entry in theorems.json")
             if not r.get("justification"):
                 err(f"{rid}: no justification")
-            if rd.get("protocol") in ("v3", "v4", "v5", "v6") and r.get("contribution"):
+            if rd.get("protocol") in ("v3", "v4", "v5", "v6", "v7") and r.get("contribution"):
                 ct = ctm.get(r["contribution"])
                 if ct is None:
                     err(f"{rid}: unknown contribution {r['contribution']}")
@@ -981,7 +1009,7 @@ def main():
                     err(f"{rid}: novelty {n} does not match {ct['id']} {ct.get('novelty_n')} (expected {N_TO_NOVELTY.get(ct.get('novelty_n'))})")
             if rd.get("protocol") in V6PLUS and r.get("contribution") and r["contribution"] in {x.get("supersedes") for x in cts}:
                 err(f"{rid}: a v6 result cannot rest on the superseded contribution {r['contribution']}")
-            if rd.get("protocol") in ("v3", "v4", "v5", "v6") and n == "THEORETICAL" and not r.get("contribution"):
+            if rd.get("protocol") in ("v3", "v4", "v5", "v6", "v7") and n == "THEORETICAL" and not r.get("contribution"):
                 err(f"{rid}: THEORETICAL in a v3 round needs an N3/N4 contribution record")
             # Rule 3: versions.
             hist = c.get("subject") == "historical_impl" or c.get("version_alignment") == "different"
@@ -1271,7 +1299,7 @@ NOT_YET_KEYS = ["original_breakthrough", "full_nginx_verification", "independent
 PUBLIC_FORBIDDEN = ["原创理论突破", "完整验证", "独立确认", "独立专家验证", "首次"]
 FINAL_QS = ["FQ1", "FQ2", "FQ3", "FQ4", "FQ5"]
 FINAL_ANS = ["YES", "PARTLY", "NO", "UNKNOWN"]
-V6PLUS = ("v6",)
+V6PLUS = ("v6", "v7")
 NRANK = {"N0": 0, "N1": 1, "N2": 2, "N3": 3, "N4": 4, "NA": -1}
 REPORT6 = os.path.join(ROOT, "docs", "ev-v6.md")
 
@@ -1293,7 +1321,8 @@ def check_v6(ctx):
     l_sup = {c.get("supersedes"): c.get("id") for c in claims if c.get("supersedes")}
     live_cts = [c for c in cts if c.get("id") not in c_sup]
     allres = {r.get("id"): (rd, r) for rd in rounds for r in rd.get("results", [])}
-    cmpdocs = {n: d for n, d in (("comparison.json", ctx["cmp_"]), ("comparison-2.json", cmp2)) if d}
+    cmpdocs = {n: d for n, d in [("comparison.json", ctx["cmp_"])] + [(f"comparison-{i + 2}.json", d_) for i, d_ in enumerate(ctx.get("cmp_all", []))] if d}
+    fprot = (fin or {}).get("protocol")
 
     # EV52 statement audit (rule 29)
     misstated = []
@@ -1551,7 +1580,7 @@ def check_v6(ctx):
     for p in sc.get("protocols", []):
         if frz.get("files", {}).get(p.get("file")) != p.get("sha256"):
             err(f"final-6.json scope: {p.get('file')} hash does not match freeze.json")
-    frozen_rounds = {rd.get("round") for rd in rounds if rd.get("frozen") and rd.get("protocol") not in V6PLUS}
+    frozen_rounds = {rd.get("round") for rd in rounds if rd.get("frozen") and rd.get("protocol") != fprot}
     if set(sc.get("rounds", [])) != frozen_rounds:
         err(f"final-6.json scope: rounds must be exactly the frozen earlier rounds {sorted(frozen_rounds)}")
     if not sc.get("versions") or not sc.get("data_files") or not sc.get("research_questions"):
@@ -1596,7 +1625,7 @@ def check_v6(ctx):
         elif n_.get("class") != cls:
             err(f"final-6.json negatives: {ref} must be {cls}, not {n_.get('class')}")
     for rid, (rd, r) in allres.items():
-        if rd.get("protocol") in V6PLUS:
+        if rd.get("protocol") == fprot:
             continue
         if r.get("verdict") in NEG_CLASSES:
             want(rid, NEG_CLASSES[r["verdict"]], "result")
@@ -1690,6 +1719,8 @@ def check_v6(ctx):
         err("FQ4: YES needs an implementation record with R3 ESTABLISHED")
     if not cz.get("obligations") or not cz.get("restart_conditions"):
         err("final-6.json closure: obligations and restart_conditions required")
+    if fin.get("protocol") == "v7" and any("其他分支" in x for x in cz.get("restart_conditions", [])):
+        err("final-7.json closure: new theorems in other branches are not a restart condition (protocol v7 rule 40)")
     if cz.get("status") != "CLOSED" or cz.get("version") != "EV v1.0" or not cz.get("update_mechanism"):
         err("final-6.json closure: status CLOSED, version EV v1.0 and update_mechanism required")
 
