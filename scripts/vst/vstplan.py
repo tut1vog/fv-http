@@ -4,7 +4,9 @@ target it does not build is still verified (docs/ci.md).
 
 A target is one independently built piece of an implementation's code-level
 proofs: each nginx unit of implementations/nginx/units.tsv, haproxy/main and
-haproxy/h1, curl/main.  Its fingerprint is a sha256 over the content of every
+haproxy/h1, curl/main, and e2e/nginx (the seven nginx units of e2e/units.txt,
+the fv-http files of e2e/closure.txt and the composed theorem in one Rocq
+kernel, docs/vst-link.md).  Its fingerprint is a sha256 over the content of every
 file its build reads: the toolchain (flake.nix, flake.lock and the local files
 flake.nix names), the build scripts, and the target's sources (for an nginx
 unit, every file units.tsv stages for it, hashed as it is on disk, not as
@@ -32,12 +34,16 @@ import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys
 FP_VERSION = "vst-fp-1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-IMPLS = ("nginx", "haproxy", "curl")
+IMPLS = ("nginx", "haproxy", "curl", "e2e")
 NGX = "implementations/nginx"
 NGX_STAGED = {"model", "shared", "unit", "c", "extract", "meta"}
 NGX_TOOLS = [f"{NGX}/Makefile", f"{NGX}/tools/build-unit.sh", f"{NGX}/tools/audit.py",
              f"{NGX}/tools/nginx-src.sh", f"{NGX}/tools/nginx-src.sha256"]
+E2E_TOOLS = [f"{NGX}/tools/build-e2e.sh", f"{NGX}/tools/check-e2e.py",
+             f"{NGX}/tools/nginx-src.sh", f"{NGX}/tools/nginx-src.sha256"]
 DRIVER = ["scripts/vst/build-target.sh", "scripts/vst/time.sh"]
+# targets whose ledger entry must carry the audit output
+AUDITED = ("nginx", "e2e")
 LEDGER_KEEP_DAYS = 60
 LEDGER_FORMAT = 1
 DECISIONS = {"build", "reuse", "skip"}
@@ -86,7 +92,7 @@ def ngx_rows(root):
 
 def targets(root=REPO):
     units = sorted({r.split("\t", 1)[0] for r in ngx_rows(root)})
-    return [f"nginx/{u}" for u in units] + ["haproxy/main", "haproxy/h1", "curl/main"]
+    return [f"nginx/{u}" for u in units] + ["haproxy/main", "haproxy/h1", "curl/main", "e2e/nginx"]
 
 
 def tracked(root, *dirs):
@@ -116,29 +122,72 @@ def fvhttp_models(root, listing, pattern):
     return [f"theories/{m}.v" for m in re.findall(pattern, txt)]
 
 
+def _lines(root, path):
+    try:
+        txt = _read(os.path.join(root, path))
+    except OSError as e:
+        raise Uncertain(f"cannot read {path}: {e}")
+    return [l for l in txt.splitlines() if l.strip() and not l.startswith("#")]
+
+
+def ngx_unit_inputs(root, name, roles):
+    """(files, notes) of one nginx unit: its units.tsv rows, and the staged
+    files of the given roles as they are on disk (a mismatch with the sha256
+    units.tsv records enters the notes: the build refuses it)."""
+    rows = [r for r in ngx_rows(root) if r.split("\t", 1)[0] == name]
+    if not rows:
+        raise Uncertain(f"{name}: no rows in units.tsv")
+    files, notes = [], []
+    for r in rows:
+        notes.append("row\t" + r)
+        c = r.split("\t")
+        if len(c) < 5:
+            raise Uncertain(f"{name}: malformed units.tsv row {r!r}")
+        if c[1] in roles:
+            p = os.path.normpath(f"{NGX}/{c[3]}")
+            files.append(p)
+            fp = os.path.join(root, p)
+            if not os.path.isfile(fp) or sha(fp) != c[4]:
+                # The build will refuse it; the fingerprint must not match
+                # any earlier one.
+                notes.append(f"mismatch\t{p}")
+    return files, notes
+
+
+def e2e_inputs(root):
+    """e2e/nginx reads: e2e/ itself, every fv-http file e2e/closure.txt lists,
+    every model/*.v, and each unit of e2e/units.txt (all its roles: the build
+    stages shared, unit, c and extract, and checks model against units.tsv;
+    build-e2e.sh reads only these units' rows of units.tsv, which enter the
+    notes, so a row of another unit does not change e2e/nginx)."""
+    files = E2E_TOOLS + tracked(root, f"{NGX}/e2e", f"{NGX}/model")
+    notes = []
+    for f in _lines(root, f"{NGX}/e2e/closure.txt"):
+        if not (f.startswith("theories/") or f.startswith(f"{NGX}/bridge/")):
+            raise Uncertain(f"closure.txt: unexpected {f}")
+        files.append(os.path.normpath(f))
+    for l in _lines(root, f"{NGX}/e2e/units.txt"):
+        c = l.split("\t")
+        if len(c) != 2:
+            raise Uncertain(f"units.txt: malformed line {l!r}")
+        notes.append("e2e-unit\t" + l)
+        uf, un = ngx_unit_inputs(root, c[1], NGX_STAGED)
+        files += uf; notes += un
+    return files, notes
+
+
 def inputs(target, root=REPO):
     """(files, notes): the repository files a target's build reads; notes are
     extra lines that enter the fingerprint (units.tsv rows, mismatches)."""
     impl, name = target.split("/", 1)
     files, notes = toolchain(root) + DRIVER, []
     if impl == "nginx":
-        rows = [r for r in ngx_rows(root) if r.split("\t", 1)[0] == name]
-        if not rows:
-            raise Uncertain(f"{name}: no rows in units.tsv")
         files += NGX_TOOLS
-        for r in rows:
-            notes.append("row\t" + r)
-            c = r.split("\t")
-            if len(c) < 5:
-                raise Uncertain(f"{name}: malformed units.tsv row {r!r}")
-            if c[1] in NGX_STAGED:
-                p = os.path.normpath(f"{NGX}/{c[3]}")
-                files.append(p)
-                fp = os.path.join(root, p)
-                if not os.path.isfile(fp) or sha(fp) != c[4]:
-                    # The build will refuse it; the fingerprint must not match
-                    # any earlier one.
-                    notes.append(f"mismatch\t{p}")
+        uf, notes = ngx_unit_inputs(root, name, NGX_STAGED)
+        files += uf
+    elif target == "e2e/nginx":
+        uf, notes = e2e_inputs(root)
+        files += uf
     elif target == "haproxy/main":
         files += [p for p in tracked(root, "implementations/haproxy")
                   if not p.startswith("implementations/haproxy/h1/")]
@@ -200,7 +249,7 @@ def ledger_entry(ledger, target, fp, today=None):
         return None
     if not status_ok(target, st) or (today - date).days > LEDGER_KEEP_DAYS or date > today:
         return None
-    if impl_of(target) == "nginx" and not os.path.isfile(os.path.join(d, "audit.out")):
+    if impl_of(target) in AUDITED and not os.path.isfile(os.path.join(d, "audit.out")):
         return None
     return d
 
@@ -361,7 +410,7 @@ def reused_meta(results, target, fp):
         return {}
     ok = (m.get("format") == LEDGER_FORMAT and m.get("target") == target and m.get("fp") == fp
           and re.fullmatch(r"[0-9a-f]{40}", str(m.get("commit", ""))) and str(m.get("run", "")).strip()
-          and (impl_of(target) != "nginx" or os.path.isfile(os.path.join(o, "audit.out"))))
+          and (impl_of(target) not in AUDITED or os.path.isfile(os.path.join(o, "audit.out"))))
     return m if ok else {}
 
 
@@ -445,7 +494,7 @@ def record(impl, plandir, results, ledger, commit, run, event, now=None, root=RE
         st = result_status(results, t)
         if not st or not status_ok(t, st):
             continue
-        if impl == "nginx" and not os.path.isfile(os.path.join(results, slug(t), "audit.out")):
+        if impl in AUDITED and not os.path.isfile(os.path.join(results, slug(t), "audit.out")):
             continue
         late = reused_meta(results, t, fp)
         if late == {}:

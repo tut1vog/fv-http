@@ -17,3 +17,4 @@ nginx/ngx_http_read_request_header-proof	240
 haproxy/h1	1296
 haproxy/main	150
 curl/main	645
+e2e/nginx	9000

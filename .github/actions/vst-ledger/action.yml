@@ -8,7 +8,7 @@ description: >-
   request's own; anything else (releases, other branches) records nothing.
 inputs:
   impl:
-    description: nginx, haproxy or curl
+    description: nginx, haproxy, curl or e2e
     required: true
   matrix-result:
     description: needs.<impl>-unit.result, the build matrix's result

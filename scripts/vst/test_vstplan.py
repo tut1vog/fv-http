@@ -53,6 +53,23 @@ def units_staging(root, path):
     return {f"nginx/{r[0]}" for r in rows(root) if r[1] in V.NGX_STAGED and r[3] == path}
 
 
+def e2e_units(root):
+    return {l.split("\t")[1] for l in V._lines(root, f"{NGX}/e2e/units.txt")}
+
+
+def solo_unit(root):
+    """A unit file staged by one unit only, of a unit outside e2e/units.txt:
+    changing it changes exactly one target."""
+    mine = e2e_units(root)
+    return next(r for r in rows(root) if r[1] == "unit" and r[0] not in mine
+                and len(units_staging(root, r[3])) == 1)
+
+
+def with_e2e(root, path, want):
+    """want, plus e2e/nginx when its build reads path."""
+    return set(want) | ({"e2e/nginx"} if path in V.inputs("e2e/nginx", root)[0] else set())
+
+
 def append(root, p, text="\n(* touched *)\n"):
     with open(os.path.join(root, p), "a") as f:
         f.write(text)
@@ -89,7 +106,7 @@ def fake_results(d, plan_rows, status="pass", only=None):
         name = t.split("/", 1)[1] if t.startswith("nginx/") else t
         wr(os.path.join(o, "status"), f"{name}\t{status}\t10s\tnginx/{name}\tok\t1\t1\t\n")
         wr(os.path.join(o, "timing.tsv"), "theories/A.v\t3.5\t0\n")
-        if t.startswith("nginx/"):
+        if t.startswith("nginx/") or t.startswith("e2e/"):
             wr(os.path.join(o, "audit.out"), "Print Assumptions\n")
 
 
@@ -123,7 +140,7 @@ class Fingerprints(Base):
     def test_real_tree(self):
         ts = V.targets(REPO)
         self.assertEqual(len([t for t in ts if t.startswith("nginx/")]), 14)
-        self.assertEqual(ts[-3:], ["haproxy/main", "haproxy/h1", "curl/main"])
+        self.assertEqual(ts[-4:], ["haproxy/main", "haproxy/h1", "curl/main", "e2e/nginx"])
         for t in ts:
             m = V.manifest(t, REPO)
             self.assertFalse([l for l in m if l.startswith("mismatch")], t)
@@ -147,7 +164,7 @@ class Fingerprints(Base):
         self.assertEqual(changed(a, fps(self.root)), set())
 
     def test_unit_file_change(self):
-        r = next(r for r in rows(self.root) if r[1] == "unit" and len(units_staging(self.root, r[3])) == 1)
+        r = solo_unit(self.root)
         a = fps(self.root)
         append(self.root, f"{NGX}/{r[3]}")
         resha(self.root, r[3])
@@ -159,7 +176,7 @@ class Fingerprints(Base):
         a = fps(self.root)
         append(self.root, f"{NGX}/{r[3]}")
         resha(self.root, r[3])
-        self.assertEqual(changed(a, fps(self.root)), want)
+        self.assertEqual(changed(a, fps(self.root)), with_e2e(self.root, f"{NGX}/{r[3]}", want))
 
     def test_file_not_matching_units_tsv(self):
         r = next(r for r in rows(self.root) if r[1] == "unit")
@@ -195,10 +212,11 @@ class Fingerprints(Base):
         both = next(m for m in hap if m in curl)
         a = fps(self.root)
         append(self.root, f"theories/{only_hap}.v")
-        self.assertEqual(changed(a, fps(self.root)), {"haproxy/main"})
+        self.assertEqual(changed(a, fps(self.root)), with_e2e(self.root, f"theories/{only_hap}.v", {"haproxy/main"}))
         b = fps(self.root)
         append(self.root, f"theories/{both}.v")
-        self.assertEqual(changed(b, fps(self.root)), {"haproxy/main", "curl/main"})
+        self.assertEqual(changed(b, fps(self.root)),
+                         with_e2e(self.root, f"theories/{both}.v", {"haproxy/main", "curl/main"}))
 
     def test_haproxy_split(self):
         a = fps(self.root)
@@ -213,6 +231,55 @@ class Fingerprints(Base):
         append(self.root, top)
         self.assertEqual(changed(c, fps(self.root)), {"haproxy/main"})
 
+    def test_e2e_inputs(self):
+        """e2e/nginx changes exactly when one of the files its build reads does."""
+        files = V.inputs("e2e/nginx", self.root)[0]
+        for f in V._lines(self.root, f"{NGX}/e2e/closure.txt"):
+            self.assertIn(f, files)
+        for need in (f"{NGX}/e2e/Link.v", f"{NGX}/e2e/axioms.txt", f"{NGX}/tools/build-e2e.sh",
+                     f"{NGX}/tools/check-e2e.py", f"{NGX}/model/SpecHost.v"):
+            self.assertIn(need, files)
+        a = fps(self.root)
+        append(self.root, f"{NGX}/e2e/Joint.v")
+        self.assertEqual(changed(a, fps(self.root)), {"e2e/nginx"})
+        b = fps(self.root)
+        append(self.root, f"{NGX}/e2e/axioms.txt", "x\n")
+        self.assertEqual(changed(b, fps(self.root)), {"e2e/nginx"})
+        c = fps(self.root)
+        th = next(f for f in V._lines(self.root, f"{NGX}/e2e/closure.txt") if f.startswith("theories/"))
+        append(self.root, th)
+        self.assertIn("e2e/nginx", changed(c, fps(self.root)))
+        d = fps(self.root)
+        append(self.root, f"{NGX}/tools/audit.py", "\n")       # not read by build-e2e.sh
+        self.assertNotIn("e2e/nginx", changed(d, fps(self.root)))
+
+    def test_e2e_units(self):
+        """A unit file of one of the seven units changes e2e/nginx and that unit;
+        a unit outside e2e/units.txt changes only itself."""
+        mine = e2e_units(self.root)
+        self.assertEqual(len(mine), 7)
+        r = next(r for r in rows(self.root) if r[1] == "unit" and r[0] in mine
+                 and len(units_staging(self.root, r[3])) == 1)
+        a = fps(self.root)
+        append(self.root, f"{NGX}/{r[3]}")
+        resha(self.root, r[3])
+        self.assertEqual(changed(a, fps(self.root)), {f"nginx/{r[0]}", "e2e/nginx"})
+        r = next(r for r in rows(self.root) if r[1] == "unit" and r[0] not in mine
+                 and len(units_staging(self.root, r[3])) == 1)
+        b = fps(self.root)
+        append(self.root, f"{NGX}/{r[3]}")
+        resha(self.root, r[3])
+        self.assertEqual(changed(b, fps(self.root)), {f"nginx/{r[0]}"})
+        c = fps(self.root)
+        append(self.root, f"{NGX}/{r[3]}")                     # units.tsv not updated
+        self.assertEqual(changed(c, fps(self.root)), {f"nginx/{r[0]}"})
+        self.assertFalse([l for l in V.manifest("e2e/nginx", self.root) if l.startswith("mismatch")])
+
+    def test_e2e_bad_listing(self):
+        append(self.root, f"{NGX}/e2e/closure.txt", "docs/x.md\n")
+        with self.assertRaises(V.Uncertain):
+            V.inputs("e2e/nginx", self.root)
+
 
 class Plans(Base):
     def test_main_incremental(self):
@@ -226,7 +293,7 @@ class Plans(Base):
 
     def test_cancelled_run_in_between(self):
         self.run_ci("main")
-        r = next(r for r in rows(self.root) if r[1] == "unit" and len(units_staging(self.root, r[3])) == 1)
+        r = solo_unit(self.root)
         append(self.root, f"{NGX}/{r[3]}"); resha(self.root, r[3])
         d, _ = self.run_ci("main", record=False)               # cancelled: records nothing
         self.assertEqual({t for t, x in d.items() if x == "build"}, {f"nginx/{r[0]}"})
@@ -283,7 +350,7 @@ class Plans(Base):
     def test_pull_request(self):
         base = os.path.join(self.tmp, "base")
         shutil.copytree(self.root, base)
-        r = next(r for r in rows(self.root) if r[1] == "unit" and len(units_staging(self.root, r[3])) == 1)
+        r = solo_unit(self.root)
         append(self.root, f"{NGX}/{r[3]}"); resha(self.root, r[3])
         u = f"nginx/{r[0]}"
         # no ledger at all: unchanged targets are left to main, the changed one builds
@@ -310,7 +377,7 @@ class Plans(Base):
         shutil.rmtree(os.path.join(self.root, ".git"))         # no git: tracked files unknown
         self.run_ci("main", record=False)
         d = {x[0]: x for x in V.plan("main", self.ledger, root=self.root)}
-        for t in ("haproxy/main", "haproxy/h1", "curl/main"):
+        for t in ("haproxy/main", "haproxy/h1", "curl/main", "e2e/nginx"):
             self.assertEqual(d[t][2], "build")
             self.assertIn("uncertain", d[t][3])
 
@@ -418,6 +485,17 @@ class Integrity(Base):
         led = os.path.join(self.tmp, "l2")
         self.assertEqual(V.record("nginx", self.plan, os.path.join(self.run, "res"), led, sha1(1), "1", "push",
                                   root=self.root), 0)
+
+    def test_record_needs_e2e_audit(self):
+        res = os.path.join(self.run, "res")
+        os.remove(os.path.join(res, "e2e--nginx", "audit.out"))
+        led = os.path.join(self.tmp, "l2")
+        self.assertEqual(V.record("e2e", self.plan, res, led, sha1(1), "1", "push", root=self.root), 0)
+        t = "e2e/nginx"
+        fp, d = self.entry(t)
+        self.assertTrue(V.ledger_entry(self.ledger, t, fp))
+        os.remove(os.path.join(d, "audit.out"))
+        self.assertIsNone(V.ledger_entry(self.ledger, t, fp))
 
     def test_record_needs_nginx_audit(self):
         res = os.path.join(self.run, "res")

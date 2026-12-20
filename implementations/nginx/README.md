@@ -12,6 +12,7 @@ fv-http 用到的 nginx 代码层证明。它们原在 fv-nginx，2026-12-19 从
 | `proofs/<单元>/` | 每个单元的 VST 合同与证明，及 fv-nginx 的元数据 `result.json`（定理清单 `statements`、被调合同 `uses`、假设 `assumptions`，原样保留） |
 | `proofs/_shared/` | 两个以上单元逐字节相同的 VST 层文件（`VerifLib.v`、`Verif_header.v` 等），只存一份 |
 | `bridge/` | fv-http 的 nginx 模型与这里的纯模型之间的桥接定理，以及实现精化（`Impl*.v`、`Caller*.v`），dune theory `FvNgxBridge` |
+| `e2e/` | 七个接入组合定理的单元与 `impl_no_smuggle` 的全部依赖在同一个 Rocq 9.1.1 内核中的连接（VL，[`docs/vst-link.md`](../../docs/vst-link.md)）：`Link.v`（代码合同、从 funspec 读出的前置条件与返回值、决策每类调用的合同覆盖、端到端定理 `nginx_c_no_smuggle`）、`Joint.v`（`impl_sat` 的运行上两层前提联合满足，`nginx_c_sat`）、`Audit.v`；`units.txt` 是单元与前缀，`closure.txt` 是主定理一侧的源文件，`axioms.txt` 是允许的公理 |
 | `difftest/<单元>/` | 手写 C 副本与原函数的差分测试（ASan/UBSan、随机用例），是 `assumptions` 里「手写 shim」一项的证据；不进 CI |
 | `tools/` | 单元构建 `build-unit.sh`、公理审计 `audit.py`（fv-nginx 原样）、审计对照 `check-audit.py`、源码获取 `nginx-src.sh`、调用边结构体比较 `compare-shims.py`（CL02）、布局矩阵 `layout-audit.py`（UL01，输出 `layout-matrix.tsv`） |
 | `units.tsv` | 每个单元的每个文件：角色、fv-nginx 原路径、移植后路径、sha256 |
@@ -52,6 +53,7 @@ make -C implementations/nginx U=ngx_http_parse_chunked-proof
 - `ngx_http_validate_host-proof` 与 `ngx_http_parse_chunked-proof` 的 `extract.sh` 从 nginx 1.31.10 源码逐字切函数。`tools/nginx-src.sh` 从 GitHub 的 `release-1.31.10` 标签取源码，并按 `tools/nginx-src.sha256` 核对用到的三个文件；`make` 在 `NGINX_SRC` 未设置时自动调用它。
 - 每个 `.v` 需要 1.5–2.5 GiB 内存；单独构建全部单元约 2.5 小时 CPU 时间（fv-nginx 的记录）。
 - 构建隔离：根目录的 `dune build` 只编译 `model/` 与 `bridge/`（Rocq 9.3），不碰 VST；VST 证明只在 `make -C implementations/nginx` 与 CI 的 `nginx-vst` 任务中编译。
+- 同一内核的端到端构建：`tools/build-e2e.sh`（同一工具链；CI 中是增量目标 `e2e/nginx`，构建任务 `e2e-unit`、汇总任务 `nginx-e2e`，见 `docs/ci.md`）。它把 `model/` 只编译一次，`e2e/units.txt` 的七个单元按 `units.tsv` 复制（同样核对 sha256、同样的 clightgen）后挂在各自的前缀 `NginxFV.<Tag>` 下，再在同一环境里编译 `e2e/closure.txt` 列出的 fv-http 源文件（`Abbreviation` 写回 Rocq 9.1 的 `Notation`）与 `e2e/*.v`，最后用 `tools/check-e2e.py --audit` 核对公理。`E2E_PAR`（同时编译的单元数）、`UNIT_JOBS`、`MAKE_JOBS` 控制并行。改动主定理依赖的文件后运行 `python3 tools/check-e2e.py --closure --write` 更新 `closure.txt`。
 
 ## 审计
 
