@@ -430,9 +430,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILRepr.repr_classes` | 除版本类外，每个规范性类都有只违反它的 Persistent 写出；版本类没有 | — |
 | `ILRepr.repr_closure` | IL-IV-D3 汇总 | — |
 
-## 9. 意图保持 IP（IP01–IP110）
+## 9. 意图保持 IP（IP01–IP120）
 
-除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8`、`IPLinearBridge`、`IPInstance9`、`IPH23Bridge`、`IPH23Instance`、`IPFieldObs`、`IPFieldAudit`、`IPFieldChain` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 与主线的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）、[`ip-v8.md`](ip-v8.md)（IP71–IP80）、[`ip-v9.md`](ip-v9.md)（IP81–IP90）、[`ip-v10.md`](ip-v10.md)（IP91–IP100）与 [`ip-v11.md`](ip-v11.md)（IP101–IP110）。
+除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8`、`IPLinearBridge`、`IPInstance9`、`IPH23Bridge`、`IPH23Instance`、`IPFieldObs`、`IPFieldAudit`、`IPFieldChain`、`IPXComp`、`IPXJoint`、`IPXUnify` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 与主线的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）、[`ip-v8.md`](ip-v8.md)（IP71–IP80）、[`ip-v9.md`](ip-v9.md)（IP81–IP90）、[`ip-v10.md`](ip-v10.md)（IP91–IP100）、[`ip-v11.md`](ip-v11.md)（IP101–IP110）与 [`ip-v12.md`](ip-v12.md)（IP111–IP120）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -586,6 +586,21 @@ IP-V-B（IP101–IP110，HTTP 字段语义与授权策略审计），详见 [`ip
 | `IPFieldAudit.ngxa_framing_gap` | 组合策略允许 `content-length: 2` 而最终正文为空 | 无（具体见证） |
 | `IPFieldChain.fsem_h2`、`IPFieldChain.fsem_h3`、`IPFieldChain.fsem_h2_gen`、`IPFieldChain.fsem_h3_gen` | 同一来源位置、源条目、唯一解码请求上的方法、目标、正文、字段保持与授权改写 | 主线全部前提 |
 | `IPFieldChain.fsem_h2_nonempty`、`IPFieldChain.fsem_h3_nonempty` | SD140 两个具体执行上两条后端提交满足全部结论，来源不同 | 无 |
+
+IP-VI-A（IP111–IP120，精确组合与联合执行统一），详见 [`ip-v12.md`](ip-v12.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPXComp.xc_chain_spec_eq`、`IPXComp.xc_model_conforms`、`IPXComp.xc_chain_conforms_factor` | `chain_spec` 是 `seq` 的左折叠；`chain_conforms` 的前提给出逐跳形式 `XEConf`，`chain_conforms` = 它 + 抽象 | `chain_conforms` 的前提 |
+| `IPXComp.xc_list_sound`、`IPXComp.xc_chain_sound`、`IPXComp.xeconf_econf`、`IPXComp.xc_strict` | 精确组合（逐跳 `Conforms` 的关系复合）⇒ `Conforms (chain_spec …)`，反向不成立（成帧缺口对） | 无 |
+| `IPXComp.xc_via`、`IPXComp.xc_pinf`、`IPXComp.xc_via_seq` | 以实际中间内容为见证（`PairsInVia`）⇒ 精确组合 ⇒ 组合规约 | 中间内容存在 |
+| `IPXComp.frm_ngx`、`IPXComp.frm_preserve`、`IPXComp.frm_xc`、`IPXComp.frm_xc_ngx`、`IPXComp.frm_chain_gap`、`IPXComp.ipu_levels` | 成帧与最终正文一致：单跳与精确组合成立，组合规约不成立 | `P2` 建立或保留、`P3` 保留两个成帧名字（具体组合自动满足） |
+| `IPXComp.frm_needs_p2`、`IPXComp.frm_needs_p3` | `frm_xc` 的两个前提不可去掉 | 无（具体见证） |
+| `IPXJoint.xj_h2_chain`、`IPXJoint.xj_h3_chain`、`IPXJoint.xj_h2_sound`、`IPXJoint.xj_h3_sound` | 主线联合执行在逐字相同的前提下满足精确策略的 `ChainIntegrity3`；同一见证上 `LinearSound`、唯一来源与解码 | 主线全部前提 |
+| `IPXJoint.fsx_h2`、`IPXJoint.fsx_h3`、`IPXJoint.fsx_h2_gen`、`IPXJoint.fsx_h3_gen` | `fsem_h2`/`fsem_h3` 加上同一见证上的精确组合与成帧一致性 | 同 `fsem_h2`/`fsem_h3`（一般规约另需成帧名字前提） |
+| `IPXUnify.ipu_pol_chain`、`IPXUnify.ipu_pol_strict`、`IPXUnify.ipu_lsound_chain`、`IPXUnify.ipu_local_e2e` | 精确授权 ⊊ 抽象授权 ⊆ 保持集合上的意图保持；`LinearSound` 对策略单调；端到端与逐跳完整性互不蕴含 | 无 |
+| `IPXUnify.ipu_h2`、`IPXUnify.ipu_h3` | 统一定理：逐跳边界完整性、请求完整性、两种策略的 `ChainIntegrity3` 与 `LinearSound`、复合归属、共享见证上的字段语义与成帧 | 主线全部前提，具体规约 |
+| `IPXUnify.ipu_h2_nonempty`、`IPXUnify.ipu_h3_nonempty`、`IPXComp.xc_witness` | SD140 两个具体执行上两条后端提交满足全部结论，来源不同；精确组合的具体成员 | 无 |
 
 ---
 
