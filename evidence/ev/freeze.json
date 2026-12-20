@@ -90,6 +90,9 @@
       "SRC-CVE-2022-35256": "fb0b71f18249cc44c42de594e41f4f974a48cee0a81f63e94f064a1e3bbbd348",
       "SRC-CVE-2025-4366": "bef01592e5f8a5ae789a062c1719cab0926a33208a6000cd4de71bb8cd881bdf",
       "SRC-DA78": "c8367b23b9472cf40bc154c7884ab1c418ddd81e030117296d83ac668c6caf94",
+      "SRC-ENG-LLHTTP-TESTS": "883fd41503cbc93ca7bc39652d7eddf807fa263c6cc4332d174ac0273a50a947",
+      "SRC-ENG-NGX-SRC": "de1b87ef71a20727154dc23f91f36be400ee7ee01d260c40852a24d1de7df4cb",
+      "SRC-ENG-NGX-TESTS": "bfa6c79600f3695fd176f3f3a7c01b1ed14fc4927d8cbcd5b295aff35483dee0",
       "SRC-LIT-CODES": "9148a709c5d10771b1df2a2ccd8c843adb4909ce46ff8e46617265c5aa93217a",
       "SRC-LIT-EVERPARSE": "24b5bd6349433e369a71962720ff7c78cf0dc3b7a6942014060a52d1ad94466a",
       "SRC-LIT-GARDEN": "abc7a6386931e8bffb7c2f3b4afa8315be24e840da8a90c7d0108a110fb5801f",
@@ -174,6 +177,7 @@
     "evidence/ev/facts-2.json": "a17487b2033cf16c260cce5d264b7d41a0d904f72ca8af1a78f59cc3fd91148f",
     "evidence/ev/facts-3.json": "619f982d3931aa0d9fcb8d9419a59bf65b8fa9662953e37c4df1e6852c1c506a",
     "evidence/ev/facts-4.json": "6648f73278a5f1cb83876755ff41135eaa01251ab4fdee0d59270673d7e9295f",
+    "evidence/ev/facts-5.json": "7f838652fd364355642de5f5beadf9829845cb489c1a1a02bece57cb1d84013b",
     "evidence/ev/facts.json": "1ae68793289bcc5f82791591d9fb34b9550131cb881ace397e7de28515b45d42",
     "evidence/ev/implementation.json": "8e1dd3cfa974e202fa582372f56cc84ad274ee7bec933c3de5d7015973c6c3c6"
   },
