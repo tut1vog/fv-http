@@ -62,6 +62,13 @@ def rocq(cmds):
         return r.stdout
 
 
+def debug(root, pat):
+    """Raw lines of one root's dependency listing that match pat (diagnosis)."""
+    out = rocq(f"Print All Dependencies FvNgxBridge.{root}.\nLocate NginxFV.SpecChunked.chunked.\n"
+               f"Print FvNgxBridge.BridgeChunked.caller.\n")
+    return [l for l in out.splitlines() if re.search(pat, l)][:120]
+
+
 def compute():
     out = rocq("".join(f"Print All Dependencies FvNgxBridge.{r}.\nCheck Corelib.Init.Datatypes.tt.\n" for r in ROOTS))
     parts = SEP.split(out)
@@ -99,6 +106,7 @@ def main():
     path = root / (sys.argv[2] if len(sys.argv) > 2 else "evidence/ev/term-deps.json")
     if not path.exists():
         print(json.dumps(got, ensure_ascii=False, indent=1))
+        print("\n".join(debug("BridgeChunked.chunked_bridge", r"[Cc]hunked|Spec|NginxFV|caller")))
         sys.exit(f"error: {path} missing; the output above is what this build gives")
     want = json.loads(path.read_text())
     bad = 0

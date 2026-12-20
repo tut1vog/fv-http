@@ -691,11 +691,11 @@ def main():
             caps = {}
             for k in R3_PARTS:
                 rs_ = [L_.get("rating") for L_ in impl.get("layers", []) if L_.get("r3_part") == k]
-                caps[k] = compose(*rs_) if rs_ else "UNKNOWN"
-            if nonkernel and caps["R3b"] == "ESTABLISHED":
+                caps[k] = compose(*rs_) if rs_ else None
+            if nonkernel and caps["R3b"] in ("ESTABLISHED", None):
                 caps["R3b"] = "CONDITIONAL"
             if ct.get("unproved") or ct.get("links", {}).get("A"):
-                caps["R3d"] = compose(caps["R3d"], "CONDITIONAL")
+                caps["R3d"] = compose(caps["R3d"] or "CONDITIONAL", "CONDITIONAL")
             check_r3_typed(iname, r3.get("r3_parts"), caps)
             # EV-F08: kernel edges inside the bridge namespace rest on the
             # proof-term record, never on a source scan.
