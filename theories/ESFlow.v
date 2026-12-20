@@ -35,9 +35,13 @@
     delta is queued and applied to the sender's stream windows on
     arrival.  New streams start with the initial window each end knows.
 
-    ES205 exhaustion and recovery: a stream with sender window <= 0 can
-    send only empty DATA ([send_nonpos]); WINDOW_UPDATE recovers it
-    (instances in [ESFlowWitness]).
+    ES205 exhaustion and recovery: with a sender window of 0 a stream can
+    send at most empty DATA ([send_nonpos]: a necessary condition, not a
+    guarantee that the frame is enabled); with a negative window it can
+    send no DATA at all, not even empty DATA ([send_negative]), as RFC
+    9113 §6.9.2 requires (no flow-controlled frame until the window is
+    positive again); WINDOW_UPDATE recovers it (instances in
+    [ESFlowWitness]).
 
     ES206 late DATA after a reset: [FRecv] on a stream the client reset
     consumes receiver connection and stream window like any other frame
@@ -352,6 +356,16 @@ Theorem send_nonpos s k sid n r fin s' l sl w : slot_at s k = Some sl -> wfind (
   (wsw w <= 0)%Z -> fstep s (FSend k sid n r fin) = Some (s', l) -> n = 0%Z.
 Proof.
   intros S W N H. destruct (send_windows s k sid n r fin s' l H) as (sl' & c & w' & S' & _ & W' & _ & _ & A & _ & C & _).
+  rewrite S in S'. injection S' as <-. rewrite W in W'. injection W' as <-. lia.
+Qed.
+
+(** A negative stream window disables every DATA frame of the stream,
+    including an empty one. *)
+Theorem send_negative s k sid n r fin sl w : slot_at s k = Some sl -> wfind (wins s) (k, sgen sl, sid) = Some w ->
+  (wsw w < 0)%Z -> fstep s (FSend k sid n r fin) = None.
+Proof.
+  intros S W N. destruct (fstep s (FSend k sid n r fin)) as [(s', l)|] eqn:H; [|reflexivity]. exfalso.
+  destruct (send_windows s k sid n r fin s' l H) as (sl' & c & w' & S' & _ & W' & _ & _ & A & _ & C & _).
   rewrite S in S'. injection S' as <-. rewrite W in W'. injection W' as <-. lia.
 Qed.
 

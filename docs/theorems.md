@@ -106,7 +106,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES210）
+## 7. 执行语义 ES（ES01–ES220）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -209,13 +209,20 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESMuxTermWitness.tw_resets`、`ESMuxTermWitness.tw_no_late_remote`、`ESMuxTermWitness.tw_goaway2`、`ESMuxTermWitness.tw_goaway_rejects`、`ESMuxTermWitness.tw_drop`、`ESMuxTermWitness.tw_drop_open`、`ESMuxTermWitness.tw_contradiction`、`ESMuxTermWitness.tw_unproc_needs_contract` | 多流重置（本地重置为可能已处理、拒绝为确定未处理、第三个流完成）；远端重置后无在途帧；连续 GOAWAY 界下降、界内流完成；上升的界与排空中开流被拒绝；无 GOAWAY 断开为可能已处理且两种可能都满足合同；界低于已完成流时没有合同成立；没有合同时确定未处理不可靠 | 具体实例 |
 | `ESMuxTermMain.es200` | 任意有限执行：`TInv`；核心上 ES190 的全部结论；在途到达无核心标签；`Honest` 下证据可靠；`EDone` 从任一前缀保持；GOAWAY 界单调；排空中不开新流 | 初态 |
 | `ESFlow.fstep`、`ESFlow.fstep_base`、`ESFlow.frun_base` | 流量控制模型：双层窗口、DATA、WINDOW_UPDATE、SETTINGS、双向在途队列；每步对基础状态至多一步 ES-VI-B，任意执行的基础部分是 ES-VI-B 的执行 | 无 |
-| `ESFlow.send_windows`、`ESFlow.send_nonpos`、`ESFlow.recv_late` | DATA 需要两级窗口；发送方流窗口 ≤ 0 时只能发空 DATA；本地重置后到达的 DATA 扣减接收方窗口而不交付 | 无 |
+| `ESFlow.send_windows`、`ESFlow.send_nonpos`、`ESFlow.send_negative`、`ESFlow.recv_late` | DATA 需要两级窗口；发送方流窗口 ≤ 0 时不能发非空 DATA，严格为负时任何 DATA 都不可发送；本地重置后到达的 DATA 扣减接收方窗口而不交付 | 无 |
 | `ESFlowMain.Enab`、`ESFlowMain.StateComm`、`ESFlowMain.ObsComm`、`ESFlowMain.state_enab`、`ESFlowMain.obs_enab` | 三种交换性：可执行性、资源与生命周期状态等价、逐流观察等价；后两者蕴含前者 | 无 |
 | `ESFlowMain.send_send_enab_iff`、`ESFlowMain.send_send_comm`、`ESFlowMain.send_send_slots` | 同一连接上不同流的两个 DATA 两种顺序都可执行当且仅当连接窗口覆盖两者，此时状态等价、在途帧逐流相同、观察等价；不同连接上的两帧交换后终态相同 | 各自窗口足够 |
 | `ESFlowWitness.fw_race`、`ESFlowWitness.fw_state_not_obs`、`ESFlowWitness.fw_obs_not_state`、`ESFlowWitness.fw_negative`、`ESFlowWitness.fw_late` | 共享窗口竞争使两个各自可执行的 DATA 不可交换；状态等价不蕴含观察等价，反之亦然；负窗口阻止发送并由 WINDOW_UPDATE 恢复；重置后在途 DATA 消耗连接窗口、不交付，WINDOW_UPDATE 归还 | 具体实例 |
 | `ESFlowMain.es210`、`ESFlowMain.es210_es200` | 任意有限执行：`FInv`；基础部分是 ES-VI-B 的执行且 ES200 成立；接收方连接窗口非负；记账等式；窗口上界 | 初态 |
+| `ESFrame.xframe`、`ESFrame.xwire`、`ESFrame.strip_xwire`、`ESFrame.strip_headers_xwire`、`ESFrame.cont_xwire` | 抽象帧（HEADERS、CONTINUATION、DATA，标志与填充）编码为 `H2Wire` 帧，去填充还原内容与片段；连续性检查与 `H2Frame.cont_step` 一致 | 无 |
+| `ESFrame.len3`、`ESFrame.len3_data` | 帧载荷长度、流量控制长度、消息内容长度分开：流量控制长度 = 内容长度 + 填充 | 无 |
+| `ESFrame.sauto`、`ESFrame.sauto_h2state`、`ESFrame.h2state_closed_forbids`、`ESFrame.h2state_cont_gap` | 逐流帧自动机与 `H2State.send_step` 对应；`H2State` 拒绝 END_STREAM 无 END_HEADERS 的 HEADERS 之后的 CONTINUATION，帧模型允许 | 无 |
+| `ESFrame.send_contig`、`ESFrame.send_interleave`、`ESFrame.send_after_end` | 发送端的未完成字段块是连接级状态；字段块打开时只能发同一流的 CONTINUATION；发送端发出 END_STREAM 后不能再发 DATA 或 HEADERS | 无 |
+| `ESFrame.xrun_flow`、`ESFrame.recv_data_flow`、`ESFrame.recv_late_frame` | 帧模型的执行投影到 ES-VI-C；DATA 的接收是 `FRecv`；本地重置后的帧不交付，字段块仍送入解码器 | 无 |
+| `ESFrameWitness.fx_multi`、`ESFrameWitness.fx_split`、`ESFrameWitness.fx_malformed`、`ESFrameWitness.fx_decode_error` | 多流交错、字段块拆分、填充与尾部字段；END_STREAM 无 END_HEADERS 期间不能发 DATA，发送端已终止而接收端未见；DATA 先于 HEADERS 的畸形消息不交付；解码失败断开连接 | 具体实例 |
+| `ESFrameMain.es220`、`ESFrameMain.es220_es200` | 任意有限执行：`XInv`；流量控制部分是 ES-VI-C 的执行，ES210 的记账与窗口界成立；基础部分是 ES-VI-B 的执行且 ES200 成立 | 初态 |
 
-## 9. 统一不变量框架 INV（INV01–INV100）
+## 9. 统一不变量框架 INV（INV01–INV110）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -274,7 +281,11 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVMuxTerm.done_stays`、`INVMuxTerm.late_evid` | 完成的证据在每一步保持；在途帧不改变证据 | `TInv` |
 | `INVFlow.FInv`、`INVFlow.SlotOK`、`INVFlow.finv_init`、`INVFlow.finv_step`、`INVFlow.finv`、`INVFlow.finv_run` | 流量控制联合不变量：基础 `TInv`、窗口表与流键一致、逐槽位的记账与范围；初态成立、每类事件保持、沿任意有限执行保持 | 无 |
 | `ESFlowMain.conn_accounting`、`ESFlowMain.str_accounting`、`ESFlowMain.settings_accounting`、`ESFlowMain.rcw_nonneg`、`ESFlowMain.windows_bounded` | 连接级、流级、初始窗口的记账守恒；接收方连接窗口非负；窗口范围 | `FInv` |
-| `ESFlowMain.nonpos_no_data`、`ESFlowMain.recv_accounting` | 负窗口期间只能发空 DATA；接收的窗口效果与是否交付无关 | 无 |
+| `ESFlowMain.nonpos_no_data`、`ESFlowMain.recv_accounting` | 流窗口 ≤ 0 时不能发非空 DATA；接收的窗口效果与是否交付无关 | 无 |
+| `INVFrame.XInv`、`INVFrame.SlotX`、`INVFrame.StrOK`、`INVFrame.xinv_init`、`INVFrame.xinv_step`、`INVFrame.xinv_run`、`INVFrame.xinv_reach` | 帧层联合不变量：`FInv`、帧队列与在途 DATA 一致、连续性、帧归属、逐流的前缀、自动机与消息体条件；初态成立、每类事件保持、沿任意有限执行保持 | 无 |
+| `ESFrameMain.own_unique`、`ESFrameMain.block_exclusive`、`ESFrameMain.wire_contig`、`ESFrameMain.recv_contig` | 每个在途帧恰属于一个流；同一连接至多一个未完成字段块；接收端收到的每帧通过连续性检查 | `XInv` |
+| `ESFrameMain.block_order`、`ESFrameMain.body_order`、`ESFrameMain.len_stream`、`ESFrameMain.len_inflight` | 字段块片段按发送顺序拼接；消息体是已收 DATA 内容的拼接；流量控制长度 = 消息体长度 + 填充；连接级记账用帧长度表达 | `XInv` |
+| `ESFrameMain.end_only_cont`、`ESFrameMain.no_send_after_end`、`ESFrameMain.deliver_complete` | END_STREAM 之后只有 CONTINUATION；发送端终态后不能发 DATA 或 HEADERS；交付时两端都已终止、没有在途帧与未完成字段块，消息体完整 | `XInv` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
