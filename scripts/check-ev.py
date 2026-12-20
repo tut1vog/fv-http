@@ -29,6 +29,13 @@ EV-III（docs/ev-protocol-v3.md）另加：
  16. EV-F03：theorems.json、remediation.json、contributions.json 按条目冻结；EV-F04：R2、R3、R4
      分别评价，不比较高低，系统保证由 min 组合得到；docs/ev-v3.md 的汇总块与数据一致。
 
+EV-IV（docs/ev-protocol-v4.md）另加：
+ 17. implementation.json：层、依赖边、合同统计（与 nginx 的 tsv 一致）、路径上有非内核边时组合层
+     不得 ESTABLISHED；整文件冻结；
+ 18. EV-F06：R3 = min(R3a, R3b, R3c, R3d)，R3 至少 CONDITIONAL 时须登记四个维度；
+ 19. 来源可以 supersedes 旧来源；
+ 20. docs/ev-v4.md 的汇总块与数据一致。
+
 用法：
   python3 scripts/check-ev.py                 # 检查
   python3 scripts/check-ev.py --write-summary # 重新生成 docs/ev-v1.md 的汇总块
@@ -47,15 +54,17 @@ THEORIES = os.path.join(ROOT, "theories")
 REPORT = os.path.join(ROOT, "docs", "ev-v1.md")
 REPORT2 = os.path.join(ROOT, "docs", "ev-v2.md")
 REPORT3 = os.path.join(ROOT, "docs", "ev-v3.md")
+REPORT4 = os.path.join(ROOT, "docs", "ev-v4.md")
+NGX = os.path.join(ROOT, "implementations", "nginx")
 
 
 def frozen_files():
     out = []
-    for rel in ["docs/ev-protocol.md", "docs/ev-protocol-v2.md", "docs/ev-protocol-v3.md"]:
+    for rel in ["docs/ev-protocol.md", "docs/ev-protocol-v2.md", "docs/ev-protocol-v3.md", "docs/ev-protocol-v4.md"]:
         if os.path.exists(os.path.join(ROOT, rel)):
             out.append(rel)
     for name in sorted(os.listdir(EV)):
-        if re.fullmatch(r"(facts|controls)(-\d+)?\.json", name):
+        if re.fullmatch(r"(facts|controls|implementation)(-\d+)?\.json", name):
             out.append("evidence/ev/" + name)
     return out
 
@@ -93,7 +102,9 @@ LEVELS = ["M", "C", "I", "U"]
 STATUSES = ["Established", "Assumed", "Supported", "OpenS", "NA"]
 DIMS = ["logic", "adequacy", "refine", "evidence", "deploy"]
 ORIGINS = ["formal", "vendor", "researcher", "inferred"]
-SUBJECTS = ["framework", "sd_definition", "current_model", "historical_impl", "fix"]
+SUBJECTS = ["framework", "sd_definition", "current_model", "historical_impl", "fix", "implementation_proof"]
+EDGE_KINDS = ["kernel", "source_scan", "shared_source", "manual", "premise"]
+R3_PARTS = ["R3a", "R3b", "R3c", "R3d"]
 ALIGN = ["same", "different", "unknown", "n/a", "bridged"]
 GUARANTEES = ["none", "model_only", "conditional_impl", "unconditional_impl"]
 EXPECTED = ["normal", "not_boundary_problem", "boundary_problem", "undetermined", "out_of_scope"]
@@ -144,6 +155,8 @@ def formal_exists(ref):
         return False
     mod, name = ref.split(".", 1)
     path = os.path.join(THEORIES, mod + ".v")
+    if not os.path.exists(path):
+        path = _impl_index().get(mod, path)
     if path not in _decl_cache:
         try:
             with open(path, encoding="utf-8") as f:
@@ -155,6 +168,51 @@ def formal_exists(ref):
         return False
     kw = r"(Theorem|Lemma|Corollary|Proposition|Fact|Remark|Example|Definition|Fixpoint|Inductive|Record|CoInductive|Variant)"
     return re.search(r"^\s*" + kw + r"\s+" + re.escape(name) + r"\b", src, re.M) is not None
+
+
+_impl_files = None
+
+
+def _impl_index():
+    """Module name -> .v file under implementations/ (first one in sorted order)."""
+    global _impl_files
+    if _impl_files is None:
+        _impl_files = {}
+        base = os.path.join(ROOT, "implementations")
+        for d, _, fs in sorted(os.walk(base)):
+            if "/_build" in d or "/.git" in d:
+                continue
+            for f in sorted(fs):
+                if f.endswith(".v"):
+                    _impl_files.setdefault(f[:-2], os.path.join(d, f))
+    return _impl_files
+
+
+def check_r3_parts(where, r3_status, parts):
+    """EV-F06 (protocol v4 §4): R3 is the minimum of R3a-R3d."""
+    rank = LAYER_RANK
+    if rank.get(r3_status, 0) < 2 and not parts:
+        return
+    if not parts:
+        err(f"{where}: R3 {r3_status} needs r3_parts R3a-R3d (EV-F06)")
+        return
+    for k in R3_PARTS:
+        pt = parts.get(k)
+        if not pt:
+            err(f"{where}: r3_parts.{k} missing")
+            continue
+        if pt.get("status") not in LAYER_STATUS:
+            err(f"{where}: r3_parts.{k} status {pt.get('status')} not in {LAYER_STATUS}")
+        if pt.get("status") in ("ESTABLISHED", "CONDITIONAL") and not pt.get("evidence"):
+            err(f"{where}: r3_parts.{k} {pt.get('status')} needs evidence")
+        if pt.get("status") == "ESTABLISHED":
+            if pt.get("evidence_status") != "Established" or pt.get("open_assumptions"):
+                err(f"{where}: r3_parts.{k} ESTABLISHED needs Established evidence and no open assumptions")
+        if pt.get("status") == "CONDITIONAL" and not pt.get("open_assumptions"):
+            err(f"{where}: r3_parts.{k} CONDITIONAL must list its open assumptions")
+    m = compose(*[parts.get(k, {}).get("status", "NONE") for k in R3_PARTS])
+    if rank.get(r3_status, 0) > rank.get(m, 0):
+        err(f"{where}: R3 {r3_status} above min(R3a-R3d) = {m}")
 
 
 def unique(items, what, ids):
@@ -193,6 +251,7 @@ def main():
     thms = load("theorems.json").get("theorems", []) if os.path.exists(os.path.join(EV, "theorems.json")) else []
     rems = load("remediation.json").get("items", []) if os.path.exists(os.path.join(EV, "remediation.json")) else []
     cts = load("contributions.json").get("contributions", []) if os.path.exists(os.path.join(EV, "contributions.json")) else []
+    impl = load("implementation.json") if os.path.exists(os.path.join(EV, "implementation.json")) else {}
 
     ids = {}
     unique(sources, "sources", ids)
@@ -231,6 +290,8 @@ def main():
             err(f"{s.get('id')}: an internal source can only be a prior sample")
         if "prior_use" not in s:
             err(f"{s.get('id')}: prior_use must be recorded (empty list if none)")
+        if s.get("supersedes") and s["supersedes"] not in src:
+            err(f"{s.get('id')}: supersedes unknown source {s['supersedes']}")
 
     # --- facts (EV03) ---
     for f in facts:
@@ -384,6 +445,7 @@ def main():
             err(f"{mid}: R3 {lay['R3']['status']} needs model_satisfies or source_refinement evidence")
         if st["R4"] >= 2 and ie.get("deployment", {}).get("status") in ("OpenS", "NA", None):
             err(f"{mid}: R4 {lay['R4']['status']} needs deployment evidence")
+        check_r3_parts(mid, lay.get("R3", {}).get("status"), m.get("r3_parts"))
         if "supersedes" in m and m["supersedes"] not in {x.get("id") for x in rems}:
             err(f"{mid}: supersedes unknown remediation entry {m['supersedes']}")
         if lay.get("R2", {}).get("status") == "ESTABLISHED":
@@ -478,6 +540,74 @@ def main():
         elif c.get("external_review"):
             err(f"{cid}: external_review recorded but novelty_n is {n}; register a new version")
 
+    # --- implementation assurance (EV31-EV40) ---
+    iaids = set()
+    if impl:
+        items = (impl.get("inventory", []) + impl.get("layers", []) + impl.get("chain", []) + impl.get("joint_sat", [])
+                 + impl.get("composition", []) + impl.get("increment", []))
+        for it in items:
+            i = it.get("id", "")
+            if not i.startswith("IA-"):
+                err(f"implementation.json: id {i!r} must start with IA-")
+            if i in iaids:
+                err(f"implementation.json: duplicate id {i}")
+            iaids.add(i)
+        tg = impl.get("target", {})
+        for k in ("software", "version", "config", "source_scope", "toolchain", "property_refs", "eval_commit", "vst_ci"):
+            if not tg.get(k):
+                err(f"implementation.json: target.{k} missing (EV31)")
+        check_formal(tg.get("property_refs", []), "implementation.json target")
+        for it in items:
+            check_formal(it.get("refs", []), it.get("id"))
+        for e in impl.get("chain", []):
+            if e.get("kind") not in EDGE_KINDS:
+                err(f"{e.get('id')}: edge kind {e.get('kind')} not in {EDGE_KINDS}")
+            if not e.get("evidence"):
+                err(f"{e.get('id')}: edge needs evidence")
+        nonkernel = [e["id"] for e in impl.get("chain", []) if e.get("on_main_path") and e.get("kind") != "kernel"]
+        for L_ in impl.get("layers", []):
+            lid = L_.get("id")
+            if L_.get("rating") not in LAYER_STATUS:
+                err(f"{lid}: rating {L_.get('rating')} not in {LAYER_STATUS}")
+            mc = L_.get("machine_check", {})
+            if mc.get("status") not in STATUSES:
+                err(f"{lid}: machine_check status {mc.get('status')} not in {STATUSES}")
+            if L_.get("rating") == "ESTABLISHED" and (mc.get("status") != "Established" or L_.get("external_assumptions")):
+                err(f"{lid}: ESTABLISHED needs an Established machine check and no external assumptions")
+            if L_.get("rating") == "CONDITIONAL" and not L_.get("external_assumptions"):
+                err(f"{lid}: CONDITIONAL must list its external assumptions")
+            if L_.get("composed") and L_.get("rating") == "ESTABLISHED" and nonkernel:
+                err(f"{lid}: a composed layer cannot be ESTABLISHED while the main path has non-kernel edges ({', '.join(nonkernel)})")
+        # contract statistics must match the nginx registers (EV35)
+        ct = impl.get("contracts", {})
+        try:
+            rows = [l.rstrip("\n").split("\t") for l in open(os.path.join(NGX, "callee-contracts.tsv"), encoding="utf-8")
+                    if l.strip() and not l.startswith("#")]
+            hdr, rows = rows[0], rows[1:]
+            pb = [r[hdr.index("proved_by")] for r in rows]
+            got = {"ideals_total": len(rows), "proved_in_port": pb.count("in_port"),
+                   "proved_fv_nginx_not_ported": pb.count("fv-nginx"), "unproved": pb.count("-")}
+            for k, v in got.items():
+                if ct.get(k) != v:
+                    err(f"implementation.json: contracts.{k} = {ct.get(k)}, callee-contracts.tsv gives {v}")
+            links = [l.rstrip("\n").split("\t") for l in open(os.path.join(NGX, "contract-links.tsv"), encoding="utf-8") if l.strip()]
+            lh, links = links[0], links[1:]
+            bylevel = {}
+            for r in links:
+                bylevel.setdefault(r[lh.index("level")], []).append(r[lh.index("edge")])
+            for lv_, es in bylevel.items():
+                if sorted(ct.get("links", {}).get(lv_, [])) != sorted(es):
+                    err(f"implementation.json: contracts.links.{lv_} does not match contract-links.tsv ({', '.join(es)})")
+            if ct.get("links", {}).get("L3"):
+                if sorted(ct["links"]["L3"]) != sorted(bylevel.get("L3", [])):
+                    err("implementation.json: contracts.links.L3 does not match contract-links.tsv")
+        except (OSError, ValueError, IndexError) as e:
+            err(f"implementation.json: cannot read the nginx contract registers ({e})")
+        r3 = impl.get("r3", {})
+        if r3.get("R3") not in LAYER_STATUS:
+            err(f"implementation.json: r3.R3 {r3.get('R3')} not in {LAYER_STATUS}")
+        check_r3_parts("implementation.json", r3.get("R3"), r3.get("r3_parts"))
+
     # --- independence (EV-F02) ---
     for rd in rounds:
         iv = indep.get(rd.get("round"))
@@ -513,7 +643,7 @@ def main():
                 err(f"{rid}: evidence_level {lv} not in {LEVELS}")
             ev = r.get("evidence", {})
             fs, cs, fm = ev.get("facts", []), ev.get("controls", []), ev.get("formal", [])
-            if not (fs or cs or fm):
+            if not (fs or cs or fm or ev.get("audit")):
                 err(f"{rid}: no evidence")
             for x in fs:
                 if x not in fact:
@@ -522,27 +652,32 @@ def main():
                 if x not in ctl:
                     err(f"{rid}: unknown control {x}")
             check_formal(fm, rid)
-            if rd.get("protocol") in ("v2", "v3"):
+            if rd.get("protocol") in ("v2", "v3", "v4"):
                 for ref in list(fm) + list(c.get("formal_refs", [])):
                     if ref not in thm:
                         err(f"{rid}: {ref} is cited in a v2 round but has no entry in theorems.json")
             if not r.get("justification"):
                 err(f"{rid}: no justification")
-            if rd.get("protocol") == "v3" and r.get("contribution"):
+            if rd.get("protocol") in ("v3", "v4") and r.get("contribution"):
                 ct = ctm.get(r["contribution"])
                 if ct is None:
                     err(f"{rid}: unknown contribution {r['contribution']}")
                 elif N_TO_NOVELTY.get(ct.get("novelty_n")) != n:
                     err(f"{rid}: novelty {n} does not match {ct['id']} {ct.get('novelty_n')} (expected {N_TO_NOVELTY.get(ct.get('novelty_n'))})")
-            if rd.get("protocol") == "v3" and n == "THEORETICAL" and not r.get("contribution"):
+            if rd.get("protocol") in ("v3", "v4") and n == "THEORETICAL" and not r.get("contribution"):
                 err(f"{rid}: THEORETICAL in a v3 round needs an N3/N4 contribution record")
             # Rule 3: versions.
             hist = c.get("subject") == "historical_impl" or c.get("version_alignment") == "different"
             if hist and c.get("version_alignment") != "bridged" and v in ("SUPPORTED", "REFUTED"):
                 err(f"{rid}: {c['id']} concerns a version the model does not cover and has no bridge; verdict must be UNKNOWN or OUT_OF_SCOPE")
             # Rule 4: evidence for decided verdicts, open question for UNKNOWN.
-            if v in ("SUPPORTED", "REFUTED") and not fs:
-                err(f"{rid}: {v} needs at least one fact from the independent fact base")
+            aud = ev.get("audit", [])
+            for x in aud:
+                if x not in iaids:
+                    err(f"{rid}: unknown implementation audit entry {x}")
+            if v in ("SUPPORTED", "REFUTED") and not fs and not (c.get("subject") == "implementation_proof" and aud):
+                err(f"{rid}: {v} needs at least one fact from the independent fact base"
+                    + (" or, for an implementation_proof claim, an audit entry" if c.get("subject") == "implementation_proof" else ""))
             if v == "UNKNOWN" and not r.get("open_question"):
                 err(f"{rid}: UNKNOWN must say what evidence is missing (open_question)")
             if fs and lv == "M":
@@ -725,6 +860,26 @@ def main():
                 else:
                     err("docs/ev-v3.md: summary block out of date (run scripts/check-ev.py --write-summary)")
 
+    if impl:
+        s4 = make_summary4(rounds, impl, clm)
+        try:
+            with open(REPORT4, encoding="utf-8") as f:
+                doc4 = f.read()
+        except OSError:
+            doc4 = None
+        b4, e4 = "<!-- ev4-summary:begin -->\n", "<!-- ev4-summary:end -->"
+        if doc4 is None or b4 not in doc4 or e4 not in doc4:
+            err("docs/ev-v4.md: missing or without summary markers")
+        else:
+            pre, rest = doc4.split(b4, 1)
+            cur, post = rest.split(e4, 1)
+            if cur != s4:
+                if write_summary:
+                    with open(REPORT4, "w", encoding="utf-8") as f:
+                        f.write(pre + b4 + s4 + e4 + post)
+                else:
+                    err("docs/ev-v4.md: summary block out of date (run scripts/check-ev.py --write-summary)")
+
     if errors:
         for e in errors:
             print("check-ev:", e)
@@ -763,6 +918,39 @@ def make_summary2(rounds, rems, thms, clm):
         for r in res:
             c = clm.get(r.get("claim"), {})
             out.append(f"| {r['id']} | {c.get('id')} | {c.get('supersedes', '—')} | `{r.get('verdict')}` | {r.get('evidence_level')} | `{r.get('novelty')}` |\n")
+    return "".join(out)
+
+
+def make_summary4(rounds, impl, clm):
+    out = ["由 `scripts/check-ev.py --write-summary` 生成，CI 检查一致。\n"]
+    tg = impl.get("target", {})
+    out.append(f"\n评价对象：{tg.get('software')} {tg.get('version')}；评价提交 `{tg.get('eval_commit')}`；"
+               f"代码层证明的 CI 记录：{tg.get('vst_ci', {}).get('summary', '')}\n")
+    out.append("\n**实现保证矩阵**（EV40）\n\n| 层 | 证明层次 | 现有成果 | 机器检查 | 外部假设 | 评级 | R3 维度 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n".replace("| --- | --- | --- | --- | --- | --- | --- | --- |", "| --- | --- | --- | --- | --- | --- | --- |"))
+    for L_ in impl.get("layers", []):
+        res = "、".join(f"`{r}`" for r in L_.get("refs", [])) or L_.get("results_text", "—")
+        mc = L_.get("machine_check", {})
+        ea = "；".join(L_.get("external_assumptions", [])) or "—"
+        out.append(f"| {L_['id']} | {L_.get('name')} | {res} | {mc.get('status')}：{mc.get('evidence')} | {ea} | `{L_.get('rating')}` | {L_.get('r3_part', '—')} |\n")
+    out.append("\n**依赖链**（EV33；`on_main_path` 的边决定组合层能否 ESTABLISHED）\n\n| 边 | 从 | 到 | 种类 | 主路径 |\n| --- | --- | --- | --- | --- |\n")
+    for e in impl.get("chain", []):
+        out.append(f"| {e['id']} | {e.get('from')} | {e.get('to')} | `{e.get('kind')}` | {'是' if e.get('on_main_path') else '否'} |\n")
+    ct = impl.get("contracts", {})
+    out.append(f"\n**被调合同**（EV35，由 `callee-contracts.tsv` 核对）：共 {ct.get('ideals_total')} 个理想合同；"
+               f"在本仓库已证 {ct.get('proved_in_port')}，在 fv-nginx 已证但未移植 {ct.get('proved_fv_nginx_not_ported')}，"
+               f"没有证明 {ct.get('unproved')}。调用边：" + "；".join(f"{k} {len(v)} 条（{'、'.join(v)}）" for k, v in sorted(ct.get('links', {}).items())) + "。\n")
+    r3 = impl.get("r3", {})
+    out.append(f"\n**R3 分维评级**（EV38，EV-F06；R3 = min）：R3 = `{r3.get('R3')}`\n\n| 维度 | 状态 | 证据状态 | 未解除的假设 |\n| --- | --- | --- | --- |\n")
+    for k in R3_PARTS:
+        pt = r3.get("r3_parts", {}).get(k, {})
+        out.append(f"| {k} | `{pt.get('status')}` | {pt.get('evidence_status')} | {'；'.join(pt.get('open_assumptions', [])) or '—'} |\n")
+    for rd in rounds:
+        if rd.get("protocol") != "v4":
+            continue
+        out.append(f"\n**评价轮次 `{rd['round']}`**\n\n| 结果 | 主张 | 取代 | 符合程度 | 等级 | 创新 |\n| --- | --- | --- | --- | --- | --- |\n")
+        for r in rd.get("results", []):
+            c = clm.get(r.get("claim"), {})
+            out.append(f"| {r['id']} | {r.get('claim')} | {c.get('supersedes', '—')} | `{r.get('verdict')}` | {r.get('evidence_level')} | `{r.get('novelty')}` |\n")
     return "".join(out)
 
 

@@ -221,6 +221,7 @@ def m_r3_version_mismatch(d):
     def f(m):
         m["layers"]["R3"].update(status="CONDITIONAL", evidence=["PingoraReq.pg_req_agree"])
         m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+        m["r3_parts"] = parts()
     new_rem(d, "RM-PG-01", f)
 
 
@@ -242,6 +243,16 @@ def m_r1_no_vendor(d):
     new_rem(d, "RM-ND-02", lambda m: m["layers"]["R1"].__setitem__("evidence", ["F-RFC-02"]))
 
 
+def parts(**st):
+    out = {}
+    for k in ("R3a", "R3b", "R3c", "R3d"):
+        v = st.get(k, "CONDITIONAL")
+        out[k] = {"status": v, "evidence": ["LlhttpReq.node_req_agree"],
+                  "evidence_status": "Established" if v == "ESTABLISHED" else "Supported",
+                  "open_assumptions": [] if v == "ESTABLISHED" else ["x"]}
+    return out
+
+
 # EV-F04: R3 may be decided while R2 is open; this must be accepted.
 @fresh
 def p_r3_without_r2(d):
@@ -249,6 +260,41 @@ def p_r3_without_r2(d):
         m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
         m["impl_evidence"]["version_alignment"] = "same"
         m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+        m["r3_parts"] = parts()
+    new_rem(d, "RM-ND-01", f)
+
+
+# EV-F06: the reviewer's case -- same version, model Supported, source
+# refinement OpenS, R3 ESTABLISHED -- must be rejected.
+@fresh
+def m_r3_established_loose(d):
+    def f(m):
+        m["layers"]["R3"].update(status="ESTABLISHED", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+        m["impl_evidence"]["source_refinement"] = {"status": "OpenS", "note": ""}
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_r3_above_parts(d):
+    def f(m):
+        m["layers"]["R3"].update(status="ESTABLISHED", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+        m["impl_evidence"]["model_satisfies"] = {"status": "Established", "note": "x"}
+        m["r3_parts"] = parts(R3a="ESTABLISHED", R3b="ESTABLISHED", R3c="ESTABLISHED")
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_r3_part_established_open(d):
+    def f(m):
+        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+        pr = parts()
+        pr["R3b"].update(status="ESTABLISHED", evidence_status="Supported")
+        m["r3_parts"] = pr
     new_rem(d, "RM-ND-01", f)
 
 
@@ -356,6 +402,7 @@ MUTATIONS = [m_claim_text, m_source_changed, m_source_removed, m_claim_removed, 
              m_theorem_changed, m_theorem_removed, m_sufficiency_any, m_remediation_emptied, m_theorem_bad_supersedes,
              m_r2_established, m_r1_implies_r2, m_witness_sufficiency, m_no_nonvacuity,
              m_r3_version_mismatch, m_r3_no_impl_evidence, m_r4_no_deployment, m_r1_no_vendor,
+             m_r3_established_loose, m_r3_above_parts, m_r3_part_established_open,
              m_unaudited_theorem, m_summary2,
              m_contribution_changed, m_lit_forbidden, m_n3_to_n4, m_n4_self_review, m_n3_no_prior_art,
              m_n3_thin_search, m_n3_witness_only, m_n0_without_math, m_n2_single_item, m_ct_unaudited_ref,

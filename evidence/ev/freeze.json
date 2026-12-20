@@ -148,6 +148,7 @@
   "files": {
     "docs/ev-protocol-v2.md": "ee00dc180e8167affd9997c8c7340a04a6c2b98cdf4af333959d251bb065358e",
     "docs/ev-protocol-v3.md": "e5034aa95ec86d977a52bbd4378f7faa9a2205217bbc09d8b9255e8a1535fbd6",
+    "docs/ev-protocol-v4.md": "20e5a255e596461cc0b50036b34e07c4b0ad43e293c2246ea58333b4d6b37e8f",
     "docs/ev-protocol.md": "8deeaf4643aa143cafcc08b99d9757131fed37f3ecef8258d76905dd11d74edc",
     "evidence/ev/controls.json": "a353e011cf9ef52acef402edcc3ccdf60172eabdd755c693f43e563b1f785832",
     "evidence/ev/facts-2.json": "a17487b2033cf16c260cce5d264b7d41a0d904f72ca8af1a78f59cc3fd91148f",
