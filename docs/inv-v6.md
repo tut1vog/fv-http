@@ -94,7 +94,7 @@ INV60 依赖矩阵：
 | 至多一个最终响应 | 安全 | `final_amo_safety`（通用）、`ESLife.final_unique`（字节层） |
 | 完成不回到等待 | 安全 | `ladv_no_return`、`ESLife.blife_adv` |
 | 终止不变成完成 | 安全，需要模型证明“终止后无迟到回答” | `ostat_ext` 的 `NoLate`、`ESLife.bterm_forever` |
-| 最终得到响应或显式终止 | 活性 | 只有有限前缀表示：`settle_extend`、`next_decides`；ES-V-H 中请求可以永远等待（`ESTermWitness.ht_run_eof`） |
+| 最终得到响应或显式终止 | 活性 | 只有有限前缀表示：`settle_extend`、`next_decides`；ES-V-H 中有限执行可以停在等待（`ESTermWitness.ht_run_eof`），存在一直等待的无限执行见 INV-VII（`ESJoint.idle_forever`） |
 
 `INVOblig` 与 `INVLife` 的结论在全局上下文中闭合，没有假设（`scripts/check-inv.sh`）。
 

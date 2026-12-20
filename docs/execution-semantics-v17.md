@@ -11,7 +11,7 @@ ES-V-G（[`execution-semantics-v16.md`](execution-semantics-v16.md)）把响应�
 | 编号 | 结论 | 定理 |
 | --- | --- | --- |
 | ES161 审计 | 请求方向关闭、响应 EOF、停止读取、回收、重开、协议切换各自对未完成请求的作用，见第 1 节 | — |
-| ES162 结束方式 | 一次读取以“继续”或“停止”结束；以关闭定界的响应以后端关闭结束；读方返回空时前端等待，后端已关闭且线上无字节时（`Drained`）永远等待，直到槽位重新打开 | `ESTerm.ReadCtx`、`ESTerm.Drained`、`ESTerm.drained_run` |
+| ES162 结束方式 | 一次读取以“继续”或“停止”结束；以关闭定界的响应以后端关闭结束；读方返回空时前端等待，后端已关闭且线上无字节时（`Drained`），在任何不重开该槽位的有限延长中都不再读取（无限执行的结论见 v18 第 10 节） | `ESTerm.ReadCtx`、`ESTerm.Drained`、`ESTerm.drained_run` |
 | ES163 EOF 合同 | 独立的读方合同 `RdEof`：以关闭定界的响应只在连接关闭后被接受；`RdOnline` 推不出它；在模型中，以关闭定界的响应只在后端关闭后读出、读走全部剩余字节，并且是该连接上最后一个写入；RFC 读方满足 `RdEof` | `ESTerm.RdEof`、`ESTermRFC.online_not_eof`、`ESTerm.bread_cls_eof`、`ESTerm.bread_written_cls`、`ESTerm.cls_last`、`ESTermRFC.rfc_eof`、`ESTermRFC.rfc_cd_eof`、`ESTermRFC.rfc_cd_waits` |
 | ES164 停止信号 | 读方在当前槽位字节与 EOF 标志上对所有可用上下文都返回停止，则下一状态停止；返回继续则不停止；下一状态的停止标志恰好是读方的回答；可达状态上上下文唯一。HTTP 中“停止”恰好是关闭（CClose）或隧道（CTunnel），隧道恰好是 101 或对 CONNECT 的 2xx | `ESTerm.reader_stop_next`、`ESTerm.reader_keep_next`、`ESTerm.stop_iff`、`ESTerm.readctx_unique`、`ESTerm.reader_stop_next_reach`、`ESTermRFC.rfc_conn_class`、`ESTermRFC.rfc_stop_scope`、`ESTermRFC.rfc_connect_stops` |
 | ES165 生命周期 | 每个已派发请求处于未派发、等待、部分、完成、终止之一；每一步只按 `INVOblig.ladv` 的方向推进；完成与终止是终态；终止的请求在任何后续运行中都不会完成 | `ESLife.blstat`、`ESLife.blstat_spec`、`ESLife.blife_adv`、`ESLife.blife_run`、`ESLife.bterm_not_completed`、`ESLife.bterm_forever`、`ESLife.bdone_forever` |
@@ -19,7 +19,7 @@ ES-V-G（[`execution-semantics-v16.md`](execution-semantics-v16.md)）把响应�
 | ES167 重开隔离 | 重新打开槽位后，该槽位以前连接上的请求全部是完成或终止；新连接没有字节、没有停止标志，代次高于该槽位以前的所有派发记录 | `ESLife.reopen_isolates` |
 | ES168 结论迁移 | 完成的请求有一个最终响应：从字节解析、为它生成、交给它的客户端，且只为它；每个请求至多一个最终响应；停止后线上残留字节仍是已生成未读响应的 tiling，并且在重新打开前不会被读 | `ESLife.done_e2e`、`ESLife.final_unique`、`ESLife.stop_residual` |
 | ES169 条件对应 | `Hcx` 可由 IP 的意图等价（请求上下文观察者）推出；完整 HTTP 实例（请求用 RFC 序列化与解析，响应用 `rser` 与 `spec_resp`）中 `Hcx` 成立，`done_e2e` 的所有前提都已证；ImplRR 的交换读方在 `ExchangeRefines` 下与 RFC 读方对隧道的判定一致 | `ESTermRFC.hcx_of_ieq`、`ESTermRFC.ht_hcx`、`ESTermRFC.ht_hcx_ip`、`ESTermRFC.ht_done_e2e`、`ESTermRFC.exchange_conn_class`、`ImplRRCorr.rr_conn_class` |
-| ES170 实例 | 完整 HTTP 字节运行：HEAD 加 GET 流水线都完成；“Connection: close”后流水线中的第二个请求终止；后端未回答就关闭，请求永远等待；两个中间响应后停止，请求终止而未完成 | `ESTermWitness.ht_run_head`、`ESTermWitness.ht_run_close`、`ESTermWitness.ht_run_eof`、`ESTermWitness.ht_run_interim` |
+| ES170 实例 | 完整 HTTP 字节运行：HEAD 加 GET 流水线都完成；“Connection: close”后流水线中的第二个请求终止；后端未回答就关闭，请求停在等待，重开前不再读取；两个中间响应后停止，请求终止而未完成 | `ESTermWitness.ht_run_head`、`ESTermWitness.ht_run_close`、`ESTermWitness.ht_run_eof`、`ESTermWitness.ht_run_interim` |
 
 ## 1. ES161：审计
 
@@ -29,7 +29,7 @@ ES-V-G（[`execution-semantics-v16.md`](execution-semantics-v16.md)）把响应�
 | 回收 | `UEReclaim`（连接保持在槽位中，代次不变） | 状态不变（`ESLife.quiet_req`） |
 | 清除 | `UEWipe`（槽位不再有连接） | 该连接上所有未完成请求终止（`ESLife.term_causes`） |
 | 重开 | `UEOpen`（槽位为空时打开新连接，代次加一）；字节层清空该槽位的字节、上下文与停止标志 | 旧连接上的请求已经是完成或终止（`ESLife.reopen_isolates`） |
-| 响应 EOF | `ESBytes` 的 `BClose`（后端缓冲为空时关闭） | 状态不变（`ESLife.quiet_bytes`）；如果线上也没有字节，请求永远等待（`ESTerm.drained_run`） |
+| 响应 EOF | `ESBytes` 的 `BClose`（后端缓冲为空时关闭） | 状态不变（`ESLife.quiet_bytes`）；如果线上也没有字节，任何不重开该槽位的有限延长中都不再读取（`ESTerm.drained_run`；v18 补充了“不会完成”与一条一直等待的无限执行） |
 | 停止读取 | `BRead` 时读方返回“不再按 HTTP 读” | 该槽位上其余未完成请求终止（`ESLife.term_causes`）；残留字节不再被读（`ESLife.stop_residual`） |
 | 协议切换与隧道 | 写方合同 `ESBytesRFC.rwok` 排除 101 与对 CONNECT 的 2xx；读方遇到时返回 CTunnel | 同“停止读取”；隧道之后的字节没有建模 |
 | 中止（请求方向写到一半） | `ESAbort` 的 `XA` | 在 `ESClose` 的完成状态中是终止（见 [`inv-v6.md`](inv-v6.md) INV58） |
@@ -147,7 +147,7 @@ ImplRR：`ImplRRCorr.rr_conn_class`：满足 `ExchangeRefines` 的交换读方�
 | --- | --- | --- |
 | 每个请求至多一个最终响应 | 安全 | `ESLife.final_unique` |
 | 完成的请求不回到等待，终止的请求不完成 | 安全（状态单调） | `ESLife.blife_adv`、`ESLife.bterm_forever` |
-| 每个请求最终得到响应或被显式终止 | 活性 | 不成立：`ht_run_eof` 中请求可以永远等待；只有有限前缀表示（`INVOblig.settle_extend`） |
+| 每个请求最终得到响应或被显式终止 | 活性 | 没有证明：`ht_run_eof` 只说明有限执行可以停在等待（v18 第 10 节补充了一条一直等待的无限执行 `ESJoint.idle_forever`）；只有有限前缀表示（`INVOblig.settle_extend`） |
 
 可信基：
 
@@ -168,6 +168,8 @@ ImplRR：`ImplRRCorr.rr_conn_class`：满足 `ExchangeRefines` 的交换读方�
 3. `tiling_si` 的三种包含关系：区间作为列表元素的包含、字节足迹的集合包含、锚点一致且足迹包含（SD 的 `Owns`），见 [`inv-v5.md`](inv-v5.md) 第 2 节的修正与 `INVInterval.member_owns`、`INVInterval.foot_not_owns`、`INVInterval.owns_not_member`。
 
 ## 12. 限制
+
+- v17 初稿中“请求永远等待”的说法超出了证明：`ht_run_eof` 与 `drained_run` 只覆盖有限延长。已改为有限延长的表述；无限执行见 v18 第 10 节。
 
 - 生命周期是派发之后的；提交但未派发的请求是“未派发”，其取消属于 `ESClose`（请求方向）。
 - 提前 EOF 只有“后端在写出最终响应之前关闭”一种形式：写入是整个响应，后端只在缓冲为空时关闭，响应写到一半时断开没有建模。

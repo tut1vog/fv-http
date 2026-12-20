@@ -274,6 +274,9 @@
 | `theories/ESLife.v` | ES165–ES168：字节层请求生命周期 `blstat`、`blife_adv`、`bterm_not_completed`；关闭与回收 `quiet_req`、`quiet_bytes`、`term_causes`；重开隔离 `reopen_isolates`；`done_e2e`、`final_unique`、`stop_residual` |
 | `theories/ESTermRFC.v` | ES163、ES164、ES169：RFC 读方的 EOF 合同 `rfc_eof`、停止范围 `rfc_stop_scope`；IP 桥接 `hcx_of_ieq`；完整 HTTP 实例 `ht_hcx`、`ht_done_e2e` |
 | `theories/ESTermWitness.v` | ES170：完整 HTTP 字节运行 `ht_run_head`、`ht_run_close`、`ht_run_eof`、`ht_run_interim` |
+| `theories/ESJoint.v` | ES171–ES178：字节层执行的双向投影 `joint_trace`、身份映射 `JId`、六状态投影 `jstat`、归属 `joint_owner`、排队与派发 `dispatched_partition`、关闭 `close_bidir`、异常终止 `wipe_bidir`、`stop_bidir`、跨代隔离 `reopen_bidir`；提前 EOF 的有限延长 `drained_never_done` 与无限空执行 `idle_forever` |
+| `theories/ESJointWitness.v` | ES179：完整 HTTP 运行 `jt_run_normal`、`jt_run_stopped`、`jt_run_eof` |
+| `theories/ESJointMain.v` | ES180、INV70：总定理 `es180_joint` 与完整 HTTP 实例 `ht_joint_main`；见 `docs/execution-semantics-v18.md` |
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
@@ -282,6 +285,8 @@
 | `theories/INVInterval.v` | INV41–INV48：位置与区间 `IvAt`、`Tiling`、`segs`，唯一、覆盖、顺序 `tiling_owned` 与反例，到 `SDGeneric` 的适配 `tiling_si` 与三种包含关系的区分 `member_owns`、`foot_not_owns`、`owns_not_member`；因果组合 `causal_comp`；任意链与多层终态的至多一次 `amo_chain`、`amo_chain_terminal`；观察模拟复合 `obsfwdsim_compose` |
 | `theories/INVOblig.v` | INV52–INV57：义务状态 `lst`、`ladv`、`lclass`、`ostat`；`oblig_partition`、`term_not_done`、`ostat_ext`、`ostat_revived`；链上传播 `chain_term`、`chain_term_many`；有限前缀 `final_amo_safety`、`settled_not_safety`、`next_decides`；只依赖 `INVCore`、`INVEvent`、`INVChain` |
 | `theories/INVLife.v` | INV58–INV59：`ESClose`/`ESAbort` 的完成状态 `rst_life`、`close_life`、`abort_life`；字节层生命周期 `bytes_life_star`、`bytes_term_unique` |
+| `theories/INVJoint.v` | INV61：两阶段义务的六状态 `jst`、顺序 `jadv`、分类 `jclass`、`jpartition`；只依赖 `INVCore` 与 `INVOblig` |
+| `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVChain.v` | INV31–INV38：来源关系 `HasSrc`、`Complete`、`Causal` 与反例；两段对应复合 `Comp`、`owned_comp`、`amo_comp`、`order_comp`、反例 `amo_comp_fails`；有限链 `CReach`、`owned_chain`；终止唯一 `TermUnique`、`term_snoc`；观察投影 `owned_map`、`partial_trace_transfer` |
 | `theories/INVEvent.v` | INV22–INV27：事件对应 `Owned`、`AtMostOnce`、`PartialMatch`，义务 `Open`、`Terminated`，扩展下的稳定 `partial_snoc`、`owned_unstable`；观察模拟 `ObsFwdSim`、迹迁移 `trace_transfer`、反例 `state_sim_not_trace`；`inv_map` |
 | `theories/INVRetry.v` | INV28：`RStep`、`ZStep` 接入框架（`rauth_reach`、`safe_ind`、`safe_logical_amo_inv`、`zinv_ind`、`z_safe_inv`） |
@@ -329,7 +334,7 @@
 | `theories/ILSyntax.v` | IL81–IL90：声明式观察请求语言 `ObsReq` 与 strict 接受的桥、`ILp fam_spec` 的声明式充要条件、可表示语言的区分、独立发送方字节语法 `SendBO`（含块长一致性）、可靠性与构造性重建、`Sat qw_ok` 的刻画、声明式层的包含证明 |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v8.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
 | `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v9.md` 引用的名字存在 |
-| `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、`INVInterval` 只依赖 `INVCore`、`INVEvent`、`INVChain` 与 `SDGeneric`、节假设不出现不变量或模拟、`INVOblig` 只依赖 `INVCore`、`INVEvent`、`INVChain`、`docs/inv-v1.md` 到 `docs/inv-v6.md` 引用的名字存在 |
+| `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、`INVInterval` 只依赖 `INVCore`、`INVEvent`、`INVChain` 与 `SDGeneric`、节假设不出现不变量或模拟、`INVOblig` 只依赖 `INVCore`、`INVEvent`、`INVChain`、`INVJoint` 只依赖 `INVCore` 与 `INVOblig`、`docs/inv-v1.md` 到 `docs/inv-v7.md` 引用的名字存在 |
 | `theories/IPIntent.v` | 意图保持（IP02–IP04）：解释 `Sem`、观察者 `Observer`、观察到的意义 `Seen`、跨消息空间的意图等价 `IEq` 与包含 `ISub`；见 `docs/ip-v1.md` |
 | `theories/IPPreserve.v` | IP05–IP06：精确、可靠、完备三种保持，函数与部分函数（显式拒绝）版本，带守卫的 `IPAccept`，退化情形，恒等转换 |
 | `theories/IPCompose.v` | IP07：顺序组合，中间解释一致与值域条件，及其必要性反例 |

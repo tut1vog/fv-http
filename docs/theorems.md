@@ -105,7 +105,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES170）
+## 7. 执行语义 ES（ES01–ES180）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -186,9 +186,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESLife.quiet_req`、`ESLife.quiet_bytes`、`ESLife.term_causes`、`ESLife.assoc_stable`、`ESLife.reopen_isolates` | 关闭、回收、EOF、刷出、写入不改变请求状态；只有停止读取与清除槽位终止请求；交付与派发记录不变；重开后旧连接上的请求都在终态 | 无 |
 | `ESLife.done_e2e`、`ESLife.final_unique`、`ESLife.stop_residual` | 完成的请求恰有一个最终响应，从字节解析、为它生成、交给它的客户端；停止后的残留字节仍是 tiling，重开前不读 | 读方合同、上下文一致 `Hcx` |
 | `ESTermRFC.hcx_of_ieq`、`ESTermRFC.ht_hcx`、`ESTermRFC.ht_hcx_ip`、`ESTermRFC.ht_done_e2e`、`ESTermRFC.exchange_conn_class`、`ImplRRCorr.rr_conn_class` | `Hcx` 由 IP 意图等价推出；完整 HTTP 实例中 `Hcx` 成立，`done_e2e` 无额外前提；ImplRR 交换读方对停止的判定与 RFC 读方一致 | ImplRR：`ExchangeRefines` |
-| `ESTermWitness.ht_run_head`、`ESTermWitness.ht_run_close`、`ESTermWitness.ht_run_eof`、`ESTermWitness.ht_run_interim` | 完整 HTTP 字节运行：HEAD 加 GET 都完成；Connection: close 后第二个请求终止；提前 EOF 请求永远等待；两个中间响应后停止，请求终止而未完成 | 具体实例 |
+| `ESTermWitness.ht_run_head`、`ESTermWitness.ht_run_close`、`ESTermWitness.ht_run_eof`、`ESTermWitness.ht_run_interim` | 完整 HTTP 字节运行：HEAD 加 GET 都完成；Connection: close 后第二个请求终止；提前 EOF 后请求在这条有限执行的终点仍在等待；两个中间响应后停止，请求终止而未完成 | 具体实例 |
+| `ESJoint.joint_trace`、`ESJoint.joint_req_resp` | 一条字节层执行同时投影为请求方向与响应方向的历史，终点是同一状态的两个分量；请求方向的历史恰是响应方向历史中的请求事件 | 无 |
+| `ESJoint.JId`、`ESJoint.id_exists`、`ESJoint.id_sub_unique`、`ESJoint.id_key_unique`、`ESJoint.id_commit`、`ESJoint.id_delivery`、`ESJoint.id_generated` | 提交 ↔ 派发位置 ↔（槽位，代次，序号）双向单射；后端提交、交付、生成的响应各自指向唯一的派发位置 | `id_generated`：`faithful_tr`、`accept_stable` |
+| `ESJoint.jstat`、`ESJoint.jstat_req`、`ESJoint.jstat_resp`、`ESJoint.jstat_spec` | 提交的六状态投影：未提交与排队只看请求方向，派发后看派发位置的 `ESLife.blstat` | 无 |
+| `ESJoint.joint_owner`、`ESJoint.joint_final_unique`、`ESJoint.queued_excl`、`ESJoint.dispatched_partition` | 每个交付恰属于一个已派发、由收件客户端发出的提交；至多一个最终响应；排队的提交没有派发、后端提交与交付；派发的提交恰处于等待、部分、完成、终止之一 | 无 |
+| `ESJoint.jstat_adv`、`ESJoint.jstat_run`、`ESJoint.terminal_stays` | 每一步、每条运行中提交的状态按 `INVJoint.jadv` 推进；终态保持 | 无 |
+| `ESJoint.quiet_close`、`ESJoint.close_bidir`、`ESJoint.wipe_bidir`、`ESJoint.stop_bidir`、`ESJoint.reopen_bidir` | 正常关闭不改变状态，关闭后重开前不再派发到该槽位；清除槽位恰好终止该槽位的未完成请求；读方停止使该槽位请求全部进入终态；重开后旧请求保持终态，新交付不属于旧请求 | 无 |
+| `ESJoint.drained_never_done`、`ESJoint.idle_forever`、`ESJoint.idle_reach` | 后端关闭且线上无字节时，派发到该槽位而未完成的请求在任何不重开的有限延长中不完成；从任何状态都有一条无限执行（空刷出），所有状态不变 | 空输入不读出响应 |
+| `ESJointWitness.jt_run_normal`、`ESJointWitness.jt_run_stopped`、`ESJointWitness.jt_run_eof` | 完整 HTTP：流水线中的完成、排队与未提交；读方停止后派发的请求从排队直接终止；提前 EOF 后请求在有限延长中不完成，并存在一条一直等待的无限执行 | 具体实例 |
+| `ESJointMain.es180_joint`、`ESJointMain.ht_joint_main` | 每个可达状态满足 `INVJLife.JInv`；完成的提交的最终响应从字节解析、为它生成、交给发出它的客户端；每个后端提交有唯一身份；任何延续中状态单调；完整 HTTP 实例中合同全部已证 | `faithful_tr`、`accept_stable`、`RdOnline`、`Hcx`；HTTP 实例：无 |
 
-## 9. 统一不变量框架 INV（INV01–INV60）
+## 9. 统一不变量框架 INV（INV01–INV70）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -230,6 +239,11 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVOblig.final_amo_safety`、`INVOblig.nolate_safety`、`INVOblig.nolate_mono`、`INVOblig.settled_not_safety`、`INVOblig.settle_extend`、`INVOblig.next_decides` | 至多一个最终回答、终止后无迟到回答是安全性质；结清不是安全性质；每个有限历史可延长为结清，同一前缀可延长到完成或终止 | 反例为具体实例 |
 | `INVLife.rst_life`、`INVLife.adv_life`、`INVLife.close_life`、`INVLife.abort_life`、`INVLife.adv_finer`、`INVLife.bytes_life_star`、`INVLife.bytes_terminal_star`、`INVLife.bytes_term_unique` | `ESClose`/`ESAbort` 与 ES-V-H 的生命周期是通用状态的实例，沿运行按通用顺序推进；字节层至多一个最终响应是 `TermUnique` | 无 |
 | `INVRetry.rauth_reach`、`INVRetry.safe_logical_amo_inv`、`INVRetry.z_safe_inv` | 重试模型接入：历史授权等价于逐步授权，逻辑至多一次是不变量，并沿抽象映射迁移到具体模型 | `z_safe_inv`：读方合同 |
+| `INVJoint.jst`、`INVJoint.jadv`、`INVJoint.jclass`、`INVJoint.jadv_lift`、`INVJoint.jclass_adv`、`INVJoint.jpartition`、`INVJoint.jadv_terminal`、`INVJoint.jadv_term_done` | 两阶段义务的六个状态与推进顺序：交出前排队，交出后按 `INVOblig.lst` 推进，不回到排队；完成与终止是终态且互不可达 | 无 |
+| `INVJLife.JInv`、`INVJLife.Owner`、`INVJLife.jinv_init`、`INVJLife.jinv` | 字节层联合模型上的联合不变量（派发与提交一致、六状态分类、交付唯一所有者、至多一个最终响应、排队无交付）是不变量 | 无 |
+| `INVJLife.jsubmit`、`INVJLife.jdispatch`、`INVJLife.jdispatch_stopped`、`INVJLife.jgen`、`INVJLife.jread` | 提交新增排队；派发使其等待，读方已停止时直接终止；生成不改变状态；读取交付恰有一个所有者，最终响应使其完成 | 无 |
+| `INVJLife.interim_owned`、`INVJLife.final_owned`、`INVJLife.jclose`、`INVJLife.jwipe`、`INVJLife.jstop` | 中间与最终响应的唯一所有者；关闭保持状态；清除与停止使该槽位请求进入终态 | 无 |
+| `INVJLife.jno_revival`、`INVJLife.jprefix` | 沿任何延续终止不复活、完成保持；任意有限历史中每一步状态按 `jadv` 推进，每个状态满足 `JInv` | 无 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 

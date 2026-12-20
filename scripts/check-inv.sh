@@ -5,9 +5,9 @@
 # theories/INVCompose.v and theories/INVEvent.v only on INVCore, theories/INVChain.v
 # only on INVCore and INVEvent, theories/INVInterval.v only on INVCore, INVEvent,
 # INVChain and the HTTP-independent SDGeneric; theories/INVOblig.v only on INVCore, INVEvent
-# and INVChain;
+# and INVChain; theories/INVJoint.v only on INVCore and INVOblig;
 # no INV section hypothesis assumes an invariant, a preservation or a
-# simulation; the theorem names docs/inv-v1.md to docs/inv-v6.md cite exist in the sources.
+# simulation; the theorem names docs/inv-v1.md to docs/inv-v7.md cite exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -40,6 +40,10 @@ if grep -nE '^ *From FvHttp Require' theories/INVOblig.v | grep -vE 'Require Imp
   echo "error: theories/INVOblig.v depends on an FvHttp module other than INVCore, INVEvent and INVChain" >&2
   exit 1
 fi
+if grep -nE '^ *From FvHttp Require' theories/INVJoint.v | grep -vE 'Require Import INVCore INVOblig\.$'; then
+  echo "error: theories/INVJoint.v depends on an FvHttp module other than INVCore and INVOblig" >&2
+  exit 1
+fi
 if grep -nE '^ *From FvHttp Require' theories/SDGeneric.v; then
   echo "error: theories/SDGeneric.v (used by INVInterval) depends on an FvHttp module" >&2
   exit 1
@@ -64,7 +68,7 @@ check_closed "invariant-framework" "$tmp/CheckINV.v" -R _build/default/theories 
 finish_checks
 
 missing=0
-for doc in docs/inv-v1.md docs/inv-v2.md docs/inv-v3.md docs/inv-v4.md docs/inv-v5.md docs/inv-v6.md; do
+for doc in docs/inv-v1.md docs/inv-v2.md docs/inv-v3.md docs/inv-v4.md docs/inv-v5.md docs/inv-v6.md docs/inv-v7.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue

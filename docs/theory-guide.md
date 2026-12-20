@@ -80,8 +80,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. [`smuggling-theory-summary.md`](smuggling-theory-summary.md)：SD 的定义与六条主要结论，不需要读历次报告。
 2. [`smuggling-core-v1.md`](smuggling-core-v1.md)：冻结接口、38 条核心定理、证明义务。
 3. DA 八个阶段，按顺序：[`da-independence-v1.md`](da-independence-v1.md) → [`da-carrier-v1.md`](da-carrier-v1.md) → [`da-h1-v1.md`](da-h1-v1.md) → [`da-mux-v1.md`](da-mux-v1.md) → [`da-h2obs-v1.md`](da-h2obs-v1.md) → [`da-h3obs-v1.md`](da-h3obs-v1.md) → [`da-external-v1.md`](da-external-v1.md) → [`da-external-v2.md`](da-external-v2.md)。每篇最后一节是结论表；只想知道 SD 与外部文献的关系，直接读 `da-external-v2.md` 第 10 节。
-4. ES 十七个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v17.md`](execution-semantics-v17.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略；v9 是 DA 历史的反向可达性；v10 是连接池；v11 是有限资源池的精化；v12 是客户端共享的持久连接；v13 是共享客户端与有限资源池的统一；v14 是请求与响应的对应；v15 是响应的后端生成来源与端到端对应；v16 是响应字节流与 Exchange 精化；v17 是终止与未完成的交换（请求生命周期、EOF 合同、读方停止），第 11 节修正 v16。
-5. 统一不变量框架：[`inv-v1.md`](inv-v1.md) 到 [`inv-v6.md`](inv-v6.md)。v1 第 1 节是现有不变量清单，第 7 节是各模型接入框架的成本；v2 是分类、依赖、模拟复合与多投影，第 6 节是依赖矩阵；v3 是事件对应与观察迹迁移，第 1 节是分类修正；v4 是多段事件对应的复合与终止唯一；v5 是位置、区间来源与模拟复合；v6 是义务的终止与有限前缀上的安全与活性，第 7 节区分 `tiling_si` 的三种包含关系。
+4. ES 十八个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v18.md`](execution-semantics-v18.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略；v9 是 DA 历史的反向可达性；v10 是连接池；v11 是有限资源池的精化；v12 是客户端共享的持久连接；v13 是共享客户端与有限资源池的统一；v14 是请求与响应的对应；v15 是响应的后端生成来源与端到端对应；v16 是响应字节流与 Exchange 精化；v17 是终止与未完成的交换（请求生命周期、EOF 合同、读方停止），第 11 节修正 v16；v18 是双向执行的联合闭合（ES180），第 10 节汇总外部合同并收紧“永久等待”的说法，第 11 节是开放问题登记。
+5. 统一不变量框架：[`inv-v1.md`](inv-v1.md) 到 [`inv-v7.md`](inv-v7.md)。v1 第 1 节是现有不变量清单，第 7 节是各模型接入框架的成本；v2 是分类、依赖、模拟复合与多投影，第 6 节是依赖矩阵；v3 是事件对应与观察迹迁移，第 1 节是分类修正；v4 是多段事件对应的复合与终止唯一；v5 是位置、区间来源与模拟复合；v6 是义务的终止与有限前缀上的安全与活性，第 7 节区分 `tiling_si` 的三种包含关系；v7 是两阶段义务与联合执行上的联合不变量。
 
 ### 证明与证伪
 
