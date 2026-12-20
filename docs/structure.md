@@ -340,8 +340,14 @@
 | `theories/IPAuthJoint.v` | IP47：逐字段与联合授权、关联丢失反例、逐字段授权提升 ⇔ 族矩形 |
 | `theories/IPAuthComp.v` | IP48：授权的关系复合、单一策略与传递性、中间消息的两种读法 |
 | `theories/IPAuthBridge.v` | IP49：SD 的 `Conforms`、`seq`、`EConf` 的 IP 表述；依赖 SD 的两个 IP 桥接文件之一 |
-| `theories/IPInstance5.v` | IP50：授权保证的严格分离、授权精确不保持数量与来源、退化情形、非空实例 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v5.md` 引用的名字存在 |
+| `theories/IPInstance5.v` | IP50：授权保证的严格分离、授权精确的关系可以一对多与多对一（执行层面见 `IPSeqAuth.v`）、退化情形、非空实例 |
+| `theories/IPSeq.v` | IP52–IP55：出现位置、序列解释 `SemAt`、归属关系、来源存在/唯一/排他/覆盖与保序、独立性、构造性计数定理；见 `docs/ip-v6.md` |
+| `theories/IPSeqAuth.v` | IP56–IP57：沿实际归属的授权内容、共享见证与分离见证、内容授权与消息数量互不蕴含（一次执行） |
+| `theories/IPSeqCount.v` | IP58：来源函数、四个来源性质 ⇔ 位置双射（互逆有界函数）、m = n |
+| `theories/IPSeqOrder.v` | IP59：身份保持 `IdPres`、双射且保序 ⇒ 恒等、内容序列相等与身份保持的分离（重复内容、重排、丢弃、重复输出） |
+| `theories/IPSeqBridge.v` | IP60：诱导关系、关系层 = 逐对性质、数量/双射/身份不可由关系表达、`CommitSemIntegrity` 形状的抽象镜像 |
+| `theories/IPInstance6.v` | IP60：IP50 关系的执行实现、退化情形、非空实例 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v6.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |

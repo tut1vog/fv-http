@@ -329,9 +329,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILResidual.compress_const`、`ILResidual.compress_view`、`ILResidual.reject_free` | `{00, 10}`：常量观察最小 2 态（前缀构造 3 态），不同观察最小 3 态；拒绝策略不唯一 | 见证 |
 | `ILResidual.finite_state_char` | 有限状态可实现：必要条件（码性质、精确码表、剩余类有界）与充分条件（剩余表） | — |
 
-## 9. 意图保持 IP（IP01–IP50）
+## 9. 意图保持 IP（IP01–IP60）
 
-除桥接文件 `IPBridge`、`IPAuthBridge` 外不依赖任何 HTTP 定义；两个桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）与 [`ip-v5.md`](ip-v5.md)（IP41–IP50）。
+除桥接文件 `IPBridge`、`IPAuthBridge` 外不依赖任何 HTTP 定义；两个桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）与 [`ip-v6.md`](ip-v6.md)（IP51–IP60）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -408,7 +408,20 @@ IP-III-B（IP41–IP50，授权改写与语义关联），详见 [`ip-v5.md`](ip
 | `IPAuthJoint.field_corr_loss`、`IPAuthJoint.fauth_lifts_iff` | 逐字段授权不推出联合授权（对角 → 反对角）；对一切相容逐字段授权提升 ⇔ 输入族矩形 | 族非空（不需独立、可判定） |
 | `IPAuthComp.asound_comp`、`IPAuthComp.atrans_iff` | 分段授权 ⇒ 关系复合授权；单一策略封闭 ⇔ 传递 | — |
 | `IPAuthBridge.conforms_apres`、`IPAuthBridge.seq_not_chain`、`IPAuthBridge.econf_asound`、`IPAuthBridge.econf_not_split` | `Conforms` = 保留字段等价 ∧ 授权可靠；`seq` 严格弱于两跳链；`EConf` = 单见证授权可靠 | — |
-| `IPInstance5.ip5_nonvacuous`、`IPInstance5.taexact_duplicates`、`IPInstance5.taexact_merges` | 非空实例；授权精确不保持消息数量与来源 | — |
+| `IPInstance5.ip5_nonvacuous`、`IPInstance5.taexact_duplicates`、`IPInstance5.taexact_merges` | 非空实例；授权精确的关系可以一对多、多对一（更正（IP-IV-A）：这是关系中的可能输出，不是一次执行实际产生两条输出；执行层面见 `IPSeqAuth.seq_duplicates`） | — |
+
+IP-IV-A（IP51–IP60，多消息意图与消息身份），详见 [`ip-v6.md`](ip-v6.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPSeq.content_not_occ`、`IPSeq.semat_blind` | 出现位置的同一不是内容的同一；内容相同的位置对任何解释不可区分 | — |
+| `IPSeq.indep_exists`、`IPSeq.indep_unique`、`IPSeq.indep_excl`、`IPSeq.indep_cover` | 来源存在、唯一、排他、覆盖互相独立 | — |
+| `IPSeq.origin_le`、`IPSeq.cover_le`、`IPSeq.origin_count_eq` | 存在 ∧ 排他 ⇒ m ≤ n（不需唯一性）；覆盖 ∧ 唯一 ⇒ n ≤ m；四者 ⇒ m = n；构造性鸽巢 | 归属在界内 |
+| `IPSeqCount.bij_funs`、`IPSeqCount.funs_bij` | 四个来源性质 ⇔ 位置之间一对互逆的有界函数 | — |
+| `IPSeqOrder.idpres_diag`、`IPSeqOrder.swap_same_content`、`IPSeqOrder.same_content_dupdrop` | 双射 ∧ 保序 ⇒ 归属是恒等；内容序列相等与身份保持互不蕴含 | — |
+| `IPSeqAuth.seq_duplicates`、`IPSeqAuth.count_not_auth`、`IPSeqAuth.sep_not_shared`、`IPSeqAuth.srcauth_unique_iff` | 一次执行上内容授权与数量互不蕴含；分离见证不给出共享见证（恒等双射上也不）；有唯一性时共享见证 = 存在 ∧ 每个归属对授权 | — |
+| `IPSeqBridge.taexact_induced`、`IPSeqBridge.count_not_relational`、`IPSeqBridge.idpres_not_relational`、`IPSeqBridge.seqcsi_decompose` | 诱导关系上的 `TAExact` = 沿归属的授权精确内容；数量、双射、身份不能由诱导关系表达；`CommitSemIntegrity` 形状 = 存在 ∧ 唯一 ∧ 逐对 | P 外延不变 |
+| `IPInstance6.dup_realised`、`IPInstance6.ip6_nonvacuous` | IP50 关系的执行实现；非空实例 | — |
 
 ---
 
