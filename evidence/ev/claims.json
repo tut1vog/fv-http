@@ -1319,6 +1319,43 @@
       "historical_version": "n/a",
       "version_alignment": "n/a",
       "guarantee": "none"
+    },
+    {
+      "id": "CLM-78",
+      "origin": "inferred",
+      "subject": "framework",
+      "text": "CT-03.3：在排中律与 WellAnchored 下，跳上的边界违反恰好是 Hidden（读出起点不对应任何写出起点）、Overread（从写出起点读过界）、DupRead（两次不同的读出提交具有相同起点）的析取（穷尽）；三种读法各自可以单独出现，也可以在同一历史中同时出现，不是互斥分类；Hidden 只是关于读写起点的定义，不涉及网关输出的观察。这一结论的知识增量等级是 N2。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings",
+        "DAExternal.core_readings",
+        "DAExternal.hidden_only",
+        "DAExternal.overread_only",
+        "DAExternal.dupread_only",
+        "DAExternal.readings_overlap",
+        "DAExternal.hidden_overread_at"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-66"
+    },
+    {
+      "id": "CLM-79",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "在满足 impl_no_smuggle 前提的 nginx 实现状态机模型中，后端读到的第 i 个请求与客户端第 i 次写出的请求满足 R_chain req_sim hostv 关系。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
     }
   ]
 }

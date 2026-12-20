@@ -49,6 +49,14 @@
       "evaluator": "no",
       "protocol_precedence": "git_history_self_controlled",
       "note": "最终自评：协议、核对、评分与总结都由同一代理完成；EV-F09、EV-F10、EV-F11 来自研究负责人的复核，不是独立第三方。协议先于结果推送。"
+    },
+    "EV-FINAL-r7": {
+      "material": "partial",
+      "sample_not_in_design": "no",
+      "annotator": "no",
+      "evaluator": "no",
+      "protocol_precedence": "git_history_self_controlled",
+      "note": "勘误由同一代理完成；三处问题由研究负责人在 EV-VI 验收时指出，不是独立第三方。协议先于结果推送。"
     }
   },
   "rounds": [
@@ -3699,6 +3707,108 @@
             }
           },
           "open_question": "需要安全专家在本项目之外独立确认某个模型见证对应真实软件中此前未知的问题；本项目不产出 PoC，也不做复现。"
+        }
+      ]
+    },
+    {
+      "round": "EV-FINAL-r7",
+      "date": "2026-12-20",
+      "frozen": true,
+      "protocol": "v7",
+      "basis": {
+        "fvhttp_commit": "origin/main 4e67fb1（PR #371 的合并提交）",
+        "protocol": "docs/ev-protocol-v7.md",
+        "protocol_commit": "8f49e1b",
+        "comparison": "comparison-3.json",
+        "statements": "statements-7.json（勘误行）",
+        "final": "final-7.json"
+      },
+      "results": [
+        {
+          "id": "RES-80",
+          "claim": "CLM-78",
+          "contribution": "CT-03.3",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "EXPLANATORY",
+          "evidence": {
+            "facts": [
+              "F-LIT-04",
+              "F-LIT-03"
+            ],
+            "formal": [
+              "DAExternal.bv_iff_readings",
+              "DAExternal.core_readings",
+              "DAExternal.hidden_only",
+              "DAExternal.overread_only",
+              "DAExternal.dupread_only",
+              "DAExternal.readings_overlap",
+              "DAExternal.hidden_overread_at"
+            ]
+          },
+          "novelty_basis": "文献已有统一的自然语言成因（边界不一致），fv-http 在排中律与 WellAnchored 下把它精确为三种读法的析取并证明穷尽；每种读法有单独出现的见证，但三者可以同时出现，不是互斥分类（EV-VI 更正 CT-03 的「相互独立」）。第三种读法（DupRead）没有文献来源，是 SD 的规范选择。",
+          "justification": "EV-F13：DupRead M 的定义是 ∃ j ≠ k, r_anchor (M_j) = r_anchor (M_k)，不要求这个起点对应任何写出；把「两次读同一写出」更正为「两次不同的读出提交具有相同起点」。其余同 RES-68。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "NA",
+              "note": "关系陈述，不依赖 RFC 规约充分性"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "勘误由同一代理完成，依据研究负责人的复核"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-81",
+          "claim": "CLM-79",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "formal": [
+              "ImplSecure.impl_no_smuggle"
+            ],
+            "audit": [
+              "IA2-L6",
+              "IA2-E03"
+            ]
+          },
+          "justification": "EV-F12：ImplConn.kst 的 k_fwd 是客户端写出的请求，nginx 转发的是 n_fq；impl_no_smuggle 的结论用 u_got 与 k_fwd，所以它是客户端到后端的端到端对应（模型层，前提 CReachI 与 AllFwdable）。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖（O9）"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "与 C 代码只经共享源文件相连"
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "勘误由同一代理完成，依据研究负责人的复核"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
         }
       ]
     }

@@ -124,12 +124,13 @@
 | CT-07.2 | IP | equivalence | `IPLinearBridge.ri_linear`、`IPLinearBridge.ri_linear_general` | general | I | F-LIT-11、F-LIT-03 | `N2` |
 | CT-09.2 | IL | characterization | `ILCode.rel_char`、`ILCode.ud_not_prefix_free`、`ILCode.layer_witnesses` | general、witness | C | F-LIT-10、F-LIT-09 | `N2` |
 | CT-12.3 | 核心规约 | implication | `Ambiguity.req_unique`、`Stream.stream_comparable` | general | C | F-LIT-01、F-LIT-16、F-LIT-17、F-LIT-18、F-LIT-06 | `N3` |
+| CT-03.3 | DA | decomposition | `DAExternal.bv_iff_readings`、`DAExternal.core_readings`、`DAExternal.hidden_only`、`DAExternal.overread_only`、`DAExternal.dupread_only`、`DAExternal.readings_overlap`、`DAExternal.hidden_overread_at` | general、witness | C | F-LIT-04、F-LIT-03 | `N2` |
 
 | 等级 | 含义 | 条数 |
 | --- | --- | --- |
 | `N0` | 外部已有同等数学结论 | 1 |
 | `N1` | 自然语言结论获得机器检查 | 3 |
-| `N2` | 已有知识的新统一解释 | 10 |
+| `N2` | 已有知识的新统一解释 | 11 |
 | `N3` | 检索范围内未找到等价先例的候选 | 3 |
 | `N4` | 经独立专家确认 | 0 |
 | `NA` | 内部结论 | 2 |
