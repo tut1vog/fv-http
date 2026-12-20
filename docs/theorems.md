@@ -354,9 +354,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILSyntax.send_free_obs`、`ILSyntax.sat_ilp_decl` | 发送语言（不要求一致性）包含于接收语言，在声明式层直接证明 | — |
 | `ILSyntax.syntax_char` | IL-IV-C1 汇总 | — |
 
-## 9. 意图保持 IP（IP01–IP60）
+## 9. 意图保持 IP（IP01–IP70）
 
-除桥接文件 `IPBridge`、`IPAuthBridge` 外不依赖任何 HTTP 定义；两个桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）与 [`ip-v6.md`](ip-v6.md)（IP51–IP60）。
+除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）与 [`ip-v7.md`](ip-v7.md)（IP61–IP70）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -447,6 +447,19 @@ IP-IV-A（IP51–IP60，多消息意图与消息身份），详见 [`ip-v6.md`](
 | `IPSeqAuth.seq_duplicates`、`IPSeqAuth.count_not_auth`、`IPSeqAuth.sep_not_shared`、`IPSeqAuth.srcauth_unique_iff` | 一次执行上内容授权与数量互不蕴含；分离见证不给出共享见证（恒等双射上也不）；有唯一性时共享见证 = 存在 ∧ 每个归属对授权 | — |
 | `IPSeqBridge.taexact_induced`、`IPSeqBridge.count_not_relational`、`IPSeqBridge.idpres_not_relational`、`IPSeqBridge.seqcsi_decompose` | 诱导关系上的 `TAExact` = 沿归属的授权精确内容；数量、双射、身份不能由诱导关系表达；`CommitSemIntegrity` 形状 = 存在 ∧ 唯一 ∧ 逐对 | P 外延不变 |
 | `IPInstance6.dup_realised`、`IPInstance6.ip6_nonvacuous` | IP50 关系的执行实现；非空实例 | — |
+
+IP-IV-B（IP61–IP70，SD 边界定义与多消息 IP 的形式对应），详见 [`ip-v7.md`](ip-v7.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPOrigin3.o3unique_iff`、`IPOrigin3.proj_loses`、`IPOrigin3.o3unique_not_proj`、`IPInstance7.proj_loss_sd` | SD 的双重唯一 ⇔ 投影唯一 ∧ 写方唯一；投影丢失写方唯一性（两个写方标识指向同一来源），且不能由投影的任何性质表达 | P 外延不变 |
+| `IPSDBridge.wa_o3unique`、`IPSDBridge.wa_lossless` | `WellAnchored` 下两种唯一性自动成立，投影无损 | `WellAnchored` |
+| `IPSDBridge.e2e_origin_iff`、`IPSDBridge.oexists_e2e`、`IPSDBridge.e2e_unique_si` | `E2EOrigin` 是存在与源锚定的共享见证形式；`OExists` ⇒ `E2EOrigin` 需要 `HopSI H0` 与源有效 | 见 ip-v7 第 5 节 |
+| `IPSDBridge.e2e_exclusive_iff` | `E2EExclusive` ⇔ 投影的 `OExcl` | 无 |
+| `IPSDBridge.csi_seqcsi_plus` | `CommitSemIntegrity Pol` ⇔ `SeqCSI⁺ Pol`（存在、双重唯一、源有效、内容存在、沿归属的策略） | 无 |
+| `IPSDBridge.ri_ternary`、`IPSDBridge.ri_binary`、`IPSDBridge.ri_lists` | `RequestIntegrity` ⇔ `Exclusive` ∧ `SeqRI`；`WellAnchored` 下 ⇔ `AttrWF ∧ OExists ∧ OUnique ∧ OExcl ∧ PairsIn`（`OUnique` 可推出） | `WellAnchored`、长度 |
+| `IPSDBridge.ri_identity`、`IPSeqIntent.idsound_mono`、`IPSeqIntent.seqsem_inj` | `RequestIntegrity` ⇔ 带身份意图上的授权可靠性 ∧ 归属是部分单射；唯一与排他不是包含意义下的保持性质 | 同上、一种内容类型 |
+| `IPInstance7.ri_not_attributional`、`IPInstance7.hx_lossless_not_ri`、`IPInstance7.ri_not_cover`、`IPInstance7.ri_not_order` | `Exclusive` 在三元归属层不可表达；`RequestIntegrity` 不要求覆盖与顺序 | P 外延不变 |
 
 ---
 
