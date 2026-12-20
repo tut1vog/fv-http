@@ -26,7 +26,11 @@ in sat-matrix.tsv (CL2-03), or the row's global_witness names no audited
 statement of the form `semax ... (globvars2pred ...) Sskip ...` (the linked
 program's initial global variables give the precondition's global part);
 `-` is allowed only with globals_covered saying the precondition holds no
-global.  A shim's `#include "x.h"` is read from clight/_shared.
+global; or (CL2-09) when an edge at level L2 or L3 does not name, in columns
+shared_callee and shared_caller, two audited semax_body statements in the
+shim's whole environment ShimEnv.CompSpecs, the callee's body meeting the
+caller's contract and the caller's own body, so that every linked edge holds
+in one composite environment.  A shim's `#include "x.h"` is read from clight/_shared.
 usage: tools/compare-shims.py [--check]"""
 import csv, json, os, re, sys
 
@@ -125,6 +129,17 @@ for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimi
                 bad += 1; print(f"  error: level A needs a_reason layout or contract, not {why}")
         elif row.get("a_reason", "-") != "-":
             bad += 1; print("  error: a_reason is only for level A")
+        if lv in ("L2", "L3"):
+            st3 = {}
+            for u in (row["caller"], row["callee"]):
+                j = json.load(open(os.path.join(ROOT, "proofs", u, "result.json")))
+                st3.update({x["name"]: x.get("text", "") for x in j.get("statements", [])})
+            for col in ("shared_callee", "shared_caller"):
+                t = st3.get(row.get(col, "-"), "")
+                if not ("semax_body" in t and "ShimEnv.CompSpecs" in t):
+                    bad += 1; print(f"  error: {col} {row.get(col, '-')} is not an audited semax_body in ShimEnv.CompSpecs")
+        elif row.get("shared_callee", "-") != "-" or row.get("shared_caller", "-") != "-":
+            bad += 1; print("  error: shared_callee/shared_caller are only for L2 and L3")
 if "--check" in sys.argv:
     sat = {r["edge"]: r for r in csv.DictReader(open(os.path.join(ROOT, "sat-matrix.tsv")), delimiter="\t")}
     for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimiter="\t"):

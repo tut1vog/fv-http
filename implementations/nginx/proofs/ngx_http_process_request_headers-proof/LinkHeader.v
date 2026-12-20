@@ -18,7 +18,7 @@
 
 Require Import VST.floyd.proofauto.
 From NginxFV Require Import PrhCross PrhDefs.
-From NginxFV Require Verif_header ngx_http_parse_header_line.
+From NginxFV Require Verif_header ngx_http_parse_header_line ShimEnv.
 
 Theorem parse_header_line_assumed P :
   initial_world.find_id ngx_http_parse_header_line._ngx_http_parse_header_line (Gprog P) =
@@ -48,6 +48,21 @@ Corollary body_parse_header_line_caller_env :
     ngx_http_parse_header_line.f_ngx_http_parse_header_line Verif_header.ngx_http_parse_header_line_spec.
 Proof.
   apply (@semax_body_cenv_sub Verif_header.CompSpecs PrhCross.CompSpecs cs_sub_header);
+    [| exact Verif_header.body_ngx_http_parse_header_line].
+  simpl. repeat constructor.
+Qed.
+
+(** CL2-09: the parser's body in the shared environment [ShimEnv] (UL09),
+    where CL07b and the caller's own body
+    ([LinkReadHeaderB.body_process_headers_shared_env]) hold. *)
+Lemma cs_sub_shim : cspecs_sub Verif_header.CompSpecs ShimEnv.CompSpecs.
+Proof. ShimEnv.shim_sub. Qed.
+
+Corollary body_parse_header_line_shared_env :
+  @semax_body Verif_header.Vprog Verif_header.Gprog ShimEnv.CompSpecs
+    ngx_http_parse_header_line.f_ngx_http_parse_header_line Verif_header.ngx_http_parse_header_line_spec.
+Proof.
+  apply (@semax_body_cenv_sub Verif_header.CompSpecs ShimEnv.CompSpecs cs_sub_shim);
     [| exact Verif_header.body_ngx_http_parse_header_line].
   simpl. repeat constructor.
 Qed.

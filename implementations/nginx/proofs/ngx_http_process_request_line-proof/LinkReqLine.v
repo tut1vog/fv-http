@@ -27,6 +27,7 @@
 
 Require Import VST.floyd.proofauto.
 From NginxFV Require Import VerifLib SpecRequestLine.
+From NginxFV Require ShimEnv.
 From NginxFV Require Verif_request_line_defs Verif_request_line Verif_process_line_defs
   ngx_http_parse_request_line ngx_http_process_request_line.
 Module P := Verif_request_line_defs.
@@ -242,5 +243,19 @@ Corollary body_parse_caller_env rec CONF :
     (D.parse_spec rec CONF).
 Proof.
   eapply semax_body_cenv_sub; [exact cs_sub | | exact (body_parse_as_caller rec CONF)].
+  simpl. repeat constructor.
+Qed.
+
+(** CL2-09: the same body in the shared environment [ShimEnv] (UL09), where
+    the other links of the request-line caller (CL06, CL07a, CL08a) and the
+    caller's own body ([LinkReadHeader.body_process_line_shared_env]) hold. *)
+Lemma cs_sub_shim : cspecs_sub P.CompSpecs ShimEnv.CompSpecs.
+Proof. ShimEnv.shim_sub. Qed.
+
+Corollary body_parse_shared_env rec CONF :
+  @semax_body P.Vprog P.Gprog ShimEnv.CompSpecs ngx_http_parse_request_line.f_ngx_http_parse_request_line
+    (D.parse_spec rec CONF).
+Proof.
+  eapply semax_body_cenv_sub; [exact cs_sub_shim | | exact (body_parse_as_caller rec CONF)].
   simpl. repeat constructor.
 Qed.

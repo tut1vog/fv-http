@@ -29,6 +29,7 @@
 
 Require Import VST.floyd.proofauto.
 From NginxFV Require Import VerifLib SpecHost.
+From NginxFV Require ShimEnv.
 From NginxFV Require Verif_host Verif_process_line_defs ngx_http_host_extract ngx_http_process_request_line.
 Module V := Verif_host.
 Module D := Verif_process_line_defs.
@@ -155,5 +156,16 @@ Corollary body_validate_host_caller_env :
   @semax_body V.Vprog V.Gprog D.CompSpecs ngx_http_host_extract.f_ngx_http_validate_host D.vh_spec.
 Proof.
   eapply semax_body_cenv_sub; [exact cs_sub | | exact body_validate_host_as_caller].
+  simpl. repeat constructor.
+Qed.
+
+(** CL2-09: the same body in the shared environment [ShimEnv] (UL09). *)
+Lemma cs_sub_shim : cspecs_sub V.CompSpecs ShimEnv.CompSpecs.
+Proof. ShimEnv.shim_sub. Qed.
+
+Corollary body_validate_host_shared_env :
+  @semax_body V.Vprog V.Gprog ShimEnv.CompSpecs ngx_http_host_extract.f_ngx_http_validate_host D.vh_spec.
+Proof.
+  eapply semax_body_cenv_sub; [exact cs_sub_shim | | exact body_validate_host_as_caller].
   simpl. repeat constructor.
 Qed.
