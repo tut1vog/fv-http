@@ -326,8 +326,9 @@
 | `theories/ILCompute.v` | IL51–IL60：有限字母表（含字节）、首次提交前可达状态的缩短、由有限状态解码器构造剩余表、有限字母表上有限状态 ⇔ 剩余表、离线下闭与离线/在线分离、即时拒绝模型与刻画、可实现性层次汇总；只依赖 `ILCode` 到 `ILResidual`；见 `docs/il-v6.md` |
 | `theories/ILProfile.v` | IL61–IL70：`be_spec` 在 profile 序上的接受单调性、三层的传播方向、Persistent/Strong 归约到 `strict`、Weak 归约到 `lenient` 及反例、后缀稳定性与量化消除、`ilp_dec` 判定；导入 `Spec`、`Mono`、`Main`、`Prefix`、`ReqFwd`、`ILCore`；见 `docs/il-v7.md` |
 | `theories/ILSender.v` | IL71–IL80：语言投影、观测等价与三层 IL 的不变性、发送方饱和 `Sat`、对象层严格性（块长写出器、字段切分）与局部写出条件、投影桥、`Sat qw_ok ⊊ ILp fam_spec` 的字节层见证、规范 Content-Length 与 chunked 片段上的精确刻画 |
+| `theories/ILSyntax.v` | IL81–IL90：声明式观察请求语言 `ObsReq` 与 strict 接受的桥、`ILp fam_spec` 的声明式充要条件、可表示语言的区分、独立发送方字节语法 `SendBO`（含块长一致性）、可靠性与构造性重建、`Sat qw_ok` 的刻画、声明式层的包含证明 |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v8.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
-| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v8.md` 引用的名字存在 |
+| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v9.md` 引用的名字存在 |
 | `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、`INVInterval` 只依赖 `INVCore`、`INVEvent`、`INVChain` 与 `SDGeneric`、节假设不出现不变量或模拟、`INVOblig` 只依赖 `INVCore`、`INVEvent`、`INVChain`、`docs/inv-v1.md` 到 `docs/inv-v6.md` 引用的名字存在 |
 | `theories/IPIntent.v` | 意图保持（IP02–IP04）：解释 `Sem`、观察者 `Observer`、观察到的意义 `Seen`、跨消息空间的意图等价 `IEq` 与包含 `ISub`；见 `docs/ip-v1.md` |
 | `theories/IPPreserve.v` | IP05–IP06：精确、可靠、完备三种保持，函数与部分函数（显式拒绝）版本，带守卫的 `IPAccept`，退化情形，恒等转换 |
