@@ -319,6 +319,27 @@ Proof.
     rewrite Hs. cbn. rewrite nth_error_app1 by exact (nth_lt _ _ _ Eb). exact Eb.
 Qed.
 
+(** The three relations [tiling_si] keeps apart.  (1) An interval of the
+    reader's list is an element of the writer's list ([In r ivs], the
+    premise).  (2) The reader's byte footprint is a subset of a writer's
+    ([forall u, InIv u r -> InIv u w]).  (3) SD's [Owns]: same anchor and
+    (2).  (1) gives (3) with the writer's own interval ([member_owns]);
+    (3) gives (2) by definition; (2) does not give (3) ([foot_not_owns]:
+    a reader interval inside a writer interval, with another start), and
+    (3) does not give (1) ([owns_not_member]: a shorter reader interval
+    with the same start). *)
+Theorem member_owns ivs r : In r ivs -> exists i, In (iv_w i r) (iv_ws 0 ivs) /\ Owns (iv_r r) (iv_w i r).
+Proof.
+  intros I. apply In_nth_error in I as (k & Ek). exists k. split; [exact (iv_ws_nth 0 ivs k r Ek)|].
+  split; [reflexivity|intros u H; exact H].
+Qed.
+
+Theorem foot_not_owns : (forall u, InIv u (1, 2) -> InIv u (0, 3)) /\ ~ Owns (iv_r (1, 2)) (iv_w 0 (0, 3)).
+Proof. split; [intros u H; cbn in *; unfold InIv in *; cbn in *; lia|intros (E & _); discriminate E]. Qed.
+
+Theorem owns_not_member : Owns (iv_r (0, 1)) (iv_w 0 (0, 3)) /\ ~ In (0, 1) [(0, 3)].
+Proof. split; [split; [reflexivity|intros u H; cbn in *; unfold InIv in *; cbn in *; lia]|intros [E|[]]; discriminate E]. Qed.
+
 (** Merging two pieces into one interval forgets which one a position
     came from. *)
 Theorem merge_not_reflect : IvAt [(0, 2)] 0 0 /\ IvAt [(0, 2)] 0 1 /\ IvAt (segs 0 [[tt]; [tt]]) 0 0 /\ IvAt (segs 0 [[tt]; [tt]]) 1 1.

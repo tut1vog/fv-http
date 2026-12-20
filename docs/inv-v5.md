@@ -29,6 +29,8 @@ INV-IV（[`inv-v4.md`](inv-v4.md)）组合了事件之间的对应，但事件�
 
 本轮的做法是在 INV 中只定义位置与区间，并给出到 `SDGeneric` 的适配器（`iv_w`、`iv_r`），而不是重写一套与 SD 平行的足迹理论。`tiling_si` 说明区间 tiling 是 SD 结构完整性的一个充分条件，`tiling_anchored` 说明 tiling 的写方锚点互不相同，于是可以直接用 `SDGeneric.owner_unique`。
 
+`tiling_si` 涉及三种不同的关系（INV-VI 中修正，原文写成“读方区间 ⊆ 写方区间”没有区分）：(1) 区间作为列表元素的包含 `forall r, In r rivs -> In r ivs`，这是它的前提，即每个读方区间就是某个写方区间；(2) 字节足迹的集合包含 `forall u, InIv u r -> InIv u w`；(3) 锚点一致且足迹包含，即 SD 的 `Owns`，它的结论 `StructIntegrity` 是每个读方区间都有这样的写方区间。1 ⇒ 3（`INVInterval.member_owns`），3 ⇒ 2，2 不推出 3（`INVInterval.foot_not_owns`），3 不推出 1（`INVInterval.owns_not_member`）。
+
 ## 2. INV42–INV43：区间
 
 `Tiling s ivs`：第一个区间从 `s` 开始，每个区间非空，下一个从上一个的结尾开始。在 tiling 中：
@@ -69,7 +71,9 @@ INV-IV（[`inv-v4.md`](inv-v4.md)）组合了事件之间的对应，但事件�
 | 覆盖 ⇒ 唯一 | 不成立（`overlap_not_unique`） |
 | 覆盖且唯一 ⇒ 顺序 | 不成立（`cover_not_tiling`） |
 | tiling ⇒ 唯一、覆盖、顺序 | 成立 |
-| 读方区间 ⊆ 写方区间（tiling） ⇒ SD 结构完整性与排他性 | 成立（`tiling_si`） |
+| 读方区间列表的每个元素都是写方区间列表的元素（列表成员包含，不是足迹包含），读方区间不重复，写方是 tiling ⇒ SD 结构完整性（锚点一致且足迹包含）与排他性 | 成立（`tiling_si`） |
+| 足迹包含 ⇒ 锚点一致且足迹包含 | 不成立（`foot_not_owns`） |
+| 锚点一致且足迹包含 ⇒ 列表成员包含 | 不成立（`owns_not_member`） |
 | 各段因果 ⇒ 组合因果 | 只在中间事件共用一个时钟时成立 |
 | 各层至多一次 ⇒ 链至多一次 | 成立（`amo_chain`） |
 | 一对多层 ⇒ 链至多一次 | 不成立（`INVChain.amo_comp_fails`）；限制到终态后成立（`amo_chain_terminal`） |

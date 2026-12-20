@@ -11,7 +11,7 @@ ES-V-F（[`execution-semantics-v15.md`](execution-semantics-v15.md)）里的响�
 | ES151 审计 | 已有的响应分帧、Exchange、读方合同与 ESGen 抽象响应的差距，见第 1 节 | — |
 | ES152 字节状态 | 每个槽位：后端未刷出的字节、线上未读字节、后端是否关闭、前端是否停止读取；前端交付的解析结果。幽灵：后端写每个响应用的上下文、是否写过以关闭定界的响应。前端不读幽灵字段 | `ESBytes.bstate`、`ESBytes.BStep` |
 | ES153 参数化写方与读方 | 写方 `ser cx x`、读方 `rd cx eof bytes`（返回响应、剩余字节、是否继续按 HTTP 读）；上下文 `cx` 是请求决定响应分帧的信息（HTTP 中是方法）。后端从自己的提交取上下文（`qctx`），前端从自己派发的请求取（`lctx`），经自己的派发记录找到。没有正确上下文时分帧会错：HEAD 的响应按 GET 读会吞掉下一个响应的五个字节 | `ESBytes.BStep`、`ESBytesRFC.head_ctx_matters` |
-| ES154 分帧合同 | `RdOnline`：在一个合格写入（`wok`）后接后续写入的任意前缀上，读方要么等待或拒绝，要么返回所写的响应（到 `eqv`）并恰好停在它的结尾；以关闭定界的响应只能最后一个，并且只在后端关闭后读出。RFC 实例满足它；`Hcx`：后端对一个提交的上下文等于前端对相关请求（`R`）的上下文 | `ESBytes.RdOnline`、`ESBytesRFC.rfc_online`、`ESBytesRFC.resp_app` |
+| ES154 分帧合同 | `RdOnline`：在一个合格写入（`wok`）后接后续写入的任意前缀上，读方要么等待或拒绝，要么返回所写的响应（到 `eqv`）并恰好停在它的结尾。它没有 EOF 条件，推不出“以关闭定界的响应只在后端关闭后读出”（`ESTermRFC.online_not_eof`）；这一性质由 ES-V-H 的独立合同 `ESTerm.RdEof` 给出，“只能最后一个”来自 `BGen` 的守卫（`ESTerm.cls_last`），见 v17 第 11 节。RFC 实例满足 `RdOnline`；`Hcx`：后端对一个提交的上下文等于前端对相关请求（`R`）的上下文 | `ESBytes.RdOnline`、`ESBytesRFC.rfc_online`、`ESBytesRFC.resp_app` |
 | ES155 Exchange 映射 | 先写若干中间响应再写一个最终响应，恰好是 RFC 的 `Exchange`，任何客户端 profile 的 `spec_exchange` 都读回这些响应并停在结尾；`rfin` 给出 ESGen 的中间与最终划分；ImplRR 的读方合同下同样成立 | `ESBytesRFC.written_exchange`、`ESBytesRFC.written_spec_exchange`、`ESBytesRFC.exchange_fin`、`ImplRRCorr.rr_written` |
 | ES156 增量交付 | 后端可以把任意多个字节刷到线上（`BFlush`），包括把一个响应切开；前端能执行的读取（只看自己的守卫）一定是 ESGen 的一次读取；前端按解析结果的 `fin` 更新队列，与抽象模型一致 | `ESBytes.bread_enabled`、`ESBytes.bread_fin` |
 | ES157 观察模拟 | 字节层到 ESGen 的 `INVEvent.ObsFwdSim`；与 `ESGen.gen_proj` 经 `INVInterval.obsfwdsim_compose` 复合，到 ES-V-E | `ESBytes.bytes_proj`、`ESBytes.bytes_resp_proj` |
@@ -36,11 +36,11 @@ ES-V-F（[`execution-semantics-v15.md`](execution-semantics-v15.md)）里的响�
 | 类别 | 本轮处理 |
 | --- | --- |
 | 1xx 中间响应 | 在范围内；`rfin` 为假，不推进请求序号（ESGen 的合同），`ESBytesRFC.exchange_fin` |
-| 101 Switching Protocols | 写方合同 `rwok` 排除；若后端仍写了，RFC 读方返回不再按 HTTP 读（`ESBytesRFC.rfc_tunnel_stops`），前端停止读取该槽位，直到重新打开（`ESBytes.stop_no_read`、`ESBytes.stop_persist`） |
+| 101 Switching Protocols | 写方合同 `rwok` 排除；若后端仍写了，RFC 读方返回不再按 HTTP 读（`ESBytesRFC.rfc_tunnel_stops`），前端停止读取该槽位（“读方返回停止 ⇒ 下一状态停止”是 ES-V-H 的 `ESTerm.reader_stop_next`；本轮的 `ESBytes.stop_after` 只是反方向），直到重新打开（`ESBytes.stop_no_read`、`ESBytes.stop_persist`） |
 | HEAD 的响应 | 在范围内；读方用前端派发记录里的方法，HEAD 的响应不读内容（`ESBytesRFC.head_ctx_matters`） |
 | CONNECT 的成功响应 | 与 101 相同，写方合同排除，读方遇到即停止 |
 | 无消息体的响应（204、304、1xx） | 在范围内，由 `rser_ok` 的分帧条件约束 |
-| 以关闭定界的响应 | 通用层支持（`cls`，只能最后一个，后端关闭后才可读出）；RFC 实例的写方 `rser` 只用 Content-Length 分帧，不产生这种响应 |
+| 以关闭定界的响应 | 通用层支持（`cls`，只能最后一个由 `BGen` 的守卫保证）；“后端关闭后才可读出”需要独立的 EOF 合同，ES-V-H 补上（`ESTerm.bread_cls_eof`）；RFC 实例的写方 `rser` 只用 Content-Length 分帧，不产生这种响应 |
 | “Connection: close” 的响应 | 在范围内；读方读出后停止读取该槽位（`ESBytesRFC.rfc_close_stops`） |
 | 未完成的交换 | 允许：未刷出、未读完的字节留在状态里；`w_partial` 是读不出东西的不完整前缀 |
 
@@ -94,9 +94,16 @@ ES-V-F（[`execution-semantics-v15.md`](execution-semantics-v15.md)）里的响�
 
 ## 6. 限制
 
-- RFC 实例的写方只用 Content-Length 分帧，不写分块编码与以关闭定界的响应；通用层支持以关闭定界，但没有 RFC 实例。
+- RFC 实例的写方只用 Content-Length 分帧，不写分块编码与以关闭定界的响应；通用层支持以关闭定界，但没有 RFC 实例（ES-V-H 证明了 RFC 读方一侧的 EOF 合同 `ESTermRFC.rfc_eof`，写方仍不写）。
 - 101 与 CONNECT 的 2xx 由写方合同排除；读方遇到时停止读取是证明了的，隧道之后的字节语义没有建模。
-- `Hcx` 是前提：一般的请求方向模型需要证明转发保持方法。
+- `Hcx` 是前提：一般的请求方向模型需要证明转发保持方法（ES-V-H 在完整 HTTP 实例中证明了它，并给出 IP 形式 `ESTermRFC.hcx_of_ieq`）。
 - 读方合同只说读出时正确，不说一定读出；`ESBytesRFC.rfc_read_written` 证明 RFC 读方在完整写入上确实读出，但模型没有“每个响应最终被读出”的活性。
 - 字节状态按（槽位，代次）保存，重新打开槽位时丢弃；没有 HTTP/2、重试、故障恢复。
 - 只在模型中证明，没有在任何实现上运行。
+
+## 7. 勘误（ES-V-H 中修正）
+
+- ES154 与第 1 节审计表原先写“以关闭定界的响应只在后端关闭后读出”是 `RdOnline` 的内容，这不对：`RdOnline` 没有 EOF 条件。见 [`execution-semantics-v17.md`](execution-semantics-v17.md) 第 3、11 节。
+- `ESBytes.stop_after` 的方向是“下一状态不停止，或读方对某个上下文返回停止”，不是“读方返回停止 ⇒ 下一状态停止”；后者是 `ESTerm.reader_stop_next`。
+- INV49 用到的 `INVInterval.tiling_si` 的三种包含关系的区分见 [`inv-v5.md`](inv-v5.md) 第 2 节。
+

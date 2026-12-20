@@ -20,8 +20,10 @@
     ES154 the framing contract [RdOnline]: on any prefix of a
     well-formed write ([wok]) followed by later writes, the reader either
     waits/refuses or returns the written response (up to [eqv]) and stops
-    exactly at its end; a close-delimited response ([cls]) is last, and
-    only read once the back end closed.  [Hcx]: the back end's context
+    exactly at its end.  It has no EOF condition: that a close-delimited
+    response ([cls]) is read only once the back end closed is the separate
+    contract [ESTerm.RdEof] (ES163); that it is the last write is [BGen]'s
+    guard ([ESTerm.cls_last]).  [Hcx]: the back end's context
     of a commit is the front end's context of the request it is related
     to ([R]).
     ES155 the RFC instance and the exchange mapping are in [ESBytesRFC].
@@ -528,7 +530,10 @@ Section Bytes.
     - destruct (Nat.eqb_spec k k0) as [->|Nk]; [congruence|rewrite fupd_other by exact Nk; exact T].
   Qed.
 
-  (** A read that does not keep the connection stops the slot. *)
+  (** If a read leaves the slot not stopped, or else the reader returned
+      "stop" for the context of some dispatch record.  The direction
+      "the reader returns stop => the next state is stopped" is
+      [ESTerm.reader_stop_next]. *)
   Theorem stop_after b k b' : BStep b (BRead k) b' -> (exists x rest r, rd (lctx r) (b_eof b k) (b_wire b k) = Some (x, rest, false)) \/ b_stop b' k = false.
   Proof.
     intros St. inversion St; subst. cbn. rewrite fupd_same. destruct kp; [right; reflexivity|left; eauto].
