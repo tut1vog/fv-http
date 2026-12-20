@@ -281,6 +281,9 @@
 | `theories/ESMuxRFC.v` | ES182：抽象流状态与 RFC 9113 第 5.1 节（`H2State`）的对应 `rfc_view`、`rfc_sim` |
 | `theories/ESMuxWitness.v` | ES189：`mx_reverse`、`mx_generation`、`sid_not_identity`；交换性前提的反例 `start_start_order`、`final_enables_start`、`close_disables` |
 | `theories/ESMuxMain.v` | ES190、INV80：总定理 `es190_mux`；见 `docs/execution-semantics-v19.md` |
+| `theories/ESMuxTerm.v` | ES191–ES196、ES198：终止模型 `tst`、`tstep`（本地与远端重置、GOAWAY、断开、在途帧），连接状态 `cstate`，`goaway_bound`、`drain_no_start`、`late_no_delivery`；见 `docs/execution-semantics-v20.md` |
+| `theories/ESMuxTermWitness.v` | ES199：`tw_resets`、`tw_goaway2`、`tw_goaway_rejects`、`tw_drop`、`tw_contradiction` 等 |
+| `theories/ESMuxTermMain.v` | ES200、INV90：总定理 `es200` |
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
@@ -292,6 +295,7 @@
 | `theories/INVJoint.v` | INV61：两阶段义务的六状态 `jst`、顺序 `jadv`、分类 `jclass`、`jpartition`；只依赖 `INVCore` 与 `INVOblig` |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |
+| `theories/INVMuxTerm.v` | INV81–INV89、ES197：联合不变量 `TInv`、`tinv`、`tinv_run`，归属 `rst_owned`、`goaway_owned`，`gaway_mono`；处理证据 `evid`、合同 `Honest`、`evid_unproc_sound`、`evid_possible_open`、`done_stays`；见 `docs/inv-v9.md` |
 | `theories/INVChain.v` | INV31–INV38：来源关系 `HasSrc`、`Complete`、`Causal` 与反例；两段对应复合 `Comp`、`owned_comp`、`amo_comp`、`order_comp`、反例 `amo_comp_fails`；有限链 `CReach`、`owned_chain`；终止唯一 `TermUnique`、`term_snoc`；观察投影 `owned_map`、`partial_trace_transfer` |
 | `theories/INVEvent.v` | INV22–INV27：事件对应 `Owned`、`AtMostOnce`、`PartialMatch`，义务 `Open`、`Terminated`，扩展下的稳定 `partial_snoc`、`owned_unstable`；观察模拟 `ObsFwdSim`、迹迁移 `trace_transfer`、反例 `state_sim_not_trace`；`inv_map` |
 | `theories/INVRetry.v` | INV28：`RStep`、`ZStep` 接入框架（`rauth_reach`、`safe_ind`、`safe_logical_amo_inv`、`zinv_ind`、`z_safe_inv`） |

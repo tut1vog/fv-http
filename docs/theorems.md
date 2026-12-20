@@ -105,7 +105,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES190）
+## 7. 执行语义 ES（ES01–ES200）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -202,8 +202,13 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESMuxWitness.start_start_order`、`ESMuxWitness.final_enables_start`、`ESMuxWitness.close_disables` | 交换性的前提是必要的：两次开流交换后所有者不同；最终响应使被并发上限挡住的开流可执行；关闭连接使流级事件不可执行 | 具体实例 |
 | `ESMuxWitness.mx_reverse`、`ESMuxWitness.mx_generation`、`ESMuxWitness.sid_not_identity` | 后提交的请求先完成且两个交付都给发出请求的客户端；关闭重置打开的流，重开后 Stream ID 被复用；可达状态中两个流同槽位同 Stream ID 而所有者不同 | 具体实例 |
 | `ESMuxMain.es190_mux` | 任意有限交错执行：`MInv`、单流投影合法、最终响应恰在完成时交付一次、每个交付给所有者的客户端且在当前代次、提交状态按 `jadv` 推进 | 初态 |
+| `ESMuxTerm.tstep`、`ESMuxTerm.tstep_core`、`ESMuxTerm.trun_core`、`ESMuxTerm.treach_core` | 终止模型：本地与远端重置、GOAWAY、断开、在途帧；核心只经 `ESMux` 步改变，ES190 的结论直接用于核心 | 无 |
+| `ESMuxTerm.goaway_bound`、`ESMuxTerm.goaway_drains`、`ESMuxTerm.drain_no_start` | 后一个 GOAWAY 的界不超过前一个；GOAWAY 后连接排空；排空中不开新流 | 无 |
+| `ESMuxTerm.late_no_delivery`、`ESMuxTerm.late_local` | 在途帧只更新连接级计数，核心、原因与 GOAWAY 记录不变，没有交付；只在本地重置后出现 | 无 |
+| `ESMuxTermWitness.tw_resets`、`ESMuxTermWitness.tw_no_late_remote`、`ESMuxTermWitness.tw_goaway2`、`ESMuxTermWitness.tw_goaway_rejects`、`ESMuxTermWitness.tw_drop`、`ESMuxTermWitness.tw_drop_open`、`ESMuxTermWitness.tw_contradiction`、`ESMuxTermWitness.tw_unproc_needs_contract` | 多流重置（本地重置为可能已处理、拒绝为确定未处理、第三个流完成）；远端重置后无在途帧；连续 GOAWAY 界下降、界内流完成；上升的界与排空中开流被拒绝；无 GOAWAY 断开为可能已处理且两种可能都满足合同；界低于已完成流时没有合同成立；没有合同时确定未处理不可靠 | 具体实例 |
+| `ESMuxTermMain.es200` | 任意有限执行：`TInv`；核心上 ES190 的全部结论；在途到达无核心标签；`Honest` 下证据可靠；`EDone` 从任一前缀保持；GOAWAY 界单调；排空中不开新流 | 初态 |
 
-## 9. 统一不变量框架 INV（INV01–INV80）
+## 9. 统一不变量框架 INV（INV01–INV90）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -255,6 +260,11 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVMux.step_local`、`INVMux.run_local`、`INVMux.no_revival` | 一步对一个流的影响合法且决定其新状态；单流投影是合法生命周期运行；终态的流不再有影响 | `MInv` |
 | `INVMux.mstat_adv`、`INVMux.mstat_run`、`INVMux.local_isolated`、`INVMux.delivery_owner` | 提交状态按 `INVJoint.jadv` 推进；流级事件不改变其他提交；交付给所有者的客户端 | `MInv` |
 | `INVMux.final_iff`、`INVMux.final_count`、`INVMux.fx_current`、`INVMux.old_terminal` | 最终响应恰在所有者完成时交付、至多一次；每个影响在存活连接的当前代次上；旧代次的流在终态 | `MInv` |
+| `INVMuxTerm.TInv`、`INVMuxTerm.tinv_init`、`INVMuxTerm.tinv_step`、`INVMuxTerm.tinv`、`INVMuxTerm.tinv_run` | 含终止原因、GOAWAY 记录与排空状态的联合不变量，初态成立、每步保持、沿任意有限执行保持 | 无 |
+| `INVMuxTerm.rst_owned`、`INVMuxTerm.goaway_owned`、`INVMuxTerm.gaway_mono` | 重置与 GOAWAY 保持流键表与所有者表，只改变目标流或界之上的流；GOAWAY 界按记录顺序不增 | `TInv` |
+| `INVMuxTerm.evid_done`、`INVMuxTerm.evid_unproc_state`、`INVMuxTerm.evid_possible_state`、`INVMuxTerm.evid_rst_possible` | 处理证据与执行状态的对应：完成恰是 `JDone`；确定未处理是排队或终止；可能已处理是等待、部分或终止；重置的流可以只是可能已处理 | `evid_unproc_state`：`TInv` |
+| `INVMuxTerm.evid_done_sound`、`INVMuxTerm.evid_unproc_sound`、`INVMuxTerm.evid_possible_open`、`INVMuxTerm.unproc_needs_contract`、`INVMuxTerm.excluded_done_no_contract` | 在协议遵守合同 `Honest` 下证据可靠；可能已处理的两种结局都满足合同；没有合同时确定未处理不可靠；界低于已完成流时没有合同 | `Honest`；`TInv` |
+| `INVMuxTerm.done_stays`、`INVMuxTerm.late_evid` | 完成的证据在每一步保持；在途帧不改变证据 | `TInv` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
