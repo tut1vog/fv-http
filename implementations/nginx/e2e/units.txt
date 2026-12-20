@@ -1,0 +1,9 @@
+# Tag (logical prefix NginxFV.<Tag>) and unit of units.tsv, for tools/build-e2e.sh:
+# the seven functions whose models the composed theorem's decision and writer use.
+RL	ngx_http_parse_request_line-proof-1.31.10
+Host	ngx_http_validate_host-proof
+Hdr	ngx_http_parse_header_line-proof-1.31.9
+Prh	ngx_http_process_request_header-proof
+Chk	ngx_http_parse_chunked-proof
+#Pcr	ngx_http_proxy_create_request-proof
+Conn	ngx_http_process_connection-proof

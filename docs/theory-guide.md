@@ -155,6 +155,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 3. [`ev-protocol-v2.md`](ev-protocol-v2.md)、[`ev-v2.md`](ev-v2.md)：EV-II 的协议与报告。第 1 节是 R1–R4 四层与不升级规则，第 4 节是被引用定理的确切范围，第 7 节回答「已知修复时 fv-http 还能多告诉什么」。
 4. [`ev-protocol-v3.md`](ev-protocol-v3.md)、[`ev-v3.md`](ev-v3.md)：EV-III 的协议与报告。协议第 4 节是 N0–N4 等级与最低证据；报告开头回答「fv-http 是否证明了文献没有论证的原则关系」，第 4 节是文献优先性检索，第 6 节区分能公开主张的内容与仍需外部确认的内容。
 5. [`ev-protocol-v4.md`](ev-protocol-v4.md)、[`ev-v4.md`](ev-v4.md)：EV-IV 的协议与报告。协议第 2 节冻结评价对象，第 3 节是依赖边类型，第 4 节是 R3a–R3d；报告开头回答「组合定理是否真正依赖 VST 成果」，第 6 节是实现保证矩阵，第 8 节是未清偿义务与允许的公开主张。
+   主线对 EV-IV 的回应见 [`vst-link.md`](vst-link.md)（VL）：七个 VST 单元与组合定理在同一内核中检查（`implementations/nginx/e2e/`），合同前提由 Ltac 从 funspec 对象读出，决策的每类调用都是已证合同的实例，`Joint.nginx_c_sat` 在同一次运行上给出跨层前提的联合满足；第 5 节列出仍是合取而非蕴含的部分。
 6. [`ev-limitations.md`](ev-limitations.md)：样本、来源、方法、版本、修复保证、独立性、文献检索与实现保证的局限。
 
 EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq 定理通过，只说明形式化命题成立，不说明它对历史文献的解释正确。
