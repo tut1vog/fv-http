@@ -140,6 +140,14 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 3. [`nginx-port.md`](nginx-port.md)、[`nginx-bridge.md`](nginx-bridge.md)、[`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)：nginx 从 C 到组合定理的每一环；`impl-closure.md` 的 CH、CL、UL 节讲调用方之间的交接、被调方合同的链接（链接等级 L1–L3）与结构体布局的统一。
 4. [`trusted-base.md`](trusted-base.md)：顶层定理每个前提的分类。
 
+### 独立评价
+
+1. [`ev-protocol.md`](ev-protocol.md)：冻结的研究协议；第 3 节是事实基准的独立性规则，第 4 节是两个评价维度（事实符合程度与知识创新程度），第 5 节是版本规则。
+2. [`ev-v1.md`](ev-v1.md)：EV-I 阶段报告。开头的结论概要与第 10 节对五个验收问题的回答；第 7 节是 fv-http 相对原始文献增加了什么。数据在 `evidence/ev/`，由 `make check-ev` 检查。
+3. [`ev-limitations.md`](ev-limitations.md)：样本、来源、方法与版本的局限。
+
+EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq 定理通过，只说明形式化命题成立，不说明它对历史文献的解释正确。
+
 ### 逐文件
 
 [`structure.md`](structure.md) 逐文件说明 `theories/`、`implementations/` 与 `docs/` 中的每个文件。它是参考手册，不适合通读。
@@ -150,5 +158,6 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | --- | --- | --- |
 | 入口 | `README.md`、`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md` | 当前有效的总览 |
 | 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA、ES、PF、IL 与 IP 各阶段文档 | 每条研究线的结论 |
+| 独立评价 | `ev-protocol.md`、`ev-v1.md`、`ev-limitations.md`、`evidence/ev/` | 用外部历史材料检验各分支结论，允许否定 |
 | 审计与可信基 | `assurance*.md`、`trusted-base.md`、`smuggling-trusted-base.md`、`impl-closure.md`、`nginx-port.md` | 前提、证据与 CI 检查 |
 | 历史记录 | `smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等阶段报告 | 保留原样；被后续阶段更正的结论以总结文档为准 |

@@ -657,6 +657,10 @@ IP-VI-A（IP111–IP120，精确组合与联合执行统一），详见 [`ip-v12
 
 ---
 
+## 10. 独立评价 EV（EV01–EV10）
+
+EV-I 没有新增定理。它引用的已有定理（`Ambiguity.req_unique`、`Kettle.cl0_needs_a_deviation`、`DAExternal.hidden_bv` 等）由 `scripts/check-ev.py` 核对在 `theories/` 中存在；每条结论与历史事实的对应最高只到 C 级，见 [`ev-v1.md`](ev-v1.md)。
+
 # 附录 A：早期主定理的完整陈述
 
 下面的 `coq` 代码块是 HTTP/1.1 主规范、配对与 H2/H3 等早期结论的完整陈述，由 `scripts/check-readme-theorems.py` 与源码逐条比对。
