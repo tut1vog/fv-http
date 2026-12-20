@@ -33,6 +33,7 @@
 Require Import VST.floyd.proofauto.
 From NginxFV Require Import SpecChunked VerifLib.
 From NginxFV Require Verif_chunked RbDefs ngx_http_request_body_filters ngx_http_parse_chunked.
+From NginxFV Require ShimEnv Verif_rb_ck_defs RbSpecChunked Verif_rb_chunked.
 Module V := Verif_chunked.
 Module R := RbDefs.
 Module CR := ngx_http_request_body_filters.
@@ -164,5 +165,32 @@ Corollary body_parse_chunked_caller_env :
 Proof.
   apply (@semax_body_cenv_sub V.CompSpecs R.CompSpecs cs_sub_chunked);
     [| exact body_parse_chunked_as_caller].
+  simpl. repeat constructor.
+Qed.
+
+(** ** CL2-09: both bodies in the shared environment [ShimEnv] (UL09)
+
+    The filter unit's environment and the parser's are both contained in
+    the shim's whole one, so the parser's body meets the filter's contract
+    there, and the filter's own body proof moves there too. *)
+Lemma cs_sub_callee : cspecs_sub V.CompSpecs ShimEnv.CompSpecs.
+Proof. ShimEnv.shim_sub. Qed.
+Lemma cs_sub_caller : cspecs_sub R.CompSpecs ShimEnv.CompSpecs.
+Proof. ShimEnv.shim_sub. Qed.
+
+Corollary body_parse_chunked_shared_env :
+  @semax_body V.Vprog V.Gprog ShimEnv.CompSpecs ngx_http_parse_chunked.f_ngx_http_parse_chunked R.parse_chunked_spec.
+Proof.
+  apply (@semax_body_cenv_sub V.CompSpecs ShimEnv.CompSpecs cs_sub_callee);
+    [| exact body_parse_chunked_as_caller].
+  simpl. repeat constructor.
+Qed.
+
+Corollary body_chunked_filter_shared_env ST PASSED :
+  @semax_body R.Vprog (Verif_rb_ck_defs.Gprog ST PASSED) ShimEnv.CompSpecs
+    CR.f_ngx_http_request_body_chunked_filter (RbSpecChunked.chunked_filter_spec ST PASSED).
+Proof.
+  apply (@semax_body_cenv_sub R.CompSpecs ShimEnv.CompSpecs cs_sub_caller);
+    [| exact (Verif_rb_chunked.body_chunked ST PASSED)].
   simpl. repeat constructor.
 Qed.

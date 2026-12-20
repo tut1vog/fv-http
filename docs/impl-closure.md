@@ -493,7 +493,7 @@ CL 留下的 5 条边都卡在同一处：两个单元各自写了一份精简�
 | UL06 | `read_request_header`（CL07a/b） | CL07a 完成，L2；CL07b 完成，L2（CL2-07） | `LinkReadHeader.v`、`proofs/_shared/LinkGen.v` |
 | UL07 | `alloc_large_header_buffer`（CL08a/b） | alloc 单元迁到最终布局，合同逐字段（revision 2）；当时 CL08a/b 合同未连接（CL08a 在 CL2-05 连接） | `Verif_alloc_large_defs.req_rep`、`cfg_at` |
 | UL08 | CL04、CL05 提升到 L2 | 完成：CL04（随头部处理与 `parse_header_line` 迁移）；CL05（`parse_chunked` 与 chunked 过滤器单元迁到最终布局） | `LinkHeader.v`、`LinkChunked.v` |
-| UL09 | 统一的 `CompSpecs` | `ShimEnv.CompSpecs`：共享头文件全部 21 个结构体的复合类型环境；已证包含请求行处理、`read_request_header`、头部处理三个单元的环境（`LinkReadHeader.cs_sub_caller`、`cs_sub_callee`，`LinkReadHeaderB.cs_sub_caller`）；其余单元未做 | `clight/_shared/ngx_http_shim_env.c`、`proofs/_shared/ShimEnv.v` |
+| UL09 | 统一的 `CompSpecs` | `ShimEnv.CompSpecs`：共享头文件全部 21 个结构体的复合类型环境；已证包含请求行处理、`read_request_header`、头部处理三个单元的环境（`LinkReadHeader.cs_sub_caller`、`cs_sub_callee`，`LinkReadHeaderB.cs_sub_caller`）；CL2-05、CL2-09 加上 alloc、`parse_request_line`、`validate_host`、`parse_header_line`、`parse_chunked`、chunked 过滤器（各 `Link*.cs_sub_*`） | `clight/_shared/ngx_http_shim_env.c`、`proofs/_shared/ShimEnv.v` |
 | UL10 | 自动化布局与链接审计 | `contract-links.tsv` 的 `level` 列为 A、L1、L2、L3；`compare-shims.py --check` 要求 L1 及以上的定理已审计、L2/L3 的定理是调用方环境（`caller_env` 列）中的 `semax_body`、A 级的边在 `a_reason` 列写明原因（布局差异，或布局相同而合同未连接）；`layout-audit.py` 读取共享头文件，并标出每个单元每个结构体的定义来源（自己的 C 或共享头文件）与对最终布局的关系；CI 把布局矩阵与 `layout-matrix.tsv` 比对 | `.github/workflows/ci.yml` |
 
 ### UL02、UL05：统一布局下的解析器
@@ -650,7 +650,7 @@ UL 之后 8 条边中 5 条是 L2，其余 3 条的布局障碍已消除，剩�
 | CL2-04、CL2-05 | 扩充请求行单元的资源表示，完成 CL08a 的 L2 链接 | 完成：`REQ` 增加 `brest_at`、`aux_at`，CL08a 为 L2（见下） | `Verif_process_line_defs.v`、`LinkAlloc.v` |
 | CL2-06、CL2-07 | 扩充头部处理单元的资源表示与保持条件，完成 CL07b | 完成：CL07b 为 L2（见「CL07b 的证明义务」） | `LinkReadHeaderB.v`、`RdRes.v`、`PrhDefs.v` |
 | CL2-08 | 完成 CL08b | 合同已扩充（`RR` 的索引、`RX`、记录的 `|==>` 更新）；链接需要随 `hc->nbusy` 递减的 `request_length` 预算，暂保留 A（见「CL08b 的阻塞点」） | |
-| CL2-09 | 相关单元提升到 `ShimEnv`，回归已有链接 | 未开始 | |
+| CL2-09 | 相关单元提升到 `ShimEnv`，回归已有链接 | 完成：7 条 L2 边的被调方函数体与 3 个调用方函数体都在 `ShimEnv` 中，CI 检查（见下） | `contract-links.tsv` 的 `shared_callee`、`shared_caller` 列 |
 | CL2-10 | 合同矩阵、可满足性矩阵、可信基审计 | 未开始 | |
 
 ### CL2-04、CL2-05：扩充请求行单元的 `REQ`，CL08a 到 L2
@@ -664,6 +664,17 @@ UL 之后 8 条边中 5 条是 L2，其余 3 条的布局障碍已消除，剩�
 - 三条定理只依赖 VST 的标准公理，登记在 alloc 单元的 `result.json`（revision 3）。
 
 **没有覆盖的**：`ngx_http_core_module`（外部全局量）；`ACONF` 中的服务器配置与 CL07a 的 `RCONF` 要由同一份 `CONF` 给出（两者持有的字段不重叠，可以合成，但合成实例的定义与读调用合同的重验是 L3 的义务）；ghost 记录 `K`、`old_blocks` 的初始实例（请求开始时为空，可平凡满足）；被调方自己的被调合同（`ngx_palloc`、`ngx_create_temp_buf`、`ngx_alloc_chain_link`、`ngx_pfree`）。`sat-matrix.tsv` 的 CL08a 行：被调方持有的全局量为无（`ACONF` 不含已初始化的全局变量），`global_witness` 为 `-`。
+
+### CL2-09：所有 L2 边放进同一个复合类型环境
+
+L2 的定义允许两种环境：调用方自己的 `CompSpecs`，或包含它的 `ShimEnv`。CL2-09 之前，CL03、CL04、CL05、CL06 的结论在调用方环境中，CL07a、CL07b、CL08a 的在 `ShimEnv` 中。程序级链接（L3）需要所有函数体证明在同一个环境里，所以本步把前四条也放进 `ShimEnv`：
+
+- 被调方函数体满足调用方合同：`LinkReqLine.body_parse_shared_env`（CL03）、`LinkHeader.body_parse_header_line_shared_env`（CL04）、`LinkChunked.body_parse_chunked_shared_env`（CL05）、`LinkHost.body_validate_host_shared_env`（CL06）。
+- 调用方自己的函数体：请求行处理、头部处理已有（`LinkReadHeader.body_process_line_shared_env`、`LinkReadHeaderB.body_process_headers_shared_env`），新增 chunked 过滤器的 `LinkChunked.body_chunked_filter_shared_env`。
+- 每条都由 `cspecs_sub X.CompSpecs ShimEnv.CompSpecs`（`ShimEnv.shim_sub` 计算）与 `semax_body_cenv_sub` 得到，证明步骤与合同都不变。`parse_request_line` 与 chunked 过滤器两个单元的构建加入 `ShimEnv.v` 与 `ngx_http_shim_env.c`。
+- `contract-links.tsv` 新增 `shared_callee`、`shared_caller` 两列，`compare-shims.py --check` 要求每条 L2/L3 边的这两条定理都是已审计的 `semax_body`，且环境是 `ShimEnv.CompSpecs`。
+
+结果：7 条 L2 边的被调方函数体（6 个函数）与 3 个调用方函数体（请求行处理、头部处理、chunked 过滤器）都在 `ShimEnv` 中成立。仍不是 L3：各单元的 `Vprog`、`Gprog` 还没有合并，被调方的被调合同仍是假设。
 
 ### CL2-02：程序链接检查
 
@@ -717,7 +728,7 @@ UL06 的空真来自全局部分：调用点处的前置条件（调用方的帧
 
 ## 检查
 
-- `implementations/nginx/tools/compare-shims.py --check`：CL 的 8 条调用边，结构体布局与已链接定理的审计登记，每条边的程序链接引理（`prog_link` 列，CL2-02），以及 L2 边的全局可满足性见证（`sat-matrix.tsv`，CL2-03）。
+- `implementations/nginx/tools/compare-shims.py --check`：CL 的 8 条调用边，结构体布局与已链接定理的审计登记，每条边的程序链接引理（`prog_link` 列，CL2-02），L2 边的全局可满足性见证（`sat-matrix.tsv`，CL2-03），以及 L2 边在共享环境 `ShimEnv` 中的两条函数体定理（`shared_callee`、`shared_caller` 列，CL2-09）。
 - `implementations/nginx/tools/layout-audit.py`：UL01 的布局矩阵，CI 中与 `implementations/nginx/layout-matrix.tsv` 比对。
 - `scripts/check-assumptions.sh` 的 CH 块：`CallerHandoff` 的 16 条定理都是 `Closed under the global context`；VST 层的 CH 定理（`Verif_process_line_hand`、`PrhHand`、`RbHand`）在各单元的 `result.json` 的 `statements` 里，由 `tools/audit.py` 审计。
 - `scripts/check-assumptions.sh` 的 IC 块：本阶段 38 条定理都是 `Closed under the global context`。
