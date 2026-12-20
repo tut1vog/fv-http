@@ -651,7 +651,7 @@ UL 之后 8 条边中 5 条是 L2，其余 3 条的布局障碍已消除，剩�
 | CL2-06、CL2-07 | 扩充头部处理单元的资源表示与保持条件，完成 CL07b | 完成：CL07b 为 L2（见「CL07b 的证明义务」） | `LinkReadHeaderB.v`、`RdRes.v`、`PrhDefs.v` |
 | CL2-08 | 完成 CL08b | 合同已扩充（`RR` 的索引、`RX`、记录的 `|==>` 更新）；链接需要随 `hc->nbusy` 递减的 `request_length` 预算，暂保留 A（见「CL08b 的阻塞点」） | |
 | CL2-09 | 相关单元提升到 `ShimEnv`，回归已有链接 | 完成：7 条 L2 边的被调方函数体与 3 个调用方函数体都在 `ShimEnv` 中，CI 检查（见下） | `contract-links.tsv` 的 `shared_callee`、`shared_caller` 列 |
-| CL2-10 | 合同矩阵、可满足性矩阵、可信基审计 | 未开始 | |
+| CL2-10 | 合同矩阵、可满足性矩阵、可信基审计 | 完成：67 条被调合同按主定理路径分类，主定理不经过任何 CL 边，依赖的 18 条合同全是假设；CL08b 登记为合同假设；可信基 7 项（见下） | `contract-matrix.tsv`、`tools/contract-matrix.py`、`sat-matrix.tsv` |
 
 ### CL2-04、CL2-05：扩充请求行单元的 `REQ`，CL08a 到 L2
 
@@ -675,6 +675,36 @@ L2 的定义允许两种环境：调用方自己的 `CompSpecs`，或包含它�
 - `contract-links.tsv` 新增 `shared_callee`、`shared_caller` 两列，`compare-shims.py --check` 要求每条 L2/L3 边的这两条定理都是已审计的 `semax_body`，且环境是 `ShimEnv.CompSpecs`。
 
 结果：7 条 L2 边的被调方函数体（6 个函数）与 3 个调用方函数体（请求行处理、头部处理、chunked 过滤器）都在 `ShimEnv` 中成立。仍不是 L3：各单元的 `Vprog`、`Gprog` 还没有合并，被调方的被调合同仍是假设。
+
+### CL2-10：合同矩阵、可满足性矩阵与可信基审计
+
+**合同矩阵**（`implementations/nginx/contract-matrix.tsv`，由 `tools/contract-matrix.py` 从 `callee-contracts.tsv`、`contract-links.tsv`、`e2e/units.txt` 与 `scripts/impl-deps.py` 生成；`compare-shims.py --check` 在 CI 中重新生成并比对）。67 条被调合同每条一行，列出：哪个单元假设它，哪里有证明（`in_port`、`fv-nginx`、无），对应的调用边与等级，以及它在不在主定理的路径上。
+
+「路径」按证明项判断。端到端定理 `Link.nginx_c_no_smuggle`（VL，[`vst-link.md`](vst-link.md)）在同一内核中引用 `e2e/units.txt` 的 7 个单元的 `semax_body`，这 7 个单元记为 `main`；脚本同时要求它们恰好是桥接引理在 `impl-deps.py` 的 USED 中（主定理的证明项确实经过）的单元。其余记为 `reading`。一个单元的 `semax_body` 说 C 函数体计算它的模型，前提是该单元 `Gprog` 中的被调合同，所以这些合同是端到端定理在 C 层面的假设。
+
+| 类别 | 被调合同 | 已链接（L2） | 等级 A | 有证明但未链接 | 没有证明 |
+| --- | --- | --- | --- | --- | --- |
+| `main`：桥接进主定理的 7 个单元（`parse_request_line`、`parse_header_line`、`parse_chunked`、`validate_host`、`process_request_header`、`proxy_create_request`、`process_connection`） | 18 | 0 | 0 | 6（都只在 fv-nginx） | 12 |
+| `reading`：调用方单元与它们的被调方（CC、CPJ、CH 的读法） | 49 | 7 | 1（CL08b） | 12（都只在 fv-nginx） | 29 |
+
+由此得到一个范围上的结论：**主定理与端到端定理的证明项都不经过任何 CL 调用边**。CL 的 8 条边都在调用方单元（请求行处理、头部处理、chunked 过滤器）里，支撑的是 `callers_run_c_req`、`unified_c_req` 这类读法；按 `impl-deps.py`，这些是 UNUSED，主定理按 `c_req` 一次调用来判定，VL 也只引用 7 个被调用的函数。端到端定理在 C 层面依赖的是 `main` 一类的 18 条合同，目前全部是假设：
+
+- 有 fv-nginx 证明、尚未移植的 6 条：`ngx_strlow`（`validate_host`）、`ngx_http_process_header_line`、`ngx_strcasestrn`（`process_connection`）、`ngx_http_set_virtual_server`、`ngx_log_error_core`、`ngx_strncasecmp`（`process_request_header`）。
+- 没有证明的 12 条：`ngx_pnalloc`（`validate_host`）；`ngx_atoof`、`ngx_atotm`、`ngx_http_finalize_request`（`process_request_header`）；`proxy_create_request` 的 8 条（`ngx_palloc`、`ngx_alloc_chain_link`、`ngx_create_temp_buf`、`ngx_hash_find`、`ngx_http_get_indexed_variable`、`ngx_http_script_check_length`、`ngx_http_script_flush_no_cacheable_variables`、`ngx_strncasecmp`）。
+
+所以按主定理的依赖排序，移植并链接上面 6 条比把 CL08b 推到 L2 更直接。CL08b 保留 A，作为合同假设登记在 `sat-matrix.tsv`（`global_witness` 为 `-`，`globals_covered` 以 `assumption` 开头，`compare-shims.py --check` 检查这一形式）与 `limitations.md`。
+
+**可满足性矩阵**（`sat-matrix.tsv`）：7 条 L2 边各一行，全局部分有机器见证（CL03、CL06、CL07a 由 `SatReqLine.glob_wit_reqline`，CL04、CL07b 由 `SatHeader.glob_wit_header`），CL05、CL08a 的被调方不持有已初始化的全局量；CL08b 一行登记为假设。未覆盖的部分逐行写在 `not_covered` 列，归为下面的可信基项。
+
+**可信基审计**（7 条 L2 边共同的、链接结论之外仍然假设的部分）：
+
+1. 统一 shim `ngx_http_shim.h` 与真实 nginx 1.31.10 结构体布局的对应（UL04；字段名与顺序由 `layout-audit.py` 核对，类型未机器比较）。
+2. 外部全局量：`ngx_http_core_module`（所有单元只声明 `extern`），chunked 过滤器的 `ngx_http_top_request_body_filter`（配置阶段赋值）。
+3. 经指针交给的对象：请求、连接、缓冲区、内存池、配置数组，由调用方的调用者提供（CH 的交接链或程序入口）。
+4. 抽象谓词的非平凡实例：`rec`、`K`、`RT`/`RL`/`RS`、`RW`、`RF`、`RX`、ghost 记录；`ACONF` 与 `RCONF` 要由同一份 `CONF` 给出。
+5. 被调方自己的被调合同（`Gl`、`ngx_palloc` 等），在合同矩阵里是 `reading` 行中未链接的那些。
+6. 程序级链接（L3）未做：各单元的 `Vprog`、`Gprog` 没有合并成一个 `semax_prog`；CL2-09 之后所有函数体证明已在同一个 `ShimEnv` 中，两两程序可由 CompCert `link` 合成（CL2-02）。
+7. 工具链：CompCert 3.18 的 clightgen（arm64-macosx 配置）与 VST 2.17、Rocq 9.1.1，`Verif_hash_find.base_aligned8`（`Parameter`，经 `process_request_header` 的 `ngx_http_set_virtual_server` 合同而来，fv-nginx 一侧）。
 
 ### CL2-02：程序链接检查
 
