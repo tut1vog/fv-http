@@ -4,7 +4,7 @@
 # Admitted, no axioms; in particular no functional or propositional
 # extensionality: languages are compared with lequiv, families with
 # pointwise equality); the SD v1.0 sources are unchanged; the theorem
-# names docs/il-v1.md to docs/il-v11.md cite exist in the sources; the receiver
+# names docs/il-v1.md to docs/il-v12.md cite exist in the sources; the receiver
 # grammar of ILRecv.v is independent of the parser (check-il-indep.py).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,7 +36,7 @@ check_closed "interoperability-language" "$tmp/CheckIL.v" -R _build/default/theo
 finish_checks
 
 missing=0
-for doc in docs/il-v1.md docs/il-v2.md docs/il-v3.md docs/il-v4.md docs/il-v5.md docs/il-v6.md docs/il-v7.md docs/il-v8.md docs/il-v9.md docs/il-v10.md docs/il-v11.md; do
+for doc in docs/il-v1.md docs/il-v2.md docs/il-v3.md docs/il-v4.md docs/il-v5.md docs/il-v6.md docs/il-v7.md docs/il-v8.md docs/il-v9.md docs/il-v10.md docs/il-v11.md docs/il-v12.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
