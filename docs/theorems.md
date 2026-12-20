@@ -318,9 +318,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL130）
+## 9. 互操作语言 IL（IL01–IL140）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`，状态下界在 `theories/ILResource.v`，可表示性判定与 Persistent 在线实现在 `theories/ILRepr.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)、[`il-v12.md`](il-v12.md)、[`il-v13.md`](il-v13.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`，状态下界在 `theories/ILResource.v`，可表示性判定与 Persistent 在线实现在 `theories/ILRepr.v`，Weak 语言的语言论刻画在 `theories/ILWeak.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)、[`il-v12.md`](il-v12.md)、[`il-v13.md`](il-v13.md)、[`il-v14.md`](il-v14.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -429,6 +429,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILRepr.x_inc_repr`、`ILRepr.x_inc_ilp_gap` | `x_inc` 可表示（长度行含 CRLF 的写出），块长类在 `ILp fam_spec \ SendBO` 中有见证 | — |
 | `ILRepr.repr_classes` | 除版本类外，每个规范性类都有只违反它的 Persistent 写出；版本类没有 | — |
 | `ILRepr.repr_closure` | IL-IV-D3 汇总 | — |
+| `ILWeak.weak_close_redundant`、`ILWeak.weak_exact` | 后缀稳定时 `weak_at` 的关闭分支多余：每个接受的延伸读出观察且恰好停在边界 | 接收者后缀稳定 |
+| `ILWeak.f_spec_acc`、`ILWeak.f_spec_rej`、`ILWeak.f_spec_sfx`、`ILWeak.f_spec_trim` | 每个 profile 的 `spec` 满足 `AccStable`、`RejStable`、`Sfx`、`Trim` | — |
+| `ILWeak.pref_closed`、`ILWeak.pref_idem`、`ILWeak.ext_residual` | 前缀闭包对前缀封闭、幂等；`Ext` 与 IL-III 剩余的关系 | — |
+| `ILWeak.acc_ext`、`ILWeak.leftover_dead`、`ILWeak.ext_pending` | 接受的输入可延伸 ⇔ 无剩余；有剩余则不可延伸但非注定失败；可延伸而未完整接受 ⇒ 等待 | 抽象性质 |
+| `ILWeak.rej_doomed`、`ILWeak.doomed_dead`、`ILWeak.doomed_iff`、`ILWeak.pending_dead_doomed` | 拒绝 ⇒ 注定失败 ⇒ 不可延伸；注定失败 ⇔ 不可延伸且未接受；等待时不可延伸 ⇔ 注定失败 | 抽象性质 |
+| `ILWeak.weak_char`、`ILWeak.weak_cases`、`ILWeak.weak_live` | Weak ⇔ 恰好接受 ∨ 注定失败；三分支形式的等待分支是不可延伸；`Live` 下一次解析决定 | 抽象性质 |
+| `ILWeak.ilw_char`、`ILWeak.ilw_pers_or_doomed`、`ILWeak.ilw_cases` | `ILw fam_spec` = `lenient` 的 Persistent 语言 ∪ 注定被拒；等待分支为 `¬ Extendable lenient` | — |
+| `ILWeak.weak_dec_of`、`ILWeak.dead_dec_of`、`ILWeak.weak_pi1` | Weak 可判定 ⇔ 等待输入上不可延伸性可判定；Weak 是可判定矩阵上的全称命题 | 抽象性质 |
+| `ILWeak.ilw_b_ok`、`ILWeak.ilw_live_dec` | 以不可延伸性判定为参数的精确判定函数；`LiveP lenient` 下无需参数 | 参数在等待输入上正确 / `LiveP lenient` |
+| `ILWeak.http_pending_ext`、`ILWeak.http_leftover` | `lenient` 上等待且可延伸的输入；接受后留剩余、不可延伸而非拒绝的输入 | — |
+| `ILWeak.sep_acc`、`ILWeak.sep_trim`、`ILWeak.sep_rej`、`ILWeak.sep_sfx`、`ILWeak.sep_live` | 四个性质各自必要；四者不推出 `Live` | — |
+| `ILWeak.weak_closure` | IL-IV-E1 汇总 | — |
 
 ## 9. 意图保持 IP（IP01–IP100）
 
