@@ -107,7 +107,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES250）
+## 7. 执行语义 ES（ES01–ES260）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -246,8 +246,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXMain.es250` | 任意有限联合执行：`XInv`；ES240 的响应结论；ES180 的完成响应归属；来源链与保持；单连接顺序 | ES180 合同 |
 | `ESXHttp.hx_es250`、`ESXHttp.hx_accept`、`ESXHttp.hx_down`、`ESXHttp.hx_write`、`ESXHttp.hx_ip` | 完整 HTTP 实例（nginx `fwd_of`、RFC 解析与响应读写）：ES244 派发的请求是 `H2Msg.accept` 接受的请求的降级；ES245 写出是 `fwd_of` 并满足 nginx 策略；ES248 后端提交与派发请求在 IP 观察量上一致，`Hcx` 由 IP 意图等价消去 | 无 |
 | `ESXWitness.xw_run`、`ESXWitness.xw_chain` | ES249：两个流乱序完成、派发顺序不同于提交顺序、两个后端连接各自提交；经 `hx_es250` 读出来源流与方法 | 具体实例 |
+| `ESBridge.full_view`、`ESBridge.same_boundary`、`ESBridge.view_of_full`、`ESBridge.view_transfer`、`ESBridge.common_class` | ES252–ES253（B4）：视图读方是完整读方的投影，两者边界、剩余字节、关闭标志相同；ES 写类上完整读方的视图就是写的视图（`qw_bytes` 与 `qw_bytes_sp`）；ES 写类包含于 IP 写类 | 无 |
+| `ESBridge.view_loses` | 视图相同、完整提交的字段不同 | 具体实例 |
+| `ESBridge.ngx_split`、`ESBridge.ngx_rfc_pseudos`、`ESBridge.dec_agree`、`ESBridge.dec_obs` | ES254（B3）：nginx 与 RFC 都接受时伪首部相同；nginx 解码与 `h1_req t q` 的方法、正文相同，origin-form 原样路径下目标相同 | 两者都接受 |
+| `ESBridge.dec_sep` | 解码器在两个方向上不同，保留的字段也可不同 | 具体实例 |
+| `ESBridgeRun.hq_iff`、`ESBridgeRun.absf`、`ESBridgeRun.rstep` | ES251、ES255：HPACK 是 ES 解码接口的实例；线上帧的抽象与 ES 的单连接接收方 | 无 |
+| `ESBridgeRun.b1_run`、`ESBridgeRun.b1_prefix`、`ESBridgeRun.b1_log`、`ESBridgeRun.b1_msg` | ES256（B1）：字节级联合执行的每个前缀精化到 ES 请求接收语义，HPACK 状态、流输入与完整消息对应 | `Scope`（每帧被接受，`glue` 组装） |
+| `ESBridgeRun.sid_sep` | 具体连接接受 ID 为 3 的第一个流，ES 核心按 1、3、5… 编号 | 具体实例 |
+| `ESBridgeIP.b2_foot`、`ESBridgeIP.b2_commit`、`ESBridgeIP.b2_unique`、`ESBridgeIP.b2_pos` | ES257（B2）：IP 足迹等于 ES 路由；提交、写、日志同位置；提交不重复 | `Scope` |
+| `ESBridgeIP.es260`、`ESBridgeIP.es259` | ES258–ES260：在 `ipu_h2` 的同一组见证上，IP 结论原样成立，加上 B1、B2 与逐提交的来源与请求一致；IP 具体实例上成立 | `ipu_h2` 的前提、`Scope` |
+| `ESBridgeIP.es260_nonempty` | SD140 执行在范围内，ES 交付两个请求，与 IP 解码一致 | 具体实例 |
 
-## 9. 统一不变量框架 INV（INV01–INV140）
+## 9. 统一不变量框架 INV（INV01–INV150）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -318,6 +328,8 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESBiMain.rm_step`、`ESBiMain.rm_run`、`ESBiMain.meth_isolation` | 请求方法确定后不变；一步只能确定接收首部的那个流的方法 | 无 |
 | `ESXMain.XInv`、`ESXMain.x_inv` | INV131、INV139：跨协议联合身份不变量（`BInv`、ES180 可达与 `JInv`、提交序列 = 翻译记录、流键不重复、来源合法、派发来自翻译记录），任意有限联合前缀成立 | ES180 合同 |
 | `INVX.SentOrd`、`INVX.sent_order` | INV137：同一后端连接、同一代次上，先写出的派发在更前的连接位置 | 无 |
+| `ESBridgeRun.RInv`、`ESBridgeRun.rinit_inv`、`ESBridgeRun.rinit_step`、`ESBridgeRun.rrun_rel` | INV141–INV143：跨模型对应不变量，初始成立，每接受一帧保持，ES 的一步在具体的一步存在时存在 | 字段块纪律 |
+| `ESBridgeRun.msg_rel` | INV144：ES 消息完整时具体输入的首部与正文 | 无 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
