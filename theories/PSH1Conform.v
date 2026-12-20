@@ -25,7 +25,11 @@
     - PS16 [h1_intrinsic_framing]: the PS-I guarantee holds for *every*
       pair of RFC-conformant readers, not only for profiles.  It is proved
       through [PSConform.down_transfer2] (S inside the downward closure of
-      M, the property antitone).
+      M, the property antitone).  "RFC-conformant" here means conformant
+      to [Allowed]: this is an intrinsic framing property relative to
+      [Allowed].  Attributing it to RFC MUST-level conformance needs a
+      further coverage proof or an explicit sufficiency assumption
+      ([PSH1Adequacy.must_framing_if_bridge]).
     - PS14 on fv-http: [profiles_in_rfc] (M_req ⊆ S, the profiles without
       [ws_colon]) and [rfc_reject_breaks_model_property]: a property every
       profile has fails for an RFC-conformant reader.  Properties of the
@@ -47,7 +51,11 @@
       [expect_not_intrinsic_must]: at MUST-only conformance it does not
       ([ExpectTiming.expect_abort_reuse_desyncs]);
       [expect_conditional_must]: at MUST-only it is conditional on the
-      contract "the client keeps sending".  [expect_sender_not_enough]:
+      contract "the client keeps sending".  [ob82] is a strengthened
+      model contract, not RFC 9110 §7.5 as stated: it drops the trigger
+      and the exception ([PSH1Adequacy.ob82_strong]).  So [expect_level]
+      separates the two readings of this table; it is not the RFC's
+      MUST/SHOULD boundary.  [expect_sender_not_enough]:
       a conformant client alone is not enough either. *)
 
 From Stdlib Require Import List Bool Arith Lia.
@@ -231,8 +239,12 @@ Qed.
 Definition xbeh : Type := list (qwrite * cact) * (nat -> sact).
 
 (** #82 (RFC 9110 §7.5, SHOULD): a client that receives a response while
-    still sending the request continues sending it.  In this model: every
-    request is sent in full. *)
+    still sending the request continues sending it, unless it receives an
+    explicit indication to the contrary.  In this model: every request is
+    sent in full.  That is a strengthened model contract: the trigger
+    (a response arrived during sending) and the exception are dropped,
+    and [xbeh] cannot represent either ([PSH1Adequacy.r82_unrep],
+    [PSH1Adequacy.ob82_strong]). *)
 Definition ob82 : oblig xbeh :=
   mkOblig 82 RSender Should (fun b => Forall (fun wa => snd wa = CSend) (fst b)).
 
@@ -315,7 +327,10 @@ Theorem expect_not_intrinsic_must : ~ Intrinsic (SysConf LMust xobls) (XSafe str
 Proof. intros H. exact (xb_abort_unsafe (H _ xb_abort_must)). Qed.
 
 (** And the level matters: the guarantee is intrinsic at MUST+SHOULD
-    and not at MUST only, on this table. *)
+    and not at MUST only, on this table.  Since [ob82] is strengthened,
+    this separates the contract reading of the table from its MUST-only
+    reading; it is not the RFC's MUST/SHOULD boundary
+    ([PSH1Adequacy.expect_full_not_intrinsic_rfc82]). *)
 Corollary expect_level :
   Intrinsic (SysConf LFull xobls) (XSafe strict) /\ ~ Intrinsic (SysConf LMust xobls) (XSafe strict).
 Proof. split; [apply expect_intrinsic_full|exact expect_not_intrinsic_must]. Qed.

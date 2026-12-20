@@ -14,7 +14,10 @@ PS-I 证明的是 `Covered(P) ∧ Covered(Q) ⇒ Safe(P, Q)`，其中 Safe 指 P
 | `theories/PSConform.v` | 与协议无关：义务强度、符合性级别、角色；S/M/I 三个行为集合与迁移方向；三类保证的定义与关系、反例 |
 | `theories/PSH1Conform.v` | fv-http 实例：`Allowed` 作为 S、profile 作为 M、nginx/HAProxy 函数模型作为 I；Expect/100-continue 的按角色、按强度的义务表 |
 
-`theories/PS*.v` 现有 97 条结果，全部 `Closed under the global context`（`scripts/check-ps.sh`）。没有修改任何已有定义。
+本阶段新增 47 条（PSConform 18、PSH1Conform 29），`theories/PS*.v` 累计 99 条（原文误写为 97，PS-F04 更正），全部 `Closed under the global context`（`scripts/check-ps.sh`）。没有修改任何已有定义。
+
+<!-- ps-count: PSConform PSH1Conform = 47 -->
+<!-- ps-count: PSDefs PSH1 PSConform PSH1Conform = 99 -->
 
 ## PS11 规范义务分类
 
@@ -78,11 +81,13 @@ Theorem h1_intrinsic_framing :
 
 **任意两个符合 `Allowed` 的请求读方**（不限于 profile，可以非确定地选拒绝状态码、可以在允许时等待）在共同接受时剩余字节相同、请求满足 `req_sim`，同一连接上的请求序列可比。证明是 `down_transfer2` 的实例：`rfc_in_down`（S ⊆ ↓M）、`profiles_coaccept`（M 上成立，即 `PSH1.h1_coaccept_unique`）、`coaccept_antitone`。
 
-它在什么级别上是内在的：`Allowed` 的接受分支 `Req lenient_req` 包含 RFC 给接收方的 MAY 选择，也包含接收方 SHOULD 的两种取值（例如 RFC 9112 §2.2「SHOULD 忽略请求行前至少一个空行」，`skip_leading_empty` 两种取值都在内），只排除 MUST 禁止的读法。所以这是 **MUST 级**的内在性质，按 `intrinsic_level` 也是 MUST+SHOULD 级的。
+它在什么级别上是内在的：`Allowed` 的接受分支 `Req lenient_req` 包含 RFC 给接收方的 MAY 选择，也包含接收方 SHOULD 的两种取值（例如 RFC 9112 §2.2「SHOULD 忽略请求行前至少一个空行」，`skip_leading_empty` 两种取值都在内），也排除了 MUST 禁止的读法。所以这是**相对 `Allowed` 的内在分帧性质**。将其归属于 RFC MUST 级符合性，需要额外的规范覆盖证明或明确的充分性假设。
+
+> **PS-F05 更正（PS-II-B）。** 原文写「所以这是 MUST 级的内在性质」。这一推理不成立：`Allowed` 包含若干 MAY/SHOULD 选择，只说明它不比 MUST 级更严格**在这些点上**，并不说明它覆盖全部 MUST 符合行为。`RfcReader`/`Allowed` 与 `SysConf LMust` 之间目前没有形式桥梁。PS-II-B 进一步给出规范文本层面的反向证据：`Allowed` 拒绝 RFC 9112 §2.2（#10）、§3.2（#18）只以 SHOULD 要求拒绝的非文法输入（`PSH1Adequacy.allowed_rejects_ungrammatical`）；「MUST 级符合 ⊆ `Allowed`」因此记为 `UNKNOWN`（PS-F08）。桥梁的形式见 `PSH1Adequacy.must_framing_if_bridge`，见 [`ps-v3.md`](ps-v3.md) PS29。
 
 ## PS17 条件协议安全
 
-`PSConform.Conditional S C φ := ∀ b, S b → C b → φ b`，`C` 是规范之外的、显式记录的额外防御合同。实例见 PS19 的 Expect：在 MUST 级符合下，合同「客户端继续发送内容」（即 #82 的 SHOULD 被当作合同）给出条件安全（`expect_conditional_must`）。
+`PSConform.Conditional S C φ := ∀ b, S b → C b → φ b`，`C` 是规范之外的、显式记录的额外防御合同。实例见 PS19 的 Expect：在 MUST 级符合下，合同「客户端继续发送内容」（模型中的 `ob82`，它是 #82 的强化版本，见下文 PS-F06）给出条件安全（`expect_conditional_must`）。
 
 fv-http 已有的实现配对定理也属于这一类：前端写出受限（`qw_ok`、`qw_ok_ctl`、`qw_xok` 等写出谓词），后端在这个写出域上忠实（`faithful_on`）。这些写出谓词就是合同 `C`；PS-II-A 没有把它们逐条重写成 `Conditional`，只在 PS20 中这样归类。
 
@@ -113,16 +118,18 @@ fv-http 已有的实现配对定理也属于这一类：前端写出受限（`qw
 
 | 编号 | 角色 | 强度 | 原文 | 模型中的谓词 |
 | --- | --- | --- | --- | --- |
-| #82（RFC 9110 §7.5） | 发送方 | SHOULD | "A client that receives a response while it is still sending the associated request SHOULD continue sending that request unless it receives an explicit indication to the contrary" | 每条请求都完整发送（`CSend`） |
+| #82（RFC 9110 §7.5） | 发送方 | SHOULD | "A client that receives a response while it is still sending the associated request SHOULD continue sending that request unless it receives an explicit indication to the contrary" | 每条请求都完整发送（`CSend`）。**强化后的模型合同**：去掉了触发条件（发送期间收到响应）和例外（明确的相反指示），见 PS-F06 |
 | #100（RFC 9112 §9.3） | 接收方 | MUST | "A server MUST read the entire request message body or close the connection after sending its response" | 服务器从不跳过内容后继续读（`≠ SFinalSkip`） |
 | —（编号 0） | 发送方 | MUST | 发送方按文法生成报文 | 模型的写出谓词 `qw_ok_ctl`（是建模谓词，不是表中的单条要求） |
 
 性质 `XSafe`：在任意燃料下，后端读到的是客户端完整发出的请求序列的前缀。
 
 - `expect_intrinsic_full`：MUST+SHOULD 级符合时，在任意时机排程下成立（来自 `ExpectTiming.expect_timing_safe`）。
-- `expect_not_intrinsic_must`：MUST 级符合时不成立。见证是客户端看到最终响应后停发 POST 内容并在同一连接上发 `GET /evil`，服务器完全符合（读内容），只违反 #82 的 SHOULD（`ExpectTiming.expect_abort_reuse_desyncs`）。
+- `expect_not_intrinsic_must`：MUST 级符合时不成立。见证是客户端停发 POST 内容并在同一连接上发 `GET /evil`，服务器完全符合（读内容），只违反模型中的 `ob82`（`ExpectTiming.expect_abort_reuse_desyncs`）。`xbeh` 不记录客户端是否先收到了响应、是否收到相反指示，所以它是否违反 #82 原文，在这个载体上无法判断（PS-II-B：`PSH1Adequacy.r82_unrep`）。
 - `expect_conditional_must`：MUST 级下以「客户端继续发送」为合同时成立。
 - `expect_sender_not_enough`：发送方在 MUST+SHOULD 级完全符合，服务器跳过内容（违反 #100 的 MUST）时也不成立（`ExpectTiming.expect_skip_smuggles`）。所以这条保证需要两个角色共同承担。
+
+> **PS-F06 更正（PS-II-B）。** `ob82` 比 RFC 9110 §7.5 原文更强：原文只在「发送请求期间收到响应」时适用，并且有「收到明确相反指示」的例外；`ob82` 要求每条请求在任何情况下都完整发送。`expect_intrinsic_full` 的数学结论不变，但它是**相对强化后的模型合同 `ob82`** 的内在性；`expect_level` 区分的是这张表的强化合同读法与 MUST-only 读法，**尚不能直接解释为 RFC MUST 与 SHOULD 的真实分界**。按原文的 #82，即使在 MUST+SHOULD 级，这条保证也不是内在的（`PSH1Adequacy.expect_full_not_intrinsic_rfc82`）。见 [`ps-v3.md`](ps-v3.md) PS27。
 
 **限定。** 这些判断都**相对这张三条义务的表**。RFC 中是否还有别的条款（例如关于客户端停发内容后能否复用连接的 MUST）会改变 MUST 级的结论，这是 PS-II-B 的工作。所以对 PS01 的 K05，目前只能说：在这张表下，Expect 类 desync 的这一见证只违反 SHOULD；它是否违反某条 MUST 仍是 `UNKNOWN`。
 
@@ -130,7 +137,7 @@ fv-http 已有的实现配对定理也属于这一类：前端写出受限（`qw
 
 | PS-I 结论 | 原来的归属 | 现在的准确归属 |
 | --- | --- | --- |
-| `Ambiguity.req_unique`、`PSH1.h1_coaccept_unique` | 模型（任意两个 profile） | **协议内在（相对 `Allowed`，MUST 级）**：`h1_intrinsic_framing` 把它推广到任意两个符合 `Allowed` 的读方。归属到 RFC 原文还需要规范充分性假设（`Allowed` 的接受分支如实表达 RFC 9112 的请求文法、MAY 选择与 MUST 拒绝） |
+| `Ambiguity.req_unique`、`PSH1.h1_coaccept_unique` | 模型（任意两个 profile） | **相对 `Allowed` 的内在分帧性质**（PS-F05 更正：原文写「MUST 级」）：`h1_intrinsic_framing` 把它推广到任意两个符合 `Allowed` 的读方。归属于 RFC MUST 级符合性需要额外的规范覆盖证明或明确的充分性假设。归属到 RFC 原文还需要规范充分性假设（`Allowed` 的接受分支如实表达 RFC 9112 的请求文法、MAY 选择与 MUST 拒绝） |
 | `Stream.stream_comparable` | 模型 | 同上（`h1_intrinsic_framing` 第二项） |
 | `PSH1.ps1_conditional_framing` | 条件（前提 `Covered`） | 比内在结论适用面更大：`Covered` 严格弱于 RFC 符合（`rfc_reader_covered`、`lenient_not_rfc_reader`），所以它也覆盖某些不符合 RFC 的读方（例如接受 `ws_colon` 的读方） |
 | `PSH1.ps1_ambiguity_needs_uncovered` | 条件 | 加强为：存在边界歧义的两个读方，不可能都符合 `Allowed`（由 `rfc_reader_covered` 立即得到） |
@@ -138,7 +145,7 @@ fv-http 已有的实现配对定理也属于这一类：前端写出受限（`qw
 | PS08 非空性 | 模型 | S 内也非空：`strict` 与 `lenient_req` 都符合 `Allowed`，并且接受的语言不同（`rfc_accept_diff`）。PS-I 的 `h1_accept_diff` 用的 `lenient` 不在 S 内 |
 | 对 nginx、HAProxy 的分帧保证 | 未区分 | **实现级，经条件保证**：它们不被覆盖、nginx 不符合 `Allowed` 的接受分支，PS-I 的定理不能把它们当完整读方代入；fv-http 对它们的配对定理靠写出域的限制（PS17 的合同） |
 | PS01 K03、K18 的数学成分 | 与模型一致 | 「RFC 允许的读法之间没有共同接受时的边界歧义」是**相对 `Allowed` 的协议内在**性质；Kettle 所说的现实歧义需要至少一方不符合 `Allowed` |
-| PS01 K05（Lie 2） | 一致；客户端动作的 RFC 地位 `UNKNOWN` | 在三条义务的表下：MUST+SHOULD 级内在安全，MUST 级不内在，MUST 级加合同「客户端继续发送」后条件安全。表是否完整是 PS-II-B 的工作 |
+| PS01 K05（Lie 2） | 一致；客户端动作的 RFC 地位 `UNKNOWN` | 在三条义务的表下：强化合同 `ob82` 读法下内在安全，MUST 级不内在，MUST 级加合同「客户端继续发送」后条件安全。`ob82` 是强化合同（PS-F06），按 #82 原文的重新评价见 [`ps-v3.md`](ps-v3.md) PS30 |
 
 **这一阶段的结论。** 一条模型中证明的安全性质可以归属于协议规范本身，需要三个条件：
 
@@ -146,7 +153,7 @@ fv-http 已有的实现配对定理也属于这一类：前端写出受限（`qw
 2. S 在模型 M 的向下闭包内，并且性质对相应的序反单调（或者 S ⊆ M）；
 3. 说明是在哪个符合级别上（MUST 或 MUST+SHOULD），以及义务由哪些角色承担。
 
-PS-I 的分帧结论满足这三条，在 MUST 级成为相对 `Allowed` 的协议内在性质。Expect 的结论只在 MUST+SHOULD 级是内在的。nginx、HAProxy 的结论不能归属到协议，只能是实现级、经条件保证的。
+PS-I 的分帧结论满足前两条，是相对 `Allowed` 的内在分帧性质。将其归属于 RFC MUST 级符合性，需要额外的规范覆盖证明或明确的充分性假设（PS-F05）。Expect 的结论在强化合同 `ob82` 的读法下是内在的，在 MUST 级不是；这不是 RFC 原文的 MUST/SHOULD 分界（PS-F06）。nginx、HAProxy 的结论不能归属到协议，只能是实现级、经条件保证的。
 
 ## 待办
 

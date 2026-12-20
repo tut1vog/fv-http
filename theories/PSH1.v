@@ -161,8 +161,9 @@ Proof.
 Qed.
 
 (** A co-accepted input on which a framing choice is taken: RFC 9112
-    §6.3 lets a server reject a request with both Transfer-Encoding and
-    Content-Length, or frame it by Transfer-Encoding and close.  [te_cl]
+    §6.1 lets a server reject a request with both Transfer-Encoding and
+    Content-Length, or process it by Transfer-Encoding alone; either way
+    the server must close the connection after responding.  [te_cl]
     is [strict] with that one choice turned on; it and [lenient] differ
     in many other choices and both accept [x_te_cl], with the chunked
     framing (the Content-Length of 99 would take the whole input) and the
