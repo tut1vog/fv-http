@@ -22,4 +22,4 @@ HAProxy 与 curl 的目录在这次整理中只是整体搬动（原 `haproxy-c/
 
 - `dune build`：核心理论、各实现的协议层模型、nginx 的纯模型 `implementations/nginx/model` 与桥接 `implementations/nginx/bridge`。不需要 VST，修改 HTTP 理论只重编这些。
 - `make -C implementations/nginx [U=<单元>]`、`make -C implementations/haproxy`、`make -C implementations/haproxy/h1`、`make -C implementations/curl`：各实现的代码层证明，各用自己的工具链，互不依赖。
-- CI：`build` 与审计任务跑 dune 部分；`nginx-vst`、`haproxy-vst`、`curl-vst` 各自从干净检出构建一个实现的代码层证明，工具链按 `flake.nix` 与 `flake.lock` 缓存。
+- CI：`build` 与审计任务跑 dune 部分；`nginx-vst`、`haproxy-vst`、`curl-vst` 汇总各实现的代码层证明，工具链按 `flake.nix` 与 `flake.lock` 缓存。代码层证明按目标（nginx 的每个单元、`haproxy/main`、`haproxy/h1`、`curl/main`）增量构建，每个目标在全新检出上从头构建；输入与 main 上一次可信运行逐字节相同的目标复用其结果（`docs/ci.md`）。

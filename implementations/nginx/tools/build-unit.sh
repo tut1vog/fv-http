@@ -7,13 +7,26 @@
 #      the nginx 1.31.10 source tree in $NGINX_SRC (tools/nginx-src.sh);
 #   3. generate theories/X.v from c/X.c with clightgen for every module X the
 #      theories name (the Clight AST is generated, as in fv-nginx);
-#   4. compile every .v, then audit the statements of result.json (tools/audit.py).
+#   4. compile every .v, then audit the statements of result.json (tools/audit.py);
+#   a unit whose inputs are unchanged since its last passing build is reused (below).
 # Toolchain: `nix develop .#nginx` (Rocq 9.1.1, VST 2.17, CompCert 3.18 arm64-macosx).
 # usage: tools/build-unit.sh UNIT
 set -eu
 U=$1
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 B=$ROOT/_build/$U
+# Local reuse: a unit whose input fingerprint (scripts/vst/vstplan.py: every
+# file it stages, hashed as it is on disk, the toolchain and the build
+# scripts) equals the one its last passing build here recorded is not
+# rebuilt: its audit line is printed again.  FV_NO_REUSE=1 rebuilds; CI
+# always sets it (scripts/vst/build-target.sh) and reuses through its own
+# ledger of trusted results instead (docs/ci.md).
+STAMP=$(python3 "$ROOT/../../scripts/vst/vstplan.py" fp "nginx/$U" 2>/dev/null || echo none)
+if [ -z "${FV_NO_REUSE:-}" ] && [ "$STAMP" != none ] && [ -f "$B/.stamp" ] && [ "$(cat "$B/.stamp")" = "$STAMP" ] && [ -f "$B/audit.line" ]; then
+  echo "$U: inputs unchanged since its last passing build here (fingerprint $STAMP), audit reused"
+  cat "$B/audit.line"
+  exit 0
+fi
 rm -rf "$B"; mkdir -p "$B/theories" "$B/c" "$B/scripts"
 awk -F'\t' -v u="$U" '$1 == u && $2 != "not-ported" && $2 != "replaced" && $2 != "difftest" { print $2 "\t" $3 "\t" $4 "\t" $5 }' "$ROOT/units.tsv" |
 while IFS="$(printf '\t')" read -r role orig ported sum; do
@@ -49,4 +62,6 @@ done
 rocq makefile -f _CoqProject.check -o Makefile.check
 ulimit -s 65520 2>/dev/null || true
 make -f Makefile.check ${MAKE_JOBS:+-j$MAKE_JOBS}
-python3 "$ROOT/tools/audit.py" "$B"
+python3 "$ROOT/tools/audit.py" "$B" > "$B/audit.line" || { cat "$B/audit.line"; exit 1; }
+cat "$B/audit.line"
+[ "$STAMP" = none ] || echo "$STAMP" > "$B/.stamp"

@@ -1,4 +1,6 @@
 # Build the VST proofs.  Run inside `nix develop .#vst` after ./setup.sh.
+# TIMECMD (CI: scripts/vst/time.sh) wraps each coqc call to time it.
+TIMECMD ?=
 DEPS := _deps
 CC_DIR := $(DEPS)/inst/lib/compcert/coq
 VST_DIR := $(DEPS)/VST
@@ -17,28 +19,28 @@ all: proofs/verif_strnum.vo proofs/verif_strparse.vo proofs/verif_clength.vo \
 _build/fvhttp/%.v: ../../theories/%.v
 	mkdir -p _build/fvhttp && cp $< $@
 _build/fvhttp/Bytes.vo: _build/fvhttp/Bytes.v
-	coqc $(FLAGS) $<
+	$(TIMECMD) coqc $(FLAGS) $<
 _build/fvhttp/CurlCore.vo: _build/fvhttp/CurlCore.v _build/fvhttp/Bytes.vo
-	coqc $(FLAGS) $<
+	$(TIMECMD) coqc $(FLAGS) $<
 
 c/curl.v: c/curl.c
 	$(DEPS)/inst/bin/clightgen -normalize -o $@ $<
 c/curl.vo: c/curl.v
-	coqc $(FLAGS) $<
+	$(TIMECMD) coqc $(FLAGS) $<
 
 proofs/verif_strnum.vo: proofs/verif_strnum.v c/curl.vo _build/fvhttp/CurlCore.vo
-	coqc $(FLAGS) $<
+	$(TIMECMD) coqc $(FLAGS) $<
 proofs/verif_strparse.vo: proofs/verif_strparse.v proofs/verif_strnum.vo
-	coqc $(FLAGS) $<
+	$(TIMECMD) coqc $(FLAGS) $<
 proofs/verif_clength.vo: proofs/verif_clength.v proofs/verif_strparse.vo
-	coqc $(FLAGS) $<
+	$(TIMECMD) coqc $(FLAGS) $<
 
 proofs/verif_verify_header.vo: proofs/verif_verify_header.v proofs/verif_strnum.vo
-	coqc $(FLAGS) $<
+	$(TIMECMD) coqc $(FLAGS) $<
 proofs/chunk_steps.vo: proofs/chunk_steps.v _build/fvhttp/CurlCore.vo
-	coqc $(FLAGS) $<
+	$(TIMECMD) coqc $(FLAGS) $<
 proofs/verif_chunk.vo: proofs/verif_chunk.v proofs/chunk_steps.vo proofs/verif_strparse.vo proofs/verif_verify_header.vo
-	coqc $(FLAGS) $<
+	$(TIMECMD) coqc $(FLAGS) $<
 
 clean:
 	rm -rf _build proofs/*.vo proofs/*.glob proofs/.*.aux proofs/*.vok proofs/*.vos c/*.vo c/*.glob c/.*.aux *.vo *.glob .*.aux *.vok *.vos c/*.vok c/*.vos
