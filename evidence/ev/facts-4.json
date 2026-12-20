@@ -1,0 +1,75 @@
+{
+  "schema": "EV-F05：最接近先例的直接源码核查（docs/ev-protocol-v4.md §5）",
+  "cases": [],
+  "facts": [
+    {
+      "id": "F-LIT-16",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "lean-http1 的 no_desync（2026-09-28 首次提交，58a8184）：对抽象消息记录 Msg（字段已解析），只要一致性函数 frame 不拒绝，信任 Content-Length 的读法与信任 Transfer-Encoding 的读法给出相同的分帧判定。比较的是同一个一致性函数下的两种读法，输入是已解析的记录而不是字节。",
+      "lit": {
+        "kind": "relation",
+        "relation": "equivalent",
+        "math_level": "mathematical"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-LEANHTTP1-SRC",
+          "locator": "Http1/Framing.lean:180（58a8184 起）",
+          "quote": "theorem no_desync (m : Msg) (h : frame m ≠ Framing.reject) : readerCL m = readerTE m"
+        },
+        {
+          "source": "SRC-LIT-LEANHTTP1-SRC",
+          "locator": "提交 58a8184 标题",
+          "quote": "Framing spec + no_desync: on every message the checker accepts, the CL-trusting and TE-trusting readers agree"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-17",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "lean-http1 的消息边界定理（2026-09-28，84e4488、18ab615）：把头部块序列化后接上 n 字节内容或 chunked 内容，再接任意后续字节，读回的恰好是原来的行、内容与后续字节。这是序列化后再解析的往返性质，对象是规范序列化的消息，不比较两个读法。",
+      "lit": {
+        "kind": "relation",
+        "relation": "implies",
+        "math_level": "mathematical"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-LEANHTTP1-SRC",
+          "locator": "Http1/Message.lean，message_boundary_length",
+          "quote": "readHeadAndBody (Framing.length body.length) (serBlock lines ++ (body ++ rest))"
+        },
+        {
+          "source": "SRC-LIT-LEANHTTP1-SRC",
+          "locator": "Http1/Message.lean，注释",
+          "quote": "A length-delimited message occupies a determined prefix."
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-18",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "lean-http1 的字段与整条消息定理（2026-09-28，65968fb）：规范字段序列化后只有一种读法；请求行与规范字段序列化成头部块、接 n 字节内容与任意后续字节，读回的恰好是请求行、字段、内容与后续字节。仍是往返性质，前提是字段规范、不含 CR。",
+      "lit": {
+        "kind": "relation",
+        "relation": "implies",
+        "math_level": "mathematical"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-LEANHTTP1-SRC",
+          "locator": "Http1/Field.lean:67",
+          "quote": "theorem parseField_serField (f : Field) (hc : Canonical f) : parseField (serField f) = some f"
+        },
+        {
+          "source": "SRC-LIT-LEANHTTP1-SRC",
+          "locator": "提交 65968fb 标题",
+          "quote": "Close the last gap: header fields have one reading (parseField_serField), and the full bytes→fields capstone"
+        }
+      ]
+    }
+  ]
+}
