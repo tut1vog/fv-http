@@ -6,8 +6,9 @@
 # other, and only the bridges theories/IPBridge.v and
 # theories/IPAuthBridge.v (IP-III-B: HopSpec / Conforms) import SD
 # modules; the theorem names docs/ip-v1.md (IP-I), docs/ip-v2.md
-# (IP-II-A), docs/ip-v3.md (IP-II-B), docs/ip-v4.md (IP-III-A) and
-# docs/ip-v5.md (IP-III-B) cite exist in the sources.
+# (IP-II-A), docs/ip-v3.md (IP-II-B), docs/ip-v4.md (IP-III-A),
+# docs/ip-v5.md (IP-III-B) and docs/ip-v6.md (IP-IV-A) cite exist in
+# the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -41,12 +42,12 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIP.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIP.v")
-[ "$n" -ge 545 ] || { echo "error: only $n IP results found" >&2; exit 1; }
+[ "$n" -ge 635 ] || { echo "error: only $n IP results found" >&2; exit 1; }
 check_closed "intent-preservation" "$tmp/CheckIP.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md docs/ip-v4.md docs/ip-v5.md; do
+for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md docs/ip-v4.md docs/ip-v5.md docs/ip-v6.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
