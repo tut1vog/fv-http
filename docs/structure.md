@@ -176,7 +176,7 @@
 | `theories/Tunnel.v` | 隧道（Upgrade/101）：前端恰在看到 101 时切换则后端读到转发请求的前缀且隧道字节一致（`tunnel_agree`）；前端只看 Upgrade 请求头就切换、后端拒绝时，后端把隧道字节读成请求（`ws_smuggle`） |
 | `theories/Reads.v` | 以「读」为单位的接收方：缓冲读取与拼接后的 `stream` 完全相同、与切分无关（`rd_stream_concat`、`rd_split_invariant`）；丢弃同一次读剩余字节的偏差使结果依赖切分（`rd_drop_split_matters`） |
 | `theories/H2Wire.v`、`theories/H2Msg.v` | HTTP/2 线格式（帧、字段块、一条流的报文）与报文层（字段列表何时是合法请求）；边界由长度前缀决定，决策点只决定接受与否；HEADERS 带 PRIORITY 标志时先去 padding 再去 5 个优先级字节（`strip_headers`、`demo_prio_*`）；http(s) 请求的空 `:path` 在与 profile 无关的一层就被拒绝（`accepted_http_path_nonempty`） |
-| `theories/H2Frame.v`、`H2State.v`、`H2Flow.v`、`H2Settings.v` | HTTP/2 帧层全集与错误分级、流状态机与 RST_STREAM/GOAWAY、流控窗口、SETTINGS 与 PING（H2-S1–S4）；CONTINUATION 不引起状态转移（`continuation_no_transition`），stream 0 上的 SETTINGS/PING/WINDOW_UPDATE/GOAWAY 是连接级帧（`stream0_connection_frames`）；流控分接收与发送两个方向，DATA 只动接收窗口、WINDOW_UPDATE 只动发送窗口（`data_moves_only_receive`、`window_update_moves_only_send`），新流取当前的初始窗口（`new_stream_uses_current_initial`） |
+| `theories/H2Frame.v`、`H2State.v`、`H2Flow.v`、`H2Settings.v` | HTTP/2 帧层全集与错误分级、流状态机与 RST_STREAM/GOAWAY、流控窗口、SETTINGS 与 PING（H2-S1–S4）；CONTINUATION 不引起状态转移（接收 `continuation_no_transition`，发送 `send_step_cont`；旧发送表 `send_step_core`，ES221），stream 0 上的 SETTINGS/PING/WINDOW_UPDATE/GOAWAY 是连接级帧（`stream0_connection_frames`）；流控分接收与发送两个方向，DATA 只动接收窗口、WINDOW_UPDATE 只动发送窗口（`data_moves_only_receive`、`window_update_moves_only_send`），新流取当前的初始窗口（`new_stream_uses_current_initial`） |
 | `theories/H2Resp.v`、`H2Push.v` | HTTP/2 响应方向（带请求方法：HEAD 与 CONNECT 2xx 的无内容规则）、中间响应（1xx 不能结束流、不支持 101、「终响应头」与「完整响应」分开）、CONNECT、cookie 拼接（H2-S5）与服务器推送的接收规则（H2-S6） |
 | `theories/H2Send.v`、`H2Enc.v` | HTTP/2 发送方：帧级规则与连接前导（H2-S7a）、报文级规则与 HPACK 编码器（H2-S7b） |
 | `theories/H2Errata.v` | RFC 9113 对 idle 流上 DATA 的两条 MUST 只在 §5.4 下一致，按 §5.4 读而不是近似 |
@@ -287,9 +287,13 @@
 | `theories/ESFlow.v` | ES201–ES206：流量控制模型 `fstate`、`fstep`（DATA、WINDOW_UPDATE、SETTINGS、在途队列），`fstep_base`、`frun_base`、`send_windows`、`send_nonpos`、`send_negative`、`recv_late`；见 `docs/execution-semantics-v21.md` |
 | `theories/ESFlowMain.v` | ES207、ES208、ES210、INV92–INV98、INV100：三种交换性 `Enab`、`StateComm`、`ObsComm`，`send_send_enab_iff`、`send_send_comm`、`send_send_slots`，记账 `conn_accounting`、`str_accounting`，总定理 `es210`、`es210_es200` |
 | `theories/ESFlowWitness.v` | ES205、ES206、ES209：`fw_race`、`fw_state_not_obs`、`fw_obs_not_state`、`fw_negative`、`fw_late` |
-| `theories/ESFrame.v` | ES211–ES218：抽象帧 `xframe`、编码 `xwire`、三种长度 `plen`、`fclen`、`clen`、`len3`，逐流帧自动机 `sauto`、`sfold`，帧模型 `xstate`、`xsend`、`xrecv`、`xstep`、`xrun`，对应 `cont_xwire`、`sauto_h2state`、`h2state_cont_gap`、`xrun_flow`；见 `docs/execution-semantics-v22.md` |
+| `theories/ESFrame.v` | ES211–ES218：抽象帧 `xframe`、编码 `xwire`、三种长度 `plen`、`fclen`、`clen`、`len3`，逐流帧自动机 `sauto`、`sfold`，帧模型 `xstate`、`xsend`、`xrecv`、`xstep`、`xrun`，对应 `cont_xwire`、`sauto_h2state`、`sauto_h2state_all`、`h2state_cont_gap`、`xrun_flow`；见 `docs/execution-semantics-v22.md` |
 | `theories/ESFrameMain.v` | ES220、INV102–INV108、INV110：`own_unique`、`block_exclusive`、`block_order`、`body_order`、`len_stream`、`len_inflight`、`no_send_after_end`、`deliver_complete`，总定理 `es220`、`es220_es200` |
 | `theories/ESFrameWitness.v` | ES219：`fx_multi`、`fx_split`、`fx_malformed`、`fx_decode_error` |
+| `theories/ESMsg.v` | ES222–ES226、ES227（部分）：响应合法性 `RespValid`、`StatusSec`、`StatusVal`、`FieldOK`、`CLOK`、`NoContent`，判定 `resp_check` 与 `resp_check_iff`，投影 `to_rmsg`、`valid_project`；见 `docs/execution-semantics-v23.md` |
+| `theories/ESMsgFrame.v` | ES227、ES229、INV118：单流帧语义 `lscan`、`ldec`、`mfold`、`reasm`，`on_block_mblock`、`rnext_lscan`，重新分帧 `Refr` 与 `framing_invariance`，`EncOK`、`canon`、`realize` |
+| `theories/ESMsgMain.v` | ES228、ES230、INV115、INV120：`vdel`、`vdel_iff`、`es228_step`、`levels`、`body_len`，总定理 `es230` |
+| `theories/ESMsgWitness.v` | ES-VI-D2 的实例：`mw_refr`、`mw_complete_invalid`、`mw_messages` |
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
@@ -304,6 +308,7 @@
 | `theories/INVMuxTerm.v` | INV81–INV89、ES197：联合不变量 `TInv`、`tinv`、`tinv_run`，归属 `rst_owned`、`goaway_owned`，`gaway_mono`；处理证据 `evid`、合同 `Honest`、`evid_unproc_sound`、`evid_possible_open`、`done_stays`；见 `docs/inv-v9.md` |
 | `theories/INVFlow.v` | INV91、INV99：流量控制联合不变量 `FInv`、`SlotOK`，逐事件保持 `finv_send`、`finv_recv`、`finv_set`、`finv_uarr`、`finv_ft`，`finv`、`finv_run`；见 `docs/inv-v10.md` |
 | `theories/INVFrame.v` | INV101、INV109：帧层联合不变量 `XInv`、`SlotX`、`StrOK`，逐事件保持 `xinv_lift`、`xinv_send`、`xinv_recv`，`xinv_step`、`xinv_run`、`xinv_reach`；见 `docs/inv-v11.md` |
+| `theories/INVMsg.v` | INV111、INV114、INV117、INV119：消息语义联合不变量 `MsgInv`、`Phase`，`rout_mstep`、`msginv_run`、`xrecv_keeps_head`、`malformed_no_delivery`；见 `docs/inv-v12.md` |
 | `theories/INVChain.v` | INV31–INV38：来源关系 `HasSrc`、`Complete`、`Causal` 与反例；两段对应复合 `Comp`、`owned_comp`、`amo_comp`、`order_comp`、反例 `amo_comp_fails`；有限链 `CReach`、`owned_chain`；终止唯一 `TermUnique`、`term_snoc`；观察投影 `owned_map`、`partial_trace_transfer` |
 | `theories/INVEvent.v` | INV22–INV27：事件对应 `Owned`、`AtMostOnce`、`PartialMatch`，义务 `Open`、`Terminated`，扩展下的稳定 `partial_snoc`、`owned_unstable`；观察模拟 `ObsFwdSim`、迹迁移 `trace_transfer`、反例 `state_sim_not_trace`；`inv_map` |
 | `theories/INVRetry.v` | INV28：`RStep`、`ZStep` 接入框架（`rauth_reach`、`safe_ind`、`safe_logical_amo_inv`、`zinv_ind`、`z_safe_inv`） |

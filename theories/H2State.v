@@ -157,7 +157,17 @@ Definition send_end_stream (st : sstate) : sstate :=
   | s => s
   end.
 
-Definition send_step (r : role) (st : sstate) (f : frame) : step_result :=
+(** [send_step_core] is the table above for every frame type.  Before
+    ES221 it was [send_step] itself, and it treated a CONTINUATION as an
+    ordinary frame on the stream: after a HEADERS frame with END_STREAM
+    and without END_HEADERS the stream is half-closed (local) or closed,
+    and the core table forbids the CONTINUATION frames that RFC 9113
+    §6.10 requires to finish the field block ([send_core_cont_gap]).
+    [send_step] now handles CONTINUATION the way [recv_step] does
+    (§5.1: "CONTINUATION frames do not cause state transitions"), and
+    agrees with the core table on every other frame
+    ([send_step_noncont]). *)
+Definition send_step_core (r : role) (st : sstate) (f : frame) : step_result :=
   let t := f_type f in
   if Nat.eqb t FT_PRIORITY then StepTo st
   else
@@ -191,6 +201,33 @@ Definition send_step (r : role) (st : sstate) (f : frame) : step_result :=
         else StepTo StHCRemote
     | StClosed => StepForbidden
     end.
+
+(** ES221: a CONTINUATION continues the field block of the HEADERS (or
+    PUSH_PROMISE) it follows and moves no stream; whether one may be
+    sent at all is the framing rule of [H2Frame.cont_step].  On an idle
+    stream there is no HEADERS it could belong to. *)
+Definition send_step (r : role) (st : sstate) (f : frame) : step_result :=
+  if Nat.eqb (f_type f) FT_CONTINUATION then
+    match st with StIdle => StepForbidden | _ => StepTo st end
+  else send_step_core r st f.
+
+Theorem send_step_noncont r st f :
+  Nat.eqb (f_type f) FT_CONTINUATION = false -> send_step r st f = send_step_core r st f.
+Proof. intros H. unfold send_step. rewrite H. reflexivity. Qed.
+
+Theorem send_step_cont r st f :
+  Nat.eqb (f_type f) FT_CONTINUATION = true -> st <> StIdle -> send_step r st f = StepTo st.
+Proof. intros H N. unfold send_step. rewrite H. destruct st; [contradiction|reflexivity..]. Qed.
+
+(** The gap the correction removes: after HEADERS with END_STREAM and
+    without END_HEADERS, the core table forbids the CONTINUATION. *)
+Theorem send_core_cont_gap r st f :
+  Nat.eqb (f_type f) FT_CONTINUATION = true -> (st = StHCLocal \/ st = StClosed) ->
+  send_step_core r st f = StepForbidden /\ send_step r st f = StepTo st.
+Proof.
+  intros H [-> | ->]; unfold send_step, send_step_core; rewrite H;
+    apply Nat.eqb_eq in H; rewrite H; split; reflexivity.
+Qed.
 
 (** ** The connection
 
@@ -351,7 +388,8 @@ Qed.
 Theorem closed_is_terminal_send r f st :
   send_step r StClosed f = StepTo st -> st = StClosed.
 Proof.
-  unfold send_step.
+  unfold send_step, send_step_core.
+  destruct (Nat.eqb (f_type f) FT_CONTINUATION); [intros H; injection H as <-; reflexivity|].
   destruct (Nat.eqb (f_type f) FT_PRIORITY);
     [intros H; injection H as <-; reflexivity|discriminate].
 Qed.
@@ -363,10 +401,12 @@ Theorem priority_always_allowed p r st f :
   Nat.eqb (f_type f) FT_PRIORITY = true ->
   recv_step p r st f = StepTo st /\ send_step r st f = StepTo st.
 Proof.
-  intros H. unfold recv_step, send_step.
+  intros H. unfold recv_step, send_step, send_step_core.
   assert (K : known_type (f_type f) = true).
   { apply Nat.eqb_eq in H. unfold known_type. rewrite H. reflexivity. }
-  rewrite K, H. cbn. split; reflexivity.
+  assert (C : Nat.eqb (f_type f) FT_CONTINUATION = false).
+  { apply Nat.eqb_eq in H. rewrite H. reflexivity. }
+  rewrite K, H, C. cbn. split; reflexivity.
 Qed.
 
 (** §5.1, §5.5: "Receipt of frames for which the semantics are unknown

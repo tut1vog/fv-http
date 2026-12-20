@@ -269,10 +269,10 @@ Theorem sauto_h2state p f p' : isdata f = true \/ (exists fr eh es pd, xk f = XH
 Proof.
   intros K. destruct p as [|b|]; destruct f as [sid [fr eh es pd|fr eh|d es pd]]; cbn; try discriminate;
     try (destruct K as [K|(? & ? & ? & ? & K)]; discriminate).
-  - intros H. injection H as <-. unfold H2State.send_step. cbn [xwire H2Wire.f_type xtype xk].
+  - intros H. injection H as <-. unfold H2State.send_step, H2State.send_step_core. cbn [xwire H2Wire.f_type xtype xk].
     pose proof (xwire_es (mkXF sid (XHead fr eh es pd))) as E. cbn in E. unfold xwire, xtype in E. cbn in E. rewrite E.
     destruct eh, es; reflexivity.
-  - intros H. injection H as <-. unfold H2State.send_step. cbn [xwire H2Wire.f_type xtype xk].
+  - intros H. injection H as <-. unfold H2State.send_step, H2State.send_step_core. cbn [xwire H2Wire.f_type xtype xk].
     pose proof (xwire_es (mkXF sid (XData d es pd))) as E. cbn in E. unfold xwire, xtype in E. cbn in E. rewrite E.
     destruct es; reflexivity.
 Qed.
@@ -281,16 +281,37 @@ Qed.
     DATA, as [sauto] does. *)
 Theorem h2state_closed_forbids f : isdata f = true \/ (exists fr eh es pd, xk f = XHead fr eh es pd) ->
   H2State.send_step H2State.RServer H2State.StClosed (xwire f) = H2State.StepForbidden /\ sauto SPEnd f = None.
-Proof. intros _. destruct f as [sid [fr eh es p|fr eh|d es p]]; split; reflexivity. Qed.
+Proof.
+  intros K. destruct f as [sid [fr eh es p|fr eh|d es p]]; [split; reflexivity| |split; reflexivity].
+  destruct K as [K|(? & ? & ? & ? & K)]; discriminate.
+Qed.
 
-(** A gap in [H2State]: a HEADERS frame with END_STREAM and without
-    END_HEADERS closes the stream there, and [H2State.send_step] then
-    forbids the CONTINUATION frames that RFC 9113 §6.10 requires to
-    finish the field block.  [sauto] lets them through. *)
+(** The gap ES221 removed from [H2State]: a HEADERS frame with
+    END_STREAM and without END_HEADERS closes the stream there, and the
+    old table, kept as [H2State.send_step_core], then forbids the
+    CONTINUATION frames that RFC 9113 §6.10 requires to finish the field
+    block.  [sauto] lets them through, and so does the corrected
+    [H2State.send_step]. *)
 Theorem h2state_cont_gap sid fr eh :
-  H2State.send_step H2State.RServer (h2s (SPBlk true)) (xwire (mkXF sid (XCont fr eh))) = H2State.StepForbidden /\
-  sauto (SPBlk true) (mkXF sid (XCont fr eh)) = Some (if eh then SPEnd else SPBlk true).
-Proof. split; reflexivity. Qed.
+  H2State.send_step_core H2State.RServer (h2s (SPBlk true)) (xwire (mkXF sid (XCont fr eh))) = H2State.StepForbidden /\
+  sauto (SPBlk true) (mkXF sid (XCont fr eh)) = Some (if eh then SPEnd else SPBlk true) /\
+  H2State.send_step H2State.RServer (h2s (SPBlk true)) (xwire (mkXF sid (XCont fr eh))) =
+    H2State.StepTo (h2s (if eh then SPEnd else SPBlk true)).
+Proof. destruct eh; repeat split; reflexivity. Qed.
+
+(** ES221: after the correction, every step of [sauto] (HEADERS,
+    CONTINUATION and DATA) is a step of [H2State.send_step]. *)
+Theorem sauto_h2state_all p f p' :
+  sauto p f = Some p' -> H2State.send_step H2State.RServer (h2s p) (xwire f) = H2State.StepTo (h2s p').
+Proof.
+  intros H. destruct f as [sid [fr eh es pd|fr eh|d es pd]] eqn:F.
+  - rewrite <- F in H. rewrite <- F. assert (K : isdata f = true \/ exists fr eh es pd, xk f = XHead fr eh es pd)
+      by (right; subst f; do 4 eexists; reflexivity). exact (sauto_h2state p f p' K H).
+  - destruct p as [|b|]; cbn in H; try discriminate. injection H as <-.
+    unfold H2State.send_step. cbn [xwire H2Wire.f_type xtype xk]. destruct b, eh; reflexivity.
+  - rewrite <- F in H. rewrite <- F. assert (K : isdata f = true \/ exists fr eh es pd, xk f = XHead fr eh es pd)
+      by (left; subst f; reflexivity). exact (sauto_h2state p f p' K H).
+Qed.
 
 (** ** ES217: messages *)
 
