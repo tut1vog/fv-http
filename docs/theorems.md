@@ -105,7 +105,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES150）
+## 7. 执行语义 ES（ES01–ES160）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -168,9 +168,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESGen.gen_src`、`ESGen.gen_queue` | 每个交付的响应恰有一个生成它的请求（后端记录给出）；生成来源与前端队列给出的对应一致 | 读方合同、报文合同 |
 | `ESGen.gen_e2e`、`ESGen.gen_e2e_full`、`ESGen.gen_owned` | 交给客户端 c 的响应恰有一个生成来源请求，且该请求由 c 发出（`Delivered e c ⇒ ∃! p, GeneratedFor e p ∧ Origin p c`）；经 INV-IV 的复合得到 | 读方合同、报文合同 |
 | `ESGenWitness.gen_full_run` | 中间与最终响应都由后端生成并交付给发出请求的客户端，另一请求未完成 | 具体实例 |
+| `ESBytes.bytes_proj`、`ESBytes.bytes_resp_proj`、`ESBytes.bread_enabled` | 字节层执行观察模拟到生成模型与响应模型；前端能执行的读取总是生成模型的读取 | 无 |
+| `ESBytes.binv`、`ESBytes.bread_exact`、`ESBytes.bread_fin` | 未读字节恰是已生成未读响应的写入；一次读取恰好消耗读位置上响应的写入并读回它（到 `eqv`），按解析结果更新队列与抽象模型一致 | 读方分帧合同、上下文一致、请求读方合同 |
+| `ESBytes.bytes_unread`、`ESBytes.bytes_tiling`、`ESBytes.bytes_owned` | 槽位字节流按响应切成首尾相接的区间，每个位置唯一属于一个已生成响应；未读字节从读位置那个响应的区间起点开始 | 同上；合格写入非空 |
+| `ESBytes.bytes_queue`、`ESBytes.bytes_e2e`、`ESBytes.bytes_e2e_full` | 生成来源与队列一致、端到端唯一归属、完整链在字节层成立，交付的解析结果与生成响应相关 | 同上 |
+| `ESBytes.stop_no_read`、`ESBytes.stop_persist` | 读方说不再按 HTTP 读之后，该槽位不再读取，直到重新打开 | 无 |
+| `ESBytesRFC.rfc_online`、`ESBytesRFC.resp_app`、`ESBytesRFC.rfc_read_written` | RFC 写方 `rser` 与参考读方 `spec_resp` 满足在线分帧合同：任意前缀上要么等待，要么读出所写响应并停在结尾；完整写入一定读出 | 写方合同 `rwok` |
+| `ESBytesRFC.written_exchange`、`ESBytesRFC.written_spec_exchange`、`ESBytesRFC.exchange_fin`、`ImplRRCorr.rr_written` | 依次写出的中间响应与最终响应恰是 RFC `Exchange`，各客户端 profile 与 ImplRR 的交换读方都读回它们 | 写方合同；ImplRR：`ExchangeRefines` |
+| `ESBytesRFC.rfc_tunnel_stops`、`ESBytesRFC.rfc_close_stops`、`ESBytesRFC.head_ctx_matters` | 101 与 “Connection: close” 之后读方停止；HEAD 的响应按 GET 读会吞掉下一个响应的字节 | 具体实例 |
+| `ESBytesWitness.bytes_full_run`、`ESBytesWitness.w_partial` | RFC 字节下的完整运行：100 与 200，分两次刷出，切开的响应在补齐前读不出 | 具体实例 |
 | `ImplRRCorr.rr_corr_owner`、`ImplRRCorr.rr_corr_partial` | nginx 响应路径（ImplRR）的交付满足同一对应：唯一归属、部分匹配 | ImplRR 的可达性 |
 
-## 9. 统一不变量框架 INV（INV01–INV40）
+## 9. 统一不变量框架 INV（INV01–INV50）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -195,9 +204,16 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVEvent.obs_trace_sim`、`INVEvent.trace_transfer`、`INVEvent.state_sim_not_trace` | 保持观察的模拟下每个具体历史有观察迹相同的抽象历史，迹性质迁移；只保持状态的模拟不迁移 | — |
 | `INVChain.owned_not_complete`、`INVChain.complete_not_owned`、`INVChain.amo_not_owned` | 存在、唯一、单射、完备、因果相互独立 | 具体实例 |
 | `INVChain.owned_comp`、`INVChain.amo_comp`、`INVChain.partial_comp`、`INVChain.order_comp`、`INVChain.owned_comp_many` | 两段部分对应的复合保持唯一归属；至多一次需要中间层唯一；顺序保持可复合 | — |
-| `INVChain.amo_comp_fails`、`INVChain.amo_terminal`、`INVChain.amo_chain2` | 至多一次在复合下不保持；终止事件唯一的条件 | 反例为具体实例 |
+| `INVChain.amo_comp_fails`、`INVChain.amo_terminal`、`INVChain.amo_chain2` | 中间层一对多时组合不再至多一次（两段都至多一次时保持，见 `amo_comp`）；限制到终态中间事件后恢复；两层链上的至多一次 | 反例为具体实例 |
 | `INVChain.owned_chain`、`INVChain.term_snoc`、`INVChain.term_snoc_fail` | 有限链上的唯一归属；终止唯一在扩展下的稳定与失效 | — |
 | `INVChain.owned_map`、`INVChain.owned_map_not_reflect`、`INVChain.partial_trace_transfer` | 观察投影保持唯一归属但不反射；部分对应经观察模拟迁移 | — |
+| `INVInterval.tiling_unique`、`INVInterval.tiling_cover`、`INVInterval.tiling_owned`、`INVInterval.tiling_order`、`INVInterval.tiling_mono` | 首尾相接的非空区间中，范围内每个位置恰好属于一个区间，区间顺序与索引一致 | — |
+| `INVInterval.overlap_not_unique`、`INVInterval.disjoint_not_cover`、`INVInterval.cover_not_tiling` | 唯一、覆盖、顺序互不蕴含 | 具体实例 |
+| `INVInterval.tiling_anchored`、`INVInterval.tiling_si` | 区间到 `SDGeneric` 的适配：读方区间是写方区间时得到结构完整性、排他性与唯一写方 | — |
+| `INVInterval.causal_comp`、`INVInterval.causal_two_clocks` | 中间事件共用一个时钟时因果先后可组合，两个时钟时不能 | 反例为具体实例 |
+| `INVInterval.amo_chain`、`INVInterval.amo_filter`、`INVInterval.amo_chain_terminal` | 至多一次沿任意长度链成立；各层限制到终态事件后，一对多的层也成立 | — |
+| `INVInterval.tiling_app`、`INVInterval.tiling_prefix`、`INVInterval.tiling_shift`、`INVInterval.segs_tiling`、`INVInterval.segs_at`、`INVInterval.merge_not_reflect` | 区间序列对扩展、前缀、平移稳定；拼接中的位置属于包含它的段；粗投影不反射来源 | — |
+| `INVInterval.obsfwdsim_compose`、`INVInterval.trace_transfer2` | 观察保持的前向模拟可复合，观察迹性质跨两层迁移 | 模拟由局部义务证明 |
 | `INVRetry.rauth_reach`、`INVRetry.safe_logical_amo_inv`、`INVRetry.z_safe_inv` | 重试模型接入：历史授权等价于逐步授权，逻辑至多一次是不变量，并沿抽象映射迁移到具体模型 | `z_safe_inv`：读方合同 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）

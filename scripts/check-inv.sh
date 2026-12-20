@@ -3,9 +3,10 @@
 # theories/INV*.v is closed under the global context (no Admitted, no
 # axioms); theories/INVCore.v depends on nothing in FvHttp (only Stdlib) and
 # theories/INVCompose.v and theories/INVEvent.v only on INVCore, theories/INVChain.v
-# only on INVCore and INVEvent;
+# only on INVCore and INVEvent, theories/INVInterval.v only on INVCore, INVEvent,
+# INVChain and the HTTP-independent SDGeneric;
 # no INV section hypothesis assumes an invariant, a preservation or a
-# simulation; the theorem names docs/inv-v1.md to docs/inv-v4.md cite exist in the sources.
+# simulation; the theorem names docs/inv-v1.md to docs/inv-v5.md cite exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -30,6 +31,14 @@ if grep -nE '^ *From FvHttp Require' theories/INVChain.v | grep -vE 'Require Imp
   echo "error: theories/INVChain.v depends on an FvHttp module other than INVCore and INVEvent" >&2
   exit 1
 fi
+if grep -nE '^ *From FvHttp Require' theories/INVInterval.v | grep -vE 'Require Import INVCore INVEvent INVChain SDGeneric\.$'; then
+  echo "error: theories/INVInterval.v depends on an FvHttp module other than INVCore, INVEvent, INVChain and SDGeneric" >&2
+  exit 1
+fi
+if grep -nE '^ *From FvHttp Require' theories/SDGeneric.v; then
+  echo "error: theories/SDGeneric.v (used by INVInterval) depends on an FvHttp module" >&2
+  exit 1
+fi
 if grep -nE '^ *(Hypothes[ie]s?|Variables?)\b.*\b(Invariant|IndInv|Preserved|Initiated|FwdSim|FwdSimStar|EventSafe|HInvariant|Sim|Compatible|Simultaneous|DependsOn)\b' theories/INV*.v; then
   echo "error: an INV section assumes an invariant or a simulation" >&2
   exit 1
@@ -50,7 +59,7 @@ check_closed "invariant-framework" "$tmp/CheckINV.v" -R _build/default/theories 
 finish_checks
 
 missing=0
-for doc in docs/inv-v1.md docs/inv-v2.md docs/inv-v3.md docs/inv-v4.md; do
+for doc in docs/inv-v1.md docs/inv-v2.md docs/inv-v3.md docs/inv-v4.md docs/inv-v5.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue

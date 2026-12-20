@@ -18,9 +18,16 @@
     does not: [ImplRR] sends one request at a time on a connection
     (pipelining depth one) and hands out a response only as a whole
     exchange, so the interim/final ordering of [ESResp.resp_order] and the
-    queue of several waiting requests have no counterpart here. *)
+    queue of several waiting requests have no counterpart here.
+
+    ES159 [rr_written]: the byte-level link, under ImplRR's own reader
+    contract [ExchangeRefines]: when the back end writes interim responses
+    and a final one with [RSer.rser] (the writer of
+    [ESBytesRFC]), an exchange reader that refines the RFC one returns
+    those responses (up to [rsp_sim]) and stops where they end. *)
 From Stdlib Require Import List Arith Lia.
-From FvHttp Require Import Bytes Spec CompStream Response INVCore INVEvent.
+From FvHttp Require Import Bytes Spec CompStream Response RSer INVCore INVEvent.
+From FvHttp Require ESBytesRFC.
 From FvNgxBridge Require Import ImplPool ImplRR.
 Import ListNotations.
 
@@ -54,3 +61,14 @@ Section Corr.
       rewrite !nth_error_map, Ei, Ej. cbn. unfold RRCorr in C, C'. rewrite C, C'. reflexivity.
   Qed.
 End Corr.
+
+Theorem rr_written xr rp eof up m rs0 rl y rs c x' :
+  ExchangeRefines xr rp ->
+  Forall (fun r => ESBytesRFC.rwok m r /\ interim (rsp_status r) = true) rs0 -> ESBytesRFC.rwok m rl -> interim (rsp_status rl) = false ->
+  xr eof up m (W [rs0 ++ [rl]] ++ y) = Exec.Ok (rs, c) x' -> x' = y /\ Forall2 rsp_sim rs (rs0 ++ [rl]).
+Proof.
+  intros Hx Hs Hl Fl E. destruct (Hx _ _ _ _ _ _ _ E) as (rs1 & E1 & S1).
+  destruct (ESBytesRFC.written_spec_exchange rp eof up m rs0 rl y Hs Hl Fl) as (rs2 & c2 & E2 & S2).
+  unfold W in E1. cbn [map concat] in E1. rewrite app_nil_r in E1. rewrite E1 in E2. injection E2 as <- _ ->.
+  split; [reflexivity|]. exact (f2_sim_trans _ _ _ S1 S2).
+Qed.

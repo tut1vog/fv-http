@@ -34,7 +34,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 连接池 | `ESPool.PStep`、`ESPool.GlobalProvenance`、`ESPool.GlobalAMO` | 多条连接交错、一条连接按 FIFO 承载多个请求；全局来源指每个后端提交都对应唯一的全局请求 |
 | 客户端共享 | `ESShare.XStep`、`ESShare.Origin`、`ESShare.cidx` | 多个客户端的请求按各自顺序派发到共享的持久连接；提交经派发位置、提交下标追溯到（客户端，客户端内序号） |
 | 不变量框架 | `INVCore.Invariant`、`INVCore.IndInv`、`INVCore.FwdSimStar` | 可达状态上成立、任意状态上保持与归纳不同；历史与事件性质化为历史扩展系统的状态不变量；抽象不变量经模拟迁移 |
-| 多段事件对应 | `INVChain.Comp`、`INVChain.owned_comp`、`INVChain.amo_comp_fails` | 唯一归属沿对应复合，至多一次不沿复合保持 |
+| 区间来源 | `INVInterval.Tiling`、`INVInterval.tiling_owned`、`INVInterval.tiling_si` | 首尾相接的区间中每个位置恰好属于一个区间；读方区间是写方区间时就是 SD 的结构完整性 |
+| 多段事件对应 | `INVChain.Comp`、`INVChain.owned_comp`、`INVChain.amo_comp`、`INVChain.amo_comp_fails` | 唯一归属沿对应复合；两段都至多一次时组合至多一次，中间层一对多时不保持 |
 | 模拟复合与多投影 | `INVCompose.RComp`、`INVCompose.joint_bridge`、`INVCompose.Compatible` | 两段前向模拟接成一段；一个系统的两个抽象的不变量联合使用；两个抽象对同一状态给出同一观察需要单独证明 |
 | 统一模型 | `ESUnify.UStep`、`ESUnify.RS`、`ESUnify.aR` | 客户端共享与有限槽位同时存在；分别被共享模型与资源模型模拟，性质由两边迁移 |
 | 资源池与代次 | `ESRes.QStep`、`ESRes.Sim`、`ESRes.RProv` | 只保存 `N` 个槽位，槽位按代次复用；逻辑连接池作为 ghost 历史，只在证明中出现；运行态性质用（槽位，代次，序号）和连接记下的归属请求陈述 |
@@ -72,8 +73,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. [`smuggling-theory-summary.md`](smuggling-theory-summary.md)：SD 的定义与六条主要结论，不需要读历次报告。
 2. [`smuggling-core-v1.md`](smuggling-core-v1.md)：冻结接口、38 条核心定理、证明义务。
 3. DA 八个阶段，按顺序：[`da-independence-v1.md`](da-independence-v1.md) → [`da-carrier-v1.md`](da-carrier-v1.md) → [`da-h1-v1.md`](da-h1-v1.md) → [`da-mux-v1.md`](da-mux-v1.md) → [`da-h2obs-v1.md`](da-h2obs-v1.md) → [`da-h3obs-v1.md`](da-h3obs-v1.md) → [`da-external-v1.md`](da-external-v1.md) → [`da-external-v2.md`](da-external-v2.md)。每篇最后一节是结论表；只想知道 SD 与外部文献的关系，直接读 `da-external-v2.md` 第 10 节。
-4. ES 十五个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v15.md`](execution-semantics-v15.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略；v9 是 DA 历史的反向可达性；v10 是连接池；v11 是有限资源池的精化；v12 是客户端共享的持久连接；v13 是共享客户端与有限资源池的统一；v14 是请求与响应的对应；v15 是响应的后端生成来源与端到端对应。
-5. 统一不变量框架：[`inv-v1.md`](inv-v1.md) 到 [`inv-v4.md`](inv-v4.md)。v1 第 1 节是现有不变量清单，第 7 节是各模型接入框架的成本；v2 是分类、依赖、模拟复合与多投影，第 6 节是依赖矩阵；v3 是事件对应与观察迹迁移，第 1 节是分类修正；v4 是多段事件对应的复合与终止唯一。
+4. ES 十六个阶段：[`execution-semantics-v1.md`](execution-semantics-v1.md) 到 [`execution-semantics-v16.md`](execution-semantics-v16.md)。每篇第 0 节是结论摘要；v7、v8 是可观察性与最大可靠重试策略；v9 是 DA 历史的反向可达性；v10 是连接池；v11 是有限资源池的精化；v12 是客户端共享的持久连接；v13 是共享客户端与有限资源池的统一；v14 是请求与响应的对应；v15 是响应的后端生成来源与端到端对应；v16 是响应字节流与 Exchange 精化。
+5. 统一不变量框架：[`inv-v1.md`](inv-v1.md) 到 [`inv-v5.md`](inv-v5.md)。v1 第 1 节是现有不变量清单，第 7 节是各模型接入框架的成本；v2 是分类、依赖、模拟复合与多投影，第 6 节是依赖矩阵；v3 是事件对应与观察迹迁移，第 1 节是分类修正；v4 是多段事件对应的复合与终止唯一；v5 是位置、区间来源与模拟复合。
 
 ### 证明与证伪
 
