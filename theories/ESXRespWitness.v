@@ -85,9 +85,9 @@ Local Abbreviation HE := (ESBytes.bev qwrite request response).
 Local Abbreviation BSt := (BStep byte qwrite Q3 request qw_bytes qw_ok (spec_view_mr strict) fw response rfin byte bytes
                              ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt)).
 Local Abbreviation YRw := (YR 3 0 mdec minfo_st 0 mdec mprof bW t_base byte qwrite Q3 qw_bytes qw_ok (spec_view_mr strict) fw 2
-                            response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) menc 0).
-Local Abbreviation DOK := (DelivOK mprof byte qwrite Q3 response byte bytes (fun r => r) menc).
-Local Abbreviation YSw := (@YRS nat nat nat byte qwrite Q3 response byte bytes).
+                            response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) nat menc 0).
+Local Abbreviation DOK := (DelivOK mprof byte qwrite Q3 response byte bytes (fun r => r) nat menc).
+Local Abbreviation YSw := (@YRS nat nat nat byte qwrite Q3 response byte bytes nat).
 Local Abbreviation brw := (brun 3 0 mdec minfo_st 0 mdec mprof bW).
 Local Abbreviation stw := (bstep 3 0 mdec minfo_st 0 mdec mprof bW).
 Local Abbreviation vdlx := (fun J : @ESXJoint.xst nat nat nat byte qwrite Q3 response byte bytes =>
@@ -111,7 +111,7 @@ Definition sF : list (bev nat) := map (fun f => BX (XSend 0 f)) F200.
 Definition rcv2 : list (bev nat) := [BX (XRecv 0)].
 
 Lemma cvx_200 : cv_final mprof mget r200 = Some m200 /\
-  pframes mprof menc 3 0 (H2Msg.q_method qg) true r200 = Some (fst (canon menc 3 0 m200), F200).
+  pframes mprof nat menc 3 0 (H2Msg.q_method qg) true r200 = Some (fst (canon menc 3 0 m200), F200).
 Proof. split; vm_compute; reflexivity. Qed.
 
 Lemma evx3_info : option_map (fun x => (ESXJoint.dels (snd x), elig (fst x) k3, gen_ok (fst x) k3)) (brn evx3) =
@@ -128,8 +128,8 @@ Local Abbreviation XSw := (ESXJoint.XS byte qwrite Q3 response byte bytes).
 
 (** The HTTP/1.1 side of [ESXRouteWitness]: both back ends answer 200,
     read back slot 1 first. *)
-Lemma yr_h1 (s3 : bstate nat nat nat) : YRw (YSw (XSw s3 bstart M2) [] (fun _ => 0) []) ->
-  exists b, YRw (YSw (XSw s3 b M2) [] (fun _ => 0) []) /\
+Lemma yr_h1 (s3 : bstate nat nat nat) : YRw (YSw (XSw s3 bstart M2) [] (fun _ _ => 0) []) ->
+  exists b, YRw (YSw (XSw s3 b M2) [] (fun _ _ => 0) []) /\
     map (fun d => (d_cl _ d, d_fin _ d, d_rsp _ d)) (vdlx (XSw s3 b M2)) = [(0, true, r200); (1, true, r200)].
 Proof.
   intros H1.
@@ -151,7 +151,7 @@ Proof.
   fnx H ltac:(readk 1).
   fnx H ltac:(readk 0).
   eexists. split; [exact (y_lift1 3 0 mdec minfo_st 0 mdec mprof bW t_base byte qwrite Q3 qw_bytes qw_ok (spec_view_mr strict) fw 2
-                response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) menc 0
+                response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) nat menc 0
                 _ _ _ _ _ _ _ H1 H)|].
   vm_compute; reflexivity.
   all: intros g' r' Hg Hn; destruct g'; [cbn in Hn; discriminate Hn|lia].
@@ -159,16 +159,16 @@ Qed.
 
 (** ES318 steps: the GET's 200 converted and sent on stream 3; the POST's
     dropped (stream 1 reset). *)
-Lemma yr_fwd (s3 s4 : bstate nat nat nat) l4 b : YRw (YSw (XSw s3 b M2) [] (fun _ => 0) []) ->
+Lemma yr_fwd (s3 s4 : bstate nat nat nat) l4 b : YRw (YSw (XSw s3 b M2) [] (fun _ _ => 0) []) ->
   map (fun d => (d_cl _ d, d_fin _ d, d_rsp _ d)) (vdlx (XSw s3 b M2)) = [(0, true, r200); (1, true, r200)] ->
   elig s3 k3 = true -> gen_ok s3 k3 = true -> brw s3 sF = Some (s4, l4) -> elig s4 k1 = false ->
-  YRw (YSw (XSw s4 b M2) [(k3, Some F200); (k1, None)] (updf (fun _ => 0) 0 (fst (canon menc 3 0 m200))) (map (fun f => (k3, f)) F200)).
+  YRw (YSw (XSw s4 b M2) [(k3, Some F200); (k1, None)] (updf nat (fun _ _ => 0) 0 1 (fst (canon menc 3 0 m200))) (map (fun f => (k3, f)) F200)).
 Proof.
   intros H2 Vd E3 G3 R4 E1.
   destruct (vdlx (XSw s3 b M2)) as [|d1 [|d2 [|? ?]]] eqn:Vl; try discriminate Vd.
   cbn in Vd. injection Vd as V1 V1f V1r V2 V2f V2r.
   assert (H3 : YRw (YSw (XSw s4 b M2) ([] ++ [(k3, Some F200)])
-                     (updf (fun _ => 0) 0 (fst (canon menc 3 0 m200))) ([] ++ map (fun f => (k3, f)) F200))).
+                     (updf nat (fun _ _ => 0) 0 1 (fst (canon menc 3 0 m200))) ([] ++ map (fun f => (k3, f)) F200))).
   { eapply RNext; [exact H2|]. eapply YSSend with (d := d1) (q := qg) (s' := s4) (ls := l4).
     - cbn [length]. transitivity (nth_error [d1; d2] 0); [f_equal; exact Vl|reflexivity].
     - rewrite V1. reflexivity.
@@ -199,21 +199,21 @@ Proof.
   exists s3, l3, s4, l4, s5, l5, s6, l6. exact (conj eq_refl (conj Ed (conj E3 (conj G3 (conj R4 (conj E1 (conj R5 (conj R6 Br)))))))).
 Qed.
 
-Theorem yr_run : exists Y, YRw Y /\ map fst (yrt _ _ _ _ _ _ Y) = [k3; k1] /\
-  map snd (yrt _ _ _ _ _ _ Y) = [Some F200; None] /\
-  exists e2 s' (l : blbl nat), stw (ESXJoint.xh2 _ _ _ _ _ _ (yj _ _ _ _ _ _ Y)) e2 = Some (s', l) /\ bresp l = Some (k3, mget, m200).
+Theorem yr_run : exists Y, YRw Y /\ map fst (yrt _ _ _ _ _ _ _ Y) = [k3; k1] /\
+  map snd (yrt _ _ _ _ _ _ _ Y) = [Some F200; None] /\
+  exists e2 s' (l : blbl nat), stw (ESXJoint.xh2 _ _ _ _ _ _ (yj _ _ _ _ _ _ _ Y)) e2 = Some (s', l) /\ bresp l = Some (k3, mget, m200).
 Proof.
   destruct yr_states as (s3 & l3 & s4 & l4 & s5 & l5 & s6 & l6 & R3 & Ed & E3 & G3 & R4 & E1 & R5 & R6 & Br).
-  assert (H0 : YRw (YSw (XSw b0 (binit byte qwrite Q3 request 2 response byte bytes) []) [] (fun _ => 0) [])).
+  assert (H0 : YRw (YSw (XSw b0 (binit byte qwrite Q3 request 2 response byte bytes) []) [] (fun _ _ => 0) [])).
   { apply RInit. split; [split; [exact b0_init|split; reflexivity]|split; [reflexivity|split; reflexivity]]. }
   pose proof (y_lift2 3 0 mdec minfo_st 0 mdec mprof bW t_base byte qwrite Q3 qw_bytes qw_ok (spec_view_mr strict) fw 2
-                response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) menc 0
+                response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) nat menc 0
                 _ _ _ _ _ _ evx3 s3 l3 H0 R3 (proj2 evx3_info)) as H1.
   rewrite Ed in H1. cbn [app length] in H1. fold bstart in H1.
   destruct (yr_h1 s3 H1) as (b & H2 & Vd).
   pose proof (yr_fwd s3 s4 l4 b H2 Vd E3 G3 R4 E1) as H4.
   pose proof (y_lift2 3 0 mdec minfo_st 0 mdec mprof bW t_base byte qwrite Q3 qw_bytes qw_ok (spec_view_mr strict) fw 2
-                response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) menc 0
+                response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) nat menc 0
                 _ _ _ _ _ _ rcv2 s5 l5 H4 R5 (proj2 (proj2 send_info))) as H5.
   eexists. split; [exact H5|]. split; [reflexivity|]. split; [reflexivity|].
   exists (BX (XRecv 0)), s6, l6. split; [exact R6|exact Br].
@@ -221,15 +221,15 @@ Qed.
 
 (** ES319: the client's validated delivery in [yr_run] satisfies [DelivOK]
     by [deliv_source]; with ES320 for the whole state. *)
-Theorem yr_deliv : exists Y, YRw Y /\ map fst (yrt _ _ _ _ _ _ Y) = [k3; k1] /\
-  map snd (yrt _ _ _ _ _ _ Y) = [Some F200; None] /\ DOK Y k3 mget m200 /\
+Theorem yr_deliv : exists Y, YRw Y /\ map fst (yrt _ _ _ _ _ _ _ Y) = [k3; k1] /\
+  map snd (yrt _ _ _ _ _ _ _ Y) = [Some F200; None] /\ DOK Y k3 mget m200 /\
   @Concl320 nat nat nat 3 0 mdec minfo_st 0 mdec mprof bW t_base byte qwrite Q3 qw_bytes qw_ok (spec_view_mr strict) fw 2
-    response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) menc Y.
+    response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) nat menc Y.
 Proof.
   destruct yr_run as (Y & Hy & Ef & Es & e2 & s' & l & S2 & Br).
   exists Y. split; [exact Hy|]. split; [exact Ef|]. split; [exact Es|]. split.
   - exact (deliv_source 3 0 mdec minfo_st 0 mdec mprof bW t_base byte qwrite Q3 qw_bytes qw_ok (spec_view_mr strict) fw 2
-             response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) menc 0 Y e2 s' l k3 mget m200 Hy S2 Br).
+             response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) nat menc 0 Y e2 s' l k3 mget m200 Hy S2 Br).
   - exact (es320 3 0 mdec minfo_st 0 mdec mprof bW t_base byte qwrite Q3 qw_bytes qw_ok (spec_view_mr strict) fw 2
-             response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) menc 0 Y Hy).
+             response rfin byte bytes ser_rfc rwok rcls rd_rfc ht_qctx (lctxx hv true prt) (fun r => r) nat menc 0 Y Hy).
 Qed.
