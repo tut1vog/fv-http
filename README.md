@@ -36,7 +36,7 @@
 **有条件的。** 推到真实程序时，结论依赖以下前提（[`docs/limitations.md`](docs/limitations.md)）：
 
 - 模型与实现一致。nginx 的核心解析函数有代码层证明（函数级 L4），但组合定理与这些证明之间没有内核级连接（见上文与 [`docs/ev-v4.md`](docs/ev-v4.md)），其余实现多是函数模型（L3）或读源码写的 profile（L1–L2）；
-- nginx 的 VST 证明假设 67 条被调函数合同（其中 6 条已由 `funspec_sub` 或同一合同与被调方的函数体证明连起来，见 CL、UL 与 CL2；`parse_request_line`、`parse_header_line`、请求行处理与头部处理调用的 `read_request_header` 四条在统一结构体布局后连到调用方的类型环境或包含它的共享环境）、一个对齐参数 `base_aligned8`，并且在与主理论不同的 Rocq 版本下检查；
+- nginx 的 VST 证明假设 67 条被调函数合同（其中 7 条已由 `funspec_sub` 或同一合同与被调方的函数体证明连起来，见 CL、UL 与 CL2；请求行处理调用的 `alloc_large_header_buffer` 在扩充调用方的请求表示后连接（CL2-05）；`parse_request_line`、`parse_header_line`、请求行处理与头部处理调用的 `read_request_header` 四条在统一结构体布局后连到调用方的类型环境或包含它的共享环境）、一个对齐参数 `base_aligned8`，并且在与主理论不同的 Rocq 版本下检查；
 - 读方契约、前端解码、profile 覆盖真实行为、执行模型覆盖现实调度，这些是外部义务；
 - 历史版本：实现模型都是当前版本（如 Pingora 0.9.1、Node.js 26.15.0），没有桥接证据时不能说明历史版本的行为（EV-I，[`docs/ev-v1.md`](docs/ev-v1.md)），也不能说明任何修复版本满足修复规约（EV-II 的 R3 全部为 `NONE`，[`docs/ev-v2.md`](docs/ev-v2.md)）；
 - SD 定义刻画现实中的走私（O2）：DA 给出与部分外部定义的条件对应（C 级），读法本身需要专家审阅，可能永久保留为外部义务。DA01–DA80 已闭合并进入维护状态，但这不等于 O2 全部闭合（见 [`docs/da-external-v2.md`](docs/da-external-v2.md) 第 10 节）。

@@ -117,8 +117,100 @@ Definition buf_at (S : xs) : mpred :=
 Definition cts_at (S : xs) : mpred :=
   dat Tsh (tarray tuchar (x_cap S)) (q_cts (x_q S)) (x_st S).
 
+(** ** CL2-04: what ngx_http_alloc_large_header_buffer reads and writes
+    besides the above ("CL08 的证明义务" in docs/impl-closure.md)
+
+    - the other 17 fields of [*r->header_in] ([brest_at]: [file_pos],
+      [file_last], then the fields after [end], in the order of the struct);
+    - [aux_at]: [c->pool]; [r->http_connection = hcp] and [*hcp]
+      ([busy], [nbusy], [free]); the four pointer fields of the header
+      parser ([header_name_start] to [header_end]); the links of
+      [hc->busy] ([links]: the buffers they point to are not owned here,
+      the head's is [r->header_in] once a buffer was taken); the whole of
+      [hc->free] ([free_list]); and the blocks the request was left with
+      when a buffer was replaced ([old_blocks]).  Its invariant bounds
+      [nbusy + |free|]: taking a free buffer keeps the sum, and a new
+      buffer is allocated only below [large_client_header_buffers.num]
+      (CL2-05, [LinkAlloc]). *)
+Definition t_hc := Tstruct _ngx_http_connection_s noattr.
+Definition t_chain := Tstruct _ngx_chain_s noattr.
+
+Definition brest_fields (R : list val) (hb : val) : mpred :=
+  (fat Tsh t_buf (DOT _file_pos) (Znth 0 R) hb *
+   fat Tsh t_buf (DOT _file_last) (Znth 1 R) hb *
+   fat Tsh t_buf (DOT _tag) (Znth 2 R) hb *
+   fat Tsh t_buf (DOT _file) (Znth 3 R) hb *
+   fat Tsh t_buf (DOT _shadow) (Znth 4 R) hb *
+   fat Tsh t_buf (DOT _temporary) (Znth 5 R) hb *
+   fat Tsh t_buf (DOT _memory) (Znth 6 R) hb *
+   fat Tsh t_buf (DOT _mmap) (Znth 7 R) hb *
+   fat Tsh t_buf (DOT _recycled) (Znth 8 R) hb *
+   fat Tsh t_buf (DOT _in_file) (Znth 9 R) hb *
+   fat Tsh t_buf (DOT _flush) (Znth 10 R) hb *
+   fat Tsh t_buf (DOT _sync) (Znth 11 R) hb *
+   fat Tsh t_buf (DOT _last_buf) (Znth 12 R) hb *
+   fat Tsh t_buf (DOT _last_in_chain) (Znth 13 R) hb *
+   fat Tsh t_buf (DOT _last_shadow) (Znth 14 R) hb *
+   fat Tsh t_buf (DOT _temp_file) (Znth 15 R) hb *
+   fat Tsh t_buf (DOT _num) (Znth 16 R) hb)%logic.
+
+Definition brest_at (hb : val) : mpred :=
+  EX R : list val, !!(Zlength R = 17) && brest_fields R hb.
+
+(** A whole [ngx_buf_t]: [pos], [last], [start], [end] and the 17 others. *)
+Definition bufv (p l : val) (R : list val) (s e : val) : reptype t_buf :=
+  (p, (l, (Znth 0 R, (Znth 1 R, (s, (e, (Znth 2 R, (Znth 3 R, (Znth 4 R, (Znth 5 R, (Znth 6 R, (Znth 7 R, (Znth 8 R, (Znth 9 R, (Znth 10 R, (Znth 11 R, (Znth 12 R, (Znth 13 R, (Znth 14 R, (Znth 15 R, Znth 16 R)))))))))))))))))))).
+
+(** A link of [hc->free]: [cl] = {buf = [b], next = [next]}, its buffer and
+    the [len] bytes from [s]. *)
+Record fe := FE {
+  e_cl : val; e_b : val; e_next : val; e_pos : val; e_last : val; e_R : list val;
+  e_s : val; e_len : Z; e_bytes : list val }.
+
+Definition fe_at (x : fe) : mpred :=
+  (dat Tsh t_chain (e_b x, e_next x) (e_cl x) *
+   dat Tsh t_buf (bufv (e_pos x) (e_last x) (e_R x) (e_s x) (offset_val (e_len x) (e_s x))) (e_b x) *
+   dat Tsh (tarray tuchar (e_len x)) (e_bytes x) (e_s x))%logic.
+
+Definition fe_ok (x : fe) : Prop :=
+  e_cl x <> nullval /\ is_pointer_or_null (e_next x) /\ 0 <= e_len x <= Int64.max_signed /\
+  Zlength (e_bytes x) = e_len x /\ Zlength (e_R x) = 17.
+
+Fixpoint free_list (l : list fe) (p : val) : mpred :=
+  match l with
+  | [] => !!(p = nullval) && emp
+  | x :: t => !!(e_cl x = p /\ fe_ok x) && (fe_at x * free_list t (e_next x))%logic
+  end.
+
+Definition fhead (l : list fe) : val :=
+  match l with [] => nullval | x :: _ => e_cl x end.
+
+Fixpoint links (bl : list val) (p : val) : mpred :=
+  match bl with
+  | [] => !!(p = nullval) && emp
+  | b :: t => EX nx : val, (dat Tsh t_chain (b, nx) p * links t nx)%logic
+  end.
+
+Definition old_blocks (J : list (val * Z)) : mpred :=
+  fold_right_sepcon (map (fun pn => memory_block Tsh (snd pn) (fst pn)) J).
+
+Definition aux_at (F : fx) : mpred :=
+  EX cp : val, EX hcp : val, EX hn : list val, EX busy : val, EX nbusy : Z,
+  EX bl : list val, EX fl : list fe, EX J : list (val * Z),
+  !!(isptr cp /\ Zlength hn = 4 /\ is_pointer_or_null busy /\ 0 <= nbusy /\
+     nbusy + Zlength fl < Int64.max_signed) &&
+  (fat Tsh t_conn (DOT _pool) cp (f_c F) *
+   fat Tsh t_req (DOT _http_connection) hcp (f_r F) *
+   fat Tsh t_req (DOT _header_name_start) (Znth 0 hn) (f_r F) *
+   fat Tsh t_req (DOT _header_name_end) (Znth 1 hn) (f_r F) *
+   fat Tsh t_req (DOT _header_start) (Znth 2 hn) (f_r F) *
+   fat Tsh t_req (DOT _header_end) (Znth 3 hn) (f_r F) *
+   dat Tsh t_hc (busy, (vl nbusy, fhead fl)) hcp *
+   links bl busy * free_list fl (fhead fl) * old_blocks J)%logic.
+
 (** [*r] field by field, then [*c], [*rev], [*c->log], [*r->header_in] and
-    its memory. *)
+    its memory, [r->srv_conf], and (CL2-04) the rest of [*r->header_in] and
+    [aux_at]. *)
 Definition REQL (F : fx) (S : xs) : list mpred :=
   let r := f_r F in let L := x_L S in let P := x_P S in
   [ fat Tsh t_req (DOT _connection) (f_c F) r;
@@ -153,7 +245,7 @@ Definition REQL (F : fx) (S : xs) : list mpred :=
     fat Tsh t_req (DOT _http_minor) (p_minor P) r;
     fat Tsh t_req (DOT _http_major) (p_major P) r;
     conn_at F S; ev_at F S; log_at F (q_act (x_q S)); buf_at S; cts_at S;
-    fat Tsh t_req (DOT _srv_conf) (f_sc F) r ].
+    fat Tsh t_req (DOT _srv_conf) (f_sc F) r; brest_at (x_hb S); aux_at F ].
 
 Definition REQ (F : fx) (S : xs) : mpred := fold_right_sepcon (REQL F S).
 
@@ -371,8 +463,8 @@ Definition relocP (b b' : val) (a : Z) (P P' : pf) : Prop :=
     [schema_end] is set only with [schema_start], [host_end] only with
     [host_start] (the ideal's [nest_ok]).  The ideal asks for the fields
     only where the line can be moved; here they hold at every call.  Its
-    pre-conf, the connection's busy and free buffers and their counts are
-    in [CONF]. *)
+    pre-conf is in [CONF]; the connection's busy and free buffers and
+    their counts are in [REQ] ([aux_at], CL2-04). *)
 Definition alloc_pre (S : xs) : Prop :=
   let P := x_P S in let q := x_q S in
   0 < q_pos q <= x_cap S /\ x_cap S <= Int64.max_signed /\ Zlength (q_cts q) = x_cap S /\
@@ -818,6 +910,7 @@ Definition alloc_spec :=
   PRE [ tptr t_req, tulong ]
     PROP (alloc_pre Sx)
     PARAMS (f_r F; vl 1)
+    GLOBALS (gv)
     SEP (rec tr; REQ F Sx; CONF (f_sc F) gv)
   POST [ tlong ]
     EX rv : Z, EX Sx' : xs,
