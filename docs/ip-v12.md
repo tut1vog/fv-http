@@ -1,5 +1,7 @@
 # 意图保持（IP）：第六阶段 A 报告（IP111–IP120）：精确组合与联合执行统一
 
+> **IP v1.0 — Frozen**（IP-VI-B）：本报告是冻结基线的一部分，原文保留；总结、信息损失表、假设审计与开放问题登记见 [`intent-preservation-summary.md`](intent-preservation-summary.md)。
+
 问题：IP-V-B 发现组合策略 `chain_spec hostv (ngx_spec hostv') sim_spec` 不保证成帧与最终正文一致（`IPFieldAudit.ngxa_framing_gap`），而单跳 `Conforms (ngx_spec …)` 保证（`IPFieldAudit.ngxa_cl_consistent`）。这一差距在主线联合执行上是否存在？单跳保证、组合规约保证与联合执行保证之间的精确关系是什么？IP 各层结论能否与主线 `ChainIntegrity3` 写成一个统一定理？
 
 回答（限定在形式化模型与明确前提之内）：

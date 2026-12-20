@@ -17,7 +17,23 @@ From NginxFV Require SpecHeader Verif_header ngx_http_parse_header_line.
 From NginxFV Require Import ngx_http_process_request_headers.
 
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
-Definition Vprog : varspecs. mk_varspecs prog. Defined.
+Definition Vprog0 : varspecs. mk_varspecs prog. Defined.
+
+(** The callee's static [lowcase] table and "HTTP" literal, which its
+    contract holds, are globals of the callee's unit only (CL2-02: C does
+    not export them, and this unit's copy no longer declares them extern).
+    They are globals of the linked program, so they are added to this
+    unit's [Vprog] with the callee's types, unless the unit's C already
+    declares them (the header handlers' units, which keep their pre-CL2
+    copies). *)
+Definition Vextra : varspecs :=
+  [(ngx_http_parse_header_line._lowcase, gvar_info ngx_http_parse_header_line.v_lowcase);
+   (ngx_http_parse_header_line.___stringlit_1, gvar_info ngx_http_parse_header_line.v___stringlit_1)].
+Definition Vprog : varspecs.
+  let v := eval compute in
+    (Vprog0 ++ List.filter (fun x => negb (List.existsb (Pos.eqb (fst x)) (map fst Vprog0))) Vextra) in
+  exact v.
+Defined.
 
 Module PH := Verif_header.
 Local Open Scope logic.

@@ -1,5 +1,7 @@
 # 意图保持（IP）：第二阶段 B 报告（IP21–IP30）：有限观察者族的完整刻画
 
+> **IP v1.0 — Frozen**（IP-VI-B）：本报告是冻结基线的一部分，原文保留；总结、信息损失表、假设审计与开放问题登记见 [`intent-preservation-summary.md`](intent-preservation-summary.md)。
+
 问题：IP-II 对两个观察者证明了 `IPLift.lifts_iff`：在独立、等价关系可判定的前提下，输入 x 对所有目标都能把逐项保持提升为联合保持，当且仅当 x 是「细」的（`IPRect.JThin`，歧义只在一个字段上）。n 个观察者时，奇偶例（`IPFamily.parity_pairwise`、`IPFamily.parity_not_joint`）说明所有两两联合观察都保持也不推出整体保持。本阶段回答主人提出的猜想：
 
 > n 个相互独立的观察者，在适当的可判定性条件下，FLifts(S, x) ⇔ 至多一个观察维度有歧义。

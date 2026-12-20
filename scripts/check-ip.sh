@@ -21,10 +21,17 @@
 # (IP-III-B), docs/ip-v6.md (IP-IV-A), docs/ip-v7.md (IP-IV-B),
 # docs/ip-v8.md (IP-IV-C), docs/ip-v9.md (IP-IV-D), docs/ip-v10.md
 # (IP-V-A), docs/ip-v11.md (IP-V-B) and docs/ip-v12.md (IP-VI-A) cite
-# exist in the sources.
+# exist in the sources.  IP-VI-B (IP v1.0 — Frozen): scripts/ip-freeze.py
+# checks every theories/IP*.v against the hash and result record
+# docs/ip-v1-freeze.txt (no frozen file may change, none may be added),
+# and every `Module.name` that docs/intent-preservation-summary.md cites
+# for a module in theories/ (IP, SD and mainline alike) must exist.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
+
+# IP v1.0 is frozen: the IP sources must match docs/ip-v1-freeze.txt.
+python3 scripts/ip-freeze.py
 
 # The bridge allow-list: the only IP files that may import non-IP FvHttp modules.
 BRIDGES="theories/IPBridge.v theories/IPAuthBridge.v theories/IPSDBridge.v theories/IPInstance7.v theories/IPMultiBridge.v theories/IPInstance8.v theories/IPLinearBridge.v theories/IPInstance9.v theories/IPH23Bridge.v theories/IPH23Instance.v theories/IPFieldObs.v theories/IPFieldAudit.v theories/IPFieldChain.v theories/IPXComp.v theories/IPXJoint.v theories/IPXUnify.v"
@@ -69,4 +76,13 @@ for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md docs/ip-v4.md docs/ip-v5.md
     fi
   done < <(grep -oE '`IP[A-Za-z]+\.[A-Za-z_0-9'"'"']+`' "$doc" | tr -d '`' | sort -u)
 done
+# The IP v1.0 summary cites IP, SD and mainline names: check every one whose module is in theories/.
+doc=docs/intent-preservation-summary.md
+while read -r ref; do
+  m=${ref%%.*} t=${ref#*.}
+  [ "$t" != v ] && [ -f "theories/$m.v" ] || continue
+  if ! grep -qE "^ *(Theorem|Lemma|Corollary|Example|Definition|Fixpoint|Inductive|Record|Variable|Hypothesis) $t\b" "theories/$m.v"; then
+    echo "error: $doc cites $ref, not found in theories/$m.v" >&2; missing=1
+  fi
+done < <(grep -oE '`[A-Z][A-Za-z0-9]+\.[A-Za-z_][A-Za-z_0-9'"'"']*`' "$doc" | tr -d '`' | sort -u)
 [ "$missing" -eq 0 ]

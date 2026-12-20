@@ -20,9 +20,9 @@ Definition frame_hole (P : rp) (G : gl) (i : ident) : mpred :=
   data_at (g_sh G) (tarray (tptr tvoid) (Zlength (g_mconfs G))) (g_mconfs G) (g_mc G) *
   RT P * RL P * RS P * hh_rep P G *
   PH.dat (g_sh G) (tarray tuchar 256) (map vb lowcase_table)
-    (g_gv G _lowcase) *
+    (g_gv G ngx_http_parse_header_line._lowcase) *
   PH.dat Ers (tarray tschar 5) (map Vbyte PH.http_lit)
-    (g_gv G ___stringlit_1) *
+    (g_gv G ngx_http_parse_header_line.___stringlit_1) *
   fmts_wo (g_gv G) i *
   valid_pointer nullval.
 

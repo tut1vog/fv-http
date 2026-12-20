@@ -1,5 +1,7 @@
 # 意图保持（IP）：第四阶段 D 报告（IP81–IP90）：资源敏感的意图保持与统一表达
 
+> **IP v1.0 — Frozen**（IP-VI-B）：本报告是冻结基线的一部分，原文保留；总结、信息损失表、假设审计与开放问题登记见 [`intent-preservation-summary.md`](intent-preservation-summary.md)。
+
 问题：IP-IV-B 在 `WellAnchored`、同一内容类型、两端列表长度匹配下证明了 `RequestIntegrity ⇔ OExcl ∧ IdASound`（`IPSDBridge.ri_identity_min`）。`IdASound` 是带身份意图上的 IP-III-B 授权可靠性；残留的 `OExcl`（来源排他）之所以落在意图保持之外，是因为集合语义不记录一个输入见证被使用了几次。改变保持的语义——每个输入至多被使用一次——能否把来源排他性变成保持性质的一部分？
 
 回答（限定在形式化模型与明确前提之内）：

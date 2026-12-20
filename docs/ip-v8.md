@@ -1,5 +1,7 @@
 # 意图保持（IP）：第四阶段 C 报告（IP71–IP80）：多跳归属与精确组合
 
+> **IP v1.0 — Frozen**（IP-VI-B）：本报告是冻结基线的一部分，原文保留；总结、信息损失表、假设审计与开放问题登记见 [`intent-preservation-summary.md`](intent-preservation-summary.md)。
+
 问题：IP-IV-B 在单段（源跳 H0、最后一跳 Hn、来源映射 s）上证明了 SD 的 `CommitSemIntegrity`、`RequestIntegrity` 恰是多消息 IP 的实例（`IPSDBridge.csi_seqcsi_plus`、`IPSDBridge.ri_ternary`、`IPSDBridge.ri_lists_min`、`IPSDBridge.ri_identity_min`）。这种对应在任意有限条处理链上能保持到什么程度？SD 的 `seq` 是两跳链的严格过近似（`IPAuthBridge.seq_not_chain`），能否给出精确版本？
 
 回答（限定在形式化模型与明确前提之内）：
