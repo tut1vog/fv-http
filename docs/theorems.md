@@ -781,7 +781,9 @@ EV-VI 也没有新增定理。它逐条核对已登记的范围，更正了四�
 - `readings_overlap`：三种读法在同一历史中同时成立的见证；
 - `hidden_overread_at`：一般定理，只对同一条读出消息，Hidden 与 Overread 互斥。
 
-因此三种读法是穷尽的析取（需要排中律与 WellAnchored），不是互斥分类；`Hidden` 是关于读写起点的定义，不涉及网关输出的观察。见 [`ev-v6.md`](ev-v6.md) 第 2 节。
+因此三种读法是穷尽的析取（需要排中律与 WellAnchored），不是互斥分类；`Hidden` 是关于读写起点的定义，不涉及网关输出的观察；`DupRead` 是两次不同的读出提交具有相同起点，不要求这个起点对应任何写出。见 [`ev-v6.md`](ev-v6.md) 第 2 节。
+
+EV-FINAL（协议 v7）同样没有新增定理，只更正一条登记：`ImplSecure.impl_no_smuggle@2`。`ImplConn.kst` 中的 `k_fwd` 是客户端写出的请求，nginx 转发的请求是 `n_fq`；定理说的是在满足前提的 nginx 实现状态机模型中，后端读到的第 i 个请求与客户端第 i 次写出的请求满足 `R_chain req_sim hostv`。见 [`ev-v6.md`](ev-v6.md) 第 9 节。
 
 # 附录 A：早期主定理的完整陈述
 

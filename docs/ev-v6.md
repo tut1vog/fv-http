@@ -1,6 +1,6 @@
 # EV-VI：最终评价与 EV v1.0 闭合（Final Assessment）
 
-本报告是独立评价分支 EV 的最后一个阶段（EV51–EV60），同时完成 EV-F09、EV-F10、EV-F11。协议见 [ev-protocol-v6.md](ev-protocol-v6.md)，它在任何 EV-VI 结果之前单独提交并推送（5cd246f）。证据文件在 `evidence/ev/`：主张与定理的逐条核对是 `statements-6.json`，修正后的对照评价是 `comparison-2.json`（取代 `comparison.json`），范围、复核、否定分类、效度、可复现材料、对外主张与闭合是 `final-6.json`，评价轮次是 `results.json` 的 `EV-VI-r6`。
+本报告是独立评价分支 EV 的最后一个阶段（EV51–EV60），同时完成 EV-F09、EV-F10、EV-F11；第 9 节是 EV-FINAL 的冻结前勘误（EV-F12–EV-F14），第 7 节的汇总块已反映勘误后的状态。协议见 [ev-protocol-v6.md](ev-protocol-v6.md)，它在任何 EV-VI 结果之前单独提交并推送（5cd246f）。证据文件在 `evidence/ev/`：主张与定理的逐条核对是 `statements-6.json`，修正后的对照评价是 `comparison-2.json`（取代 `comparison.json`），范围、复核、否定分类、效度、可复现材料、对外主张与闭合是 `final-6.json`，评价轮次是 `results.json` 的 `EV-VI-r6`。
 
 **这是最终自评，不是独立评价。** 协议、核对、评分与总结都由同一代理完成；EV-F09、EV-F10、EV-F11 来自研究负责人的复核。本轮没有新增 Rocq 定理：缺少证明的评价主张被降级或保留 UNKNOWN。新增的定理登记（`DAExternal.overread_only` 等四条）只是给已有的 Rocq 定理补登范围。
 
@@ -104,7 +104,7 @@ v5 的精确度按「自然语言 1、形式化 2」打分，所以 B2 在每个
 
 `PUBLIC` 与 `CONDITIONAL` 的文本不得出现「原创理论突破」「完整验证」「独立确认」「独立专家验证」「首次」（规则 35）。
 
-未解决的义务与重新开启的条件登记在 `final-6.json` 的 `closure`：
+未解决的义务与重新开启的条件登记在 `final-6.json` 的 `closure`（EV-FINAL 由 `final-7.json` 取代，重开条件见第 9 节）：
 
 - **义务：**
   - O9 模型覆盖；
@@ -130,7 +130,7 @@ v5 的精确度按「自然语言 1、形式化 2」打分，所以 B2 在每个
 
 | 对象 | ACCURATE | IMPRECISE | MISSTATED |
 | --- | --- | --- | --- |
-| 定理登记 | 50 | 3 | 2 |
+| 定理登记 | 49 | 3 | 3 |
 | 贡献 | 8 | 4 | 2 |
 | 主张 | 6 | 3 | 4 |
 
@@ -142,7 +142,6 @@ v5 的精确度按「自然语言 1、形式化 2」打分，所以 B2 在每个
 | ST-041 | `ILCode.layer_witnesses` | `IMPRECISE` | 「连一致与非空都不给出」中的「非空」同样指码字编码非空（NonEmpty），不是语言非空。 | ILCode.layer_witnesses@2 |
 | ST-048 | `ImplRaw.impl_raw_secure` | `IMPRECISE` | 结论以「等等」结尾，省略了读取位置、NgxPolicy、FromWire 与 Tiles 四个合取项。 | ImplRaw.impl_raw_secure@2 |
 | ST-056 | `CT-01` | `IMPRECISE` | 「良构 HTTP/1.1 配置」对应 UWF 与 DWF，没有写出第三个前提 InRange（消息落在范围内）。 | 不登记新版本：CT-01 的创新等级为 NA，EV-VI 的对外主张不使用它；定理登记（SDConsolidate.h1_msg_boundary）已列出 InRange。 |
-| ST-058 | `CT-03` | `MISSTATED` | (1) 省略排中律前提（bv_iff_readings、core_readings 都以 LEM 为前提）；(2) 「三种读法可以单独出现」只登记了 hidden_only 一个见证；(3) novelty_basis 写「相互独立」，而 readings_overlap 表明三种读法可以在同一历史中同时出现，只在同一条读出消息上 Hidden 与 Overread 互斥（EV-F09）。 | CT-03.2 |
 | ST-061 | `CT-06` | `IMPRECISE` | 边界部分（Boundary）是「每个最终提交有唯一来源，且源与终的内容都存在」，陈述只写了前一半；定理在节内固定的跳与映射上陈述。 | 不登记新版本：省略的合取项只会使陈述更弱；Q02 的 v6 回答写出了完整的 Boundary。不登记新版本。 |
 | ST-062 | `CT-07` | `IMPRECISE` | 只写了 WellAnchored，没有写 ri_linear 的两个列表长度前提（length X = length (hr H0)、length Y = length (hr Hn)）（EV-F10）。 | CT-07.2 |
 | ST-064 | `CT-09` | `MISSTATED` | 「非空、一致的前缀码」把 NonEmpty（每个码字编码非空）读成写出语言非空（EV-F10）。 | CT-09.2 |
@@ -154,6 +153,8 @@ v5 的精确度按「自然语言 1、形式化 2」打分，所以 B2 在每个
 | ST-077 | `CLM-60` | `MISSTATED` | 「写出语言是非空」误读了 NonEmpty；也没有保留「不证明可计算解码器存在」的限制（EV-F10）。 | CLM-68 |
 | ST-078 | `CLM-61` | `MISSTATED` | 「只有一种在输出中隐藏」把谓词名 Hidden 的字面含义当成了已证明的性质。Hidden 是读出起点不对应任何写出起点，不涉及网关输出的观察函数；hidden_only 只是一个实例（EV-F09）。 | CLM-69 |
 | ST-079 | `CLM-62` | `IMPRECISE` | 分布依赖 Q08 的 EXPLANATORY 判定，而该判定在 EV-VI 改为 UNKNOWN。 | CLM-70 |
+| ST7-001 | `ImplSecure.impl_no_smuggle` | `MISSTATED` | EV-F12：登记把 k_fwd 写成「nginx 第 i 次转发」。ImplConn.kst 的 k_fwd 是客户端写出的请求，nginx 转发的是 n_fq；结论是后端第 i 个请求与客户端第 i 次写出满足 R_chain。EV-VI 的 ST-044 误判为 ACCURATE。 | ImplSecure.impl_no_smuggle@2 |
+| ST7-002 | `CT-03` | `MISSTATED` | (1) 省略排中律前提（bv_iff_readings、core_readings 都以 LEM 为前提）；(2) 「三种读法可以单独出现」只登记了 hidden_only 一个见证；(3) novelty_basis 写「相互独立」，而 readings_overlap 表明三种读法可以在同一历史中同时出现，只在同一条读出消息上 Hidden 与 Overread 互斥（EV-F09）。 EV-F13：EV-VI 的更正 CT-03.2 仍把 DupRead 写成「两次读同一写出」；定义是两个不同位置的读出具有相同起点，不要求起点对应写出。 | CT-03.3 |
 
 **EV53 创新等级复核**
 
@@ -169,7 +170,7 @@ v5 的精确度按「自然语言 1、形式化 2」打分，所以 B2 在每个
 | CT-11 | N2 | N2 | 没有新的外部证据或检索；EV52 核对陈述一致（或只有不影响等级的措辞问题），等级保持。 |
 | CT-13 | N2 | N1 | 复核：Refine.compose 是「前端写出属于合同、后端在合同上忠实」推出前缀性质的组合定理，数学结构是标准的精化组合；EverParse 与 T-Reqs 只提供背景，不是被统一的两个结论。降为 N1（已有自然语言原则的机器检查）。 |
 | CT-14 | N2 | N2 | 没有新的外部证据或检索；EV52 核对陈述一致（或只有不影响等级的措辞问题），等级保持。 |
-| CT-03.2 | N2 | N2 | 更正后仍是对文献统一成因的精确析取；三种读法不是互斥分类，「相互独立」已删去。等级保持。 |
+| CT-03.3 | N2 | N2 | EV-F13 只更正 DupRead 的措辞（两次不同的读出提交具有相同起点，不要求对应写出），数学内容与等级不变。 |
 | CT-07.2 | N2 | N2 | 补上前提后等级不变；核心数学结构（单射对应）不新。 |
 | CT-09.2 | N2 | N2 | 更正 NonEmpty 的含义后等级不变：两条已知编码理论结论在持久连接上的交点。 |
 | CT-12.3 | N3 | N3 | 只改措辞（互为前缀 → 可比），没有新的检索或外部审阅；N3 只针对两点（任意字节上跨选项组合的共同接受边界一致、请求流可比）。 |
@@ -222,7 +223,7 @@ v5 的精确度按「自然语言 1、形式化 2」打分，所以 B2 在每个
 
 | 类别 | 条数 |
 | --- | --- |
-| 主张被否定（`refuted`） | 33 |
+| 主张被否定（`refuted`） | 36 |
 | 证据不足（`insufficient_evidence`） | 18 |
 | 超出模型范围（`out_of_model_scope`） | 5 |
 
@@ -238,7 +239,7 @@ v5 的精确度按「自然语言 1、形式化 2」打分，所以 B2 在每个
 | VAL-06 | construct | 谓词名的自然语言含义可能被当作已证明的性质（Hidden → 输出中不可见）。 | 术语清单由同一代理列出，可能遗漏。 |
 | VAL-07 | evaluator_bias | 评价者参与了被评价项目的工作，倾向于找到增量；EV-V 把 Q08 判为解释性增量、把 B2 的精确度全部打满。 | 评价者与标注者都不独立（independence 均为 no），EV 只能称为最终自评。 |
 
-**EV58** 外部审阅：`NOT_PERFORMED`。证据索引 20 个文件。
+**EV58** 外部审阅：`NOT_PERFORMED`。证据索引 23 个文件。
 
 **EV59 对外主张清单**
 
@@ -246,12 +247,12 @@ v5 的精确度按「自然语言 1、形式化 2」打分，所以 B2 在每个
 | --- | --- | --- | --- | --- |
 | PC-01 | `PUBLIC` | fv-http 在 Rocq 中证明：请求完整性等价于独占、端到端独占与提交语义完整的合取；提交语义完整恰好分解为边界部分与逐对策略；在写明的 WellAnchored 与列表长度前提下，它等价于单射式授权。 | RES-69、RES-74 |  |
 | PC-02 | `PUBLIC` | 在抽象编码与观察模型中，满足持久读取规约的函数关系存在，当且仅当每个合法码字的编码均非空、编码前缀无关，且相同编码对应相同观察结果；这不证明可计算解码器存在。 | RES-70、RES-75 |  |
-| PC-03 | `PUBLIC` | 在排中律与 WellAnchored 下，fv-http 模型中的边界违反恰好是三种读法的析取；三种读法可以单独出现，也可以同时出现。 | RES-68 |  |
+| PC-03 | `PUBLIC` | 在排中律与 WellAnchored 下，fv-http 模型中的边界违反恰好是三种读法的析取；三种读法可以单独出现，也可以同时出现。 | RES-80 |  |
 | PC-04 | `PUBLIC` | fv-http 的保证可以被逐层审计：证明项依赖审计表明 nginx 组合定理经过七条桥接定理，且不引用 VST 或调用方组合定理；因此该定理不是从 C 代码的 VST 证明在同一内核证明中推出的。 | RES-66、RES-67 |  |
-| PC-05 | `CONDITIONAL` | Pingora 的「复用前排空，否则不复用」规则在模型中对单连接前缀性质条件充分。 | RES-23、RES-25、RES-58 | 发送方不在停发内容后复用连接（反例表明不可去掉）；修复版本本身没有模型，不是版本保证（R3 NONE） |
+| PC-05 | `CONDITIONAL` | Pingora 的「复用前排空，否则不复用」规则在模型中对单连接前缀性质条件充分（expect_timing_safe：后端读出的是发送方写出序列的前缀）。 | RES-23、RES-25、RES-58 | 任何位置都不早答后跳过：∀ j, sa j ≠ SFinalSkip；每条写出满足 c_ok：qw_ok_ctl（控制字段合法），且中止发送只能发生在请求内部（CAbortClose n 要求 n < 请求字节长度）并随后关闭连接；发送方中止后不复用连接（CAbortReuse 不满足 c_ok；反例表明不可去掉）；只是前缀（安全）性质，没有活性保证：后端读出的请求数 k 可以为 0；修复版本本身没有模型，不是版本保证（R3 NONE） |
 | PC-06 | `CONDITIONAL` | 任意两个 RFC 选项组合的读法共同接受同一字节输入时边界相同，请求流上的读出可比；在检索范围内这是候选理论贡献（N3）。 | RES-73 | 真实接收方的读法等于某个 RFC profile（O9）；检索只用网页搜索与 lean-http1 源码核查；没有外部审阅，不是已确认的原创结果 |
 | PC-07 | `CONDITIONAL` | nginx 1.31.10 的六个请求解析 C 函数有 VST 函数级证明：函数体计算 model/ 中对应的纯函数。 | RES-53、RES-59 | 部分正确性；67 个被调合同中 41 个没有证明；手写结构调整副本只有差分测试；CompCert 配置与部署 ABI 的对应未论证 |
-| PC-08 | `CONDITIONAL` | 在 nginx 实现状态机模型上，后端读到的第 i 个请求对应 nginx 的第 i 次转发，前提可以联合满足。 | RES-48、RES-51 | 模型层结论：与 C 代码只经共享源文件相连；调用方循环人工核对；R3 为 UNKNOWN |
+| PC-08 | `CONDITIONAL` | 在满足规定前提的 nginx 实现状态机模型中，后端读到的第 i 个请求与客户端第 i 次写出的请求满足 R_chain 关系。 | RES-81、RES-51 | 模型层结论：与 C 代码只经共享源文件相连；调用方循环人工核对；R3 为 UNKNOWN |
 | PC-09 | `NOT_YET` | 已经确认了原创理论突破。 | RES-77、RES-46 | 学术数据库与引文追踪的优先性检索；独立领域专家审阅（N4）。 |
 | PC-10 | `NOT_YET` | 已经完整验证了真实 nginx 程序。 | RES-78、RES-60、RES-52 | VST 证明与桥接层的内核级连接、调用方循环的证明、41 个被调合同、配置与部署环境。 |
 | PC-11 | `NOT_YET` | 已经获得此前未知且独立确认的现实安全发现。 | RES-79 | 第三方在本项目之外的独立确认；本项目不做复现与未知漏洞搜寻。 |
@@ -286,6 +287,13 @@ v5 的精确度按「自然语言 1、形式化 2」打分，所以 B2 在每个
 | RES-77 | CLM-75 | — | `UNKNOWN` | U | `UNASSESSED` |
 | RES-78 | CLM-76 | — | `REFUTED` | C | `UNASSESSED` |
 | RES-79 | CLM-77 | — | `UNKNOWN` | U | `UNASSESSED` |
+
+**评价轮次 `EV-FINAL-r7`**
+
+| 结果 | 主张 | 取代 | 符合程度 | 等级 | 创新 |
+| --- | --- | --- | --- | --- | --- |
+| RES-80 | CLM-78 | CLM-66 | `SUPPORTED` | C | `EXPLANATORY` |
+| RES-81 | CLM-79 | — | `SUPPORTED` | C | `UNASSESSED` |
 <!-- ev6-summary:end -->
 
 ## 8. 检查器与协议的先后
@@ -298,3 +306,39 @@ v5 的精确度按「自然语言 1、形式化 2」打分，所以 B2 在每个
 - `comparison.json` 被取代之后，它的贡献有效性按 v6 更正之前的状态检查（v6 的更正不重开已冻结的 v5 记录）。
 
 数据提交只改了检查器的测试：新增变异测试 37 个，连同同期修复合同统计快照比对时加的 2 个，共 130 个变异测试与 2 个验收测试；测试目录中放入其他脚本的空占位，以便核对 EV58 的命令。
+
+## 9. EV-FINAL：冻结前勘误（EV-F12–EV-F14）
+
+研究负责人验收 EV-VI 时接受了它的结论，并指出三处陈述与证据不对应。EV-FINAL 只更正这三处，不开启 EV-VII，不新增 Rocq 定理，也不重新评分。协议 [ev-protocol-v7.md](ev-protocol-v7.md)（规则 37–40）在任何勘误数据之前单独提交并推送（8f49e1b）。
+
+| 编号 | 原表述 | 更正 | 登记 |
+| --- | --- | --- | --- |
+| EV-F12 | `impl_no_smuggle`：后端读到的第 i 个请求对应 nginx 的第 i 次转发 | `ImplConn.kst` 的 `k_fwd` 是客户端写出的请求，nginx 转发的是 `n_fq`。更正为：在满足规定前提的 nginx 实现状态机模型中，后端读到的第 i 个请求与客户端第 i 次写出的请求满足 `R_chain` 关系 | `ImplSecure.impl_no_smuggle@2`；ST7-001（修正 ST-044 的 ACCURATE）；CLM-79、RES-81；`comparison-3.json` 中 Q05 的术语；PC-08 |
+| EV-F13 | DupRead 是「两次读同一写出」 | `DupRead M` 是 ∃ j ≠ k，`r_anchor (M[j]) = r_anchor (M[k])`：两次不同的读出提交具有相同起点，不要求这个起点对应任何写出。Q08 仍为 `UNKNOWN` | CT-03.3（取代 CT-03.2）、CLM-78（取代 CLM-66）、RES-80；ST7-002（修正 ST-058）；Q08 回答与术语；PC-03 的依据改为 RES-80 |
+| EV-F14 | PC-05 只写了发送方不得停发后复用 | 列出 `expect_timing_safe` 的全部前提：`∀ j, sa j ≠ SFinalSkip`；`Forall c_ok ws`，即每条写出满足 `qw_ok_ctl`，中止发送只能发生在请求内部（`CAbortClose n` 要求 n 小于请求字节长度）并随后关闭，`CAbortReuse` 不满足 `c_ok`。结论只是前缀（安全）性质，没有活性保证：读出的请求数可以为 0 | `final-7.json` 的 PC-05 |
+
+修订方式沿用既有冻结机制：
+
+- 定理登记用 `rev` 加 `supersedes`，贡献与主张用新编号加 `supersedes`；
+- `statements-7.json` 只登记两行勘误，每行用 `amends` 指向 `statements-6.json` 中同一对象的行；
+- `comparison-3.json` 取代 `comparison-2.json`，`final-7.json` 取代 `final-6.json`；
+- 被取代的文件与条目保持冻结，只核对哈希。
+
+两处需要说明：
+
+- **CT-03.2 没有自己的核对行。** ST7-002 修正的是 CT-03 的那一行（ST-058），它的更正指向 CT-03.3。检查器沿取代链 CT-03 → CT-03.2 → CT-03.3 接受这一更正。这是写完协议 v7 之后对检查器的补充，没有改协议文本。
+- **已冻结的 EV-VI 结果保留原引用。** RES-68 引用 CT-03.2，它属于已冻结的 EV-VI-r6。检查器的「不得依赖已被取代的贡献」只作用于最新一轮；EV-FINAL-r7 的 RES-80 引用 CT-03.3。
+
+`final-7.json` 的其余变化：范围加入 EV-VI-r6 与协议 v7；否定结果覆盖到 EV-VI-r6，并加入两条勘误行与 comparison-3 的两条新否定（共 59 条：主张被否定 36、证据不足 18、超出模型范围 5）；CT-03.3 的等级为 N2，N 分布不变（N0 1、N1 4、N2 6、N3 1、N4 0、NA 2）；增量分布与五个最终回答不变。
+
+**闭合。** EV v1.0 保持 `CLOSED`，不开启 EV-VII。只有出现下列情形之一，才以新协议（v8 起）与新轮次重新开启：
+
+- 获得独立专家审阅；
+- 出现影响创新性判定的新文献证据；
+- 主线完成新的源码级证明连接；
+- 获得新的独立实现证据或部署证据；
+- 发现已有评价有实质性错误。
+
+其他分支新增一批定理，不构成重开条件（规则 40）。
+
+检查：`make check-ev` 通过；`scripts/test_check_ev.py` 共 2 个验收测试与 142 个变异测试（新增 12 个针对规则 37–40；原先针对 comparison-2 与 final-6 的 30 个变异测试改为修改取代链末端的 comparison-3 与 final-7，因为规则 37 让 v6 规则作用于最新版本）。

@@ -1007,7 +1007,9 @@ def main():
                     err(f"{rid}: unknown contribution {r['contribution']}")
                 elif N_TO_NOVELTY.get(ct.get("novelty_n")) != n:
                     err(f"{rid}: novelty {n} does not match {ct['id']} {ct.get('novelty_n')} (expected {N_TO_NOVELTY.get(ct.get('novelty_n'))})")
-            if rd.get("protocol") in V6PLUS and r.get("contribution") and r["contribution"] in {x.get("supersedes") for x in cts}:
+            # A result may not rest on a contribution that its own (latest) evaluation already superseded;
+            # results of earlier frozen rounds keep the contribution they cited when they were frozen.
+            if rd.get("protocol") in V6PLUS and rd.get("protocol") == rounds[-1].get("protocol") and r.get("contribution") and r["contribution"] in {x.get("supersedes") for x in cts}:
                 err(f"{rid}: a v6 result cannot rest on the superseded contribution {r['contribution']}")
             if rd.get("protocol") in ("v3", "v4", "v5", "v6", "v7") and n == "THEORETICAL" and not r.get("contribution"):
                 err(f"{rid}: THEORETICAL in a v3 round needs an N3/N4 contribution record")
@@ -1362,9 +1364,17 @@ def check_v6(ctx):
                 if v == "IMPRECISE" and not cor and not r.get("impact"):
                     err(f"{rid}: IMPRECISE needs a correction or an impact note")
                 if cor:
-                    ok = {"theorem": lambda: any(thm_key(t) == cor and t.get("supersedes") == tg for t in thms),
-                          "contribution": lambda: c_sup.get(tg) == cor,
-                          "claim": lambda: l_sup.get(tg) == cor}[k]()
+                    def chain(sup, x):
+                        # follow a supersedes chain forward (an erratum may correct a correction)
+                        seen_ = []
+                        while x in sup and x not in seen_:
+                            seen_.append(x)
+                            x = sup[x]
+                            yield x
+                    t_next = {t.get("supersedes"): thm_key(t) for t in thms if t.get("supersedes")}
+                    ok = {"theorem": lambda: cor in chain(t_next, tg),
+                          "contribution": lambda: cor in chain(c_sup, tg),
+                          "claim": lambda: cor in chain(l_sup, tg)}[k]()
                     if not ok:
                         err(f"{rid}: correction {cor} does not supersede {tg}")
                 if v == "MISSTATED":
@@ -1570,6 +1580,7 @@ def check_v6(ctx):
 
     if not fin:
         return
+    fname = "final-7.json" if fin.get("protocol") == "v7" else "final-6.json"
     # EV51 scope (rule 28)
     sc = fin.get("scope", {})
     try:
@@ -1579,21 +1590,21 @@ def check_v6(ctx):
         frz = {}
     for p in sc.get("protocols", []):
         if frz.get("files", {}).get(p.get("file")) != p.get("sha256"):
-            err(f"final-6.json scope: {p.get('file')} hash does not match freeze.json")
+            err(f"{fname} scope: {p.get('file')} hash does not match freeze.json")
     frozen_rounds = {rd.get("round") for rd in rounds if rd.get("frozen") and rd.get("protocol") != fprot}
     if set(sc.get("rounds", [])) != frozen_rounds:
-        err(f"final-6.json scope: rounds must be exactly the frozen earlier rounds {sorted(frozen_rounds)}")
+        err(f"{fname} scope: rounds must be exactly the frozen earlier rounds {sorted(frozen_rounds)}")
     if not sc.get("versions") or not sc.get("data_files") or not sc.get("research_questions"):
-        err("final-6.json scope: versions, data_files and research_questions required")
+        err(f"{fname} scope: versions, data_files and research_questions required")
     for x in sc.get("data_files", []):
         if not os.path.exists(os.path.join(ROOT, x.get("file", ""))):
-            err(f"final-6.json scope: {x.get('file')} does not exist")
+            err(f"{fname} scope: {x.get('file')} does not exist")
     # EV53 novelty review (rule 32)
     nr = {r.get("contribution"): r for r in fin.get("novelty_review", [])}
     for c in live_cts:
         r = nr.get(c.get("id"))
         if r is None:
-            err(f"final-6.json novelty_review: {c.get('id')} not reviewed")
+            err(f"{fname} novelty_review: {c.get('id')} not reviewed")
             continue
         nb, na = r.get("n_before"), r.get("n_after")
         if nb != c.get("novelty_n"):
@@ -1608,7 +1619,7 @@ def check_v6(ctx):
             err(f"{c.get('id')}: reason missing")
     for x in nr:
         if x not in ctm or x in c_sup:
-            err(f"final-6.json novelty_review: {x} unknown or superseded")
+            err(f"{fname} novelty_review: {x} unknown or superseded")
     # EV56 negatives (rule 33)
     negs6 = fin.get("negatives", [])
     cov = {}
@@ -1621,9 +1632,9 @@ def check_v6(ctx):
     def want(ref, cls, what):
         n_ = cov.get(ref)
         if n_ is None:
-            err(f"final-6.json negatives: {what} {ref} not classified (protocol v6 section 6)")
+            err(f"{fname} negatives: {what} {ref} not classified (protocol v6 section 6)")
         elif n_.get("class") != cls:
-            err(f"final-6.json negatives: {ref} must be {cls}, not {n_.get('class')}")
+            err(f"{fname} negatives: {ref} must be {cls}, not {n_.get('class')}")
     for rid, (rd, r) in allres.items():
         if rd.get("protocol") == fprot:
             continue
@@ -1641,7 +1652,7 @@ def check_v6(ctx):
     vt = {v.get("type") for v in fin.get("validity", [])}
     for t in VALIDITY:
         if t not in vt:
-            err(f"final-6.json validity: no {t} row")
+            err(f"{fname} validity: no {t} row")
     for v in fin.get("validity", []):
         for k in ("threat", "effect", "mitigation", "residual"):
             if not v.get(k):
@@ -1651,7 +1662,7 @@ def check_v6(ctx):
     idx = {x.get("file") for x in rp.get("evidence_index", [])}
     for name in sorted(os.listdir(EV)):
         if name.endswith(".json") and "evidence/ev/" + name not in idx:
-            err(f"final-6.json evidence_index: evidence/ev/{name} not indexed")
+            err(f"{fname} evidence_index: evidence/ev/{name} not indexed")
     for x in rp.get("evidence_index", []):
         if not x.get("purpose") or "frozen" not in x:
             err(f"evidence_index {x.get('file')}: purpose and frozen required")
@@ -1662,13 +1673,13 @@ def check_v6(ctx):
             if not os.path.exists(os.path.join(ROOT, s)):
                 err(f"command {c.get('cmd')!r}: {s} does not exist")
     if not rp.get("commands") or not rp.get("versions") or not rp.get("review_packet"):
-        err("final-6.json reproducibility: versions, commands and review_packet required")
+        err(f"{fname} reproducibility: versions, commands and review_packet required")
     er = rp.get("external_review", {})
     if er.get("status") not in ("PERFORMED", "NOT_PERFORMED"):
-        err("final-6.json external_review.status must be PERFORMED or NOT_PERFORMED")
+        err(f"{fname} external_review.status must be PERFORMED or NOT_PERFORMED")
     if er.get("status") == "PERFORMED" and not any(
             src.get(x, {}).get("kind") == "third_party_confirmation" for x in er.get("sources", [])):
-        err("final-6.json external_review: PERFORMED needs third_party_confirmation sources")
+        err(f"{fname} external_review: PERFORMED needs third_party_confirmation sources")
     # EV59 public claims
     keys = set()
     for p in fin.get("public_claims", []):
@@ -1703,12 +1714,12 @@ def check_v6(ctx):
             keys.add(p.get("key"))
     for k in NOT_YET_KEYS:
         if k not in keys:
-            err(f"final-6.json public_claims: NOT_YET {k} missing (protocol v6 section 9)")
+            err(f"{fname} public_claims: NOT_YET {k} missing (protocol v6 section 9)")
     # EV60 closure
     cz = fin.get("closure", {})
     fq = {q.get("id"): q for q in cz.get("final_questions", [])}
     if sorted(fq) != FINAL_QS:
-        err(f"final-6.json closure: final_questions must be {FINAL_QS}")
+        err(f"{fname} closure: final_questions must be {FINAL_QS}")
     for q in fq.values():
         if q.get("answer") not in FINAL_ANS or not q.get("basis") or not q.get("text"):
             err(f"{q.get('id')}: answer in {FINAL_ANS}, text and basis required")
@@ -1718,11 +1729,11 @@ def check_v6(ctx):
             d.get("r3", {}).get("status") == "ESTABLISHED" for _, d in ctx["impls"]):
         err("FQ4: YES needs an implementation record with R3 ESTABLISHED")
     if not cz.get("obligations") or not cz.get("restart_conditions"):
-        err("final-6.json closure: obligations and restart_conditions required")
+        err(f"{fname} closure: obligations and restart_conditions required")
     if fin.get("protocol") == "v7" and any("其他分支" in x for x in cz.get("restart_conditions", [])):
         err("final-7.json closure: new theorems in other branches are not a restart condition (protocol v7 rule 40)")
     if cz.get("status") != "CLOSED" or cz.get("version") != "EV v1.0" or not cz.get("update_mechanism"):
-        err("final-6.json closure: status CLOSED, version EV v1.0 and update_mechanism required")
+        err(f"{fname} closure: status CLOSED, version EV v1.0 and update_mechanism required")
 
 
 

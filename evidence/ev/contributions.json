@@ -474,6 +474,34 @@
         "limitations": "检索只用了网页搜索与 lean-http1 的直接源码核查，没有使用学术数据库与引文追踪；fv-http 本仓库历史从 2026-12-19 开始，更早的工作记录（若有）不在本仓库，先后只按可查到的记录判断：lean-http1 的相关提交早于本仓库中 req_unique 的最早记录。"
       },
       "supersedes": "CT-12.2"
+    },
+    {
+      "id": "CT-03.3",
+      "branch": "DA",
+      "relation_type": "decomposition",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings",
+        "DAExternal.core_readings",
+        "DAExternal.hidden_only",
+        "DAExternal.overread_only",
+        "DAExternal.dupread_only",
+        "DAExternal.readings_overlap",
+        "DAExternal.hidden_overread_at"
+      ],
+      "statement": "在排中律（作为前提）与写出起点互不相同（WellAnchored）下，跳上的边界违反恰好是三种读法之一或多种：读出起点不对应任何写出起点（Hidden）、从写出起点读过界（Overread）、两次不同的读出提交具有相同起点（DupRead，不要求这个起点对应任何写出）。三种读法各有单独出现的见证，也可以在同一历史中同时出现，所以它们是穷尽的析取，不是互斥的分类；只在同一条读出消息上 Hidden 与 Overread 互斥。Hidden 是关于读写起点的定义，不涉及网关输出的观察，名称不表示「在输出中不可见」。",
+      "principles": [
+        "F-LIT-04"
+      ],
+      "known_relations": [
+        "F-LIT-03"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "T-Reqs 的「入口与出口对边界判断不一致」是自然语言的统一说法；三种读法对文献的对应是 DA 的解释（C 级）"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "文献已有统一的自然语言成因（边界不一致），fv-http 在排中律与 WellAnchored 下把它精确为三种读法的析取并证明穷尽；每种读法有单独出现的见证，但三者可以同时出现，不是互斥分类（EV-VI 更正 CT-03 的「相互独立」）。第三种读法（DupRead）没有文献来源，是 SD 的规范选择。",
+      "supersedes": "CT-03.2"
     }
   ]
 }

@@ -129,7 +129,7 @@ SD v1.0 的 `BoundaryViolation` 只在现象层定义：读方报文与写方报
 | --- | --- | --- | --- |
 | `Hidden` | 有一个读出的请求，起点不是任何发出请求的起点 | R1「隐藏额外请求」、W1「不同的请求集合」、K1 的 prefix | **[定理]** `hidden_bv`：一定是 `BoundaryViolation` |
 | `Overread` | 读出的请求从某个发出请求的起点开始，但吞进了它以外的字节 | K1：吞掉下一个用户请求的那一侧 | **[定理]** `overread_bv`：发出的请求起点互不相同（`WellAnchored`）时，一定是 `BoundaryViolation`；`overread_needs_wa`：没有这个条件时不一定 |
-| `DupRead` | 两个读出的请求从同一个发出请求开始 | 没有来源这样描述 | **[定理]** `dupread_bv`：一定是 `BoundaryViolation` |
+| `DupRead` | 两个不同位置的读出请求具有相同起点（不要求这个起点对应任何发出请求；EV-FINAL 更正措辞） | 没有来源这样描述 | **[定理]** `dupread_bv`：一定是 `BoundaryViolation` |
 
 各来源的结论：
 

@@ -79,13 +79,16 @@
       "CLM-74": "d0cb570466a69d5e64df1ffb94dd0516555b352ef2abed03d14a8c3b8da5537e",
       "CLM-75": "898bc57fbdff8e905cab2ae21efe427c08c26ac3ec5f7ef74c451af7975f1260",
       "CLM-76": "eaf5ba4bdf87d46b4ed4c6ac0fe2acd809f9006565d6ec6fa2e9cd95f33184aa",
-      "CLM-77": "4ab4663a559b78aff0a767a68a24b7eb448f09f15210f0cf0d7c62053df79eac"
+      "CLM-77": "4ab4663a559b78aff0a767a68a24b7eb448f09f15210f0cf0d7c62053df79eac",
+      "CLM-78": "12a5a7f5ec8f25abdddb7eec62184104481a3b80a2b4e1e40bdbcaee1964e996",
+      "CLM-79": "73f319899b90934d72f664d93d4badae2d7a03ba478857ba6be724d7d0b41e58"
     },
     "contributions": {
       "CT-01": "d29e03fae6892ca6bc6adad5c6aa1180d88ba99aea3111b861de9db4e5867251",
       "CT-02": "5c6d1fbd5d61b30af35a1895c053689a3562851336c2e0a57d7f42c3183a0836",
       "CT-03": "f4789b1d364c0d0ce127896b0346468e0e60f3402433b522c197a505c4c64605",
       "CT-03.2": "0b53c6efbe81e0594e9f6e1578bb58e0f415ecc23b8baf9a755ea8b21da34d03",
+      "CT-03.3": "acb8595187ec4c30cf8cc274a8450b336c1f9288335874bdbae1837deca40754",
       "CT-04": "23f90b158fd8057b7b825803e0c58da079b74ef9d5a1cddf8def94ca0336288c",
       "CT-05": "4593b016d094ded48d2c946a38ea39d7812ad34f9c8cffaa330b0e867e5b79cd",
       "CT-06": "681eebd547a72c4af1529a09e3aa3ead50589a612a718bf06ba9b4bf7ba9b8e4",
@@ -178,6 +181,7 @@
       "ImplScope.impl_chain_secure_scoped": "1244675ac78854601941b35353a379d10e5e7e682b3cf985c41ab6186a784191",
       "ImplSecure.impl_chain_secure": "a8d1dc5258c328ca0e83b1334c84e7e339aff691815dbea6f78f788563c4d8b1",
       "ImplSecure.impl_no_smuggle": "e304b295cb10b8ad530cc806f3687eef142d2b13389ea4913f9cb6313ab3faf3",
+      "ImplSecure.impl_no_smuggle@2": "f9dec8f90f4289d458f51562698b71f1fb661f618c73aefeb26edc57a1e43cf1",
       "ImplSecure.impl_sat": "ffbcf3c0bd22a928791f1fe19d9105e880812dc89577b7b3622a5750cfe4455c",
       "Kettle.cl0_needs_a_deviation": "4f62a282c63bbdb886c54665feae972e00f35c04266e6fb02f6defea2a051445",
       "Kettle.prefix_is_a_request": "be30773682afce3fbc05b8b3a7bfb7d4e53cbd8bf07cf2d3fb1b9a2d58434abf",
@@ -212,6 +216,7 @@
     "docs/ev-protocol-v7.md": "67b09c3bc684eb30e872223732637487e1eb46ac9ba1df574f70d54efefe086c",
     "docs/ev-protocol.md": "8deeaf4643aa143cafcc08b99d9757131fed37f3ecef8258d76905dd11d74edc",
     "evidence/ev/comparison-2.json": "62d8dbb5f7708bc1eb17847db3c170235ad2c713e8f46a828c7539e11bdc3b38",
+    "evidence/ev/comparison-3.json": "c19b3de08615bc151cc91bc750a165ded62a34c85e56e9ea14edb37f14a48a4c",
     "evidence/ev/comparison.json": "4c9c4bc9889adec11abb7fccdbd2d053e391d95a35f85a6c988b83388fd1b58d",
     "evidence/ev/controls.json": "a353e011cf9ef52acef402edcc3ccdf60172eabdd755c693f43e563b1f785832",
     "evidence/ev/facts-2.json": "a17487b2033cf16c260cce5d264b7d41a0d904f72ca8af1a78f59cc3fd91148f",
@@ -220,12 +225,18 @@
     "evidence/ev/facts-5.json": "7f838652fd364355642de5f5beadf9829845cb489c1a1a02bece57cb1d84013b",
     "evidence/ev/facts.json": "1ae68793289bcc5f82791591d9fb34b9550131cb881ace397e7de28515b45d42",
     "evidence/ev/final-6.json": "6ae1c96d7f77003a3cb2ad73acfe425d25089fcbc6873decb3927065e3a5df3b",
+    "evidence/ev/final-7.json": "e59caec58a174d7011a512475bd112af545117e6fe63efc74d9ce0f94ac12ce9",
     "evidence/ev/implementation-2.json": "d12da171c300d2b65f9647e274169838e3d67e3fcc42aa6c18452eed95ccf409",
     "evidence/ev/implementation.json": "8e1dd3cfa974e202fa582372f56cc84ad274ee7bec933c3de5d7015973c6c3c6",
     "evidence/ev/statements-6.json": "d99a68a42467c575f05ebfa5a120eb8860316fb5d1ee3b07f4e40db03784b429",
+    "evidence/ev/statements-7.json": "32a98cfaf503d9cbe2d73c41d36c35d07bc3e90db981372f86582e7df37b5064",
     "evidence/ev/term-deps.json": "a250cffdf87f65eee4c4be577dad085ee878e9dc1fbdb762b1a0b2cc55d9360f"
   },
   "round_claims": {
+    "EV-FINAL-r7": {
+      "CLM-78": "12a5a7f5ec8f25abdddb7eec62184104481a3b80a2b4e1e40bdbcaee1964e996",
+      "CLM-79": "73f319899b90934d72f664d93d4badae2d7a03ba478857ba6be724d7d0b41e58"
+    },
     "EV-I-r1": {
       "CLM-01": "6847754f6aaf0e8be2ab959042fe28ccfb185a6064af7ff1b95c6aff00142667",
       "CLM-02": "cf512db628033ff1b7f90be3e87c85e4375192e0419a0a74e7cc2d5aa26bfbc5",
@@ -319,6 +330,7 @@
     }
   },
   "rounds": {
+    "EV-FINAL-r7": "a865fd185fdfda8824c7e618ccff989b273410ff8cdc1dcc09670c26c91b65bb",
     "EV-I-r1": "f415251c7789a717099850dee82043c5743e7267be4c00e41201c3dfb5f4bbd4",
     "EV-II-r2": "6fdb0a515cec8ef45ec764b54708d61e8d94e01e9856706af2d93f2196e5c545",
     "EV-III-r3": "d5450c0c497ccdcab813e6882aa13de33a5b76707974d2116e64b907e0dd8a40",

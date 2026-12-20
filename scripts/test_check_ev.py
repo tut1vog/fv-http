@@ -555,7 +555,14 @@ def m_f07_no_contracts(d):
 
 # --- EV-V (comparison, EV-F08) ---
 
+# Protocol v7 rule 37: the v6 rules apply to the latest version of each file, so a
+# mutation that tests a v6 rule (and re-freezes the file) edits the latest version.
+LATEST = {"comparison-2.json": "comparison-3.json", "final-6.json": "final-7.json"}
+
+
 def frozen_edit(d, name, fn, unfreeze=True):
+    if unfreeze and name in LATEST and os.path.exists(os.path.join(d, "evidence", "ev", LATEST[name])):
+        name = LATEST[name]
     edit(d, name, fn)
     if unfreeze:
         def u(fz):
@@ -963,6 +970,71 @@ def m6_result_on_superseded_ct(d):
     edit(d, "freeze.json", lambda fz: (fz["rounds"].pop("EV-VI-r6", None), fz["round_claims"].pop("EV-VI-r6", None)))
 
 
+# Protocol v7 (EV-FINAL errata), rules 37-40.
+@fresh
+def m7_amends_wrong_target(d):
+    frozen_edit(d, "statements-7.json", lambda x: x["rows"][0].update(amends="ST-058"))
+
+
+@fresh
+def m7_amends_unknown(d):
+    frozen_edit(d, "statements-7.json", lambda x: x["rows"][0].update(amends="ST-999"))
+
+
+@fresh
+def m7_erratum_no_correction(d):
+    frozen_edit(d, "statements-7.json", lambda x: x["rows"][0].pop("correction"))
+
+
+@fresh
+def m7_cmp3_not_superseding(d):
+    frozen_edit(d, "comparison-3.json", lambda x: x.update(supersedes="comparison.json"))
+
+
+@fresh
+def m7_final7_not_superseding(d):
+    frozen_edit(d, "final-7.json", lambda x: x.update(supersedes="final-5.json"))
+
+
+@fresh
+def m7_scope_missing_r6(d):
+    frozen_edit(d, "final-7.json", lambda x: x["scope"]["rounds"].remove("EV-VI-r6"))
+
+
+@fresh
+def m7_negative_r6_missing(d):
+    frozen_edit(d, "final-7.json", lambda x: x.__setitem__("negatives", [n for n in x["negatives"] if n["ref"] != "RES-79"]))
+
+
+@fresh
+def m7_erratum_negative_missing(d):
+    frozen_edit(d, "final-7.json", lambda x: x.__setitem__("negatives", [n for n in x["negatives"] if n["ref"] != "ST7-001"]))
+
+
+@fresh
+def m7_restart_other_branch(d):
+    frozen_edit(d, "final-7.json", lambda x: x["closure"]["restart_conditions"].append("其他分支新增定理"))
+
+
+@fresh
+def m7_reopened(d):
+    frozen_edit(d, "final-7.json", lambda x: x["closure"].update(version="EV v1.1"))
+
+
+@fresh
+def m7_public_on_superseded_ct(d):
+    frozen_edit(d, "final-7.json", lambda x: pc(x, "PC-03").update(basis=["RES-68"]))
+
+
+def m7_statements7_changed(d):
+    frozen_edit(d, "statements-7.json", lambda x: x["rows"][0].update(verdict="IMPRECISE"), unfreeze=False)
+
+
+MUTATIONS_V7 = [m7_amends_wrong_target, m7_amends_unknown, m7_erratum_no_correction, m7_cmp3_not_superseding,
+                m7_final7_not_superseding, m7_scope_missing_r6, m7_negative_r6_missing, m7_erratum_negative_missing,
+                m7_restart_other_branch, m7_reopened, m7_public_on_superseded_ct, m7_statements7_changed]
+
+
 MUTATIONS_V6 = [m6_q08_explanatory, m6_term_witness_for_all, m6_term_fake_definition, m6_total_score,
                 m6_machine_without_formal, m6_low_correctness_no_errors, m6_unsupported_but_precise,
                 m6_rescoring_missing, m6_rescoring_mismatch, m6_cmp2_superseded_ct, m6_cmp2_changed,
@@ -974,7 +1046,7 @@ MUTATIONS_V6 = [m6_q08_explanatory, m6_term_witness_for_all, m6_term_fake_defini
                 m6_scope_round_missing, m6_scope_hash, m6_result_on_superseded_ct]
 
 
-MUTATIONS = MUTATIONS_V6 + [m_links_demoted, m_links_edge_dropped, m_cmp_changed, m_cmp_questions, m_cmp_b0_formal, m_cmp_b1_internal, m_cmp_b1_eng_in_b0, m_cmp_b1_proof,
+MUTATIONS = MUTATIONS_V7 + MUTATIONS_V6 + [m_links_demoted, m_links_edge_dropped, m_cmp_changed, m_cmp_questions, m_cmp_b0_formal, m_cmp_b1_internal, m_cmp_b1_eng_in_b0, m_cmp_b1_proof,
              m_cmp_not_monotone, m_cmp_none_but_stronger, m_cmp_theory_superseded, m_cmp_explanatory_n1,
              m_cmp_assurance_not_stronger, m_cmp_no_own_evidence, m_cmp_same_evidence, m_cmp_negative_not_refuted,
              m_cmp_cost_no_commit, m_cmp_cost_unknown_no_reason, m_v5_forbidden_claim,

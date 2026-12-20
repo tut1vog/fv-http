@@ -27,7 +27,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 请求完整性 | `SDAudit.RequestIntegrity` | 边界、端到端来源排他与内容保持；走私是它被违反的一种情形 |
 | 完整链性质 | `SDCore.ChainIntegrityFull` | 三跳链上的完整性加生命周期 |
 | 独立原则 | `DALogic.NoBV`、`DAEvent.EvSafe`、`DAMuxEvent.MSafe` | DA 中不用 SD 定义写出的安全原则，用来检验 SD |
-| 文献读法 | `DAExternal.Hidden`、`DAExternal.Overread`、`DAExternal.DupRead` | 外部文献中走私概念的三种读法：多出的请求、吞进他人字节的请求、同一请求被读两次 |
+| 文献读法 | `DAExternal.Hidden`、`DAExternal.Overread`、`DAExternal.DupRead` | 外部文献中走私概念的三种读法：多出的请求、吞进他人字节的请求、两次不同的读出提交具有相同起点（不要求起点对应写出） |
 | 异步执行 | `ESTrace.ARunH` | 前一跳提交与后一跳写出之间有 FIFO 队列的执行 |
 | 重试授权 | `ESRetry.RetryPolicy`、`ESRetry.SafeRetry` | 显式的重试策略；`SafeRetry` 只在先前每次尝试都已死亡时重试 |
 | 观察策略 | `ESObs.OPol`、`ESObs.KS`、`ESObsDec.Executable` | 只读前端观察历史的重试策略；`KS` 是给定观察层级下最大的可靠策略；可执行指有 `bool` 程序反映它 |
@@ -156,7 +156,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 4. [`ev-protocol-v3.md`](ev-protocol-v3.md)、[`ev-v3.md`](ev-v3.md)：EV-III 的协议与报告。协议第 4 节是 N0–N4 等级与最低证据；报告开头回答「fv-http 是否证明了文献没有论证的原则关系」，第 4 节是文献优先性检索，第 6 节区分能公开主张的内容与仍需外部确认的内容。
 5. [`ev-protocol-v4.md`](ev-protocol-v4.md)、[`ev-v4.md`](ev-v4.md)：EV-IV 的协议与报告。协议第 2 节冻结评价对象，第 3 节是依赖边类型，第 4 节是 R3a–R3d；报告开头回答「组合定理是否真正依赖 VST 成果」，第 6 节是实现保证矩阵，第 8 节是未清偿义务与允许的公开主张。
 6. [`ev-protocol-v5.md`](ev-protocol-v5.md)、[`ev-v5.md`](ev-v5.md)：EV-V 的协议与报告。协议第 2 节是三个评价组的材料范围，第 4 节是强度与增量类型；报告第 3 节是增量知识矩阵，第 5 节是证明项级依赖。
-7. [`ev-protocol-v6.md`](ev-protocol-v6.md)、[`ev-v6.md`](ev-v6.md)：EV-VI 的协议与报告，即最终评价，评价后 EV v1.0 闭合。
+7. [`ev-protocol-v6.md`](ev-protocol-v6.md)、[`ev-v6.md`](ev-v6.md)：EV-VI 的协议与报告，即最终评价；[`ev-protocol-v7.md`](ev-protocol-v7.md) 是 EV-FINAL 的冻结前勘误（报告第 9 节），之后 EV v1.0 闭合，不开启 EV-VII。
    - 协议第 3 节是陈述核对与解释边界：谓词名不是已证性质，见证只支持存在性。
    - 协议第 5 节是分维评分。
    - 报告开头回答五个最终问题，第 2 节是 18 处陈述问题，汇总块的 EV59 是对外主张清单。
