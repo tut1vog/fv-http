@@ -22,13 +22,16 @@
     ES126 [unify_paths]: through [ESShare] and through [ESRes], two
     composite simulations into [ESPool] ([INVCompose.fwdsim_star_compose]);
     [unify_obs], [unify_obs_full]: they are [INVCompose.Compatible] on the
-    pool observation (requests, counter, logged answers; with the reader
-    contract, also the request each answer is attributed to).
+    pool observation (requests, counter, the back-end requests committed
+    in the log; with the reader contract, also the dispatch source each
+    commit is attributed to).  This is back-end request commit
+    attribution, not the attribution of HTTP responses to clients, which
+    this model does not have (see [ESResp]).
     ES127-ES128 [unify_safe]: by [INVCompose.joint_bridge], from
     [ESShare.share_inv] on one side and [INVPool.res_prov_inv],
     [INVPool.res_amo_inv], [INVPool.res_ids_inv] on the other: every
     commit has a dispatched source and a client ([UProv]), no submission
-    answers two commits ([UAMOSub]), (slot, generation, index) names a
+    is the source of two commits ([UAMOSub]), (slot, generation, index) names a
     commit ([ESRes.RIds]); [unify_ids] the whole identity chain;
     [unify_sd], [unify_gen_isolation], [unify_lifecycle] from [ESRes].
     ES129 [unify_client_order]: one client's two requests on one
@@ -267,8 +270,9 @@ Section Unify.
   Lemma paths_sim u z : PathS u z \/ PathR u z -> Sim A W Q' L N (aR u) z.
   Proof. intros [(x & _ & (_ & _ & Sx) & ->)|(r & _ & -> & Sz)]; assumption. Qed.
 
-  (** The pool observation: requests in order, the counter, the logged
-      answers; [pobs_full] adds the request each answer is attributed to. *)
+  (** The pool observation: requests in order, the counter, the requests
+      the back end read and committed ([Q'], not responses); [pobs_full]
+      adds the dispatch source each commit is attributed to. *)
   Definition pobs (z : pst) : list L * nat * list Q' := (p_reqs A W Q' L z, p_next A W Q' L z, map snd (p_log A W Q' L z)).
   Definition uobs (u : ust) : list L * nat * list Q' := (map snd (u_disp u), length (u_disp u), map (l_q Q') (u_log u)).
 
@@ -317,7 +321,7 @@ Section Unify.
         exists p g cl r, l_src Q' e = Some p /\ nth_error (u_disp u) p = Some (g, r) /\ nth_error (u_sub u) g = Some (cl, r) /\
           R (l_q Q' e) (view (fwd r)).
 
-    (** No submission answers two commits. *)
+    (** No submission is the source of two commits. *)
     Definition UAMOSub (u : ust) : Prop :=
       forall m m' e e' p p' g r r', nth_error (u_log u) m = Some e -> nth_error (u_log u) m' = Some e' ->
         l_src Q' e = Some p -> l_src Q' e' = Some p' -> nth_error (u_disp u) p = Some (g, r) -> nth_error (u_disp u) p' = Some (g, r') -> m = m'.
@@ -407,26 +411,52 @@ Section Unify.
   Definition ULocal (u : ust) : Prop := forall k s x, nth_error (u_slots u) k = Some s -> s_conn A W Q' s = Some x ->
     exists t, SDMsg.Exec A W Q' wb P mr (rs_ x :: t).
 
+  (** INV21: execution legality ([ULocal]: each live connection runs a
+      legal connection execution) is not SD boundary safety; the latter is
+      [USD] ([unify_sd]) and needs the message contract. *)
+  Definition USD (me : list A -> nat) (u : ust) : Prop :=
+    forall k s x, nth_error (u_slots u) k = Some s -> s_conn A W Q' s = Some x ->
+      exists t, SDMsg.Exec A W Q' wb P mr (rs_ x :: t) /\
+        SmugglingFree (SDH1.ends A W wb (s_fwd A W Q' (rs_ x))) (recf A W Q' (rs_ x :: t)) (recm A W Q' wb me (rs_ x :: t)).
+  (** Semantic consistency: the request the back end read and committed
+      agrees ([R]) with the request forwarded for its source. *)
+  Definition USem (u : ust) : Prop :=
+    forall m e, nth_error (u_log u) m = Some e -> exists p g r, l_src Q' e = Some p /\ nth_error (u_disp u) p = Some (g, r) /\
+      R (l_q Q' e) (view (fwd r)).
+
   Section Classes.
     Hypotheses (Hf : faithful_tr wb view R P mr) (Hs : accept_stable mr).
+    Variable me : list A -> nat.
+    Hypotheses (Hmf : MsgFaithful A W Q' wb P mr me) (Hne : forall w, P w -> wb w <> []).
 
-    (** No authorisation property is modelled: [select KAuth] is empty. *)
+    (** No authorisation property is modelled: [select KAuth] is empty.
+        INV21: [ULocal] is execution legality ([KExec]), [USD] is SD
+        boundary safety ([KBound]), [USem] is semantic consistency
+        ([KSem]). *)
     Definition UClasses : list (cprop ust) :=
-      [(KProv, UProv); (KIdent, UAMOSub); (KIdent, fun u => RIds A W Q' L (aR u)); (KOrder, UFifo); (KLife, ULife); (KBound, ULocal)].
+      [(KProv, UProv); (KIdent, UAMOSub); (KIdent, fun u => RIds A W Q' L (aR u)); (KOrder, UFifo); (KLife, ULife);
+       (KExec, ULocal); (KSem, USem); (KBound, USD me)].
 
     Theorem unify_classes : Invariant ust uev UInit UStep (AllK ust UClasses).
     Proof.
       apply (proj2 (inv_allk _ _ _ _ _)). apply Forall_forall. intros pr Ip.
-      destruct Ip as [<-|[<-|[<-|[<-|[<-|[<-|[]]]]]]]; cbn [snd]; intros u H.
+      destruct Ip as [<-|[<-|[<-|[<-|[<-|[<-|[<-|[<-|[]]]]]]]]]; cbn [snd]; intros u H.
       - exact (proj1 (unify_safe Hf Hs u H)).
       - exact (proj1 (proj2 (unify_safe Hf Hs u H))).
       - exact (proj2 (proj2 (unify_safe Hf Hs u H))).
       - exact (unify_dispatch u H).
       - intros k s x Ek Ex. exact (unify_lifecycle u k s x H Ek Ex).
       - intros k s x Ek Ex. exact (unify_gen_isolation u k s x H Ek Ex).
+      - intros m e Em. destruct (proj1 (unify_safe Hf Hs u H) m e Em) as (p & g & cl & r & Ep & Eg & _ & Rq). exists p, g, r. auto.
+      - intros k s x Ek Ex. exact (unify_sd Hf Hs me Hmf Hne u k s x H Ek Ex).
     Qed.
 
     Theorem unify_no_auth : select ust KAuth UClasses = [].
     Proof. reflexivity. Qed.
+
+    (** The three classes are kept apart. *)
+    Theorem unify_kinds_apart : map fst UClasses = [KProv; KIdent; KIdent; KOrder; KLife; KExec; KSem; KBound]%list /\
+      length (select ust KExec UClasses) = 1 /\ length (select ust KBound UClasses) = 1 /\ length (select ust KSem UClasses) = 1.
+    Proof. repeat split; reflexivity. Qed.
   End Classes.
 End Unify.
