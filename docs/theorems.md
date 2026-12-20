@@ -322,9 +322,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILFinite.l1_not_finite`、`ILFinite.l2_finite`、`ILFinite.l3_not_finite` | `{0ⁿ1ⁿ2}` 在线但无有限状态实现；`{0ⁿ1}` 无限而单状态；同样的帧以 `n` 为观察则无有限状态实现 | 见证 |
 | `ILFinite.finite_resource_char` | IL40 汇总 | — |
 
-## 9. 意图保持 IP（IP01–IP30）
+## 9. 意图保持 IP（IP01–IP40）
 
-除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）与 [`ip-v3.md`](ip-v3.md)（IP21–IP30）。
+除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）与 [`ip-v4.md`](ip-v4.md)（IP31–IP40）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -379,6 +379,17 @@ IP-II-B（IP21–IP30，有限观察者族的完整刻画），详见 [`ip-v3.md
 | `IPFLift.flifts_nil` | 空族提升 ⇔ 意图空间为空 | — |
 | `IPFDep.xor_boundary`、`IPFDep.dup_boundary` | 两两独立不足以得到必要性；重复成员提升而不两两细 | — |
 | `IPInstance3.parity_not_fthin`、`IPInstance3.ip3_nonvacuous` | 奇偶消息不两两细；IP-II-B 各定义的非空实例 | — |
+
+IP-III-A（IP31–IP40，非对称提升与相对矩形闭包），详见 [`ip-v4.md`](ip-v4.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPRelRect.fsound_relrect_iff`、`IPRelRect.fsound_v_iff` | 逐项可靠对所有输出提升为联合可靠 ⇔ 输入相对矩形（可带可实现性约束 V） | — |
+| `IPAsym.fsound_lifts_iff`、`IPAsym.fsound_two` | 可靠性提升 ⇔ 族矩形；二元时 ⇔ `JRect` | 族非空、整体独立（不需可判定） |
+| `IPRelRect.relrect_frect_iff`、`IPRelRect.fthin_frect`、`IPRelRect.flifts_sound` | 独立时相对闭包 = 绝对闭包；细 ⇒ 矩形；精确提升 ⇒ 可靠提升 | 族非空、整体独立；后两者无 |
+| `IPDual.fcomplete_into_iff`、`IPDual.fcomplete_lifts_iff`、`IPDual.fcomplete_degenerate_iff` | 目标侧完备 ⇔ 输出相对矩形；源侧完备 ⇔ 无逃逸，独立族上只剩无意义消息 | 无；可判定；整体独立、可判定、两个非平凡位置 |
+| `IPDual.flifts_sound_completeeq`、`IPAsym.fsound_complete_flifts` | 精确提升 ⇔ 可靠提升 ∧ 完备一半；可靠 ∧ 完备提升 ⇒ 精确提升，反之不成立 | — |
+| `IPInstance4.strict_asym`、`IPInstance4.asym_table`、`IPInstance4.ip4_nonvacuous` | 严格包含（XOR、重复成员、空解释、奇偶）、总表、非空实例 | — |
 
 ---
 
