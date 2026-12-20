@@ -107,7 +107,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES280）
+## 7. 执行语义 ES（ES01–ES290）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -273,8 +273,17 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESStreamH2.es279` | ES279：请求未完成时已写首部与一个正文字节，晚开始的请求先提交，最终写入 = `serialize t_verbatim q1` | 具体实例 |
 | `ESStreamH2.stream_outruns` | 边界：首部声明长度 2、写出三个正文字节，任何被接受请求的翻译都不以连接字节为前缀，请求永不完成 | 具体实例 |
 | `ESStream.es280`、`ESStreamH2.es280_h2` | ES280：流式请求方向主定理 | 翻译合同、`FinC` |
+| `ESStreamLife.pp_pr` | ES281：前缀保持与前缀可实现性合起来，部分翻译是某个合法请求完整翻译的前缀 | `PrefixC`、`FinC` |
+| `ESStreamLifeH2.iv2_sound` | ES282：补齐声明长度后跑最终验证的增量验证可靠（`IVSound`） | 无 |
+| `ESStreamLife.backend_commit_sound` | ES284、INV175：后端的每个提交是这一代第 n 个请求，通过前端验证、合法、完整写入，区间恰是它的字节 | 保守策略、六条合同 |
+| `ESStreamLife.abort_shape`、`ESStreamLife.abort_frozen` | ES286：中止的请求未写且离开连接，或是所在代最后一个，代上字节 = 此前请求 ++ 它的已写字节；此后记录不变 | 保守策略、合同 |
+| `ESStreamLife.reuse_boundary` | ES287：连接代只在所有请求都已前端提交时接受新请求 | 不变量 |
+| `ESStreamLife.closed_frozen` | ES288：关闭的代保持关闭，字节不变 | 不变量 |
+| `ESStreamLifeH2.es289_normal`、`ESStreamLifeH2.es289_cancel`、`ESStreamLifeH2.es289_close` | ES289：正常完成；写入前取消后复用；部分写入后关闭，下一请求在新一代 | 具体实例 |
+| `ESStreamLifeH2.no_withhold_commit`、`ESStreamLifeH2.no_close_misattribution` | 分离：不扣留时后端提交未经前端验证的请求；不关闭时后端把两个请求的字节拼成一个 | 具体实例 |
+| `ESStreamLife.es290`、`ESStreamLifeH2.es290_h2` | ES290：部分写入、中止与连接生命周期主定理；实例合同全部已证 | 保守策略、六条合同 |
 
-## 9. 统一不变量框架 INV（INV01–INV170）
+## 9. 统一不变量框架 INV（INV01–INV180）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -353,6 +362,10 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESStream.SInv`、`ESStream.sinv_init`、`ESStream.sinv_step`、`ESStream.sinv_run` | INV161、INV169：流式联合不变量，初始成立，每步保持，任意有限执行成立 | `Mono`、`FinC` |
 | `ESStream.step_mono`、`ESStream.run_mono`、`ESStream.progress`、`ESStream.cstream_src` | INV162–INV167：接收与写入只延长、已提交不变、三种进度、连接字节的来源 | `Mono`、`PrefixC` |
 | `ESStreamH2.inv170` | INV168、INV170：已提交写入 = `serialize t (accept …)` | `BfClVerbatim`、非 `TrMergeIfSafe` |
+| `ESStreamLife.LInv`、`ESStreamLife.linv_init`、`ESStreamLife.linv_step`、`ESStreamLife.linv_run` | INV171、INV172、INV179：生命周期联合不变量（含后端提交的 `BTile`），每步保持，任意有限执行成立 | 保守策略、六条合同 |
+| `ESStreamLife.read_next`、`ESStreamLife.no_reattribution`、`ESStreamLife.member_output` | INV173、INV175、INV176：下一次后端读取只能读到下一个完整请求；未完成输出不被提交；输出是完整翻译或合法翻译的真前缀 | 同上 |
+| `ESStreamLife.stream_head_done`、`ESStreamLife.kill_stream`、`ESStreamLife.close_inv` | INV177、INV178：代上除最后一个外都已前端提交；中止不改变代的字节；关闭保持不变量 | 不变量 |
+| `ESStreamLife.inv180`、`ESStreamLifeH2.inv180_h2` | INV180：正常路径投影为 ES-VI-E2-A 的执行，`Concl280` 对投影成立 | `cl`、翻译合同、`FinC` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
