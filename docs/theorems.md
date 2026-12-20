@@ -329,9 +329,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL100）
+## 9. 互操作语言 IL（IL01–IL110）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -418,6 +418,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILRecv.w_ows_gap`、`ILRecv.w_conn_gap`、`ILRecv.w_tec_gap`、`ILRecv.w_ext_gap`、`ILRecv.w_trl_gap`、`ILRecv.w_ext_not_sat` | 五类各有 Persistent 而不在 `SendBO` 中的写出；`w_ext` 不在 `Sat qw_ok` 中 | — |
 | `ILRecv.repr_version`、`ILRecv.class_status` | 版本类没有可表示成员；块长类的见证 `x_inc` 在 `RecvBO \ SendBO` 中，可表示性未判定 | — |
 | `ILRecv.recv_closure` | IL-IV-C2 汇总 | — |
+| `ILDecode.rvalid_b_iff` | 树检查器精确：`rvalid_b T = true ⇔ RValid T` | — |
+| `ILDecode.decode_sound`、`ILDecode.decode_complete`、`ILDecode.decode_iff` | `decode_tree x = Some T ⇔ RValid T ∧ ryield T = x`（保持原始字节） | — |
+| `ILDecode.recv_tbl_exact`、`ILDecode.recv_dec` | 接收语言的精确码表；成员可判定 | — |
+| `ILDecode.send_tbl_exact`、`ILDecode.qw_ok_table`、`ILDecode.sat_table` | 发送语言的精确码表，同时是 `qw_ok`、`Sat qw_ok` 的精确码表 | — |
+| `ILDecode.recv_code_of`、`ILDecode.recv_code`、`ILDecode.send_code`、`ILDecode.ilp_code` | 被接收语言读出的写出语言都是非空、观察一致的前缀码 | — |
+| `ILDecode.recv_online`、`ILDecode.send_online`、`ILDecode.qw_ok_online`、`ILDecode.sat_online` | 在线可实现（零前瞻、末字节提交、任意输入可靠；缓存无界） | — |
+| `ILDecode.ilp_online_iff`、`ILDecode.ilp_not_recv_tbl` | `ILp fam_spec` 在线可实现 ⇔ 有精确码表；`recv_tbl` 不是它的码表（`Repr` 的判定未完成） | — |
+| `ILDecode.decode_closure` | IL-IV-D1 汇总 | — |
 
 ## 9. 意图保持 IP（IP01–IP90）
 
