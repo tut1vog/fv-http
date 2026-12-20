@@ -273,9 +273,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL60）
+## 9. 互操作语言 IL（IL01–IL80）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -340,6 +340,13 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILProfile.be_spec_suffix`、`ILProfile.pers_once`、`ILProfile.once_not_pers` | 每个 profile 后缀稳定；后缀稳定时 Persistent ⇔ 单次完整解析；否则不然 | — |
 | `ILProfile.ilp_spec_char`、`ILProfile.ilp_dec_ok` | `ILp fam_spec w ⇔ be_spec strict (qw_bytes w) = Some (观察, [])`；可执行判定正确且完备 | 任意写出 |
 | `ILProfile.rfc_reduction` | IL-IV-A 汇总 | — |
+| `ILSender.ilp_closed`、`ILSender.ils_closed`、`ILSender.ilw_closed` | 三层 IL 对观测等价 `oeq`（字节与观察相同）封闭 | 任意族 |
+| `ILSender.sat_least`、`ILSender.sat_sub_iff`、`ILSender.sat_ok_ilp` | `Sat L` 是包含 `L` 的最小 `oeq` 封闭语言；饱和之间的包含 ⇔ 字节+观察投影包含；`Sat qw_ok ⊆ ILp fam_spec` | — |
+| `ILSender.repr_strict`、`ILSender.ok_loc`、`ILSender.loc_sat`、`ILSender.loc_strict` | 对象层 `qw_ok ⊊ qw_ok_loc ⊊ Sat qw_ok`，投影相同（块长写出器、字段切分） | — |
+| `ILSender.proj_bridge`、`ILSender.sat_ilp_iff` | 同一 `ILp B` 内字节包含 ⇔ 字节+观察包含；`Sat L = ILp B` ⇔ 字节投影包含 | `B` 有成员，`L ⊆ ILp B` |
+| `ILSender.sat_ok_strict` | `Sat qw_ok ⊊ ILp fam_spec`：OWS 字段值、无内容 CONNECT、大写 `CHUNKED` | — |
+| `ILSender.qlen_char`、`ILSender.chunk_char` | 规范 Content-Length / chunked 片段上 `ILp fam_spec = Sat qw_ok`，等于显式条件；`hx_ok`、`target_ok`、`host_ok`、帧一致性由 Persistent 推出 | 片段前提（`il-v8.md` 第 7、8 节） |
+| `ILSender.sender_il_char` | IL-IV-B 汇总 | — |
 
 ## 9. 意图保持 IP（IP01–IP60）
 
