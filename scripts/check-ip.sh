@@ -4,8 +4,9 @@
 # Admitted, no axioms); no classical or extensionality library is
 # imported; the abstract IP files depend on nothing in FvHttp but each
 # other, and only the bridge theories/IPBridge.v imports SD modules; the
-# theorem names docs/ip-v1.md (IP-I), docs/ip-v2.md (IP-II-A) and
-# docs/ip-v3.md (IP-II-B) cite exist in the sources.
+# theorem names docs/ip-v1.md (IP-I), docs/ip-v2.md (IP-II-A),
+# docs/ip-v3.md (IP-II-B) and docs/ip-v4.md (IP-III-A) cite exist in the
+# sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -22,7 +23,7 @@ fi
 # Abstract theory: outside the bridge, the only FvHttp modules an IP file may require are IP files.
 for f in theories/IP*.v; do
   [ "$f" != "$BRIDGE" ] || continue
-  if grep -nE '^ *From FvHttp Require' "$f" | grep -vE 'Require (Import |Export )?(IP[A-Za-z]+ ?)+\.' ; then
+  if grep -nE '^ *From FvHttp Require' "$f" | grep -vE 'Require (Import |Export )?(IP[A-Za-z0-9]+ ?)+\.' ; then
     echo "error: $f depends on a non-IP FvHttp module (only $BRIDGE may)" >&2
     exit 1
   fi
@@ -38,12 +39,12 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIP.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIP.v")
-[ "$n" -ge 325 ] || { echo "error: only $n IP results found" >&2; exit 1; }
+[ "$n" -ge 410 ] || { echo "error: only $n IP results found" >&2; exit 1; }
 check_closed "intent-preservation" "$tmp/CheckIP.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md; do
+for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md docs/ip-v4.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
