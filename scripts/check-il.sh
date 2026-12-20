@@ -4,8 +4,9 @@
 # Admitted, no axioms; in particular no functional or propositional
 # extensionality: languages are compared with lequiv, families with
 # pointwise equality); the SD v1.0 sources are unchanged; the theorem
-# names docs/il-v1.md to docs/il-v18.md cite exist in the sources; the receiver
-# grammar of ILRecv.v is independent of the parser (check-il-indep.py).
+# names docs/il-v1.md to docs/il-v19.md and the IL summary cite exist in the sources; the receiver
+# grammar of ILRecv.v is independent of the parser (check-il-indep.py); the
+# IL v1.0 core definitions and main statements are unchanged (il-freeze.py).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -21,6 +22,7 @@ fi
 
 dune build $(for f in theories/IL*.v theories/SD*.v; do echo "./${f%.v}.vo"; done)
 python3 scripts/sd-freeze.py --check
+python3 scripts/il-freeze.py --check
 python3 scripts/check-il-indep.py
 tmp=$(mktemp -d)
 {
@@ -36,7 +38,7 @@ check_closed "interoperability-language" "$tmp/CheckIL.v" -R _build/default/theo
 finish_checks
 
 missing=0
-for doc in docs/il-v1.md docs/il-v2.md docs/il-v3.md docs/il-v4.md docs/il-v5.md docs/il-v6.md docs/il-v7.md docs/il-v8.md docs/il-v9.md docs/il-v10.md docs/il-v11.md docs/il-v12.md docs/il-v13.md docs/il-v14.md docs/il-v15.md docs/il-v16.md docs/il-v17.md docs/il-v18.md; do
+for doc in docs/il-v1.md docs/il-v2.md docs/il-v3.md docs/il-v4.md docs/il-v5.md docs/il-v6.md docs/il-v7.md docs/il-v8.md docs/il-v9.md docs/il-v10.md docs/il-v11.md docs/il-v12.md docs/il-v13.md docs/il-v14.md docs/il-v15.md docs/il-v16.md docs/il-v17.md docs/il-v18.md docs/il-v19.md docs/interoperability-language-summary.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
