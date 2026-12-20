@@ -260,7 +260,8 @@ Variable K : val -> globals -> mpred.
 
 (** What of the caller's [REQ] the callee's [req_at] does not own: the
     other fields of [*r], [c->data], [c->timedout], [rev->data],
-    [rev->timedout], [rev->handler] and the padding before it. *)
+    [rev->timedout], [rev->handler] and the padding before it, the rest of
+    [*r->header_in] and [aux_at] (CL2-04). *)
 Definition REST (F : D.fx) (S : D.xs) : mpred :=
   let r := D.f_r F in let L := D.x_L S in let P := D.x_P S in
   fold_right_sepcon
@@ -298,7 +299,7 @@ Definition REST (F : D.fx) (S : D.xs) : mpred :=
     fat Tsh D.t_ev (DOT C._data) (D.f_c F) (D.f_rev F);
     fat Tsh D.t_ev (DOT C._timedout) (D.vi (D.f_etmo F)) (D.f_rev F);
     fat Tsh D.t_ev (DOT C._handler) (D.x_hdl S) (D.f_rev F);
-    spacer Tsh 20 24 (D.f_rev F) ].
+    spacer Tsh 20 24 (D.f_rev F); D.brest_at (D.x_hb S); D.aux_at F ].
 
 (** The callee's [rec], for one call of the caller's: the caller's trace
     [tr0] extended by the callee's events read in the caller's terms;

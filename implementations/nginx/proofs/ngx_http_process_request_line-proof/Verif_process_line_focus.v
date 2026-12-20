@@ -1,7 +1,7 @@
 (** * ngx_http_process_request_line: the request with a few of its parts
     taken out
 
-    [REQ] has 37 conjuncts, and each [forward] is slower the more it sees.
+    [REQ] has 39 conjuncts, and each [forward] is slower the more it sees.
     [REQrest ix] is [REQ] without the conjuncts at the indices [ix] of
     [REQL], kept folded while a part of the body works on those. *)
 
