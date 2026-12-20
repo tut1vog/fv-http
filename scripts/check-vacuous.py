@@ -43,6 +43,8 @@ EXPECTED = {
                                "accept_bound_obs (kept, refutes the premise), hap_contract, ngx_contract (vacuous)",
     "theories/BlindCompare.v": "BP: hap_accept_bound_false, ngx_accept_bound_false",
     "theories/Expressiveness.v": "BQ: residual_refutes_accept_bound, hap_vacuous, ngx_vacuous",
+    "theories/PSH1Conform.v": "PS18: acceptbound_below (conditional), below_acceptbound, "
+                              "ngx_not_covered, hap_not_covered, ngx_not_accept_conform (use the refutations)",
 }
 
 # ---- pass 1: text --------------------------------------------------------
@@ -86,6 +88,11 @@ PREMISE_USERS = {
     "FvHttp.Expressiveness.residual_refutes_accept_bound": "refutes it from a residual",
     "FvHttp.Expressiveness.hap_vacuous": "refutes it on be_hap",
     "FvHttp.Expressiveness.ngx_vacuous": "refutes it on be_ngx lim0",
+    "FvHttp.PSH1Conform.acceptbound_below": "conditional on AcceptBound (PS18)",
+    "FvHttp.PSH1Conform.below_acceptbound": "derives AcceptBound from Below, to refute coverage (PS18)",
+    "FvHttp.PSH1Conform.ngx_not_covered": "uses ngx_accept_bound_false (PS18)",
+    "FvHttp.PSH1Conform.hap_not_covered": "uses hap_accept_bound_false (PS18)",
+    "FvHttp.PSH1Conform.ngx_not_accept_conform": "uses ngx_accept_bound_false (PS18)",
 }
 
 LIBS = [("theories", "FvHttp"), ("implementations/nginx/bridge", "FvNgxBridge")]

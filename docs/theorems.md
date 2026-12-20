@@ -882,6 +882,30 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSH1.ps1_ambiguity_needs_uncovered` | 两个接收方之间的边界歧义或语义差异，意味着不是两方都被覆盖 | — |
 | `PSH1.cl0_reader_not_covered` | 覆盖前提非平凡：CL.0 偏差读方与 `strict` 存在边界歧义，不被任何 profile 覆盖 | — |
 
+## 12. 协议安全基础 PS-II-A（PS11–PS20）
+
+见 [`ps-v2.md`](ps-v2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSConform.full_conf_must`、`PSConform.may_irrelevant` | MUST+SHOULD 符合蕴含 MUST 符合；MAY 与未规定不改变符合的行为集合 | — |
+| `PSConform.model_transfer`、`PSConform.impl_transfer` | S ⊆ M（或 I ⊆ M）且 M ⊨ φ ⇒ S ⊨ φ（I ⊨ φ），由 `PFTransfer.safe_transfer` 得到 | — |
+| `PSConform.under_no_transfer` | M ⊆ S 且 M ⊨ φ 推不出 S ⊨ φ | — |
+| `PSConform.down_transfer2` | S 在 M 的向下闭包内、性质反单调时，配对性质从 M 迁移到 S | 性质反单调 |
+| `PSConform.intrinsic_conditional`、`conditional_true`、`conditional_not_intrinsic` | 内在 ⇒ 条件；合同恒真时等价；条件推不出内在 | — |
+| `PSConform.impl_from_conditional`、`impl_not_intrinsic` | 实现在 S ∩ C 内时继承条件保证；实现安全推不出内在 | — |
+| `PSConform.intrinsic_level`、`level_not_intrinsic` | MUST 级内在 ⇒ MUST+SHOULD 级内在，逆不成立 | — |
+| `PSConform.coagree_not_transitive` | 与同一参考读方共同接受一致，不能传递到两个读方之间 | — |
+| `PSH1Conform.rfc_reader_covered`、`lenient_not_rfc_reader` | 符合 `Allowed` 的读方被覆盖；被覆盖不推出符合 | — |
+| `PSH1Conform.h1_intrinsic_framing` | 任意两个符合 `Allowed` 的请求读方共同接受唯一、请求序列可比 | 两个读方符合 `Allowed` |
+| `PSH1Conform.rfc_reject_breaks_model_property` | fv-http 上的不足近似：每个 profile 都接受的输入，符合 `Allowed` 的读方可以拒绝 | — |
+| `PSH1Conform.acceptbound_below`、`below_acceptbound` | `AcceptBound` 与 `BoundaryAgree` 一起推出后端在该 profile 之下；在其之下推出 `AcceptBound` | — |
+| `PSH1Conform.ngx_not_covered`、`hap_not_covered`、`ngx_not_accept_conform` | nginx、HAProxy 函数模型不被任何 profile 覆盖；nginx 不符合 `Allowed` 的接受分支 | — |
+| `PSH1Conform.ngx_coagree` | nginx 与同意其选择的 profile 共同接受时读法相同 | `ngx_agree_profile` |
+| `PSH1Conform.expect_intrinsic_full`、`expect_not_intrinsic_must`、`expect_conditional_must`、`expect_level` | Expect/100-continue：任意时机下后端读到客户端完整发出请求的前缀，在 MUST+SHOULD 级内在，在 MUST 级不内在，在 MUST 级加合同「客户端继续发送」后成立 | 三条义务的表（#82、#100、写出谓词） |
+| `PSH1Conform.expect_sender_not_enough` | 发送方完全符合、接收方违反 #100 时不成立 | — |
+| `PSH1Conform.rfc_accept_diff`、`cl0_not_rfc` | S 内存在语言不同的读方；PS-I 的 CL.0 读方不符合 `Allowed` | — |
+
 # 附录 A：早期主定理的完整陈述
 
 下面的 `coq` 代码块是 HTTP/1.1 主规范、配对与 H2/H3 等早期结论的完整陈述，由 `scripts/check-readme-theorems.py` 与源码逐条比对。

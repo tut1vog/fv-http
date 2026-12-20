@@ -20,6 +20,7 @@
 | 独立评价 EV（EV01–EV10） | EV-I 完成：冻结的研究协议、独立事实基准（5 个公开历史案例，24 条事实）、RFC 正常行为对照与 DA78 既有样本、19 条主张的两维评价（事实符合程度与知识创新程度）、修复声明与形式化保证的对照、五维可信基登记、`make check-ev`。结论：SUPPORTED 5、REFUTED 2（均为厂商修复声明，由厂商更正反驳）、UNKNOWN 10、OUT_OF_SCOPE 2；没有 THEORETICAL 或 EMPIRICAL | [`ev-v1.md`](ev-v1.md) |
 | 修复保证 EV-II（EV11–EV20，EV-F01、EV-F02） | 完成：修复声明分四类（厂商声明中没有系统保证类）；六个修复规约对到 SD/ES/IP 性质；被引用定理逐条登记范围；R1–R4 四层评价（R2 `CONDITIONAL` 3、`UNKNOWN` 3；R3 无 `CONDITIONAL`；R4 全 `NONE`）；三项非空性审计；组合与实现证据；增量价值（`FORMALIZED` 2、`EXPLANATORY` 4）。EV-F01：来源与主张逐条冻结、轮次主张快照、改写须出新版本；EV-F02：四维独立性分级。30 个变异测试 | [`ev-v2.md`](ev-v2.md) |
 | 协议安全基础 PS-I（PS01–PS10） | 完成：Kettle *HTTP/1.1 Must Die* 20 条主张的整理与分类（数学、经验、概率、工程）；四种协议歧义的定义；`req_unique`、`stream_comparable` 的量词审计与模型覆盖审计；共同接受唯一性的一般判据及其必要性；非空性；单请求唯一、流可比、完整一致三者的严格强弱链；条件分帧定理 `PSH1.ps1_conditional_framing`。没有修改任何已有定义 | [`ps-v1.md`](ps-v1.md) |
+| 协议安全基础 PS-II-A（PS11–PS20，PS-F01、PS-F02） | 完成：义务强度、符合性级别与角色；规范允许、模型表达、实现三层行为集合与迁移方向；协议内在、条件、实现级三类保证的关系与反例；RFC 符合 ⇒ 覆盖（逆不成立），PS-I 分帧结论成为相对 `Allowed` 的 MUST 级内在性质；nginx、HAProxy 不被覆盖；Expect 的保证在 MUST+SHOULD 级内在、MUST 级不内在 | [`ps-v2.md`](ps-v2.md) |
 
 ## 2. 提高证据强度
 
@@ -64,7 +65,7 @@
 | 证明与证伪 PF（闭合后） | 不再开启新轮次；只有其他分支或外部审阅发现实质性理论缺口时重新开启。留下的外部义务：SD 定义充分性的专家审阅（O2-r）、SD 主张的非空见证、llhttp 与 HAProxy 逐点精化的证据、有限测试之外的合同证据；五维可信基可作为其他分支的审计标准 | O2-r、O9 |
 | 互操作语言 IL（已冻结，开放问题交接） | IL-IV-D2 剩余：分帧的对数空间上界（得到严格分离所需）、逐步输出正文的资源模型。IL-IV-D3 剩余：`Repr` 的高效判定。IL-Open-01（暂不推进）：chunked 正文中等待的写出是否总可延伸（块数据、块长行、尾部字段三种位置），任意写出上的完整 Weak 判定算法，一般等待输入上死亡等待的完整分类。遗留：其他 profile 族的接收语法。即时拒绝所需的可延伸性判定待研究。IL-V-A 剩余：H2/H3 链、中止与连接池上的逐一实例化，实现模型上的 `CloseOK`，活性。IL v1.0 冻结后不在 IL 分支开启新编号；开放问题按归属推进：IL-Open-01（Weak 全域判定，暂不推进）、IL-Open-02（在线解码器的效率与资源上界）、IL-Open-03（扩大观察范围，优先复用 IP）、IL-Open-04（真实实现对 IL 合同的精化证据，交主线或 EV）；H2/H3 链中 H1 跳的逐一实例化。扩大观察范围（Host、其他字段） | IL-II 留下的开放问题 |
 | 意图保持 IP（已冻结，开放问题交接） | IP v1.0 冻结后不在 IP 分支推进；登记的开放问题按归属交接：主线 SD（`XEConf` 中间请求绑定到实际中间位置、以精确策略陈述链级定理、原始字段值保持、更多实现的实例化、前端拒绝、端到端到逐跳的恢复条件）、ES（带流标识的身份、时间与调度）、协议解码器研究（RFC 9113/9114 解码器正确性）；IP 后续（只在重新开启时）：逐段 `LinearSound` 重新组合、无 `WellAnchored` 的单一资源性质、Hall 定理、`FCompleteEq` 的结构刻画、非独立观察者族 | [`intent-preservation-summary.md`](intent-preservation-summary.md) 第 10 节 |
-| 协议安全基础 PS-II 到 PS-V | PS-II：协议内在性质与实现相关性质的区分，首先是判据失效的选择（接受读法不唯一：Expect 时机、关闭之后、依赖请求的响应长度）与 PS01 K05 的 `UNKNOWN`（客户端停发内容后复用连接是否为 RFC 允许）；PS-III：保证的组合条件；PS-IV：HTTP/1.1、HTTP/2、HTTP/3 的保证比较（K13–K15）；PS-V：公开防御主张的形式化评价（K16、K17） | [`ps-v1.md`](ps-v1.md) 末节 |
+| 协议安全基础 PS-II-B 到 PS-V | PS-II-B：已公开协议行为的规范义务审计，先做 K05（Expect、提前响应、连接复用的条款是否改变 MUST 级结论）；把已有配对定理写成条件保证实例；PS-III：保证的组合条件；PS-IV：HTTP/1.1、HTTP/2、HTTP/3 的保证比较；PS-V：外部安全主张的最终评价 | [`ps-v2.md`](ps-v2.md) 末节 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
 
 ## 4. 非目标
