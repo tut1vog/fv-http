@@ -1,0 +1,710 @@
+{
+  "schema": "ev-remediation/1",
+  "note": "EV11–EV19：修复声明分类、修复规约、性质对应、四层保证、条件充分性、非空真、组合、实现证据与增量价值。四层不自动升级（docs/ev-protocol-v2.md 第 2 节）。",
+  "items": [
+    {
+      "id": "RM-PG-01",
+      "case": "CASE-PG-01",
+      "title": "Pingora：复用下游连接前排空请求内容，否则不复用",
+      "statements": [
+        {
+          "fact": "F-PG-04",
+          "class": "version"
+        },
+        {
+          "fact": "F-PG-01",
+          "class": "behaviour"
+        },
+        {
+          "fact": "F-PG-11",
+          "class": "local_property"
+        },
+        {
+          "fact": "F-PG-12",
+          "class": "behaviour"
+        }
+      ],
+      "statement_note": "厂商材料中没有系统保证类的声明：公告说通常按 RFC 处理，修复提交说明的是单个会话的复用条件。",
+      "spec": {
+        "facts": [
+          "F-PG-11",
+          "F-PG-12"
+        ],
+        "text": "每次复用下游 HTTP/1.x 连接之前，前一请求的内容已经读完；读不完（超时）或不保持连接时关闭，不复用。",
+        "scope": "pingora-core v1（及 v2）服务端会话；0.5.0 起"
+      },
+      "properties": [
+        {
+          "property": "单连接上的前缀性质：服务器读出的请求序列是发送方完整发出请求的前缀",
+          "formal_refs": [
+            "ExpectTiming.expect_timing_safe"
+          ],
+          "mapping": "排空 = SFinalRead（早答后读完并丢弃内容）或 S100Read；不保持连接、排空超时 = SFinalClose；修复前缓存命中路径的行为 = SFinalSkip",
+          "level": "C"
+        }
+      ],
+      "layers": {
+        "R1": {
+          "status": "ESTABLISHED",
+          "evidence": [
+            "F-PG-04",
+            "F-PG-11"
+          ],
+          "note": "公告、CVE 记录与修复提交都出自 Cloudflare"
+        },
+        "R2": {
+          "status": "CONDITIONAL",
+          "evidence": [
+            "ExpectTiming.expect_timing_safe"
+          ],
+          "note": "见 sufficiency.conditions"
+        },
+        "R3": {
+          "status": "NONE",
+          "evidence": [],
+          "note": "fv-http 的 Pingora 0.9.1 模型只有读请求与写上游，不含会话复用、排空与缓存路径；没有 0.5.0 及以后版本的模型"
+        },
+        "R4": {
+          "status": "NONE",
+          "evidence": [],
+          "note": "没有 R3"
+        }
+      },
+      "sufficiency": {
+        "verdict": "SUFFICIENT_IN_MODEL",
+        "formal_refs": [
+          "ExpectTiming.expect_timing_safe"
+        ],
+        "conditions": [
+          "服务器在每个读取位置的读法等于某个 RFC profile q（Pingora 与 RFC profile 的分帧一致只在函数模型层有证明，PingoraReq.pg_req_agree，且不含复用代码）",
+          "每个位置的动作都不是「早答后跳过内容」：排空、读完或关闭",
+          "发送方（上游前端或客户端）的每条写出满足 qw_ok_ctl，且不在停发内容后复用同一连接",
+          "单条 HTTP/1.1 连接；时机是任意排程，不是时钟；排空超时按关闭处理"
+        ],
+        "note": "结论是前缀性质，不含活性"
+      },
+      "nonvacuity": {
+        "premises_satisfiable": {
+          "refs": [
+            "ExpectTiming.w_ok"
+          ],
+          "note": "存在满足 c_ok 的写出"
+        },
+        "normal_accepted": {
+          "refs": [
+            "ExpectTiming.expect_skip_smuggles"
+          ],
+          "note": "第三个合取项：三种不跳过内容的动作下，strict 服务器读出那条 POST 及其完整内容（k = 1），所以前缀性质不是靠什么都不读而成立的"
+        },
+        "exclusion_harmful": {
+          "refs": [
+            "ExpectTiming.expect_skip_smuggles",
+            "ExpectTiming.expect_abort_reuse_desyncs"
+          ],
+          "note": "跳过内容读出两条请求；发送方停发后复用时，三种 RFC 服务器动作都把下一条请求读成内容"
+        }
+      },
+      "composition": {
+        "formal_refs": [
+          "Refine.compose"
+        ],
+        "result": "CONDITIONAL",
+        "note": "单连接保证迁移到「CDN 前端 → Pingora」时，需要前端写出满足 qw_ok_ctl 且不停发后复用；前端没有模型，这一前提是 UNKNOWN。多跳链还需要各跳的读方合同（O5）。"
+      },
+      "impl_evidence": {
+        "version_alignment": "different",
+        "spec_holds": {
+          "status": "Established",
+          "note": "定理闭合"
+        },
+        "model_satisfies": {
+          "status": "OpenS",
+          "note": "没有复用与排空的模型"
+        },
+        "source_refinement": {
+          "status": "OpenS",
+          "note": ""
+        },
+        "deployment": {
+          "status": "OpenS",
+          "note": ""
+        }
+      },
+      "increment": {
+        "vendor_only": "知道修复做法（复用前排空，否则不复用）、修复版本与受影响配置；公告称通常按 RFC 处理",
+        "with_fvhttp": "在任意时机排程下，「每个位置都排空或关闭」对前缀性质是充分的（机器检查，条件写明）；单一位置跳过内容就足以出错，与修复把责任从各个过滤器移到会话结束处一致；保证还依赖厂商材料没有提到的发送方条件：上游不得在停发内容后复用连接",
+        "value": "EXPLANATORY"
+      }
+    },
+    {
+      "id": "RM-ND-01",
+      "case": "CASE-ND-03",
+      "also_cases": [
+        "CASE-ND-01"
+      ],
+      "title": "llhttp v6.0.7：chunked 之后禁止再出现 Transfer-Encoding 值",
+      "statements": [
+        {
+          "fact": "F-ND-04",
+          "class": "version"
+        },
+        {
+          "fact": "F-ND-01",
+          "class": "behaviour"
+        },
+        {
+          "fact": "F-ND-03",
+          "class": "behaviour"
+        },
+        {
+          "fact": "F-ND-21",
+          "class": "local_property"
+        }
+      ],
+      "statement_note": "公告只有版本声明与缺陷描述；具体规则只在修复提交中。",
+      "spec": {
+        "facts": [
+          "F-ND-21"
+        ],
+        "text": "请求中出现 chunked 之后，同一行逗号之后或后续字段行中不得再有 Transfer-Encoding 值，否则报错（可由宽松标志关闭）。",
+        "scope": "llhttp v6.0.7 默认（不宽松）"
+      },
+      "properties": [
+        {
+          "property": "RFC 的 chunked 规则：全部 TE 字段行按顺序合并后，最后一个元素是 chunked（Spec.Body 的 B_chunked 分支）",
+          "formal_refs": [
+            "Spec.Body"
+          ],
+          "mapping": "「chunked 之后禁止其他值」是「合并后最后一个是 chunked」的一个必要部分；Spec.Body 还要求每个元素符合文法、处理 TE+CL 等",
+          "level": "C"
+        },
+        {
+          "property": "两个 RFC 接收方的边界一致",
+          "formal_refs": [
+            "Ambiguity.req_unique"
+          ],
+          "mapping": "只有在整个读法是某个 profile 的 Req 时才适用",
+          "level": "C"
+        }
+      ],
+      "layers": {
+        "R1": {
+          "status": "ESTABLISHED",
+          "evidence": [
+            "F-ND-04",
+            "F-ND-21"
+          ],
+          "note": "2022-09 公告更正：该修复不完整（F-ND-05）"
+        },
+        "R2": {
+          "status": "UNKNOWN",
+          "evidence": [],
+          "note": "fv-http 证明的是整套 RFC 规则（作为某个 profile 的 Req）下的一致，不是这一项改动单独的充分性"
+        },
+        "R3": {
+          "status": "NONE",
+          "evidence": [],
+          "note": "没有 llhttp 6.0.7 的模型"
+        },
+        "R4": {
+          "status": "NONE",
+          "evidence": [],
+          "note": "没有 R3"
+        }
+      },
+      "sufficiency": {
+        "verdict": "UNKNOWN",
+        "formal_refs": [],
+        "conditions": [],
+        "note": "单项改动不能使解析器成为 RFC profile；2022-09 的更正（续行与多行 TE）正落在「单项改动」与「整套规则」之间的差距里"
+      },
+      "nonvacuity": {},
+      "composition": {
+        "formal_refs": [],
+        "result": "NA",
+        "note": ""
+      },
+      "impl_evidence": {
+        "version_alignment": "different",
+        "spec_holds": {
+          "status": "NA",
+          "note": ""
+        },
+        "model_satisfies": {
+          "status": "OpenS",
+          "note": "没有该版本模型"
+        },
+        "source_refinement": {
+          "status": "OpenS",
+          "note": ""
+        },
+        "deployment": {
+          "status": "OpenS",
+          "note": ""
+        }
+      },
+      "increment": {
+        "vendor_only": "知道修复版本、缺陷类别，以及修复提交中的规则",
+        "with_fvhttp": "把修复规则对到 RFC 规约的确切位置（合并后最后一个元素是 chunked），说明它只是充分条件的一部分；充分条件是整个读法属于某个 RFC profile（见 RM-RFC-01）。这解释了为什么局部修复之后仍可能被更正，但不能预测更正",
+        "value": "EXPLANATORY"
+      }
+    },
+    {
+      "id": "RM-ND-02",
+      "case": "CASE-ND-02",
+      "title": "llhttp v6.0.7：字段值后必须是 CRLF",
+      "statements": [
+        {
+          "fact": "F-ND-04",
+          "class": "version"
+        },
+        {
+          "fact": "F-ND-02",
+          "class": "behaviour"
+        },
+        {
+          "fact": "F-ND-22",
+          "class": "local_property"
+        }
+      ],
+      "statement_note": "16.x 的修复版本在公告与 CVE 记录之间冲突（F-ND-09）。",
+      "spec": {
+        "facts": [
+          "F-ND-22"
+        ],
+        "text": "字段值之后只接受 CR LF；单独 LF 报错（可由宽松标志关闭）。",
+        "scope": "llhttp v6.0.7 默认"
+      },
+      "properties": [
+        {
+          "property": "profile 决策点 bare_lf_fields = false",
+          "formal_refs": [
+            "Ambiguity.req_unique"
+          ],
+          "mapping": "RFC 9112 §2.2 允许两种取值；req_unique 对任意两个 profile 成立，包括取值不同的两个",
+          "level": "C"
+        }
+      ],
+      "layers": {
+        "R1": {
+          "status": "ESTABLISHED",
+          "evidence": [
+            "F-ND-04",
+            "F-ND-22"
+          ],
+          "note": ""
+        },
+        "R2": {
+          "status": "UNKNOWN",
+          "evidence": [],
+          "note": "在 RFC 接收方之间，这一取值对边界一致既不必要也不单独充分"
+        },
+        "R3": {
+          "status": "NONE",
+          "evidence": [],
+          "note": "没有 llhttp 6.0.7 的模型"
+        },
+        "R4": {
+          "status": "NONE",
+          "evidence": [],
+          "note": "没有 R3"
+        }
+      },
+      "sufficiency": {
+        "verdict": "UNKNOWN",
+        "formal_refs": [],
+        "conditions": [],
+        "note": "req_unique：两个 RFC profile 无论 bare_lf_fields 取何值，都接受时边界相同。所以「要求 CRLF」不是 RFC 接收方之间边界一致的必要条件；它的作用只能是对 RFC 之外的接收方设防，或把接受变成拒绝。这一部分 fv-http 没有定理"
+      },
+      "nonvacuity": {},
+      "composition": {
+        "formal_refs": [],
+        "result": "NA",
+        "note": ""
+      },
+      "impl_evidence": {
+        "version_alignment": "different",
+        "spec_holds": {
+          "status": "NA",
+          "note": ""
+        },
+        "model_satisfies": {
+          "status": "OpenS",
+          "note": ""
+        },
+        "source_refinement": {
+          "status": "OpenS",
+          "note": ""
+        },
+        "deployment": {
+          "status": "OpenS",
+          "note": ""
+        }
+      },
+      "increment": {
+        "vendor_only": "知道修复要求 CRLF、版本（16.x 有冲突）",
+        "with_fvhttp": "指出在 RFC 范围内这一取值与边界一致无关（req_unique 对两种取值都成立），所以这项修复的安全价值不在于恢复 RFC 接收方之间的一致；厂商材料没有说明它防的是哪类对端",
+        "value": "EXPLANATORY"
+      }
+    },
+    {
+      "id": "RM-ND-03",
+      "case": "CASE-ND-01",
+      "also_cases": [
+        "CASE-ND-04"
+      ],
+      "title": "llhttp v6.0.10：续行取消 chunked；空白处的单独 LF 报错",
+      "statements": [
+        {
+          "fact": "F-ND-06",
+          "class": "behaviour"
+        },
+        {
+          "fact": "F-ND-07",
+          "class": "behaviour"
+        },
+        {
+          "fact": "F-ND-23",
+          "class": "local_property"
+        }
+      ],
+      "statement_note": "公告把续行问题放在「作为代理转发」的场景下描述；修复改的是解析，不是转发。",
+      "spec": {
+        "facts": [
+          "F-ND-23"
+        ],
+        "text": "chunked 之后出现续行时不再视为 chunked；字段值前空白中的单独 LF 报错。",
+        "scope": "llhttp v6.0.10 默认"
+      },
+      "properties": [
+        {
+          "property": "RFC 9112 §5.2：续行要么拒绝，要么换成 SP 后再解释；Spec.Body：TE 元素须符合文法",
+          "formal_refs": [
+            "Spec.Body"
+          ],
+          "mapping": "续行换成 SP 后，含空白的值不是合法的 transfer-coding 元素，任何 RFC profile 都不会把它读成 chunked；修复后的 llhttp 在这一点上与 RFC 读法一致",
+          "level": "I"
+        },
+        {
+          "property": "代理转发的充分条件：写出合规（qw_ok）且后端忠实时不出错",
+          "formal_refs": [
+            "Refine.compose",
+            "ReqFwd.qw_ok"
+          ],
+          "mapping": "公告描述的代理按自己的读法（chunked）处理，却把不合法的值转发出去；compose 约束的是写出，而修复约束的是读取",
+          "level": "I"
+        }
+      ],
+      "layers": {
+        "R1": {
+          "status": "ESTABLISHED",
+          "evidence": [
+            "F-ND-23",
+            "F-ND-06"
+          ],
+          "note": ""
+        },
+        "R2": {
+          "status": "UNKNOWN",
+          "evidence": [],
+          "note": "单项改动的充分性未证；转发场景的替代原则见 RM-RFC-02"
+        },
+        "R3": {
+          "status": "NONE",
+          "evidence": [],
+          "note": "没有 llhttp 6.0.10 的模型；Node.js 没有代理（写出器）模型"
+        },
+        "R4": {
+          "status": "NONE",
+          "evidence": [],
+          "note": "没有 R3"
+        }
+      },
+      "sufficiency": {
+        "verdict": "UNKNOWN",
+        "formal_refs": [],
+        "conditions": [],
+        "note": "同 RM-ND-01"
+      },
+      "nonvacuity": {},
+      "composition": {
+        "formal_refs": [
+          "Refine.compose"
+        ],
+        "result": "UNKNOWN",
+        "note": "Node.js 作为代理时的写出没有模型，组合定理无法实例化"
+      },
+      "impl_evidence": {
+        "version_alignment": "different",
+        "spec_holds": {
+          "status": "NA",
+          "note": ""
+        },
+        "model_satisfies": {
+          "status": "OpenS",
+          "note": ""
+        },
+        "source_refinement": {
+          "status": "OpenS",
+          "note": ""
+        },
+        "deployment": {
+          "status": "OpenS",
+          "note": ""
+        }
+      },
+      "increment": {
+        "vendor_only": "知道续行与 chunked 的交互被修正、版本",
+        "with_fvhttp": "区分两种修法：厂商改读取（续行时不再是 chunked），形式化给出的充分条件约束写出（代理只写出合规、与所读一致的报文，Refine.compose）；后者覆盖的是整类转发错误，但需要代理的写出模型，Node.js 没有",
+        "value": "EXPLANATORY"
+      }
+    },
+    {
+      "id": "RM-RFC-01",
+      "case": "NORM",
+      "title": "RFC 的分帧规则（合并多行 TE、chunked 在最后、TE+CL 处理）作为防御原则",
+      "statements": [
+        {
+          "fact": "F-RFC-04",
+          "class": "behaviour"
+        },
+        {
+          "fact": "F-RFC-05",
+          "class": "behaviour"
+        },
+        {
+          "fact": "F-RFC-11",
+          "class": "behaviour"
+        }
+      ],
+      "statement_note": "RFC 9112 §11.2 称这些分帧要求旨在降低走私的有效性，没有给出充分性论证。",
+      "spec": {
+        "facts": [
+          "F-RFC-04",
+          "F-RFC-05",
+          "F-RFC-11"
+        ],
+        "text": "接收方的读法属于某个 RFC profile：合并多行 TE、元素合法、chunked 在最后，否则 400 并关闭；TE 与 CL 并存时拒绝或只按 TE，回应后关闭。",
+        "scope": "HTTP/1.1 请求"
+      },
+      "properties": [
+        {
+          "property": "两个 RFC 接收方的边界一致",
+          "formal_refs": [
+            "Ambiguity.req_unique",
+            "Stream.stream_comparable",
+            "Spec.Body"
+          ],
+          "mapping": "直接",
+          "level": "C"
+        }
+      ],
+      "layers": {
+        "R1": {
+          "status": "NA",
+          "evidence": [],
+          "note": "不是厂商修复"
+        },
+        "R2": {
+          "status": "CONDITIONAL",
+          "evidence": [
+            "Ambiguity.req_unique",
+            "Stream.stream_comparable"
+          ],
+          "note": "见 sufficiency.conditions"
+        },
+        "R3": {
+          "status": "UNKNOWN",
+          "evidence": [],
+          "note": "Node.js 26.15.0 的 llhttp 模型接受元素不合法的 TE（NodeReq.node_dev_te_junk），不完全满足规则，但与 RFC profile 在双方都接受的输入上边界一致（LlhttpReq.node_req_agree，升级提前退出除外）；规则本身是否被某个版本满足，没有确立"
+        },
+        "R4": {
+          "status": "NONE",
+          "evidence": [],
+          "note": ""
+        }
+      },
+      "sufficiency": {
+        "verdict": "SUFFICIENT_IN_MODEL",
+        "formal_refs": [
+          "Ambiguity.req_unique",
+          "Stream.stream_comparable"
+        ],
+        "conditions": [
+          "两个接收方在比较的输入上的读法都等于某个 RFC profile 的 Req（模型覆盖前提，O9）",
+          "只比较双方都接受的情形；一方拒绝时没有边界可比",
+          "连接关闭决定可以不同（req_unique 不给出 c1 = c2）"
+        ],
+        "note": "结论是边界相同，不是双方都接受"
+      },
+      "nonvacuity": {
+        "premises_satisfiable": {
+          "refs": [
+            "Kettle.prefix_is_a_request"
+          ],
+          "note": "存在被 strict profile 接受的请求"
+        },
+        "normal_accepted": {
+          "refs": [
+            "Kettle.prefix_is_a_request"
+          ],
+          "note": "同一实例：正常请求被接受"
+        },
+        "exclusion_harmful": {
+          "refs": [
+            "NodeReq.node_dev_upgrade_chunked"
+          ],
+          "note": "读法不属于任何 profile 时，与 RFC profile 切出不同的边界"
+        }
+      },
+      "composition": {
+        "formal_refs": [
+          "Refine.compose"
+        ],
+        "result": "CONDITIONAL",
+        "note": "边界一致经配对与组合定理迁移到前端写出 + 后端读取，需要写出器合同"
+      },
+      "impl_evidence": {
+        "version_alignment": "n/a",
+        "spec_holds": {
+          "status": "Established",
+          "note": ""
+        },
+        "model_satisfies": {
+          "status": "Supported",
+          "note": "当前版本的函数模型在双方都接受时一致，但不完全满足规则"
+        },
+        "source_refinement": {
+          "status": "Assumed",
+          "note": "函数模型读源码转写"
+        },
+        "deployment": {
+          "status": "OpenS",
+          "note": ""
+        }
+      },
+      "increment": {
+        "vendor_only": "RFC 给出规则，并说明其目的是降低走私；没有充分性论证",
+        "with_fvhttp": "机器检查：满足这些规则（作为某个 profile）的任意两个接收方，在都接受的输入上边界相同；并说明 MAY 选项（单独 LF、续行替换、TE+CL 的两种处理）不影响这一结论",
+        "value": "FORMALIZED"
+      }
+    },
+    {
+      "id": "RM-RFC-02",
+      "case": "NORM",
+      "title": "代理转发原则：只写出合规且与所读一致的报文",
+      "statements": [
+        {
+          "fact": "F-RFC-03",
+          "class": "behaviour"
+        }
+      ],
+      "statement_note": "RFC 9112 §5.2 要求转发前处理续行；「写出与所读一致」是 fv-http 配对定理的前提，不是 RFC 的一条原文。",
+      "spec": {
+        "facts": [
+          "F-RFC-03",
+          "F-ND-06"
+        ],
+        "text": "前端（代理）写给后端的每条报文满足写出合同 qw_ok（分帧字段与内容一致），后端忠实并在关闭时停止。",
+        "scope": "一条上游 HTTP/1.1 连接"
+      },
+      "properties": [
+        {
+          "property": "后端观察到的请求是转发序列的前缀",
+          "formal_refs": [
+            "Refine.compose",
+            "ReqFwd.qw_ok"
+          ],
+          "mapping": "直接",
+          "level": "C"
+        }
+      ],
+      "layers": {
+        "R1": {
+          "status": "NA",
+          "evidence": [],
+          "note": "不是厂商修复"
+        },
+        "R2": {
+          "status": "CONDITIONAL",
+          "evidence": [
+            "Refine.compose"
+          ],
+          "note": "见 sufficiency.conditions"
+        },
+        "R3": {
+          "status": "NONE",
+          "evidence": [],
+          "note": "Node.js 作为代理的写出没有模型；nginx、HAProxy、Pingora 等前端的写出器精化另见 docs/assurance.md，不属于本轮案例"
+        },
+        "R4": {
+          "status": "NONE",
+          "evidence": [],
+          "note": ""
+        }
+      },
+      "sufficiency": {
+        "verdict": "SUFFICIENT_IN_MODEL",
+        "formal_refs": [
+          "Refine.compose"
+        ],
+        "conditions": [
+          "真实前端的每次写出属于写出谓词 F，且 F ⊆ W",
+          "后端在 W 上忠实并在关闭时停止（gamma W be）",
+          "前缀性质，不含活性"
+        ]
+      },
+      "nonvacuity": {
+        "premises_satisfiable": {
+          "refs": [
+            "NonVacuous.ngx_front_w0"
+          ],
+          "note": "存在满足 nginx 前端谓词的写出"
+        },
+        "normal_accepted": {
+          "refs": [
+            "NonVacuous.live_ngx_pg"
+          ],
+          "note": "后端读出全部写出"
+        },
+        "exclusion_harmful": {
+          "refs": [
+            "NgxNgx.ngx_ngx_set_cl_smuggles"
+          ],
+          "note": "写出违反合同（Content-Length 写错）时后端读出未发出的请求"
+        }
+      },
+      "composition": {
+        "formal_refs": [
+          "Refine.compose"
+        ],
+        "result": "CONDITIONAL",
+        "note": "本条本身就是组合定理"
+      },
+      "impl_evidence": {
+        "version_alignment": "n/a",
+        "spec_holds": {
+          "status": "Established",
+          "note": ""
+        },
+        "model_satisfies": {
+          "status": "NA",
+          "note": "本轮案例中的代理（Node.js）没有模型"
+        },
+        "source_refinement": {
+          "status": "OpenS",
+          "note": ""
+        },
+        "deployment": {
+          "status": "OpenS",
+          "note": ""
+        }
+      },
+      "increment": {
+        "vendor_only": "公告描述了一个违反该原则的代理；修复改的是读取",
+        "with_fvhttp": "给出与具体缺陷无关的充分条件，约束写出而不是读取；并给出违反时的反例",
+        "value": "FORMALIZED"
+      }
+    }
+  ]
+}

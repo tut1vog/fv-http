@@ -149,7 +149,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 
 1. [`ev-protocol.md`](ev-protocol.md)：冻结的研究协议；第 3 节是事实基准的独立性规则，第 4 节是两个评价维度（事实符合程度与知识创新程度），第 5 节是版本规则。
 2. [`ev-v1.md`](ev-v1.md)：EV-I 阶段报告。开头的结论概要与第 10 节对五个验收问题的回答；第 7 节是 fv-http 相对原始文献增加了什么。数据在 `evidence/ev/`，由 `make check-ev` 检查。
-3. [`ev-limitations.md`](ev-limitations.md)：样本、来源、方法与版本的局限。
+3. [`ev-protocol-v2.md`](ev-protocol-v2.md)、[`ev-v2.md`](ev-v2.md)：EV-II 的协议与报告。第 1 节是 R1–R4 四层与不升级规则，第 4 节是被引用定理的确切范围，第 7 节回答「已知修复时 fv-http 还能多告诉什么」。
+4. [`ev-limitations.md`](ev-limitations.md)：样本、来源、方法、版本、修复保证与独立性的局限。
 
 EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq 定理通过，只说明形式化命题成立，不说明它对历史文献的解释正确。
 

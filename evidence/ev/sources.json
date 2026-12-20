@@ -10,11 +10,17 @@
       "url": "https://www.rfc-editor.org/rfc/rfc9112.html",
       "published": "2022-06",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary", "repo_extract"],
+      "retrieval": [
+        "tool_summary",
+        "repo_extract"
+      ],
       "retrieval_note": "条款原文与 docs/rfc-requirements.md 中由 httpwg/http-core XML 抽取的句子逐字一致；两条途径互相核对",
       "version_scope": "RFC 9112（STD 99）",
       "independence": "external",
-      "prior_use": ["DA61–DA80 的来源 R1（RFC 9112 §11.2）", "docs/rfc-requirements.md 条款基线"],
+      "prior_use": [
+        "DA61–DA80 的来源 R1（RFC 9112 §11.2）",
+        "docs/rfc-requirements.md 条款基线"
+      ],
       "role": "normative"
     },
     {
@@ -25,7 +31,9 @@
       "url": "https://blog.cloudflare.com/resolving-a-request-smuggling-vulnerability-in-pingora/",
       "published": "2025-05-22",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "本会话的网络策略不允许直接访问 blog.cloudflare.com；经抓取工具读取，只保留短引文",
       "version_scope": "Pingora < 0.5.0，启用 pingora-proxy 与 pingora-cache 的缓存功能",
       "independence": "external",
@@ -40,7 +48,9 @@
       "url": "https://cveawg.mitre.org/api/cve/CVE-2025-4366",
       "published": "2025-05-22",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "CVE JSON 记录，经抓取工具读取",
       "version_scope": "Pingora 0 至 0.5.0（不含）",
       "independence": "external",
@@ -55,7 +65,9 @@
       "url": "https://nodejs.org/en/blog/vulnerability/july-2022-security-releases",
       "published": "2022-07-07",
       "retrieved": "2026-12-20",
-      "retrieval": ["html_text"],
+      "retrieval": [
+        "html_text"
+      ],
       "retrieval_note": "原始 HTML 由脚本抽取全文，引文逐字",
       "version_scope": "Node.js 14.x、16.x、18.x；修复版本 14.20.0、16.16.0、18.5.0",
       "independence": "external",
@@ -70,7 +82,9 @@
       "url": "https://nodejs.org/en/blog/vulnerability/september-2022-security-releases",
       "published": "2022-09-23",
       "retrieved": "2026-12-20",
-      "retrieval": ["html_text"],
+      "retrieval": [
+        "html_text"
+      ],
       "retrieval_note": "原始 HTML 由脚本抽取全文，引文逐字",
       "version_scope": "Node.js 14.x、16.x、18.x；修复版本 14.20.1、16.17.1、18.9.1",
       "independence": "external",
@@ -85,7 +99,9 @@
       "url": "https://cveawg.mitre.org/api/cve/CVE-2022-32213",
       "published": "2022-07-14",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "CVE JSON 记录（最后更新 2025-04-30），经抓取工具读取",
       "version_scope": "Node.js 14 < 14.20.1，16 < 16.17.1，18 < 18.9.1",
       "independence": "external",
@@ -100,7 +116,9 @@
       "url": "https://cveawg.mitre.org/api/cve/CVE-2022-32214",
       "published": "2022-07-14",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "CVE JSON 记录（最后更新 2025-04-30），经抓取工具读取",
       "version_scope": "Node.js 14 < 14.20.0，16 < 16.20.0，18 < 18.5.0",
       "independence": "external",
@@ -115,7 +133,9 @@
       "url": "https://cveawg.mitre.org/api/cve/CVE-2022-32215",
       "published": "2022-07-14",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "CVE JSON 记录（最后更新 2025-04-30），经抓取工具读取",
       "version_scope": "Node.js 14 < 14.20.1，16 < 16.17.1，18 < 18.9.1",
       "independence": "external",
@@ -130,7 +150,9 @@
       "url": "https://cveawg.mitre.org/api/cve/CVE-2022-35256",
       "published": "2022-12-05",
       "retrieved": "2026-12-20",
-      "retrieval": ["tool_summary"],
+      "retrieval": [
+        "tool_summary"
+      ],
       "retrieval_note": "CVE JSON 记录（最后更新 2025-04-30），经抓取工具读取",
       "version_scope": "Node.js 14 < 14.20.1，16 < 16.17.1，18 < 18.9.1",
       "independence": "external",
@@ -145,12 +167,86 @@
       "url": "docs/da-external-v2.md",
       "published": "2026-12-19",
       "retrieved": "2026-12-20",
-      "retrieval": ["repo_extract"],
+      "retrieval": [
+        "repo_extract"
+      ],
       "retrieval_note": "fv-http 主线 d751ae05",
       "version_scope": "SD v1.0",
       "independence": "internal",
-      "prior_use": ["DA78 情形表，由 SD 定义作者构造并已给出 SD 判定"],
+      "prior_use": [
+        "DA78 情形表，由 SD 定义作者构造并已给出 SD 判定"
+      ],
       "role": "prior_sample"
+    },
+    {
+      "id": "SRC-PG-FDA3317",
+      "title": "cloudflare/pingora commit fda3317ec822678564d641e7cf1c9b77ee3759ff「Always drain v1 request body before session reuse」",
+      "publisher": "Cloudflare（Pingora 维护者）",
+      "kind": "vendor_commit",
+      "url": "https://github.com/cloudflare/pingora/commit/fda3317ec822678564d641e7cf1c9b77ee3759ff",
+      "published": "2025-04（页面元数据约为 2025-04-25；CVE 记录把它列为修复提交）",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "本会话不能通过 gh api 访问该仓库；经抓取工具读取提交页面，提交说明为转述，代码片段为短引文",
+      "version_scope": "pingora-core 的 v1、v2 服务端会话；进入 0.5.0",
+      "independence": "external",
+      "prior_use": [],
+      "role": "fact"
+    },
+    {
+      "id": "SRC-LLHTTP-4B9B57D",
+      "title": "nodejs/llhttp commit 4b9b57d「Chunked transfer encoding (#161)」",
+      "publisher": "Node.js project（llhttp 维护者）",
+      "kind": "vendor_commit",
+      "url": "https://github.com/nodejs/llhttp/commit/4b9b57d9a62ae6bc6f31a8a485ca58a9f090493f",
+      "published": "2022-07-06",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "git_source"
+      ],
+      "retrieval_note": "git clone 公开仓库后直接读取提交说明与 src/llhttp/http.ts 的改动；tag v6.0.7 包含该提交",
+      "version_scope": "llhttp v6.0.7",
+      "independence": "external",
+      "prior_use": [],
+      "role": "fact"
+    },
+    {
+      "id": "SRC-LLHTTP-F49FBF5",
+      "title": "nodejs/llhttp commit f49fbf5「Disable chunked on obs (#196)」",
+      "publisher": "Node.js project（llhttp 维护者）",
+      "kind": "vendor_commit",
+      "url": "https://github.com/nodejs/llhttp/commit/f49fbf5c818ccc7e4d9994393b8f8e1d96483d7e",
+      "published": "2022-09-23",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "git_source"
+      ],
+      "retrieval_note": "git clone 公开仓库后直接读取提交说明与 src/llhttp/http.ts 的改动；v6.0.9..v6.0.10 之间唯一的功能提交",
+      "version_scope": "llhttp v6.0.10",
+      "independence": "external",
+      "prior_use": [],
+      "role": "fact"
+    },
+    {
+      "id": "SRC-RFC9110",
+      "title": "RFC 9110: HTTP Semantics",
+      "publisher": "IETF (R. Fielding, M. Nottingham, J. Reschke, Eds.)",
+      "kind": "standard",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "published": "2022-06",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "repo_extract"
+      ],
+      "retrieval_note": "条款原文取自 docs/rfc-requirements.md（由 httpwg/http-core XML 抽取）；未直接访问 rfc-editor.org",
+      "version_scope": "RFC 9110（STD 97）",
+      "independence": "external",
+      "prior_use": [
+        "docs/rfc-requirements.md 条款基线"
+      ],
+      "role": "normative"
     }
   ]
 }

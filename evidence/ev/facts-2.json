@@ -1,0 +1,176 @@
+{
+  "schema": "ev-facts/1",
+  "frozen": "2026-12-20",
+  "note": "EV-II 新增的事实（EV12 修复规约登记）。规则同 facts.json：中性陈述，只引用外部来源。修复提交只记录行为改动的中性描述，不复制测试或攻击输入。",
+  "cases": [],
+  "facts": [
+    {
+      "id": "F-PG-11",
+      "case": "CASE-PG-01",
+      "kind": "remediation_spec",
+      "statement": "修复提交把「复用前确保下游请求内容已读完」从各个过滤器实现的责任，改为在结束下游 HTTP/1.x 会话时统一执行：保持连接时，复用之前先排空尚未读取的请求内容，排空成功才返回可复用的连接；内容已读完时排空立即返回。",
+      "evidence": [
+        {
+          "source": "SRC-PG-FDA3317",
+          "locator": "提交标题",
+          "quote": "Always drain v1 request body before session reuse"
+        },
+        {
+          "source": "SRC-PG-FDA3317",
+          "locator": "pingora-core/src/protocols/http/v1/server.rs",
+          "quote": "self.drain_request_body().await?;"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-PG-12",
+      "case": "CASE-PG-01",
+      "kind": "remediation_spec",
+      "statement": "不保持连接时直接关闭，不排空；排空设有总超时，超时返回读超时错误，调用方随之放弃复用该会话。",
+      "evidence": [
+        {
+          "source": "SRC-PG-FDA3317",
+          "locator": "v1/server.rs",
+          "quote": "Error::e_explain(ReadTimedout, format!(\"draining body, timeout: {t:?}\"))"
+        },
+        {
+          "source": "SRC-PG-FDA3317",
+          "locator": "v1/server.rs",
+          "quote": "pub async fn reuse(mut self) -> Result<Option<Stream>> {"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-PG-13",
+      "case": "CASE-PG-01",
+      "kind": "remediation_scope",
+      "statement": "同一提交也为 HTTP/2 服务端会话加入排空与超时；提交说明没有提到缓存命中或其他具体路径。Cloudflare 公告没有描述代码改动，只建议使用缓存功能的用户升级到 0.5.0 或更高版本。",
+      "evidence": [
+        {
+          "source": "SRC-PG-FDA3317",
+          "locator": "pingora-core/src/protocols/http/v2/server.rs",
+          "quote": "drain_request_body"
+        },
+        {
+          "source": "SRC-CF-PINGORA",
+          "locator": "正文",
+          "quote": "Pingora 0.5.0 or later"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-ND-21",
+      "case": "CASE-ND-03",
+      "also_cases": [
+        "CASE-ND-01"
+      ],
+      "kind": "remediation_spec",
+      "statement": "llhttp 4b9b57d（2022-07-06，进入 v6.0.7）对请求加入规则：一旦已经出现 chunked，同一请求中其后再出现的 Transfer-Encoding 值（无论在同一行的逗号之后，还是在后续的字段行中）都报错，除非打开对应的宽松标志。提交说明列出「stricter Transfer-Encoding parsing」。",
+      "evidence": [
+        {
+          "source": "SRC-LLHTTP-4B9B57D",
+          "locator": "src/llhttp/http.ts，forbidAfterChunkedInRequest",
+          "quote": "// Once chunked has been selected, no other encoding is possible in requests"
+        },
+        {
+          "source": "SRC-LLHTTP-4B9B57D",
+          "locator": "提交说明",
+          "quote": "http: stricter Transfer-Encoding parsing"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-ND-22",
+      "case": "CASE-ND-02",
+      "kind": "remediation_spec",
+      "statement": "同一提交使字段值后面没有 CR、直接出现 LF 时报错（「Missing expected CR after header value」），除非打开宽松头部标志；提交说明列出「stricter header separator parsing」与「allow lenient CRLF header handling」。",
+      "evidence": [
+        {
+          "source": "SRC-LLHTTP-4B9B57D",
+          "locator": "src/llhttp/http.ts，header_value_lenient_failed",
+          "quote": "p.error(ERROR.CR_EXPECTED, 'Missing expected CR after header value')"
+        },
+        {
+          "source": "SRC-LLHTTP-4B9B57D",
+          "locator": "提交说明",
+          "quote": "http: stricter header separator parsing"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-ND-23",
+      "case": "CASE-ND-01",
+      "also_cases": [
+        "CASE-ND-04"
+      ],
+      "kind": "remediation_spec",
+      "statement": "llhttp f49fbf5（2022-09-23，进入 v6.0.10）：在 chunked 之后出现续行（obs-fold）时，取消「已是 chunked」的状态；字段值前空白位置的单独 LF 在不打开宽松头部标志时报错。从该提交的改动看，续行本身没有被禁止，被改变的是续行对 chunked 判定的影响；默认构建下是否接受续行，EV 没有核对。",
+      "evidence": [
+        {
+          "source": "SRC-LLHTTP-F49FBF5",
+          "locator": "提交说明",
+          "quote": "http: disable chunked encoding when OBS fold is used"
+        },
+        {
+          "source": "SRC-LLHTTP-F49FBF5",
+          "locator": "提交说明",
+          "quote": "http: do not accept LF in headers without lenient flag"
+        },
+        {
+          "source": "SRC-LLHTTP-F49FBF5",
+          "locator": "src/llhttp/http.ts，header_value_lws",
+          "quote": "[HEADER_STATE.TRANSFER_ENCODING_CHUNKED]: this.resetHeaderState("
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-ND-24",
+      "case": "CASE-ND-01",
+      "also_cases": [
+        "CASE-ND-02",
+        "CASE-ND-03",
+        "CASE-ND-04"
+      ],
+      "kind": "remediation_scope",
+      "statement": "两个 llhttp 修复提交都附带测试文件（test/request/transfer-encoding.md、test/request/invalid.md 等），以输入和预期解析结果的形式记录修复后的行为；公告没有引用这些测试。EV 只登记这些测试的存在，不复制其中的输入。",
+      "evidence": [
+        {
+          "source": "SRC-LLHTTP-4B9B57D",
+          "locator": "变更文件列表",
+          "quote": "test/request/transfer-encoding.md"
+        },
+        {
+          "source": "SRC-LLHTTP-F49FBF5",
+          "locator": "变更文件列表",
+          "quote": "test/request/invalid.md"
+        }
+      ],
+      "source_label": null
+    },
+    {
+      "id": "F-RFC-11",
+      "case": "NORM",
+      "kind": "normative",
+      "statement": "接收方可以把同名的多个字段行按顺序以逗号合并为一行而不改变报文的语义；同名字段行的顺序因此有意义，代理转发时不得改变它们的顺序。",
+      "evidence": [
+        {
+          "source": "SRC-RFC9110",
+          "locator": "§5.3",
+          "quote": "A recipient MAY combine multiple field lines within a field section that have the same field name into one field line, without changing the semantics of the message"
+        },
+        {
+          "source": "SRC-RFC9110",
+          "locator": "§5.3",
+          "quote": "a proxy MUST NOT change the order of these field line values when forwarding a message."
+        }
+      ],
+      "source_label": null
+    }
+  ]
+}
