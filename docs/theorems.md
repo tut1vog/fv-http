@@ -273,9 +273,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL80）
+## 9. 互操作语言 IL（IL01–IL90）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -347,6 +347,12 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILSender.sat_ok_strict` | `Sat qw_ok ⊊ ILp fam_spec`：OWS 字段值、无内容 CONNECT、大写 `CHUNKED` | — |
 | `ILSender.qlen_char`、`ILSender.chunk_char` | 规范 Content-Length / chunked 片段上 `ILp fam_spec = Sat qw_ok`，等于显式条件；`hx_ok`、`target_ok`、`host_ok`、帧一致性由 Persistent 推出 | 片段前提（`il-v8.md` 第 7、8 节） |
 | `ILSender.sender_il_char` | IL-IV-B 汇总 | — |
+| `ILSyntax.obs_req_bridge`、`ILSyntax.ilp_obs` | `ObsReq x v`（`Req strict` 的观察投影）⇔ `be_spec strict x = Some (v, [])`；`ILp fam_spec w ⇔ ObsReq (qw_bytes w) (qw_view w)` | 任意写出 |
+| `ILSyntax.ilp_proj_char`、`ILSyntax.x10_not_repr` | `ILp fam_spec` 的字节+观察投影 = 可表示 ∩ `ObsReq`；HTTP/1.0 请求被接受但不可表示 | — |
+| `ILSyntax.send_sound`、`ILSyntax.send_complete`、`ILSyntax.sat_send` | 独立发送语法 `SendBO`：`qw_ok` 写出满足它；满足它的字节+观察可构造性地重建为原始字节相等的 `qw_ok` 写出；`Sat qw_ok` 由它刻画 | — |
+| `ILSyntax.consistency_needed`、`ILSyntax.consistency_bytes` | 块长一致性在对象层与字节层都必要 | — |
+| `ILSyntax.send_free_obs`、`ILSyntax.sat_ilp_decl` | 发送语言（不要求一致性）包含于接收语言，在声明式层直接证明 | — |
+| `ILSyntax.syntax_char` | IL-IV-C1 汇总 | — |
 
 ## 9. 意图保持 IP（IP01–IP80）
 
