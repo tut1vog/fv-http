@@ -12,16 +12,16 @@ Variable PASSED : val -> mpred.
 Lemma body_length :
   semax_body Vprog (Gprog ST PASSED) f_ngx_http_request_body_length_filter (length_spec ST PASSED).
 Proof.
-  start_function.
+  start_function. Intros.
   destruct H as (Hcln & Hchk & Hnb & Hlc & Hrbp & Hpool).
   rename H0 into Hrbn, H1 into Hrest, H2 into Hrmax, H3 into Hrecv, H4 into HL, H5 into Hh1, H6 into Hh2.
-  unfold rq_val, rb_val. forward. forward. forward.
+  unfold rb_val. forward. forward. forward.
   forward.
   forward_if (EX f : val, EX O : list olink, EX ll : val,
     PROP (map o_buf O = linit (rb_rest rbv) (q_cln rv))
     LOCAL (temp _rb (q_rb rv); temp _r r; temp _in (inext L); lvar _out (tptr tchain) v_out;
            temp _ll ll; gvars gv)
-    SEP (data_at Tsh treq (rq_val rv) r; data_at Tsh trb (rbat rbv (lrest1v rv rbv) f) (q_rb rv);
+    SEP (rq_at rv r; data_at Tsh trb (rbat rbv (lrest1v rv rbv) f) (q_rb rv);
          ST f (rb_busy rbv); ilseg shl L nullval; ibufs (ipos0 L); mems shm (imem L);
          oseg O v_out ll; data_at Tsh (tptr tchain) nullval ll;
          data_at Ers (tptr tfilter) fp (gv _ngx_http_top_request_body_filter);
@@ -70,15 +70,15 @@ Proof.
       forward_call bp.
       forward. forward. forward.
       Exists f2 [mkol tl bp lastbuf] (field_address tchain (DOT _next) tl).
-      unfold rq_val, rbat, rb_val, lrest1v, lrest1, linit. rewrite E1, E2. simpl Z.eqb. cbv iota.
+      unfold rbat, rb_val, lrest1v, lrest1, linit. rewrite E1, E2. simpl Z.eqb. cbv iota.
       cbn [rb_rest rb_recv rb_free rb_busy rb_ch]. rewrite rb_split. simpl oseg.
-      unfold buf_val, zbuf, lastbuf. cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb fst snd].
+      unfold buf_val, zbuf, lastbuf. cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num fst snd].
       entailer!.
     + match goal with H : Int64.repr (q_cln rv) <> Int64.repr 0 |- _ => rename H into E2 end.
       assert (E2' : q_cln rv <> 0) by (intro X; apply E2; rewrite X; reflexivity).
       forward.
       Exists (rb_free rbv) (@nil olink) v_out.
-      unfold rq_val, rbat, rb_val, lrest1v, lrest1, linit. rewrite E1.
+      unfold rbat, rb_val, lrest1v, lrest1, linit. rewrite E1.
       rewrite (proj2 (Z.eqb_neq _ _) E2'). simpl Z.eqb. simpl andb. cbv iota.
       cbn [rb_rest rb_recv rb_free rb_busy rb_ch]. simpl oseg. simpl repeat. rewrite app_nil_r.
       entailer!.
@@ -86,7 +86,7 @@ Proof.
     assert (E1' : rb_rest rbv <> -1) by (intro X; apply E1; rewrite X; reflexivity).
     forward.
     Exists (rb_free rbv) (@nil olink) v_out.
-    unfold rq_val, rbat, rb_val, lrest1v, lrest1, linit.
+    unfold rbat, rb_val, lrest1v, lrest1, linit.
     rewrite (proj2 (Z.eqb_neq _ _) E1'). simpl andb. cbv iota.
     cbn [rb_rest rb_recv rb_free rb_busy rb_ch]. simpl oseg. simpl repeat. rewrite app_nil_r.
     destruct rbv. entailer!.
@@ -100,7 +100,7 @@ Proof.
             0 <= plast (sublist 0 j (lplanr rv rbv L gv)) (lrest1v rv rbv) <= Int64.max_signed)
       LOCAL (temp _rb (q_rb rv); temp _r r; temp _cl (inext (sublist j (Zlength L) L));
              lvar _out (tptr tchain) v_out; temp _ll ll; gvars gv)
-      SEP (data_at Tsh treq (rq_val rv) r;
+      SEP (rq_at rv r;
            data_at Tsh trb (rbat rbv (plast (sublist 0 j (lplanr rv rbv L gv)) (lrest1v rv rbv)) f) (q_rb rv);
            ST f (rb_busy rbv); ilseg shl L nullval;
            ibufs (combine (sublist 0 j L) (sublist 0 j (map ppos (lplanr rv rbv L gv))) ++
@@ -115,7 +115,7 @@ Proof.
             0 <= plast (sublist 0 (j + 1) (lplanr rv rbv L gv)) (lrest1v rv rbv) <= Int64.max_signed)
       LOCAL (temp _rb (q_rb rv); temp _r r; temp _cl (i_link (Znth j L));
              lvar _out (tptr tchain) v_out; temp _ll ll; gvars gv)
-      SEP (data_at Tsh treq (rq_val rv) r;
+      SEP (rq_at rv r;
            data_at Tsh trb (rbat rbv (plast (sublist 0 (j + 1) (lplanr rv rbv L gv)) (lrest1v rv rbv)) f) (q_rb rv);
            ST f (rb_busy rbv);
            ilseg shl (sublist 0 j L) (i_link (Znth j L));
@@ -132,7 +132,7 @@ Proof.
             map o_buf O = linit (rb_rest rbv) (q_cln rv) ++ map pbuf (sublist 0 j (lplanr rv rbv L gv));
             0 <= plast (sublist 0 j (lplanr rv rbv L gv)) (lrest1v rv rbv) <= Int64.max_signed)
       LOCAL (temp _rb (q_rb rv); temp _r r; lvar _out (tptr tchain) v_out; temp _ll ll; gvars gv)
-      SEP (data_at Tsh treq (rq_val rv) r;
+      SEP (rq_at rv r;
            data_at Tsh trb (rbat rbv (plast (sublist 0 j (lplanr rv rbv L gv)) (lrest1v rv rbv)) f) (q_rb rv);
            ST f (rb_busy rbv); ilseg shl L nullval;
            ibufs (combine (sublist 0 j L) (sublist 0 j (map ppos (lplanr rv rbv L gv))) ++
@@ -256,7 +256,7 @@ Proof.
       forward.
       match goal with H : rc = NGX_OK \/ _ |- _ => rename H into Hrc end.
       match goal with H : map (@Zlength byte) m' = _ |- _ => rename H into Hm' end.
-      unfold rb_val, set_free, rq_val. cbn [rb_rest rb_recv rb_free rb_busy rb_ch].
+      unfold rb_val, set_free. cbn [rb_rest rb_recv rb_free rb_busy rb_ch].
       forward.
       assert_PROP (field_compatible trb (DOT _free) (q_rb rv)) by entailer!.
       assert_PROP (field_compatible trb (DOT _busy) (q_rb rv)) by entailer!.
@@ -275,7 +275,7 @@ Proof.
       rewrite (lposk_j _ _ _ _ _ (Zlength (lplanr rv rbv L gv))) by (rewrite Ek, louts_len; apply ljk_j; lia).
       rewrite ltrace_done by lia. rewrite Ek, Z.eqb_refl, <- sublist_map, <- HO.
       rewrite <- !app_assoc. simpl app.
-      unfold rb_val, rq_val. cbn [rb_rest rb_recv rb_free rb_busy rb_ch]. rewrite rb_split.
+      unfold rb_val. cbn [rb_rest rb_recv rb_free rb_busy rb_ch]. rewrite rb_split.
       simpl ochain.
       entailer!.
       unfold lrest1v. rewrite length_map. cancel.

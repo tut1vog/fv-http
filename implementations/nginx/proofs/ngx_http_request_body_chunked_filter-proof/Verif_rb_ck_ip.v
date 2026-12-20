@@ -19,19 +19,22 @@ Definition IPJ a i vout st f pinit oinit lp bv mid st0 bl (j rem : Z) : environ 
    SEP (oseg (olinks a pinit oinit) vout mid; data_at Tsh (tptr tchain) lp mid;
         field_at Tsh tchain (DOT _buf) bv lp;
         data_at Tsh tbuf
-          (offset_val st0 (a_base a), (offset_val (bl + j) (a_base a), (offset_val st0 (a_base a),
-           (b_end (a_cb a), (a_tag a, (vi 1, (vi (q_nb (a_rv a)), vi 0))))))) bv;
+          (offset_val st0 (a_base a), (offset_val (bl + j) (a_base a), ((vl 0), ((vl 0), (offset_val st0 (a_base a), (b_end (a_cb a), (a_tag a, (nullval, (nullval, (vi 1, ((vi 0), ((vi 0), ((vi 0), ((vi 0), (vi (q_nb (a_rv a)), ((vi 0), (vi 0, ((vi 0), ((vi 0), ((vi 0), (vi 0))))))))))))))))))))) bv;
         data_at Tsh (tptr tchain) nullval (field_address tchain (DOT _next) lp);
-        data_at Tsh treq (q_srv (a_rv a), (q_loc (a_rv a), (q_pool (a_rv a),
-          (vl (k_cln st + k_sz st), vi (q_chk (a_rv a)), (q_rb (a_rv a), (vi (q_nb (a_rv a)), vi (q_lc (a_rv a))))))))
-          (a_r a);
+        field_at Tsh treq (DOT _srv_conf) (q_srv (a_rv a)) (a_r a);
+        field_at Tsh treq (DOT _loc_conf) (q_loc (a_rv a)) (a_r a);
+        field_at Tsh treq (DOT _pool) (q_pool (a_rv a)) (a_r a);
+        field_at Tsh treq (DOT _headers_in DOT _content_length_n) (vl (k_cln st + k_sz st)) (a_r a);
+        field_at Tsh treq (DOT _headers_in DOT _chunked) (vi (q_chk (a_rv a))) (a_r a);
+        field_at Tsh treq (DOT _request_body) (q_rb (a_rv a)) (a_r a);
+        field_at Tsh treq (DOT _request_body_no_buffering) (vi (q_nb (a_rv a))) (a_r a);
+        field_at Tsh treq (DOT _lingering_close) (vi (q_lc (a_rv a))) (a_r a);
         data_at Tsh trb (vl (i_rest0 i), (vl (rb_recv (a_x a)), (f, (rb_busy (a_x a), i_ch i)))) (q_rb (a_rv a));
         data_at Tsh tctx (vl (cst_code (k_q st)), (vl rem, k_len st)) (i_ch i);
         ST f (rb_busy (a_x a));
         data_at (a_shl a) tchain (a_bufp a, nullval) (a_in a);
         data_at Tsh tbuf
-          (offset_val (k_pos st + j) (a_base a), (b_last (a_cb a), (b_start (a_cb a), (b_end (a_cb a),
-           (b_tag (a_cb a), (b_temp (a_cb a), (b_flush (a_cb a), b_lb (a_cb a)))))))) (a_bufp a);
+          (offset_val (k_pos st + j) (a_base a), (b_last (a_cb a), ((b_fp (a_cb a)), ((b_fl (a_cb a)), (b_start (a_cb a), (b_end (a_cb a), (b_tag (a_cb a), ((b_file (a_cb a)), ((b_shadow (a_cb a)), (b_temp (a_cb a), ((b_mem (a_cb a)), ((b_mmap (a_cb a)), ((b_rec (a_cb a)), ((b_infile (a_cb a)), (b_flush (a_cb a), ((b_sync (a_cb a)), (b_lb (a_cb a), ((b_lic (a_cb a)), ((b_ls (a_cb a)), ((b_tf (a_cb a)), (b_num (a_cb a)))))))))))))))))))))) (a_bufp a);
         data_at Tsh (tarray tuchar (Zlength (a_s a))) (map Vubyte (move (k_s st) bl (k_pos st) j)) (a_base a);
         CFG (a_gv a) (a_rv a) (a_c a);
         ghost_var gsh1 (a_h a ++ i_ev0 i ++ map EAlloc (k_ev st)) (a_g a);
@@ -55,10 +58,10 @@ Proof.
     inversion K; subst. cbn in *. lia. }
   assert (HMX : MAXOFF = 9223372036854775807) by reflexivity.
   pose proof (ip_kfacts a i st pinit lp bv oinit st0 bl ltac:(lia) HF Eo) as KF.
-  unfold rb_val, rq_val, set_cln, ctx_val, buf_val, set_pos, dbuf;
+  unfold rb_val, set_cln, ctx_val, buf_val, set_pos, dbuf;
     cbn [rb_rest rb_recv rb_free rb_busy rb_ch q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc
-         b_pos b_last b_start b_end b_tag b_temp b_flush b_lb fst snd].
-  forward. forward. forward. forward.
+         b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num fst snd].
+  Intros. forward. forward. forward. forward.
   rewrite add64_repr.
   forward. forward.
   set (sz := k_sz st) in *. set (pos := k_pos st) in *. set (s := k_s st) in *.
@@ -121,9 +124,9 @@ Proof.
   change (olinks a [(lp, bv)] [(st0, bl + sz)]) with
     [mkol lp bv (dbuf (a_base a) (b_end (a_cb a)) (a_tag a) (q_nb (a_rv a)) (st0, bl + sz))].
   rewrite oseg_snoc. Exists mid. cbn [o_link o_bufp o_buf].
-  unfold rq_val, set_cln, rb_val, ctx_val, buf_val, set_pos, dbuf.
+  unfold set_cln, rb_val, ctx_val, buf_val, set_pos, dbuf.
   cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch
-       b_pos b_last b_start b_end b_tag b_temp b_flush b_lb fst snd].
+       b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num fst snd].
   rewrite Kq. entailer!.
 Qed.
 End P.

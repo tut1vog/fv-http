@@ -11,6 +11,7 @@ Notation treq := (Tstruct _ngx_http_request_s noattr).
 Notation tbuf := (Tstruct _ngx_buf_s noattr).
 Notation tctx := (Tstruct _ngx_http_chunked_s noattr).
 Notation dat := (@data_at CompSpecs).
+Notation fat := (@field_at CompSpecs).
 
 Definition vl (z : Z) : val := Vlong (Int64.repr z).
 Definition opt_l (o : option Z) (v0 : val) : val :=
@@ -37,7 +38,8 @@ Definition ngx_http_parse_chunked_spec :=
           0 <= kt <= Int64.max_unsigned; 0 <= sz0 <= MAXOFF)
     PARAMS (r; b; ctx; Vlong (Int64.repr kt))
     SEP (data_at shc tctx (vl (cst_code q0), (vl sz0, len0)) ctx;
-         data_at shb tbuf (offset_val pos buf, offset_val (Zlength s) buf) b;
+         fat shb tbuf (DOT _pos) (offset_val pos buf) b;
+         fat shb tbuf (DOT _last) (offset_val (Zlength s) buf) b;
          data_at shs (tarray tuchar (Zlength s)) (map Vubyte s) buf)
   POST [ tlong ]
     PROP ()
@@ -45,9 +47,9 @@ Definition ngx_http_parse_chunked_spec :=
     SEP (data_at shc tctx (opt_l (r_state (res_of s pos kt q0 sz0)) (vl (cst_code q0)),
                            (vl (r_size (res_of s pos kt q0 sz0)),
                             opt_l (r_length (res_of s pos kt q0 sz0)) len0)) ctx;
-         data_at shb tbuf (match r_pos (res_of s pos kt q0 sz0) with
-                           | Some k => offset_val k buf | None => offset_val pos buf end,
-                           offset_val (Zlength s) buf) b;
+         fat shb tbuf (DOT _pos) (match r_pos (res_of s pos kt q0 sz0) with
+                           | Some k => offset_val k buf | None => offset_val pos buf end) b;
+         fat shb tbuf (DOT _last) (offset_val (Zlength s) buf) b;
          data_at shs (tarray tuchar (Zlength s)) (map Vubyte s) buf).
 
 Definition Gprog : funspecs := [].
@@ -257,7 +259,7 @@ Ltac kill_cases :=
 
 (** The [switch (state)] in the loop is left (by [break]) with: *)
 Definition SWP shb shc shs r b ctx buf s pos kt q0 sz0 len0 (k : Z) : environ -> mpred :=
-  EX q : cst, EX sz : Z, EX rc : Z,
+  (EX q : cst, EX sz : Z, EX rc : Z,
   PROP (0 <= sz <= MAXOFF;
         run (negb (kt =? 0)) pos (sublist pos (k + 1) (bytes s)) (adjust q0 sz0) sz0 =
           (if rc =? NGX_OK then OEnd NGX_OK k q sz else OEnd NGX_AGAIN (k + 1) q sz);
@@ -266,8 +268,9 @@ Definition SWP shb shc shs r b ctx buf s pos kt q0 sz0 len0 (k : Z) : environ ->
          temp _rc (vl rc); temp _r r; temp _b b; temp _ctx ctx;
          temp _keep_trailers (Vlong (Int64.repr kt)))
   SEP (dat shc tctx (vl (cst_code q0), (vl sz, len0)) ctx;
-       dat shb tbuf (offset_val pos buf, offset_val (Zlength s) buf) b;
-       dat shs (tarray tuchar (Zlength s)) (map Vubyte s) buf).
+       fat shb tbuf (DOT _pos) (offset_val pos buf) b;
+       fat shb tbuf (DOT _last) (offset_val (Zlength s) buf) b;
+       dat shs (tarray tuchar (Zlength s)) (map Vubyte s) buf))%assert.
 
 (** Prove [step .. = r] from the facts collected along the C branch. *)
 Ltac solve_step :=
@@ -369,7 +372,8 @@ Proof.
   forward_if (PROP () LOCAL (temp _state (Vint (Int.repr (cst_code qa))); temp _r r; temp _b b;
       temp _ctx ctx; temp _keep_trailers (Vlong (Int64.repr kt)))
     SEP (dat shc tctx (vl (cst_code q0), (vl sz0, len0)) ctx;
-         dat shb tbuf (offset_val pos buf, offset_val n buf) b;
+         fat shb tbuf (DOT _pos) (offset_val pos buf) b;
+         fat shb tbuf (DOT _last) (offset_val n buf) b;
          dat shs (tarray tuchar n) (map Vubyte s) buf)).
   { bool_branch. forward. entailer!!. zhyps. subst qa. destruct q0; simpl in *; try lia. subst. reflexivity. }
   { bool_branch. forward. entailer!!. subst qa.
@@ -383,7 +387,8 @@ Proof.
            temp _rc (vl NGX_AGAIN); temp _r r; temp _b b; temp _ctx ctx;
            temp _keep_trailers (Vlong (Int64.repr kt)))
     SEP (dat shc tctx (vl (cst_code q0), (vl sz, len0)) ctx;
-         dat shb tbuf (offset_val pos buf, offset_val n buf) b;
+         fat shb tbuf (DOT _pos) (offset_val pos buf) b;
+         fat shb tbuf (DOT _last) (offset_val n buf) b;
          dat shs (tarray tuchar n) (map Vubyte s) buf))
   continue: (EX k : Z, EX q : cst, EX sz : Z,
     PROP (pos <= k < n; run KT pos (sublist pos (k + 1) bs) qa sz0 = OEnd NGX_AGAIN (k + 1) q sz;
@@ -392,7 +397,8 @@ Proof.
            temp _rc (vl NGX_AGAIN); temp _r r; temp _b b; temp _ctx ctx;
            temp _keep_trailers (Vlong (Int64.repr kt)))
     SEP (dat shc tctx (vl (cst_code q0), (vl sz, len0)) ctx;
-         dat shb tbuf (offset_val pos buf, offset_val n buf) b;
+         fat shb tbuf (DOT _pos) (offset_val pos buf) b;
+         fat shb tbuf (DOT _last) (offset_val n buf) b;
          dat shs (tarray tuchar n) (map Vubyte s) buf))
   break: (EX rc : Z, EX k : Z, EX q : cst, EX sz : Z,
     PROP (pos <= k <= n; run KT pos (skipn (Z.to_nat pos) bs) qa sz0 = OEnd rc k q sz;
@@ -401,7 +407,8 @@ Proof.
            temp _rc (vl rc); temp _r r; temp _b b; temp _ctx ctx;
            temp _keep_trailers (Vlong (Int64.repr kt)))
     SEP (dat shc tctx (vl (cst_code q0), (vl sz, len0)) ctx;
-         dat shb tbuf (offset_val pos buf, offset_val n buf) b;
+         fat shb tbuf (DOT _pos) (offset_val pos buf) b;
+         fat shb tbuf (DOT _last) (offset_val n buf) b;
          dat shs (tarray tuchar n) (map Vubyte s) buf)).
   - Exists pos qa sz0. entailer!!. rewrite sublist_nil. reflexivity.
   - Intros k q sz. rename H3 into Hk, H4 into Hrun, H5 into Hsz.
@@ -577,7 +584,8 @@ Proof.
       assert (Hsz9 : sz <= MAXOFF - 9) by (unfold MAXOFF in *; lia).
       forward_if (PROP () LOCAL (temp _rc (vl rc))
         SEP (dat shc tctx (vl (cst_code q), (vl sz, vl (clen q sz))) ctx;
-             dat shb tbuf (offset_val k buf, offset_val n buf) b;
+             fat shb tbuf (DOT _pos) (offset_val k buf) b;
+             fat shb tbuf (DOT _last) (offset_val n buf) b;
              dat shs (tarray tuchar n) (map Vubyte s) buf)).
       15: { forward. rewrite Hres'. simpl. entailer!!. }
       all: destruct q; simpl cst_code in *; zhyps; try lia; try discriminate;

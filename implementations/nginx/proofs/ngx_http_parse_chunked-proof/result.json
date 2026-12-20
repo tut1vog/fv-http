@@ -90,7 +90,7 @@
   "assumptions": [
     "VST standard classical and extensionality axioms",
     "CompCert Clight semantics and clightgen",
-    "hand-written LP64 shim in c/ngx_http_parse_chunked.c"
+    "hand-written LP64 shim: the shared clight/_shared/ngx_http_shim.h (final layout of the unified-layout phase), included by c/ngx_http_parse_chunked.c; its correspondence with the real nginx layout is a trusted-base item"
   ],
   "tool": "rocq+vst",
   "check": "scripts/check.sh",
@@ -186,7 +186,7 @@
       "sha256": "2c386e359153585d11b085aa8d90d0f47463eeab3345bd374a6f423032976e7d"
     }
   ],
-  "revision": 8,
-  "written_at": "2026-12-03T19:35:20.890686+00:00",
-  "body": "# ngx_http_parse_chunked\n\nParses chunked framing (sizes, extensions, trailers) for the HTTP/1.1 request body filter and the proxy. Proved on a restructured copy, linked to the original by `nginx/parse-chunked-restructured`. It does not consume chunk data: it stops at the first data byte with `NGX_OK`, and the caller lowers `ctx->size`. The size check runs before every byte in `sw_chunk_size`, so the largest chunk accepted is `2^59 - 1` (15 hex digits, `ex_max` / `ex_max1`); the check after the loop never fires on sizes parsed here. No finding.\n\nIts ASan builds run in a Linux container (`scripts/linux.sh`): ASan hangs on the macOS host. Its scripts take the release from `NGX_VERSION` (default: the one they name). Re-checked on 1.31.10: the functions it depends on are unchanged from 1.31.9, and its check and tests pass with `NGX_VERSION=1.31.10`."
+  "revision": 9,
+  "written_at": "2026-12-20T02:38:11.680437+00:00",
+  "body": "# ngx_http_parse_chunked\n\nParses chunked framing (sizes, extensions, trailers) for the HTTP/1.1 request body filter and the proxy. Proved on a restructured copy, linked to the original by `nginx/parse-chunked-restructured`. It does not consume chunk data: it stops at the first data byte with `NGX_OK`, and the caller lowers `ctx->size`. The size check runs before every byte in `sw_chunk_size`, so the largest chunk accepted is `2^59 - 1` (15 hex digits, `ex_max` / `ex_max1`); the check after the loop never fires on sizes parsed here. No finding.\n\nIts ASan builds run in a Linux container (`scripts/linux.sh`): ASan hangs on the macOS host. Its scripts take the release from `NGX_VERSION` (default: the one they name). Re-checked on 1.31.10: the functions it depends on are unchanged from 1.31.9, and its check and tests pass with `NGX_VERSION=1.31.10`.\n\n**Revision 9** (UL08): the copy includes the final shared shim `clight/_shared/ngx_http_shim.h` instead of declaring its own two-field `ngx_buf_t` and `ngx_http_chunked_t`; the function text is unchanged. The contract holds `b->pos` and `b->last` as two `field_at`s (before, a `data_at` of the two-field struct); the proof steps and the ideal proved are unchanged. The differential test script builds its shim from the shared header (edited, not run here)."
 }

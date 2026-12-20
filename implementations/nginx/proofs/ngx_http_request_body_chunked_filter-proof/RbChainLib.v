@@ -13,15 +13,19 @@ Local Open Scope logic.
     [b->start], [b->end = base + i_en] and the other fields of the buffer. *)
 Record ib : Type := mkib {
   i_link : val; i_buf : val; i_base : val; i_s : list byte; i_pos : Z; i_en : Z;
-  i_start : val; i_tag : val; i_temp : val; i_flush : val; i_lb : val }.
+  i_start : val; i_tag : val; i_temp : val; i_flush : val; i_lb : val;
+  i_fp : val; i_fl : val; i_file : val; i_shadow : val; i_mem : val; i_mmap : val;
+  i_rec : val; i_infile : val; i_sync : val; i_lic : val; i_ls : val; i_tf : val;
+  i_num : val }.
 
 #[export] Instance Inhabitant_ib : Inhabitant ib :=
-  mkib nullval nullval nullval [] 0 0 nullval nullval nullval nullval nullval.
+  mkib nullval nullval nullval [] 0 0 nullval nullval nullval nullval nullval
+    nullval nullval nullval nullval nullval nullval nullval nullval nullval nullval
+    nullval nullval nullval.
 #[export] Instance Inhabitant_cbuf : Inhabitant cbuf := zbuf.
 
 Definition ib_cbuf (x : ib) (p : Z) : cbuf :=
-  mkbuf (offset_val p (i_base x)) (offset_val (Zlength (i_s x)) (i_base x)) (i_start x)
-        (offset_val (i_en x) (i_base x)) (i_tag x) (i_temp x) (i_flush x) (i_lb x).
+  mkbuf (offset_val p (i_base x)) (offset_val (Zlength (i_s x)) (i_base x)) (i_fp x) (i_fl x) (i_start x) (offset_val (i_en x) (i_base x)) (i_tag x) (i_file x) (i_shadow x) (i_temp x) (i_mem x) (i_mmap x) (i_rec x) (i_infile x) (i_flush x) (i_sync x) (i_lb x) (i_lic x) (i_ls x) (i_tf x) (i_num x).
 
 Definition ib_ok (x : ib) : Prop :=
   isptr (i_base x) /\ 0 <= i_pos x <= Zlength (i_s x) /\ Zlength (i_s x) <= i_en x /\

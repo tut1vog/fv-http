@@ -13,9 +13,7 @@ Local Open Scope logic.
 
 (** One step: the output buffer, the link's new [pos], the new rest. *)
 Definition obuf (x : ib) (last : Z) (lb : val) (nb tag : val) : cbuf :=
-  mkbuf (offset_val (i_pos x) (i_base x)) (offset_val last (i_base x))
-        (offset_val (i_pos x) (i_base x)) (offset_val (i_en x) (i_base x))
-        tag (vi 1) nb lb.
+  mkbuf (offset_val (i_pos x) (i_base x)) (offset_val last (i_base x)) (vl 0) (vl 0) (offset_val (i_pos x) (i_base x)) (offset_val (i_en x) (i_base x)) tag nullval nullval (vi 1) (vi 0) (vi 0) (vi 0) (vi 0) nb (vi 0) lb (vi 0) (vi 0) (vi 0) (vi 0).
 
 Definition ostep (x : ib) (rest : Z) (nb tag : val) : cbuf * Z * Z :=
   let size := Zlength (i_s x) - i_pos x in
@@ -83,7 +81,7 @@ Definition length_spec :=
           Forall ib_ok L;
           rb_rest rbv <> 0 -> lbs h = 0; lbs h <= 1)
     PARAMS (r; inext L) GLOBALS (gv)
-    SEP (data_at Tsh treq (rq_val rv) r; data_at Tsh trb (rb_val rbv) (q_rb rv);
+    SEP (rq_at rv r; data_at Tsh trb (rb_val rbv) (q_rb rv);
          ST (rb_free rbv) (rb_busy rbv);
          ilseg shl L nullval; ibufs (ipos0 L); mems shm (imem L);
          data_at Ers (tptr tfilter) fp (gv _ngx_http_top_request_body_filter);
@@ -95,7 +93,7 @@ Definition length_spec :=
           k = Zlength (louts rv rbv L gv) -> J = [] /\ (rc = NGX_OK \/ 300 <= rc <= Int64.max_signed) /\
             map (@Zlength byte) m' = map (fun x => Zlength (snd x)) (imem L))
     RETURN (vl rc)
-    SEP (data_at Tsh treq (rq_val rv) r;
+    SEP (rq_at rv r;
          data_at Tsh trb (rb_val (mkrb (lrestk rv rbv L gv k) (rb_recv rbv) f' bz' (rb_ch rbv))) (q_rb rv);
          ST f' bz';
          ilseg shl L nullval; ibufs (lposk rv rbv L gv k);

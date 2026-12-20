@@ -8,7 +8,7 @@ fv-http 用到的 nginx 代码层证明。它们原在 fv-nginx，2026-12-19 从
 | --- | --- |
 | `model/` | nginx C 函数的纯函数模型（`Spec*.v`，只依赖 Stdlib 与 CompCert 的 `Integers`），全仓库唯一一份。dune 用 Rocq 9.3 编译为 `NginxFV`，供 `bridge/` 与 fv-http 的主定理使用；VST 证明在构建时用同一份源文件 |
 | `clight/<单元>/` | 生成 Clight AST 的 C：手写的结构调整副本（文件头逐条列出与原函数的差别）或 `extract.sh` 从发布源码逐字切出的函数。Clight（`theories/X.v`）由 clightgen 在构建时生成，不提交，与 fv-nginx 相同 |
-| `clight/_shared/` | 几个单元共用的结构体定义（UL02）：`ngx_http_shim.h` 是 8 条调用边所需字段的并集（最终布局），已由请求行处理、`parse_request_line`、`read_request_header`、头部处理、`parse_header_line` 五个单元的 C 包含；`ngx_http_shim_env.c` 不是 nginx 代码，只把 21 个结构体放进一个对象，给出共享的复合类型环境（UL09，`proofs/_shared/ShimEnv.v`）。在 `units.tsv` 中以角色 `c` 登记到用它的单元，构建时放进 `c/` |
+| `clight/_shared/` | 几个单元共用的结构体定义（UL02）：`ngx_http_shim.h` 是 8 条调用边所需字段的并集（最终布局），已由请求行处理、`parse_request_line`、`read_request_header`、头部处理、`parse_header_line`、`alloc_large_header_buffer`、`parse_chunked`、请求体 chunked 过滤器八个单元的 C 包含；`ngx_http_shim_env.c` 不是 nginx 代码，只把 21 个结构体放进一个对象，给出共享的复合类型环境（UL09，`proofs/_shared/ShimEnv.v`）。在 `units.tsv` 中以角色 `c` 登记到用它的单元，构建时放进 `c/` |
 | `proofs/<单元>/` | 每个单元的 VST 合同与证明，及 fv-nginx 的元数据 `result.json`（定理清单 `statements`、被调合同 `uses`、假设 `assumptions`，原样保留） |
 | `proofs/_shared/` | 两个以上单元逐字节相同的 VST 层文件（`VerifLib.v`、`Verif_header.v` 等），只存一份 |
 | `bridge/` | fv-http 的 nginx 模型与这里的纯模型之间的桥接定理，以及实现精化（`Impl*.v`、`Caller*.v`），dune theory `FvNgxBridge` |

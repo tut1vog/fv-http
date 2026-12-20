@@ -22,9 +22,13 @@
  * Shim (LP64, as in ngx_config.h, ngx_core.h, ngx_buf.h, ngx_string.h,
  * ngx_module.h, ngx_http_request.h, ngx_http_core_module.h,
  * ngx_http_config.h):
- *   - every struct keeps only the fields the functions read or write, in
- *     the real order and with the real types; struct tags added where the
- *     real struct is anonymous;
+ *   - the structs are those of clight/_shared/ngx_http_shim.h (UL08, the
+ *     final layout of the request path), the one definition the callee
+ *     ngx_http_parse_chunked includes too: for each struct the fields the
+ *     units on the linked call edges use, in the real order and with the
+ *     real types; struct tags added where the real struct is anonymous.
+ *     Before UL08 this file declared its own structs with only the fields
+ *     these functions use;
  *   - the 1-bit bitfields (ngx_buf_t temporary, flush, last_buf;
  *     headers_in.chunked; ngx_http_request_t request_body_no_buffering,
  *     lingering_close) are plain `unsigned` (VST rejects bitfields).  The
@@ -39,13 +43,7 @@
  *     ngx_chain_get_free_buf, ngx_chain_update_chains (src/core),
  *     ngx_http_parse_chunked (src/http/ngx_http_parse.c, proved
  *     separately). */
-typedef unsigned long   size_t;
-typedef long            off_t;
-typedef long            intptr_t;
-typedef unsigned long   uintptr_t;
-typedef unsigned char   u_char;
-typedef intptr_t        ngx_int_t;
-typedef uintptr_t       ngx_uint_t;
+#include "ngx_http_shim.h"
 
 #define NULL            ((void *) 0)
 #define NGX_OK          0
@@ -56,75 +54,6 @@ typedef uintptr_t       ngx_uint_t;
 #define NGX_HTTP_BAD_REQUEST                400
 #define NGX_HTTP_REQUEST_ENTITY_TOO_LARGE   413
 #define NGX_HTTP_INTERNAL_SERVER_ERROR      500
-
-typedef void *                              ngx_buf_tag_t;
-typedef struct ngx_buf_s                    ngx_buf_t;
-typedef struct ngx_chain_s                  ngx_chain_t;
-typedef struct ngx_pool_s                   ngx_pool_t;
-typedef struct ngx_module_s                 ngx_module_t;
-typedef struct ngx_http_request_s           ngx_http_request_t;
-
-struct ngx_buf_s {
-    u_char          *pos;
-    u_char          *last;
-    u_char          *start;
-    u_char          *end;
-    ngx_buf_tag_t    tag;
-    unsigned         temporary;       /* :1 in nginx */
-    unsigned         flush;           /* :1 */
-    unsigned         last_buf;        /* :1 */
-};
-
-struct ngx_chain_s {
-    ngx_buf_t    *buf;
-    ngx_chain_t  *next;
-};
-
-struct ngx_module_s {
-    ngx_uint_t    ctx_index;
-};
-
-typedef struct ngx_bufs_s {
-    ngx_int_t    num;
-    size_t       size;
-} ngx_bufs_t;
-
-typedef struct ngx_http_chunked_s {
-    ngx_uint_t           state;
-    off_t                size;
-    off_t                length;
-} ngx_http_chunked_t;
-
-typedef struct ngx_http_request_body_s {
-    off_t                             rest;
-    off_t                             received;
-    ngx_chain_t                      *free;
-    ngx_chain_t                      *busy;
-    ngx_http_chunked_t               *chunked;
-} ngx_http_request_body_t;
-
-typedef struct ngx_http_headers_in_s {
-    off_t                             content_length_n;
-    unsigned                          chunked;     /* :1 */
-} ngx_http_headers_in_t;
-
-struct ngx_http_request_s {
-    void                            **srv_conf;
-    void                            **loc_conf;
-    ngx_pool_t                       *pool;
-    ngx_http_headers_in_t             headers_in;
-    ngx_http_request_body_t          *request_body;
-    unsigned                          request_body_no_buffering;  /* :1 */
-    unsigned                          lingering_close;            /* :1 */
-};
-
-typedef struct ngx_http_core_srv_conf_s {
-    ngx_bufs_t                  large_client_header_buffers;
-} ngx_http_core_srv_conf_t;
-
-typedef struct ngx_http_core_loc_conf_s {
-    off_t         client_max_body_size;    /* client_max_body_size */
-} ngx_http_core_loc_conf_t;
 
 typedef ngx_int_t (*ngx_http_request_body_filter_pt)
     (ngx_http_request_t *r, ngx_chain_t *chain);
