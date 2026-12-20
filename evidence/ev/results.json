@@ -25,6 +25,14 @@
       "evaluator": "no",
       "protocol_precedence": "git_history_self_controlled",
       "note": "外部知识基准只引用外部文献；候选定理由研究负责人指定，属于被评价对象本身。登记、评价与检索由同一代理完成。协议提交 4f625cc 在结果之前推送到远端分支，但 git 历史仍由同一方控制。"
+    },
+    "EV-IV-r4": {
+      "material": "partial",
+      "sample_not_in_design": "no",
+      "annotator": "no",
+      "evaluator": "no",
+      "protocol_precedence": "git_history_self_controlled",
+      "note": "被评价的是 fv-http 自己的实现证明，材料不独立于被评价对象（只有 lean-http1 是外部材料）；审计由同一代理完成，没有重新构建 VST 证明（本环境没有 Rocq 工具链），机器检查状态取自 CI 记录。协议提交 91e2261 在结果之前推送。"
     }
   },
   "rounds": [
@@ -2164,6 +2172,432 @@
             "deploy": {
               "status": "NA",
               "note": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "round": "EV-IV-r4",
+      "date": "2026-12-20",
+      "frozen": true,
+      "protocol": "v4",
+      "basis": {
+        "fvhttp_commit": "origin/main e27886f",
+        "sd_version": "SD v1.0",
+        "protocol": "docs/ev-protocol-v4.md",
+        "protocol_commit": "91e2261",
+        "implementation": "implementation.json",
+        "facts": [
+          "facts-4.json"
+        ],
+        "vst_ci": "CI 任务 nginx-vst 最后一次成功在 main 0a91624（2026-12-20，run 50602386867）；之后 #358（9b0499f）改动了 nginx 代码层证明，其后 main 上的 nginx-vst 被取消或尚未完成"
+      },
+      "results": [
+        {
+          "id": "RES-47",
+          "claim": "CLM-45",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "THEORETICAL",
+          "evidence": {
+            "facts": [
+              "F-LIT-16",
+              "F-LIT-17",
+              "F-LIT-18",
+              "F-LIT-01"
+            ],
+            "controls": [],
+            "formal": [
+              "Ambiguity.req_unique",
+              "Stream.stream_comparable"
+            ]
+          },
+          "justification": "EV-F05 直接核查 lean-http1 后收窄：分帧一致、字节边界、字段解析已有更早的机器证明；剩下的候选只有跨选项组合在任意字节上的共同接受边界一致与请求流前缀可比。",
+          "novelty_basis": "直接核查 lean-http1 后：分帧一致、字节边界与字段解析都已有更早的机器证明（2026-09-28），不能作为 fv-http 的原创贡献。检索范围内没有找到的是两点：(1) 接受集合不同的两个选项组合，在任意字节输入的共同接受上边界相同；(2) 跨选项组合的请求流前缀可比。N3 只针对这两点。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合（桥接层 Rocq 9.3）"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约充分性 PF 303、304"
+            },
+            "refine": {
+              "status": "NA",
+              "note": "关系陈述"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "lean-http1 定理原文逐字核查"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          },
+          "contribution": "CT-12.2",
+          "theorem_level": "M",
+          "priority_check": {
+            "scope": "通用网页搜索与逐页读取：HTTP 请求走私的形式定义与形式验证、HTTP/1.1 分帧无歧义的机器证明、解析器不可塑与前缀性质",
+            "keywords": [
+              "HTTP request smuggling formal verification",
+              "HTTP/1.1 message framing proof unambiguous",
+              "parser differential equivalence undecidable",
+              "non-malleability strong prefix property parser",
+              "RFC 9112 message length compliant parsers agree"
+            ],
+            "sources_examined": [
+              "SRC-LIT-LEANHTTP1-SRC",
+              "SRC-LIT-EVERPARSE",
+              "SRC-LIT-LANGSEC",
+              "SRC-LIT-TREQS",
+              "SRC-LIT-GARDEN"
+            ],
+            "closest": "lean-http1（58a8184 至 aaf0960，2026-09-28 起）：no_desync（已解析记录上，同一一致性函数下 CL 与 TE 两种读法分帧相同）；message_boundary_length/chunked、full_message_boundary_length、parseField_serField（规范序列化消息的往返边界与字段唯一读法）",
+            "semantic_difference": "no_desync 的输入是已解析的记录，比较同一个一致性函数下的两种读法；边界定理是序列化后再解析的往返性质，只覆盖规范序列化的消息，不比较两个读法。fv-http 的 req_unique 的输入是任意字节，比较接受集合不同的任意两个 RFC 选项组合，结论是共同接受时边界相同；stream_comparable 把它推广到请求流。lean-http1 不含续行、块扩展与尾部字段；fv-http 的 profile 覆盖续行的两种处理。",
+            "limitations": "检索只用了网页搜索与 lean-http1 的直接源码核查，没有使用学术数据库与引文追踪；fv-http 本仓库历史从 2026-12-19 开始，更早的工作记录（若有）不在本仓库，先后只按可查到的记录判断：lean-http1 的相关提交早于本仓库中 req_unique 的最早记录。"
+          }
+        },
+        {
+          "id": "RES-48",
+          "claim": "CLM-46",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [],
+            "controls": [],
+            "formal": [
+              "ImplSecure.impl_no_smuggle",
+              "BridgeReqLine.reqline_bridge"
+            ],
+            "audit": [
+              "IA-E01",
+              "IA-E02",
+              "IA-E03",
+              "IA-E04"
+            ]
+          },
+          "justification": "源码扫描显示 impl_no_smuggle 经过七条桥接定理（IA-E03）；证明项级核对只对 13 条根定理在 CI 中运行，impl_no_smuggle 不在其中，所以对应强度记 C 而不是 M。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合（桥接层 Rocq 9.3）"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约充分性 PF 303、304"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "R3b、R3d 未闭合"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "实现审计记录（implementation.json）"
+            },
+            "deploy": {
+              "status": "OpenS",
+              "note": "没有部署证据"
+            }
+          }
+        },
+        {
+          "id": "RES-49",
+          "claim": "CLM-47",
+          "verdict": "REFUTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [],
+            "controls": [],
+            "formal": [
+              "ImplSecure.impl_no_smuggle",
+              "Verif_request_line.body_ngx_http_parse_request_line"
+            ],
+            "audit": [
+              "IA-E05",
+              "IA-C01"
+            ]
+          },
+          "justification": "两者在不同工具链下编译（Rocq 9.3 与 Rocq 9.1.1 + VST），连接方式是共享 model/ 的同一份源文件并登记哈希（IA-E05）；主定理的证明项不引用任何 VST 定理。这是可审计的连接，但不是单一证明项。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合（桥接层 Rocq 9.3）"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约充分性 PF 303、304"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "R3b、R3d 未闭合"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "实现审计记录（implementation.json）"
+            },
+            "deploy": {
+              "status": "OpenS",
+              "note": "没有部署证据"
+            }
+          }
+        },
+        {
+          "id": "RES-50",
+          "claim": "CLM-48",
+          "verdict": "REFUTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [],
+            "controls": [],
+            "formal": [
+              "ImplSecure.impl_sat"
+            ],
+            "audit": [
+              "IA-E10",
+              "IA-S01",
+              "IA-S02"
+            ]
+          },
+          "justification": "impl_sat 只覆盖桥接层的前提；VST 的前置条件不在 impl_no_smuggle 的陈述中，两组前提没有在同一陈述里出现。#358 给出部分全局前置条件的机器见证，未覆盖部分逐条登记（IA-S02）。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合（桥接层 Rocq 9.3）"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约充分性 PF 303、304"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "R3b、R3d 未闭合"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "实现审计记录（implementation.json）"
+            },
+            "deploy": {
+              "status": "OpenS",
+              "note": "没有部署证据"
+            }
+          }
+        },
+        {
+          "id": "RES-51",
+          "claim": "CLM-49",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [],
+            "controls": [],
+            "formal": [
+              "ImplSecure.impl_sat"
+            ],
+            "audit": [
+              "IA-S01"
+            ]
+          },
+          "justification": "impl_sat 在一次 POST 的运行上给出全部桥接层前提与非平凡的转发、读出；判定与写出在 C 模型一侧求值。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合（桥接层 Rocq 9.3）"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约充分性 PF 303、304"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "R3b、R3d 未闭合"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "实现审计记录（implementation.json）"
+            },
+            "deploy": {
+              "status": "OpenS",
+              "note": "没有部署证据"
+            }
+          }
+        },
+        {
+          "id": "RES-52",
+          "claim": "CLM-50",
+          "verdict": "UNKNOWN",
+          "evidence_level": "U",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [],
+            "controls": [],
+            "formal": [
+              "ImplSecure.impl_no_smuggle"
+            ],
+            "audit": [
+              "IA-L6",
+              "IA-L3",
+              "IA-L4"
+            ]
+          },
+          "justification": "按 R3a–R3d 分维：R3a CONDITIONAL，R3b UNKNOWN（调用方人工核对、跨工具链连接），R3c CONDITIONAL，R3d UNKNOWN（41 个被调合同没有证明）；R3 = min = UNKNOWN。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合（桥接层 Rocq 9.3）"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约充分性 PF 303、304"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "R3b、R3d 未闭合"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "实现审计记录（implementation.json）"
+            },
+            "deploy": {
+              "status": "OpenS",
+              "note": "没有部署证据"
+            }
+          },
+          "open_question": "需要：调用方循环与缓冲区搬移的机器证明（或程序级 L3 链接）；被调合同的证明或移植；主定理与 VST 证明在同一工具链下的连接；当前提交上 nginx-vst 的成功记录；目标 ABI 与部署平台的对应。"
+        },
+        {
+          "id": "RES-53",
+          "claim": "CLM-51",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [],
+            "controls": [],
+            "formal": [
+              "Verif_request_line.body_ngx_http_parse_request_line"
+            ],
+            "audit": [
+              "IA-L3",
+              "IA-E06"
+            ]
+          },
+          "justification": "单元证明在 CI 任务 nginx-vst 中构建，最后一次成功在 0a91624；#358 之后的提交尚无成功记录，所以机器检查状态记 Supported。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合（桥接层 Rocq 9.3）"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约充分性 PF 303、304"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "R3b、R3d 未闭合"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "实现审计记录（implementation.json）"
+            },
+            "deploy": {
+              "status": "OpenS",
+              "note": "没有部署证据"
+            }
+          }
+        },
+        {
+          "id": "RES-54",
+          "claim": "CLM-52",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [],
+            "controls": [],
+            "formal": [],
+            "audit": [
+              "IA-INV-HAP",
+              "IA-INV-CURL"
+            ]
+          },
+          "justification": "HAProxy 的证明接到 chunk 行规范关系（Bridge.c_line_ok），curl 的证明针对 CurlCore；两者都没有到组合定理的依赖链。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合（桥接层 Rocq 9.3）"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约充分性 PF 303、304"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "R3b、R3d 未闭合"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "实现审计记录（implementation.json）"
+            },
+            "deploy": {
+              "status": "OpenS",
+              "note": "没有部署证据"
+            }
+          }
+        },
+        {
+          "id": "RES-55",
+          "claim": "CLM-53",
+          "verdict": "REFUTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [],
+            "controls": [],
+            "formal": [
+              "ImplSecure.impl_no_smuggle"
+            ],
+            "audit": [
+              "IA-E07",
+              "IA-E08",
+              "IA-L4"
+            ]
+          },
+          "justification": "impl_no_smuggle 依赖调用方的调用顺序（T3）与分派处理（T5），这两部分是人工核对，不是 L4；按取最低的规则，整条结论不到 L4。README 说的 L4 是解析函数与写出器这一层，不能读作整条实现结论。",
+          "novelty_basis": "不适用。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合（桥接层 Rocq 9.3）"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "RFC 主规约充分性 PF 303、304"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": "R3b、R3d 未闭合"
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "实现审计记录（implementation.json）"
+            },
+            "deploy": {
+              "status": "OpenS",
+              "note": "没有部署证据"
             }
           }
         }

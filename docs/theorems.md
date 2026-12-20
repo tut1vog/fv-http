@@ -727,13 +727,15 @@ IP-VI-B（总结与冻结，无新定理）：**IP v1.0 — Frozen**。核心结
 
 ---
 
-## 10. 独立评价 EV（EV01–EV20）
+## 10. 独立评价 EV（EV01–EV40）
 
 EV-I 没有新增定理。它引用的已有定理（`Ambiguity.req_unique`、`Kettle.cl0_needs_a_deviation`、`DAExternal.hidden_bv` 等）由 `scripts/check-ev.py` 核对在 `theories/` 中存在；每条结论与历史事实的对应最高只到 C 级，见 [`ev-v1.md`](ev-v1.md)。
 
 EV-II 也没有新增定理。被引用定理的确切范围登记在 `evidence/ev/theorems.json`（量词、前提、结论、它不说什么、对真实接收方需要的模型覆盖前提），v2 轮次只能引用登记过的定理，修复充分性只能由 `general` 范围的定理给出。两处范围更正：`Ambiguity.req_unique` 说的是两个满足本仓库 `Req` 关系的结果剩余输入相同，用于真实接收方需要读法等于某个 RFC profile 的 `Req`；`Kettle.cl0_needs_a_deviation` 只对固定输入 `w_cl` 成立。修复保证的四层结论见 [`ev-v2.md`](ev-v2.md)。
 
 EV-III 也没有新增定理。它对 14 项已有定理评价其陈述的原则关系与知识增量（N0–N4），新增 19 条范围登记。按范围区分：`SDConsolidate.corruption_strict`、`indep_integrity`、`indep_e2e`、`DAExternal.hidden_only`、`ILCode.ud_not_prefix_free`、`layer_witnesses`、`INVCore.inv_not_preserved` 是见证；`IPBridge.csi_decompose`、`IPLinearBridge.ri_linear` 在节变量上一般，后者需要 WellAnchored；`ILSD.il_sd_safe` 需要持久兼容与接受稳定。见 [`ev-v3.md`](ev-v3.md)。
+
+EV-IV 也没有新增定理。它为 nginx 实现链新增 8 条范围登记（`ImplSecure.impl_no_smuggle`、`impl_chain_secure`、`impl_sat`、`ImplScope.impl_chain_secure_scoped`、`ImplRaw.impl_raw_secure`、`ImplConn.creach_jreach`、`BridgeReqLine.reqline_bridge`、`Verif_request_line.body_ngx_http_parse_request_line`）。按依赖区分：`impl_no_smuggle` 的证明项经桥接定理到达 `model/` 的纯函数，不引用任何 VST 定理；VST 函数体证明在另一个 Rocq 版本中编译同一份模型源文件；`impl_sat` 只在桥接层见证前提非空。见 [`ev-v4.md`](ev-v4.md)。
 
 # 附录 A：早期主定理的完整陈述
 

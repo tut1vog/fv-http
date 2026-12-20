@@ -51,3 +51,13 @@
 - **候选定理由研究负责人指定。** 被评价的定理就是 fv-http 自己选出的代表性成果，不是对全部定理的抽样；未被选中的定理可能有更高或更低的增量。
 - **对应强度多为 C 或 I。** 外部原则用自然语言陈述，形式命题与它的对应是解释；I 级的四项（CT-02、CT-07、CT-08、CT-10）只能作为类比。
 - **内部结论不计入对外增量。** CT-01、CT-04 只说明 fv-http 各层定义之间一致。
+- **更正（EV-IV，EV-F05）。** 「先例的日期不明」已不成立：lean-http1 的 `no_desync`（58a8184）与边界定理提交日期为 2026-09-28，早于 fv-http 中 `req_unique` 的最早记录。CT-12 由 CT-12.2 取代，主张收窄，见 [ev-v4.md](ev-v4.md) 第 9 节。
+
+## 8. EV-IV（实现保证）补充
+
+- **没有在本地重建 Rocq 或 VST。** 代码层的机器检查证据来自 CI 任务 `nginx-vst`。它最后一次在 main 上成功是 0a91624；之后 #358 改动了 nginx 代码层证明，当前 main 上没有成功记录，因此 IA-L3 记为 Supported 而不是 Established。
+- **依赖链部分靠源码扫描。** `impl_no_smuggle` 到七条桥接定理的边（IA-E03）由 `impl-deps.py` 源码扫描得出，不是证明项级核对；CI 的 `impl-deps-term.py` 不以 `impl_no_smuggle` 为根。
+- **链条与合同证据来自 fv-http 自己的登记。** `units.tsv`、`callee-contracts.tsv`、`contract-links.tsv`、`sat-matrix.tsv` 与 `docs/impl-refinement.md` 都由 fv-http 维护；EV 核对计数与引用，没有逐行审阅 VST 证明脚本，也没有逐行比对手写副本与 nginx 原始源码。
+- **只评价了一个版本与一种配置。** nginx 1.31.10 与 T9；其他版本、模块与配置不在结论内。HAProxy 与 curl 只做了盘点。
+- **评级是 EV 的判断。** 层评级与 R3a–R3d 由同一代理给出，没有第三方审阅，不构成独立专家验证。
+- **不做复现。** 本轮没有构建或运行 nginx，也没有任何真实环境中的测试。

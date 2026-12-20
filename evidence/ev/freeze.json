@@ -46,7 +46,16 @@
       "CLM-41": "92f183297d7e9bcf3cf5f5fedba08684663ef50121fe3c4177b2cf132621d026",
       "CLM-42": "0bea16760b79008efb06cdd391c0a66dfd8f98e1cec4b50df92c23fb75795077",
       "CLM-43": "ad34feac94eb6d957a60a45e5e61b9ae467fdcb14a3087e3d112d8357b3bf717",
-      "CLM-44": "d983fb337cc240ac905ecb418775b589f0dc761404af085f339e9b0cea7f4c5b"
+      "CLM-44": "d983fb337cc240ac905ecb418775b589f0dc761404af085f339e9b0cea7f4c5b",
+      "CLM-45": "13ad019229d16c320d9093605005bdb48e4daafba48dd5f911775dc031c398c1",
+      "CLM-46": "944cd2c3705dd1b51a1f5899cbd7334076d25cce6675eafab8e874be6b799d81",
+      "CLM-47": "baac39ec8a120841c2219129976171b8bc66ad7940a0777295c9aba56ba9403d",
+      "CLM-48": "0198f7d017d8fbfc14b827021d5a041645045d92b644142cb201c0f6e088d3c3",
+      "CLM-49": "90a46c86940f2832bac32a01e6759a35805dfeeafaad91f93e6af3730b399546",
+      "CLM-50": "7f6cbf788a15c41f6bfcb8b6b20c5ef9c84522254e78fcdf05d04472ab6d3038",
+      "CLM-51": "5fe82478afb420ee3225a1ba5d08c7db903dd6ab8196381740dc1a86d029dca5",
+      "CLM-52": "593b6ef209b33c92e6376ec24c3bae7f5276dd4513e8562651c578fb10c44f14",
+      "CLM-53": "89cd7d0632b7e1e4fbc1286144a1faf8341d6dee80f691ef4ef17f8be2e6a99a"
     },
     "contributions": {
       "CT-01": "d29e03fae6892ca6bc6adad5c6aa1180d88ba99aea3111b861de9db4e5867251",
@@ -61,6 +70,7 @@
       "CT-10": "6a370e90a651c9c4ad7f59b8400e7defbed427d2155294ff8016438c7a5b6781",
       "CT-11": "bbee43c9b926f4a25d5ac61793aac7b525e8e50bf5a8a6a298de1c57e8a122c0",
       "CT-12": "c48e905d680667e28427d8c1ed410569efbf10a935238cbe6e232159fe236405",
+      "CT-12.2": "4d5f87ccfe97e88d2df11662356deb5826c4b619f423874aa7cf179005d3cd85",
       "CT-13": "ec130b90c43e3bece46cfac2edef9e533930a8dabdf1383e2838f6a54eb5462d",
       "CT-14": "989de16fba1db0889bbabe60085f5863ef245704fb27ffd579b1cf9d768dfccb"
     },
@@ -88,6 +98,7 @@
       "SRC-LIT-INVNOTES": "d30cc993fb86312fc04d61afcc258fc65b67bc974a2796ab95b6bf9e838e262a",
       "SRC-LIT-LANGSEC": "bf4d9248d2652c91048db704c417a2dfe89439db85e570e00084e2a0256368ae",
       "SRC-LIT-LEANHTTP1": "d8d94566f32f77f4a1e56d231c9e3fab1842b8caf17c70ce35724944238fa3c2",
+      "SRC-LIT-LEANHTTP1-SRC": "2ee82bf3def8f3b444477a84b7420ba133f81247b422ae9361bea9c1986fac13",
       "SRC-LIT-RFC9413": "aa38b912fe75a9e796efe237ef655f891fcc410e980a7081e378d22b0d5c3e06",
       "SRC-LIT-RUSHBY": "e51b68be920e3b69788be5427f81e8d1759c70e05a5a346023f31583013c8fae",
       "SRC-LIT-TREQS": "63090f6efd9a01c7f22aed061f8cdf05070d8c9f31cdde7b2cf95b505ffaf780",
@@ -102,6 +113,7 @@
     "theorems": {
       "Ambiguity.req_unique": "5d2277baa37dde600d9d8d486f14cdeaf46bc83681b89ddc4fb258a891654213",
       "BodyDev.cl0_backend_smuggles": "d2f4da6c349790a7e91e79a0678f9b4def58daf6e46013aa37799ece35df53bc",
+      "BridgeReqLine.reqline_bridge": "717994d0bb125258f414d81463c3f2d7718b0bf64d9519e1e80a3b0604ab1df1",
       "DAExternal.bv_iff_readings": "e30fe75309c6f5a62ebf43c7a3e598e7370248ead31b7830e01e3fc38f37370c",
       "DAExternal.core_readings": "ede23e0bb6a0e0eda1488da9a8615420979fba4a56bc80732828ee72c2503ee5",
       "DAExternal.hidden_bv": "38743489bca0fcb059d4d5cd142e193faff0649bef1b1db22f647c199580aa24",
@@ -123,6 +135,12 @@
       "IPBridge.csi_decompose": "7e53df322d64e3c38760a1f93c3259072315db75fe7a962e74a56a4a08d52e64",
       "IPLinearBridge.ri_linear": "1f13522c31888bf861ae9a27bc333ff1e45eb8f04b326afa81ab05b1914c0a48",
       "IPLinearBridge.ri_linear_general": "086692e4321d4dd2f7cfb34334f6f039253aeef2d2b9544d55deea168e5e3222",
+      "ImplConn.creach_jreach": "d484e5d8c581c4486576720a9a3e42a94cfca75cbf58e17a8f26ef99db937c33",
+      "ImplRaw.impl_raw_secure": "51504883c196b79f2a908b7c6b4898802357912d465e59ce00b4bfb5eb61dd04",
+      "ImplScope.impl_chain_secure_scoped": "1244675ac78854601941b35353a379d10e5e7e682b3cf985c41ab6186a784191",
+      "ImplSecure.impl_chain_secure": "a8d1dc5258c328ca0e83b1334c84e7e339aff691815dbea6f78f788563c4d8b1",
+      "ImplSecure.impl_no_smuggle": "e304b295cb10b8ad530cc806f3687eef142d2b13389ea4913f9cb6313ab3faf3",
+      "ImplSecure.impl_sat": "ffbcf3c0bd22a928791f1fe19d9105e880812dc89577b7b3622a5750cfe4455c",
       "Kettle.cl0_needs_a_deviation": "4f62a282c63bbdb886c54665feae972e00f35c04266e6fb02f6defea2a051445",
       "Kettle.prefix_is_a_request": "be30773682afce3fbc05b8b3a7bfb7d4e53cbd8bf07cf2d3fb1b9a2d58434abf",
       "LlhttpHeaders.ll_headers_refines": "a60c7daf21d080159a575d92912aa1a2f1c0040558965571cbaff4bff0eca0a0",
@@ -142,7 +160,8 @@
       "SDConsolidate.indep_integrity": "5f387c61fcab8171b27ba762686c1c437c5b871906299ec7572324aac16fe11f",
       "SDConsolidate.ri_general": "98b214126c290439f05cc478b6dea9fe5a087c99c00efd7bf7b858bdae879714",
       "Spec.Body": "1958064bb35766aaf5401850067d10d4675e83084ed0f65e4fd806d0b3fc4560",
-      "Stream.stream_comparable": "aaf097d4946c0fea24467b06b0b1fb9f3385c74a275a789e5dc9dc65753e7036"
+      "Stream.stream_comparable": "aaf097d4946c0fea24467b06b0b1fb9f3385c74a275a789e5dc9dc65753e7036",
+      "Verif_request_line.body_ngx_http_parse_request_line": "604bb565214126026da15dc458c6212849653484be7625ed79bb16ead48888f8"
     }
   },
   "files": {
@@ -153,7 +172,9 @@
     "evidence/ev/controls.json": "a353e011cf9ef52acef402edcc3ccdf60172eabdd755c693f43e563b1f785832",
     "evidence/ev/facts-2.json": "a17487b2033cf16c260cce5d264b7d41a0d904f72ca8af1a78f59cc3fd91148f",
     "evidence/ev/facts-3.json": "619f982d3931aa0d9fcb8d9419a59bf65b8fa9662953e37c4df1e6852c1c506a",
-    "evidence/ev/facts.json": "1ae68793289bcc5f82791591d9fb34b9550131cb881ace397e7de28515b45d42"
+    "evidence/ev/facts-4.json": "6648f73278a5f1cb83876755ff41135eaa01251ab4fdee0d59270673d7e9295f",
+    "evidence/ev/facts.json": "1ae68793289bcc5f82791591d9fb34b9550131cb881ace397e7de28515b45d42",
+    "evidence/ev/implementation.json": "8e1dd3cfa974e202fa582372f56cc84ad274ee7bec933c3de5d7015973c6c3c6"
   },
   "round_claims": {
     "EV-I-r1": {
@@ -207,11 +228,23 @@
       "CLM-42": "0bea16760b79008efb06cdd391c0a66dfd8f98e1cec4b50df92c23fb75795077",
       "CLM-43": "ad34feac94eb6d957a60a45e5e61b9ae467fdcb14a3087e3d112d8357b3bf717",
       "CLM-44": "d983fb337cc240ac905ecb418775b589f0dc761404af085f339e9b0cea7f4c5b"
+    },
+    "EV-IV-r4": {
+      "CLM-45": "13ad019229d16c320d9093605005bdb48e4daafba48dd5f911775dc031c398c1",
+      "CLM-46": "944cd2c3705dd1b51a1f5899cbd7334076d25cce6675eafab8e874be6b799d81",
+      "CLM-47": "baac39ec8a120841c2219129976171b8bc66ad7940a0777295c9aba56ba9403d",
+      "CLM-48": "0198f7d017d8fbfc14b827021d5a041645045d92b644142cb201c0f6e088d3c3",
+      "CLM-49": "90a46c86940f2832bac32a01e6759a35805dfeeafaad91f93e6af3730b399546",
+      "CLM-50": "7f6cbf788a15c41f6bfcb8b6b20c5ef9c84522254e78fcdf05d04472ab6d3038",
+      "CLM-51": "5fe82478afb420ee3225a1ba5d08c7db903dd6ab8196381740dc1a86d029dca5",
+      "CLM-52": "593b6ef209b33c92e6376ec24c3bae7f5276dd4513e8562651c578fb10c44f14",
+      "CLM-53": "89cd7d0632b7e1e4fbc1286144a1faf8341d6dee80f691ef4ef17f8be2e6a99a"
     }
   },
   "rounds": {
     "EV-I-r1": "f415251c7789a717099850dee82043c5743e7267be4c00e41201c3dfb5f4bbd4",
     "EV-II-r2": "6fdb0a515cec8ef45ec764b54708d61e8d94e01e9856706af2d93f2196e5c545",
-    "EV-III-r3": "d5450c0c497ccdcab813e6882aa13de33a5b76707974d2116e64b907e0dd8a40"
+    "EV-III-r3": "d5450c0c497ccdcab813e6882aa13de33a5b76707974d2116e64b907e0dd8a40",
+    "EV-IV-r4": "f2949d0ecf6976267c199285217b60b0b8d06abfc1e2101b4aa01d1eb42f0849"
   }
 }

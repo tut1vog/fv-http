@@ -434,6 +434,24 @@
       "independence": "external",
       "prior_use": [],
       "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-LEANHTTP1-SRC",
+      "supersedes": "SRC-LIT-LEANHTTP1",
+      "title": "lean-http1 源码与提交历史（直接核查）",
+      "publisher": "keithadler（GitHub 仓库，未经同行评审）",
+      "kind": "code_repository",
+      "url": "https://github.com/keithadler/lean-http1",
+      "published": "2026-09-28（首个提交 58a8184）",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "git_source"
+      ],
+      "retrieval_note": "git clone 后直接读取 Http1/Framing.lean、Message.lean、Field.lean、Header.lean、BodyProof.lean（HEAD aaf0960，2026-11-20），提交日期取自 git log；定理原文逐字复制",
+      "version_scope": "提交 58a8184（2026-09-28）至 aaf0960（2026-11-20）",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
     }
   ]
 }

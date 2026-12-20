@@ -410,6 +410,86 @@
       "does_not_say": "不说真实接收方满足 CompatP；不说多跳",
       "coverage_premise": "真实接收方的读法要等于模型读取器 mr",
       "round": "EV-III-r3"
+    },
+    {
+      "ref": "ImplSecure.impl_no_smuggle",
+      "scope": "general",
+      "quantifies": "节变量 early、hostv、part、q；任意实现状态 c、位置 i、请求 a",
+      "premises": "hostv 非空；concat (part b) = b；CReach c（实现连接状态机可达）；AllFwdable c（每个已提交请求满足转发前提 Fwdable）",
+      "conclusion": "后端第 i 个请求 a 存在 nginx 第 i 次转发 w，且 R_chain req_sim hostv a (qw_full w)",
+      "does_not_say": "不说 AllFwdable 由 nginx 自己的判定推出（见 impl_chain_secure_scoped、impl_raw_secure 的作用域前提）；不说后端是真实服务器（后端是 RFC 读者 spec_full_mr q）；不含活性",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ImplSecure.impl_chain_secure",
+      "scope": "general",
+      "quantifies": "同上",
+      "premises": "同上",
+      "conclusion": "ChainSecure1 在实现状态的抽象上成立，且 nginx 写到上游的字节是模型写出的 qw_bytes_sp 拼接",
+      "does_not_say": "同上",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ImplSecure.impl_sat",
+      "scope": "instance",
+      "quantifies": "一次固定的运行（一个客户端 POST，一次 recv 读入，转发，后端读出）",
+      "premises": "无",
+      "conclusion": "该运行可达、AllFwdable、有转发与后端读出、ChainSecure1 成立；判定与写出在 C 模型一侧求值",
+      "does_not_say": "不说 VST 合同的前提在这次运行上成立",
+      "coverage_premise": "实例只说明桥接层前提可以联合满足",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ImplScope.impl_chain_secure_scoped",
+      "scope": "general",
+      "quantifies": "任意 early、hostv、part、q、O、实现状态 c",
+      "premises": "HostCfg hostv；concat (part b) = b；CReach c；客户端字节少于 10^64；每个已提交请求 TargetFieldsOk 且 target 为 origin-form",
+      "conclusion": "ChainSecure1 在实现状态的抽象上成立，且 nginx 写到上游的字节是模型写出的拼接（同 impl_chain_secure，前提换成作用域条件）",
+      "does_not_say": "TargetFieldsOk 不能由 nginx 的判定推出（有见证）",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ImplRaw.impl_raw_secure",
+      "scope": "general",
+      "quantifies": "任意 early、hostv、part、q、任意字节客户端的状态 c",
+      "premises": "HostCfg hostv；concat (part b) = b；RReach c；字节少于 10^64；每个已提交请求 RawScope",
+      "conclusion": "nginx 写出的字节是转发序列的 qw_bytes_sp 拼接，后端读出的是转发序列在 req_sim 下的前缀，等等",
+      "does_not_say": "RawScope 不能由 nginx 的判定推出（c_req_accepts_bad_target 等见证）",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ImplConn.creach_jreach",
+      "scope": "general",
+      "quantifies": "任意实现状态 c",
+      "premises": "CReach c；每个已提交请求 Fwdable",
+      "conclusion": "实现不变式 CInv c 成立，且抽象 alpha c 是模型 JReachM 的可达状态",
+      "does_not_say": "不说实现状态机就是 nginx 的 C 代码（调用方循环人工核对）",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "BridgeReqLine.reqline_bridge",
+      "scope": "general",
+      "quantifies": "任意字节串 x",
+      "premises": "无",
+      "conclusion": "model/ 的 Spec 请求行解析 parse 在 x 上的结果与 fv-http 的 nginx 请求行模型 ngx_reqline 一致",
+      "does_not_say": "不说 C 代码计算 parse（那是 VST 一侧的 body_ngx_http_parse_request_line）",
+      "coverage_premise": "桥接只连接两个纯模型",
+      "round": "EV-IV-r4"
+    },
+    {
+      "ref": "Verif_request_line.body_ngx_http_parse_request_line",
+      "scope": "general",
+      "quantifies": "VST：ngx_http_parse_request_line 的函数体",
+      "premises": "函数规范的前置条件（内存布局、调用方给出的缓冲区与请求结构）；被调合同（uses）；Rocq 9.1.1、VST 2.17、CompCert 3.18 arm64-macosx",
+      "conclusion": "C 函数体满足规范：返回值与写回的字段等于 model/ 的 Spec 函数",
+      "does_not_say": "部分正确性，不含终止；不在 Rocq 9.3 的主理论中，主定理的证明项不引用它",
+      "coverage_premise": "C 代码按 clightgen 生成的 Clight 语义运行；目标 ABI 为 arm64-macosx",
+      "round": "EV-IV-r4"
     }
   ]
 }

@@ -584,7 +584,7 @@ def main():
             rows = [l.rstrip("\n").split("\t") for l in open(os.path.join(NGX, "callee-contracts.tsv"), encoding="utf-8")
                     if l.strip() and not l.startswith("#")]
             hdr, rows = rows[0], rows[1:]
-            pb = [r[hdr.index("proved_by")] for r in rows]
+            pb = [r[hdr.index("where")] for r in rows]  # where: in_port | fv-nginx | -
             got = {"ideals_total": len(rows), "proved_in_port": pb.count("in_port"),
                    "proved_fv_nginx_not_ported": pb.count("fv-nginx"), "unproved": pb.count("-")}
             for k, v in got.items():

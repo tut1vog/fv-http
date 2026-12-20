@@ -308,6 +308,52 @@
       },
       "novelty_n": "N2",
       "novelty_basis": "RFC 已用自然语言陈述读完或关闭及其理由；fv-http 把它与早答规则合在一个时机模型中机器检查，并找出 RFC 没有写在同一处的发送方条件（EV-II RES-25）。"
+    },
+    {
+      "id": "CT-12.2",
+      "branch": "核心规约",
+      "relation_type": "implication",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "statement": "任意两个 RFC 可选行为组合不同的接收方读法（单独 LF、续行替换、TE 与 CL 并存的处理等），对任意字节输入，只要都接受，就切出相同的边界（读出在 req_sim 下相同、剩余输入相同）；整条请求流上，两边的读出序列在 req_sim 下互为前缀。本条不主张首次形式化证明 HTTP/1.1 分帧无歧义。",
+      "principles": [
+        "F-LIT-01"
+      ],
+      "known_relations": [
+        "F-LIT-16",
+        "F-LIT-17",
+        "F-LIT-18",
+        "F-LIT-06"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "真实接收方需要满足模型覆盖前提（读法等于某个 RFC profile 的 Req，O9）"
+      },
+      "novelty_n": "N3",
+      "novelty_basis": "直接核查 lean-http1 后：分帧一致、字节边界与字段解析都已有更早的机器证明（2026-09-28），不能作为 fv-http 的原创贡献。检索范围内没有找到的是两点：(1) 接受集合不同的两个选项组合，在任意字节输入的共同接受上边界相同；(2) 跨选项组合的请求流前缀可比。N3 只针对这两点。",
+      "prior_art": {
+        "scope": "通用网页搜索与逐页读取：HTTP 请求走私的形式定义与形式验证、HTTP/1.1 分帧无歧义的机器证明、解析器不可塑与前缀性质",
+        "keywords": [
+          "HTTP request smuggling formal verification",
+          "HTTP/1.1 message framing proof unambiguous",
+          "parser differential equivalence undecidable",
+          "non-malleability strong prefix property parser",
+          "RFC 9112 message length compliant parsers agree"
+        ],
+        "sources_examined": [
+          "SRC-LIT-LEANHTTP1-SRC",
+          "SRC-LIT-EVERPARSE",
+          "SRC-LIT-LANGSEC",
+          "SRC-LIT-TREQS",
+          "SRC-LIT-GARDEN"
+        ],
+        "closest": "lean-http1（58a8184 至 aaf0960，2026-09-28 起）：no_desync（已解析记录上，同一一致性函数下 CL 与 TE 两种读法分帧相同）；message_boundary_length/chunked、full_message_boundary_length、parseField_serField（规范序列化消息的往返边界与字段唯一读法）",
+        "semantic_difference": "no_desync 的输入是已解析的记录，比较同一个一致性函数下的两种读法；边界定理是序列化后再解析的往返性质，只覆盖规范序列化的消息，不比较两个读法。fv-http 的 req_unique 的输入是任意字节，比较接受集合不同的任意两个 RFC 选项组合，结论是共同接受时边界相同；stream_comparable 把它推广到请求流。lean-http1 不含续行、块扩展与尾部字段；fv-http 的 profile 覆盖续行的两种处理。",
+        "limitations": "检索只用了网页搜索与 lean-http1 的直接源码核查，没有使用学术数据库与引文追踪；fv-http 本仓库历史从 2026-12-19 开始，更早的工作记录（若有）不在本仓库，先后只按可查到的记录判断：lean-http1 的相关提交早于本仓库中 req_unique 的最早记录。"
+      },
+      "supersedes": "CT-12"
     }
   ]
 }

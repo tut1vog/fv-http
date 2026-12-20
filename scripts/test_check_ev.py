@@ -22,6 +22,7 @@ def setup():
         if f.startswith("ev-") and f.endswith(".md"):
             shutil.copy(os.path.join(ROOT, "docs", f), os.path.join(d, "docs"))
     os.symlink(os.path.join(ROOT, "theories"), os.path.join(d, "theories"))
+    os.symlink(os.path.join(ROOT, "implementations"), os.path.join(d, "implementations"))
     return d
 
 
@@ -397,7 +398,78 @@ def m_novelty_mismatch(d):
     edit(d, "results.json", f)
 
 
-MUTATIONS = [m_claim_text, m_source_changed, m_source_removed, m_claim_removed, m_bad_supersedes,
+# --- EV-IV (implementation assurance) ---
+
+def impl_edit(d, fn, unfreeze=True):
+    """Edit implementation.json; with unfreeze, drop its whole-file hash so that
+    --freeze re-registers it and the rule under test has to reject the edit."""
+    edit(d, "implementation.json", fn)
+    if unfreeze:
+        def u(fz):
+            fz["files"].pop("evidence/ev/implementation.json", None)
+        edit(d, "freeze.json", u)
+
+
+def layer(x, lid):
+    return next(L for L in x["layers"] if L["id"] == lid)
+
+
+def m_impl_changed(d):
+    impl_edit(d, lambda x: x["r3"].update(R3="CONDITIONAL"), unfreeze=False)
+
+
+@fresh
+def m_impl_composed_established(d):
+    def f(x):
+        L = layer(x, "IA-L6")
+        L.update(rating="ESTABLISHED", external_assumptions=[])
+        L["machine_check"]["status"] = "Established"
+    impl_edit(d, f)
+
+
+@fresh
+def m_impl_contract_count(d):
+    impl_edit(d, lambda x: x["contracts"].update(unproved=0))
+
+
+@fresh
+def m_impl_r3_established(d):
+    impl_edit(d, lambda x: x["r3"].update(R3="ESTABLISHED"))
+
+
+@fresh
+def m_impl_r3_part_loose(d):
+    def f(x):
+        x["r3"]["r3_parts"]["R3d"].update(status="ESTABLISHED", evidence=["ImplSecure.impl_sat"])
+    impl_edit(d, f)
+
+
+@fresh
+def m_impl_bad_edge_kind(d):
+    impl_edit(d, lambda x: x["chain"][4].update(kind="trusted"))
+
+
+@fresh
+def m_impl_conditional_no_assumption(d):
+    impl_edit(d, lambda x: layer(x, "IA-L5").update(external_assumptions=[]))
+
+
+@fresh
+def m_impl_unknown_ref(d):
+    impl_edit(d, lambda x: layer(x, "IA-L3").update(refs=["Verif_nonexistent.body_ngx_magic"]))
+
+
+def m_impl_audit_unknown(d):
+    def f(x):
+        r = result(x, "RES-48")
+        r.setdefault("evidence", {})["audit"] = ["IA-E99"]
+    edit(d, "results.json", f)
+
+
+MUTATIONS = [m_impl_changed, m_impl_composed_established, m_impl_contract_count, m_impl_r3_established,
+             m_impl_r3_part_loose, m_impl_bad_edge_kind, m_impl_conditional_no_assumption, m_impl_unknown_ref,
+             m_impl_audit_unknown,
+             m_claim_text, m_source_changed, m_source_removed, m_claim_removed, m_bad_supersedes,
              m_no_independence, m_empirical_dependent,
              m_theorem_changed, m_theorem_removed, m_sufficiency_any, m_remediation_emptied, m_theorem_bad_supersedes,
              m_r2_established, m_r1_implies_r2, m_witness_sufficiency, m_no_nonvacuity,

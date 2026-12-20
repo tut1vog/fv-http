@@ -811,6 +811,145 @@
       "historical_version": "n/a",
       "version_alignment": "n/a",
       "guarantee": "none"
+    },
+    {
+      "id": "CLM-45",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-12.2：任意两个 RFC 可选行为组合不同的接收方读法（单独 LF、续行替换、TE 与 CL 并存的处理等），对任意字节输入，只要都接受，就切出相同的边界（读出在 req_sim 下相同、剩余输入相同）；整条请求流上，两边的读出序列在 req_sim 下互为前缀。本条不主张首次形式化证明 HTTP/1.1 分帧无歧义。 这一结论的知识增量等级是 N3（检索范围内未找到等价先例的候选理论贡献）。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-41"
+    },
+    {
+      "id": "CLM-46",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "ImplSecure.impl_no_smuggle 的证明经过 nginx 七个处理函数的桥接定理，即它依赖 model/ 中这些 C 函数的纯函数模型。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle",
+        "BridgeReqLine.reqline_bridge"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-47",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "impl_no_smuggle 与 nginx C 函数的 VST 证明在同一个由 Rocq 内核检查的证明中连接起来。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle",
+        "Verif_request_line.body_ngx_http_parse_request_line"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-48",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "VST 合同的前置条件与 impl_no_smuggle 的前提在同一组前提下连接，并在同一实例上联合满足。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_sat"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-49",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "impl_no_smuggle 的前提不是空真的：存在一次具体运行同时满足全部前提，且有转发与后端读出。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_sat"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-50",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "fv-http 为 nginx 1.31.10（声明配置）提供了 R3 = ESTABLISHED 的实现级不走私保证。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-51",
+      "origin": "formal",
+      "subject": "implementation_proof",
+      "text": "nginx 的请求行、Host 校验、头部行、process_request_header、chunked、create_request 六个 C 函数有 VST 证明：C 函数体计算 model/ 中对应的纯函数（部分正确性，被调合同作为假设）。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "Verif_request_line.body_ngx_http_parse_request_line"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-52",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "HAProxy 与 curl 的代码层证明没有接到 fv-http 的组合安全定理。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-53",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "按 README 的等级规则（一条结论取所依赖部分的最低等级），nginx 实现级不走私结论 impl_no_smuggle 整体达到 L4（模型与 C 代码之间有机器证明）。",
+      "claimed_in": "docs/ev-v4.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "cases": [],
+      "model_version": "nginx 1.31.10 模型",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
     }
   ]
 }

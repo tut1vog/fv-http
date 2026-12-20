@@ -11,6 +11,8 @@
 - **没有 N4。** 没有任何外部专家审阅，N3 不会自动升级。
 - 其余各项：1 项 N0（不变式加强，教科书结论）；3 项 N1（已有自然语言结论获得机器检查）；2 项是 fv-http 自身定义之间的内部结论（NA）。
 
+> **更正（EV-IV，EV-F05）。** 本报告对 CT-12 的说法以 [ev-v4.md](ev-v4.md) 第 9 节为准。lean-http1 的 `no_desync`（58a8184）与字节边界定理的提交日期为 2026-09-28，早于 fv-http 中 `req_unique` 的最早记录。CT-12 由 CT-12.2 取代：仍为 N3，但不主张首次形式化证明 HTTP/1.1 分帧无歧义，只主张跨 profile 的共同接受一致性与请求流前缀可比性。下文「日期不明」等说法已过时，原文保留。
+
 ## 1. 外部知识基准（EV21、EV22）
 
 `evidence/ev/facts-3.json` 登记了 15 条外部事实：8 条安全原则，7 条文献已陈述的关系，其中 5 条是数学陈述。新增 11 个文献来源（`SRC-LIT-*`），另外沿用 RFC 9112、RFC 9110。外部知识基准在任何贡献评价之前写定，整文件冻结；陈述中不使用 fv-http 的定义名与判定词。
@@ -117,17 +119,18 @@
 | CT-12 | 核心规约 | implication | `Ambiguity.req_unique`、`Stream.stream_comparable` | general | C | F-LIT-01、F-LIT-12、F-LIT-06 | `N3` |
 | CT-13 | 核心规约 | implication | `Refine.compose` | general | C | F-LIT-01、F-LIT-09、F-LIT-03 | `N2` |
 | CT-14 | 核心规约 | implication | `ExpectTiming.expect_timing_safe` | general | C | F-LIT-01、F-LIT-02 | `N2` |
+| CT-12.2 | 核心规约 | implication | `Ambiguity.req_unique`、`Stream.stream_comparable` | general | C | F-LIT-01、F-LIT-16、F-LIT-17、F-LIT-18、F-LIT-06 | `N3` |
 
 | 等级 | 含义 | 条数 |
 | --- | --- | --- |
 | `N0` | 外部已有同等数学结论 | 1 |
 | `N1` | 自然语言结论获得机器检查 | 3 |
 | `N2` | 已有知识的新统一解释 | 7 |
-| `N3` | 检索范围内未找到等价先例的候选 | 1 |
+| `N3` | 检索范围内未找到等价先例的候选 | 2 |
 | `N4` | 经独立专家确认 | 0 |
 | `NA` | 内部结论 | 2 |
 
-外部知识基准：8 条原则，7 条已知关系（其中 5 条是数学陈述）。
+外部知识基准：8 条原则，10 条已知关系（其中 8 条是数学陈述）。
 
 **评价轮次 `EV-III-r3`**
 
