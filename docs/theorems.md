@@ -105,7 +105,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES140）
+## 7. 执行语义 ES（ES01–ES150）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -164,9 +164,13 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESResp.unify_gen_order` | 同一槽位上后代次的提交在前代次之后 | 无 |
 | `ESResp.resp_proj`、`ESResp.resp_unify_reach`、`ESResp.resp_trace`、`ESResp.resp_release_not_final` | 隐藏响应步骤的观察模拟到统一模型，请求方向结论保持；释放连接不完成响应 | 无 |
 | `ESRespWitness.resp_multi`、`ESRespWitness.resp_cross_slot` | 两个客户端、中间响应、释放早于最终响应、未完成请求；跨槽位交付反序 | 具体实例 |
+| `ESGen.gen_proj`、`ESGen.ginv` | 加入后端生成步骤的模型观察模拟到响应模型；生成记录与读位置的不变量 | 无 |
+| `ESGen.gen_src`、`ESGen.gen_queue` | 每个交付的响应恰有一个生成它的请求（后端记录给出）；生成来源与前端队列给出的对应一致 | 读方合同、报文合同 |
+| `ESGen.gen_e2e`、`ESGen.gen_e2e_full`、`ESGen.gen_owned` | 交给客户端 c 的响应恰有一个生成来源请求，且该请求由 c 发出（`Delivered e c ⇒ ∃! p, GeneratedFor e p ∧ Origin p c`）；经 INV-IV 的复合得到 | 读方合同、报文合同 |
+| `ESGenWitness.gen_full_run` | 中间与最终响应都由后端生成并交付给发出请求的客户端，另一请求未完成 | 具体实例 |
 | `ImplRRCorr.rr_corr_owner`、`ImplRRCorr.rr_corr_partial` | nginx 响应路径（ImplRR）的交付满足同一对应：唯一归属、部分匹配 | ImplRR 的可达性 |
 
-## 9. 统一不变量框架 INV（INV01–INV30）
+## 9. 统一不变量框架 INV（INV01–INV40）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -189,6 +193,11 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESUnify.unify_classes`、`ESUnify.unify_kinds_apart` | 执行合法（`KExec`）、语义一致（`KSem`）、SD 边界安全（`KBound`）分开登记 | 读方合同、报文合同 |
 | `INVEvent.partial_snoc`、`INVEvent.owned_mono`、`INVEvent.owned_unstable`、`INVEvent.prefix_vacuous` | 事件对应在扩展下保持的条件；条件不满足时唯一归属失去；有限前缀不要求响应 | — |
 | `INVEvent.obs_trace_sim`、`INVEvent.trace_transfer`、`INVEvent.state_sim_not_trace` | 保持观察的模拟下每个具体历史有观察迹相同的抽象历史，迹性质迁移；只保持状态的模拟不迁移 | — |
+| `INVChain.owned_not_complete`、`INVChain.complete_not_owned`、`INVChain.amo_not_owned` | 存在、唯一、单射、完备、因果相互独立 | 具体实例 |
+| `INVChain.owned_comp`、`INVChain.amo_comp`、`INVChain.partial_comp`、`INVChain.order_comp`、`INVChain.owned_comp_many` | 两段部分对应的复合保持唯一归属；至多一次需要中间层唯一；顺序保持可复合 | — |
+| `INVChain.amo_comp_fails`、`INVChain.amo_terminal`、`INVChain.amo_chain2` | 至多一次在复合下不保持；终止事件唯一的条件 | 反例为具体实例 |
+| `INVChain.owned_chain`、`INVChain.term_snoc`、`INVChain.term_snoc_fail` | 有限链上的唯一归属；终止唯一在扩展下的稳定与失效 | — |
+| `INVChain.owned_map`、`INVChain.owned_map_not_reflect`、`INVChain.partial_trace_transfer` | 观察投影保持唯一归属但不反射；部分对应经观察模拟迁移 | — |
 | `INVRetry.rauth_reach`、`INVRetry.safe_logical_amo_inv`、`INVRetry.z_safe_inv` | 重试模型接入：历史授权等价于逐步授权，逻辑至多一次是不变量，并沿抽象映射迁移到具体模型 | `z_safe_inv`：读方合同 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）

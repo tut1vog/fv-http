@@ -266,10 +266,13 @@
 | `theories/ESUnify.v` | ES121–ES129、INV19：共享客户端与有限槽位的统一模型 `UStep`；到资源模型的模拟 `unify_res`，到共享模型的模拟 `unify_share`（提升 `pother_lift`、`share_dispatch`）；两条路径 `unify_paths` 与观察相容 `unify_obs`、`unify_obs_full`；联合迁移的安全 `unify_safe`、身份链 `unify_ids`；`unify_sd`、`unify_gen_isolation`、`unify_lifecycle`、`unify_dispatch`、`unify_client_order`；分类不变量族 `unify_classes` |
 | `theories/ESUnifyWitness.v` | ES129–ES130：一个槽位、两个客户端、两个代次 `unify_multi_gen`；跨槽位反序 `unify_cross_slot` |
 | `theories/ESResp.v` | ES131–ES139、INV29：统一模型上的响应方向 `VStep`（逐槽位等待队列 `rside`、交付记录 `dlv`、派发记录）；不变量 `vinv_step`；`resp_owner`、`resp_src`、`resp_commit`、`resp_final_unique`、`resp_exchange_shape`、`resp_order`；同槽位跨代次提交顺序 `unify_gen_order`；到统一模型的观察模拟 `resp_proj` |
+| `theories/ESGen.v` | ES141–ES149、INV39：后端生成步骤 `FStep`（`FGen` 按读到的提交生成响应），`GeneratedFor`、`Delivered`、`Origin`；到响应模型的观察模拟 `gen_proj`；不变量 `ginv`；`gen_src`、`gen_queue`、`gen_e2e`、`gen_e2e_full`、`gen_owned` |
+| `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
 | `theories/INVPool.v` | INV09、INV11：`PStep`、`QStep` 接入框架（`preach_iff`、`qreach_iff`、`pinv_ind`、`pool_log_event`、`res_log_event`、`res_fwdsim`）；经模拟迁移的资源池不变量 `res_ids_inv`、`res_life_inv`、`res_prov_inv`（桥接 `prov_bridge`）、`res_amo_inv` |
 | `theories/INVCompose.v` | INV12–INV18：类别 `kind`、带类别的性质族 `AllK`；蕴含、相对蕴含、依赖 `DependsOn`；同步归纳 `simultaneous_inv`；模拟复合 `fwdsim_compose`、`fwdsim_star_compose`；多投影 `joint_transfer`、`joint_bridge`；观察相容 `Compatible`、`compatible_via`、`common_transfer`；反例 `reach_implies_strict`、`post_cycle_unsound`、`proj_incompatible`；只依赖 Stdlib 与 `INVCore` |
+| `theories/INVChain.v` | INV31–INV38：来源关系 `HasSrc`、`Complete`、`Causal` 与反例；两段对应复合 `Comp`、`owned_comp`、`amo_comp`、`order_comp`、反例 `amo_comp_fails`；有限链 `CReach`、`owned_chain`；终止唯一 `TermUnique`、`term_snoc`；观察投影 `owned_map`、`partial_trace_transfer` |
 | `theories/INVEvent.v` | INV22–INV27：事件对应 `Owned`、`AtMostOnce`、`PartialMatch`，义务 `Open`、`Terminated`，扩展下的稳定 `partial_snoc`、`owned_unstable`；观察模拟 `ObsFwdSim`、迹迁移 `trace_transfer`、反例 `state_sim_not_trace`；`inv_map` |
 | `theories/INVRetry.v` | INV28：`RStep`、`ZStep` 接入框架（`rauth_reach`、`safe_ind`、`safe_logical_amo_inv`、`zinv_ind`、`z_safe_inv`） |
 | `theories/ESObsWitness.v` | ES64、ES66、ES69–ES70：完整历史不可区分 `h_unobservable`；O2 及以下无精确策略 `no_exact_below_o3`；严格包含 `o1_o2_strict`、`o2_o3_strict`；`KD O2` 授权的执行 `i_kd_run` |
@@ -310,7 +313,7 @@
 | `theories/ILOnline.v` | IL21–IL30：在线解码器（NeedMore/Commit/Reject）、按块与逐字节执行、分块不变性与输出单调性、零前瞻的在线可实现性、由码表与有限前缀码构造在线解码器、在线到离线的桥接与刻画；只依赖 `ILCode`；见 `docs/il-v3.md` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v8.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
 | `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v3.md` 引用的名字存在 |
-| `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、节假设不出现不变量或模拟、`docs/inv-v1.md` 到 `docs/inv-v3.md` 引用的名字存在 |
+| `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、节假设不出现不变量或模拟、`docs/inv-v1.md` 到 `docs/inv-v4.md` 引用的名字存在 |
 | `theories/IPIntent.v` | 意图保持（IP02–IP04）：解释 `Sem`、观察者 `Observer`、观察到的意义 `Seen`、跨消息空间的意图等价 `IEq` 与包含 `ISub`；见 `docs/ip-v1.md` |
 | `theories/IPPreserve.v` | IP05–IP06：精确、可靠、完备三种保持，函数与部分函数（显式拒绝）版本，带守卫的 `IPAccept`，退化情形，恒等转换 |
 | `theories/IPCompose.v` | IP07：顺序组合，中间解释一致与值域条件，及其必要性反例 |
