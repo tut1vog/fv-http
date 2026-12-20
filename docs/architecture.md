@@ -32,7 +32,7 @@ flowchart TD
     INV["统一不变量框架 INV<br/>归纳、历史与事件、模拟迁移<br/>分类、依赖、模拟复合、多投影"] -->|已证：pinv_ind、res_fwdsim、share_fwdsim、unify_safe| G
     C1 -->|已证：ProfileAssure（接受语言）| PF
     IL["互操作语言 IL<br/>接收者族、三层语言、最大性、前缀码刻画、在线解码"] -->|已证：il_compose、il_galois| F
-    IP["意图保持 IP<br/>解释、观察者、三种保持、组合、精化、观察者组合与语义关联、有限族充要条件、非对称提升与相对矩形闭包"] -->|已证：csi_decompose，内容部分是 IP 实例| I
+    IP["意图保持 IP v1.0（冻结）<br/>解释、观察者、授权改写、多消息身份、资源敏感保持、精确组合、H2/H3 统一定理"] -->|已证：csi_decompose、ri_linear（RequestIntegrity ⇔ LinearSound）、ipu_h2/ipu_h3| I
     X["现实中的走私类别<br/>RFC、CWE、PortSwigger、学术文献"] -.->|概念：条件对应（C 级），专家审阅待做 O2-r| H
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
 ```
@@ -81,6 +81,7 @@ flowchart TD
 | 意图保持 IP → HTTP 字段语义 | 已证（IP-V-B：形式模型中的字段语义范围逐项审计；原始表示、跨名顺序、伪首部未建模） | `IPFieldObs.fobs_preserve_split`、`IPFieldObs.fobs_not_finite`、`IPFieldObs.fobs_sim_ker`、`IPFieldAudit.ngxa_guar`、`IPFieldAudit.ngxa_not_fixes`、`IPFieldAudit.mida_fixes`、`IPFieldAudit.ngxa_conf_final`、`IPFieldAudit.ngxa_framing_gap`、`IPFieldChain.fsem_h2`、`IPFieldChain.fsem_h3`、`IPFieldChain.fsem_h2_nonempty`；[`ip-v11.md`](ip-v11.md) | `Preserve k` = 方法、目标、正文、保留名字规范化值的投影观察者之交；`ngx_spec` 的授权不固定任何受保护维度；具体 nginx 组合策略下的最终字段保证（复用 `SDChainInt.chain_final_auth`）与 IP-V-A 的实际来源、唯一解码请求共享同一见证；组合策略不保证成帧与最终正文一致 |
 | 意图保持 IP → 精确组合与主线统一 | 已证（IP-VI-A：精确组合是 IP-IV-C 层次 (2)；位置层的实际中间内容见证未在 HTTP 执行上陈述） | `IPXComp.xc_model_conforms`、`IPXComp.xc_chain_sound`、`IPXComp.xc_strict`、`IPXComp.frm_xc_ngx`、`IPXComp.frm_chain_gap`、`IPXJoint.xj_h2_chain`、`IPXJoint.fsx_h2`、`IPXJoint.fsx_h3`、`IPXUnify.ipu_h2`、`IPXUnify.ipu_h3`、`IPXUnify.ipu_h2_nonempty`；[`ip-v12.md`](ip-v12.md) | 成帧缺口来自 `seq` 丢失中间请求的 `Preserve`；主线联合执行在逐字相同的前提下满足逐跳精确策略，最终提交的成帧一致性已证；统一定理把边界完整性、请求完整性、`LinearSound`、字段语义与成帧放在同一组见证上 |
 | 意图保持 IP → SD 的 `HopSpec` | 已证 | `IPAuthBridge.conforms_apres`、`IPAuthBridge.conforms_seq_iff`、`IPAuthBridge.seq_not_chain`、`IPAuthBridge.econf_asound`、`IPAuthBridge.econf_not_split`；[`ip-v5.md`](ip-v5.md) | `Conforms P` = 受保护族 [`obs_preserve (keep P)`] 上意图等价 ∧ `auth P` 授权可靠；`seq` = 保留集之交 ∧ 授权的关系复合，严格弱于两跳链；`EConf` 是单见证的授权可靠性，解码有歧义时严格强于「`EPol` ∧ 授权可靠」。桥接文件 `theories/IPAuthBridge.v` 只导入 SD 定义，不修改它们 |
+| 意图保持 IP v1.0 总结与冻结 | 冻结（IP-VI-B：无新证明） | `IPLinearBridge.ri_linear`、`IPXUnify.ipu_h2`、`IPXUnify.ipu_h3`；[`intent-preservation-summary.md`](intent-preservation-summary.md) | 核心结论、信息损失表、假设审计与开放问题登记；`theories/IP*.v` 按文件哈希冻结（`docs/ip-v1-freeze.txt`） |
 | 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 
@@ -92,8 +93,9 @@ flowchart TD
 | Profile v2 | `docs/profile-v2-freeze.txt` | `scripts/check-profile-v2.py` |
 | SD v1.0 | `docs/smuggling-candidates-frozen.txt`，接口指纹在 `docs/smuggling-core-v1.md` | `scripts/check-sd.sh`、`scripts/sd-core.py --check` |
 | 旧证明迁移 | `docs/legacy-statements.txt` | `scripts/check-legacy.sh` |
+| IP v1.0 | `docs/ip-v1-freeze.txt`（54 个 `theories/IP*.v` 的字节哈希、1139 条结论名单） | `scripts/check-ip.sh`（调用 `scripts/ip-freeze.py`） |
 
-冻结的定义只增不改。DA 与 ES 都在 SD v1.0 之上新增结论，没有改动冻结定义（`check-da.sh`、`check-es.sh` 会再跑一次 `sd-freeze.py --check`）。
+冻结的定义只增不改。DA 与 ES 都在 SD v1.0 之上新增结论，没有改动冻结定义（`check-da.sh`、`check-es.sh` 会再跑一次 `sd-freeze.py --check`）。IP v1.0 的冻结比定义冻结更严：`theories/IP*.v` 的任何字节改变或新增 IP 文件都会让 `check-ip.sh` 失败，只能经 `scripts/ip-freeze.py --write` 有意解冻。
 
 ## 4. 代码层证明的位置
 

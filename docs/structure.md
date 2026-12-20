@@ -408,7 +408,8 @@
 | `theories/IPXComp.v` | IP111–IP115、IP112 桥接：`chain_spec` 与 `chain_conforms` 的依赖审计；逐跳 `Conforms` 的精确组合 `XEConf` 与 `PairsInVia` 的连接；对 `chain_spec` 的保守性与严格性；成帧不变量 `FrameOK` 及其前提的反例；见 `docs/ip-v12.md` |
 | `theories/IPXJoint.v` | IP115–IP117 桥接：主线 H2/H3 联合执行在相同前提下满足精确策略；共享见证上的字段保证加精确组合与成帧一致性 |
 | `theories/IPXUnify.v` | IP118–IP119 桥接：各类保证的关系；IP 与主线 `ChainIntegrity3` 的统一定理与两个非空实例 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`、`IPH23Bridge.v`、`IPH23Instance.v`、`IPFieldObs.v`、`IPFieldAudit.v`、`IPFieldChain.v`、`IPXComp.v`、`IPXJoint.v`、`IPXUnify.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v12.md` 引用的名字存在 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`、`IPH23Bridge.v`、`IPH23Instance.v`、`IPFieldObs.v`、`IPFieldAudit.v`、`IPFieldChain.v`、`IPXComp.v`、`IPXJoint.v`、`IPXUnify.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v12.md` 引用的名字存在；IP v1.0 冻结检查（调用 `scripts/ip-freeze.py`）；`docs/intent-preservation-summary.md` 引用的 `theories/` 中名字（含 SD 与主线）存在 |
+| `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |

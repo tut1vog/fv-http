@@ -115,6 +115,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 
 ### 意图保持
 
+**IP v1.0 已冻结。** 先读 [`intent-preservation-summary.md`](intent-preservation-summary.md)：第 1 节是核心问题与最终回答，第 4 节是定理地图，第 8 节是信息损失与边界表，第 9 节是假设审计，第 10 节是开放问题登记与主线交接；需要细节时再读下面的阶段报告。
+
 1. [`ip-v1.md`](ip-v1.md)：转换之后意图是否还在；第 0 节是结论摘要，第 8 节回答 `CommitSemIntegrity` 是否是 IP 实例，第 9 节是退化情形的处理。
 2. [`ip-v2.md`](ip-v2.md)：逐字段保持何时推出联合保持；第 0 节是结论摘要，第 7 节是条件格，第 8 节是充要条件及其为何不是循环定义，第 9 节是 n ≥ 3。
 3. [`ip-v3.md`](ip-v3.md)：任意有限观察者族的充要条件；第 0 节是结论摘要，第 4 节是「至多一个维度有歧义」的三种形式及其构造性前提，第 10 节比较三种「两两」性质，第 14 节是对 `ip-v2.md` 过强表述的更正。
@@ -149,6 +151,6 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 层次 | 文档 | 用法 |
 | --- | --- | --- |
 | 入口 | `README.md`、`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md` | 当前有效的总览 |
-| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA、ES、PF、IL 与 IP 各阶段文档 | 每条研究线的结论 |
+| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、`intent-preservation-summary.md`、DA、ES、PF、IL 与 IP 各阶段文档 | 每条研究线的结论 |
 | 审计与可信基 | `assurance*.md`、`trusted-base.md`、`smuggling-trusted-base.md`、`impl-closure.md`、`nginx-port.md` | 前提、证据与 CI 检查 |
 | 历史记录 | `smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等阶段报告 | 保留原样；被后续阶段更正的结论以总结文档为准 |

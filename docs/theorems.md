@@ -655,6 +655,13 @@ IP-VI-A（IP111–IP120，精确组合与联合执行统一），详见 [`ip-v12
 | `IPXUnify.ipu_h2`、`IPXUnify.ipu_h3` | 统一定理：逐跳边界完整性、请求完整性、两种策略的 `ChainIntegrity3` 与 `LinearSound`、复合归属、共享见证上的字段语义与成帧 | 主线全部前提，具体规约 |
 | `IPXUnify.ipu_h2_nonempty`、`IPXUnify.ipu_h3_nonempty`、`IPXComp.xc_witness` | SD140 两个具体执行上两条后端提交满足全部结论，来源不同；精确组合的具体成员 | 无 |
 
+IP-VI-B（总结与冻结，无新定理）：**IP v1.0 — Frozen**。核心结论、定理地图、信息损失表、假设审计与开放问题登记见 [`intent-preservation-summary.md`](intent-preservation-summary.md)；54 个 `theories/IP*.v` 与 1139 条结论按字节哈希冻结在 [`ip-v1-freeze.txt`](ip-v1-freeze.txt)，由 `scripts/check-ip.sh`（调用 `scripts/ip-freeze.py`）检查。总结中的核心结论：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPLinearBridge.ri_linear` | 请求完整性 ⇔ 实际归属上的资源敏感意图保持 `LinearSound`（协议无关、携带消息身份、允许授权改写、来源至多使用一次） | `WellAnchored`、两端内容列表长度等于读方报文数 |
+| `IPLinearBridge.ri_linear_general`、`IPInstance9.ri_not_linear3` | 不要 `WellAnchored` 时还需 `Exclusive` 与双重唯一，后者不是资源性质 | 两个长度等式 |
+
 ---
 
 # 附录 A：早期主定理的完整陈述

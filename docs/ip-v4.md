@@ -1,5 +1,7 @@
 # 意图保持（IP）：第三阶段 A 报告（IP31–IP40）：非对称提升与相对矩形闭包
 
+> **IP v1.0 — Frozen**（IP-VI-B）：本报告是冻结基线的一部分，原文保留；总结、信息损失表、假设审计与开放问题登记见 [`intent-preservation-summary.md`](intent-preservation-summary.md)。
+
 问题：IP-II-B 证明了精确提升的充要条件 `IPFLift.flifts_iff`：族非空、整体独立、等价关系可判定时，`FLifts ⇔ FThin`。协议转换常常只要求一个方向：输出不引入输入没有的联合意图（可靠性），或者输入的联合意图都留在输出中（完备性）。本阶段回答主人的两个猜想：
 
 > (1) 在适当条件下，`FSoundLifts(S, x) ⇔ FRect(S, x)`。
