@@ -244,25 +244,37 @@ def m_r1_no_vendor(d):
     new_rem(d, "RM-ND-02", lambda m: m["layers"]["R1"].__setitem__("evidence", ["F-RFC-02"]))
 
 
+TYPED = {"R3a": ("LlhttpReq.node_req_agree", "model_theorem", "llhttp 模型"),
+         "R3b": ("Src.llhttp_refines", "source_proof", "llhttp.c"),
+         "R3c": ("SRC-LLHTTP-4B9B57D", "version_record", "llhttp 版本"),
+         "R3d": ("Env.llhttp_contracts", "contract_proof", "被调函数")}
+
+
 def parts(**st):
     out = {}
     for k in ("R3a", "R3b", "R3c", "R3d"):
         v = st.get(k, "CONDITIONAL")
-        out[k] = {"status": v, "evidence": ["LlhttpReq.node_req_agree"],
+        ref, ty, obj = TYPED[k]
+        out[k] = {"status": v, "evidence": [{"ref": ref, "type": ty, "object": obj}],
                   "evidence_status": "Established" if v == "ESTABLISHED" else "Supported",
                   "open_assumptions": [] if v == "ESTABLISHED" else ["x"]}
     return out
 
 
+def r3_base(m):
+    """A consistent CONDITIONAL R3 record (EV-F07)."""
+    m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
+    m["impl_evidence"]["version_alignment"] = "same"
+    m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+    m["impl_evidence"]["source_refinement"] = {"status": "Supported", "note": "x"}
+    m["impl_evidence"]["contracts"] = {"status": "Supported", "note": "x"}
+    m["r3_parts"] = parts()
+
+
 # EV-F04: R3 may be decided while R2 is open; this must be accepted.
 @fresh
 def p_r3_without_r2(d):
-    def f(m):
-        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
-        m["impl_evidence"]["version_alignment"] = "same"
-        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
-        m["r3_parts"] = parts()
-    new_rem(d, "RM-ND-01", f)
+    new_rem(d, "RM-ND-01", r3_base)
 
 
 # EV-F06: the reviewer's case -- same version, model Supported, source
@@ -290,12 +302,8 @@ def m_r3_above_parts(d):
 @fresh
 def m_r3_part_established_open(d):
     def f(m):
-        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
-        m["impl_evidence"]["version_alignment"] = "same"
-        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
-        pr = parts()
-        pr["R3b"].update(status="ESTABLISHED", evidence_status="Supported")
-        m["r3_parts"] = pr
+        r3_base(m)
+        m["r3_parts"]["R3b"].update(status="ESTABLISHED", evidence_status="Supported")
     new_rem(d, "RM-ND-01", f)
 
 
@@ -466,7 +474,84 @@ def m_impl_audit_unknown(d):
     edit(d, "results.json", f)
 
 
-MUTATIONS = [m_impl_changed, m_impl_composed_established, m_impl_contract_count, m_impl_r3_established,
+# --- EV-F07: implementation evidence consistency ---
+
+# The reviewer's EV-IV case: model Supported, source refinement OpenS,
+# R3a-R3d all ESTABLISHED on one model theorem, R3 ESTABLISHED.
+@fresh
+def m_f07_reviewer_case(d):
+    def f(m):
+        m["layers"]["R3"].update(status="ESTABLISHED", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+        m["impl_evidence"]["source_refinement"] = {"status": "OpenS", "note": ""}
+        m["r3_parts"] = {k: {"status": "ESTABLISHED", "evidence_status": "Established", "open_assumptions": [],
+                             "evidence": [{"ref": "LlhttpReq.node_req_agree", "type": t, "object": "x"}]}
+                         for k, t in (("R3a", "model_theorem"), ("R3b", "source_proof"),
+                                      ("R3c", "version_record"), ("R3d", "contract_proof"))}
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_untyped(d):
+    def f(m):
+        r3_base(m)
+        m["r3_parts"]["R3b"]["evidence"] = ["Src.llhttp_refines"]
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_shared_ref(d):
+    def f(m):
+        r3_base(m)
+        m["r3_parts"]["R3c"]["evidence"] = [{"ref": "LlhttpReq.node_req_agree", "type": "version_record", "object": "x"}]
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_wrong_type(d):
+    def f(m):
+        r3_base(m)
+        m["r3_parts"]["R3b"]["evidence"][0]["type"] = "model_theorem"
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_above_source(d):
+    def f(m):
+        r3_base(m)
+        m["impl_evidence"]["source_refinement"] = {"status": "OpenS", "note": ""}
+        m["layers"]["R3"]["status"] = "UNKNOWN"
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_evidence_status(d):
+    def f(m):
+        r3_base(m)
+        m["r3_parts"]["R3b"]["evidence_status"] = "Established"
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_r3c_incomplete(d):
+    def f(m):
+        r3_base(m)
+        m["r3_parts"]["R3c"].update(status="ESTABLISHED", evidence_status="Established", open_assumptions=[])
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_f07_no_contracts(d):
+    def f(m):
+        r3_base(m)
+        del m["impl_evidence"]["contracts"]
+    new_rem(d, "RM-ND-01", f)
+
+
+MUTATIONS = [m_f07_reviewer_case, m_f07_untyped, m_f07_shared_ref, m_f07_wrong_type, m_f07_above_source,
+             m_f07_evidence_status, m_f07_r3c_incomplete, m_f07_no_contracts,
+             m_impl_changed, m_impl_composed_established, m_impl_contract_count, m_impl_r3_established,
              m_impl_r3_part_loose, m_impl_bad_edge_kind, m_impl_conditional_no_assumption, m_impl_unknown_ref,
              m_impl_audit_unknown,
              m_claim_text, m_source_changed, m_source_removed, m_claim_removed, m_bad_supersedes,

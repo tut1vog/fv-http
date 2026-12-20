@@ -131,6 +131,7 @@ jobs:
           - scripts/check-e2e.sh                # docs/assurance-e2e.md
           - scripts/check-legacy.sh             # docs/legacy-proof-audit.md
           - python3 scripts/impl-deps-term.py   # docs/assurance-closure.md
+          - python3 scripts/ev-term-deps.py --check  # docs/ev-v5.md (EV-F08)
           - python3 scripts/check-indep.py      # docs/impl-evidence.md (BK04)
           - python3 scripts/check-blind.py      # docs/impl-evidence.md (BP09)
           - python3 scripts/check-vacuous.py    # docs/impl-evidence.md (BQ08, BR)
