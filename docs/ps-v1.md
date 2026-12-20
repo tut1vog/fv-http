@@ -12,7 +12,9 @@ PS（Protocol Security Foundations，协议安全基础理论）回答的问题�
 | `theories/PSH1.v` | HTTP/1.1 实例（PS07）、非空性（PS08）、HTTP/1.1 上的关系见证（PS09）、条件分帧定理（PS10） |
 | `scripts/check-ps.sh` | CI：`theories/PS*.v` 无 `Admitted`、无公理，每条结果 `Print Assumptions` 闭合 |
 
-两个文件共 46 条结果，全部 `Closed under the global context`；没有新增 `Admitted`、公理或 `Parameter`。
+两个文件共 52 条结果（PSDefs 23、PSH1 29），全部 `Closed under the global context`；没有新增 `Admitted`、公理或 `Parameter`。PS-F04 更正：原文写 46 条，是 PS-F01 补 6 条引理之前的数。
+
+<!-- ps-count: PSDefs PSH1 = 52 -->
 
 结论用四种状态标注：**已证（模型内）**、**一致**（模型结论与主张相容，但没有证明主张本身）、**`OUT_OF_SCOPE`**（不在 PS-I 的模型范围）、**`UNKNOWN`**（目前判断不了）。「模型内」一律指 RFC 9112 请求方向的已形式化片段（下文 PS06），不指 RFC 全文、真实软件或真实部署。
 
@@ -139,7 +141,7 @@ HTTP/1.1 实例（`theories/PSH1.v`，读方 `h1 p := Stream.spec_mr p`）：
 - `h1_coaccept_unique`：任意两个 profile 共同接受唯一（经判据证明）；`h1_coaccept_unique'` 直接由 `req_unique` 读出，两条证明结论相同。
 - `h1_no_boundary_amb`、`h1_no_sem_diff`、`h1_coaccept_iff`。
 
-这给出了 `req_unique` 为什么成立的结构性解释：**在已形式化的请求解析片段内，每个 profile 的读方都在同一个确定性读方 `lenient` 之下，所以任意两个 profile 共同接受同一输入时，剩余字节相同，且请求满足 `req_sim`。** 这一结论只覆盖 `Below` 比较的内容（剩余字节与 `req_sim`）。`Below` 与 `CoAcceptUnique` 都不比较 close 标志，`req_sim` 也不区分字段值中 SP 串的长度；这些以及拒绝状态码、等待与拒绝之别等其他行为差异，不在结论内，需要单独评价（PS-F02 修正）。（RFC 9112 §6.3 的 TE+CL 是「拒绝，或按 Transfer-Encoding 处理并关闭」，就分帧而言是这种形状，但两种处理的 close 标志不同。）只要一个选择允许两种剩余不同或 `req_sim` 不同的接受读法，判据就失效。`coaccept_unique_join` 给出的上界是抽象读方，不保证它本身是某个 RFC profile，也不保证满足实现约束；HTTP/1.1 上取到的 `lenient` 恰好是 profile，这是实例的性质，不是判据的性质。这也是 EV CT-12.3 第 (1) 点的独立表述；PS-I 没有新的文献检索，CT-12.3 的 N3 判定与其检索限制原样保留。
+这给出了 `req_unique` 为什么成立的结构性解释：**在已形式化的请求解析片段内，每个 profile 的读方都在同一个确定性读方 `lenient` 之下，所以任意两个 profile 共同接受同一输入时，剩余字节相同，且请求满足 `req_sim`。** 这一结论只覆盖 `Below` 比较的内容（剩余字节与 `req_sim`）。`Below` 与 `CoAcceptUnique` 都不比较 close 标志，`req_sim` 也不区分字段值中 SP 串的长度；这些以及拒绝状态码、等待与拒绝之别等其他行为差异，不在结论内，需要单独评价（PS-F02 修正）。（RFC 9112 §6.1 允许服务器拒绝同时包含 Transfer-Encoding 和 Content-Length 的请求，或仅按照 Transfer-Encoding 处理该请求。两种处理方式均要求服务器在响应后关闭连接。模型中的拒绝结果未显式携带 close 标志，因此不能据此推断两种处理方式具有不同的连接关闭义务。就分帧而言，这个选择只有一种接受读法，满足判据。PS-F03 更正：原文引用 §6.3，并写「两种处理的 close 标志不同」，混淆了模型结果的数据结构（`OReject` 没有 close 字段，`OAccept` 有）与 RFC 规定的连接关闭义务。）只要一个选择允许两种剩余不同或 `req_sim` 不同的接受读法，判据就失效。`coaccept_unique_join` 给出的上界是抽象读方，不保证它本身是某个 RFC profile，也不保证满足实现约束；HTTP/1.1 上取到的 `lenient` 恰好是 profile，这是实例的性质，不是判据的性质。这也是 EV CT-12.3 第 (1) 点的独立表述；PS-I 没有新的文献检索，CT-12.3 的 N3 判定与其检索限制原样保留。
 
 ## PS08 非空性
 
@@ -149,7 +151,7 @@ PS07 的前提「两方都接受」若从不成立，结论就是空真的。`th
 | --- | --- |
 | `h1_accepts_get`、`h1_coaccept_every_pair` | 每个 profile 都接受 `GET / HTTP/1.1` + `Host: a`，所以**任意两个** profile 至少在一个输入上共同接受 |
 | `h1_accept_diff` | `strict` 与 `lenient` 接受的语言不同（单独 LF 行结束）：定理不是关于两个接受同一语言的读方 |
-| `h1_coaccept_te_cl` | 共同接受的输入可以走到一个影响分帧的选择：`te_cl`（只打开 RFC 9112 §6.3 的 TE+CL 选择）与 `lenient` 都接受同时带 `Transfer-Encoding: chunked` 与 `Content-Length: 99` 的请求，都按 chunked 读出内容 `z`、剩余 `NEXT`、close 置位；`strict` 拒绝它 |
+| `h1_coaccept_te_cl` | 共同接受的输入可以走到一个影响分帧的选择：`te_cl`（只打开 RFC 9112 §6.1 的 TE+CL 选择）与 `lenient` 都接受同时带 `Transfer-Encoding: chunked` 与 `Content-Length: 99` 的请求，都按 chunked 读出内容 `z`、剩余 `NEXT`、close 置位；`strict` 拒绝它 |
 | `h1_stream_two` | 流定理在两个读方都读出两条请求的连接上成立（`Kettle.w_cl0`） |
 | `cl0_boundary_amb`、`cl0_reader_not_covered` | PS10 的覆盖前提不是平凡成立的：带 CL.0 偏差（`BodyDev.cl0_all`）的读方与 `strict` 存在边界歧义，因而不被任何 profile 覆盖 |
 

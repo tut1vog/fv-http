@@ -22,5 +22,21 @@ tmp=$(mktemp -d)
 } > "$tmp/CheckPS.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckPS.v")
 [ "$n" -ge 20 ] || { echo "error: only $n PS results found" >&2; exit 1; }
+# PS-F04: every count a report states next to a ps-count marker matches the
+# same declaration rule as above.
+count_decls() { local t=0 f; for f in "$@"; do t=$((t + $(grep -cE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "theories/$f.v" || true))); done; echo "$t"; }
+markers=0
+while IFS= read -r m; do
+  doc=${m%%:*}; body=$(sed -E 's/.*ps-count: (.*) = ([0-9]+) -->.*/\1|\2/' <<<"$m")
+  files=${body%|*}; want=${body#*|}
+  got=$(count_decls $files)
+  [ "$got" = "$want" ] || { echo "error: $doc: ps-count for $files says $want, found $got" >&2; exit 1; }
+  markers=$((markers + 1))
+done < <(grep -oHE '<!-- ps-count: [A-Za-z0-9 ]+ = [0-9]+ -->' docs/ps-v*.md)
+[ "$markers" -ge 1 ] || { echo "error: no ps-count markers in docs/ps-v*.md" >&2; exit 1; }
+total=$(count_decls $(for f in theories/PS*.v; do basename "${f%.v}"; done))
+grep -qE "<!-- ps-count: [A-Za-z0-9 ]+ = $total -->" docs/ps-v*.md ||
+  { echo "error: no ps-count marker states the current total $total" >&2; exit 1; }
+echo "ps-count: $markers markers match, current total $total"
 check_closed "protocol-security" "$tmp/CheckPS.v" -R _build/default/theories FvHttp
 finish_checks

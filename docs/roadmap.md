@@ -21,7 +21,7 @@
 | 修复保证 EV-II（EV11–EV20，EV-F01、EV-F02） | 完成：修复声明分四类（厂商声明中没有系统保证类）；六个修复规约对到 SD/ES/IP 性质；被引用定理逐条登记范围；R1–R4 四层评价（R2 `CONDITIONAL` 3、`UNKNOWN` 3；R3 无 `CONDITIONAL`；R4 全 `NONE`）；三项非空性审计；组合与实现证据；增量价值（`FORMALIZED` 2、`EXPLANATORY` 4）。EV-F01：来源与主张逐条冻结、轮次主张快照、改写须出新版本；EV-F02：四维独立性分级。30 个变异测试 | [`ev-v2.md`](ev-v2.md) |
 | 协议安全基础 PS-I（PS01–PS10） | 完成：Kettle *HTTP/1.1 Must Die* 20 条主张的整理与分类（数学、经验、概率、工程）；四种协议歧义的定义；`req_unique`、`stream_comparable` 的量词审计与模型覆盖审计；共同接受唯一性的一般判据及其必要性；非空性；单请求唯一、流可比、完整一致三者的严格强弱链；条件分帧定理 `PSH1.ps1_conditional_framing`。没有修改任何已有定义 | [`ps-v1.md`](ps-v1.md) |
 | 协议安全基础 PS-II-A（PS11–PS20，PS-F01、PS-F02） | 完成：义务强度、符合性级别与角色；规范允许、模型表达、实现三层行为集合与迁移方向；协议内在、条件、实现级三类保证的关系与反例；RFC 符合 ⇒ 覆盖（逆不成立），PS-I 分帧结论成为相对 `Allowed` 的内在分帧性质（PS-II-B 更正：不是 MUST 级结论）；nginx、HAProxy 不被覆盖；Expect 的保证在强化合同 `ob82` 读法下内在、MUST 级不内在 | [`ps-v2.md`](ps-v2.md) |
-| 协议安全基础 PS-II-B（PS21–PS30，PS-F05、PS-F06） | 完成：触发、例外与履行条件；SHOULD 的合理理由语义（介于 `LFull` 与 `LMust` 之间，稳健保证 = MUST 级保证）；等价、强化、弱化、不可比、UNREPRESENTABLE 五种翻译状态与迁移方向；`ob82` 是强化翻译，按原文 Expect 的保证不内在，实际只需「截断后不复用」；`ob100` 在动作字母表上等价；`Allowed` 与 MUST 级符合的已有与缺失关系；PS-I、PS-II-A 结论重新归属。PS-F03、PS-F04 待补充内容 | [`ps-v3.md`](ps-v3.md) |
+| 协议安全基础 PS-II-B（PS21–PS30，PS-F03 到 PS-F06） | 完成：触发、例外与履行条件；SHOULD 的合理理由语义（介于 `LFull` 与 `LMust` 之间，稳健保证 = MUST 级保证）；等价、强化、弱化、不可比、UNREPRESENTABLE 五种翻译状态与迁移方向；`ob82` 是强化翻译，按原文 Expect 的保证不内在，实际只需「截断后不复用」；`ob100` 在动作字母表上等价；`Allowed` 与 MUST 级符合的已有与缺失关系；PS-I、PS-II-A 结论重新归属。PS-F03 改正 TE+CL 的条款与关闭义务表述，PS-F04 改正计数并加一致性检查 | [`ps-v3.md`](ps-v3.md) |
 
 ## 2. 提高证据强度
 

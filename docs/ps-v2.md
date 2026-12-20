@@ -14,7 +14,10 @@ PS-I 证明的是 `Covered(P) ∧ Covered(Q) ⇒ Safe(P, Q)`，其中 Safe 指 P
 | `theories/PSConform.v` | 与协议无关：义务强度、符合性级别、角色；S/M/I 三个行为集合与迁移方向；三类保证的定义与关系、反例 |
 | `theories/PSH1Conform.v` | fv-http 实例：`Allowed` 作为 S、profile 作为 M、nginx/HAProxy 函数模型作为 I；Expect/100-continue 的按角色、按强度的义务表 |
 
-`theories/PS*.v` 在本阶段结束时有 99 条结果（原文误写为 97，PS-II-B 更正），全部 `Closed under the global context`（`scripts/check-ps.sh`）。没有修改任何已有定义。
+本阶段新增 47 条（PSConform 18、PSH1Conform 29），`theories/PS*.v` 累计 99 条（原文误写为 97，PS-F04 更正），全部 `Closed under the global context`（`scripts/check-ps.sh`）。没有修改任何已有定义。
+
+<!-- ps-count: PSConform PSH1Conform = 47 -->
+<!-- ps-count: PSDefs PSH1 PSConform PSH1Conform = 99 -->
 
 ## PS11 规范义务分类
 

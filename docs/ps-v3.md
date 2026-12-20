@@ -6,8 +6,16 @@ PS-II-A 把 RFC 条款写成了 `oblig`（角色、强度、谓词），并据�
 
 - **PS-F05**：`PSH1Conform.h1_intrinsic_framing` 原来被称为「MUST 级的内在性质」，现在降级为「相对 `Allowed` 的内在分帧性质。将其归属于 RFC MUST 级符合性，需要额外的规范覆盖证明或明确的充分性假设。」`Allowed` 包含若干 MAY/SHOULD 选择，并不说明它覆盖全部 MUST 符合行为。已改：`docs/ps-v2.md`（PS16、PS20 表、阶段结论）、README、`docs/architecture.md`、`docs/roadmap.md`、`docs/theorems.md`、`theories/PSH1Conform.v` 的注释。
 - **PS-F06**：`ob82` 比 RFC 9110 §7.5 原文更强（去掉了触发条件和例外），现在标注为「强化后的模型合同」。`expect_intrinsic_full` 的数学结论不变；`expect_level` 不再被解释为 RFC MUST 与 SHOULD 的真实分界。改动同上。
-- **计数**：`docs/ps-v2.md` 原写 97 条结果，实际为 99 条，已更正。
-- **PS-F03、PS-F04**：本线程未收到这两项的具体内容，本轮没有处理，待补充后另行修正。
+- **PS-F03**：`docs/ps-v1.md` PS07 对 TE+CL 的说明改正：条款是 RFC 9112 §6.1（原写 §6.3）；服务器可以拒绝，或只按 Transfer-Encoding 处理，两种方式都要求在响应后关闭连接。原文「两种处理的 close 标志不同」把模型结果的数据结构（`OReject` 不带 close 字段）误当成了 RFC 的连接关闭义务。同样改了 `docs/ps-v1.md` PS08 表与 `theories/PSH1.v` 的注释（只改注释）。README 与其他入口文档没有这一误述。`theories/Spec.v` 中 `te_with_cl` 的字段注释也写作 §6.3；该文件属于冻结的主规范，本轮不改，记在这里。
+- **PS-F04**：计数按 `scripts/check-ps.sh` 的匹配规则（行首 `Theorem`、`Lemma`、`Corollary`）重新统计，并区分各阶段新增与累计：
+
+  | 阶段 | 文件 | 新增 | 累计 | 原记录 |
+  | --- | --- | --- | --- | --- |
+  | PS-I（含 PS-F01） | PSDefs 23、PSH1 29 | 52 | 52 | 46 |
+  | PS-II-A | PSConform 18、PSH1Conform 29 | 47 | 99 | 97 |
+  | PS-II-B | PSAdequacy 32、PSH1Adequacy 29 | 61 | 160 | — |
+
+  每份报告里的计数旁有一行 `<!-- ps-count: 文件… = N -->`，`scripts/check-ps.sh` 按同一规则重新统计并比对，不一致时失败，以免后续新增引理造成统计漂移。全部结果经 `Print Assumptions` 闭合检查。
 
 新增文件：
 
@@ -16,7 +24,10 @@ PS-II-A 把 RFC 条款写成了 `oblig`（角色、强度、谓词），并据�
 | `theories/PSAdequacy.v` | 与协议无关：触发、例外与履行条件（`nreq`）；SHOULD 的合理理由语义（`SysConfJ`）；翻译关系（`tstatus`、`TRel`）与不可表达性（`Unrep`、`Box`、`Dia`）；各关系下的迁移方向与反例 |
 | `theories/PSH1Adequacy.v` | fv-http 实例：#82 在 `xbeh` 上不可表达、`ob82` 是它的必然像并严格更强；按原文 #82 重新评价 Expect；`ob100` 在服务器动作字母表上的翻译；`Allowed` 与 MUST 级符合的关系 |
 
-`theories/PS*.v` 现有 160 条结果（PSAdequacy 32、PSH1Adequacy 29，加上 PS-I、PS-II-A 的 99 条），全部 `Closed under the global context`（`scripts/check-ps.sh`）。没有修改任何已有定义或定理陈述；`theories/PSH1Conform.v` 只改了注释。
+`theories/PS*.v` 现有 160 条结果（PSAdequacy 32、PSH1Adequacy 29，加上 PS-I、PS-II-A 的 99 条），全部 `Closed under the global context`（`scripts/check-ps.sh`）。没有修改任何已有定义或定理陈述；`theories/PSH1Conform.v`、`theories/PSH1.v` 只改了注释。
+
+<!-- ps-count: PSAdequacy PSH1Adequacy = 61 -->
+<!-- ps-count: PSDefs PSH1 PSConform PSH1Conform PSAdequacy PSH1Adequacy = 160 -->
 
 ## 核心关系表
 
@@ -180,7 +191,6 @@ PS-II-A 的 Expect 载体是 `xbeh = list (qwrite × cact) × (nat → sact)`：
 
 ## 待办
 
-- PS-F03、PS-F04：待补充具体内容后修正。
 - MUST 级符合集合的形式化：逐条把 `docs/rfc-requirements.md` 中 RFC 9112 的 MUST 写成读方上的 `nreq`，判断 `Allowed` ⊆ MUST 级是否成立、⊆ `Covered` 的桥梁是否成立。
 - A100 的证明：任何符合 #100 的服务器在后端观察上等同于三个动作之一，需要一个更细的服务器载体，属于扩展行为模型，留到下一阶段。
 - 把 `ExpectTiming` 的客户端载体扩展到可表达响应到达时机与内容，才能判断 K05 的两个解释点在模型中的后果；本轮按要求不扩展。
