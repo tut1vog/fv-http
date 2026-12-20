@@ -13,7 +13,7 @@
 5. **单侧条件（IP16）。** 单侧矩形只恢复一个方向：输入矩形 ⇒ 不发明联合意图（可靠，`IPRect.rect_in_sound`），输出矩形 ⇒ 不丢失联合意图（完备，`IPRect.rect_out_complete`），不能得到精确（`IPRect.one_rect_not_exact`）。**单侧无歧义就足够**得到精确的联合保持（`IPRect.unamb_l_lift`），IP-I 的 `meet_ieq_unamb` 要求两侧；原因是更弱的单侧条件「细」（`IPRect.JThin`）已经足够（`IPRect.thin_l_lift`）。
 6. **充要条件（IP18）。** 在观察者独立且等价关系可判定的前提下：对输入 x，「对任何目标格式、任何解释、任何输出，逐项保持都推出联合保持」⇔ x 是细的（`IPLift.lifts_iff`）；转换形式 `IPLift.lift_iff_thin`。细：x 的任意四个意图 k1、k2、k3、k4，要么 k1、k2 在 O1 上相同，要么 k3、k4 在 O2 上相同；经典地说，就是 x 的歧义只出现在一个字段上。独立性不能去掉（`IPLift.lifts_needs_indep`）。
 7. **条件格**（IP17）：无歧义 ⊊ 交无歧义 ⊊ 细 ⊊ 矩形，每个包含都有严格性反例（`IPLift.strict_chain`）；成对条件的链与严格性见 `IPLift.jpair_strict`。
-8. **有限族（IP19）。** 族矩形 `IPFamily.FRect` 下逐项保持推出联合保持（`IPFamily.frect_lift`，族非空）。n = 3 时，所有两两联合观察都保持也不推出整体联合保持（奇偶例：`IPFamily.parity_pairwise`、`IPFamily.parity_not_joint`），两两矩形也不推出族矩形（`IPFamily.parity_pair_rect`、`IPFamily.parity_not_frect`）。
+8. **有限族（IP19）。** 族矩形 `IPFamily.FRect` 下逐项保持推出联合保持（`IPFamily.frect_lift`，族非空）。n = 3 时，所有两两联合观察都保持也不推出整体联合保持（奇偶例：`IPFamily.parity_pairwise`、`IPFamily.parity_not_joint`），两两矩形也不推出族矩形（`IPFamily.parity_pair_rect`、`IPFamily.parity_not_frect`）。（奇偶例只涉及一对消息上的条件；输入侧的两两 `JThin` 推出整体提升，见 `docs/ip-v3.md` 的 `IPFLift.fthin_flifts`。）
 
 ## 1. 文件与检查
 
@@ -136,7 +136,9 @@ Unambiguous ⊊ MUnamb ⊊ JThin ⊊ JRect
   - 三个坐标的联合观察不同（`IPFamily.parity_not_joint`）；
   - 每条消息对每一对坐标都是矩形的（`IPFamily.parity_pair_rect`），对整个族不是（`IPFamily.parity_not_frect`）。
   
-  所以「两两保持关联」不推出「整体保持关联」，「两两矩形」也不推出「族矩形」：三阶关联对任何两个字段都不可见。二元理论不能逐对迭代，只能对一个成员与其余成员之交（例如 O1 与 `obs_meet O2 O3`）这样的二分迭代，而奇偶例对这种二分也不是矩形的（`IPFamily.parity_not_split_rect`）。
+  所以「两两保持关联」不推出「整体保持关联」，「两两矩形」也不推出「族矩形」：三阶关联对任何两个字段都不可见。关于一对消息的二元条件（联合保持、矩形）不能逐对迭代，只能对一个成员与其余成员之交（例如 O1 与 `obs_meet O2 O3`）这样的二分迭代，而奇偶例对这种二分也不是矩形的（`IPFamily.parity_not_split_rect`）。
+
+  **更正（IP-II-B，见 `docs/ip-v3.md`）**：原文此处写「二元理论不能逐对迭代」，过强。上述反例只涉及一对消息上的条件。输入侧的条件「细」可以逐对迭代：任意两个不同位置都满足 `JThin` 时，族提升成立，不需要独立性（`IPFLift.fthin_flifts`）；奇偶消息不是两两细的（`IPInstance3.parity_not_fthin`）。
 
 ## 10. 退化情形
 
@@ -182,7 +184,7 @@ Unambiguous ⊊ MUnamb ⊊ JThin ⊊ JRect
 
 - 观察者对是给定的；理论不说明一个具体协议中哪些「字段」应当作为观察者。独立性对乘积结构的意图空间成立，对字段之间有约束的意图空间（例如字段 B 只在字段 A 取某值时有定义）可能不成立，此时充要条件只剩充分性方向。
 - 细与 `Unamb1 ∨ Unamb2` 的等价、提升 ⇒ 细在不可判定观察者下的情形，只给出了构造性可证的部分。
-- 有限族只推广了 IP12 与 IP15；IP18 的充要条件尚未推广到 n ≥ 3（奇偶例说明它不能由两两条件得到）。
+- 有限族只推广了 IP12 与 IP15；IP18 的充要条件尚未推广到 n ≥ 3。~~（奇偶例说明它不能由两两条件得到）~~ **更正（IP-II-B）**：括号中的说法过强。奇偶例证明的是「两两联合保持 ⇏ 整体保持」（一对消息的性质），没有排除「两两 `JThin` ⇒ 整体提升」（输入的性质，对所有目标量化），两者量化范围不同。IP-II-B 证明了后者（`IPFLift.fthin_flifts`），并在整体独立、可判定下给出 n 元充要条件 `IPFLift.flifts_iff`，见 `docs/ip-v3.md`。
 - 所有结论都是关于单条消息对单条消息的静态转换；多消息、状态与边界仍在 IP 之外（见 `docs/ip-v1.md` 第 8 节）。
 - 本阶段未应用到具体的 H2/H3→H1 翻译。
 
@@ -190,6 +192,6 @@ Unambiguous ⊊ MUnamb ⊊ JThin ⊊ JRect
 
 1. 偏序观察者：允许输出比输入「更具体」或经授权改写某些字段（SD 的 `HopSpec.auth`），不对称的保持与 `ISub` 的关系；IP-II 已经说明单侧矩形恰好给出一个方向的联合包含，这是非对称保持的一个自然来源。
 2. 授权改写与关联：只允许改写字段 B 时，字段 A 与 B 之间的关联应当如何保持（例如「改写 B 时不得改变 A 与 B 的对应」），能否表述为相对于一个观察者对的条件。
-3. 族上的充要条件：n ≥ 3 时，把「细」推广为「除一个字段外其余字段都无歧义」是否仍然是充要的，独立性需要怎样推广。
+3. 族上的充要条件：n ≥ 3 时，把「细」推广为「除一个字段外其余字段都无歧义」是否仍然是充要的，独立性需要怎样推广。**已在 IP-II-B 解决**：在族非空、整体独立、可判定下，族提升 ⇔ 任意两个不同位置 `JThin`（`IPFLift.flifts_iff`），存在形式在歧义可判定时等价（`IPFLift.flifts_iff_one`）；两两独立不够（`IPFDep.xor_boundary`）。见 `docs/ip-v3.md`。
 4. 非独立观察者：在字段有约束的意图空间上，提升的充要条件是什么。
 5. 这些条件在 H2/H3→H1 翻译中的实例：伪首部与首部字段之间、多个同名字段之间的关联（IP-V）。
