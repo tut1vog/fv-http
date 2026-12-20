@@ -416,9 +416,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILDecode.ilp_online_iff`、`ILDecode.ilp_not_recv_tbl` | `ILp fam_spec` 在线可实现 ⇔ 有精确码表；`recv_tbl` 不是它的码表（`Repr` 的判定未完成） | — |
 | `ILDecode.decode_closure` | IL-IV-D1 汇总 | — |
 
-## 9. 意图保持 IP（IP01–IP100）
+## 9. 意图保持 IP（IP01–IP110）
 
-除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8`、`IPLinearBridge`、`IPInstance9`、`IPH23Bridge`、`IPH23Instance` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 与主线的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）、[`ip-v8.md`](ip-v8.md)（IP71–IP80）、[`ip-v9.md`](ip-v9.md)（IP81–IP90）与 [`ip-v10.md`](ip-v10.md)（IP91–IP100）。
+除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8`、`IPLinearBridge`、`IPInstance9`、`IPH23Bridge`、`IPH23Instance`、`IPFieldObs`、`IPFieldAudit`、`IPFieldChain` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 与主线的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）、[`ip-v8.md`](ip-v8.md)（IP71–IP80）、[`ip-v9.md`](ip-v9.md)（IP81–IP90）、[`ip-v10.md`](ip-v10.md)（IP91–IP100）与 [`ip-v11.md`](ip-v11.md)（IP101–IP110）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -557,6 +557,21 @@ IP-V-A（IP91–IP100，H2/H3→H1 联合执行实例化），详见 [`ip-v10.md
 | `IPH23Bridge.h2lin_sound`、`IPH23Bridge.h3lin_sound` | 主线每个可达 H2/H3→H1 联合执行：`LinearSound (EConf Dec (chain_spec …)) log (s_got K) (OriginP B2 s)`，含上两行 | 主线定理的全部前提 |
 | `IPH23Bridge.h2lin_count`、`IPH23Bridge.h2lin_excl`、`IPH23Bridge.h2lin_witness`（及 `h3lin_*`） | 最终提交数 ≤ 源日志条数；来源排他且唯一，匹配被迫等于实际来源；来源、条目、解码、授权同位且唯一 | 同上 |
 | `IPH23Instance.h2lin_nonempty`、`IPH23Instance.h3lin_nonempty` | SD140 的两个具体执行上两条后端提交匹配到两个不同源条目 | 无 |
+
+IP-V-B（IP101–IP110，HTTP 字段语义与授权策略审计），详见 [`ip-v11.md`](ip-v11.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPFieldObs.fobs_preserve_split`、`IPFieldObs.fobs_preserve_iff`、`IPFieldObs.fobs_same` | `Preserve k` ⇔ 方法、目标、正文与每个 `k nm = true` 名字的规范化值观察者一致（接近定义） | 无 |
+| `IPFieldObs.fobs_finite_meets`、`IPFieldObs.fobs_not_finite`、`IPFieldObs.fobs_upper_degenerate` | 保留名字有限时是有限族；`kall` 不是任何有限族；大写名字的观察者是全关系 | 有限支撑 |
+| `IPFieldObs.fobs_blind_version`、`IPFieldObs.fobs_blind_trailers`、`IPFieldObs.fobs_blind_order`、`IPFieldObs.fobs_blind_case`、`IPFieldObs.fobs_blind_ows`、`IPFieldObs.fobs_lines_seen` | `Preserve kall` 不看版本、尾部、跨名顺序、名字大小写、OWS；区分单行列表与多行 | 无 |
+| `IPFieldObs.fobs_sim_ker`、`IPFieldObs.fobs_sim_finer`、`IPFieldObs.fobs_sim_strict` | `req_sim` = `sview` 的核，严格细于 `obs_O kall` | 无 |
+| `IPFieldAudit.ngxa_guar`、`IPFieldAudit.ngxa_hidden_split`、`IPFieldAudit.ngxa_cl_consistent`、`IPFieldAudit.ngxa_auth_input` | `ngx_spec` 逐项保证；隐藏名字 = 移除 ∪ 重新生成；单跳成帧与正文一致；授权只读输入正文长度 | 无 |
+| `IPFieldAudit.ngxa_not_fixes`、`IPFieldAudit.mida_fixes`、`IPFieldAudit.mida_not_raw`、`IPFieldAudit.sima_fixes`、`IPFieldAudit.sima_not_raw`、`IPFieldAudit.chain_not_fixes` | `AFixes`：`sim_spec`、`mid_spec` 在规范化层成立、原始层不成立；`ngx_spec`、`chain_spec` 不成立 | 无 |
+| `IPFieldAudit.ngxa_conf_final`、`IPFieldAudit.ngxa_final`、`IPFieldAudit.ngxa_needs_p2`、`IPFieldAudit.ngxa_needs_p3` | 具体组合策略：`obs_O ngx_kept` ∧ `NgxFinal`；两个下游规约不可替换 | `P2 = ngx_spec hostv'`、`P3s = sim_spec` |
+| `IPFieldAudit.ngxa_framing_gap` | 组合策略允许 `content-length: 2` 而最终正文为空 | 无（具体见证） |
+| `IPFieldChain.fsem_h2`、`IPFieldChain.fsem_h3`、`IPFieldChain.fsem_h2_gen`、`IPFieldChain.fsem_h3_gen` | 同一来源位置、源条目、唯一解码请求上的方法、目标、正文、字段保持与授权改写 | 主线全部前提 |
+| `IPFieldChain.fsem_h2_nonempty`、`IPFieldChain.fsem_h3_nonempty` | SD140 两个具体执行上两条后端提交满足全部结论，来源不同 | 无 |
 
 ---
 

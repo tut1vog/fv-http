@@ -11,7 +11,9 @@
 # n-hop IP attribution), theories/IPLinearBridge.v and
 # theories/IPInstance9.v (IP-IV-D: request integrity as resource-sensitive
 # preservation), theories/IPH23Bridge.v and theories/IPH23Instance.v
-# (IP-V-A: the H2/H3 -> H1 joint runs of SDChainInt) import SD modules; the
+# (IP-V-A: the H2/H3 -> H1 joint runs of SDChainInt), theories/IPFieldObs.v,
+# theories/IPFieldAudit.v and theories/IPFieldChain.v (IP-V-B: HTTP field
+# semantics and the authorisation policies) import SD modules; the
 # theorem names docs/ip-v1.md (IP-I), docs/ip-v2.md (IP-II-A),
 # docs/ip-v3.md (IP-II-B), docs/ip-v4.md (IP-III-A), docs/ip-v5.md
 # (IP-III-B), docs/ip-v6.md (IP-IV-A), docs/ip-v7.md (IP-IV-B),
@@ -23,7 +25,7 @@ cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
 
 # The bridge allow-list: the only IP files that may import non-IP FvHttp modules.
-BRIDGES="theories/IPBridge.v theories/IPAuthBridge.v theories/IPSDBridge.v theories/IPInstance7.v theories/IPMultiBridge.v theories/IPInstance8.v theories/IPLinearBridge.v theories/IPInstance9.v theories/IPH23Bridge.v theories/IPH23Instance.v"
+BRIDGES="theories/IPBridge.v theories/IPAuthBridge.v theories/IPSDBridge.v theories/IPInstance7.v theories/IPMultiBridge.v theories/IPInstance8.v theories/IPLinearBridge.v theories/IPInstance9.v theories/IPH23Bridge.v theories/IPH23Instance.v theories/IPFieldObs.v theories/IPFieldAudit.v theories/IPFieldChain.v"
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IP*.v; then
   echo "error: unfinished proof or axiom in theories/IP*.v" >&2
   exit 1
@@ -51,12 +53,12 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIP.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIP.v")
-[ "$n" -ge 1015 ] || { echo "error: only $n IP results found" >&2; exit 1; }
+[ "$n" -ge 1089 ] || { echo "error: only $n IP results found" >&2; exit 1; }
 check_closed "intent-preservation" "$tmp/CheckIP.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md docs/ip-v4.md docs/ip-v5.md docs/ip-v6.md docs/ip-v7.md docs/ip-v8.md docs/ip-v9.md docs/ip-v10.md; do
+for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md docs/ip-v4.md docs/ip-v5.md docs/ip-v6.md docs/ip-v7.md docs/ip-v8.md docs/ip-v9.md docs/ip-v10.md docs/ip-v11.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
