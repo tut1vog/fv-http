@@ -307,6 +307,8 @@
 | `theories/ESBridgeIP.v` | ES257–ES260（B2）：`b2_foot`、`b2_commit`、`b2_unique`、`b2_pos`、`b2_iso`；联合结论 `Concl`、`es260`、`es259`、`es260_nonempty`；见 `docs/execution-semantics-v26.md` 与 `docs/inv-v15.md` |
 | `theories/ESBridgeSim.v` | ES262–ES265、ES266 的核心：重命名 `ren`/`ren_inj`、翻译 `bevs`、具体状态机引理 `cr_idle`/`cr_live`/`cr_other`、模拟关系 `Inv`/`DInv`、`kind_post`、`sim_step`、`sim_run`、`sim_bevs`、`inv_life`、`inv_win`；见 `docs/execution-semantics-v27.md` 与 `docs/inv-v16.md` |
 | `theories/ESBridgeJoint.v` | ES261、ES266–ES270：`BridgeScope`、`bscope_iff`、`es266`、`es266_prefix`、ES250 联合状态 `jst`、`es267`、`es268`、`es269`、`es262_rename`、边界 `bound_rst`/`bound_win`/`bound_lim`、`es270`；见 `docs/execution-semantics-v27.md` 与 `docs/inv-v16.md` |
+| `theories/ESStream.v` | ES271–ES278、ES280：流式联合状态 `sst`、事件 `sev`、`sstep`、翻译合同 `Mono`/`PrefixC`/`CompleteC`/`FinC`、`hdet_contract`、不变量 `SInv`、`sinv_step`、`step_mono`、`cstream_step`、`progress`、`cstream_src`、`facts_order`、`disp_unique`、`commit_full`、`finish`、`obs_equiv`、`fb_no_early`、`es280`；见 `docs/execution-semantics-v28.md` 与 `docs/inv-v17.md` |
+| `theories/ESStreamH2.v` | ES273、ES274、ES277、ES279：HTTP/2 → HTTP/1.1 实例 `hv`/`fin`、`fin_accept`、`accept_head`、`hdet_verbatim`、`verbatim_contract`、分离 `base_not_prefixc`/`merge_not_prefixc`、`es279`、`es280_h2`、`inv170`、边界 `stream_outruns`；见 `docs/execution-semantics-v28.md` 与 `docs/inv-v17.md` |
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
