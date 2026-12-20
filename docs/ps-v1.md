@@ -18,7 +18,7 @@ PS（Protocol Security Foundations，协议安全基础理论）回答的问题�
 
 ## PS01 公开安全主张整理
 
-**来源与取得方式。** 主张取自 <https://portswigger.net/research/http1-must-die>（2025-08-06 发表，2025-10-17 更新；BlackHat USA 2025 / DEF CON 33 同题演讲）。本容器的网络不允许直接访问 portswigger.net，原文是通过网页抓取工具读取的，工具对单条引文有约 125 字符的上限，所以下表的引文都是短引文，按工具返回的原样照录；章节名是原文的小标题。**逐字核对原文是一项待办**（见「待办」）。引文只保留原文的量词，不加强：原文用 "can"、"likely"、"often" 的，表中不改写成「总是」或「任何」。
+**来源与核对。** 主张取自 <https://portswigger.net/research/http1-must-die>（2025-08-06 发表，2025-10-17 更新；BlackHat USA 2025 / DEF CON 33 同题演讲）。下表每条引文都已在 2026-12-20 与该页 HTML 的正文逐字比对（36 段全部命中；比对时只统一了弯引号与短横线）。章节名是原文的小标题。引文只保留原文的量词，不加强：原文用 "can"、"likely"、"usually" 的，表中不改写成「总是」或「任何」。
 
 | 编号 | 章节 | 引文（原文） | 语境 |
 | --- | --- | --- | --- |
@@ -34,9 +34,9 @@ PS（Protocol Security Foundations，协议安全基础理论）回答的问题�
 | K10 | Why patching HTTP/1.1 is not enough | "we're too afraid of breaking compatibility with legacy clients to do this." | "this" 指在前端做严格校验/规范化 |
 | K11 | Abstract | "Upstream HTTP/1.1 is inherently insecure and regularly exposes millions of websites to hostile takeover." | 摘要 |
 | K12 | Abstract；More desync attacks are coming | "addressing individual implementation issues will never eliminate this threat."；"more desync attacks are always coming." | 对未来的判断 |
-| K13 | Abstract；How secure is HTTP/2 compared to HTTP/1? | "HTTP/2+ solves this threat."；"HTTP/2 is a binary protocol, much like TCP and TLS, with zero ambiguity about the length of each message." | 摘要用 "solves"，正文用 K14 的概率措辞，两者都保留 |
+| K13 | Abstract；How secure is HTTP/2 compared to HTTP/1? | "HTTP/2+ solves this threat."；"HTTP/2 is a binary protocol, much like TCP and TLS, with zero ambiguity about the length of each message." | 摘要用 "solves"；正文另有 "pretty much eliminates the entire attack class if it's used for the upstream connections"（Mitigations that hide but don't fix 之前一段）与 K14 的概率措辞，三者都保留 |
 | K14 | How secure is HTTP/2 compared to HTTP/1? | "upstream HTTP/2+ makes desync vulnerabilities vastly less likely."；"the probability that a given bug is actually exploitable is significantly lower." | 同节承认会有实现 bug |
-| K15 | How secure is HTTP/2 compared to HTTP/1?；Mitigations that hide but don't fix | 降级 "provides minimal security benefit and actually makes websites more exposed to desync attacks."；降级 "introduces a fourth way to specify the length of a message" | 前端 HTTP/2、上游降级为 HTTP/1.1 |
+| K15 | How secure is HTTP/2 compared to HTTP/1?；Mitigations that hide but don't fix | 降级 "provides minimal security benefit and actually makes websites more exposed to desync attacks."；降级 "introduces a fourth way to specify the length of a message" | 前端 HTTP/2、上游降级为 HTTP/1.1；同段称降级 "even more dangerous than using HTTP/1.1 end to end" |
 | K16 | Conclusion | "the only viable long-term solution is upstream HTTP/2" | 结论 |
 | K17 | How to survive with HTTP/1.1 | "Enable all available normalization and validation options on the front-end server"；"Reject requests that have a body, if the method doesn't require one to be present (GET/HEAD/OPTIONS)"；另有：优先用 Apache/nginx、定期扫描、考虑关闭上游连接复用、"be wary of vendor claims that WAFs can thwart desync attacks" | 无法升级时的缓解建议 |
 | K18 | Detecting high-risk parsing | RFC 9112 引文 "a recipient MAY recognize a single LF as a line terminator"，前后句 "This is harmless for direct access, but" / "Behind such a front-end, this would be exploitable." | RFC 允许的选择在代理链中的后果 |
@@ -199,6 +199,5 @@ Corollary ps1_ambiguity_needs_uncovered mr1 mr2 x :
 
 ## 待办与 PS-II 建议
 
-- **逐字核对 PS01 引文。** 需要直接访问 portswigger.net 或 BlackHat 白皮书 PDF，本容器的网络目前不允许。
 - **K05 中「客户端停发后复用」是否为 RFC 允许**（`UNKNOWN`）：这决定 Expect 类 desync 是「协议内在」还是「实现相关」，正是 PS-II 的主题。
 - **PS-II 候选问题**：把 PS03 的四类差异推广到「接受读法不唯一」的选择（判据失效的情形），在已有模型里找出哪些 RFC 选择属于这一类（候选：Expect 时机、close 后的处理、响应方向中依赖请求的长度）。
