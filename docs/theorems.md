@@ -318,9 +318,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL90）
+## 9. 互操作语言 IL（IL01–IL100）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -398,10 +398,19 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILSyntax.consistency_needed`、`ILSyntax.consistency_bytes` | 块长一致性在对象层与字节层都必要 | — |
 | `ILSyntax.send_free_obs`、`ILSyntax.sat_ilp_decl` | 发送语言（不要求一致性）包含于接收语言，在声明式层直接证明 | — |
 | `ILSyntax.syntax_char` | IL-IV-C1 汇总 | — |
+| `ILRecv.recv_sound`、`ILRecv.recv_complete`、`ILRecv.recv_obs` | 独立接收语法（语法树 `rtree`、合法性 `RValid`，不经 `Req`、`Head`、`Body`、`pline`、`line`）：`RecvBO x v ⇔ ObsReq x v` | — |
+| `ILRecv.ilp_recv` | `ILp fam_spec w ⇔ RecvBO (qw_bytes w) (qw_view w)` | 任意写出 |
+| `ILRecv.tree_unique` | 接收语法无歧义：合法树由产出唯一决定 | — |
+| `ILRecv.send_canon` | `SendBO x v ⇔ RecvBO x v ∧ Canonical x`；`Canonical` 是语法树上的七个子句，不引用 `SendBO`、`qw_ok`、`Sat`、IL | — |
+| `ILRecv.recv_gap`、`ILRecv.ilp_gap` | `RecvBO \ SendBO = RecvBO ∩ ¬Canonical`；`proj_bo (ILp fam_spec) \ SendBO = Repr ∩ RecvBO ∩ ¬Canonical` | — |
+| `ILRecv.canon_classes`、`ILRecv.gap_classes`、`ILRecv.classes_independent` | 缺口按七个显式类穷尽覆盖；每类都有只违反它的合法树（类可重叠） | — |
+| `ILRecv.w_ows_gap`、`ILRecv.w_conn_gap`、`ILRecv.w_tec_gap`、`ILRecv.w_ext_gap`、`ILRecv.w_trl_gap`、`ILRecv.w_ext_not_sat` | 五类各有 Persistent 而不在 `SendBO` 中的写出；`w_ext` 不在 `Sat qw_ok` 中 | — |
+| `ILRecv.repr_version`、`ILRecv.class_status` | 版本类没有可表示成员；块长类的见证 `x_inc` 在 `RecvBO \ SendBO` 中，可表示性未判定 | — |
+| `ILRecv.recv_closure` | IL-IV-C2 汇总 | — |
 
-## 9. 意图保持 IP（IP01–IP70）
+## 9. 意图保持 IP（IP01–IP80）
 
-除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）与 [`ip-v7.md`](ip-v7.md)（IP61–IP70）。
+除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）与 [`ip-v8.md`](ip-v8.md)（IP71–IP80）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -505,6 +514,19 @@ IP-IV-B（IP61–IP70，SD 边界定义与多消息 IP 的形式对应），详�
 | `IPSDBridge.ri_ternary`、`IPSDBridge.ri_binary`、`IPSDBridge.ri_lists` | `RequestIntegrity` ⇔ `Exclusive` ∧ `SeqRI`；`WellAnchored` 下 ⇔ `AttrWF ∧ OExists ∧ OUnique ∧ OExcl ∧ PairsIn`（`OUnique` 可推出） | `WellAnchored`、长度 |
 | `IPSDBridge.ri_identity`、`IPSeqIntent.idsound_mono`、`IPSeqIntent.seqsem_inj` | `RequestIntegrity` ⇔ 带身份意图上的授权可靠性 ∧ 归属是部分单射；唯一与排他不是包含意义下的保持性质 | 同上、一种内容类型 |
 | `IPInstance7.ri_not_attributional`、`IPInstance7.hx_lossless_not_ri`、`IPInstance7.ri_not_cover`、`IPInstance7.ri_not_order` | `Exclusive` 在三元归属层不可表达；`RequestIntegrity` 不要求覆盖与顺序 | P 外延不变 |
+
+IP-IV-C（IP71–IP80，多跳归属与精确组合），详见 [`ip-v8.md`](ip-v8.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPAttrComp.acomp_assoc`、`IPAttrComp.acomp_id_wf`、`IPAttrComp.acomp_id_needs_wf` | 二元归属复合结合；`rdiag` 只在有界位置上是恒等 | `AttrWF` |
+| `IPAttrComp.acomp_unique`、`IPAttrComp.acomp_excl`、`IPAttrComp.acomp_order`、`IPAttrComp.acomp_exists`、`IPAttrComp.acomp_exists_needs_bound` | 唯一、排他、保序无条件封闭；存在需要第二段只读第一段产生的中间位置 | 中间界 |
+| `IPPathN.pathunique_segs`、`IPPathN.path_loses`、`IPPathN.pathunique_not_e3`、`IPInstance8.mid_writer_loss` | 逐段双重唯一 ⇒ 完整路径唯一；端到端三元归属唯一时中间写方仍可丢失，且不可表达 | P 外延不变 |
+| `IPMultiBridge.e2e3_e3`、`IPMultiBridge.e2ep_acompN`、`IPMultiBridge.e2e3_srcN`、`IPMultiBridge.e2e_origin_r_iff`、`IPMultiBridge.e2e_exclusive_r_iff` | `SDTransMulti.Path` 恰是 IP 多跳路径，投影恰是 n 重复合；`OwnerFaithful` 下等于 `srcN`；`E2EOriginR`、`E2EExclusiveR` 恰是复合归属的共享见证存在与排他 | `OwnerFaithful`（仅 `srcN`） |
+| `IPSeqRIComp.seqri_acomp`、`IPSeqRIComp.seqri_acomp_needs_agree`、`IPSeqRIComp.seqri_N` | 逐段 `SeqRI` 组合为复合策略上的 `SeqRI`；中间读法不一致时不组合 | 共享中间内容映射与计数 |
+| `IPMultiBridge.chain_ri`、`IPInstance8.toy_chain_ri` | 逐跳 `RequestIntegrity` ⇒ SD 关于 `srcN n` 的端到端 `RequestIntegrity`；非空 | `OwnerFaithful` |
+| `IPMultiBridge.level2_not_level3`、`IPMultiBridge.seq_not_level2`、`IPMultiBridge.seq_level2_fixed` | 实际中间消息作见证 ⊊ 存在中间消息 ⊊ `Conforms (seq P Q)`；后两者在授权固定保留字段时相等 | `AFixes`（充分不必要） |
+| `IPSeqRIComp.listri_not_local`、`IPAttrComp.acomp_not_reflect`、`IPMultiBridge.e2e_not_local_ip` | 端到端完整性不给出逐跳完整性 | — |
 
 ---
 

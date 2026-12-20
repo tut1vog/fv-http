@@ -332,6 +332,7 @@
 | `theories/ILProfile.v` | IL61–IL70：`be_spec` 在 profile 序上的接受单调性、三层的传播方向、Persistent/Strong 归约到 `strict`、Weak 归约到 `lenient` 及反例、后缀稳定性与量化消除、`ilp_dec` 判定；导入 `Spec`、`Mono`、`Main`、`Prefix`、`ReqFwd`、`ILCore`；见 `docs/il-v7.md` |
 | `theories/ILSender.v` | IL71–IL80：语言投影、观测等价与三层 IL 的不变性、发送方饱和 `Sat`、对象层严格性（块长写出器、字段切分）与局部写出条件、投影桥、`Sat qw_ok ⊊ ILp fam_spec` 的字节层见证、规范 Content-Length 与 chunked 片段上的精确刻画 |
 | `theories/ILSyntax.v` | IL81–IL90：声明式观察请求语言 `ObsReq` 与 strict 接受的桥、`ILp fam_spec` 的声明式充要条件、可表示语言的区分、独立发送方字节语法 `SendBO`（含块长一致性）、可靠性与构造性重建、`Sat qw_ok` 的刻画、声明式层的包含证明 |
+| `theories/ILRecv.v` | IL91–IL100：独立接收语法（语法树 `rtree`、合法性 `RValid`）、可靠性与完备性 `RecvBO = ObsReq`、无歧义、规范性子句与 `SendBO = RecvBO ∩ Canonical`、缺口的七类穷尽独立分解与逐类见证、`recv_closure` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v8.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
 | `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v9.md` 引用的名字存在 |
 | `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、`INVInterval` 只依赖 `INVCore`、`INVEvent`、`INVChain` 与 `SDGeneric`、节假设不出现不变量或模拟、`INVOblig` 只依赖 `INVCore`、`INVEvent`、`INVChain`、`INVJoint` 只依赖 `INVCore` 与 `INVOblig`、`docs/inv-v1.md` 到 `docs/inv-v7.md` 引用的名字存在 |
@@ -371,7 +372,12 @@
 | `theories/IPSeqIntent.v` | IP69：带身份的意图解释、带身份诱导关系、身份部分由归属给出的授权；`SeqRI` = 授权可靠性 ∧ 部分单射；唯一与排他不是保持性质 |
 | `theories/IPSDBridge.v` | IP61–IP69 桥接：由 SD 构造 `Origin3`；`E2EOrigin`、`E2EExclusive`、`CommitSemIntegrity`、`RequestIntegrity` 与 IP 归属性质的正式对应（只导入 SD，不修改） |
 | `theories/IPInstance7.v` | IP70 桥接：小跳 `Hdup`、`H0u`；投影损失、`Exclusive` 不可表达、各前提与合取项的最小性反例、非空实例 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v7.md` 引用的名字存在 |
+| `theories/IPAttrComp.v` | IP72、IP73、IP79：二元归属复合 `acomp`；结合律与有界恒等律；逐性质封闭条件与反例；复合对每段的反推；见 `docs/ip-v8.md` |
+| `theories/IPPathN.v` | IP74、IP80：n 重复合 `acompN`、位置路径、三元路径 `Path3`、端到端三元归属 `E3`；n 跳封闭；三层唯一与路径投影损失 |
+| `theories/IPSeqRIComp.v` | IP76、IP78–IP80：`mcomp` 与实际中间见证 `PairsInVia`；`SeqRI` 组合与中间内容一致性条件；`ListRI`；带身份意图形式的组合；局部与全局；n 跳 |
+| `theories/IPMultiBridge.v` | IP75、IP77–IP79 桥接：`SDTransMulti.Path`、`srcN`、`E2EOriginR`、`E2EExclusiveR` 与 IP 多跳归属的对应；逐跳 `RequestIntegrity` 的组合；`HopSpec` 的三个层次（只导入 SD，不修改） |
+| `theories/IPInstance8.v` | IP80 桥接：SDTransMulti 三跳模型上的非空组合；中间跳非 `WellAnchored` 的写方丢失；`srcN` 需要忠实属主函数 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v8.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |

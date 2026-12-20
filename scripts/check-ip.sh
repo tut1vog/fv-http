@@ -6,17 +6,20 @@
 # other, and only the bridges theories/IPBridge.v,
 # theories/IPAuthBridge.v (IP-III-B: HopSpec / Conforms),
 # theories/IPSDBridge.v and theories/IPInstance7.v (IP-IV-B: SD's
-# request integrity against multi-message IP) import SD modules; the
+# request integrity against multi-message IP), theories/IPMultiBridge.v
+# and theories/IPInstance8.v (IP-IV-C: SDTransMulti's chains against
+# n-hop IP attribution) import SD modules; the
 # theorem names docs/ip-v1.md (IP-I), docs/ip-v2.md (IP-II-A),
 # docs/ip-v3.md (IP-II-B), docs/ip-v4.md (IP-III-A), docs/ip-v5.md
-# (IP-III-B), docs/ip-v6.md (IP-IV-A) and docs/ip-v7.md (IP-IV-B) cite
+# (IP-III-B), docs/ip-v6.md (IP-IV-A), docs/ip-v7.md (IP-IV-B) and
+# docs/ip-v8.md (IP-IV-C) cite
 # exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
 
 # The bridge allow-list: the only IP files that may import non-IP FvHttp modules.
-BRIDGES="theories/IPBridge.v theories/IPAuthBridge.v theories/IPSDBridge.v theories/IPInstance7.v"
+BRIDGES="theories/IPBridge.v theories/IPAuthBridge.v theories/IPSDBridge.v theories/IPInstance7.v theories/IPMultiBridge.v theories/IPInstance8.v"
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IP*.v; then
   echo "error: unfinished proof or axiom in theories/IP*.v" >&2
   exit 1
@@ -44,12 +47,12 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIP.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIP.v")
-[ "$n" -ge 762 ] || { echo "error: only $n IP results found" >&2; exit 1; }
+[ "$n" -ge 889 ] || { echo "error: only $n IP results found" >&2; exit 1; }
 check_closed "intent-preservation" "$tmp/CheckIP.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md docs/ip-v4.md docs/ip-v5.md docs/ip-v6.md docs/ip-v7.md; do
+for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md docs/ip-v4.md docs/ip-v5.md docs/ip-v6.md docs/ip-v7.md docs/ip-v8.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
