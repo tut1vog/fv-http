@@ -1,5 +1,7 @@
 # 意图保持（IP）：第五阶段 A 报告（IP91–IP100）：H2/H3→H1 联合执行上的资源敏感意图保持
 
+> **IP v1.0 — Frozen**（IP-VI-B）：本报告是冻结基线的一部分，原文保留；总结、信息损失表、假设审计与开放问题登记见 [`intent-preservation-summary.md`](intent-preservation-summary.md)。
+
 问题：IP-IV-D 证明了 `RequestIntegrity ⇔ LinearSound`（`IPLinearBridge.ri_linear`）。这个抽象等价能否落到 fv-http 已有的 HTTP 模型上——nginx 把 HTTP/2 或 HTTP/3 请求翻译为 HTTP/1.1、经中间方到后端的联合执行（`SDChainInt.h2_joint_chain_integrity`、`SDChainInt.h3_joint_chain_integrity`）——并且归属关系必须是模型**实际**的归属，而不是为证明方便另选的关系？
 
 回答（限定在形式化模型与明确前提之内）：

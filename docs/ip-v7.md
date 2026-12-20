@@ -1,5 +1,7 @@
 # 意图保持（IP）：第四阶段 B 报告（IP61–IP70）：SD 边界定义与多消息 IP 的形式对应
 
+> **IP v1.0 — Frozen**（IP-VI-B）：本报告是冻结基线的一部分，原文保留；总结、信息损失表、假设审计与开放问题登记见 [`intent-preservation-summary.md`](intent-preservation-summary.md)。
+
 问题：能否把 SD 独立建立的请求完整性理论（`SDSemPolicy.CommitSemIntegrity`、`SDAudit.RequestIntegrity`）**严格还原**为一个带消息身份与归属的、更一般的意图保持理论的实例，而不是通过把 SD 定义塞进新定义得到平凡等价？
 
 回答（限定在形式化模型与明确前提之内）：
