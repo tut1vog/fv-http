@@ -288,35 +288,56 @@ jobs:
       NIXPKGS_ALLOW_UNFREE: "1"
     steps:
       - uses: actions/checkout@v4
+      # A run on main or a pull request may have been planned while an
+      # earlier run on main was still building: if that run has since verified
+      # the same inputs, take its result instead of building (docs/ci.md §3).
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        with:
+          path: .vst-ledger/nginx
+          key: vst-ledger-v1-nginx-${{ github.run_id }}-late
+          restore-keys: vst-ledger-v1-nginx-
+      - name: Verified since this run was planned?
+        id: late
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          mkdir -p .vst-ledger
+          python3 scripts/vst/vstplan.py reuse "${{ matrix.target }}" --ledger .vst-ledger --out /tmp/vst-out
       - uses: cachix/install-nix-action@v31
+        if: steps.late.outputs.reused != 'true'
         with:
           extra_nix_config: |
             extra-substituters = file:///tmp/nix-nginx?trusted=1
             require-sigs = false
       - uses: actions/cache/restore@v4
+        if: steps.late.outputs.reused != 'true'
         id: tc
         with:
           path: /tmp/nix-nginx
           key: nix-nginx-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
       - name: Toolchain (Rocq 9.1.1, VST 2.17, CompCert 3.18 arm64-macosx)
+        if: steps.late.outputs.reused != 'true'
         run: |
           nix build --impure --no-link --print-out-paths .#nginx-toolchain
           nix develop --impure .#nginx --command sh -c 'echo "$FV_NGINX_TOOLCHAIN"; rocq --version; clightgen -version; clightgen-x86_64-linux -version'
       - name: Save the toolchain
         continue-on-error: true
-        if: steps.tc.outputs.cache-hit != 'true'
+        if: steps.late.outputs.reused != 'true' && (steps.tc.outputs.cache-hit != 'true')
         run: |
           sudo "$(command -v nix)" copy --to file:///tmp/nix-nginx $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#nginx-toolchain) | grep -E "compcert|VST|clightgen|nginx-vst")
           sudo chown -R "$(id -u):$(id -g)" /tmp/nix-nginx
       - uses: actions/cache/save@v4
         continue-on-error: true
-        if: steps.tc.outputs.cache-hit != 'true'
+        if: steps.late.outputs.reused != 'true' && (steps.tc.outputs.cache-hit != 'true')
         with:
           path: /tmp/nix-nginx
           key: nix-nginx-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
       - name: nginx 1.31.10 source for the verbatim extraction scripts
+        if: steps.late.outputs.reused != 'true'
         run: echo "NGINX_SRC=$(implementations/nginx/tools/nginx-src.sh /tmp/nginx-src)" >> "$GITHUB_ENV"
       - name: Build and audit ${{ matrix.name }}
+        if: steps.late.outputs.reused != 'true'
         run: nix develop --impure .#nginx --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
       - uses: actions/upload-artifact@v4
         if: always()
@@ -346,31 +367,51 @@ jobs:
       NIXPKGS_ALLOW_UNFREE: "1"
     steps:
       - uses: actions/checkout@v4
+      # A run on main or a pull request may have been planned while an
+      # earlier run on main was still building: if that run has since verified
+      # the same inputs, take its result instead of building (docs/ci.md §3).
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        with:
+          path: .vst-ledger/haproxy
+          key: vst-ledger-v1-haproxy-${{ github.run_id }}-late
+          restore-keys: vst-ledger-v1-haproxy-
+      - name: Verified since this run was planned?
+        id: late
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          mkdir -p .vst-ledger
+          python3 scripts/vst/vstplan.py reuse "${{ matrix.target }}" --ledger .vst-ledger --out /tmp/vst-out
       - uses: cachix/install-nix-action@v31
+        if: steps.late.outputs.reused != 'true'
         with:
           extra_nix_config: |
             extra-substituters = file:///tmp/nix-hap?trusted=1
             require-sigs = false
       - uses: actions/cache/restore@v4
+        if: steps.late.outputs.reused != 'true'
         id: tc
         with:
           path: /tmp/nix-hap
           key: nix-hap-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', 'implementations/haproxy/compcert-8135de0.patch') }}
       - name: Toolchain (Rocq 9.1.1, VST 2.17, CompCert 3.18 x86_64-linux)
+        if: steps.late.outputs.reused != 'true'
         run: nix build --impure --no-link .#haproxy-toolchain
       - name: Save the toolchain
         continue-on-error: true
-        if: steps.tc.outputs.cache-hit != 'true'
+        if: steps.late.outputs.reused != 'true' && (steps.tc.outputs.cache-hit != 'true')
         run: |
           sudo "$(command -v nix)" copy --to file:///tmp/nix-hap $(nix-store -qR $(nix build --impure --no-link --print-out-paths .#haproxy-toolchain) | grep -E "compcert|VST|haproxy-vst")
           sudo chown -R "$(id -u):$(id -g)" /tmp/nix-hap
       - uses: actions/cache/save@v4
         continue-on-error: true
-        if: steps.tc.outputs.cache-hit != 'true'
+        if: steps.late.outputs.reused != 'true' && (steps.tc.outputs.cache-hit != 'true')
         with:
           path: /tmp/nix-hap
           key: nix-hap-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', 'implementations/haproxy/compcert-8135de0.patch') }}
       - name: Build and check ${{ matrix.target }}
+        if: steps.late.outputs.reused != 'true'
         run: nix develop --impure .#haproxy --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
       - uses: actions/upload-artifact@v4
         if: always()
@@ -396,14 +437,34 @@ jobs:
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
+      # A run on main or a pull request may have been planned while an
+      # earlier run on main was still building: if that run has since verified
+      # the same inputs, take its result instead of building (docs/ci.md §3).
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        with:
+          path: .vst-ledger/curl
+          key: vst-ledger-v1-curl-${{ github.run_id }}-late
+          restore-keys: vst-ledger-v1-curl-
+      - name: Verified since this run was planned?
+        id: late
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          mkdir -p .vst-ledger
+          python3 scripts/vst/vstplan.py reuse "${{ matrix.target }}" --ledger .vst-ledger --out /tmp/vst-out
       - uses: cachix/install-nix-action@v31
+        if: steps.late.outputs.reused != 'true'
       - uses: actions/cache@v4
+        if: steps.late.outputs.reused != 'true'
         with:
           path: implementations/curl/_deps
           key: curl-deps-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock', 'implementations/curl/setup.sh') }}
       - name: Toolchain (implementations/curl/setup.sh)
+        if: steps.late.outputs.reused != 'true'
         run: nix develop .#vst --command bash implementations/curl/setup.sh
       - name: Build ${{ matrix.target }}
+        if: steps.late.outputs.reused != 'true'
         run: nix develop .#vst --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
       - uses: actions/upload-artifact@v4
         if: always()
