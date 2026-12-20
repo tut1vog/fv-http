@@ -83,7 +83,7 @@ Theorem h1_intrinsic_framing :
 
 它在什么级别上是内在的：`Allowed` 的接受分支 `Req lenient_req` 包含 RFC 给接收方的 MAY 选择，也包含接收方 SHOULD 的两种取值（例如 RFC 9112 §2.2「SHOULD 忽略请求行前至少一个空行」，`skip_leading_empty` 两种取值都在内），也排除了 MUST 禁止的读法。所以这是**相对 `Allowed` 的内在分帧性质**。将其归属于 RFC MUST 级符合性，需要额外的规范覆盖证明或明确的充分性假设。
 
-> **PS-F05 更正（PS-II-B）。** 原文写「所以这是 MUST 级的内在性质」。这一推理不成立：`Allowed` 包含若干 MAY/SHOULD 选择，只说明它不比 MUST 级更严格**在这些点上**，并不说明它覆盖全部 MUST 符合行为。`RfcReader`/`Allowed` 与 `SysConf LMust` 之间目前没有形式桥梁。PS-II-B 进一步给出反方向的证据：`Allowed` 拒绝 RFC 9112 §2.2（#10）、§3.2（#18）只以 SHOULD 要求拒绝的非文法输入（`PSH1Adequacy.allowed_rejects_ungrammatical`），所以在这些点上 `Allowed` 比 MUST-only 符合更严格。桥梁的形式见 `PSH1Adequacy.must_framing_if_bridge`，见 [`ps-v3.md`](ps-v3.md) PS29。
+> **PS-F05 更正（PS-II-B）。** 原文写「所以这是 MUST 级的内在性质」。这一推理不成立：`Allowed` 包含若干 MAY/SHOULD 选择，只说明它不比 MUST 级更严格**在这些点上**，并不说明它覆盖全部 MUST 符合行为。`RfcReader`/`Allowed` 与 `SysConf LMust` 之间目前没有形式桥梁。PS-II-B 进一步给出规范文本层面的反向证据：`Allowed` 拒绝 RFC 9112 §2.2（#10）、§3.2（#18）只以 SHOULD 要求拒绝的非文法输入（`PSH1Adequacy.allowed_rejects_ungrammatical`）；「MUST 级符合 ⊆ `Allowed`」因此记为 `UNKNOWN`（PS-F08）。桥梁的形式见 `PSH1Adequacy.must_framing_if_bridge`，见 [`ps-v3.md`](ps-v3.md) PS29。
 
 ## PS17 条件协议安全
 

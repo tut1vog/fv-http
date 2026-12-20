@@ -28,8 +28,10 @@
       cut short ([noreuse_weaker]) -- and #82 does not imply it
       ([noreuse_not_from_rfc82]).  [sender_not_enough_rfc82]: the
       PS-II-A witness that the sender alone is not enough survives.
-      [expect_not_should_robust]: the guarantee is not robust to valid
-      SHOULD exceptions in the sense of [PSAdequacy.SysConfJ].
+      [expect_not_should_robust]: the guarantee is not robust to every
+      unconstrained reason predicate of [PSAdequacy.SysConfJ]; this does
+      not show that some realistically valid SHOULD exception breaks
+      it.
     - PS28 [ob100_alphabet]: [ob100] is #100 (RFC 9112 §9.3) on the
       server-action alphabet: read the content, or close.  It also bans
       skipping on requests with no content, where #100 says nothing; on
@@ -43,8 +45,9 @@
       since adding one reader outside it breaks the property.
       [allowed_rejects_ungrammatical]: [Allowed] rejects input that
       RFC 9112 §2.2 (#10) and §3.2 (#18) only ask a server to reject
-      with a SHOULD, so [RfcReader] is stricter than MUST-only
-      conformance there.  [rfc_reader_should_choice]: and it contains a
+      with a SHOULD.  That is textual evidence that [RfcReader] is
+      stricter than MUST-only conformance there, not a proof: it would
+      also need a reader accepting such input that meets every MUST.  [rfc_reader_should_choice]: and it contains a
       reader that takes a SHOULD-error choice (#79), so it is not
       MUST+SHOULD conformance either. *)
 
@@ -251,7 +254,8 @@ Proof.
   constructor; [intros Hr Hb; exact (Hgen Hr Hb)|constructor].
 Qed.
 
-(** PS23 on the instance: not robust to valid SHOULD exceptions. *)
+(** PS23 on the instance: not robust to every unconstrained reason
+    predicate (not: to some realistically valid exception). *)
 Theorem expect_not_should_robust :
   ~ (forall J, Intrinsic (SysConfJ J xobls) (XSafe strict)).
 Proof. intros H. apply expect_not_intrinsic_must. apply should_robust_iff_must, H. Qed.

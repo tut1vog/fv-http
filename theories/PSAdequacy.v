@@ -19,8 +19,12 @@
       between two readings: no valid reason ever, which is PS-II-A's
       [SysConf LFull] ([sysconfj_none]), and a valid reason always, which
       is [SysConf LMust] ([sysconfj_all]).  A guarantee that holds
-      whatever the valid reasons are is exactly a MUST-level guarantee
-      ([should_robust_iff_must]).  So the gap between [LFull] and [LMust]
+      for every unconstrained reason predicate [J] is exactly a
+      MUST-level guarantee ([should_robust_iff_must]).  [J] ranges over
+      all predicates, the always-true one included, so this is not a
+      statement about the reasons RFC 2119 would accept as valid; that
+      needs an explicit admissibility assumption
+      ([PSRealize.AdmRobust]).  So the gap between [LFull] and [LMust]
       bounds the RFC's SHOULD semantics; it is not that semantics.
     - PS24 [tstatus], [TRel], [Unrep]: a formal predicate [F] on a
       carrier [B] against a requirement [S] on richer behaviours [U],
@@ -135,8 +139,9 @@ Proof.
     intros o Ho. destruct (H o Ho) as [Hm _]. split; [exact Hm|intros _; right; exact I].
 Qed.
 
-(** A guarantee robust to every choice of valid reasons is exactly a
-    MUST-level guarantee. *)
+(** A guarantee robust to every unconstrained reason predicate is
+    exactly a MUST-level guarantee.  Not every such [J] is a valid
+    reason in the sense of RFC 2119 (PS-F07). *)
 Theorem should_robust_iff_must os phi :
   (forall J, Intrinsic (SysConfJ J os) phi) <-> Intrinsic (SysConf LMust os) phi.
 Proof.

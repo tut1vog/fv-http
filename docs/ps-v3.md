@@ -67,9 +67,9 @@ BCP 14 对 SHOULD 的定义是：在特定情况下可能存在忽略它的合�
 | 推荐，合理理由可以随时出现 | `J = ⊤` | `SysConf LMust` | `sysconfj_all` |
 | RFC 原意：存在未列举的合理例外 | 某个未知的 `J` | 介于两者之间 | `sysconfj_between` |
 
-- 对**任意**合理理由都成立的保证，恰好就是 MUST 级保证（`should_robust_iff_must`）。
+- 对所有不受约束的理由谓词 J 均成立的安全保证，等价于 MUST 级保证。现实中哪些理由可被视为合理，需要额外的 Admissible J 假设（`should_robust_iff_must`；PS-F07 更正：原文写「对任意合理理由都成立」，但 `J` 是不受约束的谓词，含恒真的 `J`，不等于 RFC 2119 所说的、经过理解与权衡的合理理由）。带显式可接受性假设 `Adm` 的版本见 [`ps-v4.md`](ps-v4.md) 的 `PSRealize.AdmRobust`。
 - 所以 PS-II-A 的 `LFull` 是 SHOULD 的「强化合同」读法，`LMust` 是最弱的读法；两者之差给出 SHOULD 语义的上下界，**不是** SHOULD 语义本身。`expect_level` 区分的是这两个极端读法，不是 RFC 的 MUST/SHOULD 分界（PS-F06）。
-- 实例：Expect 的保证对合理的 SHOULD 例外不稳健（`PSH1Adequacy.expect_not_should_robust`）。
+- 实例：Expect 的保证不是对所有不受约束的理由谓词都稳健（`PSH1Adequacy.expect_not_should_robust`）。这不说明存在一个现实中合理的 SHOULD 例外使保证失效（PS-F07）。
 
 ## PS24 翻译关系
 
@@ -166,15 +166,15 @@ PS-II-A 的 Expect 载体是 `xbeh = list (qwrite × cact) × (nat → sact)`：
 | 关系 | 状态 | 说明 |
 | --- | --- | --- |
 | `Allowed` ⊆ MUST 级符合集合 | `UNKNOWN`（有部分证据） | 在 24 个决策点上与 MUST 级一致；其余点上需要逐条证明 `Req lenient_req` 满足 RFC 9112 的全部 MUST，fv-http 尚无形式化的 MUST 符合集合 |
-| MUST 级符合集合 ⊆ `Allowed` | **不成立**（依据 RFC 条款分类） | 非文法输入在 RFC 中只是 SHOULD 拒绝，MUST-only 符合的服务器可以接受它，而 `Allowed` 不接受（`allowed_rejects_ungrammatical`）。所以相对 MUST 级，`Allowed` 是强化翻译的候选 |
+| MUST 级符合集合 ⊆ `Allowed` | `UNKNOWN`，已有规范文本层面的反向证据，但尚无完整的符合性证明 | `allowed_rejects_ungrammatical` 只证明：接受非文法输入 `x_badm` 的读方不符合 `Allowed`。要得到「不成立」，还缺一个独立前提：存在满足全部相关 MUST 义务、并且接受这类输入的读方。RFC 9112 §2.2（#10）对一般的非文法请求只用 SHOULD，RFC 9110 §2.4 也允许在没有特别规定时尝试恢复无效协议元素，这些是反向证据，但不足以证明这样的完整读方符合全部 MUST（PS-F08 更正：原文标为「不成立」）。所以「相对 MUST 级，`Allowed` 是强化翻译」只是候选 |
 | `Allowed` 与 MUST+SHOULD 级符合集合 | 不可比或弱化，`UNKNOWN` | `Allowed` 含违反 SHOULD 的读方（`rfc_reader_should_choice`），所以不包含于它；反向包含未知 |
-| PS-I 分帧结论在 RFC MUST 级的地位 | `UNKNOWN` | 按 PS25，强化翻译下的正面保证不自动迁移；需要 MUST 符合读方 ⊆ `RfcReader`（或 ⊆ `Covered`）的桥梁，而上一行说明完整的 ⊆ `RfcReader` 不成立。较弱的 ⊆ `Covered` 是否成立未知 |
+| PS-I 分帧结论在 RFC MUST 级的地位 | `UNKNOWN` | 按 PS25，强化翻译下的正面保证不自动迁移；需要 MUST 符合读方 ⊆ `RfcReader`（或 ⊆ `Covered`）的桥梁；两者都是 `UNKNOWN`，并且前者有规范文本层面的反向证据（PS-F08） |
 
 ## PS30 保证的重新归属
 
 | 结论 | PS-II-A 的归属 | PS-II-B 的归属 |
 | --- | --- | --- |
-| `Ambiguity.req_unique`、`PSH1.h1_coaccept_unique` | 相对 `Allowed`，MUST 级内在 | 模型中任意两个 profile 的性质；经 `h1_intrinsic_framing` 成为**相对 `Allowed` 的内在分帧性质**。RFC MUST 级：`UNKNOWN`，需要桥梁（`must_framing_if_bridge`）；完整的 MUST ⊆ `Allowed` 不成立（PS29） |
+| `Ambiguity.req_unique`、`PSH1.h1_coaccept_unique` | 相对 `Allowed`，MUST 级内在 | 模型中任意两个 profile 的性质；经 `h1_intrinsic_framing` 成为**相对 `Allowed` 的内在分帧性质**。RFC MUST 级：`UNKNOWN`，需要桥梁（`must_framing_if_bridge`）；MUST ⊆ `Allowed` 为 `UNKNOWN`，有反向证据（PS29，PS-F08 更正） |
 | `PSH1Conform.h1_intrinsic_framing` | MUST 级内在 | 同上（PS-F05） |
 | `PSH1.ps1_conditional_framing` | 条件（前提 `Covered`） | 不变；它正是桥梁的较弱形式（`must_framing_if_covered`） |
 | `PSH1Conform.rfc_reject_breaks_model_property` | M ⊆ S 不迁移的实例 | 不变；见证在 S 内，沿任何方向都成立 |

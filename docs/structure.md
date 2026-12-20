@@ -454,6 +454,8 @@
 | `theories/PSConform.v` | PS11–PS14、PS16–PS19：义务强度、符合性级别与角色；规范、模型、实现三层行为集合的迁移；三类保证的定义、关系与反例 |
 | `theories/PSH1Conform.v` | PS13–PS20 的 fv-http 实例：`RfcReader`（符合 `Allowed`）、RFC 符合 ⇒ 覆盖、内在分帧定理、nginx/HAProxy 不被覆盖、Expect/100-continue 的按角色与强度的义务表 |
 | `theories/PSAdequacy.v` | PS21–PS25：RFC 要求的触发、例外与履行（`nreq`）；SHOULD 的合理理由语义（`SysConfJ`）；翻译关系（`TRel`）、不可表达（`Unrep`）与必然像、可能像；各关系下的迁移方向与反例 |
+| `theories/PSRealize.v` | PS31–PS38、PS-F07：可实现集合 `rsys`（PF 的 `Sys`）、受限观察 `Img`/`ObsEqW`、`BoxW`/`DiaW`、可表达性充要条件 `expressible_iff`、空观察类、观察精化 `Finer` 与迁移、受限保证与见证、`AdmRobust` |
+| `theories/PSH1Realize.v` | PS39：PS-II-B 关于 #82 与 Expect 的结论在可实现集合 `W` 上的改写 |
 | `theories/PSH1Adequacy.v` | PS26–PS29 的 fv-http 实例：审计注记 `xctx`；#82 不可表达、`ob82` 是强化翻译；按原文 #82 重新评价 Expect；`ob100` 的翻译；`Allowed` 与 MUST 级符合的桥梁 |
 | `docs/ps-v2.md` | PS-II-A 阶段报告：规范符合性与安全保证归属，PS-I 各结论的重新归属 |
 | `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |
