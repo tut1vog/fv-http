@@ -317,7 +317,10 @@
 | `theories/IPLift.v` | IP17–IP18：条件格与严格性、提升 ⇔ 细的充要条件及其转换形式、独立性必要的反例 |
 | `theories/IPFamily.v` | IP19：有限观察者族、族矩形下的提升、三比特奇偶例（两两保持不推出整体保持） |
 | `theories/IPInstance2.v` | IP20：关系读法（R ⊆ A×B 被投影唯一决定 ⇔ 细）、退化情形、非空实例汇总 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除 `IPBridge.v` 外只依赖 IP 文件、`docs/ip-v1.md` 与 `docs/ip-v2.md` 引用的名字存在 |
+| `theories/IPFLift.v` | IP21–IP27：有限族提升 `FLifts`、整体与两两独立、「至多一个维度有歧义」的三种形式、两两细 ⇒ 族提升、必要性、充要条件 `flifts_iff`、二元退化；见 `docs/ip-v3.md` |
+| `theories/IPFDep.v` | IP28：非独立观察者的边界：分裂独立 = 整体独立、XOR 族（两两独立不够）、重复与冗余成员 |
+| `theories/IPInstance3.v` | IP29：三比特族上的实例、奇偶不两两细、空族与单元素族等退化情形、非空实例汇总 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除 `IPBridge.v` 外只依赖 IP 文件、`docs/ip-v1.md`、`docs/ip-v2.md`、`docs/ip-v3.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |

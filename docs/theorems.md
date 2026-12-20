@@ -287,9 +287,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILCode.table_char` | 任意语言：必要条件为非空、前缀、一致；加可计算精确码表则充分 | 码表 |
 | `ILByte.qw_ok_code` | 写出器的写出是非空、观察一致、唯一可解码的前缀码 | — |
 
-## 9. 意图保持 IP（IP01–IP20）
+## 9. 意图保持 IP（IP01–IP30）
 
-除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）与 [`ip-v2.md`](ip-v2.md)（IP11–IP20）。
+除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）与 [`ip-v3.md`](ip-v3.md)（IP21–IP30）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -328,8 +328,22 @@ IP-II（IP11–IP20，观察者组合与语义关联），详见 [`ip-v2.md`](ip
 | `IPRect.unamb_l_lift`、`IPRect.thin_l_lift` | 单侧无歧义、单侧细即可提升 | — |
 | `IPLift.lifts_iff`、`IPLift.lift_iff_thin`、`IPLift.lifts_needs_indep` | 输入对所有目标都能提升 ⇔ 输入是细的；独立性不能去掉 | 独立、可判定 |
 | `IPLift.strict_chain`、`IPLift.jpair_strict` | 无歧义 ⊊ 交无歧义 ⊊ 细 ⊊ 矩形；成对条件链的严格性 | — |
-| `IPFamily.frect_lift`、`IPFamily.parity_not_joint` | 族矩形下逐项 ⇒ 族联合；三个字段时两两保持不推出整体保持 | 族非空 |
+| `IPFamily.frect_lift`、`IPFamily.parity_not_joint` | 族矩形下逐项 ⇒ 族联合；三个字段时两两（联合）保持不推出整体保持 | 族非空 |
 | `IPInstance2.rel_det_iff`、`IPInstance2.ip2_nonvacuous` | 关系被投影唯一决定 ⇔ 细；IP-II 各定义的非空实例 | 相等可判定 |
+
+IP-II-B（IP21–IP30，有限观察者族的完整刻画），详见 [`ip-v3.md`](ip-v3.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPFLift.fthin_flifts` | 任意两个不同位置都 `JThin` ⇒ 族提升 | 族非空 |
+| `IPFLift.flifts_thin` | 族提升 ⇒ 任意两个不同位置都 `JThin` | 整体独立、可判定 |
+| `IPFLift.flifts_iff`、`IPFLift.flifts_iff_one`、`IPFLift.flifts_iff_lifts` | 族提升 ⇔ 两两细 ⇔ 存在一个维度其余都无歧义 ⇔ 两两二元提升 | 族非空、整体独立、可判定；存在形式另需歧义可判定 |
+| `IPFLift.fone_fthin`、`IPFLift.fthin_fone`、`IPFLift.notwo_fthin` | 「至多一个维度有歧义」三种形式之间的蕴含 | 分别：无、歧义可判定、等价关系可判定 |
+| `IPFLift.findep_pindep`、`IPFDep.findep_iff_split` | 整体独立 ⇒ 两两独立；整体独立 = 每个位置与其余之交独立 | — |
+| `IPFLift.flifts_two`、`IPFLift.lifts_iff_via_family` | 二元退化与 IP18 一致 | — |
+| `IPFLift.flifts_nil` | 空族提升 ⇔ 意图空间为空 | — |
+| `IPFDep.xor_boundary`、`IPFDep.dup_boundary` | 两两独立不足以得到必要性；重复成员提升而不两两细 | — |
+| `IPInstance3.parity_not_fthin`、`IPInstance3.ip3_nonvacuous` | 奇偶消息不两两细；IP-II-B 各定义的非空实例 | — |
 
 ---
 
