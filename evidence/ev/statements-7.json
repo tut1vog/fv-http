@@ -1,0 +1,34 @@
+{
+  "schema": "EV-FINAL 勘误行（docs/ev-protocol-v7.md 第 2 节）",
+  "protocol": "v7",
+  "rows": [
+    {
+      "id": "ST7-001",
+      "amends": "ST-044",
+      "kind": "theorem",
+      "target": "ImplSecure.impl_no_smuggle",
+      "verdict": "MISSTATED",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "OK",
+        "conclusion": "ISSUE"
+      },
+      "issue": "EV-F12：登记把 k_fwd 写成「nginx 第 i 次转发」。ImplConn.kst 的 k_fwd 是客户端写出的请求，nginx 转发的是 n_fq；结论是后端第 i 个请求与客户端第 i 次写出满足 R_chain。EV-VI 的 ST-044 误判为 ACCURATE。",
+      "correction": "ImplSecure.impl_no_smuggle@2"
+    },
+    {
+      "id": "ST7-002",
+      "amends": "ST-058",
+      "kind": "contribution",
+      "target": "CT-03",
+      "verdict": "MISSTATED",
+      "checks": {
+        "quantifier": "OK",
+        "premises": "ISSUE",
+        "conclusion": "ISSUE"
+      },
+      "issue": "(1) 省略排中律前提（bv_iff_readings、core_readings 都以 LEM 为前提）；(2) 「三种读法可以单独出现」只登记了 hidden_only 一个见证；(3) novelty_basis 写「相互独立」，而 readings_overlap 表明三种读法可以在同一历史中同时出现，只在同一条读出消息上 Hidden 与 Overread 互斥（EV-F09）。 EV-F13：EV-VI 的更正 CT-03.2 仍把 DupRead 写成「两次读同一写出」；定义是两个不同位置的读出具有相同起点，不要求起点对应写出。",
+      "correction": "CT-03.3"
+    }
+  ]
+}

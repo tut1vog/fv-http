@@ -45,6 +45,24 @@ EV-V（docs/ev-protocol-v5.md）另加：
  25. EV-V 轮次的主张不得含受控实验或效率表述；
  26. docs/ev-v5.md 的汇总块与数据一致。
 
+EV-VI（docs/ev-protocol-v6.md）另加：
+ 27. final-6.json、statements-6.json、comparison-2.json 与协议 v6 整文件冻结；
+ 28. EV51：范围中的协议哈希与冻结登记一致，纳入全部已冻结的早期轮次；
+ 29. EV52：有效定理、贡献与 EV-V 主张逐条核对；MISSTATED 必须有取代旧条目的更正（EV-F10）；
+ 30. EV-F09：术语依据存在，全称读法需要 general 定理，B2 有未被支持的术语时增量为 UNKNOWN；
+ 31. EV-F11：评分维度分开登记、不合计、不要求单调，MACHINE 需要形式引用，变化有 rescoring；
+ 32. EV53：创新等级不升、不出现 N4、N3 保留优先性限制；
+ 33. EV56：否定性结果全覆盖，类别与来源一致；
+ 34. EV57、EV58：四类效度、证据索引覆盖、命令脚本存在、外部审阅状态；
+ 35. EV59、EV60：对外主张类别、三条暂缓主张、五个最终问题与闭合；
+ 36. EV-VI 轮次的结果不得依赖被取代的贡献；docs/ev-v6.md 的汇总块与数据一致。
+
+EV-FINAL（docs/ev-protocol-v7.md）另加：
+ 37. 规则 27–36 作用于最新版本：comparison-3.json、final-7.json，以及合并 statements-7.json 勘误行后的核对；
+ 38. 勘误行的 amends 指向 statements-6.json 中同一对象的行；
+ 39. 最终评价的范围与否定覆盖包括它的协议之前的全部已冻结轮次；
+ 40. 闭合保持 CLOSED / EV v1.0，重开条件不含「其他分支新增定理」。
+
 用法：
   python3 scripts/check-ev.py                 # 检查
   python3 scripts/check-ev.py --write-summary # 重新生成 docs/ev-v1.md 的汇总块
@@ -70,11 +88,11 @@ NGX = os.path.join(ROOT, "implementations", "nginx")
 
 def frozen_files():
     out = []
-    for rel in ["docs/ev-protocol.md", "docs/ev-protocol-v2.md", "docs/ev-protocol-v3.md", "docs/ev-protocol-v4.md", "docs/ev-protocol-v5.md"]:
+    for rel in ["docs/ev-protocol.md", "docs/ev-protocol-v2.md", "docs/ev-protocol-v3.md", "docs/ev-protocol-v4.md", "docs/ev-protocol-v5.md", "docs/ev-protocol-v6.md", "docs/ev-protocol-v7.md"]:
         if os.path.exists(os.path.join(ROOT, rel)):
             out.append(rel)
     for name in sorted(os.listdir(EV)):
-        if re.fullmatch(r"(facts|controls|implementation|comparison|term-deps)(-\d+)?\.json", name):
+        if re.fullmatch(r"(facts|controls|implementation|comparison|term-deps|statements|final)(-\d+)?\.json", name):
             out.append("evidence/ev/" + name)
     return out
 
@@ -131,7 +149,7 @@ STRENGTH = ["NONE", "STATED", "TESTED", "CONDITIONAL_PROOF", "PROOF"]
 PRECISION_DIMS = ["quantifier", "scope", "premises", "conclusion"]
 INC_TYPES = ["THEORY_CANDIDATE", "EXPLANATORY", "ASSURANCE", "CONDITIONAL_ASSURANCE", "NEGATIVE", "NONE"]
 V5_FORBIDDEN = ["受控实验", "效率提升", "更快发现"]
-V5PLUS = ("v5",)
+V5PLUS = ("v5", "v6")
 LINK_RANK = {"A": 0, "L1": 1, "L2": 2, "L3": 3}
 EDGE_KINDS = ["kernel", "source_scan", "shared_source", "manual", "premise"]
 R3_PARTS = ["R3a", "R3b", "R3c", "R3d"]
@@ -316,6 +334,33 @@ def main():
              if re.fullmatch(r"implementation(-\d+)?\.json", n)]
     tdeps = load("term-deps.json") if os.path.exists(os.path.join(EV, "term-deps.json")) else {}
     cmp_ = load("comparison.json") if os.path.exists(os.path.join(EV, "comparison.json")) else {}
+    opt = lambda n: load(n) if os.path.exists(os.path.join(EV, n)) else {}
+    st6, cmp2, fin = opt("statements-6.json"), opt("comparison-2.json"), opt("final-6.json")
+    cmp2_sup = cmp2.get("supersedes") == "comparison.json"
+    cmp_all = [d for d in (opt("comparison-2.json"), opt("comparison-3.json")) if d]
+    # protocol v7 (rule 37): v6 rules act on the latest version of each file.  Errata rows in
+    # statements-7.json replace the statements-6.json row they amend (rule 38).
+    st7 = opt("statements-7.json")
+    if st7:
+        by_id = {r.get("id"): r for r in st6.get("rows", [])}
+        for r in st7.get("rows", []):
+            old = by_id.get(r.get("amends"))
+            if old is None or old.get("target") != r.get("target") or old.get("kind") != r.get("kind"):
+                err(f"{r.get('id')}: amends {r.get('amends')} is not a statements-6.json row about {r.get('target')} (protocol v7 rule 38)")
+        gone = {r.get("amends") for r in st7.get("rows", [])}
+        st6 = dict(st6, rows=[r for r in st6.get("rows", []) if r.get("id") not in gone] + st7.get("rows", []))
+    c3 = opt("comparison-3.json")
+    if c3:
+        if c3.get("supersedes") != "comparison-2.json":
+            err("comparison-3.json: must supersede comparison-2.json")
+        cmp2 = dict(c3, supersedes="comparison.json")
+    f7 = opt("final-7.json")
+    if f7:
+        if f7.get("supersedes") != "final-6.json":
+            err("final-7.json: must supersede final-6.json")
+        fin = f7
+    v6corr = {r.get("correction") for r in st6.get("rows", []) + opt("statements-6.json").get("rows", []) if r.get("correction")}
+    sup_pre6 = {c.get("supersedes") for c in cts if c.get("supersedes") and c.get("id") not in v6corr}
 
     ids = {}
     unique(sources, "sources", ids)
@@ -852,7 +897,9 @@ def main():
             if any(c is None for c in ctr_):
                 err(f"{iid}: unknown contribution in {inc.get('contributions')}")
                 ctr_ = [c for c in ctr_ if c]
-            live = [c for c in ctr_ if c.get("id") not in superseded]
+            # once comparison-2.json supersedes this file (protocol v6), later corrections of a
+            # contribution do not reopen the frozen v5 record; liveness is checked in comparison-2
+            live = [c for c in ctr_ if c.get("id") not in (sup_pre6 if cmp2_sup else superseded)]
             if ty == "THEORY_CANDIDATE" and not any(c.get("novelty_n") == "N3" for c in live):
                 err(f"{iid}: THEORY_CANDIDATE needs a live N3 contribution")
             if ty == "EXPLANATORY" and not any(c.get("novelty_n") in ("N2", "N3", "N4") for c in live):
@@ -898,6 +945,12 @@ def main():
             elif not isinstance(v_, (int, float)) or not c_.get("commit"):
                 err(f"{c_.get('id')}: value must be a number with the commit it was measured at, or UNKNOWN with a reason")
 
+    # --- EV-VI (protocol v6) ---
+    check_v6({"thms": thms, "thm": thm, "cts": cts, "ctm": ctm, "claims": claims, "clm": clm, "rounds": rounds,
+              "src": src, "fact": fact, "iaids": iaids, "sources": sources, "cmp_": cmp_, "st6": st6, "cmp2": cmp2, "fin": fin,
+              "impls": impls, "cmp_all": cmp_all})
+    cmpids |= {i.get("id") for d_ in cmp_all for k in ("answers", "increments", "negatives", "rescoring") for i in d_.get(k, [])}
+
     # --- independence (EV-F02) ---
     for rd in rounds:
         iv = indep.get(rd.get("round"))
@@ -942,19 +995,23 @@ def main():
                 if x not in ctl:
                     err(f"{rid}: unknown control {x}")
             check_formal(fm, rid)
-            if rd.get("protocol") in ("v2", "v3", "v4", "v5"):
+            if rd.get("protocol") in ("v2", "v3", "v4", "v5", "v6", "v7"):
                 for ref in list(fm) + list(c.get("formal_refs", [])):
                     if ref not in thm:
                         err(f"{rid}: {ref} is cited in a v2 round but has no entry in theorems.json")
             if not r.get("justification"):
                 err(f"{rid}: no justification")
-            if rd.get("protocol") in ("v3", "v4", "v5") and r.get("contribution"):
+            if rd.get("protocol") in ("v3", "v4", "v5", "v6", "v7") and r.get("contribution"):
                 ct = ctm.get(r["contribution"])
                 if ct is None:
                     err(f"{rid}: unknown contribution {r['contribution']}")
                 elif N_TO_NOVELTY.get(ct.get("novelty_n")) != n:
                     err(f"{rid}: novelty {n} does not match {ct['id']} {ct.get('novelty_n')} (expected {N_TO_NOVELTY.get(ct.get('novelty_n'))})")
-            if rd.get("protocol") in ("v3", "v4", "v5") and n == "THEORETICAL" and not r.get("contribution"):
+            # A result may not rest on a contribution that its own (latest) evaluation already superseded;
+            # results of earlier frozen rounds keep the contribution they cited when they were frozen.
+            if rd.get("protocol") in V6PLUS and rd.get("protocol") == rounds[-1].get("protocol") and r.get("contribution") and r["contribution"] in {x.get("supersedes") for x in cts}:
+                err(f"{rid}: a v6 result cannot rest on the superseded contribution {r['contribution']}")
+            if rd.get("protocol") in ("v3", "v4", "v5", "v6", "v7") and n == "THEORETICAL" and not r.get("contribution"):
                 err(f"{rid}: THEORETICAL in a v3 round needs an N3/N4 contribution record")
             # Rule 3: versions.
             hist = c.get("subject") == "historical_impl" or c.get("version_alignment") == "different"
@@ -1199,6 +1256,26 @@ def main():
                 else:
                     err("docs/ev-v5.md: summary block out of date (run scripts/check-ev.py --write-summary)")
 
+    if st6 or fin:
+        s6 = make_summary6(rounds, st6, cmp2, fin, clm)
+        try:
+            with open(REPORT6, encoding="utf-8") as f:
+                doc6 = f.read()
+        except OSError:
+            doc6 = None
+        b6, e6 = "<!-- ev6-summary:begin -->\n", "<!-- ev6-summary:end -->"
+        if doc6 is None or b6 not in doc6 or e6 not in doc6:
+            err("docs/ev-v6.md: missing or without summary markers")
+        else:
+            pre, rest = doc6.split(b6, 1)
+            cur, post = rest.split(e6, 1)
+            if cur != s6:
+                if write_summary:
+                    with open(REPORT6, "w", encoding="utf-8") as f:
+                        f.write(pre + b6 + s6 + e6 + post)
+                else:
+                    err("docs/ev-v6.md: summary block out of date (run scripts/check-ev.py --write-summary)")
+
     if errors:
         for e in errors:
             print("check-ev:", e)
@@ -1208,6 +1285,518 @@ def main():
     print(f"check-ev: ok ({len(sources)} sources, {len(facts)} facts, {len(controls)} controls, {len(claims)} claims, "
           f"{n} results, {len(thms)} theorem entries, {len(rems)} remediation items, {len(cts)} contributions)")
     return 0
+
+
+
+# --- EV-VI (protocol v6) ---
+FORMS = ["NL", "MATH", "MACHINE"]
+SCORE_DIMS = ["semantic_precision", "evidence_sufficiency", "factual_correctness"]
+INC_TYPES6 = INC_TYPES + ["UNKNOWN"]
+AUDIT_VERDICTS = ["ACCURATE", "IMPRECISE", "MISSTATED"]
+AUDIT_CHECKS = ["quantifier", "premises", "conclusion"]
+NEG_CLASSES = {"REFUTED": "refuted", "UNKNOWN": "insufficient_evidence", "OUT_OF_SCOPE": "out_of_model_scope"}
+VALIDITY = ["internal", "external", "construct", "evaluator_bias"]
+PUBLIC_CLASSES = ["PUBLIC", "CONDITIONAL", "NOT_YET"]
+NOT_YET_KEYS = ["original_breakthrough", "full_nginx_verification", "independent_real_finding"]
+PUBLIC_FORBIDDEN = ["原创理论突破", "完整验证", "独立确认", "独立专家验证", "首次"]
+FINAL_QS = ["FQ1", "FQ2", "FQ3", "FQ4", "FQ5"]
+FINAL_ANS = ["YES", "PARTLY", "NO", "UNKNOWN"]
+V6PLUS = ("v6", "v7")
+NRANK = {"N0": 0, "N1": 1, "N2": 2, "N3": 3, "N4": 4, "NA": -1}
+REPORT6 = os.path.join(ROOT, "docs", "ev-v6.md")
+
+
+def basis_ok(b, thm):
+    """A term's basis: a registered theorem, or def:Module.name declared in the sources."""
+    if b.startswith("def:"):
+        return formal_exists(b[4:])
+    return b in thm
+
+
+def check_v6(ctx):
+    thms, thm, cts, ctm, claims, clm, rounds, src, fact, iaids = (
+        ctx[k] for k in ("thms", "thm", "cts", "ctm", "claims", "clm", "rounds", "src", "fact", "iaids"))
+    st6, cmp2, fin = ctx["st6"], ctx["cmp2"], ctx["fin"]
+    tkeys = {thm_key(t) for t in thms}
+    t_sup = {t.get("supersedes") for t in thms if t.get("supersedes")}
+    c_sup = {c.get("supersedes"): c.get("id") for c in cts if c.get("supersedes")}
+    l_sup = {c.get("supersedes"): c.get("id") for c in claims if c.get("supersedes")}
+    live_cts = [c for c in cts if c.get("id") not in c_sup]
+    allres = {r.get("id"): (rd, r) for rd in rounds for r in rd.get("results", [])}
+    cmpdocs = {n: d for n, d in [("comparison.json", ctx["cmp_"])] + [(f"comparison-{i + 2}.json", d_) for i, d_ in enumerate(ctx.get("cmp_all", []))] if d}
+    fprot = (fin or {}).get("protocol")
+
+    # EV52 statement audit (rule 29)
+    misstated = []
+    if st6:
+        rows = st6.get("rows", [])
+        seen = {}
+        for r in rows:
+            rid, tg, k = r.get("id"), r.get("target"), r.get("kind")
+            if not rid or rid in seen:
+                err(f"statements-6.json: missing or duplicate id {rid!r}")
+            seen[rid] = r
+            if k not in ("theorem", "contribution", "claim"):
+                err(f"{rid}: kind {k} unknown")
+                continue
+            known = {"theorem": tkeys, "contribution": set(ctm), "claim": set(clm)}[k]
+            if tg not in known:
+                err(f"{rid}: unknown {k} {tg}")
+            v = r.get("verdict")
+            if v not in AUDIT_VERDICTS:
+                err(f"{rid}: verdict {v} not in {AUDIT_VERDICTS}")
+            chk = r.get("checks", {})
+            if any(chk.get(d) not in ("OK", "ISSUE") for d in AUDIT_CHECKS):
+                err(f"{rid}: checks must give OK or ISSUE for {AUDIT_CHECKS}")
+            issues = [d for d in AUDIT_CHECKS if chk.get(d) == "ISSUE"]
+            if v == "ACCURATE" and issues:
+                err(f"{rid}: ACCURATE although {issues} have issues")
+            if v in ("IMPRECISE", "MISSTATED"):
+                if not issues or not r.get("issue"):
+                    err(f"{rid}: {v} needs the failing checks and the issue")
+                cor = r.get("correction")
+                rb = r.get("refuted_by")
+                if rb and not (k == "claim" and allres.get(rb, (None, {}))[1].get("verdict") == "REFUTED"
+                               and allres[rb][1].get("claim") == tg):
+                    err(f"{rid}: refuted_by {rb} is not a REFUTED result of {tg}")
+                if v == "MISSTATED" and not cor and not rb:
+                    err(f"{rid}: MISSTATED needs a correction entry (EV-F10) or, for a claim, the REFUTED result")
+                if v == "IMPRECISE" and not cor and not r.get("impact"):
+                    err(f"{rid}: IMPRECISE needs a correction or an impact note")
+                if cor:
+                    def chain(sup, x):
+                        # follow a supersedes chain forward (an erratum may correct a correction)
+                        seen_ = []
+                        while x in sup and x not in seen_:
+                            seen_.append(x)
+                            x = sup[x]
+                            yield x
+                    t_next = {t.get("supersedes"): thm_key(t) for t in thms if t.get("supersedes")}
+                    ok = {"theorem": lambda: cor in chain(t_next, tg),
+                          "contribution": lambda: cor in chain(c_sup, tg),
+                          "claim": lambda: cor in chain(l_sup, tg)}[k]()
+                    if not ok:
+                        err(f"{rid}: correction {cor} does not supersede {tg}")
+                if v == "MISSTATED":
+                    misstated.append(rid)
+        covered = {(r.get("kind"), r.get("target")) for r in rows}
+        need = [("theorem", thm_key(t)) for t in thms if thm_key(t) not in t_sup and not t.get("audit_round")]
+        need += [("contribution", c.get("id")) for c in cts if c.get("id") not in c_sup and not c.get("audit_round")]
+        need += [("claim", r.get("claim")) for rd in rounds if rd.get("protocol") == "v5" for r in rd.get("results", [])]
+        # the corrections themselves are new entries; they are audited by the row that registers them
+        corrs = {r.get("correction") for r in rows if r.get("correction")}
+        miss = [f"{k} {t}" for k, t in need if (k, t) not in covered and t not in corrs]
+        if miss:
+            err(f"statements-6.json: not audited (protocol v6 section 3): {', '.join(miss)}")
+
+    # comparison-2 (rules 30, 31)
+    if cmp2:
+        ids = set()
+        for k in ("questions", "answers", "increments", "negatives", "rescoring"):
+            for it in cmp2.get(k, []):
+                i = it.get("id")
+                if not i or i in ids:
+                    err(f"comparison-2.json: missing or duplicate id {i!r}")
+                ids.add(i)
+        if cmp2.get("supersedes") != "comparison.json":
+            err("comparison-2.json: must supersede comparison.json")
+        if [q.get("id") for q in cmp2.get("questions", [])] != CMP_QUESTIONS:
+            err("comparison-2.json: questions must be Q01-Q08")
+        v5ans = {a.get("id"): a for a in ctx["cmp_"].get("answers", [])}
+        ans, unsupported = {}, {}
+        for a in cmp2.get("answers", []):
+            aid, g, q = a.get("id"), a.get("group"), a.get("question")
+            if g not in CMP_GROUPS or q not in CMP_QUESTIONS:
+                err(f"{aid}: group {g} / question {q} unknown")
+                continue
+            if (q, g) in ans:
+                err(f"{aid}: second {g} answer to {q}")
+            ans[(q, g)] = a
+            if "precision" in a or "total" in a or "score" in a:
+                err(f"{aid}: v6 scores dimensions separately; no precision sum or total (EV-F11)")
+            if not a.get("answer"):
+                err(f"{aid}: answer text missing")
+            if a.get("strength") not in STRENGTH:
+                err(f"{aid}: strength {a.get('strength')} not in {STRENGTH}")
+            if a.get("form") not in FORMS:
+                err(f"{aid}: form {a.get('form')} not in {FORMS}")
+            for d in SCORE_DIMS:
+                if a.get(d) not in (0, 1, 2):
+                    err(f"{aid}: {d} must be 0, 1 or 2")
+            if a.get("factual_correctness", 2) < 2 and not a.get("errors"):
+                err(f"{aid}: factual_correctness below 2 needs the errors")
+            if a.get("semantic_precision", 2) < 2 and not a.get("gaps"):
+                err(f"{aid}: semantic_precision below 2 needs the gaps")
+            if a.get("v5") not in v5ans or v5ans[a["v5"]].get("question") != q or v5ans[a["v5"]].get("group") != g:
+                err(f"{aid}: v5 must name the v5 answer to the same question and group")
+            ev = a.get("evidence", {})
+            used = set(ev.get("sources", []))
+            for x in ev.get("facts", []):
+                if x not in fact:
+                    err(f"{aid}: unknown fact {x}")
+                else:
+                    used |= {e.get("source") for e in fact[x].get("evidence", [])}
+            for x in used:
+                if x not in src:
+                    err(f"{aid}: unknown source {x}")
+                elif src[x].get("kind") not in GROUP_KINDS[g]:
+                    err(f"{aid}: {g} cannot use source {x} of kind {src[x].get('kind')}")
+            if g in ("B0", "B1") and (ev.get("formal") or ev.get("audit")):
+                err(f"{aid}: {g} cannot cite fv-http theorems or audit entries")
+            for ref in ev.get("formal", []):
+                if ref not in thm:
+                    err(f"{aid}: {ref} has no active entry in theorems.json")
+            for x in ev.get("audit", []):
+                if x not in iaids:
+                    err(f"{aid}: unknown implementation audit entry {x}")
+            for x in ev.get("contributions", []):
+                if x not in ctm or x in c_sup:
+                    err(f"{aid}: contribution {x} unknown or superseded")
+            if a.get("strength") != "NONE" and not any(ev.get(k) for k in ("sources", "facts", "formal", "audit")):
+                err(f"{aid}: {a.get('strength')} needs evidence")
+            if a.get("form") == "MACHINE" and not ev.get("formal") \
+                    and not any(src.get(x, {}).get("kind") == "code_repository" for x in used):
+                err(f"{aid}: MACHINE form needs a formal reference or an external formal artifact")
+            if g in ("B0", "B1") and STRENGTH.index(a.get("strength", "NONE")) > STRENGTH.index("TESTED") \
+                    and not any(src.get(x, {}).get("kind") == "code_repository" for x in used):
+                err(f"{aid}: {g} above TESTED needs an external formal artifact")
+            uns = []
+            for t in a.get("terms", []):
+                if not t.get("term") or not t.get("reading") or t.get("quantifier") not in ("all", "exists"):
+                    err(f"{aid}: term needs term, reading and quantifier all|exists")
+                bs = t.get("basis", [])
+                for b in bs:
+                    if not basis_ok(b, thm):
+                        err(f"{aid}: term basis {b} is neither a registered theorem nor a declared definition")
+                if g == "B2" and bs and not all(b.startswith("def:") or b in ev.get("formal", []) for b in bs):
+                    err(f"{aid}: term basis must be among the answer's formal references")
+                tb_ = [b for b in bs if not b.startswith("def:")]
+                if t.get("quantifier") == "all" and tb_ and not any(thm.get(b, {}).get("scope") == "general" for b in tb_):
+                    err(f"{aid}: term {t.get('term')!r} is read for all histories but rests only on witnesses or instances (EV-F09)")
+                    uns.append(t.get("term"))
+                if not bs:
+                    uns.append(t.get("term"))
+            vr = a.get("v5_rescored", {})
+            for d in SCORE_DIMS:
+                if vr.get(d) not in (0, 1, 2):
+                    err(f"{aid}: v5_rescored.{d} must be 0, 1 or 2 (the v5 answer on the v6 scale)")
+            if g == "B2" and a.get("strength") != "NONE":
+                if not a.get("terms"):
+                    err(f"{aid}: a B2 answer must register its key terms (EV-F09)")
+                unsupported[q] = uns
+                if uns and a.get("semantic_precision") == 2:
+                    err(f"{aid}: unsupported terms {uns} but semantic_precision 2")
+        for q in CMP_QUESTIONS:
+            for g in CMP_GROUPS:
+                if (q, g) not in ans:
+                    err(f"comparison-2.json: {q} has no {g} answer")
+        # rescoring covers every changed dimension
+        resc = {(r.get("answer"), r.get("dimension")): r for r in cmp2.get("rescoring", [])}
+        for (q, g), a in ans.items():
+            old = v5ans.get(a.get("v5"), {})
+            pv = old.get("precision", {})
+            pairs = {"strength": (old.get("strength"), a.get("strength")),
+                     "semantic_precision": (min(pv.values()) if pv else None,
+                                            a.get("v5_rescored", {}).get("semantic_precision"))}
+            for d, (o, nw) in pairs.items():
+                r = resc.get((a.get("id"), d))
+                if o is not None and o != nw and r is None:
+                    err(f"{a.get('id')}: {d} changed from v5 ({o} -> {nw}) without a rescoring entry")
+                if r is not None and (r.get("v5") != o or r.get("v6") != nw):
+                    err(f"{r.get('id')}: v5/v6 values {r.get('v5')}/{r.get('v6')} do not match the data ({o}/{nw})")
+        for r in cmp2.get("rescoring", []):
+            if r.get("direction") not in ("down", "same", "up") or not r.get("reason"):
+                err(f"{r.get('id')}: rescoring needs direction down|same|up and a reason")
+            if r.get("answer") not in {a.get("id") for a in ans.values()}:
+                err(f"{r.get('id')}: unknown answer {r.get('answer')}")
+        negs = {n.get("id"): n for n in cmp2.get("negatives", [])}
+        for n_ in negs.values():
+            for k in ("overclaim", "where", "correction"):
+                if not n_.get(k):
+                    err(f"{n_.get('id')}: {k} missing")
+            ne = n_.get("evidence", {})
+            if not (ne.get("results") or ne.get("superseded") or ne.get("statements")):
+                err(f"{n_.get('id')}: needs a REFUTED result, a superseded entry or a MISSTATED audit row")
+            sup_all = t_sup | set(c_sup) | set(l_sup) | {x.get("supersedes") for x in ctx["sources"] if x.get("supersedes")}
+            for x in ne.get("superseded", []):
+                if x not in sup_all:
+                    err(f"{n_.get('id')}: {x} is not superseded by any registered entry")
+            for x in ne.get("results", []):
+                if allres.get(x, (None, {}))[1].get("verdict") != "REFUTED":
+                    err(f"{n_.get('id')}: {x} is not a REFUTED result")
+            for x in ne.get("statements", []):
+                if x not in misstated:
+                    err(f"{n_.get('id')}: {x} is not a MISSTATED audit row")
+        rowsets = {}
+        for inc in cmp2.get("increments", []):
+            iid, q, ty = inc.get("id"), inc.get("question"), inc.get("type")
+            if q not in CMP_QUESTIONS:
+                err(f"{iid}: unknown question {q}")
+                continue
+            if ty not in INC_TYPES6:
+                err(f"{iid}: type {ty} not in {INC_TYPES6}")
+            if not inc.get("knowledge"):
+                err(f"{iid}: knowledge (one sentence, no score) missing")
+            a1, a2 = ans.get((q, "B1"), {}), ans.get((q, "B2"), {})
+            s1 = STRENGTH.index(a1["strength"]) if a1.get("strength") in STRENGTH else 0
+            s2 = STRENGTH.index(a2["strength"]) if a2.get("strength") in STRENGTH else 0
+            if unsupported.get(q) and ty != "UNKNOWN":
+                err(f"{iid}: the B2 answer has unsupported terms {unsupported[q]}; the increment must be UNKNOWN (EV-F09)")
+            if ty == "UNKNOWN" and not inc.get("open_question"):
+                err(f"{iid}: UNKNOWN needs open_question")
+            live = [ctm[x] for x in inc.get("contributions", []) if x in ctm and x not in c_sup]
+            if len(live) != len(inc.get("contributions", [])):
+                err(f"{iid}: contribution unknown or superseded in {inc.get('contributions')}")
+            if ty == "THEORY_CANDIDATE" and not any(c.get("novelty_n") == "N3" for c in live):
+                err(f"{iid}: THEORY_CANDIDATE needs a live N3 contribution")
+            if ty == "EXPLANATORY" and not any(c.get("novelty_n") in ("N2", "N3", "N4") for c in live):
+                err(f"{iid}: EXPLANATORY needs a live contribution of N2 or above")
+            if ty == "ASSURANCE" and not s2 > s1:
+                err(f"{iid}: ASSURANCE needs B2 strength above B1")
+            if ty == "CONDITIONAL_ASSURANCE" and (a2.get("strength") != "CONDITIONAL_PROOF" or not s2 > s1 or not inc.get("conditions")):
+                err(f"{iid}: CONDITIONAL_ASSURANCE needs B2 CONDITIONAL_PROOF above B1 and the open conditions")
+            if ty == "NEGATIVE" and not inc.get("negatives"):
+                err(f"{iid}: NEGATIVE needs a negative record")
+            for x in inc.get("negatives", []):
+                if x not in negs:
+                    err(f"{iid}: unknown negative {x}")
+            if ty == "NONE" and s2 > s1:
+                err(f"{iid}: NONE although B2 is stronger than B1")
+            ev = inc.get("evidence", {})
+            e1 = a1.get("evidence", {})
+            b1set = set(e1.get("sources", [])) | set(e1.get("facts", []))
+            mine = set().union(*(set(ev.get(k, [])) for k in ("formal", "audit", "facts", "sources", "contributions")))
+            if ty != "UNKNOWN" and not mine - b1set:
+                err(f"{iid}: cites nothing that the B1 answer does not already cite")
+            for ref in ev.get("formal", []):
+                if ref not in thm:
+                    err(f"{iid}: {ref} has no active entry in theorems.json")
+            key = frozenset(mine)
+            if mine and key in rowsets:
+                err(f"{iid}: same evidence set as {rowsets[key]}")
+            rowsets[key] = iid
+        if sorted(i.get("question") for i in cmp2.get("increments", [])) != CMP_QUESTIONS:
+            err("comparison-2.json: one increment per question required")
+
+    if not fin:
+        return
+    fname = "final-7.json" if fin.get("protocol") == "v7" else "final-6.json"
+    # EV51 scope (rule 28)
+    sc = fin.get("scope", {})
+    try:
+        with open(os.path.join(EV, "freeze.json"), encoding="utf-8") as f:
+            frz = json.load(f)
+    except (OSError, ValueError):
+        frz = {}
+    for p in sc.get("protocols", []):
+        if frz.get("files", {}).get(p.get("file")) != p.get("sha256"):
+            err(f"{fname} scope: {p.get('file')} hash does not match freeze.json")
+    frozen_rounds = {rd.get("round") for rd in rounds if rd.get("frozen") and rd.get("protocol") != fprot}
+    if set(sc.get("rounds", [])) != frozen_rounds:
+        err(f"{fname} scope: rounds must be exactly the frozen earlier rounds {sorted(frozen_rounds)}")
+    if not sc.get("versions") or not sc.get("data_files") or not sc.get("research_questions"):
+        err(f"{fname} scope: versions, data_files and research_questions required")
+    for x in sc.get("data_files", []):
+        if not os.path.exists(os.path.join(ROOT, x.get("file", ""))):
+            err(f"{fname} scope: {x.get('file')} does not exist")
+    # EV53 novelty review (rule 32)
+    nr = {r.get("contribution"): r for r in fin.get("novelty_review", [])}
+    for c in live_cts:
+        r = nr.get(c.get("id"))
+        if r is None:
+            err(f"{fname} novelty_review: {c.get('id')} not reviewed")
+            continue
+        nb, na = r.get("n_before"), r.get("n_after")
+        if nb != c.get("novelty_n"):
+            err(f"{c.get('id')}: n_before {nb} differs from the registered {c.get('novelty_n')}")
+        if na not in NLEVELS or na == "N4":
+            err(f"{c.get('id')}: n_after {na} not allowed (no N4 without external review)")
+        elif NRANK.get(na, -1) > NRANK.get(nb, -1):
+            err(f"{c.get('id')}: n_after {na} above n_before {nb}; EV-VI has no new evidence to raise a level")
+        if na == "N3" and (not r.get("priority_limits") or not r.get("independent_confirmation") == "none"):
+            err(f"{c.get('id')}: N3 must keep its priority limits and state that no independent confirmation exists")
+        if not r.get("reason"):
+            err(f"{c.get('id')}: reason missing")
+    for x in nr:
+        if x not in ctm or x in c_sup:
+            err(f"{fname} novelty_review: {x} unknown or superseded")
+    # EV56 negatives (rule 33)
+    negs6 = fin.get("negatives", [])
+    cov = {}
+    for n_ in negs6:
+        if n_.get("class") not in NEG_CLASSES.values():
+            err(f"{n_.get('id')}: class {n_.get('class')} not in {sorted(NEG_CLASSES.values())}")
+        if not n_.get("summary"):
+            err(f"{n_.get('id')}: summary missing")
+        cov[n_.get("ref")] = n_
+    def want(ref, cls, what):
+        n_ = cov.get(ref)
+        if n_ is None:
+            err(f"{fname} negatives: {what} {ref} not classified (protocol v6 section 6)")
+        elif n_.get("class") != cls:
+            err(f"{fname} negatives: {ref} must be {cls}, not {n_.get('class')}")
+    for rid, (rd, r) in allres.items():
+        if rd.get("protocol") == fprot:
+            continue
+        if r.get("verdict") in NEG_CLASSES:
+            want(rid, NEG_CLASSES[r["verdict"]], "result")
+    for nme, d in cmpdocs.items():
+        for n_ in d.get("negatives", []):
+            want(n_.get("id"), "refuted", nme + " negative")
+    for inc in cmp2.get("increments", []) if cmp2 else []:
+        if inc.get("type") == "UNKNOWN":
+            want(inc.get("id"), "insufficient_evidence", "UNKNOWN increment")
+    for rid in misstated:
+        want(rid, "refuted", "MISSTATED audit row")
+    # EV57 validity
+    vt = {v.get("type") for v in fin.get("validity", [])}
+    for t in VALIDITY:
+        if t not in vt:
+            err(f"{fname} validity: no {t} row")
+    for v in fin.get("validity", []):
+        for k in ("threat", "effect", "mitigation", "residual"):
+            if not v.get(k):
+                err(f"{v.get('id')}: {k} missing")
+    # EV58 reproducibility
+    rp = fin.get("reproducibility", {})
+    idx = {x.get("file") for x in rp.get("evidence_index", [])}
+    for name in sorted(os.listdir(EV)):
+        if name.endswith(".json") and "evidence/ev/" + name not in idx:
+            err(f"{fname} evidence_index: evidence/ev/{name} not indexed")
+    for x in rp.get("evidence_index", []):
+        if not x.get("purpose") or "frozen" not in x:
+            err(f"evidence_index {x.get('file')}: purpose and frozen required")
+    for c in rp.get("commands", []):
+        if not c.get("checks"):
+            err(f"command {c.get('cmd')!r}: checks missing")
+        for s in re.findall(r"scripts/[\w.\-]+", c.get("cmd", "")):
+            if not os.path.exists(os.path.join(ROOT, s)):
+                err(f"command {c.get('cmd')!r}: {s} does not exist")
+    if not rp.get("commands") or not rp.get("versions") or not rp.get("review_packet"):
+        err(f"{fname} reproducibility: versions, commands and review_packet required")
+    er = rp.get("external_review", {})
+    if er.get("status") not in ("PERFORMED", "NOT_PERFORMED"):
+        err(f"{fname} external_review.status must be PERFORMED or NOT_PERFORMED")
+    if er.get("status") == "PERFORMED" and not any(
+            src.get(x, {}).get("kind") == "third_party_confirmation" for x in er.get("sources", [])):
+        err(f"{fname} external_review: PERFORMED needs third_party_confirmation sources")
+    # EV59 public claims
+    keys = set()
+    for p in fin.get("public_claims", []):
+        pid, cl = p.get("id"), p.get("class")
+        if cl not in PUBLIC_CLASSES:
+            err(f"{pid}: class {cl} not in {PUBLIC_CLASSES}")
+        if not p.get("text"):
+            err(f"{pid}: text missing")
+        if cl in ("PUBLIC", "CONDITIONAL"):
+            bad = [w for w in PUBLIC_FORBIDDEN if w in p.get("text", "")]
+            if bad:
+                err(f"{pid}: {cl} text uses {bad} (protocol v6 section 9)")
+            if not p.get("basis"):
+                err(f"{pid}: basis missing")
+        for x in p.get("basis", []):
+            if x not in allres:
+                err(f"{pid}: unknown result {x}")
+                continue
+            r = allres[x][1]
+            if cl == "PUBLIC":
+                if r.get("verdict") != "SUPPORTED":
+                    err(f"{pid}: PUBLIC rests on {x}, which is {r.get('verdict')}")
+                if r.get("claim") in l_sup:
+                    err(f"{pid}: PUBLIC rests on {x}, whose claim {r.get('claim')} is superseded")
+                if r.get("contribution") in c_sup:
+                    err(f"{pid}: PUBLIC rests on {x}, whose contribution is superseded")
+        if cl == "CONDITIONAL" and not p.get("conditions"):
+            err(f"{pid}: CONDITIONAL needs conditions")
+        if cl == "NOT_YET":
+            if not p.get("missing"):
+                err(f"{pid}: NOT_YET must say what evidence is missing")
+            keys.add(p.get("key"))
+    for k in NOT_YET_KEYS:
+        if k not in keys:
+            err(f"{fname} public_claims: NOT_YET {k} missing (protocol v6 section 9)")
+    # EV60 closure
+    cz = fin.get("closure", {})
+    fq = {q.get("id"): q for q in cz.get("final_questions", [])}
+    if sorted(fq) != FINAL_QS:
+        err(f"{fname} closure: final_questions must be {FINAL_QS}")
+    for q in fq.values():
+        if q.get("answer") not in FINAL_ANS or not q.get("basis") or not q.get("text"):
+            err(f"{q.get('id')}: answer in {FINAL_ANS}, text and basis required")
+    if fq.get("FQ3", {}).get("answer") == "YES" and not any(c.get("novelty_n") == "N4" for c in live_cts):
+        err("FQ3: YES needs an N4 contribution")
+    if fq.get("FQ4", {}).get("answer") == "YES" and not any(
+            d.get("r3", {}).get("status") == "ESTABLISHED" for _, d in ctx["impls"]):
+        err("FQ4: YES needs an implementation record with R3 ESTABLISHED")
+    if not cz.get("obligations") or not cz.get("restart_conditions"):
+        err(f"{fname} closure: obligations and restart_conditions required")
+    if fin.get("protocol") == "v7" and any("其他分支" in x for x in cz.get("restart_conditions", [])):
+        err("final-7.json closure: new theorems in other branches are not a restart condition (protocol v7 rule 40)")
+    if cz.get("status") != "CLOSED" or cz.get("version") != "EV v1.0" or not cz.get("update_mechanism"):
+        err(f"{fname} closure: status CLOSED, version EV v1.0 and update_mechanism required")
+
+
+
+def make_summary6(rounds, st6, cmp2, fin, clm):
+    esc = lambda s: str(s).replace("|", "\\|").replace("\n", " ")
+    out = ["由 `scripts/check-ev.py --write-summary` 生成，CI 检查一致。各维度分开列出，不合计（协议 v6 第 5 节）。\n"]
+    rows = st6.get("rows", [])
+    out.append("\n**EV52 主张与定理逐条核对**\n\n| 对象 | ACCURATE | IMPRECISE | MISSTATED |\n| --- | --- | --- | --- |\n")
+    for k, name in (("theorem", "定理登记"), ("contribution", "贡献"), ("claim", "主张")):
+        rs = [r for r in rows if r.get("kind") == k]
+        out.append(f"| {name} | " + " | ".join(str(sum(r.get("verdict") == v for r in rs)) for v in AUDIT_VERDICTS) + " |\n")
+    out.append("\n| 行 | 对象 | 判定 | 问题 | 更正 |\n| --- | --- | --- | --- | --- |\n")
+    for r in rows:
+        if r.get("verdict") != "ACCURATE":
+            fix = r.get("correction") or (("已被 " + r["refuted_by"] + " 否定") if r.get("refuted_by") else "不登记新版本：" + r.get("impact", ""))
+            out.append(f"| {r['id']} | `{r['target']}` | `{r['verdict']}` | {esc(r.get('issue', ''))} | {esc(fix)} |\n")
+    if fin:
+        out.append("\n**EV53 创新等级复核**\n\n| 贡献 | EV-V | EV-VI | 理由 |\n| --- | --- | --- | --- |\n")
+        for r in fin.get("novelty_review", []):
+            out.append(f"| {r['contribution']} | {r['n_before']} | {r['n_after']} | {esc(r.get('reason', ''))} |\n")
+    if cmp2:
+        ans = {(a.get("question"), a.get("group")): a for a in cmp2.get("answers", [])}
+        out.append("\n**EV54 分维评分**（语义精确性、证据充分性、事实正确性各取 0–2；括号内是 v5 回答原文按新尺度的重评）\n\n"
+                   "| 问题 | 组 | 形式 | 强度 | 语义精确性 | 证据充分性 | 事实正确性 |\n| --- | --- | --- | --- | --- | --- | --- |\n")
+        for q in CMP_QUESTIONS:
+            for g in CMP_GROUPS:
+                a = ans.get((q, g), {})
+                v = a.get("v5_rescored", {})
+                cell = lambda d: f"{a.get(d)}（{v.get(d)}）"
+                out.append(f"| {q} | {g} | {a.get('form')} | `{a.get('strength')}` | {cell('semantic_precision')} | {cell('evidence_sufficiency')} | {cell('factual_correctness')} |\n")
+        out.append("\n**EV55 增量**\n\n| 问题 | 类型 | B2 相对 B1 新增的知识 |\n| --- | --- | --- |\n")
+        for i in cmp2.get("increments", []):
+            out.append(f"| {i['question']} | `{i['type']}` | {esc(i.get('knowledge', ''))} |\n")
+        dn = [r for r in cmp2.get("rescoring", []) if r.get("direction") == "down"]
+        out.append(f"\n重评下调 {len(dn)} 项：" + "；".join(f"{r['answer']} {r['dimension']} {r['v5']} → {r['v6']}" for r in dn) + "。\n")
+    if fin:
+        from collections import Counter
+        cn = Counter(n.get("class") for n in fin.get("negatives", []))
+        out.append("\n**EV56 否定性结果分类**\n\n| 类别 | 条数 |\n| --- | --- |\n")
+        for k, name in (("refuted", "主张被否定"), ("insufficient_evidence", "证据不足"), ("out_of_model_scope", "超出模型范围")):
+            out.append(f"| {name}（`{k}`） | {cn.get(k, 0)} |\n")
+        out.append("\n**EV57 效度**\n\n| 编号 | 类型 | 威胁 | 剩余风险 |\n| --- | --- | --- | --- |\n")
+        for v in fin.get("validity", []):
+            out.append(f"| {v['id']} | {v['type']} | {esc(v['threat'])} | {esc(v['residual'])} |\n")
+        er = fin.get("reproducibility", {}).get("external_review", {})
+        out.append(f"\n**EV58** 外部审阅：`{er.get('status')}`。证据索引 {len(fin.get('reproducibility', {}).get('evidence_index', []))} 个文件。\n")
+        out.append("\n**EV59 对外主张清单**\n\n| 编号 | 类别 | 主张 | 依据 | 条件或缺少的证据 |\n| --- | --- | --- | --- | --- |\n")
+        for p in fin.get("public_claims", []):
+            extra = "；".join(p.get("conditions", [])) or p.get("missing", "")
+            out.append(f"| {p['id']} | `{p['class']}` | {esc(p['text'])} | {'、'.join(p.get('basis', []))} | {esc(extra)} |\n")
+        cz = fin.get("closure", {})
+        out.append("\n**EV60 最终问题**\n\n| 问题 | 回答 | 说明 |\n| --- | --- | --- |\n")
+        for q in cz.get("final_questions", []):
+            out.append(f"| {q['id']} {esc(q['question'])} | `{q['answer']}` | {esc(q['text'])} |\n")
+        out.append(f"\n状态：`{cz.get('status')}`，{cz.get('version')}。\n")
+    for rd in rounds:
+        if rd.get("protocol") not in V6PLUS:
+            continue
+        out.append(f"\n**评价轮次 `{rd['round']}`**\n\n| 结果 | 主张 | 取代 | 符合程度 | 等级 | 创新 |\n| --- | --- | --- | --- | --- | --- |\n")
+        for r in rd.get("results", []):
+            c = clm.get(r.get("claim"), {})
+            out.append(f"| {r['id']} | {r['claim']} | {c.get('supersedes') or '—'} | `{r['verdict']}` | {r['evidence_level']} | `{r['novelty']}` |\n")
+    return "".join(out)
 
 
 def make_summary2(rounds, rems, thms, clm):
@@ -1321,7 +1910,7 @@ def make_summary5(rounds, cmp_, impls, tdeps, clm):
             out.append(f"| `{r}` | {len(v.get('bridges_reached', []))}：{'、'.join(b.rsplit('.', 1)[1] for b in v.get('bridges_reached', [])) or '—'} | "
                        f"{'、'.join(v.get('nginxfv_modules', [])) or '—'} | {'是' if v.get('vst_or_clight_reached') else '否'} |\n")
     for rd in rounds:
-        if rd.get("protocol") not in V5PLUS:
+        if rd.get("protocol") != "v5":
             continue
         out.append(f"\n**评价轮次 `{rd['round']}`**\n\n| 结果 | 主张 | 取代 | 符合程度 | 等级 | 创新 |\n| --- | --- | --- | --- | --- | --- |\n")
         for r in rd.get("results", []):

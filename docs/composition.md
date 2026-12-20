@@ -112,7 +112,7 @@
 - **`well_behaved_not_agree`**：两个读同一种符号流的读者（「在第一个满足 `stop` 的符号后切开」，`cut_reader`），都满足 `WellBehaved`（`cut_well_behaved`），但对输入 `[1; 0]` 一个切在 1、一个切在 2。稳定性是一致性的必要基础，不是充分条件。
 - **`Agree R1 R2 fe fi rel`**：第二个读者读第一个的输入经翻译 `fi` 之后的结果（可以是另一种协议），两者都已决定时观察满足 `rel`。
 - **`agree_from_end`**：两个行为良好的读者，只要在**已结束的输入**上一致，就在**任意更早的时刻**（两者都已决定时）一致。前提是翻译单调、输入总能补全成结束的输入。这是「完整输入上的结论」提升为「任意时刻的结论」的第一步。
-- **报文读者** `mreader`（在 `CompStream.v`，不依赖 Observe）：从载体前端取一个请求，返回请求、剩余、是否随后关闭；`mstream` 在一条连接上反复取。**`mstream_comparable`**：两个报文读者只要「都接受时取出相关的请求并留下相同剩余」（`BoundaryAgree`），它们在任意载体上的请求序列就互为前缀可比。`Stream.stream_comparable` 是它的 HTTP/1.1 实例。
+- **报文读者** `mreader`（在 `CompStream.v`，不依赖 Observe）：从载体前端取一个请求，返回请求、剩余、是否随后关闭；`mstream` 在一条连接上反复取。**`mstream_comparable`**：两个报文读者只要「都接受时取出相关的请求并留下相同剩余」（`BoundaryAgree`），它们在任意载体上的请求序列就可比（其中一个是另一个的前缀）。`Stream.stream_comparable` 是它的 HTTP/1.1 实例。
 - **与 Observe 的桥**：取前缀的报文读者（`mr_suffix`）作为 Observe 读者是 `WellBehaved` 当且仅当它前缀稳定（`mr_stable`）：`mr_well_behaved`、`stable_of_well_behaved`。
 
 ### 2.2 Refinement（`CompRefine.v`）

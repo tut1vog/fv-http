@@ -86,12 +86,12 @@ SendBO ⊆ RecvBO ⇔ ILp fam_spec                     ILRecv.send_canon, ILRecv
 
 - 在非空族上，Persistent 语言是观察一致的前缀码：若一个写出的字节是另一个写出字节的前缀，则二者字节相等且观察相等（`ILConsolidate.il_prefix_code`，即 `ILByte.ilp_prefix_view`）。
 - 唯一可解码有两条独立证明：码论证明（`ILCode.code_ud`）与执行证明（`ILCode.decoder_ud`）。
-- 反过来，一个语言能被某个确定性接收者以 Persistent 语义实现，当且仅当它非空、是前缀码、且观察一致（`ILConsolidate.il_rel_char`）。
+- 反过来，一个语言能被某个确定性接收者以 Persistent 语义实现，当且仅当它的码字非空（没有空码字，不是语言非空）、是前缀码、且观察一致（`ILConsolidate.il_rel_char`）。
 - Persistent 严格强于唯一可解码（`ILCode.ud_not_prefix_free`）；Strong 层不保证前缀性（`ILByte.ils_not_prefix_free`）。
 
 ## 6. 在线实现需要什么条件；实现至少需要多少状态
 
-- **在线可实现性**：一个语言在线可实现（任意分块不变、零前瞻、不提前提交）⇔ 它非空、是前缀码、观察一致，并且有精确码表（`ILConsolidate.il_online_char`）。在线解码器本身总给出精确码表（`ILFinite.online_exact_table`）；分块不变见 `ILOnline.chunk_invariance`。
+- **在线可实现性**：一个语言在线可实现（任意分块不变、零前瞻、不提前提交）⇔ 它的码字非空、是前缀码、观察一致，并且有精确码表（`ILConsolidate.il_online_char`）。在线解码器本身总给出精确码表（`ILFinite.online_exact_table`）；分块不变见 `ILOnline.chunk_invariance`。
 - **有限状态**：在有限字母表上，有限状态在线可实现 ⇔ 满足上述码性质且存在剩余表（`ILConsolidate.il_finite_state`）。
 - **实现之间的分离**：离线、在线、即时拒绝三种实现之间的关系见 `ILConsolidate.il_realizability`。即时拒绝 ⇔ 在线可实现且可延伸性可判定（`ILCompute.prompt_char`）。
 - **状态下界**：在任意正确的在线解码器中，`k` 个两两不剩余等价的活前缀迫使至少 `k` 个可达状态（`ILResidual.state_lower_bound`）。HTTP 上：

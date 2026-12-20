@@ -1,0 +1,72 @@
+# CI：增量的代码层证明
+
+本文说明 CI 中三个实现的 VST 证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`，[`vst-link.md`](vst-link.md)）怎样只构建输入变了的部分，以及为什么没有重新构建的结果在当前提交下仍然成立。dune 部分（`build`、审计任务、`validation`）不受影响，每次照常运行。
+
+## 1. 目标与指纹
+
+代码层证明分成 18 个互相独立构建的目标（`scripts/vst/vstplan.py list`）：
+
+| 目标 | 内容 | 构建命令 |
+|---|---|---|
+| `nginx/<单元>`（14 个） | `implementations/nginx/units.tsv` 的一个单元 | `make -C implementations/nginx <单元>` |
+| `haproxy/main` | 块长度行、Content-Length 的 VST 证明 | `make -C implementations/haproxy` |
+| `haproxy/h1` | `h1_headers_to_hdr_list` 的 Clight 证明 | `make -C implementations/haproxy/h1` |
+| `curl/main` | curl 的 VST 证明 | `make -C implementations/curl` |
+| `e2e/nginx` | `e2e/units.txt` 的七个 nginx 单元、`e2e/closure.txt` 的 fv-http 源文件与 `e2e/*.v` 在同一个 Rocq 9.1.1 内核中编译，审计端到端定理的公理 | `implementations/nginx/tools/build-e2e.sh` |
+
+每个目标有一个**输入指纹**：对它的构建会读到的每个文件，按磁盘上的实际内容求 sha256，再对整张清单求 sha256（`vstplan.py inputs <目标>` 打印清单）。清单包括：
+
+- 工具链：`flake.nix`、`flake.lock`，以及 `flake.nix` 引用的本地文件（目前是 `implementations/haproxy/compcert-8135de0.patch`）；
+- 构建驱动：`scripts/vst/build-target.sh`、`scripts/vst/time.sh`；
+- nginx 单元：该单元在 `units.tsv` 中的全部行；它编译时放入 `theories/`、`c/` 的每个文件（`model`、`shared`、`unit`、`c`、`extract`、`meta` 角色），按实际内容求哈希；`Makefile`、`tools/build-unit.sh`、`tools/audit.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。某个文件的实际 sha256 与 `units.tsv` 记录的不同时，清单多一行 `mismatch`，指纹与任何以前的都不同（构建本身也会拒绝它）；
+- `e2e/nginx`：`implementations/nginx/e2e/` 与 `model/` 中 git 跟踪的全部文件；`e2e/closure.txt` 列出的每个 fv-http 源文件（`theories/`、`bridge/`）；`e2e/units.txt` 的每个单元在 `units.tsv` 中的全部行和它的全部复制文件（同 nginx 单元，含不符时的 `mismatch` 行）；`tools/build-e2e.sh`、`tools/check-e2e.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。其他单元的 `units.tsv` 行不进清单（`build-e2e.sh` 只读这七个单元的行），所以只改别的单元不会重建它；改主定理依赖的理论文件、七个单元之一、模型或 `e2e/` 都会；
+- haproxy、curl：实现目录中 git 跟踪的全部文件（`haproxy/main` 不含 `h1/`；`haproxy/h1` 含 `h1/`、`c/`、`scripts/`），以及 `_CoqProject` 或 `Makefile` 从 `theories/` 复制的 fv-http 模型文件。
+
+不在清单里的文件改变，不会改变任何目标的构建：nginx 单元只编译 `units.tsv` 列出的文件；haproxy、curl 只复制 `_CoqProject`、`Makefile` 列出的模型文件，`Require` 了未列出的文件时构建会失败。`.github/workflows/ci.yml` 不在清单里，构建命令都在 `build-target.sh` 中。
+
+清单确定不了时（例如 `git ls-files` 失败、`units.tsv` 中缺该单元），该目标直接构建。
+
+## 2. 账本：可信的已验证结果
+
+账本是按（目标，指纹）存放的已验证结果：`<实现>/<目标>/<指纹>/` 下有状态行、`audit.out`、逐文件计时和 `meta.json`（验证它的提交、运行号、事件、日期）。每个实现一份，存在 GitHub Actions 缓存中。
+
+- **可信账本**（缓存键 `vst-ledger-v1-<实现>-*`）只由 main 上的运行（推送、定时、手动）写入，而且只在该实现本次构建的全部目标通过、`nginx-vst` 的全部审计（与 fv-nginx 审计对照、移植完整性、合约连接、布局矩阵）通过之后写入。失败、被取消或超时的运行不写入任何条目。
+- **PR 账本**（`vst-prledger-v1-<实现>-<PR 号>-*`）记录一个 PR 自己的已验证结果，供同一 PR 的后续推送复用。GitHub 把 PR 产生的缓存限定在该 PR 的引用上，main 读不到；键前缀也不同。PR 的结果因此不会成为 main 的基线。
+- 条目只有同时满足以下条件才被使用，否则该目标重新构建：账本格式版本一致；`meta.json` 中的目标与指纹与所查的一致；记录了验证它的提交（40 位哈希）和运行号；日期可解析，不在未来，且不超过 60 天；状态行为 `pass` 且属于这个目标；nginx 单元的状态行带有本单元完整的审计行（`nginx/<单元>`、结论、语句数），并且 `audit.out` 存在；`e2e/nginx` 也要求 `audit.out` 存在。超过 60 天的条目在写入时被删掉。
+- 写入账本还要求该实现的构建矩阵结果为 success，或者矩阵因为没有要构建的目标而被跳过。矩阵失败或被取消时什么都不写，不管它留下了哪些结果文件。
+
+## 3. 每次运行构建什么
+
+`vst-plan` 任务恢复账本、计算全部指纹，为每个目标给出一个决定（写在运行摘要中）：
+
+| 事件 | 构建 | 复用 | 不构建 |
+|---|---|---|---|
+| 推到 main | 指纹不在可信账本中的目标 | 指纹在可信账本中的目标 | — |
+| PR | 指纹既不在可信账本、也不在本 PR 账本中，且与 PR 基点的指纹不同的目标 | 指纹在两个账本之一中的目标 | 与 PR 基点指纹相同的目标（由 main 自己的运行验证） |
+| 每日定时（UTC 18:17）、手动触发、发布 | 全部目标，不复用任何项目证明产物 | — | — |
+
+main 的判断以可信账本为准，而不是以上一个提交为准。中间某次运行被取消或失败时，它的目标没有写入账本，下一次运行会重新构建它们。只改 ES、INV、EV 等理论文件的合并，所有指纹不变，VST 部分只花 `vst-plan` 与四个汇总任务的几十秒；改到组合定理闭包内的理论文件时只重建 `e2e/nginx`。
+
+要构建的目标按 `scripts/vst/durations.tsv` 中的历史耗时从长到短排成矩阵：`nginx-unit`（每个单元一台 Runner，单元内部按 `.v` 依赖图用全部核并行）、`haproxy-unit`、`curl-unit`、`e2e-unit`（`e2e/nginx` 一台 Runner，同时编译两个单元，超时 6 小时）。全量构建的耗时由最慢的单元决定（目前是 `ngx_http_parse_request_line`）。每个目标在全新的检出上从头构建；CI 中构建的单元从不复用 `tools/build-unit.sh` 的本地输入戳（`FV_NO_REUSE=1`）。
+
+## 4. 汇总与可信度
+
+`nginx-vst`、`haproxy-vst`、`curl-vst`、`nginx-e2e` 是各实现的汇总任务。先核对计划本身：当前检出的每个目标在计划中恰好出现一次，没有多余的目标；每个目标的计划指纹等于当前检出重新计算的指纹；决定只能是该模式允许的（main 只能构建或复用，全量只能构建，未知的决定或模式直接失败）。计划不合格时汇总失败，也不写账本。然后对每个目标：本次构建的必须有结果且通过，结果的状态行必须属于这个目标；复用的从账本取出原来的状态行，并写明是哪次运行、在哪个提交上验证的同一组输入；PR 中不构建的写明原因。然后 `nginx-vst` 对全部可得的状态行运行 `tools/check-audit.py`，并照常运行移植完整性、合约连接、布局矩阵三项检查；`nginx-e2e` 对本次构建或所复用条目的 `audit.out` 再运行一次 `check-e2e.py --audit`（公理都在 `e2e/axioms.txt` 中）。在 main 上，`nginx-vst` 成功表示 14 个单元对这个提交的输入全部验证过：或者在这次运行中构建并审计，或者在一次可信运行中对逐字节相同的输入构建并审计过。
+
+这样做不降低检查的标准：
+
+- 构建与审计的命令和以前相同（`make` 中的编译、`tools/audit.py` 的 `Print Assumptions`、haproxy 的 `check-assumptions*.sh`），不使用 `.vos`，不引入 `Admitted`；
+- 复用的依据是输入完全相同，而 Rocq 的编译是确定的：同样的源文件、同样的工具链，得到同样的结果；
+- 每日的全量构建不读账本，从头构建全部目标，独立检查一遍。
+
+## 5. 计时
+
+`build-target.sh` 把 `scripts/vst/time.sh` 作为 `TIMECMD` 传给 Rocq 生成的 Makefile（curl 的 `Makefile` 也在每次 `coqc` 前加了它），每个 `.v` 的耗时写进结果中的 `timing.tsv`。汇总任务在运行摘要中列出本次构建最慢的 20 个文件；每个目标的总耗时在其状态行中。全部日志、`audit.out` 和计时在 `nginx-vst-logs` 与各 `vst-result-*` 工件中。
+
+## 6. 回归测试
+
+`scripts/vst/test_vstplan.py`（单独的 `vst-tests` 任务中运行，37 个用例）在本仓库的副本上检查：理论文件、文档、`ci.yml` 的改动不改变任何指纹；单元文件、共享文件、模型文件、构建脚本、工具链的改动只改变依赖它们的目标；文件与 `units.tsv` 不符时指纹改变；main 上的增量、被取消或失败的中间运行、部分失败、改回原样、全量、PR（基点比较、PR 账本、main 读不到 PR 账本、没有基点时全部构建）、清单无法确定时构建、被改坏的账本条目不被使用、汇总的判定、过期条目的清理；计划缺目标、目标重复、多出目标、模式不允许的决定、未知决定或模式、计划指纹与检出不符、结果属于别的目标时汇总失败；格式版本、提交、运行号、日期、状态行身份、审计行、`audit.out` 任何一项不合格的账本条目不被使用；计划不合格或缺 `audit.out` 时不写账本；`e2e/nginx` 的清单含闭包、七个单元与 `e2e/` 的每个文件，只改别的单元不改变它，`closure.txt` 中出现闭包外的路径时直接构建。
+
+## 7. 本地
+
+`make -C implementations/nginx U=<单元>` 照旧。`tools/build-unit.sh` 在本地记录每个单元上次通过时的输入指纹，指纹未变时直接输出上次的审计行；设 `FV_NO_REUSE=1` 强制重编。

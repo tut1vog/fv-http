@@ -14,7 +14,7 @@
 | `Main.spec_complete` | profile 关系 `Req` 接受的请求，可执行解析器也接受，切出的位置相同，请求在 `req_sim` 意义下相同 | — |
 | `Ambiguity.allowed_accept_iff` | 接受分支上，`Allowed` 恰好是所有 RFC profile 的并 | — |
 | `Ambiguity.req_unique` | 同一输入上任何两个 profile 切出的边界相同 | — |
-| `Stream.stream_comparable` | 一条连接上任何两个 profile 切出的请求序列互为前缀 | — |
+| `Stream.stream_comparable` | 一条连接上任何两个 profile 切出的请求序列可比：其中一个是另一个的前缀 | — |
 | `Response.resp_unique` | 响应方向同上 | — |
 | `H1Ser.no_smuggling_through_proxy` | 经 RFC 代理转发后，任何后端恰好读出一个请求，方法、目标、内容一致 | 转发结果可序列化 |
 
@@ -109,7 +109,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES260）
+## 7. 执行语义 ES（ES01–ES280）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -258,8 +258,25 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESBridgeIP.b2_foot`、`ESBridgeIP.b2_commit`、`ESBridgeIP.b2_unique`、`ESBridgeIP.b2_pos` | ES257（B2）：IP 足迹等于 ES 路由；提交、写、日志同位置；提交不重复 | `Scope` |
 | `ESBridgeIP.es260`、`ESBridgeIP.es259` | ES258–ES260：在 `ipu_h2` 的同一组见证上，IP 结论原样成立，加上 B1、B2 与逐提交的来源与请求一致；IP 具体实例上成立 | `ipu_h2` 的前提、`Scope` |
 | `ESBridgeIP.es260_nonempty` | SD140 执行在范围内，ES 交付两个请求，与 IP 解码一致 | 具体实例 |
+| `ESBridgeJoint.BridgeScope`、`ESBridgeJoint.bscope_iff` | ES261：适用范围等价于帧日志与配置数上的布尔判定，不含 ES 状态与模拟结论 | 无 |
+| `ESBridgeSim.ren_inj`、`ESBridgeJoint.es262_rename` | ES262：流号重命名在已打开的流上单射；第一个流 3 以 (0, 1, 1) 交付 | 无 / 具体实例 |
+| `ESBridgeSim.cr_idle`、`ESBridgeSim.cr_live`、`ESBridgeSim.kind_post`、`ESBridgeSim.sim_step` | ES263–ES265：具体状态机的接受推出 ES 核心启动、发送方自动机与窗口检查可行，后状态仍满足 `Inv` | `rsum ≤ W`、`limit ≤ lim` |
+| `ESBridgeJoint.es266`、`ESBridgeJoint.es266_prefix` | ES266：`H2Chain` 的每个可达状态（及其每个前缀）由 ES240 从 `bi0` 的一条 `ESBi.brun` 运行模拟，满足 `RInv`、`Inv`、`DInv` | `BridgeScope` |
+| `ESBridgeJoint.es267`、`ESBridgeJoint.es268` | ES267–ES268：ES250 联合状态可达，`xmap` 等于交付日志、键不重复、每项是具体流的完整消息；IP 的每个提交经同一具体流号对应到 `xmap` 中的同一请求 | `BridgeScope`；ES268 的最后一项要求该前缀上消息完整 |
+| `ESBridgeJoint.es269` | ES269：SD140 执行在 `BridgeScope` 内，ES250 联合状态的 `xmap` 与视图已计算 | 具体实例 |
+| `ESBridgeJoint.bound_rst`、`ESBridgeJoint.bound_win`、`ESBridgeJoint.bound_lim` | 边界：具体执行与 E1-B 接收方都接受、ES240 无运行的帧序列，分别对应 RST、窗口、并发条件 | 具体实例 |
+| `ESBridgeJoint.es270` | ES270：在 SD140 参数上合取 IP 与 E1-B（`ESBridgeIP.Concl`）、ES266、ES267、ES268 与 ES250 的 `XInv` | `ipu_h2` 的前提、`BridgeScope` |
+| `ESStream.facts_order` | ES272：提交 ⇒ 完整 ⇒ 首部已验证 ⇒ 已开始；开始写入 ⇒ 首部已验证 | 不变量 |
+| `ESStreamH2.fin_accept`、`ESStreamH2.accept_head` | ES273：首部验证后再最终验证等于整条消息上的 `accept`；被接受的消息都通过首部验证 | 无 |
+| `ESStream.hdet_contract`、`ESStreamH2.verbatim_contract` | ES277：首部决定的翻译满足 `Mono`、`PrefixC`、`CompleteC`；content-length 原样复制且尾部段不并入时 `serialize` 是实例 | `BfClVerbatim`、非 `TrMergeIfSafe` |
+| `ESStreamH2.base_not_prefixc`、`ESStreamH2.merge_not_prefixc` | 分离：`t_base`、`t_merge` 下满足 `PrefixC` 的部分翻译在完成前到不了首部块末尾 | 具体实例 |
+| `ESStream.cstream_step`、`ESStream.cstream_run` | ES277：每步、每条执行只延长每条后端连接的字节 | 不变量 |
+| `ESStream.commit_full`、`ESStream.finish`、`ESStream.cstream_done`、`ESStream.obs_equiv` | ES278：已提交写入 = 完整翻译；完整请求总能完成；全部提交时连接字节等于完整缓冲输出 | `CompleteC` |
+| `ESStreamH2.es279` | ES279：请求未完成时已写首部与一个正文字节，晚开始的请求先提交，最终写入 = `serialize t_verbatim q1` | 具体实例 |
+| `ESStreamH2.stream_outruns` | 边界：首部声明长度 2、写出三个正文字节，任何被接受请求的翻译都不以连接字节为前缀，请求永不完成 | 具体实例 |
+| `ESStream.es280`、`ESStreamH2.es280_h2` | ES280：流式请求方向主定理 | 翻译合同、`FinC` |
 
-## 9. 统一不变量框架 INV（INV01–INV150）
+## 9. 统一不变量框架 INV（INV01–INV170）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -332,6 +349,12 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVX.SentOrd`、`INVX.sent_order` | INV137：同一后端连接、同一代次上，先写出的派发在更前的连接位置 | 无 |
 | `ESBridgeRun.RInv`、`ESBridgeRun.rinit_inv`、`ESBridgeRun.rinit_step`、`ESBridgeRun.rrun_rel` | INV141–INV143：跨模型对应不变量，初始成立，每接受一帧保持，ES 的一步在具体的一步存在时存在 | 字段块纪律 |
 | `ESBridgeRun.msg_rel` | INV144：ES 消息完整时具体输入的首部与正文 | 无 |
+| `ESBridgeSim.Inv`、`ESBridgeJoint.SimR`、`ESBridgeSim.inv_init`、`ESBridgeSim.dinv_init` | INV151–INV152：到 ES240 完整状态的模拟不变量，初始成立 | 无 |
+| `ESBridgeSim.inv_life`、`ESBridgeSim.inv_win`、`ESBridgeSim.post_inv` | INV154–INV156：生命周期、资源记账、交付日志 | 无 |
+| `ESBridgeSim.sim_run`、`ESBridgeSim.sim_bevs` | INV159：有限帧序列上保持模拟 | `no_rst`、`rsum ≤ W`、`limit ≤ lim` |
+| `ESStream.SInv`、`ESStream.sinv_init`、`ESStream.sinv_step`、`ESStream.sinv_run` | INV161、INV169：流式联合不变量，初始成立，每步保持，任意有限执行成立 | `Mono`、`FinC` |
+| `ESStream.step_mono`、`ESStream.run_mono`、`ESStream.progress`、`ESStream.cstream_src` | INV162–INV167：接收与写入只延长、已提交不变、三种进度、连接字节的来源 | `Mono`、`PrefixC` |
+| `ESStreamH2.inv170` | INV168、INV170：已提交写入 = `serialize t (accept …)` | `BfClVerbatim`、非 `TrMergeIfSafe` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
@@ -438,7 +461,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILCode.rel_char`、`ILCode.rcan_total_iff` | 函数关系实现 ⇔ 非空、前缀、一致；其全域性 ⇔「以码字开头」的排中 | — |
 | `ILCode.finite_char` | 有限语言：Rocq 解码器存在 ⇔ 非空、前缀、一致 | 符号相等可判定 |
 | `ILCode.table_char` | 任意语言：必要条件为非空、前缀、一致；加可计算精确码表则充分 | 码表 |
-| `ILByte.qw_ok_code` | 写出器的写出是非空、观察一致、唯一可解码的前缀码 | — |
+| `ILByte.qw_ok_code` | 写出器的写出是码字非空、观察一致、唯一可解码的前缀码 | — |
 | `ILOnline.chunk_invariance`、`ILOnline.bytes_invariance` | 任意分块（含空块、逐字节）与整段输入的提交序列和最终状态相等 | 任意在线解码器 |
 | `ILOnline.output_monotone`、`ILOnline.reject_absorbing` | 追加输入不撤销提交；拒绝不可恢复 | 任意在线解码器 |
 | `ILOnline.online_seq`、`ILOnline.online_boundary` | 码字序列被完整读出；码字恰在最后一个符号处提交 | `OnlineRealizes` |
@@ -499,7 +522,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILDecode.decode_sound`、`ILDecode.decode_complete`、`ILDecode.decode_iff` | `decode_tree x = Some T ⇔ RValid T ∧ ryield T = x`（保持原始字节） | — |
 | `ILDecode.recv_tbl_exact`、`ILDecode.recv_dec` | 接收语言的精确码表；成员可判定 | — |
 | `ILDecode.send_tbl_exact`、`ILDecode.qw_ok_table`、`ILDecode.sat_table` | 发送语言的精确码表，同时是 `qw_ok`、`Sat qw_ok` 的精确码表 | — |
-| `ILDecode.recv_code_of`、`ILDecode.recv_code`、`ILDecode.send_code`、`ILDecode.ilp_code` | 被接收语言读出的写出语言都是非空、观察一致的前缀码 | — |
+| `ILDecode.recv_code_of`、`ILDecode.recv_code`、`ILDecode.send_code`、`ILDecode.ilp_code` | 被接收语言读出的写出语言都是码字非空（没有空码字）、观察一致的前缀码 | — |
 | `ILDecode.recv_online`、`ILDecode.send_online`、`ILDecode.qw_ok_online`、`ILDecode.sat_online` | 在线可实现（零前瞻、末字节提交、任意输入可靠；缓存无界） | — |
 | `ILDecode.ilp_online_iff`、`ILDecode.ilp_not_recv_tbl` | `ILp fam_spec` 在线可实现 ⇔ 有精确码表；`recv_tbl` 不是它的码表（`Repr` 的判定未完成） | — |
 | `ILDecode.decode_closure` | IL-IV-D1 汇总 | — |
@@ -772,6 +795,21 @@ EV-IV 也没有新增定理。它为 nginx 实现链新增 8 条范围登记（`
 
 EV-V 也没有新增定理，也没有新增范围登记。它引用的定理都已在 `theorems.json` 中登记。证明项级审计（`scripts/ev-term-deps.py`，CI 核对）显示：`ImplSecure.impl_no_smuggle`、`impl_chain_secure`、`impl_sat` 的证明项都到达七条桥接定理与八个 NginxFV 纯函数模块，不到达 `CallerCompose` 等调用方组合定理，也不到达 VST 或 Clight 常量。见 [`ev-v5.md`](ev-v5.md) 第 5 节。
 
+EV-VI 也没有新增定理。它逐条核对已登记的范围，更正了四条：
+- `ILCode.rel_char@2`：`NonEmpty` 指每个码字的编码非空，不是语言非空；
+- `ILCode.layer_witnesses@2`：同一处措辞；
+- `Stream.stream_comparable@2`：结论是可比，即一个序列是另一个的前缀，不是互为前缀；
+- `ImplRaw.impl_raw_secure@2`：写出全部六个合取项。
+
+它还为 DAExternal 中已有的四条定理补登范围：
+- `overread_only`、`dupread_only`：各是一个只出现一种读法的见证；
+- `readings_overlap`：三种读法在同一历史中同时成立的见证；
+- `hidden_overread_at`：一般定理，只对同一条读出消息，Hidden 与 Overread 互斥。
+
+因此三种读法是穷尽的析取（需要排中律与 WellAnchored），不是互斥分类；`Hidden` 是关于读写起点的定义，不涉及网关输出的观察；`DupRead` 是两次不同的读出提交具有相同起点，不要求这个起点对应任何写出。见 [`ev-v6.md`](ev-v6.md) 第 2 节。
+
+EV-FINAL（协议 v7）同样没有新增定理，只更正一条登记：`ImplSecure.impl_no_smuggle@2`。`ImplConn.kst` 中的 `k_fwd` 是客户端写出的请求，nginx 转发的请求是 `n_fq`；定理说的是在满足前提的 nginx 实现状态机模型中，后端读到的第 i 个请求与客户端第 i 次写出的请求满足 `R_chain req_sim hostv`。见 [`ev-v6.md`](ev-v6.md) 第 9 节。
+
 # 附录 A：早期主定理的完整陈述
 
 下面的 `coq` 代码块是 HTTP/1.1 主规范、配对与 H2/H3 等早期结论的完整陈述，由 `scripts/check-readme-theorems.py` 与源码逐条比对。
@@ -810,7 +848,7 @@ Theorem allowed_reject_not_complete :
 ```
 
 ```coq
-(* 一条连接上，任何两个 profile 切出的请求序列互为前缀 *)
+(* 一条连接上，任何两个 profile 切出的请求序列可比：其中一个是另一个的前缀 *)
 Theorem stream_comparable : forall p q x,
   comparable (fst (stream p x)) (fst (stream q x)).
 Theorem agree_all : forall p q, Agree p q.

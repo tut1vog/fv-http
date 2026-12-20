@@ -490,6 +490,106 @@
       "does_not_say": "部分正确性，不含终止；不在 Rocq 9.3 的主理论中，主定理的证明项不引用它",
       "coverage_premise": "C 代码按 clightgen 生成的 Clight 语义运行；目标 ABI 为 arm64-macosx",
       "round": "EV-IV-r4"
+    },
+    {
+      "ref": "ILCode.rel_char",
+      "scope": "general",
+      "quantifies": "任意抽象写出类型、编码 enc、观察 view 与语言 L",
+      "premises": "无",
+      "conclusion": "存在实现 L 的函数关系 R（RRealizes R L：持久读取，读出 view w、恰好留下后续输入）当且仅当 NonEmpty L（L 中每个合法码字的编码都非空，即 ∀w, L w → enc w ≠ []；不是 L ≠ ∅）、PrefixFree L（编码前缀无关）且 Coherent L（编码相同则观察相同）",
+      "does_not_say": "不说存在可计算的解码器（另见 finite_char、table_realizes）；NonEmpty 不表示语言非空；结论是关系存在，不是算法存在",
+      "coverage_premise": "把 HTTP 写出实例化为 qw_bytes、qw_view 时才是关于 HTTP 的陈述（ILByte）",
+      "round": "EV-VI-r6",
+      "rev": "2",
+      "supersedes": "ILCode.rel_char"
+    },
+    {
+      "ref": "ILCode.layer_witnesses",
+      "scope": "witness",
+      "quantifies": "两个固定的语言 l_strong、l_weak",
+      "premises": "无",
+      "conclusion": "l_strong：Strong 层成立而前缀无关与唯一可译都不成立；l_weak：Weak 层成立而 Coherent、NonEmpty（码字编码非空）与唯一可译都不成立",
+      "does_not_say": "只给实例",
+      "coverage_premise": "抽象编码，不涉及 HTTP",
+      "round": "EV-VI-r6",
+      "rev": "2",
+      "supersedes": "ILCode.layer_witnesses"
+    },
+    {
+      "ref": "Stream.stream_comparable",
+      "scope": "general",
+      "quantifies": "任意两个 profile p、q，任意连接字节 x",
+      "premises": "无（stream 是可计算函数）",
+      "conclusion": "comparable：两者在 x 上读出的请求序列中，一个是另一个的前缀（list_prefix 以 Forall2 req_sim 逐项比较），即在 req_sim 下可比",
+      "does_not_say": "不说两个序列相等（一方可以更早停止或拒绝）；不涉及偏离 RFC 的读法",
+      "coverage_premise": "真实接收方在被比较的输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9；当前实现只有函数模型或 profile 模型）",
+      "rev": "2",
+      "supersedes": "Stream.stream_comparable",
+      "round": "EV-VI-r6"
+    },
+    {
+      "ref": "ImplRaw.impl_raw_secure",
+      "scope": "general",
+      "quantifies": "任意 early、hostv、part、q、任意字节客户端的状态 c",
+      "premises": "HostCfg hostv；concat (part b) = b；RReach c；字节少于 10^64；每个已提交请求 RawScope",
+      "conclusion": "记 ws 为已提交请求的转发写出：(1) nginx 写到上游的字节等于 ws 的 qw_bytes_sp 拼接；(2) 后端读出的请求序列在 req_sim 下是 map qw_full ws 的前缀；(3) 后端未关闭时，读取位置恰好是已读出那些写出的字节长度；(4) 每个已提交请求满足 NgxPolicy；(5) 每个已提交请求来自客户端字节（FromWire）；(6) 已提交请求按顺序铺满客户端字节（Tiles）",
+      "does_not_say": "RawScope 不能由 nginx 的判定推出（c_req_accepts_bad_target 等见证）",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-VI-r6",
+      "rev": "2",
+      "supersedes": "ImplRaw.impl_raw_secure"
+    },
+    {
+      "ref": "DAExternal.overread_only",
+      "scope": "witness",
+      "quantifies": "一个固定的写出 w0 与读出 rm 0 0 6",
+      "premises": "无",
+      "conclusion": "Overread 成立而 Hidden、DupRead 不成立，且有 BoundaryViolation",
+      "does_not_say": "只给一个实例；不说 Overread 与其他读法在所有历史中互斥",
+      "coverage_premise": "三种读法是对文献的解释（DA），不是文献原文",
+      "round": "EV-VI-r6"
+    },
+    {
+      "ref": "DAExternal.dupread_only",
+      "scope": "witness",
+      "quantifies": "一个固定的写出 w0 与两次相同的读出 rm 0 0 5",
+      "premises": "无",
+      "conclusion": "DupRead 成立而 Hidden、Overread 不成立；HopSI 成立且有 BoundaryViolation",
+      "does_not_say": "只给一个实例",
+      "coverage_premise": "同上",
+      "round": "EV-VI-r6"
+    },
+    {
+      "ref": "DAExternal.readings_overlap",
+      "scope": "witness",
+      "quantifies": "一个固定的写出 w0 与三条读出",
+      "premises": "无",
+      "conclusion": "Hidden、Overread、DupRead 在同一历史中同时成立",
+      "does_not_say": "只给一个实例；它说明三种读法不是互斥的分类",
+      "coverage_premise": "同上",
+      "round": "EV-VI-r6"
+    },
+    {
+      "ref": "DAExternal.hidden_overread_at",
+      "scope": "general",
+      "quantifies": "任意写出 W 与单条读出消息 m",
+      "premises": "HiddenAt W m 与 OverreadAt W m",
+      "conclusion": "矛盾：同一条读出消息不能既没有匹配的写出起点、又从某个写出起点读过界",
+      "does_not_say": "只对同一条读出消息；同一历史的不同消息可以分别 Hidden 与 Overread（readings_overlap）",
+      "coverage_premise": "同上",
+      "round": "EV-VI-r6"
+    },
+    {
+      "ref": "ImplSecure.impl_no_smuggle",
+      "scope": "general",
+      "quantifies": "节变量 early、hostv、part、q；任意实现状态 c、位置 i、请求 a",
+      "premises": "hostv 非空；concat (part b) = b；CReach c（实现连接状态机可达）；AllFwdable c（每个已提交请求满足转发前提 Fwdable）",
+      "conclusion": "后端读到的第 i 个请求 a（u_got 的第 i 项），存在客户端的第 i 次写出 w（k_fwd 的第 i 项），且 R_chain req_sim hostv a (qw_full w)。k_fwd 是客户端写出的请求，nginx 转发的请求是 n_fq；定理给出的是客户端到后端的端到端对应",
+      "does_not_say": "不说 AllFwdable 由 nginx 自己的判定推出（见 impl_chain_secure_scoped、impl_raw_secure 的作用域前提）；不说后端是真实服务器（后端是 RFC 读者 spec_full_mr q）；不含活性；不直接陈述 nginx 转发序列 n_fq 与后端读出的对应（那由 impl_chain_secure 的 ChainSecure1 与写出字节等式给出）",
+      "coverage_premise": "真实 nginx 按 ImplConn 的连接状态机运行：调用方循环（T3、T5、T7）人工核对，C 函数经 VST 证明计算 model/ 的 Spec* 函数（另一工具链），配置 T9，环境 T10",
+      "round": "EV-FINAL-r7",
+      "rev": "2",
+      "supersedes": "ImplSecure.impl_no_smuggle"
     }
   ]
 }

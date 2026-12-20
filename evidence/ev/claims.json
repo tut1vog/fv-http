@@ -1126,6 +1126,236 @@
       "historical_version": "n/a",
       "version_alignment": "n/a",
       "guarantee": "none"
+    },
+    {
+      "id": "CLM-66",
+      "origin": "inferred",
+      "subject": "framework",
+      "text": "CT-03.2：在排中律与 WellAnchored 下，跳上的边界违反恰好是 Hidden、Overread、DupRead 三种读法的析取（穷尽）；三种读法各自可以单独出现，也可以在同一历史中同时出现，不是互斥分类；Hidden 只是关于读写起点的定义，不涉及网关输出的观察。这一结论的知识增量等级是 N2。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings",
+        "DAExternal.core_readings",
+        "DAExternal.hidden_only",
+        "DAExternal.overread_only",
+        "DAExternal.dupread_only",
+        "DAExternal.readings_overlap",
+        "DAExternal.hidden_overread_at"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-32"
+    },
+    {
+      "id": "CLM-67",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在 Q02（请求完整性的组成）上，fv-http 提供解释性增量：提交语义完整性分解为边界部分与逐对策略（csi_decompose）；在末跳 WellAnchored、且两个内容列表的长度分别等于两跳读出数时，请求完整性等价于单射式的授权（ri_linear）。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "IPBridge.csi_decompose",
+        "IPLinearBridge.ri_linear",
+        "IPLinearBridge.ri_linear_general"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-55"
+    },
+    {
+      "id": "CLM-68",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在 Q07（持久连接复用的条件）上，fv-http 提供解释性增量：在抽象编码与观察模型中，满足持久读取规约的函数关系存在，当且仅当每个合法码字的编码均非空、编码前缀无关，且相同编码对应相同观察结果；它不证明可计算解码器存在。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "ILCode.rel_char",
+        "ILCode.ud_not_prefix_free"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-60"
+    },
+    {
+      "id": "CLM-69",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在 Q08（解析差异的可观察性）上，fv-http 的增量无法判定：三种读法的分解成立，但 fv-http 没有关于网关输出观察的定理，所以「哪些差异能从输出中观察到」没有形式依据。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-61"
+    },
+    {
+      "id": "CLM-70",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "在八个对照问题上，EV-VI 修正后形式化组相对工程组的增量分布是：候选理论 1，解释 2，条件保证 2，否定 1，无增量 1，无法判定 1。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-62"
+    },
+    {
+      "id": "CLM-71",
+      "origin": "inferred",
+      "subject": "framework",
+      "text": "CT-12.3：任意两个 RFC 可选行为组合不同的接收方读法，对任意字节输入，只要都接受，就切出相同的边界（读出在 req_sim 下相同、剩余输入相同）；整条请求流上，两边的读出序列在 req_sim 下可比（一个是另一个的前缀）。本条不主张首次形式化证明 HTTP/1.1 分帧无歧义。这一结论的知识增量等级是 N3（检索范围内未找到等价先例的候选理论贡献，尚无独立确认）。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-45"
+    },
+    {
+      "id": "CLM-72",
+      "origin": "inferred",
+      "subject": "framework",
+      "text": "CT-07.2：在末跳 WellAnchored 与两个列表长度前提下，端到端请求完整性等价于单射式授权；只有长度前提时，等价于 Exclusive、O3Unique 与该授权的合取。这一结论的知识增量等级是 N2。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "IPLinearBridge.ri_linear",
+        "IPLinearBridge.ri_linear_general"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-36"
+    },
+    {
+      "id": "CLM-73",
+      "origin": "inferred",
+      "subject": "framework",
+      "text": "CT-09.2：满足持久读取规约的函数关系存在，当且仅当每个合法码字的编码非空、编码前缀无关且一致；唯一可译码不够。这一结论的知识增量等级是 N2。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "ILCode.rel_char",
+        "ILCode.ud_not_prefix_free",
+        "ILCode.layer_witnesses"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-38"
+    },
+    {
+      "id": "CLM-74",
+      "origin": "inferred",
+      "subject": "comparison",
+      "text": "把表达形式与语义精确性分开评分后，形式化组并非在每个问题上都比工程组更精确或更正确：至少一个问题上 B2 的语义精确性或事实正确性低于 B1，或 B2 的 v5 评分被下调。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-75",
+      "origin": "inferred",
+      "subject": "framework",
+      "text": "fv-http 已经确认了原创理论突破。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-76",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "fv-http 已经完整验证了真实 nginx 程序（从 C 代码到处理链的不走私性质）。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-77",
+      "origin": "inferred",
+      "subject": "framework",
+      "text": "fv-http 已经获得此前未知且独立确认的现实安全发现。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-78",
+      "origin": "inferred",
+      "subject": "framework",
+      "text": "CT-03.3：在排中律与 WellAnchored 下，跳上的边界违反恰好是 Hidden（读出起点不对应任何写出起点）、Overread（从写出起点读过界）、DupRead（两次不同的读出提交具有相同起点）的析取（穷尽）；三种读法各自可以单独出现，也可以在同一历史中同时出现，不是互斥分类；Hidden 只是关于读写起点的定义，不涉及网关输出的观察。这一结论的知识增量等级是 N2。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings",
+        "DAExternal.core_readings",
+        "DAExternal.hidden_only",
+        "DAExternal.overread_only",
+        "DAExternal.dupread_only",
+        "DAExternal.readings_overlap",
+        "DAExternal.hidden_overread_at"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none",
+      "supersedes": "CLM-66"
+    },
+    {
+      "id": "CLM-79",
+      "origin": "inferred",
+      "subject": "implementation_proof",
+      "text": "在满足 impl_no_smuggle 前提的 nginx 实现状态机模型中，后端读到的第 i 个请求与客户端第 i 次写出的请求满足 R_chain req_sim hostv 关系。",
+      "claimed_in": "docs/ev-v6.md",
+      "formal_refs": [
+        "ImplSecure.impl_no_smuggle"
+      ],
+      "cases": [],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
     }
   ]
 }

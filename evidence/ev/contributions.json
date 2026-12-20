@@ -354,6 +354,154 @@
         "limitations": "检索只用了网页搜索与 lean-http1 的直接源码核查，没有使用学术数据库与引文追踪；fv-http 本仓库历史从 2026-12-19 开始，更早的工作记录（若有）不在本仓库，先后只按可查到的记录判断：lean-http1 的相关提交早于本仓库中 req_unique 的最早记录。"
       },
       "supersedes": "CT-12"
+    },
+    {
+      "id": "CT-03.2",
+      "branch": "DA",
+      "relation_type": "decomposition",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings",
+        "DAExternal.core_readings",
+        "DAExternal.hidden_only",
+        "DAExternal.overread_only",
+        "DAExternal.dupread_only",
+        "DAExternal.readings_overlap",
+        "DAExternal.hidden_overread_at"
+      ],
+      "statement": "在排中律（作为前提）与写出起点互不相同（WellAnchored）下，跳上的边界违反恰好是三种读法之一或多种：读出起点不对应任何写出起点（Hidden）、从写出起点读过界（Overread）、两次读同一写出（DupRead）。三种读法各有单独出现的见证，也可以在同一历史中同时出现，所以它们是穷尽的析取，不是互斥的分类；只在同一条读出消息上 Hidden 与 Overread 互斥。Hidden 是关于读写起点的定义，不涉及网关输出的观察，名称不表示「在输出中不可见」。",
+      "principles": [
+        "F-LIT-04"
+      ],
+      "known_relations": [
+        "F-LIT-03"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "T-Reqs 的「入口与出口对边界判断不一致」是自然语言的统一说法；三种读法对文献的对应是 DA 的解释（C 级）"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "文献已有统一的自然语言成因（边界不一致），fv-http 在排中律与 WellAnchored 下把它精确为三种读法的析取并证明穷尽；每种读法有单独出现的见证，但三者可以同时出现，不是互斥分类（EV-VI 更正 CT-03 的「相互独立」）。第三种读法（DupRead）没有文献来源，是 SD 的规范选择。",
+      "supersedes": "CT-03"
+    },
+    {
+      "id": "CT-07.2",
+      "branch": "IP",
+      "relation_type": "equivalence",
+      "formal_refs": [
+        "IPLinearBridge.ri_linear",
+        "IPLinearBridge.ri_linear_general"
+      ],
+      "statement": "在末跳写出起点互不相同（WellAnchored），且源内容列表 X、终内容列表 Y 的长度分别等于两跳的读出数时，端到端请求完整性等价于一种资源敏感的授权：每个最终提交在归属关系内有自己的源提交，没有源被使用两次，且源内容授权它。去掉 WellAnchored 时（只保留两个长度前提），请求完整性等价于 Exclusive、O3Unique 与该授权的合取。",
+      "principles": [
+        "F-LIT-11"
+      ],
+      "known_relations": [
+        "F-LIT-03"
+      ],
+      "correspondence": {
+        "level": "I",
+        "note": "与单射一致的对应是结构类比（每次运行对应唯一一次运行），不是同一定义"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "单射对应在认证协议理论中是已知概念（Lowe 的单射一致）；fv-http 证明 HTTP 转发的请求完整性恰好是这种单射授权，把两个领域的已知概念联系起来。检索中没有找到把请求走私与单射一致联系起来的先例，但核心数学结构不新，所以不列为 N3。",
+      "supersedes": "CT-07"
+    },
+    {
+      "id": "CT-09.2",
+      "branch": "IL",
+      "relation_type": "characterization",
+      "formal_refs": [
+        "ILCode.rel_char",
+        "ILCode.ud_not_prefix_free",
+        "ILCode.layer_witnesses"
+      ],
+      "statement": "在抽象编码与观察模型中，满足持久读取规约（读出一条、恰好留下后续字节）的函数关系存在，当且仅当每个合法码字的编码均非空、编码前缀无关，且相同编码对应相同观察结果；唯一可译码不够。本条不证明存在可计算的解码器，「非空」不是指写出语言非空。",
+      "principles": [],
+      "known_relations": [
+        "F-LIT-10",
+        "F-LIT-09"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "编码理论与 EverParse 的强前缀性质都直接对应；对 HTTP 的实例化见 ILByte"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "前缀码与即时可译的等价、唯一可译严格更弱，都是编码理论的已知结论；EverParse 已证明顺序拼接需要强前缀性质。fv-http 的贡献是把持久连接复用解释为这两条已知结论的交点。",
+      "supersedes": "CT-09"
+    },
+    {
+      "id": "CT-12.3",
+      "branch": "核心规约",
+      "relation_type": "implication",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "statement": "任意两个 RFC 可选行为组合不同的接收方读法（单独 LF、续行替换、TE 与 CL 并存的处理等），对任意字节输入，只要都接受，就切出相同的边界（读出在 req_sim 下相同、剩余输入相同）；整条请求流上，两边的读出序列在 req_sim 下可比：其中一个是另一个的前缀。本条不主张首次形式化证明 HTTP/1.1 分帧无歧义。",
+      "principles": [
+        "F-LIT-01"
+      ],
+      "known_relations": [
+        "F-LIT-16",
+        "F-LIT-17",
+        "F-LIT-18",
+        "F-LIT-06"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "真实接收方需要满足模型覆盖前提（读法等于某个 RFC profile 的 Req，O9）"
+      },
+      "novelty_n": "N3",
+      "novelty_basis": "直接核查 lean-http1 后：分帧一致、字节边界与字段解析都已有更早的机器证明（2026-09-28），不能作为 fv-http 的原创贡献。检索范围内没有找到的是两点：(1) 接受集合不同的两个选项组合，在任意字节输入的共同接受上边界相同；(2) 跨选项组合的请求流前缀可比。N3 只针对这两点。",
+      "prior_art": {
+        "scope": "通用网页搜索与逐页读取：HTTP 请求走私的形式定义与形式验证、HTTP/1.1 分帧无歧义的机器证明、解析器不可塑与前缀性质",
+        "keywords": [
+          "HTTP request smuggling formal verification",
+          "HTTP/1.1 message framing proof unambiguous",
+          "parser differential equivalence undecidable",
+          "non-malleability strong prefix property parser",
+          "RFC 9112 message length compliant parsers agree"
+        ],
+        "sources_examined": [
+          "SRC-LIT-LEANHTTP1-SRC",
+          "SRC-LIT-EVERPARSE",
+          "SRC-LIT-LANGSEC",
+          "SRC-LIT-TREQS",
+          "SRC-LIT-GARDEN"
+        ],
+        "closest": "lean-http1（58a8184 至 aaf0960，2026-09-28 起）：no_desync（已解析记录上，同一一致性函数下 CL 与 TE 两种读法分帧相同）；message_boundary_length/chunked、full_message_boundary_length、parseField_serField（规范序列化消息的往返边界与字段唯一读法）",
+        "semantic_difference": "no_desync 的输入是已解析的记录，比较同一个一致性函数下的两种读法；边界定理是序列化后再解析的往返性质，只覆盖规范序列化的消息，不比较两个读法。fv-http 的 req_unique 的输入是任意字节，比较接受集合不同的任意两个 RFC 选项组合，结论是共同接受时边界相同；stream_comparable 把它推广到请求流。lean-http1 不含续行、块扩展与尾部字段；fv-http 的 profile 覆盖续行的两种处理。",
+        "limitations": "检索只用了网页搜索与 lean-http1 的直接源码核查，没有使用学术数据库与引文追踪；fv-http 本仓库历史从 2026-12-19 开始，更早的工作记录（若有）不在本仓库，先后只按可查到的记录判断：lean-http1 的相关提交早于本仓库中 req_unique 的最早记录。"
+      },
+      "supersedes": "CT-12.2"
+    },
+    {
+      "id": "CT-03.3",
+      "branch": "DA",
+      "relation_type": "decomposition",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings",
+        "DAExternal.core_readings",
+        "DAExternal.hidden_only",
+        "DAExternal.overread_only",
+        "DAExternal.dupread_only",
+        "DAExternal.readings_overlap",
+        "DAExternal.hidden_overread_at"
+      ],
+      "statement": "在排中律（作为前提）与写出起点互不相同（WellAnchored）下，跳上的边界违反恰好是三种读法之一或多种：读出起点不对应任何写出起点（Hidden）、从写出起点读过界（Overread）、两次不同的读出提交具有相同起点（DupRead，不要求这个起点对应任何写出）。三种读法各有单独出现的见证，也可以在同一历史中同时出现，所以它们是穷尽的析取，不是互斥的分类；只在同一条读出消息上 Hidden 与 Overread 互斥。Hidden 是关于读写起点的定义，不涉及网关输出的观察，名称不表示「在输出中不可见」。",
+      "principles": [
+        "F-LIT-04"
+      ],
+      "known_relations": [
+        "F-LIT-03"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "T-Reqs 的「入口与出口对边界判断不一致」是自然语言的统一说法；三种读法对文献的对应是 DA 的解释（C 级）"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "文献已有统一的自然语言成因（边界不一致），fv-http 在排中律与 WellAnchored 下把它精确为三种读法的析取并证明穷尽；每种读法有单独出现的见证，但三者可以同时出现，不是互斥分类（EV-VI 更正 CT-03 的「相互独立」）。第三种读法（DupRead）没有文献来源，是 SD 的规范选择。",
+      "supersedes": "CT-03.2"
     }
   ]
 }
