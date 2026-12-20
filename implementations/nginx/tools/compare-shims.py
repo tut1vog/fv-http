@@ -30,7 +30,8 @@ global; or (CL2-09) when an edge at level L2 or L3 does not name, in columns
 shared_callee and shared_caller, two audited semax_body statements in the
 shim's whole environment ShimEnv.CompSpecs, the callee's body meeting the
 caller's contract and the caller's own body, so that every linked edge holds
-in one composite environment.  A shim's `#include "x.h"` is read from clight/_shared.
+in one composite environment; or (CL2-10) when contract-matrix.tsv is not what
+tools/contract-matrix.py computes.  A shim's `#include "x.h"` is read from clight/_shared.
 usage: tools/compare-shims.py [--check]"""
 import csv, json, os, re, sys
 
@@ -144,6 +145,9 @@ if "--check" in sys.argv:
     sat = {r["edge"]: r for r in csv.DictReader(open(os.path.join(ROOT, "sat-matrix.tsv")), delimiter="\t")}
     for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimiter="\t"):
         if row["level"] not in ("L2", "L3"):
+            r = sat.get(row["edge"])
+            if r is not None and not (r["global_witness"] == "-" and r["globals_covered"].startswith("assumption")):
+                bad += 1; print(f"{row['edge']}: error: a level-A edge's sat-matrix row must have no witness and say assumption")
             continue
         r = sat.get(row["edge"])
         if r is None:
@@ -158,4 +162,11 @@ if "--check" in sys.argv:
             bad += 1; print(f"{row['edge']}: error: {r['global_witness']} is not an audited global witness of {r['unit']}")
         else:
             print(f"{row['edge']}: global witness {r['global_witness']}")
+if "--check" in sys.argv:
+    import subprocess
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "contract-matrix.py"), "--check"],
+                       capture_output=True, text=True)
+    print(r.stdout, end=""); print(r.stderr, end="")
+    if r.returncode:
+        bad += 1; print("error: contract-matrix.tsv (CL2-10) is out of date")
 sys.exit(1 if bad else 0)
