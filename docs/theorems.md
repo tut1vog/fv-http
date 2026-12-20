@@ -105,7 +105,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES200）
+## 7. 执行语义 ES（ES01–ES210）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -207,8 +207,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESMuxTerm.late_no_delivery`、`ESMuxTerm.late_local` | 在途帧只更新连接级计数，核心、原因与 GOAWAY 记录不变，没有交付；只在本地重置后出现 | 无 |
 | `ESMuxTermWitness.tw_resets`、`ESMuxTermWitness.tw_no_late_remote`、`ESMuxTermWitness.tw_goaway2`、`ESMuxTermWitness.tw_goaway_rejects`、`ESMuxTermWitness.tw_drop`、`ESMuxTermWitness.tw_drop_open`、`ESMuxTermWitness.tw_contradiction`、`ESMuxTermWitness.tw_unproc_needs_contract` | 多流重置（本地重置为可能已处理、拒绝为确定未处理、第三个流完成）；远端重置后无在途帧；连续 GOAWAY 界下降、界内流完成；上升的界与排空中开流被拒绝；无 GOAWAY 断开为可能已处理且两种可能都满足合同；界低于已完成流时没有合同成立；没有合同时确定未处理不可靠 | 具体实例 |
 | `ESMuxTermMain.es200` | 任意有限执行：`TInv`；核心上 ES190 的全部结论；在途到达无核心标签；`Honest` 下证据可靠；`EDone` 从任一前缀保持；GOAWAY 界单调；排空中不开新流 | 初态 |
+| `ESFlow.fstep`、`ESFlow.fstep_base`、`ESFlow.frun_base` | 流量控制模型：双层窗口、DATA、WINDOW_UPDATE、SETTINGS、双向在途队列；每步对基础状态至多一步 ES-VI-B，任意执行的基础部分是 ES-VI-B 的执行 | 无 |
+| `ESFlow.send_windows`、`ESFlow.send_nonpos`、`ESFlow.recv_late` | DATA 需要两级窗口；发送方流窗口 ≤ 0 时只能发空 DATA；本地重置后到达的 DATA 扣减接收方窗口而不交付 | 无 |
+| `ESFlowMain.Enab`、`ESFlowMain.StateComm`、`ESFlowMain.ObsComm`、`ESFlowMain.state_enab`、`ESFlowMain.obs_enab` | 三种交换性：可执行性、资源与生命周期状态等价、逐流观察等价；后两者蕴含前者 | 无 |
+| `ESFlowMain.send_send_enab_iff`、`ESFlowMain.send_send_comm`、`ESFlowMain.send_send_slots` | 同一连接上不同流的两个 DATA 两种顺序都可执行当且仅当连接窗口覆盖两者，此时状态等价、在途帧逐流相同、观察等价；不同连接上的两帧交换后终态相同 | 各自窗口足够 |
+| `ESFlowWitness.fw_race`、`ESFlowWitness.fw_state_not_obs`、`ESFlowWitness.fw_obs_not_state`、`ESFlowWitness.fw_negative`、`ESFlowWitness.fw_late` | 共享窗口竞争使两个各自可执行的 DATA 不可交换；状态等价不蕴含观察等价，反之亦然；负窗口阻止发送并由 WINDOW_UPDATE 恢复；重置后在途 DATA 消耗连接窗口、不交付，WINDOW_UPDATE 归还 | 具体实例 |
+| `ESFlowMain.es210`、`ESFlowMain.es210_es200` | 任意有限执行：`FInv`；基础部分是 ES-VI-B 的执行且 ES200 成立；接收方连接窗口非负；记账等式；窗口上界 | 初态 |
 
-## 9. 统一不变量框架 INV（INV01–INV90）
+## 9. 统一不变量框架 INV（INV01–INV100）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -265,6 +271,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVMuxTerm.evid_done`、`INVMuxTerm.evid_unproc_state`、`INVMuxTerm.evid_possible_state`、`INVMuxTerm.evid_rst_possible` | 处理证据与执行状态的对应：完成恰是 `JDone`；确定未处理是排队或终止；可能已处理是等待、部分或终止；重置的流可以只是可能已处理 | `evid_unproc_state`：`TInv` |
 | `INVMuxTerm.evid_done_sound`、`INVMuxTerm.evid_unproc_sound`、`INVMuxTerm.evid_possible_open`、`INVMuxTerm.unproc_needs_contract`、`INVMuxTerm.excluded_done_no_contract` | 在协议遵守合同 `Honest` 下证据可靠；可能已处理的两种结局都满足合同；没有合同时确定未处理不可靠；界低于已完成流时没有合同 | `Honest`；`TInv` |
 | `INVMuxTerm.done_stays`、`INVMuxTerm.late_evid` | 完成的证据在每一步保持；在途帧不改变证据 | `TInv` |
+| `INVFlow.FInv`、`INVFlow.SlotOK`、`INVFlow.finv_init`、`INVFlow.finv_step`、`INVFlow.finv`、`INVFlow.finv_run` | 流量控制联合不变量：基础 `TInv`、窗口表与流键一致、逐槽位的记账与范围；初态成立、每类事件保持、沿任意有限执行保持 | 无 |
+| `ESFlowMain.conn_accounting`、`ESFlowMain.str_accounting`、`ESFlowMain.settings_accounting`、`ESFlowMain.rcw_nonneg`、`ESFlowMain.windows_bounded` | 连接级、流级、初始窗口的记账守恒；接收方连接窗口非负；窗口范围 | `FInv` |
+| `ESFlowMain.nonpos_no_data`、`ESFlowMain.recv_accounting` | 负窗口期间只能发空 DATA；接收的窗口效果与是否交付无关 | 无 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
