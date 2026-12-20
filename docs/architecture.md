@@ -33,7 +33,9 @@ flowchart TD
     C1 -->|已证：ProfileAssure（接受语言）| PF
     IL["互操作语言 IL<br/>接收者族、三层语言、最大性、前缀码刻画、在线解码"] -->|已证：il_compose、il_galois| F
     IP["意图保持 IP v1.0（冻结）<br/>解释、观察者、授权改写、多消息身份、资源敏感保持、精确组合、H2/H3 统一定理"] -->|已证：csi_decompose、ri_linear（RequestIntegrity ⇔ LinearSound）、ipu_h2/ipu_h3| I
+    PS["协议安全基础 PS<br/>主张分类、四种协议歧义、共同接受唯一性判据、条件分帧定理"] -->|已证：h1_coaccept_unique、ps1_conditional_framing（复用 req_unique、stream_comparable）| B
     X["现实中的走私类别<br/>RFC、CWE、PortSwigger、学术文献"] -.->|概念：条件对应（C 级），专家审阅待做 O2-r| H
+    X -.->|概念：PS01 主张整理与 PS02 分类| PS
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
 ```
 
@@ -43,6 +45,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | RFC 文本 → 协议形式化 | 概念 | `docs/rfc-requirements.md`、`docs/rfc-coverage.md`、`docs/validation.md`（ABNF 等价、RFC 示例、按文法生成）、`validation/xcheck/` | RFC 是自然语言，形式化的忠实性只能靠核对与用例对照 |
 | 协议形式化 → 参考语义 | 已证 | `Main.spec_sound`、`Main.spec_complete`、`Ambiguity.allowed_accept_iff`、`Ambiguity.req_unique` | 可执行解析器留在 RFC 关系 `Allowed` 内；接受分支上 `Allowed` 恰好是 profile 的并。拒绝分支上 `Allowed` 有意更宽（`allowed_reject_not_complete`） |
+| 外部协议安全主张 → 参考语义 | 已证（模型内的数学成分）；概念（主张的分类与语境） | `PSH1.h1_coaccept_unique`、`PSH1.ps1_conditional_framing`、`PSH1.ps1_ambiguity_needs_uncovered`、`PSDefs.coaccept_unique_join` | PS-I：Kettle *HTTP/1.1 Must Die* 的 20 条主张中，范围内的数学成分与模型全部相容；RFC 允许的选择在共同接受时不产生边界歧义，条件是每个读方被某个 profile 覆盖（O9），见 [`ps-v1.md`](ps-v1.md) |
 | 参考语义 → Profile v1 | 已证 | `ProfileV1.profile_v1_baseline` | 五个命题（辨识、代数、覆盖、抽象、限制），接口与语义按哈希冻结（`docs/profile-v1-freeze.txt`） |
 | Profile v1 → Profile v2 | 已证 | `ProfileV2.profile_v2_baseline` | 七个命题；扩展参考 `ext_model` 在残差类别上用残差读取器，其余输入用 v1 的 `spec`（`docs/profile-research-summary.md` 第 2 节） |
 | 实现函数模型 → Profile | 已证 | `NgxChunked.ngx_refines`、`ngx_headers_refines`、`hap_req_agree`、`node_req_agree`、`pg_default_agree` 等（[`theorems.md`](theorems.md) 第 3 节） | 函数模型对 profile 的全称精化（等级 L3） |
@@ -74,6 +77,8 @@ flowchart TD
 | 跨协议联合执行 → 与 IP 的语义桥接 | 已证（单向，范围为每帧被接受、字段块连续）：完整请求读方与视图读方边界相同，视图会丢失字段；nginx 解码与 `accept`+降级在共同域上一致，两个方向都有分离；字节级执行精化到 ES 请求接收语义，HPACK 与流输入对应；IP 足迹等于 ES 路由；在 `ipu_h2` 的同一组见证上来源与请求判断一致；没有到完整 `ESBi.bstep` 的模拟，流号是重命名 | `ESBridge.same_boundary`、`ESBridge.dec_agree`、`ESBridge.dec_sep`、`ESBridgeRun.b1_run`、`ESBridgeRun.sid_sep`、`ESBridgeIP.b2_foot`、`ESBridgeIP.es260`、`ESBridgeIP.es260_nonempty` | IP v1.0 不变；见 `docs/execution-semantics-v26.md`、`docs/inv-v15.md` |
 | 与 IP 的语义桥接 → 完整执行桥接 | 已证（单向，范围 `BridgeScope` 只由帧日志与配置决定：每帧被接受、字段块连续、无 RST_STREAM、DATA 总量不超过 ES 窗口、并发上限不超过 ES 槽位）：字节级执行由 ES240 的完整 `ESBi.bstep` 模拟，流号单射重命名，生命周期、发送方自动机与窗口可行性由具体状态机推出；交付日志即 ES250 的 `xmap`；IP 提交经具体流号对应到 `xmap`；三个边界实例说明范围条件不可去；没有反向精化、RST/GOAWAY 与响应方向 | `ESBridgeJoint.bscope_iff`、`ESBridgeSim.kind_post`、`ESBridgeJoint.es266`、`ESBridgeJoint.es267`、`ESBridgeJoint.es268`、`ESBridgeJoint.es270`、`ESBridgeJoint.bound_rst` | IP v1.0 不变；见 `docs/execution-semantics-v27.md`、`docs/inv-v16.md` |
 | 完整缓冲 → 流式转发与前缀语义 | 已证（正常完成路径）：五个执行事实分开；前缀翻译合同是独立前提，首部决定的翻译满足，content-length 原样复制的 `serialize` 是实例，`t_base`（ES250 所用）与 `t_merge` 不满足；写入 ≼ 翻译 ≼ 已接收前缀的翻译，连接字节只延长、来源确定；正常完成时与完整缓冲观察等价；写入可超前于最终验证（边界）；没有中止、提前响应，与 ES250 只有条件对应 | `ESStream.es280`、`ESStream.hdet_contract`、`ESStream.cstream_src`、`ESStream.obs_equiv`、`ESStreamH2.verbatim_contract`、`ESStreamH2.base_not_prefixc`、`ESStreamH2.es279`、`ESStreamH2.stream_outruns` | 见 `docs/execution-semantics-v28.md`、`docs/inv-v17.md` |
+| 流式转发 → 部分写入、中止与连接生命周期 | 已证（保守策略，条件性）：前缀保持、前缀可实现性（增量验证维持）与中止安全分开；后端用独立读取器提交，状态中没有“后端提交 ⇒ 前端合法”，它是六条合同下的定理；中止的请求输出冻结、是所在连接代的最后一个，字节是合法翻译的真前缀或完整翻译；关闭的代不再改变，新请求只进入当前代；扣留与关闭各自必要；正常路径投影回 ES280 | `ESStreamLife.es290`、`ESStreamLife.backend_commit_sound`、`ESStreamLife.abort_shape`、`ESStreamLife.closed_frozen`、`ESStreamLife.inv180`、`ESStreamLifeH2.es290_h2`、`ESStreamLifeH2.no_withhold_commit`、`ESStreamLifeH2.no_close_misattribution` | 见 `docs/execution-semantics-v29.md`、`docs/inv-v18.md`；没有重试、恢复、提前响应与活性 |
+| 流式请求 → 后端响应的联合生命周期 | 已证（保守策略，条件性）：五个事件分开，必要次序是定理，其余可交错；提前响应在提交之前、回答后那一代冻结且不复用；每个投递的响应属于唯一的请求；三层观察等价各有条件；流式与完整缓冲的一般等价不成立，界线是提前响应时请求是否已通过最终验证；请求侧仍满足 ES290；实例 `IVFin` 已证 | `ESStreamResp.es300`、`ESStreamResp.deliv_owner`、`ESStreamResp.early_frozen`、`ESStreamResp.es298`、`ESStreamResp.fb_early_validated`、`ESStreamResp.inv190`、`ESStreamRespH2.es300_h2`、`ESStreamRespH2.es299_boundary`、`ESStreamLifeH2.ivfin2` | 见 `docs/execution-semantics-v30.md`、`docs/inv-v19.md`；没有活性、流水线与响应的 HTTP/2 映射 |
 | 执行模型 → 统一不变量框架 INV | 已证（`PStep`、`QStep`、`RStep`、`ZStep`、共享模型、统一模型、响应模型已接入） | `INVPool.pinv_ind`、`INVPool.res_fwdsim`、`INVPool.res_ids_inv`、`ESShare.share_inv`、`INVRetry.safe_logical_amo_inv`、`INVEvent.trace_transfer` | 已有的初态与一步引理成为框架的局部义务；资源池性质经模拟迁移；INV-II 的模拟复合、多投影联合迁移与观察相容用于统一模型（`docs/inv-v2.md`）；INV-III 的事件对应与观察迹迁移用于响应模型（`docs/inv-v3.md`）；INV-IV 的多段对应复合用于生成来源（`docs/inv-v4.md`）；INV-V 的区间来源与模拟复合用于响应字节流（`docs/inv-v5.md`）；INV-VI 的义务状态用于 `ESClose`、`ESAbort` 与字节层生命周期（`docs/inv-v6.md`）；INV-VII 的两阶段义务与联合不变量 `JInv` 用于字节层联合执行，是 ES180 的第一项（`docs/inv-v7.md`）；INV-VIII 的多流联合不变量 `MInv` 用于多路复用模型，是 ES190 的第一项（`docs/inv-v8.md`）；其余 ES 模型的接入成本见 `docs/inv-v1.md` 第 7 节 |
 | 执行语义 → 现实调度 | 待证（外部义务 O10） | `docs/execution-semantics-v6.md` 第 11 节、`docs/execution-semantics-v8.md` 第 9 节 | 无连接池、同一连接上的重试、响应驱动的调度；观察信息按可信建模 |
 | SD v1.0 → 安全性质 | 已证 | `SDConsolidate.h1_msg_boundary`、`SDCore.no_smuggling_iff`、`SDAudit.boundary_not_integrity`、`SDConsolidate.ri_general` | 走私是请求完整性违反的真子类（`SDConsolidate.corruption_strict`） |

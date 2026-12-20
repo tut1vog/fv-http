@@ -2,7 +2,7 @@
 
 本文是 fv-http 全部研究线的统一定理索引，只收主要结论，不收辅助引理。每条都是关于模型的定理；它们推到真实程序时的等级见 [`assurance.md`](assurance.md)，前提的性质见 [`limitations.md`](limitations.md)，研究线之间的关系见 [`architecture.md`](architecture.md)。
 
-- `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`、`check-sd.sh`、`check-da.sh`、`check-es.sh`、`check-ip.sh` 逐条 `Print Assumptions`）。
+- `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`、`check-sd.sh`、`check-da.sh`、`check-es.sh`、`check-ip.sh`、`check-ps.sh` 逐条 `Print Assumptions`）。
 - 表中每个 `模块.名字` 由 `scripts/check-readme-theorems.py` 在 CI 中核对：名字必须在该模块中有定义。附录 A 的 `coq` 代码块与 README 中的陈述，由同一脚本与源码逐条比对。
 - 「条件」一列写定理的实质前提。写「—」的是无前提的结论或具体实例；完整陈述以源码为准。
 
@@ -47,7 +47,7 @@
 | `BridgeProxyRequest.create_request_bridge` | nginx 上游请求写出器（默认配置）的 C 代码计算 `Pair.ngx_fwd` | 同上 |
 | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req` | 请求行、头部、请求体三个调用方状态机的组合等于整条流上的判定 `c_req` | 调用方状态机由 VST 合同模拟（同一份纯模型） |
 | `CallerHandoff.unified_c_req`、`CallerHandoff.unified_model` | 三个调用方按 nginx 的交接接起来（头部从请求行结束处、sw_start 开始；请求体从头部结束的 LF 之后开始），在它们读到的字节流上 `c_req` 接受同一请求 | 交接两端由 VST 定理给出；单元间字段对应与初始化仍是前提（`impl-closure.md` CH 节） |
-| `LinkChunked.body_parse_chunked_caller_env`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked`、`LinkHeader.body_parse_header_line_caller_env`、`LinkReqLine.body_parse_caller_env`、`LinkReadHeader.body_read_shared_env`、`LinkReadHeaderB.body_read_header_shared_env`、`LinkReadHeaderB.body_process_headers_shared_env` | 六条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同）；`LinkChunked`、`LinkHost`、`LinkReqLine`、`LinkHeader` 四条在调用方的复合类型环境中成立，`LinkReadHeader`、`LinkReadHeaderB` 在包含两个单元环境的共享环境 `ShimEnv` 中成立，调用方函数体也搬到了这个环境（`body_process_line_shared_env`、`body_process_headers_shared_env`）（链接等级 L2）。`LinkReadHeader` 把被调方的 `rec` 按每次调用实例化，`rd_of` 证明被调方的后置条件经事件翻译正是调用方的 `RD`；`LinkReadHeaderB` 对头部处理单元做同样的事（`R w`：终止事件前是请求其余部分，之后是连接字段、事件标志与日志），`RdRes.rd_res` 给出调用方的 `read_ok` | 程序级链接（L3）未做；`LinkChunked`、`LinkReqLine`、`LinkHeader`、`LinkReadHeader` 依赖统一布局 `ngx_http_shim.h`（UL），它与真实 nginx 的对应是可信基；`LinkReadHeader`、`LinkReadHeaderB` 的被调方被调合同（`Gl`）、`CONF` 与 `RF`/`RX` 的初始化仍是假设；其余 2 条边见 `contract-links.tsv` |
+| `LinkChunked.body_parse_chunked_caller_env`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked`、`LinkHeader.body_parse_header_line_caller_env`、`LinkReqLine.body_parse_caller_env`、`LinkReadHeader.body_read_shared_env`、`LinkReadHeaderB.body_read_header_shared_env`、`LinkReadHeaderB.body_process_headers_shared_env`、`LinkAlloc.alloc_link`、`LinkAlloc.body_alloc_shared_env` | 七条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同）；`LinkChunked`、`LinkHost`、`LinkReqLine`、`LinkHeader` 四条在调用方的复合类型环境中成立，`LinkReadHeader`、`LinkReadHeaderB`、`LinkAlloc` 在包含两个单元环境的共享环境 `ShimEnv` 中成立，调用方函数体也搬到了这个环境（`body_process_line_shared_env`、`body_process_headers_shared_env`）（链接等级 L2）。`LinkReadHeader` 把被调方的 `rec` 按每次调用实例化，`rd_of` 证明被调方的后置条件经事件翻译正是调用方的 `RD`；`LinkReadHeaderB` 对头部处理单元做同样的事（`R w`：终止事件前是请求其余部分，之后是连接字段、事件标志与日志），`RdRes.rd_res` 给出调用方的 `read_ok`；`LinkAlloc` 在扩充后的 `REQ`（`brest_at`、`aux_at`）与 `CONF` 的实例 `ACONF` 上逐情形对应 alloc 的后置条件 | 程序级链接（L3）未做；`LinkChunked`、`LinkReqLine`、`LinkHeader`、`LinkReadHeader` 依赖统一布局 `ngx_http_shim.h`（UL），它与真实 nginx 的对应是可信基；`LinkReadHeader`、`LinkReadHeaderB` 的被调方被调合同（`Gl`）、`CONF` 与 `RF`/`RX` 的初始化仍是假设；`LinkAlloc` 的 `ACONF` 与 `RCONF` 的合成、被调方的被调合同仍是假设；其余 1 条边（CL08b）见 `contract-links.tsv` |
 | `LinkProgReqLine.prog_link_reqline`、`LinkProgHeader.prog_link_header`、`LinkProgChunked.prog_link_CL05` 与各边的 `prog_link_CLxx`；`LinkProgReqLine.ul06_clash_detected` | CompCert 的 Clight 链接接受 8 条调用边上调用方与被调方的程序（请求行组 5 个、头部组 4 个整体可链接），即同名全局定义相容、不引用对方私有符号、同名结构体相同；UL06 修正前的 `read_request_header` 副本与调用方链接失败 | 只是 L3 的前提，不是程序级验证；不说明合同可满足（CL2-03） |
 | `SatReqLine.glob_wit_reqline`、`SatHeader.glob_wit_header` | 链接后程序全部全局变量的初始值（`globvars2pred`）推出 CL03、CL06、CL07a、CL04、CL07b 调用点处前置条件的全局部分（CL07b 的 `ngx_rrh_fmt_closed` 除外）（请求行的 `GLOB` 与 `read_request_header` 的格式串；`parse_header_line` 的 `lowcase` 表、"HTTP" 与头部处理的 6 个日志格式串），逐字节等于 C 初始化 | 只覆盖全局部分；外部全局量、经指针交给的对象、抽象谓词未覆盖（`sat-matrix.tsv`） |
 | `LinkReqLine.reqline_layout` | 统一 shim 中 `ngx_http_request_t`、`ngx_buf_t` 的 CompCert 布局（大小、对齐、30 个字段偏移）在调用方与解析器两个环境中相同 | 是 shim 的布局，不是 nginx 的 |
@@ -109,7 +109,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES280）
+## 7. 执行语义 ES（ES01–ES300）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -275,8 +275,27 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESStreamH2.es279` | ES279：请求未完成时已写首部与一个正文字节，晚开始的请求先提交，最终写入 = `serialize t_verbatim q1` | 具体实例 |
 | `ESStreamH2.stream_outruns` | 边界：首部声明长度 2、写出三个正文字节，任何被接受请求的翻译都不以连接字节为前缀，请求永不完成 | 具体实例 |
 | `ESStream.es280`、`ESStreamH2.es280_h2` | ES280：流式请求方向主定理 | 翻译合同、`FinC` |
+| `ESStreamLife.pp_pr` | ES281：前缀保持与前缀可实现性合起来，部分翻译是某个合法请求完整翻译的前缀 | `PrefixC`、`FinC` |
+| `ESStreamLifeH2.iv2_sound` | ES282：补齐声明长度后跑最终验证的增量验证可靠（`IVSound`） | 无 |
+| `ESStreamLife.backend_commit_sound` | ES284、INV175：后端的每个提交是这一代第 n 个请求，通过前端验证、合法、完整写入，区间恰是它的字节 | 保守策略、六条合同 |
+| `ESStreamLife.abort_shape`、`ESStreamLife.abort_frozen` | ES286：中止的请求未写且离开连接，或是所在代最后一个，代上字节 = 此前请求 ++ 它的已写字节；此后记录不变 | 保守策略、合同 |
+| `ESStreamLife.reuse_boundary` | ES287：连接代只在所有请求都已前端提交时接受新请求 | 不变量 |
+| `ESStreamLife.closed_frozen` | ES288：关闭的代保持关闭，字节不变 | 不变量 |
+| `ESStreamLifeH2.es289_normal`、`ESStreamLifeH2.es289_cancel`、`ESStreamLifeH2.es289_close` | ES289：正常完成；写入前取消后复用；部分写入后关闭，下一请求在新一代 | 具体实例 |
+| `ESStreamLifeH2.no_withhold_commit`、`ESStreamLifeH2.no_close_misattribution` | 分离：不扣留时后端提交未经前端验证的请求；不关闭时后端把两个请求的字节拼成一个 | 具体实例 |
+| `ESStreamLife.es290`、`ESStreamLifeH2.es290_h2` | ES290：部分写入、中止与连接生命周期主定理；实例合同全部已证 | 保守策略、六条合同 |
+| `ESStreamResp.rst`、`ESStreamResp.rstep` | ES291：请求侧状态加每一代的最终响应、提前响应、停止标记、投递数 | 定义 |
+| `ESStreamResp.resp_needs_commit`、`ESStreamRespH2.es292_separate` | ES292：最终响应需要同一位置的后端提交（它需要验证与完整写入）；五个事件两两可分离，投递可先于前端提交记录 | 不变量；具体实例 |
+| `ESStreamResp.early_frozen`、`ESStreamResp.stopped_rl` | ES293、ES294：提前响应之后那一代的成员、后端提交与字节在任意执行中不变 | 保守策略、合同、`EfC` |
+| `ESStreamResp.early_no_reuse`、`ESStreamResp.closed_both` | ES295：提前回答过的代不复用；关闭的代两侧冻结 | 不变量 |
+| `ESStreamResp.proj_rrun` | ES296：每条执行去掉响应事件是 E2-B 的执行 | 无 |
+| `ESStreamResp.req_obs_sound`、`ESStreamRespH2.sep_life`、`ESStreamRespH2.sep_resp`、`ESStreamRespH2.sep_early` | ES297：请求层观察对应后端提交的消息；三层观察互相独立 | 不变量；具体实例 |
+| `ESStreamResp.resp_equiv`、`ESStreamResp.es298`、`ESStreamRespH2.es298_h2` | ES298：请求层相等（加投递数相等）⇒ 已投递的最终响应相等 | `RespC` |
+| `ESStreamResp.fb_early_validated`、`ESStreamRespH2.es299_boundary` | 边界：完整缓冲下提前响应只回答已验证的请求；流式下可回答未验证的请求 | 同上；具体实例 |
+| `ESStreamRespH2.es299_normal`、`ESStreamRespH2.es299_reuse`、`ESStreamRespH2.es299_early`、`ESStreamRespH2.es299_cancel` | ES299：正常响应、投递后复用、提前响应、提前响应后取消并在新一代回答 | 具体实例 |
+| `ESStreamResp.es300`、`ESStreamRespH2.es300_h2` | ES300：流式请求与后端响应的联合生命周期主定理；实例合同全部已证 | 保守策略、六条合同、`EfC` |
 
-## 9. 统一不变量框架 INV（INV01–INV170）
+## 9. 统一不变量框架 INV（INV01–INV190）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -355,6 +374,16 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESStream.SInv`、`ESStream.sinv_init`、`ESStream.sinv_step`、`ESStream.sinv_run` | INV161、INV169：流式联合不变量，初始成立，每步保持，任意有限执行成立 | `Mono`、`FinC` |
 | `ESStream.step_mono`、`ESStream.run_mono`、`ESStream.progress`、`ESStream.cstream_src` | INV162–INV167：接收与写入只延长、已提交不变、三种进度、连接字节的来源 | `Mono`、`PrefixC` |
 | `ESStreamH2.inv170` | INV168、INV170：已提交写入 = `serialize t (accept …)` | `BfClVerbatim`、非 `TrMergeIfSafe` |
+| `ESStreamLife.LInv`、`ESStreamLife.linv_init`、`ESStreamLife.linv_step`、`ESStreamLife.linv_run` | INV171、INV172、INV179：生命周期联合不变量（含后端提交的 `BTile`），每步保持，任意有限执行成立 | 保守策略、六条合同 |
+| `ESStreamLife.read_next`、`ESStreamLife.no_reattribution`、`ESStreamLife.member_output` | INV173、INV175、INV176：下一次后端读取只能读到下一个完整请求；未完成输出不被提交；输出是完整翻译或合法翻译的真前缀 | 同上 |
+| `ESStreamLife.stream_head_done`、`ESStreamLife.kill_stream`、`ESStreamLife.close_inv` | INV177、INV178：代上除最后一个外都已前端提交；中止不改变代的字节；关闭保持不变量 | 不变量 |
+| `ESStreamLife.inv180`、`ESStreamLifeH2.inv180_h2` | INV180：正常路径投影为 ES-VI-E2-A 的执行，`Concl280` 对投影成立 | `cl`、翻译合同、`FinC` |
+| `ESStreamResp.RInv`、`ESStreamResp.rinv_init`、`ESStreamResp.rinv_step`、`ESStreamResp.rinv_run`、`ESStreamResp.rinv_reach` | INV181、INV189：请求与响应的联合不变量，每步保持，任意有限执行成立 | 保守策略、六条合同、`EfC` |
+| `ESStreamResp.deliv_owner`、`ESStreamResp.deliv_step` | INV182：投递的响应属于唯一的请求，此后不变 | 同上 |
+| `ESStreamResp.resp_no_request`、`ESStreamResp.rl_keeps` | INV183–INV185：响应事件不改请求侧；请求侧事件（含中止）不改响应事实，后端提交只延长 | 无；不变量 |
+| `ESStreamResp.reuse_both`、`ESStreamResp.closed_both`、`ESStreamLife.stream_frozen` | INV186、INV187：复用需要两侧完成；关闭的代两侧冻结 | 不变量 |
+| `ESStreamLifeH2.ivfin2` | INV188：实例的 `IVFin` 对每个配置成立 | 无 |
+| `ESStreamResp.inv190` | INV190：请求侧是 E2-B 的执行，`Concl290` 成立 | 同 INV181 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
@@ -809,6 +838,30 @@ EV-VI 也没有新增定理。它逐条核对已登记的范围，更正了四�
 因此三种读法是穷尽的析取（需要排中律与 WellAnchored），不是互斥分类；`Hidden` 是关于读写起点的定义，不涉及网关输出的观察；`DupRead` 是两次不同的读出提交具有相同起点，不要求这个起点对应任何写出。见 [`ev-v6.md`](ev-v6.md) 第 2 节。
 
 EV-FINAL（协议 v7）同样没有新增定理，只更正一条登记：`ImplSecure.impl_no_smuggle@2`。`ImplConn.kst` 中的 `k_fwd` 是客户端写出的请求，nginx 转发的请求是 `n_fq`；定理说的是在满足前提的 nginx 实现状态机模型中，后端读到的第 i 个请求与客户端第 i 次写出的请求满足 `R_chain req_sim hostv`。见 [`ev-v6.md`](ev-v6.md) 第 9 节。
+
+## 11. 协议安全基础 PS（PS01–PS10，PS-I）
+
+PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*）哪些能在模型中严格陈述，见 [`ps-v1.md`](ps-v1.md)。不修改任何已有定义，`Ambiguity.req_unique` 与 `Stream.stream_comparable` 原样复用。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSDefs.accept_diff_not_boundary`、`accept_diff_not_sem`、`boundary_not_sem`、`boundary_coaccept`、`sem_coaccept`、`incomparable_diff` | 四种差异不是互相独立的：同一输入上部分互斥、部分蕴含（PS-F01） | — |
+| `PSDefs.coaccept_unique_iff` | 共同接受唯一 ⇔ 每个输入上既无边界歧义也无语义差异 | 消息关系与字节相等可判定 |
+| `PSDefs.below_common_coaccept` | 两个读方都在同一读方之下，则共同接受唯一 | 消息关系是等价关系 |
+| `PSDefs.coaccept_unique_join` | 两个读方共同接受唯一 ⇔ 存在共同的上界读方 | 同上 |
+| `PSDefs.coaccept_stream_comparable` | 共同接受唯一 ⇒ 同一连接上的消息序列可比 | — |
+| `PSDefs.stream_eq_not_coaccept` | 反例：消息序列在每个输入、每个燃料上都相等，边界仍可不同 | — |
+| `PSDefs.coaccept_not_full` | 反例：共同接受唯一不推出完整一致 | — |
+| `PSH1.h1_below_lenient` | 每个 profile 的读方都在 `lenient` 之下（`req_unique` 成立的结构性原因） | — |
+| `PSH1.h1_coaccept_unique` | 任意两个 profile 共同接受唯一；无边界歧义（`h1_no_boundary_amb`）、无语义差异（`h1_no_sem_diff`） | — |
+| `PSH1.h1_coaccept_every_pair` | 非空性：任意两个 profile 至少在一个输入上共同接受 | — |
+| `PSH1.h1_accept_diff` | 非空性：`strict` 与 `lenient` 接受的语言不同 | — |
+| `PSH1.h1_coaccept_te_cl` | 非空性：共同接受的输入可以走到 TE+CL 这一分帧选择，两方按 chunked 读出同一边界 | — |
+| `PSH1.h1_comparable_not_eq` | 两个 RFC profile 的请求序列可比但不相等（1 条对 2 条） | — |
+| `PSH1.h1_not_full` | `strict` 与 `lenient` 不完整一致 | — |
+| `PSH1.ps1_conditional_framing` | 条件分帧定理：两个读法都被某个 profile 覆盖的接收方共同接受唯一，且请求序列可比 | 两个读方各自 `Covered`（模型覆盖前提） |
+| `PSH1.ps1_ambiguity_needs_uncovered` | 两个接收方之间的边界歧义或语义差异，意味着不是两方都被覆盖 | — |
+| `PSH1.cl0_reader_not_covered` | 覆盖前提非平凡：CL.0 偏差读方与 `strict` 存在边界歧义，不被任何 profile 覆盖 | — |
 
 # 附录 A：早期主定理的完整陈述
 

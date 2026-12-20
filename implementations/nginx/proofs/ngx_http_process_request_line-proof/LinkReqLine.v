@@ -90,7 +90,8 @@ Definition fx_of (S : D.xs) (o : D.pf) : P.fixed :=
        (D.p_ss o) (D.p_se o) (D.p_hs o) (D.p_he o).
 
 (** Everything of [REQ] that the parser does not own: the other ten fields
-    of [*r], [*c], [*rev], [*c->log], [b->start] and [b->end]. *)
+    of [*r], [*c], [*rev], [*c->log], [b->start] and [b->end], the rest of
+    [*r->header_in] and [aux_at] (CL2-04). *)
 Definition around (F : D.fx) (S : D.xs) : mpred :=
   let r := D.f_r F in let L := D.x_L S in
   fold_right_sepcon
@@ -107,7 +108,7 @@ Definition around (F : D.fx) (S : D.xs) : mpred :=
     D.conn_at F S; D.ev_at F S; D.log_at F (D.q_act (D.x_q S));
     fat Tsh t_buf (DOT C._start) (D.x_st S) (D.x_hb S);
     fat Tsh t_buf (DOT C._end) (offset_val (D.x_cap S) (D.x_st S)) (D.x_hb S);
-    fat Tsh t_req (DOT C._srv_conf) (D.f_sc F) r ].
+    fat Tsh t_req (DOT C._srv_conf) (D.f_sc F) r; D.brest_at (D.x_hb S); D.aux_at F ].
 
 Lemma buf_split (S : D.xs) :
   D.buf_at S =

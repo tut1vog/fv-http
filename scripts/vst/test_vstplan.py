@@ -543,6 +543,57 @@ class Integrity(Base):
         self.assertIsNone(V.ledger_entry(self.ledger, t, fp))
 
 
+class LateReuse(Base):
+    """A run planned while an earlier run on main was still building finds,
+    just before building, that the earlier run has verified the same inputs."""
+
+    def setUp(self):
+        super().setUp()
+        self.d = os.path.join(self.tmp, "late")
+        self.rows = V.plan("main", self.ledger, root=self.root)      # empty ledger: build all
+        V.write_plan(self.rows, os.path.join(self.d, "plan"), "main")
+        self.run_ci("main")                                            # the earlier run lands
+        self.res = os.path.join(self.d, "res")
+        self.late = {t: V.late_reuse(t, self.ledger, self.res, self.root) for t, *_ in self.rows}
+
+    def test_reused_not_built(self):
+        self.assertTrue(all(self.late.values()))
+        self.assertEqual(V.verdict("nginx", os.path.join(self.d, "plan"), self.res, self.ledger, None,
+                                   os.path.join(self.tmp, "v"), root=self.root), 0)
+        self.assertIn("reused after planning", V._read(os.path.join(self.tmp, "v", "report.md")))
+
+    def test_provenance_kept(self):
+        t = "curl/main"
+        fp = V.fingerprint(t, self.root)
+        e = os.path.join(self.ledger, "curl", V.slug(t), fp, "meta.json")
+        before = V._read(e)
+        V.record("curl", os.path.join(self.d, "plan"), self.res, self.ledger, sha1("late"), "99", "push",
+                 root=self.root)
+        self.assertEqual(V._read(e), before)                          # still the earlier run's
+        # and an entry lost in between is put back with the earlier run's provenance
+        shutil.rmtree(os.path.dirname(e))
+        V.record("curl", os.path.join(self.d, "plan"), self.res, self.ledger, sha1("late"), "99", "push",
+                 root=self.root)
+        self.assertEqual(json.loads(V._read(e)), json.loads(before))
+
+    def test_nothing_to_reuse(self):
+        append(self.root, "implementations/curl/setup.sh", "\n")
+        self.assertFalse(V.late_reuse("curl/main", self.ledger, os.path.join(self.tmp, "r2"), self.root))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "r2", "curl--main")))
+
+    def test_bad_provenance(self):
+        for bad in ({"fp": "0" * 64}, {"commit": "x"}, {"target": "haproxy/main"}, {"format": 0}):
+            p = os.path.join(self.res, "curl--main", "reused.json")
+            m = json.loads(V._read(p))
+            wr(p, json.dumps(dict(m, **bad)))
+            self.assertEqual(V.verdict("curl", os.path.join(self.d, "plan"), self.res, self.ledger, None,
+                                       os.path.join(self.tmp, "v"), root=self.root), 1, bad)
+            wr(p, json.dumps(m))
+        os.remove(os.path.join(self.res, "nginx--ngx_http_validate_host-proof", "audit.out"))
+        self.assertEqual(V.verdict("nginx", os.path.join(self.d, "plan"), self.res, self.ledger, None,
+                                   os.path.join(self.tmp, "v"), root=self.root), 1)
+
+
 def quiet(f):
     def g(*a, **k):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -550,7 +601,7 @@ def quiet(f):
     return g
 
 
-V.verdict, V.record = quiet(V.verdict), quiet(V.record)
+V.verdict, V.record, V.late_reuse = quiet(V.verdict), quiet(V.record), quiet(V.late_reuse)
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

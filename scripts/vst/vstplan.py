@@ -25,6 +25,7 @@ usage:
   vstplan.py inputs TARGET [--root R]       the files and hashes behind a fingerprint
   vstplan.py fp TARGET [--root R]
   vstplan.py plan --mode full|main|pr --ledger L [--pr-ledger L2] [--base-root B] --out DIR
+  vstplan.py reuse TARGET --ledger L --out DIR   (in a build job, before building)
   vstplan.py verdict --impl I --plan DIR --results R --ledger L [--pr-ledger L2] --out DIR
   vstplan.py record --impl I --plan DIR --results R --ledger L --commit SHA --run RUN --event E
 """
@@ -372,6 +373,47 @@ def plan_errors(impl, plandir, root=REPO):
     return errs
 
 
+def late_reuse(target, ledger, outdir, root=REPO):
+    """Just before a planned build: if a trusted run verified the same inputs
+    since the plan was made (a merge planned while the previous run on main
+    was still building), put that result in OUTDIR/<slug>/ instead of
+    building, with reused.json naming where it came from.  True if reused."""
+    try:
+        fp = fingerprint(target, root)
+    except (Uncertain, OSError):
+        return False
+    d = ledger_entry(ledger, target, fp)
+    if not d:
+        return False
+    o = os.path.join(outdir, slug(target))
+    if os.path.isdir(o):
+        shutil.rmtree(o)
+    os.makedirs(o)
+    for f in ("status", "audit.out"):
+        if os.path.exists(os.path.join(d, f)):
+            shutil.copy(os.path.join(d, f), os.path.join(o, f))
+    _write(os.path.join(o, "reused.json"), _read(os.path.join(d, "meta.json")))
+    m = json.loads(_read(os.path.join(d, "meta.json")))
+    print(f"{target}: inputs {fp[:12]} verified by run {m['run']} at {m['commit'][:12]} since this run was planned: not built")
+    return True
+
+
+def reused_meta(results, target, fp):
+    """The provenance of a late reuse in results, if it is one and well formed."""
+    o = os.path.join(results, slug(target))
+    p = os.path.join(o, "reused.json")
+    if not os.path.exists(p):
+        return None
+    try:
+        m = json.loads(_read(p))
+    except (OSError, ValueError):
+        return {}
+    ok = (m.get("format") == LEDGER_FORMAT and m.get("target") == target and m.get("fp") == fp
+          and re.fullmatch(r"[0-9a-f]{40}", str(m.get("commit", ""))) and str(m.get("run", "")).strip()
+          and (impl_of(target) not in AUDITED or os.path.isfile(os.path.join(o, "audit.out"))))
+    return m if ok else {}
+
+
 def verdict(impl, plandir, results, ledger, pr_ledger, outdir, root=REPO):
     os.makedirs(outdir, exist_ok=True)
     rows = [r for r in read_plan(plandir) if impl_of(r[0]) == impl]
@@ -390,6 +432,12 @@ def verdict(impl, plandir, results, ledger, pr_ledger, outdir, root=REPO):
                 bad += 1; note = "FAIL: built in this run but no result (job failed or was cancelled)"
             elif not status_ok(t, st):
                 bad += 1; note = "FAIL: built in this run and failed (or its status line is not this target's)"
+            elif reused_meta(results, t, fp) == {}:
+                bad += 1; note = "FAIL: reused after planning, but its provenance is not valid"
+            elif reused_meta(results, t, fp):
+                m = reused_meta(results, t, fp)
+                note = (f"reused after planning: same inputs verified by run {m.get('run')} at"
+                        f" {m.get('commit', '?')[:12]} ({m.get('event')}, {m.get('date')})")
             else:
                 note = "verified in this run"
             if st:
@@ -448,7 +496,12 @@ def record(impl, plandir, results, ledger, commit, run, event, now=None, root=RE
             continue
         if impl in AUDITED and not os.path.isfile(os.path.join(results, slug(t), "audit.out")):
             continue
+        late = reused_meta(results, t, fp)
+        if late == {}:
+            continue
         d = os.path.join(ledger, impl, slug(t), fp)
+        if late and ledger_entry(ledger, t, fp):
+            continue                    # already there, with its own provenance
         if os.path.isdir(d):
             shutil.rmtree(d)
         os.makedirs(d)
@@ -456,9 +509,12 @@ def record(impl, plandir, results, ledger, commit, run, event, now=None, root=RE
             src = os.path.join(results, slug(t), f)
             if os.path.exists(src):
                 shutil.copy(src, os.path.join(d, f))
-        _write(os.path.join(d, "meta.json"), json.dumps({"format": LEDGER_FORMAT, "target": t, "fp": fp, "commit": commit, "run": run, "event": event,
-                   "date": now.strftime("%Y-%m-%d")}))
-        n += 1
+        if late:                        # keep the run that verified it, not this one
+            _write(os.path.join(d, "meta.json"), json.dumps(late))
+        else:
+            _write(os.path.join(d, "meta.json"), json.dumps({"format": LEDGER_FORMAT, "target": t, "fp": fp,
+                   "commit": commit, "run": run, "event": event, "date": now.strftime("%Y-%m-%d")}))
+            n += 1
     # prune entries not written in LEDGER_KEEP_DAYS
     cut = (now - datetime.timedelta(days=LEDGER_KEEP_DAYS)).strftime("%Y-%m-%d")
     top = os.path.join(ledger, impl)
@@ -485,6 +541,8 @@ def main(argv=None):
     p.add_argument("--mode", choices=["full", "main", "pr"], required=True)
     p.add_argument("--ledger"); p.add_argument("--pr-ledger"); p.add_argument("--base-root")
     p.add_argument("--out", required=True); p.add_argument("--root", default=REPO)
+    p = sub.add_parser("reuse")
+    p.add_argument("target"); p.add_argument("--ledger", required=True); p.add_argument("--out", required=True)
     p = sub.add_parser("verdict")
     for a in ("--impl", "--plan", "--results", "--out"):
         p.add_argument(a, required=True)
@@ -509,6 +567,14 @@ def main(argv=None):
             with open(gh, "a") as f:
                 for impl in IMPLS:
                     f.write(f"{impl}={json.dumps(mats[impl], separators=(',', ':'))}\n")
+    elif a.cmd == "reuse":
+        r = late_reuse(a.target, a.ledger, a.out)
+        if not r:
+            print(f"{a.target}: no trusted result for these inputs yet: build")
+        gh = os.environ.get("GITHUB_OUTPUT")
+        if gh:
+            with open(gh, "a") as f:
+                f.write(f"reused={'true' if r else 'false'}\n")
     elif a.cmd == "verdict":
         return verdict(a.impl, a.plan, a.results, a.ledger, a.pr_ledger, a.out)
     elif a.cmd == "record":
