@@ -934,6 +934,49 @@ Proof.
   - destruct (bp _); try discriminate Se. injection Se as <-. split; [exact Cl|reflexivity].
 Qed.
 
+(** A generation's bytes change only by writes of its own requests and
+    by a request joining it. *)
+Theorem stream_frozen s e s' b g : LInv s -> lstep s e = Some s' ->
+  (forall i n r, e = LWrite i n -> s_r s i = Some r -> l_c r <> Some (b, g)) ->
+  (forall i, e = LAssign i b -> s_gen s b <> g) ->
+  lstream s' b g = lstream s b g.
+Proof.
+  intros I Se HW HA. pose proof I as (A & C1 & C2 & C3 & D1 & D2 & D3 & Tl).
+  destruct e as [i0|i0 x|i0 d|i0 d|i0 t|i0|i0|i0 b0|i0 n|i0 t|i0|b0|b0 g0]; cbn [lstep] in Se.
+  - destruct (s_r s i0) eqn:E; [discriminate Se|]. injection Se as <-. apply lstream_out.
+    intros Ii. apply C1 in Ii as (r0 & E0 & _). congruence.
+  - destruct (s_r s i0) as [[[h|] bi cv wr q fc ab c]|] eqn:E; try discriminate Se. destruct (hv x); [|discriminate Se].
+    destruct (negb chk || iv h []); [|discriminate Se]. injection Se as <-.
+    apply (lstream_same s i0 _ _ b g E). cbn. pose proof (proj1 (A i0 _ E) eq_refl) as (_ & _ & Ew & _). exact (eq_sym Ew).
+  - destruct (s_r s i0) as [[[h|] bi cv wr [q|] [|] [|] c]|] eqn:E; try discriminate Se.
+    destruct (negb chk || iv h (bi ++ d)); [|discriminate Se]. injection Se as <-. eapply (lstream_same s i0); [exact E|reflexivity].
+  - destruct (s_r s i0) as [[[h|] bi cv wr [q|] [|] [|] c]|] eqn:E; try discriminate Se.
+    destruct (chk && negb (iv h (bi ++ d))); [|discriminate Se]. injection Se as <-. exact (kill_stream s i0 _ b g I E eq_refl).
+  - destruct (s_r s i0) as [[[h|] bi cv wr [q|] [|] [|] c]|] eqn:E; try discriminate Se.
+    destruct (fin h bi t); [discriminate Se|]. injection Se as <-. exact (kill_stream s i0 _ b g I E eq_refl).
+  - destruct (s_r s i0) as [[[h|] bi cv wr q [|] [|] c]|] eqn:E; try discriminate Se.
+    injection Se as <-. exact (kill_stream s i0 _ b g I E eq_refl).
+  - destruct (s_r s i0) as [[[h|] bi cv wr q [|] [|] c]|] eqn:E; try discriminate Se.
+    injection Se as <-. eapply (lstream_same s i0); [exact E|reflexivity].
+  - destruct (s_r s i0) as [[[h|] bi cv wr q [|] [|] [c|]]|] eqn:E; try discriminate Se.
+    destruct (s_clo s b0 (s_gen s b0) || busy s b0 (s_gen s b0)) eqn:G; [discriminate Se|]. injection Se as <-.
+    apply orb_false_iff in G as (Gc & _).
+    unfold lstream at 1. cbn [s_ids setids]. unfold upd2. destruct (Nat.eqb b b0 && Nat.eqb g (s_gen s b0)) eqn:Eb.
+    + apply andb_true_iff in Eb as (Eb & Eg). apply Nat.eqb_eq in Eb, Eg. subst. exfalso. exact (HA i0 eq_refl eq_refl).
+    + change (lstream (setl s i0 (LR (Some h) bi cv wr q false false (Some (b0, s_gen s b0)))) b g = lstream s b g).
+      eapply (lstream_same s i0); [exact E|reflexivity].
+  - destruct (s_r s i0) as [[[h|] bi cv wr q [|] [|] [[b0 g0]|]]|] eqn:E; try discriminate Se.
+    destruct (negb (s_clo s b0 g0) && _ && _) eqn:G; [|discriminate Se]. injection Se as <-.
+    apply lstream_out. intros Ii. apply C1 in Ii as (r0 & E0 & B0). rewrite E in E0. injection E0 as <-. cbn in B0.
+    injection B0 as -> ->. exact (HW i0 n _ eq_refl E eq_refl).
+  - destruct (s_r s i0) as [[[h|] bi cv wr [q|] [|] [|] c]|] eqn:E; try discriminate Se.
+    destruct (fin h bi t); [|discriminate Se]. injection Se as <-. eapply (lstream_same s i0); [exact E|reflexivity].
+  - destruct (s_r s i0) as [[h bi cv wr [q|] [|] [|] [c|]]|] eqn:E; try discriminate Se.
+    destruct (bytes_eqb wr (Tf q)); [|discriminate Se]. injection Se as <-. eapply (lstream_same s i0); [exact E|reflexivity].
+  - injection Se as <-. reflexivity.
+  - destruct (bp _); try discriminate Se. injection Se as <-. reflexivity.
+Qed.
+
 (** ** ES290: the main theorem of ES-VI-E2-B *)
 
 (** Safety under aborts: every back-end commit is a validated, legal,

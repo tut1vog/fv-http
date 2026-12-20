@@ -107,7 +107,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES290）
+## 7. 执行语义 ES（ES01–ES300）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -282,8 +282,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESStreamLifeH2.es289_normal`、`ESStreamLifeH2.es289_cancel`、`ESStreamLifeH2.es289_close` | ES289：正常完成；写入前取消后复用；部分写入后关闭，下一请求在新一代 | 具体实例 |
 | `ESStreamLifeH2.no_withhold_commit`、`ESStreamLifeH2.no_close_misattribution` | 分离：不扣留时后端提交未经前端验证的请求；不关闭时后端把两个请求的字节拼成一个 | 具体实例 |
 | `ESStreamLife.es290`、`ESStreamLifeH2.es290_h2` | ES290：部分写入、中止与连接生命周期主定理；实例合同全部已证 | 保守策略、六条合同 |
+| `ESStreamResp.rst`、`ESStreamResp.rstep` | ES291：请求侧状态加每一代的最终响应、提前响应、停止标记、投递数 | 定义 |
+| `ESStreamResp.resp_needs_commit`、`ESStreamRespH2.es292_separate` | ES292：最终响应需要同一位置的后端提交（它需要验证与完整写入）；五个事件两两可分离，投递可先于前端提交记录 | 不变量；具体实例 |
+| `ESStreamResp.early_frozen`、`ESStreamResp.stopped_rl` | ES293、ES294：提前响应之后那一代的成员、后端提交与字节在任意执行中不变 | 保守策略、合同、`EfC` |
+| `ESStreamResp.early_no_reuse`、`ESStreamResp.closed_both` | ES295：提前回答过的代不复用；关闭的代两侧冻结 | 不变量 |
+| `ESStreamResp.proj_rrun` | ES296：每条执行去掉响应事件是 E2-B 的执行 | 无 |
+| `ESStreamResp.req_obs_sound`、`ESStreamRespH2.sep_life`、`ESStreamRespH2.sep_resp`、`ESStreamRespH2.sep_early` | ES297：请求层观察对应后端提交的消息；三层观察互相独立 | 不变量；具体实例 |
+| `ESStreamResp.resp_equiv`、`ESStreamResp.es298`、`ESStreamRespH2.es298_h2` | ES298：请求层相等（加投递数相等）⇒ 已投递的最终响应相等 | `RespC` |
+| `ESStreamResp.fb_early_validated`、`ESStreamRespH2.es299_boundary` | 边界：完整缓冲下提前响应只回答已验证的请求；流式下可回答未验证的请求 | 同上；具体实例 |
+| `ESStreamRespH2.es299_normal`、`ESStreamRespH2.es299_reuse`、`ESStreamRespH2.es299_early`、`ESStreamRespH2.es299_cancel` | ES299：正常响应、投递后复用、提前响应、提前响应后取消并在新一代回答 | 具体实例 |
+| `ESStreamResp.es300`、`ESStreamRespH2.es300_h2` | ES300：流式请求与后端响应的联合生命周期主定理；实例合同全部已证 | 保守策略、六条合同、`EfC` |
 
-## 9. 统一不变量框架 INV（INV01–INV180）
+## 9. 统一不变量框架 INV（INV01–INV190）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -366,6 +376,12 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESStreamLife.read_next`、`ESStreamLife.no_reattribution`、`ESStreamLife.member_output` | INV173、INV175、INV176：下一次后端读取只能读到下一个完整请求；未完成输出不被提交；输出是完整翻译或合法翻译的真前缀 | 同上 |
 | `ESStreamLife.stream_head_done`、`ESStreamLife.kill_stream`、`ESStreamLife.close_inv` | INV177、INV178：代上除最后一个外都已前端提交；中止不改变代的字节；关闭保持不变量 | 不变量 |
 | `ESStreamLife.inv180`、`ESStreamLifeH2.inv180_h2` | INV180：正常路径投影为 ES-VI-E2-A 的执行，`Concl280` 对投影成立 | `cl`、翻译合同、`FinC` |
+| `ESStreamResp.RInv`、`ESStreamResp.rinv_init`、`ESStreamResp.rinv_step`、`ESStreamResp.rinv_run`、`ESStreamResp.rinv_reach` | INV181、INV189：请求与响应的联合不变量，每步保持，任意有限执行成立 | 保守策略、六条合同、`EfC` |
+| `ESStreamResp.deliv_owner`、`ESStreamResp.deliv_step` | INV182：投递的响应属于唯一的请求，此后不变 | 同上 |
+| `ESStreamResp.resp_no_request`、`ESStreamResp.rl_keeps` | INV183–INV185：响应事件不改请求侧；请求侧事件（含中止）不改响应事实，后端提交只延长 | 无；不变量 |
+| `ESStreamResp.reuse_both`、`ESStreamResp.closed_both`、`ESStreamLife.stream_frozen` | INV186、INV187：复用需要两侧完成；关闭的代两侧冻结 | 不变量 |
+| `ESStreamLifeH2.ivfin2` | INV188：实例的 `IVFin` 对每个配置成立 | 无 |
+| `ESStreamResp.inv190` | INV190：请求侧是 E2-B 的执行，`Concl290` 成立 | 同 INV181 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 

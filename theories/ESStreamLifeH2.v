@@ -33,8 +33,9 @@ Definition good (q : h2req) : bool :=
 Definition fin2 (p : mprofile) (h : h2req) (b : bytes) (tr : list field) : option h2req :=
   match fin p h b tr with Some q => if good q then Some q else None | None => None end.
 
+(** The declared length, read the way the writer's [cl_ok] reads it. *)
 Definition clv (h : h2req) : nat :=
-  match clf h with [f] => match decimal (snd f) with Some n => n | None => 0 end | _ => 0 end.
+  match field_values s_content_length (h1f h) with [v] => decimal_value v | _ => 0 end.
 
 Definition pad (h : h2req) (b : bytes) : bytes := b ++ repeat x00 (clv h - length b).
 
@@ -95,21 +96,64 @@ Proof.
   exists (pad h b), [], q. split; [exists (repeat x00 (clv h - length b)); reflexivity|exact F].
 Qed.
 
-Lemma clv_le p h b tr q : fin p h b tr = Some q -> clv h <= length b.
+Lemma fin_shape p h b tr q : fin p h b tr = Some q ->
+  q = mkH2Req (q_method h) (q_scheme h) (q_authority h) (q_path h) (q_fields h) b tr.
 Proof.
-  unfold fin, clv, clf. destruct (negb (hnorm h)); [discriminate|]. destruct (existsb (fun f => is_pseudo (fst f)) tr); [discriminate|].
-  destruct (field_checks p tr && cl_consistent (q_fields h) [b]) eqn:G; [|discriminate]. intros _.
-  apply andb_true_iff in G as (_ & G). unfold cl_consistent in G. change H2Msg.cl_name with H2Trans.s_cl in G.
-  destruct (filter (fun f => bytes_eqb (fst f) H2Trans.s_cl) (q_fields h)) as [|f [|f' l]]; [lia| |lia].
-  destruct (decimal (snd f)) as [n|]; [|discriminate G]. apply Nat.eqb_eq in G. rewrite G. cbn. rewrite app_nil_r. lia.
+  unfold fin. destruct (negb (hnorm h)); [discriminate|]. destruct (existsb (fun f => is_pseudo (fst f)) tr); [discriminate|].
+  destruct (field_checks p tr && cl_consistent (q_fields h) [b]); [|discriminate]. intros E. injection E as <-. reflexivity.
+Qed.
+
+(** A legal request's body has exactly the declared length. *)
+Lemma clv_eq p h b tr q : fin2 p h b tr = Some q -> clv h = length b.
+Proof.
+  intros F. pose proof (fin2_good p h b tr q F) as G. unfold fin2 in F.
+  destruct (fin p h b tr) as [q'|] eqn:E; [|discriminate F]. destruct (good q'); [|discriminate F]. injection F as ->.
+  apply fin_shape in E. subst q. unfold good in G. apply andb_true_iff in G as (_ & G).
+  change (h1f (mkH2Req (q_method h) (q_scheme h) (q_authority h) (q_path h) (q_fields h) b tr)) with (h1f h) in G.
+  cbn [q_body] in G. unfold cl_ok in G. unfold clv.
+  destruct (field_values s_content_length (h1f h)) as [|v [|v' l]]; [| |discriminate G].
+  - destruct b; [reflexivity|discriminate G].
+  - apply andb_true_iff in G as (_ & G). apply Nat.eqb_eq in G. exact G.
+Qed.
+
+Lemma clv_le p h b tr q : fin2 p h b tr = Some q -> clv h <= length b.
+Proof. intros F. rewrite (clv_eq p h b tr q F). lia. Qed.
+
+(** INV188: [IVFin] holds for this instance.  The only check of final
+    validation that looks at the body is its length (against the declared
+    content-length, in [cl_consistent] and [cl_ok]), and padding a prefix
+    of a legal body gives a body of exactly that length. *)
+Lemma cl_consistent_len fs (x y : bytes) : length x = length y -> cl_consistent fs [x] = cl_consistent fs [y].
+Proof. intros L. unfold cl_consistent. cbn [concat]. rewrite !app_nil_r, L. reflexivity. Qed.
+
+Lemma cl_ok_len fs x y : length x = length y -> cl_ok fs x = cl_ok fs y.
+Proof. intros L. unfold cl_ok. destruct x, y; cbn in L |- *; try discriminate L; rewrite ?L; reflexivity. Qed.
+
+Lemma good_len m sc a pa fs x t y u : length x = length y ->
+  good (mkH2Req m sc a pa fs x t) = good (mkH2Req m sc a pa fs y u).
+Proof. intros L. unfold good. cbn [q_body]. rewrite (cl_ok_len _ x y L). reflexivity. Qed.
+
+Lemma pad_len p h b tr q b' : fin2 p h b tr = Some q -> prefix b' b -> length (pad h b') = length b.
+Proof.
+  intros F (c & ->). pose proof (clv_eq p h _ tr q F) as C. unfold pad. rewrite length_app, repeat_length, C, length_app. lia.
+Qed.
+
+Theorem ivfin2 p : IVFin h2req h2req (list field) (fin2 p) (iv2 p).
+Proof.
+  intros h b tr q b' F Pr. pose proof (pad_len p h b tr q b' F Pr) as L. unfold iv2, fin2 in F |- *.
+  destruct (fin p h b tr) as [q'|] eqn:E; [|discriminate F]. destruct (good q') eqn:G; [|discriminate F].
+  pose proof (fin_shape p h b tr q' E) as ->. unfold fin in E |- *.
+  destruct (negb (hnorm h)); [discriminate E|]. destruct (existsb (fun f => is_pseudo (fst f)) tr); [discriminate E|].
+  cbn [existsb]. replace (field_checks p []) with true by reflexivity. rewrite (cl_consistent_len _ (pad h b') b L).
+  destruct (field_checks p tr && cl_consistent (q_fields h) [b]) eqn:K; [|discriminate E].
+  apply andb_true_iff in K as (_ & ->). cbn [andb]. rewrite (good_len _ _ _ _ _ (pad h b') [] b tr L), G. reflexivity.
 Qed.
 
 (** The withhold limit: one byte short of the declared length. *)
 Theorem lim2_ok p : LimC h2req h2req (list field) (fin2 p) Tf2 lim2.
 Proof.
-  intros h b tr q F. pose proof (fin2_ok p h b tr q F) as (Hq & Bq). unfold fin2 in F.
-  destruct (fin p h b tr) as [q'|] eqn:E; [|discriminate F]. destruct (good q'); [|discriminate F]. injection F as ->.
-  pose proof (clv_le p h b tr q E) as Lc. unfold lim2. rewrite hdet2, Hq, Bq, length_app.
+  intros h b tr q F. pose proof (fin2_ok p h b tr q F) as (Hq & Bq).
+  pose proof (clv_le p h b tr q F) as Lc. unfold lim2. rewrite hdet2, Hq, Bq, length_app.
   assert (Lh : 1 <= length (hb2 h)) by (unfold hb2, wq, qw_bytes, qser; cbn; rewrite length_app; cbn; lia). lia.
 Qed.
 
