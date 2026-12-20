@@ -349,9 +349,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL170）
+## 9. 互操作语言 IL（IL01–IL180）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`，状态下界在 `theories/ILResource.v`，可表示性判定与 Persistent 在线实现在 `theories/ILRepr.v`，Weak 语言的语言论刻画在 `theories/ILWeak.v`，等待语义与可延伸性在 `theories/ILPending.v`，写出上 Weak 判定性的边界在 `theories/ILDecide.v`，与 ES 执行语义的连接在 `theories/ILExec.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)、[`il-v12.md`](il-v12.md)、[`il-v13.md`](il-v13.md)、[`il-v14.md`](il-v14.md)、[`il-v15.md`](il-v15.md)、[`il-v16.md`](il-v16.md)、[`il-v17.md`](il-v17.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`，状态下界在 `theories/ILResource.v`，可表示性判定与 Persistent 在线实现在 `theories/ILRepr.v`，Weak 语言的语言论刻画在 `theories/ILWeak.v`，等待语义与可延伸性在 `theories/ILPending.v`，写出上 Weak 判定性的边界在 `theories/ILDecide.v`，与 ES 执行语义的连接在 `theories/ILExec.v`，与 SD 请求走私定义的连接在 `theories/ILSD.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)、[`il-v12.md`](il-v12.md)、[`il-v13.md`](il-v13.md)、[`il-v14.md`](il-v14.md)、[`il-v15.md`](il-v15.md)、[`il-v16.md`](il-v16.md)、[`il-v17.md`](il-v17.md)、[`il-v18.md`](il-v18.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -508,6 +508,17 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILExec.cl_at_most_one`、`ILExec.cl_not_pers_close`、`ILExec.cl_contrast` | 总是关闭的 RFC 读取器满足 ES 合同与 `pkeep` 下 `ILp`，每次运行至多提交一个请求 | — |
 | `ILExec.unstable_pers`、`ILExec.rej_faithful_stable`、`ILExec.assumption_audit` | 稳定性、`CloseOK`、后缀接受、`AccAll`、不关闭各自不可省略 | — |
 | `ILExec.exec_closure` | IL-V-A 汇总 | — |
+| `ILSD.recm_rem_recf` | 以解析器剩余定义的消息结束 `me_rem`：任意执行的 SD 消息记录等于消费记录 | — |
+| `ILSD.rem_faithful_iff`、`ILSD.pers_nodiscard`、`ILSD.pers_msgfaithful` | 忠实读取器上 `MsgFaithful (me_rem) ⇔ NoDiscard`；`pkeep` 下 Persistent 推出它 | 忠实；稳定（`pers_msgfaithful`） |
+| `ILSD.stable_msgstable` | `accept_stable` 推出 `MsgStable (me_rem)` | — |
+| `ILSD.sd_safe_me` | 任意满足两前提的 `me`：`ProvFree`、`HopSI`、`Exclusive`、无 `BoundaryViolation` | 忠实、稳定、写出非空 |
+| `ILSD.il_sd_safe`、`ILSD.il_sd_boundary` | Persistent 兼容加稳定性：每次执行 `ProvFree`、`HopSI`、`Exclusive`、无 `BoundaryViolation`，消息记录等于消费记录 | 稳定 |
+| `ILSD.strong_stable_pers`、`ILSD.il_sd_safe_strong` | 稳定性下 `pkeep` 的 Strong 等于 Persistent，Strong 足以推出 SD 边界安全 | `WF`、稳定 |
+| `ILSD.il_sd_safe_w`、`ILSD.skip_needs_me` | Weak 层需外部给出消息结束；`mr_skip1` 忠实、稳定、Weak，`me_rem` 不忠实 | `CloseOK`、稳定、给定 `me` |
+| `ILSD.spec_sd_safe`、`ILSD.spec_sd_safe_sub`、`ILSD.spec_sd_ok`、`ILSD.spec_sd_sat` | 每个 RFC profile 在 `ILp fam_spec`、`qw_ok`、`Sat qw_ok` 上的 SD 边界安全 | — |
+| `ILSD.e2e_recv` | 从独立接收语法 `RecvBO` 到任意 profile 每次执行的前缀不变式、`ProvFree` 与无 `BoundaryViolation` | — |
+| `ILSD.integrity_boundary` | 边界安全不推出观察之外的内容正确、持续读取；Weak 层缺消息结束 | — |
+| `ILSD.sd_closure` | IL-V-B 汇总 | — |
 
 ## 9. 意图保持 IP（IP01–IP120）
 
