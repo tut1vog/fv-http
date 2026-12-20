@@ -348,9 +348,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL150）
+## 9. 互操作语言 IL（IL01–IL160）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`，状态下界在 `theories/ILResource.v`，可表示性判定与 Persistent 在线实现在 `theories/ILRepr.v`，Weak 语言的语言论刻画在 `theories/ILWeak.v`，等待语义与可延伸性在 `theories/ILPending.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)、[`il-v12.md`](il-v12.md)、[`il-v13.md`](il-v13.md)、[`il-v14.md`](il-v14.md)、[`il-v15.md`](il-v15.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`，计算性边界在 `theories/ILCompute.v`，RFC profile 归约在 `theories/ILProfile.v`，`qw_ok` 与 Persistent IL 的精确关系在 `theories/ILSender.v`，声明式接收与发送语言在 `theories/ILSyntax.v`，独立接收语法与缺口分解在 `theories/ILRecv.v`，语法树恢复、精确码表与在线实现在 `theories/ILDecode.v`，状态下界在 `theories/ILResource.v`，可表示性判定与 Persistent 在线实现在 `theories/ILRepr.v`，Weak 语言的语言论刻画在 `theories/ILWeak.v`，等待语义与可延伸性在 `theories/ILPending.v`，写出上 Weak 判定性的边界在 `theories/ILDecide.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)、[`il-v6.md`](il-v6.md)、[`il-v7.md`](il-v7.md)、[`il-v8.md`](il-v8.md)、[`il-v9.md`](il-v9.md)、[`il-v10.md`](il-v10.md)、[`il-v11.md`](il-v11.md)、[`il-v12.md`](il-v12.md)、[`il-v13.md`](il-v13.md)、[`il-v14.md`](il-v14.md)、[`il-v15.md`](il-v15.md)、[`il-v16.md`](il-v16.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -482,6 +482,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILPending.ilw_dec_of_dead`、`ILPending.dead_dec_of_ilw`、`ILPending.qw_bytes_not_onto` | 写出上 Weak 可判定 ⇔ 等待像上不可延伸性可判定；`qw_bytes` 非满射 | — |
 | `ILPending.ilw_b_sound`、`ILPending.ilw_b_complete`、`ILPending.conn_b_doomed`、`ILPending.ilw_sandwich` | `ilw_b` 的可靠下近似与完备上近似；`conn_b` 是可靠的可判定死亡检测 | 死亡检测可靠 / 完备 |
 | `ILPending.pending_closure` | IL-IV-E2-A 汇总 | — |
+| `ILDecide.semwait_doomed_disjoint`、`ILDecide.pending_nn`、`ILDecide.pending_split_lem` | 等待时语义等待与注定失败互斥、并集不可否定；析取需要排中律 | 析取：`Extendable` 的排中律 |
+| `ILDecide.ext_nn`、`ILDecide.nnn_ext` | `Ext ⇒ ¬¬Ext`，`¬¬¬Ext ⇔ ¬Ext` | — |
+| `ILDecide.qw_head_ended`、`ILDecide.pend_body` | 写出的字节总含完整头部；`lenient` 在写出上只在正文中等待 | — |
+| `ILDecide.conn_not_ended`、`ILDecide.conn_not_write` | 死亡等待族 `conn_pre r` 头部未结束，不是任何写出的字节 | `r` 不含 LF |
+| `ILDecide.wait_classes`、`ILDecide.len_wait_ext` | 头部结束后等待于 Content-Length 或 chunked 正文；前者总可延伸 | `HeadEnded` |
+| `ILDecide.ilw_len_decided`、`ILDecide.ilw_chunk_only` | Content-Length 等待的写出不是 Weak 成员；其余等待写出在 chunked 正文中 | — |
+| `ILDecide.dom_len_iff`、`ILDecide.ilw_decide_len` | 在可判定片段 `dom_len` 上 `ilw_b (fun _ => false)` 精确 | — |
+| `ILDecide.compose_consistent`、`ILDecide.compose_exact` | 可靠的正、负半测试互不冲突，任一触发处精确 | 两测试可靠 |
+| `ILDecide.pos_cert_iff`、`ILDecide.neg_cert_sound` | 正证书 ⇔ 可延伸；负证书推出注定失败与不可延伸 | — |
+| `ILDecide.ilw_dec_cert_sound`、`ILDecide.ilw_dec_cert_exact` | 带证书的 Weak 判定处处可靠，在覆盖域上精确 | `Covered`（精确性） |
+| `ILDecide.w_lenp_decided`、`ILDecide.w_chkp_cert` | Content-Length 等待与 chunked 等待的写出见证 | — |
+| `ILDecide.decide_closure` | IL-IV-E2-B 汇总 | — |
 
 ## 9. 意图保持 IP（IP01–IP120）
 
