@@ -59,21 +59,31 @@ Definition NGX_HTTP_INTERNAL_SERVER_ERROR : Z := 500.
 
 (** ** Buffers and chains *)
 
+(** All the fields of [ngx_buf_t] in the shared shim (UL08), in its
+    order.  The functions use [pos], [last], [start], [end], [tag],
+    [temporary], [flush] and [last_buf]; the other thirteen (before UL08
+    this unit's [ngx_buf_t] did not have them) are carried along. *)
 Record cbuf : Type := mkbuf {
-  b_pos : val; b_last : val; b_start : val; b_end : val; b_tag : val;
-  b_temp : val; b_flush : val; b_lb : val }.
+  b_pos : val; b_last : val; b_fp : val; b_fl : val; b_start : val; b_end : val;
+  b_tag : val; b_file : val; b_shadow : val; b_temp : val; b_mem : val; b_mmap : val;
+  b_rec : val; b_infile : val; b_flush : val; b_sync : val; b_lb : val; b_lic : val;
+  b_ls : val; b_tf : val; b_num : val }.
 
 Definition buf_val (b : cbuf) : reptype tbuf :=
-  (b_pos b, (b_last b, (b_start b, (b_end b, (b_tag b, (b_temp b, (b_flush b, b_lb b))))))).
+  (b_pos b, (b_last b, (b_fp b, (b_fl b, (b_start b, (b_end b, (b_tag b, (b_file b,
+  (b_shadow b, (b_temp b, (b_mem b, (b_mmap b, (b_rec b, (b_infile b, (b_flush b,
+  (b_sync b, (b_lb b, (b_lic b, (b_ls b, (b_tf b, b_num b)))))))))))))))))))).
 
 Definition set_pos (b : cbuf) (p : val) : cbuf :=
-  mkbuf p (b_last b) (b_start b) (b_end b) (b_tag b) (b_temp b) (b_flush b) (b_lb b).
+  mkbuf p (b_last b) (b_fp b) (b_fl b) (b_start b) (b_end b) (b_tag b) (b_file b)
+    (b_shadow b) (b_temp b) (b_mem b) (b_mmap b) (b_rec b) (b_infile b) (b_flush b)
+    (b_sync b) (b_lb b) (b_lic b) (b_ls b) (b_tf b) (b_num b).
 
 (** [ngx_memzero(b, sizeof(ngx_buf_t))]: all pointers NULL, flags 0. *)
-Definition zbuf : cbuf := mkbuf nullval nullval nullval nullval nullval (vi 0) (vi 0) (vi 0).
+Definition zbuf : cbuf := mkbuf nullval nullval (vl 0) (vl 0) nullval nullval nullval nullval nullval (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0).
 
 (** The end-of-body marker the filters make: [zbuf] with [last_buf = 1]. *)
-Definition lastbuf : cbuf := mkbuf nullval nullval nullval nullval nullval (vi 0) (vi 0) (vi 1).
+Definition lastbuf : cbuf := mkbuf nullval nullval (vl 0) (vl 0) nullval nullval nullval nullval nullval (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 1) (vi 0) (vi 0) (vi 0) (vi 0).
 
 Definition is_lb (b : cbuf) : bool :=
   match b_lb b with Vint i => negb (Int.eq i Int.zero) | _ => false end.
@@ -132,9 +142,18 @@ Record rq : Type := mkrq {
   q_srv : val; q_loc : val; q_pool : val; q_cln : Z; q_chk : Z; q_rb : val;
   q_nb : Z; q_lc : Z }.
 
-Definition rq_val (x : rq) : reptype treq :=
-  (q_srv x, (q_loc x, (q_pool x, ((vl (q_cln x), vi (q_chk x)),
-   (q_rb x, (vi (q_nb x), vi (q_lc x))))))).
+(** [*r] field by field (UL08: the shared [ngx_http_request_t] has more
+    fields; before UL08 the unit's had only these and the contracts held
+    all of it as one [data_at]). *)
+Notation rq_at x r :=
+  (  @field_at CompSpecs Tsh treq (DOT _srv_conf) (q_srv x) r *
+  @field_at CompSpecs Tsh treq (DOT _loc_conf) (q_loc x) r *
+  @field_at CompSpecs Tsh treq (DOT _pool) (q_pool x) r *
+  @field_at CompSpecs Tsh treq (DOT _headers_in DOT _content_length_n) (vl (q_cln x)) r *
+  @field_at CompSpecs Tsh treq (DOT _headers_in DOT _chunked) (vi (q_chk x)) r *
+  @field_at CompSpecs Tsh treq (DOT _request_body) (q_rb x) r *
+  @field_at CompSpecs Tsh treq (DOT _request_body_no_buffering) (vi (q_nb x)) r *
+  @field_at CompSpecs Tsh treq (DOT _lingering_close) (vi (q_lc x)) r).
 
 Definition rq_ok (x : rq) : Prop :=
   Int64.min_signed <= q_cln x <= Int64.max_signed /\
@@ -171,7 +190,7 @@ Definition CFG (gv : globals) (x : rq) (c : cfg) : mpred :=
   data_at Ers tmod (vl (c_idx c)) (gv _ngx_http_core_module) *
   data_at Ers (tarray (tptr tvoid) (Zlength (c_srv c))) (c_srv c) (q_srv x) *
   data_at Ers (tarray (tptr tvoid) (Zlength (c_loc c))) (c_loc c) (q_loc x) *
-  data_at Ers tscf (c_num c, vl (c_lchb c)) (c_cscf c) *
+  field_at Ers tscf (DOT _large_client_header_buffers) (c_num c, vl (c_lchb c)) (c_cscf c) *
   data_at Ers tlcf (vl (c_cmbs c)) (c_clcf c).
 
 (** The configuration is what nginx sets up: [ctx_index] selects the core
@@ -342,7 +361,7 @@ Definition filter_pt_spec : funspec :=
     PROP (readable_share shm; Forall (fun x => buf_ok (o_buf x)) ol;
           lbs h + count_lb (map o_buf ol) <= 1)
     PARAMS (r; out)
-    SEP (ghost_var gsh1 h g; data_at Tsh treq (rq_val rv) r;
+    SEP (ghost_var gsh1 h g; rq_at rv r;
          data_at Tsh trb (rb_val rbv) (q_rb rv); ST (rb_free rbv) (rb_busy rbv);
          ochain ol out; mems shm m)
   POST [ tlong ]
@@ -350,7 +369,7 @@ Definition filter_pt_spec : funspec :=
     PROP (rc = NGX_OK \/ 300 <= rc <= Int64.max_signed;
           map (@Zlength byte) m' = map (fun x => Zlength (snd x)) m)
     RETURN (vl rc)
-    SEP (ghost_var gsh1 (h ++ [ECall (map o_buf ol) m rc]) g; data_at Tsh treq (rq_val rv) r;
+    SEP (ghost_var gsh1 (h ++ [ECall (map o_buf ol) m rc]) g; rq_at rv r;
          data_at Tsh trb (rb_val (set_free rbv f')) (q_rb rv); ST f' (rb_busy rbv);
          PASSED out; mems shm (combine (map fst m) m')).
 

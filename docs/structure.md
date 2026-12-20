@@ -388,7 +388,9 @@
 | `theories/IPMultiset.v` | IP88：计数定义的多重集包含；= 忘掉归属的线性可靠；置换 = 全关系上的精确；多重集不表达消息身份 |
 | `theories/IPLinearBridge.v` | IP85、IP89 桥接：`RequestIntegrity ⇔ LinearSound`（`WellAnchored`、长度）；不要 `WellAnchored` 时 ⇔ 锚点匹配 ∧ 双重唯一 ∧ `LinearSound`；锚点与写方出现作资源 |
 | `theories/IPInstance9.v` | IP90 桥接：SD 上的陷阱、`ri_linear` 前提极小性、三分解各部分的必要性、写方出现的反例、非空实例 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v9.md` 引用的名字存在 |
+| `theories/IPH23Bridge.v` | IP92–IP98 桥接：`RequestIntegrity`/`ChainIntegrity3` ⇒ 实际归属上的 `LinearSound`（不需 `WellAnchored`）；`ChainIntegrity3` 的精确分解；复合来源映射的归属 = 两段归属的复合；主线 H2/H3→H1 联合执行的两个实例、计数、排他、单一见证；见 `docs/ip-v10.md` |
+| `theories/IPH23Instance.v` | IP99–IP100 桥接：主线 SD140 两个具体执行上的非空单射匹配；通用桥接两个条件的反例 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`、`IPH23Bridge.v`、`IPH23Instance.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v10.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |

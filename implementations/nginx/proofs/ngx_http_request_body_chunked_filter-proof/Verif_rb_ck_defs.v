@@ -67,7 +67,7 @@ Definition POSTck (a : cka) : environ -> mpred :=
                (rb_ch (a_x a)) (a_cx a) (a_h a)
                rc cln' lc' rest' recv' ch' c' pos' s' h')
    RETURN (vl rc)
-   SEP (data_at Tsh treq (rq_val (set_lc (set_cln (a_rv a) cln') lc')) (a_r a);
+   SEP (rq_at (set_lc (set_cln (a_rv a) cln') lc') (a_r a);
         data_at Tsh trb (rb_val (mkrb rest' recv' f' bz' ch')) (q_rb (a_rv a));
         ctxrep ch' c'; ST f' bz';
         inrep (a_hasin a) (a_in a) (a_shl a) (a_bufp a) (a_cb a) pos' (a_base a) (Zlength (a_s a)) s';
@@ -106,7 +106,7 @@ Definition IINV (a : cka) (i : ini) (vout : val) : environ -> mpred :=
           temp _rb (q_rb (a_rv a)); lvar _out (tptr tchain) vout; gvars (a_gv a);
           temp _r (a_r a); temp _in (a_in a))
    SEP (oseg (olinks a ps (k_outs st)) vout ll; data_at Tsh (tptr tchain) nullval ll;
-        data_at Tsh treq (rq_val (set_cln (a_rv a) (k_cln st))) (a_r a);
+        rq_at (set_cln (a_rv a) (k_cln st)) (a_r a);
         data_at Tsh trb (rb_val (mkrb (i_rest0 i) (rb_recv (a_x a)) f (rb_busy (a_x a)) (i_ch i)))
           (q_rb (a_rv a));
         data_at Tsh tctx (ctx_val (cst_code (k_q st)) (k_sz st) (k_len st)) (i_ch i);
@@ -138,7 +138,7 @@ Definition IBRK (a : cka) (i : ini) (vout : val) : environ -> mpred :=
    SEP (oseg (olinks a ps (k_outs st) ++
               match dn with Some (l, bp) => [mkol l bp lastbuf] | None => [] end) vout ll;
         data_at Tsh (tptr tchain) nullval ll;
-        data_at Tsh treq (rq_val (set_cln (a_rv a) (k_cln st))) (a_r a);
+        rq_at (set_cln (a_rv a) (k_cln st)) (a_r a);
         data_at Tsh trb (rb_val (mkrb rest' (rb_recv (a_x a)) f (rb_busy (a_x a)) (i_ch i)))
           (q_rb (a_rv a));
         data_at Tsh tctx (ctx_val stc (k_sz st) (k_len st)) (i_ch i);
@@ -330,7 +330,7 @@ Definition OKPRE (a : cka) (i : ini) (vout : val) (st : ck) (f : val) (ps : list
           temp _rb (q_rb (a_rv a)); lvar _out (tptr tchain) vout; gvars (a_gv a);
           temp _r (a_r a); temp _in (a_in a))
    SEP (oseg (olinks a ps (k_outs st)) vout ll; data_at Tsh (tptr tchain) nullval ll;
-        data_at Tsh treq (rq_val (set_cln (a_rv a) (k_cln st))) (a_r a);
+        rq_at (set_cln (a_rv a) (k_cln st)) (a_r a);
         data_at Tsh trb (rb_val (mkrb (i_rest0 i) (rb_recv (a_x a)) f (rb_busy (a_x a)) (i_ch i)))
           (q_rb (a_rv a));
         data_at Tsh tctx (ctx_val (cst_code (k_q st)) (k_sz st) (k_len st)) (i_ch i);
@@ -425,7 +425,7 @@ Definition TAKEPRE (a : cka) (i : ini) (vout : val) (st : ck) (f : val) (ps : li
           temp _rb (q_rb (a_rv a)); lvar _out (tptr tchain) vout; gvars (a_gv a);
           temp _r (a_r a); temp _in (a_in a))
    SEP (oseg (olinks a ps (k_outs st)) vout ll; data_at Tsh (tptr tchain) nullval ll;
-        data_at Tsh treq (rq_val (set_cln (a_rv a) (k_cln st))) (a_r a);
+        rq_at (set_cln (a_rv a) (k_cln st)) (a_r a);
         data_at Tsh trb (rb_val (mkrb (i_rest0 i) (rb_recv (a_x a)) f (rb_busy (a_x a)) (i_ch i)))
           (q_rb (a_rv a));
         data_at Tsh tctx (ctx_val (cst_code (k_q st)) (k_sz st) (k_len st)) (i_ch i);
@@ -449,7 +449,7 @@ Definition IPPRE (a : cka) (i : ini) (vout : val) (st : ck) (f : val) (pinit : l
         field_at Tsh tchain (DOT _buf) bv lp;
         data_at Tsh tbuf (buf_val (dbuf (a_base a) (b_end (a_cb a)) (a_tag a) (q_nb (a_rv a)) (st0, bl))) bv;
         data_at Tsh (tptr tchain) nullval (field_address tchain (DOT _next) lp);
-        data_at Tsh treq (rq_val (set_cln (a_rv a) (k_cln st))) (a_r a);
+        rq_at (set_cln (a_rv a) (k_cln st)) (a_r a);
         data_at Tsh trb (rb_val (mkrb (i_rest0 i) (rb_recv (a_x a)) f (rb_busy (a_x a)) (i_ch i)))
           (q_rb (a_rv a));
         data_at Tsh tctx (ctx_val (cst_code (k_q st)) (k_sz st) (k_len st)) (i_ch i);
@@ -666,7 +666,7 @@ Definition DONEPRE (a : cka) (i : ini) (vout : val) (st : ck) (f : val) (ps : li
           temp _rb (q_rb (a_rv a)); lvar _out (tptr tchain) vout; gvars (a_gv a);
           temp _r (a_r a); temp _in (a_in a))
    SEP (oseg (olinks a ps (k_outs st)) vout ll; data_at Tsh (tptr tchain) nullval ll;
-        data_at Tsh treq (rq_val (set_cln (a_rv a) (k_cln st))) (a_r a);
+        rq_at (set_cln (a_rv a) (k_cln st)) (a_r a);
         data_at Tsh trb (rb_val (mkrb (i_rest0 i) (rb_recv (a_x a)) f (rb_busy (a_x a)) (i_ch i)))
           (q_rb (a_rv a));
         data_at Tsh tctx (ctx_val 0 (k_sz st) (k_len st)) (i_ch i);
@@ -720,7 +720,7 @@ Definition OAFT (a : cka) (i : ini) (vout clv : val) : environ -> mpred :=
    SEP (oseg (olinks a ps (k_outs st) ++
               match dn with Some (l, bp) => [mkol l bp lastbuf] | None => [] end) vout ll;
         data_at Tsh (tptr tchain) nullval ll;
-        data_at Tsh treq (rq_val (set_cln (a_rv a) (k_cln st))) (a_r a);
+        rq_at (set_cln (a_rv a) (k_cln st)) (a_r a);
         data_at Tsh trb (rb_val (mkrb rest' (rb_recv (a_x a) + (k_pos st - a_pos a)) f (rb_busy (a_x a)) (i_ch i)))
           (q_rb (a_rv a));
         data_at Tsh tctx (ctx_val stc (k_sz st) (k_len st)) (i_ch i);
@@ -738,7 +738,7 @@ Definition TAILPRE (a : cka) (vout : val) (L : list olink) (ll : val) (sB : list
   (PROP ()
    LOCAL (temp _rb (q_rb (a_rv a)); lvar _out (tptr tchain) vout; gvars (a_gv a); temp _r (a_r a))
    SEP (oseg L vout ll; data_at Tsh (tptr tchain) nullval ll;
-        data_at Tsh treq (rq_val (set_lc (set_cln (a_rv a) cln') lc')) (a_r a);
+        rq_at (set_lc (set_cln (a_rv a) cln') lc') (a_r a);
         data_at Tsh trb (rb_val (mkrb rest' recv' f (rb_busy (a_x a)) ch')) (q_rb (a_rv a));
         ctxrep ch' (Some cv'); ST f (rb_busy (a_x a));
         inrep (a_hasin a) (a_in a) (a_shl a) (a_bufp a) (a_cb a) pos' (a_base a) (Zlength (a_s a)) (Some sB);

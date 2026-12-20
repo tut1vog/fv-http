@@ -18,8 +18,7 @@ Local Open Scope logic.
 
 (** An output data buffer [(st, l)] over the array at [base]. *)
 Definition dbuf (base endv tag : val) (nb : Z) (o : Z * Z) : cbuf :=
-  mkbuf (offset_val (fst o) base) (offset_val (snd o) base) (offset_val (fst o) base) endv tag
-        (vi 1) (vi nb) (vi 0).
+  mkbuf (offset_val (fst o) base) (offset_val (snd o) base) (vl 0) (vl 0) (offset_val (fst o) base) endv tag nullval nullval (vi 1) (vi 0) (vi 0) (vi 0) (vi 0) (vi nb) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0) (vi 0).
 
 (** The state the filter starts the walk with. *)
 Definition kstart (s : list byte) (pos : Z) (q : cst) (sz : Z) (len : val) (cln : Z)
@@ -150,7 +149,7 @@ Definition chunked_filter_spec :=
           (* at most one last_buf over the request *)
           lbs h <= 1; rb_rest x <> 0 -> lbs h = 0)
     PARAMS (r; inl) GLOBALS (gv)
-    SEP (data_at Tsh treq (rq_val rv) r; data_at Tsh trb (rb_val x) (q_rb rv);
+    SEP (rq_at rv r; data_at Tsh trb (rb_val x) (q_rb rv);
          if rb_rest x =? -1 then emp else data_at Tsh tctx (ctx_val (fst (fst cx)) (snd (fst cx)) (snd cx)) (rb_ch x);
          ST (rb_free x) (rb_busy x);
          inrep hasin inl shl bufp cb pos base (Zlength s) (Some s);
@@ -165,7 +164,7 @@ Definition chunked_filter_spec :=
                 s pos (rb_rest x) (rb_recv x) (q_cln rv) (q_lc rv) (rb_ch x) cx h
                 rc cln' lc' rest' recv' ch' c' pos' s' h')
     RETURN (vl rc)
-    SEP (data_at Tsh treq (rq_val (set_lc (set_cln rv cln') lc')) r;
+    SEP (rq_at (set_lc (set_cln rv cln') lc') r;
          data_at Tsh trb (rb_val (mkrb rest' recv' f' bz' ch')) (q_rb rv);
          ctxrep ch' c'; ST f' bz';
          inrep hasin inl shl bufp cb pos' base (Zlength s) s';

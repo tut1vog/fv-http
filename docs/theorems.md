@@ -47,7 +47,7 @@
 | `BridgeProxyRequest.create_request_bridge` | nginx 上游请求写出器（默认配置）的 C 代码计算 `Pair.ngx_fwd` | 同上 |
 | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req` | 请求行、头部、请求体三个调用方状态机的组合等于整条流上的判定 `c_req` | 调用方状态机由 VST 合同模拟（同一份纯模型） |
 | `CallerHandoff.unified_c_req`、`CallerHandoff.unified_model` | 三个调用方按 nginx 的交接接起来（头部从请求行结束处、sw_start 开始；请求体从头部结束的 LF 之后开始），在它们读到的字节流上 `c_req` 接受同一请求 | 交接两端由 VST 定理给出；单元间字段对应与初始化仍是前提（`impl-closure.md` CH 节） |
-| `LinkChunked.body_parse_chunked_as_caller`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked`、`LinkHeader.body_parse_header_line_caller_env`、`LinkReqLine.body_parse_caller_env`、`LinkReadHeader.body_read_shared_env` | 五条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同）；`LinkHost`、`LinkReqLine`、`LinkHeader` 三条在调用方的复合类型环境中成立，`LinkReadHeader` 在包含两个单元环境的共享环境 `ShimEnv` 中成立，调用方函数体也搬到了这个环境（`body_process_line_shared_env`）（链接等级 L2）。`LinkReadHeader` 把被调方的 `rec` 按每次调用实例化，`rd_of` 证明被调方的后置条件经事件翻译正是调用方的 `RD` | 程序级链接（L3）未做；`LinkReqLine`、`LinkHeader`、`LinkReadHeader` 依赖统一布局 `ngx_http_shim.h`（UL），它与真实 nginx 的对应是可信基；`LinkReadHeader` 的被调方被调合同（`Gl`）、`CONF` 的初始化仍是假设；其余 3 条边见 `contract-links.tsv` |
+| `LinkChunked.body_parse_chunked_caller_env`、`LinkHost.body_validate_host_caller_env`、`LinkHeader.parse_header_line_linked`、`LinkHeader.body_parse_header_line_caller_env`、`LinkReqLine.body_parse_caller_env`、`LinkReadHeader.body_read_shared_env` | 五条调用边上，被调方的 C 函数体满足调用方证明所假设的合同（`funspec_sub` 或同一合同）；`LinkChunked`、`LinkHost`、`LinkReqLine`、`LinkHeader` 四条在调用方的复合类型环境中成立，`LinkReadHeader` 在包含两个单元环境的共享环境 `ShimEnv` 中成立，调用方函数体也搬到了这个环境（`body_process_line_shared_env`）（链接等级 L2）。`LinkReadHeader` 把被调方的 `rec` 按每次调用实例化，`rd_of` 证明被调方的后置条件经事件翻译正是调用方的 `RD` | 程序级链接（L3）未做；`LinkChunked`、`LinkReqLine`、`LinkHeader`、`LinkReadHeader` 依赖统一布局 `ngx_http_shim.h`（UL），它与真实 nginx 的对应是可信基；`LinkReadHeader` 的被调方被调合同（`Gl`）、`CONF` 的初始化仍是假设；其余 3 条边见 `contract-links.tsv` |
 | `LinkReqLine.reqline_layout` | 统一 shim 中 `ngx_http_request_t`、`ngx_buf_t` 的 CompCert 布局（大小、对齐、30 个字段偏移）在调用方与解析器两个环境中相同 | 是 shim 的布局，不是 nginx 的 |
 | `ImplDecide.c_req_refines` | 实现层判定 `c_req` 精化模型判定 | — |
 | `ImplConn.csim`、`ImplConn.creach_jreach` | nginx 实现层连接状态机单步模拟到链模型 `JStep` | — |
@@ -427,9 +427,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILDecode.ilp_online_iff`、`ILDecode.ilp_not_recv_tbl` | `ILp fam_spec` 在线可实现 ⇔ 有精确码表；`recv_tbl` 不是它的码表（`Repr` 的判定未完成） | — |
 | `ILDecode.decode_closure` | IL-IV-D1 汇总 | — |
 
-## 9. 意图保持 IP（IP01–IP90）
+## 9. 意图保持 IP（IP01–IP100）
 
-除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8`、`IPLinearBridge`、`IPInstance9` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）、[`ip-v8.md`](ip-v8.md)（IP71–IP80）与 [`ip-v9.md`](ip-v9.md)（IP81–IP90）。
+除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8`、`IPLinearBridge`、`IPInstance9`、`IPH23Bridge`、`IPH23Instance` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 与主线的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）、[`ip-v8.md`](ip-v8.md)（IP71–IP80）、[`ip-v9.md`](ip-v9.md)（IP81–IP90）与 [`ip-v10.md`](ip-v10.md)（IP91–IP100）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -558,6 +558,16 @@ IP-IV-D（IP81–IP90，资源敏感的意图保持与统一表达），详见 [
 | `IPLinear.linear_exact_iff`、`IPLinear.exact_unique_iff`、`IPLinear.exact_idpres` | 精确 ⇔ 可靠 ∧ 长度相等；唯一性下 ⇔ `Bij ∧ PairsIn`，保序时 ⇔ `IdPres ∧ PairsIn` | `OUnique`、`AttrWF` |
 | `IPLinearComp.linear_acomp`、`IPLinearComp.linear_acomp_needs_agree`、`IPLinearComp.linear_not_reflect`、`IPLinearComp.linear_N` | 线性可靠沿共享中间列表无条件组合；中间不一致时不组合；逆命题不成立 | 共享中间列表 |
 | `IPMultiset.linear_msub`、`IPMultiset.msub_iff`、`IPMultiset.perm_exact`、`IPMultiset.msub_not_identity` | 多重集包含 = 忘掉归属的线性可靠；置换 = 全关系上的精确；多重集不表达身份 | 内容可判定相等（计数） |
+
+IP-V-A（IP91–IP100，H2/H3→H1 联合执行实例化），详见 [`ip-v10.md`](ip-v10.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPH23Bridge.ri_lsound`、`IPH23Bridge.cilin_sound`、`IPH23Instance.lsound_needs_ly`、`IPH23Instance.lsound_needs_rep` | `RequestIntegrity`（`ChainIntegrity3`）⇒ 实际归属上的 `LinearSound`；两个条件各不可去 | 源内容是 `X` 的条目、`length Y ≤ length (hr Hn)`；不需 `WellAnchored` |
+| `IPH23Bridge.cilin_iff`、`IPH23Bridge.originp_chain2` | `ChainIntegrity3` ⇔ 三跳边界 ∧ `LinearSound` ∧ 迹性质；复合来源映射的归属 = 两段实际归属的关系复合 | `WellAnchored`、长度；`OwnerFaithful` |
+| `IPH23Bridge.h2lin_sound`、`IPH23Bridge.h3lin_sound` | 主线每个可达 H2/H3→H1 联合执行：`LinearSound (EConf Dec (chain_spec …)) log (s_got K) (OriginP B2 s)`，含上两行 | 主线定理的全部前提 |
+| `IPH23Bridge.h2lin_count`、`IPH23Bridge.h2lin_excl`、`IPH23Bridge.h2lin_witness`（及 `h3lin_*`） | 最终提交数 ≤ 源日志条数；来源排他且唯一，匹配被迫等于实际来源；来源、条目、解码、授权同位且唯一 | 同上 |
+| `IPH23Instance.h2lin_nonempty`、`IPH23Instance.h3lin_nonempty` | SD140 的两个具体执行上两条后端提交匹配到两个不同源条目 | 无 |
 
 ---
 

@@ -81,7 +81,7 @@ Definition discard_spec :=
             (exists x st sz len, o = Some (x, (st, sz, len)) /\ q_rb rv <> nullval /\
                cwf (cst_of st) sz /\ st = cst_code (cst_of st)))
     PARAMS (r; b) GLOBALS (gv)
-    SEP (data_at Tsh treq (rq_val rv) r; data_at shb tbuf (buf_val cb) b;
+    SEP (rq_at rv r; data_at shb tbuf (buf_val cb) b;
          data_at shs (tarray tuchar (Zlength s)) (map Vubyte s) buf;
          rbrep (q_rb rv) o; CFG gv rv c; ghost_var gsh1 h g)
   POST [ tlong ]
@@ -89,7 +89,7 @@ Definition discard_spec :=
     EX o' : option (rbs * (Z * Z * val)), EX lk : option val, EX h' : list ev,
     PROP (dpost (q_chk rv) (q_cln rv) s pos (q_rb rv) o (c_lchb c) h rc pos' cln' rbp' o' lk h')
     RETURN (vl rc)
-    SEP (data_at Tsh treq (rq_val (set_rb (set_cln rv cln') rbp')) r;
+    SEP (rq_at (set_rb (set_cln rv cln') rbp') r;
          data_at shb tbuf (buf_val (set_pos cb (offset_val pos' buf))) b;
          data_at shs (tarray tuchar (Zlength s)) (map Vubyte s) buf;
          rbrep rbp' o'; leakrep lk; CFG gv rv c; ghost_var gsh1 h' g).

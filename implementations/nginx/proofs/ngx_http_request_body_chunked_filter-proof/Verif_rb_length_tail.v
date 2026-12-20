@@ -32,7 +32,7 @@ Lemma len_tail_ok {Espec : OracleKind} (gv : globals) (r : val) (shl shm : share
           ghost_var gsh1 ((h ++ repeat (EAlloc true) (Z.to_nat (Zlength O))) ++ [EAlloc true]) g;
           field_at Tsh tchain (DOT _buf) bp tl;
           data_at Tsh (tptr tchain) nullval (field_address tchain (DOT _next) tl);
-          data_at Tsh treq (rq_val rv) r;
+          rq_at rv r;
           data_at Tsh (tptr tchain) (rb_busy rbv) (field_address trb (DOT _busy) (q_rb rv));
           rb_others rj (rb_recv rbv) (rb_ch rbv) (q_rb rv);
           ilseg shl (sublist 0 j L) (i_link (Znth j L));
@@ -52,7 +52,7 @@ Lemma len_tail_ok {Espec : OracleKind} (gv : globals) (r : val) (shl shm : share
             0 <= plast (sublist 0 (j + 1) (lplanr rv rbv L gv)) (lrest1v rv rbv) <= Int64.max_signed)
       LOCAL (temp _rb (q_rb rv); temp _r r; temp _cl (i_link (Znth j L));
              lvar _out (tptr tchain) v_out; temp _ll ll; gvars gv)
-      SEP (data_at Tsh treq (rq_val rv) r;
+      SEP (rq_at rv r;
            data_at Tsh trb (rbat rbv (plast (sublist 0 (j + 1) (lplanr rv rbv L gv)) (lrest1v rv rbv)) f) (q_rb rv);
            ST f (rb_busy rbv);
            ilseg shl (sublist 0 j L) (i_link (Znth j L));
@@ -67,7 +67,7 @@ Lemma len_tail_ok {Espec : OracleKind} (gv : globals) (r : val) (shl shm : share
 Proof.
   intros SH Hrq Hrbn Hrecv HL HO Hlt HjP HZ Hr3 Erj Hrj Htl.
   destruct Hrq as (Hcln & Hchk & Hnb & Hlc & Hrbp & Hpool).
-  unfold len_tail, abbreviate.
+  unfold len_tail, abbreviate. Intros.
   freeze FR := (ilseg shl (sublist 0 j L) _) (ilseg shl (sublist (j + 1) (Zlength L) L) _)
     (ibufs (combine _ _)) (ibufs (ipos0 _)) (mems _ _) (oseg _ _ _) (data_at Ers _ _ _)
     (func_ptr' _ _).
@@ -78,8 +78,8 @@ Proof.
       set (x := Znth j L) in *.
       destruct (i_base x) as [| | | | |bb bo] eqn:Ebase; try contradiction.
       unfold ib_cbuf, buf_val. rewrite Ebase. simpl offset_val.
-      cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
-      unfold zbuf, rq_val. cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
+      cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
+      unfold zbuf. cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
       forward. forward. forward. forward. forward. forward. forward. forward. forward. forward.
       forward. forward. forward. forward. forward. forward. forward. forward. forward.
       { entailer!. unfold is_true, sameblock; destruct (peq bb bb); [reflexivity|congruence]. }
@@ -96,7 +96,7 @@ Proof.
              ghost_var gsh1 ((h ++ repeat (EAlloc true) (Z.to_nat (Zlength O))) ++ [EAlloc true]) g;
              field_at Tsh tchain (DOT _buf) bp tl;
              data_at Tsh (tptr tchain) nullval (field_address tchain (DOT _next) tl);
-             data_at Tsh treq (rq_val rv) r;
+             rq_at rv r;
              data_at Tsh (tptr tchain) (rb_busy rbv) (field_address trb (DOT _busy) (q_rb rv));
              field_at Tsh trb (DOT _received) (vl (rb_recv rbv)) (q_rb rv);
              field_at Tsh trb (DOT _chunked) (rb_ch rbv) (q_rb rv);
@@ -106,19 +106,19 @@ Proof.
         forward. forward. forward. forward. forward. forward.
         match goal with H : Int64.lt _ _ = true |- _ => rename H into Hc end.
         rewrite int64_lt_repr in Hc by (rep_lia). apply Z.ltb_lt in Hc.
-        rewrite HZ. unfold ostep, rq_val. cbv zeta.
+        rewrite HZ. unfold ostep. cbv zeta.
         match goal with |- context [?a <? ?b] => destruct (Z.ltb_spec a b); [|lia] end.
-        unfold pbuf, ppos, prest, obuf, ib_cbuf, buf_val. cbn [fst snd b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
+        unfold pbuf, ppos, prest, obuf, ib_cbuf, buf_val. cbn [fst snd b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
         rewrite Ebase. simpl offset_val. rewrite sub64_repr. unfold vl, vi. entailer!.
       * (* the body ends in this buffer *)
         forward. forward. forward. forward. forward. forward. forward. forward. forward. forward.
         match goal with H : Int64.lt _ _ = false |- _ => rename H into Hc end.
         rewrite int64_lt_repr in Hc by (rep_lia). apply Z.ltb_ge in Hc.
-        rewrite HZ. unfold ostep, rq_val. cbv zeta.
+        rewrite HZ. unfold ostep. cbv zeta.
         match goal with |- context [?a <? ?b] => destruct (Z.ltb_spec a b); [lia|] end.
-        unfold pbuf, ppos, prest, obuf, ib_cbuf, buf_val. cbn [fst snd b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
+        unfold pbuf, ppos, prest, obuf, ib_cbuf, buf_val. cbn [fst snd b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
         rewrite Ebase. simpl offset_val. rewrite ptrofs_add_long. unfold vl, vi. entailer!.
-      * forward. forward. thaw FR.
+      * Intros. forward. forward. thaw FR.
         assert (Hsz : 0 <= Zlength (i_s x) - i_pos x) by lia.
         assert (Hrj0 : 0 < rj) by (lia).
         pose proof (ostep_rest (vi (q_nb rv)) (gv _ngx_http_rb_tag) x rj Hrj0 Hsz) as Hpr.

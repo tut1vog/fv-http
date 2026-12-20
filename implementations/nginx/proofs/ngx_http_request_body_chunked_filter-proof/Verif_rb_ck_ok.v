@@ -19,7 +19,7 @@ Proof.
   destruct HA as (Hrq & Hcf & Hrbp & Hch & Hshl & Hbase & Hin & Hpos & Hs0 & Hen & Hlast & Hend & Hen2 & Hr0 & Hr1 & Hc0 & Hc1 & Hw0).
   destruct HF as (KI & Kp & Kq & Ksz & (l & Kl & Hl) & Kb & Ks & Kps & Kb0 & Kb1 & Kouts & Kcln & Kd).
   pose proof Hcf as (Ci & Cl & Cs & Cc & Clchb & Ccmbs).
-  unfold rb_val, rq_val, set_cln, ctx_val; cbn [rb_rest rb_recv rb_free rb_busy rb_ch q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc].
+  unfold rb_val, set_cln, ctx_val; cbn [rb_rest rb_recv rb_free rb_busy rb_ch q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc].
   unfold CFG. Intros. unfold vl.
   forward. forward. forward.
   { entailer!. change (@Znth val Vundef) with (@Znth val Inhabitant_val). rewrite Cc. auto. }
@@ -40,7 +40,7 @@ Proof.
     Exists NGX_HTTP_REQUEST_ENTITY_TOO_LARGE (k_cln st) 1 (i_rest0 i) (rb_recv (a_x a)) (i_ch i)
       (Some (cst_code (k_q st), k_sz st, k_len st)) (k_pos st) (Some (k_s st))
       (a_h a ++ i_ev0 i ++ map EAlloc (k_ev st)) f (rb_busy (a_x a)).
-    rewrite Hh. unfold inrep, ctxrep, rq_val, set_lc, set_cln, rb_val, ctx_val, CFG.
+    rewrite Hh. unfold inrep, ctxrep, set_lc, set_cln, rb_val, ctx_val, CFG.
     cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
     entailer!.
     { rewrite <- Hh.
@@ -62,7 +62,7 @@ Proof.
       rewrite Z.ltb_antisym, negb_involutive. reflexivity. }
     { match goal with H0 : bv = nullval |- _ => rename H0 into Hbn end.
       assert_PROP (isptr bv) by entailer!. subst bv. contradiction. }
-    unfold buf_val, set_pos; cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
+    unfold buf_val, set_pos; cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
     rewrite Hlast.
     forward_if (temp _t'7 (bool2val (andb (k_sz st <=? 128) (k_sz st <=? Zlength (a_s a) - k_pos st)))).
     { forward. forward. forward. forward. forward. forward. forward.
@@ -86,8 +86,8 @@ Proof.
           - intro o. rewrite KI. apply kfinal_ok_ip; auto. rewrite Ks. exact Hip.
           - unfold okcommon. rewrite <- Eps. split; [lia|]. split; [auto|]. split; [lia|]. split; [exists l; auto|]. split; [exact Kb|]. repeat split; auto; lia.
           - apply andb_prop in Hip as [Hip1 Hip2]. apply Z.leb_le in Hip1, Hip2. lia. }
-      { unfold IPPRE, CFG, buf_val, set_pos, rq_val, set_cln, rb_val, ctx_val.
-        cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
+      { unfold IPPRE, CFG, buf_val, set_pos, set_cln, rb_val, ctx_val.
+        cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
         rewrite Hlast. entailer!. }
       }
     unfold POSTCONDITION, abbreviate in *. subst Delta Delta_specs.
@@ -100,11 +100,11 @@ Proof.
         - intro o. rewrite KI. apply kfinal_ok_take; auto. right. rewrite Ks. exact Hnip.
         - unfold okcommon. split; [lia|]. split; [auto|]. split; [lia|]. split; [exists l; auto|].
           split; [exact Kb|]. repeat split; auto; lia. }
-    unfold TAKEPRE, CFG, rq_val, set_cln, rb_val, ctx_val. rewrite Eps, Eouts, olinks_app by auto.
+    unfold TAKEPRE, CFG, set_cln, rb_val, ctx_val. rewrite Eps, Eouts, olinks_app by auto.
     change (olinks a [(lp, bv)] [(st0, bl)]) with
       [mkol lp bv (dbuf (a_base a) (b_end (a_cb a)) (a_tag a) (q_nb (a_rv a)) (st0, bl))].
     rewrite oseg_snoc. Exists mid. cbn [o_link o_bufp o_buf]. unfold buf_val, set_pos.
-    cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
+    cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
     rewrite Hlast. entailer!.
   - (* no data buffer of this input buffer yet *)
     specialize (Kb0 eq_refl). subst bv.
@@ -125,7 +125,7 @@ Proof.
         - intro o. rewrite KI. apply kfinal_ok_take; auto.
         - unfold okcommon. split; [lia|]. split; [auto|]. split; [lia|]. split; [exists l; auto|].
           split; [exact Kb|]. repeat split; auto; lia. }
-    unfold TAKEPRE, CFG, rq_val, set_cln, rb_val, ctx_val.
+    unfold TAKEPRE, CFG, set_cln, rb_val, ctx_val.
     cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
     entailer!.
 Unshelve. all: exact 0.

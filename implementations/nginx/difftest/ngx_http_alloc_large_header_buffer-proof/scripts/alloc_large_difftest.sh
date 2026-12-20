@@ -43,8 +43,12 @@ if [ -z "${ALLOC_LARGE_C:-}" ]; then
     diff "$W/orig_strip.c" "$W/new_fn.c"
     echo "text: the copy is the original without its 5 logging statements and static"
 fi
-# the shim of the copy
-sed -n '/^typedef unsigned long   size_t;/,/^ngx_int_t$/p' "$NEW" | sed '$d' > "$W/shim.h"
+# the shim of the copy: the shared ngx_http_shim.h (UL07; $NGX_HTTP_SHIM),
+# then the copy's own declarations up to the function
+SHIM=${NGX_HTTP_SHIM:-c/ngx_http_shim.h}
+{ cat "$SHIM"
+  sed -n '/^#include "ngx_http_shim.h"$/,/^ngx_int_t$/p' "$NEW" | sed -e '1d' -e '$d'
+} > "$W/shim.h"
 {
 cat "$W/shim.h"
 cat <<'EOF'
@@ -60,7 +64,8 @@ echo 'ngx_int_t orig_entry(ngx_http_request_t *r, ngx_uint_t rl)'
 echo '{ return ngx_http_alloc_large_header_buffer(r, rl); }'
 } > "$W/orig.c"
 {
-cat "$NEW"
+cat "$SHIM"
+grep -v '^#include "ngx_http_shim.h"$' "$NEW"
 echo 'ngx_int_t new_entry(ngx_http_request_t *r, ngx_uint_t rl)'
 echo '{ return ngx_http_alloc_large_header_buffer(r, rl); }'
 } > "$W/new.c"

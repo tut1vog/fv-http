@@ -19,16 +19,14 @@
  * scripts/parse_chunked_difftest.sh compares this function with the
  * verbatim original.
  *
- * Shim (LP64, as in ngx_config.h / ngx_buf.h / ngx_http.h):
- *   - ngx_buf_t keeps only pos and last (its first two fields);
- *     ngx_http_request_t is opaque (r is only used by the log call). */
-typedef unsigned long   size_t;
-typedef long            intptr_t;
-typedef unsigned long   uintptr_t;
-typedef unsigned char   u_char;
-typedef intptr_t        ngx_int_t;
-typedef uintptr_t       ngx_uint_t;
-typedef long            off_t;
+ * Shim (LP64, as in ngx_config.h / ngx_buf.h / ngx_http.h): the structs
+ * are those of clight/_shared/ngx_http_shim.h (UL08, the final layout of
+ * the request path), the one definition the caller
+ * (ngx_http_request_body_chunked_filter) includes too.  The function uses
+ * b->pos, b->last and the three fields of ngx_http_chunked_t; r only in
+ * the log call.  Before UL08 this file declared ngx_buf_t with only pos
+ * and last and left ngx_http_request_t opaque. */
+#include "ngx_http_shim.h"
 
 #define NGX_OK          0
 #define NGX_ERROR      -1
@@ -38,18 +36,6 @@ typedef long            off_t;
 #define LF     (u_char) '\n'
 #define CR     (u_char) '\r'
 
-typedef struct ngx_buf_s {
-    u_char          *pos;
-    u_char          *last;
-} ngx_buf_t;
-
-typedef struct ngx_http_request_s  ngx_http_request_t;
-
-typedef struct ngx_http_chunked_s {
-    ngx_uint_t           state;
-    off_t                size;
-    off_t                length;
-} ngx_http_chunked_t;
 
 /* the code after the `done:` label */
 #define JUMP_DONE                                                             \
