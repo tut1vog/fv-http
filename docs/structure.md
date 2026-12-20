@@ -313,8 +313,9 @@
 | `theories/ILOnline.v` | IL21–IL30：在线解码器（NeedMore/Commit/Reject）、按块与逐字节执行、分块不变性与输出单调性、零前瞻的在线可实现性、由码表与有限前缀码构造在线解码器、在线到离线的桥接与刻画；只依赖 `ILCode`；见 `docs/il-v3.md` |
 | `theories/ILFinite.v` | IL31–IL40：在线解码器给出精确码表、任意语言的在线刻画、可达状态与有限状态、有限构造的缓存不变式与上界、状态上界与 `Fin.t` 载体的解码器、即时拒绝、识别/帧/观察/存储的分离见证、资源刻画汇总；只依赖 `ILCode`、`ILOnline`；见 `docs/il-v4.md` |
 | `theories/ILResidual.v` | IL41–IL50：活前缀、带观察的剩余与剩余等价、转移同余、同状态 ⇒ 剩余等价、任意正确解码器的状态下界、剩余表构造与最小性、IL39 的重推与 `{00, 10}` 状态压缩实例、有限状态可实现性的必要与充分条件；只依赖 `ILCode`、`ILOnline`、`ILFinite`；见 `docs/il-v5.md` |
+| `theories/ILCompute.v` | IL51–IL60：有限字母表（含字节）、首次提交前可达状态的缩短、由有限状态解码器构造剩余表、有限字母表上有限状态 ⇔ 剩余表、离线下闭与离线/在线分离、即时拒绝模型与刻画、可实现性层次汇总；只依赖 `ILCode` 到 `ILResidual`；见 `docs/il-v6.md` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v8.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
-| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v5.md` 引用的名字存在 |
+| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v6.md` 引用的名字存在 |
 | `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、节假设不出现不变量或模拟、`docs/inv-v1.md` 到 `docs/inv-v4.md` 引用的名字存在 |
 | `theories/IPIntent.v` | 意图保持（IP02–IP04）：解释 `Sem`、观察者 `Observer`、观察到的意义 `Seen`、跨消息空间的意图等价 `IEq` 与包含 `ISub`；见 `docs/ip-v1.md` |
 | `theories/IPPreserve.v` | IP05–IP06：精确、可靠、完备三种保持，函数与部分函数（显式拒绝）版本，带守卫的 `IPAccept`，退化情形，恒等转换 |
