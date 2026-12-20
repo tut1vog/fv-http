@@ -247,6 +247,193 @@
         "docs/rfc-requirements.md 条款基线"
       ],
       "role": "normative"
+    },
+    {
+      "id": "SRC-LIT-TREQS",
+      "title": "T-Reqs: HTTP Request Smuggling with Differential Fuzzing",
+      "publisher": "B. Jabiyev, S. Sprecher, K. Onarlioglu, E. Kirda（ACM CCS 2021）",
+      "kind": "paper",
+      "url": "https://swsprec.com/papers/treqs.pdf",
+      "published": "2021-11",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-GARDEN",
+      "title": "The HTTP Garden: Discovering Parsing Vulnerabilities in HTTP/1.1 Implementations by Differential Fuzzing of Request Streams",
+      "publisher": "B. Kallus, P. Anantharaman, M. Locasto, S. W. Smith（arXiv:2405.17737）",
+      "kind": "preprint",
+      "url": "https://arxiv.org/abs/2405.17737",
+      "published": "2024-05-28",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-LANGSEC",
+      "title": "The Halting Problems of Network Stack Insecurity",
+      "publisher": "L. Sassaman, M. L. Patterson, S. Bratus, A. Shubina（;login: 36(6), 2011）",
+      "kind": "paper",
+      "url": "https://www.cs.dartmouth.edu/~sergey/langsec/papers/Sassaman.pdf",
+      "published": "2011-12",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；LangSec 技术报告（langsec-tr.pdf）因站点 robots 规则无法读取",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-EVERPARSE",
+      "title": "EverParse: Verified Secure Zero-Copy Parsers for Authenticated Message Formats",
+      "publisher": "T. Ramananandro, A. Delignat-Lavaud, C. Fournet, N. Swamy 等（USENIX Security 2019）",
+      "kind": "paper",
+      "url": "https://www.usenix.org/system/files/sec19-ramananandro_0.pdf",
+      "published": "2019-08",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；Definition 2 只取得开头半句原文",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-CODES",
+      "title": "CSC310 Information Theory, Lecture 2: Uniquely and Instantaneously Decodable Codes",
+      "publisher": "S. Roweis（University of Toronto 课程讲义）",
+      "kind": "lecture_notes",
+      "url": "https://cs.nyu.edu/home/people/in_memoriam/roweis/csc310-2006/notes/lec2x.pdf",
+      "published": "2006-09-13",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；作为编码理论教科书结论的代表来源",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-INJAGREE",
+      "title": "Injective Synchronisation: an extension of the authentication hierarchy",
+      "publisher": "C. J. F. Cremers, S. Mauw, E. P. de Vink（预印本，转述 Lowe 的单射一致定义）",
+      "kind": "paper",
+      "url": "https://core.ac.uk/download/31200416.pdf",
+      "published": "2006-05-16",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-LEANHTTP1",
+      "title": "lean-http1: HTTP/1.1 message framing (RFC 9112 §6.1) proved unambiguous in Lean 4",
+      "publisher": "keithadler（GitHub 仓库，未经同行评审）",
+      "kind": "code_repository",
+      "url": "https://github.com/keithadler/lean-http1",
+      "published": "未标日期（读取时 7 个提交）",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；页面没有日期，与 fv-http 相关定理的先后无法确定",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-RFC9413",
+      "title": "RFC 9413: Maintaining Robust Protocols",
+      "publisher": "IAB（M. Thomson, D. Schinazi）",
+      "kind": "standard",
+      "url": "https://www.rfc-editor.org/rfc/rfc9413.html",
+      "published": "2023-06",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-HOSTAMB",
+      "title": "Multiple Host Ambiguity（ietf-http-wg 邮件列表）",
+      "publisher": "Jian Jiang（2016-05-05）",
+      "kind": "mailing_list",
+      "url": "https://lists.w3.org/Archives/Public/ietf-http-wg/2016AprJun/0236.html",
+      "published": "2016-05-05",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；对应的 CCS 2016 论文 Host of Troubles 的书目页无法读取",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-INVNOTES",
+      "title": "CSE 505 Week 04 - Transition Systems: Inductive Invariants",
+      "publisher": "University of Washington 课程讲义",
+      "kind": "lecture_notes",
+      "url": "https://courses.cs.washington.edu/courses/cse505/23wi/notes/notes/week04/",
+      "published": "2023",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；作为不变式理论教科书结论的代表来源",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
+    },
+    {
+      "id": "SRC-LIT-RUSHBY",
+      "title": "The Interpretation and Evaluation of Assurance Cases",
+      "publisher": "J. Rushby（SRI-CSL-15-01）",
+      "kind": "tech_report",
+      "url": "https://www.csl.sri.com/~rushby/papers/sri-csl-15-1-assurance-cases.pdf",
+      "published": "2015-07",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "tool_summary"
+      ],
+      "retrieval_note": "经抓取工具读取，引文是工具返回的原文片段，需人工按原文复核；只读取了前 100000 字符",
+      "version_scope": "不适用",
+      "independence": "external",
+      "prior_use": [],
+      "role": "literature"
     }
   ]
 }

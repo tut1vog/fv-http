@@ -220,6 +220,196 @@
       "conclusion": "BoundaryViolation ⇔ Hidden ∨ Overread ∨ DupRead",
       "does_not_say": "同上",
       "coverage_premise": "—"
+    },
+    {
+      "ref": "SDConsolidate.h1_msg_boundary",
+      "scope": "general",
+      "quantifies": "任意 H1 配置 cs、hs、ce、me、gs",
+      "premises": "UWF cs hs、DWF ce me gs、InRange cs me（上游与下游良构，消息落在范围内）",
+      "conclusion": "冻结的 K3 违反 MsgViolation 与跳上的 BoundaryViolation 等价",
+      "does_not_say": "不说这两个定义与文献中的走私概念一致（那是 DA 的问题）；不说良构条件之外的配置",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "SDConsolidate.corruption_strict",
+      "scope": "witness",
+      "quantifies": "一个固定的两消息跳 Hna、源映射 s2、两个提交映射 cf_good 与 cf_bad",
+      "premises": "无（存在性陈述）",
+      "conclusion": "所有结构性质（HopSI、Exclusive、WellAnchored、源与端到端唯一）都成立，cf_good 满足语义完整性，只改提交 1 的方法的 cf_bad 不满足",
+      "does_not_say": "不说语义破坏在真实实现中如何发生；只说结构完整推不出语义完整",
+      "coverage_premise": "见证只说明模型中的分离",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "SDConsolidate.ri_general",
+      "scope": "general",
+      "quantifies": "任意源跳 H0、末跳 Hn、源映射 s、内容 c0 与 cf、策略 Pol",
+      "premises": "无",
+      "conclusion": "RequestIntegrity 等价于 Exclusive ∧ E2EExclusive ∧ CommitSemIntegrity",
+      "does_not_say": "不说三个成员各自是否必要（见 indep_integrity、indep_e2e）",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "SDConsolidate.indep_integrity",
+      "scope": "witness",
+      "quantifies": "一个固定的跳 Hna",
+      "premises": "无（存在性陈述）",
+      "conclusion": "WellAnchored、Exclusive、E2EExclusive 都成立而 CommitSemIntegrity 不成立",
+      "does_not_say": "只给一个实例",
+      "coverage_premise": "见证只说明模型中的分离",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "SDConsolidate.indep_e2e",
+      "scope": "witness",
+      "quantifies": "一个固定的跳 Hna",
+      "premises": "无（存在性陈述）",
+      "conclusion": "WellAnchored、Exclusive、CommitSemIntegrity 都成立而 E2EExclusive 不成立",
+      "does_not_say": "只给一个实例",
+      "coverage_premise": "见证只说明模型中的分离",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "DAExternal.hidden_only",
+      "scope": "witness",
+      "quantifies": "一个固定的写出 w0 与读出 rm 2 2 5",
+      "premises": "无",
+      "conclusion": "Hidden 成立而 Overread、DupRead 不成立",
+      "does_not_say": "只给一个实例；同文件另有 overread_only、dupread_only",
+      "coverage_premise": "三种读法是对文献的解释（DA），不是文献原文",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ESReach.contract_layer",
+      "scope": "general",
+      "quantifies": "任意历史 E",
+      "premises": "无",
+      "conclusion": "HContract E（某个满足合同的读写实例能产生 E）等价于 ExactRep E（第 j 条消息恰是第 j 次写出）",
+      "does_not_say": "不说任何真实实现满足合同；不说历史包含了字节或关闭信息（ES88：观察不单射）",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "INVCore.inv_iff_strengthen",
+      "scope": "general",
+      "quantifies": "任意迁移系统与任意性质 I",
+      "premises": "无",
+      "conclusion": "I 是不变式当且仅当存在蕴含 I 的归纳不变式 J",
+      "does_not_say": "不说 J 可以有效找到",
+      "coverage_premise": "不涉及 HTTP",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "INVCore.inv_not_preserved",
+      "scope": "witness",
+      "quantifies": "一个固定的玩具系统",
+      "premises": "无",
+      "conclusion": "n ≠ 2 是不变式但不是在所有状态上保持的性质",
+      "does_not_say": "只给一个实例",
+      "coverage_premise": "不涉及 HTTP",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "IPBridge.csi_decompose",
+      "scope": "general",
+      "quantifies": "节内固定的源跳、末跳、源映射与内容；任意策略 Pol",
+      "premises": "无",
+      "conclusion": "CommitSemIntegrity Pol 等价于 Boundary（平凡策略下的完整性：每个最终提交有唯一来源且双方内容存在）且沿诱导变换 LinkT 的每一对满足 Pol",
+      "does_not_say": "不说 Pol 应该是什么；不说真实转发满足 Boundary",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "IPLinearBridge.ri_linear",
+      "scope": "general",
+      "quantifies": "节内固定的跳 H0、Hn 与源映射 s；任意策略 Pol 与两个内容列表 X、Y",
+      "premises": "末跳写出 WellAnchored；X、Y 的长度等于两跳的读出数",
+      "conclusion": "RequestIntegrity 等价于 LinearSound：每个最终提交在归属关系内有自己的源提交（没有源被用两次），且源内容授权它",
+      "does_not_say": "不说没有 WellAnchored 时的情形（见 ri_linear_general）；不说策略的选择",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "IPLinearBridge.ri_linear_general",
+      "scope": "general",
+      "quantifies": "同上",
+      "premises": "只有两个长度前提",
+      "conclusion": "RequestIntegrity 等价于 Exclusive ∧ O3Unique ∧ LinearSound",
+      "does_not_say": "不说 Exclusive、O3Unique 可以去掉",
+      "coverage_premise": "不涉及真实接收方；只是 fv-http 定义之间的关系",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "PFUnify.five_separation",
+      "scope": "general",
+      "quantifies": "任意一个维度 d（逻辑、规约充分、精化、证据、部署）",
+      "premises": "无（对每个 d 构造一个实例）",
+      "conclusion": "存在一个证书与评价，使除 d 以外的四个维度都闭合、d 不闭合，且预期性质在声明范围内不成立",
+      "does_not_say": "不说真实证书中哪一维会失败；是对每个维度的存在性分离",
+      "coverage_premise": "PF 的证书演算，不涉及具体协议",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "PFUnify.five_closed_intended",
+      "scope": "general",
+      "quantifies": "任意证书、评价与预期性质 I",
+      "premises": "证据充分、证据成立、基检查通过、五个维度全部闭合",
+      "conclusion": "预期性质在声明范围内成立",
+      "does_not_say": "不说五个维度可以由检查器自动闭合",
+      "coverage_premise": "PF 的证书演算，不涉及具体协议",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ILCode.rel_char",
+      "scope": "general",
+      "quantifies": "任意抽象写出类型、编码 enc、观察 view 与语言 L",
+      "premises": "无",
+      "conclusion": "存在实现 L 的函数关系（持久读取：读出 view w、恰好留下后续输入）当且仅当 L 非空、前缀无关且一致（编码相同则观察相同）",
+      "does_not_say": "不说存在可计算的解码器（另见 finite_char、table_realizes）",
+      "coverage_premise": "把 HTTP 写出实例化为 qw_bytes、qw_view 时才是关于 HTTP 的陈述（ILByte）",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ILCode.ud_not_prefix_free",
+      "scope": "witness",
+      "quantifies": "一个固定的语言 l_ud",
+      "premises": "无",
+      "conclusion": "l_ud 唯一可译码但不是前缀码，也没有解码器实现它",
+      "does_not_say": "只给一个实例",
+      "coverage_premise": "抽象编码，不涉及 HTTP",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ILCode.layer_witnesses",
+      "scope": "witness",
+      "quantifies": "两个固定的语言 l_strong、l_weak",
+      "premises": "无",
+      "conclusion": "Strong 层不给出前缀码或唯一可译；Weak 层连一致与非空都不给出",
+      "does_not_say": "只给实例",
+      "coverage_premise": "抽象编码，不涉及 HTTP",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ILResource.frame_not_finite",
+      "scope": "general",
+      "quantifies": "任意前缀无关语言 L 与在线解码器 D",
+      "premises": "L 前缀无关、对每个 N 都有长度为 N 的帧、D 在线实现 L",
+      "conclusion": "D 不是有限状态的",
+      "does_not_say": "不说具体的状态下界常数（另见 frame_states、frame_bits）",
+      "coverage_premise": "把 HTTP 写出实例化时适用于任意长度的 Content-Length 帧（ILResource.qw_ok_seps）",
+      "round": "EV-III-r3"
+    },
+    {
+      "ref": "ILSD.il_sd_safe",
+      "scope": "general",
+      "quantifies": "任意语言 L、读取器 mr 与执行 s :: t",
+      "premises": "CompatP L（单 profile 族上的持久兼容）、accept_stable mr、执行合法",
+      "conclusion": "执行上没有出处违反，HopSI、Exclusive 成立，没有 BoundaryViolation，读出的消息序列等于写出序列",
+      "does_not_say": "不说真实接收方满足 CompatP；不说多跳",
+      "coverage_premise": "真实接收方的读法要等于模型读取器 mr",
+      "round": "EV-III-r3"
     }
   ]
 }

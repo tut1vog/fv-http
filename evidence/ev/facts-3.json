@@ -1,0 +1,322 @@
+{
+  "schema": "EV-III 外部知识基准（EV21 原则、EV22 已知关系）；docs/ev-protocol-v3.md §2",
+  "cases": [
+    {
+      "id": "CASE-LIT",
+      "title": "公开文献中的安全原则与已知关系",
+      "independent_sample": false,
+      "note": "不是历史事件案例；用于 EV-III 的外部知识基准"
+    }
+  ],
+  "facts": [
+    {
+      "id": "F-LIT-01",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "RFC 9112 §9.3：服务器在发送响应后，必须读完整个请求内容或者关闭连接；否则持久连接上剩下的数据会被误当成下一个请求。",
+      "lit": {
+        "kind": "principle"
+      },
+      "evidence": [
+        {
+          "source": "SRC-RFC9112",
+          "locator": "§9.3",
+          "quote": "A server MUST read the entire request message body or close the connection after sending its response; otherwise, the remaining data on a persistent connection would be misinterpreted as the next request."
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-02",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "RFC 9110 §10.1.1：在读完请求内容之前就给出最终响应的服务器，应当表明是关闭连接还是继续读取请求内容。",
+      "lit": {
+        "kind": "principle"
+      },
+      "evidence": [
+        {
+          "source": "SRC-RFC9110",
+          "locator": "§10.1.1",
+          "quote": "A server that responds with a final status code before reading the entire request content SHOULD indicate whether it intends to close the connection (e.g., see ) or continue reading the request content."
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-03",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "T-Reqs 把 HTTP Request Smuggling 的成因归为链上两台服务器处理行为的差异，具体是入口与出口对消息的边界判断不一致；这是自然语言的成因陈述，没有给出形式定义。",
+      "lit": {
+        "kind": "relation",
+        "relation": "implies",
+        "math_level": "natural_language"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-TREQS",
+          "locator": "§2.2",
+          "quote": "the entry and exitpoints disagree on the bounds of the message"
+        },
+        {
+          "source": "SRC-LIT-TREQS",
+          "locator": "§2.2",
+          "quote": "HRS stems from a discrepancy between the HTTP processing behaviors of two servers"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-04",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "HTTP Garden 把解析差异作为多类针对 Web 服务器的攻击的基础，并指出并非所有与解析差异有关的问题都能只从网关的输出看出来。",
+      "lit": {
+        "kind": "principle"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-GARDEN",
+          "locator": "Abstract",
+          "quote": "have been the basis for numerous classes of attacks against web servers"
+        },
+        {
+          "source": "SRC-LIT-GARDEN",
+          "locator": "Abstract",
+          "quote": "not all parsing discrepancy-related vulnerabilities are detectable by examining a gateway server's output alone"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-05",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "语言理论安全（LangSec）主张比较同一协议不同实现的解析树，解析树的差异就是潜在问题；即要求不同实现的解析等价。",
+      "lit": {
+        "kind": "principle"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-LANGSEC",
+          "locator": "parser differentials",
+          "quote": "This attack compares parse trees corresponding to two different implementations of the same protocol."
+        },
+        {
+          "source": "SRC-LIT-LANGSEC",
+          "locator": "parser differentials",
+          "quote": "Any differences in the parse trees indicate potential problems"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-06",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "LangSec 指出：两个接受同一语言的自动机是否计算等价，从非确定上下文无关语言开始是不可判定的。这是一个数学结论。",
+      "lit": {
+        "kind": "relation",
+        "relation": "independent",
+        "math_level": "mathematical"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-LANGSEC",
+          "locator": "parser equivalence",
+          "quote": "becomes UNDECIDABLE starting from non-deterministic context-free languages"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-07",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "RFC 9413 指出：容忍偏离规范的行为会让同一规范的实现随时间分化。",
+      "lit": {
+        "kind": "relation",
+        "relation": "implies",
+        "math_level": "natural_language"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-RFC9413",
+          "locator": "§4.1",
+          "quote": "Divergent implementations of a specification emerge over time"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-08",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "EverParse 要求解析器不可塑：每条消息只有一种二进制表示，解析器对每条消息至多接受一种表示。",
+      "lit": {
+        "kind": "principle"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-EVERPARSE",
+          "locator": "Abstract",
+          "quote": "non-malleable (each message has a unique binary representation)"
+        },
+        {
+          "source": "SRC-LIT-EVERPARSE",
+          "locator": "§2.1",
+          "quote": "accepts at most one binary representation of each message"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-09",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "EverParse 证明：把两个格式顺序拼接时，第一个解析器需要具有强前缀性质（成功并消耗若干字节后，对任何前缀相同的输入给出同样结果），拼接后的解析才能恢复两部分。这是机器检查的数学结论，适用于二进制标签长度值格式。",
+      "lit": {
+        "kind": "relation",
+        "relation": "implies",
+        "math_level": "mathematical"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-EVERPARSE",
+          "locator": "§5 Definition 2",
+          "quote": "A parser p has the strong prefix property when, if it succeeds on an input and consumes"
+        },
+        {
+          "source": "SRC-LIT-EVERPARSE",
+          "locator": "§5",
+          "quote": "p1 is required to have the strong prefix property"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-10",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "编码理论：即时可译码等同于前缀码；即时码是唯一可译码的真子集，存在唯一可译但有无界延迟的码。",
+      "lit": {
+        "kind": "relation",
+        "relation": "strict",
+        "math_level": "mathematical"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-CODES",
+          "locator": "Lecture 2",
+          "quote": "Instantaneous codes are also called prefix-free codes or just prefix codes."
+        },
+        {
+          "source": "SRC-LIT-CODES",
+          "locator": "Lecture 2",
+          "quote": "Since instantaneous codes are a proper subset of uniquely decodable codes"
+        },
+        {
+          "source": "SRC-LIT-CODES",
+          "locator": "Code D",
+          "quote": "Uniquely decodable, but with unbounded delay"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-11",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "认证协议中的单射一致（Lowe）：每一次运行对应对方角色的唯一一次运行；非单射一致不要求这种唯一对应。",
+      "lit": {
+        "kind": "principle"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-INJAGREE",
+          "locator": "Lowe 定义的转述",
+          "quote": "each run of I corresponds to a unique run of R"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-12",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "lean-http1 在 Lean 4 中证明：在一致性检查器接受的每条消息上，信任 Content-Length 的读法与信任 Transfer-Encoding 的读法给出相同的分帧；范围是 RFC 9112 §6.1，不含续行、块扩展与尾部字段。",
+      "lit": {
+        "kind": "relation",
+        "relation": "equivalent",
+        "math_level": "mathematical"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-LEANHTTP1",
+          "locator": "README，no_desync",
+          "quote": "the Content-Length-trusting reader and the Transfer-Encoding-trusting reader compute the same framing."
+        },
+        {
+          "source": "SRC-LIT-LEANHTTP1",
+          "locator": "README",
+          "quote": "It does not model the full field grammar (obs-fold, chunk extensions, trailers)"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-13",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "多个 Host 字段的歧义：不同 HTTP 实现对同一构造请求中的 Host 处理差别很大，处理链上不同实现之间的这种不一致导致漏洞。",
+      "lit": {
+        "kind": "principle"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-HOSTAMB",
+          "locator": "正文",
+          "quote": "HTTP implementations vary largely in handling host in a crafted request with multiple Host headers"
+        },
+        {
+          "source": "SRC-LIT-HOSTAMB",
+          "locator": "正文",
+          "quote": "some vulnerabilities due to inconsistencies between different implementations in a HTTP-processing chain"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-14",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "迁移系统的不变式理论：并非所有不变式都是归纳的；证明一个不变式的做法是把它加强为归纳不变式，再由加强后的不变式推出原来的。",
+      "lit": {
+        "kind": "relation",
+        "relation": "implies",
+        "math_level": "mathematical"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-INVNOTES",
+          "locator": "Week 04",
+          "quote": "not all invariants are inductive"
+        },
+        {
+          "source": "SRC-LIT-INVNOTES",
+          "locator": "Week 04",
+          "quote": "Here we need to strengthen the invariant into one that is an inductive invariant"
+        }
+      ]
+    },
+    {
+      "id": "F-LIT-15",
+      "case": "CASE-LIT",
+      "kind": "literature",
+      "statement": "保证论证（assurance case）不能给出无条件的证明，它是归纳论证；论证的语境由假设界定，假设应在定义处写明。",
+      "lit": {
+        "kind": "principle"
+      },
+      "evidence": [
+        {
+          "source": "SRC-LIT-RUSHBY",
+          "locator": "Ch. 4",
+          "quote": "An assurance case cannot provide unequivocal proof; it is an inductive argument"
+        },
+        {
+          "source": "SRC-LIT-RUSHBY",
+          "locator": "Ch. 4",
+          "quote": "Context is defined by assumptions so these should be stated at the point of definition"
+        }
+      ]
+    }
+  ]
+}

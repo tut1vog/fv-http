@@ -262,7 +262,93 @@ def m_summary2(d):
     with open(path, encoding="utf-8") as f:
         s = f.read()
     with open(path, "w", encoding="utf-8") as f:
-        f.write(s.replace("`NONE`", "`UNKNOWN`", 1))
+        pre, post = s.split("<!-- ev2-summary:begin -->", 1)
+        f.write(pre + "<!-- ev2-summary:begin -->" + post.replace("`NONE`", "`UNKNOWN`", 1))
+
+
+def ctr(data, cid):
+    return next(c for c in data["contributions"] if c["id"] == cid)
+
+
+def new_ct(d, cid, fn):
+    """A new contribution entry that supersedes cid (EV-F03), changed by fn."""
+    def f(x):
+        c = json.loads(json.dumps(ctr(x, cid)))
+        c["id"], c["supersedes"] = cid + ".9", cid
+        fn(c)
+        x["contributions"].append(c)
+    edit(d, "contributions.json", f)
+
+
+# EV-III: contributions and novelty levels.
+def m_contribution_changed(d):
+    edit(d, "contributions.json", lambda x: ctr(x, "CT-07").__setitem__("novelty_n", "N3"))
+
+
+def m_lit_forbidden(d):
+    edit(d, "facts-3.json", lambda x: x["facts"][2].__setitem__("statement", x["facts"][2]["statement"] + " BoundaryViolation"))
+
+
+@fresh
+def m_n3_to_n4(d):
+    # N3 is never promoted to N4 without external review evidence.
+    new_ct(d, "CT-12", lambda c: c.__setitem__("novelty_n", "N4"))
+
+
+@fresh
+def m_n4_self_review(d):
+    def f(c):
+        c["novelty_n"] = "N4"
+        c["external_review"] = [{"reviewer": "the same agent", "independent": False, "source": "SRC-LIT-TREQS"}]
+    new_ct(d, "CT-12", f)
+
+
+@fresh
+def m_n3_no_prior_art(d):
+    new_ct(d, "CT-07", lambda c: c.__setitem__("novelty_n", "N3"))
+
+
+@fresh
+def m_n3_thin_search(d):
+    new_ct(d, "CT-12", lambda c: c["prior_art"].__setitem__("keywords", ["HTTP smuggling proof"]))
+
+
+@fresh
+def m_n3_witness_only(d):
+    def f(c):
+        c["formal_refs"] = ["SDConsolidate.corruption_strict"]
+    new_ct(d, "CT-12", f)
+
+
+@fresh
+def m_n0_without_math(d):
+    new_ct(d, "CT-08", lambda c: c.__setitem__("novelty_n", "N0"))
+
+
+@fresh
+def m_n2_single_item(d):
+    new_ct(d, "CT-08", lambda c: c.__setitem__("novelty_n", "N2"))
+
+
+@fresh
+def m_ct_unaudited_ref(d):
+    new_ct(d, "CT-10", lambda c: c["formal_refs"].append("ILResource.frame_bits"))
+
+
+@fresh
+def m_ct_non_lit_fact(d):
+    new_ct(d, "CT-08", lambda c: c["principles"].append("F-PG-01"))
+
+
+@fresh
+def m_novelty_mismatch(d):
+    def f(x):
+        rd = json.loads(json.dumps(x["rounds"][-1]))
+        rd["round"], rd["frozen"] = "EV-T", False
+        rd["results"] = [dict(rd["results"][5], id="RES-T1", novelty="THEORETICAL")]
+        x["rounds"].append(rd)
+        x["independence"]["EV-T"] = x["independence"]["EV-III-r3"]
+    edit(d, "results.json", f)
 
 
 MUTATIONS = [m_claim_text, m_source_changed, m_source_removed, m_claim_removed, m_bad_supersedes,
@@ -271,6 +357,9 @@ MUTATIONS = [m_claim_text, m_source_changed, m_source_removed, m_claim_removed, 
              m_r2_established, m_r1_implies_r2, m_witness_sufficiency, m_no_nonvacuity,
              m_r3_version_mismatch, m_r3_no_impl_evidence, m_r4_no_deployment, m_r1_no_vendor,
              m_unaudited_theorem, m_summary2,
+             m_contribution_changed, m_lit_forbidden, m_n3_to_n4, m_n4_self_review, m_n3_no_prior_art,
+             m_n3_thin_search, m_n3_witness_only, m_n0_without_math, m_n2_single_item, m_ct_unaudited_ref,
+             m_ct_non_lit_fact, m_novelty_mismatch,
              m_forbidden, m_internal, m_unknown_theorem, m_hist_supported, m_unknown_no_question,
              m_empirical, m_theoretical, m_unconditional, m_drop_round, m_frozen_result,
              m_prior_sample, m_no_evidence, m_dup, m_summary]

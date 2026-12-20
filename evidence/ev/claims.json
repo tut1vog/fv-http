@@ -547,6 +547,270 @@
       "historical_version": "Pingora 0.5.0",
       "version_alignment": "unknown",
       "guarantee": "none"
+    },
+    {
+      "id": "CLM-30",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-01：在良构 HTTP/1.1 配置上，旧的消息级违反定义与新的跳级边界违反定义等价：新定义是旧定义的保守扩展。 这一结论的知识增量等级是 NA（内部结论）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "SDConsolidate.h1_msg_boundary"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-31",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-02：结构完整（边界、唯一归属、端到端唯一）严格弱于语义完整：存在所有结构性质都成立而转发改变了请求含义的配置。 这一结论的知识增量等级是 N1（已有自然语言结论的机器检查）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "SDConsolidate.corruption_strict",
+        "SDConsolidate.ri_general"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-32",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-03：在写出起点互不相同时，跳上的边界违反恰好是三种读法（读到没有写出的起点、从写出起点读过界、两次读同一写出）之一；三种读法可以单独出现。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings",
+        "DAExternal.core_readings",
+        "DAExternal.hidden_only"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-33",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-04：一段消息历史能由满足合同的读写执行产生，当且仅当它是精确表示（第 j 条消息恰是第 j 次写出）。 这一结论的知识增量等级是 NA（内部结论）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "ESReach.contract_layer"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-34",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-05：一个性质是不变式，当且仅当它被某个归纳不变式蕴含；不变式不必在所有状态上保持。 这一结论的知识增量等级是 N0（外部已有同等数学结论）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "INVCore.inv_iff_strengthen",
+        "INVCore.inv_not_preserved"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-35",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-06：提交语义完整性恰好分解为两部分：边界部分（每个最终提交有唯一来源）与沿转发诱导的源到终变换的逐对策略。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "IPBridge.csi_decompose"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-36",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-07：在末跳写出起点互不相同时，端到端请求完整性等价于一种资源敏感的授权：每个最终提交在归属关系内有自己的源提交，没有源被使用两次，且源内容授权它。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "IPLinearBridge.ri_linear",
+        "IPLinearBridge.ri_linear_general"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-37",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-08：可信基的五个维度（逻辑、规约充分、精化、证据、部署）全部闭合时预期性质成立；任何一个维度都可以单独失败并使预期性质不成立。 这一结论的知识增量等级是 N1（已有自然语言结论的机器检查）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "PFUnify.five_separation",
+        "PFUnify.five_closed_intended"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-38",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-09：持久连接上的接收（读出一条、恰好留下后续字节）可实现，当且仅当写出语言是非空、一致的前缀码；唯一可译码不够。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "ILCode.rel_char",
+        "ILCode.ud_not_prefix_free",
+        "ILCode.layer_witnesses"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-39",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-10：任意长度帧的前缀码不能由有限状态的在线解码器实现。 这一结论的知识增量等级是 N1（已有自然语言结论的机器检查）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "ILResource.frame_not_finite"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-40",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-11：接收方在持久兼容意义下读取（模型读取器实现写出语言的前缀码）且接受稳定时，执行上没有边界违反，读出序列等于写出序列。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "ILSD.il_sd_safe"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-41",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-12：任意两个 RFC 允许的接收方读法（可以在单独 LF、续行替换、TE 与 CL 并存的处理等 MAY 选项上不同），只要都接受同一输入，就切出相同的边界；整条流上的读出序列互为前缀。 这一结论的知识增量等级是 N3（检索范围内未找到等价先例的候选理论贡献）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-42",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-13：前端的每次写出属于写出合同、后端在合同上忠实并在关闭时停止时，后端观察到的请求是转发序列的前缀。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "Refine.compose"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-43",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "CT-14：在任意时机排程下，服务器在每个位置都读完或关闭（不早答后跳过内容）、发送方写出合规且不在停发内容后复用连接时，服务器读出的是完整发出请求的前缀。 这一结论的知识增量等级是 N2（已有知识的统一解释）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "ExpectTiming.expect_timing_safe"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
+    },
+    {
+      "id": "CLM-44",
+      "origin": "formal",
+      "subject": "framework",
+      "text": "fv-http 至少有一项理论贡献已经独立领域专家确认为原创（N4）。",
+      "claimed_in": "docs/ev-v3.md",
+      "formal_refs": [
+        "Ambiguity.req_unique"
+      ],
+      "cases": [
+        "CASE-LIT"
+      ],
+      "model_version": "n/a",
+      "historical_version": "n/a",
+      "version_alignment": "n/a",
+      "guarantee": "none"
     }
   ]
 }
