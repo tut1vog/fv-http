@@ -19,7 +19,7 @@
 | 独立于执行器的等待语义 | 接受语言 `LAcc p` 由 RFC 关系 `Req` 定义；`Extendable p` 恰好是它的前缀闭包；语义等待 `SemWait p` = 真前缀 | `ILPending.lacc_spec`、`ILPending.extendable_rel` |
 | 等待的完备性 | `SemWait p x ⇒ spec p x = ONeedMore` | `ILPending.semwait_pending` |
 | 等待的可靠性 | 不成立：未完成的 Connection 字段值中已有控制字符时，在每个 profile 下所有延伸都不被接受 | `ILPending.conn_doomed`、`ILPending.x_conn_pending`、`ILPending.x_conn_doomed` |
-| 等待的分解 | 等待时：`SemWait ⇔ Extendable`，`¬ Extendable ⇔ Doomed` | `ILPending.pending_char` |
+| 等待的分解 | 等待时：`SemWait ⇔ Extendable`，`¬ Extendable ⇔ Doomed`（不交并只在经典读法下成立，见 [`il-v16.md`](il-v16.md)） | `ILPending.pending_char` |
 | `LiveP` | `LiveP lenient` 与 `LiveP strict` 都不成立 | `ILPending.not_live_lenient`、`ILPending.not_live_strict` |
 | 执行器已有的活性保证 | 不排除这个反例：`x_conn` 既不是 `HeadDead` 也不是 `BodyDead` | `ILPending.x_conn_not_dead` |
 | 写出上的归约 | 在 `qwrite` 上，`ILw fam_spec` 可判定 ⇔ 等待的 `qw_bytes` 上不可延伸性可判定（双向，HTTP 层） | `ILPending.ilw_dec_of_dead`、`ILPending.dead_dec_of_ilw` |
@@ -92,7 +92,7 @@ SemWait p x  := PrefL (LAcc p) x ∧ ¬ LAcc p x        （语义等待：真前
 
 ## 5. IL147：`LiveP` 的判明
 
-- `ILPending.pending_char`：等待时，`SemWait ⇔ Extendable`，`¬ Extendable ⇔ Doomed`。所以 `ONeedMore` = 语义等待 ⊎ 等待且注定失败。
+- `ILPending.pending_char`：等待时，`SemWait ⇔ Extendable`，`¬ Extendable ⇔ Doomed`。在经典逻辑下，这两个等价式给出「`ONeedMore` = 语义等待 ⊎ 等待且注定失败」的集合解释；在构造逻辑下，只证明了这两个等价式，以及并集不可被否定、两部分互斥（`ILDecide.pending_nn`、`ILDecide.semwait_doomed_disjoint`）。析取本身需要 `Extendable` 在该输入上的排中律（`ILDecide.pending_split_lem`），见 [`il-v16.md`](il-v16.md) 第 1 节。
 - `ILPending.not_live_lenient`、`ILPending.not_live_strict`：`LiveP` 在两个代表 profile 上都不成立。
 
 无法成立的语义条件：执行器的等待只用局部可行性（未完成行的语法可行性）检查，而接受还依赖「字段值的语义约束」。至少 Connection 值不得含控制字符这一约束（`conn_noctl`），在值尚未结束时已经可以判定失败，执行器却继续等待。
