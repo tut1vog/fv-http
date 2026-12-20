@@ -350,7 +350,12 @@
 | `theories/IPSeqOrder.v` | IP59：身份保持 `IdPres`、双射且保序 ⇒ 恒等、内容序列相等与身份保持的分离（重复内容、重排、丢弃、重复输出） |
 | `theories/IPSeqBridge.v` | IP60：诱导关系、关系层 = 逐对性质、数量/双射/身份不可由关系表达、`CommitSemIntegrity` 形状的抽象镜像 |
 | `theories/IPInstance6.v` | IP60：IP50 关系的执行实现、退化情形、非空实例 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v6.md` 引用的名字存在 |
+| `theories/IPOrigin3.v` | IP62、IP66：三元归属（源位置、中间标识、最终位置）与二元投影；双重唯一 = 投影唯一 ∧ 写方唯一；投影损失；共享见证存在性；见 `docs/ip-v7.md` |
+| `theories/IPSeqCSI.v` | IP63、IP67、IP68：内容作为部分映射；`SeqCSIPlus`（`CommitSemIntegrity` 的抽象对应）、`SeqRI`；二元化与列表形式 |
+| `theories/IPSeqIntent.v` | IP69：带身份的意图解释、带身份诱导关系、身份部分由归属给出的授权；`SeqRI` = 授权可靠性 ∧ 部分单射；唯一与排他不是保持性质 |
+| `theories/IPSDBridge.v` | IP61–IP69 桥接：由 SD 构造 `Origin3`；`E2EOrigin`、`E2EExclusive`、`CommitSemIntegrity`、`RequestIntegrity` 与 IP 归属性质的正式对应（只导入 SD，不修改） |
+| `theories/IPInstance7.v` | IP70 桥接：小跳 `Hdup`、`H0u`；投影损失、`Exclusive` 不可表达、各前提与合取项的最小性反例、非空实例 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v7.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
