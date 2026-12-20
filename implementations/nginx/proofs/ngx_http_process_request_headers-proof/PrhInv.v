@@ -15,7 +15,7 @@ Section Asserts.
 Variables (P : rp) (G : gl) (S0 : rs) (l : list ev) (g : gname) (tmo : Z).
 
 Definition FRAME : list mpred :=
-  [data_at (g_sh G) tev (g_c G, vi tmo) (g_rev G); frame_rep P G].
+  [ev_rep G (vi tmo); frame_rep P G].
 
 Definition loc (a : bool) : list localdef :=
   [temp _rc (vl (if a then NGX_AGAIN else NGX_OK)); temp _r (g_r G); temp _c (g_c G);

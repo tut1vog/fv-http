@@ -18,7 +18,7 @@ Local Open Scope Z_scope.
 (** ** The call of the parser *)
 
 (** The fields of [*r] the parser's contract holds, for a state. *)
-Definition pre_of (S : rs) : @reptype PH.CompSpecs PH.treq :=
+Definition pre_of (S : rs) : pfx :=
   let m := s_m S in let p := s_pf S in
   prefix nullval (p_inv p) (vl (pst_code (st m))) (vl (hsh m)) (vl (idx m)) (map vb (lc m))
     (p_hns p) (p_hne p) (p_hvs p) (p_hve p).
@@ -34,14 +34,14 @@ Definition c_phl (S : rs) : out :=
 
 Lemma pre_of_eq S :
   sinv S ->
-  Verif_header.req_rep (c_fx S) (b_base (s_buf S)) (pst_code (st (s_m S)))
+  rq_of (c_fx S) (b_base (s_buf S)) (pst_code (st (s_m S)))
     (hsh (s_m S) mod 2 ^ 64) (idx (s_m S))
     (init (st (s_m S)) (hsh (s_m S) mod 2 ^ 64) (idx (s_m S)) (bytes (c_lc (s_m S)))
        (optz (hns (s_m S)))) = pre_of S.
 Proof.
   intros SI. pose proof SI as SI'. dsinv SI'. destruct G as [Hl G'].
   destruct PR as (P1 & _).
-  unfold Verif_header.req_rep, pre_of, prefix, c_fx, init, c_lc.
+  unfold rq_of, pre_of, prefix, c_fx, init, c_lc.
   rewrite bytes_repr by exact Hlc.
   rewrite (repr_mod64 (hsh (s_m S) mod 2 ^ 64) (hsh (s_m S)) (Zmod_mod (hsh (s_m S)) M64)).
   destruct (st (s_m S)) eqn:Est; simpl; try reflexivity.
@@ -51,7 +51,7 @@ Qed.
 Lemma parse_link S :
   sinv S -> 0 < b_last (s_buf S) ->
   ret_code (c_phl S) = ret_code (parse_of S) /\
-  Verif_header.req_rep (c_fx S) (b_base (s_buf S))
+  rq_of (c_fx S) (b_base (s_buf S))
     (Verif_header.out_state (c_phl S) (st (s_m S)))
     (Verif_header.out_hash (c_phl S) (hsh (s_m S) mod 2 ^ 64))
     (Verif_header.out_idx (c_phl S) (idx (s_m S))) (out_m (c_phl S)) =
@@ -93,7 +93,7 @@ Proof.
   destruct (parse_of S) as [m1|k' m1|k' m1|m1] eqn:EO; simpl in HR; try contradiction;
   try (destruct HR as [<- HR]);
   destruct HR as (E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 & E9);
-  simpl after; unfold pre_of, prefix, Verif_header.req_rep, again_state, parsed, parsedH, parsedI,
+  simpl after; unfold pre_of, prefix, rq_of, again_state, parsed, parsedH, parsedI,
     set_par, set_buf, set_pos, pf_after; simpl.
   all: change (st (fill (hmod m) m1')) with (st m1') in E1;
     change (idx (fill (hmod m) m1')) with (idx m1') in E2;

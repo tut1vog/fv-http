@@ -16,7 +16,9 @@ the shim's whole one, ShimEnv, which contains the caller's, L3
 program-level linking) has a struct that is `different` or a theorem that is
 not an audited statement of the caller's or the callee's unit, when an L2/L3
 theorem is not a semax_body in the caller's environment (column caller_env),
-or when a row at level A has no differing struct.  A shim's `#include "x.h"` is read from clight/_shared.
+or when a row at level A does not match its reason (column a_reason: `layout`,
+some shared struct differs; `contract`, every shared struct agrees and the
+contracts are not linked yet).  A shim's `#include "x.h"` is read from clight/_shared.
 usage: tools/compare-shims.py [--check]"""
 import csv, json, os, re, sys
 
@@ -96,6 +98,14 @@ for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimi
                 bad += 1; print(f"  error: {lv} needs a semax_body in the caller's environment {row['caller_env']}")
             if diff:
                 bad += 1; print(f"  error: level {lv} but {diff} differ")
-        if lv == "A" and not diff:
-            bad += 1; print("  error: level A but every shared struct agrees")
+        if lv == "A":
+            why = row.get("a_reason", "-")
+            if why == "layout" and not diff:
+                bad += 1; print("  error: level A for the layout, but every shared struct agrees")
+            elif why == "contract" and diff:
+                bad += 1; print(f"  error: level A for the contract, but {diff} differ")
+            elif why not in ("layout", "contract"):
+                bad += 1; print(f"  error: level A needs a_reason layout or contract, not {why}")
+        elif row.get("a_reason", "-") != "-":
+            bad += 1; print("  error: a_reason is only for level A")
 sys.exit(1 if bad else 0)

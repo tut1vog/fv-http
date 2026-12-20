@@ -27,7 +27,7 @@ Definition PRE_OK (its : list itr) (S2 : rs) (k : Z) (m1 : pm) (e1 : list ev) (k
   PROP ()
   LOCAL (temp _rc (vl NGX_OK); temp _r (g_r G); temp _c (g_c G); temp _cmcf (g_cmcf G);
          gvars (g_gv G); temp _cscf (c_cscf (s_cf S2)))
-  SEP (data_at (g_sh G) tev (g_c G, vi 0) (g_rev G); frame_rep P G; conn_rep G;
+  SEP (ev_rep G (vi 0); frame_rep P G; conn_rep G;
        req_mem P G (parsed S2 k m1) k'; srv_rep G (s_cf S2);
        ghost_var gsh1 (l ++ evs_of its ++ e1) g; RW P g).
 
@@ -36,7 +36,7 @@ Definition PRE_R (its : list itr) (S2 : rs) (e1 : list ev) (o : out) (k : Z) : e
   PROP ()
   LOCAL (temp _rc (vl (ret_code o)); temp _r (g_r G); temp _c (g_c G); temp _cmcf (g_cmcf G);
          gvars (g_gv G); temp _cscf (c_cscf (s_cf S2)))
-  SEP (data_at (g_sh G) tev (g_c G, vi 0) (g_rev G); frame_rep P G; conn_rep G;
+  SEP (ev_rep G (vi 0); frame_rep P G; conn_rep G;
        req_mem P G (after S2 o) k; srv_rep G (s_cf S2);
        ghost_var gsh1 (l ++ evs_of its ++ e1) g; RW P g).
 

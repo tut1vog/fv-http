@@ -342,7 +342,7 @@ End Props.
 Theorem P_timeout P G S0 l g tmo : tmo <> 0 ->
   prh_post P G S0 l g tmo =
     EX cv : reptype tconn,
-    data_at (g_sh G) tev (g_c G, vi tmo) (g_rev G) * frame_rep P G *
+    ev_rep G (vi tmo) * frame_rep P G *
     ghost_var gsh1 (l ++ [EvLog LOG_INFO (g_gv G _ngx_fmt_timed_out) LA0; EvClose 408]) g * RW P g *
     data_at Tsh tconn cv (g_c G) * (EX C : cf, srv_rep G C).
 Proof. intro H. unfold prh_post. rewrite (proj2 (Z.eqb_neq tmo 0) H). reflexivity. Qed.
