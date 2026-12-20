@@ -11,7 +11,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 3. **对读不到源码的实现能说什么？** 闭源 Profile 研究给出有前提的结论，并证明无前提的结论不可得。
 4. **转换之后意图还在吗？** 意图保持（IP）研究请求经过解析、转换、规范化和重新序列化之后，哪些语义被保持，以及请求完整性中哪一部分是意图保持。
 5. **凭什么相信验证的结论？** 证明与证伪（PF）研究证不出安全与不安全之间的距离、Unknown 的含义，以及未完成的证明已经建立了什么。
-6. **外部的协议安全主张在数学上成立吗？** 协议安全基础（PS）把公开的安全主张分成数学命题、经验判断、概率判断与工程建议，在模型中证明能证明的部分，并写明其余部分依赖什么（[`ps-v1.md`](ps-v1.md)）；再区分哪些结论能归属于规范（[`ps-v2.md`](ps-v2.md)），以及形式义务是否如实表达 RFC 原文（[`ps-v3.md`](ps-v3.md)）。
+6. **外部的协议安全主张在数学上成立吗？** 协议安全基础（PS）把公开的安全主张分成数学命题、经验判断、概率判断与工程建议，在模型中证明能证明的部分，并写明其余部分依赖什么（[`ps-v1.md`](ps-v1.md)）；再区分哪些结论能归属于规范（[`ps-v2.md`](ps-v2.md)），以及形式义务是否如实表达 RFC 原文（[`ps-v3.md`](ps-v3.md)）；最后研究各组件的局部保证在什么条件下组合成系统保证（[`ps-v5.md`](ps-v5.md)）。
 
 ## 2. 核心概念
 
@@ -72,6 +72,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 共同接受唯一与覆盖 | `PSDefs.CoAcceptUnique`、`PSDefs.Below`、`PSH1.Covered` | 都接受时边界相同、消息相关；一个读方接受的另一个也以相同剩余接受；读法被某个 RFC profile 覆盖（PS10 的模型覆盖前提） |
 | 三类保证 | `PSConform.Intrinsic`、`PSConform.Conditional`、`PSConform.ImplSafe`、`PSConform.SysConf` | 规范允许的全部行为都安全；加上显式额外合同后安全；某个实现的行为都安全。规范允许按 MUST 或 MUST+SHOULD 级、按角色定义 |
 | 可实现性与可表达性 | `PSRealize.ConstW`、`PSRealize.BoxW`、`PSRealize.DiaW`、`PSRealize.Finer`、`PFExpress.Expressible` | 只在可实现的完整行为 `W` 上量化：性质可表达当且仅当在每个可实现观察类上恒定；没有可实现行为的观察使 `BoxW` 空真；观察变细或 `W` 变小时可表达性保持 |
+| 局部保证与系统保证的组合 | `PSCompose.Integ`、`PSCompose.Keeps`、`PSCompose.PolicyPres`、`PSCompose.Outputs` | 局部保证要变成系统保证，需要写出类闭合与读方忠实（不是同一输入上的解析一致）；策略要在观察关系下保持（`Keeps`）；多跳需要中间写出类闭合 |
 | 翻译关系与不可表达 | `PSAdequacy.nreq`、`PSAdequacy.TRel`、`PSAdequacy.Unrep`、`PSAdequacy.SysConfJ` | RFC 要求拆成触发、例外与履行；形式谓词相对原文是等价、强化、弱化或不可比；载体丢掉了原文依赖的信息时是 UNREPRESENTABLE，不能默认取真或取假；SHOULD 的合理理由是未知参数，`LFull` 与 `LMust` 只是它的两个极端 |
 
 ## 3. 阅读路径
@@ -179,7 +180,8 @@ EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq
 4. [`ps-v2.md`](ps-v2.md)：PS-II-A。PS13 是三层行为集合的对应表，PS15 是 `Covered` 与 RFC 符合的关系，PS19 是三类保证的关系表与 Expect 实例，PS20 是 PS-I 各结论的重新归属。代码在 `theories/PSConform.v`（通用）与 `theories/PSH1Conform.v`（fv-http 实例）。
 5. [`ps-v3.md`](ps-v3.md)：PS-II-B。开头的核心关系表给出五种翻译状态下安全性质与见证的迁移方向；PS27、PS28 是 `ob82`、`ob100` 的审计表；PS29 是 `Allowed` 与 MUST 级符合的已有与缺失关系；PS30 是 PS-I、PS-II-A 各结论的重新归属。代码在 `theories/PSAdequacy.v`（通用）与 `theories/PSH1Adequacy.v`（fv-http 实例）。
 6. [`ps-v4.md`](ps-v4.md)：PS-II-C。PS34 是可表达性的充要条件，PS37、PS38 是迁移表，PS39 把 PS-II-B 的结论逐条改写为带可实现性前提的形式，PS40 区分自由上下文结论、可实现上下文结论与外部义务。代码在 `theories/PSRealize.v`（通用，复用 PF）与 `theories/PSH1Realize.v`。
-7. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
+7. [`ps-v5.md`](ps-v5.md)：PS-III-A。PS44 是局部保证与系统保证的关系矩阵，PS46、PS47 是单跳与多跳的条件陈述，PS50 是系统组合保证矩阵。
+8. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
 
 PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出的协议安全主张。一条主张与模型「一致」不等于被证明：PS-I 只在已形式化片段中证明分帧层面的结论，经验、概率与工程判断只登记不评价。
 
