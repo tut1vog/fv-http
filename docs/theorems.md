@@ -105,7 +105,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES180）
+## 7. 执行语义 ES（ES01–ES190）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -196,8 +196,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESJoint.drained_never_done`、`ESJoint.idle_forever`、`ESJoint.idle_reach` | 后端关闭且线上无字节时，派发到该槽位而未完成的请求在任何不重开的有限延长中不完成；从任何状态都有一条无限执行（空刷出），所有状态不变 | 空输入不读出响应 |
 | `ESJointWitness.jt_run_normal`、`ESJointWitness.jt_run_stopped`、`ESJointWitness.jt_run_eof` | 完整 HTTP：流水线中的完成、排队与未提交；读方停止后派发的请求从排队直接终止；提前 EOF 后请求在有限延长中不完成，并存在一条一直等待的无限执行 | 具体实例 |
 | `ESJointMain.es180_joint`、`ESJointMain.ht_joint_main` | 每个可达状态满足 `INVJLife.JInv`；完成的提交的最终响应从字节解析、为它生成、交给发出它的客户端；每个后端提交有唯一身份；任何延续中状态单调；完整 HTTP 实例中合同全部已证 | `faithful_tr`、`accept_stable`、`RdOnline`、`Hcx`；HTTP 实例：无 |
+| `ESMux.mstep`、`ESMux.run`、`ESMux.run_reach`、`ESMux.proj`、`ESMux.proj_app`、`ESMux.proj_order` | 多路复用抽象模型：流身份（槽位，代次，Stream ID），连接级与流级事件，整个连接池的一条标签轨迹，单流投影按轨迹顺序 | 无 |
+| `ESMux.lstep`、`ESMux.terminal_no_step`、`ESMuxRFC.rfc_create`、`ESMuxRFC.rfc_sim`、`ESMuxRFC.rfc_terminal` | 流生命周期的合法迁移，终态无迁移；每个抽象迁移是 RFC 9113 第 5.1 节客户端状态机的一个迁移 | 无 |
+| `ESMux.local_commute`、`INVMux.start_commute` | 不同流的流级事件可交换（同一终态、相同标签）；开流与不结束流的事件可交换 | `start_commute`：`MInv` |
+| `ESMuxWitness.start_start_order`、`ESMuxWitness.final_enables_start`、`ESMuxWitness.close_disables` | 交换性的前提是必要的：两次开流交换后所有者不同；最终响应使被并发上限挡住的开流可执行；关闭连接使流级事件不可执行 | 具体实例 |
+| `ESMuxWitness.mx_reverse`、`ESMuxWitness.mx_generation`、`ESMuxWitness.sid_not_identity` | 后提交的请求先完成且两个交付都给发出请求的客户端；关闭重置打开的流，重开后 Stream ID 被复用；可达状态中两个流同槽位同 Stream ID 而所有者不同 | 具体实例 |
+| `ESMuxMain.es190_mux` | 任意有限交错执行：`MInv`、单流投影合法、最终响应恰在完成时交付一次、每个交付给所有者的客户端且在当前代次、提交状态按 `jadv` 推进 | 初态 |
 
-## 9. 统一不变量框架 INV（INV01–INV70）
+## 9. 统一不变量框架 INV（INV01–INV80）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -244,6 +250,11 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVJLife.jsubmit`、`INVJLife.jdispatch`、`INVJLife.jdispatch_stopped`、`INVJLife.jgen`、`INVJLife.jread` | 提交新增排队；派发使其等待，读方已停止时直接终止；生成不改变状态；读取交付恰有一个所有者，最终响应使其完成 | 无 |
 | `INVJLife.interim_owned`、`INVJLife.final_owned`、`INVJLife.jclose`、`INVJLife.jwipe`、`INVJLife.jstop` | 中间与最终响应的唯一所有者；关闭保持状态；清除与停止使该槽位请求进入终态 | 无 |
 | `INVJLife.jno_revival`、`INVJLife.jprefix` | 沿任何延续终止不复活、完成保持；任意有限历史中每一步状态按 `jadv` 推进，每个状态满足 `JInv` | 无 |
+| `INVMux.MInv`、`INVMux.minv_init`、`INVMux.minv_step`、`INVMux.minv`、`INVMux.minv_run` | 多流联合不变量是直接的归纳不变量 | 无 |
+| `INVMux.key_unique`、`INVMux.owner_unique`、`INVMux.start_fresh` | 流键唯一、每个提交至多一个流；开流使用新键与没有流的提交 | `MInv` |
+| `INVMux.step_local`、`INVMux.run_local`、`INVMux.no_revival` | 一步对一个流的影响合法且决定其新状态；单流投影是合法生命周期运行；终态的流不再有影响 | `MInv` |
+| `INVMux.mstat_adv`、`INVMux.mstat_run`、`INVMux.local_isolated`、`INVMux.delivery_owner` | 提交状态按 `INVJoint.jadv` 推进；流级事件不改变其他提交；交付给所有者的客户端 | `MInv` |
+| `INVMux.final_iff`、`INVMux.final_count`、`INVMux.fx_current`、`INVMux.old_terminal` | 最终响应恰在所有者完成时交付、至多一次；每个影响在存活连接的当前代次上；旧代次的流在终态 | `MInv` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
