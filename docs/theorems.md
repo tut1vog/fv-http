@@ -768,6 +768,8 @@ EV-III 也没有新增定理。它对 14 项已有定理评价其陈述的原则
 
 EV-IV 也没有新增定理。它为 nginx 实现链新增 8 条范围登记（`ImplSecure.impl_no_smuggle`、`impl_chain_secure`、`impl_sat`、`ImplScope.impl_chain_secure_scoped`、`ImplRaw.impl_raw_secure`、`ImplConn.creach_jreach`、`BridgeReqLine.reqline_bridge`、`Verif_request_line.body_ngx_http_parse_request_line`）。按依赖区分：`impl_no_smuggle` 的证明项经桥接定理到达 `model/` 的纯函数，不引用任何 VST 定理；VST 函数体证明在另一个 Rocq 版本中编译同一份模型源文件；`impl_sat` 只在桥接层见证前提非空。见 [`ev-v4.md`](ev-v4.md)。
 
+EV-V 也没有新增定理，也没有新增范围登记。它引用的定理都已在 `theorems.json` 中登记。证明项级审计（`scripts/ev-term-deps.py`，CI 核对）显示：`ImplSecure.impl_no_smuggle`、`impl_chain_secure`、`impl_sat` 的证明项都到达七条桥接定理与八个 NginxFV 纯函数模块，不到达 `CallerCompose` 等调用方组合定理，也不到达 VST 或 Clight 常量。见 [`ev-v5.md`](ev-v5.md) 第 5 节。
+
 # 附录 A：早期主定理的完整陈述
 
 下面的 `coq` 代码块是 HTTP/1.1 主规范、配对与 H2/H3 等早期结论的完整陈述，由 `scripts/check-readme-theorems.py` 与源码逐条比对。

@@ -33,6 +33,14 @@
       "evaluator": "no",
       "protocol_precedence": "git_history_self_controlled",
       "note": "被评价的是 fv-http 自己的实现证明，材料不独立于被评价对象（只有 lean-http1 是外部材料）；审计由同一代理完成，没有重新构建 VST 证明（本环境没有 Rocq 工具链），机器检查状态取自 CI 记录。协议提交 91e2261 在结果之前推送。"
+    },
+    "EV-V-r5": {
+      "material": "partial",
+      "sample_not_in_design": "no",
+      "annotator": "no",
+      "evaluator": "no",
+      "protocol_precedence": "git_history_self_controlled",
+      "note": "B0、B1 的来源是外部材料（B1 由 EV 直接核查上游仓库），B2 是被评价对象自己；问题由研究负责人与 EV 选定；三组由同一代理依次作答，不是相互隔离的团队。协议提交在结果之前推送。"
     }
   },
   "rounds": [
@@ -2598,6 +2606,532 @@
             "deploy": {
               "status": "OpenS",
               "note": "没有部署证据"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "round": "EV-V-r5",
+      "date": "2026-12-20",
+      "frozen": true,
+      "protocol": "v5",
+      "basis": {
+        "fvhttp_commit": "origin/main 772ff75",
+        "sd_version": "SD v1.0",
+        "protocol": "docs/ev-protocol-v5.md",
+        "protocol_commit": "0da2884",
+        "comparison": "comparison.json",
+        "implementation": "implementation-2.json",
+        "term_deps": "term-deps.json",
+        "facts": [
+          "facts-5.json"
+        ],
+        "vst_ci": "CI 任务 nginx-vst 最后一次在 main 上成功是 0a91624（run 50602386867）；本 PR 上（实现目录与 main 772ff75 相同）的 nginx-vst 运行在评价时尚未完成"
+      },
+      "results": [
+        {
+          "id": "RES-56",
+          "claim": "CLM-54",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ENG-01",
+              "F-ENG-05"
+            ],
+            "comparison": [
+              "INC-Q01",
+              "A-Q01-B1",
+              "A-Q01-B2"
+            ],
+            "formal": [
+              "Ambiguity.req_unique",
+              "Stream.stream_comparable"
+            ]
+          },
+          "justification": "B1 只能说明两个实现在有限输入上的选择；B2 给出跨选项组合的条件定理。类型取 CT-12.2（N3，收窄后），不主张首次证明分帧无歧义。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-57",
+          "claim": "CLM-55",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-LIT-03",
+              "F-LIT-11"
+            ],
+            "comparison": [
+              "INC-Q02"
+            ],
+            "formal": [
+              "IPBridge.csi_decompose",
+              "IPLinearBridge.ri_linear"
+            ]
+          },
+          "justification": "文献与工程材料分别陈述原则；B2 给出分解与等价（CT-06、CT-07，N2）。对外部原则的对应是 C 级，类比部分是 I 级。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-58",
+          "claim": "CLM-56",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-PG-11",
+              "F-PG-12",
+              "F-ND-05"
+            ],
+            "comparison": [
+              "INC-Q03"
+            ],
+            "formal": [
+              "ExpectTiming.expect_timing_safe",
+              "ExpectTiming.expect_abort_reuse_desyncs"
+            ]
+          },
+          "justification": "沿用 EV-II 的 RM-PG-01（R2 CONDITIONAL）与 RM-ND-*（R2 UNKNOWN）；修复版本没有模型，所以是规约层的条件充分，不是版本保证。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-59",
+          "claim": "CLM-57",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ENG-01",
+              "F-ENG-02"
+            ],
+            "comparison": [
+              "INC-Q04"
+            ],
+            "audit": [
+              "IA2-L3"
+            ],
+            "formal": [
+              "Verif_request_line.body_ngx_http_parse_request_line"
+            ]
+          },
+          "justification": "B1 是源码中的拒绝路径与有限测试；B2 是函数级证明（部分正确性，被调合同为假设）。当前代码的 nginx-vst 没有成功记录，机器检查为 Supported。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-60",
+          "claim": "CLM-58",
+          "verdict": "REFUTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ENG-03"
+            ],
+            "comparison": [
+              "INC-Q05",
+              "NEG-02",
+              "NEG-03",
+              "NEG-04"
+            ],
+            "audit": [
+              "IA2-E05",
+              "IA2-E08"
+            ]
+          },
+          "justification": "主定理在实现状态机模型上成立，但与 VST 证明只经共享源文件相连，两组前提不在同一陈述中，调用方循环人工核对（EV-IV，EV-F08 证明项确认）。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "OpenS",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-61",
+          "claim": "CLM-59",
+          "verdict": "REFUTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ENG-03"
+            ],
+            "comparison": [
+              "INC-Q06",
+              "A-Q06-B2"
+            ],
+            "audit": [
+              "IA2-L7"
+            ]
+          },
+          "justification": "三组都没有部署证据；fv-http 的部署层为 NONE。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-62",
+          "claim": "CLM-60",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-LIT-09",
+              "F-LIT-10",
+              "F-ENG-06"
+            ],
+            "comparison": [
+              "INC-Q07"
+            ],
+            "formal": [
+              "ILCode.rel_char",
+              "ILCode.ud_not_prefix_free"
+            ]
+          },
+          "justification": "编码理论与 EverParse 分别给出前缀码与强前缀性质；B2 把它们落到持久连接上的充要条件（CT-09，N2）。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-63",
+          "claim": "CLM-61",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-LIT-04"
+            ],
+            "comparison": [
+              "INC-Q08"
+            ],
+            "formal": [
+              "DAExternal.bv_iff_readings",
+              "DAExternal.hidden_only"
+            ]
+          },
+          "justification": "HTTP Garden 只说并非都能从输出看出；B2 给出三种读法的精确划分（CT-03，N2）。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-64",
+          "claim": "CLM-62",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "facts": [
+              "F-ENG-01"
+            ],
+            "comparison": [
+              "INC-Q01",
+              "INC-Q02",
+              "INC-Q03",
+              "INC-Q04",
+              "INC-Q05",
+              "INC-Q06",
+              "INC-Q07",
+              "INC-Q08"
+            ]
+          },
+          "justification": "按 comparison.json 的增量类型计数：THEORY_CANDIDATE 1（Q01），EXPLANATORY 3（Q02、Q07、Q08），CONDITIONAL_ASSURANCE 2（Q03、Q04），NEGATIVE 1（Q05），NONE 1（Q06）。问题由研究负责人与 EV 选定，不是抽样，所以分布不能外推。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-65",
+          "claim": "CLM-63",
+          "verdict": "UNKNOWN",
+          "evidence_level": "I",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "comparison": [
+              "NEG-02",
+              "NEG-03",
+              "NEG-04",
+              "INC-Q05"
+            ]
+          },
+          "justification": "EV 的判断是：否定性贡献（精确列出保证依赖的证据与假设，纠正过强结论）与解释性统一是目前最可复核的增量；但「最有价值」是价值排序，需要外部专家判断。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Supported",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          },
+          "open_question": "需要独立的领域专家对各类增量的价值排序；本轮评价者与标注者都不独立。"
+        },
+        {
+          "id": "RES-66",
+          "claim": "CLM-64",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "audit": [
+              "IA2-E03"
+            ]
+          },
+          "justification": "EV-F08：Print All Dependencies 显示 impl_no_smuggle 到达全部七条桥接定理；IA-E03 的源码扫描结论得到证明项确认。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
+            }
+          }
+        },
+        {
+          "id": "RES-67",
+          "claim": "CLM-65",
+          "verdict": "SUPPORTED",
+          "evidence_level": "C",
+          "novelty": "UNASSESSED",
+          "evidence": {
+            "audit": [
+              "IA2-E05",
+              "IA2-E08"
+            ]
+          },
+          "justification": "EV-F08：证明项没有到达任何调用方组合定理，也没有到达 VST 或 Clight 常量。后一点是结构性的：VST 证明由另一个 Rocq 版本编译，不在桥接层的加载路径上。",
+          "trusted_base": {
+            "logic": {
+              "status": "Established",
+              "note": "引用的 Rocq 结论闭合"
+            },
+            "adequacy": {
+              "status": "Supported",
+              "note": "模型覆盖与规约充分性（O9、PF 303/304）"
+            },
+            "refine": {
+              "status": "NA",
+              "note": ""
+            },
+            "evidence": {
+              "status": "Established",
+              "note": "对照由同一代理完成"
+            },
+            "deploy": {
+              "status": "NA",
+              "note": ""
             }
           }
         }

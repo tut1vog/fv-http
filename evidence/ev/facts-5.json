@@ -1,0 +1,111 @@
+{
+  "schema": "EV-V B1 工程组的事实（docs/ev-protocol-v5.md §2）：被评价软件上游的源码与测试记录，由 EV 直接核查",
+  "cases": [
+    {
+      "id": "CASE-ENG",
+      "title": "被评价软件的源码与既有测试记录",
+      "independent_sample": false,
+      "note": "不是历史事件案例；用于 EV-V 的 B1 工程组"
+    }
+  ],
+  "facts": [
+    {
+      "id": "F-ENG-01",
+      "case": "CASE-ENG",
+      "kind": "engineering",
+      "statement": "nginx 1.31.10 在请求头处理结束时：HTTP/1.0 请求带 Transfer-Encoding 回 400；Transfer-Encoding 恰为 chunked 且同时有 Content-Length 回 400；Transfer-Encoding 不是 chunked 回 501。",
+      "evidence": [
+        {
+          "source": "SRC-ENG-NGX-SRC",
+          "locator": "src/http/ngx_http_request.c:2070（ngx_http_process_request_header）",
+          "quote": "\"client sent \\\"Content-Length\\\" and \""
+        },
+        {
+          "source": "SRC-ENG-NGX-SRC",
+          "locator": "src/http/ngx_http_request.c:2079-2083",
+          "quote": "client sent unknown \\\"Transfer-Encoding\\\": \\\"%V\\\""
+        }
+      ]
+    },
+    {
+      "id": "F-ENG-02",
+      "case": "CASE-ENG",
+      "kind": "engineering",
+      "statement": "nginx-tests 的 body_chunked.t 对五个具体输入断言状态码：Transfer-Encoding: identity 回 501；重复的 Transfer-Encoding: chunked 回 400；chunked, identity 回 501；chunked 加 Content-Length 回 400；HTTP/1.0 中的 chunked 回 400。",
+      "evidence": [
+        {
+          "source": "SRC-ENG-NGX-TESTS",
+          "locator": "body_chunked.t:170-185",
+          "quote": "like(http_transfer_encoding(\"chunked\\nContent-Length: 5\"), qr/400 Bad/,"
+        }
+      ]
+    },
+    {
+      "id": "F-ENG-03",
+      "case": "CASE-ENG",
+      "kind": "engineering",
+      "statement": "nginx-tests 对同一连接上流水线发送的多个带内容请求（定长与 chunked 两种），以及服务器丢弃内容的情形，断言最后一个请求被正确读出；这些是有限个具体输入。",
+      "evidence": [
+        {
+          "source": "SRC-ENG-NGX-TESTS",
+          "locator": "body.t:134-145",
+          "quote": "qr/X-Body: foobar\\x0d?$/ms, 'body pipelined');"
+        },
+        {
+          "source": "SRC-ENG-NGX-TESTS",
+          "locator": "body_chunked.t:122-135",
+          "quote": "'chunked body discard');"
+        }
+      ]
+    },
+    {
+      "id": "F-ENG-04",
+      "case": "CASE-ENG",
+      "kind": "engineering",
+      "statement": "nginx 1.31.10 对重复的 Host 字段，以及登记为只允许出现一次的其他字段的重复，记录日志并回 400。",
+      "evidence": [
+        {
+          "source": "SRC-ENG-NGX-SRC",
+          "locator": "src/http/ngx_http_request.c:1855-1860（ngx_http_process_unique_header_line）",
+          "quote": "client sent duplicate header line: \\\"%V: %V\\\", "
+        },
+        {
+          "source": "SRC-ENG-NGX-SRC",
+          "locator": "src/http/ngx_http_request.c:1875-1880（ngx_http_process_host）",
+          "quote": "client sent duplicate host header: \\\"%V: %V\\\", "
+        }
+      ]
+    },
+    {
+      "id": "F-ENG-05",
+      "case": "CASE-ENG",
+      "kind": "engineering",
+      "statement": "llhttp 的测试记录对 Transfer-Encoding 与 Content-Length 同时出现的请求期望错误（code=11），并另有打开宽松标志时忽略 Content-Length 的用例；测试以具体输入与期望事件日志的形式给出。",
+      "evidence": [
+        {
+          "source": "SRC-ENG-LLHTTP-TESTS",
+          "locator": "test/request/transfer-encoding.md:548-581",
+          "quote": "off=111 error code=11 reason=\"Content-Length can't be present with Transfer-Encoding\""
+        },
+        {
+          "source": "SRC-ENG-LLHTTP-TESTS",
+          "locator": "test/request/transfer-encoding.md:583-590",
+          "quote": "NOTE: `Content-Length` is ignored when `Transfer-Encoding` is present."
+        }
+      ]
+    },
+    {
+      "id": "F-ENG-06",
+      "case": "CASE-ENG",
+      "kind": "engineering",
+      "statement": "llhttp 的测试记录对同一输入中连续三个带 Content-Length 的请求，期望解析器依次给出三条消息的事件。",
+      "evidence": [
+        {
+          "source": "SRC-ENG-LLHTTP-TESTS",
+          "locator": "test/request/pipelining.md:4-20",
+          "quote": "## Should parse multiple events"
+        }
+      ]
+    }
+  ]
+}
