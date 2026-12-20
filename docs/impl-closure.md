@@ -547,7 +547,7 @@ CL 留下的 5 条边都卡在同一处：两个单元各自写了一份精简�
 | --- | --- | --- |
 | 把调用方与被调方的 Clight 程序合成一个程序（`semax_prog` 或 VSU），各单元的 `Vprog`、`Gprog` 合并 | 所有已链接的边：`body_*_caller_env` 中 `Vprog`、`Gprog` 仍是被调方的 | CL03、CL04、CL05、CL06 的复合类型环境已统一到调用方（`cspecs_sub`） |
 | 全局变量 `usual`：程序初始化提供 `data_at Ews (tarray tuint 8) usual_vals (gv _usual)`，即初始化数据就是 `usual_tbl` | CL03 的 `parse_spec`、调用方 `GLOB` | `Verif_request_line_defs.usual_init`（初始化数据等于 `usual_tbl`）；`LinkReqLine.usual_ident`（两个单元的标识符相同） |
-| 链接后全局标识符一致：各单元 clightgen 给同名全局的 `ident` 相同，且没有两个单元定义同一全局 | 所有用 `gv` 的合同（`usual`、字符串常量、`ngx_http_core_module`、`ngx_http_client_errors`） | clightgen 的 `ident` 由名字计算（`$"name"`），同名即同标识符 |
+| 链接后全局标识符一致：各单元 clightgen 给同名全局的 `ident` 相同，且没有两个单元定义同一全局 | 所有用 `gv` 的合同（`usual`、字符串常量、`ngx_http_core_module`、`ngx_http_client_errors`） | clightgen 的 `ident` 由名字计算（`$"name"`），同名即同标识符；CL2-02：8 条边的两个程序都由 CompCert 的 `link` 接受（同名全局定义相容、无对方私有符号、结构体相同），请求行、头部两组整体可链接（`LinkProg*.v`） |
 | 外部函数（`ngx_pnalloc`、`ngx_palloc`、`c->recv` 等）的合同由各自的实现满足，或作为程序的外部假设登记 | 各单元 `Gprog` 中未证的被调合同（`callee-contracts.tsv`） | 41 条无证明、18 条在 fv-nginx 中有证明 |
 | 函数指针（`func_ptr' recv_spec`）在链接后指向满足该合同的函数 | 请求行处理、`read_request_header` | CL07a：调用方的 `recv_spec` 已改成被调方证明所用的形式，`LinkReadHeader.recv_link` 证明它在实例化后的 `rec` 下包含被调方的 |
 | `CONF sc gv` 在程序开始时成立；CL07a 用的实例 `RCONF` 含 `ngx_http_core_module` 的模块下标、`r->srv_conf` 指向的配置数组与 `client_header_timeout`、格式串，以及「被调方的两个具名字符串数组 `ngx_rrh_fmt_closed`、`ngx_rrh_action` 就是调用方 `RD` 中的 `rd_msg`、`rd_act`」 | CL07a | 无 |
@@ -626,11 +626,38 @@ alloc 的合同没有抽象记录（不像 `read_request_header` 的 `rec`），
 
 ### 之后
 
-CL08a 按上面 1–3 扩充 `REQ` 后链接；CL07b 按其义务改头部处理函数的合同。
+CL08a 按上面 1–3 扩充 `REQ` 后链接；CL07b 按其义务改头部处理函数的合同。见下一阶段 CL2。
+
+## CL2：合同闭合与非空真性
+
+UL 之后 8 条边中 5 条是 L2，其余 3 条的布局障碍已消除，剩下的是合同资源。UL06 的修正说明：`Print Assumptions` 闭合、`semax_body` 成立、没有额外公理，这些加在一起仍不能排除空真的链接结论（实例化后的前置条件不可满足）。所以本阶段先不做 L3，先补合同与非空真性的检查。
+
+| 编号 | 内容 | 状态 | 位置 |
+| --- | --- | --- | --- |
+| CL2-01 | 审计 5 条 L2 链接的实例化前置条件与资源一致性 | 未开始 | |
+| CL2-02 | 全局标识符、字符串、结构体的自动一致性检查 | 完成：8 条边都由 CompCert 的 `link` 机器检查；找出并修正头部处理单元引用 `parse_header_line` 私有符号的问题 | `proofs/_shared/LinkProg.v`、`LinkProgReqLine.v`、`LinkProgHeader.v`、`LinkProgChunked.v`，`contract-links.tsv` 的 `prog_link` 列 |
+| CL2-03 | 已链接合同的可满足性见证，写明未覆盖的部分 | 未开始 | |
+| CL2-04、CL2-05 | 扩充请求行单元的资源表示，完成 CL08a 的 L2 链接 | 未开始（义务见「CL08 的证明义务」） | |
+| CL2-06 至 CL2-08 | 扩充头部处理单元的资源表示与保持条件，完成 CL07b、CL08b | 未开始（义务见「CL07b 的证明义务」「CL08 的证明义务」） | |
+| CL2-09 | 相关单元提升到 `ShimEnv`，回归已有链接 | 未开始 | |
+| CL2-10 | 合同矩阵、可满足性矩阵、可信基审计 | 未开始 | |
+
+### CL2-02：程序链接检查
+
+CompCert 的 Clight 程序链接（`Ctypes.Linker_program`）在下列情况下返回 `None`：同名全局在两个程序里定义不相容（两个变量的初始数据不同、两个函数体、变量对函数），一方的外部声明与另一方的定义签名不同，一方引用另一方的私有符号（`static` 或字符串字面量），或同名结构体、联合体的成员不同。所以 `link p1 p2 = Some _` 机器检查了两个单元在共有的全局标识符与复合类型上一致。
+
+- `LinkProg.link_program_parts`：Clight 程序的链接归结为定义表与复合类型定义两部分，`vm_compute` 很快算完（直接计算整个 Clight 程序会算出复合环境的证明项，内存不够）；`link_all_ok` 把多个程序依次链接。只用到 CompCert 自己的 `Axioms.proof_irr`。
+- 每条边一条 `prog_link_CLxx`（`contract-links.tsv` 新增 `prog_link` 列；`compare-shims.py --check` 要求 L1 及以上的边有这条引理，且它是已审计的 `exists p, link ... = Some p` 陈述）。CL07b、CL08a/b 仍是 A，两边程序也已可链接。
+- `prog_link_reqline`：请求行处理与 `parse_request_line`、`validate_host`、`read_request_header`、`alloc_large_header_buffer` 五个程序可以连成一个；`prog_link_header`：头部处理与 `parse_header_line`、`read_request_header`、`alloc_large_header_buffer` 四个程序可以连成一个。
+- 回归：`ul06_clash_detected` 证明 UL06 修正之前的 `read_request_header` 副本（`clight/ngx_http_process_request_line-proof/rrh_ul06_regress.c`，不做验证）与调用方程序的链接结果是 `None`：这个检查能发现 PR 315 中那种冲突。
+
+**新发现（已修正）**：头部处理单元的 C 副本原来把 `parse_header_line` 单元中函数内的 `static` 表 `lowcase` 和 "HTTP" 字面量 `__stringlit_1` 声明为 `extern`，并加了两个不会被调用的函数返回它们（副本注 6），使它们也成为本单元的全局量，合同才能指称它们。这两个符号在被调方程序里是私有的，`link` 拒绝这一对程序。两边的定义内容相同（类型与初始数据一致），所以 CL04 的 L2 结论不是空真的，但两个程序不能链接。现在删去这两个声明与函数，合同（`PrhDefs`、`PrhFmt`）改用被调方单元的标识符指称这两个对象（数值上是同一个 `ident`），`PrhCross.Vprog` 按被调方的类型把它们加进本单元的全局变量表（它们是链接后程序的全局量；不加时 VST 的蕴含策略在持有它们的帧上失败），证明步骤不变；差分测试的包装文件不再定义这两个对象（只改文本，未运行）。另外三个单元（`process_connection`、`process_unique_header_line`、`process_request_header`）的头部处理 C 副本仍有这两个声明，它们不在 CL 的调用边上。
+
+`link` 成功只说明标识符与类型层面一致，不说明合同可满足：CL2-01、CL2-03 处理后者。
 
 ## 检查
 
-- `implementations/nginx/tools/compare-shims.py --check`：CL 的 8 条调用边，结构体布局与已链接定理的审计登记。
+- `implementations/nginx/tools/compare-shims.py --check`：CL 的 8 条调用边，结构体布局与已链接定理的审计登记，以及每条边的程序链接引理（`prog_link` 列，CL2-02）。
 - `implementations/nginx/tools/layout-audit.py`：UL01 的布局矩阵，CI 中与 `implementations/nginx/layout-matrix.tsv` 比对。
 - `scripts/check-assumptions.sh` 的 CH 块：`CallerHandoff` 的 16 条定理都是 `Closed under the global context`；VST 层的 CH 定理（`Verif_process_line_hand`、`PrhHand`、`RbHand`）在各单元的 `result.json` 的 `statements` 里，由 `tools/audit.py` 审计。
 - `scripts/check-assumptions.sh` 的 IC 块：本阶段 38 条定理都是 `Closed under the global context`。

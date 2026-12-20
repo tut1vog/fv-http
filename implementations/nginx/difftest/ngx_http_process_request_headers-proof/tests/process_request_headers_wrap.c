@@ -11,13 +11,6 @@
 
 ngx_module_t  ngx_http_core_module = { 3 };
 
-#ifndef ORIG
-/* what the copy's proof-only shims ngx_fv_lowcase / ngx_fv_http name (the
- * parser unit's table and literal, which C does not export); never called */
-u_char      lowcase[256];
-const char  __stringlit_1[5] = "HTTP";
-#endif
-
 static const struct scen *S;
 static ngx_http_request_t *R;
 static ngx_connection_t *C;

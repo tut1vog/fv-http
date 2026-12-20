@@ -22,10 +22,13 @@
  *      literals ___stringlit_<n>, and ___stringlit_1 is the "HTTP" literal
  *      of the unit of ngx_http_parse_header_line, which its contract
  *      (theories/Verif_header.v) holds.
- *   6. Shim only, never called: ngx_fv_lowcase and ngx_fv_http return the
- *      two globals of the unit of ngx_http_parse_header_line, its static
- *      lowcase table and its "HTTP" literal, declared here extern, so
- *      that they are globals of this unit too (its contract names them).
+ *   6. (Removed in CL2-02.)  This copy used to declare the static lowcase
+ *      table and the "HTTP" literal of ngx_http_parse_header_line's unit
+ *      extern, with two never-called functions returning them, so that
+ *      they were globals of this unit too.  C does not export them, and
+ *      CompCert's linker refuses to link this unit with the parser's (a
+ *      private symbol of one unit named in the other).  The contract
+ *      names them by the parser unit's identifiers instead.
  *   7. ngx_strlow is declared returning void; nginx's returns u_char *
  *      (ngx_string.h), and this function does not use the result.
  * scripts/process_request_headers_difftest.sh compares this function with
@@ -300,9 +303,3 @@ ngx_http_process_request_headers(ngx_event_t *rev)
 
     ngx_http_run_posted_requests(c);
 }
-
-extern u_char      lowcase[256];
-extern const char  __stringlit_1[5];
-
-u_char *ngx_fv_lowcase(void) { return lowcase; }
-const char *ngx_fv_http(void) { return __stringlit_1; }
