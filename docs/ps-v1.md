@@ -55,7 +55,7 @@ PS（Protocol Security Foundations，协议安全基础理论）回答的问题�
 | K02 | M（关于协议设计的事实） | 一致（模型结构） | 模型中的连接就是请求字节的拼接（`Stream.stream_fuel` 从上一条的剩余继续读），长度由 Content-Length、chunked 与连接关闭决定；这是模型的构造方式，不是定理 |
 | K03 | M（隐含对象：现实中的接收方组合） | 一致；RFC 内读法上**已证不存在**这种歧义 | `PSH1.h1_no_boundary_amb`：任何两个 profile 都不存在 `BoundaryAmb`。原文说的是攻击者能在现实接收方之间制造歧义，没有声称两个 RFC 允许的读法之间会出现歧义，所以两者不矛盾。`ps1_ambiguity_needs_uncovered`：歧义必须来自至少一方越出所有 profile |
 | K04 | M（存在性："can"） | 一致；细化 | 模型区分了「解析差异」的种类（PS03）：只有接受/拒绝之差（`AcceptDiff`）时，两个 RFC 读方的请求序列仍然可比（`Stream.stream_comparable`、`h1_comparable_not_eq`），这类差异单靠一个读方本身不移动边界；能移动边界的是 `BoundaryAmb`，它在模型里要求越出 profile。原文是存在性陈述，不被这一细化否定。经过转发的情形（前端改写后再发）不在 PS-I 范围 |
-| K05 | M（否定一个全称命题：存在不由解析差异引起的 desync） | 一致（已有见证） | `ExpectTiming.expect_abort_reuse_desyncs`：读方全是 RFC profile、服务器动作取 RFC 允许的三种，客户端在看到最终响应后停发内容并复用连接时出现 0.CL 分歧。这条分歧不来自任何 `BoundaryAmb`，正好在 `req_unique` 的范围之外。客户端「停发后复用」这一动作是否为 RFC 允许，PS-I 没有重新判定：**`UNKNOWN`**，留给 PS-II |
+| K05 | M（否定一个全称命题：存在不由解析差异引起的 desync） | 一致（已有见证） | `ExpectTiming.expect_abort_reuse_desyncs`：读方全是 RFC profile、服务器动作取 RFC 允许的三种，客户端在看到最终响应后停发内容并复用连接时出现 0.CL 分歧（PS-II 更正：模型不记录客户端是否看到响应，应读作「客户端停发内容并复用连接」，见 [`ps-ii.md`](ps-ii.md) K05）。这条分歧不来自任何 `BoundaryAmb`，正好在 `req_unique` 的范围之外。客户端「停发后复用」这一动作是否为 RFC 允许，PS-I 没有重新判定：**`UNKNOWN`**，留给 PS-II |
 | K06 | E | `OUT_OF_SCOPE`（实测） | 本项目不复现。模型侧的对应见 K05 |
 | K07 | M（关于 RFC 的事实：响应长度依赖请求） | `OUT_OF_SCOPE`（响应方向） | 本仓库响应方向的读方按请求方法解析（`Response.v`、`ESBytesRFC`），与原文相容；PS-I 不证明 |
 | K08 | M | `OUT_OF_SCOPE` | 1xx、提前响应、中间件寻址都不在请求方向单读方模型内；相关结果见 `docs/kettle-mapping.md` 第 3、7、8 类 |

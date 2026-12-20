@@ -16,10 +16,10 @@ PS-II-B 证明了某些规范性质在给定载体上不可表达（`PSH1Adequac
 | `theories/PSRealize.v` | 与协议无关：可实现集合与受限观察、受限 `BoxW`/`DiaW`、可表达性的充要条件、空观察类、观察精化与两个方向的迁移、受限安全保证与见证；PS-F07 的 `AdmRobust` |
 | `theories/PSH1Realize.v` | PS39：把 PS-II-B 关于 #82 的结论逐条改写为「在哪些可实现性假设下成立」 |
 
-本阶段新增 51 条结果（PSRealize 40、PSH1Realize 11），`theories/PS*.v` 累计 211 条，全部 `Closed under the global context`（`scripts/check-ps.sh`）。没有修改任何已有定义或定理陈述；`theories/PSAdequacy.v`、`theories/PSH1Adequacy.v` 只改了注释。
+本阶段新增 55 条结果（PSRealize 44、PSH1Realize 11；其中 4 条是 PS-II-FINAL 为 PS-F10 补的互斥与可判定完备性），`theories/PS*.v` 累计 215 条，全部 `Closed under the global context`（`scripts/check-ps.sh`）。没有修改任何已有定义或定理陈述；`theories/PSAdequacy.v`、`theories/PSH1Adequacy.v` 只改了注释。
 
-<!-- ps-count: PSRealize PSH1Realize = 51 -->
-<!-- ps-count: PSDefs PSH1 PSConform PSH1Conform PSAdequacy PSH1Adequacy PSRealize PSH1Realize = 211 -->
+<!-- ps-count: PSRealize PSH1Realize = 55 -->
+<!-- ps-count: PSDefs PSH1 PSConform PSH1Conform PSAdequacy PSH1Adequacy PSRealize PSH1Realize = 215 -->
 
 ## 复用 PF 的已有定义
 
@@ -77,7 +77,11 @@ ConstW S := ∀ u v, W u → W v → pi u = pi v → (S u ↔ S v)
 - 只在 `Img b` 上解读 `BoxW`：`BoxNE S b := Img b ∧ BoxW S b`，它蕴含 `DiaW S b`（`boxne_dia`、`box_dia_img`）。
 - 反过来，`BoxW S b ∧ ¬ DiaW S b` 只在空观察类上出现（`box_not_dia_empty`）。
 
-于是在可实现观察上有三种情形：`BoxW`（由观察决定为真）、`¬DiaW`（决定为假）、分裂（观察信息不足以判定，`Split`）。
+在可实现观察上区分三种情形：`BoxW`（由观察决定为真）、`¬DiaW`（决定为假）、分裂（观察信息不足以判定，`Split`）。
+
+- 三者在可实现观察上两两互斥，已构造性地证明（`box_split_excl`、`notdia_split_excl`、`box_notdia_excl`）。
+- 三者**覆盖所有情形**在经典逻辑下成立，但构造性地不能一般证明：`¬BoxW S b` 不能无条件推出存在一个可实现的反例。`trichotomy_dec` 在三个显式可判定前提下证明完备性：`S` 在该观察类上逐点可判定，`DiaW S b` 可判定，`DiaW (¬S) b` 可判定。没有为此引入全局公理（PS-F10）。
+- 在空观察类上，`BoxW` 与 `¬DiaW` 同时成立，所以互斥只在 `Img b` 上陈述。
 
 ## PS36 观察精化
 
@@ -103,9 +107,9 @@ ConstW S := ∀ u v, W u → W v → pi u = pi v → (S u ↔ S v)
 
 ## PS39 既有模型审计
 
-`theories/PSH1Realize.v` 把 PS-II-B 关于 #82 的结论逐条改写为依赖可实现性假设的形式。`W : xu → Prop` 是参数。
+`theories/PSH1Realize.v` 把 PS-II-B 关于 #82 的结论逐条改写为带可实现性前提的形式。下表的「前提」一列是**足以推出**改写后结论的条件，不是必要条件。`W : xu → Prop` 是参数。
 
-| PS-II-B 结论（自由上下文） | 需要的可实现性假设 | 改写后的结论 | 定理 |
+| PS-II-B 结论（自由上下文） | 足以推出结论的可实现性前提 | 改写后的结论 | 定理 |
 | --- | --- | --- | --- |
 | `r82_unrep`：#82 在 `xbeh` 上不可表达 | `(xb_abort, ctx_quiet)` 与 `(xb_abort, ctx_loud)` 都可实现 | `UnrepW W xpi R82`，因而不可表达 | `r82_unrep_w`、`r82_unrep_w_not_expressible` |
 | 同上的反面 | `W` 中发送期间从不收到响应 | #82 可表达（处处为真） | `r82_const_quiet` |
@@ -119,10 +123,12 @@ ConstW S := ∀ u v, W u → W v → pi u = pi v → (S u ↔ S v)
 
 **审计结论。**
 
-1. PS-II-B 的不可表达结论只依赖**一个观察类中的两个完整行为**可实现：客户端截断 POST 后复用连接，一次是在发送期间未收到任何响应时，一次是在收到响应且没有相反指示时。
-2. PS-II-B 中「按原文 #82，Expect 保证不内在」只依赖其中**一个**完整行为可实现：未收到响应时截断并复用。
+1. 以下条件足以推出 PS-II-B 的不可表达结论：**一个观察类中的两个完整行为**都可实现，即客户端截断 POST 后复用连接，一次是在发送期间未收到任何响应时，一次是在收到响应且没有相反指示时。
+2. 以下条件足以推出 PS-II-B 中「按原文 #82，Expect 保证不内在」：其中**一个**完整行为可实现，即未收到响应时截断并复用。
 3. 这两个完整行为是否可实现，fv-http 没有证明。`ExpectTiming` 只说明在各种时机下的字节序列，不说明客户端在什么信息下做出截断决定。所以这两项是对协议执行的外部义务，不是模型中已证的事实。
-4. 若这两个行为都不可实现（例如客户端只在收到最终响应后才截断，且该响应不构成相反指示），#82 在该 `W` 上可表达，Expect 保证在原文 #82 下成立（`r82_const_triggered`、`expect_intrinsic_triggered_w`）。
+4. 排除上述两个指定行为，只能说明已有见证无法继续使用。若进一步证明所有可实现行为均满足 `Triggered`，则 #82 在该集合上可表达，并且在相应符合性前提下获得 Expect 保证（`r82_const_triggered`、`expect_intrinsic_triggered_w`，前提是全称的 `∀ u, W u → Triggered u`）。
+
+> **PS-F09 更正（PS-II-FINAL）。** 原第 4 点写「若这两个行为都不可实现，#82 在该 `W` 上可表达，Expect 保证在原文 #82 下成立」。这一推论不成立：已证的是「A ∧ B ⇒ 不可表达」（A、B 为两个指定行为可实现），不能由此推出「¬A ∧ ¬B ⇒ 可表达」，因为可能还有其他满足不可表达判据的行为对。实际的正面定理使用更强的全称前提。原第 1、2 点的「只依赖」也改为「以下条件足以推出」。
 
 ## PS-F07：可接受的理由
 
@@ -145,7 +151,7 @@ ConstW S := ∀ u v, W u → W v → pi u = pi v → (S u ↔ S v)
 | **可实现上下文结论**（对任意 `W`，带显式假设） | 上表 PS39 各行；通用的可表达性充要条件、空观察类处理、精化与迁移 | `PSRealize`、`PSH1Realize` |
 | **尚未证明的外部义务** | `(xb_abort, ctx_quiet)`、`(xb_abort, ctx_loud)` 是否可实现；真实客户端的截断决策依据；A100（PS28）；`Adm` 的内容；MUST 级符合集合与 `Allowed` 的两个包含方向（PS29） | 无 |
 
-**这一阶段的结论。** 一条规范性质能否由模型回答，现在有一个可检查的判据：它在每个**可实现的**观察等价类上是否恒定（`expressible_iff`）。PS-II-B 的不可表达结论满足这一判据的否定形式，但依赖两个具体完整行为的可实现性；这一依赖现在是显式前提，而不是隐含在自由组合里。可实现性约束使不确定区缩小（`Box ⊆ BoxW`、`DiaW ⊆ Dia`），可能让自由上下文中不可表达的性质变得可表达（`restrict_gains`），但不会让已在某个可实现集合上成立的保证失效（`guarantee_restrict`）。
+**这一阶段的结论。** 一条规范性质能否由模型回答，现在有一个可检查的判据：它在每个**可实现的**观察等价类上是否恒定（`expressible_iff`）。PS-II-B 的不可表达结论满足这一判据的否定形式；两个具体完整行为的可实现性足以推出它，这一前提现在是显式的，而不是隐含在自由组合里（它是充分条件，不是必要条件，PS-F09）。可实现性约束使不确定区缩小（`Box ⊆ BoxW`、`DiaW ⊆ Dia`），可能让自由上下文中不可表达的性质变得可表达（`restrict_gains`），但不会让已在某个可实现集合上成立的保证失效（`guarantee_restrict`）。
 
 已证明的是：比 `ob82` 严格更弱的 `NoReuse` 是充分条件（PS-II-B）。它是否是最弱的充分条件，没有证明。
 

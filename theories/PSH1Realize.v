@@ -12,14 +12,18 @@
       contains [xb_abort] with both the quiet and the loud annotation;
       [r82_const_quiet], [r82_const_triggered]: it is representable for
       a [W] in which no response ever arrives during sending, or in
-      which every request is triggered with no indication.
+      which every request is triggered with no indication.  These need
+      the universal hypotheses; excluding the two behaviours above does
+      not give representability (PS-F09).
     - [ob82_boxw], [boxw_ob82]: [ob82] is always inside the realizable
       necessity image, and equals it at every [b] whose loud annotation
       is realizable; [r82_diaw]: the possibility image is total where
       the quiet annotation is realizable.
-    - [expect_rfc82_not_intrinsic_w]: the PS-II-B failure of the Expect
-      guarantee under #82 as stated needs exactly one realizable full
-      behaviour, [xb_abort] with the quiet annotation;
+    - [expect_rfc82_not_intrinsic_w]: one realizable full behaviour,
+      [xb_abort] with the quiet annotation, is enough for the PS-II-B
+      failure of the Expect guarantee under #82 as stated (a sufficient
+      condition, not a necessary one: excluding it only removes this
+      witness);
       [expect_intrinsic_triggered_w]: for a [W] in which every request
       is triggered with no indication, the guarantee holds on all of
       [W]. *)

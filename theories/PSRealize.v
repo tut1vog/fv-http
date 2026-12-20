@@ -31,7 +31,10 @@
     - PS35 [box_vacuous], [dia_empty], [box_dia_img]: an observation with
       no realizable full behaviour makes [BoxW] vacuously true and
       [DiaW] false; on the image [BoxW] implies [DiaW].  [BoxNE] is
-      [BoxW] with the vacuous case removed.
+      [BoxW] with the vacuous case removed.  PS-F10: the three cases
+      [BoxW], [~ DiaW], [Split] are pairwise exclusive on the image;
+      that they are exhaustive needs decidability hypotheses
+      ([trichotomy_dec]).
     - PS36 [Finer]: one observation tells apart at least the realizable
       behaviours another does; a preorder ([finer_refl], [finer_trans]);
       implied by factoring ([factor_finer]).
@@ -165,6 +168,36 @@ Proof. intros [Hi Hb]. exact (box_dia_img S b Hi Hb). Qed.
 
 Theorem box_not_dia_empty S b : BoxW S b -> ~ DiaW S b -> ~ Img b.
 Proof. intros Hb Hd Hi. exact (Hd (box_dia_img S b Hi Hb)). Qed.
+
+(** PS-F10: the three cases on a realizable observation -- [BoxW]
+    (decided true), [~ DiaW] (decided false), [Split] (undecided) -- are
+    pairwise exclusive there ([box_split_excl], [notdia_split_excl],
+    [box_notdia_excl]).  That they cover every case is not provable
+    constructively in general: [~ BoxW S b] does not give a realizable
+    counterexample.  [trichotomy_dec] proves it from explicit
+    decidability hypotheses; no global axiom is used. *)
+Theorem box_split_excl S b : BoxW S b -> ~ Split S b.
+Proof. intros Hb [_ (u & Hu & E & Hn)]. exact (Hn (Hb u Hu E)). Qed.
+
+Theorem notdia_split_excl S b : ~ DiaW S b -> ~ Split S b.
+Proof. intros Hn [Hd _]. exact (Hn Hd). Qed.
+
+Theorem box_notdia_excl S b : Img b -> BoxW S b -> ~ ~ DiaW S b.
+Proof. intros Hi Hb Hn. exact (Hn (box_dia_img S b Hi Hb)). Qed.
+
+Theorem trichotomy_dec S b :
+  (forall u, W u -> pi u = b -> S u \/ ~ S u) ->
+  (DiaW S b \/ ~ DiaW S b) ->
+  (DiaW (fun u => ~ S u) b \/ ~ DiaW (fun u => ~ S u) b) ->
+  BoxW S b \/ ~ DiaW S b \/ Split S b.
+Proof.
+  intros Hs [Hd|Hd] [Hn|Hn].
+  - right. right. split; assumption.
+  - left. intros u Hu E. destruct (Hs u Hu E) as [h|h]; [exact h|].
+    exfalso. apply Hn. exists u. auto.
+  - right. left. exact Hd.
+  - right. left. exact Hd.
+Qed.
 
 (** ** PS38: guarantees and witnesses *)
 
