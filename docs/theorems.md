@@ -814,6 +814,7 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
+| `PSDefs.accept_diff_not_boundary`、`accept_diff_not_sem`、`boundary_not_sem`、`boundary_coaccept`、`sem_coaccept`、`incomparable_diff` | 四种差异不是互相独立的：同一输入上部分互斥、部分蕴含（PS-F01） | — |
 | `PSDefs.coaccept_unique_iff` | 共同接受唯一 ⇔ 每个输入上既无边界歧义也无语义差异 | 消息关系与字节相等可判定 |
 | `PSDefs.below_common_coaccept` | 两个读方都在同一读方之下，则共同接受唯一 | 消息关系是等价关系 |
 | `PSDefs.coaccept_unique_join` | 两个读方共同接受唯一 ⇔ 存在共同的上界读方 | 同上 |

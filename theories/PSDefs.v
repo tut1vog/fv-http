@@ -18,6 +18,12 @@
     - [StreamDiff] / [StreamIncomparable]: on one connection, the two
       sequences of messages differ / are not even prefix comparable.
 
+    They describe different dimensions and are not independent: some
+    exclude each other and some imply others on the same input
+    ([accept_diff_not_boundary], [accept_diff_not_sem],
+    [boundary_not_sem], [boundary_coaccept], [sem_coaccept],
+    [incomparable_diff]).
+
     PS07: [CoAcceptUnique] is the property "whenever both accept, same
     boundary and related messages".  It is [CompStream.BoundaryAgree]
     under a name of its own, so that it can be cited independently of the
@@ -121,6 +127,42 @@ Qed.
     inputs where only one reader accepts. *)
 Lemma coaccept_vacuous_on_diff x : AcceptDiff x -> ~ CoAccept x.
 Proof. intros [[_ H]|[H _]] [H1 H2]; contradiction. Qed.
+
+(** How the four kinds relate on one input (PS-F01): they are not
+    independent.  [AcceptDiff] excludes the two co-acceptance kinds;
+    [BoundaryAmb] and [SemDiff] exclude each other (the second needs equal
+    remainders) and both imply [CoAccept]; [StreamIncomparable] implies
+    [StreamDiff]. *)
+Lemma boundary_coaccept x : BoundaryAmb x -> CoAccept x.
+Proof.
+  intros (q1 & r1 & c1 & q2 & r2 & c2 & E1 & E2 & _).
+  split; [exists q1, r1, c1|exists q2, r2, c2]; assumption.
+Qed.
+
+Lemma sem_coaccept x : SemDiff x -> CoAccept x.
+Proof.
+  intros (q1 & c1 & q2 & c2 & r & E1 & E2 & _).
+  split; [exists q1, r, c1|exists q2, r, c2]; assumption.
+Qed.
+
+Lemma accept_diff_not_boundary x : AcceptDiff x -> ~ BoundaryAmb x.
+Proof. intros D B. exact (coaccept_vacuous_on_diff x D (boundary_coaccept x B)). Qed.
+
+Lemma accept_diff_not_sem x : AcceptDiff x -> ~ SemDiff x.
+Proof. intros D S. exact (coaccept_vacuous_on_diff x D (sem_coaccept x S)). Qed.
+
+Lemma boundary_not_sem x : BoundaryAmb x -> ~ SemDiff x.
+Proof.
+  intros (q1 & r1 & c1 & q2 & r2 & c2 & E1 & E2 & Hne) (p1 & d1 & p2 & d2 & r & F1 & F2 & _).
+  rewrite E1 in F1. rewrite E2 in F2. injection F1 as _ <- _. injection F2 as _ <- _.
+  exact (Hne eq_refl).
+Qed.
+
+Lemma incomparable_diff fuel x : StreamIncomparable fuel x -> StreamDiff fuel x.
+Proof.
+  intros N F. apply N. left. exists (length (mstream mr2 fuel x)). split; [lia|].
+  rewrite firstn_all. exact F.
+Qed.
 
 End Defs.
 

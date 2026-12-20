@@ -83,7 +83,7 @@ PS（Protocol Security Foundations，协议安全基础理论）回答的问题�
 | `SemDiff` | 语义差异 | 都接受，剩余相同，消息不满足 `R` |
 | `StreamDiff` / `StreamIncomparable` | 流解析差异 | 同一连接上两个消息序列不逐项满足 `R` / 连前缀可比都不成立 |
 
-另有 `CoAccept`（都接受）与 `FullAgree`（每个输入上结局种类相同，接受时剩余相同且消息满足 `R`）。四种差异互相独立：`AcceptDiff` 与 `CoAccept` 互斥（`coaccept_vacuous_on_diff`），所以共同接受唯一性对接受差异什么也不说。
+另有 `CoAccept`（都接受）与 `FullAgree`（每个输入上结局种类相同，接受时剩余相同且消息满足 `R`）。四种差异描述不同维度的行为，不是互相独立的：部分互斥，部分存在蕴含（PS-F01 修正）。同一输入上，`AcceptDiff` 与 `CoAccept` 互斥（`coaccept_vacuous_on_diff`），因而与 `BoundaryAmb`、`SemDiff` 都互斥（`accept_diff_not_boundary`、`accept_diff_not_sem`）；`BoundaryAmb` 与 `SemDiff` 互斥（`boundary_not_sem`），二者都蕴含 `CoAccept`（`boundary_coaccept`、`sem_coaccept`）；`StreamIncomparable` 蕴含 `StreamDiff`（`incomparable_diff`）。所以共同接受唯一性对接受差异什么也不说。
 
 ## PS04 `Ambiguity.req_unique` 审计
 
@@ -139,7 +139,7 @@ HTTP/1.1 实例（`theories/PSH1.v`，读方 `h1 p := Stream.spec_mr p`）：
 - `h1_coaccept_unique`：任意两个 profile 共同接受唯一（经判据证明）；`h1_coaccept_unique'` 直接由 `req_unique` 读出，两条证明结论相同。
 - `h1_no_boundary_amb`、`h1_no_sem_diff`、`h1_coaccept_iff`。
 
-这给出了 `req_unique` 为什么成立的结构性解释：**已形式化片段中 RFC 留给接收方的选择，全都是相对于同一个确定性最宽读法的「接受或拒绝」**；没有一处是「两种都接受、但读法不同」。（RFC 9112 §6.3 的 TE+CL 是「拒绝，或按 Transfer-Encoding 处理并关闭」，正是这种形状。）只要一个选择允许两种不同的接受读法，判据就失效。这也是 EV CT-12.3 第 (1) 点的独立表述；PS-I 没有新的文献检索，CT-12.3 的 N3 判定与其检索限制原样保留。
+这给出了 `req_unique` 为什么成立的结构性解释：**在已形式化的请求解析片段内，每个 profile 的读方都在同一个确定性读方 `lenient` 之下，所以任意两个 profile 共同接受同一输入时，剩余字节相同，且请求满足 `req_sim`。** 这一结论只覆盖 `Below` 比较的内容（剩余字节与 `req_sim`）。`Below` 与 `CoAcceptUnique` 都不比较 close 标志，`req_sim` 也不区分字段值中 SP 串的长度；这些以及拒绝状态码、等待与拒绝之别等其他行为差异，不在结论内，需要单独评价（PS-F02 修正）。（RFC 9112 §6.3 的 TE+CL 是「拒绝，或按 Transfer-Encoding 处理并关闭」，就分帧而言是这种形状，但两种处理的 close 标志不同。）只要一个选择允许两种剩余不同或 `req_sim` 不同的接受读法，判据就失效。`coaccept_unique_join` 给出的上界是抽象读方，不保证它本身是某个 RFC profile，也不保证满足实现约束；HTTP/1.1 上取到的 `lenient` 恰好是 profile，这是实例的性质，不是判据的性质。这也是 EV CT-12.3 第 (1) 点的独立表述；PS-I 没有新的文献检索，CT-12.3 的 N3 判定与其检索限制原样保留。
 
 ## PS08 非空性
 
@@ -184,7 +184,7 @@ Corollary ps1_ambiguity_needs_uncovered mr1 mr2 x :
 
 **自然语言。** 在 RFC 9112 请求方向的已形式化片段中，设两个 HTTP/1.1 接收方的读法各自被某个 RFC profile 覆盖（凡是它接受的，该 profile 以相同的剩余和 `req_sim` 相同的请求接受）。那么对任意字节输入：两者都接受时，切出的请求边界相同，读出的请求在 `req_sim` 下相同；在同一条连接上，两者读出的请求序列可比（一个是另一个的前缀）。逆否地，两个接收方之间一旦出现边界歧义或语义差异，其中至少一个的读法越出了所有 RFC profile。
 
-这回答了 PS-I 提出的问题：**HTTP/1.1 规范允许接收方行为不同，并不必然导致共同接受时的请求边界歧义**；在已形式化片段中，RFC 允许的差异全部是接受/拒绝之差，因而不会。
+这回答了 PS-I 提出的问题：**HTTP/1.1 规范允许接收方行为不同，并不必然导致共同接受时的请求边界歧义**；准确地说：在已形式化的请求解析片段内，任意两个 profile 共同接受同一输入时，剩余字节相同，且请求满足 `req_sim`；close 标志、`req_sim` 之外的差异以及拒绝与等待的差异仍需独立评价（PS-F02）。
 
 **这条定理不说明的事：**
 
