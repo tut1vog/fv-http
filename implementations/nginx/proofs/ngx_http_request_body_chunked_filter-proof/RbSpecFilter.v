@@ -40,7 +40,7 @@ Definition filter_ck_spec :=
             (if rb_rest x =? -1 then 0 else q_cln rv) + Zlength s + 1048576 <= MAXOFF;
           lbs h <= 1; rb_rest x <> 0 -> lbs h = 0)
     PARAMS (r; inl) GLOBALS (gv)
-    SEP (data_at Tsh treq (rq_val rv) r; data_at Tsh trb (rb_val x) (q_rb rv);
+    SEP (rq_at rv r; data_at Tsh trb (rb_val x) (q_rb rv);
          if rb_rest x =? -1 then emp else data_at Tsh tctx (ctx_val (fst (fst cx)) (snd (fst cx)) (snd cx)) (rb_ch x);
          ST (rb_free x) (rb_busy x);
          inrep hasin inl shl bufp cb pos base (Zlength s) (Some s);
@@ -55,7 +55,7 @@ Definition filter_ck_spec :=
                 s pos (rb_rest x) (rb_recv x) (q_cln rv) (q_lc rv) (rb_ch x) cx h
                 rc cln' lc' rest' recv' ch' c' pos' s' h')
     RETURN (vl rc)
-    SEP (data_at Tsh treq (rq_val (set_lc (set_cln rv cln') lc')) r;
+    SEP (rq_at (set_lc (set_cln rv cln') lc') r;
          data_at Tsh trb (rb_val (mkrb rest' recv' f' bz' ch')) (q_rb rv);
          ctxrep ch' c'; ST f' bz';
          inrep hasin inl shl bufp cb pos' base (Zlength s) s';
@@ -75,7 +75,7 @@ Definition filter_len_spec :=
           Forall ib_ok L;
           rb_rest rbv <> 0 -> lbs h = 0; lbs h <= 1)
     PARAMS (r; inext L) GLOBALS (gv)
-    SEP (data_at Tsh treq (rq_val rv) r; data_at Tsh trb (rb_val rbv) (q_rb rv);
+    SEP (rq_at rv r; data_at Tsh trb (rb_val rbv) (q_rb rv);
          ST (rb_free rbv) (rb_busy rbv);
          ilseg shl L nullval; ibufs (ipos0 L); mems shm (imem L);
          data_at Ers (tptr tfilter) fp (gv _ngx_http_top_request_body_filter);
@@ -87,7 +87,7 @@ Definition filter_len_spec :=
           k = Zlength (louts rv rbv L gv) -> J = [] /\ (rc = NGX_OK \/ 300 <= rc <= Int64.max_signed) /\
             map (@Zlength byte) m' = map (fun x => Zlength (snd x)) (imem L))
     RETURN (vl rc)
-    SEP (data_at Tsh treq (rq_val rv) r;
+    SEP (rq_at rv r;
          data_at Tsh trb (rb_val (mkrb (lrestk rv rbv L gv k) (rb_recv rbv) f' bz' (rb_ch rbv))) (q_rb rv);
          ST f' bz';
          ilseg shl L nullval; ibufs (lposk rv rbv L gv k);

@@ -63,8 +63,8 @@ Proof.
   destruct HA as (Hrq & Hcf & Hrbp & Hch & Hshl & Hbase & Hin & Hpos & Hs0 & Hen & Hlast & Hend & Hen2 & Hr0 & Hr1 & Hc0 & Hc1 & Hw0).
   match goal with H : kfinal _ _ = _ |- _ => rename H into KF end.
   assert (HMX : MAXOFF = 9223372036854775807) by reflexivity.
-  unfold rb_val, buf_val, set_pos, rq_val, set_cln;
-    cbn [rb_rest rb_recv rb_free rb_busy rb_ch b_pos b_last b_start b_end b_tag b_temp b_flush b_lb
+  unfold rb_val, buf_val, set_pos, set_cln;
+    cbn [rb_rest rb_recv rb_free rb_busy rb_ch b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num
          q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc].
   forward. forward. forward.
   assert (Hd : 0 <= k_pos st - a_pos a <= Zlength (a_s a)) by lia.
@@ -84,9 +84,9 @@ Proof.
     forward.
     Exists NGX_HTTP_BAD_REQUEST (k_cln st) (q_lc (a_rv a)) rest' rv' (i_ch i) (Some (stc, k_sz st, k_len st))
       (k_pos st) (Some (k_s st)) (a_h a ++ i_ev0 i ++ map EAlloc (k_ev st)) f (rb_busy (a_x a)).
-    unfold inrep, ctxrep, rq_val, set_lc, set_cln, rb_val, buf_val, set_pos. rewrite Hh.
+    unfold inrep, ctxrep, set_lc, set_cln, rb_val, buf_val, set_pos. rewrite Hh.
     cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch
-         b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
+         b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
     entailer!.
     { rewrite <- Hh. apply (cpost_ini a i _ _ _ _ _ _ _ _ (k_ev st) None); auto.
       apply (kpost_brk a i st dn rest' stc); auto. unfold rv' in Hov. rewrite (proj2 (Z.gtb_lt _ _)) by lia. auto. }
@@ -96,9 +96,9 @@ Proof.
   rewrite divs8, add64_repr, !Int64.signed_repr in Hov by (pose proof (Z.div_pos rv' 8); pose proof (Z.div_le_upper_bound rv' 8 rv'); rep_lia).
   forward.
   unfold OAFT. Exists st f ps ll dn rest' stc.
-  unfold rq_val, set_cln, rb_val, buf_val, set_pos.
+  unfold set_cln, rb_val, buf_val, set_pos.
   cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch
-       b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
+       b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
   entailer!. unfold rv' in Hov. lia.
 Qed.
 End P.

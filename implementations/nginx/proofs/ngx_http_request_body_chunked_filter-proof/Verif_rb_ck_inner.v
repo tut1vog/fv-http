@@ -76,7 +76,7 @@ Proof.
     2:{ exfalso. rewrite E in *. int64_neq. }
     rewrite opt_l_state, (ost_code_ost R (k_q st) cq Ac). unfold olen. rewrite Al.
     pose proof Hcf as (Ci & Ci2 & Cs & Cl & Clchb & Ccmbs).
-    unfold CFG, rq_val, set_cln. cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc]. Intros.
+    unfold CFG, set_cln. cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc]. Intros.
     forward. unfold vl. forward. forward.
     { entailer!. change (@Znth val Vundef) with (@Znth val Inhabitant_val). rewrite Cs. auto. }
     change (@Znth val Vundef) with (@Znth val Inhabitant_val). rewrite Cs.
@@ -98,7 +98,7 @@ Proof.
     subst st'. unfold with_or, k_parsed in Ek |- *.
     cbn [k_s k_pos k_q k_sz k_len k_cln k_b k_outs k_or k_ev k_done] in Ek |- *.
     unfold olen in Ek |- *. rewrite Al in Ek |- *.
-    unfold CFG, rq_val, set_cln, rb_val, ctx_val.
+    unfold CFG, set_cln, rb_val, ctx_val.
     cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
     rewrite app_nil_r. unfold a_lchb, vl.
     entailer!.
@@ -128,7 +128,7 @@ Proof.
     { pose proof (KIp []) as Ek. rewrite app_nil_r, E in Ek. exact Ek. }
     Exists NGX_HTTP_BAD_REQUEST (k_cln st') (q_lc (a_rv a)) (i_rest0 i) (rb_recv (a_x a)) (i_ch i)
       (@None ctx3) (k_pos st') (Some (k_s st')) (a_h a ++ i_ev0 i ++ map EAlloc (k_ev st')) f (rb_busy (a_x a)).
-    unfold inrep, ctxrep, rq_val, set_lc, set_cln, rb_val, ctx_val. rewrite Hh.
+    unfold inrep, ctxrep, set_lc, set_cln, rb_val, ctx_val. rewrite Hh.
     cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
     Exists (ost_code R (k_q st)) (r_size R) (olen R (k_len st)).
     rewrite if_false by (intro E0; rewrite E0 in Hch; destruct Hch).

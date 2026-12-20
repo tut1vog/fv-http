@@ -37,7 +37,7 @@ Definition OPRE (a : cka) (i : ini) (vout : val) : environ -> mpred :=
    LOCAL (temp _rb (q_rb (a_rv a)); lvar _out (tptr tchain) vout; temp _ll vout; gvars (a_gv a);
           temp _r (a_r a); temp _in (a_in a))
    SEP (data_at Tsh (tptr tchain) nullval vout;
-        data_at Tsh treq (rq_val (set_cln (a_rv a) (i_cln0 i))) (a_r a);
+        rq_at (set_cln (a_rv a) (i_cln0 i)) (a_r a);
         data_at Tsh trb (rb_val (mkrb (i_rest0 i) (rb_recv (a_x a)) (rb_free (a_x a)) (rb_busy (a_x a)) (i_ch i)))
           (q_rb (a_rv a));
         data_at Tsh tctx (ctx_val (cst_code (i_q0 i)) (i_sz0 i) (i_len0 i)) (i_ch i);
@@ -52,7 +52,7 @@ Definition OPREc (a : cka) (i : ini) (vout clv : val) : environ -> mpred :=
    LOCAL (temp _cl clv; temp _rb (q_rb (a_rv a)); lvar _out (tptr tchain) vout; temp _ll vout; gvars (a_gv a);
           temp _r (a_r a); temp _in (a_in a))
    SEP (data_at Tsh (tptr tchain) nullval vout;
-        data_at Tsh treq (rq_val (set_cln (a_rv a) (i_cln0 i))) (a_r a);
+        rq_at (set_cln (a_rv a) (i_cln0 i)) (a_r a);
         data_at Tsh trb (rb_val (mkrb (i_rest0 i) (rb_recv (a_x a)) (rb_free (a_x a)) (rb_busy (a_x a)) (i_ch i)))
           (q_rb (a_rv a));
         data_at Tsh tctx (ctx_val (cst_code (i_q0 i)) (i_sz0 i) (i_len0 i)) (i_ch i);
@@ -78,7 +78,7 @@ Proof.
     specialize (HA eq_refl). specialize (Hlb0 eq_refl).
     pose proof HA as HA0.
     destruct HA as (_ & Hcf & _ & Hch & Hshl & Hbase & Hin & Hpos & Hs0 & Hen & Hlast & Hend & Hen2 & Hr0 & Hr1 & Hc0 & Hc1 & Hw0).
-    forward.
+    Intros. forward.
     match goal with |- context [temp _cl ?v] => change v with (a_in a) end.
     forward_loop (@exp (environ -> mpred) _ bool (fun d => OINV a i vout d))
       continue: (OAFT ST PASSED a i vout (a_in a))
@@ -94,7 +94,7 @@ Proof.
         2:{ match goal with H : _ = nullval |- _ => assert (E : a_in a = nullval) by exact H end.
             rewrite E in Hin. destruct Hin. }
         forward.
-        unfold buf_val, set_pos. cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
+        unfold buf_val, set_pos. cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
         forward. forward.
         unfold MORE_COMMANDS, abbreviate.
         apply semax_seq with (Q := IBRK ST PASSED a i vout).
@@ -120,7 +120,7 @@ Proof.
               unfold IINV. Exists (i_start a i []) (rb_free (a_x a)) (@nil (val * val)) vout nullval.
               unfold i_start, kstart, buf_val, set_pos.
               cbn [k_s k_pos k_q k_sz k_len k_cln k_b k_outs k_or k_ev k_done olinks combine map oseg
-                   b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
+                   b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
               rewrite app_nil_r. entailer!. }
           all: intros; cbv [RETck frame_ret_assert function_body_ret_assert RA_break RA_continue RA_normal RA_return overridePost loop1_ret_assert].
           { apply andp_left2, derives_refl. }
@@ -153,7 +153,7 @@ Proof.
         apply (tail_part ST PASSED a vout L ll (k_s st) (a_h a ++ i_ev0 i ++ map EAlloc (k_ev st)) rest'
                  (rb_recv (a_x a) + (k_pos st - a_pos a)) (k_cln st) (q_lc (a_rv a)) (i_ch i)
                  (stc, k_sz st, k_len st) (k_pos st) f)]].
-      { unfold TAILPRE, inrep, ctxrep, rq_val, set_lc, set_cln. rewrite Hh.
+      { unfold TAILPRE, inrep, ctxrep, set_lc, set_cln. rewrite Hh.
         cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc]. entailer!. }
       all: try (intros; cbv [RETck frame_ret_assert function_body_ret_assert RA_break RA_continue RA_normal RA_return overridePost loop1_ret_assert]).
       { unfold POSTck. rewrite Hh. apply andp_left2, derives_refl. }
@@ -177,7 +177,7 @@ Proof.
         - split; auto. rewrite <- !app_assoc. reflexivity. }
   - (* no input *)
     specialize (Hnull eq_refl).
-    forward.
+    Intros. forward.
     match goal with |- context [temp _cl ?v] => change v with (a_in a) end.
     rewrite Hnull.
     forward_loop (OPREc a i vout nullval) continue: (PROP (False) LOCAL () SEP ()) break: (OPREc a i vout nullval).
@@ -194,7 +194,7 @@ Proof.
         apply (tail_part ST PASSED a vout [] vout (a_s a) (a_h a ++ i_ev0 i) (i_rest0 i) (rb_recv (a_x a))
                  (i_cln0 i) (q_lc (a_rv a)) (i_ch i) (cst_code (i_q0 i), i_sz0 i, i_len0 i) (a_pos a)
                  (rb_free (a_x a)))]].
-      { unfold TAILPRE, ctxrep, rq_val, set_lc, set_cln.
+      { unfold TAILPRE, ctxrep, set_lc, set_cln.
         cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc oseg]. entailer!. }
       all: try (intros; cbv [RETck frame_ret_assert function_body_ret_assert RA_break RA_continue RA_normal RA_return overridePost loop1_ret_assert]).
       { unfold POSTck. rewrite Hh. apply andp_left2, derives_refl. }

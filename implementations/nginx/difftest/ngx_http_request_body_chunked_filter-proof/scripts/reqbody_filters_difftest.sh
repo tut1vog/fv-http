@@ -61,8 +61,14 @@ done
 fn "$PSRC" ngx_http_parse_chunked > "$W/parse.c"
 [ "$(sed -n 1p "$W/parse.c")" = 'ngx_int_t' ]
 
-# the shim of the verified file: typedefs, structs, macros, globals, prototypes
-awk '/^ngx_int_t$/ { exit } { print }' c/ngx_http_request_body_filters.c > "$W/shim.h"
+# the shim of the verified file: the shared ngx_http_shim.h (UL08;
+# $NGX_HTTP_SHIM: typedefs, structs), then the copy's own macros, globals and
+# prototypes up to the first function
+SHIM=${NGX_HTTP_SHIM:-c/ngx_http_shim.h}
+{ cat "$SHIM"
+  awk '/^ngx_int_t$/ { exit } { print }' c/ngx_http_request_body_filters.c |
+    grep -v '^#include "ngx_http_shim.h"$'
+} > "$W/shim.h"
 grep -q '^ngx_int_t ngx_http_request_body_chunked_filter(ngx_http_request_t \*r,$' "$W/shim.h"
 grep -q '^struct ngx_buf_s {' "$W/shim.h"
 
@@ -84,7 +90,8 @@ echo 'void *side_tag(void) { return (void *) &ngx_http_read_client_request_body;
 } > "$W/orig.c"
 
 {
-cat c/ngx_http_request_body_filters.c
+cat "$SHIM"
+grep -v '^#include "ngx_http_shim.h"$' c/ngx_http_request_body_filters.c
 echo 'void *side_tag(void) { return (void *) &ngx_http_rb_tag; }'
 } > "$W/fv.c"
 # FV_SED: a sed expression applied to the verified side (to plant a bug)

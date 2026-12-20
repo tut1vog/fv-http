@@ -14,11 +14,11 @@ Definition Gprog_f : funspecs := [chunked_filter_spec ST PASSED; length_spec ST 
 Lemma body_filter_ck :
   semax_body Vprog Gprog_f f_ngx_http_request_body_filter (filter_ck_spec ST PASSED).
 Proof.
-  start_function.
-  unfold rq_val. forward.
+  start_function. Intros.
+  forward.
   forward_if.
   { forward_call (gv, r, rv, x, c, cx, hasin, inl, shl, bufp, cb, base, s, pos, en, fp, h, g).
-    Intros vret. destruct vret as [[[[[[[[[[[rc cln'] lc'] rest'] recv'] ch'] c'] pos'] s'] h'] f'] bz'].
+    1: solve [cancel]. Intros vret. destruct vret as [[[[[[[[[[[rc cln'] lc'] rest'] recv'] ch'] c'] pos'] s'] h'] f'] bz'].
     simpl fst in *. simpl snd in *.
     forward.
     Exists rc cln' lc' rest' recv' ch' c' pos' s' h' f' bz'. entailer!. }
@@ -29,12 +29,12 @@ Qed.
 Lemma body_filter_len :
   semax_body Vprog Gprog_f f_ngx_http_request_body_filter (filter_len_spec ST PASSED).
 Proof.
-  start_function.
-  unfold rq_val. forward.
+  start_function. Intros.
+  forward.
   forward_if.
   { exfalso. rewrite H in *. contradiction. }
   forward_call (gv, r, shl, shm, L, rv, rbv, fp, h, g).
-  Intros vret. destruct vret as [[[[[rc k] f'] bz'] m'] J].
+  1: solve [cancel]. Intros vret. destruct vret as [[[[[rc k] f'] bz'] m'] J].
   simpl fst in *. simpl snd in *.
   forward.
   Exists rc k f' bz' m' J. entailer!.

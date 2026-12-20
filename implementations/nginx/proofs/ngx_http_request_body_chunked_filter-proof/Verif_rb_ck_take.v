@@ -20,7 +20,7 @@ Proof.
   destruct HA as (Hrq & Hcf & Hrbp & Hch & Hshl & Hbase & Hin & Hpos & Hs0 & Hen & Hlast & Hend & Hen2 & Hr0 & Hr1 & Hc0 & Hc1 & Hw0).
   pose proof HF as [KI (Kp & Kq & Ksz & (l & Kl & Hl) & Kb & Ks & Kps & Kouts & Kcln & Kd)].
   assert (HMX : MAXOFF = 9223372036854775807) by reflexivity.
-  unfold rb_val, rq_val, set_cln, ctx_val; cbn [rb_rest rb_recv rb_free rb_busy rb_ch q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc].
+  unfold rb_val, set_cln, ctx_val; cbn [rb_rest rb_recv rb_free rb_busy rb_ch q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc].
   assert_PROP (field_compatible trb [] (q_rb (a_rv a))) as Hfc by entailer!.
   assert (Hfc' : field_compatible trb (DOT _free) (q_rb (a_rv a))).
   { apply field_compatible_cons. simpl. split; [unfold in_members; simpl; auto 10 | exact Hfc]. }
@@ -41,7 +41,7 @@ Proof.
     assert (E : kfinal (a_cmbs a) (i_start a i (k_ev stF)) = K500 stF) by (apply (KI [false])).
     Exists NGX_HTTP_INTERNAL_SERVER_ERROR (k_cln stF) (q_lc (a_rv a)) (i_rest0 i) (rb_recv (a_x a)) (i_ch i)
       (@None ctx3) (k_pos stF) (Some (k_s stF)) (a_h a ++ i_ev0 i ++ map EAlloc (k_ev stF)) f' (rb_busy (a_x a)).
-    unfold inrep, ctxrep, rq_val, set_lc, set_cln, rb_val, ctx_val. rewrite Hh.
+    unfold inrep, ctxrep, set_lc, set_cln, rb_val, ctx_val. rewrite Hh.
     cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
     rewrite rb_split. unfold rbrest.
     Exists (cst_code (k_q st)) (k_sz st) (k_len st). rewrite if_false by (intro E0; rewrite E0 in Hch; destruct Hch).
@@ -58,7 +58,7 @@ Proof.
   forward.
   forward_call bp.
   unfold buf_val, zbuf, set_pos.
-  cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb]. rewrite Hlast, Hend.
+  cbn [b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num]. rewrite Hlast, Hend.
   forward. forward. forward. forward. forward. forward. forward. forward. forward. forward.
   forward. forward. forward. forward. forward. forward. forward. forward. forward.
   forward. forward. forward.
@@ -91,17 +91,15 @@ Proof.
     change (olinks a [(tl, bp)] [(k_pos st, k_pos st + k_sz st)]) with
       [mkol tl bp (dbuf (a_base a) (b_end (a_cb a)) (a_tag a) (q_nb (a_rv a)) (k_pos st, k_pos st + k_sz st))].
     assert (Eb : buf_val (dbuf (a_base a) (b_end (a_cb a)) (a_tag a) (q_nb (a_rv a)) (k_pos st, k_pos st + k_sz st)) =
-      (offset_val (k_pos st) (a_base a), (offset_val (k_pos st + k_sz st) (a_base a),
-       (offset_val (k_pos st) (a_base a), (offset_val (a_en a) (a_base a),
-       (a_gv a _ngx_http_rb_tag, (Vint (Int.repr 1), (Vint (Int.repr (q_nb (a_rv a))), vi 0)))))))).
+      (offset_val (k_pos st) (a_base a), (offset_val (k_pos st + k_sz st) (a_base a), ((vl 0), ((vl 0), (offset_val (k_pos st) (a_base a), (offset_val (a_en a) (a_base a), (a_gv a _ngx_http_rb_tag, (nullval, (nullval, (Vint (Int.repr 1), ((vi 0), ((vi 0), ((vi 0), ((vi 0), (Vint (Int.repr (q_nb (a_rv a))), ((vi 0), (vi 0, ((vi 0), ((vi 0), ((vi 0), (vi 0)))))))))))))))))))))).
     { rewrite Hend. reflexivity. }
     rewrite <- Eb.
     sep_apply (oseg_push (olinks a ps (k_outs st))
       (mkol tl bp (dbuf (a_base a) (b_end (a_cb a)) (a_tag a) (q_nb (a_rv a)) (k_pos st, k_pos st + k_sz st))) vout ll).
     cbn [o_link o_bufp o_buf].
-    unfold rq_val, set_cln, rb_val, ctx_val, buf_val, set_pos.
+    unfold set_cln, rb_val, ctx_val, buf_val, set_pos.
     cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch
-         b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
+         b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
     rewrite rb_split. unfold rbrest. rewrite Hlast, Hend, Kq, map_app, !app_assoc.
     rewrite add64_repr.
     entailer!. }
@@ -118,17 +116,15 @@ Proof.
     change (olinks a [(tl, bp)] [(k_pos st, Zlength (a_s a))]) with
       [mkol tl bp (dbuf (a_base a) (b_end (a_cb a)) (a_tag a) (q_nb (a_rv a)) (k_pos st, Zlength (a_s a)))].
     assert (Eb : buf_val (dbuf (a_base a) (b_end (a_cb a)) (a_tag a) (q_nb (a_rv a)) (k_pos st, Zlength (a_s a))) =
-      (offset_val (k_pos st) (a_base a), (offset_val (Zlength (a_s a)) (a_base a),
-       (offset_val (k_pos st) (a_base a), (offset_val (a_en a) (a_base a),
-       (a_gv a _ngx_http_rb_tag, (Vint (Int.repr 1), (Vint (Int.repr (q_nb (a_rv a))), vi 0)))))))).
+      (offset_val (k_pos st) (a_base a), (offset_val (Zlength (a_s a)) (a_base a), ((vl 0), ((vl 0), (offset_val (k_pos st) (a_base a), (offset_val (a_en a) (a_base a), (a_gv a _ngx_http_rb_tag, (nullval, (nullval, (Vint (Int.repr 1), ((vi 0), ((vi 0), ((vi 0), ((vi 0), (Vint (Int.repr (q_nb (a_rv a))), ((vi 0), (vi 0, ((vi 0), ((vi 0), ((vi 0), (vi 0)))))))))))))))))))))).
     { rewrite Hend. reflexivity. }
     rewrite <- Eb.
     sep_apply (oseg_push (olinks a ps (k_outs st))
       (mkol tl bp (dbuf (a_base a) (b_end (a_cb a)) (a_tag a) (q_nb (a_rv a)) (k_pos st, Zlength (a_s a)))) vout ll).
     cbn [o_link o_bufp o_buf].
-    unfold rq_val, set_cln, rb_val, ctx_val, buf_val, set_pos.
+    unfold set_cln, rb_val, ctx_val, buf_val, set_pos.
     cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch
-         b_pos b_last b_start b_end b_tag b_temp b_flush b_lb].
+         b_pos b_last b_start b_end b_tag b_temp b_flush b_lb b_fp b_fl b_file b_shadow b_mem b_mmap b_rec b_infile b_sync b_lic b_ls b_tf b_num].
     rewrite rb_split. unfold rbrest. rewrite Hlast, Hend, Kq, map_app, !app_assoc.
     rewrite add64_repr, sub64_repr.
     entailer!. }

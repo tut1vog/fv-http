@@ -305,8 +305,8 @@ Proof.
 Qed.
 
 Lemma req_at_ext c hplen hcp hin st F G :
-  (forall i, F i = G i) -> req_at c hplen hcp hin st F = req_at c hplen hcp hin st G.
-Proof. intros E. unfold req_at. rewrite !E. reflexivity. Qed.
+  (forall i, F i = G i) -> forall r, req_rep c hplen hcp hin st F r = req_rep c hplen hcp hin st G r.
+Proof. intros E r. unfold req_rep, req_ptrs. rewrite !E. reflexivity. Qed.
 
 (** The addresses [f] names are in the header buffer. *)
 Lemma fields_ok_bound P f :
@@ -334,8 +334,8 @@ Qed.
 (** ** The structs, field by field
 
     [forward] on a 21-field struct takes seconds per statement; the blocks
-    work on single [field_at]s instead.  These lemmas split a [data_at] of
-    [ngx_http_request_t] and of [ngx_buf_t] into its fields ([unfold_data_at]
+    work on single [field_at]s instead.  [req_rep] is field-wise already
+    (UL07); these lemmas split a [data_at] of [ngx_buf_t] into its fields ([unfold_data_at]
     takes two minutes on them). *)
 
 Lemma withspacer_same sh be ed P p : ed - be = 0 -> withspacer sh be ed P p = P p.
@@ -349,45 +349,6 @@ Ltac struct_fields t id v p :=
   cbv [nested_sfieldlist_at VST.floyd.aggregate_pred.aggregate_pred.struct_pred
        VST.floyd.aggregate_pred.struct_pred list_rect fst snd];
   rewrite ?withspacer_same by (compute; reflexivity).
-
-Lemma treq_fields sh (v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v13 v14 v15 v16 v17 v18 v19 v20 v21 : val) r :
-  data_at sh treq
-    (v0, (v1, (v2, ((v3, v4), (v5, (v6, (v7, (v8, (v9, (v10, (v11, (v12, (v13, (v14, (v15, (v16, (v17, (v18, (v19, (v20, v21)))))))))))))))))))) r =
-  (field_at sh treq [StructField _connection] v0 r *
-  (field_at sh treq [StructField _srv_conf] v1 r *
-  (field_at sh treq [StructField _header_in] v2 r *
-  ((field_at sh treq [StructField _len; StructField _http_protocol] v3 r *
-   field_at sh treq [StructField _data; StructField _http_protocol] v4 r) *
-  (field_at sh treq [StructField _http_connection] v5 r *
-  (field_at sh treq [StructField _state] v6 r *
-  (field_at sh treq [StructField _header_name_start] v7 r *
-  (field_at sh treq [StructField _header_name_end] v8 r *
-  (field_at sh treq [StructField _header_start] v9 r *
-  (field_at sh treq [StructField _header_end] v10 r *
-  (field_at sh treq [StructField _uri_start] v11 r *
-  (field_at sh treq [StructField _uri_end] v12 r *
-  (field_at sh treq [StructField _uri_ext] v13 r *
-  (field_at sh treq [StructField _args_start] v14 r *
-  (field_at sh treq [StructField _request_start] v15 r *
-  (field_at sh treq [StructField _request_end] v16 r *
-  (field_at sh treq [StructField _method_end] v17 r *
-  (field_at sh treq [StructField _schema_start] v18 r *
-  (field_at sh treq [StructField _schema_end] v19 r *
-  (field_at sh treq [StructField _host_start] v20 r *
-  (field_at sh treq [StructField _host_end] v21 r)))))))))))))))))))))%logic.
-Proof.
-  struct_fields (Tstruct _ngx_http_request_s noattr) _ngx_http_request_s
-    (v0, (v1, (v2, ((v3, v4), (v5, (v6, (v7, (v8, (v9, (v10, (v11, (v12, (v13, (v14, (v15, (v16, (v17, (v18, (v19, (v20, v21)))))))))))))))))))) r.
-  match goal with |- context [field_at sh ?t ?g (v3, v4) r] =>
-    rewrite (@field_at_Tstruct CompSpecs sh t g _ngx_str_s noattr
-               (v3, v4) (v3, v4) r eq_refl (JMeq_refl _)) end.
-  let m := eval compute in (co_members (get_co _ngx_str_s)) in
-  change (co_members (get_co _ngx_str_s)) with m.
-  cbv [nested_sfieldlist_at VST.floyd.aggregate_pred.aggregate_pred.struct_pred
-       VST.floyd.aggregate_pred.struct_pred list_rect fst snd].
-  rewrite ?withspacer_same by (compute; reflexivity).
-  reflexivity.
-Qed.
 
 Lemma tbuf_fields sh (u0 u1 u2 u3 u4 u5 u6 u7 u8 u9 u10 u11 u12 u13 u14 u15 u16 u17 u18 u19 u20 : val) b :
   data_at sh tbuf
@@ -419,27 +380,8 @@ Proof.
   reflexivity.
 Qed.
 
-(** The sixteen pointer fields of [*r] (numbered as in [req_at]). *)
-Definition req_ptrs (r : val) (F : Z -> val) : mpred :=
-  (field_at Tsh treq [StructField _data; StructField _http_protocol] (F 0) r *
-  field_at Tsh treq [StructField _header_name_start] (F 1) r *
-  field_at Tsh treq [StructField _header_name_end] (F 2) r *
-  field_at Tsh treq [StructField _header_start] (F 3) r *
-  field_at Tsh treq [StructField _header_end] (F 4) r *
-  field_at Tsh treq [StructField _uri_start] (F 5) r *
-  field_at Tsh treq [StructField _uri_end] (F 6) r *
-  field_at Tsh treq [StructField _uri_ext] (F 7) r *
-  field_at Tsh treq [StructField _args_start] (F 8) r *
-  field_at Tsh treq [StructField _request_start] (F 9) r *
-  field_at Tsh treq [StructField _request_end] (F 10) r *
-  field_at Tsh treq [StructField _method_end] (F 11) r *
-  field_at Tsh treq [StructField _schema_start] (F 12) r *
-  field_at Tsh treq [StructField _schema_end] (F 13) r *
-  field_at Tsh treq [StructField _host_start] (F 14) r *
-  field_at Tsh treq [StructField _host_end] (F 15) r)%logic.
-
 Lemma req_split c hplen hcp hin st F r :
-  data_at Tsh treq (req_at c hplen hcp hin st F) r =
+  req_rep c hplen hcp hin st F r =
   (field_at Tsh treq [StructField _connection] (c_conn c) r *
    field_at Tsh treq [StructField _srv_conf] (c_srv c) r *
    field_at Tsh treq [StructField _header_in] hin r *
@@ -448,7 +390,7 @@ Lemma req_split c hplen hcp hin st F r :
    field_at Tsh treq [StructField _state] (Vlong (Int64.repr st)) r *
    req_ptrs r F)%logic.
 Proof.
-  unfold req_at, req_ptrs. rewrite treq_fields. apply pred_ext; cancel.
+  reflexivity.
 Qed.
 
 (** The fields of an [ngx_buf_t] this function does not touch. *)
@@ -496,7 +438,7 @@ Lemma req_join c hplen hcp hin st F r :
    field_at Tsh treq [StructField _http_connection] hcp r *
    field_at Tsh treq [StructField _state] (Vlong (Int64.repr st)) r *
    req_ptrs r F)%logic
-  |-- data_at Tsh treq (req_at c hplen hcp hin st F) r.
+  |-- req_rep c hplen hcp hin st F r.
 Proof. rewrite req_split. apply derives_refl. Qed.
 
 Lemma req_join_all c hplen hcp hin st F r :
@@ -522,7 +464,7 @@ Lemma req_join_all c hplen hcp hin st F r :
    field_at Tsh treq [StructField _schema_end] (F 13) r *
    field_at Tsh treq [StructField _host_start] (F 14) r *
    field_at Tsh treq [StructField _host_end] (F 15) r)%logic
-  |-- data_at Tsh treq (req_at c hplen hcp hin st F) r.
+  |-- req_rep c hplen hcp hin st F r.
 Proof. rewrite req_split. unfold req_ptrs. cancel. Qed.
 
 Lemma req_ptrs_fold r F :
@@ -617,7 +559,7 @@ Definition RETA : ret_assert :=
 Definition S0 : environ -> mpred :=
   PROP ()
   LOCAL (gvars gv; temp _r r; temp _request_line (vl rl))
-  SEP (data_at Tsh treq (req_at c hplen hcp hb st (orig ov)) r;
+  SEP (req_rep c hplen hcp hb st (orig ov) r;
        data_at Tsh tbuf (bufat ho hs hend) hb;
        data_at shb (tarray tuchar P) hbytes hs;
        data_at Tsh thc (busy, (vl nbusy, fr_cl fr)) hcp;
@@ -629,7 +571,7 @@ Definition S0 : environ -> mpred :=
 Definition S0o : environ -> mpred :=
   PROP ()
   LOCAL (temp _old (orig ov (old_ix rl)); gvars gv; temp _r r; temp _request_line (vl rl))
-  SEP (data_at Tsh treq (req_at c hplen hcp hb st (orig ov)) r;
+  SEP (req_rep c hplen hcp hb st (orig ov) r;
        data_at Tsh tbuf (bufat ho hs hend) hb;
        data_at shb (tarray tuchar P) hbytes hs;
        data_at Tsh thc (busy, (vl nbusy, fr_cl fr)) hcp;
@@ -647,7 +589,7 @@ Definition S1 : environ -> mpred :=
   PROP ()
   LOCAL (temp _hc hcp; temp _cscf (c_cscf c); temp _old (orig ov (old_ix rl));
          gvars gv; temp _r r; temp _request_line (vl rl))
-  SEP (data_at Tsh treq (req_at c hplen hcp hb st (orig ov)) r;
+  SEP (req_rep c hplen hcp hb st (orig ov) r;
        data_at Tsh tbuf (bufat ho hs hend) hb;
        data_at shb (tarray tuchar P) hbytes hs;
        data_at Tsh thc (busy, (vl nbusy, fr_cl fr)) hcp;
@@ -661,7 +603,7 @@ Definition S1b (b bs : val) : environ -> mpred :=
   PROP ()
   LOCAL (temp _b b; temp _hc hcp; temp _cscf (c_cscf c); temp _old (orig ov (old_ix rl));
          gvars gv; temp _r r; temp _request_line (vl rl))
-  SEP (data_at Tsh treq (req_at c hplen hcp hb st (orig ov)) r;
+  SEP (req_rep c hplen hcp hb st (orig ov) r;
        data_at Tsh tbuf (bufat ho hs hend) hb;
        data_at shb (tarray tuchar P) hbytes hs;
        data_at Tsh thc (busy, (vl nbusy, nullval)) hcp;
@@ -714,7 +656,7 @@ Definition S2 (tk : fre) (la : list bool) : environ -> mpred :=
   LOCAL (temp _cl (fr_cl tk); temp _b (fr_b tk); temp _hc hcp; temp _cscf (c_cscf c);
          temp _old (orig ov (old_ix rl)); gvars gv; temp _r r;
          temp _request_line (vl rl))
-  SEP (data_at Tsh treq (req_at c hplen hcp hb st (orig ov)) r;
+  SEP (req_rep c hplen hcp hb st (orig ov) r;
        data_at Tsh tbuf (bufat ho hs hend) hb;
        data_at shb (tarray tuchar P) hbytes hs;
        data_at Tsh thc (busy, (vl nbusy, nfree)) hcp;
@@ -729,7 +671,7 @@ Definition S3 (tk : fre) (la : list bool) : environ -> mpred :=
   PROP ()
   LOCAL (temp _b (fr_b tk); temp _old (offset_val O hs); gvars gv; temp _r r;
          temp _request_line (vl rl))
-  SEP (data_at Tsh treq (req_at c hplen hcp hb st (orig ov)) r;
+  SEP (req_rep c hplen hcp hb st (orig ov) r;
        data_at Tsh tbuf (bufat ho hs hend) hb;
        data_at shb (tarray tuchar P) hbytes hs;
        data_at Tsh thc (fr_cl tk, (vl (nbusy + 1), nfree)) hcp;
@@ -746,7 +688,7 @@ Definition S4 (tk : fre) (la : list bool) (o' : bufo) (bytes' : list val)
   PROP ()
   LOCAL (temp _r r; temp _new (fr_s tk); temp _old (offset_val O hs);
          temp _request_line (vl rl); temp _b (fr_b tk); gvars gv)
-  SEP (data_at Tsh treq (req_at c hplen hcp hb st F) r;
+  SEP (req_rep c hplen hcp hb st F r;
        data_at Tsh tbuf (bufat ho hs hend) hb;
        data_at shb (tarray tuchar P) hbytes hs;
        data_at Tsh thc (fr_cl tk, (vl (nbusy + 1), nfree)) hcp;
@@ -768,7 +710,7 @@ Definition copied_bytes (tk : fre) : list val :=
     taken holding [o'] and [bytes'], and field [i] of [*r] = [F i]. *)
 Definition taken_sep (tk : fre) (hin : val) (o' : bufo) (bytes' : list val)
     (F : Z -> val) : mpred :=
-  (data_at Tsh treq (req_at c hplen hcp hin st F) r *
+  (req_rep c hplen hcp hin st F r *
    data_at Tsh tbuf (bufat ho hs hend) hb *
    data_at Tsh thc (fr_cl tk, (vl (nbusy + 1), nfree)) hcp *
    data_at Tsh tchain (fr_b tk, busy) (fr_cl tk) *

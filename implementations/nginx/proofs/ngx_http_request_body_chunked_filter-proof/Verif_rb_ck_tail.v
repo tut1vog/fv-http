@@ -43,7 +43,7 @@ Proof.
   match goal with H : rc = NGX_OK \/ _ |- _ => rename H into Hrc end.
   match goal with H : map (@Zlength byte) m' = _ |- _ => rename H into Hm' end.
   forward.
-  unfold rb_val, set_free, rq_val, set_lc, set_cln. cbn [rb_rest rb_recv rb_free rb_busy rb_ch q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc].
+  unfold rb_val, set_free, set_lc, set_cln. cbn [rb_rest rb_recv rb_free rb_busy rb_ch q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc].
   assert (Hpool : is_pointer_or_null (q_pool (a_rv a))) by apply Hrq.
   forward.
   assert_PROP (field_compatible trb [] (q_rb (a_rv a))) as Hfc by entailer!.
@@ -55,7 +55,7 @@ Proof.
   forward.
   Exists rc cln' lc' rest' recv' ch' (Some cv') pos' (@None (list byte))
     (h1 ++ [ECall (map o_buf L) (tmem a sB) rc; EUpd]) f4 bz4.
-  unfold rq_val, set_lc, set_cln, rb_val. cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
+  unfold set_lc, set_cln, rb_val. cbn [q_srv q_loc q_pool q_cln q_chk q_rb q_nb q_lc rb_rest rb_recv rb_free rb_busy rb_ch].
   rewrite rb_split. unfold rbrest. rewrite (field_at_data_at _ trb (DOT _busy)).
   rewrite <- app_assoc. simpl app.
   entailer!.

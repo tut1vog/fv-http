@@ -16,7 +16,7 @@ Definition OPREP (a : cka) (i : ini) (vout : val) : environ -> mpred :=
    LOCAL (temp _rb (q_rb (a_rv a)); lvar _out (tptr tchain) vout; temp _ll vout; gvars (a_gv a);
           temp _r (a_r a); temp _in (a_in a))
    SEP (data_at Tsh (tptr tchain) nullval vout;
-        data_at Tsh treq (rq_val (set_cln (a_rv a) (i_cln0 i))) (a_r a);
+        rq_at (set_cln (a_rv a) (i_cln0 i)) (a_r a);
         data_at Tsh trb (rb_val (mkrb (i_rest0 i) (rb_recv (a_x a)) (rb_free (a_x a)) (rb_busy (a_x a)) (i_ch i)))
           (q_rb (a_rv a));
         data_at Tsh tctx (ctx_val (cst_code (i_q0 i)) (i_sz0 i) (i_len0 i)) (i_ch i);
@@ -30,7 +30,7 @@ Lemma body_chunked :
   semax_body Vprog (Gprog ST PASSED) f_ngx_http_request_body_chunked_filter (chunked_filter_spec ST PASSED).
 Proof.
   start_function.
-  forward. forward. forward.
+  Intros. forward. forward. forward.
   match goal with |- context [temp _rb ?v] => change v with (q_rb rv) end.
   unfold rb_val. forward.
   forward_if (EX i : ini, OPREP (mkcka gv r rv x c cx hasin inl shl bufp cb base s pos en fp h g) i v_out).
@@ -40,7 +40,7 @@ Proof.
       change (Int.signed (Int.neg (Int.repr 1))) with (-1) in He.
       apply repr_inj_signed64 in He; auto; [destruct H3 as [->|]; unfold MAXOFF in *; rep_lia | rep_lia]. }
     rewrite Er. simpl (-1 =? -1). cbv iota.
-    unfold rq_val. forward.
+    Intros. forward.
     { entailer!. destruct H as (_&_&_&_&_&?); auto. }
     forward_call (q_pool rv, false, h, g). Intros chp.
     forward. forward.
@@ -65,7 +65,7 @@ Proof.
     change (@Znth val Vundef) with (@Znth val Inhabitant_val). rewrite Cs.
     forward. forward. forward.
     Exists (mkini chp CStart 0 (vl 0) 0 (c_lchb c) [EAlloc true]).
-    unfold OPREP, CFG, rq_val, set_cln, rb_val, ctx_val. cbn [a_gv a_r a_rv a_x a_c a_cx a_hasin a_in a_shl a_bufp a_cb a_base a_s a_pos a_en a_fp a_h a_g i_ch i_q0 i_sz0 i_len0 i_cln0 i_rest0 i_ev0].
+    unfold OPREP, CFG, set_cln, rb_val, ctx_val. cbn [a_gv a_r a_rv a_x a_c a_cx a_hasin a_in a_shl a_bufp a_cb a_base a_s a_pos a_en a_fp a_h a_g i_ch i_q0 i_sz0 i_len0 i_cln0 i_rest0 i_ev0].
     rewrite Er. simpl (-1 =? -1). cbv iota. unfold vl. entailer!.
     split; [|apply cwf_start]. left. cbn. repeat split; auto.
   - (* later call *)
