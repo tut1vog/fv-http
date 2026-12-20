@@ -294,6 +294,10 @@
 | `theories/ESMsgFrame.v` | ES227、ES229、INV118：单流帧语义 `lscan`、`ldec`、`mfold`、`reasm`，`on_block_mblock`、`rnext_lscan`，重新分帧 `Refr` 与 `framing_invariance`，`EncOK`、`canon`、`realize` |
 | `theories/ESMsgMain.v` | ES228、ES230、INV115、INV120：`vdel`、`vdel_iff`、`es228_step`、`levels`、`body_len`，总定理 `es230` |
 | `theories/ESMsgWitness.v` | ES-VI-D2 的实例：`mw_refr`、`mw_complete_invalid`、`mw_messages` |
+| `theories/ESReq.v` | ES232–ES237（部分）：请求首部 `req_head`、`hmeth`、`accept_head`，请求消息 `req_of`、`ReqValid`，`req_sem`、`req_framing_invariance`、`realize_req`；见 `docs/execution-semantics-v24.md` |
+| `theories/ESBi.v` | ES231–ES235：双向状态 `bstate`、请求方向 `qconn`、`qstr`，步骤 `qsend`、`qrecv`、`qupd`、`qarr`、`bxstep`、`bstep`、`brun`，方法 `qmeth`、守卫 `bx_ok`，`qsend_shape`、`qrecv_shape`、`qdel_iff` |
+| `theories/ESBiMain.v` | ES238–ES240、INV125–INV130：`RequestMethod`、`rm_unique`、`shared_identity`、`rm_run`、`meth_isolation`、`bresp_sound`、`bqdel_sound`、五个阶段、`late_isolation`、`reopen_isolation`、`brun_proj`，总定理 `es240`、`es240_es230` |
+| `theories/ESBiWitness.v` | ES-VI-D3 的实例：`bw_early`、`bw_early_es240`、`bw_gate`、`bw_reopen` |
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
@@ -309,6 +313,7 @@
 | `theories/INVFlow.v` | INV91、INV99：流量控制联合不变量 `FInv`、`SlotOK`，逐事件保持 `finv_send`、`finv_recv`、`finv_set`、`finv_uarr`、`finv_ft`，`finv`、`finv_run`；见 `docs/inv-v10.md` |
 | `theories/INVFrame.v` | INV101、INV109：帧层联合不变量 `XInv`、`SlotX`、`StrOK`，逐事件保持 `xinv_lift`、`xinv_send`、`xinv_recv`，`xinv_step`、`xinv_run`、`xinv_reach`；见 `docs/inv-v11.md` |
 | `theories/INVMsg.v` | INV111、INV114、INV117、INV119：消息语义联合不变量 `MsgInv`、`Phase`，`rout_mstep`、`msginv_run`、`xrecv_keeps_head`、`malformed_no_delivery`；见 `docs/inv-v12.md` |
+| `theories/INVBi.v` | INV121–INV124：双向联合不变量 `BInv`、`QRec`、`QConnOK`、`QStrOK`、`QSlot`，`binv_step`、`binv_run`、`binv_reach`；见 `docs/inv-v13.md` |
 | `theories/INVChain.v` | INV31–INV38：来源关系 `HasSrc`、`Complete`、`Causal` 与反例；两段对应复合 `Comp`、`owned_comp`、`amo_comp`、`order_comp`、反例 `amo_comp_fails`；有限链 `CReach`、`owned_chain`；终止唯一 `TermUnique`、`term_snoc`；观察投影 `owned_map`、`partial_trace_transfer` |
 | `theories/INVEvent.v` | INV22–INV27：事件对应 `Owned`、`AtMostOnce`、`PartialMatch`，义务 `Open`、`Terminated`，扩展下的稳定 `partial_snoc`、`owned_unstable`；观察模拟 `ObsFwdSim`、迹迁移 `trace_transfer`、反例 `state_sim_not_trace`；`inv_map` |
 | `theories/INVRetry.v` | INV28：`RStep`、`ZStep` 接入框架（`rauth_reach`、`safe_ind`、`safe_logical_amo_inv`、`zinv_ind`、`z_safe_inv`） |
