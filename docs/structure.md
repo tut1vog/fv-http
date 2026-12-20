@@ -317,6 +317,7 @@
 | `theories/ILProfile.v` | IL61–IL70：`be_spec` 在 profile 序上的接受单调性、三层的传播方向、Persistent/Strong 归约到 `strict`、Weak 归约到 `lenient` 及反例、后缀稳定性与量化消除、`ilp_dec` 判定；导入 `Spec`、`Mono`、`Main`、`Prefix`、`ReqFwd`、`ILCore`；见 `docs/il-v7.md` |
 | `theories/ILSender.v` | IL71–IL80：语言投影、观测等价与三层 IL 的不变性、发送方饱和 `Sat`、对象层严格性（块长写出器、字段切分）与局部写出条件、投影桥、`Sat qw_ok ⊊ ILp fam_spec` 的字节层见证、规范 Content-Length 与 chunked 片段上的精确刻画 |
 | `theories/ILSyntax.v` | IL81–IL90：声明式观察请求语言 `ObsReq` 与 strict 接受的桥、`ILp fam_spec` 的声明式充要条件、可表示语言的区分、独立发送方字节语法 `SendBO`（含块长一致性）、可靠性与构造性重建、`Sat qw_ok` 的刻画、声明式层的包含证明 |
+| `theories/ILRecv.v` | IL91–IL100：独立接收语法（语法树 `rtree`、合法性 `RValid`）、可靠性与完备性 `RecvBO = ObsReq`、无歧义、规范性子句与 `SendBO = RecvBO ∩ Canonical`、缺口的七类穷尽独立分解与逐类见证、`recv_closure` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v8.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
 | `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v9.md` 引用的名字存在 |
 | `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、节假设不出现不变量或模拟、`docs/inv-v1.md` 到 `docs/inv-v4.md` 引用的名字存在 |
