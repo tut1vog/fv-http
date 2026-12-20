@@ -253,9 +253,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL30）
+## 9. 互操作语言 IL（IL01–IL40）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -293,6 +293,14 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILOnline.odec_realizes`、`ILOnline.tbl_odec_realizes`、`ILOnline.fin_odec_realizes` | 由码表（与扩展测试）构造在线解码器；有限语言在无码字可接时立即拒绝 | 非空、前缀、一致 |
 | `ILOnline.finite_online_char`、`ILOnline.finite_online_offline` | 有限语言：在线可实现 ⇔ 非空、前缀、一致 ⇔ 离线可实现 | 符号相等可判定 |
 | `ILOnline.online_table_char` | 任意语言：必要条件为三条码性质；加可计算精确码表则充分 | 码表 |
+| `ILFinite.online_exact_table` | 在线解码器给出精确码表：第一次提交恰在末尾的输入恰是码字 | `OnlineRealizes` |
+| `ILFinite.online_char` | 任意语言：在线可实现 ⇔ 非空、前缀、一致 ∧ 存在精确码表 | — |
+| `ILFinite.fin_reach_inv`、`ILFinite.fin_buffer_bound`、`ILFinite.fin_step_bound` | 有限构造的缓存为空或码字的非空真前缀，长度 `≤ M − 1`；步内临时缓存 `≤ M` | 有限语言，无需码性质 |
+| `ILFinite.fin_state_bound`、`ILFinite.fin_finite_state` | 可达状态至多 `1 + |P|` 个 | 有限语言 |
+| `ILFinite.fsd_realizes`、`ILFinite.fsd_carrier` | 状态类型为 `Fin.t (1 + |P|)` 的解码器实现有限码 | 非空、前缀、一致 |
+| `ILFinite.fin_prompt_reject` | 有限构造拒绝 ⇔ 没有码字以已读符号开头 | 有限语言 |
+| `ILFinite.l1_not_finite`、`ILFinite.l2_finite`、`ILFinite.l3_not_finite` | `{0ⁿ1ⁿ2}` 在线但无有限状态实现；`{0ⁿ1}` 无限而单状态；同样的帧以 `n` 为观察则无有限状态实现 | 见证 |
+| `ILFinite.finite_resource_char` | IL40 汇总 | — |
 
 ## 9. 意图保持 IP（IP01–IP20）
 
