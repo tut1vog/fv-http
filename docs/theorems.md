@@ -107,7 +107,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES270）
+## 7. 执行语义 ES（ES01–ES280）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -264,8 +264,17 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESBridgeJoint.es269` | ES269：SD140 执行在 `BridgeScope` 内，ES250 联合状态的 `xmap` 与视图已计算 | 具体实例 |
 | `ESBridgeJoint.bound_rst`、`ESBridgeJoint.bound_win`、`ESBridgeJoint.bound_lim` | 边界：具体执行与 E1-B 接收方都接受、ES240 无运行的帧序列，分别对应 RST、窗口、并发条件 | 具体实例 |
 | `ESBridgeJoint.es270` | ES270：在 SD140 参数上合取 IP 与 E1-B（`ESBridgeIP.Concl`）、ES266、ES267、ES268 与 ES250 的 `XInv` | `ipu_h2` 的前提、`BridgeScope` |
+| `ESStream.facts_order` | ES272：提交 ⇒ 完整 ⇒ 首部已验证 ⇒ 已开始；开始写入 ⇒ 首部已验证 | 不变量 |
+| `ESStreamH2.fin_accept`、`ESStreamH2.accept_head` | ES273：首部验证后再最终验证等于整条消息上的 `accept`；被接受的消息都通过首部验证 | 无 |
+| `ESStream.hdet_contract`、`ESStreamH2.verbatim_contract` | ES277：首部决定的翻译满足 `Mono`、`PrefixC`、`CompleteC`；content-length 原样复制且尾部段不并入时 `serialize` 是实例 | `BfClVerbatim`、非 `TrMergeIfSafe` |
+| `ESStreamH2.base_not_prefixc`、`ESStreamH2.merge_not_prefixc` | 分离：`t_base`、`t_merge` 下满足 `PrefixC` 的部分翻译在完成前到不了首部块末尾 | 具体实例 |
+| `ESStream.cstream_step`、`ESStream.cstream_run` | ES277：每步、每条执行只延长每条后端连接的字节 | 不变量 |
+| `ESStream.commit_full`、`ESStream.finish`、`ESStream.cstream_done`、`ESStream.obs_equiv` | ES278：已提交写入 = 完整翻译；完整请求总能完成；全部提交时连接字节等于完整缓冲输出 | `CompleteC` |
+| `ESStreamH2.es279` | ES279：请求未完成时已写首部与一个正文字节，晚开始的请求先提交，最终写入 = `serialize t_verbatim q1` | 具体实例 |
+| `ESStreamH2.stream_outruns` | 边界：首部声明长度 2、写出三个正文字节，任何被接受请求的翻译都不以连接字节为前缀，请求永不完成 | 具体实例 |
+| `ESStream.es280`、`ESStreamH2.es280_h2` | ES280：流式请求方向主定理 | 翻译合同、`FinC` |
 
-## 9. 统一不变量框架 INV（INV01–INV160）
+## 9. 统一不变量框架 INV（INV01–INV170）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -341,6 +350,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESBridgeSim.Inv`、`ESBridgeJoint.SimR`、`ESBridgeSim.inv_init`、`ESBridgeSim.dinv_init` | INV151–INV152：到 ES240 完整状态的模拟不变量，初始成立 | 无 |
 | `ESBridgeSim.inv_life`、`ESBridgeSim.inv_win`、`ESBridgeSim.post_inv` | INV154–INV156：生命周期、资源记账、交付日志 | 无 |
 | `ESBridgeSim.sim_run`、`ESBridgeSim.sim_bevs` | INV159：有限帧序列上保持模拟 | `no_rst`、`rsum ≤ W`、`limit ≤ lim` |
+| `ESStream.SInv`、`ESStream.sinv_init`、`ESStream.sinv_step`、`ESStream.sinv_run` | INV161、INV169：流式联合不变量，初始成立，每步保持，任意有限执行成立 | `Mono`、`FinC` |
+| `ESStream.step_mono`、`ESStream.run_mono`、`ESStream.progress`、`ESStream.cstream_src` | INV162–INV167：接收与写入只延长、已提交不变、三种进度、连接字节的来源 | `Mono`、`PrefixC` |
+| `ESStreamH2.inv170` | INV168、INV170：已提交写入 = `serialize t (accept …)` | `BfClVerbatim`、非 `TrMergeIfSafe` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
