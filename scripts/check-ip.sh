@@ -3,15 +3,17 @@
 # Example in theories/IP*.v is closed under the global context (no
 # Admitted, no axioms); no classical or extensionality library is
 # imported; the abstract IP files depend on nothing in FvHttp but each
-# other, and only the bridge theories/IPBridge.v imports SD modules; the
-# theorem names docs/ip-v1.md (IP-I), docs/ip-v2.md (IP-II-A),
-# docs/ip-v3.md (IP-II-B) and docs/ip-v4.md (IP-III-A) cite exist in the
-# sources.
+# other, and only the bridges theories/IPBridge.v and
+# theories/IPAuthBridge.v (IP-III-B: HopSpec / Conforms) import SD
+# modules; the theorem names docs/ip-v1.md (IP-I), docs/ip-v2.md
+# (IP-II-A), docs/ip-v3.md (IP-II-B), docs/ip-v4.md (IP-III-A) and
+# docs/ip-v5.md (IP-III-B) cite exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
 
-BRIDGE=theories/IPBridge.v
+# The bridge allow-list: the only IP files that may import non-IP FvHttp modules.
+BRIDGES="theories/IPBridge.v theories/IPAuthBridge.v"
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IP*.v; then
   echo "error: unfinished proof or axiom in theories/IP*.v" >&2
   exit 1
@@ -20,11 +22,11 @@ if grep -nE 'Classical|ClassicalFacts|FunctionalExtensionality|PropExtensionalit
   echo "error: classical or extensionality library mentioned in theories/IP*.v" >&2
   exit 1
 fi
-# Abstract theory: outside the bridge, the only FvHttp modules an IP file may require are IP files.
+# Abstract theory: outside the bridges, the only FvHttp modules an IP file may require are IP files.
 for f in theories/IP*.v; do
-  [ "$f" != "$BRIDGE" ] || continue
+  case " $BRIDGES " in *" $f "*) continue ;; esac
   if grep -nE '^ *From FvHttp Require' "$f" | grep -vE 'Require (Import |Export )?(IP[A-Za-z0-9]+ ?)+\.' ; then
-    echo "error: $f depends on a non-IP FvHttp module (only $BRIDGE may)" >&2
+    echo "error: $f depends on a non-IP FvHttp module (only $BRIDGES may)" >&2
     exit 1
   fi
 done
@@ -39,12 +41,12 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIP.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIP.v")
-[ "$n" -ge 410 ] || { echo "error: only $n IP results found" >&2; exit 1; }
+[ "$n" -ge 545 ] || { echo "error: only $n IP results found" >&2; exit 1; }
 check_closed "intent-preservation" "$tmp/CheckIP.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md docs/ip-v4.md; do
+for doc in docs/ip-v1.md docs/ip-v2.md docs/ip-v3.md docs/ip-v4.md docs/ip-v5.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue

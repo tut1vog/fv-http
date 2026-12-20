@@ -289,9 +289,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL40）
+## 9. 互操作语言 IL（IL01–IL50）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`，剩余等价与最小状态在 `theories/ILResidual.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)、[`il-v5.md`](il-v5.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -337,10 +337,17 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILFinite.fin_prompt_reject` | 有限构造拒绝 ⇔ 没有码字以已读符号开头 | 有限语言 |
 | `ILFinite.l1_not_finite`、`ILFinite.l2_finite`、`ILFinite.l3_not_finite` | `{0ⁿ1ⁿ2}` 在线但无有限状态实现；`{0ⁿ1}` 无限而单状态；同样的帧以 `n` 为观察则无有限状态实现 | 见证 |
 | `ILFinite.finite_resource_char` | IL40 汇总 | — |
+| `ILResidual.req_congr`、`ILResidual.trans_complete`、`ILResidual.trans_extend` | 剩余等价对追加输入同余；等价前缀在完成与真延伸后缀上行为一致 | `OnlineRealizes` |
+| `ILResidual.same_state_req`、`ILResidual.state_res` | 到达同一运行状态的前缀剩余等价；剩余由状态决定 | `OnlineRealizes` |
+| `ILResidual.state_lower_bound`、`ILResidual.state_count_bound`、`ILResidual.unbounded_not_finite` | `k` 个两两不等价活前缀 ⇒ 至少 `k` 个可达运行状态；无界 ⇒ 无有限状态实现 | 任意正确解码器 |
+| `ILResidual.rt_realizes`、`ILResidual.rt_finite` | 合法剩余表给出有限状态在线实现 | 非空、前缀、一致 |
+| `ILResidual.rt_minimal` | 约化剩余表的解码器达到状态下界；活前缀恰与一个代表等价 | 非空、前缀、一致 |
+| `ILResidual.compress_const`、`ILResidual.compress_view`、`ILResidual.reject_free` | `{00, 10}`：常量观察最小 2 态（前缀构造 3 态），不同观察最小 3 态；拒绝策略不唯一 | 见证 |
+| `ILResidual.finite_state_char` | 有限状态可实现：必要条件（码性质、精确码表、剩余类有界）与充分条件（剩余表） | — |
 
-## 9. 意图保持 IP（IP01–IP40）
+## 9. 意图保持 IP（IP01–IP50）
 
-除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）与 [`ip-v4.md`](ip-v4.md)（IP31–IP40）。
+除桥接文件 `IPBridge`、`IPAuthBridge` 外不依赖任何 HTTP 定义；两个桥接文件只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）与 [`ip-v5.md`](ip-v5.md)（IP41–IP50）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -406,6 +413,18 @@ IP-III-A（IP31–IP40，非对称提升与相对矩形闭包），详见 [`ip-v
 | `IPDual.fcomplete_into_iff`、`IPDual.fcomplete_lifts_iff`、`IPDual.fcomplete_degenerate_iff` | 目标侧完备 ⇔ 输出相对矩形；源侧完备 ⇔ 无逃逸，独立族上只剩无意义消息 | 无；可判定；整体独立、可判定、两个非平凡位置 |
 | `IPDual.flifts_sound_completeeq`、`IPAsym.fsound_complete_flifts` | 精确提升 ⇔ 可靠提升 ∧ 完备一半；可靠 ∧ 完备提升 ⇒ 精确提升，反之不成立 | — |
 | `IPInstance4.strict_asym`、`IPInstance4.asym_table`、`IPInstance4.ip4_nonvacuous` | 严格包含（XOR、重复成员、空解释、奇偶）、总表、非空实例 | — |
+
+IP-III-B（IP41–IP50，授权改写与语义关联），详见 [`ip-v5.md`](ip-v5.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPSat.relrect_sat_iff`、`IPSat.fsound_sat_iff` | 相对闭包与可靠性提升只依赖约束 V 在联合观察者下的饱和（更正 ip-v4 第 13 节） | — |
+| `IPAuth.asound_oeq`、`IPAuth.aexact_oeq`、`IPAuth.asound_isub_char` | A 为观察者等价时授权可靠 = 输出 ⊆ 输入，授权精确 = `IEq`；处处一致当且仅当 A 就是该等价 | — |
+| `IPAuth.isub_of_asound`、`IPAuth.ieq_of_aexact`、`IPAuth.afixes_iff` | A 只改变受保护维度以外时：授权可靠 ⇒ 受保护维度可靠，授权精确 ⇒ 精确；假设一致地不可减弱 | A 固定 P |
+| `IPAuthJoint.field_corr_loss`、`IPAuthJoint.fauth_lifts_iff` | 逐字段授权不推出联合授权（对角 → 反对角）；对一切相容逐字段授权提升 ⇔ 输入族矩形 | 族非空（不需独立、可判定） |
+| `IPAuthComp.asound_comp`、`IPAuthComp.atrans_iff` | 分段授权 ⇒ 关系复合授权；单一策略封闭 ⇔ 传递 | — |
+| `IPAuthBridge.conforms_apres`、`IPAuthBridge.seq_not_chain`、`IPAuthBridge.econf_asound`、`IPAuthBridge.econf_not_split` | `Conforms` = 保留字段等价 ∧ 授权可靠；`seq` 严格弱于两跳链；`EConf` = 单见证授权可靠 | — |
+| `IPInstance5.ip5_nonvacuous`、`IPInstance5.taexact_duplicates`、`IPInstance5.taexact_merges` | 非空实例；授权精确不保持消息数量与来源 | — |
 
 ---
 
