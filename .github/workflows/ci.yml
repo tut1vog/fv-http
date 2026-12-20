@@ -248,8 +248,27 @@ jobs:
           key: nix-nginx-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
       - name: nginx 1.31.10 source for the verbatim extraction scripts
         run: echo "NGINX_SRC=$(implementations/nginx/tools/nginx-src.sh /tmp/nginx-src)" >> "$GITHUB_ENV"
+      # Units whose inputs did not change since a cached passing build are not
+      # rebuilt (tools/build-unit.sh: the stamp is the unit's units.tsv rows
+      # with their sha256, flake.lock, the nginx source pin and the build and
+      # audit scripts).  Pull requests reuse main's cache, so they rebuild
+      # only the units they touch; pushes to main rebuild every unit from
+      # scratch (FV_NO_REUSE) and save the cache for the next pull requests.
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'pull_request'
+        with:
+          path: implementations/nginx/_build
+          key: nginx-build-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+          restore-keys: nginx-build-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: Build and audit every unit, compare with fv-nginx's audits
+        env:
+          FV_NO_REUSE: ${{ github.event_name != 'pull_request' && '1' || '' }}
         run: nix develop --impure .#nginx --command make -C implementations/nginx -k -j3
+      - uses: actions/cache/save@v4
+        if: always() && github.event_name != 'pull_request'
+        with:
+          path: implementations/nginx/_build
+          key: nginx-build-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
       - name: Port integrity (files byte-identical to the fv-nginx commit recorded in units.tsv)
         if: always()
         run: python3 scripts/nginx-port/check-port.py

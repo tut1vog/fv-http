@@ -7,13 +7,27 @@
 #      the nginx 1.31.10 source tree in $NGINX_SRC (tools/nginx-src.sh);
 #   3. generate theories/X.v from c/X.c with clightgen for every module X the
 #      theories name (the Clight AST is generated, as in fv-nginx);
-#   4. compile every .v, then audit the statements of result.json (tools/audit.py).
+#   4. compile every .v, then audit the statements of result.json (tools/audit.py);
+#   a unit whose inputs are unchanged since its last passing build is reused (below).
 # Toolchain: `nix develop .#nginx` (Rocq 9.1.1, VST 2.17, CompCert 3.18 arm64-macosx).
 # usage: tools/build-unit.sh UNIT
 set -eu
 U=$1
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 B=$ROOT/_build/$U
+# Reuse (CI caches _build/): the stamp is the unit's units.tsv rows (every
+# file it stages, with its sha256), the toolchain lock, the pinned nginx
+# source, this script and the audit tool.  A unit whose stamp equals the one
+# its last passing build recorded is not rebuilt: its audit line is printed
+# again.  FV_NO_REUSE=1 (pushes to main) rebuilds every unit from scratch.
+STAMP=$({ awk -F'\t' -v u="$U" '$1 == u' "$ROOT/units.tsv"
+          cat "$ROOT/../../flake.lock" "$ROOT/tools/nginx-src.sha256" "$ROOT/tools/build-unit.sh" "$ROOT/tools/audit.py"
+        } | sha256sum | cut -d' ' -f1)
+if [ -z "${FV_NO_REUSE:-}" ] && [ -f "$B/.stamp" ] && [ "$(cat "$B/.stamp")" = "$STAMP" ] && [ -f "$B/audit.line" ]; then
+  echo "$U: inputs unchanged since its last passing build (stamp $STAMP), audit reused"
+  cat "$B/audit.line"
+  exit 0
+fi
 rm -rf "$B"; mkdir -p "$B/theories" "$B/c" "$B/scripts"
 awk -F'\t' -v u="$U" '$1 == u && $2 != "not-ported" && $2 != "replaced" && $2 != "difftest" { print $2 "\t" $3 "\t" $4 "\t" $5 }' "$ROOT/units.tsv" |
 while IFS="$(printf '\t')" read -r role orig ported sum; do
@@ -49,4 +63,6 @@ done
 rocq makefile -f _CoqProject.check -o Makefile.check
 ulimit -s 65520 2>/dev/null || true
 make -f Makefile.check ${MAKE_JOBS:+-j$MAKE_JOBS}
-python3 "$ROOT/tools/audit.py" "$B"
+python3 "$ROOT/tools/audit.py" "$B" > "$B/audit.line" || { cat "$B/audit.line"; exit 1; }
+cat "$B/audit.line"
+echo "$STAMP" > "$B/.stamp"

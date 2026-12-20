@@ -115,6 +115,8 @@ CI 在全新的 GitHub Actions 机器上检出本仓库并完成构建，环境�
 - 修改 HTTP 理论：`dune build` 只编译核心理论、协议层模型、nginx 纯模型与桥接，不重编任何 VST 证明。
 - 单个实现的代码层证明：`make -C implementations/nginx U=<单元>`、`make -C implementations/haproxy`、`make -C implementations/curl`，各用自己的工具链。
 - 全量：上面各项之和，CI 中是 `build` 与三个 `*-vst` 任务并行。
+- 复用：`tools/build-unit.sh` 给每个单元算一个输入戳（该单元在 `units.tsv` 中的全部行及其 sha256、`flake.lock`、`tools/nginx-src.sha256`、构建与审计脚本）。戳与上次通过的构建相同的单元不重编，直接复用它的审计行。CI 中 `nginx-vst` 在推到 main 时设 `FV_NO_REUSE=1`，全部单元从头构建并保存 `_build` 缓存；PR 恢复 main 的缓存，只重编它改到的单元。
+- 合并规则（2026-12-20 起）：本仓库的 VST 证明 PR，在本地对所改单元做带审计的单元构建（`tools/build-unit.sh`，审计 ok 或与基准相同）且其余 CI 任务通过后即可合并；完整的 `nginx-vst` 由合并后推到 main 的那次运行补跑，失败按回归处理。
 
 ## 7. 维护与后续
 
