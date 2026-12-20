@@ -91,7 +91,7 @@ Qed.
 Lemma req_to_parse P G S k :
   sinv S ->
   req_mem P G S k |-- parse_rep G S * rest_rep G S * iter_sepcon el_rep (s_els S) *
-    hin_rep G (s_h S) * ob_rep (s_ob S) * RR P k.
+    hin_rep G (s_h S) * ob_rep (s_ob S) * RR P G (b_ptr (s_buf S)) k.
 Proof.
   intros (Pb & Pbp & Hpos & Hlast & Hcap & Htl & _).
   unfold req_mem.
@@ -114,7 +114,7 @@ Lemma parse_to_req P G S S' k :
   s_hst S' = s_hst S -> s_lv S' = s_lv S -> s_els S' = s_els S ->
   s_h S' = s_h S -> s_ob S' = s_ob S ->
   parse_rep G S' * rest_rep G S * iter_sepcon el_rep (s_els S) *
-    hin_rep G (s_h S) * ob_rep (s_ob S) * RR P k |-- req_mem P G S' k.
+    hin_rep G (s_h S) * ob_rep (s_ob S) * RR P G (b_ptr (s_buf S)) k |-- req_mem P G S' k.
 Proof.
   intros (Pb & Pbp & Hpos & Hlast & Hcap & Htl & _) EB Hp' E1 E2 E3 E4 E5 E6 E7 E8 E9.
   unfold req_mem, req_fields, parse_rep, rest_rep, buf_rep, pre_of. cbn [pfx_at prefix].

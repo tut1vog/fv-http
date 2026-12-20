@@ -60,7 +60,7 @@ Proof.
     sep_apply (frame_close P G _ngx_fmt_too_many fmt_too_many ltac:(fmt_in)).
     forward_call (G, set_ling (vi 1) (set_cnt (s_cnt S2 + 1) D), k, (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 494,
                   (l ++ evs_of its ++ e1) ++ [EvLog LOG_INFO (g_gv G _ngx_fmt_too_many) LA0], g, @nil val).
-    { unf. rsimpl. unfold pend_rep; simpl iter_sepcon. cancel. }
+    { unf. rsimpl. unfold pend_rep, cv_recv; simpl iter_sepcon; cbn [fst snd]. cancel. }
     Intros cv.
     forward.
     set (e2 := [EvLog LOG_INFO (g_gv G _ngx_fmt_too_many) LA0; EvFinalize 494]).
@@ -83,6 +83,7 @@ Proof.
     forward_if; [| bad]. unfold conn_rep, conn_val. Intros rd rv pl er.
     forward_call (G, set_lv lv (set_cnt (s_cnt S2 + 1) D), k2, (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 500,
                   (l ++ evs_of its ++ e1) ++ [EvPush nullval], g, @nil val).
+    { unfold cv_recv; cbn [fst snd]. cancel. }
     Intros cv.
     forward.
     set (e2 := [EvPush nullval; EvClose 500]).

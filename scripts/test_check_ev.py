@@ -713,7 +713,39 @@ def m_f07_impl_r3b_above_layers(d):
     frozen_edit(d, "implementation-2.json", f)
 
 
-MUTATIONS = [m_cmp_changed, m_cmp_questions, m_cmp_b0_formal, m_cmp_b1_internal, m_cmp_b1_eng_in_b0, m_cmp_b1_proof,
+def own_links(d, fn):
+    """Give the test copy its own contract-links.tsv (the rest of implementations/ stays linked)."""
+    impl = os.path.join(d, "implementations")
+    os.unlink(impl)
+    os.makedirs(os.path.join(impl, "nginx"))
+    src = os.path.join(ROOT, "implementations")
+    for f in os.listdir(src):
+        if f != "nginx":
+            os.symlink(os.path.join(src, f), os.path.join(impl, f))
+    for f in os.listdir(os.path.join(src, "nginx")):
+        if f != "contract-links.tsv":
+            os.symlink(os.path.join(src, "nginx", f), os.path.join(impl, "nginx", f))
+    with open(os.path.join(src, "nginx", "contract-links.tsv"), encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    with open(os.path.join(impl, "nginx", "contract-links.tsv"), "w", encoding="utf-8") as f:
+        f.write("\n".join(fn(lines)) + "\n")
+
+
+def m_links_demoted(d):
+    # a frozen record is a snapshot; the register may become stronger, never weaker than it
+    own_links(d, lambda ls: [l.replace("\tL2\t", "\tA\t") if l.startswith("CL03\t") else l for l in ls])
+
+
+def m_links_edge_dropped(d):
+    own_links(d, lambda ls: [l for l in ls if not l.startswith("CL04\t")])
+
+
+def p_links_promoted(d):
+    # promoting an A edge to L2 after the record was frozen must not invalidate the frozen evaluation
+    own_links(d, lambda ls: [l.replace("\tA\t", "\tL2\t") if l.startswith("CL08a\t") else l for l in ls])
+
+
+MUTATIONS = [m_links_demoted, m_links_edge_dropped, m_cmp_changed, m_cmp_questions, m_cmp_b0_formal, m_cmp_b1_internal, m_cmp_b1_eng_in_b0, m_cmp_b1_proof,
              m_cmp_not_monotone, m_cmp_none_but_stronger, m_cmp_theory_superseded, m_cmp_explanatory_n1,
              m_cmp_assurance_not_stronger, m_cmp_no_own_evidence, m_cmp_same_evidence, m_cmp_negative_not_refuted,
              m_cmp_cost_no_commit, m_cmp_cost_unknown_no_reason, m_v5_forbidden_claim,
@@ -738,7 +770,7 @@ MUTATIONS = [m_cmp_changed, m_cmp_questions, m_cmp_b0_formal, m_cmp_b1_internal,
              m_empirical, m_theoretical, m_unconditional, m_drop_round, m_frozen_result,
              m_prior_sample, m_no_evidence, m_dup, m_summary]
 
-ACCEPT = [p_r3_without_r2]
+ACCEPT = [p_r3_without_r2, p_links_promoted]
 
 
 def main():

@@ -77,7 +77,7 @@ Proof.
                   ((l ++ evs_of its ++ e1) ++ [EvPush p]) ++ [EvPnalloc nullval], g, [p]).
     { unfold S_nul. unf. rsimpl. rewrite E1, E2, E3, E4, E5, E6. unfold set_pos, nul_bufs.
       cbn [b_ptr b_base b_cap b_bs b_tl b_pos]. rewrite Hb0, Hd0. cbn [optz]. subst bs1. unfold b_last; cbn [b_bs]. rewrite ?Zlength_upd_Znth.
-      unfold pend_rep; simpl iter_sepcon. cancel. }
+      unfold pend_rep, cv_recv; simpl iter_sepcon; cbn [fst snd]. cancel. }
     Intros cv.
     forward.
     set (e2 := [EvPush p; EvPnalloc nullval; EvClose 500]).

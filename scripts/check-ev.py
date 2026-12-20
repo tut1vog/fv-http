@@ -30,7 +30,7 @@ EV-III（docs/ev-protocol-v3.md）另加：
      分别评价，不比较高低，系统保证由 min 组合得到；docs/ev-v3.md 的汇总块与数据一致。
 
 EV-IV（docs/ev-protocol-v4.md）另加：
- 17. implementation.json：层、依赖边、合同统计（与 nginx 的 tsv 一致）、路径上有非内核边时组合层
+ 17. implementation.json：层、依赖边、合同统计（未冻结时与 nginx 的 tsv 一致；冻结后是评价时的快照，tsv 只能更强）、路径上有非内核边时组合层
      不得 ESTABLISHED；整文件冻结；
  18. EV-F06：R3 = min(R3a, R3b, R3c, R3d)，R3 至少 CONDITIONAL 时须登记四个维度；
  19. 来源可以 supersedes 旧来源；
@@ -132,6 +132,7 @@ PRECISION_DIMS = ["quantifier", "scope", "premises", "conclusion"]
 INC_TYPES = ["THEORY_CANDIDATE", "EXPLANATORY", "ASSURANCE", "CONDITIONAL_ASSURANCE", "NEGATIVE", "NONE"]
 V5_FORBIDDEN = ["受控实验", "效率提升", "更快发现"]
 V5PLUS = ("v5",)
+LINK_RANK = {"A": 0, "L1": 1, "L2": 2, "L3": 3}
 EDGE_KINDS = ["kernel", "source_scan", "shared_source", "manual", "premise"]
 R3_PARTS = ["R3a", "R3b", "R3c", "R3d"]
 ALIGN = ["same", "different", "unknown", "n/a", "bridged"]
@@ -208,7 +209,7 @@ def _impl_index():
     if _impl_files is None:
         _impl_files = {}
         base = os.path.join(ROOT, "implementations")
-        for d, _, fs in sorted(os.walk(base)):
+        for d, _, fs in sorted(os.walk(base, followlinks=True)):
             if "/_build" in d or "/.git" in d:
                 continue
             for f in sorted(fs):
@@ -614,6 +615,11 @@ def main():
 
     # --- implementation assurance (EV31-EV40) ---
     iaids = set()
+    try:
+        with open(os.path.join(EV, "freeze.json"), encoding="utf-8") as f_:
+            frozen_reg = set(json.load(f_).get("files", {}))
+    except (OSError, ValueError):
+        frozen_reg = set()
     for iname, impl in impls:
         ipref = "IA-" if iname == "implementation.json" else "IA" + re.findall(r"\d+", iname)[0] + "-"
         strict = impl.get("protocol") in V5PLUS
@@ -652,8 +658,14 @@ def main():
                 err(f"{lid}: CONDITIONAL must list its external assumptions")
             if L_.get("composed") and L_.get("rating") == "ESTABLISHED" and nonkernel:
                 err(f"{lid}: a composed layer cannot be ESTABLISHED while the main path has non-kernel edges ({', '.join(nonkernel)})")
-        # contract statistics must match the nginx registers (EV35)
+        # contract statistics against the nginx registers (EV35).  A record that is not yet frozen must match
+        # the registers exactly.  A frozen record is a snapshot of the registers when it was evaluated: later
+        # proof work may only strengthen them (more contracts proved, call edges at a higher level), and the
+        # record keeps its snapshot values; crediting the stronger state needs a new round.  A register that
+        # becomes weaker than a frozen record (an edge dropped or demoted, a proof removed) is an error,
+        # because the frozen evaluation would then over-claim.
         ct = impl.get("contracts", {})
+        snap = "evidence/ev/" + iname in frozen_reg
         try:
             rows = [l.rstrip("\n").split("\t") for l in open(os.path.join(NGX, "callee-contracts.tsv"), encoding="utf-8")
                     if l.strip() and not l.startswith("#")]
@@ -661,20 +673,34 @@ def main():
             pb = [r[hdr.index("where")] for r in rows]  # where: in_port | fv-nginx | -
             got = {"ideals_total": len(rows), "proved_in_port": pb.count("in_port"),
                    "proved_fv_nginx_not_ported": pb.count("fv-nginx"), "unproved": pb.count("-")}
-            for k, v in got.items():
-                if ct.get(k) != v:
-                    err(f"{iname}: contracts.{k} = {ct.get(k)}, callee-contracts.tsv gives {v}")
+            if not snap:
+                for k, v in got.items():
+                    if ct.get(k) != v:
+                        err(f"{iname}: contracts.{k} = {ct.get(k)}, callee-contracts.tsv gives {v}")
+            else:
+                rec_proved = (ct.get("proved_in_port") or 0) + (ct.get("proved_fv_nginx_not_ported") or 0)
+                if (ct.get("ideals_total") or 0) != rec_proved + (ct.get("unproved") or 0):
+                    err(f"{iname}: contracts do not add up: ideals_total != proved_in_port + proved_fv_nginx_not_ported + unproved")
+                if got["ideals_total"] < (ct.get("ideals_total") or 0) or got["proved_in_port"] < (ct.get("proved_in_port") or 0) \
+                        or got["proved_in_port"] + got["proved_fv_nginx_not_ported"] < rec_proved:
+                    err(f"{iname}: callee-contracts.tsv is now weaker than the frozen snapshot ({got} < {ct})")
             links = [l.rstrip("\n").split("\t") for l in open(os.path.join(NGX, "contract-links.tsv"), encoding="utf-8") if l.strip()]
             lh, links = links[0], links[1:]
+            live = {r[lh.index("edge")]: r[lh.index("level")] for r in links}
             bylevel = {}
-            for r in links:
-                bylevel.setdefault(r[lh.index("level")], []).append(r[lh.index("edge")])
-            for lv_, es in bylevel.items():
-                if sorted(ct.get("links", {}).get(lv_, [])) != sorted(es):
-                    err(f"{iname}: contracts.links.{lv_} does not match contract-links.tsv ({', '.join(es)})")
-            if ct.get("links", {}).get("L3"):
-                if sorted(ct["links"]["L3"]) != sorted(bylevel.get("L3", [])):
-                    err(f"{iname}: contracts.links.L3 does not match contract-links.tsv")
+            for e_, lv_ in live.items():
+                bylevel.setdefault(lv_, []).append(e_)
+            if not snap:
+                for lv_ in set(bylevel) | set(ct.get("links", {})):
+                    if sorted(ct.get("links", {}).get(lv_, [])) != sorted(bylevel.get(lv_, [])):
+                        err(f"{iname}: contracts.links.{lv_} does not match contract-links.tsv ({', '.join(bylevel.get(lv_, []))})")
+            else:
+                for lv_, es in ct.get("links", {}).items():
+                    for e_ in es:
+                        if e_ not in live:
+                            err(f"{iname}: frozen call edge {e_} no longer in contract-links.tsv")
+                        elif LINK_RANK.get(live[e_], -1) < LINK_RANK.get(lv_, -1):
+                            err(f"{iname}: call edge {e_} is {live[e_]} in contract-links.tsv, weaker than the frozen {lv_}")
         except (OSError, ValueError, IndexError) as e:
             err(f"{iname}: cannot read the nginx contract registers ({e})")
         r3 = impl.get("r3", {})

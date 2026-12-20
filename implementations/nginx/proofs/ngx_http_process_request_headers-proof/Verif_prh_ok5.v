@@ -170,7 +170,7 @@ Proof.
       SEP (ev_rep G (vi 0); frame_rep P G;
            ghost_var gsh1 (((l ++ evs_of its ++ e1) ++ [EvPush p]) ++ [EvPnalloc q]) g; RW P g;
            if rc =? 0
-           then req_mem P G S' k' * srv_rep G (s_cf S') * conn_rep G
+           then req_mem P G S' k' * srv_rep G (s_cf S') * conn_rep P G
            else (EX cv : reptype tconn, data_at Tsh tconn cv (g_c G)) * (EX C : cf, srv_rep G C))).
     { fw. fw.
       forward_call (Sst, s_els D, E, off, k, ((l ++ evs_of its ++ e1) ++ [EvPush p]) ++ [EvPnalloc q], g).
