@@ -959,7 +959,7 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSCompose.integ_not_policy`、`first_only_not_policy`、`contract_needs_class`、`contract_needs_keeps` | `Integ` 单独不保持策略；只检查首条不够；去掉写出类或 `Keeps` 条件后组合失败 | 见证（`bool`） |
 | `PSCompose.integ_comp`、`prefixr_comp`、`integ_chain`、`policy_chain` | 第一跳输出落在第二跳写出类中（`Outputs`）时，`Integ` 沿链组合，关系为 `IPCompose.comp`；有限链上关系自反传递时同样成立 | `Outputs` |
 | `PSCompose.integ_comp_needs_outputs` | 两跳各自有 `Integ`，缺少 `Outputs` 时链不再有 `Integ` | 见证（`bool`） |
-| `PSH1Compose.nosmuggle_iff_integ`、`compose_integ` | `Refine.NoSmuggle F be` 恰是对每个燃料的 `Integ F (是其视图)`；`Refine.compose` 的这一形式 | — |
+| `PSH1Compose.integ_iff_nosmuggle`、`integ_of_compose` | `Refine.NoSmuggle F be` 恰是对每个燃料的 `Integ F (是其视图)`；`Refine.compose` 的这一形式 | — |
 | `PSH1Compose.host_integ_spec`、`host_integ_ngx`、`validation_each_safe_integ`、`host_policy_scope` | `TwoHop.pair_hosts` 是 Host 关系上的 `Integ`；`validation_each_safe` 由 `integ_policy` 推出，只覆盖 Host 校验性质 | `qw_ok_ctl` |
 
 # 附录 A：早期主定理的完整陈述

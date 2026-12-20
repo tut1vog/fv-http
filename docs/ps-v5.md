@@ -57,7 +57,7 @@ L1 与 L2、L3 的区别是关键：L1 比较两个读方对**同一输入**的�
 
 | 类别 | 含义 | 形式 |
 | --- | --- | --- |
-| G1 边界完整性 | 下游读出的消息序列是上游转发序列的前缀 | `Refine.NoSmuggle`；`PSCompose.Integ W R h`，`R` 取「是其视图」（`PSH1Compose.nosmuggle_iff_integ`） |
+| G1 边界完整性 | 下游读出的消息序列是上游转发序列的前缀 | `Refine.NoSmuggle`；`PSCompose.Integ W R h`，`R` 取「是其视图」（`PSH1Compose.integ_iff_nosmuggle`） |
 | G2 请求完整性 | 逐条消息在某个观察关系下与转发的一致 | `PSCompose.Integ W R h`，`R` 为内容关系（例如 `host_rel_spec`、`req_sim`） |
 | G3 策略保持 | 上游对每条转发消息检查过的策略，在下游的观察上仍成立 | `PSCompose.PolicyPres W P P' h`；`TwoHop.validation_each_safe`、`Waf.waf_no_bypass` |
 | G4 端到端意图保持 | 整条链的转换保持请求意图 | `IPXComp.xc_chain_sound`、`IPCompose.ip_exact_comp` |
@@ -71,7 +71,7 @@ L1 与 L2、L3 的区别是关键：L1 比较两个读方对**同一输入**的�
 | 从 | 到 | 状态 | 依据 |
 | --- | --- | --- | --- |
 | L1（同一输入） | G1（经过转发） | ⇏ 不直接适用；作为组合前提 `UNKNOWN` | L1 不涉及前端写出；PS-I PS09：转发链安全需要配对定理，不由两两唯一性推出；`PSConform.coagree_not_transitive`（PS-F11） |
-| L2 ∧ L3 | G1 | ⇒ | `Refine.compose`；`PSH1Compose.compose_integ` |
+| L2 ∧ L3 | G1 | ⇒ | `Refine.compose`；`PSH1Compose.integ_of_compose` |
 | L2 ∧ L3（低估写出类） | G1 | ⇏ | `Refine.under_approx_front_unsound` |
 | G1 / G2（`Integ W R h`） | G3 | ⇏ | `PSCompose.integ_not_policy`：关系可能丢失策略关心的信息 |
 | G2 ∧ `Keeps P P' R` | G3 | ⇒ | `PSCompose.integ_policy` |
@@ -107,8 +107,8 @@ L1 与 L2、L3 的区别是关键：L1 比较两个读方对**同一输入**的�
 > 若前端只写出 `W` 中的消息且每条都满足策略 `P`，后端在 `W` 上有 `Integ W R h`，并且 `R` 把 `P` 带到 `P'`（`Keeps P P' R`），则后端观察到的每条消息都满足 `P'`。
 
 - 这是**充分条件**。`Keeps` 在「对所有满足 `Integ W R` 的跳都成立」的意义下也是**必要条件**（`keeps_iff_all_hops`，前提是消息类型上相等可判定）；对某一个具体的跳，`Keeps` 不必要。
-- 已有定理是它的实例：`Refine.NoSmuggle` 恰是 `Integ`（`nosmuggle_iff_integ`，充要）；`TwoHop.pair_hosts` 是 Host 关系上的 `Integ`（`host_integ_spec`、`host_integ_ngx`）；`validation_each_safe` 由 `integ_policy` 重新推出（`validation_each_safe_integ`），所需的 `Keeps` 成立是因为策略只是 Host 值的函数（`host_policy_scope`）。
-- 单跳的 G1 由 L2 ∧ L3 推出（`compose_integ`），不由 L1 推出。
+- 已有定理是它的实例：`Refine.NoSmuggle` 恰是 `Integ`（`integ_iff_nosmuggle`，充要）；`TwoHop.pair_hosts` 是 Host 关系上的 `Integ`（`host_integ_spec`、`host_integ_ngx`）；`validation_each_safe` 由 `integ_policy` 重新推出（`validation_each_safe_integ`），所需的 `Keeps` 成立是因为策略只是 Host 值的函数（`host_policy_scope`）。
+- 单跳的 G1 由 L2 ∧ L3 推出（`integ_of_compose`），不由 L1 推出。
 
 ## PS47 多跳组合保证
 

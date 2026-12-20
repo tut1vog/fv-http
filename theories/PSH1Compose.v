@@ -5,9 +5,9 @@
     protocol behaviour: every statement here restates an existing
     theorem in the vocabulary of [PSCompose].
 
-    - [nosmuggle_iff_integ]: [Refine.NoSmuggle F be] is exactly
+    - [integ_iff_nosmuggle]: [Refine.NoSmuggle F be] is exactly
       [PSCompose.Integ] on the class [F] with the relation "is the view
-      of", at every fuel.  [compose_integ]: [Refine.compose] in that form.
+      of", at every fuel.  [integ_of_compose]: [Refine.compose] in that form.
     - [host_integ_spec], [host_integ_ngx]: [TwoHop.pair_hosts] is
       [Integ] on [qw_ok_ctl] with the relation "same Host" (up to [sq]
       for the spec reader).
@@ -33,7 +33,7 @@ Proof. induction l; constructor; auto. Qed.
 Lemma forall2_view_inv {A B} (f : B -> A) os (l : list B) : Forall2 (fun o w => o = f w) os l -> os = map f l.
 Proof. induction 1; subst; cbn; f_equal; auto. Qed.
 
-Theorem nosmuggle_iff_integ (F : qwrite -> Prop) be :
+Theorem integ_iff_nosmuggle (F : qwrite -> Prop) be :
   Refine.NoSmuggle F be <->
   forall fuel, PSCompose.Integ F (fun o w => o = qw_view w) (Refine.observed be fuel).
 Proof.
@@ -46,10 +46,10 @@ Proof.
     split; [exact Hk|]. exact (forall2_view_inv _ _ _ E).
 Qed.
 
-Theorem compose_integ (F W : qwrite -> Prop) be :
+Theorem integ_of_compose (F W : qwrite -> Prop) be :
   (forall w, F w -> W w) -> Refine.gamma W be ->
   forall fuel, PSCompose.Integ F (fun o w => o = qw_view w) (Refine.observed be fuel).
-Proof. intros S G. apply nosmuggle_iff_integ. exact (Refine.compose F W be S G). Qed.
+Proof. intros S G. apply integ_iff_nosmuggle. exact (Refine.compose F W be S G). Qed.
 
 (** ** [TwoHop.pair_hosts] is [Integ] with the relation "same Host" *)
 
