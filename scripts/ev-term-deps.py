@@ -41,7 +41,13 @@ FLAGS = ["-R", "_build/default/theories", "FvHttp", "-R", "_build/default/implem
          "-R", "_build/default/common/compcert", "compcert.lib", "-R", "_build/default/implementations/nginx/bridge", "FvNgxBridge"]
 MODS = sorted({p.stem for p in (root / "implementations" / "nginx" / "bridge").glob("*.v")})
 SEP = re.compile(r"Corelib\.Init\.Datatypes\.tt\s*:\s*Corelib\.Init\.Datatypes\.unit\s*")
-ENTRY = re.compile(r"^([A-Za-z_][A-Za-z0-9_'.]*) :$", re.M)
+# An entry is a constant's name at the start of a line followed by " :".
+# Rocq puts the type on the same line when it fits and on the next lines
+# otherwise; ENTRY takes both.  ENTRY_ALONE is the narrower pattern that
+# scripts/impl-deps-term.py uses (name alone on its line); the record keeps
+# both counts so the difference is visible.
+ENTRY = re.compile(r"^([A-Za-z_][A-Za-z0-9_'.]*) :(?: |$)", re.M)
+ENTRY_ALONE = re.compile(r"^([A-Za-z_][A-Za-z0-9_'.]*) :$", re.M)
 
 
 def rocq(cmds):
@@ -66,6 +72,7 @@ def compute():
         if "Opaque constants:" not in part and "Transparent constants:" not in part:
             sys.exit(f"error: no constants listed for {r}")
         cs = set(ENTRY.findall(part))
+        alone = set(ENTRY_ALONE.findall(part))
         top = {}
         for c in cs:
             t = c.split(".", 1)[0]
@@ -77,6 +84,8 @@ def compute():
             "nginxfv_modules": sorted({c.split(".")[1] for c in cs if c.startswith("NginxFV.")}),
             "namespaces": dict(sorted(top.items())),
             "vst_or_clight_reached": any(c.startswith(("VST.", "compcert.cfrontend.", "compcert.common.")) for c in cs),
+            "diagnostics": {"entries": len(cs), "entries_name_alone": len(alone),
+                            "nginxfv_name_alone": sorted({c.split(".")[1] for c in alone if c.startswith("NginxFV.")})},
         }
     return {"roots": res, "watch": WATCH}
 
