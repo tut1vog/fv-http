@@ -623,6 +623,8 @@ alloc 的合同没有抽象记录（不像 `read_request_header` 的 `rec`），
 
 头部处理单元（CL08b）的 `req_mem` 同样不持有 `r->http_connection`、`*hc` 与缓冲区其余字段，`conn_rep` 持有整个连接（`c->pool` 可得）。CL2-06/07 之后，CL07b 第 1 条的问题已解决，alloc 合同也已取、还连接、`frame_rep` 与 `RW`，记录在后置条件中以 `|==>` 更新，`RR` 按 `G` 与缓冲区指针索引（可以持有 `*hc` 与缓冲区其余字段）；被调方内存的具体实例化是 CL2-08 的工作。两条边仍为 A。
 
+**CL08b 的阻塞点（CL2-08 分析，保留 A）**：头部处理单元的 alloc 合同在 NGX_OK 时承诺 `alloc_ok S S'`，其中含 `s_rl S + b_cap B' <= Int64.max_signed`（新缓冲区的字节计入 `r->request_length` 不溢出，调用方的 `rlok` 靠它）。被调方的函数体不读写 `request_length`，它的合同（`final`）推不出这一条，所以不能由被调方证明满足（即单元 `result.json` 的债务 (1)）。这个上界在 nginx 中是真的，但来自跨缓冲区的累计：每次搬移都要求 `hc->nbusy < num`，于是一个请求的头部字节总数不超过初始缓冲区加 `num * size`（加上 `hc->free` 中缓冲区的长度）。在单次调用的视角里无法得出，因为一次调用可以多次搬移。要连接 CL08b，调用方需要一个随 `hc->nbusy` 递减的预算：例如 `rp` 增加按 `RR` 状态下标 `k` 给出剩余容量的参数，`rlok` 改为 `s_rl S + (b_cap - cs S) + 预算(k) <= Int64.max_signed`，alloc 合同的前后置条件维持它（`Pc` 中 `k` 是 `nbusy`）。这样所有阶段证明中的 `rlok` 都要重验。按决定，CL08b 暂保留 A，先推进其他边。
+
 ### UL08：CL05 到 L2
 
 `parse_chunked` 与请求体 chunked 过滤器单元（过滤器单元含 chunked、length、discard 等四个函数）的 C 副本都把结构体声明换成 `#include "ngx_http_shim.h"`，函数体不变。
@@ -646,7 +648,7 @@ UL 之后 8 条边中 5 条是 L2，其余 3 条的布局障碍已消除，剩�
 | CL2-03 | 已链接合同的可满足性见证，写明未覆盖的部分 | 全局部分完成：CL03、CL06、CL07a、CL04、CL07b 的全局资源由链接后程序的初始全局量推出（CL07b 的 `ngx_rrh_fmt_closed` 除外）（CL05 的被调方不持有全局量）；外部全局量、经指针交给的对象、抽象谓词未覆盖 | `GlobWit.v`、`SatReqLine.v`、`SatHeader.v`，`sat-matrix.tsv`，`compare-shims.py --check` |
 | CL2-04、CL2-05 | 扩充请求行单元的资源表示，完成 CL08a 的 L2 链接 | 未开始（义务见「CL08 的证明义务」） | |
 | CL2-06、CL2-07 | 扩充头部处理单元的资源表示与保持条件，完成 CL07b | 完成：CL07b 为 L2（见「CL07b 的证明义务」） | `LinkReadHeaderB.v`、`RdRes.v`、`PrhDefs.v` |
-| CL2-08 | 完成 CL08b | 合同已扩充（`RR` 的索引、`RX`、记录的 `|==>` 更新），链接未完成，A | |
+| CL2-08 | 完成 CL08b | 合同已扩充（`RR` 的索引、`RX`、记录的 `|==>` 更新）；链接需要随 `hc->nbusy` 递减的 `request_length` 预算，暂保留 A（见「CL08b 的阻塞点」） | |
 | CL2-09 | 相关单元提升到 `ShimEnv`，回归已有链接 | 未开始 | |
 | CL2-10 | 合同矩阵、可满足性矩阵、可信基审计 | 未开始 | |
 
