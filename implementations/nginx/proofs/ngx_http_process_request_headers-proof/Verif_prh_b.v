@@ -17,7 +17,7 @@ Local Open Scope logic.
 Ltac change_compspecs_warning A cs cs' ::= idtac.
 Ltac tcs := solve [entailer!; first [apply isptr_is_pointer_or_null; auto | auto]].
 Ltac fw := forward; try tcs.
-Ltac unf := unfold req_mem, req_fields, prefix_fields, buf_rep, buf_val.
+Ltac unf := unfold req_mem, req_fields, pfx_fields, buf_rep.
 Ltac skip_if :=
   match goal with |- semax _ (PROPx ?P (LOCALx ?Q (SEPx ?R))) _ _ =>
     forward_if (PROPx P (LOCALx Q (SEPx R))); [ discriminate | forward; entailer! | ] end.
@@ -98,12 +98,23 @@ Proof.
   unfold cscf_val. fw. fw.
   rewrite <- (pre_of_eq S2 Hs2).
   pose proof (parse_pre S2 Hs2 Hl2) as (Hlc & Hh & Hi & Hn & Elc).
+  (* [*r]'s and [*b]'s fields as the callee's unit has them *)
+  assert_PROP (@field_compatible CompSpecs treq (DOT _main_conf) (g_r G)) as FCr0 by entailer!.
+  assert (FCr : @field_compatible CompSpecs treq [] (g_r G))
+    by (apply field_compatible_cons in FCr0; simpl in FCr0; tauto).
+  assert_PROP (@field_compatible CompSpecs tbuf (DOT _pos) (b_ptr (s_buf S2))) as FCb0 by entailer!.
+  assert (FCb : @field_compatible CompSpecs tbuf [] (b_ptr (s_buf S2)))
+    by (apply field_compatible_cons in FCb0; simpl in FCb0; tauto).
+  rewrite <- (req_at_cross _ _ _ _ _ _ _ _ FCr).
+  rewrite (fx_pos _ _ FCb), (fx_last _ _ FCb).
   forward_call (Tsh, Tsh, Tsh, g_sh G, g_r G, b_ptr (s_buf S2), b_base (s_buf S2), b_bs (s_buf S2),
                 b_pos (s_buf S2), c_au (s_cf S2), c_fx S2, st (s_m S2), hsh (s_m S2) mod 2 ^ 64,
                 idx (s_m S2), c_lc (s_m S2), optz (hns (s_m S2)), g_gv G).
   { change (PH.f_up (c_fx S2)) with nullval. cancel. }
   change (PH.f_up (c_fx S2)) with nullval.
   destruct (parse_link S2 Hs2 Hl2) as (Erc & Erq & Epos & Ebuf & E1 & E2 & E3 & E4 & E5 & E6 & E7).
+  rewrite (req_at_cross _ _ _ _ _ _ _ _ FCr).
+  rewrite <- (fx_pos _ _ FCb), <- (fx_last _ _ FCb).
   fold (c_phl S2). unfold b_last in Epos. rewrite Erc, Erq, Epos.
   forward.
   assert (Hp3 : 0 <= b_pos (s_buf (after S2 (parse_of S2))) <= b_last (s_buf S2)).

@@ -24,16 +24,21 @@ Definition rest_rep (G : gl) (S : rs) : mpred :=
   field_at Tsh tbuf (DOT _end) (offset_val (b_cap B) (b_base B)) (b_ptr B) *
   data_at Tsh (tarray tuchar (b_cap B - b_last B)) (b_tl B) (offset_val (b_last B) (b_base B)).
 
+(** What the parser sees, in the terms of this unit: the ten fields of
+    [*r] ([pfx_at]), [b->pos], [b->last] and the bytes up to [b->last]
+    (the callee's unit's [data_at] for the array: an array of bytes is
+    the same in both). *)
 Definition parse_rep (G : gl) (S : rs) : mpred :=
   let B := s_buf S in
-  PH.dat Tsh PH.treq (pre_of S) (g_r G) *
-  PH.dat Tsh PH.tbuf (offset_val (b_pos B) (b_base B), offset_val (b_last B) (b_base B)) (b_ptr B) *
+  pfx_at Tsh (pre_of S) (g_r G) *
+  field_at Tsh tbuf (DOT _pos) (offset_val (b_pos B) (b_base B)) (b_ptr B) *
+  field_at Tsh tbuf (DOT _last) (offset_val (b_last B) (b_base B)) (b_ptr B) *
   PH.dat Tsh (tarray tuchar (Zlength (b_bs B))) (map Vubyte (b_bs B)) (b_base B).
 
 Lemma fc_req (G : gl) S :
   req_fields G S |-- !! @field_compatible CompSpecs treq [] (g_r G).
 Proof.
-  unfold req_fields, prefix_fields.
+  unfold req_fields, pfx_fields.
   sep_apply (field_at_compatible' Tsh treq (DOT _upstream) nullval (g_r G)).
   Intros. apply prop_right. destruct H as (? & ? & ? & ? & _). repeat split; auto.
 Qed.
@@ -92,9 +97,7 @@ Proof.
   unfold req_mem.
   assert_PROP (@field_compatible CompSpecs treq [] (g_r G)) as FC.
   { sep_apply (fc_req G S). entailer!. }
-  unfold req_fields, parse_rep, rest_rep, buf_rep, buf_val, pre_of.
-  rewrite (prefix_split _ _ _ _ _ _ _ _ _ _ _ _ FC).
-  rewrite buf_split.
+  unfold req_fields, parse_rep, rest_rep, buf_rep, pre_of. cbn [pfx_at prefix].
   assert (A1 : 0 <= b_last (s_buf S) <= b_cap (s_buf S)) by (unfold b_last in *; lia).
   assert (A2 : Zlength (map Vubyte (b_bs (s_buf S))) = b_last (s_buf S))
     by (rewrite Zlength_map; reflexivity).
@@ -114,14 +117,12 @@ Lemma parse_to_req P G S S' k :
     hin_rep G (s_h S) * ob_rep (s_ob S) * RR P k |-- req_mem P G S' k.
 Proof.
   intros (Pb & Pbp & Hpos & Hlast & Hcap & Htl & _) EB Hp' E1 E2 E3 E4 E5 E6 E7 E8 E9.
-  unfold req_mem, req_fields, parse_rep, rest_rep, buf_rep, buf_val, pre_of.
+  unfold req_mem, req_fields, parse_rep, rest_rep, buf_rep, pre_of. cbn [pfx_at prefix].
   rewrite E1, E2, E3, E4, E5, E6, E7, E8, E9, EB. unfold set_pos; cbn [b_ptr b_base b_cap b_bs b_tl b_pos].
   unfold b_last in *. cbn [b_bs] in *.
   assert_PROP (@field_compatible CompSpecs treq [] (g_r G)) as FC.
   { sep_apply (field_at_compatible' Tsh treq (DOT _main_conf) (g_mc G) (g_r G)).
     Intros. apply prop_right. destruct H as (? & ? & ? & ? & _). repeat split; auto. }
-  rewrite (prefix_split _ _ _ _ _ _ _ _ _ _ _ _ FC).
-  rewrite buf_split.
   rewrite <- arr_cross_uchar.
   assert (A1 : 0 <= Zlength (b_bs (s_buf S)) <= b_cap (s_buf S)) by lia.
   assert (A2 : Zlength (map Vubyte (b_bs (s_buf S))) = Zlength (b_bs (s_buf S)))

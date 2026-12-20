@@ -12,7 +12,7 @@ Local Open Scope logic.
 Ltac change_compspecs_warning A cs cs' ::= idtac.
 Ltac tcs := solve [entailer!; first [apply isptr_is_pointer_or_null; auto | auto]].
 Ltac fw := forward; try tcs.
-Ltac unf := unfold req_mem, req_fields, prefix_fields, buf_rep, buf_val.
+Ltac unf := unfold req_mem, req_fields, pfx_fields, buf_rep.
 Ltac rsimpl := cbn [s_buf s_m s_pf s_rl s_cnt s_ling s_hst s_lv s_cf s_els s_h s_ob set_h set_ob set_buf set_par set_rl
   set_cnt set_ling set_hst set_lv set_cf set_els] in *.
 
@@ -70,10 +70,10 @@ Proof.
   { (* pnalloc failed *)
     subst q.
     forward_if; [| bad].
-    unfold conn_rep.
+    unfold conn_rep, conn_val. Intros rd rv pl er.
     (* the element pushed is not stored: it goes with the request *)
     match goal with |- context [data_at Tsh telt ?v p] => sep_apply (data_at_data_at_ Tsh telt v p) end.
-    forward_call (G, S_nul S2 k1 m1 lv, k, (g_r G, (g_lg G, g_ct G)), 500,
+    forward_call (G, S_nul S2 k1 m1 lv, k, (g_r G, (rd, (rv, (g_lg G, (pl, (g_ct G, er)))))), 500,
                   ((l ++ evs_of its ++ e1) ++ [EvPush p]) ++ [EvPnalloc nullval], g, [p]).
     { unfold S_nul. unf. rsimpl. rewrite E1, E2, E3, E4, E5, E6. unfold set_pos, nul_bufs.
       cbn [b_ptr b_base b_cap b_bs b_tl b_pos]. rewrite Hb0, Hd0. cbn [optz]. subst bs1. unfold b_last; cbn [b_bs]. rewrite ?Zlength_upd_Znth.
