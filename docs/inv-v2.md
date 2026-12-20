@@ -38,9 +38,11 @@ INV-I（[`inv-v1.md`](inv-v1.md)）给出了单个迁移系统上的不变量、
 | 结构 `KStruct` | 状态的形状与长度关系 | `ESPool.PInv` 第一项（`p_next ≤ |p_reqs|`）、`ESRes.Sim` 中槽位数为 N |
 | 身份 `KIdent` | 某个键唯一确定一个对象 | `ESRes.RIds`、`ESShare.DispUnique`、`ESUnify.UAMOSub` |
 | 来源 `KProv` | 每个输出能追溯到一个输入并与它相关 | `ESPool.GlobalProvenance`、`ESRes.RProv`、`ESUnify.UProv` |
-| 边界 `KBound` | 单连接上的消息边界与投影合法 | `ESPool.LocalBoundary`、`ESUnify.ULocal` |
+| 边界 `KBound` | 单连接上的消息边界与投影合法 | `ESPool.LocalBoundary`、`ESUnify.USD`（本表原把 `ESUnify.ULocal` 列在这里，那是执行合法，INV21 已改为 `KExec`，见 [`inv-v3.md`](inv-v3.md) 第 1 节） |
 | 生命周期 `KLife` | 状态标志之间的蕴含、代次关系 | `ESPool.LifecycleIntegrity`、`ESUnify.ULife` |
 | 顺序 `KOrder` | 两个事件的先后 | `ESShare.ClientFIFO`、`ESUnify.UFifo` |
+| 执行合法 `KExec`（INV21 新增） | 状态由合法执行到达 | `ESUnify.ULocal` |
+| 语义一致 `KSem`（INV21 新增） | 读到的请求与转发的请求相关 | `ESUnify.USem` |
 | 授权 `KAuth` | 一个动作被允许的条件 | `ESRetry.SafeInv` 的授权条件；ES-V-D 中没有（`ESUnify.unify_no_auth`） |
 
 `INVCompose.inv_allk`：一族带类别的性质整体是不变量，当且仅当每个成员是；`INVCompose.inv_select`：按类选取仍是不变量。
