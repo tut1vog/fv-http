@@ -107,7 +107,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES260）
+## 7. 执行语义 ES（ES01–ES270）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -256,8 +256,16 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESBridgeIP.b2_foot`、`ESBridgeIP.b2_commit`、`ESBridgeIP.b2_unique`、`ESBridgeIP.b2_pos` | ES257（B2）：IP 足迹等于 ES 路由；提交、写、日志同位置；提交不重复 | `Scope` |
 | `ESBridgeIP.es260`、`ESBridgeIP.es259` | ES258–ES260：在 `ipu_h2` 的同一组见证上，IP 结论原样成立，加上 B1、B2 与逐提交的来源与请求一致；IP 具体实例上成立 | `ipu_h2` 的前提、`Scope` |
 | `ESBridgeIP.es260_nonempty` | SD140 执行在范围内，ES 交付两个请求，与 IP 解码一致 | 具体实例 |
+| `ESBridgeJoint.BridgeScope`、`ESBridgeJoint.bscope_iff` | ES261：适用范围等价于帧日志与配置数上的布尔判定，不含 ES 状态与模拟结论 | 无 |
+| `ESBridgeSim.ren_inj`、`ESBridgeJoint.es262_rename` | ES262：流号重命名在已打开的流上单射；第一个流 3 以 (0, 1, 1) 交付 | 无 / 具体实例 |
+| `ESBridgeSim.cr_idle`、`ESBridgeSim.cr_live`、`ESBridgeSim.kind_post`、`ESBridgeSim.sim_step` | ES263–ES265：具体状态机的接受推出 ES 核心启动、发送方自动机与窗口检查可行，后状态仍满足 `Inv` | `rsum ≤ W`、`limit ≤ lim` |
+| `ESBridgeJoint.es266`、`ESBridgeJoint.es266_prefix` | ES266：`H2Chain` 的每个可达状态（及其每个前缀）由 ES240 从 `bi0` 的一条 `ESBi.brun` 运行模拟，满足 `RInv`、`Inv`、`DInv` | `BridgeScope` |
+| `ESBridgeJoint.es267`、`ESBridgeJoint.es268` | ES267–ES268：ES250 联合状态可达，`xmap` 等于交付日志、键不重复、每项是具体流的完整消息；IP 的每个提交经同一具体流号对应到 `xmap` 中的同一请求 | `BridgeScope`；ES268 的最后一项要求该前缀上消息完整 |
+| `ESBridgeJoint.es269` | ES269：SD140 执行在 `BridgeScope` 内，ES250 联合状态的 `xmap` 与视图已计算 | 具体实例 |
+| `ESBridgeJoint.bound_rst`、`ESBridgeJoint.bound_win`、`ESBridgeJoint.bound_lim` | 边界：具体执行与 E1-B 接收方都接受、ES240 无运行的帧序列，分别对应 RST、窗口、并发条件 | 具体实例 |
+| `ESBridgeJoint.es270` | ES270：在 SD140 参数上合取 IP 与 E1-B（`ESBridgeIP.Concl`）、ES266、ES267、ES268 与 ES250 的 `XInv` | `ipu_h2` 的前提、`BridgeScope` |
 
-## 9. 统一不变量框架 INV（INV01–INV150）
+## 9. 统一不变量框架 INV（INV01–INV160）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -330,6 +338,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVX.SentOrd`、`INVX.sent_order` | INV137：同一后端连接、同一代次上，先写出的派发在更前的连接位置 | 无 |
 | `ESBridgeRun.RInv`、`ESBridgeRun.rinit_inv`、`ESBridgeRun.rinit_step`、`ESBridgeRun.rrun_rel` | INV141–INV143：跨模型对应不变量，初始成立，每接受一帧保持，ES 的一步在具体的一步存在时存在 | 字段块纪律 |
 | `ESBridgeRun.msg_rel` | INV144：ES 消息完整时具体输入的首部与正文 | 无 |
+| `ESBridgeSim.Inv`、`ESBridgeJoint.SimR`、`ESBridgeSim.inv_init`、`ESBridgeSim.dinv_init` | INV151–INV152：到 ES240 完整状态的模拟不变量，初始成立 | 无 |
+| `ESBridgeSim.inv_life`、`ESBridgeSim.inv_win`、`ESBridgeSim.post_inv` | INV154–INV156：生命周期、资源记账、交付日志 | 无 |
+| `ESBridgeSim.sim_run`、`ESBridgeSim.sim_bevs` | INV159：有限帧序列上保持模拟 | `no_rst`、`rsum ≤ W`、`limit ≤ lim` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
