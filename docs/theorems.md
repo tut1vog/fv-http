@@ -105,7 +105,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES150）
+## 7. 执行语义 ES（ES01–ES180）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -168,9 +168,36 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESGen.gen_src`、`ESGen.gen_queue` | 每个交付的响应恰有一个生成它的请求（后端记录给出）；生成来源与前端队列给出的对应一致 | 读方合同、报文合同 |
 | `ESGen.gen_e2e`、`ESGen.gen_e2e_full`、`ESGen.gen_owned` | 交给客户端 c 的响应恰有一个生成来源请求，且该请求由 c 发出（`Delivered e c ⇒ ∃! p, GeneratedFor e p ∧ Origin p c`）；经 INV-IV 的复合得到 | 读方合同、报文合同 |
 | `ESGenWitness.gen_full_run` | 中间与最终响应都由后端生成并交付给发出请求的客户端，另一请求未完成 | 具体实例 |
+| `ESBytes.bytes_proj`、`ESBytes.bytes_resp_proj`、`ESBytes.bread_enabled` | 字节层执行观察模拟到生成模型与响应模型；前端能执行的读取总是生成模型的读取 | 无 |
+| `ESBytes.binv`、`ESBytes.bread_exact`、`ESBytes.bread_fin` | 未读字节恰是已生成未读响应的写入；一次读取恰好消耗读位置上响应的写入并读回它（到 `eqv`），按解析结果更新队列与抽象模型一致 | 读方分帧合同、上下文一致、请求读方合同 |
+| `ESBytes.bytes_unread`、`ESBytes.bytes_tiling`、`ESBytes.bytes_owned` | 槽位字节流按响应切成首尾相接的区间，每个位置唯一属于一个已生成响应；未读字节从读位置那个响应的区间起点开始 | 同上；合格写入非空 |
+| `ESBytes.bytes_queue`、`ESBytes.bytes_e2e`、`ESBytes.bytes_e2e_full` | 生成来源与队列一致、端到端唯一归属、完整链在字节层成立，交付的解析结果与生成响应相关 | 同上 |
+| `ESBytes.stop_no_read`、`ESBytes.stop_persist` | 读方说不再按 HTTP 读之后，该槽位不再读取，直到重新打开 | 无 |
+| `ESBytesRFC.rfc_online`、`ESBytesRFC.resp_app`、`ESBytesRFC.rfc_read_written` | RFC 写方 `rser` 与参考读方 `spec_resp` 满足在线分帧合同：任意前缀上要么等待，要么读出所写响应并停在结尾；完整写入一定读出 | 写方合同 `rwok` |
+| `ESBytesRFC.written_exchange`、`ESBytesRFC.written_spec_exchange`、`ESBytesRFC.exchange_fin`、`ImplRRCorr.rr_written` | 依次写出的中间响应与最终响应恰是 RFC `Exchange`，各客户端 profile 与 ImplRR 的交换读方都读回它们 | 写方合同；ImplRR：`ExchangeRefines` |
+| `ESBytesRFC.rfc_tunnel_stops`、`ESBytesRFC.rfc_close_stops`、`ESBytesRFC.head_ctx_matters` | 101 与 “Connection: close” 之后读方停止；HEAD 的响应按 GET 读会吞掉下一个响应的字节 | 具体实例 |
+| `ESBytesWitness.bytes_full_run`、`ESBytesWitness.w_partial` | RFC 字节下的完整运行：100 与 200，分两次刷出，切开的响应在补齐前读不出 | 具体实例 |
 | `ImplRRCorr.rr_corr_owner`、`ImplRRCorr.rr_corr_partial` | nginx 响应路径（ImplRR）的交付满足同一对应：唯一归属、部分匹配 | ImplRR 的可达性 |
+| `ESTerm.reader_stop_next`、`ESTerm.reader_keep_next`、`ESTerm.stop_iff`、`ESTerm.readctx_unique`、`ESTerm.reader_stop_next_reach` | 读方返回停止则下一状态停止，返回继续则不停止；可达状态上读取上下文唯一 | 无；`reach` 版本：读方合同、上下文一致 |
+| `ESTerm.RdEof`、`ESTermRFC.online_not_eof`、`ESTerm.bread_cls_eof`、`ESTerm.bread_written_cls`、`ESTerm.cls_last` | 独立的 EOF 合同；分帧合同 `RdOnline` 推不出它；以关闭定界的响应只在后端关闭后读出、读走全部剩余字节、是连接上最后一个写入 | `RdEof`、读方合同、上下文一致 |
+| `ESTermRFC.rfc_eof`、`ESTermRFC.rfc_cd_eof`、`ESTermRFC.rfc_cd_waits`、`ESTermRFC.rfc_conn_class`、`ESTermRFC.rfc_stop_scope`、`ESTermRFC.rfc_connect_stops` | RFC 读方满足 `RdEof`，以关闭定界的响应在关闭前等待；停止恰好是关闭或隧道，隧道恰好是 101 或对 CONNECT 的 2xx | 无 |
+| `ESTerm.Drained`、`ESTerm.drained_run` | 后端已关闭且线上无字节时，在槽位重新打开前不再读取 | 无 |
+| `ESLife.blstat_spec`、`ESLife.blife_adv`、`ESLife.blife_run`、`ESLife.bterm_not_completed`、`ESLife.bterm_forever`、`ESLife.bdone_forever` | 请求生命周期（未派发、等待、部分、完成、终止）互斥完备，按 `INVOblig.ladv` 推进；终止的请求永不完成 | 无 |
+| `ESLife.quiet_req`、`ESLife.quiet_bytes`、`ESLife.term_causes`、`ESLife.assoc_stable`、`ESLife.reopen_isolates` | 关闭、回收、EOF、刷出、写入不改变请求状态；只有停止读取与清除槽位终止请求；交付与派发记录不变；重开后旧连接上的请求都在终态 | 无 |
+| `ESLife.done_e2e`、`ESLife.final_unique`、`ESLife.stop_residual` | 完成的请求恰有一个最终响应，从字节解析、为它生成、交给它的客户端；停止后的残留字节仍是 tiling，重开前不读 | 读方合同、上下文一致 `Hcx` |
+| `ESTermRFC.hcx_of_ieq`、`ESTermRFC.ht_hcx`、`ESTermRFC.ht_hcx_ip`、`ESTermRFC.ht_done_e2e`、`ESTermRFC.exchange_conn_class`、`ImplRRCorr.rr_conn_class` | `Hcx` 由 IP 意图等价推出；完整 HTTP 实例中 `Hcx` 成立，`done_e2e` 无额外前提；ImplRR 交换读方对停止的判定与 RFC 读方一致 | ImplRR：`ExchangeRefines` |
+| `ESTermWitness.ht_run_head`、`ESTermWitness.ht_run_close`、`ESTermWitness.ht_run_eof`、`ESTermWitness.ht_run_interim` | 完整 HTTP 字节运行：HEAD 加 GET 都完成；Connection: close 后第二个请求终止；提前 EOF 后请求在这条有限执行的终点仍在等待；两个中间响应后停止，请求终止而未完成 | 具体实例 |
+| `ESJoint.joint_trace`、`ESJoint.joint_req_resp` | 一条字节层执行同时投影为请求方向与响应方向的历史，终点是同一状态的两个分量；请求方向的历史恰是响应方向历史中的请求事件 | 无 |
+| `ESJoint.JId`、`ESJoint.id_exists`、`ESJoint.id_sub_unique`、`ESJoint.id_key_unique`、`ESJoint.id_commit`、`ESJoint.id_delivery`、`ESJoint.id_generated` | 提交 ↔ 派发位置 ↔（槽位，代次，序号）双向单射；后端提交、交付、生成的响应各自指向唯一的派发位置 | `id_generated`：`faithful_tr`、`accept_stable` |
+| `ESJoint.jstat`、`ESJoint.jstat_req`、`ESJoint.jstat_resp`、`ESJoint.jstat_spec` | 提交的六状态投影：未提交与排队只看请求方向，派发后看派发位置的 `ESLife.blstat` | 无 |
+| `ESJoint.joint_owner`、`ESJoint.joint_final_unique`、`ESJoint.queued_excl`、`ESJoint.dispatched_partition` | 每个交付恰属于一个已派发、由收件客户端发出的提交；至多一个最终响应；排队的提交没有派发、后端提交与交付；派发的提交恰处于等待、部分、完成、终止之一 | 无 |
+| `ESJoint.jstat_adv`、`ESJoint.jstat_run`、`ESJoint.terminal_stays` | 每一步、每条运行中提交的状态按 `INVJoint.jadv` 推进；终态保持 | 无 |
+| `ESJoint.quiet_close`、`ESJoint.close_bidir`、`ESJoint.wipe_bidir`、`ESJoint.stop_bidir`、`ESJoint.reopen_bidir` | 正常关闭不改变状态，关闭后重开前不再派发到该槽位；清除槽位恰好终止该槽位的未完成请求；读方停止使该槽位请求全部进入终态；重开后旧请求保持终态，新交付不属于旧请求 | 无 |
+| `ESJoint.drained_never_done`、`ESJoint.idle_forever`、`ESJoint.idle_reach` | 后端关闭且线上无字节时，派发到该槽位而未完成的请求在任何不重开的有限延长中不完成；从任何状态都有一条无限执行（空刷出），所有状态不变 | 空输入不读出响应 |
+| `ESJointWitness.jt_run_normal`、`ESJointWitness.jt_run_stopped`、`ESJointWitness.jt_run_eof` | 完整 HTTP：流水线中的完成、排队与未提交；读方停止后派发的请求从排队直接终止；提前 EOF 后请求在有限延长中不完成，并存在一条一直等待的无限执行 | 具体实例 |
+| `ESJointMain.es180_joint`、`ESJointMain.ht_joint_main` | 每个可达状态满足 `INVJLife.JInv`；完成的提交的最终响应从字节解析、为它生成、交给发出它的客户端；每个后端提交有唯一身份；任何延续中状态单调；完整 HTTP 实例中合同全部已证 | `faithful_tr`、`accept_stable`、`RdOnline`、`Hcx`；HTTP 实例：无 |
 
-## 9. 统一不变量框架 INV（INV01–INV40）
+## 9. 统一不变量框架 INV（INV01–INV70）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -195,10 +222,28 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVEvent.obs_trace_sim`、`INVEvent.trace_transfer`、`INVEvent.state_sim_not_trace` | 保持观察的模拟下每个具体历史有观察迹相同的抽象历史，迹性质迁移；只保持状态的模拟不迁移 | — |
 | `INVChain.owned_not_complete`、`INVChain.complete_not_owned`、`INVChain.amo_not_owned` | 存在、唯一、单射、完备、因果相互独立 | 具体实例 |
 | `INVChain.owned_comp`、`INVChain.amo_comp`、`INVChain.partial_comp`、`INVChain.order_comp`、`INVChain.owned_comp_many` | 两段部分对应的复合保持唯一归属；至多一次需要中间层唯一；顺序保持可复合 | — |
-| `INVChain.amo_comp_fails`、`INVChain.amo_terminal`、`INVChain.amo_chain2` | 至多一次在复合下不保持；终止事件唯一的条件 | 反例为具体实例 |
+| `INVChain.amo_comp_fails`、`INVChain.amo_terminal`、`INVChain.amo_chain2` | 中间层一对多时组合不再至多一次（两段都至多一次时保持，见 `amo_comp`）；限制到终态中间事件后恢复；两层链上的至多一次 | 反例为具体实例 |
 | `INVChain.owned_chain`、`INVChain.term_snoc`、`INVChain.term_snoc_fail` | 有限链上的唯一归属；终止唯一在扩展下的稳定与失效 | — |
 | `INVChain.owned_map`、`INVChain.owned_map_not_reflect`、`INVChain.partial_trace_transfer` | 观察投影保持唯一归属但不反射；部分对应经观察模拟迁移 | — |
+| `INVInterval.tiling_unique`、`INVInterval.tiling_cover`、`INVInterval.tiling_owned`、`INVInterval.tiling_order`、`INVInterval.tiling_mono` | 首尾相接的非空区间中，范围内每个位置恰好属于一个区间，区间顺序与索引一致 | — |
+| `INVInterval.overlap_not_unique`、`INVInterval.disjoint_not_cover`、`INVInterval.cover_not_tiling` | 唯一、覆盖、顺序互不蕴含 | 具体实例 |
+| `INVInterval.tiling_anchored`、`INVInterval.tiling_si` | 区间到 `SDGeneric` 的适配：读方区间是写方区间时得到结构完整性、排他性与唯一写方 | — |
+| `INVInterval.causal_comp`、`INVInterval.causal_two_clocks` | 中间事件共用一个时钟时因果先后可组合，两个时钟时不能 | 反例为具体实例 |
+| `INVInterval.amo_chain`、`INVInterval.amo_filter`、`INVInterval.amo_chain_terminal` | 至多一次沿任意长度链成立；各层限制到终态事件后，一对多的层也成立 | — |
+| `INVInterval.tiling_app`、`INVInterval.tiling_prefix`、`INVInterval.tiling_shift`、`INVInterval.segs_tiling`、`INVInterval.segs_at`、`INVInterval.merge_not_reflect` | 区间序列对扩展、前缀、平移稳定；拼接中的位置属于包含它的段；粗投影不反射来源 | — |
+| `INVInterval.obsfwdsim_compose`、`INVInterval.trace_transfer2` | 观察保持的前向模拟可复合，观察迹性质跨两层迁移 | 模拟由局部义务证明 |
+| `INVInterval.member_owns`、`INVInterval.foot_not_owns`、`INVInterval.owns_not_member` | 区间作为列表元素的包含、字节足迹的集合包含、锚点一致且足迹包含三者不同 | 反例为具体实例 |
+| `INVOblig.ostat_spec`、`INVOblig.oblig_partition`、`INVOblig.obligation_cases_dec`、`INVOblig.term_not_done` | 五个义务状态用 `Matched`、`Terminated`、`Open` 刻画，互斥且完备；终止不蕴含完成 | 关联可判定 |
+| `INVOblig.lclass_adv`、`INVOblig.ostat_ext`、`INVOblig.done_ext`、`INVOblig.ostat_revived`、`INVOblig.ladv_terminal`、`INVOblig.ladv_no_return`、`INVOblig.term_done_apart` | 状态按 `ladv` 推进；终止后无迟到回答（`NoLate`）时历史扩展保持推进，否则可被复活；完成与终止是终态，不回到等待 | `ostat_ext`：`NoLate` |
+| `INVOblig.pm_answer_born`、`INVOblig.pm_done_unique`、`INVOblig.settled_iff`、`INVOblig.chain_done`、`INVOblig.chain_term`、`INVOblig.chain_term_many` | 部分匹配与终止；结清当且仅当全在终态；两段链上一对一时完成与终止都传播，一对多时终止不传播 | 反例为具体实例 |
+| `INVOblig.final_amo_safety`、`INVOblig.nolate_safety`、`INVOblig.nolate_mono`、`INVOblig.settled_not_safety`、`INVOblig.settle_extend`、`INVOblig.next_decides` | 至多一个最终回答、终止后无迟到回答是安全性质；结清不是安全性质；每个有限历史可延长为结清，同一前缀可延长到完成或终止 | 反例为具体实例 |
+| `INVLife.rst_life`、`INVLife.adv_life`、`INVLife.close_life`、`INVLife.abort_life`、`INVLife.adv_finer`、`INVLife.bytes_life_star`、`INVLife.bytes_terminal_star`、`INVLife.bytes_term_unique` | `ESClose`/`ESAbort` 与 ES-V-H 的生命周期是通用状态的实例，沿运行按通用顺序推进；字节层至多一个最终响应是 `TermUnique` | 无 |
 | `INVRetry.rauth_reach`、`INVRetry.safe_logical_amo_inv`、`INVRetry.z_safe_inv` | 重试模型接入：历史授权等价于逐步授权，逻辑至多一次是不变量，并沿抽象映射迁移到具体模型 | `z_safe_inv`：读方合同 |
+| `INVJoint.jst`、`INVJoint.jadv`、`INVJoint.jclass`、`INVJoint.jadv_lift`、`INVJoint.jclass_adv`、`INVJoint.jpartition`、`INVJoint.jadv_terminal`、`INVJoint.jadv_term_done` | 两阶段义务的六个状态与推进顺序：交出前排队，交出后按 `INVOblig.lst` 推进，不回到排队；完成与终止是终态且互不可达 | 无 |
+| `INVJLife.JInv`、`INVJLife.Owner`、`INVJLife.jinv_init`、`INVJLife.jinv` | 字节层联合模型上的联合不变量（派发与提交一致、六状态分类、交付唯一所有者、至多一个最终响应、排队无交付）是不变量 | 无 |
+| `INVJLife.jsubmit`、`INVJLife.jdispatch`、`INVJLife.jdispatch_stopped`、`INVJLife.jgen`、`INVJLife.jread` | 提交新增排队；派发使其等待，读方已停止时直接终止；生成不改变状态；读取交付恰有一个所有者，最终响应使其完成 | 无 |
+| `INVJLife.interim_owned`、`INVJLife.final_owned`、`INVJLife.jclose`、`INVJLife.jwipe`、`INVJLife.jstop` | 中间与最终响应的唯一所有者；关闭保持状态；清除与停止使该槽位请求进入终态 | 无 |
+| `INVJLife.jno_revival`、`INVJLife.jprefix` | 沿任何延续终止不复活、完成保持；任意有限历史中每一步状态按 `jadv` 推进，每个状态满足 `JInv` | 无 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
