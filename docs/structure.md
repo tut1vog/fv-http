@@ -318,9 +318,11 @@
 | `theories/ESStreamRouteH2.v` | ES309（流式）：HTTP 实例上提前响应的投递与中止后的丢弃、重新打开的代上的最终响应 `es309_stream` |
 | `theories/ESXRouteWitness.v` | ES309（跨协议）：两流乱序响应、流 1 重置后其响应路由但不投递 `xr_run_h1`、`xr_run` |
 | `theories/ESRespConv.v` | ES311–ES317、INV202–INV207：转换 `cv_info`、`cv_final`、`cv_seq`；保持关系 `RespPreserved`（`Kept`、`NormBody`、`BlockOf`）；`cv_preserved`、`cv_valid`、`cv_status`、`cv_head`、`cv_none`、`cv_info_101`；分帧 `cv_frames`、`cv_realize`、`cv_frames_body` |
-| `theories/ESXResp.v` | ES318、ES320、INV201、INV208–INV210：带实际发送的转发状态 `yrs`、`YStep`（`YSJ`、`YSDrop`、`YSNone`、`YSSend`）、`YR`；不变量 `YInv`（`SentLog`、`LogPlan`）、`yinv_step`、`yinv_reach`；`DelivOK`、`deliv_source`；`Concl320`、`es320`；提升 `y_lift2`、`y_lift1` |
+| `theories/ESXResp.v` | ES318、ES320、INV201、INV208–INV210：带实际发送的转发状态 `yrs`（编码器状态类型 `Ex`，按槽位与代索引）、`YStep`（`YSJ`、`YSDrop`、`YSNone`、`YSSend`）、`YR`；不变量 `YInv`（`SentLog`、`LogPlan`）、`yinv_step`、`yinv_reach`；`DelivOK`、`deliv_source`；`Concl320`、`es320`；提升 `y_lift2`、`y_lift1` |
 | `theories/ESRespSrc.v` | 共享响应来源接口 `RespSource`；完整缓冲实例 `fb_source`，流式实例 `st_source`；ES-VI-F 桥接义务 |
 | `theories/ESXRespWitness.v` | ES319：转换实例 `cvx_normal`、`cvx_info`、`cvx_nobody`、`cvx_none`、`cvx_frames`；ES240 层收发 `h2_send`；联合模型完整执行 `yr_run`、`yr_deliv` |
+| `theories/ESXSync.v` | ES321–ES328、ES330、INV211–INV220：在途帧重放 `rpc`、规范事件 `cev`、`pev`；契约 `Sy`；同步不变式 `CSync`、`csync_init`、`csync_recv`、`csync_lift`、`csync_sends`、`csync_step2`；计划 `itx`、`planx`；`YSync`、`ysync_reach`；`fold_items`；`Deliv330`、`es330`；`Concl330`、`es330_main` |
+| `theories/ESXSyncWitness.v` | ES329：一项动态表的有状态编解码 `henc`、`hdec`（`hsy_init`、`hsy_step`、`hdec_stateful`）；ES240 帧层的多流交错、重开与旧状态失步 `hw_frames`；联合模型实例 `hyr_run`、`hyr_sync` |
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |

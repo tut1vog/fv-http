@@ -69,9 +69,11 @@ Variables (qctx : Q' -> Ctx) (lctx : request -> Ctx).
 (** The back-end response as an HTTP/1.1 response (the identity on the
     RFC instance). *)
 Variable rof : Rsp -> Response.response.
-(** The proxy's field-block encoder, and its initial state. *)
-Variable enc : D -> list field -> D * bytes.
-Variable en0 : D.
+(** The proxy's field-block encoder, its state type and initial state
+    (one state per connection slot and generation). *)
+Variable Ex : Type.
+Variable enc : Ex -> list field -> Ex * bytes.
+Variable en0 : Ex.
 
 Local Abbreviation XSt := (XStep lim d0 dec info qd0 qdec p W2 t A Wr Q' wb P mr fwd Rsp fin B Ctx ser wok cls rd qctx lctx).
 Local Abbreviation XR := (XReach lim d0 dec info qd0 qdec p W2 t A Wr Q' wb P mr fwd N Rsp fin B Ctx ser wok cls rd qctx lctx).
@@ -97,11 +99,12 @@ Local Abbreviation XSTP := (xstep_prefix lim d0 dec info qd0 qdec p W2 t A Wr Q'
     one HEADERS frame; a final one is the canonical framing of its
     conversion.  [None]: no translation (101, a tunnel, a bad status or
     field). *)
-Definition pframes (sid : nat) (dd : D) (m : bytes) (fn : bool) (r : Response.response) : option (D * list xframe) :=
+Definition pframes (sid : nat) (dd : Ex) (m : bytes) (fn : bool) (r : Response.response) : option (Ex * list xframe) :=
   if fn then option_map (canon enc sid dd) (cv_final p m r)
   else option_map (fun fs => let '(d1, raw) := enc dd fs in (d1, [hframe sid raw false])) (cv_info p r).
 
-Definition updf (f : nat -> D) (k : nat) (v : D) : nat -> D := fun j => if Nat.eqb j k then v else f j.
+Definition updf (f : nat -> nat -> Ex) (k g : nat) (v : Ex) : nat -> nat -> Ex :=
+  fun j h => if Nat.eqb j k && Nat.eqb h g then v else f j h.
 
 (** The slot of [x] is still in [x]'s generation. *)
 Definition gen_ok (s : bstate Q D E) (x : key) : bool :=
@@ -112,9 +115,10 @@ Definition sends (k : nat) (F : list xframe) : list (bev Q) := map (fun f => BX 
 (** ** ES318: the joint state with actual sending *)
 
 (** [yrt]: per forwarded response, the stream and the frames sent
-    ([None]: dropped).  [yen]: the encoder state per connection slot.
+    ([None]: dropped).  [yen]: the encoder state per connection slot and generation:
+    a new generation of a slot starts from [en0].
     [ylog]: every frame the proxy sent, with its stream. *)
-Record yrs := YRS { yj : xst; yrt : list (key * option (list xframe)); yen : nat -> D; ylog : list (key * xframe) }.
+Record yrs := YRS { yj : xst; yrt : list (key * option (list xframe)); yen : nat -> nat -> Ex; ylog : list (key * xframe) }.
 
 Inductive yev := YJ (e : @ESXJoint.xev Q Wr Rsp) | YFwd.
 
@@ -130,17 +134,17 @@ Inductive YStep : yrs -> yev -> yrs -> Prop :=
       YStep (YRS J rt en lg) YFwd (YRS J (rt ++ [(x, None)]) en lg)
   (** No translation: dropped (the proxy answers otherwise). *)
   | YSNone J rt en lg d x q : nth_error (vdl J) (length rt) = Some d -> nth_error (xmap J) (d_cl Rsp d) = Some (x, q) ->
-      pframes (ksid x) (en (kslot x)) (H2Msg.q_method q) (d_fin Rsp d) (rof (d_rsp Rsp d)) = None ->
+      pframes (ksid x) (en (kslot x) (kgen x)) (H2Msg.q_method q) (d_fin Rsp d) (rof (d_rsp Rsp d)) = None ->
       YStep (YRS J rt en lg) YFwd (YRS J (rt ++ [(x, None)]) en lg)
   (** Converted, framed and sent on the routed stream with ES240's send step. *)
   | YSSend J rt en lg d x q dd F s' ls : nth_error (vdl J) (length rt) = Some d -> nth_error (xmap J) (d_cl Rsp d) = Some (x, q) ->
       elig (xh2 J) x = true -> gen_ok (xh2 J) x = true ->
-      pframes (ksid x) (en (kslot x)) (H2Msg.q_method q) (d_fin Rsp d) (rof (d_rsp Rsp d)) = Some (dd, F) ->
+      pframes (ksid x) (en (kslot x) (kgen x)) (H2Msg.q_method q) (d_fin Rsp d) (rof (d_rsp Rsp d)) = Some (dd, F) ->
       run2 (xh2 J) (sends (kslot x) F) = Some (s', ls) ->
-      YStep (YRS J rt en lg) YFwd (YRS (XS s' (xh1 J) (xmap J)) (rt ++ [(x, Some F)]) (updf en (kslot x) dd) (lg ++ map (fun f => (x, f)) F)).
+      YStep (YRS J rt en lg) YFwd (YRS (XS s' (xh1 J) (xmap J)) (rt ++ [(x, Some F)]) (updf en (kslot x) (kgen x) dd) (lg ++ map (fun f => (x, f)) F)).
 
 Definition YInit (Y : yrs) : Prop :=
-  @ESXJoint.XInit Q D E d0 qd0 W2 A Wr Q' N Rsp B Ctx (yj Y) /\ yrt Y = [] /\ yen Y = (fun _ => en0) /\ ylog Y = [].
+  @ESXJoint.XInit Q D E d0 qd0 W2 A Wr Q' N Rsp B Ctx (yj Y) /\ yrt Y = [] /\ yen Y = (fun _ _ => en0) /\ ylog Y = [].
 Definition YR := Reach yrs yev YInit YStep.
 
 (** ** The invariant *)
@@ -313,14 +317,14 @@ Proof.
 Qed.
 
 (** The frames of one forwarded response are on its stream and not empty. *)
-Lemma canon_info_sid sid (dd : D) l : Forall (fun f => xsid f = sid) (snd (canon_info enc sid dd l)).
+Lemma canon_info_sid sid (dd : Ex) l : Forall (fun f => xsid f = sid) (snd (canon_info enc sid dd l)).
 Proof.
   revert dd. induction l as [|fs l IH]; intros dd; cbn; [constructor|].
   destruct (enc dd fs) as [d1 raw]. specialize (IH d1). destruct (canon_info enc sid d1 l) as [d2 F]. cbn in *.
   constructor; [reflexivity|exact IH].
 Qed.
 
-Lemma canon_sid sid (dd : D) x : Forall (fun f => xsid f = sid) (snd (canon enc sid dd x)) /\ snd (canon enc sid dd x) <> [].
+Lemma canon_sid sid (dd : Ex) x : Forall (fun f => xsid f = sid) (snd (canon enc sid dd x)) /\ snd (canon enc sid dd x) <> [].
 Proof.
   unfold canon. pose proof (canon_info_sid sid dd (minfo x)) as Ci.
   destruct (canon_info enc sid dd (minfo x)) as [d1 Fi]. cbn in Ci. destruct (enc d1 (mhead x)) as [d2 rh].
@@ -414,7 +418,7 @@ Proof.
     split; [rewrite length_app; cbn; assert (Ln2 : nth_error (vdl J) (length rt) <> None) by congruence; apply nth_error_Some in Ln2; lia|]. split.
     + intros n x' o H. apply nth_snoc_inv in H as [H|(-> & Hb)]; [exact (En n x' o H)|].
       injection Hb as -> ->. exists d. split; [exact Ed|]. split; [unfold ESXRoute.route; cbn; rewrite Eq; reflexivity|].
-      intros F' E'. injection E' as <-. exists q, (en (kslot x)), dd. split; [exact Eq|exact Pf].
+      intros F' E'. injection E' as <-. exists q, (en (kslot x) (kgen x)), dd. split; [exact Eq|exact Pf].
     + split; [|split].
       * intros y' Hy. destruct (Ys y' Hy) as (y & Iy & Ky & Sy). rewrite Sy, (Sl y Iy), Ky, filter_app, map_app, filter_onx_map.
         rewrite (keyeq_sym x (xkey y')). destruct (keyeq (xkey y') x); [rewrite snd_pair_map; reflexivity|cbn; reflexivity].
