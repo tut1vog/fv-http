@@ -25,9 +25,13 @@ def setup():
     return d
 
 
-def run(d):
-    p = subprocess.run([sys.executable, "-I", os.path.join(d, "scripts", "check-ev.py")],
-                       capture_output=True, text=True)
+def run(d, freeze_first=False):
+    script = os.path.join(d, "scripts", "check-ev.py")
+    if freeze_first:
+        # Register new entries first (existing hashes are never overwritten),
+        # so that the rule under test, not the freeze, has to reject them.
+        subprocess.run([sys.executable, "-I", script, "--freeze", "--write-summary"], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, "-I", script], capture_output=True, text=True)
     return p.returncode, p.stdout
 
 
@@ -148,38 +152,104 @@ def rem(data, mid):
     return next(m for m in data["items"] if m["id"] == mid)
 
 
-def m_r3_above_r2(d):
-    # EV-II: layers never escalate; R3 cannot exceed R2.
-    edit(d, "remediation.json", lambda x: rem(x, "RM-ND-01")["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"]))
-
-
-def m_r2_established(d):
-    edit(d, "remediation.json", lambda x: rem(x, "RM-PG-01")["layers"]["R2"].__setitem__("status", "ESTABLISHED"))
-
-
-def m_r1_implies_r2(d):
-    # A vendor "fixed" claim alone does not give R2.
+def new_rem(d, mid, fn):
+    """A new remediation entry that supersedes mid (EV-F03), changed by fn."""
     def f(x):
-        m = rem(x, "RM-ND-02")
-        m["layers"]["R2"].update(status="CONDITIONAL", evidence=["Ambiguity.req_unique"])
+        m = json.loads(json.dumps(rem(x, mid)))
+        m["id"], m["supersedes"] = mid + ".9", mid
+        fn(m)
+        x["items"].append(m)
     edit(d, "remediation.json", f)
 
 
+def fresh(fn):
+    fn.freeze_first = True
+    return fn
+
+
+# EV-F03: frozen theorem audits and remediation entries cannot be rewritten.
+def m_theorem_changed(d):
+    edit(d, "theorems.json", lambda x: next(t for t in x["theorems"] if t["ref"] == "ExpectTiming.expect_timing_safe")
+         .__setitem__("conclusion", "服务器读出的就是发送方发出的全部请求"))
+
+
+def m_theorem_removed(d):
+    edit(d, "theorems.json", lambda x: x["theorems"].pop())
+
+
+def m_sufficiency_any(d):
+    edit(d, "remediation.json", lambda x: rem(x, "RM-PG-01")["sufficiency"].__setitem__("conditions", ["任意服务器，无前提"]))
+
+
+def m_remediation_emptied(d):
+    edit(d, "remediation.json", lambda x: x.__setitem__("items", []))
+
+
+@fresh
+def m_theorem_bad_supersedes(d):
+    def f(x):
+        t = dict(x["theorems"][0], rev=2, supersedes="Ambiguity.req_unique@7")
+        x["theorems"].append(t)
+    edit(d, "theorems.json", f)
+
+
+# Rules on new entries (registered first, so the rule itself must reject them).
+@fresh
+def m_r2_established(d):
+    new_rem(d, "RM-PG-01", lambda m: m["layers"]["R2"].__setitem__("status", "ESTABLISHED"))
+
+
+@fresh
+def m_r1_implies_r2(d):
+    # A vendor "fixed" claim alone does not give R2.
+    new_rem(d, "RM-ND-02", lambda m: m["layers"]["R2"].update(status="CONDITIONAL", evidence=["Ambiguity.req_unique"]))
+
+
+@fresh
 def m_witness_sufficiency(d):
     # Sufficiency must rest on general theorems, not witnesses or instances.
-    edit(d, "remediation.json", lambda x: rem(x, "RM-PG-01")["sufficiency"].__setitem__("formal_refs", ["ExpectTiming.expect_skip_smuggles"]))
+    new_rem(d, "RM-PG-01", lambda m: m["sufficiency"].__setitem__("formal_refs", ["ExpectTiming.expect_skip_smuggles"]))
 
 
+@fresh
 def m_no_nonvacuity(d):
-    edit(d, "remediation.json", lambda x: rem(x, "RM-RFC-02")["nonvacuity"].pop("normal_accepted"))
+    new_rem(d, "RM-RFC-02", lambda m: m["nonvacuity"].pop("normal_accepted"))
 
 
+@fresh
 def m_r3_version_mismatch(d):
-    edit(d, "remediation.json", lambda x: rem(x, "RM-PG-01")["layers"]["R3"].update(status="CONDITIONAL", evidence=["PingoraReq.pg_req_agree"]))
+    def f(m):
+        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["PingoraReq.pg_req_agree"])
+        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+    new_rem(d, "RM-PG-01", f)
 
 
+@fresh
+def m_r3_no_impl_evidence(d):
+    def f(m):
+        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+    new_rem(d, "RM-ND-01", f)
+
+
+@fresh
+def m_r4_no_deployment(d):
+    new_rem(d, "RM-RFC-02", lambda m: m["layers"]["R4"].update(status="CONDITIONAL", evidence=["Refine.compose"]))
+
+
+@fresh
 def m_r1_no_vendor(d):
-    edit(d, "remediation.json", lambda x: rem(x, "RM-ND-02")["layers"]["R1"].__setitem__("evidence", ["F-RFC-02"]))
+    new_rem(d, "RM-ND-02", lambda m: m["layers"]["R1"].__setitem__("evidence", ["F-RFC-02"]))
+
+
+# EV-F04: R3 may be decided while R2 is open; this must be accepted.
+@fresh
+def p_r3_without_r2(d):
+    def f(m):
+        m["layers"]["R3"].update(status="CONDITIONAL", evidence=["LlhttpReq.node_req_agree"])
+        m["impl_evidence"]["version_alignment"] = "same"
+        m["impl_evidence"]["model_satisfies"] = {"status": "Supported", "note": "x"}
+    new_rem(d, "RM-ND-01", f)
 
 
 def m_unaudited_theorem(d):
@@ -197,11 +267,15 @@ def m_summary2(d):
 
 MUTATIONS = [m_claim_text, m_source_changed, m_source_removed, m_claim_removed, m_bad_supersedes,
              m_no_independence, m_empirical_dependent,
-             m_r3_above_r2, m_r2_established, m_r1_implies_r2, m_witness_sufficiency, m_no_nonvacuity,
-             m_r3_version_mismatch, m_r1_no_vendor, m_unaudited_theorem, m_summary2,
+             m_theorem_changed, m_theorem_removed, m_sufficiency_any, m_remediation_emptied, m_theorem_bad_supersedes,
+             m_r2_established, m_r1_implies_r2, m_witness_sufficiency, m_no_nonvacuity,
+             m_r3_version_mismatch, m_r3_no_impl_evidence, m_r4_no_deployment, m_r1_no_vendor,
+             m_unaudited_theorem, m_summary2,
              m_forbidden, m_internal, m_unknown_theorem, m_hist_supported, m_unknown_no_question,
              m_empirical, m_theoretical, m_unconditional, m_drop_round, m_frozen_result,
              m_prior_sample, m_no_evidence, m_dup, m_summary]
+
+ACCEPT = [p_r3_without_r2]
 
 
 def main():
@@ -214,11 +288,23 @@ def main():
             return 1
     finally:
         shutil.rmtree(d)
+    for p in ACCEPT:
+        d = setup()
+        try:
+            p(d)
+            rc, out = run(d, getattr(p, "freeze_first", False))
+            if rc != 0:
+                print(f"FAIL {p.__name__}: rejected\n{out}")
+                fails += 1
+            else:
+                print(f"ok   {p.__name__}: accepted")
+        finally:
+            shutil.rmtree(d)
     for m in MUTATIONS:
         d = setup()
         try:
             m(d)
-            rc, out = run(d)
+            rc, out = run(d, getattr(m, "freeze_first", False))
             if rc == 0:
                 print(f"FAIL {m.__name__}: accepted")
                 fails += 1
@@ -226,7 +312,7 @@ def main():
                 print(f"ok   {m.__name__}: {out.splitlines()[0]}")
         finally:
             shutil.rmtree(d)
-    print(f"test_check_ev: {len(MUTATIONS) - fails}/{len(MUTATIONS)} mutations rejected")
+    print(f"test_check_ev: {len(ACCEPT)} acceptance checks, {len(MUTATIONS)} mutations; {fails} failure(s)")
     return 1 if fails else 0
 
 

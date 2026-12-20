@@ -122,16 +122,16 @@ RM-ND-01、02、03 的 R2 为 UNKNOWN：fv-http 证明的是整套 RFC 规则下
 <!-- ev2-summary:begin -->
 由 `scripts/check-ev.py --write-summary` 生成，CI 检查一致。
 
-**修复保证的四层状态**
+**修复保证的四层状态**（R2、R3、R4 分别评价；版本保证 = min(R2, R3)，部署保证 = min(R2, R3, R4)，R1 不参与组合，EV-F04）
 
-| 条目 | 案例 | R1 | R2 | R3 | R4 | 充分性 | 增量 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| RM-PG-01 | CASE-PG-01 | `ESTABLISHED` | `CONDITIONAL` | `NONE` | `NONE` | `SUFFICIENT_IN_MODEL` | `EXPLANATORY` |
-| RM-ND-01 | CASE-ND-03 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
-| RM-ND-02 | CASE-ND-02 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
-| RM-ND-03 | CASE-ND-01 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
-| RM-RFC-01 | NORM | `NA` | `CONDITIONAL` | `UNKNOWN` | `NONE` | `SUFFICIENT_IN_MODEL` | `FORMALIZED` |
-| RM-RFC-02 | NORM | `NA` | `CONDITIONAL` | `NONE` | `NONE` | `SUFFICIENT_IN_MODEL` | `FORMALIZED` |
+| 条目 | 案例 | R1 | R2 | R3 | R4 | 版本保证 | 部署保证 | 充分性 | 增量 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RM-PG-01 | CASE-PG-01 | `ESTABLISHED` | `CONDITIONAL` | `NONE` | `NONE` | `NONE` | `NONE` | `SUFFICIENT_IN_MODEL` | `EXPLANATORY` |
+| RM-ND-01 | CASE-ND-03 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
+| RM-ND-02 | CASE-ND-02 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
+| RM-ND-03 | CASE-ND-01 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
+| RM-RFC-01 | NORM | `NA` | `CONDITIONAL` | `UNKNOWN` | `NONE` | `UNKNOWN` | `NONE` | `SUFFICIENT_IN_MODEL` | `FORMALIZED` |
+| RM-RFC-02 | NORM | `NA` | `CONDITIONAL` | `NONE` | `NONE` | `NONE` | `NONE` | `SUFFICIENT_IN_MODEL` | `FORMALIZED` |
 
 **被引用定理的范围**（EV14）
 

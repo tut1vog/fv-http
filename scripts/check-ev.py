@@ -22,6 +22,13 @@ EV-II（docs/ev-protocol-v2.md）另加：
  12. remediation.json：R1–R4 不自动升级，R2 需要定理与非空真记录，R3 需要版本一致或
      桥接证据（EV11–EV19）；docs/ev-v2.md 的汇总块与数据一致。
 
+EV-III（docs/ev-protocol-v3.md）另加：
+ 13. facts-3.json 的外部知识基准：每条事实标 lit.kind，关系另标 relation 与 math_level；
+ 14. contributions.json：形式引用已登记范围，对应强度，N0–N4 的最低证据，N4 需要外部审阅；
+ 15. v3 轮次的创新类别与贡献的 N 等级一致；
+ 16. EV-F03：theorems.json、remediation.json、contributions.json 按条目冻结；EV-F04：R2、R3、R4
+     分别评价，不比较高低，系统保证由 min 组合得到；docs/ev-v3.md 的汇总块与数据一致。
+
 用法：
   python3 scripts/check-ev.py                 # 检查
   python3 scripts/check-ev.py --write-summary # 重新生成 docs/ev-v1.md 的汇总块
@@ -39,11 +46,12 @@ EV = os.path.join(ROOT, "evidence", "ev")
 THEORIES = os.path.join(ROOT, "theories")
 REPORT = os.path.join(ROOT, "docs", "ev-v1.md")
 REPORT2 = os.path.join(ROOT, "docs", "ev-v2.md")
+REPORT3 = os.path.join(ROOT, "docs", "ev-v3.md")
 
 
 def frozen_files():
     out = []
-    for rel in ["docs/ev-protocol.md", "docs/ev-protocol-v2.md"]:
+    for rel in ["docs/ev-protocol.md", "docs/ev-protocol-v2.md", "docs/ev-protocol-v3.md"]:
         if os.path.exists(os.path.join(ROOT, rel)):
             out.append(rel)
     for name in sorted(os.listdir(EV)):
@@ -59,6 +67,25 @@ LAYER_RANK = {"ESTABLISHED": 3, "CONDITIONAL": 2, "UNKNOWN": 1, "NONE": 0, "NA":
 STMT_CLASS = ["version", "behaviour", "local_property", "system_guarantee"]
 SUFF = ["SUFFICIENT_IN_MODEL", "NOT_SUFFICIENT", "UNKNOWN", "NA"]
 THM_SCOPE = ["general", "instance", "witness"]
+LIT_KIND = ["principle", "relation"]
+LIT_REL = ["implies", "equivalent", "independent", "strict", "decomposes", "unifies"]
+LIT_MATH = ["mathematical", "natural_language"]
+CT_REL = ["equivalence", "implication", "strict_inclusion", "independence", "decomposition",
+          "characterization", "conservative_extension"]
+NLEVELS = ["N0", "N1", "N2", "N3", "N4", "NA"]
+N_TO_NOVELTY = {"N0": "KNOWN", "N1": "FORMALIZED", "N2": "EXPLANATORY", "N3": "THEORETICAL",
+                "N4": "THEORETICAL", "NA": "UNASSESSED"}
+
+
+def thm_key(t):
+    return t.get("ref", "") + (f"@{t['rev']}" if t.get("rev") else "")
+
+
+def compose(*vals):
+    """EV-F04: a system guarantee is the weakest of the layers it needs."""
+    order = ["NONE", "UNKNOWN", "CONDITIONAL", "ESTABLISHED"]
+    vs = ["NONE" if v == "NA" else v for v in vals]
+    return min(vs, key=lambda v: order.index(v) if v in order else 0)
 
 VERDICTS = ["SUPPORTED", "REFUTED", "UNKNOWN", "OUT_OF_SCOPE"]
 NOVELTY = ["KNOWN", "FORMALIZED", "EXPLANATORY", "THEORETICAL", "EMPIRICAL", "UNASSESSED"]
@@ -165,6 +192,7 @@ def main():
     indep = rdoc.get("independence", {})
     thms = load("theorems.json").get("theorems", []) if os.path.exists(os.path.join(EV, "theorems.json")) else []
     rems = load("remediation.json").get("items", []) if os.path.exists(os.path.join(EV, "remediation.json")) else []
+    cts = load("contributions.json").get("contributions", []) if os.path.exists(os.path.join(EV, "contributions.json")) else []
 
     ids = {}
     unique(sources, "sources", ids)
@@ -174,9 +202,11 @@ def main():
     unique(claims, "claims", ids)
     for rd in rounds:
         unique(rd.get("results", []), "results " + rd.get("round", "?"), ids)
-    unique([{"id": t.get("ref")} for t in thms], "theorems", ids)
+    unique([{"id": thm_key(t)} for t in thms], "theorems", ids)
     unique(rems, "remediation", ids)
-    prefixes = {"sources": "SRC-", "facts": "F-", "controls": "CTL-", "claims": "CLM-", "remediation": "RM-"}
+    unique(cts, "contributions", ids)
+    prefixes = {"sources": "SRC-", "facts": "F-", "controls": "CTL-", "claims": "CLM-", "remediation": "RM-",
+                "contributions": "CT-"}
     for i, what in ids.items():
         p = prefixes.get(what)
         if p and not i.startswith(p):
@@ -226,6 +256,17 @@ def main():
                 err(f"{fid}: cites internal source {s['id']} (the fact base must be independent of fv-http)")
             if not e.get("locator") or not e.get("quote"):
                 err(f"{fid}: evidence needs a locator and a quote")
+        lit = f.get("lit")
+        if f.get("case") == "CASE-LIT" and not lit:
+            err(f"{fid}: a literature fact needs lit (EV21, EV22)")
+        if lit:
+            if lit.get("kind") not in LIT_KIND:
+                err(f"{fid}: lit.kind {lit.get('kind')} not in {LIT_KIND}")
+            if lit.get("kind") == "relation":
+                if lit.get("relation") not in LIT_REL:
+                    err(f"{fid}: lit.relation {lit.get('relation')} not in {LIT_REL}")
+                if lit.get("math_level") not in LIT_MATH:
+                    err(f"{fid}: lit.math_level {lit.get('math_level')} not in {LIT_MATH}")
     for c in cases:
         if not c.get("independent_sample"):
             continue
@@ -288,9 +329,18 @@ def main():
 
     # --- theorems (EV14) ---
     thm = {}
+    tkeys = {thm_key(t) for t in thms}
+    superseded = {t.get("supersedes") for t in thms if t.get("supersedes")}
     for t in thms:
         ref = t.get("ref", "")
-        thm[ref] = t
+        if t.get("supersedes") and t["supersedes"] not in tkeys:
+            err(f"theorems.json: {thm_key(t)} supersedes unknown entry {t['supersedes']}")
+        if t.get("supersedes") and t["supersedes"].split("@")[0] != ref:
+            err(f"theorems.json: {thm_key(t)} supersedes an entry about another theorem")
+        if thm_key(t) not in superseded:
+            if ref in thm:
+                err(f"theorems.json: two active entries for {ref}")
+            thm[ref] = t
         if not formal_exists(ref):
             err(f"theorems.json: {ref} not declared in theories/")
         if t.get("scope") not in THM_SCOPE:
@@ -326,10 +376,16 @@ def main():
             st[L] = LAYER_RANK.get(v, 0)
             if not lay.get(L, {}).get("evidence") and v not in ("NONE", "NA", "UNKNOWN"):
                 err(f"{mid}: {L} {v} needs evidence")
-        if st["R3"] > st["R2"]:
-            err(f"{mid}: R3 above R2 (layers do not escalate)")
-        if st["R4"] > st["R3"]:
-            err(f"{mid}: R4 above R3 (layers do not escalate)")
+        # EV-F04 (protocol v3 §6): R2, R3, R4 are judged separately; no order
+        # between them is required.  Each needs its own evidence.
+        ie = m.get("impl_evidence", {})
+        if st["R3"] >= 2 and all(ie.get(k, {}).get("status") in ("OpenS", "NA", None)
+                                 for k in ("model_satisfies", "source_refinement")):
+            err(f"{mid}: R3 {lay['R3']['status']} needs model_satisfies or source_refinement evidence")
+        if st["R4"] >= 2 and ie.get("deployment", {}).get("status") in ("OpenS", "NA", None):
+            err(f"{mid}: R4 {lay['R4']['status']} needs deployment evidence")
+        if "supersedes" in m and m["supersedes"] not in {x.get("id") for x in rems}:
+            err(f"{mid}: supersedes unknown remediation entry {m['supersedes']}")
         if lay.get("R2", {}).get("status") == "ESTABLISHED":
             err(f"{mid}: R2 is at most CONDITIONAL (the correspondence to a remediation is at most C)")
         if st["R2"] >= 2:
@@ -362,6 +418,65 @@ def main():
         inc = m.get("increment", {})
         if not inc.get("vendor_only") or not inc.get("with_fvhttp") or inc.get("value") not in NOVELTY:
             err(f"{mid}: increment needs vendor_only, with_fvhttp and a value in {NOVELTY}")
+
+    # --- contributions (EV23-EV29) ---
+    ctm = {c.get("id"): c for c in cts}
+    for c in cts:
+        cid = c.get("id")
+        if "supersedes" in c and c["supersedes"] not in ctm:
+            err(f"{cid}: supersedes unknown contribution {c['supersedes']}")
+        if c.get("relation_type") not in CT_REL:
+            err(f"{cid}: relation_type {c.get('relation_type')} not in {CT_REL}")
+        for k in ("branch", "statement", "novelty_basis"):
+            if not c.get(k):
+                err(f"{cid}: field {k} missing")
+        refs = c.get("formal_refs", [])
+        if not refs:
+            err(f"{cid}: no formal reference")
+        check_formal(refs, cid)
+        for ref in refs:
+            if ref not in thm:
+                err(f"{cid}: {ref} has no scope entry in theorems.json")
+        corr = c.get("correspondence", {})
+        if corr.get("level") not in LEVELS:
+            err(f"{cid}: correspondence level {corr.get('level')} not in {LEVELS}")
+        ext = c.get("principles", []) + c.get("known_relations", [])
+        for x in ext:
+            if x not in fact or fact[x].get("case") != "CASE-LIT":
+                err(f"{cid}: {x} is not a literature fact")
+        n = c.get("novelty_n")
+        if n not in NLEVELS:
+            err(f"{cid}: novelty_n {n} not in {NLEVELS}")
+        if n == "N0" and not any(fact.get(x, {}).get("lit", {}).get("math_level") == "mathematical"
+                                 for x in c.get("known_relations", [])):
+            err(f"{cid}: N0 needs a known relation stated mathematically in the literature")
+        if n in ("N1", "N2", "N3", "N4") and corr.get("level") == "U":
+            err(f"{cid}: {n} needs a correspondence better than U")
+        if n == "N1" and not ext:
+            err(f"{cid}: N1 needs an external principle or relation that is being formalized")
+        if n == "N2" and len(set(ext)) < 2:
+            err(f"{cid}: N2 needs at least two external items unified by the theorem")
+        if n in ("N3", "N4"):
+            pa = c.get("prior_art", {})
+            for k in ("scope", "keywords", "sources_examined", "closest", "semantic_difference", "limitations"):
+                if not pa.get(k):
+                    err(f"{cid}: {n} needs prior_art.{k}")
+            if len(pa.get("keywords", [])) < 3:
+                err(f"{cid}: {n} needs at least three search keywords")
+            if len(pa.get("sources_examined", [])) < 2:
+                err(f"{cid}: {n} needs at least two examined sources")
+            for x in pa.get("sources_examined", []):
+                if x not in src:
+                    err(f"{cid}: prior_art source {x} unknown")
+            if not any(thm.get(r, {}).get("scope") == "general" for r in refs):
+                err(f"{cid}: {n} needs a general theorem")
+        if n == "N4":
+            rv = c.get("external_review", [])
+            if not rv or any(not r.get("independent") or src.get(r.get("source"), {}).get("kind") != "external_review"
+                             for r in rv):
+                err(f"{cid}: N4 needs independent external review evidence (N3 is never promoted automatically)")
+        elif c.get("external_review"):
+            err(f"{cid}: external_review recorded but novelty_n is {n}; register a new version")
 
     # --- independence (EV-F02) ---
     for rd in rounds:
@@ -407,12 +522,20 @@ def main():
                 if x not in ctl:
                     err(f"{rid}: unknown control {x}")
             check_formal(fm, rid)
-            if rd.get("protocol") == "v2":
+            if rd.get("protocol") in ("v2", "v3"):
                 for ref in list(fm) + list(c.get("formal_refs", [])):
                     if ref not in thm:
                         err(f"{rid}: {ref} is cited in a v2 round but has no entry in theorems.json")
             if not r.get("justification"):
                 err(f"{rid}: no justification")
+            if rd.get("protocol") == "v3" and r.get("contribution"):
+                ct = ctm.get(r["contribution"])
+                if ct is None:
+                    err(f"{rid}: unknown contribution {r['contribution']}")
+                elif N_TO_NOVELTY.get(ct.get("novelty_n")) != n:
+                    err(f"{rid}: novelty {n} does not match {ct['id']} {ct.get('novelty_n')} (expected {N_TO_NOVELTY.get(ct.get('novelty_n'))})")
+            if rd.get("protocol") == "v3" and n == "THEORETICAL" and not r.get("contribution"):
+                err(f"{rid}: THEORETICAL in a v3 round needs an N3/N4 contribution record")
             # Rule 3: versions.
             hist = c.get("subject") == "historical_impl" or c.get("version_alignment") == "different"
             if hist and c.get("version_alignment") != "bridged" and v in ("SUPPORTED", "REFUTED"):
@@ -475,9 +598,11 @@ def main():
     changed = False
     frz.setdefault("entries", {})
     frz.setdefault("round_claims", {})
-    for kind, items in (("sources", sources), ("claims", claims)):
+    for kind, items, key in (("sources", sources, None), ("claims", claims, None),
+                             ("theorems", thms, thm_key), ("remediation", rems, None),
+                             ("contributions", cts, None)):
         reg = frz["entries"].setdefault(kind, {})
-        cur = {x.get("id"): sha256_obj(x) for x in items}
+        cur = {(key(x) if key else x.get("id")): sha256_obj(x) for x in items}
         for i, h in reg.items():
             if i not in cur:
                 err(f"{kind} entry {i} is frozen but was removed")
@@ -580,26 +705,51 @@ def main():
                 else:
                     err("docs/ev-v2.md: summary block out of date (run scripts/check-ev.py --write-summary)")
 
+    if cts:
+        s3 = make_summary3(rounds, cts, rems, fact, thm, clm)
+        try:
+            with open(REPORT3, encoding="utf-8") as f:
+                doc3 = f.read()
+        except OSError:
+            doc3 = None
+        b3, e3 = "<!-- ev3-summary:begin -->\n", "<!-- ev3-summary:end -->"
+        if doc3 is None or b3 not in doc3 or e3 not in doc3:
+            err("docs/ev-v3.md: missing or without summary markers")
+        else:
+            pre, rest = doc3.split(b3, 1)
+            cur, post = rest.split(e3, 1)
+            if cur != s3:
+                if write_summary:
+                    with open(REPORT3, "w", encoding="utf-8") as f:
+                        f.write(pre + b3 + s3 + e3 + post)
+                else:
+                    err("docs/ev-v3.md: summary block out of date (run scripts/check-ev.py --write-summary)")
+
     if errors:
         for e in errors:
             print("check-ev:", e)
         print(f"check-ev: {len(errors)} error(s)")
         return 1
     n = sum(len(rd.get("results", [])) for rd in rounds)
-    print(f"check-ev: ok ({len(sources)} sources, {len(facts)} facts, {len(controls)} controls, {len(claims)} claims, {n} results)")
+    print(f"check-ev: ok ({len(sources)} sources, {len(facts)} facts, {len(controls)} controls, {len(claims)} claims, "
+          f"{n} results, {len(thms)} theorem entries, {len(rems)} remediation items, {len(cts)} contributions)")
     return 0
 
 
 def make_summary2(rounds, rems, thms, clm):
     out = ["由 `scripts/check-ev.py --write-summary` 生成，CI 检查一致。\n"]
-    out.append("\n**修复保证的四层状态**\n\n| 条目 | 案例 | R1 | R2 | R3 | R4 | 充分性 | 增量 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n")
+    out.append("\n**修复保证的四层状态**（R2、R3、R4 分别评价；版本保证 = min(R2, R3)，部署保证 = min(R2, R3, R4)，R1 不参与组合，EV-F04）\n\n"
+               "| 条目 | 案例 | R1 | R2 | R3 | R4 | 版本保证 | 部署保证 | 充分性 | 增量 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
     for m in rems:
         L = m.get("layers", {})
-        out.append(f"| {m['id']} | {m.get('case')} | " + " | ".join(f"`{L.get(k, {}).get('status')}`" for k in ("R1", "R2", "R3", "R4"))
+        g = {k: L.get(k, {}).get("status") for k in ("R1", "R2", "R3", "R4")}
+        out.append(f"| {m['id']} | {m.get('case')} | " + " | ".join(f"`{g[k]}`" for k in ("R1", "R2", "R3", "R4"))
+                   + f" | `{compose(g['R2'], g['R3'])}` | `{compose(g['R2'], g['R3'], g['R4'])}`"
                    + f" | `{m.get('sufficiency', {}).get('verdict')}` | `{m.get('increment', {}).get('value')}` |\n")
     out.append("\n**被引用定理的范围**（EV14）\n\n| 定理 | 范围 |\n| --- | --- |\n")
     for t in thms:
-        out.append(f"| `{t['ref']}` | {t.get('scope')} |\n")
+        if t.get("round", "EV-II-r2") == "EV-II-r2":
+            out.append(f"| `{thm_key(t)}` | {t.get('scope')} |\n")
     for rd in rounds:
         if rd.get("protocol") != "v2":
             continue
@@ -613,6 +763,34 @@ def make_summary2(rounds, rems, thms, clm):
         for r in res:
             c = clm.get(r.get("claim"), {})
             out.append(f"| {r['id']} | {c.get('id')} | {c.get('supersedes', '—')} | `{r.get('verdict')}` | {r.get('evidence_level')} | `{r.get('novelty')}` |\n")
+    return "".join(out)
+
+
+def make_summary3(rounds, cts, rems, fact, thm, clm):
+    out = ["由 `scripts/check-ev.py --write-summary` 生成，CI 检查一致。\n"]
+    out.append("\n**知识增量矩阵**（EV29）\n\n| 贡献 | 分支 | 关系 | 形式引用 | 范围 | 对应 | 外部原则与已知关系 | 等级 |\n"
+               "| --- | --- | --- | --- | --- | --- | --- | --- |\n")
+    for c in cts:
+        refs = "、".join(f"`{r}`" for r in c.get("formal_refs", []))
+        sc = "、".join(sorted({thm.get(r, {}).get("scope", "?") for r in c.get("formal_refs", [])}))
+        ext = "、".join(c.get("principles", []) + c.get("known_relations", [])) or "—"
+        out.append(f"| {c['id']} | {c.get('branch')} | {c.get('relation_type')} | {refs} | {sc} | {c.get('correspondence', {}).get('level')} | {ext} | `{c.get('novelty_n')}` |\n")
+    out.append("\n| 等级 | 含义 | 条数 |\n| --- | --- | --- |\n")
+    names = {"N0": "外部已有同等数学结论", "N1": "自然语言结论获得机器检查", "N2": "已有知识的新统一解释",
+             "N3": "检索范围内未找到等价先例的候选", "N4": "经独立专家确认", "NA": "内部结论"}
+    for n in NLEVELS:
+        out.append(f"| `{n}` | {names[n]} | {sum(1 for c in cts if c.get('novelty_n') == n)} |\n")
+    lits = [f for f in fact.values() if f.get("case") == "CASE-LIT"]
+    out.append(f"\n外部知识基准：{sum(1 for f in lits if f.get('lit', {}).get('kind') == 'principle')} 条原则，"
+               f"{sum(1 for f in lits if f.get('lit', {}).get('kind') == 'relation')} 条已知关系"
+               f"（其中 {sum(1 for f in lits if f.get('lit', {}).get('math_level') == 'mathematical')} 条是数学陈述）。\n")
+    for rd in rounds:
+        if rd.get("protocol") != "v3":
+            continue
+        res = rd.get("results", [])
+        out.append(f"\n**评价轮次 `{rd['round']}`**\n\n| 结果 | 主张 | 贡献 | 符合程度 | 等级 | 创新 |\n| --- | --- | --- | --- | --- | --- |\n")
+        for r in res:
+            out.append(f"| {r['id']} | {r.get('claim')} | {r.get('contribution', '—')} | `{r.get('verdict')}` | {r.get('evidence_level')} | `{r.get('novelty')}` |\n")
     return "".join(out)
 
 

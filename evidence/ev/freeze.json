@@ -33,6 +33,15 @@
       "CLM-27": "ca26b12467f91874228d10a8b21953f516133776ce738e96bcf83d421b9b1181",
       "CLM-28": "211ea153319dd80e8d3e4d3460c251a7358abde1b7fc87788a4d7035e08db597"
     },
+    "contributions": {},
+    "remediation": {
+      "RM-ND-01": "9be8b11c4c101a413cbfe8de10114916c57bb72ea72f55ab74af12111f6f1256",
+      "RM-ND-02": "032f4fac612306fbc09e1634ccd8d716e21a28f47325ec9b8b559a92b74ec9f2",
+      "RM-ND-03": "78d55b7cd88ec0dd3eed5fd36cb5d25b3dfd062b767d404d7630a78315f9e2c0",
+      "RM-PG-01": "11c5f9f3b760c3c83dae128765bd8fcadbbe339bebe986c9403278ce06608275",
+      "RM-RFC-01": "ce5a5738131f0618ff3a9e8b7497f3fa42ae4f7fbe81bf60bc171d0d6e888286",
+      "RM-RFC-02": "c60722db588d09c736209e3c59acf972fa198e3d8c63bf444c796d800141dbe6"
+    },
     "sources": {
       "SRC-CF-PINGORA": "7849d6a20be2b99c7254498e232eb90eda4e6239eab5a1c050cd8e02b886992d",
       "SRC-CVE-2022-32213": "31b112be770a2fd5399008f3acaedebfa2fb7d3a0a2d8f08cd68e31e7e2b2f2a",
@@ -48,10 +57,37 @@
       "SRC-PG-FDA3317": "6534e18d2f7f9c56179a2d2d5ebd744590633b80126cb2a3a2a0c9953404e7dd",
       "SRC-RFC9110": "4089463a95081237f35a10ae92436681c0cbc9894cff81a1bdae40d67d878219",
       "SRC-RFC9112": "4714f9f55a732df5b935328d9f59219ba09de7c83bdd2801d2cb39c6ef188ff8"
+    },
+    "theorems": {
+      "Ambiguity.req_unique": "5d2277baa37dde600d9d8d486f14cdeaf46bc83681b89ddc4fb258a891654213",
+      "BodyDev.cl0_backend_smuggles": "d2f4da6c349790a7e91e79a0678f9b4def58daf6e46013aa37799ece35df53bc",
+      "DAExternal.bv_iff_readings": "e30fe75309c6f5a62ebf43c7a3e598e7370248ead31b7830e01e3fc38f37370c",
+      "DAExternal.core_readings": "ede23e0bb6a0e0eda1488da9a8615420979fba4a56bc80732828ee72c2503ee5",
+      "DAExternal.hidden_bv": "38743489bca0fcb059d4d5cd142e193faff0649bef1b1db22f647c199580aa24",
+      "Expect.early_skip_smuggles": "bb492968cead8a9bc9a0e6613ba61c3e0395d414b6e86fe2c78852da94ad1aaa",
+      "Expect.pair_ngx_eclose": "5279d04095f82e515b413545e2e3d8691577fa3bb075e9366c2c7a4bc96d5303",
+      "ExpectTiming.expect_abort_reuse_desyncs": "1012bd4ad9b0a4c162cabb81c191380e9bc21962fec685ee288e8a51d738b205",
+      "ExpectTiming.expect_skip_smuggles": "42f986e97495829fc70b6c4feca842de2c5258bec1b9546a1c9b72a1be973990",
+      "ExpectTiming.expect_timing_safe": "3b892fd16b4204ddca70642dd282a5333e78397a0da3426a63afbbb8b4b6a349",
+      "ExpectTiming.w_ok": "be4119ed58a330a1ae3a4348fb8409fd603f7090466ec8912f56ff11fe1dcb48",
+      "Kettle.cl0_needs_a_deviation": "4f62a282c63bbdb886c54665feae972e00f35c04266e6fb02f6defea2a051445",
+      "Kettle.prefix_is_a_request": "be30773682afce3fbc05b8b3a7bfb7d4e53cbd8bf07cf2d3fb1b9a2d58434abf",
+      "LlhttpHeaders.ll_headers_refines": "a60c7daf21d080159a575d92912aa1a2f1c0040558965571cbaff4bff0eca0a0",
+      "LlhttpReq.node_req_agree": "6061a90be725f6526d7a3386755aafe964890be980b2bed6bc20875a68b7adab",
+      "NgxNgx.ngx_ngx_set_cl_smuggles": "882d232baa9bb0e8aa2f63fe5c0c81c981561c506f65c5c4f32d0ee8c76971c8",
+      "NodeReq.node_dev_te_junk": "fa4a75e0adcc5d0cc880da8c82554f1e7725fd76d0e41419ebbf5fc2f4fccd98",
+      "NodeReq.node_dev_upgrade_chunked": "3ed05a95b261a2507a1e33aa1eaeeac07f6bc39f96ada407bbe76faa618380c6",
+      "NonVacuous.live_ngx_pg": "8810fca1333956881f87ed97d67736770e4715eca42b50127b28bf615ba47a49",
+      "NonVacuous.ngx_front_w0": "70631c9e92c20f25396ac4016d46f1421f8ef175109c8448e0855351d0e8a32a",
+      "Refine.compose": "b98acb9aa0d60934995a5ddaf8f76a6773066d75dd7b2ef30381932f9464fe02",
+      "ReqFwd.qw_ok": "34f601ea04b3403cacaad03bc21b5e1a42475e66f3e3d2df8e8441e4ffd25100",
+      "Spec.Body": "1958064bb35766aaf5401850067d10d4675e83084ed0f65e4fd806d0b3fc4560",
+      "Stream.stream_comparable": "aaf097d4946c0fea24467b06b0b1fb9f3385c74a275a789e5dc9dc65753e7036"
     }
   },
   "files": {
     "docs/ev-protocol-v2.md": "ee00dc180e8167affd9997c8c7340a04a6c2b98cdf4af333959d251bb065358e",
+    "docs/ev-protocol-v3.md": "e5034aa95ec86d977a52bbd4378f7faa9a2205217bbc09d8b9255e8a1535fbd6",
     "docs/ev-protocol.md": "8deeaf4643aa143cafcc08b99d9757131fed37f3ecef8258d76905dd11d74edc",
     "evidence/ev/controls.json": "a353e011cf9ef52acef402edcc3ccdf60172eabdd755c693f43e563b1f785832",
     "evidence/ev/facts-2.json": "a17487b2033cf16c260cce5d264b7d41a0d904f72ca8af1a78f59cc3fd91148f",
