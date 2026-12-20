@@ -253,9 +253,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL20）
+## 9. 互操作语言 IL（IL01–IL30）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -286,6 +286,13 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILCode.finite_char` | 有限语言：Rocq 解码器存在 ⇔ 非空、前缀、一致 | 符号相等可判定 |
 | `ILCode.table_char` | 任意语言：必要条件为非空、前缀、一致；加可计算精确码表则充分 | 码表 |
 | `ILByte.qw_ok_code` | 写出器的写出是非空、观察一致、唯一可解码的前缀码 | — |
+| `ILOnline.chunk_invariance`、`ILOnline.bytes_invariance` | 任意分块（含空块、逐字节）与整段输入的提交序列和最终状态相等 | 任意在线解码器 |
+| `ILOnline.output_monotone`、`ILOnline.reject_absorbing` | 追加输入不撤销提交；拒绝不可恢复 | 任意在线解码器 |
+| `ILOnline.online_seq`、`ILOnline.online_boundary` | 码字序列被完整读出；码字恰在最后一个符号处提交 | `OnlineRealizes` |
+| `ILOnline.online_offline`、`ILOnline.online_code` | 在线解码器给出离线解码器；在线可实现推出非空、前缀、一致 | — |
+| `ILOnline.odec_realizes`、`ILOnline.tbl_odec_realizes`、`ILOnline.fin_odec_realizes` | 由码表（与扩展测试）构造在线解码器；有限语言在无码字可接时立即拒绝 | 非空、前缀、一致 |
+| `ILOnline.finite_online_char`、`ILOnline.finite_online_offline` | 有限语言：在线可实现 ⇔ 非空、前缀、一致 ⇔ 离线可实现 | 符号相等可判定 |
+| `ILOnline.online_table_char` | 任意语言：必要条件为三条码性质；加可计算精确码表则充分 | 码表 |
 
 ## 9. 意图保持 IP（IP01–IP20）
 

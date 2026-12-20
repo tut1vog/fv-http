@@ -15,7 +15,7 @@
 | 证明与证伪 PF（PF01–PF80） | PF-I（对偶、判定器、三值结果）、PF-II（证明义务与诊断信息）、PF-III（一致性与非空性）、PF-IV（模型到系统的迁移）、PF-V（Profile 证据与安全保证）、PF-VI / PA-I（证明保证的统一表示）、PF-VII / PA-II（具体定理的保证审计）、PF-VIII（统一与闭合）完成，分支闭合 | [`pf-v1.md`](pf-v1.md) 到 [`pf-v8.md`](pf-v8.md) |
 | 执行语义 ES（ES01–ES130） | ES-I 到 ES-IV-D、ES-R-I、ES-V-A 到 ES-V-D 完成：异步、中止关闭、重试，观察能力与最大可靠重试策略的可执行精确刻画；HTTP/1.1 历史的反向可达性（O-a′）按层级解决；有限连接池的组合定理；有限槽位资源模型到逻辑连接池的精化与安全性质迁移；多客户端共享持久连接的逐客户端来源与顺序；共享客户端与有限资源池的统一模型，两条精化路径观察一致，安全性质由已有模型联合迁移 | [`execution-semantics-v8.md`](execution-semantics-v8.md) 到 [`execution-semantics-v13.md`](execution-semantics-v13.md) |
 | 统一不变量框架 INV（INV01–INV20） | INV-I、INV-II 完成：归纳、组合、辅助与相对归纳、历史与事件、带停顿与多步的模拟迁移；不变量分类、依赖与同步归纳；模拟复合；多投影联合迁移与观察相容；`PStep`、`QStep`、共享连接模型、统一模型已接入 | [`inv-v1.md`](inv-v1.md)、[`inv-v2.md`](inv-v2.md) |
-| 互操作语言 IL（IL01–IL20） | IL-I 完成：接收者族、Weak/Strong/Persistent 三层、包含与严格性、最大性与唯一性、族反单调性与 Galois 连接、接入 `Refine.compose`。IL-II 完成：字节语言、前缀码与唯一可解码（两条证明）、层分离、Persistent 可实现性 ⇔ 非空观察一致前缀码（函数关系、有限语言的可计算构造；无限语言给出充分条件） | [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md) |
+| 互操作语言 IL（IL01–IL30） | IL-I 完成：接收者族、Weak/Strong/Persistent 三层、包含与严格性、最大性与唯一性、族反单调性与 Galois 连接、接入 `Refine.compose`。IL-II 完成：字节语言、前缀码与唯一可解码（两条证明）、层分离、Persistent 可实现性 ⇔ 非空观察一致前缀码（函数关系、有限语言的可计算构造；无限语言给出充分条件）。IL-III-A 完成：在线解码器模型、分块不变性与输出单调性、零前瞻的在线可实现性；有限语言在线 ⇔ 离线 ⇔ 非空观察一致前缀码 | [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md) |
 | 意图保持 IP（IP01–IP20） | IP-I（抽象基础：解释、观察者、三种保持、组合、精化、与 SD 的关系）、IP-II（观察者组合与语义关联：联合观察、矩形闭包、单侧条件、提升的充要条件、有限观察者族）完成 | [`ip-v1.md`](ip-v1.md)、[`ip-v2.md`](ip-v2.md) |
 
 ## 2. 提高证据强度
@@ -40,7 +40,7 @@
 | H2 实际来源 | 定义 H2 读方内部的数据来源，与 `Assigned` 比较 | O-e |
 | 协议面缺口 | 按 [`modeling-gaps.md`](modeling-gaps.md)「建议的推进顺序」：带偏差的发送器、`BodyDev`、连接级 profile 与时间、Expect、降级的正面定理 | 模型范围 |
 | 证明与证伪 PF（闭合后） | 不再开启新轮次；只有其他分支或外部审阅发现实质性理论缺口时重新开启。留下的外部义务：SD 定义充分性的专家审阅（O2-r）、SD 主张的非空见证、llhttp 与 HAProxy 逐点精化的证据、有限测试之外的合同证据；五维可信基可作为其他分支的审计标准 | O2-r、O9 |
-| 互操作语言 IL-III 到 IL-V | IL-III：流式、有限资源的识别与执行；无限语言可计算刻画的必要条件（精确码表是否必要）。IL-IV：具体 RFC profile 族的独立语言刻画。IL-V：与 `ESObsDec.AccAll`、SD 接收者合同的连接；扩大观察范围（Host、其他字段） | IL-II 留下的开放问题 |
+| 互操作语言 IL-III-B 到 IL-V | IL-III-B：有限状态与资源上界（状态数、缓存、延迟）。IL-III-C：无限语言可计算刻画的必要条件（精确码表是否必要）。IL-IV：具体 RFC profile 族的独立语言刻画。IL-V：与 `ESObsDec.AccAll`、SD 接收者合同的连接；扩大观察范围（Host、其他字段） | IL-II 留下的开放问题 |
 | 意图保持 IP-III | 授权改写与非对称意图保持：偏序观察者、授权改写字段时的关联保持 | [`ip-v2.md`](ip-v2.md) 第 14 节 |
 | 意图保持 IP-IV | 多消息意图保持与 SD 边界理论：一对多、多对一转换，与 `CommitSemIntegrity` 边界部分的关系 | [`ip-v1.md`](ip-v1.md) 第 13 节 |
 | 意图保持 IP-V | H2/H3→H1 协议转换的形式化实例：伪首部、字段与正文的解释，区分可靠与精确保持 | [`ip-v1.md`](ip-v1.md) 第 13 节 |
