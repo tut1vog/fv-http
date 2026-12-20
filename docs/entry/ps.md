@@ -1,0 +1,194 @@
+<!-- 协议安全基础 PS：入口文档中属于这条研究线的片段。
+     scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
+
+<!-- entry readme-results 1000 -->
+- **协议安全基础（PS）。** 判断外部提出的 HTTP 安全主张哪些能在模型中严格证明、哪些依赖额外假设、哪些属于经验或工程判断。PS-I（[`docs/ps-v1.md`](docs/ps-v1.md)）整理并分类了 Kettle *HTTP/1.1 Must Die* 的 20 条主张，把「协议歧义」拆成接受差异、边界歧义、语义差异、流解析差异四种（`theories/PSDefs.v`），并给出共同接受唯一性的一般判据：两个读方都在同一个读方之下就共同接受唯一（`PSDefs.below_common_coaccept`），对两个读方这也是必要的（`PSDefs.coaccept_unique_join`）。HTTP/1.1 上每个 profile 都在 `lenient` 之下（`PSH1.h1_below_lenient`），这就是 `req_unique` 成立的原因：在已形式化的请求解析片段内，任意两个 profile 共同接受同一输入时剩余字节相同、请求满足 `req_sim`（close 标志等其他差异不在结论内）。条件分帧定理 `PSH1.ps1_conditional_framing`：读法各自被某个 RFC profile 覆盖的两个接收方，共同接受时边界相同，请求序列可比；逆否是边界歧义必然来自越出 profile 的读法（`PSH1.ps1_ambiguity_needs_uncovered`）。前提非空（`PSH1.h1_coaccept_te_cl` 等），覆盖前提也非平凡（`PSH1.cl0_reader_not_covered`）；单请求唯一 ⇒ 流可比 ⇍，即使流处处相等边界仍可不同（`PSDefs.stream_eq_not_coaccept`）。结论是 RFC 允许的差异不必然导致共同接受时的边界歧义；它不证明 HTTP/1.1 整体安全，也不否定 Kettle 关于实现、Expect 类 desync 与升级到 HTTP/2 的判断。PS-II-A（[`docs/ps-v2.md`](docs/ps-v2.md)）回答模型中的结论何时能归属于规范：按 MUST/SHOULD/MAY/未规定与发送方、接收方、连接管理者给出角色化符合性（`theories/PSConform.v`），区分协议内在、带显式合同的条件保证与实现级保证，并证明三者的蕴含与反例。符合 RFC 关系 `Allowed` 的读方一定被覆盖（`PSH1Conform.rfc_reader_covered`），反之不成立；于是 PS-I 的分帧结论推广到任意两个符合 `Allowed` 的读方，成为相对 `Allowed` 的内在分帧性质（`PSH1Conform.h1_intrinsic_framing`）；将其归属于 RFC MUST 级符合性，需要额外的规范覆盖证明或明确的充分性假设。Expect/100-continue 的分帧保证在强化合同 `ob82` 的读法下是内在的，在 MUST 级不是（`PSH1Conform.expect_level`），并且要求发送方与接收方共同承担；`ob82` 强于 RFC 原文，这不是 RFC 的 MUST/SHOULD 分界。nginx、HAProxy 的函数模型不被任何 profile 覆盖（`PSH1Conform.ngx_not_covered`、`hap_not_covered`），它们与 profile 的共同接受一致性不能传递（`PSConform.coagree_not_transitive`）。PS-II-B（[`docs/ps-v3.md`](docs/ps-v3.md)）审计这些形式义务是否如实表达 RFC 原文：把要求拆成触发、例外与履行（`theories/PSAdequacy.v`），给出等价、强化、弱化、不可比与 UNREPRESENTABLE 五种翻译状态及各自的迁移方向（安全性质沿弱化迁移，见证沿强化迁移，`PSAdequacy.weak_transfer`、`strong_witness_transfer`），并证明对所有不受约束的理由谓词均成立的保证等价于 MUST 级保证（`PSAdequacy.should_robust_iff_must`；现实中哪些理由合理需要额外的可接受性假设）。实例上，RFC 9110 §7.5 的触发与例外在 Expect 载体上不可表达，`ob82` 恰是它的必然像并严格更强（`PSH1Adequacy.ob82_strong`）；按原文，Expect 的保证即使在 MUST+SHOULD 级也不是内在的（`PSH1Adequacy.expect_full_not_intrinsic_rfc82`），证明实际只需「截断后不复用连接」（`PSH1Adequacy.expect_conditional_noreuse`）。`Allowed` 拒绝 RFC 只以 SHOULD 要求拒绝的非文法输入（`PSH1Adequacy.allowed_rejects_ungrammatical`），所以分帧结论到 MUST 级需要桥梁（`PSH1Adequacy.must_framing_if_bridge`）。PS-II-C（[`docs/ps-v4.md`](docs/ps-v4.md)）把可实现的完整行为集合 `W` 作为显式参数（`theories/PSRealize.v`，复用 PF 的 `Sys` 与 `Expressible`）：一条规范性质能被模型精确表达，当且仅当它在每个可实现的观察等价类上恒定（`PSRealize.expressible_iff`）；可实现性约束只会缩小必然像与可能像之间的不确定区，可能让自由上下文中不可表达的性质变得可表达（`PSRealize.restrict_gains`）。PS-II-B 关于 #82 的结论因此改写为带可实现性前提的形式（`PSH1Realize.r82_unrep_w`、`expect_rfc82_not_intrinsic_w`），前提本身是对协议执行的外部义务（它们是充分前提，不是必要前提）。**PS-II 已闭合并冻结**（[`docs/ps-ii.md`](docs/ps-ii.md)）：215 条结果的核心定理与依赖关系、K01–K20 的重新评价（保留 `UNKNOWN` 与 `OUT_OF_SCOPE`）、外部假设与开放问题 PS-Open-01–06；62 个核心定义与 95 条核心陈述由 `scripts/ps-freeze.py` 冻结（证明不冻结）。下一阶段 PS-III 研究安全保证的系统组合。
+
+<!-- entry roadmap-done 1600 -->
+| 协议安全基础 PS-I（PS01–PS10） | 完成：Kettle *HTTP/1.1 Must Die* 20 条主张的整理与分类（数学、经验、概率、工程）；四种协议歧义的定义；`req_unique`、`stream_comparable` 的量词审计与模型覆盖审计；共同接受唯一性的一般判据及其必要性；非空性；单请求唯一、流可比、完整一致三者的严格强弱链；条件分帧定理 `PSH1.ps1_conditional_framing`。没有修改任何已有定义 | [`ps-v1.md`](ps-v1.md) |
+
+<!-- entry roadmap-done 1700 -->
+| 协议安全基础 PS-II-A（PS11–PS20，PS-F01、PS-F02） | 完成：义务强度、符合性级别与角色；规范允许、模型表达、实现三层行为集合与迁移方向；协议内在、条件、实现级三类保证的关系与反例；RFC 符合 ⇒ 覆盖（逆不成立），PS-I 分帧结论成为相对 `Allowed` 的内在分帧性质（PS-II-B 更正：不是 MUST 级结论）；nginx、HAProxy 不被覆盖；Expect 的保证在强化合同 `ob82` 读法下内在、MUST 级不内在 | [`ps-v2.md`](ps-v2.md) |
+
+<!-- entry roadmap-done 1800 -->
+| 协议安全基础 PS-II-B（PS21–PS30，PS-F03 到 PS-F06） | 完成：触发、例外与履行条件；SHOULD 的合理理由语义（介于 `LFull` 与 `LMust` 之间，稳健保证 = MUST 级保证）；等价、强化、弱化、不可比、UNREPRESENTABLE 五种翻译状态与迁移方向；`ob82` 是强化翻译，按原文 Expect 的保证不内在，实际只需「截断后不复用」；`ob100` 在动作字母表上等价；`Allowed` 与 MUST 级符合的已有与缺失关系；PS-I、PS-II-A 结论重新归属。PS-F03 改正 TE+CL 的条款与关闭义务表述，PS-F04 改正计数并加一致性检查 | [`ps-v3.md`](ps-v3.md) |
+
+<!-- entry roadmap-coverage 2100 -->
+| 协议安全基础 PS-II-C（PS31–PS40，PS-F07、PS-F08） | 完成：可实现性谓词与受限观察（复用 PF 的 `Sys`、`Expressible`）；受限 Box/Dia；可表达 ⇔ 在可实现观察类上恒定；空观察类；观察精化与可表达性、不可表达性、保证、见证的迁移方向；PS-II-B 的 #82 结论改写为带可实现性前提的形式；SHOULD 理由的显式可接受性假设 `AdmRobust`；PS29 的 MUST ⊆ `Allowed` 改为 `UNKNOWN` | [`ps-v4.md`](ps-v4.md) |
+
+<!-- entry roadmap-coverage 2200 -->
+| 协议安全基础 PS-II-FINAL（PS-II-F01–F05，PS-F09、PS-F10） | 完成：PS-II 闭合并冻结（`ps-freeze.py`）；PS01–PS40 核心定理与依赖图；K01–K20 重新评价；外部假设与开放问题 PS-Open-01–06 | [`ps-ii.md`](ps-ii.md) |
+
+<!-- entry roadmap-coverage 2300 -->
+| 协议安全基础 PS-III 到 PS-V | 形式化 RFC 9112 的 MUST 级符合集合，判断 `Allowed` ⊆ MUST 级与 `Covered` 桥梁；A100（符合 #100 的服务器在后端观察上等同于三个动作之一）；可表达响应时机与内容的客户端载体（K05 的两个解释点）；把已有配对定理写成条件保证实例；PS-III：协议安全保证的系统组合，复用 SD、DA、IL、IP、ES、INV 与主线的组合定理，评价公开防御主张的充分性、必要性与适用边界；PS-Open-01–06 留作开放问题；PS-IV：HTTP/1.1、HTTP/2、HTTP/3 的保证比较；PS-V：外部安全主张的最终评价 | [`ps-ii.md`](ps-ii.md) 第 4、6 节 |
+
+<!-- entry limitations-scope 1300 -->
+| PS | PS-I 只在 RFC 9112 请求方向的已形式化片段中，单连接、直接读字节，不含转发、时序与连接状态、响应方向、HTTP/2/3；接受差异（一方接受、一方拒绝或等待）只得到流可比，结局不一致；PS01 只用了一篇文章（已逐字核对），没有覆盖 Kettle 的白皮书、演讲与其他文章；K05 中客户端停发内容后复用连接是否为 RFC 允许记为 `UNKNOWN`；经验、概率与工程类主张不可形式化，只登记 | [`ps-v1.md`](ps-v1.md) PS06、PS10 与末节 |
+
+<!-- entry limitations-scope 1400 -->
+| PS-II-A | 「协议内在」都相对 fv-http 的 `Allowed`，归属到 RFC 原文需要规范充分性假设（不由 Rocq 证明）；Expect 的结论只相对三条义务的表（#82、#100、写出谓词），表是否完整未审计（PS-II-B）；已有配对定理只归类为条件保证，没有逐条写成 `Conditional` 实例；响应方向的 `RAllowed` 未接入 | [`ps-v2.md`](ps-v2.md) |
+
+<!-- entry limitations-scope 1500 -->
+| PS-II-B | `Allowed` 与 RFC MUST 级符合集合之间只有部分关系：MUST ⊆ `Allowed` 为 `UNKNOWN`（非文法输入只被 SHOULD 拒绝是反向证据，但没有完整读方的符合性证明，PS-F08），`Allowed` ⊆ MUST 与 ⊆ `Covered` 的桥梁也为 `UNKNOWN`；`should_robust_iff_must` 的 `J` 是不受约束的理由谓词，现实中哪些理由合理需要 `Admissible J` 假设（PS-F07），所以 PS-I 分帧结论在 RFC MUST 级的地位为 `UNKNOWN`；#82 的触发与例外在 `xbeh` 上不可表达，只用审计注记 `xctx` 说明，没有扩展客户端载体；`ob100` 的结论依赖载体充分性假设 A100（未证明）；K05 的两个解释点（最终响应是否构成相反指示、RFC 9110 §8.6 #141 是否适用于截断后复用）为 `UNKNOWN`；24 个 profile 决策点的强度分类依据字段注释与条款表，不由 Rocq 证明 | [`ps-v3.md`](ps-v3.md) |
+
+<!-- entry limitations-scope 1600 -->
+| PS-II（总） | PS-II 已冻结；开放问题 PS-Open-01–06（`Allowed` 与 MUST 符合集合、RFC 原文与形式义务的一致性、`Adm`、A100、`W` 的现实证据、`NoReuse` 是否最弱）不在 PS-II 内解决 | [`ps-ii.md`](ps-ii.md) 第 4 节 |
+
+<!-- entry limitations-scope 1700 -->
+| PS-II-C | 可实现集合 `W` 是参数，fv-http 不证明任何 `W` 是真实可实现集合；`r82_unrep_w`、`expect_rfc82_not_intrinsic_w` 以 `(xb_abort, ctx_quiet)`、`(xb_abort, ctx_loud)` 可实现为充分前提，这是对协议执行的外部义务，排除这两个行为不推出可表达（PS-F09）；三分法 `BoxW`/`¬DiaW`/`Split` 的完备性只在可判定前提下证明（PS-F10）；观察精化只有「由函数得到 ⇒ 更细」一个方向；`AdmRobust` 的可接受性假设 `Adm` 未给出；`NoReuse` 是严格更弱的充分条件，未证明最弱 | [`ps-v4.md`](ps-v4.md) |
+
+<!-- entry architecture-graph 2000 -->
+    PS["协议安全基础 PS<br/>主张分类、四种协议歧义、共同接受唯一性判据、条件分帧定理"] -->|已证：h1_coaccept_unique、ps1_conditional_framing（复用 req_unique、stream_comparable）| B
+
+<!-- entry architecture-graph 2200 -->
+    X -.->|概念：PS01 主张整理与 PS02 分类| PS
+
+<!-- entry architecture-relations 500 -->
+| 外部协议安全主张 → 参考语义 | 已证（模型内的数学成分）；概念（主张的分类与语境） | `PSH1.h1_coaccept_unique`、`PSH1.ps1_conditional_framing`、`PSH1.ps1_ambiguity_needs_uncovered`、`PSDefs.coaccept_unique_join` | PS-I：Kettle *HTTP/1.1 Must Die* 的 20 条主张中，范围内的数学成分与模型全部相容；RFC 允许的选择在共同接受时不产生边界歧义，条件是每个读方被某个 profile 覆盖（O9），见 [`ps-v1.md`](ps-v1.md) |
+
+<!-- entry architecture-relations 700 -->
+| 形式义务 → RFC 原文（语义充分性） | 已证（翻译关系与迁移方向）；`UNKNOWN`（`Allowed` 与 MUST 级符合集合、K05 的两个解释点） | `PSAdequacy.unrep_no_exact`、`PSAdequacy.should_robust_iff_must`、`PSH1Adequacy.ob82_strong`、`PSH1Adequacy.expect_full_not_intrinsic_rfc82`、`PSH1Adequacy.must_framing_if_bridge` | PS-II-B：`ob82` 是 RFC 9110 §7.5 的强化翻译，触发与例外在 Expect 载体上不可表达，按原文 Expect 的保证不是内在的；`ob100` 在服务器动作字母表上等价；`Allowed` 相对 MUST 级是强化翻译的候选，见 [`ps-v3.md`](ps-v3.md) |
+
+<!-- entry architecture-relations 800 -->
+| 模型观察 → 可实现的完整行为（抽象充分性） | 已证（相对可实现集合 `W`，`W` 为参数）；外部义务（具体完整行为是否可实现） | `PSRealize.expressible_iff`、`PSRealize.dia_guarantee`、`PFExpress.Expressible`、`PSH1Realize.r82_unrep_w` | PS-II-C：可表达 ⇔ 在可实现观察类上恒定；PS-II-B 的不可表达与不内在结论各自依赖的可实现完整行为被写成显式前提，见 [`ps-v4.md`](ps-v4.md) |
+
+<!-- entry guide-concepts 5400 -->
+| 协议歧义的四种 | `PSDefs.AcceptDiff`、`PSDefs.BoundaryAmb`、`PSDefs.SemDiff`、`PSDefs.StreamIncomparable` | 两个读方在同一输入上：一方接受一方不接受；都接受但剩余不同；剩余相同但消息不同；同一连接上的消息序列不可比 |
+
+<!-- entry guide-concepts 5500 -->
+| 共同接受唯一与覆盖 | `PSDefs.CoAcceptUnique`、`PSDefs.Below`、`PSH1.Covered` | 都接受时边界相同、消息相关；一个读方接受的另一个也以相同剩余接受；读法被某个 RFC profile 覆盖（PS10 的模型覆盖前提） |
+
+<!-- entry guide-concepts 5600 -->
+| 三类保证 | `PSConform.Intrinsic`、`PSConform.Conditional`、`PSConform.ImplSafe`、`PSConform.SysConf` | 规范允许的全部行为都安全；加上显式额外合同后安全；某个实现的行为都安全。规范允许按 MUST 或 MUST+SHOULD 级、按角色定义 |
+
+<!-- entry guide-concepts 5700 -->
+| 可实现性与可表达性 | `PSRealize.ConstW`、`PSRealize.BoxW`、`PSRealize.DiaW`、`PSRealize.Finer`、`PFExpress.Expressible` | 只在可实现的完整行为 `W` 上量化：性质可表达当且仅当在每个可实现观察类上恒定；没有可实现行为的观察使 `BoxW` 空真；观察变细或 `W` 变小时可表达性保持 |
+
+<!-- entry guide-concepts 5800 -->
+| 翻译关系与不可表达 | `PSAdequacy.nreq`、`PSAdequacy.TRel`、`PSAdequacy.Unrep`、`PSAdequacy.SysConfJ` | RFC 要求拆成触发、例外与履行；形式谓词相对原文是等价、强化、弱化或不可比；载体丢掉了原文依赖的信息时是 UNREPRESENTABLE，不能默认取真或取假；SHOULD 的合理理由是未知参数，`LFull` 与 `LMust` 只是它的两个极端 |
+
+<!-- entry guide-paths 7000 -->
+
+### 协议安全基础
+
+<!-- entry guide-paths 7100 -->
+
+1. [`ps-v1.md`](ps-v1.md)：PS-I 阶段报告。PS01、PS02 是 Kettle *HTTP/1.1 Must Die* 的主张表与分类（每条注明原文章节与是否在范围内）；PS04、PS05 是 `req_unique` 与 `stream_comparable` 的量词审计；PS10 是条件分帧定理的陈述、自然语言解释与它不说明的事。
+
+<!-- entry guide-paths 7200 -->
+2. `theories/PSDefs.v`：与协议无关的读方之间的四种差异、共同接受唯一性的判据（`below_common_coaccept`）及其必要性（`coaccept_unique_join`）、三层性质的强弱与反例。
+
+<!-- entry guide-paths 7300 -->
+3. `theories/PSH1.v`：HTTP/1.1 实例、非空性与 `ps1_conditional_framing`。
+
+<!-- entry guide-paths 7400 -->
+4. [`ps-v2.md`](ps-v2.md)：PS-II-A。PS13 是三层行为集合的对应表，PS15 是 `Covered` 与 RFC 符合的关系，PS19 是三类保证的关系表与 Expect 实例，PS20 是 PS-I 各结论的重新归属。代码在 `theories/PSConform.v`（通用）与 `theories/PSH1Conform.v`（fv-http 实例）。
+
+<!-- entry guide-paths 7500 -->
+5. [`ps-v3.md`](ps-v3.md)：PS-II-B。开头的核心关系表给出五种翻译状态下安全性质与见证的迁移方向；PS27、PS28 是 `ob82`、`ob100` 的审计表；PS29 是 `Allowed` 与 MUST 级符合的已有与缺失关系；PS30 是 PS-I、PS-II-A 各结论的重新归属。代码在 `theories/PSAdequacy.v`（通用）与 `theories/PSH1Adequacy.v`（fv-http 实例）。
+
+<!-- entry guide-paths 7600 -->
+6. [`ps-v4.md`](ps-v4.md)：PS-II-C。PS34 是可表达性的充要条件，PS37、PS38 是迁移表，PS39 把 PS-II-B 的结论逐条改写为带可实现性前提的形式，PS40 区分自由上下文结论、可实现上下文结论与外部义务。代码在 `theories/PSRealize.v`（通用，复用 PF）与 `theories/PSH1Realize.v`。
+
+<!-- entry guide-paths 7700 -->
+7. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
+
+PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出的协议安全主张。一条主张与模型「一致」不等于被证明：PS-I 只在已形式化片段中证明分帧层面的结论，经验、概率与工程判断只登记不评价。
+
+<!-- entry theorems-lines 1300 -->
+
+## 11. 协议安全基础 PS（PS01–PS10，PS-I）
+
+PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*）哪些能在模型中严格陈述，见 [`ps-v1.md`](ps-v1.md)。不修改任何已有定义，`Ambiguity.req_unique` 与 `Stream.stream_comparable` 原样复用。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSDefs.accept_diff_not_boundary`、`accept_diff_not_sem`、`boundary_not_sem`、`boundary_coaccept`、`sem_coaccept`、`incomparable_diff` | 四种差异不是互相独立的：同一输入上部分互斥、部分蕴含（PS-F01） | — |
+| `PSDefs.coaccept_unique_iff` | 共同接受唯一 ⇔ 每个输入上既无边界歧义也无语义差异 | 消息关系与字节相等可判定 |
+| `PSDefs.below_common_coaccept` | 两个读方都在同一读方之下，则共同接受唯一 | 消息关系是等价关系 |
+| `PSDefs.coaccept_unique_join` | 两个读方共同接受唯一 ⇔ 存在共同的上界读方 | 同上 |
+| `PSDefs.coaccept_stream_comparable` | 共同接受唯一 ⇒ 同一连接上的消息序列可比 | — |
+| `PSDefs.stream_eq_not_coaccept` | 反例：消息序列在每个输入、每个燃料上都相等，边界仍可不同 | — |
+| `PSDefs.coaccept_not_full` | 反例：共同接受唯一不推出完整一致 | — |
+| `PSH1.h1_below_lenient` | 每个 profile 的读方都在 `lenient` 之下（`req_unique` 成立的结构性原因） | — |
+| `PSH1.h1_coaccept_unique` | 任意两个 profile 共同接受唯一；无边界歧义（`h1_no_boundary_amb`）、无语义差异（`h1_no_sem_diff`） | — |
+| `PSH1.h1_coaccept_every_pair` | 非空性：任意两个 profile 至少在一个输入上共同接受 | — |
+| `PSH1.h1_accept_diff` | 非空性：`strict` 与 `lenient` 接受的语言不同 | — |
+| `PSH1.h1_coaccept_te_cl` | 非空性：共同接受的输入可以走到 TE+CL 这一分帧选择，两方按 chunked 读出同一边界 | — |
+| `PSH1.h1_comparable_not_eq` | 两个 RFC profile 的请求序列可比但不相等（1 条对 2 条） | — |
+| `PSH1.h1_not_full` | `strict` 与 `lenient` 不完整一致 | — |
+| `PSH1.ps1_conditional_framing` | 条件分帧定理：两个读法都被某个 profile 覆盖的接收方共同接受唯一，且请求序列可比 | 两个读方各自 `Covered`（模型覆盖前提） |
+| `PSH1.ps1_ambiguity_needs_uncovered` | 两个接收方之间的边界歧义或语义差异，意味着不是两方都被覆盖 | — |
+| `PSH1.cl0_reader_not_covered` | 覆盖前提非平凡：CL.0 偏差读方与 `strict` 存在边界歧义，不被任何 profile 覆盖 | — |
+
+<!-- entry theorems-lines 1400 -->
+
+## 12. 协议安全基础 PS-II-A（PS11–PS20）
+
+见 [`ps-v2.md`](ps-v2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSConform.full_conf_must`、`PSConform.may_irrelevant` | MUST+SHOULD 符合蕴含 MUST 符合；MAY 与未规定不改变符合的行为集合 | — |
+| `PSConform.model_transfer`、`PSConform.impl_transfer` | S ⊆ M（或 I ⊆ M）且 M ⊨ φ ⇒ S ⊨ φ（I ⊨ φ），由 `PFTransfer.safe_transfer` 得到 | — |
+| `PSConform.under_no_transfer` | M ⊆ S 且 M ⊨ φ 推不出 S ⊨ φ | — |
+| `PSConform.down_transfer2` | S 在 M 的向下闭包内、性质反单调时，配对性质从 M 迁移到 S | 性质反单调 |
+| `PSConform.intrinsic_conditional`、`conditional_true`、`conditional_not_intrinsic` | 内在 ⇒ 条件；合同恒真时等价；条件推不出内在 | — |
+| `PSConform.impl_from_conditional`、`impl_not_intrinsic` | 实现在 S ∩ C 内时继承条件保证；实现安全推不出内在 | — |
+| `PSConform.intrinsic_level`、`level_not_intrinsic` | MUST 级内在 ⇒ MUST+SHOULD 级内在，逆不成立 | — |
+| `PSConform.coagree_not_transitive` | 与同一参考读方共同接受一致，不能传递到两个读方之间 | — |
+| `PSH1Conform.rfc_reader_covered`、`lenient_not_rfc_reader` | 符合 `Allowed` 的读方被覆盖；被覆盖不推出符合 | — |
+| `PSH1Conform.h1_intrinsic_framing` | 任意两个符合 `Allowed` 的请求读方共同接受唯一、请求序列可比。这是相对 `Allowed` 的内在分帧性质；归属于 RFC MUST 级符合性需要额外的规范覆盖证明或充分性假设（PS-F05） | 两个读方符合 `Allowed` |
+| `PSH1Conform.rfc_reject_breaks_model_property` | fv-http 上的不足近似：每个 profile 都接受的输入，符合 `Allowed` 的读方可以拒绝 | — |
+| `PSH1Conform.acceptbound_below`、`below_acceptbound` | `AcceptBound` 与 `BoundaryAgree` 一起推出后端在该 profile 之下；在其之下推出 `AcceptBound` | — |
+| `PSH1Conform.ngx_not_covered`、`hap_not_covered`、`ngx_not_accept_conform` | nginx、HAProxy 函数模型不被任何 profile 覆盖；nginx 不符合 `Allowed` 的接受分支 | — |
+| `PSH1Conform.ngx_coagree` | nginx 与同意其选择的 profile 共同接受时读法相同 | `ngx_agree_profile` |
+| `PSH1Conform.expect_intrinsic_full`、`expect_not_intrinsic_must`、`expect_conditional_must`、`expect_level` | Expect/100-continue：任意时机下后端读到客户端完整发出请求的前缀，在 `LFull`（强化合同 `ob82` 读法）下内在，在 MUST 级不内在，在 MUST 级加合同「客户端继续发送」后成立。`ob82` 强于 RFC 9110 §7.5 原文，`expect_level` 不是 RFC 的 MUST/SHOULD 分界（PS-F06，见第 13 节） | 三条义务的表（#82 的强化版本、#100、写出谓词） |
+| `PSH1Conform.expect_sender_not_enough` | 发送方完全符合、接收方违反 #100 时不成立 | — |
+| `PSH1Conform.rfc_accept_diff`、`cl0_not_rfc` | S 内存在语言不同的读方；PS-I 的 CL.0 读方不符合 `Allowed` | — |
+
+<!-- entry theorems-lines 1500 -->
+
+## 13. 协议安全基础 PS-II-B（PS21–PS30）
+
+见 [`ps-v3.md`](ps-v3.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSAdequacy.drop_trig_stronger`、`drop_exc_stronger`、`drop_trig_strict`、`drop_exc_strict` | 去掉 RFC 要求的触发条件或例外得到更强的义务；存在不触发（或例外）且不履行的行为时严格更强 | — |
+| `PSAdequacy.sysconfj_none`、`sysconfj_all`、`sysconfj_between` | SHOULD 的合理理由作为未知参数 `J`：`J` 恒假是 `LFull`，恒真是 `LMust`，任意 `J` 介于两者之间 | — |
+| `PSAdequacy.should_robust_iff_must`、`should_contract_iff_full` | 对所有不受约束的理由谓词 `J` 均成立的保证等价于 MUST 级保证（现实中哪些理由合理需要 `Admissible J` 假设，PS-F07）；`J` 恒假时恰是 `LFull` 保证 | — |
+| `PSAdequacy.trel_unique`、`trel_cases` | 等价、强化、弱化、不可比两两互斥，两个包含方向判定后恰有一种成立 | 包含关系可判定（`trel_cases`） |
+| `PSAdequacy.unrep_no_exact`、`unrep_true_weak`、`unrep_false_strong` | 不可表达（UNREPRESENTABLE）时不存在等价翻译；默认取真是弱化，默认取假是强化 | `Unrep` |
+| `PSAdequacy.box_greatest`、`dia_least`、`unrep_box_strong`、`unrep_dia_weak`、`rep_box_exact` | 必然像是最大的强化翻译，可能像是最小的弱化翻译；不可表达时二者都严格，可表达时必然像等价 | — |
+| `PSAdequacy.exact_transfer`、`weak_transfer`、`strong_gap_transfer`、`strong_witness_transfer` | 安全性质沿等价与弱化迁移；强化时当且仅当差集上也成立才迁移；见证沿强化迁移 | — |
+| `PSAdequacy.strong_no_transfer`、`incomp_no_transfer`、`weak_witness_no_transfer` | 强化、不可比不迁移安全性质；弱化不迁移见证 | — |
+| `PSAdequacy.sysconf_mono` | 逐条强化义务（角色、强度不变）得到更小的符合集合 | — |
+| `PSH1Adequacy.r82_unrep`、`ob82_box`、`ob82_strong`、`r82_dia_true` | RFC 9110 §7.5（#82）的触发与例外在 `xbeh` 上不可表达；`ob82` 恰是 #82 的必然像，严格更强；可能像平凡 | — |
+| `PSH1Adequacy.expect_full_not_intrinsic_rfc82`、`expect_intrinsic_needs_strengthening` | 按原文 #82，Expect 的保证在 MUST+SHOULD 级也不是内在的；PS-II-A 的 `expect_intrinsic_full` 依赖强化 | 三条义务的表，#82 按原文 |
+| `PSH1Adequacy.expect_conditional_triggered`、`expect_conditional_noreuse`、`noreuse_weaker`、`noreuse_not_from_rfc82` | 每条请求都触发 #82 且无相反指示时成立；证明实际只需「截断后不复用连接」，它严格弱于 `ob82`，且不由原文 #82 推出 | `Triggered` 或 `NoReuse` |
+| `PSH1Adequacy.sender_not_enough_rfc82`、`expect_not_should_robust` | 「只有发送方符合不够」迁移到原文 #82；Expect 的保证不是对所有不受约束的理由谓词都稳健（不说明存在现实中合理的例外） | — |
+| `PSH1Adequacy.ob100_alphabet`、`skip_nocontent`、`skip_none` | `ob100` 在服务器动作字母表上等价于 RFC 9112 §9.3（#100）；对无内容请求，跳过与读取在后端不可区分 | — |
+| `PSH1Adequacy.must_framing_if_bridge`、`must_framing_if_covered`、`bridge_needed` | 任意读方集合包含于 `RfcReader`（或 `Covered`）时 PS-I 分帧结论成立；这一包含不是自动的 | 桥梁包含 |
+| `PSH1Adequacy.allowed_rejects_ungrammatical`、`rfc_reader_should_choice` | `Allowed` 拒绝 RFC 只以 SHOULD 要求拒绝的非文法输入；`RfcReader` 含采用 SHOULD 视为错误之选择的读方 | — |
+
+<!-- entry theorems-lines 1600 -->
+
+## 14. 协议安全基础 PS-II-C（PS31–PS40）
+
+见 [`ps-v4.md`](ps-v4.md)。PS-II 的核心定理索引、依赖图与冻结见 [`ps-ii.md`](ps-ii.md)。`W` 是可实现完整行为集合的参数。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSRealize.expressible_iff`、`const_box_expresses` | 规范性质在可实现行为上可由载体谓词精确表达（PF 的 `Expressible`），当且仅当它在每个可实现观察类上恒定；此时 `BoxW` 就是精确翻译 | — |
+| `PSRealize.unrepw_iff_split`、`unrepw_not_expressible`、`free_unrep_iff`、`free_const_observable` | 不可表达等价于存在分裂的可实现观察；`W` 取全集时回到 PS-II-B 的 `Unrep` 与 PF 的 `Observable` | — |
+| `PSRealize.box_free_w`、`dia_w_free` | 自由 `Box` ⊆ `BoxW`，`DiaW` ⊆ 自由 `Dia` | — |
+| `PSRealize.box_vacuous`、`dia_empty`、`box_dia_img`、`boxne_dia` | 没有可实现行为的观察上 `BoxW` 空真、`DiaW` 为假；在可实现观察上 `BoxW` 蕴含 `DiaW` | `Img b`（后两条） |
+| `PSRealize.factor_finer`、`finer_refl`、`finer_trans` | 观察精化是预序；由函数得到的观察更粗 | — |
+| `PSRealize.const_finer`、`unrepw_coarser`、`const_restrict`、`unrepw_enlarge`、`coarser_loses`、`restrict_gains` | 可表达性沿观察变细、`W` 变小迁移，不可表达性反向迁移；反方向都不成立 | `Finer` 或 `W' ⊆ W` |
+| `PSRealize.box_split_excl`、`notdia_split_excl`、`box_notdia_excl`、`trichotomy_dec` | 可实现观察上 `BoxW`、`¬DiaW`、`Split` 两两互斥；三者完备需要显式可判定前提（构造性逻辑下不能一般证明） | 可判定前提（`trichotomy_dec`） |
+| `PSRealize.dia_guarantee`、`box_witness`、`guarantee_restrict`、`witness_restrict_lost` | 对可实现规范行为的载体保证恰是 `DiaW` 上的保证；可实现观察上的 `BoxW` 违反给出见证；缩小 `W` 保持保证、可能丢失见证 | `Img b`（见证） |
+| `PSRealize.must_adm_robust`、`adm_robust_full`、`adm_robust_must`、`adm_none_full` | 相对显式可接受理由 `Adm` 的 SHOULD 稳健保证介于 MUST 级与 `LFull` 级之间；接受恒真理由时恰是 MUST 级 | `Adm` |
+| `PSH1Realize.r82_unrep_w`、`r82_const_quiet`、`r82_const_triggered` | 两个指定完整行为可实现足以推出 #82 在 `xbeh` 上不可表达（充分条件，不是必要条件）；`W` 中从不在发送期间收到响应，或每条都触发且无相反指示时可表达 | 可实现性前提 |
+| `PSH1Realize.ob82_boxw`、`boxw_ob82`、`r82_diaw` | `ob82 ⊆ BoxW`；在 `(b, ctx_loud)` 可实现处相等；在 `(b, ctx_quiet)` 可实现处 `DiaW` 为真 | 可实现性前提 |
+| `PSH1Realize.expect_rfc82_not_intrinsic_w`、`expect_intrinsic_triggered_w` | `(xb_abort, ctx_quiet)` 可实现足以推出按原文 #82 的 Expect 保证不内在；`W` 中每条都触发且无相反指示时保证成立 | 可实现性前提 |

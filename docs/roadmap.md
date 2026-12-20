@@ -4,6 +4,7 @@
 
 ## 1. 已完成的阶段
 
+<!-- BEGIN entry roadmap-done -->
 | 研究线 | 状态 | 总结文档 |
 | --- | --- | --- |
 | HTTP/1.1 主规范、H2/H3、配对与降级 | 主体完成，按 `modeling-gaps.md` 继续补缺口 | [`theorems.md`](theorems.md) 附录 A |
@@ -22,9 +23,11 @@
 | 协议安全基础 PS-I（PS01–PS10） | 完成：Kettle *HTTP/1.1 Must Die* 20 条主张的整理与分类（数学、经验、概率、工程）；四种协议歧义的定义；`req_unique`、`stream_comparable` 的量词审计与模型覆盖审计；共同接受唯一性的一般判据及其必要性；非空性；单请求唯一、流可比、完整一致三者的严格强弱链；条件分帧定理 `PSH1.ps1_conditional_framing`。没有修改任何已有定义 | [`ps-v1.md`](ps-v1.md) |
 | 协议安全基础 PS-II-A（PS11–PS20，PS-F01、PS-F02） | 完成：义务强度、符合性级别与角色；规范允许、模型表达、实现三层行为集合与迁移方向；协议内在、条件、实现级三类保证的关系与反例；RFC 符合 ⇒ 覆盖（逆不成立），PS-I 分帧结论成为相对 `Allowed` 的内在分帧性质（PS-II-B 更正：不是 MUST 级结论）；nginx、HAProxy 不被覆盖；Expect 的保证在强化合同 `ob82` 读法下内在、MUST 级不内在 | [`ps-v2.md`](ps-v2.md) |
 | 协议安全基础 PS-II-B（PS21–PS30，PS-F03 到 PS-F06） | 完成：触发、例外与履行条件；SHOULD 的合理理由语义（介于 `LFull` 与 `LMust` 之间，稳健保证 = MUST 级保证）；等价、强化、弱化、不可比、UNREPRESENTABLE 五种翻译状态与迁移方向；`ob82` 是强化翻译，按原文 Expect 的保证不内在，实际只需「截断后不复用」；`ob100` 在动作字母表上等价；`Allowed` 与 MUST 级符合的已有与缺失关系；PS-I、PS-II-A 结论重新归属。PS-F03 改正 TE+CL 的条款与关闭义务表述，PS-F04 改正计数并加一致性检查 | [`ps-v3.md`](ps-v3.md) |
+<!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
 
+<!-- BEGIN entry roadmap-evidence -->
 | 方向 | 内容 | 消去的局限 |
 | --- | --- | --- |
 | 被调方合同的蕴含 | CL 已连接 3 条；UL 定下最终布局 `ngx_http_shim.h`，完成 CL03 与 CL07a（L2，CL07a 含两个单元事件类型的对应与共享复合环境 `ShimEnv`，`impl-closure.md` CL、UL 节）；头部处理与 `parse_header_line` 迁移到最终布局，CL04 提到 L2；修正 CL07a：被调方字符串字面量与调用方同名，使实例化前置条件不可满足，已改为具名数组。CL07b 原先保留 A（调用方合同表达不了被调方的前置条件），CL2-06/07 扩充头部处理单元的合同（`conn_rep` 固定连接字段并持有 recv 句柄 `RF`，帧中的 `RX`，记录以 `|==>` 更新）后连接到 L2（`LinkReadHeaderB`）。alloc 单元迁到最终布局、合同逐字段（UL07），CL08a/b 需扩充调用方的请求表示，义务已登记。`parse_chunked` 与请求体 chunked 过滤器单元迁到最终布局，CL05 提到 L2（UL08）；已连接的边都是 L2。CL2（合同闭合与非空真性）：8 条边的两个单元程序都由 CompCert 的 `link` 机器检查（CL2-02，同名全局、私有符号、结构体一致；能发现 UL06 修正前的冲突），由此找出并修正头部处理单元引用 `parse_header_line` 私有符号的问题。CL2-01 把每条 L2 边调用点处的资源分成全局量、外部全局量、经指针交给的对象、抽象谓词四类；CL2-03 对全局量给出机器见证（链接后程序的初始全局量推出它们，逐字节一致），可满足性矩阵由 CI 检查。CL2-04/05 按义务扩充请求行单元的 `REQ`（持有 `r->header_in` 其余 17 个字段、`*hc`、busy 与空闲链、搬移后的旧缓冲区，`nbusy` 的不溢出不变式），`CONF` 取实例 `ACONF`，CL08a 连接到 L2（`LinkAlloc`，共享环境 `ShimEnv`），被调方合同未改。下一步：CL08b（CL2-08）需要先给 `request_length` 建跨缓冲区的预算（随 `hc->nbusy` 递减），暂保留 A；程序级链接（L3，`semax_prog`/VSU）放在 CL2 之后 | 67 条被调方合同假设中的一部分；CH 的单元间字段对应 |
@@ -32,9 +35,11 @@
 | nginx 剩余调用方 | `ngx_http_alloc_large_header_buffer` 的缓冲区搬移、`process_connection`、unique header 检查接到纯模型 | T3、T5、T7 的人工核对项 |
 | HAProxy、curl 的桥接 | 把已有 VST 结论桥接到 `theories/` 中的函数模型；HAProxy 主解析器补上入口与收尾 | 代码层证明的未接部分 |
 | `base_aligned8` | 从分配器合同推出对齐，或把它写成单元的显式前提 | VST 参数假设 |
+<!-- END entry roadmap-evidence -->
 
 ## 3. 扩大理论覆盖
 
+<!-- BEGIN entry roadmap-coverage -->
 | 方向 | 内容 | 对应义务 |
 | --- | --- | --- |
 | 定义的现实充分性 | DA61–DA80 已给出文献读法、条件对应与审阅规范；剩下的是按 [`da-external-v2.md`](da-external-v2.md) 第 8 节做专家审阅 | O2-r |
@@ -70,6 +75,7 @@
 | 协议安全基础 PS-II-FINAL（PS-II-F01–F05，PS-F09、PS-F10） | 完成：PS-II 闭合并冻结（`ps-freeze.py`）；PS01–PS40 核心定理与依赖图；K01–K20 重新评价；外部假设与开放问题 PS-Open-01–06 | [`ps-ii.md`](ps-ii.md) |
 | 协议安全基础 PS-III 到 PS-V | 形式化 RFC 9112 的 MUST 级符合集合，判断 `Allowed` ⊆ MUST 级与 `Covered` 桥梁；A100（符合 #100 的服务器在后端观察上等同于三个动作之一）；可表达响应时机与内容的客户端载体（K05 的两个解释点）；把已有配对定理写成条件保证实例；PS-III：协议安全保证的系统组合，复用 SD、DA、IL、IP、ES、INV 与主线的组合定理，评价公开防御主张的充分性、必要性与适用边界；PS-Open-01–06 留作开放问题；PS-IV：HTTP/1.1、HTTP/2、HTTP/3 的保证比较；PS-V：外部安全主张的最终评价 | [`ps-ii.md`](ps-ii.md) 第 4、6 节 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
+<!-- END entry roadmap-coverage -->
 
 ## 4. 非目标
 

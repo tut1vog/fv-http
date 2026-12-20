@@ -6,6 +6,7 @@
 - 表中每个 `模块.名字` 由 `scripts/check-readme-theorems.py` 在 CI 中核对：名字必须在该模块中有定义。附录 A 的 `coq` 代码块与 README 中的陈述，由同一脚本与源码逐条比对。
 - 「条件」一列写定理的实质前提。写「—」的是无前提的结论或具体实例；完整陈述以源码为准。
 
+<!-- BEGIN entry theorems-lines -->
 ## 1. HTTP/1.1 主规范与参考语义
 
 | 定理 | 结论 | 条件 |
@@ -947,6 +948,7 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSH1Realize.r82_unrep_w`、`r82_const_quiet`、`r82_const_triggered` | 两个指定完整行为可实现足以推出 #82 在 `xbeh` 上不可表达（充分条件，不是必要条件）；`W` 中从不在发送期间收到响应，或每条都触发且无相反指示时可表达 | 可实现性前提 |
 | `PSH1Realize.ob82_boxw`、`boxw_ob82`、`r82_diaw` | `ob82 ⊆ BoxW`；在 `(b, ctx_loud)` 可实现处相等；在 `(b, ctx_quiet)` 可实现处 `DiaW` 为真 | 可实现性前提 |
 | `PSH1Realize.expect_rfc82_not_intrinsic_w`、`expect_intrinsic_triggered_w` | `(xb_abort, ctx_quiet)` 可实现足以推出按原文 #82 的 Expect 保证不内在；`W` 中每条都触发且无相反指示时保证成立 | 可实现性前提 |
+<!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
 

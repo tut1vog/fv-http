@@ -594,6 +594,50 @@ class LateReuse(Base):
                                    os.path.join(self.tmp, "v"), root=self.root), 1)
 
 
+class RecordOne(Base):
+    """A main run records a target as soon as its build passes, so another run
+    waiting on the same inputs reuses it before this run's verdict job."""
+
+    def setUp(self):
+        super().setUp()
+        self.rows = V.plan("main", self.ledger, root=self.root)
+        self.res = os.path.join(self.tmp, "res")
+        fake_results(self.res, self.rows)
+        self.unit = os.path.join(self.tmp, "unit")
+
+    def rec(self, t, fp=None):
+        return V.record_one(t, fp or V.fingerprint(t, self.root), self.res, self.unit, sha1(t), "5-1", "push",
+                            root=self.root)
+
+    def test_recorded_and_reused(self):
+        for t in ("nginx/ngx_http_validate_host-proof", "curl/main", "haproxy/h1"):
+            self.assertTrue(self.rec(t), t)
+            out = os.path.join(self.tmp, "o")
+            self.assertTrue(V.late_reuse(t, [self.ledger, self.unit], out, self.root), t)
+            self.assertTrue(V.reused_meta(out, t, V.fingerprint(t, self.root)))
+
+    def test_audit_must_match_fv_nginx(self):
+        t = "nginx/ngx_http_process_request_header-proof"   # fv-nginx: extra Verif_hash_find.base_aligned8
+        self.assertIsNone(self.rec(t))
+        p = os.path.join(self.res, V.slug(t), "status")
+        u = t.split("/", 1)[1]
+        wr(p, f"{u}\tpass\t10s\tnginx/{u}\textra\t1\t1\tVerif_hash_find.base_aligned8\n")
+        self.assertTrue(self.rec(t))
+
+    def test_refusals(self):
+        t = "curl/main"
+        self.assertIsNone(self.rec(t, fp="0" * 64))                       # inputs moved
+        wr(os.path.join(self.res, V.slug(t), "status"), "curl/main\tfail\t1s\tx\n")
+        self.assertIsNone(self.rec(t))                                    # failed build
+        t = "nginx/ngx_http_validate_host-proof"
+        os.remove(os.path.join(self.res, V.slug(t), "audit.out"))
+        self.assertIsNone(self.rec(t))                                    # no audit
+        t = "haproxy/main"
+        wr(os.path.join(self.res, V.slug(t), "reused.json"), "{}")
+        self.assertIsNone(self.rec(t))                                    # not its own build
+        self.assertFalse(os.path.exists(os.path.join(self.unit, "curl")))
+
+
 def quiet(f):
     def g(*a, **k):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -601,7 +645,7 @@ def quiet(f):
     return g
 
 
-V.verdict, V.record, V.late_reuse = quiet(V.verdict), quiet(V.record), quiet(V.late_reuse)
+V.verdict, V.record, V.late_reuse, V.record_one = quiet(V.verdict), quiet(V.record), quiet(V.late_reuse), quiet(V.record_one)
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

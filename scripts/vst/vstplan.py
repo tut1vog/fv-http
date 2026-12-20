@@ -25,7 +25,8 @@ usage:
   vstplan.py inputs TARGET [--root R]       the files and hashes behind a fingerprint
   vstplan.py fp TARGET [--root R]
   vstplan.py plan --mode full|main|pr --ledger L [--pr-ledger L2] [--base-root B] --out DIR
-  vstplan.py reuse TARGET --ledger L --out DIR   (in a build job, before building)
+  vstplan.py record-one TARGET --fp FP --results R --ledger L --commit C --run N --event E
+  vstplan.py reuse TARGET --ledger L [--ledger L2] --out DIR   (in a build job, before building)
   vstplan.py verdict --impl I --plan DIR --results R --ledger L [--pr-ledger L2] --out DIR
   vstplan.py record --impl I --plan DIR --results R --ledger L --commit SHA --run RUN --event E
 """
@@ -374,6 +375,15 @@ def plan_errors(impl, plandir, root=REPO):
 
 
 def late_reuse(target, ledger, outdir, root=REPO):
+    """ledger: one directory or a list of them (the trusted ledger, and the
+    per-target entries trusted runs on main save as soon as a target passes)."""
+    for led in ([ledger] if isinstance(ledger, str) or ledger is None else ledger):
+        if _late_reuse(target, led, outdir, root):
+            return True
+    return False
+
+
+def _late_reuse(target, ledger, outdir, root=REPO):
     """Just before a planned build: if a trusted run verified the same inputs
     since the plan was made (a merge planned while the previous run on main
     was still building), put that result in OUTDIR/<slug>/ instead of
@@ -396,6 +406,49 @@ def late_reuse(target, ledger, outdir, root=REPO):
     m = json.loads(_read(os.path.join(d, "meta.json")))
     print(f"{target}: inputs {fp[:12]} verified by run {m['run']} at {m['commit'][:12]} since this run was planned: not built")
     return True
+
+
+def record_one(target, fp, results, ledger, commit, run, event, now=None, root=REPO):
+    """A trusted run on main whose build of target just passed: write its
+    entry at once (LEDGER/<impl>/<slug>/<fp>/, the ledger layout), so a run
+    waiting to build the same inputs reuses it without waiting for this
+    run's verdict job.  The inputs must not have moved during the build, the
+    status line must be this target's and pass, an audited target needs its
+    audit.out, and an nginx unit's audit line must agree with fv-nginx's
+    (tools/check-audit.py), as the verdict job checks.  Returns the entry
+    directory, or None."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    try:
+        if fingerprint(target, root) != fp:
+            print(f"{target}: inputs changed during the build: not recorded"); return None
+    except (Uncertain, OSError) as e:
+        print(f"{target}: inputs uncertain ({e}): not recorded"); return None
+    o = os.path.join(results, slug(target))
+    st = result_status(results, target)
+    if not st or not status_ok(target, st) or os.path.exists(os.path.join(o, "reused.json")):
+        print(f"{target}: no passing build of its own: not recorded"); return None
+    if impl_of(target) in AUDITED and not os.path.isfile(os.path.join(o, "audit.out")):
+        print(f"{target}: no audit.out: not recorded"); return None
+    if impl_of(target) == "nginx":
+        tmp = os.path.join(o, "SUMMARY.one.tsv")
+        _write(tmp, st + "\n")
+        p = subprocess.run([sys.executable, os.path.join(root, NGX, "tools/check-audit.py"), tmp],
+                           capture_output=True, text=True)
+        os.remove(tmp)
+        print(p.stdout, end="")
+        if p.returncode != 0:
+            print(f"{target}: audit differs from fv-nginx's: not recorded"); return None
+    d = os.path.join(ledger, impl_of(target), slug(target), fp)
+    if os.path.isdir(d):
+        shutil.rmtree(d)
+    os.makedirs(d)
+    for f in ("status", "audit.out", "timing.tsv"):
+        if os.path.exists(os.path.join(o, f)):
+            shutil.copy(os.path.join(o, f), os.path.join(d, f))
+    _write(os.path.join(d, "meta.json"), json.dumps({"format": LEDGER_FORMAT, "target": target, "fp": fp,
+           "commit": commit, "run": run, "event": event, "date": now.strftime("%Y-%m-%d")}))
+    print(f"{target}: recorded {fp[:12]} for runs waiting on the same inputs")
+    return d
 
 
 def reused_meta(results, target, fp):
@@ -542,7 +595,12 @@ def main(argv=None):
     p.add_argument("--ledger"); p.add_argument("--pr-ledger"); p.add_argument("--base-root")
     p.add_argument("--out", required=True); p.add_argument("--root", default=REPO)
     p = sub.add_parser("reuse")
-    p.add_argument("target"); p.add_argument("--ledger", required=True); p.add_argument("--out", required=True)
+    p.add_argument("target"); p.add_argument("--ledger", required=True, action="append")
+    p.add_argument("--out", required=True)
+    p = sub.add_parser("record-one")
+    p.add_argument("target")
+    for x in ("--fp", "--results", "--ledger", "--commit", "--run", "--event"):
+        p.add_argument(x, required=True)
     p = sub.add_parser("verdict")
     for a in ("--impl", "--plan", "--results", "--out"):
         p.add_argument(a, required=True)
@@ -575,6 +633,12 @@ def main(argv=None):
         if gh:
             with open(gh, "a") as f:
                 f.write(f"reused={'true' if r else 'false'}\n")
+    elif a.cmd == "record-one":
+        d = record_one(a.target, a.fp, a.results, a.ledger, a.commit, a.run, a.event)
+        gh = os.environ.get("GITHUB_OUTPUT")
+        if gh:
+            with open(gh, "a") as f:
+                f.write(f"recorded={'true' if d else 'false'}\n")
     elif a.cmd == "verdict":
         return verdict(a.impl, a.plan, a.results, a.ledger, a.pr_ledger, a.out)
     elif a.cmd == "record":
