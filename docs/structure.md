@@ -312,7 +312,7 @@
 | `theories/IPCompose.v` | IP07：顺序组合，中间解释一致与值域条件，及其必要性反例 |
 | `theories/IPRefine.v` | IP08：观察者精化与保持的单调性、逆命题反例、精化序即保持序、交观察者、退化观察者的刻画 |
 | `theories/IPRelate.v` | IP09：意图等价与原始相等、规范化相等、字段语义的蕴含条件与反例 |
-| `theories/IPBridge.v` | IP01、IP09：SD 策略作为观察者；`EPol` 是 IP 可靠性；`CommitSemIntegrity` = 边界部分 ∧ IP 内容保持，边界部分不是 IP 性质。唯一依赖 SD 的 IP 文件 |
+| `theories/IPBridge.v` | IP01、IP09：SD 策略作为观察者；`EPol` 是 IP 可靠性；`CommitSemIntegrity` = 边界部分 ∧ IP 内容保持，边界部分不是 IP 性质。依赖 SD 的两个 IP 桥接文件之一 |
 | `theories/IPInstance.v` | IP10：小型跨协议模型上各核心定义的成立与不成立实例 |
 | `theories/IPJoint.v` | IP11–IP13：联合观察及其投影、联合保持 ⇔ 交观察者保持、联合推出逐项、独立性、去相关化、关联丢失定理；见 `docs/ip-v2.md` |
 | `theories/IPRect.v` | IP14–IP16：矩形闭包、矩形极大性、两侧矩形下的提升、单侧矩形（单向包含）与单侧细/无歧义（精确提升）；运行例 `sshape` |
@@ -326,7 +326,13 @@
 | `theories/IPRelRect.v` | IP35–IP36：相对矩形闭包 `FRelRect` 与带约束的 `FRelRectV`、可靠性提升 ⇔ 相对矩形（无前提）、与族矩形、细、精确提升的关系 |
 | `theories/IPDual.v` | IP37–IP38：目标侧完备 ⇔ 相对矩形、源侧完备 ⇔ 无逃逸及其退化定理、精确提升与可靠/完备提升的关系 |
 | `theories/IPInstance4.v` | IP39–IP40：XOR、重复成员、空解释、空族、奇偶、钉住例、约束 V 的严格分离实例；总表与非空实例 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除 `IPBridge.v` 外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v4.md` 引用的名字存在 |
+| `theories/IPSat.v` | IP41：约束 V 的饱和 `SatV`；相对闭包与可靠性提升只依赖 V 的联合饱和；见 `docs/ip-v5.md` |
+| `theories/IPAuth.v` | IP42–IP46：受保护族与可改写族、授权关系（`AFixes`、`AResp`）、授权可靠/完备/精确及转换形式、`APres`、恒等与退化授权、受保护维度保持 |
+| `theories/IPAuthJoint.v` | IP47：逐字段与联合授权、关联丢失反例、逐字段授权提升 ⇔ 族矩形 |
+| `theories/IPAuthComp.v` | IP48：授权的关系复合、单一策略与传递性、中间消息的两种读法 |
+| `theories/IPAuthBridge.v` | IP49：SD 的 `Conforms`、`seq`、`EConf` 的 IP 表述；依赖 SD 的两个 IP 桥接文件之一 |
+| `theories/IPInstance5.v` | IP50：授权保证的严格分离、授权精确不保持数量与来源、退化情形、非空实例 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v5.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
