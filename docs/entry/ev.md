@@ -52,22 +52,22 @@
 
 见 [`ev-v1.md`](ev-v1.md)、[`ev-v2.md`](ev-v2.md)、[`ev-v3.md`](ev-v3.md)、[`ev-v4.md`](ev-v4.md)、[`ev-v5.md`](ev-v5.md)、[`ev-v6.md`](ev-v6.md)、[`ev-limitations.md`](ev-limitations.md) |
 
-<!-- entry architecture-relations 5000 -->
+<!-- entry architecture-relations 5100 -->
 | 公开历史记录 → 各分支结论（独立评价 EV） | 概念（评价，不是定理）；EV-I 完成 | `docs/ev-v1.md`、`evidence/ev/`、`scripts/check-ev.py` | 事实基准只引用外部来源，冻结后与 SD/DA、实现模型、修复声明比较；独立案例中 SD 只能判定一例（`SUPPORTED`，C 级），机制层的公告无法判定（`UNKNOWN`）；模型版本与历史版本不同时只给 `UNKNOWN` 或 `OUT_OF_SCOPE`；对 DA 的外部对应没有提供独立确认（O2.1 维持 C 级） |
 
-<!-- entry architecture-relations 5100 -->
+<!-- entry architecture-relations 5200 -->
 | 修复规约 → 安全性质（EV-II 修复保证） | 概念（评价，不是定理）；EV-II 完成 | `docs/ev-v2.md`、`evidence/ev/remediation.json`、`evidence/ev/theorems.json` | 四层 R1–R4 独立评价、不自动升级；R2 只能由登记了范围的一般定理给出，且需前提可满足、正常行为被接受、排除行为有害三项非空性证据；R3 需同版本模型或桥接证据。Pingora 修复与两条 RFC 原则 R2 `CONDITIONAL`，llhttp 单项修复 `UNKNOWN`，所有修复版本 R3 `NONE`。EV-F04 起 R2、R3、R4 分别评价，系统保证由 min 组合 |
 
-<!-- entry architecture-relations 5200 -->
+<!-- entry architecture-relations 5300 -->
 | 已证定理 → 外部安全原则（EV-III 原则关系） | 概念（评价，不是定理）；EV-III 完成 | `docs/ev-v3.md`、`evidence/ev/facts-3.json`、`evidence/ev/contributions.json` | 外部知识基准（原则与文献已陈述的关系）先于评价冻结；每项贡献登记对应强度与 N0–N4 等级，N3 需完整检索记录，N4 需外部审阅；14 项中 N0 1、N1 3、N2 7、N3 1、内部 2 |
 
-<!-- entry architecture-relations 5300 -->
+<!-- entry architecture-relations 5400 -->
 | 已证定理 → nginx 1.31.10 实现（EV-IV 实现保证） | 概念（评价，不是定理）；EV-IV 完成 | `docs/ev-v4.md`、`evidence/ev/implementation.json` | 七层矩阵（RFC 规约到完整部署）与依赖链按边类型（kernel、source_scan、shared_source、manual、premise）登记；VST 与主定理之间是 shared_source，组合层因此不能 ESTABLISHED；R3 = min(R3a..R3d) = UNKNOWN |
 
-<!-- entry architecture-relations 5400 -->
+<!-- entry architecture-relations 5500 -->
 | 已证定理 → 传统研究材料（EV-V 增量研究价值） | 概念（评价，不是定理）；EV-V 完成，EV-VI 更正 | `docs/ev-v5.md`、`evidence/ev/comparison.json`、`evidence/ev/term-deps.json`、`evidence/ev/implementation-2.json` | 八个问题上 B0 文献、B1 工程、B2 形式化三组嵌套对照；增量类型逐行有独立证据；EV-F07 类型化 R3 证据，EV-F08 证明项级依赖由 CI 核对 |
 
-<!-- entry architecture-relations 5500 -->
+<!-- entry architecture-relations 5600 -->
 | 自然语言主张 → 定理陈述（EV-VI 最终评价，EV-FINAL 勘误） | 概念（评价，不是定理）；EV-VI 完成，EV-FINAL 勘误后 EV v1.0 闭合 | `docs/ev-v6.md`、`evidence/ev/statements-6.json`、`evidence/ev/statements-7.json`、`evidence/ev/comparison-3.json`、`evidence/ev/final-7.json` | 82 个定理登记、贡献与主张逐条核对量词、前提、结论（8 处陈述错误、10 处不精确，以 rev 或 supersedes 更正）；谓词名不当作已证性质，无形式依据的增量记为 UNKNOWN；对照改为分维评分，不合计、不要求单调；对外主张分 PUBLIC、CONDITIONAL、NOT_YET；EV-FINAL 更正 impl_no_smuggle 的写出归属（客户端写出，不是 nginx 转发）、DupRead 的措辞与 PC-05 的前提列表 |
 
 <!-- entry architecture-frozen 900 -->

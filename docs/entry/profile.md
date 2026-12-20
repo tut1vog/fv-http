@@ -61,7 +61,7 @@
 <!-- entry architecture-relations 1600 -->
 | Profile v2 → 组合 | 已证（经 EA3） | `ProfileV2Life.v2_lifecycle_baseline`、`ExtLifecycle.ext_life_secure` | 扩展 profile 的生命周期安全，前提是扩展契约与残差读取器良构、相容 |
 
-<!-- entry architecture-relations 6600 -->
+<!-- entry architecture-relations 6700 -->
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 
 <!-- entry architecture-frozen 300 -->

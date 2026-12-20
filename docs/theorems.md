@@ -110,7 +110,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES310）
+## 7. 执行语义 ES（ES01–ES320）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -305,8 +305,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXRoute.fwd_isolation` | ES308：不同后端位置去不同的流，同连接同代按序 | ES250 的前提 |
 | `ESXRouteWitness.xr_run`、`ESStreamRouteH2.es309_stream` | ES309：多流乱序响应与流重置；提前响应、中止与重新打开的代 | 实例 |
 | `ESXRoute.es310` | ES310：跨协议响应路由主定理 | ES250 的前提 |
+| `ESRespConv.cv_info`、`ESRespConv.cv_final`、`ESRespConv.cv_seq` | ES311：HTTP/1.1 → HTTP/2 响应转换（部分函数，按原始方法） | 定义 |
+| `ESRespConv.cv_status` | ES312：`:status` 是 HTTP/1.1 状态码 | 无 |
+| `ESRespConv.kept_up` | ES313：保留字段与 hop-by-hop 丢弃 | 无 |
+| `ESRespConv.norm_cvb`、`ESRespConv.cv_frames_body` | ES314：正文原样或按无内容规则为空；DATA 拼接即正文 | 无 |
+| `ESRespConv.cv_head`、`ESRespConv.cv_none` | ES315：HEAD 无正文；101、CONNECT 的 2xx 无翻译 | 无 |
+| `ESRespConv.cv_preserved`、`ESRespConv.cv_valid` | ES316：转换满足独立定义的 `RespPreserved`，结果合法 | 无 |
+| `ESRespConv.cv_realize` | ES317：规范分帧重组回转换结果 | 编码与解码状态一致 |
+| `ESXResp.deliv_source` | ES318：验证交付回答路由到该流的唯一已发送最终响应，身份链、方法、正文确定 | ES250 的前提 |
+| `ESXRespWitness.yr_deliv`、`ESXRespWitness.h2_send`、`ESXRespWitness.cvx_normal` | ES319：转换、ES240 层收发、联合模型完整执行（发送、丢弃、交付） | 实例 |
+| `ESXResp.es320` | ES320：跨协议响应转换与交付主定理 | ES250 的前提 |
 
-## 9. 统一不变量框架 INV（INV01–INV200）
+## 9. 统一不变量框架 INV（INV01–INV210）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -404,6 +414,16 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXRoute.fwd_isolation` | INV198：跨连接与跨代隔离 | 同上 |
 | `ESXRoute.xrinv_reach`、`ESStreamRoute.srinv_reach` | INV199：有限执行保持不变量 | 同上 |
 | `ESXRoute.es310` | INV200：接入 ES310，复用 `XInv` | 同上 |
+| `ESXResp.YInv`、`ESXResp.yinv_init` | INV201：转发、发送与帧日志的联合不变量 | ES250 的前提 |
+| `ESXResp.sends_run`、`ESXResp.gen_key` | INV202：发送保持提交身份与流身份 | 同上 |
+| `ESRespConv.cv_status` | INV203：状态码保持 | 无 |
+| `ESRespConv.kept_up` | INV204：保留字段保持 | 无 |
+| `ESRespConv.cv_frames_body`、`ESXResp.deliv_source` | INV205：正文与长度保持 | ES250 的前提 |
+| `ESRespConv.cv_head`、`ESRespConv.cv_none` | INV206：特殊响应遵守方法上下文 | 无 |
+| `ESRespConv.cv_realize` | INV207：分帧不改变内容 | 编码与解码状态一致 |
+| `ESXResp.deliv_source` | INV208：实际交付满足 ES310 路由 | ES250 的前提 |
+| `ESXResp.yinv_reach` | INV209：有限执行保持不变量 | 同上 |
+| `ESXResp.es320` | INV210：ES320 复用 ES230、ES240、ES310 | 同上 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 

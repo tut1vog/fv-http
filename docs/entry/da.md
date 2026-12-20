@@ -25,7 +25,7 @@
 <!-- entry architecture-graph 1200 -->
     J["定义充分性 DA"] -->|已证：独立原则 ⇔ SD 载体上的 NoBV| H
 
-<!-- entry architecture-relations 4800 -->
+<!-- entry architecture-relations 4900 -->
 | DA → SD v1.0 | 已证（数学层） | `DACompare.dtoken_iff`、`DAAbs.evsafe_iff`、`DAH1.nobv_k3`、`DAMux.msafe_iff`、`DAMux.evsafe_msafe` | 从不引用 SD 定义的独立原则出发，在共享载体上重新得到 SD 的判定；独立性由 `scripts/da-indep.py` 检查 |
 
 <!-- entry guide-concepts 1300 -->

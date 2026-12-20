@@ -22,13 +22,13 @@
 <!-- entry architecture-graph 1100 -->
     H["请求走私定义 SD v1.0（冻结）<br/>BoundaryViolation、ChainSmuggling"] -->|已证：h1_msg_boundary 等| I["安全性质<br/>边界、请求完整性、生命周期"]
 
-<!-- entry architecture-relations 4500 -->
+<!-- entry architecture-relations 4600 -->
 | SD v1.0 → 安全性质 | 已证 | `SDConsolidate.h1_msg_boundary`、`SDCore.no_smuggling_iff`、`SDAudit.boundary_not_integrity`、`SDConsolidate.ri_general` | 走私是请求完整性违反的真子类（`SDConsolidate.corruption_strict`） |
 
-<!-- entry architecture-relations 4600 -->
+<!-- entry architecture-relations 4700 -->
 | 组合 → 安全性质 | 已证 | `SDCoreJoint.h2_joint_full`、`SDCoreJoint.h3_joint_full`、`ImplSecure.impl_no_smuggle` | 前提是读写契约与中间节点、后端的 `HopSpec` |
 
-<!-- entry architecture-relations 4900 -->
+<!-- entry architecture-relations 5000 -->
 | 现实走私类别 → SD v1.0 | 概念（条件对应）；专家审阅待做（外部义务 O2-r） | `DAExternal.bv_iff_readings`、`DAExternal.core_readings`、`docs/da-external-v1.md`、`docs/da-external-v2.md`；`docs/kettle-mapping.md` 只是覆盖证据 | SD 刻画现象层。¬`HopSI` 与 RFC 9112 §11.2、PortSwigger、T-Reqs、Gudifu 的读法有条件对应；¬`Exclusive` 是身份唯一性扩展，无外部文献支持；CWE-444 更宽。读法是否代表作者原意不能由定理担保 |
 
 <!-- entry architecture-frozen 500 -->

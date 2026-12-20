@@ -88,7 +88,7 @@
 <!-- entry architecture-relations 1700 -->
 | 实现状态机 → 链模型 | 已证 | `ImplConn.csim`、`ImplConn.creach_jreach`、`ImplSecure.impl_chain_secure`、`ImplScope.impl_chain_secure_scoped` | nginx HTTP/1.1 路径的连接状态机单步模拟到 `ChainTrace.JStep` |
 
-<!-- entry architecture-relations 4700 -->
+<!-- entry architecture-relations 4800 -->
 | VST 合同 + 组合定理（同一内核） | 已证（合取，不是蕴含） | `Link.nginx_c_no_smuggle`、`Joint.nginx_c_sat` | 一个证明项同时引用七条 VST 定理与 `impl_no_smuggle`；同一次运行上主定理前提与每次 C 调用的合同前提（PROP 部分）联合满足。主定理结论不由 VST 推出、调用顺序人工核对，见 [`vst-link.md`](vst-link.md) 第 5 节 |
 
 <!-- entry guide-paths 5600 -->
