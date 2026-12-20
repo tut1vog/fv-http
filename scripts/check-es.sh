@@ -2,7 +2,7 @@
 # ES (execution semantics) branch: every Theorem, Lemma and Corollary in
 # theories/ES*.v is closed under the global context (no Admitted, no
 # axioms); the SD v1.0 sources the ES files build on are unchanged; the
-# theorem names docs/execution-semantics-v1.md to -v20.md cite exist in the sources.
+# theorem names docs/execution-semantics-v1.md to -v21.md cite exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -39,7 +39,7 @@ finish_checks
 
 # Every `ESFile.name` cited in the ES documents is a result of that file.
 missing=0
-for doc in docs/execution-semantics-v1.md docs/execution-semantics-v2.md docs/execution-semantics-v3.md docs/execution-semantics-v4.md docs/execution-semantics-v5.md docs/execution-semantics-v6.md docs/execution-semantics-v7.md docs/execution-semantics-v8.md docs/execution-semantics-v9.md docs/execution-semantics-v10.md docs/execution-semantics-v11.md docs/execution-semantics-v12.md docs/execution-semantics-v13.md docs/execution-semantics-v14.md docs/execution-semantics-v15.md docs/execution-semantics-v16.md docs/execution-semantics-v17.md docs/execution-semantics-v18.md docs/execution-semantics-v19.md docs/execution-semantics-v20.md; do
+for doc in docs/execution-semantics-v1.md docs/execution-semantics-v2.md docs/execution-semantics-v3.md docs/execution-semantics-v4.md docs/execution-semantics-v5.md docs/execution-semantics-v6.md docs/execution-semantics-v7.md docs/execution-semantics-v8.md docs/execution-semantics-v9.md docs/execution-semantics-v10.md docs/execution-semantics-v11.md docs/execution-semantics-v12.md docs/execution-semantics-v13.md docs/execution-semantics-v14.md docs/execution-semantics-v15.md docs/execution-semantics-v16.md docs/execution-semantics-v17.md docs/execution-semantics-v18.md docs/execution-semantics-v19.md docs/execution-semantics-v20.md docs/execution-semantics-v21.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] && [ "$m" != ESFile ] || continue
