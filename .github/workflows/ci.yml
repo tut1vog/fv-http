@@ -112,6 +112,18 @@ jobs:
           path: /tmp/vst-plan/
           include-hidden-files: true
 
+  # The incremental VST planner (docs/ci.md §6): no toolchain needed.
+  vst-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Incremental VST planner regression tests
+        run: python3 scripts/vst/test_vstplan.py
+
   # Build once, run the quick checks, save the cache for the jobs below.
   build:
     runs-on: ubuntu-latest
@@ -146,8 +158,6 @@ jobs:
         run: python3 scripts/impl-deps.py
       - name: Implementation closure map and pinned scope (docs/impl-closure.md)
         run: python3 scripts/check-impl-closure.py
-      - name: Incremental VST planner regression tests (docs/ci.md)
-        run: python3 scripts/vst/test_vstplan.py
       # Saved even when a check above fails: what was built is still valid.
       - name: Trim the dune cache
         if: always()
@@ -452,6 +462,8 @@ jobs:
       - uses: ./.github/actions/vst-ledger
         with:
           impl: nginx
+          matrix-result: ${{ needs.nginx-unit.result }}
+          planned: ${{ needs.vst-plan.outputs.nginx }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -491,6 +503,8 @@ jobs:
       - uses: ./.github/actions/vst-ledger
         with:
           impl: haproxy
+          matrix-result: ${{ needs.haproxy-unit.result }}
+          planned: ${{ needs.vst-plan.outputs.haproxy }}
 
   curl-vst:
     needs: [vst-plan, curl-unit]
@@ -523,3 +537,5 @@ jobs:
       - uses: ./.github/actions/vst-ledger
         with:
           impl: curl
+          matrix-result: ${{ needs.curl-unit.result }}
+          planned: ${{ needs.vst-plan.outputs.curl }}

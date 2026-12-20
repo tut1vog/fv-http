@@ -10,6 +10,12 @@ inputs:
   impl:
     description: nginx, haproxy or curl
     required: true
+  matrix-result:
+    description: needs.<impl>-unit.result, the build matrix's result
+    required: true
+  planned:
+    description: needs.vst-plan.outputs.<impl>, the targets the matrix was to build
+    required: true
 runs:
   using: composite
   steps:
@@ -18,7 +24,16 @@ runs:
       env:
         EVENT: ${{ github.event_name }}
         REF: ${{ github.ref }}
+        RESULT: ${{ inputs.matrix-result }}
+        PLANNED: ${{ inputs.planned }}
       run: |
+        # Only a build matrix that succeeded, or that was skipped because it
+        # had nothing to build, may add to a ledger: never a failed or
+        # cancelled one, whatever result files it left.
+        if ! { [ "$RESULT" = success ] || { [ "$RESULT" = skipped ] && [ "$PLANNED" = '[]' ]; }; }; then
+          echo "build matrix: $RESULT (planned $PLANNED): nothing recorded"
+          echo "kind=none" >> "$GITHUB_OUTPUT"; exit 0
+        fi
         case "$EVENT:$REF" in
           pull_request:*) echo "kind=pr" ;;
           release:*) echo "kind=none" ;;

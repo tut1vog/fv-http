@@ -5,7 +5,7 @@ verified exactly the same inputs: cache invalidation, dependency changes, a
 cancelled or failed run in between, full builds, pull requests.
 Runs on a copy of this repository's tracked files.
 usage: python3 scripts/vst/test_vstplan.py"""
-import contextlib, datetime, io, json, os, re, shutil, subprocess, sys, tempfile, unittest
+import contextlib, datetime, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -35,6 +35,15 @@ def copy_repo(dst):
     git(dst, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
 
 
+def wr(path, text):
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def sha1(x):
+    return hashlib.sha1(str(x).encode()).hexdigest()
+
+
 def rows(root):
     return [r.split("\t") for r in V.ngx_rows(root)]
 
@@ -54,13 +63,13 @@ def resha(root, ported):
     new = V.sha(os.path.join(root, NGX, ported))
     tsv = os.path.join(root, NGX, "units.tsv")
     out = []
-    for line in open(tsv):
+    for line in V._read(tsv).splitlines(True):
         c = line.rstrip("\n").split("\t")
         if len(c) >= 5 and c[3] == ported:
             c[4] = new
             line = "\t".join(c) + "\n"
         out.append(line)
-    open(tsv, "w").writelines(out)
+    wr(tsv, "".join(out))
 
 
 def fps(root):
@@ -78,8 +87,10 @@ def fake_results(d, plan_rows, status="pass", only=None):
         o = os.path.join(d, V.slug(t))
         os.makedirs(o, exist_ok=True)
         name = t.split("/", 1)[1] if t.startswith("nginx/") else t
-        open(os.path.join(o, "status"), "w").write(f"{name}\t{status}\t10s\tnginx/{name}\tok\t1\t1\t\n")
-        open(os.path.join(o, "timing.tsv"), "w").write("theories/A.v\t3.5\t0\n")
+        wr(os.path.join(o, "status"), f"{name}\t{status}\t10s\tnginx/{name}\tok\t1\t1\t\n")
+        wr(os.path.join(o, "timing.tsv"), "theories/A.v\t3.5\t0\n")
+        if t.startswith("nginx/"):
+            wr(os.path.join(o, "audit.out"), "Print Assumptions\n")
 
 
 class Base(unittest.TestCase):
@@ -104,7 +115,7 @@ class Base(unittest.TestCase):
         if record:
             for impl in V.IMPLS:
                 V.record(impl, os.path.join(d, "plan"), os.path.join(d, "res"), self.ledger,
-                         f"c{self.n}", str(self.n), "push")
+                         sha1(self.n), str(self.n), "push", root=self.root)
         return {r[0]: r[2] for r in rows_}, d
 
 
@@ -250,7 +261,7 @@ class Plans(Base):
         old = V._read(p)
         append(self.root, "implementations/curl/setup.sh", "\n")
         self.run_ci("main")
-        open(p, "w").write(old)
+        wr(p, old)
         d, _ = self.run_ci("main")
         self.assertEqual(set(d.values()), {"reuse"})
 
@@ -260,11 +271,11 @@ class Plans(Base):
         fp = V.fingerprint(t, self.root)
         d = os.path.join(self.ledger, "curl", V.slug(t), fp)
         st = V._read(os.path.join(d, "status"))
-        open(os.path.join(d, "status"), "w").write(st.replace("\tpass\t", "\tfail\t"))
+        wr(os.path.join(d, "status"), st.replace("\tpass\t", "\tfail\t"))
         self.assertIsNone(V.ledger_entry(self.ledger, t, fp))
-        open(os.path.join(d, "status"), "w").write(st)
-        m = json.load(open(os.path.join(d, "meta.json")))
-        json.dump(dict(m, fp="0" * 64), open(os.path.join(d, "meta.json"), "w"))
+        wr(os.path.join(d, "status"), st)
+        m = json.loads(V._read(os.path.join(d, "meta.json")))
+        wr(os.path.join(d, "meta.json"), json.dumps(dict(m, fp="0" * 64)))
         self.assertIsNone(V.ledger_entry(self.ledger, t, fp))
         os.remove(os.path.join(d, "meta.json"))
         self.assertIsNone(V.ledger_entry(self.ledger, t, fp))
@@ -284,7 +295,8 @@ class Plans(Base):
         os.makedirs(prl)
         V.write_plan(rows_, os.path.join(self.tmp, "p"), "pr")
         fake_results(os.path.join(self.tmp, "r"), rows_)
-        V.record("nginx", os.path.join(self.tmp, "p"), os.path.join(self.tmp, "r"), prl, "x", "1", "pull_request")
+        V.record("nginx", os.path.join(self.tmp, "p"), os.path.join(self.tmp, "r"), prl, sha1("x"), "1", "pull_request",
+                 root=self.root)
         rows2 = {x[0]: x[2] for x in V.plan("pr", None, prl, base, self.root)}
         self.assertEqual(rows2[u], "reuse")
         # ... but main never reads it
@@ -313,13 +325,13 @@ class Plans(Base):
     def test_verdict(self):
         d, run = self.run_ci("main", only={"curl/main", "haproxy/main"})
         out = os.path.join(self.tmp, "v")
-        self.assertEqual(V.verdict("curl", f"{run}/plan", f"{run}/res", self.ledger, None, out), 0)
-        self.assertEqual(V.verdict("haproxy", f"{run}/plan", f"{run}/res", self.ledger, None, out), 1)  # h1 missing
-        self.assertEqual(V.verdict("nginx", f"{run}/plan", f"{run}/res", self.ledger, None, out), 1)
+        self.assertEqual(V.verdict("curl", f"{run}/plan", f"{run}/res", self.ledger, None, out, root=self.root), 0)
+        self.assertEqual(V.verdict("haproxy", f"{run}/plan", f"{run}/res", self.ledger, None, out, root=self.root), 1)  # h1 missing
+        self.assertEqual(V.verdict("nginx", f"{run}/plan", f"{run}/res", self.ledger, None, out, root=self.root), 1)
         d, run = self.run_ci("main")
-        self.assertEqual(V.verdict("nginx", f"{run}/plan", f"{run}/res", self.ledger, None, out), 0)
+        self.assertEqual(V.verdict("nginx", f"{run}/plan", f"{run}/res", self.ledger, None, out, root=self.root), 0)
         d, run = self.run_ci("main")                           # everything reused
-        self.assertEqual(V.verdict("nginx", f"{run}/plan", f"{run}/res", self.ledger, None, out), 0)
+        self.assertEqual(V.verdict("nginx", f"{run}/plan", f"{run}/res", self.ledger, None, out, root=self.root), 0)
         summ = V._read(os.path.join(out, "SUMMARY.tsv")).splitlines()
         self.assertEqual(len(summ), 14)
         self.assertTrue(all(l.split("\t")[1] == "pass" for l in summ))
@@ -329,11 +341,128 @@ class Plans(Base):
         self.run_ci("main")
         old = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=V.LEDGER_KEEP_DAYS + 1)
         p = os.path.join(self.tmp, "empty")
-        os.makedirs(p); open(os.path.join(p, "plan.tsv"), "w").write("")
+        os.makedirs(p); wr(os.path.join(p, "plan.tsv"), "")
         for impl in V.IMPLS:
-            V.record(impl, p, p, self.ledger, "c", "r", "push", now=old)
+            V.record(impl, p, p, self.ledger, sha1("c"), "r", "push", now=old, root=self.root)
         left = [x for dp, dn, fn in os.walk(self.ledger) for x in fn]
         self.assertEqual(left, [])
+
+
+class Integrity(Base):
+    """The verdict accepts only a complete plan for this checkout, and the
+    ledger only well-formed, attributable, recent entries."""
+
+    def setUp(self):
+        super().setUp()
+        _, self.run = self.run_ci("main")                       # ledger with every target
+        self.plan = os.path.join(self.run, "plan")
+        self.out = os.path.join(self.tmp, "v")
+
+    def verdict(self, impl="nginx", res=None):
+        return V.verdict(impl, self.plan, res or os.path.join(self.run, "res"), self.ledger, None, self.out,
+                         root=self.root)
+
+    def edit_plan(self, f):
+        p = os.path.join(self.plan, "plan.tsv")
+        lines = V._read(p).splitlines(True)
+        wr(p, "".join(f(lines)))
+
+    def test_valid(self):
+        self.assertEqual(self.verdict(), 0)
+        self.assertEqual(V.plan_errors("nginx", self.plan, self.root), [])
+
+    def test_missing_target(self):
+        self.edit_plan(lambda ls: [l for l in ls if "parse_chunked" not in l])
+        self.assertEqual(self.verdict(), 1)
+        self.assertTrue(any("missing from the plan" in e for e in V.plan_errors("nginx", self.plan, self.root)))
+
+    def test_duplicate_target(self):
+        self.edit_plan(lambda ls: ls + [l for l in ls if "parse_chunked" in l])
+        self.assertEqual(self.verdict(), 1)
+
+    def test_unknown_target(self):
+        self.edit_plan(lambda ls: ls + ["nginx/ngx_bogus\t" + "0" * 64 + "\tbuild\tx\n"])
+        self.assertEqual(self.verdict(), 1)
+
+    def test_decisions_by_mode(self):
+        orig = V._read(os.path.join(self.plan, "plan.tsv")).splitlines(True)
+
+        def to(dec, mode):
+            def f(_):
+                ls = list(orig)
+                ls = [l.replace("\tbuild\t", f"\t{dec}\t", 1) if "parse_chunked" in l else l for l in ls]
+                return [f"# mode {mode}\n" if l.startswith("# mode") else l for l in ls]
+            return f
+        self.edit_plan(to("skip", "main"))
+        self.assertEqual(self.verdict(), 1)                         # main: no skip
+        self.edit_plan(to("reuse", "full"))
+        self.assertEqual(self.verdict(), 1)                         # full: no reuse
+        self.edit_plan(to("maybe", "pr"))
+        self.assertEqual(self.verdict(), 1)                         # unknown decision
+        self.edit_plan(to("build", "sometimes"))
+        self.assertEqual(self.verdict(), 1)                         # unknown mode
+
+    def test_plan_for_other_inputs(self):
+        append(self.root, f"{NGX}/tools/audit.py", "\n")           # checkout differs from the plan
+        self.assertEqual(self.verdict(), 1)
+        self.assertEqual(self.verdict("curl"), 0)
+
+    def test_result_of_another_target(self):
+        res = os.path.join(self.run, "res")
+        a, b = sorted(x for x in os.listdir(res) if x.startswith("nginx--"))[:2]
+        shutil.copy(os.path.join(res, b, "status"), os.path.join(res, a, "status"))
+        self.assertEqual(self.verdict(), 1)
+
+    def test_record_refuses_invalid_plan(self):
+        self.edit_plan(lambda ls: [l for l in ls if "parse_chunked" not in l])
+        led = os.path.join(self.tmp, "l2")
+        self.assertEqual(V.record("nginx", self.plan, os.path.join(self.run, "res"), led, sha1(1), "1", "push",
+                                  root=self.root), 0)
+
+    def test_record_needs_nginx_audit(self):
+        res = os.path.join(self.run, "res")
+        for x in os.listdir(res):
+            if x.startswith("nginx--"):
+                os.remove(os.path.join(res, x, "audit.out"))
+        led = os.path.join(self.tmp, "l2")
+        self.assertEqual(V.record("nginx", self.plan, res, led, sha1(1), "1", "push", root=self.root), 0)
+
+    def entry(self, t):
+        fp = V.fingerprint(t, self.root)
+        return fp, os.path.join(self.ledger, V.impl_of(t), V.slug(t), fp)
+
+    def test_ledger_entry_checks(self):
+        t = "nginx/ngx_http_validate_host-proof"
+        fp, d = self.entry(t)
+        self.assertTrue(V.ledger_entry(self.ledger, t, fp))
+        meta = json.loads(V._read(os.path.join(d, "meta.json")))
+        st = V._read(os.path.join(d, "status"))
+        bad_meta = [dict(meta, format=0), {k: v for k, v in meta.items() if k != "format"},
+                    dict(meta, commit="c1"), dict(meta, run=""), dict(meta, target="nginx/x"),
+                    dict(meta, date="2000-01-01"), dict(meta, date="2999-01-01"), dict(meta, date="soon")]
+        for m in bad_meta:
+            wr(os.path.join(d, "meta.json"), json.dumps(m))
+            self.assertIsNone(V.ledger_entry(self.ledger, t, fp), m)
+        wr(os.path.join(d, "meta.json"), json.dumps(meta))
+        bad_status = [st.replace("ngx_http_validate_host-proof\t", "ngx_http_parse_chunked-proof\t", 1),
+                      st.replace("nginx/ngx_http_validate_host-proof", "nginx/ngx_http_parse_chunked-proof"),
+                      "\t".join(st.split("\t")[:4]) + "\n", st.replace("\tpass\t", "\tfail\t")]
+        for b in bad_status:
+            wr(os.path.join(d, "status"), b)
+            self.assertIsNone(V.ledger_entry(self.ledger, t, fp), b)
+        wr(os.path.join(d, "status"), st)
+        os.remove(os.path.join(d, "audit.out"))
+        self.assertIsNone(V.ledger_entry(self.ledger, t, fp))
+        self.assertIsNone(V.ledger_entry(self.ledger, t, "-"))
+        # each of these falls back to a build
+        self.assertEqual({x[0]: x[2] for x in V.plan("main", self.ledger, root=self.root)}[t], "build")
+
+    def test_other_targets_status_identity(self):
+        t = "haproxy/h1"
+        fp, d = self.entry(t)
+        st = V._read(os.path.join(d, "status"))
+        wr(os.path.join(d, "status"), st.replace("haproxy/h1\t", "haproxy/main\t", 1))
+        self.assertIsNone(V.ledger_entry(self.ledger, t, fp))
 
 
 def quiet(f):
