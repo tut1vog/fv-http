@@ -352,6 +352,7 @@
 | `theories/ILRecv.v` | IL91–IL100：独立接收语法（语法树 `rtree`、合法性 `RValid`）、可靠性与完备性 `RecvBO = ObsReq`、无歧义、规范性子句与 `SendBO = RecvBO ∩ Canonical`、缺口的七类穷尽独立分解与逐类见证、`recv_closure` |
 | `theories/ILDecode.v` | IL101–IL110：树检查器的完备性、语法树恢复 `decode_tree` 及其可靠性与完备性、接收与发送语言（含 `qw_ok`）的精确码表、码性质、在线可实现性、`decode_closure` |
 | `theories/ILResource.v` | IL111–IL120：边界与完整观察两种资源模型、规范写出族 `wl`、分帧状态下界与无界不可有限状态、完整观察的 `256ⁿ` 状态与 `8n` 比特下界、五个 HTTP 语言中的迁移、`resource_closure` |
+| `theories/ILDecide.v` | IL151–IL160：构造逻辑审计、写出的头部总会结束、等待分类、Content-Length 等待可延伸、`dom_len` 上的精确判定、组合、正负证书、`ilw_dec_cert` 判定定理、`decide_closure` |
 | `theories/ILPending.v` | IL141–IL150：`ONeedMore` 与 `More`、fuel 充分性、以 `Req` 定义的接受语言与语义等待、等待的完备性、`conn_doomed` 与 `LiveP lenient` 的否定、写出上的判定归约、`conn_b` 与 `ilw_b` 判定桥、`pending_closure` |
 | `theories/ILWeak.v` | IL131–IL140：抽象三值解码器与四个性质、前缀闭包、可延伸/不可延伸/注定失败、Weak 的刻画（`ilw_pers_or_doomed`、`ilw_cases`）、以不可延伸性判定为参数的 `ilw_b`、四个抽象分离、`weak_closure` |
 | `theories/ILRepr.v` | IL121–IL130：`qwrite` 的有限表示 `frep`、`Repr ⇔ FRepr`、表示上界、`repr_b` 判定、`ILp fam_spec` 的精确码表与在线实现（不可有限状态）、`x_inc` 的可表示性、可表示语言中的可达性分类、`repr_closure` |
@@ -412,7 +413,8 @@
 | `theories/IPXComp.v` | IP111–IP115、IP112 桥接：`chain_spec` 与 `chain_conforms` 的依赖审计；逐跳 `Conforms` 的精确组合 `XEConf` 与 `PairsInVia` 的连接；对 `chain_spec` 的保守性与严格性；成帧不变量 `FrameOK` 及其前提的反例；见 `docs/ip-v12.md` |
 | `theories/IPXJoint.v` | IP115–IP117 桥接：主线 H2/H3 联合执行在相同前提下满足精确策略；共享见证上的字段保证加精确组合与成帧一致性 |
 | `theories/IPXUnify.v` | IP118–IP119 桥接：各类保证的关系；IP 与主线 `ChainIntegrity3` 的统一定理与两个非空实例 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`、`IPH23Bridge.v`、`IPH23Instance.v`、`IPFieldObs.v`、`IPFieldAudit.v`、`IPFieldChain.v`、`IPXComp.v`、`IPXJoint.v`、`IPXUnify.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v12.md` 引用的名字存在 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`、`IPH23Bridge.v`、`IPH23Instance.v`、`IPFieldObs.v`、`IPFieldAudit.v`、`IPFieldChain.v`、`IPXComp.v`、`IPXJoint.v`、`IPXUnify.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v12.md` 引用的名字存在；IP v1.0 冻结检查（调用 `scripts/ip-freeze.py`）；`docs/intent-preservation-summary.md` 引用的 `theories/` 中名字（含 SD 与主线）存在 |
+| `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |

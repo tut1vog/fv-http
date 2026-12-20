@@ -1,5 +1,7 @@
 # 意图保持（IP）：第五阶段 B 报告（IP101–IP110）：HTTP 字段语义与授权策略审计
 
+> **IP v1.0 — Frozen**（IP-VI-B）：本报告是冻结基线的一部分，原文保留；总结、信息损失表、假设审计与开放问题登记见 [`intent-preservation-summary.md`](intent-preservation-summary.md)。
+
 问题：IP-V-A 证明了主线 H2/H3→H1 联合执行上的 `LinearSound (EConf Dec (chain_spec hostv P2 P3s))`（`IPH23Bridge.h2lin_sound`、`IPH23Bridge.h3lin_sound`）。这条定理到底保证了多少用户关心的 HTTP 语义？每一项保证依赖哪个策略、哪个假设？哪些性质根本没有被建模？
 
 回答（限定在形式化模型与明确前提之内）：

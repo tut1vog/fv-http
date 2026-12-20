@@ -112,8 +112,11 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 13. [`il-v13.md`](il-v13.md)：可表示性的判定与 Persistent 语言的在线实现；第 1 节是 `qwrite` 中无限表示来源的审计，第 2–4 节是有限表示、上界与判定，第 5 节是 Persistent 精确码表与在线实现，第 6 节是 `x_inc` 与可达性分类。
 14. [`il-v14.md`](il-v14.md)：Weak 语言的语言论刻画；第 1 节是 `weak_at` 的审计，第 2–5 节是前缀闭包、可延伸性、拒绝闭包与 `ONeedMore` 的语义，第 6 节是刻画，第 7 节是判定性归约，第 8 节是抽象分离。
 15. [`il-v15.md`](il-v15.md)：等待语义与可延伸性；第 1–2 节是执行审计与 fuel，第 3 节是由 `Req` 定义的接受语言与前缀闭包，第 4–5 节是等待的完备性、可靠性反例与 `LiveP` 的否定，第 6–7 节是写出上的判定归约与判定桥。
+16. [`il-v16.md`](il-v16.md)：写出上 Weak 判定性的精确边界；第 1 节是构造逻辑审计，第 2–4 节是受限域、等待分类与受限归约，第 5–7 节是可判定片段、证书与判定定理，第 8 节是剩余边界。
 
 ### 意图保持
+
+**IP v1.0 已冻结。** 先读 [`intent-preservation-summary.md`](intent-preservation-summary.md)：第 1 节是核心问题与最终回答，第 4 节是定理地图，第 8 节是信息损失与边界表，第 9 节是假设审计，第 10 节是开放问题登记与主线交接；需要细节时再读下面的阶段报告。
 
 1. [`ip-v1.md`](ip-v1.md)：转换之后意图是否还在；第 0 节是结论摘要，第 8 节回答 `CommitSemIntegrity` 是否是 IP 实例，第 9 节是退化情形的处理。
 2. [`ip-v2.md`](ip-v2.md)：逐字段保持何时推出联合保持；第 0 节是结论摘要，第 7 节是条件格，第 8 节是充要条件及其为何不是循环定义，第 9 节是 n ≥ 3。
@@ -149,6 +152,6 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 层次 | 文档 | 用法 |
 | --- | --- | --- |
 | 入口 | `README.md`、`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md` | 当前有效的总览 |
-| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、DA、ES、PF、IL 与 IP 各阶段文档 | 每条研究线的结论 |
+| 研究线总结 | `smuggling-theory-summary.md`、`smuggling-core-v1.md`、`profile-research-summary.md`、`intent-preservation-summary.md`、DA、ES、PF、IL 与 IP 各阶段文档 | 每条研究线的结论 |
 | 审计与可信基 | `assurance*.md`、`trusted-base.md`、`smuggling-trusted-base.md`、`impl-closure.md`、`nginx-port.md` | 前提、证据与 CI 检查 |
 | 历史记录 | `smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等阶段报告 | 保留原样；被后续阶段更正的结论以总结文档为准 |
