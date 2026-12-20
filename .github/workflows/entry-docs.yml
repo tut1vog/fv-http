@@ -1,0 +1,54 @@
+name: entry-docs
+# After a merge, rewrite the generated regions of README.md and the entry
+# documents from docs/entry/ and commit them to main (docs/entry/README.md,
+# docs/ci.md §9).  Pull requests never commit these regions, so branches of
+# different research lines do not conflict there.  The push uses
+# GITHUB_TOKEN and so starts no other workflow: the text it commits is the
+# one the build job of the merge's own run already checked.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/entry/**'
+      - 'scripts/entry-docs.py'
+      - 'README.md'
+      - 'docs/architecture.md'
+      - 'docs/theorems.md'
+      - 'docs/limitations.md'
+      - 'docs/roadmap.md'
+      - 'docs/theory-guide.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One at a time; a newer merge replaces a run still waiting.  Each run
+# regenerates from the newest main, so none is lost.
+concurrency:
+  group: entry-docs
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Regenerate and commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            python3 scripts/entry-docs.py generate
+            if git diff --quiet; then
+              echo "entry documents are current"; exit 0
+            fi
+            git commit -qam "entry docs: regenerate from docs/entry/ ($(git rev-parse --short HEAD))"
+            if git push -q origin HEAD:main; then exit 0; fi
+            sleep $((i * 10))
+          done
+          exit 1

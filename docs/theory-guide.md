@@ -15,6 +15,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 
 ## 2. 核心概念
 
+<!-- BEGIN entry guide-concepts -->
 | 概念 | 定义位置 | 含义 |
 | --- | --- | --- |
 | RFC 关系 | `Spec.Allowed` | 对输入 `x`，RFC 允许的所有结果（接受时切出的请求和剩余字节，或拒绝的状态码） |
@@ -74,9 +75,11 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 可实现性与可表达性 | `PSRealize.ConstW`、`PSRealize.BoxW`、`PSRealize.DiaW`、`PSRealize.Finer`、`PFExpress.Expressible` | 只在可实现的完整行为 `W` 上量化：性质可表达当且仅当在每个可实现观察类上恒定；没有可实现行为的观察使 `BoxW` 空真；观察变细或 `W` 变小时可表达性保持 |
 | 局部保证与系统保证的组合 | `PSCompose.Integ`、`PSCompose.Keeps`、`PSCompose.PolicyPres`、`PSCompose.Outputs` | 局部保证要变成系统保证，需要写出类闭合与读方忠实（不是同一输入上的解析一致）；策略要在观察关系下保持（`Keeps`）；多跳需要中间写出类闭合 |
 | 翻译关系与不可表达 | `PSAdequacy.nreq`、`PSAdequacy.TRel`、`PSAdequacy.Unrep`、`PSAdequacy.SysConfJ` | RFC 要求拆成触发、例外与履行；形式谓词相对原文是等价、强化、弱化或不可比；载体丢掉了原文依赖的信息时是 UNREPRESENTABLE，不能默认取真或取假；SHOULD 的合理理由是未知参数，`LFull` 与 `LMust` 只是它的两个极端 |
+<!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
 
+<!-- BEGIN entry guide-paths -->
 ### 五分钟
 
 1. 仓库根目录的 `README.md`：问题、原创结果、已证与有条件的部分。
@@ -184,6 +187,7 @@ EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq
 8. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
 
 PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出的协议安全主张。一条主张与模型「一致」不等于被证明：PS-I 只在已形式化片段中证明分帧层面的结论，经验、概率与工程判断只登记不评价。
+<!-- END entry guide-paths -->
 
 
 ### 逐文件
