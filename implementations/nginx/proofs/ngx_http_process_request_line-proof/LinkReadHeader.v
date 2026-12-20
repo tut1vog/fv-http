@@ -37,9 +37,9 @@
 
     Left (L3, [docs/impl-closure.md]): the two programs are not linked
     into one; [Gl] and the caller's other callee contracts stay
-    assumptions; [CONF] must be established at program start, and in a
-    linked program the callee's string literals ([___stringlit_1/2]) are
-    renamed apart from the caller's. *)
+    assumptions; [CONF] must be established at program start.  The
+    callee's two strings are named arrays, apart from the caller's string
+    literals ([rd_names_apart]). *)
 
 Require Import VST.floyd.proofauto.
 From NginxFV Require Import VerifLib LinkGen SpecRequestLine.
@@ -100,7 +100,7 @@ Lemma rd_of (t : Z) (gv : globals) (rd_msg rd_act : val) (F : D.fx) (S : D.xs)
   (res : Z) (tr' : list V.ev) (q' : V.rq) :
   D.pre_buffer S -> D.flag (D.q_err (D.x_q S)) -> D.flag (D.q_rdy (D.x_q S)) ->
   D.flag (D.q_ts (D.x_q S)) ->
-  gv RC.___stringlit_1 = rd_msg -> gv RC.___stringlit_2 = rd_act ->
+  gv RC._ngx_rrh_fmt_closed = rd_msg -> gv RC._ngx_rrh_action = rd_act ->
   Forall wf_ev tr' ->
   V.post_pending (fx_of F S) (qt (D.x_q S)) res tr' q' ->
   V.post_read (fx_of F S) (qt (D.x_q S)) res tr' q' ->
@@ -316,10 +316,23 @@ Definition RCONF (sc : val) (gv : globals) : mpred :=
   EX ci : Z, EX confs : list val, EX cscf : val,
   !!(readable_share shs /\ 0 <= ci < Zlength confs /\ Znth ci confs = cscf /\
      0 <= t <= Int64.max_unsigned /\
-     gv RC.___stringlit_1 = rd_msg /\ gv RC.___stringlit_2 = rd_act) &&
+     gv RC._ngx_rrh_fmt_closed = rd_msg /\ gv RC._ngx_rrh_action = rd_act) &&
   (@data_at V.CompSpecs shs V.t_mod (Vlong (Int64.repr ci)) (gv RC._ngx_http_core_module) *
    @data_at V.CompSpecs shs (tarray (tptr tvoid) (Zlength confs)) confs sc *
-   V.cscf_at shs t cscf * @cstring V.CompSpecs shs V.msg_closed (gv RC.___stringlit_1) * K sc gv).
+   V.cscf_at shs t cscf * @cstring V.CompSpecs shs V.msg_closed (gv RC._ngx_rrh_fmt_closed) * K sc gv).
+
+(** The callee's two strings are named arrays ([ngx_rrh_fmt_closed],
+    [ngx_rrh_action]; note 6 of its C copy), not string literals: their
+    names are none of the caller's eight literals, which [D.GLOB] holds at
+    [gv ___stringlit_k] with the caller's messages.  With the literals the
+    callee's format string was at [gv ___stringlit_1] too, and [RCONF]'s
+    [cstring] and [GLOB]'s were two strings at one name in the frame of the
+    call: the instantiated precondition was unsatisfiable. *)
+Lemma rd_names_apart :
+  Forall (fun i => i <> RC._ngx_rrh_fmt_closed /\ i <> RC._ngx_rrh_action)
+    [C.___stringlit_1; C.___stringlit_2; C.___stringlit_3; C.___stringlit_4;
+     C.___stringlit_5; C.___stringlit_6; C.___stringlit_7; C.___stringlit_8].
+Proof. repeat constructor; intro H; vm_compute in H; discriminate. Qed.
 
 Lemma recv_link F S tr0 :
   funspec_sub (D.recv_spec rec) (V.recv_spec (R F S tr0)).

@@ -470,8 +470,8 @@ L 分三级（链接等级，与 [`assurance.md`](assurance.md) 的 L1–L4 是�
 | CL05 parse_chunked | A（`funspec_sub` 未机械化，fv-nginx 债务） | L1 | 程序级链接；前缀结构体下的环境相容 |
 | CL06 validate_host | A（书面论证，债务 3） | L2 | 程序级链接；被调方自己的被调（`ngx_pnalloc`）仍是它的假设 |
 | CL03 parse_request_line | A | L2（UL） | 程序级链接；统一 shim 与真实 nginx 布局的对应（UL04，可信基） |
-| CL07a read_request_header | A | L2（UL06） | 程序级链接；`Gl` 中被调方的被调合同、`CONF` 的初始化、字符串常量改名（L3 义务清单） |
-| CL07b read_request_header | A | A（原因：合同） | 两个单元已是同一份布局（UL06）。调用方的 read 合同（`PrhDefs.ngx_http_read_request_header_spec`）要按被调方的形式重述：事件（调用方 `ghost_var` 记录的 `EvRead n nb` 与被调方的 `rec` 轨迹）、资源（`r->srv_conf` 与 `client_header_timeout`、`rev->ready`、`rev->timer_set`、`c->read`、`c->recv`、`c->error`），再按 CL07a 的做法链接 |
+| CL07a read_request_header | A | L2（UL06） | 程序级链接；`Gl` 中被调方的被调合同、`CONF` 的初始化（L3 义务清单）。被调方的字符串常量已改为具名数组（UL06 修正） |
+| CL07b read_request_header | A | A（原因：合同，见「CL07b 的证明义务」） | 两个单元已是同一份布局（UL06），字符串常量已分开（UL06 修正）。调用方合同表达不了被调方的前置条件：`c->read = rev` 等藏在 `conn_rep` 的存在量里，且三个被调合同会改写它们；整个调用方合同不持有 `rev->ready`、`rev->timer_set`、日志结构与 `client_header_timeout`；事件记录是半份额 `ghost_var` |
 | CL08a/b alloc_large_header_buffer | A | A | 布局不同（alloc 单元的 `ngx_buf_t` 21 个字段）；alloc 的 `AL` 与被调方后置条件之间还有书面论证（头部单元债务 0、1、3） |
 
 T3 中「被调方合同按调用方重述（A）」一项：8 条边中 5 条消掉（CL 3 条，UL 2 条），3 条留下，留下的原因由 `compare-shims.py` 给出，不是书面判断。
@@ -550,9 +550,8 @@ CL 留下的 5 条边都卡在同一处：两个单元各自写了一份精简�
 | 链接后全局标识符一致：各单元 clightgen 给同名全局的 `ident` 相同，且没有两个单元定义同一全局 | 所有用 `gv` 的合同（`usual`、字符串常量、`ngx_http_core_module`、`ngx_http_client_errors`） | clightgen 的 `ident` 由名字计算（`$"name"`），同名即同标识符 |
 | 外部函数（`ngx_pnalloc`、`ngx_palloc`、`c->recv` 等）的合同由各自的实现满足，或作为程序的外部假设登记 | 各单元 `Gprog` 中未证的被调合同（`callee-contracts.tsv`） | 41 条无证明、18 条在 fv-nginx 中有证明 |
 | 函数指针（`func_ptr' recv_spec`）在链接后指向满足该合同的函数 | 请求行处理、`read_request_header` | CL07a：调用方的 `recv_spec` 已改成被调方证明所用的形式，`LinkReadHeader.recv_link` 证明它在实例化后的 `rec` 下包含被调方的 |
-| `CONF sc gv` 在程序开始时成立；CL07a 用的实例 `RCONF` 含 `ngx_http_core_module` 的模块下标、`r->srv_conf` 指向的配置数组与 `client_header_timeout`、格式串，以及「被调方的字符串常量就是调用方 `RD` 中的 `rd_msg`、`rd_act`」 | CL07a | 无 |
+| `CONF sc gv` 在程序开始时成立；CL07a 用的实例 `RCONF` 含 `ngx_http_core_module` 的模块下标、`r->srv_conf` 指向的配置数组与 `client_header_timeout`、格式串，以及「被调方的两个具名字符串数组 `ngx_rrh_fmt_closed`、`ngx_rrh_action` 就是调用方 `RD` 中的 `rd_msg`、`rd_act`」 | CL07a | 无 |
 | 被调方的被调合同（`Gl`：`ngx_add_timer`、`ngx_handle_read_event`、finalize、close、日志）对每次调用都成立，即由实现满足它们在所有调用方见证上的交 | CL07a | 无 |
-| 两个单元的字符串常量都叫 `___stringlit_1`、`___stringlit_2`（同一 `ident`，内容不同），链接时要改名分开 | CL07a | 无 |
 
 ### UL06：CL07a（read_request_header）
 
@@ -581,7 +580,26 @@ CL 留下的 5 条边都卡在同一处：两个单元各自写了一份精简�
 - 调用点：被调方合同中的字段与调用方单元中的同名字段是同一块内存（`PrhCross.req_at_cross`、`fx_pos`、`fx_last`，两边的复合类型定义相同时由 `field_at_change_composite` 得到）。
 - 头部处理函数（`ngx_http_process_unique_header_line`、`ngx_http_process_connection`）两个单元不是 8 条边的一部分，仍用 UL 之前的 shim（它们自己的 C 副本）；共用的 `Verif_header.v`、`PrhCross.v` 在两种布局下都编译（`PrhCross` 的跨单元引理先试同一定义，再试前缀）。
 
-CL07b 的两个单元现在是同一份布局，剩下的是合同：头部处理单元的 read 合同用 `ghost_var` 记录 `EvRead n nb`，并假设 `req_mem`、`conn_rep`、`srv_rep` 之外不需要别的资源；被调方读 `r->srv_conf` 指向的 `client_header_timeout`、`rev->ready`、`rev->timer_set`，调用 `c->recv` 与 finalize、close。要按 CL07a 的做法重述调用方合同并给出事件对应。
+CL07b 的两个单元现在是同一份布局，剩下的是合同，见下节。
+
+### CL07b 的证明义务（保留 A）
+
+按 CL07a 的做法（调用方合同在每个见证处实例化被调方的 `rec`，再用 `semax_body_witnesswise`）链接，需要调用方在读调用处给出被调方前置条件，并把被调方后置条件变回调用方的。逐条对照头部处理单元（`PrhDefs`）：
+
+1. **连接字段**：被调方要 `c->read = rev`、`c->recv` 指向满足 `recv_spec` 的函数（`func_ptr'`）、`c->error` 为 0 或 1。调用方的 `conn_rep G` 把 `read`、`recv`、`pool`、`error` 放在存在量里；读调用之前，`alloc_large_header_buffer`、头部处理函数（`ngx_http_header_handler_pt` 类型理想）和 `process_request_header` 的合同都以 `conn_rep G` 交回连接，可以改写这些字段。所以只改读合同不够：要么 `conn_rep` 固定这几个字段，同时这三个被调合同（其中处理函数的是共享的类型理想，`Adapt_unique` 等适配证明依赖它）承诺保持它们；要么把它们作为新的单元间义务登记。
+2. **调用方整体合同没有的资源**：`rev->ready`、`rev->timer_set`（`ev_rep` 只有 `data`、`timedout`），日志结构（`log_level`、`action`），核心服务器配置的 `client_header_timeout`（`srv1` 只有另外三个字段），以及被调方的格式串 `ngx_rrh_fmt_closed`。模块下标在 `frame_rep` 中，可以传入。这些要加入头部处理函数自己的前置条件（例如作为 `rp` 的一个新的抽象参数，同 `RS`、`RL`），即改动它的理想合同。
+3. **事件**：调用方记录 `ghost_var gsh1 (l ++ [EvRead n nb]) g`；被调方的 `rec` 每次被调都追加事件。半份额无法单独更新，链接时的 ghost 更新需要另一半，可以按日志调用的先例让读合同也取、还 `RW P g`（日志适配器对 `RW g = EX l, ghost_var gsh2 l g` 证明），并在 `R` 中用 `read_ok` 概括被调方轨迹。
+4. **出错路径**：被调方在 NGX_ERROR 时把请求交给 finalize 或 close，什么也不交回；调用方要求 `data_at Tsh tconn cv c`（之后 `ngx_http_run_posted_requests(c)` 还要用）。这只能由 `Gl` 中 finalize、close 在调用方见证处的合同给出（与头部处理单元自己的 finalize、close 合同一致：交回整个连接），是 L3 义务。
+
+1 与 2 改的是头部处理函数的理想合同和共享的处理函数类型理想，不只是本边的读合同。按阶段要求不为达到数量目标弱化原合同，这条边保留 A，义务如上。
+
+### UL06（修正）：字符串常量与 CL07a 的前置条件
+
+clightgen 按字面量在文件中的位置命名为 `___stringlit_<n>`，`ident` 由名字计算，所以不同单元的 `___stringlit_1` 是同一个 `ident`。CL07a 中，调用方的 `GLOB` 在 `gv ___stringlit_1` 上持有请求行处理自己的错误消息，`RCONF` 在同一名字上持有被调方的格式串 "client prematurely closed connection"；读调用时两者都在帧里，分离合取在同一地址上放了两个不同的字符串，实例化后的前置条件不可满足，PR 315 的 L2 结论因此是空真的。原 L3 清单把它记成「链接时改名」，低估了它：它在 L2 已经让结论失去内容。CL07b 也会遇到同样的问题（头部处理单元在 `___stringlit_1` 上持有 "HTTP"）。
+
+修正与头部处理单元的注 5 相同：被调方 C 副本中的两个字面量改为用同样字符串初始化的数组 `ngx_rrh_fmt_closed`、`ngx_rrh_action`（副本注 6）；合同改为 `cstring shs msg_closed (gv _ngx_rrh_fmt_closed)`，证明步骤不变（`read_request_header` 单元 revision 3）。`LinkReadHeader.rd_names_apart` 证明这两个名字不是调用方 8 个字面量中的任何一个。difftest 的文本比对把两个名字映射回原字面量后再与 tarball 比较（只改了脚本，未运行）。
+
+审计其余已链接或待链接的被调方：`parse_request_line`、`validate_host`、`parse_chunked`、`alloc_large_header_buffer` 的 C 副本中没有字符串字面量（引号只出现在注释里）；`parse_header_line` 的 "HTTP"（`___stringlit_1`）在 CL04 中由调用方以同一内容、同一名字持有（头部处理单元注 5、注 6），不冲突。
 
 ### 之后
 
