@@ -62,11 +62,27 @@ def rocq(cmds):
         return r.stdout
 
 
-def debug(root, pat):
-    """Raw lines of one root's dependency listing that match pat (diagnosis)."""
-    out = rocq(f"Print All Dependencies FvNgxBridge.{root}.\nLocate NginxFV.SpecChunked.chunked.\n"
-               f"Print FvNgxBridge.BridgeChunked.caller.\n")
-    return [l for l in out.splitlines() if re.search(pat, l)][:120]
+# Rocq prints a constant reached through a module alias under the alias's
+# path: with `Module C := NginxFV.SpecChunked.` in BridgeChunked.v, the
+# constant NginxFV.SpecChunked.chunked is listed as
+# FvNgxBridge.BridgeChunked.C.chunked (`Locate` gives the real name).
+# ALIASES maps each alias path back to the module it names.
+ALIAS = re.compile(r"^\s*Module\s+([A-Za-z_][A-Za-z0-9_']*)\s*:=\s*([A-Za-z_][A-Za-z0-9_'.]*?)\.\s*$", re.M)
+ALIASES = {}
+for p in (root / "implementations" / "nginx" / "bridge").glob("*.v"):
+    for a, target in ALIAS.findall(p.read_text()):
+        ALIASES[f"FvNgxBridge.{p.stem}.{a}."] = target + "."
+
+
+def resolve(c):
+    for _ in range(4):  # an alias may name another alias
+        for pre, target in ALIASES.items():
+            if c.startswith(pre):
+                c = target + c[len(pre):]
+                break
+        else:
+            return c
+    return c
 
 
 def compute():
@@ -78,7 +94,8 @@ def compute():
     for r, part in zip(ROOTS, parts):
         if "Opaque constants:" not in part and "Transparent constants:" not in part:
             sys.exit(f"error: no constants listed for {r}")
-        cs = set(ENTRY.findall(part))
+        raw = set(ENTRY.findall(part))
+        cs = {resolve(c) for c in raw}
         alone = set(ENTRY_ALONE.findall(part))
         top = {}
         for c in cs:
@@ -91,8 +108,9 @@ def compute():
             "nginxfv_modules": sorted({c.split(".")[1] for c in cs if c.startswith("NginxFV.")}),
             "namespaces": dict(sorted(top.items())),
             "vst_or_clight_reached": any(c.startswith(("VST.", "compcert.cfrontend.", "compcert.common.")) for c in cs),
-            "diagnostics": {"entries": len(cs), "entries_name_alone": len(alone),
-                            "nginxfv_name_alone": sorted({c.split(".")[1] for c in alone if c.startswith("NginxFV.")})},
+            "diagnostics": {"entries": len(raw), "entries_name_alone": len(alone),
+                            "printed_through_alias": sum(1 for c in raw if resolve(c) != c),
+                            "nginxfv_without_alias_resolution": sorted({c.split(".")[1] for c in raw if c.startswith("NginxFV.")})},
         }
     return {"roots": res, "watch": WATCH}
 
@@ -106,7 +124,6 @@ def main():
     path = root / (sys.argv[2] if len(sys.argv) > 2 else "evidence/ev/term-deps.json")
     if not path.exists():
         print(json.dumps(got, ensure_ascii=False, indent=1))
-        print("\n".join(debug("BridgeChunked.chunked_bridge", r"[Cc]hunked|Spec|NginxFV|caller")))
         sys.exit(f"error: {path} missing; the output above is what this build gives")
     want = json.loads(path.read_text())
     bad = 0
