@@ -1,0 +1,359 @@
+{
+  "schema": "EV-III 贡献登记（EV23–EV29）；docs/ev-protocol-v3.md §3–§4",
+  "contributions": [
+    {
+      "id": "CT-01",
+      "branch": "SD",
+      "relation_type": "conservative_extension",
+      "formal_refs": [
+        "SDConsolidate.h1_msg_boundary"
+      ],
+      "statement": "在良构 HTTP/1.1 配置上，旧的消息级违反定义与新的跳级边界违反定义等价：新定义是旧定义的保守扩展。",
+      "principles": [],
+      "known_relations": [],
+      "correspondence": {
+        "level": "M",
+        "note": "两个都是 fv-http 自己的定义"
+      },
+      "novelty_n": "NA",
+      "novelty_basis": "内部一致性结论：说明重构定义时没有改变 H1 上的含义，对外部知识没有增量。"
+    },
+    {
+      "id": "CT-02",
+      "branch": "SD",
+      "relation_type": "strict_inclusion",
+      "formal_refs": [
+        "SDConsolidate.corruption_strict",
+        "SDConsolidate.ri_general"
+      ],
+      "statement": "结构完整（边界、唯一归属、端到端唯一）严格弱于语义完整：存在所有结构性质都成立而转发改变了请求含义的配置。",
+      "principles": [
+        "F-LIT-13"
+      ],
+      "known_relations": [],
+      "correspondence": {
+        "level": "I",
+        "note": "外部材料说的是 Host 字段在处理链上被不同实现不同地解释；见证改变的是方法而不是 Host，对应只到解释层"
+      },
+      "novelty_n": "N1",
+      "novelty_basis": "「分帧一致不等于字段解释一致」在 Host 歧义等公开材料中已有自然语言陈述；fv-http 给出机器检查的分离见证与精确分解（ri_general）。"
+    },
+    {
+      "id": "CT-03",
+      "branch": "DA",
+      "relation_type": "decomposition",
+      "formal_refs": [
+        "DAExternal.bv_iff_readings",
+        "DAExternal.core_readings",
+        "DAExternal.hidden_only"
+      ],
+      "statement": "在写出起点互不相同时，跳上的边界违反恰好是三种读法（读到没有写出的起点、从写出起点读过界、两次读同一写出）之一；三种读法可以单独出现。",
+      "principles": [
+        "F-LIT-04"
+      ],
+      "known_relations": [
+        "F-LIT-03"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "T-Reqs 的「入口与出口对边界判断不一致」是自然语言的统一说法；三种读法对文献的对应是 DA 的解释（C 级）"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "文献已有统一的自然语言成因（边界不一致），fv-http 把它精确为三种读法的析取，并证明穷尽与相互独立；第三种读法（DupRead）没有文献来源，是 SD 的规范选择。"
+    },
+    {
+      "id": "CT-04",
+      "branch": "ES",
+      "relation_type": "equivalence",
+      "formal_refs": [
+        "ESReach.contract_layer"
+      ],
+      "statement": "一段消息历史能由满足合同的读写执行产生，当且仅当它是精确表示（第 j 条消息恰是第 j 次写出）。",
+      "principles": [],
+      "known_relations": [],
+      "correspondence": {
+        "level": "M",
+        "note": "两边都是 fv-http 内部的表示层"
+      },
+      "novelty_n": "NA",
+      "novelty_basis": "内部结论：连接 DA 的历史表示与 ES 的执行语义，说明表示层没有多余或缺失的历史；对外部知识没有直接增量。"
+    },
+    {
+      "id": "CT-05",
+      "branch": "INV",
+      "relation_type": "characterization",
+      "formal_refs": [
+        "INVCore.inv_iff_strengthen",
+        "INVCore.inv_not_preserved"
+      ],
+      "statement": "一个性质是不变式，当且仅当它被某个归纳不变式蕴含；不变式不必在所有状态上保持。",
+      "principles": [],
+      "known_relations": [
+        "F-LIT-14"
+      ],
+      "correspondence": {
+        "level": "M",
+        "note": "与教科书结论逐字对应"
+      },
+      "novelty_n": "N0",
+      "novelty_basis": "迁移系统不变式理论的标准结论；fv-http 把它写成各 ES 模型共用的框架，不是新的数学关系。"
+    },
+    {
+      "id": "CT-06",
+      "branch": "IP",
+      "relation_type": "decomposition",
+      "formal_refs": [
+        "IPBridge.csi_decompose"
+      ],
+      "statement": "提交语义完整性恰好分解为两部分：边界部分（每个最终提交有唯一来源）与沿转发诱导的源到终变换的逐对策略。",
+      "principles": [
+        "F-LIT-13"
+      ],
+      "known_relations": [
+        "F-LIT-03"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "边界部分对应 T-Reqs 的边界不一致，策略部分对应 Host 歧义一类的字段解释不一致"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "两类公开问题（边界不一致与字段解释不一致）在文献中分别讨论；fv-http 证明完整性恰好是二者的合取，给出统一解释。"
+    },
+    {
+      "id": "CT-07",
+      "branch": "IP",
+      "relation_type": "equivalence",
+      "formal_refs": [
+        "IPLinearBridge.ri_linear",
+        "IPLinearBridge.ri_linear_general"
+      ],
+      "statement": "在末跳写出起点互不相同时，端到端请求完整性等价于一种资源敏感的授权：每个最终提交在归属关系内有自己的源提交，没有源被使用两次，且源内容授权它。",
+      "principles": [
+        "F-LIT-11"
+      ],
+      "known_relations": [
+        "F-LIT-03"
+      ],
+      "correspondence": {
+        "level": "I",
+        "note": "与单射一致的对应是结构类比（每次运行对应唯一一次运行），不是同一定义"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "单射对应在认证协议理论中是已知概念（Lowe 的单射一致）；fv-http 证明 HTTP 转发的请求完整性恰好是这种单射授权，把两个领域的已知概念联系起来。检索中没有找到把请求走私与单射一致联系起来的先例，但核心数学结构不新，所以不列为 N3。"
+    },
+    {
+      "id": "CT-08",
+      "branch": "PF",
+      "relation_type": "independence",
+      "formal_refs": [
+        "PFUnify.five_separation",
+        "PFUnify.five_closed_intended"
+      ],
+      "statement": "可信基的五个维度（逻辑、规约充分、精化、证据、部署）全部闭合时预期性质成立；任何一个维度都可以单独失败并使预期性质不成立。",
+      "principles": [
+        "F-LIT-15"
+      ],
+      "known_relations": [],
+      "correspondence": {
+        "level": "I",
+        "note": "保证论证文献说论证依赖写明的假设；fv-http 把维度的独立性形式化"
+      },
+      "novelty_n": "N1",
+      "novelty_basis": "「形式证明只覆盖模型，仍需单独论证假设、实现与部署」是保证论证中的常识；fv-http 给出机器检查的逐维分离。"
+    },
+    {
+      "id": "CT-09",
+      "branch": "IL",
+      "relation_type": "characterization",
+      "formal_refs": [
+        "ILCode.rel_char",
+        "ILCode.ud_not_prefix_free",
+        "ILCode.layer_witnesses"
+      ],
+      "statement": "持久连接上的接收（读出一条、恰好留下后续字节）可实现，当且仅当写出语言是非空、一致的前缀码；唯一可译码不够。",
+      "principles": [],
+      "known_relations": [
+        "F-LIT-10",
+        "F-LIT-09"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "编码理论与 EverParse 的强前缀性质都直接对应；对 HTTP 的实例化见 ILByte"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "前缀码与即时可译的等价、唯一可译严格更弱，都是编码理论的已知结论；EverParse 已证明顺序拼接需要强前缀性质。fv-http 的贡献是把持久连接复用解释为这两条已知结论的交点。"
+    },
+    {
+      "id": "CT-10",
+      "branch": "IL",
+      "relation_type": "implication",
+      "formal_refs": [
+        "ILResource.frame_not_finite"
+      ],
+      "statement": "任意长度帧的前缀码不能由有限状态的在线解码器实现。",
+      "principles": [
+        "F-LIT-05"
+      ],
+      "known_relations": [],
+      "correspondence": {
+        "level": "I",
+        "note": "LangSec 讨论解析器的计算能力，但取得的引文没有直接陈述长度字段与有限状态的关系"
+      },
+      "novelty_n": "N1",
+      "novelty_basis": "长度可任意的帧不是正则语言，是形式语言理论的常识；fv-http 在自己的在线解码器模型中机器检查了它。"
+    },
+    {
+      "id": "CT-11",
+      "branch": "IL",
+      "relation_type": "implication",
+      "formal_refs": [
+        "ILSD.il_sd_safe"
+      ],
+      "statement": "接收方在持久兼容意义下读取（模型读取器实现写出语言的前缀码）且接受稳定时，执行上没有边界违反，读出序列等于写出序列。",
+      "principles": [
+        "F-LIT-05",
+        "F-LIT-08"
+      ],
+      "known_relations": [
+        "F-LIT-03"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "把 LangSec 的解析等价、EverParse 的不可塑与 T-Reqs 的边界不一致联系起来"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "「只要解析一致就不会有边界问题」是 LangSec 与差分测试工作的共同前提；fv-http 给出一个精确的充分条件并连到 SD 的边界定义。"
+    },
+    {
+      "id": "CT-12",
+      "branch": "核心规约",
+      "relation_type": "implication",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "statement": "任意两个 RFC 允许的接收方读法（可以在单独 LF、续行替换、TE 与 CL 并存的处理等 MAY 选项上不同），只要都接受同一输入，就切出相同的边界；整条流上的读出序列互为前缀。",
+      "principles": [
+        "F-LIT-01"
+      ],
+      "known_relations": [
+        "F-LIT-12",
+        "F-LIT-06"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "真实接收方需要满足模型覆盖前提（读法等于某个 RFC profile 的 Req，O9）"
+      },
+      "novelty_n": "N3",
+      "novelty_basis": "最接近的先例 lean-http1 证明的是：同一个一致性检查器接受的消息上，两种读法分帧相同。fv-http 的陈述跨越 RFC 的可选行为：接受集合不同的两个接收方在都接受时边界相同。检索范围内没有找到这种跨选项的陈述。",
+      "prior_art": {
+        "scope": "通用网页搜索与逐页读取：HTTP 请求走私的形式定义与形式验证、HTTP/1.1 分帧无歧义的机器证明、解析器不可塑与前缀性质",
+        "keywords": [
+          "HTTP request smuggling formal verification",
+          "HTTP/1.1 message framing proof unambiguous",
+          "parser differential equivalence undecidable",
+          "non-malleability strong prefix property parser",
+          "RFC 9112 message length compliant parsers agree"
+        ],
+        "sources_examined": [
+          "SRC-LIT-LEANHTTP1",
+          "SRC-LIT-EVERPARSE",
+          "SRC-LIT-LANGSEC",
+          "SRC-LIT-TREQS",
+          "SRC-LIT-GARDEN"
+        ],
+        "closest": "lean-http1 的 no_desync（Lean 4，RFC 9112 §6.1，信任 CL 与信任 TE 的两种读法在一致性检查器接受的消息上分帧相同）",
+        "semantic_difference": "lean-http1 比较的是同一接受集合上的两种读法；fv-http 比较的是接受集合不同的任意两个 RFC 选项组合（单独 LF、续行、TE+CL），并覆盖字段语法。证明方法是把每个选项组合嵌入最宽松的确定性读法（Req_mono + spec_complete）。EverParse 的不可塑针对单个解析器与二进制格式；LangSec 只给出一般情形的不可判定性。",
+        "limitations": "检索在 2026-12-20 用通用网页搜索与逐页读取完成，没有使用 ACM DL、IEEE Xplore、Google Scholar 或引文追踪；论文只读取了摘要或抓取工具返回的片段；非英语文献未检索。lean-http1 页面没有日期，与 fv-http 相关定理的先后无法确定；没有检索 IETF HTTP 工作组的邮件存档。"
+      }
+    },
+    {
+      "id": "CT-13",
+      "branch": "核心规约",
+      "relation_type": "implication",
+      "formal_refs": [
+        "Refine.compose"
+      ],
+      "statement": "前端的每次写出属于写出合同、后端在合同上忠实并在关闭时停止时，后端观察到的请求是转发序列的前缀。",
+      "principles": [
+        "F-LIT-01"
+      ],
+      "known_relations": [
+        "F-LIT-09",
+        "F-LIT-03"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "与 EverParse 的拼接条件、T-Reqs 的入口出口边界一致都有直接对应"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "顺序拼接需要前缀性质（EverParse）与链上边界一致（T-Reqs）都是已知；fv-http 把二者合成一条以写出合同为前提的组合定理。"
+    },
+    {
+      "id": "CT-14",
+      "branch": "核心规约",
+      "relation_type": "implication",
+      "formal_refs": [
+        "ExpectTiming.expect_timing_safe"
+      ],
+      "statement": "在任意时机排程下，服务器在每个位置都读完或关闭（不早答后跳过内容）、发送方写出合规且不在停发内容后复用连接时，服务器读出的是完整发出请求的前缀。",
+      "principles": [
+        "F-LIT-01",
+        "F-LIT-02"
+      ],
+      "known_relations": [],
+      "correspondence": {
+        "level": "C",
+        "note": "RFC 9112 §9.3 的「读完或关闭」与 RFC 9110 §10.1.1 的早答规则直接对应；发送方条件在 RFC 中没有对应的原文"
+      },
+      "novelty_n": "N2",
+      "novelty_basis": "RFC 已用自然语言陈述读完或关闭及其理由；fv-http 把它与早答规则合在一个时机模型中机器检查，并找出 RFC 没有写在同一处的发送方条件（EV-II RES-25）。"
+    },
+    {
+      "id": "CT-12.2",
+      "branch": "核心规约",
+      "relation_type": "implication",
+      "formal_refs": [
+        "Ambiguity.req_unique",
+        "Stream.stream_comparable"
+      ],
+      "statement": "任意两个 RFC 可选行为组合不同的接收方读法（单独 LF、续行替换、TE 与 CL 并存的处理等），对任意字节输入，只要都接受，就切出相同的边界（读出在 req_sim 下相同、剩余输入相同）；整条请求流上，两边的读出序列在 req_sim 下互为前缀。本条不主张首次形式化证明 HTTP/1.1 分帧无歧义。",
+      "principles": [
+        "F-LIT-01"
+      ],
+      "known_relations": [
+        "F-LIT-16",
+        "F-LIT-17",
+        "F-LIT-18",
+        "F-LIT-06"
+      ],
+      "correspondence": {
+        "level": "C",
+        "note": "真实接收方需要满足模型覆盖前提（读法等于某个 RFC profile 的 Req，O9）"
+      },
+      "novelty_n": "N3",
+      "novelty_basis": "直接核查 lean-http1 后：分帧一致、字节边界与字段解析都已有更早的机器证明（2026-09-28），不能作为 fv-http 的原创贡献。检索范围内没有找到的是两点：(1) 接受集合不同的两个选项组合，在任意字节输入的共同接受上边界相同；(2) 跨选项组合的请求流前缀可比。N3 只针对这两点。",
+      "prior_art": {
+        "scope": "通用网页搜索与逐页读取：HTTP 请求走私的形式定义与形式验证、HTTP/1.1 分帧无歧义的机器证明、解析器不可塑与前缀性质",
+        "keywords": [
+          "HTTP request smuggling formal verification",
+          "HTTP/1.1 message framing proof unambiguous",
+          "parser differential equivalence undecidable",
+          "non-malleability strong prefix property parser",
+          "RFC 9112 message length compliant parsers agree"
+        ],
+        "sources_examined": [
+          "SRC-LIT-LEANHTTP1-SRC",
+          "SRC-LIT-EVERPARSE",
+          "SRC-LIT-LANGSEC",
+          "SRC-LIT-TREQS",
+          "SRC-LIT-GARDEN"
+        ],
+        "closest": "lean-http1（58a8184 至 aaf0960，2026-09-28 起）：no_desync（已解析记录上，同一一致性函数下 CL 与 TE 两种读法分帧相同）；message_boundary_length/chunked、full_message_boundary_length、parseField_serField（规范序列化消息的往返边界与字段唯一读法）",
+        "semantic_difference": "no_desync 的输入是已解析的记录，比较同一个一致性函数下的两种读法；边界定理是序列化后再解析的往返性质，只覆盖规范序列化的消息，不比较两个读法。fv-http 的 req_unique 的输入是任意字节，比较接受集合不同的任意两个 RFC 选项组合，结论是共同接受时边界相同；stream_comparable 把它推广到请求流。lean-http1 不含续行、块扩展与尾部字段；fv-http 的 profile 覆盖续行的两种处理。",
+        "limitations": "检索只用了网页搜索与 lean-http1 的直接源码核查，没有使用学术数据库与引文追踪；fv-http 本仓库历史从 2026-12-19 开始，更早的工作记录（若有）不在本仓库，先后只按可查到的记录判断：lean-http1 的相关提交早于本仓库中 req_unique 的最早记录。"
+      },
+      "supersedes": "CT-12"
+    }
+  ]
+}

@@ -13,6 +13,8 @@
 
 ## 1. 四层保证与不升级规则
 
+> **更正（EV-F04，见 [`ev-v3.md`](ev-v3.md) §7）。** 本节原先要求 R4 ≤ R3 ≤ R2。这不正确：规约充分（R2）与实现符合（R3）在逻辑上可以分别成立。现在 R2、R3、R4 分别评价，系统保证由组合得到：版本保证 = min(R2, R3)，部署保证 = min(R2, R3, R4)。下面的汇总表已加上这两列；EV-II 六个条目的状态没有改变，组合结果都是 `NONE`。
+
 | 层 | 含义 | 证据种类 |
 | --- | --- | --- |
 | R1 | 厂商声明已修复 | 厂商公告、CVE 记录、修复提交 |
@@ -20,7 +22,7 @@
 | R3 | 某个具体版本满足该规约 | 同版本模型或桥接证据，加精化 |
 | R4 | 某个部署满足该规约 | 部署证据 |
 
-各层独立评价，不自动升级：R1 = ESTABLISHED 不推出 R2；R2 = CONDITIONAL 不推出 R3；`check-ev.py` 拒绝 R3 高于 R2、R4 高于 R3，也拒绝 R2 = ESTABLISHED（模型中的充分性最多是 CONDITIONAL，因为规约充分性依赖 PF 303/304 等 Supported 项）。
+各层独立评价，不自动升级：R1 = ESTABLISHED 不推出 R2；R2 = CONDITIONAL 不推出 R3；`check-ev.py` 拒绝 R2 = ESTABLISHED（模型中的充分性最多是 CONDITIONAL，因为规约充分性依赖 PF 303/304 等 Supported 项）。
 
 ## 2. 修复主张分类（EV11）
 
@@ -122,16 +124,16 @@ RM-ND-01、02、03 的 R2 为 UNKNOWN：fv-http 证明的是整套 RFC 规则下
 <!-- ev2-summary:begin -->
 由 `scripts/check-ev.py --write-summary` 生成，CI 检查一致。
 
-**修复保证的四层状态**
+**修复保证的四层状态**（R2、R3、R4 分别评价；版本保证 = min(R2, R3)，部署保证 = min(R2, R3, R4)，R1 不参与组合，EV-F04）
 
-| 条目 | 案例 | R1 | R2 | R3 | R4 | 充分性 | 增量 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| RM-PG-01 | CASE-PG-01 | `ESTABLISHED` | `CONDITIONAL` | `NONE` | `NONE` | `SUFFICIENT_IN_MODEL` | `EXPLANATORY` |
-| RM-ND-01 | CASE-ND-03 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
-| RM-ND-02 | CASE-ND-02 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
-| RM-ND-03 | CASE-ND-01 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
-| RM-RFC-01 | NORM | `NA` | `CONDITIONAL` | `UNKNOWN` | `NONE` | `SUFFICIENT_IN_MODEL` | `FORMALIZED` |
-| RM-RFC-02 | NORM | `NA` | `CONDITIONAL` | `NONE` | `NONE` | `SUFFICIENT_IN_MODEL` | `FORMALIZED` |
+| 条目 | 案例 | R1 | R2 | R3 | R4 | 版本保证 | 部署保证 | 充分性 | 增量 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RM-PG-01 | CASE-PG-01 | `ESTABLISHED` | `CONDITIONAL` | `NONE` | `NONE` | `NONE` | `NONE` | `SUFFICIENT_IN_MODEL` | `EXPLANATORY` |
+| RM-ND-01 | CASE-ND-03 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
+| RM-ND-02 | CASE-ND-02 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
+| RM-ND-03 | CASE-ND-01 | `ESTABLISHED` | `UNKNOWN` | `NONE` | `NONE` | `NONE` | `NONE` | `UNKNOWN` | `EXPLANATORY` |
+| RM-RFC-01 | NORM | `NA` | `CONDITIONAL` | `UNKNOWN` | `NONE` | `UNKNOWN` | `NONE` | `SUFFICIENT_IN_MODEL` | `FORMALIZED` |
+| RM-RFC-02 | NORM | `NA` | `CONDITIONAL` | `NONE` | `NONE` | `NONE` | `NONE` | `SUFFICIENT_IN_MODEL` | `FORMALIZED` |
 
 **被引用定理的范围**（EV14）
 
