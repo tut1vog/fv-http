@@ -14,6 +14,8 @@
 - **调用关系与部署是最弱的两层。** 67 个被调理想合同中，41 个没有任何证明。调用方循环与缓冲区搬移是人工核对。部署层没有证据（NONE）。
 - **HAProxy 与 curl** 有函数级 VST 证明，但没有接到组合安全定理（CLM-52，SUPPORTED）。
 
+> **后续（EV-V）。** 第 3 节说 IA-E03 是源码扫描；EV-F08 已用证明项确认它，`implementation-2.json` 把它改记为 kernel。EV-F07 还查出本报告的 R3c 以 R3a 的模型定理为证据，`implementation-2.json` 已改正。见 [ev-v5.md](ev-v5.md) 第 4、5 节。
+
 ## 1. 冻结的评价协议（EV31）
 
 [ev-protocol-v4.md](ev-protocol-v4.md) §2 在结果之前固定了以下内容：

@@ -1274,7 +1274,7 @@ def make_summary5(rounds, cmp_, impls, tdeps, clm):
     for c_ in cmp_.get("costs", []):
         v_ = c_.get("value")
         vs = f"{v_} {c_.get('unit', '')}".strip() if v_ != "UNKNOWN" else f"UNKNOWN（{c_.get('reason')}）"
-        out.append(f"| {c_['id']} | {c_.get('metric')} | {vs} | {c_.get('method')} |\n")
+        out.append(f"| {c_['id']} | {c_.get('metric')} | {vs} | {str(c_.get('method')).replace('|', chr(92) + '|')} |\n")
     v5 = [(n, d) for n, d in impls.items() if d.get("protocol") in V5PLUS]
     for n, d in v5:
         r3 = d.get("r3", {})

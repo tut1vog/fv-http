@@ -492,7 +492,7 @@
 | `theories/XReqLine.v` | 请求行偏差的语义：`XLead`、`XReqLine`、`XHead`、`XReq`；不选偏差时等于 `Req`（`xreq_rfc_iff`），每个条目一条见证 |
 | `theories/Candidates.v`、`H1Infer.v`、`InferResult.v`、`ProfileEquiv.v`、`ClassCount.v`、`BehaviourOrder.v`、`Approximation.v`、`BestApprox.v`、`AcceptFilter.v`、`MeetClosure.v`、`ProfileClosure.v`、`ConstrainedSilence.v`、`ProfileV1.v`、`ImplContract.v`、`ContractEvidence.v`、`IndepParser.v`、`IndepService.v`、`IndepFamily.v`、`UpperEvidence.v`、`ObsEvidence.v`、`BlindCompare.v`、`Expressiveness.v`、`CoreResidual.v`、`ResidualDomain.v`、`StreamRealize.v`、`ExtContract.v`、`StructOrder.v`、`StructSelect.v`、`ProfileV2.v`、`DeployDomain.v` 等 | 闭源实现的 profile 推断：候选集合、观察等价、计数、行为偏序与格、上下近似、`meet` 是交集与伽罗瓦连接、语言闭包、结构化空间上的不可辨识性、Profile v1、v2 冻结基线、实现契约与独立证据（`docs/profile-inference.md`、`docs/profile-v1.md`、`docs/impl-evidence.md`；总览 `docs/profile-research-summary.md`） |
 | `scripts/check-ev.py`、`scripts/test_check_ev.py`、`Makefile` | EV 证据文件的一致性检查（引用完整、事实基准独立、版本规则、`UNKNOWN` 保留、创新类别与证据等级、无条件实现保证、冻结、逐条冻结与新版本、独立性分级、修复保证各层证据与组合、非空性、定理范围登记、N0–N4 等级的最低证据、汇总表）及其变异测试；`make check-ev`，CI build 作业 |
-| `evidence/ev/` | EV 的数据：来源 `sources.json`、事实基准 `facts.json`、对照 `controls.json`、被评价主张 `claims.json`、评价结果 `results.json`（按轮次，含四维独立性）、冻结哈希 `freeze.json`；EV-II 增加事实 `facts-2.json`、被引用定理范围 `theorems.json`、修复保证 `remediation.json`；EV-III 增加外部知识基准 `facts-3.json` 与贡献登记 `contributions.json`；EV-IV 增加先例源码事实 `facts-4.json` 与实现保证 `implementation.json` |
+| `evidence/ev/` | EV 的数据：来源 `sources.json`、事实基准 `facts.json`、对照 `controls.json`、被评价主张 `claims.json`、评价结果 `results.json`（按轮次，含四维独立性）、冻结哈希 `freeze.json`；EV-II 增加事实 `facts-2.json`、被引用定理范围 `theorems.json`、修复保证 `remediation.json`；EV-III 增加外部知识基准 `facts-3.json` 与贡献登记 `contributions.json`；EV-IV 增加先例源码事实 `facts-4.json` 与实现保证 `implementation.json`；EV-V 增加工程组事实 `facts-5.json`、对照 `comparison.json`、实现保证 v5 记录 `implementation-2.json` 与证明项依赖 `term-deps.json` |
 | `scripts/check-indep.py` | 独立实现 `IndepParser.indep` 的证明项依赖审计（BK04，CI audit 作业） |
 | `scripts/check-profile-v1.py`、`scripts/test_check_profile_v1.py`、`docs/profile-v1-freeze.txt` | Profile v1 的语义与接口冻结清单、检查及其回归测试（CI build 作业） |
 | `scripts/check-profile-v2.py`、`scripts/test_check_profile_v2.py`、`docs/profile-v2-freeze.txt` | Profile v2 的定义与基线命题冻结清单、检查及其回归测试（CI build 作业，BX01） |
@@ -502,7 +502,7 @@
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
 | `docs/architecture.md` | 理论架构：研究线之间的关系图，逐条标出已证、概念与待证 |
 | `docs/theory-guide.md` | 理论导读：要回答的问题、核心概念与定义位置、按主题的阅读路径、文档层次 |
-| `docs/ev-protocol.md`、`docs/ev-protocol-v2.md`、`docs/ev-protocol-v3.md`、`docs/ev-protocol-v4.md`、`docs/ev-v1.md`、`docs/ev-v2.md`、`docs/ev-v3.md`、`docs/ev-v4.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议（v1 到 v4）、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、EV-II 阶段报告（修复保证 R1–R4）、EV-III 阶段报告（安全原则关系与知识增量）、EV-IV 阶段报告（nginx 实现保证矩阵与 R3 分维）、局限 |
+| `docs/ev-protocol.md`、`docs/ev-protocol-v2.md`、`docs/ev-protocol-v3.md`、`docs/ev-protocol-v4.md`、`docs/ev-protocol-v5.md`、`docs/ev-v1.md`、`docs/ev-v2.md`、`docs/ev-v3.md`、`docs/ev-v4.md`、`docs/ev-v5.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议（v1 到 v5）、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、EV-II 阶段报告（修复保证 R1–R4）、EV-III 阶段报告（安全原则关系与知识增量）、EV-IV 阶段报告（nginx 实现保证矩阵与 R3 分维）、EV-V 阶段报告（回顾性对照与增量知识矩阵）、局限 |
 | `docs/theorems.md` | 核心定理索引（按研究线，`scripts/check-readme-theorems.py` 核对名字），附录 A 是早期主定理的完整陈述 |
 | `docs/limitations.md` | 已知局限的统一入口：范围、可信基、外部义务、代码层证明的未接部分、各研究线模型的范围 |
 | `docs/roadmap.md` | 路线图：已完成的阶段、提高证据强度与扩大覆盖的方向、非目标 |

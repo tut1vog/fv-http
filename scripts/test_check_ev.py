@@ -549,7 +549,177 @@ def m_f07_no_contracts(d):
     new_rem(d, "RM-ND-01", f)
 
 
-MUTATIONS = [m_f07_reviewer_case, m_f07_untyped, m_f07_shared_ref, m_f07_wrong_type, m_f07_above_source,
+# --- EV-V (comparison, EV-F08) ---
+
+def frozen_edit(d, name, fn, unfreeze=True):
+    edit(d, name, fn)
+    if unfreeze:
+        def u(fz):
+            fz["files"].pop("evidence/ev/" + name, None)
+        edit(d, "freeze.json", u)
+
+
+def ans(x, q, g):
+    return next(a for a in x["answers"] if a["question"] == q and a["group"] == g)
+
+
+def inc(x, q):
+    return next(i for i in x["increments"] if i["question"] == q)
+
+
+def m_cmp_changed(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q06", "B2").update(strength="STATED"), unfreeze=False)
+
+
+@fresh
+def m_cmp_questions(d):
+    frozen_edit(d, "comparison.json", lambda x: x["questions"].pop())
+
+
+@fresh
+def m_cmp_b0_formal(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q01", "B0")["evidence"]["formal"].append("Ambiguity.req_unique"))
+
+
+@fresh
+def m_cmp_b1_internal(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q02", "B1")["evidence"]["sources"].append("SRC-DA78"))
+
+
+@fresh
+def m_cmp_b1_eng_in_b0(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q04", "B0").update(strength="TESTED", evidence={"facts": ["F-ENG-01"]}))
+
+
+@fresh
+def m_cmp_b1_proof(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q04", "B1").update(strength="CONDITIONAL_PROOF"))
+
+
+@fresh
+def m_cmp_not_monotone(d):
+    frozen_edit(d, "comparison.json", lambda x: ans(x, "Q07", "B1").update(strength="NONE"))
+
+
+@fresh
+def m_cmp_none_but_stronger(d):
+    def f(x):
+        i = inc(x, "Q04")
+        i.update(type="NONE")
+    frozen_edit(d, "comparison.json", f)
+
+
+@fresh
+def m_cmp_theory_superseded(d):
+    def f(x):
+        i = inc(x, "Q01")
+        i["contributions"] = ["CT-12"]
+        i["evidence"]["contributions"] = ["CT-12"]
+    frozen_edit(d, "comparison.json", f)
+
+
+@fresh
+def m_cmp_explanatory_n1(d):
+    def f(x):
+        i = inc(x, "Q02")
+        i["contributions"] = ["CT-02"]
+    frozen_edit(d, "comparison.json", f)
+
+
+@fresh
+def m_cmp_assurance_not_stronger(d):
+    frozen_edit(d, "comparison.json", lambda x: inc(x, "Q06").update(type="ASSURANCE"))
+
+
+@fresh
+def m_cmp_no_own_evidence(d):
+    def f(x):
+        i = inc(x, "Q01")
+        i["evidence"] = {"facts": ["F-ENG-01"], "formal": [], "audit": [], "sources": [], "contributions": []}
+        i["contributions"] = ["CT-12.2"]
+    frozen_edit(d, "comparison.json", f)
+
+
+@fresh
+def m_cmp_same_evidence(d):
+    def f(x):
+        inc(x, "Q08")["evidence"] = dict(inc(x, "Q07")["evidence"])
+        inc(x, "Q08")["contributions"] = ["CT-09"]
+    frozen_edit(d, "comparison.json", f)
+
+
+@fresh
+def m_cmp_negative_not_refuted(d):
+    frozen_edit(d, "comparison.json", lambda x: x["negatives"][1]["evidence"].update(results=["RES-47"]))
+
+
+@fresh
+def m_cmp_cost_no_commit(d):
+    frozen_edit(d, "comparison.json", lambda x: x["costs"][0].pop("commit"))
+
+
+@fresh
+def m_cmp_cost_unknown_no_reason(d):
+    frozen_edit(d, "comparison.json", lambda x: x["costs"][-1].pop("reason"))
+
+
+@fresh
+def m_v5_forbidden_claim(d):
+    def f(x):
+        c = claim(x, "CLM-63")
+        c["text"] = c["text"] + "这是受控实验的结论。"
+    edit(d, "claims.json", f)
+
+    def g(fz):
+        fz["entries"]["claims"].pop("CLM-63", None)
+        fz["round_claims"].pop("EV-V-r5", None)
+    edit(d, "freeze.json", g)
+
+
+def chain(x, eid):
+    return next(e for e in x["chain"] if e["id"] == eid)
+
+
+@fresh
+def m_f08_kernel_no_term(d):
+    frozen_edit(d, "implementation-2.json", lambda x: chain(x, "IA2-E03").pop("verified_by"))
+
+
+@fresh
+def m_f08_target_not_reached(d):
+    frozen_edit(d, "implementation-2.json", lambda x: chain(x, "IA2-E03")["term_targets"].append("line_caller"))
+
+
+@fresh
+def m_f08_bridge_scan(d):
+    frozen_edit(d, "implementation-2.json", lambda x: chain(x, "IA2-E04c").update(verified_by="dune-build"))
+
+
+def m_f08_term_deps_changed(d):
+    frozen_edit(d, "term-deps.json", lambda x: x["roots"]["ImplSecure.impl_no_smuggle"]["watched_reached"].append("line_caller"), unfreeze=False)
+
+
+@fresh
+def m_f07_impl_shared_ref(d):
+    def f(x):
+        x["r3"]["r3_parts"]["R3c"]["evidence"].append({"ref": "ImplSecure.impl_no_smuggle", "type": "version_record", "object": "x"})
+    frozen_edit(d, "implementation-2.json", f)
+
+
+@fresh
+def m_f07_impl_r3b_above_layers(d):
+    def f(x):
+        x["r3"]["r3_parts"]["R3b"].update(status="CONDITIONAL")
+    frozen_edit(d, "implementation-2.json", f)
+
+
+MUTATIONS = [m_cmp_changed, m_cmp_questions, m_cmp_b0_formal, m_cmp_b1_internal, m_cmp_b1_eng_in_b0, m_cmp_b1_proof,
+             m_cmp_not_monotone, m_cmp_none_but_stronger, m_cmp_theory_superseded, m_cmp_explanatory_n1,
+             m_cmp_assurance_not_stronger, m_cmp_no_own_evidence, m_cmp_same_evidence, m_cmp_negative_not_refuted,
+             m_cmp_cost_no_commit, m_cmp_cost_unknown_no_reason, m_v5_forbidden_claim,
+             m_f08_kernel_no_term, m_f08_target_not_reached, m_f08_bridge_scan, m_f08_term_deps_changed,
+             m_f07_impl_shared_ref, m_f07_impl_r3b_above_layers,
+             m_f07_reviewer_case, m_f07_untyped, m_f07_shared_ref, m_f07_wrong_type, m_f07_above_source,
              m_f07_evidence_status, m_f07_r3c_incomplete, m_f07_no_contracts,
              m_impl_changed, m_impl_composed_established, m_impl_contract_count, m_impl_r3_established,
              m_impl_r3_part_loose, m_impl_bad_edge_kind, m_impl_conditional_no_assumption, m_impl_unknown_ref,
