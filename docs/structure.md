@@ -302,6 +302,9 @@
 | `theories/ESXMain.v` | ES243、ES250、INV131–INV140：来源链 `x_chain`、单射 `x_inj`、保持 `x_preserve`、顺序 `x_order`、联合不变量 `XInv`、`x_inv`、总定理 `es250` |
 | `theories/ESXHttp.v` | ES244、ES245、ES248：完整 HTTP 实例 `fwdx`、`lctxx`、`hx_hcx`、`hx_es250`，`hx_accept`、`hx_down`、`hx_write`、`hx_ip`、`fwd_view`、`view_obs` |
 | `theories/ESXWitness.v` | ES249：`xw_run`（两流乱序完成、顺序派发、两个后端连接）、`xw_chain` |
+| `theories/ESBridge.v` | ES252–ES254（B3、B4）：`full_view`、`same_boundary`、`common_class`、`view_of_full`、`view_transfer`、`view_loses`；`ngx_section_fields`、`dec_agree`、`dec_obs`、`dec_sep`；见 `docs/execution-semantics-v26.md` |
+| `theories/ESBridgeRun.v` | ES251、ES255、ES256（B1）：抽象帧 `absf`、纪律 `dok`、接收状态 `rst`/`rrun`、不变量 `RInv`、`b1_msg`、`b1_run`、`b1_log`、`b1_hpack`、流号分离 `sid_sep`；见 `docs/execution-semantics-v26.md` |
+| `theories/ESBridgeIP.v` | ES257–ES260（B2）：`b2_foot`、`b2_commit`、`b2_unique`、`b2_pos`、`b2_iso`；联合结论 `Concl`、`es260`、`es259`、`es260_nonempty`；见 `docs/execution-semantics-v26.md` 与 `docs/inv-v15.md` |
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |

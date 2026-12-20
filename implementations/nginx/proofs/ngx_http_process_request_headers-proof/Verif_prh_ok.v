@@ -87,7 +87,7 @@ Proof.
   { (* skipped *)
     destruct (skip S2 m1) eqn:Hsk; [| bad].
     unfold conn_rep, conn_val. Intros rd rv pl er. fw. fw. fw. fw.
-    sep_apply (conn_fold G rd rv pl er).
+    sep_apply (conn_fold P G rd rv pl er ltac:(assumption)).
     sep_apply (frame_open P G _ngx_fmt_invalid fmt_invalid ltac:(fmt_in)).
     forward_call (LOG_INFO, g_lg G, 0, g_gv G _ngx_fmt_invalid, Ers, fmt_invalid, Tsh, b_base (s_buf S2),
                   b_cap (s_buf S2), map Vubyte (b_bs (s_buf S2)) ++ b_tl (s_buf S2), a0, d0 - a0,

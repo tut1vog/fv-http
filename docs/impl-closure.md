@@ -434,7 +434,7 @@ CPJ、CH 之后，调用方单元假设的被调方合同仍按调用方的结�
 | CL05 | chunked 过滤器 | `parse_chunked` | `RbDefs.parse_chunked_spec`（宽 `ngx_buf_t`） | `Verif_chunked.ngx_http_parse_chunked_spec` | **L1**：`LinkChunked.parse_chunked_link`、`body_parse_chunked_as_caller` |
 | CL06 | 请求行处理 | `validate_host` | `Verif_process_line_defs.vh_spec`（主机名字节在 `REQ` 的缓冲区里） | `Verif_host.ngx_http_validate_host_spec` | **L2**：`LinkHost.validate_host_link`、`body_validate_host_caller_env` |
 | CL07a | 请求行处理 | `read_request_header` | `Verif_process_line_defs.read_spec`（在 `REQ`、`rec`、`CONF` 上重述） | `SpecReadHeader` 的合同（自己的 `req_at`、`rec`） | **L2**（UL06）：`LinkReadHeader.body_read_as_caller`、`body_read_shared_env` |
-| CL07b | 头部处理 | `read_request_header` | 在 `req_mem` 上重述 | 同上 | 同一份布局（UL），合同未连接（A） |
+| CL07b | 头部处理 | `read_request_header` | `PrhDefs.ngx_http_read_request_header_spec`（在 `req_mem`、`conn_rep`、`frame_rep` 上重述，CL2-06/07 扩充） | 同上 | **L2**（CL2-07）：`LinkReadHeaderB.body_read_as_header_caller`、`body_read_header_shared_env`、`body_process_headers_shared_env` |
 | CL08a | 请求行处理 | `alloc_large_header_buffer` | `alloc_spec`（`AL`） | alloc 单元的合同 | 同一布局（UL07），合同未连接（A） |
 | CL08b | 头部处理 | `alloc_large_header_buffer` | 在 `req_mem` 上重述 | 同上 | 同一布局（UL07），合同未连接（A） |
 
@@ -446,7 +446,7 @@ CPJ、CH 之后，调用方单元假设的被调方合同仍按调用方的结�
 - **同一份定义**：CL03、CL04、CL05、CL07a、CL07b、CL08a/b 在 UL 之后，两边的 C 都包含 `clight/_shared/ngx_http_shim.h`（最终布局），所有共有结构体相同（`ngx_http_request_t` 47 个字段）。脚本读取 `#include "x.h"` 时到 `clight/_shared/` 查找。
 - **不同**：目前没有（UL 之前 CL07a、CL07b、CL08a/b 属于这一类）。原来被调方用到的字段在调用方结构体里位置不同（UL 之前 CL03 也是：被调方 `parse_request_line` 的 `ngx_http_request_t` 从 `method` 开始，调用方的从 `connection`、`pool`、`header_in`、`headers_in` 开始）；alloc 单元的 `ngx_buf_t` 有 21 个字段，调用方只有 4 个。两个单元描述的不是同一块内存的同一种布局，被调方的 Clight 函数体也是按它自己的偏移编译的。所以这些边上，现有的两份结构体定义有差异，还没有可用于直接链接的布局兼容性证明；按现有定义，被调方证明的是另一种布局下的函数体。要链接，需要先把被调方证明重做在调用方的布局上（或两边改用同一份 shim：nginx 真实字段顺序下各自用到字段的并集）。这与 CH 的段间交接（请求行单元与头部单元的 `ngx_http_request_t` 也不同）是同一个问题。
 
-`compare-shims.py --check` 在 CI 中运行：L1 及以上的边不能有布局不同的结构体，且其定理必须在调用方或被调方单元 `result.json` 的 `statements` 里（由 `tools/audit.py` 审计）；A 级的边在 `a_reason` 列写明原因：`layout` 的边必须确实有布局不同的结构体，`contract` 的边所有共有结构体都相同、只是合同还没有连接（目前是 CL07b、CL08a/b）。
+`compare-shims.py --check` 在 CI 中运行：L1 及以上的边不能有布局不同的结构体，且其定理必须在调用方或被调方单元 `result.json` 的 `statements` 里（由 `tools/audit.py` 审计）；A 级的边在 `a_reason` 列写明原因：`layout` 的边必须确实有布局不同的结构体，`contract` 的边所有共有结构体都相同、只是合同还没有连接（目前是 CL08a/b）。
 
 ### CL04、CL05、CL06：已链接的三条边
 
@@ -462,7 +462,7 @@ CPJ、CH 之后，调用方单元假设的被调方合同仍按调用方的结�
 
 ### CL10：A → L 转换与剩下的前提
 
-L 分三级（链接等级，与 [`assurance.md`](assurance.md) 的 L1–L4 是两套编号）：**L1** 被调方函数体满足调用方要求的合同；**L2** 这一结论在调用方的复合类型环境（`CompSpecs`）中成立，或在包含调用方环境的共享环境 `ShimEnv`（UL09）中成立且调用方的函数体证明也搬到了那里；**L3** 调用方与被调方完成程序级链接（`semax_prog` 或 VSU）。目前 CL03、CL04、CL05、CL06、CL07a 为 L2，没有 L3。
+L 分三级（链接等级，与 [`assurance.md`](assurance.md) 的 L1–L4 是两套编号）：**L1** 被调方函数体满足调用方要求的合同；**L2** 这一结论在调用方的复合类型环境（`CompSpecs`）中成立，或在包含调用方环境的共享环境 `ShimEnv`（UL09）中成立且调用方的函数体证明也搬到了那里；**L3** 调用方与被调方完成程序级链接（`semax_prog` 或 VSU）。目前 CL03、CL04、CL05、CL06、CL07a、CL07b 为 L2，没有 L3。
 
 | 调用边 | CL 之前 | CL 之后 | 剩下的前提 |
 | --- | --- | --- | --- |
@@ -471,10 +471,10 @@ L 分三级（链接等级，与 [`assurance.md`](assurance.md) 的 L1–L4 是�
 | CL06 validate_host | A（书面论证，债务 3） | L2 | 程序级链接；被调方自己的被调（`ngx_pnalloc`）仍是它的假设 |
 | CL03 parse_request_line | A | L2（UL） | 程序级链接；统一 shim 与真实 nginx 布局的对应（UL04，可信基） |
 | CL07a read_request_header | A | L2（UL06） | 程序级链接；`Gl` 中被调方的被调合同、`CONF` 的初始化（L3 义务清单）。被调方的字符串常量已改为具名数组（UL06 修正） |
-| CL07b read_request_header | A | A（原因：合同，见「CL07b 的证明义务」） | 两个单元已是同一份布局（UL06），字符串常量已分开（UL06 修正）。调用方合同表达不了被调方的前置条件：`c->read = rev` 等藏在 `conn_rep` 的存在量里，且三个被调合同会改写它们；整个调用方合同不持有 `rev->ready`、`rev->timer_set`、日志结构与 `client_header_timeout`；事件记录是半份额 `ghost_var` |
+| CL07b read_request_header | A | L2（CL2-07） | 程序级链接；`Gl` 中被调方的被调合同（finalize、close 在调用方见证处交回 `TERM`），连接建立时给出 `RF`（`c->recv` 的 `func_ptr'`）与 `RX`（事件标志、日志级别、`ngx_rrh_fmt_closed`、各服务器的 `client_header_timeout`）；处理函数类型理想、`process_request_header` 的合同对新的 `conn_rep` 的保持（L3 义务清单） |
 | CL08a/b alloc_large_header_buffer | A | A（原因：合同，见「CL08 的证明义务」） | 布局已统一（UL07）；调用方合同不持有被调方读写的部分资源，见下 |
 
-T3 中「被调方合同按调用方重述（A）」一项：8 条边中 5 条消掉（CL 3 条，UL 2 条），3 条留下，留下的原因由 `compare-shims.py` 给出，不是书面判断。
+T3 中「被调方合同按调用方重述（A）」一项：8 条边中 6 条消掉（CL 3 条，UL 2 条，CL2 1 条），2 条留下，留下的原因由 `compare-shims.py` 给出，不是书面判断。
 
 **迁移快照与迁移后的演进分开记录。** `implementations/nginx/port-baseline.tsv` 保留移植时每个文件的 fv-nginx 路径与 sha256，不随后续修改变化；`implementations/nginx/units.tsv` 记录当前文件的 sha256，第三列为 `-` 的行是 fv-http 新增的文件（CH 的 `*Hand.v`、CL 的 `Link*.v`，以及为链接而在调用方单元里重复登记的被调方文件）。`check-port.py` 逐个列出与移植快照不同或新增的文件，所以 `units.tsv` 里的哈希不应读作 fv-nginx 原文件的哈希；原始哈希只看 `port-baseline.tsv`。
 
@@ -489,10 +489,10 @@ CL 留下的 5 条边都卡在同一处：两个单元各自写了一份精简�
 | UL03 | CompCert 层的布局核查（偏移、大小、对齐、类型） | `LinkReqLine.reqline_layout` 在两个单元的环境中计算出 `ngx_http_request_t` 760 字节、8 字节对齐、47 个字段的偏移，`ngx_buf_t` 120 字节；`LinkReqLine.cs_sub` 证明解析器的整个复合类型环境包含于调用方的 | `LinkReqLine.v` |
 | UL04 | 统一 shim 与真实 nginx 的对应 | 记为可信基项（见下） | 本节、[`limitations.md`](limitations.md) |
 | UL05 | `parse_request_line` 迁移（CL03） | 完成，L2 | `Verif_request_line_defs.v`、`LinkReqLine.v` |
-| UL06 | `read_request_header`（CL07a/b） | CL07a 完成，L2；CL07b：调用方（头部处理单元）已迁移到最终布局，合同未连接 | `LinkReadHeader.v`、`proofs/_shared/LinkGen.v` |
+| UL06 | `read_request_header`（CL07a/b） | CL07a 完成，L2；CL07b 完成，L2（CL2-07） | `LinkReadHeader.v`、`proofs/_shared/LinkGen.v` |
 | UL07 | `alloc_large_header_buffer`（CL08a/b） | alloc 单元迁到最终布局，合同逐字段（revision 2）；CL08a/b 合同未连接 | `Verif_alloc_large_defs.req_rep`、`cfg_at` |
 | UL08 | CL04、CL05 提升到 L2 | 完成：CL04（随头部处理与 `parse_header_line` 迁移）；CL05（`parse_chunked` 与 chunked 过滤器单元迁到最终布局） | `LinkHeader.v`、`LinkChunked.v` |
-| UL09 | 统一的 `CompSpecs` | `ShimEnv.CompSpecs`：共享头文件全部 21 个结构体的复合类型环境；已证包含请求行处理、`read_request_header` 两个单元的环境（`LinkReadHeader.cs_sub_caller`、`cs_sub_callee`）；其余单元未做 | `clight/_shared/ngx_http_shim_env.c`、`proofs/_shared/ShimEnv.v` |
+| UL09 | 统一的 `CompSpecs` | `ShimEnv.CompSpecs`：共享头文件全部 21 个结构体的复合类型环境；已证包含请求行处理、`read_request_header`、头部处理三个单元的环境（`LinkReadHeader.cs_sub_caller`、`cs_sub_callee`，`LinkReadHeaderB.cs_sub_caller`）；其余单元未做 | `clight/_shared/ngx_http_shim_env.c`、`proofs/_shared/ShimEnv.v` |
 | UL10 | 自动化布局与链接审计 | `contract-links.tsv` 的 `level` 列为 A、L1、L2、L3；`compare-shims.py --check` 要求 L1 及以上的定理已审计、L2/L3 的定理是调用方环境（`caller_env` 列）中的 `semax_body`、A 级的边在 `a_reason` 列写明原因（布局差异，或布局相同而合同未连接）；`layout-audit.py` 读取共享头文件，并标出每个单元每个结构体的定义来源（自己的 C 或共享头文件）与对最终布局的关系；CI 把布局矩阵与 `layout-matrix.tsv` 比对 | `.github/workflows/ci.yml` |
 
 ### UL02、UL05：统一布局下的解析器
@@ -580,9 +580,9 @@ CL 留下的 5 条边都卡在同一处：两个单元各自写了一份精简�
 - 调用点：被调方合同中的字段与调用方单元中的同名字段是同一块内存（`PrhCross.req_at_cross`、`fx_pos`、`fx_last`，两边的复合类型定义相同时由 `field_at_change_composite` 得到）。
 - 头部处理函数（`ngx_http_process_unique_header_line`、`ngx_http_process_connection`）两个单元不是 8 条边的一部分，仍用 UL 之前的 shim（它们自己的 C 副本）；共用的 `Verif_header.v`、`PrhCross.v` 在两种布局下都编译（`PrhCross` 的跨单元引理先试同一定义，再试前缀）。
 
-CL07b 的两个单元现在是同一份布局，剩下的是合同，见下节。
+CL07b 的两个单元是同一份布局，合同在 CL2-06/07 中连接，见下节。
 
-### CL07b 的证明义务（保留 A）
+### CL07b 的证明义务（CL2-06/07 已消除，L2）
 
 按 CL07a 的做法（调用方合同在每个见证处实例化被调方的 `rec`，再用 `semax_body_witnesswise`）链接，需要调用方在读调用处给出被调方前置条件，并把被调方后置条件变回调用方的。逐条对照头部处理单元（`PrhDefs`）：
 
@@ -591,7 +591,14 @@ CL07b 的两个单元现在是同一份布局，剩下的是合同，见下节�
 3. **事件**：调用方记录 `ghost_var gsh1 (l ++ [EvRead n nb]) g`；被调方的 `rec` 每次被调都追加事件。半份额无法单独更新，链接时的 ghost 更新需要另一半，可以按日志调用的先例让读合同也取、还 `RW P g`（日志适配器对 `RW g = EX l, ghost_var gsh2 l g` 证明），并在 `R` 中用 `read_ok` 概括被调方轨迹。
 4. **出错路径**：被调方在 NGX_ERROR 时把请求交给 finalize 或 close，什么也不交回；调用方要求 `data_at Tsh tconn cv c`（之后 `ngx_http_run_posted_requests(c)` 还要用）。这只能由 `Gl` 中 finalize、close 在调用方见证处的合同给出（与头部处理单元自己的 finalize、close 合同一致：交回整个连接），是 L3 义务。
 
-1 与 2 改的是头部处理函数的理想合同和共享的处理函数类型理想，不只是本边的读合同。按阶段要求不为达到数量目标弱化原合同，这条边保留 A，义务如上。
+1 与 2 改的是头部处理函数的理想合同和共享的处理函数类型理想，不只是本边的读合同。CL2-06/07 按下面的方式加强（没有弱化）头部处理单元的合同，链接到 L2（`theories/LinkReadHeaderB.v`、`theories/RdRes.v`，单元 revision 9）：
+
+1. `conn_rep P G` 不再让 `read`、`pool`、`error` 自由：`conn_ok` 固定 `read = rev`、`pool` 为指针、`error` 为 0 或 1，`recv` 由新的抽象参数 `RF P rv` 持有（`Pc` 中是被调方 `recv_spec` 的 `func_ptr'`）。所有以 `conn_rep` 交回连接的被调合同因此都承诺保持这些字段；finalize、close 的合同取走 `RF`（随连接一起交还）。处理函数类型理想与 `process_request_header` 的合同按新的 `conn_rep` 陈述，其实现单元（各自的 `PrhDefs` 副本）的对应是 L3 义务。
+2. `rp` 加入抽象参数 `RX`，放在 `frame_rep` 中，随帧传给读调用与 alloc 调用；`Pc` 中 `RX` 是 `RXr G * XA G`：`rev->ready`、`rev->timer_set`、日志级别与 `action`（`evf`、`logf`，存在量）、`ngx_rrh_fmt_closed`、每个已配置服务器的 `client_header_timeout`（`tmo1`），`XA` 留给 CL08b。读合同的前置条件增加 `cf_ok`、`g_ok` 与缓冲区尾部长度。
+3. 读合同取、还 `RW P g`，后置条件以基本更新（`|==>`）给出 `ghost_var gsh1 (l ++ [EvRead n nb]) g * RW P g`（VST 的 `funspec_sub` 后置条件一侧没有 `bupd`）。`Pc` 中 `RW = EX l, ghost_var gsh2 l g`，链接时用 `ghost_var_update'` 更新整份记录。调用方证明在调用后用 `viewshift_SEP` 消去 `|==>`。被调方的 `rec` 在每个调用方见证处实例化为 `R w`：终止事件（finalize、close）之前是请求其余部分 `REST`，之后是连接字段、事件标志与日志 `TERM`；`RdRes.rd_res` 把被调方后置条件的五个子句归结为调用方的 `read_ok`。
+4. 出错路径：被调方后置条件在 NGX_ERROR 时只剩 `TERM`，由此交回 `data_at Tsh tconn cv c`；`TERM` 本身来自 `Gl` 中 finalize、close 在调用方见证处的合同，仍是 L3 义务。
+
+`body_read_header_shared_env` 在 `ShimEnv` 中给出被调方函数体满足调用方合同，`body_process_headers_shared_env` 把头部处理函数体的证明搬到同一环境（L2）。全局部分沿用 `SatHeader.glob_wit_header`，`ngx_rrh_fmt_closed` 没有覆盖（`sat-matrix.tsv`）。
 
 ### UL06（修正）：字符串常量与 CL07a 的前置条件
 
@@ -614,7 +621,7 @@ alloc 的合同没有抽象记录（不像 `read_request_header` 的 `rec`），
 3. 搬移后旧缓冲区（结构体与字节）与新链节交给了 `hc->busy`；`AL` 的后置条件只给新缓冲区，所以 `REQ` 或 `CONF` 要持有 busy 链的表示（或以存在量吸收），这要在合同里说清。
 4. 后置条件的对应：`final` 的 crlf、too-long、limit、memory、copy/relocate 各情形对应 `AL` 的分支，`reloc_fields` 对应 `relocP`（`mine` 字段 0、5–15 与 `ptr_fields` 的 12 个字段），容量上界来自 `fre_ok` 与 `cfg_ok`。这部分是纯命题推理，没有障碍。
 
-头部处理单元（CL08b）的 `req_mem` 同样不持有 `r->http_connection`、`*hc` 与缓冲区其余字段，`conn_rep` 持有整个连接（`c->pool` 可得），另有 CL07b 第 1 条的问题。两条边都要扩充调用方的请求表示，保留 A。
+头部处理单元（CL08b）的 `req_mem` 同样不持有 `r->http_connection`、`*hc` 与缓冲区其余字段，`conn_rep` 持有整个连接（`c->pool` 可得）。CL2-06/07 之后，CL07b 第 1 条的问题已解决，alloc 合同也已取、还连接、`frame_rep` 与 `RW`，记录在后置条件中以 `|==>` 更新，`RR` 按 `G` 与缓冲区指针索引（可以持有 `*hc` 与缓冲区其余字段）；被调方内存的具体实例化是 CL2-08 的工作。两条边仍为 A。
 
 ### UL08：CL05 到 L2
 
@@ -636,9 +643,10 @@ UL 之后 8 条边中 5 条是 L2，其余 3 条的布局障碍已消除，剩�
 | --- | --- | --- | --- |
 | CL2-01 | 审计 5 条 L2 链接的实例化前置条件与资源一致性 | 完成：每条边的资源分为全局量、外部全局量、经指针交给的对象、抽象谓词四类（见下表） | `implementations/nginx/sat-matrix.tsv` |
 | CL2-02 | 全局标识符、字符串、结构体的自动一致性检查 | 完成：8 条边都由 CompCert 的 `link` 机器检查；找出并修正头部处理单元引用 `parse_header_line` 私有符号的问题 | `proofs/_shared/LinkProg.v`、`LinkProgReqLine.v`、`LinkProgHeader.v`、`LinkProgChunked.v`，`contract-links.tsv` 的 `prog_link` 列 |
-| CL2-03 | 已链接合同的可满足性见证，写明未覆盖的部分 | 全局部分完成：CL03、CL06、CL07a、CL04 的全局资源由链接后程序的初始全局量推出（CL05 的被调方不持有全局量）；外部全局量、经指针交给的对象、抽象谓词未覆盖 | `GlobWit.v`、`SatReqLine.v`、`SatHeader.v`，`sat-matrix.tsv`，`compare-shims.py --check` |
+| CL2-03 | 已链接合同的可满足性见证，写明未覆盖的部分 | 全局部分完成：CL03、CL06、CL07a、CL04、CL07b 的全局资源由链接后程序的初始全局量推出（CL07b 的 `ngx_rrh_fmt_closed` 除外）（CL05 的被调方不持有全局量）；外部全局量、经指针交给的对象、抽象谓词未覆盖 | `GlobWit.v`、`SatReqLine.v`、`SatHeader.v`，`sat-matrix.tsv`，`compare-shims.py --check` |
 | CL2-04、CL2-05 | 扩充请求行单元的资源表示，完成 CL08a 的 L2 链接 | 未开始（义务见「CL08 的证明义务」） | |
-| CL2-06 至 CL2-08 | 扩充头部处理单元的资源表示与保持条件，完成 CL07b、CL08b | 未开始（义务见「CL07b 的证明义务」「CL08 的证明义务」） | |
+| CL2-06、CL2-07 | 扩充头部处理单元的资源表示与保持条件，完成 CL07b | 完成：CL07b 为 L2（见「CL07b 的证明义务」） | `LinkReadHeaderB.v`、`RdRes.v`、`PrhDefs.v` |
+| CL2-08 | 完成 CL08b | 合同已扩充（`RR` 的索引、`RX`、记录的 `|==>` 更新），链接未完成，A | |
 | CL2-09 | 相关单元提升到 `ShimEnv`，回归已有链接 | 未开始 | |
 | CL2-10 | 合同矩阵、可满足性矩阵、可信基审计 | 未开始 | |
 
@@ -669,6 +677,7 @@ UL06 的空真来自全局部分：调用点处的前置条件（调用方的帧
 | CL03 | `usual`（`parse_spec` 的 `usual_at`）；帧中的 `GLOB` | `CONF`（CL03 中为抽象，CL07a 的实例见下）、`REQ` 与缓冲区、`rec`、`func_ptr' recv_spec` |
 | CL06 | 帧中的 `GLOB`（被调方不持有全局量） | 主机名字节（`REQ` 的缓冲区）、`ngx_pnalloc` 的内存池 |
 | CL07a | `GLOB`；`RCONF` 中的格式串 `ngx_rrh_fmt_closed` | `ngx_http_core_module`（外部）；`r->srv_conf` 的数组与核心服务器配置、`REQ`、`func_ptr' recv_spec`、`R` 实例化的 `rec`、`K` |
+| CL07b | 同 CL04（`frame_rep` 随读调用传入） | `ngx_rrh_fmt_closed`（`Pc` 的 `RX` 中，是链接后程序的全局量，`glob_wit_header` 未包含）；`ngx_http_core_module`（外部）；请求、缓冲区、连接；事件标志、日志级别、`client_header_timeout`；`func_ptr' recv_spec`（`RF`）；`R w` 实例化的 `rec`；`RR`、`RT`、`RL`、`RS`、`XA`、ghost 记录 |
 | CL04 | 解析器的 `lowcase` 表与 "HTTP"；帧中的 6 个日志格式串 | `ngx_http_core_module`（外部）；请求字段、缓冲区、连接、`main_conf` 数组；`RT`、`RL`、`RS`、`hh_rep`、`RW`、ghost 记录 |
 | CL05 | 无：`parse_chunked` 的前置条件不持有全局量 | 帧中的 `ngx_http_core_module` 与 `ngx_http_top_request_body_filter` 在副本中零初始化，合同要求过滤器指针是一个函数（读配置时赋值，属于程序初始化，L3）；缓冲区、chunked 上下文与字节 |
 
