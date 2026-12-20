@@ -158,3 +158,4 @@ chunked 正文中的等待有三种位置：
 - 负证书只有 Connection 一族，只对任意字节有用；它的输入不是写出的字节（`ILDecide.conn_not_write`），所以在写出上不会触发。在写出上真正可能需要的负证书（chunked 正文中的死亡状态）是否存在未知。
 - 正证书需要外部给出候选后缀，本轮没有完备的搜索界。
 - 只讨论数学可判定性，没有效率。观察与 profile 不变，SD 未动，没有加入公理。
+- 判定函数的返回值不使用正证书：`ilw_dec_cert ys ks w = ilw_b (dead_b ks) w`，`ys` 只出现在 `Covered` 中。所以已证的是两件事：`ilw_dec_cert ys ks w = true ⇒ ILw fam_spec w`；`Covered ys ks w ⇒ (ilw_dec_cert ys ks w = true ⇔ ILw fam_spec w)`。**任意 `qwrite` 上的完整 Weak 判定算法尚未得到。** 这一问题登记为 IL-Open-01（[`il-v17.md`](il-v17.md) 第 9 节），暂不继续推进。
