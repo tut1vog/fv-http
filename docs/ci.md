@@ -72,3 +72,19 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 ## 7. 本地
 
 `make -C implementations/nginx U=<单元>` 照旧。`tools/build-unit.sh` 在本地记录每个单元上次通过时的输入指纹，指纹未变时直接输出上次的审计行；设 `FV_NO_REUSE=1` 强制重编。
+
+## 8. 证明项审计的复用
+
+`check-vacuous.py`、`check-indep.py`、`check-blind.py` 三项审计会加载若干模块，用 `Set Printing All` 打印所有可达常量并沿名字展开。其中 `check-vacuous` 每次要跑 9 到 12 分钟，是 build 之后最慢的审计。这些审计的结果只取决于它们加载的编译产物和脚本本身，所以按同样的思路复用（`scripts/audit-cache.py`）：
+
+- **指纹**：覆盖以下内容。
+  - 脚本本身。
+  - 审计的入口模块。`check-vacuous` 的入口是 `theories/` 与 `implementations/nginx/bridge/` 中直接或间接 Require `ImplContract` 的全部模块，与脚本自己的算法相同；新模块加入这个集合时，指纹随之改变。
+  - 入口模块按 Require 行求出的依赖闭包中，每个模块在 `_build/default` 下的 `.vo`。`.vo` 记录了它加载的库的摘要，即使某个依赖被 Require 扫描漏掉，它的改动也会反映到这里。
+  - `implementations/nginx/model` 与 `common/compcert` 下的全部 `.vo`。
+  - `flake.nix`、`flake.lock`。
+  - 缺任何一个 `.vo` 时，视为不确定，直接运行审计。
+- **账本**：缓存键为 `audit-ledger-v1-<审计>-*`。只有 main 上的推送、定时和手动运行会写入，而且要等审计退出码为 0、并且运行前后指纹不变之后才写。PR 只读不写。条目必须满足以下条件才会被采用，否则直接运行审计：格式版本、审计名、指纹都对得上；退出码为 0；记录了提交和运行号；日期不超过 60 天；保存了输出。
+- **复用时**：打印原来的输出，并写明是哪次运行、在哪个提交上验证的。`check-vacuous` 的文本扫描（`--text-only`，几秒钟）每次照常运行。
+- **全量**：定时、手动和发布运行一律重新跑，不复用。
+- **测试**：`scripts/test_audit_cache.py` 共 18 个用例，在 `vst-tests` 任务中运行。
