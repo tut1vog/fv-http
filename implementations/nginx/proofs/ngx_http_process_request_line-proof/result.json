@@ -144,7 +144,12 @@
     {
       "file": "theories/LinkReadHeader.v",
       "name": "LinkReadHeader.rd_of",
-      "text": "Lemma rd_of (t : Z) (gv : globals) (rd_msg rd_act : val) (F : D.fx) (S : D.xs) (res : Z) (tr' : list V.ev) (q' : V.rq) : D.pre_buffer S -> D.flag (D.q_err (D.x_q S)) -> D.flag (D.q_rdy (D.x_q S)) -> D.flag (D.q_ts (D.x_q S)) -> gv RC.___stringlit_1 = rd_msg -> gv RC.___stringlit_2 = rd_act -> Forall wf_ev tr' -> V.post_pending (fx_of F S) (qt (D.x_q S)) res tr' q' -> V.post_read (fx_of F S) (qt (D.x_q S)) res tr' q' -> V.post_again (fx_of F S) t (qt (D.x_q S)) res tr' q' -> V.post_closed (fx_of F S) gv (qt (D.x_q S)) res tr' -> V.post_result res q' -> D.RD t rd_msg rd_act F S res (map (tev S) tr') (D.with_q S (tq q')) /\\ existsb term_ev tr' = (res =? D.NGX_ERROR)."
+      "text": "Lemma rd_of (t : Z) (gv : globals) (rd_msg rd_act : val) (F : D.fx) (S : D.xs) (res : Z) (tr' : list V.ev) (q' : V.rq) : D.pre_buffer S -> D.flag (D.q_err (D.x_q S)) -> D.flag (D.q_rdy (D.x_q S)) -> D.flag (D.q_ts (D.x_q S)) -> gv RC._ngx_rrh_fmt_closed = rd_msg -> gv RC._ngx_rrh_action = rd_act -> Forall wf_ev tr' -> V.post_pending (fx_of F S) (qt (D.x_q S)) res tr' q' -> V.post_read (fx_of F S) (qt (D.x_q S)) res tr' q' -> V.post_again (fx_of F S) t (qt (D.x_q S)) res tr' q' -> V.post_closed (fx_of F S) gv (qt (D.x_q S)) res tr' -> V.post_result res q' -> D.RD t rd_msg rd_act F S res (map (tev S) tr') (D.with_q S (tq q')) /\\ existsb term_ev tr' = (res =? D.NGX_ERROR)."
+    },
+    {
+      "file": "theories/LinkReadHeader.v",
+      "name": "LinkReadHeader.rd_names_apart",
+      "text": "Lemma rd_names_apart : Forall (fun i => i <> RC._ngx_rrh_fmt_closed /\\ i <> RC._ngx_rrh_action) [C.___stringlit_1; C.___stringlit_2; C.___stringlit_3; C.___stringlit_4; C.___stringlit_5; C.___stringlit_6; C.___stringlit_7; C.___stringlit_8]."
     },
     {
       "file": "theories/LinkReadHeader.v",

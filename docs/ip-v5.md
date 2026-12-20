@@ -210,9 +210,9 @@ SD 的 `CompSpec.rewrites`（`rw_content`、`rw_auth`、`rw_field`）是按字�
 | --- | --- | --- |
 | 授权可靠 ⊄ 授权完备 | Full → Pt，A = `eq` | `IPInstance5.asound_not_complete` |
 | 授权完备 ⊄ 授权可靠 | Pt → Full | `IPInstance5.acomplete_not_sound` |
-| 授权精确 ⇏ 一一对应 | 输入意图 {0}，输出 {0, 1}，`from_false` | `IPInstance5.aexact_not_bijective` |
-| 授权精确 ⇏ 消息数量保持 | 一条输入消息变成两条输出消息，每对都授权精确 | `IPInstance5.taexact_duplicates` |
-| 授权精确 ⇏ 来源保持 | 两条不同输入合并成一条输出 | `IPInstance5.taexact_merges` |
+| 授权精确 ⇏ 一一对应 | 输入意图 {0}，输出 {0, 1}，`from_false`（意图层面：一个输入意图有两个授权的像；不涉及消息） | `IPInstance5.aexact_not_bijective` |
+| 授权精确 ⇏ 消息数量保持 | ~~一条输入消息变成两条输出消息，每对都授权精确~~ **更正（IP-IV-A，见 `docs/ip-v6.md`）**：授权精确的关系可以是一对多（一条输入消息与两条不同输出消息都相关，每对都授权精确）；这是关系中的两个**可能**输出，不是一次执行**实际**产生了两条输出。执行层面的版本见 `IPSeqAuth.seq_duplicates` | `IPInstance5.taexact_duplicates` |
+| 授权精确 ⇏ 来源保持 | ~~两条不同输入合并成一条输出~~ **更正（IP-IV-A）**：授权精确的关系可以是多对一（两条不同输入消息与同一输出消息都相关）；不是一次执行实际消费了两条输入。执行层面的版本见 `IPSeqAuth.seq_merges` | `IPInstance5.taexact_merges` |
 | 授权可靠 ⇏ P 上精确 | A = `eq` 固定一切 | `IPInstance5.fixes_sound_not_exact` |
 | P 上精确 ⇏ 授权 | 空授权 | `IPInstance5.isub_not_asound` |
 | 分离见证 ⇏ 单见证 | 有歧义输入 Diag | `IPInstance5.apres_not_asoundp` |
@@ -223,7 +223,7 @@ SD 的 `CompSpec.rewrites`（`rw_content`、`rw_auth`、`rw_field`）是按字�
 | `EPol` ∧ 授权可靠 ⇏ `EConf` | 有歧义解码 | `IPAuthBridge.econf_not_split` |
 | 只在单个成员下饱和改变条件 | Vdiag 在 OA 下饱和 | `IPInstance5.sat_member_changes` |
 
-**授权精确不给出什么。** 授权精确只说两个意图集合之间的两半 Egli–Milner 关系，不说一一对应（一个输入意图可以有多个授权的像），不说消息数量（一条消息可以变成两条），不说来源（两条消息可以合并），也不说消息边界。这些是边界性质，留给 IP-IV 与 SD（`IPBridge.csi_not_relational` 已说明 SD 的 `Boundary` 部分不是诱导关系的性质）。
+**授权精确不给出什么。** 授权精确只说两个意图集合之间的两半 Egli–Milner 关系，不说一一对应（一个输入意图可以有多个授权的像），~~不说消息数量（一条消息可以变成两条），不说来源（两条消息可以合并）~~ **更正（IP-IV-A）**：上面三个定理只证明授权精确的**关系**可以一对多、多对一（关系中的两个可能输出或两个可能输入），没有证明同一次执行中真的产生了两条输出消息或消费了两条输入消息；关系层面本来就无法陈述后者。执行层面的证明在 IP-IV-A：`IPSeqAuth.seq_duplicates`（一次执行，一条输入、两条不同输出，每个归属对都授权精确）、`IPSeqAuth.seq_merges`（两条输入、一条输出）、`IPInstance6.dup_realised`（该执行诱导的关系正是授权精确的关系），以及「内容授权 ⇏ 数量保持」`IPSeqAuth.auth_not_count`。也不说消息边界。这些是边界性质，留给 IP-IV 与 SD（`IPBridge.csi_not_relational` 已说明 SD 的 `Boundary` 部分不是诱导关系的性质）。
 
 **退化情形**（`IPInstance5.degenerate_auth`）：空解释、空授权、全授权、P = []、W = [] 一并列出。
 

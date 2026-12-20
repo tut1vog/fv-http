@@ -70,10 +70,10 @@ Lemma path_closed F t gv q pre q1 n lg :
   forall out rdy ts, pre = [EvRecv (f_c F) (rbuf F q) (rsize F q) n out rdy ts] ->
   q1 = after_recv q out rdy ts ->
   lg = (if andb (n =? 0) (NGX_LOG_INFO <=? f_lvl F)
-        then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv ___stringlit_1)] else []) ->
+        then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv _ngx_rrh_fmt_closed)] else []) ->
   all_posts F t gv q NGX_ERROR
     (pre ++ lg ++ [EvFinalize F 400
-                     (RQ 1 rdy ts (gv ___stringlit_2) (q_pos q) (q_last q)
+                     (RQ 1 rdy ts (gv _ngx_rrh_action) (q_pos q) (q_last q)
                          (sublist 0 (q_last q) (q_cts q) ++ out))]) q.
 Proof.
   intros Hpl Hs Hn out rdy ts Hpre Hq1 Hlg.

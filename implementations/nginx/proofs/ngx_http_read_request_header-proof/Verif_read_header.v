@@ -112,7 +112,7 @@ forward_if (EX n : Z, EX pre : list ev, EX q1 : rq,
        dat shs t_mod (Vlong (Int64.repr ci)) (gv _ngx_http_core_module);
        dat shs (tarray (tptr tvoid) (Zlength confs)) confs (f_sc F);
        cscf_at shs t cscf;
-       cstring shs msg_closed (gv ___stringlit_1))).
+       cstring shs msg_closed (gv _ngx_rrh_fmt_closed))).
 { (* rev->ready: recv *)
   assert (Hr1 : q_rdy q = 1).
   { destruct H1 as [E|E]; auto. rewrite E in *. contradiction. }
@@ -182,7 +182,7 @@ forward_if.
          dat shs t_mod (Vlong (Int64.repr ci)) (gv _ngx_http_core_module);
          dat shs (tarray (tptr tvoid) (Zlength confs)) confs (f_sc F);
          cscf_at shs t cscf;
-         cstring shs msg_closed (gv ___stringlit_1))).
+         cstring shs msg_closed (gv _ngx_rrh_fmt_closed))).
   { (* timer not set *)
     assert (Hts0 : q_ts q1 = 0).
     { destruct Hq1ts as [E|E]; auto. rewrite E in *. discriminate. }
@@ -263,16 +263,16 @@ destruct Hcase as [Hn0 | [Hn1 | Hpos]].
     LOCAL (temp _n (Vlong (Int64.repr 0)); temp _rev (f_rev F); temp _c (f_c F);
            gvars gv; temp _r (f_r F))
     SEP (rec (tr ++ [EvRecv (f_c F) (rbuf F q) (rsize F q) 0 out rdy ts] ++ (if (NGX_LOG_INFO <=? f_lvl F)
-                            then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv ___stringlit_1)] else []));
+                            then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv _ngx_rrh_fmt_closed)] else []));
          req_at sh F (after_recv q out rdy ts); func_ptr' (recv_spec rec) (f_fp F);
          dat shs t_mod (Vlong (Int64.repr ci)) (gv _ngx_http_core_module);
          dat shs (tarray (tptr tvoid) (Zlength confs)) confs (f_sc F);
          cscf_at shs t cscf;
-         cstring shs msg_closed (gv ___stringlit_1))).
+         cstring shs msg_closed (gv _ngx_rrh_fmt_closed))).
   { forward. forward. forward_if.
     { forward.
       forward_call (sh, shs, NGX_LOG_INFO, f_lg F, f_lvl F, q_act q, 0,
-                    gv ___stringlit_1, msg_closed, tr ++ [EvRecv (f_c F) (rbuf F q) (rsize F q) 0 out rdy ts]).
+                    gv _ngx_rrh_fmt_closed, msg_closed, tr ++ [EvRecv (f_c F) (rbuf F q) (rsize F q) 0 out rdy ts]).
       match goal with H : Int64.unsigned (Int64.repr (f_lvl F)) >= _ |- _ =>
         rewrite !Int64.unsigned_repr in H by rep_lia end.
       replace (NGX_LOG_INFO <=? f_lvl F) with true
@@ -295,21 +295,21 @@ destruct Hcase as [Hn0 | [Hn1 | Hpos]].
   forward_if.
   2: { exfalso. discriminate. }
   forward. forward. forward.
-  forward_call (sh, F, RQ 1 rdy ts (gv ___stringlit_2) (q_pos q) (q_last q)
+  forward_call (sh, F, RQ 1 rdy ts (gv _ngx_rrh_action) (q_pos q) (q_last q)
                           (sublist 0 (q_last q) (q_cts q) ++ out), 400,
                 tr ++ [EvRecv (f_c F) (rbuf F q) (rsize F q) 0 out rdy ts] ++ (if (NGX_LOG_INFO <=? f_lvl F)
-                              then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv ___stringlit_1)] else [])).
+                              then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv _ngx_rrh_fmt_closed)] else [])).
   { unfold req_at, conn_at, ev_at, log_at.
     cbn [q_err q_rdy q_ts q_act q_pos q_last q_cts]. cancel. }
   forward.
   Exists NGX_ERROR
     ([EvRecv (f_c F) (rbuf F q) (rsize F q) 0 out rdy ts] ++ (if (NGX_LOG_INFO <=? f_lvl F)
-             then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv ___stringlit_1)] else []) ++
-     [EvFinalize F 400 (RQ 1 rdy ts (gv ___stringlit_2) (q_pos q) (q_last q)
+             then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv _ngx_rrh_fmt_closed)] else []) ++
+     [EvFinalize F 400 (RQ 1 rdy ts (gv _ngx_rrh_action) (q_pos q) (q_last q)
                           (sublist 0 (q_last q) (q_cts q) ++ out))]) q.
   pose proof (path_closed F t gv q [EvRecv (f_c F) (rbuf F q) (rsize F q) 0 out rdy ts] (after_recv q out rdy ts) 0
                 (if (NGX_LOG_INFO <=? f_lvl F)
-                 then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv ___stringlit_1)] else []) Hpl Hs1 (or_introl eq_refl)
+                 then [EvLog NGX_LOG_INFO (f_lg F) 0 (gv _ngx_rrh_fmt_closed)] else []) Hpl Hs1 (or_introl eq_refl)
                 out rdy ts eq_refl eq_refl eq_refl) as (?&?&?&?&?).
   rewrite Z.eqb_refl. rewrite <- !app_assoc.
   entailer!. apply func_ptr'_emp.
@@ -325,14 +325,14 @@ destruct Hcase as [Hn0 | [Hn1 | Hpos]].
   forward_if.
   2: { exfalso. discriminate. }
   forward. forward. forward.
-  forward_call (sh, F, RQ 1 rdy ts (gv ___stringlit_2) (q_pos q) (q_last q)
+  forward_call (sh, F, RQ 1 rdy ts (gv _ngx_rrh_action) (q_pos q) (q_last q)
                           (sublist 0 (q_last q) (q_cts q) ++ out), 400, tr ++ [EvRecv (f_c F) (rbuf F q) (rsize F q) NGX_ERROR out rdy ts]).
   { unfold req_at, conn_at, ev_at, log_at.
     cbn [q_err q_rdy q_ts q_act q_pos q_last q_cts]. cancel. }
   forward.
   Exists NGX_ERROR
     ([EvRecv (f_c F) (rbuf F q) (rsize F q) NGX_ERROR out rdy ts] ++ [] ++
-     [EvFinalize F 400 (RQ 1 rdy ts (gv ___stringlit_2) (q_pos q) (q_last q)
+     [EvFinalize F 400 (RQ 1 rdy ts (gv _ngx_rrh_action) (q_pos q) (q_last q)
                           (sublist 0 (q_last q) (q_cts q) ++ out))]) q.
   pose proof (path_closed F t gv q [EvRecv (f_c F) (rbuf F q) (rsize F q) NGX_ERROR out rdy ts] (after_recv q out rdy ts) NGX_ERROR [] Hpl Hs1
                 (or_intror eq_refl) out rdy ts eq_refl eq_refl eq_refl) as (?&?&?&?&?).

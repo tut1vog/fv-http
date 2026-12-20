@@ -14,11 +14,17 @@
       strictly stronger than each half).
     - What authorised exactness does not give ([aexact_not_bijective],
       [taexact_duplicates], [taexact_merges]): one input intent may have
-      two authorised output intents; one input message may be turned into
-      two output messages and two input messages into one, each pair
-      authorised-exact.  So [AExact] says nothing about one-to-one
-      correspondence, message count or origin: those are boundary
-      properties (IP-IV, SD's [Boundary], [IPBridge.csi_not_relational]).
+      two authorised output intents; an authorised-exact relation may
+      relate one input message to two output messages, and two input
+      messages to one output message.  Correction (IP-IV-A): these are
+      statements about a relation (two possible outputs), not about one
+      execution that actually produced two outputs or consumed two
+      inputs; the execution-level versions are
+      [IPSeqAuth.seq_duplicates], [IPSeqAuth.seq_merges] and
+      [IPInstance6.dup_realised].  So [AExact] says nothing about
+      one-to-one correspondence, message count or origin: those are
+      boundary properties (IP-IV, SD's [Boundary],
+      [IPBridge.csi_not_relational]).
     - Protection ([IPAuth]): [fixes_sound_not_exact] (soundness under a
       [P]-fixing authorisation gives only the inclusion on [P]);
       [isub_not_asound] (the converse of IP46 fails: protection holds,
@@ -83,7 +89,7 @@ Proof.
   - intros i Si. exists true. split; [exact Logic.I|exact Si].
 Qed.
 
-(** One input message, two output messages. *)
+(** One input message related to two output messages (a relation, not one execution: see IPSeqAuth.seq_duplicates). *)
 Theorem taexact_duplicates :
   TAExact from_false (sone false) sid (fun (_ : unit) (_ : bool) => True) /\ true <> false.
 Proof.
@@ -92,7 +98,7 @@ Proof.
   - intros i Si. exists y. split; [reflexivity|exact Si].
 Qed.
 
-(** Two input messages, one output message. *)
+(** Two input messages related to one output message (a relation, not one execution: see IPSeqAuth.seq_merges). *)
 Definition to_true : Auth bool := fun _ j => j = true.
 
 Theorem taexact_merges :

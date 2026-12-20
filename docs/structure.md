@@ -323,8 +323,11 @@
 | `theories/ILOnline.v` | IL21–IL30：在线解码器（NeedMore/Commit/Reject）、按块与逐字节执行、分块不变性与输出单调性、零前瞻的在线可实现性、由码表与有限前缀码构造在线解码器、在线到离线的桥接与刻画；只依赖 `ILCode`；见 `docs/il-v3.md` |
 | `theories/ILFinite.v` | IL31–IL40：在线解码器给出精确码表、任意语言的在线刻画、可达状态与有限状态、有限构造的缓存不变式与上界、状态上界与 `Fin.t` 载体的解码器、即时拒绝、识别/帧/观察/存储的分离见证、资源刻画汇总；只依赖 `ILCode`、`ILOnline`；见 `docs/il-v4.md` |
 | `theories/ILResidual.v` | IL41–IL50：活前缀、带观察的剩余与剩余等价、转移同余、同状态 ⇒ 剩余等价、任意正确解码器的状态下界、剩余表构造与最小性、IL39 的重推与 `{00, 10}` 状态压缩实例、有限状态可实现性的必要与充分条件；只依赖 `ILCode`、`ILOnline`、`ILFinite`；见 `docs/il-v5.md` |
+| `theories/ILCompute.v` | IL51–IL60：有限字母表（含字节）、首次提交前可达状态的缩短、由有限状态解码器构造剩余表、有限字母表上有限状态 ⇔ 剩余表、离线下闭与离线/在线分离、即时拒绝模型与刻画、可实现性层次汇总；只依赖 `ILCode` 到 `ILResidual`；见 `docs/il-v6.md` |
+| `theories/ILProfile.v` | IL61–IL70：`be_spec` 在 profile 序上的接受单调性、三层的传播方向、Persistent/Strong 归约到 `strict`、Weak 归约到 `lenient` 及反例、后缀稳定性与量化消除、`ilp_dec` 判定；导入 `Spec`、`Mono`、`Main`、`Prefix`、`ReqFwd`、`ILCore`；见 `docs/il-v7.md` |
+| `theories/ILSender.v` | IL71–IL80：语言投影、观测等价与三层 IL 的不变性、发送方饱和 `Sat`、对象层严格性（块长写出器、字段切分）与局部写出条件、投影桥、`Sat qw_ok ⊊ ILp fam_spec` 的字节层见证、规范 Content-Length 与 chunked 片段上的精确刻画 |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v8.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
-| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v5.md` 引用的名字存在 |
+| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v8.md` 引用的名字存在 |
 | `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、`INVInterval` 只依赖 `INVCore`、`INVEvent`、`INVChain` 与 `SDGeneric`、节假设不出现不变量或模拟、`INVOblig` 只依赖 `INVCore`、`INVEvent`、`INVChain`、`docs/inv-v1.md` 到 `docs/inv-v6.md` 引用的名字存在 |
 | `theories/IPIntent.v` | 意图保持（IP02–IP04）：解释 `Sem`、观察者 `Observer`、观察到的意义 `Seen`、跨消息空间的意图等价 `IEq` 与包含 `ISub`；见 `docs/ip-v1.md` |
 | `theories/IPPreserve.v` | IP05–IP06：精确、可靠、完备三种保持，函数与部分函数（显式拒绝）版本，带守卫的 `IPAccept`，退化情形，恒等转换 |
@@ -350,8 +353,14 @@
 | `theories/IPAuthJoint.v` | IP47：逐字段与联合授权、关联丢失反例、逐字段授权提升 ⇔ 族矩形 |
 | `theories/IPAuthComp.v` | IP48：授权的关系复合、单一策略与传递性、中间消息的两种读法 |
 | `theories/IPAuthBridge.v` | IP49：SD 的 `Conforms`、`seq`、`EConf` 的 IP 表述；依赖 SD 的两个 IP 桥接文件之一 |
-| `theories/IPInstance5.v` | IP50：授权保证的严格分离、授权精确不保持数量与来源、退化情形、非空实例 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v5.md` 引用的名字存在 |
+| `theories/IPInstance5.v` | IP50：授权保证的严格分离、授权精确的关系可以一对多与多对一（执行层面见 `IPSeqAuth.v`）、退化情形、非空实例 |
+| `theories/IPSeq.v` | IP52–IP55：出现位置、序列解释 `SemAt`、归属关系、来源存在/唯一/排他/覆盖与保序、独立性、构造性计数定理；见 `docs/ip-v6.md` |
+| `theories/IPSeqAuth.v` | IP56–IP57：沿实际归属的授权内容、共享见证与分离见证、内容授权与消息数量互不蕴含（一次执行） |
+| `theories/IPSeqCount.v` | IP58：来源函数、四个来源性质 ⇔ 位置双射（互逆有界函数）、m = n |
+| `theories/IPSeqOrder.v` | IP59：身份保持 `IdPres`、双射且保序 ⇒ 恒等、内容序列相等与身份保持的分离（重复内容、重排、丢弃、重复输出） |
+| `theories/IPSeqBridge.v` | IP60：诱导关系、关系层 = 逐对性质、数量/双射/身份不可由关系表达、`CommitSemIntegrity` 形状的抽象镜像 |
+| `theories/IPInstance6.v` | IP60：IP50 关系的执行实现、退化情形、非空实例 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v6.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
