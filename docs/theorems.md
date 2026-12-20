@@ -105,7 +105,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES190）
+## 7. 执行语义 ES（ES01–ES200）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -202,8 +202,13 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESMuxWitness.start_start_order`、`ESMuxWitness.final_enables_start`、`ESMuxWitness.close_disables` | 交换性的前提是必要的：两次开流交换后所有者不同；最终响应使被并发上限挡住的开流可执行；关闭连接使流级事件不可执行 | 具体实例 |
 | `ESMuxWitness.mx_reverse`、`ESMuxWitness.mx_generation`、`ESMuxWitness.sid_not_identity` | 后提交的请求先完成且两个交付都给发出请求的客户端；关闭重置打开的流，重开后 Stream ID 被复用；可达状态中两个流同槽位同 Stream ID 而所有者不同 | 具体实例 |
 | `ESMuxMain.es190_mux` | 任意有限交错执行：`MInv`、单流投影合法、最终响应恰在完成时交付一次、每个交付给所有者的客户端且在当前代次、提交状态按 `jadv` 推进 | 初态 |
+| `ESMuxTerm.tstep`、`ESMuxTerm.tstep_core`、`ESMuxTerm.trun_core`、`ESMuxTerm.treach_core` | 终止模型：本地与远端重置、GOAWAY、断开、在途帧；核心只经 `ESMux` 步改变，ES190 的结论直接用于核心 | 无 |
+| `ESMuxTerm.goaway_bound`、`ESMuxTerm.goaway_drains`、`ESMuxTerm.drain_no_start` | 后一个 GOAWAY 的界不超过前一个；GOAWAY 后连接排空；排空中不开新流 | 无 |
+| `ESMuxTerm.late_no_delivery`、`ESMuxTerm.late_local` | 在途帧只更新连接级计数，核心、原因与 GOAWAY 记录不变，没有交付；只在本地重置后出现 | 无 |
+| `ESMuxTermWitness.tw_resets`、`ESMuxTermWitness.tw_no_late_remote`、`ESMuxTermWitness.tw_goaway2`、`ESMuxTermWitness.tw_goaway_rejects`、`ESMuxTermWitness.tw_drop`、`ESMuxTermWitness.tw_drop_open`、`ESMuxTermWitness.tw_contradiction`、`ESMuxTermWitness.tw_unproc_needs_contract` | 多流重置（本地重置为可能已处理、拒绝为确定未处理、第三个流完成）；远端重置后无在途帧；连续 GOAWAY 界下降、界内流完成；上升的界与排空中开流被拒绝；无 GOAWAY 断开为可能已处理且两种可能都满足合同；界低于已完成流时没有合同成立；没有合同时确定未处理不可靠 | 具体实例 |
+| `ESMuxTermMain.es200` | 任意有限执行：`TInv`；核心上 ES190 的全部结论；在途到达无核心标签；`Honest` 下证据可靠；`EDone` 从任一前缀保持；GOAWAY 界单调；排空中不开新流 | 初态 |
 
-## 9. 统一不变量框架 INV（INV01–INV80）
+## 9. 统一不变量框架 INV（INV01–INV90）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -255,6 +260,11 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `INVMux.step_local`、`INVMux.run_local`、`INVMux.no_revival` | 一步对一个流的影响合法且决定其新状态；单流投影是合法生命周期运行；终态的流不再有影响 | `MInv` |
 | `INVMux.mstat_adv`、`INVMux.mstat_run`、`INVMux.local_isolated`、`INVMux.delivery_owner` | 提交状态按 `INVJoint.jadv` 推进；流级事件不改变其他提交；交付给所有者的客户端 | `MInv` |
 | `INVMux.final_iff`、`INVMux.final_count`、`INVMux.fx_current`、`INVMux.old_terminal` | 最终响应恰在所有者完成时交付、至多一次；每个影响在存活连接的当前代次上；旧代次的流在终态 | `MInv` |
+| `INVMuxTerm.TInv`、`INVMuxTerm.tinv_init`、`INVMuxTerm.tinv_step`、`INVMuxTerm.tinv`、`INVMuxTerm.tinv_run` | 含终止原因、GOAWAY 记录与排空状态的联合不变量，初态成立、每步保持、沿任意有限执行保持 | 无 |
+| `INVMuxTerm.rst_owned`、`INVMuxTerm.goaway_owned`、`INVMuxTerm.gaway_mono` | 重置与 GOAWAY 保持流键表与所有者表，只改变目标流或界之上的流；GOAWAY 界按记录顺序不增 | `TInv` |
+| `INVMuxTerm.evid_done`、`INVMuxTerm.evid_unproc_state`、`INVMuxTerm.evid_possible_state`、`INVMuxTerm.evid_rst_possible` | 处理证据与执行状态的对应：完成恰是 `JDone`；确定未处理是排队或终止；可能已处理是等待、部分或终止；重置的流可以只是可能已处理 | `evid_unproc_state`：`TInv` |
+| `INVMuxTerm.evid_done_sound`、`INVMuxTerm.evid_unproc_sound`、`INVMuxTerm.evid_possible_open`、`INVMuxTerm.unproc_needs_contract`、`INVMuxTerm.excluded_done_no_contract` | 在协议遵守合同 `Honest` 下证据可靠；可能已处理的两种结局都满足合同；没有合同时确定未处理不可靠；界低于已完成流时没有合同 | `Honest`；`TInv` |
+| `INVMuxTerm.done_stays`、`INVMuxTerm.late_evid` | 完成的证据在每一步保持；在途帧不改变证据 | `TInv` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
@@ -464,9 +474,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILPending.ilw_b_sound`、`ILPending.ilw_b_complete`、`ILPending.conn_b_doomed`、`ILPending.ilw_sandwich` | `ilw_b` 的可靠下近似与完备上近似；`conn_b` 是可靠的可判定死亡检测 | 死亡检测可靠 / 完备 |
 | `ILPending.pending_closure` | IL-IV-E2-A 汇总 | — |
 
-## 9. 意图保持 IP（IP01–IP110）
+## 9. 意图保持 IP（IP01–IP120）
 
-除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8`、`IPLinearBridge`、`IPInstance9`、`IPH23Bridge`、`IPH23Instance`、`IPFieldObs`、`IPFieldAudit`、`IPFieldChain` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 与主线的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）、[`ip-v8.md`](ip-v8.md)（IP71–IP80）、[`ip-v9.md`](ip-v9.md)（IP81–IP90）、[`ip-v10.md`](ip-v10.md)（IP91–IP100）与 [`ip-v11.md`](ip-v11.md)（IP101–IP110）。
+除桥接文件 `IPBridge`、`IPAuthBridge`、`IPSDBridge`、`IPInstance7`、`IPMultiBridge`、`IPInstance8`、`IPLinearBridge`、`IPInstance9`、`IPH23Bridge`、`IPH23Instance`、`IPFieldObs`、`IPFieldAudit`、`IPFieldChain`、`IPXComp`、`IPXJoint`、`IPXUnify` 外不依赖任何 HTTP 定义；桥接文件只导入 SD 与主线的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）、[`ip-v3.md`](ip-v3.md)（IP21–IP30）、[`ip-v4.md`](ip-v4.md)（IP31–IP40）、[`ip-v5.md`](ip-v5.md)（IP41–IP50）、[`ip-v6.md`](ip-v6.md)（IP51–IP60）、[`ip-v7.md`](ip-v7.md)（IP61–IP70）、[`ip-v8.md`](ip-v8.md)（IP71–IP80）、[`ip-v9.md`](ip-v9.md)（IP81–IP90）、[`ip-v10.md`](ip-v10.md)（IP91–IP100）、[`ip-v11.md`](ip-v11.md)（IP101–IP110）与 [`ip-v12.md`](ip-v12.md)（IP111–IP120）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -620,6 +630,21 @@ IP-V-B（IP101–IP110，HTTP 字段语义与授权策略审计），详见 [`ip
 | `IPFieldAudit.ngxa_framing_gap` | 组合策略允许 `content-length: 2` 而最终正文为空 | 无（具体见证） |
 | `IPFieldChain.fsem_h2`、`IPFieldChain.fsem_h3`、`IPFieldChain.fsem_h2_gen`、`IPFieldChain.fsem_h3_gen` | 同一来源位置、源条目、唯一解码请求上的方法、目标、正文、字段保持与授权改写 | 主线全部前提 |
 | `IPFieldChain.fsem_h2_nonempty`、`IPFieldChain.fsem_h3_nonempty` | SD140 两个具体执行上两条后端提交满足全部结论，来源不同 | 无 |
+
+IP-VI-A（IP111–IP120，精确组合与联合执行统一），详见 [`ip-v12.md`](ip-v12.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPXComp.xc_chain_spec_eq`、`IPXComp.xc_model_conforms`、`IPXComp.xc_chain_conforms_factor` | `chain_spec` 是 `seq` 的左折叠；`chain_conforms` 的前提给出逐跳形式 `XEConf`，`chain_conforms` = 它 + 抽象 | `chain_conforms` 的前提 |
+| `IPXComp.xc_list_sound`、`IPXComp.xc_chain_sound`、`IPXComp.xeconf_econf`、`IPXComp.xc_strict` | 精确组合（逐跳 `Conforms` 的关系复合）⇒ `Conforms (chain_spec …)`，反向不成立（成帧缺口对） | 无 |
+| `IPXComp.xc_via`、`IPXComp.xc_pinf`、`IPXComp.xc_via_seq` | 以实际中间内容为见证（`PairsInVia`）⇒ 精确组合 ⇒ 组合规约 | 中间内容存在 |
+| `IPXComp.frm_ngx`、`IPXComp.frm_preserve`、`IPXComp.frm_xc`、`IPXComp.frm_xc_ngx`、`IPXComp.frm_chain_gap`、`IPXComp.ipu_levels` | 成帧与最终正文一致：单跳与精确组合成立，组合规约不成立 | `P2` 建立或保留、`P3` 保留两个成帧名字（具体组合自动满足） |
+| `IPXComp.frm_needs_p2`、`IPXComp.frm_needs_p3` | `frm_xc` 的两个前提不可去掉 | 无（具体见证） |
+| `IPXJoint.xj_h2_chain`、`IPXJoint.xj_h3_chain`、`IPXJoint.xj_h2_sound`、`IPXJoint.xj_h3_sound` | 主线联合执行在逐字相同的前提下满足精确策略的 `ChainIntegrity3`；同一见证上 `LinearSound`、唯一来源与解码 | 主线全部前提 |
+| `IPXJoint.fsx_h2`、`IPXJoint.fsx_h3`、`IPXJoint.fsx_h2_gen`、`IPXJoint.fsx_h3_gen` | `fsem_h2`/`fsem_h3` 加上同一见证上的精确组合与成帧一致性 | 同 `fsem_h2`/`fsem_h3`（一般规约另需成帧名字前提） |
+| `IPXUnify.ipu_pol_chain`、`IPXUnify.ipu_pol_strict`、`IPXUnify.ipu_lsound_chain`、`IPXUnify.ipu_local_e2e` | 精确授权 ⊊ 抽象授权 ⊆ 保持集合上的意图保持；`LinearSound` 对策略单调；端到端与逐跳完整性互不蕴含 | 无 |
+| `IPXUnify.ipu_h2`、`IPXUnify.ipu_h3` | 统一定理：逐跳边界完整性、请求完整性、两种策略的 `ChainIntegrity3` 与 `LinearSound`、复合归属、共享见证上的字段语义与成帧 | 主线全部前提，具体规约 |
+| `IPXUnify.ipu_h2_nonempty`、`IPXUnify.ipu_h3_nonempty`、`IPXComp.xc_witness` | SD140 两个具体执行上两条后端提交满足全部结论，来源不同；精确组合的具体成员 | 无 |
 
 ---
 

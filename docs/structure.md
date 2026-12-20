@@ -281,6 +281,9 @@
 | `theories/ESMuxRFC.v` | ES182：抽象流状态与 RFC 9113 第 5.1 节（`H2State`）的对应 `rfc_view`、`rfc_sim` |
 | `theories/ESMuxWitness.v` | ES189：`mx_reverse`、`mx_generation`、`sid_not_identity`；交换性前提的反例 `start_start_order`、`final_enables_start`、`close_disables` |
 | `theories/ESMuxMain.v` | ES190、INV80：总定理 `es190_mux`；见 `docs/execution-semantics-v19.md` |
+| `theories/ESMuxTerm.v` | ES191–ES196、ES198：终止模型 `tst`、`tstep`（本地与远端重置、GOAWAY、断开、在途帧），连接状态 `cstate`，`goaway_bound`、`drain_no_start`、`late_no_delivery`；见 `docs/execution-semantics-v20.md` |
+| `theories/ESMuxTermWitness.v` | ES199：`tw_resets`、`tw_goaway2`、`tw_goaway_rejects`、`tw_drop`、`tw_contradiction` 等 |
+| `theories/ESMuxTermMain.v` | ES200、INV90：总定理 `es200` |
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
@@ -292,6 +295,7 @@
 | `theories/INVJoint.v` | INV61：两阶段义务的六状态 `jst`、顺序 `jadv`、分类 `jclass`、`jpartition`；只依赖 `INVCore` 与 `INVOblig` |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |
+| `theories/INVMuxTerm.v` | INV81–INV89、ES197：联合不变量 `TInv`、`tinv`、`tinv_run`，归属 `rst_owned`、`goaway_owned`，`gaway_mono`；处理证据 `evid`、合同 `Honest`、`evid_unproc_sound`、`evid_possible_open`、`done_stays`；见 `docs/inv-v9.md` |
 | `theories/INVChain.v` | INV31–INV38：来源关系 `HasSrc`、`Complete`、`Causal` 与反例；两段对应复合 `Comp`、`owned_comp`、`amo_comp`、`order_comp`、反例 `amo_comp_fails`；有限链 `CReach`、`owned_chain`；终止唯一 `TermUnique`、`term_snoc`；观察投影 `owned_map`、`partial_trace_transfer` |
 | `theories/INVEvent.v` | INV22–INV27：事件对应 `Owned`、`AtMostOnce`、`PartialMatch`，义务 `Open`、`Terminated`，扩展下的稳定 `partial_snoc`、`owned_unstable`；观察模拟 `ObsFwdSim`、迹迁移 `trace_transfer`、反例 `state_sim_not_trace`；`inv_map` |
 | `theories/INVRetry.v` | INV28：`RStep`、`ZStep` 接入框架（`rauth_reach`、`safe_ind`、`safe_logical_amo_inv`、`zinv_ind`、`z_safe_inv`） |
@@ -397,7 +401,10 @@
 | `theories/IPFieldObs.v` | IP101–IP103、IP105、IP109 桥接：请求各分量的投影观察者；`Preserve k` = 方法、目标、正文与保留名字规范化值的观察者之交（按名字索引，不假设有限）；`Preserve` 看不到的分量的见证；`req_sim` = 有序投影的核；见 `docs/ip-v11.md` |
 | `theories/IPFieldAudit.v` | IP104–IP107、IP110 桥接：`ngx_spec` 逐项保证、`mid_spec`/`sim_spec` 的刻画、三个规约的 `AFixes` 判定、具体 nginx 组合策略下的最终保证（复用 `SDChainInt.chain_final_auth`）、成帧缺口、两个下游规约的必要性 |
 | `theories/IPFieldChain.v` | IP108 桥接：H2/H3→H1 联合执行上共享来源与解码见证的联合字段保证，两个非空实例 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`、`IPH23Bridge.v`、`IPH23Instance.v`、`IPFieldObs.v`、`IPFieldAudit.v`、`IPFieldChain.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v11.md` 引用的名字存在 |
+| `theories/IPXComp.v` | IP111–IP115、IP112 桥接：`chain_spec` 与 `chain_conforms` 的依赖审计；逐跳 `Conforms` 的精确组合 `XEConf` 与 `PairsInVia` 的连接；对 `chain_spec` 的保守性与严格性；成帧不变量 `FrameOK` 及其前提的反例；见 `docs/ip-v12.md` |
+| `theories/IPXJoint.v` | IP115–IP117 桥接：主线 H2/H3 联合执行在相同前提下满足精确策略；共享见证上的字段保证加精确组合与成帧一致性 |
+| `theories/IPXUnify.v` | IP118–IP119 桥接：各类保证的关系；IP 与主线 `ChainIntegrity3` 的统一定理与两个非空实例 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`、`IPH23Bridge.v`、`IPH23Instance.v`、`IPFieldObs.v`、`IPFieldAudit.v`、`IPFieldChain.v`、`IPXComp.v`、`IPXJoint.v`、`IPXUnify.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v12.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
