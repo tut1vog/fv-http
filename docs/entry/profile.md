@@ -19,7 +19,7 @@
 <!-- entry roadmap-coverage 1700 -->
 | 协议面缺口 | 按 [`modeling-gaps.md`](modeling-gaps.md)「建议的推进顺序」：带偏差的发送器、`BodyDev`、连接级 profile 与时间、Expect、降级的正面定理 | 模型范围 |
 
-<!-- entry roadmap-coverage 2400 -->
+<!-- entry roadmap-coverage 2500 -->
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
 
 <!-- entry limitations-obligations 700 -->
@@ -43,25 +43,25 @@
 <!-- entry architecture-relations 600 -->
 | 规范允许的读方 → profile（安全归属） | 已证（相对 `Allowed`）；概念（`Allowed` 与 RFC 原文的对应） | `PSH1Conform.rfc_reader_covered`、`PSH1Conform.h1_intrinsic_framing`、`PSConform.down_transfer2` | PS-II-A：符合 `Allowed` 的读方都在某个 profile 之下，PS-I 的分帧结论因此是相对 `Allowed` 的内在分帧性质，归属于 RFC MUST 级需要额外的覆盖证明或充分性假设；nginx、HAProxy 函数模型不被覆盖（`ngx_not_covered`、`hap_not_covered`），见 [`ps-v2.md`](ps-v2.md) |
 
-<!-- entry architecture-relations 900 -->
+<!-- entry architecture-relations 1000 -->
 | 参考语义 → Profile v1 | 已证 | `ProfileV1.profile_v1_baseline` | 五个命题（辨识、代数、覆盖、抽象、限制），接口与语义按哈希冻结（`docs/profile-v1-freeze.txt`） |
 
-<!-- entry architecture-relations 1000 -->
+<!-- entry architecture-relations 1100 -->
 | Profile v1 → Profile v2 | 已证 | `ProfileV2.profile_v2_baseline` | 七个命题；扩展参考 `ext_model` 在残差类别上用残差读取器，其余输入用 v1 的 `spec`（`docs/profile-research-summary.md` 第 2 节） |
 
-<!-- entry architecture-relations 1100 -->
+<!-- entry architecture-relations 1200 -->
 | 实现函数模型 → Profile | 已证 | `NgxChunked.ngx_refines`、`ngx_headers_refines`、`hap_req_agree`、`node_req_agree`、`pg_default_agree` 等（[`theorems.md`](theorems.md) 第 3 节） | 函数模型对 profile 的全称精化（等级 L3） |
 
-<!-- entry architecture-relations 1200 -->
+<!-- entry architecture-relations 1300 -->
 | profile 模型 → Profile | 概念 | `docs/*-profile.md`、`docs/impl-evidence.md` | 没有函数模型，profile 是按源码、文档与有限实测写出的；闭源时只能得到候选 profile（`UpperEvidence.consistency_not_coverage`） |
 
-<!-- entry architecture-relations 1500 -->
+<!-- entry architecture-relations 1600 -->
 | Profile → 精化与系统组合 | 已证 | `Refine.compose`、`Pair.pair_ngx_ngx`、`Pair.ngx_fwd_is_qser`、`DownOrder.ngx_h3_downgrade`、`XSpec.h2_xsecure` | 前端写出器多是读源码写的模型，配对结论大多只到 L1；nginx 默认配置作前端例外 |
 
-<!-- entry architecture-relations 1600 -->
+<!-- entry architecture-relations 1700 -->
 | Profile v2 → 组合 | 已证（经 EA3） | `ProfileV2Life.v2_lifecycle_baseline`、`ExtLifecycle.ext_life_secure` | 扩展 profile 的生命周期安全，前提是扩展契约与残差读取器良构、相容 |
 
-<!-- entry architecture-relations 6700 -->
+<!-- entry architecture-relations 6800 -->
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 
 <!-- entry architecture-frozen 300 -->

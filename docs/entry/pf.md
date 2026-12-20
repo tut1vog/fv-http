@@ -19,10 +19,10 @@
 <!-- entry architecture-graph 1500 -->
     PF["证明与证伪 PF<br/>对偶、判定器、三值结果、部分证明、一致性、迁移、保证表示"] -.->|概念：抽象理论；已证：AssureMatrix、AssureAudit（矩阵与六类语义层的审计）| K
 
-<!-- entry architecture-relations 5700 -->
+<!-- entry architecture-relations 5800 -->
 | 证明与证伪 PF → Assurance | 概念（PF 内部已证） | `PFDual.calib_not_safe_violation_dne`、`PFDecide.sound_both_iff`、`PFVerdict.unknown_on_both`、`PFRoute.pf15_partial_sound`、`PFInfo.forget_information_loss`、`PFCons.valid_nv`、`PFCons.top_iff_unsat`、`PFTransfer.safe_transfer`、`PFTransfer.spurious_counterexample`；`PFAssure.chain_keeps_hyps`、`PFAssure.level_separation`、`AssureMatrix.report_env_none`、`PFCert.cert_full_sound`、`AssureAudit.audit_summary_values`、`PFUnify.unified_assurance`、`PFUnify.five_separation`；[`pf-v1.md`](pf-v1.md) 到 [`pf-v8.md`](pf-v8.md) | PF 在抽象轨迹语义上说明验证结论凭什么可信：证不出安全与不安全的距离、Unknown 的含义、部分证明的保证、保证非空的条件（一致性、证据合并），以及模型结论迁移到系统所需的覆盖、欠近似与性质保持。还没有把 SD、Profile 或 ES 的结论套进 PF 的 `Sys`、`Route` 中，迁移条件已在抽象层建立（PF-IV）；与 Profile 的连接见下一行。PF-VI 给出统一的保证表示（主张、假设、证据、四层可信基），`theories/AssureMatrix.v` 把 assurance 矩阵与三条配对定理写成主张；PF-VII 给出带派生历史的证书，并在 `theories/AssureAudit.v` 中审计六类语义层的代表定理；PF-VIII 给出统一安全保证定理与五维可信基，分支闭合 |
 
-<!-- entry architecture-relations 5800 -->
+<!-- entry architecture-relations 5900 -->
 | Profile v1 → 证明与证伪 PF | 已证（接受语言） | `ProfileAssure.upper_covers`、`ProfileAssure.candidate_assurance`、`ProfileAssure.accept_not_parse`、`ProfileAssure.consistency_no_cover`；[`pf-v5.md`](pf-v5.md) | `Upper` 是 PF 的覆盖，候选集合是 PF 的相容世界；结论只关于接受语言与只依赖输入的解析层性质，请求边界等解析结果的性质不随 `Upper` 迁移 |
 
 <!-- entry guide-concepts 3500 -->

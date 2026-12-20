@@ -147,7 +147,7 @@ ConstW S := ∀ u v, W u → W v → pi u = pi v → (S u ↔ S v)
 
 | 类别 | 结论 | 来源 |
 | --- | --- | --- |
-| **自由上下文结论**（对 `xbeh × xctx` 的全部组合） | #82 不可表达；`ob82` = `Box`；`Dia` 平凡；按原文 #82，Expect 保证不内在 | PS-II-B：`r82_unrep`、`ob82_box`、`r82_dia_true`、`expect_full_not_intrinsic_rfc82` |
+| **自由上下文结论**（对 `xbeh × xctx` 的全部组合） | #82 不可表达；`ob82` = `Box`；`Dia` 平凡；在这一自由上下文的三条义务模型中，按原文 #82，Expect 保证不内在（可实现执行与完整义务集合上 `UNKNOWN`，PS-F12） | PS-II-B：`r82_unrep`、`ob82_box`、`r82_dia_true`、`expect_full_not_intrinsic_rfc82` |
 | **可实现上下文结论**（对任意 `W`，带显式假设） | 上表 PS39 各行；通用的可表达性充要条件、空观察类处理、精化与迁移 | `PSRealize`、`PSH1Realize` |
 | **尚未证明的外部义务** | `(xb_abort, ctx_quiet)`、`(xb_abort, ctx_loud)` 是否可实现；真实客户端的截断决策依据；A100（PS28）；`Adm` 的内容；MUST 级符合集合与 `Allowed` 的两个包含方向（PS29） | 无 |
 

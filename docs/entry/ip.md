@@ -19,22 +19,22 @@
 <!-- entry architecture-graph 1900 -->
     IP["意图保持 IP v1.0（冻结）<br/>解释、观察者、授权改写、多消息身份、资源敏感保持、精确组合、H2/H3 统一定理"] -->|已证：csi_decompose、ri_linear（RequestIntegrity ⇔ LinearSound）、ipu_h2/ipu_h3| I
 
-<!-- entry architecture-relations 6000 -->
+<!-- entry architecture-relations 6100 -->
 | 意图保持 IP → 请求完整性 | 已证（内容部分；IP-IV-B 起含边界部分的归属对应；IP-IV-C 起含多跳链；IP-IV-D 起为资源敏感的单一保持性质） | `IPBridge.csi_decompose`、`IPBridge.csi_preserve_exact`、`IPBridge.csi_epol_sound`、`IPBridge.csi_not_relational`、`IPBridge.norm_sem_incomparable`；[`ip-v1.md`](ip-v1.md)；`IPSDBridge.csi_seqcsi_plus`、`IPSDBridge.ri_ternary`、`IPSDBridge.ri_lists`、`IPSDBridge.ri_identity`；[`ip-v7.md`](ip-v7.md)；`IPMultiBridge.e2e3_e3`、`IPMultiBridge.e2ep_acompN`、`IPMultiBridge.chain_ri`；[`ip-v8.md`](ip-v8.md)；`IPLinearBridge.ri_linear`、`IPLinearBridge.ri_resource`；[`ip-v9.md`](ip-v9.md) | `CommitSemIntegrity` = 边界唯一性 ∧ IP 内容保持；对 `EPol` 是可靠性保持，解码确定时是精确保持；边界部分不是诱导**关系**的性质，但是**三元归属**（源位置、写方标识、最终位置）的性质：`CommitSemIntegrity` ⇔ `SeqCSI⁺`（无前提），`RequestIntegrity` ⇔ `Exclusive` ∧ `SeqRI`（无前提），`WellAnchored` 下 ⇔ 二元投影的 `AttrWF ∧ OExists ∧ OUnique ∧ OExcl ∧ PairsIn`，并且 ⇔ 带身份意图上的授权可靠性 ∧ 归属是部分单射；`Exclusive` 在归属层不可表达（`IPInstance7.ri_not_attributional`）；`WellAnchored` 与长度匹配下 `RequestIntegrity` ⇔ 资源敏感（单射见证）的授权可靠性 `LinearSound`，不要 `WellAnchored` 时 ⇔ 锚点匹配 ∧ 双重唯一 ∧ `LinearSound`。IP 的抽象理论（`IPIntent`、`IPPreserve`、`IPCompose`、`IPRefine`、`IPRelate`，以及 IP-II 的 `IPJoint`、`IPRect`、`IPLift`、`IPFamily`，见 [`ip-v2.md`](ip-v2.md)；IP-II-B 的有限族充要条件 `IPFLift`、`IPFDep`，见 [`ip-v3.md`](ip-v3.md)；IP-III-A 的非对称提升 `IPAsym`、`IPRelRect`、`IPDual`，见 [`ip-v4.md`](ip-v4.md)；IP-III-B 的授权改写 `IPSat`、`IPAuth`、`IPAuthJoint`、`IPAuthComp`，见 [`ip-v5.md`](ip-v5.md)；IP-IV-A 的多消息序列与归属 `IPSeq`、`IPSeqAuth`、`IPSeqCount`、`IPSeqOrder`、`IPSeqBridge`，见 [`ip-v6.md`](ip-v6.md)，其中 `IPSeqBridge.seqcsi_decompose` 是 `CommitSemIntegrity` 形状的抽象镜像；IP-IV-B 的三元归属 `IPOrigin3`、`IPSeqCSI`、带身份意图 `IPSeqIntent`，见 [`ip-v7.md`](ip-v7.md)，与 SD 的正式对应在桥接文件 `IPSDBridge`、`IPInstance7`；IP-IV-C 的归属复合 `IPAttrComp`、n 跳路径 `IPPathN`、完整性组合 `IPSeqRIComp`，见 [`ip-v8.md`](ip-v8.md)，多跳链 `SDTransMulti.Path`/`srcN` 的对应与逐跳 `RequestIntegrity` 的组合在桥接文件 `IPMultiBridge`、`IPInstance8`；IP-IV-D 的资源敏感保持 `IPLinear`、`IPLinearComp`、多重集 `IPMultiset`，见 [`ip-v9.md`](ip-v9.md)，与 SD 的对应在桥接文件 `IPLinearBridge`、`IPInstance9`）不依赖 HTTP 定义；IP-V-A 起应用到主线 H2/H3→H1 联合执行（下一行） |
 
-<!-- entry architecture-relations 6100 -->
+<!-- entry architecture-relations 6200 -->
 | 意图保持 IP → H2/H3 链级完整性 | 已证（IP-V-A：归属与计数、授权内容两层；完整 HTTP 字段语义未覆盖） | `IPH23Bridge.ri_lsound`、`IPH23Bridge.cilin_iff`、`IPH23Bridge.originp_chain2`、`IPH23Bridge.h2lin_sound`、`IPH23Bridge.h3lin_sound`、`IPH23Bridge.h2lin_count`、`IPH23Bridge.h2lin_witness`、`IPH23Instance.h2lin_nonempty`；[`ip-v10.md`](ip-v10.md)；主线 `SDChainInt.h2_joint_chain_integrity`、`SDChainInt.h3_joint_chain_integrity` 未修改，归属是主线的复合来源映射下的实际归属 |
 
-<!-- entry architecture-relations 6200 -->
+<!-- entry architecture-relations 6300 -->
 | 意图保持 IP → HTTP 字段语义 | 已证（IP-V-B：形式模型中的字段语义范围逐项审计；原始表示、跨名顺序、伪首部未建模） | `IPFieldObs.fobs_preserve_split`、`IPFieldObs.fobs_not_finite`、`IPFieldObs.fobs_sim_ker`、`IPFieldAudit.ngxa_guar`、`IPFieldAudit.ngxa_not_fixes`、`IPFieldAudit.mida_fixes`、`IPFieldAudit.ngxa_conf_final`、`IPFieldAudit.ngxa_framing_gap`、`IPFieldChain.fsem_h2`、`IPFieldChain.fsem_h3`、`IPFieldChain.fsem_h2_nonempty`；[`ip-v11.md`](ip-v11.md) | `Preserve k` = 方法、目标、正文、保留名字规范化值的投影观察者之交；`ngx_spec` 的授权不固定任何受保护维度；具体 nginx 组合策略下的最终字段保证（复用 `SDChainInt.chain_final_auth`）与 IP-V-A 的实际来源、唯一解码请求共享同一见证；组合策略不保证成帧与最终正文一致 |
 
-<!-- entry architecture-relations 6300 -->
+<!-- entry architecture-relations 6400 -->
 | 意图保持 IP → 精确组合与主线统一 | 已证（IP-VI-A：精确组合是 IP-IV-C 层次 (2)；位置层的实际中间内容见证未在 HTTP 执行上陈述） | `IPXComp.xc_model_conforms`、`IPXComp.xc_chain_sound`、`IPXComp.xc_strict`、`IPXComp.frm_xc_ngx`、`IPXComp.frm_chain_gap`、`IPXJoint.xj_h2_chain`、`IPXJoint.fsx_h2`、`IPXJoint.fsx_h3`、`IPXUnify.ipu_h2`、`IPXUnify.ipu_h3`、`IPXUnify.ipu_h2_nonempty`；[`ip-v12.md`](ip-v12.md) | 成帧缺口来自 `seq` 丢失中间请求的 `Preserve`；主线联合执行在逐字相同的前提下满足逐跳精确策略，最终提交的成帧一致性已证；统一定理把边界完整性、请求完整性、`LinearSound`、字段语义与成帧放在同一组见证上 |
 
-<!-- entry architecture-relations 6400 -->
+<!-- entry architecture-relations 6500 -->
 | 意图保持 IP → SD 的 `HopSpec` | 已证 | `IPAuthBridge.conforms_apres`、`IPAuthBridge.conforms_seq_iff`、`IPAuthBridge.seq_not_chain`、`IPAuthBridge.econf_asound`、`IPAuthBridge.econf_not_split`；[`ip-v5.md`](ip-v5.md) | `Conforms P` = 受保护族 [`obs_preserve (keep P)`] 上意图等价 ∧ `auth P` 授权可靠；`seq` = 保留集之交 ∧ 授权的关系复合，严格弱于两跳链；`EConf` 是单见证的授权可靠性，解码有歧义时严格强于「`EPol` ∧ 授权可靠」。桥接文件 `theories/IPAuthBridge.v` 只导入 SD 定义，不修改它们 |
 
-<!-- entry architecture-relations 6500 -->
+<!-- entry architecture-relations 6600 -->
 | 意图保持 IP v1.0 总结与冻结 | 冻结（IP-VI-B：无新证明） | `IPLinearBridge.ri_linear`、`IPXUnify.ipu_h2`、`IPXUnify.ipu_h3`；[`intent-preservation-summary.md`](intent-preservation-summary.md) | 核心结论、信息损失表、假设审计与开放问题登记；`theories/IP*.v` 按文件哈希冻结（`docs/ip-v1-freeze.txt`） |
 
 <!-- entry architecture-frozen 700 -->

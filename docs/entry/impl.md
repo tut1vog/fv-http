@@ -79,16 +79,16 @@
 <!-- entry architecture-graph 700 -->
     E["VST 代码证明<br/>implementations/"] -->|已证（VST 工具链）+ 桥接定理| D
 
-<!-- entry architecture-relations 1300 -->
+<!-- entry architecture-relations 1400 -->
 | VST 代码证明 → 函数模型 | 已证；七个单元另在同一内核中与组合定理连接（VL） | nginx：14 个单元（`implementations/nginx/proofs/`）+ 桥接定理（`BridgeReqLine`、`BridgeHeaders`、`BridgeChunked`、`BridgeHost`、`BridgePrh`、`BridgeStatusLine`、`BridgeProxyRequest`）；HAProxy、curl 见各自目录 | VST 证明在 Rocq 9.1.1 下检查，桥接在 Rocq 9.3 下检查，两边引用同一份纯模型源文件（`implementations/nginx/model/`）。接入组合定理的七个单元与主定理的全部依赖另在 Rocq 9.1.1 中、在同一次编译的模型上检查（`implementations/nginx/e2e/`，`Link.code_contracts`、`Link.*_call`，[`vst-link.md`](vst-link.md)），决策函数的每类模型调用都是已证合同的实例（PROP 部分）。被调方合同是假设，其中 5 条调用边已用 `funspec_sub` 或同一合同连到被调方证明（CL、UL，`contract-links.tsv`）；请求行处理、`parse_request_line`、`read_request_header`、头部处理、`parse_header_line` 五个单元共用最终布局 `ngx_http_shim.h`（`clight/_shared/`），共享复合环境为 `ShimEnv`；其余见 [`limitations.md`](limitations.md) 第 2 节 |
 
-<!-- entry architecture-relations 1400 -->
+<!-- entry architecture-relations 1500 -->
 | 实现调用方 → 判定函数 | 已证（请求行、头部、请求体三段，及段间交接） | `CallerCompose.callers_c_req`、`CallerCompose.callers_run_c_req`、`CallerHandoff.unified_c_req`、`ImplDecide.c_req_refines` | 交接两端是 VST 定理，单元之间的字段对应（多数单元的 shim 布局不同，UL 正在统一）与初始化函数的合同仍是前提（`docs/impl-closure.md` CH、CL、UL 节） |
 
-<!-- entry architecture-relations 1700 -->
+<!-- entry architecture-relations 1800 -->
 | 实现状态机 → 链模型 | 已证 | `ImplConn.csim`、`ImplConn.creach_jreach`、`ImplSecure.impl_chain_secure`、`ImplScope.impl_chain_secure_scoped` | nginx HTTP/1.1 路径的连接状态机单步模拟到 `ChainTrace.JStep` |
 
-<!-- entry architecture-relations 4800 -->
+<!-- entry architecture-relations 4900 -->
 | VST 合同 + 组合定理（同一内核） | 已证（合取，不是蕴含） | `Link.nginx_c_no_smuggle`、`Joint.nginx_c_sat` | 一个证明项同时引用七条 VST 定理与 `impl_no_smuggle`；同一次运行上主定理前提与每次 C 调用的合同前提（PROP 部分）联合满足。主定理结论不由 VST 推出、调用顺序人工核对，见 [`vst-link.md`](vst-link.md) 第 5 节 |
 
 <!-- entry guide-paths 5600 -->

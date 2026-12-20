@@ -89,6 +89,7 @@
 | PS-II-B | `Allowed` 与 RFC MUST 级符合集合之间只有部分关系：MUST ⊆ `Allowed` 为 `UNKNOWN`（非文法输入只被 SHOULD 拒绝是反向证据，但没有完整读方的符合性证明，PS-F08），`Allowed` ⊆ MUST 与 ⊆ `Covered` 的桥梁也为 `UNKNOWN`；`should_robust_iff_must` 的 `J` 是不受约束的理由谓词，现实中哪些理由合理需要 `Admissible J` 假设（PS-F07），所以 PS-I 分帧结论在 RFC MUST 级的地位为 `UNKNOWN`；#82 的触发与例外在 `xbeh` 上不可表达，只用审计注记 `xctx` 说明，没有扩展客户端载体；`ob100` 的结论依赖载体充分性假设 A100（未证明）；K05 的两个解释点（最终响应是否构成相反指示、RFC 9110 §8.6 #141 是否适用于截断后复用）为 `UNKNOWN`；24 个 profile 决策点的强度分类依据字段注释与条款表，不由 Rocq 证明 | [`ps-v3.md`](ps-v3.md) |
 | PS-II（总） | PS-II 已冻结；开放问题 PS-Open-01–06（`Allowed` 与 MUST 符合集合、RFC 原文与形式义务的一致性、`Adm`、A100、`W` 的现实证据、`NoReuse` 是否最弱）不在 PS-II 内解决 | [`ps-ii.md`](ps-ii.md) 第 4 节 |
 | PS-II-C | 可实现集合 `W` 是参数，fv-http 不证明任何 `W` 是真实可实现集合；`r82_unrep_w`、`expect_rfc82_not_intrinsic_w` 以 `(xb_abort, ctx_quiet)`、`(xb_abort, ctx_loud)` 可实现为充分前提，这是对协议执行的外部义务，排除这两个行为不推出可表达（PS-F09）；三分法 `BoxW`/`¬DiaW`/`Split` 的完备性只在可判定前提下证明（PS-F10）；观察精化只有「由函数得到 ⇒ 更细」一个方向；`AdmRobust` 的可接受性假设 `Adm` 未给出；`NoReuse` 是严格更弱的充分条件，未证明最弱 | [`ps-v4.md`](ps-v4.md) |
+| PS-III-A | 组合定理是充分条件；必要性只在「对所有满足 `Integ` 的跳」的量词下证明（`keeps_iff_all_hops`，需可判定相等）。已有 HTTP 链定理是一个前端加一个后端；n 跳重新编码的 HTTP 链需要中间写出类闭合，对已建模实现未逐对证明（PS-Open-07）；`validation_each_safe` 只覆盖 Host 校验性质，其他策略的 `Keeps` 为 `UNKNOWN`（PS-Open-08）；防御合同的最弱形式未知（PS-Open-09）；HTTP/2、HTTP/3 不在内 | [`ps-v5.md`](ps-v5.md) |
 <!-- END entry limitations-scope -->
 
 ## 6. 文档

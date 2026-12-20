@@ -34,88 +34,88 @@
 <!-- entry architecture-graph 1000 -->
     G["执行语义 ES<br/>异步、中止关闭、重试"] -->|已证：es_* 迁移定理| F
 
-<!-- entry architecture-relations 1800 -->
+<!-- entry architecture-relations 1900 -->
 | 执行语义 → 组合 | 已证 | `ESSim.es_sim`、`ESChainAsync.es_h2_async`、`ESAbortChain.es_h2_xboundary`、`ESCloseChain.es_h2_yfull`、`ESRetryConc.es_z_safe` | 异步 FIFO、部分写入与关闭、重试在各自模型内迁移 SD 的链级结论 |
 
-<!-- entry architecture-relations 1900 -->
+<!-- entry architecture-relations 2000 -->
 | 观察历史 → 重试决定 | 已证 | `ESObs.ks_maximal`、`ESObsDec.es_exec_o01`、`ESObsDec.es_exec_o2`、`ESObsDec.es_exec_o3`、`ESObsDec.es_amo_ks` | 每个观察层级上，最大的可靠重试策略有可执行的精确判定；O2 需要读方接受完整请求（`ESObsDec.AccAll`），这个前提不能无条件删除（`ESObsDecWitness.kd2_needs_acc`），它是否为最弱必要条件仍待研究 |
 
-<!-- entry architecture-relations 2000 -->
+<!-- entry architecture-relations 2100 -->
 | DA 历史 → 执行（反向可达） | 已证（按层级） | `ESReach.contract_layer`、`ESReach.h1rep_layer`、`ESReach.es_da_safety`、`ESReachWitness.exact_strict` | 满足读方合同的实例（并集）恰好产生 `ExactRep` 历史，严格小于 `H1Rep`；单个固定合同实例只到达其子集；`H1Rep` 由一个固定的无合同读方的良构执行产生；RFC 参考模型可达集合的精确刻画仍开放 |
 
-<!-- entry architecture-relations 2100 -->
+<!-- entry architecture-relations 2200 -->
 | 单连接 → 连接池 | 已证（有限连接池，无中止、重试、多路复用） | `ESPool.es_pool_safe`、`ESRes.compose_provenance_sound`、`ESRes.compose_amo_unique`、`ESPoolWitness.w_assign` | 逐连接按位置的请求语义前缀（`LocalBoundary`）加连接隔离与可靠的提交记录推出全局来源；分配完整性加不重复的提交记录推出至多一次；只有逐连接安全不够，逐连接 SD 边界安全也推不出来源 |
 
-<!-- entry architecture-relations 2200 -->
+<!-- entry architecture-relations 2300 -->
 | 逻辑连接池 → 有限资源池 | 已证（前向模拟，槽位复用，无持久连接复用与跨客户端共享） | `ESRes.res_sim_step`、`ESRes.res_refines`、`ESRes.res_safe`、`ESResWitness.w_stale` | 只保存 `N` 个槽位、按代次复用的资源模型被逻辑连接池模拟（清除是内部步骤），ghost 历史不参与调度；全局来源、至多一次与逐连接 SD 安全迁移到运行态性质；复用而不清除旧状态会破坏来源 |
 
-<!-- entry architecture-relations 2300 -->
+<!-- entry architecture-relations 2400 -->
 | 连接池 → 客户端共享的持久连接 | 已证（请求方向，无响应、重试、多路复用；与资源池的组合见下一行） | `ESShare.share_fwdsim`、`ESShare.share_prov`、`ESShare.share_amo`、`ESShare.share_client_order` | 客户端共享模型被连接池多步模拟；每个提交有唯一来源与唯一客户端；同一客户端同一连接上按客户端顺序完成，跨连接不保证 |
 
-<!-- entry architecture-relations 2400 -->
+<!-- entry architecture-relations 2500 -->
 | 客户端共享 + 有限资源池 → 统一模型 | 已证（请求方向，无响应、重试、多路复用、迁移） | `ESUnify.unify_share`、`ESUnify.unify_res`、`ESUnify.unify_obs_full`、`ESUnify.unify_safe`、`ESUnify.unify_client_order` | 统一模型分别被共享模型与资源模型模拟；经两者到连接池的复合模拟在共同观察上相容；来源、至多一次、身份由两边联合迁移，没有对统一模型重新归纳 |
 
-<!-- entry architecture-relations 2500 -->
+<!-- entry architecture-relations 2600 -->
 | 统一模型 → 请求响应对应 | 已证（逐槽位逐代次的等待队列，中间与最终响应；无 HTTP/2、重试、失败恢复） | `ESResp.resp_owner`、`ESResp.resp_commit`、`ESResp.resp_order`、`ESResp.resp_proj`、`ImplRRCorr.rr_corr_partial` | 交付目标与对应关系来自不同记录，两者一致是不变量的结论；请求方向结论经隐藏响应步骤的观察模拟保持；ImplRR 是流水线深度 1 的特例 |
 
-<!-- entry architecture-relations 2600 -->
+<!-- entry architecture-relations 2700 -->
 | 请求响应对应 → 端到端生成来源 | 已证（后端按提交生成响应，生成身份不由交付身份定义；无应用语义、重试、HTTP/2） | `ESGen.gen_e2e`、`ESGen.gen_queue`、`ESGen.gen_owned`、`ESGenWitness.gen_full_run` | 后端合同是模型前提；生成来源与前端队列对应一致是不变量的结论；隐藏生成步骤后观察模拟到响应模型 |
 
-<!-- entry architecture-relations 2700 -->
+<!-- entry architecture-relations 2800 -->
 | 端到端生成来源 → 响应字节流 | 已证（RFC 写方与参考读方，增量刷出与读取；写方合同排除协议切换与隧道，实例不写分块与以关闭定界的响应） | `ESBytes.bytes_e2e`、`ESBytes.bread_exact`、`ESBytes.bytes_owned`、`ESBytesRFC.rfc_online`、`ESBytesWitness.bytes_full_run` | 读方分帧合同对 RFC 读方已证；读取结果与生成身份一致是字节不变量的结论；前端用自己派发记录里的请求方法解析；字节层观察模拟到生成模型 |
 
-<!-- entry architecture-relations 2800 -->
+<!-- entry architecture-relations 2900 -->
 | 响应字节流 → 终止与未完成的交换 | 已证（请求级生命周期，派发之后；提前 EOF 只有整响应粒度；无重试、多路复用、复杂恢复；没有活性） | `ESLife.blife_adv`、`ESLife.bterm_not_completed`、`ESTerm.reader_stop_next`、`ESTerm.cls_last`、`ESLife.done_e2e`、`ESTermRFC.ht_done_e2e` | 生命周期是 `INVOblig.lclass` 的实例；EOF 合同 `RdEof` 独立于分帧合同；上下文一致 `Hcx` 是跨分支义务，可由 IP 意图等价推出（`ESTermRFC.hcx_of_ieq`），完整 HTTP 实例中已证 |
 
-<!-- entry architecture-relations 2900 -->
+<!-- entry architecture-relations 3000 -->
 | 终止与未完成 → 双向联合闭合（HTTP/1.1） | 已证（同一条字节层执行；任意有限前缀上的安全性质；提前 EOF 只到有限延长与一条无限执行的存在；没有活性与公平性） | `ESJoint.joint_trace`、`ESJoint.JId`、`ESJoint.jstat_spec`、`ESJoint.wipe_bidir`、`ESJoint.reopen_bidir`、`ESJointMain.es180_joint`、`ESJointMain.ht_joint_main` | 复用 `ESBytes.bytes_proj`、`ESGen.gen_proj`、`ESResp.resp_proj` 与 `ESLife` 的生命周期，没有新的平行模型；联合不变量是 INV-VII 的 `INVJLife.JInv`；外部合同汇总见 `docs/execution-semantics-v18.md` 第 10 节 |
 
-<!-- entry architecture-relations 3000 -->
+<!-- entry architecture-relations 3100 -->
 | 联合闭合 → 多路复用（HTTP/2，抽象流模型） | 已证（连接代次 + Stream ID 的身份、流生命周期、共享轨迹与单流投影、带显式前提的交换性；没有帧、流量控制、GOAWAY；没有后端生成关系） | `ESMux.local_commute`、`INVMux.run_local`、`INVMux.final_iff`、`ESMuxMain.es190_mux`、`ESMuxRFC.rfc_sim` | 提交状态复用 `INVJoint.jst`/`jadv`；与 RFC 9113 只到状态对应（`H2State`）；见 `docs/execution-semantics-v19.md` |
 
-<!-- entry architecture-relations 3100 -->
+<!-- entry architecture-relations 3200 -->
 | 多路复用 → 终止与处理证据（RST_STREAM、GOAWAY） | 已证（本地与远端重置、GOAWAY 与 Last-Stream-ID、连接正常/排空/关闭、在途帧不交付；执行状态与处理证据分开，证据可靠性依赖显式合同 `Honest`；没有自动重试、没有帧语义） | `ESMuxTerm.late_no_delivery`、`INVMuxTerm.rst_owned`、`INVMuxTerm.goaway_owned`、`INVMuxTerm.evid_unproc_sound`、`INVMuxTerm.evid_possible_open`、`ESMuxTermMain.es200` |
 
-<!-- entry architecture-relations 3200 -->
+<!-- entry architecture-relations 3300 -->
 | 终止 → 流量控制与共享资源（WINDOW_UPDATE、SETTINGS） | 已证（发送方与接收方的双层窗口、在途记账守恒、负窗口、重置后在途 DATA 消耗窗口；三种交换性分开，资源充足是不同流 DATA 交换的充要条件；投影到 ES200；帧层见下一行；没有客户端 DATA） | `INVFlow.finv_run`、`ESFlowMain.conn_accounting`、`ESFlowMain.send_send_enab_iff`、`ESFlowMain.es210`、`ESFlowMain.es210_es200` |
 
-<!-- entry architecture-relations 3300 -->
+<!-- entry architecture-relations 3400 -->
 | 流量控制 → 帧与消息重组（HEADERS、CONTINUATION、DATA、HPACK 接口） | 已证（三种长度、发送端与接收端分开的帧级生命周期、连接级字段块独占与连续性、片段与消息体顺序、只交付完整消息；投影到 ES210 与 ES200；HPACK 只有抽象解码器合同，没有请求方向的帧；消息语义对应见下一行） | `INVFrame.xinv_run`、`ESFrameMain.block_order`、`ESFrameMain.deliver_complete`、`ESFrameMain.es220`、`ESFrameMain.es220_es200` |
 
-<!-- entry architecture-relations 3400 -->
+<!-- entry architecture-relations 3500 -->
 | 帧与消息重组 → 响应消息语义 | 已证（`H2State` 的 CONTINUATION 中间状态已修正；独立的响应合法性判据与已有响应层判定等价；经过验证的交付可靠；分帧不变性；合法响应的可实现性在单流语义上成立；请求方法见下一行） | `ESMsg.resp_check_iff`、`ESMsgMain.vdel_iff`、`ESMsgFrame.framing_invariance`、`ESMsgFrame.realize`、`ESMsgMain.es230` |
 
-<!-- entry architecture-relations 3500 -->
+<!-- entry architecture-relations 3600 -->
 | 响应消息语义 → 请求方向与双向执行 | 已证（请求方向的帧、重组、流量控制与 `H2Msg.accept`；两方向解码器、字段块状态与窗口独立，共享流身份与生命周期；请求方法由同一执行中已验证的请求首部计算，唯一，不再是外部参数；响应只要求首部已验证；只有安全性，请求方向没有 SETTINGS） | `ESBi.qdel_iff`、`ESReq.req_framing_invariance`、`ESReq.realize_req`、`ESBiMain.rm_unique`、`ESBiMain.bresp_sound`、`INVBi.binv_reach`、`ESBiMain.es240`、`ESBiMain.es240_es230` | 响应方向复用 `ESFrame.xstep`；见 `docs/execution-semantics-v24.md`、`docs/inv-v13.md` |
 
-<!-- entry architecture-relations 3600 -->
+<!-- entry architecture-relations 3700 -->
 | 双向执行 → HTTP/2 到 HTTP/1.1 跨协议联合执行 | 已证（完整缓冲：HTTP/2 一侧交付请求的同一步提交其降级；身份链 HTTP/2 提交 → 流键 → HTTP/1.1 提交 → 派发位置 → 后端连接位置由执行推出且逐环单射；方法、消息体保持，后端提交与 IP 观察量一致；两侧全局顺序不要求一致，无跨后端连接的全局 FIFO；与 IP 链定理之间有四项桥接义务；没有流式转发与响应方向映射） | `ESXMain.x_chain`、`ESXMain.x_inj`、`ESXMain.x_preserve`、`ESXMain.x_order`、`ESXMain.x_inv`、`ESXMain.es250`、`ESXHttp.hx_es250`、`ESXHttp.hx_ip`、`ESXWitness.xw_run` | 两侧复用 `ESBi.bstep` 与 `ESBytes.BStep`；见 `docs/execution-semantics-v25.md`、`docs/inv-v14.md` |
 
-<!-- entry architecture-relations 3700 -->
+<!-- entry architecture-relations 3800 -->
 | 跨协议联合执行 → 与 IP 的语义桥接 | 已证（单向，范围为每帧被接受、字段块连续）：完整请求读方与视图读方边界相同，视图会丢失字段；nginx 解码与 `accept`+降级在共同域上一致，两个方向都有分离；字节级执行精化到 ES 请求接收语义，HPACK 与流输入对应；IP 足迹等于 ES 路由；在 `ipu_h2` 的同一组见证上来源与请求判断一致；没有到完整 `ESBi.bstep` 的模拟，流号是重命名 | `ESBridge.same_boundary`、`ESBridge.dec_agree`、`ESBridge.dec_sep`、`ESBridgeRun.b1_run`、`ESBridgeRun.sid_sep`、`ESBridgeIP.b2_foot`、`ESBridgeIP.es260`、`ESBridgeIP.es260_nonempty` | IP v1.0 不变；见 `docs/execution-semantics-v26.md`、`docs/inv-v15.md` |
 
-<!-- entry architecture-relations 3800 -->
+<!-- entry architecture-relations 3900 -->
 | 与 IP 的语义桥接 → 完整执行桥接 | 已证（单向，范围 `BridgeScope` 只由帧日志与配置决定：每帧被接受、字段块连续、无 RST_STREAM、DATA 总量不超过 ES 窗口、并发上限不超过 ES 槽位）：字节级执行由 ES240 的完整 `ESBi.bstep` 模拟，流号单射重命名，生命周期、发送方自动机与窗口可行性由具体状态机推出；交付日志即 ES250 的 `xmap`；IP 提交经具体流号对应到 `xmap`；三个边界实例说明范围条件不可去；没有反向精化、RST/GOAWAY 与响应方向 | `ESBridgeJoint.bscope_iff`、`ESBridgeSim.kind_post`、`ESBridgeJoint.es266`、`ESBridgeJoint.es267`、`ESBridgeJoint.es268`、`ESBridgeJoint.es270`、`ESBridgeJoint.bound_rst` | IP v1.0 不变；见 `docs/execution-semantics-v27.md`、`docs/inv-v16.md` |
 
-<!-- entry architecture-relations 3900 -->
+<!-- entry architecture-relations 4000 -->
 | 完整缓冲 → 流式转发与前缀语义 | 已证（正常完成路径）：五个执行事实分开；前缀翻译合同是独立前提，首部决定的翻译满足，content-length 原样复制的 `serialize` 是实例，`t_base`（ES250 所用）与 `t_merge` 不满足；写入 ≼ 翻译 ≼ 已接收前缀的翻译，连接字节只延长、来源确定；正常完成时与完整缓冲观察等价；写入可超前于最终验证（边界）；没有中止、提前响应，与 ES250 只有条件对应 | `ESStream.es280`、`ESStream.hdet_contract`、`ESStream.cstream_src`、`ESStream.obs_equiv`、`ESStreamH2.verbatim_contract`、`ESStreamH2.base_not_prefixc`、`ESStreamH2.es279`、`ESStreamH2.stream_outruns` | 见 `docs/execution-semantics-v28.md`、`docs/inv-v17.md` |
 
-<!-- entry architecture-relations 4000 -->
+<!-- entry architecture-relations 4100 -->
 | 流式转发 → 部分写入、中止与连接生命周期 | 已证（保守策略，条件性）：前缀保持、前缀可实现性（增量验证维持）与中止安全分开；后端用独立读取器提交，状态中没有“后端提交 ⇒ 前端合法”，它是六条合同下的定理；中止的请求输出冻结、是所在连接代的最后一个，字节是合法翻译的真前缀或完整翻译；关闭的代不再改变，新请求只进入当前代；扣留与关闭各自必要；正常路径投影回 ES280 | `ESStreamLife.es290`、`ESStreamLife.backend_commit_sound`、`ESStreamLife.abort_shape`、`ESStreamLife.closed_frozen`、`ESStreamLife.inv180`、`ESStreamLifeH2.es290_h2`、`ESStreamLifeH2.no_withhold_commit`、`ESStreamLifeH2.no_close_misattribution` | 见 `docs/execution-semantics-v29.md`、`docs/inv-v18.md`；没有重试、恢复、提前响应与活性 |
 
-<!-- entry architecture-relations 4100 -->
+<!-- entry architecture-relations 4200 -->
 | 流式请求 → 后端响应的联合生命周期 | 已证（保守策略，条件性）：五个事件分开，必要次序是定理，其余可交错；提前响应在提交之前、回答后那一代冻结且不复用；每个投递的响应属于唯一的请求；三层观察等价各有条件；流式与完整缓冲的一般等价不成立，界线是提前响应时请求是否已通过最终验证；请求侧仍满足 ES290；实例 `IVFin` 已证 | `ESStreamResp.es300`、`ESStreamResp.deliv_owner`、`ESStreamResp.early_frozen`、`ESStreamResp.es298`、`ESStreamResp.fb_early_validated`、`ESStreamResp.inv190`、`ESStreamRespH2.es300_h2`、`ESStreamRespH2.es299_boundary`、`ESStreamLifeH2.ivfin2` | 见 `docs/execution-semantics-v30.md`、`docs/inv-v19.md`；没有活性、流水线与响应的 HTTP/2 映射 |
 
-<!-- entry architecture-relations 4200 -->
+<!-- entry architecture-relations 4300 -->
 | HTTP/1.1 响应 → HTTP/2 原始流的身份与路由 | 已证（完整缓冲联合模型上的正常响应；流式模型上的提前响应）：路由只读代理记录，由前向身份链推出；同流 ⇔ 同客户端 ⇔ 同后端位置；每流至多一个最终响应，信息响应先行；归属、可投递性、投递分开，终止的流不再投递；多后端连接互相隔离、同连接有序；提前响应不产生提交事实 | `ESXRoute.es310`、`ESXRoute.route_chain`、`ESXRoute.route_iff`、`ESXRoute.route_final_unique`、`ESXRoute.term_no_delivery`、`ESXRoute.fwd_isolation`、`ESStreamRoute.early_route`、`ESXRouteWitness.xr_run`、`ESStreamRouteH2.es309_stream` | 见 `docs/execution-semantics-v31.md`、`docs/inv-v20.md`；响应转换与实际发送见下一行；流式模型的流号未与帧层相连 |
 
-<!-- entry architecture-relations 4300 -->
+<!-- entry architecture-relations 4400 -->
 | 跨协议响应转换、分帧与实际交付 | 已证（完整缓冲联合模型）：转换按原始请求的方法，保持关系独立定义；规范分帧复用 ES230；用 ES240 的发送步骤发到目标流；验证交付 ⇒ 路由、来源、方法、正文正确；两条路径共用响应来源接口 | `ESXResp.es320`、`ESXResp.deliv_source`、`ESRespConv.cv_preserved`、`ESRespConv.cv_realize`、`ESRespSrc.fb_source`、`ESRespSrc.st_source`、`ESXRespWitness.yr_deliv` | 见 `docs/execution-semantics-v32.md`、`docs/inv-v21.md`；交付字段块等于转换结果依赖编码与解码状态同步（桥接义务）；流式路径未连到帧（ES-VI-F）；不证最终交付 |
 
-<!-- entry architecture-relations 4400 -->
+<!-- entry architecture-relations 4500 -->
 | 执行模型 → 统一不变量框架 INV | 已证（`PStep`、`QStep`、`RStep`、`ZStep`、共享模型、统一模型、响应模型已接入） | `INVPool.pinv_ind`、`INVPool.res_fwdsim`、`INVPool.res_ids_inv`、`ESShare.share_inv`、`INVRetry.safe_logical_amo_inv`、`INVEvent.trace_transfer` | 已有的初态与一步引理成为框架的局部义务；资源池性质经模拟迁移；INV-II 的模拟复合、多投影联合迁移与观察相容用于统一模型（`docs/inv-v2.md`）；INV-III 的事件对应与观察迹迁移用于响应模型（`docs/inv-v3.md`）；INV-IV 的多段对应复合用于生成来源（`docs/inv-v4.md`）；INV-V 的区间来源与模拟复合用于响应字节流（`docs/inv-v5.md`）；INV-VI 的义务状态用于 `ESClose`、`ESAbort` 与字节层生命周期（`docs/inv-v6.md`）；INV-VII 的两阶段义务与联合不变量 `JInv` 用于字节层联合执行，是 ES180 的第一项（`docs/inv-v7.md`）；INV-VIII 的多流联合不变量 `MInv` 用于多路复用模型，是 ES190 的第一项（`docs/inv-v8.md`）；其余 ES 模型的接入成本见 `docs/inv-v1.md` 第 7 节 |
 
-<!-- entry architecture-relations 4500 -->
+<!-- entry architecture-relations 4600 -->
 | 执行语义 → 现实调度 | 待证（外部义务 O10） | `docs/execution-semantics-v6.md` 第 11 节、`docs/execution-semantics-v8.md` 第 9 节 | 无连接池、同一连接上的重试、响应驱动的调度；观察信息按可信建模 |
 
 <!-- entry guide-concepts 1500 -->

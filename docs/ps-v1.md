@@ -53,7 +53,7 @@ PS（Protocol Security Foundations，协议安全基础理论）回答的问题�
 | --- | --- | --- | --- |
 | K01 | E + G（"fatal"、"weak" 没有数学定义） | 一致 | 见 PS10：模型说明的是 RFC 允许的选择**本身**不产生共同接受下的边界歧义；"weak" 若理解为「一旦某一方的读法越出 RFC 允许范围，边界就可能不同，且协议内没有可供检测的分隔符」，与模型相容（`cl0_reader_not_covered`）。PS-I 不判断 "fatal" |
 | K02 | M（关于协议设计的事实） | 一致（模型结构） | 模型中的连接就是请求字节的拼接（`Stream.stream_fuel` 从上一条的剩余继续读），长度由 Content-Length、chunked 与连接关闭决定；这是模型的构造方式，不是定理 |
-| K03 | M（隐含对象：现实中的接收方组合） | 一致；RFC 内读法上**已证不存在**这种歧义 | `PSH1.h1_no_boundary_amb`：任何两个 profile 都不存在 `BoundaryAmb`。原文说的是攻击者能在现实接收方之间制造歧义，没有声称两个 RFC 允许的读法之间会出现歧义，所以两者不矛盾。`ps1_ambiguity_needs_uncovered`：歧义必须来自至少一方越出所有 profile |
+| K03 | M（隐含对象：现实中的接收方组合） | 一致；RFC 内读法上**已证不存在**这种歧义 | `PSH1.h1_no_boundary_amb`：任何两个 profile 都不存在 `BoundaryAmb`。原文说的是攻击者能在现实接收方之间制造歧义，没有声称两个 RFC 允许的读法之间会出现歧义，所以两者不矛盾。`ps1_ambiguity_needs_uncovered`：歧义必须来自至少一方越出所有 profile。（PS-F11：这只对两个读方处理**同一输入**成立；经过转发、重新编码的多组件情形为 `UNKNOWN`，见 [`ps-ii.md`](ps-ii.md) 与 PS-III） |
 | K04 | M（存在性："can"） | 一致；细化 | 模型区分了「解析差异」的种类（PS03）：只有接受/拒绝之差（`AcceptDiff`）时，两个 RFC 读方的请求序列仍然可比（`Stream.stream_comparable`、`h1_comparable_not_eq`），这类差异单靠一个读方本身不移动边界；能移动边界的是 `BoundaryAmb`，它在模型里要求越出 profile。原文是存在性陈述，不被这一细化否定。经过转发的情形（前端改写后再发）不在 PS-I 范围 |
 | K05 | M（否定一个全称命题：存在不由解析差异引起的 desync） | 一致（已有见证） | `ExpectTiming.expect_abort_reuse_desyncs`：读方全是 RFC profile、服务器动作取 RFC 允许的三种，客户端在看到最终响应后停发内容并复用连接时出现 0.CL 分歧（PS-II 更正：模型不记录客户端是否看到响应，应读作「客户端停发内容并复用连接」，见 [`ps-ii.md`](ps-ii.md) K05）。这条分歧不来自任何 `BoundaryAmb`，正好在 `req_unique` 的范围之外。客户端「停发后复用」这一动作是否为 RFC 允许，PS-I 没有重新判定：**`UNKNOWN`**，留给 PS-II |
 | K06 | E | `OUT_OF_SCOPE`（实测） | 本项目不复现。模型侧的对应见 K05 |
@@ -68,7 +68,7 @@ PS（Protocol Security Foundations，协议安全基础理论）回答的问题�
 | K15 | E + M（"fourth way"） | `OUT_OF_SCOPE`（PS-IV） | 已有相关见证：`H2Stream.ex_progressive_smuggles`（降级时全部取值在 RFC 内仍可走私） |
 | K16 | G | `OUT_OF_SCOPE`（PS-V） | — |
 | K17 | G | `OUT_OF_SCOPE`（PS-V） | 有相关定理但 PS-I 不评价：逐条校验（`TwoHop.validation_each_safe`）；不读内容的偏差在「没有内容可跳过」时不破坏配对定理（`BodyDev.faithful_xspec`），与「拒绝 GET/HEAD/OPTIONS 带体」相关 |
-| K18 | M（条件陈述） | 一致；模型给出精确条件 | 单独 LF 是接受/拒绝型选择（`bare_lf_*`）。`h1_coaccept_unique`：接受单独 LF 的读方与任何 RFC 读方在共同接受时边界相同。所以 "such a front-end" 若要使它可被利用，前端自己的读法必须越出所有 profile（例如把 LF 当作字段值的一部分转发）。这与原文相容，并把 "such a front-end" 的条件写成了可检查的 `~ Covered` |
+| K18 | M（条件陈述） | 一致；模型给出精确条件 | 单独 LF 是接受/拒绝型选择（`bare_lf_*`）。`h1_coaccept_unique`：接受单独 LF 的读方与任何 RFC 读方在共同接受时边界相同。所以 "such a front-end" 若要使它可被利用，前端自己的读法必须越出所有 profile（例如把 LF 当作字段值的一部分转发）。这与原文相容，并把 "such a front-end" 的条件写成了可检查的 `~ Covered`。（PS-F11：这里比较的是两个读方对同一字节串的读法；前端转发并可能重新编码时，后端读的是前端写出的字节，这条条件不是已证结论，为 `UNKNOWN`，见 [`ps-ii.md`](ps-ii.md) 与 PS-III） |
 | K19 | E（类比） | 不可形式化 | — |
 | K20 | E（统计） | 只登记 | 不评价 |
 
