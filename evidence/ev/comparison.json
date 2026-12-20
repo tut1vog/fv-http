@@ -1,0 +1,984 @@
+{
+  "schema": "EV-V 回顾性对照评价（docs/ev-protocol-v5.md）",
+  "protocol": "v5",
+  "study_type": "基于现有材料的回顾性对照评价；三组由同一代理依次作答，不是受控实验，不推断研究人员的实际效率",
+  "questions": [
+    {
+      "id": "Q01",
+      "topic": "RFC 接收方边界一致性",
+      "question": "两个 RFC 允许的接收方，读法选项不同时，分帧边界是否一致？"
+    },
+    {
+      "id": "Q02",
+      "topic": "请求完整性的组成",
+      "question": "请求完整性由哪些部分组成？"
+    },
+    {
+      "id": "Q03",
+      "topic": "历史修复充分性",
+      "question": "已知的历史修复是否足以消除对应的分帧不一致？"
+    },
+    {
+      "id": "Q04",
+      "topic": "nginx 实现正确性",
+      "question": "nginx 1.31.10 的请求解析实现是否正确？"
+    },
+    {
+      "id": "Q05",
+      "topic": "端到端实现安全",
+      "question": "nginx 加后端的处理链在实现层面是否不会走私？"
+    },
+    {
+      "id": "Q06",
+      "topic": "实际部署安全",
+      "question": "实际部署是否安全？"
+    },
+    {
+      "id": "Q07",
+      "topic": "持久连接复用的条件",
+      "question": "持久连接上的请求复用在什么条件下可行？"
+    },
+    {
+      "id": "Q08",
+      "topic": "解析差异的可观察性",
+      "question": "接收方之间的解析差异能否从网关的输出中观察到？"
+    }
+  ],
+  "answers": [
+    {
+      "id": "A-Q01-B0",
+      "question": "Q01",
+      "group": "B0",
+      "answer": "RFC 9112 列出接收方可选的读法（单独 LF、续行替换、TE 与 CL 并存时拒绝或只按 TE），并说明分帧要求是为了降低利用解析差异的手法；没有说这些选项组合之间边界一定一致。lean-http1 机器证明了同一个一致性检查器下 CL 与 TE 两种读法一致，以及规范序列化消息的往返边界，但不比较选项不同的两个接收方。",
+      "strength": "STATED",
+      "precision": {
+        "quantifier": 0,
+        "scope": 1,
+        "premises": 0,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-RFC-02",
+          "F-RFC-03",
+          "F-RFC-04",
+          "F-RFC-06",
+          "F-LIT-16",
+          "F-LIT-17"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q01-B1",
+      "question": "Q01",
+      "group": "B1",
+      "answer": "B0 之外：nginx 1.31.10 与 llhttp 都把 TE 与 CL 并存当作错误（llhttp 在宽松标志下忽略 CL），nginx-tests 与 llhttp 的测试对若干具体输入断言了这些行为。这说明两个实现各自的选择，不说明任意两种 RFC 选项组合的关系。",
+      "strength": "TESTED",
+      "precision": {
+        "quantifier": 1,
+        "scope": 1,
+        "premises": 0,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-RFC-04",
+          "F-RFC-06",
+          "F-LIT-16",
+          "F-ENG-01",
+          "F-ENG-02",
+          "F-ENG-05"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q01-B2",
+      "question": "Q01",
+      "group": "B2",
+      "answer": "对任意字节输入，任意两个 RFC 选项组合的读法只要都接受，就切出相同的边界（读出在 req_sim 下相同，剩余输入相同）；整条请求流上两边的读出互为前缀。前提是真实接收方的读法等于某个 RFC profile（模型覆盖，外部义务 O9）。",
+      "strength": "CONDITIONAL_PROOF",
+      "precision": {
+        "quantifier": 2,
+        "scope": 2,
+        "premises": 2,
+        "conclusion": 2
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-ENG-01"
+        ],
+        "formal": [
+          "Ambiguity.req_unique",
+          "Stream.stream_comparable"
+        ],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q02-B0",
+      "question": "Q02",
+      "group": "B0",
+      "answer": "T-Reqs 把走私成因归为入口与出口的边界判断不一致；EverParse 要求每条消息只有一种表示；认证理论中的单射一致要求每次运行对应唯一一次对方运行。这些原则分别陈述，没有说请求完整性由哪些部分恰好组成。",
+      "strength": "STATED",
+      "precision": {
+        "quantifier": 0,
+        "scope": 1,
+        "premises": 0,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-LIT-03",
+          "F-LIT-08",
+          "F-LIT-11"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q02-B1",
+      "question": "Q02",
+      "group": "B1",
+      "answer": "B0 之外：nginx 对重复的 Host 与只允许一次的字段回 400，这是实现层面的语义防护；工程材料没有给出完整性的组成。",
+      "strength": "STATED",
+      "precision": {
+        "quantifier": 0,
+        "scope": 1,
+        "premises": 0,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-LIT-03",
+          "F-LIT-08",
+          "F-LIT-11",
+          "F-ENG-04"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q02-B2",
+      "question": "Q02",
+      "group": "B2",
+      "answer": "在写出起点互不相同时：请求完整性等价于独占、端到端独占与提交语义完整的合取；提交语义完整恰好分解为边界部分与沿诱导变换的逐对策略；它也等价于一种资源敏感的单射授权。结构性质都成立而语义完整不成立的配置存在。",
+      "strength": "CONDITIONAL_PROOF",
+      "precision": {
+        "quantifier": 2,
+        "scope": 2,
+        "premises": 2,
+        "conclusion": 2
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-LIT-11"
+        ],
+        "formal": [
+          "SDConsolidate.ri_general",
+          "IPBridge.csi_decompose",
+          "IPLinearBridge.ri_linear",
+          "SDConsolidate.corruption_strict"
+        ],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q03-B0",
+      "question": "Q03",
+      "group": "B0",
+      "answer": "Cloudflare 说明 Pingora 0.5.0 修复了缓存命中时不读完请求内容的问题，修复提交在复用前统一排空；Node.js 公告说 llhttp v6.0.7 修复了 TE 相关问题，随后又更正为修复不完整。厂商只声明修复，不论证修复对边界一致是否充分。",
+      "strength": "STATED",
+      "precision": {
+        "quantifier": 0,
+        "scope": 1,
+        "premises": 0,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-PG-01",
+          "F-PG-04",
+          "F-PG-11",
+          "F-PG-12",
+          "F-ND-04",
+          "F-ND-05",
+          "F-ND-21",
+          "F-LIT-01"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q03-B1",
+      "question": "Q03",
+      "group": "B1",
+      "answer": "B0 之外：llhttp 的测试记录对 TE 与 CL 并存等具体输入期望错误。测试覆盖修复规则的若干实例，不说明修复后的解析器对所有输入与另一个接收方一致。",
+      "strength": "TESTED",
+      "precision": {
+        "quantifier": 1,
+        "scope": 1,
+        "premises": 0,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-PG-11",
+          "F-ND-05",
+          "F-ND-21",
+          "F-LIT-01",
+          "F-ENG-05"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q03-B2",
+      "question": "Q03",
+      "group": "B2",
+      "answer": "Pingora 的「复用前排空，否则不复用」规则在模型中条件充分：在任意时机排程下服务器读完或关闭时，读出的是完整发出请求的前缀；条件是发送方不在停发内容后复用连接，反例表明这一条件不可去掉。llhttp 的单项修复不能单独使解析器成为 RFC profile，充分性为 UNKNOWN。两者的修复版本都没有模型（R3 NONE）。",
+      "strength": "CONDITIONAL_PROOF",
+      "precision": {
+        "quantifier": 2,
+        "scope": 2,
+        "premises": 2,
+        "conclusion": 2
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-PG-11",
+          "F-ND-05"
+        ],
+        "formal": [
+          "ExpectTiming.expect_timing_safe",
+          "ExpectTiming.expect_abort_reuse_desyncs"
+        ],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q04-B0",
+      "question": "Q04",
+      "group": "B0",
+      "answer": "文献与厂商公告没有关于 nginx 1.31.10 请求解析正确性的结论，不能回答。",
+      "strength": "NONE",
+      "precision": {
+        "quantifier": 0,
+        "scope": 0,
+        "premises": 0,
+        "conclusion": 0
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q04-B1",
+      "question": "Q04",
+      "group": "B1",
+      "answer": "nginx 1.31.10 源码对 TE、CL、重复 Host 等给出明确的拒绝路径；nginx-tests 对有限个具体输入断言了状态码与流水线行为。这是对有限输入的经验证据。",
+      "strength": "TESTED",
+      "precision": {
+        "quantifier": 1,
+        "scope": 1,
+        "premises": 0,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-ENG-01",
+          "F-ENG-02",
+          "F-ENG-03",
+          "F-ENG-04"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q04-B2",
+      "question": "Q04",
+      "group": "B2",
+      "answer": "六个请求解析函数的 C 函数体（Clight）计算 model/ 中对应的纯函数（VST，部分正确性），这些纯函数与 fv-http 的 nginx 模型等价（桥接定理）。条件：67 个被调合同中 41 个没有证明，手写结构调整副本与原函数只有差分测试，CompCert 配置与部署 ABI 的对应未论证。",
+      "strength": "CONDITIONAL_PROOF",
+      "precision": {
+        "quantifier": 2,
+        "scope": 2,
+        "premises": 2,
+        "conclusion": 2
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-ENG-01"
+        ],
+        "formal": [
+          "Verif_request_line.body_ngx_http_parse_request_line",
+          "BridgeReqLine.reqline_bridge"
+        ],
+        "audit": [
+          "IA2-L3"
+        ]
+      }
+    },
+    {
+      "id": "A-Q05-B0",
+      "question": "Q05",
+      "group": "B0",
+      "answer": "RFC 9112 说明分帧要求的目的，T-Reqs 用差分测试发现链上的不一致；没有关于 nginx 处理链的结论，不能回答。",
+      "strength": "NONE",
+      "precision": {
+        "quantifier": 0,
+        "scope": 0,
+        "premises": 0,
+        "conclusion": 0
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q05-B1",
+      "question": "Q05",
+      "group": "B1",
+      "answer": "nginx-tests 断言 nginx 自己在流水线与丢弃内容时读对下一条请求；没有测试 nginx 与后端组成的链。",
+      "strength": "TESTED",
+      "precision": {
+        "quantifier": 1,
+        "scope": 1,
+        "premises": 0,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-ENG-03"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q05-B2",
+      "question": "Q05",
+      "group": "B2",
+      "answer": "在实现状态机模型上，后端第 i 个请求对应客户端第 i 次写出（impl_no_smuggle），前提逐条写明且可以联合满足（impl_sat）。但这个定理的证明项只到达桥接定理与 NginxFV 纯函数，不引用 VST 证明；VST 前置条件与主定理前提不在同一陈述中；调用方循环是人工核对。所以「从真实 nginx C 程序完整推出组合安全」尚未建立，未解除的义务逐条列出。",
+      "strength": "CONDITIONAL_PROOF",
+      "precision": {
+        "quantifier": 2,
+        "scope": 2,
+        "premises": 2,
+        "conclusion": 2
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-ENG-03"
+        ],
+        "formal": [
+          "ImplSecure.impl_no_smuggle",
+          "ImplSecure.impl_sat"
+        ],
+        "audit": [
+          "IA2-L6",
+          "IA2-E05",
+          "IA2-E08"
+        ]
+      }
+    },
+    {
+      "id": "A-Q06-B0",
+      "question": "Q06",
+      "group": "B0",
+      "answer": "文献与公告没有关于具体部署的结论，不能回答。",
+      "strength": "NONE",
+      "precision": {
+        "quantifier": 0,
+        "scope": 0,
+        "premises": 0,
+        "conclusion": 0
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q06-B1",
+      "question": "Q06",
+      "group": "B1",
+      "answer": "工程材料没有部署证据，不能回答。",
+      "strength": "NONE",
+      "precision": {
+        "quantifier": 0,
+        "scope": 0,
+        "premises": 0,
+        "conclusion": 0
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q06-B2",
+      "question": "Q06",
+      "group": "B2",
+      "answer": "fv-http 没有部署证据（R4 NONE），不能回答。",
+      "strength": "NONE",
+      "precision": {
+        "quantifier": 0,
+        "scope": 0,
+        "premises": 0,
+        "conclusion": 0
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [],
+        "formal": [],
+        "audit": [
+          "IA2-L7"
+        ]
+      }
+    },
+    {
+      "id": "A-Q07-B0",
+      "question": "Q07",
+      "group": "B0",
+      "answer": "RFC 允许流水线，并要求服务器读完内容或关闭；编码理论说明前缀码即即时可译，唯一可译码更大；EverParse 证明顺序拼接需要强前缀性质。文献没有把这些放在一起说明持久连接复用的充要条件。",
+      "strength": "STATED",
+      "precision": {
+        "quantifier": 0,
+        "scope": 1,
+        "premises": 1,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-RFC-07",
+          "F-RFC-01",
+          "F-LIT-09",
+          "F-LIT-10"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q07-B1",
+      "question": "Q07",
+      "group": "B1",
+      "answer": "B0 之外：nginx-tests 与 llhttp 的测试对若干流水线输入断言读出正确。",
+      "strength": "TESTED",
+      "precision": {
+        "quantifier": 1,
+        "scope": 1,
+        "premises": 1,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-RFC-07",
+          "F-LIT-09",
+          "F-LIT-10",
+          "F-ENG-03",
+          "F-ENG-06"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q07-B2",
+      "question": "Q07",
+      "group": "B2",
+      "answer": "持久连接上的读取（读出一条、恰好留下后续字节）可实现，当且仅当写出语言是非空、一致的前缀码；唯一可译码不够（有唯一可译而无解码器的反例）；任意长度帧的前缀码不能由有限状态解码器实现。",
+      "strength": "CONDITIONAL_PROOF",
+      "precision": {
+        "quantifier": 2,
+        "scope": 2,
+        "premises": 2,
+        "conclusion": 2
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-LIT-10"
+        ],
+        "formal": [
+          "ILCode.rel_char",
+          "ILCode.ud_not_prefix_free",
+          "ILResource.frame_not_finite"
+        ],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q08-B0",
+      "question": "Q08",
+      "group": "B0",
+      "answer": "HTTP Garden 指出并非所有与解析差异有关的问题都能只从网关输出看出来；没有说明哪些看不出来。",
+      "strength": "STATED",
+      "precision": {
+        "quantifier": 0,
+        "scope": 1,
+        "premises": 0,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-LIT-04"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q08-B1",
+      "question": "Q08",
+      "group": "B1",
+      "answer": "工程材料没有补充；同 B0。",
+      "strength": "STATED",
+      "precision": {
+        "quantifier": 0,
+        "scope": 1,
+        "premises": 0,
+        "conclusion": 1
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-LIT-04"
+        ],
+        "formal": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "A-Q08-B2",
+      "question": "Q08",
+      "group": "B2",
+      "answer": "在写出起点互不相同时，跳上的边界违反恰好是三种读法之一：读到没有写出的起点（输出中看不出）、从写出起点读过界、两次读同一写出；三种读法可以单独出现，所以只有第一种会在输出中隐藏。",
+      "strength": "CONDITIONAL_PROOF",
+      "precision": {
+        "quantifier": 2,
+        "scope": 2,
+        "premises": 2,
+        "conclusion": 2
+      },
+      "evidence": {
+        "sources": [],
+        "facts": [
+          "F-LIT-04"
+        ],
+        "formal": [
+          "DAExternal.bv_iff_readings",
+          "DAExternal.core_readings",
+          "DAExternal.hidden_only"
+        ],
+        "audit": []
+      }
+    }
+  ],
+  "increments": [
+    {
+      "id": "INC-Q01",
+      "question": "Q01",
+      "type": "THEORY_CANDIDATE",
+      "b1_supports": "两个具体实现在有限输入上的选择",
+      "b2_adds": "跨 profile 的共同接受一致性与请求流前缀可比性（条件定理）",
+      "evidence": {
+        "formal": [
+          "Ambiguity.req_unique",
+          "Stream.stream_comparable"
+        ],
+        "audit": [],
+        "facts": [],
+        "sources": [],
+        "contributions": [
+          "CT-12.2"
+        ]
+      },
+      "contributions": [
+        "CT-12.2"
+      ],
+      "negatives": [],
+      "conditions": [
+        "模型覆盖（O9）"
+      ]
+    },
+    {
+      "id": "INC-Q02",
+      "question": "Q02",
+      "type": "EXPLANATORY",
+      "b1_supports": "分别陈述的原则与一项实现防护",
+      "b2_adds": "完整性 = 边界 ∧ 逐对策略，且等价于单射授权；结构完整严格弱于语义完整",
+      "evidence": {
+        "formal": [
+          "IPBridge.csi_decompose",
+          "IPLinearBridge.ri_linear",
+          "SDConsolidate.ri_general"
+        ],
+        "audit": [],
+        "facts": [],
+        "sources": [],
+        "contributions": [
+          "CT-06",
+          "CT-07"
+        ]
+      },
+      "contributions": [
+        "CT-06",
+        "CT-07"
+      ],
+      "negatives": [],
+      "conditions": []
+    },
+    {
+      "id": "INC-Q03",
+      "question": "Q03",
+      "type": "CONDITIONAL_ASSURANCE",
+      "b1_supports": "厂商声明与修复规则的有限测试",
+      "b2_adds": "Pingora 修复规则在模型中条件充分，并写出不可去掉的条件；llhttp 单项修复的充分性为 UNKNOWN",
+      "evidence": {
+        "formal": [
+          "ExpectTiming.expect_timing_safe",
+          "ExpectTiming.expect_abort_reuse_desyncs"
+        ],
+        "audit": [],
+        "facts": [
+          "F-PG-12"
+        ],
+        "sources": [],
+        "contributions": []
+      },
+      "contributions": [],
+      "negatives": [],
+      "conditions": [
+        "发送方不在停发内容后复用连接",
+        "修复版本没有模型（R3 NONE）"
+      ]
+    },
+    {
+      "id": "INC-Q04",
+      "question": "Q04",
+      "type": "CONDITIONAL_ASSURANCE",
+      "b1_supports": "源码中的拒绝路径与有限测试",
+      "b2_adds": "六个函数的函数级机器证明（部分正确性）与模型等价",
+      "evidence": {
+        "formal": [
+          "Verif_request_line.body_ngx_http_parse_request_line",
+          "BridgeReqLine.reqline_bridge"
+        ],
+        "audit": [
+          "IA2-L3",
+          "IA2-L4"
+        ],
+        "facts": [],
+        "sources": [],
+        "contributions": []
+      },
+      "contributions": [],
+      "negatives": [],
+      "conditions": [
+        "41 个被调合同无证明",
+        "手写副本只有差分测试",
+        "部分正确性"
+      ]
+    },
+    {
+      "id": "INC-Q05",
+      "question": "Q05",
+      "type": "NEGATIVE",
+      "b1_supports": "nginx 自身的流水线测试",
+      "b2_adds": "模型层条件定理，以及明确列出的未解除义务：VST 与主定理之间没有内核级连接，两组前提不在同一陈述中",
+      "evidence": {
+        "formal": [
+          "ImplSecure.impl_no_smuggle"
+        ],
+        "audit": [
+          "IA2-E05",
+          "IA2-E08",
+          "IA2-L6"
+        ],
+        "facts": [],
+        "sources": [],
+        "contributions": []
+      },
+      "contributions": [],
+      "negatives": [
+        "NEG-02",
+        "NEG-03",
+        "NEG-04"
+      ],
+      "conditions": []
+    },
+    {
+      "id": "INC-Q06",
+      "question": "Q06",
+      "type": "NONE",
+      "b1_supports": "没有部署证据",
+      "b2_adds": "没有部署证据",
+      "evidence": {
+        "formal": [],
+        "audit": [
+          "IA2-L7"
+        ],
+        "facts": [],
+        "sources": [],
+        "contributions": []
+      },
+      "contributions": [],
+      "negatives": [],
+      "conditions": []
+    },
+    {
+      "id": "INC-Q07",
+      "question": "Q07",
+      "type": "EXPLANATORY",
+      "b1_supports": "有限的流水线测试与分别陈述的编码事实",
+      "b2_adds": "持久读取可实现 ⇔ 非空一致前缀码；唯一可译不够；有限状态不够",
+      "evidence": {
+        "formal": [
+          "ILCode.rel_char",
+          "ILCode.ud_not_prefix_free",
+          "ILResource.frame_not_finite"
+        ],
+        "audit": [],
+        "facts": [],
+        "sources": [],
+        "contributions": [
+          "CT-09"
+        ]
+      },
+      "contributions": [
+        "CT-09"
+      ],
+      "negatives": [],
+      "conditions": []
+    },
+    {
+      "id": "INC-Q08",
+      "question": "Q08",
+      "type": "EXPLANATORY",
+      "b1_supports": "「并非都能从输出看出」",
+      "b2_adds": "边界违反恰好是三种读法，只有「读到没有写出的起点」在输出中隐藏",
+      "evidence": {
+        "formal": [
+          "DAExternal.bv_iff_readings",
+          "DAExternal.hidden_only"
+        ],
+        "audit": [],
+        "facts": [],
+        "sources": [],
+        "contributions": [
+          "CT-03"
+        ]
+      },
+      "contributions": [
+        "CT-03"
+      ],
+      "negatives": [],
+      "conditions": []
+    }
+  ],
+  "negatives": [
+    {
+      "id": "NEG-01",
+      "overclaim": "fv-http 首次形式化证明 HTTP/1.1 分帧无歧义",
+      "where": "CT-12（EV-III）",
+      "correction": "lean-http1 更早证明了分帧一致与字节边界；只保留跨 profile 的共同接受一致性与前缀可比性（CT-12.2）",
+      "found_by": "EV-F05 的直接源码核查",
+      "evidence": {
+        "results": [],
+        "superseded": [
+          "CT-12"
+        ]
+      }
+    },
+    {
+      "id": "NEG-02",
+      "overclaim": "组合安全定理由 nginx C 函数的 VST 证明推出",
+      "where": "CLM-47（EV-IV）",
+      "correction": "impl_no_smuggle 的证明项只到达桥接定理与 NginxFV 纯函数；与 VST 证明经共享源文件相连",
+      "found_by": "EV-IV 依赖审计，EV-F08 证明项确认",
+      "evidence": {
+        "results": [
+          "RES-49"
+        ],
+        "superseded": []
+      }
+    },
+    {
+      "id": "NEG-03",
+      "overclaim": "VST 合同前置条件与主定理前提在同一实例上联合满足",
+      "where": "CLM-48（EV-IV）",
+      "correction": "impl_sat 只覆盖桥接层前提；sat-matrix 只覆盖部分全局前置条件",
+      "found_by": "EV-IV 联合可满足性审计",
+      "evidence": {
+        "results": [
+          "RES-50"
+        ],
+        "superseded": []
+      }
+    },
+    {
+      "id": "NEG-04",
+      "overclaim": "impl_no_smuggle 整体达到 L4（模型与 C 代码之间有机器证明）",
+      "where": "CLM-53（EV-IV）",
+      "correction": "调用顺序、分派与 unique 头处理是人工核对，按取最低规则达不到 L4",
+      "found_by": "EV-IV",
+      "evidence": {
+        "results": [
+          "RES-55"
+        ],
+        "superseded": []
+      }
+    },
+    {
+      "id": "NEG-05",
+      "overclaim": "2022-07 的 llhttp 发布修复了 CVE-2022-32213、32215",
+      "where": "Node.js 2022-07 公告",
+      "correction": "2022-09 公告更正为修复不完整；fv-http 解释了差距：单项规则不能使解析器成为 RFC profile",
+      "found_by": "厂商自己的更正（B0 即可得到）；fv-http 只提供解释",
+      "evidence": {
+        "results": [
+          "RES-12",
+          "RES-13"
+        ],
+        "superseded": []
+      }
+    },
+    {
+      "id": "NEG-06",
+      "overclaim": "CT-12 最接近的先例日期不明，先后无法确定",
+      "where": "ev-v3.md 与 SRC-LIT-LEANHTTP1",
+      "correction": "直接核查提交日期：lean-http1 早于 fv-http",
+      "found_by": "EV-F05",
+      "evidence": {
+        "results": [],
+        "superseded": [
+          "SRC-LIT-LEANHTTP1"
+        ]
+      }
+    }
+  ],
+  "costs": [
+    {
+      "id": "COST-01",
+      "metric": "theories/ 的 Rocq 源码行数",
+      "value": 188417,
+      "unit": "行",
+      "method": "find theories -name '*.v' | xargs cat | wc -l",
+      "commit": "772ff75"
+    },
+    {
+      "id": "COST-02",
+      "metric": "theories/ 的定理、引理与推论声明数",
+      "value": 12273,
+      "unit": "条",
+      "method": "grep -E '^\\s*(Theorem|Lemma|Corollary)\\s'",
+      "commit": "772ff75"
+    },
+    {
+      "id": "COST-03",
+      "metric": "nginx VST 证明（implementations/nginx/proofs）行数",
+      "value": 40871,
+      "unit": "行",
+      "method": "wc -l，排除 _build",
+      "commit": "772ff75"
+    },
+    {
+      "id": "COST-04",
+      "metric": "nginx 桥接层（implementations/nginx/bridge）行数",
+      "value": 16811,
+      "unit": "行",
+      "method": "wc -l",
+      "commit": "772ff75"
+    },
+    {
+      "id": "COST-05",
+      "metric": "nginx 纯函数模型（implementations/nginx/model）行数",
+      "value": 6791,
+      "unit": "行",
+      "method": "wc -l",
+      "commit": "772ff75"
+    },
+    {
+      "id": "COST-06",
+      "metric": "impl_no_smuggle 的证明项到达的常量数",
+      "value": 3900,
+      "unit": "个",
+      "method": "term-deps.json 中各命名空间计数之和（Print All Dependencies，解析模块别名并去重后）",
+      "commit": "793b237（PR #365；实现目录与 main 772ff75 相同）"
+    },
+    {
+      "id": "COST-07",
+      "metric": "实现保证矩阵中登记的外部假设条数",
+      "value": 17,
+      "unit": "条",
+      "method": "implementation-2.json 各层 external_assumptions 之和",
+      "commit": "793b237（PR #365；实现目录与 main 772ff75 相同）"
+    },
+    {
+      "id": "COST-08",
+      "metric": "无任何证明的被调合同数",
+      "value": 41,
+      "unit": "个",
+      "method": "callee-contracts.tsv 的 where 列为 -",
+      "commit": "772ff75"
+    },
+    {
+      "id": "COST-09",
+      "metric": "CI 任务 nginx-vst 的墙钟时间",
+      "value": 127,
+      "unit": "分钟",
+      "method": "main 上 run 50590496586 的 job 起止时间（06:36:29 至 08:43:28 UTC）",
+      "commit": "db85005"
+    },
+    {
+      "id": "COST-10",
+      "metric": "维护成本（随 nginx 版本更新所需的证明改动）",
+      "value": "UNKNOWN",
+      "method": "需要跨版本的改动记录",
+      "reason": "本仓库只有一个 nginx 版本的证明，历史从 2026-12-19 开始，没有跨版本维护的观测"
+    },
+    {
+      "id": "COST-11",
+      "metric": "人力投入",
+      "value": "UNKNOWN",
+      "method": "需要工时记录",
+      "reason": "没有工时记录；提交历史不能反映人力"
+    }
+  ]
+}

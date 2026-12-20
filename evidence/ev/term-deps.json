@@ -1,0 +1,451 @@
+{
+ "schema": "EV-F08 证明项依赖（docs/ev-protocol-v5.md §7）：scripts/ev-term-deps.py 的输出，CI 的 audit 任务逐次核对 watched_reached、bridges_reached、nginxfv_modules 与 vst_or_clight_reached",
+ "tool": "scripts/ev-term-deps.py（Print All Dependencies，模块别名解析回原模块）",
+ "basis_commit": "793b237（PR #365；实现目录与 main 772ff75 相同）",
+ "basis": "CI 运行 50624507050，提交 793b237",
+ "ci_job": "https://github.com/tut1vog/fv-http/actions/runs/50624507050/job/156209929360",
+ "bridges": [
+  "BridgeReqLine.reqline_bridge",
+  "BridgeHeaders.headers_bridge",
+  "BridgeChunked.chunked_bridge",
+  "BridgePrh.prh_bridge",
+  "BridgeHost.validate_host_bridge",
+  "BridgeProxyRequest.create_request_bridge",
+  "BridgeConn.conn_bridge"
+ ],
+ "note": "namespaces 与 diagnostics 随无关库变化而变化，不参与核对；vst_or_clight_reached 为假是结构性的（VST 证明不在桥接层的加载路径上）",
+ "watch": [
+  "ExchangeRefines",
+  "body_at_c_req",
+  "body_c_req",
+  "body_caller_bc",
+  "c_handle_all_eq",
+  "c_keys_bridge",
+  "c_req",
+  "c_req_enc",
+  "c_req_stable",
+  "c_uri_bridge",
+  "callers_c_req",
+  "callers_model",
+  "callers_run_c_req",
+  "callers_run_model",
+  "chunked_bridge",
+  "chunked_calls",
+  "chunked_two_calls",
+  "conn_bridge",
+  "creach_jreach",
+  "create_request_bridge",
+  "cwrite_bridge",
+  "cwrite_k_bridge",
+  "h1_chain_secure",
+  "hcaller_lk_eq",
+  "hcaller_lowcase",
+  "hcaller_skipn",
+  "header_caller",
+  "headers_bridge",
+  "host_ok_corr",
+  "hreads_eq",
+  "impl_chain_secure",
+  "impl_no_smuggle",
+  "length_caller",
+  "line_caller",
+  "ngx_headers_nonul",
+  "ngx_req_suffix",
+  "parse_calls",
+  "parse_lowkey",
+  "parse_two_calls",
+  "prh_bridge",
+  "recv_any_split",
+  "reqline_bridge",
+  "reqline_uri",
+  "status_bridge",
+  "tiles_accept",
+  "unified_c_req",
+  "unified_model",
+  "validate_host_bridge"
+ ],
+ "roots": {
+  "ImplSecure.impl_no_smuggle": {
+   "watched_reached": [
+    "c_handle_all_eq",
+    "c_keys_bridge",
+    "c_req",
+    "c_req_enc",
+    "c_uri_bridge",
+    "chunked_bridge",
+    "conn_bridge",
+    "creach_jreach",
+    "create_request_bridge",
+    "cwrite_bridge",
+    "cwrite_k_bridge",
+    "h1_chain_secure",
+    "hcaller_lk_eq",
+    "headers_bridge",
+    "host_ok_corr",
+    "impl_chain_secure",
+    "impl_no_smuggle",
+    "ngx_headers_nonul",
+    "parse_lowkey",
+    "prh_bridge",
+    "recv_any_split",
+    "reqline_bridge",
+    "reqline_uri",
+    "validate_host_bridge"
+   ],
+   "bridges_reached": [
+    "BridgeChunked.chunked_bridge",
+    "BridgeConn.conn_bridge",
+    "BridgeHeaders.headers_bridge",
+    "BridgeHost.validate_host_bridge",
+    "BridgePrh.prh_bridge",
+    "BridgeProxyRequest.create_request_bridge",
+    "BridgeReqLine.reqline_bridge"
+   ],
+   "nginxfv_modules": [
+    "SpecChunked",
+    "SpecConnType",
+    "SpecHash",
+    "SpecHeader",
+    "SpecHost",
+    "SpecPrhHeader",
+    "SpecProxyRequest",
+    "SpecRequestLine"
+   ],
+   "namespaces": {
+    "Corelib": 237,
+    "FvHttp": 1221,
+    "FvNgxBridge": 390,
+    "NginxFV": 238,
+    "Stdlib": 1793,
+    "compcert": 21
+   },
+   "vst_or_clight_reached": false,
+   "diagnostics": {
+    "entries": 6095,
+    "entries_name_alone": 6095,
+    "printed_through_alias": 2307,
+    "nginxfv_without_alias_resolution": [
+     "SpecHash",
+     "SpecProxyRequest",
+     "SpecRequestLine"
+    ]
+   }
+  },
+  "ImplSecure.impl_chain_secure": {
+   "watched_reached": [
+    "c_handle_all_eq",
+    "c_keys_bridge",
+    "c_req",
+    "c_req_enc",
+    "c_uri_bridge",
+    "chunked_bridge",
+    "conn_bridge",
+    "creach_jreach",
+    "create_request_bridge",
+    "cwrite_bridge",
+    "cwrite_k_bridge",
+    "h1_chain_secure",
+    "hcaller_lk_eq",
+    "headers_bridge",
+    "host_ok_corr",
+    "impl_chain_secure",
+    "ngx_headers_nonul",
+    "parse_lowkey",
+    "prh_bridge",
+    "recv_any_split",
+    "reqline_bridge",
+    "reqline_uri",
+    "validate_host_bridge"
+   ],
+   "bridges_reached": [
+    "BridgeChunked.chunked_bridge",
+    "BridgeConn.conn_bridge",
+    "BridgeHeaders.headers_bridge",
+    "BridgeHost.validate_host_bridge",
+    "BridgePrh.prh_bridge",
+    "BridgeProxyRequest.create_request_bridge",
+    "BridgeReqLine.reqline_bridge"
+   ],
+   "nginxfv_modules": [
+    "SpecChunked",
+    "SpecConnType",
+    "SpecHash",
+    "SpecHeader",
+    "SpecHost",
+    "SpecPrhHeader",
+    "SpecProxyRequest",
+    "SpecRequestLine"
+   ],
+   "namespaces": {
+    "Corelib": 237,
+    "FvHttp": 1221,
+    "FvNgxBridge": 389,
+    "NginxFV": 238,
+    "Stdlib": 1793,
+    "compcert": 21
+   },
+   "vst_or_clight_reached": false,
+   "diagnostics": {
+    "entries": 6094,
+    "entries_name_alone": 6094,
+    "printed_through_alias": 2307,
+    "nginxfv_without_alias_resolution": [
+     "SpecHash",
+     "SpecProxyRequest",
+     "SpecRequestLine"
+    ]
+   }
+  },
+  "ImplSecure.impl_sat": {
+   "watched_reached": [
+    "c_handle_all_eq",
+    "c_keys_bridge",
+    "c_req",
+    "c_req_enc",
+    "c_uri_bridge",
+    "chunked_bridge",
+    "conn_bridge",
+    "creach_jreach",
+    "create_request_bridge",
+    "cwrite_bridge",
+    "cwrite_k_bridge",
+    "h1_chain_secure",
+    "hcaller_lk_eq",
+    "headers_bridge",
+    "host_ok_corr",
+    "impl_chain_secure",
+    "ngx_headers_nonul",
+    "parse_lowkey",
+    "prh_bridge",
+    "recv_any_split",
+    "reqline_bridge",
+    "reqline_uri",
+    "validate_host_bridge"
+   ],
+   "bridges_reached": [
+    "BridgeChunked.chunked_bridge",
+    "BridgeConn.conn_bridge",
+    "BridgeHeaders.headers_bridge",
+    "BridgeHost.validate_host_bridge",
+    "BridgePrh.prh_bridge",
+    "BridgeProxyRequest.create_request_bridge",
+    "BridgeReqLine.reqline_bridge"
+   ],
+   "nginxfv_modules": [
+    "SpecChunked",
+    "SpecConnType",
+    "SpecHash",
+    "SpecHeader",
+    "SpecHost",
+    "SpecPrhHeader",
+    "SpecProxyRequest",
+    "SpecRequestLine"
+   ],
+   "namespaces": {
+    "Corelib": 239,
+    "FvHttp": 1230,
+    "FvNgxBridge": 418,
+    "NginxFV": 238,
+    "Stdlib": 1793,
+    "compcert": 21
+   },
+   "vst_or_clight_reached": false,
+   "diagnostics": {
+    "entries": 6381,
+    "entries_name_alone": 6381,
+    "printed_through_alias": 2554,
+    "nginxfv_without_alias_resolution": [
+     "SpecHash",
+     "SpecProxyRequest",
+     "SpecRequestLine"
+    ]
+   }
+  },
+  "BridgeReqLine.reqline_bridge": {
+   "watched_reached": [
+    "reqline_bridge"
+   ],
+   "bridges_reached": [
+    "BridgeReqLine.reqline_bridge"
+   ],
+   "nginxfv_modules": [
+    "SpecRequestLine"
+   ],
+   "namespaces": {
+    "Corelib": 206,
+    "FvHttp": 37,
+    "FvNgxBridge": 100,
+    "NginxFV": 99,
+    "Stdlib": 1510
+   },
+   "vst_or_clight_reached": false,
+   "diagnostics": {
+    "entries": 1993,
+    "entries_name_alone": 1993,
+    "printed_through_alias": 42,
+    "nginxfv_without_alias_resolution": [
+     "SpecRequestLine"
+    ]
+   }
+  },
+  "BridgeHeaders.headers_bridge": {
+   "watched_reached": [
+    "headers_bridge"
+   ],
+   "bridges_reached": [
+    "BridgeHeaders.headers_bridge"
+   ],
+   "nginxfv_modules": [
+    "SpecHash",
+    "SpecHeader"
+   ],
+   "namespaces": {
+    "Corelib": 203,
+    "FvHttp": 16,
+    "FvNgxBridge": 31,
+    "NginxFV": 29,
+    "Stdlib": 1461
+   },
+   "vst_or_clight_reached": false,
+   "diagnostics": {
+    "entries": 1740,
+    "entries_name_alone": 1740,
+    "printed_through_alias": 28,
+    "nginxfv_without_alias_resolution": [
+     "SpecHash"
+    ]
+   }
+  },
+  "BridgeChunked.chunked_bridge": {
+   "watched_reached": [
+    "chunked_bridge"
+   ],
+   "bridges_reached": [
+    "BridgeChunked.chunked_bridge"
+   ],
+   "nginxfv_modules": [
+    "SpecChunked"
+   ],
+   "namespaces": {
+    "Corelib": 203,
+    "FvHttp": 15,
+    "FvNgxBridge": 26,
+    "NginxFV": 18,
+    "Stdlib": 1464
+   },
+   "vst_or_clight_reached": false,
+   "diagnostics": {
+    "entries": 1726,
+    "entries_name_alone": 1726,
+    "printed_through_alias": 18,
+    "nginxfv_without_alias_resolution": []
+   }
+  },
+  "BridgePrh.prh_bridge": {
+   "watched_reached": [
+    "prh_bridge"
+   ],
+   "bridges_reached": [
+    "BridgePrh.prh_bridge"
+   ],
+   "nginxfv_modules": [
+    "SpecPrhHeader",
+    "SpecRequestLine"
+   ],
+   "namespaces": {
+    "Corelib": 204,
+    "FvHttp": 20,
+    "FvNgxBridge": 27,
+    "NginxFV": 59,
+    "Stdlib": 1459,
+    "compcert": 21
+   },
+   "vst_or_clight_reached": false,
+   "diagnostics": {
+    "entries": 1792,
+    "entries_name_alone": 1792,
+    "printed_through_alias": 48,
+    "nginxfv_without_alias_resolution": [
+     "SpecRequestLine"
+    ]
+   }
+  },
+  "BridgeHost.validate_host_bridge": {
+   "watched_reached": [
+    "validate_host_bridge"
+   ],
+   "bridges_reached": [
+    "BridgeHost.validate_host_bridge"
+   ],
+   "nginxfv_modules": [
+    "SpecHost"
+   ],
+   "namespaces": {
+    "Corelib": 198,
+    "FvHttp": 9,
+    "FvNgxBridge": 15,
+    "NginxFV": 23,
+    "Stdlib": 1444
+   },
+   "vst_or_clight_reached": false,
+   "diagnostics": {
+    "entries": 1689,
+    "entries_name_alone": 1689,
+    "printed_through_alias": 23,
+    "nginxfv_without_alias_resolution": []
+   }
+  },
+  "BridgeProxyRequest.create_request_bridge": {
+   "watched_reached": [
+    "create_request_bridge"
+   ],
+   "bridges_reached": [
+    "BridgeProxyRequest.create_request_bridge"
+   ],
+   "nginxfv_modules": [
+    "SpecProxyRequest"
+   ],
+   "namespaces": {
+    "Corelib": 193,
+    "FvHttp": 49,
+    "FvNgxBridge": 14,
+    "NginxFV": 26,
+    "Stdlib": 1567
+   },
+   "vst_or_clight_reached": false,
+   "diagnostics": {
+    "entries": 1851,
+    "entries_name_alone": 1851,
+    "printed_through_alias": 26,
+    "nginxfv_without_alias_resolution": [
+     "SpecProxyRequest"
+    ]
+   }
+  },
+  "BridgeConn.conn_bridge": {
+   "watched_reached": [
+    "conn_bridge"
+   ],
+   "bridges_reached": [
+    "BridgeConn.conn_bridge"
+   ],
+   "nginxfv_modules": [
+    "SpecConnType"
+   ],
+   "namespaces": {
+    "Corelib": 87,
+    "FvHttp": 12,
+    "FvNgxBridge": 11,
+    "NginxFV": 7,
+    "Stdlib": 73
+   },
+   "vst_or_clight_reached": false,
+   "diagnostics": {
+    "entries": 190,
+    "entries_name_alone": 190,
+    "printed_through_alias": 7,
+    "nginxfv_without_alias_resolution": []
+   }
+  }
+ }
+}

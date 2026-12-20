@@ -452,6 +452,61 @@
       "independence": "external",
       "prior_use": [],
       "role": "literature"
+    },
+    {
+      "id": "SRC-ENG-NGX-SRC",
+      "title": "nginx 1.31.10 源码：src/http/ngx_http_request.c、ngx_http_parse.c",
+      "publisher": "nginx（GitHub 仓库 nginx/nginx）",
+      "kind": "source_code",
+      "url": "https://github.com/nginx/nginx/tree/release-1.31.10",
+      "published": "2026-11-19（标签 release-1.31.10，提交 6c42fae）",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "git_source"
+      ],
+      "retrieval_note": "git clone --branch release-1.31.10 后直接读取；行号按该提交",
+      "version_scope": "nginx 1.31.10",
+      "independence": "external",
+      "prior_use": [
+        "fv-http 的 nginx 端口以同一版本为对象（implementations/nginx）"
+      ],
+      "role": "engineering"
+    },
+    {
+      "id": "SRC-ENG-NGX-TESTS",
+      "title": "nginx-tests：body.t、body_chunked.t",
+      "publisher": "nginx（GitHub 仓库 nginx/nginx-tests）",
+      "kind": "test_record",
+      "url": "https://github.com/nginx/nginx-tests",
+      "published": "2026-12-17（HEAD 2dc600e）",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "git_source"
+      ],
+      "retrieval_note": "git clone 后直接读取测试文件；只读测试的断言，不运行",
+      "version_scope": "HEAD 2dc600e",
+      "independence": "external",
+      "prior_use": [],
+      "role": "engineering"
+    },
+    {
+      "id": "SRC-ENG-LLHTTP-TESTS",
+      "title": "llhttp 测试记录：test/request/transfer-encoding.md、pipelining.md",
+      "publisher": "Node.js（GitHub 仓库 nodejs/llhttp）",
+      "kind": "test_record",
+      "url": "https://github.com/nodejs/llhttp/tree/main/test/request",
+      "published": "2026-12-14（HEAD 1392482）",
+      "retrieved": "2026-12-20",
+      "retrieval": [
+        "git_source"
+      ],
+      "retrieval_note": "git clone 后直接读取测试文件（输入字节与期望事件日志），不运行",
+      "version_scope": "HEAD 1392482",
+      "independence": "external",
+      "prior_use": [
+        "EV-II 的 F-ND-24 引用了修复提交中的测试文件"
+      ],
+      "role": "engineering"
     }
   ]
 }
