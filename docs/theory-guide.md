@@ -41,6 +41,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 可达历史层级 | `ESReach.ObserveExec`、`ESReach.ExactRep`、`ESReach.HContract` | 执行产生的 DA 历史；`ExactRep` 是第 j 条消息恰为第 j 次写入的历史，恰好是满足合同的执行能产生的历史 |
 | 互操作语言 | `ILCore.family`、`ILCore.ILw`、`ILCore.ILs`、`ILCore.ILp` | 给定接收者族，族中每个成员都以相同方式读出的写出；三层分别允许拒绝与关闭、要求接受、要求接受且保留后续字节 |
 | 观察一致的前缀码 | `ILCode.PrefixFree`、`ILCode.Coherent`、`ILCode.Realizes` | 没有码字是另一个的真前缀、编码相同则观察相同；恰好是能被某个接收者以 Persistent 语义实现的语言 |
+| 在线可实现、有限状态 | `ILOnline.OnlineRealizes`、`ILFinite.online_char`、`ILFinite.FiniteState` | 逐符号读入、码字末尾即提交；恰好是有精确码表的观察一致前缀码；有限状态是另一个更强的要求，观察无界时可能达不到 |
 | 安全与违反 | `PFTrace.Safe`、`PFTrace.Violation` | 抽象系统上「所有允许轨迹满足 P」与「存在不满足 P 的允许轨迹」；二者的对偶各需要什么逻辑原则见 PF04 |
 | 三值验证结果 | `PFVerdict.Verdict` | Safe、Violated、Unknown；Unknown 不蕴含不安全 |
 | 证明路线与部分证明 | `PFOblig.Route`、`PFOblig.Entails` | 一组充分义务；部分证明状态已经给出的保证 |
@@ -89,11 +90,13 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. [`il-v1.md`](il-v1.md)：三层定义（第 3 节）、最大性与其理论价值的说明（第 4、7 节）、空真的边界（第 5 节）、与 `compose` 的连接（第 6 节）。
 2. [`il-v2.md`](il-v2.md)：编码结构；第 0 节是摘要，第 5 节是层分离表，第 7 节是可实现性的刻画与缺失条件。
 3. [`il-v3.md`](il-v3.md)：在线解码；第 2 节是分块不变性，第 3 节是在线可实现的定义，第 5 节是刻画。
+4. [`il-v4.md`](il-v4.md)：一般在线刻画与有限资源；第 1 节是精确码表的必要性，第 4–6 节分别是缓存、状态与有限载体，第 8 节是识别、帧、观察、存储的分离见证。
 
 ### 意图保持
 
 1. [`ip-v1.md`](ip-v1.md)：转换之后意图是否还在；第 0 节是结论摘要，第 8 节回答 `CommitSemIntegrity` 是否是 IP 实例，第 9 节是退化情形的处理。
 2. [`ip-v2.md`](ip-v2.md)：逐字段保持何时推出联合保持；第 0 节是结论摘要，第 7 节是条件格，第 8 节是充要条件及其为何不是循环定义，第 9 节是 n ≥ 3。
+3. [`ip-v3.md`](ip-v3.md)：任意有限观察者族的充要条件；第 0 节是结论摘要，第 4 节是「至多一个维度有歧义」的三种形式及其构造性前提，第 10 节比较三种「两两」性质，第 14 节是对 `ip-v2.md` 过强表述的更正。
 
 ### 闭源 Profile
 

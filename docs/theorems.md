@@ -273,9 +273,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `AssureAudit.audit_v2_diff`、`AssureAudit.audit_open_by_dim`、`AssureAudit.audit_five_values` | 重算的审计报告与 PA-II 的差异；按维度列出的未履行前提；没有一份证书五维全部闭合 | 登记的外部证据 |
 | `PFClosure.q1_failure_not_unsafe`、`PFClosure.q4_discharged_not_trustworthy`、`PFClosure.q7_no_single_level` | 研究问题的闭合：证明失败不推出不安全；义务完成仍需有效性与非空性；单一等级不能完整表达可信程度 | — |
 
-## 9. 互操作语言 IL（IL01–IL30）
+## 9. 互操作语言 IL（IL01–IL40）
 
-接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)。
+接收者族上的三层语言 `ILw`、`ILs`、`ILp`（`theories/ILCore.v`），严格性与空真见证在 `theories/ILWitness.v`。观察只到方法、请求目标、内容。抽象码论在 `theories/ILCode.v`，HTTP 实例在 `theories/ILByte.v`，在线解码在 `theories/ILOnline.v`，一般在线刻画与有限资源在 `theories/ILFinite.v`。详见 [`il-v1.md`](il-v1.md)、[`il-v2.md`](il-v2.md)、[`il-v3.md`](il-v3.md)、[`il-v4.md`](il-v4.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -313,10 +313,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ILOnline.odec_realizes`、`ILOnline.tbl_odec_realizes`、`ILOnline.fin_odec_realizes` | 由码表（与扩展测试）构造在线解码器；有限语言在无码字可接时立即拒绝 | 非空、前缀、一致 |
 | `ILOnline.finite_online_char`、`ILOnline.finite_online_offline` | 有限语言：在线可实现 ⇔ 非空、前缀、一致 ⇔ 离线可实现 | 符号相等可判定 |
 | `ILOnline.online_table_char` | 任意语言：必要条件为三条码性质；加可计算精确码表则充分 | 码表 |
+| `ILFinite.online_exact_table` | 在线解码器给出精确码表：第一次提交恰在末尾的输入恰是码字 | `OnlineRealizes` |
+| `ILFinite.online_char` | 任意语言：在线可实现 ⇔ 非空、前缀、一致 ∧ 存在精确码表 | — |
+| `ILFinite.fin_reach_inv`、`ILFinite.fin_buffer_bound`、`ILFinite.fin_step_bound` | 有限构造的缓存为空或码字的非空真前缀，长度 `≤ M − 1`；步内临时缓存 `≤ M` | 有限语言，无需码性质 |
+| `ILFinite.fin_state_bound`、`ILFinite.fin_finite_state` | 可达状态至多 `1 + |P|` 个 | 有限语言 |
+| `ILFinite.fsd_realizes`、`ILFinite.fsd_carrier` | 状态类型为 `Fin.t (1 + |P|)` 的解码器实现有限码 | 非空、前缀、一致 |
+| `ILFinite.fin_prompt_reject` | 有限构造拒绝 ⇔ 没有码字以已读符号开头 | 有限语言 |
+| `ILFinite.l1_not_finite`、`ILFinite.l2_finite`、`ILFinite.l3_not_finite` | `{0ⁿ1ⁿ2}` 在线但无有限状态实现；`{0ⁿ1}` 无限而单状态；同样的帧以 `n` 为观察则无有限状态实现 | 见证 |
+| `ILFinite.finite_resource_char` | IL40 汇总 | — |
 
-## 9. 意图保持 IP（IP01–IP20）
+## 9. 意图保持 IP（IP01–IP30）
 
-除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）与 [`ip-v2.md`](ip-v2.md)（IP11–IP20）。
+除 `IPBridge` 外不依赖任何 HTTP 定义；`IPBridge` 只导入 SD 的定义，不修改它们。详见 [`ip-v1.md`](ip-v1.md)（IP01–IP10）、[`ip-v2.md`](ip-v2.md)（IP11–IP20）与 [`ip-v3.md`](ip-v3.md)（IP21–IP30）。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -355,8 +363,22 @@ IP-II（IP11–IP20，观察者组合与语义关联），详见 [`ip-v2.md`](ip
 | `IPRect.unamb_l_lift`、`IPRect.thin_l_lift` | 单侧无歧义、单侧细即可提升 | — |
 | `IPLift.lifts_iff`、`IPLift.lift_iff_thin`、`IPLift.lifts_needs_indep` | 输入对所有目标都能提升 ⇔ 输入是细的；独立性不能去掉 | 独立、可判定 |
 | `IPLift.strict_chain`、`IPLift.jpair_strict` | 无歧义 ⊊ 交无歧义 ⊊ 细 ⊊ 矩形；成对条件链的严格性 | — |
-| `IPFamily.frect_lift`、`IPFamily.parity_not_joint` | 族矩形下逐项 ⇒ 族联合；三个字段时两两保持不推出整体保持 | 族非空 |
+| `IPFamily.frect_lift`、`IPFamily.parity_not_joint` | 族矩形下逐项 ⇒ 族联合；三个字段时两两（联合）保持不推出整体保持 | 族非空 |
 | `IPInstance2.rel_det_iff`、`IPInstance2.ip2_nonvacuous` | 关系被投影唯一决定 ⇔ 细；IP-II 各定义的非空实例 | 相等可判定 |
+
+IP-II-B（IP21–IP30，有限观察者族的完整刻画），详见 [`ip-v3.md`](ip-v3.md)：
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IPFLift.fthin_flifts` | 任意两个不同位置都 `JThin` ⇒ 族提升 | 族非空 |
+| `IPFLift.flifts_thin` | 族提升 ⇒ 任意两个不同位置都 `JThin` | 整体独立、可判定 |
+| `IPFLift.flifts_iff`、`IPFLift.flifts_iff_one`、`IPFLift.flifts_iff_lifts` | 族提升 ⇔ 两两细 ⇔ 存在一个维度其余都无歧义 ⇔ 两两二元提升 | 族非空、整体独立、可判定；存在形式另需歧义可判定 |
+| `IPFLift.fone_fthin`、`IPFLift.fthin_fone`、`IPFLift.notwo_fthin` | 「至多一个维度有歧义」三种形式之间的蕴含 | 分别：无、歧义可判定、等价关系可判定 |
+| `IPFLift.findep_pindep`、`IPFDep.findep_iff_split` | 整体独立 ⇒ 两两独立；整体独立 = 每个位置与其余之交独立 | — |
+| `IPFLift.flifts_two`、`IPFLift.lifts_iff_via_family` | 二元退化与 IP18 一致 | — |
+| `IPFLift.flifts_nil` | 空族提升 ⇔ 意图空间为空 | — |
+| `IPFDep.xor_boundary`、`IPFDep.dup_boundary` | 两两独立不足以得到必要性；重复成员提升而不两两细 | — |
+| `IPInstance3.parity_not_fthin`、`IPInstance3.ip3_nonvacuous` | 奇偶消息不两两细；IP-II-B 各定义的非空实例 | — |
 
 ---
 

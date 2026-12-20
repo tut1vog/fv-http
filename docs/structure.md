@@ -311,8 +311,9 @@
 | `theories/ILCode.v` | IL11–IL20 抽象部分：码性质（一致、非空、前缀、唯一可解码）、解码器的三层语义、实现的必要条件、唯一可解码的两条证明、层分离与前提必要性见证、三个层次的可实现性构造与刻画；不依赖 HTTP；见 `docs/il-v2.md` |
 | `theories/ILByte.v` | IL11–IL17 的 HTTP 实例：接收者即解码器，Persistent IL 的前缀码与唯一可解码、Strong/Weak 的 HTTP 见证、写出器写出的码性质；见 `docs/il-v2.md` |
 | `theories/ILOnline.v` | IL21–IL30：在线解码器（NeedMore/Commit/Reject）、按块与逐字节执行、分块不变性与输出单调性、零前瞻的在线可实现性、由码表与有限前缀码构造在线解码器、在线到离线的桥接与刻画；只依赖 `ILCode`；见 `docs/il-v3.md` |
+| `theories/ILFinite.v` | IL31–IL40：在线解码器给出精确码表、任意语言的在线刻画、可达状态与有限状态、有限构造的缓存不变式与上界、状态上界与 `Fin.t` 载体的解码器、即时拒绝、识别/帧/观察/存储的分离见证、资源刻画汇总；只依赖 `ILCode`、`ILOnline`；见 `docs/il-v4.md` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v8.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
-| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v3.md` 引用的名字存在 |
+| `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v4.md` 引用的名字存在 |
 | `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、节假设不出现不变量或模拟、`docs/inv-v1.md` 到 `docs/inv-v4.md` 引用的名字存在 |
 | `theories/IPIntent.v` | 意图保持（IP02–IP04）：解释 `Sem`、观察者 `Observer`、观察到的意义 `Seen`、跨消息空间的意图等价 `IEq` 与包含 `ISub`；见 `docs/ip-v1.md` |
 | `theories/IPPreserve.v` | IP05–IP06：精确、可靠、完备三种保持，函数与部分函数（显式拒绝）版本，带守卫的 `IPAccept`，退化情形，恒等转换 |
@@ -326,7 +327,10 @@
 | `theories/IPLift.v` | IP17–IP18：条件格与严格性、提升 ⇔ 细的充要条件及其转换形式、独立性必要的反例 |
 | `theories/IPFamily.v` | IP19：有限观察者族、族矩形下的提升、三比特奇偶例（两两保持不推出整体保持） |
 | `theories/IPInstance2.v` | IP20：关系读法（R ⊆ A×B 被投影唯一决定 ⇔ 细）、退化情形、非空实例汇总 |
-| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除 `IPBridge.v` 外只依赖 IP 文件、`docs/ip-v1.md` 与 `docs/ip-v2.md` 引用的名字存在 |
+| `theories/IPFLift.v` | IP21–IP27：有限族提升 `FLifts`、整体与两两独立、「至多一个维度有歧义」的三种形式、两两细 ⇒ 族提升、必要性、充要条件 `flifts_iff`、二元退化；见 `docs/ip-v3.md` |
+| `theories/IPFDep.v` | IP28：非独立观察者的边界：分裂独立 = 整体独立、XOR 族（两两独立不够）、重复与冗余成员 |
+| `theories/IPInstance3.v` | IP29：三比特族上的实例、奇偶不两两细、空族与单元素族等退化情形、非空实例汇总 |
+| `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除 `IPBridge.v` 外只依赖 IP 文件、`docs/ip-v1.md`、`docs/ip-v2.md`、`docs/ip-v3.md` 引用的名字存在 |
 | `scripts/da-indep.py` | 打印 `DADefs` 每个定义的完整闭包，检查禁止清单，生成共享载体列表；检查 `DAEvent` 的定义不用任何 FvHttp 定义 |
 | `theories/DALogic.v` | DA11–DA12：`PairCover` 与 `MaxAt` 在可判定起点下等价；正面安全性质 `NoBV` 与违反性质的构造性关系，H1 上可判定；见 `docs/da-carrier-v1.md` |
 | `theories/DAEvent.v` | DA14：不含锚点、足迹的抽象事件历史与安全性 `EvSafe`，一般历史与顺序流可达历史 `SeqHist` |
