@@ -106,7 +106,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES220）
+## 7. 执行语义 ES（ES01–ES230）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -216,13 +216,22 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESFlowMain.es210`、`ESFlowMain.es210_es200` | 任意有限执行：`FInv`；基础部分是 ES-VI-B 的执行且 ES200 成立；接收方连接窗口非负；记账等式；窗口上界 | 初态 |
 | `ESFrame.xframe`、`ESFrame.xwire`、`ESFrame.strip_xwire`、`ESFrame.strip_headers_xwire`、`ESFrame.cont_xwire` | 抽象帧（HEADERS、CONTINUATION、DATA，标志与填充）编码为 `H2Wire` 帧，去填充还原内容与片段；连续性检查与 `H2Frame.cont_step` 一致 | 无 |
 | `ESFrame.len3`、`ESFrame.len3_data` | 帧载荷长度、流量控制长度、消息内容长度分开：流量控制长度 = 内容长度 + 填充 | 无 |
-| `ESFrame.sauto`、`ESFrame.sauto_h2state`、`ESFrame.h2state_closed_forbids`、`ESFrame.h2state_cont_gap` | 逐流帧自动机与 `H2State.send_step` 对应；`H2State` 拒绝 END_STREAM 无 END_HEADERS 的 HEADERS 之后的 CONTINUATION，帧模型允许 | 无 |
+| `ESFrame.sauto`、`ESFrame.sauto_h2state`、`ESFrame.h2state_closed_forbids`、`ESFrame.h2state_cont_gap` | 逐流帧自动机与 `H2State.send_step` 对应；旧表 `H2State.send_step_core` 拒绝 END_STREAM 无 END_HEADERS 的 HEADERS 之后的 CONTINUATION，帧模型与修正后的 `send_step` 允许 | 无 |
 | `ESFrame.send_contig`、`ESFrame.send_interleave`、`ESFrame.send_after_end` | 发送端的未完成字段块是连接级状态；字段块打开时只能发同一流的 CONTINUATION；发送端发出 END_STREAM 后不能再发 DATA 或 HEADERS | 无 |
 | `ESFrame.xrun_flow`、`ESFrame.recv_data_flow`、`ESFrame.recv_late_frame` | 帧模型的执行投影到 ES-VI-C；DATA 的接收是 `FRecv`；本地重置后的帧不交付，字段块仍送入解码器 | 无 |
 | `ESFrameWitness.fx_multi`、`ESFrameWitness.fx_split`、`ESFrameWitness.fx_malformed`、`ESFrameWitness.fx_decode_error` | 多流交错、字段块拆分、填充与尾部字段；END_STREAM 无 END_HEADERS 期间不能发 DATA，发送端已终止而接收端未见；DATA 先于 HEADERS 的畸形消息不交付；解码失败断开连接 | 具体实例 |
 | `ESFrameMain.es220`、`ESFrameMain.es220_es200` | 任意有限执行：`XInv`；流量控制部分是 ES-VI-C 的执行，ES210 的记账与窗口界成立；基础部分是 ES-VI-B 的执行且 ES200 成立 | 初态 |
+| `H2State.send_step_noncont`、`H2State.send_step_cont`、`H2State.send_core_cont_gap`、`ESFrame.sauto_h2state_all` | ES221：CONTINUATION 不改变流状态（只在 idle 流上禁止），其他帧与旧表相同；发送端帧自动机的每一步都是修正后 `send_step` 的一步 | 无 |
+| `ESMsg.RespValid`、`ESMsg.resp_check_iff`、`ESMsg.status_sec_iff`、`ESMsg.status_code_iff`、`ESMsg.cl_consistent_iff`、`ESMsg.no_content_iff` | 独立的响应合法性判据（`:status`、字段、尾部字段、Content-Length、请求方法上下文）与 `H2Resp.accept_resp` 构成的判定等价 | 无 |
+| `ESMsg.valid_project`、`ESMsg.valid_pseudo`、`ESMsg.valid_no_content` | 合法消息投影为响应，字段保持顺序；恰一个 `:status` 在首位；无内容的响应没有消息体 | `RespValid` |
+| `ESMsgFrame.reasm`、`ESMsgFrame.on_block_mblock`、`ESMsgFrame.on_data_mdata`、`ESMsgFrame.rnext_lscan` | 单流帧语义（分帧、解码、组装）；`ESFrame` 接收端的每次消息更新是它的一步 | 无 |
+| `ESMsgFrame.framing_invariance` | 重新分帧（片段拆分、DATA 拆分、填充）不改变重组结果、解码器状态、发送端判定与内容长度 | `Refr` |
+| `ESMsgFrame.realize`、`ESMsgFrame.realize_refr` | 合法响应是其规范分帧及任何重新分帧的重组结果 | `EncOK` |
+| `ESMsgMain.vdel_iff`、`ESMsgMain.invalid_not_delivered`、`ESMsgMain.es228_step`、`ESMsgMain.levels` | 经过验证的交付恰是合法的结构交付；它们是完整消息、两端已终止、响应体是 DATA 内容 | `XInv` |
+| `ESMsgWitness.mw_refr`、`ESMsgWitness.mw_complete_invalid`、`ESMsgWitness.mw_messages` | 两种分帧交付同一消息；结构完整但不合法的消息不被验证交付；方法上下文、信息性响应与 `:status` 的实例 | 具体实例 |
+| `ESMsgMain.es230`、`ESMsgMain.es230_es220` | 任意有限执行：`MsgInv`；ES220 的全部结论；每个经过验证的交付满足 ES228 | 初态 |
 
-## 9. 统一不变量框架 INV（INV01–INV110）
+## 9. 统一不变量框架 INV（INV01–INV120）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -286,6 +295,9 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESFrameMain.own_unique`、`ESFrameMain.block_exclusive`、`ESFrameMain.wire_contig`、`ESFrameMain.recv_contig` | 每个在途帧恰属于一个流；同一连接至多一个未完成字段块；接收端收到的每帧通过连续性检查 | `XInv` |
 | `ESFrameMain.block_order`、`ESFrameMain.body_order`、`ESFrameMain.len_stream`、`ESFrameMain.len_inflight` | 字段块片段按发送顺序拼接；消息体是已收 DATA 内容的拼接；流量控制长度 = 消息体长度 + 填充；连接级记账用帧长度表达 | `XInv` |
 | `ESFrameMain.end_only_cont`、`ESFrameMain.no_send_after_end`、`ESFrameMain.deliver_complete` | END_STREAM 之后只有 CONTINUATION；发送端终态后不能发 DATA 或 HEADERS；交付时两端都已终止、没有在途帧与未完成字段块，消息体完整 | `XInv` |
+| `INVMsg.MsgInv`、`INVMsg.Phase`、`INVMsg.msginv_init`、`INVMsg.msginv_step`、`INVMsg.msginv_run`、`INVMsg.phase_consistency` | 消息语义联合不变量：`XInv` 加逐流消息阶段条件；初态成立、每步保持、沿任意有限执行保持 | 无 |
+| `INVMsg.rout_mstep`、`INVMsg.rout_keeps_head`、`INVMsg.xrecv_keeps_head` | 接收端的消息更新是消息步骤；最终响应头之后消息身份不变 | `XInv` |
+| `INVMsg.malformed_no_delivery`、`ESMsgMain.body_len` | 发现畸形的一步不交付；消息体长度等于已收 DATA 内容长度 | `XInv` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 

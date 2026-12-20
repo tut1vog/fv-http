@@ -105,7 +105,7 @@ ES-VI-C 的在途 DATA 队列是帧队列中 DATA 帧的投影（`toflow`）。
 | `ESFlow` | DATA 的发送与接收是 `FSend` 与 `FRecv`；`xrun_flow` |
 | `ESMuxTerm` | 本地重置（`why_of = RLocal`）后的帧不交付；字段块交付经 `TCore MResp`；ES200 的结论经 `es220_es200` 迁移 |
 
-发现（`h2state_cont_gap`）：`H2State.send_step` 在 HEADERS 带 END_STREAM、不带 END_HEADERS 时直接进入半关闭，之后拒绝补全字段块的 CONTINUATION。RFC 9113 第 8.1 节允许这种帧序列，字段块完成前流并未结束。ESFrame 用 `SPBlk true` 表示这个中间状态。
+发现（`h2state_cont_gap`）：`H2State.send_step` 在 HEADERS 带 END_STREAM、不带 END_HEADERS 时直接进入半关闭，之后拒绝补全字段块的 CONTINUATION。RFC 9113 第 8.1 节允许这种帧序列，字段块完成前流并未结束。ESFrame 用 `SPBlk true` 表示这个中间状态。ES-VI-D2 的 ES221 已修正 `H2State.send_step`，旧表保留为 `H2State.send_step_core`，见 [`execution-semantics-v23.md`](execution-semantics-v23.md) 第 1 节。
 
 ## 6. 给安全专家的线索
 
