@@ -76,7 +76,7 @@ graph TD
 | PS-II-B | 翻译关系互斥、可判定时完备；不可表达时无等价翻译，默认取真/假分别是弱化/强化；`Box`/`Dia` 最优 | `PSAdequacy.trel_unique`、`trel_cases`、`unrep_no_exact`、`unrep_true_weak`、`unrep_false_strong`、`box_greatest`、`dia_least` |
 | PS-II-B | 迁移方向：安全性质沿弱化，见证沿强化 | `PSAdequacy.exact_transfer`、`weak_transfer`、`strong_gap_transfer`、`strong_witness_transfer`、`strong_no_transfer`、`incomp_no_transfer`、`weak_witness_no_transfer`、`sysconf_mono` |
 | PS-II-B | #82 在 `xbeh` 上不可表达，`ob82` 是必然像且严格更强 | `PSH1Adequacy.r82_unrep`、`ob82_box`、`ob82_strong` |
-| PS-II-B | 按原文 #82 Expect 保证不内在；触发时成立；`NoReuse` 严格更弱且充分，不由 #82 推出 | `PSH1Adequacy.expect_full_not_intrinsic_rfc82`、`expect_conditional_triggered`、`expect_conditional_noreuse`、`noreuse_weaker`、`noreuse_not_from_rfc82`、`sender_not_enough_rfc82` |
+| PS-II-B | 自由上下文、三条义务的形式模型中，按原文 #82 Expect 保证不内在（可实现执行与完整义务集合上 `UNKNOWN`，PS-F12）；触发时成立；`NoReuse` 严格更弱且充分，不由 #82 推出 | `PSH1Adequacy.expect_full_not_intrinsic_rfc82`、`expect_conditional_triggered`、`expect_conditional_noreuse`、`noreuse_weaker`、`noreuse_not_from_rfc82`、`sender_not_enough_rfc82` |
 | PS-II-B | `ob100` 在动作字母表上等价 | `PSH1Adequacy.ob100_alphabet`、`skip_nocontent` |
 | PS-II-B | MUST 级桥梁；桥梁不是自动的；`Allowed` 拒绝只被 SHOULD 拒绝的输入、含 SHOULD 错误选择 | `PSH1Adequacy.must_framing_if_bridge`、`must_framing_if_covered`、`bridge_needed`、`allowed_rejects_ungrammatical`、`rfc_reader_should_choice` |
 | PS-II-C | 可表达 ⇔ 在可实现观察类上恒定；不可表达 ⇔ 存在分裂观察 | `PSRealize.expressible_iff`、`const_box_expresses`、`unrepw_iff_split`、`unrepw_not_expressible` |
@@ -105,7 +105,7 @@ PS01 的 K01–K20 取自 Kettle *HTTP/1.1 Must Die*，原文引文已于 2026-1
 | --- | --- | --- | --- | --- |
 | K01 | E + G | 一致 | 不变。数学成分（RFC 允许的选择本身不产生共同接受下的边界歧义）是**相对 `Allowed` 的内在分帧性质**；RFC MUST 级的地位 `UNKNOWN`（PS-Open-01）。"fatal" 不评价 | `h1_intrinsic_framing`、`must_framing_if_bridge` |
 | K02 | M | 一致（模型结构） | 不变 | 模型构造 |
-| K03 | M | 一致；RFC 内读法上已证不存在 | 改为：任意两个符合 `Allowed` 的读方之间已证不存在；归属到 RFC MUST 级需要桥梁，桥梁 `UNKNOWN`。现实歧义需要至少一方不符合 `Allowed`（`cl0_not_rfc`） | `h1_intrinsic_framing`、`bridge_needed` |
+| K03 | M | 一致；RFC 内读法上已证不存在 | 改为：两个符合 `Allowed` 的读方**处理同一输入**、按 `CoAcceptUnique` 的观察关系比较时，已证不存在共同接受下的边界歧义；归属到 RFC MUST 级需要桥梁，桥梁 `UNKNOWN`。模型中的歧义见证需要至少一方不符合 `Allowed`（`cl0_not_rfc`）。转发、重新编码或多组件组合下的歧义（双方看到的不是同一输入）不在这条定理内，为 `UNKNOWN`，交由 PS-III 评价（PS-F11） | `h1_intrinsic_framing`、`bridge_needed` |
 | K04 | M | 一致；细化 | 不变 | PS03、`Stream.stream_comparable` |
 | K05 | M | 一致（已有见证）；客户端动作的 RFC 地位 `UNKNOWN` | 模型见证保留：不来自任何 `BoundaryAmb` 的 0.CL 分歧。PS-I 原文「客户端在看到最终响应后停发」应读作「客户端停发」：`xbeh` 不记录客户端是否收到响应。该动作是否违反 #82 在 `xbeh` 上不可表达；两个指定完整行为可实现足以推出这一点，可实现性本身是外部义务。规范地位归结为两个解释点（最终响应是否构成明确相反指示；RFC 9110 §8.6 #141 是否适用于截断后复用），仍为 **`UNKNOWN`** | `r82_unrep`、`r82_unrep_w`、`expect_full_not_intrinsic_rfc82`、[`ps-v3.md`](ps-v3.md) PS27 |
 | K06 | E | `OUT_OF_SCOPE`（实测） | 不变 | — |
@@ -120,7 +120,7 @@ PS01 的 K01–K20 取自 Kettle *HTTP/1.1 Must Die*，原文引文已于 2026-1
 | K15 | E + M | `OUT_OF_SCOPE`（PS-IV） | 不变 | — |
 | K16 | G | `OUT_OF_SCOPE`（PS-V） | 不变 | — |
 | K17 | G | `OUT_OF_SCOPE`（PS-V） | 不变；其中可严格陈述的防御（逐跳校验、拒绝带体的 GET/HEAD/OPTIONS）的充分性与必要性移到 PS-III。PS-II 的相关事实：防御合同可能包含不必要的限制（`noreuse_weaker`） | `TwoHop.validation_each_safe`、`BodyDev.faithful_xspec` |
-| K18 | M | 一致；模型给出精确条件 | 精确条件改为相对 `Allowed`：前端读法必须不符合 `Allowed`（或越出所有 profile）；RFC MUST 级的对应 `UNKNOWN` | `h1_coaccept_unique`、`rfc_reader_covered` |
+| K18 | M | 一致；模型给出精确条件 | 条件陈述改为相对 `Allowed`，并限定在同一输入上：两个读方处理同一字节串时，若共同接受下边界不同，至少一方不符合 `Allowed`（或越出所有 profile）；RFC MUST 级的对应 `UNKNOWN`。原文的「such a front-end」会转发并可能重新编码请求，后端看到的是前端写出的字节，不是原始输入；这种情形下「前端读法必须不符合 `Allowed`」**不是**已证结论，为 `UNKNOWN`，交由 PS-III 评价（PS-F11） | `h1_coaccept_unique`、`rfc_reader_covered` |
 | K19 | E | 不可形式化 | 不变 | — |
 | K20 | E | 只登记 | 不变 | — |
 
@@ -159,9 +159,9 @@ PS01 的 K01–K20 取自 Kettle *HTTP/1.1 Must Die*，原文引文已于 2026-1
 
 1. **PS-I。** 在已形式化的请求解析片段内，任意两个 profile 共同接受同一输入时剩余字节相同、请求满足 `req_sim`；close 标志等其他差异另行评价。RFC 允许的差异不必然导致共同接受时的边界歧义；这不证明 HTTP/1.1 整体安全，也不否定 Kettle 关于实现、Expect 类 desync 与 HTTP/2 的判断。
 2. **PS-II-A。** PS-I 的分帧结论是**相对 `Allowed` 的内在分帧性质**；将其归属于 RFC MUST 级符合性，需要额外的规范覆盖证明或明确的充分性假设。Expect 的分帧保证在强化合同 `ob82` 读法下内在、在 MUST 级不内在，需要发送方与接收方共同承担；`expect_level` 不是 RFC 的 MUST/SHOULD 分界。nginx、HAProxy 的保证是实现级的。
-3. **PS-II-B。** 形式义务相对 RFC 原文有等价、强化、弱化、不可比四种关系，以及载体上的不可表达；正面保证沿弱化迁移，见证沿强化迁移。`ob82` 是 #82 的强化翻译；按原文 #82，Expect 保证不是内在的；`NoReuse` 是严格更弱的充分合同。对所有不受约束的理由谓词稳健的保证等价于 MUST 级保证，现实中的合理理由需要 `Admissible J` 假设。
+3. **PS-II-B。** 形式义务相对 RFC 原文有等价、强化、弱化、不可比四种关系，以及载体上的不可表达；正面保证沿弱化迁移，见证沿强化迁移。`ob82` 是 #82 的强化翻译；在自由上下文及当前三条义务构成的形式模型中，采用 R82 后，无法获得原有的内在保证；对于可实现的协议执行及完整 RFC 义务集合，结论仍为 `UNKNOWN`（PS-F12，与 PS39、PS40 一致）；`NoReuse` 是严格更弱的充分合同。对所有不受约束的理由谓词稳健的保证等价于 MUST 级保证，现实中的合理理由需要 `Admissible J` 假设。
 4. **PS-II-C。** 一条规范性质能被模型精确表达，当且仅当它在每个可实现的观察等价类上恒定。不可表达结论以具体完整行为的可实现性为充分前提；排除这些行为只说明已有见证不能再用，不推出可表达。
 
 ## 6. 下一阶段：PS-III
 
-PS-III 研究协议安全保证的系统组合：多个 HTTP 组件各自具备已证明的安全保证时，在什么条件下整个系统继承这一保证。优先复用 SD、DA、IL、IP、ES、INV 与主线已有的组合定理，评价公开防御主张（K17 等）的充分性、必要性与适用边界，不再扩展 PS 的元理论。PS-II 的核心定义与陈述已冻结，PS-III 只在新文件中工作。
+PS-III 研究协议安全保证的系统组合：多个 HTTP 组件各自具备已证明的安全保证时，在什么条件下整个系统继承这一保证。优先复用 SD、DA、IL、IP、ES、INV 与主线已有的组合定理，评价公开防御主张（K17 等）的充分性、必要性与适用边界，不再扩展 PS 的元理论。PS-II 的核心定义与陈述已冻结，PS-III 只在新文件中工作。PS-III-A 的报告见 [`ps-v5.md`](ps-v5.md)。
