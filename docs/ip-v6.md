@@ -80,6 +80,13 @@ AttrWF (length X) (length Y) R →
 
 这是 `IPBridge.csi_decompose`（`CommitSemIntegrity` = `Boundary` ∧ `LinkT` 的每对在 `Pol` 中）在序列模型中的对应：`Boundary` 对应 `OExists ∧ OUnique`，关系部分对应 `PairsIn`。`IPSeqBridge.seqcsi_not_excl`：`SeqCSI` 允许重复输出与丢弃输入，所以 SD 在 `RequestIntegrity` 中另加 `E2EExclusive` 是必要的。以上只是非形式的对应：本阶段没有导入 SD，正式的对应定理是 IP-IV-B 的任务（第 13 节）。
 
+> **更正（IP-IV-B）。** 上表是非形式的，其中两行不准确，已由 `docs/ip-v7.md` 的正式定理取代：
+>
+> 1. **`OUnique` 行。** 归属 R i p := ∃ j, `Own Hn p j` ∧ s j = Some i 消去了写方标识 j，而 `CommitSemIntegrity` 的唯一性子句要求 j' = j ∧ i' = i。两个不同写方标识可以指向同一来源位置：此时投影的 `OUnique` 成立而 SD 的双重唯一失败（`IPInstance7.proj_loss_sd`、`IPOrigin3.proj_loses`）。精确关系：双重唯一 ⇔ 投影唯一 ∧ 写方唯一（`IPOrigin3.o3unique_iff`）；`WellAnchored` 下两者都自动成立（`IPSDBridge.wa_o3unique`）。正式对应用保留 j 的三元归属 `IPSDBridge.Origin3`。
+> 2. **`OExists` 行。** `E2EOrigin` 强于 `OExists`：它要求同一个来源同时有效且源读方报文在源跳有属主（共享见证，`IPSDBridge.e2e_origin_iff`）；反方向需要 `HopSI H0` 与源有效（`IPSDBridge.oexists_e2e`，两个前提都有反例：`IPInstance7.srcvalid_needed`、`IPInstance7.oexists_not_e2e_anch`）。另外 `RequestIntegrity` 不含 `E2EOrigin`（`IPInstance7.oexists_not_e2e_anch`）。
+>
+> `OExcl` 行是准确的，且无需前提：`IPSDBridge.e2e_exclusive_iff`。`CommitSemIntegrity` 与 `SeqCSI` 的正式对应是 `IPSDBridge.csi_seqcsi_plus` 与 `IPSeqCSI.seqcsi_plus_lists`（`SeqCSI` 加写方唯一），`RequestIntegrity` 的正式对应是 `IPSDBridge.ri_ternary`、`IPSDBridge.ri_binary`、`IPSDBridge.ri_lists`。
+
 ## 3. IP52：出现位置
 
 ```
@@ -312,7 +319,7 @@ Induced X Y R a c := ∃ i j, R i j ∧ X[i] = a ∧ Y[j] = c
 
 **IP-IV-B：SD 边界定义与多消息 IP 的形式对应。**
 
-1. 从 SD 的配置（`H0`、`Hn`、s、`Own`）构造归属关系 R p i := ∃ j, `Own Hn p j` ∧ s j = Some i，在桥接文件中证明：`E2EOrigin` ↔ `OExists`，`CommitSemIntegrity` 的唯一性部分 ↔ `OUnique`，`E2EExclusive` ↔ `OExcl`，`CommitSemIntegrity Pol` ↔ `IPSeqBridge.SeqCSI Pol`（第 2.2 节的非形式对应）。
+1. 从 SD 的配置（`H0`、`Hn`、s、`Own`）构造归属关系 R p i := ∃ j, `Own Hn p j` ∧ s j = Some i，在桥接文件中证明：`E2EOrigin` ↔ `OExists`，`CommitSemIntegrity` 的唯一性部分 ↔ `OUnique`，`E2EExclusive` ↔ `OExcl`，`CommitSemIntegrity Pol` ↔ `IPSeqBridge.SeqCSI Pol`（第 2.2 节的非形式对应）。（更正（IP-IV-B）：前两项与第四项不成立为无条件等价，见第 2.2 节末的更正与 `docs/ip-v7.md`。）
 2. 主线问题（自 IP01 起）：当意图空间包含消息身份、位置与归属后，SD 的边界完整性与内容完整性能否统一表达为某种更一般的意图保持性质？候选做法：把一次执行解释成「(位置, 内容意图)」集合，取在位置上用归属关系、在内容上用 IP-III 授权的混合授权关系，看 `RequestIntegrity` 是否恰为它的某种精确/可靠保持；本阶段的不可表达性定理说明这一推广必须让意图携带位置，否则不可能成功。
 3. 本阶段证明 `SeqCSI` 不含排他性；SD 的 `RequestIntegrity` 另加 `E2EExclusive`。需要确认：在形式对应下，`RequestIntegrity` 是否恰为 `OExists ∧ OUnique ∧ OExcl ∧ PairsIn`，以及结构部分 `HopSI`、`Exclusive` 在序列模型中是否多余。
 
