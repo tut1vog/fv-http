@@ -110,7 +110,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES320）
+## 7. 执行语义 ES（ES01–ES330）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -315,8 +315,17 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXResp.deliv_source` | ES318：验证交付回答路由到该流的唯一已发送最终响应，身份链、方法、正文确定 | ES250 的前提 |
 | `ESXRespWitness.yr_deliv`、`ESXRespWitness.h2_send`、`ESXRespWitness.cvx_normal` | ES319：转换、ES240 层收发、联合模型完整执行（发送、丢弃、交付） | 实例 |
 | `ESXResp.es320` | ES320：跨协议响应转换与交付主定理 | ES250 的前提 |
+| `ESXSync.rpc`、`ESXSync.canon_rpc` | ES321：编解码契约 `Sy`，在途帧的重放 | 契约 `sy_init`、`sy_step` |
+| `ESXSync.CSync` | ES322：重放在途帧结束于与编码器状态相关的状态（不假设两端状态相等） | 同上 |
+| `ESXSync.csync_init` | ES323：初始同步 | 同上 |
+| `ESXSync.pframes_rpc`、`ESXSync.csync_sends` | ES324：发送保持同步 | 同上 |
+| `ESXSync.csync_recv` | ES325、ES326：接收与解码保持同步；多流共享解码器，解码失败重置连接 | 同上 |
+| `ESXSync.csync_lift`、`ESXSync.csync_step2` | ES327：重置、关闭、重开下的隔离，新一代从初始状态开始 | 同上 |
+| `ESXSync.fold_items` | ES328：对计划的完整折叠就是转发响应序列的转换 | 接收端信息判定为 `info_st` |
+| `ESXSyncWitness.hsy_step`、`ESXSyncWitness.hw_frames`、`ESXSyncWitness.hyr_sync` | ES329：一项动态表的有状态编解码；多流交错、连接重开、旧状态失步；联合模型实例 | 实例 |
+| `ESXSync.es330`、`ESXSync.es330_main` | ES330：验证交付的消息是转发响应序列的转换并满足 `RespPreserved`；`Concl330` 加强 ES320 | ES250 的前提、契约、`info_st` |
 
-## 9. 统一不变量框架 INV（INV01–INV210）
+## 9. 统一不变量框架 INV（INV01–INV220）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -424,6 +433,16 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXResp.deliv_source` | INV208：实际交付满足 ES310 路由 | ES250 的前提 |
 | `ESXResp.yinv_reach` | INV209：有限执行保持不变量 | 同上 |
 | `ESXResp.es320` | INV210：ES320 复用 ES230、ES240、ES310 | 同上 |
+| `ESXSync.CSync`、`ESXSync.YSync` | INV211：编解码同步不变式 | ES250 的前提、契约 |
+| `ESXSync.planx`、`ESXSync.itx_in`、`ESXSync.planx_some` | INV212：已编码字段块有唯一来源 | 同上 |
+| `ESXSync.CSync` | INV213：在途字段块保持连接顺序 | 同上 |
+| `ESXSync.rpc_app`、`ESXSync.rpc_sids` | INV214：分段重放不改变解码，DATA 不改变解码器状态 | 无 |
+| `ESXSync.sid_other`、`ESXSync.csync_recv` | INV215：共享解码器不破坏字段归属 | 同上 |
+| `ESXSync.csync_recv`、`ESXSync.csync_lift` | INV216：丢弃与重置路径保持必要的状态更新 | 同上 |
+| `ESXSync.keys_fresh`、`ESXSync.csync_lift` | INV217：新连接代从初始状态开始 | 同上 |
+| `ESXSync.es330` | INV218：交付保持状态码、正文、字段与 trailers | 同上、`info_st` |
+| `ESXSync.ysync_reach` | INV219：有限执行保持不变量 | 同上 |
+| `ESXSync.es330_main` | INV220：接到 ES330 并加强 ES320 | 同上 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
