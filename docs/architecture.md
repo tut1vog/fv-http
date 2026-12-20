@@ -14,6 +14,7 @@
 
 ```mermaid
 flowchart TD
+<!-- BEGIN entry architecture-graph -->
     R["RFC 文本<br/>9110/9112/9113/9114/7541/9204"] -.->|概念：人工形式化 + 规约验证| A["HTTP 协议形式化<br/>Allowed、H2/H3 线格式与状态机"]
     A -->|已证：spec_sound / spec_complete| B["参考语义<br/>可执行 spec、stream"]
     B -->|已证：profile_v1_baseline| C1["Profile v1（冻结）"]
@@ -37,15 +38,21 @@ flowchart TD
     X["现实中的走私类别<br/>RFC、CWE、PortSwigger、学术文献"] -.->|概念：条件对应（C 级），专家审阅待做 O2-r| H
     X -.->|概念：PS01 主张整理与 PS02 分类| PS
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
+<!-- END entry architecture-graph -->
 ```
 
 ## 2. 逐条关系
 
+<!-- BEGIN entry architecture-relations -->
 | 关系 | 性质 | 依据 | 说明 |
 | --- | --- | --- | --- |
 | RFC 文本 → 协议形式化 | 概念 | `docs/rfc-requirements.md`、`docs/rfc-coverage.md`、`docs/validation.md`（ABNF 等价、RFC 示例、按文法生成）、`validation/xcheck/` | RFC 是自然语言，形式化的忠实性只能靠核对与用例对照 |
 | 协议形式化 → 参考语义 | 已证 | `Main.spec_sound`、`Main.spec_complete`、`Ambiguity.allowed_accept_iff`、`Ambiguity.req_unique` | 可执行解析器留在 RFC 关系 `Allowed` 内；接受分支上 `Allowed` 恰好是 profile 的并。拒绝分支上 `Allowed` 有意更宽（`allowed_reject_not_complete`） |
 | 外部协议安全主张 → 参考语义 | 已证（模型内的数学成分）；概念（主张的分类与语境） | `PSH1.h1_coaccept_unique`、`PSH1.ps1_conditional_framing`、`PSH1.ps1_ambiguity_needs_uncovered`、`PSDefs.coaccept_unique_join` | PS-I：Kettle *HTTP/1.1 Must Die* 的 20 条主张中，范围内的数学成分与模型全部相容；RFC 允许的选择在共同接受时不产生边界歧义，条件是每个读方被某个 profile 覆盖（O9），见 [`ps-v1.md`](ps-v1.md) |
+| 规范允许的读方 → profile（安全归属） | 已证（相对 `Allowed`）；概念（`Allowed` 与 RFC 原文的对应） | `PSH1Conform.rfc_reader_covered`、`PSH1Conform.h1_intrinsic_framing`、`PSConform.down_transfer2` | PS-II-A：符合 `Allowed` 的读方都在某个 profile 之下，PS-I 的分帧结论因此是相对 `Allowed` 的内在分帧性质，归属于 RFC MUST 级需要额外的覆盖证明或充分性假设；nginx、HAProxy 函数模型不被覆盖（`ngx_not_covered`、`hap_not_covered`），见 [`ps-v2.md`](ps-v2.md) |
+| 形式义务 → RFC 原文（语义充分性） | 已证（翻译关系与迁移方向）；`UNKNOWN`（`Allowed` 与 MUST 级符合集合、K05 的两个解释点） | `PSAdequacy.unrep_no_exact`、`PSAdequacy.should_robust_iff_must`、`PSH1Adequacy.ob82_strong`、`PSH1Adequacy.expect_full_not_intrinsic_rfc82`、`PSH1Adequacy.must_framing_if_bridge` | PS-II-B：`ob82` 是 RFC 9110 §7.5 的强化翻译，触发与例外在 Expect 载体上不可表达，按原文 Expect 的保证不是内在的；`ob100` 在服务器动作字母表上等价；`Allowed` 相对 MUST 级是强化翻译的候选，见 [`ps-v3.md`](ps-v3.md) |
+| 模型观察 → 可实现的完整行为（抽象充分性） | 已证（相对可实现集合 `W`，`W` 为参数）；外部义务（具体完整行为是否可实现） | `PSRealize.expressible_iff`、`PSRealize.dia_guarantee`、`PFExpress.Expressible`、`PSH1Realize.r82_unrep_w` | PS-II-C：可表达 ⇔ 在可实现观察类上恒定；PS-II-B 的不可表达与不内在结论各自依赖的可实现完整行为被写成显式前提，见 [`ps-v4.md`](ps-v4.md) |
+| 局部保证 → 系统保证（组合） | 已证充分条件（写出类闭合、读方忠实、`Keeps`）；`Keeps` 对所有满足前提的跳必要；n 跳 HTTP 实例 `UNKNOWN` | `PSCompose.integ_policy`、`PSCompose.keeps_iff_all_hops`、`PSCompose.integ_comp`、`PSH1Compose.integ_iff_nosmuggle`（[`ps-v5.md`](ps-v5.md)） |
 | 参考语义 → Profile v1 | 已证 | `ProfileV1.profile_v1_baseline` | 五个命题（辨识、代数、覆盖、抽象、限制），接口与语义按哈希冻结（`docs/profile-v1-freeze.txt`） |
 | Profile v1 → Profile v2 | 已证 | `ProfileV2.profile_v2_baseline` | 七个命题；扩展参考 `ext_model` 在残差类别上用残差读取器，其余输入用 v1 的 `spec`（`docs/profile-research-summary.md` 第 2 节） |
 | 实现函数模型 → Profile | 已证 | `NgxChunked.ngx_refines`、`ngx_headers_refines`、`hap_req_agree`、`node_req_agree`、`pg_default_agree` 等（[`theorems.md`](theorems.md) 第 3 节） | 函数模型对 profile 的全称精化（等级 L3） |
@@ -79,7 +86,8 @@ flowchart TD
 | 完整缓冲 → 流式转发与前缀语义 | 已证（正常完成路径）：五个执行事实分开；前缀翻译合同是独立前提，首部决定的翻译满足，content-length 原样复制的 `serialize` 是实例，`t_base`（ES250 所用）与 `t_merge` 不满足；写入 ≼ 翻译 ≼ 已接收前缀的翻译，连接字节只延长、来源确定；正常完成时与完整缓冲观察等价；写入可超前于最终验证（边界）；没有中止、提前响应，与 ES250 只有条件对应 | `ESStream.es280`、`ESStream.hdet_contract`、`ESStream.cstream_src`、`ESStream.obs_equiv`、`ESStreamH2.verbatim_contract`、`ESStreamH2.base_not_prefixc`、`ESStreamH2.es279`、`ESStreamH2.stream_outruns` | 见 `docs/execution-semantics-v28.md`、`docs/inv-v17.md` |
 | 流式转发 → 部分写入、中止与连接生命周期 | 已证（保守策略，条件性）：前缀保持、前缀可实现性（增量验证维持）与中止安全分开；后端用独立读取器提交，状态中没有“后端提交 ⇒ 前端合法”，它是六条合同下的定理；中止的请求输出冻结、是所在连接代的最后一个，字节是合法翻译的真前缀或完整翻译；关闭的代不再改变，新请求只进入当前代；扣留与关闭各自必要；正常路径投影回 ES280 | `ESStreamLife.es290`、`ESStreamLife.backend_commit_sound`、`ESStreamLife.abort_shape`、`ESStreamLife.closed_frozen`、`ESStreamLife.inv180`、`ESStreamLifeH2.es290_h2`、`ESStreamLifeH2.no_withhold_commit`、`ESStreamLifeH2.no_close_misattribution` | 见 `docs/execution-semantics-v29.md`、`docs/inv-v18.md`；没有重试、恢复、提前响应与活性 |
 | 流式请求 → 后端响应的联合生命周期 | 已证（保守策略，条件性）：五个事件分开，必要次序是定理，其余可交错；提前响应在提交之前、回答后那一代冻结且不复用；每个投递的响应属于唯一的请求；三层观察等价各有条件；流式与完整缓冲的一般等价不成立，界线是提前响应时请求是否已通过最终验证；请求侧仍满足 ES290；实例 `IVFin` 已证 | `ESStreamResp.es300`、`ESStreamResp.deliv_owner`、`ESStreamResp.early_frozen`、`ESStreamResp.es298`、`ESStreamResp.fb_early_validated`、`ESStreamResp.inv190`、`ESStreamRespH2.es300_h2`、`ESStreamRespH2.es299_boundary`、`ESStreamLifeH2.ivfin2` | 见 `docs/execution-semantics-v30.md`、`docs/inv-v19.md`；没有活性、流水线与响应的 HTTP/2 映射 |
-| HTTP/1.1 响应 → HTTP/2 原始流的身份与路由 | 已证（完整缓冲联合模型上的正常响应；流式模型上的提前响应）：路由只读代理记录，由前向身份链推出；同流 ⇔ 同客户端 ⇔ 同后端位置；每流至多一个最终响应，信息响应先行；归属、可投递性、投递分开，终止的流不再投递；多后端连接互相隔离、同连接有序；提前响应不产生提交事实 | `ESXRoute.es310`、`ESXRoute.route_chain`、`ESXRoute.route_iff`、`ESXRoute.route_final_unique`、`ESXRoute.term_no_delivery`、`ESXRoute.fwd_isolation`、`ESStreamRoute.early_route`、`ESXRouteWitness.xr_run`、`ESStreamRouteH2.es309_stream` | 见 `docs/execution-semantics-v31.md`、`docs/inv-v20.md`；没有响应字段翻译与 HTTP/2 分帧（ES-VI-E3-B），流式模型的流号未与帧层相连 |
+| HTTP/1.1 响应 → HTTP/2 原始流的身份与路由 | 已证（完整缓冲联合模型上的正常响应；流式模型上的提前响应）：路由只读代理记录，由前向身份链推出；同流 ⇔ 同客户端 ⇔ 同后端位置；每流至多一个最终响应，信息响应先行；归属、可投递性、投递分开，终止的流不再投递；多后端连接互相隔离、同连接有序；提前响应不产生提交事实 | `ESXRoute.es310`、`ESXRoute.route_chain`、`ESXRoute.route_iff`、`ESXRoute.route_final_unique`、`ESXRoute.term_no_delivery`、`ESXRoute.fwd_isolation`、`ESStreamRoute.early_route`、`ESXRouteWitness.xr_run`、`ESStreamRouteH2.es309_stream` | 见 `docs/execution-semantics-v31.md`、`docs/inv-v20.md`；响应转换与实际发送见下一行；流式模型的流号未与帧层相连 |
+| 跨协议响应转换、分帧与实际交付 | 已证（完整缓冲联合模型）：转换按原始请求的方法，保持关系独立定义；规范分帧复用 ES230；用 ES240 的发送步骤发到目标流；验证交付 ⇒ 路由、来源、方法、正文正确；两条路径共用响应来源接口 | `ESXResp.es320`、`ESXResp.deliv_source`、`ESRespConv.cv_preserved`、`ESRespConv.cv_realize`、`ESRespSrc.fb_source`、`ESRespSrc.st_source`、`ESXRespWitness.yr_deliv` | 见 `docs/execution-semantics-v32.md`、`docs/inv-v21.md`；交付字段块等于转换结果依赖编码与解码状态同步（桥接义务）；流式路径未连到帧（ES-VI-F）；不证最终交付 |
 | 执行模型 → 统一不变量框架 INV | 已证（`PStep`、`QStep`、`RStep`、`ZStep`、共享模型、统一模型、响应模型已接入） | `INVPool.pinv_ind`、`INVPool.res_fwdsim`、`INVPool.res_ids_inv`、`ESShare.share_inv`、`INVRetry.safe_logical_amo_inv`、`INVEvent.trace_transfer` | 已有的初态与一步引理成为框架的局部义务；资源池性质经模拟迁移；INV-II 的模拟复合、多投影联合迁移与观察相容用于统一模型（`docs/inv-v2.md`）；INV-III 的事件对应与观察迹迁移用于响应模型（`docs/inv-v3.md`）；INV-IV 的多段对应复合用于生成来源（`docs/inv-v4.md`）；INV-V 的区间来源与模拟复合用于响应字节流（`docs/inv-v5.md`）；INV-VI 的义务状态用于 `ESClose`、`ESAbort` 与字节层生命周期（`docs/inv-v6.md`）；INV-VII 的两阶段义务与联合不变量 `JInv` 用于字节层联合执行，是 ES180 的第一项（`docs/inv-v7.md`）；INV-VIII 的多流联合不变量 `MInv` 用于多路复用模型，是 ES190 的第一项（`docs/inv-v8.md`）；其余 ES 模型的接入成本见 `docs/inv-v1.md` 第 7 节 |
 | 执行语义 → 现实调度 | 待证（外部义务 O10） | `docs/execution-semantics-v6.md` 第 11 节、`docs/execution-semantics-v8.md` 第 9 节 | 无连接池、同一连接上的重试、响应驱动的调度；观察信息按可信建模 |
 | SD v1.0 → 安全性质 | 已证 | `SDConsolidate.h1_msg_boundary`、`SDCore.no_smuggling_iff`、`SDAudit.boundary_not_integrity`、`SDConsolidate.ri_general` | 走私是请求完整性违反的真子类（`SDConsolidate.corruption_strict`） |
@@ -104,9 +112,11 @@ flowchart TD
 | 意图保持 IP v1.0 总结与冻结 | 冻结（IP-VI-B：无新证明） | `IPLinearBridge.ri_linear`、`IPXUnify.ipu_h2`、`IPXUnify.ipu_h3`；[`intent-preservation-summary.md`](intent-preservation-summary.md) | 核心结论、信息损失表、假设审计与开放问题登记；`theories/IP*.v` 按文件哈希冻结（`docs/ip-v1-freeze.txt`） |
 | 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
+<!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
 
+<!-- BEGIN entry architecture-frozen -->
 | 研究线 | 冻结清单 | 检查 |
 | --- | --- | --- |
 | Profile v1 | `docs/profile-v1-freeze.txt` | `scripts/check-profile-v1.py` |
@@ -116,6 +126,7 @@ flowchart TD
 | IP v1.0 | `docs/ip-v1-freeze.txt`（54 个 `theories/IP*.v` 的字节哈希、1139 条结论名单） | `scripts/check-ip.sh`（调用 `scripts/ip-freeze.py`） |
 | IL v1.0 | `docs/il-v1-freeze.txt`（28 个核心定义与 `theories/ILConsolidate.v` 的 28 条主定理陈述，沿 IL 定义传递展开，283 段文本的 SHA-256；证明不冻结） | `scripts/check-il.sh`（调用 `scripts/il-freeze.py`） |
 | EV 协议（v1、v2、v3）、事实基准（含外部知识基准）、对照、逐条来源、主张、定理范围、修复条目与贡献、各轮次的主张快照与已冻结的评价轮次 | `evidence/ev/freeze.json` | `scripts/check-ev.py` |
+<!-- END entry architecture-frozen -->
 
 冻结的定义只增不改。DA 与 ES 都在 SD v1.0 之上新增结论，没有改动冻结定义（`check-da.sh`、`check-es.sh` 会再跑一次 `sd-freeze.py --check`）。IP v1.0 的冻结比定义冻结更严：`theories/IP*.v` 的任何字节改变或新增 IP 文件都会让 `check-ip.sh` 失败，只能经 `scripts/ip-freeze.py --write` 有意解冻。
 

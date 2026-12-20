@@ -6,6 +6,7 @@
 - 表中每个 `模块.名字` 由 `scripts/check-readme-theorems.py` 在 CI 中核对：名字必须在该模块中有定义。附录 A 的 `coq` 代码块与 README 中的陈述，由同一脚本与源码逐条比对。
 - 「条件」一列写定理的实质前提。写「—」的是无前提的结论或具体实例；完整陈述以源码为准。
 
+<!-- BEGIN entry theorems-lines -->
 ## 1. HTTP/1.1 主规范与参考语义
 
 | 定理 | 结论 | 条件 |
@@ -109,7 +110,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES310）
+## 7. 执行语义 ES（ES01–ES320）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -304,8 +305,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXRoute.fwd_isolation` | ES308：不同后端位置去不同的流，同连接同代按序 | ES250 的前提 |
 | `ESXRouteWitness.xr_run`、`ESStreamRouteH2.es309_stream` | ES309：多流乱序响应与流重置；提前响应、中止与重新打开的代 | 实例 |
 | `ESXRoute.es310` | ES310：跨协议响应路由主定理 | ES250 的前提 |
+| `ESRespConv.cv_info`、`ESRespConv.cv_final`、`ESRespConv.cv_seq` | ES311：HTTP/1.1 → HTTP/2 响应转换（部分函数，按原始方法） | 定义 |
+| `ESRespConv.cv_status` | ES312：`:status` 是 HTTP/1.1 状态码 | 无 |
+| `ESRespConv.kept_up` | ES313：保留字段与 hop-by-hop 丢弃 | 无 |
+| `ESRespConv.norm_cvb`、`ESRespConv.cv_frames_body` | ES314：正文原样或按无内容规则为空；DATA 拼接即正文 | 无 |
+| `ESRespConv.cv_head`、`ESRespConv.cv_none` | ES315：HEAD 无正文；101、CONNECT 的 2xx 无翻译 | 无 |
+| `ESRespConv.cv_preserved`、`ESRespConv.cv_valid` | ES316：转换满足独立定义的 `RespPreserved`，结果合法 | 无 |
+| `ESRespConv.cv_realize` | ES317：规范分帧重组回转换结果 | 编码与解码状态一致 |
+| `ESXResp.deliv_source` | ES318：验证交付回答路由到该流的唯一已发送最终响应，身份链、方法、正文确定 | ES250 的前提 |
+| `ESXRespWitness.yr_deliv`、`ESXRespWitness.h2_send`、`ESXRespWitness.cvx_normal` | ES319：转换、ES240 层收发、联合模型完整执行（发送、丢弃、交付） | 实例 |
+| `ESXResp.es320` | ES320：跨协议响应转换与交付主定理 | ES250 的前提 |
 
-## 9. 统一不变量框架 INV（INV01–INV200）
+## 9. 统一不变量框架 INV（INV01–INV210）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -403,6 +414,16 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXRoute.fwd_isolation` | INV198：跨连接与跨代隔离 | 同上 |
 | `ESXRoute.xrinv_reach`、`ESStreamRoute.srinv_reach` | INV199：有限执行保持不变量 | 同上 |
 | `ESXRoute.es310` | INV200：接入 ES310，复用 `XInv` | 同上 |
+| `ESXResp.YInv`、`ESXResp.yinv_init` | INV201：转发、发送与帧日志的联合不变量 | ES250 的前提 |
+| `ESXResp.sends_run`、`ESXResp.gen_key` | INV202：发送保持提交身份与流身份 | 同上 |
+| `ESRespConv.cv_status` | INV203：状态码保持 | 无 |
+| `ESRespConv.kept_up` | INV204：保留字段保持 | 无 |
+| `ESRespConv.cv_frames_body`、`ESXResp.deliv_source` | INV205：正文与长度保持 | ES250 的前提 |
+| `ESRespConv.cv_head`、`ESRespConv.cv_none` | INV206：特殊响应遵守方法上下文 | 无 |
+| `ESRespConv.cv_realize` | INV207：分帧不改变内容 | 编码与解码状态一致 |
+| `ESXResp.deliv_source` | INV208：实际交付满足 ES310 路由 | ES250 的前提 |
+| `ESXResp.yinv_reach` | INV209：有限执行保持不变量 | 同上 |
+| `ESXResp.es320` | INV210：ES320 复用 ES230、ES240、ES310 | 同上 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
@@ -881,6 +902,87 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSH1.ps1_conditional_framing` | 条件分帧定理：两个读法都被某个 profile 覆盖的接收方共同接受唯一，且请求序列可比 | 两个读方各自 `Covered`（模型覆盖前提） |
 | `PSH1.ps1_ambiguity_needs_uncovered` | 两个接收方之间的边界歧义或语义差异，意味着不是两方都被覆盖 | — |
 | `PSH1.cl0_reader_not_covered` | 覆盖前提非平凡：CL.0 偏差读方与 `strict` 存在边界歧义，不被任何 profile 覆盖 | — |
+
+## 12. 协议安全基础 PS-II-A（PS11–PS20）
+
+见 [`ps-v2.md`](ps-v2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSConform.full_conf_must`、`PSConform.may_irrelevant` | MUST+SHOULD 符合蕴含 MUST 符合；MAY 与未规定不改变符合的行为集合 | — |
+| `PSConform.model_transfer`、`PSConform.impl_transfer` | S ⊆ M（或 I ⊆ M）且 M ⊨ φ ⇒ S ⊨ φ（I ⊨ φ），由 `PFTransfer.safe_transfer` 得到 | — |
+| `PSConform.under_no_transfer` | M ⊆ S 且 M ⊨ φ 推不出 S ⊨ φ | — |
+| `PSConform.down_transfer2` | S 在 M 的向下闭包内、性质反单调时，配对性质从 M 迁移到 S | 性质反单调 |
+| `PSConform.intrinsic_conditional`、`conditional_true`、`conditional_not_intrinsic` | 内在 ⇒ 条件；合同恒真时等价；条件推不出内在 | — |
+| `PSConform.impl_from_conditional`、`impl_not_intrinsic` | 实现在 S ∩ C 内时继承条件保证；实现安全推不出内在 | — |
+| `PSConform.intrinsic_level`、`level_not_intrinsic` | MUST 级内在 ⇒ MUST+SHOULD 级内在，逆不成立 | — |
+| `PSConform.coagree_not_transitive` | 与同一参考读方共同接受一致，不能传递到两个读方之间 | — |
+| `PSH1Conform.rfc_reader_covered`、`lenient_not_rfc_reader` | 符合 `Allowed` 的读方被覆盖；被覆盖不推出符合 | — |
+| `PSH1Conform.h1_intrinsic_framing` | 任意两个符合 `Allowed` 的请求读方共同接受唯一、请求序列可比。这是相对 `Allowed` 的内在分帧性质；归属于 RFC MUST 级符合性需要额外的规范覆盖证明或充分性假设（PS-F05） | 两个读方符合 `Allowed` |
+| `PSH1Conform.rfc_reject_breaks_model_property` | fv-http 上的不足近似：每个 profile 都接受的输入，符合 `Allowed` 的读方可以拒绝 | — |
+| `PSH1Conform.acceptbound_below`、`below_acceptbound` | `AcceptBound` 与 `BoundaryAgree` 一起推出后端在该 profile 之下；在其之下推出 `AcceptBound` | — |
+| `PSH1Conform.ngx_not_covered`、`hap_not_covered`、`ngx_not_accept_conform` | nginx、HAProxy 函数模型不被任何 profile 覆盖；nginx 不符合 `Allowed` 的接受分支 | — |
+| `PSH1Conform.ngx_coagree` | nginx 与同意其选择的 profile 共同接受时读法相同 | `ngx_agree_profile` |
+| `PSH1Conform.expect_intrinsic_full`、`expect_not_intrinsic_must`、`expect_conditional_must`、`expect_level` | Expect/100-continue：任意时机下后端读到客户端完整发出请求的前缀，在 `LFull`（强化合同 `ob82` 读法）下内在，在 MUST 级不内在，在 MUST 级加合同「客户端继续发送」后成立。`ob82` 强于 RFC 9110 §7.5 原文，`expect_level` 不是 RFC 的 MUST/SHOULD 分界（PS-F06，见第 13 节） | 三条义务的表（#82 的强化版本、#100、写出谓词） |
+| `PSH1Conform.expect_sender_not_enough` | 发送方完全符合、接收方违反 #100 时不成立 | — |
+| `PSH1Conform.rfc_accept_diff`、`cl0_not_rfc` | S 内存在语言不同的读方；PS-I 的 CL.0 读方不符合 `Allowed` | — |
+
+## 13. 协议安全基础 PS-II-B（PS21–PS30）
+
+见 [`ps-v3.md`](ps-v3.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSAdequacy.drop_trig_stronger`、`drop_exc_stronger`、`drop_trig_strict`、`drop_exc_strict` | 去掉 RFC 要求的触发条件或例外得到更强的义务；存在不触发（或例外）且不履行的行为时严格更强 | — |
+| `PSAdequacy.sysconfj_none`、`sysconfj_all`、`sysconfj_between` | SHOULD 的合理理由作为未知参数 `J`：`J` 恒假是 `LFull`，恒真是 `LMust`，任意 `J` 介于两者之间 | — |
+| `PSAdequacy.should_robust_iff_must`、`should_contract_iff_full` | 对所有不受约束的理由谓词 `J` 均成立的保证等价于 MUST 级保证（现实中哪些理由合理需要 `Admissible J` 假设，PS-F07）；`J` 恒假时恰是 `LFull` 保证 | — |
+| `PSAdequacy.trel_unique`、`trel_cases` | 等价、强化、弱化、不可比两两互斥，两个包含方向判定后恰有一种成立 | 包含关系可判定（`trel_cases`） |
+| `PSAdequacy.unrep_no_exact`、`unrep_true_weak`、`unrep_false_strong` | 不可表达（UNREPRESENTABLE）时不存在等价翻译；默认取真是弱化，默认取假是强化 | `Unrep` |
+| `PSAdequacy.box_greatest`、`dia_least`、`unrep_box_strong`、`unrep_dia_weak`、`rep_box_exact` | 必然像是最大的强化翻译，可能像是最小的弱化翻译；不可表达时二者都严格，可表达时必然像等价 | — |
+| `PSAdequacy.exact_transfer`、`weak_transfer`、`strong_gap_transfer`、`strong_witness_transfer` | 安全性质沿等价与弱化迁移；强化时当且仅当差集上也成立才迁移；见证沿强化迁移 | — |
+| `PSAdequacy.strong_no_transfer`、`incomp_no_transfer`、`weak_witness_no_transfer` | 强化、不可比不迁移安全性质；弱化不迁移见证 | — |
+| `PSAdequacy.sysconf_mono` | 逐条强化义务（角色、强度不变）得到更小的符合集合 | — |
+| `PSH1Adequacy.r82_unrep`、`ob82_box`、`ob82_strong`、`r82_dia_true` | RFC 9110 §7.5（#82）的触发与例外在 `xbeh` 上不可表达；`ob82` 恰是 #82 的必然像，严格更强；可能像平凡 | — |
+| `PSH1Adequacy.expect_full_not_intrinsic_rfc82`、`expect_intrinsic_needs_strengthening` | 在自由上下文及三条义务的形式模型中，按原文 #82，Expect 的保证在 MUST+SHOULD 级也不是内在的（对可实现执行与完整 RFC 义务集合为 `UNKNOWN`，PS-F12）；PS-II-A 的 `expect_intrinsic_full` 依赖强化 | 三条义务的表，#82 按原文 |
+| `PSH1Adequacy.expect_conditional_triggered`、`expect_conditional_noreuse`、`noreuse_weaker`、`noreuse_not_from_rfc82` | 每条请求都触发 #82 且无相反指示时成立；证明实际只需「截断后不复用连接」，它严格弱于 `ob82`，且不由原文 #82 推出 | `Triggered` 或 `NoReuse` |
+| `PSH1Adequacy.sender_not_enough_rfc82`、`expect_not_should_robust` | 「只有发送方符合不够」迁移到原文 #82；Expect 的保证不是对所有不受约束的理由谓词都稳健（不说明存在现实中合理的例外） | — |
+| `PSH1Adequacy.ob100_alphabet`、`skip_nocontent`、`skip_none` | `ob100` 在服务器动作字母表上等价于 RFC 9112 §9.3（#100）；对无内容请求，跳过与读取在后端不可区分 | — |
+| `PSH1Adequacy.must_framing_if_bridge`、`must_framing_if_covered`、`bridge_needed` | 任意读方集合包含于 `RfcReader`（或 `Covered`）时 PS-I 分帧结论成立；这一包含不是自动的 | 桥梁包含 |
+| `PSH1Adequacy.allowed_rejects_ungrammatical`、`rfc_reader_should_choice` | `Allowed` 拒绝 RFC 只以 SHOULD 要求拒绝的非文法输入；`RfcReader` 含采用 SHOULD 视为错误之选择的读方 | — |
+
+## 14. 协议安全基础 PS-II-C（PS31–PS40）
+
+见 [`ps-v4.md`](ps-v4.md)。PS-II 的核心定理索引、依赖图与冻结见 [`ps-ii.md`](ps-ii.md)。`W` 是可实现完整行为集合的参数。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSRealize.expressible_iff`、`const_box_expresses` | 规范性质在可实现行为上可由载体谓词精确表达（PF 的 `Expressible`），当且仅当它在每个可实现观察类上恒定；此时 `BoxW` 就是精确翻译 | — |
+| `PSRealize.unrepw_iff_split`、`unrepw_not_expressible`、`free_unrep_iff`、`free_const_observable` | 不可表达等价于存在分裂的可实现观察；`W` 取全集时回到 PS-II-B 的 `Unrep` 与 PF 的 `Observable` | — |
+| `PSRealize.box_free_w`、`dia_w_free` | 自由 `Box` ⊆ `BoxW`，`DiaW` ⊆ 自由 `Dia` | — |
+| `PSRealize.box_vacuous`、`dia_empty`、`box_dia_img`、`boxne_dia` | 没有可实现行为的观察上 `BoxW` 空真、`DiaW` 为假；在可实现观察上 `BoxW` 蕴含 `DiaW` | `Img b`（后两条） |
+| `PSRealize.factor_finer`、`finer_refl`、`finer_trans` | 观察精化是预序；由函数得到的观察更粗 | — |
+| `PSRealize.const_finer`、`unrepw_coarser`、`const_restrict`、`unrepw_enlarge`、`coarser_loses`、`restrict_gains` | 可表达性沿观察变细、`W` 变小迁移，不可表达性反向迁移；反方向都不成立 | `Finer` 或 `W' ⊆ W` |
+| `PSRealize.box_split_excl`、`notdia_split_excl`、`box_notdia_excl`、`trichotomy_dec` | 可实现观察上 `BoxW`、`¬DiaW`、`Split` 两两互斥；三者完备需要显式可判定前提（构造性逻辑下不能一般证明） | 可判定前提（`trichotomy_dec`） |
+| `PSRealize.dia_guarantee`、`box_witness`、`guarantee_restrict`、`witness_restrict_lost` | 对可实现规范行为的载体保证恰是 `DiaW` 上的保证；可实现观察上的 `BoxW` 违反给出见证；缩小 `W` 保持保证、可能丢失见证 | `Img b`（见证） |
+| `PSRealize.must_adm_robust`、`adm_robust_full`、`adm_robust_must`、`adm_none_full` | 相对显式可接受理由 `Adm` 的 SHOULD 稳健保证介于 MUST 级与 `LFull` 级之间；接受恒真理由时恰是 MUST 级 | `Adm` |
+| `PSH1Realize.r82_unrep_w`、`r82_const_quiet`、`r82_const_triggered` | 两个指定完整行为可实现足以推出 #82 在 `xbeh` 上不可表达（充分条件，不是必要条件）；`W` 中从不在发送期间收到响应，或每条都触发且无相反指示时可表达 | 可实现性前提 |
+| `PSH1Realize.ob82_boxw`、`boxw_ob82`、`r82_diaw` | `ob82 ⊆ BoxW`；在 `(b, ctx_loud)` 可实现处相等；在 `(b, ctx_quiet)` 可实现处 `DiaW` 为真 | 可实现性前提 |
+| `PSH1Realize.expect_rfc82_not_intrinsic_w`、`expect_intrinsic_triggered_w` | `(xb_abort, ctx_quiet)` 可实现足以推出按原文 #82 的 Expect 保证不内在；`W` 中每条都触发且无相反指示时保证成立 | 可实现性前提 |
+
+## 15. 协议安全基础 PS-III-A（PS41–PS50）
+
+见 [`ps-v5.md`](ps-v5.md)。与协议无关的组合词汇在 `PSCompose`，HTTP/1.1 实例在 `PSH1Compose`；后者只是已有定理的重述。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSCompose.integ_policy`、`contract_compose` | 后端在写出类 `W` 上有 `Integ W R h`、关系 `R` 把策略 `P` 带到 `P'`（`Keeps`）时，前端逐条满足 `P` 推出后端观察逐条满足 `P'` | 前端写出在 `W` 中 |
+| `PSCompose.keeps_needed`、`keeps_iff_all_hops` | 「每个满足 `Integ W R` 的跳都保持策略」⇔ `R` 在 `W` 上把 `P` 带到 `P'` | 消息类型上相等可判定 |
+| `PSCompose.integ_not_policy`、`first_only_not_policy`、`contract_needs_class`、`contract_needs_keeps` | `Integ` 单独不保持策略；只检查首条不够；去掉写出类或 `Keeps` 条件后组合失败 | 见证（`bool`） |
+| `PSCompose.integ_comp`、`prefixr_comp`、`integ_chain`、`policy_chain` | 第一跳输出落在第二跳写出类中（`Outputs`）时，`Integ` 沿链组合，关系为 `IPCompose.comp`；有限链上关系自反传递时同样成立 | `Outputs` |
+| `PSCompose.integ_comp_needs_outputs` | 两跳各自有 `Integ`，缺少 `Outputs` 时链不再有 `Integ` | 见证（`bool`） |
+| `PSH1Compose.integ_iff_nosmuggle`、`integ_of_compose` | `Refine.NoSmuggle F be` 恰是对每个燃料的 `Integ F (是其视图)`；`Refine.compose` 的这一形式 | — |
+| `PSH1Compose.host_integ_spec`、`host_integ_ngx`、`validation_each_safe_integ`、`host_policy_scope` | `TwoHop.pair_hosts` 是 Host 关系上的 `Integ`；`validation_each_safe` 由 `integ_policy` 推出，只覆盖 Host 校验性质 | `qw_ok_ctl` |
+<!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
 
