@@ -634,9 +634,9 @@ UL 之后 8 条边中 5 条是 L2，其余 3 条的布局障碍已消除，剩�
 
 | 编号 | 内容 | 状态 | 位置 |
 | --- | --- | --- | --- |
-| CL2-01 | 审计 5 条 L2 链接的实例化前置条件与资源一致性 | 未开始 | |
+| CL2-01 | 审计 5 条 L2 链接的实例化前置条件与资源一致性 | 完成：每条边的资源分为全局量、外部全局量、经指针交给的对象、抽象谓词四类（见下表） | `implementations/nginx/sat-matrix.tsv` |
 | CL2-02 | 全局标识符、字符串、结构体的自动一致性检查 | 完成：8 条边都由 CompCert 的 `link` 机器检查；找出并修正头部处理单元引用 `parse_header_line` 私有符号的问题 | `proofs/_shared/LinkProg.v`、`LinkProgReqLine.v`、`LinkProgHeader.v`、`LinkProgChunked.v`，`contract-links.tsv` 的 `prog_link` 列 |
-| CL2-03 | 已链接合同的可满足性见证，写明未覆盖的部分 | 未开始 | |
+| CL2-03 | 已链接合同的可满足性见证，写明未覆盖的部分 | 全局部分完成：CL03、CL06、CL07a、CL04 的全局资源由链接后程序的初始全局量推出（CL05 的被调方不持有全局量）；外部全局量、经指针交给的对象、抽象谓词未覆盖 | `GlobWit.v`、`SatReqLine.v`、`SatHeader.v`，`sat-matrix.tsv`，`compare-shims.py --check` |
 | CL2-04、CL2-05 | 扩充请求行单元的资源表示，完成 CL08a 的 L2 链接 | 未开始（义务见「CL08 的证明义务」） | |
 | CL2-06 至 CL2-08 | 扩充头部处理单元的资源表示与保持条件，完成 CL07b、CL08b | 未开始（义务见「CL07b 的证明义务」「CL08 的证明义务」） | |
 | CL2-09 | 相关单元提升到 `ShimEnv`，回归已有链接 | 未开始 | |
@@ -655,9 +655,44 @@ CompCert 的 Clight 程序链接（`Ctypes.Linker_program`）在下列情况下�
 
 `link` 成功只说明标识符与类型层面一致，不说明合同可满足：CL2-01、CL2-03 处理后者。
 
+### CL2-01、CL2-03：实例化前置条件的资源与全局部分的可满足性
+
+UL06 的空真来自全局部分：调用点处的前置条件（调用方的帧加被调方的前置条件）在同一个全局标识符上持有两段不同的字节。所以先把每条 L2 边在调用点处的资源分成四类，再对第一类给出机器见证：
+
+1. **全局量**：合同在 `gv i` 上持有的、由某个已验证单元定义并初始化的全局变量（字符串、表、格式串、指针数组）。
+2. **外部全局量**：所有已验证单元都只声明 `extern` 的全局量（`ngx_http_core_module`），以及要等配置阶段才赋值的全局量（chunked 过滤器的 `ngx_http_top_request_body_filter`）。
+3. **经指针交给的对象**：请求、连接、缓冲区、内存池、配置数组等，调用方从自己的调用者拿到指针。
+4. **抽象谓词**：`rec`、`K`、`RT`/`RL`/`RS`、`RW`、ghost 记录，链接时按每次调用实例化。
+
+| 边 | 全局量（已有见证） | 未覆盖 |
+| --- | --- | --- |
+| CL03 | `usual`（`parse_spec` 的 `usual_at`）；帧中的 `GLOB` | `CONF`（CL03 中为抽象，CL07a 的实例见下）、`REQ` 与缓冲区、`rec`、`func_ptr' recv_spec` |
+| CL06 | 帧中的 `GLOB`（被调方不持有全局量） | 主机名字节（`REQ` 的缓冲区）、`ngx_pnalloc` 的内存池 |
+| CL07a | `GLOB`；`RCONF` 中的格式串 `ngx_rrh_fmt_closed` | `ngx_http_core_module`（外部）；`r->srv_conf` 的数组与核心服务器配置、`REQ`、`func_ptr' recv_spec`、`R` 实例化的 `rec`、`K` |
+| CL04 | 解析器的 `lowcase` 表与 "HTTP"；帧中的 6 个日志格式串 | `ngx_http_core_module`（外部）；请求字段、缓冲区、连接、`main_conf` 数组；`RT`、`RL`、`RS`、`hh_rep`、`RW`、ghost 记录 |
+| CL05 | 无：`parse_chunked` 的前置条件不持有全局量 | 帧中的 `ngx_http_core_module` 与 `ngx_http_top_request_body_filter` 在副本中零初始化，合同要求过滤器指针是一个函数（读配置时赋值，属于程序初始化，L3）；缓冲区、chunked 上下文与字节 |
+
+见证（CL2-03）的形式：`globvars2pred gv vars` 是 VST 的程序规则（`semax_prog`）交给 `main` 的资源，即链接后程序（CL2-02）全部全局变量的初始值。见证是一条从它出发、经 `Sskip` 到达「全局部分 `* TT`」的 `semax`：
+
+- `SatReqLine.group_vars_eq`：请求行组 5 个程序链接后的全局变量就是 `linked_vars`（`vm_compute`）。
+- `glob_wit_reqline`：这些初始值推出 `GLOB gv`（`usual` 表、错误消息指针数组、8 条消息）与 CL07a 的格式串。
+- `SatHeader.glob_wit_header`：头部组 4 个程序的初始值推出 `lowcase` 表、"HTTP" 与 6 个日志格式串。
+
+证明用 VST 自己的 `process_globals` 把初始数据展开成 `data_at`，再与合同中的谓词逐项对应（`GlobWit.str_cstring`、`four_ptrs`、`data_at_val_eq`）。所以合同中的字符串、表格与 C 初始化逐字节一致，每个全局量只被持有一次。UL06 修正之前，格式串与第一条消息在同一个标识符上内容不同，这样的见证不存在。见证只依赖 VST 的标准公理。
+
+`implementations/nginx/sat-matrix.tsv` 是可满足性矩阵。`compare-shims.py --check` 要求每条 L2/L3 边在矩阵中有一行，其 `global_witness` 是所在单元已审计的 `globvars2pred … Sskip` 陈述；被调方不持有全局量时可以写 `-`，`globals_covered` 须以 `none` 开头。这条检查与公理审计一样在 CI 中运行。
+
+还没有覆盖的部分：
+
+- 外部全局量要等定义它们的模块（或程序初始化）进入验证范围。
+- 经指针交给的对象，在单元层面由调用方的调用者提供，见证要到 CH 的交接链或程序入口才能给出。
+- 抽象谓词按实例化给出，可以取平凡实例，但非平凡实例（如 CL07a 的 `R`）的可满足性依赖调用方的状态。
+
+这三类都是 L3 之前的义务。
+
 ## 检查
 
-- `implementations/nginx/tools/compare-shims.py --check`：CL 的 8 条调用边，结构体布局与已链接定理的审计登记，以及每条边的程序链接引理（`prog_link` 列，CL2-02）。
+- `implementations/nginx/tools/compare-shims.py --check`：CL 的 8 条调用边，结构体布局与已链接定理的审计登记，每条边的程序链接引理（`prog_link` 列，CL2-02），以及 L2 边的全局可满足性见证（`sat-matrix.tsv`，CL2-03）。
 - `implementations/nginx/tools/layout-audit.py`：UL01 的布局矩阵，CI 中与 `implementations/nginx/layout-matrix.tsv` 比对。
 - `scripts/check-assumptions.sh` 的 CH 块：`CallerHandoff` 的 16 条定理都是 `Closed under the global context`；VST 层的 CH 定理（`Verif_process_line_hand`、`PrhHand`、`RbHand`）在各单元的 `result.json` 的 `statements` 里，由 `tools/audit.py` 审计。
 - `scripts/check-assumptions.sh` 的 IC 块：本阶段 38 条定理都是 `Closed under the global context`。

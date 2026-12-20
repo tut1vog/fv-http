@@ -21,7 +21,12 @@ some shared struct differs; `contract`, every shared struct agrees and the
 contracts are not linked yet), or when the column prog_link (CL2-02: a lemma
 that CompCert's linker accepts the caller's and the callee's Clight programs,
 `exists p, link ... = Some p`) is missing at level L1 or above, or names no
-audited statement of that form.  A shim's `#include "x.h"` is read from clight/_shared.
+audited statement of that form; or when an edge at level L2 or L3 has no row
+in sat-matrix.tsv (CL2-03), or the row's global_witness names no audited
+statement of the form `semax ... (globvars2pred ...) Sskip ...` (the linked
+program's initial global variables give the precondition's global part);
+`-` is allowed only with globals_covered saying the precondition holds no
+global.  A shim's `#include "x.h"` is read from clight/_shared.
 usage: tools/compare-shims.py [--check]"""
 import csv, json, os, re, sys
 
@@ -120,4 +125,22 @@ for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimi
                 bad += 1; print(f"  error: level A needs a_reason layout or contract, not {why}")
         elif row.get("a_reason", "-") != "-":
             bad += 1; print("  error: a_reason is only for level A")
+if "--check" in sys.argv:
+    sat = {r["edge"]: r for r in csv.DictReader(open(os.path.join(ROOT, "sat-matrix.tsv")), delimiter="\t")}
+    for row in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv")), delimiter="\t"):
+        if row["level"] not in ("L2", "L3"):
+            continue
+        r = sat.get(row["edge"])
+        if r is None:
+            bad += 1; print(f"{row['edge']}: error: no row in sat-matrix.tsv"); continue
+        if r["global_witness"] == "-":
+            if not r["globals_covered"].startswith("none"):
+                bad += 1; print(f"{row['edge']}: error: no global witness, but globals_covered does not say none")
+            continue
+        j = json.load(open(os.path.join(ROOT, "proofs", r["unit"], "result.json")))
+        t = {x["name"]: x.get("text", "") for x in j.get("statements", [])}.get(r["global_witness"], "")
+        if not ("globvars2pred" in t and "Sskip" in t):
+            bad += 1; print(f"{row['edge']}: error: {r['global_witness']} is not an audited global witness of {r['unit']}")
+        else:
+            print(f"{row['edge']}: global witness {r['global_witness']}")
 sys.exit(1 if bad else 0)
