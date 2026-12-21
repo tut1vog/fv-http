@@ -1,0 +1,44 @@
+# 开发与贡献规范
+
+本文收录 fv-http 的开发规范（原在 README 中）。项目定位与核心贡献见 [`README.md`](README.md)，完整研究成果见 [`docs/results.md`](docs/results.md)。
+
+## 研究范围
+
+- 本仓库仅承载形式化研究及相关验证工作。
+- 允许研究具有现实安全意义的理论问题，并明确说明研究成果的适用范围、证明前提及局限性。
+- 严格区分模型内反例、实现层证据与现实安全结论。
+- 不提交未公开漏洞信息、漏洞利用代码及相关敏感研究材料。
+- 独立开展的应用安全研究由其所属项目自行管理，不构成本仓库的依赖或交付内容。
+
+## 文档维护
+
+- **研究阶段完成时同步入口文档。** 如果新增了核心理论成果、改变了证明边界或者消除了已有局限，就在同一个 PR 中同步更新相关入口文档：[`docs/results.md`](docs/results.md)、[`docs/architecture.md`](docs/architecture.md)、[`docs/theorems.md`](docs/theorems.md)、[`docs/limitations.md`](docs/limitations.md)、[`docs/roadmap.md`](docs/roadmap.md)、[`docs/theory-guide.md`](docs/theory-guide.md)，以及 [`docs/structure.md`](docs/structure.md) 中的文件说明。这样入口文档始终与源码一致，不需要周期性的集中整理。
+- **按研究线增长的内容写在片段文件里。** 上述文档中按研究线增长的列表和表格由 [`docs/entry/`](docs/entry/README.md) 下的片段文件生成：只改自己研究线的片段文件，不要手改生成区域，合并后 main 自动汇总。
+- **README 由人工维护。** 新增研究成果时不修改 README。README 只在项目定位、核心贡献或重大研究结论发生变化时更新，控制在 5,000 个字符以内，不出现内部研究批次编号。CI 会拒绝在 README 中加入生成区域或超出长度（[`docs/entry/README.md`](docs/entry/README.md)）。
+- **定理陈述与源码一致。** README、`docs/results.md` 与 `docs/theorems.md` 的 `coq` 代码块，以及入口文档中的 `模块.名字`，由 `scripts/check-readme-theorems.py` 在 CI 中与源码逐条比对。
+
+## 证明
+
+- `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`）；未完成的证明登记在对应文档中，不以 `Admitted` 留在源码里。
+- 冻结的研究线（见 [`docs/architecture.md`](docs/architecture.md) 的冻结清单）不再修改其定义与陈述，新问题登记为开放问题。
+
+## 构建
+
+```sh
+nix develop                    # Rocq 9.3、stdlib、stdpp、dune、OCaml（版本由 flake.lock 固定）
+dune build                     # 编译全部证明与抽取
+dune test --force              # 回归语料
+scripts/check-assumptions.sh   # 没有 Admitted / 公理；其余检查见 .github/workflows/ci.yml
+
+# 代码层证明（各自的工具链；CompCert 是非自由软件，需要 NIXPKGS_ALLOW_UNFREE=1 --impure）
+nix develop --impure .#nginx   --command make -C implementations/nginx -j3
+nix develop --impure .#haproxy --command make -C implementations/haproxy
+nix develop .#vst --command bash implementations/curl/setup.sh && nix develop .#vst --command make -C implementations/curl
+```
+
+CI 先构建一次，再把各项审计并行跑；三个实现的代码层证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`）从干净检出用各自的工具链构建，不依赖任何其他仓库（[`implementations/README.md`](implementations/README.md)）。代码层证明按目标增量构建：只构建输入指纹没有被 main 上的可信运行验证过的目标，nginx 每个单元一台 Runner；每日定时、手动触发和发布时全量构建（[`docs/ci.md`](docs/ci.md)）。
+
+## 合并前
+
+- 本地至少跑过 `dune build`、`dune test --force`、`scripts/check-assumptions.sh` 与 `python3 scripts/check-readme-theorems.py`（后者之前先 `python3 scripts/entry-docs.py generate`，看完用 `reset --base origin/main` 恢复）。
+- 新增文件在 [`docs/structure.md`](docs/structure.md) 中加一行说明。

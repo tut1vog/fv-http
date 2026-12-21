@@ -3,7 +3,7 @@
 本文是 fv-http 全部研究线的统一定理索引，只收主要结论，不收辅助引理。每条都是关于模型的定理；它们推到真实程序时的等级见 [`assurance.md`](assurance.md)，前提的性质见 [`limitations.md`](limitations.md)，研究线之间的关系见 [`architecture.md`](architecture.md)。
 
 - `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`、`check-sd.sh`、`check-da.sh`、`check-es.sh`、`check-ip.sh`、`check-ps.sh` 逐条 `Print Assumptions`）。
-- 表中每个 `模块.名字` 由 `scripts/check-readme-theorems.py` 在 CI 中核对：名字必须在该模块中有定义。附录 A 的 `coq` 代码块与 README 中的陈述，由同一脚本与源码逐条比对。
+- 表中每个 `模块.名字` 由 `scripts/check-readme-theorems.py` 在 CI 中核对：名字必须在该模块中有定义。附录 A 的 `coq` 代码块与 README、[`results.md`](results.md) 中的陈述，由同一脚本与源码逐条比对。
 - 「条件」一列写定理的实质前提。写「—」的是无前提的结论或具体实例；完整陈述以源码为准。
 
 <!-- BEGIN entry theorems-lines -->

@@ -6,7 +6,9 @@
 - **概念**：设计上的对应。两端之间没有定理，靠定义的写法、人工核对、读源码或测试来支持。
 - **待证**：两端都已形式化，但中间的定理还没有；或者问题本身是外部义务，本仓库不打算用定理覆盖。
 
-核心定理按研究线列在 [`theorems.md`](theorems.md)，已知局限集中在 [`limitations.md`](limitations.md)，阅读顺序见 [`theory-guide.md`](theory-guide.md)。
+核心定理按研究线列在 [`theorems.md`](theorems.md)，完整研究成果见 [`results.md`](results.md)，已知局限集中在 [`limitations.md`](limitations.md)，阅读顺序见 [`theory-guide.md`](theory-guide.md)。
+
+**独立性。** 本仓库是自足的形式化研究项目：所有定理只依赖本仓库的源码与锁定的工具链，从干净检出即可构建与检查，不依赖任何其他研究项目的代码、数据或结论。外部的安全研究可以引用这里的结论，但不构成本仓库的依赖或交付内容。
 
 ## 1. 总图
 

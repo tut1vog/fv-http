@@ -179,7 +179,7 @@ jobs:
       # request and on main before entry-docs.yml has committed them.
       - name: Regenerate the entry documents from docs/entry/
         run: python3 scripts/entry-docs.py generate
-      - name: Theorem statements in README.md and docs/theorems.md match the sources
+      - name: Theorem statements in README.md, docs/results.md and docs/theorems.md match the sources
         run: python3 scripts/check-readme-theorems.py
       - name: EV evidence files and their checker (docs/ev-protocol.md)
         run: |

@@ -1,22 +1,22 @@
 <!-- 主规范、组合与跨研究线的公共内容：入口文档中属于这条研究线的片段。
      scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
 
-<!-- entry readme-proved 300 -->
+<!-- entry results-proved 300 -->
 - 配对、降级（H2/H3 → H1）、WAF、存储转发链上的不走私定理；
 
-<!-- entry readme-proved 400 -->
+<!-- entry results-proved 400 -->
 - 各研究线编号定理的结论：
 
-<!-- entry readme-coverage 100 -->
+<!-- entry results-coverage 100 -->
 - HTTP/2、HTTP/3（RFC 9113、7541、9114、9204）的线格式、帧层、流状态与报文层，以及 H2/H3 → H1 的降级翻译；
 
-<!-- entry readme-coverage 400 -->
+<!-- entry results-coverage 400 -->
 - WAF（ModSecurity v2/v3、Coraza）作为检查器的不绕过定理，缓存（RFC 9111）与缓存键，PortSwigger（James Kettle）desync 工作的逐类映射；
 
-<!-- entry readme-coverage 500 -->
+<!-- entry results-coverage 500 -->
 - 模型中的走私与 bypass 见证（`*_smuggles`、`*_bypass`、`*_witness`）：在模型上可计算，说明某个前提一旦去掉结论就不成立；
 
-<!-- entry readme-coverage 700 -->
+<!-- entry results-coverage 700 -->
 - 独立来源的用例对照：h2spec、gRPC 官方文档与互通测试、RFC 9204 附录 B、RFC 9114 §4.2–§4.3，以及 H3 请求流经 QPACK 解码器连接的组合用例，交给抽取出的模型，不运行任何实现（`validation/xcheck/`）。
 
 <!-- entry roadmap-done 100 -->
@@ -153,7 +153,7 @@
 
 <!-- entry guide-paths 200 -->
 
-1. 仓库根目录的 `README.md`：问题、原创结果、已证与有条件的部分。
+1. 仓库根目录的 `README.md`（项目摘要与核心贡献），以及 [`results.md`](results.md)（完整研究成果、已证与有条件的部分）。
 
 <!-- entry guide-paths 300 -->
 2. [`architecture.md`](architecture.md) 第 1 节的总图。
