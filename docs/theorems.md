@@ -1512,7 +1512,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
 | `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
 
-## 32. Profile 符合性 PC（PC01–PC50）
+## 32. Profile 符合性 PC（PC01–PC60）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
@@ -1548,6 +1548,9 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCNginxHapRun.nginx_hap_witness` | nginx 与 HAProxy 组合有一次两请求转发并提交、留在两侧域内的可达运行 | — |
 | `PCNgxDecide.idec_graph` | nginx 调用方运行得到的每个判定都是 `c_req` 的判定 | 五个局部合同（Host、处理器、`process_request_header`、目标、保活） |
 | `PCNgxDecide.ngx_idec_profile` | 用该判定关系的 nginx 连接模型符合 nginx 组件 Profile | 同上；已提交请求 `Fwdable`；`hostv` 非空 |
+| `PCNgxCover.caller_graph` | nginx 调用方的每个被覆盖判定都等于 `c_req` 的判定 | 五个局部合同；不含 chunked 错误与缓冲区上限 |
+| `PCNgxCover.caller_uncovered` | 不被覆盖的调用方判定恰为 chunked 请求体错误与缓冲区上限 | — |
+| `PCNgxCover.idec_acc11` | 一个 HTTP/1.1 请求经请求行、头部、处理器、`process_request_header`、无请求体与保活决定被转发 | 局部合同取函数模型 |
 
 ## 37. Profile 3.0 P3-III-D1（A01–A10）
 
