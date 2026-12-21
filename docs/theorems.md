@@ -1439,6 +1439,24 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3System.sys_inst` | 非空实例：两个有状态组件、带额外状态的系统，系统精化成立且系统不是无状态的 | — |
 | `P3System.indep_h1`、`P3System.indep_h2`、`P3System.indep_dec`、`P3System.indep_ic`、`P3System.decomp_not_necessary` | 四个前提互相独立；分解不是必要条件 | — |
 | `P3System.p3_system_baseline` | 以上结论的汇总 | — |
+
+## 35. Profile 3.0 P3-F06、P3-III-C1（P361–P370）
+
+见 [`p3-v7.md`](p3-v7.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Own.strictown_product`、`P3Own.seq_strictown` | 严格状态所有权下系统状态与组件状态的乘积一一对应；组合对象的分解是严格所有权 | — |
+| `P3Own.sys_indep_not_jointinj`、`P3Own.diag_jointinj_not_indep`、`P3Own.diag_refines` | 行为分解不推出联合单射或状态独立，二者互不蕴含；系统精化定理不需要它们 | — |
+| `P3Codec.codec_stepsim`、`P3Codec.codec_identity`、`P3Codec.codec_complete`、`P3Codec.codec_eq` | 编解码组合与合法输入上的恒等对象轨迹等价，模拟关系是同步关系 | `SyncOn`（ES 的 `c_sy_init`、`c_sy_step`，`P3Codec.es_sync`） |
+| `P3Codec.sync_reach` | 可达状态都满足同步关系 | `SyncOn` |
+| `P3Codec.sync_of_components`、`P3Codec.es_fields_of_sync`、`P3Codec.witness_components` | 编码器、解码器各自对照共同表语义的合同与初始表一致推出同步；同步给出 ES 两个字段的原式 | 合法性覆盖全部字段块（`es_fields_of_sync`） |
+| `P3Codec.witness_codec_eq`、`P3Codec.sync_init_needed` | 单项动态表编解码器满足等价；初始状态不同步时消息不保持 | — |
+| `P3Codec.hpack_sobs`、`P3Codec.hpack_profile_free` | HPACK 解码器的 P3 观察就是 `Hpack.run_st`；表大小上限相同的 profile 观察相同 | 同一 `hp_max` |
+| `P3Codec.trans_trspec`、`P3Codec.trspec_sem`、`P3Codec.trans_sem` | 完整缓冲翻译器与任意 HTTP/1.1 后端组合后，读出的请求与源请求的 HTTP/1.1 渲染 `req_sim` 相等，或不读出 | `BfClFromData` |
+| `P3Codec.trans_system` | 前端加后端的单体系统由 `system_refines` 精化组件参考的组合，进而精化语义参考 | `BfClFromData` |
+| `P3Codec.codec_not_product` | 编解码器的恒等性质不能由乘积关系的步调模拟得到 | — |
+| `P3Codec.p3_codec_baseline`、`P3Own.p3_own_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

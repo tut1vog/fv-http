@@ -142,7 +142,8 @@ flowchart TD
 | P3 增量语义 ↔ `ImplLifecycle.lstep`（P3-II-B） | 已证：未结束状态双向一致；结束状态是子集 | `P3LifeBridge.inc_to_life`、`P3LifeBridge.life_to_inc`、`P3LifeBridge.life_ended_iff`、`P3LifeBridge.life_eof_early` | `lstep` 允许任何时刻输入结束，增量语义只在读取器等待时结束，见 [`p3-v3.md`](p3-v3.md) P329 |
 | P3 有状态实现契约 → 增量精化（P3-II-C） | 已证（充分条件）；只保持输出不够 | `P3Stable.fstable_inc_iff`、`P3Stable.ostable_not_sound`、`P3Contract.scontract_inc`、`P3Contract.sle_tle`、`P3Contract.ext_contract_scontract` | `FStable`（后继未来观察包含）推出增量观察等于完整输入观察；`SImplContract` 推出增量 `VTLe` 精化；嵌入上与 v1/v2 契约一致，见 [`p3-v4.md`](p3-v4.md) |
 | P3 组件 → 串行组合（P3-III-A） | 已证（有限执行、单向、步调一致） | `P3Compose.seq_sobs`、`P3Compose.seq_mono`、`P3Compose.seq_mono_by`、`P3Compose.stepsim_seq`、`P3Compose.shared_breaks`、`P3Compose.fwdsim_product` | 组合观察是 `IPCompose.comp`；状态封装是重建的条件；按关系放宽的精化需要接口条件 `Resp`，停顿模拟不组合，见 [`p3-v5.md`](p3-v5.md) |
-| 组件实现契约 + 系统分解合同 → 系统 Profile（P3-III-B） | 已证（充分条件；同步、单向、状态由组件拥有） | `P3System.system_refines`、`P3System.decomp_stepsim`、`P3System.tdecomp_not_sdecomp`、`P3System.indep_dec`、`P3System.indep_ic`、`P3System.decomp_not_necessary` | 分解合同只涉及实现，系统精化是结论；四个前提互相独立；分解不是必要条件，轨迹层分解不支持步调模拟结论，见 [`p3-v6.md`](p3-v6.md) |
+| 组件实现契约 + 系统分解合同 → 系统 Profile（P3-III-B） | 已证（充分条件；同步、单向、经状态投影的行为分解） | `P3System.system_refines`、`P3System.decomp_stepsim`、`P3System.tdecomp_not_sdecomp`、`P3System.indep_dec`、`P3System.indep_ic`、`P3System.decomp_not_necessary` | 分解合同只涉及实现，系统精化是结论；四个前提互相独立；分解不是必要条件，轨迹层分解不支持步调模拟结论，见 [`p3-v6.md`](p3-v6.md) |
+| ES 编解码器、完整缓冲翻译器 → P3 对象（P3-III-C1） | 已证（同步合同下等价；翻译为安全方向的语义对应） | `P3Codec.codec_eq`、`P3Codec.sync_init_needed`、`P3Codec.trans_sem`、`P3Codec.trans_system`、`P3Codec.codec_not_product`、`P3Own.diag_refines` | 编解码组合与合法输入上的恒等对象轨迹等价；翻译链是 `system_refines` 的实例，编解码器因状态耦合不是；`SDecomp` 是行为分解，不是状态所有权，见 [`p3-v7.md`](p3-v7.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
