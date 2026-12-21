@@ -1,0 +1,2389 @@
+{
+ "schema": "ar-external-evidence/1",
+ "note": "AR-III（AR21–AR30）实证证据登记，手工维护；scripts/ar-evidence.py 校验，pin 只填 fingerprint。证据类型与强度分开；L1–L4、EV-R、EV-IA 保持原义；证据不改变 ASSUMED。见 docs/ar-iii.md。",
+ "as_of": "2026-12-21",
+ "origins": [
+  {
+   "id": "ORIG-FVHTTP",
+   "label": "fv-http 本项目（模型、证明、校验工具、SD 编码、EV 评价都由本项目完成）",
+   "independent_of_model": false,
+   "note": "本项目产生的材料不独立于被评价的模型：EV 的 independence 记录写明标注者与评价者都不独立（evidence/ev/results.json 的 independence）"
+  },
+  {
+   "id": "ORIG-IETF",
+   "label": "IETF（RFC 9110、RFC 9112 的作者与编辑）",
+   "independent_of_model": true
+  },
+  {
+   "id": "ORIG-CLOUDFLARE",
+   "label": "Cloudflare（Pingora 维护者；公告作者；CVE-2025-4366 的 CNA）",
+   "independent_of_model": true,
+   "note": "公告、CVE 记录与修复提交来自同一发布方，算一个共同来源"
+  },
+  {
+   "id": "ORIG-NODEJS",
+   "label": "Node.js 项目（安全公告与 llhttp 维护者）",
+   "independent_of_model": true
+  },
+  {
+   "id": "ORIG-CVE-HACKERONE",
+   "label": "CVE Program（CNA：HackerOne）",
+   "independent_of_model": true,
+   "note": "CVE 记录与厂商公告是否各自独立判断，EV 没有确认"
+  },
+  {
+   "id": "ORIG-HTTP-GARDEN",
+   "label": "HTTP Garden（Kallus 等；载荷与 5 个 server 的实测归档）",
+   "independent_of_model": true
+  },
+  {
+   "id": "ORIG-PROVEN-COMMONS",
+   "label": "Proven-Commons/http（独立的 Lean 4 HTTP/1.1 解析器）",
+   "independent_of_model": true
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "INT-RFC-READING",
+   "label": "本项目对 RFC 9110/9112 的阅读：写规约时的取舍，以及分诊时判断「server 违反 RFC」或「RFC 允许」的标准",
+   "source": {
+    "path": "docs/validation.md",
+    "key": "目标是检查 Rocq 规约有没有如实说出 RFC 的意思"
+   }
+  },
+  {
+   "id": "INT-SD-HUMAN",
+   "label": "SD 的人工编码与归约：文献案例的类别属性 a1–a5（L1）与类别到 K3 的归约（L2）；它既定义 K3 的类别，也是 EV 判断「这是 K3 的哪一类」的标准",
+   "source": {
+    "path": "docs/smuggling-evidence-levels.md",
+    "key": "L1、L2 是人工判断"
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "M:FVHTTP-SPEC",
+   "label": "fv-http 的 Rocq 规约及其抽取的解析器（oracle.exe）"
+  }
+ ],
+ "claims": [
+  {
+   "id": "ARCL-F-NGX-VST",
+   "layer": "FORMAL",
+   "text": "nginx 1.31.10 的 ngx_http_parse_request_line（Clight）满足 VST 规格 SpecRequestLine，在 67 个被调理想合同等假设下（body_ngx_http_parse_request_line）。",
+   "versions": [
+    "nginx 1.31.10"
+   ],
+   "assets": [
+    "AR-IMPL-0004"
+   ],
+   "source": {
+    "path": "docs/impl-closure-map.tsv",
+    "key": "Verif_request_line.body_ngx_http_parse_request_line"
+   }
+  },
+  {
+   "id": "ARCL-F-BRIDGE",
+   "layer": "FORMAL",
+   "text": "NginxFV 的请求行规格与 fv-http 的 ngx_reqline 一致（BridgeReqLine.reqline_bridge）。",
+   "versions": [
+    "fv-http 与 NginxFV 的 nginx 1.31.10 模型"
+   ],
+   "assets": [
+    "AR-IMPL-0002"
+   ],
+   "source": {
+    "path": "docs/impl-closure-map.tsv",
+    "key": "BridgeReqLine.reqline_bridge"
+   }
+  },
+  {
+   "id": "ARCL-F-ONE-TERM",
+   "layer": "FORMAL",
+   "text": "impl_no_smuggle 与 nginx C 函数的 VST 证明在同一个由 Rocq 内核检查的证明中连接起来。",
+   "versions": [
+    "fv-http 793b237"
+   ],
+   "ev_claim": "CLM-47",
+   "source": {
+    "path": "evidence/ev/claims.json",
+    "id": "CLM-47"
+   }
+  },
+  {
+   "id": "ARCL-RFC-FIDELITY",
+   "layer": "MODEL",
+   "text": "主规约（Req、Allowed、可执行解析器）忠实于 RFC 9112 的已形式化片段。",
+   "versions": [
+    "RFC 9112 (STD 99, 2022-06)"
+   ],
+   "assumption": "A:RFC-FIDELITY",
+   "model": "M:FVHTTP-SPEC",
+   "interpretation": "INT-RFC-READING",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "规约忠实于 RFC"
+   }
+  },
+  {
+   "id": "ARCL-K3-IS-SMUGGLING",
+   "layer": "MODEL",
+   "text": "K3（SmuggleFree / BoundaryViolation）刻画的就是文献与公告中的请求走私。",
+   "versions": [
+    "SD v1.0"
+   ],
+   "assumption": "A:K3-IS-SMUGGLING",
+   "interpretation": "INT-SD-HUMAN",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "K3 就是走私"
+   }
+  },
+  {
+   "id": "ARCL-CATEGORY-REDUCTION",
+   "layer": "MODEL",
+   "text": "具体读取器就是该走私类别中的那一跳（人工归约 L2）。",
+   "versions": [
+    "SD v1.0"
+   ],
+   "assumption": "A:CATEGORY-REDUCTION",
+   "interpretation": "INT-SD-HUMAN",
+   "source": {
+    "path": "docs/smuggling-evidence-levels.md",
+    "key": "仍然留给人工的是「这个读取器就是该类别中的那一跳」"
+   }
+  },
+  {
+   "id": "ARCL-WRITER-MODELS-IN-QW",
+   "layer": "MODEL",
+   "text": "nginx、HAProxy、Pingora 的写出器模型都在写出类 qw_ok 内（Legacy.rfc_pair_full）。",
+   "versions": [
+    "各 profile 文档写明的版本与配置"
+   ],
+   "source": {
+    "path": "docs/trusted-base.md",
+    "key": "Legacy.rfc_pair_full"
+   }
+  },
+  {
+   "id": "ARCL-PG-CASE-IS-HIDDEN",
+   "layer": "MODEL",
+   "text": "按冻结的 SD v1.0，Pingora 缓存命中案例（F-PG-01）属于 BoundaryViolation 中的 Hidden 一类。",
+   "versions": [
+    "SD v1.0"
+   ],
+   "ev_claim": "CLM-01",
+   "interpretation": "INT-SD-HUMAN",
+   "source": {
+    "path": "evidence/ev/claims.json",
+    "id": "CLM-01"
+   }
+  },
+  {
+   "id": "ARCL-PG-MODEL-COVERS-CVE",
+   "layer": "MODEL",
+   "text": "fv-http 的 Pingora 0.9.1 模型覆盖或排除 CVE-2025-4366 所涉的行为。",
+   "versions": [
+    "Pingora 0.9.1"
+   ],
+   "ev_claim": "CLM-04",
+   "source": {
+    "path": "evidence/ev/claims.json",
+    "id": "CLM-04"
+   }
+  },
+  {
+   "id": "ARCL-O9",
+   "layer": "IMPLEMENTATION",
+   "text": "真实接收方在被比较输入上的读法等于某个 RFC profile 的 Req（外部义务 O9）。",
+   "versions": [
+    "每个被比较的接收方及其版本"
+   ],
+   "assumption": "A:O9",
+   "source": {
+    "path": "evidence/ev/theorems.json",
+    "key": "外部义务 O9"
+   }
+  },
+  {
+   "id": "ARCL-EXTRACTION-TCB",
+   "layer": "IMPLEMENTATION",
+   "text": "OCaml 抽取与运行时忠实执行抽取出的解析器。",
+   "versions": [
+    "fv-http 当前版本"
+   ],
+   "assumption": "A:EXTRACTION-TCB",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "OCaml 抽取和运行时属于可信基"
+   }
+  },
+  {
+   "id": "ARCL-OBSERVATION-SOURCE",
+   "layer": "IMPLEMENTATION",
+   "text": "推断定理用于真实实现时，观察 E 来自该实现。",
+   "versions": [
+    "每个被推断的实现"
+   ],
+   "assumption": "A:OBSERVATION-SOURCE",
+   "source": {
+    "path": "docs/theorems.md",
+    "key": "观察来自模型 oracle"
+   }
+  },
+  {
+   "id": "ARCL-WRITER-CLASS",
+   "layer": "IMPLEMENTATION",
+   "text": "真实写出器（nginx、HAProxy、Pingora 等）属于写出类 qw_ok。",
+   "versions": [
+    "各 profile 文档写明的版本与配置"
+   ],
+   "assumption": "A:WRITER-CLASS",
+   "derived_from": [
+    {
+     "from": "ARCL-WRITER-MODELS-IN-QW",
+     "basis": "写出器模型在 qw_ok 内（形式化）；从模型到真实写出器要靠逐个 profile 的对应",
+     "conditions": [
+      "每个写出器模型就是对应 profile 写明版本与配置的真实写出器（docs/trusted-base.md：nginx 默认配置 L4，其余 L1）"
+     ]
+    }
+   ],
+   "source": {
+    "path": "docs/trusted-base.md",
+    "key": "真实写出器属于写出类"
+   }
+  },
+  {
+   "id": "ARCL-AP-WRITER-CLASS",
+   "layer": "IMPLEMENTATION",
+   "text": "Apache httpd 2.4.72 的前端写出器属于 ap_front。",
+   "versions": [
+    "Apache httpd 2.4.72"
+   ],
+   "assumption": "A:AP-WRITER-CLASS",
+   "source": {
+    "path": "scripts/legacy-proof-manifest.txt",
+    "key": "writer L1; reader spec"
+   }
+  },
+  {
+   "id": "ARCL-PINGORA-SCOPE",
+   "layer": "IMPLEMENTATION",
+   "text": "Pingora 0.9.1 模型只有读请求与写上游，不含会话复用、排空与缓存路径。",
+   "versions": [
+    "Pingora 0.9.1"
+   ],
+   "assumption": "A:PINGORA-SCOPE",
+   "source": {
+    "path": "evidence/ev/remediation.json",
+    "key": "不含会话复用、排空与缓存路径"
+   }
+  },
+  {
+   "id": "ARCL-NGX-CALLEE-CONTRACTS",
+   "layer": "IMPLEMENTATION",
+   "text": "VST 证明所用的 67 个被调理想合同对真实被调函数成立。",
+   "versions": [
+    "nginx 1.31.10"
+   ],
+   "assumption": "A:NGX-CALLEE-CONTRACTS",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "67 个被调理想合同作为假设"
+   }
+  },
+  {
+   "id": "ARCL-NGX-SHIM-LAYOUT",
+   "layer": "IMPLEMENTATION",
+   "text": "统一 shim 与真实 nginx 结构体布局对应（UL04）。",
+   "versions": [
+    "nginx 1.31.10"
+   ],
+   "assumption": "A:NGX-SHIM-LAYOUT",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "统一 shim 与真实 nginx 结构体布局的对应（UL04）"
+   }
+  },
+  {
+   "id": "ARCL-COMPCERT-ABI",
+   "layer": "IMPLEMENTATION",
+   "text": "CompCert 配置 arm64-macosx 与 x86_64 Linux 部署的 ABI 对应。",
+   "versions": [
+    "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+   ],
+   "assumption": "A:COMPCERT-ABI",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "与 x86_64 Linux 部署的 ABI 对应未论证"
+   }
+  },
+  {
+   "id": "ARCL-NGX-SOURCE-VERSION",
+   "layer": "IMPLEMENTATION",
+   "text": "请求行单元的 C 就是 nginx 1.31.10 的 ngx_http_parse_request_line。",
+   "versions": [
+    "nginx 1.31.10"
+   ],
+   "assumption": "A:NGX-SOURCE-VERSION",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "其余单元的 C 是手写副本"
+   }
+  },
+  {
+   "id": "ARCL-NGX-BRIDGE-SHARED-SOURCE",
+   "layer": "IMPLEMENTATION",
+   "text": "VST 证明与桥接定理经共享的模型源文件相连（同一份文件、登记哈希）。",
+   "versions": [
+    "fv-http 与 NginxFV 的 nginx 1.31.10 模型"
+   ],
+   "assumption": "A:NGX-BRIDGE-SHARED-SOURCE",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "VST 与主定理经共享源文件连接，不是同一证明项"
+   }
+  },
+  {
+   "id": "ARCL-NGX-C-REFINES-SPEC",
+   "layer": "IMPLEMENTATION",
+   "text": "部署的 nginx 1.31.10 请求行解析的行为符合 SpecRequestLine。",
+   "versions": [
+    "nginx 1.31.10"
+   ],
+   "derived_from": [
+    {
+     "from": "ARCL-F-NGX-VST",
+     "basis": "VST 证明说的是 Clight 程序在合同假设下满足规格；到部署的二进制还要这些对应",
+     "conditions": [
+      "A:NGX-CALLEE-CONTRACTS",
+      "A:COMPCERT-ABI",
+      "A:NGX-SOURCE-VERSION",
+      "A:NGX-SHIM-LAYOUT"
+     ]
+    }
+   ],
+   "source": {
+    "path": "docs/impl-closure-map.tsv",
+    "key": "Verif_request_line.body_ngx_http_parse_request_line"
+   }
+  },
+  {
+   "id": "ARCL-PG-FLAW",
+   "layer": "IMPLEMENTATION",
+   "text": "Pingora 0.5.0 之前启用缓存时，缓存命中跳过读完请求内容，未读字节留在连接上。",
+   "versions": [
+    "Pingora < 0.5.0"
+   ],
+   "source": {
+    "path": "evidence/ev/facts.json",
+    "id": "F-PG-01"
+   }
+  },
+  {
+   "id": "ARCL-PG-FIX",
+   "layer": "IMPLEMENTATION",
+   "text": "Pingora 0.5.0 及以后版本修复了该问题。",
+   "versions": [
+    "Pingora 0.5.0"
+   ],
+   "ev_claim": "CLM-06",
+   "source": {
+    "path": "evidence/ev/claims.json",
+    "id": "CLM-06"
+   }
+  },
+  {
+   "id": "ARCL-PG-FIX-CACHE",
+   "layer": "IMPLEMENTATION",
+   "text": "Pingora 0.5.0 的修复（会话结束时排空）覆盖了缓存命中路径。",
+   "versions": [
+    "Pingora 0.5.0"
+   ],
+   "ev_claim": "CLM-28",
+   "source": {
+    "path": "evidence/ev/claims.json",
+    "id": "CLM-28"
+   }
+  },
+  {
+   "id": "ARCL-NODE-FIX-2022-07",
+   "layer": "IMPLEMENTATION",
+   "text": "2022-07 的发布（Node.js 14.20.0、16.16.0、18.5.0）修复了 CVE-2022-32213。",
+   "versions": [
+    "Node.js 14.20.0",
+    "Node.js 16.16.0",
+    "Node.js 18.5.0"
+   ],
+   "ev_claim": "CLM-12",
+   "source": {
+    "path": "evidence/ev/claims.json",
+    "id": "CLM-12"
+   }
+  },
+  {
+   "id": "ARCL-SYS-NGINX-COMPOSED",
+   "layer": "SYSTEM",
+   "text": "fv-http 已从真实 nginx 1.31.10 的 C 程序完整推出处理链的组合安全性。",
+   "versions": [
+    "nginx 1.31.10"
+   ],
+   "ev_claim": "CLM-58",
+   "derived_from": [
+    {
+     "from": "ARCL-NGX-C-REFINES-SPEC",
+     "basis": "单个函数的实现对应到整条处理链与部署，还需要以下对应；其中没有一条有部署证据",
+     "conditions": [
+      "A:NGX-BRIDGE-SHARED-SOURCE",
+      "A:O9",
+      "部署配置等于 T9 默认配置",
+      "调用方循环与函数之间的组合（EV-IV 人工核对）"
+     ]
+    }
+   ],
+   "source": {
+    "path": "evidence/ev/claims.json",
+    "id": "CLM-58"
+   }
+  },
+  {
+   "id": "ARCL-SYS-DEPLOYMENT-INCREMENT",
+   "layer": "SYSTEM",
+   "text": "fv-http 对实际部署安全提供了文献与工程材料之外的增量。",
+   "versions": [
+    "不适用"
+   ],
+   "ev_claim": "CLM-59",
+   "source": {
+    "path": "evidence/ev/claims.json",
+    "id": "CLM-59"
+   }
+  }
+ ],
+ "evidence": [
+  {
+   "id": "AREV-VAL-ABNF",
+   "type": "SPEC_CONFORMANCE",
+   "label": "71 条手写 ABNF 规则与从 RFC 源文件机械抽出的规则做语言等价判定：68 条相等，3 条是文档写明的有意收窄",
+   "ref": {
+    "path": "docs/validation.md",
+    "key": "71 条手写 ABNF 规则与从 RFC 源文件机械抽出的规则"
+   },
+   "fingerprint": "3405640cf9a4db805bc147272b0e5793797d320bc63f74607d0adf9e3831414a",
+   "origin": "ORIG-FVHTTP",
+   "sources": [
+    "SRC-RFC9112",
+    "SRC-RFC9110"
+   ],
+   "applicability": {
+    "versions": [
+     "RFC 9112 (STD 99, 2022-06)"
+    ],
+    "artifact": "X:RFC9112",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "fv-http b92aa8a（报告）；CI 每次重跑",
+    "preconditions": []
+   },
+   "collection": "validation/abnf：从 RFC 源文件机械抽取规则，与手写规则做语言等价判定",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "validation/abnf/abnf_check.py",
+     "validation/abnf/rfc",
+     "validation/results/abnf.md"
+    ],
+    "environment": "CI 作业 validation（ubuntu，nix 开发环境）",
+    "tools": [
+     "Rocq 9.3.0",
+     "OCaml（dune）",
+     "python3"
+    ],
+    "rerun": {
+     "file": ".github/workflows/ci.yml",
+     "command": "python3 validation/abnf/abnf_check.py /tmp/hand.tsv --selftest"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-RFC-FIDELITY",
+     "relation": "SUPPORTS",
+     "basis": "文法层与 RFC 机械抽出的规则一致；差集只有文档写明的收窄"
+    }
+   ]
+  },
+  {
+   "id": "AREV-VAL-RFC-EXAMPLES",
+   "type": "SPEC_CONFORMANCE",
+   "label": "RFC 的 72 个报文示例全部通过",
+   "ref": {
+    "path": "docs/validation.md",
+    "key": "RFC 的 72 个报文示例全部通过"
+   },
+   "fingerprint": "5905c2dcf52a28c85fb32d99afa03dd4aa4b8110a61f97f1fd647b0150217aeb",
+   "origin": "ORIG-FVHTTP",
+   "sources": [
+    "SRC-RFC9112",
+    "SRC-RFC9110"
+   ],
+   "applicability": {
+    "versions": [
+     "RFC 9112 (STD 99, 2022-06)"
+    ],
+    "artifact": "X:RFC9112",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "fv-http b92aa8a（报告）；CI 每次重跑",
+    "preconditions": []
+   },
+   "collection": "validation/examples：RFC 正文里的报文示例交给抽取出的 oracle",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "validation/examples/rfc-examples.json",
+     "validation/examples/examples.py",
+     "validation/results/examples.md"
+    ],
+    "environment": "CI 作业 validation",
+    "tools": [
+     "Rocq 9.3.0",
+     "OCaml（dune）",
+     "python3"
+    ],
+    "rerun": {
+     "file": ".github/workflows/ci.yml",
+     "command": "python3 validation/examples/examples.py"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-RFC-FIDELITY",
+     "relation": "SUPPORTS",
+     "basis": "示例的期望结果是 RFC 自己给的，不经本项目的解释"
+    }
+   ]
+  },
+  {
+   "id": "AREV-VAL-GENERATED",
+   "type": "SPEC_CONFORMANCE",
+   "label": "按 RFC 文法生成的 3 万多条报文（4 个种子）：strict 没有过宽，过窄只有文档已写的 reason-phrase 去空白",
+   "ref": {
+    "path": "docs/validation.md",
+    "key": "按文法生成的 3 万多条报文"
+   },
+   "fingerprint": "5f21bf2e2153b7f77c365f5f866179f2f72428635b2af6c3273b949704b4d364",
+   "origin": "ORIG-FVHTTP",
+   "sources": [
+    "SRC-RFC9112"
+   ],
+   "applicability": {
+    "versions": [
+     "RFC 9112 (STD 99, 2022-06)"
+    ],
+    "artifact": "X:RFC9112",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "fv-http e233665（报告，3 万多条）；CI 每次以 300 条重跑",
+    "preconditions": []
+   },
+   "collection": "validation/gen/gen.py：从 RFC 文法（不是从规约）生成报文",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "validation/gen/gen.py",
+     "validation/results/gen.md"
+    ],
+    "environment": "CI 作业 validation（--n 300 --seed 1；报告中的 3 万多条是本地运行）",
+    "tools": [
+     "Rocq 9.3.0",
+     "OCaml（dune）",
+     "python3"
+    ],
+    "rerun": {
+     "file": ".github/workflows/ci.yml",
+     "command": "python3 validation/gen/gen.py"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-RFC-FIDELITY",
+     "relation": "SUPPORTS",
+     "basis": "生成器读的是 RFC 文法，不是被检查的规约"
+    }
+   ]
+  },
+  {
+   "id": "AREV-VAL-LEAN",
+   "type": "INDEPENDENT_REPLICATION",
+   "label": "与独立的 Lean 4 解析器 Proven-Commons/http（main 5a3f280）在生成报文上逐条对照；分歧逐条分诊（V2、V5、V13 等）",
+   "ref": {
+    "path": "docs/validation.md",
+    "key": "外部对照：Proven-Commons/http（Lean 4，main `5a3f280`）"
+   },
+   "fingerprint": "72dd8d0576ec9b2ea344ea76723d722a0afeeea9978d0889e600b37e4741d457",
+   "origin": "ORIG-PROVEN-COMMONS",
+   "sources": [],
+   "inputs_from": [
+    "AREV-VAL-GENERATED"
+   ],
+   "replicates": [
+    "AREV-VAL-GENERATED"
+   ],
+   "applicability": {
+    "versions": [
+     "RFC 9112 (STD 99, 2022-06)"
+    ],
+    "artifact": "X:RFC9112",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "fv-http 797c1d0（重跑）",
+    "preconditions": []
+   },
+   "collection": "validation/gen/lean_cross.py：同一批生成报文交给 Lean 解析器与本项目的 oracle",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "validation/gen/lean_cross.py",
+     "validation/results/lean-pc.txt"
+    ],
+    "environment": "本地（需要 Lean 工具链与外部仓库）；不进 CI",
+    "tools": [
+     "Lean 4",
+     "python3"
+    ],
+    "reviews": [
+     {
+      "date": "2026",
+      "by": "本项目",
+      "what": "V13 修复后没有重跑（docs/validation.md）"
+     }
+    ]
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-RFC-FIDELITY",
+     "relation": "SUPPORTS",
+     "basis": "另一个团队按 RFC 写的解析器与规约的分歧都已分诊：规约的错误已修（V2、V5），其余是 Lean 的实现偏差",
+     "note": "输入来自本项目的生成器（共享样本），判决来自独立实现"
+    }
+   ]
+  },
+  {
+   "id": "AREV-VAL-GARDEN",
+   "type": "IMPLEMENTATION_OBSERVATION",
+   "label": "HTTP Garden 归档：80 个手写载荷与 27 个最小化模糊发现在 5 个真实 server 上的实测；535 个组合分诊后规约过窄或过宽为 0",
+   "ref": {
+    "path": "docs/validation.md",
+    "key": "拿 5 个真实 server 的实测结果对照，没有发现规约本身的错误"
+   },
+   "fingerprint": "f183b5304fd3148bd5d93b7ebab163add3af4776e656f500d6a86641c747c117",
+   "origin": "ORIG-HTTP-GARDEN",
+   "sources": [
+    "SRC-LIT-GARDEN"
+   ],
+   "interpretation": "INT-RFC-READING",
+   "applicability": {
+    "versions": [
+     "RFC 9112 (STD 99, 2022-06)"
+    ],
+    "artifact": "X:RFC9112",
+    "config": "validation/garden/data/versions.json 所列各 server 的提交",
+    "platform": "HTTP Garden 的容器环境（一次性实测）",
+    "model_version": "fv-http 96adbd78（归档）与当前规约",
+    "preconditions": []
+   },
+   "collection": "归档的 server 实测结果；validation/garden/compare.py 用本项目对 RFC 的阅读分诊（server 违反 RFC / RFC 允许 / 规约错误）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "validation/garden/data/versions.json",
+     "validation/garden/compare.py",
+     "validation/results/garden.md"
+    ],
+    "environment": "归档数据；compare.py 本地约 4.5 分钟，不进 CI",
+    "tools": [
+     "python3",
+     "OCaml（garden_spec.exe）"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-RFC-FIDELITY",
+     "relation": "SUPPORTS",
+     "basis": "真实 server 的读法与规约之差都能归到 server 违反 RFC 或 RFC 允许的选择",
+     "note": "分诊标准就是本项目对 RFC 的阅读，与规约同源"
+    },
+    {
+     "claim": "ARCL-O9",
+     "relation": "LIMITS_SCOPE",
+     "basis": "535 个组合中 71 个是 server 违反 RFC：这些输入上该 server 的读法不等于任何 RFC profile，O9 对它们不成立"
+    }
+   ]
+  },
+  {
+   "id": "AREV-VAL-WITNESS-RECHECK",
+   "type": "MODEL_COMPUTATION",
+   "label": "规约缺陷的原见证在 797c1d0 上用抽取出的解析器逐条复核",
+   "ref": {
+    "path": "docs/validation.md",
+    "key": "原见证在 `797c1d0` 上用抽取出的解析器逐条复核过"
+   },
+   "fingerprint": "5e31c9fb4dc8cae017d357a9c55f2fe84f3ce2ad67515a58a247f7bcb14a76ad",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "generated_from_model": "M:FVHTTP-SPEC",
+   "applicability": {
+    "versions": [
+     "RFC 9112 (STD 99, 2022-06)"
+    ],
+    "artifact": "X:RFC9112",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "fv-http 797c1d0",
+    "preconditions": []
+   },
+   "collection": "把见证交给被检查的规约本身抽取出的解析器",
+   "reproducibility": {
+    "status": "REPRODUCIBLE_LOCALLY",
+    "materials": [
+     "validation/results/"
+    ],
+    "environment": "本地",
+    "tools": [
+     "OCaml（dune）"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-RFC-FIDELITY",
+     "relation": "SUPPORTS",
+     "basis": "缺陷修复后规约对见证的判决与修复意图一致",
+     "note": "判决来自被检查的规约自己：只说明修复生效，不是规约忠实于 RFC 的独立证据"
+    }
+   ]
+  },
+  {
+   "id": "AREV-SD-CODING",
+   "type": "EXPERT_JUDGEMENT",
+   "label": "文献案例类别属性的人工编码（L1）与到 K3 的人工归约（L2）",
+   "ref": {
+    "path": "docs/smuggling-evidence-levels.md",
+    "key": "L1、L2 是人工判断"
+   },
+   "fingerprint": "d517393a440b48a8bc2fb65b23dabb5a64c49659e4d8a33ff47c3409467da1e1",
+   "origin": "ORIG-FVHTTP",
+   "sources": [
+    "SRC-LIT-TREQS",
+    "SRC-LIT-GARDEN",
+    "SRC-DA78"
+   ],
+   "interpretation": "INT-SD-HUMAN",
+   "applicability": {
+    "versions": [
+     "SD v1.0"
+    ],
+    "artifact": "X:smuggling",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "review/coding-v5.csv：本项目人工编码",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "docs/review/coding-v5.csv"
+    ],
+    "environment": "人工判断",
+    "tools": [
+     "无"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-K3-IS-SMUGGLING",
+     "relation": "SUPPORTS",
+     "basis": "文献中的走私案例都能编码到 K3 的类别"
+    },
+    {
+     "claim": "ARCL-CATEGORY-REDUCTION",
+     "relation": "SUPPORTS",
+     "basis": "L2 的人工归约"
+    }
+   ]
+  },
+  {
+   "id": "AREV-AP-SOURCE-READING",
+   "type": "SOURCE_INSPECTION",
+   "label": "Apache 写出器模型 ApachePair.ap_fwd 由阅读 httpd 2.4.72 源码得来",
+   "ref": {
+    "path": "docs/assurance.md",
+    "key": "`ApachePair.ap_fwd`，读源码"
+   },
+   "fingerprint": "6c64bdddb28d10067f2f347a9561ada1cb5566d0fb1a62fa40757b2c76acde6c",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "applicability": {
+    "versions": [
+     "Apache httpd 2.4.72"
+    ],
+    "artifact": "X:apache-httpd-2.4.72",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "人工读源码",
+   "reproducibility": {
+    "status": "NOT_REPRODUCIBLE",
+    "materials": [],
+    "environment": "人工阅读，没有记录逐行对照",
+    "tools": [
+     "无"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-AP-WRITER-CLASS",
+     "relation": "SUPPORTS",
+     "basis": "模型是照源码写的；没有机器检查的对应"
+    }
+   ]
+  },
+  {
+   "id": "AREV-WRITER-PROOFS",
+   "type": "FORMAL_PROOF",
+   "label": "nginx、HAProxy、Pingora 的写出器模型在 qw_ok 内（Legacy.rfc_pair_full）",
+   "ref": {
+    "path": "docs/trusted-base.md",
+    "key": "Legacy.rfc_pair_full"
+   },
+   "fingerprint": "72db67a03307d455adc823ff23d8aecfde25f67fb608939f1fba9bbef9713166",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "applicability": {
+    "versions": [
+     "各 profile 文档写明的版本与配置"
+    ],
+    "artifact": "X:front-writers",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "Rocq 证明，CI 构建",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "theories/"
+    ],
+    "environment": "CI 构建（nix 开发环境）",
+    "tools": [
+     "Rocq 9.3.0"
+    ],
+    "rerun": {
+     "file": ".github/workflows/ci.yml",
+     "command": "scripts/check-legacy.sh"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-WRITER-MODELS-IN-QW",
+     "relation": "SUPPORTS",
+     "basis": "形式化证明，内核检查"
+    },
+    {
+     "claim": "ARCL-WRITER-CLASS",
+     "relation": "IRRELEVANT",
+     "basis": "证明只关于写出器模型；模型与真实写出器的对应在别处（派生条件）"
+    }
+   ]
+  },
+  {
+   "id": "AREV-PG-CF-ADVISORY",
+   "type": "PUBLISHED_CASE",
+   "label": "Cloudflare 关于 Pingora 缓存命中请求走私的公告",
+   "ref": {
+    "path": "evidence/ev/sources.json",
+    "id": "SRC-CF-PINGORA"
+   },
+   "fingerprint": "7849d6a20be2b99c7254498e232eb90eda4e6239eab5a1c050cd8e02b886992d",
+   "origin": "ORIG-CLOUDFLARE",
+   "sources": [
+    "SRC-CF-PINGORA"
+   ],
+   "applicability": {
+    "versions": [
+     "Pingora < 0.5.0",
+     "Pingora 0.5.0"
+    ],
+    "artifact": "X:pingora-0.5.0",
+    "config": "启用 pingora-proxy 与 pingora-cache 的缓存功能",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 抽取事实 F-PG-01、F-PG-03、F-PG-04（tool_summary）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-PG-FLAW",
+     "relation": "SUPPORTS",
+     "basis": "厂商描述缺陷：缓存命中跳过读完请求内容"
+    },
+    {
+     "claim": "ARCL-PG-FIX",
+     "relation": "SUPPORTS",
+     "basis": "厂商称 0.5.0 及以后修复"
+    },
+    {
+     "claim": "ARCL-PINGORA-SCOPE",
+     "relation": "LIMITS_SCOPE",
+     "basis": "缺陷在缓存路径，0.9.1 模型不含该路径：模型的结论不覆盖这个案例"
+    }
+   ]
+  },
+  {
+   "id": "AREV-PG-CVE-2025-4366",
+   "type": "PUBLISHED_CASE",
+   "label": "CVE-2025-4366 记录（CNA：Cloudflare）",
+   "ref": {
+    "path": "evidence/ev/sources.json",
+    "id": "SRC-CVE-2025-4366"
+   },
+   "fingerprint": "bef01592e5f8a5ae789a062c1719cab0926a33208a6000cd4de71bb8cd881bdf",
+   "origin": "ORIG-CLOUDFLARE",
+   "sources": [
+    "SRC-CVE-2025-4366"
+   ],
+   "applicability": {
+    "versions": [
+     "Pingora < 0.5.0",
+     "Pingora 0.5.0"
+    ],
+    "artifact": "X:pingora-0.5.0",
+    "config": "启用缓存",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 抽取事实 F-PG-01、F-PG-04",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-PG-FLAW",
+     "relation": "SUPPORTS",
+     "basis": "受影响版本 0 至 0.5.0（不含）"
+    },
+    {
+     "claim": "ARCL-PG-FIX",
+     "relation": "SUPPORTS",
+     "basis": "修复版本 0.5.0"
+    }
+   ],
+   "note": "CNA 就是 Cloudflare，与公告不独立（EV RES-06）"
+  },
+  {
+   "id": "AREV-PG-FDA3317",
+   "type": "SOURCE_INSPECTION",
+   "label": "Pingora 修复提交 fda3317：结束下游 HTTP/1.x 会话时统一排空请求内容",
+   "ref": {
+    "path": "evidence/ev/facts-2.json",
+    "id": "F-PG-11"
+   },
+   "fingerprint": "31cb6b04ab974ad93bab0c4e47a51456013f8d4954c35bc363f9ff8607b33b4d",
+   "origin": "ORIG-CLOUDFLARE",
+   "sources": [
+    "SRC-PG-FDA3317"
+   ],
+   "applicability": {
+    "versions": [
+     "Pingora 0.5.0"
+    ],
+    "artifact": "X:pingora-fda3317",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 读修复提交（tool_summary）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-PG-FIX",
+     "relation": "SUPPORTS",
+     "basis": "提交在复用前排空请求内容"
+    },
+    {
+     "claim": "ARCL-PG-FIX-CACHE",
+     "relation": "UNKNOWN",
+     "basis": "提交说明没有提到缓存命中；EV 没有读 0.5.0 的缓存路径源码（F-PG-13）"
+    },
+    {
+     "claim": "ARCL-PINGORA-SCOPE",
+     "relation": "LIMITS_SCOPE",
+     "basis": "修复在会话结束与复用路径，0.9.1 模型不含该路径"
+    }
+   ]
+  },
+  {
+   "id": "AREV-PG-MODEL-SCOPE",
+   "type": "SOURCE_INSPECTION",
+   "label": "Pingora 0.9.1 模型的范围：pingora-core v1 会话读取与 pingora-proxy 的上游写出，不含缓存与复用",
+   "ref": {
+    "path": "evidence/ev/remediation.json",
+    "id": "RM-PG-01"
+   },
+   "fingerprint": "11c5f9f3b760c3c83dae128765bd8fcadbbe339bebe986c9403278ce06608275",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "applicability": {
+    "versions": [
+     "Pingora 0.9.1"
+    ],
+    "artifact": "X:pingora-0.9.1",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 比对 docs/pingora-profile.md 与修复规约",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-PINGORA-SCOPE",
+     "relation": "SUPPORTS",
+     "basis": "模型文档与修复规约对照，模型不含会话复用、排空与缓存路径"
+    }
+   ]
+  },
+  {
+   "id": "AREV-EV-RES-01",
+   "type": "EXPERT_JUDGEMENT",
+   "label": "EV 判定 Pingora 案例是 K3 的 HiddenBV（RES-01）",
+   "ref": {
+    "path": "evidence/ev/results.json",
+    "id": "RES-01"
+   },
+   "fingerprint": "8be51ad14b2ab37c019acbb1ec17925e661f6a122b7e1a808e58a84ca1c5066a",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "interpretation": "INT-SD-HUMAN",
+   "derived_from": [
+    "AREV-PG-CF-ADVISORY",
+    "AREV-PG-CVE-2025-4366"
+   ],
+   "applicability": {
+    "versions": [
+     "SD v1.0"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 评价：协议固定后由本项目的代理依据已登记事实判定（evidence/ev/results.json）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-PG-CASE-IS-HIDDEN",
+     "relation": "SUPPORTS",
+     "basis": "外部来源称之为请求走私，机制与 RFC 9112 §9.3 一致",
+     "ev_result": "RES-01"
+    },
+    {
+     "claim": "ARCL-K3-IS-SMUGGLING",
+     "relation": "SUPPORTS",
+     "basis": "一个外部案例能按 SD v1.0 读作 K3 的 Hidden 类",
+     "note": "评价标准就是 SD 的人工解释，与 K3 同源"
+    }
+   ],
+   "note": "EV 的 independence 记录：标注者与评价者都不独立于本项目"
+  },
+  {
+   "id": "AREV-EV-RES-04",
+   "type": "EXPERT_JUDGEMENT",
+   "label": "EV 判定 0.9.1 模型与 CVE-2025-4366 不在同一范围（RES-04）",
+   "ref": {
+    "path": "evidence/ev/results.json",
+    "id": "RES-04"
+   },
+   "fingerprint": "938b63b66b842a6847a78629116b4b2d73514fe7a67669f3aa9f6173809dd801",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "derived_from": [
+    "AREV-PG-MODEL-SCOPE",
+    "AREV-PG-CF-ADVISORY"
+   ],
+   "applicability": {
+    "versions": [
+     "Pingora 0.9.1"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 评价：协议固定后由本项目的代理依据已登记事实判定（evidence/ev/results.json）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-PG-MODEL-COVERS-CVE",
+     "relation": "LIMITS_SCOPE",
+     "basis": "模型不含缓存路径，版本也不同",
+     "ev_result": "RES-04"
+    }
+   ],
+   "note": "EV 的 independence 记录：标注者与评价者都不独立于本项目"
+  },
+  {
+   "id": "AREV-EV-RES-06",
+   "type": "EXPERT_JUDGEMENT",
+   "label": "EV 判定修复声明 UNKNOWN：公告与 CVE 记录同为 Cloudflare（RES-06）",
+   "ref": {
+    "path": "evidence/ev/results.json",
+    "id": "RES-06"
+   },
+   "fingerprint": "0f9e448bd6fcca9021e9260bba5c28c85d12e63304fcfaff9c9c3644adc72a60",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "derived_from": [
+    "AREV-PG-CF-ADVISORY",
+    "AREV-PG-CVE-2025-4366"
+   ],
+   "applicability": {
+    "versions": [
+     "Pingora 0.5.0"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 评价：协议固定后由本项目的代理依据已登记事实判定（evidence/ev/results.json）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-PG-FIX",
+     "relation": "UNKNOWN",
+     "basis": "两份来源不独立，没有第三方确认",
+     "ev_result": "RES-06"
+    }
+   ],
+   "note": "EV 的 independence 记录：标注者与评价者都不独立于本项目"
+  },
+  {
+   "id": "AREV-EV-RES-31",
+   "type": "EXPERT_JUDGEMENT",
+   "label": "EV 判定修复是否覆盖缓存命中 UNKNOWN（RES-31）",
+   "ref": {
+    "path": "evidence/ev/results.json",
+    "id": "RES-31"
+   },
+   "fingerprint": "7a8b773db90d00912c5db61dbe1f5ece46f497c0d622f30b54710e23a857c6e0",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "derived_from": [
+    "AREV-PG-FDA3317"
+   ],
+   "applicability": {
+    "versions": [
+     "Pingora 0.5.0"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 评价：协议固定后由本项目的代理依据已登记事实判定（evidence/ev/results.json）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-PG-FIX-CACHE",
+     "relation": "UNKNOWN",
+     "basis": "提交没有提到缓存命中",
+     "ev_result": "RES-31"
+    }
+   ],
+   "note": "EV 的 independence 记录：标注者与评价者都不独立于本项目"
+  },
+  {
+   "id": "AREV-NODE-2022-07",
+   "type": "PUBLISHED_CASE",
+   "label": "Node.js 2022-07 安全公告：CVE-2022-32213 等在 14.20.0、16.16.0、18.5.0 修复",
+   "ref": {
+    "path": "evidence/ev/facts.json",
+    "id": "F-ND-04"
+   },
+   "fingerprint": "8aad5f419282590ab81178cf11a8da2604cb3d9f1a300dbc677d38ffef636386",
+   "origin": "ORIG-NODEJS",
+   "sources": [
+    "SRC-NODE-2022-07"
+   ],
+   "applicability": {
+    "versions": [
+     "Node.js 14.20.0",
+     "Node.js 16.16.0",
+     "Node.js 18.5.0"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 抽取（html_text）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "SUPERSEDED",
+    "superseded_by": "AREV-NODE-2022-09",
+    "history": [
+     {
+      "date": "2022-07-07",
+      "to": "VALID",
+      "reason": "厂商发布"
+     },
+     {
+      "date": "2022-09-23",
+      "to": "SUPERSEDED",
+      "reason": "厂商 2022-09 公告称该修复可借助 obs-fold 绕过（F-ND-06）"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-NODE-FIX-2022-07",
+     "relation": "SUPPORTS",
+     "basis": "厂商当时的修复声明"
+    }
+   ]
+  },
+  {
+   "id": "AREV-NODE-2022-09",
+   "type": "PUBLISHED_CASE",
+   "label": "Node.js 2022-09 安全公告：CVE-2022-32213 的修复可借助 obs-fold 绕过",
+   "ref": {
+    "path": "evidence/ev/facts.json",
+    "id": "F-ND-06"
+   },
+   "fingerprint": "d22db1c4c7e5aa6e5578dc16e18f7b661d0690979772f50b2ffc5b9d42be4571",
+   "origin": "ORIG-NODEJS",
+   "sources": [
+    "SRC-NODE-2022-09"
+   ],
+   "applicability": {
+    "versions": [
+     "Node.js 14.20.0",
+     "Node.js 16.16.0",
+     "Node.js 18.5.0",
+     "Node.js 14.20.1",
+     "Node.js 16.17.1",
+     "Node.js 18.9.1"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 抽取（html_text）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-NODE-FIX-2022-07",
+     "relation": "REFUTES",
+     "basis": "厂商自己的更正：2022-07 的修复不完整"
+    }
+   ]
+  },
+  {
+   "id": "AREV-CVE-2022-32213",
+   "type": "PUBLISHED_CASE",
+   "label": "CVE-2022-32213 记录（2025-04-30 更新）：受影响范围包含 14.20.0、16.16.0、18.5.0",
+   "ref": {
+    "path": "evidence/ev/facts.json",
+    "id": "F-ND-08"
+   },
+   "fingerprint": "7917bfc1bdd2234afd1c30946feb1399e80d5c16daa9075dc14b3690f69e6448",
+   "origin": "ORIG-CVE-HACKERONE",
+   "sources": [
+    "SRC-CVE-2022-32213"
+   ],
+   "applicability": {
+    "versions": [
+     "Node.js 14.20.0",
+     "Node.js 16.16.0",
+     "Node.js 18.5.0"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 抽取（tool_summary）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-NODE-FIX-2022-07",
+     "relation": "REFUTES",
+     "basis": "把 2022-07 的修复版本列为受影响"
+    }
+   ],
+   "note": "CVE 记录与 2022-09 公告是否各自独立判断，EV 没有确认；这里按不同发布方登记"
+  },
+  {
+   "id": "AREV-EV-RES-12",
+   "type": "EXPERT_JUDGEMENT",
+   "label": "EV 判定 2022-07 的修复声明被反驳（RES-12）",
+   "ref": {
+    "path": "evidence/ev/results.json",
+    "id": "RES-12"
+   },
+   "fingerprint": "0e4e2d5140f3105697881fb4ecf4cb6c77cba597cb929c24a7066d18cad4a066",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "derived_from": [
+    "AREV-NODE-2022-09",
+    "AREV-CVE-2022-32213"
+   ],
+   "applicability": {
+    "versions": [
+     "Node.js 14.20.0",
+     "Node.js 16.16.0",
+     "Node.js 18.5.0"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 评价：协议固定后由本项目的代理依据已登记事实判定（evidence/ev/results.json）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-NODE-FIX-2022-07",
+     "relation": "REFUTES",
+     "basis": "厂商更正与 CVE 记录",
+     "ev_result": "RES-12"
+    }
+   ],
+   "note": "EV 的 independence 记录：标注者与评价者都不独立于本项目"
+  },
+  {
+   "id": "AREV-NGX-SRC-HASH",
+   "type": "VERSION_RECORD",
+   "label": "请求行单元 result.json 记录的上游 ngx_http_parse.c（nginx 1.31.10）sha256",
+   "ref": {
+    "path": "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/result.json",
+    "key": "\"source_sha256\""
+   },
+   "fingerprint": "cc4658e061cc0ee3e0d9969a001c9b3ddec6341aa5c067991d1a33a7fe644b4a",
+   "origin": "ORIG-FVHTTP",
+   "sources": [
+    "SRC-ENG-NGX-SRC"
+   ],
+   "applicability": {
+    "versions": [
+     "nginx 1.31.10"
+    ],
+    "artifact": "X:nginx-1.31.10",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "tools/nginx-src.sh 取上游源码并核对 tools/nginx-src.sha256",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "implementations/nginx/tools/nginx-src.sha256",
+     "implementations/nginx/tools/nginx-src.sh"
+    ],
+    "environment": "CI 作业 nginx-unit",
+    "tools": [
+     "sha256sum"
+    ],
+    "rerun": {
+     "file": "implementations/nginx/Makefile",
+     "command": "nginx-src.sh"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-NGX-SOURCE-VERSION",
+     "relation": "SUPPORTS",
+     "basis": "上游版本由哈希标识；该单元的 C 是手写副本，哈希只说明对照的上游是哪一份"
+    }
+   ]
+  },
+  {
+   "id": "AREV-NGX-REQLINE-DIFFTEST",
+   "type": "DIFFERENTIAL_TEST",
+   "label": "请求行单元手写 C 副本与原函数的差分测试（ASan/UBSan、随机用例）",
+   "ref": {
+    "path": "implementations/nginx/README.md",
+    "key": "手写 C 副本与原函数的差分测试"
+   },
+   "fingerprint": "c7a56b261e4138c18bf3db88a00bd5bab02d29d588dbd27bb676ff5888114561",
+   "origin": "ORIG-FVHTTP",
+   "sources": [
+    "SRC-ENG-NGX-SRC"
+   ],
+   "applicability": {
+    "versions": [
+     "nginx 1.31.10"
+    ],
+    "artifact": "X:nginx-1.31.10",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "随机输入，比较两份 C 的结果",
+   "reproducibility": {
+    "status": "REPRODUCIBLE_LOCALLY",
+    "materials": [
+     "implementations/nginx/difftest/ngx_http_parse_request_line-proof-1.31.10/scripts/request_line_difftest.sh",
+     "implementations/nginx/difftest/ngx_http_parse_request_line-proof-1.31.10/tests/request_line_diff.c"
+    ],
+    "environment": "本地（cc、ASan/UBSan）；不进 CI",
+    "tools": [
+     "cc",
+     "ASan",
+     "UBSan"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-NGX-SOURCE-VERSION",
+     "relation": "SUPPORTS",
+     "basis": "有限个随机输入上手写副本与原函数一致；不是全称结论"
+    }
+   ]
+  },
+  {
+   "id": "AREV-NGX-BRIDGE-DIFFTEST",
+   "type": "MODEL_DISCREPANCY",
+   "label": "桥接前的差分测试找到 fv-http 模型与 C 的两处不一致（rl_host 少端口、chunk-size 中途检查）",
+   "ref": {
+    "path": "docs/nginx-bridge.md",
+    "key": "找到两处 fv-http 模型与 C 不一致"
+   },
+   "fingerprint": "255d250c6e6164f31aa4d42bba338ba49d16528adf91a2ba07c45e595653c452",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "applicability": {
+    "versions": [
+     "fv-http 与 NginxFV 的 nginx 1.31.10 模型"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "implementations/nginx/bridge-difftest：抽取出的两组模型，随机输入各数十万次",
+   "reproducibility": {
+    "status": "REPRODUCIBLE_LOCALLY",
+    "materials": [
+     "implementations/nginx/bridge-difftest/diff.ml"
+    ],
+    "environment": "本地（OCaml 抽取）",
+    "tools": [
+     "OCaml（dune）"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "SUPERSEDED",
+    "superseded_by": "AREV-AR-LOCAL",
+    "history": [
+     {
+      "date": "2026",
+      "to": "VALID",
+      "reason": "桥接前找到两处不一致"
+     },
+     {
+      "date": "2026",
+      "to": "SUPERSEDED",
+      "reason": "两处已改，差分测试不再有分歧，桥接定理在改过的模型上证明（docs/nginx-bridge.md）"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-F-BRIDGE",
+     "relation": "REFUTES",
+     "basis": "改之前两组模型不一致"
+    },
+    {
+     "claim": "ARCL-NGX-BRIDGE-SHARED-SOURCE",
+     "relation": "IRRELEVANT",
+     "basis": "差分测试比较模型的行为，不检查两侧是否共享同一份源文件"
+    }
+   ]
+  },
+  {
+   "id": "AREV-AR-LOCAL",
+   "type": "MACHINE_CHECK",
+   "label": "scripts/ar-collect.py 的本地机器证据：编译、Print Assumptions、rocqchk、依赖",
+   "ref": {
+    "path": "registry/evidence/ar-local.json",
+    "pointer": "/git_head"
+   },
+   "fingerprint": "4c17fa70cd077820b13cfa6478d3fbeed811270f9a9e05eefd52886446645113",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "machine": {
+    "kind": "ar-local",
+    "asset": "AR-IMPL-0002"
+   },
+   "graph_node": "E:AR-LOCAL",
+   "applicability": {
+    "versions": [
+     "fv-http 与 NginxFV 的 nginx 1.31.10 模型"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "Rocq 9.3.0 编译与内核检查（rocqchk）",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "scripts/ar-collect.py",
+     "registry/evidence/ar-local.json"
+    ],
+    "environment": "nix 开发环境；CI 的 audit 作业以 --check 重跑",
+    "tools": [
+     "Rocq 9.3.0",
+     "rocqchk"
+    ],
+    "rerun": {
+     "file": ".github/workflows/ci.yml",
+     "command": "ar-collect.py --check"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-F-BRIDGE",
+     "relation": "SUPPORTS",
+     "basis": "reqline_bridge 经编译与 rocqchk 检查"
+    }
+   ]
+  },
+  {
+   "id": "AREV-CI-156531833059",
+   "type": "MACHINE_CHECK",
+   "label": "CI 作业 nginx-unit（ngx_http_parse_request_line-proof-1.31.10），提交 88e553a，success",
+   "ref": {
+    "path": "registry/evidence/ci-runs.json",
+    "pointer": "/runs/job_id=156531833059"
+   },
+   "fingerprint": "671ef529329b9f1f769193c1ba81a72615d46946c28199572843657780c0bfb6",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "assumes": [
+    "A:NGX-CALLEE-CONTRACTS",
+    "A:COMPCERT-ABI"
+   ],
+   "machine": {
+    "kind": "ci-run",
+    "job_id": 156531833059
+   },
+   "graph_node": "E:CI:156531833059",
+   "applicability": {
+    "versions": [
+     "nginx 1.31.10"
+    ],
+    "artifact": "X:vst-toolchain",
+    "config": "不适用",
+    "platform": "GitHub Actions（arm64-macosx 配置的 CompCert）",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "GitHub Actions 重新构建并检查 VST 证明；scripts/ar-ci.py 从 API 读回",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "registry/evidence/ci-runs.json"
+    ],
+    "environment": "GitHub Actions",
+    "tools": [
+     "Rocq 9.1.1",
+     "VST 2.17",
+     "CompCert 3.18"
+    ],
+    "rerun": {
+     "file": ".github/workflows/ci.yml",
+     "command": "nginx-unit"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-F-NGX-VST",
+     "relation": "SUPPORTS",
+     "basis": "VST 证明在 CI 中重新检查通过"
+    },
+    {
+     "claim": "ARCL-NGX-CALLEE-CONTRACTS",
+     "relation": "IRRELEVANT",
+     "basis": "CI 只说明在这些合同假设下证明通过，不说明合同成立"
+    }
+   ]
+  },
+  {
+   "id": "AREV-CI-156393054984",
+   "type": "MACHINE_CHECK",
+   "label": "较早的 nginx-vst CI 作业（提交 7bcb4c5）",
+   "ref": {
+    "path": "registry/evidence/ci-runs.json",
+    "pointer": "/runs/job_id=156393054984"
+   },
+   "fingerprint": "cd8d9c078c88423228f9e225f4b3106fd81a33297d868933685412a643eb2e90",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "assumes": [
+    "A:NGX-CALLEE-CONTRACTS",
+    "A:COMPCERT-ABI"
+   ],
+   "machine": {
+    "kind": "ci-run",
+    "job_id": 156393054984
+   },
+   "graph_node": "E:CI:156393054984",
+   "applicability": {
+    "versions": [
+     "nginx 1.31.10"
+    ],
+    "artifact": "X:vst-toolchain",
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "GitHub Actions",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "registry/evidence/ci-runs.json"
+    ],
+    "environment": "GitHub Actions",
+    "tools": [
+     "Rocq 9.1.1",
+     "VST 2.17",
+     "CompCert 3.18"
+    ],
+    "rerun": {
+     "file": ".github/workflows/ci.yml",
+     "command": "nginx-unit"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "SUPERSEDED",
+    "superseded_by": "AREV-CI-156531833059",
+    "history": [
+     {
+      "date": "2026-12-20",
+      "to": "VALID",
+      "reason": "作业成功，对象与当时的源码一致"
+     },
+     {
+      "date": "2026-12-21",
+      "to": "EXPIRED",
+      "reason": "对象源码在 #401 之后改变（ar-check：STALE）"
+     },
+     {
+      "date": "2026-12-21",
+      "to": "SUPERSEDED",
+      "reason": "88e553a 上的作业 156531833059 取代"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-F-NGX-VST",
+     "relation": "SUPPORTS",
+     "basis": "当时的源码上证明通过"
+    }
+   ]
+  },
+  {
+   "id": "AREV-EV-TERM-DEPS",
+   "type": "MACHINE_CHECK",
+   "label": "EV-F08 证明项依赖：impl_no_smuggle 的证明项不到达任何 VST/Clight 名字",
+   "ref": {
+    "path": "evidence/ev/term-deps.json",
+    "pointer": "/basis"
+   },
+   "fingerprint": "806fe01f34a2e388bebfaa6c843c9f3e935fa6e4f83d22bd0731881d42b474e2",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "applicability": {
+    "versions": [
+     "fv-http 793b237"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "scripts/ev-term-deps.py（Print All Dependencies）",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "scripts/ev-term-deps.py",
+     "evidence/ev/term-deps.json"
+    ],
+    "environment": "CI 作业 audit（--check 逐次核对）",
+    "tools": [
+     "Rocq 9.3.0"
+    ],
+    "rerun": {
+     "file": ".github/workflows/ci.yml",
+     "command": "python3 scripts/ev-term-deps.py --check"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-F-ONE-TERM",
+     "relation": "REFUTES",
+     "basis": "主定理的证明项不引用 VST 定理"
+    },
+    {
+     "claim": "ARCL-NGX-BRIDGE-SHARED-SOURCE",
+     "relation": "LIMITS_SCOPE",
+     "basis": "连接只是共享源文件，不是证明项；共享源文件这一层不由内核检查"
+    }
+   ]
+  },
+  {
+   "id": "AREV-EV-RES-49",
+   "type": "EXPERT_JUDGEMENT",
+   "label": "EV 判定 VST 与主定理不是同一证明项（RES-49）",
+   "ref": {
+    "path": "evidence/ev/results.json",
+    "id": "RES-49"
+   },
+   "fingerprint": "a27132c8c0107b95875746a757006f68169cbefd719c9e8f18e51d1775d88da1",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "derived_from": [
+    "AREV-EV-TERM-DEPS"
+   ],
+   "applicability": {
+    "versions": [
+     "fv-http 793b237"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 评价：协议固定后由本项目的代理依据已登记事实判定（evidence/ev/results.json）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-F-ONE-TERM",
+     "relation": "REFUTES",
+     "basis": "证明项依赖与 IA-E05",
+     "ev_result": "RES-49"
+    }
+   ],
+   "note": "EV 的 independence 记录：标注者与评价者都不独立于本项目"
+  },
+  {
+   "id": "AREV-EV-IA-E05",
+   "type": "SOURCE_INSPECTION",
+   "label": "EV-IV 审计 IA-E05：VST 与主定理共享 model/ 的同一份源文件并登记哈希",
+   "ref": {
+    "path": "evidence/ev/implementation.json",
+    "id": "IA-E05"
+   },
+   "fingerprint": "d873c664d89b4571967eaa189d6fc531c2c9b4bc9d88a3d49c9b072861c7f10a",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "applicability": {
+    "versions": [
+     "fv-http 与 NginxFV 的 nginx 1.31.10 模型"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV-IV 读仓库",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-NGX-BRIDGE-SHARED-SOURCE",
+     "relation": "SUPPORTS",
+     "basis": "两侧编译的是同一份源文件，哈希登记"
+    }
+   ]
+  },
+  {
+   "id": "AREV-EV-RES-60",
+   "type": "EXPERT_JUDGEMENT",
+   "label": "EV 判定没有从真实 nginx C 完整推出组合安全性（RES-60）",
+   "ref": {
+    "path": "evidence/ev/results.json",
+    "id": "RES-60"
+   },
+   "fingerprint": "5db2ac9f1f51d5cc09f5c3bfc68b4a20e72211cc6cbe01e58496d56891fd207f",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "derived_from": [
+    "AREV-EV-TERM-DEPS"
+   ],
+   "applicability": {
+    "versions": [
+     "nginx 1.31.10"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 评价：协议固定后由本项目的代理依据已登记事实判定（evidence/ev/results.json）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-SYS-NGINX-COMPOSED",
+     "relation": "REFUTES",
+     "basis": "两组前提不在同一陈述中，调用方循环人工核对",
+     "ev_result": "RES-60"
+    }
+   ],
+   "note": "EV 的 independence 记录：标注者与评价者都不独立于本项目"
+  },
+  {
+   "id": "AREV-EV-RES-61",
+   "type": "EXPERT_JUDGEMENT",
+   "label": "EV 判定没有部署证据（RES-61）",
+   "ref": {
+    "path": "evidence/ev/results.json",
+    "id": "RES-61"
+   },
+   "fingerprint": "779614980beaa3774fcb9caae7d61a58adc0eefc8fb6f52bd2aab4ddf8605a9c",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "applicability": {
+    "versions": [
+     "不适用"
+    ],
+    "config": "不适用",
+    "platform": "不适用",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "EV 评价：协议固定后由本项目的代理依据已登记事实判定（evidence/ev/results.json）",
+   "reproducibility": {
+    "status": "ARCHIVED",
+    "materials": [
+     "evidence/ev/"
+    ],
+    "environment": "EV 冻结记录（evidence/ev/freeze.json 登记哈希）",
+    "tools": [
+     "scripts/ev-check.py"
+    ],
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "AR-III 登记"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-SYS-DEPLOYMENT-INCREMENT",
+     "relation": "REFUTES",
+     "basis": "三组都没有部署证据；部署层为 NONE",
+     "ev_result": "RES-61"
+    }
+   ],
+   "note": "EV 的 independence 记录：标注者与评价者都不独立于本项目"
+  }
+ ],
+ "conflicts": [
+  {
+   "id": "CONF-01",
+   "claim": "ARCL-NODE-FIX-2022-07",
+   "evidence": [
+    "AREV-NODE-2022-07",
+    "AREV-NODE-2022-09",
+    "AREV-CVE-2022-32213",
+    "AREV-EV-RES-12"
+   ],
+   "explanation": "2022-07 公告当时声称修复；2022-09 同一厂商更正为可绕过，CVE 记录随后把 2022-07 的修复版本列为受影响。旧公告保留为历史（SUPERSEDED），不删除。",
+   "resolution": "EXPLAINED",
+   "reading": "REFUTED",
+   "source": {
+    "path": "evidence/ev/results.json",
+    "id": "RES-12"
+   }
+  },
+  {
+   "id": "CONF-02",
+   "claim": "ARCL-F-BRIDGE",
+   "evidence": [
+    "AREV-NGX-BRIDGE-DIFFTEST",
+    "AREV-AR-LOCAL"
+   ],
+   "explanation": "差分测试找到的两处不一致是改之前的模型；改掉之后差分测试不再有分歧，桥接定理在改过的模型上证明。差分记录保留为历史（SUPERSEDED）。",
+   "resolution": "EXPLAINED",
+   "reading": "SUPPORTED",
+   "source": {
+    "path": "docs/nginx-bridge.md",
+    "key": "改掉之后差分测试不再有分歧"
+   }
+  }
+ ]
+}

@@ -23,6 +23,7 @@ def _load(name, file):
 T = _load("test_ar_check", "test_ar_check.py")       # setup(), load(), save(), entry()
 G = _load("ar_graph", "ar-graph.py")
 SEM = "registry/graph/semantic.json"
+X = "registry/evidence/external.json"
 QUESTIONS = ["statement", "dependencies", "axioms", "premises", "unproved_assumptions",
              "assumption_evidence", "versions", "unknown"]
 
@@ -90,18 +91,21 @@ ERROR_CASES = [
     ("semantic layer gives a premise", add_edge(**{"from": "FvHttp.Spec.Req", "to": "A:O9", "type": "REQUIRES_PREMISE"}), "may not give them"),
     ("assumption marked proved", sem(lambda s: node(s, "A:RFC-FIDELITY").__setitem__("status", "PROVED")), "an assumption is ASSUMED"),
     ("level written on a semantic node", sem(lambda s: node(s, "A:O9").__setitem__("level", "L4")), "unknown key 'level'"),
-    ("evidence upgrades through an edge attribute", sem(lambda s: sedge(s, "A:RFC-FIDELITY", "SUPPORTED_BY").__setitem__("upgrades", True)), "unknown key 'upgrades'"),
+    ("evidence node in the semantic layer", sem(lambda s: s["nodes"].append({"id": "E:VALIDATION", "kind": "EVIDENCE", "label": "x", "ekind": "VALIDATION",
+                                                                           "source": {"path": "docs/validation.md", "key": "RFC"}})),
+     "evidence is registered in registry/evidence/external.json"),
+    ("SUPPORTED_BY written in the semantic layer", add_edge(**{"from": "A:O9", "to": "E:AR-LOCAL", "type": "SUPPORTED_BY"}),
+     "SUPPORTED_BY edges come only from the evidence registry"),
     ("unknown edge type", add_edge(**{"from": "FvHttp.Spec.Req", "to": "X:RFC9112", "type": "IMPLIES"}), "is not an edge type"),
     ("model anchor missing from the machine evidence", add_edge(**{"from": "FvHttp.Nowhere.parser", "to": "X:RFC9112", "type": "MODELS"}),
      "a constant must appear in the machine evidence"),
     ("MODELS into an assumption", add_edge(**{"from": "FvHttp.Spec.Req", "to": "A:O9", "type": "MODELS"}), "MODELS needs ['ARTIFACT']"),
-    ("SUPPORTED_BY from a constant", add_edge(**{"from": "FvHttp.Spec.Req", "to": "E:VALIDATION", "type": "SUPPORTED_BY"}),
-     "SUPPORTED_BY needs ['ASSET', 'ASSUMPTION']"),
+    ("evidence registry cannot be read", lambda d: open(os.path.join(d, X), "w").write("{"), "registry/evidence/external.json: cannot be read"),
     ("refinement without a proof", sem(lambda s: next(e for e in s["edges"] if e.get("proved_by") == "AR-IMPL-0001").__setitem__("proved_by", "AR-IMPL-0999")),
      "an unproved refinement is an ASSUMPTION"),
     ("refinement credited to an unrelated theorem", sem(lambda s: next(e for e in s["edges"] if e.get("proved_by") == "AR-IMPL-0001").__setitem__("proved_by", "AR-HTTP-0002")),
      "does not state this refinement"),
-    ("refinement condition that is not an assumption", sem(lambda s: next(e for e in s["edges"] if e.get("proved_by") == "AR-IMPL-0002").__setitem__("conditional_on", ["E:NGX-DIFFTEST"])),
+    ("refinement condition that is not an assumption", sem(lambda s: next(e for e in s["edges"] if e.get("proved_by") == "AR-IMPL-0002").__setitem__("conditional_on", ["E:AR-LOCAL"])),
      "is not an ASSUMPTION"),
     ("refinement cycle", add_edge(**{"from": "FvHttp.NgxReqLine.NgxRL", "to": "FvHttp.NgxReqLine.ngx_reqline", "type": "REFINES", "proved_by": "AR-IMPL-0001"}),
      "REFINES cycle"),
@@ -222,26 +226,52 @@ def prop_stale_ci_not_citable(g, sums):
     return None
 
 
+def xev(d, eid):
+    x = T.load(d, X)
+    return x, next(e for e in x["evidence"] if e["id"] == eid)
+
+
 def evidence_added(d):
-    s = T.load(d, SEM)
-    s["edges"].append({"from": "A:O9", "to": "E:VALIDATION", "type": "SUPPORTED_BY",
-                       "source": {"path": "docs/validation.md", "key": "RFC 的 72 个报文示例全部通过"}})
-    T.save(d, s, SEM)
+    x, e = xev(d, "AREV-VAL-RFC-EXAMPLES")
+    e["relations"].append({"claim": "ARCL-O9", "relation": "SUPPORTS", "basis": "test"})
+    T.save(d, x, X)
 
 
 def prop_new_evidence_keeps_assumed(g, sums):
     a = next(a for a in sums["AR-HTTP-0002"]["assumption_evidence"] if a["assumption"] == "A:O9")
-    if not a["evidence"] or a["status"] != "ASSUMED":
+    if not any(e["relation"] == "SUPPORTS" for e in a["evidence"]) or a["status"] != "ASSUMED" or g.nodes["A:O9"]["status"] != "ASSUMED":
         return "evidence for O9 changed its status"
+    return None
+
+
+def old_version_support(d):
+    x, e = xev(d, "AREV-PG-CF-ADVISORY")
+    next(r for r in e["relations"] if r["claim"] == "ARCL-PINGORA-SCOPE")["relation"] = "SUPPORTS"
+    T.save(d, x, X)
+
+
+def supersede_scope_support(d):
+    x, e = xev(d, "AREV-PG-MODEL-SCOPE")
+    e["lifecycle"] = {"status": "SUPERSEDED", "superseded_by": "AREV-PG-FDA3317",
+                      "history": e["lifecycle"]["history"] + [{"date": "2026-12-21", "to": "SUPERSEDED", "reason": "test"}]}
+    T.save(d, x, X)
+
+
+def prop_superseded_is_history(g, sums):
+    a = next(a for a in sums["AR-EV-0001"]["assumption_evidence"] if a["assumption"] == "A:PINGORA-SCOPE")
+    if not any(x["evidence"] == "E:AREV-PG-MODEL-SCOPE" and x["lifecycle"] == "SUPERSEDED" for x in a["evidence"]):
+        return "the superseded record is not listed as history"
+    if not any(u["item"] == "A:PINGORA-SCOPE" and "no valid supporting evidence" in u["why"] for u in sums["AR-EV-0001"]["unknown"]):
+        return "an assumption whose only support is superseded is not listed as unknown"
     return None
 
 
 def prop_old_version_evidence(g, sums):
     ev = {e["evidence"]: e["same_version"] for a in sums["AR-EV-0001"]["assumption_evidence"] if a["assumption"] == "A:PINGORA-SCOPE"
           for e in a["evidence"]}
-    if ev.get("E:EV-F-PG-04") != "NO":
+    if ev.get("E:AREV-PG-CF-ADVISORY") != "NO":
         return f"evidence about Pingora < 0.5.0 is not marked as another version ({ev})"
-    if not any("<- E:EV-F-PG-04" in u["item"] for u in sums["AR-EV-0001"]["unknown"]):
+    if not any("<- E:AREV-PG-CF-ADVISORY" in u["item"] for u in sums["AR-EV-0001"]["unknown"]):
         return "evidence about another version is not listed as not carried over"
     return None
 
@@ -310,7 +340,8 @@ PROPERTY_CASES = [
     ("premise discharged by an UNKNOWN proof stays open", None, prop_weak_discharge_stays),
     ("a trust item cannot disappear from a summary", None, prop_no_item_disappears),
     ("every correspondence item is classified", None, prop_dispositions_cover),
-    ("evidence about another version is not carried over", None, prop_old_version_evidence),
+    ("evidence about another version is not carried over", old_version_support, prop_old_version_evidence),
+    ("superseded evidence is history, not support", supersede_scope_support, prop_superseded_is_history),
     ("every asset answers the eight questions", None, prop_all_questions),
     ("levels are not inherited", None, prop_levels_not_inherited),
     ("CLOSED keeps model assumptions", None, prop_closed_keeps_model_assumptions),

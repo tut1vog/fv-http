@@ -47,7 +47,7 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 | `MODELS` | 仓库定义 → 外部对象 | 语义层 |
 | `REFINES` | 外部对象或定义 → 定义；`proved_by` 必须是一条登记，其陈述必须提到两端；`conditional_on` 是其假设 | 语义层 |
 | `ASSUMES_CORRESPONDENCE` | 定义、外部对象或信任项 → 假设 | 语义层、登记表（信任项的 `ref`） |
-| `SUPPORTED_BY` | 假设 → 证据；资产 → 证据（登记的状态证据，带 `aspect`） | 语义层、登记表 |
+| `SUPPORTED_BY` | 假设 → 证据；资产 → 证据（登记的状态证据，带 `aspect`） | 证据登记表（AR-III 起；AR-II 时为语义层）、登记表 |
 | `VALID_FOR_VERSION` | 假设或证据 → 外部对象；`version` 必须等于该对象的版本 | 语义层、机器证据 |
 
 模块导入不是边：`Require` 关系不进图，证明依赖只来自证明项与 `Print All Dependencies`。
@@ -87,7 +87,7 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 - `AR-HTTP-0001`（`Main.spec_sound`）公理封闭，但陈述依赖 `A:RFC-FIDELITY`；它的证据（`docs/validation.md`）与假设是同一版本（RFC 9112）。
 - `AR-EV-0001`（`ExpectTiming.expect_timing_safe`）的模型范围假设 `A:PINGORA-SCOPE` 关于 Pingora 0.9.1，引用的两条外部事实分别关于 0.5.0 之前与修复提交 `fda3317`：摘要标为「不是同一版本」，不支持 0.9.1。
 - 10 条结论的陈述展开后没有到达任何语义记录（多为抽象理论与 SD 内部结论）：图如实列为 UNKNOWN，不推断为「与外部对象无关」。
-- 8 条信任项没有对应的假设节点（例如组合定理中的中继假设、ImplSecure 的环境模型 T10）：它们出现在第 5 问中，但第 6、7 问对它们只能回答 UNKNOWN。
+- 8 条信任项没有对应的假设节点（例如组合定理中的中继假设、ImplSecure 的环境模型 T10）：它们出现在第 5 问中，但第 6、7 问对它们只能回答 UNKNOWN。（AR-F04 已为每条写明处置，见 [`ar-iii.md`](ar-iii.md) 第 2 节。）
 
 每条资产的完整答案见 `trust-base.json`；下表是第 7 节统计表中的逐条汇总。
 
@@ -114,9 +114,9 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 | 定义展开图中的名字 | 1724 |
 | 陈述展开后没有到达任何语义锚点的条目 | 10 |
 | 假设节点（全部 ASSUMED） | 14 |
-| 有独立证据的假设 | 8 |
-| 节点（按种类） | ARTIFACT 13, ASSET 31, ASSUMPTION 14, CONSTANT 1992, EVIDENCE 12, PREMISE 61 |
-| 边（按类型） | ASSUMES_CORRESPONDENCE 23, DEFINED_USING 9858, HAS_CONDITION 15, MODELS 10, PROOF_DEPENDS_ON 990, REFINES 3, REQUIRES_PREMISE 46, STATEMENT_DEPENDS_ON 352, SUPPORTED_BY 100, VALID_FOR_VERSION 21 |
+| 有独立证据的假设 | 7 |
+| 节点（按种类） | ARTIFACT 13, ASSET 31, ASSUMPTION 14, CONSTANT 1992, EVIDENCE 33, PREMISE 61 |
+| 边（按类型） | ASSUMES_CORRESPONDENCE 23, DEFINED_USING 9858, HAS_CONDITION 15, MODELS 10, PROOF_DEPENDS_ON 990, REFINES 3, REQUIRES_PREMISE 46, SCOPE_LIMITED_BY 4, STATEMENT_DEPENDS_ON 352, SUPPORTED_BY 105, VALID_FOR_VERSION 30 |
 
 | 资产 | 依赖 | 证据新鲜度 | 公理 | 显式前提 | 未证明假设（自身 + 经陈述） | 有独立证据 | UNKNOWN 项 |
 |---|---|---|---|---|---|---|---|
@@ -126,31 +126,31 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 | AR-HTTP-0004 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 0 | A:EXTRACTION-TCB, A:RFC-FIDELITY | A:RFC-FIDELITY | 2 |
 | AR-PROF-0001 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 0 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
 | AR-PROF-0002 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 3 | A:OBSERVATION-SOURCE | — | 3 |
-| AR-SD-0001 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 0 |
-| AR-SD-0002 | KNOWN（3 个仓库直接依赖） | FRESH | CLOSED | 0 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 0 |
-| AR-SD-0003 | KNOWN（14 个仓库直接依赖） | FRESH | CLOSED | 0 | A:CATEGORY-REDUCTION, A:RFC-FIDELITY | A:RFC-FIDELITY | 2 |
+| AR-SD-0001 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 1 |
+| AR-SD-0002 | KNOWN（3 个仓库直接依赖） | FRESH | CLOSED | 0 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 1 |
+| AR-SD-0003 | KNOWN（14 个仓库直接依赖） | FRESH | CLOSED | 0 | A:CATEGORY-REDUCTION, A:RFC-FIDELITY | A:CATEGORY-REDUCTION, A:RFC-FIDELITY | 1 |
 | AR-SD-0004 | KNOWN（23 个仓库直接依赖） | FRESH | CLOSED | 0 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
 | AR-SD-0005 | KNOWN（21 个仓库直接依赖） | FRESH | CLOSED | 1 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
-| AR-DA-0001 | KNOWN（10 个仓库直接依赖） | FRESH | CLOSED | 2 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 0 |
+| AR-DA-0001 | KNOWN（10 个仓库直接依赖） | FRESH | CLOSED | 2 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 1 |
 | AR-DA-0002 | KNOWN（22 个仓库直接依赖） | FRESH | CLOSED | 0 | — | — | 1 |
 | AR-ES-0001 | KNOWN（26 个仓库直接依赖） | FRESH | CLOSED | 2 | — | — | 1 |
 | AR-ES-0002 | KNOWN（29 个仓库直接依赖） | FRESH | CLOSED | 3 | — | — | 1 |
 | AR-INV-0001 | KNOWN（6 个仓库直接依赖） | FRESH | CLOSED | 0 | — | — | 1 |
 | AR-PF-0001 | KNOWN（11 个仓库直接依赖） | FRESH | CLOSED | 0 | — | — | 1 |
 | AR-IL-0001 | KNOWN（11 个仓库直接依赖） | FRESH | CLOSED | 2 | — | — | 1 |
-| AR-IL-0002 | KNOWN（32 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 0 |
+| AR-IL-0002 | KNOWN（32 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 1 |
 | AR-IP-0001 | KNOWN（10 个仓库直接依赖） | FRESH | CLOSED | 0 | — | — | 1 |
 | AR-IP-0002 | KNOWN（16 个仓库直接依赖） | FRESH | CLOSED | 3 | — | — | 1 |
 | AR-PS-0001 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 3 | — | — | 1 |
-| AR-PS-0002 | KNOWN（13 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 0 |
-| AR-EV-0001 | KNOWN（21 个仓库直接依赖） | FRESH | CLOSED | 2 | A:PINGORA-SCOPE, A:RFC-FIDELITY | A:PINGORA-SCOPE, A:RFC-FIDELITY | 2 |
-| AR-COMP-0001 | KNOWN（28 个仓库直接依赖） | FRESH | CLOSED | 1 | A:RFC-FIDELITY, A:WRITER-CLASS | A:RFC-FIDELITY, A:WRITER-CLASS | 0 |
+| AR-PS-0002 | KNOWN（13 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 1 |
+| AR-EV-0001 | KNOWN（21 个仓库直接依赖） | FRESH | CLOSED | 2 | A:PINGORA-SCOPE, A:RFC-FIDELITY | A:PINGORA-SCOPE, A:RFC-FIDELITY | 0 |
+| AR-COMP-0001 | KNOWN（28 个仓库直接依赖） | FRESH | CLOSED | 1 | A:RFC-FIDELITY, A:WRITER-CLASS | A:RFC-FIDELITY | 1 |
 | AR-COMP-0002 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 1 | A:AP-WRITER-CLASS, A:RFC-FIDELITY | A:AP-WRITER-CLASS, A:RFC-FIDELITY | 0 |
-| AR-IMPL-0001 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 0 | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SHIM-LAYOUT, A:NGX-SOURCE-VERSION（另有 1 条未建节点） | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SOURCE-VERSION | 4 |
-| AR-IMPL-0002 | KNOWN（62 个仓库直接依赖） | FRESH | CLOSED | 0 | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SHIM-LAYOUT, A:COMPCERT-ABI, A:NGX-CALLEE-CONTRACTS, A:NGX-SOURCE-VERSION | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-CALLEE-CONTRACTS, A:NGX-SOURCE-VERSION | 4 |
-| AR-IMPL-0003 | KNOWN（30 个仓库直接依赖） | FRESH | CLOSED | 4 | A:COMPCERT-ABI, A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-CALLEE-CONTRACTS, A:NGX-SHIM-LAYOUT, A:NGX-SOURCE-VERSION, A:RFC-FIDELITY, A:WRITER-CLASS（另有 1 条未建节点） | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-CALLEE-CONTRACTS, A:NGX-SOURCE-VERSION, A:RFC-FIDELITY, A:WRITER-CLASS | 5 |
-| AR-IMPL-0004 | UNKNOWN | UNKNOWN | UNKNOWN | 0 | A:COMPCERT-ABI, A:NGX-CALLEE-CONTRACTS, A:NGX-SHIM-LAYOUT, A:NGX-SOURCE-VERSION | A:NGX-CALLEE-CONTRACTS, A:NGX-SOURCE-VERSION | 8 |
-| AR-COMP-0003 | KNOWN（19 个仓库直接依赖） | FRESH | CLOSED | 5 | A:RFC-FIDELITY, A:WRITER-CLASS（另有 3 条未建节点） | A:RFC-FIDELITY, A:WRITER-CLASS | 3 |
+| AR-IMPL-0001 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 0 | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SHIM-LAYOUT, A:NGX-SOURCE-VERSION（另有 1 条未建节点） | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SOURCE-VERSION | 5 |
+| AR-IMPL-0002 | KNOWN（62 个仓库直接依赖） | FRESH | CLOSED | 0 | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SHIM-LAYOUT, A:COMPCERT-ABI, A:NGX-CALLEE-CONTRACTS, A:NGX-SOURCE-VERSION | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SOURCE-VERSION | 6 |
+| AR-IMPL-0003 | KNOWN（30 个仓库直接依赖） | FRESH | CLOSED | 4 | A:COMPCERT-ABI, A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-CALLEE-CONTRACTS, A:NGX-SHIM-LAYOUT, A:NGX-SOURCE-VERSION, A:RFC-FIDELITY, A:WRITER-CLASS（另有 1 条未建节点） | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SOURCE-VERSION, A:RFC-FIDELITY | 8 |
+| AR-IMPL-0004 | UNKNOWN | UNKNOWN | UNKNOWN | 0 | A:COMPCERT-ABI, A:NGX-CALLEE-CONTRACTS, A:NGX-SHIM-LAYOUT, A:NGX-SOURCE-VERSION | A:NGX-SOURCE-VERSION | 9 |
+| AR-COMP-0003 | KNOWN（19 个仓库直接依赖） | FRESH | CLOSED | 5 | A:RFC-FIDELITY, A:WRITER-CLASS（另有 3 条未建节点） | A:RFC-FIDELITY | 4 |
 
 以上数字由 `python3 scripts/ar-graph.py write` 从登记表与机器证据生成，`ar-graph.py check` 核对；不要手改。
 
@@ -176,3 +176,11 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 1. 在 nginx 单元的 CI 作业中运行 `Print Assumptions` 与依赖采集，消除 `AR-IMPL-0004` 的 UNKNOWN。
 2. 为 8 条没有假设节点的信任项补语义记录，或确认它们只是范围说明。
 3. 决定是否扩大登记规模；扩大前，语义层的维护方式（谁登记、何时复核）需要先定。
+
+## 11. 后续修正（AR-F03、AR-F04、AR-III）
+
+本文第 0–10 节描述 AR-II 合并时的状态。之后的修正见 [`ar-iii.md`](ar-iii.md)：
+
+- **AR-F03**：`REFINES` 的必要条件改由证明它的登记条目的信任项推出，与边上的 `conditional_on` 比对；删掉条件不再能把精化升级为 PROVED（第 1 节）。
+- **AR-F04**：8 条没有假设节点的信任项都有了处置（2 条关联、1 条范围说明、1 条已消除但仍保留、4 条未解决），且校验器核对每条信任项在摘要中恰好出现一次（第 2 节）。
+- **AR-III**：证据节点与 `SUPPORTED_BY` 等证据边改由外部证据登记表生成，语义层只保留外部对象、假设与 MODELS / REFINES / ASSUMES_CORRESPONDENCE / VALID_FOR_VERSION。迁移中更正了两处：CI 作业对「被调合同成立」是无关证据，「写出器模型在 `qw_ok` 内」只支持模型层主张。第 6 节例子中 `AR-IMPL-0002` 的「有独立证据」现在是共享源文件（EV-IV 审计 IA-E05）与源码版本（上游源文件哈希与差分测试），上面统计表中的数字已随之重新生成（第 8 节）。

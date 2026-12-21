@@ -30,6 +30,11 @@ def setup():
     # inputs of the freshness fingerprints (AR-F02)
     os.symlink(os.path.join(ROOT, "flake.lock"), os.path.join(d, "flake.lock"))
     os.symlink(os.path.join(ROOT, "common"), os.path.join(d, "common"))
+    # materials and re-run files named by the evidence registry (AR-III)
+    for x in ("validation", ".github"):
+        os.symlink(os.path.join(ROOT, x), os.path.join(d, x))
+    for x in ("README.md", "difftest", "bridge-difftest"):
+        os.symlink(os.path.join(ROOT, "implementations", "nginx", x), os.path.join(d, "implementations", "nginx", x))
     return d
 
 

@@ -383,7 +383,7 @@
  },
  "graph": {
   "doc": "docs/ar-ii.md",
-  "semantic_layer": "registry/graph/semantic.json（ar-graph-semantic/1，人工登记，只含 ARTIFACT / ASSUMPTION / EVIDENCE 节点与 MODELS、REFINES、ASSUMES_CORRESPONDENCE、SUPPORTED_BY、VALID_FOR_VERSION 边）",
+  "semantic_layer": "registry/graph/semantic.json（ar-graph-semantic/1，人工登记，只含 ARTIFACT / ASSUMPTION 节点与 MODELS、REFINES、ASSUMES_CORRESPONDENCE、VALID_FOR_VERSION 边；证据节点与证据边自 AR-III 起来自 registry/evidence/external.json）",
   "trust_base": "registry/graph/trust-base.json（ar-trust-base/1，scripts/ar-graph.py write 生成）",
   "node_kinds": {
    "ASSET": "登记条目（registry/assets.json）",
@@ -392,7 +392,7 @@
    "PREMISE": "登记条目的信任项 <AR id>#t<i>",
    "ARTIFACT": "外部对象及其版本（X:）",
    "ASSUMPTION": "未证明的语义或实现对应假设（A:，状态恒为 ASSUMED）",
-   "EVIDENCE": "独立证据、CI 作业（E:CI:<job>）与本地机器运行（E:AR-LOCAL）"
+   "EVIDENCE": "外部证据登记表的证据（E:AREV-…，registry/evidence/external.json）、CI 作业（E:CI:<job>）与本地机器运行（E:AR-LOCAL）"
   },
   "edge_types": {
    "PROOF_DEPENDS_ON": "ASSET→CONSTANT（scope DIRECT，证明项直接引用）或 ASSET→ASSET（scope TRANSITIVE，Print All Dependencies 到达）；只来自机器证据",
@@ -404,8 +404,20 @@
    "MODELS": "CONSTANT→ARTIFACT：该定义是该外部对象的模型（未证明）",
    "REFINES": "CONSTANT|ARTIFACT→CONSTANT：由 proved_by 资产证明的精化，conditional_on 为其假设；状态由 proved_by 的证明状态计算",
    "ASSUMES_CORRESPONDENCE": "CONSTANT|ARTIFACT|PREMISE→ASSUMPTION",
-   "SUPPORTED_BY": "ASSUMPTION→EVIDENCE（不升级假设），或 ASSET→EVIDENCE（登记的状态证据，带 aspect）",
-   "VALID_FOR_VERSION": "ASSUMPTION|EVIDENCE→ARTIFACT，version 必须等于该对象的版本"
+   "SUPPORTED_BY": "ASSUMPTION→EVIDENCE：外部证据登记表中该假设的主张有 SUPPORTS 关系（带 claim、lifecycle；不升级假设），或 ASSET→EVIDENCE（登记的状态证据，带 aspect）",
+   "VALID_FOR_VERSION": "ASSUMPTION|EVIDENCE→ARTIFACT，version 必须等于该对象的版本",
+   "CHALLENGED_BY": "ASSUMPTION→EVIDENCE：该假设的主张有 REFUTES 关系；只来自外部证据登记表",
+   "SCOPE_LIMITED_BY": "ASSUMPTION→EVIDENCE：该假设的主张有 LIMITS_SCOPE 关系；只来自外部证据登记表"
   }
+ },
+ "external_evidence": {
+  "doc": "docs/ar-iii.md",
+  "file": "registry/evidence/external.json（ar-external-evidence/1，人工维护；scripts/ar-evidence.py 校验）",
+  "evidence_types": "FORMAL_PROOF、MACHINE_CHECK、MODEL_COMPUTATION、SPEC_CONFORMANCE、SOURCE_INSPECTION、DIFFERENTIAL_TEST、IMPLEMENTATION_OBSERVATION、PUBLISHED_CASE、INDEPENDENT_REPLICATION、MODEL_DISCREPANCY、EXPERT_JUDGEMENT、VERSION_RECORD；类型不是强度排名",
+  "claim_layers": "FORMAL → MODEL → IMPLEMENTATION → SYSTEM；跨层派生必须写明依据与条件",
+  "relations": "SUPPORTS、REFUTES、LIMITS_SCOPE、IRRELEVANT、UNKNOWN",
+  "lifecycle": "VALID、EXPIRED、SUPERSEDED、WITHDRAWN、UNKNOWN；SUPERSEDED 与 WITHDRAWN 是终态",
+  "reproducibility": "REPRODUCIBLE、REPRODUCIBLE_LOCALLY、ARCHIVED、NOT_REPRODUCIBLE、UNKNOWN",
+  "claim_status": "由 ar-evidence.py 计算，不在文件里写：SUPPORTED、SINGLE_SOURCE、NOT_INDEPENDENT、CONDITIONAL、CONTESTED、REFUTED、SCOPE_LIMITED、UNKNOWN、UNSUPPORTED；没有 PROVED"
  }
 }

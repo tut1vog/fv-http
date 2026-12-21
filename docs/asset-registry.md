@@ -12,7 +12,8 @@
 | [`registry/assets.json`](../registry/assets.json) | 登记表（JSON，标准库即可解析） | 人工维护，`scripts/ar-new.py` 生成骨架 |
 | [`registry/evidence/ar-local.json`](../registry/evidence/ar-local.json) | 机器证据：`Check`、`Print Assumptions`、`rocqchk` 的结果；每条的依赖与输入指纹；陈述的定义展开图；历次采集的摘要（`history`） | `scripts/ar-collect.py --write` 生成，不手改 |
 | [`registry/evidence/ci-runs.json`](../registry/evidence/ci-runs.json) | 从 GitHub API 读回的 CI 作业记录：作业名、提交、结论、所检查的对象及其文件哈希 | `scripts/ar-ci.py add` 生成，`ar-ci.py check` 复核，不手改 |
-| [`registry/graph/semantic.json`](../registry/graph/semantic.json) | 依赖图的语义层（AR-II）：外部对象、未证明的假设、独立证据及其边，每项引用已有文档原文 | 人工；`scripts/ar-graph.py check` 核对 |
+| [`registry/graph/semantic.json`](../registry/graph/semantic.json) | 依赖图的语义层（AR-II）：外部对象、未证明的假设及其边，每项引用已有文档原文 | 人工；`scripts/ar-graph.py check` 核对 |
+| [`registry/evidence/external.json`](../registry/evidence/external.json) | 外部证据登记表（AR-III）：来源、解释、分层主张、证据（引用与内容指纹、适用性、可复现性、生命周期、对主张的关系）、冲突 | 人工；`scripts/ar-evidence.py check` 核对，`pin` 只填指纹 |
 | [`registry/graph/trust-base.json`](../registry/graph/trust-base.json) | 每条资产的八个问题的机器答案（AR-II） | `scripts/ar-graph.py write` 生成，不手改 |
 | `scripts/ar_rocq.py` | Rocq 源码扫描：分句、Section/Module 跟踪、声明定位、陈述的机械读法 | — |
 | `scripts/ar-check.py` | 一致性检查与覆盖率报告（`--report`） | — |
@@ -22,6 +23,7 @@
 | `scripts/ar-audit.py` | AR01 现有索引盘点与重复统计 | — |
 | `scripts/ar-ci.py` | CI 作业记录的采集与复核 | — |
 | `scripts/ar-graph.py`、`scripts/test_ar_graph.py` | 依赖图、可信基摘要、统计表（`check` / `write` / `explain`）及其回归测试，见 [`ar-ii.md`](ar-ii.md) | — |
+| `scripts/ar-evidence.py`、`scripts/test_ar_evidence.py` | 证据登记表的校验、主张状态与独立性计算、盘点与生成表（`check` / `write` / `explain` / `pin`）及其回归测试，见 [`ar-iii.md`](ar-iii.md) | — |
 
 `make check-ar` 运行校验器、依赖图校验与两组回归测试；它们只用 Python 标准库，不需要 Rocq。CI 的 `asset-registry` 任务运行同样的命令，并用 `ar-ci.py check` 向 GitHub API 复核 CI 作业记录；`audit` 任务中的 `ar-collect.py --check` 用 Rocq 重新采集机器证据，与登记的证据文件比较。
 
@@ -100,6 +102,8 @@
 | `OBLIGATION` | 已在其他文档登记的外部义务（如 O9） |
 
 校验：每个机械读出的前提恰好有一条 `PREMISE` 条目（可以是 `UNKNOWN`）；前提或绑定组的文本是逻辑原则（排中律模式、`Classical`、`LEM`、`DNE`、`LPO`、`Markov`）时必须是 `LOGICAL_AXIOM`；`AXIOMS` 列出的每个公理都要有 `GLOBAL_AXIOM` 条目；Section 有假设时必须登记 `SECTION_HYPOTHESIS`。
+
+**处置（AR-F04）。** 类别为 `IMPL_CORRESPONDENCE` 或 `EXTERNAL_EVIDENCE`、或形式为 `SCOPE` / `OBLIGATION` 的条目必须写 `disposition`：`LINKED`（已关联的可信假设，必须有 `ref` 指向依赖图的假设节点）、`SCOPE_NOTE`（只描述适用范围，不得有 `ref`）、`DISCHARGED`（已由其他证明消除，`discharged_by` 列出登记条目编号；这些条目的证明不够强时，该项仍按未证明假设处理）、`UNRESOLVED`（尚未解决，列入 UNKNOWN）。`ref` 也用于精化关系的必要条件（AR-F03）：一条 `REFINES` 边的条件必须恰好是证明它的条目中 LINKED 对应项所指的假设，见 [`ar-iii.md`](ar-iii.md) 第 1–2 节。
 
 ## 6. 可计算性（AR07）与保证范围
 

@@ -14,14 +14,20 @@ The graph is computed, never edited by hand, from four inputs:
                                     (scripts/ar-ci.py)
   registry/graph/semantic.json      the hand-registered semantic layer:
                                     external objects, unproved correspondence
-                                    assumptions, independent evidence, and the
-                                    MODELS / REFINES / ASSUMES_CORRESPONDENCE /
-                                    SUPPORTED_BY / VALID_FOR_VERSION edges that
-                                    the research lines have already written
+                                    assumptions, and the MODELS / REFINES /
+                                    ASSUMES_CORRESPONDENCE / VALID_FOR_VERSION
+                                    edges that the research lines have already
+                                    written
+  registry/evidence/external.json   the evidence registry (AR-III,
+                                    scripts/ar-evidence.py): evidence nodes,
+                                    and for each assumption the evidence on its
+                                    claim (SUPPORTED_BY, CHALLENGED_BY,
+                                    SCOPE_LIMITED_BY) with its lifecycle
 
-Edges that only machine evidence or the registry may give (PROOF_DEPENDS_ON,
-STATEMENT_DEPENDS_ON, DEFINED_USING, REQUIRES_PREMISE, HAS_CONDITION,
-USES_AXIOM) are refused in the semantic layer.
+Edges that only machine evidence, the registry or the evidence registry may
+give (PROOF_DEPENDS_ON, STATEMENT_DEPENDS_ON, DEFINED_USING, REQUIRES_PREMISE,
+HAS_CONDITION, USES_AXIOM, SUPPORTED_BY, CHALLENGED_BY, SCOPE_LIMITED_BY) are
+refused in the semantic layer, and so are evidence nodes.
 
 Trust never propagates by itself (docs/ar-ii.md section 3):
   - evidence levels stay on the asset that has them; nothing reached through a
@@ -68,21 +74,30 @@ EDGES = {
     "MODELS":                 ({"CONSTANT"}, {"ARTIFACT"}, "semantic"),
     "REFINES":                ({"CONSTANT", "ARTIFACT"}, {"CONSTANT"}, "semantic"),
     "ASSUMES_CORRESPONDENCE": ({"CONSTANT", "ARTIFACT", "PREMISE"}, {"ASSUMPTION"}, "semantic|registry"),
-    "SUPPORTED_BY":           ({"ASSUMPTION", "ASSET"}, {"EVIDENCE"}, "semantic|registry"),
-    "VALID_FOR_VERSION":      ({"ASSUMPTION", "EVIDENCE"}, {"ARTIFACT"}, "semantic|machine"),
+    "SUPPORTED_BY":           ({"ASSUMPTION", "ASSET"}, {"EVIDENCE"}, "external|registry"),
+    "CHALLENGED_BY":          ({"ASSUMPTION"}, {"EVIDENCE"}, "external"),
+    "SCOPE_LIMITED_BY":       ({"ASSUMPTION"}, {"EVIDENCE"}, "external"),
+    "VALID_FOR_VERSION":      ({"ASSUMPTION", "EVIDENCE"}, {"ARTIFACT"}, "semantic|machine|external"),
 }
-CURATED = {"MODELS", "REFINES", "ASSUMES_CORRESPONDENCE", "SUPPORTED_BY", "VALID_FOR_VERSION"}
+CURATED = {"MODELS", "REFINES", "ASSUMES_CORRESPONDENCE", "VALID_FOR_VERSION"}
+EVIDENCE_EDGES = {"SUPPORTS": "SUPPORTED_BY", "REFUTES": "CHALLENGED_BY", "LIMITS_SCOPE": "SCOPE_LIMITED_BY"}
+EXTERNAL = "registry/evidence/external.json"
 SEM_NODE_KEYS = {
     "ARTIFACT":   ({"id", "kind", "label", "version", "source"}, {"note"}),
     "ASSUMPTION": ({"id", "kind", "label", "cls", "status", "source"}, {"note"}),
-    "EVIDENCE":   ({"id", "kind", "label", "ekind", "source"}, {"note"}),
 }
 SEM_EDGE_KEYS = ({"from", "to", "type", "source"}, {"note", "version", "proved_by", "conditional_on"})
 ASSUMPTION_CLS = {"MODEL_SEMANTICS", "SPEC_INTERPRETATION", "IMPL_CORRESPONDENCE"}
-EVIDENCE_KINDS = {"VALIDATION", "MANUAL_CODING", "SOURCE_READING", "MODEL_PROOF", "EV_FACT", "DIFF_TEST",
-                  "VERSION_RECORD", "CI_RUN", "MACHINE_RUN"}
+EVIDENCE_KINDS = {"CI_RUN", "MACHINE_RUN"}        # machine evidence; the registry's types are in ar-evidence.py
 EXPLICIT_FORMS = {"PREMISE", "SECTION_HYPOTHESIS", "TYPECLASS"}
 CONDITION_FORMS = {"SCOPE", "OBLIGATION"}
+
+
+def load_evidence():
+    spec = importlib.util.spec_from_file_location("ar_evidence", os.path.join(HERE, "ar-evidence.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
 
 
 def load_checker():
@@ -163,6 +178,7 @@ class Graph:
         self.machine_evidence()
         self.trust_items()
         self.semantic()
+        self.external()
         self.resolve_refines()
         return self
 
@@ -253,6 +269,9 @@ class Graph:
         for i, n in enumerate(S.get("nodes", [])):
             w = f"{SEMANTIC}.nodes[{i}]({n.get('id')})"
             k = n.get("kind")
+            if k == "EVIDENCE":
+                self.err(w, f"evidence is registered in {EXTERNAL} (AR-III), not in the semantic layer")
+                continue
             if k not in SEM_NODE_KEYS:
                 self.err(w, f"kind '{k}' is not one of {sorted(SEM_NODE_KEYS)} (constants, assets and premises come from the registry and machine evidence)")
                 continue
@@ -261,7 +280,7 @@ class Graph:
                 self.err(w, f"missing key '{key}'")
             for key in set(n) - req - opt:
                 self.err(w, f"unknown key '{key}' (a semantic node carries no level or proof status)")
-            pre = {"ARTIFACT": "X:", "ASSUMPTION": "A:", "EVIDENCE": "E:"}[k]
+            pre = {"ARTIFACT": "X:", "ASSUMPTION": "A:"}[k]
             if not str(n.get("id", "")).startswith(pre):
                 self.err(w, f"a {k} id starts with {pre}")
             if n.get("id") in ids or n.get("id") in self.nodes:
@@ -272,8 +291,6 @@ class Graph:
                     self.err(w, f"status '{n.get('status')}': an assumption is ASSUMED; a proved relation is a REFINES edge with proved_by, and evidence is a SUPPORTED_BY edge")
                 if n.get("cls") not in ASSUMPTION_CLS:
                     self.err(w, f"cls '{n.get('cls')}' is not one of {sorted(ASSUMPTION_CLS)}")
-            if k == "EVIDENCE" and n.get("ekind") not in EVIDENCE_KINDS:
-                self.err(w, f"ekind '{n.get('ekind')}' is not one of {sorted(EVIDENCE_KINDS)}")
             self.source_ref(w, n.get("source"))
             self.node(n["id"], k, **{x: y for x, y in n.items() if x not in ("id", "kind")}, provenance="semantic")
         for i, e in enumerate(S.get("edges", [])):
@@ -288,11 +305,44 @@ class Graph:
                 self.err(w, f"type '{t}' is not an edge type")
                 continue
             if t not in CURATED:
-                self.err(w, f"{t} edges come only from machine evidence or the registry; the semantic layer may not give them")
+                src = f"the evidence registry ({EXTERNAL})" if t in EVIDENCE_EDGES.values() else "machine evidence or the registry"
+                self.err(w, f"{t} edges come only from {src}; the semantic layer may not give them")
                 continue
             self.source_ref(w, e.get("source"))
             self.edge(e["from"], e["to"], t, "semantic",
                       **{x: y for x, y in e.items() if x not in ("from", "to", "type", "source")})
+
+    def external(self):
+        """AR29: evidence nodes and the evidence on each assumption's claim,
+        from the evidence registry.  The assumption stays ASSUMED; the
+        claim's computed status is shown next to it, not instead of it."""
+        if not os.path.exists(self.path(EXTERNAL)):
+            return
+        try:
+            R = load_evidence().Registry(self.root)
+            nodes, edges, claims = R.graph_view()
+        except Exception as ex:                       # a broken registry is ar-evidence's to report
+            self.err(EXTERNAL, f"cannot be read: {ex}")
+            return
+        for n in nodes:
+            if n["own"]:
+                self.node(n["id"], "EVIDENCE", ekind=n["ekind"], label=n["label"], lifecycle=n["lifecycle"],
+                          registry_id=n["registry_id"], provenance="external")
+            elif n["id"] in self.nodes:
+                self.nodes[n["id"]].update(registry_id=n["registry_id"], lifecycle=n["lifecycle"])
+            else:
+                continue
+            art = n.get("artifact")
+            if art and art in self.nodes:
+                self.edge(n["id"], art, "VALID_FOR_VERSION", "external", version=self.nodes[art].get("version"))
+        for e in edges:
+            t = EVIDENCE_EDGES.get(e["relation"])
+            if t and e["to"] in self.nodes:
+                self.edge(e["from"], e["to"], t, "external", relation=e["relation"], claim=e["claim"], lifecycle=e["lifecycle"],
+                          basis=e["basis"], **({"note": e["note"]} if e.get("note") else {}))
+        for a, c in claims.items():
+            if a in self.nodes:
+                self.nodes[a].update(claim=c["claim"], claim_status=c["status"])
 
     def source_ref(self, w, src):
         if not isinstance(src, dict) or not src.get("path") or not src.get("key"):
@@ -439,8 +489,6 @@ class Graph:
         for nid, n in self.nodes.items():
             if n["kind"] == "ASSUMPTION" and not into[nid]:
                 self.warn(nid, "no edge leads to this assumption")
-            if n["kind"] == "EVIDENCE" and n.get("provenance") == "semantic" and not into[nid]:
-                self.warn(nid, "no assumption cites this evidence")
             if n["kind"] == "CONSTANT" and n.get("def_kind") == "UNRESOLVED":
                 self.err(nid, "the definition graph could not resolve this name")
         # every asset with a strong status has dependency data, and vice versa
@@ -620,22 +668,25 @@ class Graph:
                            for i, t in enumerate(e["trust"]) if t.get("disposition") == "DISCHARGED"
                            and not any(self.weakness(b) for b in t["discharged_by"])]
         all_a = sorted({a for o in own for a in o["assumptions"]} | set(via))
-        # Q6 independent evidence: listed, never an upgrade
+        # Q6 independent evidence (AR-III registry): listed, never an upgrade
         sup = []
         vers = lambda nid: sorted({x.get("version") for x in self.out(nid, {"VALID_FOR_VERSION"})})
         for a in all_a:
             evs = []
-            for x in self.out(a, {"SUPPORTED_BY"}):
+            for x in self.out(a, {"SUPPORTED_BY", "CHALLENGED_BY", "SCOPE_LIMITED_BY"}):
                 va, ve = vers(a), vers(x["to"])
                 same = "UNKNOWN" if not va or not ve else ("YES" if set(va) & set(ve) else "NO")
-                evs.append({"evidence": x["to"], "ekind": self.nodes[x["to"]].get("ekind"), "label": self.nodes[x["to"]].get("label"),
+                evs.append({"evidence": x["to"], "relation": x.get("relation"), "ekind": self.nodes[x["to"]].get("ekind"),
+                            "label": self.nodes[x["to"]].get("label"), "lifecycle": x.get("lifecycle"),
                             "same_version": same, **({"note": x["note"]} if x.get("note") else {})})
-                if same == "NO":
+                if same == "NO" and x.get("relation") == "SUPPORTS":
                     unknown.append({"item": f"{a} <- {x['to']}",
                                     "why": f"the evidence is about {', '.join(ve)}, the assumption about {', '.join(va)}: it is not carried over"})
-            sup.append({"assumption": a, "label": self.nodes.get(a, {}).get("label"), "status": "ASSUMED", "evidence": evs})
-            if not evs:
-                unknown.append({"item": a, "why": "no independent evidence is recorded for this assumption"})
+            n = self.nodes.get(a, {})
+            sup.append({"assumption": a, "label": n.get("label"), "status": "ASSUMED", "claim": n.get("claim"),
+                        "claim_status": n.get("claim_status", "UNKNOWN"), "evidence": evs})
+            if not any(e["relation"] == "SUPPORTS" and e["lifecycle"] == "VALID" for e in evs):
+                unknown.append({"item": a, "why": "no valid supporting evidence is recorded for this assumption"})
         s["assumption_evidence"] = sup
         # Q7 versions
         mv = []
@@ -717,7 +768,7 @@ class Graph:
             if not (set(clo) & anchors):
                 st_unmodelled += 1
         a_nodes = [n for n in self.nodes.values() if n["kind"] == "ASSUMPTION"]
-        a_sup = {e["from"] for e in self.edges if e["type"] == "SUPPORTED_BY" and e["from"].startswith("A:")}
+        a_sup = {e["from"] for e in self.edges if e["type"] == "SUPPORTED_BY" and e["from"].startswith("A:") and e.get("lifecycle") == "VALID"}
         return collections.OrderedDict([
             ("登记条目", len(ents)),
             ("登记条目所在的模块（不同的 .v 文件）", len(own_mods)),
@@ -750,7 +801,8 @@ def stats_md(st, sums=None):
             via = [v["assumption"] for v in s["unproved_assumptions"]["via_statement"] if v["assumption"] not in own]
             ids = own + via
             n_own_free = sum(1 for o in s["unproved_assumptions"]["own"] if not o["assumptions"])
-            ev = [a["assumption"] for a in s["assumption_evidence"] if a["evidence"]]
+            ev = [a["assumption"] for a in s["assumption_evidence"]
+                  if any(x["relation"] == "SUPPORTS" and x["lifecycle"] == "VALID" for x in a["evidence"])]
             lines.append(f"| {aid} | {d['status']}" + (f"（{len(d['proof_direct_repository'])} 个仓库直接依赖）" if d["status"] == "KNOWN" else "")
                          + f" | {d.get('freshness', 'UNKNOWN')} | {s['axioms']['status']} | {len(s['premises'])} | "
                          + (", ".join(ids) or "—") + (f"（另有 {n_own_free} 条未建节点）" if n_own_free else "")
@@ -793,9 +845,10 @@ def explain_text(s):
         out += [f"   {m['definition']} MODELS {m['models']}" + ("" if not m["refinement"] else "；" + "；".join(f"REFINES {r['status']}（{r['proved_by']}" + (f"，条件 {', '.join(r['conditional_on'])}" if r["conditional_on"] else "") + (f"，{'、'.join(r['why'])}" if r.get("why") else "") + "）" for r in m["refinement"]))]
     if not (u["own"] or u["via_statement"] or u["models"]):
         out += ["   无登记"]
-    out += ["", "6. 有独立证据的假设（证据不改变 ASSUMED）"]
+    out += ["", "6. 假设的独立证据（证据不改变 ASSUMED；主张状态由 ar-evidence.py 计算）"]
     for x in s["assumption_evidence"]:
-        out += [f"   {x['assumption']}：" + ("; ".join(f"{e['evidence']}（{e['ekind']}，同一版本：{e['same_version']}）" for e in x["evidence"]) or "没有")]
+        out += [f"   {x['assumption']}（{x['claim'] or '无主张'}：{x['claim_status']}）：" + ("; ".join(
+            f"{e['relation']} {e['evidence']}（{e['ekind']}，{e['lifecycle']}，同一版本：{e['same_version']}）" for e in x["evidence"]) or "没有")]
     out += ["", "7. 证据适用版本"]
     for m in s["versions"]["machine_evidence"]:
         out += [f"   {m['evidence']}：" + ", ".join(f"{k}={v}" for k, v in m.items() if k != "evidence")]
