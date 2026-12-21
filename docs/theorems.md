@@ -1471,6 +1471,25 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Codec.trans_system` | 前端加后端的单体系统由 `system_refines` 精化组件参考的组合，进而精化语义参考 | `BfClFromData` |
 | `P3Codec.codec_not_product` | 编解码器的恒等性质不能由乘积关系的步调模拟得到 | — |
 | `P3Codec.p3_codec_baseline`、`P3Own.p3_own_baseline` | 以上结论的汇总 | — |
+
+## 32. Profile 符合性 PC（PC01–PC10）
+
+见 [`pc.md`](pc.md)。不修改任何已有定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PCCore.conforms_sim`、`PCCore.conforms_on_sim` | 保持观察的前向模拟推出有限观察迹包含 | 带域时域在步上向回封闭 |
+| `PCCore.conforms_hide` | 隐藏全部事件时任何实现都符合 | Profile 有初态 |
+| `PCCore.conforms_trans_vis` | 符合性跨两个观察映射传递 | 中间系统事件全部可见 |
+| `PCCore.par_sim_l`、`PCCore.par_sim_r` | 同步并行组合中一侧组件可换成符合它的实现 | Profile 事件全部可见；同步条件写在 Profile 事件上 |
+| `PCCore.conforms_covers`、`PCCore.conforms_safe_pf` | 符合性就是 PF 的覆盖，安全性质迁移 | — |
+| `PCCore.fintrace_prefix` | 有限观察迹前缀封闭 | — |
+| `PCCore.conforms_not_live`、`PCCore.conforms_diverge` | 进展不迁移；内部发散不被观察 | — |
+| `PCCore.contract_conforms`、`PCCore.contract_crash` | 部分正确合同推出调用方符合；被调方可崩溃时不成立 | 调用方步关系对结果单调 |
+| `PCChain.jstepl_iff` | 带标签的联合步与 `JStep` 迁移相同 | — |
+| `PCChain.model_frozen` | 联合模型的观察迹满足关闭后不再读 | — |
+| `PCNginx.nginx_conforms` | nginx 连接状态机的观察迹是联合模型的观察迹 | 已提交请求 `Fwdable`；`hostv` 非空 |
+| `PCNginx.nginx_frozen` | nginx 的运行里关闭后不再读 | 同上 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
