@@ -14,7 +14,7 @@ The real list must pass.  Each of the following must fail:
   column, not the impl text) carrying one of its implementations'
   required tags: deleting that row from the claim's deps and trust, even
   when other rows still carry the same tag; N10, N11, N14, N15, N16, N17,
-  N18, H10, H13, H14 and H15 named one by one; an 'alone' row no composed row discharges; an
+  N18, H10, H13, H14a, H14b and H15 named one by one; an 'alone' row no composed row discharges; an
   unknown scope;
 - deleting a row other rows name;
 - promoting a difftest, review or assumption row to proved, or a
@@ -152,8 +152,8 @@ def main():
     # skipped them) are still in scope, one by one.
     for cid, x in [('N12', 'N10'), ('N12', 'N11'), ('N12', 'N14'), ('N12', 'N15'), ('N12', 'N16'), ('N12', 'N17'), ('N12', 'N18'),
                    ('P3', 'N10'), ('P3', 'N11'), ('P3', 'N14'), ('P3', 'N15'), ('P3', 'N16'), ('P3', 'N17'), ('P3', 'N18'),
-                   ('H11', 'H10'), ('H11', 'H13'), ('H11', 'H14'), ('H11', 'H15'),
-                   ('P3', 'H14'), ('P3', 'H15')]:
+                   ('H11', 'H10'), ('H11', 'H13'), ('H11', 'H14a'), ('H11', 'H14b'), ('H11', 'H15'),
+                   ('P3', 'H14a'), ('P3', 'H14b'), ('P3', 'H15')]:
         n += 1
         if x not in cpe.lst(ids[cid][col['deps']]):
             fails.append(f'{cid} does not name {x} (PC-F16 regression list out of date)')
