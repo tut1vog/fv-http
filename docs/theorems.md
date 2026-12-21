@@ -1166,12 +1166,27 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSSplit.h3_split_unique`、`h3_bytes_coagree` | 切分唯一并决定帧；两个都接受的接收方在同样位置切分 | — |
 | `PSSplit.h3_width_unrep` | 编码长度不能由解码后的帧表达 | 可实现：纯扫描接受 |
 | `PSIdent.msafe_exact_footprint`、`msafe_exactly_once` | `MSafe ∧ CompleteRecv` 时接收恰好消耗声称流的全部单元；`MSafe ∧ AtLeastOnce ⇒ ExactlyOnce` | — |
-| `PSIdent.msafe_not_delivery`、`msafe_not_complete`、`once_complete_not_msafe` | 身份安全、完整提交、至少一次、恰好一次互不替代 | 抽象历史上的反例 |
+| `PSIdent.msafe_not_delivery`、`msafe_not_complete`、`once_complete_not_msafe` | 身份安全、完整提交、至少一次、身份级恰好一次提交互不替代 | 抽象历史上的反例 |
 | `PSIdent.h1_ident_k3`、`h1_ident` | HTTP/1.1 配置：`MSafe ⇔ K3Formula`，加 `InRange` 后 `⇔ SmugglingFree` | `UWF`、`DWF` |
 | `PSIdent.h2_ident`、`h2_claim_is_sid` | HTTP/2：归属正确，`MSafe ⇔ NoDup`；声称的流是消耗帧的流 id | `Routed`、初态、`Committed` |
 | `PSIdent.h3_ident_obs` | HTTP/3：`NoDup ⇔ MSafe (h3ahist) ∧ Honest (h3hist)` | `StructIntegrity`、标识序列一致 |
-| `PSIdent.h2_reach_ident`、`h3_reach_ident` | nginx 链可达状态：`MSafe`，提交不重复，声称的流可由消耗单元恢复 | `HReach`、`J3T` |
+| `PSIdent.h2_reach_ident`、`h3_reach_ident` | nginx 链可达状态：`MSafe`，提交不重复，消耗单元确定其声明身份（仅凭消息内容能否恢复为 `UNKNOWN`，PS-Open-19） | `HReach`、`J3T` |
 | `PSIdent.h1_ident_nonempty`、`h2_ident_nonempty`、`h3_ident_nonempty` | 三种协议的非空正面实例 | — |
+
+## 24. 协议安全基础 PS-IV-D1（PS131–PS140）
+
+见 [`ps-v14.md`](ps-v14.md)。翻译器是 `H2Trans.serialize t`，输入域 `DomH2 t q := h1_ok t q = true`，目标读方 `rd_h1 b` 是 `PSCross.h1_read b`，关系 `RelH2 t q r := req_sim (h1_req t q) r`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSTrans.tguar_conj`、`tguar_dom` | 合取关系的保证 ⇔ 各项的保证；缩小输入域保持保证 | — |
+| `PSTrans.rd_h1_spec`、`h2_h1_guar`、`h2_h1_real`、`h2_h1_content` | HTTP/2 到 HTTP/1.1：任意后端 profile 接受翻译结果加任意后续字节时停在后续字节处；方法、内容相等，目标为 `target t q`，版本 1.1，无 Trailer 段，字段 `fs_sim`；域内必接受 | `tp_body t = BfClFromData`、`h1_ok t q` |
+| `PSTrans.h3_h1_guar` | HTTP/3 到 HTTP/1.1：同一保证，源域为 HTTP/3 可接受的消息 | 同上；经 `PSCross.h3_sub_h2` |
+| `PSTrans.target_origin_verbatim`、`target_checked_vchar`、`target_absolute_differs`、`sp_path_contract` | 原点形式且路径不被改写时目标等于 `:path`；绝对形式下不等；路径重编码决定消息是否在翻译器域内 | 配置；后两条是模型中的配置对比 |
+| `PSTrans.h1_host_single`、`fs_sim_values`、`h2_h1_host` | `:authority` 存在时翻译结果恰好一个 Host 值；后端读到恰好一个 Host 值，`sq` 后等于 `:authority` | `h1_ok`、`BfClFromData` |
+| `PSTrans.fwd_src_sound`、`fwd_src_ge`、`fwd_src_sorted`、`h2_h1_positional` | 后端第 `k` 个请求对应第 `k` 个转发流，源映射单射保序并指回连接中被接受的流 | 前端分帧配置 `BfClFromData` |
+| `PSTrans.trans_hop_forall2`、`trans_hop_integ`、`trans_hop_complete`、`trans_then` | 翻译跳满足 `PSCompose.Integ` 并在写出类内完整交付；与下游跳按 `integ_comp` 组合 | `BfClFromData`；下游写出类包含翻译后的读结果 |
+| `PSTrans.h2_h1_nonempty` | 严格 profile 接受的 `fl_get` 在域内，任意后端读出相关请求，目标等于 `:path` | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
