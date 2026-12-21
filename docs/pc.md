@@ -1,4 +1,4 @@
-# PC：Profile 符合性（PC01–PC60）
+# PC：Profile 符合性（PC01–PC70）
 
 主线验收标准是 Implementation ⊑ Profile，不是整个实现的完全正确性。三层分工如下：
 
@@ -551,7 +551,7 @@ N8c 没有接入 `idec_graph`：`IDec` 的请求行一块用的是调用方运�
 
 - **接受**：提交并转发。
 - **拒绝**：不提交，并关闭，观察为 `NMid true`。
-- **等待**：没有可观察事件，连接模型不走步。
+- **等待**：没有可观察事件。原文写的「连接模型不走步」当时没有定理支撑，`CWaitLine`、`CWaitBody` 甚至没有提到流 `s`。PC-F10 改为：在等待所在的流上 `c_req` 也是 `CMore`，所以连接模型没有转发或拒绝步（`PCNgxFinal.wait_sim`）。请求行、头部、`Content-Length` 三处已证，chunked 请求体的等待未证（N8p）。
 - **关闭**：客户端关闭、超时等，在任何时候都可以发生，对应 `NLClose`，观察为 `NClose`。它不是请求判定的结果，所以不在 `CallerDec` 里。
 
 ## PC53–PC57：非成功结果
@@ -561,7 +561,7 @@ N8c 没有接入 `idec_graph`：`IDec` 的请求行一块用的是调用方运�
 | PC53 | 头部调用方的某次调用返回非法行时，不管之前有过多少读入、`NGX_AGAIN`、清空与搬移缓冲区，`hcaller` 在整条流上都给出 `HCErr`，取 `c_req` 的燃料亦然 | `header_caller_err`、`hcaller_err_fuel`、`hdr_err`（`lh_split`：请求行与头部两个调用方在一条流上） |
 | PC54 | 处理器拒绝：`HandR` 给出 `None`，`c_req` 拒绝 | `idecx_graph` 的 `XRejHand` 情形，借 `hdr_done` |
 | PC55 | `process_request_header` 不是 `NGX_OK`：`PrhR` 的输出，`c_req` 拒绝 | `idecx_graph` 的 `XRejPrh` 情形 |
-| PC56 | chunked 请求体的错误：`CallerDec` 有这一情形，`IDecX` 没有。需要 `CallerBody` 对错误返回的类比定理（`KRef` 只描述完成），没有做 | `caller_uncovered` 中的 `RBody` |
+| PC56 | chunked 请求体的错误：`CallerDec` 有这一情形，`IDecX` 没有。需要 `CallerBody` 对错误返回的类比定理（`KRef` 只描述完成），没有做。PC61 发现这一情形的前提不可满足（`crejbody_vacuous`），PC62–PC65 用 `OInval` 重新表述并证明 | `caller_uncovered` 中的 `RBody` |
 | PC57 | 增量读取与资源上限：等待不产生判定，与 `c_req` 的 `CMore` 一致。缓冲区上限处 nginx 回 414 或 494 并关闭，而 `c_req` 没有上限、仍在等待，所以连接模型不能把它当拒绝。连接模型能做的是关闭（`limit_close`：`NLClose` 总可走），这需要 Profile 分支决定是否接受「上限即关闭」这一观察 | `limit_close`、`caller_uncovered` 中的 `CDLimit` |
 
 `Content-Length` 请求体没有错误返回，只有等待。
@@ -586,6 +586,104 @@ N8c 没有接入 `idec_graph`：`IDec` 的请求行一块用的是调用方运�
 
 N12 仍是 `conditional`。
 
+## PC-F10：等待与输入流
+
+PR 449 中的问题：
+
+- `caller_graph` 只处理 `dec_out d = Some y` 的判定，所以 `CDWait` 被归为「已覆盖」，却从未进入证明。
+- `CWaitLine`、`CWaitBody` 没有把调用方状态与 `s` 联系起来，任何流上都能成立。
+
+`PCNgxFinal` 的做法：
+
+- 判定类型换成 `wdec`，等待与上限都带阶段（`SLine`、`SHdr`、`SLen`、`SChunk`）。输出判定（`wout d = Some y`）与无输出判定分开处理，不再用一个 `Covered` 混在一起。
+- 每个等待都写明它等待的流：
+  - 请求行：`s = CL.c_w c1`，即调用方到目前为止读入的全部字节。
+  - 头部：`LineHost s … []`，流的末尾就是头部调用方读到的位置。
+  - `Content-Length`：头部之后的缓冲区就是长度循环的流，循环的缓冲区已取完，`l_rest > 0`。
+  - chunked：同上，`kcall` 返回 `NGX_AGAIN`。
+- 三个定理证明在这条流上 `c_req` 也等待：
+
+| 定理 | 内容 |
+| --- | --- |
+| `wait_line_more` | 请求行调用返回 `NGX_AGAIN`，则 `c_req (c_w c1) = CMore`。依据是 `LW.line_rc`：`SpecLineCaller.line_stream` 要求返回码不是 `NGX_AGAIN`，它的证明其实也覆盖 `NGX_AGAIN`（剩余字节为空时两边都等待） |
+| `wait_hdr_more` | 头部调用返回 `NGX_AGAIN`，则 `c_req s = CMore`。依据是 `header_caller_more`：已完成的行数之外，任意燃料下 `hcaller` 都给出 `HCMore`；行数上界由 `hn_bound` 给出 |
+| `wait_len_more` | `Content-Length` 循环取完缓冲区、仍有剩余长度，则 `c_req s = CMore`（`length_wait_at`） |
+
+- `wait_sim`（PC66）：`c_req (cbuf n) = CMore` 时，`CNStep` 从 `n` 出发没有 `NFwd` 步，也没有 `NMid true` 步。等待因此由零个判定步模拟；读入（`NDlv`）、写出、关闭仍可发生。`wait_sim_caller` 把它用到 `CallerDec2` 的五种等待与上限。
+- chunked 等待只登记为无输出，没有 `c_req` 定理（N8p）。参考关系 `KRef` 没有「等待」结尾；chunk 跨出缓冲区时，`BridgeChunked.caller` 的 `CAgain` 来自长度检查，而 `finish` 对超过 `MAXOFF - 9` 的大小给出错误。把这两种结尾加进参考关系是下一步的工作。
+
+## PC-F11：接受路径
+
+`CAcc11`、`CAcc09` 以 `IDec s (CAcc …)` 为前提，所以接受的覆盖按定义成立。`CallerDec2` 的 `CAcc11'`、`CAcc09'` 改为直接带上调用方运行与末次返回：
+
+- 请求行的 `LStar` 与返回码；
+- 头部的 `HStar` 与 `OHDone`；
+- 处理器、`process_request_header`；
+- `BodyAt` 与 `BodyLater`；
+- 目标与 keep-alive 的局部合同。
+
+`caller_cover2` 由这些前提构造 `IDec`（`DAcc`、`DAcc09`）。需要说明的是，这两组前提与 `DAcc`、`DAcc09` 完全相同：它们是对同一组调用方事实的定义复用，不是独立证据。证据表的 N8m 因此注明，接受路径的覆盖不算独立的覆盖证据。接受路径真正的证据在 `CallerHandoff.unified_c_req` 一边（N8）。
+
+## PC-F12：按阶段的控制流对应
+
+`caller_uncovered` 只对已定义的类别分类，不说明真实控制流已经列全。原来的 N8o 是一整条阅读，现在按阶段拆成五条（全部 `review`、`assumed`），并新增一条 `open`：
+
+| 编号 | 阶段 | 列出的出口 | 仍靠阅读的部分 |
+| --- | --- | --- | --- |
+| N8o1 | 请求行 | `NGX_OK`；`NGX_AGAIN` 且缓冲区有空间（`CWaitLine'`）；`NGX_AGAIN` 且缓冲区已满（`CLimitLine'`）；错误码（`CRejLine'`） | C 循环没有别的出口 |
+| N8o2 | Host | 接受（进入头部，或 HTTP/0.9 的 `CAcc09'`）；拒绝（`CRejHost'`） | 同上 |
+| N8o3 | 头部循环 | 带字段的行（`HLine`）、头部结束（`OHDone`）、等待或上限、非法行（`CRejHdr'`） | 缺四个字段偏移的行没有 `HStep`，也没有 `CallerDec2` 情形（`hcaller` 拒绝它）；解析器在 `NGX_OK` 时总会设置这些偏移，这一点是阅读 |
+| N8o4 | 处理器与 `process_request_header` | 某个处理器拒绝（`CRejHand'`）；全部通过后 `NGX_OK` 或非 `NGX_OK`（`CRejPrh'`） | 同上 |
+| N8o5 | 请求体 | 无请求体；`Content-Length`（`CWaitLen`，完成时 `BALength`）；chunked（`kcall` 以 OK、AGAIN、完成或 `OInval` 结束，返回码由 `kcall_rc` 证明） | 过滤器没有别的出口，请求体也没有调用方侧的上限 |
+| N8p | chunked 等待 | 无输出 | 没有 `c_req` 定理（见 PC-F10） |
+
+## PC61–PC65：请求体错误
+
+| 编号 | 定理 | 内容 |
+| --- | --- | --- |
+| PC61 | `kcall_rc`、`crejbody_vacuous` | 审计 `CallerBody`、`KStar`、`KRef`：`KRef` 只有完成的结尾。`kcall` 返回 `OEnd rc` 时 `rc` 只能是 `NGX_OK` 或 `NGX_AGAIN`（`run_wf`），所以 `PCNgxCover.CRejBody` 的前提不可满足，`RBody` 那条「未覆盖」其实是空的。chunked 解析器的拒绝是 `OInval` |
+| PC62 | `KRefE`、`KLoopE`、`kloope_step` | 拒绝的参考关系：从偏移 `p` 起有 `n` 个完整 chunk，然后解析器给出 `OInval`。`KLoopE`：在流的任意延伸上，调用方位置处的拒绝等价于请求体起点处的拒绝。读入、`NGX_AGAIN`、`NGX_OK`、部分取数据、缓冲区复用这五种步都保持它。请求体的调用历史因此与原始输入流对应 |
+| PC63 | `body_err`、`krefe_caller` | 某次调用返回 `OInval` 时，从请求体起点在流上有 `KRefE`；燃料足够时 `BridgeChunked.caller` 给出 `CErr` |
+| PC64 | `chunked_err_at` | 从缓冲区的偏移 `o` 起：不管缓冲区怎样变化，`c_read_body` 在流上给出 `BErr` |
+| PC65 | `IDecY`、`idecy_graph` | 扩展判定关系加入 `YRejBody`，在 `LocalContracts` 下 `IDecY ⊆ graph c_req`。这里用到 `c_req_body`：头部被接受后，`c_req` 等于 `c_read_body` 在头部之后的流上的结果 |
+
+## PC66–PC69：等待、上限与统一定理
+
+| 编号 | 定理 | 内容 |
+| --- | --- | --- |
+| PC66 | `wait_sim`、`wait_sim_caller` | 见 PC-F10 |
+| PC67 | `limit_abs_close`、`limit_not_reject` | 上限处 nginx 回 414 或 494 并关闭，而 `c_req` 在同一条流上等待（`caller_classify`）。PC 不单方面把上限解释为关闭。`LimitAsClose ob := ob = Some NClose` 是留给 P3 的抽象条件：在这个条件下，上限判定由一步 `NLClose` 模拟。`limit_not_reject` 证明，若抽象把上限映射为拒绝，参考模型在这条流上无法匹配。已把这一点告知 P3 |
+| PC68 | `caller_classify`、`caller_unproved` | 每个 `CallerDec2` 判定都落在下面三类之一。不在任何一类中的只有 chunked 等待，以及类型上存在、但没有构造子产生的请求体上限 |
+| PC69 | `ngx_caller_profile2` | 用 `CallerDec2` 的输出判定做决定的连接模型，在 `AllFwdableN` 上符合 nginx 组件 Profile。定义域限制与 `ngx_caller_profile` 相同：`AllFwdableN`、`LocalContracts`，以及 N8o1–N8o5 的阅读 |
+
+`caller_classify` 的三类：
+
+- 有输出的判定等于 `c_req` 的输出；
+- 行、头部、`Content-Length` 的等待，以及行与头部的上限，都在 `c_req` 等待的流上；
+- 无输出的判定都是等待或上限。
+
+## PC70：证据审计与剩余假设
+
+`PCNgxFinal` 的 30 条定理都是 `Closed under the global context`（`check-assumptions.sh` 的 CheckPC7）。证据表的变化：
+
+- 消除：N8l 从 `open` 变为 `proved`（PC61–PC64）。
+- 拆分：N8o 拆为 N8o1–N8o5，每条只覆盖一个阶段。
+- 新增：N8p（chunked 等待，`open`）。
+- 改写：N8m 改为 `CallerDec2 → IDecY` 与等待对应，并注明接受路径是定义复用；N8n 写明 `c_req` 在上限处等待，以及 PC67 的条件。
+
+剩余的 nginx 判定层假设：
+
+| 类别 | 条目 |
+| --- | --- |
+| 受信局部合同 | N8i（处理器）、N8j（目标）、N8k（keep-alive） |
+| 执行读法 | N8h |
+| 控制流阅读 | N8o1–N8o5 |
+| 资源上限 | N8n，等 P3 决定观察方式 |
+| chunked 等待 | N8p |
+| 连接级 | N5–N7、N13 |
+
+N12 与 P3 仍是 `conditional`。按评审意见，这一轮之后转入 PC-III-B3，不再继续加强单个实现。
+
 ## 没有做的
 
 - Node.js 与 Pingora 的连接模型：它们连读者实例都没有。
@@ -594,5 +692,5 @@ N12 仍是 `conditional`。
 - C 调用方与事件循环到 `CStep`：组件版的对象仍是手写连接状态机，不是 C 程序的完整符合性。PC-III-A 把缺口写成了 `Evidence` 的义务（PC40 的 N5–N7、H5–H7），没有完成其中任何一条。
 - `h_gave = false` 的配置推导：需要 `hfull` 由配置定义，以及 nginx 转发的请求头部大小上界（PC-F03）。
 - 义务集的必要性：只证了充分性，`evidence_not_necessary` 说明这组义务不是必要的。
-- 请求体 chunked 错误的覆盖（N8l）与缓冲区上限（N8n）：后者要 Profile 分支决定观察方式。
+- chunked 请求体等待的 `c_req` 对应（N8p），以及缓冲区上限（N8n）：后者要 Profile 分支决定观察方式。
 - 除请求行外，各被调方的执行级结论（N8h）。

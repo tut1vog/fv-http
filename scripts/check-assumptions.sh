@@ -2289,6 +2289,45 @@ check_closed "PC-III-B2 nginx decision coverage" "$tmp/CheckPC6.v" -R _build/def
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC6.v")" -eq 13 ] \
   || { echo "error: expected 13 PC-III-B2 theorems in the list" >&2; exit 1; }
+# PC-III-B2 nginx waits, body errors, decisions by stage: bridge/PCNgxFinal.v (docs/pc.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckPC7.v" <<'V'
+From FvNgxBridge Require PCNgxFinal.
+Print Assumptions PCNgxFinal.kcall_rc.
+Print Assumptions PCNgxFinal.crejbody_vacuous.
+Print Assumptions PCNgxFinal.krefe_same.
+Print Assumptions PCNgxFinal.krefe_data_inv.
+Print Assumptions PCNgxFinal.kloope_step.
+Print Assumptions PCNgxFinal.kloope_star.
+Print Assumptions PCNgxFinal.kloope_init.
+Print Assumptions PCNgxFinal.body_err.
+Print Assumptions PCNgxFinal.krefe_skipn.
+Print Assumptions PCNgxFinal.krefe_count.
+Print Assumptions PCNgxFinal.krefe_caller.
+Print Assumptions PCNgxFinal.chunked_err_at.
+Print Assumptions PCNgxFinal.LW.line_rc.
+Print Assumptions PCNgxFinal.hn_step.
+Print Assumptions PCNgxFinal.hn_bound.
+Print Assumptions PCNgxFinal.header_caller_more.
+Print Assumptions PCNgxFinal.length_wait_at.
+Print Assumptions PCNgxFinal.c_req_body.
+Print Assumptions PCNgxFinal.idecy_graph.
+Print Assumptions PCNgxFinal.wait_line_more.
+Print Assumptions PCNgxFinal.wait_hdr_more.
+Print Assumptions PCNgxFinal.wait_len_more.
+Print Assumptions PCNgxFinal.caller_cover2.
+Print Assumptions PCNgxFinal.caller_classify.
+Print Assumptions PCNgxFinal.caller_unproved.
+Print Assumptions PCNgxFinal.wait_sim.
+Print Assumptions PCNgxFinal.wait_sim_caller.
+Print Assumptions PCNgxFinal.limit_abs_close.
+Print Assumptions PCNgxFinal.limit_not_reject.
+Print Assumptions PCNgxFinal.ngx_caller_profile2.
+V
+check_closed "PC-III-B2 nginx decisions by stage" "$tmp/CheckPC7.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC7.v")" -eq 30 ] \
+  || { echo "error: expected 30 PC-III-B2 stage theorems in the list" >&2; exit 1; }
 # PC40, PC-F06: the evidence list names only audited theorems, keeps claims
 # conditional on open obligations, and fails when a claim loses a row it needs.
 python3 scripts/check-pc-evidence.py
