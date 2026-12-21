@@ -354,6 +354,9 @@
 | `theories/P3Embed.v` | P306–P309：HTTP/1.1 实例（`hcont`、`HP3`）；嵌入 `of_parser`、`iota1`、`iota2`；v2 的连接观察 `Conn` 与 `of_parser_obs`；单次读取、接受语言保持；单射 `obseq_reader`；契约提升 `TLe`、`ext_contract_conn`；严格性见证 `keep1`、`p3_strict` |
 | `theories/P3Baseline.v`、`scripts/check-p3.sh` | P310：`P3Stateless`、`P3Conservative`、`P3Strict` 与汇总 `p3_i_baseline`；历史无关非必要的实例 `hi_witness`。检查脚本：无 `Admitted` 与公理、`P3Core` 只依赖 `INVCore`、全部结论闭合、文档引用存在 |
 | `docs/p3-v1.md`、`docs/entry/p3.md` | P3-I 阶段报告（P301–P310）：v2 表达能力审计、无状态与依赖历史的区分、最小接口、观察域、保守嵌入、严格性、待证义务；P3 研究线的入口文档片段 |
+| `theories/P3Refine.v` | P3-F01、P311–P317、P319：观察包含 `ObsLe`；前缀观察 `PRun`、`PObs`、`PObsLe` 与可延伸性 `Extendable`；运行系统 `RunInit`、`RunStep` 与保持事件的模拟 `VisSim`（`INVEvent.ObsFwdSim` 的实例）；带内部步骤的模拟 `ISim`；确定性 `Det` 与 `TrLe`；反例 `fwdsim_not_obsLe`、`obsLe_not_pobsLe`、`obsLe_not_vissim`、`internal_diverge` |
+| `theories/P3RefineH.v` | P318、P320：嵌入读取器的 `ObsLe` 是逐点相等；`ObsLeBy TLe` 预序与契约；`contract_not_obsLe`；嵌入上模拟、前缀与完整包含一致；统一入口 `p3_iia_baseline` |
+| `docs/p3-v2.md` | P3-II-A 阶段报告（P3-F01、P311–P320）：行为精化、普通前向模拟不足、保持事件的模拟、前缀与完整观察、内部停顿、包含与模拟的关系、嵌入上的保持范围、假设审计 |
 | `theories/INVPool.v` | INV09、INV11：`PStep`、`QStep` 接入框架（`preach_iff`、`qreach_iff`、`pinv_ind`、`pool_log_event`、`res_log_event`、`res_fwdsim`）；经模拟迁移的资源池不变量 `res_ids_inv`、`res_life_inv`、`res_prov_inv`（桥接 `prov_bridge`）、`res_amo_inv` |
 | `theories/INVCompose.v` | INV12–INV18：类别 `kind`、带类别的性质族 `AllK`；蕴含、相对蕴含、依赖 `DependsOn`；同步归纳 `simultaneous_inv`；模拟复合 `fwdsim_compose`、`fwdsim_star_compose`；多投影 `joint_transfer`、`joint_bridge`；观察相容 `Compatible`、`compatible_via`、`common_transfer`；反例 `reach_implies_strict`、`post_cycle_unsound`、`proj_incompatible`；只依赖 Stdlib 与 `INVCore` |
 | `theories/INVInterval.v` | INV41–INV48：位置与区间 `IvAt`、`Tiling`、`segs`，唯一、覆盖、顺序 `tiling_owned` 与反例，到 `SDGeneric` 的适配 `tiling_si` 与三种包含关系的区分 `member_owns`、`foot_not_owns`、`owns_not_member`；因果组合 `causal_comp`；任意链与多层终态的至多一次 `amo_chain`、`amo_chain_terminal`；观察模拟复合 `obsfwdsim_compose` |

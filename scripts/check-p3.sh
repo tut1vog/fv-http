@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Profile 3.0 (P3) branch, docs/p3-v1.md: every Theorem, Lemma and Corollary
+# Profile 3.0 (P3) branch, docs/p3-v1.md and docs/p3-v2.md: every Theorem, Lemma and Corollary
 # in theories/P3*.v is closed under the global context (no Admitted, no
 # axioms); theories/P3Core.v depends on nothing in FvHttp but INVCore (the
 # stateful interface reuses the INV transition systems and does not define
-# its own); the theorem names docs/p3-v1.md cites exist in the sources.
+# its own); theories/P3Refine.v depends only on INVCore, INVEvent and P3Core
+# (the simulations are INV's); the theorem names the P3 documents cite exist
+# in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -21,6 +23,11 @@ if grep -nE '^ *From FvHttp Require' theories/P3Core.v | grep -vE 'Require Impor
   exit 1
 fi
 
+if grep -nE '^ *From FvHttp Require' theories/P3Refine.v | grep -vE 'Require Import INVCore INVEvent P3Core\.$'; then
+  echo "error: theories/P3Refine.v depends on an FvHttp module other than INVCore, INVEvent, P3Core" >&2
+  exit 1
+fi
+
 dune build $(for f in theories/P3*.v; do echo "./${f%.v}.vo"; done)
 tmp=$(mktemp -d)
 {
@@ -31,12 +38,12 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckP3.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckP3.v")
-[ "$n" -ge 40 ] || { echo "error: only $n P3 results found" >&2; exit 1; }
+[ "$n" -ge 80 ] || { echo "error: only $n P3 results found" >&2; exit 1; }
 check_closed "profile-3" "$tmp/CheckP3.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/p3-v1.md; do
+for doc in docs/p3-v1.md docs/p3-v2.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
