@@ -100,7 +100,9 @@ K17 中的其他防御（拒绝带体的 GET/HEAD/OPTIONS、Host 以外字段的
 | 复合合同在 `Dn W n` 上 `Preserve P Q` ⇒ 字段策略沿有限链保持 | `field_preserve` | `FChainOK`、末端读方忠实且有 `RContract`（与 `PSH1Field.field_policy` 相同，但只要求输入域上的 `Preserve`） |
 | 复合合同在 `Dn W n` 上 `Establish Q` ⇒ 任意 `W` 中的请求流，末端读到的每条请求满足 `Q` | `field_establish` | 同上；不需要前端策略 |
 
-组件级依赖见证 `fwd_depends`：nginx 函数模型中继转发 Host（`g = id`），末端为 nginx 读方。前提成立；在前端校验「Host 为 `a`」时后端策略「Host 为 `a`」成立；去掉前端校验，Host 为 `b` 的请求经过这个具体中继后，后端读到 `[b]`，后端策略不成立。所以对这个具体组件，Host 策略确实依赖前端校验，而不只是关系允许违反。这是模型中的正面评价见证，不是攻击实例。
+组件级依赖见证 `fwd_depends`：nginx 函数模型中继转发 Host（`g = id`），末端为 nginx 读方。前提成立；在前端校验「Host 为 `a`」时后端策略「Host 为 `a`」成立；去掉前端校验，Host 为 `b` 的请求经过这个具体中继后，后端读到 `[b]`，后端策略不成立。所以对这个具体组件与这一条策略（「Host 为 `a`」，单个 nginx 函数模型转发中继 `fbe_ngx 4096`、fuel 2，末端 `fbe_ngx 4096`），后端保证依赖指定的输入策略假设，而不只是关系允许违反。不推广到任意 Host 策略或任意组件。这是模型中的正面评价见证，不是攻击实例。
+
+**PS-F17。** `fwd_depends` 比较的是 `PolicyPres W P Q h` 与 `¬PolicyPres W True Q h`，证明的是指定的输入策略假设不能直接删除；它没有证明必须由某个特定的前端安全组件执行校验。输入策略也可能由其他上游合同、可信生成器或部署约束保证。统一表述为：在当前模型及输入域下，后端保证依赖指定的输入策略假设。由哪个组件建立该输入策略，需要独立的实现或部署证据。本报告中「依赖前端校验」都按这一表述理解。
 
 ## PS77 Host 的三种模型
 
@@ -143,18 +145,18 @@ K17 中的其他防御（拒绝带体的 GET/HEAD/OPTIONS、Host 以外字段的
 
 | 防御合同 | 策略继承 | 主动建立策略 | 是否依赖前端校验 |
 | --- | --- | --- | --- |
-| Exact | 条件下成立：任意 `P`（`exact_preserve`、`host_forward_preserve`） | 只有输入域本身已满足的策略（`exact_establish_iff`）；中继不建立新策略 | 域内有违反 `P` 的值时依赖（`exact_inherits`）；具体 nginx 中继的组件级见证（`fwd_depends`） |
-| Normalized | 条件下成立：`Q ∘ map N`（`norm_preserve`、`host_normalize_preserve`） | 规范化步建立规范形（`normalize_establish`、`host_normalize_establish`，`N` 幂等）；读方 `FNorm` 不建立 | 规范形：不依赖；规范化后值上的其他策略：关系层面由 `rewrite_establish_iff` 刻画，组件级依赖见证未给出 |
-| Fixed Rewrite | 条件下成立，且前端策略可满足时等价于 `Q c`（`const_preserve_iff`） | 配置满足策略时成立（`const_establish_iff`、`host_config_establish`、`mixed_last_config`） | 不依赖：非空时保持即建立（`const_independent`），不存在继承（`const_not_inherits`） |
+| Exact | 条件下成立：任意 `P`（`exact_preserve`、`host_forward_preserve`，末端 nginx 函数模型读方） | 只有输入域本身已满足的策略（`exact_establish_iff`）；中继不建立新策略 | 域内有违反 `P` 的值时依赖输入策略假设（`exact_inherits`）；组件级见证只针对策略「Host 为 `a`」与单个 nginx 转发中继（`fwd_depends`），不推广到任意 Host 策略；由哪个组件建立输入策略需独立证据（PS-F17） |
+| Normalized | 条件下成立：`Q ∘ map N`（`norm_preserve`、`host_normalize_preserve`） | 规范化步建立规范形（关系层面 `normalize_establish`；消息层面 `host_normalize_establish`，单个规范化中继、末端为 nginx 函数模型读方，`N` 幂等）；读方 `FNorm` 不建立 | 规范形：不依赖；规范化后值上的其他策略：关系层面由 `rewrite_establish_iff` 刻画，组件级依赖见证未给出 |
+| Fixed Rewrite | 条件下成立，且前端策略可满足时等价于 `Q c`（`const_preserve_iff`） | 配置满足策略时成立（`const_establish_iff`；`host_config_establish`：单个配置中继；`mixed_last_config`：配置中继是链上最后一个中继，末端为 nginx 函数模型读方。配置中继之后若还有其他中继，需要另证它们保持配置值） | 不依赖：非空时保持即建立（`const_independent`），不存在继承（`const_not_inherits`） |
 | Free | 仅有受限保证：前端策略可满足时只保持普遍成立的策略（`free_preserve_iff`） | 只建立普遍成立的策略（`free_establish_iff`） | 不存在继承（`free_not_inherits`）；这是合同结论，具体写方需独立证明更强合同（`free_refine`） |
 
 **K17 主张评价。**
 
 | 防御主张 | 已证充分条件 | 保证来源 | 适用范围 | 证据等级 |
 | --- | --- | --- | --- | --- |
-| 前端校验 Host 后，后端 Host 满足同一策略 | 转发中继链 `HopsOk`；Host 函数为恒等（`host_forward_preserve`、`host_ngx_preserve`、`PSH1Field.host_policy_hfwd`） | 继承：依赖前端校验（`fwd_depends`） | Host；`WH`；末端 RFC 或 nginx 函数模型读方 | 函数模型中已证 |
-| 中间组件规范化 Host 后，后端看到规范形 | `GOk N`、`N` 幂等（`host_normalize_establish`） | 由中继建立 | 同上；实例只有 `sq`，在 `WH` 上为恒等 | 函数模型中已证；非平凡规范化 `UNKNOWN` |
-| 中间组件配置 Host 后，后端 Host 满足策略 | 配置值合法且满足策略（`host_config_establish`、`mixed_last_config`） | 由中继建立，独立于前端校验 | 最后一个改写 Host 的中继之后；`WH` | 函数模型中已证；非空（`mixed_chain_nonempty`） |
+| 前端校验 Host 后，后端 Host 满足同一策略 | 转发中继链 `HopsOk`；Host 函数为恒等（`host_forward_preserve`、`host_ngx_preserve`、`PSH1Field.host_policy_hfwd`） | 继承：依赖输入策略假设；组件级见证只针对「Host 为 `a`」与单个 nginx 转发中继（`fwd_depends`）；由哪个组件建立输入策略需独立证据（PS-F17） | Host；`WH`；末端为 nginx 函数模型读方时任意 Host 策略（`host_forward_preserve`、`host_ngx_preserve`）；末端为 RFC 读方时只有 `sq` 下的策略 `Q ∘ map sq`（`host_policy_hfwd`） | 函数模型中已证 |
+| 中间组件规范化 Host 后，后端看到规范形 | `GOk N`、`N` 幂等（`host_normalize_establish`） | 由中继建立 | 单个规范化中继，末端为 nginx 函数模型读方；实例只有 `sq`，在 `WH` 上为恒等 | 函数模型中已证；非平凡规范化 `UNKNOWN` |
+| 中间组件配置 Host 后，后端 Host 满足策略 | 配置值合法且满足策略（`host_config_establish`、`mixed_last_config`） | 由中继建立，不依赖输入策略假设 | 配置中继是链上最后一个中继，末端为 nginx 函数模型读方；`WH`。其后若还有中继，需另证它们保持配置值（PS-F18） | 函数模型中已证；非空（`mixed_chain_nonempty`） |
 | 配置 Host 保持原始 Host 值 | 无 | — | — | 不成立（不保证原始值；`mixed_chain_nonempty` 中原始 `b` 变为 `a`） |
 | 只知写方满足 `FFree` 时的字段策略 | 前端策略可满足 | 只能是普遍成立的策略 | 任何字段 | 合同层面已证；具体写方 `UNKNOWN` |
 | Host 以外字段的前端校验与规范化 | — | — | 需要转发客户端字段的写方 | `UNKNOWN`（PS-Open-08） |
