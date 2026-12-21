@@ -1368,6 +1368,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PESObs.pes58` | 系统契约逐状态迁移为 ES 读取器合同（`faithful_tr`、`accept_stable`、`NoDiscard`） | `SysC`、`JExec` |
 | 流式翻译器、验证器组件合同 → `c_mono`、`c_fin`、`c_iv` → `E2EContracts`、ES-FINAL | 已证（全称范围；条件：对参考对象 `TrRef`、`VRef` 的观察包含，翻译器进展、确认实现 `fin`、`iv` 投影）；`c_prefix` 只在合法请求域上 | `PESStream.pes83`、`PESStream.pes85`、`PESStream.pes86`、`PESStream.pes84`、`PESStream.pes88_prefix_strict`、`PESStreamMigrate.pes89_final` | PES-III-C2-A：组件来自 P3-III-C2-A；受限域定理单独保留，不计入已消解的字段，见 [`pes-v9.md`](pes-v9.md) |
 | 响应读取器、提前响应组件合同 → `c_online`、`c_ef` → `E2EContracts`、ES-FINAL | 已证（全称范围；条件：对参考对象 `RdRef`、`ERef` 的观察包含，`RdReal`、`EfReal`）；合法域入口在以合法请求为请求类型的实例上不需要全称 `PrefixC` | `PESResp.pes95_online`、`PESResp.pes96`、`PESEntry.pes99_final`、`PESEntry.pes99_legal_final`、`PESEntry.prefixc_RL` | PES-III-C2-B：组件来自 P3-III-C2-B；`PrefixC` 使用位置审计见 [`pes-v10.md`](pes-v10.md) PES97 |
+| 合法请求实例 ↔ 原实例的执行对应 → 原实例上的 ES-FINAL（`PrefixC` 只在合法请求上） | 已证（单向模拟：原实例的每一步与可达状态都由合法请求实例对应；不含安全性质的对应关系） | `PESExec.zstep_sim`、`PESExec.zr_sim`、`PESExec.safes_rel`、`PESExec.pes109`、`PESExecEntry.pes109_components` | PES-III-D1：冻结定理在合法请求实例上使用，结论经对应搬回原实例，见 [`pes-v11.md`](pes-v11.md) |
 | `PESObs.pes59` | 统一入口：内部 `SDSafeSt`、`Attr`；对应；可观察的 `Guar`、`Causal` | `SysC`、`JExec` |
 
 ## 29. Profile 3.0 P3-II-B（P321–P330）
@@ -1663,6 +1664,18 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3ADec.sdec_adec`、`P3ADec.sync_system`、`P3ADec.sync_vis`、`P3ADec.seq_hide` | 同步分解是缓冲区恒空的异步分解 | `SDecomp` |
 | `P3ADec.cut_inst` | 带直通 FIFO 的非空实例 | — |
 | `P3ADec.p3_adec_baseline` | 以上结论的汇总 | — |
+
+## 43. Profile–执行–走私对应 PES-III-D1（PES101–PES110）
+
+见 [`pes-v11.md`](pes-v11.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESExec.lstep_sim`、`PESExec.rstep_sim`、`PESExec.sstep_sim`、`PESExec.zstep_sim` | 原实例的每一步由合法请求实例在同一事件上的一步模拟，对应保持 | 状态对应 |
+| `PESExec.zr_sim` | 原实例的每个可达状态对应合法请求实例的某个可达状态 | — |
+| `PESExec.safes_rel`、`PESExec.pes107` | `SafeS` 沿对应迁移；原实例每个可达状态满足 `SafeS` | `PrefixL` 与其余流式合同 |
+| `PESExec.pes109`、`PESExec.contractsL_of` | 原实例上 ES-FINAL 的四项结论；原合同记录推出合法域记录 | `E2EContractsL` |
+| `PESExecEntry.pes109_components` | 由组件合同得到原实例上 ES-FINAL 的四项结论，不假设全称 `PrefixC` | 组件合同、`LimC` |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
