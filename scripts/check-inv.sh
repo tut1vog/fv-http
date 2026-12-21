@@ -7,7 +7,7 @@
 # INVChain and the HTTP-independent SDGeneric; theories/INVOblig.v only on INVCore, INVEvent
 # and INVChain; theories/INVJoint.v only on INVCore and INVOblig;
 # no INV section hypothesis assumes an invariant, a preservation or a
-# simulation; the theorem names docs/inv-v1.md to docs/inv-v23.md cite exist in the sources.
+# simulation; the theorem names docs/inv-v1.md to docs/inv-v24.md cite exist in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -68,7 +68,7 @@ check_closed "invariant-framework" "$tmp/CheckINV.v" -R _build/default/theories 
 finish_checks
 
 missing=0
-for doc in docs/inv-v1.md docs/inv-v2.md docs/inv-v3.md docs/inv-v4.md docs/inv-v5.md docs/inv-v6.md docs/inv-v7.md docs/inv-v8.md docs/inv-v9.md docs/inv-v10.md docs/inv-v11.md docs/inv-v12.md docs/inv-v13.md docs/inv-v14.md docs/inv-v15.md docs/inv-v16.md docs/inv-v17.md docs/inv-v18.md docs/inv-v19.md docs/inv-v20.md docs/inv-v21.md docs/inv-v22.md docs/inv-v23.md; do
+for doc in docs/inv-v1.md docs/inv-v2.md docs/inv-v3.md docs/inv-v4.md docs/inv-v5.md docs/inv-v6.md docs/inv-v7.md docs/inv-v8.md docs/inv-v9.md docs/inv-v10.md docs/inv-v11.md docs/inv-v12.md docs/inv-v13.md docs/inv-v14.md docs/inv-v15.md docs/inv-v16.md docs/inv-v17.md docs/inv-v18.md docs/inv-v19.md docs/inv-v20.md docs/inv-v21.md docs/inv-v22.md docs/inv-v23.md docs/inv-v24.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue

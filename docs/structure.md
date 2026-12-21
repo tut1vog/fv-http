@@ -325,6 +325,10 @@
 | `theories/ESXSyncWitness.v` | ES329：一项动态表的有状态编解码 `henc`、`hdec`（`hsy_init`、`hsy_step`、`hdec_stateful`）；ES240 帧层的多流交错、重开与旧状态失步 `hw_frames`；联合模型实例 `hyr_run`、`hyr_sync` |
 | `theories/ESXStream.v` | ES331–ES338、ES340、INV221–INV230：联合状态 `zst`、步骤 `zstep`、守卫 `zguard`、可达 `ZR`；前端事实 `lstep_facts`、`sstep_rfact`；保持关系 `Kept`、`bstep_kept`；计划 `zplan`；不变量 `ZCore`、`ZInv`、`zinv_step`、`zinv_reach`；`es332`–`es334`；交付 `Deliv340`、`FinalSrc`、`EarlySrc`、`es335`、`es336`；`es337`；`es338_abort`、`es338_send`、`es338_fresh`；主定理 `Concl340`、`es340` |
 | `theories/ESXStreamWitness.v` | ES339：真实帧上的提前响应 `zw_early`、`zw_early_es336`；两流交错 `zw_multi`、`zw_multi_es335`；重置中止 `zw_abort`；守卫边界 `zw_guards` |
+| `theories/ESE2E.v` | ES341–ES347、ES350、INV231–INV240：七项性质 `Safe7`、`DelivSafe`、`EndToEndSafe`；`deliv_bidir`、`es343`–`es345`；完整缓冲的关系 `orig_b`、`reqi_b`、`ans_b`、`commit_b` 与 `es342_buffered`、`es350_buffered`、`es347_once_buffered`、`es347_send_buffered`；流式的关系 `orig_s`、`reqi_s`、`ans_s`、`commit_s` 与 `es342_streaming`、`es350_streaming`、`es347_once_streaming`、`es347_abort_streaming`；合同记录 `E2EContracts`、`es350`、`es346` |
+| `theories/ESE2EBody.v` | INV235：`bstep_done`、`brun_done`、`lstep_qfact`、`sstep_qfact`、`VBody`、`body_reach`、`inv235_body`、`es345_body` |
+| `theories/ESE2EBridge.v` | ES348：ES270 的同一组见证上的 IP、SD、ES 衔接 `es348`、`SafeJ` |
+| `theories/ESE2EWitness.v` | ES349：一个实例上的全部合同 `contracts`，五个场景 `es349`（含重开 `zw_reopen`），正常交付上的完整正文 `es349_body` |
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
