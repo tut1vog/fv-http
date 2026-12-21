@@ -6,7 +6,7 @@ Other branches, scripts and reviewers read the registry through this
 command, not through the registry files: the files may be reorganised, the
 answers of this command may only grow.  Every answer is one JSON object
 
-  {"interface": "ar/1", "version": "1.0.0", "command": ..., "as_of": <commit>, "data": {...}}
+  {"interface": "ar/1", "version": "1.0.1", "command": ..., "as_of": <commit>, "data": {...}}
 
 usage:
   ar-query.py asset ID          stage I to IV of one asset (= ar-final.py trace)
@@ -28,7 +28,7 @@ import argparse, collections, importlib.util, json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-INTERFACE, VERSION = "ar/1", "1.0.0"
+INTERFACE, VERSION = "ar/1", "1.0.1"
 
 
 def _final():

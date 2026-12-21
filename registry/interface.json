@@ -1,6 +1,6 @@
 {
  "schema": "ar-interface/1",
- "version": "1.0.0",
+ "version": "1.0.1",
  "note": "AR v1.0 的消费接口（AR-F12），见 docs/ar-interface.md。同一主版本内只增不减：命令、输出键、编号格式与文件 schema 不得删除或改变；编号不得删除或复用。scripts/ar-final.py check 自检，compat --base REV 比较。",
  "envelope": ["interface", "version", "command", "as_of", "data"],
  "ids": {
