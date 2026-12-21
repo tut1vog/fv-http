@@ -1418,6 +1418,26 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Audit.resp_eq`、`P3Audit.seq_mono_by_eq` | 第一级按相等精化时接口条件自动成立，组合不需要传递性 | 第二级关系自反（`resp_eq`） |
 | `P3Audit.sobsle_not_stepsim` | 反例：轨迹包含不推出步调模拟 | — |
 | `P3Audit.p3_audit_baseline` | 以上结论的汇总 | — |
+
+## 34. Profile 3.0 P3-III-B（P351–P360）
+
+见 [`p3-v6.md`](p3-v6.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3System.scoped_mono`、`P3System.scope_no_extrapolation` | 适用范围可以缩小；范围外的配置不受声明约束 | — |
+| `P3System.meta_not_evidence` | 对精化可靠的元数据检查不接受任何元数据 | 存在不满足声明的实现 |
+| `P3System.sat_chain`、`P3System.ref_agree` | 实现精化模型、模型满足契约推出实现满足契约；精化使实现的记录与模型一致 | — |
+| `P3System.agree_not_ref`、`P3System.sat_not_ref` | 反例：任意长度内的观测一致不推出精化；满足同一契约的模型不互相精化 | — |
+| `P3System.step_trace`、`P3System.trace_by`、`P3System.trace_not_step`、`P3System.by_not_trace`、`P3System.refines_trans` | 组件精化种类的层次、严格性与传递性 | `trace_by` 要求关系自反 |
+| `P3System.seq_decomp`、`P3System.shared_no_decomp` | 组合对象可分解；共享状态的组件没有分解 | — |
+| `P3System.decomp_stepsim`、`P3System.decomp_sobs`、`P3System.tdecomp_not_sdecomp` | 分解是到组件组合的步调模拟；轨迹层分解严格更弱 | — |
+| `P3System.sys_trace`、`P3System.sys_by`、`P3System.sys_step`、`P3System.system_refines` | 组件精化、分解合同、接口合同推出系统精化参考组合 | `sys_by` 需要 `Resp` 与传递性 |
+| `P3System.sys_fin`、`P3System.fin_map_needed` | 终态轨迹包含的系统版本；终态映射不可省略 | 分解映射终态 |
+| `P3System.fle_not_sobsle`、`P3System.sobsle_not_fle`、`P3System.fle_sobsle`、`P3System.sys_fin_prefix` | 系统级前缀与完整观察互不蕴含；系统可完成时完整推出前缀 | `FExt` |
+| `P3System.sys_inst` | 非空实例：两个有状态组件、带额外状态的系统，系统精化成立且系统不是无状态的 | — |
+| `P3System.indep_h1`、`P3System.indep_h2`、`P3System.indep_dec`、`P3System.indep_ic`、`P3System.decomp_not_necessary` | 四个前提互相独立；分解不是必要条件 | — |
+| `P3System.p3_system_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
