@@ -113,6 +113,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | P3 流式组件 | `P3Stream.tin`、`P3Stream.vd`、`P3Stream.TrRef`、`P3Stream.VRef`、`P3Stream.TSound`、`P3Stream.TProg`、`P3Stream.ConfKeep`、`P3Stream.FinReal` | 流式翻译器每步输出新增字节；可靠性说已产生的行为由函数描述，存在性说函数描述的行为都有执行；增量验证器的裁决分继续、接受、拒绝、最终确认 |
 | P3 响应组件 | `P3Resp.rin`、`P3Resp.rout`、`P3Resp.RdP`、`P3Resp.WrP`、`P3Resp.RdRef`、`P3Resp.FrameOK`、`P3Resp.RdReal`、`P3Resp.ERef` | 响应读取器显式保存请求上下文，每次读出报告消费的字节数；参考读取器只在读出与某个完整写出一致时读出；存在性说 `rd` 的成功都由读取器实现 |
 | P3 异步分解 | `P3ADec.ADecomp`、`P3ADec.HStep`、`P3ADec.hide`、`P3ADec.VObs`、`P3ADec.ASched` | 系统状态投影到两个组件状态与缓冲区；系统一步是带缓冲组合的一段有限执行，至多一个可见输入、一个可见输出；可见观察去掉 `None` 事件；编号自 P3-101 起，P400 即 P3-100 |
+| P3 顺序观察 | `P3Ord.ev1`、`P3Ord.OObs`、`P3Ord.OObsLe`、`P3Ord.OHStep`、`P3Ord.ohide`、`P3Ord.OrdDec`、`P3Ord.SafeO` | 顺序观察是可见事件的联合序列（`inl` 输入、`inr` 输出，同一步内输入在前）；顺序合同要求一个系统步代表的参考执行按此顺序出现可见事件 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -280,6 +281,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 12. [`p3-v10.md`](p3-v10.md)：P3-III-C2-A 阶段报告。开头的表给出四项 ES 流式合同各自的可靠性前提、存在性前提与适用域；P381 是审计，P383–P385 是翻译器，P386–P387 是验证器，P388 是流水线上的联合不变量，P389 是 HTTP 实例与反例，P390 是汇总。
 13. [`p3-v11.md`](p3-v11.md)：P3-III-C2-B 阶段报告。开头的表给出 `RdOnline` 与 `c_ef` 的组件层前提；P391 是审计（含 `kp`），P392–P395 是读取器、写出方、核算与生命周期，P396 是写出方与读取器的联合不变量，P397 是 `RdOnline` 的推导，P398 是提前响应，P399 是 RFC 实例，P400 是汇总。
 14. [`p3-v12.md`](p3-v12.md)：P3-F07 编号规则与 P3-III-D2 阶段报告。开头的表给出异步系统精化的各层结论；P3-101 是同步与异步的差异，P3-102–P3-105 是分解、初始条件、步对应与隐藏，P3-106–P3-107 是系统精化，P3-108 是轨迹与 `KBy` 的保持，P3-109 是实例，P3-110 是汇总。
+15. [`p3-v13.md`](p3-v13.md)：P3-F08 与 P3-III-D3 阶段报告。开头的表给出观察层次；P3-F08 是顺序信息损失的反例，P3-111 是接口审计，P3-112–P3-115 是顺序观察、投影、恢复条件与预序，P3-116–P3-117 是保序条件与顺序合同，P3-118 是系统定理的迁移，P3-119 是安全性质，P3-120 是汇总。
 11. [`pes-v8.md`](pes-v8.md)：PES-III-C1-B。PES71、PES72 是量化范围与三种输入域，PES73–PES75 是受限域合同的迁移及其与原合同的关系，PES74 含 ES 响应成帧的受限域版本，PES76、PES77 是四层观察与复合，PES78 是联合不变量，PES79 是合成验证。代码在 `theories/PESDomain.v`、`theories/PESJointInv.v`。
 12. [`pes-v9.md`](pes-v9.md)：PES-III-C2-A。PES81、PES82 是四个流式合同的量化范围与组件投影，PES83–PES86 是由组件推出的四个字段（`c_prefix` 只在合法域上），PES87 是 `c_lim` 的独立性，PES88 是合法域、可达域与全称合同的关系，PES89 是扩展的合同入口，PES90 是更新的来源矩阵。代码在 `theories/PESStream.v`、`theories/PESStreamMigrate.v`。
 13. [`pes-v10.md`](pes-v10.md)：PES-III-C2-B。PES91、PES92 是响应合同的审计与组件投影，PES93–PES96 是 `c_online`、`c_ef` 的推导，PES97 是 `PrefixC` 使用位置的审计表，PES98 是合法请求类型上的实例化，PES99 是两个统一入口，PES100 是更新的来源矩阵。代码在 `theories/PESResp.v`、`theories/PESEntry.v`。
