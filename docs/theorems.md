@@ -1513,7 +1513,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
 | `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
 
-## 32. Profile 符合性 PC（PC01–PC110）
+## 32. Profile 符合性 PC（PC01–PC120）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
@@ -1569,6 +1569,10 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCHapImpl.hap_stage_profile` | 该模型符合后端 Profile | 收到的写都 `qw_ok`；未放弃 |
 | `PCHapImpl.ihap_witness_chunk` | 该模型有一条 chunked 请求分五次投递、六次静默调用后提交的可达运行 | — |
 | `PCNgxHapStage.nh_stage_profile` | nginx 与 HAProxy 两个实现侧连接模型并排符合联合 Profile | nginx 五个局部合同；两侧环境 |
+| `PCNgxHapStage.nh_stage_profile_dis` | 同上，HAProxy 一侧只需从未放弃：写入合法在组合中消去 | nginx 五个局部合同；nginx 环境；HAProxy 未放弃 |
+| `PCNgxHapStageRun.nh_stage_witness` | 两个实现侧连接模型并排有一条可达运行：两次同步转发，HAProxy 分段读完并提交两个请求，两侧环境成立 | 局部合同取函数模型 |
+| `PCEvidKit.case_profile` | 任何打包成案例的实现，其证据与连接模型的符合性推出它符合 Profile | 环境推出模型一侧的域 |
+| `PCStaged.staged_graph` | 满足三条局部义务的分段解析，任何一串调用的结论都是整体解析器在已消费加缓冲区上的结论 | `StagedContract` |
 | `PCNgxConnRun.conn_witness_profile` | 该运行的投影是带相同标签的 `CNStep` 运行 | 同上 |
 | `PCNgxCover.idec_acc11` | 一个 HTTP/1.1 请求经请求行、头部、处理器、`process_request_header`、无请求体与保活决定被转发 | 局部合同取函数模型 |
 
