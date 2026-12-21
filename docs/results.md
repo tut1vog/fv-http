@@ -67,7 +67,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - A01–A10（P3-III-D1）：异步带缓冲组合、异步联合不变量（含在途消息）、同步联合不变量作为特例、带缓冲组合的系统精化、编解码器经缓冲区组合的往返正确性；
 - P3-F04、P3-R01–R07：组合定理适用范围审计与 F001 专项审查（P3 部分）；
 - P3-F05：F001 联合审查归档（两份独立报告的分层汇总）；
-- PC01–PC40：Profile 符合性定义为有限观察迹包含，并给出证明规则、组合、安全迁移与函数合同规则；联合 Profile 分解为 nginx 与后端两个组件（观察迹双向相等）；nginx 连接状态机单独符合 nginx 组件 Profile，后端可换成任何模拟后端 Profile 的实现；HAProxy 请求方向连接模型符合后端 Profile，与 nginx 组合后符合联合 Profile；实现证据框架给出初态对应、内部步保持、可见步模拟与环境假设四条充分（非必要）义务，推出实现符合 Profile，并实例化到 nginx、HAProxy 及其组合；
+- PC01–PC50：Profile 符合性定义为有限观察迹包含，并给出证明规则、组合、安全迁移与函数合同规则；联合 Profile 分解为 nginx 与后端两个组件（观察迹双向相等）；nginx 连接状态机单独符合 nginx 组件 Profile，后端可换成任何模拟后端 Profile 的实现；HAProxy 请求方向连接模型符合后端 Profile，与 nginx 组合后符合联合 Profile；实现证据框架给出初态对应、内部步保持、可见步模拟与环境假设四条充分（非必要）义务，推出实现符合 Profile，并实例化到 nginx、HAProxy 及其组合；nginx 的请求判定由调用方运行构造（不引用 `c_req`），在五个局部合同下包含于 `c_req` 的图并接入组件 Profile；
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
