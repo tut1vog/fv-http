@@ -2328,6 +2328,38 @@ check_closed "PC-III-B2 nginx decisions by stage" "$tmp/CheckPC7.v" -R _build/de
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC7.v")" -eq 30 ] \
   || { echo "error: expected 30 PC-III-B2 stage theorems in the list" >&2; exit 1; }
+# PC-III-B3 nginx connection evidence: bridge/PCNgxConn.v (docs/pc.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckPC8.v" <<'V'
+From FvNgxBridge Require PCNgxConn.
+Print Assumptions PCNgxConn.skipn_suffix.
+Print Assumptions PCNgxConn.zs_ok.
+Print Assumptions PCNgxConn.ok_app_r.
+Print Assumptions PCNgxConn.ok_app_l.
+Print Assumptions PCNgxConn.stream2_cw.
+Print Assumptions PCNgxConn.stream_body.
+Print Assumptions PCNgxConn.stream2_head.
+Print Assumptions PCNgxConn.method_stable.
+Print Assumptions PCNgxConn.conn_init.
+Print Assumptions PCNgxConn.conn_internal.
+Print Assumptions PCNgxConn.cls.
+Print Assumptions PCNgxConn.mth_s.
+Print Assumptions PCNgxConn.linehost.
+Print Assumptions PCNgxConn.headok.
+Print Assumptions PCNgxConn.cbuf_recv.
+Print Assumptions PCNgxConn.acc_inv.
+Print Assumptions PCNgxConn.close_inv.
+Print Assumptions PCNgxConn.kw_bound.
+Print Assumptions PCNgxConn.conn_obs.
+Print Assumptions PCNgxConn.close_state.
+Print Assumptions PCNgxConn.conn_envback.
+Print Assumptions PCNgxConn.ngx_conn_evidence.
+Print Assumptions PCNgxConn.ngx_conn_profile.
+V
+check_closed "PC-III-B3 nginx connection evidence" "$tmp/CheckPC8.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC8.v")" -eq 23 ] \
+  || { echo "error: expected 23 PC-III-B3 theorems in the list" >&2; exit 1; }
 # PC40, PC-F06: the evidence list names only audited theorems, keeps claims
 # conditional on open obligations, and fails when a claim loses a row it needs.
 python3 scripts/check-pc-evidence.py

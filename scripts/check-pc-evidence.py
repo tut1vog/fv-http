@@ -220,6 +220,22 @@ def check(root, tsv):
                     errs.append(f'{i}: rests on no row tagged ' + ', '.join(f'{t} ({f})' for f, t in miss))
         else:
             computed[i] = d['status']
+    # PC-F13: a claim about an implementation rests on every row that
+    # carries one of the implementation's required tags, one by one: a
+    # tag another row still provides does not stand in for a deleted row.
+    reach = {}
+    for i in order:
+        reach[i] = {i}.union(*[reach.get(x, set()) for x in deps[i] + trust[i] if x in by_id])
+    for i in order:
+        d = by_id[i]
+        if d['kind'] != 'claim' or not re.search(r'\d', d['impl']):
+            continue
+        for f in families(d['impl']):
+            for r, e in by_id.items():
+                if e['kind'] == 'claim' or f not in families(e['impl']) or not re.search(r'\d', e['impl']):
+                    continue
+                if set(lst(e['tags'])) & (REQ_ALL | REQ_IMPL[f]) and r not in reach[i]:
+                    errs.append(f'{i}: does not rest on {r} ({f}, tagged {e["tags"]})')
     return errs, by_id, computed
 
 
