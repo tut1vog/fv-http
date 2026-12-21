@@ -1472,6 +1472,22 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Codec.codec_not_product` | 编解码器的恒等性质不能由乘积关系的步调模拟得到 | — |
 | `P3Codec.p3_codec_baseline`、`P3Own.p3_own_baseline` | 以上结论的汇总 | — |
 
+## 36. Profile 3.0 P3-III-C1-B（P371–P380）
+
+见 [`p3-v8.md`](p3-v8.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Joint.jinv_indinv`、`P3Joint.jinv_reach` | 联合不变量是组合对象上的 INV 归纳不变量，在所有可达状态成立 | `JointInv` |
+| `P3Joint.jinv_product` | 局部不变量之积是联合不变量 | 各自保持 |
+| `P3Joint.jconfrel_jconf`、`P3Joint.jconf_stepsim`、`P3Joint.joint_sobs` | 联合不变量下参考组合按步对应系统参考，因而轨迹包含 | `JointInv`、`JConf` |
+| `P3Joint.joint_system_refines` | 组件精化、分解、接口合同与联合前提推出系统精化任意系统参考 | 以上 |
+| `P3Joint.stepsim_seq_inv` | 乘积步调模拟组合时可携带实现之间的联合不变量 | 实现上的 `JointInv` |
+| `P3Joint.system_refines_joint` | `system_refines` 是 `J = True` 的特例 | — |
+| `P3Joint.abs_jinv`、`P3Joint.abs_jconf`、`P3Joint.enc_abs`、`P3Joint.dec_abs`、`P3Joint.codec_joint` | 编解码器的参考两端以表相等为联合不变量，组合是恒等；满足组件合同的编解码器经组合定理精化恒等 | `EncContract`、`DecSound`、初始表一致 |
+| `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
+| `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
+
 ## 32. Profile 符合性 PC（PC01–PC10）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
