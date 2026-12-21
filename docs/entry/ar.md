@@ -7,12 +7,12 @@
 <!-- entry architecture-relations 6750 -->
 | 证明资产登记 AR → 各研究线 | 登记（无新定理） | `registry/assets.json`、`scripts/ar-check.py`；[`asset-registry.md`](asset-registry.md)、[`ar-i.md`](ar-i.md) | 统一键（编号、全限定名、源码指针、版本）；陈述由校验器从源码重算，证据等级引用原体系并到原文件核对，不复制、不重新评级；保证范围没有「真实实现」这一取值 |
 
-<!-- entry limitations-scope 2900 -->
+<!-- entry limitations-scope 3000 -->
 | AR-I | 只登记 31 条（试点）、只覆盖 fv-http；前提的机械读法是语法层的，不展开定义；可计算性只机器检查必要条件；独立内核检查（`rocqchk`）与机器证据来自本地采集，CI 中由 `ar-collect.py --check` 复核；VST 单元的内核与公理状态为 UNKNOWN | [`ar-i.md`](ar-i.md) 第 6 节 |
 
-<!-- entry theorems-lines 2700 -->
+<!-- entry theorems-lines 2800 -->
 
-## 25. 统一证明资产登记 AR-I（AR01–AR10）
+## 26. 统一证明资产登记 AR-I（AR01–AR10）
 
 AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条）登记在 [`registry/assets.json`](../registry/assets.json)：每条记录全限定名、源码位置、完整陈述（含 Section 上下文与内核打印陈述）、编译 / 独立内核检查 / 公理审计三种证明状态及其机器证据、逐前提的可信基分类、可计算性与已有证据等级的引用。规则见 [`asset-registry.md`](asset-registry.md)，阶段报告见 [`ar-i.md`](ar-i.md)。
 

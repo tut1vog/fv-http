@@ -144,12 +144,12 @@
 | PF | 1 | 128 | 1 |
 | IL | 2 | 406 | 1 |
 | IP | 2 | 311 | 2 |
-| PS | 2 | 454 | 2 |
+| PS | 2 | 457 | 2 |
 | EV | 3 | 27 | 2 |
 | COMP | 4 | 27 | 1 |
 | IMPL | 4 | 100 | 1 |
 
-已登记 31 条；theories/ 与 implementations/nginx/bridge/ 中共有 14673 个 Theorem/Lemma/Corollary 声明。
+已登记 31 条；theories/ 与 implementations/nginx/bridge/ 中共有 14675 个 Theorem/Lemma/Corollary 声明。
 
 状态分布：
 
