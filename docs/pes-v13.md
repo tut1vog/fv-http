@@ -61,7 +61,7 @@ PES-III-D2 之前已有的证明来源：
 | `ADecomp`、`OrdDec`、局部 `KStep` 精化 | P3 一侧的局部义务 | 实现系统 `I` | P3-III-D2、P3-III-D3 |
 | 真实程序的行为如 `W`、`B` | 否 | 实现 | 实现证据，本项目之外 |
 
-`RAcc` 中“接受”是活性事实，Profile 契约不给出：拒绝一切的读取器满足契约（`PESH1.pes_vacuous`）。所以 `RAcc` 不能由 `SysC` 推出，必须作为后端组件的独立义务。`RAcc` 能否去掉没有研究，这里不宣称它必要。
+`RAcc` 中的“接受”是局部接受存在性条件（PES-F12，见 [`pes-v14.md`](pes-v14.md)）：在相关的活状态上存在一次接受且不关闭连接的读取迁移。它不说任何执行最终会走这一步，不是活性性质。Profile 契约不给出它：拒绝一切的读取器满足契约（`PESH1.pes_vacuous`）。所以 `RAcc` 不能由 `SysC` 推出，必须作为后端组件的独立义务。`RAcc` 能否去掉没有研究，这里不宣称它必要。
 
 ## PES123：初始状态的对应接口
 
@@ -129,7 +129,7 @@ PES-O38 状态：审计完成，结论是局限仍然存在（OPEN）。要消�
 | 读取器 `sc_B` | 无状态的严格解析器 `spec strict` | 定义 | — |
 | 前端 Profile `sc_P1`、后端 Profile `sc_P2` | 无状态；`sc_P2` 输出 `qw_view w_ok` | 定义 | — |
 | 写出方模拟 | `WSim sc_W sc_P1 sc_mu` | `PESCorrEntry.sc_wsim` | 组件契约 |
-| 读取器接受 | `RAcc sc_B sc_P2 sc_mu`（`spec strict` 接受 `w_ok`，余下为空） | `PESCorrEntry.sc_racc` | 组件契约（活性） |
+| 读取器接受 | `RAcc sc_B sc_P2 sc_mu`（`spec strict` 接受 `w_ok`，余下为空） | `PESCorrEntry.sc_racc` | 组件契约（局部接受存在性） |
 | 视图一致 | `P2View sc_P2 sc_mu` | `PESCorrEntry.sc_view` | 观察投影 |
 | 系统契约 | `SysC sc_W sc_B qw_ok (fun _ => strict) strict` | `PESCorrEntry.sc_sysc` | 组件契约 + 相容 |
 | 实现 | 同步计数器 `sc_sync`，分解为 `sc_I1`、`sc_I2`，满足 `OrdDec` | `PESCorrEntry.sc_dec`、`sc_adec` | 系统结构 |
@@ -166,7 +166,7 @@ PES119 中的 `ObsCorr`、`OrdCorr`、`StateCorr` 假设在这里不再出现。
 | 前提 | 来源 | 由谁提供 |
 | --- | --- | --- |
 | `WSim`（写出方模拟前端 Profile） | 组件契约 | 前端组件 |
-| `RAcc`（读取器接受后端 Profile 消费的写出） | 组件契约（活性部分不由 Profile 契约给出） | 后端组件 |
+| `RAcc`（读取器接受后端 Profile 消费的写出） | 组件契约（局部接受存在性条件，不由 Profile 契约给出） | 后端组件 |
 | `SysC`：`WSContract`、`SContract`、`CompatB` | 组件契约；`CompatB` 是两个组件规范之间的相容 | 前端、后端组件，以及两者的规范 |
 | 局部 `KStep` 精化 `I1 ⊑ P1`、`I2 ⊑ P2` | 组件契约（P3） | 组件实现模型 |
 | `ADecomp`、`OrdDec` | 系统结构 | 实现系统的组合方式 |
@@ -204,7 +204,7 @@ PES119 中的 `ObsCorr`、`OrdCorr`、`StateCorr` 假设在这里不再出现。
 | --- | --- | --- |
 | PES-O39 | 对应合同的独立构造 | `aseq` 形状已解决（`pes125`）；一般 `Q` 只有 PES126 的充分条件，见 PES-O42 |
 | PES-O42 | 不是缓冲组合形状、也不包含于某个满足局部义务的缓冲组合的参考系统 `Q`，例如多连接、响应方向、一个输入产生多个写出 | OPEN |
-| PES-O43 | `RAcc` 的接受部分是活性事实，需要后端实现证据；`RAcc` 能否弱化（例如允许等待更多输入，或一次读取跨多个写出） | OPEN；必要性没有研究 |
+| PES-O43 | `RAcc` 的接受部分是局部接受存在性条件（PES-F12），需要后端实现证据；`RAcc` 能否弱化（例如允许等待更多输入，或一次读取跨多个写出） | OPEN；必要性没有研究 |
 | PES-O44 | P3-IV-A 的实例（`P3PCNgx`）的抽象模型不是 `aseq P1 P2` 形状，输出也不是 PES 的视图。要用 `pes130_on`，还需要从该抽象模型到某个缓冲组合的 `OObsLe`，以及 `WSim`、`RAcc`、`P2View` | OPEN |
 | PES-O38 | 关闭事件不在 P3 顺序观察中 | 审计完成（PES127），仍 OPEN |
 | PES-O40 | `PESSys.pes112` 的反方向 | UNKNOWN，不变 |
