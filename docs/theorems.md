@@ -1282,6 +1282,23 @@ AR-IV 也不新增定理。`scripts/ar-delta.py` 把三套登记连成持续审�
 | `PESState.stateless_exec`、`PESState.exec_stateless`、`PESState.pes29` | `of_parser I` 的有状态执行恰是 `ExecH1 I L`，有状态合同恰是 `PContract I b` | — |
 | `PESState.pes29_sd`、`PESState.pes29_via_pes28` | `SDSafeH1` 蕴含 `SDSafeSt`；PES09 的安全结论经 `pes28` 得到 | `PContract I b`、`CompatB b L` |
 
+## 29. Profile–执行–走私对应 PES-II-C（PES31–PES40，PES-F02）
+
+见 [`pes-v4.md`](pes-v4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESInc.binv_step`、`PESInc.corr_consumed` | 位置、交付、线路长度的不变量；已交付前缀 = 已消费前缀 ++ P3 缓冲区 | — |
+| `PESInc.deliver_facts`、`PESInc.consume_facts`、`PESInc.read_facts` | 交付把块接在 `avail` 后；接受后 `avail` 恰是剩余字节 | 读取消费前缀 |
+| `PESInc.sim_step` | 一个 ES 步由到达与输出两个 P3 事件匹配，`Corr` 保持 | `LSuffix P` |
+| `PESInc.pes37`、`PESInc.pes37_ipobs` | 每个有状态执行都有以其交付块为输入的增量路径与增量前缀观察，提交序列等于接受序列 | `LSuffix P` |
+| `PESInc.pes38` | 以 `L` 写出前缀为输入、不以输入结束收尾的增量路径都能由执行重放 | `LSuffix P`、写出属于 `L` |
+| `PESInc.pes39` | 同一执行上：增量路径、`Corr`、`IPObs`、`SDSafeSt` | `SContract P prof b`、`CompatB b L` |
+| `PESInc.pes39_complete`、`PESInc.pes39_pf`、`PESInc.pes39_complete_via_pf`、`PESInc.pes39_simpl` | 观察也是已交付字节上的完整输入前缀观察 | 另加 `IStable P`、活状态 `PFStable` 或 `SImplContract P Q`，后端打开 |
+| `PESInc.scontract_ostable`、`PESInc.pipe_not_fstable` | 合同推出活状态 `OStable`、`OutputDet`；`pipe strict` 的初始状态不 `FStable`、不 `PFStable` | `SContract P prof b` |
+| `PESInc.scontract_outdet` | 活状态输出唯一 | `SContract P prof b` |
+| `PESInc.pesf02_gap`、`PESInc.pipe_safe` | `pipe strict` 满足合同与相容、每个执行 SD 安全，但不 `IStable`，两种分段观察不同 | — |
+
 ## 28. Profile 3.0 P3-II-A（P3-F01、P311–P320）
 
 见 [`p3-v2.md`](p3-v2.md)。
@@ -1337,6 +1354,25 @@ AR-IV 也不新增定理。`scripts/ar-delta.py` 把三套登记连成持续审�
 | `P3Contract.sle_tle` | `StructOrder.SLe` 等价于嵌入之间的 `ObsLeBy TLe` | 两个读取器有进展 |
 | `P3Contract.fstable_embedded`、`P3Contract.ext_contract_scontract`、`P3Contract.scontract_embedded_stable` | 嵌入上 `FStable` 即 `Stable`；稳定读取器的 v1、v2 契约是 `SImplContract`；反之推出稳定 | — |
 | `P3Contract.p3_iic_baseline` | 以上结论的汇总 | — |
+
+## 31. Profile 3.0 P3-III-A（P3-F03、P341–P350）
+
+见 [`p3-v5.md`](p3-v5.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3PContract.scontract_not_prefix` | 反例：实现契约成立，增量前缀观察不在参考之下 | — |
+| `P3PContract.scontract_prefix` | 实现契约推出增量前缀精化（`PVTLe`） | 实现可延伸 |
+| `P3PContract.spcontract_inc`、`P3PContract.scontract_spcontract`、`P3PContract.spcontract_not_scontract` | 前缀契约推出增量前缀精化；完整契约加可延伸推出前缀契约，反之不成立 | — |
+| `P3PContract.contract_prefix_inc` | 稳定、有进展读取器的 v1 契约给出增量前缀精化 | `Stable`、`Progress` |
+| `P3Compose.seq_sobs` | 串行组合的观察是组件观察的关系复合 | — |
+| `P3Compose.shared_breaks` | 反例：共享状态时局部观察的复合给不出组合观察 | — |
+| `P3Compose.seq_mono`、`P3Compose.fseq_mono`、`P3Compose.stepsim_seq` | 轨迹包含、终态轨迹包含、步调模拟在串行组合下保持 | — |
+| `P3Compose.seq_mono_by`、`P3Compose.resp_needed` | 按输出关系放宽的包含在接口条件下组合；没有接口条件不组合 | `Resp`、`R2` 传递 |
+| `P3Compose.fwdsim_product` | 反例：停顿模拟在乘积关系下不组合 | — |
+| `P3Compose.seq_cong`、`P3Compose.seq_assoc`、`P3Compose.seq_unit_l` | 轨迹等价是同余；结合律与单位 | 轨迹等价意义下 |
+| `P3Compose.hide_loses` | 隐藏内部消息后不同的组合可能相等 | — |
+| `P3PContract.p3_iiia_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
