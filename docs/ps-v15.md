@@ -77,7 +77,7 @@ PS-IV-B 的结论归纳如下（详见 [`ps-v12.md`](ps-v12.md) PS120 与 K13 �
 
 | 被推出的性质 | 结论 | 依据 |
 | --- | --- | --- |
-| 内容一致 | 不由帧层一致推出：同一帧、同一单流消息、同一 profile，两个字段段解码器得到共同观察不同的两个被接受请求 | `PSClaims.frames_not_content`（新）；正面方向需 `h2_full_coagree` 的解码器固定前提 |
+| 内容一致 | 不由帧层一致单独推出：同一帧、同一单流消息、同一 profile，模型允许的两个字段段解码器函数得到共同观察不同的两个被接受请求 | `PSClaims.frames_not_content`（新）；正面方向 `h2_full_coagree` 采用「解码器固定」作为充分条件 |
 | 流身份 | 在共同消息观察上不可表达 | `PSCross.h2_stream_unrep`（扩展载体，PS-F25） |
 | 身份安全 | 需要读方路由 `Routed` 等额外前提 | `PSIdent.h2_ident`（PS-IV-C） |
 | 完整提交、至少一次交付 | 不由身份安全推出 | `PSIdent.msafe_not_complete`、`msafe_not_delivery` |
@@ -86,7 +86,7 @@ PS-IV-B 的结论归纳如下（详见 [`ps-v12.md`](ps-v12.md) PS120 与 K13 �
 
 评价：形式化命题「单跳边界唯一 ⇒ 内容一致、身份安全、完整交付与端到端完整」为 **`REFUTED_IN_MODEL`**（每个成分各有机器证明的反例或不可表达结论）。各成分在各自的额外前提下有正面结论（`CONDITIONAL`），前提列在上表依据列中。
 
-`frames_not_content` 改变的是解码器这一参数，说明的是「解码器状态一致」是独立的证明义务（对应 HPACK 连接状态，PS-IV-B 已登记为外部义务）。它不是攻击实例。
+`frames_not_content` 量化的是模型允许的不同解码器函数（PS-F36）。它证明帧层一致本身不足以保证内容一致，需要额外的解码一致性保证；固定解码器是当前证明采用的充分条件。它没有证明：两个解码器都符合完整 HPACK 规范；两种解码状态都能由合法连接历史到达；解码器完全相同是内容一致的必要条件。HPACK 连接状态仍是 PS-IV-B 登记的外部义务。它不是攻击实例。
 
 ## PS144 K13b：「solves this threat」
 
@@ -95,7 +95,7 @@ PS-IV-B 的结论归纳如下（详见 [`ps-v12.md`](ps-v12.md) PS120 与 K13 �
 | 成分 | 成立所需的完整前提 | 状态 | 依据 |
 | --- | --- | --- | --- |
 | 单跳请求边界 | 帧边界起点、流 id 固定、干净扫描 | `CONDITIONAL` | PS142 |
-| 单跳请求内容 | 上一行 + 解码器状态一致 | `CONDITIONAL` | `h2_full_coagree`；`frames_not_content` 说明前提必要 |
+| 单跳请求内容 | 上一行 + 解码一致性保证（当前证明用固定解码器作充分条件） | `CONDITIONAL` | `h2_full_coagree`；`frames_not_content` 说明帧层一致本身不够（PS-F36） |
 | 身份与归属 | `Routed`（HTTP/3：`StructIntegrity`）；可达性只在 nginx 函数模型（S5） | `CONDITIONAL` | `PSIdent.h2_ident`、`h2_reach_ident` |
 | 上游不降级 | 全链 HTTP/2+；否则落入 K15 | 前提 | PS147 |
 | 多跳组合 | 写出类闭合与读方忠实 | `CONDITIONAL` | `PSCompose.integ_comp`；HTTP/2 中继链的实例未建立 |
@@ -119,7 +119,7 @@ PS-IV-B 的结论归纳如下（详见 [`ps-v12.md`](ps-v12.md) PS120 与 K13 �
 | 最终交付至多一次 | ES-FINAL（`es_f01_*`、`es_final`） | `UNKNOWN` | — |
 | 翻译到 HTTP/1.1 | `PSTrans.h2_h1_guar` | `PSTrans.h3_h1_guar`；非空 `PSClaims.h3_h1_nonempty` | 同一个翻译器合同 |
 
-接受集合的包含不是安全序：同一个符合 RFC 9114 的 profile 在同一输入上 HTTP/2 接受、HTTP/3 拒绝（`PSCross.h3_not_above_h2_delivery`，PS-F26）。所以「协议接受集合包含 ⇒ 协议安全性存在全序」不成立；HTTP/2 与 HTTP/3 之间不排序。
+接受集合的包含不足以支持总体安全排序（PS-F35）。`PSCross.h3_not_above_h2_delivery` 证明的是一个特定方向：同一个符合 RFC 9114 的 profile 在同一输入上 HTTP/2 接受、HTTP/3 拒绝，所以「HTTP/3 在消息接受（交付的第一层）上至少与 HTTP/2 一样」这一蕴含在模型中不成立（`REFUTED_IN_MODEL`）。它不排除反方向的排序，也不排除其他安全关系上的全序；一般的协议安全排序为 `UNKNOWN`。
 
 ## PS146 K14：概率主张
 
@@ -140,7 +140,16 @@ K14a、K14b 是概率比较。本仓库的模型是确定性的，没有部署�
 - 在翻译器合同内（`BfClFromData`、整条消息翻译、`h1_ok`），后端边界与内容保持，对任意后端 profile（`PSTrans.h2_h1_guar`、`h2_h1_content`）。
 - 在合同外，已有模型见证说明边界可能不保持：沿用收到的 `content-length`（`H2Trans.ex_cl_verbatim_smuggles`）；逐步转发时内容在判定畸形之前已写出（`H2Stream.ex_progressive_smuggles`，取值都在 RFC 内）；截断到宣告长度的缓解（`H2Stream.ex_progressive_capped_safe`）。本阶段只引用，不扩展。
 
-评价：K15c 的结构性读法「翻译引入一个独立的长度决定，它是单独的证明义务」为 **`PROVED`**（在模型的翻译器配置空间内：合同内保持，合同外有见证）。它不说明哪个配置在现实中更常见。
+评价（PS-F37，把原始命题与结构性解释分开）：
+
+| 命题 | 状态 | 依据 |
+| --- | --- | --- |
+| 翻译器引入额外的长度处理决策 | `PROVED`（模型内） | 配置点 `TBodyFraming` 与转发时机是翻译器模型的参数；不同取值的后端边界结论不同（上两条） |
+| 翻译器承担独立的边界保持义务 | `PROVED`（模型内） | 合同内 `h2_h1_guar` 对任意后端 profile 成立，后端不承担额外条件；合同外有已有见证 |
+| 存在严格意义上的第四种独立长度表示 | `UNKNOWN` | 「独立」与「计数」的标准没有建立 |
+| 降级导致总体风险上升 | `EMPIRICAL` | 见下 |
+
+这些结论不说明哪个配置在现实中更常见。
 
 **证明义务的分配：**
 
@@ -179,9 +188,11 @@ K14a、K14b 是概率比较。本仓库的模型是确定性的，没有部署�
 | K13b solves this threat | 成分：`CONDITIONAL` / `UNKNOWN` / `OUT_OF_SCOPE` | PS144 表 | PS144 表 | S2–S5 | 交付、实现、威胁类定义 |
 | K13c eliminates the class | 形式部分同 K13b；弱化为 `EMPIRICAL` | 同上 | 上游 HTTP/2 | — | — |
 | K14a、K14b | `EMPIRICAL` | 无（确定性模型） | — | — | 部署与 bug 分布 |
-| K15c fourth way | `PROVED`（结构性读法，模型配置空间内） | `h2_h1_guar`；见证 `ex_cl_verbatim_smuggles`、`ex_progressive_smuggles`（引用） | 翻译器配置空间 | S4 | 配置在现实中的分布 |
+| K15c：额外的长度处理决策；独立的边界保持义务 | `PROVED`（模型内，PS-F37） | `h2_h1_guar`；见证 `ex_cl_verbatim_smuggles`、`ex_progressive_smuggles`（引用） | 翻译器配置空间 | S4 | 配置在现实中的分布 |
+| K15c：严格意义上的第四种独立长度表示 | `UNKNOWN` | — | — | — | 独立性与计数标准 |
 | K15a、K15b、K15d | `EMPIRICAL` | 条件保证：`h2_h1_guar`、`h3_h1_guar` | 翻译器合同 | S4 | 总体风险比较（PS-F34） |
-| 接受集合包含 ⇒ 安全全序 | `REFUTED_IN_MODEL` | `h3_not_above_h2_delivery` | — | S2 | — |
+| HTTP/3 在消息接受上至少与 HTTP/2 一样（特定交付方向的蕴含） | `REFUTED_IN_MODEL` | `h3_not_above_h2_delivery` | 同一 profile、同一输入 | S2 | — |
+| 一般协议安全排序 | `UNKNOWN`；接受集合包含本身不足以支持（PS-F35） | — | — | — | 排序标准 |
 | 确定性定理 ⇒ 概率更低 | 不是有效推论（类别不同） | — | — | — | `EMPIRICAL` |
 
 ## PS150 PS-IV 综合评价
@@ -191,7 +202,7 @@ K14a、K14b 是概率比较。本仓库的模型是确定性的，没有部署�
 - 三种协议在共同观察上的共同接受一致（PS-IV-A）。
 - 帧层确定性：HTTP/2、HTTP/3 的接收方参数只拒绝；HTTP/3 字节切分一致经辅助关系单独证明（PS-IV-B、PS-F28、PS-F29）。
 - 身份：三种协议在 DA `mhist` 上各有前提化的身份安全等价式；nginx 链可达状态上消耗单元确定声明身份（PS-IV-C）。
-- 翻译：整条消息翻译、`BfClFromData`、`h1_ok` 下，对任意后端 profile 保持边界与内容，Host 来自 `:authority`，位置身份单射保序，可与下游组合（PS-IV-D1）。
+- 翻译：整条消息翻译、`BfClFromData`、`h1_ok` 下，对任意后端 profile 保持边界与内容；`:authority` 存在时后端恰好读到一个 Host 值，在 `sq` 后等于 `:authority`；位置身份单射保序；可与下游组合（PS-IV-D1）。
 
 **条件成立：**
 
@@ -201,7 +212,7 @@ K14a、K14b 是概率比较。本仓库的模型是确定性的，没有部署�
 **在模型中被否定的形式化命题：**
 
 - 消息长度唯一 ⇒ 全部端到端安全性质（PS143）。
-- 接受集合包含 ⇒ 协议安全全序（PS145）。
+- HTTP/3 在消息接受上至少与 HTTP/2 一样（特定交付方向的蕴含，PS145）。一般协议安全排序为 `UNKNOWN`，接受集合包含本身不足以支持它（PS-F35）。
 
 **未知：**
 
@@ -213,4 +224,12 @@ K14a、K14b 是概率比较。本仓库的模型是确定性的，没有部署�
 
 总的结论：在已形式化的范围内，HTTP/2+ 的确定性是条件性的，条件分布在源协议接收方、解码器状态、翻译器与实现上；降级时边界保证的承担者从协议转到翻译器合同。现有结果支持逐项的条件保证，不支持协议或部署之间的总体安全排序。
 
-PS-IV 的综合审计与闭合留给 PS-IV-FINAL。本阶段的结论都是模型内的评价，不构成攻击，也不针对任何真实部署。
+PS-IV 的综合审计与闭合见 [`ps-iv.md`](ps-iv.md)。
+
+## PS-F35、PS-F36、PS-F37 修正（PS-IV-FINAL-01）
+
+审查后在本文中直接修改：
+
+- **PS-F35。** `h3_not_above_h2_delivery` 只否定「HTTP/3 在消息接受上至少与 HTTP/2 一样」这一特定方向的蕴含（`REFUTED_IN_MODEL`），不排除反方向或其他安全关系上的全序；一般协议安全排序改为 `UNKNOWN`，并说明接受集合包含本身不足以支持总体安全排序（PS145、PS149、PS150）。
+- **PS-F36。** `frames_not_content` 量化的是模型允许的解码器函数。表述改为「需要额外的解码一致性保证，固定解码器是当前证明采用的充分条件」，并列出它没有证明的三点（PS143、PS144）。
+- **PS-F37。** K15c 拆成四个命题：额外的长度处理决策、独立的边界保持义务（`PROVED`，模型内），严格意义上的第四种独立长度表示（`UNKNOWN`），降级导致总体风险上升（`EMPIRICAL`）（PS147、PS149）。PS150 的 Host 概括补回 `:authority` 存在的前提。本阶段的结论都是模型内的评价，不构成攻击，也不针对任何真实部署。
