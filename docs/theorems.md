@@ -1257,6 +1257,24 @@ AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条
 | `P3Core.table_strict` | 外部输入观察域上，一项动态表的编码器不是无状态的 | — |
 | `P3Baseline.p3_i_baseline` | 以上三组结论的汇总 | — |
 
+## 28. Profile–执行–走私对应 PES-II-B（PES21–PES30）
+
+见 [`pes-v3.md`](pes-v3.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESState.pes21_not_h1`、`PESState.pes21_not_fb` | `two_req strict` 的一次执行的投影对任何 `I`、`L'` 都不是 `ExecH1 I L'`，也不是任何 `ExecFB` | — |
+| `PESState.scontract_live`、`PESState.scontract_iff` | 归纳形式的有状态合同等价于每个可达状态满足局部契约且在上界之下 | — |
+| `PESState.tighten_below` | 继续读取不放宽 profile 时，共享上界化归到初始状态 | `Tighten prof` |
+| `PESState.live_faithful`、`PESState.live_reads` | 可达状态的读取器忠实、稳定、不丢弃，接受写出时读出该写出 | `SContract P prof b`、`CompatB b L` |
+| `PESState.live_accept_stable`、`PESState.cross_state_unstable` | 状态内接受稳定；`keep1 strict` 满足合同但跨状态不稳定 | `SContract P prof b` |
+| `PESState.sexec_live`、`PESState.sstep_h1`、`PESState.pes27` | 执行中的读取器状态可达；每一步是当前状态读取器下的 `CompTrace.Step` | `SContract P prof b` |
+| `PESState.pes28` | 有状态执行 `SDSafeSt`：前缀、`ProvFree P_h1`、`HopSI`、`Exclusive`、无 `BoundaryViolation` | `SContract P prof b`、`CompatB b L`、`SExec P L` |
+| `PESState.pes28_two_req` | PES21 的执行是实例 | — |
+| `PESState.pes29_writer` | 双组件版本，提交来自前端在同一序号输入上的输出 | `WContract F Lw`、`SContract P prof b`、`CompatB b Lw` |
+| `PESState.stateless_exec`、`PESState.exec_stateless`、`PESState.pes29` | `of_parser I` 的有状态执行恰是 `ExecH1 I L`，有状态合同恰是 `PContract I b` | — |
+| `PESState.pes29_sd`、`PESState.pes29_via_pes28` | `SDSafeH1` 蕴含 `SDSafeSt`；PES09 的安全结论经 `pes28` 得到 | `PContract I b`、`CompatB b L` |
+
 ## 28. Profile 3.0 P3-II-A（P3-F01、P311–P320）
 
 见 [`p3-v2.md`](p3-v2.md)。
