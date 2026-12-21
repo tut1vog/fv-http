@@ -511,6 +511,7 @@
 | `theories/PESH1.v` | PES09：单跳 HTTP/1.1 统一定理。实现读取器 `impl_mr`；Profile 契约 `PContract`（v1）、`PContractExt`（v2）；写出语言相容条件 `CompatB`、`ReadSound`、`ReadSoundOn`；由 Profile 推出的 `faithful_tr`、`NoDiscard`、`accept_stable` 与流式的 `Faith`、`Stab`；`pes09_h1`、`pes09_ext`；非空实例 `pes09_spec`；边界见证 `contract_not_compat`、`pes_vacuous` |
 | `theories/PESContracts.v` | PES06：`ESE2E.E2EContracts` 中后端读取器的四项合同由 Profile 前提给出，其余 12 项不变（`pes06_contracts`），并由此得到 `ESFinal.es_final`（`pes06_es_final`） |
 | `theories/PESWriter.v`、`docs/pes-v2.md` | PES-II-A（PES11–PES20）：写出方语言投影 `WLang`、双组件执行 `ExecFB`、写出方契约 `WContract`；相容的组件推导、`oeq` 闭合、缩小语言与接收方精化下的保持；双组件统一定理 `pes18`、`pes18_rfc`；Pingora 前端实例与相容独立性见证；阶段报告 |
+| `theories/PESState.v`、`docs/pes-v3.md` | PES-II-B（PES21–PES30）：有状态读取方合同 `SContract`（归纳不变量形式，`LocalC`、`Graph`）与可达状态 `SLive`；有状态执行 `SStep`、`SExec` 及其到 `CompTrace.Step` 的逐步投影；可达状态上的忠实性与稳定性；单跳 SD 安全 `pes28`（消费记录上的 `SDSafeSt`）与双组件版本 `pes29_writer`；无状态特例与 PES09 的等价；见证 `two_req`、`pes21_not_h1`、`cross_state_unstable`；阶段报告 |
 | `docs/pes-v1.md`、`docs/entry/pes.md`、`scripts/check-pes.sh` | PES-I 阶段报告（PES01–PES10）：Profile、ES、SD 接口审计，已有桥接盘点，类型对应，`E2EContracts` 16 项合同分类，执行到 SD 观察的映射，定理状态审计，统一定理，P3 所需的表达能力清单；PES 研究线的入口文档片段；`theories/PES*.v` 的每条结论没有 `Admitted`、不依赖公理 |
 | `theories/PSH1Adequacy.v` | PS26–PS29 的 fv-http 实例：审计注记 `xctx`；#82 不可表达、`ob82` 是强化翻译；按原文 #82 重新评价 Expect；`ob100` 的翻译；`Allowed` 与 MUST 级符合的桥梁 |
 | `docs/ps-v2.md` | PS-II-A 阶段报告：规范符合性与安全保证归属，PS-I 各结论的重新归属 |
