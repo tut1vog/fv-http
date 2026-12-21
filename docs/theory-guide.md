@@ -123,6 +123,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 
 | 有效终极命题（MT） | `MTEffective.RawRep`、`MTEffective.EffectiveCQ`、`MTSemanticStrength.SemanticCQ` | 原始输入的一阶表示随研究域固定；Profile 代码、转换与判定过程都是 `list nat` 上的函数；语义版本只要求逐点排中律 |
 | 上下文等价类（MT） | `MTEquivalence.ICE`、`MTEquivalence.PCE`、`MTEquivalence.saturate` | 任何合法组合中替换一个槽位，观察集合不变；可表达性只依赖两侧的商 |
+
+| HTTP 研究域（MT） | `MTHttp.H1`、`MTHttp.HComp`、`MTHttp.P3B`、`MTHttp.SimTo` | HTTP/1.1 后端角色组件（自身的迁移系统与部署环境），单独或位于 nginx 参考前端之后；候选是以读取器为参数的 Profile v3 后端 profile；模拟给出各上下文中的观察包含 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -301,11 +303,13 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 15. [`pes-v12.md`](pes-v12.md)：PES-F11、PES-III-D2。PES-F11 是双层合同矩阵，PES111–PES112 是语义接口与 `JExec`、`aseq` 的对应，PES113 是双端执行的顺序观察，PES114 是各性质依赖的观察信息，PES115–PES117 是 `Guar`、`Causal`、归属的迁移，PES118 是执行对应合同，PES119 是统一定理与合成实例，PES120 是汇总。代码在 `theories/PESSys.v`、`theories/PESSysEntry.v`。
 16. [`pes-v13.md`](pes-v13.md)：PES-IV-A。PES121–PES122 是对应合同的关系审计与前提来源，PES123–PES125 是由局部义务构造 `StateCorr`、`OrdCorr`，PES126 是经观察包含的充分条件，PES127 是关闭事件的观察范围，PES128 是不枚举的合成实例，PES129–PES130 是接入统一定理与 P3-IV-A。代码在 `theories/PESCorr.v`、`theories/PESCorrEntry.v`。
 17. [`pes-v14.md`](pes-v14.md)：PES-F12、PES-IV-B。PES-F12 区分接受存在性、进展与活性，PES131–PES132 是 PC 链、P3 与 PES 的观察范围与事件分类，PES133–PES134 是链的 PES 投影，PES135–PES137 是参考组件义务、来源与链到缓冲组合的包含，PES138 接入 `pes130_on`，PES139 是 RFC 后端与非空实例，PES140 是联合定理、依赖链与缺口。代码在 `theories/PESChain.v`、`theories/PESChainInst.v`。
+18. [`pes-v15.md`](pes-v15.md)：PES-F13、PES-IV-B-FINAL。PES-F13 区分 `KA_s` 的三个命题，PES141–PES142 是接口表与复用的 RFC 结论，PES143 是 nginx 实现模型与 RFC 后端的具名定理，PES144 是联合执行见证上的实例，PES145 是最终依赖矩阵与四级成果。代码在 `implementations/nginx/bridge/PESNgxChain.v`、`implementations/nginx/bridge/PESNgxRfc.v`。
 
 ### 元理论 MT
 
 1. [`mt-v1.md`](mt-v1.md)：MT-I 阶段报告。开头的结论是总览；MT01–MT03 是研究域、双层语义与观察，MT04 是上下文等价，MT05 是独立标准与 DA 候选，MT06–MT08 是三个性质，MT09 是退化模型表，MT10 是终极命题、有限实例与 Profile v3、SD v1.0 的义务清单。代码在 `theories/MT*.v`，基础文件先读 `theories/MTUniverse.v` 与 `theories/MTCentral.v`。
 2. [`mt-v2.md`](mt-v2.md)：MT-I 复审修正与 MT-II-A。MT-F01 是语义命题的强度（NV6b），MT-F03 是有效命题与 Σ 类型判定器，MT11–MT13 是上下文等价与商语义，MT14–MT20 是可表达性的必要条件、充分条件、反例与表示定理。代码在 `theories/MTSemanticStrength.v`、`theories/MTEffective.v`、`theories/MTEquivalence.v`、`theories/MTCharacterization.v`、`theories/MTMinimal.v`、`theories/MTRepresentation.v`。
+3. [`mt-v3.md`](mt-v3.md)：MT-II-A 补强与第一个 HTTP 研究域。MT-F05、MT-F06 是有效命题的约化与固定候选，MT-F07 是商空间表述，MT21–MT29 是 H1 研究域、Profile v3 后端空间、过近似、上下文等价与证明义务，MT30 是第一份 HTTP 表达能力评估。代码在 `theories/MTHttp.v`、`theories/MTHttpHap.v`。
 <!-- END entry guide-paths -->
 
 

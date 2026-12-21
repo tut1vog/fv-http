@@ -1821,6 +1821,17 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTBridge.sd_v10_dauth_adequate` | SD v1.0 相对 `DAuth` 充分 | 可达跳上 `PairCover` |
 | `MTBridge.p3_obsle_over` | P3 的 `ObsLe` 是一元 Over 层 | — |
 
+## 50. Profile–执行–走私对应 PES-F13、PES-IV-B-FINAL（PES141–PES145）
+
+见 [`pes-v15.md`](pes-v15.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESChainInst.ka_b_iff`、`PESChainInst.ka_model` | `KA_s` 可判定；与链模型后端 `spec_full_mr strict` 单独读取转发时整个接受且不关闭等价 | — |
+| `PESNgxChain.conn_rfc_conforms` | nginx 实现模型与有证据的后端组合对链（RFC 后端）满足 PC 符合性 | nginx 局部合同、配置、后端 `Evidence` |
+| `PESNgxChain.pes143`、`PESNgxChain.pes143_any` | 组合的每条域内运行，被转发请求满足 `KA_s` 时，PES 观察满足 `GuarE`、`CausalE` | 同上；任意后端形式另需读取器合同、`ViewAgree`、`RAcc`、`SysC` |
+| `PESNgxRfc.pes144` | P3 联合执行见证：nginx 环境内，两次转发、两次提交，`KA_s` 成立，`GuarE`、`CausalE` 成立 | — |
+
 ## 51. Profile 3.0 P3-IV-B-FINAL（P3-F10、P3-141–P3-145）
 
 见 [`p3-v16.md`](p3-v16.md)。
@@ -1858,6 +1869,25 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTMinimal.coarsen_secrel` | 粗化观测保持安全关系 | — |
 | `MTRepresentation.refinement_tradeoff` | 同一 Profile 空间，粗观测可表达，细观测对任何观测映射都不可表达 | 合成模型（E1） |
 | `MTRepresentation.representation` | 可表达 ⇔ 某个安全关系在每类代表上有像 | 代表集合与每个类相交 |
+
+## 53. 元理论 MT-II-B（MT-F05–MT-F07、MT21–MT30）
+
+见 [`mt-v3.md`](mt-v3.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTEffective.effective_iff_raw` | 有效终极命题等价于原始输入上的有效可判定性 | — |
+| `MTEffective.for_id_iff_raw` | 退化候选上的固定有效命题等价于原始可判定性 | — |
+| `MTEffective.for_cq_for` | 固定候选的有效命题推出语义层的固定候选命题 | — |
+| `MTCharacterization.quot_corr` | 全的、满射的安全关系使相关对两侧等价一致 | `Total`、`SecRel`、`Onto` |
+| `MTCharacterization.eqpres_needs_onto` | 缺少满射时等价保持失败 | — |
+| `MTHttp.simto_over` | 模拟关系在单独与前端两种上下文中都是 `CompOver` | — |
+| `MTHttp.h1s_overapprox` | 可模拟子域上 Profile v3 后端空间过近似 | — |
+| `MTHttp.h1_not_total` | 存在没有任何后端 profile 能模拟的组件 | — |
+| `MTHttp.stutter_ice` | 加入不可观察内部步的组件与原组件上下文等价 | 定义域 |
+| `MTHttp.exact_alone` | 单独上下文中精确等价就是有限轨迹集合相等 | 模拟、反向包含 |
+| `MTHttpHap.hap_over` | HAProxy 分阶段模型的观察在两种上下文中都是后端 profile 的观察 | PC 局部合同 H8a–H8g（模型层） |
+| `MTHttpHap.hap_p3` | 同一包含的 Profile v3 有序观察读法 | 同上 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
