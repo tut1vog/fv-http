@@ -1513,7 +1513,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
 | `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
 
-## 32. Profile 符合性 PC（PC01–PC60）
+## 32. Profile 符合性 PC（PC01–PC70）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
@@ -1551,6 +1551,13 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCNgxDecide.ngx_idec_profile` | 用该判定关系的 nginx 连接模型符合 nginx 组件 Profile | 同上；已提交请求 `Fwdable`；`hostv` 非空 |
 | `PCNgxCover.caller_graph` | nginx 调用方的每个被覆盖判定都等于 `c_req` 的判定 | 五个局部合同；不含 chunked 错误与缓冲区上限 |
 | `PCNgxCover.caller_uncovered` | 不被覆盖的调用方判定恰为 chunked 请求体错误与缓冲区上限 | — |
+| `PCNgxFinal.crejbody_vacuous` | 原 `CRejBody` 的前提不可满足：chunked 解析器的返回码只有 `NGX_OK` 与 `NGX_AGAIN`，拒绝是 `OInval` | — |
+| `PCNgxFinal.chunked_err_at` | chunked 解析器某次调用拒绝时，不管读入、等待、部分取数据与缓冲区复用，`c_read_body` 在流上给出 `BErr` | 字节在 0–255；流长不超过 `MAXOFF - 9` |
+| `PCNgxFinal.idecy_graph` | 加入请求体拒绝的扩展判定关系包含于 `graph c_req` | 五个局部合同 |
+| `PCNgxFinal.caller_classify` | 每个按阶段的调用方判定：有输出的等于 `c_req`；行、头部、`Content-Length` 的等待与行、头部的上限所在的流上 `c_req` 等待；无输出的都是等待或上限 | 五个局部合同 |
+| `PCNgxFinal.wait_sim` | `c_req` 等待时，nginx 连接模型没有转发或拒绝步 | — |
+| `PCNgxFinal.limit_abs_close` | 缓冲区上限由一步关闭模拟 | 抽象条件 `LimitAsClose`（由 P3 决定） |
+| `PCNgxFinal.ngx_caller_profile2` | 用按阶段调用方判定的 nginx 连接模型符合 nginx 组件 Profile | 五个局部合同；已提交请求 `Fwdable`；`hostv` 非空 |
 | `PCNgxCover.idec_acc11` | 一个 HTTP/1.1 请求经请求行、头部、处理器、`process_request_header`、无请求体与保活决定被转发 | 局部合同取函数模型 |
 
 ## 37. Profile 3.0 P3-III-D1（A01–A10）
