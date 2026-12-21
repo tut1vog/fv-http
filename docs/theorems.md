@@ -1551,6 +1551,23 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Async.async_desync`、`P3Async.sync_not_async`、`P3Async.ajinit_needed` | 表相等在可达状态上不成立，不是异步联合不变量；联合初始条件不可去掉 | — |
 | `P3Async.p3_async_baseline` | 以上结论的汇总 | — |
 
+## 38. Profile 3.0 P3-III-C2-A（P381–P390）
+
+见 [`p3-v10.md`](p3-v10.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Stream.cum_prefix` | 一次执行中累计输出只增长 | — |
+| `P3Stream.trref_run`、`P3Stream.trref_sound`、`P3Stream.trref_prog_iff` | 参考部分翻译器的累计输出不变量；它有全部执行当且仅当 `F` 单调 | — |
+| `P3Stream.stream_mono` | `TSound` 与 `TProg` 推出 `ESStream.Mono` | — |
+| `P3Stream.stream_prefix_legal`、`P3Stream.stream_prefixc` | 合法请求上的 `PrefixC`；所有请求合法时为原合同 | `TSound`、`TFullSound`、`TFullProg`、`FinC` |
+| `P3Stream.vref_sound`、`P3Stream.vsound_le`、`P3Stream.iv_sound` | 精化参考验证器的验证器实现的 `iv` 满足 `IVSound` | `iv` 的接受由验证器执行实现 |
+| `P3Stream.vref_confkeep`、`P3Stream.fin_of_validator` | 最终确认保持内容；加上 `fin` 被实现推出 `FinC` | `ConfKeep`、`FinReal` |
+| `P3Stream.pipe_jinv`、`P3Stream.pipe_jconf`、`P3Stream.pipe_sobs`、`P3Stream.pipe_safe` | 流水线上的联合不变量；接受时累计输出是合法请求完整翻译的前缀 | `FinC`、合法域 `PrefixC` |
+| `P3Stream.hdet_stepsim`、`P3Stream.hdet_stream`、`P3Stream.hdet_contracts`、`P3Stream.h2_stream` | 头部决定的流式翻译器与 HTTP/2→HTTP/1.1 verbatim 实例 | `HDet`、`FinC` |
+| `P3Stream.mono_needs_prog`、`P3Stream.prog_not_inherited`、`P3Stream.ivfin_needs_existence`、`P3Stream.confkeep_not_finc` | 存在性前提不可去掉；存在性不随精化继承 | — |
+| `P3Stream.p3_stream_baseline` | 以上结论的汇总 | — |
+
 ## 37. Profile–执行–走私对应 PES-III-C1-B（PES71–PES80）
 
 见 [`pes-v8.md`](pes-v8.md)。
