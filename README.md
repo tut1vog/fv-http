@@ -8,13 +8,43 @@ fv-http 是一个使用 Rocq 对 HTTP 协议语义、报文分帧与请求走私
 
 ## Why fv-http?
 
-请求走私源于两个 HTTP 组件对同一串字节切出不同的请求边界。它已被大量实测发现，但缺少严格的理论。本项目尝试回答：
+请求走私涉及 HTTP 组件之间的请求边界完整性失效，经典情形是两个组件对同一串字节切出不同的请求边界。fv-http 试图回答一个关于 HTTP 安全形式化的核心科学问题：
 
-- HTTP 请求走私能否被严格地形式化定义？
-- HTTP/1.1 的歧义是否具有必然性？
-- 能否证明特定 HTTP 组件组合满足安全性质？
-- 如何衡量形式化模型与真实实现之间的差距？
-- 在缺少源码的情况下，还能获得哪些安全保证？
+> 是否存在一个具有充分表达能力的 HTTP 实现 Profile 空间，以及一个可靠、完备的请求走私形式化定义，使得对于该空间中任意有限 Profile 组合，其请求走私安全性均可被有效判定？
+
+```math
+\exists\,\mathcal P,\mathrm{SD},D,\quad
+\mathrm{Expressive}(\mathcal P)
+\;\land\;\mathrm{Adequate}(\mathcal P,\mathrm{SD})
+\;\land\;\mathrm{Decidable}(\mathcal P,\mathrm{SD},D)
+```
+
+其中 $\mathcal P$ 为 HTTP 实现的 Profile 空间，$\mathrm{SD}$ 为形式化请求走私安全定义，$D$ 为安全判定算法。实现域 $\mathcal I$、合法组合方式 $\mathcal C_n$、独立安全标准 $Q$ 及观察要求在选择候选 $\mathcal P$ 之前确定，不随候选模型缩小；命题相对于它们成立与否，是本项目的研究对象。
+
+**1. Expressiveness（可表达性）** 研究范围内的任意 HTTP 实现，能否由某个 Profile 准确表示其安全相关行为？$\approx_{\mathrm{sec}}$ 要求在任意合法组合上下文中保持对应，而不只是单体行为一致。
+
+```math
+\forall I\in\mathcal I,\;\exists P\in\mathcal P,\quad I\approx_{\mathrm{sec}}P
+```
+
+**2. Soundness & Completeness（可靠性与完备性）** 对任意合法的 Profile 组合，形式化走私定义能否准确刻画其所有可能执行中的走私安全性质？$Q$ 是独立于 SD 提出的安全标准（不由 SD 定义），$\alpha$ 是执行轨迹到 SD 观察模型的抽象映射。
+
+```math
+\forall n\geq1,\;\forall\mathbf P\in\mathcal P^n,\;\forall C\in\mathcal C_n,\;
+\forall t\in\mathrm{Traces}(C(\mathbf P)),\quad
+Q(t)\iff\mathrm{SDsafe}(\alpha(t))
+```
+
+**3. Decidability（可判定性）** 对具有有效编码的任意有限 Profile 组合，是否存在统一的、保证终止且正确的判定算法？这里的 $D$ 就是顶层命题中存在量化的算法。逐轨迹的等价不自动给出系统级可判定性；有限个 Profile 也不意味着组合系统的状态空间有限。
+
+```math
+\mathrm{TotalComputable}(D)\;\land\;
+\forall n\geq1,\;\forall\mathbf P\in\mathcal P^n,\;\forall C\in\mathcal C_n,\;
+\bigl(D(C,\mathbf P)=\mathrm{true}
+\iff\forall t\in\mathrm{Traces}(C(\mathbf P)),\;\mathrm{SDsafe}(\alpha(t))\bigr)
+```
+
+**当前研究状态。** [Profile v3](docs/p3-v1.md)（Profile 3.0）与 [SD v1.0](docs/smuggling-core-v1.md) 是当前的候选实现模型与候选安全定义。项目在三个方向上已有部分形式化结果（见下文与 [`docs/results.md`](docs/results.md)），**尚未证明完整的终极命题**，也不主张这两个候选已满足全部三个性质。元理论分支 MT 研究这些候选的理论能力与适用边界，以及三个性质之间的关系，包括表达能力与可判定性之间可能的权衡，和不同受限模型下能获得的理论保证。
 
 ## 核心贡献
 
