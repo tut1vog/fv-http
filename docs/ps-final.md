@@ -137,7 +137,7 @@ PS-III 各阶段的逐文件计数见 [`ps-iii.md`](ps-iii.md) 第 1 节。修�
 | 内容 | `CONDITIONAL`：共同观察一致 | `CONDITIONAL`：需要解码器固定；帧层一致本身不够 | 同 HTTP/2 | `CONDITIONAL`：方法、内容相等；目标为配置决定的转换 |
 | 字段与 Host | `CONDITIONAL`：中继义务下 Host 策略保持、规范化与配置建立；Host 以外 `UNKNOWN` | 共同观察上 `:authority` 不可表达 | 同 HTTP/2 | `:authority` 存在时 Host 恰好一个；缺失时 `UNKNOWN` |
 | 身份 | `CONDITIONAL`：`MSafe ⇔ K3Formula` | `CONDITIONAL`：`Routed` 下 `MSafe ⇔ NoDup`；可达状态（S5） | `CONDITIONAL`：结构完整性下；可达状态（S5） | 位置对应，单射保序；与 DA 的桥 `UNKNOWN` |
-| 交付与活性 | 至多一次最终交付（ES）；完整交付、活性 `UNKNOWN` | 至多一次（ES）；其余 `UNKNOWN` | `UNKNOWN`（PS-Open-25） | 写出类内完整交付；下游 `UNKNOWN` |
+| 交付与活性 | 至多一次最终交付（ES）；完整交付、活性 `UNKNOWN`（PS-Open-16） | 至多一次（ES）；其余 `UNKNOWN` | `UNKNOWN`（PS-Open-25） | 写出类内完整交付；下游 `UNKNOWN` |
 | 多跳组合 | `CONDITIONAL`：中继链（视图、字段） | 未建立 | 未建立 | 翻译跳与下游按 `integ_comp` 组合；与 `qwrite` 中继链的对接未建立 |
 | 连接复用 | Expect 类不复用充分；ES 池模型（长度前缀载体）可达执行上的条件保证；「复用必然不安全」`UNKNOWN` | — | — | — |
 | 协议间排序 | 无总体排序；接受集合包含不是安全序；稳健性强弱未建立（`UNKNOWN`） | | | |

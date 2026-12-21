@@ -190,8 +190,8 @@ K17a 隐含的数学成分在列出的前提下成立。「启用所有选项」
 
 | 子主张 | 状态 | 机器证明 | 前提 | 层 | 缺口 |
 | --- | --- | --- | --- | --- | --- |
-| K16a 已形式化的单跳边界、内容与身份保证 | `CONDITIONAL` | PS-IV：`h2_frames_coagree`、`h2_full_coagree`、`h2_ident`、`h2_h1_guar` | 帧起点、干净扫描、解码一致性、`Routed`、无降级 | S2–S5 | 见下三行 |
-| K16a 完整交付与实现符合性 | `UNKNOWN` | — | — | — | PS-Open-25、实现精化 |
+| K16a 已形式化的单跳边界、内容与身份保证 | `CONDITIONAL` | PS-IV：`h2_frames_coagree`、`h2_full_coagree`、`h2_ident` | 帧起点、干净扫描、解码一致性、`Routed`、无降级 | S2–S5 | 见下三行 |
+| K16a 完整交付与实现符合性 | `UNKNOWN` | — | — | — | PS-Open-16、实现精化 |
 | K16a 消除整个威胁类别 | `OUT_OF_SCOPE` | — | — | — | 威胁类无形式定义 |
 | K16b 逻辑必要性（视图层面边界完整） | `REFUTED_IN_MODEL` | `http_chain_integrity`、`chain_nonempty` | 已建模组件、写出类 `qw_ok` | S4/S5 | 更强性质下的必要性 `UNKNOWN` |
 | K16b + K16c 工程上唯一可行 | `EMPIRICAL` | — | — | — | 部署与维护证据 |
