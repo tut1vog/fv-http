@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Profile 3.0 (P3) branch, docs/p3-v1.md to docs/p3-v14.md and the P3 audits: every Theorem,
+# Profile 3.0 (P3) branch, docs/p3-v1.md to docs/p3-v15.md and the P3 audits: every Theorem,
 # Lemma and Corollary in theories/P3*.v and in the nginx bridges
-# implementations/nginx/bridge/P3LifeBridge.v and P3PCNgx.v is closed under the global
+# implementations/nginx/bridge/P3LifeBridge.v, P3PCNgx.v and P3NgxChain.v is closed under the global
 # context (no Admitted, no axioms); theories/P3Core.v depends on nothing in FvHttp but INVCore (the
 # stateful interface reuses the INV transition systems and does not define
 # its own); theories/P3Refine.v depends only on INVCore, INVEvent and P3Core
@@ -14,11 +14,12 @@ cd "$(dirname "$0")/.."
 
 BRIDGE=implementations/nginx/bridge/P3LifeBridge.v
 BRIDGE2=implementations/nginx/bridge/P3PCNgx.v
-if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/P3*.v "$BRIDGE" "$BRIDGE2"; then
+BRIDGE3=implementations/nginx/bridge/P3NgxChain.v
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/P3*.v "$BRIDGE" "$BRIDGE2" "$BRIDGE3"; then
   echo "error: unfinished proof or axiom in theories/P3*.v or $BRIDGE" >&2
   exit 1
 fi
-if grep -nE 'Classical|FunctionalExtensionality|ProofIrrelevance|Epsilon|ChoiceFacts|Description' theories/P3*.v "$BRIDGE" "$BRIDGE2" | grep -vE '^\S+:[0-9]+: *\(\*|^\S+:[0-9]+:.*\*\)'; then
+if grep -nE 'Classical|FunctionalExtensionality|ProofIrrelevance|Epsilon|ChoiceFacts|Description' theories/P3*.v "$BRIDGE" "$BRIDGE2" "$BRIDGE3" | grep -vE '^\S+:[0-9]+: *\(\*|^\S+:[0-9]+:.*\*\)'; then
   echo "error: classical or extensionality library mentioned in theories/P3*.v" >&2
   exit 1
 fi
@@ -37,7 +38,7 @@ if grep -nE 'FvNgxBridge|NginxFV' theories/P3*.v; then
   exit 1
 fi
 
-dune build $(for f in theories/P3*.v "$BRIDGE" "$BRIDGE2"; do echo "./${f%.v}.vo"; done)
+dune build $(for f in theories/P3*.v "$BRIDGE" "$BRIDGE2" "$BRIDGE3"; do echo "./${f%.v}.vo"; done)
 tmp=$(mktemp -d)
 {
   echo "From FvHttp Require $(for f in theories/P3*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
@@ -50,9 +51,10 @@ n=$(grep -c '^Print Assumptions' "$tmp/CheckP3.v")
 [ "$n" -ge 80 ] || { echo "error: only $n P3 results found" >&2; exit 1; }
 check_closed "profile-3" "$tmp/CheckP3.v" -R _build/default/theories FvHttp
 {
-  echo "From FvNgxBridge Require P3LifeBridge P3PCNgx."
+  echo "From FvNgxBridge Require P3LifeBridge P3PCNgx P3NgxChain."
   { grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$BRIDGE" || true; } | awk '{print "Print Assumptions P3LifeBridge." $2 "."}'
   { grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$BRIDGE2" || true; } | awk '{print "Print Assumptions P3PCNgx." $2 "."}'
+  { grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$BRIDGE3" || true; } | awk '{print "Print Assumptions P3NgxChain." $2 "."}'
 } > "$tmp/CheckP3Life.v"
 nb=$(grep -c '^Print Assumptions' "$tmp/CheckP3Life.v")
 [ "$nb" -ge 6 ] || { echo "error: only $nb P3 bridge results found" >&2; exit 1; }
@@ -61,7 +63,7 @@ check_closed "profile-3 lifecycle bridge" "$tmp/CheckP3Life.v" -R _build/default
 finish_checks
 
 missing=0
-for doc in docs/p3-v1.md docs/p3-v2.md docs/p3-v3.md docs/p3-v4.md docs/p3-v5.md docs/p3-v6.md docs/p3-v7.md docs/p3-v8.md docs/p3-v9.md docs/p3-v10.md docs/p3-v11.md docs/p3-v12.md docs/p3-v13.md docs/p3-v14.md docs/p3-composition-audit.md docs/p3-f001-review.md docs/f001-joint-review.md; do
+for doc in docs/p3-v1.md docs/p3-v2.md docs/p3-v3.md docs/p3-v4.md docs/p3-v5.md docs/p3-v6.md docs/p3-v7.md docs/p3-v8.md docs/p3-v9.md docs/p3-v10.md docs/p3-v11.md docs/p3-v12.md docs/p3-v13.md docs/p3-v14.md docs/p3-v15.md docs/p3-composition-audit.md docs/p3-f001-review.md docs/f001-joint-review.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
