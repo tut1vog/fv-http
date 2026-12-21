@@ -42,8 +42,8 @@
 | --- | --- |
 | `WLP T Q x := ∀y, T y x → Q y` | 最弱自由前置条件：`x` 的每个后继都满足 `Q` |
 | `Enabled T x := ∃y, T y x` | `x` 有后继（未被拒绝、未提前关闭） |
-| `WP T Q x := Enabled T x ∧ WLP T Q x` | 完全正确性 |
-| `Total D T := ∀x, D x → Enabled T x` | 输入域上处处有后继 |
+| `WP T Q x := Enabled T x ∧ WLP T Q x` | 存在后继且所有后继满足 `Q`。不应直接解释为一般非确定性执行中的完全正确性（PS-F19） |
+| `Total D T := ∀x, D x → Enabled T x` | 输入域上每个输入都有关系后继。在前缀语义下空列表也可以是合法后继，所以 `Total` 不等于送达（PS-F19） |
 | `dwlp D T Q x := D x → WLP T Q x` | 域内是 `WLP`，域外不加限制 |
 
 用 `WLP` 而不是 `WP`，原因是当前模型允许拒绝、提前关闭与空输出，没有进展保证（PS87）。
@@ -102,7 +102,17 @@
 | 反向不成立：复合经一条分支可达，另一分支卡住 | `wp_comp_strict` | `WP` 不像 `WLP` 那样精确复合 |
 | 什么都不交付的跳满足一切 `Integ` 与 `PolicyPres` | `empty_hop_policy` | HTTP 前缀语义是自由的（liberal）：PS-III 的系统保证都是 `WLP` 型 |
 
-三者的区别：`WLP` 不要求有输出；`Enabled ∧ WLP` 要求这一个输入有满足 `Q` 的输出；`Total` 要求域内每个输入都有输出。「所有请求都送达」在 PS-III 中仍是 `UNKNOWN`（PS-III-C1 PS70）。
+**PS-F19。** 下面五个性质要严格区分，数学定义保持不变：
+
+| 性质 | 含义 | 本阶段 |
+| --- | --- | --- |
+| `Enabled` | 存在关系后继 | 已定义 |
+| `Total` | 域内每个输入都有关系后继；后继可以是空列表 | 已定义 |
+| 非空交付 | 非空输入至少交付一条消息 | 未定义 |
+| 完整交付 | 每条输入消息都得到对应交付 | 未定义；PS-III-D2 以 `length (h xs) = length xs` 陈述（`PSStream.complete_iff`） |
+| 活性 | 执行最终取得进展 | 不在模型内 |
+
+`WLP` 不要求有后继；`Enabled ∧ WLP` 要求这一个输入有满足 `Q` 的关系后继；`Total` 要求域内每个输入都有关系后继。当关系的对象是消息流时，这个后继可能是空列表，所以三者都不推出送达。「所有请求都送达」在 PS-III 中仍是 `UNKNOWN`（PS-III-C1 PS70）。
 
 ## PS88 四类字段合同
 
@@ -127,7 +137,7 @@
 | 消息层：前端检查端到端字段合同的 `WLP`，字段策略沿有限链保持 | `field_wlp_policy` |
 | Host 链、末端 nginx 函数模型读方：前端策略 `Q ∘ map (gcomp gs)` 充分 | `host_wlp_policy` |
 
-`field_wlp_policy` 与 `host_wlp_policy` 只证明充分。它们最弱的含义是相对于合同关系的：只凭合同能推出的前端条件都包含在其中（`wlp_greatest`）。对具体的跳，消息层的必要性没有实例化：`PSCompose.keeps_iff_all_hops` 给出「对所有满足 `Integ` 的跳都成立」时 `KeepsOn` 必要，在 HTTP 字段链上使用它需要 `qwrite` 的可判定相等与相应的跳构造，留作义务。
+`field_wlp_policy` 与 `host_wlp_policy` 只证明充分。它们最弱的含义是相对于合同关系的：只凭合同能推出的前端条件都包含在其中（`wlp_greatest`）。对具体的跳，消息层的必要性没有实例化：`PSCompose.keeps_iff_all_hops` 给出「对所有满足 `Integ` 的跳都成立」时 `KeepsOn` 必要，它的证明用到输入类型的可判定相等，这只是该证明的构造方式。`qwrite` 含函数字段 `qw_hx : nat → bytes`，要求它的相等可判定是不必要且困难的义务（PS-F20）。PS-III-D2 改走另一条路：字段策略用 `list bytes` 观察，确定性组件直接用函数输出定义前置条件，消息流用 `PolicyPres` 的原始量词，不引入函数外延性或经典公理（[`ps-v10.md`](ps-v10.md)）。
 
 ## PS90 第一阶段总结
 
@@ -140,16 +150,16 @@
 | 所有数学谓词中的最弱条件 | `dwlp`，已刻画 | 已证 |
 | 给定合同语言（配置语言、字段校验器、策略表达式）中可表达的最弱条件 | 未处理；例如 Host 链的 `Q ∘ map (gcomp gs)` 能否由某个前端校验器表达 | `UNKNOWN`（PS-III-D2） |
 | 已证明某个具体组件可以实施的条件 | 未处理 | `UNKNOWN`（PS-III-D2） |
-| 空真 | `WLP` 与 `Enabled`、`WP`、`Total` 分开；HTTP 前缀语义是自由的 | 已证 |
+| 空真 | `WLP` 与 `Enabled`、`WP`、`Total` 分开；HTTP 前缀语义是自由的；`Total` 不等于送达（PS-F19） | 已证 |
 | 合同关系与具体实现 | `I ⊆ T ⇒ WLP T ⊆ WLP I`，可以严格 | 已证 |
 
 **尚未解决的实例化义务。**
 
 | 编号 | 义务 | 状态 |
 | --- | --- | --- |
-| PS-Open-14 | 消息层最弱性：在 HTTP 字段链上实例化 `keeps_iff_all_hops`（需要 `qwrite` 的可判定相等与跳的构造） | `UNKNOWN` |
+| PS-Open-14 | 消息层最弱性：在 HTTP 字段链上给出最弱条件（不经由 `qwrite` 的可判定相等，PS-F20） | `UNKNOWN`；PS-III-D2 在消息流层解决，见 [`ps-v10.md`](ps-v10.md) |
 | PS-Open-15 | 合同语言中可表达的最弱条件，以及具体前端组件可实施的条件 | `UNKNOWN`，PS-III-D2 |
-| PS-Open-16 | HTTP 链的进展（`Total`）：所有请求送达 | `UNKNOWN`（与 PS70 相同） |
+| PS-Open-16 | HTTP 链的非空交付、完整交付与活性（与 `Total` 不同，PS-F19） | `UNKNOWN`（与 PS70 相同） |
 | PS-Open-09 | 防御合同的最弱形式 | **关系层面解决**：最弱合同是 `dwlp`；具体 HTTP 防御合同的最弱性评价留给 PS-III-D2 |
 
 无法建立的保证保持 `UNKNOWN`，不解释为系统不安全。本阶段没有新增攻击实例。
