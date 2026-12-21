@@ -304,8 +304,42 @@ class Graph:
         elif src["key"] not in t:
             self.err(w, f"source {src['path']} does not contain '{src['key']}'")
 
+    def refinement_basis(self, a):
+        """AR-F03: the necessary conditions of a refinement proved by asset a,
+        from an independent basis: a's own registry trust items, not the edge.
+
+        required    assumptions that a's correspondence items (class
+                    IMPL_CORRESPONDENCE or EXTERNAL_EVIDENCE) are LINKED to:
+                    applying a to the implementation needs each of them
+        logical     a's explicit premises (PREMISE, SECTION_HYPOTHESIS,
+                    TYPECLASS) of the model classes: the theorem's own logic
+        incomplete  correspondence items that are UNRESOLVED, or have no
+                    disposition: the set of conditions is not known to be
+                    complete
+        set aside   SCOPE_NOTE and DISCHARGED items (not conditions of this
+                    edge; a discharge is checked where it is claimed)"""
+        required, logical, incomplete = {}, [], []
+        for i, t in enumerate(a["trust"]):
+            nid = f"{a['id']}#t{i}"
+            corr = t["class"] in ("IMPL_CORRESPONDENCE", "EXTERNAL_EVIDENCE")
+            if t["form"] in EXPLICIT_FORMS and not corr:
+                logical.append(nid)
+                continue
+            if not corr and t["form"] not in CONDITION_FORMS:
+                continue
+            d = t.get("disposition")
+            if d == "LINKED":
+                for r in t.get("ref", []):
+                    required.setdefault(r, nid)
+            elif d in ("SCOPE_NOTE", "DISCHARGED"):
+                continue
+            else:
+                incomplete.append(nid)
+        return required, logical, incomplete
+
     def resolve_refines(self):
-        """REFINES status from its proving asset, never from the edge itself."""
+        """REFINES status from its proving asset and from the completeness of
+        its conditions, never from the edge itself."""
         for e in self.edges:
             if e["type"] != "REFINES":
                 continue
@@ -324,12 +358,42 @@ class Graph:
                 why.append(f"assumptions {st['assumptions']}")
             if n["freshness"] != "FRESH" and not self.ci_backed(a):
                 why.append(f"machine evidence {n['freshness']}")
+            required, logical, incomplete = self.refinement_basis(a)
+            cond = set(e.get("conditional_on", []))
+            e["required_conditions"] = sorted(required)
+            e["logical_premises"] = logical
+            missing, extra = sorted(set(required) - cond), sorted(cond - set(required))
+            if missing:
+                why.append("conditions omitted: " + ", ".join(missing))
+            if extra:
+                why.append("conditions without basis in the proving asset: " + ", ".join(extra))
+            if incomplete:
+                why.append("completeness of the conditions unknown: " + ", ".join(incomplete))
+            if self.nodes.get(e["from"], {}).get("kind") == "ARTIFACT" and not cond:
+                why.append("a refinement from an external object has no correspondence condition")
+            e["conditions_complete"] = "YES" if not (missing or extra or incomplete) else "NO" if (missing or extra) else "UNKNOWN"
             if why:
                 e["status"], e["why"] = "UNKNOWN", why
-            elif e.get("conditional_on"):
+            elif cond or logical:
                 e["status"] = "CONDITIONAL"
             else:
                 e["status"] = "PROVED"
+
+    def weakness(self, aid):
+        """Why asset aid's proof is not strong enough to discharge anything ([] if it is)."""
+        a = self.by_id.get(aid)
+        if a is None:
+            return ["not registered"]
+        n, why = self.nodes[aid], []
+        st = n["status"]
+        for k, want in (("compile", "PASSED"), ("kernel", "CHECKED"), ("assumptions", "CLOSED")):
+            if st[k] != want:
+                why.append(f"{k} {st[k]}")
+        if n["freshness"] != "FRESH" and not self.ci_backed(a):
+            why.append(f"machine evidence {n['freshness']}")
+        r = [e for e in self.edges if e["type"] == "REFINES" and e.get("proved_by") == aid and e.get("status") == "UNKNOWN"]
+        why += [f"its refinement {x['from']} -> {x['to']} is UNKNOWN" for x in r]
+        return why
 
     def ci_backed(self, a):
         return any(r.get("verification") == "CI_VERIFIED" and r.get("job_id") in self.ci
@@ -362,6 +426,11 @@ class Graph:
                 for c in e.get("conditional_on", []):
                     if self.nodes.get(c, {}).get("kind") != "ASSUMPTION":
                         self.err(w, f"conditional_on '{c}' is not an ASSUMPTION")
+                for c in sorted(set(e.get("required_conditions", [])) - set(e.get("conditional_on", []))):
+                    self.err(w, f"omits the necessary condition {c}: {e['proved_by']}'s trust items require it")
+                for c in sorted(set(e.get("conditional_on", [])) - set(e.get("required_conditions", []))):
+                    if self.nodes.get(c, {}).get("kind") == "ASSUMPTION":
+                        self.err(w, f"condition {c} has no basis in {e['proved_by']}'s trust items (a replaced or invented condition)")
             if e["type"] == "MODELS" and e["from"] in self.nodes and not self.nodes[e["from"]].get("repository"):
                 self.err(w, "only a repository definition can model an external object")
         self.cycles("REFINES")
@@ -496,13 +565,28 @@ class Graph:
                           **({"premise": t["premise"]} if "premise" in t else {})}
                          for i, t in enumerate(e["trust"]) if t["form"] in EXPLICIT_FORMS]
         # Q5 unproved model / correspondence assumptions
-        own = []
+        own, scope_notes = [], []
         for i, t in enumerate(e["trust"]):
             if t["form"] in CONDITION_FORMS or (t["form"] in EXPLICIT_FORMS and t["class"] in ("IMPL_CORRESPONDENCE", "EXTERNAL_EVIDENCE")):
-                own.append({"node": f"{aid}#t{i}", "form": t["form"], "class": t["class"], "text": t["text"],
-                            "assumptions": t.get("ref", [])})
-                if not t.get("ref"):
-                    unknown.append({"item": f"{aid}#t{i}", "why": "no assumption node in the semantic layer: no evidence for it is recorded"})
+                d = t.get("disposition", "UNRESOLVED")
+                item = {"node": f"{aid}#t{i}", "form": t["form"], "class": t["class"], "text": t["text"],
+                        "disposition": d, "assumptions": t.get("ref", [])}
+                if d == "SCOPE_NOTE":
+                    scope_notes.append(item)
+                    continue
+                if d == "DISCHARGED":
+                    by = t.get("discharged_by", [])
+                    weak = [f"{b}: " + ", ".join(self.weakness(b)) for b in by if self.weakness(b)]
+                    item["discharged_by"] = by
+                    item["discharge"] = "ESTABLISHED" if not weak else "UNKNOWN"
+                    if weak:
+                        unknown.append({"item": f"{aid}#t{i}", "why": "claimed discharged by " + ", ".join(by)
+                                        + ", but " + "; ".join(weak) + ": the premise stays"})
+                    else:
+                        continue
+                own.append(item)
+                if d == "UNRESOLVED":
+                    unknown.append({"item": f"{aid}#t{i}", "why": "UNRESOLVED: no assumption node and no evidence; the condition stays open"})
         via, models = {}, []
         if n["deps"] == "KNOWN":
             clo = self.statement_closure(aid)
@@ -531,6 +615,10 @@ class Graph:
             unknown.append({"item": "unproved_assumptions.via_statement", "why": "the statement's definitions are not known, so the model assumptions it relies on are not known"})
         s["unproved_assumptions"] = {"own": own, "via_statement": sorted(via.values(), key=lambda v: v["assumption"]),
                                      "models": models}
+        s["scope_notes"] = scope_notes
+        s["discharged"] = [{"node": f"{aid}#t{i}", "text": t["text"], "discharged_by": t["discharged_by"]}
+                           for i, t in enumerate(e["trust"]) if t.get("disposition") == "DISCHARGED"
+                           and not any(self.weakness(b) for b in t["discharged_by"])]
         all_a = sorted({a for o in own for a in o["assumptions"]} | set(via))
         # Q6 independent evidence: listed, never an upgrade
         sup = []
@@ -587,7 +675,25 @@ class Graph:
         return s
 
     def summaries(self):
-        return {e["id"]: self.summary(e["id"]) for e in self.reg["entries"] if not e.get("withdrawn")}
+        sums = {e["id"]: self.summary(e["id"]) for e in self.reg["entries"] if not e.get("withdrawn")}
+        self.trust_items_accounted(sums)
+        return sums
+
+    def trust_items_accounted(self, sums):
+        """AR-F04: every trust item of an asset (axioms aside) appears exactly
+        once in its summary: as a premise, an unproved assumption, a scope note
+        or a discharged item; none disappears."""
+        for aid, s in sums.items():
+            seen = [p["node"] for p in s["premises"]] + [o["node"] for o in s["unproved_assumptions"]["own"]] \
+                + [x["node"] for x in s["scope_notes"]] + [x["node"] for x in s["discharged"]]
+            want = [f"{aid}#t{i}" for i, t in enumerate(self.by_id[aid]["trust"]) if t["form"] != "GLOBAL_AXIOM"]
+            premises_and_own = set(p["node"] for p in s["premises"]) & set(o["node"] for o in s["unproved_assumptions"]["own"])
+            missing = sorted(set(want) - set(seen))
+            if missing:
+                self.err(aid, f"trust items missing from the summary: {', '.join(missing)}")
+            dup = [x for x in set(seen) if seen.count(x) > 1 and x not in premises_and_own]
+            if dup:
+                self.err(aid, f"trust items counted twice in the summary: {', '.join(sorted(dup))}")
 
     # -- AR20: statistics -------------------------------------------------------
     def stats(self, sums):

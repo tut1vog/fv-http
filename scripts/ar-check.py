@@ -520,6 +520,7 @@ class Checker:
                 glob_ax.add(t.get("text"))
             if t.get("origin") is not None:
                 self.level(f"{wi}.origin", e, t["origin"], only=("TB",))
+            self.disposition(wi, t)
             if "ref" in t and (not isinstance(t["ref"], list) or not t["ref"]
                                or not all(isinstance(r, str) and r.startswith("A:") for r in t["ref"])):
                 self.err(f"{wi}.ref", "must be a non-empty list of assumption ids (A:...) of registry/graph/semantic.json")
@@ -539,6 +540,30 @@ class Checker:
             hyps = [c for c in st.get("section_context", []) if re.match(r"(Hypothes[ie]s|Hypothesis)\b", c)]
             if hyps and not any(t.get("form") == "SECTION_HYPOTHESIS" for t in items if isinstance(t, dict)):
                 self.err(f"{w}.trust", "the Section has hypotheses: classify them (form SECTION_HYPOTHESIS)")
+
+    NEEDS_DISPOSITION = staticmethod(lambda t: t.get("form") in ("SCOPE", "OBLIGATION")
+                                     or t.get("class") in ("IMPL_CORRESPONDENCE", "EXTERNAL_EVIDENCE"))
+
+    def disposition(self, wi, t):
+        """AR-F04: every correspondence, external-evidence and scope item says
+        what becomes of it, so that none disappears from the trust-base summary."""
+        d = t.get("disposition")
+        if d is None:
+            if self.NEEDS_DISPOSITION(t):
+                self.err(wi, "a correspondence, external-evidence or scope item needs a disposition "
+                             "(LINKED, SCOPE_NOTE, DISCHARGED, UNRESOLVED)")
+            return
+        if not self.enum(f"{wi}.disposition", d, "trust_disposition"):
+            return
+        if (d == "LINKED") != ("ref" in t):
+            self.err(wi, "LINKED and ref go together")
+        if (d == "DISCHARGED") != ("discharged_by" in t):
+            self.err(wi, "DISCHARGED and discharged_by go together")
+        if d == "DISCHARGED":
+            ids = {e.get("id") for e in self.entries}
+            for a in t.get("discharged_by") or ["?"]:
+                if a not in ids:
+                    self.err(f"{wi}.discharged_by", f"'{a}' is not a registered asset")
 
     # -- AR07: computability -----------------------------------------------
     def computability(self, w, e, d):

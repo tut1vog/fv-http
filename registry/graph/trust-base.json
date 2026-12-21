@@ -107,6 +107,7 @@
       "form": "SCOPE",
       "class": "EXTERNAL_EVIDENCE",
       "text": "Allowed 忠实于 RFC 9112：ABNF 与机械抽取文法等价、RFC 示例、生成报文与 HTTP Garden 对照（docs/validation.md），规约覆盖面只到已形式化片段",
+      "disposition": "LINKED",
       "assumptions": [
        "A:RFC-FIDELITY"
       ]
@@ -153,6 +154,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:RFC-FIDELITY",
@@ -283,6 +286,7 @@
       "form": "OBLIGATION",
       "class": "IMPL_CORRESPONDENCE",
       "text": "用于真实接收方时，需要其在被比较输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9，evidence/ev/theorems.json 的 coverage_premise）",
+      "disposition": "LINKED",
       "assumptions": [
        "A:O9"
       ]
@@ -310,6 +314,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:O9",
@@ -521,6 +527,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:RFC-FIDELITY",
@@ -622,6 +630,7 @@
       "form": "SCOPE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "抽取到 OCaml 后作为参考解析器运行时，OCaml 抽取与运行时属于可信基（docs/assurance.md 第 4 节）",
+      "disposition": "LINKED",
       "assumptions": [
        "A:EXTRACTION-TCB"
       ]
@@ -649,6 +658,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:EXTRACTION-TCB",
@@ -790,6 +801,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:RFC-FIDELITY",
@@ -912,13 +925,25 @@
       "form": "PREMISE",
       "class": "EXTERNAL_EVIDENCE",
       "text": "观察 E 来自 I（docs/theorems.md：观察来自模型 oracle；对真实实现的观察需外部证据）",
-      "assumptions": []
+      "disposition": "LINKED",
+      "assumptions": [
+       "A:OBSERVATION-SOURCE"
+      ]
      }
     ],
     "via_statement": [],
     "models": []
    },
-   "assumption_evidence": [],
+   "scope_notes": [],
+   "discharged": [],
+   "assumption_evidence": [
+    {
+     "assumption": "A:OBSERVATION-SOURCE",
+     "label": "用于真实实现时，观察 E 来自该实现（推断定理只对模型 oracle 给出的观察成立）",
+     "status": "ASSUMED",
+     "evidence": []
+    }
+   ],
    "versions": {
     "machine_evidence": [
      {
@@ -929,16 +954,25 @@
       "citable_now": true
      }
     ],
-    "assumptions_and_evidence": []
+    "assumptions_and_evidence": [
+     {
+      "node": "A:OBSERVATION-SOURCE",
+      "versions": []
+     }
+    ]
    },
    "unknown": [
     {
-     "item": "AR-PROF-0002#t2",
-     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
-    },
-    {
      "item": "statement.semantics",
      "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    },
+    {
+     "item": "A:OBSERVATION-SOURCE",
+     "why": "no independent evidence is recorded for this assumption"
+    },
+    {
+     "item": "A:OBSERVATION-SOURCE",
+     "why": "no version is recorded: the versions it holds for are unknown"
     }
    ],
    "evidence_levels": {
@@ -1027,6 +1061,7 @@
       "form": "SCOPE",
       "class": "EXTERNAL_EVIDENCE",
       "text": "「K3 就是走私」属规范层：写方意图可观察（A1），外部证据的编码与归约是人工的（docs/assurance.md 第 4 节）",
+      "disposition": "LINKED",
       "assumptions": [
        "A:K3-IS-SMUGGLING"
       ]
@@ -1054,6 +1089,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:K3-IS-SMUGGLING",
@@ -1168,6 +1205,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:K3-IS-SMUGGLING",
@@ -1290,7 +1329,10 @@
       "form": "SCOPE",
       "class": "EXTERNAL_EVIDENCE",
       "text": "「这个读取器就是 CL.0 类别中的那一跳」仍是人工归约（docs/smuggling-evidence-levels.md 第 1 节）",
-      "assumptions": []
+      "disposition": "LINKED",
+      "assumptions": [
+       "A:CATEGORY-REDUCTION"
+      ]
      }
     ],
     "via_statement": [
@@ -1321,7 +1363,15 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
+    {
+     "assumption": "A:CATEGORY-REDUCTION",
+     "label": "这个读取器就是该走私类别中的那一跳（人工归约 L2）",
+     "status": "ASSUMED",
+     "evidence": []
+    },
     {
      "assumption": "A:RFC-FIDELITY",
      "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
@@ -1348,6 +1398,10 @@
     ],
     "assumptions_and_evidence": [
      {
+      "node": "A:CATEGORY-REDUCTION",
+      "versions": []
+     },
+     {
       "node": "A:RFC-FIDELITY",
       "versions": [
        "RFC 9112 (STD 99, 2022-06)"
@@ -1363,8 +1417,12 @@
    },
    "unknown": [
     {
-     "item": "AR-SD-0003#t0",
-     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+     "item": "A:CATEGORY-REDUCTION",
+     "why": "no independent evidence is recorded for this assumption"
+    },
+    {
+     "item": "A:CATEGORY-REDUCTION",
+     "why": "no version is recorded: the versions it holds for are unknown"
     }
    ],
    "evidence_levels": {
@@ -1456,15 +1514,7 @@
    },
    "premises": [],
    "unproved_assumptions": {
-    "own": [
-     {
-      "node": "AR-SD-0004#t0",
-      "form": "SCOPE",
-      "class": "EXTERNAL_EVIDENCE",
-      "text": "见证只在模型上成立；在真实系统上成立需要实测，项目决定不做真实环境复现（docs/assurance.md 第 4 节）",
-      "assumptions": []
-     }
-    ],
+    "own": [],
     "via_statement": [
      {
       "assumption": "A:RFC-FIDELITY",
@@ -1489,6 +1539,17 @@
      }
     ]
    },
+   "scope_notes": [
+    {
+     "node": "AR-SD-0004#t0",
+     "form": "SCOPE",
+     "class": "EXTERNAL_EVIDENCE",
+     "text": "见证只在模型上成立；在真实系统上成立需要实测，项目决定不做真实环境复现（docs/assurance.md 第 4 节）",
+     "disposition": "SCOPE_NOTE",
+     "assumptions": []
+    }
+   ],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:RFC-FIDELITY",
@@ -1529,12 +1590,7 @@
      }
     ]
    },
-   "unknown": [
-    {
-     "item": "AR-SD-0004#t0",
-     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
-    }
-   ],
+   "unknown": [],
    "evidence_levels": {
     "own": [
      [
@@ -1650,6 +1706,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:RFC-FIDELITY",
@@ -1801,6 +1859,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:K3-IS-SMUGGLING",
@@ -1931,6 +1991,8 @@
     "via_statement": [],
     "models": []
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [],
    "versions": {
     "machine_evidence": [
@@ -2056,6 +2118,8 @@
     "via_statement": [],
     "models": []
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [],
    "versions": {
     "machine_evidence": [
@@ -2189,6 +2253,8 @@
     "via_statement": [],
     "models": []
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [],
    "versions": {
     "machine_evidence": [
@@ -2264,6 +2330,8 @@
     "via_statement": [],
     "models": []
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [],
    "versions": {
     "machine_evidence": [
@@ -2346,6 +2414,8 @@
     "via_statement": [],
     "models": []
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [],
    "versions": {
     "machine_evidence": [
@@ -2445,6 +2515,8 @@
     "via_statement": [],
     "models": []
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [],
    "versions": {
     "machine_evidence": [
@@ -2610,6 +2682,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:K3-IS-SMUGGLING",
@@ -2719,6 +2793,8 @@
     "via_statement": [],
     "models": []
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [],
    "versions": {
     "machine_evidence": [
@@ -2835,6 +2911,8 @@
     "via_statement": [],
     "models": []
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [],
    "versions": {
     "machine_evidence": [
@@ -2939,6 +3017,8 @@
     "via_statement": [],
     "models": []
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [],
    "versions": {
     "machine_evidence": [
@@ -3068,6 +3148,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:K3-IS-SMUGGLING",
@@ -3214,6 +3296,7 @@
       "form": "SCOPE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "Pingora 0.9.1 模型只有读请求与写上游，不含会话复用、排空与缓存路径（remediation.json RM-PG-01 R3 = NONE）",
+      "disposition": "LINKED",
       "assumptions": [
        "A:PINGORA-SCOPE"
       ]
@@ -3262,6 +3345,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:PINGORA-SCOPE",
@@ -3503,6 +3588,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:RFC-FIDELITY",
@@ -3650,6 +3737,7 @@
       "form": "SCOPE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "真实 Apache 写出器属于 ap_front：只读源码（legacy 清单 external 列：writer L1）",
+      "disposition": "LINKED",
       "assumptions": [
        "A:AP-WRITER-CLASS"
       ]
@@ -3696,6 +3784,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:AP-WRITER-CLASS",
@@ -3826,12 +3916,27 @@
       "form": "SCOPE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "ngx_reqline 是 nginx 请求行解析的手写函数模型；它与 C 代码的对应由 BridgeReqLine 与 VST 证明另行给出（AR-IMPL-0002、AR-IMPL-0004）",
-      "assumptions": []
+      "disposition": "DISCHARGED",
+      "assumptions": [],
+      "discharged_by": [
+       "AR-IMPL-0002",
+       "AR-IMPL-0004"
+      ],
+      "discharge": "UNKNOWN"
      }
     ],
     "via_statement": [
      {
       "assumption": "A:NGX-BRIDGE-SHARED-SOURCE",
+      "path": [
+       "AR-IMPL-0001",
+       "FvHttp.NgxReqLine.ngx_reqline",
+       "REFINES<-NginxFV.SpecRequestLine.parse"
+      ],
+      "edge": "REFINES.conditional_on"
+     },
+     {
+      "assumption": "A:NGX-SHIM-LAYOUT",
       "path": [
        "AR-IMPL-0001",
        "FvHttp.NgxReqLine.ngx_reqline",
@@ -3863,13 +3968,16 @@
         "status": "CONDITIONAL",
         "proved_by": "AR-IMPL-0002",
         "conditional_on": [
-         "A:NGX-BRIDGE-SHARED-SOURCE"
+         "A:NGX-BRIDGE-SHARED-SOURCE",
+         "A:NGX-SHIM-LAYOUT"
         ]
        }
       ]
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:NGX-BRIDGE-SHARED-SOURCE",
@@ -3883,6 +3991,12 @@
        "same_version": "UNKNOWN"
       }
      ]
+    },
+    {
+     "assumption": "A:NGX-SHIM-LAYOUT",
+     "label": "统一 shim 与真实 nginx 结构体布局的对应（UL04）",
+     "status": "ASSUMED",
+     "evidence": []
     },
     {
      "assumption": "A:NGX-SOURCE-VERSION",
@@ -3914,6 +4028,12 @@
       "versions": []
      },
      {
+      "node": "A:NGX-SHIM-LAYOUT",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     },
+     {
       "node": "A:NGX-SOURCE-VERSION",
       "versions": [
        "nginx 1.31.10"
@@ -3934,7 +4054,11 @@
    "unknown": [
     {
      "item": "AR-IMPL-0001#t0",
-     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+     "why": "claimed discharged by AR-IMPL-0002, AR-IMPL-0004, but AR-IMPL-0004: kernel NOT_RUN, assumptions UNKNOWN, its refinement X:nginx-1.31.10:parse_request_line -> NginxFV.SpecRequestLine.parse is UNKNOWN: the premise stays"
+    },
+    {
+     "item": "A:NGX-SHIM-LAYOUT",
+     "why": "no independent evidence is recorded for this assumption"
     },
     {
      "item": "A:NGX-BRIDGE-SHARED-SOURCE",
@@ -4090,6 +4214,7 @@
       "form": "SCOPE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "model/ 的 Spec 纯函数 parse 是 VST 证明中 C 函数计算的函数；连接经共享源文件，不是同一证明项（implementation-2.json R3b）",
+      "disposition": "LINKED",
       "assumptions": [
        "A:NGX-BRIDGE-SHARED-SOURCE"
       ]
@@ -4099,6 +4224,7 @@
       "form": "SCOPE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "统一 shim 布局与真实 nginx 结构体的对应（UL）",
+      "disposition": "LINKED",
       "assumptions": [
        "A:NGX-SHIM-LAYOUT"
       ]
@@ -4137,8 +4263,9 @@
       "assumption": "A:NGX-SHIM-LAYOUT",
       "path": [
        "AR-IMPL-0002",
-       "NginxFV.SpecRequestLine.parse",
-       "REFINES<-X:nginx-1.31.10:parse_request_line"
+       "FvNgxBridge.BridgeReqLine.N.ngx_reqline",
+       "FvHttp.NgxReqLine.ngx_reqline",
+       "REFINES<-NginxFV.SpecRequestLine.parse"
       ],
       "edge": "REFINES.conditional_on"
      },
@@ -4168,7 +4295,8 @@
         "status": "CONDITIONAL",
         "proved_by": "AR-IMPL-0002",
         "conditional_on": [
-         "A:NGX-BRIDGE-SHARED-SOURCE"
+         "A:NGX-BRIDGE-SHARED-SOURCE",
+         "A:NGX-SHIM-LAYOUT"
         ]
        }
       ]
@@ -4200,6 +4328,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:COMPCERT-ABI",
@@ -4480,6 +4610,7 @@
       "form": "SCOPE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "证明项经桥接定理到达 model/ 的纯函数，不引用任何 VST 定理（EV-IV、ev-term-deps.py）；真实 nginx 与模型的对应还依赖 HostCfg、后端为 RFC 读者、环境模型 T10",
+      "disposition": "UNRESOLVED",
       "assumptions": []
      }
     ],
@@ -4535,10 +4666,12 @@
        "FvNgxBridge.ImplSecure.I.CReach",
        "FvNgxBridge.ImplConn.CReach",
        "FvNgxBridge.ImplConn.CStep",
-       "FvNgxBridge.HeaderLowcase.c_keys",
-       "FvNgxBridge.HeaderLowcase.RL.parse",
-       "NginxFV.SpecRequestLine.parse",
-       "REFINES<-X:nginx-1.31.10:parse_request_line"
+       "FvNgxBridge.ImplConn.D.c_req",
+       "FvNgxBridge.ImplDecide.c_req",
+       "FvNgxBridge.ImplDecide.t_target",
+       "FvNgxBridge.ImplDecide.N.ngx_reqline",
+       "FvHttp.NgxReqLine.ngx_reqline",
+       "REFINES<-NginxFV.SpecRequestLine.parse"
       ],
       "edge": "REFINES.conditional_on"
      },
@@ -4610,7 +4743,8 @@
         "status": "CONDITIONAL",
         "proved_by": "AR-IMPL-0002",
         "conditional_on": [
-         "A:NGX-BRIDGE-SHARED-SOURCE"
+         "A:NGX-BRIDGE-SHARED-SOURCE",
+         "A:NGX-SHIM-LAYOUT"
         ]
        }
       ]
@@ -4659,6 +4793,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:COMPCERT-ABI",
@@ -4824,7 +4960,7 @@
    "unknown": [
     {
      "item": "AR-IMPL-0003#t4",
-     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+     "why": "UNRESOLVED: no assumption node and no evidence; the condition stays open"
     },
     {
      "item": "A:COMPCERT-ABI",
@@ -4888,6 +5024,7 @@
       "form": "SCOPE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "Gprog 中的被调理想合同作为假设（implementation-2.json IA2-L3：67 个，41 个没有任何证明）",
+      "disposition": "LINKED",
       "assumptions": [
        "A:NGX-CALLEE-CONTRACTS"
       ]
@@ -4897,6 +5034,7 @@
       "form": "SCOPE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "CompCert Clight 语义与 clightgen；arm64-macosx 配置与 x86_64 Linux 部署的 ABI 对应未论证（R3c）",
+      "disposition": "LINKED",
       "assumptions": [
        "A:COMPCERT-ABI"
       ]
@@ -4906,6 +5044,7 @@
       "form": "SCOPE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "C 是 nginx 1.31.10 的 ngx_http_parse_request_line 经统一 shim 的手写副本：单元 result.json 记有上游 ngx_http_parse.c 的 sha256，副本与原函数的一致只有差分测试（implementation-2.json R3b、R3c）",
+      "disposition": "LINKED",
       "assumptions": [
        "A:NGX-SHIM-LAYOUT",
        "A:NGX-SOURCE-VERSION"
@@ -4915,6 +5054,8 @@
     "via_statement": [],
     "models": []
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:COMPCERT-ABI",
@@ -5182,6 +5323,7 @@
       "form": "PREMISE",
       "class": "EXTERNAL_EVIDENCE",
       "text": "B 与 A 的来源记录一致（线上没有来源字段）",
+      "disposition": "UNRESOLVED",
       "assumptions": []
      },
      {
@@ -5189,6 +5331,7 @@
       "form": "PREMISE",
       "class": "EXTERNAL_EVIDENCE",
       "text": "C 与 B 的来源记录一致",
+      "disposition": "UNRESOLVED",
       "assumptions": []
      },
      {
@@ -5196,6 +5339,7 @@
       "form": "PREMISE",
       "class": "IMPL_CORRESPONDENCE",
       "text": "中间件 B 按读入顺序中继且不改写观察维度（字段与 Authority 维度未证，U2）",
+      "disposition": "UNRESOLVED",
       "assumptions": []
      }
     ],
@@ -5242,6 +5386,8 @@
      }
     ]
    },
+   "scope_notes": [],
+   "discharged": [],
    "assumption_evidence": [
     {
      "assumption": "A:RFC-FIDELITY",
@@ -5310,15 +5456,15 @@
    "unknown": [
     {
      "item": "AR-COMP-0003#t2",
-     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+     "why": "UNRESOLVED: no assumption node and no evidence; the condition stays open"
     },
     {
      "item": "AR-COMP-0003#t3",
-     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+     "why": "UNRESOLVED: no assumption node and no evidence; the condition stays open"
     },
     {
      "item": "AR-COMP-0003#t4",
-     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+     "why": "UNRESOLVED: no assumption node and no evidence; the condition stays open"
     }
    ],
    "evidence_levels": {

@@ -71,7 +71,20 @@ def add_edge(**e):
     return sem(lambda s: s["edges"].append(dict({"source": {"path": "docs/theorems.md", "key": "ngx_reqline"}}, **e)))
 
 
+def refines(s, by):
+    return next(e for e in s["edges"] if e["type"] == "REFINES" and e.get("proved_by") == by)
+
+
 ERROR_CASES = [
+    # AR-F03: necessary conditions of a refinement
+    ("refinement condition omitted", sem(lambda s: refines(s, "AR-IMPL-0002")["conditional_on"].remove("A:NGX-SHIM-LAYOUT")),
+     "omits the necessary condition A:NGX-SHIM-LAYOUT"),
+    ("refinement conditions deleted", sem(lambda s: refines(s, "AR-IMPL-0002").pop("conditional_on")),
+     "omits the necessary condition A:NGX-BRIDGE-SHARED-SOURCE"),
+    ("refinement condition replaced", sem(lambda s: refines(s, "AR-IMPL-0002").__setitem__("conditional_on", ["A:O9", "A:NGX-SHIM-LAYOUT"])),
+     "condition A:O9 has no basis in AR-IMPL-0002's trust items"),
+    ("refinement condition set reduced (C to parse)", sem(lambda s: refines(s, "AR-IMPL-0004").__setitem__("conditional_on", ["A:NGX-CALLEE-CONTRACTS"])),
+     "omits the necessary condition A:COMPCERT-ABI"),
     ("semantic layer gives a proof dependency", add_edge(**{"from": "FvHttp.Spec.Req", "to": "FvHttp.Exec.spec", "type": "PROOF_DEPENDS_ON"}),
      "may not give them"),
     ("semantic layer gives a premise", add_edge(**{"from": "FvHttp.Spec.Req", "to": "A:O9", "type": "REQUIRES_PREMISE"}), "may not give them"),
@@ -233,7 +246,70 @@ def prop_old_version_evidence(g, sums):
     return None
 
 
+def drop_conditions(d):
+    s = T.load(d, SEM)
+    refines(s, "AR-IMPL-0002").pop("conditional_on")
+    T.save(d, s, SEM)
+
+
+def prop_dropped_conditions_not_proved(g, sums):
+    e = next(x for x in g.edges if x["type"] == "REFINES" and x.get("proved_by") == "AR-IMPL-0002")
+    if e["status"] == "PROVED" or e["conditions_complete"] != "NO":
+        return f"a refinement whose conditions were deleted is {e['status']} (complete: {e['conditions_complete']})"
+    return None
+
+
+def unresolve_basis(d):
+    r = T.load(d)
+    t = T.entry(r, "AR-IMPL-0002")["trust"][1]
+    t.pop("ref")
+    t["disposition"] = "UNRESOLVED"
+    T.save(d, r)
+    s = T.load(d, SEM)
+    refines(s, "AR-IMPL-0002")["conditional_on"] = ["A:NGX-BRIDGE-SHARED-SOURCE"]
+    T.save(d, s, SEM)
+
+
+def prop_incomplete_basis_not_proved(g, sums):
+    e = next(x for x in g.edges if x["type"] == "REFINES" and x.get("proved_by") == "AR-IMPL-0002")
+    if e["status"] != "UNKNOWN" or e["conditions_complete"] != "UNKNOWN":
+        return f"conditions of unknown completeness gave {e['status']} (complete: {e['conditions_complete']})"
+    return None
+
+
+def prop_weak_discharge_stays(g, sums):
+    s = sums["AR-IMPL-0001"]
+    o = [x for x in s["unproved_assumptions"]["own"] if x["node"] == "AR-IMPL-0001#t0"]
+    if not o or o[0].get("discharge") != "UNKNOWN" or not any(u["item"] == "AR-IMPL-0001#t0" for u in s["unknown"]):
+        return "a premise discharged by an UNKNOWN proof disappeared from the open items"
+    return None
+
+
+def prop_no_item_disappears(g, sums):
+    g.errors.clear()
+    s = copy.deepcopy(sums)
+    s["AR-IMPL-0003"]["unproved_assumptions"]["own"].pop()
+    g.trust_items_accounted(s)
+    if not any("missing from the summary" in m for m in g.errors):
+        return "a trust item dropped from a summary went unnoticed"
+    return None
+
+
+def prop_dispositions_cover(g, sums):
+    n = sum(len(s["unproved_assumptions"]["own"]) + len(s["scope_notes"]) + len(s["discharged"]) for s in sums.values())
+    unlinked = [o["node"] for s in sums.values() for o in s["unproved_assumptions"]["own"]
+                if not o["assumptions"] and o["disposition"] not in ("UNRESOLVED", "DISCHARGED")]
+    if unlinked:
+        return f"items without assumption and without UNRESOLVED/DISCHARGED: {unlinked}"
+    return None if n else "fixture: no correspondence items"
+
+
 PROPERTY_CASES = [
+    ("deleted refinement conditions never give PROVED", drop_conditions, prop_dropped_conditions_not_proved),
+    ("refinement with an unresolved basis is UNKNOWN", unresolve_basis, prop_incomplete_basis_not_proved),
+    ("premise discharged by an UNKNOWN proof stays open", None, prop_weak_discharge_stays),
+    ("a trust item cannot disappear from a summary", None, prop_no_item_disappears),
+    ("every correspondence item is classified", None, prop_dispositions_cover),
     ("evidence about another version is not carried over", None, prop_old_version_evidence),
     ("every asset answers the eight questions", None, prop_all_questions),
     ("levels are not inherited", None, prop_levels_not_inherited),

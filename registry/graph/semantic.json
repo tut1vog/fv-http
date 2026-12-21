@@ -313,6 +313,28 @@
     "path": "evidence/ev/facts.json",
     "key": "fda3317ec822678564d641e7cf1c9b77ee3759ff"
    }
+  },
+  {
+   "id": "A:OBSERVATION-SOURCE",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "用于真实实现时，观察 E 来自该实现（推断定理只对模型 oracle 给出的观察成立）",
+   "source": {
+    "path": "docs/theorems.md",
+    "key": "观察来自模型 oracle"
+   }
+  },
+  {
+   "id": "A:CATEGORY-REDUCTION",
+   "kind": "ASSUMPTION",
+   "cls": "SPEC_INTERPRETATION",
+   "status": "ASSUMED",
+   "label": "这个读取器就是该走私类别中的那一跳（人工归约 L2）",
+   "source": {
+    "path": "docs/smuggling-evidence-levels.md",
+    "key": "仍然留给人工的是「这个读取器就是该类别中的那一跳」"
+   }
   }
  ],
  "edges": [
@@ -498,7 +520,8 @@
    },
    "proved_by": "AR-IMPL-0002",
    "conditional_on": [
-    "A:NGX-BRIDGE-SHARED-SOURCE"
+    "A:NGX-BRIDGE-SHARED-SOURCE",
+    "A:NGX-SHIM-LAYOUT"
    ]
   },
   {

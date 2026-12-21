@@ -115,7 +115,9 @@
     "premise",
     "origin",
     "note",
-    "ref"
+    "ref",
+    "disposition",
+    "discharged_by"
    ]
   },
   "computability": {
@@ -252,6 +254,12 @@
    "FRESH": "证据所依据的源码内容与当前相同",
    "STALE": "证据所依据的源码已改变：结果是历史记录，不能支持当前状态",
    "UNKNOWN": "证据没有记录它依据的源码"
+  },
+  "trust_disposition": {
+   "LINKED": "已关联到语义层的假设节点（ref）",
+   "SCOPE_NOTE": "只说明适用范围，不是使用该结论时需要另行成立的前提",
+   "DISCHARGED": "由其他已登记结论消除（discharged_by）；只有这些结论的证明状态足够强时才算消除",
+   "UNRESOLVED": "尚未解决：没有假设节点，也没有证据，摘要中列为 UNKNOWN"
   }
  },
  "evidence_systems": {
