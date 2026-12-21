@@ -246,9 +246,120 @@ def unresolve_conflict(d):
     T.save(d, x, X)
 
 
-def prop_unresolved_contested(R):
+def prop_unresolved_follows_evidence(R):
     s = status(R, "ARCL-NODE-FIX-2022-07")
-    return None if s["status"] == "CONTESTED" else f"an unresolved conflict reads {s['status']}"
+    return None if s["status"] == "REFUTED" else f"an unresolved conflict whose supporting side is superseded reads {s['status']}"
+
+
+def both_sides_valid(d):
+    x = T.load(d, X)
+    e = ev(x, "AREV-NODE-2022-07")
+    e["lifecycle"] = {"status": "VALID", "history": [{"date": "2022-07-07", "to": "VALID", "reason": "test"}]}
+    T.save(d, x, X)
+
+
+def prop_both_sides_contested(R):
+    s = status(R, "ARCL-NODE-FIX-2022-07")
+    if s["status"] != "CONTESTED":
+        return f"an explained conflict with both sides valid reads {s['status']} (the explanation decided it)"
+    if not any(w.startswith("CONF-01") and "needs review" in w for w in R.warnings):
+        return "the stale explanation is not flagged for review"
+    return None
+
+
+# -- AR-F05: a conflict explanation never sets the current status --------------
+def bridge_machine(state):
+    def apply(d):
+        x = T.load(d, X)
+        ev(x, "AREV-AR-LOCAL")["lifecycle"] = {"status": state, "history": [
+            {"date": "2026-12-20", "to": "VALID", "reason": "test"}, {"date": "2026-12-21", "to": state, "reason": "test"}]}
+        T.save(d, x, X)
+    return apply
+
+
+def prop_bridge_not_supported(R):
+    s = status(R, "ARCL-F-BRIDGE")
+    if s["status"] in E.SUPPORTISH:
+        return f"with its only valid support gone the bridge claim still reads {s['status']}"
+    if not any(w.startswith("CONF-02") and "needs review" in w for w in R.warnings):
+        return "the explanation that no longer matches is not flagged"
+    return None
+
+
+def extra_conflict(first):
+    def apply(d):
+        x = T.load(d, X)
+        k = {"id": "CONF-03", "claim": "ARCL-F-BRIDGE", "evidence": ["AREV-NGX-BRIDGE-DIFFTEST", "AREV-AR-LOCAL"],
+             "explanation": "test", "resolution": "EXPLAINED", "reading": "REFUTED",
+             "source": {"path": "docs/nginx-bridge.md", "key": "改掉之后差分测试不再有分歧"}}
+        if first:
+            x["conflicts"].insert(0, k)
+        else:
+            x["conflicts"].append(k)
+        T.save(d, x, X)
+    return apply
+
+
+def prop_conflict_order_irrelevant(R):
+    s = status(R, "ARCL-F-BRIDGE")
+    return None if s["status"] == "SUPPORTED" else f"another explained conflict changed the status to {s['status']}"
+
+
+# -- AR-F06: composition of necessary premises ---------------------------------
+def P(status, grade=None, conditions=()):
+    return {"status": status, "grade": grade or (status if status in E.GRADES else None), "conditions": list(conditions)}
+
+
+COMPOSE = [
+    ([P("SUPPORTED"), P("SUPPORTED")], [], "SUPPORTED", "SUPPORTED"),
+    ([P("SUPPORTED"), P("SINGLE_SOURCE")], [], "SINGLE_SOURCE", "SINGLE_SOURCE"),
+    ([P("SINGLE_SOURCE"), P("SUPPORTED")], [], "SINGLE_SOURCE", "SINGLE_SOURCE"),
+    ([P("SUPPORTED"), P("NOT_INDEPENDENT")], [], "NOT_INDEPENDENT", "NOT_INDEPENDENT"),
+    ([P("SUPPORTED"), P("UNKNOWN")], [], "UNKNOWN", None),
+    ([P("SUPPORTED"), P("CONTESTED")], [], "UNKNOWN", None),
+    ([P("SUPPORTED"), P("REFUTED")], [], "UNSUPPORTED", None),
+    ([P("SUPPORTED"), P("SCOPE_LIMITED")], [], "UNSUPPORTED", None),
+    ([P("SUPPORTED")], ["A:X"], "CONDITIONAL", "SUPPORTED"),
+    ([P("SUPPORTED"), P("CONDITIONAL", "SINGLE_SOURCE", ["A:Y"])], [], "CONDITIONAL", "SINGLE_SOURCE"),
+    ([P("CONDITIONAL", "NOT_INDEPENDENT", ["A:Y"]), P("SUPPORTED")], ["A:X"], "CONDITIONAL", "NOT_INDEPENDENT"),
+]
+
+
+def prop_compose_table(R):
+    for ps, conds, want, grade in COMPOSE:
+        got = E.compose(ps, [f"P{i}" for i in range(len(ps))], conds)
+        if got["status"] != want or got["grade"] != grade:
+            return f"{[p['status'] for p in ps]} + {conds}: {got['status']}/{got['grade']}, expected {want}/{grade}"
+        if want == "CONDITIONAL" and not set(conds) | {c for p in ps for c in p["conditions"]} <= set(got["conditions"]):
+            return f"conditions lost: {got['conditions']}"
+        if "REFUTED" in [p["status"] for p in ps] and "not refuted" not in got["why"]:
+            return "a broken derivation is not said to leave the claim unrefuted"
+    return None
+
+
+def add_premise(cid, conds):
+    def apply(d):
+        x = T.load(d, X)
+        cl(x, "ARCL-NGX-C-REFINES-SPEC")["derived_from"].append({"from": cid, "basis": "test", "conditions": conds})
+        T.save(d, x, X)
+    return apply
+
+
+def prop_weaker_premise_caps(R):
+    s = status(R, "ARCL-NGX-C-REFINES-SPEC")
+    if s["status"] != "CONDITIONAL" or s["grade"] != "SINGLE_SOURCE":
+        return f"a SINGLE_SOURCE premise gave {s['status']}/{s['grade']}"
+    return None
+
+
+def prop_refuted_premise_breaks(R):
+    s = status(R, "ARCL-NGX-C-REFINES-SPEC")
+    if s["status"] != "UNSUPPORTED" or s["derivation"]["state"] != "BROKEN":
+        return f"a refuted premise gave {s['status']} ({s['derivation']})"
+    up = status(R, "ARCL-SYS-NGINX-COMPOSED")
+    if up["status"] != "REFUTED":            # its own EV evidence, not the broken path
+        return f"the system claim lost its own refutation: {up['status']}"
+    return None
 
 
 def expire_changed(d):
@@ -295,7 +406,15 @@ PROPERTY_CASES = [
     ("proof and evidence sharing an unproved premise", shared_premise, prop_shared_premise),
     ("withdrawn evidence does not count", withdraw_lean, prop_withdrawn_not_counted),
     ("conflicting evidence is kept, not overwritten", None, prop_conflict_keeps_history),
-    ("unresolved conflict is CONTESTED", unresolve_conflict, prop_unresolved_contested),
+    ("unresolved conflict follows the current evidence", unresolve_conflict, prop_unresolved_follows_evidence),
+    ("explained conflict with both sides valid is CONTESTED", both_sides_valid, prop_both_sides_contested),
+    ("F05: expired machine support is not rescued by the explanation", bridge_machine("EXPIRED"), prop_bridge_not_supported),
+    ("F05: withdrawn machine support is not rescued by the explanation", bridge_machine("WITHDRAWN"), prop_bridge_not_supported),
+    ("F05: conflict order does not matter (first)", extra_conflict(True), prop_conflict_order_irrelevant),
+    ("F05: conflict order does not matter (last)", extra_conflict(False), prop_conflict_order_irrelevant),
+    ("F06: composition table of necessary premises", None, prop_compose_table),
+    ("F06: a weaker premise caps the derived grade", add_premise("ARCL-NGX-SOURCE-VERSION", []), prop_weaker_premise_caps),
+    ("F06: a refuted premise breaks the path, does not refute", add_premise("ARCL-F-ONE-TERM", ["test condition"]), prop_refuted_premise_breaks),
     ("changed content of an EXPIRED record is a warning", expire_changed, prop_expired_change_is_warning),
     ("no claim status means proved", None, prop_no_proved),
     ("every record answers the eight questions", None, prop_eight_answers),

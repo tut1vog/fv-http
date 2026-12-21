@@ -77,18 +77,17 @@ FORMAL（形式化命题）→ MODEL（模型层主张）→ IMPLEMENTATION（�
 
 | 状态 | 条件 |
 |---|---|
-| `CONTESTED` | 有未解决的冲突，或当前有效的支持与反驳同时存在 |
-| （冲突的读法） | 冲突已解释时，取冲突记录的读法；历史证据保留 |
+| `CONTESTED` | 当前有效的支持与反驳同时存在（无论冲突记录是否已解释） |
 | `REFUTED` | 当前有效的证据中有反驳、无支持 |
 | `SUPPORTED` | 支持来自至少两个独立来源组；或 FORMAL / MODEL 层主张有计入的形式证明或机器检查 |
 | `SINGLE_SOURCE` | 计入的支持只来自一个来源组 |
 | `NOT_INDEPENDENT` | 有支持，但都因共同解释、模型自生成或循环前提而不计入 |
-| `CONDITIONAL` | 没有自己的支持，由有支持的主张派生，条件未确立 |
+| `CONDITIONAL` | 没有自己的支持，由有支持的主张派生，条件未确立；同时记下派生的等级（例如 CONDITIONAL（SINGLE_SOURCE）），见第 7a 节 |
 | `SCOPE_LIMITED` | 只有限定范围的证据 |
 | `UNKNOWN` | 只有关系为未知的证据 |
 | `UNSUPPORTED` | 没有任何当前有效的证据，派生来源也不成立 |
 
-只有 VALID 的证据计入当前状态；SUPERSEDED、EXPIRED 的证据作为历史列出。校验器还要求主张状态不推翻 EV 冻结的最终评价：EV 为 REFUTED 的主张只能是 REFUTED 或 CONTESTED，为 UNKNOWN 的不能是 SUPPORTED，为 OUT_OF_SCOPE 的必须有限定范围的证据。要表达与 EV 不同的看法，只能登记冲突并写出解释。
+只有 VALID 的证据计入当前状态；SUPERSEDED、EXPIRED、WITHDRAWN 的证据作为历史列出。冲突记录不参与状态计算（AR-F05，第 7a 节）。校验器还要求主张状态不推翻 EV 冻结的最终评价：EV 为 REFUTED 的主张只能是 REFUTED 或 CONTESTED，为 UNKNOWN 的不能是 SUPPORTED，为 OUT_OF_SCOPE 的必须有限定范围的证据。要表达与 EV 不同的看法，只能登记冲突并写出解释。
 
 ## 5. 适用性与可复现性（AR24–AR25）
 
@@ -114,7 +113,22 @@ FORMAL（形式化命题）→ MODEL（模型层主张）→ IMPLEMENTATION（�
 
 **生命周期。** 状态为 `VALID`、`EXPIRED`、`SUPERSEDED`、`WITHDRAWN`、`UNKNOWN`。允许的转换：新记录可进入任何状态；UNKNOWN 可转为其余四种；VALID 可转为 EXPIRED、SUPERSEDED、WITHDRAWN；EXPIRED 可回到 VALID（重新核对后）或转为 SUPERSEDED、WITHDRAWN；SUPERSEDED 与 WITHDRAWN 是终态。每次转换记录日期与理由，当前状态必须是历史的终点；SUPERSEDED 必须指明取代它的记录。时效检查：引用内容的指纹变了而记录仍为 VALID 报错（需重新阅读后再 `pin`，或改为 EXPIRED / UNKNOWN）；机器证据（CI 作业、本地采集）的新鲜度由 AR-F02 的规则计算，不是 FRESH 却标 VALID 报错；`valid_until` 已过报错。
 
-**冲突。** 同一主张同时有支持与反驳的证据（WITHDRAWN 以外，包括已取代的历史记录）时，必须有冲突记录列出全部这些证据，否则报错；冲突记录引用的证据不得删除。已解释的冲突写出读法，主张状态取该读法；未解释的冲突使主张为 CONTESTED。不自动用新证据覆盖旧结论：旧记录保留，只改变生命周期。
+**冲突。** 同一主张同时有支持与反驳的证据（WITHDRAWN 以外，包括已取代的历史记录）时，必须有冲突记录列出全部这些证据，否则报错；冲突记录引用的证据不得删除。已解释的冲突写出解释当时的读法。该读法只是历史记录，不决定主张状态（AR-F05）：状态始终由当前有效的证据计算；读法与当前计算结果不一致时，校验器提示该解释需要复核。不自动用新证据覆盖旧结论：旧记录保留，只改变生命周期。
+
+## 7a. AR-F05、AR-F06：审查后的修正
+
+**AR-F05 冲突解释不覆盖证据生命周期。** 审查发现：已解释冲突的 `reading` 被直接当作主张状态，因此 `ARCL-F-BRIDGE` 唯一的机器证据过期或撤回后仍为 SUPPORTED；多条冲突时取登记顺序的第一条。现在状态只由当前有效证据计算，冲突记录只保存解释及解释当时的读法；读法与当前结果不一致时提示复核（警告，不是错误，因为主动降级是允许的研究行为）。回归测试：机器证据 EXPIRED、WITHDRAWN 时桥接主张不再被支持且提示复核；在冲突表首尾各加一条相反读法的冲突，状态不变；支持与反驳两侧都有效时为 CONTESTED，不论解释怎么写；未解决的冲突中一侧已被取代时，按剩下的有效证据计算。
+
+**AR-F06 派生主张的组合规则。** 审查发现：派生主张取各前提状态在枚举中的最小下标，SUPPORTED 排在最前，等于取最强的前提。现在派生的前提都是必要的，组合按显式规则（`compose()`），不把状态当作线性顺序：
+
+| 必要前提 | 派生结果 |
+|---|---|
+| 有一个 REFUTED | 推导路径不成立：本路径给出 UNSUPPORTED，并写明「主张本身没有被反驳」 |
+| 有一个 CONTESTED 或 UNKNOWN | UNKNOWN，列出未解决的前提 |
+| 有一个 UNSUPPORTED 或 SCOPE_LIMITED | UNSUPPORTED |
+| 其余 | 等级取 SUPPORTED > SINGLE_SOURCE > NOT_INDEPENDENT 这条链上最弱的一个；条件为各前提的条件与本次派生条件之并；有条件时为 CONDITIONAL 并保留该等级 |
+
+回归测试覆盖上表各行（含 CONDITIONAL 前提携带的条件与等级），以及两个端到端变异：给 `ARCL-NGX-C-REFINES-SPEC` 加一个 SINGLE_SOURCE 前提后为 CONDITIONAL（SINGLE_SOURCE）；加一个 REFUTED 前提后路径断开，而依赖它的系统层主张仍按自己的 EV 证据为 REFUTED。当前登记数据的 27 条状态没有因这两项修正而改变。
 
 ## 8. 与依赖图的连接（AR29）与对 AR-II 的更正
 
@@ -129,7 +143,7 @@ FORMAL（形式化命题）→ MODEL（模型层主张）→ IMPLEMENTATION（�
 
 ## 9. 校验与负向测试（AR30）
 
-`python3 scripts/ar-evidence.py check`（CI 的 `asset-registry` 作业与 `make check-ar`）核对第 3–8 节的全部规则，并确认第 10 节的生成表是最新的。`scripts/test_ar_evidence.py` 在临时副本中故意破坏登记数据，共 58 个用例，包括：未知类型、来源与解释；引用原文不存在；指纹缺失；VALID 记录的引用内容被改；公开案例支持形式化主张、形式证明支持系统主张、模型差异当作支持、系统主张没有部署证据；跨版本支持与反驳；关系与 EV 评价不符、引用评价另一主张的 EV 结果、主张状态推翻 EV；跨层派生没有条件、向下派生、派生条件不是假设、派生环；证据派生环；复现与原记录同源；材料不存在、CI 并不重跑；已取代的记录复活、取代没有后继、状态不是历史终点、转换没有理由、过时的机器证据仍为 VALID、有效期已过；冲突未登记、冲突证据被删除、已解释冲突没有读法；假设没有主张；生成表被手改。性质用例检查：同一发布方的三份记录算一组；派生记录不增加来源组；共用人工解释、模型自生成、共享未证明前提的支持不计入；撤回的证据不计入；冲突保留历史；未解决的冲突为 CONTESTED；EXPIRED 记录的内容变化只是警告；没有 PROVED 状态；每条证据都回答八个问题；系统层主张都没有支持。
+`python3 scripts/ar-evidence.py check`（CI 的 `asset-registry` 作业与 `make check-ar`）核对第 3–8 节的全部规则，并确认第 10 节的生成表是最新的。`scripts/test_ar_evidence.py` 在临时副本中故意破坏登记数据，共 66 个用例，包括：未知类型、来源与解释；引用原文不存在；指纹缺失；VALID 记录的引用内容被改；公开案例支持形式化主张、形式证明支持系统主张、模型差异当作支持、系统主张没有部署证据；跨版本支持与反驳；关系与 EV 评价不符、引用评价另一主张的 EV 结果、主张状态推翻 EV；跨层派生没有条件、向下派生、派生条件不是假设、派生环；证据派生环；复现与原记录同源；材料不存在、CI 并不重跑；已取代的记录复活、取代没有后继、状态不是历史终点、转换没有理由、过时的机器证据仍为 VALID、有效期已过；冲突未登记、冲突证据被删除、已解释冲突没有读法（AR-F05、AR-F06 的用例见第 7a 节，合计 66 个）；假设没有主张；生成表被手改。性质用例检查：同一发布方的三份记录算一组；派生记录不增加来源组；共用人工解释、模型自生成、共享未证明前提的支持不计入；撤回的证据不计入；冲突保留历史；EXPIRED 记录的内容变化只是警告；没有 PROVED 状态；每条证据都回答八个问题；系统层主张都没有支持。
 
 `scripts/test_ar_graph.py`（依赖图）相应改为：语义层中的证据节点与 `SUPPORTED_BY` 边被拒绝；登记表不可读时报错；新增的支持不改变 ASSUMED；关于其他版本的支持不被沿用；只剩已取代支持的假设列入 UNKNOWN。
 
@@ -171,7 +185,7 @@ FORMAL（形式化命题）→ MODEL（模型层主张）→ IMPLEMENTATION（�
 | ARCL-O9 | IMPLEMENTATION | A:O9 | — | SCOPE_LIMITED | 0 / 0 / 1 / 0 / 0 | 0 | — |
 | ARCL-EXTRACTION-TCB | IMPLEMENTATION | A:EXTRACTION-TCB | — | UNSUPPORTED | 0 / 0 / 0 / 0 / 0 | 0 | — |
 | ARCL-OBSERVATION-SOURCE | IMPLEMENTATION | A:OBSERVATION-SOURCE | — | UNSUPPORTED | 0 / 0 / 0 / 0 / 0 | 0 | — |
-| ARCL-WRITER-CLASS | IMPLEMENTATION | A:WRITER-CLASS | — | CONDITIONAL | 0 / 0 / 0 / 0 / 1 | 0 | — |
+| ARCL-WRITER-CLASS | IMPLEMENTATION | A:WRITER-CLASS | — | CONDITIONAL（SUPPORTED） | 0 / 0 / 0 / 0 / 1 | 0 | — |
 | ARCL-AP-WRITER-CLASS | IMPLEMENTATION | A:AP-WRITER-CLASS | — | SINGLE_SOURCE | 1 / 0 / 0 / 0 / 0 | 1 | — |
 | ARCL-PINGORA-SCOPE | IMPLEMENTATION | A:PINGORA-SCOPE | — | SINGLE_SOURCE | 1 / 0 / 2 / 0 / 0 | 1 | — |
 | ARCL-NGX-CALLEE-CONTRACTS | IMPLEMENTATION | A:NGX-CALLEE-CONTRACTS | — | UNSUPPORTED | 0 / 0 / 0 / 0 / 1 | 0 | — |
@@ -179,7 +193,7 @@ FORMAL（形式化命题）→ MODEL（模型层主张）→ IMPLEMENTATION（�
 | ARCL-COMPCERT-ABI | IMPLEMENTATION | A:COMPCERT-ABI | — | UNSUPPORTED | 0 / 0 / 0 / 0 / 0 | 0 | — |
 | ARCL-NGX-SOURCE-VERSION | IMPLEMENTATION | A:NGX-SOURCE-VERSION | — | SINGLE_SOURCE | 2 / 0 / 0 / 0 / 0 | 1 | — |
 | ARCL-NGX-BRIDGE-SHARED-SOURCE | IMPLEMENTATION | A:NGX-BRIDGE-SHARED-SOURCE | — | SINGLE_SOURCE | 1 / 0 / 1 / 0 / 1 | 1 | — |
-| ARCL-NGX-C-REFINES-SPEC | IMPLEMENTATION | — | — | CONDITIONAL | 0 / 0 / 0 / 0 / 0 | 0 | — |
+| ARCL-NGX-C-REFINES-SPEC | IMPLEMENTATION | — | — | CONDITIONAL（SUPPORTED） | 0 / 0 / 0 / 0 / 0 | 0 | — |
 | ARCL-PG-FLAW | IMPLEMENTATION | — | — | SINGLE_SOURCE | 2 / 0 / 0 / 0 / 0 | 1 | — |
 | ARCL-PG-FIX | IMPLEMENTATION | — | CLM-06 | SINGLE_SOURCE | 3 / 0 / 0 / 1 / 0 | 1 | — |
 | ARCL-PG-FIX-CACHE | IMPLEMENTATION | — | CLM-28 | UNKNOWN | 0 / 0 / 0 / 2 / 0 | 0 | — |
@@ -224,12 +238,12 @@ FORMAL（形式化命题）→ MODEL（模型层主张）→ IMPLEMENTATION（�
 | AREV-EV-RES-60 | EXPERT_JUDGEMENT | ORIG-FVHTTP | AREV-EV-TERM-DEPS | VALID | ARCHIVED | 一致 |
 | AREV-EV-RES-61 | EXPERT_JUDGEMENT | ORIG-FVHTTP | — | VALID | ARCHIVED | 一致 |
 
-### 冲突
+### 冲突（解释是历史记录，不决定当前状态）
 
-| 冲突 | 主张 | 证据 | 处理 | 读法 |
-|---|---|---|---|---|
-| CONF-01 | ARCL-NODE-FIX-2022-07 | AREV-NODE-2022-07, AREV-NODE-2022-09, AREV-CVE-2022-32213, AREV-EV-RES-12 | EXPLAINED | REFUTED |
-| CONF-02 | ARCL-F-BRIDGE | AREV-NGX-BRIDGE-DIFFTEST, AREV-AR-LOCAL | EXPLAINED | SUPPORTED |
+| 冲突 | 主张 | 证据 | 处理 | 解释时的读法 | 当前计算状态 |
+|---|---|---|---|---|---|
+| CONF-01 | ARCL-NODE-FIX-2022-07 | AREV-NODE-2022-07, AREV-NODE-2022-09, AREV-CVE-2022-32213, AREV-EV-RES-12 | EXPLAINED | REFUTED | REFUTED |
+| CONF-02 | ARCL-F-BRIDGE | AREV-NGX-BRIDGE-DIFFTEST, AREV-AR-LOCAL | EXPLAINED | SUPPORTED | SUPPORTED |
 
 状态合计：SUPPORTED 4，SINGLE_SOURCE 6，NOT_INDEPENDENT 3，CONDITIONAL 2，REFUTED 4，SCOPE_LIMITED 2，UNKNOWN 1，UNSUPPORTED 5。
 

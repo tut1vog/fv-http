@@ -117,6 +117,45 @@ def load_checker():
     return m
 
 
+GRADES = ["SUPPORTED", "SINGLE_SOURCE", "NOT_INDEPENDENT"]   # a chain: each is weaker than the one before
+
+
+def compose(premises, names, conditions):
+    """AR-F06: the state of a derivation whose premises are all necessary.
+
+    Not a minimum over STATUSES (which is not a linear order):
+      - a REFUTED premise breaks the derivation; the target is then
+        UNSUPPORTED by this path, not refuted;
+      - a CONTESTED or UNKNOWN premise leaves the derivation unresolved
+        (UNKNOWN), naming the premise;
+      - an UNSUPPORTED or SCOPE_LIMITED premise gives no support
+        (UNSUPPORTED);
+      - otherwise the grade is the weakest premise grade on the chain
+        SUPPORTED > SINGLE_SOURCE > NOT_INDEPENDENT, and the conditions are
+        the premises' conditions together with the derivation's own; with
+        any condition the status is CONDITIONAL and keeps that grade."""
+    st = [p["status"] for p in premises]
+    named = lambda pred: ", ".join(f"{n} ({p['status']})" for n, p in zip(names, premises) if pred(p["status"]))
+    if not premises:
+        return {"state": "NONE", "status": "UNSUPPORTED", "grade": None, "conditions": [], "why": "no premise"}
+    if "REFUTED" in st:
+        return {"state": "BROKEN", "status": "UNSUPPORTED", "grade": None, "conditions": [],
+                "why": f"derivation broken by {named(lambda x: x == 'REFUTED')}; the claim itself is not refuted"}
+    if any(x in ("CONTESTED", "UNKNOWN") for x in st):
+        return {"state": "UNRESOLVED", "status": "UNKNOWN", "grade": None, "conditions": [],
+                "why": f"unresolved premise {named(lambda x: x in ('CONTESTED', 'UNKNOWN'))}"}
+    if any(x in ("UNSUPPORTED", "SCOPE_LIMITED") for x in st):
+        return {"state": "UNSUPPORTED", "status": "UNSUPPORTED", "grade": None, "conditions": [],
+                "why": f"unsupported premise {named(lambda x: x in ('UNSUPPORTED', 'SCOPE_LIMITED'))}"}
+    grades = [p.get("grade") or p["status"] for p in premises]
+    if any(g not in GRADES for g in grades):
+        return {"state": "UNRESOLVED", "status": "UNKNOWN", "grade": None, "conditions": [], "why": f"premise grades {grades}"}
+    g = max(grades, key=GRADES.index)
+    conds = list(dict.fromkeys([x for p in premises for x in p.get("conditions", [])] + list(conditions)))
+    return {"state": "HOLDS", "status": "CONDITIONAL" if conds else g, "grade": g, "conditions": conds,
+            "why": f"derived (weakest premise grade {g})" + ("; conditions not established: " + "; ".join(conds) if conds else "")}
+
+
 class Registry:
     def __init__(self, root, today=None):
         self.root = root
@@ -275,7 +314,18 @@ class Registry:
         self.check_assumptions()
         st = self.statuses()
         self.check_ev_consistency(st)
+        self.check_conflict_readings(st)
         return self
+
+    def check_conflict_readings(self, st):
+        """AR-F05: a conflict's reading is what its explanation concluded
+        when it was written.  It never sets the status; when the current
+        evidence gives something else, the explanation needs review."""
+        for k in self.conflicts.values():
+            c = st.get(k.get("claim"))
+            if c and k.get("resolution") == "EXPLAINED" and k.get("reading") != c["status"]:
+                self.warn(k["id"], f"explained as {k.get('reading')}, but the current evidence gives {k['claim']} {c['status']}: "
+                                   "the explanation needs review (it does not set the status)")
 
     def check_claim(self, c):
         w = c["id"]
@@ -545,54 +595,52 @@ class Registry:
 
     # -- claim status (computed) ------------------------------------------------
     def statuses(self):
+        """Claim status from the current (VALID) evidence only (AR-F05), and
+        for derived claims from an explicit composition of the premises'
+        states (AR-F06).  Conflict records are history: they explain, they
+        never decide a status."""
         memo = {}
 
         def status(cid, stack=()):
             if cid in memo:
                 return memo[cid]
             if cid in stack or cid not in self.claims:
-                return {"status": "UNKNOWN", "why": ["derivation cycle or unknown claim"], "support": {"records": [], "independent_groups": []},
-                        "relations": collections.Counter()}
+                return {"status": "UNKNOWN", "grade": None, "conditions": [], "why": ["derivation cycle or unknown claim"],
+                        "support": {"records": [], "independent_groups": []}, "relations": collections.Counter(), "derivation": None}
             c = self.claims[cid]
             rel = self.relations_of(cid)
             cur = [(e, r) for e, r in rel if self.lifecycle(e) == "VALID"]
             kinds = {r.get("relation") for _, r in cur}
             sup = self.support(c)
-            conf = [k for k in self.conflicts.values() if k.get("claim") == cid]
-            why = []
-            if conf and any(k.get("resolution") == "UNRESOLVED" for k in conf):
+            why, grade, conds, deriv = [], None, [], None
+            hist = sorted({e["id"] for e, r in rel if self.lifecycle(e) != "VALID" and r.get("relation") in ("SUPPORTS", "REFUTES")})
+            if hist:
+                why.append("history, not counted: " + ", ".join(hist))
+            if "REFUTES" in kinds and "SUPPORTS" in kinds:
                 s = "CONTESTED"
-                why.append("unresolved conflict " + ", ".join(k["id"] for k in conf))
-            elif conf:
-                s = conf[0].get("reading") or "CONTESTED"
-                why.append(f"conflict {conf[0]['id']} explained; reading {s}")
-            elif "REFUTES" in kinds and "SUPPORTS" in kinds:
-                s = "CONTESTED"
+                why.append("valid supporting and refuting evidence")
             elif "REFUTES" in kinds:
                 s = "REFUTED"
             elif "SUPPORTS" in kinds:
                 formal = c.get("layer") in ("FORMAL", "MODEL") and any(
                     x["counted"] and x["type"] in ("FORMAL_PROOF", "MACHINE_CHECK") for x in sup["records"])
                 n = len(sup["independent_groups"])
-                s = "SUPPORTED" if formal or n >= 2 else ("SINGLE_SOURCE" if n == 1 else "NOT_INDEPENDENT")
+                s = grade = "SUPPORTED" if formal or n >= 2 else ("SINGLE_SOURCE" if n == 1 else "NOT_INDEPENDENT")
                 if formal:
                     why.append("a machine-checked proof")
             elif c.get("derived_from"):
-                ps = [status(d["from"], stack + (cid,))["status"] for d in c["derived_from"] if isinstance(d, dict)]
-                conds = [x for d in c["derived_from"] if isinstance(d, dict) for x in d.get("conditions", [])]
-                if ps and all(p in SUPPORTISH for p in ps):
-                    s = "CONDITIONAL" if conds else min(ps, key=STATUSES.index)
-                    why.append("derived; conditions not established: " + "; ".join(conds))
-                else:
-                    s = "UNSUPPORTED"
-                    why.append("derived from " + ", ".join(f"{d['from']} ({p})" for d, p in zip(c["derived_from"], ps)))
+                ds = [d for d in c["derived_from"] if isinstance(d, dict)]
+                deriv = compose([status(d["from"], stack + (cid,)) for d in ds], [d["from"] for d in ds],
+                                [x for d in ds for x in d.get("conditions", [])])
+                s, grade, conds = deriv["status"], deriv["grade"], deriv["conditions"]
+                why.append(deriv["why"])
             elif "LIMITS_SCOPE" in kinds:
                 s = "SCOPE_LIMITED"
             elif "UNKNOWN" in kinds:
                 s = "UNKNOWN"
             else:
                 s = "UNSUPPORTED"
-            memo[cid] = {"status": s, "why": why, "support": sup,
+            memo[cid] = {"status": s, "grade": grade, "conditions": conds, "why": why, "support": sup, "derivation": deriv,
                          "relations": collections.Counter(r.get("relation") for _, r in rel)}
             return memo[cid]
 
@@ -614,7 +662,7 @@ class Registry:
                   "OUT_OF_SCOPE": s == "SCOPE_LIMITED" or st[c["id"]]["relations"].get("LIMITS_SCOPE")}.get(v, True)
             if not ok:
                 self.err(c["id"], f"status {s} disagrees with EV's frozen verdict {v} on {ec} ({res['id']}, {res['round']}): "
-                                  "the registry may not overrule EV; register a conflict with its explanation instead")
+                                  "the registry may not overrule EV; the evidence relations must reflect the frozen verdict")
 
     # -- AR28: conflicts ----------------------------------------------------------
     def check_conflicts(self):
@@ -724,7 +772,8 @@ class Registry:
             r = s["relations"]
             excl = [f"{x['evidence']}（{'、'.join(f for f in x['flags'] if f in EXCLUDING) or x['lifecycle']}）"
                     for x in s["support"]["records"] if not x["counted"]]
-            L.append(f"| {c['id']} | {c['layer']} | {c.get('assumption') or '—'} | {c.get('ev_claim') or '—'} | {s['status']} | "
+            L.append(f"| {c['id']} | {c['layer']} | {c.get('assumption') or '—'} | {c.get('ev_claim') or '—'} | {s['status']}"
+                     + (f"（{s['grade']}）" if s["status"] == "CONDITIONAL" and s.get("grade") else "") + " | "
                      f"{r.get('SUPPORTS', 0)} / {r.get('REFUTES', 0)} / {r.get('LIMITS_SCOPE', 0)} / {r.get('UNKNOWN', 0)} / {r.get('IRRELEVANT', 0)} | "
                      f"{len(s['support']['independent_groups'])} | {'; '.join(excl) or '—'} |")
         L += ["", "### 证据", "", "| 证据 | 类型 | 来源 | 派生自 | 生命周期 | 可复现性 | 指纹 |", "|---|---|---|---|---|---|---|"]
@@ -733,8 +782,9 @@ class Registry:
             fp = "缺" if why or not e.get("fingerprint") else ("一致" if sha(content) == e["fingerprint"] else "已变")
             L.append(f"| {e['id']} | {e['type']} | {e['origin']} | {', '.join(e.get('derived_from', [])) or '—'} | "
                      f"{self.lifecycle(e)} | {(e.get('reproducibility') or {}).get('status')} | {fp} |")
-        L += ["", "### 冲突", "", "| 冲突 | 主张 | 证据 | 处理 | 读法 |", "|---|---|---|---|---|"]
-        L += [f"| {k['id']} | {k['claim']} | {', '.join(k['evidence'])} | {k['resolution']} | {k.get('reading', '—')} |" for k in self.conflicts.values()]
+        L += ["", "### 冲突（解释是历史记录，不决定当前状态）", "", "| 冲突 | 主张 | 证据 | 处理 | 解释时的读法 | 当前计算状态 |", "|---|---|---|---|---|---|"]
+        L += [f"| {k['id']} | {k['claim']} | {', '.join(k['evidence'])} | {k['resolution']} | {k.get('reading', '—')} | {st.get(k['claim'], {}).get('status', '—')} |"
+              for k in self.conflicts.values()]
         tc = collections.Counter(s["status"] for s in st.values())
         L += ["", "状态合计：" + "，".join(f"{k} {tc[k]}" for k in STATUSES if tc[k]) + "。",
               "", "以上由 `python3 scripts/ar-evidence.py write` 生成，`check` 核对；不要手改。", "", END]
