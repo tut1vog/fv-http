@@ -495,6 +495,7 @@
 | `scripts/ps-freeze.py`、`docs/ps-ii-freeze.txt`、`docs/ps-ii.md` | PS-II-F05（PS-II — Frozen）：62 个核心定义（`Print`）与 95 条核心定理陈述（`Check`，不含证明）沿 PS 定义传递展开后的 SHA-256（`--write` 生成，`--check` 由 `check-ps.sh` 运行） |
 | `docs/ps-iii-freeze.txt`、`docs/ps-iii.md` | PS-III-F07（PS-III — Frozen）：63 个核心定义与 95 条核心定理陈述（`ps-freeze.py --set iii`）沿 PS 定义传递展开后的 210 段文本及其 SHA-256；PS-III 总结（六个问题、系统组合总矩阵、核心定理与依赖图、K03/K09/K17/K18 组合评价、证据与假设审计、开放问题 PS-Open-01–18） |
 | `docs/ps-iv-freeze.txt`、`docs/ps-iv.md` | PS-IV-FINAL-10（PS-IV — Frozen）：43 个核心定义与 81 条核心定理陈述（`ps-freeze.py --set iv`）沿 PS 定义传递展开后的 149 段文本及其 SHA-256；PS-IV 总结（核心定理与依赖图、`PROVED`/`REFUTED_IN_MODEL` 审计、共同观察信息损失、五维保证矩阵、K13–K15 最终评价、开放问题 PS-Open-19–25） |
+| `docs/ps-final.md` | PS-FINAL（PS — Closed）：PS 分支闭合文档；五个最终问题、PS-I 到 PS-V 总结、K01–K20 最终评价冻结、否定性结论审计、保证矩阵、PS-Open-01–25 归属、跨分支一致性；其 `ps-count` 标记的 21 个文件即 PS 的全部，由 `scripts/check-ps.sh` 检查 |
 | `docs/ps-v1.md` | PS-I 阶段报告：Kettle *HTTP/1.1 Must Die* 的主张整理与分类、`req_unique` 与 `stream_comparable` 审计、模型覆盖审计、条件分帧定理 |
 | `theories/PSConform.v` | PS11–PS14、PS16–PS19：义务强度、符合性级别与角色；规范、模型、实现三层行为集合的迁移；三类保证的定义、关系与反例 |
 | `theories/PSH1Conform.v` | PS13–PS20 的 fv-http 实例：`RfcReader`（符合 `Allowed`）、RFC 符合 ⇒ 覆盖、内在分帧定理、nginx/HAProxy 不被覆盖、Expect/100-continue 的按角色与强度的义务表 |
