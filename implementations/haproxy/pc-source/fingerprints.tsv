@@ -1,0 +1,21 @@
+# PC91: the HAProxy source the connection-level audit (docs/pc-haproxy-audit.md) reads.
+# Version: HAProxy 3.5.0, tag v3.5.0 of github.com/haproxy/haproxy, commit cf7df90c5e5f6e0629cfe1626be938c5739a8385,
+#   the same tag the VST extraction pins (implementations/haproxy/scripts/upstream.sha256, upstream_h1.sha256: the shared files have the same hashes here).
+#   Fetch: git clone --depth 1 --branch v3.5.0 https://github.com/haproxy/haproxy; scripts/check-pc-source-map.py --impl haproxy
+#   checks every hash and line below when HAPROXY_SRC is set.
+# Build: the default Makefile (TARGET=linux-glibc, no USE_OPENSSL, no USE_QUIC); the audited path is the H1 front mux on a raw socket,
+#   which no optional feature changes as long as the configuration is C-H1 to C-H4 (docs/pc-haproxy-audit.md PC91).
+file	sha256	role
+src/listener.c	9d4b0a159a7f504f55dbf60f187c35996b3dbd4cedc162516741f75cc6eb376d	accept and hand-off to the session
+src/session.c	5049ba591216af653b8e5ffccb9c29697d01af1b9343bb13191147bbc8da643f	session creation, mux installation
+src/connection.c	a3ddc93852bbbdf1751257e6fb5ad10df286eacb28f9f307a3c0e12bd916108e	conn_install_mux_fe
+src/raw_sock.c	ba158b6a1fe60e720a0fe3cf30024f5ab1e77641de0f387c4983df6b75b676e4	recv() into the input buffer
+src/buf.c	a6bdf8f7ab9a3939a44bf71c6e423d83f76ae8b6afdc243c23923ff8bffe5a7c	buffer realignment
+include/haproxy/buf.h	b9285a06d811068d1bcd0fc967e40845b27800816baa5665d6d19a55c3c986e3	buffer primitives (b_del, b_data, pinned for the VST extraction)
+src/mux_h1.c	3f41e55a7649ec0b1984586d1b57d599d41a310bf5e3f315be184b84ea413d48	the H1 front mux: init, recv, demux, errors, detach, close
+src/h1_htx.c	012f76db9e15251993a089d6b82d7b2fe13a6d82279d5d001e3c6a559bc61ff3	header section and body parsing into HTX
+src/h1.c	1b3b873dc97051dac5377ae19fc45e9f4151911504200225b844c1dd4946299c	h1_headers_to_hdr_list (pinned for the h1/ proof)
+include/haproxy/h1.h	6288911eca15df68a2126f7c7abd1047e6627dfd56a363bf50f519c6223e1521	chunk-size line and CRLF (pinned for the VST extraction)
+src/http.c	0b8f5570af47482ee3318f886873794716e019044462f32ac9a1318347a0c9af	Content-Length and character classes (pinned)
+src/stream.c	eb4459e881caec4b0f6499775a889e07865fc68f4ba66160b23fb2da2c040de6	stream creation
+src/http_ana.c	8e22f2aa400c32c2007688e1d51c9460cdbb7ee682ef1935e99a84ac6c06b89c	the request analyser of the stream

@@ -1,0 +1,10 @@
+# PC92, PC99, other direction: HInitP and every constructor of PCHap.HBStep, with its source rows or the reason it is not HAProxy code.
+constructor	basis	rows	reason
+HInitP	source	S01 S02 S03 S04 S05	-
+HRecv	abstraction	-	the peer writes into the TCP stream: the client side (nginx in the chain), not HAProxy code
+HKernel	abstraction	-	the kernel queues bytes for the socket (TCP delivery), not HAProxy code
+HRcv	source	S06 S07	-
+HAcc	source	S11 S12 S13 S14 S16 S17 S18 S19 S20 S21 S22 S23 S24 S25 S26 S27 S28 S29 S34 S35	-
+HRej	source	S09 S11 S12 S13 S14 S15 S16 S17 S18 S19 S20 S21 S22 S23 S24 S25 S30 S31	-
+HGive	source	S11 S13 S30	-
+HClose	source	S06 S09 S30 S32 S33 S36 S37 S38	-

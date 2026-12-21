@@ -1,0 +1,42 @@
+# PC92, PC99: HAProxy 3.5.0 function -> control-flow stage -> PCHap.HBStep constructors (the other direction is istep-basis.tsv).
+# Same format and checker as implementations/nginx/pc-source (scripts/check-pc-source-map.py --impl haproxy).
+# body: machine rows of docs/pc-evidence.tsv on the function body (H8a-H8e); corr: review or open (findings FA-FF, docs/pc-haproxy-audit.md).
+id	stage	file	line	function	istep	audit	body	corr	note
+S01	init	src/listener.c	1342	listener_accept	HInitP	H5	-	review	accept(); the new connection gets the session's frontend; no byte read: h_ws, h_net, h_rcvd, h_buf, h_reqs empty
+S02	init	src/session.c	217	session_accept_fd	HInitP	H5	-	review	creates the session; with no proxy-protocol, ssl or tcp-request connection rules (C-H2) it completes the session at once
+S03	init	src/session.c	572	conn_complete_session	HInitP	H5	-	review	installs the front mux (conn_install_mux_fe)
+S04	init	src/connection.c	354	conn_install_mux_fe	HInitP	H5	-	review	picks the H1 mux for mode http on a TCP bind
+S05	init	src/mux_h1.c	1341	h1_init	HInitP	H5	-	review	h1c in state IDLE with empty ibuf, h1s not yet created, H1C_F_WAIT_NEXT_REQ clear: hinit (h_closed false, h_gave false)
+S06	recv	src/mux_h1.c	4193	h1_recv	HRcv HClose	H6 H7	-	review	calls rcv_buf with at most buf_room_for_htx_data, smaller before the first request (tune.maxrewrite); the small realignment is silent; read0 sets H1C_F_EOS (HClose); an error H1C_F_ERROR (HClose)
+S07	recv	src/raw_sock.c	251	raw_sock_to_buf	HRcv	H7	-	review	recv() copies the next queued bytes: HRcv d appends firstn (d - h_rcvd) of the stream after h_rcvd; the kernel queue is HKernel
+S08	recv	src/buf.c	249	b_slow_realign_ofs	-	H6	-	review	moves the buffer's bytes to make them contiguous: same byte string, h_buf unchanged
+S09	parse	src/mux_h1.c	4377	h1_process	HRej HClose	H6 H7	-	review	creates the h1s (h1c_frt_stream_new) and runs h1_process_demux; a parsing error is h1_handle_parsing_error; FC: an HTTP/2 preface upgrades to the h2 mux unless option disable-h2-upgrade (C-H2), then 405 (HRej: hap_req rejects HTTP/2.0)
+S10	parse	src/mux_h1.c	1005	h1c_frt_stream_new	-	H6	-	review	allocates the H1 stream (no stream connector yet): no HBStep state
+S11	parse	src/mux_h1.c	2251	h1_process_demux	HAcc HRej HGive	H6 H7	H8e	review	calls h1_handle_headers, h1_handle_data, h1_handle_trailers by state; deletes consumed bytes from ibuf (b_del) after each call: FF, the bytes already moved to the HTX are still in h_buf until HAcc; creates the stream connector once the header section is parsed (FA)
+S12	parse	src/mux_h1.c	2042	h1_handle_headers	HAcc HRej	H7	-	review	h1_parse_msg_hdrs, then the three checks HapReq.mux_ok models; the connection mode h1_set_cli_conn_mode
+S13	parse	src/h1_htx.c	462	h1_parse_msg_hdrs	HAcc HRej HGive	H7	H8e	review	re-parses the header section from the start of ibuf on each call (no offset kept), which is how hap_req reads it; incomplete and ibuf full is 414 or 431 (HGive, hfull); FD: more than tune.http.maxhdr lines is refused here and not in hap_req
+S14	parse	src/h1.c	430	h1_headers_to_hdr_list	HAcc HRej	H7	H8e	review	the request line and header loop; its runs are the h1/ proof
+S15	parse	src/h1_htx.c	51	h1_process_req_vsn	HRej	H7	-	review	only HTTP/1.0 and HTTP/1.1 (H8f)
+S16	parse	src/h1_htx.c	175	h1_postparse_req_hdrs	HAcc HRej	H7	-	review	the CL/TE decision and CONNECT without body (H8f); Content-Length through http_parse_cont_len_header (H8d)
+S17	parse	src/http.c	788	http_parse_cont_len_header	HAcc HRej	H7	H8d	review	Content-Length values; length 0 is open (H8h)
+S18	body	src/mux_h1.c	2176	h1_handle_data	HAcc HRej	H6 H7	-	review	h1_parse_msg_data; the body is copied into the stream's HTX as it arrives (FA)
+S19	body	src/h1_htx.c	947	h1_parse_msg_data	HAcc HRej	H7	-	open	FB: Content-Length or chunked body by stages; its composition with the proved pieces is H8g
+S20	body	src/h1_htx.c	712	h1_parse_full_contig_chunks	HAcc HRej	H7	H8a H8b H8c	open	FB: the fast path over contiguous chunks; outside the proved line parser (H8g)
+S21	body	src/h1_htx.c	894	h1_parse_msg_chunks	HAcc HRej	H7	-	open	FB: chunk by chunk, the size line through h1_parse_chunk_size (H8g)
+S22	body	include/haproxy/h1.h	427	h1_parse_chunk_size	HAcc HRej	H7	H8a H8b H8c	review	the size line is proved on contiguous memory (H8a); the outer loop on wrap is open (H8g)
+S23	body	include/haproxy/h1.h	223	h1_skip_chunk_crlf	HAcc HRej	H7	-	open	FB: the CRLF after chunk data; not proved, position without wrap noted in implementations/haproxy/README.md (H8g)
+S24	body	src/mux_h1.c	2214	h1_handle_trailers	HAcc HRej	H7	-	review	h1_parse_msg_tlrs with the header machine in trailer mode (HapHeaders tlr)
+S25	body	src/h1_htx.c	1017	h1_parse_msg_tlrs	HAcc HRej	H7	H8e	review	trailers; dropped under the untrusted hardening set
+S26	commit	src/mux_h1.c	912	h1s_new_sc	HAcc	H7	-	review	FA: the stream connector and the stream (stream_new) start after the header section, before the body; HBStep commits at H1_MSG_DONE (H14)
+S27	commit	src/stream.c	390	stream_new	HAcc	H7	-	review	FA: see S26; the analysers run from here
+S28	commit	src/http_ana.c	83	http_wait_for_request	HAcc	H7	-	review	with no http-request rules (C-H3) it adds no refusal of its own on a message the mux accepted
+S29	commit	src/mux_h1.c	5090	h1_rcv_buf	HAcc	H6	-	review	the stream takes the HTX; HAcc's h_reqs grows when the message reaches H1_MSG_DONE
+S30	error	src/mux_h1.c	4078	h1_handle_parsing_error	HRej HGive HClose	H7	-	review	400 (or 414, 431, 405) and close: HRej when hap_req rejects, HGive when the header section fills the buffer, HClose for an incomplete request at read0; FD: a maxhdr refusal is matched only by HClose (H14)
+S31	error	src/mux_h1.c	4118	h1_handle_not_impl_err	HRej	H7	-	review	501 for an unknown Transfer-Encoding: hap_req rejects it
+S32	error	src/mux_h1.c	4155	h1_handle_req_tout	HClose	H7	-	review	408 on http-request timeout, then close
+S33	error	src/mux_h1.c	4047	h1_handle_internal_err	HClose	H7	-	review	500 on an allocation failure, then close: HClose (an environment event)
+S34	close	src/mux_h1.c	1594	h1_set_cli_conn_mode	HAcc	H7	-	review	keep-alive or close from the version and Connection: the flag c of HAcc (the decision hap_req returns)
+S35	close	src/mux_h1.c	1199	h1s_finish_detach	HAcc	H6 H7	-	review	after the response: keep the connection (IDLE, the rest of ibuf is the next request) or close; FE: the next request is parsed only after the response, HBStep allows it earlier (over-approximation, the direction C into HBStep needs)
+S36	close	src/mux_h1.c	731	h1_close	HClose	H7	-	review	the connection enters CLOSING: h_closed
+S37	close	src/mux_h1.c	1492	h1_release	HClose	H7	-	review	releases the connection
+S38	close	src/mux_h1.c	4771	h1_timeout_task	HClose	H7	-	review	client or http-keep-alive timeout

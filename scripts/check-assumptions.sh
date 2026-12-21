@@ -2382,8 +2382,9 @@ check_closed "PC-F15 nginx connection runs" "$tmp/CheckPC9.v" -R _build/default/
 # conditional on open obligations, and fails when a claim loses a row it needs.
 python3 scripts/check-pc-evidence.py
 python3 scripts/test_check_pc_evidence.py
-# PC81, PC82, PC89: the nginx source audit tables (sha256 and lines only with NGINX_SRC).
+# PC81, PC82, PC89, PC92: the nginx and HAProxy source audit tables (sha256 and lines only with NGINX_SRC or HAPROXY_SRC).
 python3 scripts/check-pc-source-map.py
+python3 scripts/check-pc-source-map.py --impl haproxy
 python3 scripts/test_check_pc_source_map.py
 
 # bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
