@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Checks that every theorem quoted in the ```coq blocks of README.md and
-docs/theorems.md states
+"""Checks that every theorem quoted in the ```coq blocks of README.md,
+docs/results.md and docs/theorems.md states
 what the source states: same name, same hypotheses, same conclusion.
 
 The README writes `Theorem n : forall a b, H -> C.` (or keeps the source's
@@ -58,7 +58,7 @@ for f in glob.glob("theories/*.v") + glob.glob("implementations/nginx/bridge/*.v
     for m in re.finditer(r"^(?:Theorem|Corollary|Lemma)\s+(\w+)(.*?)\bProof\b", t, re.S | re.M):
         src.setdefault(m.group(1), []).append(body_src(m.group(2)))
 
-readme = "\n".join(open(f, encoding="utf-8").read() for f in ("README.md", "docs/theorems.md"))
+readme = "\n".join(open(f, encoding="utf-8").read() for f in ("README.md", "docs/results.md", "docs/theorems.md"))
 bad = 0
 n = 0
 for b in re.findall(r"```coq\n(.*?)```", readme, re.S):
@@ -86,7 +86,7 @@ for f in glob.glob("theories/*.v") + glob.glob("implementations/nginx/bridge/*.v
 KW = r"(?:Theorem|Lemma|Corollary|Fact|Proposition|Remark|Definition|Fixpoint|Inductive|Record|Class|CoInductive|Variant|Notation|Let)"
 idx_bad = 0
 idx_n = 0
-for doc in ("README.md", "docs/theorems.md", "docs/architecture.md", "docs/limitations.md", "docs/theory-guide.md"):
+for doc in ("README.md", "docs/results.md", "docs/theorems.md", "docs/architecture.md", "docs/limitations.md", "docs/theory-guide.md"):
     if not os.path.exists(doc):
         continue
     text = open(doc, encoding="utf-8").read()

@@ -4,6 +4,22 @@
 
 本文是参考手册，不适合通读。总览先读 [`architecture.md`](architecture.md)（研究线之间的关系）与 [`theory-guide.md`](theory-guide.md)（核心概念与阅读路径）；核心定理见 [`theorems.md`](theorems.md)，已知局限见 [`limitations.md`](limitations.md)。
 
+## 目录概览
+
+| 目录 | 内容 |
+| --- | --- |
+| `theories/` | 主规范、H2/H3、各实现的函数模型与 profile、Profile v1/v2、配对与组合定理、走私定义（`SD*.v`）、定义充分性（`DA*.v`）、执行语义（`ES*.v`）、证明与证伪（`PF*.v`，抽象理论，不依赖 HTTP 定义；与 Profile 的连接在 `theories/ProfileAssure.v`，与 assurance 矩阵的连接在 `theories/AssureMatrix.v`，具体定理的保证审计在 `theories/AssureAudit.v`）、意图保持（`IP*.v`，IP v1.0 已冻结；除 `scripts/check-ip.sh` 白名单中的 16 个桥接文件外不依赖 HTTP 定义）、协议安全基础（`PS*.v`） |
+| `implementations/` | 各实现的代码层验证，组织原则见 [`implementations/README.md`](../implementations/README.md) |
+| `implementations/nginx/` | nginx 的纯模型（`model/`）、VST 证明（`proofs/`，来源记录见 [`docs/nginx-port.md`](nginx-port.md)）、桥接与实现精化（`bridge/`，`Impl*.v`） |
+| `implementations/haproxy/`、`implementations/curl/` | HAProxy、curl 的 VST / Clight 代码证明 |
+| `common/compcert/` | CompCert 3.18 的整数库副本（nginx 纯模型在 Rocq 9.3 下用） |
+| `extraction/`、`tests/` | 抽取的可执行解析器与回归语料 |
+| `validation/`、`diff/`、`garden/` | 规约验证、独立用例对照与早期差分实测工具（不进证明） |
+| `scripts/` | CI 检查脚本 |
+| `docs/` | 入口文档（`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md`）、各研究线总结、审计与各 profile 文档 |
+
+## 逐文件说明
+
 | 文件 | 内容 |
 | --- | --- |
 | `theories/Bytes.v` | 字节串与辅助函数（行切分、trim、分割） |
@@ -185,7 +201,7 @@
 | `theories/H3Wire.v`、`H3Frame.v`、`H3Stream2.v` | HTTP/3 线格式与两处跨版本不对称、帧层全集（H3-S1）、流层（H3-S2）；两个入口对截断的读法一致：流正常结束时最后一帧不完整，`H3Wire.h3_front` 给 `NTrunc`（H3_FRAME_ERROR），与 `H3Frame.h3_scan` 相同，除非已完整的帧已经构成无效的帧序列，那时先到的 H3_FRAME_UNEXPECTED 保留（`h3_front_truncation_agrees`、`h3_front_trunc_iff_scan`），流结束后不再等待（`h3_front_ended_decides`）；帧层错误在流继续增长或结束后保持不变（`h3_front_err_app`，修订前后面跟半个帧时会退回「仍在等待」，`h3_front_remembers_sequence_error`） |
 | `theories/H3Msg.v`、`H3Settings.v`、`H3Cancel.v`、`H3Push.v`、`H3Send.v` | HTTP/3 报文语义（H3-S3）、SETTINGS（H3-S4）、取消与错误码（H3-S5）、服务器推送（H3-S6）、发送方与 QPACK 编码器（H3-S8）；请求流的完整结果 `h3_outcome` 区分等待、帧层连接错误、H3_REQUEST_INCOMPLETE、字段节解码失败、畸形报文与接受，`h3_read` 是它在接受上的投影（`h3_read_is_projection`）；流结束后必有结论（`h3_outcome_progress`，对不会阻塞的解码器），同一流上的第二个请求是错误而不只是不被接受（`h3_second_request_is_error`）；解码器可以回答「阻塞」时用 `h3_outcome_q`，多一个结果 `OBlocked`（等编码器流，区别于等请求流字节的 `OWait`），流结束后要么已决定、要么因本流某个字段节阻塞而等编码器流（`h3_q_ended_outcomes`、`h3_q_blocked_why`），已决定的结果不随编码器流推进而改变（`h3_q_final_stable`），没有字段节阻塞时必已决定（`h3_q_unblocked_decides`）；后两条的前提 `dec_later` 对具体 QPACK 连接的证明在 `QpackH3.v` |
 | `theories/Observe.v` | 跨协议统一的观察结果理论：一个读者（输入是一条流到目前为止的字节或事件、是否已结束，环境是它依赖的其他流）的结果分三态：已决定、等本流输入、等其他流；四条性质 `WellBehaved`：已决定的结果随输入增长、环境推进都不变（`Stable`），不在等其他流的结果不随环境推进改变（`OtherStable`），流结束后不再等本流输入（`EndProgress`），观察相同则状态相同；由此得到决定不会撤回（`decided_persists`）、同一条流的两个前缀上的决定相同（`decided_unique`）、结束时的结果就是任何更早的决定（`end_is_earlier_decision`）、结束后等其他流的状态一旦结束就已决定（`end_other_then_decided`）；四个实例：HTTP/1.1 请求、HTTP/2 响应流、gRPC 调用、HTTP/3 请求流经 QPACK 解码器连接（`all_layers_well_behaved`），HTTP/3 的等待其他流在插入到位后消解（`h3q_other_resolves`） |
-| `theories/CompSpec.v` | 请求走私通用组合理论的规范层（阶段一，见 [`docs/composition.md`](docs/composition.md)）：跳上的逻辑请求 `lreq`（身份、来源、边界、内容、权威、字段节）、合法改写 `rewrites`、七个保持性质 `Cardinality`/`Boundary`/`Order`/`Content`/`Authority`/`Field`/`Identity` 及 `Semantic`、`Full`；蕴含（`identity_order` 等）与不蕴含的见证：边界一致不推出语义一致（`boundary_not_semantic`）、语义一致不推出边界一致（`semantic_not_boundary`）、顺序弱于身份（`order_not_identity`）、计数弱于顺序（`cardinality_not_order`）；跨协议请求身份 `rid` 与 `IdPreserving`，只看字节的字段节绑定不保持身份（`content_binding_not_injective`）；接受与提交、结局 `fate`、在提交点陈述（`committed_ignores_provisional`）、量化范围 `scope` |
+| `theories/CompSpec.v` | 请求走私通用组合理论的规范层（阶段一，见 [`docs/composition.md`](composition.md)）：跳上的逻辑请求 `lreq`（身份、来源、边界、内容、权威、字段节）、合法改写 `rewrites`、七个保持性质 `Cardinality`/`Boundary`/`Order`/`Content`/`Authority`/`Field`/`Identity` 及 `Semantic`、`Full`；蕴含（`identity_order` 等）与不蕴含的见证：边界一致不推出语义一致（`boundary_not_semantic`）、语义一致不推出边界一致（`semantic_not_boundary`）、顺序弱于身份（`order_not_identity`）、计数弱于顺序（`cardinality_not_order`）；跨协议请求身份 `rid` 与 `IdPreserving`，只看字节的字段节绑定不保持身份（`content_binding_not_injective`）；接受与提交、结局 `fate`、在提交点陈述（`committed_ignores_provisional`）、量化范围 `scope` |
 | `theories/CompAgree.v` | 组合理论阶段二，Agreement：两个读者（可跨协议，经输入翻译）的一致性 `Agree`；`WellBehaved` 推不出一致（`well_behaved_not_agree`）；结束输入上的一致推出任意时刻的一致（`agree_from_end`）；报文读者（`CompStream.v`）是 Observe 读者，`WellBehaved` 当且仅当前缀稳定（`mr_well_behaved`、`stable_of_well_behaved`） |
 | `theories/CompStream.v` | 组合理论：报文读者 `mreader`、连接上的请求序列 `mstream`、边界一致提升为序列前缀可比 `mstream_comparable`（不依赖 Observe，`Stream.stream_fuel_comparable` 现在是它的实例） |
 | `theories/CompRefine.v` | 组合理论阶段二，Refinement：对任意载体的忠实接收方 `faithful_mr` 与通用配对定理 `hop_safe`；前缀序传递 `prefix_by_trans`；后端精化 `mstream_refine`、`hop_refine_back`，前端精化 `hop_refine_front`；反方向的反例 `over_accept_unsound`、`under_approx_sender_unsound` |

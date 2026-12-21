@@ -1,16 +1,16 @@
 <!-- 闭源 Profile：入口文档中属于这条研究线的片段。
      scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
 
-<!-- entry readme-results 400 -->
-- **闭源 Profile（Profile v2，冻结）。** 观测只能缩小候选，不能独立确立实现的语义（`UpperEvidence.consistency_not_coverage`）；契约、观测记录和比较证书给出后，上界、扩展上界、生命周期安全与最优参考的认证都有机器证明（`ProfileV2.profile_v2_baseline`）。总结见 [`docs/profile-research-summary.md`](docs/profile-research-summary.md)。
+<!-- entry results-main 400 -->
+- **闭源 Profile（Profile v2，冻结）。** 观测只能缩小候选，不能独立确立实现的语义（`UpperEvidence.consistency_not_coverage`）；契约、观测记录和比较证书给出后，上界、扩展上界、生命周期安全与最优参考的认证都有机器证明（`ProfileV2.profile_v2_baseline`）。总结见 [`docs/profile-research-summary.md`](profile-research-summary.md)。
 
-<!-- entry readme-proved 100 -->
+<!-- entry results-proved 100 -->
 - RFC 9112 的可执行参考解析器留在 RFC 关系内，任何两个 RFC profile 对同一输入切出相同的边界（`Main.spec_sound`、`Ambiguity.req_unique`）；
 
-<!-- entry readme-proved 1200 -->
+<!-- entry results-proved 1200 -->
 - Profile v1、v2 的基线命题。
 
-<!-- entry readme-conditional 300 -->
+<!-- entry results-conditional 300 -->
 - 读方契约、前端解码、profile 覆盖真实行为、执行模型覆盖现实调度，这些是外部义务；
 
 <!-- entry roadmap-done 400 -->
