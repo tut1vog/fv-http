@@ -2267,6 +2267,28 @@ check_closed "PC-III-B1 nginx request decision" "$tmp/CheckPC5.v" -R _build/defa
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC5.v")" -eq 5 ] \
   || { echo "error: expected 5 PC-III-B1 theorems in the list" >&2; exit 1; }
+# PC-III-B2 nginx decision coverage: bridge/PCNgxCover.v (docs/pc.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckPC6.v" <<'V'
+From FvNgxBridge Require PCNgxCover.
+Print Assumptions PCNgxCover.hcaller_err_fuel.
+Print Assumptions PCNgxCover.header_caller_err.
+Print Assumptions PCNgxCover.lh_split.
+Print Assumptions PCNgxCover.hdr_err.
+Print Assumptions PCNgxCover.hdr_done.
+Print Assumptions PCNgxCover.c_req_hdr.
+Print Assumptions PCNgxCover.idecx_graph.
+Print Assumptions PCNgxCover.caller_cover.
+Print Assumptions PCNgxCover.caller_uncovered.
+Print Assumptions PCNgxCover.caller_graph.
+Print Assumptions PCNgxCover.ngx_caller_profile.
+Print Assumptions PCNgxCover.limit_close.
+Print Assumptions PCNgxCover.idec_acc11.
+V
+check_closed "PC-III-B2 nginx decision coverage" "$tmp/CheckPC6.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC6.v")" -eq 13 ] \
+  || { echo "error: expected 13 PC-III-B2 theorems in the list" >&2; exit 1; }
 # PC40, PC-F06: the evidence list names only audited theorems, keeps claims
 # conditional on open obligations, and fails when a claim loses a row it needs.
 python3 scripts/check-pc-evidence.py

@@ -5,7 +5,11 @@ The real list must pass.  Each of the following must fail:
 
 - for every claim and every row it rests on: deleting that row from the
   claim's deps and trust, when the row is the claim's only source of a
-  required tag;
+  required tag for one of the implementations it names (PC-F07: for a
+  composed claim, a tag the other implementation still provides does
+  not count);
+- for every composed claim and every tag both sides provide: deleting one
+  side's rows with that tag;
 - deleting a row other rows name;
 - promoting a difftest, review or assumption row to proved, or a
   conditional claim to proved;
@@ -52,7 +56,7 @@ def main():
             return set()
         seen.add(i)
         r = ids[i]
-        t = set(cpe.lst(r[col['tags']]))
+        t = {(f, x) for f in cpe.families(r[col['impl']]) for x in cpe.lst(r[col['tags']])}
         for x in cpe.lst(r[col['deps']]) + cpe.lst(r[col['trust']]):
             t |= tags_below(x, seen)
         return t
@@ -77,6 +81,28 @@ def main():
                     new.append(q)
                 if not run(head, new):
                     fails.append(f'{cid} without {x} passes')
+    # PC-F07: one side of a composed claim, with a tag the other side has
+    for r in rows:
+        if r[col['kind']] != 'claim' or len(cpe.families(r[col['impl']])) < 2:
+            continue
+        cid = r[col['id']]
+        below = cpe.lst(r[col['deps']]) + cpe.lst(r[col['trust']])
+        for f in sorted(cpe.families(r[col['impl']])):
+            for t in sorted(cpe.REQ_ALL):
+                drop = [x for x in below if x in ids and (f, t) in {(g, y) for g in cpe.families(ids[x][col['impl']])
+                                                                     for y in cpe.lst(ids[x][col['tags']])}]
+                if not drop:
+                    continue
+                n += 1
+                new = []
+                for q in rows:
+                    q = list(q)
+                    if q[col['id']] == cid:
+                        q[col['deps']] = ' '.join(y for y in cpe.lst(q[col['deps']]) if y not in drop) or '-'
+                        q[col['trust']] = ' '.join(y for y in cpe.lst(q[col['trust']]) if y not in drop) or '-'
+                    new.append(q)
+                if not run(head, new):
+                    fails.append(f'{cid} without the {f} rows tagged {t} ({" ".join(drop)}) passes')
     named = {y for r in rows for y in cpe.lst(r[col['deps']]) + cpe.lst(r[col['trust']])}
     for x in sorted(named):
         n += 1

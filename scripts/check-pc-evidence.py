@@ -42,13 +42,22 @@ statements it is run on.  So each machine row names its audit:
                the unit build against implementations/nginx/audit-baseline.tsv
                (audit ok, or extra: a declared extra axiom)
 
-POLICY.  A claim about a real implementation (impl with a version) must
-rest, through deps and trust, on rows carrying every required tag:
-  every such claim   init internal obs envback callee trust
-  nginx              domain config
-  haproxy            runcond writes
-A composed claim needs the union.  Deleting a row a claim needs therefore
-fails the check (scripts/test_check_pc_evidence.py).
+POLICY (PC-F06, PC-F07).  A claim about a real implementation (impl with
+a version) must rest, through deps and trust, on rows carrying every
+required tag, separately for each implementation it names: a tag counts
+for an implementation only on a row whose impl names that
+implementation.  So a composed claim needs nginx's tags from nginx rows
+and HAProxy's from HAProxy rows; one side cannot stand in for the other.
+  every implementation   init internal obs envback trust
+  nginx                  domain config, and the decision's obligations
+                         one by one: callee-compose callee-line
+                         callee-caller callee-exec callee-host
+                         callee-headers callee-prh callee-body
+                         callee-handlers callee-target callee-close
+                         callee-coverage
+  haproxy                callee runcond writes
+Deleting a row a claim needs therefore fails the check
+(scripts/test_check_pc_evidence.py).
 
 usage: check-pc-evidence.py [--root DIR] [--tsv FILE]
 """
@@ -63,9 +72,15 @@ KINDS = {
     'claim': {'proved', 'conditional'},
 }
 COLS = ['id', 'impl', 'scope', 'edge', 'obligation', 'kind', 'audit', 'ref', 'status', 'deps', 'trust', 'tags']
-TAGS = {'init', 'internal', 'obs', 'envback', 'callee', 'trust', 'domain', 'config', 'runcond', 'writes'}
-REQ_ALL = {'init', 'internal', 'obs', 'envback', 'callee', 'trust'}
-REQ_IMPL = {'nginx': {'domain', 'config'}, 'haproxy': {'runcond', 'writes'}}
+NGX_CALLEE = {'callee-compose', 'callee-line', 'callee-caller', 'callee-exec', 'callee-host', 'callee-headers',
+              'callee-prh', 'callee-body', 'callee-handlers', 'callee-target', 'callee-close', 'callee-coverage'}
+TAGS = {'init', 'internal', 'obs', 'envback', 'callee', 'trust', 'domain', 'config', 'runcond', 'writes'} | NGX_CALLEE
+REQ_ALL = {'init', 'internal', 'obs', 'envback', 'trust'}
+REQ_IMPL = {'nginx': {'domain', 'config'} | NGX_CALLEE, 'haproxy': {'callee', 'runcond', 'writes'}}
+
+
+def families(impl):
+    return {f for f in REQ_IMPL if f in impl}
 
 
 def lst(x):
@@ -193,19 +208,16 @@ def check(root, tsv):
     for i in order:
         d = by_id[i]
         below = [x for x in deps[i] + trust[i] if x in by_id]
-        tags[i] = set(lst(d['tags'])).union(*[tags.get(x, set()) for x in below])
+        tags[i] = {(f, t) for f in families(d['impl']) for t in lst(d['tags'])}.union(*[tags.get(x, set()) for x in below])
         if d['kind'] == 'claim':
             computed[i] = 'proved' if all(computed.get(x) == 'proved' for x in below) else 'conditional'
             if d['status'] != computed[i]:
                 errs.append(f'{i}: status {d["status"]}, computed {computed[i]}')
             if re.search(r'\d', d['impl']):
-                need = set(REQ_ALL)
-                for impl, extra in REQ_IMPL.items():
-                    if impl in d['impl']:
-                        need |= extra
+                need = {(f, t) for f in families(d['impl']) for t in REQ_ALL | REQ_IMPL[f]}
                 miss = sorted(need - tags[i])
                 if miss:
-                    errs.append(f'{i}: rests on no row tagged ' + ', '.join(miss))
+                    errs.append(f'{i}: rests on no row tagged ' + ', '.join(f'{t} ({f})' for f, t in miss))
         else:
             computed[i] = d['status']
     return errs, by_id, computed
