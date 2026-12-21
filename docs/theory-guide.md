@@ -92,6 +92,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 有状态读取方合同 | `PESState.SContract`、`PESState.LocalC`、`PESState.SExec`、`PESState.SDSafeSt` | 存在归纳不变量 `J`：初始成立、沿继续读取的步保持、蕴含该状态的读取器满足 `prof s` 的 `PContract` 且 `prof s ≤ b`；有状态执行在读取时做一次 P3 转移；SD 结论在消费记录上陈述 |
 
 | 有状态执行与增量路径的对应 | `PESInc.Corr`、`PESInc.dch`、`PESInc.BInv`、`PESInc.LSuffix` | `dch` 是执行中后端打开期间交付的字节块；`Corr` 要求 P3 状态等于读取器状态、P3 缓冲区等于 `avail`、块拼起来等于已交付前缀、接受的请求序列等于提交序列、P3 不处于输入结束 |
+
+| 有状态写出方与双端执行 | `PESJoint.WSContract`、`PESJoint.WOut`、`PESJoint.JExec`、`PESJoint.Hist`、`PESJoint.WHist`、`PESJoint.Attr` | 写出方是输入由环境提供的 P3 对象；契约要求可达状态的每个输出在 `oeq` 下属于 `Lw`；双端执行的写出与中止各是写出方的一次迁移，记录输入与输出；`Hist` 说已发送写出就是这些输出（或去掉被中止的最后一个），`WHist` 说写出方状态是在记录输入上实际运行到的状态 |
 | 有状态 Profile（P3） | `P3Core.SP`、`P3Core.Obs`、`P3Core.Stateless`、`P3Embed.iota2` | 状态、初始状态集合、迁移关系；观察是输入到输出序列，不含状态；观察上无状态当且仅当观察是首输出的自由迭代；v2 对象嵌入为单状态对象 |
 | P3 行为精化 | `P3Refine.ObsLe`、`P3Refine.PObsLe`、`P3Refine.VisSim`、`P3RefineH.ObsLeBy` | 完整观察包含；前缀观察包含（约束不终止的执行）；保持事件的模拟，推出前缀包含；按迹关系（如 `TLe`）放宽的包含，v2 的精化保持在这一层 |
 | P3 增量输入 | `P3Inc.IStep`、`P3Inc.IObs`、`P3Inc.IStable`、`P3LifeBridge.inc_to_life` | 分段到达、读取、拒绝、等待中结束；观察取视图（不含剩余字节）；增量契约：接受与拒绝在追加后保持，此时增量观察与完整输入观察相等；与 `ImplLifecycle.lstep` 的对应 |
@@ -247,6 +249,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 1. [`p3-v1.md`](p3-v1.md)：P3-I 阶段报告。P302 是无状态性的刻画，P303 是接口及其与 PES-I 清单的对照，P308 是观察范围，P309 是严格性及其对观察域的依赖，P310 是待证义务。
 6. [`pes-v4.md`](pes-v4.md)：PES-II-C。PES31 是事件与状态对照表，PES35 是对应范围，PES37、PES38 是两个方向的模拟，PES39 是同一执行上的统一定理，PES-F02 是稳定性差距。代码在 `theories/PESInc.v`。
 2. `theories/P3Core.v`：协议无关的接口、轨迹语义、无状态性刻画与抽象见证；`theories/P3Embed.v`：HTTP/1.1 实例、v1/v2 嵌入、契约提升与严格性；`theories/P3Baseline.v`：汇总定理。
+7. [`pes-v5.md`](pes-v5.md)：PES-III-A。PES41 是对 PES18 无状态写出方假设的审计，PES43 是写出方契约，PES44 是写出历史与实际写出记录的对应，PES47 是双端执行，PES48 是双端 SD 安全与归属，PES49 是无状态特例。代码在 `theories/PESJoint.v`。
 3. [`p3-v2.md`](p3-v2.md)：P3-II-A 阶段报告。P3-F01 是普通前向模拟不足的反例，P317 是前缀与完整观察的区分，P319 是包含与模拟的关系，P318 是嵌入上的保持范围。
 4. [`p3-v3.md`](p3-v3.md)：P3-II-B 阶段报告。P321 是已有增量语义的审计，P325 是完整与增量观察的包含方向，P326 是分段一致性的条件与反例，P329 是与 `lstep` 的对应；`theories/P3Inc.v` 是增量语义，`implementations/nginx/bridge/P3LifeBridge.v` 是桥接。
 5. [`p3-v4.md`](p3-v4.md)：P3-II-C 阶段报告。P3-F02 是四种确定性，P333–P335 是三档稳定性与两个反例，P336 是增量观察保持，P337–P339 是契约提升、`SLe` 对应与嵌入保守性；`theories/P3Stable.v` 的稳定性定义与 PES 线程共用。
