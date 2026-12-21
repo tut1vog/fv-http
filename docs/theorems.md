@@ -1533,6 +1533,21 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCNginxComp.nginx_comp_conforms` | nginx 组件单独符合 nginx 组件 Profile | 已提交请求 `Fwdable`；`hostv` 非空；不依赖后端 |
 | `PCNginxComp.nginx_any_backend` | nginx 与任何模拟后端 Profile 的实现组合后符合联合 Profile | 同上 |
 | `PCNginxComp.nginx_conforms_via_comp` | 整机 `CStep` 的符合性可经组件重新得到 | 同上 |
+
+## 37. Profile–执行–走私对应 PES-III-C1-B（PES71–PES80）
+
+见 [`pes-v8.md`](pes-v8.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESDomain.pes73`、`PESDomain.pes75_not_global` | 受限域合同与“可达输入在域内”给出可达域上的合同；不给出全称合同 | — |
+| `PESDomain.pes74`、`PESDomain.pes74_dom_needed` | 归纳不变量证明的执行定理只需要可达步骤标签上的合同；去掉可达性事实不成立 | `inv_init`、`inv_step` |
+| `PESDomain.canon_rpc_on`、`PESDomain.pes74_pframes` | ES 响应成帧（`ESXSync.canon_rpc`、`ESXSync.pframes_rpc`）在编解码合同只对规划的块成立时仍成立 | `BlocksOk`、`PlanOk` |
+| `PESDomain.pes74_components` | 由 P3-III-C1 的组件合同（合法域 `Ok`）得到上一条 | `EncContract`、`DecContract`、`PlanOk` |
+| `PESDomain.pes79` | 合成编解码器：全称合同不成立，受限形式仍能成帧并重放 | — |
+| `PESDomain.pes77`、`PESDomain.pes77_layer` | 每层都传递性质时复合对应传递性质；一层一致不推出另一层一致 | — |
+| `PESJointInv.pes78_jinv`、`PESJointInv.pes78_jinv_contract`、`PESJointInv.pes78_reach` | `SyAbs` 是编码器、解码器组合的联合不变量，可达状态都同步 | 编码器合同、解码器可靠性或完整性、初始事实 |
+| `PESJointInv.pes78_not_field` | 不解码的解码器：联合不变量与逐步精化恒等都成立，`c_sy_step` 不成立 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
