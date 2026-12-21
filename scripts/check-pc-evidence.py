@@ -41,6 +41,11 @@ statements it is run on.  So each machine row names its audit:
   unit:ID      a VST unit of implementations/nginx/proofs/ID, audited by
                the unit build against implementations/nginx/audit-baseline.tsv
                (audit ok, or extra: a declared extra axiom)
+  hap:main     a VST theorem of implementations/haproxy/theories (PC96):
+               implementations/haproxy/scripts/check-assumptions.sh prints
+               it as FvHap.<dir>.<Module>.<name> and allows VST's axioms only
+  hap:h1       a Clight theorem of implementations/haproxy/h1/theories:
+               scripts/check-assumptions-h1.sh prints it as FvH1.<Module>.<name>
 
 POLICY (PC-F06, PC-F07).  A claim about a real implementation (impl with
 a version) must rest, through deps and trust, on rows carrying every
@@ -55,7 +60,7 @@ and HAProxy's from HAProxy rows; one side cannot stand in for the other.
                          callee-headers callee-prh callee-body
                          callee-handlers callee-target callee-close
                          callee-coverage
-  haproxy                callee runcond writes
+  haproxy                callee runcond writes config (PC98)
 Deleting a row a claim needs therefore fails the check
 (scripts/test_check_pc_evidence.py).
 
@@ -76,7 +81,7 @@ NGX_CALLEE = {'callee-compose', 'callee-line', 'callee-caller', 'callee-exec', '
               'callee-prh', 'callee-body', 'callee-handlers', 'callee-target', 'callee-close', 'callee-coverage'}
 TAGS = {'init', 'internal', 'obs', 'envback', 'callee', 'trust', 'domain', 'config', 'runcond', 'writes'} | NGX_CALLEE
 REQ_ALL = {'init', 'internal', 'obs', 'envback', 'trust'}
-REQ_IMPL = {'nginx': {'domain', 'config'} | NGX_CALLEE, 'haproxy': {'callee', 'runcond', 'writes'}}
+REQ_IMPL = {'nginx': {'domain', 'config'} | NGX_CALLEE, 'haproxy': {'callee', 'runcond', 'writes', 'config'}}
 
 
 # PC-F16: which row scopes a claim of each scope must rest on.  A row
@@ -163,6 +168,16 @@ def check(root, tsv):
                     files = sources(mod)
                     if not re.search(r'^Print Assumptions (\S+\.)?' + re.escape(ref) + r'\.$', audit_e2e, re.M):
                         errs.append(f'{i}: {ref} is not in implementations/nginx/e2e/Audit.v')
+                elif a in ('hap:main', 'hap:h1'):
+                    hb = os.path.join(root, 'implementations', 'haproxy')
+                    sh, tdir, pre = (('check-assumptions.sh', os.path.join(hb, 'theories'), r'FvHap\.\w+\.')
+                                     if a == 'hap:main' else
+                                     ('check-assumptions-h1.sh', os.path.join(hb, 'h1', 'theories'), r'FvH1\.'))
+                    shp = os.path.join(hb, 'scripts', sh)
+                    txt = open(shp).read() if os.path.exists(shp) else ''
+                    if not re.search(r'^Print Assumptions ' + pre + re.escape(ref) + r'\.$', txt, re.M):
+                        errs.append(f'{i}: {ref} is not in implementations/haproxy/scripts/{sh}')
+                    files = glob.glob(os.path.join(tdir, '**', mod + '.v'), recursive=True)
                 elif a.startswith('unit:'):
                     u = a[5:]
                     if units.get(u) not in ('ok', 'extra'):
@@ -171,7 +186,7 @@ def check(root, tsv):
                     files = [p for p in [os.path.join(base, u, mod + '.v'), os.path.join(base, '_shared', mod + '.v')]
                              if os.path.exists(p)]
                 else:
-                    errs.append(f'{i}: machine row with audit {a!r} (closed, e2e or unit:ID)')
+                    errs.append(f'{i}: machine row with audit {a!r} (closed, e2e, unit:ID, hap:main or hap:h1)')
                     continue
                 if not files:
                     errs.append(f'{i}: no source for module {mod}')

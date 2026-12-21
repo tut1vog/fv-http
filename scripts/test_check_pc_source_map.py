@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PC82, PC89: mutations scripts/check-pc-source-map.py must reject.
+"""PC82, PC89, PC92: for nginx and HAProxy, mutations scripts/check-pc-source-map.py must reject.
 
 - deleting any constructor from istep-basis.tsv, or adding one IStep lacks;
 - for every source constructor and every row it lists: dropping the
@@ -17,12 +17,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location('cps', os.path.join(ROOT, 'scripts', 'check-pc-source-map.py'))
 cps = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cps)
-DIR = os.path.join(ROOT, 'implementations', 'nginx', 'pc-source')
+IMPL = 'nginx'
+
+
+def DIR():
+    return os.path.join(ROOT, 'implementations', IMPL, 'pc-source')
+
+
 NAMES = {'fingerprints.tsv': cps.COLS_F, 'source-map.tsv': cps.COLS_S, 'istep-basis.tsv': cps.COLS_B}
 
 
 def load():
-    return {f: cps.read(os.path.join(DIR, f), c) for f, c in NAMES.items()}
+    return {f: cps.read(os.path.join(DIR(), f), c) for f, c in NAMES.items()}
 
 
 def run(t):
@@ -33,12 +39,13 @@ def run(t):
                 o.write('\t'.join(NAMES[f]) + '\n')
                 for r in rows:
                     o.write('\t'.join(r[c] for c in NAMES[f]) + '\n')
-        old = os.environ.pop('NGINX_SRC', None)
+        olds = {k: os.environ.pop(k, None) for k in ('NGINX_SRC', 'HAPROXY_SRC')}
         try:
-            return cps.check(ROOT, d)[0]
+            return cps.check(ROOT, d, IMPL)[0]
         finally:
-            if old is not None:
-                os.environ['NGINX_SRC'] = old
+            for k, v in olds.items():
+                if v is not None:
+                    os.environ[k] = v
     finally:
         shutil.rmtree(d)
 
@@ -50,11 +57,10 @@ def mut(f, i, key, val):
     return t
 
 
-def main():
+def one():
     base = load()
     if run(base):
-        print('error: the real tables do not pass: ' + '; '.join(run(base)), file=sys.stderr)
-        return 1
+        return ['the real tables do not pass: ' + '; '.join(run(base))], 0
     fails, n = [], 0
     B, S = base['istep-basis.tsv'], base['source-map.tsv']
     sidx = {r['id']: k for k, r in enumerate(S)}
@@ -94,18 +100,28 @@ def main():
             fails.append(f'{r["id"]} with corr machine passes')
     for key, val in [('body', 'M99'), ('audit', 'N99'), ('file', 'src/no/such.c')]:
         n += 1
-        if not run(mut('source-map.tsv', 0, key, val)):
+        if not run(mut('source-map.tsv', 0, key, val if not (key == 'body' and IMPL == 'haproxy') else 'H99')):
             fails.append(f'unknown {key} {val} passes')
     for j, r in enumerate(S):
         if r['corr'] == 'open':
             n += 1
             if not run(mut('source-map.tsv', j, 'note', 'no finding named')):
                 fails.append(f'open {r["id"]} without a finding passes')
-    for f in fails:
+    return fails, n
+
+
+def main():
+    global IMPL
+    total, bad = 0, []
+    for IMPL in sorted(cps.IMPLS):
+        fails, n = one()
+        bad += [f'{IMPL}: {f}' for f in fails]
+        total += n
+    for f in bad:
         print('error: ' + f, file=sys.stderr)
-    if fails:
+    if bad:
         return 1
-    print(f'test_check_pc_source_map: {n} mutations, all rejected')
+    print(f'test_check_pc_source_map: {total} mutations ({", ".join(sorted(cps.IMPLS))}), all rejected')
     return 0
 
 

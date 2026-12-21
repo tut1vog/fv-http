@@ -1,4 +1,4 @@
-# PC：Profile 符合性（PC01–PC90）
+# PC：Profile 符合性（PC01–PC100）
 
 主线验收标准是 Implementation ⊑ Profile，不是整个实现的完全正确性。三层分工如下：
 
@@ -825,12 +825,24 @@ N12 与 P3 仍是 `conditional`。按评审意见，这一轮之后转入 PC-III
 - PC89：N12 依赖的 42 行：机器证明 21、人工审查 9、经验检查 1、未覆盖义务 11（open 2，作为前提登记 9）。
 - PC90：条件性结论（`pc-nginx-audit.md` PC90）。nginx 方向到此停止，下一阶段 HAProxy（PC-III-C）。
 
+## PC91–PC100：HAProxy 源码对应审计（PC-III-C1）
+
+见 [`pc-haproxy-audit.md`](pc-haproxy-audit.md)。要点：
+
+- PC91：HAProxy 3.5.0（提交 `cf7df90c`，与 VST 抽取同一个 tag，抽取固定的文件逐一核对），13 个文件的 sha256，配置 C-H1–C-H4。配置登记为 H15，HAProxy 的结论现在也必须依赖 `config` 标签。
+- PC92：复用 nginx 的机制。`check-pc-source-map.py` 加 `--impl haproxy`；`check-pc-evidence.py` 的机器行加 `hap:main`、`hap:h1` 两种审计类别，核对 HAProxy 自己的两份公理检查清单。
+- PC93–PC95：H5、H6、H7 由 open 变为 review（人工审查）。38 行源码对应到 `HBStep` 的 7 个构造子和 `HInitP`，其中 `HRecv`、`HKernel` 是环境。找到六处不一致（FA–FF）。stream 在头部之后、请求体之前就开始，而 `HAcc` 在消息结束时提交；超过 `tune.http.maxhdr` 的拒绝只能观察为关闭。这两项登记为 H14（观察选择）。
+- PC96：H8 拆成九行：五个函数合同是机器证明（H8a–H8e，chunk size 行、`hex2i`、chunk 扩展、Content-Length、`h1_headers_to_hdr_list` 的运行），一个审查（H8f），三个 open（请求体各函数 H8g、Content-Length 空值 H8h、分阶段调用的组合 H8i）。
+- PC97–PC98：已有证明逐项链接到源码行；运行域 E-H1–E-H4，H12 仍是 open。
+- PC99：H11 依赖 24 行：机器证明 10、人工审查 5、经验检查 1、未覆盖义务 8（open 4，前提 4）。
+- PC100：最小补证方案。不建新的手写状态机；需要新证的主要是 H8i 和带影子变量的投影（FF），其余由 `PCEvid`、`PCHap`、`PCEvidHap`、`PCEvidNginx` 与 `hap_witness` 复用。成本：本轮新增 Rocq 0 行，复用已有定理 80 条；nginx 的 PC41–PC90 新增了 2210 行、81 条定理。
+
 ## 没有做的
 
 - Node.js 与 Pingora 的连接模型：它们连读者实例都没有。
 - 用 PC08 把 EX 的请求行结论接进一个调用方步关系。这需要先在 9.1.1 的 e2e 层给出参数化的调用方。
 - 响应方向的符合性：端口需要改成双向。
-- C 程序到实现侧连接模型 `IStep` 的机器证明：PC81–PC90 只做了人工审查（N5–N7 为 review），C 程序停在 `Env` 里（N13）没有处理；这需要整程序验证，本项目不做。HAProxy 一侧（H5–H7）没有动。
+- C 程序到实现侧连接模型 `IStep` 的机器证明：PC81–PC90 只做了人工审查（N5–N7 为 review），C 程序停在 `Env` 里（N13）没有处理；这需要整程序验证，本项目不做。HAProxy 一侧 H5–H7 已人工审查（PC93–PC95），C 到 `HBStep` 的机器证明同样不做；H12 与调用组合 H8i 未处理。
 - `h_gave = false` 的配置推导：需要 `hfull` 由配置定义，以及 nginx 转发的请求头部大小上界（PC-F03）。
 - 义务集的必要性：只证了充分性，`evidence_not_necessary` 说明这组义务不是必要的。
 - chunked 请求体等待的 `c_req` 对应（N8p），以及缓冲区上限（N8n）：后者要 Profile 分支决定观察方式。

@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""PC81, PC82, PC89: check the nginx source audit tables in implementations/nginx/pc-source/.
+"""PC81, PC82, PC89, PC92: check the source audit tables of an implementation,
+implementations/<impl>/pc-source/ (--impl nginx, the default, or haproxy).
 
 - fingerprints.tsv: the files of nginx 1.31.10 the audit reads, with sha256;
 - source-map.tsv: function -> stage -> PCNgxConn.IStep constructors;
-- istep-basis.tsv: constructor -> source rows, or the reason it is not nginx code.
+- istep-basis.tsv: constructor -> source rows, or the reason it is not the
+  implementation's code.
+
+The model and its step relation per implementation are in IMPLS: nginx
+reads PCNgxConn.IStep with IInit, HAProxy PCHap.HBStep with HInitP.
 
 Checks, always:
 - istep-basis.tsv lists exactly IInit and the constructors of PCNgxConn.IStep;
@@ -13,15 +18,16 @@ Checks, always:
   lists the row;
 - every file is in fingerprints.tsv; corr is review or open, never machine
   (a VST proof of a function body does not make the correspondence a
-  machine proof); every body id is a VST unit (docs/impl-closure-map.tsv)
-  or a contract link (contract-links.tsv); every audit id is a row of
+  machine proof); every body id is, for nginx, a VST unit
+  (docs/impl-closure-map.tsv) or a contract link (contract-links.tsv), for
+  HAProxy a machine row of docs/pc-evidence.tsv; every audit id is a row of
   docs/pc-evidence.tsv; an open row names a finding (FA..) that
   docs/pc-nginx-audit.md lists;
-- the connection-level rows N5, N6, N7, N13 of docs/pc-evidence.tsv are
-  still not machine.
+- the connection-level rows (nginx N5, N6, N7, N13; HAProxy H5, H6, H7,
+  H12) of docs/pc-evidence.tsv are still not machine.
 
-With NGINX_SRC (the tree tools/nginx-src.sh prints): every file's sha256
-and every function's line.
+With NGINX_SRC (nginx) or HAPROXY_SRC (HAProxy) set to the source tree:
+every file's sha256 and every function's line.
 """
 import argparse, csv, hashlib, os, re, sys
 
@@ -29,6 +35,12 @@ COLS_F = ['file', 'sha256', 'role']
 COLS_S = ['id', 'stage', 'file', 'line', 'function', 'istep', 'audit', 'body', 'corr', 'note']
 COLS_B = ['constructor', 'basis', 'rows', 'reason']
 CORR = {'review', 'open'}
+IMPLS = {
+    'nginx': {'model': ('implementations', 'nginx', 'bridge', 'PCNgxConn.v'), 'step': 'IStep', 'init': 'IInit',
+              'conn': ('N5', 'N6', 'N7', 'N13'), 'src': 'NGINX_SRC', 'doc': 'pc-nginx-audit.md'},
+    'haproxy': {'model': ('theories', 'PCHap.v'), 'step': 'HBStep', 'init': 'HInitP',
+                'conn': ('H5', 'H6', 'H7', 'H12'), 'src': 'HAPROXY_SRC', 'doc': 'pc-haproxy-audit.md'},
+}
 
 
 def read(path, cols):
@@ -42,13 +54,15 @@ def lst(x):
     return [] if x == '-' else x.split()
 
 
-def istep_ctors(root):
-    s = open(os.path.join(root, 'implementations', 'nginx', 'bridge', 'PCNgxConn.v')).read()
-    body = s[s.index('Inductive IStep'):s.index('Definition IInit')]
-    return re.findall(r'^\s*\|\s*([A-Z][A-Za-z0-9_]*)\b', body, re.M)
+def istep_ctors(root, cfg):
+    s = open(os.path.join(root, *cfg['model'])).read()
+    i = s.index('Inductive ' + cfg['step'] + ' ')
+    j = s.index('.\n', s.index(':=', i))
+    return re.findall(r'^\s*\|\s*([A-Z][A-Za-z0-9_]*)\b', s[i:j], re.M)
 
 
-def check(root, d):
+def check(root, d, impl='nginx'):
+    cfg = IMPLS[impl]
     errs = []
     fp = read(os.path.join(d, 'fingerprints.tsv'), COLS_F)
     sm = read(os.path.join(d, 'source-map.tsv'), COLS_S)
@@ -68,12 +82,12 @@ def check(root, d):
     with open(os.path.join(root, 'docs', 'pc-evidence.tsv'), newline='') as f:
         for r in csv.DictReader(f, delimiter='\t'):
             ev[r['id']] = r
-    audit_md = os.path.join(root, 'docs', 'pc-nginx-audit.md')
+    audit_md = os.path.join(root, 'docs', cfg['doc'])
     audit_txt = open(audit_md).read() if os.path.exists(audit_md) else ''
-    ctors = istep_ctors(root)
-    if len(ctors) < 10:
-        errs.append(f'PCNgxConn.IStep: only {len(ctors)} constructors found')
-    want = ['IInit'] + ctors
+    ctors = istep_ctors(root, cfg)
+    if len(ctors) < 5:
+        errs.append(f'{cfg["step"]}: only {len(ctors)} constructors found')
+    want = [cfg['init']] + ctors
     basis = {}
     for r in ba:
         if r['constructor'] in basis:
@@ -81,10 +95,10 @@ def check(root, d):
         basis[r['constructor']] = r
     for c in want:
         if c not in basis:
-            errs.append(f'istep-basis: {c} (a constructor of IStep) is missing')
+            errs.append(f'istep-basis: {c} (a constructor of {cfg["step"]}) is missing')
     for c in basis:
         if c not in want:
-            errs.append(f'istep-basis: {c} is not a constructor of IStep')
+            errs.append(f'istep-basis: {c} is not a constructor of {cfg["step"]}')
     by_id = {}
     for r in sm:
         if r['id'] in by_id:
@@ -119,7 +133,11 @@ def check(root, d):
             if b is None or b['basis'] != 'source' or i not in lst(b['rows']):
                 errs.append(f'source-map: {i}: {c} does not list this row in istep-basis.tsv')
         for x in lst(r['body']):
-            if not ((x.startswith('M') and x in m_ids) or (x.startswith('CL') and x in cl_ids)):
+            if impl == 'nginx':
+                ok = (x.startswith('M') and x in m_ids) or (x.startswith('CL') and x in cl_ids)
+            else:
+                ok = x in ev and ev[x]['kind'] == 'machine' and impl in ev[x]['impl']
+            if not ok:
                 errs.append(f'source-map: {i}: unknown body evidence {x}')
         for x in lst(r['audit']):
             if x not in ev:
@@ -130,11 +148,11 @@ def check(root, d):
                 errs.append(f'source-map: {i}: open row names no finding')
             for x in fs:
                 if f'| {x} |' not in audit_txt:
-                    errs.append(f'source-map: {i}: finding {x} not in docs/pc-nginx-audit.md')
-    for x in ('N5', 'N6', 'N7', 'N13'):
+                    errs.append(f'source-map: {i}: finding {x} not in docs/{cfg["doc"]}')
+    for x in cfg['conn']:
         if x in ev and ev[x]['kind'] == 'machine':
             errs.append(f'pc-evidence: {x} is machine: the source audit is review at most')
-    src = os.environ.get('NGINX_SRC')
+    src = os.environ.get(cfg['src'])
     if src:
         for f, h in files.items():
             p = os.path.join(src, f)
@@ -142,33 +160,34 @@ def check(root, d):
                 errs.append(f'NGINX_SRC: {f} missing')
                 continue
             if hashlib.sha256(open(p, 'rb').read()).hexdigest() != h:
-                errs.append(f'NGINX_SRC: {f}: sha256 differs')
+                errs.append(f'{cfg["src"]}: {f}: sha256 differs')
         for i, r in by_id.items():
             p = os.path.join(src, r['file'])
             if os.path.exists(p) and r['line'].isdigit():
                 ls = open(p, errors='replace').read().split('\n')
                 n = int(r['line'])
-                if not (0 < n <= len(ls) and ls[n - 1].startswith(r['function'] + '(')):
-                    errs.append(f'NGINX_SRC: {i}: {r["function"]} is not at {r["file"]}:{n}')
+                if not (0 < n <= len(ls) and re.search(r'(^|[\s*])' + re.escape(r['function']) + r'\(', ls[n - 1])):
+                    errs.append(f'{cfg["src"]}: {i}: {r["function"]} is not at {r["file"]}:{n}')
     return errs, sm, ba
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    ap.add_argument('--impl', default='nginx', choices=sorted(IMPLS))
     ap.add_argument('--dir')
     a = ap.parse_args()
-    d = a.dir or os.path.join(a.root, 'implementations', 'nginx', 'pc-source')
-    errs, sm, ba = check(a.root, d)
+    d = a.dir or os.path.join(a.root, 'implementations', a.impl, 'pc-source')
+    errs, sm, ba = check(a.root, d, a.impl)
     for e in errs:
         print('error: ' + e, file=sys.stderr)
     if errs:
         return 1
     n_src = sum(1 for r in ba if r['basis'] == 'source')
     n_open = sum(1 for r in sm if r['corr'] == 'open')
-    print(f'pc-source-map: {len(sm)} source rows ({n_open} open), {len(ba)} constructors '
+    print(f'pc-source-map ({a.impl}): {len(sm)} source rows ({n_open} open), {len(ba)} constructors '
           f'({n_src} source, {len(ba) - n_src} abstraction)'
-          + ('; source checked' if os.environ.get('NGINX_SRC') else '; NGINX_SRC unset, source not read'))
+          + ('; source checked' if os.environ.get(IMPLS[a.impl]['src']) else f'; {IMPLS[a.impl]["src"]} unset, source not read'))
     return 0
 
 
