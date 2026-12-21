@@ -1354,6 +1354,25 @@ AR-IV 也不新增定理。`scripts/ar-delta.py` 把三套登记连成持续审�
 | `P3Contract.sle_tle` | `StructOrder.SLe` 等价于嵌入之间的 `ObsLeBy TLe` | 两个读取器有进展 |
 | `P3Contract.fstable_embedded`、`P3Contract.ext_contract_scontract`、`P3Contract.scontract_embedded_stable` | 嵌入上 `FStable` 即 `Stable`；稳定读取器的 v1、v2 契约是 `SImplContract`；反之推出稳定 | — |
 | `P3Contract.p3_iic_baseline` | 以上结论的汇总 | — |
+
+## 31. Profile 3.0 P3-III-A（P3-F03、P341–P350）
+
+见 [`p3-v5.md`](p3-v5.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3PContract.scontract_not_prefix` | 反例：实现契约成立，增量前缀观察不在参考之下 | — |
+| `P3PContract.scontract_prefix` | 实现契约推出增量前缀精化（`PVTLe`） | 实现可延伸 |
+| `P3PContract.spcontract_inc`、`P3PContract.scontract_spcontract`、`P3PContract.spcontract_not_scontract` | 前缀契约推出增量前缀精化；完整契约加可延伸推出前缀契约，反之不成立 | — |
+| `P3PContract.contract_prefix_inc` | 稳定、有进展读取器的 v1 契约给出增量前缀精化 | `Stable`、`Progress` |
+| `P3Compose.seq_sobs` | 串行组合的观察是组件观察的关系复合 | — |
+| `P3Compose.shared_breaks` | 反例：共享状态时局部观察的复合给不出组合观察 | — |
+| `P3Compose.seq_mono`、`P3Compose.fseq_mono`、`P3Compose.stepsim_seq` | 轨迹包含、终态轨迹包含、步调模拟在串行组合下保持 | — |
+| `P3Compose.seq_mono_by`、`P3Compose.resp_needed` | 按输出关系放宽的包含在接口条件下组合；没有接口条件不组合 | `Resp`、`R2` 传递 |
+| `P3Compose.fwdsim_product` | 反例：停顿模拟在乘积关系下不组合 | — |
+| `P3Compose.seq_cong`、`P3Compose.seq_assoc`、`P3Compose.seq_unit_l` | 轨迹等价是同余；结合律与单位 | 轨迹等价意义下 |
+| `P3Compose.hide_loses` | 隐藏内部消息后不同的组合可能相等 | — |
+| `P3PContract.p3_iiia_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
