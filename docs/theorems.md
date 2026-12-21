@@ -1392,6 +1392,17 @@ AR-IV 也不新增定理。`scripts/ar-delta.py` 把三套登记连成持续审�
 | `P3Compose.seq_cong`、`P3Compose.seq_assoc`、`P3Compose.seq_unit_l` | 轨迹等价是同余；结合律与单位 | 轨迹等价意义下 |
 | `P3Compose.hide_loses` | 隐藏内部消息后不同的组合可能相等 | — |
 | `P3PContract.p3_iiia_baseline` | 以上结论的汇总 | — |
+
+## 32. Profile 3.0 P3-F04（组合审计辅助结论）
+
+见 [`p3-composition-audit.md`](p3-composition-audit.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Audit.sobsLeBy_eq_iff` | 按相等放宽的包含就是轨迹包含 | — |
+| `P3Audit.resp_eq`、`P3Audit.seq_mono_by_eq` | 第一级按相等精化时接口条件自动成立，组合不需要传递性 | 第二级关系自反（`resp_eq`） |
+| `P3Audit.sobsle_not_stepsim` | 反例：轨迹包含不推出步调模拟 | — |
+| `P3Audit.p3_audit_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
