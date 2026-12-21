@@ -466,3 +466,87 @@ Section Both.
     - exact (subst_r SA EA SCB ECB SB EB InitA StepA InitCB StepCB oB InitB StepB AloneA AloneB SyncAB RelB HB).
   Qed.
 End Both.
+
+(** ** PC18, both sides on a domain
+
+    [subst_both_on] lets only the left implementation need a domain.  A
+    back end whose simulation also holds only on a domain of its own
+    states uses [subst_both_on2]: the composition conforms on the runs
+    whose final state is in both domains.  Each domain is step-closed in
+    the composition ([par_back_both]); neither is dropped. *)
+Section Both2.
+  Variables (SC EC SA EA SCB ECB SB EB : Type).
+  Variables (InitC : SC -> Prop) (StepC : SC -> EC -> SC -> Prop) (oC : EC -> option EA).
+  Variables (InitA : SA -> Prop) (StepA : SA -> EA -> SA -> Prop).
+  Variables (InitCB : SCB -> Prop) (StepCB : SCB -> ECB -> SCB -> Prop) (oB : ECB -> option EB).
+  Variables (InitB : SB -> Prop) (StepB : SB -> EB -> SB -> Prop).
+  Variables (AloneA : EA -> Prop) (AloneB : EB -> Prop) (SyncAB : EA -> EB -> Prop).
+  Variables (DS : SC -> Prop) (DB : SCB -> Prop).
+
+  Abbreviation ParCC := (Par SC EC SCB ECB StepC StepCB (AloneC EC EA oC AloneA) (AloneCB ECB EB oB AloneB)
+                           (SyncC EC EA ECB oC (SyncACB EA ECB EB oB SyncAB))).
+  Abbreviation ParAB := (Par SA EA SB EB StepA StepB AloneA AloneB SyncAB).
+
+  Lemma par_back_both :
+    (forall c e c', StepC c e c' -> DS c' -> DS c) -> (forall c e c', StepCB c e c' -> DB c' -> DB c) ->
+    forall x p x', ParCC x p x' -> DS (fst x') /\ DB (snd x') -> DS (fst x) /\ DB (snd x).
+  Proof. intros BS BB x p x' St. destruct St; cbn; intros [? ?]; split; eauto. Qed.
+
+  Lemma par_reach_both a b : Reach (SA * SB) (pev EA EB) (ParInit SA SB InitA InitB) ParAB (a, b) ->
+    Reach SA EA InitA StepA a /\ Reach SB EB InitB StepB b.
+  Proof.
+    intros H. remember (a, b) as x eqn:Ex. revert a b Ex. induction H as [x Ix|x e x' H IH St]; intros a b ->.
+    - destruct Ix as [Ia Ib]. split; apply RInit; assumption.
+    - inversion St; subst; destruct (IH _ _ eq_refl) as [Ha Hb]; split; try assumption; eapply RNext; eassumption.
+  Qed.
+
+  Theorem par_sim_both RelC RelB :
+    ObsFwdSim SA EA SC EC EA InitA StepA InitC (fun c e c' => StepC c e c' /\ DS c') (@Some EA) oC RelC ->
+    ObsFwdSim SB EB SCB ECB EB InitB StepB InitCB (fun c e c' => StepCB c e c' /\ DB c') (@Some EB) oB RelB ->
+    ObsFwdSim (SA * SB) (pev EA EB) (SC * SCB) (pev EC ECB) (pev EA EB)
+      (ParInit SA SB InitA InitB) ParAB (ParInit SC SCB InitC InitCB)
+      (fun x p x' => ParCC x p x' /\ (DS (fst x') /\ DB (snd x')))
+      (@Some (pev EA EB)) (both_o EC EA ECB EB oC oB) (fun x a => RelC (fst x) (fst a) /\ RelB (snd x) (snd a)).
+  Proof.
+    intros (HiC & HsC) (HiB & HsB). split.
+    - intros [c b] (Ic & Ib). destruct (HiC c Ic) as (a & Ia & Ra). destruct (HiB b Ib) as (a2 & Ia2 & Ra2).
+      exists (a, a2). split; [split; assumption|split; assumption].
+    - intros [c b] [a a2] p [c' b'] Hr (Ra & Rb) (St & Dc & Db). cbn [fst snd] in *.
+      destruct (par_reach_both a a2 Hr) as [Ha Ha2].
+      inversion St as [? ? ? e Al Sc|? ? ? e Al Sb|? ? ? ? e1 e2 Sy Sc Sb]; subst.
+      + destruct (HsC c a e c' Ha Ra (conj Sc Dc)) as (es & a' & Sa & Ra' & Eo). unfold AloneC in Al.
+        unfold both_o, obind, par_oC, par_oCR. cbn in Eo. destruct (oC e) as [v|] eqn:Ev.
+        * exists [PL v], (a', a2). split; [|split; [split; assumption|unfold both_o, obind, par_oC, par_oCR; cbn; rewrite Ev; reflexivity]].
+          eapply STStep; [apply ParL; [exact Al|exact (star_visible SA EA StepA a es a' v Sa Eo)]|apply STRefl].
+        * exists [], (a, a2). pose proof (star_silent SA EA StepA a es a' Sa Eo) as ->.
+          split; [apply STRefl|split; [split; assumption|unfold both_o, obind, par_oC, par_oCR; cbn; rewrite Ev; reflexivity]].
+      + destruct (HsB b a2 e b' Ha2 Rb (conj Sb Db)) as (es & a2' & Sa & Rb' & Eo). unfold AloneCB, AloneCR in Al.
+        unfold both_o, obind, par_oC, par_oCR. cbn in Eo. destruct (oB e) as [v|] eqn:Ev.
+        * exists [PR v], (a, a2'). split; [|split; [split; assumption|unfold both_o, obind, par_oC, par_oCR; cbn; rewrite Ev; reflexivity]].
+          eapply STStep; [apply ParR; [exact Al|exact (star_visible SB EB StepB a2 es a2' v Sa Eo)]|apply STRefl].
+        * exists [], (a, a2). pose proof (star_silent SB EB StepB a2 es a2' Sa Eo) as ->.
+          split; [apply STRefl|split; [split; assumption|unfold both_o, obind, par_oC, par_oCR; cbn; rewrite Ev; reflexivity]].
+      + unfold SyncC, SyncACB, SyncCR in Sy.
+        destruct (oC e1) as [v|] eqn:Ev; [|destruct Sy]. destruct (oB e2) as [w|] eqn:Ew; [|destruct Sy].
+        destruct (HsC c a e1 c' Ha Ra (conj Sc Dc)) as (es & a' & Sa & Ra' & Eo). cbn in Eo. rewrite Ev in Eo.
+        destruct (HsB b a2 e2 b' Ha2 Rb (conj Sb Db)) as (es2 & a2' & Sa2 & Rb' & Eo2). cbn in Eo2. rewrite Ew in Eo2.
+        exists [PS v w], (a', a2'). split; [|split; [split; assumption|]].
+        * eapply STStep; [apply ParS; [exact Sy|exact (star_visible SA EA StepA a es a' v Sa Eo)
+            |exact (star_visible SB EB StepB a2 es2 a2' w Sa2 Eo2)]|apply STRefl].
+        * unfold both_o, obind, par_oC, par_oCR. cbn. rewrite Ev, Ew. reflexivity.
+  Qed.
+
+  Theorem subst_both_on2 RelC RelB :
+    (forall c e c', StepC c e c' -> DS c' -> DS c) -> (forall c e c', StepCB c e c' -> DB c' -> DB c) ->
+    ObsFwdSim SA EA SC EC EA InitA StepA InitC (fun c e c' => StepC c e c' /\ DS c') (@Some EA) oC RelC ->
+    ObsFwdSim SB EB SCB ECB EB InitB StepB InitCB (fun c e c' => StepCB c e c' /\ DB c') (@Some EB) oB RelB ->
+    ConformsOn (SC * SCB) (pev EC ECB) (SA * SB) (pev EA EB) (pev EA EB)
+      (ParInit SC SCB InitC InitCB) ParCC (both_o EC EA ECB EB oC oB)
+      (ParInit SA SB InitA InitB) ParAB (@Some (pev EA EB)) (fun _ x => DS (fst x) /\ DB (snd x)).
+  Proof.
+    intros BS BB HC HB.
+    apply (conforms_on_sim _ _ _ _ _ _ _ _ _ _ _ (fun x => DS (fst x) /\ DB (snd x)) (fun x a => RelC (fst x) (fst a) /\ RelB (snd x) (snd a))).
+    - exact (par_back_both BS BB).
+    - exact (par_sim_both RelC RelB HC HB).
+  Qed.
+End Both2.

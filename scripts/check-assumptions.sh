@@ -2161,6 +2161,47 @@ check_closed "PC-II-A components" "$tmp/CheckPC2.v" -R _build/default/theories F
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC2.v")" -eq 37 ] \
   || { echo "error: expected 37 PC-II-A theorems in the list" >&2; exit 1; }
 
+# PC-II-B HAProxy back-end component: theories/PCHap.v, PCComp.v (Both2), bridge/PCNginxHap.v (docs/pc.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckPC3.v" <<'V'
+From FvHttp Require PCComp PCHap.
+From FvNgxBridge Require PCNginxHap.
+Print Assumptions PCComp.par_back_both.
+Print Assumptions PCComp.par_reach_both.
+Print Assumptions PCComp.par_sim_both.
+Print Assumptions PCComp.subst_both_on2.
+Print Assumptions PCHap.firstn_add.
+Print Assumptions PCHap.hap_keeps.
+Print Assumptions PCHap.hap_hidden.
+Print Assumptions PCHap.wire_rel.
+Print Assumptions PCHap.hap_init.
+Print Assumptions PCHap.rel_shape.
+Print Assumptions PCHap.rel_recv_step.
+Print Assumptions PCHap.rel_kernel.
+Print Assumptions PCHap.rel_rcv.
+Print Assumptions PCHap.rel_acc.
+Print Assumptions PCHap.rel_rej.
+Print Assumptions PCHap.rel_close.
+Print Assumptions PCHap.hap_giveup_unmatched.
+Print Assumptions PCHap.domh_back.
+Print Assumptions PCHap.hap_backend_obs_sim.
+Print Assumptions PCHap.hap_backend_conforms.
+Print Assumptions PCHap.bstep_reach.
+Print Assumptions PCHap.hap_backend_inv.
+Print Assumptions PCHap.hexec_sound.
+Print Assumptions PCHap.hrun_sound.
+Print Assumptions PCHap.hap_witness.
+Print Assumptions PCNginxHap.nh_writes.
+Print Assumptions PCNginxHap.nh_domh.
+Print Assumptions PCNginxHap.nginx_hap_conforms_dom.
+Print Assumptions PCNginxHap.nginx_hap_conforms.
+Print Assumptions PCNginxHap.nginx_hap_frozen.
+V
+check_closed "PC-II-B HAProxy component" "$tmp/CheckPC3.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC3.v")" -eq 30 ] \
+  || { echo "error: expected 30 PC-II-B theorems in the list" >&2; exit 1; }
+
 # bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBM.v" <<'V'
