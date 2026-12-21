@@ -1,32 +1,49 @@
-id	impl	edge	obligation	kind	ref	status	deps
-G1	any	I -> M -> P	PC38: InitCorr, InternalPres, ObsStepSim, EnvBack give I ⊑ M on Env; with M ⊑ P on DM and Env ⇒ DM, I ⊑ P	machine	PCEvid.evidence_sufficient PCEvid.evidence_to_profile PCEvid.evidence_reach	proved	-
-G2	any	I1 ‖ I2 -> M1 ‖ M2	PC37: evidence composes under Par; the environment is the conjunction	machine	PCEvid.evidence_par	proved	-
-G3	any	callee	PC36: evidence with graph f carries over to every g ⊆ graph f (partial correctness, PC08)	machine	PCEvid.evidence_contract PCCore.contract_sim PCCore.contract_crash	proved	-
-G4	any	I -> M	PC37: strengthen, conjoin and discharge environment assumptions	machine	PCEvid.evidence_weaken PCEvid.envback_and PCEvid.conforms_on_discharge	proved	-
-G5	any	I -> M	the obligations are sufficient, not necessary	machine	PCEvid.evidence_not_necessary	proved	-
-N1	nginx	CNStep -> NStep	handwritten connection model conforms to the front-end profile on AllFwdableN	machine	PCNginxComp.nginx_comp_conforms	proved	-
-N2	nginx	I -> CNStep -> NStep	instance of G1 for nginx	machine	PCEvidNginx.ngx_impl_profile	proved	G1 N1
-N3	nginx	CNStepG g -> NStep	instance of G3: any request decider contained in graph (ImplDecide.c_req early)	machine	PCEvidNginx.ngx_contract_profile PCEvidNginx.cnstepg_graph	proved	G3 N1
-N4	nginx	projection	PC32: a1 reads k_fwd, k_tail, k_fclosed, length of n_in, n_pos, n_reqs, n_closed	machine	PCEvidNginx.a1_reads	proved	-
-N5	nginx 1.31.x	C -> CNStep	PC33 InitCorr: a new connection (ngx_http_init_connection) projects to CNInit	open	-	open	-
-N6	nginx 1.31.x	C -> CNStep	PC34 InternalPres: event-loop, timer and allocation steps leave the projection unchanged	open	-	open	-
-N7	nginx 1.31.x	C -> CNStep	PC35 ObsStepSim: recv, ngx_http_read_request_header, the request decision and the upstream write are CNStep steps	open	-	open	-
-N8	nginx 1.31.x	callee	the C request decision is contained in graph (ImplDecide.c_req early): 19 VST units are partial-correctness proofs (docs/impl-closure-map.tsv); their composition into c_req is by reading	review	docs/impl-closure-map.tsv	assumed	-
-N9	nginx 1.31.x	callee	hand copies of nginx functions agree with the source	difftest	implementations/nginx/difftest	checked	-
-N10	nginx	input domain	Env ⇒ AllFwdableN: every committed request is Fwdable (chosen by the client)	assumption	docs/pc.md#pc-f03	assumed	-
-N11	nginx	configuration	Hh (Host value non-empty), Hp (body parts concatenate), D.lim, proxy_request_buffering on	assumption	docs/pc.md#pc-f03	assumed	-
-N12	nginx 1.31.x	C -> NStep	the C program conforms to the front-end profile	claim	-	conditional	N2 N5 N6 N7 N8 N10 N11
-H1	haproxy	HBStep -> BStep	handwritten connection model conforms to the back-end profile on DomH	machine	PCHap.hap_backend_conforms	proved	-
-H2	haproxy	I -> HBStep -> BStep	instance of G1 for HAProxy	machine	PCEvidHap.hap_impl_profile	proved	G1 H1
-H3	haproxy	HBStepG g -> BStep	instance of G3: any request parser contained in graph HapReq.hap_req	machine	PCEvidHap.hap_contract_profile PCEvidHap.hbstepg_graph	proved	G3 H1
-H4	haproxy	projection	PC32: RelH does not read h_gave and keeps holding when h_net moves within its bounds	machine	PCEvidHap.relh_gave PCEvidHap.relh_net	proved	-
-H5	haproxy 3.5.0	C -> HBStep	PC33 InitCorr: a new stream projects to hinit	open	-	open	-
-H6	haproxy 3.5.0	C -> HBStep	PC34 InternalPres: scheduler, task and buffer-management steps leave the projection unchanged	open	-	open	-
-H7	haproxy 3.5.0	C -> HBStep	PC35 ObsStepSim: rcv_buf, h1_parse_msg_hdrs and the stream close are HBStep steps	open	-	open	-
-H8	haproxy 3.5.0	callee	the C parser is contained in graph HapReq.hap_req: VST covers chunk-size, hex2i, chunk extensions, Content-Length and h1_headers_to_hdr_list runs; the rest by reading	review	docs/pc.md#pc-f01	assumed	-
-H9	haproxy 3.5.0	callee	extraction and goto removal of the parser agree with the source	difftest	implementations/haproxy/scripts/difftest	checked	-
-H10	haproxy	run condition	Env ⇒ h_gave = false: HAProxy never gave up on a full buffer; that tune.bufsize ensures it for nginx's requests is a manual assumption (hfull is a parameter)	assumption	docs/pc.md#pc-f03	assumed	-
-H11	haproxy 3.5.0	C -> BStep	the C program conforms to the back-end profile	claim	-	conditional	H2 H5 H6 H7 H8 H10
-P1	nginx+haproxy	I1 ‖ I2 -> ParNH -> chain	G2 with PCNginxHap.nginx_hap_conforms: two implementations with evidence conform to the chain profile	machine	PCEvidNginx.nh_impl_profile PCNginxHap.nginx_hap_conforms	proved	G1 G2
-P2	nginx+haproxy	ParNH	PC-F04: a reachable ParNH run in both domains with two forwarded and two committed requests	machine	PCNginxHapRun.nginx_hap_witness PCNginxHapRun.nginx_hap_witness_frozen	proved	-
-P3	nginx 1.31.x + haproxy 3.5.0	C ‖ C -> chain	the two C programs side by side conform to the chain profile	claim	-	conditional	P1 N5 N6 N7 N8 N10 N11 H5 H6 H7 H8 H10
+id	impl	scope	edge	obligation	kind	audit	ref	status	deps	trust	tags
+G1	any	-	I -> M -> P	PC38: InitCorr, InternalPres, ObsStepSim, EnvBack give I ⊑ M on Env; with M ⊑ P on DM and Env ⇒ DM, I ⊑ P	machine	closed	PCEvid.evidence_sufficient PCEvid.evidence_to_profile PCEvid.evidence_reach	proved	-	-	-
+G2	any	-	I1 ‖ I2 -> M1 ‖ M2	PC37: evidence composes under Par; the environment is the conjunction	machine	closed	PCEvid.evidence_par	proved	-	-	-
+G3	any	-	callee	PC36: evidence with graph f carries over to every g ⊆ graph f (partial correctness, PC08)	machine	closed	PCEvid.evidence_contract PCCore.contract_sim PCCore.contract_crash	proved	-	-	-
+G4	any	-	I -> M	PC37: strengthen, conjoin and discharge environment assumptions	machine	closed	PCEvid.evidence_weaken PCEvid.envback_and PCEvid.conforms_on_discharge	proved	-	-	-
+G5	any	-	I -> M	the obligations are sufficient, not necessary	machine	closed	PCEvid.evidence_not_necessary	proved	-	-	-
+N1	nginx	-	CNStep -> NStep	handwritten connection model conforms to the front-end profile on AllFwdableN	machine	closed	PCNginxComp.nginx_comp_conforms	proved	-	-	-
+N2	nginx	-	I -> CNStep -> NStep	instance of G1 for nginx	machine	closed	PCEvidNginx.ngx_impl_profile	proved	G1 N1	-	-
+N3	nginx	-	CNStepG g -> NStep	instance of G3: any request decider contained in graph (ImplDecide.c_req early)	machine	closed	PCEvidNginx.ngx_contract_profile PCEvidNginx.cnstepg_graph	proved	G3 N1	-	-
+N4	nginx	-	projection	PC32: a1 reads k_fwd, k_tail, k_fclosed, length of n_in, n_pos, n_reqs, n_closed	machine	closed	PCEvidNginx.a1_reads	proved	-	-	-
+N5	nginx 1.31.x	standalone	C -> CNStep	PC33 InitCorr: a new connection (ngx_http_init_connection) projects to CNInit	open	-	-	open	-	-	init
+N6	nginx 1.31.x	standalone	C -> CNStep	PC34 InternalPres: event-loop, timer and allocation steps leave the projection unchanged	open	-	-	open	-	-	internal
+N7	nginx 1.31.x	standalone	C -> CNStep	PC35 ObsStepSim: recv, ngx_http_read_request_header, the request decision and the upstream write are CNStep steps; the decision step uses IDec (N8)	open	-	-	open	-	-	obs
+N13	nginx 1.31.x	standalone	C -> CNStep	PC37 EnvBack: the implementation environment (every committed request Fwdable) is closed backwards along C steps	open	-	-	open	-	-	envback
+N8	nginx	-	IDec -> c_req -> NStep	PC48, PC49: under LocalContracts the decisions the callers reach (IDec) are c_req's, so CNStepG IDec conforms; composition of CH09 and CC	machine	closed	PCNgxDecide.idec_graph PCNgxDecide.ngx_idec_profile CallerHandoff.unified_c_req CallerCompose.line_c_req	proved	N3	-	callee
+N8w	nginx	-	IDec	IDec is not empty: an HTTP/0.9 acceptance and a request-line refusal at the function models	machine	closed	PCNgxDecide.idec_acc09 PCNgxDecide.idec_rej	proved	-	-	-
+N8a	nginx 1.31.x	standalone	callee	request line: ngx_http_parse_request_line computes SpecRequestLine.parse (VST, partial correctness)	machine	unit:ngx_http_parse_request_line-proof-1.31.10	Verif_request_line.body_ngx_http_parse_request_line	proved	-	-	callee
+N8b	nginx 1.31.x	standalone	callee	request-line caller: the contract relation of ngx_http_process_request_line is simulated by LStar (with buffer moves)	machine	unit:ngx_http_process_request_line-proof	Verif_process_line_proj.run_proj Verif_process_line_proj.run_headers_stream	proved	-	-	callee
+N8c	nginx 1.31.x	standalone	callee	PC44: one Clight execution of the request-line parser on the joint run's buffer returns the model's return code (EX-II)	machine	e2e	ExE2E.nginx_c_exec_rl_ret	proved	-	-	callee
+N8d	nginx 1.31.x	standalone	callee	HostR ⊆ graph c_host_ok: ngx_http_validate_host computes SpecHost.host_model (VST)	machine	unit:ngx_http_validate_host-proof	Verif_host.body_ngx_http_validate_host	proved	-	-	callee
+N8e	nginx 1.31.x	standalone	callee	PC45 headers: the header loop is the header caller HStar from the line's end (VST and handoff); allow_underscores and r->upstream off	machine	unit:ngx_http_process_request_headers-proof	Verif_prh.body_ngx_http_process_request_headers PrhHand.headers_entry PrhHand.headers_exit	proved	-	-	callee
+N8f	nginx 1.31.x	standalone	callee	PrhR ⊆ graph spec_process_request_header (VST; the unit rests on Verif_hash_find.base_aligned8)	machine	unit:ngx_http_process_request_header-proof	Verif_prh_header.body_ngx_http_process_request_header	proved	-	-	callee
+N8g	nginx 1.31.x	standalone	callee	PC46 body: the chunked filter's calls are the body caller KStar (VST and handoff); the filter's own bookkeeping is not modelled	machine	unit:ngx_http_request_body_chunked_filter-proof	RbHand.kcalls_proj	proved	-	-	callee
+N8h	nginx 1.31.x	standalone	callee	a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness	review	-	docs/ex.md	assumed	-	-	callee
+N8i	nginx 1.31.x	standalone	callee	HandR ⊆ graph t_handle: the header handlers (Connection type computed by the C model, dispatch by name and other handlers read from the source; IR08)	assumption	-	docs/impl-refinement.md	assumed	-	-	callee
+N8j	nginx 1.31.x	standalone	callee	TgtR ⊆ graph t_target: the target bytes as read (the forwarded part is ImplTarget.c_uri_bridge; IR08)	assumption	-	docs/impl-refinement.md	assumed	-	-	callee
+N8k	nginx 1.31.x	standalone	callee	CloseR ⊆ graph t_close: the keep-alive decision (IR08)	assumption	-	docs/impl-refinement.md	assumed	-	-	callee
+N8l	nginx 1.31.x	standalone	callee	coverage: a C refusal in the header loop, the handlers, process_request_header or the body has no IDec case; neither has a request-line or header NGX_AGAIN at the buffer limit	open	-	-	open	-	-	callee
+N9	nginx 1.31.x	standalone	source	hand copies of nginx functions agree with the source	difftest	-	implementations/nginx/difftest	checked	-	-	trust
+N10	nginx	standalone	input domain	Env ⇒ AllFwdableN: every committed request is Fwdable (chosen by the client)	assumption	-	docs/pc.md#pc-f03	assumed	-	-	domain
+N11	nginx	standalone	configuration	Hh (Host value non-empty), Hp (body parts concatenate), D.lim, proxy_request_buffering on	assumption	-	docs/pc.md#pc-f03	assumed	-	-	config
+N12	nginx 1.31.x	standalone	C -> NStep	the C program conforms to the front-end profile	claim	-	-	conditional	N2 N8 N5 N6 N7 N13 N8a N8b N8d N8e N8f N8g N8h N8i N8j N8k N8l N10 N11	N9	-
+H1	haproxy	-	HBStep -> BStep	handwritten connection model conforms to the back-end profile on DomH	machine	closed	PCHap.hap_backend_conforms	proved	-	-	-
+H2	haproxy	-	I -> HBStep -> BStep	instance of G1 for HAProxy	machine	closed	PCEvidHap.hap_impl_profile	proved	G1 H1	-	-
+H3	haproxy	-	HBStepG g -> BStep	instance of G3: any request parser contained in graph HapReq.hap_req	machine	closed	PCEvidHap.hap_contract_profile PCEvidHap.hbstepg_graph	proved	G3 H1	-	-
+H4	haproxy	-	projection	PC32: RelH does not read h_gave and keeps holding when h_net moves within its bounds	machine	closed	PCEvidHap.relh_gave PCEvidHap.relh_net	proved	-	-	-
+H5	haproxy 3.5.0	standalone	C -> HBStep	PC33 InitCorr: a new stream projects to hinit	open	-	-	open	-	-	init
+H6	haproxy 3.5.0	standalone	C -> HBStep	PC34 InternalPres: scheduler, task and buffer-management steps leave the projection unchanged	open	-	-	open	-	-	internal
+H7	haproxy 3.5.0	standalone	C -> HBStep	PC35 ObsStepSim: rcv_buf, h1_parse_msg_hdrs and the stream close are HBStep steps	open	-	-	open	-	-	obs
+H12	haproxy 3.5.0	standalone	C -> HBStep	PC37 EnvBack: the implementation environment is closed backwards along C steps	open	-	-	open	-	-	envback
+H8	haproxy 3.5.0	standalone	callee	the C parser is contained in graph HapReq.hap_req: VST covers chunk-size, hex2i, chunk extensions, Content-Length and h1_headers_to_hdr_list runs; the rest by reading	review	-	docs/pc.md#pc-f01	assumed	-	-	callee
+H9	haproxy 3.5.0	standalone	source	extraction and goto removal of the parser agree with the source	difftest	-	implementations/haproxy/scripts/difftest	checked	-	-	trust
+H10	haproxy	standalone	run condition	Env ⇒ h_gave = false: HAProxy never gave up on a full buffer; that tune.bufsize ensures it is a manual assumption (hfull is a parameter)	assumption	-	docs/pc.md#pc-f03	assumed	-	-	runcond
+H13	haproxy	standalone	received writes	PC-F05: Env ⇒ Forall qw_ok (h_ws (pi i)): every write HAProxy received is one a strict sender writes (the first half of DomH); needed when HAProxy stands alone	assumption	-	docs/pc.md#pc-f05	assumed	-	-	writes
+H11	haproxy 3.5.0	standalone	C -> BStep	the C program conforms to the back-end profile	claim	-	-	conditional	H2 H3 H5 H6 H7 H12 H8 H10 H13	H9	-
+P0	nginx+haproxy	composed	received writes	next to nginx, the writes HAProxy receives are nginx's forwards, so qw_ok follows from AllFwdableN and Hp: H13 is discharged	machine	closed	PCNginxHap.nh_domh PCNginxHap.nh_writes	proved	-	-	writes
+P1	nginx+haproxy	composed	I1 ‖ I2 -> ParNH -> chain	G2 with PCNginxHap.nginx_hap_conforms: two implementations with evidence conform to the chain profile	machine	closed	PCEvidNginx.nh_impl_profile PCNginxHap.nginx_hap_conforms	proved	G1 G2 P0	-	-
+P2	nginx+haproxy	composed	ParNH	PC-F04: a reachable ParNH run in both domains with two forwarded and two committed requests	machine	closed	PCNginxHapRun.nginx_hap_witness PCNginxHapRun.nginx_hap_witness_frozen	proved	-	-	-
+P3	nginx 1.31.x + haproxy 3.5.0	composed	C ‖ C -> chain	the two C programs side by side conform to the chain profile	claim	-	-	conditional	P1 N8 N5 N6 N7 N13 N8a N8b N8d N8e N8f N8g N8h N8i N8j N8k N8l N10 N11 H3 H5 H6 H7 H12 H8 H10	N9 H9	-

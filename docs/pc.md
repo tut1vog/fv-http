@@ -1,4 +1,4 @@
-# PC：Profile 符合性（PC01–PC40）
+# PC：Profile 符合性（PC01–PC50）
 
 主线验收标准是 Implementation ⊑ Profile，不是整个实现的完全正确性。三层分工如下：
 
@@ -32,6 +32,11 @@ PC-F04 与 PC-III-A（PC31–PC40）再加四个文件、一份清单和一个�
 - `theories/PCEvid.v`：PC31–PC38，与实现无关的证据框架；
 - `theories/PCEvidHap.v`、`implementations/nginx/bridge/PCEvidNginx.v`：PC39，HAProxy、nginx 及两者组合的实例；
 - `docs/pc-evidence.tsv` 与 `scripts/check-pc-evidence.py`：PC40，证据清单及其依赖审计，`check-assumptions.sh` 在同一段末尾调用。
+
+PC-F05、PC-F06 与 PC-III-B1（PC41–PC50）再加一个文件和一个测试脚本。文件不含公理，由「PC-III-B1 nginx request decision」一段检查（5 条）：
+
+- `implementations/nginx/bridge/PCNgxDecide.v`：PC43、PC48、PC49，nginx 的实现侧请求判定关系及其接入；
+- `scripts/test_check_pc_evidence.py`：PC-F06，证据审计的回归测试，与检查脚本一起在 `check-assumptions.sh` 中运行。
 
 ## 审计：已有工作与 Profile 符合性
 
@@ -363,7 +368,130 @@ PC17 是双向的，所以「组件组合」与「联合 Profile」可以互换�
 - H11：真实 HAProxy 符合后端 Profile；
 - P3：二者组合符合联合 Profile。
 
-它们依赖的未完成项是 N5–N7、H5–H7（初态、内部步、可见步三条义务），以及 N8、H8（被调方包含于模型函数的图，目前靠部分 VST 加阅读）。
+它们依赖的未完成项是 N5–N7、N13 与 H5–H7、H12（初态、内部步、可见步、环境向回封闭四条义务）。nginx 的被调方证据已在 PC42 拆开（N8、N8a–N8l），HAProxy 的 H8 仍是整体阅读。清单的列与审计规则在 PC-F06 中加强过，见下。
+
+## PC-F05：补全清单中的前提
+
+`PCEvidHap.hap_impl_profile` 要求 `Env i -> DomH (pi i)`，`DomH` 有两半，PC40 只登记了后一半。现在分开登记：
+
+| 行 | 前提 | 独立的 HAProxy（H11） | 与 nginx 组合（P3） |
+| --- | --- | --- | --- |
+| H13 | 收到的写都 `qw_ok`（`DomH` 前一半） | 假设 | 由 P0（`PCNginxHap.nh_domh`、`nh_writes`）消去：HAProxy 收到的写就是 nginx 的转发，`qw_ok` 由 `AllFwdableN` 与 `Hp` 推出 |
+| H10 | `h_gave = false`（`DomH` 后一半） | 运行条件，假设 | 运行条件，假设（PC-F03） |
+
+`EnvBack` 也作为独立义务登记：N13（nginx）与 H12（HAProxy），与 N5–N7、H5–H7 并列，都是 `open`。清单增加 `scope` 列：`standalone` 是单个实现的结论，`composed` 是组合的结论。两者需要的前提不同，H13 只出现在独立结论的依赖里。
+
+## PC-F06：审计的可靠性
+
+清单的列现在是 `id impl scope edge obligation kind audit ref status deps trust tags`。
+
+**两种依赖分开。**
+
+- `deps` 是逻辑依赖：结论由哪些定理和前提推出。
+- `trust` 是源码可信性依赖：凭什么说这些定理的对象就是真实程序，例如手写副本的差分测试 N9、H9。
+
+N9、H9 现在进入了 N12、H11、P3 的依赖链。`trust` 只能指向 `difftest`、`review` 或 `assumption` 行。结论的状态按 `deps` 与 `trust` 一起计算，所以经验检查的 `checked` 不会让结论变成 `proved`。
+
+**最终结论必须登记的类别。** 每行带 `tags`。关于真实实现（`impl` 带版本号）的结论，沿 `deps` 与 `trust` 向下必须遇到带以下每个标签的行，否则检查失败：
+
+| 结论 | 必需标签 |
+| --- | --- |
+| 所有真实实现 | `init`、`internal`、`obs`、`envback`、`callee`、`trust` |
+| 另加 nginx | `domain`、`config` |
+| 另加 HAProxy | `runcond`、`writes` |
+| 组合 | 两者的并集 |
+
+规则写在检查脚本里，不写在清单里，所以删行不能同时删掉规则。
+
+**回归测试。** `scripts/test_check_pc_evidence.py` 对清单做 72 次变异，要求每一次都失败：
+
+- 对每条结论，删掉它唯一提供某个必需标签的依赖；
+- 删掉任何被引用的行；
+- 把差分测试、阅读、假设行或有条件的结论改成 `proved`；
+- 给机器行加一个没有审计的定理名。
+
+测试保证类别完整，不保证每一条具体依赖都在：同一类别有两行时，删掉其中一行不会被发现。
+
+**`Print Assumptions` 的范围。** 它列出一条 Rocq 陈述依赖的公理，此外什么也不说。具体有三点：
+
+1. 它不检查陈述的对象就是真实程序，这由 `trust` 行负责。
+2. 它看不见陈述自己的前提，例如 `LocalContracts` 是前提，不是公理。
+3. 它只覆盖被运行的那些陈述。
+
+因此每个 `machine` 行要写明 `audit`，检查脚本按这个值去对应的审计里找这个名字：
+
+| `audit` | 审计 |
+| --- | --- |
+| `closed` | `scripts/check-assumptions.sh` 运行 `Print Assumptions`，要求 Closed under the global context |
+| `e2e` | `implementations/nginx/e2e/Audit.v` 打印，`tools/check-e2e.py` 与 `e2e/axioms.txt` 比较（VST、CompCert 的公理，逐条列出） |
+| `unit:ID` | VST 单元 `implementations/nginx/proofs/ID` 由单元构建对照 `implementations/nginx/audit-baseline.tsv` 审计（`ok`，或 `extra`：声明过的额外公理，如 `Verif_hash_find.base_aligned8`） |
+
+## PC41：`CNStepG`、`c_req` 与已有证明的关系
+
+`ImplDecide.c_req` 是 nginx 1.31.10 的请求判定，由各 C 函数的模型拼成（IR01）。各块的已有证据如下：
+
+| `c_req` 的块 | 模型 | 已有证据 | 缺口 |
+| --- | --- | --- | --- |
+| 请求行 | `RL.parse` | VST `Verif_request_line.body_ngx_http_parse_request_line`；调用方（带缓冲区搬移）`Verif_process_line_proj.run_proj`、`run_headers_stream`（合同关系由 `LStar` 模拟），`CallerCompose.line_c_req`；EX-II 的执行级结论 `ExE2E.nginx_c_exec_rl_ret` | EX 只覆盖一个缓冲区（`Joint.xw`）上的一次调用，读出返回码、`b->pos`、`r->state`，不读方法与 URI 指针 |
+| Host | `HC.host_model` | VST `Verif_host.body_ngx_http_validate_host`；`BridgeHost.validate_host_bridge` | 没有执行级结论 |
+| 头部循环 | `BH.hcaller` | VST `Verif_prh.body_ngx_http_process_request_headers`、`PrhHand.headers_entry`、`headers_exit`；`CallerHeader.header_caller` | `allow_underscores`、`r->upstream` 取关；没有执行级结论 |
+| `process_request_header` | `P.spec_process_request_header` | VST `Verif_prh_header.body_ngx_http_process_request_header`（单元审计 `extra`：`base_aligned8`） | 输入 `c_prh_in` 取默认 server、无 `Keep-Alive` 值、`allow_connect` 关 |
+| 请求体 | `BC.caller`、`Content-Length` | VST `RbHand.kcalls_proj`、`Verif_chunked.body_ngx_http_parse_chunked`；`CallerBody.body_caller`、`length_caller` | chunked 过滤器自己的记账（`ctx->length`、输出链、`rb->rest`）不建模 |
+| 字段处理 | `t_handle` | Connection 类型由 C 模型算（`BridgeConn.c_handle_all`） | 按名分派与其余处理器读自源码（IR08） |
+| 目标 | `t_target` | 转发部分 `ImplTarget.c_uri_bridge` | 目标字节本身取自模型（IR08） |
+| 保活 | `t_close` | 无 | IR08 |
+| 组合 | — | `CallerCompose.callers_c_req`、`callers_accept`（CC）；`CallerHandoff.unified_c_req`（CH09，三个调用方在一条流上交接） | 只有 HTTP/1.x 的接受 |
+
+`PCEvidNginx.CNStepG g` 只在接受（`NLAccept`）与拒绝（`NLReject`）两步用到 `g`。所以实现侧需要的是一条只产生 `CAcc` 与 `CRej` 的判定关系，以及它包含于 `graph (c_req early)` 的证明。
+
+## PC42：拆开 N8
+
+原来的 N8 是一句「C 的判定包含于 `graph c_req`，部分靠 VST、组合靠阅读」。现在拆成以下几组，每行单独登记类别与审计：
+
+| 组 | 行 | 类别 |
+| --- | --- | --- |
+| 组合 | N8：`PCNgxDecide.idec_graph`、`ngx_idec_profile` 与 CH09、CC 的定理 | 机器（`closed`） |
+| 非空性 | N8w：`PCNgxDecide.idec_acc09`、`idec_rej` | 机器（`closed`） |
+| 请求行、调用方、执行 | N8a、N8b、N8c | 机器（单元与 e2e） |
+| Host、头部、`process_request_header`、请求体 | N8d、N8e、N8f、N8g | 机器（单元） |
+| 合同作为执行上的关系 | N8h：除请求行外，VST 部分正确性的读法 | 阅读 |
+| 受信的块 | N8i（`t_handle`）、N8j（`t_target`）、N8k（`t_close`） | 假设，每块一个合同 |
+| 覆盖缺口 | N8l：头部循环、处理器、`process_request_header`、请求体中的拒绝，以及缓冲区上限处的 NGX_AGAIN，都没有 `IDec` 情形 | `open` |
+
+## PC43–PC49：实现侧判定关系（`PCNgxDecide`）
+
+| 编号 | 定理或定义 | 内容 |
+| --- | --- | --- |
+| PC43 | `LocalContracts` | 五个局部合同，每个说被调关系的每个回答都是对应函数模型的值。`HostR ⊆ graph c_host_ok` 与 `PrhR ⊆ graph spec_process_request_header` 有 VST；`HandR`、`TgtR`、`CloseR` 是 IR08 的受信块 |
+| PC43 | `IDec` | nginx 调用方能达到的判定，读自调用方的运行，不引用 `c_req`。请求行、头部、请求体是 CC、CH 的调用方运行（`LStar`、`HStar`、`BodyAt`），其余各块取上面的关系。四种情形：HTTP/1.x 接受 `DAcc`（CH09 的交接运行）、HTTP/0.9 接受 `DAcc09`、请求行拒绝 `DRejLine`、Host 拒绝 `DRejHost` |
+| PC44 | N8c | EX-II 的 `ExE2E.nginx_c_exec_rl_ret`：在联合运行的决策缓冲区上，请求行解析器的 Clight 执行正常返回的值就是模型返回码。这是 `IDec` 请求行一块的执行级证据，只覆盖这一个缓冲区与返回码 |
+| PC45 | N8e | 头部循环由 VST 单元的 `headers_entry`、`headers_exit` 接到调用方 `HStar`；未满足的前提是 `allow_underscores`、`r->upstream` 关闭，且头部错误没有 `IDec` 情形 |
+| PC46 | N8g | 请求体由 `RbHand.kcalls_proj` 接到 `KStar`；未满足的前提是过滤器自己的记账，以及 `BodyLater` 要求的字节合法与长度上界 |
+| PC47 | `idec_graph` 的证明 | 组合规则复用 CH09（`unified_c_req`）与 CC（`line_c_req`）。各局部合同只在它出现的位置被代入，不需要整体合同。CL、UL 说明调用方用的被调合同就是已证的那些（`docs/impl-closure-map.tsv`） |
+| PC48 | `idec_graph` | 在 `LocalContracts` 下，`IDec` 的每个判定都是 `c_req early` 的判定 |
+| PC49 | `ngx_idec_profile` | 用 `IDec` 判定的连接模型 `CNStepG IDec` 在 `AllFwdableN` 上符合 nginx 组件 Profile（`PCEvidNginx.ngx_contract_profile`） |
+| — | `lc_graph`、`idec_acc09`、`idec_rej` | 各关系取函数模型时合同成立；`GET /`（HTTP/0.9）被接受，首字节为 1 的请求行被拒绝。所以 `IDec` 不空 |
+
+在 `DAcc`、`DAcc09` 中，请求起点、方法终点与方法号读自整条流上的 `RL.parse`。`CallerCompose.line_c_req` 证明这就是调用方自己的末态按已丢弃字节平移，所以没有引入新假设。
+
+## PC50：本批消除与剩余的假设
+
+**消除的。** 原 N8 中「调用组合靠阅读」的部分，现在是机器证明（N8，`closed`）。具体是三件事：
+
+- 请求行、头部、请求体三个调用方的交接；
+- 它们与 Host、处理器、`process_request_header`、目标、保活的组合；
+- 组合结果等于 `c_req`。
+
+此外，请求行、Host、头部、`process_request_header`、请求体五块的被调证据按单元逐行登记（N8a、N8b、N8d–N8g），不再合成一句。
+
+**仍是假设的。**
+
+- N8i、N8j、N8k：三个受信块，每块一个明确的合同。
+- N8h：VST 部分正确性作为执行上的关系，除请求行外靠阅读。
+- N8l（`open`）：头部循环、处理器、`process_request_header`、请求体中的拒绝，以及缓冲区上限处的等待，都没有 `IDec` 情形。真实 nginx 在这些位置的判定因此不被 `ngx_idec_profile` 覆盖，要由 N7 的可见步模拟另行处理。
+- 连接级的 N5–N7、N13：都没有动，它们是 PC-III-B2 的工作。
+
+N12 仍是 `conditional`。
 
 ## 没有做的
 
@@ -373,3 +501,5 @@ PC17 是双向的，所以「组件组合」与「联合 Profile」可以互换�
 - C 调用方与事件循环到 `CStep`：组件版的对象仍是手写连接状态机，不是 C 程序的完整符合性。PC-III-A 把缺口写成了 `Evidence` 的义务（PC40 的 N5–N7、H5–H7），没有完成其中任何一条。
 - `h_gave = false` 的配置推导：需要 `hfull` 由配置定义，以及 nginx 转发的请求头部大小上界（PC-F03）。
 - 义务集的必要性：只证了充分性，`evidence_not_necessary` 说明这组义务不是必要的。
+- `IDec` 的拒绝覆盖：头部、处理器、`process_request_header`、请求体中的拒绝（N8l）。
+- 除请求行外，各被调方的执行级结论（N8h）。

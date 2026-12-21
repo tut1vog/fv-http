@@ -1,25 +1,56 @@
 #!/usr/bin/env python3
-"""PC40: check the implementation evidence list docs/pc-evidence.tsv.
+"""PC40, PC-F06: check the implementation evidence list docs/pc-evidence.tsv.
 
-Each row is one piece of evidence or one obligation.  The kinds are kept
-apart and none is promoted to another:
+Columns: id impl scope edge obligation kind audit ref status deps trust tags.
 
-  machine     a Rocq theorem; status must be proved; every name in ref
-              must be a Theorem or Lemma of its module's source, and must
-              be in scripts/check-assumptions.sh (so its assumptions are
-              audited)
+Kinds are kept apart and none is promoted to another:
+
+  machine     a Rocq theorem; status proved; audit says which audit covers
+              it, and every name in ref must be found there and in its
+              source (see AUDITS below)
   review      a reading by hand; status assumed or open
   difftest    an empirical check; status checked or open, never proved
   assumption  an explicit premise (input domain, configuration, run
-              condition, deployment); status assumed
+              condition, trusted function model); status assumed
   open        an obligation nobody has discharged; status open
-  claim       a derived claim; its status is computed from deps: proved
-              only if every dep is proved, otherwise conditional
+  claim       a derived claim; status computed: proved only if every row
+              it rests on (deps and trust, transitively) is proved,
+              otherwise conditional
 
-Non-machine refs that look like paths must exist.  deps must name rows of
-the list and must not form a cycle.  Exit status 1 on any error.
+Two kinds of dependency are kept apart:
 
-usage: check-pc-evidence.py [--root DIR]
+  deps   logical dependency: the theorems and premises the claim is
+         derived from;
+  trust  source trust: what makes the objects of those theorems the real
+         program (hand copies checked by difftest, pinned files).
+
+A machine row may have logical deps on machine rows only.  trust may name
+difftest, review or assumption rows only.
+
+AUDITS.  "Print Assumptions" lists the axioms a Rocq statement rests on.
+It does not check that the statement's objects are the real program (that
+is what trust rows are for), it does not see a statement's own premises
+(a Record of contracts is a premise, not an axiom), and it covers only the
+statements it is run on.  So each machine row names its audit:
+
+  closed       scripts/check-assumptions.sh runs Print Assumptions on it
+               and requires "Closed under the global context"
+  e2e          implementations/nginx/e2e/Audit.v prints it and
+               tools/check-e2e.py compares with e2e/axioms.txt (VST and
+               CompCert axioms, listed)
+  unit:ID      a VST unit of implementations/nginx/proofs/ID, audited by
+               the unit build against implementations/nginx/audit-baseline.tsv
+               (audit ok, or extra: a declared extra axiom)
+
+POLICY.  A claim about a real implementation (impl with a version) must
+rest, through deps and trust, on rows carrying every required tag:
+  every such claim   init internal obs envback callee trust
+  nginx              domain config
+  haproxy            runcond writes
+A composed claim needs the union.  Deleting a row a claim needs therefore
+fails the check (scripts/test_check_pc_evidence.py).
+
+usage: check-pc-evidence.py [--root DIR] [--tsv FILE]
 """
 import argparse, csv, glob, os, re, sys
 
@@ -31,72 +62,117 @@ KINDS = {
     'open': {'open'},
     'claim': {'proved', 'conditional'},
 }
-COLS = ['id', 'impl', 'edge', 'obligation', 'kind', 'ref', 'status', 'deps']
+COLS = ['id', 'impl', 'scope', 'edge', 'obligation', 'kind', 'audit', 'ref', 'status', 'deps', 'trust', 'tags']
+TAGS = {'init', 'internal', 'obs', 'envback', 'callee', 'trust', 'domain', 'config', 'runcond', 'writes'}
+REQ_ALL = {'init', 'internal', 'obs', 'envback', 'callee', 'trust'}
+REQ_IMPL = {'nginx': {'domain', 'config'}, 'haproxy': {'runcond', 'writes'}}
 
 
-def module_file(root, mod, cache={}):
-    if mod not in cache:
-        hits = [p for p in glob.glob(os.path.join(root, '**', mod + '.v'), recursive=True)
-                if '/_build/' not in p and '/.git/' not in p]
-        cache[mod] = hits
-    return cache[mod]
+def lst(x):
+    return [] if x == '-' else x.split()
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--root', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    a = ap.parse_args()
-    root = a.root
+def find_def(files, name):
+    pat = re.compile(r'^\s*(Theorem|Lemma|Corollary)\s+' + re.escape(name) + r'\b', re.M)
+    return any(pat.search(open(p, errors='replace').read()) for p in files)
+
+
+def check(root, tsv):
     errs = []
-    with open(os.path.join(root, 'docs', 'pc-evidence.tsv'), newline='') as f:
+    with open(tsv, newline='') as f:
         rows = list(csv.reader(f, delimiter='\t'))
     if not rows or rows[0] != COLS:
-        print('error: header must be ' + '\t'.join(COLS), file=sys.stderr)
-        return 1
-    audit = open(os.path.join(root, 'scripts', 'check-assumptions.sh')).read()
+        return ['header must be ' + '\t'.join(COLS)], {}, {}
+    audit_closed = open(os.path.join(root, 'scripts', 'check-assumptions.sh')).read()
+    e2e_path = os.path.join(root, 'implementations', 'nginx', 'e2e', 'Audit.v')
+    audit_e2e = open(e2e_path).read() if os.path.exists(e2e_path) else ''
+    units = {}
+    bl = os.path.join(root, 'implementations', 'nginx', 'audit-baseline.tsv')
+    if os.path.exists(bl):
+        for line in open(bl):
+            p = line.rstrip('\n').split('\t')
+            if len(p) >= 5 and not line.startswith('#') and p[0] != 'id':
+                units[p[0]] = p[4]
+    srcs = {}
+
+    def sources(mod):
+        if mod not in srcs:
+            srcs[mod] = [p for p in glob.glob(os.path.join(root, '**', mod + '.v'), recursive=True)
+                         if '/_build/' not in p and '/.git/' not in p]
+        return srcs[mod]
+
     by_id = {}
     for n, r in enumerate(rows[1:], start=2):
         if len(r) != len(COLS):
             errs.append(f'line {n}: {len(r)} columns, expected {len(COLS)}')
             continue
         d = dict(zip(COLS, r))
-        if d['id'] in by_id:
-            errs.append(f'line {n}: duplicate id {d["id"]}')
-        by_id[d['id']] = d
+        i = d['id']
+        if i in by_id:
+            errs.append(f'line {n}: duplicate id {i}')
+        by_id[i] = d
         k, st = d['kind'], d['status']
         if k not in KINDS:
-            errs.append(f'{d["id"]}: unknown kind {k}')
+            errs.append(f'{i}: unknown kind {k}')
             continue
         if st not in KINDS[k]:
-            errs.append(f'{d["id"]}: kind {k} cannot have status {st}')
-        refs = [] if d['ref'] == '-' else d['ref'].split()
+            errs.append(f'{i}: kind {k} cannot have status {st}')
+        for t in lst(d['tags']):
+            if t not in TAGS:
+                errs.append(f'{i}: unknown tag {t}')
+        refs = lst(d['ref'])
         if k == 'machine':
+            a = d['audit']
             if not refs:
-                errs.append(f'{d["id"]}: machine row without a theorem')
+                errs.append(f'{i}: machine row without a theorem')
             for ref in refs:
                 if '.' not in ref:
-                    errs.append(f'{d["id"]}: {ref} is not Module.name')
+                    errs.append(f'{i}: {ref} is not Module.name')
                     continue
                 mod, name = ref.split('.', 1)
-                files = module_file(root, mod)
+                if a == 'closed':
+                    files = sources(mod)
+                    if not re.search(r'^Print Assumptions ' + re.escape(ref) + r'\.$', audit_closed, re.M):
+                        errs.append(f'{i}: {ref} is not in scripts/check-assumptions.sh')
+                elif a == 'e2e':
+                    files = sources(mod)
+                    if not re.search(r'^Print Assumptions (\S+\.)?' + re.escape(ref) + r'\.$', audit_e2e, re.M):
+                        errs.append(f'{i}: {ref} is not in implementations/nginx/e2e/Audit.v')
+                elif a.startswith('unit:'):
+                    u = a[5:]
+                    if units.get(u) not in ('ok', 'extra'):
+                        errs.append(f'{i}: unit {u} is not audited in implementations/nginx/audit-baseline.tsv')
+                    base = os.path.join(root, 'implementations', 'nginx', 'proofs')
+                    files = [p for p in [os.path.join(base, u, mod + '.v'), os.path.join(base, '_shared', mod + '.v')]
+                             if os.path.exists(p)]
+                else:
+                    errs.append(f'{i}: machine row with audit {a!r} (closed, e2e or unit:ID)')
+                    continue
                 if not files:
-                    errs.append(f'{d["id"]}: no source for module {mod}')
-                elif not any(re.search(r'^\s*(Theorem|Lemma)\s+' + re.escape(name) + r'\b', open(p).read(), re.M)
-                             for p in files):
-                    errs.append(f'{d["id"]}: {ref} is not a Theorem or Lemma of {mod}')
-                if not re.search(r'^Print Assumptions ' + re.escape(ref) + r'\.$', audit, re.M):
-                    errs.append(f'{d["id"]}: {ref} is not in scripts/check-assumptions.sh')
+                    errs.append(f'{i}: no source for module {mod}')
+                elif not find_def(files, name):
+                    errs.append(f'{i}: {ref} is not a Theorem or Lemma of {mod}')
         else:
+            if d['audit'] != '-':
+                errs.append(f'{i}: only machine rows have an audit')
             for ref in refs:
                 if '/' in ref and not os.path.exists(os.path.join(root, ref.split('#')[0])):
-                    errs.append(f'{d["id"]}: {ref} does not exist')
+                    errs.append(f'{i}: {ref} does not exist')
         if k == 'claim' and d['deps'] == '-':
-            errs.append(f'{d["id"]}: a claim needs deps')
-    deps = {i: ([] if d['deps'] == '-' else d['deps'].split()) for i, d in by_id.items()}
-    for i, ds in deps.items():
-        for x in ds:
+            errs.append(f'{i}: a claim needs deps')
+    deps = {i: lst(d['deps']) for i, d in by_id.items()}
+    trust = {i: lst(d['trust']) for i, d in by_id.items()}
+    for i in by_id:
+        for x in deps[i] + trust[i]:
             if x not in by_id:
                 errs.append(f'{i}: unknown dep {x}')
+        for x in trust[i]:
+            if x in by_id and by_id[x]['kind'] not in ('difftest', 'review', 'assumption'):
+                errs.append(f'{i}: trust dep {x} is a {by_id[x]["kind"]} row')
+        if by_id[i]['kind'] == 'machine':
+            for x in deps[i]:
+                if x in by_id and by_id[x]['kind'] != 'machine':
+                    errs.append(f'{i}: a machine row depends on {x} ({by_id[x]["kind"]})')
     state, order = {}, []
 
     def visit(i, path):
@@ -106,27 +182,42 @@ def main():
             errs.append('dependency cycle: ' + ' -> '.join(path + [i]))
             return
         state[i] = 1
-        for x in deps[i]:
+        for x in deps[i] + trust[i]:
             if x in by_id:
                 visit(x, path + [i])
         state[i] = 2
         order.append(i)
     for i in by_id:
         visit(i, [])
-    computed = {}
+    computed, tags = {}, {}
     for i in order:
         d = by_id[i]
+        below = [x for x in deps[i] + trust[i] if x in by_id]
+        tags[i] = set(lst(d['tags'])).union(*[tags.get(x, set()) for x in below])
         if d['kind'] == 'claim':
-            ok = all(computed.get(x) == 'proved' for x in deps[i])
-            computed[i] = 'proved' if ok else 'conditional'
+            computed[i] = 'proved' if all(computed.get(x) == 'proved' for x in below) else 'conditional'
             if d['status'] != computed[i]:
-                errs.append(f'{i}: status {d["status"]}, computed {computed[i]} from ' + ' '.join(deps[i]))
+                errs.append(f'{i}: status {d["status"]}, computed {computed[i]}')
+            if re.search(r'\d', d['impl']):
+                need = set(REQ_ALL)
+                for impl, extra in REQ_IMPL.items():
+                    if impl in d['impl']:
+                        need |= extra
+                miss = sorted(need - tags[i])
+                if miss:
+                    errs.append(f'{i}: rests on no row tagged ' + ', '.join(miss))
         else:
             computed[i] = d['status']
-            if d['kind'] == 'machine':
-                for x in deps[i]:
-                    if x in by_id and by_id[x]['kind'] != 'machine':
-                        errs.append(f'{i}: a machine row depends on {x} ({by_id[x]["kind"]})')
+    return errs, by_id, computed
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--root', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    ap.add_argument('--tsv')
+    a = ap.parse_args()
+    tsv = a.tsv or os.path.join(a.root, 'docs', 'pc-evidence.tsv')
+    errs, by_id, computed = check(a.root, tsv)
     for e in errs:
         print('error: ' + e, file=sys.stderr)
     if errs:
