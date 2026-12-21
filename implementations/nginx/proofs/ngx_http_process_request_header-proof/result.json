@@ -62,6 +62,11 @@
       "file": "theories/LinkStrncasecmp.v",
       "name": "LinkStrncasecmp.strncasecmp_in_gprog",
       "text": "Lemma strncasecmp_in_gprog RQ REG LG : In PD.ngx_strncasecmp_spec (PD.Gprog RQ REG LG)."
+    },
+    {
+      "file": "theories/LinkStrncasecmp.v",
+      "name": "LinkStrncasecmp.strncasecmp_matches_caller",
+      "text": "Theorem strncasecmp_matches_caller : In PD.ngx_strncasecmp_spec G /\\ In (fst PD.ngx_strncasecmp_spec, Gfun (Ctypes.Internal ngx_strncasecmp.f_ngx_strncasecmp)) (prog_defs ngx_strncasecmp.prog) /\\ @semax_body D.Vprog D.Gprog c ngx_strncasecmp.f_ngx_strncasecmp PD.ngx_strncasecmp_spec, where G and c are read off the type of Verif_prh_header.body_ngx_http_process_request_header RQ REG LG (MC-F01)."
     }
   ],
   "assumptions": [

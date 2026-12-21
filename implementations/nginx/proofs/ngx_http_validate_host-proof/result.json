@@ -115,6 +115,11 @@
       "file": "theories/LinkStrlow.v",
       "name": "LinkStrlow.strlow_linked",
       "text": "Theorem strlow_linked : Gprog = [ngx_pnalloc_spec; ngx_strlow_spec] /\\ Gprog_strlow = [ngx_strlow_spec] /\\ semax_body Vprog Gprog_strlow f_ngx_strlow ngx_strlow_spec."
+    },
+    {
+      "file": "theories/LinkStrlow.v",
+      "name": "LinkStrlow.strlow_matches_caller",
+      "text": "Theorem strlow_matches_caller : In ngx_strlow_spec G /\\ In (fst ngx_strlow_spec, Gfun (Ctypes.Internal f_ngx_strlow)) (prog_defs prog) /\\ @semax_body Vprog Gprog_strlow c f_ngx_strlow ngx_strlow_spec, where G and c are read off the type of body_ngx_http_validate_host (MC-F01)."
     }
   ],
   "assumptions": [

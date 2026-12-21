@@ -20,7 +20,14 @@ One row per callee contract (ideal) a ported VST unit assumes
     UNUSED;
   - status: linked (an L2 edge, or a row of main-links.tsv: MC, a body
     proof of that same Gprog entry in the unit's own environment, named by
-    an audited semax_body statement of the unit) or assumption.
+    an audited semax_body statement of the unit) or assumption.  Each
+    main-links row also names `matches` theorems (MC-F01): their audited
+    statements must say the contract is in the Gprog read off the caller's
+    own semax_body theorem (the one e2e/Link.v's CodeContracts cites), that
+    the body is the callee program's definition of the contract's
+    identifier, and that the body proof holds in the caller's environment;
+    and e2e/MainLinks.v must cite exactly the theorem and matches names of
+    main-links.tsv (MC-F02).
 
 A unit's VST theorem says the C body computes its function model
 *assuming* the unit's callee contracts (its Gprog), so the C-level reading
@@ -50,6 +57,20 @@ BRIDGE_UNIT = {
 }
 
 
+def strip_comments(s):
+    out, depth, i = [], 0, 0
+    while i < len(s):
+        if s.startswith("(*", i):
+            depth += 1; i += 2
+        elif s.startswith("*)", i) and depth:
+            depth -= 1; i += 2
+        else:
+            if not depth:
+                out.append(s[i])
+            i += 1
+    return "".join(out)
+
+
 def lemma_sets():
     src = open(os.path.join(REPO, "scripts", "impl-deps.py"), encoding="utf-8").read()
     def keys(name):
@@ -73,15 +94,44 @@ def compute():
     links = {}
     for r in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv"), encoding="utf-8"), delimiter="\t"):
         links[(r["caller"], r["ideal"])] = (r["edge"], r["level"])
+    tags = {l.split("\t")[0].strip(): l.split("\t")[1].strip()
+            for l in open(os.path.join(ROOT, "e2e", "units.txt"), encoding="utf-8")
+            if l.strip() and not l.startswith("#")}
+    link_v = strip_comments(open(os.path.join(ROOT, "e2e", "Link.v"), encoding="utf-8").read())
+    cc = re.search(r"Definition CodeContracts.*?exact", link_v, re.S).group(0)
+    caller_body = {tags[t]: n for t, n in re.findall(r"type of @?NginxFV\.(\w+)\.\w+\.(\w+)", cc)}
+    cited = {(tags[t], m + "." + n) for t, m, n in
+             re.findall(r"NginxFV\.(\w+)\.(Link\w*)\.(\w+)",
+                        strip_comments(open(os.path.join(ROOT, "e2e", "MainLinks.v"), encoding="utf-8").read()))}
+    listed = set()
     ml = [l for l in open(os.path.join(ROOT, "main-links.tsv"), encoding="utf-8") if not l.startswith("#")]
     for r in csv.DictReader(ml, delimiter="\t"):
         j = json.load(open(os.path.join(ROOT, "proofs", r["unit"], "result.json"), encoding="utf-8"))
-        t = {x["name"]: x.get("text", "") for x in j.get("statements", [])}.get(r["theorem"], "")
+        stmts = {x["name"]: x.get("text", "") for x in j.get("statements", [])}
+        t = stmts.get(r["theorem"], "")
         if "semax_body" not in t:
             sys.exit(f"contract-matrix: main-links {r['id']}: {r['theorem']} is not an audited semax_body statement of {r['unit']}")
+        # MC-F01: the matches theorems tie the closure to the caller's own semax_body theorem.
+        fn = re.match(r"nginx/(.+?)-ideal", r["ideal"]).group(1)
+        ms = [m for m in r["matches"].split(";") if m]
+        if not ms:
+            sys.exit(f"contract-matrix: main-links {r['id']}: no matches theorem (MC-F01)")
+        for k, m in enumerate(ms):
+            mt = stmts.get(m, "")
+            need = ["In ", "prog_defs", "semax_body", "read off the type of"]
+            if k == 0:
+                need += ["f_" + fn, fn + "_spec", caller_body[r["unit"]]]
+            for w in need:
+                if w not in mt:
+                    sys.exit(f"contract-matrix: main-links {r['id']}: matches {m} (audited statement of {r['unit']}) does not mention {w!r} (MC-F01)")
+        listed |= {(r["unit"], r["theorem"])} | {(r["unit"], m) for m in ms}
         if (r["unit"], r["ideal"]) in links:
             sys.exit(f"contract-matrix: main-links {r['id']}: {r['ideal']} of {r['unit']} is already a call edge")
         links[(r["unit"], r["ideal"])] = (r["id"], "MC")
+    # MC-F02: e2e/MainLinks.v cites exactly the theorems main-links.tsv lists.
+    if cited != listed:
+        sys.exit("contract-matrix: e2e/MainLinks.v and main-links.tsv differ (MC-F02): only in MainLinks.v "
+                 f"{sorted(cited - listed)}, only in main-links.tsv {sorted(listed - cited)}")
     rows = []
     lines = [l for l in open(os.path.join(ROOT, "callee-contracts.tsv"), encoding="utf-8") if not l.startswith("#")]
     for r in csv.DictReader(lines, delimiter="\t"):

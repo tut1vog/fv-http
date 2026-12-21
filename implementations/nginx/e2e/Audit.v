@@ -1,7 +1,8 @@
 (** Run by tools/build-e2e.sh after the build: the axioms the end-to-end
     theorems rest on, checked by tools/check-e2e-audit.py against
     e2e/axioms.txt. *)
-From FvNgxE2E Require Link Joint MainLinks.
+From FvNgxE2E Require Link Joint MainLinks SatE2E.
 Print Assumptions FvNgxE2E.Link.nginx_c_no_smuggle.
 Print Assumptions FvNgxE2E.Joint.nginx_c_sat.
 Print Assumptions FvNgxE2E.MainLinks.nginx_c_no_smuggle_mc.
+Print Assumptions FvNgxE2E.SatE2E.nginx_c_sat_mem.

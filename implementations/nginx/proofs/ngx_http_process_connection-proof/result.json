@@ -83,6 +83,21 @@
       "file": "theories/LinkStrcasestrn.v",
       "name": "LinkStrcasestrn.strncasecmp_in_strn_gprog",
       "text": "Lemma strncasecmp_in_strn_gprog : In S.ngx_strncasecmp_spec S.Gprog."
+    },
+    {
+      "file": "theories/LinkHl.v",
+      "name": "LinkHl.hl_matches_caller",
+      "text": "Theorem hl_matches_caller : In ngx_http_process_header_line_spec G /\\ In (fst ngx_http_process_header_line_spec, Gfun (Ctypes.Internal f_ngx_http_process_header_line)) (prog_defs prog) /\\ @semax_body Vprog (Gprog Rq) c f_ngx_http_process_header_line ngx_http_process_header_line_spec, where G and c are read off the type of Verif_conn.body_ngx_http_process_connection Rq (MC-F01)."
+    },
+    {
+      "file": "theories/LinkStrcasestrn.v",
+      "name": "LinkStrcasestrn.strcasestrn_matches_caller",
+      "text": "Theorem strcasestrn_matches_caller : In H.ngx_strcasestrn_spec G /\\ In (fst H.ngx_strcasestrn_spec, Gfun (Ctypes.Internal ngx_string_strn.f_ngx_strcasestrn)) (prog_defs ngx_string_strn.prog) /\\ @semax_body S.Vprog S.Gprog c ngx_string_strn.f_ngx_strcasestrn H.ngx_strcasestrn_spec, where G and c are read off the type of Verif_conn.body_ngx_http_process_connection Rq (MC-F01)."
+    },
+    {
+      "file": "theories/LinkStrcasestrn.v",
+      "name": "LinkStrcasestrn.strncasecmp_strn_matches_caller",
+      "text": "Theorem strncasecmp_strn_matches_caller : In S.ngx_strncasecmp_spec G /\\ In (fst S.ngx_strncasecmp_spec, Gfun (Ctypes.Internal ngx_strncasecmp.f_ngx_strncasecmp)) (prog_defs ngx_strncasecmp.prog) /\\ @semax_body N.Vprog N.Gprog c ngx_strncasecmp.f_ngx_strncasecmp S.ngx_strncasecmp_spec, where G and c are read off the type of body_strcasestrn_caller_env (MC-F01)."
     }
   ],
   "assumptions": [

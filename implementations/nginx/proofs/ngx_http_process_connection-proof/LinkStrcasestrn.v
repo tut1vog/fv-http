@@ -28,6 +28,7 @@ Require Import compcert.common.Linking.
 From NginxFV Require Import LinkProg LibcGeneral SpecStrn.
 From NginxFV Require HdrDefs StrnDefs StrncasecmpDefs Verif_strcasestrn Verif_strncasecmp
   ngx_http_header_handlers ngx_string_strn ngx_strncasecmp.
+From NginxFV Require Verif_conn.
 Module H := HdrDefs.
 Module S := StrnDefs.
 Module N := StrncasecmpDefs.
@@ -122,3 +123,41 @@ Proof. unfold H.Gprog. simpl. repeat (first [left; reflexivity | right]). Qed.
 
 Lemma strncasecmp_in_strn_gprog : In S.ngx_strncasecmp_spec S.Gprog.
 Proof. unfold S.Gprog. simpl. repeat (first [left; reflexivity | right]). Qed.
+
+(** MC-F01: the closure matches the caller.  The caller's [Gprog] [G] and
+    composite environment [c] are read off the caller's own [semax_body]
+    theorem (no restatement): the contract is an entry of [G], the body
+    proved is the callee program's definition of the contract's
+    identifier, and the body proof holds in [c]. *)
+Section F01.
+Context {XR : Type} (Rq : XR -> mpred).
+Theorem strcasestrn_matches_caller :
+  ltac:(let t := type of (Verif_conn.body_ngx_http_process_connection Rq) in
+        lazymatch t with @semax_body _ ?G ?c _ _ =>
+          exact (In H.ngx_strcasestrn_spec G /\
+                 In (fst H.ngx_strcasestrn_spec, Gfun (Ctypes.Internal ngx_string_strn.f_ngx_strcasestrn))
+                    (prog_defs ngx_string_strn.prog) /\
+                 @semax_body S.Vprog S.Gprog c ngx_string_strn.f_ngx_strcasestrn H.ngx_strcasestrn_spec) end).
+Proof.
+  split; [|split].
+  - unfold H.Gprog. simpl. repeat (first [left; reflexivity | right]).
+  - simpl. repeat (first [left; reflexivity | right]).
+  - exact body_strcasestrn_caller_env.
+Qed.
+End F01.
+
+(** The caller of [ngx_strncasecmp] here is [ngx_strcasestrn]'s body, as
+    placed in this unit's environment by [body_strcasestrn_caller_env]. *)
+Theorem strncasecmp_strn_matches_caller :
+  ltac:(let t := type of body_strcasestrn_caller_env in
+        lazymatch t with @semax_body _ ?G ?c _ _ =>
+          exact (In S.ngx_strncasecmp_spec G /\
+                 In (fst S.ngx_strncasecmp_spec, Gfun (Ctypes.Internal ngx_strncasecmp.f_ngx_strncasecmp))
+                    (prog_defs ngx_strncasecmp.prog) /\
+                 @semax_body N.Vprog N.Gprog c ngx_strncasecmp.f_ngx_strncasecmp S.ngx_strncasecmp_spec) end).
+Proof.
+  split; [|split].
+  - unfold S.Gprog. simpl. repeat (first [left; reflexivity | right]).
+  - simpl. repeat (first [left; reflexivity | right]).
+  - exact body_strncasecmp_strn_env.
+Qed.

@@ -14,7 +14,13 @@
       restated): [ngx_strlow] (Host), [ngx_http_process_header_line] and
       [ngx_strcasestrn] with its callee [ngx_strncasecmp] (Conn),
       [ngx_strncasecmp] for [ngx_http_process_request_header] (Prh) and for
-      [ngx_http_proxy_create_request] (Pcr), each with its [In ... Gprog].
+      [ngx_http_proxy_create_request] (Pcr), each with its [*_matches_caller]
+      (MC-F01): the caller's [Gprog] and composite environment are read
+      off the caller's own [semax_body] theorem, the one [code_contracts]
+      cites, and the contract is in that [Gprog], the body is the callee
+      program's definition of the contract's identifier, and the body proof
+      holds in that environment.  tools/contract-matrix.py checks that this
+      file cites exactly the theorems of [main-links.tsv] (MC-F02).
     - [nginx_c_no_smuggle_mc]: [Link.nginx_c_no_smuggle] and [MainLinks]
       in one statement; tools/check-e2e.py --audit checks its axioms. *)
 
@@ -28,29 +34,29 @@ From FvNgxE2E Require Link.
 
 Definition MainLinks : Prop :=
   ltac:(let a := type of NginxFV.Host.LinkStrlow.strlow_linked in
+        let a' := type of NginxFV.Host.LinkStrlow.strlow_matches_caller in
         let b := type of @NginxFV.Conn.LinkHl.hl_linked in
+        let b' := type of @NginxFV.Conn.LinkHl.hl_matches_caller in
         let c := type of NginxFV.Conn.LinkStrcasestrn.body_strcasestrn_caller_env in
-        let c' := type of @NginxFV.Conn.LinkStrcasestrn.strcasestrn_in_gprog in
-        let d := type of NginxFV.Conn.LinkStrcasestrn.body_strncasecmp_strn_env in
-        let d' := type of NginxFV.Conn.LinkStrcasestrn.strncasecmp_in_strn_gprog in
+        let c' := type of @NginxFV.Conn.LinkStrcasestrn.strcasestrn_matches_caller in
+        let c'' := type of NginxFV.Conn.LinkStrcasestrn.strncasecmp_strn_matches_caller in
         let e := type of NginxFV.Prh.LinkStrncasecmp.body_strncasecmp_caller_env in
-        let e' := type of NginxFV.Prh.LinkStrncasecmp.strncasecmp_in_gprog in
+        let e' := type of NginxFV.Prh.LinkStrncasecmp.strncasecmp_matches_caller in
         let f := type of NginxFV.Pcr.LinkStrncasecmpPcr.body_strncasecmp_pcr_env in
-        let f' := type of NginxFV.Pcr.LinkStrncasecmpPcr.strncasecmp_in_gprog in
-        exact (a /\ b /\ (c /\ c') /\ (d /\ d') /\ (e /\ e') /\ (f /\ f'))).
+        let f' := type of NginxFV.Pcr.LinkStrncasecmpPcr.strncasecmp_matches_caller in
+        exact ((a /\ a') /\ (b /\ b') /\ (c /\ c' /\ c'') /\ (e /\ e') /\ (f /\ f'))).
 
 Theorem main_links : MainLinks.
 Proof.
-  exact (conj NginxFV.Host.LinkStrlow.strlow_linked
-        (conj (@NginxFV.Conn.LinkHl.hl_linked)
+  exact (conj (conj NginxFV.Host.LinkStrlow.strlow_linked NginxFV.Host.LinkStrlow.strlow_matches_caller)
+        (conj (conj (@NginxFV.Conn.LinkHl.hl_linked) (@NginxFV.Conn.LinkHl.hl_matches_caller))
         (conj (conj NginxFV.Conn.LinkStrcasestrn.body_strcasestrn_caller_env
-                    (@NginxFV.Conn.LinkStrcasestrn.strcasestrn_in_gprog))
-        (conj (conj NginxFV.Conn.LinkStrcasestrn.body_strncasecmp_strn_env
-                    NginxFV.Conn.LinkStrcasestrn.strncasecmp_in_strn_gprog)
+              (conj (@NginxFV.Conn.LinkStrcasestrn.strcasestrn_matches_caller)
+                    NginxFV.Conn.LinkStrcasestrn.strncasecmp_strn_matches_caller))
         (conj (conj NginxFV.Prh.LinkStrncasecmp.body_strncasecmp_caller_env
-                    NginxFV.Prh.LinkStrncasecmp.strncasecmp_in_gprog)
+                    NginxFV.Prh.LinkStrncasecmp.strncasecmp_matches_caller)
               (conj NginxFV.Pcr.LinkStrncasecmpPcr.body_strncasecmp_pcr_env
-                    NginxFV.Pcr.LinkStrncasecmpPcr.strncasecmp_in_gprog)))))).
+                    NginxFV.Pcr.LinkStrncasecmpPcr.strncasecmp_matches_caller))))).
 Qed.
 
 Definition NginxCMain : Prop :=

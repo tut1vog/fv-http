@@ -116,6 +116,11 @@
       "file": "theories/LinkReqLine.v",
       "name": "LinkReqLine.body_parse_shared_env",
       "text": "Corollary body_parse_shared_env rec CONF : @semax_body P.Vprog P.Gprog ShimEnv.CompSpecs ngx_http_parse_request_line.f_ngx_http_parse_request_line (D.parse_spec rec CONF)."
+    },
+    {
+      "file": "theories/SatParseLine.v",
+      "name": "SatParseLine.rl_pre_sat",
+      "text": "Zlength s + 1 < Ptrofs.modulus -> SatPre (rl_Pre (sat_x s)), where rl_Pre is the Pre of ngx_http_parse_request_line_spec read off the funspec and sat_x s = (Ews, Ews, Ews, Ews, sat_req, sat_b, sat_buf, s, Zlength s + 1, 0, fresh, fx0, gv) in the initial memory of the witness program sat_prog s (SAT06, SAT-B)"
     }
   ],
   "assumptions": [
