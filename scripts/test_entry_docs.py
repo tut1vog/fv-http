@@ -24,7 +24,8 @@ class Repo:
         os.makedirs(os.path.join(tmp, "docs/entry"))
         for d in ed.DOCS:
             self.write(d, "# empty\n")
-        self.write("README.md", DOC)
+        self.write("docs/results.md", DOC)
+        self.write("README.md", "# hand-written\n")
 
     def write(self, rel, text):
         p = os.path.join(self.root, rel)
@@ -60,19 +61,19 @@ class Generate(unittest.TestCase):
     def test_order_by_key_then_file(self):
         self.r.write("docs/entry/b.md", "comment\n<!-- entry lst 200 -->\n- b200\n\n<!-- entry lst 100 -->\n- b100\n")
         self.r.write("docs/entry/a.md", "<!-- entry lst 200 -->\n- a200\n  continued\n\n\n")
-        self.assertEqual(ed.generate(self.r.root), ["README.md"])
-        self.assertEqual(self.r.read("README.md"), DOC.replace("- stale", "- b100\n- a200\n  continued\n- b200"))
+        self.assertEqual(ed.generate(self.r.root), ["docs/results.md"])
+        self.assertEqual(self.r.read("docs/results.md"), DOC.replace("- stale", "- b100\n- a200\n  continued\n- b200"))
         self.assertEqual(ed.generate(self.r.root, check=True), [])
 
     def test_leading_blank_lines_kept(self):
         self.r.write("docs/entry/a.md", "<!-- entry lst 1 -->\n- one\n<!-- entry lst 2 -->\n\n- two\n")
         ed.generate(self.r.root)
-        self.assertIn("- one\n\n- two\n<!-- END", self.r.read("README.md"))
+        self.assertIn("- one\n\n- two\n<!-- END", self.r.read("docs/results.md"))
 
     def test_check_does_not_write(self):
         self.r.write("docs/entry/a.md", "<!-- entry lst 1 -->\n- new\n")
-        self.assertEqual(ed.generate(self.r.root, check=True), ["README.md"])
-        self.assertEqual(self.r.read("README.md"), DOC)
+        self.assertEqual(ed.generate(self.r.root, check=True), ["docs/results.md"])
+        self.assertEqual(self.r.read("docs/results.md"), DOC)
         self.assertEqual(run("--root", self.r.root, "generate", "--check"), 1)
 
     def test_errors(self):
@@ -87,7 +88,7 @@ class Generate(unittest.TestCase):
                 with self.assertRaises(ed.Error) as cm:
                     ed.generate(self.r.root)
                 self.assertIn(what, str(cm.exception))
-                self.assertEqual(self.r.read("README.md"), DOC)
+                self.assertEqual(self.r.read("docs/results.md"), DOC)
 
     def test_region_without_fragments(self):
         self.r.write("docs/entry/a.md", "nothing here\n")
@@ -100,9 +101,37 @@ class Generate(unittest.TestCase):
                     DOC.replace("END entry lst", "END entry other"),
                     DOC + "<!-- BEGIN entry lst -->\n<!-- END entry lst -->\n"):
             with self.subTest(bad=bad):
-                self.r.write("README.md", bad)
+                self.r.write("docs/results.md", bad)
                 with self.assertRaises(ed.Error):
                     ed.generate(self.r.root)
+
+
+class Readme(unittest.TestCase):
+    """README.md is written by hand: no generated region, bounded length."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.r = Repo(self.tmp.name)
+        self.r.write("docs/entry/a.md", "<!-- entry lst 1 -->\n- one\n")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_hand_written_readme_passes(self):
+        self.assertEqual(ed.generate(self.r.root), ["docs/results.md"])
+        self.assertEqual(self.r.read("README.md"), "# hand-written\n")
+
+    def test_region_in_readme_fails(self):
+        self.r.write("README.md", DOC)
+        with self.assertRaises(ed.Error):
+            ed.generate(self.r.root)
+        self.assertEqual(self.r.read("docs/results.md"), DOC)   # nothing written
+
+    def test_long_readme_fails(self):
+        self.r.write("README.md", "字" * (ed.README_MAX + 1))
+        with self.assertRaises(ed.Error):
+            ed.generate(self.r.root, check=True)
+        self.r.write("README.md", "字" * ed.README_MAX)
+        ed.generate(self.r.root, check=True)
 
 
 class PullRequest(unittest.TestCase):
@@ -121,21 +150,21 @@ class PullRequest(unittest.TestCase):
 
     def test_fragment_edit_passes(self):
         self.r.write("docs/entry/a.md", "<!-- entry lst 1 -->\n- one, edited\n")
-        self.r.write("README.md", self.r.read("README.md").replace("tail", "tail, edited outside"))
+        self.r.write("docs/results.md", self.r.read("docs/results.md").replace("tail", "tail, edited outside"))
         self.r.commit("pr")
         self.assertEqual(ed.check_pr(self.r.root, "main"), [])
 
     def test_hand_edit_fails_and_reset_restores(self):
-        base = self.r.read("README.md")
+        base = self.r.read("docs/results.md")
         self.r.git("checkout", "-qb", "pr")
         self.r.write("docs/entry/a.md", "<!-- entry lst 1 -->\n- one, edited\n")
         ed.generate(self.r.root)                       # the generated text committed by mistake
-        self.r.write("README.md", self.r.read("README.md").replace("tail", "tail, edited outside"))
+        self.r.write("docs/results.md", self.r.read("docs/results.md").replace("tail", "tail, edited outside"))
         self.r.commit("pr")
-        self.assertEqual(ed.check_pr(self.r.root, "main"), ["README.md: region lst"])
+        self.assertEqual(ed.check_pr(self.r.root, "main"), ["docs/results.md: region lst"])
         self.assertEqual(run("--root", self.r.root, "check-pr", "--base", "main"), 1)
-        self.assertEqual(ed.reset(self.r.root, "main"), ["README.md"])
-        self.assertEqual(self.r.read("README.md"), base.replace("tail", "tail, edited outside"))
+        self.assertEqual(ed.reset(self.r.root, "main"), ["docs/results.md"])
+        self.assertEqual(self.r.read("docs/results.md"), base.replace("tail", "tail, edited outside"))
         self.assertEqual(ed.check_pr(self.r.root, "main"), [])
 
     def test_new_region_is_not_a_hand_edit(self):
@@ -157,7 +186,7 @@ class PullRequest(unittest.TestCase):
         self.r.git("merge", "-q", "--no-edit", "pr")  # no conflict: different files
         self.assertEqual(ed.check_pr(self.r.root, "HEAD^1"), [])
         ed.generate(self.r.root)
-        self.assertIn("- one\n- two\n- three\n", self.r.read("README.md"))
+        self.assertIn("- one\n- two\n- three\n", self.r.read("docs/results.md"))
 
 
 class Repository(unittest.TestCase):

@@ -3,7 +3,7 @@
 本文是 fv-http 全部研究线的统一定理索引，只收主要结论，不收辅助引理。每条都是关于模型的定理；它们推到真实程序时的等级见 [`assurance.md`](assurance.md)，前提的性质见 [`limitations.md`](limitations.md)，研究线之间的关系见 [`architecture.md`](architecture.md)。
 
 - `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`、`check-sd.sh`、`check-da.sh`、`check-es.sh`、`check-ip.sh`、`check-ps.sh` 逐条 `Print Assumptions`）。
-- 表中每个 `模块.名字` 由 `scripts/check-readme-theorems.py` 在 CI 中核对：名字必须在该模块中有定义。附录 A 的 `coq` 代码块与 README 中的陈述，由同一脚本与源码逐条比对。
+- 表中每个 `模块.名字` 由 `scripts/check-readme-theorems.py` 在 CI 中核对：名字必须在该模块中有定义。附录 A 的 `coq` 代码块与 README、[`results.md`](results.md) 中的陈述，由同一脚本与源码逐条比对。
 - 「条件」一列写定理的实质前提。写「—」的是无前提的结论或具体实例；完整陈述以源码为准。
 
 <!-- BEGIN entry theorems-lines -->
@@ -1136,9 +1136,25 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSCross.h2_id_coagree`、`h2_cobs_coagree`、`h2_length`、`h2_monotone` | HTTP/2：接受的请求相同；content-length 与 DATA 总长一致；更严 profile 只拒绝更多 | `h2_monotone`：`mp_le p q` |
 | `PSCross.h3_sub_h2`、`h3_id_coagree`、`h3_length`、`h3_monotone`、`h3_h2_cross` | HTTP/3 是 HTTP/2 的子集读方，继承一致性与长度一致；与 HTTP/2 在任意 profile 下接受同一输入时请求相同 | `h3_monotone`：`mp_le p q` |
 | `PSCross.downgrade_cobs` | HTTP/2 请求翻译后由任意 HTTP/1.1 profile 读出一个请求，剩余字节不变；目标保持 `:path` 时共同观察相同 | `tp_body t = BfClFromData`、`h1_ok t q` |
-| `PSCross.factor_expressible`、`h1_boundary_unrep`、`h2_stream_unrep`、`h2_authority_unrep` | 共同观察的函数都可表达；连接位置、流标识、`:authority` 不可表达 | 可实现行为：某 profile 接受的消息 |
+| `PSCross.factor_expressible`、`h1_boundary_unrep`、`h2_stream_unrep`、`h2_authority_unrep` | 共同观察的函数都可表达；连接位置、流标识、`:authority` 不可表达 | 可实现行为：某 profile 接受的消息；流标识用扩展载体 `RealS`，不含连接级可实现性 |
 | `PSCross.h3_mp_ok_strict`、`h1_get_ok`、`h2_get_ok`、`h3_get_ok`、`common_instance` | 三个读方族非空，所选输入上共同观察均为 `(GET, /, ε)` | — |
 | `PSCross.h3_not_above_h2_delivery` | 同一符合 RFC 9114 的 profile、同一输入，HTTP/2 接受而 HTTP/3 拒绝 | — |
+
+## 22. 协议安全基础 PS-IV-B（PS111–PS120）
+
+见 [`ps-v12.md`](ps-v12.md)。读方族与 `CoAgree` 沿用 `PSCross`；每行写明变化的参数。
+
+| 定理 | 结论 | 可变参数 / 条件 |
+| --- | --- | --- |
+| `PSFrame.const_coagree`、`only_rejects_coagree` | 固定函数平凡一致；只拒绝的读方族共同接受一致 | `OnlyRejects rd base` |
+| `PSFrame.h1_below_lenient`、`h1_rest_coagree` | HTTP/1.1 每种读法都是 `lenient` 的读法；共同接受时剩余字节与已消费长度相同 | profile |
+| `PSFrame.h2_frames_only_rejects`、`h2_frames_coagree`、`h2_units_coagree`、`h2_stream_coagree` | HTTP/2 帧、单元序列、单流消息在共同接受时相同 | 帧大小上限、填充校验；流 id 固定 |
+| `PSFrame.h2_scan_read_iff`、`h2_scan_coagree` | 干净帧扫描接受的帧相同 | `SETTINGS_MAX_FRAME_SIZE`；续帧状态固定 |
+| `PSFrame.h2_frames_fuel_consumed`、`h2_frames_consumed`、`h2_frames_fuel_declared`、`h2_frames_declared` | 接受输入的长度等于各帧 9 字节帧头加载荷之和；每帧载荷长度通过接收方上限 | — |
+| `PSFrame.h3_scan_end_free`、`h3_frames_only_rejects`、`h3_frames_coagree` | HTTP/3 接受的帧与结束标志、角色、流类型无关 | 角色、流类型、结束标志 |
+| `PSFrame.h3_scan_fuel_consumed`、`h3_frames_consumed` | 每帧至少 2 字节帧头，载荷总长不超过输入 | — |
+| `PSFrame.h2_full_coagree`、`h3_full_coagree` | 帧层组合消息层：共同接受时整个请求相同 | 字段段解码器固定；HTTP/3 结束标志固定 |
+| `PSFrame.h2_demo_ok`、`h3_demo_ok` | 两协议帧层与组合读方非空，共同观察 `(GET, /, ε)` | 占位解码器 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The entry documents are assembled from per-research-line fragments.
 
-README.md and the five entry documents under docs/ have regions
+docs/results.md and the five entry documents under docs/ have regions
 
     <!-- BEGIN entry REGION -->
     ...
@@ -17,6 +17,12 @@ is
 with its trailing blank lines dropped (leading ones are kept).  KEY is an
 integer; blocks with equal keys go in fragment-file name order.  Text in a
 fragment file before its first marker is a comment and is ignored.
+
+README.md has no generated region: it is a hand-maintained summary and
+changes only when the project's positioning, core contributions or major
+conclusions change, never because a research line adds results.
+`generate` fails if README.md gains a region or grows past README_MAX
+characters, so the home page cannot drift back into a results list.
 
 Each research line owns one fragment file, so two branches that update
 different lines touch different files and cannot conflict there.  A pull
@@ -36,9 +42,11 @@ Commands (run from anywhere):
 import argparse, os, re, subprocess, sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-DOCS = ["README.md", "docs/architecture.md", "docs/theorems.md",
+DOCS = ["docs/results.md", "docs/architecture.md", "docs/theorems.md",
         "docs/limitations.md", "docs/roadmap.md", "docs/theory-guide.md"]
 FRAG_DIR = "docs/entry"
+README = "README.md"
+README_MAX = 5000                     # characters, not bytes
 
 BLOCK = re.compile(r"^<!-- entry ([a-z0-9-]+) (\d+) -->$")
 BEGIN = re.compile(r"^<!-- BEGIN entry ([a-z0-9-]+) -->$")
@@ -124,7 +132,23 @@ def assemble(text, where, frags, seen):
     return "\n".join(out)
 
 
+def check_readme(root=ROOT):
+    p = os.path.join(root, README)
+    if not os.path.exists(p):
+        return
+    with open(p, encoding="utf-8") as f:
+        text = f.read()
+    for line in text.split("\n"):
+        if BEGIN.match(line) or END.match(line) or BLOCK.match(line):
+            raise Error(f"{README} is maintained by hand and has no generated region; "
+                        f"put research results in docs/results.md (via {FRAG_DIR}/)")
+    if len(text) > README_MAX:
+        raise Error(f"{README} has {len(text)} characters, more than {README_MAX}; "
+                    "move detail to docs/results.md or another topic document")
+
+
 def generate(root=ROOT, check=False):
+    check_readme(root)
     frags = read_fragments(root)
     seen, new = set(), {}
     for doc in DOCS:

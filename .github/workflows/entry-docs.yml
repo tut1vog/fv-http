@@ -1,6 +1,6 @@
 name: entry-docs
-# After a merge, rewrite the generated regions of README.md and the entry
-# documents from docs/entry/ and commit them to main (docs/entry/README.md,
+# After a merge, rewrite the generated regions of docs/results.md and the
+# entry documents from docs/entry/ and commit them to main (docs/entry/README.md,
 # docs/ci.md §9).  Pull requests never commit these regions, so branches of
 # different research lines do not conflict there.  The push uses
 # GITHUB_TOKEN and so starts no other workflow: the text it commits is the
@@ -11,7 +11,7 @@ on:
     paths:
       - 'docs/entry/**'
       - 'scripts/entry-docs.py'
-      - 'README.md'
+      - 'docs/results.md'
       - 'docs/architecture.md'
       - 'docs/theorems.md'
       - 'docs/limitations.md'

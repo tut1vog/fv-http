@@ -1,14 +1,14 @@
 <!-- 定义充分性 DA：入口文档中属于这条研究线的片段。
      scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
 
-<!-- entry readme-results 200 -->
-- **定义充分性（DA）。** 从不引用 SD 定义的五个独立安全原则出发，在共享载体上重新推出 SD 的判定，并给出每个前提必要性的反例。独立的事件表示在 H1、H2、H3 上都与 SD 载体一致（`DAAbs.evsafe_iff`、`DAMux.msafe_iff`、`DAH3Obs.h3_obs_equal`）。对外部文献（RFC 9112、CWE-444、PortSwigger、T-Reqs 等）：SD 刻画的是现象层；`BoundaryViolation` 恰好分解为三种文献读法（`DAExternal.bv_iff_readings`），其中 ¬`HopSI` 与多数现象层定义有条件对应，¬`Exclusive` 是 SD 主动引入的身份唯一性扩展（[`docs/da-external-v2.md`](docs/da-external-v2.md)）。
+<!-- entry results-main 200 -->
+- **定义充分性（DA）。** 从不引用 SD 定义的五个独立安全原则出发，在共享载体上重新推出 SD 的判定，并给出每个前提必要性的反例。独立的事件表示在 H1、H2、H3 上都与 SD 载体一致（`DAAbs.evsafe_iff`、`DAMux.msafe_iff`、`DAH3Obs.h3_obs_equal`）。对外部文献（RFC 9112、CWE-444、PortSwigger、T-Reqs 等）：SD 刻画的是现象层；`BoundaryViolation` 恰好分解为三种文献读法（`DAExternal.bv_iff_readings`），其中 ¬`HopSI` 与多数现象层定义有条件对应，¬`Exclusive` 是 SD 主动引入的身份唯一性扩展（[`docs/da-external-v2.md`](da-external-v2.md)）。
 
-<!-- entry readme-proved 600 -->
+<!-- entry results-proved 600 -->
   - DA01–DA80；
 
-<!-- entry readme-conditional 500 -->
-- SD 定义刻画现实中的走私（O2）：DA 给出与部分外部定义的条件对应（C 级），读法本身需要专家审阅，可能永久保留为外部义务。DA01–DA80 已闭合并进入维护状态，但这不等于 O2 全部闭合（见 [`docs/da-external-v2.md`](docs/da-external-v2.md) 第 10 节）。
+<!-- entry results-conditional 500 -->
+- SD 定义刻画现实中的走私（O2）：DA 给出与部分外部定义的条件对应（C 级），读法本身需要专家审阅，可能永久保留为外部义务。DA01–DA80 已闭合并进入维护状态，但这不等于 O2 全部闭合（见 [`docs/da-external-v2.md`](da-external-v2.md) 第 10 节）。
 
 <!-- entry roadmap-done 800 -->
 | 定义充分性 DA（DA01–DA80） | 已闭合，进入维护状态，不开启 DA81；剩余义务：O2.3（按来源开放）、O2.4（部分成立，关联 O11）、O2-r（外部审阅）、O-a′（主问题已在 ES v9 分层解决，余项留在 ES）、O-d 与 O-e（延后）。只有新的定义争议、外部审阅反馈或其他分支发现基本假设不成立时才重新开启 | [`da-external-v2.md`](da-external-v2.md) 第 10 节 |

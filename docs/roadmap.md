@@ -2,6 +2,8 @@
 
 本文列出可以继续推进的方向，按「提高已有结论的证据强度」和「扩大理论覆盖」两类组织。每一项对应 [`limitations.md`](limitations.md) 中的一条局限。这里只列方向，不承诺顺序；各研究线可以并行。
 
+**长期目标。** 建立机器可验证的 HTTP 安全理论基础，使它对协议设计、实现验证、安全评估与独立的安全研究具有现实价值：让每条结论的适用范围、证明前提与局限都明确可查，让模型中的见证与证明不出的地方成为安全专家寻找潜在问题的线索。现实价值通过理论成果实现，漏洞挖掘、复现与利用研究不在本仓库范围内（[`limitations.md`](limitations.md) 第 1 节）。
+
 ## 1. 已完成的阶段
 
 <!-- BEGIN entry roadmap-done -->
@@ -82,7 +84,8 @@
 | 协议安全基础 PS-III-D2（PS91–PS100） | 完成：PS-F19（`Total` 与送达的区分）、PS-F20（不依赖 `qwrite` 可判定相等）；消息流前置条件 `StreamPre` 与 `PolicyPres`；流级最弱条件的充分性、必要性、最大性与唯一性；`Integ` 与关系 `WLP` 的连接；逐消息可分解的充要条件（全域与输入域）；完整交付与前缀交付；Host 链实例；任意流谓词、逐消息谓词与字段策略三种表达类；最弱性评价矩阵。PS-Open-14 在流层解决 | [`ps-v10.md`](ps-v10.md) |
 | 协议安全基础 PS-III-FINAL（PS-III-F01–F07，PS-F21、PS-F22） | 完成：PS-III 闭合并独立冻结（`ps-freeze.py --set iii`）；PS41–PS100 核心定理与依赖图；系统组合总矩阵；Q1–Q6 的回答；K03、K09、K17、K18 组合相关部分的最终评价；证据等级与假设审计；开放问题 PS-Open-01–18 整理与归属 | [`ps-iii.md`](ps-iii.md) |
 | 协议安全基础 PS-IV-A（PS101–PS110，PS-F23、PS-F24） | 完成：PS-F23（原样转发的保持与继承区分）、PS-F24（视图链的读方忠实前提，Host 结论的 RFC 端与 nginx 端）；HTTP/1.1、HTTP/2、HTTP/3 已有定理按精确前提盘点；五类性质、证据层 S1–S6 与判定；共同观察与协议专有观察；三种协议的连接与翻译后观察；观察适切性审计；非空实例；第一张跨协议保证矩阵 | [`ps-v11.md`](ps-v11.md) |
-| 协议安全基础 PS-IV-B 到 PS-V | PS-IV-B：长度与边界唯一性在帧层的陈述；PS-IV-C：多路复用、身份与完整性；PS-IV-D：经验证的协议翻译；PS-IV-E：K13–K15；PS-V：外部安全主张的最终评价；PS-Open-01–18 中的开放项按 [`ps-iii.md`](ps-iii.md) 第 7 节的归属处理 | [`ps-v11.md`](ps-v11.md) PS110、[`ps-iii.md`](ps-iii.md) 第 7、9 节 |
+| 协议安全基础 PS-IV-B（PS111–PS120，PS-F25–F27） | 完成：PS-F25（`RealS` 是消息可接受性约束，流标识见证在扩展载体上）、PS-F26（接受集合严格包含不是安全排序；送达分三层）、PS-F27（`UNREPRESENTABLE`、`INCOMPARABLE`、`UNKNOWN` 的区分）；帧层已有证明按输入、可变参数、固定状态盘点；唯一解码、共同接受唯一与完整消费的区分；长度概念分类；HTTP/1.1、HTTP/2、HTTP/3 帧层实例化；帧层到消息层的组合；长度保证关系；非空实例；按字节层、帧层、消息层、连接层分开的第二版矩阵与 K13 数学成分评价 | [`ps-v12.md`](ps-v12.md) |
+| 协议安全基础 PS-IV-C 到 PS-V | PS-IV-C：多路复用、身份与完整性，以及 HPACK/QPACK 连接状态与流 id 的连接级可实现性（PS-F25）；PS-IV-D：经验证的协议翻译；PS-IV-E：K13–K15 的总评；PS-V：外部安全主张的最终评价；PS-Open-01–18 中的开放项按 [`ps-iii.md`](ps-iii.md) 第 7 节的归属处理 | [`ps-v12.md`](ps-v12.md) PS120、[`ps-iii.md`](ps-iii.md) 第 7、9 节 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
 <!-- END entry roadmap-coverage -->
 
