@@ -369,6 +369,7 @@
 | `theories/P3Audit.v` | P3-F04 辅助引理：`sobsLeBy_eq_iff`、`resp_eq`、`seq_mono_by_eq`、`sobsle_not_stepsim`，汇总 `p3_audit_baseline` |
 | `docs/p3-composition-audit.md` | P3-F04：精化关系组合性矩阵、三个组合定理的准确前提、组合证明义务、四个反例的范围、能支持与不能支持的系统级声明 |
 | `docs/p3-f001-review.md` | P3-R01–R07：F001 专项审查的 P3 部分：v1、v2、P3 对象比较，覆盖层次，稳定性与契约前提，责任边界，证据地位，F001-G1–G4 评价，入口文档声明审计 |
+| `docs/f001-joint-review.md` | P3-F05：F001 联合审查归档：两份独立报告（P3、PES）的分层汇总、结论差异的解释、已证与未证的区分、实现证据缺口、冻结版本影响、后续义务归属 |
 | `theories/INVPool.v` | INV09、INV11：`PStep`、`QStep` 接入框架（`preach_iff`、`qreach_iff`、`pinv_ind`、`pool_log_event`、`res_log_event`、`res_fwdsim`）；经模拟迁移的资源池不变量 `res_ids_inv`、`res_life_inv`、`res_prov_inv`（桥接 `prov_bridge`）、`res_amo_inv` |
 | `theories/INVCompose.v` | INV12–INV18：类别 `kind`、带类别的性质族 `AllK`；蕴含、相对蕴含、依赖 `DependsOn`；同步归纳 `simultaneous_inv`；模拟复合 `fwdsim_compose`、`fwdsim_star_compose`；多投影 `joint_transfer`、`joint_bridge`；观察相容 `Compatible`、`compatible_via`、`common_transfer`；反例 `reach_implies_strict`、`post_cycle_unsound`、`proj_incompatible`；只依赖 Stdlib 与 `INVCore` |
 | `theories/INVInterval.v` | INV41–INV48：位置与区间 `IvAt`、`Tiling`、`segs`，唯一、覆盖、顺序 `tiling_owned` 与反例，到 `SDGeneric` 的适配 `tiling_si` 与三种包含关系的区分 `member_owns`、`foot_not_owns`、`owns_not_member`；因果组合 `causal_comp`；任意链与多层终态的至多一次 `amo_chain`、`amo_chain_terminal`；观察模拟复合 `obsfwdsim_compose` |

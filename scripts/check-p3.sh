@@ -59,7 +59,7 @@ check_closed "profile-3 lifecycle bridge" "$tmp/CheckP3Life.v" -R _build/default
 finish_checks
 
 missing=0
-for doc in docs/p3-v1.md docs/p3-v2.md docs/p3-v3.md docs/p3-v4.md docs/p3-v5.md docs/p3-composition-audit.md docs/p3-f001-review.md; do
+for doc in docs/p3-v1.md docs/p3-v2.md docs/p3-v3.md docs/p3-v4.md docs/p3-v5.md docs/p3-composition-audit.md docs/p3-f001-review.md docs/f001-joint-review.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
