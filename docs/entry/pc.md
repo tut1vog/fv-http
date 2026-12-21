@@ -2,25 +2,27 @@
      scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
 
 <!-- entry results-proved 1270 -->
-- PC01–PC30：Profile 符合性定义为有限观察迹包含，并给出证明规则、组合、安全迁移与函数合同规则；联合 Profile 分解为 nginx 与后端两个组件（观察迹双向相等）；nginx 连接状态机单独符合 nginx 组件 Profile，后端可换成任何模拟后端 Profile 的实现；HAProxy 请求方向连接模型符合后端 Profile，与 nginx 组合后符合联合 Profile；
+- PC01–PC40：Profile 符合性定义为有限观察迹包含，并给出证明规则、组合、安全迁移与函数合同规则；联合 Profile 分解为 nginx 与后端两个组件（观察迹双向相等）；nginx 连接状态机单独符合 nginx 组件 Profile，后端可换成任何模拟后端 Profile 的实现；HAProxy 请求方向连接模型符合后端 Profile，与 nginx 组合后符合联合 Profile；实现证据框架给出初态对应、内部步保持、可见步模拟与环境假设四条充分（非必要）义务，推出实现符合 Profile，并实例化到 nginx、HAProxy 及其组合；
 
 <!-- entry roadmap-done 1905 -->
-| Profile 符合性 PC01–PC30 | 完成：PC-II-B 的 HAProxy 请求方向连接模型（字节流、内核队列、带删除的输入缓冲区、keep-alive、关闭、缓冲区满放弃）在自身域上符合后端 Profile；双侧带域的组件替换；nginx 与 HAProxy 两个连接模型组合符合联合 Profile，写入合法这一后端前提由 nginx 一侧消去；两请求可达见证。PC-II-A：PC-II-A 的跨实现证据矩阵与 `nginx_conforms` 适用条件登记；联合 Profile 按端口分解为 nginx 组件与参数化后端组件，观察迹双向相等；带域的组件替换定理；nginx 组件对自身 Profile 的符合性不依赖后端，任意后端替换与性质迁移（含 HAProxy 读者实例）。PC-I：审计 IC、RC、RI、SR、CL、UL、MC、SAT、EX 与符合性的关系；符合性定义为有限观察迹包含（带输入域），证明规则复用 `INVEvent.ObsFwdSim`，安全迁移即 PF 的覆盖；预序、同步并行组合、终止与发散不被观察、函数合同规则；nginx 的联合模型加事件标签，连接状态机在 `Fwdable` 域上符合它，只隐藏内核接收队列；事件顺序性质（关闭后不再读）迁移到实现；剩余假设逐段登记 | [`pc.md`](pc.md) |
+| Profile 符合性 PC01–PC40 | 完成：PC-III-A 的实现证据框架：四条局部义务（初态对应、内部步保持、可见步模拟、环境向回封闭）推出实现符合连接模型，再经 PC-II 推出符合 Profile；被调方合同提升、环境加强与消去、并行组合；义务充分而不必要（反例）；nginx、HAProxy 与二者组合的实例；证据清单与依赖审计脚本（经验检查与人工阅读不算证明，真实 C 的结论保持有条件）；PC-F03 前提分类（`h_gave = false` 是运行条件，`tune.bufsize` 解读是人工假设）；PC-F04 组合可达见证。PC-II-B：PC-II-B 的 HAProxy 请求方向连接模型（字节流、内核队列、带删除的输入缓冲区、keep-alive、关闭、缓冲区满放弃）在自身域上符合后端 Profile；双侧带域的组件替换；nginx 与 HAProxy 两个连接模型组合符合联合 Profile，写入合法这一后端前提由 nginx 一侧消去；两请求可达见证。PC-II-A：PC-II-A 的跨实现证据矩阵与 `nginx_conforms` 适用条件登记；联合 Profile 按端口分解为 nginx 组件与参数化后端组件，观察迹双向相等；带域的组件替换定理；nginx 组件对自身 Profile 的符合性不依赖后端，任意后端替换与性质迁移（含 HAProxy 读者实例）。PC-I：审计 IC、RC、RI、SR、CL、UL、MC、SAT、EX 与符合性的关系；符合性定义为有限观察迹包含（带输入域），证明规则复用 `INVEvent.ObsFwdSim`，安全迁移即 PF 的覆盖；预序、同步并行组合、终止与发散不被观察、函数合同规则；nginx 的联合模型加事件标签，连接状态机在 `Fwdable` 域上符合它，只隐藏内核接收队列；事件顺序性质（关闭后不再读）迁移到实现；剩余假设逐段登记 | [`pc.md`](pc.md) |
 
 <!-- entry limitations-scope 3150 -->
-| Profile 符合性的对象 | `PCNginx.nginx_conforms` 的实现一侧是手写的连接状态机 `CStep`，不是 Clight 程序；C 调用方与事件循环到 `CStep` 没有证明，VST 结论只对请求行解析器的一次调用实例化到执行。联合模型已分解为组件（`PCComp`），nginx 与 HAProxy 有组件级符合性，对象都是手写连接模型；HAProxy 的结论要求请求头部放得进缓冲区（`h_gave = false`）；Node.js、Pingora、curl 没有连接模型；只做了请求方向，端口是单向的 | [`pc.md`](pc.md) 第 PC10 节 |
+| Profile 符合性的对象 | `PCNginx.nginx_conforms` 的实现一侧是手写的连接状态机 `CStep`，不是 Clight 程序；C 调用方与事件循环到 `CStep` 没有证明，VST 结论只对请求行解析器的一次调用实例化到执行。联合模型已分解为组件（`PCComp`），nginx 与 HAProxy 有组件级符合性，对象都是手写连接模型；HAProxy 的结论带运行条件 `h_gave = false`，它由 `tune.bufsize` 保证只是人工假设，放弃条件 `hfull` 是参数；真实 nginx 与 HAProxy 的实现证据义务（初态、内部步、可见步）都未完成，对应结论在 `docs/pc-evidence.tsv` 中是有条件的；Node.js、Pingora、curl 没有连接模型；只做了请求方向，端口是单向的 | [`pc.md`](pc.md) 第 PC10 节 |
 
 <!-- entry architecture-relations 6900 -->
 | nginx 实现 → nginx Profile（PC） | 已证（有限观察迹包含，域为已提交请求 `Fwdable`；实现一侧是连接状态机 `CStep`；组件版不依赖后端） | `PCNginxComp.nginx_comp_conforms`、`PCNginxComp.nginx_any_backend`、`PCComp.chain_par_traces`、`PCComp.subst_both_on`、`PCCore.conforms_sim`、`PCCore.conforms_on_sim`、`PCCore.conforms_covers`、`PCCore.par_sim_l`、`PCCore.contract_conforms`、`PCChain.jstepl_iff`、`PCChain.model_frozen`、`PCNginx.csiml`、`PCNginx.nginx_conforms`、`PCNginx.nginx_frozen` | 只隐藏内核接收队列（`PCNginx.nginx_keeps`）；隐藏全部事件时符合性平凡（`PCCore.conforms_hide`）；终止与进展不迁移（`PCCore.conforms_not_live`）；见 [`pc.md`](pc.md) |
 | HAProxy 连接模型 → 后端 Profile（PC） | 已证（有限观察迹包含，域为收到的写都 `qw_ok` 且未因缓冲区满放弃；实现一侧是手写连接模型 `HBStep`，决策步取 `hap_req`） | `PCHap.hap_backend_conforms`、`PCHap.hap_witness`、`PCComp.subst_both_on2`、`PCNginxHap.nginx_hap_conforms` | 只隐藏内核队列（`PCHap.hap_keeps`）；放弃没有 Profile 对应（`PCHap.hap_giveup_unmatched`）；见 [`pc.md`](pc.md) |
+| 任意实现 → 连接模型 → Profile（PC-III） | 已证（四条局部义务充分；不是必要条件） | `PCEvid.evidence_sufficient`、`PCEvid.evidence_to_profile`、`PCEvid.evidence_par`、`PCEvid.evidence_contract`、`PCEvidNginx.ngx_impl_profile`、`PCEvidHap.hap_impl_profile`、`PCEvidNginx.nh_impl_profile` | 真实 C 的义务未完成；`PCEvid.evidence_not_necessary`；清单 `docs/pc-evidence.tsv` 由 `scripts/check-pc-evidence.py` 检查；见 [`pc.md`](pc.md) |
 
 <!-- entry guide-concepts 6000 -->
 | Profile 符合性 | `PCCore.FinTrace`、`PCCore.Conforms`、`PCCore.ConformsOn`、`PCCore.Keeps`、`PCChain.obs` | 实现的每条有限观察迹都是 Profile 的有限观察迹；观察映射可以把内部步投为空，但必须保留目标性质依赖的事件；带域的版本只看满足前提的运行 |
 | 组件与端口 | `PCComp.PSync`、`PCComp.NStep`、`PCComp.BStep`、`PCComp.subst_both_on` | 组件之间只在端口上同步（发送与同一消息的接收）；一个组件的实现模拟它自己的 Profile，就能在任何组合里替换它 |
+| 实现证据 | `PCEvid.Evidence`、`PCEvid.InitCorr`、`PCEvid.InternalPres`、`PCEvid.ObsStepSim`、`PCEvid.EnvBack` | 投影、事件标签、不变式与环境四样东西加四条局部义务，推出实现符合连接模型；最终的符合性是定理，不是义务 |
 
 <!-- entry theorems-lines 3000 -->
 
-## 32. Profile 符合性 PC（PC01–PC30）
+## 32. Profile 符合性 PC（PC01–PC40）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
@@ -47,3 +49,10 @@
 | `PCHap.hap_backend_conforms` | HAProxy 连接模型符合后端 Profile `BStep hap_full_mr` | 收到的写都 `qw_ok`；未因缓冲区满放弃 |
 | `PCHap.hap_witness` | HAProxy 连接模型有一次收两个请求、都提交的可达运行 | — |
 | `PCNginxHap.nginx_hap_conforms` | nginx 与 HAProxy 两个连接模型的组合符合联合 Profile | nginx 已提交请求 `Fwdable`；`hostv` 非空；HAProxy 未放弃 |
+| `PCEvid.evidence_sufficient` | 四条局部义务推出实现在环境上符合连接模型 | 环境沿步向回封闭 |
+| `PCEvid.evidence_to_profile` | 再与连接模型对 Profile 的符合性组合，实现符合 Profile | 环境推出模型一侧的域 |
+| `PCEvid.evidence_par` | 两份证据在并行组合下组合 | 实现的同步与独立由标签决定 |
+| `PCEvid.evidence_contract` | 用模型函数证出的证据对包含于其图的被调关系成立 | 实现步对被调关系单调 |
+| `PCEvid.evidence_not_necessary` | 存在符合模型却没有任何证据的实现 | — |
+| `PCEvidNginx.nh_impl_profile` | 分别有 nginx、HAProxy 证据的两个实现并排运行，符合联合 Profile | 环境推出 `AllFwdableN` 与 `h_gave = false`；`hostv` 非空 |
+| `PCNginxHapRun.nginx_hap_witness` | nginx 与 HAProxy 组合有一次两请求转发并提交、留在两侧域内的可达运行 | — |

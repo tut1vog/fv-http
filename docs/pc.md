@@ -1,4 +1,4 @@
-# PC：Profile 符合性（PC01–PC30）
+# PC：Profile 符合性（PC01–PC40）
 
 主线验收标准是 Implementation ⊑ Profile，不是整个实现的完全正确性。三层分工如下：
 
@@ -25,6 +25,13 @@ PC-II-B（PC21–PC30）再加两个文件，并在 `PCComp.v` 末尾加双侧�
 
 - `theories/PCHap.v`：PC21–PC28、PC30，HAProxy 请求方向的连接模型及其对后端 Profile 的符合性；
 - `implementations/nginx/bridge/PCNginxHap.v`：PC29、PC30，nginx 与 HAProxy 两个连接模型的组合。
+
+PC-F04 与 PC-III-A（PC31–PC40）再加四个文件、一份清单和一个检查脚本。文件同样不含公理，由「PC-III-A implementation evidence」一段检查（40 条）：
+
+- `implementations/nginx/bridge/PCNginxHapRun.v`：PC-F04，nginx 与 HAProxy 组合的可达见证；
+- `theories/PCEvid.v`：PC31–PC38，与实现无关的证据框架；
+- `theories/PCEvidHap.v`、`implementations/nginx/bridge/PCEvidNginx.v`：PC39，HAProxy、nginx 及两者组合的实例；
+- `docs/pc-evidence.tsv` 与 `scripts/check-pc-evidence.py`：PC40，证据清单及其依赖审计，`check-assumptions.sh` 在同一段末尾调用。
 
 ## 审计：已有工作与 Profile 符合性
 
@@ -264,11 +271,105 @@ PC17 是双向的，所以「组件组合」与「联合 Profile」可以互换�
 | PC30 | `hap_backend_inv` | `HapTrace.hap_trace_safe` 迁移到 HAProxy 连接模型：在 `DomH` 的运行上，HAProxy 交给 stream 的请求是它收到的写的 `R_hap` 前缀 |
 | PC30 | `hap_witness` | 非空性见证（`PCCore.conforms_stop` 说明立即停下的系统也符合）：一次在 `DomH` 内的可达运行。它收到 `w_post` 与 `w_close` 两个写，先只拷进第一个请求并提交（保持连接），再拷进第二个并提交（关闭）。观察迹逐项给出 |
 
-`DomH` 的后一半（`h_gave = false`，请求头部放得进缓冲区）留在结论里，因为 nginx 一侧没有任何东西限制请求头部的大小。这是一条实际的部署前提：`tune.bufsize` 要放得下 nginx 转发的最大请求头部。
+`DomH` 的后一半（`h_gave = false`）留在结论里，因为 nginx 一侧没有任何东西限制请求头部的大小。它是按运行终态读的运行条件，不是配置定理；它与 `tune.bufsize` 的关系见 PC-F03。
+
+## PC-F03：前提的分类
+
+`PCNginxHap.nginx_hap_conforms` 及其组件结论的前提分四类，彼此不能替代。只有在一条机器检查的蕴含定理把某个前提推出来之后，才把它算作已证的保证；在那之前，部署上的解读只是人工假设。
+
+| 前提 | Rocq | 类别 | 现状 |
+| --- | --- | --- | --- |
+| 已提交请求可转发 | `AllFwdableN (fst x)` | 输入域：客户端选择的请求，按运行终态读 | 假设；IR08 T8，`docs/input-domains.md` |
+| HAProxy 没有放弃 | `h_gave (snd x) = false` | 运行条件：限制运行，不隐藏事件，按运行终态读 | 假设；没有任何配置定理推出它 |
+| 放弃条件 | `hfull`（`PCHap` 的段落参数） | 抽象参数 | 与 HAProxy 的配置项没有证明联系；`hfull` 取任何函数结论都成立 |
+| 「`tune.bufsize` 放得下 nginx 转发的最大请求头部，所以 `h_gave` 恒为 `false`」 | 无 | 人工假设（部署解读） | 没有证明。要升级为配置保证，需要两条目前都不存在的定理：`hfull` 由配置（`tune.bufsize`、`tune.maxrewrite`）定义；nginx 转发的请求头部有上界（例如由 `large_client_header_buffers` 推出）且这个上界不触发 `hfull`，再由二者推出可达运行上 `h_gave = false` |
+| Host 值非空 | `Hh : hostv <> []` | 配置（nginx） | 假设 |
+| 请求体分段不丢不增 | `Hp : forall b, concat (part b) = b` | 配置与写出模型（nginx） | 假设 |
+| 读者上限、请求体缓冲 | `D.lim`、`buffering = true` | 实例常量（固定配置） | 固定 |
+| HAProxy 收到的写都合法 | `Forall qw_ok (h_ws x)` | 已消去 | `PCNginxHap.nh_domh` 由 nginx 一侧推出 |
+| 提前关闭策略、后端读者 | `early`、`mr2` | 参数 | 不是前提 |
+
+在 PC-III 的框架里，运行条件和输入域都放进实现的环境 `Env`，并要求 `Env` 推出连接模型上的对应条件（PC39 的 `Env1 i -> AllFwdableN (pi1 i)`、`Env2 i -> h_gave (pi2 i) = false`）。它们仍是假设，在 `docs/pc-evidence.tsv` 里登记为 `assumption`（N10、N11、H10）。
+
+## PC-F04：组合的可达见证（`PCNginxHapRun`）
+
+`PCCore.conforms_stop` 说明立即停下的系统也符合，所以 PC29 需要一次真正走通的组合运行。`PCNginxHapRun` 用一个可执行的命令解释器 `pexec`（`pexec_sound`、`prun_sound`：每条命令都是 `ParNH` 的一步）跑一次具体运行，再用 `vm_compute` 检查终态（`check_ex_true`）：
+
+1. 客户端写 `w_post` 与 `w_close`（`ChainRun`、`RelayClose` 的两个写），内核收下、nginx 拷进缓冲区；
+2. nginx 两次提交并转发（`NFwd`），与 HAProxy 的 `BRecv` 同步；
+3. HAProxy 的内核收下 96 字节，拷进缓冲区，两次 `hap_req` 接受并提交。
+
+| 定理 | 内容 |
+| --- | --- |
+| `nginx_hap_witness` | 对任意 `hfull`，存在 `ParNH` 的可达历史，终态在两侧的域内（`AllFwdableN`，`h_gave = false`），nginx 提交了两个请求，HAProxy 收到两个写并提交了两个请求 |
+| `nginx_hap_witness_frozen` | 这次运行满足 `FrozenAfterClose`（由 `PCNginxHap.nginx_hap_frozen` 得到） |
+
+`w_close` 要求关闭，但这次运行里 HAProxy 没有走关闭步（`h_closed = false`），所以见证不对关闭作任何断言。
+
+## PC31–PC38：实现证据框架（`PCEvid`）
+
+目标规则是：InitCorrespondence ∧ InternalStepPreservation ∧ ObservableStepSimulation ∧ EnvironmentAssumptions ⇒ Implementation ⊑ ConnectionModel；再与 PC-II 的 ConnectionModel ⊑ Profile 组合，得到 Implementation ⊑ Profile。实现 `I` 是任意带事件的系统 `(InitI, StepI)`。版本、配置和环境不在框架里隐含：它们只能作为 `InitI`、`StepI` 的参数或 `Env` 出现。
+
+| 编号 | 定理或定义 | 内容 |
+| --- | --- | --- |
+| PC31 | `Evidence` | 一份证据由以下几部分组成：投影 `pi : SI -> SM`、事件标签 `lab : EI -> option EM`（`None` 是实现的内部步）、不变式 `Inv`、环境 `Env`，以及下面四条局部义务。最终的符合性不是义务，而是定理 |
+| PC32 | `evidence_pi_ext` | 只有 `pi` 在 `Inv` 上的取值起作用。各实例另证投影读哪些字段（PC39）。这里给的是充分的投影，不声称它最小 |
+| PC33 | `InitCorr` | 实现的初态投到模型初态，且满足 `Inv` |
+| PC34 | `InternalPres` | 标签为 `None` 的步（落在 `Env` 内）不改投影、保持 `Inv` |
+| PC35 | `ObsStepSim` | 标签为 `Some v` 的步（落在 `Env` 内）投到模型的一步 `v`、保持 `Inv` |
+| PC36 | `evidence_sub`、`evidence_contract` | 实现步通过关系 `g` 调用被调函数。用被调方的模型函数 `f`（`graph f`）证出的证据，对每个 `g ⊆ graph f` 都成立。这就是 PC08 的部分正确读法（`PCCore.contract_sim`）。能崩溃的被调方要有自己的崩溃步，这时包含关系不成立（`PCCore.contract_crash`） |
+| PC37 | `EnvBack`、`evidence_weaken`、`envback_and`、`conforms_on_mono`、`conforms_on_discharge`、`evidence_par` | 环境沿步向回封闭；可以加强；可以取合取。若某个保证 `G` 在所有可达状态上推出假设 `A`，就可以从域中消去 `A`（`nh_domh` 的一般形式）。两份证据在 `Par` 下组合，环境取合取 |
+| PC38 | `evidence_sim`、`evidence_reach`、`evidence_sufficient`、`evidence_to_profile`、`evidence_to_profile_all` | 四条义务推出 `INVEvent.ObsFwdSim`，因而 I ⊑ M（在 `Env` 上）。模型运行恰好停在 `pi i`，所以若模型在某个域 `DM` 上符合 Profile，且 `Env` 推出 `DM ∘ pi`，就得到 I ⊑ P（在 `Env` 上，观察为 `obind lab oM`） |
+| — | `evidence_not_necessary` | 这些义务是充分的，不是必要的。反例：实现先走 `a` 再提供 `b` 和 `c`，模型在走 `a` 时就选定分支。实现符合模型，但对任何 `pi`、`Inv` 都没有 `Evidence`。所以不声称义务集最小 |
+
+框架只讨论实现走的步。它不说终止，不说进展（`PCCore.conforms_not_live`），也不说整个程序的内存安全：一次崩溃只有作为 `StepI` 的一步时才会被看见。
+
+## PC39：nginx 与 HAProxy 的实例
+
+| 定理 | 内容 |
+| --- | --- |
+| `PCEvidNginx.ngx_impl_profile` | 对任意实现，若有对 `PCNginxComp.CNStep` 的 `Evidence`，且 `Env` 推出 `AllFwdableN (pi i)`，则它在 `Env` 上符合 nginx 组件 Profile `NStep D.lim` |
+| `PCEvidHap.hap_impl_profile` | 对任意实现，若有对 `PCHap.HBStep hfull` 的 `Evidence`，且 `Env` 推出 `DomH (pi i)`，则它在 `Env` 上符合后端 Profile `BStep hap_full_mr` |
+| `PCEvidNginx.nh_impl_profile` | 两个实现分别有对 `CNStep`、`HBStep hfull` 的证据，按标签同步并排运行。若 nginx 一侧的 `Env` 推出 `AllFwdableN`，HAProxy 一侧的 `Env` 推出 `h_gave = false`，则组合符合联合 Profile。它由 `evidence_par` 与 `PCNginxHap.nginx_hap_conforms` 得到，HAProxy 一侧不需要 `qw_ok` |
+| `PCEvidNginx.CNStepG`、`cnstepg_graph`、`ngx_contract_profile` | 把 `CNStep` 中的 `ImplDecide.c_req early` 换成关系 `g`。取 `graph c_req` 时就是 `CNStep`；任何包含于这张图的 `g` 都符合 |
+| `PCEvidHap.HBStepG`、`hbstepg_graph`、`hap_contract_profile` | 对 `HapReq.hap_req` 做同样的事 |
+| `PCEvidNginx.a1_reads` | PC32：nginx 的抽象只读 `k_fwd`、`k_tail`、`k_fclosed`、`n_in` 的长度、`n_pos`、`n_reqs`、`n_closed`。`k_net`、`n_in` 的字节、`n_fq`、`n_out` 不在抽象里，但 `CNStep` 读它们，所以投影仍须给出 |
+| `PCEvidHap.relh_gave`、`relh_net` | PC32：`RelH` 不读 `h_gave`；`h_net` 在两个界之间变动时 `RelH` 保持 |
+
+这些实例的对象仍是任意的 `I`。对真实的 nginx 1.31.x 与 HAProxy 3.5.0，`Evidence` 的义务都没有证明。它们是剩余工作，见 PC40 的 N5–N7、H5–H7。手写连接模型的符合性（PC19、PC28）与真实源码的符合性不能互相替代。
+
+## PC40：证据清单与依赖审计
+
+`docs/pc-evidence.tsv` 每行登记一条证据或一条义务，类别分开：
+
+- `machine`：Rocq 定理，状态只能是 `proved`；
+- `review`：人工阅读，`assumed` 或 `open`；
+- `difftest`：经验检查，`checked` 或 `open`，不能是 `proved`；
+- `assumption`：显式前提，`assumed`；
+- `open`：没有人完成的义务；
+- `claim`：派生结论，状态由依赖计算。
+
+`scripts/check-pc-evidence.py` 检查以下几点：
+
+- 每个 `machine` 行引用的名字是对应模块源码里的 `Theorem` 或 `Lemma`，并且在 `check-assumptions.sh` 里有 `Print Assumptions`；
+- 非 `machine` 行引用的路径存在；
+- 依赖都存在，且无环；
+- `machine` 行不依赖非 `machine` 行；
+- `claim` 行的状态等于计算值：只有全部依赖为 `proved` 时才是 `proved`，否则是 `conditional`。
+
+所以经验检查和人工阅读不会被算成证明。当前三条结论都是 `conditional`：
+
+- N12：真实 nginx 符合前端 Profile；
+- H11：真实 HAProxy 符合后端 Profile；
+- P3：二者组合符合联合 Profile。
+
+它们依赖的未完成项是 N5–N7、H5–H7（初态、内部步、可见步三条义务），以及 N8、H8（被调方包含于模型函数的图，目前靠部分 VST 加阅读）。
 
 ## 没有做的
 
 - Node.js 与 Pingora 的连接模型：它们连读者实例都没有。
 - 用 PC08 把 EX 的请求行结论接进一个调用方步关系。这需要先在 9.1.1 的 e2e 层给出参数化的调用方。
 - 响应方向的符合性：端口需要改成双向。
-- C 调用方与事件循环到 `CStep`：组件版的对象仍是手写连接状态机，不是 C 程序的完整符合性。
+- C 调用方与事件循环到 `CStep`：组件版的对象仍是手写连接状态机，不是 C 程序的完整符合性。PC-III-A 把缺口写成了 `Evidence` 的义务（PC40 的 N5–N7、H5–H7），没有完成其中任何一条。
+- `h_gave = false` 的配置推导：需要 `hfull` 由配置定义，以及 nginx 转发的请求头部大小上界（PC-F03）。
+- 义务集的必要性：只证了充分性，`evidence_not_necessary` 说明这组义务不是必要的。
