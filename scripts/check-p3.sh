@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
-# Profile 3.0 (P3) branch, docs/p3-v1.md and docs/p3-v2.md: every Theorem, Lemma and Corollary
-# in theories/P3*.v is closed under the global context (no Admitted, no
-# axioms); theories/P3Core.v depends on nothing in FvHttp but INVCore (the
+# Profile 3.0 (P3) branch, docs/p3-v1.md, docs/p3-v2.md and docs/p3-v3.md: every Theorem,
+# Lemma and Corollary in theories/P3*.v and in the lifecycle bridge
+# implementations/nginx/bridge/P3LifeBridge.v is closed under the global
+# context (no Admitted, no axioms); theories/P3Core.v depends on nothing in FvHttp but INVCore (the
 # stateful interface reuses the INV transition systems and does not define
 # its own); theories/P3Refine.v depends only on INVCore, INVEvent and P3Core
-# (the simulations are INV's); the theorem names the P3 documents cite exist
+# (the simulations are INV's); no theories/P3*.v file requires the nginx
+# bridge or model (the incremental theory stays general); the theorem names the P3 documents cite exist
 # in the sources.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
 
-if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/P3*.v; then
-  echo "error: unfinished proof or axiom in theories/P3*.v" >&2
+BRIDGE=implementations/nginx/bridge/P3LifeBridge.v
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/P3*.v "$BRIDGE"; then
+  echo "error: unfinished proof or axiom in theories/P3*.v or $BRIDGE" >&2
   exit 1
 fi
-if grep -nE 'Classical|FunctionalExtensionality|ProofIrrelevance|Epsilon|ChoiceFacts|Description' theories/P3*.v | grep -vE '^\S+:[0-9]+: *\(\*|^\S+:[0-9]+:.*\*\)'; then
+if grep -nE 'Classical|FunctionalExtensionality|ProofIrrelevance|Epsilon|ChoiceFacts|Description' theories/P3*.v "$BRIDGE" | grep -vE '^\S+:[0-9]+: *\(\*|^\S+:[0-9]+:.*\*\)'; then
   echo "error: classical or extensionality library mentioned in theories/P3*.v" >&2
   exit 1
 fi
@@ -28,7 +31,12 @@ if grep -nE '^ *From FvHttp Require' theories/P3Refine.v | grep -vE 'Require Imp
   exit 1
 fi
 
-dune build $(for f in theories/P3*.v; do echo "./${f%.v}.vo"; done)
+if grep -nE 'FvNgxBridge|NginxFV' theories/P3*.v; then
+  echo "error: a theories/P3*.v file depends on the nginx bridge or model" >&2
+  exit 1
+fi
+
+dune build $(for f in theories/P3*.v "$BRIDGE"; do echo "./${f%.v}.vo"; done)
 tmp=$(mktemp -d)
 {
   echo "From FvHttp Require $(for f in theories/P3*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
@@ -40,15 +48,24 @@ tmp=$(mktemp -d)
 n=$(grep -c '^Print Assumptions' "$tmp/CheckP3.v")
 [ "$n" -ge 80 ] || { echo "error: only $n P3 results found" >&2; exit 1; }
 check_closed "profile-3" "$tmp/CheckP3.v" -R _build/default/theories FvHttp
+{
+  echo "From FvNgxBridge Require P3LifeBridge."
+  { grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$BRIDGE" || true; } | awk '{print "Print Assumptions P3LifeBridge." $2 "."}'
+} > "$tmp/CheckP3Life.v"
+nb=$(grep -c '^Print Assumptions' "$tmp/CheckP3Life.v")
+[ "$nb" -ge 6 ] || { echo "error: only $nb P3 bridge results found" >&2; exit 1; }
+check_closed "profile-3 lifecycle bridge" "$tmp/CheckP3Life.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 finish_checks
 
 missing=0
-for doc in docs/p3-v1.md docs/p3-v2.md; do
+for doc in docs/p3-v1.md docs/p3-v2.md docs/p3-v3.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
-    if ! grep -qE "^ *(Theorem|Lemma|Corollary|Definition|Fixpoint|Inductive|Record) $t\b" "theories/$m.v"; then
-      echo "error: $doc cites $ref, not found in theories/$m.v" >&2; missing=1
+    f=theories/$m.v; [ -f "$f" ] || f=implementations/nginx/bridge/$m.v
+    if ! grep -qE "^ *(Theorem|Lemma|Corollary|Definition|Fixpoint|Inductive|Record) $t\b" "$f"; then
+      echo "error: $doc cites $ref, not found in $f" >&2; missing=1
     fi
   done < <(grep -oE '`P3[A-Za-z]+\.[A-Za-z_0-9'"'"']+`' "$doc" | tr -d '`' | sort -u)
 done
