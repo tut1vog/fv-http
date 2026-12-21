@@ -252,6 +252,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 2. `theories/P3Core.v`：协议无关的接口、轨迹语义、无状态性刻画与抽象见证；`theories/P3Embed.v`：HTTP/1.1 实例、v1/v2 嵌入、契约提升与严格性；`theories/P3Baseline.v`：汇总定理。
 7. [`pes-v5.md`](pes-v5.md)：PES-III-A。PES41 是对 PES18 无状态写出方假设的审计，PES43 是写出方契约，PES44 是写出历史与实际写出记录的对应，PES47 是双端执行，PES48 是双端 SD 安全与归属，PES49 是无状态特例。代码在 `theories/PESJoint.v`。
 3. [`p3-v2.md`](p3-v2.md)：P3-II-A 阶段报告。P3-F01 是普通前向模拟不足的反例，P317 是前缀与完整观察的区分，P319 是包含与模拟的关系，P318 是嵌入上的保持范围。
+8. [`pes-f001-review.md`](pes-f001-review.md)：PES-F04 与 PES-R01–R07。第一部分是两端都有状态的 PES48 实例（代码在 `theories/PESJointInstance.v`），第二部分是 F001 跨层审查，PES-R07 是 G1–G4 的评价（字段由 `scripts/check-pes-review.py` 检查）。
 4. [`p3-v3.md`](p3-v3.md)：P3-II-B 阶段报告。P321 是已有增量语义的审计，P325 是完整与增量观察的包含方向，P326 是分段一致性的条件与反例，P329 是与 `lstep` 的对应；`theories/P3Inc.v` 是增量语义，`implementations/nginx/bridge/P3LifeBridge.v` 是桥接。
 5. [`p3-v4.md`](p3-v4.md)：P3-II-C 阶段报告。P3-F02 是四种确定性，P333–P335 是三档稳定性与两个反例，P336 是增量观察保持，P337–P339 是契约提升、`SLe` 对应与嵌入保守性；`theories/P3Stable.v` 的稳定性定义与 PES 线程共用。
 6. [`p3-v5.md`](p3-v5.md)：P3-III-A 阶段报告。P3-F03 是前缀精化的三种可能，P341 是已有组合机制的审计，P345 是重建与状态封装，P347 是哪些精化可组合；`theories/P3Compose.v` 是协议无关的组合，`theories/P3PContract.v` 是 HTTP 实例上的前缀契约。
