@@ -477,6 +477,7 @@
 | `theories/PSH1Defense.v` | PS72–PS79：保持 `Preserve` 与建立 `Establish`、保证来源（继承、建立）与非空条件；四类字段合同下的继承与建立；Host 转发、规范化、配置三种模型；末端 nginx 读方的 Host 策略定理；混合认证中继链与非空实例 |
 | `theories/PSWlp.v` | PS82–PS89：关系上的最弱自由前置条件 `WLP`、`Enabled`、`WP`；与 `Preserve` 的等价、最弱性与唯一性（复用 `ILCore.greatest`）、单调性、复合与有限链、非空与进展；四类字段合同与 Host 链的 `WLP`；与 `KeepsOn`、`Establish`、`Inherits`、`PSAdequacy.Box` 的连接 |
 | `theories/PSStream.v` | PS91–PS99：消息流前置条件 `StreamPre` 与 `PolicyPres`；流级最弱条件与唯一性；逐消息可分解的充要条件；完整交付与前缀交付；Host 链实例；三种表达类 |
+| `theories/PSCross.v` | PS102–PS110：跨协议性质分类、证据层 S1–S6 与判定；读方族上的共同接受一致、跨读方一致、全称性质与非空；共同观察（`PSH1Chain.view`）与协议专有观察；HTTP/1.1、HTTP/2、HTTP/3 的连接与翻译后观察；观察适切性见证；非空实例；无协议顺序见证 |
 | `theories/PSH1Adequacy.v` | PS26–PS29 的 fv-http 实例：审计注记 `xctx`；#82 不可表达、`ob82` 是强化翻译；按原文 #82 重新评价 Expect；`ob100` 的翻译；`Allowed` 与 MUST 级符合的桥梁 |
 | `docs/ps-v2.md` | PS-II-A 阶段报告：规范符合性与安全保证归属，PS-I 各结论的重新归属 |
 | `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |

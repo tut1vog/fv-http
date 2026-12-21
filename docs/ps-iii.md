@@ -91,7 +91,7 @@ graph TD
 | PS-III-A | 写出类闭合下逐跳完整性沿链组合；去掉闭合，一般组合定理不成立；写出类闭合与策略沿链 | `PSCompose.integ_comp`、`integ_comp_needs_outputs`、`outputs_comp`、`integ_chain`、`policy_chain` |
 | PS-III-A | 前端合同组合及两个前提各自不能省（一般定理意义上） | `PSCompose.contract_compose`、`contract_needs_class`、`contract_needs_keeps` |
 | PS-III-A | `NoSmuggle`、`Refine.compose`、Host 校验是组合词汇的实例；后者只覆盖 Host | `PSH1Compose.integ_iff_nosmuggle`、`integ_of_compose`、`validation_each_safe_integ`、`host_policy_scope` |
-| PS-III-B | 中继（读方 + 写方）在 `RwOk`、`RwPres` 下的完整性与写出类闭合；两跳与有限链；视图策略沿链 | `PSH1Chain.relay_integ`、`relay_outputs`、`http_two_hop`、`http_chain_integrity`、`http_chain_policy` |
+| PS-III-B | 中继（忠实读方 + 满足 `RwOk`、`RwPres` 的写方）的完整性与写出类闭合；两跳与有限链；视图策略沿链 | `PSH1Chain.relay_integ`、`relay_outputs`、`http_two_hop`、`http_chain_integrity`、`http_chain_policy` |
 | PS-III-B | nginx、HAProxy 函数模型写方满足义务；三中继非空链；两条义务互不蕴含 | `PSH1Chain.rw_ngx_ok`、`rw_hap_ok`、`chain_nonempty`、`rwok_independent`、`rwpres_independent` |
 | PS-III-C1 | 字段级完整性投影到视图；Host 性质在视图上不可表达 | `PSH1Field.field_view_integ`、`host_not_view_expressible` |
 | PS-III-C1 | 四类字段合同的策略条件；与 `FFree` 复合只蕴含 `FFree` | `PSH1Field.exact_keeps`、`norm_keeps`、`rewrite_keeps_iff`、`free_keeps_iff`、`fk_comp_free` |
@@ -117,7 +117,7 @@ graph TD
 | 单跳 | 后端读出前端转发序列的前缀；策略保持 | 后端在写出类 `W` 上忠实；`KeepsOn W P P' R` | `integ_policy_on`、`integ_of_compose` | 只保证前缀 | 抽象定理 | 具体前后端的 `W` 与忠实性 |
 | 单跳（必要性） | `KeepsOn W` 对所有满足 `Integ W R` 的跳必要 | 消息类型可判定相等 | `keeps_iff_all_hops` | — | 抽象定理 | — |
 | 多跳 | 逐跳完整性沿链组合 | 中间写出类闭合 `Outputs` | `integ_comp`、`integ_chain` | 前缀 | 抽象定理；去掉闭合有反例 | 实现之间的写出类闭合（PS-Open-07） |
-| HTTP 视图链 | 末端读到前端转发视图（方法、目标、内容）的前缀 | 每跳 `RwOk`、`RwPres`；写出类 `qw_ok` | `http_chain_integrity` | 三中继链非空（`chain_nonempty`） | RFC 参考模型；nginx、HAProxy 函数模型 | 转发客户端字段、chunked 写方、更宽写出类 |
+| HTTP 视图链 | 末端读到前端转发视图（方法、目标、内容）的前缀 | 每跳 `HopCertified`（该跳读方 `faithful (r_be r)` 且 `RwPres`）与 `InterfaceOK`（`RwOk`）；末端读方 `faithful be`；写出类 `qw_ok`（PS-F24） | `http_chain_integrity` | 三中继链非空（`chain_nonempty`） | RFC 参考模型；nginx、HAProxy 函数模型 | 转发客户端字段、chunked 写方、更宽写出类 |
 | 字段链 | 单个字段名上复合合同下的策略保持 | `FChainOK`；末端读方忠实且有字段合同 | `http_field_chain`、`field_policy` | Host 参考链非空 | 同上 | Host 以外字段（PS-Open-08） |
 | 策略继承 | 后端策略从输入策略继承 | `Preserve`，非空，`Dependent` | `exact_inherits`、`host_forward_preserve`、`fwd_depends` | 组件级见证只针对「Host 为 `a`」与单个 nginx 转发中继 | 抽象定理；函数模型 | 由哪个组件建立输入策略（PS-F17） |
 | 策略建立 | 中间组件独立建立后端策略 | 固定重写配置值满足策略、域非空；规范化 `N` 幂等 | `const_independent`、`host_config_establish`、`mixed_last_config`、`host_normalize_establish` | 混合链非空 | 函数模型 | 配置中继之后的中继保持配置值（PS-F18）；非平凡规范化（PS-Open-12） |
@@ -139,8 +139,8 @@ graph TD
 
 ### Q2 已有 HTTP 实现函数模型能提供哪些多跳保证？
 
-- **结论。** 视图层面：由 RFC 参考、nginx、HAProxy 函数模型中继组成的任意有限链，末端读到前端转发视图的前缀。字段层面：Host 的转发、规范化、配置三种 nginx 函数模型写方，在声明的字段合同下有 Host 策略保持或建立，末端读方可以是 RFC 读方或 nginx 函数模型读方。
-- **精确前提。** 视图链需要 `RwOk`、`RwPres` 与写出类 `qw_ok`。Host 链需要写出类 `WH`、读方 `HostSeen` 与 `GOk g`。中继不转发其他客户端字段。
+- **结论。** 视图层面：由 RFC 参考、nginx、HAProxy 函数模型中继组成的任意有限链，末端读到前端转发视图的前缀。字段层面：Host 的转发、规范化、配置三种 nginx 函数模型写方，在声明的字段合同下有 Host 策略保持或建立，末端读方可以是 RFC 读方或 nginx 函数模型读方，两者的结论形式不同（PS-F24）：`host_policy_hfwd` 的末端是 RFC 参考读方 `fbe_spec`，链由 Host 原样转发中继组成，策略只以 `Q ∘ map sq` 的形式出现（`sq` 规范化之后的 Host 值）；`host_ngx_preserve`、`host_ngx_establish` 的末端是 nginx 函数模型读方 `fbe_ngx`，链由转发、规范化、配置三类中继组成，策略直接作用于读到的 Host 值。两组结论不互相推出。
+- **精确前提。** 视图链需要每跳 `HopCertified`（该跳读方忠实 `faithful (r_be r)`，且 `RwPres`）与 `InterfaceOK`（`RwOk`），末端读方忠实 `faithful be`，写出类 `qw_ok`（PS-F24）。`host_policy_hfwd` 还需要每跳读方在 `qw_ok_ctl` 上字段忠实且 `HostSeen`；`host_ngx_*` 需要 `HopsOk`，末端 nginx 读方的忠实性在证明内由 `ffaithful_ngx` 给出。Host 链需要写出类 `WH`、读方 `HostSeen` 与 `GOk g`。中继不转发其他客户端字段。
 - **Rocq 定理。** `PSH1Chain.http_chain_integrity`、`chain_nonempty`、`PSH1Field.host_policy_hfwd`、`PSH1Defense.host_ngx_preserve`、`host_ngx_establish`。
 - **非空与进展。** `chain_nonempty`、`host_chain_nonempty` 与 `mixed_chain_nonempty` 给出非空执行。完整交付只在两个具体输入上已证（`host_stream_instances`）。
 - **证据等级。** 实现函数模型。PS-III 的定理不引用源码级或部署证据；函数模型与源码的对应属于其他分支（例如 nginx 的 VST 桥接，[`vst-link.md`](vst-link.md)），PS-III 未把它接入本章定理。
@@ -148,7 +148,7 @@ graph TD
 
 ### Q3 前端校验的安全属性在什么条件下被后端继承？
 
-- **结论。** 当复合字段合同在输入域上把前端策略 `P` 带到后端策略 `Q` 时，`Q` 成立（`Preserve`，等价于 `D ∧ P ⊆ WLP`）。如果去掉 `P` 后合同允许违反 `Q`，这一保证就是继承来的。原样转发时，任意 `P` 都被继承。
+- **结论。** 当复合字段合同在输入域上把前端策略 `P` 带到后端策略 `Q` 时，`Q` 成立（`Preserve`，等价于 `D ∧ P ⊆ WLP`）。如果去掉 `P` 后合同允许违反 `Q`，这一保证就是继承来的。原样转发时任意相同策略均得到保持。当输入域内同时存在满足和不满足该策略的输入时，可以进一步证明该保证属于策略继承（`exact_inherits` 需要 `D x0`、`P x0`、`D x1`、`¬P x1`；PS-F23）。
 - **精确前提。** `FChainOK`，末端读方忠实且有字段合同，输入域 `Dn W n`，非空。
 - **Rocq 定理。** `PSH1Defense.field_preserve`、`exact_inherits`、`host_forward_preserve`、`fwd_depends`、`PSWlp.inherits_wlp`。
 - **非空与进展。** `Inherits` 要求非空。`fwd_depends` 是组件级见证，只针对策略「Host 为 `a`」与单个 nginx 转发中继。
@@ -200,7 +200,7 @@ graph TD
 
 | 编号 | 分类 | PS-II 后的评价（组合相关部分） | PS-III 后的评价 | 依据 |
 | --- | --- | --- | --- | --- |
-| K03 | M | 转发、重新编码下的歧义 `UNKNOWN`，交由 PS-III（PS-F11） | 转发并重新编码时，相关的是系统保证 G1、G2，不是同一输入上的 L1。在函数模型与写出类 `qw_ok` 上，若各跳满足 `RwOk ∧ RwPres`，末端读到前端转发视图的前缀；RFC 参考、nginx、HAProxy 函数模型写方满足这两条义务。这是已建模组件上**不存在视图层面边界歧义**的条件结论。转发客户端字段、chunked 写方、一般实现仍为 `UNKNOWN` | `http_chain_integrity`、`rw_ngx_ok`、`rw_hap_ok`、`chain_nonempty` |
+| K03 | M | 转发、重新编码下的歧义 `UNKNOWN`，交由 PS-III（PS-F11） | 转发并重新编码时，相关的是系统保证 G1、G2，不是同一输入上的 L1。在函数模型与写出类 `qw_ok` 上，若各跳读方忠实、写方满足 `RwOk ∧ RwPres`，且末端读方忠实（`HopCertified`、`InterfaceOK`、`faithful be`；PS-F24），末端读到前端转发视图的前缀；RFC 参考、nginx、HAProxy 函数模型写方满足 `RwOk ∧ RwPres`，相应读方的忠实性也已证。这是已建模组件上**不存在视图层面边界歧义**的条件结论。转发客户端字段、chunked 写方、一般实现仍为 `UNKNOWN` | `http_chain_integrity`、`rw_ngx_ok`、`rw_hap_ok`、`chain_nonempty` |
 | K09 | E + M | 一致；PS-III 研究组合 | 数学成分**一致**：经过代理时，单读方的解析正确性不推出系统完整性（L1 不是 G1 的前提）；L2 ∧ L3 充分，多跳还需写出类闭合，去掉闭合一般组合定理不成立；策略还需要 `KeepsOn`。「simple」的经验判断不评价 | `integ_of_compose`、`integ_comp_needs_outputs`、`integ_not_policy`、`keeps_iff_all_hops` |
 | K17 | G | `OUT_OF_SCOPE`；可严格陈述的防御移到 PS-III | 整体仍为 G，`OUT_OF_SCOPE`。可严格陈述的部分如下。前端校验：**条件成立**，后端保证从输入策略继承，需要复合合同在输入域上 `Preserve`，并依赖输入策略假设（PS-F17）。规范化：**条件成立**，幂等规范化建立规范形，对规范化后值的策略是继承。配置重写：**条件成立**，独立建立对配置值成立的策略。拒绝带体的 GET/HEAD/OPTIONS 与不复用连接：沿用 PS-III-A 的部分一致评价。最弱条件：逐消息前端校验充分 ⇔ 其流提升包含于 `spre`，完整交付时等于逐消息 `WLP`。「enable all available options」是否足够：`OUT_OF_SCOPE`。Host 以外字段：`UNKNOWN` | `field_preserve`、`const_independent`、`host_normalize_establish`、`policypres_iff_forall_spre`、`complete_iff`；[`ps-v8.md`](ps-v8.md) PS80 |
 | K18 | M | 「前端读法必须不符合 `Allowed`」在转发情形下不是已证结论，交由 PS-III（PS-F11） | 仍**不是**已证结论。PS-III 给出的是正面陈述：在模型中，若链上完整性失败，则列出的前提（前端写出落在后端忠实的写出类中、写出类闭合、视图保持）至少有一条不成立。这不等于前端读法不符合 `Allowed`，所以对原文的转发情形仍为 `UNKNOWN` | `integ_of_compose`、`http_chain_integrity` 的逆否 |
@@ -262,7 +262,7 @@ graph TD
 ## 8. 冻结的阶段结论
 
 1. **PS-III-A。** 局部保证与系统保证是不同的性质。L2 ∧ L3 推出单跳边界完整性；多跳还需写出类闭合。策略保持另需 `KeepsOn`，对所有满足前提的跳它也是必要的。这些都是充分条件或一般定理的反例，不是对每个安全系统的必要性。
-2. **PS-III-B。** 在 `RwOk`、`RwPres` 下，任意有限中继链的末端读到前端转发视图的前缀。RFC 参考、nginx、HAProxy 函数模型写方满足这两条义务，非空实例已证。
+2. **PS-III-B。** 当每跳读方忠实且写方满足 `RwOk`、`RwPres`，末端读方也忠实时，任意有限中继链的末端读到前端转发视图的前缀（PS-F24）。RFC 参考、nginx、HAProxy 函数模型写方满足 `RwOk`、`RwPres`，非空实例已证。
 3. **PS-III-C1。** 字段级观察严格细于视图，Host 性质需要它。四类字段合同各有策略条件，固定重写不保证原始值保持，但不排除策略保持（PS-F15）。只用 `FFree` 推理只能保证普遍成立的策略，具体写方需独立证明更强合同（PS-F16）。
 4. **PS-III-C2。** 后端保证的来源分为继承与建立，二者互斥，都带输入域与非空条件。继承意味着后端保证依赖指定的输入策略假设；由哪个组件建立它需要独立证据（PS-F17）。固定重写在域非空时建立对配置值成立的策略，实例范围见 PS-F18。
 5. **PS-III-D1。** 在输入域上，最弱充分前置条件是 `dwlp`，最大且唯一，沿复合精确计算。它是部分正确性，`Total` 不等于送达（PS-F19）。
@@ -272,4 +272,4 @@ graph TD
 
 ## 9. 下一阶段：PS-IV
 
-PS-III 到此闭合，不再扩展。PS-IV 比较 HTTP/1.1、HTTP/2、HTTP/3 的协议安全保证。PS-III 的组合词汇（`PSCompose`）、保证来源（`PSH1Defense` 的通用部分）与最弱条件（`PSWlp`、`PSStream`）与协议无关，可以直接用于比较；HTTP/1.1 专用的部分（`PSH1Chain`、`PSH1Field`、Host 实例）只作为 HTTP/1.1 一侧的参照。PS-III 的核心定义与陈述已冻结，PS-IV 只在新文件中工作。
+PS-III 到此闭合，不再扩展。PS-IV 比较 HTTP/1.1、HTTP/2、HTTP/3 的协议安全保证。PS-III 的组合词汇（`PSCompose`）、保证来源（`PSH1Defense` 的通用部分）与最弱条件（`PSWlp`、`PSStream`）与协议无关，可以直接用于比较；HTTP/1.1 专用的部分（`PSH1Chain`、`PSH1Field`、Host 实例）只作为 HTTP/1.1 一侧的参照。PS-III 的核心定义与陈述已冻结，PS-IV 只在新文件中工作。PS-IV-A（共同观察与比较基础）见 [`ps-v11.md`](ps-v11.md)。
