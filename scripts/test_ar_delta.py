@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Regression tests for scripts/ar-delta.py (AR39; docs/ar-iv.md).
+
+Each case changes a temporary copy of the repository (often several things
+at once), compares it with an unchanged copy, and checks the gate class,
+the findings, the impact categories and the re-run plan.  Exits 1 if any
+case behaves otherwise."""
+import copy, importlib.util, os, shutil, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+
+def _load(name, file):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, file))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+T = _load("test_ar_check", "test_ar_check.py")
+D = _load("ar_delta", "ar-delta.py")
+X = "registry/evidence/external.json"
+
+
+def ev(x, eid):
+    return next(e for e in x["evidence"] if e["id"] == eid)
+
+
+def ext(fn):
+    def apply(d):
+        x = T.load(d, X)
+        fn(x)
+        T.save(d, x, X)
+    return apply
+
+
+def lifecycle(eid, state, **kw):
+    def f(x):
+        e = ev(x, eid)
+        e["lifecycle"] = dict({"status": state, "history": [{"date": "2026-12-20", "to": "VALID", "reason": "test"},
+                                                            {"date": "2026-12-21", "to": state, "reason": "test"}]}, **kw)
+    return ext(f)
+
+
+def both(*fs):
+    def apply(d):
+        for f in fs:
+            f(d)
+    return apply
+
+
+def registry(fn):
+    def apply(d):
+        r = T.load(d)
+        fn(r)
+        T.save(d, r)
+    return apply
+
+
+def semantic(fn):
+    def apply(d):
+        s = T.load(d, "registry/graph/semantic.json")
+        fn(s)
+        T.save(d, s, "registry/graph/semantic.json")
+    return apply
+
+
+def refines(s, by):
+    return next(e for e in s["edges"] if e["type"] == "REFINES" and e.get("proved_by") == by)
+
+
+def edit(rel, old, new, append=False):
+    def apply(d):
+        p = os.path.join(d, rel)
+        t = open(p, encoding="utf-8").read()
+        if os.path.islink(p):
+            os.remove(p)
+        open(p, "w", encoding="utf-8").write(t + new if append else t.replace(old, new, 1))
+    return apply
+
+
+def drop_trust(aid, idx):
+    def f(r):
+        e = T.entry(r, aid)
+        for i in sorted(idx, reverse=True):
+            e["trust"].pop(i)
+    return registry(f)
+
+
+def unresolve(aid, i):
+    def f(r):
+        t = T.entry(r, aid)["trust"][i]
+        t["disposition"] = "UNRESOLVED"
+        t.pop("ref", None)
+    return registry(f)
+
+
+def new_evidence(x):
+    e = copy.deepcopy(ev(x, "AREV-VAL-RFC-EXAMPLES"))
+    e["id"] = "AREV-VAL-RFC-EXAMPLES-2"
+    e["relations"] = [{"claim": "ARCL-O9", "relation": "IRRELEVANT", "basis": "test"}]
+    x["evidence"].append(e)
+
+
+def has(r, sev, rule, obj=None, text=None):
+    return any(f["severity"] == sev and f["rule"] == rule and (obj is None or f["object"] == obj)
+               and (text is None or text in f["message"]) for f in r["findings"])
+
+
+def want(*conds):
+    def check(r, imp):
+        for ok, why in conds:
+            if not ok(r, imp):
+                return why
+        return None
+    return check
+
+
+CASES = [
+    ("nothing changed", None, [],
+     want((lambda r, i: r["gate"] == "PASS", "gate is not PASS"),
+          (lambda r, i: all(x["categories"] == ["UNAFFECTED"] for x in i["assets"].values()), "an asset is affected"),
+          (lambda r, i: i["plan"][0]["check"] == "none", "a re-run is planned"))),
+    ("CI expired and local evidence withdrawn together", both(lifecycle("AREV-CI-156531833059", "EXPIRED"), lifecycle("AREV-AR-LOCAL", "WITHDRAWN")), [],
+     want((lambda r, i: r["gate"] == "FAIL", "gate is not FAIL"),
+          (lambda r, i: has(r, "FAIL", "G02", "AR-IMPL-0004", "156531833059"), "the asset status still resting on the expired CI job is not FAIL"),
+          (lambda r, i: has(r, "FAIL", "G02", text="WITHDRAWN"), "kernel status resting on withdrawn local evidence is not FAIL"),
+          (lambda r, i: has(r, "REVIEW", "C11", "ARCL-F-NGX-VST"), "the formal claim's loss of support is not reported"),
+          (lambda r, i: has(r, "REVIEW", "C11", "ARCL-NGX-C-REFINES-SPEC", "主张本身未被反驳"), "the implementation claim is not suspended (or is said refuted)"),
+          (lambda r, i: i["assets"]["AR-HTTP-0002"]["layers"]["proof_fact"] == "kept", "a kernel-checked theorem lost its proof fact"))),
+    ("conditions deleted to make a refinement unconditional",
+     both(drop_trust("AR-IMPL-0002", [0, 1]), semantic(lambda s: refines(s, "AR-IMPL-0002").pop("conditional_on"))), [],
+     want((lambda r, i: r["gate"] == "FAIL", "gate is not FAIL"),
+          (lambda r, i: has(r, "FAIL", "C03", text="condition was deleted"), "deleted trust items are not FAIL"),
+          (lambda r, i: has(r, "FAIL", "C07", text="CONDITIONAL -> PROVED"), "the unconditional promotion is not FAIL"))),
+    ("honest downgrade to UNKNOWN",
+     both(unresolve("AR-IMPL-0002", 1), semantic(lambda s: refines(s, "AR-IMPL-0002")["conditional_on"].remove("A:NGX-SHIM-LAYOUT")),
+          edit("docs/entry/ar.md", "4 条信任项 UNRESOLVED", "5 条信任项 UNRESOLVED")), [],
+     want((lambda r, i: r["gate"] == "REVIEW", f"gate is not REVIEW"),
+          (lambda r, i: has(r, "REVIEW", "C08", text="CONDITIONAL -> UNKNOWN"), "the downgrade is not REVIEW"),
+          (lambda r, i: has(r, "REVIEW", "C04", "AR-IMPL-0002#t1"), "the newly unresolved item is not REVIEW"),
+          (lambda r, i: any(x["implementation_guarantee"] == "suspended" for x in i["refines"].values()), "the implementation guarantee is not suspended"))),
+    ("new independent evidence", both(ext(new_evidence), edit("docs/entry/ar.md", "32 条证据", "33 条证据")), [],
+     want((lambda r, i: r["gate"] == "PASS", "gate is not PASS"),
+          (lambda r, i: has(r, "INFO", "C12", "AREV-VAL-RFC-EXAMPLES-2"), "the new evidence is not INFO"),
+          (lambda r, i: has(r, "INFO", "D01", "docs/ar-iii.md"), "the stage report's own count is not noted"))),
+    ("broken registry id in a document", edit("docs/ar-iii.md", None, "\n见 AR-HTTP-0999 与 `A:NOWHERE`。\n", append=True), [],
+     want((lambda r, i: has(r, "FAIL", "R01", text="AR-HTTP-0999"), "a missing asset id is not FAIL"),
+          (lambda r, i: has(r, "FAIL", "R01", text="A:NOWHERE"), "a missing assumption is not FAIL"))),
+    ("broken link in a document", edit("docs/ar-ii.md", None, "\n[x](nowhere.md)\n", append=True), [],
+     want((lambda r, i: has(r, "FAIL", "R02", text="nowhere.md"), "a broken link is not FAIL"),)),
+    ("declaration disagrees with the machine", edit("docs/entry/ar.md", "32 条证据", "33 条证据"), [],
+     want((lambda r, i: has(r, "FAIL", "D01", text="(33, 27)"), "a wrong count is not FAIL"),)),
+    ("source file changed", None, ["theories/Spec.v"],
+     want((lambda r, i: "PROOF" in i["assets"]["AR-HTTP-0002"]["categories"], "a theorem whose proof reads Spec.v is not PROOF"),
+          (lambda r, i: any("Spec.v" in c for x in i["assets"].values() for c in x["cause"]), "the cause does not name the file"),
+          (lambda r, i: any("ar-collect.py --check" in p["check"] for p in i["plan"]), "the proof re-check is not planned"),
+          (lambda r, i: i["assets"]["AR-HTTP-0002"]["layers"]["correspondence"] == "kept", "a proof change marked the correspondence for re-verification"))),
+    ("evidence material changed", None, ["validation/examples/rfc-examples.json"],
+     want((lambda r, i: "AREV-VAL-RFC-EXAMPLES" in i["evidence"], "the evidence citing the file is not reached"),
+          (lambda r, i: "ARCL-RFC-FIDELITY" in i["claims"], "its claim is not reached"),
+          (lambda r, i: any("EVIDENCE" in x["categories"] and x["layers"]["proof_fact"] == "kept" and x["layers"]["correspondence"] == "reverify"
+                            for x in i["assets"].values()), "no asset relying on RFC fidelity is marked for re-verification with its proof kept"))),
+    ("nginx unit file changed", None, ["implementations/nginx/clight/_shared/ngx_http_shim.h"],
+     want((lambda r, i: "DIRECT" in i["assets"]["AR-IMPL-0004"]["categories"], "the VST asset is not DIRECT"),
+          (lambda r, i: "AREV-CI-156531833059" in i["evidence"], "the CI evidence is not reached"),
+          (lambda r, i: any(p["check"].startswith("nginx-unit") for p in i["plan"]), "the nginx-unit job is not planned"))),
+    ("expired local evidence and an extra explained conflict",
+     both(lifecycle("AREV-AR-LOCAL", "EXPIRED"), ext(lambda x: x["conflicts"].insert(0, {
+         "id": "CONF-03", "claim": "ARCL-F-BRIDGE", "evidence": ["AREV-NGX-BRIDGE-DIFFTEST", "AREV-AR-LOCAL"], "explanation": "test",
+         "resolution": "EXPLAINED", "reading": "SUPPORTED", "source": {"path": "docs/nginx-bridge.md", "key": "改掉之后差分测试不再有分歧"}}))), [],
+     want((lambda r, i: has(r, "REVIEW", "C11", "ARCL-F-BRIDGE", "SUPPORTED -> UNSUPPORTED"), "the explanation kept the bridge claim supported"),
+          (lambda r, i: has(r, "REVIEW", "G06", "CONF-03"), "the stale explanation is not flagged"),
+          (lambda r, i: not has(r, "FAIL", "G02"), "an expired (not withdrawn) local record is FAIL"))),
+    ("source change, withdrawn evidence and a new assumption at once",
+     both(lifecycle("AREV-VAL-LEAN", "WITHDRAWN"), semantic(lambda s: s["nodes"].append({
+         "id": "A:NEW", "kind": "ASSUMPTION", "label": "x", "cls": "MODEL_SEMANTICS", "status": "ASSUMED",
+         "source": {"path": "docs/assurance.md", "key": "规约忠实于 RFC"}}))), ["theories/Ambiguity.v"],
+     want((lambda r, i: set(i["assets"]["AR-HTTP-0002"]["categories"]) >= {"DIRECT", "EVIDENCE"}, "categories are not combined"),
+          (lambda r, i: has(r, "REVIEW", "C11", "ARCL-RFC-FIDELITY", "SUPPORTED -> SINGLE_SOURCE"), "losing the external replication is not REVIEW"),
+          (lambda r, i: has(r, "REVIEW", "C15", "A:NEW"), "the new assumption is not disclosed"),
+          (lambda r, i: has(r, "FAIL", "G01", text="A:NEW"), "an assumption without a claim passes"))),
+    ("evidence record deleted", ext(lambda x: x["evidence"].remove(ev(x, "AREV-VAL-WITNESS-RECHECK"))), [],
+     want((lambda r, i: has(r, "REVIEW", "C14", "AREV-VAL-WITNESS-RECHECK"), "deleting evidence is not reported"),
+          (lambda r, i: has(r, "FAIL", "R01", text="AREV-VAL-WITNESS-RECHECK"), "documents still naming the deleted record pass"))),
+]
+
+
+def unit_cases(base):
+    """Comparisons on hand-edited snapshots (rules that real data reach only through several files)."""
+    out = []
+    h = copy.deepcopy(base)
+    c = h["claims"]["ARCL-WRITER-CLASS"]
+    c["status"], c["grade"], c["conditions"], c["derivation_conditions"] = "SUPPORTED", "SUPPORTED", [], []
+    F = D.compare(base, h, {"assets": {}, "claims": {}, "refines": {}, "evidence": {}})
+    out.append(("conditional claim made unconditional by dropping conditions",
+                None if any(f["rule"] == "C10" and f["severity"] == "FAIL" for f in F) else "not FAIL"))
+    h = copy.deepcopy(base)
+    h["claims"]["ARCL-NGX-C-REFINES-SPEC"]["status"] = "SUPPORTED"
+    h["claims"]["ARCL-F-NGX-VST"]["status"] = "UNSUPPORTED"
+    F = D.consistency(h)
+    out.append(("supported claim on an unsupported premise",
+                None if any(f["rule"] == "G03" and f["severity"] == "FAIL" for f in F) else "not FAIL"))
+    h = copy.deepcopy(base)
+    h["assumptions"]["A:RFC-FIDELITY"]["claim_status"] = "REFUTED"
+    F = D.consistency(h)
+    out.append(("theorem relying on a refuted assumption is REVIEW, not FAIL",
+                None if any(f["rule"] == "G04" and f["severity"] == "REVIEW" for f in F) and not any(f["rule"] == "G04" and f["severity"] == "FAIL" for f in F)
+                else "wrong severity"))
+    return out
+
+
+def main():
+    bad = 0
+    d0 = T.setup()
+    try:
+        base = D.snapshot(d0)
+    finally:
+        shutil.rmtree(d0)
+    for name, why in unit_cases(base):
+        print(("ok   " if not why else "FAIL ") + name + ("" if not why else f": {why}"))
+        bad += bool(why)
+    for name, mut, files, check in CASES:
+        d = T.setup()
+        try:
+            if mut:
+                mut(d)
+            head = D.snapshot(d)
+            imp = D.impact(head, base, files)
+            F = D.compare(base, head, imp)
+            r = D.report(base, head, imp, F)
+            D.report_md(r)
+            why = check(r, imp)
+            if why:
+                print(f"FAIL {name}: {why}\n  " + "\n  ".join(f"{f['severity']} {f['rule']} {f['object']}: {f['message'][:100]}"
+                                                         for f in F if f["severity"] != "INFO" or f["rule"] != "G05")[:1500])
+                bad += 1
+            else:
+                print(f"ok   {name} ({r['gate']})")
+        finally:
+            shutil.rmtree(d)
+    n = len(CASES) + 3
+    print(f"{n} cases, {bad} failed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

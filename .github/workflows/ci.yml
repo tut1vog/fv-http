@@ -163,7 +163,8 @@ jobs:
   # statements, statuses against the machine evidence, evidence levels
   # against their own systems; the CI evidence records against the GitHub
   # API; the dependency graph (docs/ar-ii.md); the external evidence
-  # registry (docs/ar-iii.md); and the negative tests.
+  # registry (docs/ar-iii.md); global consistency and, on a pull request, the
+  # trust change report against its base (docs/ar-iv.md); and the negative tests.
   # Python standard library only.  The machine evidence itself is collected again
   # with Rocq in the audit job (scripts/ar-collect.py --check).
   asset-registry:
@@ -192,6 +193,20 @@ jobs:
         run: python3 scripts/ar-evidence.py check | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Evidence registry regression tests (broken evidence data, independence, lifecycle)
         run: python3 scripts/test_ar_evidence.py
+      - name: Global consistency of assets, premises, evidence, claims and documents (AR-IV)
+        run: python3 scripts/ar-delta.py check
+      - name: Trust change report and gate against the base branch (AR-IV; FAIL fails, REVIEW is reported)
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/ar-delta.py report --base "origin/${{ github.base_ref }}" --json ar-delta.json --md "$GITHUB_STEP_SUMMARY" --gate
+      - name: Keep the machine-readable trust change report
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ar-delta-report
+          path: ar-delta.json
+          if-no-files-found: ignore
+      - name: Change-audit regression tests (combined changes, propagation, gate classes)
+        run: python3 scripts/test_ar_delta.py
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:

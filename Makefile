@@ -15,3 +15,5 @@ check-ar:
 	python3 scripts/test_ar_graph.py
 	python3 scripts/ar-evidence.py check
 	python3 scripts/test_ar_evidence.py
+	python3 scripts/ar-delta.py check
+	python3 scripts/test_ar_delta.py
