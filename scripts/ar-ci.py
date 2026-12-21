@@ -47,8 +47,19 @@ def api(path):
     return json.loads(p.stdout)
 
 
+def ensure_commit(commit):
+    """Fetch commit from origin when the clone lacks it.  A job may run on a
+    pull request's head, which a squash merge leaves unreachable from every
+    branch; GitHub still serves it by sha (refs/pull/N/head keeps it)."""
+    if subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=ROOT,
+                      capture_output=True).returncode == 0:
+        return
+    subprocess.run(["git", "fetch", "-q", "--no-tags", "origin", commit], cwd=ROOT, check=True)
+
+
 def tree_files(commit, paths):
     """(relpath, sha256) of every file under paths at commit (git)."""
+    ensure_commit(commit)
     out = []
     for p in paths:
         ls = subprocess.run(["git", "ls-tree", "-r", "--name-only", commit, "--", p], cwd=ROOT,
