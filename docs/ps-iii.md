@@ -272,4 +272,4 @@ graph TD
 
 ## 9. 下一阶段：PS-IV
 
-PS-III 到此闭合，不再扩展。PS-IV 比较 HTTP/1.1、HTTP/2、HTTP/3 的协议安全保证。PS-III 的组合词汇（`PSCompose`）、保证来源（`PSH1Defense` 的通用部分）与最弱条件（`PSWlp`、`PSStream`）与协议无关，可以直接用于比较；HTTP/1.1 专用的部分（`PSH1Chain`、`PSH1Field`、Host 实例）只作为 HTTP/1.1 一侧的参照。PS-III 的核心定义与陈述已冻结，PS-IV 只在新文件中工作。PS-IV-A（共同观察与比较基础）见 [`ps-v11.md`](ps-v11.md)，PS-IV-B（分帧与长度确定性）见 [`ps-v12.md`](ps-v12.md)，PS-IV-C（多路复用与身份）见 [`ps-v13.md`](ps-v13.md)。
+PS-III 到此闭合，不再扩展。PS-IV 比较 HTTP/1.1、HTTP/2、HTTP/3 的协议安全保证。PS-III 的组合词汇（`PSCompose`）、保证来源（`PSH1Defense` 的通用部分）与最弱条件（`PSWlp`、`PSStream`）与协议无关，可以直接用于比较；HTTP/1.1 专用的部分（`PSH1Chain`、`PSH1Field`、Host 实例）只作为 HTTP/1.1 一侧的参照。PS-III 的核心定义与陈述已冻结，PS-IV 只在新文件中工作。PS-IV-A（共同观察与比较基础）见 [`ps-v11.md`](ps-v11.md)，PS-IV-B（分帧与长度确定性）见 [`ps-v12.md`](ps-v12.md)，PS-IV-C（多路复用与身份）见 [`ps-v13.md`](ps-v13.md)，PS-IV-D1（协议翻译保证）见 [`ps-v14.md`](ps-v14.md)。
