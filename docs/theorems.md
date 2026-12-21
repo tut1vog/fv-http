@@ -1511,7 +1511,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
 | `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
 
-## 32. Profile 符合性 PC（PC01–PC30）
+## 32. Profile 符合性 PC（PC01–PC40）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
@@ -1538,6 +1538,13 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCHap.hap_backend_conforms` | HAProxy 连接模型符合后端 Profile `BStep hap_full_mr` | 收到的写都 `qw_ok`；未因缓冲区满放弃 |
 | `PCHap.hap_witness` | HAProxy 连接模型有一次收两个请求、都提交的可达运行 | — |
 | `PCNginxHap.nginx_hap_conforms` | nginx 与 HAProxy 两个连接模型的组合符合联合 Profile | nginx 已提交请求 `Fwdable`；`hostv` 非空；HAProxy 未放弃 |
+| `PCEvid.evidence_sufficient` | 四条局部义务推出实现在环境上符合连接模型 | 环境沿步向回封闭 |
+| `PCEvid.evidence_to_profile` | 再与连接模型对 Profile 的符合性组合，实现符合 Profile | 环境推出模型一侧的域 |
+| `PCEvid.evidence_par` | 两份证据在并行组合下组合 | 实现的同步与独立由标签决定 |
+| `PCEvid.evidence_contract` | 用模型函数证出的证据对包含于其图的被调关系成立 | 实现步对被调关系单调 |
+| `PCEvid.evidence_not_necessary` | 存在符合模型却没有任何证据的实现 | — |
+| `PCEvidNginx.nh_impl_profile` | 分别有 nginx、HAProxy 证据的两个实现并排运行，符合联合 Profile | 环境推出 `AllFwdableN` 与 `h_gave = false`；`hostv` 非空 |
+| `PCNginxHapRun.nginx_hap_witness` | nginx 与 HAProxy 组合有一次两请求转发并提交、留在两侧域内的可达运行 | — |
 
 ## 37. Profile 3.0 P3-III-D1（A01–A10）
 

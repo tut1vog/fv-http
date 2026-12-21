@@ -109,6 +109,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | P3 异步联合不变量 | `P3Async.aseq`、`P3Async.AJointInv`、`P3Async.AConf`、`P3Async.AId`、`P3Async.Replay` | 带先进先出缓冲区的组合中，两个参考组件状态与在途消息之间的关系，初始成立、左右两种迁移下保持；编解码器的联合不变量是解码器的表按顺序读完在途字节后到达编码器的表 |
 | Profile 符合性 | `PCCore.FinTrace`、`PCCore.Conforms`、`PCCore.ConformsOn`、`PCCore.Keeps`、`PCChain.obs` | 实现的每条有限观察迹都是 Profile 的有限观察迹；观察映射可以把内部步投为空，但必须保留目标性质依赖的事件；带域的版本只看满足前提的运行 |
 | 组件与端口 | `PCComp.PSync`、`PCComp.NStep`、`PCComp.BStep`、`PCComp.subst_both_on` | 组件之间只在端口上同步（发送与同一消息的接收）；一个组件的实现模拟它自己的 Profile，就能在任何组合里替换它 |
+| 实现证据 | `PCEvid.Evidence`、`PCEvid.InitCorr`、`PCEvid.InternalPres`、`PCEvid.ObsStepSim`、`PCEvid.EnvBack` | 投影、事件标签、不变式与环境四样东西加四条局部义务，推出实现符合连接模型；最终的符合性是定理，不是义务 |
 | P3 流式组件 | `P3Stream.tin`、`P3Stream.vd`、`P3Stream.TrRef`、`P3Stream.VRef`、`P3Stream.TSound`、`P3Stream.TProg`、`P3Stream.ConfKeep`、`P3Stream.FinReal` | 流式翻译器每步输出新增字节；可靠性说已产生的行为由函数描述，存在性说函数描述的行为都有执行；增量验证器的裁决分继续、接受、拒绝、最终确认 |
 <!-- END entry guide-concepts -->
 

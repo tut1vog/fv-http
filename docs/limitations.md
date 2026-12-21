@@ -112,7 +112,7 @@
 | AR-FINAL | 规模维持 31 条试点与 9 条结论记录；条件的「缩减」只能按文字变化识别为替换；已合并历史中没有条件变化与引用断裂的实例，这两类以反事实改动回放；VST 单元的依赖、公理与内核仍为 UNKNOWN（CI 日志只有允许清单比对的摘要）；AR 脚本本身没有形式化验证 | [`ar-final.md`](ar-final.md) 第 10 节 |
 | PS-V | 只评价 K16、K17 的数学成分，全部依据已有定理；必要性的否定只针对写出的形式化读法（视图层面边界完整），更强性质下为 `UNKNOWN`；连接池结论 `es_pool_safe` 是长度前缀载体上的条件保证，不是 HTTP/1.1 字节，且缺少实际发生复用的可达见证，「复用必然不安全」为 `UNKNOWN`；工程可行性、长期维护、产品选择与性能代价为 `EMPIRICAL` 或 `OUT_OF_SCOPE`；K01–K20 的最终评价不是对原文作者的反驳 | [`ps-v16.md`](ps-v16.md) |
 | PS（闭合） | PS 已闭合，不再扩展；全部结论在已形式化的请求方向模型内，按条件、未知、模型外与经验分开登记；`REFUTED_IN_MODEL` 只有 K11 强读法、K13「边界唯一 ⇒ 全部端到端性质」与 K16 逻辑必要性读法；连接池中实际发生复用的可达见证缺失；开放问题已归属到其他方向，PS 内不再处理 | [`ps-final.md`](ps-final.md) |
-| Profile 符合性的对象 | `PCNginx.nginx_conforms` 的实现一侧是手写的连接状态机 `CStep`，不是 Clight 程序；C 调用方与事件循环到 `CStep` 没有证明，VST 结论只对请求行解析器的一次调用实例化到执行。联合模型已分解为组件（`PCComp`），nginx 与 HAProxy 有组件级符合性，对象都是手写连接模型；HAProxy 的结论要求请求头部放得进缓冲区（`h_gave = false`）；Node.js、Pingora、curl 没有连接模型；只做了请求方向，端口是单向的 | [`pc.md`](pc.md) 第 PC10 节 |
+| Profile 符合性的对象 | `PCNginx.nginx_conforms` 的实现一侧是手写的连接状态机 `CStep`，不是 Clight 程序；C 调用方与事件循环到 `CStep` 没有证明，VST 结论只对请求行解析器的一次调用实例化到执行。联合模型已分解为组件（`PCComp`），nginx 与 HAProxy 有组件级符合性，对象都是手写连接模型；HAProxy 的结论带运行条件 `h_gave = false`，它由 `tune.bufsize` 保证只是人工假设，放弃条件 `hfull` 是参数；真实 nginx 与 HAProxy 的实现证据义务（初态、内部步、可见步）都未完成，对应结论在 `docs/pc-evidence.tsv` 中是有条件的；Node.js、Pingora、curl 没有连接模型；只做了请求方向，端口是单向的 | [`pc.md`](pc.md) 第 PC10 节 |
 <!-- END entry limitations-scope -->
 
 ## 6. 文档
