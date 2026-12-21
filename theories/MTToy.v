@@ -1,4 +1,12 @@
-(** * MT10, result 5 (file MTToy): a finite abstract instance with all three properties
+(** * MT10, result 5 (file MTToy): a synthetic instance with all three properties
+
+    The domain is infinite: [buf] ranges over [nat], and chains and
+    message lists have any length.  What the instance shows is an infinite
+    domain in which each concrete input (a code) has exactly one
+    execution, so its executions are effectively enumerable ([toy_en]),
+    and one uniform decider covers every input ([toy_D]).  MTToyEffective
+    gives the same instance with a raw [list nat] representation
+    ([MTEffective.EffectiveCQ]).
 
     An abstract chain of framing components.  The input is a list of
     messages, each either unambiguous ([false]) or ambiguous ([true]);
@@ -125,11 +133,51 @@ Proof.
   - intros (t & T & <-). exists (itable cs e). split; [reflexivity|]. cbn in T. rewrite T. apply obs_table.
 Qed.
 
-Theorem toy_effective : EffExpressive (PS := toyP).
+Theorem toy_functional : FunctionalExpressive (PS := toyP).
 Proof. exists pick. split; [intros; exact Logic.I|exact (proj2 toy_secrel)]. Qed.
 
 Theorem toy_expressive : Expressive (PS := toyP).
-Proof. apply eff_expressive, toy_effective. Qed.
+Proof. apply functional_expressive, toy_functional. Qed.
+
+(** ** Effective expressiveness (MT-F02) *)
+Definition b2n (b : bool) : nat := if b then 1 else 0.
+Definition n2b (n : nat) : bool := negb (n =? 0).
+Lemma n2b_b2n b : n2b (b2n b) = b.
+Proof. destruct b; reflexivity. Qed.
+
+(** Implementations are encoded by their pick and buffer; a profile code
+    is read from its first number. *)
+Definition toy_ienc : ImplEnc toyU := fun i => [b2n (pick i); buf i].
+Definition toy_pdec : ProfDec toyP := fun c => match c with x :: _ => n2b x | [] => false end.
+
+Lemma toy_pdec_ienc i : toy_pdec (toy_ienc i) = pick i.
+Proof. apply n2b_b2n. Qed.
+
+Lemma forall2_graph_pick (t : list nat -> list nat) (Ht : forall c, t c = c) cs ps :
+  Forall2 (fun i p => p = toy_pdec (t (toy_ienc i))) cs ps -> Forall2 (fun i p => p = pick i) cs ps.
+Proof. apply Forall2_impl. intros i p ->. rewrite Ht. apply toy_pdec_ienc. Qed.
+
+Definition toy_effective : EffectiveExpressive (PS := toyP) toy_ienc toy_pdec.
+Proof.
+  exists (fun c => c). split; [intros; exact Logic.I|].
+  intros C cs ps e L F. apply (proj2 toy_secrel C cs ps e L), (forall2_graph_pick (fun c => c) (fun c => eq_refl)), F.
+Defined.
+
+(** A lossy encoding: the same space is functionally expressive, and no
+    translation of the encoding is exact. *)
+Theorem lossy_not_effective :
+  FunctionalExpressive (PS := toyP) /\ (EffectiveExpressive (PS := toyP) (fun _ => []) toy_pdec -> False).
+Proof.
+  split; [exact toy_functional|]. intros (t & _ & X).
+  set (p := toy_pdec (t [])).
+  assert (L : @LegalI toyU 2 [TI true 0; TI false 0] [true]).
+  { refine (conj Logic.I (conj _ (conj eq_refl (conj _ Logic.I)))); cbn; repeat constructor. }
+  assert (I : IObs (U := toyU) 2 [TI true 0; TI false 0] [true] [[true; false]])
+    by (exists (itable [TI true 0; TI false 0] [true]); split; reflexivity).
+  destruct (proj1 (X 2 [TI true 0; TI false 0] [p; p] [true] L
+     (Forall2_cons _ _ eq_refl (Forall2_cons _ _ eq_refl (Forall2_nil _))) _) I) as (u & U & E).
+  cbn in U, E. subst u. unfold ptable in E. cbn in E. destruct p; discriminate E.
+Qed.
 
 (** ** Presentation and decider *)
 Definition toy_pres : Pres toyU toyP :=

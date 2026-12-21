@@ -10,6 +10,10 @@ constant it mentions is followed transitively, as in scripts/da-indep.py.
   universe and the three properties are fixed before any candidate.
 - MTToy: the SD notions (toy_alpha, toy_sdsafe) do not mention the
   criterion toy_crit, and the criterion mentions neither of them.
+- MTToyEffective (MT-F03): the raw representation (rv, rc, ri, re), the
+  Profile code decoders (pv, pc, pp, pe) and the translation toy_tr mention
+  no criterion, SD notion, verdict function or decider: the candidate
+  representation does not depend on the safety answer.
 - MTBridge: SD v1.0 (sd_v10) mentions no DA constant, and the three
   criteria (DADefs.DAuth, DADefs.DToken, MTBridge.NoReading) mention none of SD v1.0's
   definitions.
@@ -22,7 +26,8 @@ root = pathlib.Path(__file__).resolve().parent.parent
 MODS = {p.stem for p in (root / "theories").glob("*.v")}
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
 FOUNDATION = ["MTUniverse", "MTSemantics", "MTObservation", "MTContext", "MTCriterion",
-              "MTExpressiveness", "MTAdequacy", "MTDecision", "MTCentral"]
+              "MTExpressiveness", "MTAdequacy", "MTDecision", "MTCentral", "MTSemanticStrength",
+              "MTEffective", "MTEquivalence", "MTCharacterization", "MTMinimal"]
 CANDIDATE_PREFIXES = ("SD", "DA", "P3", "PES", "PC")
 SD_FORBIDDEN = {
     "SDGeneric.Owns", "SDGeneric.StructIntegrity", "SDGeneric.Exclusive", "SDGeneric.WellAnchored",
@@ -39,7 +44,7 @@ def defs(mod):
 def print_each(keys):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "MtIndep.v"
-        f.write_text("From FvHttp Require " + " ".join(FOUNDATION + ["MTToy", "MTBridge", "DADefs"]) + ".\n"
+        f.write_text("From FvHttp Require " + " ".join(FOUNDATION + ["MTToy", "MTToyEffective", "MTBridge", "DADefs"]) + ".\n"
                      "Set Printing All.\nSet Printing Width 1000000.\n"
                      + "".join(f"Print {k}.\nCheck (I : True).\n" for k in keys))
         r = subprocess.run(["rocq", "c", "-R", "_build/default/theories", "FvHttp", str(f)],
@@ -81,6 +86,13 @@ crit_side = closure(["MTToy.toy_crit"])
 if crit_side & {"MTToy.toy_alpha", "MTToy.toy_sdsafe", "MTToy.adj"}:
     errors.append("MTToy: the criterion uses the SD notions")
 
+VERDICT = {"MTToy.toy_crit", "MTToy.toy_alpha", "MTToy.toy_sdsafe", "MTToy.toy_sd", "MTToy.toy_vb",
+           "MTToy.toy_D", "MTToy.adj", "MTToyEffective.toy_eD"}
+rep = closure(["MTToyEffective." + n for n in ("rv", "rc", "ri", "re", "pv", "pc", "pp", "pe", "toy_tr")])
+rep_bad = sorted(rep & VERDICT)
+if rep_bad:
+    errors.append("MTToyEffective: the codes or the translation use the verdict: " + ", ".join(rep_bad))
+
 sd10 = closure(["MTBridge.sd_v10"])
 da_in_sd = sorted(k for k in sd10 if k.startswith(("DADefs.", "DAExternal.")))
 if da_in_sd:
@@ -93,4 +105,5 @@ if sd_in_crit:
 if errors:
     sys.exit("error: " + "\nerror: ".join(errors))
 print(f"ok: {len(found_roots)} MT foundation definitions, closure of {len(found)} names, no candidate definition;"
-      f" MTToy criterion and SD notions independent; SD v1.0 and the 3 DA criteria independent")
+      f" MTToy criterion and SD notions independent; MTToyEffective codes and translation verdict-free ({len(rep)} names);"
+      f" SD v1.0 and the 3 DA criteria independent")

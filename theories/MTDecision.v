@@ -31,8 +31,12 @@
     [decidable_uniform] is the README's quantifier form: one D for every
     arity, legal context and profile list.  Finitely many profiles do not
     give finitely many traces: [count_not_finite] has one profile in one
-    context with a trace of every length.  Finite-state presentations and
-    the full decidability classification are MT-IV. *)
+    context with a trace of every length.  That profile is a one-state
+    loop: the trace set is infinite, the state space is not.  Infinite
+    trace sets and infinite state spaces are different measures, and
+    neither is the size of the domain (MTToy has an infinite domain and
+    one trace per input).  Finite-state presentations and the full
+    decidability classification are MT-IV. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import PFLogic MTUniverse MTSemantics MTObservation MTAdequacy.
 Import ListNotations.

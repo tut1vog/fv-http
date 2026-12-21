@@ -6,12 +6,14 @@
 # theories/MTUniverse.v requires nothing from FvHttp; the foundation files
 # require only Stdlib, PF*, PS* and MT* modules, and no foundation file
 # requires the instance files MTToy and MTBridge; the independence audit
-# scripts/mt-indep.py passes; the MT names docs/mt-v1.md cites exist.
+# scripts/mt-indep.py passes; the MT names docs/mt-v1.md and docs/mt-v2.md
+# cite exist.  Σ-typed definitions of MT-F02/F03 are checked closed too.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
 
-FOUNDATION="MTUniverse MTSemantics MTObservation MTContext MTCriterion MTExpressiveness MTAdequacy MTDecision MTCentral"
+FOUNDATION="MTUniverse MTSemantics MTObservation MTContext MTCriterion MTExpressiveness MTAdequacy MTDecision MTCentral
+MTSemanticStrength MTEffective MTEquivalence MTCharacterization MTMinimal"
 
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/MT*.v; then
   echo "error: unfinished proof or axiom in theories/MT*.v" >&2
@@ -28,7 +30,7 @@ fi
 for m in $FOUNDATION; do
   for dep in $(python3 -c 'import re,sys; s=open(sys.argv[1]).read(); [print(d) for b in re.findall(r"From FvHttp Require(?: Import| Export)?\s+([^.]*)\.", s) for d in b.split()]' "theories/$m.v"); do
     case "$dep" in
-      MTToy|MTBridge|MTNonVacuity) echo "error: theories/$m.v requires the instance file $dep" >&2; exit 1 ;;
+      MTToy|MTToyEffective|MTBridge|MTNonVacuity|MTRepresentation) echo "error: theories/$m.v requires the instance file $dep" >&2; exit 1 ;;
       MT*|PF*|PS*) ;;
       *) echo "error: foundation file theories/$m.v requires $dep" >&2; exit 1 ;;
     esac
@@ -43,7 +45,13 @@ tmp=$(mktemp -d)
   echo "From FvHttp Require $(for f in theories/MT*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
   for f in theories/MT*.v; do
     m=$(basename "${f%.v}")
-    { grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$f" || true; } | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
+    { grep -oE '^ *(Theorem|Lemma|Corollary|Example) [A-Za-z_0-9'"'"']+' "$f" || true; } | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
+  done
+  # Σ-typed and computational definitions (MT-F02, MT-F03): closed as well.
+  for q in MTToy.toy_effective MTEffective.effective_raw_decider MTEffective.unat_effective_decider \
+           MTEffective.unat_decider_effective MTEffective.unat_raw MTToyEffective.toy_raw \
+           MTToyEffective.toy_effective_cq MTToyEffective.toy_raw_decider; do
+    echo "Print Assumptions $q."
   done
 } > "$tmp/CheckMT.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckMT.v")
@@ -52,12 +60,12 @@ check_closed "metatheory" "$tmp/CheckMT.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/mt-v1.md; do
+for doc in docs/mt-v1.md docs/mt-v2.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
     f=theories/$m.v
-    if [ ! -f "$f" ] || ! grep -qE "^ *(Theorem|Lemma|Corollary|Definition|Fixpoint|Inductive|Record) $t\b" "$f"; then
+    if [ ! -f "$f" ] || ! grep -qE "^ *(Theorem|Lemma|Corollary|Example|Definition|Fixpoint|Inductive|Record) $t\b" "$f"; then
       echo "error: $doc cites $ref, not found in $f" >&2; missing=1
     fi
   done < <(grep -oE '`MT[A-Za-z]+\.[A-Za-z_0-9'"'"']+`' "$doc" | tr -d '`' | sort -u)

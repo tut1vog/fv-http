@@ -20,7 +20,12 @@
       both safe and unsafe behaviour.
     - NV6 is excluded by [Admissible]'s decidable validity
       ([nv6_blocked]); that the codes are written without the verdict is
-      a construction constraint, not an extensional one.
+      a construction constraint, not an extensional one.  NV6b, the
+      verdict in the code *type* (a dependent pair, validity [True]), is
+      not excluded: MTSemanticStrength ([sigpres], [cq_iff_logical],
+      [lem_central]) shows that the semantic question is pointwise
+      excluded middle on [ISafe].  Only the effective question
+      (MTEffective, first-order code types) excludes it.
     - NV7 is excluded by fixing the domain with the universe, before the
       candidates: [CentralQuestion] takes the universe as its argument.
       A restricted universe is a different question, and a result on it

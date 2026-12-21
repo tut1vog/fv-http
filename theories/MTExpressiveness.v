@@ -5,23 +5,30 @@
     | predicate | requirement |
     | [Overapprox]    | a total relation under which every composition's implementation observations are included in the profile composition's ([CompOver]) |
     | [Expressive]    | a total security relation ([SecRel]: observation sets equal in every context) |
-    | [EffExpressive] | the relation is the graph of a function [f : Impl U -> Prof PS] |
+    | [FunctionalExpressive] | the relation is the graph of a function [f : Impl U -> Prof PS] |
+    | [EffectiveExpressive]  | the function is computed on first-order codes: a fixed encoding of implementations ([ImplEnc], given with the universe), a decoding of profiles, and a translation [list nat -> list nat] given as data |
 
     [Expressive] is Expressive(𝓟) of the README: [expressive_pointwise]
     gives ∀ I ∈ 𝓘, ∃ P ∈ 𝓟, I ≈sec P.  It asks for one relation for all
     components at once; that uniformity is what makes it context closed
     (MT04).
 
-    Relations: [eff_expressive] (Eff ⇒ Exact), [expressive_over]
+    Relations (MT-F02): [effective_functional] (Effective ⇒ Functional),
+    [functional_expressive] (Functional ⇒ Exact), [expressive_over]
     (Exact ⇒ Over); [over_not_expressive]: a single profile that allows
     everything over-approximates every implementation and represents none
-    exactly.  From Exact to Eff: [expressive_sig] constructively when the
+    exactly.  From Exact to Functional: [expressive_sig] constructively when the
     witnesses are given as data on a decidable domain;
-    [expressive_eff_classical] with excluded middle and functional choice
+    [expressive_functional_classical] with excluded middle and functional choice
     as explicit premises ([PFLogic.LEM], [ChoiceFor]); no choice axiom is
-    assumed.  A function here is a Rocq term on the carrier [Impl U];
-    whether it is an algorithm depends on how implementations are
-    presented, which is MT08's subject.
+    assumed.  A function obtained that way is a mathematical function that
+    may have no algorithm.  [EffectiveExpressive] is a type, not a
+    proposition: its translation is data on first-order codes, so a
+    classical premise (a proposition) cannot produce it.  The encoding of
+    implementations belongs to the universe side and is fixed before the
+    candidate: [lossy_not_effective] shows that the same space is
+    functionally expressive and not effectively expressive when the
+    encoding forgets what the translation needs.
 
     Profile-space expressiveness (how well 𝓟 represents implementations)
     is not property expressiveness (whether the criterion is a function of
@@ -43,8 +50,20 @@ Section Expressiveness.
 
   Definition Overapprox : Prop := exists R : Corr U PS, DomPreserving R /\ Total R /\ CompOver R.
   Definition Expressive : Prop := exists R : Corr U PS, Total R /\ SecRel R.
-  Definition EffExpressive : Prop :=
+  Definition FunctionalExpressive : Prop :=
     exists f : Impl U -> Prof PS, (forall i, InDom U i -> InP PS (f i)) /\ CompExact (fun i p => p = f i).
+
+  (** First-order codes: an encoding of implementations, fixed with the
+      universe, and a decoding of profile codes. *)
+  Definition ImplEnc : Type := Impl U -> list nat.
+  Definition ProfDec : Type := list nat -> Prof PS.
+
+  Definition EffectiveExpressive (ie : ImplEnc) (pd : ProfDec) : Type :=
+    { t : list nat -> list nat |
+      (forall i, InDom U i -> InP PS (pd (t (ie i)))) /\ CompExact (fun i p => p = pd (t (ie i))) }.
+
+  Theorem effective_functional ie pd : EffectiveExpressive ie pd -> FunctionalExpressive.
+  Proof. intros (t & D & X). exists (fun i => pd (t (ie i))). exact (conj D X). Qed.
 
   Theorem expressive_pointwise : Expressive -> forall i, InDom U i -> exists p, InP PS p /\ SecEq i p.
   Proof.
@@ -53,7 +72,7 @@ Section Expressiveness.
     - exists R. auto.
   Qed.
 
-  Theorem eff_expressive : EffExpressive -> Expressive.
+  Theorem functional_expressive : FunctionalExpressive -> Expressive.
   Proof.
     intros (f & D & X). exists (fun i p => p = f i). split; [|split].
     - intros i _. exists (f i). reflexivity.
@@ -80,7 +99,7 @@ Section Expressiveness.
 
   Theorem expressive_sig (R : Corr U PS) (p0 : Prof PS) :
     SecRel R -> (forall i, {InDom U i} + {~ InDom U i}) ->
-    (forall i, InDom U i -> {p | R i p}) -> EffExpressive.
+    (forall i, InDom U i -> {p | R i p}) -> FunctionalExpressive.
   Proof.
     intros S Dd W.
     exists (fun i => match Dd i with left D => proj1_sig (W i D) | right _ => p0 end). split.
@@ -90,8 +109,8 @@ Section Expressiveness.
       exact (proj2_sig (W i D)).
   Qed.
 
-  Theorem expressive_eff_classical (XM : LEM) (AC : ChoiceFor (Impl U) (Prof PS)) (p0 : Prof PS) :
-    Expressive -> EffExpressive.
+  Theorem expressive_functional_classical (XM : LEM) (AC : ChoiceFor (Impl U) (Prof PS)) (p0 : Prof PS) :
+    Expressive -> FunctionalExpressive.
   Proof.
     intros (R & T & S).
     destruct (AC (fun i p => InDom U i -> R i p)) as (f & F).
@@ -104,7 +123,8 @@ Section Expressiveness.
   Qed.
 End Expressiveness.
 
-Arguments Total {U PS}. Arguments Overapprox {U PS}. Arguments Expressive {U PS}. Arguments EffExpressive {U PS}.
+Arguments Total {U PS}. Arguments Overapprox {U PS}. Arguments Expressive {U PS}. Arguments FunctionalExpressive {U PS}.
+Arguments ImplEnc U : clear implicits. Arguments ProfDec {U} PS. Arguments EffectiveExpressive {U PS}.
 
 (** ** Over-approximation is not expressiveness *)
 Theorem over_not_expressive :
