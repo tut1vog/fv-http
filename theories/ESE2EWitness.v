@@ -37,7 +37,7 @@ From FvHttp Require Import INVJoint ESMux INVMux ESMuxWitness ESMuxTerm INVMuxTe
 From FvHttp Require Import Downgrade H2Trans DowngradeAgree ESXJoint INVX ESXMain ESXHttp Pair ChainTrace ESXWitness ESXRoute
   ESRespConv ESXResp ESXRouteWitness ESXRespWitness ESXSync ESXSyncWitness.
 From FvHttp Require ESStream ESStreamH2 ESStreamLife ESStreamLifeH2 ESStreamResp ESStreamRespH2 ESStreamRoute.
-From FvHttp Require Import ESXStream ESXStreamWitness ESE2E ESE2EBody.
+From FvHttp Require Import ESXStream ESXStreamWitness ESE2E ESE2EBody ESE2EOnce.
 Import ListNotations.
 
 Local Abbreviation Q3 := (bytes * bytes * bytes)%type.
@@ -329,5 +329,27 @@ Proof.
   - exists Z, s', l, j, rq, q, y. destruct Done as (Pd & Eb & Bq & Mb). auto 12.
   - exfalso. assert (Q3e : option_map qph (qfind (bqs (zb _ _ _ _ _ Z)) k3) = Some RDone) by exact Q3d.
     rewrite Y in Q3e. cbn in Q3e. injection Q3e as Q3e. rewrite Bad in Q3e. discriminate Q3e.
+Qed.
+
+(** ES-F01 on scenario 2: the delivery step is taken; the execution's
+    history has exactly one validated final delivery on stream 3, and
+    by [es_f01_streaming] no continuation adds another. *)
+Theorem es_f01_witness :
+  exists Z Z', zrn2 Z0 evZM = Some Z /\
+    Tr ZST ZEV (ZSt 3 None hdec minfo_st 0 mdec pS bW hst henc h2req h2req request P2
+                  (ESStreamH2.hv pS) (ESStreamLifeH2.fin2 pS) ESStreamLifeH2.Tf2 ESStreamLifeH2.Tp2 (ESStreamLifeH2.iv2 pS) ESStreamLifeH2.lim2
+                  ESStreamLifeH2.bp2 ESStreamRespH2.rf2 ESStreamRespH2.ef2 rof2)
+       (zlab 3 None hdec minfo_st 0 mdec pS bW hst h2req h2req request P2) Z [(k3, mget, M200)] Z' /\
+    dcount k3 [(k3, mget, M200)] = 1.
+Proof.
+  destruct zw_multi as ((Z & s' & l & Rn & S2 & Br & _) & _).
+  exists Z, (ESXStream.ZS hst h2req h2req request P2 (zw _ _ _ _ _ Z) s' (zrt _ _ _ _ _ Z) (zen _ _ _ _ _ Z)).
+  split; [exact Rn|]. split; [|reflexivity].
+  assert (Lb : zlab 3 None hdec minfo_st 0 mdec pS bW hst h2req h2req request P2 Z (ZB (BX (XRecv 0))) = Some (k3, mget, M200)).
+  { cbn [zlab]. match goal with |- context [match ?t with _ => _ end] => replace t with (Some (s', l)) by (symmetry; exact S2) end. exact Br. }
+  match goal with |- Tr _ _ ?St ?lab _ _ ?Z' =>
+    assert (Hs : St Z (ZB (BX (XRecv 0))) Z');
+    [|pose proof (TrS _ _ St lab Z [] Z _ Z' (Tr0 _ _ St lab Z) Hs) as T; rewrite Lb in T; exact T] end.
+  unfold ZSt. cbn [zstep ESXStream.is_xsend]. match goal with |- context [match ?t with _ => _ end] => replace t with (Some (s', l)) by (symmetry; exact S2) end. reflexivity.
 Qed.
 

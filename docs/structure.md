@@ -328,7 +328,9 @@
 | `theories/ESE2E.v` | ES341–ES347、ES350、INV231–INV240：七项性质 `Safe7`、`DelivSafe`、`EndToEndSafe`；`deliv_bidir`、`es343`–`es345`；完整缓冲的关系 `orig_b`、`reqi_b`、`ans_b`、`commit_b` 与 `es342_buffered`、`es350_buffered`、`es347_once_buffered`、`es347_send_buffered`；流式的关系 `orig_s`、`reqi_s`、`ans_s`、`commit_s` 与 `es342_streaming`、`es350_streaming`、`es347_once_streaming`、`es347_abort_streaming`；合同记录 `E2EContracts`、`es350`、`es346` |
 | `theories/ESE2EBody.v` | INV235：`bstep_done`、`brun_done`、`lstep_qfact`、`sstep_qfact`、`VBody`、`body_reach`、`inv235_body`、`es345_body` |
 | `theories/ESE2EBridge.v` | ES348：ES270 的同一组见证上的 IP、SD、ES 衔接 `es348`、`SafeJ` |
-| `theories/ESE2EWitness.v` | ES349：一个实例上的全部合同 `contracts`，五个场景 `es349`（含重开 `zw_reopen`），正常交付上的完整正文 `es349_body` |
+| `theories/ESE2EWitness.v` | ES349：一个实例上的全部合同 `contracts`，五个场景 `es349`（含重开 `zw_reopen`），正常交付上的完整正文 `es349_body`，交付事件计数 `es_f01_witness` |
+| `theories/ESE2EOnce.v` | ES-F01：`xstep_fin`、`bstep_fin`、`brun_fin`、`bstep_deliv_fin`；执行历史 `Tr`、计数 `dcount`、`tr_once`；`es_f01_streaming`、`es_f01_buffered` |
+| `theories/ESFinal.v` | ES-F03：ES v1.0 与 INV v1.0 的统一入口 `es_final`、`es_final_body`、`inv_final` |
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
@@ -403,7 +405,9 @@
 | `theories/ILRepr.v` | IL121–IL130：`qwrite` 的有限表示 `frep`、`Repr ⇔ FRepr`、表示上界、`repr_b` 判定、`ILp fam_spec` 的精确码表与在线实现（不可有限状态）、`x_inc` 的可表示性、可表示语言中的可达性分类、`repr_closure` |
 | `scripts/check-pf.sh` | PF 分支检查：结论闭合、不引入经典库、只依赖 PF 文件、`docs/pf-v1.md` 到 `docs/pf-v8.md` 引用的名字存在；也检查连接模块 `ProfileAssure.v`、`AssureMatrix.v`、`AssureAudit.v` |
 | `scripts/check-il.sh` | IL 分支检查：结论闭合（不依赖公理与外延性）、SD v1.0 冻结不变、`docs/il-v1.md` 到 `docs/il-v19.md` 与 IL 总结引用的名字存在、IL v1.0 冻结不变（`il-freeze.py`） |
-| `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、`INVInterval` 只依赖 `INVCore`、`INVEvent`、`INVChain` 与 `SDGeneric`、节假设不出现不变量或模拟、`INVOblig` 只依赖 `INVCore`、`INVEvent`、`INVChain`、`INVJoint` 只依赖 `INVCore` 与 `INVOblig`、`docs/inv-v1.md` 到 `docs/inv-v8.md` 引用的名字存在 |
+| `scripts/check-inv.sh` | INV 分支检查：结论闭合、`INVCore` 只依赖 Stdlib、`INVCompose`、`INVEvent` 只依赖 `INVCore`、`INVChain` 只依赖 `INVCore` 与 `INVEvent`、`INVInterval` 只依赖 `INVCore`、`INVEvent`、`INVChain` 与 `SDGeneric`、节假设不出现不变量或模拟、`INVOblig` 只依赖 `INVCore`、`INVEvent`、`INVChain`、`INVJoint` 只依赖 `INVCore` 与 `INVOblig`、`docs/inv-v1.md` 到 `docs/inv-v24.md` 与 `docs/inv-final.md` 引用的名字存在、INV v1.0 冻结不变（`es-freeze.py --set inv`） |
+| `scripts/check-es.sh` | ES 分支检查：`theories/ES*.v` 无 `Admitted` 与公理、每条结论 `Print Assumptions` 闭合、SD v1.0 冻结不变、ES v1.0 冻结不变（`es-freeze.py`）、`docs/execution-semantics-v1.md` 到 `-v35.md` 与 `docs/es-final.md` 引用的名字存在 |
+| `scripts/es-freeze.py`、`docs/es-v1-freeze.txt`、`docs/inv-v1-freeze.txt`、`docs/es-final.md`、`docs/inv-final.md` | ES-F08、INV-F05（ES v1.0、INV v1.0 — Frozen）：核心定义（`Print`）与主要定理陈述（`Check`，不含证明）沿 ES、INV 定义传递展开后的文本及其 SHA-256（`--write` 生成，`--check` 由 `check-es.sh`、`check-inv.sh` 运行）；最终总结、审计与开放问题登记 |
 | `theories/IPIntent.v` | 意图保持（IP02–IP04）：解释 `Sem`、观察者 `Observer`、观察到的意义 `Seen`、跨消息空间的意图等价 `IEq` 与包含 `ISub`；见 `docs/ip-v1.md` |
 | `theories/IPPreserve.v` | IP05–IP06：精确、可靠、完备三种保持，函数与部分函数（显式拒绝）版本，带守卫的 `IPAccept`，退化情形，恒等转换 |
 | `theories/IPCompose.v` | IP07：顺序组合，中间解释一致与值域条件，及其必要性反例 |
