@@ -326,6 +326,12 @@ def compat_cases():
                        {"id": "AR-IMPL-0004#t1", "kind": "trust", "action": "REBOUND", "date": "2026-12-21", "reason": "测试：原 #t2 前移到 #t1"}])))
     out.append(("the same removal recorded in the migration log", None if not any(f["severity"] == "FAIL" for f in r)
                 and has(r, "REVIEW", "I06", "AR-IMPL-0004#t2") and has(r, "REVIEW", "I07", "AR-IMPL-0004#t1") else f"{r}"))
+    def swap(x):
+        a, b2 = get(x, "ARCN-EXPR-01"), get(x, "ARCN-EXPR-02")
+        a["id"], b2["id"] = "ARCN-EXPR-02", "ARCN-EXPR-01"
+    r = run(concl(swap))
+    out.append(("two conclusions of the same kind swap ids (AR v1.0.1)",
+                None if has(r, "FAIL", "I07", "ARCN-EXPR-01") and has(r, "FAIL", "I07", "ARCN-EXPR-02") else f"{r}"))
     r = run(ext(lambda x: claim_of(x, "ARCL-O9").__setitem__("text", "另一条主张")))
     out.append(("a claim id rebound to a different statement", None if has(r, "FAIL", "I07", "ARCL-O9") else f"{r}"))
     r = run(ext(lambda x: next(k for k in x["conflicts"] if k["id"] == "CONF-01").__setitem__("claim", "ARCL-O9")))
@@ -343,6 +349,9 @@ def compat_cases():
         out.append(("a retired id registered again (reuse)", None if has(r, "FAIL", "I08", "ARCL-O9") else f"{r}"))
         migr([{"id": "ARCL-O9", "kind": "claim", "action": "RETIRED", "date": "2026-12-20", "reason": "测试"}])(h)
         out.append(("reuse is also caught on one tree", None if has(F.check_migrations(h), "FAIL", "I08", "ARCL-O9") else "not FAIL"))
+        # AR v1.0.1: a record's reason is part of the record
+        edit_json(h, F.MIGR, lambda x: x["migrations"][0].__setitem__("reason", "改写过的原因"))
+        out.append(("the reason of a migration record rewritten", None if has(F.compat(b, h), "FAIL", "I09", "ARCL-O9") else "not FAIL"))
     finally:
         shutil.rmtree(b)
         shutil.rmtree(h)
@@ -398,7 +407,7 @@ def main():
         bad += bool(why)
     have = all(subprocess.run(["git", "-C", ROOT, "cat-file", "-e", f"{r}^{{commit}}"], capture_output=True).returncode == 0
                for rp in F.REPLAYS for r in (rp["base"], rp["head"]))
-    n = len(PROPERTIES) + len(CASES) + 18
+    n = len(PROPERTIES) + len(CASES) + 20
     if have and os.environ.get("AR_REPLAY", "1") != "0":
         for r in F.replay():
             print(("ok   " if r["ok"] else "FAIL ") + f"replay {r['id']} {r['label']}" + ("" if r["ok"] else

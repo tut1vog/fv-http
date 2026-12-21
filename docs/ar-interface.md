@@ -7,7 +7,7 @@
 每次调用打印一个 JSON 对象：
 
 ```json
-{"interface": "ar/1", "version": "1.0.0", "command": "claim", "as_of": "<提交>", "data": {...}}
+{"interface": "ar/1", "version": "1.0.1", "command": "claim", "as_of": "<提交>", "data": {...}}
 ```
 
 编号未登记或参数不对时打印 `{"interface", "version", "command", "error"}`，退出码为 2。所有状态都是当场从登记文件计算的，`as_of` 是计算时所在的提交。

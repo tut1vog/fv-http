@@ -579,7 +579,7 @@ def identities(root):
     this identity changes: an asset's qualified name; a trust item's class,
     form and text; a claim's layer and text; an evidence record's type and
     reference; an assumption node's class and label; a conflict's claim and
-    evidence; a conclusion's kind."""
+    evidence; a conclusion's kind, assets and text (AR v1.0.1)."""
     out = {}
     for e in _json(root, "registry/assets.json").get("entries", []):
         out[e["id"]] = ("asset", e.get("qualified_name"))
@@ -598,7 +598,7 @@ def identities(root):
             out[n["id"]] = ("assumption", D.sha(f"{n.get('cls')}|{n.get('label')}"))
     for c in _json(root, CONCL).get("conclusions", []):
         if isinstance(c, dict) and "id" in c:
-            out[c["id"]] = ("conclusion", c.get("kind"))
+            out[c["id"]] = ("conclusion", D.sha(f"{c.get('kind')}|{','.join(sorted(c.get('assets', [])))}|{c.get('text')}"))
     return out
 
 
@@ -630,10 +630,12 @@ def id_changes(base_root, head_root, sev="FAIL"):
     F = []
     B, H = identities(base_root), identities(head_root)
     mb, mh = migrations(base_root), migrations(head_root)
-    key = lambda m: (m.get("id"), m.get("action"), m.get("to"), m.get("date"))
-    for m in mb:
-        if key(m) not in {key(y) for y in mh}:
-            F.append(finding(sev, "I09", m.get("id"), "migration record removed: the log only grows"))
+    key = lambda m: json.dumps(m, ensure_ascii=False, sort_keys=True)   # the whole record: none of its fields may change (AR v1.0.1)
+    if [key(m) for m in mh[:len(mb)]] != [key(m) for m in mb]:
+        for i, m in enumerate(mb):
+            if i >= len(mh) or key(mh[i]) != key(m):
+                F.append(finding(sev, "I09", m.get("id"), f"migration record {i} removed, changed or moved: the log only grows at its end, "
+                                                       "and a record, reason included, never changes"))
     new = [m for m in mh if key(m) not in {key(y) for y in mb}]
     by = {}
     for m in new:
