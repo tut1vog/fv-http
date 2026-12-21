@@ -350,6 +350,10 @@
 | `theories/ESGenWitness.v` | ES150：中间与最终响应由后端生成并交付给发出请求的客户端，另一请求未完成 `gen_full_run` |
 | `theories/ESRespWitness.v` | ES140：两个客户端、中间响应、释放早于最终响应、未完成请求 `resp_multi`；跨槽位交付反序 `resp_cross_slot` |
 | `theories/INVCore.v` | INV02–INV08：带标签迁移系统、`Reach`、`Star`；`Invariant`、`IndInv`、`RelPreserved`；归纳、加强、合取、弱化、辅助与相对归纳；历史扩展系统 `HStep`、`hist_iff`、`event_iff`；前向模拟 `FwdSim`、`FwdSimStar` 与迁移定理；两个反例（玩具系统） |
+| `theories/P3Core.v` | P302–P305、P309（抽象部分）：有状态 Profile 接口 `SP`（状态、初始状态集合、迁移关系，任意输入与输出事件）；`INVCore` 实例 `Step`、`CStep`、`Live`；有限轨迹 `Run`、`Obs`、`Obs1` 与外部输入轨迹 `SRun`、`SObs`；无状态对象 `of_rel`、`Stateless`、`HistIndep`、`ResidualClosed`、`Decomp` 与 `stateless_iff`；两阶段对象 `phase`、`phase_strict`；`first_obs_collapse`；一项动态表 `table_strict` |
+| `theories/P3Embed.v` | P306–P309：HTTP/1.1 实例（`hcont`、`HP3`）；嵌入 `of_parser`、`iota1`、`iota2`；v2 的连接观察 `Conn` 与 `of_parser_obs`；单次读取、接受语言保持；单射 `obseq_reader`；契约提升 `TLe`、`ext_contract_conn`；严格性见证 `keep1`、`p3_strict` |
+| `theories/P3Baseline.v`、`scripts/check-p3.sh` | P310：`P3Stateless`、`P3Conservative`、`P3Strict` 与汇总 `p3_i_baseline`；历史无关非必要的实例 `hi_witness`。检查脚本：无 `Admitted` 与公理、`P3Core` 只依赖 `INVCore`、全部结论闭合、文档引用存在 |
+| `docs/p3-v1.md`、`docs/entry/p3.md` | P3-I 阶段报告（P301–P310）：v2 表达能力审计、无状态与依赖历史的区分、最小接口、观察域、保守嵌入、严格性、待证义务；P3 研究线的入口文档片段 |
 | `theories/INVPool.v` | INV09、INV11：`PStep`、`QStep` 接入框架（`preach_iff`、`qreach_iff`、`pinv_ind`、`pool_log_event`、`res_log_event`、`res_fwdsim`）；经模拟迁移的资源池不变量 `res_ids_inv`、`res_life_inv`、`res_prov_inv`（桥接 `prov_bridge`）、`res_amo_inv` |
 | `theories/INVCompose.v` | INV12–INV18：类别 `kind`、带类别的性质族 `AllK`；蕴含、相对蕴含、依赖 `DependsOn`；同步归纳 `simultaneous_inv`；模拟复合 `fwdsim_compose`、`fwdsim_star_compose`；多投影 `joint_transfer`、`joint_bridge`；观察相容 `Compatible`、`compatible_via`、`common_transfer`；反例 `reach_implies_strict`、`post_cycle_unsound`、`proj_incompatible`；只依赖 Stdlib 与 `INVCore` |
 | `theories/INVInterval.v` | INV41–INV48：位置与区间 `IvAt`、`Tiling`、`segs`，唯一、覆盖、顺序 `tiling_owned` 与反例，到 `SDGeneric` 的适配 `tiling_si` 与三种包含关系的区分 `member_owns`、`foot_not_owns`、`owns_not_member`；因果组合 `causal_comp`；任意链与多层终态的至多一次 `amo_chain`、`amo_chain_terminal`；观察模拟复合 `obsfwdsim_compose` |
