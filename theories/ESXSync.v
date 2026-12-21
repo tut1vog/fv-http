@@ -713,6 +713,66 @@ Qed.
 
 End Send.
 
+(** ** ES330 (source-independent part): a validated delivery folds the
+    stream's whole plan *)
+Section Deliv.
+Context {Q D E Ex : Type}.
+Variable lim : nat.
+Variable d0 : D.
+Variable dec : D -> bytes -> option (D * list field).
+Variable info : list field -> bool.
+Variable qd0 : E.
+Variable qdec : E -> bytes -> option (E * list field).
+Variable p : H2Msg.mprofile.
+Variable W2 : nat.
+Variable en0 : Ex.
+Variable Sy : Ex -> D -> Prop.
+
+Lemma mfold_snoc1 st Es ev : mfold info st (Es ++ [ev]) = mev info (mfold info st Es) ev.
+Proof. unfold mfold. rewrite fold_left_app. reflexivity. Qed.
+
+(** Whatever the plan [pl] is, if the codec is in sync for it, the
+    message the client validates and delivers on [x] is the receiver's
+    fold over [x]'s whole plan; it is valid for the stream's verified
+    method. *)
+Theorem deliv_plan pl en (s : bstate Q D E) e2 s' l x mt M : INVBi.BInv lim p W2 s -> CSync dec info en0 Sy pl en (bx s) ->
+  ESBi.bstep lim d0 dec info qd0 qdec p W2 s e2 = Some (s', l) -> bresp l = Some (x, mt, M) ->
+  mfold info s0 (pl x) = (RDone, M) /\ RespValid p mt M /\ qmeth_at p (bqs s) x = Some mt.
+Proof.
+  intros Bi Cs S2 Br.
+  destruct (bresp_sound lim d0 dec info qd0 qdec p W2 _ _ _ _ x mt M Bi S2 Br) as (e0 & l0 & g & -> & _ & Xs & Dl & V & Qm & _).
+  split; [|split; [exact V|exact Qm]].
+  destruct (xstep_del lim d0 dec info _ _ _ _ x M Xs Dl) as (k & Hr).
+  pose proof (bi_x lim p W2 _ Bi) as Xi.
+  destruct (xrecv_key lim d0 dec info _ k _ l0 x M Hr Dl) as (sl & xc & f & rest & Sk & Xc & Wq & Ex0).
+  destruct (xrecv_pre lim d0 dec info _ k _ l0 Hr) as (sl1 & xc1 & Sk1 & Lv & Xc1).
+  rewrite Sk in Sk1. injection Sk1 as <-. rewrite Xc in Xc1. injection Xc1 as <-.
+  destruct (cs_conn _ _ _ _ _ _ _ Cs k sl xc Sk Lv Xc) as (dend & EV & Rp & _ & St).
+  destruct (xrecv_eff lim d0 dec info _ k _ l0 xc dend EV Xc Rp Hr)
+    as (sl2 & f2 & rest2 & d1 & ev & EV' & y & Sk2 & _ & Wq2 & EVe & Rp' & Fy & Xcs' & _ & _ & Zs).
+  rewrite Sk in Sk2. injection Sk2 as <-. rewrite Wq in Wq2. injection Wq2 as <- <-.
+  assert (Vd : vdel p (fun _ => mt) l0 = Some (x, M)) by (apply vdel_iff; split; [exact Dl|exact V]).
+  destruct (es228_step lim d0 dec info p (fun _ => mt) _ k _ l0 x M Xi Hr Vd)
+    as (_ & _ & sl3 & xc3 & z & r0 & _ & _ & Xc3 & Fz & Rz & Az & _ & _ & Wf & _).
+  rewrite Xcs', (set_nth_eq _ _ _ _ Xc) in Xc3. injection Xc3 as <-. cbn [wq] in Wf.
+  assert (Wf' : filter (sidf (ksid x)) EV' = []) by exact (rpc_nosid dec _ _ _ _ (ksid x) Rp' Wf).
+  destruct (xfind_in _ _ _ Fz) as (Iz & Kz). destruct (xfind_in _ _ _ Fy) as (Iy & Ky).
+  destruct (Zs z Iz) as [(z0 & _ & _ & Nk)|(Kzy & [Bz|Mz])].
+  { exfalso. apply Nk. rewrite Kz. exact Ex0. }
+  { rewrite Rz in Bz. discriminate Bz. }
+  assert (Nb : rp y <> RBad).
+  { intros Bd. destruct (mfold_bad info (racc y) [ev]) as (m' & B1). unfold mfold in B1. cbn [fold_left] in B1.
+    rewrite <- Bd in B1. rewrite B1, Rz in Mz. congruence. }
+
+  destruct (St y Iy ltac:(rewrite Ky; reflexivity) ltac:(rewrite Ky; reflexivity) Nb) as (Eg & Mg & Pl).
+  rewrite EVe in Pl. rewrite Ky, <- Ex0 in Pl. cbn [filter] in Pl.
+  assert (Hs : sidf (ksid x) (xsid f, ev) = true) by (unfold sidf; rewrite Ex0; apply Nat.eqb_refl).
+  rewrite Hs, Wf' in Pl. cbn [map] in Pl.
+  { rewrite <- Pl, mfold_snoc1. unfold s0, m0 in Mg |- *. rewrite Mg. cbn [snd]. rewrite <- Mz, Rz, Az. reflexivity. }
+Qed.
+
+End Deliv.
+
 (** ** INV211–INV220 on the joint model with actual sending *)
 Section Joint.
 Context {Q D E : Type}.
@@ -937,35 +997,7 @@ Proof.
   pose proof (yinvr Y Hy) as (Xr & _ & En & _ & _ & _).
   destruct Y as [J rt en lg]. cbn [ESXResp.yj ESXResp.yrt ESXResp.yen] in *.
   destruct (XH2 J Xr) as (Bi & _).
-  destruct (bresp_sound lim d0 dec info qd0 qdec p W2 _ _ _ _ x mt M Bi S2 Br) as (e0 & l0 & g & -> & _ & Xs & Dl & _).
-  destruct (xstep_del lim d0 dec info _ _ _ _ x M Xs Dl) as (k & Hr).
-  pose proof (bi_x lim p W2 _ Bi) as Xi.
-  destruct (xrecv_key lim d0 dec info _ k _ l0 x M Hr Dl) as (sl & xc & f & rest & Sk & Xc & Wq & Ex0).
-  destruct (xrecv_pre lim d0 dec info _ k _ l0 Hr) as (sl1 & xc1 & Sk1 & Lv & Xc1).
-  rewrite Sk in Sk1. injection Sk1 as <-. rewrite Xc in Xc1. injection Xc1 as <-.
-  destruct (cs_conn _ _ _ _ _ _ _ Cs k sl xc Sk Lv Xc) as (dend & EV & Rp & _ & St).
-  destruct (xrecv_eff lim d0 dec info _ k _ l0 xc dend EV Xc Rp Hr)
-    as (sl2 & f2 & rest2 & d1 & ev & EV' & y & Sk2 & _ & Wq2 & EVe & Rp' & Fy & Xcs' & _ & _ & Zs).
-  rewrite Sk in Sk2. injection Sk2 as <-. rewrite Wq in Wq2. injection Wq2 as <- <-.
-  assert (Vd : vdel p (fun _ => mt) l0 = Some (x, M)) by (apply vdel_iff; split; [exact Dl|exact V]).
-  destruct (es228_step lim d0 dec info p (fun _ => mt) _ k _ l0 x M Xi Hr Vd)
-    as (_ & _ & sl3 & xc3 & z & r0 & _ & _ & Xc3 & Fz & Rz & Az & _ & _ & Wf & _).
-  rewrite Xcs', (set_nth_eq _ _ _ _ Xc) in Xc3. injection Xc3 as <-. cbn [wq] in Wf.
-  assert (Wf' : filter (sidf (ksid x)) EV' = []) by exact (rpc_nosid dec _ _ _ _ (ksid x) Rp' Wf).
-  destruct (xfind_in _ _ _ Fz) as (Iz & Kz). destruct (xfind_in _ _ _ Fy) as (Iy & Ky).
-  destruct (Zs z Iz) as [(z0 & _ & _ & Nk)|(Kzy & [Bz|Mz])].
-  { exfalso. apply Nk. rewrite Kz. exact Ex0. }
-  { rewrite Rz in Bz. discriminate Bz. }
-  assert (Nb : rp y <> RBad).
-  { intros Bd. destruct (mfold_bad info (racc y) [ev]) as (m' & B1). unfold mfold in B1. cbn [fold_left] in B1.
-    rewrite <- Bd in B1. rewrite B1, Rz in Mz. congruence. }
-
-  destruct (St y Iy ltac:(rewrite Ky; reflexivity) ltac:(rewrite Ky; reflexivity) Nb) as (Eg & Mg & Pl).
-  rewrite EVe in Pl. rewrite Ky, <- Ex0 in Pl. cbn [filter] in Pl.
-  assert (Hs : sidf (ksid x) (xsid f, ev) = true) by (unfold sidf; rewrite Ex0; apply Nat.eqb_refl).
-  rewrite Hs, Wf' in Pl. cbn [map] in Pl.
-  assert (Hf : mfold info s0 (planx J rt x) = (RDone, M)).
-  { rewrite <- Pl, mfold_snoc. unfold s0, m0 in Mg |- *. rewrite Mg. cbn [snd]. rewrite <- Mz, Rz, Az. reflexivity. }
+  destruct (deliv_plan lim d0 dec info qd0 qdec p W2 en0 Sy _ _ _ e2 s' l x mt M Bi Cs S2 Br) as (Hf & _ & _).
   set (L := map iti (itx J rt x)).
   assert (Hm : concat (map (pev3 p) L) = planx J rt x).
   { unfold planx, L. rewrite map_map. f_equal. apply map_ext. intros [[? ?] ?]. reflexivity. }
