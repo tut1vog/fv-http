@@ -87,6 +87,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 身份安全与交付侧性质 | `PSIdent.AtLeastOnce`、`PSIdent.CompleteRecv`、`PSIdent.ExactlyOnce`、`DAMuxEvent.MSafe` | `MSafe` 是只声称已发出的标识、归属正确、标识不被两次声称三者之和；完整提交、至少一次与身份级恰好一次提交（`ExactlyOnce`，不含 `Honest`、`CompleteRecv`、`Issued`、最终响应交付与活性，区别于 ES-FINAL 的生命周期交付）是另外的性质，不能由 `MSafe` 推出 |
 | 翻译保证 | `PSTrans.TGuar`、`PSTrans.TReal`、`PSTrans.tguar_conj` | 把翻译写成「源消息 → 翻译器写出的字节 → 目标读方的解析」，保证是「在翻译器输入域内，目标读方接受翻译结果加任意后续字节时，停在后续字节处并且与源消息满足关系 `R`」；`TReal` 排除读方总是拒绝时的空真；关系的合取可逐项证明，所以边界、内容、语义、身份分开评价 |
 | 主张评价状态 | `PROVED`、`CONDITIONAL`、`REFUTED_IN_MODEL`、`UNKNOWN`、`OUT_OF_SCOPE`、`EMPIRICAL` | 公开主张先拆成带量词、范围与比较对象的子主张，再逐项归类；`REFUTED_IN_MODEL` 只否定写出的形式化命题；确定性定理不推出概率结论，接受集合包含不推出安全全序，长度唯一不推出全部端到端性质 |
+| Profile 契约与写出语言相容 | `PESH1.PContract`、`PESH1.CompatB`、`PESH1.ReadSound`、`PESH1.impl_mr` | 实现的接受都按 `b` 之下某个 profile 的读法读（可靠方向）；`b` 之下的 profile 接受写出时读到的就是写出本身；`impl_mr` 把实现的解析结果投影为 ES 读取器 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -219,6 +220,12 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 1. [`asset-registry.md`](asset-registry.md)：登记表的字段、证明状态的四个维度（源码、编译、独立内核检查、公理审计）为什么分开、可信前提与可计算性的分类、各证据等级体系怎样原样引用。
 2. [`ar-i.md`](ar-i.md)：现有索引的盘点、31 条试点、`rocqchk` 重检结果与局限。
 3. 查一条结论时，在 `registry/assets.json` 中按全限定名找到条目，再按其中的 `evidence_levels` 与 `indexes` 回到各研究线的原始记录。
+
+### Profile–执行–走私对应
+
+1. [`pes-v1.md`](pes-v1.md)：PES-I 阶段报告。PES06 是 `E2EContracts` 16 项合同的分类表，PES07 是执行到 SD 观察的映射表，PES09 是统一定理的陈述与证明链，PES10 是 P3 所需的表达能力清单与待证义务。
+2. `theories/PESH1.v`：单跳 HTTP/1.1 统一定理 `pes09_h1`、`pes09_ext`，读取器合同的推导，非空性与边界见证。
+3. `theories/PESContracts.v`：`E2EContracts` 中由 Profile 推出的四项与 `pes06_contracts`。
 <!-- END entry guide-paths -->
 
 

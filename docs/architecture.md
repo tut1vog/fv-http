@@ -39,6 +39,8 @@ flowchart TD
     PS["协议安全基础 PS<br/>主张分类、四种协议歧义、共同接受唯一性判据、条件分帧定理"] -->|已证：h1_coaccept_unique、ps1_conditional_framing（复用 req_unique、stream_comparable）| B
     X["现实中的走私类别<br/>RFC、CWE、PortSwigger、学术文献"] -.->|概念：条件对应（C 级），专家审阅待做 O2-r| H
     X -.->|概念：PS01 主张整理与 PS02 分类| PS
+    PES["Profile–执行–走私对应 PES<br/>接口与桥接审计、合同分类、单跳统一定理"] -->|已证：pes09_h1、pes09_ext、pes06_contracts（复用 ILSD、CompTrace、ESE2E）| H
+    C -->|已证：Profile 契约是 pes09 的前提| PES
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
 <!-- END entry architecture-graph -->
 ```
@@ -122,6 +124,8 @@ flowchart TD
 | 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
 | 证明资产登记 AR → 各研究线 | 登记（无新定理） | `registry/assets.json`、`scripts/ar-check.py`；[`asset-registry.md`](asset-registry.md)、[`ar-i.md`](ar-i.md) | 统一键（编号、全限定名、源码指针、版本）；陈述由校验器从源码重算，证据等级引用原体系并到原文件核对，不复制、不重新评级；保证范围没有「真实实现」这一取值 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
+| Profile 实现契约 → ES 读取器合同 → SD 边界安全（单跳 HTTP/1.1） | 已证（条件：良构、相容条件 `CompatB`）；相容条件不能去掉 | `PESH1.pes09_h1`、`PESH1.pes09_ext`、`PESH1.pes_faithful`、`PESH1.pes_stable`、`PESH1.contract_not_compat` | PES-I：Profile v1/v2 的实现契约（可靠方向，实现可以拒绝或等待）在前端写出语言与 profile 上界相容时推出 `faithful_tr` 与 `NoDiscard`，良构性推出 `accept_stable`，再经 `ILSD.sd_safe_me` 得到 SD 结论，见 [`pes-v1.md`](pes-v1.md) PES09 |
+| Profile 实现契约 → ES350 合同记录 | 已证 4/16 项；其余 12 项为组合、执行、环境或 UNKNOWN | `PESContracts.pes06_contracts`、`PESH1.pes_faith`、`PESH1.pes_stab` | 后端请求读取器的四项合同由 Profile 推出，编解码、响应方向、流式翻译与验证的合同不能由现有 Profile 推出，见 [`pes-v1.md`](pes-v1.md) PES06 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
