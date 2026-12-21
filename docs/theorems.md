@@ -1366,6 +1366,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PESObs.pes56_nonunique`、`PESObs.wh_det` | 两条执行外部观察相同、交付量不同；其写出方是确定的 | — |
 | `PESObs.pes56_ident` | 写出方确定时，观察相同的执行有相同的写出方输出与状态 | `WDet` |
 | `PESObs.pes58` | 系统契约逐状态迁移为 ES 读取器合同（`faithful_tr`、`accept_stable`、`NoDiscard`） | `SysC`、`JExec` |
+| 流式翻译器、验证器组件合同 → `c_mono`、`c_fin`、`c_iv` → `E2EContracts`、ES-FINAL | 已证（全称范围；条件：对参考对象 `TrRef`、`VRef` 的观察包含，翻译器进展、确认实现 `fin`、`iv` 投影）；`c_prefix` 只在合法请求域上 | `PESStream.pes83`、`PESStream.pes85`、`PESStream.pes86`、`PESStream.pes84`、`PESStream.pes88_prefix_strict`、`PESStreamMigrate.pes89_final` | PES-III-C2-A：组件来自 P3-III-C2-A；受限域定理单独保留，不计入已消解的字段，见 [`pes-v9.md`](pes-v9.md) |
 | `PESObs.pes59` | 统一入口：内部 `SDSafeSt`、`Attr`；对应；可观察的 `Guar`、`Causal` | `SysC`、`JExec` |
 
 ## 29. Profile 3.0 P3-II-B（P321–P330）
@@ -1586,6 +1587,21 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PESDomain.pes77`、`PESDomain.pes77_layer` | 每层都传递性质时复合对应传递性质；一层一致不推出另一层一致 | — |
 | `PESJointInv.pes78_jinv`、`PESJointInv.pes78_jinv_contract`、`PESJointInv.pes78_reach` | `SyAbs` 是编码器、解码器组合的联合不变量，可达状态都同步 | 编码器合同、解码器可靠性或完整性、初始事实 |
 | `PESJointInv.pes78_not_field` | 不解码的解码器：联合不变量与逐步精化恒等都成立，`c_sy_step` 不成立 | — |
+
+## 39. Profile–执行–走私对应 PES-III-C2-A（PES81–PES90）
+
+见 [`pes-v9.md`](pes-v9.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESStream.pes83`、`PESStream.pes83_hdet` | 翻译器观察包含于 `TrRef Tp` 且有进展 ⇒ `c_mono`（全称）；首部决定的翻译器满足前提 | `SObsLe`、`TProg` |
+| `PESStream.pes84`、`PESStream.pes84_pp` | 翻译器部分、完整输出合同 ⇒ 合法请求上的 `PrefixC`（`PrefixL`）与 ES281 的结论 | `TFullSound`、`TFullProg`、`FinC` |
+| `PESStream.pes84_all` | 每个请求都合法时得到全称 `PrefixC` | `∀q, Legal q` |
+| `PESStream.pes85`、`PESStream.pes85_ref_iff` | 验证器观察包含于 `VRef` 且确认实现 `fin` ⇒ `c_fin`（全称）；参考验证器上二者等价 | `SObsLe`、`FinReal` |
+| `PESStream.pes86` | 验证器观察包含于 `VRef`、`iv` 是验证器接受集的投影 ⇒ `c_iv`（全称） | `SObsLe`、`IvOf` |
+| `PESStream.pes87` | 四个流式合同成立时 `LimC` 可成立也可不成立 | — |
+| `PESStream.prefixc_l`、`PESStream.pp_pr_on`、`PESStream.pes88_prefix_strict` | 全称 ⇒ 合法域形式；合法域形式足以给出 ES281；反之不成立 | — |
+| `PESStreamMigrate.pes89`、`PESStreamMigrate.pes89_final` | 原组件合同、流式组件合同与其余 4 项 ES 字段（含全称 `PrefixC`）⇒ `E2EContracts` 与 ES-FINAL 的全部四项结论 | 见 PES89 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
