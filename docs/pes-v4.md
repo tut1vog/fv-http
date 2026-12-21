@@ -2,7 +2,7 @@
 
 PES-II-B（[`pes-v3.md`](pes-v3.md)）把有状态读取器放进 ES 的轨迹语义（`PESState.SExec`），证明了单跳 SD 安全。P3-II-B（[`p3-v3.md`](p3-v3.md)）在分段到达的输入上运行同一类 P3 对象（`P3Inc.IStep`、`IPath`、`IPObs`）。本阶段证明这两套语义描述的是**同一条**单连接运行。在同一条执行上，增量观察、提交顺序、消费字节与 SD 结论同时成立（`PESInc.pes39`）。
 
-新增文件 `theories/PESInc.v`（44 条定理、引理与推论，全部闭合，`scripts/check-pes.sh`：PES 线合计 133 条）。没有修改任何冻结定义，也没有修改 `PESState`、`P3Inc`、`P3Core`、`P3Embed`。PES-F02 的稳定性定义与 P3 线程共用，放在 P3 线程负责的 `theories/P3Stable.v` 中。本文件不另立同义定义，见 PES-F02 一节。
+新增文件 `theories/PESInc.v`（48 条定理、引理与推论，全部闭合，`scripts/check-pes.sh`：PES 线合计 137 条）。没有修改任何冻结定义，也没有修改 `PESState`、`P3Inc`、`P3Core`、`P3Embed`。PES-F02 的稳定性定义与 P3 线程共用，放在 P3 线程负责的 `theories/P3Stable.v` 中。本文件不另立同义定义，见 PES-F02 一节。
 
 **结论。**
 
@@ -110,6 +110,7 @@ Theorem pes38 P L ws xs r0 (Su : LSuffix P) : sp_init P r0 -> Forall L ws ->
 | --- | --- |
 | `PESInc.pes39` | 见文首：同一执行上，增量路径、对应关系、增量前缀观察与 `SDSafeSt` 同时成立 |
 | `PESInc.pes39_complete` | 再加 `IStable P` 且后端仍打开：观察也是已交付字节上的完整输入前缀观察（`P3Inc.inc_psound`） |
+| `PESInc.pes39_pf` | 同上，前提换成活状态上的 `PFStable`（`P3Stable.pfstable_inc_psound`），比 `IStable` 弱 |
 
 三项验收要求的落实：
 - **同一条执行**：`IPath` 的输入是 `dch E`，由执行 `E` 计算得出；`SDSafeSt` 关于同一个 `E`。
@@ -124,6 +125,10 @@ Theorem pes38 P L ws xs r0 (Su : LSuffix P) : sp_init P r0 -> Forall L ws ->
 | `PESInc.scontract_outdet` | `SContract` 推出每个活状态输出唯一（P3 的 `OutputDet`） |
 | `PESInc.pipe`、`PESInc.pipe_contract`、`PESInc.pipe_safe` | `pipe q`：状态 0 用 `spec q` 读，接受且没有剩余字节时进入状态 1（继续用 `spec q`），否则进入状态 2（`refuse_all`）。它满足 `SContract`，每个执行都 SD 安全 |
 | `PESInc.pesf02_gap` | `pipe strict` 满足 `SContract` 与 `CompatB`，不满足 `IStable`；输入 `w ++ w` 分成 `[w; w]` 时可以观察到两次接受，一次到达时观察不到 |
+
+| `PESInc.graph_graphof` | `PESState.Graph` 与 `P3Stable.GraphOf` 等价（逐字相同） |
+| `PESInc.scontract_ostable` | `SContract` 推出每个活状态满足 `P3Stable.OStable` 与 `OutputDet` |
+| `PESInc.pipe_not_fstable` | `pipe strict` 的初始状态是活状态，既不满足 `FStable` 也不满足 `PFStable`：后继状态 2 的未来观察不包含状态 1 的未来观察 |
 
 **结论。** SD 安全（`pes28`）只需要每个状态内的输出稳定性。增量观察与分段无关则需要后继状态的条件（P3 的 `SStable`/`IStable`，或弱化的 `FStable`），`SContract` 不提供这类条件。`pipe` 是 HTTP 层面的见证：同一个接受输出之后，追加的字节使后继状态从「继续读取」变为「拒绝一切」，未来观察不同。
 
@@ -140,7 +145,7 @@ P3 对象 P ──SContract──> 活状态读取器：PContract、prof ≤ b�
    │                         │
    │                         └─ LSuffix ──> pes37 ──> IPath / IPObs on dch E, Corr(E, c, os)
    │                                                     │
-   │                                  IStable（或 P3Stable 的 PFStable）
+   │                                  IStable 或活状态 PFStable（pes39_pf）
    │                                                     ▼
    │                                            完整输入前缀观察（pes39_complete）
    └── pes38：从增量路径（L 的写出前缀、不以 I_end 结束）构造 SExec
@@ -157,7 +162,7 @@ P3 对象 P ──SContract──> 活状态读取器：PContract、prof ≤ b�
 | PES-O12 | 已解决：`SExec` 与 P3-II-B 的增量事件、缓冲语义的对应（`pes37`、`pes38`、`pes39`）。范围见 PES35 |
 | PES-O16 | 输入结束：ES 中没有后端读到 EOF 的事件；要比较 P3 的 `IEnded`，需要在 ES 中加入前端关闭后的结束读取，或在 P3 视图中区分不完整输入（P3-O12） |
 | PES-O17 | 反向模拟的完整性：写出与读取交错的执行，以及包含中止部分字节的输入 |
-| PES-O18 | 把 `pes39_complete` 的 `IStable` 换成活状态上的 `PFStable`（`P3Stable.pfstable_inc_psound`），并判断哪些 `SContract` 实例满足它 |
+| PES-O18 | 部分解决：`pes39_pf` 用活状态上的 `PFStable` 代替 `IStable`。剩余部分：刻画哪些 `SContract` 实例满足 `PFStable`（`pipe` 不满足，`of_parser` 满足） |
 | PES-O11、PES-O13–PES-O15、PES-O9、PES-O8、PES-O10、PES-O1、PES-O2、PES-O5 | 不变 |
 
 **不说明的事。** 结论只是安全性质与语义对应。单连接、请求方向。`pipe` 是模型中的见证，不是对任何真实实现的断言。

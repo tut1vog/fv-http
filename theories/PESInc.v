@@ -45,7 +45,11 @@
       segmentations of the same input give different incremental
       observations.  SD safety needs only per-state output stability;
       segmentation independence needs a successor condition (the shared
-      [P3Stable] conditions of the P3 line).
+      [P3Stable] conditions of the P3 line).  [graph_graphof],
+      [scontract_ostable]: in [P3Stable]'s terms the contract gives
+      [OStable] and [OutputDet] on live states; [pipe_not_fstable]: not
+      [FStable] or [PFStable]; [pes39_pf]: [pes39_complete] with
+      [PFStable] on live states in place of [IStable].
 
     Model only; no axiom. *)
 
@@ -53,7 +57,7 @@ From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Exec SpRun H1Infer Coverage ReqFwd FwdSer CompSpec CompStream CompRefine CompTrace CompInst.
 From FvHttp Require Import ParserSpace PrefixSufficient ImplContract.
 From FvHttp Require Import SDCorrespondence SDSyntax SDCarrier SDH1 SDMsg SDTrans SDGeneric SDGenericH1 SDTransChain SDAudit SDConsolidate.
-From FvHttp Require Import ILCore ILExec ILSD PESH1 PESWriter INVCore P3Core P3Embed P3Refine P3Inc PESState.
+From FvHttp Require Import ILCore ILExec ILSD PESH1 PESWriter INVCore P3Core P3Embed P3Refine P3Inc P3Stable PESState.
 Import ListNotations.
 
 Local Abbreviation St := (st byte qwrite V).
@@ -598,4 +602,56 @@ Proof.
       split; [split; intros H; discriminate H|]. split; [intros H; discriminate H|exact Hx].
     + (* the end of input: no ES counterpart *)
       exfalso. apply Ne. reflexivity.
+Qed.
+
+(** ** PES-F02 in the shared vocabulary of [P3Stable] *)
+Theorem graph_graphof P s M : Graph P s M <-> GraphOf P s M.
+Proof. split; intros H; exact H. Qed.
+
+(** The stateful contract gives every live state [OStable] and
+    [OutputDet]. *)
+Theorem scontract_ostable P prof b s : SContract P prof b -> SLive P s -> OStable P s /\ OutputDet P s.
+Proof.
+  intros C Ls. split; [split|].
+  - intros x z r rest c s1 o s2 S1 S2. exact (live_accept_stable P prof b s x z r rest c o s1 s2 C Ls S1 S2).
+  - intros x z k s1 o s2 S1 S2. exact (live_reject_stable P prof b s x z k o s1 s2 C Ls S1 S2).
+  - intros x o1 o2 s1 s2 S1 S2. exact (scontract_outdet P prof b s x o1 o2 s1 s2 C Ls S1 S2).
+Qed.
+
+(** ... and not [FStable] or [PFStable]: the initial state of
+    [pipe strict] is a counterexample. *)
+Theorem pipe_not_fstable : SLive (pipe strict) 0 /\ ~ FStable (pipe strict) 0 /\ ~ PFStable (pipe strict) 0.
+Proof.
+  destruct w_ok_accept as (rr & E). set (x := qw_bytes w_ok) in *.
+  assert (Ex : exists a x', x = a :: x') by (eexists; eexists; vm_compute; reflexivity).
+  destruct Ex as (a & x' & Ex).
+  assert (En : spec strict [] = ONeedMore) by (vm_compute; reflexivity).
+  assert (S1 : sp_step (pipe strict) 0 x (OAccept rr [] false) 1) by (split; [exact E|reflexivity]).
+  split; [apply RInit; reflexivity|]. split.
+  - intros (Fa & _ & _). destruct (Fa x x rr [] 1 S1) as (s2 & (_ & Es2) & Fl).
+    rewrite Ex in Es2. cbn in Es2. subst s2.
+    assert (R1 : Run hcont (pipe strict) 1 x [OAccept rr [] false; ONeedMore]).
+    { apply (RunCont hcont (pipe strict) 1 x (OAccept rr [] false) [] 1); [exact (conj E eq_refl)|reflexivity|].
+      apply (RunEnd hcont (pipe strict) 1 [] ONeedMore 1); [exact (conj En eq_refl)|reflexivity]. }
+    pose proof (Fl _ _ R1) as R2. inversion R2 as [s0 x0 o0 s0' (Eo & _) _|s0 x0 o0 y0 s0' os0 (Eo & _) _ _]; subst;
+      cbn in Eo; discriminate Eo.
+  - intros (Fa & _ & _). destruct (Fa x x rr [] 1 S1) as (s2 & (_ & Es2) & Fl).
+    rewrite Ex in Es2. cbn in Es2. subst s2.
+    assert (R1 : PRun hcont (pipe strict) 1 x [OAccept rr [] false]).
+    { apply (PCont hcont (pipe strict) 1 x (OAccept rr [] false) [] 1); [exact (conj E eq_refl)|reflexivity|apply PNil]. }
+    pose proof (Fl _ _ R1) as R2. inversion R2 as [|s0 x0 o0 s0' (Eo & _) _|s0 x0 o0 y0 s0' os0 (Eo & _) _ _]; subst;
+      cbn in Eo; discriminate Eo.
+Qed.
+
+(** PES-O18: [pes39_complete] with [PFStable] on the live states in place
+    of [IStable]. *)
+Corollary pes39_pf P prof b L s r t : SContract P prof b -> CompatB b L ->
+  (forall s, Live hcont P s -> PFStable P s) ->
+  SExec P L ((s, r) :: t) -> s_bclosed _ _ _ s = false ->
+  exists os, VPObs P (firstn (s_dlv _ _ _ s) (wireS s)) (map vw os) /\ accv os = s_got _ _ _ s /\
+    SDSafeSt s (map fst ((s, r) :: t)).
+Proof.
+  intros C Cb F X B. destruct (pes39 P prof b L s r t C Cb X) as (r0 & os & c & _ & _ & (_ & Ca & _ & _ & Co) & Ob & Sf).
+  exists os. split; [|exact (conj Ca Sf)]. destruct (Co B) as (_ & _ & _ & Cx). rewrite <- Cx.
+  exact (pfstable_inc_psound P _ _ F Ob).
 Qed.

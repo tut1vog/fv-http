@@ -22,7 +22,7 @@
 | Profile–执行–走私对应 PES-II-C（PES31–PES40，PES-F02） | 完成：`P3Inc.IStep` 与 `SStep` 的事件、状态对照；增量缓冲区与 `avail` 的对应；到达与交付、接受与提交的单步模拟；等待、拒绝、关闭与输入结束的对应范围；对应关系不变量；执行到增量前缀观察的投影 `pes37`；反向模拟 `pes38` 及其限制；同一执行上的统一定理 `pes39`；局部读取稳定性与增量迁移稳定性的差距见证 `pesf02_gap` | [`pes-v4.md`](pes-v4.md) |
 
 <!-- entry roadmap-coverage 2550 -->
-| Profile–执行–走私对应 PES-III 及以后 | 输入结束的对应（PES-O16）、反向模拟的完整性（PES-O17）、以 `PFStable` 代替 `IStable`（PES-O18）；非确定读取器状态（PES-O11）、Profile v2 逐状态契约（PES-O13）、有状态写出方（PES-O14）；P3 到 ES 的统一迁移；Profile → ES 合同迁移（PES06 中尚未建立的 12 项，依赖 P3）；偏差写方的相容（PES-O3 剩余部分）、写出方 Profile（PES-O8）、前端读取侧（PES-O9）、相容条件的最弱性（PES-O5、PES-O10）；连接池（PES-O1）与 ES350 的 SD 观察投影（PES-O2）放到后续阶段 | [`pes-v1.md`](pes-v1.md) PES10、[`pes-v2.md`](pes-v2.md) PES20、[`pes-v3.md`](pes-v3.md) PES30、[`pes-v4.md`](pes-v4.md) PES40 |
+| Profile–执行–走私对应 PES-III 及以后 | 输入结束的对应（PES-O16）、反向模拟的完整性（PES-O17）、刻画满足 `PFStable` 的合同实例（PES-O18 剩余部分）；非确定读取器状态（PES-O11）、Profile v2 逐状态契约（PES-O13）、有状态写出方（PES-O14）；P3 到 ES 的统一迁移；Profile → ES 合同迁移（PES06 中尚未建立的 12 项，依赖 P3）；偏差写方的相容（PES-O3 剩余部分）、写出方 Profile（PES-O8）、前端读取侧（PES-O9）、相容条件的最弱性（PES-O5、PES-O10）；连接池（PES-O1）与 ES350 的 SD 观察投影（PES-O2）放到后续阶段 | [`pes-v1.md`](pes-v1.md) PES10、[`pes-v2.md`](pes-v2.md) PES20、[`pes-v3.md`](pes-v3.md) PES30、[`pes-v4.md`](pes-v4.md) PES40 |
 
 <!-- entry limitations-scope 2960 -->
 | PES-I、PES-II-A、PES-II-B、PES-II-C | 统一定理只在单跳 HTTP/1.1 请求方向（`CompTrace`）中成立：一个前端、一条连接、一个后端；有状态读取器要求每个状态的读取是确定的函数（`Graph`），等待更多输入时状态不变，读取器状态只属于一条连接；与 P3 增量语义的对应不包括输入结束（ES 中后端读不到 EOF），反向模拟只覆盖写出在前的执行；相容条件 `CompatB` 是两个规范之间的组合前提，只对 `qw_ok`、`RecvL` 写出规范证明了自动成立；写出方没有参数化的 Profile，写出方契约只是语言上界；`E2EContracts` 中 12 项合同不能由现有 Profile 推出；ES350 路径没有到 SD 观察的投影；模型中的实现 `I` 与真实程序的一致性是外部义务（O9） | [`pes-v1.md`](pes-v1.md) PES08、PES10，[`pes-v3.md`](pes-v3.md) PES30 |
@@ -141,6 +141,7 @@
 | `PESInc.pes37`、`PESInc.pes37_ipobs` | 每个有状态执行都有以其交付块为输入的增量路径与增量前缀观察，提交序列等于接受序列 | `LSuffix P` |
 | `PESInc.pes38` | 以 `L` 写出前缀为输入、不以输入结束收尾的增量路径都能由执行重放 | `LSuffix P`、写出属于 `L` |
 | `PESInc.pes39` | 同一执行上：增量路径、`Corr`、`IPObs`、`SDSafeSt` | `SContract P prof b`、`CompatB b L` |
-| `PESInc.pes39_complete` | 观察也是已交付字节上的完整输入前缀观察 | 另加 `IStable P`，后端打开 |
+| `PESInc.pes39_complete`、`PESInc.pes39_pf` | 观察也是已交付字节上的完整输入前缀观察 | 另加 `IStable P` 或活状态 `PFStable`，后端打开 |
+| `PESInc.scontract_ostable`、`PESInc.pipe_not_fstable` | 合同推出活状态 `OStable`、`OutputDet`；`pipe strict` 的初始状态不 `FStable`、不 `PFStable` | `SContract P prof b` |
 | `PESInc.scontract_outdet` | 活状态输出唯一 | `SContract P prof b` |
 | `PESInc.pesf02_gap`、`PESInc.pipe_safe` | `pipe strict` 满足合同与相容、每个执行 SD 安全，但不 `IStable`，两种分段观察不同 | — |
