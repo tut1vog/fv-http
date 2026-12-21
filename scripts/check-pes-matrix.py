@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""PES70 (docs/pes-v7.md), PES90 (docs/pes-v9.md) and PES100 (docs/pes-v10.md): each contract source
+"""PES70 (docs/pes-v7.md), PES90 (docs/pes-v9.md) PES100 (docs/pes-v10.md) and PES110 (docs/pes-v11.md): each contract source
 matrix lists each of the 16 fields of ESE2E.E2EContracts exactly once, with
 the nine columns, and every Module.name it cites is defined in
 theories/Module.v; derivation_kind (PES-F08) is one of DERIVED, DECOMPOSED,
-EQUIVALENT, ASSUMED, POLICY.  For PES90 and PES100 the stated counts match the rows."""
+EQUIVALENT, ASSUMED, POLICY.  For PES90, PES100 and PES110 the stated counts match the rows."""
 import re, sys, pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -64,3 +64,4 @@ def check_counts(path, tag, want):
 
 check_counts("docs/pes-v9.md", "PES90", {"DERIVED": 9, "DECOMPOSED": 2, "EQUIVALENT": 1, "ASSUMED": 3, "POLICY": 1})
 check_counts("docs/pes-v10.md", "PES100", {"DERIVED": 11, "DECOMPOSED": 2, "EQUIVALENT": 1, "ASSUMED": 1, "POLICY": 1})
+check_counts("docs/pes-v11.md", "PES110", {"DERIVED": 11, "DECOMPOSED": 2, "EQUIVALENT": 1, "ASSUMED": 1, "POLICY": 1})
