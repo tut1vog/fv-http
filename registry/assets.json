@@ -3271,30 +3271,48 @@
       {
        "kind": "ci-run",
        "verification": "CI_VERIFIED",
-       "job_id": 156393054984,
+       "job_id": 156531833059,
        "job": "nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
-       "commit": "7bcb4c5",
-       "url": "https://github.com/tut1vog/fv-http/actions/runs/50682948350/job/156393054984",
+       "commit": "88e553a",
+       "url": "https://github.com/tut1vog/fv-http/actions/runs/50726423741/job/156531833059",
        "conclusion": "success",
        "object": [
-        "implementations/nginx/model",
-        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10"
+        "implementations/nginx/Makefile",
+        "implementations/nginx/clight/_shared/ngx_http_shim.h",
+        "implementations/nginx/clight/_shared/ngx_http_shim_env.c",
+        "implementations/nginx/clight/ngx_http_parse_request_line-proof-1.31.10/ngx_http_parse_request_line.c",
+        "implementations/nginx/clight/ngx_http_process_request_line-proof/ngx_http_process_request_line.c",
+        "implementations/nginx/model/SpecHost.v",
+        "implementations/nginx/model/SpecProcessLine.v",
+        "implementations/nginx/model/SpecProcessLineMove.v",
+        "implementations/nginx/model/SpecProcessLineOk.v",
+        "implementations/nginx/model/SpecRequestLine.v",
+        "implementations/nginx/model/SpecRequestLineProps.v",
+        "implementations/nginx/proofs/_shared/SatMem.v",
+        "implementations/nginx/proofs/_shared/SatPre.v",
+        "implementations/nginx/proofs/_shared/ShimEnv.v",
+        "implementations/nginx/proofs/_shared/VerifLib.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/SatParseLine.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_a.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_b.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_c.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_d.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_defs.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_m.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_m1.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_m2.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_m3.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_split.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/result.json",
+        "implementations/nginx/proofs/ngx_http_process_request_line-proof/LinkReqLine.v",
+        "implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_defs.v",
+        "implementations/nginx/tools/audit.py",
+        "implementations/nginx/tools/build-unit.sh",
+        "implementations/nginx/tools/nginx-src.sh",
+        "implementations/nginx/tools/nginx-src.sha256"
        ],
-       "note": "该单元的 VST 构建；对象为单元目录与 model/，内容与当前一致时为 FRESH"
-      },
-      {
-       "kind": "ci-run",
-       "verification": "CI_VERIFIED",
-       "job_id": 156504324477,
-       "job": "nginx-vst",
-       "commit": "858f331",
-       "url": "https://github.com/tut1vog/fv-http/actions/runs/50718039680/job/156504324477",
-       "conclusion": "success",
-       "object": [
-        "implementations/nginx/model",
-        "implementations/nginx/proofs"
-       ],
-       "note": "nginx-vst 汇总作业（按指纹复用已验证结果，docs/ci.md）"
+       "note": "该单元的 VST 构建（nginx-unit 作业）；对象为 units.tsv 为该单元列出的文件与构建工具，内容与当前一致时为 FRESH"
       }
      ]
     },

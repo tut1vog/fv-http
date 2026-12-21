@@ -4193,8 +4193,7 @@
         ],
         "why": [
          "kernel NOT_RUN",
-         "assumptions UNKNOWN",
-         "machine evidence UNKNOWN"
+         "assumptions UNKNOWN"
         ]
        }
       ]
@@ -4227,7 +4226,7 @@
      "status": "ASSUMED",
      "evidence": [
       {
-       "evidence": "E:CI:156393054984",
+       "evidence": "E:CI:156531833059",
        "ekind": "CI_RUN",
        "label": "build / nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
        "same_version": "YES",
@@ -4295,9 +4294,9 @@
       ]
      },
      {
-      "node": "E:CI:156393054984",
+      "node": "E:CI:156531833059",
       "versions": [
-       "7bcb4c5",
+       "88e553a",
        "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
       ]
      },
@@ -4653,8 +4652,7 @@
         ],
         "why": [
          "kernel NOT_RUN",
-         "assumptions UNKNOWN",
-         "machine evidence UNKNOWN"
+         "assumptions UNKNOWN"
         ]
        }
       ]
@@ -4687,7 +4685,7 @@
      "status": "ASSUMED",
      "evidence": [
       {
-       "evidence": "E:CI:156393054984",
+       "evidence": "E:CI:156531833059",
        "ekind": "CI_RUN",
        "label": "build / nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
        "same_version": "YES",
@@ -4793,9 +4791,9 @@
       ]
      },
      {
-      "node": "E:CI:156393054984",
+      "node": "E:CI:156531833059",
       "versions": [
-       "7bcb4c5",
+       "88e553a",
        "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
       ]
      },
@@ -4930,7 +4928,7 @@
      "status": "ASSUMED",
      "evidence": [
       {
-       "evidence": "E:CI:156393054984",
+       "evidence": "E:CI:156531833059",
        "ekind": "CI_RUN",
        "label": "build / nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
        "same_version": "YES",
@@ -4961,22 +4959,13 @@
    "versions": {
     "machine_evidence": [
      {
-      "evidence": "E:CI:156393054984",
+      "evidence": "E:CI:156531833059",
       "job": "nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
-      "commit": "7bcb4c5",
+      "commit": "88e553a",
       "conclusion": "success",
       "verification": "CI_VERIFIED",
-      "freshness": "STALE",
-      "citable_now": false
-     },
-     {
-      "evidence": "E:CI:156504324477",
-      "job": "nginx-vst",
-      "commit": "858f331",
-      "conclusion": "success",
-      "verification": "CI_VERIFIED",
-      "freshness": "STALE",
-      "citable_now": false
+      "freshness": "FRESH",
+      "citable_now": true
      }
     ],
     "assumptions_and_evidence": [
@@ -5005,9 +4994,9 @@
       ]
      },
      {
-      "node": "E:CI:156393054984",
+      "node": "E:CI:156531833059",
       "versions": [
-       "7bcb4c5",
+       "88e553a",
        "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
       ]
      },

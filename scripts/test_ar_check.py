@@ -25,7 +25,8 @@ def setup():
         os.makedirs(os.path.join(d, x))
         for f in os.listdir(os.path.join(ROOT, x)):
             os.symlink(os.path.join(ROOT, x, f), os.path.join(d, x, f))
-    os.symlink(os.path.join(ROOT, "implementations", "nginx", "proofs"), os.path.join(d, "implementations", "nginx", "proofs"))
+    for x in ("proofs", "clight", "tools", "Makefile", "units.tsv"):
+        os.symlink(os.path.join(ROOT, "implementations", "nginx", x), os.path.join(d, "implementations", "nginx", x))
     # inputs of the freshness fingerprints (AR-F02)
     os.symlink(os.path.join(ROOT, "flake.lock"), os.path.join(d, "flake.lock"))
     os.symlink(os.path.join(ROOT, "common"), os.path.join(d, "common"))
