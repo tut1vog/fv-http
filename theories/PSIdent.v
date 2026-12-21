@@ -46,6 +46,10 @@ Definition AtLeastOnce (E : mhist T) : Prop :=
 Definition CompleteRecv (E : mhist T) : Prop :=
   forall j s c t, Claims E j s c -> MSent E s t -> c t.
 
+(** Exactly-once identity commitment (PS-F32): on the given history,
+    every issued identity is claimed by exactly one receive.  It does not
+    contain [Honest], [CompleteRecv], [Issued], final-response delivery
+    or liveness, and it is not ES-FINAL's lifecycle delivery guarantee. *)
 Definition ExactlyOnce (E : mhist T) : Prop := TokLinear E /\ AtLeastOnce E.
 
 Theorem msafe_exact_footprint E : MSafe E -> CompleteRecv E ->

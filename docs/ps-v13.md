@@ -20,7 +20,7 @@ PS-IV-B 回答了帧怎样被确定地解析。PS-IV-C 往前推一步：已经�
 | 文件 | 内容 |
 | --- | --- |
 | `theories/PSSplit.v`（新） | PS-F28、PS-F29：HTTP/3 原始字节切分的辅助关系；精确字节分解；切分唯一；两个接收方的字节边界一致；编码宽度不能由解码后的帧恢复 |
-| `theories/PSIdent.v`（新） | PS123–PS129：交付侧的身份性质（至少一次、完整接收、恰好一次）及其与 `MSafe` 的独立性；HTTP/1.1、HTTP/2、HTTP/3 的身份连接；模型化链可达状态上的身份；非空实例 |
+| `theories/PSIdent.v`（新） | PS123–PS129：交付侧的身份性质（至少一次、完整接收、身份级恰好一次提交）及其与 `MSafe` 的独立性；HTTP/1.1、HTTP/2、HTTP/3 的身份连接；模型化链可达状态上的身份；非空实例 |
 
 计数（`scripts/check-ps.sh` 的规则）：`PSSplit PSIdent` <!-- ps-count: PSSplit PSIdent = 25 --> 25 条，其中 `PSSplit` 10 条、`PSIdent` 15 条；PS 累计 <!-- ps-count: PSDefs PSH1 PSConform PSH1Conform PSAdequacy PSH1Adequacy PSRealize PSH1Realize PSCompose PSH1Compose PSH1Chain PSH1Field PSH1Defense PSWlp PSStream PSCross PSFrame PSSplit PSIdent = 515 --> 515 条。全部在全局上下文下闭合，没有 `Admitted`、公理或参数，不用函数外延性。PS-II、PS-III 的冻结清单不变。ES、INV 的 v1.0 冻结清单也不变：本阶段只引用、不修改 ES、INV 的定义。
 
@@ -93,7 +93,7 @@ PS-IV-B 回答了帧怎样被确定地解析。PS-IV-C 往前推一步：已经�
 | 身份唯一、提交至多一次 | `TokLinear`：没有标识被两次接收声称 | DA |
 | 完整消息提交 | `CompleteRecv`：接收消耗它声称的标识产生的全部单元 | 本阶段（`PSIdent`） |
 | 至少一次 | `AtLeastOnce`：每个发出的标识都被某次接收声称 | 本阶段 |
-| 恰好一次 | `ExactlyOnce := TokLinear ∧ AtLeastOnce` | 本阶段 |
+| 身份级恰好一次提交（Exactly-once identity commitment） | `ExactlyOnce := TokLinear ∧ AtLeastOnce` | 本阶段（PS-F32：只是给定历史上的身份性质） |
 | 活性 | 执行最终做出提交或交付 | 未定义；`UNKNOWN`（PS-Open-16） |
 
 关系：
@@ -151,7 +151,9 @@ PS-F25 指出，PS-IV-A 的 `RealS` 只约束消息可接受，流 id 与消息�
 - 在 PS-IV-A 的扩展载体上，流标识不能由消息内容表达（`h2_stream_unrep`）。
 - 在可达执行上，流标识可以由消耗的帧或单元表达（`claim_from_unit`）。
 
-所以，流标识在可达执行上能由消耗的单元恢复，但不能由消息内容恢复。这些结论属于 S5（nginx 函数模型的执行）。RFC 级执行（S3）只有前提化的等价（PS125、PS126），没有对所有符合 RFC 的执行的可达性结论。
+所以（PS-F31）：在已有可达执行模型中，消耗单元能够确定其对应的声明身份。仅凭共同消息内容是否能够在该可达集合上恢复流身份，仍为 `UNKNOWN`（PS-Open-19）。已有不可表达性结论（`h2_stream_unrep`）适用于消息可接受性扩展载体：那里流 id 与消息自由组合。按 PS-II-C 的 `PSRealize.restrict_gains`，把载体限制到可达执行可能让原来不可表达的性质变得可表达，所以扩展载体上的否定结论不能搬到可达集合上。
+
+这些结论属于 S5（nginx 函数模型的执行）。RFC 级执行（S3）只有前提化的等价（PS125、PS126），没有对所有符合 RFC 的执行的可达性结论。
 
 ## PS128 提交与交付
 
@@ -159,11 +161,14 @@ PS-F25 指出，PS-IV-A 的 `RealS` 只约束消息可接受，流 id 与消息�
 | --- | --- | --- | --- | --- |
 | 至多一次（提交） | `TokLinear`，由 `h1_ident` 的 `MSafe` 给出 | `NoDup (h_cm S)`（可达）；`MSafe ⇔ NoDup`（前提化） | `NoDup (t_cm …)`（可达） | PS124–PS127 |
 | 至多一次（最终交付） | ES 的 HTTP/1.1 生命周期：`ESLife.final_unique` | `ESE2EOnce.es_f01_*`、`ESFinal.es_final`（ES 的 HTTP/2 前端模型） | `UNKNOWN`（ES 未覆盖 HTTP/3） | ES-FINAL |
-| 恰好一次（已完成的提交） | ES 生命周期中完成即有最终响应 | `es190_mux` (3)：完成的提交恰好一个最终响应，未完成的没有 | `UNKNOWN` | ES190 |
+| 已完成提交恰好一个最终响应（ES 生命周期交付） | ES 生命周期中完成即有最终响应 | `es190_mux` (3)：完成的提交恰好一个最终响应，未完成的没有 | `UNKNOWN` | ES190 |
+| 身份级恰好一次提交（`ExactlyOnce`） | `UNKNOWN`（缺 `AtLeastOnce`） | `UNKNOWN`（缺 `AtLeastOnce`） | `UNKNOWN`（缺 `AtLeastOnce`） | `msafe_exactly_once`：`MSafe ∧ AtLeastOnce ⇒ ExactlyOnce`；三种协议上 `MSafe` 已有前提化或可达结论，`AtLeastOnce` 未证 |
 | 至少一次（所有请求） | `UNKNOWN` | `UNKNOWN` | `UNKNOWN` | 抽象历史上 `msafe_not_delivery` 说明它不由身份安全推出 |
 | 活性 | `UNKNOWN` | `UNKNOWN` | `UNKNOWN` | ES 范围外；PS-Open-16 |
 
 「至多一次」是安全性质，「至少一次」与活性是进展性质。未证明送达不表示身份安全被证伪（PS-F19）。
+
+术语（PS-F32）：`ExactlyOnce` 称为「身份级恰好一次提交（Exactly-once identity commitment）」。它只说在给定历史上每个发出的标识恰好被一次接收声称；`AtLeastOnce` 是给定历史上的覆盖性质，不是进展性质。`ExactlyOnce` 不包含 `Honest`、`CompleteRecv`、`Issued`，不包含最终响应交付，也不包含活性。ES-FINAL 的生命周期交付保证（`es190_mux`、`final_unique`、`es_f01_*`）说的是最终响应，与它是不同的性质，两者之间没有建立蕴含。
 
 ## PS129 非空连接执行
 
@@ -186,7 +191,9 @@ PS-F25 指出，PS-IV-A 的 `RealS` 只约束消息可接受，流 id 与消息�
 | 完整消息提交（`CompleteRecv`） | `UNKNOWN`（`MSafe` 不含此项，`msafe_not_complete`） | `UNKNOWN` | `UNKNOWN` |
 | 至多一次最终交付 | ES 生命周期（`final_unique`） | ES-F01（`es_f01_*`） | `UNKNOWN` |
 | 所有请求最终交付 | `UNKNOWN` | `UNKNOWN` | `UNKNOWN` |
-| 身份可由消耗单元恢复 | — | 可达（S5）：`h2_reach_ident` | 可达（S5）：`h3_reach_ident` |
+| 身份级恰好一次提交（`ExactlyOnce`，PS-F32） | `UNKNOWN` | `UNKNOWN` | `UNKNOWN` |
+| 消耗单元确定声明身份 | — | 可达（S5）：`h2_reach_ident` | 可达（S5）：`h3_reach_ident` |
+| 仅凭共同消息内容在可达集合上恢复流身份 | — | `UNKNOWN`（PS-Open-19，PS-F31） | `UNKNOWN`（PS-Open-19） |
 | 非空 | `h1_ident_nonempty` | `h2_ident_nonempty` | `h3_ident_nonempty` |
 
 各单元格依赖的局部合同：
