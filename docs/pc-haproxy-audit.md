@@ -257,3 +257,36 @@ H11 依赖的 32 行，按类别：
 | 仍 open | N13、N8n | H12、H8g、H8h1 |
 
 HAProxy 便宜的原因是：头部阶段完成前不消费，请求体阶段的状态很小（剩余长度或 chunk 阶段），整段解析器 `hap_req` 已经存在。nginx 的头部和请求行是带部分状态的状态机，要逐个调用方证明。
+
+## PC-F21–PC-F23：终止、组合环境与组合见证
+
+### PC-F21：H8h2 的证据等级
+
+上一轮的 H8h2 把「终止不需要」登记为机器证明，引用的是 `conforms_stop`、`conforms_diverge`。这两条定理只说明有限迹符合性不观察停止和内部发散，没有说具体的 HAProxy C 函数不返回时就不再产生可观察行为。现在拆成三层：
+
+| 行 | 内容 | 等级 |
+| --- | --- | --- |
+| H8h2 | 通用语义：停住的运行符合任何 Profile，内部发散不被观察 | 机器证明 |
+| H8h3 | HAProxy 的阶段函数（`h1_parse_msg_hdrs`、`h1_parse_msg_data`、`h1_parse_msg_chunks`、`h1_parse_msg_tlrs`）不返回时，这条请求没有任何可观察步：返回之前不提交、不转发、不应答 | 前提 |
+| — | 一般终止性 | 研究范围之外 |
+
+H8 依赖 H8h3，H11 的依赖由 32 行变为 33 行（前提 7 行）。
+
+### PC-F22：组合中的 `qw_ok`
+
+`PCEvidNginx.nh_impl_profile` 对 HAProxy 一侧只要求 `h_gave = false`：写入合法这一半，在模型组合中由 nginx 的转发给出（`PCNginxHap.nh_domh`）。所以消去可以提升到 `IStep ‖ IStepH`：
+
+- `PCHapImpl.hap_stage_evidence_gave`：环境只取 `IGave`（从未放弃）时，四条义务同样成立；
+- `PCNgxHapStage.nh_stage_profile_dis`：组合在 `Env ∧ IGave` 上符合联合 Profile。
+
+P4 的 `discharges` 列写 H13。H10（从未放弃）仍然保留，组合不消去它。
+
+### PC-F23：组合见证
+
+`PCNgxHapStageRun.nh_stage_witness` 用 nginx 的函数模型合同（满足 `LocalContracts`）跑出一条 `IStep ‖ IStepH` 的可达运行：
+
+1. nginx 走 `PCNgxConnRun.icmds_ex`：两个请求，请求行等待一次。
+2. 两次提交各是一个同步步，HAProxy 在同一步收到转发。
+3. HAProxy 分两次投递读入（49 字节，再到 96 字节）。第一条请求经头部、请求体两次、结束共四次调用读完，第二条请求两次调用读完，共 4 次静默调用，两个请求都提交。
+
+运行结束时 nginx 的 `Env` 与 HAProxy 的 `IGave` 成立。`nh_stage_witness_dis` 说明这条运行落在 `nh_stage_profile_dis` 的环境里。

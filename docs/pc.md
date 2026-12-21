@@ -1,4 +1,4 @@
-# PC：Profile 符合性（PC01–PC110）
+# PC：Profile 符合性（PC01–PC120）
 
 主线验收标准是 Implementation ⊑ Profile，不是整个实现的完全正确性。三层分工如下：
 
@@ -848,6 +848,25 @@ N12 与 P3 仍是 `conditional`。按评审意见，这一轮之后转入 PC-III
 - PC-F20：H14 拆为 H14a（提交点）与 H14b（资源上限观察为关闭）。H8h 拆为 H8h1（空值的函数正确性，open）与 H8h2（终止不需要，机器证明）。
 - H8i 由 open 变为机器证明，新增手工桥 H8j（C 的调用循环就是 `IStepH`，前提）。H12 不因模型层 EnvBack 成立而升级。H11、P3 仍是有条件的。
 - 成本：新增 3 个文件、1006 行、51 条定理；nginx 的对应工作是 2210 行、81 条。
+
+## PC-F21–PC-F23、PC111–PC120：方法标准化（PC-IV-A）
+
+见 [`pc-method.md`](pc-method.md)，自动生成的报告见 [`pc-report.md`](pc-report.md)。要点：
+
+- PC-F21：H8h2 只是通用语义定理；「C 阶段函数不返回时没有可观察步」是前提 H8h3；一般终止性在范围外。
+- PC-F22：`qw_ok` 在 `IStep ‖ IStepH` 层消去（`nh_stage_profile_dis`，P4 的 `discharges` 写 H13）。
+- PC-F23：`IStep ‖ IStepH` 的组合见证（`nh_stage_witness`），有两次同步转发，HAProxy 分段读完两个请求。
+- PC111：十步流程，每步写明输入、产物和证据等级。
+- PC112：实现描述文件 `impl.json` 与组合清单 `pc-compositions.json`，由 `check-pc-impl.py` 检查。
+- PC113：源码对应检查器从描述文件读配置，不再硬编码实现。
+- PC114：`PCEvidKit.Case` 案例接口，nginx、HAProxy 两个实例。
+- PC115：`PCStaged.StagedContract` 分段解析接口，HAProxy 实例；函数合同仍是 `evidence_contract`。
+- PC116：证据表加 `discharges` 列，检查器不再读文字。
+- PC117：依赖图 `pc-evidence-graph.json`，逻辑依赖与可信性分开。
+- PC118：报告 `pc-report.md` 自动生成，并检查是否最新。
+- PC119：两个案例上的回归测试，359 项。
+- PC120：接入规范与成本度量。
+- 没有新增第三个实现，没有改 Profile，没有提升任何证据等级。
 
 ## 没有做的
 

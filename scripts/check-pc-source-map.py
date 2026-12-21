@@ -1,47 +1,62 @@
 #!/usr/bin/env python3
-"""PC81, PC82, PC89, PC92: check the source audit tables of an implementation,
-implementations/<impl>/pc-source/ (--impl nginx, the default, or haproxy).
+"""PC81, PC82, PC89, PC92, PC113: check the source audit tables of an
+implementation, implementations/<impl>/pc-source/ (--impl ID, default nginx).
 
-- fingerprints.tsv: the files of nginx 1.31.10 the audit reads, with sha256;
-- source-map.tsv: function -> stage -> PCNgxConn.IStep constructors;
+- fingerprints.tsv: the files of the pinned source the audit reads, with sha256;
+- source-map.tsv: function -> stage -> constructors of the descriptor's step relation;
 - istep-basis.tsv: constructor -> source rows, or the reason it is not the
   implementation's code.
 
-The model and its step relation per implementation are in IMPLS: nginx
-reads PCNgxConn.IStep with IInit, HAProxy PCHap.HBStep with HInitP.
+PC113: nothing here names an implementation.  The model, its step
+relation and initial predicate, the connection rows, the source tree's
+environment variable, the audit document and where function-body
+evidence is looked up all come from the implementation's descriptor
+implementations/<impl>/pc-source/impl.json (scripts/check-pc-impl.py
+checks it): IMPLS is read from the descriptors.
 
 Checks, always:
-- istep-basis.tsv lists exactly IInit and the constructors of PCNgxConn.IStep;
+- istep-basis.tsv lists exactly the initial predicate and the constructors of the step relation;
 - a 'source' constructor names rows, each of which names it back; an
   'abstraction' constructor names no row and gives a reason;
 - every constructor a source-map row names is a 'source' constructor that
   lists the row;
 - every file is in fingerprints.tsv; corr is review or open, never machine
   (a VST proof of a function body does not make the correspondence a
-  machine proof); every body id is, for nginx, a VST unit
-  (docs/impl-closure-map.tsv) or a contract link (contract-links.tsv), for
-  HAProxy a machine row of docs/pc-evidence.tsv; every audit id is a row of
+  machine proof); every body id is found where the descriptor's
+  body_evidence says: a table (an id with the given prefix at the start
+  of a line of the given file; nginx: VST units in
+  docs/impl-closure-map.tsv, contract links in contract-links.tsv) or a
+  machine row of docs/pc-evidence.tsv about the implementation (HAProxy); every audit id is a row of
   docs/pc-evidence.tsv; an open row names a finding (FA..) that
-  docs/pc-nginx-audit.md lists;
-- the connection-level rows (nginx N5, N6, N7, N13; HAProxy H5, H6, H7,
-  H12) of docs/pc-evidence.tsv are still not machine.
+  the descriptor's audit document lists;
+- the descriptor's connection-level rows (nginx N5, N6, N7, N13; HAProxy
+  H5, H6, H7, H12) of docs/pc-evidence.tsv are still not machine.
 
-With NGINX_SRC (nginx) or HAPROXY_SRC (HAProxy) set to the source tree:
-every file's sha256 and every function's line.
+With the descriptor's src_env (NGINX_SRC, HAPROXY_SRC) set to the source
+tree: every file's sha256 and every function's line.
 """
 import argparse, csv, hashlib, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pcimpl  # noqa: E402
 
 COLS_F = ['file', 'sha256', 'role']
 COLS_S = ['id', 'stage', 'file', 'line', 'function', 'istep', 'audit', 'body', 'corr', 'note']
 COLS_B = ['constructor', 'basis', 'rows', 'reason']
 CORR = {'review', 'open'}
-IMPLS = {
-    'nginx': {'model': ('implementations', 'nginx', 'bridge', 'PCNgxConn.v'), 'step': 'IStep', 'init': 'IInit',
-              'conn': ('N5', 'N6', 'N7', 'N13'), 'src': 'NGINX_SRC', 'doc': 'pc-nginx-audit.md'},
-    'haproxy': {'model': ('theories', 'PCHap.v'), 'step': 'HBStep', 'init': 'HInitP',
-                'conn': ('H5', 'H6', 'H7', 'H12'), 'src': 'HAPROXY_SRC', 'doc': 'pc-haproxy-audit.md'},
-}
 
+
+def load_impls(root):
+    out = {}
+    for i, d in pcimpl.load_impls(root).items():
+        sa = d['source_audit']
+        out[i] = {'model': tuple(sa['model'].split('/')), 'step': sa['step'], 'init': sa['init'],
+                  'conn': tuple(sa['conn_rows']), 'src': d['upstream']['src_env'], 'doc': os.path.basename(sa['doc']),
+                  'body': sa['body_evidence'], 'key': d['evidence']['impl_key']}
+    return out
+
+
+IMPLS = load_impls(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 def read(path, cols):
     rows = [r for r in csv.reader((l for l in open(path) if not l.startswith('#')), delimiter='\t')]
@@ -61,8 +76,8 @@ def istep_ctors(root, cfg):
     return re.findall(r'^\s*\|\s*([A-Z][A-Za-z0-9_]*)\b', s[i:j], re.M)
 
 
-def check(root, d, impl='nginx'):
-    cfg = IMPLS[impl]
+def check(root, d, impl='nginx', cfg=None):
+    cfg = cfg or load_impls(root)[impl]
     errs = []
     fp = read(os.path.join(d, 'fingerprints.tsv'), COLS_F)
     sm = read(os.path.join(d, 'source-map.tsv'), COLS_S)
@@ -71,13 +86,15 @@ def check(root, d, impl='nginx'):
     for r in fp:
         if not re.fullmatch(r'[0-9a-f]{64}', r['sha256']):
             errs.append(f'fingerprints: {r["file"]}: bad sha256')
-    m_ids, cl_ids = set(), set()
-    for l in open(os.path.join(root, 'docs', 'impl-closure-map.tsv')):
-        if re.match(r'M\d+\t', l):
-            m_ids.add(l.split('\t')[0])
-    for l in open(os.path.join(root, 'implementations', 'nginx', 'contract-links.tsv')):
-        if re.match(r'CL\w+\t', l):
-            cl_ids.add(l.split('\t')[0])
+    tables = []
+    for b in cfg['body']:
+        if b['kind'] == 'table':
+            ids = set()
+            for l in open(os.path.join(root, b['file'])):
+                if l.startswith(b['prefix']) and '\t' in l:
+                    ids.add(l.split('\t')[0])
+            tables.append((b['prefix'], ids))
+    by_ev = any(b['kind'] == 'evidence' for b in cfg['body'])
     ev = {}
     with open(os.path.join(root, 'docs', 'pc-evidence.tsv'), newline='') as f:
         for r in csv.DictReader(f, delimiter='\t'):
@@ -133,10 +150,8 @@ def check(root, d, impl='nginx'):
             if b is None or b['basis'] != 'source' or i not in lst(b['rows']):
                 errs.append(f'source-map: {i}: {c} does not list this row in istep-basis.tsv')
         for x in lst(r['body']):
-            if impl == 'nginx':
-                ok = (x.startswith('M') and x in m_ids) or (x.startswith('CL') and x in cl_ids)
-            else:
-                ok = x in ev and ev[x]['kind'] == 'machine' and impl in ev[x]['impl']
+            ok = any(x.startswith(pre) and x in ids for pre, ids in tables) or \
+                (by_ev and x in ev and ev[x]['kind'] == 'machine' and cfg['key'] in ev[x]['impl'])
             if not ok:
                 errs.append(f'source-map: {i}: unknown body evidence {x}')
         for x in lst(r['audit']):
@@ -157,7 +172,7 @@ def check(root, d, impl='nginx'):
         for f, h in files.items():
             p = os.path.join(src, f)
             if not os.path.exists(p):
-                errs.append(f'NGINX_SRC: {f} missing')
+                errs.append(f'{cfg["src"]}: {f} missing')
                 continue
             if hashlib.sha256(open(p, 'rb').read()).hexdigest() != h:
                 errs.append(f'{cfg["src"]}: {f}: sha256 differs')
