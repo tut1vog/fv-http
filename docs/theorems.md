@@ -1720,6 +1720,21 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Ord.safeo_transfer`、`P3Ord.safeo_prefix`、`P3Ord.aseq_fifo`、`P3Ord.cut_fifo` | 观察安全性质沿顺序包含迁移；FIFO 交付实例 | `PClosed`（前缀版本） |
 | `P3Ord.p3_ord_baseline` | 以上结论的汇总 | — |
 
+## 46. Profile–执行–走私对应 PES-IV-A（PES121–PES130）
+
+见 [`pes-v13.md`](pes-v13.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESCorr.crel_init`、`PESCorr.crel_left`、`PESCorr.crel_right` | 初始对应；缓冲组合的左步对应一次写出，右步对应一次交付加一次读取 | `WSim`、`RAcc`、`P2View`、`SysC` |
+| `PESCorr.pes124` | 缓冲组合的每条有限运行有输入、提交相同的双端执行，SD 安全且有归属 | 同上 |
+| `PESCorr.pes125_state`、`PESCorr.pes125` | `StateCorr (aseq P1 P2)`、`OrdCorr (aseq P1 P2)` | 同上 |
+| `PESCorr.pes126_ord`、`PESCorr.pes126_obs` | 参考系统 `Q` 得到 `OrdCorr`、`ObsCorr` | 同上，以及 `OObsLe Q (aseq P1 P2)`（或 `VObsLe`） |
+| `PESCorr.pes127_close` | 只有后端关闭的执行与初始状态有相同的顺序观察 | — |
+| `PESCorrEntry.pes129`、`PESCorrEntry.pes129_vis`、`PESCorrEntry.pes129_state` | 实现系统的顺序观察满足 `Guar`、`Causal`，`JSys` 的顺序性质迁移；每条运行有对应的 SD 安全执行 | P3 异步精化、局部义务、`SysC`（顺序形式另需 `OrdDec`） |
+| `PESCorrEntry.pes130_on` | 终态域 `D` 上包含于 `JSys`，并满足 `Guar`、`Causal` | `OObsLeOn I (aseq P1 P2) D`、局部义务、`SysC` |
+| `PESCorrEntry.pes128_instance`、`PESCorrEntry.pes128_state` | 无界合成实例：对每个 `k`，`k` 个请求的观察存在并满足 PES 保证 | — |
+
 ## 47. Profile 3.0 P3-IV-A（P3-121–P3-130）
 
 见 [`p3-v14.md`](p3-v14.md)。
