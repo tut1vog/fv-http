@@ -1534,6 +1534,23 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCNginxComp.nginx_any_backend` | nginx 与任何模拟后端 Profile 的实现组合后符合联合 Profile | 同上 |
 | `PCNginxComp.nginx_conforms_via_comp` | 整机 `CStep` 的符合性可经组件重新得到 | 同上 |
 
+## 37. Profile 3.0 P3-III-D1（A01–A10）
+
+见 [`p3-v9.md`](p3-v9.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Async.seq_aseq` | 同步组合的观察是带缓冲组合的观察（左步后立即右步） | — |
+| `P3Async.ajinv_indinv`、`P3Async.ajinv_reach` | 异步联合不变量是带缓冲组合对象上的 INV 归纳不变量，在所有可达状态成立 | `AJointInv` |
+| `P3Async.ajinv_sync` | 异步联合不变量限制到空缓冲区是同步联合不变量 | `AJointInv` |
+| `P3Async.aconf_stepsim`、`P3Async.async_trace` | 异步联合不变量下参考组合按步对应系统参考，因而轨迹包含 | `AJointInv`、`AConf` |
+| `P3Async.aseq_stepsim` | 带缓冲组合对按步模拟单调 | 组件 `StepSim` |
+| `P3Async.async_joint_refines`、`P3Async.async_joint_sobs` | 局部按步精化与异步联合前提推出带缓冲实现组合的系统精化 | 以上 |
+| `P3Async.abs_ajinv`、`P3Async.abs_aconf`、`P3Async.async_codec` | 编解码器的参考两端以 `Replay` 为异步联合不变量，组合是带缓冲恒等；满足组件合同的编解码器经缓冲区组合精化带缓冲恒等 | `EncContract`、`DecSound`、初始表一致 |
+| `P3Async.async_witness`、`P3Async.async_lag` | 合成编解码器上的非空实例；两条消息同时在途的执行 | — |
+| `P3Async.async_desync`、`P3Async.sync_not_async`、`P3Async.ajinit_needed` | 表相等在可达状态上不成立，不是异步联合不变量；联合初始条件不可去掉 | — |
+| `P3Async.p3_async_baseline` | 以上结论的汇总 | — |
+
 ## 37. Profile–执行–走私对应 PES-III-C1-B（PES71–PES80）
 
 见 [`pes-v8.md`](pes-v8.md)。
