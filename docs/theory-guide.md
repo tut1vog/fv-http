@@ -117,6 +117,9 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | P3 顺序观察 | `P3Ord.ev1`、`P3Ord.OObs`、`P3Ord.OObsLe`、`P3Ord.OHStep`、`P3Ord.ohide`、`P3Ord.OrdDec`、`P3Ord.SafeO` | 顺序观察是可见事件的联合序列（`inl` 输入、`inr` 输出，同一步内输入在前）；顺序合同要求一个系统步代表的参考执行按此顺序出现可见事件 |
 | P3 与 PC 的适配 | `P3PC.evio`、`P3PC.lsp`、`P3PC.OObsOn`、`P3PC.OObsLeOn`、`P3PCNgx.nio` | PC 的迁移系统加上观察到输入或输出的分类就是 P3 对象；环境域上的顺序包含只比较终态在环境内的执行；PC 的 `ConformsOn` 在单射分类下就是它 |
 | P3 链级观察 | `P3Chain.jio`、`P3Chain.jclass`、`P3Chain.JProf`、`P3Chain.front`、`P3Chain.chain_entry` | 主线联合 profile 的事件按客户输入与其余输出分类，类别表把转发、后端提交与关闭分开；`front` 隐去后端得到 nginx 组件视图；`chain_entry` 让 PES 用逐事件投影接入 |
+| 研究域（MT） | `MTUniverse.Universe`、`MTUniverse.LegalI`、`MTUniverse.CritNonTrivial` | 实现、环境、组合上下文、执行轨迹、共同观察与独立标准，先于候选对象固定；标准非平凡是研究域层面的要求，不要求单个系统同时安全与不安全 |
+| 上下文安全等价（MT） | `MTContext.CompOver`、`MTContext.CompExact`、`MTContext.SecRel`、`MTContext.MonoEq` | 统一关系相关的组件放进同一合法上下文，比较实现组合与 Profile 组合的观察集合；Over 层支持模型安全向实现迁移，Exact 层双向迁移；单体等价更弱 |
+| 终极命题（MT） | `MTCentral.CentralQuestion`、`MTCentral.Admissible`、`MTExpressiveness.Expressive`、`MTAdequacy.Adequate`、`MTDecision.Decidable` | 存在 Profile 空间、安全定义、表示与判定过程，使表示可靠完备且有效性可判定，并且三个性质成立 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -295,6 +298,10 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 15. [`pes-v12.md`](pes-v12.md)：PES-F11、PES-III-D2。PES-F11 是双层合同矩阵，PES111–PES112 是语义接口与 `JExec`、`aseq` 的对应，PES113 是双端执行的顺序观察，PES114 是各性质依赖的观察信息，PES115–PES117 是 `Guar`、`Causal`、归属的迁移，PES118 是执行对应合同，PES119 是统一定理与合成实例，PES120 是汇总。代码在 `theories/PESSys.v`、`theories/PESSysEntry.v`。
 16. [`pes-v13.md`](pes-v13.md)：PES-IV-A。PES121–PES122 是对应合同的关系审计与前提来源，PES123–PES125 是由局部义务构造 `StateCorr`、`OrdCorr`，PES126 是经观察包含的充分条件，PES127 是关闭事件的观察范围，PES128 是不枚举的合成实例，PES129–PES130 是接入统一定理与 P3-IV-A。代码在 `theories/PESCorr.v`、`theories/PESCorrEntry.v`。
 17. [`pes-v14.md`](pes-v14.md)：PES-F12、PES-IV-B。PES-F12 区分接受存在性、进展与活性，PES131–PES132 是 PC 链、P3 与 PES 的观察范围与事件分类，PES133–PES134 是链的 PES 投影，PES135–PES137 是参考组件义务、来源与链到缓冲组合的包含，PES138 接入 `pes130_on`，PES139 是 RFC 后端与非空实例，PES140 是联合定理、依赖链与缺口。代码在 `theories/PESChain.v`、`theories/PESChainInst.v`。
+
+### 元理论 MT
+
+1. [`mt-v1.md`](mt-v1.md)：MT-I 阶段报告。开头的结论是总览；MT01–MT03 是研究域、双层语义与观察，MT04 是上下文等价，MT05 是独立标准与 DA 候选，MT06–MT08 是三个性质，MT09 是退化模型表，MT10 是终极命题、有限实例与 Profile v3、SD v1.0 的义务清单。代码在 `theories/MT*.v`，基础文件先读 `theories/MTUniverse.v` 与 `theories/MTCentral.v`。
 <!-- END entry guide-paths -->
 
 

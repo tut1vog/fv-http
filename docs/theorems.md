@@ -1783,6 +1783,34 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3NgxChain.n16_close` | 资源上限关闭与普通关闭标签相同 | — |
 | `P3Chain.p3_chain_baseline` | 以上通用结论的汇总 | — |
 
+## 50. 元理论 MT-I（MT01–MT10）
+
+见 [`mt-v1.md`](mt-v1.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTCentral.central_decompose` | 终极命题等于存在一对候选满足三个性质与表示约束 | — |
+| `MTCentral.central_system` | 每个合法实现组合的标准安全性等于某个合法 Profile 组合的 SD 安全性 | Expressive、Adequate |
+| `MTCentral.impl_decision` | 判定过程经有效转换与组合编码判定实现组合的安全性 | 函数图是上下文精确关系；Adequate；Decidable；编码正确 |
+| `MTCentral.central_nontrivial` | 判定过程在有效代码上两种答案都给出 | 标准非平凡；Admissible；Expressive；Adequate；Decidable |
+| `MTCentral.id_expressive_adequate` | 研究域自身作 Profile 空间、oracle 作 SD，满足 Expressive 与 Adequate | 任意研究域 |
+| `MTContext.secrel_substitution` | 安全关系下实现组合与 Profile 组合安全、违反都等价 | `SecRel`、合法组合 |
+| `MTContext.over_not_under`、`MTContext.under_not_over` | 单向包含不给出另一方向，也不给出等价 | — |
+| `MTContext.mono_not_ctx` | 单体等价不是上下文封闭的 | — |
+| `MTExpressiveness.over_not_expressive` | 过近似不推出精确可表达 | — |
+| `MTExpressiveness.expressive_eff_classical` | 精确可表达推出有效可表达 | 排中律、函数选择作为前提 |
+| `MTAdequacy.adequate_traces` | 充分性等于每个合法组合每条轨迹上标准与 SD 判决等价 | — |
+| `MTAdequacy.contra_dne` | 由违反方向推回安全方向对全部命题成立，恰好等价于双重否定消去 | — |
+| `MTDecision.bounded_cutoff` | 有界判定加可计算截断界给出判定过程 | 截断界正确 |
+| `MTDecision.count_not_finite` | 有限组合可以有无穷多条轨迹 | — |
+| `MTNonVacuity.nontrivial_excludes` | 标准非平凡排除 NV1–NV5 | — |
+| `MTNonVacuity.nv6_blocked` | 带判决位的表示若有效性可判定，原问题已可判定 | — |
+| `MTNonVacuity.nv7_central` | 任何研究域的空限制满足终极命题 | — |
+| `MTToy.toy_central` | 有限抽象实例满足终极命题 | 合成模型（E1） |
+| `MTBridge.sd_v10_dtoken_adequate` | SD v1.0 相对 `DToken` 充分 | 观察携带 SD 载体 |
+| `MTBridge.sd_v10_dauth_adequate` | SD v1.0 相对 `DAuth` 充分 | 可达跳上 `PairCover` |
+| `MTBridge.p3_obsle_over` | P3 的 `ObsLe` 是一元 Over 层 | — |
+
 ## 51. Profile 3.0 P3-IV-B-FINAL（P3-F10、P3-141–P3-145）
 
 见 [`p3-v16.md`](p3-v16.md)。

@@ -44,6 +44,11 @@ flowchart TD
     C -->|已证：p3_i_baseline（保守嵌入、连接观察域上严格更强）| P3["Profile 3.0 P3-I<br/>有状态行为 Profile：SP、三个观察域"]
     INV -->|复用：Reach| P3
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
+    MT["元理论 MT-I<br/>研究域、Expressive、Adequate、Decidable、CentralQuestion"] -->|已证：sd_v10_dtoken_adequate、sd_v10_dauth_adequate（条件）| H
+    J -->|复用：独立标准候选| MT
+    P3 -->|已证：p3_obsle_over（一元 Over 层）| MT
+    PS -->|复用：expressible_iff| MT
+    PF -->|复用：Safe、Violation、LEM、DNE| MT
 <!-- END entry architecture-graph -->
 ```
 
@@ -171,6 +176,8 @@ flowchart TD
 | PC 实现符合性 → P3 顺序观察包含（P3-IV-A） | 已证（环境域上；单射分类时等价；不是按步模拟） | `P3PC.conforms_oobs`、`P3PC.conforms_iff_oobs`、`P3PC.evidence_oobs`、`P3PC.oobs_fintrace`、`P3PC.lsp_reach`、`P3PCNgx.ngx_impl_p3`、`P3PCNgx.ngx_impl_p3_iff` | 带观察的迁移系统经输入输出分类成为 P3 对象；PC 的环境原样作为域；C 代码到实现模型的证据不在机器证明内，见 [`p3-v14.md`](p3-v14.md) |
 | PC 链级组合 → P3 系统级顺序包含（P3-IV-B） | 已证（条件性：后端实现 `Evidence` 为前提；环境域上） | `P3Chain.evid_sys_oobs`、`P3Chain.agree_iff`、`P3Chain.oobsleon_proj`、`P3Chain.sys_front`、`P3Chain.fwd_not_commit`、`P3Chain.chain_entry`、`P3NgxChain.ngx_conn_p3`、`P3NgxChain.conn_backend_p3` | 联合事件全部观察，关闭显式；转发不是后端提交；C 代码到 `IStep` 是人工审计，见 [`p3-v15.md`](p3-v15.md) |
 | `IStep` ‖ RFC 参考后端 → 联合 profile（P3-IV-B-FINAL） | 已证（nginx 的 `Env` 上；后端证据是参考模型的自反事实）；联合执行见证 | `P3NgxRfc.bref_evidence`、`P3NgxRfc.ngx_rfc_conforms`、`P3NgxRfc.ngx_rfc_p3`、`P3NgxRfc.joint_witness`、`P3NgxRfc.joint_witness_chain` | 给 PES 的 `PESChain.pes140_impl` 提供具名的符合性前提；见 [`p3-v16.md`](p3-v16.md) |
+| 元理论 MT-I：研究域与三个性质 | 已证（抽象框架）；HTTP 研究域上未证 | `MTCentral.central_decompose`、`MTCentral.central_system`、`MTCentral.impl_decision`、`MTCentral.id_expressive_adequate`、`MTNonVacuity.nontrivial_excludes`、`MTToy.toy_central` | 基础文件不依赖候选定义（`scripts/mt-indep.py`）；可表达性与充分性单独可被退化满足，实质在可判定性与构造约束，见 [`mt-v1.md`](mt-v1.md) |
+| SD v1.0、DA、P3 → MT | 已证（条件性：SD 载体上；P3 一元上下文） | `MTBridge.sd_v10_dtoken_adequate`、`MTBridge.sd_v10_dauth_adequate`、`MTBridge.dauth_cover_needed`、`MTBridge.sd_v10_readings_complete`、`MTBridge.p3_obsle_over`、`MTBridge.p3_obsle_not_under` | 充分性的前提依标准而不同（无条件、`PairCover`、排中律）；P3 精化是 Over 层，不是精确等价，见 [`mt-v1.md`](mt-v1.md) MT05、MT10 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
