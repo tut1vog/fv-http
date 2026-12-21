@@ -1367,6 +1367,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PESObs.pes56_ident` | 写出方确定时，观察相同的执行有相同的写出方输出与状态 | `WDet` |
 | `PESObs.pes58` | 系统契约逐状态迁移为 ES 读取器合同（`faithful_tr`、`accept_stable`、`NoDiscard`） | `SysC`、`JExec` |
 | 流式翻译器、验证器组件合同 → `c_mono`、`c_fin`、`c_iv` → `E2EContracts`、ES-FINAL | 已证（全称范围；条件：对参考对象 `TrRef`、`VRef` 的观察包含，翻译器进展、确认实现 `fin`、`iv` 投影）；`c_prefix` 只在合法请求域上 | `PESStream.pes83`、`PESStream.pes85`、`PESStream.pes86`、`PESStream.pes84`、`PESStream.pes88_prefix_strict`、`PESStreamMigrate.pes89_final` | PES-III-C2-A：组件来自 P3-III-C2-A；受限域定理单独保留，不计入已消解的字段，见 [`pes-v9.md`](pes-v9.md) |
+| 响应读取器、提前响应组件合同 → `c_online`、`c_ef` → `E2EContracts`、ES-FINAL | 已证（全称范围；条件：对参考对象 `RdRef`、`ERef` 的观察包含，`RdReal`、`EfReal`）；合法域入口在以合法请求为请求类型的实例上不需要全称 `PrefixC` | `PESResp.pes95_online`、`PESResp.pes96`、`PESEntry.pes99_final`、`PESEntry.pes99_legal_final`、`PESEntry.prefixc_RL` | PES-III-C2-B：组件来自 P3-III-C2-B；`PrefixC` 使用位置审计见 [`pes-v10.md`](pes-v10.md) PES97 |
 | `PESObs.pes59` | 统一入口：内部 `SDSafeSt`、`Attr`；对应；可观察的 `Guar`、`Causal` | `SysC`、`JExec` |
 
 ## 29. Profile 3.0 P3-II-B（P321–P330）
@@ -1611,6 +1612,19 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PESStream.pes87` | 四个流式合同成立时 `LimC` 可成立也可不成立 | — |
 | `PESStream.prefixc_l`、`PESStream.pp_pr_on`、`PESStream.pes88_prefix_strict` | 全称 ⇒ 合法域形式；合法域形式足以给出 ES281；反之不成立 | — |
 | `PESStreamMigrate.pes89`、`PESStreamMigrate.pes89_final` | 原组件合同、流式组件合同与其余 4 项 ES 字段（含全称 `PrefixC`）⇒ `E2EContracts` 与 ES-FINAL 的全部四项结论 | 见 PES89 |
+
+## 40. Profile–执行–走私对应 PES-III-C2-B（PES91–PES100）
+
+见 [`pes-v10.md`](pes-v10.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESResp.pes93`、`PESResp.pes94`、`PESResp.pes95` | 读取器观察包含于 `RdRef` 且实现 `rd` ⇒ 空输入无响应、内容等价、剩余输入保持 | `SObsLe`、`RdReal` |
+| `PESResp.pes95_online`、`PESResp.pes95_ref_iff` | 同上 ⇒ `RdOnline`（`c_online`）；参考读取器上前提与 `RdOnline` 等价 | `RdSuffix`（等价） |
+| `PESResp.pes96`、`PESResp.pes96_ref_iff` | 提前响应组件不在空输入上响应且实现 `ef` ⇒ `c_ef`；参考对象上等价 | `ENoEmpty`、`EfReal` |
+| `PESEntry.prefixc_RL` | `R` 上的 `PrefixL` 等价于合法请求类型 `RL` 上的 `PrefixC` | — |
+| `PESEntry.pes99`、`PESEntry.pes99_final` | 原组件合同、流式与响应组件合同、`PrefixC`、`LimC` ⇒ `E2EContracts` 与 ES-FINAL 的全部四项结论 | 见 PES99 |
+| `PESEntry.pes99_legal`、`PESEntry.pes99_legal_final` | 同上，以翻译器完整输出合同代替 `PrefixC` ⇒ 请求类型为 `RL` 的实例上的 `E2EContracts` 与四项结论 | 见 PES99；与原实例的对应未证明 |
 
 ## 41. Profile 3.0 P3-III-C2-B（P391–P400）
 
