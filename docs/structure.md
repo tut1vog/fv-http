@@ -371,6 +371,7 @@
 | `docs/p3-v8.md` | P3-III-C1-B（P371–P380）：联合状态不变量与组件组合：审计，`JointInv` 接口，联合不变量下的轨迹精化与系统精化，特例，编解码器同步实例，前提的必要性，适用范围 |
 | `docs/p3-v9.md` | P3-III-D1（A01–A10）：异步带缓冲组合中的联合不变量：同步假设的审计，带缓冲组合 `aseq`，`AJointInv` 接口与同步特例，联合不变量下的轨迹精化与系统精化，编解码器经缓冲区组合，前提的必要性，适用范围 |
 | `docs/p3-v10.md` | P3-III-C2-A（P381–P390）：流式翻译与增量验证组件：ES 流式对象审计，翻译器的事件与新增输出，累计输出不变量，可靠性与存在性，部分与完整观察，增量验证器与最终验证器，流水线上的联合不变量，HTTP 实例与反例，适用域 |
+| `docs/p3-v11.md` | P3-III-C2-B（P391–P400）：响应方向组件：ES 响应对象审计（含 `kp`），以请求上下文为参数的读取器，写出方，字节核算与生命周期，写出方与读取器的联合不变量，`RdOnline` 与 `c_ef` 的推导，RFC 实例，适用域与待证义务 |
 | `theories/P3Audit.v` | P3-F04 辅助引理：`sobsLeBy_eq_iff`、`resp_eq`、`seq_mono_by_eq`、`sobsle_not_stepsim`，汇总 `p3_audit_baseline` |
 | `theories/P3System.v` | P3-III-B（P351–P360）：适用范围 `Scoped`，三种关系，参数化组件契约 `Refines`，系统分解合同 `SDecomp`、接口合同 `IContract`，系统精化 `system_refines`，终态版本与前缀关系，非空实例 `sys_inst` 与独立性，汇总 `p3_system_baseline` |
 | `theories/P3Own.v` | P3-F06：状态独立 `Indep`、联合单射 `JointInj`、严格所有权 `StrictOwn` 与行为分解的关系，有限模型，汇总 `p3_own_baseline` |
@@ -378,6 +379,7 @@
 | `theories/P3Joint.v` | P3-III-C1-B（P371–P380）：联合不变量 `JointInv`、参考对应 `JConf`，`jinv_indinv`（INV 归纳不变量），`joint_system_refines`，`system_refines_joint`，编解码器参考 `AbsEnc`/`AbsDec` 与 `codec_joint`，`jinit_needed`、`jpres_needed`，汇总 `p3_joint_baseline` |
 | `theories/P3Async.v` | P3-III-D1（A01–A10）：异步带缓冲组合 `aseq`、`seq_aseq`，异步联合不变量 `AJointInv`、参考对应 `AConf`，`ajinv_indinv`、`ajinv_sync`，`aseq_stepsim`、`async_joint_refines`，带缓冲恒等 `AId`、`Replay`、`async_codec`，`async_desync`、`sync_not_async`、`ajinit_needed`，汇总 `p3_async_baseline` |
 | `theories/P3Stream.v` | P3-III-C2-A（P381–P390）：事件 `tin` 与裁决 `vd`，参考部分翻译器 `TrRef`，`TSound`/`TProg`/`TFullSound`/`TFullProg`，`stream_mono`、`stream_prefix_legal`，参考验证器 `VRef`、`iv_sound`、`fin_of_validator`，流水线 `Pipe`、`pipe_jinv`、`pipe_safe`，`HDetTr` 与 `h2_stream`，反例 `mono_needs_prog`、`prog_not_inherited`、`ivfin_needs_existence`、`confkeep_not_finc`，汇总 `p3_stream_baseline` |
+| `theories/P3Resp.v` | P3-III-C2-B（P391–P400）：输入 `rin`、输出 `rout`、状态 `rst`，读取器 `RdP`、写出方 `WrP`、系统参考 `QR`，核算 `rd_account`，生命周期 `stop_silent`、`eof_persist`，联合不变量 `resp_ajinv` 与 `resp_system`，参考读取器 `RdRef`、`online_of_ref`、`online_of_components`，提前响应 `ERef`、`ef_of_component`，反例 `ref_needs_real`、`stable_not_necessary`、`ef_needs_real`，RFC 实例 `rfc_system`、`rfc_reads`，汇总 `p3_resp_baseline` |
 | `docs/p3-composition-audit.md` | P3-F04：精化关系组合性矩阵、三个组合定理的准确前提、组合证明义务、四个反例的范围、能支持与不能支持的系统级声明 |
 | `docs/p3-f001-review.md` | P3-R01–R07：F001 专项审查的 P3 部分：v1、v2、P3 对象比较，覆盖层次，稳定性与契约前提，责任边界，证据地位，F001-G1–G4 评价，入口文档声明审计 |
 | `docs/f001-joint-review.md` | P3-F05：F001 联合审查归档：两份独立报告（P3、PES）的分层汇总、结论差异的解释、已证与未证的区分、实现证据缺口、冻结版本影响、后续义务归属 |
