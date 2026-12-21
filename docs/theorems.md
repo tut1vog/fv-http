@@ -1870,6 +1870,18 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTRepresentation.refinement_tradeoff` | 同一 Profile 空间，粗观测可表达，细观测对任何观测映射都不可表达 | 合成模型（E1） |
 | `MTRepresentation.representation` | 可表达 ⇔ 某个安全关系在每类代表上有像 | 代表集合与每个类相交 |
 
+## 52. Profile–执行–走私对应 PES-IV-C（PES146–PES155）
+
+见 [`pes-v16.md`](pes-v16.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESRel.rel_sd_attr` | 同一条双端执行上，`SDSafeSt` 推出 `Attr` | `JExec` |
+| `PESRel.rel_attr_guar`、`PESRel.rel_sd_guar` | 双端执行上的 `Attr`（从而 `SDSafeSt`）推出其顺序观察上的 `GuarE` | `JExec` |
+| `PESRel.rel_guar_not_causal`、`PESRel.rel_causal_not_guar` | `GuarE`、`CausalE` 互不蕴含（反例） | — |
+| `PESRel.rel_attr_not_guar`、`PESRel.rel_attr_not_causal`、`PESRel.rel_causal_not_attr` | `AttrE` 不推出 `GuarE`、`CausalE`，`CausalE` 不推出 `AttrE`（反例） | — |
+| `PESPreFreeze` 的 84 个别名 | PES01–PES155 的候选主陈述，统一入口 | — |
+
 ## 53. 元理论 MT-II-B（MT-F05–MT-F07、MT21–MT30）
 
 见 [`mt-v3.md`](mt-v3.md)。不修改任何冻结定义。

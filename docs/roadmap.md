@@ -69,6 +69,7 @@
 | Profile–执行–走私对应 PES-F13、PES-IV-B-FINAL（PES141–PES145） | 完成：`KA_s` 是参考解析器性质（`ka_b_iff`、`ka_model`），与真实后端保持连接分开；`conn_backend_conforms` 实例化 `pes140_impl` 的符合性前提（`conn_rfc_conforms`）；nginx 实现模型与 RFC 后端的具名定理 `pes143`、任意后端形式 `pes143_any`；P3-144 联合执行上的实例 `pes144`；最终依赖矩阵；PES-O45 解决 | [`pes-v15.md`](pes-v15.md) |
 | 元理论 MT-II-A（MT-F01–MT-F04、MT11–MT20） | 完成：NV6b 与 `cq_iff_logical`、`lem_central`；`EffectiveCQ`、`RawRep`、`effective_semantic`、`effective_raw_decider`、`unat` 分离与可运行的合成实例；`EffectiveExpressive ⇒ FunctionalExpressive ⇒ Expressive`；`ICE`、`PCE`、`saturate_secrel`；`class_separation`、`expressive_from_reps`、`representation`；`pointwise_not_global`、`directed_expressive`；`secrel_compose`；`class_bound`、`count_not_sufficient`；`coarsen_secrel`、`refinement_tradeoff`；MT-I 文档更正 | [`mt-v2.md`](mt-v2.md) |
 | 元理论 MT-II-B（MT-F05–MT-F07、MT21–MT30） | 完成：`effective_to_raw`、`raw_to_effective`、`effective_iff_raw`；`EffectiveCQFor`、`effective_to_for`、`for_id_iff_raw`；`ClassSep`、`EqPres`、`QuotCorr`、`quot_corr`、`eqpres_needs_onto`；`H1`、`P3B`、`simto_over`、`h1s_overapprox`、`evidence_then_sim`；HAProxy 实例 `hap_simto`、`hap_over`、`hap_safe`、`hap_p3`、`hap_alone_read`；`stutter_ice`、`h1_not_total`、`exact_alone`；第一份 HTTP 表达能力评估 | [`mt-v3.md`](mt-v3.md) |
+| Profile–执行–走私对应 PES-IV-C（PES146–PES155） | 完成：PES 1.0 安全结论与依赖审计；`pes143`、`pes144` 的实际依赖经 PC 链级符合性进入，不用 P3 一般系统精化与 ES-FINAL；性质关系矩阵（`PESRel`）；统一入口 `PESPreFreeze` 与候选冻结清单；审计脚本 `scripts/pes-audit.sh`；PES-O1–O50 的最终归属 | [`pes-v16.md`](pes-v16.md)、[`pes-coverage.md`](pes-coverage.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
