@@ -1198,9 +1198,11 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSClaims.h3_h1_nonempty` | 严格 profile 的 HTTP/3 读方接受的 `fl_get` 在翻译合同内，任意后端读出满足 `RelH2` 的请求并停在空剩余字节处 | — |
 | `PSClaims.frames_not_content` | 同一帧、同一单流消息、同一 profile，两个字段段解码器得到共同观察不同的两个被接受请求 | 解码器函数为参数；不说明解码器符合 HPACK、状态可达或解码器相同是必要条件 |
 
-## 26. 统一证明资产登记 AR-I（AR01–AR10）
+## 26. 统一证明资产登记 AR-I（AR01–AR10）与可信前提依赖图 AR-II（AR11–AR20）
 
 AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条）登记在 [`registry/assets.json`](../registry/assets.json)：每条记录全限定名、源码位置、完整陈述（含 Section 上下文与内核打印陈述）、编译 / 独立内核检查 / 公理审计三种证明状态及其机器证据、逐前提的可信基分类、可计算性与已有证据等级的引用。规则见 [`asset-registry.md`](asset-registry.md)，阶段报告见 [`ar-i.md`](ar-i.md)。
+
+AR-II 同样不新增定理。它为这 31 条建立依赖图，并对每条给出机器答案（[`registry/graph/trust-base.json`](../registry/graph/trust-base.json)）：完整陈述；实际依赖的定义与定理；逻辑公理；显式前提；陈述展开后依赖的未证明模型与实现对应假设；其中哪些有独立证据；证据适用的版本；仍为 UNKNOWN 的项。`python3 scripts/ar-graph.py explain <编号或名字>` 打印同样的内容。阶段报告见 [`ar-ii.md`](ar-ii.md)。
 
 ## 26. Profile–执行–走私对应 PES-I（PES01–PES10）
 
@@ -1312,6 +1314,24 @@ AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条
 | `P3LifeBridge.inc_to_life`、`P3LifeBridge.life_to_inc` | 增量路径与未结束的 `lstep` 可达状态一一对应 | 嵌入读取器 |
 | `P3LifeBridge.life_ended_iff`、`P3LifeBridge.life_eof_early` | 结束的 `lstep` 状态被增量语义到达当且仅当读取器等待；反例：`lstep` 可在读取器拒绝处结束 | — |
 | `P3Inc.p3_iib_baseline`、`P3LifeBridge.p3_life_baseline` | 以上结论的汇总 | — |
+
+## 30. Profile 3.0 P3-II-C（P3-F02、P331–P340）
+
+见 [`p3-v4.md`](p3-v4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Stable.graph_outputdet` | 迁移服从读取函数推出输出唯一 | — |
+| `P3Stable.graph_not_total`、`P3Stable.graph_not_nextdet_futuredet` | 反例：不推出全定义、后继唯一、未来等价 | — |
+| `P3Stable.nextdet_futuredet`、`P3Stable.futuredet_not_nextdet`、`P3Stable.nextdet_not_outputdet` | 后继唯一推出未来等价，反之不成立；后继唯一不推出输出唯一 | — |
+| `P3Stable.sstable_fstable`、`P3Stable.istable_sstable` | 后继相同的稳定性推出弱化稳定性；`IStable` 是每个状态的 `SStable` | — |
+| `P3Stable.fstable_inc_iff`、`P3Stable.pfstable_inc_psound` | 增量（前缀）观察等于（包含于）完整输入（前缀）观察 | 活状态 `FStable`（`PFStable`） |
+| `P3Stable.fstable_not_sstable` | `FStable` 成立、`IStable` 不成立，增量与完整观察相等 | — |
+| `P3Stable.ostable_not_sound` | 反例：输出随追加保持、迁移服从读取函数，增量观察仍多出完整输入给不出的结果 | — |
+| `P3Contract.tle_inc_lift`、`P3Contract.scontract_inc` | 完整输入 `TLe` 精化提升到每种分段上的增量 `VTLe` 精化 | 实现活状态 `FStable` |
+| `P3Contract.sle_tle` | `StructOrder.SLe` 等价于嵌入之间的 `ObsLeBy TLe` | 两个读取器有进展 |
+| `P3Contract.fstable_embedded`、`P3Contract.ext_contract_scontract`、`P3Contract.scontract_embedded_stable` | 嵌入上 `FStable` 即 `Stable`；稳定读取器的 v1、v2 契约是 `SImplContract`；反之推出稳定 | — |
+| `P3Contract.p3_iic_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

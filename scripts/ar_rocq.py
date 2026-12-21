@@ -335,8 +335,9 @@ def _binder_groups(pre):
         if c.isspace():
             i += 1
             continue
-        if c in "({[" or (c == "'" and i + 1 < n and pre[i + 1] == "("):
-            j = _match_close(pre, i + (1 if c == "'" else 0))
+        if c in "({[" or (c in "'`" and i + 1 < n and pre[i + 1] in "({["):
+            # `{C x} and `(C x) are generalized (type class) binders
+            j = _match_close(pre, i + (1 if c in "'`" else 0))
             if j < 0:
                 return None
             out.append(norm(pre[i:j + 1]))

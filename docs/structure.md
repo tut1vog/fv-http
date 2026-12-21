@@ -360,6 +360,9 @@
 | `theories/P3Inc.v` | P322–P328、P330：增量语义（`ist`、`icfg`、`iev`、`IStep`、`IInit`）；视图 `view`；增量运行与观察 `IRun`、`IObs`、`IPRun`、`IPObs`；字节核算 `ISuffix`、`Accounted`、`accounted_inv`；增量契约 `IStable`；`inc_complete`、`inc_sound`、`inc_iff`、`seg_indep`；反例 `onebyte`、`seg_dep`；`istable_necessary`；`wait_only`、`irun_terminal`、`ended_incomplete`；汇总 `p3_iib_baseline` |
 | `implementations/nginx/bridge/P3LifeBridge.v` | P329：P3 增量语义与 `ImplLifecycle.lstep` 的对应 `inc_to_life`、`life_to_inc`、`life_ended_iff`，`L_eof` 的差别 `life_eof_early`，汇总 `p3_life_baseline`；由 `scripts/check-p3.sh` 检查 |
 | `docs/p3-v3.md` | P3-II-B 阶段报告（P321–P330）：已有增量语义审计、增量事件与观察、字节核算、完整与增量观察的包含方向、分段一致性的条件与反例、等待与终止、与 `lstep` 的对应、保守扩展汇总 |
+| `theories/P3Stable.v` | P3-F02、P333–P336（与 PES-F02 共用）：`OutputDet`、`NextDet`、`Total`、`FutureDet`、`GraphOf`；未来观察 `FutLe`、`PFutLe`、`FutEq`；三档稳定性 `OStable`、`SStable`、`FStable`、`PFStable`；`fstable_inc_iff`、`pfstable_inc_psound`；反例 `stuck`、`fork`、`twins`、`twoout`、`drift`、`early_read` |
+| `theories/P3Contract.v` | P332、P337–P340：有状态实现契约 `SImplContract`；视图上的 `VTLe` 与 `tle_inc_lift`；`sle_tle`（`StructOrder.SLe` 与 `ObsLeBy TLe`）；嵌入上的保守性 `fstable_embedded`、`contract_scontract`、`ext_contract_scontract`；汇总 `p3_iic_baseline` |
+| `docs/p3-v4.md` | P3-II-C 阶段报告（P3-F02、P331–P340）：P3 与 PES 契约审计、四种确定性、三档稳定性、增量观察保持、有状态实现契约与增量精化、`SLe` 对应、嵌入保守性 |
 | `theories/INVPool.v` | INV09、INV11：`PStep`、`QStep` 接入框架（`preach_iff`、`qreach_iff`、`pinv_ind`、`pool_log_event`、`res_log_event`、`res_fwdsim`）；经模拟迁移的资源池不变量 `res_ids_inv`、`res_life_inv`、`res_prov_inv`（桥接 `prov_bridge`）、`res_amo_inv` |
 | `theories/INVCompose.v` | INV12–INV18：类别 `kind`、带类别的性质族 `AllK`；蕴含、相对蕴含、依赖 `DependsOn`；同步归纳 `simultaneous_inv`；模拟复合 `fwdsim_compose`、`fwdsim_star_compose`；多投影 `joint_transfer`、`joint_bridge`；观察相容 `Compatible`、`compatible_via`、`common_transfer`；反例 `reach_implies_strict`、`post_cycle_unsound`、`proj_incompatible`；只依赖 Stdlib 与 `INVCore` |
 | `theories/INVInterval.v` | INV41–INV48：位置与区间 `IvAt`、`Tiling`、`segs`，唯一、覆盖、顺序 `tiling_owned` 与反例，到 `SDGeneric` 的适配 `tiling_si` 与三种包含关系的区分 `member_owns`、`foot_not_owns`、`owns_not_member`；因果组合 `causal_comp`；任意链与多层终态的至多一次 `amo_chain`、`amo_chain_terminal`；观察模拟复合 `obsfwdsim_compose` |
@@ -495,6 +498,7 @@
 | `scripts/ps-freeze.py`、`docs/ps-ii-freeze.txt`、`docs/ps-ii.md` | PS-II-F05（PS-II — Frozen）：62 个核心定义（`Print`）与 95 条核心定理陈述（`Check`，不含证明）沿 PS 定义传递展开后的 SHA-256（`--write` 生成，`--check` 由 `check-ps.sh` 运行） |
 | `docs/ps-iii-freeze.txt`、`docs/ps-iii.md` | PS-III-F07（PS-III — Frozen）：63 个核心定义与 95 条核心定理陈述（`ps-freeze.py --set iii`）沿 PS 定义传递展开后的 210 段文本及其 SHA-256；PS-III 总结（六个问题、系统组合总矩阵、核心定理与依赖图、K03/K09/K17/K18 组合评价、证据与假设审计、开放问题 PS-Open-01–18） |
 | `docs/ps-iv-freeze.txt`、`docs/ps-iv.md` | PS-IV-FINAL-10（PS-IV — Frozen）：43 个核心定义与 81 条核心定理陈述（`ps-freeze.py --set iv`）沿 PS 定义传递展开后的 149 段文本及其 SHA-256；PS-IV 总结（核心定理与依赖图、`PROVED`/`REFUTED_IN_MODEL` 审计、共同观察信息损失、五维保证矩阵、K13–K15 最终评价、开放问题 PS-Open-19–25） |
+| `docs/ps-final.md` | PS-FINAL（PS — Closed）：PS 分支闭合文档；五个最终问题、PS-I 到 PS-V 总结、K01–K20 最终评价冻结、否定性结论审计、保证矩阵、PS-Open-01–25 归属、跨分支一致性；其 `ps-count` 标记的 21 个文件即 PS 的全部，由 `scripts/check-ps.sh` 检查 |
 | `docs/ps-v1.md` | PS-I 阶段报告：Kettle *HTTP/1.1 Must Die* 的主张整理与分类、`req_unique` 与 `stream_comparable` 审计、模型覆盖审计、条件分帧定理 |
 | `theories/PSConform.v` | PS11–PS14、PS16–PS19：义务强度、符合性级别与角色；规范、模型、实现三层行为集合的迁移；三类保证的定义、关系与反例 |
 | `theories/PSH1Conform.v` | PS13–PS20 的 fv-http 实例：`RfcReader`（符合 `Allowed`）、RFC 符合 ⇒ 覆盖、内在分帧定理、nginx/HAProxy 不被覆盖、Expect/100-continue 的按角色与强度的义务表 |

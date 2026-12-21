@@ -31,7 +31,9 @@
 | Profile 3.0 P3-II-A（P3-F01、P311–P320） | 完成：观察包含与前缀观察；普通前向模拟不足的反例；保持事件的模拟推出包含（复用 `INVEvent.ObsFwdSim`）；内部停顿只能匹配内部步骤；包含与模拟的关系（确定时等价）；v1/v2 嵌入上的保持范围（`TLe` 层次）；统一入口与假设审计 | [`p3-v2.md`](p3-v2.md) |
 | Profile–执行–走私对应 PES-II-B（PES21–PES30） | 完成：PES09、PES18 对固定读取器的依赖审计与不可描述见证；有状态读取方合同（归纳不变量形式）与可达状态；状态到参考 profile 的映射与共享上界；不变量保持（与可达状态形式等价）；可达状态上的读取忠实性；状态内稳定、跨状态不稳定；有状态执行到 `CompTrace` 的逐步对应；单跳 SD 安全 `pes28` 与写出方版本 `pes29_writer`；无状态特例与 PES09 的等价对应 | [`pes-v3.md`](pes-v3.md) |
 | Profile 3.0 P3-II-B（P321–P330） | 完成：`CompStream`、`CompTrace`、`ImplLifecycle` 增量语义的审计；增量事件、配置与观察（视图）；字节核算不变式；完整输入观察 ⊆ 增量观察（无条件），`IStable` 下相等；分段一致性的充分条件、反例与读取器的视图层必要条件；等待与终止的区分；与 `lstep` 的对应（P3-O1 解决，`L_eof` 的差别）；保守扩展汇总 | [`p3-v3.md`](p3-v3.md) |
+| Profile 3.0 P3-II-C（P3-F02、P331–P340） | 完成：P3 与 PES 契约审计；四种确定性及 `Graph` 的推出范围；三档增量稳定性（输出、后继、未来观察）；以未来观察包含替代后继相等，证明增量观察保持；只保持输出不够的反例；有状态实现契约 `SImplContract` 与增量精化；`SLe` 与 `ObsLeBy TLe` 等价（P3-O7）；嵌入上的保守性；P3-O2 解决 | [`p3-v4.md`](p3-v4.md) |
 | 统一证明资产登记 AR-I（AR01–AR10） | 完成：现有 26 份索引与 9 个证据等级体系的盘点（`scripts/ar-audit.py`）；机器可读 Schema（`registry/schema.json`：稳定编号、全限定名、源码与版本、陈述、四维证明状态、可信前提、可计算性、保证范围、证据等级引用）；13 条研究线 31 条试点登记；30 条首次经 `rocqchk` 独立重检并逐条 `Print Assumptions` 为 Closed，VST 单元如实记为 UNKNOWN；校验器与 59 个负向测试。不新增定理，不改冻结内容 | [`ar-i.md`](ar-i.md)、[`asset-registry.md`](asset-registry.md) |
+| 可信前提依赖图 AR-II（AR11–AR20）与 AR-F01、AR-F02 | 完成：CI 证据分为 `CI_VERIFIED` / `CI_REFERENCED` 并与作业名、提交、结论、检查对象绑定（`registry/evidence/ci-runs.json`、`scripts/ar-ci.py`）；机器证据带输入指纹，分 FRESH / STALE / UNKNOWN 并保留历史；统计改为生成（登记 31 条、条目所在模块 31、`rocqchk` 直接检查 30、连同依赖 1330）；依赖图（`scripts/ar-graph.py`）：证明依赖、陈述的定义展开、显式前提、语义层（`registry/graph/semantic.json`）的模型、精化与外部证据；31 条资产各自机器回答八个问题（`registry/graph/trust-base.json`）；信任不沿依赖传播。不新增定理，不改冻结内容 | [`ar-ii.md`](ar-ii.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -45,7 +47,7 @@
 | nginx 剩余调用方 | `ngx_http_alloc_large_header_buffer` 的缓冲区搬移、`process_connection`、unique header 检查接到纯模型 | T3、T5、T7 的人工核对项 |
 | HAProxy、curl 的桥接 | 把已有 VST 结论桥接到 `theories/` 中的函数模型；HAProxy 主解析器补上入口与收尾 | 代码层证明的未接部分 |
 | `base_aligned8` | 从分配器合同推出对齐，或把它写成单元的显式前提 | VST 参数假设 |
-| 证明资产登记 AR-II | 批量导入冻结清单中的主陈述（ES、INV、IL、PS-III），把 `rocqchk` 推广为各研究线的常规检查，为 VST 单元采集公理审计；决定 SD-L 与 EV-SCOPE 不一致时是否在原体系中协调 | 证明状态只有「在 Print Assumptions 名单里」一种；Qed、编译、独立内核检查与公理审计未区分 |
+| 证明资产登记 AR-III | 在 nginx 单元的 CI 作业中采集 VST 结论的依赖与 `Print Assumptions`；为没有假设节点的信任项补语义记录；定下语义层的维护方式后再决定是否扩大登记规模 | VST 单元的依赖、公理与陈述含义为 UNKNOWN；8 条信任项没有假设节点，其证据与版本只能答 UNKNOWN |
 <!-- END entry roadmap-evidence -->
 
 ## 3. 扩大理论覆盖
@@ -98,10 +100,10 @@
 | 协议安全基础 PS-IV-E（PS141–PS150，PS-F33、PS-F34） | 完成：PS-F33（HTTP/3 翻译保证的独立非空实例）、PS-F34（K15 比较措辞限定为配置相关的条件保证，不建立总体风险排序）；K13–K15 拆成带量词、范围与比较对象的子主张；K13 长度无歧义、边界唯一的推论范围、「solves this threat」的完整前提；HTTP/2 与 HTTP/3 各自与共同的保证；K14 概率主张的范围；K15 的结构性主张与证明义务分配；端到端与跨协议转换的可比性；K13–K15 证据与结论矩阵；PS-IV 综合评价 | [`ps-v15.md`](ps-v15.md) |
 | 协议安全基础 PS-IV-FINAL（PS-IV-FINAL-01–10，PS-F35–F37） | 完成：PS-F35（特定交付方向的蕴含被否定，一般安全排序 `UNKNOWN`）、PS-F36（解码器函数与解码器状态的区分）、PS-F37（K15c 原始命题与结构性解释分开）；PS101–PS150 核心定义、定理与依赖图；`PROVED` 与 `REFUTED_IN_MODEL` 的量词与载体审计；共同观察的适用范围与信息损失；五维保证矩阵；K13–K15 最终评价冻结；开放问题分类（PS-Open-22–25 新登记）；非空、公理与复现检查；PS-IV 独立冻结（`ps-freeze.py --set iv`） | [`ps-iv.md`](ps-iv.md) |
 | 协议安全基础 PS-V（PS151–PS160） | 完成：K16、K17 拆成带量词与范围的子主张；充分性、必要性与唯一性的区分及四种逻辑跳跃；HTTP/1.1 条件安全定理及完整前提汇总；K16「唯一」的逻辑必要性与「长期可行」的表达能力；K17 的校验与规范化（继承与建立）、方法内容限制、连接复用与 WAF；K16、K17 证据矩阵；K01–K20 最终评价。没有新增定理 | [`ps-v16.md`](ps-v16.md) |
-| 协议安全基础 PS-FINAL | 全分支综合结论与冻结；PS160 后结束 PS 的研究性扩张，profile 准确性、实现精化、ES 与 SD 的对应交给相关分支；开放问题 PS-Open-16、19–25 按 [`ps-iv.md`](ps-iv.md) 第 7 节分类，PS-Open-01–18 按 [`ps-iii.md`](ps-iii.md) 第 7 节处理 | [`ps-v16.md`](ps-v16.md) PS160、[`ps-iv.md`](ps-iv.md) 第 7 节 |
+| 协议安全基础 PS-FINAL（PS-FINAL-01–10，PS-F38–F40） | 完成，**PS 分支闭合**：PS-F38（K16a 按单跳保证、完整交付、威胁类别、工程唯一性四个成分评价）、PS-F39（`qw_xok` 的完整前提）、PS-F40（没有实际复用的可达见证，「复用必然不安全」改为 `UNKNOWN`）；五个最终问题；PS-I 到 PS-V 的研究问题与核心结果；K01–K20 最终评价冻结（原始主张与形式化读法分开）；全部否定性结论的量词、前提、非空性与证据层审计；HTTP/1.1、HTTP/2、HTTP/3 与翻译的保证矩阵；PS-Open-01–25 按 Profile 3.0/PES、主线、AR、ES/INV 归属；与 SD、Profile、ES、IP、IL、PF、DA 的一致性；`check-ps.sh` 检查 PS 文件列表闭合。没有新增定理，不开启 PS-VI | [`ps-final.md`](ps-final.md) |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
 | Profile–执行–走私对应 PES-III 及以后 | 有状态合同与 P3-II-B 的增量事件、缓冲语义对齐（PES-O12）；非确定读取器状态（PES-O11）、Profile v2 逐状态契约（PES-O13）、有状态写出方（PES-O14）；P3 到 ES 的统一迁移；Profile → ES 合同迁移（PES06 中尚未建立的 12 项，依赖 P3）；偏差写方的相容（PES-O3 剩余部分）、写出方 Profile（PES-O8）、前端读取侧（PES-O9）、相容条件的最弱性（PES-O5、PES-O10）；连接池（PES-O1）与 ES350 的 SD 观察投影（PES-O2）放到后续阶段 | [`pes-v1.md`](pes-v1.md) PES10、[`pes-v2.md`](pes-v2.md) PES20、[`pes-v3.md`](pes-v3.md) PES30 |
-| Profile 3.0 P3-II-C 及以后 | 有状态实现契约（P3-O2 的剩余部分）与 `SLe` 的迁移（P3-O7）；活性（P3-O8）；写出方、编解码器、增量验证、响应方向的 HTTP 实例（P3-O3，与 PES-II 配合）；组件组合与状态封装（P3-O5）；视图稳定性与 `IStable` 的差距（P3-O10）；一般有状态对象分段一致性的必要条件（P3-O11）；在观察中区分不完整输入（P3-O12） | [`p3-v1.md`](p3-v1.md) P310、[`p3-v2.md`](p3-v2.md) P320、[`p3-v3.md`](p3-v3.md) P330 |
+| Profile 3.0 P3-III 及以后 | 活性（P3-O8）；写出方、编解码器、增量验证、响应方向的 HTTP 实例（P3-O3，与 PES-II 配合）；组件组合与状态封装（P3-O5）；读取器上剩余字节的稳定性（P3-O10）；一般有状态对象分段一致性的必要条件（P3-O11）；在观察中区分不完整输入（P3-O12）；只有参考稳定时的增量提升（P3-O13） | [`p3-v1.md`](p3-v1.md) P310、[`p3-v2.md`](p3-v2.md) P320、[`p3-v3.md`](p3-v3.md) P330、[`p3-v4.md`](p3-v4.md) P340 |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标

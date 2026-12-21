@@ -125,6 +125,7 @@ flowchart TD
 | 意图保持 IP v1.0 总结与冻结 | 冻结（IP-VI-B：无新证明） | `IPLinearBridge.ri_linear`、`IPXUnify.ipu_h2`、`IPXUnify.ipu_h3`；[`intent-preservation-summary.md`](intent-preservation-summary.md) | 核心结论、信息损失表、假设审计与开放问题登记；`theories/IP*.v` 按文件哈希冻结（`docs/ip-v1-freeze.txt`） |
 | 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
 | 证明资产登记 AR → 各研究线 | 登记（无新定理） | `registry/assets.json`、`scripts/ar-check.py`；[`asset-registry.md`](asset-registry.md)、[`ar-i.md`](ar-i.md) | 统一键（编号、全限定名、源码指针、版本）；陈述由校验器从源码重算，证据等级引用原体系并到原文件核对，不复制、不重新评级；保证范围没有「真实实现」这一取值 |
+| 证明资产登记 AR-II → 各研究线 | 依赖图（无新定理） | `scripts/ar-graph.py`、`registry/graph/`；[`ar-ii.md`](ar-ii.md) | 证明与陈述依赖只取自 Rocq（`Print All Dependencies`、定义展开），模块导入不算依赖；模型、精化与假设只登记各研究线文档已写明的关系并核对原文；精化状态由证明它的登记条目计算；等级、CLOSED、外部证据与旧版本证据都不沿依赖传播 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 | Profile 实现契约 → ES 读取器合同 → SD 边界安全（单跳 HTTP/1.1） | 已证（条件：良构、相容条件 `CompatB`）；相容条件不能去掉 | `PESH1.pes09_h1`、`PESH1.pes09_ext`、`PESH1.pes_faithful`、`PESH1.pes_stable`、`PESH1.contract_not_compat` | PES-I：Profile v1/v2 的实现契约（可靠方向，实现可以拒绝或等待）在前端写出语言与 profile 上界相容时推出 `faithful_tr` 与 `NoDiscard`，良构性推出 `accept_stable`，再经 `ILSD.sd_safe_me` 得到 SD 结论，见 [`pes-v1.md`](pes-v1.md) PES09 |
 | 写出方契约 + 读取方 Profile 契约 → SD 边界安全（双组件，单连接 HTTP/1.1） | 已证（条件：两个规范相容；`qw_ok`、`RecvL` 规范下无条件） | `PESWriter.pes18`、`PESWriter.pes18_rfc`、`PESWriter.compat_of_components`、`PESWriter.compat_independent` | PES-II-A：执行中的写出都是前端实现在已记录输入上的输出；结论包含每个提交来自同一序号输入上的前端输出，见 [`pes-v2.md`](pes-v2.md) |
@@ -134,6 +135,7 @@ flowchart TD
 | P3 对象之间的行为精化（P3-II-A） | 已证（安全方向）；普通前向模拟不足 | `P3Refine.vissim_pobsLe`、`P3Refine.vissim_iff_det`、`P3Refine.fwdsim_not_obsLe`、`P3Refine.obsLe_not_pobsLe`、`P3RefineH.ext_contract_tle` | 保持事件的模拟（`INVEvent.ObsFwdSim` 的实例）推出前缀与完整观察包含，抽象对象确定时等价；v2 的精化在 P3 中保持在 `TLe` 层次，见 [`p3-v2.md`](p3-v2.md) |
 | P3 完整输入观察 → 增量观察（P3-II-B） | 已证：单向无条件，`IStable` 下等价；反例说明条件不能去掉 | `P3Inc.inc_complete`、`P3Inc.inc_iff`、`P3Inc.seg_dep`、`P3Inc.istable_necessary` | 增量观察是完整输入观察的保守扩展；对读取器 `IStable` 就是 `ParserSpace.Stable`，见 [`p3-v3.md`](p3-v3.md) |
 | P3 增量语义 ↔ `ImplLifecycle.lstep`（P3-II-B） | 已证：未结束状态双向一致；结束状态是子集 | `P3LifeBridge.inc_to_life`、`P3LifeBridge.life_to_inc`、`P3LifeBridge.life_ended_iff`、`P3LifeBridge.life_eof_early` | `lstep` 允许任何时刻输入结束，增量语义只在读取器等待时结束，见 [`p3-v3.md`](p3-v3.md) P329 |
+| P3 有状态实现契约 → 增量精化（P3-II-C） | 已证（充分条件）；只保持输出不够 | `P3Stable.fstable_inc_iff`、`P3Stable.ostable_not_sound`、`P3Contract.scontract_inc`、`P3Contract.sle_tle`、`P3Contract.ext_contract_scontract` | `FStable`（后继未来观察包含）推出增量观察等于完整输入观察；`SImplContract` 推出增量 `VTLe` 精化；嵌入上与 v1/v2 契约一致，见 [`p3-v4.md`](p3-v4.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
