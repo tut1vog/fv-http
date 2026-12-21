@@ -1256,6 +1256,26 @@ AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条
 | `P3Core.first_obs_collapse` | 单次读取域上任何 P3 对象都等于某个无状态对象 | — |
 | `P3Core.table_strict` | 外部输入观察域上，一项动态表的编码器不是无状态的 | — |
 | `P3Baseline.p3_i_baseline` | 以上三组结论的汇总 | — |
+
+## 28. Profile 3.0 P3-II-A（P3-F01、P311–P320）
+
+见 [`p3-v2.md`](p3-v2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Refine.obsLe_antisym` | 双向观察包含等价于观察相等 | — |
+| `P3Refine.fwdsim_not_obsLe` | 反例：普通前向模拟成立，观察包含不成立 | 两个单状态对象 |
+| `P3Refine.vissim_pobsLe`、`P3Refine.vissim_obsLe` | 保持事件的模拟推出前缀与完整观察包含 | `VisSim` |
+| `P3Refine.pobsLe_obsLe` | 前缀包含推出完整包含 | — |
+| `P3Refine.obsLe_not_pobsLe` | 反例：完整包含不推出前缀包含（不终止的执行） | — |
+| `P3Refine.pobsLe_iff` | 前缀包含与完整包含等价 | 具体对象可延伸 |
+| `P3Refine.isim_pobs`、`P3Refine.internal_diverge` | 内部步骤停顿时可见轨迹是前缀观察；内部发散不被观察 | `ISim` |
+| `P3Refine.obsLe_not_vissim` | 反例：轨迹包含不推出模拟 | — |
+| `P3Refine.vissim_iff_det` | 模拟存在当且仅当前缀包含 | 抽象对象确定 |
+| `P3RefineH.obsLe_reader` | 嵌入读取器的观察包含是逐点相等 | 两个读取器都有进展 |
+| `P3RefineH.contract_not_obsLe` | 反例：v1 契约不推出观察包含 | — |
+| `P3RefineH.ext_contract_tle`、`P3RefineH.obsLeBy_tle_trans` | v2 扩展契约推出 `ObsLeBy TLe`，后者是预序 | 残差读取器良构、相容 |
+| `P3RefineH.p3_iia_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
