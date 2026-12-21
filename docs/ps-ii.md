@@ -164,4 +164,4 @@ PS01 的 K01–K20 取自 Kettle *HTTP/1.1 Must Die*，原文引文已于 2026-1
 
 ## 6. 下一阶段：PS-III
 
-PS-III 研究协议安全保证的系统组合：多个 HTTP 组件各自具备已证明的安全保证时，在什么条件下整个系统继承这一保证。优先复用 SD、DA、IL、IP、ES、INV 与主线已有的组合定理，评价公开防御主张（K17 等）的充分性、必要性与适用边界，不再扩展 PS 的元理论。PS-II 的核心定义与陈述已冻结，PS-III 只在新文件中工作。PS-III-A、PS-III-B、PS-III-C1、PS-III-C2、PS-III-D1、PS-III-D2 的报告见 [`ps-v5.md`](ps-v5.md)、[`ps-v6.md`](ps-v6.md)、[`ps-v7.md`](ps-v7.md)、[`ps-v8.md`](ps-v8.md)、[`ps-v9.md`](ps-v9.md)、[`ps-v10.md`](ps-v10.md)。
+PS-III 研究协议安全保证的系统组合：多个 HTTP 组件各自具备已证明的安全保证时，在什么条件下整个系统继承这一保证。优先复用 SD、DA、IL、IP、ES、INV 与主线已有的组合定理，评价公开防御主张（K17 等）的充分性、必要性与适用边界，不再扩展 PS 的元理论。PS-II 的核心定义与陈述已冻结，PS-III 只在新文件中工作。PS-III-A、PS-III-B、PS-III-C1、PS-III-C2、PS-III-D1、PS-III-D2 的报告见 [`ps-v5.md`](ps-v5.md)、[`ps-v6.md`](ps-v6.md)、[`ps-v7.md`](ps-v7.md)、[`ps-v8.md`](ps-v8.md)、[`ps-v9.md`](ps-v9.md)、[`ps-v10.md`](ps-v10.md)。PS-III 已闭合并冻结，总结见 [`ps-iii.md`](ps-iii.md)；PS-II 的冻结清单在 PS-III 中保持不变。
