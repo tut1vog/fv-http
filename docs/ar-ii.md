@@ -20,9 +20,9 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 | 记录 | `scripts/ar-ci.py add JOB_ID --object PATH...` 从 GitHub API 读回作业名、工作流、完整提交、状态、结论、完成时间，并在该提交上列出对象路径下的全部文件及其 sha256，写入 `ci-runs.json`；`ar-ci.py check` 重新查询 API 并比较 |
 | 绑定 | 引用的 `job`、`commit`、`url`、`conclusion`、`object` 必须与记录一致；`success` 只给 PASSED，`failure` 只给 FAILED，其他结论什么也不给；条目源文件必须在作业检查的对象之内 |
 | 离线 | 校验器（`ar-check.py`）不联网：它只信 `ci-runs.json` 中的记录；记录本身由 `ar-ci.py check` 在有网络时复核。离线无法确认的引用（没有记录、或记为 `CI_REFERENCED`）不得单独支持 PASSED / FAILED |
-| 新鲜度 | 记录中的文件若在当前树中内容不同或已删除，记录为 STALE：它是历史，不再支持当前状态 |
+| 新鲜度 | 对象中的文件集合或任一文件内容与作业当时不同，记录为 STALE：它是历史，校验器只给警告并保留它，但它不再支持当前状态 |
 
-本阶段 `AR-IMPL-0004`（VST 单元）的编译状态改由 `CI_VERIFIED` 引用支持；AR-I 时引用的两个作业（`7bcb4c5`、`858f331`）在 #401 改动了单元目录后已被判为 STALE，换成了当前 main 上的作业（见 `ci-runs.json`）。
+本阶段 `AR-IMPL-0004`（VST 单元）的编译状态改由 `CI_VERIFIED` 引用支持。AR-I 时引用的两个作业（`7bcb4c5`、`858f331`）在 #401 给该单元加入新文件后被判为 STALE，换成了当前 main 上该单元的作业（见 `ci-runs.json`）。作业的检查对象取该单元在 `units.tsv` 中列出的文件与构建工具（`ar-ci.py add JOB --nginx-unit UNIT`），只有这些文件改动才使记录 STALE；AR-I 引用的 `nginx-vst` 汇总作业以整个 `proofs/` 为对象，任一单元改动都会使它过时，不再引用。新鲜度同时比较文件集合与内容：对象中增删文件也是 STALE。
 
 负向测试（`scripts/test_ar_check.py`）：同一作业上的状态反转；记录为 failure 而声称 PASSED；引用改写结论；提交不符；作业不符；引用另一单元的作业；对象改写；作业未记录；只有 `CI_REFERENCED`；缺少 `verification`；作业检查的内容已变。
 

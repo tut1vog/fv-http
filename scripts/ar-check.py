@@ -429,8 +429,9 @@ class Checker:
             self.err(w, f"job '{rec['job']}' verified {rec.get('object', {}).get('paths')}, not {rel}")
             ok = False
         fr = self.ci_freshness(rec)
-        if fr != "FRESH" and st in strong:
-            self.err(w, f"job {rec['job_id']} checked content that has changed since ({fr}): its result is history")
+        if fr != "FRESH" and ok:
+            # history: kept, shown, but it supports nothing now
+            self.warn(w, f"job {rec['job_id']} checked content that has changed since ({fr}): its result is history and supports no current status")
             ok = False
         return ok
 

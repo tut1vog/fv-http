@@ -19,6 +19,10 @@ commit.  scripts/ar-check.py then checks, offline, that
 
 usage:
   ar-ci.py add JOB_ID --object PATH [--object PATH ...]   record a job
+  ar-ci.py add JOB_ID --nginx-unit UNIT                   record an nginx-unit
+                     job; its object is what the unit's build reads: the
+                     files units.tsv lists for UNIT (roles model, shared,
+                     unit, c, extract, meta) and the build tools (docs/ci.md)
   ar-ci.py check                                          query the API again
                                                           for every record
 GitHub access: `gh api`, or GITHUB_TOKEN / GH_TOKEN with urllib.
@@ -57,6 +61,24 @@ def tree_files(commit, paths):
     return sorted(set(out))
 
 
+NGX = "implementations/nginx"
+NGX_TOOLS = ["Makefile", "tools/build-unit.sh", "tools/audit.py", "tools/nginx-src.sh", "tools/nginx-src.sha256"]
+
+
+def nginx_unit_object(unit):
+    paths = []
+    with open(os.path.join(ROOT, NGX, "units.tsv"), encoding="utf-8") as f:
+        for line in f:
+            c = line.rstrip("\n").split("\t")
+            if line.startswith("#") or len(c) < 4 or c[0] != unit:
+                continue
+            if c[1] in ("model", "shared", "unit", "c", "extract", "meta"):
+                paths.append(f"{NGX}/{c[3]}")
+    if not paths:
+        sys.exit(f"error: {unit} has no staged files in {NGX}/units.tsv")
+    return sorted(set(paths + [f"{NGX}/{t}" for t in NGX_TOOLS]))
+
+
 def content_sha(files):
     return hashlib.sha256("".join(f"{f}\t{h}\n" for f, h in files).encode()).hexdigest()
 
@@ -89,7 +111,9 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     a1 = sub.add_parser("add")
     a1.add_argument("job_id", type=int)
-    a1.add_argument("--object", action="append", required=True)
+    g = a1.add_mutually_exclusive_group(required=True)
+    g.add_argument("--object", action="append")
+    g.add_argument("--nginx-unit")
     sub.add_parser("check")
     a = ap.parse_args()
     d = load()
@@ -97,8 +121,9 @@ def main():
         rec = job_record(a.job_id)
         if rec["status"] != "completed":
             sys.exit(f"error: job {a.job_id} is {rec['status']}")
-        files = tree_files(rec["commit"], a.object)
-        rec["object"] = {"paths": sorted(a.object), "content_sha256": content_sha(files),
+        obj = a.object or nginx_unit_object(a.nginx_unit)
+        files = tree_files(rec["commit"], obj)
+        rec["object"] = {"paths": sorted(obj), "content_sha256": content_sha(files),
                          "files": [[f, h] for f, h in files]}
         rec["retrieved"] = datetime.date.today().isoformat()
         d["runs"] = [r for r in d["runs"] if r["job_id"] != rec["job_id"]] + [rec]
