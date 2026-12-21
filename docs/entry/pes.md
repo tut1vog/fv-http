@@ -158,7 +158,7 @@
 
 <!-- entry theorems-lines 2930 -->
 
-## 30. Profile–执行–走私对应 PES-III-A（PES41–PES50）
+## 32. Profile–执行–走私对应 PES-III-A（PES41–PES50）
 
 见 [`pes-v5.md`](pes-v5.md)。
 
