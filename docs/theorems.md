@@ -1804,15 +1804,15 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTContext.over_not_under`、`MTContext.under_not_over` | 单向包含不给出另一方向，也不给出等价 | — |
 | `MTContext.mono_not_ctx` | 单体等价不是上下文封闭的 | — |
 | `MTExpressiveness.over_not_expressive` | 过近似不推出精确可表达 | — |
-| `MTExpressiveness.expressive_eff_classical` | 精确可表达推出有效可表达 | 排中律、函数选择作为前提 |
+| `MTExpressiveness.expressive_functional_classical` | 精确可表达推出函数可表达 | 排中律、函数选择作为前提 |
 | `MTAdequacy.adequate_traces` | 充分性等于每个合法组合每条轨迹上标准与 SD 判决等价 | — |
 | `MTAdequacy.contra_dne` | 由违反方向推回安全方向对全部命题成立，恰好等价于双重否定消去 | — |
 | `MTDecision.bounded_cutoff` | 有界判定加可计算截断界给出判定过程 | 截断界正确 |
-| `MTDecision.count_not_finite` | 有限组合可以有无穷多条轨迹 | — |
+| `MTDecision.count_not_finite` | 有限组合可以有无穷多条轨迹（单状态循环：无穷的是轨迹集合，不是状态空间） | — |
 | `MTNonVacuity.nontrivial_excludes` | 标准非平凡排除 NV1–NV5 | — |
 | `MTNonVacuity.nv6_blocked` | 带判决位的表示若有效性可判定，原问题已可判定 | — |
 | `MTNonVacuity.nv7_central` | 任何研究域的空限制满足终极命题 | — |
-| `MTToy.toy_central` | 有限抽象实例满足终极命题 | 合成模型（E1） |
+| `MTToy.toy_central` | 合成实例（研究域无限）满足终极命题 | 合成模型（E1） |
 | `MTBridge.sd_v10_dtoken_adequate` | SD v1.0 相对 `DToken` 充分 | 观察携带 SD 载体 |
 | `MTBridge.sd_v10_dauth_adequate` | SD v1.0 相对 `DAuth` 充分 | 可达跳上 `PairCover` |
 | `MTBridge.p3_obsle_over` | P3 的 `ObsLe` 是一元 Over 层 | — |
@@ -1827,6 +1827,33 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3NgxRfc.ngx_rfc_conforms`、`P3NgxRfc.ngx_rfc_p3` | `IStep` ‖ RFC 参考后端在 nginx 的 `Env` 上符合联合 profile；P3 读法 | `LocalContracts`、`hostv <> []`、`part` 拼接 |
 | `P3NgxRfc.pexec_sound`、`P3NgxRfc.prun_sound` | 组合执行器的每一步都是组合的步 | — |
 | `P3NgxRfc.joint_witness`、`P3NgxRfc.joint_witness_chain` | 同一组合的一条联合执行：终态在 `Env` 内，两次转发、两次后端提交，观察是联合 profile 的轨迹 | 函数模型合同 |
+
+## 52. 元理论 MT-II-A（MT-F01–MT-F04、MT11–MT20）
+
+见 [`mt-v2.md`](mt-v2.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTSemanticStrength.cq_iff_logical` | 语义终极命题等价于每个合法实现组合安全或不安全 | — |
+| `MTSemanticStrength.lem_central` | 排中律推出一切研究域满足语义终极命题 | 排中律作为前提 |
+| `MTSemanticStrength.central_all_iff_lem` | 一切研究域满足语义终极命题，恰好等价于排中律 | — |
+| `MTEffective.effective_semantic` | 有效终极命题推出语义终极命题 | — |
+| `MTEffective.effective_raw_decider` | 有效实例给出原始输入上的 Σ 类型布尔判定器 | — |
+| `MTEffective.unat_semantic_iff` | 谓词研究域上语义命题等价于逐点排中律 | — |
+| `MTEffective.unat_effective_decider` | 谓词研究域上有效实例给出谓词的布尔判定器 | — |
+| `MTExpressiveness.effective_functional` | 有效可表达推出函数可表达 | — |
+| `MTEquivalence.ice_lift` | 单槽上下文等价提升到多槽同时替换 | 合法组合 |
+| `MTEquivalence.saturate_secrel` | 安全关系按两侧上下文等价饱和后仍是安全关系 | `SecRel` |
+| `MTCharacterization.class_separation` | 全的安全关系把不同实现类送到不同 Profile 类 | `Total`、`SecRel` |
+| `MTCharacterization.expressive_from_reps` | 每个实现类一个代表上的安全关系给出可表达性 | 代表集合 |
+| `MTCharacterization.pointwise_not_global` | 逐点安全等价推不出可表达 | — |
+| `MTCharacterization.directed_expressive` | 安全关系族有向时逐点推出可表达 | 有向 |
+| `MTCharacterization.secrel_compose` | 安全关系与 Profile 间安全关系复合仍是安全关系 | — |
+| `MTMinimal.class_bound` | 可表达时两两不等价的实现族不长于 Profile 类的代表表 | 有限代表表 |
+| `MTMinimal.count_not_sufficient` | 类数界不推出可表达 | — |
+| `MTMinimal.coarsen_secrel` | 粗化观测保持安全关系 | — |
+| `MTRepresentation.refinement_tradeoff` | 同一 Profile 空间，粗观测可表达，细观测对任何观测映射都不可表达 | 合成模型（E1） |
+| `MTRepresentation.representation` | 可表达 ⇔ 某个安全关系在每类代表上有像 | 代表集合与每个类相交 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

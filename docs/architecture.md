@@ -179,6 +179,7 @@ flowchart TD
 | `IStep` ‖ RFC 参考后端 → 联合 profile（P3-IV-B-FINAL） | 已证（nginx 的 `Env` 上；后端证据是参考模型的自反事实）；联合执行见证 | `P3NgxRfc.bref_evidence`、`P3NgxRfc.ngx_rfc_conforms`、`P3NgxRfc.ngx_rfc_p3`、`P3NgxRfc.joint_witness`、`P3NgxRfc.joint_witness_chain` | 给 PES 的 `PESChain.pes140_impl` 提供具名的符合性前提；见 [`p3-v16.md`](p3-v16.md) |
 | 元理论 MT-I：研究域与三个性质 | 已证（抽象框架）；HTTP 研究域上未证 | `MTCentral.central_decompose`、`MTCentral.central_system`、`MTCentral.impl_decision`、`MTCentral.id_expressive_adequate`、`MTNonVacuity.nontrivial_excludes`、`MTToy.toy_central` | 基础文件不依赖候选定义（`scripts/mt-indep.py`）；可表达性与充分性单独可被退化满足，实质在可判定性与构造约束，见 [`mt-v1.md`](mt-v1.md) |
 | SD v1.0、DA、P3 → MT | 已证（条件性：SD 载体上；P3 一元上下文） | `MTBridge.sd_v10_dtoken_adequate`、`MTBridge.sd_v10_dauth_adequate`、`MTBridge.dauth_cover_needed`、`MTBridge.sd_v10_readings_complete`、`MTBridge.p3_obsle_over`、`MTBridge.p3_obsle_not_under` | 充分性的前提依标准而不同（无条件、`PairCover`、排中律）；P3 精化是 Over 层，不是精确等价，见 [`mt-v1.md`](mt-v1.md) MT05、MT10 |
+| 语义与有效终极命题（MT-II-A） | 已证（抽象框架） | `MTSemanticStrength.cq_iff_logical`、`MTSemanticStrength.lem_central`、`MTEffective.effective_semantic`、`MTEffective.effective_raw_decider`、`MTRepresentation.representation`、`MTCharacterization.pointwise_not_global` | 语义命题等价于逐点排中律；有效命题给出 Σ 类型判定器；可表达性是商的上下文精确嵌入，见 [`mt-v2.md`](mt-v2.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
