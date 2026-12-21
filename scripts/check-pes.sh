@@ -24,5 +24,7 @@ n=$(grep -c '^Print Assumptions' "$tmp/CheckPES.v")
 [ "$n" -ge 10 ] || { echo "error: only $n PES results found" >&2; exit 1; }
 # docs/pes-f001-review.md: F001 fields, verdict values, cited names (PES-R07)
 python3 scripts/check-pes-review.py
+# docs/pes-v7.md: the PES70 contract source matrix (16 fields, cited names)
+python3 scripts/check-pes-matrix.py
 check_closed "profile-execution-smuggling" "$tmp/CheckPES.v" -R _build/default/theories FvHttp
 finish_checks
