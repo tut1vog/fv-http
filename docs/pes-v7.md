@@ -1,10 +1,10 @@
-# PES-III-C1：协议转换 Profile 到 ES 合同的迁移（PES61–PES70）
+# PES-III-C1：协议转换 Profile 到 ES 合同的迁移（PES61–PES70，PES-F08、PES-F09）
 
 本阶段把 Profile 3.0 的协议转换组件（编码器、解码器、完整缓冲翻译器，P3-III-C1 的 `theories/P3Codec.v`）接到 `ESE2E.E2EContracts` 的字段上。编解码器 Profile、同步关系与组件合同由 P3-III-C1 定义，本阶段只引用它们，不重新设计底层 HTTP 编解码语义。
 
 新增文件：`theories/PESCodec.v`（PES61–PES64、PES68 的编解码部分）、`theories/PESCross.v`（PES65、PES67）、`theories/PESTrans.v`（PES66）、`theories/PESMigrate.v`（PES69），合计 34 条定理与引理，全部闭合。没有修改任何冻结定义（Profile v1/v2、ES v1.0 及 ES-FINAL 的策略、SD v1.0、INV v1.0、IL v1.0），也没有新增 ES 合同字段。
 
-**本轮主要结论。** `c_sy_init` 与 `c_sy_step` 两项可以由**互不提及对方**的编码器、解码器组件合同完整推出，条件是编码器合同覆盖全部字段列表（`PESCodec.pes63`、`PESCodec.pes64`）。如果合法性谓词只覆盖部分输入，组件合同可以都成立而原合同不成立（`PESCodec.pes64_domain`），剩下的部分是额外的适用域义务。`c_info`、`c_hv` 可以由单个组件对共同规范的正确性推出；`c_ctx` 需要一个独立的跨组件意图合同（`PESCross.pes67_ctx_cross` 说明两个局部合同不够）。在此基础上，`PESMigrate.pes69_final` 由组件合同、Profile 前提和其余 7 项原样保留的 ES 字段恢复 `ESFinal.es_final` 的全部四项结论。完整缓冲翻译器 Profile 与 ES 完整缓冲路径之间只建立了请求层的对应，并发现一处模型差异：ES 会派发翻译器 Profile 拒绝的请求（`PESTrans.pes66_gap`）。
+**本轮主要结论。** `c_sy_init` 与 `c_sy_step` 两项可以由**互不提及对方**的编码器、解码器组件合同完整推出，条件是编码器合同覆盖全部字段列表（`PESCodec.pes63`、`PESCodec.pes64`）。如果合法性谓词只覆盖部分输入，组件合同可以都成立而原合同不成立（`PESCodec.pes64_domain`），剩下的部分是额外的适用域义务。`c_info` 被分解为客户端判定 Profile 的投影、对共同规范的正确性与全性（DECOMPOSED，仍是对客户端的假设）；`c_ctx` 被分解为两个局部合同与一个独立的跨组件意图合同（DECOMPOSED，`PESCross.pes67_ctx_cross` 说明两个局部合同不够）；`c_hv` 只得到等价改写（EQUIVALENT）。这三项不计为假设的消除（PES-F08）。在此基础上，`PESMigrate.pes69_final` 由组件合同、Profile 前提和其余 7 项原样保留的 ES 字段恢复 `ESFinal.es_final` 的全部四项结论。完整缓冲翻译器 Profile 与 ES 完整缓冲路径之间只建立了输入消息层与抽象请求层的单向对应；接受与拒绝行为不一致（ES 会派发翻译器 Profile 拒绝的请求，`PESTrans.pes66_gap`），输出序列没有对应（PES-F09）。
 
 ## PES61：16 项合同字段与 P3 对象的关系（重新审计）
 
@@ -123,6 +123,17 @@ P3-III-C1 的翻译器 `P3Codec.TransP p t` 读入一个完整 HTTP/2 消息（�
 
 **模型差异。** ES 派发 `h1_req t q` 时不检查 `h1_ok t q`，而翻译器 Profile 在 `h1_ok` 失败时拒绝。`pes66_gap` 在已有执行上给出这样的派发，因此翻译器 Profile 不是 ES 完整缓冲路径的投影。这是两个模型之间的差异，不是 ES 安全结论的反例：ES350 的结论陈述在 ES 自己的写出（`fwdx`）上，不依赖 `serialize`。
 
+**四层对应（PES-F09）。** `pes66` 不是翻译器精化，`pes66_gap` 不是安全反例。下表把对应关系拆成四层：
+
+| 层次 | 内容 | 已有定理 | 附加前提 | 状态 |
+| --- | --- | --- | --- | --- |
+| 输入消息对应 | ES 派发的每个请求都来自一条被接受的消息 `m`，`TransP` 的输入就是 `(mhead m, [mbody m], mtrail m)` | `PESTrans.pes66` | 执行可达；`minfo m = []` | 已证（单向：ES → `TransP`） |
+| 抽象请求对应 | ES 派发的请求是 `h1_req t q`，`q` 是 `H2Msg.accept` 在 `m` 上的结果，也就是 `TransP` 渲染的请求 | `PESTrans.pes66` | 同上 | 已证（单向） |
+| 接受与拒绝行为对应 | ES 派发 ⇒ `TransP` 输出渲染，这一方向**不成立**：`TransP` 还要求 `h1_ok t q` | `PESTrans.pes66_gap`（反方向的差异见证）、`PESTrans.pes66_pos`（`TransP` 接受的正实例） | — | 不对应；`TransP` 接受 ⇒ ES 派发也没有证明 |
+| 输出序列对应 | ES 后端读到的字节由转发器 `fwdx` 与 `qw_bytes` 写出，`TransP` 输出 `serialize t q` | 无 | — | 未建立；开放（PES-O28） |
+
+因此不能宣称 `ESBufferedExecution ⊑ TransP`。已建立的是前两层的单向对应；第三层已知不一致；第四层没有对应。这是模型对应范围的差异：ES350 的安全结论陈述在 ES 自己的写出上，不依赖 `TransP`，所以这一差异没有给出 SD 安全性质的违反，也不是具体软件的实现证据。对 F001 的补充评价：翻译器行为的表达能力已建立；输入与请求层对应 CONDITIONAL；完整翻译行为对应没有一般结论；具体实现版本对应 EVIDENCE_GAP；不需要重新打开 ES。
+
 **翻译正确性与下游兼容性分开。** `P3Codec.trans_trspec` 是翻译器自身的行为正确性（输出要么拒绝，要么是被接受请求的渲染）；`P3Codec.trans_sem` 是下游读取器兼容性（以数据计算 content-length 时，每个 HTTP/1.1 profile 都把渲染读成降级请求），它需要 `tp_body t = BfClFromData`。二者都是关于 `TransP` 的字节；由于输出字节不对应，它们不迁移到 ES 路径的写出上。把 `TransP` 接入 ES 路径需要新的义务（PES-O28）。本轮不处理流式翻译。
 
 ## PES67：上下文与方法提取 `c_ctx`、`c_hv`
@@ -168,28 +179,35 @@ ProfileContracts            PContract I b ∧ CompatB b L ∧ tw 的两条前提
 
 ## PES70：16 项合同的来源矩阵
 
+`derivation_kind`（PES-F08）：DERIVED = 从独立的组件性质推出；DECOMPOSED = 分解为多个局部义务与组合义务（其中仍有假设）；EQUIVALENT = 与一个新的条件逻辑等价（改写，不消除假设）；ASSUMED = 保留原始假设；POLICY = 执行模型中的策略选择。
+
 `evidence_level`：M = 机器证明的一般推导；M-inst = 机器证明的已有实例；A = 仍是假设。
 
-| contract_field | semantic_owner | source_profile | derivation_theorem | additional_assumptions | refinement_preservation | status | evidence_level |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `c_sy_init` | 编码器 + 解码器（各自对共同语义） | `P3Codec.EncP`、`P3Codec.DecP`、`SyAbs` | `PESCodec.pes63` | 共同参考初始表 `t0` | 初始事实是状态性质，不由观察精化决定 | 由组件合同推出 | M；实例 M-inst（`pes64_http`） |
-| `c_sy_step` | 编码器 + 解码器 | `P3Codec.EncContract`、`P3Codec.DecContract` | `PESCodec.pes64`、`PESCodec.pes64_fields` | 编码器合同覆盖全部字段列表；否则适用域义务（`pes64_domain`） | `KTrace`、`KStep` 不保持（`pes68_echo_lost`） | 由组件合同推出（全集合法性时） | M；实例 M-inst |
-| `c_info` | 客户端（对共同规范） | 判定 Profile `Pi` | `PESCross.pes65_info` | 投影、正确性、一个全状态 | 可靠性保持，全性不保持 | 由组件性质推出；客户端仍是环境 | M（条件）；客户端行为 A |
-| `c_faithful` | 后端读取器 × 写出语言 | Profile v1 `PContract` + `CompatB` | `PESH1.pes_faithful`（有状态：`PESObs.pes58`） | `CompatB b L` | — | 条件推出（PES-I） | M |
-| `c_stable` | 后端读取器 | Profile v1 `WellFormed` | `PESH1.pes_stable` | — | — | 推出 | M |
-| `c_online` | 后端响应写出 × 代理响应读取 | 无（P3 没有响应方向组件） | — | — | — | 保留为 ES 字段 | M-inst（`ESBytesRFC.rfc_online`） |
-| `c_ctx` | 派发方 × 读取方 | 两个局部解释合同 + `XIntent` | `PESCross.pes67_ctx` | 跨组件意图合同 `XIntent` | 不适用 | 由局部合同 + 独立组合合同推出 | M（条件）；实例 M-inst（`ESTermRFC.ht_hcx_ip`） |
-| `c_mono` | 代理流式翻译 | 无（III-C2） | — | — | — | 保留 | M-inst（`ESStreamLifeH2.contract2`） |
-| `c_prefix` | 代理流式翻译 | 无（III-C2） | — | — | — | 保留 | M-inst |
-| `c_fin` | 代理最终验证 | 无（III-C2） | — | — | — | 保留 | M-inst（`ESStreamLifeH2.fin2_ok`） |
-| `c_iv` | 代理增量验证 | 无（III-C2） | — | — | — | 保留 | M-inst（`ESStreamLifeH2.iv2_sound`） |
-| `c_lim` | 执行策略 | 不是组件行为 | — | — | — | 保留（执行策略假设，PES57） | M-inst（`ESStreamLifeH2.lim2_ok`） |
-| `c_faith` | 后端读取器 × 翻译输出 | Profile v1 `PContract` + `CompatB` + `tw` | `PESH1.pes_faith` | 翻译输出落在 `L` 中 | — | 条件推出（PES-I） | M |
-| `c_stab` | 后端读取器 | Profile v1 `WellFormed` | `PESH1.pes_stab` | — | — | 推出 | M |
-| `c_ef` | 后端提前响应 | 无（P3 没有响应方向组件） | — | — | — | 保留 | M-inst（`ESStreamRespH2.efc2`） |
-| `c_hv` | 代理 HTTP/2 前端（两个子模型） | `HvRefines` | `PESCross.pes67_hv`（等价） | — | 可靠性方向在验证器轨迹包含下保持 | 由组件内部精化合同推出 | M；实例 M-inst（`ESXStreamWitness.hvc2`） |
+重新分类的三项（PES-F08）：
+- `c_info`：DECOMPOSED。`pes65_info` 把它分解为三项：判定 Profile 投影到客户端的 `info`、该 Profile 对共同规范 `info_st` 正确、在某个状态上全。客户端在系统之外，这三项仍是对客户端的假设，只是更细的形式；不计为假设的消除。
+- `c_ctx`：DECOMPOSED。分解为两个局部解释合同与一个跨组件意图合同 `XIntent`；`XIntent` 是新的独立假设（PES-O27）。
+- `c_hv`：EQUIVALENT。`pes67_hv` 是等价改写：`HvRefines` 与原字段逻辑等价，没有从更弱的组件性质推出它。
 
-计数：PES-I 时由 Profile 推出 4 项（`c_faithful`、`c_stable`、`c_faith`、`c_stab`）。本轮新增由组件合同推出的 4 项（`c_sy_init`、`c_sy_step`、`c_info`、`c_hv`），以及由局部合同加一项独立组合合同推出的 1 项（`c_ctx`）。其余 7 项（`c_online`、`c_mono`、`c_prefix`、`c_fin`、`c_iv`、`c_lim`、`c_ef`）保留为 ES 字段。所有结论都是模型中的推导；“实现满足这些组件合同”仍需要实现证据，本轮没有提供。
+| contract_field | semantic_owner | source_profile | derivation_theorem | derivation_kind | additional_assumptions | refinement_preservation | status | evidence_level |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `c_sy_init` | 编码器 + 解码器（各自对共同语义） | `P3Codec.EncP`、`P3Codec.DecP`、`SyAbs` | `PESCodec.pes63` | DERIVED | 共同参考初始表 `t0` | 初始事实是状态性质，不由观察精化决定 | 由组件合同推出 | M；实例 M-inst（`pes64_http`） |
+| `c_sy_step` | 编码器 + 解码器 | `P3Codec.EncContract`、`P3Codec.DecContract` | `PESCodec.pes64`、`PESCodec.pes64_fields` | DERIVED | 编码器合同覆盖全部字段列表；否则适用域义务（`pes64_domain`） | `KTrace`、`KStep` 不保持（`pes68_echo_lost`） | 由组件合同推出（全集合法性时） | M；实例 M-inst |
+| `c_info` | 客户端（对共同规范） | 判定 Profile `Pi` | `PESCross.pes65_info` | DECOMPOSED | 投影、正确性、一个全状态 | 可靠性保持，全性不保持 | 分解为三项客户端假设；客户端仍是环境 | M（条件）；客户端行为 A |
+| `c_faithful` | 后端读取器 × 写出语言 | Profile v1 `PContract` + `CompatB` | `PESH1.pes_faithful`（有状态：`PESObs.pes58`） | DERIVED | `CompatB b L` | — | 条件推出（PES-I） | M |
+| `c_stable` | 后端读取器 | Profile v1 `WellFormed` | `PESH1.pes_stable` | DERIVED | — | — | 推出 | M |
+| `c_online` | 后端响应写出 × 代理响应读取 | 无（P3 没有响应方向组件） | — | ASSUMED | — | — | 保留为 ES 字段 | M-inst（`ESBytesRFC.rfc_online`） |
+| `c_ctx` | 派发方 × 读取方 | 两个局部解释合同 + `XIntent` | `PESCross.pes67_ctx` | DECOMPOSED | 跨组件意图合同 `XIntent` | 不适用 | 分解为局部合同 + 独立组合合同 | M（条件）；实例 M-inst（`ESTermRFC.ht_hcx_ip`） |
+| `c_mono` | 代理流式翻译 | 无（III-C2） | — | ASSUMED | — | — | 保留 | M-inst（`ESStreamLifeH2.contract2`） |
+| `c_prefix` | 代理流式翻译 | 无（III-C2） | — | ASSUMED | — | — | 保留 | M-inst |
+| `c_fin` | 代理最终验证 | 无（III-C2） | — | ASSUMED | — | — | 保留 | M-inst（`ESStreamLifeH2.fin2_ok`） |
+| `c_iv` | 代理增量验证 | 无（III-C2） | — | ASSUMED | — | — | 保留 | M-inst（`ESStreamLifeH2.iv2_sound`） |
+| `c_lim` | 执行策略 | 不是组件行为 | — | POLICY | — | — | 保留（执行策略假设，PES57） | M-inst（`ESStreamLifeH2.lim2_ok`） |
+| `c_faith` | 后端读取器 × 翻译输出 | Profile v1 `PContract` + `CompatB` + `tw` | `PESH1.pes_faith` | DERIVED | 翻译输出落在 `L` 中 | — | 条件推出（PES-I） | M |
+| `c_stab` | 后端读取器 | Profile v1 `WellFormed` | `PESH1.pes_stab` | DERIVED | — | — | 推出 | M |
+| `c_ef` | 后端提前响应 | 无（P3 没有响应方向组件） | — | ASSUMED | — | — | 保留 | M-inst（`ESStreamRespH2.efc2`） |
+| `c_hv` | 代理 HTTP/2 前端（两个子模型） | `HvRefines` | `PESCross.pes67_hv`（等价） | EQUIVALENT | — | 可靠性方向在验证器轨迹包含下保持 | 等价改写为验证器精化条件 | M；实例 M-inst（`ESXStreamWitness.hvc2`） |
+
+计数（PES-F08）：DERIVED 6 项（`c_sy_init`、`c_sy_step`、`c_faithful`、`c_stable`、`c_faith`、`c_stab`；其中 `c_sy_step` 要求编码器合同覆盖全部字段列表，`c_faithful`、`c_faith` 另需组合前提 `CompatB`）；DECOMPOSED 2 项（`c_info`、`c_ctx`）；EQUIVALENT 1 项（`c_hv`）；ASSUMED 6 项（`c_online`、`c_mono`、`c_prefix`、`c_fin`、`c_iv`、`c_ef`）；POLICY 1 项（`c_lim`）。有替代推导或分解路径的是 9 项，但只有 DERIVED 的 6 项是从独立组件性质推出的；DECOMPOSED 与 EQUIVALENT 的 3 项不能计为独立信任假设的消除。所有结论都是模型中的推导；“实现满足这些组件合同”仍需要实现证据，本轮没有提供（真实 HPACK、QPACK 实现是否满足编解码组件合同属于 EVIDENCE_GAP）。
 
 ## 充分、必要与等价
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """PES70: the contract source matrix in docs/pes-v7.md lists each of the
 16 fields of ESE2E.E2EContracts exactly once, with the eight columns, and
-every Module.name it cites is defined in theories/Module.v."""
+every Module.name it cites is defined in theories/Module.v; derivation_kind
+(PES-F08) is one of DERIVED, DECOMPOSED, EQUIVALENT, ASSUMED, POLICY."""
 import re, sys, pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -15,7 +16,7 @@ if len(fields) != 16:
 
 sec = doc[doc.index("## PES70"):]
 sec = sec[:sec.index("\n## ", 1)]
-cols = ["contract_field", "semantic_owner", "source_profile", "derivation_theorem",
+cols = ["contract_field", "semantic_owner", "source_profile", "derivation_theorem", "derivation_kind",
         "additional_assumptions", "refinement_preservation", "status", "evidence_level"]
 head = [c.strip() for c in sec[sec.index("| contract_field"):].split("\n")[0].strip("|").split("|")]
 if head != cols:
@@ -25,8 +26,11 @@ seen = [re.match(r"\| `(c_[a-z_]+)`", l).group(1) for l in rows]
 if sorted(seen) != sorted(fields):
     sys.exit(f"error: PES70 matrix fields {sorted(seen)} != {sorted(fields)}")
 for l in rows:
-    if len(l.strip().strip("|").split("|")) != 8:
+    cells = [c.strip() for c in l.strip().strip("|").split("|")]
+    if len(cells) != 9:
         sys.exit(f"error: PES70 row has wrong column count: {l[:60]}")
+    if cells[4] not in ("DERIVED", "DECOMPOSED", "EQUIVALENT", "ASSUMED", "POLICY"):
+        sys.exit(f"error: PES70 derivation_kind {cells[4]!r} not in the enum")
 
 bad = []
 for mod, name in set(re.findall(r"`([A-Z][A-Za-z0-9]*)\.([a-z_][A-Za-z0-9_']*)`", sec)):
