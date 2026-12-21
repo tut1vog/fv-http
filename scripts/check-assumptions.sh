@@ -2202,6 +2202,59 @@ check_closed "PC-II-B HAProxy component" "$tmp/CheckPC3.v" -R _build/default/the
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC3.v")" -eq 30 ] \
   || { echo "error: expected 30 PC-II-B theorems in the list" >&2; exit 1; }
 
+# PC-F04 and PC-III-A implementation evidence: bridge/PCNginxHapRun.v, theories/PCEvid.v, PCEvidHap.v, bridge/PCEvidNginx.v (docs/pc.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckPC4.v" <<'V'
+From FvHttp Require PCEvid PCEvidHap.
+From FvNgxBridge Require PCNginxHapRun PCEvidNginx.
+Print Assumptions PCNginxHapRun.pexec_sound.
+Print Assumptions PCNginxHapRun.prun_sound.
+Print Assumptions PCNginxHapRun.prun_ex_some.
+Print Assumptions PCNginxHapRun.fwdable_b_ok.
+Print Assumptions PCNginxHapRun.check_ex_true.
+Print Assumptions PCNginxHapRun.run_reach.
+Print Assumptions PCNginxHapRun.nginx_hap_witness.
+Print Assumptions PCNginxHapRun.nginx_hap_witness_frozen.
+Print Assumptions PCEvid.evidence_sim.
+Print Assumptions PCEvid.hreach_env.
+Print Assumptions PCEvid.evidence_reach.
+Print Assumptions PCEvid.evidence_sufficient.
+Print Assumptions PCEvid.evidence_to_profile.
+Print Assumptions PCEvid.evidence_to_profile_all.
+Print Assumptions PCEvid.evidence_pi_ext.
+Print Assumptions PCEvid.evidence_sub.
+Print Assumptions PCEvid.evidence_weaken.
+Print Assumptions PCEvid.envback_and.
+Print Assumptions PCEvid.evidence_contract.
+Print Assumptions PCEvid.conforms_on_mono.
+Print Assumptions PCEvid.conforms_on_discharge.
+Print Assumptions PCEvid.evidence_par.
+Print Assumptions PCEvid.ireach.
+Print Assumptions PCEvid.m_reach2.
+Print Assumptions PCEvid.evidence_not_necessary.
+Print Assumptions PCEvidHap.relh_gave.
+Print Assumptions PCEvidHap.relh_net.
+Print Assumptions PCEvidHap.hap_impl_conn.
+Print Assumptions PCEvidHap.hap_impl_profile.
+Print Assumptions PCEvidHap.hbstepg_mono.
+Print Assumptions PCEvidHap.hbstepg_graph.
+Print Assumptions PCEvidHap.hap_id_evidence.
+Print Assumptions PCEvidHap.hap_contract_profile.
+Print Assumptions PCEvidNginx.a1_reads.
+Print Assumptions PCEvidNginx.ngx_impl_profile.
+Print Assumptions PCEvidNginx.cnstepg_mono.
+Print Assumptions PCEvidNginx.cnstepg_graph.
+Print Assumptions PCEvidNginx.ngx_id_evidence.
+Print Assumptions PCEvidNginx.ngx_contract_profile.
+Print Assumptions PCEvidNginx.nh_impl_profile.
+V
+check_closed "PC-III-A implementation evidence" "$tmp/CheckPC4.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC4.v")" -eq 40 ] \
+  || { echo "error: expected 40 PC-III-A theorems in the list" >&2; exit 1; }
+# PC40: the evidence list names only audited theorems, and keeps claims conditional on open obligations.
+python3 scripts/check-pc-evidence.py
+
 # bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBM.v" <<'V'
