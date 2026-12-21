@@ -43,7 +43,8 @@ SEVERITY = ["FAIL", "REVIEW", "INFO"]
 STRONG = {"compile": {"PASSED"}, "kernel": {"CHECKED"}, "assumptions": {"CLOSED", "AXIOMS"}}
 CLAIM_RANK = {"SUPPORTED": 3, "SINGLE_SOURCE": 2, "NOT_INDEPENDENT": 1, "CONDITIONAL": 1}
 REFINES_RANK = {"PROVED": 2, "CONDITIONAL": 1, "UNKNOWN": 0}
-DOCS_REF = ["docs/ar-i.md", "docs/ar-ii.md", "docs/ar-iii.md", "docs/ar-iv.md", "docs/asset-registry.md", "docs/entry/ar.md"]
+DOCS_REF = ["docs/ar-i.md", "docs/ar-ii.md", "docs/ar-iii.md", "docs/ar-iv.md", "docs/ar-final.md", "docs/ar-interface.md",
+            "docs/ar-maintenance.md", "docs/asset-registry.md", "docs/entry/ar.md"]
 CORR_CLASSES = ("IMPL_CORRESPONDENCE", "EXTERNAL_EVIDENCE")
 
 
@@ -68,6 +69,13 @@ def sha(s):
 
 
 # -- AR36: snapshot ---------------------------------------------------------------
+def own_conditions(c, s):
+    """A claim's direct conditions: those its derivations keep, and those whose
+    discharge is not VALID (they still count, AR-F15)."""
+    kept = (s.get("derivation") or {}).get("kept_by_review", [])
+    return [x for d in c.get("derived_from", []) if isinstance(d, dict) for x in d.get("conditions", [])] + list(kept)
+
+
 def snapshot(root):
     """Every trust state of the tree under root, as plain data."""
     out = {"root": root, "errors": {}}
@@ -115,6 +123,7 @@ def snapshot(root):
     out["assumptions"] = {nid: {"claim": n.get("claim"), "claim_status": n.get("claim_status")}
                           for nid, n in g.nodes.items() if n["kind"] == "ASSUMPTION"}
     claims, evidence, conflicts = {}, {}, {}
+    out["discharges"] = []
     if R:
         st = R.statuses()
         for cid, c in R.claims.items():
@@ -122,7 +131,10 @@ def snapshot(root):
             claims[cid] = {"layer": c.get("layer"), "status": s["status"], "grade": s.get("grade"), "conditions": s.get("conditions", []),
                            "assumption": c.get("assumption"), "assets": c.get("assets", []),
                            "derived_from": [d.get("from") for d in c.get("derived_from", []) if isinstance(d, dict)],
-                           "derivation_conditions": [x for d in c.get("derived_from", []) if isinstance(d, dict) for x in d.get("conditions", [])],
+                           "derivation_conditions": own_conditions(c, s),
+                           "direct_conditions": sorted(set(own_conditions(c, s))),
+                           "inherited_conditions": sorted(set(s.get("conditions", [])) - set(own_conditions(c, s))),
+                           "versions": sorted(c.get("versions", [])),
                            "evidence": sorted(e["id"] for e, r in R.relations_of(cid) if r.get("relation") in ("SUPPORTS", "REFUTES"))}
         for eid, e in R.evidence.items():
             content, why = R.resolve(e.get("ref"))
@@ -133,9 +145,15 @@ def snapshot(root):
                              "paths": sorted({(e.get("ref") or {}).get("path", "")} | set((e.get("reproducibility") or {}).get("materials", []))),
                              "relations": {r["claim"]: r["relation"] for r in e.get("relations", []) if isinstance(r, dict) and "claim" in r},
                              "versions": app.get("versions", [])}
+        out["discharges"] = [{"claim": cid, "from": frm, "condition": x.get("condition"), "by": x.get("by"),
+                              "verdict": R.discharge_verdict(cid, frm, x, lambda k: st.get(k, {}).get("status"))[0]}
+                             for cid, frm, x in R.discharges()]
         conflicts = {k: {"claim": v.get("claim"), "evidence": v.get("evidence", []), "resolution": v.get("resolution"),
                          "reading": v.get("reading")} for k, v in R.conflicts.items()}
     out["claims"], out["evidence"], out["conflicts"] = claims, evidence, conflicts
+    cp = os.path.join(root, "registry/conclusions.json")
+    out["conclusions"] = sorted(c["id"] for c in json.load(open(cp, encoding="utf-8")).get("conclusions", [])
+                                if isinstance(c, dict) and "id" in c) if os.path.exists(cp) else []
     out["ci_objects"] = {str(j): [f for f, _ in r.get("object", {}).get("files", [])] for j, r in g.ci.items()}
     out["semantic_sources"] = sorted({n.get("source", {}).get("path") for n in g.sem.get("nodes", [])}
                                      | {x.get("source", {}).get("path") for x in g.sem.get("edges", [])} - {None})
@@ -220,6 +238,7 @@ ID_PATTERNS = [
     (re.compile(r"\b(ARCL-[A-Z0-9]+(?:-[A-Z0-9]+)*)\b"), "claims", "claim"),
     (re.compile(r"`(A:[A-Z0-9]+(?:-[A-Z0-9]+)*)`"), "assumptions", "assumption node"),
     (re.compile(r"\b(CONF-\d{2})\b"), "conflicts", "conflict"),
+    (re.compile(r"\b(ARCN-[A-Z]+-\d{2})\b"), "conclusions", "conclusion record"),
 ]
 LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
 IGNORE_IDS = {"AR-IMPL-0999", "AR-HTTP-9999"}           # used in the docs as examples of a missing id
@@ -229,12 +248,14 @@ def references(s):
     """AR34: registry ids and relative links in the AR documents resolve."""
     root, F = s["root"], []
     known = {"assets": set(s["assets"]), "evidence": set(s["evidence"]), "claims": set(s["claims"]),
-             "assumptions": set(s["assumptions"]), "conflicts": set(s["conflicts"])}
+             "assumptions": set(s["assumptions"]), "conflicts": set(s["conflicts"]), "conclusions": set(s.get("conclusions", []))}
     for doc in DOCS_REF:
         p = os.path.join(root, doc)
         if not os.path.exists(p):
             continue
         text = open(p, encoding="utf-8").read()
+        # the audit region of docs/ar-final.md quotes findings, which would cite themselves
+        text = re.sub(r"<!-- ar-final:audit -->.*?<!-- /ar-final:audit -->", "", text, flags=re.S)
         for rx, kind, label in ID_PATTERNS:
             for m in sorted(set(rx.findall(text))):
                 if m not in known[kind] and m not in IGNORE_IDS:
@@ -441,6 +462,72 @@ def plan(head, imp, files):
 
 
 # -- AR36, AR38: comparison and gate -------------------------------------------------------
+HOLDING = ("CONDITIONAL", "SUPPORTED", "SINGLE_SOURCE", "NOT_INDEPENDENT")
+
+
+def ancestors(cid, head):
+    """Claims cid is derived from, transitively, in the head tree."""
+    out, todo = set(), [cid]
+    while todo:
+        for p in head["claims"].get(todo.pop(), {}).get("derived_from", []):
+            if p not in out:
+                out.add(p)
+                todo.append(p)
+    return out
+
+
+def discharged(cid, cond, kind, head):
+    """AR-F15: the one judgement C10 and C16 share.  A condition that left
+    claim cid is discharged only by a VALID discharge record (ar-evidence.py:
+    discharge_verdict) on the dependency path it left from: on cid itself for
+    a direct condition, on a claim cid is derived from for an inherited one.
+    A record of the same condition elsewhere does not count."""
+    path = {cid} if kind == "direct" else ancestors(cid, head)
+    return [d for d in head.get("discharges", []) if d["condition"] == cond and d["claim"] in path
+            and d.get("verdict", "VALID" if d.get("current") else "INVALID") == "VALID"]
+
+
+def condition_changes(cid, b, c, head):
+    """AR-F07: the condition sets of a claim are compared on their own,
+    whatever happened to its status and grade.  Direct conditions are the
+    claim's own derivation conditions (with those whose discharge is not
+    VALID); inherited ones come from its premises.  A condition may leave
+    only with a VALID discharge record on its own dependency path
+    (discharged()); otherwise the claim's scope grew without a basis: FAIL.
+    A new condition narrows the claim honestly: REVIEW.  When the claim no
+    longer holds at all (UNKNOWN, UNSUPPORTED, ...) its conditions are gone
+    with it, which is no promotion."""
+    F = []
+    if c["status"] not in HOLDING:
+        return F
+    for kind in ("direct", "inherited"):
+        k = f"{kind}_conditions"
+        if k not in b or k not in c:
+            continue
+        gone, new = sorted(set(b[k]) - set(c[k])), sorted(set(c[k]) - set(b[k]))
+        if kind == "inherited":                               # moved from inherited to direct (or back) is no loss
+            gone = [x for x in gone if x not in c.get("direct_conditions", [])]
+        else:
+            gone = [x for x in gone if x not in c.get("inherited_conditions", [])]
+        what = "replaced" if gone and new else "removed"
+        for x in gone:
+            ok = discharged(cid, x, kind, head)
+            if ok:
+                F.append(finding("INFO", "C16", cid, f"{kind} condition discharged by {ok[0]['by']} (on {ok[0]['claim']}): {x}"))
+            else:
+                F.append(finding("FAIL", "C16", cid, f"{kind} condition {what} with {c['status']}"
+                                 + (f"/{c['grade']}" if c.get("grade") else "") + f" unchanged and no VALID discharge on its dependency path: {x}"
+                                 + (f" (now: {'; '.join(new)})" if new else ""),
+                                 cause="the claim's scope grew without a basis"))
+        for x in new:
+            if kind == "direct" and x in b.get("inherited_conditions", []):
+                continue
+            if kind == "inherited" and x in b.get("direct_conditions", []):
+                continue
+            F.append(finding("REVIEW", "C17", cid, f"{kind} condition added (a disclosed limitation): {x}"))
+    return F
+
+
 def compare(base, head, imp):
     F = []
     for f in consistency(head):
@@ -473,6 +560,10 @@ def compare(base, head, imp):
             if not any(x["text_sha"] == t["text_sha"] for x in bt.values()):
                 F.append(finding("REVIEW" if t["disposition"] == "UNRESOLVED" else "INFO", "C05", n,
                                  f"new trust item ({t['class']}/{t['form']}, {t['disposition']})"))
+    for aid, a in head["assets"].items():
+        b = base["assets"].get(aid)
+        if b and b["guarantee_scope"] != a["guarantee_scope"]:
+            F.append(finding("REVIEW", "C19", aid, f"guarantee scope {b['guarantee_scope']} -> {a['guarantee_scope']}"))
     for aid in base["assets"]:
         if aid not in head["assets"]:
             F.append(finding("REVIEW", "C06", aid, "asset removed or withdrawn"))
@@ -488,7 +579,18 @@ def compare(base, head, imp):
                 F.append(finding("FAIL", "C07", k, f"{b['status']} -> {r['status']} by dropping {', '.join(c for c in gone if c not in basis)}, with no discharging proof or support"))
             else:
                 F.append(finding("INFO", "C07", k, f"{b['status']} -> {r['status']}"))
-        elif r["status"] != b["status"]:
+        elif r["status"] == b["status"]:
+            for key, what in (("conditional_on", "recorded condition"), ("required", "required condition")):
+                gone, new_ = sorted(set(b[key]) - set(r[key])), sorted(set(r[key]) - set(b[key]))
+                bad = [x for x in gone if head["assumptions"].get(x, {}).get("claim_status") != "SUPPORTED"]
+                if bad:
+                    F.append(finding("FAIL", "C18", k, f"{what}s removed with the status unchanged ({r['status']}): {', '.join(bad)}"
+                                     + (f"; replaced by {', '.join(new_)}" if new_ else "") + ", with no discharging proof or support"))
+                elif gone:
+                    F.append(finding("INFO", "C18", k, f"{what}s discharged: {', '.join(gone)}"))
+                if new_:
+                    F.append(finding("REVIEW", "C18", k, f"{what}s added (disclosed): {', '.join(new_)}"))
+        if r["status"] != b["status"] and REFINES_RANK.get(r["status"], 0) <= REFINES_RANK.get(b["status"], 0):
             F.append(finding("REVIEW", "C08", k, f"{b['status']} -> {r['status']}: the implementation guarantee is suspended until re-verified",
                              cause=imp["refines"].get(k, {}).get("cause")))
     # claims
@@ -497,18 +599,28 @@ def compare(base, head, imp):
         if not b:
             F.append(finding("INFO", "C09", cid, f"new claim ({c['status']})"))
             continue
-        if (b["status"], b.get("grade")) == (c["status"], c.get("grade")):
-            continue
-        r0, r1 = CLAIM_RANK.get(b["status"], 0), CLAIM_RANK.get(c["status"], 0)
-        lost = sorted(set(b["derivation_conditions"]) - set(c["derivation_conditions"]))
-        if b["status"] == "CONDITIONAL" and c["status"] in ("SUPPORTED", "SINGLE_SOURCE", "NOT_INDEPENDENT") and lost \
-                and not (set(c["evidence"]) - set(b["evidence"])):
-            F.append(finding("FAIL", "C10", cid, f"CONDITIONAL -> {c['status']} by dropping conditions {', '.join(lost)} without new evidence"))
-        elif r1 > r0:
-            F.append(finding("INFO", "C11", cid, f"{b['status']} -> {c['status']}", cause=imp["claims"].get(cid)))
-        else:
-            F.append(finding("REVIEW", "C11", cid, f"{b['status']} -> {c['status']}" + ("（主张本身未被反驳）" if c["status"] == "UNSUPPORTED" else ""),
-                             cause=imp["claims"].get(cid)))
+        promoted = False
+        if (b["status"], b.get("grade")) != (c["status"], c.get("grade")):
+            r0, r1 = CLAIM_RANK.get(b["status"], 0), CLAIM_RANK.get(c["status"], 0)
+            lost = sorted((set(b.get("direct_conditions", b["derivation_conditions"])) - set(c.get("direct_conditions", c["derivation_conditions"])))
+                          | (set(b.get("inherited_conditions", [])) - set(c.get("inherited_conditions", []))))
+            bad = [x for x in lost if not discharged(cid, x, "direct" if x in b.get("direct_conditions", b["derivation_conditions"]) else "inherited", head)]
+            if b["status"] == "CONDITIONAL" and c["status"] in ("SUPPORTED", "SINGLE_SOURCE", "NOT_INDEPENDENT") and lost \
+                    and not (set(c["evidence"]) - set(b["evidence"])):
+                if bad:
+                    F.append(finding("FAIL", "C10", cid, f"CONDITIONAL -> {c['status']} by dropping conditions {', '.join(bad)} with no VALID discharge"))
+                else:
+                    F.append(finding("INFO", "C10", cid, f"CONDITIONAL -> {c['status']}: every dropped condition is discharged ({', '.join(lost)})"))
+                promoted = True
+            elif r1 > r0:
+                F.append(finding("INFO", "C11", cid, f"{b['status']} -> {c['status']}", cause=imp["claims"].get(cid)))
+            else:
+                F.append(finding("REVIEW", "C11", cid, f"{b['status']} -> {c['status']}" + ("（主张本身未被反驳）" if c["status"] == "UNSUPPORTED" else ""),
+                                 cause=imp["claims"].get(cid)))
+        if not promoted:
+            F.extend(condition_changes(cid, b, c, head))
+        if b.get("versions") is not None and c.get("versions") is not None and b["versions"] != c["versions"]:
+            F.append(finding("REVIEW", "C19", cid, f"applicable versions {b['versions']} -> {c['versions']}"))
     # evidence
     for eid, e in head["evidence"].items():
         b = base["evidence"].get(eid)

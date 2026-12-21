@@ -117,6 +117,30 @@ def unresolve(aid, i):
     return registry(f)
 
 
+def claim(x, cid):
+    return next(c for c in x["claims"] if c["id"] == cid)
+
+
+def conds(cid, fn, discharged=None):
+    """Edit the conditions of a claim's (first) derivation."""
+    def f(x):
+        d = claim(x, cid)["derived_from"][0]
+        d["conditions"] = fn(d["conditions"])
+        if discharged:
+            d["discharged"] = discharged
+    return ext(f)
+
+
+def second_source(x):
+    """A second, independent VALID record for the nginx source version (so its claim becomes SUPPORTED)."""
+    e = copy.deepcopy(ev(x, "AREV-NGX-SRC-HASH"))
+    e["id"], e["origin"], e["sources"] = "AREV-NGX-SRC-HASH-2", "ORIG-HTTP-GARDEN", []
+    x["evidence"].append(e)
+
+
+WRITER_COND = "每个写出器模型就是对应 profile 写明版本与配置的真实写出器（docs/trusted-base.md：nginx 默认配置 L4，其余 L1）"
+
+
 def new_evidence(x):
     e = copy.deepcopy(ev(x, "AREV-VAL-RFC-EXAMPLES"))
     e["id"] = "AREV-VAL-RFC-EXAMPLES-2"
@@ -202,6 +226,58 @@ CASES = [
           (lambda r, i: has(r, "REVIEW", "C11", "ARCL-RFC-FIDELITY", "SUPPORTED -> SINGLE_SOURCE"), "losing the external replication is not REVIEW"),
           (lambda r, i: has(r, "REVIEW", "C15", "A:NEW"), "the new assumption is not disclosed"),
           (lambda r, i: has(r, "FAIL", "G01", text="A:NEW"), "an assumption without a claim passes"))),
+    # AR-F07: condition sets are compared even when status and grade stay the same
+    ("necessary condition deleted, status and grade unchanged",
+     conds("ARCL-NGX-C-REFINES-SPEC", lambda c: [x for x in c if x != "A:NGX-SHIM-LAYOUT"]), [],
+     want((lambda r, i: r["gate"] == "FAIL", "gate is not FAIL"),
+          (lambda r, i: has(r, "FAIL", "C16", "ARCL-NGX-C-REFINES-SPEC", "A:NGX-SHIM-LAYOUT"), "the deleted condition is not FAIL"),
+          (lambda r, i: not has(r, "FAIL", "C10"), "reported as a status change, but status and grade did not change"))),
+    ("necessary condition replaced by a narrower one",
+     conds("ARCL-NGX-C-REFINES-SPEC", lambda c: [x for x in c if x != "A:COMPCERT-ABI"] + ["CompCert 只用于 arm64 构建"]), [],
+     want((lambda r, i: has(r, "FAIL", "C16", "ARCL-NGX-C-REFINES-SPEC", "replaced"), "the replacement is not FAIL"),
+          (lambda r, i: has(r, "REVIEW", "C17", "ARCL-NGX-C-REFINES-SPEC", "CompCert 只用于"), "the new condition is not disclosed"))),
+    ("condition discharged by a claim that is SUPPORTED now",
+     both(ext(second_source), conds("ARCL-NGX-C-REFINES-SPEC", lambda c: [x for x in c if x != "A:NGX-SOURCE-VERSION"],
+                                    [{"condition": "A:NGX-SOURCE-VERSION", "by": "ARCL-NGX-SOURCE-VERSION", "basis": "两条独立的版本记录"}])), [],
+     want((lambda r, i: has(r, "INFO", "C16", "ARCL-NGX-C-REFINES-SPEC", "discharged by ARCL-NGX-SOURCE-VERSION"), "the discharge is not recognised"),
+          (lambda r, i: not has(r, "FAIL", "C16"), "a discharged condition is FAIL"),
+          (lambda r, i: not [f for f in r["findings"] if f["severity"] == "FAIL" and f["rule"] != "D01"],
+           "a FAIL other than the (expected) entry-document count"))),
+    ("condition discharged on a basis that is not SUPPORTED",
+     conds("ARCL-NGX-C-REFINES-SPEC", lambda c: [x for x in c if x != "A:NGX-SOURCE-VERSION"],
+           [{"condition": "A:NGX-SOURCE-VERSION", "by": "ARCL-NGX-SOURCE-VERSION", "basis": "单一来源"}]), [],
+     want((lambda r, i: not has(r, "INFO", "C16", "ARCL-NGX-C-REFINES-SPEC"), "a single-source discharge passes the comparison (AR-F15: the condition still counts)"),
+          (lambda r, i: has(r, "FAIL", "G01", text="SINGLE_SOURCE"), "the registry accepts a single-source discharge"))),
+    ("condition discharged by the wrong claim",
+     conds("ARCL-NGX-C-REFINES-SPEC", lambda c: [x for x in c if x != "A:NGX-SHIM-LAYOUT"],
+           [{"condition": "A:NGX-SHIM-LAYOUT", "by": "ARCL-RFC-FIDELITY", "basis": "无关"}]), [],
+     want((lambda r, i: not has(r, "INFO", "C16", "ARCL-NGX-C-REFINES-SPEC"), "an unrelated discharge passes (AR-F15: the condition still counts)"),
+          (lambda r, i: has(r, "FAIL", "G01", text="discharged by 'ARCL-RFC-FIDELITY'"), "the registry accepts an unrelated discharge"))),
+    # AR-F15: one discharge judgement for C10 and C16; free text needs a stated correspondence; the path counts
+    ("free-text condition discharged by an unrelated SUPPORTED claim",
+     both(ext(second_source), conds("ARCL-WRITER-CLASS", lambda c: [],
+                                    [{"condition": WRITER_COND, "by": "ARCL-NGX-SOURCE-VERSION", "basis": "无关"}])), [],
+     want((lambda r, i: has(r, "REVIEW", "G06", text="does not state that it establishes"), "the unrelated basis is not flagged for review"),
+          (lambda r, i: not has(r, "FAIL", "C10") and not has(r, "FAIL", "C16", "ARCL-WRITER-CLASS"), "the kept condition is reported as dropped"),
+          (lambda r, i: not has(r, "INFO", "C10") and not has(r, "INFO", "C11", "ARCL-WRITER-CLASS"), "the claim was upgraded on an unreviewed discharge"))),
+    ("last free-text condition discharged by a claim that establishes it",
+     both(ext(second_source), ext(lambda x: claim(x, "ARCL-NGX-SOURCE-VERSION").__setitem__("establishes", [WRITER_COND])),
+          conds("ARCL-WRITER-CLASS", lambda c: [], [{"condition": WRITER_COND, "by": "ARCL-NGX-SOURCE-VERSION", "basis": "测试：声明了对应"}])), [],
+     want((lambda r, i: has(r, "INFO", "C10", "ARCL-WRITER-CLASS", "discharged"), "C10 does not use the discharge"),
+          (lambda r, i: not [f for f in r["findings"] if f["severity"] == "FAIL" and f["rule"] != "D01"],
+           "a FAIL other than the (expected) entry-document counts"))),
+    ("cross-layer derivation discharged on a model-layer claim",
+     both(ext(lambda x: claim(x, "ARCL-RFC-FIDELITY").__setitem__("establishes", [WRITER_COND])),
+          conds("ARCL-WRITER-CLASS", lambda c: [], [{"condition": WRITER_COND, "by": "ARCL-RFC-FIDELITY", "basis": "模型层"}])), [],
+     want((lambda r, i: has(r, "FAIL", "G01", text="implementation-layer claim"), "a model-layer basis for a crossing derivation passes"),
+          (lambda r, i: not has(r, "INFO", "C10"), "the condition left on an invalid discharge"))),
+    ("limitation disclosed: a condition added",
+     conds("ARCL-WRITER-CLASS", lambda c: c + ["只适用于默认配置"]), [],
+     want((lambda r, i: r["gate"] == "REVIEW", "gate is not REVIEW"),
+          (lambda r, i: has(r, "REVIEW", "C17", "ARCL-WRITER-CLASS", "只适用于默认配置"), "the added condition is not REVIEW"))),
+    ("applicable versions changed, status unchanged",
+     ext(lambda x: claim(x, "ARCL-NGX-C-REFINES-SPEC").__setitem__("versions", ["nginx 1.31.10", "nginx 1.27"])), [],
+     want((lambda r, i: has(r, "REVIEW", "C19", "ARCL-NGX-C-REFINES-SPEC", "1.27"), "the version change is not REVIEW"),)),
     ("evidence record deleted", ext(lambda x: x["evidence"].remove(ev(x, "AREV-VAL-WITNESS-RECHECK"))), [],
      want((lambda r, i: has(r, "REVIEW", "C14", "AREV-VAL-WITNESS-RECHECK"), "deleting evidence is not reported"),
           (lambda r, i: has(r, "FAIL", "R01", text="AREV-VAL-WITNESS-RECHECK"), "documents still naming the deleted record pass"))),
@@ -214,6 +290,7 @@ def unit_cases(base):
     h = copy.deepcopy(base)
     c = h["claims"]["ARCL-WRITER-CLASS"]
     c["status"], c["grade"], c["conditions"], c["derivation_conditions"] = "SUPPORTED", "SUPPORTED", [], []
+    c["direct_conditions"], c["inherited_conditions"] = [], []
     F = D.compare(base, h, {"assets": {}, "claims": {}, "refines": {}, "evidence": {}})
     out.append(("conditional claim made unconditional by dropping conditions",
                 None if any(f["rule"] == "C10" and f["severity"] == "FAIL" for f in F) else "not FAIL"))
@@ -229,6 +306,28 @@ def unit_cases(base):
     out.append(("theorem relying on a refuted assumption is REVIEW, not FAIL",
                 None if any(f["rule"] == "G04" and f["severity"] == "REVIEW" for f in F) and not any(f["rule"] == "G04" and f["severity"] == "FAIL" for f in F)
                 else "wrong severity"))
+    h = copy.deepcopy(base)
+    c = h["claims"]["ARCL-NGX-C-REFINES-SPEC"]
+    b = copy.deepcopy(base)
+    b["claims"]["ARCL-NGX-C-REFINES-SPEC"]["inherited_conditions"] = ["上游条件"]
+    F = D.compare(b, h, {"assets": {}, "claims": {}, "refines": {}, "evidence": {}})
+    out.append(("inherited condition lost, status and grade unchanged",
+                None if any(f["rule"] == "C16" and f["severity"] == "FAIL" and "inherited" in f["message"] for f in F) else "not FAIL"))
+    # AR-F15: an inherited condition is discharged only on its own dependency path
+    for who, ok in (("ARCL-PG-FIX", False), ("ARCL-F-NGX-VST", True)):
+        h2 = copy.deepcopy(h)
+        h2["discharges"] = [{"claim": who, "from": "x", "condition": "上游条件", "by": "y", "verdict": "VALID"}]
+        F = D.compare(b, h2, {"assets": {}, "claims": {}, "refines": {}, "evidence": {}})
+        hit = {f["severity"] for f in F if f["rule"] == "C16" and "上游条件" in f["message"]}
+        out.append((f"inherited condition discharged on {'its path' if ok else 'another claim (same text)'}",
+                    None if hit == ({"INFO"} if ok else {"FAIL"}) else f"got {hit}"))
+    h = copy.deepcopy(base)
+    k = next(iter(h["refines"]))
+    h["refines"][k]["required"] = h["refines"][k]["required"][1:]
+    h["refines"][k]["conditional_on"] = h["refines"][k]["conditional_on"][1:]
+    F = D.compare(base, h, {"assets": {}, "claims": {}, "refines": {}, "evidence": {}})
+    out.append(("refinement condition removed with the status unchanged",
+                None if any(f["rule"] == "C18" and f["severity"] == "FAIL" for f in F) else "not FAIL"))
     return out
 
 
