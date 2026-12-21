@@ -1,0 +1,360 @@
+{
+ "schema": "ar-schema/1",
+ "doc": "docs/asset-registry.md",
+ "note": "统一证明资产登记（AR-I）的机器可读 Schema。scripts/ar-check.py 读取本文件：字段、枚举与证据体系都以这里为准。扩展规则见 extension。",
+ "extension": {
+  "x_keys": "条目及其各层对象中，以 x- 开头的键是扩展字段：校验器只要求它们能被 JSON 解析，不解释、不依赖。",
+  "unknown_keys": "不以 x- 开头、Schema 也没有定义的键一律拒绝。",
+  "enums": "枚举值只能随 schema 版本号（ar-schema/N）增加；已有值的含义不改，不删。",
+  "evidence_systems": "新增一个证据体系需要在 evidence_systems 中登记其取值、来源文件与解析方式（resolver），并在 scripts/ar-check.py 中实现该 resolver；不同体系的同名取值（例如 SD-L 的 L4 与 ASSURE-L 的 L4）互不相通。",
+  "ids": "AR 编号一经分配不再复用；条目撤销时保留编号并标 withdrawn，不删除。"
+ },
+ "id_pattern": "^AR-(HTTP|PROF|SD|DA|ES|INV|PF|IL|IP|PS|EV|COMP|IMPL)-[0-9]{4}$",
+ "lines": {
+  "HTTP": "HTTP/1.1 主规范与参考语义（docs/theorems.md 第 1 节）",
+  "PROF": "Profile v1/v2 与 profile 研究（第 2 节）",
+  "SD": "请求走私定义 SD（第 5 节）",
+  "DA": "定义充分性 DA（第 6 节）",
+  "ES": "执行语义 ES（第 7 节）",
+  "INV": "统一不变量框架 INV",
+  "PF": "证明与证伪 PF",
+  "IL": "互操作语言 IL",
+  "IP": "意图保持 IP",
+  "PS": "协议安全基础 PS",
+  "EV": "独立评价 EV（EV 不新增定理；登记 EV 证据所评价的定理）",
+  "COMP": "组合、端到端与旧证明迁移（第 4 节、docs/assurance-e2e.md、docs/legacy-proof-audit.md）",
+  "IMPL": "实现函数模型、桥接与代码层证明（第 3 节、docs/impl-closure.md）"
+ },
+ "fields": {
+  "entry": {
+   "required": [
+    "id",
+    "line",
+    "kind",
+    "qualified_name",
+    "source",
+    "version",
+    "statement",
+    "proof_status",
+    "trust",
+    "computability",
+    "guarantee_scope",
+    "evidence_levels"
+   ],
+   "optional": [
+    "also_lines",
+    "indexes",
+    "notes",
+    "withdrawn",
+    "aliases"
+   ]
+  },
+  "source": {
+   "required": [
+    "repo",
+    "file",
+    "line",
+    "library",
+    "module_path"
+   ],
+   "optional": [
+    "staged",
+    "build"
+   ]
+  },
+  "version": {
+   "required": [
+    "as_of",
+    "statement_sha256"
+   ],
+   "optional": [
+    "printed_sha256",
+    "history"
+   ]
+  },
+  "statement": {
+   "required": [
+    "text",
+    "form",
+    "parse",
+    "binders",
+    "premises",
+    "conclusion"
+   ],
+   "optional": [
+    "section_context",
+    "printed"
+   ]
+  },
+  "proof_status": {
+   "required": [
+    "source",
+    "compile",
+    "kernel",
+    "assumptions"
+   ],
+   "optional": []
+  },
+  "status_item": {
+   "required": [
+    "status",
+    "evidence"
+   ],
+   "optional": [
+    "axioms",
+    "note"
+   ]
+  },
+  "trust_item": {
+   "required": [
+    "class",
+    "form",
+    "text"
+   ],
+   "optional": [
+    "premise",
+    "origin",
+    "note"
+   ]
+  },
+  "computability": {
+   "required": [
+    "class",
+    "basis",
+    "checks"
+   ],
+   "optional": []
+  },
+  "evidence_level": {
+   "required": [
+    "system",
+    "value",
+    "source",
+    "locator"
+   ],
+   "optional": [
+    "column",
+    "note"
+   ]
+  },
+  "evidence_ref": {
+   "required": [
+    "kind"
+   ],
+   "optional": [
+    "path",
+    "url",
+    "commit",
+    "script",
+    "note"
+   ]
+  }
+ },
+ "enums": {
+  "decl_kind": [
+   "Theorem",
+   "Lemma",
+   "Corollary",
+   "Proposition",
+   "Fact",
+   "Remark",
+   "Example",
+   "Definition",
+   "Fixpoint",
+   "CoFixpoint",
+   "Inductive",
+   "CoInductive",
+   "Record",
+   "Structure",
+   "Class",
+   "Instance"
+  ],
+  "source_status": {
+   "QED": "源码中证明以 Qed 结束（只说明源码，不说明编译、内核或公理）",
+   "DEFINED": "源码中证明以 Defined 结束（透明）",
+   "BODY": "声明句本身给出项（Definition := …）或是归纳定义",
+   "ADMITTED": "源码中以 Admitted 结束",
+   "ABORTED": "源码中以 Abort 结束",
+   "UNKNOWN": "扫描器找不到证明结束句"
+  },
+  "compile_status": {
+   "PASSED": "有证据表明包含该声明的文件被编译通过（rocq 接受，Qed 时内核已检查证明项）",
+   "FAILED": "编译失败",
+   "NOT_RUN": "登记时没有运行过可引用的编译",
+   "UNKNOWN": "不知道"
+  },
+  "kernel_status": {
+   "CHECKED": "独立检查器 rocqchk 重新检查了该模块及其依赖的 .vo，并成功",
+   "FAILED": "rocqchk 报错",
+   "NOT_RUN": "没有运行独立检查器",
+   "UNKNOWN": "不知道"
+  },
+  "assumption_status": {
+   "CLOSED": "Print Assumptions 回答 Closed under the global context",
+   "AXIOMS": "Print Assumptions 列出了公理或参数，见 axioms",
+   "NOT_AUDITED": "没有可引用的审计",
+   "UNKNOWN": "不知道"
+  },
+  "statement_form": {
+   "SOURCE": "源码声明句就是完整陈述",
+   "SOURCE_WITH_SECTION": "声明在 Section 中：关闭 Section 时 Rocq 加上用到的节变量与节假设（见 section_context；完整的内核陈述见 printed）"
+  },
+  "parse": {
+   "MECHANICAL": "binders/premises/conclusion 由 scripts/ar_rocq.py 从源码机械读出，校验器重算并比较",
+   "UNKNOWN": "机械读法不适用；binders/premises 为空，conclusion 为整个陈述体"
+  },
+  "trust_class": {
+   "LOGICAL_AXIOM": "逻辑原则：全局公理（Print Assumptions 列出）或作为前提出现的逻辑原则（如排中律）",
+   "MODEL_ASSUMPTION": "模型内的条件：限定陈述的模型范围（良构、profile 档、写出类、整段输入等），在 Rocq 中可表达",
+   "IMPL_CORRESPONDENCE": "实现对应假设：真实实现、C 代码、配置或工具链与模型的对应，不在 Rocq 证明之内",
+   "EXTERNAL_EVIDENCE": "外部证据：RFC 解释、读源码、测试或文献事实，由项目外的材料支持",
+   "UNKNOWN": "未分类"
+  },
+  "trust_form": {
+   "GLOBAL_AXIOM": "Print Assumptions 列出的公理或参数",
+   "PREMISE": "陈述中的显式前提（premise 给出其序号，从 0 开始）",
+   "SECTION_HYPOTHESIS": "Section 中的 Hypothesis/Variable，关闭 Section 后成为前提",
+   "SCOPE": "不出现在陈述中、但使用该定理时必须成立的范围条件（如模型覆盖前提）",
+   "OBLIGATION": "已登记的外部义务（如 O9），由其他文档维护"
+  },
+  "computability": {
+   "CONSTRUCTIVE_PROOF": "证明不用任何公理（assumptions = CLOSED），结论中的存在与析取在原则上可从证明项算出",
+   "COMPUTED_WITNESS": "在固定的具体数据上由求值证明（证明中有 vm_compute、native_compute、compute、cbv、decide 或 reflexivity），且不用公理",
+   "EXECUTABLE_DEFINITION": "可执行的定义（函数、解析器），不用公理",
+   "ABSTRACT_EXISTENCE": "存在或析取的见证依赖逻辑原则前提、抽象参数或公理，不能从证明项算出",
+   "UNKNOWN": "未分类"
+  },
+  "guarantee_scope": {
+   "ABSTRACT": "与 HTTP 无关的抽象理论（迁移系统、轨迹、语言、意图）",
+   "HTTP_MODEL": "HTTP 规约或 profile 模型上的结论",
+   "IMPLEMENTATION_MODEL": "某个实现的手写函数模型或状态机模型上的结论：不是真实实现的保证",
+   "SOURCE_CODE_CONDITIONAL": "代码层（VST/Clight）结论：在被调合同、工具链与源码版本对应等假设下成立，不是部署保证",
+   "UNKNOWN": "未判断"
+  },
+  "evidence_ref_kind": {
+   "ar-local": "registry/evidence/ar-local.json（scripts/ar-collect.py 生成）",
+   "ci-run": "GitHub Actions 运行（url 与 commit 必填）",
+   "script": "仓库中的审计脚本（script 必填；校验器核对脚本覆盖该文件）",
+   "doc": "文档或证据文件中的记录（path 必填）"
+  }
+ },
+ "evidence_systems": {
+  "SD-L": {
+   "meaning": "SD46 证据等级 L0–L7（离文献描述越来越远、离代码越来越近，不是线性可信度）",
+   "values": [
+    "L0",
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "L5",
+    "L6",
+    "L7"
+   ],
+   "source": "docs/smuggling-evidence-levels.md",
+   "resolver": "md-table"
+  },
+  "ASSURE-L": {
+   "meaning": "Assurance Matrix 等级：L4 模型与 C 代码间有机器证明；L3 对手写函数模型有全称精化；L2 profile 模型加有限实测；L1 只读源码；另有「规约层」",
+   "values": [
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "规约层"
+   ],
+   "source": "docs/assurance.md",
+   "resolver": "md-table"
+  },
+  "EV-SCOPE": {
+   "meaning": "EV14 定理范围登记：general 对所有输入成立；instance 对特定实例；witness 是见证",
+   "values": [
+    "general",
+    "instance",
+    "witness"
+   ],
+   "source": "evidence/ev/theorems.json",
+   "resolver": "ev-theorems"
+  },
+  "EV-R": {
+   "meaning": "EV-II 修复保证四层 R1–R4 的状态（evidence/ev/remediation.json 的 layers）",
+   "values": [
+    "ESTABLISHED",
+    "CONDITIONAL",
+    "UNKNOWN",
+    "NONE",
+    "NA"
+   ],
+   "source": "evidence/ev/remediation.json",
+   "resolver": "ev-remediation"
+  },
+  "EV-IA": {
+   "meaning": "EV-V 实现保证分层评级（evidence/ev/implementation-2.json 的 layers.rating）",
+   "values": [
+    "ESTABLISHED",
+    "CONDITIONAL",
+    "UNKNOWN",
+    "NONE"
+   ],
+   "source": "evidence/ev/implementation-2.json",
+   "resolver": "ev-impl-layer"
+  },
+  "EV-R3": {
+   "meaning": "EV-F06 R3 四个维度 R3a–R3d 的状态（evidence/ev/implementation-2.json 的 r3.r3_parts）",
+   "values": [
+    "ESTABLISHED",
+    "CONDITIONAL",
+    "UNKNOWN",
+    "NONE"
+   ],
+   "source": "evidence/ev/implementation-2.json",
+   "resolver": "ev-r3"
+  },
+  "LEGACY": {
+   "meaning": "E01 旧证明审计分类：A 保留、B 桥接、C 加强、D 重证或重新定义",
+   "values": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "source": "scripts/legacy-proof-manifest.txt",
+   "resolver": "tsv-legacy"
+  },
+  "IMPL-LINK": {
+   "meaning": "IC02 实现闭包映射的 link 列：used 在每条主定理的证明项中；off 已证但不在路径上；manual 无机器链接",
+   "values": [
+    "used",
+    "off",
+    "manual"
+   ],
+   "source": "docs/impl-closure-map.tsv",
+   "resolver": "tsv-closure"
+  },
+  "TB": {
+   "meaning": "E06 可信基前提分类：Proved / Model / External / Unresolved（docs/trusted-base.md）",
+   "values": [
+    "Proved",
+    "Model",
+    "External",
+    "Unresolved"
+   ],
+   "source": "docs/trusted-base.md",
+   "resolver": "md-section-table"
+  }
+ },
+ "audit_scripts": {
+  "scripts/check-assumptions.sh": "explicit",
+  "scripts/check-sd.sh": "theories/SD*.v",
+  "scripts/check-da.sh": "theories/DA*.v",
+  "scripts/check-es.sh": "theories/ES*.v",
+  "scripts/check-pf.sh": "theories/PF*.v",
+  "scripts/check-inv.sh": "theories/INV*.v",
+  "scripts/check-il.sh": "theories/IL*.v",
+  "scripts/check-ip.sh": "theories/IP*.v",
+  "scripts/check-ps.sh": "theories/PS*.v",
+  "scripts/check-assurance.sh": "manifest:scripts/assurance-manifest.txt",
+  "scripts/check-e2e.sh": "manifest:scripts/e2e-manifest.txt",
+  "scripts/check-legacy.sh": "manifest:scripts/legacy-proof-manifest.txt"
+ }
+}
