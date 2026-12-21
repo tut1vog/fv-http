@@ -8,7 +8,7 @@
 
 1. **精化关系的条件不再能被删掉而升级。**（AR-F03，第 1 节）`REFINES` 边的必要条件由证明它的登记条目的信任项推出，与边上写的 `conditional_on` 逐项比对；缺少、替换、缩减都报错；无法确认条件完整时状态为 UNKNOWN，不会自动成为无条件的 PROVED。
 2. **8 条信任项都有了处置，且不能从摘要中消失。**（AR-F04，第 2 节）2 条关联到新登记的假设节点，1 条是适用范围说明，1 条由另外两个登记条目消除（但其中一个是 UNKNOWN，所以仍保留在摘要中），4 条是尚未解决的 UNKNOWN。校验器核对每条信任项在摘要中恰好出现一次。
-3. **33 条证据、27 条主张、2 条冲突登记完毕**（AR21–AR29），覆盖 EV 冻结记录中与 31 条试点资产相关的部分。每条证据有稳定编号、来源、类型、引用位置与内容指纹、适用版本与配置、采集方式、可复现状态、生命周期与对各主张的关系。
+3. **34 条证据、27 条主张、2 条冲突登记完毕**（AR21–AR29），覆盖 EV 冻结记录中与 31 条试点资产相关的部分。每条证据有稳定编号、来源、类型、引用位置与内容指纹、适用版本与配置、采集方式、可复现状态、生命周期与对各主张的关系。
 4. **主张的状态由校验器计算，不写在文件里。**（第 4、6 节）27 条主张中：SUPPORTED 4、SINGLE_SOURCE 6、NOT_INDEPENDENT 3、CONDITIONAL 2、SCOPE_LIMITED 2、UNKNOWN 1、REFUTED 4、UNSUPPORTED 5。没有 PROVED 这一档，依赖图里的假设仍是 ASSUMED。
 5. **独立性按共同来源计算。**（第 6 节）Cloudflare 的公告、CVE-2025-4366（CNA 也是 Cloudflare）与修复提交算一个来源，所以「Pingora 0.5.0 修复了该问题」只有 SINGLE_SOURCE，与 EV 的 UNKNOWN 一致；K3 与走私的对应、Pingora 案例是 Hidden 一类，其支持都建立在同一份 SD 人工编码之上，记为 NOT_INDEPENDENT；规约用自己抽取的解析器复核见证不计入独立支持。
 6. **矛盾证据保留并解释。**（第 7 节）Node.js 2022-07 公告的修复声明保留为 SUPERSEDED，与之后的更正、CVE 记录、EV 的 REFUTED 一起登记在冲突 CONF-01 中；桥接前的模型差分（两处不一致）与之后的桥接证明登记在 CONF-02 中。
@@ -162,7 +162,7 @@ FORMAL（形式化命题）→ MODEL（模型层主张）→ IMPLEMENTATION（�
 | 规范验证方法（validation/ 子目录） | 规范验证、实现对照 | 9 | 4 |
 | nginx 单元差分测试（implementations/nginx/difftest/） | 实现对应 | 12 | 1 |
 | 桥接前的模型差分（bridge-difftest） | 差分验证 | 1 | 1 |
-| CI 作业记录（ci-runs.json） | 机器检查 | 4 | 3 |
+| CI 作业记录（ci-runs.json） | 机器检查 | 5 | 4 |
 | 本地机器证据（ar-local.json） | 机器检查 | 1 | 1 |
 
 - 未登记的规范验证方法：fields, nginx-grpc, nginx-h2h3, node, xcheck
@@ -173,7 +173,7 @@ FORMAL（形式化命题）→ MODEL（模型层主张）→ IMPLEMENTATION（�
 
 | 主张 | 层 | 对应假设 | EV 主张 | 状态 | 支持 / 反驳 / 限定范围 / 未知 / 无关 | 独立来源组 | 被排除的支持 |
 |---|---|---|---|---|---|---|---|
-| ARCL-F-NGX-VST | FORMAL | — | — | SUPPORTED | 3 / 0 / 0 / 0 / 0 | 1 | AREV-CI-156531833059（SUPERSEDED）; AREV-CI-156393054984（SUPERSEDED） |
+| ARCL-F-NGX-VST | FORMAL | — | — | SUPPORTED | 4 / 0 / 0 / 0 / 0 | 1 | AREV-CI-156577137887（SUPERSEDED）; AREV-CI-156531833059（SUPERSEDED）; AREV-CI-156393054984（SUPERSEDED） |
 | ARCL-F-BRIDGE | FORMAL | — | — | SUPPORTED | 1 / 1 / 0 / 0 / 0 | 1 | — |
 | ARCL-F-ONE-TERM | FORMAL | — | CLM-47 | REFUTED | 0 / 2 / 0 / 0 / 0 | 0 | — |
 | ARCL-RFC-FIDELITY | MODEL | A:RFC-FIDELITY | — | SUPPORTED | 6 / 0 / 0 / 0 / 0 | 2 | AREV-VAL-GARDEN（SHARED_INTERPRETATION）; AREV-VAL-WITNESS-RECHECK（SELF_GENERATED） |
@@ -188,7 +188,7 @@ FORMAL（形式化命题）→ MODEL（模型层主张）→ IMPLEMENTATION（�
 | ARCL-WRITER-CLASS | IMPLEMENTATION | A:WRITER-CLASS | — | CONDITIONAL（SUPPORTED） | 0 / 0 / 0 / 0 / 1 | 0 | — |
 | ARCL-AP-WRITER-CLASS | IMPLEMENTATION | A:AP-WRITER-CLASS | — | SINGLE_SOURCE | 1 / 0 / 0 / 0 / 0 | 1 | — |
 | ARCL-PINGORA-SCOPE | IMPLEMENTATION | A:PINGORA-SCOPE | — | SINGLE_SOURCE | 1 / 0 / 2 / 0 / 0 | 1 | — |
-| ARCL-NGX-CALLEE-CONTRACTS | IMPLEMENTATION | A:NGX-CALLEE-CONTRACTS | — | UNSUPPORTED | 0 / 0 / 0 / 0 / 2 | 0 | — |
+| ARCL-NGX-CALLEE-CONTRACTS | IMPLEMENTATION | A:NGX-CALLEE-CONTRACTS | — | UNSUPPORTED | 0 / 0 / 0 / 0 / 3 | 0 | — |
 | ARCL-NGX-SHIM-LAYOUT | IMPLEMENTATION | A:NGX-SHIM-LAYOUT | — | UNSUPPORTED | 0 / 0 / 0 / 0 / 0 | 0 | — |
 | ARCL-COMPCERT-ABI | IMPLEMENTATION | A:COMPCERT-ABI | — | UNSUPPORTED | 0 / 0 / 0 / 0 / 0 | 0 | — |
 | ARCL-NGX-SOURCE-VERSION | IMPLEMENTATION | A:NGX-SOURCE-VERSION | — | SINGLE_SOURCE | 2 / 0 / 0 / 0 / 0 | 1 | — |
@@ -230,7 +230,8 @@ FORMAL（形式化命题）→ MODEL（模型层主张）→ IMPLEMENTATION（�
 | AREV-NGX-REQLINE-DIFFTEST | DIFFERENTIAL_TEST | ORIG-FVHTTP | — | VALID | REPRODUCIBLE_LOCALLY | 一致 |
 | AREV-NGX-BRIDGE-DIFFTEST | MODEL_DISCREPANCY | ORIG-FVHTTP | — | SUPERSEDED | REPRODUCIBLE_LOCALLY | 一致 |
 | AREV-AR-LOCAL | MACHINE_CHECK | ORIG-FVHTTP | — | VALID | REPRODUCIBLE | 一致 |
-| AREV-CI-156577137887 | MACHINE_CHECK | ORIG-FVHTTP | — | VALID | REPRODUCIBLE | 一致 |
+| AREV-CI-156577137887 | MACHINE_CHECK | ORIG-FVHTTP | — | SUPERSEDED | REPRODUCIBLE | 一致 |
+| AREV-CI-156584611213 | MACHINE_CHECK | ORIG-FVHTTP | — | VALID | REPRODUCIBLE | 一致 |
 | AREV-CI-156531833059 | MACHINE_CHECK | ORIG-FVHTTP | — | SUPERSEDED | REPRODUCIBLE | 一致 |
 | AREV-CI-156393054984 | MACHINE_CHECK | ORIG-FVHTTP | — | SUPERSEDED | REPRODUCIBLE | 一致 |
 | AREV-EV-TERM-DEPS | MACHINE_CHECK | ORIG-FVHTTP | — | VALID | REPRODUCIBLE | 一致 |

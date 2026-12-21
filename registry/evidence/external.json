@@ -1980,12 +1980,89 @@
     "reviews": []
    },
    "lifecycle": {
-    "status": "VALID",
+    "status": "SUPERSEDED",
     "history": [
      {
       "date": "2026-12-21",
       "to": "VALID",
       "reason": "main 在 c98b69a 上的 nginx-unit 作业成功，对象与当前源码一致"
+     },
+     {
+      "date": "2026-12-21",
+      "to": "SUPERSEDED",
+      "reason": "#425 改了 units.tsv 与请求行 result.json，由 89f0c16 上的作业 156584611213 取代"
+     }
+    ],
+    "superseded_by": "AREV-CI-156584611213"
+   },
+   "relations": [
+    {
+     "claim": "ARCL-F-NGX-VST",
+     "relation": "SUPPORTS",
+     "basis": "VST 证明在 CI 中重新检查通过"
+    },
+    {
+     "claim": "ARCL-NGX-CALLEE-CONTRACTS",
+     "relation": "IRRELEVANT",
+     "basis": "CI 只说明在这些合同假设下证明通过，不说明合同成立"
+    }
+   ]
+  },
+  {
+   "id": "AREV-CI-156584611213",
+   "type": "MACHINE_CHECK",
+   "label": "CI 作业 nginx-unit（ngx_http_parse_request_line-proof-1.31.10），提交 89f0c16（#425），success",
+   "ref": {
+    "path": "registry/evidence/ci-runs.json",
+    "pointer": "/runs/job_id=156584611213"
+   },
+   "fingerprint": "00055a0485b598e3495ed7ea6108e658cf2b21f32aefd33f25d4ff1d3acd06f9",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "assumes": [
+    "A:NGX-CALLEE-CONTRACTS",
+    "A:COMPCERT-ABI"
+   ],
+   "machine": {
+    "kind": "ci-run",
+    "job_id": 156584611213
+   },
+   "graph_node": "E:CI:156584611213",
+   "applicability": {
+    "versions": [
+     "nginx 1.31.10"
+    ],
+    "artifact": "X:vst-toolchain",
+    "config": "不适用",
+    "platform": "GitHub Actions（arm64-macosx 配置的 CompCert）",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "GitHub Actions 重新构建并检查 VST 证明；scripts/ar-ci.py 从 API 读回",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "registry/evidence/ci-runs.json"
+    ],
+    "environment": "GitHub Actions",
+    "tools": [
+     "Rocq 9.1.1",
+     "VST 2.17",
+     "CompCert 3.18"
+    ],
+    "rerun": {
+     "file": ".github/workflows/ci.yml",
+     "command": "nginx-unit"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "#425 在 89f0c16 上的 nginx-unit 作业成功，对象与 #425 的源码一致"
      }
     ]
    },
