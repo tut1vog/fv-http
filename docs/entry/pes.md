@@ -2,10 +2,11 @@
      scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1150 -->
-- **Profile、执行与走私定义的对应（PES）。** 研究在什么条件下可以从一个实现的 Profile 严格推出它参与的系统满足 SD 安全性质。PES-I（[`docs/pes-v1.md`](pes-v1.md)）审计了 Profile v1/v2、ES、SD、IL、IP 之间已有的对应，并在单跳 HTTP/1.1 模型中证明了第一条统一定理：后端实现满足 Profile v1 实现契约且良构、前端写出语言与 profile 上界相容（`PESH1.CompatB`）时，任意执行都满足 SD v1.0 的边界结论（`PESH1.pes09_h1`）；Profile v2 扩展契约的版本另需残差读取器在残差类上同读（`PESH1.pes09_ext`）。相容前提不能去掉（`PESH1.contract_not_compat`），结论只是安全性质（`PESH1.pes_vacuous`）。`ESE2E.E2EContracts` 的 16 项合同中只有 4 项能由 Profile 契约推出（`PESContracts.pes06_contracts`），其余 12 项属于组合、执行、环境或尚无对应，构成 Profile 3.0 的表达能力需求（这 12 项合同本身都有 HTTP 参考实例或一般定理，缺的只是从 Profile 推出的桥）。PES-II-A（[`docs/pes-v2.md`](pes-v2.md)）把前端也作为有契约的组件：前端实现的输出落在写出规范内、后端满足 Profile 契约、两个规范相容时，双组件执行 SD 安全，且每个提交都是前端在同一序号输入上的输出（`PESWriter.pes18`）；写出规范是发送方的 `qw_ok` 时相容条件对每个 profile 上界都成立而消失（`PESWriter.pes18_rfc`），Pingora 前端模型是实例（`PESWriter.pes19_pingora`）；两个组件各自满足契约并不保证相容（`PESWriter.compat_independent`）。PES-II-B（[`docs/pes-v3.md`](pes-v3.md)）让后端读取器带状态（P3-I 的状态机）：每个可达状态的读取器满足其参考 profile 的 Profile v1 契约、这些 profile 都在一个共享上界 `b` 之下且 `CompatB b L` 时，有状态执行满足同样的 SD 结论（`PESState.pes28`），前端换成有契约的写出方仍成立（`PESState.pes29_writer`）；合同写成归纳不变量形式，与“所有可达状态满足局部契约”等价（`PESState.scontract_iff`）；无状态情况恰好退回 PES09（`PESState.pes29`、`PESState.pes29_via_pes28`）；每条连接最多两个请求的读取器的一次执行不是任何固定读取器的执行（`PESState.pes21_not_h1`），跨状态的接受稳定性既不成立也不需要（`PESState.cross_state_unstable`）。
+- **Profile、执行与走私定义的对应（PES）。** 研究在什么条件下可以从一个实现的 Profile 严格推出它参与的系统满足 SD 安全性质。PES-I（[`docs/pes-v1.md`](pes-v1.md)）审计了 Profile v1/v2、ES、SD、IL、IP 之间已有的对应，并在单跳 HTTP/1.1 模型中证明了第一条统一定理：后端实现满足 Profile v1 实现契约且良构、前端写出语言与 profile 上界相容（`PESH1.CompatB`）时，任意执行都满足 SD v1.0 的边界结论（`PESH1.pes09_h1`）；Profile v2 扩展契约的版本另需残差读取器在残差类上同读（`PESH1.pes09_ext`）。相容前提不能去掉（`PESH1.contract_not_compat`），结论只是安全性质（`PESH1.pes_vacuous`）。`ESE2E.E2EContracts` 的 16 项合同中只有 4 项能由 Profile 契约推出（`PESContracts.pes06_contracts`），其余 12 项属于组合、执行、环境或尚无对应，构成 Profile 3.0 的表达能力需求（这 12 项合同本身都有 HTTP 参考实例或一般定理，缺的只是从 Profile 推出的桥）。PES-II-A（[`docs/pes-v2.md`](pes-v2.md)）把前端也作为有契约的组件：前端实现的输出落在写出规范内、后端满足 Profile 契约、两个规范相容时，双组件执行 SD 安全，且每个提交都是前端在同一序号输入上的输出（`PESWriter.pes18`）；写出规范是发送方的 `qw_ok` 时相容条件对每个 profile 上界都成立而消失（`PESWriter.pes18_rfc`），Pingora 前端模型是实例（`PESWriter.pes19_pingora`）；两个组件各自满足契约并不保证相容（`PESWriter.compat_independent`）。PES-II-B（[`docs/pes-v3.md`](pes-v3.md)）让后端读取器带状态（P3-I 的状态机）：每个可达状态的读取器满足其参考 profile 的 Profile v1 契约、这些 profile 都在一个共享上界 `b` 之下且 `CompatB b L` 时，有状态执行满足同样的 SD 结论（`PESState.pes28`），前端换成有契约的写出方仍成立（`PESState.pes29_writer`）；合同写成归纳不变量形式，与“所有可达状态满足局部契约”等价（`PESState.scontract_iff`）；无状态情况恰好退回 PES09（`PESState.pes29`、`PESState.pes29_via_pes28`）；每条连接最多两个请求的读取器的一次执行不是任何固定读取器的执行（`PESState.pes21_not_h1`），跨状态的接受稳定性既不成立也不需要（`PESState.cross_state_unstable`）。PES-II-C（[`docs/pes-v4.md`](pes-v4.md)）证明有状态 ES 执行与 P3-II-B 的增量语义描述同一条单连接运行：每个执行都有一条以其交付字节块为输入的 P3 增量路径，读取器状态、缓冲区、已交付与已消费字节、提交顺序一一对应，执行前缀可以停在等待中而不补出输入结束（`PESInc.pes37`）；在同一执行上增量前缀观察与 SD 结论同时成立（`PESInc.pes39`）；反方向上，以 `L` 写出前缀为输入、不以输入结束收尾的增量路径都能由执行重放（`PESInc.pes38`）。有状态合同只给出每个状态内的输出稳定性，不给出后继状态的稳定性：`PESInc.pesf02_gap` 的读取器满足合同、每个执行 SD 安全，但两种分段给出不同的增量观察。
 
 <!-- entry results-proved 1250 -->
 - PES01–PES10（PES-I）：Profile 实现契约到 SD 边界安全的单跳统一定理；
+- PES31–PES40（PES-II-C）：有状态 ES 执行与 P3 增量语义的双向模拟及同一执行上的增量观察与 SD 安全；
 - PES21–PES30（PES-II-B）：有状态读取器合同（可达状态上的 Profile v1 局部契约）到单跳 SD 安全，无状态特例退回 PES09；
 
 <!-- entry roadmap-done 1850 -->
@@ -17,11 +18,14 @@
 <!-- entry roadmap-done 1870 -->
 | Profile–执行–走私对应 PES-II-B（PES21–PES30） | 完成：PES09、PES18 对固定读取器的依赖审计与不可描述见证；有状态读取方合同（归纳不变量形式）与可达状态；状态到参考 profile 的映射与共享上界；不变量保持（与可达状态形式等价）；可达状态上的读取忠实性；状态内稳定、跨状态不稳定；有状态执行到 `CompTrace` 的逐步对应；单跳 SD 安全 `pes28` 与写出方版本 `pes29_writer`；无状态特例与 PES09 的等价对应 | [`pes-v3.md`](pes-v3.md) |
 
+<!-- entry roadmap-done 1880 -->
+| Profile–执行–走私对应 PES-II-C（PES31–PES40，PES-F02） | 完成：`P3Inc.IStep` 与 `SStep` 的事件、状态对照；增量缓冲区与 `avail` 的对应；到达与交付、接受与提交的单步模拟；等待、拒绝、关闭与输入结束的对应范围；对应关系不变量；执行到增量前缀观察的投影 `pes37`；反向模拟 `pes38` 及其限制；同一执行上的统一定理 `pes39`；局部读取稳定性与增量迁移稳定性的差距见证 `pesf02_gap` | [`pes-v4.md`](pes-v4.md) |
+
 <!-- entry roadmap-coverage 2550 -->
-| Profile–执行–走私对应 PES-III 及以后 | 有状态合同与 P3-II-B 的增量事件、缓冲语义对齐（PES-O12）；非确定读取器状态（PES-O11）、Profile v2 逐状态契约（PES-O13）、有状态写出方（PES-O14）；P3 到 ES 的统一迁移；Profile → ES 合同迁移（PES06 中尚未建立的 12 项，依赖 P3）；偏差写方的相容（PES-O3 剩余部分）、写出方 Profile（PES-O8）、前端读取侧（PES-O9）、相容条件的最弱性（PES-O5、PES-O10）；连接池（PES-O1）与 ES350 的 SD 观察投影（PES-O2）放到后续阶段 | [`pes-v1.md`](pes-v1.md) PES10、[`pes-v2.md`](pes-v2.md) PES20、[`pes-v3.md`](pes-v3.md) PES30 |
+| Profile–执行–走私对应 PES-III 及以后 | 输入结束的对应（PES-O16）、反向模拟的完整性（PES-O17）、以 `PFStable` 代替 `IStable`（PES-O18）；非确定读取器状态（PES-O11）、Profile v2 逐状态契约（PES-O13）、有状态写出方（PES-O14）；P3 到 ES 的统一迁移；Profile → ES 合同迁移（PES06 中尚未建立的 12 项，依赖 P3）；偏差写方的相容（PES-O3 剩余部分）、写出方 Profile（PES-O8）、前端读取侧（PES-O9）、相容条件的最弱性（PES-O5、PES-O10）；连接池（PES-O1）与 ES350 的 SD 观察投影（PES-O2）放到后续阶段 | [`pes-v1.md`](pes-v1.md) PES10、[`pes-v2.md`](pes-v2.md) PES20、[`pes-v3.md`](pes-v3.md) PES30、[`pes-v4.md`](pes-v4.md) PES40 |
 
 <!-- entry limitations-scope 2960 -->
-| PES-I、PES-II-A、PES-II-B | 统一定理只在单跳 HTTP/1.1 请求方向（`CompTrace`）中成立：一个前端、一条连接、一个后端；有状态读取器要求每个状态的读取是确定的函数（`Graph`），等待更多输入时状态不变，读取器状态只属于一条连接，执行语义尚未与 P3-II-B 的增量事件与缓冲语义对齐；相容条件 `CompatB` 是两个规范之间的组合前提，只对 `qw_ok`、`RecvL` 写出规范证明了自动成立；写出方没有参数化的 Profile，写出方契约只是语言上界；`E2EContracts` 中 12 项合同不能由现有 Profile 推出；ES350 路径没有到 SD 观察的投影；模型中的实现 `I` 与真实程序的一致性是外部义务（O9） | [`pes-v1.md`](pes-v1.md) PES08、PES10，[`pes-v3.md`](pes-v3.md) PES30 |
+| PES-I、PES-II-A、PES-II-B、PES-II-C | 统一定理只在单跳 HTTP/1.1 请求方向（`CompTrace`）中成立：一个前端、一条连接、一个后端；有状态读取器要求每个状态的读取是确定的函数（`Graph`），等待更多输入时状态不变，读取器状态只属于一条连接；与 P3 增量语义的对应不包括输入结束（ES 中后端读不到 EOF），反向模拟只覆盖写出在前的执行；相容条件 `CompatB` 是两个规范之间的组合前提，只对 `qw_ok`、`RecvL` 写出规范证明了自动成立；写出方没有参数化的 Profile，写出方契约只是语言上界；`E2EContracts` 中 12 项合同不能由现有 Profile 推出；ES350 路径没有到 SD 观察的投影；模型中的实现 `I` 与真实程序的一致性是外部义务（O9） | [`pes-v1.md`](pes-v1.md) PES08、PES10，[`pes-v3.md`](pes-v3.md) PES30 |
 
 <!-- entry architecture-graph 2250 -->
     PES["Profile–执行–走私对应 PES<br/>接口与桥接审计、合同分类、单跳统一定理"] -->|已证：pes09_h1、pes09_ext、pes06_contracts（复用 ILSD、CompTrace、ESE2E）| H
@@ -31,12 +35,15 @@
 | Profile 实现契约 → ES 读取器合同 → SD 边界安全（单跳 HTTP/1.1） | 已证（条件：良构、相容条件 `CompatB`）；相容条件不能去掉 | `PESH1.pes09_h1`、`PESH1.pes09_ext`、`PESH1.pes_faithful`、`PESH1.pes_stable`、`PESH1.contract_not_compat` | PES-I：Profile v1/v2 的实现契约（可靠方向，实现可以拒绝或等待）在前端写出语言与 profile 上界相容时推出 `faithful_tr` 与 `NoDiscard`，良构性推出 `accept_stable`，再经 `ILSD.sd_safe_me` 得到 SD 结论，见 [`pes-v1.md`](pes-v1.md) PES09 |
 | 写出方契约 + 读取方 Profile 契约 → SD 边界安全（双组件，单连接 HTTP/1.1） | 已证（条件：两个规范相容；`qw_ok`、`RecvL` 规范下无条件） | `PESWriter.pes18`、`PESWriter.pes18_rfc`、`PESWriter.compat_of_components`、`PESWriter.compat_independent` | PES-II-A：执行中的写出都是前端实现在已记录输入上的输出；结论包含每个提交来自同一序号输入上的前端输出，见 [`pes-v2.md`](pes-v2.md) |
 | 有状态读取方合同 → SD 边界安全（单跳 HTTP/1.1） | 已证（条件：可达状态满足局部契约、共享上界 `b`、`CompatB b L`）；无状态特例与 PES09 等价 | `PESState.pes28`、`PESState.pes29_writer`、`PESState.scontract_iff`、`PESState.pes29`、`PESState.pes21_not_h1` | PES-II-B：读取器状态用 P3-I 的 `SP` 给出，每一步投影为当前状态读取器下的 `CompTrace.Step`，SD 结论在消费记录上，见 [`pes-v3.md`](pes-v3.md) |
+| 有状态 ES 执行 ↔ P3 增量语义（单连接） | 已证：正向（每个执行有对应的增量路径）、反向（`L` 写出前缀上、不以输入结束收尾的增量路径可由执行重放）；不是等价 | `PESInc.pes37`、`PESInc.pes38`、`PESInc.pes39`、`PESInc.pesf02_gap` | PES-II-C：缓冲区即 `avail`，到达即交付，接受即提交；同一执行上增量前缀观察与 `SDSafeSt` 同时成立，见 [`pes-v4.md`](pes-v4.md) |
 | Profile 实现契约 → ES350 合同记录 | 已证 4/16 项；其余 12 项为组合、执行、环境或 UNKNOWN | `PESContracts.pes06_contracts`、`PESH1.pes_faith`、`PESH1.pes_stab` | 后端请求读取器的四项合同由 Profile 推出，编解码、响应方向、流式翻译与验证的合同不能由现有 Profile 推出，见 [`pes-v1.md`](pes-v1.md) PES06 |
 
 <!-- entry guide-concepts 5950 -->
 | Profile 契约与写出语言相容 | `PESH1.PContract`、`PESH1.CompatB`、`PESH1.ReadSound`、`PESH1.impl_mr` | 实现的接受都按 `b` 之下某个 profile 的读法读（可靠方向）；`b` 之下的 profile 接受写出时读到的就是写出本身；`impl_mr` 把实现的解析结果投影为 ES 读取器 |
 
 | 有状态读取方合同 | `PESState.SContract`、`PESState.LocalC`、`PESState.SExec`、`PESState.SDSafeSt` | 存在归纳不变量 `J`：初始成立、沿继续读取的步保持、蕴含该状态的读取器满足 `prof s` 的 `PContract` 且 `prof s ≤ b`；有状态执行在读取时做一次 P3 转移；SD 结论在消费记录上陈述 |
+
+| 有状态执行与增量路径的对应 | `PESInc.Corr`、`PESInc.dch`、`PESInc.BInv`、`PESInc.LSuffix` | `dch` 是执行中后端打开期间交付的字节块；`Corr` 要求 P3 状态等于读取器状态、P3 缓冲区等于 `avail`、块拼起来等于已交付前缀、接受的请求序列等于提交序列、P3 不处于输入结束 |
 
 <!-- entry guide-paths 7900 -->
 
@@ -57,6 +64,9 @@
 
 <!-- entry guide-paths 7950 -->
 5. [`pes-v3.md`](pes-v3.md)：PES-II-B。PES22 是有状态合同，PES24、PES25 是可达状态上的契约与忠实性，PES27 是有状态执行与 `CompTrace` 的对应，PES28 是单跳 SD 安全，PES29 是无状态特例。代码在 `theories/PESState.v`。
+
+<!-- entry guide-paths 7960 -->
+6. [`pes-v4.md`](pes-v4.md)：PES-II-C。PES31 是事件与状态对照表，PES35 是对应范围，PES37、PES38 是两个方向的模拟，PES39 是同一执行上的统一定理，PES-F02 是稳定性差距。代码在 `theories/PESInc.v`。
 
 <!-- entry theorems-lines 2800 -->
 
@@ -116,3 +126,21 @@
 | `PESState.pes29_writer` | 双组件版本，提交来自前端在同一序号输入上的输出 | `WContract F Lw`、`SContract P prof b`、`CompatB b Lw` |
 | `PESState.stateless_exec`、`PESState.exec_stateless`、`PESState.pes29` | `of_parser I` 的有状态执行恰是 `ExecH1 I L`，有状态合同恰是 `PContract I b` | — |
 | `PESState.pes29_sd`、`PESState.pes29_via_pes28` | `SDSafeH1` 蕴含 `SDSafeSt`；PES09 的安全结论经 `pes28` 得到 | `PContract I b`、`CompatB b L` |
+
+<!-- entry theorems-lines 2920 -->
+
+## 29. Profile–执行–走私对应 PES-II-C（PES31–PES40，PES-F02）
+
+见 [`pes-v4.md`](pes-v4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESInc.binv_step`、`PESInc.corr_consumed` | 位置、交付、线路长度的不变量；已交付前缀 = 已消费前缀 ++ P3 缓冲区 | — |
+| `PESInc.deliver_facts`、`PESInc.consume_facts`、`PESInc.read_facts` | 交付把块接在 `avail` 后；接受后 `avail` 恰是剩余字节 | 读取消费前缀 |
+| `PESInc.sim_step` | 一个 ES 步由到达与输出两个 P3 事件匹配，`Corr` 保持 | `LSuffix P` |
+| `PESInc.pes37`、`PESInc.pes37_ipobs` | 每个有状态执行都有以其交付块为输入的增量路径与增量前缀观察，提交序列等于接受序列 | `LSuffix P` |
+| `PESInc.pes38` | 以 `L` 写出前缀为输入、不以输入结束收尾的增量路径都能由执行重放 | `LSuffix P`、写出属于 `L` |
+| `PESInc.pes39` | 同一执行上：增量路径、`Corr`、`IPObs`、`SDSafeSt` | `SContract P prof b`、`CompatB b L` |
+| `PESInc.pes39_complete` | 观察也是已交付字节上的完整输入前缀观察 | 另加 `IStable P`，后端打开 |
+| `PESInc.scontract_outdet` | 活状态输出唯一 | `SContract P prof b` |
+| `PESInc.pesf02_gap`、`PESInc.pipe_safe` | `pipe strict` 满足合同与相容、每个执行 SD 安全，但不 `IStable`，两种分段观察不同 | — |
