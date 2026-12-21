@@ -34,6 +34,8 @@
 | Profile 3.0 P3-II-C（P3-F02、P331–P340） | 完成：P3 与 PES 契约审计；四种确定性及 `Graph` 的推出范围；三档增量稳定性（输出、后继、未来观察）；以未来观察包含替代后继相等，证明增量观察保持；只保持输出不够的反例；有状态实现契约 `SImplContract` 与增量精化；`SLe` 与 `ObsLeBy TLe` 等价（P3-O7）；嵌入上的保守性；P3-O2 解决 | [`p3-v4.md`](p3-v4.md) |
 | 统一证明资产登记 AR-I（AR01–AR10） | 完成：现有 26 份索引与 9 个证据等级体系的盘点（`scripts/ar-audit.py`）；机器可读 Schema（`registry/schema.json`：稳定编号、全限定名、源码与版本、陈述、四维证明状态、可信前提、可计算性、保证范围、证据等级引用）；13 条研究线 31 条试点登记；30 条首次经 `rocqchk` 独立重检并逐条 `Print Assumptions` 为 Closed，VST 单元如实记为 UNKNOWN；校验器与 59 个负向测试。不新增定理，不改冻结内容 | [`ar-i.md`](ar-i.md)、[`asset-registry.md`](asset-registry.md) |
 | 可信前提依赖图 AR-II（AR11–AR20）与 AR-F01、AR-F02 | 完成：CI 证据分为 `CI_VERIFIED` / `CI_REFERENCED` 并与作业名、提交、结论、检查对象绑定（`registry/evidence/ci-runs.json`、`scripts/ar-ci.py`）；机器证据带输入指纹，分 FRESH / STALE / UNKNOWN 并保留历史；统计改为生成（登记 31 条、条目所在模块 31、`rocqchk` 直接检查 30、连同依赖 1330）；依赖图（`scripts/ar-graph.py`）：证明依赖、陈述的定义展开、显式前提、语义层（`registry/graph/semantic.json`）的模型、精化与外部证据；31 条资产各自机器回答八个问题（`registry/graph/trust-base.json`）；信任不沿依赖传播。不新增定理，不改冻结内容 | [`ar-ii.md`](ar-ii.md) |
+| 实证证据登记 AR-III（AR21–AR30）与 AR-F03、AR-F04 | 完成：精化关系的必要条件由证明它的条目的信任项推出，删去、替换、缩减条件都被拒绝，不完整时为 UNKNOWN（AR-F03）；8 条没有假设节点的信任项各自处置（2 关联、1 范围说明、1 已消除、4 未解决），且不能从摘要中消失（AR-F04）；外部证据登记表（`registry/evidence/external.json`、`scripts/ar-evidence.py`）：33 条证据、27 条分层主张（形式化、模型、实现、系统）、2 条冲突，证据带引用指纹、适用版本、可复现状态与生命周期；主张状态与独立性由校验器计算（共同来源、派生记录、共用人工解释、模型自生成、共享未证明前提）；依赖图的证据节点改由登记表生成，更正了 AR-II 的两处证据误挂；66 个负向与性质用例（含审查后的 AR-F05 冲突解释不决定当前状态、AR-F06 派生前提的显式组合规则）。不新增定理，不改冻结内容，不做新实测 | [`ar-iii.md`](ar-iii.md) |
+| 证据一致性与持续审计 AR-IV（AR31–AR40） | 完成：跨资产、前提、证据、主张与文档的全局一致性规则（`scripts/ar-delta.py check`）；从改动的源码、定义与证据反向计算受影响的资产，分证明、语义、证据三条路径传播，并分层给出证明事实、模型结论、实现对应是否需要重做；引用完整性与入口文档数目的核对；两个提交之间可信状态的比较、重跑计划与 FAIL / REVIEW / INFO 三档门禁（PR 上自动运行，只有 FAIL 让 CI 失败，主动降级不失败）；17 个组合变异用例；PR 级可信度变化报告。开发中实际捕获 main 上 EX 线改动使 nginx 单元的 CI 证据过期，已改引新作业。不新增定理，不改冻结内容 | [`ar-iv.md`](ar-iv.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -47,7 +49,7 @@
 | nginx 剩余调用方 | `ngx_http_alloc_large_header_buffer` 的缓冲区搬移、`process_connection`、unique header 检查接到纯模型 | T3、T5、T7 的人工核对项 |
 | HAProxy、curl 的桥接 | 把已有 VST 结论桥接到 `theories/` 中的函数模型；HAProxy 主解析器补上入口与收尾 | 代码层证明的未接部分 |
 | `base_aligned8` | 从分配器合同推出对齐，或把它写成单元的显式前提 | VST 参数假设 |
-| 证明资产登记 AR-III | 在 nginx 单元的 CI 作业中采集 VST 结论的依赖与 `Print Assumptions`；为没有假设节点的信任项补语义记录；定下语义层的维护方式后再决定是否扩大登记规模 | VST 单元的依赖、公理与陈述含义为 UNKNOWN；8 条信任项没有假设节点，其证据与版本只能答 UNKNOWN |
+| 证明资产登记 AR-FINAL | 综合验收与冻结；在 nginx 单元的 CI 作业中采集 VST 结论的依赖与 `Print Assumptions`；为 SINGLE_SOURCE 与 NOT_INDEPENDENT 的主张标明缺少哪类独立来源；在历史 PR 上回放变更审计后再决定是否据此跳过长作业，再决定是否扩大登记规模 | VST 单元的依赖、公理与陈述含义为 UNKNOWN；4 条信任项 UNRESOLVED；27 条主张中只有 4 条 SUPPORTED，系统层主张都没有部署证据 |
 <!-- END entry roadmap-evidence -->
 
 ## 3. 扩大理论覆盖

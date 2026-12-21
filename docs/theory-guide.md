@@ -227,7 +227,9 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 1. [`asset-registry.md`](asset-registry.md)：登记表的字段、证明状态的四个维度（源码、编译、独立内核检查、公理审计）为什么分开、可信前提与可计算性的分类、各证据等级体系怎样原样引用。
 2. [`ar-i.md`](ar-i.md)：现有索引的盘点、31 条试点、`rocqchk` 重检结果与局限。
 3. [`ar-ii.md`](ar-ii.md)：依赖图的节点与边、哪些边只能来自机器证据、信任为什么不沿依赖传播、CI 证据与新鲜度规则、试点发现。
-4. 查一条结论时，先运行 `python3 scripts/ar-graph.py explain <编号或名字>` 看它依赖什么、哪些前提没有证明；再在 `registry/assets.json` 中按其中的 `evidence_levels` 与 `indexes` 回到各研究线的原始记录。
+4. [`ar-iii.md`](ar-iii.md)：精化条件的完整性、信任项的处置、外部证据登记表的结构、主张分层与状态、独立性怎样计算、生命周期与冲突。
+5. [`ar-iv.md`](ar-iv.md)：全局一致性规则、改动影响怎样沿证明、语义、证据三条路径传播、门禁的三档、PR 报告怎样读。
+6. 查一条结论时，先运行 `python3 scripts/ar-graph.py explain <编号或名字>` 看它依赖什么、哪些前提没有证明、各假设有哪些证据；再用 `python3 scripts/ar-evidence.py explain <证据或主张编号>` 看某条证据从哪来、是否独立、是否仍有效；最后在 `registry/assets.json` 中按 `evidence_levels` 与 `indexes` 回到各研究线的原始记录。
 
 ### Profile–执行–走私对应
 
