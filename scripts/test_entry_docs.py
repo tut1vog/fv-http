@@ -90,6 +90,24 @@ class Generate(unittest.TestCase):
                 self.assertIn(what, str(cm.exception))
                 self.assertEqual(self.r.read("docs/results.md"), DOC)
 
+    def test_placeholders_filled_from_the_registry(self):
+        old = ed.values
+        ed.values = lambda root: {"ar.evidence": "34", "ar.claims": "27"}
+        try:
+            self.r.write("docs/entry/a.md", "<!-- entry lst 1 -->\n- {{ar.evidence}} 条证据、{{ar.claims}} 条主张\n")
+            ed.generate(self.r.root)
+            self.assertIn("- 34 条证据、27 条主张\n", self.r.read("docs/results.md"))
+            self.r.write("docs/entry/a.md", "<!-- entry lst 1 -->\n- {{ar.nothing}}\n")
+            with self.assertRaises(ed.Error):
+                ed.generate(self.r.root)
+        finally:
+            ed.values = old
+
+    def test_no_placeholder_needs_no_registry(self):
+        self.r.write("docs/entry/a.md", "<!-- entry lst 1 -->\n- 3 items, {not a placeholder}\n")
+        ed.generate(self.r.root)          # the temporary tree has no registry to compute from
+        self.assertIn("- 3 items, {not a placeholder}\n", self.r.read("docs/results.md"))
+
     def test_region_without_fragments(self):
         self.r.write("docs/entry/a.md", "nothing here\n")
         with self.assertRaises(ed.Error):
@@ -189,9 +207,28 @@ class PullRequest(unittest.TestCase):
         self.assertIn("- one\n- two\n- three\n", self.r.read("docs/results.md"))
 
 
+    def test_committed_derived_region_fails_and_reset_restores(self):
+        b, e = ed.AR_EVIDENCE
+        self.r.write("docs/ar-iii.md", f"# AR-III\n\n3 条证据\n{b}\nold table\n{e}\n")
+        self.r.commit("report")
+        self.r.git("checkout", "-qb", "pr")
+        self.r.write("docs/ar-iii.md", f"# AR-III, edited\n\n3 条证据\n{b}\nnew table\n{e}\n")
+        self.r.commit("pr")
+        self.assertEqual(ed.check_pr(self.r.root, "main"), ["docs/ar-iii.md: derived region ar-evidence"])
+        self.assertEqual(ed.reset(self.r.root, "main"), ["docs/ar-iii.md"])
+        self.assertEqual(self.r.read("docs/ar-iii.md"), f"# AR-III, edited\n\n3 条证据\n{b}\nold table\n{e}\n")
+        self.assertEqual(ed.check_pr(self.r.root, "main"), [])
+
+
 class Repository(unittest.TestCase):
     def test_entry_documents_parse(self):
         ed.generate(ed.ROOT, check=True)   # raises on malformed fragments or regions
+
+    def test_entry_fragments_name_ar_counts_as_placeholders(self):
+        with open(os.path.join(ed.ROOT, ed.FRAG_DIR, "ar.md"), encoding="utf-8") as f:
+            t = f.read()
+        self.assertIn("{{ar.evidence}} 条证据", t)
+        self.assertEqual(set(ed.PLACEHOLDER.findall(t)) - set(ed.values(ed.ROOT)), set())
 
 
 if __name__ == "__main__":

@@ -146,8 +146,11 @@ jobs:
         run: python3 scripts/test_audit_cache.py
 
   # The entry documents' generated regions come from docs/entry/
-  # (docs/entry/README.md, docs/ci.md §9).  A pull request edits only the
-  # fragments; main regenerates after the merge (entry-docs.yml).
+  # (docs/entry/README.md, docs/ci.md §9), with the counts the fragments name
+  # as {{ar.*}} placeholders computed from the registry; the AR reports'
+  # derived regions come from the registry.  A pull request edits only the
+  # fragments and the registry; main regenerates after the merge
+  # (entry-docs.yml).
   entry-docs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -160,7 +163,7 @@ jobs:
           fetch-depth: 2          # the merge commit's first parent is the base
       - name: The fragments assemble into the entry documents
         run: python3 scripts/entry-docs.py generate && git checkout -- .
-      - name: No generated region edited by hand
+      - name: No generated or derived region edited by hand or committed
         if: github.event_name == 'pull_request'
         run: python3 scripts/entry-docs.py check-pr --base HEAD^1
       - name: Generator regression tests
@@ -184,6 +187,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0     # ar-ci.py check lists the checked files at each recorded job's commit
+      # The derived report regions and entry counts as the registry makes them:
+      # a pull request does not commit them (docs/ci.md §9).
+      - name: Regenerate the derived regions and entry documents
+        run: python3 scripts/entry-docs.py generate
       - name: Registry consistency and coverage report
         run: python3 scripts/ar-check.py --report | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Checker regression tests (intact and deliberately broken registry data)

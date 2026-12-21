@@ -7,16 +7,16 @@ AR v1.0 冻结后（[`ar-final.md`](ar-final.md) 第 12 节），登记靠下面
 1. `python3 scripts/ar-new.py Module.name --id AR-<线>-<四位序号> --line <线>` 生成骨架：身份、源码位置与陈述从源码读出，其余都是 UNKNOWN。
 2. 填写信任项：每条前提分类（模型假设、实现对应、外部证据等），实现对应、外部证据、范围与义务类必须写 `disposition`（LINKED、SCOPE_NOTE、DISCHARGED、UNRESOLVED），LINKED 的项指向 `registry/graph/semantic.json` 中的假设节点（ar-check：AR-F04）。
 3. 本地有 Rocq 工具链时运行 `python3 scripts/ar-collect.py` 采集编译、`rocqchk` 与 `Print Assumptions`；VST 单元只能引用 CI 作业（第 2 节）。没有机器证据的维度保持 UNKNOWN 或 NOT_RUN。
-4. `python3 scripts/ar-graph.py write` 重建 `trust-base.json`；若该资产证明了一条精化边，边的必要条件由它的信任项推出（AR-F03）。
+4. `python3 scripts/ar-graph.py write` 重建 `trust-base.json`（它同时改写的 `ar-i.md`、`ar-ii.md` 统计区域不提交，见第 6 步）；若该资产证明了一条精化边，边的必要条件由它的信任项推出（AR-F03）。
 5. 如果它属于四类结论之一，在 `registry/conclusions.json` 中新增或扩充记录；不要写级别（K01）。
-6. 运行 `make check-ar` 与 `python3 scripts/ar-final.py write`，再更新入口文档片段中的数目（D01）。
+6. 运行 `make check-ar`（它先运行 `entry-docs.py generate`，重新生成派生区域与入口数目）。入口片段中的数目是占位符（`{{ar.assets}}` 等，见 [`entry/README.md`](entry/README.md)），不用改；生成的区域不提交，提交前用 `python3 scripts/entry-docs.py reset --base origin/main` 恢复（D01、W01）。
 
 兜底：G01（校验器错误）、J01（假设没有主张）、J04（实现范围资产没有一致性记录）、D01、W01。
 
 ## 2. 更新证据
 
-- **CI 作业。** 改动了 nginx 单元检查对象（`units.tsv` 为该单元列出的文件与构建工具）的 PR，必须在同一 PR 中登记自己成功的 `nginx-unit` 作业：`python3 scripts/ar-ci.py add <作业号> --nginx-unit <单元>`；把 `registry/assets.json` 中该资产 compile 证据的 `job_id`、`commit`、`url`、`object` 改指新作业；在 `registry/evidence/external.json` 新增一条编号由 AREV、CI 与作业号连成的记录（VALID，形如 AREV-CI-156577137887），把原记录经 EXPIRED 转为 SUPERSEDED 并写 `superseded_by`；对这条新记录运行 `python3 scripts/ar-evidence.py pin`；入口文档中的证据数加一。漏做时 G01（STALE）与 J02 失败。
-- **外部证据。** 新证据写入 `external.json` 后运行 `ar-evidence.py pin <编号>` 填入内容指纹，`ar-evidence.py write` 重写生成表。证据不再成立时只改生命周期并在 `history` 中写原因，不删除记录（C14、I06）。
+- **CI 作业。** 改动了 nginx 单元检查对象（`units.tsv` 为该单元列出的文件与构建工具）的 PR，必须在同一 PR 中登记自己成功的 `nginx-unit` 作业：`python3 scripts/ar-ci.py add <作业号> --nginx-unit <单元>`；把 `registry/assets.json` 中该资产 compile 证据的 `job_id`、`commit`、`url`、`object` 改指新作业；在 `registry/evidence/external.json` 新增一条编号由 AREV、CI 与作业号连成的记录（VALID，形如 AREV-CI-156577137887），把原记录经 EXPIRED 转为 SUPERSEDED 并写 `superseded_by`；对这条新记录运行 `python3 scripts/ar-evidence.py pin`。入口文档中的证据数由占位符生成，不用改。漏做时 G01（STALE）与 J02 失败。
+- **外部证据。** 新证据写入 `external.json` 后运行 `ar-evidence.py pin <编号>` 填入内容指纹，生成表在合并后由 main 重写（`entry-docs.py generate`），PR 不提交。证据不再成立时只改生命周期并在 `history` 中写原因，不删除记录（C14、I06）。
 - **本地机器证据。** 改动 Rocq 源文件后运行 `ar-collect.py` 重新采集；CI 中 `ar-collect.py --check` 核对。
 
 ## 3. 复核语义关系
@@ -47,7 +47,7 @@ AR v1.0 冻结后（[`ar-final.md`](ar-final.md) 第 12 节），登记靠下面
 | 检查 | 命令 | 失败时 |
 |---|---|---|
 | 登记与证明状态 | `python3 scripts/ar-check.py` | 修正登记或补机器证据 |
-| 依赖图 | `python3 scripts/ar-graph.py check` | `ar-graph.py write` 或修正语义层 |
+| 依赖图 | `python3 scripts/ar-graph.py check` | `ar-graph.py write`（`trust-base.json`；统计区域不提交）或修正语义层 |
 | 证据登记 | `python3 scripts/ar-evidence.py check` | 修正证据、关系、生命周期或消除记录 |
 | 全局一致性 | `python3 scripts/ar-delta.py check` | 见规则编号（[`ar-iv.md`](ar-iv.md) 第 1 节） |
 | 变化门禁 | `python3 scripts/ar-delta.py report --base origin/main --gate` | 见规则编号（[`ar-iv.md`](ar-iv.md)、[`ar-final.md`](ar-final.md) 第 1 节） |

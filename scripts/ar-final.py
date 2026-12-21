@@ -723,7 +723,7 @@ def check(root):
         for k, v in parts.items():
             m = re.search(rf"<!-- ar-final:{k} -->\n(.*?)\n<!-- /ar-final:{k} -->", t, flags=re.S)
             if not m or m.group(1) != v:
-                F.append(finding("FAIL", "W01", REPORT, f"generated region '{k}' is out of date (run scripts/ar-final.py write)"))
+                F.append(finding("FAIL", "W01", REPORT, f"generated region '{k}' is out of date (run scripts/entry-docs.py generate; do not commit it: main regenerates it after the merge)"))
     return F
 
 

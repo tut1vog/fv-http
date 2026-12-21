@@ -949,7 +949,7 @@ def main():
             open(p, "w", encoding="utf-8").write(n)
             print(f"wrote {REPORT}")
     elif n is None or n != t:
-        R.err(REPORT, "generated region is out of date (run scripts/ar-evidence.py write)")
+        R.err(REPORT, "generated region is out of date (run scripts/entry-docs.py generate; do not commit it: main regenerates it after the merge)")
     for m in R.warnings:
         print("warning:", m)
     for m in R.errors:

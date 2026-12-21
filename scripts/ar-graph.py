@@ -920,7 +920,7 @@ def main():
                 if n is None:
                     g.err(d, "has no generated statistics region")
                 elif n != t:
-                    g.err(d, "statistics region is out of date: run scripts/ar-graph.py write")
+                    g.err(d, "statistics region is out of date: run scripts/entry-docs.py generate; do not commit it: main regenerates it after the merge")
     for w in g.warnings:
         print(f"warning: {w}")
     for e in g.errors:
