@@ -1665,23 +1665,6 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3ADec.cut_inst` | 带直通 FIFO 的非空实例 | — |
 | `P3ADec.p3_adec_baseline` | 以上结论的汇总 | — |
 
-## 43. Profile 3.0 P3-F08、P3-III-D3（P3-111–P3-120）
-
-见 [`p3-v13.md`](p3-v13.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Ord.vobs_loses_order` | 可见包含不推出顺序包含，也不保持交错敏感的前缀封闭性质 | — |
-| `P3Ord.oobs_vobs`、`P3Ord.oobsle_vobsle` | 顺序观察投影到可见观察 | — |
-| `P3Ord.vobs_oclosed` | 参考接受全部交错时，可见包含推出顺序包含 | `OClosed` |
-| `P3Ord.oobsle_refl`、`P3Ord.oobsle_trans`、`P3Ord.sobs_oobs`、`P3Ord.stepsim_oobs`、`P3Ord.oobs_not_sobs` | 顺序包含是预序；轨迹包含推出顺序包含，反之不成立 | — |
-| `P3Ord.obsfwd_oobs`、`P3Ord.aseq_onevis` | INV 的事件模拟推出顺序包含；带缓冲组合每步至多一个可见事件 | `OneVis` |
-| `P3Ord.ohstep_hstep`、`P3Ord.ohide_oobs`、`P3Ord.ohide_stepsim`、`P3Ord.hide_not_ordered` | 顺序合同下隐藏保持顺序观察；普通隐藏不保序 | `OHStep` |
-| `P3Ord.orddec_stepsim`、`P3Ord.async_system_oref`、`P3Ord.async_system_oobs`、`P3Ord.async_system_otrace` | 异步系统精化迁移到顺序观察 | `ADecomp`、`OrdDec`、局部精化、`AJointInv`、`AConf` |
-| `P3Ord.onevis_orddec`、`P3Ord.sync_orddec`、`P3Ord.cut_orddec` | 顺序合同的来源 | — |
-| `P3Ord.safeo_transfer`、`P3Ord.safeo_prefix`、`P3Ord.aseq_fifo`、`P3Ord.cut_fifo` | 观察安全性质沿顺序包含迁移；FIFO 交付实例 | `PClosed`（前缀版本） |
-| `P3Ord.p3_ord_baseline` | 以上结论的汇总 | — |
-
 ## 43. Profile–执行–走私对应 PES-III-D1（PES101–PES110）
 
 见 [`pes-v11.md`](pes-v11.md)。
@@ -1708,6 +1691,23 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PESSys.pes117_det`、`PESSys.pes117_transfer`、`PESSys.pes117_internal` | 确定写出方上 `Guar` 给出观察层归属；归属的迁移；状态对应下参考执行的 SD 安全与归属 | `WDet`；`StateCorr`、`SysC` |
 | `PESSysEntry.pes119`、`PESSysEntry.pes119_ord` | 实现系统的每条顺序观察满足 `Guar`、`Causal`；顺序形式下 `JSys` 的任何顺序性质迁移 | P3 异步精化、`ObsCorr`（或 `OrdDec`、`OrdCorr`）、`SysC` |
 | `PESSysEntry.pes119_instance` | 合成五层链：组件实现、局部精化、异步分解、系统精化、顺序观察对应到 PES 可观察安全 | — |
+
+## 45. Profile 3.0 P3-F08、P3-III-D3（P3-111–P3-120）
+
+见 [`p3-v13.md`](p3-v13.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Ord.vobs_loses_order` | 可见包含不推出顺序包含，也不保持交错敏感的前缀封闭性质 | — |
+| `P3Ord.oobs_vobs`、`P3Ord.oobsle_vobsle` | 顺序观察投影到可见观察 | — |
+| `P3Ord.vobs_oclosed` | 参考接受全部交错时，可见包含推出顺序包含 | `OClosed` |
+| `P3Ord.oobsle_refl`、`P3Ord.oobsle_trans`、`P3Ord.sobs_oobs`、`P3Ord.stepsim_oobs`、`P3Ord.oobs_not_sobs` | 顺序包含是预序；轨迹包含推出顺序包含，反之不成立 | — |
+| `P3Ord.obsfwd_oobs`、`P3Ord.aseq_onevis` | INV 的事件模拟推出顺序包含；带缓冲组合每步至多一个可见事件 | `OneVis` |
+| `P3Ord.ohstep_hstep`、`P3Ord.ohide_oobs`、`P3Ord.ohide_stepsim`、`P3Ord.hide_not_ordered` | 顺序合同下隐藏保持顺序观察；普通隐藏不保序 | `OHStep` |
+| `P3Ord.orddec_stepsim`、`P3Ord.async_system_oref`、`P3Ord.async_system_oobs`、`P3Ord.async_system_otrace` | 异步系统精化迁移到顺序观察 | `ADecomp`、`OrdDec`、局部精化、`AJointInv`、`AConf` |
+| `P3Ord.onevis_orddec`、`P3Ord.sync_orddec`、`P3Ord.cut_orddec` | 顺序合同的来源 | — |
+| `P3Ord.safeo_transfer`、`P3Ord.safeo_prefix`、`P3Ord.aseq_fifo`、`P3Ord.cut_fifo` | 观察安全性质沿顺序包含迁移；FIFO 交付实例 | `PClosed`（前缀版本） |
+| `P3Ord.p3_ord_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
