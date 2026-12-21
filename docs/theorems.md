@@ -1065,8 +1065,23 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSH1Defense.free_establish_iff`、`free_preserve_iff`、`free_not_inherits`、`free_refine` | 只用 `FFree` 推理只能保证普遍成立的策略；`FFree` 之内的关系可以保持更强策略 | 域非空或前端策略可满足 |
 | `PSH1Defense.field_preserve`、`field_establish` | 消息层：复合合同在输入域上保持或建立时，字段策略沿有限链保持或对任意请求流成立 | `FChainOK`；末端读方忠实且有字段合同 |
 | `PSH1Defense.hk_ok`、`host_ngx_preserve`、`host_ngx_establish` | Host 写方 `rw_hk g` 满足三条义务，合同 `FRewrite (map g)`；末端 nginx 读方的 Host 策略保持与建立 | `HopsOk`（读方忠实、`HostSeen`、`GOk g`） |
-| `PSH1Defense.host_forward_preserve`、`host_normalize_preserve`、`host_normalize_establish`、`host_config_establish`、`fwd_depends` | Host 三种模型：转发继承（对具体中继有依赖见证）、规范化建立规范形、配置建立策略 | 同上；规范化 `N` 幂等；配置值合法 |
-| `PSH1Defense.mixed_last_config`、`mixed_fwd_norm_preserve`、`mixed_chain_nonempty`、`mixed_establish` | 最后一跳配置 Host 的混合认证链建立策略；转发与 `sq` 规范化的混合链继承；非空实例 | 同上 |
+| `PSH1Defense.host_forward_preserve`、`host_normalize_preserve`、`host_normalize_establish`、`host_config_establish`、`fwd_depends` | Host 三种模型，各为单个中继、末端 nginx 函数模型读方：转发继承（`fwd_depends` 只针对策略「Host 为 a」：后端保证依赖该输入策略假设，不说明由哪个组件建立它）、规范化建立规范形、配置建立策略 | 同上；规范化 `N` 幂等；配置值合法 |
+| `PSH1Defense.mixed_last_config`、`mixed_fwd_norm_preserve`、`mixed_chain_nonempty`、`mixed_establish` | 配置中继是链上最后一个中继时混合认证链建立策略（其后还有中继需另证保持配置值）；转发与 `sq` 规范化的混合链继承；非空实例 | 同上 |
+
+## 19. 协议安全基础 PS-III-D1（PS81–PS90）
+
+见 [`ps-v9.md`](ps-v9.md)。`WLP T Q x := ∀y, T y x → Q y`；`T y x`：`y` 在步后，`x` 在步前。WLP 是已有理论，这里的结论是它与 PS 对象的连接。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSWlp.preserve_iff_wlp`、`establish_iff_wlp`、`wlp_sufficient` | 保持 ⇔ `D ∧ P ⊆ WLP`；建立 ⇔ `D ⊆ WLP`；`WLP` 本身充分 | — |
+| `PSWlp.wlp_greatest`、`preserve_union_closed`、`weakest_unique`、`weakest_on_domain` | `dwlp` 是最大的充分前置条件（`ILCore.greatest`）；极大即最大，按逻辑等价唯一 | — |
+| `PSWlp.wlp_mono_Q`、`wlp_anti_T`、`dwlp_dom_anti`、`wlp_and`、`wlp_or`、`wlp_false_iff`、`wlp_anti_strict`、`wlp_or_strict` | 对目标单调，对行为关系与输入域反单调；合取精确，析取只单向 | — |
+| `PSWlp.wlp_comp`、`tcomp_rchain`、`wlp_eq`、`wlp_rchain`、`chain_preserve_iff` | 复合与有限链上逐跳向前计算 `WLP` | — |
+| `PSWlp.wlp_disabled`、`wlp_vacuous_witness`、`wp_some`、`total_preserve`、`enabled_comp_iff`、`wp_comp`、`wp_comp_strict`、`empty_hop_policy` | 空真；`WP` 的复合只单向；不交付的跳满足一切 `Integ` 与 `PolicyPres` | `total_preserve`：`Total` |
+| `PSWlp.wlp_exact`、`wlp_norm`、`wlp_norm_inv`、`wlp_norm_strict`、`wlp_rewrite`、`wlp_free`、`wlp_host_chain` | 四类字段合同与 Host 链的 `WLP` | `wlp_norm_inv`：策略只依赖 `map N` |
+| `PSWlp.wlp_keepson`、`established_wlp`、`inherits_wlp`、`box_wlp` | 与 `KeepsOn`、`Established`、`Inherits`、`PSAdequacy.Box` 的连接 | — |
+| `PSWlp.field_wlp_policy`、`host_wlp_policy`、`contract_stronger_than_impl` | 消息层：`WLP` 作前端策略充分；抽象合同可比实现要求更强 | `FChainOK`；`HopsOk` |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
