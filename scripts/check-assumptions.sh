@@ -2360,10 +2360,31 @@ check_closed "PC-III-B3 nginx connection evidence" "$tmp/CheckPC8.v" -R _build/d
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC8.v")" -eq 23 ] \
   || { echo "error: expected 23 PC-III-B3 theorems in the list" >&2; exit 1; }
+# PC-F15: reachable runs of the nginx connection-level IStep, inside Env.
+cat > "$tmp/CheckPC9.v" <<'V'
+From FvNgxBridge Require PCNgxConnRun.
+Print Assumptions PCNgxConnRun.fields_b_ok.
+Print Assumptions PCNgxConnRun.iexec_sound.
+Print Assumptions PCNgxConnRun.irun_sound.
+Print Assumptions PCNgxConnRun.irun_ex_some.
+Print Assumptions PCNgxConnRun.fwdable_b_ok.
+Print Assumptions PCNgxConnRun.neqb_ok.
+Print Assumptions PCNgxConnRun.check_ex_true.
+Print Assumptions PCNgxConnRun.run_reach.
+Print Assumptions PCNgxConnRun.conn_witness.
+Print Assumptions PCNgxConnRun.conn_witness_profile.
+V
+check_closed "PC-F15 nginx connection runs" "$tmp/CheckPC9.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC9.v")" -eq 10 ] \
+  || { echo "error: expected 10 PC-F15 theorems in the list" >&2; exit 1; }
 # PC40, PC-F06: the evidence list names only audited theorems, keeps claims
 # conditional on open obligations, and fails when a claim loses a row it needs.
 python3 scripts/check-pc-evidence.py
 python3 scripts/test_check_pc_evidence.py
+# PC81, PC82, PC89: the nginx source audit tables (sha256 and lines only with NGINX_SRC).
+python3 scripts/check-pc-source-map.py
+python3 scripts/test_check_pc_source_map.py
 
 # bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
 tmp=$(mktemp -d)

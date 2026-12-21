@@ -1,4 +1,4 @@
-# PC：Profile 符合性（PC01–PC80）
+# PC：Profile 符合性（PC01–PC90）
 
 主线验收标准是 Implementation ⊑ Profile，不是整个实现的完全正确性。三层分工如下：
 
@@ -749,7 +749,7 @@ N12 与 P3 仍是 `conditional`。按评审意见，这一轮之后转入 PC-III
 | PC75、PC76（N6） | `conn_internal` | 内部步保持投影与不变式。chunked 等待（N8p）也是内部步：有限观察迹符合性不要求参考解析器在同一时刻返回 `CMore`，所以 N8p 在这条路线上不再是义务 |
 | PC77（N7） | `conn_obs` | 每个带标签的步都是 `CNStep` 的一步，并到达投影后的后继。判定经 `PCNgxFinal.caller_classify`：在 `LocalContracts` 下，由调用方配置和步的前提构造 `CallerDec2`，它的输出就是 `c_req (cbuf n)`；接受后剩余的字节成为下一个请求行调用方的初始缓冲区 |
 | PC-F14 | `close_state` | 上限关闭与任意关闭的后继，恰是 `NLClose` 的后继，而不仅仅是存在一步关闭 |
-| PC78（N13） | `conn_envback` | `Env`（已提交请求 `Fwdable`，收到的字节少于 `MAXOFF - 9`）沿步向回封闭。字节上限是新的环境假设（N15），来自 chunked 解析器的 `off_t` 上界 |
+| PC78（N13） | `conn_envback` | `Env`（已提交请求 `Fwdable`，连接累计收到的字节不超过 `MAXOFF - 9`）沿步向回封闭。字节上限是新的环境假设（N15），来自 chunked 解析器的 `off_t` 上界 |
 | PC79 | `ngx_conn_evidence`、`ngx_conn_profile` | `Evidence` 成立；经 `PCEvidNginx.ngx_impl_profile`，`IStep` 在 `Env` 上符合 nginx 前端 Profile |
 
 23 条定理都是 `Closed under the global context`（CheckPC8）。
@@ -787,12 +787,50 @@ N12 与 P3 仍是 `conditional`。按评审意见，这一轮之后转入 PC-III
 - 缓冲区上限只有在 P3 接受「上限即关闭」时才不需要额外条件（N8n）。
 - 人工信任集中在 C → `IStep` 这条边。下一步最有价值的工作是对照源码逐函数审查 N5–N7（`ngx_http_init_connection`、`ngx_http_read_request_header`、`ngx_http_finalize_request`、`ngx_http_close_connection` 的路径）。
 
+## PC-F15：`IStep` 的非空见证
+
+`PCNgxConn.ngx_conn_profile` 对一个从不移动的步关系也成立，所以需要说明 `IStep` 真的能走。`PCNgxConnRun.v` 写了一个执行器 `iexec`（给一条命令，算出下一步）并证明它可靠（`iexec_sound`：算出的每一步都是 `IStep` 的步），然后用 `vm_compute` 算一条 17 步的运行：
+
+| 段 | 命令 | 事件 |
+| --- | --- | --- |
+| 客户端写两个请求 | `ChainRun.w_post`（POST，`Content-Length: 2`，请求体 `hi`）、`RelayClose.w_close`（GET，`Connection: close`） | `EWrite` ×2 |
+| 增量读取 | 内核先交 3 个字节，nginx 收下，请求行调用方等待（`LAgain`），再交其余字节 | `ENet`、`ERecv`、`ESilent`、`ENet`、`ERecv` |
+| 第一个请求 | 请求行结束，两行头部，头部结束，取 2 字节请求体，转发并保持连接 | `ESilent` ×5、`EAcc` |
+| keep-alive 的第二个请求 | 请求行、两行头部，无请求体，转发并关闭 | `ESilent` ×3、`EAcc` |
+
+`conn_witness`：这条运行从 `IInit` 可达，终态满足 `Env`，提交了两个请求，事件标签是上表的序列，连接最后关闭。用到的局部合同实例写明在定理里：五个局部关系取函数模型 `PCNgxDecide.gHost`、`gHand`、`gPrh`、`gTgt`、`gClose`（合同由 `lc_graph` 给出），`early` 恒假，`full` 恒假，`hostv` 取 `hostv_ex`。`conn_witness_profile`：它的投影是带相同标签的 `CNStep` 运行（经 `ngx_conn_evidence`）。证据清单 N14w。10 个定理全部 Closed（CheckPC9）。
+
+这只说明 N14 不是空洞的，不涉及 C 程序。
+
+## PC-F16：N15 的界与逐行检查的范围
+
+- N15 的定义是 `Z.of_nat (length (I.n_in (i_n i))) <= KC.MAXOFF - 9`，即「不超过」。`n_in` 是连接建立以来 `recv()` 返回的全部字节，跨所有 keep-alive 请求，不是一个请求或一个缓冲区。文档、证据清单与 `PCNgxConn.v` 的注释统一为这一说法。PC-III-B-FINAL 的审计还发现：源码的检查（`ngx_http_parse.c:2410`）是对每个 chunk 的大小，N15 对整条连接，是更强的充分条件。
+- PC-F13 的逐行检查原先按 impl 文本里有没有数字挑行，N10、N11、N14、N15（impl 只写 `nginx`）会被跳过。现在按 scope 列：单独的结论覆盖本族 scope 为 `-`、`standalone`、`alone` 的行，组合的结论再加 `composed`。`alone` 是新值，表示只在实现单独运行时需要的行（H13）；组合结论只有在依赖的某个 `composed` 行写明「H13 is discharged」时才跳过它（P0）。scope 不在这四个值里的行被拒绝。N14 加了 `init internal obs envback` 标签。
+- 回归：`test_check_pc_evidence.py` 逐个删除 N12、P3 对 N10、N11、N14、N15、N16、N17、N18 的依赖，H11 对 H10、H13 的依赖；去掉 P0 的解除说明；给出未知 scope。旧检查器放过其中 12 个（N12、P3 各自去掉 N10、N14、N15、N16、N18，去掉 H13 的解除，未知 scope）。共 220 个变异全部被拒。
+
+## PC-F17：上限观察为关闭是定理的边界
+
+`lab` 把 `ELimit` 映为 `Some (Some NClose)`。`limit_close_state`、`close_state` 证明了后继状态就是 `NLClose` 给出的状态，没有证明在上限处结束和关闭是同一种协议行为：源码在上限处先回 414 或 494 再关闭，这个响应在观察里被丢掉。这一选择登记为 N16（`assumption`，标签 `obs`），N12 与 P3 都依赖它；它在链上是否足够，由 P3 决定。
+
+## PC81–PC90：nginx 源码符合性审计
+
+见 [`pc-nginx-audit.md`](pc-nginx-audit.md)。要点：
+
+- PC81：nginx 1.31.10（提交 `6c42fae`），CI 的构建选项，配置 C1–C3，10 个文件的 sha256（`implementations/nginx/pc-source/fingerprints.tsv`）。
+- PC82：函数 ↔ 阶段 ↔ `IStep` 构造子的双向表，40 行源码；22 个构造子有源码依据，`SWrite`、`SAbort`、`SNet` 是环境。`scripts/check-pc-source-map.py` 检查双向一致、对应关系从不标为 machine，设了 `NGINX_SRC` 时核对指纹与行号；283 个变异全部被拒。
+- PC83–PC85：N5、N6、N7 由 open 变为 review（人工审查，不是机器证明）。
+- PC86：结束与上限的观察契约；四种在 `IStep` 里没有对应拒绝步的拒绝（复杂 URI、`max_headers`、提前的处理器拒绝、`client_max_body_size`）观察为关闭，登记为 N17。
+- PC87：环境条件 E1–E6 的来源与范围；上游失败时 nginx 回 502/504 且保持连接，`IStep` 无对应步，登记为 N18；N13 仍是 open。
+- PC88：VST、EX、CH、CL、UL 各项与源码行的链接。
+- PC89：N12 依赖的 42 行：机器证明 21、人工审查 9、经验检查 1、未覆盖义务 11（open 2，作为前提登记 9）。
+- PC90：条件性结论（`pc-nginx-audit.md` PC90）。nginx 方向到此停止，下一阶段 HAProxy（PC-III-C）。
+
 ## 没有做的
 
 - Node.js 与 Pingora 的连接模型：它们连读者实例都没有。
 - 用 PC08 把 EX 的请求行结论接进一个调用方步关系。这需要先在 9.1.1 的 e2e 层给出参数化的调用方。
 - 响应方向的符合性：端口需要改成双向。
-- C 程序到实现侧连接模型 `IStep`：PC-III-B3 完成了 `IStep` 对 `CNStep` 的四条义务，C 到 `IStep` 这条边（N5–N7、N13）没有证明，也还没有审查；HAProxy 一侧（H5–H7）没有动。
+- C 程序到实现侧连接模型 `IStep` 的机器证明：PC81–PC90 只做了人工审查（N5–N7 为 review），C 程序停在 `Env` 里（N13）没有处理；这需要整程序验证，本项目不做。HAProxy 一侧（H5–H7）没有动。
 - `h_gave = false` 的配置推导：需要 `hfull` 由配置定义，以及 nginx 转发的请求头部大小上界（PC-F03）。
 - 义务集的必要性：只证了充分性，`evidence_not_necessary` 说明这组义务不是必要的。
 - chunked 请求体等待的 `c_req` 对应（N8p），以及缓冲区上限（N8n）：后者要 Profile 分支决定观察方式。

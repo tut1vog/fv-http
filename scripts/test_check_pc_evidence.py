@@ -10,9 +10,12 @@ The real list must pass.  Each of the following must fail:
   not count);
 - for every composed claim and every tag both sides provide: deleting one
   side's rows with that tag;
-- PC-F13: for every claim and every row carrying one of its
-  implementations' required tags: deleting that row from the claim's
-  deps and trust, even when other rows still carry the same tag;
+- PC-F13, PC-F16: for every claim and every row in its scope (the scope
+  column, not the impl text) carrying one of its implementations'
+  required tags: deleting that row from the claim's deps and trust, even
+  when other rows still carry the same tag; N10, N11, N14, N15, N16, N17,
+  N18, H10 and H13 named one by one; an 'alone' row no composed row discharges; an
+  unknown scope;
 - deleting a row other rows name;
 - promoting a difftest, review or assumption row to proved, or a
   conditional claim to proved;
@@ -115,34 +118,62 @@ def main():
         for x in cpe.lst(ids[i][col['deps']]) + cpe.lst(ids[i][col['trust']]):
             reach(x, seen)
         return seen
-    import re as _re
+    def in_scope(c, e):
+        if e[col['kind']] == 'claim' or e[col['scope']] not in cpe.SCOPE_COVERS.get(c[col['scope']], ()):
+            return False
+        fams = cpe.families(c[col['impl']]) & cpe.families(e[col['impl']])
+        return any(set(cpe.lst(e[col['tags']])) & (cpe.REQ_ALL | cpe.REQ_IMPL[f]) for f in fams)
+
+    def drop_dep(cid, x):
+        new = []
+        for q in rows:
+            q = list(q)
+            if q[col['id']] == cid:
+                q[col['deps']] = ' '.join(y for y in cpe.lst(q[col['deps']]) if y != x) or '-'
+                q[col['trust']] = ' '.join(y for y in cpe.lst(q[col['trust']]) if y != x) or '-'
+            new.append(q)
+        return new
+
     for r in rows:
-        if r[col['kind']] != 'claim' or not _re.search(r'\d', r[col['impl']]):
+        if r[col['kind']] != 'claim':
             continue
         cid = r[col['id']]
         below = cpe.lst(r[col['deps']]) + cpe.lst(r[col['trust']])
         for x in below:
-            if x not in ids:
-                continue
-            e = ids[x]
-            fams = cpe.families(r[col['impl']]) & cpe.families(e[col['impl']])
-            if e[col['kind']] == 'claim' or not _re.search(r'\d', e[col['impl']]):
-                continue
-            if not any(set(cpe.lst(e[col['tags']])) & (cpe.REQ_ALL | cpe.REQ_IMPL[f]) for f in fams):
+            if x not in ids or not in_scope(r, ids[x]):
                 continue
             rest = [y for y in below if y != x]
             if any(x in reach(y) for y in rest):
                 continue
             n += 1
-            new = []
-            for q in rows:
-                q = list(q)
-                if q[col['id']] == cid:
-                    q[col['deps']] = ' '.join(y for y in cpe.lst(q[col['deps']]) if y != x) or '-'
-                    q[col['trust']] = ' '.join(y for y in cpe.lst(q[col['trust']]) if y != x) or '-'
-                new.append(q)
-            if not run(head, new):
+            if not run(head, drop_dep(cid, x)):
                 fails.append(f'{cid} without {x} passes (PC-F13)')
+    # PC-F16: rows whose impl names no version (the old digit filter
+    # skipped them) are still in scope, one by one.
+    for cid, x in [('N12', 'N10'), ('N12', 'N11'), ('N12', 'N14'), ('N12', 'N15'), ('N12', 'N16'), ('N12', 'N17'), ('N12', 'N18'),
+                   ('P3', 'N10'), ('P3', 'N11'), ('P3', 'N14'), ('P3', 'N15'), ('P3', 'N16'), ('P3', 'N17'), ('P3', 'N18'),
+                   ('H11', 'H10'), ('H11', 'H13')]:
+        n += 1
+        if x not in cpe.lst(ids[cid][col['deps']]):
+            fails.append(f'{cid} does not name {x} (PC-F16 regression list out of date)')
+        elif not run(head, drop_dep(cid, x)):
+            fails.append(f'{cid} without {x} passes (PC-F16)')
+    # PC-F16: an 'alone' row is skipped by a composed claim only while a
+    # composed row it rests on discharges it.
+    n += 1
+    new = [list(q) for q in rows]
+    for q in new:
+        if q[col['id']] == 'P0':
+            q[col['obligation']] = q[col['obligation']].replace('H13 is discharged', 'H13 holds')
+    if not run(head, new):
+        fails.append('P3 without the discharge of H13 passes (PC-F16)')
+    n += 1
+    new = [list(q) for q in rows]
+    for q in new:
+        if q[col['id']] == 'N15':
+            q[col['scope']] = 'nowhere'
+    if not run(head, new):
+        fails.append('an unknown scope passes (PC-F16)')
     named = {y for r in rows for y in cpe.lst(r[col['deps']]) + cpe.lst(r[col['trust']])}
     for x in sorted(named):
         n += 1

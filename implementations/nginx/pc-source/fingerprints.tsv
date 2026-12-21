@@ -1,0 +1,19 @@
+# PC81: the nginx source the connection-level audit (docs/pc-nginx-audit.md) reads.
+# Version: nginx 1.31.10, tag release-1.31.10 of github.com/nginx/nginx, commit 6c42faed5ed3b296074dfe59dea3d9312118702f;
+#   release tarball sha256 a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3 (tools/nginx-src.sha256 pins three of these files).
+#   implementations/nginx/tools/nginx-src.sh fetches it; scripts/check-pc-source-map.py checks every hash and line below when NGINX_SRC is set.
+# Build: the CI's configure line (auto/configure --with-http_ssl_module --with-http_v2_module --with-http_v3_module
+#   --without-http_rewrite_module --without-http_gzip_module), no --with-debug.  The audited path compiles the same
+#   with or without the ssl/v2/v3 modules as long as the listener enables none of them (config C2 in the audit).
+# file: path in the source tree; sha256: of the file at the tag; role: what the audit reads it for.
+file	sha256	role
+src/event/ngx_event_accept.c	432eb5a1e5e6777eb2822783c1c62d86bf5598d923777b5b75230b5eb991f6a1	accept, hand-off to the HTTP module
+src/os/unix/ngx_recv.c	b6f85a5b87c251446e76fcb8360de9b5cd46b606139a17503e1a022cea4b908b	recv() on a connection
+src/core/ngx_connection.c	56896a9af65da2f4246a47ff27c4772ad6b0e3137752c65c997ffa6675d61c11	connection close and reuse
+src/http/ngx_http_request.c	331ad5839a98451e31fdec6c67c727416480b1b188665899aa08f1b949e02455	connection, request line, header, finalize, keep-alive, close
+src/http/ngx_http_parse.c	170f53ff503982d71bbe046b3ea5b44ba7c27eb02ab7877ec8b28daf8a89199c	request-line, header-line, complex-URI and chunked parsers (same file in 1.31.9)
+src/http/ngx_http_request_body.c	54733c31405f8dc0bcd46f11914b7b76897a5a107f59776a7840a289fe27eaaa	request body read and filters
+src/http/ngx_http_core_module.c	5f798985c011445420d905cdfe84acb5ea966dc96e5ec9565d93cd4e39beeef0	phases, keep-alive flag, client_max_body_size
+src/http/ngx_http_special_response.c	f1a7294bbd2de237e004ba188df86cb6e5de935a99577eeca309f877a935a20a	error responses and which of them end keep-alive
+src/http/modules/ngx_http_proxy_module.c	9bf9bfbb93a225f848ddc0bdb620f20f050ee3237f2706479742ec7226cd345b	proxy handler, upstream request bytes
+src/http/ngx_http_upstream.c	28f3bfdc7387f871454d767e5a2cfca62989d081a80641cc0d54f66e98e37087	upstream connect, send, failure

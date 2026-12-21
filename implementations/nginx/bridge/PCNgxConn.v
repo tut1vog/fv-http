@@ -34,8 +34,9 @@
       unchanged; the chunked wait, N8p, needs no [c_req] theorem here),
       PC77 [conn_obs] (N7: every labelled step is a [CNStep] step; the
       decisions go through [PCNgxFinal.caller_classify]), PC78
-      [conn_envback] (N13: every committed request [Fwdable], and fewer
-      than [MAXOFF - 9] bytes received, are closed backwards).
+      [conn_envback] (N13: every committed request [Fwdable], and at most
+      [MAXOFF - 9] bytes received over the whole connection, are closed
+      backwards).
     - PC-F14 [limit_close_state], [close_state]: the implementation's close
       ends in the state [NLClose] gives, not only some state.
     - PC79 [ngx_conn_evidence], [ngx_conn_profile]: [Evidence] and,
@@ -311,8 +312,10 @@ Section Conn.
     (I.n_pos (i_n i) <= length (I.n_in (i_n i)))%nat /\ KC.bytes_ok (I.n_in (i_n i)) /\ PhInv (I.cbuf (i_n i)) (i_ph i).
 
   (** PC78: the environment: committed requests are [Fwdable], and the
-      connection receives fewer than [MAXOFF - 9] bytes (the chunked
-      parser's [off_t] bound). *)
+      connection receives at most [MAXOFF - 9] bytes in total ([n_in]
+      is everything [recv()] returned since the connection opened, over
+      every keep-alive request, not one request or one buffer; the bound
+      is the chunked parser's [off_t] bound, PC-F16). *)
   Definition Env (i : ist) : Prop :=
     NC.AllFwdableN hostv (pi i) /\ Z.of_nat (length (I.n_in (i_n i))) <= KC.MAXOFF - 9.
 

@@ -79,6 +79,14 @@ REQ_ALL = {'init', 'internal', 'obs', 'envback', 'trust'}
 REQ_IMPL = {'nginx': {'domain', 'config'} | NGX_CALLEE, 'haproxy': {'callee', 'runcond', 'writes'}}
 
 
+# PC-F16: which row scopes a claim of each scope must rest on.  A row
+# of scope 'alone' holds only for an implementation standing alone; a
+# composed claim skips it only by resting on a composed row whose
+# obligation says '<id> is discharged'.
+SCOPE_COVERS = {'standalone': {'-', 'standalone', 'alone'}, 'composed': {'-', 'standalone', 'alone', 'composed'}}
+ROW_SCOPES = {'-', 'standalone', 'alone', 'composed'}
+
+
 def families(impl):
     return {f for f in REQ_IMPL if f in impl}
 
@@ -127,6 +135,8 @@ def check(root, tsv):
             errs.append(f'line {n}: duplicate id {i}')
         by_id[i] = d
         k, st = d['kind'], d['status']
+        if d['scope'] not in ROW_SCOPES:
+            errs.append(f'{i}: unknown scope {d["scope"]}')
         if k not in KINDS:
             errs.append(f'{i}: unknown kind {k}')
             continue
@@ -220,22 +230,34 @@ def check(root, tsv):
                     errs.append(f'{i}: rests on no row tagged ' + ', '.join(f'{t} ({f})' for f, t in miss))
         else:
             computed[i] = d['status']
-    # PC-F13: a claim about an implementation rests on every row that
-    # carries one of the implementation's required tags, one by one: a
-    # tag another row still provides does not stand in for a deleted row.
+    # PC-F13, PC-F16: a claim about an implementation rests on every row
+    # in its scope that carries one of the implementation's required tags,
+    # one by one: a tag another row still provides does not stand in for a
+    # deleted row.  The scope is read from the scope column, not from the
+    # impl text: a standalone claim covers the rows of its family whose
+    # scope is '-', standalone or alone; a composed claim covers every row
+    # of its families, except an 'alone' row that a composed row it rests
+    # on discharges.
     reach = {}
     for i in order:
         reach[i] = {i}.union(*[reach.get(x, set()) for x in deps[i] + trust[i] if x in by_id])
     for i in order:
         d = by_id[i]
-        if d['kind'] != 'claim' or not re.search(r'\d', d['impl']):
+        if d['kind'] != 'claim':
             continue
+        if d['scope'] not in SCOPE_COVERS:
+            errs.append(f'{i}: claim scope must be one of {sorted(SCOPE_COVERS)}')
+            continue
+        dis = {r for r in by_id if any(by_id[x]['scope'] == 'composed' and by_id[x]['kind'] != 'claim'
+                                       and f'{r} is discharged' in by_id[x]['obligation'] for x in reach[i])}
         for f in families(d['impl']):
             for r, e in by_id.items():
-                if e['kind'] == 'claim' or f not in families(e['impl']) or not re.search(r'\d', e['impl']):
+                if e['kind'] == 'claim' or f not in families(e['impl']) or e['scope'] not in SCOPE_COVERS[d['scope']]:
+                    continue
+                if d['scope'] == 'composed' and e['scope'] == 'alone' and r in dis:
                     continue
                 if set(lst(e['tags'])) & (REQ_ALL | REQ_IMPL[f]) and r not in reach[i]:
-                    errs.append(f'{i}: does not rest on {r} ({f}, tagged {e["tags"]})')
+                    errs.append(f'{i}: does not rest on {r} ({f}, scope {e["scope"]}, tagged {e["tags"]})')
     return errs, by_id, computed
 
 
