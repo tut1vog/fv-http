@@ -1513,7 +1513,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
 | `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
 
-## 32. Profile 符合性 PC（PC01–PC90）
+## 32. Profile 符合性 PC（PC01–PC100）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
