@@ -16,6 +16,8 @@ dune build $(for f in theories/PS*.v; do echo "./${f%.v}.vo"; done)
 python3 scripts/ps-freeze.py --check
 # PS-III-F07: the PS-III core definitions and statements are frozen too.
 python3 scripts/ps-freeze.py --set iii --check
+# PS-IV-FINAL-10: and the PS-IV core definitions and statements.
+python3 scripts/ps-freeze.py --set iv --check
 tmp=$(mktemp -d)
 {
   echo "From FvHttp Require $(for f in theories/PS*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
@@ -36,10 +38,10 @@ while IFS= read -r m; do
   got=$(count_decls $files)
   [ "$got" = "$want" ] || { echo "error: $doc: ps-count for $files says $want, found $got" >&2; exit 1; }
   markers=$((markers + 1))
-done < <(grep -oHE '<!-- ps-count: [A-Za-z0-9 ]+ = [0-9]+ -->' docs/ps-v*.md docs/ps-ii.md docs/ps-iii.md)
+done < <(grep -oHE '<!-- ps-count: [A-Za-z0-9 ]+ = [0-9]+ -->' docs/ps-v*.md docs/ps-ii.md docs/ps-iii.md docs/ps-iv.md)
 [ "$markers" -ge 1 ] || { echo "error: no ps-count markers in docs/ps-*.md" >&2; exit 1; }
 total=$(count_decls $(for f in theories/PS*.v; do basename "${f%.v}"; done))
-grep -qE "<!-- ps-count: [A-Za-z0-9 ]+ = $total -->" docs/ps-v*.md docs/ps-ii.md docs/ps-iii.md ||
+grep -qE "<!-- ps-count: [A-Za-z0-9 ]+ = $total -->" docs/ps-v*.md docs/ps-ii.md docs/ps-iii.md docs/ps-iv.md ||
   { echo "error: no ps-count marker states the current total $total" >&2; exit 1; }
 echo "ps-count: $markers markers match, current total $total"
 check_closed "protocol-security" "$tmp/CheckPS.v" -R _build/default/theories FvHttp

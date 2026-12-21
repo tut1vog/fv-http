@@ -14,11 +14,15 @@ PS-III-F07 adds a second, independent set (`--set iii`): the PS-III core
 definitions and statements (docs/ps-iii.md), written to
 docs/ps-iii-freeze.txt.  The PS-II set and its file are unchanged.
 
+PS-IV-FINAL-10 adds a third, independent set (`--set iv`): the PS-IV core
+definitions and statements (docs/ps-iv.md), written to
+docs/ps-iv-freeze.txt.  The PS-II and PS-III sets are unchanged.
+
 Run inside `nix develop` after building theories/PS*.v.  Usage:
-  scripts/ps-freeze.py [--set ii|iii]            print the manifest
-  scripts/ps-freeze.py [--set ii|iii] --write    regenerate the frozen file (a
+  scripts/ps-freeze.py [--set ii|iii|iv]         print the manifest
+  scripts/ps-freeze.py [--set ii|iii|iv] --write regenerate the frozen file (a
                                                  deliberate, documented unfreeze)
-  scripts/ps-freeze.py [--set ii|iii] --check    compare with the frozen manifest
+  scripts/ps-freeze.py [--set ii|iii|iv] --check compare with the frozen manifest
 """
 import hashlib, pathlib, re, subprocess, sys, tempfile
 
@@ -27,8 +31,8 @@ args = sys.argv[1:]
 SET = "ii"
 if args[:1] == ["--set"]:
     SET, args = args[1], args[2:]
-if SET not in ("ii", "iii"):
-    sys.exit("error: --set ii or --set iii")
+if SET not in ("ii", "iii", "iv"):
+    sys.exit("error: --set ii, --set iii or --set iv")
 D_II = {
     "PSDefs": "AcceptDiff BoundaryAmb SemDiff StreamIncomparable CoAcceptUnique Below",
     "PSH1": "h1 Covered",
@@ -65,12 +69,30 @@ T_III = {
     "PSWlp": "preserve_iff_wlp establish_iff_wlp wlp_greatest weakest_unique wlp_anti_T wlp_comp wlp_rchain wlp_disabled wp_comp_strict empty_hop_policy wlp_norm_strict wlp_host_chain inherits_wlp box_wlp contract_stronger_than_impl",
     "PSStream": "policypres_iff_streampre spre_greatest spre_unique policypres_iff_forall_spre integ_streampre decomp_iff decomp_on_iff decomp_needs_nil decomp_needs_app streampre_map complete_iff streampre_prefix_iff prefix_not_decomp prefix_not_necessary host_stream_pre host_stream_complete host_stream_instances method_not_field_expr",
 }
+D_IV = {
+    "PSCross": "pclass layer verdict guarantee Holds CoAgree CrossAgree AllAcc NonEmpty Sub h1_read cobs_h1 pos_h1 h2_read h3_read cobs_h2 RealH1 RealH2 RealS",
+    "PSFrame": "OnlyRejects h2_frames_read h2_units_read h2_stream_read h2_scan_read h3_frames_read h3_scan_base h2_full h3_full",
+    "PSSplit": "H3Piece H3Split RealF",
+    "PSIdent": "AtLeastOnce CompleteRecv ExactlyOnce",
+    "PSTrans": "TGuar TReal rd_h1 DomH2 RelH2 RealH3 fwd_src trans_hop FwdW",
+}
+T_IV = {
+    "PSCross": "coagree_map sub_coagree sub_allacc sub_nonempty sub_cross h1_cobs_coagree h1_pos_coagree h2_id_coagree h2_cobs_coagree h2_length h3_sub_h2 h3_id_coagree h3_length h3_h2_cross downgrade_cobs factor_expressible h1_boundary_unrep h2_stream_unrep h2_authority_unrep common_instance h3_not_above_h2_delivery",
+    "PSFrame": "const_coagree only_rejects_coagree h1_below_lenient h1_rest_coagree h2_frames_only_rejects h2_frames_coagree h2_units_coagree h2_stream_coagree h2_scan_coagree h2_frames_consumed h2_frames_declared h3_scan_end_free h3_frames_only_rejects h3_frames_coagree h3_frames_consumed h2_full_coagree h3_full_coagree h2_demo_ok h3_demo_ok",
+    "PSSplit": "h3_split_exists h3_split_exact h3_split_unique h3_bytes_coagree h3_width_unrep",
+    "PSIdent": "msafe_exact_footprint msafe_exactly_once msafe_not_delivery msafe_not_complete once_complete_not_msafe h1_ident_k3 h1_ident h2_ident h2_claim_is_sid h3_ident_obs h2_reach_ident h3_reach_ident h1_ident_nonempty h2_ident_nonempty h3_ident_nonempty",
+    "PSTrans": "tguar_conj tguar_dom h2_h1_guar h2_h1_real h2_h1_content h3_h1_guar target_origin_verbatim target_checked_vchar target_absolute_differs sp_path_contract h1_host_single h2_h1_host fwd_src_sound fwd_src_sorted h2_h1_positional trans_hop_integ trans_hop_complete trans_then h2_h1_nonempty",
+    "PSClaims": "h3_h1_nonempty frames_not_content",
+}
 if SET == "ii":
     FROZEN, D, T, NAME, DOC, TITLE = root / "docs" / "ps-ii-freeze.txt", D_II, T_II, "PS-II", "docs/ps-ii.md", "PS-II — Frozen (PS-II-F05)"
     FLAG = ""
-else:
+elif SET == "iii":
     FROZEN, D, T, NAME, DOC, TITLE = root / "docs" / "ps-iii-freeze.txt", D_III, T_III, "PS-III", "docs/ps-iii.md", "PS-III — Frozen (PS-III-F07)"
     FLAG = " --set iii"
+else:
+    FROZEN, D, T, NAME, DOC, TITLE = root / "docs" / "ps-iv-freeze.txt", D_IV, T_IV, "PS-IV", "docs/ps-iv.md", "PS-IV — Frozen (PS-IV-FINAL-10)"
+    FLAG = " --set iv"
 DEFS = [(m + "." + n, "core definition") for m, ns in D.items() for n in ns.split()]
 THMS = [m + "." + n for m, ns in T.items() for n in ns.split()]
 FOLLOW = re.compile(r"^PS[A-Za-z0-9]*\.")
