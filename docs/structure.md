@@ -359,6 +359,7 @@
 | `docs/p3-v2.md` | P3-II-A 阶段报告（P3-F01、P311–P320）：行为精化、普通前向模拟不足、保持事件的模拟、前缀与完整观察、内部停顿、包含与模拟的关系、嵌入上的保持范围、假设审计 |
 | `theories/P3Inc.v` | P322–P328、P330：增量语义（`ist`、`icfg`、`iev`、`IStep`、`IInit`）；视图 `view`；增量运行与观察 `IRun`、`IObs`、`IPRun`、`IPObs`；字节核算 `ISuffix`、`Accounted`、`accounted_inv`；增量契约 `IStable`；`inc_complete`、`inc_sound`、`inc_iff`、`seg_indep`；反例 `onebyte`、`seg_dep`；`istable_necessary`；`wait_only`、`irun_terminal`、`ended_incomplete`；汇总 `p3_iib_baseline` |
 | `implementations/nginx/bridge/P3LifeBridge.v` | P329：P3 增量语义与 `ImplLifecycle.lstep` 的对应 `inc_to_life`、`life_to_inc`、`life_ended_iff`，`L_eof` 的差别 `life_eof_early`，汇总 `p3_life_baseline`；由 `scripts/check-p3.sh` 检查 |
+| `implementations/nginx/bridge/P3PCNgx.v` | P3-128：nginx 事件分类 `nio`，`ngx_impl_p3`、`ngx_impl_p3_iff`（`PCEvidNginx.ngx_impl_profile` 的 P3 读法）、`ngx_contract_p3`、`ngx_impl_vobs`、`ngx_impl_safe`；由 `scripts/check-p3.sh` 检查 |
 | `docs/p3-v3.md` | P3-II-B 阶段报告（P321–P330）：已有增量语义审计、增量事件与观察、字节核算、完整与增量观察的包含方向、分段一致性的条件与反例、等待与终止、与 `lstep` 的对应、保守扩展汇总 |
 | `theories/P3Stable.v` | P3-F02、P333–P336（与 PES-F02 共用）：`OutputDet`、`NextDet`、`Total`、`FutureDet`、`GraphOf`；未来观察 `FutLe`、`PFutLe`、`FutEq`；三档稳定性 `OStable`、`SStable`、`FStable`、`PFStable`；`fstable_inc_iff`、`pfstable_inc_psound`；反例 `stuck`、`fork`、`twins`、`twoout`、`drift`、`early_read` |
 | `theories/P3Contract.v` | P332、P337–P340：有状态实现契约 `SImplContract`；视图上的 `VTLe` 与 `tle_inc_lift`；`sle_tle`（`StructOrder.SLe` 与 `ObsLeBy TLe`）；嵌入上的保守性 `fstable_embedded`、`contract_scontract`、`ext_contract_scontract`；汇总 `p3_iic_baseline` |
@@ -374,6 +375,7 @@
 | `docs/p3-v11.md` | P3-III-C2-B（P391–P400）：响应方向组件：ES 响应对象审计（含 `kp`），以请求上下文为参数的读取器，写出方，字节核算与生命周期，写出方与读取器的联合不变量，`RdOnline` 与 `c_ef` 的推导，RFC 实例，适用域与待证义务 |
 | `docs/p3-v12.md` | P3-F07 编号规则（P3-101 起，P400 = P3-100）与 P3-III-D2（P3-101–P3-110）：同步与异步分解的差异，异步分解 `ADecomp`，隐藏与可见观察，异步系统精化，轨迹与 `KBy` 在带缓冲组合下的保持，同步特例与非空实例，适用域与待证义务 |
 | `docs/p3-v13.md` | P3-F08 与 P3-III-D3（P3-111–P3-120）：`VObs` 的顺序信息损失，事件观察接口审计，顺序观察 `OObs` 与观察层次，反向恢复条件，保序条件与顺序合同，异步系统精化到顺序观察的迁移，前缀封闭安全性质，适用域与待证义务 |
+| `docs/p3-v14.md` | P3-IV-A（P3-121–P3-130）：PC 实现证据接入 Profile 3.0：PC 证据接口审计，适配 `lsp`，可达对应，环境域上的顺序包含，`ConformsOn` 与顺序包含的等价，`Evidence` 入口，有限前缀范围，合成与 nginx 实例，证据等级与待证义务 |
 | `theories/P3Audit.v` | P3-F04 辅助引理：`sobsLeBy_eq_iff`、`resp_eq`、`seq_mono_by_eq`、`sobsle_not_stepsim`，汇总 `p3_audit_baseline` |
 | `theories/P3System.v` | P3-III-B（P351–P360）：适用范围 `Scoped`，三种关系，参数化组件契约 `Refines`，系统分解合同 `SDecomp`、接口合同 `IContract`，系统精化 `system_refines`，终态版本与前缀关系，非空实例 `sys_inst` 与独立性，汇总 `p3_system_baseline` |
 | `theories/P3Own.v` | P3-F06：状态独立 `Indep`、联合单射 `JointInj`、严格所有权 `StrictOwn` 与行为分解的关系，有限模型，汇总 `p3_own_baseline` |
@@ -384,6 +386,7 @@
 | `theories/P3Resp.v` | P3-III-C2-B（P391–P400）：输入 `rin`、输出 `rout`、状态 `rst`，读取器 `RdP`、写出方 `WrP`、系统参考 `QR`，核算 `rd_account`，生命周期 `stop_silent`、`eof_persist`，联合不变量 `resp_ajinv` 与 `resp_system`，参考读取器 `RdRef`、`online_of_ref`、`online_of_components`，提前响应 `ERef`、`ef_of_component`，反例 `ref_needs_real`、`stable_not_necessary`、`ef_needs_real`，RFC 实例 `rfc_system`、`rfc_reads`，汇总 `p3_resp_baseline` |
 | `theories/P3ADec.v` | P3-III-D2（P3-101–P3-110）：隐藏 `HStep`/`hide`、可见观察 `VObs`，异步分解 `ADecomp`、`adec_stepsim`、`adec_inv`、`adec_obsfwdsim`，系统精化 `async_system_refines`、`async_system_trace`、`async_system_kinds`，调度 `ASched` 与 `aseq_trace_mono`、`aseq_by`，同步特例 `sdec_adec`，反例 `sync_not_aseq`、`ainit_needed`、`aseq_resp_needed`，实例 `cut_inst`，汇总 `p3_adec_baseline` |
 | `theories/P3Ord.v` | P3-F08、P3-III-D3（P3-111–P3-120）：`ev1`/`oev`、顺序观察 `OObs`/`OObsLe`、投影 `oobsle_vobsle`、`OClosed`，INV 桥 `obsfwd_oobs`，顺序合同 `OHStep`/`ohide`、`OrdDec`，系统定理 `async_system_oobs`、`async_system_otrace`，安全迁移 `SafeO`、`safeo_transfer`，FIFO 实例 `FF`、`cut_fifo`，反例 `vobs_loses_order`、`hide_not_ordered`、`oobs_not_sobs`，汇总 `p3_ord_baseline` |
+| `theories/P3PC.v` | P3-IV-A（P3-121–P3-130）：适配 `evio`/`lsp`，可达对应 `lsp_reach`，`oobs_fintrace`，环境域 `OObsOn`/`OObsLeOn`，`conforms_oobs`、`conforms_iff_oobs`、`oobson_prefix`，入口 `evidence_oobs`、`evidence_safe`，合成实例 `q_evidence`、`q_inst`，汇总 `p3_pc_baseline` |
 | `docs/p3-composition-audit.md` | P3-F04：精化关系组合性矩阵、三个组合定理的准确前提、组合证明义务、四个反例的范围、能支持与不能支持的系统级声明 |
 | `docs/p3-f001-review.md` | P3-R01–R07：F001 专项审查的 P3 部分：v1、v2、P3 对象比较，覆盖层次，稳定性与契约前提，责任边界，证据地位，F001-G1–G4 评价，入口文档声明审计 |
 | `docs/f001-joint-review.md` | P3-F05：F001 联合审查归档：两份独立报告（P3、PES）的分层汇总、结论差异的解释、已证与未证的区分、实现证据缺口、冻结版本影响、后续义务归属 |
