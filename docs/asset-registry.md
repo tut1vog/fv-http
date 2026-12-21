@@ -10,15 +10,20 @@
 | --- | --- | --- |
 | [`registry/schema.json`](../registry/schema.json) | 机器可读 Schema：必填与可选字段、全部枚举及其含义、证据体系、审计脚本的覆盖范围、扩展规则 | 人工；改动需要提升 `ar-schema/N` |
 | [`registry/assets.json`](../registry/assets.json) | 登记表（JSON，标准库即可解析） | 人工维护，`scripts/ar-new.py` 生成骨架 |
-| [`registry/evidence/ar-local.json`](../registry/evidence/ar-local.json) | 机器证据：`Check`、`Print Assumptions`、`rocqchk` 的结果 | `scripts/ar-collect.py --write` 生成，不手改 |
+| [`registry/evidence/ar-local.json`](../registry/evidence/ar-local.json) | 机器证据：`Check`、`Print Assumptions`、`rocqchk` 的结果；每条的依赖与输入指纹；陈述的定义展开图；历次采集的摘要（`history`） | `scripts/ar-collect.py --write` 生成，不手改 |
+| [`registry/evidence/ci-runs.json`](../registry/evidence/ci-runs.json) | 从 GitHub API 读回的 CI 作业记录：作业名、提交、结论、所检查的对象及其文件哈希 | `scripts/ar-ci.py add` 生成，`ar-ci.py check` 复核，不手改 |
+| [`registry/graph/semantic.json`](../registry/graph/semantic.json) | 依赖图的语义层（AR-II）：外部对象、未证明的假设、独立证据及其边，每项引用已有文档原文 | 人工；`scripts/ar-graph.py check` 核对 |
+| [`registry/graph/trust-base.json`](../registry/graph/trust-base.json) | 每条资产的八个问题的机器答案（AR-II） | `scripts/ar-graph.py write` 生成，不手改 |
 | `scripts/ar_rocq.py` | Rocq 源码扫描：分句、Section/Module 跟踪、声明定位、陈述的机械读法 | — |
 | `scripts/ar-check.py` | 一致性检查与覆盖率报告（`--report`） | — |
 | `scripts/test_ar_check.py` | 正常数据通过、故意破坏的数据被拒绝的回归测试 | — |
 | `scripts/ar-collect.py` | 在 `nix develop` 中运行 Rocq 采集机器证据（`--write` / `--check`） | — |
 | `scripts/ar-new.py` | 新条目骨架：机械字段从源码读出，其余一律 `UNKNOWN` | — |
 | `scripts/ar-audit.py` | AR01 现有索引盘点与重复统计 | — |
+| `scripts/ar-ci.py` | CI 作业记录的采集与复核 | — |
+| `scripts/ar-graph.py`、`scripts/test_ar_graph.py` | 依赖图、可信基摘要、统计表（`check` / `write` / `explain`）及其回归测试，见 [`ar-ii.md`](ar-ii.md) | — |
 
-`make check-ar` 运行校验器与回归测试；它们只用 Python 标准库，不需要 Rocq。CI 的 `asset-registry` 任务运行同样的两条命令；`audit` 任务中的 `ar-collect.py --check` 用 Rocq 重新采集机器证据，与登记的证据文件比较。
+`make check-ar` 运行校验器、依赖图校验与两组回归测试；它们只用 Python 标准库，不需要 Rocq。CI 的 `asset-registry` 任务运行同样的命令，并用 `ar-ci.py check` 向 GitHub API 复核 CI 作业记录；`audit` 任务中的 `ar-collect.py --check` 用 Rocq 重新采集机器证据，与登记的证据文件比较。
 
 ## 1. 单一事实来源原则
 
@@ -62,16 +67,17 @@
 | 维度 | 取值 | 需要的证据 |
 | --- | --- | --- |
 | `source` | `QED`、`DEFINED`、`BODY`、`ADMITTED`、`ABORTED`、`UNKNOWN` | 校验器从源码读出证明结束句并比较 |
-| `compile` | `PASSED`、`FAILED`、`NOT_RUN`、`UNKNOWN` | `PASSED`/`FAILED` 需要 `ar-local`（机器证据中有该条目的 `Check` 结果）或 `ci-run`（GitHub Actions 的作业链接与提交） |
+| `compile` | `PASSED`、`FAILED`、`NOT_RUN`、`UNKNOWN` | `PASSED`/`FAILED` 需要 FRESH 的 `ar-local`（机器证据中有该条目的 `Check` 结果），或 FRESH 的 `CI_VERIFIED` `ci-run`（作业结论 success 只给 PASSED，failure 只给 FAILED） |
 | `kernel` | `CHECKED`、`FAILED`、`NOT_RUN`、`UNKNOWN` | `CHECKED` 只认 `ar-local` 中 `rocqchk`（独立检查器）对该模块的成功记录，且要求 `compile = PASSED` |
-| `assumptions` | `CLOSED`、`AXIOMS`、`NOT_AUDITED`、`UNKNOWN` | `CLOSED`/`AXIOMS` 需要 `ar-local` 或 `ci-run`；`AXIOMS` 的列表必须与 `Print Assumptions` 的输出相同 |
+| `assumptions` | `CLOSED`、`AXIOMS`、`NOT_AUDITED`、`UNKNOWN` | `CLOSED`/`AXIOMS` 需要 FRESH 的 `ar-local`（CI 作业的结论不说明公理，不能支持它们）；`AXIOMS` 的列表必须与 `Print Assumptions` 的输出相同 |
 
 规则：
 
 - **Qed 不等于审计。** `source = QED` 只说明源码。文档、源码或审计脚本（`kind: script`）都不能单独支持 `PASSED`、`CHECKED`、`CLOSED`；脚本证据只作补充，校验器核对该脚本确实覆盖这个文件或这条名字（`schema.json` 的 `audit_scripts`：按文件模式、显式 `Print Assumptions` 行或清单）。
 - `compile = PASSED` 时 rocq 在 `Qed` 处已由内核检查了证明项；`kernel = CHECKED` 另外表示 `rocqchk` 从 `.vo` 重新检查了一遍，并给出整体的上下文摘要（公理、type-in-type、不安全不动点、假定正性），记录在机器证据的 `rocqchk.summary`。
 - 机器证据里有、而登记表写得更保守（例如 `UNKNOWN`）时，校验器只警告；登记表写得比证据强时报错。
-- 机器证据采集后源码又改动（`source_sha256` 不同）时，校验器警告，提示重新运行 `ar-collect.py --write`；陈述本身改变则直接报错（第 3 节）。
+- **CI 证据（AR-F01）。** `ci-run` 引用必须写明 `verification`：`CI_REFERENCED` 只是指针，不支持任何状态；`CI_VERIFIED` 必须带 `job_id`，且 `job`、`commit`、`url`、`conclusion`、`object` 与 `ci-runs.json` 中的记录一致，条目源文件在作业检查的对象之内。校验器不联网，只信记录；记录由 `ar-ci.py check` 在有网络时向 GitHub API 复核。
+- **新鲜度（AR-F02）。** 每条本地证据记有它的输入（传递依赖所在的全部仓库源文件与 `flake.lock`）及其合成指纹；CI 记录记有对象中每个文件的哈希。与当前文件一致为 `FRESH`，不一致为 `STALE`，无从比较为 `UNKNOWN`。只有 FRESH 的证据能支持强状态；STALE 时校验器报错，提示重新运行 `ar-collect.py --write` 或记录新的 CI 作业。旧结果保留在 `ar-local.json` 的 `history` 中，是否仍可被当前版本引用由指纹判断。陈述本身改变则直接报错（第 3 节）。
 
 ## 5. 可信前提（AR06）
 

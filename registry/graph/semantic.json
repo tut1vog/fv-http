@@ -1,0 +1,783 @@
+{
+ "schema": "ar-graph-semantic/1",
+ "note": "AR-II 人工登记的语义层（docs/ar-ii.md）：外部对象、未证明的对应假设、外部证据，以及它们与 Rocq 定义之间的边。每个节点与每条边都引用已有文档中的原文（source.path 中必须出现 source.key）；本文件不建立新的语义关系，只登记各研究线已经写下的关系。证明依赖、陈述依赖、显式前提与公理只来自机器证据与登记表，这里不得出现。",
+ "nodes": [
+  {
+   "id": "X:RFC9112",
+   "kind": "ARTIFACT",
+   "label": "RFC 9112 HTTP/1.1 报文语法与分帧",
+   "version": "RFC 9112 (STD 99, 2022-06)",
+   "source": {
+    "path": "evidence/ev/sources.json",
+    "key": "RFC 9112（STD 99）"
+   }
+  },
+  {
+   "id": "X:smuggling",
+   "kind": "ARTIFACT",
+   "label": "文献与公告中的请求走私概念（K3 所刻画的对象）",
+   "version": "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）",
+   "source": {
+    "path": "docs/smuggling-taxonomy.md",
+    "key": "走私"
+   }
+  },
+  {
+   "id": "X:nginx-1.31.10:parse_request_line",
+   "kind": "ARTIFACT",
+   "label": "nginx ngx_http_parse_request_line（C）",
+   "version": "nginx 1.31.10",
+   "source": {
+    "path": "docs/impl-closure-map.tsv",
+    "key": "ngx_http_parse_request_line-proof-1.31.10"
+   }
+  },
+  {
+   "id": "X:nginx-1.31.10",
+   "kind": "ARTIFACT",
+   "label": "nginx 反向代理（默认配置 T9）",
+   "version": "nginx 1.31.10",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "1.31.10（GitHub 标签 release-1.31.10"
+   }
+  },
+  {
+   "id": "X:apache-httpd-2.4.72",
+   "kind": "ARTIFACT",
+   "label": "Apache httpd 前端写出器",
+   "version": "Apache httpd 2.4.72",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "Apache httpd 2.4.72"
+   }
+  },
+  {
+   "id": "X:pingora-0.9.1",
+   "kind": "ARTIFACT",
+   "label": "Pingora 读请求与写上游",
+   "version": "Pingora 0.9.1",
+   "source": {
+    "path": "evidence/ev/remediation.json",
+    "key": "Pingora 0.9.1"
+   }
+  },
+  {
+   "id": "X:front-writers",
+   "kind": "ARTIFACT",
+   "label": "真实前端写出器（nginx、HAProxy、Pingora 等）",
+   "version": "各 profile 文档写明的版本与配置",
+   "source": {
+    "path": "docs/trusted-base.md",
+    "key": "写出类已证明在 `qw_ok` 内"
+   }
+  },
+  {
+   "id": "X:vst-toolchain",
+   "kind": "ARTIFACT",
+   "label": "代码层工具链",
+   "version": "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "代码层 Rocq 9.1.1、VST 2.17、CompCert 3.18"
+   }
+  },
+  {
+   "id": "A:RFC-FIDELITY",
+   "kind": "ASSUMPTION",
+   "cls": "MODEL_SEMANTICS",
+   "status": "ASSUMED",
+   "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "规约忠实于 RFC"
+   }
+  },
+  {
+   "id": "A:O9",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "真实接收方在被比较输入上的读法等于某个 RFC profile 的 Req（外部义务 O9）",
+   "source": {
+    "path": "evidence/ev/theorems.json",
+    "key": "外部义务 O9"
+   }
+  },
+  {
+   "id": "A:K3-IS-SMUGGLING",
+   "kind": "ASSUMPTION",
+   "cls": "SPEC_INTERPRETATION",
+   "status": "ASSUMED",
+   "label": "K3 就是走私：写方意图可观察（A1），外部证据的编码与归约是人工的",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "K3 就是走私"
+   }
+  },
+  {
+   "id": "A:EXTRACTION-TCB",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "OCaml 抽取与运行时（使用抽取出的解析器时）",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "OCaml 抽取和运行时属于可信基"
+   }
+  },
+  {
+   "id": "A:WRITER-CLASS",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "真实写出器属于写出类 qw_ok",
+   "source": {
+    "path": "docs/trusted-base.md",
+    "key": "真实写出器属于写出类"
+   }
+  },
+  {
+   "id": "A:AP-WRITER-CLASS",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "真实 Apache 写出器属于 ap_front（只读源码）",
+   "source": {
+    "path": "scripts/legacy-proof-manifest.txt",
+    "key": "writer L1; reader spec"
+   }
+  },
+  {
+   "id": "A:PINGORA-SCOPE",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "Pingora 模型只有读请求与写上游，不含会话复用、排空与缓存路径",
+   "source": {
+    "path": "evidence/ev/remediation.json",
+    "key": "不含会话复用、排空与缓存路径"
+   }
+  },
+  {
+   "id": "A:NGX-CALLEE-CONTRACTS",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "VST 证明中被调方的理想合同（67 个，41 个没有证明）",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "67 个被调理想合同作为假设"
+   }
+  },
+  {
+   "id": "A:NGX-SHIM-LAYOUT",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "统一 shim 与真实 nginx 结构体布局的对应（UL04）",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "统一 shim 与真实 nginx 结构体布局的对应（UL04）"
+   }
+  },
+  {
+   "id": "A:COMPCERT-ABI",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "CompCert 配置 arm64-macosx 与 x86_64 Linux 部署的 ABI 对应",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "与 x86_64 Linux 部署的 ABI 对应未论证"
+   }
+  },
+  {
+   "id": "A:NGX-SOURCE-VERSION",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "单元的 C 就是 nginx 1.31.10 的源码（三个源文件哈希核对，其余为手写副本）",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "其余单元的 C 是手写副本"
+   }
+  },
+  {
+   "id": "A:NGX-BRIDGE-SHARED-SOURCE",
+   "kind": "ASSUMPTION",
+   "cls": "IMPL_CORRESPONDENCE",
+   "status": "ASSUMED",
+   "label": "VST 与桥接经共享源文件连接，不是同一证明项",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "VST 与主定理经共享源文件连接，不是同一证明项"
+   }
+  },
+  {
+   "id": "E:VALIDATION",
+   "kind": "EVIDENCE",
+   "ekind": "VALIDATION",
+   "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+   "source": {
+    "path": "docs/validation.md",
+    "key": "RFC 的 72 个报文示例全部通过"
+   }
+  },
+  {
+   "id": "E:SD-CODING",
+   "kind": "EVIDENCE",
+   "ekind": "MANUAL_CODING",
+   "label": "类别属性的人工编码与归约（SD-L 的 L1、L2）",
+   "source": {
+    "path": "docs/smuggling-evidence-levels.md",
+    "key": "人工编码"
+   }
+  },
+  {
+   "id": "E:AP-SOURCE-READING",
+   "kind": "EVIDENCE",
+   "ekind": "SOURCE_READING",
+   "label": "Apache 写出器模型由读源码得来",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "`ApachePair.ap_fwd`，读源码"
+   }
+  },
+  {
+   "id": "E:WRITER-PROOFS",
+   "kind": "EVIDENCE",
+   "ekind": "MODEL_PROOF",
+   "label": "nginx、HAProxy、Pingora 的写出器模型在 qw_ok 内（Legacy.rfc_pair_full）；真实写出器属于写出类：nginx 默认配置 L4，其余 L1",
+   "source": {
+    "path": "docs/trusted-base.md",
+    "key": "Legacy.rfc_pair_full"
+   }
+  },
+  {
+   "id": "E:EV-F-PG-04",
+   "kind": "EVIDENCE",
+   "ekind": "EV_FACT",
+   "label": "EV 外部事实 F-PG-04（Pingora 公告）",
+   "source": {
+    "path": "evidence/ev/facts.json",
+    "key": "F-PG-04"
+   }
+  },
+  {
+   "id": "E:EV-F-PG-11",
+   "kind": "EVIDENCE",
+   "ekind": "EV_FACT",
+   "label": "EV 外部事实 F-PG-11（Pingora 修复提交）",
+   "source": {
+    "path": "evidence/ev/facts-2.json",
+    "key": "F-PG-11"
+   }
+  },
+  {
+   "id": "E:NGX-DIFFTEST",
+   "kind": "EVIDENCE",
+   "ekind": "DIFF_TEST",
+   "label": "桥接前的差分测试（bridge-difftest，数十万次随机输入）",
+   "source": {
+    "path": "docs/nginx-bridge.md",
+    "key": "差分测试"
+   }
+  },
+  {
+   "id": "E:NGX-SRC-HASH",
+   "kind": "EVIDENCE",
+   "ekind": "VERSION_RECORD",
+   "label": "单元 result.json 记录的上游 ngx_http_parse.c（nginx 1.31.10）sha256：标识上游版本；该单元的 C 是手写副本，与原函数一致只有差分测试（implementation-2.json R3c）",
+   "source": {
+    "path": "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/result.json",
+    "key": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+   }
+  },
+  {
+   "id": "X:pingora-0.5.0",
+   "kind": "ARTIFACT",
+   "label": "Pingora 0.5.0（CVE-2025-4366 的修复版本；之前的版本受影响）",
+   "version": "affected < 0.5.0; fixed 0.5.0",
+   "source": {
+    "path": "evidence/ev/facts.json",
+    "key": "受影响版本为 0.5.0 之前；修复版本为 0.5.0"
+   }
+  },
+  {
+   "id": "X:pingora-fda3317",
+   "kind": "ARTIFACT",
+   "label": "Pingora 修复提交 fda3317",
+   "version": "fda3317ec822678564d641e7cf1c9b77ee3759ff",
+   "source": {
+    "path": "evidence/ev/facts.json",
+    "key": "fda3317ec822678564d641e7cf1c9b77ee3759ff"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "from": "FvHttp.Spec.Req",
+   "to": "X:RFC9112",
+   "type": "MODELS",
+   "source": {
+    "path": "docs/theorems.md",
+    "key": "profile 关系 `Req`"
+   }
+  },
+  {
+   "from": "FvHttp.Spec.Allowed",
+   "to": "X:RFC9112",
+   "type": "MODELS",
+   "source": {
+    "path": "docs/theorems.md",
+    "key": "RFC 关系 `Allowed`"
+   }
+  },
+  {
+   "from": "FvHttp.Exec.spec",
+   "to": "X:RFC9112",
+   "type": "MODELS",
+   "source": {
+    "path": "docs/theorems.md",
+    "key": "可执行解析器的输出都在 RFC 关系 `Allowed` 内"
+   }
+  },
+  {
+   "from": "FvHttp.Spec.Req",
+   "to": "A:RFC-FIDELITY",
+   "type": "ASSUMES_CORRESPONDENCE",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "规约忠实于 RFC"
+   }
+  },
+  {
+   "from": "FvHttp.Spec.Allowed",
+   "to": "A:RFC-FIDELITY",
+   "type": "ASSUMES_CORRESPONDENCE",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "规约忠实于 RFC"
+   }
+  },
+  {
+   "from": "FvHttp.Exec.spec",
+   "to": "A:RFC-FIDELITY",
+   "type": "ASSUMES_CORRESPONDENCE",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "规约忠实于 RFC"
+   }
+  },
+  {
+   "from": "A:RFC-FIDELITY",
+   "to": "E:VALIDATION",
+   "type": "SUPPORTED_BY",
+   "source": {
+    "path": "docs/validation.md",
+    "key": "目标是检查 Rocq 规约有没有如实说出 RFC 的意思"
+   }
+  },
+  {
+   "from": "A:RFC-FIDELITY",
+   "to": "X:RFC9112",
+   "type": "VALID_FOR_VERSION",
+   "source": {
+    "path": "docs/validation.md",
+    "key": "RFC"
+   },
+   "version": "RFC 9112 (STD 99, 2022-06)"
+  },
+  {
+   "from": "E:VALIDATION",
+   "to": "X:RFC9112",
+   "type": "VALID_FOR_VERSION",
+   "source": {
+    "path": "docs/validation.md",
+    "key": "RFC"
+   },
+   "version": "RFC 9112 (STD 99, 2022-06)"
+  },
+  {
+   "from": "FvHttp.SDSpec.SmugglingFree",
+   "to": "X:smuggling",
+   "type": "MODELS",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "K3 就是走私"
+   }
+  },
+  {
+   "from": "FvHttp.SDAudit.BoundaryViolation",
+   "to": "X:smuggling",
+   "type": "MODELS",
+   "source": {
+    "path": "docs/theorems.md",
+    "key": "`BoundaryViolation`"
+   }
+  },
+  {
+   "from": "FvHttp.SDSpec.SmugglingFree",
+   "to": "A:K3-IS-SMUGGLING",
+   "type": "ASSUMES_CORRESPONDENCE",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "K3 就是走私"
+   }
+  },
+  {
+   "from": "FvHttp.SDAudit.BoundaryViolation",
+   "to": "A:K3-IS-SMUGGLING",
+   "type": "ASSUMES_CORRESPONDENCE",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "K3 就是走私"
+   }
+  },
+  {
+   "from": "A:K3-IS-SMUGGLING",
+   "to": "E:SD-CODING",
+   "type": "SUPPORTED_BY",
+   "source": {
+    "path": "docs/smuggling-evidence-levels.md",
+    "key": "L1、L2 是人工判断"
+   }
+  },
+  {
+   "from": "A:K3-IS-SMUGGLING",
+   "to": "X:smuggling",
+   "type": "VALID_FOR_VERSION",
+   "source": {
+    "path": "docs/smuggling-taxonomy.md",
+    "key": "走私"
+   },
+   "version": "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+  },
+  {
+   "from": "FvHttp.NgxReqLine.ngx_reqline",
+   "to": "X:nginx-1.31.10:parse_request_line",
+   "type": "MODELS",
+   "source": {
+    "path": "docs/impl-closure-map.tsv",
+    "key": "NgxReqLine.ngx_reqline"
+   }
+  },
+  {
+   "from": "NginxFV.SpecRequestLine.parse",
+   "to": "X:nginx-1.31.10:parse_request_line",
+   "type": "MODELS",
+   "source": {
+    "path": "docs/impl-closure-map.tsv",
+    "key": "SpecRequestLine.v"
+   }
+  },
+  {
+   "from": "X:nginx-1.31.10:parse_request_line",
+   "to": "NginxFV.SpecRequestLine.parse",
+   "type": "REFINES",
+   "source": {
+    "path": "docs/impl-closure-map.tsv",
+    "key": "Verif_request_line.body_ngx_http_parse_request_line"
+   },
+   "proved_by": "AR-IMPL-0004",
+   "conditional_on": [
+    "A:NGX-CALLEE-CONTRACTS",
+    "A:COMPCERT-ABI",
+    "A:NGX-SOURCE-VERSION",
+    "A:NGX-SHIM-LAYOUT"
+   ]
+  },
+  {
+   "from": "NginxFV.SpecRequestLine.parse",
+   "to": "FvHttp.NgxReqLine.ngx_reqline",
+   "type": "REFINES",
+   "source": {
+    "path": "docs/impl-closure-map.tsv",
+    "key": "BridgeReqLine.reqline_bridge"
+   },
+   "proved_by": "AR-IMPL-0002",
+   "conditional_on": [
+    "A:NGX-BRIDGE-SHARED-SOURCE"
+   ]
+  },
+  {
+   "from": "FvHttp.NgxReqLine.ngx_reqline",
+   "to": "FvHttp.NgxReqLine.NgxRL",
+   "type": "REFINES",
+   "source": {
+    "path": "docs/theorems.md",
+    "key": "nginx 请求行、头部、chunked 的函数模型与 profile 关系精确对应"
+   },
+   "proved_by": "AR-IMPL-0001"
+  },
+  {
+   "from": "X:nginx-1.31.10:parse_request_line",
+   "to": "A:NGX-SOURCE-VERSION",
+   "type": "ASSUMES_CORRESPONDENCE",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "其余单元的 C 是手写副本"
+   }
+  },
+  {
+   "from": "A:NGX-SOURCE-VERSION",
+   "to": "E:NGX-SRC-HASH",
+   "type": "SUPPORTED_BY",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "tools/nginx-src.sha256"
+   }
+  },
+  {
+   "from": "A:NGX-SOURCE-VERSION",
+   "to": "X:nginx-1.31.10",
+   "type": "VALID_FOR_VERSION",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "1.31.10"
+   },
+   "version": "nginx 1.31.10"
+  },
+  {
+   "from": "A:NGX-BRIDGE-SHARED-SOURCE",
+   "to": "E:NGX-DIFFTEST",
+   "type": "SUPPORTED_BY",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "手写副本与原函数的一致只有差分测试"
+   }
+  },
+  {
+   "from": "A:NGX-CALLEE-CONTRACTS",
+   "to": "X:vst-toolchain",
+   "type": "VALID_FOR_VERSION",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "VST 2.17"
+   },
+   "version": "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+  },
+  {
+   "from": "A:COMPCERT-ABI",
+   "to": "X:vst-toolchain",
+   "type": "VALID_FOR_VERSION",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "CompCert 3.18"
+   },
+   "version": "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+  },
+  {
+   "from": "E:CI:156393054984",
+   "to": "X:vst-toolchain",
+   "type": "VALID_FOR_VERSION",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "VST 2.17"
+   },
+   "version": "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+  },
+  {
+   "from": "A:NGX-CALLEE-CONTRACTS",
+   "to": "E:CI:156393054984",
+   "type": "SUPPORTED_BY",
+   "source": {
+    "path": "registry/evidence/ci-runs.json",
+    "key": "156393054984"
+   },
+   "note": "CI 只说明在这些合同假设下证明通过，不说明合同成立"
+  },
+  {
+   "from": "FvHttp.ApachePair.ap_front",
+   "to": "X:apache-httpd-2.4.72",
+   "type": "MODELS",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "Apache httpd 2.4.72"
+   }
+  },
+  {
+   "from": "FvHttp.ApachePair.ap_front",
+   "to": "A:AP-WRITER-CLASS",
+   "type": "ASSUMES_CORRESPONDENCE",
+   "source": {
+    "path": "scripts/legacy-proof-manifest.txt",
+    "key": "writer L1; reader spec"
+   }
+  },
+  {
+   "from": "A:AP-WRITER-CLASS",
+   "to": "E:AP-SOURCE-READING",
+   "type": "SUPPORTED_BY",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "`ApachePair.ap_fwd`，读源码"
+   }
+  },
+  {
+   "from": "A:AP-WRITER-CLASS",
+   "to": "X:apache-httpd-2.4.72",
+   "type": "VALID_FOR_VERSION",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "Apache httpd 2.4.72"
+   },
+   "version": "Apache httpd 2.4.72"
+  },
+  {
+   "from": "FvHttp.ReqFwd.qw_ok",
+   "to": "X:front-writers",
+   "type": "MODELS",
+   "source": {
+    "path": "docs/trusted-base.md",
+    "key": "写出类已证明在 `qw_ok` 内"
+   }
+  },
+  {
+   "from": "FvHttp.ReqFwd.qw_ok",
+   "to": "A:WRITER-CLASS",
+   "type": "ASSUMES_CORRESPONDENCE",
+   "source": {
+    "path": "docs/trusted-base.md",
+    "key": "真实写出器属于写出类"
+   }
+  },
+  {
+   "from": "A:WRITER-CLASS",
+   "to": "E:WRITER-PROOFS",
+   "type": "SUPPORTED_BY",
+   "source": {
+    "path": "docs/trusted-base.md",
+    "key": "Legacy.rfc_pair_full"
+   }
+  },
+  {
+   "from": "FvHttp.ExpectTiming.be_sact",
+   "to": "X:pingora-0.9.1",
+   "type": "MODELS",
+   "source": {
+    "path": "evidence/ev/remediation.json",
+    "key": "Pingora 0.9.1"
+   }
+  },
+  {
+   "from": "FvHttp.ExpectTiming.be_sact",
+   "to": "A:PINGORA-SCOPE",
+   "type": "ASSUMES_CORRESPONDENCE",
+   "source": {
+    "path": "evidence/ev/remediation.json",
+    "key": "不含会话复用、排空与缓存路径"
+   }
+  },
+  {
+   "from": "A:PINGORA-SCOPE",
+   "to": "E:EV-F-PG-04",
+   "type": "SUPPORTED_BY",
+   "source": {
+    "path": "evidence/ev/remediation.json",
+    "key": "F-PG-04"
+   },
+   "note": "外部事实说明漏洞与修复存在，不说明模型覆盖了修复后的路径"
+  },
+  {
+   "from": "A:PINGORA-SCOPE",
+   "to": "E:EV-F-PG-11",
+   "type": "SUPPORTED_BY",
+   "source": {
+    "path": "evidence/ev/remediation.json",
+    "key": "F-PG-11"
+   }
+  },
+  {
+   "from": "A:PINGORA-SCOPE",
+   "to": "X:pingora-0.9.1",
+   "type": "VALID_FOR_VERSION",
+   "source": {
+    "path": "evidence/ev/remediation.json",
+    "key": "Pingora 0.9.1"
+   },
+   "version": "Pingora 0.9.1"
+  },
+  {
+   "from": "E:EV-F-PG-04",
+   "to": "X:pingora-0.5.0",
+   "type": "VALID_FOR_VERSION",
+   "version": "affected < 0.5.0; fixed 0.5.0",
+   "source": {
+    "path": "evidence/ev/facts.json",
+    "key": "受影响版本为 0.5.0 之前；修复版本为 0.5.0"
+   }
+  },
+  {
+   "from": "E:EV-F-PG-11",
+   "to": "X:pingora-fda3317",
+   "type": "VALID_FOR_VERSION",
+   "version": "fda3317ec822678564d641e7cf1c9b77ee3759ff",
+   "source": {
+    "path": "evidence/ev/facts-2.json",
+    "key": "SRC-PG-FDA3317"
+   }
+  },
+  {
+   "from": "E:NGX-SRC-HASH",
+   "to": "X:nginx-1.31.10",
+   "type": "VALID_FOR_VERSION",
+   "version": "nginx 1.31.10",
+   "source": {
+    "path": "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/result.json",
+    "key": "\"version\": \"1.31.10\""
+   }
+  },
+  {
+   "from": "A:NGX-SHIM-LAYOUT",
+   "to": "X:nginx-1.31.10",
+   "type": "VALID_FOR_VERSION",
+   "version": "nginx 1.31.10",
+   "source": {
+    "path": "evidence/ev/implementation-2.json",
+    "key": "统一 shim 与真实 nginx 结构体布局的对应（UL04）"
+   }
+  },
+  {
+   "from": "E:SD-CODING",
+   "to": "X:smuggling",
+   "type": "VALID_FOR_VERSION",
+   "version": "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）",
+   "source": {
+    "path": "docs/smuggling-evidence-levels.md",
+    "key": "人工编码"
+   }
+  },
+  {
+   "from": "A:WRITER-CLASS",
+   "to": "X:front-writers",
+   "type": "VALID_FOR_VERSION",
+   "version": "各 profile 文档写明的版本与配置",
+   "source": {
+    "path": "docs/trusted-base.md",
+    "key": "真实写出器属于写出类"
+   }
+  },
+  {
+   "from": "E:WRITER-PROOFS",
+   "to": "X:front-writers",
+   "type": "VALID_FOR_VERSION",
+   "version": "各 profile 文档写明的版本与配置",
+   "source": {
+    "path": "docs/trusted-base.md",
+    "key": "Legacy.rfc_pair_full"
+   }
+  },
+  {
+   "from": "E:AP-SOURCE-READING",
+   "to": "X:apache-httpd-2.4.72",
+   "type": "VALID_FOR_VERSION",
+   "version": "Apache httpd 2.4.72",
+   "source": {
+    "path": "docs/assurance.md",
+    "key": "Apache httpd 2.4.72"
+   }
+  }
+ ]
+}

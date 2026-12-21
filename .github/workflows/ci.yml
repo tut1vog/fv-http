@@ -161,8 +161,9 @@ jobs:
 
   # The proof asset registry (docs/asset-registry.md): schema, sources,
   # statements, statuses against the machine evidence, evidence levels
-  # against their own systems; and the checker's negative tests.  Python
-  # standard library only.  The machine evidence itself is collected again
+  # against their own systems; the CI evidence records against the GitHub
+  # API; the dependency graph (docs/ar-ii.md); and the negative tests.
+  # Python standard library only.  The machine evidence itself is collected again
   # with Rocq in the audit job (scripts/ar-collect.py --check).
   asset-registry:
     runs-on: ubuntu-latest
@@ -172,10 +173,20 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # ar-ci.py check lists the checked files at each recorded job's commit
       - name: Registry consistency and coverage report
         run: python3 scripts/ar-check.py --report | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Checker regression tests (intact and deliberately broken registry data)
         run: python3 scripts/test_ar_check.py
+      - name: CI evidence records against the GitHub API (AR-F01)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ar-ci.py check
+      - name: Trusted-premise dependency graph, trust-base summaries, generated statistics (AR-II)
+        run: python3 scripts/ar-graph.py check
+      - name: Dependency graph regression tests (broken graph data, no trust propagation)
+        run: python3 scripts/test_ar_graph.py
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:

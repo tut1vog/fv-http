@@ -136,8 +136,6 @@ class Checker:
                 continue
             self.entry(where, e)
         self.duplicates(entries)
-        if self.evidence:
-            self.evidence_freshness()
 
     def entry(self, w, e):
         S = self.schema
@@ -315,42 +313,150 @@ class Checker:
         return axioms
 
     def status_evidence(self, w, e, item, strong, local_yes, local_fail, local_only=False):
-        """A status in `strong` needs machine evidence that supports it."""
+        """A status in `strong` needs machine evidence that supports it, is
+        verified (not a bare CI reference) and is FRESH (AR-F01, AR-F02)."""
         st = item.get("status")
         refs = item.get("evidence", [])
         if not isinstance(refs, list):
             self.err(w, "evidence must be a list")
             return
-        kinds = set()
+        kinds, support = set(), set()
         for i, r in enumerate(refs):
-            if not self.keys(f"{w}.evidence[{i}]", r, self.schema["fields"]["evidence_ref"]):
+            wi = f"{w}.evidence[{i}]"
+            if not self.keys(wi, r, self.schema["fields"]["evidence_ref"]):
                 continue
-            if not self.enum(f"{w}.evidence[{i}].kind", r.get("kind"), "evidence_ref_kind"):
+            if not self.enum(f"{wi}.kind", r.get("kind"), "evidence_ref_kind"):
                 continue
             kinds.add(r["kind"])
             if r["kind"] == "ci-run":
-                if not URL_RE.match(r.get("url", "")) or not re.fullmatch(r"[0-9a-f]{7,40}", r.get("commit", "")):
-                    self.err(f"{w}.evidence[{i}]", "a ci-run needs a GitHub Actions url of tut1vog/fv-http and a commit")
+                if self.ci_ref(wi, e, r, st, strong):
+                    support.add("ci-run")
             elif r["kind"] == "doc":
                 if not r.get("path") or not os.path.exists(self.path(r["path"].split("#")[0])):
-                    self.err(f"{w}.evidence[{i}]", f"doc path {r.get('path')} does not exist")
+                    self.err(wi, f"doc path {r.get('path')} does not exist")
             elif r["kind"] == "script":
                 if r.get("script") not in self.schema["audit_scripts"] or not os.path.isfile(self.path(r["script"])):
-                    self.err(f"{w}.evidence[{i}]", f"script {r.get('script')} is not a registered audit script")
+                    self.err(wi, f"script {r.get('script')} is not a registered audit script")
             elif r["kind"] == "ar-local":
                 if self.evidence is None:
-                    self.err(f"{w}.evidence[{i}]", "ar-local cited, but the registry names no machine evidence")
+                    self.err(wi, "ar-local cited, but the registry names no machine evidence")
+                    continue
+                fr = self.local_freshness(e)
+                if fr == "FRESH":
+                    support.add("ar-local")
+                elif st in strong:
+                    self.err(wi, f"the machine evidence for {e.get('qualified_name')} is {fr}: it was obtained on other "
+                                 "sources and is history, not a current status (run scripts/ar-collect.py --write)")
         if st in strong:
-            machine = kinds & ({"ar-local"} if local_only else {"ar-local", "ci-run"})
-            if not machine:
-                self.err(w, f"{st} needs machine evidence ({'ar-local' if local_only else 'ar-local or ci-run'}); "
-                            "a Qed in the source or an audit script alone is not evidence of it")
+            allowed = {"ar-local"} if local_only else {"ar-local", "ci-run"}
+            if not (support & allowed):
+                self.err(w, f"{st} needs verified, FRESH machine evidence ({'ar-local' if local_only else 'ar-local or CI_VERIFIED ci-run'}); "
+                            "a Qed in the source, an audit script or a bare CI reference is not evidence of it")
             if "ar-local" in kinds:
                 ok = local_fail() if st == "FAILED" else local_yes()
                 if not ok:
                     self.err(w, f"{st} is not what registry/evidence/ar-local.json records for {e.get('qualified_name')}")
         elif st in ("NOT_RUN", "UNKNOWN", "NOT_AUDITED") and "ar-local" in kinds:
             self.err(w, f"{st} cites ar-local evidence; state what it shows instead")
+
+    # -- AR-F01: CI evidence ---------------------------------------------
+    def ci_runs(self):
+        if "ci_runs" not in self._cache:
+            try:
+                self._cache["ci_runs"] = {r["job_id"]: r for r in self.json("registry/evidence/ci-runs.json")["runs"]}
+            except (OSError, ValueError, KeyError):
+                self._cache["ci_runs"] = {}
+        return self._cache["ci_runs"]
+
+    def ci_freshness(self, rec):
+        """FRESH if the job's object holds the same files, with the content
+        they had when the job checked them."""
+        files = rec.get("object", {}).get("files", [])
+        now = set()
+        for p in rec.get("object", {}).get("paths", []):
+            base = self.path(p)
+            if os.path.isfile(base):
+                now.add(p)
+            for d, _, fs in os.walk(base, followlinks=True):
+                now |= {os.path.relpath(os.path.join(d, f), self.root) for f in fs}
+        if files and now != {f for f, _ in files}:
+            return "STALE"
+        for f, h in files:
+            try:
+                with open(self.path(f), "rb") as fh:
+                    if hashlib.sha256(fh.read()).hexdigest() != h:
+                        return "STALE"
+            except OSError:
+                return "STALE"
+        return "FRESH" if rec.get("object", {}).get("files") else "UNKNOWN"
+
+    def ci_ref(self, w, e, r, st, strong):
+        """True if this ci-run supports status st."""
+        ver = r.get("verification")
+        if not self.enum(f"{w}.verification", ver, "ci_verification"):
+            return False
+        if not URL_RE.match(r.get("url", "")) or not re.fullmatch(r"[0-9a-f]{7,40}", r.get("commit", "")) or not r.get("job"):
+            self.err(w, "a ci-run needs a GitHub Actions url of tut1vog/fv-http, a commit and the job name")
+            return False
+        if ver == "CI_REFERENCED":
+            return False
+        rec = self.ci_runs().get(r.get("job_id"))
+        if rec is None:
+            self.err(w, f"CI_VERIFIED, but job {r.get('job_id')} is not recorded in registry/evidence/ci-runs.json (scripts/ar-ci.py add)")
+            return False
+        ok = True
+        if r.get("job") != rec["job"]:
+            self.err(w, f"job is '{rec['job']}' in the record, citation says '{r.get('job')}'")
+            ok = False
+        if not rec["commit"].startswith(r.get("commit", "")):
+            self.err(w, f"commit is {rec['commit'][:7]} in the record, citation says {r.get('commit')}")
+            ok = False
+        if r.get("url") != rec["url"]:
+            self.err(w, "url is not the recorded job's")
+            ok = False
+        if r.get("conclusion") != rec["conclusion"]:
+            self.err(w, f"conclusion is '{rec['conclusion']}' in the record, citation says '{r.get('conclusion')}'")
+            ok = False
+        want = {"success": "PASSED", "failure": "FAILED"}.get(rec["conclusion"])
+        if st in strong and st != want:
+            self.err(w, f"the job concluded '{rec['conclusion']}', which does not give {st}")
+            ok = False
+        if r.get("object") != rec.get("object", {}).get("paths"):
+            self.err(w, f"object must be the recorded job's object {rec.get('object', {}).get('paths')}")
+            ok = False
+        rel = e["source"].get("file", "")
+        if not any(rel == p or rel.startswith(p.rstrip("/") + "/") for p in rec.get("object", {}).get("paths", [])):
+            self.err(w, f"job '{rec['job']}' verified {rec.get('object', {}).get('paths')}, not {rel}")
+            ok = False
+        fr = self.ci_freshness(rec)
+        if fr != "FRESH" and st in strong:
+            self.err(w, f"job {rec['job_id']} checked content that has changed since ({fr}): its result is history")
+            ok = False
+        return ok
+
+    # -- AR-F02: freshness of the local machine evidence -----------------
+    def fingerprint(self, files):
+        try:
+            parts = []
+            for f in files:
+                with open(self.path(f), "rb") as fh:
+                    parts.append(f"{f}\t{hashlib.sha256(fh.read()).hexdigest()}\n")
+        except OSError:
+            return None
+        return hashlib.sha256("".join(parts).encode()).hexdigest()
+
+    def local_freshness(self, e):
+        q = e.get("qualified_name")
+        if self.evidence is None:
+            return "UNKNOWN"
+        rec = self.evidence.get("entries", {}).get(q)
+        if not rec or not (rec.get("deps") or {}).get("inputs"):
+            return "UNKNOWN"
+        key = ("fresh", q)
+        if key not in self._cache:
+            fp = self.fingerprint(rec["deps"]["inputs"])
+            self._cache[key] = "UNKNOWN" if fp is None else ("FRESH" if fp == rec["deps"]["inputs_fingerprint"] else "STALE")
+        return self._cache[key]
 
     def script_covers(self, w, e, r):
         script = r.get("script")
@@ -391,7 +497,7 @@ class Checker:
             self.enum(f"{wi}.form", t.get("form"), "trust_form")
             if not str(t.get("text", "")).strip():
                 self.err(wi, "text must not be empty")
-            if t.get("form") == "PREMISE":
+            if t.get("form") in ("PREMISE", "TYPECLASS"):
                 p = t.get("premise")
                 if isinstance(p, int) and 0 <= p < len(prem):
                     key, txt = p, prem[p]
@@ -413,10 +519,17 @@ class Checker:
                 glob_ax.add(t.get("text"))
             if t.get("origin") is not None:
                 self.level(f"{wi}.origin", e, t["origin"], only=("TB",))
+            if "ref" in t and (not isinstance(t["ref"], list) or not t["ref"]
+                               or not all(isinstance(r, str) and r.startswith("A:") for r in t["ref"])):
+                self.err(f"{wi}.ref", "must be a non-empty list of assumption ids (A:...) of registry/graph/semantic.json")
+            if t.get("form") == "TYPECLASS" and not (isinstance(t.get("premise"), str) and t["premise"].startswith("b")):
+                self.err(wi, "a TYPECLASS item names its binder (premise b<i>)")
         for j in range(len(prem)):
             if j not in covered:
                 self.err(f"{w}.trust", f"premise {j} ({prem[j][:60]}) has no trust item (use class UNKNOWN if unclassified)")
         for j, b in enumerate(binders):
+            if b.startswith("`") and covered.get(f"b{j}", {}).get("form") != "TYPECLASS":
+                self.err(f"{w}.trust", f"binder b{j} ({b[:60]}) is a type class constraint without a TYPECLASS item")
             if LOGIC_RE.search(b) and f"b{j}" not in covered:
                 self.err(f"{w}.trust", f"binder b{j} ({b[:60]}) is a logical-principle hypothesis without a LOGICAL_AXIOM item")
         if axioms is not None and set(axioms) != glob_ax:
@@ -673,17 +786,6 @@ class Checker:
         for (k, v), ids in sorted(by.items(), key=lambda x: str(x)):
             if len(ids) > 1:
                 self.err("registry", f"duplicate {k}: {', '.join(map(str, ids))}")
-
-    def evidence_freshness(self):
-        for f, h in self.evidence.get("source_sha256", {}).items():
-            try:
-                with open(self.path(f), "rb") as fh:
-                    now = hashlib.sha256(fh.read()).hexdigest()
-            except OSError:
-                self.err("machine evidence", f"{f} no longer exists")
-                continue
-            if now != h:
-                self.warn("machine evidence", f"{f} changed since the evidence was collected; run scripts/ar-collect.py --write")
 
     # -- coverage report ---------------------------------------------------
     def coverage(self):

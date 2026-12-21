@@ -1,5 +1,5 @@
 {
- "schema": "ar-schema/1",
+ "schema": "ar-schema/2",
  "doc": "docs/asset-registry.md",
  "note": "统一证明资产登记（AR-I）的机器可读 Schema。scripts/ar-check.py 读取本文件：字段、枚举与证据体系都以这里为准。扩展规则见 extension。",
  "extension": {
@@ -114,7 +114,8 @@
    "optional": [
     "premise",
     "origin",
-    "note"
+    "note",
+    "ref"
    ]
   },
   "computability": {
@@ -146,7 +147,12 @@
     "url",
     "commit",
     "script",
-    "note"
+    "note",
+    "verification",
+    "job_id",
+    "job",
+    "conclusion",
+    "object"
    ]
   }
  },
@@ -215,7 +221,8 @@
    "PREMISE": "陈述中的显式前提（premise 给出其序号，从 0 开始）",
    "SECTION_HYPOTHESIS": "Section 中的 Hypothesis/Variable，关闭 Section 后成为前提",
    "SCOPE": "不出现在陈述中、但使用该定理时必须成立的范围条件（如模型覆盖前提）",
-   "OBLIGATION": "已登记的外部义务（如 O9），由其他文档维护"
+   "OBLIGATION": "已登记的外部义务（如 O9），由其他文档维护",
+   "TYPECLASS": "陈述中的类型类约束（`{...}、`(...) 或实例参数），关闭后成为前提"
   },
   "computability": {
    "CONSTRUCTIVE_PROOF": "证明不用任何公理（assumptions = CLOSED），结论中的存在与析取在原则上可从证明项算出",
@@ -233,9 +240,18 @@
   },
   "evidence_ref_kind": {
    "ar-local": "registry/evidence/ar-local.json（scripts/ar-collect.py 生成）",
-   "ci-run": "GitHub Actions 运行（url 与 commit 必填）",
+   "ci-run": "GitHub Actions 作业：verification、job、commit、url、conclusion 必填；CI_VERIFIED 还需 job_id 与 object",
    "script": "仓库中的审计脚本（script 必填；校验器核对脚本覆盖该文件）",
    "doc": "文档或证据文件中的记录（path 必填）"
+  },
+  "ci_verification": {
+   "CI_VERIFIED": "作业已由 scripts/ar-ci.py 从 GitHub API 读出并记录在 registry/evidence/ci-runs.json（作业名、提交、结论、验证对象及其内容哈希）；引用须逐项一致",
+   "CI_REFERENCED": "只有链接与提交，离线无法确认；不能单独支持任何强状态"
+  },
+  "freshness": {
+   "FRESH": "证据所依据的源码内容与当前相同",
+   "STALE": "证据所依据的源码已改变：结果是历史记录，不能支持当前状态",
+   "UNKNOWN": "证据没有记录它依据的源码"
   }
  },
  "evidence_systems": {
@@ -356,5 +372,32 @@
   "scripts/check-assurance.sh": "manifest:scripts/assurance-manifest.txt",
   "scripts/check-e2e.sh": "manifest:scripts/e2e-manifest.txt",
   "scripts/check-legacy.sh": "manifest:scripts/legacy-proof-manifest.txt"
+ },
+ "graph": {
+  "doc": "docs/ar-ii.md",
+  "semantic_layer": "registry/graph/semantic.json（ar-graph-semantic/1，人工登记，只含 ARTIFACT / ASSUMPTION / EVIDENCE 节点与 MODELS、REFINES、ASSUMES_CORRESPONDENCE、SUPPORTED_BY、VALID_FOR_VERSION 边）",
+  "trust_base": "registry/graph/trust-base.json（ar-trust-base/1，scripts/ar-graph.py write 生成）",
+  "node_kinds": {
+   "ASSET": "登记条目（registry/assets.json）",
+   "CONSTANT": "Rocq 全局名（机器证据）",
+   "AXIOM": "Print Assumptions 列出的公理",
+   "PREMISE": "登记条目的信任项 <AR id>#t<i>",
+   "ARTIFACT": "外部对象及其版本（X:）",
+   "ASSUMPTION": "未证明的语义或实现对应假设（A:，状态恒为 ASSUMED）",
+   "EVIDENCE": "独立证据、CI 作业（E:CI:<job>）与本地机器运行（E:AR-LOCAL）"
+  },
+  "edge_types": {
+   "PROOF_DEPENDS_ON": "ASSET→CONSTANT（scope DIRECT，证明项直接引用）或 ASSET→ASSET（scope TRANSITIVE，Print All Dependencies 到达）；只来自机器证据",
+   "STATEMENT_DEPENDS_ON": "ASSET→CONSTANT：陈述（定义则为其本体）直接引用；只来自机器证据",
+   "DEFINED_USING": "CONSTANT→CONSTANT：定义本体、归纳类型的构造子、不透明引理的类型引用；只来自机器证据",
+   "USES_AXIOM": "ASSET→AXIOM：Print Assumptions；只来自机器证据",
+   "REQUIRES_PREMISE": "ASSET→PREMISE：显式前提（PREMISE、SECTION_HYPOTHESIS、TYPECLASS）；只来自登记表",
+   "HAS_CONDITION": "ASSET→PREMISE：适用范围与外部义务（SCOPE、OBLIGATION）；只来自登记表",
+   "MODELS": "CONSTANT→ARTIFACT：该定义是该外部对象的模型（未证明）",
+   "REFINES": "CONSTANT|ARTIFACT→CONSTANT：由 proved_by 资产证明的精化，conditional_on 为其假设；状态由 proved_by 的证明状态计算",
+   "ASSUMES_CORRESPONDENCE": "CONSTANT|ARTIFACT|PREMISE→ASSUMPTION",
+   "SUPPORTED_BY": "ASSUMPTION→EVIDENCE（不升级假设），或 ASSET→EVIDENCE（登记的状态证据，带 aspect）",
+   "VALID_FOR_VERSION": "ASSUMPTION|EVIDENCE→ARTIFACT，version 必须等于该对象的版本"
+  }
  }
 }

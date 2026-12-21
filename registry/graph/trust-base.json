@@ -1,0 +1,5341 @@
+{
+ "schema": "ar-trust-base/1",
+ "note": "由 scripts/ar-graph.py write 生成，不要手改。每条资产的八个问题的机器答案（docs/ar-ii.md 第 4 节）。",
+ "as_of": "88e553a",
+ "machine_evidence_git_head": "88e553a",
+ "assets": {
+  "AR-HTTP-0001": {
+   "id": "AR-HTTP-0001",
+   "qualified_name": "FvHttp.Main.spec_sound",
+   "statement": {
+    "text": "Theorem spec_sound (p : Profile) (x : bytes) : ws_colon p = false -> Allowed x (spec p x)",
+    "printed": "forall (p : Spec.Profile) (x : Bytes.bytes), Spec.ws_colon p = false -> Spec.Allowed x (Exec.spec p x)",
+    "file": "theories/Main.v",
+    "line": 216,
+    "as_of": "88e553a",
+    "statement_sha256": "bd7c639223e898dbcfb5e6acba29874c7a9e5b44a02a24a6aedd90c79158ca1d"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.Complete.exec_fuel_complete",
+     "FvHttp.Dead.exec_fuel_no_oof",
+     "FvHttp.Dead.exec_wait_not_dead",
+     "FvHttp.Early.exec_wait_not_early",
+     "FvHttp.Exec.Err",
+     "FvHttp.Exec.More",
+     "FvHttp.Exec.Ok",
+     "FvHttp.Exec.OutOfFuel",
+     "FvHttp.Exec.exec_fuel",
+     "FvHttp.Exec.spec",
+     "FvHttp.Main.coding_501",
+     "FvHttp.Main.exec_fuel_err",
+     "FvHttp.Main.must400_status",
+     "FvHttp.Mono.Head_mono",
+     "FvHttp.Mono.Req_mono",
+     "FvHttp.Mono.profile_le_lenient_req",
+     "FvHttp.Mono.profile_le_strict",
+     "FvHttp.Sound.exec_fuel_sound",
+     "FvHttp.SpRun.req_sim",
+     "FvHttp.Spec.Allowed",
+     "FvHttp.Spec.BodyDead",
+     "FvHttp.Spec.Head",
+     "FvHttp.Spec.HeadDead",
+     "FvHttp.Spec.HeadEarlyBad",
+     "FvHttp.Spec.HeadEnded",
+     "FvHttp.Spec.HeadValid",
+     "FvHttp.Spec.Must400",
+     "FvHttp.Spec.OAccept",
+     "FvHttp.Spec.ONeedMore",
+     "FvHttp.Spec.OReject",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.Req",
+     "FvHttp.Spec.ReqStart",
+     "FvHttp.Spec.UnknownCoding",
+     "FvHttp.Spec.UnsupportedVersion",
+     "FvHttp.Spec.field",
+     "FvHttp.Spec.lenient_req",
+     "FvHttp.Spec.reqline",
+     "FvHttp.Spec.request",
+     "FvHttp.Spec.strict",
+     "FvHttp.Spec.ws_colon",
+     "FvHttp.Wait.exec_wait_head"
+    ],
+    "proof_direct_library_count": 35,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.false",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.Exec.spec",
+     "FvHttp.Spec.Allowed",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.ws_colon"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 2593,
+    "transitive_modules": 87,
+    "statement_closure_repository": 331,
+    "inputs_fingerprint": "17340fe1715f0cbcada61b1fd56ae9c4b6f90a7fd09c0db289fb30daae57e108"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-HTTP-0001#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "profile 不打开「字段名与冒号间空白」决策点（ws_colon p = false）",
+     "premise": 0
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-HTTP-0001#t1",
+      "form": "SCOPE",
+      "class": "EXTERNAL_EVIDENCE",
+      "text": "Allowed 忠实于 RFC 9112：ABNF 与机械抽取文法等价、RFC 示例、生成报文与 HTTP Garden 对照（docs/validation.md），规约覆盖面只到已形式化片段",
+      "assumptions": [
+       "A:RFC-FIDELITY"
+      ]
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-HTTP-0001",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-HTTP-0001",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     },
+     {
+      "definition": "FvHttp.Spec.Allowed",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-HTTP-0001",
+       "FvHttp.Spec.Allowed"
+      ],
+      "refinement": null
+     },
+     {
+      "definition": "FvHttp.Spec.Req",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-HTTP-0001",
+       "FvHttp.Spec.Allowed",
+       "FvHttp.Spec.Req"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [
+     [
+      "ASSURE-L",
+      "规约层"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-HTTP-0002": {
+   "id": "AR-HTTP-0002",
+   "qualified_name": "FvHttp.Ambiguity.req_unique",
+   "statement": {
+    "text": "Theorem req_unique p q x r1 rest1 c1 r2 rest2 c2 : Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> req_sim r1 r2 /\\ rest1 = rest2",
+    "printed": "forall (p q : Spec.Profile) (x : Bytes.bytes) (r1 : Spec.request) (rest1 : Bytes.bytes) (c1 : bool) (r2 : Spec.request) (rest2 : Bytes.bytes) (c2 : bool), Spec.Req p x r1 rest1 c1 -> Spec.Req q x r2 rest2 c2 -> SpRun.req_sim r1 r2 /\\ rest1 = rest2",
+    "file": "theories/Ambiguity.v",
+    "line": 65,
+    "as_of": "88e553a",
+    "statement_sha256": "ae14036cab4ff1550447cd6d1527acb0c9e2fa1daf90219c7d91f5ffade274f6"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.Exec.spec",
+     "FvHttp.Main.spec_complete",
+     "FvHttp.Mono.Req_mono",
+     "FvHttp.Mono.profile_le_lenient",
+     "FvHttp.SpRun.req_sim",
+     "FvHttp.Spec.OAccept",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.Req",
+     "FvHttp.Spec.lenient",
+     "FvHttp.Spec.outcome",
+     "FvHttp.Spec.request"
+    ],
+    "proof_direct_library_count": 5,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.bool",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.SpRun.req_sim",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.Req",
+     "FvHttp.Spec.request"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 2389,
+    "transitive_modules": 83,
+    "statement_closure_repository": 249,
+    "inputs_fingerprint": "f2290e205f326e31aadae62145d2b62933e5746ccde592d9e1068337808977d9"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-HTTP-0002#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "profile p 的 Req 接受 x",
+     "premise": 0
+    },
+    {
+     "node": "AR-HTTP-0002#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "profile q 的 Req 接受 x",
+     "premise": 1
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-HTTP-0002#t2",
+      "form": "OBLIGATION",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "用于真实接收方时，需要其在被比较输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9，evidence/ev/theorems.json 的 coverage_premise）",
+      "assumptions": [
+       "A:O9"
+      ]
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-HTTP-0002",
+       "FvHttp.Spec.Req"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Spec.Req",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-HTTP-0002",
+       "FvHttp.Spec.Req"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:O9",
+     "label": "真实接收方在被比较输入上的读法等于某个 RFC profile 的 Req（外部义务 O9）",
+     "status": "ASSUMED",
+     "evidence": []
+    },
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:O9",
+      "versions": []
+     },
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     }
+    ]
+   },
+   "unknown": [
+    {
+     "item": "A:O9",
+     "why": "no independent evidence is recorded for this assumption"
+    },
+    {
+     "item": "A:O9",
+     "why": "no version is recorded: the versions it holds for are unknown"
+    }
+   ],
+   "evidence_levels": {
+    "own": [
+     [
+      "SD-L",
+      "L6"
+     ],
+     [
+      "ASSURE-L",
+      "规约层"
+     ],
+     [
+      "EV-SCOPE",
+      "general"
+     ],
+     [
+      "EV-R",
+      "CONDITIONAL"
+     ],
+     [
+      "EV-IA",
+      "CONDITIONAL"
+     ],
+     [
+      "LEGACY",
+      "A"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-HTTP-0003": {
+   "id": "AR-HTTP-0003",
+   "qualified_name": "FvHttp.H1Ser.no_smuggling_through_proxy",
+   "statement": {
+    "text": "Theorem no_smuggling_through_proxy p q x r rest c ps y : Req p x r rest c -> ser_ok (fwd ps r) = true -> exists f' c', spec q (ser (fwd ps r) ++ y) = OAccept f' y c' /\\ req_method f' = req_method r /\\ req_target f' = req_target r /\\ req_body f' = req_body r",
+    "printed": "forall (p q : Spec.Profile) (x : Bytes.bytes) (r : Spec.request) (rest : Bytes.bytes) (c : bool) (ps : Bytes.bytes) (y : list Byte.byte), Spec.Req p x r rest c -> H1Ser.ser_ok (H1Ser.fwd ps r) = true -> exists (f' : Spec.request) (c' : bool), Exec.spec q (H1Ser.ser (H1Ser.fwd ps r) ++ y)%list = Spec.OAccept f' y c' /\\ Spec.req_method f' = Spec.req_method r /\\ Spec.req_target f' = Spec.req_target r /\\ Spec.req_body f' = Spec.req_body r",
+    "file": "theories/H1Ser.v",
+    "line": 355,
+    "as_of": "88e553a",
+    "statement_sha256": "27ef0b001fb4033fe70096fc135c66d8e2fe8da9e5e9a210acb47672eb18a7bc"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.Exec.spec",
+     "FvHttp.H1Ser.fwd",
+     "FvHttp.H1Ser.ser",
+     "FvHttp.H1Ser.ser_all_profiles",
+     "FvHttp.H1Ser.ser_ok",
+     "FvHttp.SpRun.fs_sim",
+     "FvHttp.SpRun.req_sim",
+     "FvHttp.Spec.OAccept",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.Req",
+     "FvHttp.Spec.req_body",
+     "FvHttp.Spec.req_fields",
+     "FvHttp.Spec.req_method",
+     "FvHttp.Spec.req_target",
+     "FvHttp.Spec.req_trailers",
+     "FvHttp.Spec.req_version",
+     "FvHttp.Spec.request"
+    ],
+    "proof_direct_library_count": 6,
+    "statement_direct": [
+     "Corelib.Init.Byte.byte",
+     "Corelib.Init.Datatypes.bool",
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Init.Datatypes.true",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.Exec.spec",
+     "FvHttp.H1Ser.fwd",
+     "FvHttp.H1Ser.ser",
+     "FvHttp.H1Ser.ser_ok",
+     "FvHttp.Spec.OAccept",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.Req",
+     "FvHttp.Spec.req_body",
+     "FvHttp.Spec.req_method",
+     "FvHttp.Spec.req_target",
+     "FvHttp.Spec.request"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 2430,
+    "transitive_modules": 84,
+    "statement_closure_repository": 308,
+    "inputs_fingerprint": "80e1f97fc388b3b60c439ac345da8101e5b1469365857643131c0d20dbfa1340"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-HTTP-0003#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "前端以 profile p 读出请求 r",
+     "premise": 0
+    },
+    {
+     "node": "AR-HTTP-0003#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "转发结果可序列化（ser_ok）",
+     "premise": 1
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-HTTP-0003",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-HTTP-0003",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     },
+     {
+      "definition": "FvHttp.Spec.Req",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-HTTP-0003",
+       "FvHttp.Spec.Req"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-HTTP-0004": {
+   "id": "AR-HTTP-0004",
+   "qualified_name": "FvHttp.Exec.spec",
+   "statement": {
+    "text": "Definition spec (p : Profile) (x : bytes) : outcome := match exec_fuel p (S (length x)) x with | Ok (r, close) rest => OAccept r rest close | Err s => OReject s | More => ONeedMore | OutOfFuel => ONeedMore end",
+    "printed": "Spec.Profile -> Bytes.bytes -> Spec.outcome",
+    "file": "theories/Exec.v",
+    "line": 297,
+    "as_of": "88e553a",
+    "statement_sha256": "2aad3a68e71747e9b7eddbedf0f762a0a00829af1ee76a1c67d2c32ad9b067bb"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.Exec.Err",
+     "FvHttp.Exec.Ok",
+     "FvHttp.Exec.exec_fuel",
+     "FvHttp.Spec.OAccept",
+     "FvHttp.Spec.ONeedMore",
+     "FvHttp.Spec.OReject",
+     "FvHttp.Spec.Profile"
+    ],
+    "proof_direct_library_count": 2,
+    "statement_direct": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.outcome"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 275,
+    "transitive_modules": 17,
+    "statement_closure_repository": 250,
+    "inputs_fingerprint": "49926b7f452ac83c4543fdb6bf07b7dba41a5ff804e31fbb7182ffb158fe6cb5"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-HTTP-0004#t0",
+      "form": "SCOPE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "抽取到 OCaml 后作为参考解析器运行时，OCaml 抽取与运行时属于可信基（docs/assurance.md 第 4 节）",
+      "assumptions": [
+       "A:EXTRACTION-TCB"
+      ]
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-HTTP-0004",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-HTTP-0004",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:EXTRACTION-TCB",
+     "label": "OCaml 抽取与运行时（使用抽取出的解析器时）",
+     "status": "ASSUMED",
+     "evidence": []
+    },
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:EXTRACTION-TCB",
+      "versions": []
+     },
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     }
+    ]
+   },
+   "unknown": [
+    {
+     "item": "A:EXTRACTION-TCB",
+     "why": "no independent evidence is recorded for this assumption"
+    },
+    {
+     "item": "A:EXTRACTION-TCB",
+     "why": "no version is recorded: the versions it holds for are unknown"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-PROF-0001": {
+   "id": "AR-PROF-0001",
+   "qualified_name": "FvHttp.ProfileV1.profile_v1_baseline",
+   "statement": {
+    "text": "Theorem profile_v1_baseline : V1Identification /\\ V1Algebra /\\ V1Coverage /\\ V1Abstraction /\\ V1Limits",
+    "printed": "ProfileV1.V1Identification /\\ ProfileV1.V1Algebra /\\ ProfileV1.V1Coverage /\\ ProfileV1.V1Abstraction /\\ ProfileV1.V1Limits",
+    "file": "theories/ProfileV1.v",
+    "line": 152,
+    "as_of": "88e553a",
+    "statement_sha256": "081dd1c45a0b12a8d80e654f90a9855800287c2f0de2746ae723bec0ac28a3d9"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.ProfileV1.v1_abstraction_baseline",
+     "FvHttp.ProfileV1.v1_algebra_baseline",
+     "FvHttp.ProfileV1.v1_coverage_baseline",
+     "FvHttp.ProfileV1.v1_identification_baseline",
+     "FvHttp.ProfileV1.v1_limits_baseline"
+    ],
+    "proof_direct_library_count": 1,
+    "statement_direct": [
+     "FvHttp.ProfileV1.V1Abstraction",
+     "FvHttp.ProfileV1.V1Algebra",
+     "FvHttp.ProfileV1.V1Coverage",
+     "FvHttp.ProfileV1.V1Identification",
+     "FvHttp.ProfileV1.V1Limits"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0002",
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 3142,
+    "transitive_modules": 120,
+    "statement_closure_repository": 370,
+    "inputs_fingerprint": "a39e3642e5a8d2630f6f2395b35d9a9c476631ae198a34b0ca096776fda50efb"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-PROF-0001",
+       "FvHttp.ProfileV1.V1Coverage",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-PROF-0001",
+       "FvHttp.ProfileV1.V1Coverage",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-PROF-0002": {
+   "id": "AR-PROF-0002",
+   "qualified_name": "FvHttp.Candidates.inference_sound",
+   "statement": {
+    "text": "Theorem inference_sound H I E p : H p -> Represents I p -> Observes I E -> Cand H E p",
+    "printed": "forall (P X O : Type) (sem : P -> X -> O -> Prop) (H : P -> Prop) (I : Candidates.impl X O) (E : Candidates.evidence X O) (p : P), H p -> Candidates.Represents sem I p -> Candidates.Observes I E -> Candidates.Cand sem H E p",
+    "file": "theories/Candidates.v",
+    "line": 104,
+    "as_of": "88e553a",
+    "statement_sha256": "6a4b605327bc78ad6e780ff85c92ec26a495b5a7eb55f11ec7f1c5547bd42644"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Candidates.Compatible",
+     "FvHttp.Candidates.Observes",
+     "FvHttp.Candidates.Represents",
+     "FvHttp.Candidates.evidence",
+     "FvHttp.Candidates.impl"
+    ],
+    "proof_direct_library_count": 8,
+    "statement_direct": [
+     "FvHttp.Candidates.Cand",
+     "FvHttp.Candidates.Observes",
+     "FvHttp.Candidates.Represents",
+     "FvHttp.Candidates.evidence",
+     "FvHttp.Candidates.impl"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 31,
+    "transitive_modules": 9,
+    "statement_closure_repository": 6,
+    "inputs_fingerprint": "56dc58a59ea6d1f92de235902c0ace8dd4b0a131f4b9f4b57d1e6e7c96c3d751"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-PROF-0002#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "候选类 H 包含 p",
+     "premise": 0
+    },
+    {
+     "node": "AR-PROF-0002#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "I 表示 p",
+     "premise": 1
+    },
+    {
+     "node": "AR-PROF-0002#t2",
+     "form": "PREMISE",
+     "class": "EXTERNAL_EVIDENCE",
+     "text": "观察 E 来自 I（docs/theorems.md：观察来自模型 oracle；对真实实现的观察需外部证据）",
+     "premise": 2
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-PROF-0002#t2",
+      "form": "PREMISE",
+      "class": "EXTERNAL_EVIDENCE",
+      "text": "观察 E 来自 I（docs/theorems.md：观察来自模型 oracle；对真实实现的观察需外部证据）",
+      "assumptions": []
+     }
+    ],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": []
+   },
+   "unknown": [
+    {
+     "item": "AR-PROF-0002#t2",
+     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+    },
+    {
+     "item": "statement.semantics",
+     "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-SD-0001": {
+   "id": "AR-SD-0001",
+   "qualified_name": "FvHttp.SDSpec.smuggling_iff",
+   "statement": {
+    "text": "Theorem smuggling_iff cs hs ce me gs : UWF cs hs -> DWF ce me gs -> InRange cs me -> (MsgViolation cs ce me <-> ~ SmugglingFree cs ce me)",
+    "printed": "forall cs hs ce me gs : list nat, SDSyntax.UWF cs hs -> SDSyntax.DWF ce me gs -> SDSyntax.InRange cs me -> SDControls.MsgViolation cs ce me <-> ~ SDSpec.SmugglingFree cs ce me",
+    "file": "theories/SDSpec.v",
+    "line": 34,
+    "as_of": "88e553a",
+    "statement_sha256": "6e2384e525330308977d32fee5e93c2a41cba446141ca8aebaff102d260408e1"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.SDCarrier.bounded_dec",
+     "FvHttp.SDCausal.mclean_dec",
+     "FvHttp.SDControls.MsgViolation",
+     "FvHttp.SDSpec.SmugglingFree",
+     "FvHttp.SDSyntax.DWF",
+     "FvHttp.SDSyntax.InRange",
+     "FvHttp.SDSyntax.MClean",
+     "FvHttp.SDSyntax.UWF"
+    ],
+    "proof_direct_library_count": 13,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Init.Datatypes.nat",
+     "FvHttp.SDControls.MsgViolation",
+     "FvHttp.SDSpec.SmugglingFree",
+     "FvHttp.SDSyntax.DWF",
+     "FvHttp.SDSyntax.InRange",
+     "FvHttp.SDSyntax.UWF"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 1779,
+    "transitive_modules": 73,
+    "statement_closure_repository": 16,
+    "inputs_fingerprint": "fa86184384b12ca395c2034a0376b97336407cf67498d115648c6952abc463fb"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-SD-0001#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "上游良构 UWF",
+     "premise": 0
+    },
+    {
+     "node": "AR-SD-0001#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "下游良构 DWF",
+     "premise": 1
+    },
+    {
+     "node": "AR-SD-0001#t2",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "InRange",
+     "premise": 2
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-SD-0001#t3",
+      "form": "SCOPE",
+      "class": "EXTERNAL_EVIDENCE",
+      "text": "「K3 就是走私」属规范层：写方意图可观察（A1），外部证据的编码与归约是人工的（docs/assurance.md 第 4 节）",
+      "assumptions": [
+       "A:K3-IS-SMUGGLING"
+      ]
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:K3-IS-SMUGGLING",
+      "path": [
+       "AR-SD-0001",
+       "FvHttp.SDSpec.SmugglingFree"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.SDSpec.SmugglingFree",
+      "models": "X:smuggling",
+      "path": [
+       "AR-SD-0001",
+       "FvHttp.SDSpec.SmugglingFree"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:K3-IS-SMUGGLING",
+     "label": "K3 就是走私：写方意图可观察（A1），外部证据的编码与归约是人工的",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:SD-CODING",
+       "ekind": "MANUAL_CODING",
+       "label": "类别属性的人工编码与归约（SD-L 的 L1、L2）",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:K3-IS-SMUGGLING",
+      "versions": [
+       "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+      ]
+     },
+     {
+      "node": "E:SD-CODING",
+      "versions": [
+       "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-SD-0002": {
+   "id": "AR-SD-0002",
+   "qualified_name": "FvHttp.SDCore.no_smuggling_iff",
+   "statement": {
+    "text": "Theorem no_smuggling_iff n : ~ ChainSmuggling n <-> forall k, k <= n -> ~ BoundaryViolation (H k)",
+    "printed": "forall (U : nat -> Type) (H : forall k : nat, SDTrans.hop (U k)) (n : nat), ~ SDCore.ChainSmuggling H n <-> (forall k : nat, k <= n -> ~ SDAudit.BoundaryViolation (H k))",
+    "file": "theories/SDCore.v",
+    "line": 42,
+    "as_of": "88e553a",
+    "statement_sha256": "ce5866c7c7765c59069a36b25a45847b0fbadc6c342502fd8f1335d6dea69a54"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.SDAudit.BoundaryViolation",
+     "FvHttp.SDCore.ChainSmuggling",
+     "FvHttp.SDTrans.hop"
+    ],
+    "proof_direct_library_count": 3,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.nat",
+     "FvHttp.SDAudit.BoundaryViolation",
+     "FvHttp.SDCore.ChainSmuggling",
+     "FvHttp.SDTrans.hop"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 24,
+    "transitive_modules": 7,
+    "statement_closure_repository": 20,
+    "inputs_fingerprint": "d6d64d13d6ec21e22933f5b30bd1e6d19211d9992033e3339d5267f3e1142fe6"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [
+     {
+      "assumption": "A:K3-IS-SMUGGLING",
+      "path": [
+       "AR-SD-0002",
+       "FvHttp.SDAudit.BoundaryViolation"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.SDAudit.BoundaryViolation",
+      "models": "X:smuggling",
+      "path": [
+       "AR-SD-0002",
+       "FvHttp.SDAudit.BoundaryViolation"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:K3-IS-SMUGGLING",
+     "label": "K3 就是走私：写方意图可观察（A1），外部证据的编码与归约是人工的",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:SD-CODING",
+       "ekind": "MANUAL_CODING",
+       "label": "类别属性的人工编码与归约（SD-L 的 L1、L2）",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:K3-IS-SMUGGLING",
+      "versions": [
+       "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+      ]
+     },
+     {
+      "node": "E:SD-CODING",
+      "versions": [
+       "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-SD-0003": {
+   "id": "AR-SD-0003",
+   "qualified_name": "FvHttp.SDBridge.bridge_cl0",
+   "statement": {
+    "text": "Theorem bridge_cl0 : let c := cfg_of (splits rfc_bdev 3 w_cl) (splits cl0_all 3 w_cl) in wfb c = true /\\ classify c = V true true true true false true true",
+    "printed": "let c := SDBridge.cfg_of (SDBridge.splits BodyDev.rfc_bdev 3 Kettle.w_cl) (SDBridge.splits BodyDev.cl0_all 3 Kettle.w_cl) in SDControls.wfb c = true /\\ SDControls.classify c = {| SDControls.v_desync := true; SDControls.v_struct := true; SDControls.v_msg := true; SDControls.v_ref := true; SDControls.v_swallow := false; SDControls.v_trunc := true; SDControls.v_agree := true |}",
+    "file": "theories/SDBridge.v",
+    "line": 71,
+    "as_of": "88e553a",
+    "statement_sha256": "347c36f01113b787ba682c099084e2114011973d729e1fd776e2a8b90ca4334b"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.BodyDev.cl0_all",
+     "FvHttp.BodyDev.rfc_bdev",
+     "FvHttp.Kettle.w_cl",
+     "FvHttp.SDBridge.cfg_of",
+     "FvHttp.SDBridge.splits",
+     "FvHttp.SDControls.classify",
+     "FvHttp.SDControls.v_agree",
+     "FvHttp.SDControls.v_desync",
+     "FvHttp.SDControls.v_msg",
+     "FvHttp.SDControls.v_ref",
+     "FvHttp.SDControls.v_struct",
+     "FvHttp.SDControls.v_swallow",
+     "FvHttp.SDControls.v_trunc",
+     "FvHttp.SDControls.wfb"
+    ],
+    "proof_direct_library_count": 4,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.false",
+     "Corelib.Init.Datatypes.true",
+     "FvHttp.BodyDev.cl0_all",
+     "FvHttp.BodyDev.rfc_bdev",
+     "FvHttp.Kettle.w_cl",
+     "FvHttp.SDBridge.cfg_of",
+     "FvHttp.SDBridge.splits",
+     "FvHttp.SDControls.classify",
+     "FvHttp.SDControls.v_agree",
+     "FvHttp.SDControls.v_desync",
+     "FvHttp.SDControls.v_msg",
+     "FvHttp.SDControls.v_ref",
+     "FvHttp.SDControls.v_struct",
+     "FvHttp.SDControls.v_swallow",
+     "FvHttp.SDControls.v_trunc",
+     "FvHttp.SDControls.wfb"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 340,
+    "transitive_modules": 30,
+    "statement_closure_repository": 308,
+    "inputs_fingerprint": "151678ae53af3df17950f1f38bf83faf4b69a32c388bbea6c1af6d48745f8c3f"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-SD-0003#t0",
+      "form": "SCOPE",
+      "class": "EXTERNAL_EVIDENCE",
+      "text": "「这个读取器就是 CL.0 类别中的那一跳」仍是人工归约（docs/smuggling-evidence-levels.md 第 1 节）",
+      "assumptions": []
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-SD-0003",
+       "FvHttp.SDBridge.splits",
+       "FvHttp.SDBridge.rd",
+       "FvHttp.BodyDev.be_xspec",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-SD-0003",
+       "FvHttp.SDBridge.splits",
+       "FvHttp.SDBridge.rd",
+       "FvHttp.BodyDev.be_xspec",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     }
+    ]
+   },
+   "unknown": [
+    {
+     "item": "AR-SD-0003#t0",
+     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [
+     [
+      "SD-L",
+      "L4"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-SD-0004": {
+   "id": "AR-SD-0004",
+   "qualified_name": "FvHttp.BodyDev.cl0_backend_smuggles",
+   "statement": {
+    "text": "Theorem cl0_backend_smuggles : exists w, ngx_front w /\\ qw_view w = (s2b \"POST\", s2b \"/x\", w_prefix) /\\ be_stream (be_xspec cl0_all strict) 3 (qstream [w]) = [(s2b \"POST\", s2b \"/x\", []); (s2b \"GET\", s2b \"/evil\", [])]",
+    "printed": "exists w : ReqFwd.qwrite, Pair.ngx_front w /\\ ReqFwd.qw_view w = (Pair.s2b (String.String (Ascii.Ascii false false false false true false true false) (String.String (Ascii.Ascii true true true true false false true false) (String.String (Ascii.Ascii true true false false true false true false) (String.String (Ascii.Ascii false false true false true false true false) String.EmptyString)))), Pair.s2b (String.String (Ascii.Ascii true true true true false true false false) (String.String (Ascii.Ascii false false false true true true true false) String.EmptyString)), Kettle.w_prefix) /\\ ReqFwd.be_stream (BodyDev.be_xspec BodyDev.cl0_all Spec.strict) 3 (ReqFwd.qstream (w :: nil)) = ((Pair.s2b (String.String (Ascii.Ascii false false false false true false true false) (String.String (Ascii.Ascii true true true true false false true false) (String.String (Ascii.Ascii true true false false true false true false) (String.String (Ascii.Ascii false false true false true false true false) String.EmptyString)))), Pair.s2b (String.String (Ascii.Ascii true true true true false true false false) (String.String (Ascii.Ascii false false false true true true true false) String.EmptyString)), nil) :: (Pair.s2b (String.String (Ascii.Ascii true true true false false false true false) (String.String (Ascii.Ascii true false true false false false true false) (String.String (Ascii.Ascii false false true false true false true false) String.EmptyString))), Pair.s2b (String.String (Ascii.Ascii true true true true false true false false) (String.String (Ascii.Ascii true false true false false true true false) (String.String (Ascii.Ascii false true true false true true true false) (String.String (Ascii.Ascii true false false true false true true false) (String.String (Ascii.Ascii false false true true false true true false) String.EmptyString))))), nil) :: nil)%list",
+    "file": "theories/BodyDev.v",
+    "line": 174,
+    "as_of": "88e553a",
+    "statement_sha256": "c4ee271bb442500cf86f75d29273f229ab2842dcff66a6385f78dbc7f1944125"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.BodyDev.be_xspec",
+     "FvHttp.BodyDev.cl0_all",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.Kettle.w_cl",
+     "FvHttp.Kettle.w_prefix",
+     "FvHttp.NgxReq.NAccept",
+     "FvHttp.NgxReq.NErr",
+     "FvHttp.NgxReq.NMore",
+     "FvHttp.NgxReq.lim0",
+     "FvHttp.NgxReq.ngx_req",
+     "FvHttp.NgxReq.nreq",
+     "FvHttp.Pair.ngx_front",
+     "FvHttp.Pair.ngx_fwd",
+     "FvHttp.Pair.ngx_fwd_ok",
+     "FvHttp.Pair.one_chunk",
+     "FvHttp.Pair.ph",
+     "FvHttp.Pair.s2b",
+     "FvHttp.ReqFwd.be_stream",
+     "FvHttp.ReqFwd.qstream",
+     "FvHttp.ReqFwd.qw_view",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.Spec.field",
+     "FvHttp.Spec.strict"
+    ],
+    "proof_direct_library_count": 50,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.false",
+     "Corelib.Init.Datatypes.nil",
+     "Corelib.Init.Datatypes.true",
+     "FvHttp.BodyDev.be_xspec",
+     "FvHttp.BodyDev.cl0_all",
+     "FvHttp.Kettle.w_prefix",
+     "FvHttp.Pair.ngx_front",
+     "FvHttp.Pair.s2b",
+     "FvHttp.ReqFwd.be_stream",
+     "FvHttp.ReqFwd.qstream",
+     "FvHttp.ReqFwd.qw_view",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.Spec.strict",
+     "Stdlib.Strings.Ascii.Ascii",
+     "Stdlib.Strings.String.EmptyString",
+     "Stdlib.Strings.String.String"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 492,
+    "transitive_modules": 37,
+    "statement_closure_repository": 308,
+    "inputs_fingerprint": "93d87326b124c1757ccb9534cfe21429853ea30240f02a78a76ad01ea7c7e5cf"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-SD-0004#t0",
+      "form": "SCOPE",
+      "class": "EXTERNAL_EVIDENCE",
+      "text": "见证只在模型上成立；在真实系统上成立需要实测，项目决定不做真实环境复现（docs/assurance.md 第 4 节）",
+      "assumptions": []
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-SD-0004",
+       "FvHttp.BodyDev.be_xspec",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-SD-0004",
+       "FvHttp.BodyDev.be_xspec",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     }
+    ]
+   },
+   "unknown": [
+    {
+     "item": "AR-SD-0004#t0",
+     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [
+     [
+      "SD-L",
+      "L5"
+     ],
+     [
+      "EV-SCOPE",
+      "witness"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-SD-0005": {
+   "id": "AR-SD-0005",
+   "qualified_name": "FvHttp.Kettle.cl0_needs_a_deviation",
+   "statement": {
+    "text": "Theorem cl0_needs_a_deviation : forall p r rest c, Req p w_cl r rest c -> rest = [] /\\ req_body r = w_prefix",
+    "printed": "forall (p : Spec.Profile) (r : Spec.request) (rest : Bytes.bytes) (c : bool), Spec.Req p Kettle.w_cl r rest c -> rest = nil /\\ Spec.req_body r = Kettle.w_prefix",
+    "file": "theories/Kettle.v",
+    "line": 90,
+    "as_of": "88e553a",
+    "statement_sha256": "1017792f2b50c8c1caedb5677d993e8e6d9cc93e5e32d8feea5c9d4f1d468ac3"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.Exec.spec",
+     "FvHttp.Kettle.w_cl",
+     "FvHttp.Kettle.w_prefix",
+     "FvHttp.Main.spec_complete",
+     "FvHttp.Mono.Req_mono",
+     "FvHttp.Mono.profile_le_lenient",
+     "FvHttp.SpRun.fs_sim",
+     "FvHttp.SpRun.req_sim",
+     "FvHttp.Spec.OAccept",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.Req",
+     "FvHttp.Spec.lenient",
+     "FvHttp.Spec.outcome",
+     "FvHttp.Spec.req_body",
+     "FvHttp.Spec.req_fields",
+     "FvHttp.Spec.req_method",
+     "FvHttp.Spec.req_target",
+     "FvHttp.Spec.req_trailers",
+     "FvHttp.Spec.req_version",
+     "FvHttp.Spec.request"
+    ],
+    "proof_direct_library_count": 32,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.bool",
+     "Corelib.Init.Datatypes.nil",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.Kettle.w_cl",
+     "FvHttp.Kettle.w_prefix",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.Req",
+     "FvHttp.Spec.req_body",
+     "FvHttp.Spec.request"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 2419,
+    "transitive_modules": 87,
+    "statement_closure_repository": 250,
+    "inputs_fingerprint": "aac84b3946783b090dd94c709cb0e1086d0334f27ac6978ed1f6dd28fcbb8088"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-SD-0005#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "某个 RFC profile 的 Req 接受固定输入 w_cl",
+     "premise": 0
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-SD-0005",
+       "FvHttp.Spec.Req"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Spec.Req",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-SD-0005",
+       "FvHttp.Spec.Req"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [
+     [
+      "SD-L",
+      "L6"
+     ],
+     [
+      "EV-SCOPE",
+      "instance"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-DA-0001": {
+   "id": "AR-DA-0001",
+   "qualified_name": "FvHttp.DAExternal.bv_iff_readings",
+   "statement": {
+    "text": "Theorem bv_iff_readings (LEM : forall P : Prop, P \\/ ~ P) W M : WellAnchored U W -> (BoundaryViolation (Hop W M) <-> Hidden W M \\/ Overread W M \\/ DupRead M)",
+    "printed": "forall U : Type, (forall P : Prop, P \\/ ~ P) -> forall (W : list (SDGeneric.wmsg U)) (M : list (SDGeneric.rmsg U)), SDGeneric.WellAnchored U W -> SDAudit.BoundaryViolation {| SDTrans.hw := W; SDTrans.hr := M |} <-> DAExternal.Hidden W M \\/ DAExternal.Overread W M \\/ DAExternal.DupRead M",
+    "file": "theories/DAExternal.v",
+    "line": 101,
+    "as_of": "88e553a",
+    "statement_sha256": "b5511639c89d1314a2b1069204a84462426f806a566f9d5e3fdb43098beb1d75"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.DAExternal.DupRead",
+     "FvHttp.DAExternal.Hidden",
+     "FvHttp.DAExternal.Overread",
+     "FvHttp.DAExternal.bv_readings",
+     "FvHttp.DAExternal.dupread_bv",
+     "FvHttp.DAExternal.hidden_bv",
+     "FvHttp.DAExternal.overread_bv",
+     "FvHttp.SDGeneric.WellAnchored",
+     "FvHttp.SDGeneric.rmsg",
+     "FvHttp.SDGeneric.wmsg"
+    ],
+    "proof_direct_library_count": 4,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.list",
+     "FvHttp.DAExternal.DupRead",
+     "FvHttp.DAExternal.Hidden",
+     "FvHttp.DAExternal.Overread",
+     "FvHttp.SDAudit.BoundaryViolation",
+     "FvHttp.SDGeneric.WellAnchored",
+     "FvHttp.SDGeneric.rmsg",
+     "FvHttp.SDGeneric.wmsg",
+     "FvHttp.SDTrans.hr",
+     "FvHttp.SDTrans.hw"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 51,
+    "transitive_modules": 12,
+    "statement_closure_repository": 23,
+    "inputs_fingerprint": "0f2d4888f7ff30d63e24a76f49bc74e9166e385ea1b3d1704f6959e1c0ebaa5e"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-DA-0001#t0",
+     "form": "PREMISE",
+     "class": "LOGICAL_AXIOM",
+     "text": "排中律作为显式前提（不是全局公理）",
+     "premise": "b0"
+    },
+    {
+     "node": "AR-DA-0001#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "写方消息良锚定 WellAnchored",
+     "premise": 0
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [
+     {
+      "assumption": "A:K3-IS-SMUGGLING",
+      "path": [
+       "AR-DA-0001",
+       "FvHttp.SDAudit.BoundaryViolation"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.SDAudit.BoundaryViolation",
+      "models": "X:smuggling",
+      "path": [
+       "AR-DA-0001",
+       "FvHttp.SDAudit.BoundaryViolation"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:K3-IS-SMUGGLING",
+     "label": "K3 就是走私：写方意图可观察（A1），外部证据的编码与归约是人工的",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:SD-CODING",
+       "ekind": "MANUAL_CODING",
+       "label": "类别属性的人工编码与归约（SD-L 的 L1、L2）",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:K3-IS-SMUGGLING",
+      "versions": [
+       "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+      ]
+     },
+     {
+      "node": "E:SD-CODING",
+      "versions": [
+       "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [
+     [
+      "EV-SCOPE",
+      "general"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-DA-0002": {
+   "id": "AR-DA-0002",
+   "qualified_name": "FvHttp.DACompare.resource_not_si",
+   "statement": {
+    "text": "Theorem resource_not_si : let H := Hop (hw Hna) [RM 0 fu2] in AnchorInj (hw H) /\\ WellAnchored _ (hw H) /\\ WDisjoint (hw H) /\\ AnchorIn (hr H) /\\ ResourceSafe H /\\ Exclusive (hr H) /\\ ~ HopSI H",
+    "printed": "let H := {| SDTrans.hw := SDTrans.hw SDAudit.Hna; SDTrans.hr := {| SDGeneric.r_anchor := 0; SDGeneric.r_foot := DACompare.fu2 |} :: nil |} in DADefs.AnchorInj (SDTrans.hw H) /\\ SDGeneric.WellAnchored nat (SDTrans.hw H) /\\ DADefs.WDisjoint (SDTrans.hw H) /\\ DADefs.AnchorIn (SDTrans.hr H) /\\ DADefs.ResourceSafe H /\\ SDGeneric.Exclusive (SDTrans.hr H) /\\ ~ SDTrans.HopSI H",
+    "file": "theories/DACompare.v",
+    "line": 277,
+    "as_of": "88e553a",
+    "statement_sha256": "1eb6bd6304f4479bbf560f4e725b1d1dab3c6139b41f70aafe0a8f915daf477f"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.DACompare.fu2",
+     "FvHttp.DACompare.halves_not_si",
+     "FvHttp.DACompare.inj_wa",
+     "FvHttp.DADefs.AnchorIn",
+     "FvHttp.DADefs.AnchorInj",
+     "FvHttp.DADefs.StartAuth",
+     "FvHttp.DADefs.UnitAuth",
+     "FvHttp.DADefs.UnitLinear",
+     "FvHttp.DADefs.WDisjoint",
+     "FvHttp.SDAudit.Hna",
+     "FvHttp.SDAudit.fu",
+     "FvHttp.SDGeneric.Exclusive",
+     "FvHttp.SDGeneric.r_anchor",
+     "FvHttp.SDGeneric.r_foot",
+     "FvHttp.SDGeneric.rmsg",
+     "FvHttp.SDGeneric.w_anchor",
+     "FvHttp.SDGeneric.w_foot",
+     "FvHttp.SDGeneric.w_id",
+     "FvHttp.SDGeneric.wmsg",
+     "FvHttp.SDTrans.HopSI",
+     "FvHttp.SDTrans.hr",
+     "FvHttp.SDTrans.hw"
+    ],
+    "proof_direct_library_count": 18,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.nat",
+     "Corelib.Init.Datatypes.nil",
+     "FvHttp.DACompare.fu2",
+     "FvHttp.DADefs.AnchorIn",
+     "FvHttp.DADefs.AnchorInj",
+     "FvHttp.DADefs.ResourceSafe",
+     "FvHttp.DADefs.WDisjoint",
+     "FvHttp.SDAudit.Hna",
+     "FvHttp.SDGeneric.Exclusive",
+     "FvHttp.SDGeneric.WellAnchored",
+     "FvHttp.SDGeneric.r_anchor",
+     "FvHttp.SDGeneric.r_foot",
+     "FvHttp.SDTrans.HopSI",
+     "FvHttp.SDTrans.hr",
+     "FvHttp.SDTrans.hw"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 53,
+    "transitive_modules": 8,
+    "statement_closure_repository": 31,
+    "inputs_fingerprint": "932088bededa9e7dd970692b7d585a1ec857475f04fa36f182b1fda34f136870"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": []
+   },
+   "unknown": [
+    {
+     "item": "statement.semantics",
+     "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-ES-0001": {
+   "id": "AR-ES-0001",
+   "qualified_name": "FvHttp.ESSim.es_sim",
+   "statement": {
+    "text": "Theorem es_sim a t : ARun a t -> exists K tk pend, KRun K tk /\\ SimR a K /\\ Path (fst K) pend (ax X a) /\\ hevs tk = hevs t /\\ fsteps tk ++ pend = fsteps t",
+    "printed": "forall (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st Byte.byte ReqFwd.qwrite Spec.request) (fwd : Spec.request -> ReqFwd.qwrite) (wb3 : ReqFwd.qwrite -> Bytes.bytes) (P3 : ReqFwd.qwrite -> Prop) (mr3 : CompStream.mreader Spec.request Byte.byte), CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (s1 x0) = nil -> forall (a : ESAsync.ast X) (t : list (ESAsync.obs X)), ESAsync.ARun X x0 StpX s1 fwd wb3 P3 mr3 a t -> exists (K : X * CompTrace.st Byte.byte ReqFwd.qwrite Spec.request) (tk : list (ESAsync.obs X)) (pend : list (X * X)), ESSim.KRun X x0 StpX s1 fwd wb3 P3 mr3 K tk /\\ ESSim.SimR X StpX s1 a K /\\ ESSim.Path X StpX s1 (fst K) pend (ESAsync.ax X a) /\\ ESAsync.hevs X tk = ESAsync.hevs X t /\\ (ESAsync.fsteps X tk ++ pend)%list = ESAsync.fsteps X t",
+    "file": "theories/ESSim.v",
+    "line": 149,
+    "as_of": "88e553a",
+    "statement_sha256": "5dc75185aac0537e3e26e7acce1f458652e1656305cfe8b48d2105aeb5ec5934"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.CompStream.mreader",
+     "FvHttp.CompTrace.init",
+     "FvHttp.CompTrace.s_fwd",
+     "FvHttp.CompTrace.s_got",
+     "FvHttp.CompTrace.st",
+     "FvHttp.ESAsync.ARun",
+     "FvHttp.ESAsync.ARun_ind",
+     "FvHttp.ESAsync.AStep",
+     "FvHttp.ESAsync.a0",
+     "FvHttp.ESAsync.ab",
+     "FvHttp.ESAsync.an",
+     "FvHttp.ESAsync.aq",
+     "FvHttp.ESAsync.ast",
+     "FvHttp.ESAsync.ax",
+     "FvHttp.ESAsync.fsteps",
+     "FvHttp.ESAsync.hevs",
+     "FvHttp.ESAsync.obs",
+     "FvHttp.ESSim.KR0",
+     "FvHttp.ESSim.KRun",
+     "FvHttp.ESSim.P0",
+     "FvHttp.ESSim.Path",
+     "FvHttp.ESSim.SimR",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.SDTransJoint.k0",
+     "FvHttp.Spec.request"
+    ],
+    "proof_direct_library_count": 11,
+    "statement_direct": [
+     "Corelib.Init.Byte.byte",
+     "Corelib.Init.Datatypes.fst",
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Init.Datatypes.nil",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.CompStream.mreader",
+     "FvHttp.CompTrace.s_got",
+     "FvHttp.CompTrace.st",
+     "FvHttp.ESAsync.ARun",
+     "FvHttp.ESAsync.ast",
+     "FvHttp.ESAsync.ax",
+     "FvHttp.ESAsync.fsteps",
+     "FvHttp.ESAsync.hevs",
+     "FvHttp.ESAsync.obs",
+     "FvHttp.ESSim.KRun",
+     "FvHttp.ESSim.Path",
+     "FvHttp.ESSim.SimR",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.Spec.request"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 1835,
+    "transitive_modules": 75,
+    "statement_closure_repository": 91,
+    "inputs_fingerprint": "5a2c1bbd2cff145af24c916dbd2769adcc77c288bf9de2cba82c361dfe83a134"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-ES-0001#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "a 是一次异步运行 ARun",
+     "premise": 0
+    },
+    {
+     "node": "AR-ES-0001#t1",
+     "form": "SECTION_HYPOTHESIS",
+     "class": "MODEL_ASSUMPTION",
+     "text": "Section 假设 X0：初态未收到任何请求"
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": []
+   },
+   "unknown": [
+    {
+     "item": "statement.semantics",
+     "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-ES-0002": {
+   "id": "AR-ES-0002",
+   "qualified_name": "FvHttp.ESAbort.es_x_received",
+   "statement": {
+    "text": "Theorem es_x_received a hs : XRunH a hs -> prefix_by R3 (got (xb X a)) (map view3 (fwds (xb X a))) /\\ length (got (xb X a)) <= length (fwds (xb X a))",
+    "printed": "forall (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st Byte.byte ReqFwd.qwrite Spec.request) (fwd : Spec.request -> ReqFwd.qwrite) (wb3 : ReqFwd.qwrite -> Bytes.bytes) (view3 : ReqFwd.qwrite -> Spec.request) (R3 : Spec.request -> Spec.request -> Prop) (P3 : ReqFwd.qwrite -> Prop) (mr3 : CompStream.mreader Spec.request Byte.byte), CompTrace.faithful_tr wb3 view3 R3 P3 mr3 -> CompTrace.accept_stable mr3 -> forall (a : ESAbort.xst X) (hs : list (ESAbort.xst X * list (ESAsync.obs X))), ESAbort.XRunH X x0 StpX s1 fwd wb3 P3 mr3 a hs -> CompSpec.prefix_by R3 (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a)) (ListDef.map view3 (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a))) /\\ length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a)) <= length (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a))",
+    "file": "theories/ESAbort.v",
+    "line": 241,
+    "as_of": "88e553a",
+    "statement_sha256": "59e134b498b9caa62c579ae5729099cc07b108361e54e3d6d30d16c1ddb4db40"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.CompRefine.carrier",
+     "FvHttp.CompSpec.prefix_by",
+     "FvHttp.CompSpec.prefix_by_length",
+     "FvHttp.CompStream.mreader",
+     "FvHttp.CompTrace.Reach",
+     "FvHttp.CompTrace.accept_stable",
+     "FvHttp.CompTrace.faithful_tr",
+     "FvHttp.CompTrace.s_bclosed",
+     "FvHttp.CompTrace.s_fclosed",
+     "FvHttp.CompTrace.s_fwd",
+     "FvHttp.CompTrace.s_got",
+     "FvHttp.CompTrace.s_pos",
+     "FvHttp.CompTrace.s_tail",
+     "FvHttp.CompTrace.st",
+     "FvHttp.CompTrace.trace_safe",
+     "FvHttp.ESAbort.XRunH",
+     "FvHttp.ESAbort.es_xinv",
+     "FvHttp.ESAbort.olist",
+     "FvHttp.ESAbort.xa",
+     "FvHttp.ESAbort.xb",
+     "FvHttp.ESAbort.xc",
+     "FvHttp.ESAbort.xn",
+     "FvHttp.ESAbort.xq",
+     "FvHttp.ESAbort.xst",
+     "FvHttp.ESAbort.xx",
+     "FvHttp.ESAsync.obs",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.Spec.request"
+    ],
+    "proof_direct_library_count": 15,
+    "statement_direct": [
+     "Corelib.Init.Byte.byte",
+     "Corelib.Init.Datatypes.length",
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Lists.ListDef.map",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.CompSpec.prefix_by",
+     "FvHttp.CompStream.mreader",
+     "FvHttp.CompTrace.accept_stable",
+     "FvHttp.CompTrace.faithful_tr",
+     "FvHttp.CompTrace.s_fwd",
+     "FvHttp.CompTrace.s_got",
+     "FvHttp.CompTrace.st",
+     "FvHttp.ESAbort.XRunH",
+     "FvHttp.ESAbort.xb",
+     "FvHttp.ESAbort.xst",
+     "FvHttp.ESAsync.obs",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.Spec.request"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 1839,
+    "transitive_modules": 77,
+    "statement_closure_repository": 83,
+    "inputs_fingerprint": "67a52ab25a2fbac8206d01f23abe08893f0f715b232741e4f62aef8b4efccac1"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-ES-0002#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "XRunH：带中止的运行",
+     "premise": 0
+    },
+    {
+     "node": "AR-ES-0002#t1",
+     "form": "SECTION_HYPOTHESIS",
+     "class": "MODEL_ASSUMPTION",
+     "text": "Section 假设 Hf3 faithful_tr、Hs3 accept_stable：后端读方忠实、接受稳定"
+    },
+    {
+     "node": "AR-ES-0002#t2",
+     "form": "SECTION_HYPOTHESIS",
+     "class": "MODEL_ASSUMPTION",
+     "text": "Section 假设 X0：初态未收到任何请求"
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": []
+   },
+   "unknown": [
+    {
+     "item": "statement.semantics",
+     "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-INV-0001": {
+   "id": "AR-INV-0001",
+   "qualified_name": "FvHttp.INVCore.reach_strongest",
+   "statement": {
+    "text": "Theorem reach_strongest : IndInv Reach /\\ forall I, Invariant I -> forall s, Reach s -> I s",
+    "printed": "forall (S E : Type) (Init : S -> Prop) (Step : S -> E -> S -> Prop), INVCore.IndInv S E Init Step (INVCore.Reach S E Init Step) /\\ (forall I : S -> Prop, INVCore.Invariant S E Init Step I -> forall s : S, INVCore.Reach S E Init Step s -> I s)",
+    "file": "theories/INVCore.v",
+    "line": 68,
+    "as_of": "88e553a",
+    "statement_sha256": "08e0b94049df2c19da90bc0848215741fae296df18a60febcb2d15d7ee080a68"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.INVCore.Initiated",
+     "FvHttp.INVCore.Invariant",
+     "FvHttp.INVCore.Preserved",
+     "FvHttp.INVCore.RInit",
+     "FvHttp.INVCore.RNext",
+     "FvHttp.INVCore.Reach"
+    ],
+    "proof_direct_library_count": 1,
+    "statement_direct": [
+     "FvHttp.INVCore.IndInv",
+     "FvHttp.INVCore.Invariant",
+     "FvHttp.INVCore.Reach"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 8,
+    "transitive_modules": 2,
+    "statement_closure_repository": 7,
+    "inputs_fingerprint": "45aaf61761bb89a3865c94bc6b2533be02415b8cc6a6cfb189ce2b913e76a678"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": []
+   },
+   "unknown": [
+    {
+     "item": "statement.semantics",
+     "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-PF-0001": {
+   "id": "AR-PF-0001",
+   "qualified_name": "FvHttp.PFDual.calib_dichotomy_lem",
+   "statement": {
+    "text": "Theorem calib_dichotomy_lem : (forall M P, Safe M P \\/ Violation M P) <-> LEM",
+    "printed": "(forall (M : PFTrace.Sys) (P : PFTrace.Prop_on M), PFTrace.Safe M P \\/ PFTrace.Violation M P) <-> PFLogic.LEM",
+    "file": "theories/PFDual.v",
+    "line": 187,
+    "as_of": "88e553a",
+    "statement_sha256": "baa215c80d16c0bfc8264b1389c3111f4c33ea7e8c338c2aa1e6083f06d507a9"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.PFDual.calib_not_violation_safe_dne",
+     "FvHttp.PFDual.unit_sys",
+     "FvHttp.PFLogic.DNE",
+     "FvHttp.PFLogic.LEM",
+     "FvHttp.PFLogic.lem_dne",
+     "FvHttp.PFTrace.Allows",
+     "FvHttp.PFTrace.Prop_on",
+     "FvHttp.PFTrace.Safe",
+     "FvHttp.PFTrace.Sys",
+     "FvHttp.PFTrace.Tr",
+     "FvHttp.PFTrace.Violation"
+    ],
+    "proof_direct_library_count": 6,
+    "statement_direct": [
+     "FvHttp.PFLogic.LEM",
+     "FvHttp.PFTrace.Prop_on",
+     "FvHttp.PFTrace.Safe",
+     "FvHttp.PFTrace.Sys",
+     "FvHttp.PFTrace.Violation"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 25,
+    "transitive_modules": 5,
+    "statement_closure_repository": 8,
+    "inputs_fingerprint": "cb95ae96c43d62e0684f78629a6e3149c1569e28ab359fdf68f0eb5e71a866d2"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": []
+   },
+   "unknown": [
+    {
+     "item": "statement.semantics",
+     "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-IL-0001": {
+   "id": "AR-IL-0001",
+   "qualified_name": "FvHttp.ILCore.ILw_unique",
+   "statement": {
+    "text": "Theorem ILw_unique B L : WF B -> maximal (fun L => CompatW L B) L -> lequiv L (ILw B)",
+    "printed": "forall (B : ILCore.family) (L : ReqFwd.qwrite -> Prop), ILCore.WF B -> ILCore.maximal (fun L0 : ReqFwd.qwrite -> Prop => ILCore.CompatW L0 B) L -> ILCore.lequiv L (ILCore.ILw B)",
+    "file": "theories/ILCore.v",
+    "line": 299,
+    "as_of": "88e553a",
+    "statement_sha256": "b21ce7d4d1b2486ea7133acdf25e0a57353b743b9bef5dfbc88bb87a228cbd0c"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.ILCore.CompatW",
+     "FvHttp.ILCore.ILw",
+     "FvHttp.ILCore.ILw_is_greatest",
+     "FvHttp.ILCore.WF",
+     "FvHttp.ILCore.compatW_union",
+     "FvHttp.ILCore.family",
+     "FvHttp.ILCore.greatest",
+     "FvHttp.ILCore.greatest_unique",
+     "FvHttp.ILCore.maximal",
+     "FvHttp.ILCore.maximal_greatest",
+     "FvHttp.ReqFwd.qwrite"
+    ],
+    "proof_direct_library_count": 0,
+    "statement_direct": [
+     "FvHttp.ILCore.CompatW",
+     "FvHttp.ILCore.ILw",
+     "FvHttp.ILCore.WF",
+     "FvHttp.ILCore.family",
+     "FvHttp.ILCore.lequiv",
+     "FvHttp.ILCore.maximal",
+     "FvHttp.ReqFwd.qwrite"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 60,
+    "transitive_modules": 12,
+    "statement_closure_repository": 41,
+    "inputs_fingerprint": "983997f86ddc31c74d125cda0bfed5f24a9eba83be1808c5d11eff613e41dfe0"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-IL-0001#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "接收者族良构 WF B",
+     "premise": 0
+    },
+    {
+     "node": "AR-IL-0001#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "L 是极大兼容语言",
+     "premise": 1
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": []
+   },
+   "unknown": [
+    {
+     "item": "statement.semantics",
+     "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-IL-0002": {
+   "id": "AR-IL-0002",
+   "qualified_name": "FvHttp.ILSD.il_sd_safe",
+   "statement": {
+    "text": "Theorem il_sd_safe L mr s t : CompatP L (fone (pkeep mr)) -> accept_stable mr -> SDMsg.Exec byte qwrite V qw_bytes L mr (s :: t) -> ProvFree P_h1 (SDCarrier.ctrace (SDH1.ends byte qwrite qw_bytes (s_fwd _ _ _ s)) (recm byte qwrite V qw_bytes (me_rem mr) (s :: t))) /\\ HopSI (h1hop byte qwrite V qw_bytes (me_rem mr) (s :: t) s) /\\ Exclusive (hr (h1hop byte qwrite V qw_bytes (me_rem mr) (s :: t) s)) /\\ ~ BoundaryViolation (h1hop byte qwrite V qw_bytes (me_rem mr) (s :: t) s) /\\ recm byte qwrite V qw_bytes (me_rem mr) (s :: t) = recf byte qwrite V (s :: t)",
+    "printed": "forall (L : ILCore.lang) (mr : ILExec.mrd) (s : CompTrace.st Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)) (t : list (CompTrace.st Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes))), ILCore.CompatP L (ILCore.fone (ILExec.pkeep mr)) -> CompTrace.accept_stable mr -> SDMsg.Exec Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes L mr (s :: t) -> SDCorrespondence.ProvFree SDCarrier.P_h1 (SDCarrier.ctrace (SDH1.ends Byte.byte ReqFwd.qwrite ReqFwd.qw_bytes (CompTrace.s_fwd Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s)) (SDMsg.recm Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes (ILSD.me_rem mr) (s :: t))) /\\ SDTrans.HopSI (SDTransChain.h1hop Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes (ILSD.me_rem mr) (s :: t) s) /\\ SDGeneric.Exclusive (SDTrans.hr (SDTransChain.h1hop Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes (ILSD.me_rem mr) (s :: t) s)) /\\ ~ SDAudit.BoundaryViolation (SDTransChain.h1hop Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes (ILSD.me_rem mr) (s :: t) s) /\\ SDMsg.recm Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes (ILSD.me_rem mr) (s :: t) = SDMsg.recf Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) (s :: t)",
+    "file": "theories/ILSD.v",
+    "line": 141,
+    "as_of": "88e553a",
+    "statement_sha256": "7fa516874d95488647d156c7aec86c6dd32964d59eafc9adf0d201495e47025c"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.CompTrace.accept_stable",
+     "FvHttp.CompTrace.faithful_tr",
+     "FvHttp.CompTrace.s_fwd",
+     "FvHttp.CompTrace.st",
+     "FvHttp.ILCore.CompatP",
+     "FvHttp.ILCore.fone",
+     "FvHttp.ILCore.lang",
+     "FvHttp.ILExec.AccA",
+     "FvHttp.ILExec.es_contract_iff",
+     "FvHttp.ILExec.mrd",
+     "FvHttp.ILExec.pkeep",
+     "FvHttp.ILSD.compat_ne",
+     "FvHttp.ILSD.me_rem",
+     "FvHttp.ILSD.pers_msgfaithful",
+     "FvHttp.ILSD.recm_rem_recf",
+     "FvHttp.ILSD.sd_safe_me",
+     "FvHttp.ILSD.stable_msgstable",
+     "FvHttp.ReqFwd.qw_bytes",
+     "FvHttp.ReqFwd.qw_view",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.SDAudit.BoundaryViolation",
+     "FvHttp.SDCarrier.P_h1",
+     "FvHttp.SDCarrier.ctrace",
+     "FvHttp.SDCorrespondence.ProvFree",
+     "FvHttp.SDGeneric.Exclusive",
+     "FvHttp.SDH1.ends",
+     "FvHttp.SDMsg.Exec",
+     "FvHttp.SDMsg.recm",
+     "FvHttp.SDTrans.HopSI",
+     "FvHttp.SDTrans.hr",
+     "FvHttp.SDTransChain.h1hop"
+    ],
+    "proof_direct_library_count": 5,
+    "statement_direct": [
+     "Corelib.Init.Byte.byte",
+     "Corelib.Init.Datatypes.list",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.CompTrace.accept_stable",
+     "FvHttp.CompTrace.s_fwd",
+     "FvHttp.CompTrace.st",
+     "FvHttp.ILCore.CompatP",
+     "FvHttp.ILCore.fone",
+     "FvHttp.ILCore.lang",
+     "FvHttp.ILExec.mrd",
+     "FvHttp.ILExec.pkeep",
+     "FvHttp.ILSD.me_rem",
+     "FvHttp.ReqFwd.qw_bytes",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.SDAudit.BoundaryViolation",
+     "FvHttp.SDCarrier.P_h1",
+     "FvHttp.SDCarrier.ctrace",
+     "FvHttp.SDCorrespondence.ProvFree",
+     "FvHttp.SDGeneric.Exclusive",
+     "FvHttp.SDH1.ends",
+     "FvHttp.SDMsg.Exec",
+     "FvHttp.SDMsg.recf",
+     "FvHttp.SDMsg.recm",
+     "FvHttp.SDTrans.HopSI",
+     "FvHttp.SDTrans.hr",
+     "FvHttp.SDTransChain.h1hop"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 2072,
+    "transitive_modules": 95,
+    "statement_closure_repository": 155,
+    "inputs_fingerprint": "370e73bad792f36231b1087c10ac2e278effa3fa5c6e75a4529a741eb802ff6e"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-IL-0002#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "持久兼容 CompatP",
+     "premise": 0
+    },
+    {
+     "node": "AR-IL-0002#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "接受稳定 accept_stable",
+     "premise": 1
+    },
+    {
+     "node": "AR-IL-0002#t2",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "SD 执行 Exec",
+     "premise": 2
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [
+     {
+      "assumption": "A:K3-IS-SMUGGLING",
+      "path": [
+       "AR-IL-0002",
+       "FvHttp.SDAudit.BoundaryViolation"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.SDAudit.BoundaryViolation",
+      "models": "X:smuggling",
+      "path": [
+       "AR-IL-0002",
+       "FvHttp.SDAudit.BoundaryViolation"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:K3-IS-SMUGGLING",
+     "label": "K3 就是走私：写方意图可观察（A1），外部证据的编码与归约是人工的",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:SD-CODING",
+       "ekind": "MANUAL_CODING",
+       "label": "类别属性的人工编码与归约（SD-L 的 L1、L2）",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:K3-IS-SMUGGLING",
+      "versions": [
+       "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+      ]
+     },
+     {
+      "node": "E:SD-CODING",
+      "versions": [
+       "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [
+     [
+      "EV-SCOPE",
+      "general"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-IP-0001": {
+   "id": "AR-IP-0001",
+   "qualified_name": "FvHttp.IPPreserve.ip_exact_iff",
+   "statement": {
+    "text": "Theorem ip_exact_iff T : IPExact T <-> IPSound T /\\ IPComplete T",
+    "printed": "forall (M1 M2 I : Type) (S1 : IPIntent.Sem M1 I) (S2 : IPIntent.Sem M2 I) (O : IPIntent.Observer I) (T : IPPreserve.Trans M1 M2), IPPreserve.IPExact S1 S2 O T <-> IPPreserve.IPSound S1 S2 O T /\\ IPPreserve.IPComplete S1 S2 O T",
+    "file": "theories/IPPreserve.v",
+    "line": 84,
+    "as_of": "88e553a",
+    "statement_sha256": "6dab13ddeab5b8ca965bf0eb1692433f817c26578aadfa585ee27db139de76f7"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.IPIntent.IEq",
+     "FvHttp.IPIntent.ISub",
+     "FvHttp.IPIntent.Observer",
+     "FvHttp.IPIntent.Sem",
+     "FvHttp.IPIntent.ieq_isub",
+     "FvHttp.IPIntent.isub_antisym",
+     "FvHttp.IPPreserve.IPComplete",
+     "FvHttp.IPPreserve.IPExact",
+     "FvHttp.IPPreserve.IPSound",
+     "FvHttp.IPPreserve.Trans"
+    ],
+    "proof_direct_library_count": 2,
+    "statement_direct": [
+     "FvHttp.IPIntent.Observer",
+     "FvHttp.IPIntent.Sem",
+     "FvHttp.IPPreserve.IPComplete",
+     "FvHttp.IPPreserve.IPExact",
+     "FvHttp.IPPreserve.IPSound",
+     "FvHttp.IPPreserve.Trans"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 15,
+    "transitive_modules": 3,
+    "statement_closure_repository": 14,
+    "inputs_fingerprint": "4a5c36c9758bb093ce4707b81cd7e29b6a4dee72972ef18ac325d5cf34fb5759"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": []
+   },
+   "unknown": [
+    {
+     "item": "statement.semantics",
+     "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-IP-0002": {
+   "id": "AR-IP-0002",
+   "qualified_name": "FvHttp.IPLinearBridge.ri_linear",
+   "statement": {
+    "text": "Theorem ri_linear {CA CF} (Pol : CA -> CF -> Prop) (X : list CA) (Y : list CF) : WellAnchored _ (hw Hn) -> length X = length (hr H0) -> length Y = length (hr Hn) -> (RequestIntegrity H0 Hn s (nth_error X) (nth_error Y) Pol <-> LinearSound Pol X Y (OriginP Hn s))",
+    "printed": "forall (UA : Type) (H0 : SDTrans.hop UA) (Hn : SDTrans.hop nat) (s : nat -> option nat) (CA CF : Type) (Pol : CA -> CF -> Prop) (X : list CA) (Y : list CF), SDGeneric.WellAnchored nat (SDTrans.hw Hn) -> length X = length (SDTrans.hr H0) -> length Y = length (SDTrans.hr Hn) -> SDAudit.RequestIntegrity H0 Hn s (List.nth_error X) (List.nth_error Y) Pol <-> IPLinear.LinearSound Pol X Y (IPSDBridge.OriginP Hn s)",
+    "file": "theories/IPLinearBridge.v",
+    "line": 70,
+    "as_of": "88e553a",
+    "statement_sha256": "74cf6170bf2e3309d765a873486dab7d908065a40679ea9464cb602293dba7cb"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.IPLinear.LinearSound",
+     "FvHttp.IPLinear.linear_lists_iff",
+     "FvHttp.IPOrigin3.DstIn",
+     "FvHttp.IPSDBridge.OriginP",
+     "FvHttp.IPSDBridge.origin3_dst",
+     "FvHttp.IPSDBridge.ri_lists_min",
+     "FvHttp.IPSDBridge.wa_ounique",
+     "FvHttp.IPSeq.AttrWF",
+     "FvHttp.IPSeq.OExcl",
+     "FvHttp.IPSeq.OExists",
+     "FvHttp.IPSeqAuth.PairsIn",
+     "FvHttp.SDAudit.RequestIntegrity",
+     "FvHttp.SDGeneric.WellAnchored",
+     "FvHttp.SDTrans.hop",
+     "FvHttp.SDTrans.hr",
+     "FvHttp.SDTrans.hw"
+    ],
+    "proof_direct_library_count": 9,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.length",
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Init.Datatypes.nat",
+     "Corelib.Init.Datatypes.option",
+     "FvHttp.IPLinear.LinearSound",
+     "FvHttp.IPSDBridge.OriginP",
+     "FvHttp.SDAudit.RequestIntegrity",
+     "FvHttp.SDGeneric.WellAnchored",
+     "FvHttp.SDTrans.hop",
+     "FvHttp.SDTrans.hr",
+     "FvHttp.SDTrans.hw",
+     "Stdlib.Lists.List.nth_error"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 1790,
+    "transitive_modules": 77,
+    "statement_closure_repository": 36,
+    "inputs_fingerprint": "320fbe12d6994f8cf8e80768bad56c8d42cf37e2f0cc87179f7ab6ff9840b1c3"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-IP-0002#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "WellAnchored",
+     "premise": 0
+    },
+    {
+     "node": "AR-IP-0002#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "X 的长度等于首跳读出数",
+     "premise": 1
+    },
+    {
+     "node": "AR-IP-0002#t2",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "Y 的长度等于末跳读出数",
+     "premise": 2
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": []
+   },
+   "unknown": [
+    {
+     "item": "statement.semantics",
+     "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [
+     [
+      "EV-SCOPE",
+      "general"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-PS-0001": {
+   "id": "AR-PS-0001",
+   "qualified_name": "FvHttp.PSCompose.contract_compose",
+   "statement": {
+    "text": "Theorem contract_compose {M N} (W P : M -> Prop) (P' : N -> Prop) R (h : hop M N) ms : FrontContract W P ms -> Integ W R h -> Keeps P P' R -> Forall P' (h ms)",
+    "printed": "forall (M N : Type) (W P : M -> Prop) (P' : N -> Prop) (R : N -> M -> Prop) (h : PSCompose.hop M N) (ms : list M), PSCompose.FrontContract W P ms -> PSCompose.Integ W R h -> PSCompose.Keeps P P' R -> ListDef.Forall P' (h ms)",
+    "file": "theories/PSCompose.v",
+    "line": 311,
+    "as_of": "88e553a",
+    "statement_sha256": "c3c5990d64b2f6adf249ce5c8b5248a07c7d2cb916f01c1e9e35a1644cb1b1e7"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.PSCompose.FrontContract",
+     "FvHttp.PSCompose.Integ",
+     "FvHttp.PSCompose.Keeps",
+     "FvHttp.PSCompose.hop",
+     "FvHttp.PSCompose.integ_policy"
+    ],
+    "proof_direct_library_count": 3,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Lists.ListDef.Forall",
+     "FvHttp.PSCompose.FrontContract",
+     "FvHttp.PSCompose.Integ",
+     "FvHttp.PSCompose.Keeps",
+     "FvHttp.PSCompose.hop"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 26,
+    "transitive_modules": 5,
+    "statement_closure_repository": 7,
+    "inputs_fingerprint": "b89a91d33bc1ea1e967126b520b45543f1429d569826048121bf9813c647a246"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-PS-0001#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "前端逐条满足写出类 W 与策略 P",
+     "premise": 0
+    },
+    {
+     "node": "AR-PS-0001#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "后端在 W 上有 Integ W R h",
+     "premise": 1
+    },
+    {
+     "node": "AR-PS-0001#t2",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "R 把 P 带到 P'（Keeps）",
+     "premise": 2
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": []
+   },
+   "unknown": [
+    {
+     "item": "statement.semantics",
+     "why": "no definition the statement unfolds to has a semantic record (MODELS / ASSUMES_CORRESPONDENCE): whether it stands for an external object is not recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-PS-0002": {
+   "id": "AR-PS-0002",
+   "qualified_name": "FvHttp.PSIdent.h1_ident",
+   "statement": {
+    "text": "Theorem h1_ident cs hs ce me gs : SDSyntax.UWF cs hs -> SDSyntax.DWF ce me gs -> SDSyntax.InRange cs me -> (MSafe (DAMux.emb (DAH1.ev cs ce me)) <-> SDSpec.SmugglingFree cs ce me)",
+    "printed": "forall cs hs ce me gs : list nat, SDSyntax.UWF cs hs -> SDSyntax.DWF ce me gs -> SDSyntax.InRange cs me -> DAMuxEvent.MSafe (DAMux.emb (DAH1.ev cs ce me)) <-> SDSpec.SmugglingFree cs ce me",
+    "file": "theories/PSIdent.v",
+    "line": 113,
+    "as_of": "88e553a",
+    "statement_sha256": "6987bb7a658f3f8831fd5eee011f83b22959874bb1ee4c9216302976c28dd788"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.DAEvent.DRecv",
+     "FvHttp.DAEvent.DTags",
+     "FvHttp.DAEvent.EvSafe",
+     "FvHttp.DAH1.ev",
+     "FvHttp.DAH1.ev_domain",
+     "FvHttp.DAH1.evsafe_k3",
+     "FvHttp.DAMux.emb",
+     "FvHttp.DAMux.evsafe_msafe",
+     "FvHttp.DAMuxEvent.MSafe",
+     "FvHttp.SDSpec.SmugglingFree",
+     "FvHttp.SDSyntax.DWF",
+     "FvHttp.SDSyntax.InRange",
+     "FvHttp.SDSyntax.UWF"
+    ],
+    "proof_direct_library_count": 7,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Init.Datatypes.nat",
+     "FvHttp.DAH1.ev",
+     "FvHttp.DAMux.emb",
+     "FvHttp.DAMuxEvent.MSafe",
+     "FvHttp.SDSpec.SmugglingFree",
+     "FvHttp.SDSyntax.DWF",
+     "FvHttp.SDSyntax.InRange",
+     "FvHttp.SDSyntax.UWF"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 1887,
+    "transitive_modules": 81,
+    "statement_closure_repository": 35,
+    "inputs_fingerprint": "b5dcb721fe890d24bcdbe8e1777d7ff5b89fb1bc227f8ddbf86250a3eb24e018"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-PS-0002#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "UWF",
+     "premise": 0
+    },
+    {
+     "node": "AR-PS-0002#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "DWF",
+     "premise": 1
+    },
+    {
+     "node": "AR-PS-0002#t2",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "InRange",
+     "premise": 2
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [
+     {
+      "assumption": "A:K3-IS-SMUGGLING",
+      "path": [
+       "AR-PS-0002",
+       "FvHttp.SDSpec.SmugglingFree"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.SDSpec.SmugglingFree",
+      "models": "X:smuggling",
+      "path": [
+       "AR-PS-0002",
+       "FvHttp.SDSpec.SmugglingFree"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:K3-IS-SMUGGLING",
+     "label": "K3 就是走私：写方意图可观察（A1），外部证据的编码与归约是人工的",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:SD-CODING",
+       "ekind": "MANUAL_CODING",
+       "label": "类别属性的人工编码与归约（SD-L 的 L1、L2）",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:K3-IS-SMUGGLING",
+      "versions": [
+       "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+      ]
+     },
+     {
+      "node": "E:SD-CODING",
+      "versions": [
+       "SD v1.0 冻结时的文献集（docs/smuggling-taxonomy.md）"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-EV-0001": {
+   "id": "AR-EV-0001",
+   "qualified_name": "FvHttp.ExpectTiming.expect_timing_safe",
+   "statement": {
+    "text": "Theorem expect_timing_safe q (sa : nat -> sact) fuel : forall i ws, (forall j, sa j <> SFinalSkip) -> Forall c_ok ws -> exists k, k <= length (csent ws) /\\ be_cstream (fun j => be_sact q (sa j)) i fuel (cwire ws) = map qw_view (firstn k (csent ws))",
+    "printed": "forall (q : Spec.Profile) (sa : nat -> ExpectTiming.sact) (fuel i : nat) (ws : list (ReqFwd.qwrite * ExpectTiming.cact)), (forall j : nat, sa j <> ExpectTiming.SFinalSkip) -> ListDef.Forall ExpectTiming.c_ok ws -> exists k : nat, k <= length (ExpectTiming.csent ws) /\\ ConnState.be_cstream (fun j : nat => ExpectTiming.be_sact q (sa j)) i fuel (ExpectTiming.cwire ws) = ListDef.map ReqFwd.qw_view (ListDef.firstn k (ExpectTiming.csent ws))",
+    "file": "theories/ExpectTiming.v",
+    "line": 115,
+    "as_of": "88e553a",
+    "statement_sha256": "b90f1a78a7c9fc7041d2bc8b1ea5457da1a74b5973c989c413286601d7d5fa72"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.ConnState.be_cstream",
+     "FvHttp.ExpectTiming.CAbortClose",
+     "FvHttp.ExpectTiming.CAbortReuse",
+     "FvHttp.ExpectTiming.CSend",
+     "FvHttp.ExpectTiming.SFinalSkip",
+     "FvHttp.ExpectTiming.be_sact",
+     "FvHttp.ExpectTiming.be_sact_close",
+     "FvHttp.ExpectTiming.c_ok",
+     "FvHttp.ExpectTiming.cact",
+     "FvHttp.ExpectTiming.csent",
+     "FvHttp.ExpectTiming.cwire",
+     "FvHttp.ExpectTiming.sact",
+     "FvHttp.ReqFwd.qw_body",
+     "FvHttp.ReqFwd.qw_bytes",
+     "FvHttp.ReqFwd.qw_m",
+     "FvHttp.ReqFwd.qw_t",
+     "FvHttp.ReqFwd.qw_view",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.ReqFwdDev.qw_ok_ctl",
+     "FvHttp.Spec.Profile"
+    ],
+    "proof_direct_library_count": 53,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.length",
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Init.Datatypes.nat",
+     "Corelib.Lists.ListDef.Forall",
+     "Corelib.Lists.ListDef.firstn",
+     "Corelib.Lists.ListDef.map",
+     "FvHttp.ConnState.be_cstream",
+     "FvHttp.ExpectTiming.SFinalSkip",
+     "FvHttp.ExpectTiming.be_sact",
+     "FvHttp.ExpectTiming.c_ok",
+     "FvHttp.ExpectTiming.cact",
+     "FvHttp.ExpectTiming.csent",
+     "FvHttp.ExpectTiming.cwire",
+     "FvHttp.ExpectTiming.sact",
+     "FvHttp.ReqFwd.qw_view",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.Spec.Profile"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0002",
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 2603,
+    "transitive_modules": 94,
+    "statement_closure_repository": 312,
+    "inputs_fingerprint": "ffbef178ec01bab01b2879b381a3c07f76c3cf91ffcb5f6298e75c10819df10e"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-EV-0001#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "服务器从不在已发 100 之后又跳过最终响应（sa j <> SFinalSkip）",
+     "premise": 0
+    },
+    {
+     "node": "AR-EV-0001#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "客户端写出满足 c_ok",
+     "premise": 1
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-EV-0001#t2",
+      "form": "SCOPE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "Pingora 0.9.1 模型只有读请求与写上游，不含会话复用、排空与缓存路径（remediation.json RM-PG-01 R3 = NONE）",
+      "assumptions": [
+       "A:PINGORA-SCOPE"
+      ]
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:PINGORA-SCOPE",
+      "path": [
+       "AR-EV-0001",
+       "FvHttp.ExpectTiming.be_sact"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     },
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-EV-0001",
+       "FvHttp.ExpectTiming.be_sact",
+       "FvHttp.BodyDev.be_xspec",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-EV-0001",
+       "FvHttp.ExpectTiming.be_sact",
+       "FvHttp.BodyDev.be_xspec",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     },
+     {
+      "definition": "FvHttp.ExpectTiming.be_sact",
+      "models": "X:pingora-0.9.1",
+      "path": [
+       "AR-EV-0001",
+       "FvHttp.ExpectTiming.be_sact"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:PINGORA-SCOPE",
+     "label": "Pingora 模型只有读请求与写上游，不含会话复用、排空与缓存路径",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:EV-F-PG-04",
+       "ekind": "EV_FACT",
+       "label": "EV 外部事实 F-PG-04（Pingora 公告）",
+       "same_version": "NO",
+       "note": "外部事实说明漏洞与修复存在，不说明模型覆盖了修复后的路径"
+      },
+      {
+       "evidence": "E:EV-F-PG-11",
+       "ekind": "EV_FACT",
+       "label": "EV 外部事实 F-PG-11（Pingora 修复提交）",
+       "same_version": "NO"
+      }
+     ]
+    },
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:PINGORA-SCOPE",
+      "versions": [
+       "Pingora 0.9.1"
+      ]
+     },
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:EV-F-PG-04",
+      "versions": [
+       "affected < 0.5.0; fixed 0.5.0"
+      ]
+     },
+     {
+      "node": "E:EV-F-PG-11",
+      "versions": [
+       "fda3317ec822678564d641e7cf1c9b77ee3759ff"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     }
+    ]
+   },
+   "unknown": [
+    {
+     "item": "A:PINGORA-SCOPE <- E:EV-F-PG-04",
+     "why": "the evidence is about affected < 0.5.0; fixed 0.5.0, the assumption about Pingora 0.9.1: it is not carried over"
+    },
+    {
+     "item": "A:PINGORA-SCOPE <- E:EV-F-PG-11",
+     "why": "the evidence is about fda3317ec822678564d641e7cf1c9b77ee3759ff, the assumption about Pingora 0.9.1: it is not carried over"
+    }
+   ],
+   "evidence_levels": {
+    "own": [
+     [
+      "EV-SCOPE",
+      "general"
+     ],
+     [
+      "EV-R",
+      "CONDITIONAL"
+     ],
+     [
+      "SD-L",
+      "L6"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-COMP-0001": {
+   "id": "AR-COMP-0001",
+   "qualified_name": "FvHttp.InstH1.h1_full",
+   "statement": {
+    "text": "Theorem h1_full q fuel ws : Forall qw_ok ws -> Full _ _ _ _ _ _ (W_h1) (fun _ => True) (h1_read q fuel ws) (h1_sent ws)",
+    "printed": "forall (O : Type) (conn : nat) (orgs : nat -> O) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite), ListDef.Forall ReqFwd.qw_ok ws -> CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes InstH1.W_h1 (fun _ : InstH1.h1_name => True) (InstH1.h1_read O conn orgs q fuel ws) (InstH1.h1_sent O conn orgs ws)",
+    "file": "theories/InstH1.v",
+    "line": 319,
+    "as_of": "88e553a",
+    "statement_sha256": "0c948cd3ea61a82f465caa21145779396e76efa1a8f8fc2a3a449265a9572c6c"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.CompRefine.carrier",
+     "FvHttp.CompSpec.Full",
+     "FvHttp.CompSpec.lr_end",
+     "FvHttp.CompSpec.lreq",
+     "FvHttp.CompSpec.prefix_by",
+     "FvHttp.CompSpec.rid",
+     "FvHttp.CompSpec.same_meaning",
+     "FvHttp.InstH1.W_h1",
+     "FvHttp.InstH1.ends",
+     "FvHttp.InstH1.h1_cont",
+     "FvHttp.InstH1.h1_lreq_of",
+     "FvHttp.InstH1.h1_name",
+     "FvHttp.InstH1.h1_read",
+     "FvHttp.InstH1.h1_sent",
+     "FvHttp.InstH1.hop_safe_ends",
+     "FvHttp.InstH1.mstream_at",
+     "FvHttp.InstH1.prefix_by_imap",
+     "FvHttp.InstH1.qw_full",
+     "FvHttp.InstH1.req_sim_meaning",
+     "FvHttp.InstH1.spec_full_exact",
+     "FvHttp.InstH1.spec_full_mr",
+     "FvHttp.ReqFwd.qw_bytes",
+     "FvHttp.ReqFwd.qw_ok",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.SpRun.req_sim",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.request"
+    ],
+    "proof_direct_library_count": 8,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Init.Datatypes.nat",
+     "Corelib.Init.Logic.True",
+     "Corelib.Lists.ListDef.Forall",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.CompSpec.Full",
+     "FvHttp.CompSpec.rid",
+     "FvHttp.InstH1.W_h1",
+     "FvHttp.InstH1.h1_cont",
+     "FvHttp.InstH1.h1_name",
+     "FvHttp.InstH1.h1_read",
+     "FvHttp.InstH1.h1_sent",
+     "FvHttp.ReqFwd.qw_ok",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.Spec.Profile"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 2481,
+    "transitive_modules": 90,
+    "statement_closure_repository": 333,
+    "inputs_fingerprint": "8b436213be33960b320169f3972744d30b712130418d63888db9be2c983028b1"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-COMP-0001#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "写出满足 qw_ok（推到真实前端是外部假设）",
+     "premise": 0
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [],
+    "via_statement": [
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-COMP-0001",
+       "FvHttp.InstH1.h1_read",
+       "FvHttp.InstH1.spec_full_mr",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     },
+     {
+      "assumption": "A:WRITER-CLASS",
+      "path": [
+       "AR-COMP-0001",
+       "FvHttp.ReqFwd.qw_ok"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-COMP-0001",
+       "FvHttp.InstH1.h1_read",
+       "FvHttp.InstH1.spec_full_mr",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     },
+     {
+      "definition": "FvHttp.ReqFwd.qw_ok",
+      "models": "X:front-writers",
+      "path": [
+       "AR-COMP-0001",
+       "FvHttp.ReqFwd.qw_ok"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    },
+    {
+     "assumption": "A:WRITER-CLASS",
+     "label": "真实写出器属于写出类 qw_ok",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:WRITER-PROOFS",
+       "ekind": "MODEL_PROOF",
+       "label": "nginx、HAProxy、Pingora 的写出器模型在 qw_ok 内（Legacy.rfc_pair_full）；真实写出器属于写出类：nginx 默认配置 L4，其余 L1",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "A:WRITER-CLASS",
+      "versions": [
+       "各 profile 文档写明的版本与配置"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:WRITER-PROOFS",
+      "versions": [
+       "各 profile 文档写明的版本与配置"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-COMP-0002": {
+   "id": "AR-COMP-0002",
+   "qualified_name": "FvHttp.ApachePair.pair_ap_rfc",
+   "statement": {
+    "text": "Theorem pair_ap_rfc q fuel ws : Forall ap_front ws -> exists k, k <= length ws /\\ be_stream (be_spec q) fuel (qstream ws) = map qw_view (firstn k ws)",
+    "printed": "forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite), ListDef.Forall ApachePair.ap_front ws -> exists k : nat, k <= length ws /\\ ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) = ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)",
+    "file": "theories/ApachePair.v",
+    "line": 217,
+    "as_of": "88e553a",
+    "statement_sha256": "d1ba82b1c172d8dd3f3c68d7c223422894dd8a3555c0a2c8b7cfd76d57a3b8c5"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.ApachePair.ap_front",
+     "FvHttp.ApachePair.ap_front_ok",
+     "FvHttp.EnvoyPair.faithful_vis_spec",
+     "FvHttp.NgxTomcat.qw_ok_vis",
+     "FvHttp.ReqFwd.be_spec",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.ReqFwdDev.be_stream_prefix_on",
+     "FvHttp.Spec.Profile"
+    ],
+    "proof_direct_library_count": 4,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.length",
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Init.Datatypes.nat",
+     "Corelib.Lists.ListDef.Forall",
+     "Corelib.Lists.ListDef.firstn",
+     "Corelib.Lists.ListDef.map",
+     "FvHttp.ApachePair.ap_front",
+     "FvHttp.ReqFwd.be_spec",
+     "FvHttp.ReqFwd.be_stream",
+     "FvHttp.ReqFwd.qstream",
+     "FvHttp.ReqFwd.qw_view",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.Spec.Profile"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0002",
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 2698,
+    "transitive_modules": 105,
+    "statement_closure_repository": 307,
+    "inputs_fingerprint": "b86cb12476bd000c7b6d5b1982573dcc695e8c11b3aaca6bd7ce338358d73a89"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-COMP-0002#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "写出属于 Apache 前端写出类 ap_front",
+     "premise": 0
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-COMP-0002#t1",
+      "form": "SCOPE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "真实 Apache 写出器属于 ap_front：只读源码（legacy 清单 external 列：writer L1）",
+      "assumptions": [
+       "A:AP-WRITER-CLASS"
+      ]
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:AP-WRITER-CLASS",
+      "path": [
+       "AR-COMP-0002",
+       "FvHttp.ApachePair.ap_front"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     },
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-COMP-0002",
+       "FvHttp.ReqFwd.be_spec",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.ApachePair.ap_front",
+      "models": "X:apache-httpd-2.4.72",
+      "path": [
+       "AR-COMP-0002",
+       "FvHttp.ApachePair.ap_front"
+      ],
+      "refinement": null
+     },
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-COMP-0002",
+       "FvHttp.ReqFwd.be_spec",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:AP-WRITER-CLASS",
+     "label": "真实 Apache 写出器属于 ap_front（只读源码）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:AP-SOURCE-READING",
+       "ekind": "SOURCE_READING",
+       "label": "Apache 写出器模型由读源码得来",
+       "same_version": "YES"
+      }
+     ]
+    },
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:AP-WRITER-CLASS",
+      "versions": [
+       "Apache httpd 2.4.72"
+      ]
+     },
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:AP-SOURCE-READING",
+      "versions": [
+       "Apache httpd 2.4.72"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     }
+    ]
+   },
+   "unknown": [],
+   "evidence_levels": {
+    "own": [
+     [
+      "LEGACY",
+      "C"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-IMPL-0001": {
+   "id": "AR-IMPL-0001",
+   "qualified_name": "FvHttp.NgxReqLine.ngx_reqline_refines",
+   "statement": {
+    "text": "Theorem ngx_reqline_refines x rl x' : ngx_reqline x = LDone rl x' <-> NgxRL x rl x'",
+    "printed": "forall (x : Bytes.bytes) (rl : Spec.reqline) (x' : Bytes.bytes), NgxReqLine.ngx_reqline x = NgxReqLine.LDone rl x' <-> NgxReqLine.NgxRL x rl x'",
+    "file": "theories/NgxReqLine.v",
+    "line": 1081,
+    "as_of": "88e553a",
+    "statement_sha256": "0f2243e98fc785c5908b86d05624fb5bebdce8e0898109d84de9464a8dab4313"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.NgxReqLine.NgxRL",
+     "FvHttp.NgxReqLine.ngx_reqline_complete",
+     "FvHttp.NgxReqLine.ngx_reqline_sound",
+     "FvHttp.Spec.reqline"
+    ],
+    "proof_direct_library_count": 36,
+    "statement_direct": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.NgxReqLine.LDone",
+     "FvHttp.NgxReqLine.NgxRL",
+     "FvHttp.NgxReqLine.ngx_reqline",
+     "FvHttp.Spec.reqline"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 1907,
+    "transitive_modules": 71,
+    "statement_closure_repository": 89,
+    "inputs_fingerprint": "8ba89401d76473b146e97d022f32f64b9aace39ec10a3b40adc9fefbab7c58bb"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-IMPL-0001#t0",
+      "form": "SCOPE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "ngx_reqline 是 nginx 请求行解析的手写函数模型；它与 C 代码的对应由 BridgeReqLine 与 VST 证明另行给出（AR-IMPL-0002、AR-IMPL-0004）",
+      "assumptions": []
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:NGX-BRIDGE-SHARED-SOURCE",
+      "path": [
+       "AR-IMPL-0001",
+       "FvHttp.NgxReqLine.ngx_reqline",
+       "REFINES<-NginxFV.SpecRequestLine.parse"
+      ],
+      "edge": "REFINES.conditional_on"
+     },
+     {
+      "assumption": "A:NGX-SOURCE-VERSION",
+      "path": [
+       "AR-IMPL-0001",
+       "FvHttp.NgxReqLine.ngx_reqline",
+       "X:nginx-1.31.10:parse_request_line"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.NgxReqLine.ngx_reqline",
+      "models": "X:nginx-1.31.10:parse_request_line",
+      "path": [
+       "AR-IMPL-0001",
+       "FvHttp.NgxReqLine.ngx_reqline"
+      ],
+      "refinement": [
+       {
+        "from": "NginxFV.SpecRequestLine.parse",
+        "status": "CONDITIONAL",
+        "proved_by": "AR-IMPL-0002",
+        "conditional_on": [
+         "A:NGX-BRIDGE-SHARED-SOURCE"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:NGX-BRIDGE-SHARED-SOURCE",
+     "label": "VST 与桥接经共享源文件连接，不是同一证明项",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:NGX-DIFFTEST",
+       "ekind": "DIFF_TEST",
+       "label": "桥接前的差分测试（bridge-difftest，数十万次随机输入）",
+       "same_version": "UNKNOWN"
+      }
+     ]
+    },
+    {
+     "assumption": "A:NGX-SOURCE-VERSION",
+     "label": "单元的 C 就是 nginx 1.31.10 的源码（三个源文件哈希核对，其余为手写副本）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:NGX-SRC-HASH",
+       "ekind": "VERSION_RECORD",
+       "label": "单元 result.json 记录的上游 ngx_http_parse.c（nginx 1.31.10）sha256：标识上游版本；该单元的 C 是手写副本，与原函数一致只有差分测试（implementation-2.json R3c）",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:NGX-BRIDGE-SHARED-SOURCE",
+      "versions": []
+     },
+     {
+      "node": "A:NGX-SOURCE-VERSION",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     },
+     {
+      "node": "E:NGX-DIFFTEST",
+      "versions": []
+     },
+     {
+      "node": "E:NGX-SRC-HASH",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     }
+    ]
+   },
+   "unknown": [
+    {
+     "item": "AR-IMPL-0001#t0",
+     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+    },
+    {
+     "item": "A:NGX-BRIDGE-SHARED-SOURCE",
+     "why": "no version is recorded: the versions it holds for are unknown"
+    },
+    {
+     "item": "E:NGX-DIFFTEST",
+     "why": "no version is recorded: the versions it holds for are unknown"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-IMPL-0002": {
+   "id": "AR-IMPL-0002",
+   "qualified_name": "FvNgxBridge.BridgeReqLine.reqline_bridge",
+   "statement": {
+    "text": "Theorem reqline_bridge x : let r := parse (zs x) 0 fresh in match N.ngx_reqline x with | N.LMore => r_rc r = NGX_AGAIN | N.LErr => r_rc r = INVALID_METHOD \\/ r_rc r = INVALID_REQUEST \\/ r_rc r = INVALID_VERSION \\/ r_rc r = INVALID_09_METHOD | N.LDone (m, t, (maj, mi)) x' => r_rc r = NGX_OK /\\ r_pos r = Some (Z.of_nat (length x - length x')) /\\ r_version r = Some (Z.of_nat (maj * 1000 + mi)) /\\ s_method (r_st r) = mval m /\\ (exists a, s_rs (r_st r) = PAt (Z.of_nat a) /\\ s_me (r_st r) = PAt (Z.of_nat (a + length m) - 1)%Z /\\ sl x a (a + length m) = m) /\\ c_host x (r_st r) = NgxReq.rl_host m t end",
+    "printed": "forall x : Bytes.bytes, let r := SpecRequestLine.parse (ReqLineStep.zs x) BinNums.Z0 SpecRequestLine.fresh in match BridgeReqLine.N.ngx_reqline x with | BridgeReqLine.N.LDone (m, t, (maj, mi)) x' => SpecRequestLine.r_rc r = SpecRequestLine.NGX_OK /\\ SpecRequestLine.r_pos r = Some (BinInt.Z.of_nat (length x - length x')) /\\ SpecRequestLine.r_version r = Some (BinInt.Z.of_nat (maj * 1000 + mi)) /\\ SpecRequestLine.s_method (SpecRequestLine.r_st r) = ReqLineStep.mval m /\\ (exists a : nat, SpecRequestLine.s_rs (SpecRequestLine.r_st r) = SpecRequestLine.PAt (BinInt.Z.of_nat a) /\\ SpecRequestLine.s_me (SpecRequestLine.r_st r) = SpecRequestLine.PAt (BinInt.Z.sub (BinInt.Z.of_nat (a + length m)) (BinInt.Z.pos BinNums.xH)) /\\ ReqLineStep.sl x a (a + length m) = m) /\\ BridgeReqLine.c_host x (SpecRequestLine.r_st r) = NgxReq.rl_host m t | BridgeReqLine.N.LErr => SpecRequestLine.r_rc r = SpecRequestLine.INVALID_METHOD \\/ SpecRequestLine.r_rc r = SpecRequestLine.INVALID_REQUEST \\/ SpecRequestLine.r_rc r = SpecRequestLine.INVALID_VERSION \\/ SpecRequestLine.r_rc r = SpecRequestLine.INVALID_09_METHOD | BridgeReqLine.N.LMore => SpecRequestLine.r_rc r = SpecRequestLine.NGX_AGAIN end",
+    "file": "implementations/nginx/bridge/BridgeReqLine.v",
+    "line": 93,
+    "as_of": "88e553a",
+    "statement_sha256": "0e17faa55c808c54fdcd2164515dd4edeb61cf2c230bf19623027f4a4b9bbcfb"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.NgxReq.rl_host",
+     "FvHttp.Spec.reqline",
+     "FvNgxBridge.BridgeReqLine.N.LDone",
+     "FvNgxBridge.BridgeReqLine.N.LErr",
+     "FvNgxBridge.BridgeReqLine.N.LMore",
+     "FvNgxBridge.BridgeReqLine.N.RStart",
+     "FvNgxBridge.BridgeReqLine.N.ngx_reqline",
+     "FvNgxBridge.BridgeReqLine.N.rfin",
+     "FvNgxBridge.BridgeReqLine.N.rrun",
+     "FvNgxBridge.BridgeReqLine.c_host",
+     "FvNgxBridge.BridgeReqLine.sim",
+     "FvNgxBridge.ReqLineStep.Fin",
+     "FvNgxBridge.ReqLineStep.Maj0",
+     "FvNgxBridge.ReqLineStep.Pre",
+     "FvNgxBridge.ReqLineStep.R",
+     "FvNgxBridge.ReqLineStep.mval",
+     "FvNgxBridge.ReqLineStep.sl",
+     "FvNgxBridge.ReqLineStep.zs",
+     "NginxFV.SpecRequestLine.INVALID_09_METHOD",
+     "NginxFV.SpecRequestLine.INVALID_METHOD",
+     "NginxFV.SpecRequestLine.INVALID_REQUEST",
+     "NginxFV.SpecRequestLine.INVALID_VERSION",
+     "NginxFV.SpecRequestLine.M_UNKNOWN",
+     "NginxFV.SpecRequestLine.NGX_AGAIN",
+     "NginxFV.SpecRequestLine.NGX_OK",
+     "NginxFV.SpecRequestLine.OAgain",
+     "NginxFV.SpecRequestLine.ODone",
+     "NginxFV.SpecRequestLine.OErr",
+     "NginxFV.SpecRequestLine.PAt",
+     "NginxFV.SpecRequestLine.PNull",
+     "NginxFV.SpecRequestLine.QStart",
+     "NginxFV.SpecRequestLine.finish",
+     "NginxFV.SpecRequestLine.fresh",
+     "NginxFV.SpecRequestLine.parse",
+     "NginxFV.SpecRequestLine.r_pos",
+     "NginxFV.SpecRequestLine.r_rc",
+     "NginxFV.SpecRequestLine.r_st",
+     "NginxFV.SpecRequestLine.r_version",
+     "NginxFV.SpecRequestLine.run",
+     "NginxFV.SpecRequestLine.run_err_rc",
+     "NginxFV.SpecRequestLine.s_as",
+     "NginxFV.SpecRequestLine.s_cx",
+     "NginxFV.SpecRequestLine.s_em",
+     "NginxFV.SpecRequestLine.s_he",
+     "NginxFV.SpecRequestLine.s_hp",
+     "NginxFV.SpecRequestLine.s_hs",
+     "NginxFV.SpecRequestLine.s_major",
+     "NginxFV.SpecRequestLine.s_me",
+     "NginxFV.SpecRequestLine.s_method",
+     "NginxFV.SpecRequestLine.s_minor",
+     "NginxFV.SpecRequestLine.s_pl",
+     "NginxFV.SpecRequestLine.s_q",
+     "NginxFV.SpecRequestLine.s_qu",
+     "NginxFV.SpecRequestLine.s_re",
+     "NginxFV.SpecRequestLine.s_rs",
+     "NginxFV.SpecRequestLine.s_se",
+     "NginxFV.SpecRequestLine.s_ss",
+     "NginxFV.SpecRequestLine.s_ue",
+     "NginxFV.SpecRequestLine.s_us",
+     "NginxFV.SpecRequestLine.s_ux",
+     "NginxFV.SpecRequestLine.st"
+    ],
+    "proof_direct_library_count": 75,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.Some",
+     "Corelib.Init.Datatypes.length",
+     "Corelib.Init.Datatypes.nat",
+     "Corelib.Numbers.BinNums.Z0",
+     "Corelib.Numbers.BinNums.xH",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.NgxReq.rl_host",
+     "FvNgxBridge.BridgeReqLine.N.LDone",
+     "FvNgxBridge.BridgeReqLine.N.LErr",
+     "FvNgxBridge.BridgeReqLine.N.LMore",
+     "FvNgxBridge.BridgeReqLine.N.ngx_reqline",
+     "FvNgxBridge.BridgeReqLine.c_host",
+     "FvNgxBridge.ReqLineStep.mval",
+     "FvNgxBridge.ReqLineStep.sl",
+     "FvNgxBridge.ReqLineStep.zs",
+     "NginxFV.SpecRequestLine.INVALID_09_METHOD",
+     "NginxFV.SpecRequestLine.INVALID_METHOD",
+     "NginxFV.SpecRequestLine.INVALID_REQUEST",
+     "NginxFV.SpecRequestLine.INVALID_VERSION",
+     "NginxFV.SpecRequestLine.NGX_AGAIN",
+     "NginxFV.SpecRequestLine.NGX_OK",
+     "NginxFV.SpecRequestLine.PAt",
+     "NginxFV.SpecRequestLine.fresh",
+     "NginxFV.SpecRequestLine.parse",
+     "NginxFV.SpecRequestLine.r_pos",
+     "NginxFV.SpecRequestLine.r_rc",
+     "NginxFV.SpecRequestLine.r_st",
+     "NginxFV.SpecRequestLine.r_version",
+     "NginxFV.SpecRequestLine.s_me",
+     "NginxFV.SpecRequestLine.s_method",
+     "NginxFV.SpecRequestLine.s_rs",
+     "Stdlib.ZArith.BinInt.Z.of_nat",
+     "Stdlib.ZArith.BinInt.Z.pos",
+     "Stdlib.ZArith.BinInt.Z.sub"
+    ],
+    "registered_assets_reached": [],
+    "transitive_count": 2201,
+    "transitive_modules": 79,
+    "statement_closure_repository": 252,
+    "inputs_fingerprint": "9de43ad7d058edd3b845bb12cb930580f3de667448087ad16577d66729d14827"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-IMPL-0002#t0",
+      "form": "SCOPE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "model/ 的 Spec 纯函数 parse 是 VST 证明中 C 函数计算的函数；连接经共享源文件，不是同一证明项（implementation-2.json R3b）",
+      "assumptions": [
+       "A:NGX-BRIDGE-SHARED-SOURCE"
+      ]
+     },
+     {
+      "node": "AR-IMPL-0002#t1",
+      "form": "SCOPE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "统一 shim 布局与真实 nginx 结构体的对应（UL）",
+      "assumptions": [
+       "A:NGX-SHIM-LAYOUT"
+      ]
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:COMPCERT-ABI",
+      "path": [
+       "AR-IMPL-0002",
+       "NginxFV.SpecRequestLine.parse",
+       "REFINES<-X:nginx-1.31.10:parse_request_line"
+      ],
+      "edge": "REFINES.conditional_on"
+     },
+     {
+      "assumption": "A:NGX-BRIDGE-SHARED-SOURCE",
+      "path": [
+       "AR-IMPL-0002",
+       "FvNgxBridge.BridgeReqLine.N.ngx_reqline",
+       "FvHttp.NgxReqLine.ngx_reqline",
+       "REFINES<-NginxFV.SpecRequestLine.parse"
+      ],
+      "edge": "REFINES.conditional_on"
+     },
+     {
+      "assumption": "A:NGX-CALLEE-CONTRACTS",
+      "path": [
+       "AR-IMPL-0002",
+       "NginxFV.SpecRequestLine.parse",
+       "REFINES<-X:nginx-1.31.10:parse_request_line"
+      ],
+      "edge": "REFINES.conditional_on"
+     },
+     {
+      "assumption": "A:NGX-SHIM-LAYOUT",
+      "path": [
+       "AR-IMPL-0002",
+       "NginxFV.SpecRequestLine.parse",
+       "REFINES<-X:nginx-1.31.10:parse_request_line"
+      ],
+      "edge": "REFINES.conditional_on"
+     },
+     {
+      "assumption": "A:NGX-SOURCE-VERSION",
+      "path": [
+       "AR-IMPL-0002",
+       "FvNgxBridge.BridgeReqLine.N.ngx_reqline",
+       "FvHttp.NgxReqLine.ngx_reqline",
+       "X:nginx-1.31.10:parse_request_line"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.NgxReqLine.ngx_reqline",
+      "models": "X:nginx-1.31.10:parse_request_line",
+      "path": [
+       "AR-IMPL-0002",
+       "FvNgxBridge.BridgeReqLine.N.ngx_reqline",
+       "FvHttp.NgxReqLine.ngx_reqline"
+      ],
+      "refinement": [
+       {
+        "from": "NginxFV.SpecRequestLine.parse",
+        "status": "CONDITIONAL",
+        "proved_by": "AR-IMPL-0002",
+        "conditional_on": [
+         "A:NGX-BRIDGE-SHARED-SOURCE"
+        ]
+       }
+      ]
+     },
+     {
+      "definition": "NginxFV.SpecRequestLine.parse",
+      "models": "X:nginx-1.31.10:parse_request_line",
+      "path": [
+       "AR-IMPL-0002",
+       "NginxFV.SpecRequestLine.parse"
+      ],
+      "refinement": [
+       {
+        "from": "X:nginx-1.31.10:parse_request_line",
+        "status": "UNKNOWN",
+        "proved_by": "AR-IMPL-0004",
+        "conditional_on": [
+         "A:NGX-CALLEE-CONTRACTS",
+         "A:COMPCERT-ABI",
+         "A:NGX-SOURCE-VERSION",
+         "A:NGX-SHIM-LAYOUT"
+        ],
+        "why": [
+         "kernel NOT_RUN",
+         "assumptions UNKNOWN",
+         "machine evidence UNKNOWN"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:COMPCERT-ABI",
+     "label": "CompCert 配置 arm64-macosx 与 x86_64 Linux 部署的 ABI 对应",
+     "status": "ASSUMED",
+     "evidence": []
+    },
+    {
+     "assumption": "A:NGX-BRIDGE-SHARED-SOURCE",
+     "label": "VST 与桥接经共享源文件连接，不是同一证明项",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:NGX-DIFFTEST",
+       "ekind": "DIFF_TEST",
+       "label": "桥接前的差分测试（bridge-difftest，数十万次随机输入）",
+       "same_version": "UNKNOWN"
+      }
+     ]
+    },
+    {
+     "assumption": "A:NGX-CALLEE-CONTRACTS",
+     "label": "VST 证明中被调方的理想合同（67 个，41 个没有证明）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:CI:156393054984",
+       "ekind": "CI_RUN",
+       "label": "build / nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
+       "same_version": "YES",
+       "note": "CI 只说明在这些合同假设下证明通过，不说明合同成立"
+      }
+     ]
+    },
+    {
+     "assumption": "A:NGX-SHIM-LAYOUT",
+     "label": "统一 shim 与真实 nginx 结构体布局的对应（UL04）",
+     "status": "ASSUMED",
+     "evidence": []
+    },
+    {
+     "assumption": "A:NGX-SOURCE-VERSION",
+     "label": "单元的 C 就是 nginx 1.31.10 的源码（三个源文件哈希核对，其余为手写副本）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:NGX-SRC-HASH",
+       "ekind": "VERSION_RECORD",
+       "label": "单元 result.json 记录的上游 ngx_http_parse.c（nginx 1.31.10）sha256：标识上游版本；该单元的 C 是手写副本，与原函数一致只有差分测试（implementation-2.json R3c）",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:COMPCERT-ABI",
+      "versions": [
+       "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+      ]
+     },
+     {
+      "node": "A:NGX-BRIDGE-SHARED-SOURCE",
+      "versions": []
+     },
+     {
+      "node": "A:NGX-CALLEE-CONTRACTS",
+      "versions": [
+       "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+      ]
+     },
+     {
+      "node": "A:NGX-SHIM-LAYOUT",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     },
+     {
+      "node": "A:NGX-SOURCE-VERSION",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     },
+     {
+      "node": "E:CI:156393054984",
+      "versions": [
+       "7bcb4c5",
+       "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+      ]
+     },
+     {
+      "node": "E:NGX-DIFFTEST",
+      "versions": []
+     },
+     {
+      "node": "E:NGX-SRC-HASH",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     }
+    ]
+   },
+   "unknown": [
+    {
+     "item": "A:COMPCERT-ABI",
+     "why": "no independent evidence is recorded for this assumption"
+    },
+    {
+     "item": "A:NGX-SHIM-LAYOUT",
+     "why": "no independent evidence is recorded for this assumption"
+    },
+    {
+     "item": "A:NGX-BRIDGE-SHARED-SOURCE",
+     "why": "no version is recorded: the versions it holds for are unknown"
+    },
+    {
+     "item": "E:NGX-DIFFTEST",
+     "why": "no version is recorded: the versions it holds for are unknown"
+    }
+   ],
+   "evidence_levels": {
+    "own": [
+     [
+      "EV-SCOPE",
+      "general"
+     ],
+     [
+      "EV-IA",
+      "CONDITIONAL"
+     ],
+     [
+      "EV-R3",
+      "UNKNOWN"
+     ],
+     [
+      "IMPL-LINK",
+      "used"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-IMPL-0003": {
+   "id": "AR-IMPL-0003",
+   "qualified_name": "FvNgxBridge.ImplSecure.impl_no_smuggle",
+   "statement": {
+    "text": "Corollary impl_no_smuggle c : CReachI c -> AllFwdable c -> forall i a, nth_error (I.u_got (I.cu c)) i = Some a -> exists w, nth_error (I.k_fwd (I.ck c)) i = Some w /\\ R_chain req_sim hostv a (qw_full w)",
+    "printed": "forall (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) (part : Bytes.bytes -> list Bytes.bytes) (q : Spec.Profile) (O : Type), (nat -> O) -> (nat -> O) -> hostv <> nil -> (forall b : Bytes.bytes, List.concat (part b) = b) -> forall c : ImplSecure.I.cst, ImplSecure.I.CReach early hostv (InstH1.spec_full_mr q) c -> ImplSecure.AllFwdable hostv c -> forall (i : nat) (a : Spec.request), List.nth_error (ImplSecure.I.u_got (ImplSecure.I.cu c)) i = Some a -> exists w : ReqFwd.qwrite, List.nth_error (ImplSecure.I.k_fwd (ImplSecure.I.ck c)) i = Some w /\\ ScopeCompose.R_chain SpRun.req_sim hostv a (InstH1.qw_full w)",
+    "file": "implementations/nginx/bridge/ImplSecure.v",
+    "line": 58,
+    "as_of": "88e553a",
+    "statement_sha256": "7fb5f64e58e574f44eb0afff2205e07ba4a80aef019f5b223762ecb3ff1d1c93"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.ChainSecure.BoundaryHop",
+     "FvHttp.ChainSecure.ChainSecure1",
+     "FvHttp.ChainSecure.CommitAccepted1",
+     "FvHttp.ChainSecure.LifecycleSecure1",
+     "FvHttp.ChainSecure.OriginSecure1",
+     "FvHttp.ChainTrace.j2",
+     "FvHttp.CompTrace.s_got",
+     "FvHttp.InstH1.spec_full_mr",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.ReqFwdSp.qw_bytes_sp",
+     "FvHttp.ScopeCompose.R_chain",
+     "FvHttp.SpRun.req_sim",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.request",
+     "FvHttp.XSpec.XSecure",
+     "FvHttp.XSpec.front_h1",
+     "FvNgxBridge.ImplSecure.AllFwdable",
+     "FvNgxBridge.ImplSecure.D.bs",
+     "FvNgxBridge.ImplSecure.D.lim",
+     "FvNgxBridge.ImplSecure.I.CReach",
+     "FvNgxBridge.ImplSecure.I.alpha",
+     "FvNgxBridge.ImplSecure.I.cn",
+     "FvNgxBridge.ImplSecure.I.cst",
+     "FvNgxBridge.ImplSecure.I.cu",
+     "FvNgxBridge.ImplSecure.I.fw",
+     "FvNgxBridge.ImplSecure.I.n_fq",
+     "FvNgxBridge.ImplSecure.I.n_out",
+     "FvNgxBridge.ImplSecure.I.u_got",
+     "FvNgxBridge.ImplSecure.impl_chain_secure"
+    ],
+    "proof_direct_library_count": 22,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.Some",
+     "Corelib.Init.Datatypes.bool",
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Init.Datatypes.nat",
+     "Corelib.Init.Datatypes.nil",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.InstH1.qw_full",
+     "FvHttp.InstH1.spec_full_mr",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.ScopeCompose.R_chain",
+     "FvHttp.SpRun.req_sim",
+     "FvHttp.Spec.Profile",
+     "FvHttp.Spec.request",
+     "FvNgxBridge.ImplSecure.AllFwdable",
+     "FvNgxBridge.ImplSecure.I.CReach",
+     "FvNgxBridge.ImplSecure.I.ck",
+     "FvNgxBridge.ImplSecure.I.cst",
+     "FvNgxBridge.ImplSecure.I.cu",
+     "FvNgxBridge.ImplSecure.I.k_fwd",
+     "FvNgxBridge.ImplSecure.I.u_got",
+     "Stdlib.Lists.List.concat",
+     "Stdlib.Lists.List.nth_error"
+    ],
+    "registered_assets_reached": [
+     "AR-HTTP-0004",
+     "AR-IMPL-0001",
+     "AR-IMPL-0002"
+    ],
+    "transitive_count": 6755,
+    "transitive_modules": 251,
+    "statement_closure_repository": 1086,
+    "inputs_fingerprint": "7d02bf81319a141fc9e0af254f2f76d65303703f04376549f135ce86283a2d20"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-IMPL-0003#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "c 是 nginx 实现状态机的可达状态",
+     "premise": 0
+    },
+    {
+     "node": "AR-IMPL-0003#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "AllFwdable：不能由 nginx 判定推出（implementation-2.json IA2-L6）",
+     "premise": 1
+    },
+    {
+     "node": "AR-IMPL-0003#t2",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "客户端连接上第 i 条读出请求是 a",
+     "premise": 2
+    },
+    {
+     "node": "AR-IMPL-0003#t3",
+     "form": "SECTION_HYPOTHESIS",
+     "class": "MODEL_ASSUMPTION",
+     "text": "Section 假设 Hh（hostv 非空）、Hp（分片拼回原文）"
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-IMPL-0003#t4",
+      "form": "SCOPE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "证明项经桥接定理到达 model/ 的纯函数，不引用任何 VST 定理（EV-IV、ev-term-deps.py）；真实 nginx 与模型的对应还依赖 HostCfg、后端为 RFC 读者、环境模型 T10",
+      "assumptions": []
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:COMPCERT-ABI",
+      "path": [
+       "AR-IMPL-0003",
+       "FvNgxBridge.ImplSecure.I.CReach",
+       "FvNgxBridge.ImplConn.CReach",
+       "FvNgxBridge.ImplConn.CStep",
+       "FvNgxBridge.HeaderLowcase.c_keys",
+       "FvNgxBridge.HeaderLowcase.RL.parse",
+       "NginxFV.SpecRequestLine.parse",
+       "REFINES<-X:nginx-1.31.10:parse_request_line"
+      ],
+      "edge": "REFINES.conditional_on"
+     },
+     {
+      "assumption": "A:NGX-BRIDGE-SHARED-SOURCE",
+      "path": [
+       "AR-IMPL-0003",
+       "FvNgxBridge.ImplSecure.I.CReach",
+       "FvNgxBridge.ImplConn.CReach",
+       "FvNgxBridge.ImplConn.CStep",
+       "FvNgxBridge.ImplConn.D.c_req",
+       "FvNgxBridge.ImplDecide.c_req",
+       "FvNgxBridge.ImplDecide.t_target",
+       "FvNgxBridge.ImplDecide.N.ngx_reqline",
+       "FvHttp.NgxReqLine.ngx_reqline",
+       "REFINES<-NginxFV.SpecRequestLine.parse"
+      ],
+      "edge": "REFINES.conditional_on"
+     },
+     {
+      "assumption": "A:NGX-CALLEE-CONTRACTS",
+      "path": [
+       "AR-IMPL-0003",
+       "FvNgxBridge.ImplSecure.I.CReach",
+       "FvNgxBridge.ImplConn.CReach",
+       "FvNgxBridge.ImplConn.CStep",
+       "FvNgxBridge.HeaderLowcase.c_keys",
+       "FvNgxBridge.HeaderLowcase.RL.parse",
+       "NginxFV.SpecRequestLine.parse",
+       "REFINES<-X:nginx-1.31.10:parse_request_line"
+      ],
+      "edge": "REFINES.conditional_on"
+     },
+     {
+      "assumption": "A:NGX-SHIM-LAYOUT",
+      "path": [
+       "AR-IMPL-0003",
+       "FvNgxBridge.ImplSecure.I.CReach",
+       "FvNgxBridge.ImplConn.CReach",
+       "FvNgxBridge.ImplConn.CStep",
+       "FvNgxBridge.HeaderLowcase.c_keys",
+       "FvNgxBridge.HeaderLowcase.RL.parse",
+       "NginxFV.SpecRequestLine.parse",
+       "REFINES<-X:nginx-1.31.10:parse_request_line"
+      ],
+      "edge": "REFINES.conditional_on"
+     },
+     {
+      "assumption": "A:NGX-SOURCE-VERSION",
+      "path": [
+       "AR-IMPL-0003",
+       "FvNgxBridge.ImplSecure.I.CReach",
+       "FvNgxBridge.ImplConn.CReach",
+       "FvNgxBridge.ImplConn.CStep",
+       "FvNgxBridge.ImplConn.D.c_req",
+       "FvNgxBridge.ImplDecide.c_req",
+       "FvNgxBridge.ImplDecide.t_target",
+       "FvNgxBridge.ImplDecide.N.ngx_reqline",
+       "FvHttp.NgxReqLine.ngx_reqline",
+       "X:nginx-1.31.10:parse_request_line"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     },
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-IMPL-0003",
+       "FvHttp.InstH1.spec_full_mr",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     },
+     {
+      "assumption": "A:WRITER-CLASS",
+      "path": [
+       "AR-IMPL-0003",
+       "FvNgxBridge.ImplSecure.I.CReach",
+       "FvNgxBridge.ImplConn.CReach",
+       "FvNgxBridge.ImplConn.CStep",
+       "FvHttp.ReqFwd.qw_ok"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-IMPL-0003",
+       "FvHttp.InstH1.spec_full_mr",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     },
+     {
+      "definition": "FvHttp.NgxReqLine.ngx_reqline",
+      "models": "X:nginx-1.31.10:parse_request_line",
+      "path": [
+       "AR-IMPL-0003",
+       "FvNgxBridge.ImplSecure.I.CReach",
+       "FvNgxBridge.ImplConn.CReach",
+       "FvNgxBridge.ImplConn.CStep",
+       "FvNgxBridge.ImplConn.D.c_req",
+       "FvNgxBridge.ImplDecide.c_req",
+       "FvNgxBridge.ImplDecide.t_target",
+       "FvNgxBridge.ImplDecide.N.ngx_reqline",
+       "FvHttp.NgxReqLine.ngx_reqline"
+      ],
+      "refinement": [
+       {
+        "from": "NginxFV.SpecRequestLine.parse",
+        "status": "CONDITIONAL",
+        "proved_by": "AR-IMPL-0002",
+        "conditional_on": [
+         "A:NGX-BRIDGE-SHARED-SOURCE"
+        ]
+       }
+      ]
+     },
+     {
+      "definition": "FvHttp.ReqFwd.qw_ok",
+      "models": "X:front-writers",
+      "path": [
+       "AR-IMPL-0003",
+       "FvNgxBridge.ImplSecure.I.CReach",
+       "FvNgxBridge.ImplConn.CReach",
+       "FvNgxBridge.ImplConn.CStep",
+       "FvHttp.ReqFwd.qw_ok"
+      ],
+      "refinement": null
+     },
+     {
+      "definition": "NginxFV.SpecRequestLine.parse",
+      "models": "X:nginx-1.31.10:parse_request_line",
+      "path": [
+       "AR-IMPL-0003",
+       "FvNgxBridge.ImplSecure.I.CReach",
+       "FvNgxBridge.ImplConn.CReach",
+       "FvNgxBridge.ImplConn.CStep",
+       "FvNgxBridge.HeaderLowcase.c_keys",
+       "FvNgxBridge.HeaderLowcase.RL.parse",
+       "NginxFV.SpecRequestLine.parse"
+      ],
+      "refinement": [
+       {
+        "from": "X:nginx-1.31.10:parse_request_line",
+        "status": "UNKNOWN",
+        "proved_by": "AR-IMPL-0004",
+        "conditional_on": [
+         "A:NGX-CALLEE-CONTRACTS",
+         "A:COMPCERT-ABI",
+         "A:NGX-SOURCE-VERSION",
+         "A:NGX-SHIM-LAYOUT"
+        ],
+        "why": [
+         "kernel NOT_RUN",
+         "assumptions UNKNOWN",
+         "machine evidence UNKNOWN"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:COMPCERT-ABI",
+     "label": "CompCert 配置 arm64-macosx 与 x86_64 Linux 部署的 ABI 对应",
+     "status": "ASSUMED",
+     "evidence": []
+    },
+    {
+     "assumption": "A:NGX-BRIDGE-SHARED-SOURCE",
+     "label": "VST 与桥接经共享源文件连接，不是同一证明项",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:NGX-DIFFTEST",
+       "ekind": "DIFF_TEST",
+       "label": "桥接前的差分测试（bridge-difftest，数十万次随机输入）",
+       "same_version": "UNKNOWN"
+      }
+     ]
+    },
+    {
+     "assumption": "A:NGX-CALLEE-CONTRACTS",
+     "label": "VST 证明中被调方的理想合同（67 个，41 个没有证明）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:CI:156393054984",
+       "ekind": "CI_RUN",
+       "label": "build / nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
+       "same_version": "YES",
+       "note": "CI 只说明在这些合同假设下证明通过，不说明合同成立"
+      }
+     ]
+    },
+    {
+     "assumption": "A:NGX-SHIM-LAYOUT",
+     "label": "统一 shim 与真实 nginx 结构体布局的对应（UL04）",
+     "status": "ASSUMED",
+     "evidence": []
+    },
+    {
+     "assumption": "A:NGX-SOURCE-VERSION",
+     "label": "单元的 C 就是 nginx 1.31.10 的源码（三个源文件哈希核对，其余为手写副本）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:NGX-SRC-HASH",
+       "ekind": "VERSION_RECORD",
+       "label": "单元 result.json 记录的上游 ngx_http_parse.c（nginx 1.31.10）sha256：标识上游版本；该单元的 C 是手写副本，与原函数一致只有差分测试（implementation-2.json R3c）",
+       "same_version": "YES"
+      }
+     ]
+    },
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    },
+    {
+     "assumption": "A:WRITER-CLASS",
+     "label": "真实写出器属于写出类 qw_ok",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:WRITER-PROOFS",
+       "ekind": "MODEL_PROOF",
+       "label": "nginx、HAProxy、Pingora 的写出器模型在 qw_ok 内（Legacy.rfc_pair_full）；真实写出器属于写出类：nginx 默认配置 L4，其余 L1",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:COMPCERT-ABI",
+      "versions": [
+       "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+      ]
+     },
+     {
+      "node": "A:NGX-BRIDGE-SHARED-SOURCE",
+      "versions": []
+     },
+     {
+      "node": "A:NGX-CALLEE-CONTRACTS",
+      "versions": [
+       "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+      ]
+     },
+     {
+      "node": "A:NGX-SHIM-LAYOUT",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     },
+     {
+      "node": "A:NGX-SOURCE-VERSION",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     },
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "A:WRITER-CLASS",
+      "versions": [
+       "各 profile 文档写明的版本与配置"
+      ]
+     },
+     {
+      "node": "E:CI:156393054984",
+      "versions": [
+       "7bcb4c5",
+       "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+      ]
+     },
+     {
+      "node": "E:NGX-DIFFTEST",
+      "versions": []
+     },
+     {
+      "node": "E:NGX-SRC-HASH",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:WRITER-PROOFS",
+      "versions": [
+       "各 profile 文档写明的版本与配置"
+      ]
+     }
+    ]
+   },
+   "unknown": [
+    {
+     "item": "AR-IMPL-0003#t4",
+     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+    },
+    {
+     "item": "A:COMPCERT-ABI",
+     "why": "no independent evidence is recorded for this assumption"
+    },
+    {
+     "item": "A:NGX-SHIM-LAYOUT",
+     "why": "no independent evidence is recorded for this assumption"
+    },
+    {
+     "item": "A:NGX-BRIDGE-SHARED-SOURCE",
+     "why": "no version is recorded: the versions it holds for are unknown"
+    },
+    {
+     "item": "E:NGX-DIFFTEST",
+     "why": "no version is recorded: the versions it holds for are unknown"
+    }
+   ],
+   "evidence_levels": {
+    "own": [
+     [
+      "EV-SCOPE",
+      "general"
+     ],
+     [
+      "EV-IA",
+      "CONDITIONAL"
+     ],
+     [
+      "EV-R3",
+      "CONDITIONAL"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-IMPL-0004": {
+   "id": "AR-IMPL-0004",
+   "qualified_name": "NginxFV.Verif_request_line.body_ngx_http_parse_request_line",
+   "statement": {
+    "text": "Lemma body_ngx_http_parse_request_line : semax_body Vprog Gprog f_ngx_http_parse_request_line ngx_http_parse_request_line_spec",
+    "printed": null,
+    "file": "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line.v",
+    "line": 232,
+    "as_of": "88e553a",
+    "statement_sha256": "e072930d26eb1de0f28379eff12509e7eef26735b545c19601bcd626250d0c64"
+   },
+   "dependencies": {
+    "status": "UNKNOWN",
+    "why": "no Print All Dependencies for this asset (built by another toolchain, not collected); an unknown set, not an empty one"
+   },
+   "axioms": {
+    "status": "UNKNOWN",
+    "used": null
+   },
+   "premises": [],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-IMPL-0004#t0",
+      "form": "SCOPE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "Gprog 中的被调理想合同作为假设（implementation-2.json IA2-L3：67 个，41 个没有任何证明）",
+      "assumptions": [
+       "A:NGX-CALLEE-CONTRACTS"
+      ]
+     },
+     {
+      "node": "AR-IMPL-0004#t1",
+      "form": "SCOPE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "CompCert Clight 语义与 clightgen；arm64-macosx 配置与 x86_64 Linux 部署的 ABI 对应未论证（R3c）",
+      "assumptions": [
+       "A:COMPCERT-ABI"
+      ]
+     },
+     {
+      "node": "AR-IMPL-0004#t2",
+      "form": "SCOPE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "C 是 nginx 1.31.10 的 ngx_http_parse_request_line 经统一 shim 的手写副本：单元 result.json 记有上游 ngx_http_parse.c 的 sha256，副本与原函数的一致只有差分测试（implementation-2.json R3b、R3c）",
+      "assumptions": [
+       "A:NGX-SHIM-LAYOUT",
+       "A:NGX-SOURCE-VERSION"
+      ]
+     }
+    ],
+    "via_statement": [],
+    "models": []
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:COMPCERT-ABI",
+     "label": "CompCert 配置 arm64-macosx 与 x86_64 Linux 部署的 ABI 对应",
+     "status": "ASSUMED",
+     "evidence": []
+    },
+    {
+     "assumption": "A:NGX-CALLEE-CONTRACTS",
+     "label": "VST 证明中被调方的理想合同（67 个，41 个没有证明）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:CI:156393054984",
+       "ekind": "CI_RUN",
+       "label": "build / nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
+       "same_version": "YES",
+       "note": "CI 只说明在这些合同假设下证明通过，不说明合同成立"
+      }
+     ]
+    },
+    {
+     "assumption": "A:NGX-SHIM-LAYOUT",
+     "label": "统一 shim 与真实 nginx 结构体布局的对应（UL04）",
+     "status": "ASSUMED",
+     "evidence": []
+    },
+    {
+     "assumption": "A:NGX-SOURCE-VERSION",
+     "label": "单元的 C 就是 nginx 1.31.10 的源码（三个源文件哈希核对，其余为手写副本）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:NGX-SRC-HASH",
+       "ekind": "VERSION_RECORD",
+       "label": "单元 result.json 记录的上游 ngx_http_parse.c（nginx 1.31.10）sha256：标识上游版本；该单元的 C 是手写副本，与原函数一致只有差分测试（implementation-2.json R3c）",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:CI:156393054984",
+      "job": "nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
+      "commit": "7bcb4c5",
+      "conclusion": "success",
+      "verification": "CI_VERIFIED",
+      "freshness": "STALE",
+      "citable_now": false
+     },
+     {
+      "evidence": "E:CI:156504324477",
+      "job": "nginx-vst",
+      "commit": "858f331",
+      "conclusion": "success",
+      "verification": "CI_VERIFIED",
+      "freshness": "STALE",
+      "citable_now": false
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:COMPCERT-ABI",
+      "versions": [
+       "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+      ]
+     },
+     {
+      "node": "A:NGX-CALLEE-CONTRACTS",
+      "versions": [
+       "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+      ]
+     },
+     {
+      "node": "A:NGX-SHIM-LAYOUT",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     },
+     {
+      "node": "A:NGX-SOURCE-VERSION",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     },
+     {
+      "node": "E:CI:156393054984",
+      "versions": [
+       "7bcb4c5",
+       "Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx）"
+      ]
+     },
+     {
+      "node": "E:NGX-SRC-HASH",
+      "versions": [
+       "nginx 1.31.10"
+      ]
+     }
+    ]
+   },
+   "unknown": [
+    {
+     "item": "statement.printed",
+     "why": "the kernel statement was not collected (no machine evidence for this asset)"
+    },
+    {
+     "item": "dependencies",
+     "why": "no Print All Dependencies for this asset (built by another toolchain, not collected); an unknown set, not an empty one"
+    },
+    {
+     "item": "axioms",
+     "why": "assumptions UNKNOWN: Print Assumptions was not run on this asset"
+    },
+    {
+     "item": "unproved_assumptions.via_statement",
+     "why": "the statement's definitions are not known, so the model assumptions it relies on are not known"
+    },
+    {
+     "item": "A:COMPCERT-ABI",
+     "why": "no independent evidence is recorded for this assumption"
+    },
+    {
+     "item": "A:NGX-SHIM-LAYOUT",
+     "why": "no independent evidence is recorded for this assumption"
+    },
+    {
+     "item": "proof_status.kernel",
+     "why": "NOT_RUN"
+    },
+    {
+     "item": "computability",
+     "why": "UNKNOWN"
+    }
+   ],
+   "evidence_levels": {
+    "own": [
+     [
+      "EV-SCOPE",
+      "general"
+     ],
+     [
+      "EV-IA",
+      "CONDITIONAL"
+     ],
+     [
+      "EV-R3",
+      "UNKNOWN"
+     ],
+     [
+      "IMPL-LINK",
+      "used"
+     ]
+    ],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  },
+  "AR-COMP-0003": {
+   "id": "AR-COMP-0003",
+   "qualified_name": "FvHttp.E2E.h1_chain_full",
+   "statement": {
+    "text": "Theorem h1_chain_full conn1 conn2 (orgsA orgsB orgsB' orgsC : nat -> O) q1 q2 fuel ws1 ws2 : Forall qw_ok ws1 -> Forall qw_ok ws2 -> (forall i, i < length (h1_read O conn1 orgsB q1 fuel ws1) -> orgsB i = orgsA i) -> (forall i, i < length (h1_read O conn2 orgsC q2 fuel ws2) -> orgsC i = orgsB' i) -> prefix_by H1Eq (h1_sent O conn2 orgsB' ws2) (h1_read O conn1 orgsB q1 fuel ws1) -> EndToEndSafe _ _ _ _ _ _ H1Eq (h1_sent O conn1 orgsA ws1) (h1_read O conn2 orgsC q2 fuel ws2)",
+    "printed": "forall (O : Type) (conn1 conn2 : nat) (orgsA orgsB orgsB' orgsC : nat -> O) (q1 q2 : Spec.Profile) (fuel : nat) (ws1 ws2 : list ReqFwd.qwrite), ListDef.Forall ReqFwd.qw_ok ws1 -> ListDef.Forall ReqFwd.qw_ok ws2 -> (forall i : nat, i < length (InstH1.h1_read O conn1 orgsB q1 fuel ws1) -> orgsB i = orgsA i) -> (forall i : nat, i < length (InstH1.h1_read O conn2 orgsC q2 fuel ws2) -> orgsC i = orgsB' i) -> CompSpec.prefix_by (E2E.H1Eq O) (InstH1.h1_sent O conn2 orgsB' ws2) (InstH1.h1_read O conn1 orgsB q1 fuel ws1) -> E2E.EndToEndSafe CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes (E2E.H1Eq O) (InstH1.h1_sent O conn1 orgsA ws1) (InstH1.h1_read O conn2 orgsC q2 fuel ws2)",
+    "file": "theories/E2E.v",
+    "line": 429,
+    "as_of": "88e553a",
+    "statement_sha256": "718d12e18635291ba27cd6c83863bd9f2b1b69c819d151a6641e5506e7a5cdc7"
+   },
+   "dependencies": {
+    "status": "KNOWN",
+    "freshness": "FRESH",
+    "citable_now": true,
+    "proof_direct_repository": [
+     "FvHttp.Bytes.bytes",
+     "FvHttp.CompSpec.prefix_by",
+     "FvHttp.CompSpec.rid",
+     "FvHttp.E2E.H1Eq",
+     "FvHttp.E2E.e2e_safe",
+     "FvHttp.E2E.full_h1eq",
+     "FvHttp.E2E.h1_ids_unique",
+     "FvHttp.E2E.h1eq_trans",
+     "FvHttp.E2E.m_recv",
+     "FvHttp.E2E.m_sent",
+     "FvHttp.E2E.mid",
+     "FvHttp.InstH1.h1_cont",
+     "FvHttp.InstH1.h1_full_indep",
+     "FvHttp.InstH1.h1_name",
+     "FvHttp.InstH1.h1_read",
+     "FvHttp.InstH1.h1_sent",
+     "FvHttp.ReqFwd.qw_ok",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.Spec.Profile"
+    ],
+    "proof_direct_library_count": 10,
+    "statement_direct": [
+     "Corelib.Init.Datatypes.length",
+     "Corelib.Init.Datatypes.list",
+     "Corelib.Init.Datatypes.nat",
+     "Corelib.Lists.ListDef.Forall",
+     "FvHttp.Bytes.bytes",
+     "FvHttp.CompSpec.prefix_by",
+     "FvHttp.CompSpec.rid",
+     "FvHttp.E2E.EndToEndSafe",
+     "FvHttp.E2E.H1Eq",
+     "FvHttp.InstH1.h1_cont",
+     "FvHttp.InstH1.h1_name",
+     "FvHttp.InstH1.h1_read",
+     "FvHttp.InstH1.h1_sent",
+     "FvHttp.ReqFwd.qw_ok",
+     "FvHttp.ReqFwd.qwrite",
+     "FvHttp.Spec.Profile"
+    ],
+    "registered_assets_reached": [
+     "AR-COMP-0001",
+     "AR-HTTP-0004"
+    ],
+    "transitive_count": 2542,
+    "transitive_modules": 92,
+    "statement_closure_repository": 328,
+    "inputs_fingerprint": "128a11f79b0725087075ca997e0efe15a0344c2f05fdb604051073dd112fd4fc"
+   },
+   "axioms": {
+    "status": "CLOSED",
+    "used": [],
+    "environment_not_used": [
+     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+    ],
+    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
+   },
+   "premises": [
+    {
+     "node": "AR-COMP-0003#t0",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "第一跳写出满足 qw_ok",
+     "premise": 0
+    },
+    {
+     "node": "AR-COMP-0003#t1",
+     "form": "PREMISE",
+     "class": "MODEL_ASSUMPTION",
+     "text": "第二跳写出满足 qw_ok",
+     "premise": 1
+    },
+    {
+     "node": "AR-COMP-0003#t2",
+     "form": "PREMISE",
+     "class": "EXTERNAL_EVIDENCE",
+     "text": "B 与 A 的来源记录一致（线上没有来源字段）",
+     "premise": 2
+    },
+    {
+     "node": "AR-COMP-0003#t3",
+     "form": "PREMISE",
+     "class": "EXTERNAL_EVIDENCE",
+     "text": "C 与 B 的来源记录一致",
+     "premise": 3
+    },
+    {
+     "node": "AR-COMP-0003#t4",
+     "form": "PREMISE",
+     "class": "IMPL_CORRESPONDENCE",
+     "text": "中间件 B 按读入顺序中继且不改写观察维度（字段与 Authority 维度未证，U2）",
+     "premise": 4
+    }
+   ],
+   "unproved_assumptions": {
+    "own": [
+     {
+      "node": "AR-COMP-0003#t2",
+      "form": "PREMISE",
+      "class": "EXTERNAL_EVIDENCE",
+      "text": "B 与 A 的来源记录一致（线上没有来源字段）",
+      "assumptions": []
+     },
+     {
+      "node": "AR-COMP-0003#t3",
+      "form": "PREMISE",
+      "class": "EXTERNAL_EVIDENCE",
+      "text": "C 与 B 的来源记录一致",
+      "assumptions": []
+     },
+     {
+      "node": "AR-COMP-0003#t4",
+      "form": "PREMISE",
+      "class": "IMPL_CORRESPONDENCE",
+      "text": "中间件 B 按读入顺序中继且不改写观察维度（字段与 Authority 维度未证，U2）",
+      "assumptions": []
+     }
+    ],
+    "via_statement": [
+     {
+      "assumption": "A:RFC-FIDELITY",
+      "path": [
+       "AR-COMP-0003",
+       "FvHttp.InstH1.h1_read",
+       "FvHttp.InstH1.spec_full_mr",
+       "FvHttp.Exec.spec"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     },
+     {
+      "assumption": "A:WRITER-CLASS",
+      "path": [
+       "AR-COMP-0003",
+       "FvHttp.ReqFwd.qw_ok"
+      ],
+      "edge": "ASSUMES_CORRESPONDENCE"
+     }
+    ],
+    "models": [
+     {
+      "definition": "FvHttp.Exec.spec",
+      "models": "X:RFC9112",
+      "path": [
+       "AR-COMP-0003",
+       "FvHttp.InstH1.h1_read",
+       "FvHttp.InstH1.spec_full_mr",
+       "FvHttp.Exec.spec"
+      ],
+      "refinement": null
+     },
+     {
+      "definition": "FvHttp.ReqFwd.qw_ok",
+      "models": "X:front-writers",
+      "path": [
+       "AR-COMP-0003",
+       "FvHttp.ReqFwd.qw_ok"
+      ],
+      "refinement": null
+     }
+    ]
+   },
+   "assumption_evidence": [
+    {
+     "assumption": "A:RFC-FIDELITY",
+     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:VALIDATION",
+       "ekind": "VALIDATION",
+       "label": "ABNF 等价、RFC 72 个报文示例、3 万多条生成报文、外部对照",
+       "same_version": "YES"
+      }
+     ]
+    },
+    {
+     "assumption": "A:WRITER-CLASS",
+     "label": "真实写出器属于写出类 qw_ok",
+     "status": "ASSUMED",
+     "evidence": [
+      {
+       "evidence": "E:WRITER-PROOFS",
+       "ekind": "MODEL_PROOF",
+       "label": "nginx、HAProxy、Pingora 的写出器模型在 qw_ok 内（Legacy.rfc_pair_full）；真实写出器属于写出类：nginx 默认配置 L4，其余 L1",
+       "same_version": "YES"
+      }
+     ]
+    }
+   ],
+   "versions": {
+    "machine_evidence": [
+     {
+      "evidence": "E:AR-LOCAL",
+      "rocq": "The Rocq Prover, version 9.3.0",
+      "git_head": "88e553a",
+      "freshness": "FRESH",
+      "citable_now": true
+     }
+    ],
+    "assumptions_and_evidence": [
+     {
+      "node": "A:RFC-FIDELITY",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "A:WRITER-CLASS",
+      "versions": [
+       "各 profile 文档写明的版本与配置"
+      ]
+     },
+     {
+      "node": "E:VALIDATION",
+      "versions": [
+       "RFC 9112 (STD 99, 2022-06)"
+      ]
+     },
+     {
+      "node": "E:WRITER-PROOFS",
+      "versions": [
+       "各 profile 文档写明的版本与配置"
+      ]
+     }
+    ]
+   },
+   "unknown": [
+    {
+     "item": "AR-COMP-0003#t2",
+     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+    },
+    {
+     "item": "AR-COMP-0003#t3",
+     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+    },
+    {
+     "item": "AR-COMP-0003#t4",
+     "why": "no assumption node in the semantic layer: no evidence for it is recorded"
+    }
+   ],
+   "evidence_levels": {
+    "own": [],
+    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
+   }
+  }
+ }
+}

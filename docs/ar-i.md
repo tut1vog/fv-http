@@ -76,7 +76,7 @@
 | AR07 可计算性 | 构造性证明、求值见证、可执行定义、抽象存在、UNKNOWN；每条写明依据，机器条件由校验器核对 | 第 6 节 |
 | AR08 证据等级 | 9 个体系原样引用，各自的 resolver 到原始文件核对 | 第 7 节 |
 
-机器证据由 `scripts/ar-collect.py` 在 `nix develop` 中采集（Rocq 9.3.0，与 CI 同一 flake），写入 `registry/evidence/ar-local.json`：每条登记的 `Check @Q`（内核陈述）、`Print Assumptions Q`，以及一次对全部 31 个模块的 `rocqchk -o`。
+机器证据由 `scripts/ar-collect.py` 在 `nix develop` 中采集（Rocq 9.3.0，与 CI 同一 flake），写入 `registry/evidence/ar-local.json`：每条登记的 `Check @Q`（内核陈述）、`Print Assumptions Q`，以及一次对登记条目所在的 30 个模块的 `rocqchk -o`（31 条登记分布在 31 个 `.v` 文件中，VST 单元的那一个不由本地构建，不在其中）。
 
 ## 3. AR09：跨研究线试点
 
@@ -120,7 +120,7 @@
 
 ## 4. 试点得到的结果
 
-1. **30 条在本地独立重检通过。** `rocqchk` 重新检查了 31 个模块及其全部依赖的 `.vo`，成功；30 条 `Print Assumptions` 都是 `Closed under the global context`。这是仓库第一次对这些结论运行独立检查器。
+1. **30 条在本地独立重检通过。** `rocqchk` 重新检查了登记条目所在的 30 个模块及其全部依赖的 `.vo`（连同依赖共 1330 个模块），成功；30 条 `Print Assumptions` 都是 `Closed under the global context`。这是仓库第一次对这些结论运行独立检查器。
 2. **`rocqchk` 的公理摘要与逐条审计说的是两件事。** 检查环境里有 3 个公理（`functional_extensionality_dep` 与 `ClassicalDedekindReals` 的两个），由所加载的依赖库带入（单独检查 `FvHttp.Ambiguity` 时为 `<none>`）；逐条 `Print Assumptions` 显示没有一条登记结论用到它们。登记表把两者分开记：`kernel` 引用 `rocqchk`，`assumptions` 引用 `Print Assumptions`，`rocqchk.summary` 原样保存在机器证据里。
 3. **VST 单元如实标为未知。** `Verif_request_line.body_ngx_http_parse_request_line` 用 Rocq 9.1.1、VST 2.17、CompCert 3.18 编译，本阶段没有构建它：编译状态引用 CI 的 `nginx-unit` 作业（`ci-run`），内核为 `NOT_RUN`，公理与可计算性为 `UNKNOWN`。
 4. **Section 让源码陈述不完整。** 11 条结论的源码声明句缺少关闭 Section 时补上的变量与假设（例如 `ImplSecure.impl_no_smuggle` 的 `Hh : hostv <> []`、`Hp : forall b, concat (part b) = b`）。Schema 为此要求 `section_context` 与内核打印陈述，并要求把节假设登记为 `SECTION_HYPOTHESIS`。
@@ -161,7 +161,68 @@
 - trust: EXTERNAL_EVIDENCE 7、IMPL_CORRESPONDENCE 12、LOGICAL_AXIOM 1、MODEL_ASSUMPTION 41
 - evidence_levels: ASSURE-L 2、EV-IA 4、EV-R 2、EV-R3 3、EV-SCOPE 10、IMPL-LINK 2、LEGACY 2、SD-L 5
 
-这一批的目的是检验表达能力，覆盖率不是目标：31 条相对 14,673 个 Theorem/Lemma/Corollary 声明很少。
+这一批的目的是检验表达能力，覆盖率不是目标：31 条相对上面的声明总数很少。
+
+**更正（AR-F02）。** 本报告初版写「对全部 31 个模块运行 `rocqchk`」，实际是 30 个：登记条数、条目所在的模块数、`rocqchk` 直接检查的模块数与连同依赖检查的模块数是四个不同的数，初版把前两者与第三者混为一谈。下表由 `scripts/ar-graph.py write` 从登记表与机器证据生成，`ar-graph.py check`（CI 的 asset-registry 作业）核对它与输入一致；正文中的手写数字以此表为准。
+
+<!-- BEGIN ar-stats (scripts/ar-graph.py write) -->
+
+| 统计 | 值 |
+|---|---|
+| 登记条目 | 31 |
+| 登记条目所在的模块（不同的 .v 文件） | 31 |
+| rocqchk 直接检查的模块 | 30 |
+| rocqchk 连同依赖检查的模块 | 1330 |
+| 登记条目的证明依赖所及模块（Print All Dependencies） | 353 |
+| 有本地机器证据的条目 | 30 |
+| 没有本地机器证据的条目（not_run） | 1 |
+| 本地证据 FRESH / STALE / UNKNOWN | 30 / 0 / 1 |
+| CI 作业记录（ci-runs.json） | 2 |
+| 依赖已知 / UNKNOWN 的条目 | 30 / 1 |
+| 定义展开图中的名字 | 1724 |
+| 陈述展开后没有到达任何语义锚点的条目 | 10 |
+| 假设节点（全部 ASSUMED） | 12 |
+| 有独立证据的假设 | 8 |
+| 节点（按种类） | ARTIFACT 13, ASSET 31, ASSUMPTION 12, CONSTANT 1992, EVIDENCE 11, PREMISE 61 |
+| 边（按类型） | ASSUMES_CORRESPONDENCE 21, DEFINED_USING 9858, HAS_CONDITION 15, MODELS 10, PROOF_DEPENDS_ON 990, REFINES 3, REQUIRES_PREMISE 46, STATEMENT_DEPENDS_ON 352, SUPPORTED_BY 101, VALID_FOR_VERSION 20 |
+
+| 资产 | 依赖 | 证据新鲜度 | 公理 | 显式前提 | 未证明假设（自身 + 经陈述） | 有独立证据 | UNKNOWN 项 |
+|---|---|---|---|---|---|---|---|
+| AR-HTTP-0001 | KNOWN（43 个仓库直接依赖） | FRESH | CLOSED | 1 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
+| AR-HTTP-0002 | KNOWN（12 个仓库直接依赖） | FRESH | CLOSED | 2 | A:O9, A:RFC-FIDELITY | A:RFC-FIDELITY | 2 |
+| AR-HTTP-0003 | KNOWN（18 个仓库直接依赖） | FRESH | CLOSED | 2 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
+| AR-HTTP-0004 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 0 | A:EXTRACTION-TCB, A:RFC-FIDELITY | A:RFC-FIDELITY | 2 |
+| AR-PROF-0001 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 0 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
+| AR-PROF-0002 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 3 | —（另有 1 条未建节点） | — | 2 |
+| AR-SD-0001 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 0 |
+| AR-SD-0002 | KNOWN（3 个仓库直接依赖） | FRESH | CLOSED | 0 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 0 |
+| AR-SD-0003 | KNOWN（14 个仓库直接依赖） | FRESH | CLOSED | 0 | A:RFC-FIDELITY（另有 1 条未建节点） | A:RFC-FIDELITY | 1 |
+| AR-SD-0004 | KNOWN（23 个仓库直接依赖） | FRESH | CLOSED | 0 | A:RFC-FIDELITY（另有 1 条未建节点） | A:RFC-FIDELITY | 1 |
+| AR-SD-0005 | KNOWN（21 个仓库直接依赖） | FRESH | CLOSED | 1 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
+| AR-DA-0001 | KNOWN（10 个仓库直接依赖） | FRESH | CLOSED | 2 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 0 |
+| AR-DA-0002 | KNOWN（22 个仓库直接依赖） | FRESH | CLOSED | 0 | — | — | 1 |
+| AR-ES-0001 | KNOWN（26 个仓库直接依赖） | FRESH | CLOSED | 2 | — | — | 1 |
+| AR-ES-0002 | KNOWN（29 个仓库直接依赖） | FRESH | CLOSED | 3 | — | — | 1 |
+| AR-INV-0001 | KNOWN（6 个仓库直接依赖） | FRESH | CLOSED | 0 | — | — | 1 |
+| AR-PF-0001 | KNOWN（11 个仓库直接依赖） | FRESH | CLOSED | 0 | — | — | 1 |
+| AR-IL-0001 | KNOWN（11 个仓库直接依赖） | FRESH | CLOSED | 2 | — | — | 1 |
+| AR-IL-0002 | KNOWN（32 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 0 |
+| AR-IP-0001 | KNOWN（10 个仓库直接依赖） | FRESH | CLOSED | 0 | — | — | 1 |
+| AR-IP-0002 | KNOWN（16 个仓库直接依赖） | FRESH | CLOSED | 3 | — | — | 1 |
+| AR-PS-0001 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 3 | — | — | 1 |
+| AR-PS-0002 | KNOWN（13 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 0 |
+| AR-EV-0001 | KNOWN（21 个仓库直接依赖） | FRESH | CLOSED | 2 | A:PINGORA-SCOPE, A:RFC-FIDELITY | A:PINGORA-SCOPE, A:RFC-FIDELITY | 2 |
+| AR-COMP-0001 | KNOWN（28 个仓库直接依赖） | FRESH | CLOSED | 1 | A:RFC-FIDELITY, A:WRITER-CLASS | A:RFC-FIDELITY, A:WRITER-CLASS | 0 |
+| AR-COMP-0002 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 1 | A:AP-WRITER-CLASS, A:RFC-FIDELITY | A:AP-WRITER-CLASS, A:RFC-FIDELITY | 0 |
+| AR-IMPL-0001 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 0 | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SOURCE-VERSION（另有 1 条未建节点） | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SOURCE-VERSION | 3 |
+| AR-IMPL-0002 | KNOWN（62 个仓库直接依赖） | FRESH | CLOSED | 0 | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-SHIM-LAYOUT, A:COMPCERT-ABI, A:NGX-CALLEE-CONTRACTS, A:NGX-SOURCE-VERSION | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-CALLEE-CONTRACTS, A:NGX-SOURCE-VERSION | 4 |
+| AR-IMPL-0003 | KNOWN（30 个仓库直接依赖） | FRESH | CLOSED | 4 | A:COMPCERT-ABI, A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-CALLEE-CONTRACTS, A:NGX-SHIM-LAYOUT, A:NGX-SOURCE-VERSION, A:RFC-FIDELITY, A:WRITER-CLASS（另有 1 条未建节点） | A:NGX-BRIDGE-SHARED-SOURCE, A:NGX-CALLEE-CONTRACTS, A:NGX-SOURCE-VERSION, A:RFC-FIDELITY, A:WRITER-CLASS | 5 |
+| AR-IMPL-0004 | UNKNOWN | UNKNOWN | UNKNOWN | 0 | A:COMPCERT-ABI, A:NGX-CALLEE-CONTRACTS, A:NGX-SHIM-LAYOUT, A:NGX-SOURCE-VERSION | A:NGX-CALLEE-CONTRACTS, A:NGX-SOURCE-VERSION | 8 |
+| AR-COMP-0003 | KNOWN（19 个仓库直接依赖） | FRESH | CLOSED | 5 | A:RFC-FIDELITY, A:WRITER-CLASS（另有 3 条未建节点） | A:RFC-FIDELITY, A:WRITER-CLASS | 3 |
+
+以上数字由 `python3 scripts/ar-graph.py write` 从登记表与机器证据生成，`ar-graph.py check` 核对；不要手改。
+
+<!-- END ar-stats -->
 
 ## 6. 局限
 
