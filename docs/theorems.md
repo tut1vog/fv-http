@@ -1299,6 +1299,25 @@ AR-IV 也不新增定理。`scripts/ar-delta.py` 把三套登记连成持续审�
 | `PESInc.scontract_outdet` | 活状态输出唯一 | `SContract P prof b` |
 | `PESInc.pesf02_gap`、`PESInc.pipe_safe` | `pipe strict` 满足合同与相容、每个执行 SD 安全，但不 `IStable`，两种分段观察不同 | — |
 
+## 32. Profile–执行–走私对应 PES-III-A（PES41–PES50）
+
+见 [`pes-v5.md`](pes-v5.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESJoint.pes41_bound`、`PESJoint.pes41_sound` | 写出方与其无状态影子 `WRel` 的语言上界相同；每次运行是影子的运行 | — |
+| `PESJoint.pes41_gap` | 两状态写出方 `ws2` 的影子接受 `[w_short; w_short]`，但没有运行产生它 | — |
+| `PESJoint.srun_wrun`、`PESJoint.sobs_wrun`、`PESJoint.wreach_iff`、`PESJoint.wrun_nth` | `WRun` 与 P3 的 `SRun`、`SObs`、可达状态一致；第 `n` 个输出来自前 `n` 个输入运行到的状态 | — |
+| `PESJoint.wscontract_iff`、`PESJoint.wscontract_live` | 写出方契约 ⇔ `WOut W ⊆ Sat Lw` | — |
+| `PESJoint.pes44`、`PESJoint.pes44_sobs`、`PESJoint.pes44_wire` | 双端执行中写出方状态是在记录输入上的实际运行终点，已发送写出是记录输出（或去掉被中止的最后一个），线路是输出字节的前缀 | — |
+| `PESJoint.pes45`、`PESJoint.pes45_joint` | 运行与执行的全部输出、已发送写出都在 `Sat Lw` 中 | `WSContract W Lw` |
+| `PESJoint.pes46` | `CompatB b (WOut W) ⇔ ∃ Lw. WSContract W Lw ∧ CompatB b Lw` | — |
+| `PESJoint.pes47`、`PESJoint.pes47_sat` | 双端执行投影为读取方的 `SExec B (WOut W)`（契约下为 `Sat Lw`） | — |
+| `PESJoint.pes48`、`PESJoint.pes48_wout` | `SDSafeSt`，且第 `n` 个提交是实际运行第 `n` 步在第 `n` 个记录输入上的输出 | `WSContract W Lw`、`SContract B prof b`、`CompatB b Lw` |
+| `PESJoint.pes48_instance` | 有两个提交的双端执行实例 | — |
+| `PESJoint.wscontract_of_rel`、`PESJoint.pes49_lift`、`PESJoint.pes49_fb`、`PESJoint.pes49_of_fb` | 无状态写出方下契约即 `WContract F`；双端执行与 `ExecFB F I` 在轨迹层面互相对应 | — |
+| `PESJoint.pes49_18`、`PESJoint.pes49_28` | PES18、PES28 由 PES48 推出 | 与 PES18、PES28 相同 |
+
 ## 28. Profile 3.0 P3-II-A（P3-F01、P311–P320）
 
 见 [`p3-v2.md`](p3-v2.md)。
@@ -1373,6 +1392,17 @@ AR-IV 也不新增定理。`scripts/ar-delta.py` 把三套登记连成持续审�
 | `P3Compose.seq_cong`、`P3Compose.seq_assoc`、`P3Compose.seq_unit_l` | 轨迹等价是同余；结合律与单位 | 轨迹等价意义下 |
 | `P3Compose.hide_loses` | 隐藏内部消息后不同的组合可能相等 | — |
 | `P3PContract.p3_iiia_baseline` | 以上结论的汇总 | — |
+
+## 32. Profile 3.0 P3-F04（组合审计辅助结论）
+
+见 [`p3-composition-audit.md`](p3-composition-audit.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Audit.sobsLeBy_eq_iff` | 按相等放宽的包含就是轨迹包含 | — |
+| `P3Audit.resp_eq`、`P3Audit.seq_mono_by_eq` | 第一级按相等精化时接口条件自动成立，组合不需要传递性 | 第二级关系自反（`resp_eq`） |
+| `P3Audit.sobsle_not_stepsim` | 反例：轨迹包含不推出步调模拟 | — |
+| `P3Audit.p3_audit_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
