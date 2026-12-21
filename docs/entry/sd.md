@@ -1,10 +1,10 @@
 <!-- 请求走私定义 SD：入口文档中属于这条研究线的片段。
      scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
 
-<!-- entry readme-results 100 -->
-- **与协议无关的走私定义（SD v1.0，冻结）。** 一跳走私是读方提交的请求不能归属任何写方报文，或者两次提交共用一个起点（`BoundaryViolation`）；链级走私是某一跳发生走私（`ChainSmuggling`）。这个定义在良构 HTTP/1.1 上与经典的 K3 定义等价（`SDConsolidate.h1_msg_boundary`），所以是保守扩展；它是请求完整性违反的真子类（`SDConsolidate.corruption_strict`）。总结见 [`docs/smuggling-theory-summary.md`](docs/smuggling-theory-summary.md)。
+<!-- entry results-main 100 -->
+- **与协议无关的走私定义（SD v1.0，冻结）。** 一跳走私是读方提交的请求不能归属任何写方报文，或者两次提交共用一个起点（`BoundaryViolation`）；链级走私是某一跳发生走私（`ChainSmuggling`）。这个定义在良构 HTTP/1.1 上与经典的 K3 定义等价（`SDConsolidate.h1_msg_boundary`），所以是保守扩展；它是请求完整性违反的真子类（`SDConsolidate.corruption_strict`）。总结见 [`docs/smuggling-theory-summary.md`](smuggling-theory-summary.md)。
 
-<!-- entry readme-proved 500 -->
+<!-- entry results-proved 500 -->
   - SD v1.0 的 38 条核心定理；
 
 <!-- entry roadmap-done 500 -->

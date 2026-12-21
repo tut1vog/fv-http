@@ -1,6 +1,6 @@
 # 入口文档的片段
 
-`README.md` 与 `docs/` 下的五个入口文档（`architecture.md`、`theorems.md`、`limitations.md`、`roadmap.md`、`theory-guide.md`）中，按研究线增长的列表与表格是**生成区域**，夹在下面两行之间：
+`docs/results.md` 与 `docs/` 下的五个入口文档（`architecture.md`、`theorems.md`、`limitations.md`、`roadmap.md`、`theory-guide.md`）中，按研究线增长的列表与表格是**生成区域**，夹在下面两行之间：
 
     <!-- BEGIN entry 区域名 -->
     ……
@@ -25,6 +25,14 @@
 PR 合并后，main 上的 `entry-docs` 工作流（`.github/workflows/entry-docs.yml`）重新生成入口文档并提交。CI 中读取入口文档的检查（`scripts/check-readme-theorems.py`）先在工作区中重新生成，再检查，所以检查的总是片段拼出来的文本。
 
 项目规范中“同一个 PR 同步更新入口文档”的要求不变，只是改动写在片段文件里。
+
+## 仓库首页 README 不是生成文档
+
+仓库根目录的 `README.md` 完全由人工维护，没有生成区域。研究成果（原 README 的 `readme-results`、`readme-proved`、`readme-conditional`、`readme-coverage` 四个区域）已迁到 [`docs/results.md`](../results.md)，区域名改为 `results-main`、`results-proved`、`results-conditional`、`results-coverage`，片段写法不变。新增研究成果只改片段文件，不改 README；README 只在项目定位、核心贡献或重大研究结论发生变化时更新。
+
+`generate` 会拒绝两种情况，所以 CI 的 `entry-docs` 任务会失败：README 中出现生成区域标记，或者 README 超过 5,000 个字符（`scripts/entry-docs.py` 的 `README_MAX`）。
+
+`results-*` 区域里的链接相对于 `docs/` 目录书写（例如 `[ev-v1.md](ev-v1.md)`、`[../theories/Spec.v](../theories/Spec.v)`）。
 
 ## 新增区域
 

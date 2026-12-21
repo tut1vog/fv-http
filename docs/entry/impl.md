@@ -1,25 +1,25 @@
 <!-- 实现与代码层证明：入口文档中属于这条研究线的片段。
      scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
 
-<!-- entry readme-results 1100 -->
-- **从 C 代码到组合定理。** nginx 1.31.10 的请求解析与上游写出由 VST 证明计算函数模型，三个调用方状态机组合成实现层判定，实现连接状态机模拟到链模型，最终得到实现层的不走私定理（`ImplSecure.impl_no_smuggle`）。这条链并没有闭合成一个由内核检查的端到端证明：组合定理的证明项经七条桥接定理到达 nginx 函数的纯函数模型，但不引用任何 VST 定理，VST 证明与它只经同一份模型源文件相连（两个 Rocq 版本分别编译）；VST 合同的前置条件与组合定理的前提不在同一陈述中；调用顺序、分派与 unique 头处理是人工核对。因此「nginx 的部分 C 函数有 VST 正确性证明」与「nginx 实现模型有组合安全证明」都是有条件成立的，「已从真实 nginx C 程序完整推出组合安全性」尚未建立（EV-IV、EV-V：[`docs/ev-v4.md`](docs/ev-v4.md)、[`docs/ev-v5.md`](docs/ev-v5.md)）。 VL 之后（[`docs/vst-link.md`](docs/vst-link.md)），接入这条链的七个 VST 单元与组合定理另在同一个 Rocq 9.1.1 内核中检查（`implementations/nginx/e2e/`）：模型只编译一次，决策的每类模型调用都是已证合同的实例（前置条件的 PROP 部分），`Link.nginx_c_no_smuggle` 同时引用七条 VST 定理与 `impl_no_smuggle`，`Joint.nginx_c_sat` 在同一次运行上给出两层前提的联合满足。这仍是合取：组合定理的结论不由 VST 定理推出，所以上面的结论不变。
+<!-- entry results-main 1100 -->
+- **从 C 代码到组合定理。** nginx 1.31.10 的请求解析与上游写出由 VST 证明计算函数模型，三个调用方状态机组合成实现层判定，实现连接状态机模拟到链模型，最终得到实现层的不走私定理（`ImplSecure.impl_no_smuggle`）。这条链并没有闭合成一个由内核检查的端到端证明：组合定理的证明项经七条桥接定理到达 nginx 函数的纯函数模型，但不引用任何 VST 定理，VST 证明与它只经同一份模型源文件相连（两个 Rocq 版本分别编译）；VST 合同的前置条件与组合定理的前提不在同一陈述中；调用顺序、分派与 unique 头处理是人工核对。因此「nginx 的部分 C 函数有 VST 正确性证明」与「nginx 实现模型有组合安全证明」都是有条件成立的，「已从真实 nginx C 程序完整推出组合安全性」尚未建立（EV-IV、EV-V：[`docs/ev-v4.md`](ev-v4.md)、[`docs/ev-v5.md`](ev-v5.md)）。 VL 之后（[`docs/vst-link.md`](vst-link.md)），接入这条链的七个 VST 单元与组合定理另在同一个 Rocq 9.1.1 内核中检查（`implementations/nginx/e2e/`）：模型只编译一次，决策的每类模型调用都是已证合同的实例（前置条件的 PROP 部分），`Link.nginx_c_no_smuggle` 同时引用七条 VST 定理与 `impl_no_smuggle`，`Joint.nginx_c_sat` 在同一次运行上给出两层前提的联合满足。这仍是合取：组合定理的结论不由 VST 定理推出，所以上面的结论不变。
 
-<!-- entry readme-proved 200 -->
+<!-- entry results-proved 200 -->
 - nginx、HAProxy、Node.js、Pingora、curl 的函数模型对各自 profile 的精化；
 
-<!-- entry readme-conditional 100 -->
-- 模型与实现一致。nginx 的核心解析函数有代码层证明（函数级 L4），但组合定理与这些证明之间没有内核级连接（见上文与 [`docs/ev-v4.md`](docs/ev-v4.md)），其余实现多是函数模型（L3）或读源码写的 profile（L1–L2）；
+<!-- entry results-conditional 100 -->
+- 模型与实现一致。nginx 的核心解析函数有代码层证明（函数级 L4），但组合定理与这些证明之间没有内核级连接（见上文与 [`docs/ev-v4.md`](ev-v4.md)），其余实现多是函数模型（L3）或读源码写的 profile（L1–L2）；
 
-<!-- entry readme-conditional 200 -->
+<!-- entry results-conditional 200 -->
 - nginx 的 VST 证明假设 67 条被调函数合同（其中 7 条已由 `funspec_sub` 或同一合同与被调方的函数体证明连起来，见 CL、UL 与 CL2；请求行处理调用的 `alloc_large_header_buffer` 在扩充调用方的请求表示后连接（CL2-05）；这 7 条边的函数体证明都已放进同一个复合类型环境 `ShimEnv`（CL2-09）；按合同矩阵（CL2-10），主定理与端到端定理都不经过这些调用边，它们在 C 层面依赖的是 VL 的 7 个单元假设的 18 条被调合同，全部未链接；`parse_request_line`、`parse_header_line`、请求行处理与头部处理调用的 `read_request_header` 四条在统一结构体布局后连到调用方的类型环境或包含它的共享环境）、一个对齐参数 `base_aligned8`，并且在与主理论不同的 Rocq 版本下检查（七个接入组合定理的单元另与主定理的依赖在 Rocq 9.1.1 的同一内核中检查（VL），但主定理的结论仍不由 VST 定理推出，调用顺序仍是人工核对）；
 
-<!-- entry readme-coverage 200 -->
+<!-- entry results-coverage 200 -->
 - 实现模型：nginx 1.31.10、HAProxy 3.5.0、Node.js 26.15.0（llhttp 9.5.0）、Pingora 0.9.1、curl 8.24.0 的函数模型；Envoy 1.40.2、Tomcat 11.0.30、Apache httpd 2.4.72、Go 1.27.5 net/http 的 profile 模型；浏览器（Chromium、Firefox）作客户端；
 
-<!-- entry readme-coverage 300 -->
+<!-- entry results-coverage 300 -->
 - 配对定理：前端写出、后端读入，后端按位置读出的请求序列是前端转发序列的前缀（不走私），统一在 `theories/Refine.v` 的组合定理下；H2/H3 客户端经 nginx、HAProxy、Envoy 降级到 H1 后端也有同样的定理；
 
-<!-- entry readme-coverage 600 -->
+<!-- entry results-coverage 600 -->
 - 代码层证明（`implementations/`）：
   - nginx：请求行、头部行、chunked、Host 校验、`process_request_header`、状态行与默认配置下的上游写出器 `ngx_http_proxy_create_request` 的 VST 证明，经桥接定理连到函数模型（`implementations/nginx/`）；
   - HAProxy：chunk 与 Content-Length 解析有 VST 证明，主解析器 `h1_headers_to_hdr_list` 在 Clight 上已证到请求行、头部段与 `http_msg_last_lf` 的组合，函数入口与收尾、与模型的对应还在做；
