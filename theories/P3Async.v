@@ -1,4 +1,4 @@
-(** * P3-O25 (P381-P390): joint invariants for asynchronous, buffered composition
+(** * P3-O25 (A01-A10): joint invariants for asynchronous, buffered composition
 
     [P3Joint.JointInv] is a condition on one synchronous step of the
     pair: [P1] emits a message and [P2] reads it in the same step, so
@@ -9,39 +9,39 @@
     step takes the head of the buffer, feeds it to [P2] and emits its
     output (no input, [None]).
 
-    - P382 [AStep], [aseq]; [seq_aseq]: every run of the synchronous
+    - A02 [AStep], [aseq]; [seq_aseq]: every run of the synchronous
       composition is a run of [aseq] in which each left step is followed
       at once by the matching right step.
-    - P383 [AJointInv P1 P2 J]: a joint invariant over the encoder state,
+    - A03 [AJointInv P1 P2 J]: a joint invariant over the encoder state,
       the buffer contents and the decoder state, with an initial clause
       (empty buffer), a left clause and a right clause.  It mentions no
       reference for the system and no refinement.  [ajinv_indinv],
       [ajinv_reach]: it is an [INVCore] inductive invariant of
       [aseq P1 P2].
-    - P384 [ajinv_sync]: restricted to the empty buffer, an asynchronous
+    - A04 [ajinv_sync]: restricted to the empty buffer, an asynchronous
       joint invariant is a synchronous one ([P3Joint.JointInv]).  The
       converse fails ([sync_not_async] below).
-    - P385 [AConf], [aconf_stepsim], [async_trace]: under the joint
+    - A05 [AConf], [aconf_stepsim], [async_trace]: under the joint
       invariant, left and right steps are matched by a system reference
       [Q] over [option] events.
-    - P386 [aseq_stepsim]: [aseq] is monotone under lockstep component
+    - A06 [aseq_stepsim]: [aseq] is monotone under lockstep component
       simulations (the buffers are equal); [async_joint_refines]: local
       [KStep] refinements, [AJointInv] and [AConf] give [KStep] system
       refinement of [aseq I1 I2] against [Q].
-    - P387 [AId]: the buffered identity (a FIFO of accepted blocks);
+    - A07 [AId]: the buffered identity (a FIFO of accepted blocks);
       [Replay]: the decoder table read forward through the buffered
       bytes reaches the encoder table; [abs_ajinv], [abs_aconf] for
       [P3Joint.AbsEnc] and [P3Joint.AbsDec]; [async_codec]: an encoder
       meeting [P3Codec.EncContract] and a sound decoder, composed through
       a buffer, refine [AId].
-    - P388 [async_witness]: [ESXSyncWitness]'s codec; [async_lag]: a run
+    - A08 [async_witness]: [ESXSyncWitness]'s codec; [async_lag]: a run
       where two blocks are in flight.
-    - P389 [async_desync], [sync_not_async]: equality of the two tables
+    - A09 [async_desync], [sync_not_async]: equality of the two tables
       is a synchronous joint invariant but is false on a reachable state
       of the buffered system, so the asynchronous invariant must mention
       the buffer; [ajinit_needed]: the joint initial condition cannot be
       dropped.
-    - P390 [P3AsyncBaseline], [p3_async_baseline].
+    - A10 [P3AsyncBaseline], [p3_async_baseline].
 
     The implementation is [aseq I1 I2] itself: the decomposition of an
     arbitrary system into a buffered pair (P3-O16) is not treated, nor
@@ -57,7 +57,7 @@ Import ListNotations.
 Section Async.
   Context {In Mid Out : Type}.
 
-  (** ** P382 *)
+  (** ** A02 *)
   Inductive AStep (P1 : @SP In Mid) (P2 : @SP Mid Out) :
       sp_st P1 * list Mid * sp_st P2 -> option In -> option Out -> sp_st P1 * list Mid * sp_st P2 -> Prop :=
   | ALeft t1 q t2 x m t1' : sp_step P1 t1 x m t1' -> AStep P1 P2 (t1, q, t2) (Some x) None (t1', q ++ [m], t2)
@@ -89,7 +89,7 @@ Section Async.
     exact (seq_aseq_run _ _ _ _ _ _ R).
   Qed.
 
-  (** ** P383 *)
+  (** ** A03 *)
   Record AJointInv (P1 : @SP In Mid) (P2 : @SP Mid Out) (J : sp_st P1 -> list Mid -> sp_st P2 -> Prop) : Prop := {
     aji_init : forall t1 t2, sp_init P1 t1 -> sp_init P2 t2 -> J t1 [] t2;
     aji_left : forall t1 q t2 x m t1', J t1 q t2 -> sp_step P1 t1 x m t1' -> J t1' (q ++ [m]) t2;
@@ -114,7 +114,7 @@ Section Async.
     Invariant (sp_st (aseq P1 P2)) (option In * option Out) (sp_init (aseq P1 P2)) (Step (aseq P1 P2)) (AJ J).
   Proof. intros H. apply ind_invariant, ajinv_indinv, H. Qed.
 
-  (** ** P384 *)
+  (** ** A04 *)
   Theorem ajinv_sync P1 P2 J : AJointInv P1 P2 J -> JointInv P1 P2 (fun t1 t2 => J t1 [] t2).
   Proof.
     intros H. split; [exact (aji_init _ _ _ H)|].
@@ -122,7 +122,7 @@ Section Async.
     exact (aji_left _ _ _ H t1 [] t2 x m t1' Jt S1).
   Qed.
 
-  (** ** P385 *)
+  (** ** A05 *)
   Definition AConf (P1 : @SP In Mid) (P2 : @SP Mid Out) (Q : @SP (option In) (option Out))
       (J : sp_st P1 -> list Mid -> sp_st P2 -> Prop) (RQ : sp_st P1 * list Mid * sp_st P2 -> sp_st Q -> Prop) : Prop :=
     (forall t1 t2, sp_init P1 t1 -> sp_init P2 t2 -> exists u, sp_init Q u /\ RQ (t1, [], t2) u) /\
@@ -147,7 +147,7 @@ Section Async.
   Theorem async_trace P1 P2 Q J RQ : AJointInv P1 P2 J -> AConf P1 P2 Q J RQ -> SObsLe (aseq P1 P2) Q.
   Proof. intros Hj Hc. exact (stepsim_sobs _ _ _ (aconf_stepsim P1 P2 Q J RQ Hj Hc)). Qed.
 
-  (** ** P386 *)
+  (** ** A06 *)
   Definition ARel {I1 P1 : @SP In Mid} {I2 P2 : @SP Mid Out} (R1 : sp_st I1 -> sp_st P1 -> Prop) (R2 : sp_st I2 -> sp_st P2 -> Prop)
     (s : sp_st I1 * list Mid * sp_st I2) (u : sp_st P1 * list Mid * sp_st P2) : Prop :=
     let '(s1, q, s2) := s in let '(u1, q', u2) := u in R1 s1 u1 /\ q = q' /\ R2 s2 u2.
@@ -182,7 +182,7 @@ Section Async.
   Proof. intros A B C D. destruct (async_joint_refines I1 P1 I2 P2 Q J RQ A B C D) as (R & S). exact (stepsim_sobs _ _ _ S). Qed.
 End Async.
 
-(** ** P387: the codec through a buffer *)
+(** ** A07: the codec through a buffer *)
 Section AsyncCodec.
   Context {F T : Type}.
   Variables (Ok : F -> Prop) (interp : T -> bytes -> option F) (upd : T -> F -> T) (te0 td0 : T).
@@ -247,7 +247,7 @@ Section AsyncCodec.
   Qed.
 End AsyncCodec.
 
-(** ** P388: the one-entry codec through a buffer *)
+(** ** A08: the one-entry codec through a buffer *)
 Theorem async_witness :
   Refines KStep (aseq (EncP ESXSyncWitness.henc None (fun _ => True)) (DecP ESXSyncWitness.hdec None))
                 (AId (fun (_ : list field) => True)).
@@ -277,7 +277,7 @@ Proof.
   constructor.
 Qed.
 
-(** ** P389 *)
+(** ** A09 *)
 (** A reachable state of the buffered system where the two tables differ. *)
 Theorem async_desync :
   exists s, Reach (sp_st (aseq (WEnc None) (WDec None))) (option (list field) * option (list field))
@@ -325,7 +325,7 @@ Proof.
   inversion R1 as [|s2 x2 o2 s2' xs2 os2 St2 _]; subst. cbn in St2. injection St2 as E _. discriminate E.
 Qed.
 
-(** ** P390: summary *)
+(** ** A10: summary *)
 Definition P3AsyncBaseline : Prop :=
   (forall (In Mid Out : Type) (I1 P1 : @SP In Mid) (I2 P2 : @SP Mid Out) Q J RQ,
      Refines KStep I1 P1 -> Refines KStep I2 P2 -> AJointInv P1 P2 J -> AConf P1 P2 Q J RQ ->
