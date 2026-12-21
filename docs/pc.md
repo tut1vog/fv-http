@@ -1,4 +1,4 @@
-# PC：Profile 符合性（PC01–PC70）
+# PC：Profile 符合性（PC01–PC80）
 
 主线验收标准是 Implementation ⊑ Profile，不是整个实现的完全正确性。三层分工如下：
 
@@ -684,12 +684,115 @@ PR 449 中的问题：
 
 N12 与 P3 仍是 `conditional`。按评审意见，这一轮之后转入 PC-III-B3，不再继续加强单个实现。
 
+## PC-F13：覆盖义务逐项审计
+
+在 PR 453 之前，检查脚本只按标签判断一个结论是否完整：结论依赖的行里，每个必需标签至少出现一次即可。N8l、N8n、N8o1–N8o5、N8p 都带 `callee-coverage`，删掉其中一行，只要还有别的行带这个标签，检查就照样通过。
+
+现在 `check-pc-evidence.py` 多了一条规则：对每个点名实现版本的结论，以及它涉及的每个实现，凡是带该实现必需标签的非结论行，都必须在结论的传递依赖里，逐行检查。
+
+`test_check_pc_evidence.py` 相应加了一组变异：对每个结论的每条这样的直接依赖，只要别的依赖到不了它，就删掉它，检查必须失败。用旧脚本跑这组测试，删掉 P3 的 N8n、N8o5、N8p 都会通过；用新脚本则全部被拒绝。
+
+## PC71：nginx 连接生命周期与已有证明
+
+| nginx 中的环节 | 已有对象 | 关系 |
+| --- | --- | --- |
+| `ngx_http_init_connection`、`ngx_http_wait_request_handler` | `ImplConn.cinit`、`CNInit` | 手写初态，没有对 C 的证明（N5） |
+| `recv()` 进缓冲区（`ngx_http_read_request_header`） | `CNStep.NLRecv`；调用方的读步（`LRead`、`HRead`、`KRead`、体长 `LRead`） | 前者在流上，后者在调用方缓冲区上。PC77 把两者接起来 |
+| `ngx_http_process_request_line` 的循环 | `SpecLineCaller.LStar`（fv-nginx 的 VST 投影，N8b） | 机器证明到调用方状态机 |
+| `ngx_http_process_request_headers` 的循环 | `HStar`（N8e） | 同上 |
+| 请求体过滤器 | `KStar`、`LStarB`（N8g） | 同上；过滤器自身的记账不建模 |
+| 判定 | `CNStep` 调用 `c_req` | `CallerDec2 ⊆ graph c_req`（PC68） |
+| `ngx_http_proxy_create_request` | `cwrite_k` | IR06 的桥接 |
+| 关闭（拒绝后、请求后、客户端、超时、缓冲区上限） | `NLClose`、`NLReject`、接受时的 `c` | 上限的观察方式待 P3 决定（N8n） |
+| 事件循环、定时器、内存池 | 不建模 | N6 中「不改变状态」的部分 |
+
+`CNStep` 的一步判定就是一次 `c_req` 调用，作用在整个未消费的流上。nginx 则是三个调用方状态机交替读入，各自分多次调用解析器。PC-III-B1、PC-III-B2 证明了每个调用方的最终判定等于 `c_req`。到 `CNStep` 之间还缺一层：每一次中间调用、搬移和读入在 `CNStep` 里对应什么。
+
+## PC72、PC73：实现侧连接模型
+
+`PCNgxConn.IStep` 按阶段描述连接：
+
+- 阶段：`PLine`（请求行调用方配置）、`PHdr`（加头部调用方配置）、`PBodyK` 或 `PBodyL`（加请求体调用方配置）、`PDead`。
+- `recv()`：把字节同时追加到收到的字节（`n_in`）和当前调用方的缓冲区（`feed`），标签 `NDlv`。
+- 内部步，没有标签：
+  - 调用方自己的步：等待的调用、清空与搬移、请求体分段取数据、缓冲区复用。这些步不读入字节，读入只经 `recv()`。
+  - 阶段交接：请求行返回 `NGX_OK`；头部结束，处理器与 `process_request_header` 通过，按分帧进入 chunked 或长度请求体。
+- 判定步：
+  - 拒绝：请求行错误、Host、头部非法行、处理器、`process_request_header`、chunked `OInval`；
+  - 转发：HTTP/0.9、无请求体、chunked 完成、长度完成；
+  - 上限关闭；
+  - 任意关闭。
+
+`IStep` 不是 `CNStep` 的复写。它没有 `c_req`，判定读的是调用方配置与五个局部关系，中间调用也都是单独的步。
+
+**人工抽象：**
+
+- Host、方法、目标与请求起止位置在判定步上对整个缓冲区读取。C 代码在请求行结束时读取一次。两者相等对方法有证明（`method_stable`），对 Host 与目标只是阅读。
+- 内存池、定时器、事件循环不建模。
+- 转发写出的字节取 `cwrite_k`（IR06）。
+
+**源码版本与配置：** nginx 1.31.x；`large_client_header_buffers` 是参数 `full`；`allow_underscores` 关闭，`r->upstream` 关闭（N8e）；`proxy_request_buffering on`（N11）。
+
+**投影 `pi`：** 保留客户端一侧与 nginx 的字节和请求记账（`kst * nst`），丢掉阶段。
+
+**不变式 `Inv`：**
+
+- 请求起点在已收字节内；
+- 已收字节都在 0–255；
+- `PhInv`：当前调用方的历史就是未消费的流。请求行阶段是 `c_w c1 = cbuf`；头部阶段是 `cbuf = stream2 c1 c2 []`；请求体阶段是 `cbuf = CHo.stream c1 c2 (k_w c3) []`。另有各阶段已经通过的返回值。
+
+## PC74–PC79：四条义务
+
+| 编号 | 定理 | 内容 |
+| --- | --- | --- |
+| PC74（N5） | `conn_init` | 初态投影到 `CNInit` |
+| PC75、PC76（N6） | `conn_internal` | 内部步保持投影与不变式。chunked 等待（N8p）也是内部步：有限观察迹符合性不要求参考解析器在同一时刻返回 `CMore`，所以 N8p 在这条路线上不再是义务 |
+| PC77（N7） | `conn_obs` | 每个带标签的步都是 `CNStep` 的一步，并到达投影后的后继。判定经 `PCNgxFinal.caller_classify`：在 `LocalContracts` 下，由调用方配置和步的前提构造 `CallerDec2`，它的输出就是 `c_req (cbuf n)`；接受后剩余的字节成为下一个请求行调用方的初始缓冲区 |
+| PC-F14 | `close_state` | 上限关闭与任意关闭的后继，恰是 `NLClose` 的后继，而不仅仅是存在一步关闭 |
+| PC78（N13） | `conn_envback` | `Env`（已提交请求 `Fwdable`，收到的字节少于 `MAXOFF - 9`）沿步向回封闭。字节上限是新的环境假设（N15），来自 chunked 解析器的 `off_t` 上界 |
+| PC79 | `ngx_conn_evidence`、`ngx_conn_profile` | `Evidence` 成立；经 `PCEvidNginx.ngx_impl_profile`，`IStep` 在 `Env` 上符合 nginx 前端 Profile |
+
+23 条定理都是 `Closed under the global context`（CheckPC8）。
+
+**PC-F14 的强度区分：**
+
+- `PCNgxFinal.wait_sim` 是判定层结论：`c_req` 等待时，`CNStep` 没有转发或拒绝步。
+- 连接层由 `conn_internal` 给出：实现侧的等待步保持投影与不变式。
+- `PCNgxFinal.limit_abs_close` 只说存在一步关闭。连接层由 `close_state` 给出后继状态的对应。
+- 上限观察成什么，仍由 P3 决定（N8n）。
+
+**没有做：** `IStep` 的可达见证，即一条从 `IInit` 经读入、三个阶段到转发的运行。`conn_obs` 的判定步前提是否在真实运行里都能满足，目前只由 PC-F09 在判定层的见证间接支持。
+
+## PC80：证据矩阵与人工信任
+
+三条边分别记账：
+
+| 边 | 证据 | 清单 |
+| --- | --- | --- |
+| nginx C → `IStep` | 没有证明，也还没有逐函数审查 | N5、N6、N7、N13（`open`）；调用方状态机本身由 VST 单元给出（N8a、N8b、N8e、N8g，机器）；控制流列全靠阅读（N8o1–N8o5） |
+| `IStep` → `CNStep` | 机器证明 | N5m、N6m、N7m、N13m、N14 |
+| `CNStep` → `NStep` | 机器证明 | N1、N2 |
+
+新增的抽象层没有提高 C 一侧的证据等级：N5–N7、N13 仍是 `open`，N12 与 P3 仍是 `conditional`。
+
+**对「多强的假设下 nginx 的 HTTP 行为符合 Profile」的回答：**
+
+- 若 nginx 的请求处理代码按 `IStep` 的方式运行（N5–N7、N13，目前没有审查），则符合 Profile。成立的条件：
+  - 五个局部合同中的三个受信块（N8i–N8k）；
+  - VST 合同的执行读法（N8h）；
+  - 控制流列全的五条阅读（N8o1–N8o5）；
+  - 环境条件：已提交请求 `Fwdable`（N10）、字节上限（N15）、配置（N11）；
+  - 手抄函数与源码一致（N9，差分测试）。
+- 其余各层都是机器证明。
+- 缓冲区上限只有在 P3 接受「上限即关闭」时才不需要额外条件（N8n）。
+- 人工信任集中在 C → `IStep` 这条边。下一步最有价值的工作是对照源码逐函数审查 N5–N7（`ngx_http_init_connection`、`ngx_http_read_request_header`、`ngx_http_finalize_request`、`ngx_http_close_connection` 的路径）。
+
 ## 没有做的
 
 - Node.js 与 Pingora 的连接模型：它们连读者实例都没有。
 - 用 PC08 把 EX 的请求行结论接进一个调用方步关系。这需要先在 9.1.1 的 e2e 层给出参数化的调用方。
 - 响应方向的符合性：端口需要改成双向。
-- C 调用方与事件循环到 `CStep`：组件版的对象仍是手写连接状态机，不是 C 程序的完整符合性。PC-III-A 把缺口写成了 `Evidence` 的义务（PC40 的 N5–N7、H5–H7），没有完成其中任何一条。
+- C 程序到实现侧连接模型 `IStep`：PC-III-B3 完成了 `IStep` 对 `CNStep` 的四条义务，C 到 `IStep` 这条边（N5–N7、N13）没有证明，也还没有审查；HAProxy 一侧（H5–H7）没有动。
 - `h_gave = false` 的配置推导：需要 `hfull` 由配置定义，以及 nginx 转发的请求头部大小上界（PC-F03）。
 - 义务集的必要性：只证了充分性，`evidence_not_necessary` 说明这组义务不是必要的。
 - chunked 请求体等待的 `c_req` 对应（N8p），以及缓冲区上限（N8n）：后者要 Profile 分支决定观察方式。
