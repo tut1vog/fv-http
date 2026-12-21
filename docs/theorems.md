@@ -1513,7 +1513,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
 | `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
 
-## 32. Profile 符合性 PC（PC01–PC100）
+## 32. Profile 符合性 PC（PC01–PC110）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
@@ -1563,6 +1563,12 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCNgxConn.close_state` | 实现侧的关闭（含缓冲区上限）到达 `NLClose` 的后继 | — |
 | `PCNgxConn.ngx_conn_profile` | 实现侧连接模型符合 nginx 组件 Profile | 五个局部合同；已提交请求 `Fwdable`；连接累计收到字节不超过 `MAXOFF - 9`；`hostv` 非空 |
 | `PCNgxConnRun.conn_witness` | 实现侧连接模型有一条从初态出发、满足环境的可达运行：POST 带请求体被转发，请求行在两次接收之间等待一次，keep-alive 的第二个请求被转发后关闭 | 局部合同取函数模型；`early` 恒假；`full` 恒假 |
+| `PCHapStage.stage_graph` | HAProxy 分段调用的每个结论（结束、错误、等待）都是 `hap_req` 在已消费历史加缓冲区上的结论；消费的调用保持不变式 | 不变式 `SInv` |
+| `PCHapStage.kcall_go` | chunked 请求体按段读与整段 `hap_chunked` 一致 | — |
+| `PCHapImpl.hap_stage_evidence` | 分阶段的 HAProxy 实现侧连接模型对 `HBStep` 满足四条义务 | 放弃条件 `hfull` 是参数 |
+| `PCHapImpl.hap_stage_profile` | 该模型符合后端 Profile | 收到的写都 `qw_ok`；未放弃 |
+| `PCHapImpl.ihap_witness_chunk` | 该模型有一条 chunked 请求分五次投递、六次静默调用后提交的可达运行 | — |
+| `PCNgxHapStage.nh_stage_profile` | nginx 与 HAProxy 两个实现侧连接模型并排符合联合 Profile | nginx 五个局部合同；两侧环境 |
 | `PCNgxConnRun.conn_witness_profile` | 该运行的投影是带相同标签的 `CNStep` 运行 | 同上 |
 | `PCNgxCover.idec_acc11` | 一个 HTTP/1.1 请求经请求行、头部、处理器、`process_request_header`、无请求体与保活决定被转发 | 局部合同取函数模型 |
 
