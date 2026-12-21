@@ -1152,9 +1152,26 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSFrame.h2_scan_read_iff`、`h2_scan_coagree` | 干净帧扫描接受的帧相同 | `SETTINGS_MAX_FRAME_SIZE`；续帧状态固定 |
 | `PSFrame.h2_frames_fuel_consumed`、`h2_frames_consumed`、`h2_frames_fuel_declared`、`h2_frames_declared` | 接受输入的长度等于各帧 9 字节帧头加载荷之和；每帧载荷长度通过接收方上限 | — |
 | `PSFrame.h3_scan_end_free`、`h3_frames_only_rejects`、`h3_frames_coagree` | HTTP/3 接受的帧与结束标志、角色、流类型无关 | 角色、流类型、结束标志 |
-| `PSFrame.h3_scan_fuel_consumed`、`h3_frames_consumed` | 每帧至少 2 字节帧头，载荷总长不超过输入 | — |
+| `PSFrame.h3_scan_fuel_consumed`、`h3_frames_consumed` | 每帧至少 2 字节帧头，载荷总长不超过输入（下界；精确分解见 PS-F28 的 `PSSplit`） | — |
 | `PSFrame.h2_full_coagree`、`h3_full_coagree` | 帧层组合消息层：共同接受时整个请求相同 | 字段段解码器固定；HTTP/3 结束标志固定 |
 | `PSFrame.h2_demo_ok`、`h3_demo_ok` | 两协议帧层与组合读方非空，共同观察 `(GET, /, ε)` | 占位解码器 |
+
+## 23. 协议安全基础 PS-IV-C（PS121–PS130）
+
+见 [`ps-v13.md`](ps-v13.md)。共同身份载体是 `DAMuxEvent.mhist`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSSplit.h3_split_exists`、`h3_split_exact` | 接受的 HTTP/3 流恰好是各帧编码的拼接，长度精确对应 | `h3_frames_read` 接受 |
+| `PSSplit.h3_split_unique`、`h3_bytes_coagree` | 切分唯一并决定帧；两个都接受的接收方在同样位置切分 | — |
+| `PSSplit.h3_width_unrep` | 编码长度不能由解码后的帧表达 | 可实现：纯扫描接受 |
+| `PSIdent.msafe_exact_footprint`、`msafe_exactly_once` | `MSafe ∧ CompleteRecv` 时接收恰好消耗声称流的全部单元；`MSafe ∧ AtLeastOnce ⇒ ExactlyOnce` | — |
+| `PSIdent.msafe_not_delivery`、`msafe_not_complete`、`once_complete_not_msafe` | 身份安全、完整提交、至少一次、恰好一次互不替代 | 抽象历史上的反例 |
+| `PSIdent.h1_ident_k3`、`h1_ident` | HTTP/1.1 配置：`MSafe ⇔ K3Formula`，加 `InRange` 后 `⇔ SmugglingFree` | `UWF`、`DWF` |
+| `PSIdent.h2_ident`、`h2_claim_is_sid` | HTTP/2：归属正确，`MSafe ⇔ NoDup`；声称的流是消耗帧的流 id | `Routed`、初态、`Committed` |
+| `PSIdent.h3_ident_obs` | HTTP/3：`NoDup ⇔ MSafe (h3ahist) ∧ Honest (h3hist)` | `StructIntegrity`、标识序列一致 |
+| `PSIdent.h2_reach_ident`、`h3_reach_ident` | nginx 链可达状态：`MSafe`，提交不重复，声称的流可由消耗单元恢复 | `HReach`、`J3T` |
+| `PSIdent.h1_ident_nonempty`、`h2_ident_nonempty`、`h3_ident_nonempty` | 三种协议的非空正面实例 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

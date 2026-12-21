@@ -84,6 +84,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 跨协议共同观察与读方族 | `PSCross.CoAgree`、`PSCross.CrossAgree`、`PSCross.Sub`、`PSCross.cobs_h1`、`PSCross.cobs_h2` | 把三种协议的读方写成「profile、输入、接受的消息」，在同一观察（方法、目标、内容）上比较；接受集合更小时已证的全称性质沿包含关系迁移，给定输入的接受反向迁移，所以不构成统一的安全序（PS-F26） |
 | 只拒绝的读方族 | `PSFrame.OnlyRejects`、`PSFrame.only_rejects_coagree`、`PSFrame.const_coagree` | 读方族的每个成员只接受同一个固定函数的结果时，共同接受必然一致；固定函数与自身一致是平凡的，一致性陈述的内容在于变化的参数只改变拒绝集合 |
 | 翻译关系与不可表达 | `PSAdequacy.nreq`、`PSAdequacy.TRel`、`PSAdequacy.Unrep`、`PSAdequacy.SysConfJ` | RFC 要求拆成触发、例外与履行；形式谓词相对原文是等价、强化、弱化或不可比；载体丢掉了原文依赖的信息时是 UNREPRESENTABLE，不能默认取真或取假；SHOULD 的合理理由是未知参数，`LFull` 与 `LMust` 只是它的两个极端 |
+| 身份安全与交付侧性质 | `PSIdent.AtLeastOnce`、`PSIdent.CompleteRecv`、`PSIdent.ExactlyOnce`、`DAMuxEvent.MSafe` | `MSafe` 是只声称已发出的标识、归属正确、标识不被两次声称三者之和；完整提交、至少一次与恰好一次是另外的性质，不能由 `MSafe` 推出 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -202,7 +203,8 @@ EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq
 13. [`ps-iii.md`](ps-iii.md)：PS-III 总结与冻结。先读这一篇：六个问题的回答、系统组合总矩阵、核心定理与依赖图、K03/K09/K17/K18 的组合评价与开放问题 PS-Open-01–18 都在这里。
 14. [`ps-v11.md`](ps-v11.md)：PS-IV-A。PS101 是三种协议已有定理的盘点，PS103、PS104 是共同观察与协议专有观察，PS108 是观察适切性审计，PS110 是第一张跨协议保证矩阵。代码在 `theories/PSCross.v`。
 15. [`ps-v12.md`](ps-v12.md)：PS-IV-B。PS111 是帧层已有证明的盘点（输入、可变参数、固定状态），PS112 区分唯一解码、共同接受唯一与完整消费，PS117 是帧层到消息层的组合，PS120 是第二版跨协议矩阵与 K13 数学成分的评价。代码在 `theories/PSFrame.v`。
-16. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
+16. [`ps-v13.md`](ps-v13.md)：PS-IV-C。开头是 PS-F28、PS-F29（HTTP/3 精确字节分解与字节边界一致），PS121 是身份理论盘点，PS123 把身份安全与交付侧性质分开，PS127 是可达执行上的身份，PS130 是第三版跨协议矩阵。代码在 `theories/PSSplit.v`、`theories/PSIdent.v`。
+17. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
 
 PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出的协议安全主张。一条主张与模型「一致」不等于被证明：PS-I 只在已形式化片段中证明分帧层面的结论，经验、概率与工程判断只登记不评价。
 <!-- END entry guide-paths -->

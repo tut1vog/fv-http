@@ -99,6 +99,7 @@
 | PS-III（总） | PS-III 已冻结；只有 HTTP/1.1 请求方向、Host 单个字段的正面实例；所有系统保证都是前缀语义下的部分正确性，送达与活性 `UNKNOWN`；定理不引用源码级或部署证据；开放问题 PS-Open-01–18 的状态与归属见 `ps-iii.md` 第 7 节 | [`ps-iii.md`](ps-iii.md) |
 | PS-IV-A | 共同观察只有方法、目标、内容；连接位置、流标识与 `:authority` 在其上不可表达（流标识的见证在流 id 与可接受消息自由组合的扩展载体上，连接级可实现性是 PS-IV-C 的义务，PS-F25），边界与身份需要更细的观察；在当前观察与位置表示下判为不可比，在 SD/DA 共同载体上的比较为 `UNKNOWN`（PS-F27）。HTTP/2、HTTP/3 的结论在消息层（S2），帧层边界为 `UNKNOWN`（PS-IV-B）；身份结论只引用 DA 已有定理（PS-IV-C）；HTTP/1.1 与 HTTP/2 之间只有 `BfClFromData`、目标保持 `:path` 时的翻译结论（PS-IV-D）；三协议共同实例只是分别选取的输入，不构成翻译定理；送达只有非空实例，活性 `UNKNOWN` | [`ps-v11.md`](ps-v11.md) |
 | PS-IV-B | 帧层一致只覆盖：HTTP/2 从帧边界开始的输入、固定流 id、干净扫描（有流错误时不覆盖）；HTTP/3 单个流。帧层到消息层的组合假设两个接收方用同一个固定的字段段解码器，HPACK/QPACK 的连接级动态表状态未建模（PS-IV-C）；非空实例中的解码器是占位函数；HTTP/3 只有消耗字节下界；跨流归属、身份、交付与活性 `UNKNOWN`；K13 只评价数学成分，总评在 PS-IV-E | [`ps-v12.md`](ps-v12.md) |
+| PS-IV-C | 身份比较在 DA 的 `mhist` 上进行，三种协议进入该载体的前提不同（`DTags ∧ DRecv`、`Routed`、`StructIntegrity`），前提之间没有蕴含关系；可达性结论只针对 nginx HTTP/2、HTTP/3 函数模型链（S5）；完整消息提交、所有请求最终交付与活性在三种协议上为 `UNKNOWN`；HTTP/3 的最终交付至多一次未覆盖（ES 只覆盖 HTTP/2 前端）；HPACK/QPACK 完整状态精化是外部义务 | [`ps-v13.md`](ps-v13.md) |
 <!-- END entry limitations-scope -->
 
 ## 6. 文档
