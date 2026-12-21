@@ -63,7 +63,7 @@ SatPre spec x  :=  forall n, exists ae phi, level phi = n /\ app_pred (pre_of sp
 
 ## SAT07：接到端到端定理
 
-`implementations/nginx/e2e/Sat.v`，与 `Link.v`、`Joint.v` 同一内核：
+`implementations/nginx/e2e/SatE2E.v`，与 `Link.v`、`Joint.v` 同一内核：
 
 - `rl_call_sat x`：对 `Link.rl_call` 所用的同一调用实例（`s = cbytes x`、`cap = |s| + 1`、`pos = 0`、`fresh`），存在其余 WITH 值使 `Link.rl_pre`（PROP）成立且完整前置条件 `SatPre`；
 - `nginx_c_sat_mem`：在 `Joint.nginx_c_sat` 那次运行中决策读到的缓冲区 `xw` 上实例化（长度条件由计算给出），公理经 `Audit.v` 审计。
@@ -89,7 +89,7 @@ SatPre spec x  :=  forall n, exists ae phi, level phi = n /\ app_pred (pre_of sp
 
 | 单元 | 前置条件来源 | 等级 | 定理 |
 | --- | --- | --- | --- |
-| `parse_request_line` | `ngx_http_parse_request_line_spec` | SAT-B（`pos = 0`、`fresh`） | `SatParseLine.rl_pre_sat`、`Sat.nginx_c_sat_mem` |
+| `parse_request_line` | `ngx_http_parse_request_line_spec` | SAT-B（`pos = 0`、`fresh`） | `SatParseLine.rl_pre_sat`、`SatE2E.nginx_c_sat_mem` |
 | 其余六个 | 各自的 funspec | 只有 PROP（VL 的 `*_call`） | — |
 
 证明依赖：`SatParseLine` 依赖单元的 `Verif_request_line_defs`（合同与 `req_at`）、clightgen 生成的 `ngx_http_parse_request_line`（类型环境、`v_usual`）、VST 的 `initialize.global_initializers` 与 CompCert 的 `Genv.init_mem_exists`；不依赖函数体证明。公理：`Print Assumptions SatParseLine.rl_pre_sat` 只有 VST 的标准公理（`prop_ext`、函数外延、经典逻辑、`ClassicalDedekindReals` 两条），端到端的 `nginx_c_sat_mem` 由 `Audit.v` 对照 `e2e/axioms.txt` 检查。
