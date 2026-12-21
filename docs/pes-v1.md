@@ -4,7 +4,7 @@ PES（Profile–Execution–Smuggling Correspondence）研究线回答一个问�
 
 > 给定一个实现的 Profile，在什么条件下，可以严格推出该实现参与的系统满足某项 SD 安全性质？
 
-PES-I 是这条研究线的第一阶段：先审计现有理论（Profile v1/v2、ES v1.0、SD v1.0、IL、IP、INV）之间已经存在的对应关系，再在现有 HTTP/1.1 模型中建立第一条统一桥接定理。本阶段**不修改任何冻结定义**，新增内容只有 `theories/PESH1.v`、`theories/PESContracts.v` 与本文。
+PES-I 是这条研究线的第一阶段：先审计现有理论（Profile v1/v2、ES v1.0、SD v1.0、IL、IP、INV）之间已经存在的对应关系，再在现有 HTTP/1.1 模型中建立第一条统一桥接定理。本阶段**不修改任何冻结定义**，新增内容只有 `theories/PESH1.v`、`theories/PESContracts.v`、检查脚本 `scripts/check-pes.sh` 与本文。两个文件共 21 条定理、引理与推论，全部在全局上下文下闭合，没有 `Admitted`、公理或参数（`scripts/check-pes.sh`，CI 审计任务）。
 
 三条理论的分工保持不变：Profile 描述实现允许的行为，ES 描述行为如何组成执行，SD 判断执行满足哪些安全性质。PES 只陈述它们之间的对应，不把一层的结论当作另一层的定义。
 
