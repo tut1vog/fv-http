@@ -30,7 +30,7 @@ usage:
   vstplan.py verdict --impl I --plan DIR --results R --ledger L [--pr-ledger L2] --out DIR
   vstplan.py record --impl I --plan DIR --results R --ledger L --commit SHA --run RUN --event E
 """
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys
+import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 FP_VERSION = "vst-fp-1"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,7 +47,9 @@ DRIVER = ["scripts/vst/build-target.sh", "scripts/vst/time.sh"]
 AUDITED = ("nginx", "e2e")
 LEDGER_KEEP_DAYS = 60
 LEDGER_FORMAT = 1
-DECISIONS = {"build", "reuse", "skip"}
+DECISIONS = {"build", "reuse", "skip", "defer"}
+# how far back a push to main looks for the commit that introduced its inputs
+DEFER_MAX_BACK = 30
 
 
 class Uncertain(Exception):
@@ -266,8 +268,83 @@ def estimates():
     return est
 
 
-def plan(mode, ledger, pr_ledger=None, base_root=None, root=REPO):
-    """[(target, fp, decision, reason)]; decision is build, reuse or skip."""
+def same_inputs_origin(root, fps, max_back=DEFER_MAX_BACK):
+    """For a push to main: {target: commit} for each target whose fingerprint
+    at the first parent of HEAD equals fps[target]; the commit is the oldest
+    first-parent ancestor of a run of consecutive ancestors with these same
+    inputs, that is, the commit that introduced them.  A target whose run of
+    equal ancestors is not closed within max_back commits (the commit before
+    it unknown or equal) is left out: build it."""
+    try:
+        head = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True,
+                              text=True, check=True).stdout.strip()
+        chain = subprocess.run(["git", "-C", root, "rev-list", "--first-parent", f"--max-count={max_back + 2}",
+                                head], capture_output=True, text=True, check=True).stdout.split()[1:]
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+    if not chain:
+        return {}
+    todo = {t: fp for t, fp in fps.items() if fp and fp != "-"}
+    oldest, origin = {}, {}
+    wt = tempfile.mkdtemp(prefix="vst-chain-")
+    try:
+        subprocess.run(["git", "-C", root, "worktree", "add", "-q", "--detach", wt, chain[0]],
+                       capture_output=True, check=True)
+        for i, c in enumerate(chain):
+            if not todo:
+                break
+            if i:
+                subprocess.run(["git", "-C", wt, "checkout", "-q", "--detach", c], capture_output=True, check=True)
+            for t in list(todo):
+                try:
+                    same = fingerprint(t, wt) == todo[t]
+                except (Uncertain, OSError):
+                    same = None             # unknown: cannot tell where these inputs began
+                if same:
+                    oldest[t] = c
+                    continue
+                if same is False and t in oldest:
+                    origin[t] = oldest[t]
+                del todo[t]
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+    finally:
+        subprocess.run(["git", "-C", root, "worktree", "remove", "--force", wt], capture_output=True)
+        shutil.rmtree(wt, ignore_errors=True)
+    return origin
+
+
+def github_run_in_flight(commit):
+    """The id of a ci.yml push run on main for commit that has not completed
+    (other than this run), or None, also when GitHub cannot be asked."""
+    import urllib.request
+    repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
+    api = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+    me = os.environ.get("GITHUB_RUN_ID", "")
+    if not (repo and token and re.fullmatch(r"[0-9a-f]{40}", commit or "")):
+        return None
+    req = urllib.request.Request(f"{api}/repos/{repo}/actions/runs?head_sha={commit}&event=push&branch=main&per_page=50",
+                                 headers={"Authorization": f"Bearer {token}",
+                                          "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            runs = json.load(r).get("workflow_runs", [])
+    except (OSError, ValueError):
+        return None
+    for run in runs:
+        if (run.get("path") == ".github/workflows/ci.yml" and run.get("head_sha") == commit
+                and run.get("status") != "completed" and str(run.get("id")) != me):
+            return str(run["id"])
+    return None
+
+
+def plan(mode, ledger, pr_ledger=None, base_root=None, root=REPO, in_flight=None):
+    """[(target, fp, decision, reason)]; decision is build, reuse, skip (pull
+    request: main verifies it) or defer (push to main: a run on main still in
+    progress is verifying the same inputs).  in_flight(commit) -> run id or
+    None: given, a push to main whose target has the same inputs as the
+    commit that introduced them, and whose run there has not finished,
+    defers to that run instead of queueing behind it."""
     out = []
     for t in targets(root):
         try:
@@ -297,6 +374,19 @@ def plan(mode, ledger, pr_ledger=None, base_root=None, root=REPO):
             out.append((t, fp, "build", "inputs differ from the base and from every verified result"))
             continue
         out.append((t, fp, "build", "no trusted result for these inputs"))
+    if mode == "main" and in_flight is not None:
+        want = {t: fp for t, fp, dec, _ in out if dec == "build" and fp != "-"}
+        origins = same_inputs_origin(root, want) if want else {}
+        runs = {}
+        for i, (t, fp, dec, _) in enumerate(out):
+            o = origins.get(t) if t in want else None
+            if not o:
+                continue
+            if o not in runs:
+                runs[o] = in_flight(o)
+            if runs[o]:
+                out[i] = (t, fp, "defer", f"inputs identical to {o[:12]}, whose run {runs[o]} on main is still"
+                                          " verifying them: not built twice")
     return out
 
 
@@ -342,7 +432,7 @@ def result_status(results, target):
 def plan_errors(impl, plandir, root=REPO):
     """Why the plan of impl cannot back a verdict: each target of the checkout
     exactly once, with the fingerprint of the checkout, and only the decisions
-    the mode allows (main: no skip; full: build only)."""
+    the mode allows (main: no skip; full: build only; defer on main only)."""
     errs = []
     mode = plan_mode(plandir)
     if mode not in ("main", "pr", "full"):
@@ -357,7 +447,7 @@ def plan_errors(impl, plandir, root=REPO):
         errs.append(f"{t}: missing from the plan")
     for t in sorted(set(got) - set(want)):
         errs.append(f"{t}: planned but not a target of this commit")
-    allowed = {"full": {"build"}, "main": {"build", "reuse"}, "pr": DECISIONS}[mode]
+    allowed = {"full": {"build"}, "main": {"build", "reuse", "defer"}, "pr": {"build", "reuse", "skip"}}[mode]
     for r in rows:
         if len(r) != 4:
             errs.append(f"malformed plan row {r!r}"); continue
@@ -594,6 +684,8 @@ def main(argv=None):
     p.add_argument("--mode", choices=["full", "main", "pr"], required=True)
     p.add_argument("--ledger"); p.add_argument("--pr-ledger"); p.add_argument("--base-root")
     p.add_argument("--out", required=True); p.add_argument("--root", default=REPO)
+    p.add_argument("--defer-in-flight", action="store_true",
+                   help="main: defer a target to a run on main still verifying the same inputs (GitHub API)")
     p = sub.add_parser("reuse")
     p.add_argument("target"); p.add_argument("--ledger", required=True, action="append")
     p.add_argument("--out", required=True)
@@ -616,7 +708,8 @@ def main(argv=None):
     elif a.cmd == "fp":
         print(fingerprint(a.target, a.root))
     elif a.cmd == "plan":
-        rows = plan(a.mode, a.ledger, a.pr_ledger, a.base_root, a.root)
+        rows = plan(a.mode, a.ledger, a.pr_ledger, a.base_root, a.root,
+                    in_flight=github_run_in_flight if a.defer_in_flight and a.mode == "main" else None)
         mats = write_plan(rows, a.out, a.mode)
         for r in rows:
             print(f"{r[2]:6} {r[0]}: {r[3]}")
