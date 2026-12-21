@@ -234,7 +234,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 3. [`ar-ii.md`](ar-ii.md)：依赖图的节点与边、哪些边只能来自机器证据、信任为什么不沿依赖传播、CI 证据与新鲜度规则、试点发现。
 4. [`ar-iii.md`](ar-iii.md)：精化条件的完整性、信任项的处置、外部证据登记表的结构、主张分层与状态、独立性怎样计算、生命周期与冲突。
 5. [`ar-iv.md`](ar-iv.md)：全局一致性规则、改动影响怎样沿证明、语义、证据三条路径传播、门禁的三档、PR 报告怎样读。
-6. 查一条结论时，先运行 `python3 scripts/ar-graph.py explain <编号或名字>` 看它依赖什么、哪些前提没有证明、各假设有哪些证据；再用 `python3 scripts/ar-evidence.py explain <证据或主张编号>` 看某条证据从哪来、是否独立、是否仍有效；最后在 `registry/assets.json` 中按 `evidence_levels` 与 `indexes` 回到各研究线的原始记录。
+6. [`ar-final.md`](ar-final.md)：条件集合审计、四阶段追溯、历史回放、四类研究结论、证据边界、可信基、剩余局限与 AR v1.0 冻结声明；[`ar-interface.md`](ar-interface.md)：查询命令与兼容性规则；[`ar-maintenance.md`](ar-maintenance.md)：新增资产、更新证据、复核语义关系与版本迁移的流程。
+7. 查一条结论时，先运行 `python3 scripts/ar-query.py asset <编号>`（或 `ar-final.py trace`）一次看到四个阶段；需要细节时运行 `python3 scripts/ar-graph.py explain <编号或名字>` 看它依赖什么、哪些前提没有证明、各假设有哪些证据；再用 `python3 scripts/ar-evidence.py explain <证据或主张编号>` 看某条证据从哪来、是否独立、是否仍有效；最后在 `registry/assets.json` 中按 `evidence_levels` 与 `indexes` 回到各研究线的原始记录。
 
 ### Profile–执行–走私对应
 

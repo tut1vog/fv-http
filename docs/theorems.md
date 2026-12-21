@@ -1199,7 +1199,7 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSClaims.h3_h1_nonempty` | 严格 profile 的 HTTP/3 读方接受的 `fl_get` 在翻译合同内，任意后端读出满足 `RelH2` 的请求并停在空剩余字节处 | — |
 | `PSClaims.frames_not_content` | 同一帧、同一单流消息、同一 profile，两个字段段解码器得到共同观察不同的两个被接受请求 | 解码器函数为参数；不说明解码器符合 HPACK、状态可达或解码器相同是必要条件 |
 
-## 26. 统一证明资产登记 AR-I（AR01–AR10）、可信前提依赖图 AR-II（AR11–AR20）、实证证据登记 AR-III（AR21–AR30）与持续审计 AR-IV（AR31–AR40）
+## 26. 统一证明资产登记 AR-I（AR01–AR10）、可信前提依赖图 AR-II（AR11–AR20）、实证证据登记 AR-III（AR21–AR30）、持续审计 AR-IV（AR31–AR40）与综合验收 AR-FINAL（AR v1.0）
 
 AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条）登记在 [`registry/assets.json`](../registry/assets.json)：每条记录全限定名、源码位置、完整陈述（含 Section 上下文与内核打印陈述）、编译 / 独立内核检查 / 公理审计三种证明状态及其机器证据、逐前提的可信基分类、可计算性与已有证据等级的引用。规则见 [`asset-registry.md`](asset-registry.md)，阶段报告见 [`ar-i.md`](ar-i.md)。
 
@@ -1208,6 +1208,8 @@ AR-II 同样不新增定理。它为这 31 条建立依赖图，并对每条给�
 AR-III 也不新增定理。精化关系 `REFINES` 的状态现在只有在必要条件（由证明它的条目的信任项推出）确认完整时才可能是 PROVED。外部证据登记在 [`registry/evidence/external.json`](../registry/evidence/external.json)，每条证据回答八个问题（来源、支持或反驳的主张、适用版本、依赖、独立性、有效性、可复核性、冲突）；主张分为形式化、模型、实现、系统四层，状态由 `scripts/ar-evidence.py` 计算，没有 PROVED 一档。例如「Pingora 0.5.0 修复了缓存命中走私」只有 Cloudflare 一个来源（SINGLE_SOURCE），「K3 就是走私」的支持都建立在同一份人工编码上（NOT_INDEPENDENT），系统层主张都不被支持。阶段报告见 [`ar-iii.md`](ar-iii.md)。
 
 AR-IV 也不新增定理。`scripts/ar-delta.py` 把三套登记连成持续审计：改动后算出受影响的资产，并区分证明事实（内核检查过的定理不因外部证据失效而失效）、模型结论与实现对应（证据失效时暂停实现层保证）；PR 上自动生成可信度变化报告并按 FAIL / REVIEW / INFO 门禁。阶段报告见 [`ar-iv.md`](ar-iv.md)。
+
+AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件集合的审计（状态与等级不变而删去必要条件现在被拒绝，除非有当前有效的消除记录），把四个阶段连成一次追溯（`python3 scripts/ar-final.py trace <编号>`），在历史 PR 上回放审计，用随机性质测试检查状态推理（顺序无关、重复与失效证据不增强、条件保留），并给出四类研究结论的登记格式：Profile 表达能力、Profile 实现一致性、ES 执行语义适用性与 SD 安全性质。结论的级别只能计算，例如 nginx 实现状态机上的无走私（`ARCN-SD-03`）是模型级结论，经 `ARCN-CONF-01` 应用到真实 nginx 时实现层级别为 UNKNOWN，因为真实 C 到规格的那一段精化仍是 UNKNOWN。消费者通过 `python3 scripts/ar-query.py` 读取。阶段报告见 [`ar-final.md`](ar-final.md)。
 
 ## 26. Profile–执行–走私对应 PES-I（PES01–PES10）
 
