@@ -13,10 +13,29 @@
 
 正文末尾的空行会去掉，开头的空行保留。生成时，同一区域的片段按序号从小到大排列，序号相同时按文件名排列，再用换行连接。现有片段的序号按 100 的间隔给出，在两条之间插入新条目时取中间的数即可（例如在 `2300` 与 `2400` 之间用 `2350`）。
 
+## 数目写成占位符
+
+片段中由机器计算的数目不手写，写成占位符，生成时填入从登记表算出的值（`scripts/ar-delta.py` 的 `entry_values`）：
+
+| 占位符 | 值 |
+|---|---|
+| `{{ar.evidence}}` | 外部证据登记表中的证据条数 |
+| `{{ar.claims}}` | 分层主张条数 |
+| `{{ar.conflicts}}` | 冲突条数 |
+| `{{ar.unresolved_trust}}` | 处置为 UNRESOLVED 的信任项条数 |
+| `{{ar.supported_claims}}` | 当前 SUPPORTED 的主张条数 |
+| `{{ar.assets}}` | 登记资产条数 |
+
+例如 `{{ar.evidence}} 条证据、{{ar.claims}} 条分层主张`。登记新证据时不改片段，合并后 main 重新生成，数目自动更新；两个各自登记证据的分支不会在数目上冲突。未知的占位符让 `generate` 报错；片段中手写这些数目（即使正确）是 `ar-delta.py` 的 D01 FAIL。
+
+## AR 报告的派生区域
+
+`docs/ar-i.md`、`ar-ii.md` 的统计区域（`ar-stats`）、`docs/ar-iii.md` 的证据表（`ar-evidence`）和 `docs/ar-final.md` 中除历史回放（`replay`）外的生成部分，由 AR 脚本从登记表算出。`generate` 一并重写它们，规则与生成区域相同：PR 不提交，合并后 main 重新生成；CI 在运行 AR 检查前先在工作区中重新生成。本地运行 `make check-ar` 或 `python3 scripts/entry-docs.py generate` 后，提交前用 `reset` 恢复。
+
 ## 研究线的分支怎么改
 
 1. 只改本目录下自己那条研究线的片段文件：修改已有条目、加新条目（新序号）、删条目。不同研究线的分支改的是不同文件，合并时不会在入口文档上冲突。
-2. **不要**手改生成区域，也不要提交重新生成后的入口文档。CI 的 `entry-docs` 检查会拒绝在 PR 中改动生成区域；改错了可以用
+2. **不要**手改生成区域或派生区域，也不要提交重新生成后的文档。CI 的 `entry-docs` 检查会拒绝在 PR 中改动这些区域；改错了可以用
    `python3 scripts/entry-docs.py reset --base origin/main`
    把区域恢复成 main 上的样子，区域之外的修改都保留。
 3. 想在本地看效果时运行 `python3 scripts/entry-docs.py generate`，看完用上面的 `reset` 恢复。

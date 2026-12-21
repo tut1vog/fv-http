@@ -8,7 +8,10 @@ check-ev:
 	python3 scripts/test_check_ev.py
 
 # 统一证明资产登记（AR）：登记表一致性、覆盖率报告与校验器的回归测试，见 docs/asset-registry.md
+# 先按登记表重新生成 AR 报告的派生区域与入口文档（docs/entry/README.md）；生成结果不要提交，
+# main 合并后会重新生成，提交了可用 python3 scripts/entry-docs.py reset --base origin/main 恢复。
 check-ar:
+	python3 scripts/entry-docs.py generate
 	python3 scripts/ar-check.py --report
 	python3 scripts/test_ar_check.py
 	python3 scripts/ar-graph.py check

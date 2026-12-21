@@ -273,38 +273,61 @@ def references(s):
     return F
 
 
+def entry_values(root, s=None):
+    """The counts the entry fragments name as {{ar.<key>}} placeholders
+    (scripts/entry-docs.py fills them in), computed as D01 computes them."""
+    s = s or snapshot(root)
+    cs = collections.Counter(x["status"] for x in s["claims"].values())
+    return collections.OrderedDict([
+        ("ar.evidence", len(s["evidence"])),
+        ("ar.claims", len(s["claims"])),
+        ("ar.conflicts", len(s["conflicts"])),
+        ("ar.unresolved_trust", sum(1 for a in s["assets"].values() for t in a["trust"] if t["disposition"] == "UNRESOLVED")),
+        ("ar.supported_claims", cs["SUPPORTED"]),
+        ("ar.assets", len(s["assets"])),
+    ])
+
+
 def declarations(s):
     """AR35: numbers the AR documents state, against what the machine computes.
-    The entry fragments describe the current state (FAIL on a mismatch);
-    stage reports describe their stage (INFO)."""
+    The entry fragments describe the current state: they must not state these
+    numbers by hand at all but name them as placeholders ({{ar.evidence}}
+    ...), which scripts/entry-docs.py fills in, so registering evidence never
+    means editing a count (FAIL on a hand-written number).  Stage reports
+    describe their stage (INFO on a mismatch)."""
     root, F = s["root"], []
     cs = collections.Counter(x["status"] for x in s["claims"].values())
-    unres = sum(1 for a in s["assets"].values() for t in a["trust"] if t["disposition"] == "UNRESOLVED")
+    v = entry_values(root, s)
     checks = [
-        ("docs/entry/ar.md", r"(\d+) 条证据、(\d+) 条分层主张", lambda: (len(s["evidence"]), len(s["claims"])), "evidence and claims"),
-        ("docs/entry/ar.md", r"分层主张（形式化、模型、实现、系统）、(\d+) 条冲突", lambda: (len(s["conflicts"]),), "conflicts"),
-        ("docs/entry/ar.md", r"(\d+) 条信任项 UNRESOLVED", lambda: (unres,), "unresolved trust items"),
-        ("docs/entry/ar.md", r"(\d+) 条主张中只有 (\d+) 条 SUPPORTED", lambda: (len(s["claims"]), cs["SUPPORTED"]), "supported claims"),
-        ("docs/ar-iii.md", r"(\d+) 条证据、(\d+) 条主张、(\d+) 条冲突登记完毕", lambda: (len(s["evidence"]), len(s["claims"]), len(s["conflicts"])), "registry size"),
+        ("docs/entry/ar.md", r"(\d+) 条证据、(\d+) 条分层主张", ("ar.evidence", "ar.claims"), "evidence and claims"),
+        ("docs/entry/ar.md", r"分层主张（形式化、模型、实现、系统）、(\d+) 条冲突", ("ar.conflicts",), "conflicts"),
+        ("docs/entry/ar.md", r"(\d+) 条信任项 UNRESOLVED", ("ar.unresolved_trust",), "unresolved trust items"),
+        ("docs/entry/ar.md", r"(\d+) 条主张中只有 (\d+) 条 SUPPORTED", ("ar.claims", "ar.supported_claims"), "supported claims"),
+        ("docs/ar-iii.md", r"(\d+) 条证据、(\d+) 条主张、(\d+) 条冲突登记完毕", ("ar.evidence", "ar.claims", "ar.conflicts"), "registry size"),
         ("docs/ar-iii.md", r"SUPPORTED (\d+)、SINGLE_SOURCE (\d+)、NOT_INDEPENDENT (\d+)、CONDITIONAL (\d+)、SCOPE_LIMITED (\d+)、UNKNOWN (\d+)、REFUTED (\d+)、UNSUPPORTED (\d+)",
          lambda: tuple(cs[k] for k in ("SUPPORTED", "SINGLE_SOURCE", "NOT_INDEPENDENT", "CONDITIONAL", "SCOPE_LIMITED", "UNKNOWN", "REFUTED", "UNSUPPORTED")),
          "claim status counts"),
-        ("docs/ar-i.md", r"对已登记的 (\d+) 条", lambda: (len(s["assets"]),), "registered assets"),
-        ("docs/ar-ii.md", r"对已登记的 (\d+) 条结论", lambda: (len(s["assets"]),), "registered assets"),
+        ("docs/ar-i.md", r"对已登记的 (\d+) 条", ("ar.assets",), "registered assets"),
+        ("docs/ar-ii.md", r"对已登记的 (\d+) 条结论", ("ar.assets",), "registered assets"),
     ]
     for doc, rx, want, what in checks:
         p = os.path.join(root, doc)
         if not os.path.exists(p):
             continue
         t = open(p, encoding="utf-8").read()
+        exp = tuple(want()) if callable(want) else tuple(v[k] for k in want)
         for m in re.finditer(rx, t):
             got = tuple(int(x) for x in m.groups())
-            exp = tuple(want())
-            if got != exp:
-                # the entry fragments state the current state; a stage report states the state when its stage closed
-                cur = doc.startswith("docs/entry/")
-                F.append(finding("FAIL" if cur else "INFO", "D01", doc, f"states {what} {got}, the machine computes {exp} ('{m.group(0)}')"
-                                 + ("" if cur else ": a stage report records its own stage; check that the text says so")))
+            if doc.startswith("docs/entry/"):
+                # the entry fragments state the current state, and only through placeholders
+                names = "、".join("{{" + k + "}}" for k in want)
+                F.append(finding("FAIL", "D01", doc, f"states {what} by hand"
+                                 + (f" {got}, the machine computes {exp}" if got != exp else "")
+                                 + f"; write {names} instead (scripts/entry-docs.py fills them in)"))
+            elif got != exp:
+                # a stage report states the state when its stage closed
+                F.append(finding("INFO", "D01", doc, f"states {what} {got}, the machine computes {exp} ('{m.group(0)}')"
+                                 ": a stage report records its own stage; check that the text says so"))
     for aid, a in s["assets"].items():
         if a["guarantee_scope"] not in ("ABSTRACT", "HTTP_MODEL", "IMPLEMENTATION_MODEL", "SOURCE_CODE_CONDITIONAL", "UNKNOWN"):
             F.append(finding("FAIL", "D02", aid, f"guarantee scope {a['guarantee_scope']} claims more than a model or conditional code result"))

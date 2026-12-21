@@ -29,19 +29,34 @@ different lines touch different files and cannot conflict there.  A pull
 request edits only the fragments; the generated regions are rewritten on
 main, after the merge, by .github/workflows/entry-docs.yml (docs/ci.md).
 
+A fragment never states a number the machine computes by hand: it writes a
+placeholder such as {{ar.evidence}}, and `generate` fills in the value
+computed from the registry (VALUES below, from scripts/ar-delta.py).  So
+registering evidence changes no fragment, and two branches that each add
+evidence do not conflict over a count.
+
+The same holds for the regions that the AR scripts derive from the
+registry (DERIVED: the statistics of docs/ar-i.md and ar-ii.md, the
+evidence tables of docs/ar-iii.md, the generated parts of docs/ar-final.md
+other than the history replay).  `generate` rewrites them too; a pull
+request does not commit them, and main regenerates them after the merge.
+CI regenerates them in the working tree before the AR checks read them.
+
 Commands (run from anywhere):
 
-  generate [--check]   rewrite the regions from the fragments; with
-                       --check, only report the documents that differ
-  check-pr --base REV  fail if the working tree's regions differ from
-                       those at merge-base(REV, HEAD): the change belongs
-                       in docs/entry/*.md
+  generate [--check]   rewrite the regions from the fragments and the
+                       derived regions from the registry; with --check,
+                       only report the documents that differ
+  check-pr --base REV  fail if the working tree's regions (entry or
+                       derived) differ from those at merge-base(REV, HEAD):
+                       the change belongs in docs/entry/*.md or the registry
   reset --base REV     put back the regions of merge-base(REV, HEAD),
                        keeping every edit outside them
 """
-import argparse, os, re, subprocess, sys
+import argparse, importlib.util, os, re, subprocess, sys
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, ".."))
 DOCS = ["docs/results.md", "docs/architecture.md", "docs/theorems.md",
         "docs/limitations.md", "docs/roadmap.md", "docs/theory-guide.md"]
 FRAG_DIR = "docs/entry"
@@ -51,10 +66,102 @@ README_MAX = 5000                     # characters, not bytes
 BLOCK = re.compile(r"^<!-- entry ([a-z0-9-]+) (\d+) -->$")
 BEGIN = re.compile(r"^<!-- BEGIN entry ([a-z0-9-]+) -->$")
 END = re.compile(r"^<!-- END entry ([a-z0-9-]+) -->$")
+PLACEHOLDER = re.compile(r"\{\{([a-z]+\.[a-z_]+)\}\}")
+
+# Derived regions: (document, region name, begin marker, end marker).  The
+# markers are those the AR scripts write; their text is regenerated, never
+# committed by a pull request.
+AR_STATS = ("<!-- BEGIN ar-stats (scripts/ar-graph.py write) -->", "<!-- END ar-stats -->")
+AR_EVIDENCE = ("<!-- BEGIN ar-evidence (scripts/ar-evidence.py write) -->", "<!-- END ar-evidence -->")
+AR_FINAL_DOC = "docs/ar-final.md"
+AR_FINAL_PARTS = ["audit", "matrix", "conclusions", "boundary"]   # not "replay": it is written by hand-run ar-final.py write
+DERIVED = ([("docs/ar-i.md", "ar-stats", *AR_STATS), ("docs/ar-ii.md", "ar-stats", *AR_STATS),
+            ("docs/ar-iii.md", "ar-evidence", *AR_EVIDENCE)]
+           + [(AR_FINAL_DOC, f"ar-final:{k}", f"<!-- ar-final:{k} -->", f"<!-- /ar-final:{k} -->") for k in AR_FINAL_PARTS])
 
 
 class Error(Exception):
     pass
+
+
+def _load(name, file):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, file))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def values(root):
+    """{placeholder: text}: the numbers the fragments may name."""
+    return {k: str(v) for k, v in _load("ar_delta", "ar-delta.py").entry_values(root).items()}
+
+
+def fill(frags, root):
+    """Replace {{name}} in the fragments by the computed values."""
+    if not any(PLACEHOLDER.search(t) for ts in frags.values() for t in ts):
+        return frags
+    vals = values(root)
+
+    def sub(m):
+        if m.group(1) not in vals:
+            raise Error(f"{FRAG_DIR}: unknown placeholder {m.group(0)}; known: " + ", ".join(sorted(vals)))
+        return vals[m.group(1)]
+    return {r: [PLACEHOLDER.sub(sub, t) for t in ts] for r, ts in frags.items()}
+
+
+def derived_span(text, begin, end):
+    """(start, stop) of the text between the markers, or None."""
+    i = text.find(begin)
+    j = text.find(end, i + len(begin)) if i >= 0 else -1
+    if i < 0 or j < 0:
+        return None
+    return i + len(begin), j
+
+
+def derived_texts(text, doc):
+    res = {}
+    for d, name, b, e in DERIVED:
+        if d == doc:
+            sp = derived_span(text, b, e)
+            if sp:
+                res[name] = text[sp[0]:sp[1]]
+    return res
+
+
+def write_derived(root):
+    """Rewrite the derived regions in place, in dependency order: the
+    AR-FINAL audit reads the registry state the other two summarise."""
+    G = _load("ar_graph", "ar-graph.py")
+    g = G.Graph(root).build().validate()
+    sums = g.summaries()
+    region = G.stats_md(g.stats(sums), sums)
+    for d in G.STATS_DOCS:
+        p = os.path.join(root, d)
+        if os.path.exists(p):
+            t = open(p, encoding="utf-8").read()
+            n = G.replace_region(t, region)
+            if n is None:
+                raise Error(f"{d}: no ar-stats region")
+            if n != t:
+                open(p, "w", encoding="utf-8").write(n)
+    E = _load("ar_evidence", "ar-evidence.py")
+    if os.path.exists(os.path.join(root, E.EXTERNAL)):
+        R = E.Registry(root)
+        R.check()
+        p = R.path(E.REPORT)
+        t = open(p, encoding="utf-8").read()
+        n = E.replace_region(t, R.region())
+        if n is None:
+            raise Error(f"{E.REPORT}: no ar-evidence region")
+        if n != t:
+            open(p, "w", encoding="utf-8").write(n)
+    if os.path.exists(os.path.join(root, AR_FINAL_DOC)):
+        _load("ar_final", "ar-final.py").write(root, with_replay=False)
+
+
+def has_derived(root):
+    return any(os.path.exists(os.path.join(root, d)) for d, *_ in DERIVED) \
+        and os.path.exists(os.path.join(root, "registry/assets.json"))
 
 
 def read_fragments(root=ROOT):
@@ -149,7 +256,7 @@ def check_readme(root=ROOT):
 
 def generate(root=ROOT, check=False):
     check_readme(root)
-    frags = read_fragments(root)
+    frags = fill(read_fragments(root), root)
     seen, new = set(), {}
     for doc in DOCS:
         with open(os.path.join(root, doc), encoding="utf-8") as f:
@@ -164,7 +271,20 @@ def generate(root=ROOT, check=False):
         for doc, text in new.items():
             with open(os.path.join(root, doc), "w", encoding="utf-8") as f:
                 f.write(text)
-    return list(new)
+    changed = list(new)
+    if has_derived(root):
+        docs = sorted({d for d, *_ in DERIVED if os.path.exists(os.path.join(root, d))})
+        before = {d: open(os.path.join(root, d), encoding="utf-8").read() for d in docs}
+        try:
+            write_derived(root)
+            after = {d: open(os.path.join(root, d), encoding="utf-8").read() for d in docs}
+        finally:
+            if check:                 # --check leaves the tree as it was
+                for d, t in before.items():
+                    with open(os.path.join(root, d), "w", encoding="utf-8") as f:
+                        f.write(t)
+        changed += [d for d in docs if after[d] != before[d] and d not in changed]
+    return changed
 
 
 def git(root, *args):
@@ -175,7 +295,7 @@ def git(root, *args):
 def base_texts(root, base):
     mb = git(root, "merge-base", base, "HEAD").strip()
     res = {}
-    for doc in DOCS:
+    for doc in DOCS + sorted({d for d, *_ in DERIVED}):
         try:
             res[doc] = git(root, "show", f"{mb}:{doc}")
         except subprocess.CalledProcessError:
@@ -193,6 +313,15 @@ def check_pr(root, base):
         for name, t in new.items():
             if name in old and old[name] != t:
                 bad.append(f"{doc}: region {name}")
+    for doc in sorted({d for d, *_ in DERIVED}):
+        p = os.path.join(root, doc)
+        if not os.path.exists(p) or not olds.get(doc):
+            continue
+        old = derived_texts(olds[doc], doc)
+        new = derived_texts(open(p, encoding="utf-8").read(), doc)
+        for name, t in new.items():
+            if name in old and old[name] != t:
+                bad.append(f"{doc}: derived region {name}")
     return bad
 
 
@@ -212,6 +341,22 @@ def reset(root, base):
             last = e
         out += lines[last:]
         new = "\n".join(out)
+        if new != text:
+            changed.append(doc)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(new)
+    for doc in sorted({d for d, *_ in DERIVED}):
+        p = os.path.join(root, doc)
+        if not os.path.exists(p) or not olds.get(doc):
+            continue
+        text = open(p, encoding="utf-8").read()
+        new = text
+        for d, name, b, e in DERIVED:
+            if d != doc:
+                continue
+            so, sn = derived_span(olds[doc], b, e), derived_span(new, b, e)
+            if so and sn:
+                new = new[:sn[0]] + olds[doc][so[0]:so[1]] + new[sn[1]:]
         if new != text:
             changed.append(doc)
             with open(p, "w", encoding="utf-8") as f:
@@ -242,9 +387,10 @@ def main(argv=None):
             generate(a.root, check=True)          # the fragments must parse
             bad = check_pr(a.root, a.base)
             for b in bad:
-                print(f"error: {b} was edited by hand; it is generated from {FRAG_DIR}/*.md")
+                print(f"error: {b} was edited by hand or committed; it is generated "
+                      + ("from the registry" if "derived" in b else f"from {FRAG_DIR}/*.md"))
             if bad:
-                print(f"Edit the fragments in {FRAG_DIR}/ instead and put the regions back with\n"
+                print(f"Edit the fragments in {FRAG_DIR}/ or the registry instead and put the regions back with\n"
                       f"  scripts/entry-docs.py reset --base {a.base}\n"
                       "Main regenerates them after the merge (docs/ci.md).")
                 return 1

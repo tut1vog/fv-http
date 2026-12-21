@@ -1,22 +1,19 @@
 name: entry-docs
 # After a merge, rewrite the generated regions of docs/results.md and the
-# entry documents from docs/entry/ and commit them to main (docs/entry/README.md,
-# docs/ci.md §9).  Pull requests never commit these regions, so branches of
-# different research lines do not conflict there.  The push uses
+# entry documents from docs/entry/, the {{ar.*}} counts the fragments name,
+# and the derived regions of the AR reports (docs/ar-i.md, ar-ii.md,
+# ar-iii.md, ar-final.md) from the registry, and commit them to main
+# (docs/entry/README.md, docs/ci.md §9).  Pull requests never commit these
+# regions, so branches of different research lines, or two branches that
+# each register evidence, do not conflict there.  The push uses
 # GITHUB_TOKEN and so starts no other workflow: the text it commits is the
-# one the build job of the merge's own run already checked.
+# one the build and asset-registry jobs of the merge's own run already
+# checked.  It runs on every push to main: the derived regions depend on
+# the registry, the sources and the evidence, and a run that finds nothing
+# to change takes well under a minute.
 on:
   push:
     branches: [main]
-    paths:
-      - 'docs/entry/**'
-      - 'scripts/entry-docs.py'
-      - 'docs/results.md'
-      - 'docs/architecture.md'
-      - 'docs/theorems.md'
-      - 'docs/limitations.md'
-      - 'docs/roadmap.md'
-      - 'docs/theory-guide.md'
   workflow_dispatch:
 
 permissions:
