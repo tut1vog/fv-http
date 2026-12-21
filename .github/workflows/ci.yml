@@ -37,9 +37,15 @@ jobs:
   # main the targets it does not change.  Scheduled, manual and release runs
   # build everything.  The ledger of verified results is cached per
   # implementation; only main writes the trusted one (vst-ledger-v1-*), after
-  # every build and audit of that implementation passed.
+  # every build and audit of that implementation passed.  On a push to main,
+  # a target with the same inputs as the commit that introduced them, whose
+  # run on main is still in progress, is deferred to that run instead of
+  # queueing behind it (docs/ci.md §3): this job reads the runs of ci.yml.
   vst-plan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       nginx: ${{ steps.plan.outputs.nginx }}
       haproxy: ${{ steps.plan.outputs.haproxy }}
@@ -104,13 +110,14 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p .vst-ledger .vst-prledger
           case $EVENT in
             pull_request)
               git worktree add -q --detach /tmp/vst-base "$(git merge-base "$BASE" HEAD)"
               args=(--mode pr --pr-ledger .vst-prledger --base-root /tmp/vst-base) ;;
-            push) args=(--mode main) ;;
+            push) args=(--mode main --defer-in-flight) ;;
             *) args=(--mode full) ;;
           esac
           python3 scripts/vst/vstplan.py plan "${args[@]}" --ledger .vst-ledger --out /tmp/vst-plan
@@ -162,12 +169,14 @@ jobs:
   # The proof asset registry (docs/asset-registry.md): schema, sources,
   # statements, statuses against the machine evidence, evidence levels
   # against their own systems; the CI evidence records against the GitHub
-  # API; the dependency graph (docs/ar-ii.md); and the negative tests.
+  # API; the dependency graph (docs/ar-ii.md); the external evidence
+  # registry (docs/ar-iii.md); global consistency and, on a pull request, the
+  # trust change report against its base (docs/ar-iv.md); and the negative tests.
   # Python standard library only.  The machine evidence itself is collected again
   # with Rocq in the audit job (scripts/ar-collect.py --check).
   asset-registry:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
@@ -187,6 +196,24 @@ jobs:
         run: python3 scripts/ar-graph.py check
       - name: Dependency graph regression tests (broken graph data, no trust propagation)
         run: python3 scripts/test_ar_graph.py
+      - name: External evidence registry, claim status, independence, lifecycle, conflicts (AR-III)
+        run: python3 scripts/ar-evidence.py check | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Evidence registry regression tests (broken evidence data, independence, lifecycle)
+        run: python3 scripts/test_ar_evidence.py
+      - name: Global consistency of assets, premises, evidence, claims and documents (AR-IV)
+        run: python3 scripts/ar-delta.py check
+      - name: Trust change report and gate against the base branch (AR-IV; FAIL fails, REVIEW is reported)
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/ar-delta.py report --base "origin/${{ github.base_ref }}" --json ar-delta.json --md "$GITHUB_STEP_SUMMARY" --gate
+      - name: Keep the machine-readable trust change report
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ar-delta-report
+          path: ar-delta.json
+          if-no-files-found: ignore
+      - name: Change-audit regression tests (combined changes, propagation, gate classes)
+        run: python3 scripts/test_ar_delta.py
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:
@@ -579,9 +606,43 @@ jobs:
       - name: nginx 1.31.10 source for the verbatim extraction scripts
         if: steps.late.outputs.reused != 'true'
         run: echo "NGINX_SRC=$(implementations/nginx/tools/nginx-src.sh /tmp/nginx-src)" >> "$GITHUB_ENV"
+      # The compiled layers of e2e/nginx (model, FvHttp, each unit, bridge),
+      # by the sha256 of their staged sources and those of the layers below
+      # (tools/build-e2e.sh, docs/ci.md §3): a change to e2e/*.v or to one
+      # unit recompiles only what depends on it.  Pushes to main and pull
+      # requests read the cache that trusted runs on main write; scheduled,
+      # manual and release runs compile everything.
+      - uses: actions/cache/restore@v4
+        if: steps.late.outputs.reused != 'true' && (github.event_name == 'push' || github.event_name == 'pull_request')
+        with:
+          path: /tmp/e2e-layers
+          key: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-${{ github.run_id }}
+          restore-keys: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-
       - name: Build the seven units, the fv-http closure and e2e/ in one kernel, then audit
         if: steps.late.outputs.reused != 'true'
+        env:
+          E2E_LAYER_CACHE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && '/tmp/e2e-layers' || '' }}
+          E2E_LAYER_OUT: /tmp/e2e-layers-new
         run: nix develop --impure .#nginx --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
+      # Only a passing build of a trusted run on main writes the layers, and
+      # only when it compiled one: the new cache holds exactly this build's.
+      - name: Layers compiled in this run
+        id: layers
+        if: steps.late.outputs.reused != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release'
+        shell: bash
+        run: |
+          L=implementations/nginx/_build/e2e/layers.tsv
+          [ -f "$L" ] && cat "$L"
+          if awk -F'\t' '$2 == "pass" { ok = 1 } END { exit !ok }' /tmp/vst-out/e2e--nginx/status 2>/dev/null \
+             && awk -F'\t' '$3 == "built" { b = 1 } END { exit !b }' "$L" 2>/dev/null; then
+            echo "save=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/cache/save@v4
+        if: steps.layers.outputs.save == 'true'
+        continue-on-error: true
+        with:
+          path: /tmp/e2e-layers-new
+          key: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Record ${{ matrix.target }} for runs waiting on the same inputs (main only)
         id: one
         if: steps.late.outputs.reused != 'true' && steps.fp.outputs.fp != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release'
