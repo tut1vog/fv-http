@@ -9,3 +9,10 @@ Ensembles.Extensionality_Ensembles
 # the alignment parameter of ngx_hash_find's proof (Prh unit), already in
 # audit-baseline.tsv and docs/limitations.md section 2:
 Verif_hash_find.base_aligned8
+# EX (ExE2E.nginx_c_exec_rl): VST's soundness of semax_prog and CompCert's
+# semantics of external calls, as in VST's own tcb.VST_sound:
+lib.Axioms.proof_irr
+Eqdep.Eq_rect_eq.eq_rect_eq
+Clight_core.inline_external_call_mem_events
+Events.inline_assembly_sem
+Events.external_functions_sem

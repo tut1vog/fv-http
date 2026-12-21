@@ -53,6 +53,7 @@
 | `LinkStrcasestrn.body_strcasestrn_caller_env`、`LinkStrncasecmp.body_strncasecmp_caller_env`、`LinkStrncasecmpPcr.body_strncasecmp_pcr_env`、`StrncasecmpAdaptPcr.strncasecmp_pcr_sub` | MC04/MC05：`ngx_strcasestrn`（`process_connection`）与 `ngx_strncasecmp`（`process_request_header`、`proxy_create_request`）的函数体在调用方的复合类型环境中满足调用方合同；`ngx_strncasecmp` 的两种调用方形式（`"chunked"`、`"HEAD"`）都由同一份通用合同经 `funspec_sub` 推出，后者为本仓库新写 | 主路径其余 13 条被调合同仍是假设（`main-links.tsv`、[`main-contracts.md`](main-contracts.md)） |
 | `MainLinks.main_links`、`MainLinks.nginx_c_no_smuggle_mc` | MC09：5 条闭合在端到端定理的同内核构建中陈述，并核对函数体证明针对的 funspec 就是 `Link.code_contracts` 所用 `Gprog` 的条目；`nginx_c_no_smuggle_mc` 是 `nginx_c_no_smuggle` 与它们的合取，公理经 `Audit.v` 审计 | 合取而非程序级链接：VST 的 `semax_func` 未在合并后的程序上实例化（[`vst-link.md`](vst-link.md)） |
 | `SatParseLine.rl_pre_sat`、`SatE2E.rl_call_sat`、`SatE2E.nginx_c_sat_mem` | SAT：`ngx_http_parse_request_line` 合同的**完整**前置条件（直接从 funspec 读出，含 PROP、参数、全局量与 SEP）在真实内存中可满足：对每个长度小于 `2^64 - 1` 的字节串，在 `Link.rl_call` 的同一调用实例（`pos = 0`、新请求、`cap = |s| + 1`）上，有一个见证 Clight 程序的初始内存，在每个步数层级都满足前置条件（SAT-B）；端到端内核中对决策缓冲区 `xw` 实例化 | 见证程序的对象是静态变量（份额 `Ews`），不说明 nginx 运行到调用点时的内存就是它（SAT-C，留给 EX/L3）；其余六个单元未做（[`sat.md`](sat.md)） |
+| `ExParseLine.ex_safe`、`ExE2E.nginx_c_exec_rl` | EX：请求行解析器的 Clight 函数体在一个经 VST 验证的整程序（`semax_prog`）中执行：程序由 SAT 的见证对象、单元原样的 `f_ngx_http_parse_request_line` 和调用它的 `main` 组成，`main` 在返回码不等于模型的 `r_rc` 时卡死；实例化 VST 的可靠性定理，从初始内存起任意步数安全（无未定义行为，解析器若返回则返回码等于模型的）；端到端内核中对决策缓冲区 `xw` 实例化，返回码就是决策所用的 `r_rc rw` | 前提 `tcb.ec_mem_sub`（VST 顶层定理的假设）；终止性未证；对象是静态变量、调用方是 `main` 而不是 nginx；主定理的结论仍不由执行推出（[`ex.md`](ex.md)） |
 | `LinkProgReqLine.prog_link_reqline`、`LinkProgHeader.prog_link_header`、`LinkProgChunked.prog_link_CL05` 与各边的 `prog_link_CLxx`；`LinkProgReqLine.ul06_clash_detected` | CompCert 的 Clight 链接接受 8 条调用边上调用方与被调方的程序（请求行组 5 个、头部组 4 个整体可链接），即同名全局定义相容、不引用对方私有符号、同名结构体相同；UL06 修正前的 `read_request_header` 副本与调用方链接失败 | 只是 L3 的前提，不是程序级验证；不说明合同可满足（CL2-03） |
 | `SatReqLine.glob_wit_reqline`、`SatHeader.glob_wit_header` | 链接后程序全部全局变量的初始值（`globvars2pred`）推出 CL03、CL06、CL07a、CL04、CL07b 调用点处前置条件的全局部分（CL07b 的 `ngx_rrh_fmt_closed` 除外）（请求行的 `GLOB` 与 `read_request_header` 的格式串；`parse_header_line` 的 `lowcase` 表、"HTTP" 与头部处理的 6 个日志格式串），逐字节等于 C 初始化 | 只覆盖全局部分；外部全局量、经指针交给的对象、抽象谓词未覆盖（`sat-matrix.tsv`） |
 | `LinkReqLine.reqline_layout` | 统一 shim 中 `ngx_http_request_t`、`ngx_buf_t` 的 CompCert 布局（大小、对齐、30 个字段偏移）在调用方与解析器两个环境中相同 | 是 shim 的布局，不是 nginx 的 |
@@ -1198,9 +1199,11 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSClaims.h3_h1_nonempty` | 严格 profile 的 HTTP/3 读方接受的 `fl_get` 在翻译合同内，任意后端读出满足 `RelH2` 的请求并停在空剩余字节处 | — |
 | `PSClaims.frames_not_content` | 同一帧、同一单流消息、同一 profile，两个字段段解码器得到共同观察不同的两个被接受请求 | 解码器函数为参数；不说明解码器符合 HPACK、状态可达或解码器相同是必要条件 |
 
-## 26. 统一证明资产登记 AR-I（AR01–AR10）
+## 26. 统一证明资产登记 AR-I（AR01–AR10）与可信前提依赖图 AR-II（AR11–AR20）
 
 AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条）登记在 [`registry/assets.json`](../registry/assets.json)：每条记录全限定名、源码位置、完整陈述（含 Section 上下文与内核打印陈述）、编译 / 独立内核检查 / 公理审计三种证明状态及其机器证据、逐前提的可信基分类、可计算性与已有证据等级的引用。规则见 [`asset-registry.md`](asset-registry.md)，阶段报告见 [`ar-i.md`](ar-i.md)。
+
+AR-II 同样不新增定理。它为这 31 条建立依赖图，并对每条给出机器答案（[`registry/graph/trust-base.json`](../registry/graph/trust-base.json)）：完整陈述；实际依赖的定义与定理；逻辑公理；显式前提；陈述展开后依赖的未证明模型与实现对应假设；其中哪些有独立证据；证据适用的版本；仍为 UNKNOWN 的项。`python3 scripts/ar-graph.py explain <编号或名字>` 打印同样的内容。阶段报告见 [`ar-ii.md`](ar-ii.md)。
 
 ## 26. Profile–执行–走私对应 PES-I（PES01–PES10）
 
@@ -1312,6 +1315,24 @@ AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条
 | `P3LifeBridge.inc_to_life`、`P3LifeBridge.life_to_inc` | 增量路径与未结束的 `lstep` 可达状态一一对应 | 嵌入读取器 |
 | `P3LifeBridge.life_ended_iff`、`P3LifeBridge.life_eof_early` | 结束的 `lstep` 状态被增量语义到达当且仅当读取器等待；反例：`lstep` 可在读取器拒绝处结束 | — |
 | `P3Inc.p3_iib_baseline`、`P3LifeBridge.p3_life_baseline` | 以上结论的汇总 | — |
+
+## 30. Profile 3.0 P3-II-C（P3-F02、P331–P340）
+
+见 [`p3-v4.md`](p3-v4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Stable.graph_outputdet` | 迁移服从读取函数推出输出唯一 | — |
+| `P3Stable.graph_not_total`、`P3Stable.graph_not_nextdet_futuredet` | 反例：不推出全定义、后继唯一、未来等价 | — |
+| `P3Stable.nextdet_futuredet`、`P3Stable.futuredet_not_nextdet`、`P3Stable.nextdet_not_outputdet` | 后继唯一推出未来等价，反之不成立；后继唯一不推出输出唯一 | — |
+| `P3Stable.sstable_fstable`、`P3Stable.istable_sstable` | 后继相同的稳定性推出弱化稳定性；`IStable` 是每个状态的 `SStable` | — |
+| `P3Stable.fstable_inc_iff`、`P3Stable.pfstable_inc_psound` | 增量（前缀）观察等于（包含于）完整输入（前缀）观察 | 活状态 `FStable`（`PFStable`） |
+| `P3Stable.fstable_not_sstable` | `FStable` 成立、`IStable` 不成立，增量与完整观察相等 | — |
+| `P3Stable.ostable_not_sound` | 反例：输出随追加保持、迁移服从读取函数，增量观察仍多出完整输入给不出的结果 | — |
+| `P3Contract.tle_inc_lift`、`P3Contract.scontract_inc` | 完整输入 `TLe` 精化提升到每种分段上的增量 `VTLe` 精化 | 实现活状态 `FStable` |
+| `P3Contract.sle_tle` | `StructOrder.SLe` 等价于嵌入之间的 `ObsLeBy TLe` | 两个读取器有进展 |
+| `P3Contract.fstable_embedded`、`P3Contract.ext_contract_scontract`、`P3Contract.scontract_embedded_stable` | 嵌入上 `FStable` 即 `Stable`；稳定读取器的 v1、v2 契约是 `SImplContract`；反之推出稳定 | — |
+| `P3Contract.p3_iic_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

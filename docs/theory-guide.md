@@ -93,6 +93,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 有状态 Profile（P3） | `P3Core.SP`、`P3Core.Obs`、`P3Core.Stateless`、`P3Embed.iota2` | 状态、初始状态集合、迁移关系；观察是输入到输出序列，不含状态；观察上无状态当且仅当观察是首输出的自由迭代；v2 对象嵌入为单状态对象 |
 | P3 行为精化 | `P3Refine.ObsLe`、`P3Refine.PObsLe`、`P3Refine.VisSim`、`P3RefineH.ObsLeBy` | 完整观察包含；前缀观察包含（约束不终止的执行）；保持事件的模拟，推出前缀包含；按迹关系（如 `TLe`）放宽的包含，v2 的精化保持在这一层 |
 | P3 增量输入 | `P3Inc.IStep`、`P3Inc.IObs`、`P3Inc.IStable`、`P3LifeBridge.inc_to_life` | 分段到达、读取、拒绝、等待中结束；观察取视图（不含剩余字节）；增量契约：接受与拒绝在追加后保持，此时增量观察与完整输入观察相等；与 `ImplLifecycle.lstep` 的对应 |
+| P3 稳定性与有状态契约 | `P3Stable.OStable`、`P3Stable.SStable`、`P3Stable.FStable`、`P3Contract.SImplContract` | 追加字节后：输出保持；同一后继的迁移存在；后继的未来观察包含原后继的；完整输入上 `ObsLeBy TLe` 加实现活状态的 `FStable`，推出增量精化 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -219,12 +220,14 @@ EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq
 PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出的协议安全主张。一条主张与模型「一致」不等于被证明：PS-I 只在已形式化片段中证明分帧层面的结论，经验、概率与工程判断只登记不评价。
 20. [`ps-iv.md`](ps-iv.md)：PS-IV 总结与冻结。先读这一篇：核心定理与依赖图、`PROVED` 与 `REFUTED_IN_MODEL` 的审计、共同观察的信息损失、边界/内容/身份/交付/组合五维矩阵、K13–K15 的最终评价与开放问题 PS-Open-19–25 都在这里。
 21. [`ps-v16.md`](ps-v16.md)：PS-V。PS152 区分充分、必要与唯一，PS153 是 HTTP/1.1 条件安全定理及其完整前提，PS154、PS155 评价 K16 的「唯一」与「长期可行」，PS156–PS158 评价 K17 各项，PS160 是 K01–K20 的最终评价。本阶段没有新增定理。
+22. [`ps-final.md`](ps-final.md)：PS-FINAL，PS 分支的闭合文档。第 1 节是五个最终问题，第 3 节是 K01–K20 的最终评价，第 4 节审计全部否定性结论，第 5 节是保证矩阵，第 6 节是开放问题归属，第 9 节说明闭合检查。
 
 ### 证明资产登记
 
 1. [`asset-registry.md`](asset-registry.md)：登记表的字段、证明状态的四个维度（源码、编译、独立内核检查、公理审计）为什么分开、可信前提与可计算性的分类、各证据等级体系怎样原样引用。
 2. [`ar-i.md`](ar-i.md)：现有索引的盘点、31 条试点、`rocqchk` 重检结果与局限。
-3. 查一条结论时，在 `registry/assets.json` 中按全限定名找到条目，再按其中的 `evidence_levels` 与 `indexes` 回到各研究线的原始记录。
+3. [`ar-ii.md`](ar-ii.md)：依赖图的节点与边、哪些边只能来自机器证据、信任为什么不沿依赖传播、CI 证据与新鲜度规则、试点发现。
+4. 查一条结论时，先运行 `python3 scripts/ar-graph.py explain <编号或名字>` 看它依赖什么、哪些前提没有证明；再在 `registry/assets.json` 中按其中的 `evidence_levels` 与 `indexes` 回到各研究线的原始记录。
 
 ### Profile–执行–走私对应
 
@@ -240,6 +243,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 2. `theories/P3Core.v`：协议无关的接口、轨迹语义、无状态性刻画与抽象见证；`theories/P3Embed.v`：HTTP/1.1 实例、v1/v2 嵌入、契约提升与严格性；`theories/P3Baseline.v`：汇总定理。
 3. [`p3-v2.md`](p3-v2.md)：P3-II-A 阶段报告。P3-F01 是普通前向模拟不足的反例，P317 是前缀与完整观察的区分，P319 是包含与模拟的关系，P318 是嵌入上的保持范围。
 4. [`p3-v3.md`](p3-v3.md)：P3-II-B 阶段报告。P321 是已有增量语义的审计，P325 是完整与增量观察的包含方向，P326 是分段一致性的条件与反例，P329 是与 `lstep` 的对应；`theories/P3Inc.v` 是增量语义，`implementations/nginx/bridge/P3LifeBridge.v` 是桥接。
+5. [`p3-v4.md`](p3-v4.md)：P3-II-C 阶段报告。P3-F02 是四种确定性，P333–P335 是三档稳定性与两个反例，P336 是增量观察保持，P337–P339 是契约提升、`SLe` 对应与嵌入保守性；`theories/P3Stable.v` 的稳定性定义与 PES 线程共用。
 <!-- END entry guide-paths -->
 
 

@@ -91,7 +91,16 @@ K17 的前提语境是「无法升级到 HTTP/2 时」。K17 各项是建议，�
 
 ## PS154 K16 的「唯一」：逻辑必要性
 
-**K16a（上游 HTTP/2 是一种方案）。** 按 PS-IV 的最终评价：单跳边界、内容、身份与组合在明确前提下为 `CONDITIONAL`，交付与实现符合性 `UNKNOWN`，「整个威胁类」`OUT_OF_SCOPE`（[`ps-iv.md`](ps-iv.md) 第 6 节）。所以 K16a 是 `CONDITIONAL`，不是 `PROVED`。
+**K16a（上游 HTTP/2 是一种方案）。** 沿用 PS-IV 已经限定的结论（[`ps-iv.md`](ps-iv.md) 第 6 节），按成分评价，不合并成一个总体状态（PS-F38）：
+
+| 命题 | 状态 |
+| --- | --- |
+| 已形式化的单跳边界、内容与身份保证 | `CONDITIONAL` |
+| 完整交付与实现符合性 | `UNKNOWN` |
+| 消除整个威胁类别 | `OUT_OF_SCOPE` |
+| 上游 HTTP/2 是工程上唯一可行的方案 | `EMPIRICAL` |
+
+`CONDITIONAL` 只覆盖第一行；它不是 K16a 整体的状态，也不是 `PROVED`。
 
 **K16b（唯一 / 必要）。** 取形式化读法：系统类 `Sys` 为已建模的 HTTP 中继链，性质 `P` 为「末端读方读到前端转发视图的前缀」（PS-III-B 的视图层面边界完整），方案 `S` 为「上游使用 HTTP/2」。
 
@@ -140,10 +149,17 @@ K17a 隐含的数学成分在列出的前提下成立。「启用所有选项」
 
 | 命题 | 定理 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| 把写出类限制为不带内容的请求，使已建模的内容偏差后端在其上忠实 | `BodyDev.faithful_xspec`（在 `qw_xok d` 上忠实）+ `Refine.compose` | `CONDITIONAL` | 对已建模的「不读内容」偏差，写出类限制是充分条件 |
+| 写出类满足 `qw_xok d` 时，已建模的内容偏差后端在其上忠实 | `BodyDev.faithful_xspec`（在 `qw_xok d` 上忠实）+ `Refine.compose` | `CONDITIONAL` | 前提是 `qw_xok d w := qw_ok_ctl w ∧ (bd_skip d (qw_m w) (qw_t w) = false ∨ qw_body w = [])`；见下文 |
 | 该限制对已建模偏差是必要的 | — | `UNKNOWN` | 没有必要性证明；也没有不需要该限制的替代方案的否定 |
 | 该限制覆盖其他偏差 | — | `UNKNOWN` | 只覆盖已建模的一类偏差 |
 | 方法集合恰为 GET/HEAD/OPTIONS | — | `OUT_OF_SCOPE` | 方法集合的选择取决于应用语义 |
+
+`qw_xok` 的读法（PS-F39）：
+
+- 不带内容（`qw_body w = []`）只是满足第二个合取项中一个析取支的充分方式；偏差不作用于该方法与目标（`bd_skip … = false`）时，带内容的请求也满足它。
+- 第一个合取项 `qw_ok_ctl w` 仍然必须成立，内容限制不能替代控制字段上的写出义务。
+- 定理不证明所有请求都必须不带内容，也不证明只能按方法拒绝内容。
+- 选择 GET/HEAD/OPTIONS 作为拒绝内容的方法集合，是定理之外的应用语义假设：它把 `bd_skip` 为真的那些请求近似为这几个方法。
 
 ## PS158 K17e、K17f：连接复用与 WAF
 
@@ -153,12 +169,18 @@ K17a 隐含的数学成分在列出的前提下成立。「启用所有选项」
 | --- | --- | --- | --- |
 | Expect 情形下不复用连接是充分的 | `PSH1Adequacy.expect_conditional_noreuse` | `CONDITIONAL` | MUST 级三条义务模型；只覆盖 Expect/100-continue 截断类 |
 | `NoReuse` 比强化合同 `ob82` 更弱 | `PSH1Adequacy.noreuse_weaker` | `PROVED` | `ob82` 蕴含 `NoReuse`，反之不成立 |
-| 复用连接本身必然不安全 | `ESPool.es_pool_safe` | `REFUTED_IN_MODEL` | 在 ES 的连接池模型中（长度前缀载体，不是 HTTP/1.1 字节；含槽位复用、每连接多请求），可达执行满足局部边界、隔离、分配完整、全局来源与至多一次 |
+| 复用连接本身必然不安全 | `ESPool.es_pool_safe`（条件全称保证） | `UNKNOWN` | 见下文；没有引用到实际发生复用的可达执行 |
 | 每连接边界完整足以保证连接池安全 | `ESPoolWitness.w_assign`、`w_isolation` | `REFUTED_IN_MODEL` | 抽象快照：每连接边界性质成立，而分配或隔离失败；这些快照在 `ESPool` 中不可达 |
 | 关闭复用在一般情形下充分 | — | `UNKNOWN` | 其他非分帧类分歧未建模 |
 | 性能代价是否可接受 | — | `OUT_OF_SCOPE` | — |
 
-所以「关闭复用」在已建模的 Expect 类中是一种充分的方案，但不是唯一的：模型中复用连接在连接池不变量成立时也是安全的。原文只说「consider」，没有主张必要性，与模型相容。
+「复用连接本身必然不安全」的评价（PS-F40）。这里「复用」指一条可达执行中，同一逻辑连接承载至少两条请求，或一个槽位在回收后分配给新的逻辑连接。
+
+- `ESPool.es_pool_safe` 是条件全称保证：对 ES 池模型（长度前缀载体，不是 HTTP/1.1 字节）中每个 `PReach` 可达状态，局部边界、隔离、分配完整、生命周期、日志、全局来源与至多一次都成立。模型的转移允许复用。
+- 要否定「复用必然不安全」，还需要一条实际发生复用的可达执行。已有的可达见证 `ESPoolWitness.two_conns` 是两条连接、各一条请求（`c_reqs = [[0];[1]]`），没有复用；`w_assign`、`w_isolation`、`w_local`、`w_lifecycle` 是不可达的抽象快照。仓库中没有找到实际发生复用的可达见证。
+- 所以保留 `es_pool_safe` 作为条件保证，该否定性评价暂记为 `UNKNOWN`。本阶段不为此扩张 ES 模型。
+
+所以「关闭复用」在已建模的 Expect 类中是一种充分的方案；它是否唯一、复用是否必然不安全，现有证据不能判定。原文只说「consider」，没有主张必要性，与模型相容。
 
 **K17f（警惕 WAF 能阻止 desync 的说法）。** `Waf.waf_no_bypass`：WAF 的保证需要规则集 `full`、后端在相应类上忠实、前端写出落在该类中；条件不满足时已有模型见证。评价：数学成分 `CONDITIONAL`（WAF 的保证是条件保证），与原文的警示相容；对具体厂商产品的判断 `EMPIRICAL`。
 
@@ -168,16 +190,18 @@ K17a 隐含的数学成分在列出的前提下成立。「启用所有选项」
 
 | 子主张 | 状态 | 机器证明 | 前提 | 层 | 缺口 |
 | --- | --- | --- | --- | --- | --- |
-| K16a 上游 HTTP/2 是一种方案 | `CONDITIONAL` | PS-IV：`h2_frames_coagree`、`h2_full_coagree`、`h2_ident`、`h2_h1_guar` | 帧起点、干净扫描、解码一致性、`Routed`、无降级 | S2–S5 | 交付、实现精化、威胁类定义 |
+| K16a 已形式化的单跳边界、内容与身份保证 | `CONDITIONAL` | PS-IV：`h2_frames_coagree`、`h2_full_coagree`、`h2_ident` | 帧起点、干净扫描、解码一致性、`Routed`、无降级 | S2–S5 | 见下三行 |
+| K16a 完整交付与实现符合性 | `UNKNOWN` | — | — | — | PS-Open-16、实现精化 |
+| K16a 消除整个威胁类别 | `OUT_OF_SCOPE` | — | — | — | 威胁类无形式定义 |
 | K16b 逻辑必要性（视图层面边界完整） | `REFUTED_IN_MODEL` | `http_chain_integrity`、`chain_nonempty` | 已建模组件、写出类 `qw_ok` | S4/S5 | 更强性质下的必要性 `UNKNOWN` |
 | K16b + K16c 工程上唯一可行 | `EMPIRICAL` | — | — | — | 部署与维护证据 |
 | K16d 长期 | `OUT_OF_SCOPE` | — | — | — | 模型无时间与成本维度 |
 | K17a 校验 | `CONDITIONAL` | `validation_each_safe`、`field_preserve`、`host_ngx_preserve`；反例 `first_request_validation_bypass` | 逐条校验、后端忠实、`Keeps`、输入策略假设 | S4/S5 | Host 以外字段 |
 | K17a 规范化、配置重写 | `CONDITIONAL` | `normalize_establish`、`host_normalize_establish`、`const_independent` | `GOk`、幂等、域非空 | S5 | 非平凡规范化 |
 | K17a 「all available options」 | `OUT_OF_SCOPE` | — | — | — | — |
-| K17b 拒绝无需内容的方法携带内容 | `CONDITIONAL`；必要性 `UNKNOWN` | `faithful_xspec` | 已建模的内容偏差 | S4 | 其他偏差 |
+| K17b 拒绝无需内容的方法携带内容 | `CONDITIONAL`；必要性 `UNKNOWN` | `faithful_xspec` | `qw_ok_ctl` ∧（偏差不作用 ∨ 不带内容）；已建模的内容偏差 | S4 | 其他偏差；方法集合是应用语义 |
 | K17e 关闭复用（充分，Expect 类） | `CONDITIONAL` | `expect_conditional_noreuse`、`noreuse_weaker` | MUST 级三条义务 | S3 | 一般情形 |
-| 复用连接必然不安全 | `REFUTED_IN_MODEL` | `es_pool_safe` | ES 池模型 | S3 | — |
+| 复用连接必然不安全 | `UNKNOWN` | `es_pool_safe`（条件全称保证） | ES 池模型，`PReach` | S3 | 缺少实际发生复用的可达见证 |
 | K17f WAF 保证有条件 | `CONDITIONAL` | `waf_no_bypass` | `full`、后端忠实 | S4 | 厂商产品 `EMPIRICAL` |
 | K17c、K17d | `EMPIRICAL` | — | — | — | — |
 
@@ -186,7 +210,7 @@ K17a 隐含的数学成分在列出的前提下成立。「启用所有选项」
 | 跳跃 | 本阶段是否出现 | 处理 |
 | --- | --- | --- |
 | 条件安全定理 ⇒ 工程上可行的完整方案 | K16a、K17a | 只给 `CONDITIONAL`；可行性 `EMPIRICAL` |
-| 存在一种安全方案 ⇒ 唯一 | K16b、K17e | 模型中存在其他充分方案（HTTP/1.1 中继链、连接池），唯一性在相应读法下被否定 |
+| 存在一种安全方案 ⇒ 唯一 | K16b、K17e | K16b：模型中存在非 HTTP/2 的充分方案（HTTP/1.1 中继链），必要性读法被否定；K17e：没有实际复用的可达见证，唯一性记为 `UNKNOWN` |
 | 特定模型中充分 ⇒ 所有部署中充分 | K17a–K17f | 每项都写明模型、写出类与层 |
 | 缺少其他方案的证明 ⇒ 其他方案不可能 | K17b 的必要性 | 记为 `UNKNOWN`，不记为否定 |
 
@@ -211,8 +235,8 @@ K17a 隐含的数学成分在列出的前提下成立。「启用所有选项」
 | K13 | M + G | 长度无歧义 `CONDITIONAL`；与 HTTP/1.1 的强弱 `UNKNOWN`；「solves this threat」不是 `PROVED`（成分为 `CONDITIONAL`、`UNKNOWN`、`OUT_OF_SCOPE`）；「pretty much」`EMPIRICAL` | `h2_frames_coagree`、`h2_full_coagree`、`frames_not_content` | PS-IV |
 | K14 | P | `EMPIRICAL` | — | PS-IV |
 | K15 | E + M | 翻译器引入额外长度决策、承担独立边界义务：`PROVED`（模型内）；严格的第四种独立长度表示 `UNKNOWN`；风险比较 `EMPIRICAL` | `h2_h1_guar` | PS-IV |
-| K16 | G | 上游 HTTP/2 是一种方案 `CONDITIONAL`；逻辑必要性（视图层面）`REFUTED_IN_MODEL`；工程上唯一可行 `EMPIRICAL`；长期 `OUT_OF_SCOPE` | `http_chain_integrity`、`chain_nonempty` | PS-V |
-| K17 | G | 校验、规范化、配置重写、方法内容限制、关闭复用（Expect 类）、WAF 条件：`CONDITIONAL`；「all available options」`OUT_OF_SCOPE`；产品选择与扫描 `EMPIRICAL`；复用连接必然不安全的读法 `REFUTED_IN_MODEL` | PS159 | PS-III、PS-V |
+| K16 | G | 已形式化的单跳边界、内容与身份保证 `CONDITIONAL`；完整交付与实现符合性 `UNKNOWN`；消除整个威胁类别 `OUT_OF_SCOPE`；逻辑必要性（视图层面）`REFUTED_IN_MODEL`；工程上唯一可行 `EMPIRICAL`；长期 `OUT_OF_SCOPE` | `http_chain_integrity`、`chain_nonempty` | PS-V |
+| K17 | G | 校验、规范化、配置重写、方法内容限制、关闭复用（Expect 类）、WAF 条件：`CONDITIONAL`；「all available options」`OUT_OF_SCOPE`；产品选择与扫描 `EMPIRICAL`；复用连接必然不安全的读法 `UNKNOWN`（PS-F40） | PS159 | PS-III、PS-V |
 | K18 | M | 同一输入：`CONDITIONAL`（边界不同则至少一方不符合 `Allowed`）；转发情形「前端读法必须不符合 `Allowed`」`UNKNOWN` | `h1_coaccept_unique`、`rfc_reader_covered`、`http_chain_integrity` | PS-II、PS-III |
 | K19 | E | `EMPIRICAL`（类比） | — | PS-I |
 | K20 | E | `EMPIRICAL`（统计，只登记） | — | PS-I |
@@ -222,14 +246,14 @@ K17a 隐含的数学成分在列出的前提下成立。「启用所有选项」
 | 状态 | 主张（按成分） |
 | --- | --- |
 | `PROVED` | K02（模型构造）、K05（存在见证）、K09 数学成分、K15 结构成分 |
-| `CONDITIONAL` | K01、K03、K04、K13 长度、K16a、K17 各数学成分、K18 同一输入 |
-| `REFUTED_IN_MODEL` | K11 强读法、K16 逻辑必要性读法、K17e「复用必然不安全」读法 |
-| `UNKNOWN` | K05 规范地位、K13 与 HTTP/1.1 的强弱、K15 第四种独立表示、K18 转发情形、各项 Host 以外字段与更强性质 |
-| `OUT_OF_SCOPE` | K07、K08、K13「威胁类」、K16 长期、K17「all available options」 |
+| `CONDITIONAL` | K01、K03、K04、K13 长度、K16a 已形式化的单跳保证、K17 各数学成分、K18 同一输入 |
+| `REFUTED_IN_MODEL` | K11 强读法、K16 逻辑必要性读法 |
+| `UNKNOWN` | K05 规范地位、K13 与 HTTP/1.1 的强弱、K15 第四种独立表示、K16a 完整交付与实现符合性、K17b 必要性、K17e 复用连接必然不安全、K18 转发情形、各项 Host 以外字段与更强性质 |
+| `OUT_OF_SCOPE` | K07、K08、K13「威胁类」、K16a 整个威胁类别、K16 长期、K17「all available options」 |
 | `EMPIRICAL` | K06、K10、K12、K14、K19、K20，以及 K01、K09、K11、K13、K15、K16、K17 的经验成分 |
 
 所有 `REFUTED_IN_MODEL` 都针对一个明确写出的形式化读法，不是对原文作者的反驳。K11 的强读法与 K16 的必要性读法都不是原文的逐字表述，评价只说明这些读法在模型中不成立。
 
-总的结论：已证的协议安全性质支持的工程结论是条件性的。它们能说明某个方案在列出的前提下充分，能用模型中的见证否定某些必要性或唯一性读法，但不能把条件充分推成工程可行、唯一或长期有效。
+总的结论：已证的协议安全性质支持的工程结论是条件性的。它们能说明某个方案在列出的前提下充分，能用模型中的见证否定某些必要性读法，但不能把条件充分推成工程可行、唯一或长期有效。
 
-本阶段的结论都是模型内的评价，不构成攻击，也不针对任何真实部署。PS 分支的全分支综合结论与冻结留给 PS-FINAL。
+本阶段的结论都是模型内的评价，不构成攻击，也不针对任何真实部署。PS 分支的全分支综合结论与冻结见 [`ps-final.md`](ps-final.md)。
