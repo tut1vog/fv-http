@@ -161,6 +161,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 1. [`assurance.md`](assurance.md)：逐实现的模型与代码关系、按结论的等级矩阵。
 2. [`implementations/README.md`](../implementations/README.md)：代码层证明的组织原则。
 3. [`nginx-port.md`](nginx-port.md)、[`nginx-bridge.md`](nginx-bridge.md)、[`impl-closure.md`](impl-closure.md)、[`caller-composition.md`](caller-composition.md)：nginx 从 C 到组合定理的每一环；`impl-closure.md` 的 CH、CL、UL 节讲调用方之间的交接、被调方合同的链接（链接等级 L1–L3）与结构体布局的统一。
+   [`main-contracts.md`](main-contracts.md)：主定理实际依赖的 18 条被调合同，逐条的迁移闭包与闭合状态（MC）。
 4. [`trusted-base.md`](trusted-base.md)：顶层定理每个前提的分类。
 
 ### 独立评价
