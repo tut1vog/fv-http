@@ -246,9 +246,9 @@ jobs:
           # no Admitted, no axioms: the shards split over two jobs
           - CHECK_PART=1/2 scripts/check-assumptions.sh
           - CHECK_PART=2/2 scripts/check-assumptions.sh
-          # research lines: SD, DA, ES, PF / INV, IL, IP, PS
+          # research lines: SD, DA, ES, PF / INV, IL, IP, PS, PES
           - scripts/check-sd.sh; scripts/check-da.sh; scripts/check-es.sh; scripts/check-pf.sh
-          - scripts/check-inv.sh; scripts/check-il.sh; scripts/check-ip.sh; scripts/check-ps.sh
+          - scripts/check-inv.sh; scripts/check-il.sh; scripts/check-ip.sh; scripts/check-ps.sh; scripts/check-pes.sh
           # docs/assurance.md, docs/assurance-e2e.md, docs/legacy-proof-audit.md,
           # docs/assurance-closure.md, docs/ev-v5.md (EV-F08)
           - scripts/check-assurance.sh; scripts/check-e2e.sh; scripts/check-legacy.sh; python3 scripts/impl-deps-term.py; python3 scripts/ev-term-deps.py --check
