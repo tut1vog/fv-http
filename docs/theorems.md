@@ -1015,6 +1015,21 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSH1Chain.chain_nonempty` | 三个中继组成的链满足全部前提，一条请求经过后被读出 | 无（具体实例） |
 | `PSH1Chain.rwok_independent`、`rwpres_independent` | `RwOk` 与 `RwPres` 互不蕴含 | 见证 |
 | `PSCompose.outputs_comp`、`outputs_chain` | `Outputs` 沿链组合 | — |
+
+## 17. 协议安全基础 PS-III-C1（PS61–PS70）
+
+见 [`ps-v7.md`](ps-v7.md)。字段感知中继 = 报告字段的读方（`TwoHop.fbackend`）+ 写方（`fview → qwrite`）。只陈述充分条件。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSH1Field.sees_proj`、`field_view_integ`、`spec_proj`、`ngx_proj` | 字段观察投影到视图；字段级完整性推出 PS-III-B 的视图级完整性；字段读方投影后是 `be_spec`、`be_ngx` | — |
+| `PSH1Field.obs_finer`、`host_not_view_expressible` | 字段观察比视图更细（`PSRealize.factor_finer`）；Host 性质在视图上不可表达（`PSRealize.unrepw_not_expressible`） | `qw_ok` |
+| `PSH1Field.exact_keeps`、`norm_keeps`、`rewrite_keeps_iff`、`free_keeps_iff` | 四类字段合同下的策略保持条件；重写时前后策略可以不同 | `free_keeps_iff`：前端策略可满足 |
+| `PSH1Field.fk_comp_exact_l`、`fk_comp_exact_r`、`fk_comp_rewrite`、`fk_comp_norm`、`fk_comp_free` | 字段合同的复合 | — |
+| `PSH1Field.frelay_integ`、`frelay_outputs`、`fchain_integ`、`http_field_chain` | 字段感知中继及有限链的字段级完整性；端到端关系是各合同的复合 | `FCertified`、`FIfaceOK`、`FContract`；末端读方忠实且有字段合同 |
+| `PSH1Field.field_policy` | 复合合同把前端策略带到后端策略时，字段策略沿链保持 | 同上；`VKeeps` |
+| `PSH1Field.hfwd_ok`、`hset_ok`、`spec_reader_norm`、`ngx_reader_exact`、`ngx_reader_hides` | Host 转发写方为 `FExact`，Host 配置写方为 `FRewrite`；RFC 读方 `FNorm sq`，nginx 读方对 `alnum_dash` 名字 `FExact`、其他名字丢弃 | 写出类 `WH`；读方 `HostSeen` |
+| `PSH1Field.host_policy_hfwd`、`host_chain_nonempty` | 任意多个 Host 转发中继加 RFC 读方，`sq` 不变的 Host 策略端到端保持；两中继参考链非空 | 同上 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

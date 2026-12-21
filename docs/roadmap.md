@@ -75,6 +75,7 @@
 | 协议安全基础 PS-II-FINAL（PS-II-F01–F05，PS-F09、PS-F10） | 完成：PS-II 闭合并冻结（`ps-freeze.py`）；PS01–PS40 核心定理与依赖图；K01–K20 重新评价；外部假设与开放问题 PS-Open-01–06 | [`ps-ii.md`](ps-ii.md) |
 | 协议安全基础 PS-III-A（PS41–PS50，PS-F11、PS-F12） | 完成：已有组合定理盘点；局部保证（L1–L5）与系统保证（G1–G4）分类及关系矩阵；单跳统一陈述（写出类、忠实、`Keeps` 充分，`Keeps` 对所有满足前提的跳必要）；多跳在写出类闭合下组合，缺少时失败；防御合同的组合与反例；K09、K17 的映射；系统组合保证矩阵。PS-F11 把 K03、K18 的转发情形改为 `UNKNOWN`，PS-F12 限定冻结结论中的 Expect 表述 | [`ps-v5.md`](ps-v5.md) |
 | 协议安全基础 PS-III-B（PS51–PS60，PS-F13、PS-F14） | 完成：HTTP 组合接口盘点；中间组件 = 读方 + 写方，义务 `RwOk`（写出类包含）与 `RwPres`（视图保持）；RFC 参考、nginx、HAProxy 函数模型中继已认证；两跳与有限链 HTTP 组合定理及非空实例；HTTP 组合保证矩阵。PS-F13 新增受限 `KeepsOn`，PS-F14 区分充分与必要。PS-Open-07 部分解决 | [`ps-v6.md`](ps-v6.md) |
+| 协议安全基础 PS-III-C1（PS61–PS70） | 完成：字段语义盘点；字段观察及到视图的投影（PS-II-C 观察精化，Host 在视图上不可表达）；原样、规范化、配置重写、不保证四类字段合同与策略保持条件；字段感知中继的三条义务；多跳字段组合与策略保持定理；Host 转发与 Host 改写中继；非空 Host 保持参考链；字段策略保证矩阵。PS-Open-08 部分解决 | [`ps-v7.md`](ps-v7.md) |
 | 协议安全基础 PS-III 到 PS-V | 形式化 RFC 9112 的 MUST 级符合集合，判断 `Allowed` ⊆ MUST 级与 `Covered` 桥梁；A100（符合 #100 的服务器在后端观察上等同于三个动作之一）；可表达响应时机与内容的客户端载体（K05 的两个解释点）；把已有配对定理写成条件保证实例；PS-III：协议安全保证的系统组合，复用 SD、DA、IL、IP、ES、INV 与主线的组合定理，评价公开防御主张的充分性、必要性与适用边界；PS-Open-01–06 留作开放问题；PS-IV：HTTP/1.1、HTTP/2、HTTP/3 的保证比较；PS-V：外部安全主张的最终评价 | [`ps-ii.md`](ps-ii.md) 第 4、6 节 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
 <!-- END entry roadmap-coverage -->
