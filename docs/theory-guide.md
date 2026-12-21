@@ -93,6 +93,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 有状态 Profile（P3） | `P3Core.SP`、`P3Core.Obs`、`P3Core.Stateless`、`P3Embed.iota2` | 状态、初始状态集合、迁移关系；观察是输入到输出序列，不含状态；观察上无状态当且仅当观察是首输出的自由迭代；v2 对象嵌入为单状态对象 |
 | P3 行为精化 | `P3Refine.ObsLe`、`P3Refine.PObsLe`、`P3Refine.VisSim`、`P3RefineH.ObsLeBy` | 完整观察包含；前缀观察包含（约束不终止的执行）；保持事件的模拟，推出前缀包含；按迹关系（如 `TLe`）放宽的包含，v2 的精化保持在这一层 |
 | P3 增量输入 | `P3Inc.IStep`、`P3Inc.IObs`、`P3Inc.IStable`、`P3LifeBridge.inc_to_life` | 分段到达、读取、拒绝、等待中结束；观察取视图（不含剩余字节）；增量契约：接受与拒绝在追加后保持，此时增量观察与完整输入观察相等；与 `ImplLifecycle.lstep` 的对应 |
+| P3 稳定性与有状态契约 | `P3Stable.OStable`、`P3Stable.SStable`、`P3Stable.FStable`、`P3Contract.SImplContract` | 追加字节后：输出保持；同一后继的迁移存在；后继的未来观察包含原后继的；完整输入上 `ObsLeBy TLe` 加实现活状态的 `FStable`，推出增量精化 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -242,6 +243,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 2. `theories/P3Core.v`：协议无关的接口、轨迹语义、无状态性刻画与抽象见证；`theories/P3Embed.v`：HTTP/1.1 实例、v1/v2 嵌入、契约提升与严格性；`theories/P3Baseline.v`：汇总定理。
 3. [`p3-v2.md`](p3-v2.md)：P3-II-A 阶段报告。P3-F01 是普通前向模拟不足的反例，P317 是前缀与完整观察的区分，P319 是包含与模拟的关系，P318 是嵌入上的保持范围。
 4. [`p3-v3.md`](p3-v3.md)：P3-II-B 阶段报告。P321 是已有增量语义的审计，P325 是完整与增量观察的包含方向，P326 是分段一致性的条件与反例，P329 是与 `lstep` 的对应；`theories/P3Inc.v` 是增量语义，`implementations/nginx/bridge/P3LifeBridge.v` 是桥接。
+5. [`p3-v4.md`](p3-v4.md)：P3-II-C 阶段报告。P3-F02 是四种确定性，P333–P335 是三档稳定性与两个反例，P336 是增量观察保持，P337–P339 是契约提升、`SLe` 对应与嵌入保守性；`theories/P3Stable.v` 的稳定性定义与 PES 线程共用。
 <!-- END entry guide-paths -->
 
 

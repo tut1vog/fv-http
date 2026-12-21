@@ -1314,6 +1314,24 @@ AR-II 同样不新增定理。它为这 31 条建立依赖图，并对每条给�
 | `P3LifeBridge.inc_to_life`、`P3LifeBridge.life_to_inc` | 增量路径与未结束的 `lstep` 可达状态一一对应 | 嵌入读取器 |
 | `P3LifeBridge.life_ended_iff`、`P3LifeBridge.life_eof_early` | 结束的 `lstep` 状态被增量语义到达当且仅当读取器等待；反例：`lstep` 可在读取器拒绝处结束 | — |
 | `P3Inc.p3_iib_baseline`、`P3LifeBridge.p3_life_baseline` | 以上结论的汇总 | — |
+
+## 30. Profile 3.0 P3-II-C（P3-F02、P331–P340）
+
+见 [`p3-v4.md`](p3-v4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Stable.graph_outputdet` | 迁移服从读取函数推出输出唯一 | — |
+| `P3Stable.graph_not_total`、`P3Stable.graph_not_nextdet_futuredet` | 反例：不推出全定义、后继唯一、未来等价 | — |
+| `P3Stable.nextdet_futuredet`、`P3Stable.futuredet_not_nextdet`、`P3Stable.nextdet_not_outputdet` | 后继唯一推出未来等价，反之不成立；后继唯一不推出输出唯一 | — |
+| `P3Stable.sstable_fstable`、`P3Stable.istable_sstable` | 后继相同的稳定性推出弱化稳定性；`IStable` 是每个状态的 `SStable` | — |
+| `P3Stable.fstable_inc_iff`、`P3Stable.pfstable_inc_psound` | 增量（前缀）观察等于（包含于）完整输入（前缀）观察 | 活状态 `FStable`（`PFStable`） |
+| `P3Stable.fstable_not_sstable` | `FStable` 成立、`IStable` 不成立，增量与完整观察相等 | — |
+| `P3Stable.ostable_not_sound` | 反例：输出随追加保持、迁移服从读取函数，增量观察仍多出完整输入给不出的结果 | — |
+| `P3Contract.tle_inc_lift`、`P3Contract.scontract_inc` | 完整输入 `TLe` 精化提升到每种分段上的增量 `VTLe` 精化 | 实现活状态 `FStable` |
+| `P3Contract.sle_tle` | `StructOrder.SLe` 等价于嵌入之间的 `ObsLeBy TLe` | 两个读取器有进展 |
+| `P3Contract.fstable_embedded`、`P3Contract.ext_contract_scontract`、`P3Contract.scontract_embedded_stable` | 嵌入上 `FStable` 即 `Stable`；稳定读取器的 v1、v2 契约是 `SImplContract`；反之推出稳定 | — |
+| `P3Contract.p3_iic_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
