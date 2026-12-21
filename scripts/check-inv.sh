@@ -7,7 +7,9 @@
 # INVChain and the HTTP-independent SDGeneric; theories/INVOblig.v only on INVCore, INVEvent
 # and INVChain; theories/INVJoint.v only on INVCore and INVOblig;
 # no INV section hypothesis assumes an invariant, a preservation or a
-# simulation; the theorem names docs/inv-v1.md to docs/inv-v24.md cite exist in the sources.
+# simulation; the theorem names docs/inv-v1.md to docs/inv-v24.md and docs/inv-final.md cite exist in the sources;
+# INV v1.0 is frozen: the core definitions and main statements match
+# docs/inv-v1-freeze.txt (scripts/es-freeze.py --set inv).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -54,6 +56,9 @@ if grep -nE '^ *(Hypothes[ie]s?|Variables?)\b.*\b(Invariant|IndInv|Preserved|Ini
 fi
 
 dune build $(for f in theories/INV*.v; do echo "./${f%.v}.vo"; done)
+# INV v1.0 is frozen (INV-F05); its statements live in INV and ES files.
+dune build ./theories/ESFinal.vo
+python3 scripts/es-freeze.py --set inv --check
 tmp=$(mktemp -d)
 {
   echo "From FvHttp Require $(for f in theories/INV*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
@@ -68,7 +73,7 @@ check_closed "invariant-framework" "$tmp/CheckINV.v" -R _build/default/theories 
 finish_checks
 
 missing=0
-for doc in docs/inv-v1.md docs/inv-v2.md docs/inv-v3.md docs/inv-v4.md docs/inv-v5.md docs/inv-v6.md docs/inv-v7.md docs/inv-v8.md docs/inv-v9.md docs/inv-v10.md docs/inv-v11.md docs/inv-v12.md docs/inv-v13.md docs/inv-v14.md docs/inv-v15.md docs/inv-v16.md docs/inv-v17.md docs/inv-v18.md docs/inv-v19.md docs/inv-v20.md docs/inv-v21.md docs/inv-v22.md docs/inv-v23.md docs/inv-v24.md; do
+for doc in docs/inv-v1.md docs/inv-v2.md docs/inv-v3.md docs/inv-v4.md docs/inv-v5.md docs/inv-v6.md docs/inv-v7.md docs/inv-v8.md docs/inv-v9.md docs/inv-v10.md docs/inv-v11.md docs/inv-v12.md docs/inv-v13.md docs/inv-v14.md docs/inv-v15.md docs/inv-v16.md docs/inv-v17.md docs/inv-v18.md docs/inv-v19.md docs/inv-v20.md docs/inv-v21.md docs/inv-v22.md docs/inv-v23.md docs/inv-v24.md docs/inv-final.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
