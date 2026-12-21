@@ -1025,11 +1025,28 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSH1Field.sees_proj`、`field_view_integ`、`spec_proj`、`ngx_proj` | 字段观察投影到视图；字段级完整性推出 PS-III-B 的视图级完整性；字段读方投影后是 `be_spec`、`be_ngx` | — |
 | `PSH1Field.obs_finer`、`host_not_view_expressible` | 字段观察比视图更细（`PSRealize.factor_finer`）；Host 性质在视图上不可表达（`PSRealize.unrepw_not_expressible`） | `qw_ok` |
 | `PSH1Field.exact_keeps`、`norm_keeps`、`rewrite_keeps_iff`、`free_keeps_iff` | 四类字段合同下的策略保持条件；重写时前后策略可以不同 | `free_keeps_iff`：前端策略可满足 |
-| `PSH1Field.fk_comp_exact_l`、`fk_comp_exact_r`、`fk_comp_rewrite`、`fk_comp_norm`、`fk_comp_free` | 字段合同的复合 | — |
+| `PSH1Field.fk_comp_exact_l`、`fk_comp_exact_r`、`fk_comp_rewrite`、`fk_comp_norm`、`fk_comp_free` | 字段合同的复合（与 `FFree` 复合只蕴含 `FFree`，非等价） | — |
 | `PSH1Field.frelay_integ`、`frelay_outputs`、`fchain_integ`、`http_field_chain` | 字段感知中继及有限链的字段级完整性；端到端关系是各合同的复合 | `FCertified`、`FIfaceOK`、`FContract`；末端读方忠实且有字段合同 |
 | `PSH1Field.field_policy` | 复合合同把前端策略带到后端策略时，字段策略沿链保持 | 同上；`VKeeps` |
 | `PSH1Field.hfwd_ok`、`hset_ok`、`spec_reader_norm`、`ngx_reader_exact`、`ngx_reader_hides` | Host 转发写方为 `FExact`，Host 配置写方为 `FRewrite`；RFC 读方 `FNorm sq`，nginx 读方对 `alnum_dash` 名字 `FExact`、其他名字丢弃 | 写出类 `WH`；读方 `HostSeen` |
 | `PSH1Field.host_policy_hfwd`、`host_chain_nonempty` | 任意多个 Host 转发中继加 RFC 读方，`sq` 不变的 Host 策略端到端保持；两中继参考链非空 | 同上 |
+
+## 18. 协议安全基础 PS-III-C2（PS71–PS80）
+
+见 [`ps-v8.md`](ps-v8.md)。`Preserve D T P Q`：输入域 `D` 上前端策略 `P` 推出后端策略 `Q`；`Establish D T Q`：不需要 `P`。只陈述充分条件，等价都带所写前提。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSH1Defense.preserve_keepson`、`establish_preserve`、`establish_iff_preserve_true`、`preserve_as_domain` | `Preserve` 就是 `KeepsOn`；建立蕴含保持；建立 ⇔ 从平凡策略保持；前端策略可看作更窄的输入域 | — |
+| `PSH1Defense.preserve_dom_mono`、`preserve_rel_mono`、`dependent_not_establish`、`inherits_not_established`、`preserve_vacuous` | 单调性；继承与建立互斥；空域上一切都成立 | — |
+| `PSH1Defense.exact_preserve`、`exact_establish_iff`、`exact_inherits` | 原样转发保持任意策略，只建立域内已成立的策略；域内有满足与违反 `P` 的值时为继承 | `exact_inherits`：两个见证值 |
+| `PSH1Defense.norm_preserve`、`norm_establish_iff`、`rewrite_norm`、`normalize_establish` | 规范化合同保持 `Q ∘ map N`；规范化步是 `FNorm` 步并建立规范形 | 后两条：`N` 幂等 |
+| `PSH1Defense.rewrite_preserve_iff`、`rewrite_establish_iff`、`const_establish_iff`、`const_preserve_iff`、`const_independent`、`const_not_inherits` | 固定重写：保持与建立都 ⇔ 策略对配置值成立；非空时保持即建立，不存在继承 | 域非空；前端策略在域上可满足 |
+| `PSH1Defense.free_establish_iff`、`free_preserve_iff`、`free_not_inherits`、`free_refine` | 只用 `FFree` 推理只能保证普遍成立的策略；`FFree` 之内的关系可以保持更强策略 | 域非空或前端策略可满足 |
+| `PSH1Defense.field_preserve`、`field_establish` | 消息层：复合合同在输入域上保持或建立时，字段策略沿有限链保持或对任意请求流成立 | `FChainOK`；末端读方忠实且有字段合同 |
+| `PSH1Defense.hk_ok`、`host_ngx_preserve`、`host_ngx_establish` | Host 写方 `rw_hk g` 满足三条义务，合同 `FRewrite (map g)`；末端 nginx 读方的 Host 策略保持与建立 | `HopsOk`（读方忠实、`HostSeen`、`GOk g`） |
+| `PSH1Defense.host_forward_preserve`、`host_normalize_preserve`、`host_normalize_establish`、`host_config_establish`、`fwd_depends` | Host 三种模型：转发继承（对具体中继有依赖见证）、规范化建立规范形、配置建立策略 | 同上；规范化 `N` 幂等；配置值合法 |
+| `PSH1Defense.mixed_last_config`、`mixed_fwd_norm_preserve`、`mixed_chain_nonempty`、`mixed_establish` | 最后一跳配置 Host 的混合认证链建立策略；转发与 `sq` 规范化的混合链继承；非空实例 | 同上 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

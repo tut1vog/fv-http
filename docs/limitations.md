@@ -91,7 +91,8 @@
 | PS-II-C | 可实现集合 `W` 是参数，fv-http 不证明任何 `W` 是真实可实现集合；`r82_unrep_w`、`expect_rfc82_not_intrinsic_w` 以 `(xb_abort, ctx_quiet)`、`(xb_abort, ctx_loud)` 可实现为充分前提，这是对协议执行的外部义务，排除这两个行为不推出可表达（PS-F09）；三分法 `BoxW`/`¬DiaW`/`Split` 的完备性只在可判定前提下证明（PS-F10）；观察精化只有「由函数得到 ⇒ 更细」一个方向；`AdmRobust` 的可接受性假设 `Adm` 未给出；`NoReuse` 是严格更弱的充分条件，未证明最弱 | [`ps-v4.md`](ps-v4.md) |
 | PS-III-A | 组合定理是充分条件；必要性只在「对所有满足 `Integ` 的跳」的量词下证明（`keeps_iff_all_hops`，需可判定相等）。已有 HTTP 链定理是一个前端加一个后端；n 跳重新编码的 HTTP 链需要中间写出类闭合，对已建模实现未逐对证明（PS-Open-07）；`validation_each_safe` 只覆盖 Host 校验性质，其他策略的 `Keeps` 为 `UNKNOWN`（PS-Open-08）；防御合同的最弱形式未知（PS-Open-09）；HTTP/2、HTTP/3 不在内 | [`ps-v5.md`](ps-v5.md) |
 | PS-III-B | HTTP 中继链只在视图（方法、目标、内容）层面、`qw_ok` 写出类上、函数模型中已证；中继不转发客户端字段，写方只用 Content-Length 分帧（nginx）或自带 Host（HAProxy）；字段与 Host 策略、更宽写出类、chunked 写方为 `UNKNOWN`；与 `MidChain` 执行语义框架的对应未建立（PS-Open-10）；所有结论都是充分条件 | [`ps-v6.md`](ps-v6.md) |
-| PS-III-C1 | 字段级结论只对单个字段名陈述；正面实例只有 Host，写方不转发其他客户端字段（其他字段为 `FFree`）；完整 nginx 写方的 IP 合同（`IPFieldAudit`）与 `qwrite` 层中继的对应未建立（PS-Open-11）；Trailer、HTTP 版本、所有请求送达均未建立；所有结论都是充分条件，函数模型 | [`ps-v7.md`](ps-v7.md) |
+| PS-III-C1 | 字段级结论只对单个字段名陈述；正面实例只有 Host，写方不转发其他客户端字段（其他字段只用 `FFree` 合同推理，只能保证普遍成立的后端策略；具体写方是否满足更强合同需要独立证明）；完整 nginx 写方的 IP 合同（`IPFieldAudit`）与 `qwrite` 层中继的对应未建立（PS-Open-11）；Trailer、HTTP 版本、所有请求送达均未建立；所有结论都是充分条件，函数模型 | [`ps-v7.md`](ps-v7.md) |
+| PS-III-C2 | 只评价 Host 一个字段、写出类 `WH`、函数模型；规范化实例只有 `sq`，在 `WH` 上为恒等，非平凡规范化（大小写折叠等）为 `UNKNOWN`（PS-Open-12）；`Dependent` 是关系允许的违反，组件级依赖见证只有转发 Host 一例（`fwd_depends`），规范化后值上策略的组件级依赖未给出（PS-Open-13）；`¬Establish ⇒ Dependent` 需要经典逻辑，未证明；Host 以外字段与 K17 其他成分未评价；所有结论都是充分条件 | [`ps-v8.md`](ps-v8.md) |
 <!-- END entry limitations-scope -->
 
 ## 6. 文档
