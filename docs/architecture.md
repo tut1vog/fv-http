@@ -41,7 +41,7 @@ flowchart TD
     X -.->|概念：PS01 主张整理与 PS02 分类| PS
     PES["Profile–执行–走私对应 PES<br/>接口与桥接审计、合同分类、单跳统一定理"] -->|已证：pes09_h1、pes09_ext、pes06_contracts（复用 ILSD、CompTrace、ESE2E）| H
     C -->|已证：Profile 契约是 pes09 的前提| PES
-    C -->|已证：p3_i_baseline（保守嵌入、严格更强）| P3["Profile 3.0 P3-I<br/>有状态行为 Profile：SP、三个观察域"]
+    C -->|已证：p3_i_baseline（保守嵌入、连接观察域上严格更强）| P3["Profile 3.0 P3-I<br/>有状态行为 Profile：SP、三个观察域"]
     INV -->|复用：Reach| P3
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
 <!-- END entry architecture-graph -->
@@ -126,16 +126,22 @@ flowchart TD
 | 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
 | 证明资产登记 AR → 各研究线 | 登记（无新定理） | `registry/assets.json`、`scripts/ar-check.py`；[`asset-registry.md`](asset-registry.md)、[`ar-i.md`](ar-i.md) | 统一键（编号、全限定名、源码指针、版本）；陈述由校验器从源码重算，证据等级引用原体系并到原文件核对，不复制、不重新评级；保证范围没有「真实实现」这一取值 |
 | 证明资产登记 AR-II → 各研究线 | 依赖图（无新定理） | `scripts/ar-graph.py`、`registry/graph/`；[`ar-ii.md`](ar-ii.md) | 证明与陈述依赖只取自 Rocq（`Print All Dependencies`、定义展开），模块导入不算依赖；模型、精化与假设只登记各研究线文档已写明的关系并核对原文；精化状态由证明它的登记条目计算；等级、CLOSED、外部证据与旧版本证据都不沿依赖传播 |
+| 证明资产登记 AR-III → EV、规范验证、nginx 实现 | 证据登记（无新定理） | `registry/evidence/external.json`、`scripts/ar-evidence.py`；[`ar-iii.md`](ar-iii.md) | 引用 EV 冻结记录与各研究线原文并以内容指纹核对，不复制、不重新评价；与 EV 最终评价不一致只能登记冲突；证据类型不排名，只限定能支持哪一层主张；证据不改变依赖图中假设的 ASSUMED |
+| 证明资产登记 AR-IV → 全部 AR 登记、CI | 持续审计（无新定理） | `scripts/ar-delta.py`；[`ar-iv.md`](ar-iv.md) | 只比较三套登记已经算出的状态，不重新评价证据；实现对应证据失效只暂停实现层保证，不撤回内核检查过的证明事实；门禁只让「声称超过依据」的变化失败 |
+| 证明资产登记 AR-FINAL → P3、PES、主线、消费者 | 综合验收与接口（无新定理） | `scripts/ar-final.py`、`scripts/ar-query.py`、`registry/conclusions.json`、`registry/interface.json`；[`ar-final.md`](ar-final.md) | 四类研究结论的对应由 P3、PES 与主线建立，AR 只登记与审计；结论的级别只能计算，安全性质只经实现一致性记录取得实现层级别并取最弱依据；消费者经 ar/1 接口读取，同一主版本内只增不减 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 | Profile 实现契约 → ES 读取器合同 → SD 边界安全（单跳 HTTP/1.1） | 已证（条件：良构、相容条件 `CompatB`）；相容条件不能去掉 | `PESH1.pes09_h1`、`PESH1.pes09_ext`、`PESH1.pes_faithful`、`PESH1.pes_stable`、`PESH1.contract_not_compat` | PES-I：Profile v1/v2 的实现契约（可靠方向，实现可以拒绝或等待）在前端写出语言与 profile 上界相容时推出 `faithful_tr` 与 `NoDiscard`，良构性推出 `accept_stable`，再经 `ILSD.sd_safe_me` 得到 SD 结论，见 [`pes-v1.md`](pes-v1.md) PES09 |
 | 写出方契约 + 读取方 Profile 契约 → SD 边界安全（双组件，单连接 HTTP/1.1） | 已证（条件：两个规范相容；`qw_ok`、`RecvL` 规范下无条件） | `PESWriter.pes18`、`PESWriter.pes18_rfc`、`PESWriter.compat_of_components`、`PESWriter.compat_independent` | PES-II-A：执行中的写出都是前端实现在已记录输入上的输出；结论包含每个提交来自同一序号输入上的前端输出，见 [`pes-v2.md`](pes-v2.md) |
 | 有状态读取方合同 → SD 边界安全（单跳 HTTP/1.1） | 已证（条件：可达状态满足局部契约、共享上界 `b`、`CompatB b L`）；无状态特例与 PES09 等价 | `PESState.pes28`、`PESState.pes29_writer`、`PESState.scontract_iff`、`PESState.pes29`、`PESState.pes21_not_h1` | PES-II-B：读取器状态用 P3-I 的 `SP` 给出，每一步投影为当前状态读取器下的 `CompTrace.Step`，SD 结论在消费记录上，见 [`pes-v3.md`](pes-v3.md) |
+| 有状态 ES 执行 ↔ P3 增量语义（单连接） | 已证：正向（每个执行有对应的增量路径）、反向（`L` 写出前缀上、不以输入结束收尾的增量路径可由执行重放）；不是等价 | `PESInc.pes37`、`PESInc.pes38`、`PESInc.pes39`、`PESInc.pesf02_gap` | PES-II-C：缓冲区即 `avail`，到达即交付，接受即提交；同一执行上增量前缀观察与 `SDSafeSt` 同时成立，见 [`pes-v4.md`](pes-v4.md) |
+| 有状态写出方契约 + 有状态读取方合同 → SD 边界安全（双端，单连接 HTTP/1.1） | 已证（条件：写出方可达状态上的契约 `WSContract W Lw`、读取方 `SContract`、`CompatB b Lw`）；写出方一侧的相容条件与 `CompatB b (WOut W)` 等价 | `PESJoint.pes48`、`PESJoint.pes44`、`PESJoint.pes46`、`PESJoint.pes41_gap`、`PESJoint.pes49_18`、`PESJoint.pes49_28` | PES-III-A：双端执行记录写出方状态与输入、输出历史，已发送写出就是这些输出；第 `n` 个提交来自实际运行的第 `n` 步，见 [`pes-v5.md`](pes-v5.md) |
 | Profile 实现契约 → ES350 合同记录 | 已证 4/16 项；其余 12 项为组合、执行、环境或 UNKNOWN | `PESContracts.pes06_contracts`、`PESH1.pes_faith`、`PESH1.pes_stab` | 后端请求读取器的四项合同由 Profile 推出，编解码、响应方向、流式翻译与验证的合同不能由现有 Profile 推出，见 [`pes-v1.md`](pes-v1.md) PES06 |
 | Profile v1、v2 → Profile 3.0（P3-I） | 已证（固定观察域） | `P3Embed.of_parser_obs`、`P3Embed.iota2_empty`、`P3Embed.obseq_reader`、`P3Embed.ext_contract_conn`、`P3Embed.p3_strict`、`P3Core.stateless_iff` | 嵌入保持单次读取、接受语言与完整到达字节串上的连接观察，对有进展的读取器是单射；P3 在连接级观察上严格更强，在单次读取观察上不更强（`P3Core.first_obs_collapse`），见 [`p3-v1.md`](p3-v1.md) |
 | P3 对象之间的行为精化（P3-II-A） | 已证（安全方向）；普通前向模拟不足 | `P3Refine.vissim_pobsLe`、`P3Refine.vissim_iff_det`、`P3Refine.fwdsim_not_obsLe`、`P3Refine.obsLe_not_pobsLe`、`P3RefineH.ext_contract_tle` | 保持事件的模拟（`INVEvent.ObsFwdSim` 的实例）推出前缀与完整观察包含，抽象对象确定时等价；v2 的精化在 P3 中保持在 `TLe` 层次，见 [`p3-v2.md`](p3-v2.md) |
 | P3 完整输入观察 → 增量观察（P3-II-B） | 已证：单向无条件，`IStable` 下等价；反例说明条件不能去掉 | `P3Inc.inc_complete`、`P3Inc.inc_iff`、`P3Inc.seg_dep`、`P3Inc.istable_necessary` | 增量观察是完整输入观察的保守扩展；对读取器 `IStable` 就是 `ParserSpace.Stable`，见 [`p3-v3.md`](p3-v3.md) |
 | P3 增量语义 ↔ `ImplLifecycle.lstep`（P3-II-B） | 已证：未结束状态双向一致；结束状态是子集 | `P3LifeBridge.inc_to_life`、`P3LifeBridge.life_to_inc`、`P3LifeBridge.life_ended_iff`、`P3LifeBridge.life_eof_early` | `lstep` 允许任何时刻输入结束，增量语义只在读取器等待时结束，见 [`p3-v3.md`](p3-v3.md) P329 |
 | P3 有状态实现契约 → 增量精化（P3-II-C） | 已证（充分条件）；只保持输出不够 | `P3Stable.fstable_inc_iff`、`P3Stable.ostable_not_sound`、`P3Contract.scontract_inc`、`P3Contract.sle_tle`、`P3Contract.ext_contract_scontract` | `FStable`（后继未来观察包含）推出增量观察等于完整输入观察；`SImplContract` 推出增量 `VTLe` 精化；嵌入上与 v1/v2 契约一致，见 [`p3-v4.md`](p3-v4.md) |
+| P3 组件 → 串行组合（P3-III-A） | 已证（有限执行、单向、步调一致） | `P3Compose.seq_sobs`、`P3Compose.seq_mono`、`P3Compose.seq_mono_by`、`P3Compose.stepsim_seq`、`P3Compose.shared_breaks`、`P3Compose.fwdsim_product` | 组合观察是 `IPCompose.comp`；状态封装是重建的条件；按关系放宽的精化需要接口条件 `Resp`，停顿模拟不组合，见 [`p3-v5.md`](p3-v5.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

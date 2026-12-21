@@ -1,0 +1,38 @@
+{
+ "schema": "ar-interface/1",
+ "version": "1.0.0",
+ "note": "AR v1.0 的消费接口（AR-F12），见 docs/ar-interface.md。同一主版本内只增不减：命令、输出键、编号格式与文件 schema 不得删除或改变；编号不得删除或复用。scripts/ar-final.py check 自检，compat --base REV 比较。",
+ "envelope": ["interface", "version", "command", "as_of", "data"],
+ "ids": {
+  "asset": "AR-[A-Z]+-\\d{4}",
+  "trust": "AR-[A-Z]+-\\d{4}#t\\d+",
+  "claim": "ARCL-[A-Z0-9]+(?:-[A-Z0-9]+)*",
+  "evidence": "AREV-[A-Z0-9]+(?:-[A-Z0-9]+)*",
+  "assumption": "A:[A-Z0-9]+(?:-[A-Z0-9]+)*",
+  "conflict": "CONF-\\d{2}",
+  "conclusion": "ARCN-[A-Z]+-\\d{2}"
+ },
+ "files": {
+  "registry/assets.json": "ar-schema/2",
+  "registry/schema.json": "ar-schema/2",
+  "registry/evidence/ar-local.json": "ar-local-evidence/2",
+  "registry/evidence/ci-runs.json": "ar-ci-runs/1",
+  "registry/evidence/external.json": "ar-external-evidence/1",
+  "registry/graph/semantic.json": "ar-graph-semantic/1",
+  "registry/graph/trust-base.json": "ar-trust-base/1",
+  "registry/conclusions.json": "ar-conclusions/1",
+  "registry/interface.json": "ar-interface/1",
+  "registry/id-migrations.json": "ar-id-migrations/1"
+ },
+ "commands": {
+  "asset": {"example": "AR-IMPL-0004", "keys": ["id", "type", "stage_i", "stage_ii", "stage_iii", "stage_iv", "conclusions", "gaps"]},
+  "claim": {"example": "ARCL-NGX-C-REFINES-SPEC", "keys": ["id", "type", "layer", "status", "grade", "conditions", "derived_from", "evidence", "assets", "why", "stage_iv", "conclusions"]},
+  "evidence": {"example": "AREV-AR-LOCAL", "keys": ["id", "type", "kind", "lifecycle", "machine_freshness", "fingerprint_ok", "relations", "assets", "stage_iv"]},
+  "assumption": {"example": "A:NGX-SHIM-LAYOUT", "keys": ["id", "type", "claim", "claim_status", "assets", "conditions_of"]},
+  "conclusion": {"example": "ARCN-CONF-01", "keys": ["id", "type", "kind", "text", "assets", "proof", "level"]},
+  "list": {"example": "asset", "keys": ["kind", "ids"]},
+  "boundary": {"keys": ["unknown_claims", "unsupported_claims", "unresolved_trust", "unknown_assets", "assumptions", "unchecked_correspondences", "counts"]},
+  "matrix": {"keys": ["rows", "findings"]},
+  "status": {"keys": ["assets", "claims", "evidence", "conflicts", "conclusions", "claim_status", "gate"]}
+ }
+}
