@@ -1715,6 +1715,22 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Ord.onevis_orddec`、`P3Ord.sync_orddec`、`P3Ord.cut_orddec` | 顺序合同的来源 | — |
 | `P3Ord.safeo_transfer`、`P3Ord.safeo_prefix`、`P3Ord.aseq_fifo`、`P3Ord.cut_fifo` | 观察安全性质沿顺序包含迁移；FIFO 交付实例 | `PClosed`（前缀版本） |
 | `P3Ord.p3_ord_baseline` | 以上结论的汇总 | — |
+
+## 47. Profile 3.0 P3-IV-A（P3-121–P3-130）
+
+见 [`p3-v14.md`](p3-v14.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3PC.star_runto`、`P3PC.runto_star_l`、`P3PC.hreach_star`、`P3PC.lsp_reach` | 迁移系统与适配后 P3 对象的执行、可达状态对应 | — |
+| `P3PC.lsp_internal`、`P3PC.oev_evio`、`P3PC.oobs_fintrace`、`P3PC.oobson_fintrace` | 内部步是空事件步；顺序观察恰是 PC 有限轨迹的映射 | — |
+| `P3PC.oobsleon_mono`、`P3PC.oobsleon_trans`、`P3PC.oobsleon_all`、`P3PC.oobsleon_true` | 环境域上的顺序包含：缩小域、与 P3 精化复合、在可达状态上消去域 | — |
+| `P3PC.conforms_oobs`、`P3PC.oobs_conforms`、`P3PC.conforms_iff_oobs` | `ConformsOn` 推出环境域上的顺序包含，单射分类时等价 | 终态域 |
+| `P3PC.oobson_prefix` | 环境域上的执行前缀仍在域内 | `EnvBack` |
+| `P3PC.evidence_oobs`、`P3PC.evidence_vobs`、`P3PC.evidence_safe` | PC 证据推出实现对 profile 的顺序包含、可见投影与安全性质迁移 | `Evidence`、模型符合性、环境推出模型域 |
+| `P3PC.q_evidence`、`P3PC.q_inst` | 带内部步的合成实例；非空顺序观察；先进先出交付迁移 | — |
+| `P3PCNgx.ngx_impl_p3`、`P3PCNgx.ngx_impl_p3_iff`、`P3PCNgx.ngx_contract_p3`、`P3PCNgx.ngx_impl_vobs`、`P3PCNgx.ngx_impl_safe` | nginx 实现对前端 profile 的 P3 读法 | `Evidence` 对 `CNStep`、环境保持 `AllFwdableN` |
+| `P3PC.p3_pc_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
