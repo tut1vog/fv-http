@@ -1219,6 +1219,43 @@ AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条
 | `PESH1.pes_faith`、`PESH1.pes_stab` | 流式后端合同 `Faith`、`Stab` | 同 `pes_faithful`，翻译的合法输出是 `L` 中的写出 |
 | `PESContracts.pes06_contracts` | `E2EContracts` 由 Profile 前提与其余 12 项合同得到 | 同上 |
 | `PESContracts.pes06_es_final` | 两条路径的每个可达状态 `EndToEndSafe`（`ESFinal.es_final`），后端读取器是实现 `I` | 同上 |
+
+## 27. Profile–执行–走私对应 PES-II-A（PES11–PES20）
+
+见 [`pes-v2.md`](pes-v2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESWriter.exec_inputs` | 写出属于前端语言的执行都可以补上逐项输入记录 | — |
+| `PESWriter.wcontract_iff` | 写出方契约恰是语言上界 `WLang F ⊆ Sat Lw` | — |
+| `PESWriter.compatB_sat`、`PESWriter.compat_of_components` | 相容在 `oeq` 下闭合；写出方契约与规范相容推出实现语言相容 | — |
+| `PESWriter.compat_rfc_writer`、`PESWriter.compat_recv_writer` | 写出规范为 `qw_ok` 或 `RecvL` 时与每个 profile 上界相容 | — |
+| `PESWriter.compatB_antitone`、`PESWriter.compatB_below`、`PESWriter.compatB_lenient` | 缩小写出语言、收紧读取方上界都保持相容；在 `lenient` 相容即处处相容 | — |
+| `PESWriter.pcontract_up`、`PESWriter.contract_refine` | 放宽上界、接受更少而读法相同的实现都保持读取方契约 | — |
+| `PESWriter.pes18` | 双组件执行 `SDSafeH1`，每个提交是前端在同一序号输入上的输出的视图 | `WContract F Lw`、`PContract B b`、`CompatB b Lw` |
+| `PESWriter.pes18_rfc` | 同上，无相容前提 | `WContract F qw_ok`、`PContract B b` |
+| `PESWriter.pes19_pingora` | Pingora 前端模型与任意 RFC profile 后端 | — |
+| `PESWriter.compat_independent` | 两个组件各自满足契约而不相容 | — |
+
+## 27. Profile 3.0 P3-I（P301–P310）
+
+见 [`p3-v1.md`](p3-v1.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Core.stateless_iff` | 观察上无状态当且仅当观察集合是首输出的自由迭代 | 任意输入、输出事件 |
+| `P3Core.histindep_stateless` | 历史无关推出观察上无状态 | 有初始状态 |
+| `P3Baseline.hi_witness` | 历史无关不是必要条件 | — |
+| `P3Core.stateless_residual` | 观察上无状态推出残差封闭 | — |
+| `P3Embed.of_parser_obs` | 嵌入的观察恰好是 v2 的连接观察 `Conn` | — |
+| `P3Embed.iota2_first`、`P3Embed.iota1_accept` | 嵌入保持单次读取结果与接受语言 | — |
+| `P3Embed.iota2_empty` | 无残差类时 v2 嵌入与 v1 嵌入观察相等 | — |
+| `P3Embed.obseq_reader` | 连接观察相等推出读取器逐点相等 | 两个读取器都有进展 |
+| `P3Embed.ext_contract_conn` | 实现的每个连接观察都在参考的某个连接观察之下（`TLe`） | 扩展契约；残差读取器良构、相容 |
+| `P3Embed.p3_strict` | 一个两状态对象不与任何读取函数、v1、v2 对象观察相等；单次读取域上等于 `iota1 lenient` | 固定观察域 |
+| `P3Core.first_obs_collapse` | 单次读取域上任何 P3 对象都等于某个无状态对象 | — |
+| `P3Core.table_strict` | 外部输入观察域上，一项动态表的编码器不是无状态的 | — |
+| `P3Baseline.p3_i_baseline` | 以上三组结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

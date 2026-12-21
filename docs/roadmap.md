@@ -26,6 +26,8 @@
 | 协议安全基础 PS-II-A（PS11–PS20，PS-F01、PS-F02） | 完成：义务强度、符合性级别与角色；规范允许、模型表达、实现三层行为集合与迁移方向；协议内在、条件、实现级三类保证的关系与反例；RFC 符合 ⇒ 覆盖（逆不成立），PS-I 分帧结论成为相对 `Allowed` 的内在分帧性质（PS-II-B 更正：不是 MUST 级结论）；nginx、HAProxy 不被覆盖；Expect 的保证在强化合同 `ob82` 读法下内在、MUST 级不内在 | [`ps-v2.md`](ps-v2.md) |
 | 协议安全基础 PS-II-B（PS21–PS30，PS-F03 到 PS-F06） | 完成：触发、例外与履行条件；SHOULD 的合理理由语义（介于 `LFull` 与 `LMust` 之间，稳健保证 = MUST 级保证）；等价、强化、弱化、不可比、UNREPRESENTABLE 五种翻译状态与迁移方向；`ob82` 是强化翻译，按原文 Expect 的保证不内在，实际只需「截断后不复用」；`ob100` 在动作字母表上等价；`Allowed` 与 MUST 级符合的已有与缺失关系；PS-I、PS-II-A 结论重新归属。PS-F03 改正 TE+CL 的条款与关闭义务表述，PS-F04 改正计数并加一致性检查 | [`ps-v3.md`](ps-v3.md) |
 | Profile–执行–走私对应 PES-I（PES01–PES10） | 完成：Profile、ES、SD 接口审计；已有桥接盘点；类型与投影对应表；`E2EContracts` 16 项合同的分类（PROFILE 2、MIXED 2、COMPOSITION 5、EXECUTION 1、ENVIRONMENT 1、UNKNOWN 5）；执行历史到 SD 观察的映射及其适用域；定理状态审计；单跳 HTTP/1.1 统一定理 `pes09_h1`、`pes09_ext` 及边界；P3 所需的最小表达能力清单。没有修改任何冻结定义 | [`pes-v1.md`](pes-v1.md) |
+| Profile 3.0 P3-I（P301–P310） | 完成：v2 表达能力审计；无状态性的充要刻画与充分、必要条件；最小有状态接口 `SP`（复用 `INVCore`）；三个观察域；v1、v2 嵌入及其对单次读取、接受语言、连接观察的保持；契约提升到连接；固定观察域上的严格表达能力；待证义务 P3-O1–P3-O6。没有修改任何冻结定义 | [`p3-v1.md`](p3-v1.md) |
+| Profile–执行–走私对应 PES-II-A（PES11–PES20，PES-F01） | 完成：PES06 分成合同自身证明状态与 Profile 推导状态两个维度；写出方模型审计；写出方语言投影与带输入记录的双组件执行；写出方契约 = 语言上界（`oeq` 下）；规范层面的组合关系 `CompatB`；由组件条件推出相容，`qw_ok`、`RecvL` 规范下自动成立；缩小写出语言与接收方精化下的保持；双组件统一定理 `pes18`；Pingora 前端实例与相容独立性见证 | [`pes-v2.md`](pes-v2.md) |
 | 统一证明资产登记 AR-I（AR01–AR10） | 完成：现有 26 份索引与 9 个证据等级体系的盘点（`scripts/ar-audit.py`）；机器可读 Schema（`registry/schema.json`：稳定编号、全限定名、源码与版本、陈述、四维证明状态、可信前提、可计算性、保证范围、证据等级引用）；13 条研究线 31 条试点登记；30 条首次经 `rocqchk` 独立重检并逐条 `Print Assumptions` 为 Closed，VST 单元如实记为 UNKNOWN；校验器与 59 个负向测试。不新增定理，不改冻结内容 | [`ar-i.md`](ar-i.md)、[`asset-registry.md`](asset-registry.md) |
 <!-- END entry roadmap-done -->
 
@@ -95,7 +97,8 @@
 | 协议安全基础 PS-V（PS151–PS160） | 完成：K16、K17 拆成带量词与范围的子主张；充分性、必要性与唯一性的区分及四种逻辑跳跃；HTTP/1.1 条件安全定理及完整前提汇总；K16「唯一」的逻辑必要性与「长期可行」的表达能力；K17 的校验与规范化（继承与建立）、方法内容限制、连接复用与 WAF；K16、K17 证据矩阵；K01–K20 最终评价。没有新增定理 | [`ps-v16.md`](ps-v16.md) |
 | 协议安全基础 PS-FINAL | 全分支综合结论与冻结；PS160 后结束 PS 的研究性扩张，profile 准确性、实现精化、ES 与 SD 的对应交给相关分支；开放问题 PS-Open-16、19–25 按 [`ps-iv.md`](ps-iv.md) 第 7 节分类，PS-Open-01–18 按 [`ps-iii.md`](ps-iii.md) 第 7 节处理 | [`ps-v16.md`](ps-v16.md) PS160、[`ps-iv.md`](ps-iv.md) 第 7 节 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
-| Profile–执行–走私对应 PES-II 及以后 | Profile → ES 合同迁移（PES06 中的 UNKNOWN 与 COMPOSITION 项，依赖 P3）；连接池推广（PES-O1）；ES350 路径的 SD 观察投影（PES-O2）；写出方表述的相容条件（PES-O3）；相容条件的必要性（PES-O5） | [`pes-v1.md`](pes-v1.md) PES10 |
+| Profile–执行–走私对应 PES-II-B 及以后 | 有状态读取器合同（PES-II-B）；P3 到 ES 的统一迁移；Profile → ES 合同迁移（PES06 中尚未建立的 12 项，依赖 P3）；偏差写方的相容（PES-O3 剩余部分）、写出方 Profile（PES-O8）、前端读取侧（PES-O9）、相容条件的最弱性（PES-O5、PES-O10）；连接池（PES-O1）与 ES350 的 SD 观察投影（PES-O2）放到后续阶段 | [`pes-v1.md`](pes-v1.md) PES10、[`pes-v2.md`](pes-v2.md) PES20 |
+| Profile 3.0 P3-II 及以后 | 分批到达的观察域与 `lstep` 的对应（P3-O1）；P3 对象间的行为精化与有状态实现契约（P3-O2）；写出方、编解码器、增量验证、响应方向的 HTTP 实例（P3-O3，与 PES-II 配合）；组件组合与状态封装（P3-O5） | [`p3-v1.md`](p3-v1.md) P310 |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标

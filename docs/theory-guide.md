@@ -88,6 +88,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 翻译保证 | `PSTrans.TGuar`、`PSTrans.TReal`、`PSTrans.tguar_conj` | 把翻译写成「源消息 → 翻译器写出的字节 → 目标读方的解析」，保证是「在翻译器输入域内，目标读方接受翻译结果加任意后续字节时，停在后续字节处并且与源消息满足关系 `R`」；`TReal` 排除读方总是拒绝时的空真；关系的合取可逐项证明，所以边界、内容、语义、身份分开评价 |
 | 主张评价状态 | `PROVED`、`CONDITIONAL`、`REFUTED_IN_MODEL`、`UNKNOWN`、`OUT_OF_SCOPE`、`EMPIRICAL` | 公开主张先拆成带量词、范围与比较对象的子主张，再逐项归类；`REFUTED_IN_MODEL` 只否定写出的形式化命题；确定性定理不推出概率结论，接受集合包含不推出安全全序，长度唯一不推出全部端到端性质 |
 | Profile 契约与写出语言相容 | `PESH1.PContract`、`PESH1.CompatB`、`PESH1.ReadSound`、`PESH1.impl_mr` | 实现的接受都按 `b` 之下某个 profile 的读法读（可靠方向）；`b` 之下的 profile 接受写出时读到的就是写出本身；`impl_mr` 把实现的解析结果投影为 ES 读取器 |
+| 有状态 Profile（P3） | `P3Core.SP`、`P3Core.Obs`、`P3Core.Stateless`、`P3Embed.iota2` | 状态、初始状态集合、迁移关系；观察是输入到输出序列，不含状态；观察上无状态当且仅当观察是首输出的自由迭代；v2 对象嵌入为单状态对象 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -226,6 +227,12 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 1. [`pes-v1.md`](pes-v1.md)：PES-I 阶段报告。PES06 是 `E2EContracts` 16 项合同的分类表，PES07 是执行到 SD 观察的映射表，PES09 是统一定理的陈述与证明链，PES10 是 P3 所需的表达能力清单与待证义务。
 2. `theories/PESH1.v`：单跳 HTTP/1.1 统一定理 `pes09_h1`、`pes09_ext`，读取器合同的推导，非空性与边界见证。
 3. `theories/PESContracts.v`：`E2EContracts` 中由 Profile 推出的四项与 `pes06_contracts`。
+4. [`pes-v2.md`](pes-v2.md)：PES-II-A。PES13 是写出方契约，PES14、PES15 是规范层面的相容关系及其由组件条件推出，PES18 是双组件统一定理，PES19 是非空实例与前提审计。代码在 `theories/PESWriter.v`。
+
+### Profile 3.0
+
+1. [`p3-v1.md`](p3-v1.md)：P3-I 阶段报告。P302 是无状态性的刻画，P303 是接口及其与 PES-I 清单的对照，P308 是观察范围，P309 是严格性及其对观察域的依赖，P310 是待证义务。
+2. `theories/P3Core.v`：协议无关的接口、轨迹语义、无状态性刻画与抽象见证；`theories/P3Embed.v`：HTTP/1.1 实例、v1/v2 嵌入、契约提升与严格性；`theories/P3Baseline.v`：汇总定理。
 <!-- END entry guide-paths -->
 
 

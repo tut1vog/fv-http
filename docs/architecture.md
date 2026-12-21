@@ -41,6 +41,8 @@ flowchart TD
     X -.->|概念：PS01 主张整理与 PS02 分类| PS
     PES["Profile–执行–走私对应 PES<br/>接口与桥接审计、合同分类、单跳统一定理"] -->|已证：pes09_h1、pes09_ext、pes06_contracts（复用 ILSD、CompTrace、ESE2E）| H
     C -->|已证：Profile 契约是 pes09 的前提| PES
+    C -->|已证：p3_i_baseline（保守嵌入、严格更强）| P3["Profile 3.0 P3-I<br/>有状态行为 Profile：SP、三个观察域"]
+    INV -->|复用：Reach| P3
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
 <!-- END entry architecture-graph -->
 ```
@@ -125,7 +127,9 @@ flowchart TD
 | 证明资产登记 AR → 各研究线 | 登记（无新定理） | `registry/assets.json`、`scripts/ar-check.py`；[`asset-registry.md`](asset-registry.md)、[`ar-i.md`](ar-i.md) | 统一键（编号、全限定名、源码指针、版本）；陈述由校验器从源码重算，证据等级引用原体系并到原文件核对，不复制、不重新评级；保证范围没有「真实实现」这一取值 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 | Profile 实现契约 → ES 读取器合同 → SD 边界安全（单跳 HTTP/1.1） | 已证（条件：良构、相容条件 `CompatB`）；相容条件不能去掉 | `PESH1.pes09_h1`、`PESH1.pes09_ext`、`PESH1.pes_faithful`、`PESH1.pes_stable`、`PESH1.contract_not_compat` | PES-I：Profile v1/v2 的实现契约（可靠方向，实现可以拒绝或等待）在前端写出语言与 profile 上界相容时推出 `faithful_tr` 与 `NoDiscard`，良构性推出 `accept_stable`，再经 `ILSD.sd_safe_me` 得到 SD 结论，见 [`pes-v1.md`](pes-v1.md) PES09 |
+| 写出方契约 + 读取方 Profile 契约 → SD 边界安全（双组件，单连接 HTTP/1.1） | 已证（条件：两个规范相容；`qw_ok`、`RecvL` 规范下无条件） | `PESWriter.pes18`、`PESWriter.pes18_rfc`、`PESWriter.compat_of_components`、`PESWriter.compat_independent` | PES-II-A：执行中的写出都是前端实现在已记录输入上的输出；结论包含每个提交来自同一序号输入上的前端输出，见 [`pes-v2.md`](pes-v2.md) |
 | Profile 实现契约 → ES350 合同记录 | 已证 4/16 项；其余 12 项为组合、执行、环境或 UNKNOWN | `PESContracts.pes06_contracts`、`PESH1.pes_faith`、`PESH1.pes_stab` | 后端请求读取器的四项合同由 Profile 推出，编解码、响应方向、流式翻译与验证的合同不能由现有 Profile 推出，见 [`pes-v1.md`](pes-v1.md) PES06 |
+| Profile v1、v2 → Profile 3.0（P3-I） | 已证（固定观察域） | `P3Embed.of_parser_obs`、`P3Embed.iota2_empty`、`P3Embed.obseq_reader`、`P3Embed.ext_contract_conn`、`P3Embed.p3_strict`、`P3Core.stateless_iff` | 嵌入保持单次读取、接受语言与完整到达字节串上的连接观察，对有进展的读取器是单射；P3 在连接级观察上严格更强，在单次读取观察上不更强（`P3Core.first_obs_collapse`），见 [`p3-v1.md`](p3-v1.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
