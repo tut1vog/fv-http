@@ -2113,6 +2113,54 @@ check_closed "PC profile conformance" "$tmp/CheckPC.v" -R _build/default/theorie
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC.v")" -eq 34 ] \
   || { echo "error: expected 34 PC theorems in the list" >&2; exit 1; }
 
+# PC-II-A components and substitution: theories/PCComp.v, bridge/PCNginxComp.v (docs/pc.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckPC2.v" <<'V'
+From FvHttp Require PCComp.
+From FvNgxBridge Require PCNginxComp.
+Print Assumptions PCComp.port_alone1.
+Print Assumptions PCComp.port_alone2.
+Print Assumptions PCComp.port_sync.
+Print Assumptions PCComp.port_c_alone.
+Print Assumptions PCComp.port_c_sync.
+Print Assumptions PCComp.lab_alone_n.
+Print Assumptions PCComp.lab_alone_b.
+Print Assumptions PCComp.lab_sync.
+Print Assumptions PCComp.par_lab_some.
+Print Assumptions PCComp.jstepl_par.
+Print Assumptions PCComp.fwd_joint.
+Print Assumptions PCComp.close1_local.
+Print Assumptions PCComp.stop_local.
+Print Assumptions PCComp.close2_local.
+Print Assumptions PCComp.jstepl_nstep.
+Print Assumptions PCComp.jstepl_bstep.
+Print Assumptions PCComp.jstepl_fwd_b.
+Print Assumptions PCComp.par_chain_conforms.
+Print Assumptions PCComp.chain_par_conforms.
+Print Assumptions PCComp.chain_par_traces.
+Print Assumptions PCComp.par_back_l.
+Print Assumptions PCComp.subst_l_on.
+Print Assumptions PCComp.subst_l.
+Print Assumptions PCComp.subst_r.
+Print Assumptions PCComp.conforms_on_then.
+Print Assumptions PCComp.subst_both_on.
+Print Assumptions PCNginxComp.cn_embed.
+Print Assumptions PCNginxComp.nginx_comp_obs_sim.
+Print Assumptions PCNginxComp.nginx_comp_conforms.
+Print Assumptions PCNginxComp.nginx_comp_keeps.
+Print Assumptions PCNginxComp.nginx_any_backend.
+Print Assumptions PCNginxComp.nginx_any_backend_frozen.
+Print Assumptions PCNginxComp.nginx_profile_backend.
+Print Assumptions PCNginxComp.nginx_hap_backend.
+Print Assumptions PCNginxComp.cstepl_comp_sim.
+Print Assumptions PCNginxComp.cstepl_in_comp.
+Print Assumptions PCNginxComp.nginx_conforms_via_comp.
+V
+check_closed "PC-II-A components" "$tmp/CheckPC2.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC2.v")" -eq 37 ] \
+  || { echo "error: expected 37 PC-II-A theorems in the list" >&2; exit 1; }
+
 # bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBM.v" <<'V'
