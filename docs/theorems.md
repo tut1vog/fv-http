@@ -1513,7 +1513,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
 | `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
 
-## 32. Profile 符合性 PC（PC01–PC80）
+## 32. Profile 符合性 PC（PC01–PC90）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
@@ -1559,9 +1559,11 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCNgxFinal.limit_abs_close` | 缓冲区上限由一步关闭模拟 | 抽象条件 `LimitAsClose`（由 P3 决定） |
 | `PCNgxFinal.ngx_caller_profile2` | 用按阶段调用方判定的 nginx 连接模型符合 nginx 组件 Profile | 五个局部合同；已提交请求 `Fwdable`；`hostv` 非空 |
 | `PCNgxConn.conn_internal` | 实现侧连接模型的内部步（等待的调用、缓冲区搬移与复用、请求体分段取数据、阶段交接）保持投影与不变式 | — |
-| `PCNgxConn.conn_obs` | 实现侧连接模型的每个带标签步都是 nginx 连接模型到投影后继的一步 | 五个局部合同；收到字节少于 `MAXOFF - 9` |
+| `PCNgxConn.conn_obs` | 实现侧连接模型的每个带标签步都是 nginx 连接模型到投影后继的一步 | 五个局部合同；连接累计收到字节不超过 `MAXOFF - 9` |
 | `PCNgxConn.close_state` | 实现侧的关闭（含缓冲区上限）到达 `NLClose` 的后继 | — |
-| `PCNgxConn.ngx_conn_profile` | 实现侧连接模型符合 nginx 组件 Profile | 五个局部合同；已提交请求 `Fwdable`；收到字节少于 `MAXOFF - 9`；`hostv` 非空 |
+| `PCNgxConn.ngx_conn_profile` | 实现侧连接模型符合 nginx 组件 Profile | 五个局部合同；已提交请求 `Fwdable`；连接累计收到字节不超过 `MAXOFF - 9`；`hostv` 非空 |
+| `PCNgxConnRun.conn_witness` | 实现侧连接模型有一条从初态出发、满足环境的可达运行：POST 带请求体被转发，请求行在两次接收之间等待一次，keep-alive 的第二个请求被转发后关闭 | 局部合同取函数模型；`early` 恒假；`full` 恒假 |
+| `PCNgxConnRun.conn_witness_profile` | 该运行的投影是带相同标签的 `CNStep` 运行 | 同上 |
 | `PCNgxCover.idec_acc11` | 一个 HTTP/1.1 请求经请求行、头部、处理器、`process_request_header`、无请求体与保活决定被转发 | 局部合同取函数模型 |
 
 ## 37. Profile 3.0 P3-III-D1（A01–A10）
