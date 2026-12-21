@@ -367,8 +367,11 @@
 | `theories/P3Compose.v` | P342–P349：串行组合 `seqv`、`seq`，接口条件 `Ready`；投影与重建 `seq_sobs`；共享状态反例 `shared_breaks`；隐藏 `hide`、`hide_loses`；精化组合 `seq_mono`、`seq_mono_by`（`Resp`）、`stepsim_seq`、`fseq_mono`；反例 `resp_needed`、`fwdsim_product`；同余、结合律与单位；汇总 `p3_compose_baseline` |
 | `docs/p3-v5.md` | P3-III-A 阶段报告（P3-F03、P341–P350）：前缀精化的三种可能、已有组合机制审计、串行组合与状态封装、精化组合性、等价同余、结合律与单位 |
 | `docs/p3-v6.md` | P3-III-B（P351–P360）：实现契约与系统 Profile：契约与证据等级审计，适用范围，三种满足关系，组件实现契约，系统分解合同与接口合同，系统精化定理，前缀与完整观察，实例与独立性，系统 Profile 契约汇总 |
+| `docs/p3-v7.md` | P3-F06 与 P3-III-C1（P361–P370）：状态投影与状态所有权，已有编解码器与翻译器的审计，编码器、解码器、HPACK 解码器的 P3 对象，同步与消息保持，完整缓冲翻译器的语义对应，`system_refines` 的实例与不适用情形，合同清单与证据边界 |
 | `theories/P3Audit.v` | P3-F04 辅助引理：`sobsLeBy_eq_iff`、`resp_eq`、`seq_mono_by_eq`、`sobsle_not_stepsim`，汇总 `p3_audit_baseline` |
 | `theories/P3System.v` | P3-III-B（P351–P360）：适用范围 `Scoped`，三种关系，参数化组件契约 `Refines`，系统分解合同 `SDecomp`、接口合同 `IContract`，系统精化 `system_refines`，终态版本与前缀关系，非空实例 `sys_inst` 与独立性，汇总 `p3_system_baseline` |
+| `theories/P3Own.v` | P3-F06：状态独立 `Indep`、联合单射 `JointInj`、严格所有权 `StrictOwn` 与行为分解的关系，有限模型，汇总 `p3_own_baseline` |
+| `theories/P3Codec.v` | P3-III-C1（P361–P370）：`EncP`、`DecP`、`SyncOn`、编解码组合的轨迹等价 `codec_eq`，HPACK 解码器 `hpack_sp`，完整缓冲翻译器 `TransP` 与语义对应 `trans_sem`，`trans_system`，`codec_not_product`，汇总 `p3_codec_baseline` |
 | `docs/p3-composition-audit.md` | P3-F04：精化关系组合性矩阵、三个组合定理的准确前提、组合证明义务、四个反例的范围、能支持与不能支持的系统级声明 |
 | `docs/p3-f001-review.md` | P3-R01–R07：F001 专项审查的 P3 部分：v1、v2、P3 对象比较，覆盖层次，稳定性与契约前提，责任边界，证据地位，F001-G1–G4 评价，入口文档声明审计 |
 | `docs/f001-joint-review.md` | P3-F05：F001 联合审查归档：两份独立报告（P3、PES）的分层汇总、结论差异的解释、已证与未证的区分、实现证据缺口、冻结版本影响、后续义务归属 |
@@ -530,6 +533,7 @@
 | `theories/PESH1.v` | PES09：单跳 HTTP/1.1 统一定理。实现读取器 `impl_mr`；Profile 契约 `PContract`（v1）、`PContractExt`（v2）；写出语言相容条件 `CompatB`、`ReadSound`、`ReadSoundOn`；由 Profile 推出的 `faithful_tr`、`NoDiscard`、`accept_stable` 与流式的 `Faith`、`Stab`；`pes09_h1`、`pes09_ext`；非空实例 `pes09_spec`；边界见证 `contract_not_compat`、`pes_vacuous` |
 | `theories/PESContracts.v` | PES06：`ESE2E.E2EContracts` 中后端读取器的四项合同由 Profile 前提给出，其余 12 项不变（`pes06_contracts`），并由此得到 `ESFinal.es_final`（`pes06_es_final`） |
 | `theories/PESWriter.v`、`docs/pes-v2.md` | PES-II-A（PES11–PES20）：写出方语言投影 `WLang`、双组件执行 `ExecFB`、写出方契约 `WContract`；相容的组件推导、`oeq` 闭合、缩小语言与接收方精化下的保持；双组件统一定理 `pes18`、`pes18_rfc`；Pingora 前端实例与相容独立性见证；阶段报告 |
+| `theories/PESObs.v`、`docs/pes-v6.md` | PES-III-B（PES51–PES60）：双端执行的外部观察 `xo`、`ohist`；投影保留的信息 `pes54`；系统契约 `SysC` 下的可观察保证 `Guar`、`Causal`（`pes55`）；非唯一性见证与确定写出方的可辨识性（`pes56_nonunique`、`pes56_ident`）；系统契约到 ES 读取器合同的迁移 `pes58`；统一入口 `pes59`；阶段报告 |
 | `theories/PESJointInstance.v`、`docs/pes-f001-review.md`、`scripts/check-pes-review.py` | PES-F04、PES-R01–R07：两端都有状态的 PES48 合成实例（历史依赖写出方 `wh`、双端执行 `jh`、`pesf04`）；F001 跨层语义充分性审查报告及其字段检查 |
 | `theories/PESJoint.v`、`docs/pes-v5.md` | PES-III-A（PES41–PES50）：有状态写出方与双端单连接执行。写出方运行 `WRun`、可达状态上的写出方契约 `WSContract`、写出方语言 `WOut`、无状态影子 `WRel` 与差距见证 `ws2`；双端执行 `JExec`（记录写出方状态、输入与输出历史）、写出历史不变量 `Hist`、`WHist`；投影 `pes47`、双端 SD 安全与归属 `pes48`；无状态特例 `pes49_fb`、`pes49_18`、`pes49_28`；阶段报告 |
 | `theories/PESInc.v`、`docs/pes-v4.md` | PES-II-C（PES31–PES40，PES-F02）：有状态 ES 执行与 `P3Inc` 增量语义的对应。交付块 `dch`、对应关系 `Corr`、不变量 `BInv`；单步模拟 `sim_step`；正向投影 `pes37`、反向模拟 `pes38`、同一执行上的统一定理 `pes39`、`pes39_complete`；稳定性差距见证 `pipe`、`pesf02_gap`；阶段报告 |

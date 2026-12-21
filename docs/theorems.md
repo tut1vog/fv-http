@@ -1354,6 +1354,20 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3RefineH.ext_contract_tle`、`P3RefineH.obsLeBy_tle_trans` | v2 扩展契约推出 `ObsLeBy TLe`，后者是预序 | 残差读取器良构、相容 |
 | `P3RefineH.p3_iia_baseline` | 以上结论的汇总 | — |
 
+## 34. Profile–执行–走私对应 PES-III-B（PES51–PES60）
+
+见 [`pes-v6.md`](pes-v6.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESObs.jstep_shape`、`PESObs.xobs_counts` | 一步只增加输入或只增加提交；关闭标志单调 | — |
+| `PESObs.pes54` | 外部观察保留输入序列、提交序列与两端关闭标志 | `JExec` |
+| `PESObs.pes55` | 外部观察满足 `Guar`（写出方在观察到的输入上有运行，其输出视图延伸观察到的提交）与 `Causal`（任何前缀中提交数不超过输入数） | `SysC`、`JExec` |
+| `PESObs.pes56_nonunique`、`PESObs.wh_det` | 两条执行外部观察相同、交付量不同；其写出方是确定的 | — |
+| `PESObs.pes56_ident` | 写出方确定时，观察相同的执行有相同的写出方输出与状态 | `WDet` |
+| `PESObs.pes58` | 系统契约逐状态迁移为 ES 读取器合同（`faithful_tr`、`accept_stable`、`NoDiscard`） | `SysC`、`JExec` |
+| `PESObs.pes59` | 统一入口：内部 `SDSafeSt`、`Attr`；对应；可观察的 `Guar`、`Causal` | `SysC`、`JExec` |
+
 ## 29. Profile 3.0 P3-II-B（P321–P330）
 
 见 [`p3-v3.md`](p3-v3.md)。
@@ -1439,6 +1453,43 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3System.sys_inst` | 非空实例：两个有状态组件、带额外状态的系统，系统精化成立且系统不是无状态的 | — |
 | `P3System.indep_h1`、`P3System.indep_h2`、`P3System.indep_dec`、`P3System.indep_ic`、`P3System.decomp_not_necessary` | 四个前提互相独立；分解不是必要条件 | — |
 | `P3System.p3_system_baseline` | 以上结论的汇总 | — |
+
+## 35. Profile 3.0 P3-F06、P3-III-C1（P361–P370）
+
+见 [`p3-v7.md`](p3-v7.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Own.strictown_product`、`P3Own.seq_strictown` | 严格状态所有权下系统状态与组件状态的乘积一一对应；组合对象的分解是严格所有权 | — |
+| `P3Own.sys_indep_not_jointinj`、`P3Own.diag_jointinj_not_indep`、`P3Own.diag_refines` | 行为分解不推出联合单射或状态独立，二者互不蕴含；系统精化定理不需要它们 | — |
+| `P3Codec.codec_stepsim`、`P3Codec.codec_identity`、`P3Codec.codec_complete`、`P3Codec.codec_eq` | 编解码组合与合法输入上的恒等对象轨迹等价，模拟关系是同步关系 | `SyncOn`（ES 的 `c_sy_init`、`c_sy_step`，`P3Codec.es_sync`） |
+| `P3Codec.sync_reach` | 可达状态都满足同步关系 | `SyncOn` |
+| `P3Codec.sync_of_components`、`P3Codec.es_fields_of_sync`、`P3Codec.witness_components` | 编码器、解码器各自对照共同表语义的合同与初始表一致推出同步；同步给出 ES 两个字段的原式 | 合法性覆盖全部字段块（`es_fields_of_sync`） |
+| `P3Codec.witness_codec_eq`、`P3Codec.sync_init_needed` | 单项动态表编解码器满足等价；初始状态不同步时消息不保持 | — |
+| `P3Codec.hpack_sobs`、`P3Codec.hpack_profile_free` | HPACK 解码器的 P3 观察就是 `Hpack.run_st`；表大小上限相同的 profile 观察相同 | 同一 `hp_max` |
+| `P3Codec.trans_trspec`、`P3Codec.trspec_sem`、`P3Codec.trans_sem` | 完整缓冲翻译器与任意 HTTP/1.1 后端组合后，读出的请求与源请求的 HTTP/1.1 渲染 `req_sim` 相等，或不读出 | `BfClFromData` |
+| `P3Codec.trans_system` | 前端加后端的单体系统由 `system_refines` 精化组件参考的组合，进而精化语义参考 | `BfClFromData` |
+| `P3Codec.codec_not_product` | 编解码器的恒等性质不能由乘积关系的步调模拟得到 | — |
+| `P3Codec.p3_codec_baseline`、`P3Own.p3_own_baseline` | 以上结论的汇总 | — |
+
+## 32. Profile 符合性 PC（PC01–PC10）
+
+见 [`pc.md`](pc.md)。不修改任何已有定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PCCore.conforms_sim`、`PCCore.conforms_on_sim` | 保持观察的前向模拟推出有限观察迹包含 | 带域时域在步上向回封闭 |
+| `PCCore.conforms_hide` | 隐藏全部事件时任何实现都符合 | Profile 有初态 |
+| `PCCore.conforms_trans_vis` | 符合性跨两个观察映射传递 | 中间系统事件全部可见 |
+| `PCCore.par_sim_l`、`PCCore.par_sim_r` | 同步并行组合中一侧组件可换成符合它的实现 | Profile 事件全部可见；同步条件写在 Profile 事件上 |
+| `PCCore.conforms_covers`、`PCCore.conforms_safe_pf` | 符合性就是 PF 的覆盖，安全性质迁移 | — |
+| `PCCore.fintrace_prefix` | 有限观察迹前缀封闭 | — |
+| `PCCore.conforms_not_live`、`PCCore.conforms_diverge` | 进展不迁移；内部发散不被观察 | — |
+| `PCCore.contract_conforms`、`PCCore.contract_crash` | 部分正确合同推出调用方符合；被调方可崩溃时不成立 | 调用方步关系对结果单调 |
+| `PCChain.jstepl_iff` | 带标签的联合步与 `JStep` 迁移相同 | — |
+| `PCChain.model_frozen` | 联合模型的观察迹满足关闭后不再读 | — |
+| `PCNginx.nginx_conforms` | nginx 连接状态机的观察迹是联合模型的观察迹 | 已提交请求 `Fwdable`；`hostv` 非空 |
+| `PCNginx.nginx_frozen` | nginx 的运行里关闭后不再读 | 同上 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

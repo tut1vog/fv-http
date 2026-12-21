@@ -2068,6 +2068,51 @@ check_closed "BL lifecycle and baseline" "$tmp/CheckBL.v" -R _build/default/theo
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBL.v")" -eq 16 ] \
   || { echo "error: expected 16 BL theorems in the list" >&2; exit 1; }
 
+# PC profile conformance: theories/PCCore.v, theories/PCChain.v, bridge/PCNginx.v (docs/pc.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckPC.v" <<'V'
+From FvHttp Require PCCore PCChain.
+From FvNgxBridge Require PCNginx.
+Print Assumptions PCCore.conforms_on_all.
+Print Assumptions PCCore.conforms_sim.
+Print Assumptions PCCore.conforms_on_sim.
+Print Assumptions PCCore.conforms_safe.
+Print Assumptions PCCore.conforms_on_safe.
+Print Assumptions PCCore.conforms_covers.
+Print Assumptions PCCore.conforms_safe_pf.
+Print Assumptions PCCore.fintrace_prefix.
+Print Assumptions PCCore.conforms_hide.
+Print Assumptions PCCore.keeps_visible.
+Print Assumptions PCCore.conforms_refl.
+Print Assumptions PCCore.conforms_trans.
+Print Assumptions PCCore.conforms_trans_vis.
+Print Assumptions PCCore.par_sim_l.
+Print Assumptions PCCore.conforms_par_l.
+Print Assumptions PCCore.par_sim_r.
+Print Assumptions PCCore.conforms_stop.
+Print Assumptions PCCore.conforms_not_live.
+Print Assumptions PCCore.conforms_diverge.
+Print Assumptions PCCore.contract_sim.
+Print Assumptions PCCore.contract_conforms.
+Print Assumptions PCCore.contract_crash.
+Print Assumptions PCChain.jstepl_jstep.
+Print Assumptions PCChain.jstep_jstepl.
+Print Assumptions PCChain.jstepl_iff.
+Print Assumptions PCChain.jhreach_jreach.
+Print Assumptions PCChain.model_frozen.
+Print Assumptions PCNginx.cstepl_iff.
+Print Assumptions PCNginx.cstepl_none.
+Print Assumptions PCNginx.csiml.
+Print Assumptions PCNginx.nginx_obs_sim.
+Print Assumptions PCNginx.nginx_conforms.
+Print Assumptions PCNginx.nginx_keeps.
+Print Assumptions PCNginx.nginx_frozen.
+V
+check_closed "PC profile conformance" "$tmp/CheckPC.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC.v")" -eq 34 ] \
+  || { echo "error: expected 34 PC theorems in the list" >&2; exit 1; }
+
 # bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBM.v" <<'V'
