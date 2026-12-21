@@ -1196,6 +1196,28 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | --- | --- | --- |
 | `PSClaims.h3_h1_nonempty` | 严格 profile 的 HTTP/3 读方接受的 `fl_get` 在翻译合同内，任意后端读出满足 `RelH2` 的请求并停在空剩余字节处 | — |
 | `PSClaims.frames_not_content` | 同一帧、同一单流消息、同一 profile，两个字段段解码器得到共同观察不同的两个被接受请求 | 解码器函数为参数；不说明解码器符合 HPACK、状态可达或解码器相同是必要条件 |
+
+## 26. 统一证明资产登记 AR-I（AR01–AR10）
+
+AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条）登记在 [`registry/assets.json`](../registry/assets.json)：每条记录全限定名、源码位置、完整陈述（含 Section 上下文与内核打印陈述）、编译 / 独立内核检查 / 公理审计三种证明状态及其机器证据、逐前提的可信基分类、可计算性与已有证据等级的引用。规则见 [`asset-registry.md`](asset-registry.md)，阶段报告见 [`ar-i.md`](ar-i.md)。
+
+## 26. Profile–执行–走私对应 PES-I（PES01–PES10）
+
+见 [`pes-v1.md`](pes-v1.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESH1.pes_faithful`、`PESH1.pes_nodiscard` | 实现的读取器忠实于写出且不丢弃剩余字节（ES 的 `faithful_tr`） | `Contract all_inputs I b`、`CompatB b L` |
+| `PESH1.pes_stable` | 实现的读取器接受稳定（ES 的 `accept_stable`） | `WellFormed I` |
+| `PESH1.pes09_h1` | 单跳执行的提交是写出视图的前缀，SD 轨迹 `ProvFree P_h1`，`HopSI`、`Exclusive`、无 `BoundaryViolation`，消息记录等于消费记录 | `PContract I b`、`CompatB b L`、`ExecH1 I L` |
+| `PESH1.pes09_ext` | 同上，Profile v2 扩展契约 | `PContractExt D S Mr I b`、`CompatB b L`、`ReadSoundOn (gamma D S) Mr L` |
+| `PESH1.compatB_of_ilp`、`PESH1.compatB_ok` | IL 的持久语言 `ILp fam_spec`、发送方的 `qw_ok` 蕴含相容条件 | — |
+| `PESH1.pes09_spec` | 非空：任意 RFC profile 与 `qw_ok` 写出是实例 | — |
+| `PESH1.contract_not_compat` | 反例：`spec strict` 满足契约，对相容条件外的写出读出不同的请求 | — |
+| `PESH1.pes_vacuous` | 拒绝一切的实现满足全部前提，从不提交（结论只是安全性质） | — |
+| `PESH1.pes_faith`、`PESH1.pes_stab` | 流式后端合同 `Faith`、`Stab` | 同 `pes_faithful`，翻译的合法输出是 `L` 中的写出 |
+| `PESContracts.pes06_contracts` | `E2EContracts` 由 Profile 前提与其余 12 项合同得到 | 同上 |
+| `PESContracts.pes06_es_final` | 两条路径的每个可达状态 `EndToEndSafe`（`ESFinal.es_final`），后端读取器是实现 `I` | 同上 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

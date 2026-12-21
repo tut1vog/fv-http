@@ -25,6 +25,8 @@
 | 协议安全基础 PS-I（PS01–PS10） | 完成：Kettle *HTTP/1.1 Must Die* 20 条主张的整理与分类（数学、经验、概率、工程）；四种协议歧义的定义；`req_unique`、`stream_comparable` 的量词审计与模型覆盖审计；共同接受唯一性的一般判据及其必要性；非空性；单请求唯一、流可比、完整一致三者的严格强弱链；条件分帧定理 `PSH1.ps1_conditional_framing`。没有修改任何已有定义 | [`ps-v1.md`](ps-v1.md) |
 | 协议安全基础 PS-II-A（PS11–PS20，PS-F01、PS-F02） | 完成：义务强度、符合性级别与角色；规范允许、模型表达、实现三层行为集合与迁移方向；协议内在、条件、实现级三类保证的关系与反例；RFC 符合 ⇒ 覆盖（逆不成立），PS-I 分帧结论成为相对 `Allowed` 的内在分帧性质（PS-II-B 更正：不是 MUST 级结论）；nginx、HAProxy 不被覆盖；Expect 的保证在强化合同 `ob82` 读法下内在、MUST 级不内在 | [`ps-v2.md`](ps-v2.md) |
 | 协议安全基础 PS-II-B（PS21–PS30，PS-F03 到 PS-F06） | 完成：触发、例外与履行条件；SHOULD 的合理理由语义（介于 `LFull` 与 `LMust` 之间，稳健保证 = MUST 级保证）；等价、强化、弱化、不可比、UNREPRESENTABLE 五种翻译状态与迁移方向；`ob82` 是强化翻译，按原文 Expect 的保证不内在，实际只需「截断后不复用」；`ob100` 在动作字母表上等价；`Allowed` 与 MUST 级符合的已有与缺失关系；PS-I、PS-II-A 结论重新归属。PS-F03 改正 TE+CL 的条款与关闭义务表述，PS-F04 改正计数并加一致性检查 | [`ps-v3.md`](ps-v3.md) |
+| Profile–执行–走私对应 PES-I（PES01–PES10） | 完成：Profile、ES、SD 接口审计；已有桥接盘点；类型与投影对应表；`E2EContracts` 16 项合同的分类（PROFILE 2、MIXED 2、COMPOSITION 5、EXECUTION 1、ENVIRONMENT 1、UNKNOWN 5）；执行历史到 SD 观察的映射及其适用域；定理状态审计；单跳 HTTP/1.1 统一定理 `pes09_h1`、`pes09_ext` 及边界；P3 所需的最小表达能力清单。没有修改任何冻结定义 | [`pes-v1.md`](pes-v1.md) |
+| 统一证明资产登记 AR-I（AR01–AR10） | 完成：现有 26 份索引与 9 个证据等级体系的盘点（`scripts/ar-audit.py`）；机器可读 Schema（`registry/schema.json`：稳定编号、全限定名、源码与版本、陈述、四维证明状态、可信前提、可计算性、保证范围、证据等级引用）；13 条研究线 31 条试点登记；30 条首次经 `rocqchk` 独立重检并逐条 `Print Assumptions` 为 Closed，VST 单元如实记为 UNKNOWN；校验器与 59 个负向测试。不新增定理，不改冻结内容 | [`ar-i.md`](ar-i.md)、[`asset-registry.md`](asset-registry.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -38,6 +40,7 @@
 | nginx 剩余调用方 | `ngx_http_alloc_large_header_buffer` 的缓冲区搬移、`process_connection`、unique header 检查接到纯模型 | T3、T5、T7 的人工核对项 |
 | HAProxy、curl 的桥接 | 把已有 VST 结论桥接到 `theories/` 中的函数模型；HAProxy 主解析器补上入口与收尾 | 代码层证明的未接部分 |
 | `base_aligned8` | 从分配器合同推出对齐，或把它写成单元的显式前提 | VST 参数假设 |
+| 证明资产登记 AR-II | 批量导入冻结清单中的主陈述（ES、INV、IL、PS-III），把 `rocqchk` 推广为各研究线的常规检查，为 VST 单元采集公理审计；决定 SD-L 与 EV-SCOPE 不一致时是否在原体系中协调 | 证明状态只有「在 Print Assumptions 名单里」一种；Qed、编译、独立内核检查与公理审计未区分 |
 <!-- END entry roadmap-evidence -->
 
 ## 3. 扩大理论覆盖
@@ -89,8 +92,10 @@
 | 协议安全基础 PS-IV-D1（PS131–PS140，PS-F31、PS-F32） | 完成：PS-F31（PS127 改为「消耗单元确定声明身份」，仅凭共同消息内容在可达集合上恢复流身份为 `UNKNOWN`，登记 PS-Open-19）、PS-F32（`ExactlyOnce` 改称身份级恰好一次提交，与 ES-FINAL 生命周期交付分开）；HTTP/2、HTTP/3 到 HTTP/1.1 已有翻译定理盘点；源消息、翻译结果、目标解析三层观察；统一的翻译保证形式与可实现性；边界、内容、目标、字段、身份五类分开评价；目标转换与 `:path` 相等的区分；Host 字段；连接上的位置身份与单射保序源映射；翻译跳与下游的组合；非空实例；翻译保证矩阵 | [`ps-v14.md`](ps-v14.md) |
 | 协议安全基础 PS-IV-E（PS141–PS150，PS-F33、PS-F34） | 完成：PS-F33（HTTP/3 翻译保证的独立非空实例）、PS-F34（K15 比较措辞限定为配置相关的条件保证，不建立总体风险排序）；K13–K15 拆成带量词、范围与比较对象的子主张；K13 长度无歧义、边界唯一的推论范围、「solves this threat」的完整前提；HTTP/2 与 HTTP/3 各自与共同的保证；K14 概率主张的范围；K15 的结构性主张与证明义务分配；端到端与跨协议转换的可比性；K13–K15 证据与结论矩阵；PS-IV 综合评价 | [`ps-v15.md`](ps-v15.md) |
 | 协议安全基础 PS-IV-FINAL（PS-IV-FINAL-01–10，PS-F35–F37） | 完成：PS-F35（特定交付方向的蕴含被否定，一般安全排序 `UNKNOWN`）、PS-F36（解码器函数与解码器状态的区分）、PS-F37（K15c 原始命题与结构性解释分开）；PS101–PS150 核心定义、定理与依赖图；`PROVED` 与 `REFUTED_IN_MODEL` 的量词与载体审计；共同观察的适用范围与信息损失；五维保证矩阵；K13–K15 最终评价冻结；开放问题分类（PS-Open-22–25 新登记）；非空、公理与复现检查；PS-IV 独立冻结（`ps-freeze.py --set iv`） | [`ps-iv.md`](ps-iv.md) |
-| 协议安全基础 PS-V（待定） | PS-IV 已闭合；PS-V（外部安全主张的最终评价，K16、K17 等工程建议）是否独立开展另行决定；开放问题 PS-Open-16、19–25 按 [`ps-iv.md`](ps-iv.md) 第 7 节分为未证明、模型外与经验性三类，PS-Open-01–18 按 [`ps-iii.md`](ps-iii.md) 第 7 节处理 | [`ps-iv.md`](ps-iv.md) 第 7、10 节 |
+| 协议安全基础 PS-V（PS151–PS160） | 完成：K16、K17 拆成带量词与范围的子主张；充分性、必要性与唯一性的区分及四种逻辑跳跃；HTTP/1.1 条件安全定理及完整前提汇总；K16「唯一」的逻辑必要性与「长期可行」的表达能力；K17 的校验与规范化（继承与建立）、方法内容限制、连接复用与 WAF；K16、K17 证据矩阵；K01–K20 最终评价。没有新增定理 | [`ps-v16.md`](ps-v16.md) |
+| 协议安全基础 PS-FINAL | 全分支综合结论与冻结；PS160 后结束 PS 的研究性扩张，profile 准确性、实现精化、ES 与 SD 的对应交给相关分支；开放问题 PS-Open-16、19–25 按 [`ps-iv.md`](ps-iv.md) 第 7 节分类，PS-Open-01–18 按 [`ps-iii.md`](ps-iii.md) 第 7 节处理 | [`ps-v16.md`](ps-v16.md) PS160、[`ps-iv.md`](ps-iv.md) 第 7 节 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
+| Profile–执行–走私对应 PES-II 及以后 | Profile → ES 合同迁移（PES06 中的 UNKNOWN 与 COMPOSITION 项，依赖 P3）；连接池推广（PES-O1）；ES350 路径的 SD 观察投影（PES-O2）；写出方表述的相容条件（PES-O3）；相容条件的必要性（PES-O5） | [`pes-v1.md`](pes-v1.md) PES10 |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标
