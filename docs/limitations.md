@@ -103,6 +103,7 @@
 | PS-IV-D1 | 翻译器只覆盖整条消息翻译、`BfClFromData` 分帧与翻译器合同 `h1_ok`（翻译器对域外消息自己作答）；`BfClVerbatim`、`BfChunked`、逐步转发不在域内；字段只在 `fs_sim`（名字相等、值 `sq` 后相等）下保持，Host 只在 `:authority` 存在时有结论（PS-Open-21）；目标与 `:path` 相等只在原点形式、路径不被改写时成立；身份是单条后端连接上的位置对应，流 id 不进入后端，翻译器模型与 DA `mhist` 的桥未建立（PS-Open-20）；翻译跳与 PS-III-B `qwrite` 中继链的拼接未建立；响应方向只引用；K15 的总评留给 PS-IV-E | [`ps-v14.md`](ps-v14.md) |
 | PS-IV-E | 只评价 K13–K15；评价以已有机器证明为依据，本阶段只新增两条桥梁定理；`REFUTED_IN_MODEL` 只否定写出的形式化命题，不否定原文意图；K15 结构性读法的 `PROVED` 限于模型的翻译器配置空间，合同外只引用已有见证；概率与风险比较为 `EMPIRICAL`，模型是确定性的，没有部署或 bug 分布；实现对模型的精化（S6）、HPACK/QPACK 状态、交付与活性仍为 `UNKNOWN`；PS-IV 的闭合审计留给 PS-IV-FINAL | [`ps-v15.md`](ps-v15.md) |
 | PS-IV（总） | PS-IV 已冻结；比较只在已形式化的请求方向模型内，HTTP/2、HTTP/3 的正面结论依赖帧边界起点、干净扫描与固定解码器等前提，可达性结论只针对 nginx 函数模型链；协议之间没有建立总体安全排序；翻译结论只覆盖整条消息、`BfClFromData` 的翻译器合同；概率与风险比较为 `EMPIRICAL`；开放问题 PS-Open-16、19–25 的分类见 `ps-iv.md` 第 7 节 | [`ps-iv.md`](ps-iv.md) |
+| PS-V | 只评价 K16、K17 的数学成分，全部依据已有定理；必要性与唯一性的否定只针对写出的形式化读法（视图层面边界完整、ES 连接池模型），更强性质下为 `UNKNOWN`；连接池结论在长度前缀载体上，不是 HTTP/1.1 字节；工程可行性、长期维护、产品选择与性能代价为 `EMPIRICAL` 或 `OUT_OF_SCOPE`；K01–K20 的最终评价不是对原文作者的反驳 | [`ps-v16.md`](ps-v16.md) |
 <!-- END entry limitations-scope -->
 
 ## 6. 文档

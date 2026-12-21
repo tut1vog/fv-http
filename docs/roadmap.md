@@ -89,7 +89,8 @@
 | 协议安全基础 PS-IV-D1（PS131–PS140，PS-F31、PS-F32） | 完成：PS-F31（PS127 改为「消耗单元确定声明身份」，仅凭共同消息内容在可达集合上恢复流身份为 `UNKNOWN`，登记 PS-Open-19）、PS-F32（`ExactlyOnce` 改称身份级恰好一次提交，与 ES-FINAL 生命周期交付分开）；HTTP/2、HTTP/3 到 HTTP/1.1 已有翻译定理盘点；源消息、翻译结果、目标解析三层观察；统一的翻译保证形式与可实现性；边界、内容、目标、字段、身份五类分开评价；目标转换与 `:path` 相等的区分；Host 字段；连接上的位置身份与单射保序源映射；翻译跳与下游的组合；非空实例；翻译保证矩阵 | [`ps-v14.md`](ps-v14.md) |
 | 协议安全基础 PS-IV-E（PS141–PS150，PS-F33、PS-F34） | 完成：PS-F33（HTTP/3 翻译保证的独立非空实例）、PS-F34（K15 比较措辞限定为配置相关的条件保证，不建立总体风险排序）；K13–K15 拆成带量词、范围与比较对象的子主张；K13 长度无歧义、边界唯一的推论范围、「solves this threat」的完整前提；HTTP/2 与 HTTP/3 各自与共同的保证；K14 概率主张的范围；K15 的结构性主张与证明义务分配；端到端与跨协议转换的可比性；K13–K15 证据与结论矩阵；PS-IV 综合评价 | [`ps-v15.md`](ps-v15.md) |
 | 协议安全基础 PS-IV-FINAL（PS-IV-FINAL-01–10，PS-F35–F37） | 完成：PS-F35（特定交付方向的蕴含被否定，一般安全排序 `UNKNOWN`）、PS-F36（解码器函数与解码器状态的区分）、PS-F37（K15c 原始命题与结构性解释分开）；PS101–PS150 核心定义、定理与依赖图；`PROVED` 与 `REFUTED_IN_MODEL` 的量词与载体审计；共同观察的适用范围与信息损失；五维保证矩阵；K13–K15 最终评价冻结；开放问题分类（PS-Open-22–25 新登记）；非空、公理与复现检查；PS-IV 独立冻结（`ps-freeze.py --set iv`） | [`ps-iv.md`](ps-iv.md) |
-| 协议安全基础 PS-V（待定） | PS-IV 已闭合；PS-V（外部安全主张的最终评价，K16、K17 等工程建议）是否独立开展另行决定；开放问题 PS-Open-16、19–25 按 [`ps-iv.md`](ps-iv.md) 第 7 节分为未证明、模型外与经验性三类，PS-Open-01–18 按 [`ps-iii.md`](ps-iii.md) 第 7 节处理 | [`ps-iv.md`](ps-iv.md) 第 7、10 节 |
+| 协议安全基础 PS-V（PS151–PS160） | 完成：K16、K17 拆成带量词与范围的子主张；充分性、必要性与唯一性的区分及四种逻辑跳跃；HTTP/1.1 条件安全定理及完整前提汇总；K16「唯一」的逻辑必要性与「长期可行」的表达能力；K17 的校验与规范化（继承与建立）、方法内容限制、连接复用与 WAF；K16、K17 证据矩阵；K01–K20 最终评价。没有新增定理 | [`ps-v16.md`](ps-v16.md) |
+| 协议安全基础 PS-FINAL | 全分支综合结论与冻结；PS160 后结束 PS 的研究性扩张，profile 准确性、实现精化、ES 与 SD 的对应交给相关分支；开放问题 PS-Open-16、19–25 按 [`ps-iv.md`](ps-iv.md) 第 7 节分类，PS-Open-01–18 按 [`ps-iii.md`](ps-iii.md) 第 7 节处理 | [`ps-v16.md`](ps-v16.md) PS160、[`ps-iv.md`](ps-iv.md) 第 7 节 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
 <!-- END entry roadmap-coverage -->
 
