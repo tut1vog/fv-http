@@ -36,9 +36,13 @@
       which neither side has closed.
 
     Where the premises come from: [WSim], [RAcc] are component
-    obligations (the acceptance part of [RAcc] is a liveness fact that
-    the Profile contract does not give: a reader that refuses everything
-    meets it, [PESH1.pes_vacuous]); [P2View] relates the two reference
+    obligations (the acceptance part of [RAcc] is a local
+    acceptance-existence condition: from a related live state an
+    accepting read that keeps the connection open exists; it says
+    nothing about whether a run ever takes it, so it is not a liveness
+    property (PES-F12, [docs/pes-v14.md]); the Profile contract does not
+    give it, since a reader that refuses everything meets the contract,
+    [PESH1.pes_vacuous]); [P2View] relates the two reference
     models; [SysC] is the system contract; the buffered shape [aseq] is
     system structure; the labels [jin], [jout] are the observation
     projection.  That real implementations behave as [W], [B] is
