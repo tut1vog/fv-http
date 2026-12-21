@@ -1472,6 +1472,28 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Codec.codec_not_product` | 编解码器的恒等性质不能由乘积关系的步调模拟得到 | — |
 | `P3Codec.p3_codec_baseline`、`P3Own.p3_own_baseline` | 以上结论的汇总 | — |
 
+## 35. Profile–执行–走私对应 PES-III-C1（PES61–PES70）
+
+见 [`pes-v7.md`](pes-v7.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESCodec.pes61_sy_seq` | `c_sy_init ∧ c_sy_step` 等价于 P3 的 `SyncOn`（合法性取全集） | — |
+| `PESCodec.pes61_echo`、`PESCodec.pes61_http` | `SyncOn` 时编解码组合回显每个有限序列；已有 HTTP 编解码实例 | `SyncOn` |
+| `PESCodec.pes62_enc_sobs`、`PESCodec.pes62_dec_sobs` | 投影时 Profile 的每个有限观察是 ES 函数的计算结果 | `ProjEnc`、`ProjDec` |
+| `PESCodec.pes62_vacuous`、`PESCodec.pes62_nondet` | 投影不给出全性；非函数的编码器 Profile 不投影 | — |
+| `PESCodec.pes63` | 两端各自从参考初始表开始 ⇒ `c_sy_init` | `EncInit`、`DecInit` |
+| `PESCodec.pes64`、`PESCodec.pes64_on` | 编码器、解码器组件合同 ⇒ `c_sy_step`（全集合法性）；真子集时只得到受限版本 | `EncContract`、`DecContract` |
+| `PESCodec.pes64_fields`、`PESCodec.pes64_http` | 两项字段与编解码恒等；已有 HTTP 编解码实例 | 组件合同、初始事实 |
+| `PESCodec.pes64_domain` | 合法性为真子集时组件合同都成立而 `c_sy_step` 失败 | — |
+| `PESCodec.pes68_dec_trace`、`PESCodec.pes68_echo_lost` | 轨迹包含保持可靠性投影；轨迹包含与逐步模拟都不保持回显 | — |
+| `PESCross.pes65_info`、`PESCross.pes65_info_total` | 判定 Profile 的投影、正确性与全性 ⇒ `c_info`；全性不能去掉 | `ProjInfo`、`InfoCorrect`、`TotalAt` |
+| `PESCross.pes67_ctx`、`PESCross.pes67_ctx_cross` | 两个局部合同加跨组件意图合同 ⇒ `c_ctx`；只有局部合同不够 | `LCtxD`、`LCtxR`、`XIntent` |
+| `PESCross.pes67_hv`、`PESCross.pes67_hv_not_local` | `c_hv` 等价于验证器对首部解析的精化；不是验证器单独的性质 | — |
+| `PESTrans.pes66`、`PESTrans.pes66_pos` | ES 完整缓冲路径的每个派发对应翻译器 Profile 在来源消息上的一步观察；正实例 | 可达执行 |
+| `PESTrans.pes66_gap` | 已有执行派发了翻译器 Profile 拒绝的请求 | — |
+| `PESMigrate.pes69`、`PESMigrate.pes69_final` | 组件合同、Profile 前提与其余 7 项 ES 字段 ⇒ `E2EContracts` 与 ES-FINAL 的全部四项结论 | 见 PES69 |
+
 ## 36. Profile 3.0 P3-III-C1-B（P371–P380）
 
 见 [`p3-v8.md`](p3-v8.md)。

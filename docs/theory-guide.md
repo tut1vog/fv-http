@@ -96,6 +96,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 有状态写出方与双端执行 | `PESJoint.WSContract`、`PESJoint.WOut`、`PESJoint.JExec`、`PESJoint.Hist`、`PESJoint.WHist`、`PESJoint.Attr` | 写出方是输入由环境提供的 P3 对象；契约要求可达状态的每个输出在 `oeq` 下属于 `Lw`；双端执行的写出与中止各是写出方的一次迁移，记录输入与输出；`Hist` 说已发送写出就是这些输出（或去掉被中止的最后一个），`WHist` 说写出方状态是在记录输入上实际运行到的状态 |
 
 | 外部观察与系统契约 | `PESObs.xo`、`PESObs.ohist`、`PESObs.SysC`、`PESObs.Guar`、`PESObs.Causal` | 外部观察是写出方取得的输入、提交、两端关闭；`ohist` 由执行前后状态逐步计算；`SysC` 是写出方契约、读取方合同与相容条件；`Guar` 与 `Causal` 只引用观察中的输入与提交 |
+
+| 编解码 Profile 与 ES 参数 | `PESCodec.ProjEnc`、`PESCodec.ProjDec`、`PESCodec.EncInit`、`PESCodec.DecInit`、`PESMigrate.CodecContracts`、`PESCross.XIntent`、`PESCross.HvRefines` | `ProjEnc`、`ProjDec` 把 Profile 的每一步映到 ES 函数的一步（只给出可靠性）；`EncInit`、`DecInit` 是两端各自从参考初始表开始；`CodecContracts` 是 P3-III-C1 的编码器、解码器组件合同加两个初始事实；`XIntent` 是派发方与读取方之间的跨组件意图合同；`HvRefines` 是前端验证器对首部解析的精化 |
 | 有状态 Profile（P3） | `P3Core.SP`、`P3Core.Obs`、`P3Core.Stateless`、`P3Embed.iota2` | 状态、初始状态集合、迁移关系；观察是输入到输出序列，不含状态；观察上无状态当且仅当观察是首输出的自由迭代；v2 对象嵌入为单状态对象 |
 | P3 行为精化 | `P3Refine.ObsLe`、`P3Refine.PObsLe`、`P3Refine.VisSim`、`P3RefineH.ObsLeBy` | 完整观察包含；前缀观察包含（约束不终止的执行）；保持事件的模拟，推出前缀包含；按迹关系（如 `TLe`）放宽的包含，v2 的精化保持在这一层 |
 | P3 增量输入 | `P3Inc.IStep`、`P3Inc.IObs`、`P3Inc.IStable`、`P3LifeBridge.inc_to_life` | 分段到达、读取、拒绝、等待中结束；观察取视图（不含剩余字节）；增量契约：接受与拒绝在追加后保持，此时增量观察与完整输入观察相等；与 `ImplLifecycle.lstep` 的对应 |
@@ -262,6 +264,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 4. [`p3-v3.md`](p3-v3.md)：P3-II-B 阶段报告。P321 是已有增量语义的审计，P325 是完整与增量观察的包含方向，P326 是分段一致性的条件与反例，P329 是与 `lstep` 的对应；`theories/P3Inc.v` 是增量语义，`implementations/nginx/bridge/P3LifeBridge.v` 是桥接。
 9. [`pes-v6.md`](pes-v6.md)：PES-III-B。PES52 是内部、接口与外部事件的区分，PES54 是投影保留与隐藏的信息，PES55 是可靠性，PES56 是非唯一性与可辨识条件，PES57 是策略假设与组件合同的分层，PES59 是统一入口。代码在 `theories/PESObs.v`。
 5. [`p3-v4.md`](p3-v4.md)：P3-II-C 阶段报告。P3-F02 是四种确定性，P333–P335 是三档稳定性与两个反例，P336 是增量观察保持，P337–P339 是契约提升、`SLe` 对应与嵌入保守性；`theories/P3Stable.v` 的稳定性定义与 PES 线程共用。
+10. [`pes-v7.md`](pes-v7.md)：PES-III-C1。PES61 是 16 项字段与 P3 对象的重新审计，PES63、PES64 是编解码同步合同由组件合同推出及其适用域，PES65、PES67 是 `c_info`、`c_ctx`、`c_hv` 的归属，PES66 是翻译器与 ES 路径的对应与差异，PES68 是精化下的保持，PES69 是统一合同迁移定理，PES70 是来源矩阵。代码在 `theories/PESCodec.v`、`theories/PESCross.v`、`theories/PESTrans.v`、`theories/PESMigrate.v`。
 6. [`p3-v5.md`](p3-v5.md)：P3-III-A 阶段报告。P3-F03 是前缀精化的三种可能，P341 是已有组合机制的审计，P345 是重建与状态封装，P347 是哪些精化可组合；`theories/P3Compose.v` 是协议无关的组合，`theories/P3PContract.v` 是 HTTP 实例上的前缀契约。
 7. [`p3-composition-audit.md`](p3-composition-audit.md) 与 [`p3-f001-review.md`](p3-f001-review.md)：组合定理的适用范围（矩阵、前提、证明义务、能支持的系统声明）与 F001 专项审查（对象比较、覆盖层次、契约差异、责任边界、证据地位、G1–G4 评价）；辅助引理在 `theories/P3Audit.v`。两份独立报告与 PES 线报告的联合归档见 [`f001-joint-review.md`](f001-joint-review.md)。
 8. [`p3-v6.md`](p3-v6.md)：P3-III-B 阶段报告。P351 是现有契约与证据等级的审计，P352、P353 是适用范围与三种满足关系，P355 是分解合同，P357 是系统精化定理，P359 是实例与独立性，P360 是系统 Profile 契约与证据义务的汇总。
