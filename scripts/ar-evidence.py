@@ -98,7 +98,8 @@ KEYS = {
     "life":      ({"status", "history"}, {"superseded_by"}),
     "relation":  ({"claim", "relation", "basis"}, {"ev_result", "note"}),
     "conflict":  ({"id", "claim", "evidence", "explanation", "resolution", "source"}, {"reading"}),
-    "derivation": ({"from", "basis", "conditions"}, set()),
+    "derivation": ({"from", "basis", "conditions"}, {"discharged"}),
+    "discharge": ({"condition", "by", "basis"}, set()),
 }
 
 
@@ -315,7 +316,30 @@ class Registry:
         st = self.statuses()
         self.check_ev_consistency(st)
         self.check_conflict_readings(st)
+        self.check_discharges(st)
         return self
+
+    def discharge_basis_ok(self, by, st, condition=None):
+        """A condition may leave a derivation only on a current basis: a
+        claim that is SUPPORTED now and, when the condition names an
+        assumption, is that assumption's claim (AR-F07).  A discharged
+        condition so never weakens the derived grade."""
+        c = self.claims.get(by)
+        if c is None or st.get(by, {}).get("status") != "SUPPORTED":
+            return False
+        return not (str(condition or "").startswith("A:") and c.get("assumption") != condition)
+
+    def discharges(self):
+        return [(c["id"], d["from"], x) for c in self.claims.values() for d in c.get("derived_from", []) if isinstance(d, dict)
+                for x in d.get("discharged", []) if isinstance(x, dict)]
+
+    def check_discharges(self, st):
+        for cid, frm, x in self.discharges():
+            if x.get("by") in self.claims and not self.discharge_basis_ok(x["by"], st, x.get("condition")):
+                self.err(f"{cid}.derived_from({frm})", f"condition '{x.get('condition')}' is discharged by '{x['by']}', "
+                         f"which is {st.get(x['by'], {}).get('status')}"
+                         + (f" or is not the claim of {x.get('condition')}" if str(x.get("condition")).startswith("A:") else "")
+                         + ": a discharge needs that claim SUPPORTED now; restore the condition")
 
     def check_conflict_readings(self, st):
         """AR-F05: a conflict's reading is what its explanation concluded
@@ -365,6 +389,16 @@ class Registry:
             for cond in d["conditions"]:
                 if str(cond).startswith("A:") and self.sem_nodes.get(cond, {}).get("kind") != "ASSUMPTION":
                     self.err(ww, f"condition '{cond}' is not an ASSUMPTION of {SEMANTIC}")
+            for j, x in enumerate(d.get("discharged", [])):
+                wx = f"{ww}.discharged[{j}]"
+                if not self.keys(wx, x, "discharge"):
+                    continue
+                if x["condition"] in d["conditions"]:
+                    self.err(wx, f"condition '{x['condition']}' is both kept and discharged")
+                if x["by"] not in self.claims:
+                    self.err(wx, f"discharge basis '{x['by']}' is not a claim")
+                if not str(x["basis"]).strip():
+                    self.err(wx, "a discharge needs a stated basis")
 
     def check_evidence(self, e):
         w = e["id"]
