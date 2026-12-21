@@ -43,7 +43,8 @@ SEVERITY = ["FAIL", "REVIEW", "INFO"]
 STRONG = {"compile": {"PASSED"}, "kernel": {"CHECKED"}, "assumptions": {"CLOSED", "AXIOMS"}}
 CLAIM_RANK = {"SUPPORTED": 3, "SINGLE_SOURCE": 2, "NOT_INDEPENDENT": 1, "CONDITIONAL": 1}
 REFINES_RANK = {"PROVED": 2, "CONDITIONAL": 1, "UNKNOWN": 0}
-DOCS_REF = ["docs/ar-i.md", "docs/ar-ii.md", "docs/ar-iii.md", "docs/ar-iv.md", "docs/asset-registry.md", "docs/entry/ar.md"]
+DOCS_REF = ["docs/ar-i.md", "docs/ar-ii.md", "docs/ar-iii.md", "docs/ar-iv.md", "docs/ar-final.md", "docs/ar-interface.md",
+            "docs/ar-maintenance.md", "docs/asset-registry.md", "docs/entry/ar.md"]
 CORR_CLASSES = ("IMPL_CORRESPONDENCE", "EXTERNAL_EVIDENCE")
 
 
@@ -143,6 +144,9 @@ def snapshot(root):
         conflicts = {k: {"claim": v.get("claim"), "evidence": v.get("evidence", []), "resolution": v.get("resolution"),
                          "reading": v.get("reading")} for k, v in R.conflicts.items()}
     out["claims"], out["evidence"], out["conflicts"] = claims, evidence, conflicts
+    cp = os.path.join(root, "registry/conclusions.json")
+    out["conclusions"] = sorted(c["id"] for c in json.load(open(cp, encoding="utf-8")).get("conclusions", [])
+                                if isinstance(c, dict) and "id" in c) if os.path.exists(cp) else []
     out["ci_objects"] = {str(j): [f for f, _ in r.get("object", {}).get("files", [])] for j, r in g.ci.items()}
     out["semantic_sources"] = sorted({n.get("source", {}).get("path") for n in g.sem.get("nodes", [])}
                                      | {x.get("source", {}).get("path") for x in g.sem.get("edges", [])} - {None})
@@ -227,6 +231,7 @@ ID_PATTERNS = [
     (re.compile(r"\b(ARCL-[A-Z0-9]+(?:-[A-Z0-9]+)*)\b"), "claims", "claim"),
     (re.compile(r"`(A:[A-Z0-9]+(?:-[A-Z0-9]+)*)`"), "assumptions", "assumption node"),
     (re.compile(r"\b(CONF-\d{2})\b"), "conflicts", "conflict"),
+    (re.compile(r"\b(ARCN-[A-Z]+-\d{2})\b"), "conclusions", "conclusion record"),
 ]
 LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
 IGNORE_IDS = {"AR-IMPL-0999", "AR-HTTP-9999"}           # used in the docs as examples of a missing id
@@ -236,12 +241,14 @@ def references(s):
     """AR34: registry ids and relative links in the AR documents resolve."""
     root, F = s["root"], []
     known = {"assets": set(s["assets"]), "evidence": set(s["evidence"]), "claims": set(s["claims"]),
-             "assumptions": set(s["assumptions"]), "conflicts": set(s["conflicts"])}
+             "assumptions": set(s["assumptions"]), "conflicts": set(s["conflicts"]), "conclusions": set(s.get("conclusions", []))}
     for doc in DOCS_REF:
         p = os.path.join(root, doc)
         if not os.path.exists(p):
             continue
         text = open(p, encoding="utf-8").read()
+        # the audit region of docs/ar-final.md quotes findings, which would cite themselves
+        text = re.sub(r"<!-- ar-final:audit -->.*?<!-- /ar-final:audit -->", "", text, flags=re.S)
         for rx, kind, label in ID_PATTERNS:
             for m in sorted(set(rx.findall(text))):
                 if m not in known[kind] and m not in IGNORE_IDS:

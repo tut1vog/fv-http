@@ -15,6 +15,8 @@
 | [`registry/graph/semantic.json`](../registry/graph/semantic.json) | 依赖图的语义层（AR-II）：外部对象、未证明的假设及其边，每项引用已有文档原文 | 人工；`scripts/ar-graph.py check` 核对 |
 | [`registry/evidence/external.json`](../registry/evidence/external.json) | 外部证据登记表（AR-III）：来源、解释、分层主张、证据（引用与内容指纹、适用性、可复现性、生命周期、对主张的关系）、冲突 | 人工；`scripts/ar-evidence.py check` 核对，`pin` 只填指纹 |
 | [`registry/graph/trust-base.json`](../registry/graph/trust-base.json) | 每条资产的八个问题的机器答案（AR-II） | `scripts/ar-graph.py write` 生成，不手改 |
+| [`registry/conclusions.json`](../registry/conclusions.json) | 四类研究结论（Profile 表达能力、Profile 实现一致性、ES 适用性、SD 安全性质）的登记，不含级别（AR-FINAL） | 人工；`scripts/ar-final.py check` 核对并计算级别 |
+| [`registry/interface.json`](../registry/interface.json) | 消费接口 ar/1 的清单：命令与输出键、编号格式、登记文件的 schema（AR-F12） | 人工；同一主版本内只增不减，`ar-final.py compat` 核对 |
 | `scripts/ar_rocq.py` | Rocq 源码扫描：分句、Section/Module 跟踪、声明定位、陈述的机械读法 | — |
 | `scripts/ar-check.py` | 一致性检查与覆盖率报告（`--report`） | — |
 | `scripts/test_ar_check.py` | 正常数据通过、故意破坏的数据被拒绝的回归测试 | — |
@@ -24,8 +26,10 @@
 | `scripts/ar-ci.py` | CI 作业记录的采集与复核 | — |
 | `scripts/ar-graph.py`、`scripts/test_ar_graph.py` | 依赖图、可信基摘要、统计表（`check` / `write` / `explain`）及其回归测试，见 [`ar-ii.md`](ar-ii.md) | — |
 | `scripts/ar-evidence.py`、`scripts/test_ar_evidence.py` | 证据登记表的校验、主张状态与独立性计算、盘点与生成表（`check` / `write` / `explain` / `pin`）及其回归测试，见 [`ar-iii.md`](ar-iii.md) | — |
+| `scripts/ar-delta.py`、`scripts/test_ar_delta.py` | 全局一致性、变更影响、可信状态比较与 PR 门禁及其回归测试，见 [`ar-iv.md`](ar-iv.md) | — |
+| `scripts/ar-final.py`、`scripts/ar-query.py`、`scripts/test_ar_final.py` | 四阶段联合审计与追溯、历史回放、证据边界、结论登记、接口兼容（`ar-final.py`），冻结的消费接口（`ar-query.py`）及其测试，见 [`ar-final.md`](ar-final.md)、[`ar-interface.md`](ar-interface.md)、[`ar-maintenance.md`](ar-maintenance.md) | — |
 
-`make check-ar` 运行校验器、依赖图校验与两组回归测试；它们只用 Python 标准库，不需要 Rocq。CI 的 `asset-registry` 任务运行同样的命令，并用 `ar-ci.py check` 向 GitHub API 复核 CI 作业记录；`audit` 任务中的 `ar-collect.py --check` 用 Rocq 重新采集机器证据，与登记的证据文件比较。
+`make check-ar` 运行各阶段的校验器与五组回归测试；它们只用 Python 标准库，不需要 Rocq。CI 的 `asset-registry` 任务运行同样的命令，并用 `ar-ci.py check` 向 GitHub API 复核 CI 作业记录；`audit` 任务中的 `ar-collect.py --check` 用 Rocq 重新采集机器证据，与登记的证据文件比较。
 
 ## 1. 单一事实来源原则
 

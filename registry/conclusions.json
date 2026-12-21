@@ -1,0 +1,91 @@
+{
+ "schema": "ar-conclusions/1",
+ "note": "AR-FINAL：四类研究结论的登记，人工维护。对应关系由 P3、PES 与主线建立，AR 只登记与审计；级别一律由 scripts/ar-final.py 从资产、精化边、主张与证据计算，不在这里声明。见 docs/ar-final.md 第 5 节。",
+ "kinds": {
+  "PROFILE_EXPRESSIVENESS": "Profile 表达能力：模型能够描述哪些行为，以及描述的范围（describes、limits）",
+  "PROFILE_CONFORMANCE": "Profile 实现一致性：某个实现满足某个 Profile 的依据，证明（REFINES 边）或外部假设（basis）",
+  "ES_APPLICABILITY": "ES 执行语义适用性：执行合同、环境假设与观察边界（contract、environment、observation）",
+  "SD_SECURITY": "SD 安全性质：安全命题、成立条件与依赖关系（property；条件与依赖由资产计算）"
+ },
+ "conclusions": [
+  {
+   "id": "ARCN-EXPR-01",
+   "kind": "PROFILE_EXPRESSIVENESS",
+   "text": "Profile v1 的辨识、代数、覆盖、抽象与界限五项基线性质",
+   "assets": ["AR-PROF-0001"],
+   "describes": ["V1Identification", "V1Algebra", "V1Coverage", "V1Abstraction", "V1Limits"],
+   "limits": ["只描述 HTTP/1.1 已形式化片段（A:RFC-FIDELITY）", "ARCL-PG-MODEL-COVERS-CVE"]
+  },
+  {
+   "id": "ARCN-EXPR-02",
+   "kind": "PROFILE_EXPRESSIVENESS",
+   "text": "候选推断：在候选类与表示关系下，观察推出候选 profile",
+   "assets": ["AR-PROF-0002"],
+   "describes": ["Cand H E p：由观察 E 推断 profile 候选"],
+   "limits": ["AR-PROF-0002#t2"]
+  },
+  {
+   "id": "ARCN-CONF-01",
+   "kind": "PROFILE_CONFORMANCE",
+   "text": "nginx 1.31.10 请求行解析符合 NgxRL profile",
+   "implementation": "nginx 1.31.10 ngx_http_parse_request_line",
+   "profile": "FvHttp.NgxReqLine.NgxRL",
+   "assets": ["AR-IMPL-0001", "AR-IMPL-0002", "AR-IMPL-0004"],
+   "basis": [
+    {"refines": "X:nginx-1.31.10:parse_request_line -> NginxFV.SpecRequestLine.parse"},
+    {"refines": "NginxFV.SpecRequestLine.parse -> FvHttp.NgxReqLine.ngx_reqline"},
+    {"refines": "FvHttp.NgxReqLine.ngx_reqline -> FvHttp.NgxReqLine.NgxRL"},
+    {"claim": "ARCL-NGX-C-REFINES-SPEC"}
+   ]
+  },
+  {
+   "id": "ARCN-CONF-02",
+   "kind": "PROFILE_CONFORMANCE",
+   "text": "真实 Apache 写出器属于 ap_front 写出类",
+   "implementation": "Apache httpd 写出器",
+   "profile": "ap_front",
+   "assets": ["AR-COMP-0002"],
+   "basis": [{"assumption": "A:AP-WRITER-CLASS"}]
+  },
+  {
+   "id": "ARCN-ES-01",
+   "kind": "ES_APPLICABILITY",
+   "text": "异步执行可由同步执行模拟（es_sim）",
+   "assets": ["AR-ES-0001"],
+   "contract": ["AR-ES-0001#t0"],
+   "environment": ["AR-ES-0001#t1"],
+   "observation": ["A:OBSERVATION-SOURCE"]
+  },
+  {
+   "id": "ARCN-ES-02",
+   "kind": "ES_APPLICABILITY",
+   "text": "带中止的运行中，后端收到的是转发流的前缀（es_x_received）",
+   "assets": ["AR-ES-0002"],
+   "contract": ["AR-ES-0002#t0"],
+   "environment": ["AR-ES-0002#t1", "AR-ES-0002#t2"],
+   "observation": ["A:OBSERVATION-SOURCE"]
+  },
+  {
+   "id": "ARCN-SD-01",
+   "kind": "SD_SECURITY",
+   "text": "消息违例当且仅当不无走私（smuggling_iff）",
+   "property": "MsgViolation cs ce me <-> ~ SmugglingFree cs ce me",
+   "assets": ["AR-SD-0001"]
+  },
+  {
+   "id": "ARCN-SD-02",
+   "kind": "SD_SECURITY",
+   "text": "H1 全链无走私（h1_chain_full）",
+   "property": "端到端 H1 处理链无走私",
+   "assets": ["AR-COMP-0003"]
+  },
+  {
+   "id": "ARCN-SD-03",
+   "kind": "SD_SECURITY",
+   "text": "nginx 实现状态机上的无走私（impl_no_smuggle），应用到真实 nginx 经 ARCN-CONF-01",
+   "property": "可达状态下读出的第 i 条请求被如实转发",
+   "assets": ["AR-IMPL-0003"],
+   "applies_via": ["ARCN-CONF-01"]
+  }
+ ]
+}

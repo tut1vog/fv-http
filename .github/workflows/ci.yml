@@ -176,7 +176,7 @@ jobs:
   # with Rocq in the audit job (scripts/ar-collect.py --check).
   asset-registry:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -214,6 +214,13 @@ jobs:
           if-no-files-found: ignore
       - name: Change-audit regression tests (combined changes, propagation, gate classes)
         run: python3 scripts/test_ar_delta.py
+      - name: Joint audit of the four stages, conclusion records, consumer interface, generated report (AR-FINAL)
+        run: python3 scripts/ar-final.py check
+      - name: Consumer interface ar/1 compatibility against the base branch (AR-F12)
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/ar-final.py compat --base "origin/${{ github.base_ref }}"
+      - name: AR-FINAL regression tests (status properties, joint audit, interface, history replays)
+        run: python3 scripts/test_ar_final.py
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:
