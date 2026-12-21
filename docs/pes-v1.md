@@ -137,6 +137,34 @@ PES-I 是这条研究线的第一阶段：先审计现有理论（Profile v1/v2�
 
 合计：PROFILE 2、MIXED 2、COMPOSITION 5、EXECUTION 1、ENVIRONMENT 1、UNKNOWN 5。
 
+### PES-F01：合同自身的证明状态与 Profile 推导状态分开
+
+上表的「分类」只说明合同涉及哪些层次；其中的 UNKNOWN 只表示**尚未建立从 Profile 推出该合同的对应**，不表示合同本身没有证明。下表把两件事分成两个维度（PES-F01 更正）。
+
+- 合同自身的证明状态：**一般定理**（对一类参数证明）、**已有实例**（在某个具体参数上证明，主要是 `ESE2EWitness.contracts` 所用的 HTTP 参考实例）、**开放**（没有任何证明）。
+- Profile 推导状态：**已证明**（只用 Profile 前提）、**条件证明**（Profile 前提加显式的组合前提）、**尚未建立**、**已证明不可推出**（目前没有这一类）。
+
+| # | 字段 | 分类 | 合同自身的证明状态 | Profile 推导状态 |
+| --- | --- | --- | --- | --- |
+| 1 | `c_sy_init` | COMPOSITION | 已有实例：`ESXSyncWitness.hsy_init`（一项动态表） | 尚未建立（Profile 中没有编解码对象） |
+| 2 | `c_sy_step` | COMPOSITION | 已有实例：`ESXSyncWitness.hsy_step` | 尚未建立（需要有状态的两端描述） |
+| 3 | `c_info` | ENVIRONMENT | 已有实例：定义相等 | 尚未建立（客户端是环境） |
+| 4 | `c_faithful` | MIXED | 一般定理：`CompInst.spec_view_faithful`（任意 RFC profile、`qw_ok` 写出） | 条件证明：`PESH1.pes_faithful`（加 `CompatB`）；PES-II-A 起 `CompatB` 可由写出方契约推出（`PESWriter.compat_of_components`），对 `qw_ok` 写出方无条件（`PESWriter.compat_rfc_writer`） |
+| 5 | `c_stable` | PROFILE | 一般定理：`PESH1.pes_stable`（任意良构实现） | 已证明：`PESH1.pes_stable` |
+| 6 | `c_online` | COMPOSITION | 已有实例：`ESBytesRFC.rfc_online`（RFC 写方与参考读方） | 尚未建立（Profile 没有响应方向） |
+| 7 | `c_ctx` | COMPOSITION | 已有实例：`ESXHttp.hx_hcx` | 尚未建立 |
+| 8 | `c_mono` | UNKNOWN | 一般定理：`ESStream.hdet_contract`（首部决定的翻译）；实例 `ESStreamLifeH2.contract2` | 尚未建立（Profile 没有翻译器对象） |
+| 9 | `c_prefix` | UNKNOWN | 一般定理：`ESStream.hdet_contract`；实例 `ESStreamLifeH2.contract2`；反例 `ESStreamH2.base_not_prefixc` | 尚未建立 |
+| 10 | `c_fin` | UNKNOWN | 已有实例：`ESStreamLifeH2.fin2_ok` | 尚未建立 |
+| 11 | `c_iv` | UNKNOWN | 已有实例：`ESStreamLifeH2.iv2_sound` | 尚未建立（需要部分输入与历史） |
+| 12 | `c_lim` | EXECUTION | 已有实例：`ESStreamLifeH2.lim2_ok` | 尚未建立（执行策略的参数） |
+| 13 | `c_faith` | MIXED | 已有实例：`ESStreamLifeH2.faith2`；条件一般定理 `PESH1.pes_faith` | 条件证明：`PESH1.pes_faith`（加 `CompatB` 与翻译输出落在 `L` 中） |
+| 14 | `c_stab` | PROFILE | 一般定理：`PESH1.pes_stab` | 已证明：`PESH1.pes_stab` |
+| 15 | `c_ef` | UNKNOWN | 已有实例：`ESStreamRespH2.efc2` | 尚未建立（Profile 没有响应方向） |
+| 16 | `c_hv` | COMPOSITION | 已有实例：`ESXStreamWitness.hvc2` | 尚未建立 |
+
+合同自身：一般定理 6 项（4、5、8、9、13 的条件形式、14），其余 10 项都有 HTTP 参考实例，没有开放项。Profile 推导：已证明 2 项、条件证明 2 项、尚未建立 12 项、已证明不可推出 0 项。「尚未建立」的 12 项中，当前的 Profile 前提（`PContract`、`CompatB`）根本不涉及这些合同的参数，所以在现有前提形状下不可能推出；但这不是“已证明不可推出”，扩展 Profile（P3）之后结论可能改变。
+
 `PESContracts.pes06_contracts` 把第 4、5、13、14 项替换为 Profile 前提：后端读取器取 `PESH1.impl_mr I`，只要 `PContract I b`、`CompatB b L`、翻译输出落在 `L` 中，再加上其余 12 项，就得到完整的 `E2EContracts`；`PESContracts.pes06_es_final` 接着得到 `ESFinal.es_final` 的结论。这是 Profile → ES 合同迁移的第一个实例，不是全部。
 
 **UNKNOWN 与 COMPOSITION 的共同特征。** 第 1、2、8–11、15、16 项都描述 HTTP/1.1 请求接收方以外的行为：编解码器、流式翻译器、增量验证器、提前响应。其中第 2、11 项明确依赖历史（动态表、已收前缀）。这些是 P3 需要表达、而 Profile v2 无法表达的对象。

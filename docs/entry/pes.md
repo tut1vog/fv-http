@@ -2,7 +2,7 @@
      scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1150 -->
-- **Profile、执行与走私定义的对应（PES）。** 研究在什么条件下可以从一个实现的 Profile 严格推出它参与的系统满足 SD 安全性质。PES-I（[`docs/pes-v1.md`](pes-v1.md)）审计了 Profile v1/v2、ES、SD、IL、IP 之间已有的对应，并在单跳 HTTP/1.1 模型中证明了第一条统一定理：后端实现满足 Profile v1 实现契约且良构、前端写出语言与 profile 上界相容（`PESH1.CompatB`）时，任意执行都满足 SD v1.0 的边界结论（`PESH1.pes09_h1`）；Profile v2 扩展契约的版本另需残差读取器在残差类上同读（`PESH1.pes09_ext`）。相容前提不能去掉（`PESH1.contract_not_compat`），结论只是安全性质（`PESH1.pes_vacuous`）。`ESE2E.E2EContracts` 的 16 项合同中只有 4 项能由 Profile 契约推出（`PESContracts.pes06_contracts`），其余 12 项属于组合、执行、环境或尚无对应，构成 Profile 3.0 的表达能力需求。
+- **Profile、执行与走私定义的对应（PES）。** 研究在什么条件下可以从一个实现的 Profile 严格推出它参与的系统满足 SD 安全性质。PES-I（[`docs/pes-v1.md`](pes-v1.md)）审计了 Profile v1/v2、ES、SD、IL、IP 之间已有的对应，并在单跳 HTTP/1.1 模型中证明了第一条统一定理：后端实现满足 Profile v1 实现契约且良构、前端写出语言与 profile 上界相容（`PESH1.CompatB`）时，任意执行都满足 SD v1.0 的边界结论（`PESH1.pes09_h1`）；Profile v2 扩展契约的版本另需残差读取器在残差类上同读（`PESH1.pes09_ext`）。相容前提不能去掉（`PESH1.contract_not_compat`），结论只是安全性质（`PESH1.pes_vacuous`）。`ESE2E.E2EContracts` 的 16 项合同中只有 4 项能由 Profile 契约推出（`PESContracts.pes06_contracts`），其余 12 项属于组合、执行、环境或尚无对应，构成 Profile 3.0 的表达能力需求（这 12 项合同本身都有 HTTP 参考实例或一般定理，缺的只是从 Profile 推出的桥）。PES-II-A（[`docs/pes-v2.md`](pes-v2.md)）把前端也作为有契约的组件：前端实现的输出落在写出规范内、后端满足 Profile 契约、两个规范相容时，双组件执行 SD 安全，且每个提交都是前端在同一序号输入上的输出（`PESWriter.pes18`）；写出规范是发送方的 `qw_ok` 时相容条件对每个 profile 上界都成立而消失（`PESWriter.pes18_rfc`），Pingora 前端模型是实例（`PESWriter.pes19_pingora`）；两个组件各自满足契约并不保证相容（`PESWriter.compat_independent`）。
 
 <!-- entry results-proved 1250 -->
 - PES01–PES10（PES-I）：Profile 实现契约到 SD 边界安全的单跳统一定理；
@@ -10,11 +10,14 @@
 <!-- entry roadmap-done 1850 -->
 | Profile–执行–走私对应 PES-I（PES01–PES10） | 完成：Profile、ES、SD 接口审计；已有桥接盘点；类型与投影对应表；`E2EContracts` 16 项合同的分类（PROFILE 2、MIXED 2、COMPOSITION 5、EXECUTION 1、ENVIRONMENT 1、UNKNOWN 5）；执行历史到 SD 观察的映射及其适用域；定理状态审计；单跳 HTTP/1.1 统一定理 `pes09_h1`、`pes09_ext` 及边界；P3 所需的最小表达能力清单。没有修改任何冻结定义 | [`pes-v1.md`](pes-v1.md) |
 
+<!-- entry roadmap-done 1860 -->
+| Profile–执行–走私对应 PES-II-A（PES11–PES20，PES-F01） | 完成：PES06 分成合同自身证明状态与 Profile 推导状态两个维度；写出方模型审计；写出方语言投影与带输入记录的双组件执行；写出方契约 = 语言上界（`oeq` 下）；规范层面的组合关系 `CompatB`；由组件条件推出相容，`qw_ok`、`RecvL` 规范下自动成立；缩小写出语言与接收方精化下的保持；双组件统一定理 `pes18`；Pingora 前端实例与相容独立性见证 | [`pes-v2.md`](pes-v2.md) |
+
 <!-- entry roadmap-coverage 2550 -->
-| Profile–执行–走私对应 PES-II 及以后 | Profile → ES 合同迁移（PES06 中的 UNKNOWN 与 COMPOSITION 项，依赖 P3）；连接池推广（PES-O1）；ES350 路径的 SD 观察投影（PES-O2）；写出方表述的相容条件（PES-O3）；相容条件的必要性（PES-O5） | [`pes-v1.md`](pes-v1.md) PES10 |
+| Profile–执行–走私对应 PES-II-B 及以后 | 有状态读取器合同（PES-II-B）；P3 到 ES 的统一迁移；Profile → ES 合同迁移（PES06 中尚未建立的 12 项，依赖 P3）；偏差写方的相容（PES-O3 剩余部分）、写出方 Profile（PES-O8）、前端读取侧（PES-O9）、相容条件的最弱性（PES-O5、PES-O10）；连接池（PES-O1）与 ES350 的 SD 观察投影（PES-O2）放到后续阶段 | [`pes-v1.md`](pes-v1.md) PES10、[`pes-v2.md`](pes-v2.md) PES20 |
 
 <!-- entry limitations-scope 2960 -->
-| PES-I | 统一定理只在单跳 HTTP/1.1 请求方向（`CompTrace`）中成立：一个前端、一条连接、一个后端；相容条件 `CompatB` 是组合前提，不由任何 Profile 推出；`E2EContracts` 中 12 项合同不能由现有 Profile 推出；ES350 路径没有到 SD 观察的投影；模型中的实现 `I` 与真实程序的一致性是外部义务（O9） | [`pes-v1.md`](pes-v1.md) PES08、PES10 |
+| PES-I、PES-II-A | 统一定理只在单跳 HTTP/1.1 请求方向（`CompTrace`）中成立：一个前端、一条连接、一个后端；相容条件 `CompatB` 是两个规范之间的组合前提，只对 `qw_ok`、`RecvL` 写出规范证明了自动成立；写出方没有参数化的 Profile，写出方契约只是语言上界；`E2EContracts` 中 12 项合同不能由现有 Profile 推出；ES350 路径没有到 SD 观察的投影；模型中的实现 `I` 与真实程序的一致性是外部义务（O9） | [`pes-v1.md`](pes-v1.md) PES08、PES10 |
 
 <!-- entry architecture-graph 2250 -->
     PES["Profile–执行–走私对应 PES<br/>接口与桥接审计、合同分类、单跳统一定理"] -->|已证：pes09_h1、pes09_ext、pes06_contracts（复用 ILSD、CompTrace、ESE2E）| H
@@ -22,6 +25,7 @@
 
 <!-- entry architecture-relations 6850 -->
 | Profile 实现契约 → ES 读取器合同 → SD 边界安全（单跳 HTTP/1.1） | 已证（条件：良构、相容条件 `CompatB`）；相容条件不能去掉 | `PESH1.pes09_h1`、`PESH1.pes09_ext`、`PESH1.pes_faithful`、`PESH1.pes_stable`、`PESH1.contract_not_compat` | PES-I：Profile v1/v2 的实现契约（可靠方向，实现可以拒绝或等待）在前端写出语言与 profile 上界相容时推出 `faithful_tr` 与 `NoDiscard`，良构性推出 `accept_stable`，再经 `ILSD.sd_safe_me` 得到 SD 结论，见 [`pes-v1.md`](pes-v1.md) PES09 |
+| 写出方契约 + 读取方 Profile 契约 → SD 边界安全（双组件，单连接 HTTP/1.1） | 已证（条件：两个规范相容；`qw_ok`、`RecvL` 规范下无条件） | `PESWriter.pes18`、`PESWriter.pes18_rfc`、`PESWriter.compat_of_components`、`PESWriter.compat_independent` | PES-II-A：执行中的写出都是前端实现在已记录输入上的输出；结论包含每个提交来自同一序号输入上的前端输出，见 [`pes-v2.md`](pes-v2.md) |
 | Profile 实现契约 → ES350 合同记录 | 已证 4/16 项；其余 12 项为组合、执行、环境或 UNKNOWN | `PESContracts.pes06_contracts`、`PESH1.pes_faith`、`PESH1.pes_stab` | 后端请求读取器的四项合同由 Profile 推出，编解码、响应方向、流式翻译与验证的合同不能由现有 Profile 推出，见 [`pes-v1.md`](pes-v1.md) PES06 |
 
 <!-- entry guide-concepts 5950 -->
@@ -40,6 +44,9 @@
 
 <!-- entry guide-paths 7930 -->
 3. `theories/PESContracts.v`：`E2EContracts` 中由 Profile 推出的四项与 `pes06_contracts`。
+
+<!-- entry guide-paths 7940 -->
+4. [`pes-v2.md`](pes-v2.md)：PES-II-A。PES13 是写出方契约，PES14、PES15 是规范层面的相容关系及其由组件条件推出，PES18 是双组件统一定理，PES19 是非空实例与前提审计。代码在 `theories/PESWriter.v`。
 
 <!-- entry theorems-lines 2800 -->
 
@@ -60,3 +67,22 @@
 | `PESH1.pes_faith`、`PESH1.pes_stab` | 流式后端合同 `Faith`、`Stab` | 同 `pes_faithful`，翻译的合法输出是 `L` 中的写出 |
 | `PESContracts.pes06_contracts` | `E2EContracts` 由 Profile 前提与其余 12 项合同得到 | 同上 |
 | `PESContracts.pes06_es_final` | 两条路径的每个可达状态 `EndToEndSafe`（`ESFinal.es_final`），后端读取器是实现 `I` | 同上 |
+
+<!-- entry theorems-lines 2810 -->
+
+## 27. Profile–执行–走私对应 PES-II-A（PES11–PES20）
+
+见 [`pes-v2.md`](pes-v2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESWriter.exec_inputs` | 写出属于前端语言的执行都可以补上逐项输入记录 | — |
+| `PESWriter.wcontract_iff` | 写出方契约恰是语言上界 `WLang F ⊆ Sat Lw` | — |
+| `PESWriter.compatB_sat`、`PESWriter.compat_of_components` | 相容在 `oeq` 下闭合；写出方契约与规范相容推出实现语言相容 | — |
+| `PESWriter.compat_rfc_writer`、`PESWriter.compat_recv_writer` | 写出规范为 `qw_ok` 或 `RecvL` 时与每个 profile 上界相容 | — |
+| `PESWriter.compatB_antitone`、`PESWriter.compatB_below`、`PESWriter.compatB_lenient` | 缩小写出语言、收紧读取方上界都保持相容；在 `lenient` 相容即处处相容 | — |
+| `PESWriter.pcontract_up`、`PESWriter.contract_refine` | 放宽上界、接受更少而读法相同的实现都保持读取方契约 | — |
+| `PESWriter.pes18` | 双组件执行 `SDSafeH1`，每个提交是前端在同一序号输入上的输出的视图 | `WContract F Lw`、`PContract B b`、`CompatB b Lw` |
+| `PESWriter.pes18_rfc` | 同上，无相容前提 | `WContract F qw_ok`、`PContract B b` |
+| `PESWriter.pes19_pingora` | Pingora 前端模型与任意 RFC profile 后端 | — |
+| `PESWriter.compat_independent` | 两个组件各自满足契约而不相容 | — |
