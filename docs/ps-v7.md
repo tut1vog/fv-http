@@ -41,11 +41,11 @@ PS-III-B 的有限链定理只保持视图 `(Method, Target, Body)`。前端对 
 | `FExact` | `seen = written` | 任何 `P` 原样保持 | `exact_keeps` |
 | `FNorm N` | `map N seen = map N written` | 只依赖 `map N` 的策略保持 | `norm_keeps` |
 | `FRewrite f` | `seen = f written` | ⇔ 对每个 `b`，`P b ⇒ P' (f b)`；前后策略可以不同 | `rewrite_keeps_iff` |
-| `FFree` | 无约束 | 前端策略可满足时，⇔ `P'` 对一切值成立 | `free_keeps_iff` |
+| `FFree` | 无约束 | 仅用 `FFree` 合同推理时：前端策略可满足的条件下，⇔ `P'` 对一切值成立（这是对合同的刻画，不是对具体写方的刻画；具体写方是否满足更强的字段合同需要独立证明，PS-F16） | `free_keeps_iff` |
 
-复合（`IPCompose.comp T2 T1`：先 `T1` 后 `T2`）：`FExact` 是两侧单位元（`fk_comp_exact_l`、`fk_comp_exact_r`）；`FRewrite g ∘ FRewrite f = FRewrite (g ∘ f)`（`fk_comp_rewrite`）；`FNorm N` 对自身封闭（`fk_comp_norm`）；任何合同接上 `FFree` 都只剩 `FFree`（`fk_comp_free`）。
+复合（`IPCompose.comp T2 T1`：先 `T1` 后 `T2`）：`FExact` 是两侧单位元（`fk_comp_exact_l`、`fk_comp_exact_r`）；`FRewrite g ∘ FRewrite f = FRewrite (g ∘ f)`（`fk_comp_rewrite`）；`FNorm N` 对自身封闭（`fk_comp_norm`）；任何合同与 `FFree` 复合后蕴含 `FFree`（`fk_comp_free`；这是单向蕴含，不是等价，也不说明复合关系不能满足更强的合同，PS-F16）。
 
-Host 是 `FRewrite` 的典型例子：配置了固定 Host 的中继不保持原始 Host，不能声称「原始 Host 始终保持」。
+Host 是 `FRewrite` 的典型例子：固定 Host 重写不保证原始 Host 值保持，不能声称「原始 Host 始终保持」。这不排除策略保持（PS-F15）：对固定值 `h`、在 `P` 可满足时，`rewrite_keeps_iff` 化为 `P' [h]`。若后端策略对配置的 Host 成立，则可以获得相应的策略保证，该保证可能独立于前端校验（见 [`ps-v8.md`](ps-v8.md) 的 PS75、PS76）。
 
 ## PS65 字段感知中继
 
@@ -90,9 +90,9 @@ Host 是 `FRewrite` 的典型例子：配置了固定 Host 的中继不保持原
 | 字段 | 中继写方 | 合同 | 已证保证 | 额外合同 | 证据范围 | 未完成义务 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Method、Target、Body | `rw_hfwd`、`rw_hset`、PS-III-B 写方 | 视图相等 | 有限链上保持（`http_field_chain`、`PSH1Chain.http_chain_integrity`） | `WH` 或 `qw_ok` | 函数模型 | — |
-| Host | `rw_hfwd` | `FExact` | 任意 `sq` 不变的 Host 策略端到端保持（`host_policy_hfwd`）；非空（`host_chain_nonempty`） | `WH`；读方 `HostSeen` | 函数模型；末端 RFC 读方 | 末端为 nginx 读方时的 Host 策略推论未单独陈述（`ngx_reader_exact` 已给出合同） |
-| Host | `rw_hset hostv` | `FRewrite (fun _ => [hostv])` | 后端策略需对 `[hostv]` 成立；前端 Host 策略**不**传递到后端（`rewrite_keeps_iff`） | `hostv` 合法 | 函数模型 | — |
-| 其他字段 | 本阶段两个写方（不转发客户端字段） | `FFree` | 只有对一切值都成立的策略保持（`free_keeps_iff`） | — | 函数模型 | 转发客户端字段的写方：`UNKNOWN` |
+| Host | `rw_hfwd` | `FExact` | 任意 `sq` 不变的 Host 策略端到端保持（`host_policy_hfwd`）；非空（`host_chain_nonempty`） | `WH`；读方 `HostSeen` | 函数模型；末端 RFC 读方 | 末端为 nginx 读方时的 Host 策略推论未单独陈述（`ngx_reader_exact` 已给出合同；PS-III-C2 已陈述，见 [`ps-v8.md`](ps-v8.md) PS78） |
+| Host | `rw_hset hostv` | `FRewrite (fun _ => [hostv])` | 不保证原始 Host 值保持；前端策略可满足时，策略保持 ⇔ 后端策略对 `[hostv]` 成立（`rewrite_keeps_iff`）。此时保证来自配置值，可能独立于前端校验（PS-F15，见 `ps-v8.md`） | `hostv` 合法 | 函数模型 | — |
+| 其他字段 | 本阶段两个写方（不转发客户端字段） | `FFree`（仅为推理时使用的合同） | 仅使用 `FFree` 合同推理时，前端策略可满足的条件下只能保证普遍成立的后端策略（`free_keeps_iff`）；具体写方是否满足更强的字段合同需要独立证明（PS-F16） | — | 函数模型 | 转发客户端字段的写方：`UNKNOWN` |
 | 名字含 `alnum_dash` 以外字符的字段 | 末端 nginx 读方 | 丢弃 | 读到的值为空（`ngx_reader_hides`） | — | 函数模型 | — |
 | 完整 nginx 写方的字段合同 | `IPFieldAudit` 的 `ngx_spec` | 保留 `ngx_kept`、Host 改写、删除 `ngx_removed` | IP 模型中已证（`ngxa_guar`、`ngxa_fields`） | IP 的请求表示 | IP 模型 | 与 `qwrite` 中继的连接：`UNKNOWN`（PS-Open-11） |
 | Trailer、HTTP 版本 | — | — | 未建立 | — | — | `UNKNOWN` |
