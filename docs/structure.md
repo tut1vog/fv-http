@@ -457,8 +457,9 @@
 | `scripts/check-ip.sh` | IP 分支检查：结论闭合、不引入经典库与外延库、除桥接白名单（`IPBridge.v`、`IPAuthBridge.v`、`IPSDBridge.v`、`IPInstance7.v`、`IPMultiBridge.v`、`IPInstance8.v`、`IPLinearBridge.v`、`IPInstance9.v`、`IPH23Bridge.v`、`IPH23Instance.v`、`IPFieldObs.v`、`IPFieldAudit.v`、`IPFieldChain.v`、`IPXComp.v`、`IPXJoint.v`、`IPXUnify.v`）外只依赖 IP 文件、`docs/ip-v1.md` 到 `docs/ip-v12.md` 引用的名字存在；IP v1.0 冻结检查（调用 `scripts/ip-freeze.py`）；`docs/intent-preservation-summary.md` 引用的 `theories/` 中名字（含 SD 与主线）存在 |
 | `theories/PSDefs.v` | PS03、PS07、PS09：与协议无关的读方之间的四种差异（接受差异、边界歧义、语义差异、流解析差异）、共同接受唯一性及其判据与必要性、单请求唯一 / 流可比 / 完整一致的强弱与反例；见 `docs/ps-v1.md` |
 | `theories/PSH1.v` | PS07、PS08、PS10：HTTP/1.1 实例（每个 profile 在 `lenient` 之下）、非空性见证、条件分帧定理 `ps1_conditional_framing` 与覆盖前提的非平凡性 |
-| `scripts/check-ps.sh` | PS 分支检查：`theories/PS*.v` 无 `Admitted` 与公理，每条结论 `Print Assumptions` 闭合；PS-II 冻结不变（`ps-freeze.py`）；报告中的 `ps-count` 计数与源码一致 |
+| `scripts/check-ps.sh` | PS 分支检查：`theories/PS*.v` 无 `Admitted` 与公理，每条结论 `Print Assumptions` 闭合；PS-II 与 PS-III 冻结不变（`ps-freeze.py`、`ps-freeze.py --set iii`）；报告中的 `ps-count` 计数与源码一致 |
 | `scripts/ps-freeze.py`、`docs/ps-ii-freeze.txt`、`docs/ps-ii.md` | PS-II-F05（PS-II — Frozen）：62 个核心定义（`Print`）与 95 条核心定理陈述（`Check`，不含证明）沿 PS 定义传递展开后的 SHA-256（`--write` 生成，`--check` 由 `check-ps.sh` 运行） |
+| `docs/ps-iii-freeze.txt`、`docs/ps-iii.md` | PS-III-F07（PS-III — Frozen）：63 个核心定义与 95 条核心定理陈述（`ps-freeze.py --set iii`）沿 PS 定义传递展开后的 210 段文本及其 SHA-256；PS-III 总结（六个问题、系统组合总矩阵、核心定理与依赖图、K03/K09/K17/K18 组合评价、证据与假设审计、开放问题 PS-Open-01–18） |
 | `docs/ps-v1.md` | PS-I 阶段报告：Kettle *HTTP/1.1 Must Die* 的主张整理与分类、`req_unique` 与 `stream_comparable` 审计、模型覆盖审计、条件分帧定理 |
 | `theories/PSConform.v` | PS11–PS14、PS16–PS19：义务强度、符合性级别与角色；规范、模型、实现三层行为集合的迁移；三类保证的定义、关系与反例 |
 | `theories/PSH1Conform.v` | PS13–PS20 的 fv-http 实例：`RfcReader`（符合 `Allowed`）、RFC 符合 ⇒ 覆盖、内在分帧定理、nginx/HAProxy 不被覆盖、Expect/100-continue 的按角色与强度的义务表 |
