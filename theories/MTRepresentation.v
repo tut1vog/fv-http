@@ -3,11 +3,14 @@
     [representation]: let [S] be a set of domain implementations that
     meets every [ICE] class.  A Profile space is expressive exactly when
     some security relation covers [S]; the relation need not mention any
-    implementation outside [S].  Together with MT14 (a total security
-    relation injects [I/ICE] into [P/PCE]: [class_separation],
-    [class_bound]) this says what expressiveness is: a context-exact
-    embedding of the implementation quotient, which can be checked on
-    representatives.  The limits are proved in MTCharacterization and
+    implementation outside [S].  Together with MT14 a total security
+    relation separates classes ([class_separation], [class_bound]); it
+    induces a well-defined injective map of quotients [I/ICE → P/PCE]
+    only when it is also onto the profile domain
+    ([MTCharacterization.quot_corr]; without Onto,
+    [MTCharacterization.eqpres_needs_onto]).  Expressiveness is a
+    class-separating, context-exact relation, checkable on
+    representatives; it is a quotient embedding under Onto.  The limits are proved in MTCharacterization and
     MTMinimal: pointwise equivalence is not enough ([pointwise_not_global]),
     nor is the class count ([count_not_sufficient]).
 

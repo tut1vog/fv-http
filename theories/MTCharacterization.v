@@ -22,7 +22,10 @@
       profile-to-profile security relations ([secrel_compose],
       [expressive_compose]): an abstraction of an abstraction is an
       abstraction; they are closed under saturation (MT13) and, in a
-      directed family, under binary union ([directed_union]). *)
+      directed family, under binary union ([directed_union]).
+    - MT-F07 (end of file): class separation, equivalence preservation
+      and quotient correspondence are kept apart; see the section
+      comment there. *)
 From Stdlib Require Import List Bool.
 From FvHttp Require Import MTUniverse MTSemantics MTContext MTExpressiveness MTEquivalence.
 Import ListNotations.
@@ -237,3 +240,101 @@ Section Compose.
     exists q, p. auto.
   Qed.
 End Compose.
+
+(** ** MT-F07: class separation, equivalence preservation, quotient correspondence
+
+    Three properties of a relation [R] on related pairs:
+    - class separation ([ClassSep]): different implementation classes go to
+      different profile classes ([class_separation] under Total, SecRel);
+    - equivalence preservation ([EqPres]): equivalent implementations go to
+      equivalent profiles ([secrel_preserves] under Onto, SecRel);
+    - quotient correspondence ([QuotCorr]): both, so [ICE i j ↔ PCE p q]
+      for related pairs, and [R] induces a well-defined injective map
+      [I/ICE → P/PCE] ([quot_corr] under Total, SecRel, Onto).
+    For a function [f] the map is [f] itself on classes ([quot_function]).
+    Without Onto equivalence preservation fails ([eqpres_needs_onto]): a
+    profile outside the image distinguishes two images of one
+    implementation, so a total security relation separates classes but
+    need not induce a map on quotients. *)
+Section Quotient.
+  Variables (U : Universe) (PS : ProfileSpace U).
+
+  Definition ClassSep (R : Corr U PS) : Prop :=
+    forall i j p q, InDom U i -> InDom U j -> R i p -> R j q -> ~ ICE i j -> ~ PCE p q.
+  Definition EqPres (R : Corr U PS) : Prop :=
+    forall i j p q, InDom U i -> InDom U j -> R i p -> R j q -> ICE i j -> PCE p q.
+  Definition QuotCorr (R : Corr U PS) : Prop :=
+    forall i j p q, InDom U i -> InDom U j -> R i p -> R j q -> (ICE i j <-> PCE p q).
+
+  Theorem quot_corr_split R : QuotCorr R -> ClassSep R /\ EqPres R.
+  Proof.
+    intros Q. split.
+    - intros i j p q Di Dj Rp Rq N H. apply N, (Q i j p q Di Dj Rp Rq), H.
+    - intros i j p q Di Dj Rp Rq H. apply (Q i j p q Di Dj Rp Rq), H.
+  Qed.
+
+  Theorem secrel_classsep R : Total R -> SecRel R -> ClassSep R.
+  Proof. intros T S i j p q Di Dj Rp Rq. exact (class_separation U PS R i j p q T S Di Dj Rp Rq). Qed.
+
+  Theorem secrel_eqpres R : Onto R -> SecRel R -> EqPres R.
+  Proof. intros O S i j p q Di Dj Rp Rq. exact (secrel_preserves U PS R i j p q O S Di Dj Rp Rq). Qed.
+
+  Theorem quot_corr R : Total R -> SecRel R -> Onto R -> QuotCorr R.
+  Proof.
+    intros T S O i j p q Di Dj Rp Rq. split.
+    - exact (secrel_preserves U PS R i j p q O S Di Dj Rp Rq).
+    - exact (secrel_reflects U PS R i j p q T S Di Dj Rp Rq).
+  Qed.
+
+  (** In a quotient correspondence two images of one implementation are
+      equivalent: the induced map on classes is well defined. *)
+  Theorem quot_well_defined R i p q : QuotCorr R -> InDom U i -> R i p -> R i q -> PCE p q.
+  Proof. intros Q Di Rp Rq. apply (Q i i p q Di Di Rp Rq), ice_refl, Di. Qed.
+
+  Theorem quot_function (f : Impl U -> Prof PS) :
+    (forall i, InDom U i -> InP PS (f i)) -> CompExact (fun i p => p = f i) -> Onto (fun i p => p = f i) ->
+    forall i j, InDom U i -> InDom U j -> (ICE i j <-> PCE (f i) (f j)).
+  Proof.
+    intros D X O i j Di Dj. assert (S : SecRel (fun i p => p = f i)) by (split; [intros i' p -> Di'; exact (D i' Di')|exact X]).
+    apply (quot_corr _ (fun i' _ => ex_intro _ (f i') eq_refl) S O i j (f i) (f j) Di Dj eq_refl eq_refl).
+  Qed.
+End Quotient.
+
+Arguments ClassSep {U PS}. Arguments EqPres {U PS}. Arguments QuotCorr {U PS}.
+
+(** One implementation, three profiles; profile 2 is never an image and
+    distinguishes 0 from 1. *)
+Definition uone : Universe := {|
+  Impl := unit; InDom := fun _ => True; Env := unit; EnvOK := fun _ => True;
+  Ctx := nat; arity := fun n => n; LegalCtx := fun _ => True;
+  ITr := bool; IExec := fun _ _ _ t => t = true; Ob := bool; obsI := fun t => t;
+  Crit := fun o => o = true |}.
+
+Definition pthree : ProfileSpace uone :=
+  Build_ProfileSpace uone nat (fun _ => True) bool
+    (fun _ ps _ t => t = negb (existsb (Nat.eqb 2) ps && existsb (Nat.eqb 0) ps)) (fun t => t).
+
+Definition r01 : Corr uone pthree := fun _ p => p = 0 \/ p = 1.
+
+Theorem eqpres_needs_onto :
+  Total r01 /\ SecRel r01 /\ ~ Onto r01 /\ ICE (U := uone) tt tt /\ r01 tt 0 /\ r01 tt 1 /\
+  ~ PCE (PS := pthree) 0 1 /\ ~ EqPres r01.
+Proof.
+  assert (N : ~ PCE (PS := pthree) 0 1).
+  { intros (_ & _ & H).
+    assert (L : @LegalP uone pthree 2 [2; 0] tt).
+    { refine (conj Logic.I (conj _ (conj eq_refl (conj _ Logic.I)))); cbn; repeat constructor. }
+    assert (I : PObs (PS := pthree) 2 [2; 0] tt false) by (exists false; split; reflexivity).
+    destruct (proj1 (H 2 [2] [] tt L false) I) as (t & T & E). cbn in T, E. congruence. }
+  assert (S : SecRel r01).
+  { split; [intros i p _ _; exact Logic.I|]. intros C cs ps e _ F o.
+    assert (Z : existsb (Nat.eqb 2) ps = false).
+    { clear -F. induction F as [|i p cs ps [-> | ->] F IH]; [reflexivity|cbn; exact IH|cbn; exact IH]. }
+    split; intros (t & T & <-); exists t; (split; [|reflexivity]).
+    - change (t = negb (existsb (Nat.eqb 2) ps && existsb (Nat.eqb 0) ps)). rewrite Z. exact T.
+    - change (t = negb (existsb (Nat.eqb 2) ps && existsb (Nat.eqb 0) ps)) in T. rewrite Z in T. exact T. }
+  split; [intros i _; exists 0; left; reflexivity|split; [exact S|split; [|split; [|split; [left; reflexivity|split; [right; reflexivity|split; [exact N|]]]]]]].
+  - intros O. destruct (O 2 Logic.I) as (i & _ & [E|E]); discriminate E.
+  - apply ice_refl. exact Logic.I.
+  - intros H. apply N. apply (H tt tt 0 1 Logic.I Logic.I (or_introl eq_refl) (or_intror eq_refl)), ice_refl, Logic.I.
+Qed.

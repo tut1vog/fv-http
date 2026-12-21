@@ -7,7 +7,8 @@
 # require only Stdlib, PF*, PS* and MT* modules, and no foundation file
 # requires the instance files MTToy and MTBridge; the independence audit
 # scripts/mt-indep.py passes; the MT names docs/mt-v1.md and docs/mt-v2.md
-# cite exist.  Σ-typed definitions of MT-F02/F03 are checked closed too.
+# and docs/mt-v3.md cite exist.  Σ-typed definitions of MT-F02/F03/F05/F06
+# are checked closed too.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -30,7 +31,7 @@ fi
 for m in $FOUNDATION; do
   for dep in $(python3 -c 'import re,sys; s=open(sys.argv[1]).read(); [print(d) for b in re.findall(r"From FvHttp Require(?: Import| Export)?\s+([^.]*)\.", s) for d in b.split()]' "theories/$m.v"); do
     case "$dep" in
-      MTToy|MTToyEffective|MTBridge|MTNonVacuity|MTRepresentation) echo "error: theories/$m.v requires the instance file $dep" >&2; exit 1 ;;
+      MTToy|MTToyEffective|MTBridge|MTNonVacuity|MTRepresentation|MTHttp|MTHttpHap) echo "error: theories/$m.v requires the instance file $dep" >&2; exit 1 ;;
       MT*|PF*|PS*) ;;
       *) echo "error: foundation file theories/$m.v requires $dep" >&2; exit 1 ;;
     esac
@@ -50,7 +51,9 @@ tmp=$(mktemp -d)
   # Σ-typed and computational definitions (MT-F02, MT-F03): closed as well.
   for q in MTToy.toy_effective MTEffective.effective_raw_decider MTEffective.unat_effective_decider \
            MTEffective.unat_decider_effective MTEffective.unat_raw MTToyEffective.toy_raw \
-           MTToyEffective.toy_effective_cq MTToyEffective.toy_raw_decider; do
+           MTToyEffective.toy_effective_cq MTToyEffective.toy_raw_decider \
+           MTEffective.raw_to_effective MTEffective.effective_to_raw MTEffective.for_to_effective \
+           MTEffective.effective_to_for; do
     echo "Print Assumptions $q."
   done
 } > "$tmp/CheckMT.v"
@@ -60,7 +63,7 @@ check_closed "metatheory" "$tmp/CheckMT.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/mt-v1.md docs/mt-v2.md; do
+for doc in docs/mt-v1.md docs/mt-v2.md docs/mt-v3.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
