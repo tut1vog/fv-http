@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Profile 3.0 (P3) branch, docs/p3-v1.md to docs/p3-v5.md and the P3 audits: every Theorem,
+# Profile 3.0 (P3) branch, docs/p3-v1.md to docs/p3-v6.md and the P3 audits: every Theorem,
 # Lemma and Corollary in theories/P3*.v and in the lifecycle bridge
 # implementations/nginx/bridge/P3LifeBridge.v is closed under the global
 # context (no Admitted, no axioms); theories/P3Core.v depends on nothing in FvHttp but INVCore (the
@@ -59,7 +59,7 @@ check_closed "profile-3 lifecycle bridge" "$tmp/CheckP3Life.v" -R _build/default
 finish_checks
 
 missing=0
-for doc in docs/p3-v1.md docs/p3-v2.md docs/p3-v3.md docs/p3-v4.md docs/p3-v5.md docs/p3-composition-audit.md docs/p3-f001-review.md docs/f001-joint-review.md; do
+for doc in docs/p3-v1.md docs/p3-v2.md docs/p3-v3.md docs/p3-v4.md docs/p3-v5.md docs/p3-v6.md docs/p3-composition-audit.md docs/p3-f001-review.md docs/f001-joint-review.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
