@@ -93,7 +93,8 @@
 | PS-III-B | HTTP 中继链只在视图（方法、目标、内容）层面、`qw_ok` 写出类上、函数模型中已证；中继不转发客户端字段，写方只用 Content-Length 分帧（nginx）或自带 Host（HAProxy）；字段与 Host 策略、更宽写出类、chunked 写方为 `UNKNOWN`；与 `MidChain` 执行语义框架的对应未建立（PS-Open-10）；所有结论都是充分条件 | [`ps-v6.md`](ps-v6.md) |
 | PS-III-C1 | 字段级结论只对单个字段名陈述；正面实例只有 Host，写方不转发其他客户端字段（其他字段只用 `FFree` 合同推理，只能保证普遍成立的后端策略；具体写方是否满足更强合同需要独立证明）；完整 nginx 写方的 IP 合同（`IPFieldAudit`）与 `qwrite` 层中继的对应未建立（PS-Open-11）；Trailer、HTTP 版本、所有请求送达均未建立；所有结论都是充分条件，函数模型 | [`ps-v7.md`](ps-v7.md) |
 | PS-III-C2 | 只评价 Host 一个字段、写出类 `WH`、函数模型；规范化实例只有 `sq`，在 `WH` 上为恒等，非平凡规范化（大小写折叠等）为 `UNKNOWN`（PS-Open-12）；`Dependent` 是关系允许的违反，组件级依赖见证只有转发 Host 一例（`fwd_depends`），规范化后值上策略的组件级依赖未给出（PS-Open-13）；`¬Establish ⇒ Dependent` 需要经典逻辑，未证明；Host 以外字段与 K17 其他成分未评价；所有结论都是充分条件 | [`ps-v8.md`](ps-v8.md) |
-| PS-III-D1 | 最弱性是在所有数学谓词中、相对合同关系的；合同语言中可表达的最弱条件与具体组件可实施的条件未处理（PS-Open-15）；HTTP 字段链上消息层的最弱性未实例化（PS-Open-14）；`WLP` 是部分正确性，进展（所有请求送达）仍 `UNKNOWN`（PS-Open-16）；WLP 本身是已有理论，不是原创贡献 | [`ps-v9.md`](ps-v9.md) |
+| PS-III-D1 | 最弱性是在所有数学谓词中、相对合同关系的；合同语言中可表达的最弱条件与具体组件可实施的条件未处理（PS-Open-15）；HTTP 字段链上消息层的最弱性未实例化（PS-Open-14，PS-III-D2 在消息流层解决）；`WLP` 是部分正确性；`Total` 只说明存在关系后继（可以是空列表），不等于非空交付、完整交付或活性，后三者仍 `UNKNOWN`（PS-Open-16）；`WP` 不解释为一般非确定性执行中的完全正确性；WLP 本身是已有理论，不是原创贡献 | [`ps-v9.md`](ps-v9.md) |
+| PS-III-D2 | 流级最弱条件对确定性跳 `list M → list N` 陈述；完整交付只作为定理前提，HTTP 链在哪些输入上完整交付只有两个实例（PS-Open-17）；只有前缀交付时最弱条件依赖交付长度，一般不可逐消息检查；配置语言中可表达、具体组件可实施的最弱条件为 `UNKNOWN`（PS-Open-15）；Host 以外字段未实例化 | [`ps-v10.md`](ps-v10.md) |
 <!-- END entry limitations-scope -->
 
 ## 6. 文档

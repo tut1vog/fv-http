@@ -1082,6 +1082,21 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSWlp.wlp_exact`、`wlp_norm`、`wlp_norm_inv`、`wlp_norm_strict`、`wlp_rewrite`、`wlp_free`、`wlp_host_chain` | 四类字段合同与 Host 链的 `WLP` | `wlp_norm_inv`：策略只依赖 `map N` |
 | `PSWlp.wlp_keepson`、`established_wlp`、`inherits_wlp`、`box_wlp` | 与 `KeepsOn`、`Established`、`Inherits`、`PSAdequacy.Box` 的连接 | — |
 | `PSWlp.field_wlp_policy`、`host_wlp_policy`、`contract_stronger_than_impl` | 消息层：`WLP` 作前端策略充分；抽象合同可比实现要求更强 | `FChainOK`；`HopsOk` |
+
+## 20. 协议安全基础 PS-III-D2（PS91–PS100）
+
+见 [`ps-v10.md`](ps-v10.md)。`StreamPre h Q xs := Forall Q (h xs)`，`h : list M → list N`。不需要消息类型的可判定相等。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSStream.policypres_iff_streampre`、`policypres_iff_forall_spre` | `PolicyPres` 就是流前置条件；逐消息策略充分 ⇔ 其流提升包含于 `spre` | — |
+| `PSStream.spre_greatest`、`ssuff_union_closed`、`spre_unique` | `spre` 是最大的充分流谓词，按逻辑等价唯一 | — |
+| `PSStream.integ_streampre` | 前缀完整性加逐消息 `WLP` 推出流前置条件 | `Integ` |
+| `PSStream.decomp_iff`、`decomp_on_iff`、`decomp_on_true`、`decomp_needs_nil`、`decomp_needs_app` | 可逐消息表达 ⇔ 空流成立且与拼接相容；两个条件都必要 | 输入域版本：`Forall W` |
+| `PSStream.streampre_map`、`policypres_map_iff`、`map_decomp`、`complete_iff` | 完整逐消息交付时流条件 = 逐消息 `Q ∘ f` | `complete_iff`：交付长度等于输入长度 |
+| `PSStream.integ_graph_prefix`、`streampre_prefix_iff`、`first1_integ`、`prefix_not_decomp`、`prefix_not_necessary` | 前缀交付时只在交付前缀上精确；一般不可逐消息表达；逐消息条件不必要 | `Integ` 对函数图 |
+| `PSStream.ngx_ffaithful_wh`、`host_hop_integ`、`host_stream_pre`、`host_stream_complete`、`host_stream_instances` | Host 链的流条件是前缀上的 Host 字段策略；两个实例完整交付 | `HopsOk`、`WH` |
+| `PSStream.field_expr_decomp`、`method_not_field_expr`、`host_pre_field_expr` | 字段策略是逐消息谓词的真子类；Host 链条件是 Host 字段策略 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
