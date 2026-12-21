@@ -505,8 +505,8 @@
 | `theories/PSTrans.v` | PS132–PS140：翻译保证形式 `TGuar`、`TReal` 与逐项评价；HTTP/2、HTTP/3 到 HTTP/1.1 的边界与内容；目标转换；Host 字段；后端连接上的位置身份与源映射；翻译跳与下游的组合；非空实例 |
 | `theories/PSClaims.v` | PS-F33、PS143：HTTP/3 翻译保证的独立非空实例；帧层一致不推出内容一致（解码器是独立前提） |
 | `theories/PESH1.v` | PES09：单跳 HTTP/1.1 统一定理。实现读取器 `impl_mr`；Profile 契约 `PContract`（v1）、`PContractExt`（v2）；写出语言相容条件 `CompatB`、`ReadSound`、`ReadSoundOn`；由 Profile 推出的 `faithful_tr`、`NoDiscard`、`accept_stable` 与流式的 `Faith`、`Stab`；`pes09_h1`、`pes09_ext`；非空实例 `pes09_spec`；边界见证 `contract_not_compat`、`pes_vacuous` |
-| `theories/PESContracts.v` | PES06：`ESE2E.E2EContracts` 中后端读取器的四项合同由 Profile 前提给出，其余 12 项不变（`pes06_contracts`） |
-| `docs/pes-v1.md`、`docs/entry/pes.md` | PES-I 阶段报告（PES01–PES10）：Profile、ES、SD 接口审计，已有桥接盘点，类型对应，`E2EContracts` 16 项合同分类，执行到 SD 观察的映射，定理状态审计，统一定理，P3 所需的表达能力清单；PES 研究线的入口文档片段 |
+| `theories/PESContracts.v` | PES06：`ESE2E.E2EContracts` 中后端读取器的四项合同由 Profile 前提给出，其余 12 项不变（`pes06_contracts`），并由此得到 `ESFinal.es_final`（`pes06_es_final`） |
+| `docs/pes-v1.md`、`docs/entry/pes.md`、`scripts/check-pes.sh` | PES-I 阶段报告（PES01–PES10）：Profile、ES、SD 接口审计，已有桥接盘点，类型对应，`E2EContracts` 16 项合同分类，执行到 SD 观察的映射，定理状态审计，统一定理，P3 所需的表达能力清单；PES 研究线的入口文档片段；`theories/PES*.v` 的每条结论没有 `Admitted`、不依赖公理 |
 | `theories/PSH1Adequacy.v` | PS26–PS29 的 fv-http 实例：审计注记 `xctx`；#82 不可表达、`ob82` 是强化翻译；按原文 #82 重新评价 Expect；`ob100` 的翻译；`Allowed` 与 MUST 级符合的桥梁 |
 | `docs/ps-v2.md` | PS-II-A 阶段报告：规范符合性与安全保证归属，PS-I 各结论的重新归属 |
 | `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |

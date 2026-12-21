@@ -73,7 +73,7 @@ Import ListNotations.
 
 (** The implementation's reader on the trace semantics: the same shape as
     [CompInst.spec_view_mr], for any parser. *)
-Definition impl_mr (I : parser) : mreader V byte := fun x =>
+Definition impl_mr (I : Coverage.parser) : mreader V byte := fun x =>
   match I x with
   | OAccept r rest c => MAcc (req_method r, req_target r, req_body r) rest c
   | OReject _ => MRej
@@ -84,10 +84,10 @@ Theorem impl_mr_spec q x : impl_mr (spec q) x = spec_view_mr q x.
 Proof. reflexivity. Qed.
 
 (** ProfileContract (Profile v1 implementation contract). *)
-Definition PContract (I : parser) (b : Profile) : Prop := WellFormed I /\ Contract all_inputs I b.
+Definition PContract (I : Coverage.parser) (b : Profile) : Prop := WellFormed I /\ Contract all_inputs I b.
 
 (** ProfileContract (Profile v2 extended contract). *)
-Definition PContractExt (D : ResidualDomain.RDom) (S : nat -> bool) (Mr I : parser) (b : Profile) : Prop :=
+Definition PContractExt (D : ResidualDomain.RDom) (S : nat -> bool) (Mr I : Coverage.parser) (b : Profile) : Prop :=
   WellFormed I /\ ExtContract.ExtContract D S Mr I b.
 
 (** A profile [q] takes the lenient choice only where [b] does. *)
@@ -95,11 +95,11 @@ Definition PBelow (q b : Profile) : Prop := forall i, i < 24 -> fld i q = true -
 
 (** A parser that accepts a write of [L] followed by anything reads
     exactly that write. *)
-Definition ReadSound (M : parser) (L : lang) : Prop :=
+Definition ReadSound (M : Coverage.parser) (L : lang) : Prop :=
   forall w y r rest c, L w -> M (qw_bytes w ++ y) = OAccept r rest c ->
     (req_method r, req_target r, req_body r) = qw_view w /\ rest = y.
 
-Definition ReadSoundOn (G : bytes -> bool) (M : parser) (L : lang) : Prop :=
+Definition ReadSoundOn (G : bytes -> bool) (M : Coverage.parser) (L : lang) : Prop :=
   forall w y r rest c, L w -> G (qw_bytes w ++ y) = true -> M (qw_bytes w ++ y) = OAccept r rest c ->
     (req_method r, req_target r, req_body r) = qw_view w /\ rest = y.
 
@@ -109,12 +109,12 @@ Definition CompatB (b : Profile) (L : lang) : Prop :=
 
 (** Exec(I, L, E): an execution of the trace semantics, recorded as SD
     observes it. *)
-Definition ExecH1 (I : parser) (L : lang) (h : list (st byte qwrite V)) : Prop :=
+Definition ExecH1 (I : Coverage.parser) (L : lang) (h : list (st byte qwrite V)) : Prop :=
   SDMsg.Exec byte qwrite V qw_bytes L (impl_mr I) h.
 
 (** SDSafe(observe(E)): the SD v1.0 conclusions on the observation of the
     last state [s] of the execution [s :: t]. *)
-Definition SDSafeH1 (I : parser) (s : st byte qwrite V) (t : list (st byte qwrite V)) : Prop :=
+Definition SDSafeH1 (I : Coverage.parser) (s : st byte qwrite V) (t : list (st byte qwrite V)) : Prop :=
   prefix_by eq (s_got _ _ _ s) (map qw_view (s_fwd _ _ _ s)) /\
   ProvFree P_h1 (SDCarrier.ctrace (SDH1.ends byte qwrite qw_bytes (s_fwd _ _ _ s))
                    (recm byte qwrite V qw_bytes (me_rem (impl_mr I)) (s :: t))) /\
@@ -186,7 +186,7 @@ Qed.
 Theorem pes_stable I : WellFormed I -> accept_stable (impl_mr I).
 Proof.
   intros (_ & _ & [Sa _]) x z v r c E. unfold impl_mr in *.
-  destruct (I x) as [rq rest c0| |] eqn:S; try discriminate E. rewrite (Sa x z rq rest c0 S). exact E.
+  destruct (I x) as [rq rest c0| |] eqn:S; try discriminate E. rewrite (Sa x z rq rest c0 S). injection E as <- <- <-. reflexivity.
 Qed.
 
 (** ** PES09: the unified H1 statement *)
@@ -280,7 +280,7 @@ End Stream.
 
 (** A safety statement: a reader that refuses everything satisfies every
     premise, and commits nothing. *)
-Definition I_rej : parser := fun _ => OReject 400.
+Definition I_rej : Coverage.parser := fun _ => OReject 400.
 
 Theorem pes_vacuous b L s t :
   PContract I_rej b /\ (ExecH1 I_rej L (s :: t) -> s_got _ _ _ s = []).

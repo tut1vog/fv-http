@@ -30,6 +30,7 @@ From FvHttp Require Import Downgrade H2Trans DowngradeAgree ESXJoint INVX ESXMai
 From FvHttp Require Import ESStream ESStreamLife ESStreamResp ESStreamRoute ESXStream.
 From FvHttp Require Import ESE2E ESE2EBody ESE2EOnce ESFinal.
 From FvHttp Require Import ILCore ILExec.
+From FvHttp Require Coverage.
 From FvHttp Require Import PESH1.
 Import ListNotations.
 
@@ -74,7 +75,7 @@ Variable hm : H -> bytes.
 Variable rofs : P -> Response.response.
 (** The implementation, its profile bound, the write language, and the
     translation's outputs read as writes. *)
-Variable I : parser.
+Variable I : Coverage.parser.
 Variable b : Profile.
 Variable L : lang.
 Variable tw : R -> qwrite.
@@ -101,6 +102,31 @@ Proof.
            Rsp Bb Ctx ser wok cls rd eqv qctx lctx H R V P hv hd bd sfin Tf Tp iv slim (impl_mr I) (tobs R tw) ef hm
            Si Ss Hi (pes_faithful I b L Ct Cb) (pes_stable I Wf) On Cx Mo Pc Fc Iv Lc
            (pes_faith H R sfin Tf tw L Twb Twl I b Ct Cb) (pes_stab I Wf) Ef Hv).
+Qed.
+
+(** Hence the ES v1.0 entry: every reachable state of both paths is
+    end-to-end safe, with the back end's reader the implementation. *)
+Corollary pes06_es_final :
+  PContract I b -> CompatB b L ->
+  (forall q, qw_bytes (tw q) = Tf q) -> (forall q, Legal H R (list field) sfin q -> L (tw q)) ->
+  Sy en0 d0 ->
+  (forall e d fs, Sy e d -> exists d', dec d (snd (enc e fs)) = Some (d', fs) /\ Sy (fst (enc e fs)) d') ->
+  (forall fs, info fs = info_st fs) ->
+  RdOnline Rsp Bb Ctx ser wok cls rd eqv ->
+  (forall q l, q = qw_view (fwd l) -> qctx q = lctx l) ->
+  Mono H Tp -> PrefixC H R hd bd Tf Tp -> FinC H R (list field) hd bd sfin -> IVSound H R (list field) sfin iv ->
+  LimC H R (list field) sfin Tf slim -> ef [] = None -> (forall fs h, hv fs = Some h -> hmeth p fs = Some (hm h)) ->
+  (forall Y, @YR Q D E lim d0 dec info qd0 qdec p W2 t byte qwrite V qw_bytes L (impl_mr I) fwd N Rsp fin Bb Ctx ser wok cls rd
+               qctx lctx rofb Ex enc en0 Y ->
+     @SafeB Q D E lim d0 dec info qd0 qdec p W2 Ex en0 Sy t byte qwrite V V qw_view eq fwd Rsp Bb Ctx rofb Y) /\
+  (forall Z, @ZR Q D E lim d0 dec info qd0 qdec p W2 Ex enc en0 H R V P hv sfin Tf Tp iv slim (impl_mr I) rf ef rofs Z ->
+     @SafeS Q D E lim d0 dec info qd0 qdec p W2 Ex en0 Sy H R V P hm rofs Z).
+Proof.
+  intros Pc Cb Twb Twl Si Ss Hi On Cx Mo Pr Fc Iv Lc Ef Hv.
+  destruct (@es_final Q D E lim d0 dec info qd0 qdec p W2 Ex enc en0 Sy t byte qwrite V V qw_bytes qw_view eq L (impl_mr I) fwd N
+              Rsp fin Bb Ctx ser wok cls rd eqv qctx lctx rofb H R V P hv hd bd sfin Tf Tp iv slim (impl_mr I) (tobs R tw) rf ef hm rofs
+              (pes06_contracts Pc Cb Twb Twl Si Ss Hi On Cx Mo Pr Fc Iv Lc Ef Hv)) as (A1 & A2 & _ & _).
+  split; [exact A1|exact A2].
 Qed.
 
 End Contracts.
