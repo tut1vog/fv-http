@@ -568,6 +568,20 @@
 | `theories/PESState.v`、`docs/pes-v3.md` | PES-II-B（PES21–PES30）：有状态读取方合同 `SContract`（归纳不变量形式，`LocalC`、`Graph`）与可达状态 `SLive`；有状态执行 `SStep`、`SExec` 及其到 `CompTrace.Step` 的逐步投影；可达状态上的忠实性与稳定性；单跳 SD 安全 `pes28`（消费记录上的 `SDSafeSt`）与双组件版本 `pes29_writer`；无状态特例与 PES09 的等价；见证 `two_req`、`pes21_not_h1`、`cross_state_unstable`；阶段报告 |
 | `docs/pes-v1.md`、`docs/entry/pes.md`、`scripts/check-pes.sh` | PES-I 阶段报告（PES01–PES10）：Profile、ES、SD 接口审计，已有桥接盘点，类型对应，`E2EContracts` 16 项合同分类，执行到 SD 观察的映射，定理状态审计，统一定理，P3 所需的表达能力清单；PES 研究线的入口文档片段；`theories/PES*.v` 的每条结论没有 `Admitted`、不依赖公理 |
 | `theories/PSH1Adequacy.v` | PS26–PS29 的 fv-http 实例：审计注记 `xctx`；#82 不可表达、`ob82` 是强化翻译；按原文 #82 重新评价 Expect；`ob100` 的翻译；`Allowed` 与 MUST 级符合的桥梁 |
+| `theories/MTUniverse.v` | MT01：研究域 `Universe`（实现与定义域、环境、组合上下文、执行轨迹、共同观察、独立标准）；合法组合 `LegalI`、`IObs`、`ISafe`、`IViol`、`IReach`；`NonEmpty`、`CritNonTrivial`；受限子域 `restrict`。不依赖 FvHttp 的任何模块 |
+| `theories/MTSemantics.v` | MT02：Profile 空间 `ProfileSpace`（自己的轨迹类型与执行关系、到共同观察的映射）；`LegalP`、`PObs`、`PSafe`、`PReach`；组件对应 `Corr` 与组合对应 `ObsLeIP`、`ObsLePI`、`ObsEqv`；`legal_lift`、`lift_total` |
+| `theories/MTObservation.v` | MT03：安全定义 `SecDef`（SD 观察、`alpha`、`SDsafe`）与判决 `SDverdict`；`alpha_blind_traces`；`Retains`、`Discards`；`crit_factors_iff`（复用 `PSRealize.expressible_iff`）；`oracle` |
+| `theories/MTContext.v` | MT04：`CompOver`、`CompUnder`、`CompExact`、`SecRel`、`SecEq`、`MonoEq`；`exact_iff`、`over_safe`、`under_viol`（复用 PF 迁移）、`secrel_substitution`、`secrel_mono`；分离实例 `over_not_under`、`under_not_over`、`mono_not_ctx` |
+| `theories/MTCriterion.v` | MT05：轨迹层标准的表示 `Represented`、`trace_crit_factors`、`hidden_not_represented`；`AgreesOn`、`ext_cannot_separate`；`CritNonTrivialOn` |
+| `theories/MTExpressiveness.v` | MT06：`Overapprox`、`Expressive`、`EffExpressive` 及强弱关系；`expressive_sig`、`expressive_eff_classical`（排中律与 `ChoiceFor` 为前提）；`over_not_expressive`、`profile_not_property` |
+| `theories/MTAdequacy.v` | MT07：`SafetySound`、`SafetyComplete`、`Adequate`；`adequate_iff`、`adequate_traces`、`adequate_const`；违反方向与逻辑原则 `sound_contra`、`contra_sound_stable`、`contra_dne`；系统层 `adequate_system`、`not_safe_viol`、`finite_not_safe_viol`；`adequate_transfer` |
+| `theories/MTDecision.v` | MT08：表示 `Pres`、`PresSound`、`PresComplete`、`ValidDec`；`Decidable`、`LogicalDec`、`BoundedDec`、`Enum`；`decidable_uniform`、`bounded_cutoff`、`enum_decidable`、`count_not_finite` |
+| `theories/MTCentral.v` | MT10：`Admissible`、`CentralQuestion`、`CQFor`；`central_decompose`、`central_system`、`impl_decision`、`central_nontrivial`、`id_expressive_adequate` |
+| `theories/MTNonVacuity.v` | MT09：NV1–NV7 的见证 `nv1_expressive`、`nv2_central`、`nv3_central`、`nv4_trivial`、`nv5_true`、`nv5_false`、`nv6_oracle`、`nv6_blocked`、`nv7_central`；`restrict_central`、`nontrivial_excludes`、`toy_restricted_safe` |
+| `theories/MTToy.v` | MT10：有限抽象实例 `toyU`、`toyP`、`toy_sd`、`toy_pres`、`toy_D` 与 `toy_central`、`toy_nontrivial`、`toy_decider_both`（合成模型） |
+| `theories/MTBridge.v` | MT：SD v1.0 作为 `SecDef`（`sd_v10`）相对 DA 标准的充分性 `sd_v10_dtoken_adequate`、`sd_v10_dauth_adequate`、`dauth_cover_needed`、`sd_v10_readings_sound`、`sd_v10_readings_complete`；P3 作为一元 Profile 空间 `p3U`、`p3_obsle_over`、`p3_obseq_secrel`、`p3_obsle_not_under` |
+| `scripts/check-mt.sh`、`scripts/mt-indep.py` | MT 检查：无 `Admitted` 与公理、`MTUniverse` 不依赖 FvHttp、基础文件只依赖 Stdlib/PF/PS/MT、全部结论闭合、文档引用存在；独立性审计（基础文件不含候选定义，`MTToy` 与 SD v1.0/DA 的标准与 SD 互不引用） |
+| `docs/mt-v1.md`、`docs/entry/mt.md` | MT-I 阶段报告（MT01–MT10）；MT 研究线的入口文档片段 |
 | `docs/ps-v2.md` | PS-II-A 阶段报告：规范符合性与安全保证归属，PS-I 各结论的重新归属 |
 | `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |
 | `scripts/il-freeze.py`、`docs/il-v1-freeze.txt`、`docs/interoperability-language-summary.md` | IL-F05（IL v1.0 — Frozen）：28 个核心定义（`Print`）与 `theories/ILConsolidate.v` 的主定理陈述（`Check`，不含证明）沿 IL 定义传递展开后的 SHA-256（`--write` 生成，`--check` 由 `check-il.sh` 运行）；证明、辅助引理、新增实例与文件不受影响 |
