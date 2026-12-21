@@ -256,7 +256,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 4. [`p3-v3.md`](p3-v3.md)：P3-II-B 阶段报告。P321 是已有增量语义的审计，P325 是完整与增量观察的包含方向，P326 是分段一致性的条件与反例，P329 是与 `lstep` 的对应；`theories/P3Inc.v` 是增量语义，`implementations/nginx/bridge/P3LifeBridge.v` 是桥接。
 5. [`p3-v4.md`](p3-v4.md)：P3-II-C 阶段报告。P3-F02 是四种确定性，P333–P335 是三档稳定性与两个反例，P336 是增量观察保持，P337–P339 是契约提升、`SLe` 对应与嵌入保守性；`theories/P3Stable.v` 的稳定性定义与 PES 线程共用。
 6. [`p3-v5.md`](p3-v5.md)：P3-III-A 阶段报告。P3-F03 是前缀精化的三种可能，P341 是已有组合机制的审计，P345 是重建与状态封装，P347 是哪些精化可组合；`theories/P3Compose.v` 是协议无关的组合，`theories/P3PContract.v` 是 HTTP 实例上的前缀契约。
-7. [`p3-composition-audit.md`](p3-composition-audit.md) 与 [`p3-f001-review.md`](p3-f001-review.md)：组合定理的适用范围（矩阵、前提、证明义务、能支持的系统声明）与 F001 专项审查（对象比较、覆盖层次、契约差异、责任边界、证据地位、G1–G4 评价）；辅助引理在 `theories/P3Audit.v`。
+7. [`p3-composition-audit.md`](p3-composition-audit.md) 与 [`p3-f001-review.md`](p3-f001-review.md)：组合定理的适用范围（矩阵、前提、证明义务、能支持的系统声明）与 F001 专项审查（对象比较、覆盖层次、契约差异、责任边界、证据地位、G1–G4 评价）；辅助引理在 `theories/P3Audit.v`。两份独立报告与 PES 线报告的联合归档见 [`f001-joint-review.md`](f001-joint-review.md)。
 <!-- END entry guide-paths -->
 
 
