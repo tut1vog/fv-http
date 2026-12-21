@@ -1,0 +1,61 @@
+{
+  "format": "pc-impl/1",
+  "id": "nginx",
+  "name": "nginx",
+  "role": "front end (hop 1 of the chain profile)",
+  "version": "1.31.10",
+  "language": "C",
+  "upstream": {
+    "repo": "https://github.com/nginx/nginx",
+    "ref": "release-1.31.10",
+    "commit": "6c42faed5ed3b296074dfe59dea3d9312118702f",
+    "fetch": "implementations/nginx/tools/nginx-src.sh",
+    "src_env": "NGINX_SRC"
+  },
+  "build": {
+    "text": "the CI's configure line: --with-http_ssl_module --with-http_v2_module --with-http_v3_module --without-http_rewrite_module --without-http_gzip_module, no --with-debug; the audited path does not depend on the ssl, v2 or v3 modules while the listener enables none of them",
+    "rows": []
+  },
+  "config": {
+    "text": "C2: the listener has no ssl, http2, quic or proxy_protocol; proxy_request_buffering on; the Host value non-empty and body parts concatenate (Hh, Hp)",
+    "rows": ["N11"]
+  },
+  "input_domain": {
+    "text": "every committed request is Fwdable (chosen by the client); a connection receives at most MAXOFF - 9 bytes in total",
+    "rows": ["N10", "N15"]
+  },
+  "runtime": {
+    "text": "every forward reaches the upstream whole (upstream failure is outside the theorem)",
+    "rows": ["N18"]
+  },
+  "trust": {
+    "text": "hand copies of nginx functions agree with the source (difftest)",
+    "rows": ["N9"]
+  },
+  "source_audit": {
+    "dir": "implementations/nginx/pc-source",
+    "doc": "docs/pc-nginx-audit.md",
+    "model": "implementations/nginx/bridge/PCNgxConn.v",
+    "step": "IStep",
+    "init": "IInit",
+    "conn_rows": ["N5", "N6", "N7", "N13"],
+    "body_evidence": [
+      {"kind": "table", "prefix": "M", "file": "docs/impl-closure-map.tsv"},
+      {"kind": "table", "prefix": "CL", "file": "implementations/nginx/contract-links.tsv"}
+    ]
+  },
+  "evidence": {
+    "impl_key": "nginx",
+    "claim": "N12",
+    "impl_model": "PCNgxConn.IStep",
+    "conn_model": "PCNginxComp.CNStep",
+    "profile": "PCComp.NStep",
+    "evidence_theorem": "PCNgxConn.ngx_conn_evidence",
+    "profile_theorem": "PCNgxConn.ngx_conn_profile",
+    "witness": "PCNgxConnRun.conn_witness",
+    "rocq_files": ["implementations/nginx/bridge/PCNgxDecide.v", "implementations/nginx/bridge/PCNgxCover.v",
+                   "implementations/nginx/bridge/PCNgxFinal.v", "implementations/nginx/bridge/PCNgxConn.v",
+                   "implementations/nginx/bridge/PCNgxConnRun.v"],
+    "tasks": 50
+  }
+}

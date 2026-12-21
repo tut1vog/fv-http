@@ -2415,6 +2415,8 @@ Print Assumptions PCHapImpl.istep_internal.
 Print Assumptions PCHapImpl.istep_obs.
 Print Assumptions PCHapImpl.istep_envback.
 Print Assumptions PCHapImpl.hap_stage_evidence.
+Print Assumptions PCHapImpl.igave_envback.
+Print Assumptions PCHapImpl.hap_stage_evidence_gave.
 Print Assumptions PCHapImpl.hap_stage_profile.
 Print Assumptions PCHapImpl.hap_stage_conn.
 Print Assumptions PCHapImpl.iexec_sound.
@@ -2433,17 +2435,56 @@ Print Assumptions PCHapImpl.ihap_witness_chunk.
 Print Assumptions PCHapImpl.ihap_witness_one.
 V
 check_closed "PC-III-C2 HAProxy staged connection" "$tmp/CheckPC10.v" -R _build/default/theories FvHttp
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC10.v")" -eq 50 ] \
-  || { echo "error: expected 50 PC-III-C2 theorems in the list" >&2; exit 1; }
-# PC109: nginx's staged connection beside HAProxy's conforms to the chain profile.
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC10.v")" -eq 52 ] \
+  || { echo "error: expected 52 PC-III-C2 theorems in the list" >&2; exit 1; }
+# PC109, PC-F22, PC-F23: nginx's staged connection beside HAProxy's conforms to the chain profile; a run of the pair.
 cat > "$tmp/CheckPC11.v" <<'V'
-From FvNgxBridge Require PCNgxHapStage.
+From FvNgxBridge Require PCNgxHapStage PCNgxHapStageRun.
 Print Assumptions PCNgxHapStage.nh_stage_profile.
+Print Assumptions PCNgxHapStage.nh_stage_profile_dis.
+Print Assumptions PCNgxHapStageRun.jexec_sound.
+Print Assumptions PCNgxHapStageRun.jrun_sound.
+Print Assumptions PCNgxHapStageRun.jrun_ex_some.
+Print Assumptions PCNgxHapStageRun.summ_j_ex.
+Print Assumptions PCNgxHapStageRun.run_reach.
+Print Assumptions PCNgxHapStageRun.nh_stage_witness.
+Print Assumptions PCNgxHapStageRun.nh_stage_witness_dis.
 V
 check_closed "PC109 nginx and HAProxy staged connections" "$tmp/CheckPC11.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC11.v")" -eq 1 ] \
-  || { echo "error: expected 1 PC109 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC11.v")" -eq 9 ] \
+  || { echo "error: expected 9 PC109 and PC-F23 theorems in the list" >&2; exit 1; }
+# PC114, PC115, PC119: the case interface, the staged-parsing interface and their instances.
+cat > "$tmp/CheckPC12.v" <<'V'
+From FvHttp Require PCEvidKit PCStaged PCHapStagedInst.
+Print Assumptions PCEvidKit.case_conforms.
+Print Assumptions PCEvidKit.case_reach.
+Print Assumptions PCEvidKit.case_internal_pi.
+Print Assumptions PCEvidKit.case_profile.
+Print Assumptions PCStaged.sinvg_init.
+Print Assumptions PCStaged.sinvg_recv.
+Print Assumptions PCStaged.sinvg_go.
+Print Assumptions PCStaged.sinvg_stop.
+Print Assumptions PCStaged.grun_inv.
+Print Assumptions PCStaged.staged_graph.
+Print Assumptions PCHapStagedInst.hap_sc_go.
+Print Assumptions PCHapStagedInst.hap_sc_stop.
+Print Assumptions PCHapStagedInst.hap_staged.
+Print Assumptions PCHapStagedInst.hap_sinv_sinvg.
+Print Assumptions PCHapStagedInst.hap_staged_graph.
+V
+check_closed "PC-IV-A interfaces" "$tmp/CheckPC12.v" -R _build/default/theories FvHttp
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC12.v")" -eq 15 ] \
+  || { echo "error: expected 15 PC-IV-A interface theorems in the list" >&2; exit 1; }
+cat > "$tmp/CheckPC13.v" <<'V'
+From FvNgxBridge Require PCCases.
+Print Assumptions PCCases.hap_case_profile.
+Print Assumptions PCCases.ngx_case_conn.
+V
+check_closed "PC-IV-A nginx and HAProxy cases" "$tmp/CheckPC13.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC13.v")" -eq 2 ] \
+  || { echo "error: expected 2 PC-IV-A case theorems in the list" >&2; exit 1; }
 # PC40, PC-F06: the evidence list names only audited theorems, keeps claims
 # conditional on open obligations, and fails when a claim loses a row it needs.
 python3 scripts/check-pc-evidence.py
@@ -2452,6 +2493,12 @@ python3 scripts/test_check_pc_evidence.py
 python3 scripts/check-pc-source-map.py
 python3 scripts/check-pc-source-map.py --impl haproxy
 python3 scripts/test_check_pc_source_map.py
+# PC112-PC119: implementation descriptors, the evidence dependency graph and the generated report are
+# consistent with the list and with each other; the tools reject the regression mutations.
+python3 scripts/check-pc-impl.py
+python3 scripts/pc-evidence-graph.py --check
+python3 scripts/pc-report.py --check
+python3 scripts/test_pc_framework.py
 
 # bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
 tmp=$(mktemp -d)
