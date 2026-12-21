@@ -48,6 +48,41 @@
       "file": "theories/LinkHl.v",
       "name": "LinkHl.hl_linked",
       "text": "Theorem hl_linked {XR : Type} (Rq : XR -> mpred) : In ngx_http_process_header_line_spec (Gprog Rq) /\\ semax_body Vprog (Gprog Rq) f_ngx_http_process_header_line ngx_http_process_header_line_spec."
+    },
+    {
+      "file": "theories/Verif_strcasestrn.v",
+      "name": "Verif_strcasestrn.body_ngx_strcasestrn",
+      "text": "Lemma body_ngx_strcasestrn : semax_body Vprog Gprog f_ngx_strcasestrn ngx_strcasestrn_spec."
+    },
+    {
+      "file": "theories/Verif_strncasecmp.v",
+      "name": "Verif_strncasecmp.body_ngx_strncasecmp",
+      "text": "Lemma body_ngx_strncasecmp : semax_body Vprog Gprog f_ngx_strncasecmp ngx_strncasecmp_spec."
+    },
+    {
+      "file": "theories/LinkStrcasestrn.v",
+      "name": "LinkStrcasestrn.body_strcasestrn_caller_env",
+      "text": "Corollary body_strcasestrn_caller_env : @semax_body S.Vprog S.Gprog H.CompSpecs ngx_string_strn.f_ngx_strcasestrn H.ngx_strcasestrn_spec."
+    },
+    {
+      "file": "theories/LinkStrcasestrn.v",
+      "name": "LinkStrcasestrn.body_strncasecmp_strn_env",
+      "text": "Corollary body_strncasecmp_strn_env : @semax_body N.Vprog N.Gprog H.CompSpecs ngx_strncasecmp.f_ngx_strncasecmp S.ngx_strncasecmp_spec."
+    },
+    {
+      "file": "theories/LinkStrcasestrn.v",
+      "name": "LinkStrcasestrn.prog_link_strcasestrn",
+      "text": "Lemma prog_link_strcasestrn : exists p, link_all ngx_http_header_handlers.prog [ngx_string_strn.prog; ngx_strncasecmp.prog] = Some p."
+    },
+    {
+      "file": "theories/LinkStrcasestrn.v",
+      "name": "LinkStrcasestrn.strcasestrn_in_gprog",
+      "text": "Lemma strcasestrn_in_gprog {X : Type} (Rq : X -> mpred) : In H.ngx_strcasestrn_spec (H.Gprog Rq)."
+    },
+    {
+      "file": "theories/LinkStrcasestrn.v",
+      "name": "LinkStrcasestrn.strncasecmp_in_strn_gprog",
+      "text": "Lemma strncasecmp_in_strn_gprog : In S.ngx_strncasecmp_spec S.Gprog."
     }
   ],
   "assumptions": [
@@ -258,7 +293,7 @@
       "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
     }
   ],
-  "revision": 4,
+  "revision": 5,
   "written_at": "2026-12-09T08:40:43.761952+00:00",
-  "body": "Proves [[nginx/ngx_http_process_connection-ideal-current-line]] on a rewritten copy (`c/ngx_http_header_handlers.c`, `Qed`, no admit); the differential test of the copy against the original is in the evidence (`tests`). It assumes [[nginx/ngx_http_process_header_line-ideal]] (proved by [[nginx/ngx_http_process_header_line-proof]]) and [[nginx/ngx_strcasestrn-ideal]] (proved by [[nginx/ngx_strcasestrn-proof]]).\n\n`Adapt_conn.conn_sub` proves the `funspec_sub` adapter from this contract (which proves [[nginx/ngx_http_process_connection-ideal-current-line]]) to [[nginx/ngx_http_header_handler_pt-ideal]] (revision 3), for every `P` whose literals `RL P` hold this unit's literals and every `G`, given that the handler's address is not that of ngx_http_process_proxy_connection. The type ideal prescribes no value of connection_type, so [[nginx/ngx_http_process_connection-cex-close-overridden]] does not refute it.\n\n**Revision 3**: `Adapt_conn.conn_sub` re-proved against revision 3 of [[nginx/ngx_http_header_handler_pt-ideal]] (the configured servers' memory, srv_rep and `RS P`, read only and given back): `RS P` is added to the frame the handler does not touch. The theories PrhModel.v and PrhDefs.v are those of revision 3 of [[nginx/ngx_http_process_request_headers-proof]]. Nothing else changed; the ideal proved is unchanged.\n\n**Revision 4** (MC06): `Verif_hl.body_ngx_http_process_header_line` is ported unchanged from fv-nginx `ngx_http_process_header_line-proof` (commit 7605ab8 of the local fv-nginx checkout; its C copy and imports are byte-identical to this unit's). `LinkHl.hl_linked`: the `Gprog` entry `ngx_http_process_header_line_spec` that `body_ngx_http_process_connection` assumes has a body proof in the same environment; the function makes no calls. The `nginx/ngx_http_process_header_line-ideal` assumption of the main path is closed."
+  "body": "Proves [[nginx/ngx_http_process_connection-ideal-current-line]] on a rewritten copy (`c/ngx_http_header_handlers.c`, `Qed`, no admit); the differential test of the copy against the original is in the evidence (`tests`). It assumes [[nginx/ngx_http_process_header_line-ideal]] (proved by [[nginx/ngx_http_process_header_line-proof]]) and [[nginx/ngx_strcasestrn-ideal]] (proved by [[nginx/ngx_strcasestrn-proof]]).\n\n`Adapt_conn.conn_sub` proves the `funspec_sub` adapter from this contract (which proves [[nginx/ngx_http_process_connection-ideal-current-line]]) to [[nginx/ngx_http_header_handler_pt-ideal]] (revision 3), for every `P` whose literals `RL P` hold this unit's literals and every `G`, given that the handler's address is not that of ngx_http_process_proxy_connection. The type ideal prescribes no value of connection_type, so [[nginx/ngx_http_process_connection-cex-close-overridden]] does not refute it.\n\n**Revision 3**: `Adapt_conn.conn_sub` re-proved against revision 3 of [[nginx/ngx_http_header_handler_pt-ideal]] (the configured servers' memory, srv_rep and `RS P`, read only and given back): `RS P` is added to the frame the handler does not touch. The theories PrhModel.v and PrhDefs.v are those of revision 3 of [[nginx/ngx_http_process_request_headers-proof]]. Nothing else changed; the ideal proved is unchanged.\n\n**Revision 4** (MC06): `Verif_hl.body_ngx_http_process_header_line` is ported unchanged from fv-nginx `ngx_http_process_header_line-proof` (commit 7605ab8 of the local fv-nginx checkout; its C copy and imports are byte-identical to this unit's). `LinkHl.hl_linked`: the `Gprog` entry `ngx_http_process_header_line_spec` that `body_ngx_http_process_connection` assumes has a body proof in the same environment; the function makes no calls. The `nginx/ngx_http_process_header_line-ideal` assumption of the main path is closed.\n\n**Revision 5** (MC04): ported unchanged from fv-nginx `ngx_strcasestrn-proof` (local checkout 7605ab8): `StrnDefs` and `Verif_strcasestrn` (over this unit's C copy `ngx_string_strn.c`); and, for the `ngx_strncasecmp` it calls, the files MC05 ports from `ngx_strncasecmp-proof` (`StrncasecmpDefs`, `StrncasecmpLemmas`, `Verif_strncasecmp`, `c/ngx_strncasecmp.c`, kept in the `process_request_header` unit's directory). `LinkStrcasestrn`: the contracts `strstrn_fs` and `strncasecmp_fs` mean the same in every environment (`strstrn_x`, `strncasecmp_x`); `body_strcasestrn_caller_env` gives `ngx_strcasestrn`'s body against this unit's `HdrDefs.ngx_strcasestrn_spec` in this unit's environment, `body_strncasecmp_strn_env` gives `ngx_strncasecmp`'s body against the entry `StrnDefs.Gprog` assumes for it, and `prog_link_strcasestrn` links the three Clight programs. `ngx_strcasestrn` calls only `ngx_strncasecmp`, which calls nothing. The `nginx/ngx_strcasestrn-ideal` assumption of the main path is closed."
 }

@@ -25,7 +25,7 @@
 
 1. 按 `implementations/nginx/e2e/closure.txt` 复制主定理一侧的源文件（`theories/` 的 168 个、`bridge/` 的 14 个）与全部 `model/` 文件。唯一的改动是把 Rocq 9.2 起才有的关键字 `Abbreviation` 写回 9.1 的 `Notation`（同一个缩写语法）。复制后的文件哈希写入 `_build/e2e/staged.sha256`。`check-e2e.py --closure`（`build` 任务）核对 `closure.txt` 恰是 `e2e/*.v` 传递需要的文件。
 2. 每个单元按 `units.tsv` 复制，与 `build-unit.sh` 相同的文件、相同的 sha256 核对、相同的 clightgen（`create_request` 单元用 x86_64-linux 的 clightgen），只是不带 `model/` 文件，并挂在各自的逻辑前缀 `NginxFV.<Tag>` 下（`e2e/units.txt`）。这样七个单元可以同时加载：同名文件（每个单元都有自己的 `VerifLib`、`Verif_header` 等）是不同的库，而所有单元看到的是同一个 `NginxFV.Spec*`。
-3. 编译主定理一侧与 `e2e/Link.v`、`e2e/Joint.v`，再运行 `e2e/Audit.v`（两条端到端定理的 `Print Assumptions`），`check-e2e.py --audit` 要求每条公理都在 `e2e/axioms.txt` 中。`e2e/*.v` 不含 `Admitted`、`Axiom`、`Parameter`。
+3. 编译主定理一侧与 `e2e/Link.v`、`e2e/Joint.v`、`e2e/MainLinks.v`，再运行 `e2e/Audit.v`（三条端到端定理的 `Print Assumptions`），`check-e2e.py --audit` 要求每条公理都在 `e2e/axioms.txt` 中。`e2e/*.v` 不含 `Admitted`、`Axiom`、`Parameter`。
 
 | 单元（前缀） | 函数 | 决策中的用途 |
 | --- | --- | --- |
@@ -46,6 +46,7 @@
 | VL03 | `rl_call`、`host_call`、`hdr_call`、`hdr_calls`、`chk_call`、`prh_call`、`pcr_call`、`conn_call` | 决策对模型函数的每类调用都是合同实例：PROP 成立，合同的结果是决策用的值；`host_call` 还经 `validate_host_bridge` 说明 C 函数返回 `NGX_DECLINED` 当且仅当 fv-http 的 `validate_host` 拒绝；`hdr_calls` 说明头部循环可能到达的每个位置都在合同范围内（用 `Props_header.phl_ok_fresh` 保证下一个位置不越界） |
 | VL04 | `Link.nginx_c_no_smuggle` | 一个陈述：代码合同（VST），请求行、Host、头部循环、chunked 的调用覆盖，以及 `impl_no_smuggle` |
 | VL05 | `Joint.nginx_c_sat` | `impl_sat` 的同一次运行（一个带 `Content-Length` 的 POST）上：主定理的前提与 `ChainSecure1`；决策读到的缓冲区是 C 缓冲区 `cbytes xw`；`parse_request_line` 的调用满足合同前提且结果相同；头部循环的每次调用都满足合同前提；`process_request_header` 的输入满足 `prh_in_valid`，在找到虚拟主机且 `allow_connect` 为 0 时合同计算的输入就是决策的输入，结果为 `NGX_OK`；`create_request` 合同写出的字节（默认 `proxy_pass` 配置）加上请求体就是 nginx 写出的字节 |
+| MC09 | `MainLinks.main_links`、`MainLinks.nginx_c_no_smuggle_mc` | MC 闭合的 5 条主路径被调合同（[`main-contracts.md`](main-contracts.md)）：每条是被调函数体在调用方复合类型环境中满足调用方合同的 `semax_body`，加上这份合同就是 `code_contracts` 所用 `Gprog` 中那一条（`In`）；陈述由 `type of` 读出。`nginx_c_no_smuggle_mc` 是 `nginx_c_no_smuggle` 与它们的合取，同样经 `Audit.v` 审计公理 |
 
 ## 4. 由此改变的依赖边
 

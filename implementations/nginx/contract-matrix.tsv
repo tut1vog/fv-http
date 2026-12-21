@@ -2,13 +2,13 @@
 # contract-links.tsv, main-links.tsv, e2e/units.txt and scripts/impl-deps.py; do not edit by hand.
 unit	ideal	proof	edge	link	path	status
 ngx_http_process_connection-proof	nginx/ngx_http_process_header_line-ideal	fv-nginx	MC06	MC	main	linked
-ngx_http_process_connection-proof	nginx/ngx_strcasestrn-ideal	fv-nginx	-	-	main	assumption
+ngx_http_process_connection-proof	nginx/ngx_strcasestrn-ideal	fv-nginx	MC04	MC	main	linked
 ngx_http_process_request_header-proof	nginx/ngx_atoof-ideal-process-header	-	-	-	main	assumption
 ngx_http_process_request_header-proof	nginx/ngx_atotm-ideal-process-header	-	-	-	main	assumption
 ngx_http_process_request_header-proof	nginx/ngx_http_finalize_request-ideal-set-vserver	-	-	-	main	assumption
 ngx_http_process_request_header-proof	nginx/ngx_http_set_virtual_server-ideal-process-header	fv-nginx	-	-	main	assumption
 ngx_http_process_request_header-proof	nginx/ngx_log_error_core-ideal-any-level	fv-nginx	-	-	main	assumption
-ngx_http_process_request_header-proof	nginx/ngx_strncasecmp-ideal-process-header	fv-nginx	-	-	main	assumption
+ngx_http_process_request_header-proof	nginx/ngx_strncasecmp-ideal-process-header	fv-nginx	MC05	MC	main	linked
 ngx_http_proxy_create_request-proof	nginx/ngx_alloc_chain_link-ideal-proxy-request	-	-	-	main	assumption
 ngx_http_proxy_create_request-proof	nginx/ngx_create_temp_buf-ideal-proxy-request	-	-	-	main	assumption
 ngx_http_proxy_create_request-proof	nginx/ngx_hash_find-ideal-proxy-request	-	-	-	main	assumption
@@ -16,7 +16,7 @@ ngx_http_proxy_create_request-proof	nginx/ngx_http_get_indexed_variable-ideal-pr
 ngx_http_proxy_create_request-proof	nginx/ngx_http_script_check_length-ideal-proxy-request	-	-	-	main	assumption
 ngx_http_proxy_create_request-proof	nginx/ngx_http_script_flush_no_cacheable_variables-ideal-proxy-request	-	-	-	main	assumption
 ngx_http_proxy_create_request-proof	nginx/ngx_palloc-ideal-proxy-request	-	-	-	main	assumption
-ngx_http_proxy_create_request-proof	nginx/ngx_strncasecmp-ideal-proxy-request	-	-	-	main	assumption
+ngx_http_proxy_create_request-proof	nginx/ngx_strncasecmp-ideal-proxy-request	-	MC05b	MC	main	linked
 ngx_http_validate_host-proof	nginx/ngx_pnalloc-ideal	-	-	-	main	assumption
 ngx_http_validate_host-proof	nginx/ngx_strlow-ideal	fv-nginx	MC03	MC	main	linked
 ngx_http_alloc_large_header_buffer-proof	nginx/ngx_alloc_chain_link-ideal-alloc-large	-	-	-	reading	assumption

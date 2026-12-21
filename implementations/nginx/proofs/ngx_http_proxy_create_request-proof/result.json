@@ -54,6 +54,36 @@
       "file": "theories/Verif_pcr_codes.v",
       "name": "Verif_pcr_codes.body_copy_var",
       "text": "ngx_http_script_copy_var_code meets var_spec"
+    },
+    {
+      "file": "theories/Verif_strncasecmp.v",
+      "name": "Verif_strncasecmp.body_ngx_strncasecmp",
+      "text": "Lemma body_ngx_strncasecmp : semax_body Vprog Gprog f_ngx_strncasecmp ngx_strncasecmp_spec."
+    },
+    {
+      "file": "theories/StrncasecmpAdaptPcr.v",
+      "name": "StrncasecmpAdaptPcr.strncasecmp_pcr_sub",
+      "text": "Lemma strncasecmp_pcr_sub : funspec_sub (snd D.ngx_strncasecmp_spec) (snd PD.ngx_strncasecmp_spec)."
+    },
+    {
+      "file": "theories/LinkStrncasecmpPcr.v",
+      "name": "LinkStrncasecmpPcr.body_strncasecmp_as_pcr",
+      "text": "Corollary body_strncasecmp_as_pcr : @semax_body D.Vprog D.Gprog D.CompSpecs ngx_strncasecmp.f_ngx_strncasecmp PD.ngx_strncasecmp_spec."
+    },
+    {
+      "file": "theories/LinkStrncasecmpPcr.v",
+      "name": "LinkStrncasecmpPcr.body_strncasecmp_pcr_env",
+      "text": "Corollary body_strncasecmp_pcr_env : @semax_body D.Vprog D.Gprog PD.CompSpecs ngx_strncasecmp.f_ngx_strncasecmp PD.ngx_strncasecmp_spec."
+    },
+    {
+      "file": "theories/LinkStrncasecmpPcr.v",
+      "name": "LinkStrncasecmpPcr.prog_link_strncasecmp_pcr",
+      "text": "Lemma prog_link_strncasecmp_pcr : exists p, link ngx_http_proxy_create_request.prog ngx_strncasecmp.prog = Some p."
+    },
+    {
+      "file": "theories/LinkStrncasecmpPcr.v",
+      "name": "LinkStrncasecmpPcr.strncasecmp_in_gprog",
+      "text": "Lemma strncasecmp_in_gprog Rv Rh hkey hidden : In PD.ngx_strncasecmp_spec (Verif_pcr_spec.Gprog Rv Rh hkey hidden)."
     }
   ],
   "assumptions": [
@@ -75,7 +105,7 @@
     "abi:lp64"
   ],
   "artifacts": [],
-  "revision": 1,
+  "revision": 2,
   "written_at": "2026-12-17T01:14:51.876380+00:00",
-  "body": "Proves [[nginx/ngx_http_proxy_create_request-ideal]] on nginx 1.31.10 (`Qed`, no admits), for every `Rv`, `gv`, `Rh`, `hkey` and `hidden`. The function body is proved in pieces (`Verif_pcr_seq`: `rk (piece i j) c`): `Verif_pcr_main` up to the allocations, `Verif_pcr_hlen` and `Verif_pcr_clen` (the length pass over the header script and the client's header list), `Verif_pcr_head` (request line, Host line, engine setup), `Verif_pcr_vals` (the header script's values), `Verif_pcr_hcopy` (the client's header lines, skipping hidden names), `Verif_pcr_tail` (the empty line, the body chain, flush). `Verif_pcr_codes` proves the four script codes it calls through `e.ip` (verbatim from src/http/ngx_http_script.c). `SpecProxyRequest.v` is the model, independent of C; fv-http's `bridge/theories/BridgeProxyRequest.v` connects it to its writer model `Pair.ngx_fwd`."
+  "body": "Proves [[nginx/ngx_http_proxy_create_request-ideal]] on nginx 1.31.10 (`Qed`, no admits), for every `Rv`, `gv`, `Rh`, `hkey` and `hidden`. The function body is proved in pieces (`Verif_pcr_seq`: `rk (piece i j) c`): `Verif_pcr_main` up to the allocations, `Verif_pcr_hlen` and `Verif_pcr_clen` (the length pass over the header script and the client's header list), `Verif_pcr_head` (request line, Host line, engine setup), `Verif_pcr_vals` (the header script's values), `Verif_pcr_hcopy` (the client's header lines, skipping hidden names), `Verif_pcr_tail` (the empty line, the body chain, flush). `Verif_pcr_codes` proves the four script codes it calls through `e.ip` (verbatim from src/http/ngx_http_script.c). `SpecProxyRequest.v` is the model, independent of C; fv-http's `bridge/theories/BridgeProxyRequest.v` connects it to its writer model `Pair.ngx_fwd`.\n\n**Revision 2** (MC05): `ngx_strncasecmp`'s body proof, ported unchanged from fv-nginx `ngx_strncasecmp-proof-process-header` (local checkout 7605ab8; the files are shared with the process_request_header unit: `c/ngx_strncasecmp.c`, `StrncasecmpDefs`, `StrncasecmpLemmas`, `Verif_strncasecmp`). New: `StrncasecmpAdaptPcr.strncasecmp_pcr_sub`, the general contract implies this unit's `ngx_strncasecmp_spec` (4 bytes held as `bytes_at` against the literal \"HEAD\"; the two forms differ in representation only, and `lower` is `lc`), and `LinkStrncasecmpPcr`: the body meets it (`body_strncasecmp_as_pcr`), in this unit's composite environment (`body_strncasecmp_pcr_env`), and the two Clight programs link (`prog_link_strncasecmp_pcr`). The `nginx/ngx_strncasecmp-ideal-proxy-request` assumption of the main path is closed; `ngx_strncasecmp` calls nothing."
 }

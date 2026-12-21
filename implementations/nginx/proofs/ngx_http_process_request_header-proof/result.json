@@ -32,6 +32,36 @@
       "file": "theories/Verif_prh_header.v",
       "name": "Verif_prh_header.body_ngx_http_process_request_header",
       "text": "Variable RQ : val -> list ev -> mpred. Variable REG : val -> mpred. Variable LG : val -> mpred.; Lemma body_ngx_http_process_request_header : semax_body Vprog (Gprog RQ REG LG) f_ngx_http_process_request_header (ngx_http_process_request_header_spec RQ REG LG)."
+    },
+    {
+      "file": "theories/Verif_strncasecmp.v",
+      "name": "Verif_strncasecmp.body_ngx_strncasecmp",
+      "text": "Lemma body_ngx_strncasecmp : semax_body Vprog Gprog f_ngx_strncasecmp ngx_strncasecmp_spec."
+    },
+    {
+      "file": "theories/StrncasecmpAdaptPrh.v",
+      "name": "StrncasecmpAdaptPrh.strncasecmp_prh_sub",
+      "text": "Lemma strncasecmp_prh_sub : funspec_sub (snd D.ngx_strncasecmp_spec) (snd PD.ngx_strncasecmp_spec)."
+    },
+    {
+      "file": "theories/LinkStrncasecmp.v",
+      "name": "LinkStrncasecmp.body_strncasecmp_as_caller",
+      "text": "Corollary body_strncasecmp_as_caller : @semax_body D.Vprog D.Gprog D.CompSpecs ngx_strncasecmp.f_ngx_strncasecmp PD.ngx_strncasecmp_spec."
+    },
+    {
+      "file": "theories/LinkStrncasecmp.v",
+      "name": "LinkStrncasecmp.body_strncasecmp_caller_env",
+      "text": "Corollary body_strncasecmp_caller_env : @semax_body D.Vprog D.Gprog PrhVsLayout.CompSpecs ngx_strncasecmp.f_ngx_strncasecmp PD.ngx_strncasecmp_spec."
+    },
+    {
+      "file": "theories/LinkStrncasecmp.v",
+      "name": "LinkStrncasecmp.prog_link_strncasecmp",
+      "text": "Lemma prog_link_strncasecmp : exists p, link ngx_http_process_request_header.prog ngx_strncasecmp.prog = Some p."
+    },
+    {
+      "file": "theories/LinkStrncasecmp.v",
+      "name": "LinkStrncasecmp.strncasecmp_in_gprog",
+      "text": "Lemma strncasecmp_in_gprog RQ REG LG : In PD.ngx_strncasecmp_spec (PD.Gprog RQ REG LG)."
     }
   ],
   "assumptions": [
@@ -245,7 +275,7 @@
       "sha256": "7510b0c1db896b40ff1c63305de98d3aee8be18f23b4671d803731a80b636a2b"
     }
   ],
-  "revision": 5,
+  "revision": 6,
   "written_at": "2026-12-09T12:03:54.287974+00:00",
-  "body": "Proves [[nginx/ngx_http_process_request_header-ideal]] (revision 3) on nginx 1.31.10 (`Qed`, no admits), for every `RQ`, `REG` and `LG`. It assumes [[nginx/ngx_http_set_virtual_server-ideal-process-header]] (proved from the general ideal by [[nginx/ngx_http_set_virtual_server-proof-process-header]]), [[nginx/ngx_http_finalize_request-ideal-set-vserver]], [[nginx/ngx_atoof-ideal-process-header]], [[nginx/ngx_atotm-ideal-process-header]], [[nginx/ngx_strncasecmp-ideal-process-header]] and, for the two fixed-arity stand-ins of ngx_log_error (`ngx_log_error0`, `ngx_log_error_v`), [[nginx/ngx_log_error_core-ideal-any-level#pre-core0]] and [[nginx/ngx_log_error_core-ideal-any-level#pre-core1]] with the log resource `LG`. Revision 1 assumed ngx_http_finalize_request-ideal-process-header and that the log stand-ins are no-ops on the heap; both are replaced by these ideals.\n\nThe proof is split by statement: `Verif_prh_rest1` (Host), `Verif_prh_cl` (Content-Length), `Verif_prh_te` and `Verif_prh_techk` (Transfer-Encoding), `Verif_prh_rest2` (Keep-Alive, cscf), `Verif_prh_conn` (CONNECT), `Verif_prh_trace` (TRACE, return); `Verif_prh_header` does the call of ngx_http_set_virtual_server and picks the installed server's srv_conf array and allow_connect out of the configuration (`PrhGlue.vconf_pick`).\n\n**Revision 3**: re-verified against revision 4 of [[nginx/ngx_log_error_core-ideal-any-level]]: `ngx_log_error0_spec` and `ngx_log_error_v_spec` (theories/PrhDefs.v) take a level 0..8 (`err_levels[level]` has 9 entries, src/core/ngx_log.c:73-83, :120) and any error number; each call passes NGX_LOG_INFO (7) and err 0. Nothing else changed; the ideal proved is unchanged.\n\n**Revision 4**: [[nginx/ngx_http_process_request_header-ideal]] revision 3 and [[nginx/ngx_http_set_virtual_server-ideal-process-header]] revision 3: the empty `headers_in.server` may have NULL data, and then the SNI name is not empty (`PrhDefs`: the site spec's `is_pointer_or_null hd; hd = nullval -> sni_ne (rv_sni V)`, the function's `in_server_len x = 0 -> is_pointer_or_null p_srv /\\ (p_srv = nullval -> sni_ne (rv_sni V))`); `Verif_prh_header` passes both to the call. The hash files it imports state the name as `str_at` (`theories/StrAt.v`, `theories/VsHash0.v`). Nothing else changed.\n\n**Revision 5**: re-verified against revision 5 of [[nginx/ngx_log_error_core-ideal-any-level]] (format as a readable C string with `fmt_convs s` = `[]` or `[CV]`, theories/LogFmt.v; `ngx_log_error_v_spec` is its pre-core1s, the WITH now in the order of the other units), proving revision 4 of [[nginx/ngx_http_process_request_header-ideal]]: `ngx_http_process_request_header_spec` holds the eight literals `lit gv ___stringlit_k s_..` (k = 1, 2, 3, 5..9) in pre and post, as do `rest_sep` and `rest_post` (PrhRest.v) and the assertions of Verif_prh_header.v; each log call turns its literal into `cstring Ers s (gv ___stringlit_k)` (`lit_cstring`). The literals' bytes were read from clightgen's output and match the release. Nothing else changed."
+  "body": "Proves [[nginx/ngx_http_process_request_header-ideal]] (revision 3) on nginx 1.31.10 (`Qed`, no admits), for every `RQ`, `REG` and `LG`. It assumes [[nginx/ngx_http_set_virtual_server-ideal-process-header]] (proved from the general ideal by [[nginx/ngx_http_set_virtual_server-proof-process-header]]), [[nginx/ngx_http_finalize_request-ideal-set-vserver]], [[nginx/ngx_atoof-ideal-process-header]], [[nginx/ngx_atotm-ideal-process-header]], [[nginx/ngx_strncasecmp-ideal-process-header]] and, for the two fixed-arity stand-ins of ngx_log_error (`ngx_log_error0`, `ngx_log_error_v`), [[nginx/ngx_log_error_core-ideal-any-level#pre-core0]] and [[nginx/ngx_log_error_core-ideal-any-level#pre-core1]] with the log resource `LG`. Revision 1 assumed ngx_http_finalize_request-ideal-process-header and that the log stand-ins are no-ops on the heap; both are replaced by these ideals.\n\nThe proof is split by statement: `Verif_prh_rest1` (Host), `Verif_prh_cl` (Content-Length), `Verif_prh_te` and `Verif_prh_techk` (Transfer-Encoding), `Verif_prh_rest2` (Keep-Alive, cscf), `Verif_prh_conn` (CONNECT), `Verif_prh_trace` (TRACE, return); `Verif_prh_header` does the call of ngx_http_set_virtual_server and picks the installed server's srv_conf array and allow_connect out of the configuration (`PrhGlue.vconf_pick`).\n\n**Revision 3**: re-verified against revision 4 of [[nginx/ngx_log_error_core-ideal-any-level]]: `ngx_log_error0_spec` and `ngx_log_error_v_spec` (theories/PrhDefs.v) take a level 0..8 (`err_levels[level]` has 9 entries, src/core/ngx_log.c:73-83, :120) and any error number; each call passes NGX_LOG_INFO (7) and err 0. Nothing else changed; the ideal proved is unchanged.\n\n**Revision 4**: [[nginx/ngx_http_process_request_header-ideal]] revision 3 and [[nginx/ngx_http_set_virtual_server-ideal-process-header]] revision 3: the empty `headers_in.server` may have NULL data, and then the SNI name is not empty (`PrhDefs`: the site spec's `is_pointer_or_null hd; hd = nullval -> sni_ne (rv_sni V)`, the function's `in_server_len x = 0 -> is_pointer_or_null p_srv /\\ (p_srv = nullval -> sni_ne (rv_sni V))`); `Verif_prh_header` passes both to the call. The hash files it imports state the name as `str_at` (`theories/StrAt.v`, `theories/VsHash0.v`). Nothing else changed.\n\n**Revision 5**: re-verified against revision 5 of [[nginx/ngx_log_error_core-ideal-any-level]] (format as a readable C string with `fmt_convs s` = `[]` or `[CV]`, theories/LogFmt.v; `ngx_log_error_v_spec` is its pre-core1s, the WITH now in the order of the other units), proving revision 4 of [[nginx/ngx_http_process_request_header-ideal]]: `ngx_http_process_request_header_spec` holds the eight literals `lit gv ___stringlit_k s_..` (k = 1, 2, 3, 5..9) in pre and post, as do `rest_sep` and `rest_post` (PrhRest.v) and the assertions of Verif_prh_header.v; each log call turns its literal into `cstring Ers s (gv ___stringlit_k)` (`lit_cstring`). The literals' bytes were read from clightgen's output and match the release. Nothing else changed.\n\n**Revision 6** (MC05): ported unchanged from fv-nginx `ngx_strncasecmp-proof-process-header` (local checkout 7605ab8): `c/ngx_strncasecmp.c`, `StrncasecmpDefs`, `StrncasecmpLemmas`, `Verif_strncasecmp`, `StrncasecmpAdaptPrh` (their imports are byte-identical to this unit's shared files). `LinkStrncasecmp`: the body meets this unit's `PrhDefs.ngx_strncasecmp_spec` (`body_strncasecmp_as_caller`), in this unit's composite environment (`body_strncasecmp_caller_env`), and the two Clight programs link (`prog_link_strncasecmp`). The `nginx/ngx_strncasecmp-ideal-process-header` assumption of the main path is closed; `ngx_strncasecmp` calls nothing."
 }

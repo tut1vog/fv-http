@@ -6,3 +6,6 @@
 id	unit	ideal	theorem	source	remaining
 MC03	ngx_http_validate_host-proof	nginx/ngx_strlow-ideal	LinkStrlow.strlow_linked	in_unit	none (ngx_strlow calls nothing)
 MC06	ngx_http_process_connection-proof	nginx/ngx_http_process_header_line-ideal	LinkHl.hl_linked	fv-nginx@7605ab8:results/ngx_http_process_header_line-proof/theories/Verif_hl.v	none (no calls)
+MC04	ngx_http_process_connection-proof	nginx/ngx_strcasestrn-ideal	LinkStrcasestrn.body_strcasestrn_caller_env	fv-nginx@7605ab8:results/ngx_strcasestrn-proof, results/ngx_strncasecmp-proof	none (its one callee ngx_strncasecmp: LinkStrcasestrn.body_strncasecmp_strn_env; ngx_strncasecmp calls nothing)
+MC05	ngx_http_process_request_header-proof	nginx/ngx_strncasecmp-ideal-process-header	LinkStrncasecmp.body_strncasecmp_caller_env	fv-nginx@7605ab8:results/ngx_strncasecmp-proof-process-header	none (ngx_strncasecmp calls nothing)
+MC05b	ngx_http_proxy_create_request-proof	nginx/ngx_strncasecmp-ideal-proxy-request	LinkStrncasecmpPcr.body_strncasecmp_pcr_env	fv-nginx@7605ab8:results/ngx_strncasecmp-proof-process-header (body); StrncasecmpAdaptPcr new	none (ngx_strncasecmp calls nothing)
