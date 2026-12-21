@@ -7,7 +7,7 @@ PS-IV 比较 HTTP/1.1、HTTP/2、HTTP/3 的协议安全保证。PS-IV-A 不证�
 - 不把 HTTP/1.1 的字节流前缀语义直接套到 HTTP/2、HTTP/3 上。HTTP/2、HTTP/3 的消息层输入已经按帧分开，「剩余字节」在那里没有对应物。
 - 不预设 HTTP/3 > HTTP/2 > HTTP/1.1 的顺序。每个性质单独记录 `Guarantee(p, φ, A)`：协议、性质、前提、结论、证据层。
 - 证据层分为 S1–S6，分开登记；不拿 HTTP/1.1 的实现函数模型与理想化的 HTTP/2 消息模型比较。
-- 允许 `INCOMPARABLE` 与 `UNREPRESENTABLE`（沿用 PS-II-C 的 `UnrepW`）。
+- 允许 `INCOMPARABLE` 与 `UNREPRESENTABLE`（沿用 PS-II-C 的 `UnrepW`），两者语义见 PS-F27。
 - 优先复用 SD/DA 的共同语义（`DAMux`、`DAMuxH23`、`DAH3Obs`）。
 
 | 文件 | 内容 |
@@ -15,6 +15,12 @@ PS-IV 比较 HTTP/1.1、HTTP/2、HTTP/3 的协议安全保证。PS-IV-A 不证�
 | `theories/PSCross.v`（新） | PS102–PS110：性质分类、证据层与判定；读方族上的共同接受一致、跨读方一致、全称性质、非空与子集关系；共同观察与协议专有观察；HTTP/1.1、HTTP/2、HTTP/3 的连接；HTTP/2 到 HTTP/1.1 翻译后的观察；观察适切性审计；非空实例；无协议顺序的见证 |
 
 计数（`scripts/check-ps.sh` 的规则）：`PSCross` <!-- ps-count: PSCross = 28 --> 28 条，本阶段新增 28 条；PS 累计 <!-- ps-count: PSDefs PSH1 PSConform PSH1Conform PSAdequacy PSH1Adequacy PSRealize PSH1Realize PSCompose PSH1Compose PSH1Chain PSH1Field PSH1Defense PSWlp PSStream PSCross = 467 --> 467 条。全部在全局上下文下闭合，没有 `Admitted`、公理或参数，不用函数外延性，不要求消息类型可判定相等。PS-II、PS-III 的冻结定义与陈述没有改动（`ps-freeze.py` 与 `--set iii` 均通过），此前各阶段的 PS 文件都没有改动。
+
+## PS-F25、PS-F26、PS-F27 修正（PS-IV-B 时补）
+
+- **PS-F25：** `RealS` 只是消息可接受性约束，`h2_stream_unrep` 的载体是流 id 与可接受消息自由组合的扩展载体（与 PS-II-C 的 `xbeh × xctx` 同类问题）。数学证明保留，连接级可实现性登记为 PS-IV-C 的外部义务。
+- **PS-F26：** 接受集合严格包含不等于安全排序；送达分为消息接受、实际交付、执行活性三层。
+- **PS-F27：** `UNREPRESENTABLE` 指指定观察无法精确表达目标性质；`INCOMPARABLE` 指当前选定的两个形式命题没有对齐的比较关系；`UNKNOWN` 指尚未建立或否定相应关系。边界与身份的不可比限定为当前观察与位置表示下的不可比。
 
 ## PS-F23、PS-F24 修正
 
@@ -87,7 +93,7 @@ PS-IV 比较 HTTP/1.1、HTTP/2、HTTP/3 的协议安全保证。PS-IV-A 不证�
 | `CBoundary` 边界完整 | 消息在哪里结束，各读方一致 | HTTP/1.1：`CoAgree h1_read pos_h1` |
 | `CIdentity` 身份唯一 | 每条消息归属唯一，不被重复提交 | DA 的 `MSafe`（本阶段只引用） |
 | `CSemantic` 语义完整 | 接受的消息内容，各读方一致 | `CoAgree rd o`，`CrossAgree rd1 rd2 o1 o2` |
-| `CDelivery` 送达 | 存在被接受的输入，或给定输入被接受 | `NonEmpty rd`；单个输入上的接受 |
+| `CDelivery` 送达 | 分三层（PS-F26）：消息接受（存在被接受的输入，或给定输入被接受）、实际交付（连接执行中交给应用）、执行活性 | 本阶段只有消息接受：`NonEmpty rd`；单个输入上的接受 |
 
 证据层 `layer` 为 S1–S6：
 
@@ -115,7 +121,7 @@ PS-IV 比较 HTTP/1.1、HTTP/2、HTTP/3 的协议安全保证。PS-IV-A 不证�
 - `sub_nonempty`：非空性沿相反方向传递。
 - `sub_cross`：子集读方与原读方之间跨读方一致。
 
-所以「接受集合更小」不是一个统一的安全序：它在全称性质上更好，在送达上更差（PS110）。
+所以「接受集合更小」不是一个统一的安全序。接受集合缩小时，已证的全称性质可以沿包含关系迁移，但这不说明每项全称性质都严格改善；给定输入的接受反向迁移，其逆命题一般不成立（PS110，PS-F26）。
 
 ## PS103 共同观察
 
@@ -174,15 +180,15 @@ close 标志与字段只在 `fs_sim` 意义下一致，均不在这两个结论�
 
 可表达的部分：`factor_expressible` 表明，任何可写成「共同观察的函数」的性质，在任意可实现行为集合上都能在共同观察上精确表达（PS-II-C 的 `Expressible`，经 `PSRealize.expressible_iff`）。语义完整与 HTTP/1.1 视图链的结论都属于这一类。
 
-不可表达的部分。可实现行为取「某个 profile 的读方接受的消息」（`RealH1`、`RealH2`、`RealS`）。下列见证都是 `UnrepW`，于是由 `PSRealize.unrepw_not_expressible` 在共同观察上不可表达：
+不可表达的部分。可实现行为取「某个 profile 的读方接受的消息」（`RealH1`、`RealH2`、`RealS`）。`RealS u := RealH2 (snd u)` 只约束消息部分可被 HTTP/2 消息模型接受，没有约束流 id 与消息在具体连接执行中的关系（PS-F25）：它是消息可接受性约束，不是连接级可实现性。下列见证都是 `UnrepW`，于是由 `PSRealize.unrepw_not_expressible` 在共同观察上不可表达：
 
 | 性质 | 定理 | 见证 |
 | --- | --- | --- |
 | HTTP/1.1 连接位置（剩余字节为空） | `h1_boundary_unrep` | 同一请求后面没有字节与多一个字节，共同观察相同 |
-| HTTP/2 流标识 | `h2_stream_unrep` | 同一请求在流 1 与流 3 上 |
+| HTTP/2 流标识 | `h2_stream_unrep` | 同一请求在流 1 与流 3 上。载体是流 id 与可接受消息自由组合的扩展载体（PS-F25）；这两个组合在真实 HTTP/2 连接中是否可达，是 PS-IV-C 的外部义务 |
 | HTTP/2 `:authority` | `h2_authority_unrep` | `:authority` 为 `a` 与 `b`，方法、路径、内容相同 |
 
-结论：边界与身份需要协议专有观察。在共同观察上这两类判为 `UNREPRESENTABLE`，比较只能在协议专有观察上分别进行，两者的载体不同（字节位置与流 id），所以跨协议判为 `INCOMPARABLE`。Host/authority 性质同 PS-III-C1 的结论一样需要字段级观察。
+结论：边界与身份需要比共同观察更细的观察。在共同三元组上这两类判为 `UNREPRESENTABLE`。这不等于它们不能跨协议比较（PS-F27）：边界完整、身份唯一可以在 SD、DA 已有的共同载体上重新表达（例如 DA 的 `MSafe`）。本阶段只说：在当前选定的观察与位置表示（HTTP/1.1 的剩余字节、HTTP/2 的流 id）下，两组形式命题没有对齐的比较关系，判为 `INCOMPARABLE`；在 SD/DA 载体上的比较为 `UNKNOWN`。Host/authority 性质同 PS-III-C1 的结论一样需要字段级观察。
 
 ## PS109 非空正面实例
 
@@ -202,12 +208,14 @@ close 标志与字段只在 `fs_sim` 意义下一致，均不在这两个结论�
 | 性质 | HTTP/1.1 | HTTP/2 | HTTP/3 | 跨协议比较 |
 | --- | --- | --- | --- | --- |
 | 长度一致 | `INCOMPARABLE`：HTTP/1.1 的长度字段决定分帧，没有独立于分帧的「声明长度与内容一致」检查；分帧一致见边界行 | 已证（S2）：`h2_length` | 已证（S2）：`h3_length`（由 HTTP/2 继承） | HTTP/2 与 HTTP/3 可比，结论相同；与 HTTP/1.1 不可比 |
-| 边界完整 | 已证（S2）：`h1_pos_coagree`，任意两个 profile；`PSH1`、`PSH1Conform` 的覆盖版本；PS-III 视图链（S4，前提含各跳与末端读方忠实，PS-F24） | 消息层输入已分帧，S2 上没有这个性质；帧层边界 `UNKNOWN`，归入 PS-IV-B | S3：`h3_second_request_never_accepted`（一个请求流只接受一个请求）；其余 `UNKNOWN`，归入 PS-IV-B | 共同观察上 `UNREPRESENTABLE`（`h1_boundary_unrep`）；字节位置与帧边界 `INCOMPARABLE` |
-| 身份唯一 | S3：`DAMux.evsafe_msafe`（前提 `DTags`、`DRecv`） | S3：`h2_msafe_nodup`；S5：`h2_chain_msafe`（nginx 函数模型） | S3：`h3_msafe_nodup`；S5：`h3_chain_msafe` | 共同观察上 `UNREPRESENTABLE`（`h2_stream_unrep`）；在 DA 的 `MSafe` 上可比，HTTP/1.1 只在 `DTags ∧ DRecv` 下可比；归入 PS-IV-C |
+| 边界完整 | 已证（S2）：`h1_pos_coagree`，任意两个 profile；`PSH1`、`PSH1Conform` 的覆盖版本；PS-III 视图链（S4，前提含各跳与末端读方忠实，PS-F24） | 消息层输入已分帧，S2 上没有这个性质；帧层边界 `UNKNOWN`，归入 PS-IV-B | S3：`h3_second_request_never_accepted`（一个请求流只接受一个请求）；其余 `UNKNOWN`，归入 PS-IV-B | 共同观察上 `UNREPRESENTABLE`（`h1_boundary_unrep`）；在当前观察与位置表示（剩余字节对帧序列）下 `INCOMPARABLE`；在 SD/DA 共同载体上 `UNKNOWN`（PS-F27） |
+| 身份唯一 | S3：`DAMux.evsafe_msafe`（前提 `DTags`、`DRecv`） | S3：`h2_msafe_nodup`；S5：`h2_chain_msafe`（nginx 函数模型） | S3：`h3_msafe_nodup`；S5：`h3_chain_msafe` | 共同观察上 `UNREPRESENTABLE`（`h2_stream_unrep`，扩展载体，PS-F25）；在 DA 的 `MSafe` 上可比，HTTP/1.1 只在 `DTags ∧ DRecv` 下可比；归入 PS-IV-C |
 | 语义完整 | 已证（S2）：`h1_cobs_coagree`（共同观察一致；字段只到 `fs_sim`） | 已证（S2）：`h2_id_coagree`（整个请求相同） | 已证（S2）：`h3_id_coagree`；`h3_h2_cross` | 在共同观察上可比，三者都一致。HTTP/2、HTTP/3 的结论更细（整个请求），这是观察更细，不是协议更安全。HTTP/1.1 与 HTTP/2 之间只经翻译（`downgrade_cobs`，S4，需要 `target t q = q_path q`），归入 PS-IV-D |
-| 送达 | 非空（S2）：`h1_get_ok` | 非空（S2）：`h2_get_ok` | 非空（S2）：`h3_get_ok` | `h3_not_above_h2_delivery`：同一个符合 RFC 9114 的 profile（`p_strict`）、同一输入（`:authority a:80`、`host a`），HTTP/2 接受、HTTP/3 拒绝；活性 `UNKNOWN`（PS-Open-16） |
+| 送达：消息接受 | 非空（S2）：`h1_get_ok` | 非空（S2）：`h2_get_ok` | 非空（S2）：`h3_get_ok` | `h3_not_above_h2_delivery`：同一个符合 RFC 9114 的 profile（`p_strict`）、同一输入（`:authority a:80`、`host a`），HTTP/2 接受、HTTP/3 拒绝。这只是给定输入上的接受差异（PS-F26） |
+| 送达：实际交付 | `UNKNOWN` | `UNKNOWN` | `UNKNOWN` | 连接执行中消息是否交付给应用，本阶段未研究 |
+| 送达：执行活性 | `UNKNOWN` | `UNKNOWN` | `UNKNOWN` | PS-Open-16 |
 
-无协议顺序。HTTP/3 接受的是 HTTP/2 接受的子集（`h3_sub_h2`）。由 `sub_allacc`、`sub_coagree`，全称性质从 HTTP/2 传到 HTTP/3。由 `sub_nonempty` 与 `h3_not_above_h2_delivery`，给定输入上的送达只能反向传递，并且严格。所以即使在同一个消息层上，两者也只能逐性质比较。本矩阵不推出任何协议整体更安全。
+无协议顺序（PS-F26）。在当前共同消息载体（`h2_in`）与当前 profile 模型上，HTTP/3 的接受集合严格包含于 HTTP/2 的接受集合（`h3_sub_h2` 与 `h3_not_above_h2_delivery`）。相应的全称性质可以由 HTTP/2 向 HTTP/3 迁移（`sub_allacc`、`sub_coagree`）；给定输入的接受保证可以反向迁移（`sub_nonempty`），其逆命题一般不成立。由此不能推导协议整体安全性或活性的排序，也不说明每项全称性质都严格改善。
 
 证据层的分离：
 

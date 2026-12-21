@@ -244,6 +244,9 @@ Qed.
 
 Definition RealH1 (m : h1_msg) : Prop := exists p x, h1_read p x = Some m.
 Definition RealH2 (q : h2req) : Prop := exists p i, h2_read p i = Some q.
+(** PS-F25: [RealS] constrains only the message part; any stream id is
+    paired with any acceptable message.  Connection-level realizability
+    of the pair is an obligation of PS-IV-C. *)
 Definition RealS (u : sobs) : Prop := RealH2 (snd u).
 
 Definition h1_get : bytes := H2Frame.h1_request ++ [x0d; x0a].
