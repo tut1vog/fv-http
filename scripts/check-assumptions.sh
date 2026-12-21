@@ -2378,6 +2378,72 @@ check_closed "PC-F15 nginx connection runs" "$tmp/CheckPC9.v" -R _build/default/
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC9.v")" -eq 10 ] \
   || { echo "error: expected 10 PC-F15 theorems in the list" >&2; exit 1; }
+# PC101-PC108: HAProxy staged parsing composes to hap_req, the staged connection IStepH and its evidence against HBStep.
+cat > "$tmp/CheckPC10.v" <<'V'
+From FvHttp Require PCHapStage PCHapImpl.
+Print Assumptions PCHapStage.chunk_line_len.
+Print Assumptions PCHapStage.crun_fuel.
+Print Assumptions PCHapStage.pre_nil.
+Print Assumptions PCHapStage.pre_pre.
+Print Assumptions PCHapStage.hap_chunked_unfold.
+Print Assumptions PCHapStage.chunk_line_pre.
+Print Assumptions PCHapStage.hrun_suffix.
+Print Assumptions PCHapStage.headers_suffix.
+Print Assumptions PCHapStage.trailers_suffix.
+Print Assumptions PCHapStage.reqline_suffix.
+Print Assumptions PCHapStage.skipn_suffix.
+Print Assumptions PCHapStage.firstn_suffix.
+Print Assumptions PCHapStage.hap_req_head.
+Print Assumptions PCHapStage.head_dec_app.
+Print Assumptions PCHapStage.head_suffix.
+Print Assumptions PCHapStage.kcall_go.
+Print Assumptions PCHapStage.kcall_wait.
+Print Assumptions PCHapStage.kcall_err.
+Print Assumptions PCHapStage.kcall_fin.
+Print Assumptions PCHapStage.sinv_init.
+Print Assumptions PCHapStage.sinv_recv.
+Print Assumptions PCHapStage.lres_step.
+Print Assumptions PCHapStage.split_hist.
+Print Assumptions PCHapStage.sinv_go.
+Print Assumptions PCHapStage.stage_wait.
+Print Assumptions PCHapStage.stage_err.
+Print Assumptions PCHapStage.stage_fin.
+Print Assumptions PCHapStage.stage_graph.
+Print Assumptions PCHapImpl.ienv_domh.
+Print Assumptions PCHapImpl.istep_init.
+Print Assumptions PCHapImpl.istep_internal.
+Print Assumptions PCHapImpl.istep_obs.
+Print Assumptions PCHapImpl.istep_envback.
+Print Assumptions PCHapImpl.hap_stage_evidence.
+Print Assumptions PCHapImpl.hap_stage_profile.
+Print Assumptions PCHapImpl.hap_stage_conn.
+Print Assumptions PCHapImpl.iexec_sound.
+Print Assumptions PCHapImpl.irun_sound.
+Print Assumptions PCHapImpl.qw_ok_chunk.
+Print Assumptions PCHapImpl.irun_cl_some.
+Print Assumptions PCHapImpl.irun_chunk_some.
+Print Assumptions PCHapImpl.irun_one_some.
+Print Assumptions PCHapImpl.qw_ok_post.
+Print Assumptions PCHapImpl.qw_ok_close.
+Print Assumptions PCHapImpl.summ_cl.
+Print Assumptions PCHapImpl.summ_chunk.
+Print Assumptions PCHapImpl.summ_one.
+Print Assumptions PCHapImpl.ihap_witness_cl.
+Print Assumptions PCHapImpl.ihap_witness_chunk.
+Print Assumptions PCHapImpl.ihap_witness_one.
+V
+check_closed "PC-III-C2 HAProxy staged connection" "$tmp/CheckPC10.v" -R _build/default/theories FvHttp
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC10.v")" -eq 50 ] \
+  || { echo "error: expected 50 PC-III-C2 theorems in the list" >&2; exit 1; }
+# PC109: nginx's staged connection beside HAProxy's conforms to the chain profile.
+cat > "$tmp/CheckPC11.v" <<'V'
+From FvNgxBridge Require PCNgxHapStage.
+Print Assumptions PCNgxHapStage.nh_stage_profile.
+V
+check_closed "PC109 nginx and HAProxy staged connections" "$tmp/CheckPC11.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC11.v")" -eq 1 ] \
+  || { echo "error: expected 1 PC109 theorems in the list" >&2; exit 1; }
 # PC40, PC-F06: the evidence list names only audited theorems, keeps claims
 # conditional on open obligations, and fails when a claim loses a row it needs.
 python3 scripts/check-pc-evidence.py

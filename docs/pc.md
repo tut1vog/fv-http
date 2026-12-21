@@ -1,4 +1,4 @@
-# PC：Profile 符合性（PC01–PC100）
+# PC：Profile 符合性（PC01–PC110）
 
 主线验收标准是 Implementation ⊑ Profile，不是整个实现的完全正确性。三层分工如下：
 
@@ -837,12 +837,24 @@ N12 与 P3 仍是 `conditional`。按评审意见，这一轮之后转入 PC-III
 - PC99：H11 依赖 24 行：机器证明 10、人工审查 5、经验检查 1、未覆盖义务 8（open 4，前提 4）。
 - PC100：最小补证方案。不建新的手写状态机；需要新证的主要是 H8i 和带影子变量的投影（FF），其余由 `PCEvid`、`PCHap`、`PCEvidHap`、`PCEvidNginx` 与 `hap_witness` 复用。成本：本轮新增 Rocq 0 行，复用已有定理 80 条；nginx 的 PC41–PC90 新增了 2210 行、81 条定理。
 
+## PC101–PC110：HAProxy 分段执行（PC-III-C2）
+
+见 [`pc-haproxy-audit.md`](pc-haproxy-audit.md) 的 PC-III-C2 一节。要点：
+
+- PC101–PC106（`PCHapStage`）：HAProxy 的分段调用 `scall`（头部从缓冲区开头解析、完成前不消费；Content-Length 与 chunked 请求体按段消费）在不变式 `SInv` 下组合成 `hap_req`。`stage_graph`：每次调用的结束、错误、等待都是 `hap_req` 在「已消费历史 ++ 缓冲区」上的结论。这是增量解析的正确性（PC-F19），不是前缀稳定性。
+- PC107（`PCHapImpl`）：独立的实现侧连接模型 `IStepH`。影子历史只由实际消费的字节更新，没有一步以 `HBStep` 或 `hap_req` 为前提（PC-F18）。它对 `HBStep` 的四条义务全部机器证明（`hap_stage_evidence`），符合后端 Profile（`hap_stage_profile`）。
+- PC108：三条满足环境的非空运行。Content-Length 分两次投递，chunked 分五次投递，各有多次静默调用；另有一次读完的请求。
+- PC109（`PCNgxHapStage.nh_stage_profile`）：nginx 的 `IStep` 与 `IStepH` 并排，符合联合 Profile。
+- PC-F20：H14 拆为 H14a（提交点）与 H14b（资源上限观察为关闭）。H8h 拆为 H8h1（空值的函数正确性，open）与 H8h2（终止不需要，机器证明）。
+- H8i 由 open 变为机器证明，新增手工桥 H8j（C 的调用循环就是 `IStepH`，前提）。H12 不因模型层 EnvBack 成立而升级。H11、P3 仍是有条件的。
+- 成本：新增 3 个文件、1006 行、51 条定理；nginx 的对应工作是 2210 行、81 条。
+
 ## 没有做的
 
 - Node.js 与 Pingora 的连接模型：它们连读者实例都没有。
 - 用 PC08 把 EX 的请求行结论接进一个调用方步关系。这需要先在 9.1.1 的 e2e 层给出参数化的调用方。
 - 响应方向的符合性：端口需要改成双向。
-- C 程序到实现侧连接模型 `IStep` 的机器证明：PC81–PC90 只做了人工审查（N5–N7 为 review），C 程序停在 `Env` 里（N13）没有处理；这需要整程序验证，本项目不做。HAProxy 一侧 H5–H7 已人工审查（PC93–PC95），C 到 `HBStep` 的机器证明同样不做；H12 与调用组合 H8i 未处理。
+- C 程序到实现侧连接模型 `IStep` 的机器证明：PC81–PC90 只做了人工审查（N5–N7 为 review），C 程序停在 `Env` 里（N13）没有处理；这需要整程序验证，本项目不做。HAProxy 一侧 H5–H7 已人工审查（PC93–PC95），C 到 `HBStep` 的机器证明同样不做；H12 未处理；调用组合 H8i 已在模型层证明（PC106），C 的调用循环就是 `IStepH` 只是前提（H8j），请求体 C 函数的外层组合（H8g）与 Content-Length 空值（H8h1）未证。
 - `h_gave = false` 的配置推导：需要 `hfull` 由配置定义，以及 nginx 转发的请求头部大小上界（PC-F03）。
 - 义务集的必要性：只证了充分性，`evidence_not_necessary` 说明这组义务不是必要的。
 - chunked 请求体等待的 `c_req` 对应（N8p），以及缓冲区上限（N8n）：后者要 Profile 分支决定观察方式。

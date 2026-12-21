@@ -154,3 +154,106 @@ H8g、H8h 是 VST 层的工作（外层循环与空值），它们不影响 C2 �
 | 任务数 | 50 | 10（C1），计划 C2 再 10 |
 
 nginx 那一侧花在 Rocq 上的大部分工作（判定关系、按阶段分类、实现侧连接模型），HAProxy 不需要重做：`HBStep` 已经是按阶段读取的模型，决策步就是 `hap_req`，部分正确的合同规则也已有（`hap_contract_profile`）。剩下需要新证的主要只有 H8i 和投影。
+
+## PC-III-C2：分段执行与 H8i（PC101–PC110，PC-F18–PC-F20）
+
+PC100 的方案是在 `HBStep` 上加影子变量。PC-F18 指出这样容易循环：如果实现侧的迁移以 `HBStep` 的迁移为前提，证明就什么也没说。所以本轮改为一个独立的实现侧模型，`HBStep` 只出现在结论里。
+
+### PC101–PC106：分段调用的组合（`theories/PCHapStage.v`）
+
+- PC101 `scall`：一次阶段调用，输入是它看到的缓冲区，输出是消费的字节、下一阶段与交出的请求体字节，或者等待、错误、消息结束。定义里没有 `HBStep`，也没有 `hap_req`。头部阶段用 `head_dec`（`hap_reqline` 与 `hap_headers` 及其后的检查），chunked 阶段用 `kcall`（size 行 `chunk_line`、数据、CRLF、`trailers`）。
+- PC102 `hap_req_head`、`head_dec_app`、`head_suffix`：头部阶段每次从缓冲区开头解析，完成前不消费。这里复用了已有的前缀稳定性引理（`hap_reqline_app`、`hap_headers_app`）。
+- PC103 `lres`、`lres_step`：Content-Length 请求体按段读，与一次读完相同。
+- PC104 `kres`、`kcall_go`、`kcall_wait`、`kcall_err`、`kcall_fin`：chunked 请求体按段读。整段解析器 `hap_chunked` 在「已消费 ++ 任意后续」上的结果，等于从到达的阶段继续的结果。
+- PC105 `SInv`：已消费的历史与缓冲区合起来是这条请求的逻辑输入。对任意后续 `y`，`hap_req (H ++ B ++ y)` 是当前阶段的剩余结果 `sres`。`sinv_init`、`sinv_recv`、`sinv_go` 说明它在初始、收字节、消费时都保持。
+- PC106 `stage_wait`、`stage_err`、`stage_fin`、`stage_graph`：分阶段调用的每个结论（结束、错误、等待）都是 `hap_req` 在「历史 ++ 缓冲区」上的结论。
+
+PC-F19：这是增量解析的正确性，即分段、保留状态的执行与一次整体解析结果相同。它不同于前缀稳定性（`hap_req_app`、`hap_full_stable`），后者只说一个已完成的解析在追加字节后不变。头部阶段只需要前缀稳定性，因为它不保留部分状态；请求体两种读法需要 PC103、PC104 的新证明。
+
+### PC107：实现侧连接模型与四条义务（`theories/PCHapImpl.v`）
+
+`IStepH` 的状态是流、计数器、影子历史 `i_hist`、缓冲区 `i_buf`、阶段 `i_ph`、已交出的请求体 `i_out`、请求表和两个标志。步如下：
+
+| 步 | 条件 | 标签 | 对应 `HBStep` |
+| --- | --- | --- | --- |
+| `IRecv`、`IKern`、`IRcv` | 与 `HBStep` 相同 | 可见、内核（模型的隐藏步）、可见 | `HRecv`、`HKernel`、`HRcv` |
+| `ICall` | `scall` 给出 `SGo` | 静默 | 无（投影不变） |
+| `IDone` | `scall` 给出 `SFin` | 提交请求 | `HAcc` |
+| `IErr` | `scall` 给出 `SErr` | 拒绝并关闭 | `HRej` |
+| `IGive` | `scall` 等待且 `hfull (i_hist ++ i_buf)` | 关闭并放弃 | `HGive` |
+| `IClose` | — | 关闭 | `HClose` |
+
+PC-F18 的四点：
+
+1. 影子变量 `i_hist` 只由实现实际消费的输入定义：`ICall` 追加这次调用消费的字节，`IDone` 清空。
+2. 它的更新规则来自阶段调用的合同 `scall`，不来自 `HBStep`。
+3. 投影 `ipi` 把 `h_buf` 取为 `i_hist ++ i_buf`。投影后的状态满足 `HBStep`，这一点是单独证明的（`istep_obs`）。
+4. `IStepH` 没有任何一步以 `HBStep` 的迁移或 `hap_req` 为前提。剩下的手工桥是 H8j：C 的 `h1_process_demux` 循环就是 `IStepH`。它登记为前提（assumption），不是审查。
+
+四条义务全部机器证明：`istep_init`、`istep_internal`、`istep_obs`、`istep_envback`，合成 `hap_stage_evidence`。经 `hap_impl_profile` 得到 `hap_stage_profile`（`IStepH` 在 `IEnv` 上符合后端 Profile）。`IEnv` 是 `DomH` 在实现自己状态上的读法。
+
+### PC108：非空见证
+
+| 定理 | 运行 | 静默调用 |
+| --- | --- | --- |
+| `ihap_witness_cl` | `w_post`（Content-Length 2）分两次投递：头部加 1 字节，再 1 字节 | 3 |
+| `ihap_witness_chunk` | chunked 请求分五次投递，切在头部中、size 行中、数据中、空 trailer 之前 | 6 |
+| `ihap_witness_one` | `w_close` 一次投递、一次调用读完并关闭 | 0 |
+
+三条运行都满足 `IEnv`，结束时历史与缓冲区为空（单次读的那条以关闭结束）。
+
+### PC109：与 nginx 组合（`implementations/nginx/bridge/PCNgxHapStage.v`）
+
+`nh_stage_profile`：nginx 的实现侧连接模型 `PCNgxConn.IStep` 与 `IStepH` 并排，在 `Env ∧ IEnv` 上符合联合 Profile `JStepL`，前提是 nginx 的五个局部合同。证明只是把 `ngx_conn_evidence` 与 `hap_stage_evidence` 代入已有的 `nh_impl_profile`。
+
+### PC-F20：H14 与 H8h 拆分
+
+| 行 | 内容 | 条件 | 依赖 | 状态 |
+| --- | --- | --- | --- | --- |
+| H14a | 提交点：模型在消息结束时提交请求，C 在头部之后就建立 stream | 只在请求完整时读它；头部之后的请求体错误记为没有读到请求 | 无已证依据 | 前提，交 P3/PES 评审 |
+| H14b | 资源上限的拒绝观察为关闭：超过 `tune.http.maxhdr`（只有 `HClose` 匹配）；超出缓冲区（`HGive`/`IGive`） | 定理不区分这些拒绝与关闭 | H10、H15（上限来自配置） | 前提，交 P3/PES 评审 |
+| H8h1 | Content-Length 空值的函数正确性 | — | — | open |
+| H8h2 | 终止：不需要。符合性是部分正确，调用不返回就没有下一步，停住的运行符合任何 Profile | — | `PCCore.conforms_stop`、`PCCore.conforms_diverge` | 机器证明 |
+
+### PC107 证据等级与 PC110 条件性报告
+
+四条义务在两条边上分开记账：
+
+| 边 | 初态 | 内部步 | 可见步 | 环境 |
+| --- | --- | --- | --- | --- |
+| `IStepH` → `HBStep` | H5m 机器 | H6m 机器 | H7m 机器 | H12m 机器 |
+| C → `HBStep` | H5 审查 | H6 审查 | H7 审查 | H12 open |
+| C 的调用循环 → `IStepH` | H8j 前提 | 同左 | 同左 | 同左 |
+
+模型一侧的 `EnvBack`（H12m）成立，不把 H12 升级：H12 讲的是 C 程序停在环境里，仍是 open。
+
+H11 依赖的 32 行，按类别：
+
+| 类别 | 行 |
+| --- | --- |
+| 机器证明（17） | G1 G3 H1 H2 H3 H8a H8b H8c H8d H8e H8h2 H8i H5m H6m H7m H12m H16 |
+| 人工审查（5） | H5 H6 H7 H8 H8f |
+| 经验检查（1） | H9 |
+| 前提（6） | H8j H10 H13 H14a H14b H15 |
+| open（3） | H12 H8g H8h1 |
+
+与 PC99 比：H8i 由 open 变为机器证明。它没有作为整体前提重新引入，换来的是一条更窄的手工桥 H8j（C 循环就是 `IStepH`）。H8h 的终止部分不再是义务。H8g（请求体 C 函数的外层组合）和 H8h1（空值）仍是 open。H11 与 P3 仍是有条件的。
+
+结论的三种区分：
+
+- 真实源码符合性：C → `HBStep` 只有人工审查（H5–H7），H12 open，H8g、H8h1 open，H8j 是前提。没有机器证明。
+- 实现模型符合性：`IStepH` → `HBStep` → `BStep` 是机器证明（H16），组合 `IStep ‖ IStepH` → `JStepL` 也是（P4）。
+- 函数模型一致性：`scall` 的分段组合等于 `hap_req`（H8i），五个 C 函数合同（H8a–H8e）。
+
+**成本对比（PC110）：**
+
+| 项 | nginx（PC41–PC90） | HAProxy（PC91–PC110） |
+| --- | --- | --- |
+| 新增 Rocq | 5 个文件，2210 行，81 条定理 | 3 个文件，1006 行，51 条定理（`PCHapStage` 606 行 28 条，`PCHapImpl` 336 行 22 条，`PCNgxHapStage` 64 行 1 条） |
+| 判定关系 | 新建（`IDec`、`IDecX`、`IDecY`），合同 5 个 | 不新建：决策就是 `hap_req`，组合定理直接落到它的图上 |
+| 实现侧模型 | `IStep`，22 个构造子，三个调用方状态机 | `IStepH`，8 个构造子，一个阶段变量 |
+| 复用 | `PCEvid` | `PCEvid`、`PCHap`、`PCEvidHap`、`PCEvidNginx`、`HapTrace` 前缀稳定性、`HapChunked` 的 `chunk_line` 引理 |
+| 手工桥 | N5–N7 审查，N8o1–N8o5 控制流阅读 | H5–H7 审查，H8j 前提 |
+| 仍 open | N13、N8n | H12、H8g、H8h1 |
+
+HAProxy 便宜的原因是：头部阶段完成前不消费，请求体阶段的状态很小（剩余长度或 chunk 阶段），整段解析器 `hap_req` 已经存在。nginx 的头部和请求行是带部分状态的状态机，要逐个调用方证明。
