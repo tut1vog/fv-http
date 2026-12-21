@@ -125,7 +125,27 @@
     {
       "file": "theories/ExParseLine.v",
       "name": "ExParseLine.ex_safe",
-      "text": "Zlength s + 1 < Ptrofs.modulus -> tcb.ec_mem_sub -> exists m, Genv.init_mem (ex_prog s) = Some m /\\ (main's entry, and forall n, dry_safeN ... n tt q m'): the Clight execution of the whole program ex_prog s (SAT's witness objects, the unit's f_ngx_http_parse_request_line and a main that calls it and is stuck unless its return code is expect_rc s = r_rc (res_of s 0 fresh)) is safe from its initial memory (EX07, EX08)"
+      "text": "Zlength s + 1 < Ptrofs.modulus -> tcb.ec_mem_sub -> exists m, Genv.init_mem (ex_prog s) = Some m /\\ exists b q, main's entry /\\ initial_core ... m q m ... /\\ forall n, dry_safeN ... n tt q m: the Clight execution of the whole program ex_prog s (SAT's witness objects, the unit's f_ngx_http_parse_request_line and a main that calls it and is stuck unless its return code, b->pos - buf and r->state are the model's) is safe from its initial memory itself (EX07; VstInitSafe keeps the equality with the initial memory that VST's top-level statement drops)"
+    },
+    {
+      "file": "theories/ExRefine.v",
+      "name": "ExRefine.reach_entry",
+      "text": "ex_init s m q0 -> exists q, ex_steps s 3 q0 m q m /\\ parser_entry s q: three Clight_core steps lead from the initial state to the call of the real parser body on &sat_req, &sat_b, memory unchanged (EX13)"
+    },
+    {
+      "file": "theories/ExRefine.v",
+      "name": "ExRefine.entry_witness",
+      "text": "at that entry, in the initial memory, b->pos = &sat_buf[0], b->last = &sat_buf[|s|] and sat_buf[i] = s[i] for 0 <= i < |s| (EX14)"
+    },
+    {
+      "file": "theories/ExRefine.v",
+      "name": "ExRefine.parser_return_correct",
+      "text": "Zlength s + 1 < Ptrofs.modulus -> tcb.ec_mem_sub -> parser_returns s v m' -> v = Vlong (Int64.repr (expect_rc s)) /\\ load(m', sat_b + 0) = Vptr sat_buf (expect_pos s) /\\ load(m', sat_req + 576) = Vlong (expect_state s): any normal return of the parser, reached from the initial state, carries the model's return code, b->pos and r->state (EX15-EX17, EX19; partial correctness, no termination)"
+    },
+    {
+      "file": "theories/ExRefine.v",
+      "name": "ExRefine.parser_rc",
+      "text": "Zlength s + 1 < Ptrofs.modulus -> tcb.ec_mem_sub -> parser_returns s (Vlong rc) m' -> Int64.signed rc = expect_rc s (EX17)"
     }
   ],
   "assumptions": [

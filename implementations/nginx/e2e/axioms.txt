@@ -16,3 +16,6 @@ Eqdep.Eq_rect_eq.eq_rect_eq
 Clight_core.inline_external_call_mem_events
 Events.inline_assembly_sem
 Events.external_functions_sem
+# EX-II (ExE2E.nginx_c_exec_rl_ret): VST's determinism of the inline builtins
+# CompCert marks deterministic, used by VST's own cl_corestep_fun:
+Clight_core.ef_deterministic_fun
