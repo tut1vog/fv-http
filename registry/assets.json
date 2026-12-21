@@ -1,0 +1,3497 @@
+{
+ "schema": "ar-schema/1",
+ "as_of": "e704f37",
+ "machine_evidence": "registry/evidence/ar-local.json",
+ "entries": [
+  {
+   "id": "AR-HTTP-0001",
+   "line": "HTTP",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.Main.spec_sound",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/Main.v",
+    "line": 216,
+    "library": "FvHttp",
+    "module_path": "Main"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "bd7c639223e898dbcfb5e6acba29874c7a9e5b44a02a24a6aedd90c79158ca1d"
+   },
+   "statement": {
+    "text": "Theorem spec_sound (p : Profile) (x : bytes) : ws_colon p = false -> Allowed x (spec p x)",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "(p : Profile)",
+     "(x : bytes)"
+    ],
+    "premises": [
+     "ws_colon p = false"
+    ],
+    "conclusion": "Allowed x (spec p x)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/Main.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-legacy.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "profile 不打开「字段名与冒号间空白」决策点（ws_colon p = false）",
+     "premise": 0
+    },
+    {
+     "class": "EXTERNAL_EVIDENCE",
+     "form": "SCOPE",
+     "text": "Allowed 忠实于 RFC 9112：ABNF 与机械抽取文法等价、RFC 示例、生成报文与 HTTP Garden 对照（docs/validation.md），规约覆盖面只到已形式化片段"
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；spec 是可执行定义（AR-HTTP-0004），结论是它的输出落在关系 Allowed 内",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [
+    {
+     "system": "ASSURE-L",
+     "value": "规约层",
+     "source": "docs/assurance.md",
+     "locator": "可执行解析器就是规约",
+     "column": "等级"
+    }
+   ],
+   "indexes": [
+    {
+     "path": "docs/theorems.md"
+    },
+    {
+     "path": "scripts/check-assumptions.sh",
+     "key": "spec_sound"
+    }
+   ]
+  },
+  {
+   "id": "AR-HTTP-0002",
+   "line": "HTTP",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.Ambiguity.req_unique",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/Ambiguity.v",
+    "line": 65,
+    "library": "FvHttp",
+    "module_path": "Ambiguity"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "ae14036cab4ff1550447cd6d1527acb0c9e2fa1daf90219c7d91f5ffade274f6"
+   },
+   "statement": {
+    "text": "Theorem req_unique p q x r1 rest1 c1 r2 rest2 c2 : Req p x r1 rest1 c1 -> Req q x r2 rest2 c2 -> req_sim r1 r2 /\\ rest1 = rest2",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "p",
+     "q",
+     "x",
+     "r1",
+     "rest1",
+     "c1",
+     "r2",
+     "rest2",
+     "c2"
+    ],
+    "premises": [
+     "Req p x r1 rest1 c1",
+     "Req q x r2 rest2 c2"
+    ],
+    "conclusion": "req_sim r1 r2 /\\ rest1 = rest2"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/Ambiguity.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-legacy.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "profile p 的 Req 接受 x",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "profile q 的 Req 接受 x",
+     "premise": 1
+    },
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "OBLIGATION",
+     "text": "用于真实接收方时，需要其在被比较输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9，evidence/ev/theorems.json 的 coverage_premise）"
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；结论是关于两个已给出的读出结果的命题，没有存在量词",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [
+    {
+     "system": "SD-L",
+     "value": "L6",
+     "source": "docs/smuggling-evidence-levels.md",
+     "locator": "C1",
+     "column": "机制证据（等级）"
+    },
+    {
+     "system": "ASSURE-L",
+     "value": "规约层",
+     "source": "docs/assurance.md",
+     "locator": "RFC 本身在已形式化片段内没有分帧歧义",
+     "column": "等级"
+    },
+    {
+     "system": "EV-SCOPE",
+     "value": "general",
+     "source": "evidence/ev/theorems.json",
+     "locator": "Ambiguity.req_unique"
+    },
+    {
+     "system": "EV-R",
+     "value": "CONDITIONAL",
+     "source": "evidence/ev/remediation.json",
+     "locator": "RM-RFC-01.R2"
+    },
+    {
+     "system": "EV-IA",
+     "value": "CONDITIONAL",
+     "source": "evidence/ev/implementation-2.json",
+     "locator": "IA2-L1"
+    },
+    {
+     "system": "LEGACY",
+     "value": "A",
+     "source": "scripts/legacy-proof-manifest.txt",
+     "locator": "Ambiguity.req_unique"
+    }
+   ],
+   "also_lines": [
+    "EV",
+    "SD"
+   ],
+   "indexes": [
+    {
+     "path": "docs/theorems.md"
+    },
+    {
+     "path": "evidence/ev/theorems.json"
+    },
+    {
+     "path": "scripts/legacy-proof-manifest.txt"
+    }
+   ]
+  },
+  {
+   "id": "AR-HTTP-0003",
+   "line": "HTTP",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.H1Ser.no_smuggling_through_proxy",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/H1Ser.v",
+    "line": 355,
+    "library": "FvHttp",
+    "module_path": "H1Ser"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "27ef0b001fb4033fe70096fc135c66d8e2fe8da9e5e9a210acb47672eb18a7bc"
+   },
+   "statement": {
+    "text": "Theorem no_smuggling_through_proxy p q x r rest c ps y : Req p x r rest c -> ser_ok (fwd ps r) = true -> exists f' c', spec q (ser (fwd ps r) ++ y) = OAccept f' y c' /\\ req_method f' = req_method r /\\ req_target f' = req_target r /\\ req_body f' = req_body r",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "p",
+     "q",
+     "x",
+     "r",
+     "rest",
+     "c",
+     "ps",
+     "y"
+    ],
+    "premises": [
+     "Req p x r rest c",
+     "ser_ok (fwd ps r) = true"
+    ],
+    "conclusion": "exists f' c', spec q (ser (fwd ps r) ++ y) = OAccept f' y c' /\\ req_method f' = req_method r /\\ req_target f' = req_target r /\\ req_body f' = req_body r"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/H1Ser.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "前端以 profile p 读出请求 r",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "转发结果可序列化（ser_ok）",
+     "premise": 1
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；结论中的 f'、c' 由 spec 的计算给出",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [],
+   "indexes": [
+    {
+     "path": "docs/theorems.md"
+    }
+   ]
+  },
+  {
+   "id": "AR-HTTP-0004",
+   "line": "HTTP",
+   "kind": "Definition",
+   "qualified_name": "FvHttp.Exec.spec",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/Exec.v",
+    "line": 297,
+    "library": "FvHttp",
+    "module_path": "Exec"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "2aad3a68e71747e9b7eddbedf0f762a0a00829af1ee76a1c67d2c32ad9b067bb"
+   },
+   "statement": {
+    "text": "Definition spec (p : Profile) (x : bytes) : outcome := match exec_fuel p (S (length x)) x with | Ok (r, close) rest => OAccept r rest close | Err s => OReject s | More => ONeedMore | OutOfFuel => ONeedMore end",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "(p : Profile)",
+     "(x : bytes)"
+    ],
+    "premises": [],
+    "conclusion": "outcome"
+   },
+   "proof_status": {
+    "source": {
+     "status": "BODY",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/Exec.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "SCOPE",
+     "text": "抽取到 OCaml 后作为参考解析器运行时，OCaml 抽取与运行时属于可信基（docs/assurance.md 第 4 节）"
+    }
+   ],
+   "computability": {
+    "class": "EXECUTABLE_DEFINITION",
+    "basis": "Definition，由 exec_fuel 的燃料递归计算；Print Assumptions 无公理；extraction/ 将其抽取为 OCaml 参考解析器",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [],
+   "notes": "可执行定义也登记，以便可计算性分类覆盖「可执行定义」一类；HTTP_MODEL 范围内它就是规约的可执行形式。"
+  },
+  {
+   "id": "AR-PROF-0001",
+   "line": "PROF",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.ProfileV1.profile_v1_baseline",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/ProfileV1.v",
+    "line": 152,
+    "library": "FvHttp",
+    "module_path": "ProfileV1"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "081dd1c45a0b12a8d80e654f90a9855800287c2f0de2746ae723bec0ac28a3d9"
+   },
+   "statement": {
+    "text": "Theorem profile_v1_baseline : V1Identification /\\ V1Algebra /\\ V1Coverage /\\ V1Abstraction /\\ V1Limits",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [],
+    "premises": [],
+    "conclusion": "V1Identification /\\ V1Algebra /\\ V1Coverage /\\ V1Abstraction /\\ V1Limits"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/ProfileV1.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；五个基线命题的合取",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [],
+   "indexes": [
+    {
+     "path": "docs/profile-v1-freeze.txt",
+     "key": "V1Identification"
+    }
+   ],
+   "notes": "Profile v1 已冻结（docs/profile-v1-freeze.txt）；本条目只引用，不改冻结内容。"
+  },
+  {
+   "id": "AR-PROF-0002",
+   "line": "PROF",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.Candidates.inference_sound",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/Candidates.v",
+    "line": 104,
+    "library": "FvHttp",
+    "module_path": "Candidates"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "6a4b605327bc78ad6e780ff85c92ec26a495b5a7eb55f11ec7f1c5547bd42644",
+    "printed_sha256": "c628a5ad874aa2b1f2969f069bb4ea9c5993e69e81434f00899255a4743d03fd"
+   },
+   "statement": {
+    "text": "Theorem inference_sound H I E p : H p -> Represents I p -> Observes I E -> Cand H E p",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [
+     "H",
+     "I",
+     "E",
+     "p"
+    ],
+    "premises": [
+     "H p",
+     "Represents I p",
+     "Observes I E"
+    ],
+    "conclusion": "Cand H E p",
+    "section_context": [
+     "Variables P X O : Type",
+     "Variable sem : P -> X -> O -> Prop"
+    ],
+    "printed": "forall (P X O : Type) (sem : P -> X -> O -> Prop) (H : P -> Prop) (I : Candidates.impl X O) (E : Candidates.evidence X O) (p : P), H p -> Candidates.Represents sem I p -> Candidates.Observes I E -> Candidates.Cand sem H E p"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/Candidates.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "候选类 H 包含 p",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "I 表示 p",
+     "premise": 1
+    },
+    {
+     "class": "EXTERNAL_EVIDENCE",
+     "form": "PREMISE",
+     "text": "观察 E 来自 I（docs/theorems.md：观察来自模型 oracle；对真实实现的观察需外部证据）",
+     "premise": 2
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；Section 变量 P X O sem 是抽象参数，结论 Cand H E p 是命题",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": []
+  },
+  {
+   "id": "AR-SD-0001",
+   "line": "SD",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.SDSpec.smuggling_iff",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/SDSpec.v",
+    "line": 34,
+    "library": "FvHttp",
+    "module_path": "SDSpec"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "6e2384e525330308977d32fee5e93c2a41cba446141ca8aebaff102d260408e1"
+   },
+   "statement": {
+    "text": "Theorem smuggling_iff cs hs ce me gs : UWF cs hs -> DWF ce me gs -> InRange cs me -> (MsgViolation cs ce me <-> ~ SmugglingFree cs ce me)",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "cs",
+     "hs",
+     "ce",
+     "me",
+     "gs"
+    ],
+    "premises": [
+     "UWF cs hs",
+     "DWF ce me gs",
+     "InRange cs me"
+    ],
+    "conclusion": "(MsgViolation cs ce me <-> ~ SmugglingFree cs ce me)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/SDSpec.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-sd.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "上游良构 UWF",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "下游良构 DWF",
+     "premise": 1
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "InRange",
+     "premise": 2
+    },
+    {
+     "class": "EXTERNAL_EVIDENCE",
+     "form": "SCOPE",
+     "text": "「K3 就是走私」属规范层：写方意图可观察（A1），外部证据的编码与归约是人工的（docs/assurance.md 第 4 节）"
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；等价式两边都是命题",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [],
+   "indexes": [
+    {
+     "path": "docs/smuggling-core-v1.md",
+     "key": "smuggling_iff"
+    }
+   ]
+  },
+  {
+   "id": "AR-SD-0002",
+   "line": "SD",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.SDCore.no_smuggling_iff",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/SDCore.v",
+    "line": 42,
+    "library": "FvHttp",
+    "module_path": "SDCore"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "ce5866c7c7765c59069a36b25a45847b0fbadc6c342502fd8f1335d6dea69a54",
+    "printed_sha256": "ba129e100874a64d893db01d33741bfafd700f993ac7188066a3b6a9b43ce8c5"
+   },
+   "statement": {
+    "text": "Theorem no_smuggling_iff n : ~ ChainSmuggling n <-> forall k, k <= n -> ~ BoundaryViolation (H k)",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [
+     "n"
+    ],
+    "premises": [],
+    "conclusion": "~ ChainSmuggling n <-> forall k, k <= n -> ~ BoundaryViolation (H k)",
+    "section_context": [
+     "Variable U : nat -> Type",
+     "Variable H : forall k, hop (U k)"
+    ],
+    "printed": "forall (U : nat -> Type) (H : forall k : nat, SDTrans.hop (U k)) (n : nat), ~ SDCore.ChainSmuggling H n <-> (forall k : nat, k <= n -> ~ SDAudit.BoundaryViolation (H k))"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/SDCore.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-sd.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；Section 变量 U、H 是抽象参数",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": []
+  },
+  {
+   "id": "AR-SD-0003",
+   "line": "SD",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.SDBridge.bridge_cl0",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/SDBridge.v",
+    "line": 71,
+    "library": "FvHttp",
+    "module_path": "SDBridge"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "347c36f01113b787ba682c099084e2114011973d729e1fd776e2a8b90ca4334b"
+   },
+   "statement": {
+    "text": "Theorem bridge_cl0 : let c := cfg_of (splits rfc_bdev 3 w_cl) (splits cl0_all 3 w_cl) in wfb c = true /\\ classify c = V true true true true false true true",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [],
+    "premises": [],
+    "conclusion": "let c := cfg_of (splits rfc_bdev 3 w_cl) (splits cl0_all 3 w_cl) in wfb c = true /\\ classify c = V true true true true false true true"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/SDBridge.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-sd.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "EXTERNAL_EVIDENCE",
+     "form": "SCOPE",
+     "text": "「这个读取器就是 CL.0 类别中的那一跳」仍是人工归约（docs/smuggling-evidence-levels.md 第 1 节）"
+    }
+   ],
+   "computability": {
+    "class": "COMPUTED_WITNESS",
+    "basis": "固定字节 w_cl 上计算配置并判定；证明用求值策略，Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed",
+     "evaluation-tactic"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [
+    {
+     "system": "SD-L",
+     "value": "L4",
+     "source": "docs/smuggling-evidence-levels.md",
+     "locator": "C9",
+     "column": "K3 判定的最高等级"
+    }
+   ]
+  },
+  {
+   "id": "AR-SD-0004",
+   "line": "SD",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.BodyDev.cl0_backend_smuggles",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/BodyDev.v",
+    "line": 174,
+    "library": "FvHttp",
+    "module_path": "BodyDev"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "c4ee271bb442500cf86f75d29273f229ab2842dcff66a6385f78dbc7f1944125"
+   },
+   "statement": {
+    "text": "Theorem cl0_backend_smuggles : exists w, ngx_front w /\\ qw_view w = (s2b \"POST\", s2b \"/x\", w_prefix) /\\ be_stream (be_xspec cl0_all strict) 3 (qstream [w]) = [(s2b \"POST\", s2b \"/x\", []); (s2b \"GET\", s2b \"/evil\", [])]",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [],
+    "premises": [],
+    "conclusion": "exists w, ngx_front w /\\ qw_view w = (s2b \"POST\", s2b \"/x\", w_prefix) /\\ be_stream (be_xspec cl0_all strict) 3 (qstream [w]) = [(s2b \"POST\", s2b \"/x\", []); (s2b \"GET\", s2b \"/evil\", [])]"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/BodyDev.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "EXTERNAL_EVIDENCE",
+     "form": "SCOPE",
+     "text": "见证只在模型上成立；在真实系统上成立需要实测，项目决定不做真实环境复现（docs/assurance.md 第 4 节）"
+    }
+   ],
+   "computability": {
+    "class": "COMPUTED_WITNESS",
+    "basis": "见证：固定请求 w 上由求值得出后端读出两条请求；Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed",
+     "evaluation-tactic"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [
+    {
+     "system": "SD-L",
+     "value": "L5",
+     "source": "docs/smuggling-evidence-levels.md",
+     "locator": "C9",
+     "column": "机制证据（等级）"
+    },
+    {
+     "system": "EV-SCOPE",
+     "value": "witness",
+     "source": "evidence/ev/theorems.json",
+     "locator": "BodyDev.cl0_backend_smuggles"
+    }
+   ]
+  },
+  {
+   "id": "AR-SD-0005",
+   "line": "SD",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.Kettle.cl0_needs_a_deviation",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/Kettle.v",
+    "line": 90,
+    "library": "FvHttp",
+    "module_path": "Kettle"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "1017792f2b50c8c1caedb5677d993e8e6d9cc93e5e32d8feea5c9d4f1d468ac3"
+   },
+   "statement": {
+    "text": "Theorem cl0_needs_a_deviation : forall p r rest c, Req p w_cl r rest c -> rest = [] /\\ req_body r = w_prefix",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "p",
+     "r",
+     "rest",
+     "c"
+    ],
+    "premises": [
+     "Req p w_cl r rest c"
+    ],
+    "conclusion": "rest = [] /\\ req_body r = w_prefix"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/Kettle.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "某个 RFC profile 的 Req 接受固定输入 w_cl",
+     "premise": 0
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；只对固定输入 w_cl 成立（EV-SCOPE instance）",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [
+    {
+     "system": "SD-L",
+     "value": "L6",
+     "source": "docs/smuggling-evidence-levels.md",
+     "locator": "C9",
+     "column": "机制证据（等级）"
+    },
+    {
+     "system": "EV-SCOPE",
+     "value": "instance",
+     "source": "evidence/ev/theorems.json",
+     "locator": "Kettle.cl0_needs_a_deviation"
+    }
+   ],
+   "notes": "SD-L 把它记为 L6（一般定理），EV-II 更正其范围为 instance（只对 w_cl）。两种记录各按各自体系保留，不合并。"
+  },
+  {
+   "id": "AR-DA-0001",
+   "line": "DA",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.DAExternal.bv_iff_readings",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/DAExternal.v",
+    "line": 101,
+    "library": "FvHttp",
+    "module_path": "DAExternal"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "b5511639c89d1314a2b1069204a84462426f806a566f9d5e3fdb43098beb1d75",
+    "printed_sha256": "00e93ed9869eedf54a177b2a68f6c49b07595426a81ec43f3f88f3d7f2c5fa4f"
+   },
+   "statement": {
+    "text": "Theorem bv_iff_readings (LEM : forall P : Prop, P \\/ ~ P) W M : WellAnchored U W -> (BoundaryViolation (Hop W M) <-> Hidden W M \\/ Overread W M \\/ DupRead M)",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [
+     "(LEM : forall P : Prop, P \\/ ~ P)",
+     "W",
+     "M"
+    ],
+    "premises": [
+     "WellAnchored U W"
+    ],
+    "conclusion": "(BoundaryViolation (Hop W M) <-> Hidden W M \\/ Overread W M \\/ DupRead M)",
+    "section_context": [
+     "Variable U : Type"
+    ],
+    "printed": "forall U : Type, (forall P : Prop, P \\/ ~ P) -> forall (W : list (SDGeneric.wmsg U)) (M : list (SDGeneric.rmsg U)), SDGeneric.WellAnchored U W -> SDAudit.BoundaryViolation {| SDTrans.hw := W; SDTrans.hr := M |} <-> DAExternal.Hidden W M \\/ DAExternal.Overread W M \\/ DAExternal.DupRead M"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/DAExternal.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-da.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "LOGICAL_AXIOM",
+     "form": "PREMISE",
+     "text": "排中律作为显式前提（不是全局公理）",
+     "premise": "b0"
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "写方消息良锚定 WellAnchored",
+     "premise": 0
+    }
+   ],
+   "computability": {
+    "class": "ABSTRACT_EXISTENCE",
+    "basis": "→ 方向的三路析取由排中律前提 LEM 决定，不能从证明项算出是哪一种读法；← 方向是构造性的。Print Assumptions 无公理（排中律只作为前提）",
+    "checks": [
+     "assumptions-closed",
+     "logical-premise"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [
+    {
+     "system": "EV-SCOPE",
+     "value": "general",
+     "source": "evidence/ev/theorems.json",
+     "locator": "DAExternal.bv_iff_readings"
+    }
+   ]
+  },
+  {
+   "id": "AR-DA-0002",
+   "line": "DA",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.DACompare.resource_not_si",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/DACompare.v",
+    "line": 277,
+    "library": "FvHttp",
+    "module_path": "DACompare"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "1eb6bd6304f4479bbf560f4e725b1d1dab3c6139b41f70aafe0a8f915daf477f"
+   },
+   "statement": {
+    "text": "Theorem resource_not_si : let H := Hop (hw Hna) [RM 0 fu2] in AnchorInj (hw H) /\\ WellAnchored _ (hw H) /\\ WDisjoint (hw H) /\\ AnchorIn (hr H) /\\ ResourceSafe H /\\ Exclusive (hr H) /\\ ~ HopSI H",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [],
+    "premises": [],
+    "conclusion": "let H := Hop (hw Hna) [RM 0 fu2] in AnchorInj (hw H) /\\ WellAnchored _ (hw H) /\\ WDisjoint (hw H) /\\ AnchorIn (hr H) /\\ ResourceSafe H /\\ Exclusive (hr H) /\\ ~ HopSI H"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/DACompare.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-da.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [],
+   "computability": {
+    "class": "COMPUTED_WITNESS",
+    "basis": "反例：固定的一跳 H 上由求值验证各性质；Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed",
+     "evaluation-tactic"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": []
+  },
+  {
+   "id": "AR-ES-0001",
+   "line": "ES",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.ESSim.es_sim",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/ESSim.v",
+    "line": 149,
+    "library": "FvHttp",
+    "module_path": "ESSim"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "5dc75185aac0537e3e26e7acce1f458652e1656305cfe8b48d2105aeb5ec5934",
+    "printed_sha256": "98188f53e18c73e62484714ffaeee7326e93e14ffcb106d62388cc930fd8b198"
+   },
+   "statement": {
+    "text": "Theorem es_sim a t : ARun a t -> exists K tk pend, KRun K tk /\\ SimR a K /\\ Path (fst K) pend (ax X a) /\\ hevs tk = hevs t /\\ fsteps tk ++ pend = fsteps t",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [
+     "a",
+     "t"
+    ],
+    "premises": [
+     "ARun a t"
+    ],
+    "conclusion": "exists K tk pend, KRun K tk /\\ SimR a K /\\ Path (fst K) pend (ax X a) /\\ hevs tk = hevs t /\\ fsteps tk ++ pend = fsteps t",
+    "section_context": [
+     "Variables (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st byte qwrite request)",
+     "Variable fwd : request -> qwrite",
+     "Variables (wb3 : qwrite -> bytes) (P3 : qwrite -> Prop) (mr3 : mreader request byte)",
+     "Hypothesis X0 : s_got _ _ _ (s1 x0) = []"
+    ],
+    "printed": "forall (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st Byte.byte ReqFwd.qwrite Spec.request) (fwd : Spec.request -> ReqFwd.qwrite) (wb3 : ReqFwd.qwrite -> Bytes.bytes) (P3 : ReqFwd.qwrite -> Prop) (mr3 : CompStream.mreader Spec.request Byte.byte), CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (s1 x0) = nil -> forall (a : ESAsync.ast X) (t : list (ESAsync.obs X)), ESAsync.ARun X x0 StpX s1 fwd wb3 P3 mr3 a t -> exists (K : X * CompTrace.st Byte.byte ReqFwd.qwrite Spec.request) (tk : list (ESAsync.obs X)) (pend : list (X * X)), ESSim.KRun X x0 StpX s1 fwd wb3 P3 mr3 K tk /\\ ESSim.SimR X StpX s1 a K /\\ ESSim.Path X StpX s1 (fst K) pend (ESAsync.ax X a) /\\ ESAsync.hevs X tk = ESAsync.hevs X t /\\ (ESAsync.fsteps X tk ++ pend)%list = ESAsync.fsteps X t"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/ESSim.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-es.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "a 是一次异步运行 ARun",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "SECTION_HYPOTHESIS",
+     "text": "Section 假设 X0：初态未收到任何请求"
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；模拟见证 K tk pend 由对运行的归纳构造，但依赖抽象参数 X、StpX",
+    "checks": [
+     "assumptions-closed",
+     "abstract-parameter"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [],
+   "indexes": [
+    {
+     "path": "docs/theorems.md"
+    }
+   ]
+  },
+  {
+   "id": "AR-ES-0002",
+   "line": "ES",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.ESAbort.es_x_received",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/ESAbort.v",
+    "line": 241,
+    "library": "FvHttp",
+    "module_path": "ESAbort"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "59e134b498b9caa62c579ae5729099cc07b108361e54e3d6d30d16c1ddb4db40",
+    "printed_sha256": "38b81d788fb54907bb9ae27b35a28de71bbff95510c6649bedb5e1521bcfc263"
+   },
+   "statement": {
+    "text": "Theorem es_x_received a hs : XRunH a hs -> prefix_by R3 (got (xb X a)) (map view3 (fwds (xb X a))) /\\ length (got (xb X a)) <= length (fwds (xb X a))",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [
+     "a",
+     "hs"
+    ],
+    "premises": [
+     "XRunH a hs"
+    ],
+    "conclusion": "prefix_by R3 (got (xb X a)) (map view3 (fwds (xb X a))) /\\ length (got (xb X a)) <= length (fwds (xb X a))",
+    "section_context": [
+     "Variables (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st byte qwrite request)",
+     "Variable fwd : request -> qwrite",
+     "Variables (wb3 : qwrite -> bytes) (view3 : qwrite -> request) (R3 : request -> request -> Prop) (P3 : qwrite -> Prop)",
+     "Variable mr3 : mreader request byte",
+     "Hypotheses (Hf3 : faithful_tr wb3 view3 R3 P3 mr3) (Hs3 : accept_stable mr3)",
+     "Hypothesis X0 : s_got _ _ _ (s1 x0) = []"
+    ],
+    "printed": "forall (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st Byte.byte ReqFwd.qwrite Spec.request) (fwd : Spec.request -> ReqFwd.qwrite) (wb3 : ReqFwd.qwrite -> Bytes.bytes) (view3 : ReqFwd.qwrite -> Spec.request) (R3 : Spec.request -> Spec.request -> Prop) (P3 : ReqFwd.qwrite -> Prop) (mr3 : CompStream.mreader Spec.request Byte.byte), CompTrace.faithful_tr wb3 view3 R3 P3 mr3 -> CompTrace.accept_stable mr3 -> forall (a : ESAbort.xst X) (hs : list (ESAbort.xst X * list (ESAsync.obs X))), ESAbort.XRunH X x0 StpX s1 fwd wb3 P3 mr3 a hs -> CompSpec.prefix_by R3 (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a)) (ListDef.map view3 (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a))) /\\ length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a)) <= length (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a))"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/ESAbort.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-es.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "XRunH：带中止的运行",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "SECTION_HYPOTHESIS",
+     "text": "Section 假设 Hf3 faithful_tr、Hs3 accept_stable：后端读方忠实、接受稳定"
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "SECTION_HYPOTHESIS",
+     "text": "Section 假设 X0：初态未收到任何请求"
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": []
+  },
+  {
+   "id": "AR-INV-0001",
+   "line": "INV",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.INVCore.reach_strongest",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/INVCore.v",
+    "line": 68,
+    "library": "FvHttp",
+    "module_path": "INVCore"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "08e0b94049df2c19da90bc0848215741fae296df18a60febcb2d15d7ee080a68",
+    "printed_sha256": "7de3db4322ddbab214b9e4ccd42b19240554d0791741ce0d0b7bb64262919fa6"
+   },
+   "statement": {
+    "text": "Theorem reach_strongest : IndInv Reach /\\ forall I, Invariant I -> forall s, Reach s -> I s",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [],
+    "premises": [],
+    "conclusion": "IndInv Reach /\\ forall I, Invariant I -> forall s, Reach s -> I s",
+    "section_context": [
+     "Variables (S E : Type) (Init : S -> Prop) (Step : S -> E -> S -> Prop)"
+    ],
+    "printed": "forall (S E : Type) (Init : S -> Prop) (Step : S -> E -> S -> Prop), INVCore.IndInv S E Init Step (INVCore.Reach S E Init Step) /\\ (forall I : S -> Prop, INVCore.Invariant S E Init Step I -> forall s : S, INVCore.Reach S E Init Step s -> I s)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/INVCore.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-inv.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；任意带标签迁移系统（Section 变量 S E Init Step）",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "ABSTRACT",
+   "evidence_levels": [],
+   "indexes": [
+    {
+     "path": "docs/inv-v1-freeze.txt",
+     "key": "INVCore"
+    }
+   ]
+  },
+  {
+   "id": "AR-PF-0001",
+   "line": "PF",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.PFDual.calib_dichotomy_lem",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/PFDual.v",
+    "line": 187,
+    "library": "FvHttp",
+    "module_path": "PFDual"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "baa215c80d16c0bfc8264b1389c3111f4c33ea7e8c338c2aa1e6083f06d507a9"
+   },
+   "statement": {
+    "text": "Theorem calib_dichotomy_lem : (forall M P, Safe M P \\/ Violation M P) <-> LEM",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [],
+    "premises": [],
+    "conclusion": "(forall M P, Safe M P \\/ Violation M P) <-> LEM"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/PFDual.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-pf.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理：经典原则 LEM 只出现在等价式的一边（PFLogic.LEM 是定义，不是公理）",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "ABSTRACT",
+   "evidence_levels": []
+  },
+  {
+   "id": "AR-IL-0001",
+   "line": "IL",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.ILCore.ILw_unique",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/ILCore.v",
+    "line": 299,
+    "library": "FvHttp",
+    "module_path": "ILCore"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "b21ce7d4d1b2486ea7133acdf25e0a57353b743b9bef5dfbc88bb87a228cbd0c"
+   },
+   "statement": {
+    "text": "Theorem ILw_unique B L : WF B -> maximal (fun L => CompatW L B) L -> lequiv L (ILw B)",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "B",
+     "L"
+    ],
+    "premises": [
+     "WF B",
+     "maximal (fun L => CompatW L B) L"
+    ],
+    "conclusion": "lequiv L (ILw B)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/ILCore.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-il.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "接收者族良构 WF B",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "L 是极大兼容语言",
+     "premise": 1
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；结论是外延等价",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "ABSTRACT",
+   "evidence_levels": [],
+   "indexes": [
+    {
+     "path": "docs/il-v1-freeze.txt",
+     "key": "ILCore"
+    }
+   ]
+  },
+  {
+   "id": "AR-IL-0002",
+   "line": "IL",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.ILSD.il_sd_safe",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/ILSD.v",
+    "line": 141,
+    "library": "FvHttp",
+    "module_path": "ILSD"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "7fa516874d95488647d156c7aec86c6dd32964d59eafc9adf0d201495e47025c"
+   },
+   "statement": {
+    "text": "Theorem il_sd_safe L mr s t : CompatP L (fone (pkeep mr)) -> accept_stable mr -> SDMsg.Exec byte qwrite V qw_bytes L mr (s :: t) -> ProvFree P_h1 (SDCarrier.ctrace (SDH1.ends byte qwrite qw_bytes (s_fwd _ _ _ s)) (recm byte qwrite V qw_bytes (me_rem mr) (s :: t))) /\\ HopSI (h1hop byte qwrite V qw_bytes (me_rem mr) (s :: t) s) /\\ Exclusive (hr (h1hop byte qwrite V qw_bytes (me_rem mr) (s :: t) s)) /\\ ~ BoundaryViolation (h1hop byte qwrite V qw_bytes (me_rem mr) (s :: t) s) /\\ recm byte qwrite V qw_bytes (me_rem mr) (s :: t) = recf byte qwrite V (s :: t)",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "L",
+     "mr",
+     "s",
+     "t"
+    ],
+    "premises": [
+     "CompatP L (fone (pkeep mr))",
+     "accept_stable mr",
+     "SDMsg.Exec byte qwrite V qw_bytes L mr (s :: t)"
+    ],
+    "conclusion": "ProvFree P_h1 (SDCarrier.ctrace (SDH1.ends byte qwrite qw_bytes (s_fwd _ _ _ s)) (recm byte qwrite V qw_bytes (me_rem mr) (s :: t))) /\\ HopSI (h1hop byte qwrite V qw_bytes (me_rem mr) (s :: t) s) /\\ Exclusive (hr (h1hop byte qwrite V qw_bytes (me_rem mr) (s :: t) s)) /\\ ~ BoundaryViolation (h1hop byte qwrite V qw_bytes (me_rem mr) (s :: t) s) /\\ recm byte qwrite V qw_bytes (me_rem mr) (s :: t) = recf byte qwrite V (s :: t)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/ILSD.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-il.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "持久兼容 CompatP",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "接受稳定 accept_stable",
+     "premise": 1
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "SD 执行 Exec",
+     "premise": 2
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [
+    {
+     "system": "EV-SCOPE",
+     "value": "general",
+     "source": "evidence/ev/theorems.json",
+     "locator": "ILSD.il_sd_safe"
+    }
+   ]
+  },
+  {
+   "id": "AR-IP-0001",
+   "line": "IP",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.IPPreserve.ip_exact_iff",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/IPPreserve.v",
+    "line": 84,
+    "library": "FvHttp",
+    "module_path": "IPPreserve"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "6dab13ddeab5b8ca965bf0eb1692433f817c26578aadfa585ee27db139de76f7",
+    "printed_sha256": "e602354debc81fab487fb8b98841a2aef79caf1fedc1af3c430e95f0fa32653d"
+   },
+   "statement": {
+    "text": "Theorem ip_exact_iff T : IPExact T <-> IPSound T /\\ IPComplete T",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [
+     "T"
+    ],
+    "premises": [],
+    "conclusion": "IPExact T <-> IPSound T /\\ IPComplete T",
+    "section_context": [
+     "Context {M1 M2 I : Type} (S1 : Sem M1 I) (S2 : Sem M2 I) (O : Observer I)"
+    ],
+    "printed": "forall (M1 M2 I : Type) (S1 : IPIntent.Sem M1 I) (S2 : IPIntent.Sem M2 I) (O : IPIntent.Observer I) (T : IPPreserve.Trans M1 M2), IPPreserve.IPExact S1 S2 O T <-> IPPreserve.IPSound S1 S2 O T /\\ IPPreserve.IPComplete S1 S2 O T"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/IPPreserve.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-ip.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；Section Context 只有类型与语义参数",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "ABSTRACT",
+   "evidence_levels": [],
+   "indexes": [
+    {
+     "path": "docs/ip-v1-freeze.txt",
+     "key": "IPPreserve"
+    }
+   ]
+  },
+  {
+   "id": "AR-IP-0002",
+   "line": "IP",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.IPLinearBridge.ri_linear",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/IPLinearBridge.v",
+    "line": 70,
+    "library": "FvHttp",
+    "module_path": "IPLinearBridge"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "74cf6170bf2e3309d765a873486dab7d908065a40679ea9464cb602293dba7cb",
+    "printed_sha256": "32545c0366d255b221b665f9e194999831875d3d217200841bf91d2c99674b72"
+   },
+   "statement": {
+    "text": "Theorem ri_linear {CA CF} (Pol : CA -> CF -> Prop) (X : list CA) (Y : list CF) : WellAnchored _ (hw Hn) -> length X = length (hr H0) -> length Y = length (hr Hn) -> (RequestIntegrity H0 Hn s (nth_error X) (nth_error Y) Pol <-> LinearSound Pol X Y (OriginP Hn s))",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [
+     "{CA CF}",
+     "(Pol : CA -> CF -> Prop)",
+     "(X : list CA)",
+     "(Y : list CF)"
+    ],
+    "premises": [
+     "WellAnchored _ (hw Hn)",
+     "length X = length (hr H0)",
+     "length Y = length (hr Hn)"
+    ],
+    "conclusion": "(RequestIntegrity H0 Hn s (nth_error X) (nth_error Y) Pol <-> LinearSound Pol X Y (OriginP Hn s))",
+    "section_context": [
+     "Context {UA : Type} (H0 : hop UA) (Hn : hop nat) (s : nat -> option nat)"
+    ],
+    "printed": "forall (UA : Type) (H0 : SDTrans.hop UA) (Hn : SDTrans.hop nat) (s : nat -> option nat) (CA CF : Type) (Pol : CA -> CF -> Prop) (X : list CA) (Y : list CF), SDGeneric.WellAnchored nat (SDTrans.hw Hn) -> length X = length (SDTrans.hr H0) -> length Y = length (SDTrans.hr Hn) -> SDAudit.RequestIntegrity H0 Hn s (List.nth_error X) (List.nth_error Y) Pol <-> IPLinear.LinearSound Pol X Y (IPSDBridge.OriginP Hn s)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/IPLinearBridge.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-ip.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "WellAnchored",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "X 的长度等于首跳读出数",
+     "premise": 1
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "Y 的长度等于末跳读出数",
+     "premise": 2
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [
+    {
+     "system": "EV-SCOPE",
+     "value": "general",
+     "source": "evidence/ev/theorems.json",
+     "locator": "IPLinearBridge.ri_linear"
+    }
+   ]
+  },
+  {
+   "id": "AR-PS-0001",
+   "line": "PS",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.PSCompose.contract_compose",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/PSCompose.v",
+    "line": 311,
+    "library": "FvHttp",
+    "module_path": "PSCompose"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "c3c5990d64b2f6adf249ce5c8b5248a07c7d2cb916f01c1e9e35a1644cb1b1e7"
+   },
+   "statement": {
+    "text": "Theorem contract_compose {M N} (W P : M -> Prop) (P' : N -> Prop) R (h : hop M N) ms : FrontContract W P ms -> Integ W R h -> Keeps P P' R -> Forall P' (h ms)",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "{M N}",
+     "(W P : M -> Prop)",
+     "(P' : N -> Prop)",
+     "R",
+     "(h : hop M N)",
+     "ms"
+    ],
+    "premises": [
+     "FrontContract W P ms",
+     "Integ W R h",
+     "Keeps P P' R"
+    ],
+    "conclusion": "Forall P' (h ms)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/PSCompose.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-ps.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "前端逐条满足写出类 W 与策略 P",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "后端在 W 上有 Integ W R h",
+     "premise": 1
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "R 把 P 带到 P'（Keeps）",
+     "premise": 2
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "ABSTRACT",
+   "evidence_levels": [],
+   "indexes": [
+    {
+     "path": "docs/ps-iii-freeze.txt",
+     "key": "PSCompose"
+    }
+   ],
+   "notes": "PS-III 已冻结（docs/ps-iii-freeze.txt）。"
+  },
+  {
+   "id": "AR-PS-0002",
+   "line": "PS",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.PSIdent.h1_ident",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/PSIdent.v",
+    "line": 113,
+    "library": "FvHttp",
+    "module_path": "PSIdent"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "6987bb7a658f3f8831fd5eee011f83b22959874bb1ee4c9216302976c28dd788"
+   },
+   "statement": {
+    "text": "Theorem h1_ident cs hs ce me gs : SDSyntax.UWF cs hs -> SDSyntax.DWF ce me gs -> SDSyntax.InRange cs me -> (MSafe (DAMux.emb (DAH1.ev cs ce me)) <-> SDSpec.SmugglingFree cs ce me)",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "cs",
+     "hs",
+     "ce",
+     "me",
+     "gs"
+    ],
+    "premises": [
+     "SDSyntax.UWF cs hs",
+     "SDSyntax.DWF ce me gs",
+     "SDSyntax.InRange cs me"
+    ],
+    "conclusion": "(MSafe (DAMux.emb (DAH1.ev cs ce me)) <-> SDSpec.SmugglingFree cs ce me)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/PSIdent.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-ps.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "UWF",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "DWF",
+     "premise": 1
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "InRange",
+     "premise": 2
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [],
+   "also_lines": [
+    "DA",
+    "SD"
+   ]
+  },
+  {
+   "id": "AR-EV-0001",
+   "line": "EV",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.ExpectTiming.expect_timing_safe",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/ExpectTiming.v",
+    "line": 115,
+    "library": "FvHttp",
+    "module_path": "ExpectTiming"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "b90f1a78a7c9fc7041d2bc8b1ea5457da1a74b5973c989c413286601d7d5fa72"
+   },
+   "statement": {
+    "text": "Theorem expect_timing_safe q (sa : nat -> sact) fuel : forall i ws, (forall j, sa j <> SFinalSkip) -> Forall c_ok ws -> exists k, k <= length (csent ws) /\\ be_cstream (fun j => be_sact q (sa j)) i fuel (cwire ws) = map qw_view (firstn k (csent ws))",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "q",
+     "(sa : nat -> sact)",
+     "fuel",
+     "i",
+     "ws"
+    ],
+    "premises": [
+     "(forall j, sa j <> SFinalSkip)",
+     "Forall c_ok ws"
+    ],
+    "conclusion": "exists k, k <= length (csent ws) /\\ be_cstream (fun j => be_sact q (sa j)) i fuel (cwire ws) = map qw_view (firstn k (csent ws))"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/ExpectTiming.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "服务器从不在已发 100 之后又跳过最终响应（sa j <> SFinalSkip）",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "客户端写出满足 c_ok",
+     "premise": 1
+    },
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "SCOPE",
+     "text": "Pingora 0.9.1 模型只有读请求与写上游，不含会话复用、排空与缓存路径（remediation.json RM-PG-01 R3 = NONE）"
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [
+    {
+     "system": "EV-SCOPE",
+     "value": "general",
+     "source": "evidence/ev/theorems.json",
+     "locator": "ExpectTiming.expect_timing_safe"
+    },
+    {
+     "system": "EV-R",
+     "value": "CONDITIONAL",
+     "source": "evidence/ev/remediation.json",
+     "locator": "RM-PG-01.R2"
+    },
+    {
+     "system": "SD-L",
+     "value": "L6",
+     "source": "docs/smuggling-evidence-levels.md",
+     "locator": "C15",
+     "column": "机制证据（等级）"
+    }
+   ],
+   "also_lines": [
+    "SD"
+   ],
+   "notes": "EV 研究线不新增定理；这里登记 EV-II 修复评价所依赖的定理，EV 的 R2 = CONDITIONAL 原样引用。"
+  },
+  {
+   "id": "AR-COMP-0001",
+   "line": "COMP",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.InstH1.h1_full",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/InstH1.v",
+    "line": 319,
+    "library": "FvHttp",
+    "module_path": "InstH1"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "0c948cd3ea61a82f465caa21145779396e76efa1a8f8fc2a3a449265a9572c6c",
+    "printed_sha256": "80a833f2f844373af2dfc8d79c50019bed95516c771ab22f914dec855c9ed74e"
+   },
+   "statement": {
+    "text": "Theorem h1_full q fuel ws : Forall qw_ok ws -> Full _ _ _ _ _ _ (W_h1) (fun _ => True) (h1_read q fuel ws) (h1_sent ws)",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [
+     "q",
+     "fuel",
+     "ws"
+    ],
+    "premises": [
+     "Forall qw_ok ws"
+    ],
+    "conclusion": "Full _ _ _ _ _ _ (W_h1) (fun _ => True) (h1_read q fuel ws) (h1_sent ws)",
+    "section_context": [
+     "Variable O : Type",
+     "Variables (conn : nat) (orgs : nat -> O)"
+    ],
+    "printed": "forall (O : Type) (conn : nat) (orgs : nat -> O) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite), ListDef.Forall ReqFwd.qw_ok ws -> CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes InstH1.W_h1 (fun _ : InstH1.h1_name => True) (InstH1.h1_read O conn orgs q fuel ws) (InstH1.h1_sent O conn orgs ws)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/InstH1.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-e2e.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "写出满足 qw_ok（推到真实前端是外部假设）",
+     "premise": 0
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [],
+   "indexes": [
+    {
+     "path": "scripts/e2e-manifest.txt"
+    },
+    {
+     "path": "docs/e2e-statements.txt"
+    }
+   ]
+  },
+  {
+   "id": "AR-COMP-0002",
+   "line": "COMP",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.ApachePair.pair_ap_rfc",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/ApachePair.v",
+    "line": 217,
+    "library": "FvHttp",
+    "module_path": "ApachePair"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "d1ba82b1c172d8dd3f3c68d7c223422894dd8a3555c0a2c8b7cfd76d57a3b8c5"
+   },
+   "statement": {
+    "text": "Theorem pair_ap_rfc q fuel ws : Forall ap_front ws -> exists k, k <= length ws /\\ be_stream (be_spec q) fuel (qstream ws) = map qw_view (firstn k ws)",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "q",
+     "fuel",
+     "ws"
+    ],
+    "premises": [
+     "Forall ap_front ws"
+    ],
+    "conclusion": "exists k, k <= length ws /\\ be_stream (be_spec q) fuel (qstream ws) = map qw_view (firstn k ws)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/ApachePair.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assurance.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-legacy.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "写出属于 Apache 前端写出类 ap_front",
+     "premise": 0
+    },
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "SCOPE",
+     "text": "真实 Apache 写出器属于 ap_front：只读源码（legacy 清单 external 列：writer L1）"
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；k 由 be_stream 的计算给出",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [
+    {
+     "system": "LEGACY",
+     "value": "C",
+     "source": "scripts/legacy-proof-manifest.txt",
+     "locator": "ApachePair.pair_ap_rfc"
+    }
+   ],
+   "indexes": [
+    {
+     "path": "scripts/assurance-manifest.txt"
+    },
+    {
+     "path": "docs/legacy-statements.txt"
+    }
+   ]
+  },
+  {
+   "id": "AR-IMPL-0001",
+   "line": "IMPL",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.NgxReqLine.ngx_reqline_refines",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/NgxReqLine.v",
+    "line": 1081,
+    "library": "FvHttp",
+    "module_path": "NgxReqLine"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "0f2243e98fc785c5908b86d05624fb5bebdce8e0898109d84de9464a8dab4313"
+   },
+   "statement": {
+    "text": "Theorem ngx_reqline_refines x rl x' : ngx_reqline x = LDone rl x' <-> NgxRL x rl x'",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "x",
+     "rl",
+     "x'"
+    ],
+    "premises": [],
+    "conclusion": "ngx_reqline x = LDone rl x' <-> NgxRL x rl x'"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/NgxReqLine.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "SCOPE",
+     "text": "ngx_reqline 是 nginx 请求行解析的手写函数模型；它与 C 代码的对应由 BridgeReqLine 与 VST 证明另行给出（AR-IMPL-0002、AR-IMPL-0004）"
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；ngx_reqline 是可执行函数",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "IMPLEMENTATION_MODEL",
+   "evidence_levels": []
+  },
+  {
+   "id": "AR-IMPL-0002",
+   "line": "IMPL",
+   "kind": "Theorem",
+   "qualified_name": "FvNgxBridge.BridgeReqLine.reqline_bridge",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "implementations/nginx/bridge/BridgeReqLine.v",
+    "line": 93,
+    "library": "FvNgxBridge",
+    "module_path": "BridgeReqLine"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "0e17faa55c808c54fdcd2164515dd4edeb61cf2c230bf19623027f4a4b9bbcfb"
+   },
+   "statement": {
+    "text": "Theorem reqline_bridge x : let r := parse (zs x) 0 fresh in match N.ngx_reqline x with | N.LMore => r_rc r = NGX_AGAIN | N.LErr => r_rc r = INVALID_METHOD \\/ r_rc r = INVALID_REQUEST \\/ r_rc r = INVALID_VERSION \\/ r_rc r = INVALID_09_METHOD | N.LDone (m, t, (maj, mi)) x' => r_rc r = NGX_OK /\\ r_pos r = Some (Z.of_nat (length x - length x')) /\\ r_version r = Some (Z.of_nat (maj * 1000 + mi)) /\\ s_method (r_st r) = mval m /\\ (exists a, s_rs (r_st r) = PAt (Z.of_nat a) /\\ s_me (r_st r) = PAt (Z.of_nat (a + length m) - 1)%Z /\\ sl x a (a + length m) = m) /\\ c_host x (r_st r) = NgxReq.rl_host m t end",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [
+     "x"
+    ],
+    "premises": [],
+    "conclusion": "let r := parse (zs x) 0 fresh in match N.ngx_reqline x with | N.LMore => r_rc r = NGX_AGAIN | N.LErr => r_rc r = INVALID_METHOD \\/ r_rc r = INVALID_REQUEST \\/ r_rc r = INVALID_VERSION \\/ r_rc r = INVALID_09_METHOD | N.LDone (m, t, (maj, mi)) x' => r_rc r = NGX_OK /\\ r_pos r = Some (Z.of_nat (length x - length x')) /\\ r_version r = Some (Z.of_nat (maj * 1000 + mi)) /\\ s_method (r_st r) = mval m /\\ (exists a, s_rs (r_st r) = PAt (Z.of_nat a) /\\ s_me (r_st r) = PAt (Z.of_nat (a + length m) - 1)%Z /\\ sl x a (a + length m) = m) /\\ c_host x (r_st r) = NgxReq.rl_host m t end"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "implementations/nginx/bridge/BridgeReqLine.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "SCOPE",
+     "text": "model/ 的 Spec 纯函数 parse 是 VST 证明中 C 函数计算的函数；连接经共享源文件，不是同一证明项（implementation-2.json R3b）"
+    },
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "SCOPE",
+     "text": "统一 shim 布局与真实 nginx 结构体的对应（UL）"
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "IMPLEMENTATION_MODEL",
+   "evidence_levels": [
+    {
+     "system": "EV-SCOPE",
+     "value": "general",
+     "source": "evidence/ev/theorems.json",
+     "locator": "BridgeReqLine.reqline_bridge"
+    },
+    {
+     "system": "EV-IA",
+     "value": "CONDITIONAL",
+     "source": "evidence/ev/implementation-2.json",
+     "locator": "IA2-L2"
+    },
+    {
+     "system": "EV-R3",
+     "value": "UNKNOWN",
+     "source": "evidence/ev/implementation-2.json",
+     "locator": "R3b"
+    },
+    {
+     "system": "IMPL-LINK",
+     "value": "used",
+     "source": "docs/impl-closure-map.tsv",
+     "locator": "M01"
+    }
+   ]
+  },
+  {
+   "id": "AR-IMPL-0003",
+   "line": "IMPL",
+   "kind": "Corollary",
+   "qualified_name": "FvNgxBridge.ImplSecure.impl_no_smuggle",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "implementations/nginx/bridge/ImplSecure.v",
+    "line": 58,
+    "library": "FvNgxBridge",
+    "module_path": "ImplSecure"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "7fb5f64e58e574f44eb0afff2205e07ba4a80aef019f5b223762ecb3ff1d1c93",
+    "printed_sha256": "6dc8ab1d02b858ad6dc24cf365e6bcf71042be7ac1239936efd5b2a470dc2544"
+   },
+   "statement": {
+    "text": "Corollary impl_no_smuggle c : CReachI c -> AllFwdable c -> forall i a, nth_error (I.u_got (I.cu c)) i = Some a -> exists w, nth_error (I.k_fwd (I.ck c)) i = Some w /\\ R_chain req_sim hostv a (qw_full w)",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [
+     "c",
+     "i",
+     "a"
+    ],
+    "premises": [
+     "CReachI c",
+     "AllFwdable c",
+     "nth_error (I.u_got (I.cu c)) i = Some a"
+    ],
+    "conclusion": "exists w, nth_error (I.k_fwd (I.ck c)) i = Some w /\\ R_chain req_sim hostv a (qw_full w)",
+    "section_context": [
+     "Variables (early : bytes -> bytes -> bool) (hostv : bytes) (part : bytes -> list bytes) (q : Profile)",
+     "Variable O : Type",
+     "Variables (orgsB orgsF : nat -> O)",
+     "Hypothesis Hh : hostv <> []",
+     "Hypothesis Hp : forall b, concat (part b) = b"
+    ],
+    "printed": "forall (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) (part : Bytes.bytes -> list Bytes.bytes) (q : Spec.Profile) (O : Type), (nat -> O) -> (nat -> O) -> hostv <> nil -> (forall b : Bytes.bytes, List.concat (part b) = b) -> forall c : ImplSecure.I.cst, ImplSecure.I.CReach early hostv (InstH1.spec_full_mr q) c -> ImplSecure.AllFwdable hostv c -> forall (i : nat) (a : Spec.request), List.nth_error (ImplSecure.I.u_got (ImplSecure.I.cu c)) i = Some a -> exists w : ReqFwd.qwrite, List.nth_error (ImplSecure.I.k_fwd (ImplSecure.I.ck c)) i = Some w /\\ ScopeCompose.R_chain SpRun.req_sim hostv a (InstH1.qw_full w)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "implementations/nginx/bridge/ImplSecure.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "c 是 nginx 实现状态机的可达状态",
+     "premise": 0
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "AllFwdable：不能由 nginx 判定推出（implementation-2.json IA2-L6）",
+     "premise": 1
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "客户端连接上第 i 条读出请求是 a",
+     "premise": 2
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "SECTION_HYPOTHESIS",
+     "text": "Section 假设 Hh（hostv 非空）、Hp（分片拼回原文）"
+    },
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "SCOPE",
+     "text": "证明项经桥接定理到达 model/ 的纯函数，不引用任何 VST 定理（EV-IV、ev-term-deps.py）；真实 nginx 与模型的对应还依赖 HostCfg、后端为 RFC 读者、环境模型 T10"
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理；w 由实现状态机的转发记录给出",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "IMPLEMENTATION_MODEL",
+   "evidence_levels": [
+    {
+     "system": "EV-SCOPE",
+     "value": "general",
+     "source": "evidence/ev/theorems.json",
+     "locator": "ImplSecure.impl_no_smuggle"
+    },
+    {
+     "system": "EV-IA",
+     "value": "CONDITIONAL",
+     "source": "evidence/ev/implementation-2.json",
+     "locator": "IA2-L6"
+    },
+    {
+     "system": "EV-R3",
+     "value": "CONDITIONAL",
+     "source": "evidence/ev/implementation-2.json",
+     "locator": "R3a"
+    }
+   ],
+   "also_lines": [
+    "EV",
+    "COMP"
+   ],
+   "notes": "这是实现模型上的定理，不是部署中的 nginx 不走私的保证；EV-V 的 R3 总评为 UNKNOWN。"
+  },
+  {
+   "id": "AR-IMPL-0004",
+   "line": "IMPL",
+   "kind": "Lemma",
+   "qualified_name": "NginxFV.Verif_request_line.body_ngx_http_parse_request_line",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line.v",
+    "line": 232,
+    "library": "NginxFV",
+    "module_path": "Verif_request_line",
+    "staged": true,
+    "build": "implementations/nginx/tools/build-unit.sh（VST 工具链）"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "e072930d26eb1de0f28379eff12509e7eef26735b545c19601bcd626250d0c64"
+   },
+   "statement": {
+    "text": "Lemma body_ngx_http_parse_request_line : semax_body Vprog Gprog f_ngx_http_parse_request_line ngx_http_parse_request_line_spec",
+    "form": "SOURCE",
+    "parse": "MECHANICAL",
+    "binders": [],
+    "premises": [],
+    "conclusion": "semax_body Vprog Gprog f_ngx_http_parse_request_line ngx_http_parse_request_line_spec"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ci-run",
+       "url": "https://github.com/tut1vog/fv-http/actions/runs/50682948350/job/156393054984",
+       "commit": "7bcb4c5",
+       "note": "nginx-unit (ngx_http_parse_request_line-proof-1.31.10) 在 main 上成功；7bcb4c5 到 as_of 之间该单元与 model/ 没有改动（git diff 为空）"
+      },
+      {
+       "kind": "ci-run",
+       "url": "https://github.com/tut1vog/fv-http/actions/runs/50718039680/job/156504324477",
+       "commit": "858f331",
+       "note": "nginx-vst 汇总作业成功（按指纹复用已验证结果，docs/ci.md）"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "NOT_RUN",
+     "evidence": [],
+     "note": "没有对 VST 单元运行 rocqchk"
+    },
+    "assumptions": {
+     "status": "UNKNOWN",
+     "evidence": [],
+     "note": "nginx-unit 作业运行 tools/audit.py 审计合同的公理，本登记没有读取其输出；IA2-L3 记有 Parameter Verif_hash_find.base_aligned8（另一单元）"
+    }
+   },
+   "trust": [
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "SCOPE",
+     "text": "Gprog 中的被调理想合同作为假设（implementation-2.json IA2-L3：67 个，41 个没有任何证明）"
+    },
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "SCOPE",
+     "text": "CompCert Clight 语义与 clightgen；arm64-macosx 配置与 x86_64 Linux 部署的 ABI 对应未论证（R3c）"
+    },
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "SCOPE",
+     "text": "C 是 nginx 1.31.10 源文件经统一 shim 的版本（tools/nginx-src.sha256 只核对三个源文件）"
+    }
+   ],
+   "computability": {
+    "class": "UNKNOWN",
+    "basis": "VST 函数体证明（semax_body）；本登记没有该单元的 Print Assumptions 结果，不分类",
+    "checks": []
+   },
+   "guarantee_scope": "SOURCE_CODE_CONDITIONAL",
+   "evidence_levels": [
+    {
+     "system": "EV-SCOPE",
+     "value": "general",
+     "source": "evidence/ev/theorems.json",
+     "locator": "Verif_request_line.body_ngx_http_parse_request_line"
+    },
+    {
+     "system": "EV-IA",
+     "value": "CONDITIONAL",
+     "source": "evidence/ev/implementation-2.json",
+     "locator": "IA2-L3"
+    },
+    {
+     "system": "EV-R3",
+     "value": "UNKNOWN",
+     "source": "evidence/ev/implementation-2.json",
+     "locator": "R3b"
+    },
+    {
+     "system": "IMPL-LINK",
+     "value": "used",
+     "source": "docs/impl-closure-map.tsv",
+     "locator": "M01"
+    }
+   ],
+   "notes": "VST 单元用另一个工具链（Rocq 9.1.1、VST 2.17、CompCert 3.18）编译，ar-collect.py 不构建它：内核与公理状态如实记为 NOT_RUN / UNKNOWN。"
+  },
+  {
+   "id": "AR-COMP-0003",
+   "line": "COMP",
+   "kind": "Theorem",
+   "qualified_name": "FvHttp.E2E.h1_chain_full",
+   "source": {
+    "repo": "tut1vog/fv-http",
+    "file": "theories/E2E.v",
+    "line": 429,
+    "library": "FvHttp",
+    "module_path": "E2E"
+   },
+   "version": {
+    "as_of": "e704f37",
+    "statement_sha256": "718d12e18635291ba27cd6c83863bd9f2b1b69c819d151a6641e5506e7a5cdc7",
+    "printed_sha256": "a23ac3601e58918182564a61a3d65f1ce2706ea08b44d78437ff9ae5746fc3cd"
+   },
+   "statement": {
+    "text": "Theorem h1_chain_full conn1 conn2 (orgsA orgsB orgsB' orgsC : nat -> O) q1 q2 fuel ws1 ws2 : Forall qw_ok ws1 -> Forall qw_ok ws2 -> (forall i, i < length (h1_read O conn1 orgsB q1 fuel ws1) -> orgsB i = orgsA i) -> (forall i, i < length (h1_read O conn2 orgsC q2 fuel ws2) -> orgsC i = orgsB' i) -> prefix_by H1Eq (h1_sent O conn2 orgsB' ws2) (h1_read O conn1 orgsB q1 fuel ws1) -> EndToEndSafe _ _ _ _ _ _ H1Eq (h1_sent O conn1 orgsA ws1) (h1_read O conn2 orgsC q2 fuel ws2)",
+    "form": "SOURCE_WITH_SECTION",
+    "parse": "MECHANICAL",
+    "binders": [
+     "conn1",
+     "conn2",
+     "(orgsA orgsB orgsB' orgsC : nat -> O)",
+     "q1",
+     "q2",
+     "fuel",
+     "ws1",
+     "ws2"
+    ],
+    "premises": [
+     "Forall qw_ok ws1",
+     "Forall qw_ok ws2",
+     "(forall i, i < length (h1_read O conn1 orgsB q1 fuel ws1) -> orgsB i = orgsA i)",
+     "(forall i, i < length (h1_read O conn2 orgsC q2 fuel ws2) -> orgsC i = orgsB' i)",
+     "prefix_by H1Eq (h1_sent O conn2 orgsB' ws2) (h1_read O conn1 orgsB q1 fuel ws1)"
+    ],
+    "conclusion": "EndToEndSafe _ _ _ _ _ _ H1Eq (h1_sent O conn1 orgsA ws1) (h1_read O conn2 orgsC q2 fuel ws2)",
+    "section_context": [
+     "Variable O : Type"
+    ],
+    "printed": "forall (O : Type) (conn1 conn2 : nat) (orgsA orgsB orgsB' orgsC : nat -> O) (q1 q2 : Spec.Profile) (fuel : nat) (ws1 ws2 : list ReqFwd.qwrite), ListDef.Forall ReqFwd.qw_ok ws1 -> ListDef.Forall ReqFwd.qw_ok ws2 -> (forall i : nat, i < length (InstH1.h1_read O conn1 orgsB q1 fuel ws1) -> orgsB i = orgsA i) -> (forall i : nat, i < length (InstH1.h1_read O conn2 orgsC q2 fuel ws2) -> orgsC i = orgsB' i) -> CompSpec.prefix_by (E2E.H1Eq O) (InstH1.h1_sent O conn2 orgsB' ws2) (InstH1.h1_read O conn1 orgsB q1 fuel ws1) -> E2E.EndToEndSafe CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes (E2E.H1Eq O) (InstH1.h1_sent O conn1 orgsA ws1) (InstH1.h1_read O conn2 orgsC q2 fuel ws2)"
+   },
+   "proof_status": {
+    "source": {
+     "status": "QED",
+     "evidence": [
+      {
+       "kind": "doc",
+       "path": "theories/E2E.v",
+       "note": "scripts/ar_rocq.py 读出的证明结束句"
+      }
+     ]
+    },
+    "compile": {
+     "status": "PASSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "The Rocq Prover, version 9.3.0；Check 与 Print Assumptions 在编译出的 .vo 上运行"
+      }
+     ]
+    },
+    "kernel": {
+     "status": "CHECKED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json",
+       "note": "rocqchk 重新检查该模块及其依赖"
+      }
+     ]
+    },
+    "assumptions": {
+     "status": "CLOSED",
+     "evidence": [
+      {
+       "kind": "ar-local",
+       "path": "registry/evidence/ar-local.json"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-assumptions.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      },
+      {
+       "kind": "script",
+       "script": "scripts/check-e2e.sh",
+       "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
+      }
+     ]
+    }
+   },
+   "trust": [
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "第一跳写出满足 qw_ok",
+     "premise": 0,
+     "origin": {
+      "system": "TB",
+      "value": "Model",
+      "source": "docs/trusted-base.md",
+      "locator": "1.2|Forall qw_ok ws1",
+      "column": "类别"
+     }
+    },
+    {
+     "class": "MODEL_ASSUMPTION",
+     "form": "PREMISE",
+     "text": "第二跳写出满足 qw_ok",
+     "premise": 1,
+     "origin": {
+      "system": "TB",
+      "value": "Model",
+      "source": "docs/trusted-base.md",
+      "locator": "1.2|Forall qw_ok ws1",
+      "column": "类别"
+     }
+    },
+    {
+     "class": "EXTERNAL_EVIDENCE",
+     "form": "PREMISE",
+     "text": "B 与 A 的来源记录一致（线上没有来源字段）",
+     "premise": 2,
+     "origin": {
+      "system": "TB",
+      "value": "External",
+      "source": "docs/trusted-base.md",
+      "locator": "1.2|两跳的来源记录一致",
+      "column": "类别"
+     }
+    },
+    {
+     "class": "EXTERNAL_EVIDENCE",
+     "form": "PREMISE",
+     "text": "C 与 B 的来源记录一致",
+     "premise": 3,
+     "origin": {
+      "system": "TB",
+      "value": "External",
+      "source": "docs/trusted-base.md",
+      "locator": "1.2|两跳的来源记录一致",
+      "column": "类别"
+     }
+    },
+    {
+     "class": "IMPL_CORRESPONDENCE",
+     "form": "PREMISE",
+     "text": "中间件 B 按读入顺序中继且不改写观察维度（字段与 Authority 维度未证，U2）",
+     "premise": 4,
+     "origin": {
+      "system": "TB",
+      "value": "External",
+      "source": "docs/trusted-base.md",
+      "locator": "1.2|B 的中继",
+      "column": "类别"
+     }
+    }
+   ],
+   "computability": {
+    "class": "CONSTRUCTIVE_PROOF",
+    "basis": "Print Assumptions 无公理",
+    "checks": [
+     "assumptions-closed"
+    ]
+   },
+   "guarantee_scope": "HTTP_MODEL",
+   "evidence_levels": [],
+   "notes": "可信基分类（TB）按 docs/trusted-base.md 1.2 节逐前提引用；本登记的 class 与 TB 的 Model/External 各自保留。"
+  }
+ ]
+}

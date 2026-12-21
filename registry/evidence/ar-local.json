@@ -1,0 +1,288 @@
+{
+ "schema": "ar-local-evidence/1",
+ "note": "由 scripts/ar-collect.py --write 生成，不要手改。只记录运行了什么、在哪些源码上、用哪个 Rocq；登记状态由 registry/assets.json 声明，scripts/ar-check.py 核对二者一致。",
+ "generated": "2026-12-21",
+ "git_head": "e704f37",
+ "rocq": "The Rocq Prover, version 9.3.0",
+ "dune_build": "dune build ./implementations/nginx/bridge/BridgeReqLine.vo ./implementations/nginx/bridge/ImplSecure.vo ./theories/Ambiguity.vo ./theories/ApachePair.vo ./theories/BodyDev.vo ./theories/Candidates.vo ./theories/DACompare.vo ./theories/DAExternal.vo ./theories/E2E.vo ./theories/ESAbort.vo ./theories/ESSim.vo ./theories/Exec.vo ./theories/ExpectTiming.vo ./theories/H1Ser.vo ./theories/ILCore.vo ./theories/ILSD.vo ./theories/INVCore.vo ./theories/IPLinearBridge.vo ./theories/IPPreserve.vo ./theories/InstH1.vo ./theories/Kettle.vo ./theories/Main.vo ./theories/NgxReqLine.vo ./theories/PFDual.vo ./theories/PSCompose.vo ./theories/PSIdent.vo ./theories/ProfileV1.vo ./theories/SDBridge.vo ./theories/SDCore.vo ./theories/SDSpec.vo",
+ "source_sha256": {
+  "implementations/nginx/bridge/BridgeReqLine.v": "80a8fe5d22bd089b09593958f768c014ad0e893915340a2ed91e581203b40a07",
+  "implementations/nginx/bridge/ImplSecure.v": "8510fb9d4113c4a702975a74fbda8611a33b66361476fa885e4111cfdc255a47",
+  "theories/Ambiguity.v": "09a9d605010ffc768bbac0b2eac4402c1c31ca1a27d41ca13b80df48c7378301",
+  "theories/ApachePair.v": "d66af3cea2817271db39779b075195fad8faaf46628551a89121385057109c92",
+  "theories/BodyDev.v": "0b5797a93ae1a39d54ad5ef22a1fb708743277e6e37911319fe7de09ab94248a",
+  "theories/Candidates.v": "11270ae531a69aeef0d0c74765e10c76b1ac95f6b23456de24a8e44c297355fb",
+  "theories/DACompare.v": "deec87ef919577a61bb5f27cba893423a1c4962c4407d76a3b57186b711ca1dc",
+  "theories/DAExternal.v": "05c1663ee8b1641565acb9a7faacdf1d37dc466495c2c1fb8cece979e1af5578",
+  "theories/E2E.v": "0b463fe8a08fdaca9650c1f1477bb6877acbf0b83452ba3f5315868b394628d1",
+  "theories/ESAbort.v": "9bb32c7928c7616013372ca03277c6da9455e0437b27a045c19c7b3e7158f069",
+  "theories/ESSim.v": "283528d746e76d3b3c05d7a0dbfd056b61d9039ae9952f032b5a287cec349336",
+  "theories/Exec.v": "e19fbeed582c3b57847bb0ec6c7c0a8b9a472f85d2fffaedf4226f1539526d2f",
+  "theories/ExpectTiming.v": "86207a8a81eed6db448a2f7394b0d83e80a0f602c4dd6a227a09b93ab766f0f9",
+  "theories/H1Ser.v": "e86b60ab6d2e56761e849e89986798695a26ddfa1f260f14c09ff8d9ff4c8aae",
+  "theories/ILCore.v": "f67ef0a219e2ff2d77362a440d178b08925c967f0ced0982c1caa268b9e04521",
+  "theories/ILSD.v": "f8e952c175ec288e1b835dfcd5be3f13121c1237e2fd6842ece60e273dc85382",
+  "theories/INVCore.v": "8e04f6d5808110ee8f5b6a49255f712ae4b2f0e26f92d2d71e80019a19d774c1",
+  "theories/IPLinearBridge.v": "dc38443efd041cc3435bee7cb9a2e476112a22fbd0f6b530a6aec2d6ce02d93f",
+  "theories/IPPreserve.v": "88897bb6adbf4d45756d080ed4318b4cd4815146dd6968dfe9d6dad30456e3da",
+  "theories/InstH1.v": "314539021c5818cfa04466714d1cc9d9dd3e2b5617c923262cf54ba11051705e",
+  "theories/Kettle.v": "550cd6c1ac9432c123236533413f315117fe906579b04e6593511f14edda61a3",
+  "theories/Main.v": "92fa7cc0c14107ae1aa75ef987005f032fc56de711905589e4c1da6ec0e27825",
+  "theories/NgxReqLine.v": "0890834e1449810202c146c0a2689fa50fa64283fbcf6b62f7dffaefa44c8583",
+  "theories/PFDual.v": "ec3c96bc737409ee0268dc7b85885c7e0e18470a532b29591d3c85c14143a080",
+  "theories/PSCompose.v": "c461837803f4c387e41101525a9e841c7067e718f32a76a3cadbb9639fd7fc52",
+  "theories/PSIdent.v": "ef89ec433a704ce55501459d6ccee144eb764106682d6c54f4c6afb35f1966bb",
+  "theories/ProfileV1.v": "c84975559b72f6334baeb69e3e82e9b07b366091eef80375db86712d3196aea4",
+  "theories/SDBridge.v": "b0b7396010b1976c14122c0bd8c40d1e9d877b4effe28a0460188d7cc533c604",
+  "theories/SDCore.v": "35376daa9f116e9d6656f5b43a1dc4a0939da07171c9aa97b7de0cb8c42db778",
+  "theories/SDSpec.v": "9fa357b81ed6d656b13cef49f2de5ffafff88277f693b0d2ff81ad7b62634718"
+ },
+ "entries": {
+  "FvHttp.Main.spec_sound": {
+   "printed": "forall (p : Spec.Profile) (x : Bytes.bytes), Spec.ws_colon p = false -> Spec.Allowed x (Exec.spec p x)",
+   "printed_sha256": "c6a34ff7c7f8b3c3bbc193be0b7ca2c45bf3b37e4597b31626f8bb4ef880b2c8",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.Ambiguity.req_unique": {
+   "printed": "forall (p q : Spec.Profile) (x : Bytes.bytes) (r1 : Spec.request) (rest1 : Bytes.bytes) (c1 : bool) (r2 : Spec.request) (rest2 : Bytes.bytes) (c2 : bool), Spec.Req p x r1 rest1 c1 -> Spec.Req q x r2 rest2 c2 -> SpRun.req_sim r1 r2 /\\ rest1 = rest2",
+   "printed_sha256": "e8579c50ef393969820d7520815301d79b5a8c4868880f1eed27558ff2da6f68",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.H1Ser.no_smuggling_through_proxy": {
+   "printed": "forall (p q : Spec.Profile) (x : Bytes.bytes) (r : Spec.request) (rest : Bytes.bytes) (c : bool) (ps : Bytes.bytes) (y : list Byte.byte), Spec.Req p x r rest c -> H1Ser.ser_ok (H1Ser.fwd ps r) = true -> exists (f' : Spec.request) (c' : bool), Exec.spec q (H1Ser.ser (H1Ser.fwd ps r) ++ y)%list = Spec.OAccept f' y c' /\\ Spec.req_method f' = Spec.req_method r /\\ Spec.req_target f' = Spec.req_target r /\\ Spec.req_body f' = Spec.req_body r",
+   "printed_sha256": "9d7e5a4b95797ec3f8959cc659dadacdf7b8bc80de6b323b2e9f0a2e82d9be3a",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.Exec.spec": {
+   "printed": "Spec.Profile -> Bytes.bytes -> Spec.outcome",
+   "printed_sha256": "67ce142bfc372609a842b9ae36483288ed729b3131f2c52cf4759eec7aa4f14d",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.ProfileV1.profile_v1_baseline": {
+   "printed": "ProfileV1.V1Identification /\\ ProfileV1.V1Algebra /\\ ProfileV1.V1Coverage /\\ ProfileV1.V1Abstraction /\\ ProfileV1.V1Limits",
+   "printed_sha256": "6a1739c18df0cc2a1048544f869d780ee0de300bd7f4618941ed11600641426b",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.Candidates.inference_sound": {
+   "printed": "forall (P X O : Type) (sem : P -> X -> O -> Prop) (H : P -> Prop) (I : Candidates.impl X O) (E : Candidates.evidence X O) (p : P), H p -> Candidates.Represents sem I p -> Candidates.Observes I E -> Candidates.Cand sem H E p",
+   "printed_sha256": "c628a5ad874aa2b1f2969f069bb4ea9c5993e69e81434f00899255a4743d03fd",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.SDSpec.smuggling_iff": {
+   "printed": "forall cs hs ce me gs : list nat, SDSyntax.UWF cs hs -> SDSyntax.DWF ce me gs -> SDSyntax.InRange cs me -> SDControls.MsgViolation cs ce me <-> ~ SDSpec.SmugglingFree cs ce me",
+   "printed_sha256": "ae3dcacd9162cf23713bc1ba1e5a42f2b158a03889c68f62cfc1b516f6c29394",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.SDCore.no_smuggling_iff": {
+   "printed": "forall (U : nat -> Type) (H : forall k : nat, SDTrans.hop (U k)) (n : nat), ~ SDCore.ChainSmuggling H n <-> (forall k : nat, k <= n -> ~ SDAudit.BoundaryViolation (H k))",
+   "printed_sha256": "ba129e100874a64d893db01d33741bfafd700f993ac7188066a3b6a9b43ce8c5",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.SDBridge.bridge_cl0": {
+   "printed": "let c := SDBridge.cfg_of (SDBridge.splits BodyDev.rfc_bdev 3 Kettle.w_cl) (SDBridge.splits BodyDev.cl0_all 3 Kettle.w_cl) in SDControls.wfb c = true /\\ SDControls.classify c = {| SDControls.v_desync := true; SDControls.v_struct := true; SDControls.v_msg := true; SDControls.v_ref := true; SDControls.v_swallow := false; SDControls.v_trunc := true; SDControls.v_agree := true |}",
+   "printed_sha256": "dbd2a751bce6665917f511056d34028c20956f8907ef2affd3c04e8965298ec2",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.BodyDev.cl0_backend_smuggles": {
+   "printed": "exists w : ReqFwd.qwrite, Pair.ngx_front w /\\ ReqFwd.qw_view w = (Pair.s2b (String.String (Ascii.Ascii false false false false true false true false) (String.String (Ascii.Ascii true true true true false false true false) (String.String (Ascii.Ascii true true false false true false true false) (String.String (Ascii.Ascii false false true false true false true false) String.EmptyString)))), Pair.s2b (String.String (Ascii.Ascii true true true true false true false false) (String.String (Ascii.Ascii false false false true true true true false) String.EmptyString)), Kettle.w_prefix) /\\ ReqFwd.be_stream (BodyDev.be_xspec BodyDev.cl0_all Spec.strict) 3 (ReqFwd.qstream (w :: nil)) = ((Pair.s2b (String.String (Ascii.Ascii false false false false true false true false) (String.String (Ascii.Ascii true true true true false false true false) (String.String (Ascii.Ascii true true false false true false true false) (String.String (Ascii.Ascii false false true false true false true false) String.EmptyString)))), Pair.s2b (String.String (Ascii.Ascii true true true true false true false false) (String.String (Ascii.Ascii false false false true true true true false) String.EmptyString)), nil) :: (Pair.s2b (String.String (Ascii.Ascii true true true false false false true false) (String.String (Ascii.Ascii true false true false false false true false) (String.String (Ascii.Ascii false false true false true false true false) String.EmptyString))), Pair.s2b (String.String (Ascii.Ascii true true true true false true false false) (String.String (Ascii.Ascii true false true false false true true false) (String.String (Ascii.Ascii false true true false true true true false) (String.String (Ascii.Ascii true false false true false true true false) (String.String (Ascii.Ascii false false true true false true true false) String.EmptyString))))), nil) :: nil)%list",
+   "printed_sha256": "a9a96783f91bc8efa3949efe38e962e4d6d12b93406cb639d8d77f822cba6bcb",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.Kettle.cl0_needs_a_deviation": {
+   "printed": "forall (p : Spec.Profile) (r : Spec.request) (rest : Bytes.bytes) (c : bool), Spec.Req p Kettle.w_cl r rest c -> rest = nil /\\ Spec.req_body r = Kettle.w_prefix",
+   "printed_sha256": "097f340ce60e9f8c5d1231139f0fd3c8bfd385b4f61c6f900531e8fc4ebdec17",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.DAExternal.bv_iff_readings": {
+   "printed": "forall U : Type, (forall P : Prop, P \\/ ~ P) -> forall (W : list (SDGeneric.wmsg U)) (M : list (SDGeneric.rmsg U)), SDGeneric.WellAnchored U W -> SDAudit.BoundaryViolation {| SDTrans.hw := W; SDTrans.hr := M |} <-> DAExternal.Hidden W M \\/ DAExternal.Overread W M \\/ DAExternal.DupRead M",
+   "printed_sha256": "00e93ed9869eedf54a177b2a68f6c49b07595426a81ec43f3f88f3d7f2c5fa4f",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.DACompare.resource_not_si": {
+   "printed": "let H := {| SDTrans.hw := SDTrans.hw SDAudit.Hna; SDTrans.hr := {| SDGeneric.r_anchor := 0; SDGeneric.r_foot := DACompare.fu2 |} :: nil |} in DADefs.AnchorInj (SDTrans.hw H) /\\ SDGeneric.WellAnchored nat (SDTrans.hw H) /\\ DADefs.WDisjoint (SDTrans.hw H) /\\ DADefs.AnchorIn (SDTrans.hr H) /\\ DADefs.ResourceSafe H /\\ SDGeneric.Exclusive (SDTrans.hr H) /\\ ~ SDTrans.HopSI H",
+   "printed_sha256": "6e2e34277ca54f7c15e07ff305d3844256a2625f879a859cdb1304324d452082",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.ESSim.es_sim": {
+   "printed": "forall (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st Byte.byte ReqFwd.qwrite Spec.request) (fwd : Spec.request -> ReqFwd.qwrite) (wb3 : ReqFwd.qwrite -> Bytes.bytes) (P3 : ReqFwd.qwrite -> Prop) (mr3 : CompStream.mreader Spec.request Byte.byte), CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (s1 x0) = nil -> forall (a : ESAsync.ast X) (t : list (ESAsync.obs X)), ESAsync.ARun X x0 StpX s1 fwd wb3 P3 mr3 a t -> exists (K : X * CompTrace.st Byte.byte ReqFwd.qwrite Spec.request) (tk : list (ESAsync.obs X)) (pend : list (X * X)), ESSim.KRun X x0 StpX s1 fwd wb3 P3 mr3 K tk /\\ ESSim.SimR X StpX s1 a K /\\ ESSim.Path X StpX s1 (fst K) pend (ESAsync.ax X a) /\\ ESAsync.hevs X tk = ESAsync.hevs X t /\\ (ESAsync.fsteps X tk ++ pend)%list = ESAsync.fsteps X t",
+   "printed_sha256": "98188f53e18c73e62484714ffaeee7326e93e14ffcb106d62388cc930fd8b198",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.ESAbort.es_x_received": {
+   "printed": "forall (X : Type) (x0 : X) (StpX : X -> X -> Prop) (s1 : X -> CompTrace.st Byte.byte ReqFwd.qwrite Spec.request) (fwd : Spec.request -> ReqFwd.qwrite) (wb3 : ReqFwd.qwrite -> Bytes.bytes) (view3 : ReqFwd.qwrite -> Spec.request) (R3 : Spec.request -> Spec.request -> Prop) (P3 : ReqFwd.qwrite -> Prop) (mr3 : CompStream.mreader Spec.request Byte.byte), CompTrace.faithful_tr wb3 view3 R3 P3 mr3 -> CompTrace.accept_stable mr3 -> forall (a : ESAbort.xst X) (hs : list (ESAbort.xst X * list (ESAsync.obs X))), ESAbort.XRunH X x0 StpX s1 fwd wb3 P3 mr3 a hs -> CompSpec.prefix_by R3 (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a)) (ListDef.map view3 (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a))) /\\ length (CompTrace.s_got Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a)) <= length (CompTrace.s_fwd Byte.byte ReqFwd.qwrite Spec.request (ESAbort.xb X a))",
+   "printed_sha256": "38b81d788fb54907bb9ae27b35a28de71bbff95510c6649bedb5e1521bcfc263",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.INVCore.reach_strongest": {
+   "printed": "forall (S E : Type) (Init : S -> Prop) (Step : S -> E -> S -> Prop), INVCore.IndInv S E Init Step (INVCore.Reach S E Init Step) /\\ (forall I : S -> Prop, INVCore.Invariant S E Init Step I -> forall s : S, INVCore.Reach S E Init Step s -> I s)",
+   "printed_sha256": "7de3db4322ddbab214b9e4ccd42b19240554d0791741ce0d0b7bb64262919fa6",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.PFDual.calib_dichotomy_lem": {
+   "printed": "(forall (M : PFTrace.Sys) (P : PFTrace.Prop_on M), PFTrace.Safe M P \\/ PFTrace.Violation M P) <-> PFLogic.LEM",
+   "printed_sha256": "0b480b7ffa6011a322be9ee8ec6ac13fe1af6bf52b13692f3b57c864eb5c9f5c",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.ILCore.ILw_unique": {
+   "printed": "forall (B : ILCore.family) (L : ReqFwd.qwrite -> Prop), ILCore.WF B -> ILCore.maximal (fun L0 : ReqFwd.qwrite -> Prop => ILCore.CompatW L0 B) L -> ILCore.lequiv L (ILCore.ILw B)",
+   "printed_sha256": "ebc86eed7ff0b6e3b463880f7b7a982275b31497087e35b7a72dcb5f4302f332",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.ILSD.il_sd_safe": {
+   "printed": "forall (L : ILCore.lang) (mr : ILExec.mrd) (s : CompTrace.st Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes)) (t : list (CompTrace.st Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes))), ILCore.CompatP L (ILCore.fone (ILExec.pkeep mr)) -> CompTrace.accept_stable mr -> SDMsg.Exec Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes L mr (s :: t) -> SDCorrespondence.ProvFree SDCarrier.P_h1 (SDCarrier.ctrace (SDH1.ends Byte.byte ReqFwd.qwrite ReqFwd.qw_bytes (CompTrace.s_fwd Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) s)) (SDMsg.recm Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes (ILSD.me_rem mr) (s :: t))) /\\ SDTrans.HopSI (SDTransChain.h1hop Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes (ILSD.me_rem mr) (s :: t) s) /\\ SDGeneric.Exclusive (SDTrans.hr (SDTransChain.h1hop Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes (ILSD.me_rem mr) (s :: t) s)) /\\ ~ SDAudit.BoundaryViolation (SDTransChain.h1hop Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes (ILSD.me_rem mr) (s :: t) s) /\\ SDMsg.recm Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) ReqFwd.qw_bytes (ILSD.me_rem mr) (s :: t) = SDMsg.recf Byte.byte ReqFwd.qwrite (Bytes.bytes * Bytes.bytes * Bytes.bytes) (s :: t)",
+   "printed_sha256": "83864f7e616f960c7d686b669a68acb001e022d35bf4be578cc713fe4d84d0c7",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.IPPreserve.ip_exact_iff": {
+   "printed": "forall (M1 M2 I : Type) (S1 : IPIntent.Sem M1 I) (S2 : IPIntent.Sem M2 I) (O : IPIntent.Observer I) (T : IPPreserve.Trans M1 M2), IPPreserve.IPExact S1 S2 O T <-> IPPreserve.IPSound S1 S2 O T /\\ IPPreserve.IPComplete S1 S2 O T",
+   "printed_sha256": "e602354debc81fab487fb8b98841a2aef79caf1fedc1af3c430e95f0fa32653d",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.IPLinearBridge.ri_linear": {
+   "printed": "forall (UA : Type) (H0 : SDTrans.hop UA) (Hn : SDTrans.hop nat) (s : nat -> option nat) (CA CF : Type) (Pol : CA -> CF -> Prop) (X : list CA) (Y : list CF), SDGeneric.WellAnchored nat (SDTrans.hw Hn) -> length X = length (SDTrans.hr H0) -> length Y = length (SDTrans.hr Hn) -> SDAudit.RequestIntegrity H0 Hn s (List.nth_error X) (List.nth_error Y) Pol <-> IPLinear.LinearSound Pol X Y (IPSDBridge.OriginP Hn s)",
+   "printed_sha256": "32545c0366d255b221b665f9e194999831875d3d217200841bf91d2c99674b72",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.PSCompose.contract_compose": {
+   "printed": "forall (M N : Type) (W P : M -> Prop) (P' : N -> Prop) (R : N -> M -> Prop) (h : PSCompose.hop M N) (ms : list M), PSCompose.FrontContract W P ms -> PSCompose.Integ W R h -> PSCompose.Keeps P P' R -> ListDef.Forall P' (h ms)",
+   "printed_sha256": "1fada8ea8ca9982f0d73dae559a071efb82c55e585d8719dbc4ebac58cfc5469",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.PSIdent.h1_ident": {
+   "printed": "forall cs hs ce me gs : list nat, SDSyntax.UWF cs hs -> SDSyntax.DWF ce me gs -> SDSyntax.InRange cs me -> DAMuxEvent.MSafe (DAMux.emb (DAH1.ev cs ce me)) <-> SDSpec.SmugglingFree cs ce me",
+   "printed_sha256": "696d5a2ec7a2ee82e23fd988f17850cf82e6e9c738c60ed108f649ae9f1fcc18",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.ExpectTiming.expect_timing_safe": {
+   "printed": "forall (q : Spec.Profile) (sa : nat -> ExpectTiming.sact) (fuel i : nat) (ws : list (ReqFwd.qwrite * ExpectTiming.cact)), (forall j : nat, sa j <> ExpectTiming.SFinalSkip) -> ListDef.Forall ExpectTiming.c_ok ws -> exists k : nat, k <= length (ExpectTiming.csent ws) /\\ ConnState.be_cstream (fun j : nat => ExpectTiming.be_sact q (sa j)) i fuel (ExpectTiming.cwire ws) = ListDef.map ReqFwd.qw_view (ListDef.firstn k (ExpectTiming.csent ws))",
+   "printed_sha256": "a3599bed664a780451e24616f546d59cc9df7ab957ad844e45c28bc3b7c898a3",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.InstH1.h1_full": {
+   "printed": "forall (O : Type) (conn : nat) (orgs : nat -> O) (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite), ListDef.Forall ReqFwd.qw_ok ws -> CompSpec.Full CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes InstH1.W_h1 (fun _ : InstH1.h1_name => True) (InstH1.h1_read O conn orgs q fuel ws) (InstH1.h1_sent O conn orgs ws)",
+   "printed_sha256": "80a833f2f844373af2dfc8d79c50019bed95516c771ab22f914dec855c9ed74e",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.ApachePair.pair_ap_rfc": {
+   "printed": "forall (q : Spec.Profile) (fuel : nat) (ws : list ReqFwd.qwrite), ListDef.Forall ApachePair.ap_front ws -> exists k : nat, k <= length ws /\\ ReqFwd.be_stream (ReqFwd.be_spec q) fuel (ReqFwd.qstream ws) = ListDef.map ReqFwd.qw_view (ListDef.firstn k ws)",
+   "printed_sha256": "59ed42173406e0c80e214260ddbcaea73bba58c05e6691d6c1207293a48ca7bb",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.NgxReqLine.ngx_reqline_refines": {
+   "printed": "forall (x : Bytes.bytes) (rl : Spec.reqline) (x' : Bytes.bytes), NgxReqLine.ngx_reqline x = NgxReqLine.LDone rl x' <-> NgxReqLine.NgxRL x rl x'",
+   "printed_sha256": "deee81475b7cf7ea682e67897095b8cf48b0c64dcd7a184df64de4c0bb2b6d68",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvNgxBridge.BridgeReqLine.reqline_bridge": {
+   "printed": "forall x : Bytes.bytes, let r := SpecRequestLine.parse (ReqLineStep.zs x) BinNums.Z0 SpecRequestLine.fresh in match BridgeReqLine.N.ngx_reqline x with | BridgeReqLine.N.LDone (m, t, (maj, mi)) x' => SpecRequestLine.r_rc r = SpecRequestLine.NGX_OK /\\ SpecRequestLine.r_pos r = Some (BinInt.Z.of_nat (length x - length x')) /\\ SpecRequestLine.r_version r = Some (BinInt.Z.of_nat (maj * 1000 + mi)) /\\ SpecRequestLine.s_method (SpecRequestLine.r_st r) = ReqLineStep.mval m /\\ (exists a : nat, SpecRequestLine.s_rs (SpecRequestLine.r_st r) = SpecRequestLine.PAt (BinInt.Z.of_nat a) /\\ SpecRequestLine.s_me (SpecRequestLine.r_st r) = SpecRequestLine.PAt (BinInt.Z.sub (BinInt.Z.of_nat (a + length m)) (BinInt.Z.pos BinNums.xH)) /\\ ReqLineStep.sl x a (a + length m) = m) /\\ BridgeReqLine.c_host x (SpecRequestLine.r_st r) = NgxReq.rl_host m t | BridgeReqLine.N.LErr => SpecRequestLine.r_rc r = SpecRequestLine.INVALID_METHOD \\/ SpecRequestLine.r_rc r = SpecRequestLine.INVALID_REQUEST \\/ SpecRequestLine.r_rc r = SpecRequestLine.INVALID_VERSION \\/ SpecRequestLine.r_rc r = SpecRequestLine.INVALID_09_METHOD | BridgeReqLine.N.LMore => SpecRequestLine.r_rc r = SpecRequestLine.NGX_AGAIN end",
+   "printed_sha256": "b6f62614f2579c8ca7b400b8e0bad1be1457db9bca34cebbcf24a77d11956cbd",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvNgxBridge.ImplSecure.impl_no_smuggle": {
+   "printed": "forall (early : Bytes.bytes -> Bytes.bytes -> bool) (hostv : Bytes.bytes) (part : Bytes.bytes -> list Bytes.bytes) (q : Spec.Profile) (O : Type), (nat -> O) -> (nat -> O) -> hostv <> nil -> (forall b : Bytes.bytes, List.concat (part b) = b) -> forall c : ImplSecure.I.cst, ImplSecure.I.CReach early hostv (InstH1.spec_full_mr q) c -> ImplSecure.AllFwdable hostv c -> forall (i : nat) (a : Spec.request), List.nth_error (ImplSecure.I.u_got (ImplSecure.I.cu c)) i = Some a -> exists w : ReqFwd.qwrite, List.nth_error (ImplSecure.I.k_fwd (ImplSecure.I.ck c)) i = Some w /\\ ScopeCompose.R_chain SpRun.req_sim hostv a (InstH1.qw_full w)",
+   "printed_sha256": "6dc8ab1d02b858ad6dc24cf365e6bcf71042be7ac1239936efd5b2a470dc2544",
+   "assumptions": "closed",
+   "axioms": []
+  },
+  "FvHttp.E2E.h1_chain_full": {
+   "printed": "forall (O : Type) (conn1 conn2 : nat) (orgsA orgsB orgsB' orgsC : nat -> O) (q1 q2 : Spec.Profile) (fuel : nat) (ws1 ws2 : list ReqFwd.qwrite), ListDef.Forall ReqFwd.qw_ok ws1 -> ListDef.Forall ReqFwd.qw_ok ws2 -> (forall i : nat, i < length (InstH1.h1_read O conn1 orgsB q1 fuel ws1) -> orgsB i = orgsA i) -> (forall i : nat, i < length (InstH1.h1_read O conn2 orgsC q2 fuel ws2) -> orgsC i = orgsB' i) -> CompSpec.prefix_by (E2E.H1Eq O) (InstH1.h1_sent O conn2 orgsB' ws2) (InstH1.h1_read O conn1 orgsB q1 fuel ws1) -> E2E.EndToEndSafe CompSpec.rid O InstH1.h1_cont (list Bytes.bytes) InstH1.h1_name Bytes.bytes (E2E.H1Eq O) (InstH1.h1_sent O conn1 orgsA ws1) (InstH1.h1_read O conn2 orgsC q2 fuel ws2)",
+   "printed_sha256": "a23ac3601e58918182564a61a3d65f1ce2706ea08b44d78437ff9ae5746fc3cd",
+   "assumptions": "closed",
+   "axioms": []
+  }
+ },
+ "not_run": [
+  "NginxFV.Verif_request_line.body_ngx_http_parse_request_line"
+ ],
+ "rocqchk": {
+  "command": "rocqchk -o -R _build/default/theories FvHttp -R _build/default/implementations/nginx/bridge FvNgxBridge -R _build/default/implementations/nginx/model NginxFV -R _build/default/common/compcert compcert.lib <modules>",
+  "modules": [
+   "FvHttp.Ambiguity",
+   "FvHttp.ApachePair",
+   "FvHttp.BodyDev",
+   "FvHttp.Candidates",
+   "FvHttp.DACompare",
+   "FvHttp.DAExternal",
+   "FvHttp.E2E",
+   "FvHttp.ESAbort",
+   "FvHttp.ESSim",
+   "FvHttp.Exec",
+   "FvHttp.ExpectTiming",
+   "FvHttp.H1Ser",
+   "FvHttp.ILCore",
+   "FvHttp.ILSD",
+   "FvHttp.INVCore",
+   "FvHttp.IPLinearBridge",
+   "FvHttp.IPPreserve",
+   "FvHttp.InstH1",
+   "FvHttp.Kettle",
+   "FvHttp.Main",
+   "FvHttp.NgxReqLine",
+   "FvHttp.PFDual",
+   "FvHttp.PSCompose",
+   "FvHttp.PSIdent",
+   "FvHttp.ProfileV1",
+   "FvHttp.SDBridge",
+   "FvHttp.SDCore",
+   "FvHttp.SDSpec",
+   "FvNgxBridge.BridgeReqLine",
+   "FvNgxBridge.ImplSecure"
+  ],
+  "exit": 0,
+  "ok": true,
+  "axioms": [
+   "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+   "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+   "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+  ],
+  "summary": {
+   "Theory": [
+    "Set is predicative",
+    "Rewrite rules are not allowed"
+   ],
+   "Axioms": [
+    "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
+    "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
+    "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+   ],
+   "Constants/Inductives relying on type-in-type": [],
+   "Constants/Inductives relying on unsafe (co)fixpoints": [],
+   "Inductives whose positivity is assumed": [],
+   "Inductives relying on indices not mattering": [
+    "Corelib.Init.Datatypes.eq_true",
+    "Stdlib.btauto.Algebra.null",
+    "Stdlib.Logic.EqdepFacts.eq_dep",
+    "Corelib.Init.Logic.eq"
+   ]
+  },
+  "log_tail": []
+ }
+}
