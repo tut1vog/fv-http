@@ -1,0 +1,73 @@
+<!-- 元理论 MT：入口文档中属于这条研究线的片段。
+     scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
+
+<!-- entry results-main 1170 -->
+- **元理论（MT）。** 研究 README 中的终极命题：是否存在可表达的 Profile 空间、可靠且完备的走私定义，使任意有限 Profile 组合的安全性可被有效判定。MT-I（[`docs/mt-v1.md`](mt-v1.md)）把命题写成 Rocq 定义 `MTCentral.CentralQuestion`：研究域 `MTUniverse.Universe`（实现、环境、组合上下文、执行轨迹、共同观察、独立标准）先于候选对象固定，基础文件不引用任何候选定义（`scripts/mt-indep.py`）；Profile 空间与实现各有轨迹类型，只在共同观察中相遇；`MTContext.SecRel` 是在一切合法上下文中保持观察集合的统一关系，严格强于单体等价（`MTContext.mono_not_ctx`），单向包含不升级为等价（`MTContext.over_not_under`）；`MTExpressiveness.Expressive`、`MTAdequacy.Adequate`（可达观察上的可靠与完备）、`MTDecision.Decidable`（有效表示上的判定过程）分别定义，逻辑、有效、有界与有限轨迹的可判定性分开。命题可以分解与重组（`MTCentral.central_decompose`），可表达性与充分性推出实现组合的安全等于对应 Profile 组合的 SD 安全（`MTCentral.central_system`），再加有效转换与判定过程得到实现级判定（`MTCentral.impl_decision`）。研究域自身加 oracle 定义总满足可表达性与充分性（`MTCentral.id_expressive_adequate`），所以命题的实质在可判定性与两条构造约束（SD 独立于标准写出、Profile 空间有有效表示）。七种退化情况各有见证（`MTNonVacuity.nv1_expressive` 至 `MTNonVacuity.nv7_central`），研究域层面的标准非平凡性一次排除前五种（`MTNonVacuity.nontrivial_excludes`）。一个有限抽象实例满足全部三个性质且标准非平凡（`MTToy.toy_central`、`MTToy.toy_nontrivial`）。SD v1.0 接入为安全定义：相对 DA 的 `DToken` 充分性无条件成立（`MTBridge.sd_v10_dtoken_adequate`），相对 `DAuth` 需要可达性条件 `PairCover` 且不可去掉（`MTBridge.sd_v10_dauth_adequate`、`MTBridge.dauth_cover_needed`），相对文献读法的完备方向需要排中律（`MTBridge.sd_v10_readings_complete`）；P3 的 `ObsLe` 是单向包含层（`MTBridge.p3_obsle_over`、`MTBridge.p3_obsle_not_under`）。终极命题在 HTTP 研究域上没有证明；Profile v3、SD v1.0 的 13 项证明义务及现状列在 MT10。
+
+<!-- entry results-proved 1280 -->
+- MT01–MT10（MT-I）：研究域与合法组合、非空性与标准非平凡性；实现与 Profile 的双层语义；三层观察与 α 的信息来源；Over、Under、Exact 三层上下文关系与安全迁移、单体与上下文等价的分离；独立标准的接口与轨迹层表示；三种强度的可表达性；可达观察上的可靠性、完备性与违反方向的逻辑原则；有效表示与四种可判定性；NV1–NV7 退化见证；终极命题的分解、系统级迁移、条件判定与有限非平凡实例；SD v1.0、DA、P3 的接入；
+
+<!-- entry roadmap-done 1970 -->
+| 元理论 MT-I（MT01–MT10） | 完成：研究域 `Universe`（先于候选固定，基础文件不依赖候选定义）；双层语义 `ProfileSpace`；三层观察与 `SecDef`；`CompOver`、`CompUnder`、`CompExact`、`SecRel` 与单体等价的分离；独立标准、轨迹层表示与独立性审计；`Overapprox`、`Expressive`、`EffExpressive`；`SafetySound`、`SafetyComplete`、`Adequate`；`Pres`、`Decidable` 与逻辑、有界、有限轨迹可判定性；NV1–NV7；`CentralQuestion`、分解与重组、`central_system`、`impl_decision`、`central_nontrivial`；有限实例 `toy_central`；SD v1.0、DA、P3 的桥接；Profile v3、SD v1.0 的义务清单。没有修改任何冻结定义 | [`mt-v1.md`](mt-v1.md) |
+
+<!-- entry roadmap-coverage 2570 -->
+| 元理论 MT-II 及以后 | HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、尚未解决的问题 |
+
+<!-- entry limitations-scope 3200 -->
+| MT-I | 终极命题只有定义与抽象结果，没有在 HTTP 研究域上证明或证伪；有限实例 `MTToy` 是合成模型（E1）；组合只有统一上下文中同质组件的形式（全是实现或全是 profile），不含混合组合；SD v1.0 与 DA 标准的对应只在 SD 载体上陈述，研究域观察到载体的映射未定义；P3 只以一元上下文接入；判定过程的可计算性是元层面的解读（闭合、无公理的 Rocq 项），没有内部的可计算性理论；标准与 SD 的独立性、代码不含判决都是源码审计，不是定理 | [`mt-v1.md`](mt-v1.md) MT03、MT09、MT10 |
+
+<!-- entry architecture-graph 2400 -->
+    MT["元理论 MT-I<br/>研究域、Expressive、Adequate、Decidable、CentralQuestion"] -->|已证：sd_v10_dtoken_adequate、sd_v10_dauth_adequate（条件）| H
+    J -->|复用：独立标准候选| MT
+    P3 -->|已证：p3_obsle_over（一元 Over 层）| MT
+    PS -->|复用：expressible_iff| MT
+    PF -->|复用：Safe、Violation、LEM、DNE| MT
+
+<!-- entry architecture-relations 6910 -->
+| 元理论 MT-I：研究域与三个性质 | 已证（抽象框架）；HTTP 研究域上未证 | `MTCentral.central_decompose`、`MTCentral.central_system`、`MTCentral.impl_decision`、`MTCentral.id_expressive_adequate`、`MTNonVacuity.nontrivial_excludes`、`MTToy.toy_central` | 基础文件不依赖候选定义（`scripts/mt-indep.py`）；可表达性与充分性单独可被退化满足，实质在可判定性与构造约束，见 [`mt-v1.md`](mt-v1.md) |
+
+<!-- entry architecture-relations 6911 -->
+| SD v1.0、DA、P3 → MT | 已证（条件性：SD 载体上；P3 一元上下文） | `MTBridge.sd_v10_dtoken_adequate`、`MTBridge.sd_v10_dauth_adequate`、`MTBridge.dauth_cover_needed`、`MTBridge.sd_v10_readings_complete`、`MTBridge.p3_obsle_over`、`MTBridge.p3_obsle_not_under` | 充分性的前提依标准而不同（无条件、`PairCover`、排中律）；P3 精化是 Over 层，不是精确等价，见 [`mt-v1.md`](mt-v1.md) MT05、MT10 |
+
+<!-- entry guide-concepts 6010 -->
+| 研究域（MT） | `MTUniverse.Universe`、`MTUniverse.LegalI`、`MTUniverse.CritNonTrivial` | 实现、环境、组合上下文、执行轨迹、共同观察与独立标准，先于候选对象固定；标准非平凡是研究域层面的要求，不要求单个系统同时安全与不安全 |
+| 上下文安全等价（MT） | `MTContext.CompOver`、`MTContext.CompExact`、`MTContext.SecRel`、`MTContext.MonoEq` | 统一关系相关的组件放进同一合法上下文，比较实现组合与 Profile 组合的观察集合；Over 层支持模型安全向实现迁移，Exact 层双向迁移；单体等价更弱 |
+| 终极命题（MT） | `MTCentral.CentralQuestion`、`MTCentral.Admissible`、`MTExpressiveness.Expressive`、`MTAdequacy.Adequate`、`MTDecision.Decidable` | 存在 Profile 空间、安全定义、表示与判定过程，使表示可靠完备且有效性可判定，并且三个性质成立 |
+
+<!-- entry guide-paths 8100 -->
+
+### 元理论 MT
+
+<!-- entry guide-paths 8110 -->
+
+1. [`mt-v1.md`](mt-v1.md)：MT-I 阶段报告。开头的结论是总览；MT01–MT03 是研究域、双层语义与观察，MT04 是上下文等价，MT05 是独立标准与 DA 候选，MT06–MT08 是三个性质，MT09 是退化模型表，MT10 是终极命题、有限实例与 Profile v3、SD v1.0 的义务清单。代码在 `theories/MT*.v`，基础文件先读 `theories/MTUniverse.v` 与 `theories/MTCentral.v`。
+
+<!-- entry theorems-lines 3120 -->
+
+## 50. 元理论 MT-I（MT01–MT10）
+
+见 [`mt-v1.md`](mt-v1.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTCentral.central_decompose` | 终极命题等于存在一对候选满足三个性质与表示约束 | — |
+| `MTCentral.central_system` | 每个合法实现组合的标准安全性等于某个合法 Profile 组合的 SD 安全性 | Expressive、Adequate |
+| `MTCentral.impl_decision` | 判定过程经有效转换与组合编码判定实现组合的安全性 | 函数图是上下文精确关系；Adequate；Decidable；编码正确 |
+| `MTCentral.central_nontrivial` | 判定过程在有效代码上两种答案都给出 | 标准非平凡；Admissible；Expressive；Adequate；Decidable |
+| `MTCentral.id_expressive_adequate` | 研究域自身作 Profile 空间、oracle 作 SD，满足 Expressive 与 Adequate | 任意研究域 |
+| `MTContext.secrel_substitution` | 安全关系下实现组合与 Profile 组合安全、违反都等价 | `SecRel`、合法组合 |
+| `MTContext.over_not_under`、`MTContext.under_not_over` | 单向包含不给出另一方向，也不给出等价 | — |
+| `MTContext.mono_not_ctx` | 单体等价不是上下文封闭的 | — |
+| `MTExpressiveness.over_not_expressive` | 过近似不推出精确可表达 | — |
+| `MTExpressiveness.expressive_eff_classical` | 精确可表达推出有效可表达 | 排中律、函数选择作为前提 |
+| `MTAdequacy.adequate_traces` | 充分性等于每个合法组合每条轨迹上标准与 SD 判决等价 | — |
+| `MTAdequacy.contra_dne` | 由违反方向推回安全方向对全部命题成立，恰好等价于双重否定消去 | — |
+| `MTDecision.bounded_cutoff` | 有界判定加可计算截断界给出判定过程 | 截断界正确 |
+| `MTDecision.count_not_finite` | 有限组合可以有无穷多条轨迹 | — |
+| `MTNonVacuity.nontrivial_excludes` | 标准非平凡排除 NV1–NV5 | — |
+| `MTNonVacuity.nv6_blocked` | 带判决位的表示若有效性可判定，原问题已可判定 | — |
+| `MTNonVacuity.nv7_central` | 任何研究域的空限制满足终极命题 | — |
+| `MTToy.toy_central` | 有限抽象实例满足终极命题 | 合成模型（E1） |
+| `MTBridge.sd_v10_dtoken_adequate` | SD v1.0 相对 `DToken` 充分 | 观察携带 SD 载体 |
+| `MTBridge.sd_v10_dauth_adequate` | SD v1.0 相对 `DAuth` 充分 | 可达跳上 `PairCover` |
+| `MTBridge.p3_obsle_over` | P3 的 `ObsLe` 是一元 Over 层 | — |
