@@ -112,8 +112,8 @@ def main(argv):
                    if l.strip() and not l.startswith('#')}
         blocks = re.split(r'\n(?=Axioms:|Closed under the global context)', out)
         printed = out.count('Axioms:') + out.count('Closed under the global context')
-        if printed != 2:
-            errs.append('audit: expected the axioms of 2 theorems, found %d' % printed)
+        if printed != 3:
+            errs.append('audit: expected the axioms of 3 theorems, found %d' % printed)
         names = set(re.findall(r'^([A-Za-z_][\w.\']*)\s*:', out, re.M)) - {'Axioms'}
         for n in sorted(names - allowed):
             errs.append('audit: axiom %s is not in e2e/axioms.txt' % n)
