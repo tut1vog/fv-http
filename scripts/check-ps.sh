@@ -38,11 +38,20 @@ while IFS= read -r m; do
   got=$(count_decls $files)
   [ "$got" = "$want" ] || { echo "error: $doc: ps-count for $files says $want, found $got" >&2; exit 1; }
   markers=$((markers + 1))
-done < <(grep -oHE '<!-- ps-count: [A-Za-z0-9 ]+ = [0-9]+ -->' docs/ps-v*.md docs/ps-ii.md docs/ps-iii.md docs/ps-iv.md)
+done < <(grep -oHE '<!-- ps-count: [A-Za-z0-9 ]+ = [0-9]+ -->' docs/ps-v*.md docs/ps-ii.md docs/ps-iii.md docs/ps-iv.md docs/ps-final.md)
 [ "$markers" -ge 1 ] || { echo "error: no ps-count markers in docs/ps-*.md" >&2; exit 1; }
 total=$(count_decls $(for f in theories/PS*.v; do basename "${f%.v}"; done))
-grep -qE "<!-- ps-count: [A-Za-z0-9 ]+ = $total -->" docs/ps-v*.md docs/ps-ii.md docs/ps-iii.md docs/ps-iv.md ||
+grep -qE "<!-- ps-count: [A-Za-z0-9 ]+ = $total -->" docs/ps-v*.md docs/ps-ii.md docs/ps-iii.md docs/ps-iv.md docs/ps-final.md ||
   { echo "error: no ps-count marker states the current total $total" >&2; exit 1; }
 echo "ps-count: $markers markers match, current total $total"
+# PS-FINAL-10: the PS branch is closed.  The file list of the ps-count
+# marker in docs/ps-final.md is the whole branch; a new theories/PS*.v file
+# fails here until a new branch documents the reopening.
+closed=$(grep -oE '<!-- ps-count: [A-Za-z0-9 ]+ = [0-9]+ -->' docs/ps-final.md |
+  sed -E 's/.*ps-count: (.*) = [0-9]+ -->.*/\1/' | tr ' ' '\n' | sed '/^$/d' | sort)
+present=$(for f in theories/PS*.v; do basename "${f%.v}"; done | sort)
+[ -n "$closed" ] && [ "$closed" = "$present" ] ||
+  { echo "error: theories/PS*.v differs from the closed PS file list in docs/ps-final.md" >&2; exit 1; }
+echo "ps-final: PS branch closed with $(wc -l <<<"$present") files"
 check_closed "protocol-security" "$tmp/CheckPS.v" -R _build/default/theories FvHttp
 finish_checks
