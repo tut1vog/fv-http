@@ -1693,6 +1693,21 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PESExec.safes_rel`、`PESExec.pes107` | `SafeS` 沿对应迁移；原实例每个可达状态满足 `SafeS` | `PrefixL` 与其余流式合同 |
 | `PESExec.pes109`、`PESExec.contractsL_of` | 原实例上 ES-FINAL 的四项结论；原合同记录推出合法域记录 | `E2EContractsL` |
 | `PESExecEntry.pes109_components` | 由组件合同得到原实例上 ES-FINAL 的四项结论，不假设全称 `PrefixC` | 组件合同、`LimC` |
+
+## 44. Profile–执行–走私对应 PES-III-D2（PES111–PES120）
+
+见 [`pes-v12.md`](pes-v12.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESSys.pes113` | `JSys` 的顺序观察恰好是双端执行的外部观察去掉关闭事件 | — |
+| `PESSys.pes112` | `JSys` 在顺序观察上包含于 `aseq W Vview` | `SysC` |
+| `PESSys.pes114_guar`、`PESSys.pes114_causal` | `Guar`、`Causal` 与顺序观察上的形式等价 | — |
+| `PESSys.pes116_iff`、`PESSys.pes116` | 系统级 `Causal` 等价于可见观察上的计数界；沿 `VObsLe` 迁移 | — |
+| `PESSys.pes115`、`PESSys.pes115_writer` | 系统级 `Guar` 沿 `VObsLe` 迁移；跨写出方模型需要 `SObsLe Wq Wp` | — |
+| `PESSys.pes117_det`、`PESSys.pes117_transfer`、`PESSys.pes117_internal` | 确定写出方上 `Guar` 给出观察层归属；归属的迁移；状态对应下参考执行的 SD 安全与归属 | `WDet`；`StateCorr`、`SysC` |
+| `PESSysEntry.pes119`、`PESSysEntry.pes119_ord` | 实现系统的每条顺序观察满足 `Guar`、`Causal`；顺序形式下 `JSys` 的任何顺序性质迁移 | P3 异步精化、`ObsCorr`（或 `OrdDec`、`OrdCorr`）、`SysC` |
+| `PESSysEntry.pes119_instance` | 合成五层链：组件实现、局部精化、异步分解、系统精化、顺序观察对应到 PES 可观察安全 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
