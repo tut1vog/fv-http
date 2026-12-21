@@ -361,6 +361,7 @@
 | `implementations/nginx/bridge/P3LifeBridge.v` | P329：P3 增量语义与 `ImplLifecycle.lstep` 的对应 `inc_to_life`、`life_to_inc`、`life_ended_iff`，`L_eof` 的差别 `life_eof_early`，汇总 `p3_life_baseline`；由 `scripts/check-p3.sh` 检查 |
 | `implementations/nginx/bridge/P3PCNgx.v` | P3-128：nginx 事件分类 `nio`，`ngx_impl_p3`、`ngx_impl_p3_iff`（`PCEvidNginx.ngx_impl_profile` 的 P3 读法）、`ngx_contract_p3`、`ngx_impl_vobs`、`ngx_impl_safe`；由 `scripts/check-p3.sh` 检查 |
 | `implementations/nginx/bridge/P3NgxChain.v` | P3-IV-B：`IStep` 具名实例 `ngx_conn_p3`、两条路径 `ngx_conn_p3_b`、`ngx_conn_p3_iff`，非空顺序见证 `ngx_conn_p3_witness`，链级实例 `ngx_any_backend_p3`、`conn_backend_p3`、`conn_backend_conforms`、`conn_hap_p3`，`n16_close`；由 `scripts/check-p3.sh` 检查 |
+| `implementations/nginx/bridge/P3NgxRfc.v` | P3-IV-B-FINAL（P3-142–P3-144）：RFC 参考后端的自反证据 `bref_evidence`，具名链级符合性 `ngx_rfc_conforms`、`ngx_rfc_p3`，联合执行 `pexec`、`prun_ex`、`joint_witness`、`joint_witness_chain`；由 `scripts/check-p3.sh` 检查 |
 | `docs/p3-v3.md` | P3-II-B 阶段报告（P321–P330）：已有增量语义审计、增量事件与观察、字节核算、完整与增量观察的包含方向、分段一致性的条件与反例、等待与终止、与 `lstep` 的对应、保守扩展汇总 |
 | `theories/P3Stable.v` | P3-F02、P333–P336（与 PES-F02 共用）：`OutputDet`、`NextDet`、`Total`、`FutureDet`、`GraphOf`；未来观察 `FutLe`、`PFutLe`、`FutEq`；三档稳定性 `OStable`、`SStable`、`FStable`、`PFStable`；`fstable_inc_iff`、`pfstable_inc_psound`；反例 `stuck`、`fork`、`twins`、`twoout`、`drift`、`early_read` |
 | `theories/P3Contract.v` | P332、P337–P340：有状态实现契约 `SImplContract`；视图上的 `VTLe` 与 `tle_inc_lift`；`sle_tle`（`StructOrder.SLe` 与 `ObsLeBy TLe`）；嵌入上的保守性 `fstable_embedded`、`contract_scontract`、`ext_contract_scontract`；汇总 `p3_iic_baseline` |
@@ -378,6 +379,7 @@
 | `docs/p3-v13.md` | P3-F08 与 P3-III-D3（P3-111–P3-120）：`VObs` 的顺序信息损失，事件观察接口审计，顺序观察 `OObs` 与观察层次，反向恢复条件，保序条件与顺序合同，异步系统精化到顺序观察的迁移，前缀封闭安全性质，适用域与待证义务 |
 | `docs/p3-v14.md` | P3-IV-A（P3-121–P3-130）：PC 实现证据接入 Profile 3.0：PC 证据接口审计，适配 `lsp`，可达对应，环境域上的顺序包含，`ConformsOn` 与顺序包含的等价，`Evidence` 入口，有限前缀范围，合成与 nginx 实例，证据等级与待证义务 |
 | `docs/p3-v15.md` | P3-IV-B（P3-F09、P3-131–P3-140）：PC 基线更新，nginx 组件层具名实例与见证，链级事件分类与投影，系统级顺序包含，PES 链级入口，证据等级、适用范围与 N16–N18 的安排 |
+| `docs/p3-v16.md` | P3-IV-B-FINAL（P3-F10、P3-141–P3-145）：两种非空见证的区分，`conn_backend_conforms` 与 `pes140_impl` 的接口表，RFC 参考后端实例，`IStep` 与参考后端的联合执行见证，证据等级与适用范围 |
 | `theories/P3Audit.v` | P3-F04 辅助引理：`sobsLeBy_eq_iff`、`resp_eq`、`seq_mono_by_eq`、`sobsle_not_stepsim`，汇总 `p3_audit_baseline` |
 | `theories/P3System.v` | P3-III-B（P351–P360）：适用范围 `Scoped`，三种关系，参数化组件契约 `Refines`，系统分解合同 `SDecomp`、接口合同 `IContract`，系统精化 `system_refines`，终态版本与前缀关系，非空实例 `sys_inst` 与独立性，汇总 `p3_system_baseline` |
 | `theories/P3Own.v` | P3-F06：状态独立 `Indep`、联合单射 `JointInj`、严格所有权 `StrictOwn` 与行为分解的关系，有限模型，汇总 `p3_own_baseline` |
