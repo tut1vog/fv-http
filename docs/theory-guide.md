@@ -107,6 +107,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | P3 协议转换组件 | `P3Codec.EncP`、`P3Codec.DecP`、`P3Codec.SyncOn`、`P3Codec.TransP`、`P3Own.StrictOwn` | 编码器与解码器写成 P3 对象，同步合同是两端状态之间的关系；完整缓冲翻译器逐消息写出 HTTP/1.1 渲染或本地拒绝；严格状态所有权 = 状态独立 + 联合单射，比行为分解强 |
 | P3 联合不变量 | `P3Joint.JointInv`、`P3Joint.JConf`、`P3Joint.AbsEnc`、`P3Joint.AbsDec` | 两个参考组件状态之间的关系，初始成立、同步迁移下保持；在它成立时参考组合按步对应系统参考；编解码器的参考两端是共同表语义的两个视角，联合不变量是两张表相等 |
 | Profile 符合性 | `PCCore.FinTrace`、`PCCore.Conforms`、`PCCore.ConformsOn`、`PCCore.Keeps`、`PCChain.obs` | 实现的每条有限观察迹都是 Profile 的有限观察迹；观察映射可以把内部步投为空，但必须保留目标性质依赖的事件；带域的版本只看满足前提的运行 |
+| 组件与端口 | `PCComp.PSync`、`PCComp.NStep`、`PCComp.BStep`、`PCComp.subst_both_on` | 组件之间只在端口上同步（发送与同一消息的接收）；一个组件的实现模拟它自己的 Profile，就能在任何组合里替换它 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径

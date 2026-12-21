@@ -1510,7 +1510,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
 | `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
 
-## 32. Profile 符合性 PC（PC01–PC10）
+## 32. Profile 符合性 PC（PC01–PC20）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
@@ -1528,6 +1528,11 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCChain.model_frozen` | 联合模型的观察迹满足关闭后不再读 | — |
 | `PCNginx.nginx_conforms` | nginx 连接状态机的观察迹是联合模型的观察迹 | 已提交请求 `Fwdable`；`hostv` 非空 |
 | `PCNginx.nginx_frozen` | nginx 的运行里关闭后不再读 | 同上 |
+| `PCComp.chain_par_traces` | 联合 Profile 与 nginx、后端两个组件的组合观察迹相同 | — |
+| `PCComp.subst_both_on` | 两侧组件同时换成各自的实现，组合仍符合 | 左侧在向回封闭的域上模拟；Profile 事件全部可见 |
+| `PCNginxComp.nginx_comp_conforms` | nginx 组件单独符合 nginx 组件 Profile | 已提交请求 `Fwdable`；`hostv` 非空；不依赖后端 |
+| `PCNginxComp.nginx_any_backend` | nginx 与任何模拟后端 Profile 的实现组合后符合联合 Profile | 同上 |
+| `PCNginxComp.nginx_conforms_via_comp` | 整机 `CStep` 的符合性可经组件重新得到 | 同上 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

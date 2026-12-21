@@ -62,7 +62,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - P371–P380（P3-III-C1-B）：跨组件联合不变量的接口、联合初始与保持、联合不变量下的轨迹精化与系统精化、乘积情形与 `system_refines` 作为特例、编解码器同步作为联合不变量；
 - P3-F04、P3-R01–R07：组合定理适用范围审计与 F001 专项审查（P3 部分）；
 - P3-F05：F001 联合审查归档（两份独立报告的分层汇总）；
-- PC01–PC09：Profile 符合性定义为有限观察迹包含，并给出证明规则、组合、安全迁移与函数合同规则；nginx 连接状态机对 P_nginx ∥ P_backend 的符合性；
+- PC01–PC20：Profile 符合性定义为有限观察迹包含，并给出证明规则、组合、安全迁移与函数合同规则；联合 Profile 分解为 nginx 与后端两个组件（观察迹双向相等）；nginx 连接状态机单独符合 nginx 组件 Profile，后端可换成任何模拟后端 Profile 的实现；
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
