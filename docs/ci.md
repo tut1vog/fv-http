@@ -85,7 +85,7 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 ## 8. 证明项审计的复用
 
-`check-vacuous.py`、`check-indep.py`、`check-blind.py` 三项审计会加载若干模块，用 `Set Printing All` 打印所有可达常量并沿名字展开。其中 `check-vacuous` 每次要跑 9 到 12 分钟，是 build 之后最慢的审计。这些审计的结果只取决于它们加载的编译产物和脚本本身，所以按同样的思路复用（`scripts/audit-cache.py`）：
+`check-vacuous.py`、`check-indep.py`、`check-blind.py` 三项审计会加载若干模块，用 `Set Printing All` 打印所有可达常量并沿名字展开。其中 `check-vacuous` 在剪枝前每次要跑 9 到 12 分钟。这些审计的结果只取决于它们加载的编译产物和脚本本身，所以按同样的思路复用（`scripts/audit-cache.py`）：
 
 - **指纹**：覆盖以下内容。
   - 脚本本身。
@@ -98,6 +98,12 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 - **复用时**：打印原来的输出，并写明是哪次运行、在哪个提交上验证的。`check-vacuous` 的文本扫描（`--text-only`，几秒钟）每次照常运行。
 - **全量**：定时、手动和发布运行一律重新跑，不复用。
 - **测试**：`scripts/test_audit_cache.py` 共 18 个用例，在 `vst-tests` 任务中运行。
+
+### check-vacuous 的遍历范围
+
+脚本保留所有入口声明。对入口依赖闭包中其余的库，先在独立的 Rocq 进程中一起加载，确认此时 `Fail Check FvHttp.ImplContract.AcceptBound.` 成功，再加载 `ImplContract` 确认同一个 `Check` 成功。只有两步都通过，遍历才会在这些库的规范名称处停止。探测失败时自动完整遍历，未知来源的名称照常追踪。
+
+日志列出每批 `Print` 和 `About` 的名称数、进程数和耗时。在 `nix develop` 中完成 `dune build` 后，可分别运行 `python3 scripts/check-vacuous.py --list` 和 `python3 scripts/check-vacuous.py --no-prune --list` 对照命中列表。CI 还运行 `scripts/test_check_vacuous.py`，用小型编译样例比较两种遍历的结果，覆盖间接违规和源码扫描漏掉依赖时的回退。
 
 ## 9. 入口文档的片段
 

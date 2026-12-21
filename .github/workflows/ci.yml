@@ -329,6 +329,9 @@ jobs:
           path: .audit-ledger/${{ steps.ac.outputs.audit }}
           key: audit-ledger-v1-${{ steps.ac.outputs.audit }}-${{ github.run_id }}
           restore-keys: audit-ledger-v1-${{ steps.ac.outputs.audit }}-
+      - name: Check pruning against exhaustive proof-term walks
+        if: steps.ac.outputs.audit == 'vacuous'
+        run: python3 scripts/test_check_vacuous.py
       - name: ${{ matrix.check }}
         id: run
         env:

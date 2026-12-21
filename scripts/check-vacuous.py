@@ -19,7 +19,8 @@ passes.
    scripts/check-indep.py and scripts/check-blind.py, the script prints
    each constant (`Print`, with `Set Printing All` and `Set Printing
    Fully Qualified`) and follows the FvHttp and FvNgxBridge names in the
-   bodies, proofs included, until no new one appears.  This sees uses
+   bodies, proofs included, until no new one appears, stopping at libraries
+   verified by Rocq to load without ImplContract.  This sees uses
    that the text misses: through an intermediate lemma, a notation, a
    hint or a tactic.  Then
    - no root other than the two theorems reaches [hap_contract] or
@@ -29,9 +30,9 @@ passes.
      it as a premise, and the theorems that refute it.
 
 The second pass needs `dune build` and runs inside `nix develop`.
-Exits 1 on a violation.  Usage: scripts/check-vacuous.py [--text-only]
+Exits 1 on a violation.  Usage: scripts/check-vacuous.py [--text-only] [--no-prune] [--list]
 """
-import os, pathlib, re, subprocess, sys, tempfile
+import os, pathlib, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -134,15 +135,40 @@ for m in down:
     roots += [f"{lib}.{m}.{n}" for n in DECL.findall(s)]
 
 
-def rocq(cmds):
+def rocq(cmds, header=HEADER):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "Deps.v"
-        f.write_text(HEADER + "Set Printing All.\nSet Printing Fully Qualified.\n"
+        f.write_text(header + "Set Printing All.\nSet Printing Fully Qualified.\n"
                      "Set Printing Width 100000.\nSet Printing Depth 100000000.\n" + cmds)
         r = subprocess.run(["rocq", "compile", *FLAGS, str(f)], cwd=root, capture_output=True, text=True)
         if r.returncode != 0:
-            sys.stderr.write(r.stdout + r.stderr); sys.exit(2)
+            raise subprocess.CalledProcessError(r.returncode, r.args, r.stdout, r.stderr)
         return r.stdout
+
+
+def independent_libraries():
+    # The source scan only proposes candidates. Require their compiled
+    # libraries together in a fresh process. Even a transitive dependency
+    # loads ImplContract, making the fully qualified Check succeed and
+    # thus the Fail command fail. Check the same name again after Require.
+    closure, todo = set(down), list(down)
+    while todo:
+        for d in deps[todo.pop()] - closure:
+            closure.add(d)
+            todo.append(d)
+    candidates = {f"{mods[m][1]}.{m}" for m in closure.difference(down)}
+    if not candidates:
+        return set()
+    header = "".join(f"Require {lib}.\n" for lib in sorted(candidates))
+    start = time.monotonic()
+    try:
+        rocq(f"Fail Check {TARGET_PREM}.\nRequire FvHttp.ImplContract.\n"
+             f"Check {TARGET_PREM}.\n", header=header)
+    except subprocess.CalledProcessError as e:
+        print(f"check-vacuous: pruning probe failed, walking all names: {e.stderr[-500:]}", file=sys.stderr)
+        return set()
+    print(f"check-vacuous: verified {len(candidates)} independent libraries in {time.monotonic()-start:.2f}s")
+    return candidates
 
 
 # The chunks of one round are independent `rocq compile` runs (each loads
@@ -169,6 +195,16 @@ def chunks(xs, k):
     return [xs[i:i + k] for i in range(0, len(xs), k)]
 
 
+def batches(label, f, names, size):
+    parts = chunks(names, size)
+    if not parts:
+        return []
+    start = time.monotonic()
+    results = pmap(f, parts)
+    print(f"check-vacuous: {label}: {len(names)} names, {len(parts)} processes, {time.monotonic()-start:.2f}s")
+    return results
+
+
 canon = {}
 def canonical(names):
     todo = sorted(n for n in names if n not in canon)
@@ -178,30 +214,35 @@ def canonical(names):
         if len(exp) != len(chunk):
             sys.exit(f"error: About gave {len(exp)} expansions for {len(chunk)} names")
         return list(zip(chunk, exp))
-    for res in pmap(about, chunks(todo, 400)):
+    for res in batches("About", about, todo, 400):
         for n, (kind, c) in res:
             canon[n] = (kind, c)
+            canon.setdefault(c, (kind, c))
 
 
 edges = {}
-def walk(rs):
+def walk(rs, independent):
     canonical(rs)
     frontier = sorted({canon[r][1] for r in rs} - set(edges))
+    round_no = 0
     while frontier:
+        round_no += 1
         def prints(chunk):
             out = rocq("".join(f"Print {n}.\nCheck Corelib.Init.Datatypes.tt.\n" for n in chunk))
             parts = SEP.split(out)
             if len(parts) != len(chunk) + 1:
                 sys.exit(f"error: could not split the output of {len(chunk)} Print commands")
             return [(n, set(NAME.findall(part))) for n, part in zip(chunk, parts)]
-        per = [x for res in pmap(prints, chunks(frontier, 300)) for x in res]
+        per = [x for res in batches(f"round {round_no} Print", prints, frontier, 300) for x in res]
         canonical(set().union(*(fs for _, fs in per)))
         for n, found in per:
             edges[n] = {canon[x][1] for x in found} - {n}
         nxt = set().union(*(edges[n] for n in frontier))
         # constructors are printed through their inductive
         ctors = {v for k, v in canon.values() if k == "Constructor"}
-        frontier = sorted(c for c in nxt if c not in edges and c not in ctors)
+        # Only prune canonical names with a known library prefix.
+        frontier = sorted(c for c in nxt if c not in edges and c not in ctors
+                          and ".".join(c.split(".", 2)[:2]) not in independent)
         for c in nxt:
             if c not in edges and c in ctors:
                 edges[c] = set()
@@ -221,7 +262,11 @@ def reach(c):
     return seen
 
 
-walk(roots)
+try:
+    walk(roots, set() if "--no-prune" in sys.argv else independent_libraries())
+except subprocess.CalledProcessError as e:
+    sys.stderr.write(e.stdout + e.stderr)
+    sys.exit(2)
 for t in TARGET_VAC | {TARGET_PREM}:
     if t not in edges:
         print(f"error: {t} was not reached from any root; the walk is broken", file=sys.stderr); bad = 1
