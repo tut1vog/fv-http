@@ -96,7 +96,8 @@
      "text": "Allowed 忠实于 RFC 9112：ABNF 与机械抽取文法等价、RFC 示例、生成报文与 HTTP Garden 对照（docs/validation.md），规约覆盖面只到已形式化片段",
      "ref": [
       "A:RFC-FIDELITY"
-     ]
+     ],
+     "disposition": "LINKED"
     }
    ],
    "computability": {
@@ -233,7 +234,8 @@
      "text": "用于真实接收方时，需要其在被比较输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9，evidence/ev/theorems.json 的 coverage_premise）",
      "ref": [
       "A:O9"
-     ]
+     ],
+     "disposition": "LINKED"
     }
    ],
    "computability": {
@@ -486,7 +488,8 @@
      "text": "抽取到 OCaml 后作为参考解析器运行时，OCaml 抽取与运行时属于可信基（docs/assurance.md 第 4 节）",
      "ref": [
       "A:EXTRACTION-TCB"
-     ]
+     ],
+     "disposition": "LINKED"
     }
    ],
    "computability": {
@@ -690,7 +693,11 @@
      "class": "EXTERNAL_EVIDENCE",
      "form": "PREMISE",
      "text": "观察 E 来自 I（docs/theorems.md：观察来自模型 oracle；对真实实现的观察需外部证据）",
-     "premise": 2
+     "premise": 2,
+     "ref": [
+      "A:OBSERVATION-SOURCE"
+     ],
+     "disposition": "LINKED"
     }
    ],
    "computability": {
@@ -808,7 +815,8 @@
      "text": "「K3 就是走私」属规范层：写方意图可观察（A1），外部证据的编码与归约是人工的（docs/assurance.md 第 4 节）",
      "ref": [
       "A:K3-IS-SMUGGLING"
-     ]
+     ],
+     "disposition": "LINKED"
     }
    ],
    "computability": {
@@ -990,7 +998,11 @@
     {
      "class": "EXTERNAL_EVIDENCE",
      "form": "SCOPE",
-     "text": "「这个读取器就是 CL.0 类别中的那一跳」仍是人工归约（docs/smuggling-evidence-levels.md 第 1 节）"
+     "text": "「这个读取器就是 CL.0 类别中的那一跳」仍是人工归约（docs/smuggling-evidence-levels.md 第 1 节）",
+     "ref": [
+      "A:CATEGORY-REDUCTION"
+     ],
+     "disposition": "LINKED"
     }
    ],
    "computability": {
@@ -1086,7 +1098,8 @@
     {
      "class": "EXTERNAL_EVIDENCE",
      "form": "SCOPE",
-     "text": "见证只在模型上成立；在真实系统上成立需要实测，项目决定不做真实环境复现（docs/assurance.md 第 4 节）"
+     "text": "见证只在模型上成立；在真实系统上成立需要实测，项目决定不做真实环境复现（docs/assurance.md 第 4 节）",
+     "disposition": "SCOPE_NOTE"
     }
    ],
    "computability": {
@@ -2584,7 +2597,8 @@
      "text": "Pingora 0.9.1 模型只有读请求与写上游，不含会话复用、排空与缓存路径（remediation.json RM-PG-01 R3 = NONE）",
      "ref": [
       "A:PINGORA-SCOPE"
-     ]
+     ],
+     "disposition": "LINKED"
     }
    ],
    "computability": {
@@ -2833,7 +2847,8 @@
      "text": "真实 Apache 写出器属于 ap_front：只读源码（legacy 清单 external 列：writer L1）",
      "ref": [
       "A:AP-WRITER-CLASS"
-     ]
+     ],
+     "disposition": "LINKED"
     }
    ],
    "computability": {
@@ -2939,7 +2954,12 @@
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "SCOPE",
-     "text": "ngx_reqline 是 nginx 请求行解析的手写函数模型；它与 C 代码的对应由 BridgeReqLine 与 VST 证明另行给出（AR-IMPL-0002、AR-IMPL-0004）"
+     "text": "ngx_reqline 是 nginx 请求行解析的手写函数模型；它与 C 代码的对应由 BridgeReqLine 与 VST 证明另行给出（AR-IMPL-0002、AR-IMPL-0004）",
+     "disposition": "DISCHARGED",
+     "discharged_by": [
+      "AR-IMPL-0002",
+      "AR-IMPL-0004"
+     ]
     }
    ],
    "computability": {
@@ -3031,7 +3051,8 @@
      "text": "model/ 的 Spec 纯函数 parse 是 VST 证明中 C 函数计算的函数；连接经共享源文件，不是同一证明项（implementation-2.json R3b）",
      "ref": [
       "A:NGX-BRIDGE-SHARED-SOURCE"
-     ]
+     ],
+     "disposition": "LINKED"
     },
     {
      "class": "IMPL_CORRESPONDENCE",
@@ -3039,7 +3060,8 @@
      "text": "统一 shim 布局与真实 nginx 结构体的对应（UL）",
      "ref": [
       "A:NGX-SHIM-LAYOUT"
-     ]
+     ],
+     "disposition": "LINKED"
     }
    ],
    "computability": {
@@ -3191,7 +3213,8 @@
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "SCOPE",
-     "text": "证明项经桥接定理到达 model/ 的纯函数，不引用任何 VST 定理（EV-IV、ev-term-deps.py）；真实 nginx 与模型的对应还依赖 HostCfg、后端为 RFC 读者、环境模型 T10"
+     "text": "证明项经桥接定理到达 model/ 的纯函数，不引用任何 VST 定理（EV-IV、ev-term-deps.py）；真实 nginx 与模型的对应还依赖 HostCfg、后端为 RFC 读者、环境模型 T10",
+     "disposition": "UNRESOLVED"
     }
    ],
    "computability": {
@@ -3271,10 +3294,10 @@
       {
        "kind": "ci-run",
        "verification": "CI_VERIFIED",
-       "job_id": 156531833059,
+       "job_id": 156577137887,
        "job": "nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
-       "commit": "88e553a",
-       "url": "https://github.com/tut1vog/fv-http/actions/runs/50726423741/job/156531833059",
+       "commit": "c98b69a",
+       "url": "https://github.com/tut1vog/fv-http/actions/runs/50741120176/job/156577137887",
        "conclusion": "success",
        "object": [
         "implementations/nginx/Makefile",
@@ -3292,6 +3315,7 @@
         "implementations/nginx/proofs/_shared/SatPre.v",
         "implementations/nginx/proofs/_shared/ShimEnv.v",
         "implementations/nginx/proofs/_shared/VerifLib.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/ExParseLine.v",
         "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/SatParseLine.v",
         "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line.v",
         "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_a.v",
@@ -3334,7 +3358,8 @@
      "text": "Gprog 中的被调理想合同作为假设（implementation-2.json IA2-L3：67 个，41 个没有任何证明）",
      "ref": [
       "A:NGX-CALLEE-CONTRACTS"
-     ]
+     ],
+     "disposition": "LINKED"
     },
     {
      "class": "IMPL_CORRESPONDENCE",
@@ -3342,7 +3367,8 @@
      "text": "CompCert Clight 语义与 clightgen；arm64-macosx 配置与 x86_64 Linux 部署的 ABI 对应未论证（R3c）",
      "ref": [
       "A:COMPCERT-ABI"
-     ]
+     ],
+     "disposition": "LINKED"
     },
     {
      "class": "IMPL_CORRESPONDENCE",
@@ -3351,7 +3377,8 @@
      "ref": [
       "A:NGX-SHIM-LAYOUT",
       "A:NGX-SOURCE-VERSION"
-     ]
+     ],
+     "disposition": "LINKED"
     }
    ],
    "computability": {
@@ -3521,7 +3548,8 @@
       "source": "docs/trusted-base.md",
       "locator": "1.2|两跳的来源记录一致",
       "column": "类别"
-     }
+     },
+     "disposition": "UNRESOLVED"
     },
     {
      "class": "EXTERNAL_EVIDENCE",
@@ -3534,7 +3562,8 @@
       "source": "docs/trusted-base.md",
       "locator": "1.2|两跳的来源记录一致",
       "column": "类别"
-     }
+     },
+     "disposition": "UNRESOLVED"
     },
     {
      "class": "IMPL_CORRESPONDENCE",
@@ -3547,7 +3576,8 @@
       "source": "docs/trusted-base.md",
       "locator": "1.2|B 的中继",
       "column": "类别"
-     }
+     },
+     "disposition": "UNRESOLVED"
     }
    ],
    "computability": {
