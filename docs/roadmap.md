@@ -81,7 +81,8 @@
 | 协议安全基础 PS-III-D1（PS81–PS90） | 完成：PS-F17、PS-F18 范围限定；既有最弱条件理论盘点（IL 最大语言与 Galois 连接、PS-II-B 必然像、PS-II-C 受限必然像）；关系上的 `WLP`、`Enabled`、`WP`；`Preserve` 与 `WLP` 的等价；最弱性与唯一性（复用 `ILCore.greatest`）；单调性与严格性见证；两跳与有限链复合；非空与进展；四类字段合同与 Host 链的 `WLP`；与 `KeepsOn`、`Establish`、`Inherits`、`PolicyPres`、`Box` 的连接。PS-Open-09 在关系层面解决 | [`ps-v9.md`](ps-v9.md) |
 | 协议安全基础 PS-III-D2（PS91–PS100） | 完成：PS-F19（`Total` 与送达的区分）、PS-F20（不依赖 `qwrite` 可判定相等）；消息流前置条件 `StreamPre` 与 `PolicyPres`；流级最弱条件的充分性、必要性、最大性与唯一性；`Integ` 与关系 `WLP` 的连接；逐消息可分解的充要条件（全域与输入域）；完整交付与前缀交付；Host 链实例；任意流谓词、逐消息谓词与字段策略三种表达类；最弱性评价矩阵。PS-Open-14 在流层解决 | [`ps-v10.md`](ps-v10.md) |
 | 协议安全基础 PS-III-FINAL（PS-III-F01–F07，PS-F21、PS-F22） | 完成：PS-III 闭合并独立冻结（`ps-freeze.py --set iii`）；PS41–PS100 核心定理与依赖图；系统组合总矩阵；Q1–Q6 的回答；K03、K09、K17、K18 组合相关部分的最终评价；证据等级与假设审计；开放问题 PS-Open-01–18 整理与归属 | [`ps-iii.md`](ps-iii.md) |
-| 协议安全基础 PS-IV 到 PS-V | PS-IV：HTTP/1.1、HTTP/2、HTTP/3 的保证比较，复用 PS-III 中与协议无关的组合词汇、保证来源与最弱条件；PS-V：外部安全主张的最终评价；PS-Open-01–18 中的开放项按 [`ps-iii.md`](ps-iii.md) 第 7 节的归属处理 | [`ps-ii.md`](ps-ii.md) 第 4 节、[`ps-iii.md`](ps-iii.md) 第 7、9 节 |
+| 协议安全基础 PS-IV-A（PS101–PS110，PS-F23、PS-F24） | 完成：PS-F23（原样转发的保持与继承区分）、PS-F24（视图链的读方忠实前提，Host 结论的 RFC 端与 nginx 端）；HTTP/1.1、HTTP/2、HTTP/3 已有定理按精确前提盘点；五类性质、证据层 S1–S6 与判定；共同观察与协议专有观察；三种协议的连接与翻译后观察；观察适切性审计；非空实例；第一张跨协议保证矩阵 | [`ps-v11.md`](ps-v11.md) |
+| 协议安全基础 PS-IV-B 到 PS-V | PS-IV-B：长度与边界唯一性在帧层的陈述；PS-IV-C：多路复用、身份与完整性；PS-IV-D：经验证的协议翻译；PS-IV-E：K13–K15；PS-V：外部安全主张的最终评价；PS-Open-01–18 中的开放项按 [`ps-iii.md`](ps-iii.md) 第 7 节的归属处理 | [`ps-v11.md`](ps-v11.md) PS110、[`ps-iii.md`](ps-iii.md) 第 7、9 节 |
 | Profile 开放问题 | 可变 profile 下最小参考的存在条件、比 `Compatible` 弱的组合条件、受限部署域上的 `AcceptBound` | [`profile-research-summary.md`](profile-research-summary.md) 第 10 节 |
 <!-- END entry roadmap-coverage -->
 

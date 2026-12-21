@@ -1120,6 +1120,21 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSStream.integ_graph_prefix`、`streampre_prefix_iff`、`first1_integ`、`prefix_not_decomp`、`prefix_not_necessary` | 前缀交付时只在交付前缀上精确；一般不可逐消息表达；逐消息条件不必要 | `Integ` 对函数图 |
 | `PSStream.ngx_ffaithful_wh`、`host_hop_integ`、`host_stream_pre`、`host_stream_complete`、`host_stream_instances` | Host 链已交付前缀上的单消息条件是 Host 字段策略，完整交付时整个流条件等价于逐消息 Host 校验；两个实例完整交付 | `HopsOk`、`WH` |
 | `PSStream.field_expr_decomp`、`method_not_field_expr`、`host_pre_field_expr` | 字段策略是逐消息谓词的真子类；Host 链条件是 Host 字段策略 | — |
+
+## 21. 协议安全基础 PS-IV-A（PS101–PS110）
+
+见 [`ps-v11.md`](ps-v11.md)。读方族 `rd : P → I → option M`；共同观察为 `PSH1Chain.view`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSCross.coagree_map`、`sub_coagree`、`sub_allacc`、`sub_nonempty`、`sub_cross` | 一致观察经函数仍一致；子集读方继承全称性质与一致性，非空性反向传递 | `Sub rd' rd` |
+| `PSCross.h1_read_req`、`h1_cobs_coagree`、`h1_pos_coagree` | HTTP/1.1：任意两个 profile 接受同一字节串时，方法、目标、内容与剩余字节相同 | — |
+| `PSCross.h2_id_coagree`、`h2_cobs_coagree`、`h2_length`、`h2_monotone` | HTTP/2：接受的请求相同；content-length 与 DATA 总长一致；更严 profile 只拒绝更多 | `h2_monotone`：`mp_le p q` |
+| `PSCross.h3_sub_h2`、`h3_id_coagree`、`h3_length`、`h3_monotone`、`h3_h2_cross` | HTTP/3 是 HTTP/2 的子集读方，继承一致性与长度一致；与 HTTP/2 在任意 profile 下接受同一输入时请求相同 | `h3_monotone`：`mp_le p q` |
+| `PSCross.downgrade_cobs` | HTTP/2 请求翻译后由任意 HTTP/1.1 profile 读出一个请求，剩余字节不变；目标保持 `:path` 时共同观察相同 | `tp_body t = BfClFromData`、`h1_ok t q` |
+| `PSCross.factor_expressible`、`h1_boundary_unrep`、`h2_stream_unrep`、`h2_authority_unrep` | 共同观察的函数都可表达；连接位置、流标识、`:authority` 不可表达 | 可实现行为：某 profile 接受的消息 |
+| `PSCross.h3_mp_ok_strict`、`h1_get_ok`、`h2_get_ok`、`h3_get_ok`、`common_instance` | 三个读方族非空，所选输入上共同观察均为 `(GET, /, ε)` | — |
+| `PSCross.h3_not_above_h2_delivery` | 同一符合 RFC 9114 的 profile、同一输入，HTTP/2 接受而 HTTP/3 拒绝 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

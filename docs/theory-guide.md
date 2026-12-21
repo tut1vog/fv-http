@@ -79,6 +79,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 保证来源 | `PSH1Defense.Preserve`、`PSH1Defense.Establish`、`PSH1Defense.Inherits`、`PSH1Defense.Established` | 后端策略要么从前端校验继承（去掉前端策略后关系允许违反），要么由某一步自己建立（不需要前端策略）；两者都在显式输入域上陈述，并要求非空 |
 | 最弱自由前置条件 | `PSWlp.WLP`、`PSWlp.Enabled`、`PSWlp.dwlp`、`PSWlp.preserve_iff_wlp`、`PSWlp.wlp_greatest` | 每个后继都满足后端策略的输入集合；前端策略充分当且仅当它（在输入域上）包含于此；无后继时空真，所以要和 `Enabled` 分开读 |
 | 流级前置条件与逐消息可分解 | `PSStream.StreamPre`、`PSStream.spre`、`PSStream.Decomp`、`PSStream.decomp_iff` | 跳在输入流上交付的每条消息都满足后端策略；能逐条请求检查的流条件恰是对空流成立并与拼接相容的那些；只有前缀交付时一般做不到 |
+| 跨协议共同观察与读方族 | `PSCross.CoAgree`、`PSCross.CrossAgree`、`PSCross.Sub`、`PSCross.cobs_h1`、`PSCross.cobs_h2` | 把三种协议的读方写成「profile、输入、接受的消息」，在同一观察（方法、目标、内容）上比较；接受集合更小时全称性质更好、送达更差，所以不构成统一的安全序 |
 | 翻译关系与不可表达 | `PSAdequacy.nreq`、`PSAdequacy.TRel`、`PSAdequacy.Unrep`、`PSAdequacy.SysConfJ` | RFC 要求拆成触发、例外与履行；形式谓词相对原文是等价、强化、弱化或不可比；载体丢掉了原文依赖的信息时是 UNREPRESENTABLE，不能默认取真或取假；SHOULD 的合理理由是未知参数，`LFull` 与 `LMust` 只是它的两个极端 |
 <!-- END entry guide-concepts -->
 
@@ -196,7 +197,8 @@ EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq
 11. [`ps-v9.md`](ps-v9.md)：PS-III-D1。PS81 是既有最弱条件理论的盘点，PS83–PS84 是最弱性与唯一性，PS86 是复合，PS87 区分部分正确性与进展。代码在 `theories/PSWlp.v`。
 12. [`ps-v10.md`](ps-v10.md)：PS-III-D2。PS92 是流级最弱条件，PS95 是逐消息可分解的充要条件，PS96、PS97 区分完整交付与前缀交付，PS100 是最弱性评价矩阵。代码在 `theories/PSStream.v`。
 13. [`ps-iii.md`](ps-iii.md)：PS-III 总结与冻结。先读这一篇：六个问题的回答、系统组合总矩阵、核心定理与依赖图、K03/K09/K17/K18 的组合评价与开放问题 PS-Open-01–18 都在这里。
-14. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
+14. [`ps-v11.md`](ps-v11.md)：PS-IV-A。PS101 是三种协议已有定理的盘点，PS103、PS104 是共同观察与协议专有观察，PS108 是观察适切性审计，PS110 是第一张跨协议保证矩阵。代码在 `theories/PSCross.v`。
+15. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
 
 PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出的协议安全主张。一条主张与模型「一致」不等于被证明：PS-I 只在已形式化片段中证明分帧层面的结论，经验、概率与工程判断只登记不评价。
 <!-- END entry guide-paths -->
