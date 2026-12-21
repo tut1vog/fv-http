@@ -41,7 +41,7 @@ flowchart TD
     X -.->|概念：PS01 主张整理与 PS02 分类| PS
     PES["Profile–执行–走私对应 PES<br/>接口与桥接审计、合同分类、单跳统一定理"] -->|已证：pes09_h1、pes09_ext、pes06_contracts（复用 ILSD、CompTrace、ESE2E）| H
     C -->|已证：Profile 契约是 pes09 的前提| PES
-    C -->|已证：p3_i_baseline（保守嵌入、严格更强）| P3["Profile 3.0 P3-I<br/>有状态行为 Profile：SP、三个观察域"]
+    C -->|已证：p3_i_baseline（保守嵌入、连接观察域上严格更强）| P3["Profile 3.0 P3-I<br/>有状态行为 Profile：SP、三个观察域"]
     INV -->|复用：Reach| P3
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
 <!-- END entry architecture-graph -->
