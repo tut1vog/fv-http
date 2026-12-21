@@ -110,7 +110,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES330）
+## 7. 执行语义 ES（ES01–ES340）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -324,8 +324,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXSync.fold_items` | ES328：对计划的完整折叠就是转发响应序列的转换 | 接收端信息判定为 `info_st` |
 | `ESXSyncWitness.hsy_step`、`ESXSyncWitness.hw_frames`、`ESXSyncWitness.hyr_sync` | ES329：一项动态表的有状态编解码；多流交错、连接重开、旧状态失步；联合模型实例 | 实例 |
 | `ESXSync.es330`、`ESXSync.es330_main` | ES330：验证交付的消息是转发响应序列的转换并满足 `RespPreserved`；`Concl330` 加强 ES320 | ES250 的前提、契约、`info_st` |
+| `ESXStream.zst`、`ESXStream.zstep`、`ESXStream.zguard`、`ESXStream.ZR` | ES331：流式前端与 ES240 双向执行的联合状态与步骤，前端步骤受守卫约束 | 定义 |
+| `ESXStream.es332` | ES332：前端请求 ↔ 流键单射，流键是 ES240 的流并带原始提交 | ES300 的合同、ES330 的契约 |
+| `ESXStream.es333` | ES333：前端验证的首部方法等于同一流上验证的方法，是该流的 `RequestMethod` | 同上、`HvC` |
+| `ESXStream.es334`、`ESXStream.sstep_rfact` | ES334：前端正文是该流已收 DATA 的前缀 | 同上 |
+| `ESXStream.es335`、`ESXStream.FinalSrc` | ES335：正常响应按已验证方法转换并满足 `RespPreserved`，来源请求经前端最终验证并被后端提交 | 同上、`info_st` |
+| `ESXStream.es336`、`ESXStream.EarlySrc` | ES336：提前响应的转换与保持，来源请求唯一且在任何连接代上没有后端提交，不声称前端验证 | 同上 |
+| `ESXStream.es337`、`ESXStream.zplan_some` | ES337：每个可达状态上编解码同步 `CSync` 成立 | 同上 |
+| `ESXStream.es338_abort`、`ESXStream.es338_send`、`ESXStream.es338_fresh` | ES338：中止的流不再收到帧；只发往可投递、当前代、未中止的流；没有流的编码器为初始状态 | 同上 |
+| `ESXStreamWitness.zw_early`、`ESXStreamWitness.zw_multi`、`ESXStreamWitness.zw_abort`、`ESXStreamWitness.zw_guards` | ES339：真实帧上的提前响应、两流交错、重置中止与守卫边界 | 实例 |
+| `ESXStream.es340`、`ESXStream.es340_deliv`、`ESXStream.Deliv340` | ES340：联合不变量、前端的 ES300 结论与验证交付的分路保证 | 同上 |
 
-## 9. 统一不变量框架 INV（INV01–INV220）
+## 9. 统一不变量框架 INV（INV01–INV230）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -443,6 +453,16 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXSync.es330` | INV218：交付保持状态码、正文、字段与 trailers | 同上、`info_st` |
 | `ESXSync.ysync_reach` | INV219：有限执行保持不变量 | 同上 |
 | `ESXSync.es330_main` | INV220：接到 ES330 并加强 ES320 | 同上 |
+| `ESXStream.ZInv`、`ESXStream.zinv_init`、`ESXStream.zinv_step` | INV221：流式与 HTTP/2 帧执行的联合不变式 | ES300 的合同、ES330 的契约 |
+| `ESXStream.ZCore`、`ESXStream.es332` | INV222：提交身份与流式请求身份唯一对应 | 同上 |
+| `ESXStream.es333` | INV223：方法上下文一致 | 同上、`HvC` |
+| `ESXStream.es334`、`ESXStream.Kept` | INV224：正文推进与 DATA 投影一致 | 同上 |
+| `ESXStream.es335` | INV225：正常响应转换保持来源与语义 | 同上、`info_st` |
+| `ESXStream.es336` | INV226：提前响应来源唯一且不产生伪提交 | 同上 |
+| `ESXStream.es337` | INV227：流式路径上的编解码同步 | 同上 |
+| `ESXStream.zabort_step`、`ESXStream.es338_abort` | INV228：重置与跨代交付隔离 | 同上 |
+| `ESXStream.zinv_reach` | INV229：有限执行保持不变量 | 同上 |
+| `ESXStream.es340` | INV230：接到 ES340 | 同上 |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
