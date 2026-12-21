@@ -113,7 +113,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES350）
+## 7. 执行语义 ES（ES01–ES350、ES-F01–ES-F08）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -347,8 +347,11 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESE2EBridge.es348` | ES348：ES270 的同一组见证上 IP 结论、`xmap` 归属、IP 提交归属与每个延续上的 `EndToEndSafe` | ES270 的前提、`BridgeScope` |
 | `ESE2EWitness.contracts`、`ESE2EWitness.es349`、`ESE2EWitness.es349_body` | ES349：一个实例上全部合同成立，五个场景非空，正常交付上完整正文相等 | 实例 |
 | `ESE2E.es350_buffered`、`ESE2E.es350_streaming`、`ESE2E.es350` | ES350：一个合同记录下两条路径的每个可达状态满足 `EndToEndSafe` | `E2EContracts` |
+| `ESE2EOnce.es_f01_buffered`、`ESE2EOnce.es_f01_streaming`、`ESE2EOnce.tr_once` | ES-F01：两条路径的任意执行在每个流上至多一次验证的最终交付 | 无 |
+| `ESE2EWitness.es_f01_witness` | ES-F01：实例中交付计数达到一 | 实例 |
+| `ESFinal.es_final`、`ESFinal.es_final_body` | ES-F03：ES v1.0 统一入口（ES350、ES-F01、正常路径完整正文） | `E2EContracts` |
 
-## 9. 统一不变量框架 INV（INV01–INV240）
+## 9. 统一不变量框架 INV（INV01–INV240、INV-F01–INV-F05）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -486,6 +489,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESE2E.es347_abort_streaming`、`ESE2E.es347_send_buffered` | INV238：提前响应、中止与跨代隔离 | 同上 |
 | `ESE2E.es350_buffered`、`ESE2E.es350_streaming` | INV239：有限执行保持不变量 | 同上 |
 | `ESE2E.es350`、`ESE2E.E2EContracts`、`ESE2EWitness.contracts` | INV240：接到 ES350，依赖审计 | `E2EContracts` |
+| `ESFinal.inv_final` | INV-F：INV v1.0 统一入口，两条路径上 `YInv`、`YSync`、`ZInv`、`VBody` 在每个可达状态成立 | `E2EContracts` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
