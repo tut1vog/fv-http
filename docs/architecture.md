@@ -168,6 +168,7 @@ flowchart TD
 | 异步系统分解 → 系统精化（P3-III-D2） | 已证（充分条件；参考一侧为隐藏后的系统参考；空缓冲初始条件不可去掉） | `P3ADec.adec_stepsim`、`P3ADec.async_system_refines`、`P3ADec.async_system_vobs`、`P3ADec.async_system_kinds`、`P3ADec.aseq_trace_mono`、`P3ADec.sdec_adec`、`P3ADec.sync_not_aseq`、`P3ADec.ainit_needed` | 系统一步对应带缓冲组合的一段有限执行；同步分解是缓冲区恒空的特例；系统每步至多一个可见事件时它是 `INVEvent.ObsFwdSim`（`P3ADec.adec_obsfwdsim`），见 [`p3-v12.md`](p3-v12.md) |
 | 异步系统精化 → 顺序观察（P3-III-D3） | 已证（充分条件；需顺序合同 `OrdDec`，`OneVis` 时自动成立）；可见包含不推出顺序包含 | `P3Ord.async_system_oobs`、`P3Ord.async_system_otrace`、`P3Ord.obsfwd_oobs`、`P3Ord.oobsle_vobsle`、`P3Ord.safeo_transfer`、`P3Ord.vobs_loses_order`、`P3Ord.hide_not_ordered` | 观察层次：按步模拟、轨迹包含、顺序包含、可见包含；顺序观察上的安全性质沿顺序包含迁移，见 [`p3-v13.md`](p3-v13.md) |
 | PC 实现符合性 → P3 顺序观察包含（P3-IV-A） | 已证（环境域上；单射分类时等价；不是按步模拟） | `P3PC.conforms_oobs`、`P3PC.conforms_iff_oobs`、`P3PC.evidence_oobs`、`P3PC.oobs_fintrace`、`P3PC.lsp_reach`、`P3PCNgx.ngx_impl_p3`、`P3PCNgx.ngx_impl_p3_iff` | 带观察的迁移系统经输入输出分类成为 P3 对象；PC 的环境原样作为域；C 代码到实现模型的证据不在机器证明内，见 [`p3-v14.md`](p3-v14.md) |
+| PC 链级组合 → P3 系统级顺序包含（P3-IV-B） | 已证（条件性：后端实现 `Evidence` 为前提；环境域上） | `P3Chain.evid_sys_oobs`、`P3Chain.agree_iff`、`P3Chain.oobsleon_proj`、`P3Chain.sys_front`、`P3Chain.fwd_not_commit`、`P3Chain.chain_entry`、`P3NgxChain.ngx_conn_p3`、`P3NgxChain.conn_backend_p3` | 联合事件全部观察，关闭显式；转发不是后端提交；C 代码到 `IStep` 是人工审计，见 [`p3-v15.md`](p3-v15.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

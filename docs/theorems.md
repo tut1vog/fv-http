@@ -1765,6 +1765,23 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PESChain.pes140_trace`、`PESChain.pes140_impl` | 链轨迹、以及对链满足 PC 符合性的实现轨迹的 PES 投影满足 `GuarE`、`CausalE` | 同上，以及被转发请求满足 `KA`；实现层另需 `ConformsOn` |
 | `PESChainInst.pes139_rfc` | RFC 后端与严格参考读取器上的链满足 PES138 的结论 | 接受条件 `KA_s`（域） |
 | `PESChainInst.pes139` | `ChainRun` 的两请求运行：两个输入、两个输出，满足 `GuarE`、`CausalE` | — |
+
+## 49. Profile 3.0 P3-IV-B（P3-F09、P3-131–P3-140）
+
+见 [`p3-v15.md`](p3-v15.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3NgxChain.ngx_conn_p3`、`P3NgxChain.ngx_conn_p3_b`、`P3NgxChain.ngx_conn_p3_iff`、`P3NgxChain.ngx_conn_safe` | `IStep` 在 `Env` 上顺序包含于前端 profile，两条路径，与 PC 符合性等价，安全性质迁移 | `LocalContracts`、`hostv <> []`、`part` 拼接 |
+| `P3NgxChain.ngx_conn_p3_witness` | 非空顺序观察：两次写入，两次交付，两次转发 | 函数模型合同 |
+| `P3Chain.jio_inj`、`P3Chain.jclass_in`、`P3Chain.fwd_not_commit`、`P3Chain.commit_only_read2`、`P3Chain.in_only`、`P3Chain.fwd_only` | 联合事件分类；转发不改变后端已提交列表 | — |
+| `P3Chain.front_sim`、`P3Chain.front_conforms`、`P3Chain.jprof_front` | 联合 profile 隐去后端是 nginx 组件 profile | — |
+| `P3Chain.conforms_on_obind`、`P3Chain.oobsleon_proj`、`P3Chain.sys_front` | 逐事件投影保持顺序包含与域 | 源分类单射 |
+| `P3Chain.evid_sys_oobs`、`P3Chain.agree_iff`、`P3Chain.parchain_jprof`、`P3Chain.jprof_parchain` | 组件证据、组合合同与观察一致推出系统级顺序包含；观察一致不可去掉 | 两份 `Evidence`、环境推出模型域 |
+| `P3NgxChain.ngx_any_backend_p3`、`P3NgxChain.conn_backend_p3`、`P3NgxChain.conn_backend_conforms`、`P3NgxChain.conn_backend_front`、`P3NgxChain.conn_hap_p3` | nginx 与后端组合对联合 profile 的顺序包含 | 后端的模拟或 `Evidence` |
+| `P3Chain.chain_entry`、`P3Chain.jprof_witness` | PES 链级入口；联合 profile 的非空顺序观察（含输入、转发、提交） | — |
+| `P3NgxChain.n16_close` | 资源上限关闭与普通关闭标签相同 | — |
+| `P3Chain.p3_chain_baseline` | 以上通用结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
