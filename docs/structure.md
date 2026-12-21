@@ -502,6 +502,7 @@
 | `theories/PSSplit.v` | PS-F28、PS-F29：HTTP/3 原始字节切分的辅助关系；精确字节分解；切分唯一；字节边界一致；编码宽度不能由帧恢复 |
 | `theories/PSIdent.v` | PS123–PS129：至少一次、完整接收、身份级恰好一次提交及其与 `MSafe` 的独立性；HTTP/1.1、HTTP/2、HTTP/3 身份连接；可达执行上的身份；非空实例 |
 | `theories/PSTrans.v` | PS132–PS140：翻译保证形式 `TGuar`、`TReal` 与逐项评价；HTTP/2、HTTP/3 到 HTTP/1.1 的边界与内容；目标转换；Host 字段；后端连接上的位置身份与源映射；翻译跳与下游的组合；非空实例 |
+| `theories/PSClaims.v` | PS-F33、PS143：HTTP/3 翻译保证的独立非空实例；帧层一致不推出内容一致（解码器是独立前提） |
 | `theories/PSH1Adequacy.v` | PS26–PS29 的 fv-http 实例：审计注记 `xctx`；#82 不可表达、`ob82` 是强化翻译；按原文 #82 重新评价 Expect；`ob100` 的翻译；`Allowed` 与 MUST 级符合的桥梁 |
 | `docs/ps-v2.md` | PS-II-A 阶段报告：规范符合性与安全保证归属，PS-I 各结论的重新归属 |
 | `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |
