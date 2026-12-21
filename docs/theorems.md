@@ -1888,6 +1888,16 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTHttp.exact_alone` | 单独上下文中精确等价就是有限轨迹集合相等 | 模拟、反向包含 |
 | `MTHttpHap.hap_over` | HAProxy 分阶段模型的观察在两种上下文中都是后端 profile 的观察 | PC 局部合同 H8a–H8g（模型层） |
 | `MTHttpHap.hap_p3` | 同一包含的 Profile v3 有序观察读法 | 同上 |
+
+## 53. Profile 3.0 P3-IV-C（P3-146–P3-155）
+
+见 [`p3-v17.md`](p3-v17.md)。本轮是冻结前审计，没有新模型。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3PreFreeze.p3_stages` | 二十一个阶段基线命题同时成立 | — |
+| `P3PreFreeze.p3_matrix` | 关系矩阵的十二项：`StepSim ⇒ SObsLe ⇒ OObsLe ⇒ VObsLe` 与各步反向的反例，`SObsLeBy eq ⇔ SObsLe`，`KStep ⇒ KTrace`，`KTrace ⇒ KBy R`，`KBy ⇏ KTrace`，`PObsLe ⇒ ObsLe` 与反向反例 | 顺序与可见观察限选项类型；`KBy R` 要求 `R` 自反 |
+| `P3PreFreeze.p3_prefreeze` | 统一入口：上面两项的合取 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
