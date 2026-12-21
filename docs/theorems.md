@@ -1095,7 +1095,7 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSStream.decomp_iff`、`decomp_on_iff`、`decomp_on_true`、`decomp_needs_nil`、`decomp_needs_app` | 可逐消息表达 ⇔ 空流成立且与拼接相容；两个条件都必要 | 输入域版本：`Forall W` |
 | `PSStream.streampre_map`、`policypres_map_iff`、`map_decomp`、`complete_iff` | 完整逐消息交付时流条件 = 逐消息 `Q ∘ f` | `complete_iff`：交付长度等于输入长度 |
 | `PSStream.integ_graph_prefix`、`streampre_prefix_iff`、`first1_integ`、`prefix_not_decomp`、`prefix_not_necessary` | 前缀交付时只在交付前缀上精确；一般不可逐消息表达；逐消息条件不必要 | `Integ` 对函数图 |
-| `PSStream.ngx_ffaithful_wh`、`host_hop_integ`、`host_stream_pre`、`host_stream_complete`、`host_stream_instances` | Host 链的流条件是前缀上的 Host 字段策略；两个实例完整交付 | `HopsOk`、`WH` |
+| `PSStream.ngx_ffaithful_wh`、`host_hop_integ`、`host_stream_pre`、`host_stream_complete`、`host_stream_instances` | Host 链已交付前缀上的单消息条件是 Host 字段策略，完整交付时整个流条件等价于逐消息 Host 校验；两个实例完整交付 | `HopsOk`、`WH` |
 | `PSStream.field_expr_decomp`、`method_not_field_expr`、`host_pre_field_expr` | 字段策略是逐消息谓词的真子类；Host 链条件是 Host 字段策略 | — |
 <!-- END entry theorems-lines -->
 
