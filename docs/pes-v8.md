@@ -119,7 +119,7 @@ P3-III-C1-B 的联合不变量 `P3Joint.JointInv P1 P2 J` 要求两点：初始�
 
 - 单向（充分）：`pes73`、`pes74`、`canon_rpc_on`、`pes74_pframes`、`pes74_components`、`pes77`、`pes78_jinv`、`pes78_reach`、`pes78_jinv_contract`。
 - 反例与边界：`pes75_not_global`、`pes74_dom_needed`、`pes77_layer`、`pes79` 的第一项、`pes78_not_field`。
-- 没有证明必要性：“可达块在合法域内”不是响应编码层结论的必要条件。
+- 必要性（PES-F10 更正）：`PlanOk`（可达块在合法域内）是当前受限域迁移定理的充分前提，其必要性尚未确定（OPEN）。`pes79` 证明的是全称编解码合同可以不成立而受限域上的响应编码结论仍然成立，它没有证明 `PlanOk` 非必要。
 
 ## 未决义务
 
@@ -128,3 +128,4 @@ P3-III-C1-B 的联合不变量 `P3Joint.JointInv P1 P2 J` 要求两点：初始�
 | PES-O30 | 把 ES350 链（`csync_lift`、`csync_recv` 及其上层）改写为受限域版本，使 `pes69_final` 能接受真子集合法域的编解码组件合同 | OPEN |
 | PES-O25 | 证明代理规划的块都在编码器合法域内（`PlanOk`）：来自响应转换 `cv_final`、`cv_info` 的输出性质 | OPEN，范围已由 PES74 缩小到 `PlanOk` |
 | PES-O28 | 翻译器 Profile 与 ES 路径的行为层、输出层对应 | 不变 |
+| PES-O31 | `PlanOk` 对响应编码层结论是否必要（PES-F10） | OPEN |
