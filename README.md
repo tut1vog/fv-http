@@ -8,7 +8,7 @@ fv-http 是一个使用 Rocq 对 HTTP 协议语义、报文分帧与请求走私
 
 ## Why fv-http?
 
-请求走私源于两个 HTTP 组件对同一串字节切出不同的请求边界。fv-http 试图回答一个关于 HTTP 安全形式化的核心科学问题：
+请求走私涉及 HTTP 组件之间的请求边界完整性失效，经典情形是两个组件对同一串字节切出不同的请求边界。fv-http 试图回答一个关于 HTTP 安全形式化的核心科学问题：
 
 > 是否存在一个具有充分表达能力的 HTTP 实现 Profile 空间，以及一个可靠、完备的请求走私形式化定义，使得对于该空间中任意有限 Profile 组合，其请求走私安全性均可被有效判定？
 
@@ -35,13 +35,13 @@ fv-http 是一个使用 Rocq 对 HTTP 协议语义、报文分帧与请求走私
 Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 ```
 
-**3. Decidability（可判定性）** 对具有有效编码的任意有限 Profile 组合，是否存在统一的、保证终止且正确的判定算法？逐轨迹的等价不自动给出系统级可判定性；有限个 Profile 也不意味着组合系统的状态空间有限。
+**3. Decidability（可判定性）** 对具有有效编码的任意有限 Profile 组合，是否存在统一的、保证终止且正确的判定算法？这里的 $D$ 就是顶层命题中存在量化的算法。逐轨迹的等价不自动给出系统级可判定性；有限个 Profile 也不意味着组合系统的状态空间有限。
 
 ```math
-\exists D\text{ total computable},\;
-\forall n\geq1,\;\forall\mathbf P\in\mathcal P^n,\;\forall C\in\mathcal C_n,\quad
-D(C,\mathbf P)=\mathrm{true}
-\iff\forall t\in\mathrm{Traces}(C(\mathbf P)),\;\mathrm{SDsafe}(\alpha(t))
+\mathrm{TotalComputable}(D)\;\land\;
+\forall n\geq1,\;\forall\mathbf P\in\mathcal P^n,\;\forall C\in\mathcal C_n,\;
+\bigl(D(C,\mathbf P)=\mathrm{true}
+\iff\forall t\in\mathrm{Traces}(C(\mathbf P)),\;\mathrm{SDsafe}(\alpha(t))\bigr)
 ```
 
 **当前研究状态。** [Profile v3](docs/p3-v1.md)（Profile 3.0）与 [SD v1.0](docs/smuggling-core-v1.md) 是当前的候选实现模型与候选安全定义。项目在三个方向上已有部分形式化结果（见下文与 [`docs/results.md`](docs/results.md)），**尚未证明完整的终极命题**，也不主张这两个候选已满足全部三个性质。元理论分支 MT 研究这些候选的理论能力与适用边界，以及三个性质之间的关系，包括表达能力与可判定性之间可能的权衡，和不同受限模型下能获得的理论保证。
