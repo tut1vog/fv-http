@@ -121,6 +121,11 @@
       "file": "theories/SatParseLine.v",
       "name": "SatParseLine.rl_pre_sat",
       "text": "Zlength s + 1 < Ptrofs.modulus -> SatPre (rl_Pre (sat_x s)), where rl_Pre is the Pre of ngx_http_parse_request_line_spec read off the funspec and sat_x s = (Ews, Ews, Ews, Ews, sat_req, sat_b, sat_buf, s, Zlength s + 1, 0, fresh, fx0, gv) in the initial memory of the witness program sat_prog s (SAT06, SAT-B)"
+    },
+    {
+      "file": "theories/ExParseLine.v",
+      "name": "ExParseLine.ex_safe",
+      "text": "Zlength s + 1 < Ptrofs.modulus -> tcb.ec_mem_sub -> exists m, Genv.init_mem (ex_prog s) = Some m /\\ (main's entry, and forall n, dry_safeN ... n tt q m'): the Clight execution of the whole program ex_prog s (SAT's witness objects, the unit's f_ngx_http_parse_request_line and a main that calls it and is stuck unless its return code is expect_rc s = r_rc (res_of s 0 fresh)) is safe from its initial memory (EX07, EX08)"
     }
   ],
   "assumptions": [

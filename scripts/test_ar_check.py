@@ -30,6 +30,11 @@ def setup():
     # inputs of the freshness fingerprints (AR-F02)
     os.symlink(os.path.join(ROOT, "flake.lock"), os.path.join(d, "flake.lock"))
     os.symlink(os.path.join(ROOT, "common"), os.path.join(d, "common"))
+    # materials and re-run files named by the evidence registry (AR-III)
+    for x in ("validation", ".github"):
+        os.symlink(os.path.join(ROOT, x), os.path.join(d, x))
+    for x in ("README.md", "difftest", "bridge-difftest"):
+        os.symlink(os.path.join(ROOT, "implementations", "nginx", x), os.path.join(d, "implementations", "nginx", x))
     return d
 
 
@@ -255,6 +260,12 @@ CASES = [
     # AR13: explicit premises
     ("type class item without its binder", mutate_registry(lambda r: entry(r, "AR-HTTP-0002")["trust"].append({"class": "MODEL_ASSUMPTION", "form": "TYPECLASS", "text": "x"})), "names no premise"),
     ("trust ref that is not an assumption id", mutate_registry(set_("AR-HTTP-0002", ["trust", 2, "ref"], ["X:RFC9112"])), "must be a non-empty list of assumption ids"),
+    # AR-F04: every correspondence, external or scope item has a disposition
+    ("correspondence item without disposition", mutate_registry(lambda r: entry(r, "AR-IMPL-0003")["trust"][4].pop("disposition")), "needs a disposition"),
+    ("LINKED without an assumption", mutate_registry(set_("AR-IMPL-0003", ["trust", 4, "disposition"], "LINKED")), "LINKED and ref go together"),
+    ("assumption ref on a scope note", mutate_registry(set_("AR-HTTP-0002", ["trust", 2, "disposition"], "SCOPE_NOTE")), "LINKED and ref go together"),
+    ("discharged by an unregistered asset", mutate_registry(set_("AR-IMPL-0001", ["trust", 0, "discharged_by"], ["AR-IMPL-0999"])), "'AR-IMPL-0999' is not a registered asset"),
+    ("unknown disposition", mutate_registry(set_("AR-IMPL-0003", ["trust", 4, "disposition"], "IGNORED")), "is not one of trust_disposition"),
     ("source: statement weakened", replace_source("theories/Ambiguity.v", "req_sim r1 r2 /\\ rest1 = rest2", "rest1 = rest2"), "differs from the source"),
 ]
 

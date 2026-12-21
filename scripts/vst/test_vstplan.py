@@ -464,6 +464,10 @@ class Integrity(Base):
         self.assertEqual(self.verdict(), 1)                         # main: no skip
         self.edit_plan(to("reuse", "full"))
         self.assertEqual(self.verdict(), 1)                         # full: no reuse
+        self.edit_plan(to("defer", "pr"))
+        self.assertEqual(self.verdict(), 1)                         # pr: no defer
+        self.edit_plan(to("defer", "full"))
+        self.assertEqual(self.verdict(), 1)                         # full: no defer
         self.edit_plan(to("maybe", "pr"))
         self.assertEqual(self.verdict(), 1)                         # unknown decision
         self.edit_plan(to("build", "sometimes"))
@@ -636,6 +640,84 @@ class RecordOne(Base):
         wr(os.path.join(self.res, V.slug(t), "reused.json"), "{}")
         self.assertIsNone(self.rec(t))                                    # not its own build
         self.assertFalse(os.path.exists(os.path.join(self.unit, "curl")))
+
+
+class Defer(Base):
+    """A push to main whose target has the same inputs as the commit that
+    introduced them defers to that commit's run while it is in progress."""
+    def commit(self, msg):
+        git(self.root, "add", "-A")
+        git(self.root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", msg)
+        return git(self.root, "rev-parse", "HEAD").strip()
+
+    def setUp(self):
+        super().setUp()
+        self.c1 = self.commit("pad")                                # base's inputs again (base is the root)
+        append(self.root, f"{NGX}/e2e/Link.v")
+        self.c2 = self.commit("e2e change")                         # introduces e2e/nginx's inputs
+        append(self.root, "README.md")
+        self.c3 = self.commit("docs")
+        append(self.root, "docs/ci.md")
+        self.c4 = self.commit("docs again")
+
+    def plan(self, flight):
+        asked = []
+
+        def f(c):
+            asked.append(c)
+            return flight.get(c)
+        rows_ = V.plan("main", self.ledger, root=self.root, in_flight=f)
+        return {r[0]: (r[2], r[3]) for r in rows_}, asked
+
+    def test_origin(self):
+        o = V.same_inputs_origin(self.root, fps(self.root))
+        self.assertEqual(o.get("e2e/nginx"), self.c2)
+        self.assertNotIn("nginx/ngx_http_validate_host-proof", o)   # unchanged since the root: not closed
+        self.assertEqual(V.same_inputs_origin(self.root, fps(self.root), max_back=1), {})
+        self.assertEqual(git(self.root, "worktree", "list").count("\n"), 1)  # worktree removed
+
+    def test_defer_while_in_flight(self):
+        p, asked = self.plan({self.c2: "77"})
+        self.assertEqual(p["e2e/nginx"][0], "defer")
+        self.assertIn("77", p["e2e/nginx"][1])
+        self.assertEqual(asked, [self.c2])
+        self.assertEqual({d for t, (d, _) in p.items() if t != "e2e/nginx"}, {"build"})
+
+    def test_build_when_origin_run_finished(self):
+        p, _ = self.plan({})                                        # failed, cancelled or done without recording
+        self.assertEqual(p["e2e/nginx"][0], "build")
+
+    def test_reuse_first(self):
+        _, d = self.run_ci("main")
+        p, asked = self.plan({self.c2: "77"})
+        self.assertEqual(set(d for d, _ in p.values()), {"reuse"})
+        self.assertEqual(asked, [])
+
+    def test_changed_target_builds(self):
+        append(self.root, f"{NGX}/e2e/Link.v")
+        self.commit("e2e again")
+        p, _ = self.plan({self.c2: "77"})
+        self.assertEqual(p["e2e/nginx"][0], "build")
+
+    def test_verdict_and_record(self):
+        rows_ = V.plan("main", self.ledger, root=self.root, in_flight={self.c2: "77"}.get)
+        d = os.path.join(self.tmp, "run")
+        V.write_plan(rows_, os.path.join(d, "plan"), "main")
+        self.assertEqual(V.read_plan(os.path.join(d, "plan"))[-1][2], "defer")
+        self.assertEqual(json.loads(V._read(os.path.join(d, "plan", "plan.json")))["e2e"], [])
+        fake_results(os.path.join(d, "res"), rows_)
+        self.assertEqual(V.verdict("e2e", os.path.join(d, "plan"), os.path.join(d, "res"), self.ledger, None,
+                                   os.path.join(d, "out"), root=self.root), 0)
+        self.assertIn("defer", V._read(os.path.join(d, "out", "report.md")))
+        V.record("e2e", os.path.join(d, "plan"), os.path.join(d, "res"), self.ledger, sha1(1), "1", "push",
+                 root=self.root)
+        self.assertFalse(os.path.exists(os.path.join(self.ledger, "e2e")) and
+                         os.listdir(os.path.join(self.ledger, "e2e")))
+
+    def test_no_github(self):
+        for k in ("GITHUB_REPOSITORY", "GITHUB_TOKEN"):
+            os.environ.pop(k, None)
+        self.assertIsNone(V.github_run_in_flight(self.c2))
 
 
 def quiet(f):
