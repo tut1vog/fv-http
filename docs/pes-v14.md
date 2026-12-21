@@ -129,7 +129,7 @@ P3-IV-B 的 `P3Chain.chain_entry` 只支持逐事件投影。`ORead2 got c` 带�
 | `SContract B` | PES 参考读取器合同 | 前提 | `PESState.pes29`、`PESH1.pcontract_spec` |
 | `CompatB strict qw_ok_sp` | 写出语言与读取器上界的相容 | 前提 | `PESChainInst.compat_sp`（由 `ReqFwdSp.qser_sp_all_profiles`） |
 | `RAcc B P2c mu` | PES 参考读取器的局部接受存在性 | 前提 | `PESChainInst.racc_rfc`（由 `KA_s` 的定义） |
-| `KA_s`：被转发的写出被 `spec strict` 整个接受且不关闭连接 | 实现证据（后端是否保持连接） | 域条件 | 接受与余下为空由 `qser_sp_all_profiles` 推出；“不关闭”没有一般证明；在 PES139 的运行上由计算检查 |
+| `KA_s`：被转发的写出被 `spec strict` 整个接受且不关闭连接 | 参考解析器 `spec strict` 在单个写出上的性质（PES-F13 更正：不是实现证据，见 [`pes-v15.md`](pes-v15.md)） | 域条件 | 接受与余下为空由 `qser_sp_all_profiles` 推出；“不关闭”没有一般证明；在 PES139 的运行上由计算检查 |
 | 链的 PC 符合性 `ConformsOn (I, JStepL, Dom)` | PC 证据与 PC 组合 | `pes140_impl` 的前提 | 由 P3-IV-B 的 `P3Chain.evid_sys_oobs` 一类定理提供（PES-O45） |
 
 ## PES137：PC 链参考模型与 PES 参考系统的条件对应
@@ -228,7 +228,7 @@ flowchart TD
 | 内容 | 状态 |
 | --- | --- |
 | nginx C 源码与 `IStep` 的对应 | 人工审计与外部义务（PC，N13 等），不由本阶段改变 |
-| 后端保持连接（`KA_s` 的“不关闭”部分） | 没有一般证明；只在合成运行上计算检查（PES-O46） |
+| 参考解析器在转发后不要求关闭（`KA_s` 的“不关闭”部分） | 没有一般证明；只在合成运行上计算检查（PES-O46）。真实后端是否保持连接是另一个命题，见 PES-F13 |
 | 第一跳（客户端到 nginx）作为 PES 系统 | 没有处理。客户端写出到后端提交的端到端关系由主线 `ChainTrace.chain_trace_safe` 给出，不经 PES（PES-O47） |
 | 关闭事件与关闭后的行为 | 不在 PES 观察中（PES-O38）。PC 的 `PCChain.model_frozen` 是链上的独立结论 |
 | 内部 `SDSafeSt` 与 `Attr` | 只对与 `aseq` 运行对应的参考双端执行成立（`PESCorrEntry.pes129_state` 的形式）。对链的状态和实现的状态都不陈述 |
