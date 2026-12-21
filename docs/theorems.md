@@ -1609,6 +1609,22 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PESStream.pes87` | 四个流式合同成立时 `LimC` 可成立也可不成立 | — |
 | `PESStream.prefixc_l`、`PESStream.pp_pr_on`、`PESStream.pes88_prefix_strict` | 全称 ⇒ 合法域形式；合法域形式足以给出 ES281；反之不成立 | — |
 | `PESStreamMigrate.pes89`、`PESStreamMigrate.pes89_final` | 原组件合同、流式组件合同与其余 4 项 ES 字段（含全称 `PrefixC`）⇒ `E2EContracts` 与 ES-FINAL 的全部四项结论 | 见 PES89 |
+
+## 41. Profile 3.0 P3-III-C2-B（P391–P400）
+
+见 [`p3-v11.md`](p3-v11.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Resp.rrun_srun`、`P3Resp.tryrd_account`、`P3Resp.rd_account` | 读取器执行的字节核算：读出消费的字节加未读字节等于已到达字节 | `RdSuffix` |
+| `P3Resp.rnext_resp`、`P3Resp.stop_silent`、`P3Resp.eof_persist`、`P3Resp.rd_empty_wait` | 读取器生命周期：读出的条件、停止后不再读出、结束标志保持、空缓冲时等待 | `RdOnline`（空输入部分） |
+| `P3Resp.resp_ajinv`、`P3Resp.resp_aconf`、`P3Resp.resp_system` | 写出方与读取器带缓冲组合的联合不变量；读出的响应按顺序与写出的等价，并恰好消费其字节 | `RdOnline`；不含按关闭定界的响应与输入结束 |
+| `P3Resp.rdp_refines`、`P3Resp.online_of_ref` | 读取器精化参考读取器；参考精化加存在性推出 `RdOnline` 两部分 | `RdOnline`、`RdSuffix`；`RdReal` |
+| `P3Resp.online_of_components`、`P3Resp.rounds_of_online` | 空输入不读、前缀稳定与可靠往返推出 `RdOnline`；`RdOnline` 推出可靠往返 | `RdEmpty`、`RdStable`、`RdRoundS` |
+| `P3Resp.ref_needs_real`、`P3Resp.stable_not_necessary` | 只有可靠性推不出 `RdOnline`；前缀稳定不是必要条件 | — |
+| `P3Resp.ef_of_component`、`P3Resp.eref_noempty_iff`、`P3Resp.ef_needs_real` | 提前响应组件推出 `c_ef`；存在性不可去掉 | `ENoEmpty`、`EfReal` |
+| `P3Resp.rfc_system`、`P3Resp.rfc_reads` | RFC 读取器与写出方的非空实例 | `rwok` |
+| `P3Resp.p3_resp_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

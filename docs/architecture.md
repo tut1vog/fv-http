@@ -156,6 +156,7 @@ flowchart TD
 | HAProxy 连接模型 → 后端 Profile（PC） | 已证（有限观察迹包含，域为收到的写都 `qw_ok` 且未因缓冲区满放弃；实现一侧是手写连接模型 `HBStep`，决策步取 `hap_req`） | `PCHap.hap_backend_conforms`、`PCHap.hap_witness`、`PCComp.subst_both_on2`、`PCNginxHap.nginx_hap_conforms` | 只隐藏内核队列（`PCHap.hap_keeps`）；放弃没有 Profile 对应（`PCHap.hap_giveup_unmatched`）；见 [`pc.md`](pc.md) |
 | 任意实现 → 连接模型 → Profile（PC-III） | 已证（四条局部义务充分；不是必要条件） | `PCEvid.evidence_sufficient`、`PCEvid.evidence_to_profile`、`PCEvid.evidence_par`、`PCEvid.evidence_contract`、`PCEvidNginx.ngx_impl_profile`、`PCEvidHap.hap_impl_profile`、`PCEvidNginx.nh_impl_profile` | 真实 C 的义务未完成；`PCEvid.evidence_not_necessary`；清单 `docs/pc-evidence.tsv` 由 `scripts/check-pc-evidence.py` 检查；见 [`pc.md`](pc.md) |
 | 流式组件 Profile → ES 流式合同（P3-III-C2-A） | 已证（充分条件；`PrefixC` 只在合法域；每项都分可靠性与存在性前提） | `P3Stream.stream_mono`、`P3Stream.stream_prefix_legal`、`P3Stream.iv_sound`、`P3Stream.fin_of_validator`、`P3Stream.pipe_safe`、`P3Stream.h2_stream`、`P3Stream.mono_needs_prog`、`P3Stream.confkeep_not_finc` | 四项 ES 合同不是 Profile 的字段，而由翻译器、增量验证器、最终验证器的性质推出；可靠性沿精化继承，存在性不继承，见 [`p3-v10.md`](p3-v10.md) |
+| 响应方向组件 Profile → `RdOnline`、`c_ef`（P3-III-C2-B） | 已证（充分条件；分可靠性与存在性前提；组件性质分解不是必要条件） | `P3Resp.online_of_ref`、`P3Resp.online_of_components`、`P3Resp.resp_system`、`P3Resp.ef_of_component`、`P3Resp.ref_needs_real`、`P3Resp.stable_not_necessary`、`P3Resp.rfc_system` | `RdOnline` 与 `c_ef` 不是 Profile 的字段，而由读取器、提前响应组件的性质推出；系统结论不含按关闭定界的响应，见 [`p3-v11.md`](p3-v11.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

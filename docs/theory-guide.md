@@ -111,6 +111,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 组件与端口 | `PCComp.PSync`、`PCComp.NStep`、`PCComp.BStep`、`PCComp.subst_both_on` | 组件之间只在端口上同步（发送与同一消息的接收）；一个组件的实现模拟它自己的 Profile，就能在任何组合里替换它 |
 | 实现证据 | `PCEvid.Evidence`、`PCEvid.InitCorr`、`PCEvid.InternalPres`、`PCEvid.ObsStepSim`、`PCEvid.EnvBack` | 投影、事件标签、不变式与环境四样东西加四条局部义务，推出实现符合连接模型；最终的符合性是定理，不是义务 |
 | P3 流式组件 | `P3Stream.tin`、`P3Stream.vd`、`P3Stream.TrRef`、`P3Stream.VRef`、`P3Stream.TSound`、`P3Stream.TProg`、`P3Stream.ConfKeep`、`P3Stream.FinReal` | 流式翻译器每步输出新增字节；可靠性说已产生的行为由函数描述，存在性说函数描述的行为都有执行；增量验证器的裁决分继续、接受、拒绝、最终确认 |
+| P3 响应组件 | `P3Resp.rin`、`P3Resp.rout`、`P3Resp.RdP`、`P3Resp.WrP`、`P3Resp.RdRef`、`P3Resp.FrameOK`、`P3Resp.RdReal`、`P3Resp.ERef` | 响应读取器显式保存请求上下文，每次读出报告消费的字节数；参考读取器只在读出与某个完整写出一致时读出；存在性说 `rd` 的成功都由读取器实现 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -276,6 +277,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 10. [`p3-v8.md`](p3-v8.md)：P3-III-C1-B 阶段报告。P371 是审计，P372–P374 是联合不变量接口，P376 是组合定理，P377 是特例，P378 是编解码器实例，P379 是前提的必要性，P380 是汇总与适用范围。
 11. [`p3-v9.md`](p3-v9.md)：P3-III-D1 阶段报告。A01 是同步假设的审计，A02 是带缓冲组合，A03–A04 是异步联合不变量接口与同步特例，A06 是组合定理，A07 是编解码器实例，A09 是前提的必要性，A10 是汇总与适用范围。
 12. [`p3-v10.md`](p3-v10.md)：P3-III-C2-A 阶段报告。开头的表给出四项 ES 流式合同各自的可靠性前提、存在性前提与适用域；P381 是审计，P383–P385 是翻译器，P386–P387 是验证器，P388 是流水线上的联合不变量，P389 是 HTTP 实例与反例，P390 是汇总。
+13. [`p3-v11.md`](p3-v11.md)：P3-III-C2-B 阶段报告。开头的表给出 `RdOnline` 与 `c_ef` 的组件层前提；P391 是审计（含 `kp`），P392–P395 是读取器、写出方、核算与生命周期，P396 是写出方与读取器的联合不变量，P397 是 `RdOnline` 的推导，P398 是提前响应，P399 是 RFC 实例，P400 是汇总。
 11. [`pes-v8.md`](pes-v8.md)：PES-III-C1-B。PES71、PES72 是量化范围与三种输入域，PES73–PES75 是受限域合同的迁移及其与原合同的关系，PES74 含 ES 响应成帧的受限域版本，PES76、PES77 是四层观察与复合，PES78 是联合不变量，PES79 是合成验证。代码在 `theories/PESDomain.v`、`theories/PESJointInv.v`。
 12. [`pes-v9.md`](pes-v9.md)：PES-III-C2-A。PES81、PES82 是四个流式合同的量化范围与组件投影，PES83–PES86 是由组件推出的四个字段（`c_prefix` 只在合法域上），PES87 是 `c_lim` 的独立性，PES88 是合法域、可达域与全称合同的关系，PES89 是扩展的合同入口，PES90 是更新的来源矩阵。代码在 `theories/PESStream.v`、`theories/PESStreamMigrate.v`。
 <!-- END entry guide-paths -->
