@@ -132,6 +132,8 @@ flowchart TD
 | Profile 实现契约 → ES350 合同记录 | 已证 4/16 项；其余 12 项为组合、执行、环境或 UNKNOWN | `PESContracts.pes06_contracts`、`PESH1.pes_faith`、`PESH1.pes_stab` | 后端请求读取器的四项合同由 Profile 推出，编解码、响应方向、流式翻译与验证的合同不能由现有 Profile 推出，见 [`pes-v1.md`](pes-v1.md) PES06 |
 | Profile v1、v2 → Profile 3.0（P3-I） | 已证（固定观察域） | `P3Embed.of_parser_obs`、`P3Embed.iota2_empty`、`P3Embed.obseq_reader`、`P3Embed.ext_contract_conn`、`P3Embed.p3_strict`、`P3Core.stateless_iff` | 嵌入保持单次读取、接受语言与完整到达字节串上的连接观察，对有进展的读取器是单射；P3 在连接级观察上严格更强，在单次读取观察上不更强（`P3Core.first_obs_collapse`），见 [`p3-v1.md`](p3-v1.md) |
 | P3 对象之间的行为精化（P3-II-A） | 已证（安全方向）；普通前向模拟不足 | `P3Refine.vissim_pobsLe`、`P3Refine.vissim_iff_det`、`P3Refine.fwdsim_not_obsLe`、`P3Refine.obsLe_not_pobsLe`、`P3RefineH.ext_contract_tle` | 保持事件的模拟（`INVEvent.ObsFwdSim` 的实例）推出前缀与完整观察包含，抽象对象确定时等价；v2 的精化在 P3 中保持在 `TLe` 层次，见 [`p3-v2.md`](p3-v2.md) |
+| P3 完整输入观察 → 增量观察（P3-II-B） | 已证：单向无条件，`IStable` 下等价；反例说明条件不能去掉 | `P3Inc.inc_complete`、`P3Inc.inc_iff`、`P3Inc.seg_dep`、`P3Inc.istable_necessary` | 增量观察是完整输入观察的保守扩展；对读取器 `IStable` 就是 `ParserSpace.Stable`，见 [`p3-v3.md`](p3-v3.md) |
+| P3 增量语义 ↔ `ImplLifecycle.lstep`（P3-II-B） | 已证：未结束状态双向一致；结束状态是子集 | `P3LifeBridge.inc_to_life`、`P3LifeBridge.life_to_inc`、`P3LifeBridge.life_ended_iff`、`P3LifeBridge.life_eof_early` | `lstep` 允许任何时刻输入结束，增量语义只在读取器等待时结束，见 [`p3-v3.md`](p3-v3.md) P329 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

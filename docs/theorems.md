@@ -1294,6 +1294,24 @@ AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条
 | `P3RefineH.contract_not_obsLe` | 反例：v1 契约不推出观察包含 | — |
 | `P3RefineH.ext_contract_tle`、`P3RefineH.obsLeBy_tle_trans` | v2 扩展契约推出 `ObsLeBy TLe`，后者是预序 | 残差读取器良构、相容 |
 | `P3RefineH.p3_iia_baseline` | 以上结论的汇总 | — |
+
+## 29. Profile 3.0 P3-II-B（P321–P330）
+
+见 [`p3-v3.md`](p3-v3.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Inc.inc_complete`、`P3Inc.inc_pcomplete` | 完整输入（前缀）观察的视图是任意分段上的增量（前缀）观察 | — |
+| `P3Inc.inc_sound`、`P3Inc.inc_psound` | 增量（前缀）观察是完整输入（前缀）观察的视图 | `IStable` |
+| `P3Inc.inc_iff`、`P3Inc.seg_indep` | 增量观察等于完整输入观察，与分段无关 | `IStable` |
+| `P3Inc.seg_dep` | 反例：一个读取器在两种分段上观察不同，其中一个不是完整输入观察 | — |
+| `P3Inc.istable_necessary` | 所有分段的前缀包含推出接受与拒绝在追加后保持视图 | 嵌入读取器 |
+| `P3Inc.stable_istable`、`P3Inc.istable_stable`、`P3Inc.wellformed_inc` | 读取器的 `IStable` 等价于 `ParserSpace.Stable`；v2 良构读取器满足 `IStable` 与 `ISuffix` | — |
+| `P3Inc.accounted_inv`、`P3Inc.ended_unread`、`P3Inc.ended_incomplete` | 字节核算是不变式；结束时缓冲区是未读后缀，非空即不完整输入 | `ISuffix` |
+| `P3Inc.wait_only`、`P3Inc.irun_terminal` | 只能等待时唯一的步骤是收字节或结束；终止状态由最后的输出决定 | — |
+| `P3LifeBridge.inc_to_life`、`P3LifeBridge.life_to_inc` | 增量路径与未结束的 `lstep` 可达状态一一对应 | 嵌入读取器 |
+| `P3LifeBridge.life_ended_iff`、`P3LifeBridge.life_eof_early` | 结束的 `lstep` 状态被增量语义到达当且仅当读取器等待；反例：`lstep` 可在读取器拒绝处结束 | — |
+| `P3Inc.p3_iib_baseline`、`P3LifeBridge.p3_life_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
