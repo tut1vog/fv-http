@@ -11,3 +11,5 @@ check-ev:
 check-ar:
 	python3 scripts/ar-check.py --report
 	python3 scripts/test_ar_check.py
+	python3 scripts/ar-graph.py check
+	python3 scripts/test_ar_graph.py

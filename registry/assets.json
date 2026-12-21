@@ -1,6 +1,6 @@
 {
- "schema": "ar-schema/1",
- "as_of": "e704f37",
+ "schema": "ar-schema/2",
+ "as_of": "88e553a",
  "machine_evidence": "registry/evidence/ar-local.json",
  "entries": [
   {
@@ -16,7 +16,7 @@
     "module_path": "Main"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "bd7c639223e898dbcfb5e6acba29874c7a9e5b44a02a24a6aedd90c79158ca1d"
    },
    "statement": {
@@ -93,7 +93,10 @@
     {
      "class": "EXTERNAL_EVIDENCE",
      "form": "SCOPE",
-     "text": "Allowed 忠实于 RFC 9112：ABNF 与机械抽取文法等价、RFC 示例、生成报文与 HTTP Garden 对照（docs/validation.md），规约覆盖面只到已形式化片段"
+     "text": "Allowed 忠实于 RFC 9112：ABNF 与机械抽取文法等价、RFC 示例、生成报文与 HTTP Garden 对照（docs/validation.md），规约覆盖面只到已形式化片段",
+     "ref": [
+      "A:RFC-FIDELITY"
+     ]
     }
    ],
    "computability": {
@@ -136,7 +139,7 @@
     "module_path": "Ambiguity"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "ae14036cab4ff1550447cd6d1527acb0c9e2fa1daf90219c7d91f5ffade274f6"
    },
    "statement": {
@@ -227,7 +230,10 @@
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "OBLIGATION",
-     "text": "用于真实接收方时，需要其在被比较输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9，evidence/ev/theorems.json 的 coverage_premise）"
+     "text": "用于真实接收方时，需要其在被比较输入上的读法等于某个 RFC profile 的 Req 读法（外部义务 O9，evidence/ev/theorems.json 的 coverage_premise）",
+     "ref": [
+      "A:O9"
+     ]
     }
    ],
    "computability": {
@@ -307,7 +313,7 @@
     "module_path": "H1Ser"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "27ef0b001fb4033fe70096fc135c66d8e2fe8da9e5e9a210acb47672eb18a7bc"
    },
    "statement": {
@@ -418,7 +424,7 @@
     "module_path": "Exec"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "2aad3a68e71747e9b7eddbedf0f762a0a00829af1ee76a1c67d2c32ad9b067bb"
    },
    "statement": {
@@ -477,7 +483,10 @@
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "SCOPE",
-     "text": "抽取到 OCaml 后作为参考解析器运行时，OCaml 抽取与运行时属于可信基（docs/assurance.md 第 4 节）"
+     "text": "抽取到 OCaml 后作为参考解析器运行时，OCaml 抽取与运行时属于可信基（docs/assurance.md 第 4 节）",
+     "ref": [
+      "A:EXTRACTION-TCB"
+     ]
     }
    ],
    "computability": {
@@ -504,7 +513,7 @@
     "module_path": "ProfileV1"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "081dd1c45a0b12a8d80e654f90a9855800287c2f0de2746ae723bec0ac28a3d9"
    },
    "statement": {
@@ -592,7 +601,7 @@
     "module_path": "Candidates"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "6a4b605327bc78ad6e780ff85c92ec26a495b5a7eb55f11ec7f1c5547bd42644",
     "printed_sha256": "c628a5ad874aa2b1f2969f069bb4ea9c5993e69e81434f00899255a4743d03fd"
    },
@@ -707,7 +716,7 @@
     "module_path": "SDSpec"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "6e2384e525330308977d32fee5e93c2a41cba446141ca8aebaff102d260408e1"
    },
    "statement": {
@@ -796,7 +805,10 @@
     {
      "class": "EXTERNAL_EVIDENCE",
      "form": "SCOPE",
-     "text": "「K3 就是走私」属规范层：写方意图可观察（A1），外部证据的编码与归约是人工的（docs/assurance.md 第 4 节）"
+     "text": "「K3 就是走私」属规范层：写方意图可观察（A1），外部证据的编码与归约是人工的（docs/assurance.md 第 4 节）",
+     "ref": [
+      "A:K3-IS-SMUGGLING"
+     ]
     }
    ],
    "computability": {
@@ -828,7 +840,7 @@
     "module_path": "SDCore"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "ce5866c7c7765c59069a36b25a45847b0fbadc6c342502fd8f1335d6dea69a54",
     "printed_sha256": "ba129e100874a64d893db01d33741bfafd700f993ac7188066a3b6a9b43ce8c5"
    },
@@ -917,7 +929,7 @@
     "module_path": "SDBridge"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "347c36f01113b787ba682c099084e2114011973d729e1fd776e2a8b90ca4334b"
    },
    "statement": {
@@ -1013,7 +1025,7 @@
     "module_path": "BodyDev"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "c4ee271bb442500cf86f75d29273f229ab2842dcff66a6385f78dbc7f1944125"
    },
    "statement": {
@@ -1115,7 +1127,7 @@
     "module_path": "Kettle"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "1017792f2b50c8c1caedb5677d993e8e6d9cc93e5e32d8feea5c9d4f1d468ac3"
    },
    "statement": {
@@ -1225,7 +1237,7 @@
     "module_path": "DAExternal"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "b5511639c89d1314a2b1069204a84462426f806a566f9d5e3fdb43098beb1d75",
     "printed_sha256": "00e93ed9869eedf54a177b2a68f6c49b07595426a81ec43f3f88f3d7f2c5fa4f"
    },
@@ -1338,7 +1350,7 @@
     "module_path": "DACompare"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "1eb6bd6304f4479bbf560f4e725b1d1dab3c6139b41f70aafe0a8f915daf477f"
    },
    "statement": {
@@ -1420,7 +1432,7 @@
     "module_path": "ESSim"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "5dc75185aac0537e3e26e7acce1f458652e1656305cfe8b48d2105aeb5ec5934",
     "printed_sha256": "98188f53e18c73e62484714ffaeee7326e93e14ffcb106d62388cc930fd8b198"
    },
@@ -1532,7 +1544,7 @@
     "module_path": "ESAbort"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "59e134b498b9caa62c579ae5729099cc07b108361e54e3d6d30d16c1ddb4db40",
     "printed_sha256": "38b81d788fb54907bb9ae27b35a28de71bbff95510c6649bedb5e1521bcfc263"
    },
@@ -1645,7 +1657,7 @@
     "module_path": "INVCore"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "08e0b94049df2c19da90bc0848215741fae296df18a60febcb2d15d7ee080a68",
     "printed_sha256": "7de3db4322ddbab214b9e4ccd42b19240554d0791741ce0d0b7bb64262919fa6"
    },
@@ -1737,7 +1749,7 @@
     "module_path": "PFDual"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "baa215c80d16c0bfc8264b1389c3111f4c33ea7e8c338c2aa1e6083f06d507a9"
    },
    "statement": {
@@ -1818,7 +1830,7 @@
     "module_path": "ILCore"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "b21ce7d4d1b2486ea7133acdf25e0a57353b743b9bef5dfbc88bb87a228cbd0c"
    },
    "statement": {
@@ -1924,7 +1936,7 @@
     "module_path": "ILSD"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "7fa516874d95488647d156c7aec86c6dd32964d59eafc9adf0d201495e47025c"
    },
    "statement": {
@@ -2040,7 +2052,7 @@
     "module_path": "IPPreserve"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "6dab13ddeab5b8ca965bf0eb1692433f817c26578aadfa585ee27db139de76f7",
     "printed_sha256": "e602354debc81fab487fb8b98841a2aef79caf1fedc1af3c430e95f0fa32653d"
    },
@@ -2134,7 +2146,7 @@
     "module_path": "IPLinearBridge"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "74cf6170bf2e3309d765a873486dab7d908065a40679ea9464cb602293dba7cb",
     "printed_sha256": "32545c0366d255b221b665f9e194999831875d3d217200841bf91d2c99674b72"
    },
@@ -2255,7 +2267,7 @@
     "module_path": "PSCompose"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "c3c5990d64b2f6adf249ce5c8b5248a07c7d2cb916f01c1e9e35a1644cb1b1e7"
    },
    "statement": {
@@ -2373,7 +2385,7 @@
     "module_path": "PSIdent"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "6987bb7a658f3f8831fd5eee011f83b22959874bb1ee4c9216302976c28dd788"
    },
    "statement": {
@@ -2487,7 +2499,7 @@
     "module_path": "ExpectTiming"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "b90f1a78a7c9fc7041d2bc8b1ea5457da1a74b5973c989c413286601d7d5fa72"
    },
    "statement": {
@@ -2569,7 +2581,10 @@
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "SCOPE",
-     "text": "Pingora 0.9.1 模型只有读请求与写上游，不含会话复用、排空与缓存路径（remediation.json RM-PG-01 R3 = NONE）"
+     "text": "Pingora 0.9.1 模型只有读请求与写上游，不含会话复用、排空与缓存路径（remediation.json RM-PG-01 R3 = NONE）",
+     "ref": [
+      "A:PINGORA-SCOPE"
+     ]
     }
    ],
    "computability": {
@@ -2619,7 +2634,7 @@
     "module_path": "InstH1"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "0c948cd3ea61a82f465caa21145779396e76efa1a8f8fc2a3a449265a9572c6c",
     "printed_sha256": "80a833f2f844373af2dfc8d79c50019bed95516c771ab22f914dec855c9ed74e"
    },
@@ -2732,7 +2747,7 @@
     "module_path": "ApachePair"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "d1ba82b1c172d8dd3f3c68d7c223422894dd8a3555c0a2c8b7cfd76d57a3b8c5"
    },
    "statement": {
@@ -2815,7 +2830,10 @@
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "SCOPE",
-     "text": "真实 Apache 写出器属于 ap_front：只读源码（legacy 清单 external 列：writer L1）"
+     "text": "真实 Apache 写出器属于 ap_front：只读源码（legacy 清单 external 列：writer L1）",
+     "ref": [
+      "A:AP-WRITER-CLASS"
+     ]
     }
    ],
    "computability": {
@@ -2856,7 +2874,7 @@
     "module_path": "NgxReqLine"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "0f2243e98fc785c5908b86d05624fb5bebdce8e0898109d84de9464a8dab4313"
    },
    "statement": {
@@ -2947,7 +2965,7 @@
     "module_path": "BridgeReqLine"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "0e17faa55c808c54fdcd2164515dd4edeb61cf2c230bf19623027f4a4b9bbcfb"
    },
    "statement": {
@@ -3010,12 +3028,18 @@
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "SCOPE",
-     "text": "model/ 的 Spec 纯函数 parse 是 VST 证明中 C 函数计算的函数；连接经共享源文件，不是同一证明项（implementation-2.json R3b）"
+     "text": "model/ 的 Spec 纯函数 parse 是 VST 证明中 C 函数计算的函数；连接经共享源文件，不是同一证明项（implementation-2.json R3b）",
+     "ref": [
+      "A:NGX-BRIDGE-SHARED-SOURCE"
+     ]
     },
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "SCOPE",
-     "text": "统一 shim 布局与真实 nginx 结构体的对应（UL）"
+     "text": "统一 shim 布局与真实 nginx 结构体的对应（UL）",
+     "ref": [
+      "A:NGX-SHIM-LAYOUT"
+     ]
     }
    ],
    "computability": {
@@ -3066,7 +3090,7 @@
     "module_path": "ImplSecure"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "7fb5f64e58e574f44eb0afff2205e07ba4a80aef019f5b223762ecb3ff1d1c93",
     "printed_sha256": "6dc8ab1d02b858ad6dc24cf365e6bcf71042be7ac1239936efd5b2a470dc2544"
    },
@@ -3219,7 +3243,7 @@
     "build": "implementations/nginx/tools/build-unit.sh（VST 工具链）"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "e072930d26eb1de0f28379eff12509e7eef26735b545c19601bcd626250d0c64"
    },
    "statement": {
@@ -3246,15 +3270,49 @@
      "evidence": [
       {
        "kind": "ci-run",
-       "url": "https://github.com/tut1vog/fv-http/actions/runs/50682948350/job/156393054984",
-       "commit": "7bcb4c5",
-       "note": "nginx-unit (ngx_http_parse_request_line-proof-1.31.10) 在 main 上成功；7bcb4c5 到 as_of 之间该单元与 model/ 没有改动（git diff 为空）"
-      },
-      {
-       "kind": "ci-run",
-       "url": "https://github.com/tut1vog/fv-http/actions/runs/50718039680/job/156504324477",
-       "commit": "858f331",
-       "note": "nginx-vst 汇总作业成功（按指纹复用已验证结果，docs/ci.md）"
+       "verification": "CI_VERIFIED",
+       "job_id": 156531833059,
+       "job": "nginx-unit (ngx_http_parse_request_line-proof-1.31.10)",
+       "commit": "88e553a",
+       "url": "https://github.com/tut1vog/fv-http/actions/runs/50726423741/job/156531833059",
+       "conclusion": "success",
+       "object": [
+        "implementations/nginx/Makefile",
+        "implementations/nginx/clight/_shared/ngx_http_shim.h",
+        "implementations/nginx/clight/_shared/ngx_http_shim_env.c",
+        "implementations/nginx/clight/ngx_http_parse_request_line-proof-1.31.10/ngx_http_parse_request_line.c",
+        "implementations/nginx/clight/ngx_http_process_request_line-proof/ngx_http_process_request_line.c",
+        "implementations/nginx/model/SpecHost.v",
+        "implementations/nginx/model/SpecProcessLine.v",
+        "implementations/nginx/model/SpecProcessLineMove.v",
+        "implementations/nginx/model/SpecProcessLineOk.v",
+        "implementations/nginx/model/SpecRequestLine.v",
+        "implementations/nginx/model/SpecRequestLineProps.v",
+        "implementations/nginx/proofs/_shared/SatMem.v",
+        "implementations/nginx/proofs/_shared/SatPre.v",
+        "implementations/nginx/proofs/_shared/ShimEnv.v",
+        "implementations/nginx/proofs/_shared/VerifLib.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/SatParseLine.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_a.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_b.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_c.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_d.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_defs.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_m.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_m1.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_m2.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_m3.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line_split.v",
+        "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/result.json",
+        "implementations/nginx/proofs/ngx_http_process_request_line-proof/LinkReqLine.v",
+        "implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_defs.v",
+        "implementations/nginx/tools/audit.py",
+        "implementations/nginx/tools/build-unit.sh",
+        "implementations/nginx/tools/nginx-src.sh",
+        "implementations/nginx/tools/nginx-src.sha256"
+       ],
+       "note": "该单元的 VST 构建（nginx-unit 作业）；对象为 units.tsv 为该单元列出的文件与构建工具，内容与当前一致时为 FRESH"
       }
      ]
     },
@@ -3273,17 +3331,27 @@
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "SCOPE",
-     "text": "Gprog 中的被调理想合同作为假设（implementation-2.json IA2-L3：67 个，41 个没有任何证明）"
+     "text": "Gprog 中的被调理想合同作为假设（implementation-2.json IA2-L3：67 个，41 个没有任何证明）",
+     "ref": [
+      "A:NGX-CALLEE-CONTRACTS"
+     ]
     },
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "SCOPE",
-     "text": "CompCert Clight 语义与 clightgen；arm64-macosx 配置与 x86_64 Linux 部署的 ABI 对应未论证（R3c）"
+     "text": "CompCert Clight 语义与 clightgen；arm64-macosx 配置与 x86_64 Linux 部署的 ABI 对应未论证（R3c）",
+     "ref": [
+      "A:COMPCERT-ABI"
+     ]
     },
     {
      "class": "IMPL_CORRESPONDENCE",
      "form": "SCOPE",
-     "text": "C 是 nginx 1.31.10 源文件经统一 shim 的版本（tools/nginx-src.sha256 只核对三个源文件）"
+     "text": "C 是 nginx 1.31.10 的 ngx_http_parse_request_line 经统一 shim 的手写副本：单元 result.json 记有上游 ngx_http_parse.c 的 sha256，副本与原函数的一致只有差分测试（implementation-2.json R3b、R3c）",
+     "ref": [
+      "A:NGX-SHIM-LAYOUT",
+      "A:NGX-SOURCE-VERSION"
+     ]
     }
    ],
    "computability": {
@@ -3333,7 +3401,7 @@
     "module_path": "E2E"
    },
    "version": {
-    "as_of": "e704f37",
+    "as_of": "88e553a",
     "statement_sha256": "718d12e18635291ba27cd6c83863bd9f2b1b69c819d151a6641e5506e7a5cdc7",
     "printed_sha256": "a23ac3601e58918182564a61a3d65f1ce2706ea08b44d78437ff9ae5746fc3cd"
    },

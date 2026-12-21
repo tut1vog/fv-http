@@ -25,7 +25,11 @@ def setup():
         os.makedirs(os.path.join(d, x))
         for f in os.listdir(os.path.join(ROOT, x)):
             os.symlink(os.path.join(ROOT, x, f), os.path.join(d, x, f))
-    os.symlink(os.path.join(ROOT, "implementations", "nginx", "proofs"), os.path.join(d, "implementations", "nginx", "proofs"))
+    for x in ("proofs", "clight", "tools", "Makefile", "units.tsv"):
+        os.symlink(os.path.join(ROOT, "implementations", "nginx", x), os.path.join(d, "implementations", "nginx", x))
+    # inputs of the freshness fingerprints (AR-F02)
+    os.symlink(os.path.join(ROOT, "flake.lock"), os.path.join(d, "flake.lock"))
+    os.symlink(os.path.join(ROOT, "common"), os.path.join(d, "common"))
     return d
 
 
@@ -75,6 +79,45 @@ def replace_source(rel, old, new):
         with open(p, "w", encoding="utf-8") as f:
             f.write(t.replace(old, new, 1))
     return apply
+
+
+def mutate_ci(fn):
+    def apply(d):
+        ci = load(d, "registry/evidence/ci-runs.json")
+        fn(ci)
+        save(d, ci, "registry/evidence/ci-runs.json")
+    return apply
+
+
+def ci_ref(reg, i=0):
+    return entry(reg, "AR-IMPL-0004")["proof_status"]["compile"]["evidence"][i]
+
+
+def all_ci_refs(fn):
+    def apply(reg):
+        for r in entry(reg, "AR-IMPL-0004")["proof_status"]["compile"]["evidence"]:
+            fn(r)
+    return apply
+
+
+def other_unit_job(d):
+    """Cite, for the request-line unit, a successful job that checked another unit."""
+    ci = load(d, "registry/evidence/ci-runs.json")
+    rec = copy.deepcopy(ci["runs"][0])
+    rec.update(job_id=1, job="nginx-unit (ngx_http_validate_host-proof)",
+               url="https://github.com/tut1vog/fv-http/actions/runs/1/job/1")
+    rec["object"] = {"paths": ["implementations/nginx/proofs/ngx_http_validate_host-proof"], "content_sha256": "0", "files": []}
+    ci["runs"].append(rec)
+    save(d, ci, "registry/evidence/ci-runs.json")
+    reg = load(d)
+    for r in entry(reg, "AR-IMPL-0004")["proof_status"]["compile"]["evidence"]:
+        r.update(job_id=1, job=rec["job"], url=rec["url"], commit=rec["commit"][:7], object=rec["object"]["paths"])
+    save(d, reg)
+
+
+def stale_ci_object(ci):
+    for r in ci["runs"]:
+        r["object"]["files"][0][1] = "0" * 64
 
 
 def raw(text):
@@ -142,11 +185,11 @@ CASES = [
     ("snapshot commit", mutate_registry(set_("AR-SD-0001", ["version", "as_of"], "1234567")), "is not the registry snapshot"),
     ("source status not the source's", mutate_registry(set_("AR-SD-0001", ["proof_status", "source", "status"], "DEFINED")), "the source shows QED"),
     ("Qed taken as compiled", mutate_registry(set_("AR-SD-0001", ["proof_status", "compile"],
-        {"status": "PASSED", "evidence": [{"kind": "doc", "path": "theories/SDSpec.v", "note": "ends with Qed"}]})), "needs machine evidence"),
+        {"status": "PASSED", "evidence": [{"kind": "doc", "path": "theories/SDSpec.v", "note": "ends with Qed"}]})), "PASSED needs verified, FRESH machine evidence"),
     ("audit script taken as assumption audit", mutate_registry(set_("AR-SD-0001", ["proof_status", "assumptions"],
-        {"status": "CLOSED", "evidence": [{"kind": "script", "script": "scripts/check-sd.sh"}]})), "needs machine evidence"),
+        {"status": "CLOSED", "evidence": [{"kind": "script", "script": "scripts/check-sd.sh"}]})), "CLOSED needs verified, FRESH machine evidence"),
     ("kernel check claimed without rocqchk", mutate_registry(set_("AR-IMPL-0004", ["proof_status", "kernel"],
-        {"status": "CHECKED", "evidence": [{"kind": "ci-run", "url": "https://github.com/tut1vog/fv-http/actions/runs/1", "commit": "abcdef0"}]})), "CHECKED needs machine evidence (ar-local)"),
+        {"status": "CHECKED", "evidence": [{"kind": "ci-run", "url": "https://github.com/tut1vog/fv-http/actions/runs/1", "commit": "abcdef0"}]})), "CHECKED needs verified, FRESH machine evidence (ar-local)"),
     ("assumptions claimed for an unbuilt unit", mutate_registry(set_("AR-IMPL-0004", ["proof_status", "assumptions"],
         {"status": "CLOSED", "evidence": [{"kind": "ar-local", "path": "registry/evidence/ar-local.json"}]})), "is not what registry/evidence/ar-local.json records"),
     ("invented axiom", mutate_registry(set_("AR-SD-0001", ["proof_status", "assumptions"],
@@ -191,6 +234,27 @@ CASES = [
         {"assumptions": "axioms", "axioms": ["Classical_Prop.classic"]})), "CLOSED is not what registry/evidence/ar-local.json records"),
     ("machine evidence: rocqchk failed", mutate_evidence(lambda ev: ev["rocqchk"].__setitem__("ok", False)), "CHECKED is not what"),
     ("source: proof admitted", replace_source("theories/Kettle.v", "rest = [] /\\ req_body r = w_prefix.\nProof.", "rest = [] /\\ req_body r = w_prefix.\nAdmitted.\nLemma ar_dummy : True.\nProof."), "the source shows ADMITTED"),
+    # AR-F01: CI evidence bound to the status it supports
+    ("CI: status reversed on the same job", mutate_registry(set_("AR-IMPL-0004", ["proof_status", "compile", "status"], "FAILED")), "concluded 'success', which does not give FAILED"),
+    ("CI: record says failure, status says PASSED", lambda d: (mutate_ci(lambda ci: [r.__setitem__("conclusion", "failure") for r in ci["runs"]])(d),
+                                                            mutate_registry(all_ci_refs(lambda r: r.__setitem__("conclusion", "failure")))(d)), "concluded 'failure', which does not give PASSED"),
+    ("CI: citation claims another conclusion", mutate_registry(lambda r: ci_ref(r).__setitem__("conclusion", "failure")), "conclusion is 'success' in the record"),
+    ("CI: commit mismatch", mutate_registry(lambda r: ci_ref(r).__setitem__("commit", "0000000")), "in the record, citation says 0000000"),
+    ("CI: job mismatch", mutate_registry(lambda r: ci_ref(r).__setitem__("job", "nginx-unit (ngx_http_parse_chunked-proof)")), "in the record, citation says 'nginx-unit (ngx_http_parse_chunked-proof)'"),
+    ("CI: job of another unit", other_unit_job, "not implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line.v"),
+    ("CI: verified object misstated", mutate_registry(lambda r: ci_ref(r).__setitem__("object", ["implementations/nginx/proofs"])), "object must be the recorded job's object"),
+    ("CI: job not recorded", mutate_registry(lambda r: ci_ref(r).__setitem__("job_id", 42)), "job 42 is not recorded"),
+    ("CI: bare references only", mutate_registry(all_ci_refs(lambda r: r.__setitem__("verification", "CI_REFERENCED"))), "a bare CI reference is not evidence of it"),
+    ("CI: verification missing", mutate_registry(lambda r: ci_ref(r).pop("verification")), "is not one of ci_verification"),
+    ("CI: checked content changed since (STALE)", mutate_ci(stale_ci_object), "PASSED needs verified, FRESH machine evidence"),
+    ("CI: a file added to the checked object since (STALE)", mutate_ci(lambda ci: [r["object"]["files"].pop() for r in ci["runs"]]), "PASSED needs verified, FRESH machine evidence"),
+    # AR-F02: freshness of the local machine evidence
+    ("local evidence: fingerprint of other sources (STALE)", mutate_evidence(lambda ev: ev["entries"]["FvHttp.Ambiguity.req_unique"]["deps"].__setitem__("inputs_fingerprint", "0" * 64)), "req_unique is STALE"),
+    ("local evidence: no inputs recorded (UNKNOWN)", mutate_evidence(lambda ev: ev["entries"]["FvHttp.Ambiguity.req_unique"].pop("deps")), "req_unique is UNKNOWN"),
+    ("local evidence: a dependency's source changed (STALE)", replace_source("theories/Spec.v", "Inductive Req", "(* edited *)\nInductive Req"), "req_unique is STALE"),
+    # AR13: explicit premises
+    ("type class item without its binder", mutate_registry(lambda r: entry(r, "AR-HTTP-0002")["trust"].append({"class": "MODEL_ASSUMPTION", "form": "TYPECLASS", "text": "x"})), "names no premise"),
+    ("trust ref that is not an assumption id", mutate_registry(set_("AR-HTTP-0002", ["trust", 2, "ref"], ["X:RFC9112"])), "must be a non-empty list of assumption ids"),
     ("source: statement weakened", replace_source("theories/Ambiguity.v", "req_sim r1 r2 /\\ rest1 = rest2", "rest1 = rest2"), "differs from the source"),
 ]
 
