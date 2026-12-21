@@ -8,7 +8,9 @@ MT-I 不证明这个命题，只把命题中的每个数学对象写成 Rocq 定
 
 本阶段新增 `theories/MTUniverse.v`、`MTSemantics.v`、`MTObservation.v`、`MTContext.v`、`MTCriterion.v`、`MTExpressiveness.v`、`MTAdequacy.v`、`MTDecision.v`、`MTCentral.v`（以上九个是**基础文件**），`MTNonVacuity.v`、`MTToy.v`、`MTBridge.v`（实例与桥接），`scripts/check-mt.sh`、`scripts/mt-indep.py` 与本文。**不修改任何冻结定义**：SD v1.0、Profile v1/v2、P3、PES、PC、DA 的文件都没有改动；没有新的全局公理，经典原则只作为定理前提出现（`PFLogic.LEM`、`PFLogic.DNE`、`MTExpressiveness.ChoiceFor`）。
 
-**范围。** 文中的「实现」是研究域中的数学对象，不是任何真实软件；有限实例 `MTToy` 与反例都是合成模型（证据等级 E1），不说明任何产品的行为。
+**范围。** 文中的「实现」是研究域中的数学对象，不是任何真实软件；合成实例 `MTToy` 与反例都是合成模型（证据等级 E1），不说明任何产品的行为。
+
+**MT-I 复审更正（见 [`mt-v2.md`](mt-v2.md)）。** (1) `CentralQuestion` 是语义命题：把判决放进代码的**类型**（依赖对，NV6b）时，它恰好等价于「每个合法实现组合安全或不安全」，排中律推出它对一切研究域成立（`MTSemanticStrength.cq_iff_logical`、`MTSemanticStrength.lem_central`），反之亦然（`MTSemanticStrength.central_all_iff_lem`）。下文第 4 条「实质在 Decidable」应读作：在语义命题中，Decidable 也可被 NV6b 满足；实质在有效版本 `MTEffective.EffectiveCQ`。(2) `EffExpressive` 改名为 `MTExpressiveness.FunctionalExpressive`，新增第三层 `MTExpressiveness.EffectiveExpressive`。(3) `MTToy` 不是有限实例：`buf : nat`，组件与消息列表任意长；它说明的是无限研究域中每个具体输入只有一条执行、可有效枚举，且有统一判定过程。(4) `MTDecision.count_not_finite` 是一个单状态循环的无穷轨迹集合，不是无限状态空间。
 
 ## 本阶段结论
 
@@ -17,7 +19,7 @@ MT-I 不证明这个命题，只把命题中的每个数学对象写成 Rocq 定
 3. **三个性质合起来才给出系统级结论。** 可表达性与充分性推出：研究域中任意合法的实现组合，其独立标准下的安全性等于某个 Profile 组合的 SD 安全性（`MTCentral.central_system`）；再加有效转换、组合编码与判定过程，得到实现组合的判定过程（`MTCentral.impl_decision`）。
 4. **语义性质单独看总能被退化地满足。** 研究域自身的实现作为 Profile 空间、直接读取标准的 oracle 定义，对每个研究域都满足 Expressive 与 Adequate（`MTCentral.id_expressive_adequate`）。所以命题的实质在 Decidable，以及「SD 独立于标准写出」「Profile 空间有有效表示」这两条构造约束上。后两者不是外延性质（`MTCriterion.ext_cannot_separate`、`MTNonVacuity.nv6_blocked`），由源码审计检查。
 5. **退化情况全部有见证。** NV1–NV7 各有定理（MT09）；研究域层面的标准非平凡性 `MTUniverse.CritNonTrivial` 一次排除 NV1–NV5（`MTNonVacuity.nontrivial_excludes`），并迫使任何解的判定过程两种答案都给出（`MTCentral.central_nontrivial`）。
-6. **存在非平凡的有限实例。** `MTToy.toy_central`：一个抽象分帧链的研究域，具有内部状态的实现、类型不同的 Profile 轨迹、独立写出的标准与 SD、有效表示与判定过程，三个性质全部成立，且标准非平凡（`MTToy.toy_nontrivial`）。
+6. **存在非平凡的合成实例。** `MTToy.toy_central`：一个抽象分帧链的研究域，具有内部状态的实现、类型不同的 Profile 轨迹、独立写出的标准与 SD、有效表示与判定过程，三个性质全部成立，且标准非平凡（`MTToy.toy_nontrivial`）。
 7. **候选对象已接入框架。** SD v1.0 是一个 `SecDef`（`MTBridge.sd_v10`）；相对 DA 的三个独立标准，它的充分性分别是无条件（`MTBridge.sd_v10_dtoken_adequate`）、需要可达性条件 `PairCover`（`MTBridge.sd_v10_dauth_adequate`，条件不可去掉：`MTBridge.dauth_cover_needed`）、需要排中律（`MTBridge.sd_v10_readings_complete`）。P3 的观察包含 `ObsLe` 恰是 MT04 的单向包含层（`MTBridge.p3_obsle_over`），不是精确等价（`MTBridge.p3_obsle_not_under`）。
 
 ## MT01：研究域
@@ -101,7 +103,7 @@ MT-I 不证明这个命题，只把命题中的每个数学对象写成 Rocq 定
 | `DADefs.DAuth`（来源真实、授权唯一） | SD 推出它（`DACompare.nobv_dauth`）；反向需要 `PairCover`（`DACompare.dauth_nobv`），不可去掉（`MTBridge.dauth_cover_needed`） | 可达跳上的 `PairCover` | 以「授权」为唯一单位 |
 | 文献读法：无 `Hidden`、`Overread`、`DupRead`（`MTBridge.NoReading`） | SD 推出它，需要 `WellAnchored`（`MTBridge.sd_v10_readings_sound`）；反向需要排中律（`MTBridge.sd_v10_readings_complete`） | 可达跳上的 `WellAnchored`；`LEM` 前提 | 读法与文献的对应是解释（`docs/da-external-v1.md`） |
 
-两个实例都只在观察已经是 SD 载体（`hop A`）时适用；从 HTTP 研究域的共同观察到这一载体的映射是 MT-II 的义务。非平凡的有限实例见 `MTToy.toy_crit`：任意两跳对每条消息的读法一致，与 SD 的相邻比较分别写出（`MTToy.toy_agree` 证明二者一致）。
+两个实例都只在观察已经是 SD 载体（`hop A`）时适用；从 HTTP 研究域的共同观察到这一载体的映射是 MT-II 的义务。非平凡的合成实例见 `MTToy.toy_crit`：任意两跳对每条消息的读法一致，与 SD 的相邻比较分别写出（`MTToy.toy_agree` 证明二者一致）。
 
 ## MT06：可表达性谓词
 
@@ -109,9 +111,10 @@ MT-I 不证明这个命题，只把命题中的每个数学对象写成 Rocq 定
 | --- | --- |
 | `MTExpressiveness.Overapprox` | 一个在定义域上全的关系，使每个组合的实现观察包含于 profile 组合的观察 |
 | `MTExpressiveness.Expressive` | 一个全的安全关系（每个上下文中观察集合相等） |
-| `MTExpressiveness.EffExpressive` | 这个关系是函数 `Impl U -> Prof PS` 的图 |
+| `MTExpressiveness.FunctionalExpressive` | 这个关系是函数 `Impl U -> Prof PS` 的图（MT-I 原名 `EffExpressive`） |
+| `MTExpressiveness.EffectiveExpressive` | 这个函数在一阶代码上计算：研究域给定的实现编码、Profile 解码与作为数据的转换 `list nat -> list nat`（MT-F02，见 [`mt-v2.md`](mt-v2.md)） |
 
-`MTExpressiveness.expressive_pointwise` 给出 README 的形式 ∀ I ∈ 𝓘, ∃ P ∈ 𝓟, I ≈sec P。强弱关系：`MTExpressiveness.eff_expressive`、`MTExpressiveness.expressive_over`；`MTExpressiveness.over_not_expressive`：允许一切的单个 profile 过近似每个实现，却不精确表示任何实现。从 Exact 到 Eff：见证作为数据、定义域可判定时构造性成立（`MTExpressiveness.expressive_sig`）；一般情形需要排中律与函数选择作为显式前提（`MTExpressiveness.expressive_eff_classical`），不引入选择公理。这里的函数是载体上的 Rocq 项，它是否算法取决于实现如何表示，属于 MT08。
+`MTExpressiveness.expressive_pointwise` 给出 README 的形式 ∀ I ∈ 𝓘, ∃ P ∈ 𝓟, I ≈sec P。强弱关系：`MTExpressiveness.effective_functional`、`MTExpressiveness.functional_expressive`、`MTExpressiveness.expressive_over`；`MTExpressiveness.over_not_expressive`：允许一切的单个 profile 过近似每个实现，却不精确表示任何实现。从 Exact 到 Functional：见证作为数据、定义域可判定时构造性成立（`MTExpressiveness.expressive_sig`）；一般情形需要排中律与函数选择作为显式前提（`MTExpressiveness.expressive_functional_classical`），不引入选择公理。这里的函数是载体上的 Rocq 项，它是否算法取决于实现如何表示，属于 MT08。
 
 **两种表达能力。** Profile 空间对实现的表达能力（本节）不同于观察空间对安全性质的表达能力（PS 分支，`MTObservation.CritFactors`）：`MTExpressiveness.profile_not_property` 给出一个精确可表达的空间，其上取常值 α 时标准不可表达，而 oracle 定义在任何空间上都使标准可表达。
 
@@ -147,7 +150,7 @@ MT-I 不证明这个命题，只把命题中的每个数学对象写成 Rocq 定
 | 有界可判定 | `MTDecision.BoundedDec`；安全是所有界的合取（`MTDecision.all_bounds_safe`），界本身不给出判定过程；可计算的截断界才给出（`MTDecision.bounded_cutoff`） |
 | 有限轨迹 | `MTDecision.Enum`：每个有效代码的轨迹可枚举、判决可判定时得到判定过程（`MTDecision.enum_decidable`） |
 
-**有限组合不等于有限轨迹。** `MTDecision.count_not_finite`：一个上下文、一个 profile，轨迹有任意长度，不能被任何列表枚举。有限状态表示及完整的可判定性分类留给 MT-IV。
+**有限组合不等于有限轨迹。** `MTDecision.count_not_finite`：一个上下文、一个 profile，轨迹有任意长度，不能被任何列表枚举。这个 profile 是单状态循环：无穷的是轨迹集合，不是状态空间；二者与研究域的大小也是不同的量。有限状态表示及完整的可判定性分类留给 MT-IV。
 
 ## MT09：非空真性与退化模型
 
@@ -190,10 +193,10 @@ Definition CentralQuestion (U : Universe) : Prop :=
 | 2. 固定候选对的特化 | `MTCentral.CQFor` |
 | 3. 观察等价与充分性推出系统级安全迁移 | `MTCentral.central_system`；`MTAdequacy.adequate_transfer` |
 | 4. 有效转换、组合编码与判定过程给出实现级判定 | `MTCentral.impl_decision` |
-| 5. 非平凡有限实例 | `MTToy.toy_central`、`MTToy.toy_nontrivial`、`MTToy.toy_decider_both` |
+| 5. 非平凡合成实例 | `MTToy.toy_central`、`MTToy.toy_nontrivial`、`MTToy.toy_decider_both` |
 | 6. Profile v3、SD v1.0 的证明义务清单 | 下表 |
 
-**有限实例 `MTToy`。** 分帧组件链：消息分无歧义与有歧义两种，每个组件对有歧义消息按自己的 `pick` 读，实现还带一个只出现在轨迹中、不出现在观察中的缓冲区大小 `buf`（`MTToy.toy_buffer_forgotten`）。研究域 `MTToy.toyU`，Profile 空间 `MTToy.toyP`（轨迹类型与实现不同），标准 `MTToy.toy_crit`（任意两跳一致），SD `MTToy.toy_sd`（相邻两跳一致，`MTToy.toy_agree`），表示 `MTToy.toy_pres` 与判定过程 `MTToy.toy_D`。三个性质：`MTToy.toy_effective`（有效可表达）、`MTToy.toy_adequate`、`MTToy.toy_decidable`，加上 `MTToy.toy_admissible`。
+**合成实例 `MTToy`。** 研究域是无限的（`buf : nat`，链长与消息列表任意）；每个有效代码恰有一条执行（`MTToy.toy_en`），一个统一的判定过程覆盖全部代码。 分帧组件链：消息分无歧义与有歧义两种，每个组件对有歧义消息按自己的 `pick` 读，实现还带一个只出现在轨迹中、不出现在观察中的缓冲区大小 `buf`（`MTToy.toy_buffer_forgotten`）。研究域 `MTToy.toyU`，Profile 空间 `MTToy.toyP`（轨迹类型与实现不同），标准 `MTToy.toy_crit`（任意两跳一致），SD `MTToy.toy_sd`（相邻两跳一致，`MTToy.toy_agree`），表示 `MTToy.toy_pres` 与判定过程 `MTToy.toy_D`。三个性质：`MTToy.toy_functional`（函数可表达；一阶代码上的 `MTToy.toy_effective` 见 MT-F02）、`MTToy.toy_adequate`、`MTToy.toy_decidable`，加上 `MTToy.toy_admissible`。
 
 ### Profile v3、SD v1.0 的证明义务
 
