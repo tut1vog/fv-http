@@ -124,7 +124,9 @@ Section Impl.
   Theorem istep_init : InitCorr ist hst IInitH HInitP ipi IInv.
   Proof. intros i ->. split; [reflexivity|apply sinv_init]. Qed.
 
-  Theorem istep_internal : InternalPres ist iev hst (option bev) IStepH ilab ipi IInv IEnv.
+  (** [InternalPres] and [ObsStepSim] do not read the environment: they
+      hold for any [E]. *)
+  Theorem istep_internal (E : ist -> Prop) : InternalPres ist iev hst (option bev) IStepH ilab ipi IInv E.
   Proof.
     intros i e i' Iv St _ L. destruct St; try discriminate L.
     destruct (sinv_go _ _ _ _ _ _ _ Iv H0) as (z & Eb & Iz).
@@ -133,7 +135,7 @@ Section Impl.
     split; [|exact Iz]. rewrite <- app_assoc, <- Eb. reflexivity.
   Qed.
 
-  Theorem istep_obs : ObsStepSim ist iev hst (option bev) IStepH ilab (HBStep hfull) ipi IInv IEnv.
+  Theorem istep_obs (E : ist -> Prop) : ObsStepSim ist iev hst (option bev) IStepH ilab (HBStep hfull) ipi IInv E.
   Proof.
     intros i e i' v Iv St _ L. destruct St; cbn [ilab] in L; try discriminate L; injection L as <-.
     - split; [exact (HRecv hfull (ipi i) w)|exact Iv].
@@ -161,7 +163,20 @@ Section Impl.
   Qed.
 
   Theorem hap_stage_evidence : Evidence ist iev hst (option bev) IInitH IStepH ilab HInitP (HBStep hfull) ipi IInv IEnv.
-  Proof. split; [exact istep_init|exact istep_internal|exact istep_obs|exact istep_envback]. Qed.
+  Proof. split; [exact istep_init|exact (istep_internal IEnv)|exact (istep_obs IEnv)|exact istep_envback]. Qed.
+
+  (** PC-F22: the environment without the [qw_ok] half.  In a
+      composition with nginx, what HAProxy receives is nginx's forwards,
+      and [PCEvidNginx.nh_impl_profile] discharges [qw_ok] there; so the
+      HAProxy side needs only that it never gave up. *)
+  Definition IGave (i : ist) : Prop := i_gave i = false.
+
+  Theorem igave_envback : EnvBack ist iev IStepH IGave.
+  Proof. intros i e i' St G. unfold IGave in *. destruct St; cbn in G; try discriminate G; exact G. Qed.
+
+  Theorem hap_stage_evidence_gave :
+    Evidence ist iev hst (option bev) IInitH IStepH ilab HInitP (HBStep hfull) ipi IInv IGave.
+  Proof. split; [exact istep_init|exact (istep_internal IGave)|exact (istep_obs IGave)|exact igave_envback]. Qed.
 
   (** The staged connection conforms to the back-end profile on [IEnv]. *)
   Theorem hap_stage_profile :

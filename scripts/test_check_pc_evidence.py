@@ -16,6 +16,8 @@ The real list must pass.  Each of the following must fail:
   when other rows still carry the same tag; N10, N11, N14, N15, N16, N17,
   N18, H10, H13, H14a, H14b and H15 named one by one; an 'alone' row no composed row discharges; an
   unknown scope;
+- PC116: removing H13 from every discharges column; a discharge of an
+  unknown row, of a row that is not 'alone', or by a standalone row;
 - deleting a row other rows name;
 - promoting a difftest, review or assumption row to proved, or a
   conditional claim to proved;
@@ -164,10 +166,19 @@ def main():
     n += 1
     new = [list(q) for q in rows]
     for q in new:
-        if q[col['id']] == 'P0':
-            q[col['obligation']] = q[col['obligation']].replace('H13 is discharged', 'H13 holds')
+        q[col['discharges']] = ' '.join(y for y in cpe.lst(q[col['discharges']]) if y != 'H13') or '-'
     if not run(head, new):
         fails.append('P3 without the discharge of H13 passes (PC-F16)')
+    # PC116: the discharges column is structured: an unknown row, a row
+    # that is not 'alone', and a discharge by a standalone row all fail.
+    for bad, why in [('P0', 'NOPE'), ('P0', 'H10'), ('H2', 'H13')]:
+        n += 1
+        new = [list(q) for q in rows]
+        for q in new:
+            if q[col['id']] == bad:
+                q[col['discharges']] = why
+        if not run(head, new):
+            fails.append(f'{bad} discharging {why} passes (PC116)')
     n += 1
     new = [list(q) for q in rows]
     for q in new:

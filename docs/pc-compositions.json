@@ -1,0 +1,14 @@
+{
+  "format": "pc-compositions/1",
+  "compositions": [
+    {
+      "id": "nginx+haproxy",
+      "parts": ["nginx", "haproxy"],
+      "claim": "P3",
+      "profile": "PCChain.JStepL",
+      "theorem": "PCNgxHapStage.nh_stage_profile_dis",
+      "witness": "PCNgxHapStageRun.nh_stage_witness",
+      "discharging_rows": ["P0", "P4"]
+    }
+  ]
+}

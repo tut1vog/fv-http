@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """PC40, PC-F06: check the implementation evidence list docs/pc-evidence.tsv.
 
-Columns: id impl scope edge obligation kind audit ref status deps trust tags.
+Columns: id impl scope edge obligation kind audit ref status deps trust tags
+discharges.
 
 Kinds are kept apart and none is promoted to another:
 
@@ -16,6 +17,13 @@ Kinds are kept apart and none is promoted to another:
   claim       a derived claim; status computed: proved only if every row
               it rests on (deps and trust, transitively) is proved,
               otherwise conditional
+
+DISCHARGES (PC116).  A row of scope 'alone' holds only for an
+implementation standing alone.  A composed row that removes it names it in
+its discharges column: the named row must exist and have scope 'alone',
+and only a composed row that is not a claim may discharge.  A composed
+claim skips an 'alone' row only when a row it rests on discharges it; the
+obligation's wording is not read.
 
 Two kinds of dependency are kept apart:
 
@@ -76,7 +84,7 @@ KINDS = {
     'open': {'open'},
     'claim': {'proved', 'conditional'},
 }
-COLS = ['id', 'impl', 'scope', 'edge', 'obligation', 'kind', 'audit', 'ref', 'status', 'deps', 'trust', 'tags']
+COLS = ['id', 'impl', 'scope', 'edge', 'obligation', 'kind', 'audit', 'ref', 'status', 'deps', 'trust', 'tags', 'discharges']
 NGX_CALLEE = {'callee-compose', 'callee-line', 'callee-caller', 'callee-exec', 'callee-host', 'callee-headers',
               'callee-prh', 'callee-body', 'callee-handlers', 'callee-target', 'callee-close', 'callee-coverage'}
 TAGS = {'init', 'internal', 'obs', 'envback', 'callee', 'trust', 'domain', 'config', 'runcond', 'writes'} | NGX_CALLEE
@@ -200,6 +208,14 @@ def check(root, tsv):
                     errs.append(f'{i}: {ref} does not exist')
         if k == 'claim' and d['deps'] == '-':
             errs.append(f'{i}: a claim needs deps')
+    for i, d in by_id.items():
+        for r in lst(d['discharges']):
+            if d['scope'] != 'composed' or d['kind'] == 'claim':
+                errs.append(f'{i}: only a composed row that is not a claim may discharge ({r})')
+            if r not in by_id:
+                errs.append(f'{i}: discharges unknown row {r}')
+            elif by_id[r]['scope'] != 'alone':
+                errs.append(f'{i}: discharges {r}, which is not an alone row')
     deps = {i: lst(d['deps']) for i, d in by_id.items()}
     trust = {i: lst(d['trust']) for i, d in by_id.items()}
     for i in by_id:
@@ -252,7 +268,7 @@ def check(root, tsv):
     # impl text: a standalone claim covers the rows of its family whose
     # scope is '-', standalone or alone; a composed claim covers every row
     # of its families, except an 'alone' row that a composed row it rests
-    # on discharges.
+    # on discharges (its discharges column, PC116).
     reach = {}
     for i in order:
         reach[i] = {i}.union(*[reach.get(x, set()) for x in deps[i] + trust[i] if x in by_id])
@@ -263,8 +279,8 @@ def check(root, tsv):
         if d['scope'] not in SCOPE_COVERS:
             errs.append(f'{i}: claim scope must be one of {sorted(SCOPE_COVERS)}')
             continue
-        dis = {r for r in by_id if any(by_id[x]['scope'] == 'composed' and by_id[x]['kind'] != 'claim'
-                                       and f'{r} is discharged' in by_id[x]['obligation'] for x in reach[i])}
+        dis = {r for x in reach[i] if by_id[x]['scope'] == 'composed' and by_id[x]['kind'] != 'claim'
+               for r in lst(by_id[x]['discharges'])}
         for f in families(d['impl']):
             for r, e in by_id.items():
                 if e['kind'] == 'claim' or f not in families(e['impl']) or e['scope'] not in SCOPE_COVERS[d['scope']]:

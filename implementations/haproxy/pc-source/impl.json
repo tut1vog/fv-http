@@ -1,0 +1,59 @@
+{
+  "format": "pc-impl/1",
+  "id": "haproxy",
+  "name": "HAProxy",
+  "role": "back end (hop 2 of the chain profile)",
+  "version": "3.5.0",
+  "language": "C",
+  "upstream": {
+    "repo": "https://github.com/haproxy/haproxy",
+    "ref": "v3.5.0",
+    "commit": "cf7df90c5e5f6e0629cfe1626be938c5739a8385",
+    "fetch": "git clone --depth 1 --branch v3.5.0 https://github.com/haproxy/haproxy",
+    "src_env": "HAPROXY_SRC"
+  },
+  "build": {
+    "text": "the tag the VST extraction pins (implementations/haproxy/scripts/upstream.sha256, upstream_h1.sha256); the audit reads the source, it does not build it",
+    "rows": []
+  },
+  "config": {
+    "text": "C-H1..C-H4: mode http on a plain TCP bind, no ssl, proxy-protocol or h2/QUIC, option disable-h2-upgrade, http-hardening untrusted, no http-request rules, tune.bufsize, tune.maxrewrite and tune.http.maxhdr fixed",
+    "rows": ["H15"]
+  },
+  "input_domain": {
+    "text": "every write received is one a strict sender writes (alone only: discharged next to nginx)",
+    "rows": ["H13"]
+  },
+  "runtime": {
+    "text": "HAProxy never gave up on a full buffer (h_gave = false; hfull is a parameter)",
+    "rows": ["H10"]
+  },
+  "trust": {
+    "text": "extraction and goto removal of the parser agree with the source (difftest)",
+    "rows": ["H9"]
+  },
+  "source_audit": {
+    "dir": "implementations/haproxy/pc-source",
+    "doc": "docs/pc-haproxy-audit.md",
+    "model": "theories/PCHap.v",
+    "step": "HBStep",
+    "init": "HInitP",
+    "conn_rows": ["H5", "H6", "H7", "H12"],
+    "body_evidence": [
+      {"kind": "evidence"}
+    ]
+  },
+  "evidence": {
+    "impl_key": "haproxy",
+    "claim": "H11",
+    "impl_model": "PCHapImpl.IStepH",
+    "conn_model": "PCHap.HBStep",
+    "profile": "PCComp.BStep",
+    "evidence_theorem": "PCHapImpl.hap_stage_evidence",
+    "profile_theorem": "PCHapImpl.hap_stage_profile",
+    "witness": "PCHapImpl.ihap_witness_chunk",
+    "rocq_files": ["theories/PCHapStage.v", "theories/PCHapImpl.v", "implementations/nginx/bridge/PCNgxHapStage.v",
+                   "implementations/nginx/bridge/PCNgxHapStageRun.v"],
+    "tasks": 20
+  }
+}

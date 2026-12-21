@@ -2415,6 +2415,8 @@ Print Assumptions PCHapImpl.istep_internal.
 Print Assumptions PCHapImpl.istep_obs.
 Print Assumptions PCHapImpl.istep_envback.
 Print Assumptions PCHapImpl.hap_stage_evidence.
+Print Assumptions PCHapImpl.igave_envback.
+Print Assumptions PCHapImpl.hap_stage_evidence_gave.
 Print Assumptions PCHapImpl.hap_stage_profile.
 Print Assumptions PCHapImpl.hap_stage_conn.
 Print Assumptions PCHapImpl.iexec_sound.
@@ -2433,17 +2435,25 @@ Print Assumptions PCHapImpl.ihap_witness_chunk.
 Print Assumptions PCHapImpl.ihap_witness_one.
 V
 check_closed "PC-III-C2 HAProxy staged connection" "$tmp/CheckPC10.v" -R _build/default/theories FvHttp
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC10.v")" -eq 50 ] \
-  || { echo "error: expected 50 PC-III-C2 theorems in the list" >&2; exit 1; }
-# PC109: nginx's staged connection beside HAProxy's conforms to the chain profile.
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC10.v")" -eq 52 ] \
+  || { echo "error: expected 52 PC-III-C2 theorems in the list" >&2; exit 1; }
+# PC109, PC-F22, PC-F23: nginx's staged connection beside HAProxy's conforms to the chain profile; a run of the pair.
 cat > "$tmp/CheckPC11.v" <<'V'
-From FvNgxBridge Require PCNgxHapStage.
+From FvNgxBridge Require PCNgxHapStage PCNgxHapStageRun.
 Print Assumptions PCNgxHapStage.nh_stage_profile.
+Print Assumptions PCNgxHapStage.nh_stage_profile_dis.
+Print Assumptions PCNgxHapStageRun.jexec_sound.
+Print Assumptions PCNgxHapStageRun.jrun_sound.
+Print Assumptions PCNgxHapStageRun.jrun_ex_some.
+Print Assumptions PCNgxHapStageRun.summ_j_ex.
+Print Assumptions PCNgxHapStageRun.run_reach.
+Print Assumptions PCNgxHapStageRun.nh_stage_witness.
+Print Assumptions PCNgxHapStageRun.nh_stage_witness_dis.
 V
 check_closed "PC109 nginx and HAProxy staged connections" "$tmp/CheckPC11.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC11.v")" -eq 1 ] \
-  || { echo "error: expected 1 PC109 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC11.v")" -eq 9 ] \
+  || { echo "error: expected 9 PC109 and PC-F23 theorems in the list" >&2; exit 1; }
 # PC40, PC-F06: the evidence list names only audited theorems, keeps claims
 # conditional on open obligations, and fails when a claim loses a row it needs.
 python3 scripts/check-pc-evidence.py

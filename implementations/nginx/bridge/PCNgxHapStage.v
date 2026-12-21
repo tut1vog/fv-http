@@ -18,8 +18,11 @@
     nginx's environment ([PCNgxConn.Env]: committed requests forwardable,
     connection total within the chunked parser's bound) and HAProxy's
     ([PCHapImpl.IEnv]: what HAProxy received is [qw_ok], it never gave
-    up) hold.  The second half of [IEnv] is a restriction, not a
-    discharged premise (H14b, H15 in docs/pc-evidence.tsv).
+    up) hold.  [nh_stage_profile_dis] (PC-F22): the [qw_ok] half of
+    [IEnv] is discharged, as [PCNginxHap.nh_domh] does for the models:
+    the HAProxy side needs only [IGave] (it never gave up), which stays a
+    restriction, not a discharged premise (H10, H14b, H15 in
+    docs/pc-evidence.tsv).
 
     No axiom. *)
 From Stdlib Require Import List ZArith.
@@ -60,5 +63,24 @@ Section NH.
              (PCNgxConn.ngx_conn_evidence early HostR HandR PrhR TgtR CloseR full hostv L)
              (hap_stage_evidence hfull)
              (fun i Ei => proj1 Ei) (fun i Ei => proj2 Ei)).
+  Qed.
+
+  (** PC-F22: the [qw_ok] half of [IEnv] is discharged in the
+      composition: [nh_impl_profile] needs only [h_gave = false] of the
+      HAProxy side, so [IGave] is enough. *)
+  Theorem nh_stage_profile_dis :
+    ConformsOn (PCNgxConn.ist * PCHapImpl.ist) (pev PCNgxConn.iev PCHapImpl.iev) jst obs obs
+      (ParInit PCNgxConn.ist PCHapImpl.ist PCNgxConn.IInit IInitH)
+      (PCEvidNginx.ParImpl hostv part PCNgxConn.ist PCNgxConn.iev StepN PCNgxConn.lab PCHapImpl.ist PCHapImpl.iev StepH ilab)
+      (PCEvidNginx.nh_impl_obs PCNgxConn.iev PCNgxConn.lab PCHapImpl.iev ilab) JInit
+      (JStepL PCEvidNginx.I.D.lim early hostv true part hap_full_mr) (@Some obs)
+      (fun _ x => PCNgxConn.Env hostv (fst x) /\ IGave (snd x)).
+  Proof.
+    exact (PCEvidNginx.nh_impl_profile early hostv part Hh Hpart hfull
+             PCNgxConn.ist PCNgxConn.iev PCNgxConn.IInit StepN PCNgxConn.lab PCNgxConn.pi (PCNgxConn.Inv HandR PrhR) (PCNgxConn.Env hostv)
+             PCHapImpl.ist PCHapImpl.iev IInitH StepH ilab ipi IInv IGave
+             (PCNgxConn.ngx_conn_evidence early HostR HandR PrhR TgtR CloseR full hostv L)
+             (hap_stage_evidence_gave hfull)
+             (fun i Ei => proj1 Ei) (fun i G => G)).
   Qed.
 End NH.
