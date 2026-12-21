@@ -2252,8 +2252,25 @@ check_closed "PC-III-A implementation evidence" "$tmp/CheckPC4.v" -R _build/defa
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC4.v")" -eq 40 ] \
   || { echo "error: expected 40 PC-III-A theorems in the list" >&2; exit 1; }
-# PC40: the evidence list names only audited theorems, and keeps claims conditional on open obligations.
+
+# PC-III-B1 nginx request decision from caller runs: bridge/PCNgxDecide.v (docs/pc.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckPC5.v" <<'V'
+From FvNgxBridge Require PCNgxDecide.
+Print Assumptions PCNgxDecide.idec_graph.
+Print Assumptions PCNgxDecide.ngx_idec_profile.
+Print Assumptions PCNgxDecide.lc_graph.
+Print Assumptions PCNgxDecide.idec_acc09.
+Print Assumptions PCNgxDecide.idec_rej.
+V
+check_closed "PC-III-B1 nginx request decision" "$tmp/CheckPC5.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC5.v")" -eq 5 ] \
+  || { echo "error: expected 5 PC-III-B1 theorems in the list" >&2; exit 1; }
+# PC40, PC-F06: the evidence list names only audited theorems, keeps claims
+# conditional on open obligations, and fails when a claim loses a row it needs.
 python3 scripts/check-pc-evidence.py
+python3 scripts/test_check_pc_evidence.py
 
 # bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
 tmp=$(mktemp -d)

@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""PC-F06: regression tests for scripts/check-pc-evidence.py.
+
+The real list must pass.  Each of the following must fail:
+
+- for every claim and every row it rests on: deleting that row from the
+  claim's deps and trust, when the row is the claim's only source of a
+  required tag;
+- deleting a row other rows name;
+- promoting a difftest, review or assumption row to proved, or a
+  conditional claim to proved;
+- a machine row naming a theorem no audit covers.
+"""
+import csv, importlib.util, os, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+spec = importlib.util.spec_from_file_location('cpe', os.path.join(ROOT, 'scripts', 'check-pc-evidence.py'))
+cpe = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cpe)
+TSV = os.path.join(ROOT, 'docs', 'pc-evidence.tsv')
+
+
+def load():
+    with open(TSV, newline='') as f:
+        rows = list(csv.reader(f, delimiter='\t'))
+    return rows[0], rows[1:]
+
+
+def run(head, rows):
+    with tempfile.NamedTemporaryFile('w', suffix='.tsv', delete=False) as f:
+        for r in [head] + rows:
+            f.write('\t'.join(r) + '\n')
+        name = f.name
+    try:
+        return cpe.check(ROOT, name)[0]
+    finally:
+        os.unlink(name)
+
+
+def main():
+    head, rows = load()
+    col = {c: i for i, c in enumerate(head)}
+    fails = []
+    if run(head, rows):
+        print('error: the real list does not pass', file=sys.stderr)
+        return 1
+    ids = {r[col['id']]: r for r in rows}
+
+    def tags_below(i, seen=None):
+        seen = seen if seen is not None else set()
+        if i in seen or i not in ids:
+            return set()
+        seen.add(i)
+        r = ids[i]
+        t = set(cpe.lst(r[col['tags']]))
+        for x in cpe.lst(r[col['deps']]) + cpe.lst(r[col['trust']]):
+            t |= tags_below(x, seen)
+        return t
+
+    n = 0
+    for r in rows:
+        if r[col['kind']] != 'claim':
+            continue
+        cid = r[col['id']]
+        below = cpe.lst(r[col['deps']]) + cpe.lst(r[col['trust']])
+        for x in below:
+            rest = [y for y in below if y != x]
+            other = set().union(*[tags_below(y) for y in rest]) if rest else set()
+            if tags_below(x) - other:
+                n += 1
+                new = []
+                for q in rows:
+                    q = list(q)
+                    if q[col['id']] == cid:
+                        q[col['deps']] = ' '.join(y for y in cpe.lst(q[col['deps']]) if y != x) or '-'
+                        q[col['trust']] = ' '.join(y for y in cpe.lst(q[col['trust']]) if y != x) or '-'
+                    new.append(q)
+                if not run(head, new):
+                    fails.append(f'{cid} without {x} passes')
+    named = {y for r in rows for y in cpe.lst(r[col['deps']]) + cpe.lst(r[col['trust']])}
+    for x in sorted(named):
+        n += 1
+        if not run(head, [r for r in rows if r[col['id']] != x]):
+            fails.append(f'deleting {x} passes')
+    for r in rows:
+        k = r[col['kind']]
+        if k in ('difftest', 'review', 'assumption') or (k == 'claim' and r[col['status']] == 'conditional'):
+            n += 1
+            new = [list(q) for q in rows]
+            for q in new:
+                if q[col['id']] == r[col['id']]:
+                    q[col['status']] = 'proved'
+            if not run(head, new):
+                fails.append(f'{r[col["id"]]} promoted to proved passes')
+    n += 1
+    new = [list(q) for q in rows]
+    for q in new:
+        if q[col['kind']] == 'machine' and q[col['audit']] == 'closed':
+            q[col['ref']] += ' PCEvid.no_such_theorem'
+            break
+    if not run(head, new):
+        fails.append('an unaudited theorem passes')
+    for f in fails:
+        print('error: ' + f, file=sys.stderr)
+    if fails:
+        return 1
+    print(f'test_check_pc_evidence: {n} mutations, all rejected')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
