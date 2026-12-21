@@ -369,11 +369,13 @@
 | `docs/p3-v6.md` | P3-III-B（P351–P360）：实现契约与系统 Profile：契约与证据等级审计，适用范围，三种满足关系，组件实现契约，系统分解合同与接口合同，系统精化定理，前缀与完整观察，实例与独立性，系统 Profile 契约汇总 |
 | `docs/p3-v7.md` | P3-F06 与 P3-III-C1（P361–P370）：状态投影与状态所有权，已有编解码器与翻译器的审计，编码器、解码器、HPACK 解码器的 P3 对象，同步与消息保持，完整缓冲翻译器的语义对应，`system_refines` 的实例与不适用情形，合同清单与证据边界 |
 | `docs/p3-v8.md` | P3-III-C1-B（P371–P380）：联合状态不变量与组件组合：审计，`JointInv` 接口，联合不变量下的轨迹精化与系统精化，特例，编解码器同步实例，前提的必要性，适用范围 |
+| `docs/p3-v9.md` | P3-III-D1（A01–A10）：异步带缓冲组合中的联合不变量：同步假设的审计，带缓冲组合 `aseq`，`AJointInv` 接口与同步特例，联合不变量下的轨迹精化与系统精化，编解码器经缓冲区组合，前提的必要性，适用范围 |
 | `theories/P3Audit.v` | P3-F04 辅助引理：`sobsLeBy_eq_iff`、`resp_eq`、`seq_mono_by_eq`、`sobsle_not_stepsim`，汇总 `p3_audit_baseline` |
 | `theories/P3System.v` | P3-III-B（P351–P360）：适用范围 `Scoped`，三种关系，参数化组件契约 `Refines`，系统分解合同 `SDecomp`、接口合同 `IContract`，系统精化 `system_refines`，终态版本与前缀关系，非空实例 `sys_inst` 与独立性，汇总 `p3_system_baseline` |
 | `theories/P3Own.v` | P3-F06：状态独立 `Indep`、联合单射 `JointInj`、严格所有权 `StrictOwn` 与行为分解的关系，有限模型，汇总 `p3_own_baseline` |
 | `theories/P3Codec.v` | P3-III-C1（P361–P370）：`EncP`、`DecP`、`SyncOn`、编解码组合的轨迹等价 `codec_eq`，HPACK 解码器 `hpack_sp`，完整缓冲翻译器 `TransP` 与语义对应 `trans_sem`，`trans_system`，`codec_not_product`，汇总 `p3_codec_baseline` |
 | `theories/P3Joint.v` | P3-III-C1-B（P371–P380）：联合不变量 `JointInv`、参考对应 `JConf`，`jinv_indinv`（INV 归纳不变量），`joint_system_refines`，`system_refines_joint`，编解码器参考 `AbsEnc`/`AbsDec` 与 `codec_joint`，`jinit_needed`、`jpres_needed`，汇总 `p3_joint_baseline` |
+| `theories/P3Async.v` | P3-III-D1（A01–A10）：异步带缓冲组合 `aseq`、`seq_aseq`，异步联合不变量 `AJointInv`、参考对应 `AConf`，`ajinv_indinv`、`ajinv_sync`，`aseq_stepsim`、`async_joint_refines`，带缓冲恒等 `AId`、`Replay`、`async_codec`，`async_desync`、`sync_not_async`、`ajinit_needed`，汇总 `p3_async_baseline` |
 | `docs/p3-composition-audit.md` | P3-F04：精化关系组合性矩阵、三个组合定理的准确前提、组合证明义务、四个反例的范围、能支持与不能支持的系统级声明 |
 | `docs/p3-f001-review.md` | P3-R01–R07：F001 专项审查的 P3 部分：v1、v2、P3 对象比较，覆盖层次，稳定性与契约前提，责任边界，证据地位，F001-G1–G4 评价，入口文档声明审计 |
 | `docs/f001-joint-review.md` | P3-F05：F001 联合审查归档：两份独立报告（P3、PES）的分层汇总、结论差异的解释、已证与未证的区分、实现证据缺口、冻结版本影响、后续义务归属 |
