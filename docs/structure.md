@@ -380,6 +380,8 @@
 | `docs/p3-v14.md` | P3-IV-A（P3-121–P3-130）：PC 实现证据接入 Profile 3.0：PC 证据接口审计，适配 `lsp`，可达对应，环境域上的顺序包含，`ConformsOn` 与顺序包含的等价，`Evidence` 入口，有限前缀范围，合成与 nginx 实例，证据等级与待证义务 |
 | `docs/p3-v15.md` | P3-IV-B（P3-F09、P3-131–P3-140）：PC 基线更新，nginx 组件层具名实例与见证，链级事件分类与投影，系统级顺序包含，PES 链级入口，证据等级、适用范围与 N16–N18 的安排 |
 | `docs/p3-v16.md` | P3-IV-B-FINAL（P3-F10、P3-141–P3-145）：两种非空见证的区分，`conn_backend_conforms` 与 `pes140_impl` 的接口表，RFC 参考后端实例，`IStep` 与参考后端的联合执行见证，证据等级与适用范围 |
+| `theories/P3PreFreeze.v` | P3-155：统一入口 `P3Stages`（全部阶段基线）、`P3Matrix`（关系矩阵的十二项）、`P3PreFreeze`，定理 `p3_stages`、`p3_matrix`、`p3_prefreeze`；由 `scripts/check-p3.sh` 检查 |
+| `docs/p3-v17.md`、`docs/profile-v3-coverage.md` | P3-IV-C（P3-146–P3-155）：冻结前审计，核心定义与稳定接口，嵌入与严格性按观察域的汇总，关系蕴含矩阵（PROVED / CONDITIONAL / DISPROVED / OPEN / NOT_COMPARABLE），组合条件，组件范围，PC→P3 实例与证据等级，P3-O1–P3-O45 最终状态，MT 接口说明，入口文档复核；覆盖表 |
 | `theories/P3Audit.v` | P3-F04 辅助引理：`sobsLeBy_eq_iff`、`resp_eq`、`seq_mono_by_eq`、`sobsle_not_stepsim`，汇总 `p3_audit_baseline` |
 | `theories/P3System.v` | P3-III-B（P351–P360）：适用范围 `Scoped`，三种关系，参数化组件契约 `Refines`，系统分解合同 `SDecomp`、接口合同 `IContract`，系统精化 `system_refines`，终态版本与前缀关系，非空实例 `sys_inst` 与独立性，汇总 `p3_system_baseline` |
 | `theories/P3Own.v` | P3-F06：状态独立 `Indep`、联合单射 `JointInj`、严格所有权 `StrictOwn` 与行为分解的关系，有限模型，汇总 `p3_own_baseline` |
@@ -643,6 +645,7 @@
 | `scripts/check-indep.py` | 独立实现 `IndepParser.indep` 的证明项依赖审计（BK04，CI audit 作业） |
 | `scripts/check-profile-v1.py`、`scripts/test_check_profile_v1.py`、`docs/profile-v1-freeze.txt` | Profile v1 的语义与接口冻结清单、检查及其回归测试（CI build 作业） |
 | `scripts/check-profile-v2.py`、`scripts/test_check_profile_v2.py`、`docs/profile-v2-freeze.txt` | Profile v2 的定义与基线命题冻结清单、检查及其回归测试（CI build 作业，BX01） |
+| `scripts/check-p3-candidate.py`、`docs/p3-v3-candidate.txt` | Profile 3.0 候选冻结清单（P3-155）：核心定义与基线命题的语句散列；名字缺失或重复时失败，散列变化只报告（`--strict` 留给 P3-FINAL）；由 `scripts/check-p3.sh` 调用 |
 | `scripts/check-profile-research.sh` | Profile 研究分支的回归审计入口（BX09）：冻结、独立性、依赖、README、公理、空真检查一次跑全 |
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
