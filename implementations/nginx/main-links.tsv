@@ -1,0 +1,8 @@
+# MC: main-path callee contracts closed by a body proof (docs/main-contracts.md).
+# A row says: in `unit`, the Gprog entry registered as `ideal` (callee-contracts.tsv) has a body proof
+# against that same spec, in the unit's own composite environment; `theorem` (an audited statement of
+# the unit) states it.  source: in_unit (the proof was already in the unit) or the fv-nginx result the
+# body proof was ported from (local checkout commit).  remaining: what the callee's own body proof still assumes.
+id	unit	ideal	theorem	source	remaining
+MC03	ngx_http_validate_host-proof	nginx/ngx_strlow-ideal	LinkStrlow.strlow_linked	in_unit	none (ngx_strlow calls nothing)
+MC06	ngx_http_process_connection-proof	nginx/ngx_http_process_header_line-ideal	LinkHl.hl_linked	fv-nginx@7605ab8:results/ngx_http_process_header_line-proof/theories/Verif_hl.v	none (no calls)

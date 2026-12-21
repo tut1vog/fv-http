@@ -110,6 +110,11 @@
       "file": "theories/HostProps.v",
       "name": "HostProps.accepted_host_safe",
       "text": "host_model s = Some (h, p, u) -> let out := map tolower (sublist 0 h s) in ~ In 47 out /\\ ~ In 92 out /\\ ~ In 0 out /\\ ~ In 32 out /\\ no_dotdot out /\\ out <> [46] /\\ out <> [46; 46]"
+    },
+    {
+      "file": "theories/LinkStrlow.v",
+      "name": "LinkStrlow.strlow_linked",
+      "text": "Theorem strlow_linked : Gprog = [ngx_pnalloc_spec; ngx_strlow_spec] /\\ Gprog_strlow = [ngx_strlow_spec] /\\ semax_body Vprog Gprog_strlow f_ngx_strlow ngx_strlow_spec."
     }
   ],
   "assumptions": [
@@ -158,7 +163,7 @@
       "sha256": "527df337bbb5253c156dd1663bd647ebb5871d9afac4fd92871b960a3c37ec54"
     }
   ],
-  "revision": 8,
+  "revision": 9,
   "written_at": "2026-12-03T19:35:23.410933+00:00",
-  "body": "# ngx_http_validate_host\n\nVerbatim C. Used for the Host header, the request-line host and SNI. Proved memory-safe and path-safe; within that it is lax, see [[nginx/ngx_http_validate_host-cex]].\n\nMutation check: port guard `(ch - '0') > 5` to `> 6`; `dot_pos == i - 1` to `i - 2`; `host_len--` to `host_len -= 0`; an extra `case '/':` in `sw_host` each break the proof.\n\nIts scripts take the release from `NGX_VERSION` (default: the one they name). Re-checked on 1.31.10: the functions it depends on are unchanged from 1.31.9, and its check and tests pass with `NGX_VERSION=1.31.10`."
+  "body": "# ngx_http_validate_host\n\nVerbatim C. Used for the Host header, the request-line host and SNI. Proved memory-safe and path-safe; within that it is lax, see [[nginx/ngx_http_validate_host-cex]].\n\nMutation check: port guard `(ch - '0') > 5` to `> 6`; `dot_pos == i - 1` to `i - 2`; `host_len--` to `host_len -= 0`; an extra `case '/':` in `sw_host` each break the proof.\n\nIts scripts take the release from `NGX_VERSION` (default: the one they name). Re-checked on 1.31.10: the functions it depends on are unchanged from 1.31.9, and its check and tests pass with `NGX_VERSION=1.31.10`.\n\n**Revision 9** (MC03): `LinkStrlow.strlow_linked`: the caller's `Gprog` is `[ngx_pnalloc_spec; ngx_strlow_spec]`, and `Verif_host.body_ngx_strlow` proves `ngx_strlow`'s body against that spec in this unit's environment, with a `Gprog` holding only that spec (`ngx_strlow` calls nothing). The `nginx/ngx_strlow-ideal` assumption of the main path is closed by an in-unit proof."
 }

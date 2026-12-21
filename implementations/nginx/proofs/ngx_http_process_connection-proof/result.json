@@ -38,6 +38,16 @@
       "file": "theories/ConnTypePure.v",
       "name": "ConnTypePure.conn_type_pure",
       "text": "Theorem conn_type_pure vb ct :\n  conn_type vb ct =\n  match SpecConnType.conn_type (map ub vb) with Some k => Vint (Int.repr k) | None => ct end."
+    },
+    {
+      "file": "theories/Verif_hl.v",
+      "name": "Verif_hl.body_ngx_http_process_header_line",
+      "text": "Lemma body_ngx_http_process_header_line {XR : Type} (Rq : XR -> mpred) : semax_body Vprog (Gprog Rq) f_ngx_http_process_header_line ngx_http_process_header_line_spec."
+    },
+    {
+      "file": "theories/LinkHl.v",
+      "name": "LinkHl.hl_linked",
+      "text": "Theorem hl_linked {XR : Type} (Rq : XR -> mpred) : In ngx_http_process_header_line_spec (Gprog Rq) /\\ semax_body Vprog (Gprog Rq) f_ngx_http_process_header_line ngx_http_process_header_line_spec."
     }
   ],
   "assumptions": [
@@ -248,7 +258,7 @@
       "sha256": "41cccd8cca73a3a0a1836384dbc474d97c12d59160c667909327fc95da80de22"
     }
   ],
-  "revision": 3,
+  "revision": 4,
   "written_at": "2026-12-09T08:40:43.761952+00:00",
-  "body": "Proves [[nginx/ngx_http_process_connection-ideal-current-line]] on a rewritten copy (`c/ngx_http_header_handlers.c`, `Qed`, no admit); the differential test of the copy against the original is in the evidence (`tests`). It assumes [[nginx/ngx_http_process_header_line-ideal]] (proved by [[nginx/ngx_http_process_header_line-proof]]) and [[nginx/ngx_strcasestrn-ideal]] (proved by [[nginx/ngx_strcasestrn-proof]]).\n\n`Adapt_conn.conn_sub` proves the `funspec_sub` adapter from this contract (which proves [[nginx/ngx_http_process_connection-ideal-current-line]]) to [[nginx/ngx_http_header_handler_pt-ideal]] (revision 3), for every `P` whose literals `RL P` hold this unit's literals and every `G`, given that the handler's address is not that of ngx_http_process_proxy_connection. The type ideal prescribes no value of connection_type, so [[nginx/ngx_http_process_connection-cex-close-overridden]] does not refute it.\n\n**Revision 3**: `Adapt_conn.conn_sub` re-proved against revision 3 of [[nginx/ngx_http_header_handler_pt-ideal]] (the configured servers' memory, srv_rep and `RS P`, read only and given back): `RS P` is added to the frame the handler does not touch. The theories PrhModel.v and PrhDefs.v are those of revision 3 of [[nginx/ngx_http_process_request_headers-proof]]. Nothing else changed; the ideal proved is unchanged."
+  "body": "Proves [[nginx/ngx_http_process_connection-ideal-current-line]] on a rewritten copy (`c/ngx_http_header_handlers.c`, `Qed`, no admit); the differential test of the copy against the original is in the evidence (`tests`). It assumes [[nginx/ngx_http_process_header_line-ideal]] (proved by [[nginx/ngx_http_process_header_line-proof]]) and [[nginx/ngx_strcasestrn-ideal]] (proved by [[nginx/ngx_strcasestrn-proof]]).\n\n`Adapt_conn.conn_sub` proves the `funspec_sub` adapter from this contract (which proves [[nginx/ngx_http_process_connection-ideal-current-line]]) to [[nginx/ngx_http_header_handler_pt-ideal]] (revision 3), for every `P` whose literals `RL P` hold this unit's literals and every `G`, given that the handler's address is not that of ngx_http_process_proxy_connection. The type ideal prescribes no value of connection_type, so [[nginx/ngx_http_process_connection-cex-close-overridden]] does not refute it.\n\n**Revision 3**: `Adapt_conn.conn_sub` re-proved against revision 3 of [[nginx/ngx_http_header_handler_pt-ideal]] (the configured servers' memory, srv_rep and `RS P`, read only and given back): `RS P` is added to the frame the handler does not touch. The theories PrhModel.v and PrhDefs.v are those of revision 3 of [[nginx/ngx_http_process_request_headers-proof]]. Nothing else changed; the ideal proved is unchanged.\n\n**Revision 4** (MC06): `Verif_hl.body_ngx_http_process_header_line` is ported unchanged from fv-nginx `ngx_http_process_header_line-proof` (commit 7605ab8 of the local fv-nginx checkout; its C copy and imports are byte-identical to this unit's). `LinkHl.hl_linked`: the `Gprog` entry `ngx_http_process_header_line_spec` that `body_ngx_http_process_connection` assumes has a body proof in the same environment; the function makes no calls. The `nginx/ngx_http_process_header_line-ideal` assumption of the main path is closed."
 }
