@@ -1196,6 +1196,10 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | --- | --- | --- |
 | `PSClaims.h3_h1_nonempty` | 严格 profile 的 HTTP/3 读方接受的 `fl_get` 在翻译合同内，任意后端读出满足 `RelH2` 的请求并停在空剩余字节处 | — |
 | `PSClaims.frames_not_content` | 同一帧、同一单流消息、同一 profile，两个字段段解码器得到共同观察不同的两个被接受请求 | 解码器函数为参数；不说明解码器符合 HPACK、状态可达或解码器相同是必要条件 |
+
+## 26. 统一证明资产登记 AR-I（AR01–AR10）
+
+AR-I 不新增定理。本索引中各研究线主干结论的一部分（31 条）登记在 [`registry/assets.json`](../registry/assets.json)：每条记录全限定名、源码位置、完整陈述（含 Section 上下文与内核打印陈述）、编译 / 独立内核检查 / 公理审计三种证明状态及其机器证据、逐前提的可信基分类、可计算性与已有证据等级的引用。规则见 [`asset-registry.md`](asset-registry.md)，阶段报告见 [`ar-i.md`](ar-i.md)。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

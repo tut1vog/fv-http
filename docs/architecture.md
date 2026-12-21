@@ -120,6 +120,7 @@ flowchart TD
 | 意图保持 IP → SD 的 `HopSpec` | 已证 | `IPAuthBridge.conforms_apres`、`IPAuthBridge.conforms_seq_iff`、`IPAuthBridge.seq_not_chain`、`IPAuthBridge.econf_asound`、`IPAuthBridge.econf_not_split`；[`ip-v5.md`](ip-v5.md) | `Conforms P` = 受保护族 [`obs_preserve (keep P)`] 上意图等价 ∧ `auth P` 授权可靠；`seq` = 保留集之交 ∧ 授权的关系复合，严格弱于两跳链；`EConf` 是单见证的授权可靠性，解码有歧义时严格强于「`EPol` ∧ 授权可靠」。桥接文件 `theories/IPAuthBridge.v` 只导入 SD 定义，不修改它们 |
 | 意图保持 IP v1.0 总结与冻结 | 冻结（IP-VI-B：无新证明） | `IPLinearBridge.ri_linear`、`IPXUnify.ipu_h2`、`IPXUnify.ipu_h3`；[`intent-preservation-summary.md`](intent-preservation-summary.md) | 核心结论、信息损失表、假设审计与开放问题登记；`theories/IP*.v` 按文件哈希冻结（`docs/ip-v1-freeze.txt`） |
 | 安全性质 → Assurance | 概念 | `docs/assurance.md`（L1–L4）、`docs/smuggling-evidence-levels.md`（E1–E4）、`docs/trusted-base.md` | 等级是分类，不是定理；CI 中的审计脚本检查清单与源码一致 |
+| 证明资产登记 AR → 各研究线 | 登记（无新定理） | `registry/assets.json`、`scripts/ar-check.py`；[`asset-registry.md`](asset-registry.md)、[`ar-i.md`](ar-i.md) | 统一键（编号、全限定名、源码指针、版本）；陈述由校验器从源码重算，证据等级引用原体系并到原文件核对，不复制、不重新评级；保证范围没有「真实实现」这一取值 |
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 <!-- END entry architecture-relations -->
 
