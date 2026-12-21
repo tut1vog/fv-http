@@ -141,7 +141,7 @@
 | `PESInc.pes37`、`PESInc.pes37_ipobs` | 每个有状态执行都有以其交付块为输入的增量路径与增量前缀观察，提交序列等于接受序列 | `LSuffix P` |
 | `PESInc.pes38` | 以 `L` 写出前缀为输入、不以输入结束收尾的增量路径都能由执行重放 | `LSuffix P`、写出属于 `L` |
 | `PESInc.pes39` | 同一执行上：增量路径、`Corr`、`IPObs`、`SDSafeSt` | `SContract P prof b`、`CompatB b L` |
-| `PESInc.pes39_complete`、`PESInc.pes39_pf` | 观察也是已交付字节上的完整输入前缀观察 | 另加 `IStable P` 或活状态 `PFStable`，后端打开 |
+| `PESInc.pes39_complete`、`PESInc.pes39_pf`、`PESInc.pes39_complete_via_pf`、`PESInc.pes39_simpl` | 观察也是已交付字节上的完整输入前缀观察 | 另加 `IStable P`、活状态 `PFStable` 或 `SImplContract P Q`，后端打开 |
 | `PESInc.scontract_ostable`、`PESInc.pipe_not_fstable` | 合同推出活状态 `OStable`、`OutputDet`；`pipe strict` 的初始状态不 `FStable`、不 `PFStable` | `SContract P prof b` |
 | `PESInc.scontract_outdet` | 活状态输出唯一 | `SContract P prof b` |
 | `PESInc.pesf02_gap`、`PESInc.pipe_safe` | `pipe strict` 满足合同与相容、每个执行 SD 安全，但不 `IStable`，两种分段观察不同 | — |

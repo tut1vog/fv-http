@@ -49,7 +49,9 @@
       [scontract_ostable]: in [P3Stable]'s terms the contract gives
       [OStable] and [OutputDet] on live states; [pipe_not_fstable]: not
       [FStable] or [PFStable]; [pes39_pf]: [pes39_complete] with
-      [PFStable] on live states in place of [IStable].
+      [PFStable] on live states in place of [IStable]; PES-F03
+      [pes39_complete_via_pf], [pes39_simpl]: the [IStable] version and
+      the [P3Contract.SImplContract] version are corollaries.
 
     Model only; no axiom. *)
 
@@ -57,7 +59,7 @@ From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Exec SpRun H1Infer Coverage ReqFwd FwdSer CompSpec CompStream CompRefine CompTrace CompInst.
 From FvHttp Require Import ParserSpace PrefixSufficient ImplContract.
 From FvHttp Require Import SDCorrespondence SDSyntax SDCarrier SDH1 SDMsg SDTrans SDGeneric SDGenericH1 SDTransChain SDAudit SDConsolidate.
-From FvHttp Require Import ILCore ILExec ILSD PESH1 PESWriter INVCore P3Core P3Embed P3Refine P3Inc P3Stable PESState.
+From FvHttp Require Import ILCore ILExec ILSD PESH1 PESWriter INVCore P3Core P3Embed P3Refine P3Inc P3Stable P3Contract PESState.
 Import ListNotations.
 
 Local Abbreviation St := (st byte qwrite V).
@@ -654,4 +656,26 @@ Proof.
   intros C Cb F X B. destruct (pes39 P prof b L s r t C Cb X) as (r0 & os & c & _ & _ & (_ & Ca & _ & _ & Co) & Ob & Sf).
   exists os. split; [|exact (conj Ca Sf)]. destruct (Co B) as (_ & _ & _ & Cx). rewrite <- Cx.
   exact (pfstable_inc_psound P _ _ F Ob).
+Qed.
+
+(** PES-F03: the [IStable] version is a corollary of the [PFStable] one. *)
+Corollary pes39_complete_via_pf P prof b L s r t : SContract P prof b -> CompatB b L -> IStable P ->
+  SExec P L ((s, r) :: t) -> s_bclosed _ _ _ s = false ->
+  exists os, VPObs P (firstn (s_dlv _ _ _ s) (wireS s)) (map vw os) /\ accv os = s_got _ _ _ s /\
+    SDSafeSt s (map fst ((s, r) :: t)).
+Proof.
+  intros C Cb Is X B. apply (pes39_pf P prof b L s r t C Cb); [|exact X|exact B].
+  intros s0 L0. exact (proj2 (istable_live_fstable P Is s0 L0)).
+Qed.
+
+(** PES-F03: a stateful implementation contract of the P3 line
+    ([P3Contract.SImplContract P Q]) supplies the prefix stability that
+    [pes39_pf] needs on the implementation [P]. *)
+Corollary pes39_simpl P Q prof b L s r t : SContract P prof b -> CompatB b L -> SImplContract P Q ->
+  SExec P L ((s, r) :: t) -> s_bclosed _ _ _ s = false ->
+  exists os, VPObs P (firstn (s_dlv _ _ _ s) (wireS s)) (map vw os) /\ accv os = s_got _ _ _ s /\
+    SDSafeSt s (map fst ((s, r) :: t)).
+Proof.
+  intros C Cb (_ & F) X B. apply (pes39_pf P prof b L s r t C Cb); [|exact X|exact B].
+  intros s0 L0. exact (proj2 (F s0 L0)).
 Qed.

@@ -2,7 +2,7 @@
 
 PES-II-B（[`pes-v3.md`](pes-v3.md)）把有状态读取器放进 ES 的轨迹语义（`PESState.SExec`），证明了单跳 SD 安全。P3-II-B（[`p3-v3.md`](p3-v3.md)）在分段到达的输入上运行同一类 P3 对象（`P3Inc.IStep`、`IPath`、`IPObs`）。本阶段证明这两套语义描述的是**同一条**单连接运行。在同一条执行上，增量观察、提交顺序、消费字节与 SD 结论同时成立（`PESInc.pes39`）。
 
-新增文件 `theories/PESInc.v`（48 条定理、引理与推论，全部闭合，`scripts/check-pes.sh`：PES 线合计 137 条）。没有修改任何冻结定义，也没有修改 `PESState`、`P3Inc`、`P3Core`、`P3Embed`。PES-F02 的稳定性定义与 P3 线程共用，放在 P3 线程负责的 `theories/P3Stable.v` 中。本文件不另立同义定义，见 PES-F02 一节。
+新增文件 `theories/PESInc.v`（50 条定理、引理与推论，全部闭合，`scripts/check-pes.sh`：PES 线合计 139 条）。没有修改任何冻结定义，也没有修改 `PESState`、`P3Inc`、`P3Core`、`P3Embed`。PES-F02 的稳定性定义与 P3 线程共用，放在 P3 线程负责的 `theories/P3Stable.v` 中。本文件不另立同义定义，见 PES-F02 一节。
 
 **结论。**
 
@@ -111,6 +111,12 @@ Theorem pes38 P L ws xs r0 (Su : LSuffix P) : sp_init P r0 -> Forall L ws ->
 | `PESInc.pes39` | 见文首：同一执行上，增量路径、对应关系、增量前缀观察与 `SDSafeSt` 同时成立 |
 | `PESInc.pes39_complete` | 再加 `IStable P` 且后端仍打开：观察也是已交付字节上的完整输入前缀观察（`P3Inc.inc_psound`） |
 | `PESInc.pes39_pf` | 同上，前提换成活状态上的 `PFStable`（`P3Stable.pfstable_inc_psound`），比 `IStable` 弱 |
+| `PESInc.pes39_complete_via_pf` | PES-F03：`IStable` 版本是 `pes39_pf` 的推论（`P3Stable.istable_live_fstable`） |
+| `PESInc.pes39_simpl` | PES-F03：P3 的有状态实现契约 `P3Contract.SImplContract P Q` 提供 `pes39_pf` 所需的 `PFStable` |
+
+**对应的适用范围。** 缓冲区、读取器状态与已交付、已消费字节的严格对应只在后端仍打开时成立（`Corr` 的最后一项）。后端关闭后只保留提交序列相等、P3 不处于输入结束、「P3 结束 ⇒ ES 关闭」这几项。因此 `pes39` 不是完整执行的无条件等价。`pes39_pf`、`pes39_simpl` 也保留「后端打开」这一前提。
+
+**`SImplContract` 能提供什么。** `pes39_simpl` 只用到 `SImplContract` 的第二部分：实现 `P` 自身在活状态上的前缀稳定性，它保证 `P` 的增量前缀观察是完整输入前缀观察。它不涉及 `P` 与参考对象 `Q` 之间的前缀精化，这是 P3-F03 的问题，由 P3 线程处理。
 
 三项验收要求的落实：
 - **同一条执行**：`IPath` 的输入是 `dch E`，由执行 `E` 计算得出；`SDSafeSt` 关于同一个 `E`。
@@ -162,7 +168,7 @@ P3 对象 P ──SContract──> 活状态读取器：PContract、prof ≤ b�
 | PES-O12 | 已解决：`SExec` 与 P3-II-B 的增量事件、缓冲语义的对应（`pes37`、`pes38`、`pes39`）。范围见 PES35 |
 | PES-O16 | 输入结束：ES 中没有后端读到 EOF 的事件；要比较 P3 的 `IEnded`，需要在 ES 中加入前端关闭后的结束读取，或在 P3 视图中区分不完整输入（P3-O12） |
 | PES-O17 | 反向模拟的完整性：写出与读取交错的执行，以及包含中止部分字节的输入 |
-| PES-O18 | 部分解决：`pes39_pf` 用活状态上的 `PFStable` 代替 `IStable`。剩余部分：刻画哪些 `SContract` 实例满足 `PFStable`（`pipe` 不满足，`of_parser` 满足） |
+| PES-O18 | 主要部分已解决（PES-F03）：`pes39_pf` 用活状态上的 `PFStable` 代替 `IStable`，`IStable` 版本与 `SImplContract` 版本都是推论。剩余部分：刻画哪些 `SContract` 实例满足 `PFStable`（`pipe` 不满足，`of_parser` 满足） |
 | PES-O11、PES-O13–PES-O15、PES-O9、PES-O8、PES-O10、PES-O1、PES-O2、PES-O5 | 不变 |
 
 **不说明的事。** 结论只是安全性质与语义对应。单连接、请求方向。`pipe` 是模型中的见证，不是对任何真实实现的断言。
