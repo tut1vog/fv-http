@@ -1752,6 +1752,19 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3PC.q_evidence`、`P3PC.q_inst` | 带内部步的合成实例；非空顺序观察；先进先出交付迁移 | — |
 | `P3PCNgx.ngx_impl_p3`、`P3PCNgx.ngx_impl_p3_iff`、`P3PCNgx.ngx_contract_p3`、`P3PCNgx.ngx_impl_vobs`、`P3PCNgx.ngx_impl_safe` | nginx 实现对前端 profile 的 P3 读法 | `Evidence` 对 `CNStep`、环境保持 `AllFwdableN` |
 | `P3PC.p3_pc_baseline` | 以上结论的汇总 | — |
+
+## 48. Profile–执行–走私对应 PES-F12、PES-IV-B（PES131–PES140）
+
+见 [`pes-v14.md`](pes-v14.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESChain.cstep_fwd`、`PESChain.cstep_got`、`PESChain.crun_counts` | 链的 PES 投影：输入是转发，第二跳写出是其 `fwdf` 像；输出是后端新增提交的视图；转发不是提交 | — |
+| `PESChain.chain_aseq` | 链在接受域 `DKA` 上顺序观察包含于 `aseq P1c P2c` | 后端 `faithful_tr`、`accept_stable`、`ViewAgree` |
+| `PESChain.pes138` | 链在 `DKA` 上包含于 `JSys Wc B`，每条观察满足 `GuarE`、`CausalE` | 同上，以及 `RAcc`、`SysC` |
+| `PESChain.pes140_trace`、`PESChain.pes140_impl` | 链轨迹、以及对链满足 PC 符合性的实现轨迹的 PES 投影满足 `GuarE`、`CausalE` | 同上，以及被转发请求满足 `KA`；实现层另需 `ConformsOn` |
+| `PESChainInst.pes139_rfc` | RFC 后端与严格参考读取器上的链满足 PES138 的结论 | 接受条件 `KA_s`（域） |
+| `PESChainInst.pes139` | `ChainRun` 的两请求运行：两个输入、两个输出，满足 `GuarE`、`CausalE` | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
