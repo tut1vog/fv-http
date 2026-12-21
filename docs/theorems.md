@@ -1782,6 +1782,17 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Chain.chain_entry`、`P3Chain.jprof_witness` | PES 链级入口；联合 profile 的非空顺序观察（含输入、转发、提交） | — |
 | `P3NgxChain.n16_close` | 资源上限关闭与普通关闭标签相同 | — |
 | `P3Chain.p3_chain_baseline` | 以上通用结论的汇总 | — |
+
+## 51. Profile 3.0 P3-IV-B-FINAL（P3-F10、P3-141–P3-145）
+
+见 [`p3-v16.md`](p3-v16.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3NgxRfc.bref_evidence` | 参考后端 `BStep mr2` 对自身的 `Evidence` | —（模型自反事实） |
+| `P3NgxRfc.ngx_rfc_conforms`、`P3NgxRfc.ngx_rfc_p3` | `IStep` ‖ RFC 参考后端在 nginx 的 `Env` 上符合联合 profile；P3 读法 | `LocalContracts`、`hostv <> []`、`part` 拼接 |
+| `P3NgxRfc.pexec_sound`、`P3NgxRfc.prun_sound` | 组合执行器的每一步都是组合的步 | — |
+| `P3NgxRfc.joint_witness`、`P3NgxRfc.joint_witness_chain` | 同一组合的一条联合执行：终态在 `Env` 内，两次转发、两次后端提交，观察是联合 profile 的轨迹 | 函数模型合同 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
