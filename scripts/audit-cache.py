@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 """Reuse of the proof-term audits (check-vacuous.py, check-indep.py,
-check-blind.py) when nothing they read has changed (docs/ci.md §8).
+check-blind.py, ar-collect.py --check) when nothing they read has changed (docs/ci.md §8).
 
-Each of these audits loads a few modules (its heads), prints every constant
-it reaches with `Set Printing All` and follows the names: its result depends
-only on the compiled modules it loads and on the script.  The fingerprint of
-an audit hashes:
+Each audit loads a set of modules (its heads). The fingerprint hashes:
   - the script and this file's FP_VERSION;
   - its heads (check-vacuous: every module of theories/ and
     implementations/nginx/bridge/ that requires ImplContract, directly or
@@ -15,6 +12,8 @@ an audit hashes:
     _build/default (a .vo records the digests of the libraries it loads, so
     a dependency the Require scan missed still changes it), every .vo of
     implementations/nginx/model and common/compcert, flake.nix and flake.lock.
+The registry check additionally hashes its helper, registry, evidence and
+all source inputs identified by the last successful comparison.
 A missing .vo makes the fingerprint uncertain: the audit runs.
 
 The ledger (LEDGER/<audit>/<fingerprint>/{meta.json,output.txt}) is written
@@ -40,6 +39,7 @@ AUDITS = {
     "vacuous": {"script": "scripts/check-vacuous.py", "heads": "requires:ImplContract",
                 "always": ["--text-only"]},
     "indep": {"script": "scripts/check-indep.py", "heads": ["IndepParser", "IndepFamily", "ContractEvidence"]},
+    "ar": {"script": "scripts/ar-collect.py", "args": ["--check"]},
     "blind": {"script": "scripts/check-blind.py", "heads": ["BlindCompare", "ResidualDomain"]},
 }
 
@@ -69,7 +69,7 @@ def sha(p):
 def name_of(check):
     """The audit a CI matrix entry (`python3 scripts/check-x.py`) runs."""
     for n, a in AUDITS.items():
-        if check.strip() == f"python3 {a['script']}":
+        if check.split() == ["python3", a["script"], *a.get("args", [])]:
             return n
     return ""
 
@@ -91,7 +91,32 @@ def modules(root):
     return mods, deps
 
 
-def heads(audit, mods, deps):
+AR_EVIDENCE = "registry/evidence/ar-local.json"
+
+
+def registry_inputs(root):
+    # Only a successful fresh comparison can populate the ledger. Bind the
+    # list of inputs itself by hashing the evidence as well as the registry.
+    try:
+        evidence = json.loads(_read(os.path.join(root, AR_EVIDENCE)))
+        sources = set(evidence["source_sha256"])
+        for result in evidence["entries"].values():
+            sources.update(result["deps"]["inputs"])
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        raise Uncertain("incomplete registry evidence") from e
+    sources.discard("flake.lock")
+    if not all(isinstance(p, str) and p.endswith(".v") for p in sources):
+        raise Uncertain("invalid registry source")
+    return sources
+
+
+def heads(audit, mods, deps, sources=()):
+    if audit == "ar":
+        # model and compcert are already covered by EXTRA_VO.
+        paths = {p for p in sources if os.path.dirname(p) not in EXTRA_VO}
+        if not paths or not paths.issubset(mods.values()):
+            raise Uncertain("missing registry modules")
+        return sorted(m for m, path in mods.items() if path in paths)
     h = AUDITS[audit]["heads"]
     if isinstance(h, list):
         missing = [m for m in h if m not in mods]
@@ -112,7 +137,8 @@ def heads(audit, mods, deps):
 
 def manifest(audit, root=REPO):
     mods, deps = modules(root)
-    hs = heads(audit, mods, deps)
+    sources = registry_inputs(root) if audit == "ar" else ()
+    hs = heads(audit, mods, deps, sources)
     closure, todo = set(hs), list(hs)
     while todo:
         for d in deps[todo.pop()]:
@@ -120,6 +146,12 @@ def manifest(audit, root=REPO):
                 closure.add(d); todo.append(d)
     lines = [FP_VERSION, "audit\t" + audit, "heads\t" + " ".join(hs)]
     srcs = [AUDITS[audit]["script"], "flake.nix", "flake.lock"]
+    if audit == "ar":
+        srcs += ["scripts/ar_rocq.py", "registry/assets.json", AR_EVIDENCE]
+        srcs += sorted(sources)
+        for p in sources:
+            if os.path.dirname(p) in EXTRA_VO and not os.path.isfile(os.path.join(root, "_build/default", p + "o")):
+                raise Uncertain(f"{p}o missing")
     for p in srcs:
         full = os.path.join(root, p)
         if not os.path.isfile(full):

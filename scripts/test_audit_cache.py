@@ -30,6 +30,14 @@ class Base(unittest.TestCase):
             shutil.copy(os.path.join(REPO, f), os.path.join(r, f))
         for a in A.AUDITS.values():
             wr(os.path.join(r, a["script"]), "#!/usr/bin/env python3\nimport sys\nprint('audit ok', sys.argv[1:])\n")
+        wr(os.path.join(r, "scripts/ar_rocq.py"), "# helper")
+        wr(os.path.join(r, "registry/assets.json"), "{}")
+        wr(os.path.join(r, "common/compcert/X.v"), "source")
+        wr(os.path.join(r, A.AR_EVIDENCE), json.dumps({
+            "source_sha256": {"theories/Main.v": "hash"},
+            "entries": {"q": {"deps": {"inputs": ["theories/Exec.v", "common/compcert/X.v", "flake.lock"]}}},
+        }))
+        self.sources = A.registry_inputs(r)
         self.mods, self.deps = A.modules(r)
         for m, rel in self.mods.items():
             wr(os.path.join(r, "_build/default", rel[:-2] + ".vo"), "vo " + m)
@@ -51,7 +59,7 @@ class Base(unittest.TestCase):
             f.write("changed")
 
     def closure(self, audit):
-        hs = A.heads(audit, self.mods, self.deps)
+        hs = A.heads(audit, self.mods, self.deps, self.sources)
         c, todo = set(hs), list(hs)
         while todo:
             for d in self.deps[todo.pop()]:
@@ -61,7 +69,7 @@ class Base(unittest.TestCase):
 
     def run_(self, audit, mode="reuse", record=True):
         out = io.StringIO()
-        cmd = [sys.executable, os.path.join(self.root, A.AUDITS[audit]["script"])]
+        cmd = [sys.executable, os.path.join(self.root, A.AUDITS[audit]["script"]), *A.AUDITS[audit].get("args", [])]
         rc, how, rec = A.run(audit, self.ledger, mode, record, cmd, root=self.root, env=self.env, out=out)
         return rc, how, rec, out.getvalue()
 
@@ -71,6 +79,8 @@ class Fingerprints(Base):
         self.assertEqual(A.name_of("python3 scripts/check-vacuous.py"), "vacuous")
         self.assertEqual(A.name_of("python3 scripts/check-indep.py"), "indep")
         self.assertEqual(A.name_of("python3 scripts/check-blind.py   "), "blind")
+        self.assertEqual(A.name_of("python3 scripts/ar-collect.py --check"), "ar")
+        self.assertEqual(A.name_of("python3 scripts/ar-collect.py --write"), "")
         self.assertEqual(A.name_of("scripts/check-es.sh"), "")
         self.assertEqual(A.name_of("CHECK_PART=1/2 scripts/check-assumptions.sh"), "")
 
@@ -119,6 +129,14 @@ class Fingerprints(Base):
             b = self.fps()
             self.assertTrue(all(a[k] != b[k] for k in a), f)
 
+    def test_registry_inputs(self):
+        for path in ["scripts/ar_rocq.py", "registry/assets.json", A.AR_EVIDENCE,
+                     "theories/Main.v", "theories/Exec.v", "common/compcert/X.v"]:
+            before = A.fingerprint("ar", self.root)
+            with open(os.path.join(self.root, path), "a") as f:
+                f.write(" ")
+            self.assertNotEqual(before, A.fingerprint("ar", self.root), path)
+
     def test_script(self):
         a = self.fps()
         with open(os.path.join(self.root, "scripts/check-blind.py"), "a") as h:
@@ -158,6 +176,13 @@ class Runs(Base):
         self.run_("blind")
         self.touch_vo(sorted(self.closure("blind"))[0])
         self.assertEqual(self.run_("blind")[1], "ran")
+
+    def test_registry_reuse(self):
+        self.assertEqual(self.run_("ar")[:3], (0, "ran", True))
+        self.assertEqual(self.run_("ar")[:3], (0, "reused", False))
+        self.assertEqual(self.run_("ar", mode="full")[1], "ran")
+        wr(os.path.join(self.root, A.AR_EVIDENCE), "{}")
+        self.assertEqual(self.run_("ar")[:3], (0, "ran", False))
 
     def test_full_runs(self):
         self.run_("indep")

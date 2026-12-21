@@ -175,8 +175,8 @@ jobs:
   # API; the dependency graph (docs/ar-ii.md); the external evidence
   # registry (docs/ar-iii.md); global consistency and, on a pull request, the
   # trust change report against its base (docs/ar-iv.md); and the negative tests.
-  # Python standard library only.  The machine evidence itself is collected again
-  # with Rocq in the audit job (scripts/ar-collect.py --check).
+  # Python standard library only.  The audit job verifies the machine evidence
+  # with scripts/ar-collect.py --check or a matching main ledger entry.
   asset-registry:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -317,8 +317,8 @@ jobs:
           key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
       - name: Build (from the cache)
         run: dune build
-      # check-vacuous, check-indep, check-blind: reuse a result that a run on
-      # main verified for the same compiled modules (scripts/audit-cache.py,
+      # check-vacuous, check-indep, check-blind and ar-collect can reuse a
+      # result verified on main for the same inputs (scripts/audit-cache.py,
       # docs/ci.md §8).  Full runs (schedule, manual, release) run them all.
       - id: ac
         shell: bash

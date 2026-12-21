@@ -87,6 +87,8 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 `check-vacuous.py`、`check-indep.py`、`check-blind.py` 三项审计会加载若干模块，用 `Set Printing All` 打印所有可达常量并沿名字展开。其中 `check-vacuous` 在剪枝前每次要跑 9 到 12 分钟。这些审计的结果只取决于它们加载的编译产物和脚本本身，所以按同样的思路复用（`scripts/audit-cache.py`）：
 
+`ar-collect.py --check` 也用这份账本。它额外核对 `scripts/ar_rocq.py`、`registry/assets.json`、`registry/evidence/ar-local.json` 和证据中 `source_sha256`、`deps.inputs` 列出的源码。即使只改注释、编译产物相同，相关源码的哈希变化也会触发重采集。重采集时，`rocqchk` 与条目查询、定义图展开并行执行，日志分别记录三项耗时。
+
 - **指纹**：覆盖以下内容。
   - 脚本本身。
   - 审计的入口模块。`check-vacuous` 的入口是 `theories/` 与 `implementations/nginx/bridge/` 中直接或间接 Require `ImplContract` 的全部模块，与脚本自己的算法相同；新模块加入这个集合时，指纹随之改变。
@@ -97,7 +99,7 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 - **账本**：缓存键为 `audit-ledger-v1-<审计>-*`。只有 main 上的推送、定时和手动运行会写入，而且要等审计退出码为 0、并且运行前后指纹不变之后才写。PR 只读不写。条目必须满足以下条件才会被采用，否则直接运行审计：格式版本、审计名、指纹都对得上；退出码为 0；记录了提交和运行号；日期不超过 60 天；保存了输出。
 - **复用时**：打印原来的输出，并写明是哪次运行、在哪个提交上验证的。`check-vacuous` 的文本扫描（`--text-only`，几秒钟）每次照常运行。
 - **全量**：定时、手动和发布运行一律重新跑，不复用。
-- **测试**：`scripts/test_audit_cache.py` 共 18 个用例，在 `vst-tests` 任务中运行。
+- **测试**：`scripts/test_audit_cache.py` 共 20 个用例，在 `vst-tests` 任务中运行。
 
 ### check-vacuous 的遍历范围
 

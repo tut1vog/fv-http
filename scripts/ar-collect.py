@@ -26,6 +26,8 @@ usage:
   ar-collect.py --check     collect again and fail if anything that the
                             registry relies on differs from the file
 """
+from concurrent.futures import ThreadPoolExecutor
+from time import monotonic
 import argparse, datetime, hashlib, json, os, re, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -216,7 +218,18 @@ def collect(entries):
     if b.returncode != 0:
         sys.exit("error: dune build failed:\n" + b.stderr[-4000:])
     res = {}
-    with tempfile.TemporaryDirectory() as tmp:
+    started = monotonic()
+    mods = sorted({e["source"]["library"] + "." + os.path.splitext(os.path.basename(e["source"]["file"]))[0]
+                   for e in todo})
+    # Both consumers only read the .vo files built above. Keep one rocqchk
+    # invocation so the context summary still covers the entire module set.
+    def check_modules():
+        c = sh(["rocqchk", "-o"] + rargs() + mods, timeout=7200)
+        print(f"rocqchk: {len(mods)} modules in {monotonic() - started:.1f}s", flush=True)
+        return c
+
+    with ThreadPoolExecutor(max_workers=1) as pool, tempfile.TemporaryDirectory() as tmp:
+        checker = pool.submit(check_modules)
         for e in todo:
             q = e["qualified_name"]
             lib = e["source"]["library"]
@@ -244,10 +257,11 @@ def collect(entries):
             res[q] = {"printed": printed, "printed_sha256": ar_rocq.sha256(printed),
                       "assumptions": status, "axioms": axioms,
                       "deps": dependencies(q, sec[1], sec[2], [x["qualified_name"] for x in entries])}
-        mods = sorted({e["source"]["library"] + "." + os.path.splitext(os.path.basename(e["source"]["file"]))[0]
-                       for e in todo})
+        print(f"queries: {len(todo)} entries in {monotonic() - started:.1f}s", flush=True)
+        graph_start = monotonic()
         defs = definition_graph({n for v in res.values() for n in (v.get("deps") or {}).get("statement", [])}, mods)
-        c = sh(["rocqchk", "-o"] + rargs() + mods, timeout=7200)
+        print(f"definitions: {len(defs)} names in {monotonic() - graph_start:.1f}s", flush=True)
+        c = checker.result()
         # rocqchk without -silent names every constant it checks ("checking cst:M.x").
         chk_out = c.stdout + c.stderr
         summary = context_summary(chk_out)
