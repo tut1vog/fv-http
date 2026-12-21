@@ -38,6 +38,25 @@
       [EffectiveCQ] instance for [unat P] gives, and is given by, a
       Σ-typed decider of [P].
 
+    MT-F05 and MT-F06 (end of file):
+    - [RawDecidable R]: a Σ-typed boolean decider of [ISafe] on raw
+      inputs; [effective_to_raw] and [raw_to_effective] are constructions
+      both ways ([raw_to_effective] takes the universe itself as profile
+      space, the oracle as SD, the raw codes as profile codes and the
+      identity as translation), [raw_roundtrip] says the decider survives
+      unchanged, [effective_iff_raw] is the propositional equivalence.
+      So [EffectiveCQ U R] is exactly effective decidability of
+      implementation safety on [R]; like [SemanticCQ] it says nothing
+      about any particular Profile space.
+    - [EffectiveCQFor U R PS SD]: the same with the Profile space and the
+      SD fixed; [for_to_effective], [effective_to_for] (the candidates an
+      instance chose, [effective_for_candidates], [for_roundtrip]),
+      [for_cq_for] (to the semantic [MTCentral.CQFor]);
+      [for_id_iff_raw]: for the degenerate pair (the universe, the
+      oracle) the fixed question is again raw decidability.  The
+      question about fv-http's own candidates is
+      [EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0].
+
     Internal and meta-level guarantees.  Inside Rocq: every field and
     theorem above, including that [e_D ∘ e_tr] meets its specification.
     Meta-level: that a closed, axiom-free Rocq term of type
@@ -210,3 +229,113 @@ Section Unat.
       rewrite Hd. symmetry. exact (unat_safe n).
   Defined.
 End Unat.
+
+(** ** MT-F05: the effective question is raw decidability *)
+Section Reduction.
+  Variables (U : Universe) (R : RawRep U).
+
+  Definition RawDecidable : Type :=
+    { d : list nat -> bool | forall r, rvalid R r = true -> (d r = true <-> ISafe (rctx R r) (rimpl R r) (renv R r)) }.
+
+  Lemma id_secrel : SecRel (U := U) (PS := idspace U) (fun i p => p = i).
+  Proof.
+    split; [intros i p -> Di; exact Di|]. intros C cs ps e _ F.
+    assert (E : ps = cs) by (induction F as [|i p cs' ps' Rip F IH]; [reflexivity|subst; f_equal; exact IH]).
+    subst ps. intros o. reflexivity.
+  Qed.
+
+  Definition effective_to_raw (E : EffectiveCQ U R) : RawDecidable := effective_raw_decider U R E.
+
+  (** With the universe's own implementations as profiles, the oracle as
+      SD, the raw codes as profile codes and the identity as translation,
+      a raw decider is an effective instance. *)
+  Definition raw_to_effective (D : RawDecidable) : EffectiveCQ U R.
+  Proof.
+    refine (Build_EffectiveCQ U R (idspace U) oracle (rvalid R) (rctx R) (rimpl R) (renv R)
+      (r_sound R) (r_complete R) (fun i p => p = i) _ id_secrel (oracle_adequate U (idspace U))
+      (fun r => r) (fun r V => V) (fun r _ => eq_refl) (fun r _ => eq_refl) _ (proj1_sig D) _).
+    - intros i _. exists i. reflexivity.
+    - intros r _. cbn. induction (rimpl R r) as [|i l IH]; constructor; [reflexivity|exact IH].
+    - intros c V. exact (proj2_sig D c V).
+  Defined.
+
+  (** The decider survives the round trip unchanged. *)
+  Theorem raw_roundtrip (D : RawDecidable) r :
+    proj1_sig (effective_to_raw (raw_to_effective D)) r = proj1_sig D r.
+  Proof. reflexivity. Qed.
+
+  Theorem effective_iff_raw : inhabited (EffectiveCQ U R) <-> inhabited RawDecidable.
+  Proof.
+    split; intros [X]; constructor; [exact (effective_to_raw X)|exact (raw_to_effective X)].
+  Qed.
+End Reduction.
+
+Arguments RawDecidable {U} R.
+
+(** ** MT-F06: the effective question for fixed candidates *)
+Record EffectiveCQFor (U : Universe) (R : RawRep U) (PS : ProfileSpace U) (SD : SecDef U) : Type := {
+  f_pvalid : list nat -> bool;
+  f_pctx : list nat -> Ctx U;
+  f_pprof : list nat -> list (Prof PS);
+  f_penv : list nat -> Env U;
+  f_psound : forall c, f_pvalid c = true -> LegalP (f_pctx c) (f_pprof c) (f_penv c);
+  f_pcomplete : forall C (ps : list (Prof PS)) e, LegalP C ps e ->
+    exists c, f_pvalid c = true /\ f_pctx c = C /\ f_pprof c = ps /\ f_penv c = e;
+  f_R : Corr U PS;
+  f_total : Total f_R;
+  f_secrel : SecRel f_R;
+  f_adequate : Adequate PS SD;
+  f_tr : list nat -> list nat;
+  f_tr_valid : forall r, rvalid R r = true -> f_pvalid (f_tr r) = true;
+  f_tr_ctx : forall r, rvalid R r = true -> f_pctx (f_tr r) = rctx R r;
+  f_tr_env : forall r, rvalid R r = true -> f_penv (f_tr r) = renv R r;
+  f_tr_rel : forall r, rvalid R r = true -> Forall2 f_R (rimpl R r) (f_pprof (f_tr r));
+  f_D : list nat -> bool;
+  f_dec : forall c, f_pvalid c = true -> (f_D c = true <-> SDSafeP SD (f_pctx c) (f_pprof c) (f_penv c))
+}.
+
+Section Fixed.
+  Variables (U : Universe) (R : RawRep U).
+
+  Definition for_to_effective PS SD (F : EffectiveCQFor U R PS SD) : EffectiveCQ U R :=
+    Build_EffectiveCQ U R PS SD (f_pvalid _ _ _ _ F) (f_pctx _ _ _ _ F) (f_pprof _ _ _ _ F) (f_penv _ _ _ _ F)
+      (f_psound _ _ _ _ F) (f_pcomplete _ _ _ _ F) (f_R _ _ _ _ F) (f_total _ _ _ _ F) (f_secrel _ _ _ _ F)
+      (f_adequate _ _ _ _ F) (f_tr _ _ _ _ F) (f_tr_valid _ _ _ _ F) (f_tr_ctx _ _ _ _ F) (f_tr_env _ _ _ _ F)
+      (f_tr_rel _ _ _ _ F) (f_D _ _ _ _ F) (f_dec _ _ _ _ F).
+
+  (** Every effective instance is one for the candidates it chose. *)
+  Definition effective_to_for (E : EffectiveCQ U R) : EffectiveCQFor U R (e_PS E) (e_SD E) :=
+    Build_EffectiveCQFor U R (e_PS E) (e_SD E) (e_pvalid E) (e_pctx E) (e_pprof E) (e_penv E)
+      (e_psound E) (e_pcomplete E) (e_R E) (e_total E) (e_secrel E) (e_adequate E) (e_tr E)
+      (e_tr_valid E) (e_tr_ctx E) (e_tr_env E) (e_tr_rel E) (e_D E) (e_dec E).
+
+  Theorem effective_for_candidates (E : EffectiveCQ U R) :
+    { PS : ProfileSpace U & { SD : SecDef U & EffectiveCQFor U R PS SD } }.
+  Proof. exists (e_PS E), (e_SD E). exact (effective_to_for E). Defined.
+
+  Theorem for_roundtrip (E : EffectiveCQ U R) : for_to_effective _ _ (effective_to_for E) = E.
+  Proof. destruct E. reflexivity. Qed.
+
+  Theorem for_cq_for PS SD : EffectiveCQFor U R PS SD -> CQFor U PS SD.
+  Proof.
+    intros F. split; [exists (f_R _ _ _ _ F); exact (conj (f_total _ _ _ _ F) (f_secrel _ _ _ _ F))|].
+    split; [exact (f_adequate _ _ _ _ F)|].
+    exists (Build_Pres U PS (list nat) (fun c => f_pvalid _ _ _ _ F c = true) (f_pctx _ _ _ _ F) (f_pprof _ _ _ _ F) (f_penv _ _ _ _ F)),
+      (f_D _ _ _ _ F). split; [split|].
+    - exact (f_psound _ _ _ _ F).
+    - exact (f_pcomplete _ _ _ _ F).
+    - exists (f_pvalid _ _ _ _ F). intros c. reflexivity.
+    - intros c V. exact (f_dec _ _ _ _ F c V).
+  Qed.
+
+  (** Fixing candidates is what gives the question content: for the
+      degenerate pair (the universe itself, the oracle) the fixed question
+      is again raw decidability. *)
+  Theorem for_id_iff_raw :
+    inhabited (EffectiveCQFor U R (idspace U) oracle) <-> inhabited (RawDecidable R).
+  Proof.
+    split; intros [X].
+    - constructor. exact (effective_to_raw U R (for_to_effective _ _ X)).
+    - constructor. exact (effective_to_for (raw_to_effective U R X)).
+  Qed.
+End Fixed.

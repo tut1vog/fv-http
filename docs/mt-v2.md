@@ -12,7 +12,7 @@ MT-I（[`mt-v1.md`](mt-v1.md)）把终极命题写成 `MTCentral.CentralQuestion
 2. **有效命题 `EffectiveCQ` 有计算内容。** 研究域同时固定原始输入的一阶表示（`MTEffective.RawRep`），Profile 代码、转换与判定过程都是 `list nat` 上的函数。`MTEffective.effective_semantic`：有效命题推出语义命题。`MTEffective.effective_raw_decider`：有效实例直接给出原始输入上的布尔判定器，形式是 Σ 类型（数据），不是存在性命题。
 3. **两者之间的差距可以精确定位。** 对任意谓词 `P : nat -> Prop` 构造研究域 `MTEffective.unat`：语义命题 ⇔ `∀ n, P n ∨ ¬ P n`（`MTEffective.unat_semantic_iff`），有效命题 ⇔ `P` 有一个布尔判定器（`MTEffective.unat_effective_decider`、`MTEffective.unat_decider_effective`）。取 `P` 为停机谓词：排中律给出语义命题；有效命题会是判定停机的 Rocq 项。后者不存在是元层面事实，不是本文的 Rocq 定理。
 4. **可表达性有三层**：`EffectiveExpressive ⇒ FunctionalExpressive ⇒ Expressive`（`MTExpressiveness.effective_functional`、`MTExpressiveness.functional_expressive`）。选择原理定理改指向函数层（`MTExpressiveness.expressive_functional_classical`）。
-5. **可表达性是实现商到 Profile 商的上下文精确嵌入。** 实现与 Profile 的单槽上下文等价（`MTEquivalence.ICE`、`MTEquivalence.PCE`）可以提升到多槽（`MTEquivalence.ice_lift`）。安全关系在两侧饱和后仍是安全关系（`MTEquivalence.saturate_secrel`）。全的安全关系把不同的实现类送到不同的 Profile 类（`MTCharacterization.class_separation`），这是必要条件。只需在每类的一个代表上给出安全关系，这是充分条件（`MTCharacterization.expressive_from_reps`）。二者合成表示定理 `MTRepresentation.representation`。
+5. **可表达性是区分等价类的上下文精确关系；在满射条件下才是商空间嵌入**（MT-F07 更正，见 [`mt-v3.md`](mt-v3.md)）。 实现与 Profile 的单槽上下文等价（`MTEquivalence.ICE`、`MTEquivalence.PCE`）可以提升到多槽（`MTEquivalence.ice_lift`）。安全关系在两侧饱和后仍是安全关系（`MTEquivalence.saturate_secrel`）。全的安全关系把不同的实现类送到不同的 Profile 类（`MTCharacterization.class_separation`），这是必要条件。只需在每类的一个代表上给出安全关系，这是充分条件（`MTCharacterization.expressive_from_reps`）。二者合成表示定理 `MTRepresentation.representation`。
 6. **逐点等价推不出全局可表达（MT16）。** `MTCharacterization.pointwise_not_global`：每个实现都和某个 profile 安全等价，各自用一个安全关系，但不存在统一的安全关系；两个安全关系的并不是安全关系（`MTCharacterization.union_not_secrel`）。安全关系族有向时逐点推出全局（`MTCharacterization.directed_expressive`）。
 7. **类数是必要条件，不是充分条件（MT18）。** `MTMinimal.class_bound`：可表达时，两两不等价的实现族不长于 Profile 类的任意有限代表表（构造性的 |I/~| ≤ |P/~|）。`MTMinimal.count_not_sufficient`：两类对两类，仍不可表达。
 8. **观测越细，可表达越难（MT19）。** 粗化观测保持一切安全关系（`MTMinimal.coarsen_secrel`）。合成实例在丢弃缓冲区大小的观测下可表达，观测保留缓冲区后，对任何观测映射都不可表达（`MTRepresentation.refinement_tradeoff`）。
@@ -186,7 +186,7 @@ MT-I（[`mt-v1.md`](mt-v1.md)）把终极命题写成 `MTCentral.CentralQuestion
 
   `Expressive PS` ⇔ 存在安全关系 `R`，在 `S` 的每个元素上有像。
 
-`MTRepresentation.representation_on`：此时还可以要求 `R` 只涉及 `S` 中的实现。与 MT14 合起来：可表达性就是实现商到 Profile 商的一个上下文精确嵌入，并且只需在代表上检查。界限：逐点等价不够（`MTCharacterization.pointwise_not_global`），类数界也不够（`MTMinimal.count_not_sufficient`）。
+`MTRepresentation.representation_on`：此时还可以要求 `R` 只涉及 `S` 中的实现。与 MT14 合起来：可表达性是一个区分等价类的上下文精确关系，并且只需在代表上检查。它诱导良定义的单射商映射 I/ICE → P/PCE 还需要满射条件 `MTCharacterization.Onto`（`MTCharacterization.quot_corr`）；缺少该条件时等价保持可以失败（`MTCharacterization.eqpres_needs_onto`）。界限：逐点等价不够（`MTCharacterization.pointwise_not_global`），类数界也不够（`MTMinimal.count_not_sufficient`）。
 
 实例：`MTRepresentation.toy_buf_ice`（合成实例中缓冲区大小对上下文不可见，每类有缓冲区为 0 的代表）；`MTRepresentation.toy_reps_expressive` 只用缓冲区为 0 的实现上的关系得到可表达性（`MTRepresentation.secrel_sub`：安全关系的子关系仍是安全关系）。
 
