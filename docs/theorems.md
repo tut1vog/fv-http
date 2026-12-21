@@ -1641,6 +1641,25 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Resp.ef_of_component`、`P3Resp.eref_noempty_iff`、`P3Resp.ef_needs_real` | 提前响应组件推出 `c_ef`；存在性不可去掉 | `ENoEmpty`、`EfReal` |
 | `P3Resp.rfc_system`、`P3Resp.rfc_reads` | RFC 读取器与写出方的非空实例 | `rwok` |
 | `P3Resp.p3_resp_baseline` | 以上结论的汇总 | — |
+
+## 42. Profile 3.0 P3-III-D2（P3-101–P3-110）
+
+见 [`p3-v12.md`](p3-v12.md)。编号自 P3-101 起，P400 即 P3-100。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3ADec.aseq_not_both`、`P3ADec.sync_not_aseq` | `aseq` 一步不同时读入与输出；同步组合的轨迹不包含在 `aseq` 中 | — |
+| `P3ADec.adec_stepsim`、`P3ADec.adec_sobs` | 系统被隐藏后的带缓冲组件组合按步模拟 | `ADecomp` |
+| `P3ADec.adec_inv` | 组件的异步联合不变量经投影在系统可达状态上成立 | `ADecomp`、`AJointInv` |
+| `P3ADec.ainit_needed` | 空缓冲初始条件不可去掉 | — |
+| `P3ADec.hide_stepsim`、`P3ADec.hide_sobs`、`P3ADec.hide_vobs`、`P3ADec.sobs_vobs` | 隐藏保持按步模拟、轨迹包含与可见观察 | — |
+| `P3ADec.adec_obsfwdsim` | 异步分解是 INV 的 `ObsFwdSim` | 系统每步至多一个可见事件 |
+| `P3ADec.async_system_refines`、`P3ADec.async_system_vobs` | 系统按步精化隐藏后的系统参考；可见观察包含 | `ADecomp`、局部 `KStep`、`AJointInv`、`AConf` |
+| `P3ADec.aseq_trace_mono`、`P3ADec.aseq_by`、`P3ADec.aseq_resp_needed` | 轨迹包含在带缓冲组合下保持；`KBy` 需要接口条件 | `Resp`（`KBy`） |
+| `P3ADec.async_system_trace`、`P3ADec.async_system_kinds` | 轨迹层系统精化；`KTrace`/`KStep` 任意组合 | `ADecomp`、`AJointInv`、`AConf` |
+| `P3ADec.sdec_adec`、`P3ADec.sync_system`、`P3ADec.sync_vis`、`P3ADec.seq_hide` | 同步分解是缓冲区恒空的异步分解 | `SDecomp` |
+| `P3ADec.cut_inst` | 带直通 FIFO 的非空实例 | — |
+| `P3ADec.p3_adec_baseline` | 以上结论的汇总 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

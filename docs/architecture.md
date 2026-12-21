@@ -158,6 +158,7 @@ flowchart TD
 | nginx 调用方运行 → `c_req` → nginx Profile（PC-III-B1） | 已证（在五个局部合同下；只覆盖接受与请求行、Host 拒绝） | `PCNgxDecide.idec_graph`、`PCNgxDecide.ngx_idec_profile`、`CallerHandoff.unified_c_req`、`CallerCompose.line_c_req` | 受信块各一个合同；拒绝覆盖缺口；见 [`pc.md`](pc.md) |
 | 流式组件 Profile → ES 流式合同（P3-III-C2-A） | 已证（充分条件；`PrefixC` 只在合法域；每项都分可靠性与存在性前提） | `P3Stream.stream_mono`、`P3Stream.stream_prefix_legal`、`P3Stream.iv_sound`、`P3Stream.fin_of_validator`、`P3Stream.pipe_safe`、`P3Stream.h2_stream`、`P3Stream.mono_needs_prog`、`P3Stream.confkeep_not_finc` | 四项 ES 合同不是 Profile 的字段，而由翻译器、增量验证器、最终验证器的性质推出；可靠性沿精化继承，存在性不继承，见 [`p3-v10.md`](p3-v10.md) |
 | 响应方向组件 Profile → `RdOnline`、`c_ef`（P3-III-C2-B） | 已证（充分条件；分可靠性与存在性前提；组件性质分解不是必要条件） | `P3Resp.online_of_ref`、`P3Resp.online_of_components`、`P3Resp.resp_system`、`P3Resp.ef_of_component`、`P3Resp.ref_needs_real`、`P3Resp.stable_not_necessary`、`P3Resp.rfc_system` | `RdOnline` 与 `c_ef` 不是 Profile 的字段，而由读取器、提前响应组件的性质推出；系统结论不含按关闭定界的响应，见 [`p3-v11.md`](p3-v11.md) |
+| 异步系统分解 → 系统精化（P3-III-D2） | 已证（充分条件；参考一侧为隐藏后的系统参考；空缓冲初始条件不可去掉） | `P3ADec.adec_stepsim`、`P3ADec.async_system_refines`、`P3ADec.async_system_vobs`、`P3ADec.async_system_kinds`、`P3ADec.aseq_trace_mono`、`P3ADec.sdec_adec`、`P3ADec.sync_not_aseq`、`P3ADec.ainit_needed` | 系统一步对应带缓冲组合的一段有限执行；同步分解是缓冲区恒空的特例；系统每步至多一个可见事件时它是 `INVEvent.ObsFwdSim`（`P3ADec.adec_obsfwdsim`），见 [`p3-v12.md`](p3-v12.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
