@@ -90,7 +90,7 @@ WSContract W Lw := ∃ J. (∀ s. sp_init W s → J s)
 
 `pes46`：`CompatB b (WOut W) ⇔ ∃ Lw. WSContract W Lw ∧ CompatB b Lw`。
 
-右边是“写出方满足某个契约，并且这个契约与读取方共享的 profile 上界相容”。左边只依赖写出方本身。因此在写出方一侧，`CompatB b (WOut W)` 是这一组合下最弱的相容条件，对应 PES-O10 在写出方一侧的部分。读取方一侧仍然是 PES28 的共享上界 `b`。
+右边是“写出方满足某个契约，并且这个契约与读取方共享的 profile 上界相容”。左边只依赖写出方本身。因此在写出方一侧，`CompatB b (WOut W)` 是这一组合下最弱的相容条件，对应 PES-O10 在写出方一侧的部分。注意方向（PES-F05）：`pes46` 说的是“存在与 `b` 相容的写出方契约上界”与“写出方实际语言与 `b` 相容”等价；写出方契约 `WSContract W Lw` 单独不推出任何相容条件，`PESJointInstance.pesf05_contract_not_compat` 是见证。读取方一侧仍然是 PES28 的共享上界 `b`。
 
 ## PES47：双端有状态执行与投影
 
@@ -146,7 +146,7 @@ JExec W B ──pes47──> SExec B (WOut W) ──pes28──> SDSafeSt   PES4
 无状态特例：of_rel F、of_parser I ⇒ ExecFB；PES18、PES28 是推论                    PES49
 ```
 
-**充分、必要与等价。** `pes48` 是充分条件。`pes46` 是等价：写出方一侧的相容条件不能再弱于 `CompatB b (WOut W)`，前提是要求“存在写出方契约 `Lw` 与 `b` 相容”这种形式。`pes41_bound` 是等价，`pes41_sound` 是单向，`pes41_gap` 说明反向不成立。`pes49_fb` 与 `pes49_of_fb` 在轨迹层面互逆，但输入记录不一定相同。
+**充分、必要与等价。** `pes48` 是充分条件。`pes46` 是等价：`CompatB b (WOut W)` 当且仅当存在与 `b` 相容的写出方契约 `Lw`；`WSContract` 本身不推出相容。`pes41_bound` 是等价，`pes41_sound` 是单向，`pes41_gap` 说明反向不成立。`pes49_fb` 与 `pes49_of_fb` 在轨迹层面互逆，但输入记录不一定相同。
 
 **模型表达能力、模型正确性与实现一致性。** 本阶段扩展的是模型的表达能力：有状态写出方可以写进执行语义，执行记录其状态与输入历史。证明的是模型中的安全性与归属。真实前端的写出是否按某个 P3 对象运行，属于实现一致性，是外部义务。
 

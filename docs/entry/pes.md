@@ -44,7 +44,7 @@
 | 写出方契约 + 读取方 Profile 契约 → SD 边界安全（双组件，单连接 HTTP/1.1） | 已证（条件：两个规范相容；`qw_ok`、`RecvL` 规范下无条件） | `PESWriter.pes18`、`PESWriter.pes18_rfc`、`PESWriter.compat_of_components`、`PESWriter.compat_independent` | PES-II-A：执行中的写出都是前端实现在已记录输入上的输出；结论包含每个提交来自同一序号输入上的前端输出，见 [`pes-v2.md`](pes-v2.md) |
 | 有状态读取方合同 → SD 边界安全（单跳 HTTP/1.1） | 已证（条件：可达状态满足局部契约、共享上界 `b`、`CompatB b L`）；无状态特例与 PES09 等价 | `PESState.pes28`、`PESState.pes29_writer`、`PESState.scontract_iff`、`PESState.pes29`、`PESState.pes21_not_h1` | PES-II-B：读取器状态用 P3-I 的 `SP` 给出，每一步投影为当前状态读取器下的 `CompTrace.Step`，SD 结论在消费记录上，见 [`pes-v3.md`](pes-v3.md) |
 | 有状态 ES 执行 ↔ P3 增量语义（单连接） | 已证：正向（每个执行有对应的增量路径）、反向（`L` 写出前缀上、不以输入结束收尾的增量路径可由执行重放）；不是等价 | `PESInc.pes37`、`PESInc.pes38`、`PESInc.pes39`、`PESInc.pesf02_gap` | PES-II-C：缓冲区即 `avail`，到达即交付，接受即提交；同一执行上增量前缀观察与 `SDSafeSt` 同时成立，见 [`pes-v4.md`](pes-v4.md) |
-| 有状态写出方契约 + 有状态读取方合同 → SD 边界安全（双端，单连接 HTTP/1.1） | 已证（条件：写出方可达状态上的契约 `WSContract W Lw`、读取方 `SContract`、`CompatB b Lw`）；写出方一侧的相容条件与 `CompatB b (WOut W)` 等价 | `PESJoint.pes48`、`PESJoint.pes44`、`PESJoint.pes46`、`PESJoint.pes41_gap`、`PESJoint.pes49_18`、`PESJoint.pes49_28`、`PESJointInstance.pesf04` | PES-III-A：双端执行记录写出方状态与输入、输出历史，已发送写出就是这些输出；第 `n` 个提交来自实际运行的第 `n` 步，见 [`pes-v5.md`](pes-v5.md) |
+| 有状态写出方契约 + 有状态读取方合同 → SD 边界安全（双端，单连接 HTTP/1.1） | 已证（条件：写出方可达状态上的契约 `WSContract W Lw`、读取方 `SContract`、`CompatB b Lw`）；“存在与 `b` 相容的写出方契约”与 `CompatB b (WOut W)` 等价，写出方契约单独不推出相容（`PESJointInstance.pesf05_contract_not_compat`） | `PESJoint.pes48`、`PESJoint.pes44`、`PESJoint.pes46`、`PESJoint.pes41_gap`、`PESJoint.pes49_18`、`PESJoint.pes49_28`、`PESJointInstance.pesf04` | PES-III-A：双端执行记录写出方状态与输入、输出历史，已发送写出就是这些输出；第 `n` 个提交来自实际运行的第 `n` 步，见 [`pes-v5.md`](pes-v5.md) |
 | Profile 实现契约 → ES350 合同记录 | 已证 4/16 项；其余 12 项为组合、执行、环境或 UNKNOWN | `PESContracts.pes06_contracts`、`PESH1.pes_faith`、`PESH1.pes_stab` | 后端请求读取器的四项合同由 Profile 推出，编解码、响应方向、流式翻译与验证的合同不能由现有 Profile 推出，见 [`pes-v1.md`](pes-v1.md) PES06 |
 
 <!-- entry guide-concepts 5950 -->
@@ -196,4 +196,5 @@
 | `PESJointInstance.wh_contract`、`PESJointInstance.wh_wout` | `WSContract wh qw_ok`；`WOut wh` 恰是 `{w_ok, w_b}` | — |
 | `PESJointInstance.jh_exec` | 写出方与 `two_req strict` 的六步双端执行，两端状态都变化，两次提交 | — |
 | `PESJointInstance.pesf04` | 该执行上 `SDSafeSt`、`Attr`、`SObs wh [tt; tt] [w_ok; w_b]` | 经 `PESJoint.pes48` |
+| `PESJointInstance.pesf05_contract_not_compat` | `ws2` 满足写出方契约（上界 `{w_ok, w_short}`），但 `CompatB strict (WOut ws2)` 不成立：写出方契约单独不推出相容 | — |
 | `PESJointInstance.pesf04_history` | 两次提交不同；同一输入在两个状态下输出不同；第二次提交归属于第一个输入之后的状态 | — |

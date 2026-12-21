@@ -9,7 +9,7 @@
 
 ## 第一部分：PES-F04，双端有状态定理的实例充分性
 
-新增文件 `theories/PESJointInstance.v`，共 10 条定理与引理，全部闭合。`scripts/check-pes.sh` 合计 198 条。组件都是抽象的合成对象，不对应任何真实产品。
+新增文件 `theories/PESJointInstance.v`，共 11 条定理与引理，全部闭合。`scripts/check-pes.sh` 合计 199 条。组件都是抽象的合成对象，不对应任何真实产品。
 
 | 编号 | 结果 | 定理 |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ PES06 与 PES-F01 已经给出逐字段的分类与两维证明状态（[`pes-v1
 | 1 | `c_sy_init` | 代理编码器 × 客户端解码器 | 实例 `ESXSyncWitness.hsy_init` | 尚未建立 | 尚未建立 | 一项动态表 |
 | 2 | `c_sy_step` | 同上 | 实例 `ESXSyncWitness.hsy_step` | 尚未建立 | 尚未建立（P3 已能表达有状态对象，PES 尚未建立编解码对象的桥） | 同上 |
 | 3 | `c_info` | 客户端（环境） | 定义相等 | 尚未建立 | 尚未建立 | 环境假设 |
-| 4 | `c_faithful` | 后端读取器 × 写出语言 | 一般定理 `CompInst.spec_view_faithful` | 条件证明 `PESH1.pes_faithful` | 同左；`CompatB` 还可以由有状态写出方契约推出（`PESJoint.pes46`） | 单跳 HTTP/1.1 |
+| 4 | `c_faithful` | 后端读取器 × 写出语言 | 一般定理 `CompInst.spec_view_faithful` | 条件证明 `PESH1.pes_faithful` | 同左；有状态写出方一侧：`CompatB b (WOut W)` 等价于“存在写出方契约 `Lw` 且 `CompatB b Lw`”（`PESJoint.pes46`），写出方契约单独不推出相容（`PESJointInstance.pesf05_contract_not_compat`） | 单跳 HTTP/1.1 |
 | 5 | `c_stable` | 后端读取器 | 一般定理 `PESH1.pes_stable` | 已证明 | 已证明 | 良构实现 |
 | 6 | `c_online` | 后端响应写出 × 代理响应读取 | 实例 `ESBytesRFC.rfc_online` | 尚未建立 | 尚未建立 | 响应方向 |
 | 7 | `c_ctx` | 代理派发 × 后端读取 | 实例 `ESXHttp.hx_hcx` | 尚未建立 | 尚未建立 | — |
@@ -105,7 +105,16 @@ PES06 与 PES-F01 已经给出逐字段的分类与两维证明状态（[`pes-v1
 | ES270、ES348 | IP 观察 | `BridgeScope` 内的衔接（`ESE2EBridge.es348`） | `BridgeScope` 外的帧（`bound_rst`） | `BridgeScope` 外 |
 | ES350 两条路径 | **没有定义** | 无；`EndToEndSafe` 不是 SD 谓词 | — | 投影本身（PES-O2） |
 
-不能迁移的性质：SD 边界安全不推出端到端安全（`ESResWitness.w_sd_not_prov`、`ILExec.bad_full`），`EndToEndSafe` 也不推出 SD 边界安全（观察对象不同）。这些在基线与当前相同。
+各命题的状态（PES-F06 更正：区分已有反例与尚未建立的蕴含）：
+
+| 命题 | 状态 | 依据 |
+| --- | --- | --- |
+| 逐连接 SD 安全推出全局来源 | 已有反例 | `ESResWitness.w_sd_not_prov` |
+| SD 边界安全推出完整内容忠实 | 已有反例 | `ILSD.integrity_boundary`（边界正确、观察之外的内容错误，`ILExec.bad_full`） |
+| 一般的 `EndToEndSafe` 推出 SD 边界安全 | OPEN | 缺少 ES350 路径到 SD 观察的统一投影（PES-O2）。观察对象不同只说明需要额外的对应关系，不构成不蕴含的证明 |
+| 特定范围内 ES 与 SD 的衔接 | 条件成立 | `ESE2EBridge.es348`：ES270 的可达状态、`rt_ok`、`BridgeScope`，一条前端连接、请求方向 |
+
+这些在基线与当前相同。
 
 ### PES-R05：四类证据的要求
 
@@ -238,6 +247,15 @@ recommended_action: 不把单跳或两组件结论表述为完整代理的性质
 | `docs/assurance.md` | 没有 PES 声明 | PES 结论尚未进入 Assurance Matrix，与其模型层地位一致 |
 
 本次没有发现超出实际证明范围的声明。为避免误读，本 PR 在入口文档中加入两点说明：`pesf04` 只是合成实例；F001 审查的结论是“不需要修改”，不是“已覆盖全部反馈”。
+
+## PES-F05、PES-F06：交叉评审后的更正
+
+| 编号 | 原表述 | 更正 | 位置 |
+| --- | --- | --- | --- |
+| PES-F05 | `CompatB` 可以由（有状态）写出方契约推出 | `PESJoint.pes46` 是“存在与 `b` 相容的写出方契约上界”与“实际写出语言与 `b` 相容”之间的等价；写出方契约单独不推出相容。新增见证 `PESJointInstance.pesf05_contract_not_compat`：`ws2` 满足 `WSContract`，但 `CompatB strict (WOut ws2)` 不成立。无状态写出方的同类表述（`PESWriter.compat_of_components` 需要 `CompatB b Lw`）一并更正 | PES-R03 第 4 项；[`pes-v5.md`](pes-v5.md) PES46、PES50；[`pes-v1.md`](pes-v1.md) PES-F01 表第 4 项；入口文档关系表 |
+| PES-F06 | `EndToEndSafe` 不推出 SD 边界安全（观察对象不同） | 未建立的蕴含与已证明的不蕴含分开：逐连接 SD 安全推出全局来源、边界安全推出完整内容忠实，这两条已有反例；一般的 `EndToEndSafe` 推出 SD 边界安全，在没有统一投影时保持 OPEN；特定范围内的衔接是 `ESE2EBridge.es348` | PES-R04；[`pes-v1.md`](pes-v1.md) PES08 |
+
+其他位置的检查：`PESJoint.v` 的文件说明、`pes-v2.md` 的 PES15 表、入口文档的定理表都写成了带前提的形式，没有同样的概括。
 
 ## 剩余义务
 

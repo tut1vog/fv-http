@@ -25,6 +25,11 @@
       two different writer states on the same input, and the second
       commit is attributed to the state reached after the first input.
 
+    - PES-F05 [pesf05_contract_not_compat]: the direction of
+      [PESJoint.pes46].  A writer contract alone gives no compatibility:
+      [ws2] meets [WSContract] with the bound [{w_ok, w_short}], and
+      [CompatB strict (WOut ws2)] fails.
+
     No axiom. *)
 
 From Stdlib Require Import List Bool Arith Lia.
@@ -173,4 +178,18 @@ Proof.
     { intros s0 xs os s1 R1. destruct R1 as [|? ? ? ? ? ? ? _ (St & _)]; [intros N; contradiction (N eq_refl)|intros _; exact St]. }
     exact (G _ _ _ _ R ltac:(discriminate)). }
   subst s. split; [reflexivity|exact E].
+Qed.
+
+(** ** PES-F05: a writer contract alone does not give compatibility *)
+
+Theorem pesf05_contract_not_compat :
+  WSContract ws2 (fun w => w = w_ok \/ w = w_short) /\ ~ CompatB strict (WOut ws2).
+Proof.
+  split.
+  - exists (fun _ => True). split; [intros; exact Logic.I|]. split; [intros; exact Logic.I|].
+    intros s x w s' _ (_ & E). apply sat_ext. subst w. destruct s; [right|left]; reflexivity.
+  - intros Cb. destruct contract_not_compat as (_ & _ & _ & Nc). apply Nc.
+    apply (compatB_antitone strict (WOut ws2)); [|exact Cb]. intros w ->.
+    exists true, tt, true. split; [|split; reflexivity].
+    apply (RNext _ _ _ _ false (tt, w_ok) true); [exact (RInit _ _ _ _ false eq_refl)|split; reflexivity].
 Qed.

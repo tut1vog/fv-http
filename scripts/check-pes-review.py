@@ -46,7 +46,7 @@ for b in blocks:
         names.add((m.group(1), m.group(2)))
 checked = 0
 for mod, name in sorted(names):
-    if mod not in mods:
+    if mod not in mods or name in ("v", "md"):
         continue
     checked += 1
     pat = r"(?:Theorem|Lemma|Corollary|Definition|Fixpoint|Inductive|Record|Abbreviation|Notation|Let|Example)\s+" + re.escape(name) + r"\b|\|\s*" + re.escape(name) + r"\b|\b" + re.escape(name) + r"\s*:"
