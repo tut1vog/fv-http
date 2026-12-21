@@ -113,7 +113,7 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `DAExternal.core_readings`、`DAExternal.ext_readings` | ¬`HopSI` ⇔ `Hidden` ∨ `Overread`（文献核心候选）；¬`Exclusive` ⇔ `DupRead`（身份唯一性扩展） | 同上 |
 | `DAExternal.readings_overlap` | 三种读法在同一跳上可以同时出现 | 具体见证 |
 
-## 7. 执行语义 ES（ES01–ES340）
+## 7. 执行语义 ES（ES01–ES350）
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -337,8 +337,18 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXStream.es338_abort`、`ESXStream.es338_send`、`ESXStream.es338_fresh` | ES338：中止的流不再收到帧；只发往可投递、当前代、未中止的流；没有流的编码器为初始状态 | 同上 |
 | `ESXStreamWitness.zw_early`、`ESXStreamWitness.zw_multi`、`ESXStreamWitness.zw_abort`、`ESXStreamWitness.zw_guards` | ES339：真实帧上的提前响应、两流交错、重置中止与守卫边界 | 实例 |
 | `ESXStream.es340`、`ESXStream.es340_deliv`、`ESXStream.Deliv340` | ES340：联合不变量、前端的 ES300 结论与验证交付的分路保证 | 同上 |
+| `ESE2E.Safe7`、`ESE2E.DelivSafe`、`ESE2E.EndToEndSafe` | ES341：两条路径共用的端到端谓词，七项性质共用同一个原始请求与回答 | 定义 |
+| `ESE2E.es342_buffered`、`ESE2E.es342_streaming` | ES342：身份链，每一环单射；流式请求至多在一个后端位置 | 各路径的前提 |
+| `ESE2E.es343`、`ESE2E.deliv_bidir` | ES343：正常响应的正向与反向对应，来源请求有后端提交 | 无 |
+| `ESE2E.es344` | ES344：提前响应的对应，来源请求没有后端提交 | 无 |
+| `ESE2E.es345`、`ESE2EBody.es345_body`、`ESE2EBody.inv235_body` | ES345：请求与响应语义保持；流式正常路径上正文完整相等，除非流的请求已变坏 | 各路径的前提 |
+| `ESE2E.es346` | ES346：两条路径的共同保证（`EndToEndSafe`）与差异 | `E2EContracts` |
+| `ESE2E.es347_once_buffered`、`ESE2E.es347_once_streaming`、`ESE2E.es347_abort_streaming`、`ESE2E.es347_send_buffered` | ES347：沿执行的至多一次、中止后不再发送、只发往可投递的当前代流 | 各路径的前提 |
+| `ESE2EBridge.es348` | ES348：ES270 的同一组见证上 IP 结论、`xmap` 归属、IP 提交归属与每个延续上的 `EndToEndSafe` | ES270 的前提、`BridgeScope` |
+| `ESE2EWitness.contracts`、`ESE2EWitness.es349`、`ESE2EWitness.es349_body` | ES349：一个实例上全部合同成立，五个场景非空，正常交付上完整正文相等 | 实例 |
+| `ESE2E.es350_buffered`、`ESE2E.es350_streaming`、`ESE2E.es350` | ES350：一个合同记录下两条路径的每个可达状态满足 `EndToEndSafe` | `E2EContracts` |
 
-## 9. 统一不变量框架 INV（INV01–INV230）
+## 9. 统一不变量框架 INV（INV01–INV240）
 
 任意带标签迁移系统上的定理（`INVCore` 只依赖 Stdlib）。
 
@@ -466,6 +476,16 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `ESXStream.zabort_step`、`ESXStream.es338_abort` | INV228：重置与跨代交付隔离 | 同上 |
 | `ESXStream.zinv_reach` | INV229：有限执行保持不变量 | 同上 |
 | `ESXStream.es340` | INV230：接到 ES340 | 同上 |
+| `ESE2E.EndToEndSafe`、`ESE2E.Safe7` | INV231：两条路径共用的端到端不变式 | 定义 |
+| `ESE2E.es342_buffered`、`ESE2E.es342_streaming` | INV232：原始提交唯一 | 各路径的前提 |
+| `ESE2E.es342_buffered`、`ESE2E.es342_streaming` | INV233：后端提交来源唯一 | 同上 |
+| `ESE2E.deliv_bidir` | INV234：正向与反向身份一致 | 无 |
+| `ESE2E.es345`、`ESE2EBody.body_reach`、`ESE2EBody.es345_body` | INV235：请求语义；流式正常路径正文完整相等，除非流的请求已变坏 | 各路径的前提 |
+| `ESE2E.EndToEndSafe` | INV236：响应语义与编解码同步 | 同上 |
+| `ESE2E.es347_once_buffered`、`ESE2E.es347_once_streaming` | INV237：至多一次最终交付 | 同上 |
+| `ESE2E.es347_abort_streaming`、`ESE2E.es347_send_buffered` | INV238：提前响应、中止与跨代隔离 | 同上 |
+| `ESE2E.es350_buffered`、`ESE2E.es350_streaming` | INV239：有限执行保持不变量 | 同上 |
+| `ESE2E.es350`、`ESE2E.E2EContracts`、`ESE2EWitness.contracts` | INV240：接到 ES350，依赖审计 | `E2EContracts` |
 
 ## 8. 证明与证伪 PF（PF01–PF80）
 
