@@ -149,7 +149,7 @@ PES-I 是这条研究线的第一阶段：先审计现有理论（Profile v1/v2�
 | 1 | `c_sy_init` | COMPOSITION | 已有实例：`ESXSyncWitness.hsy_init`（一项动态表） | 尚未建立（Profile 中没有编解码对象） |
 | 2 | `c_sy_step` | COMPOSITION | 已有实例：`ESXSyncWitness.hsy_step` | 尚未建立（需要有状态的两端描述） |
 | 3 | `c_info` | ENVIRONMENT | 已有实例：定义相等 | 尚未建立（客户端是环境） |
-| 4 | `c_faithful` | MIXED | 一般定理：`CompInst.spec_view_faithful`（任意 RFC profile、`qw_ok` 写出） | 条件证明：`PESH1.pes_faithful`（加 `CompatB`）；PES-II-A 起 `CompatB` 可由写出方契约推出（`PESWriter.compat_of_components`），对 `qw_ok` 写出方无条件（`PESWriter.compat_rfc_writer`） |
+| 4 | `c_faithful` | MIXED | 一般定理：`CompInst.spec_view_faithful`（任意 RFC profile、`qw_ok` 写出） | 条件证明：`PESH1.pes_faithful`（加 `CompatB`）；PES-II-A 起，写出方契约 `WContract F Lw` 与规范相容 `CompatB b Lw` 一起推出实现语言的相容 `CompatB b (WLang F)`（`PESWriter.compat_of_components`）；写出方契约单独不推出相容（`PESWriter.compat_independent`），只有规范为 `qw_ok` 或 `RecvL` 时相容对每个 `b` 自动成立（`PESWriter.compat_rfc_writer`）（PES-F05 更正） |
 | 5 | `c_stable` | PROFILE | 一般定理：`PESH1.pes_stable`（任意良构实现） | 已证明：`PESH1.pes_stable` |
 | 6 | `c_online` | COMPOSITION | 已有实例：`ESBytesRFC.rfc_online`（RFC 写方与参考读方） | 尚未建立（Profile 没有响应方向） |
 | 7 | `c_ctx` | COMPOSITION | 已有实例：`ESXHttp.hx_hcx` | 尚未建立 |
@@ -195,8 +195,9 @@ PES09 使用第二行：`me_rem` 由读取器的接受读出，在 `NoDiscard` �
 | E2EContracts 的 4 项由 Profile 推出 | 已证明 | `PESContracts.pes06_contracts` |
 | 其余 12 项由 Profile 推出 | 未证明（现有 Profile 无对应对象） | PES06 |
 | ES350 的执行投影到 SD 观察 | 未证明（映射未定义） | PES07 |
-| ES350 的 `EndToEndSafe` 推出 SD 边界安全 | 未证明 | 两者的观察对象不同 |
-| SD 边界安全推出端到端安全 | 已有反例 | `ESResWitness.w_sd_not_prov`、`ILExec.bad_full` |
+| ES350 的 `EndToEndSafe` 推出 SD 边界安全 | OPEN：未证明，也未否定。观察对象不同只说明需要一个统一投影（PES-O2），不构成不蕴含的证明（PES-F06 更正） | — |
+| 逐连接 SD 安全推出全局来源 | 已有反例 | `ESResWitness.w_sd_not_prov` |
+| SD 边界安全推出完整内容忠实 | 已有反例 | `ILSD.integrity_boundary`（`ILExec.bad_full`：边界正确、观察之外的内容错误） |
 | 模型中的 `I` 对应真实实现 | 外部义务（O9） | 不由 Rocq 证明 |
 
 ## PES09：受限 HTTP/1.1 模型中的统一桥接定理
