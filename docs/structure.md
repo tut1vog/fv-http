@@ -499,6 +499,8 @@
 | `theories/PSStream.v` | PS91–PS99：消息流前置条件 `StreamPre` 与 `PolicyPres`；流级最弱条件与唯一性；逐消息可分解的充要条件；完整交付与前缀交付；Host 链实例；三种表达类 |
 | `theories/PSCross.v` | PS102–PS110：跨协议性质分类、证据层 S1–S6 与判定；读方族上的共同接受一致、跨读方一致、全称性质与非空；共同观察（`PSH1Chain.view`）与协议专有观察；HTTP/1.1、HTTP/2、HTTP/3 的连接与翻译后观察；观察适切性见证；非空实例；无协议顺序见证 |
 | `theories/PSFrame.v` | PS112–PS119：只拒绝的读方族与共同接受一致；HTTP/1.1 读法在 `lenient` 之下；HTTP/2 帧、单元、单流消息、帧扫描的一致；消耗字节与声明长度；HTTP/3 帧的一致与结束标志无关；帧层到消息层的组合一致；非空实例 |
+| `theories/PSSplit.v` | PS-F28、PS-F29：HTTP/3 原始字节切分的辅助关系；精确字节分解；切分唯一；字节边界一致；编码宽度不能由帧恢复 |
+| `theories/PSIdent.v` | PS123–PS129：至少一次、完整接收、恰好一次及其与 `MSafe` 的独立性；HTTP/1.1、HTTP/2、HTTP/3 身份连接；可达执行上的身份；非空实例 |
 | `theories/PSH1Adequacy.v` | PS26–PS29 的 fv-http 实例：审计注记 `xctx`；#82 不可表达、`ob82` 是强化翻译；按原文 #82 重新评价 Expect；`ob100` 的翻译；`Allowed` 与 MUST 级符合的桥梁 |
 | `docs/ps-v2.md` | PS-II-A 阶段报告：规范符合性与安全保证归属，PS-I 各结论的重新归属 |
 | `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |

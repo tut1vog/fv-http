@@ -65,14 +65,14 @@ PS-IV-A 在消息层比较了三种协议。HTTP/2、HTTP/3 的消息层输入�
 | --- | --- | --- |
 | 唯一解码 | 固定参数的读方是函数 | 平凡：`const_coagree` 对任何函数成立 |
 | 共同接受唯一性 | `CoAgree rd o`：参数不同的读方共同接受同一输入时观察相同 | 有内容的前提是参数确实改变读法或拒绝集合 |
-| 完整消费 | 接受的输入与读出的结构在长度上精确对应 | HTTP/2：`h2_frames_consumed`；HTTP/3：下界 `h3_frames_consumed`；HTTP/1.1：剩余字节 |
+| 完整消费 | 接受的输入与读出的结构在长度上精确对应 | HTTP/2：`h2_frames_consumed`；HTTP/3：下界 `h3_frames_consumed`，精确字节分解见 PS-F28（`PSSplit.h3_split_exists`、`h3_split_exact`，[`ps-v13.md`](ps-v13.md)）；HTTP/1.1：剩余字节 |
 
 共同接受唯一性有两种结构性来源：
 
 - **只拒绝（HTTP/2、HTTP/3）。** `OnlyRejects rd base`：读方族的每个成员只接受同一个固定函数 `base` 的结果。`only_rejects_coagree` 推出共同接受一致。这一步证明是即时的，它的内容在于说明：参数能改变的只是拒绝集合。
 - **在共同关系之下（HTTP/1.1）。** `h1_below_lenient`：每个 profile 的读法都是 `lenient` 的读法，请求、剩余字节与 close 标志都相同（`Mono.Req_mono`）。`lenient` 是关系，不是函数；它在 `req_sim` 意义下唯一，这是 `req_unique` 的实质部分。这与 PS-I 的 `PSDefs.below_common_coaccept` 是同一结构。
 
-两种来源都给出共同接受一致。区别在于：HTTP/2、HTTP/3 的一致性由帧格式直接给出；HTTP/1.1 的一致性依赖对已形式化读法集合的证明，读法超出这一集合时就失去依据（PS-I 的 `ps1_ambiguity_needs_uncovered`）。
+两种结构都给出共同接受一致（PS-F30 修订）。三种协议都通过共同基础行为建立共同接受一致性：HTTP/1.1 是 `Req lenient`，HTTP/2 是 `H2Wire.frames no_limit`，HTTP/3 是 `PSFrame.h3_scan_base`。HTTP/1.1 的证明使用请求语义关系的覆盖与唯一性；HTTP/2、HTTP/3 的帧层证明使用参数化读方向固定扫描函数的接受精化。三者的证明结构不同，当前尚未建立协议稳健性的严格强弱关系。三者都可以看作「共同上界」结构的实例，本文不为此另立元理论。
 
 ## PS113 长度概念分类
 
@@ -181,8 +181,8 @@ HTTP/2 与 HTTP/3 在「声明长度 = 内容长度」上可比，结论相同�
 
 | 性质 | 层 | HTTP/1.1 | HTTP/2 | HTTP/3 | 比较 |
 | --- | --- | --- | --- | --- | --- |
-| 单帧（单请求）长度确定 | 字节层 | 已证（S2）：`h1_rest_coagree`，profile 改变读法，依赖 `req_unique` | 已证（S2）：`h2_frames_coagree`，只拒绝 | 已证（S2）：`h3_frames_coagree`，只拒绝 | 三者在「共同接受时边界相同」上一致。来源不同：HTTP/1.1 依赖读法覆盖，HTTP/2、HTTP/3 由长度前缀直接给出 |
-| 完整消费 | 字节层 | 剩余字节一致 | 已证：`h2_frames_consumed`（等式） | 已证：`h3_frames_consumed`（下界） | 结构不同。HTTP/1.1 只消费一个请求；HTTP/2、HTTP/3 的接受输入全部是帧。按 PS-F27 判为 `INCOMPARABLE` |
+| 单帧（单请求）长度确定 | 字节层 | 已证（S2）：`h1_rest_coagree`，profile 改变读法，依赖 `req_unique` | 已证（S2）：`h2_frames_coagree`，只拒绝 | 已证（S2）：`h3_frames_coagree`，只拒绝 | 三者在「共同接受时边界相同」上一致。证明结构不同：HTTP/1.1 用请求语义关系的覆盖与唯一性，HTTP/2、HTTP/3 用向固定扫描函数的接受精化；稳健性强弱未建立（PS-F30）。HTTP/3 的帧列表一致不直接给出字节切分一致，字节切分一致见 `PSSplit.h3_bytes_coagree`（PS-F29） |
+| 完整消费 | 字节层 | 剩余字节一致 | 已证：`h2_frames_consumed`（等式） | 本阶段为下界 `h3_frames_consumed`；精确字节分解由 PS-F28 补证（`PSSplit.h3_split_exact`）；仅由解码后的帧恢复编码长度信息不足（`PSSplit.h3_width_unrep`） | 结构不同。HTTP/1.1 只消费一个请求；HTTP/2、HTTP/3 的接受输入全部是帧。按 PS-F27 判为 `INCOMPARABLE` |
 | 帧序列解码一致 | 帧层 | 无帧层 | 已证：`h2_units_coagree`、`h2_scan_coagree`（干净扫描） | 已证：`h3_frames_coagree` | HTTP/2 与 HTTP/3 可比；HTTP/1.1 无对应 |
 | 帧与消息归属 | 帧层 → 消息层 | 无 | 已证（单流，流 id 固定）：`h2_stream_coagree` | 已证（单流）：`H3Wire.h3_front_profile_free` | 跨流归属与流 id 分配属于连接层，`UNKNOWN`（PS-IV-C） |
 | 消息内容一致 | 消息层 | 已证：`PSCross.h1_cobs_coagree` | 已证（解码器固定）：`h2_full_coagree` | 已证（解码器固定）：`h3_full_coagree` | 共同观察上三者一致；解码器状态一致性 `UNKNOWN` |
@@ -207,11 +207,11 @@ HTTP/2 与 HTTP/3 在「声明长度 = 内容长度」上可比，结论相同�
   - 流 id 固定；
   - 扫描是干净的；
   - 解码器相同。
-- **与 HTTP/1.1 的区别不是「有无确定性」。** 在已形式化的 HTTP/1.1 读法内，共同接受时边界也唯一（PS-I）。区别在于确定性的来源：
-  - HTTP/2 的确定性由格式直接给出，接收方的选择不进入分帧；
-  - HTTP/1.1 的确定性依赖接收方读法落在已覆盖的集合内。
+- **与 HTTP/1.1 的区别不是「有无确定性」。** 在已形式化的 HTTP/1.1 读法内，共同接受时边界也唯一（PS-I）。三种协议都通过共同基础行为建立共同接受一致性（PS-F30）：
+  - HTTP/2 的帧层证明是参数化读方向固定扫描函数的接受精化，接收方参数只改变拒绝集合；
+  - HTTP/1.1 的证明使用请求语义关系 `Req lenient` 的覆盖与唯一性，profile 改变的是读法本身。
 
-  因此「zero ambiguity」作为与 HTTP/1.1 的对比，在模型内应读作「分帧不依赖接收方的读法选择」。这一读法有定理支持；「HTTP/1.1 在已形式化规则内存在共同接受下的边界歧义」这一读法没有定理支持。
+  两者证明结构不同，当前没有建立协议稳健性的严格强弱关系。因此「zero ambiguity」作为与 HTTP/1.1 的对比，在模型内应读作「分帧不依赖接收方的读法选择」。这一读法有定理支持；「HTTP/1.1 在已形式化规则内存在共同接受下的边界歧义」这一读法没有定理支持。
 - **仍为 `UNKNOWN` 或 `OUT_OF_SCOPE` 的部分：**
   - HPACK 连接状态（PS-IV-C）；
   - 多路复用下的身份与交付（PS-IV-C）；
