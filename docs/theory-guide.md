@@ -86,6 +86,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 翻译关系与不可表达 | `PSAdequacy.nreq`、`PSAdequacy.TRel`、`PSAdequacy.Unrep`、`PSAdequacy.SysConfJ` | RFC 要求拆成触发、例外与履行；形式谓词相对原文是等价、强化、弱化或不可比；载体丢掉了原文依赖的信息时是 UNREPRESENTABLE，不能默认取真或取假；SHOULD 的合理理由是未知参数，`LFull` 与 `LMust` 只是它的两个极端 |
 | 身份安全与交付侧性质 | `PSIdent.AtLeastOnce`、`PSIdent.CompleteRecv`、`PSIdent.ExactlyOnce`、`DAMuxEvent.MSafe` | `MSafe` 是只声称已发出的标识、归属正确、标识不被两次声称三者之和；完整提交、至少一次与身份级恰好一次提交（`ExactlyOnce`，不含 `Honest`、`CompleteRecv`、`Issued`、最终响应交付与活性，区别于 ES-FINAL 的生命周期交付）是另外的性质，不能由 `MSafe` 推出 |
 | 翻译保证 | `PSTrans.TGuar`、`PSTrans.TReal`、`PSTrans.tguar_conj` | 把翻译写成「源消息 → 翻译器写出的字节 → 目标读方的解析」，保证是「在翻译器输入域内，目标读方接受翻译结果加任意后续字节时，停在后续字节处并且与源消息满足关系 `R`」；`TReal` 排除读方总是拒绝时的空真；关系的合取可逐项证明，所以边界、内容、语义、身份分开评价 |
+| 主张评价状态 | `PROVED`、`CONDITIONAL`、`REFUTED_IN_MODEL`、`UNKNOWN`、`OUT_OF_SCOPE`、`EMPIRICAL` | 公开主张先拆成带量词、范围与比较对象的子主张，再逐项归类；`REFUTED_IN_MODEL` 只否定写出的形式化命题；确定性定理不推出概率结论，接受集合包含不推出安全全序，长度唯一不推出全部端到端性质 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -206,9 +207,11 @@ EV 不是新的理论，而是对其他分支结论的外部检验：一条 Rocq
 15. [`ps-v12.md`](ps-v12.md)：PS-IV-B。PS111 是帧层已有证明的盘点（输入、可变参数、固定状态），PS112 区分唯一解码、共同接受唯一与完整消费，PS117 是帧层到消息层的组合，PS120 是第二版跨协议矩阵与 K13 数学成分的评价。代码在 `theories/PSFrame.v`。
 16. [`ps-v13.md`](ps-v13.md)：PS-IV-C。开头是 PS-F28、PS-F29（HTTP/3 精确字节分解与字节边界一致），PS121 是身份理论盘点，PS123 把身份安全与交付侧性质分开，PS127 是可达执行上的身份，PS130 是第三版跨协议矩阵。代码在 `theories/PSSplit.v`、`theories/PSIdent.v`。
 17. [`ps-v14.md`](ps-v14.md)：PS-IV-D1。开头是 PS-F31、PS-F32（PS127 的措辞与身份级恰好一次提交），PS131 是已有翻译定理盘点，PS132 是翻译保证的统一形式，PS134–PS138 按边界、内容、目标、Host、身份逐项给出，PS140 是翻译保证矩阵。代码在 `theories/PSTrans.v`。
-18. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
+18. [`ps-v15.md`](ps-v15.md)：PS-IV-E。PS141 把 K13–K15 拆成带量词、范围与比较对象的子主张，PS143 核对边界唯一能推出什么，PS147 是降级的证明义务分配，PS149 是 K13–K15 的证据与结论矩阵，PS150 是 PS-IV 综合评价。代码在 `theories/PSClaims.v`。
+19. [`ps-ii.md`](ps-ii.md)：PS-II 总结与冻结。先读这一篇：核心定理表、依赖图、迁移方向总表、K01–K20 的当前评价与开放问题都在这里。
 
 PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出的协议安全主张。一条主张与模型「一致」不等于被证明：PS-I 只在已形式化片段中证明分帧层面的结论，经验、概率与工程判断只登记不评价。
+20. [`ps-iv.md`](ps-iv.md)：PS-IV 总结与冻结。先读这一篇：核心定理与依赖图、`PROVED` 与 `REFUTED_IN_MODEL` 的审计、共同观察的信息损失、边界/内容/身份/交付/组合五维矩阵、K13–K15 的最终评价与开放问题 PS-Open-19–25 都在这里。
 <!-- END entry guide-paths -->
 
 

@@ -101,6 +101,8 @@
 | PS-IV-B | 帧层一致只覆盖：HTTP/2 从帧边界开始的输入、固定流 id、干净扫描（有流错误时不覆盖）；HTTP/3 单个流。帧层到消息层的组合假设两个接收方用同一个固定的字段段解码器，HPACK/QPACK 的连接级动态表状态未建模（PS-IV-C）；非空实例中的解码器是占位函数；HTTP/3 只有消耗字节下界；跨流归属、身份、交付与活性 `UNKNOWN`；K13 只评价数学成分，总评在 PS-IV-E | [`ps-v12.md`](ps-v12.md) |
 | PS-IV-C | 身份比较在 DA 的 `mhist` 上进行，三种协议进入该载体的前提不同（`DTags ∧ DRecv`、`Routed`、`StructIntegrity`），前提之间没有蕴含关系；可达性结论只针对 nginx HTTP/2、HTTP/3 函数模型链（S5）；完整消息提交、所有请求最终交付与活性在三种协议上为 `UNKNOWN`；HTTP/3 的最终交付至多一次未覆盖（ES 只覆盖 HTTP/2 前端）；可达执行上只证明消耗单元确定声明身份，仅凭共同消息内容能否在可达集合上恢复流身份为 `UNKNOWN`（PS-Open-19，PS-F31）；身份级恰好一次提交（`ExactlyOnce`）不含归属、完整提交、最终响应交付与活性（PS-F32）；HPACK/QPACK 完整状态精化是外部义务 | [`ps-v13.md`](ps-v13.md) |
 | PS-IV-D1 | 翻译器只覆盖整条消息翻译、`BfClFromData` 分帧与翻译器合同 `h1_ok`（翻译器对域外消息自己作答）；`BfClVerbatim`、`BfChunked`、逐步转发不在域内；字段只在 `fs_sim`（名字相等、值 `sq` 后相等）下保持，Host 只在 `:authority` 存在时有结论（PS-Open-21）；目标与 `:path` 相等只在原点形式、路径不被改写时成立；身份是单条后端连接上的位置对应，流 id 不进入后端，翻译器模型与 DA `mhist` 的桥未建立（PS-Open-20）；翻译跳与 PS-III-B `qwrite` 中继链的拼接未建立；响应方向只引用；K15 的总评留给 PS-IV-E | [`ps-v14.md`](ps-v14.md) |
+| PS-IV-E | 只评价 K13–K15；评价以已有机器证明为依据，本阶段只新增两条桥梁定理；`REFUTED_IN_MODEL` 只否定写出的形式化命题，不否定原文意图；K15 结构性读法的 `PROVED` 限于模型的翻译器配置空间，合同外只引用已有见证；概率与风险比较为 `EMPIRICAL`，模型是确定性的，没有部署或 bug 分布；实现对模型的精化（S6）、HPACK/QPACK 状态、交付与活性仍为 `UNKNOWN`；PS-IV 的闭合审计留给 PS-IV-FINAL | [`ps-v15.md`](ps-v15.md) |
+| PS-IV（总） | PS-IV 已冻结；比较只在已形式化的请求方向模型内，HTTP/2、HTTP/3 的正面结论依赖帧边界起点、干净扫描与固定解码器等前提，可达性结论只针对 nginx 函数模型链；协议之间没有建立总体安全排序；翻译结论只覆盖整条消息、`BfClFromData` 的翻译器合同；概率与风险比较为 `EMPIRICAL`；开放问题 PS-Open-16、19–25 的分类见 `ps-iv.md` 第 7 节 | [`ps-iv.md`](ps-iv.md) |
 <!-- END entry limitations-scope -->
 
 ## 6. 文档

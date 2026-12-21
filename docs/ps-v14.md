@@ -184,13 +184,13 @@ HTTP/1.1 后端连接上没有流标识，身份是位置。本阶段在整条�
 | 组合 | 已证：`trans_then`（`integ_comp` 实例） | 同左 | Ex | S4 | 与 `qwrite` 中继链的拼接未建立 |
 | 完整交付 | 写出类内已证：`trans_hop_complete` | 同左 | Tr + Rd | S4 | 下游与活性：`UNKNOWN`（PS-Open-16、17） |
 | 响应方向 | `up_translate_accepted`（引用） | — | Tr | S4 | 不在本阶段的评价内 |
-| 非空 | `h2_h1_nonempty` | 经 `h3_sub_h2` | — | S4 | — |
+| 非空 | `h2_h1_nonempty` | `PSClaims.h3_h1_nonempty`（PS-F33：独立的 HTTP/3 输入，见 [`ps-v15.md`](ps-v15.md)） | — | S4 | — |
 
 对 K15 的含义（不做最终评价，留给 PS-IV-E）：
 
 - 在整条消息翻译器（`BfClFromData`）、翻译器合同 `h1_ok` 与串行写出的前提下，HTTP/2、HTTP/3 到 HTTP/1.1 的翻译对任意后端 profile 都保持边界与内容。这些结论的来源是翻译器合同，不是源协议本身。
 - 「降级引入第四种长度表示」所指的情形（逐步转发、原样复制 `content-length`）在本阶段的域外；已有模型见证 `H2Stream.ex_progressive_smuggles` 只被引用，不扩展。
-- 所以「降级是否比端到端 HTTP/1.1 更危险」在模型内取决于翻译器的配置点，不是协议之间的比较。
+- 翻译保证能否成立依赖翻译器配置及其合同。现有结果不足以建立不同协议部署之间的总体风险排序（PS-F34）：配置相关的条件保证与总体风险比较之间仍有证明距离。
 
 ## 开放问题
 

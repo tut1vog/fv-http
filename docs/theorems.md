@@ -1187,6 +1187,15 @@ PS-I 判断外部的 HTTP/1.1 协议安全主张（Kettle，*HTTP/1.1 Must Die*�
 | `PSTrans.fwd_src_sound`、`fwd_src_ge`、`fwd_src_sorted`、`h2_h1_positional` | 后端第 `k` 个请求对应第 `k` 个转发流，源映射单射保序并指回连接中被接受的流 | 前端分帧配置 `BfClFromData` |
 | `PSTrans.trans_hop_forall2`、`trans_hop_integ`、`trans_hop_complete`、`trans_then` | 翻译跳满足 `PSCompose.Integ` 并在写出类内完整交付；与下游跳按 `integ_comp` 组合 | `BfClFromData`；下游写出类包含翻译后的读结果 |
 | `PSTrans.h2_h1_nonempty` | 严格 profile 接受的 `fl_get` 在域内，任意后端读出相关请求，目标等于 `:path` | — |
+
+## 25. 协议安全基础 PS-IV-E（PS141–PS150）
+
+见 [`ps-v15.md`](ps-v15.md)。本阶段以评价已有证据为主，只新增两条桥梁定理。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PSClaims.h3_h1_nonempty` | 严格 profile 的 HTTP/3 读方接受的 `fl_get` 在翻译合同内，任意后端读出满足 `RelH2` 的请求并停在空剩余字节处 | — |
+| `PSClaims.frames_not_content` | 同一帧、同一单流消息、同一 profile，两个字段段解码器得到共同观察不同的两个被接受请求 | 解码器函数为参数；不说明解码器符合 HPACK、状态可达或解码器相同是必要条件 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
