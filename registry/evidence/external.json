@@ -1932,6 +1932,77 @@
    ]
   },
   {
+   "id": "AREV-CI-156577137887",
+   "type": "MACHINE_CHECK",
+   "label": "CI 作业 nginx-unit（ngx_http_parse_request_line-proof-1.31.10），提交 c98b69a（main），success",
+   "ref": {
+    "path": "registry/evidence/ci-runs.json",
+    "pointer": "/runs/job_id=156577137887"
+   },
+   "fingerprint": "19a222e1611ff838ca8b119629410e66ed339fd5296c82213de6255040b88bd0",
+   "origin": "ORIG-FVHTTP",
+   "sources": [],
+   "assumes": [
+    "A:NGX-CALLEE-CONTRACTS",
+    "A:COMPCERT-ABI"
+   ],
+   "machine": {
+    "kind": "ci-run",
+    "job_id": 156577137887
+   },
+   "graph_node": "E:CI:156577137887",
+   "applicability": {
+    "versions": [
+     "nginx 1.31.10"
+    ],
+    "artifact": "X:vst-toolchain",
+    "config": "不适用",
+    "platform": "GitHub Actions（arm64-macosx 配置的 CompCert）",
+    "model_version": "不适用",
+    "preconditions": []
+   },
+   "collection": "GitHub Actions 重新构建并检查 VST 证明；scripts/ar-ci.py 从 API 读回",
+   "reproducibility": {
+    "status": "REPRODUCIBLE",
+    "materials": [
+     "registry/evidence/ci-runs.json"
+    ],
+    "environment": "GitHub Actions",
+    "tools": [
+     "Rocq 9.1.1",
+     "VST 2.17",
+     "CompCert 3.18"
+    ],
+    "rerun": {
+     "file": ".github/workflows/ci.yml",
+     "command": "nginx-unit"
+    },
+    "reviews": []
+   },
+   "lifecycle": {
+    "status": "VALID",
+    "history": [
+     {
+      "date": "2026-12-21",
+      "to": "VALID",
+      "reason": "main 在 c98b69a 上的 nginx-unit 作业成功，对象与当前源码一致"
+     }
+    ]
+   },
+   "relations": [
+    {
+     "claim": "ARCL-F-NGX-VST",
+     "relation": "SUPPORTS",
+     "basis": "VST 证明在 CI 中重新检查通过"
+    },
+    {
+     "claim": "ARCL-NGX-CALLEE-CONTRACTS",
+     "relation": "IRRELEVANT",
+     "basis": "CI 只说明在这些合同假设下证明通过，不说明合同成立"
+    }
+   ]
+  },
+  {
    "id": "AREV-CI-156531833059",
    "type": "MACHINE_CHECK",
    "label": "CI 作业 nginx-unit（ngx_http_parse_request_line-proof-1.31.10），提交 88e553a，success",
@@ -1980,12 +2051,23 @@
     "reviews": []
    },
    "lifecycle": {
-    "status": "VALID",
+    "status": "SUPERSEDED",
+    "superseded_by": "AREV-CI-156577137887",
     "history": [
      {
       "date": "2026-12-21",
       "to": "VALID",
       "reason": "AR-III 登记"
+     },
+     {
+      "date": "2026-12-21",
+      "to": "EXPIRED",
+      "reason": "对象源码在 #415 之后改变（units.tsv、result.json；ar-check：STALE）"
+     },
+     {
+      "date": "2026-12-21",
+      "to": "SUPERSEDED",
+      "reason": "c98b69a 上的作业 156577137887 取代"
      }
     ]
    },
@@ -1993,7 +2075,7 @@
     {
      "claim": "ARCL-F-NGX-VST",
      "relation": "SUPPORTS",
-     "basis": "VST 证明在 CI 中重新检查通过"
+     "basis": "当时的源码上证明通过"
     },
     {
      "claim": "ARCL-NGX-CALLEE-CONTRACTS",

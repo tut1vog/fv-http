@@ -110,7 +110,9 @@ CI 的 `asset-registry` 作业在每次运行时执行 `ar-delta.py check`；在
 - `ar-evidence.py` 判定登记表中仍为 VALID 的 `AREV-CI-156531833059` 不再新鲜；
 - 影响分析把 `AR-IMPL-0004` 归为 DIRECT，计划重跑 `nginx-unit`。
 
-处理：记录 main 在 c98b69a 上的 `nginx-unit` 作业，`AR-IMPL-0004` 改引新作业；旧作业在证据登记表中经 EXPIRED 转为 SUPERSEDED，由新记录取代。
+处理：用 `scripts/ar-ci.py add` 记录 main 在 c98b69a 上成功的 `nginx-unit` 作业 156577137887（对象 35 个文件，与当前源码一致，FRESH），`AR-IMPL-0004` 的 compile 证据改引该作业；证据登记表新增 `AREV-CI-156577137887`（VALID），`AREV-CI-156531833059` 经 EXPIRED 转为 SUPERSEDED。之后 `ar-delta.py check` 只剩一项 FAIL：入口文档写的证据数（32）与计算值（33）不符，改正后为 0 项 FAIL。
+
+这也说明了一条维护规则：任何改动 nginx 单元检查对象（`units.tsv` 为该单元列出的文件与构建工具）的 PR，必须在同一 PR 中登记该 PR 自己成功的 `nginx-unit` 作业并改引，否则 `asset-registry` 会正确地失败。`test_ar_delta.py` 已改为从登记表读出当前 VALID 的 CI 记录，不再写死作业编号。
 
 ## 8. 组合变异测试（AR39）
 

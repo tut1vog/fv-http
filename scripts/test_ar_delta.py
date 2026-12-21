@@ -23,6 +23,27 @@ D = _load("ar_delta", "ar-delta.py")
 X = "registry/evidence/external.json"
 
 
+def _n_evidence():
+    import json
+    with open(os.path.join(HERE, "..", X), encoding="utf-8") as f:
+        return len(json.load(f)["evidence"])
+
+
+def _current_ci():
+    """The VALID CI record that AR-IMPL-0004's compile status cites now
+    (it changes whenever the nginx unit is rebuilt and re-recorded)."""
+    import json
+    with open(os.path.join(HERE, "..", X), encoding="utf-8") as f:
+        x = json.load(f)
+    return next(e for e in x["evidence"]
+                if e["id"].startswith("AREV-CI-") and e["lifecycle"]["status"] == "VALID")
+
+
+CI = _current_ci()["id"]
+N_EV = _n_evidence()
+CI_JOB = CI[len("AREV-CI-"):]
+
+
 def ev(x, eid):
     return next(e for e in x["evidence"] if e["id"] == eid)
 
@@ -122,9 +143,9 @@ CASES = [
      want((lambda r, i: r["gate"] == "PASS", "gate is not PASS"),
           (lambda r, i: all(x["categories"] == ["UNAFFECTED"] for x in i["assets"].values()), "an asset is affected"),
           (lambda r, i: i["plan"][0]["check"] == "none", "a re-run is planned"))),
-    ("CI expired and local evidence withdrawn together", both(lifecycle("AREV-CI-156531833059", "EXPIRED"), lifecycle("AREV-AR-LOCAL", "WITHDRAWN")), [],
+    ("CI expired and local evidence withdrawn together", both(lifecycle(CI, "EXPIRED"), lifecycle("AREV-AR-LOCAL", "WITHDRAWN")), [],
      want((lambda r, i: r["gate"] == "FAIL", "gate is not FAIL"),
-          (lambda r, i: has(r, "FAIL", "G02", "AR-IMPL-0004", "156531833059"), "the asset status still resting on the expired CI job is not FAIL"),
+          (lambda r, i: has(r, "FAIL", "G02", "AR-IMPL-0004", CI_JOB), "the asset status still resting on the expired CI job is not FAIL"),
           (lambda r, i: has(r, "FAIL", "G02", text="WITHDRAWN"), "kernel status resting on withdrawn local evidence is not FAIL"),
           (lambda r, i: has(r, "REVIEW", "C11", "ARCL-F-NGX-VST"), "the formal claim's loss of support is not reported"),
           (lambda r, i: has(r, "REVIEW", "C11", "ARCL-NGX-C-REFINES-SPEC", "主张本身未被反驳"), "the implementation claim is not suspended (or is said refuted)"),
@@ -141,7 +162,7 @@ CASES = [
           (lambda r, i: has(r, "REVIEW", "C08", text="CONDITIONAL -> UNKNOWN"), "the downgrade is not REVIEW"),
           (lambda r, i: has(r, "REVIEW", "C04", "AR-IMPL-0002#t1"), "the newly unresolved item is not REVIEW"),
           (lambda r, i: any(x["implementation_guarantee"] == "suspended" for x in i["refines"].values()), "the implementation guarantee is not suspended"))),
-    ("new independent evidence", both(ext(new_evidence), edit("docs/entry/ar.md", "32 条证据", "33 条证据")), [],
+    ("new independent evidence", both(ext(new_evidence), edit("docs/entry/ar.md", f"{N_EV} 条证据", f"{N_EV + 1} 条证据")), [],
      want((lambda r, i: r["gate"] == "PASS", "gate is not PASS"),
           (lambda r, i: has(r, "INFO", "C12", "AREV-VAL-RFC-EXAMPLES-2"), "the new evidence is not INFO"),
           (lambda r, i: has(r, "INFO", "D01", "docs/ar-iii.md"), "the stage report's own count is not noted"))),
@@ -150,8 +171,8 @@ CASES = [
           (lambda r, i: has(r, "FAIL", "R01", text="A:NOWHERE"), "a missing assumption is not FAIL"))),
     ("broken link in a document", edit("docs/ar-ii.md", None, "\n[x](nowhere.md)\n", append=True), [],
      want((lambda r, i: has(r, "FAIL", "R02", text="nowhere.md"), "a broken link is not FAIL"),)),
-    ("declaration disagrees with the machine", edit("docs/entry/ar.md", "32 条证据", "33 条证据"), [],
-     want((lambda r, i: has(r, "FAIL", "D01", text="(33, 27)"), "a wrong count is not FAIL"),)),
+    ("declaration disagrees with the machine", edit("docs/entry/ar.md", f"{N_EV} 条证据", f"{N_EV + 1} 条证据"), [],
+     want((lambda r, i: has(r, "FAIL", "D01", text=f"({N_EV + 1}, 27)"), "a wrong count is not FAIL"),)),
     ("source file changed", None, ["theories/Spec.v"],
      want((lambda r, i: "PROOF" in i["assets"]["AR-HTTP-0002"]["categories"], "a theorem whose proof reads Spec.v is not PROOF"),
           (lambda r, i: any("Spec.v" in c for x in i["assets"].values() for c in x["cause"]), "the cause does not name the file"),
@@ -164,7 +185,7 @@ CASES = [
                             for x in i["assets"].values()), "no asset relying on RFC fidelity is marked for re-verification with its proof kept"))),
     ("nginx unit file changed", None, ["implementations/nginx/clight/_shared/ngx_http_shim.h"],
      want((lambda r, i: "DIRECT" in i["assets"]["AR-IMPL-0004"]["categories"], "the VST asset is not DIRECT"),
-          (lambda r, i: "AREV-CI-156531833059" in i["evidence"], "the CI evidence is not reached"),
+          (lambda r, i: CI in i["evidence"], "the CI evidence is not reached"),
           (lambda r, i: any(p["check"].startswith("nginx-unit") for p in i["plan"]), "the nginx-unit job is not planned"))),
     ("expired local evidence and an extra explained conflict",
      both(lifecycle("AREV-AR-LOCAL", "EXPIRED"), ext(lambda x: x["conflicts"].insert(0, {
