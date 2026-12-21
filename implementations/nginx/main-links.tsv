@@ -3,9 +3,12 @@
 # against that same spec, in the unit's own composite environment; `theorem` (an audited statement of
 # the unit) states it.  source: in_unit (the proof was already in the unit) or the fv-nginx result the
 # body proof was ported from (local checkout commit).  remaining: what the callee's own body proof still assumes.
-id	unit	ideal	theorem	source	remaining
-MC03	ngx_http_validate_host-proof	nginx/ngx_strlow-ideal	LinkStrlow.strlow_linked	in_unit	none (ngx_strlow calls nothing)
-MC06	ngx_http_process_connection-proof	nginx/ngx_http_process_header_line-ideal	LinkHl.hl_linked	fv-nginx@7605ab8:results/ngx_http_process_header_line-proof/theories/Verif_hl.v	none (no calls)
-MC04	ngx_http_process_connection-proof	nginx/ngx_strcasestrn-ideal	LinkStrcasestrn.body_strcasestrn_caller_env	fv-nginx@7605ab8:results/ngx_strcasestrn-proof, results/ngx_strncasecmp-proof	none (its one callee ngx_strncasecmp: LinkStrcasestrn.body_strncasecmp_strn_env; ngx_strncasecmp calls nothing)
-MC05	ngx_http_process_request_header-proof	nginx/ngx_strncasecmp-ideal-process-header	LinkStrncasecmp.body_strncasecmp_caller_env	fv-nginx@7605ab8:results/ngx_strncasecmp-proof-process-header	none (ngx_strncasecmp calls nothing)
-MC05b	ngx_http_proxy_create_request-proof	nginx/ngx_strncasecmp-ideal-proxy-request	LinkStrncasecmpPcr.body_strncasecmp_pcr_env	fv-nginx@7605ab8:results/ngx_strncasecmp-proof-process-header (body); StrncasecmpAdaptPcr new	none (ngx_strncasecmp calls nothing)
+# matches (MC-F01): theorems that read the caller's Gprog G and environment c off the caller's own semax_body
+# theorem and state: the contract is in G, the body is the callee program's definition of its identifier, and the
+# body proof holds in c.  Every theorem and matches name must be cited by e2e/MainLinks.v (MC-F02).
+id	unit	ideal	theorem	matches	source	remaining
+MC03	ngx_http_validate_host-proof	nginx/ngx_strlow-ideal	LinkStrlow.strlow_linked	LinkStrlow.strlow_matches_caller	in_unit	none (ngx_strlow calls nothing)
+MC06	ngx_http_process_connection-proof	nginx/ngx_http_process_header_line-ideal	LinkHl.hl_linked	LinkHl.hl_matches_caller	fv-nginx@7605ab8:results/ngx_http_process_header_line-proof/theories/Verif_hl.v	none (no calls)
+MC04	ngx_http_process_connection-proof	nginx/ngx_strcasestrn-ideal	LinkStrcasestrn.body_strcasestrn_caller_env	LinkStrcasestrn.strcasestrn_matches_caller;LinkStrcasestrn.strncasecmp_strn_matches_caller	fv-nginx@7605ab8:results/ngx_strcasestrn-proof, results/ngx_strncasecmp-proof	none (its one callee ngx_strncasecmp: LinkStrcasestrn.body_strncasecmp_strn_env; ngx_strncasecmp calls nothing)
+MC05	ngx_http_process_request_header-proof	nginx/ngx_strncasecmp-ideal-process-header	LinkStrncasecmp.body_strncasecmp_caller_env	LinkStrncasecmp.strncasecmp_matches_caller	fv-nginx@7605ab8:results/ngx_strncasecmp-proof-process-header	none (ngx_strncasecmp calls nothing)
+MC05b	ngx_http_proxy_create_request-proof	nginx/ngx_strncasecmp-ideal-proxy-request	LinkStrncasecmpPcr.body_strncasecmp_pcr_env	LinkStrncasecmpPcr.strncasecmp_matches_caller	fv-nginx@7605ab8:results/ngx_strncasecmp-proof-process-header (body); StrncasecmpAdaptPcr new	none (ngx_strncasecmp calls nothing)

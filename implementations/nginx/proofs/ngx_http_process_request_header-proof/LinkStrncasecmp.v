@@ -23,8 +23,9 @@
 Require Import VST.floyd.proofauto.
 Require Import compcert.common.Linking.
 From NginxFV Require Import LinkProg.
-From NginxFV Require StrncasecmpDefs Verif_strncasecmp StrncasecmpAdaptPrh PrhDefs PrhVsLayout
+From NginxFV Require StrncasecmpDefs Verif_strncasecmp StrncasecmpAdaptPrh PrhDefs PrhVsLayout VsDefs
   ngx_strncasecmp ngx_http_process_request_header.
+From NginxFV Require Verif_prh_header.
 Module D := StrncasecmpDefs.
 Module PD := PrhDefs.
 
@@ -58,3 +59,25 @@ Proof. link_ok. Qed.
 Lemma strncasecmp_in_gprog RQ REG LG :
   In PD.ngx_strncasecmp_spec (PD.Gprog RQ REG LG).
 Proof. unfold PD.Gprog. simpl. repeat (first [left; reflexivity | right]). Qed.
+
+(** MC-F01: the closure matches the caller.  The caller's [Gprog] [G] and
+    composite environment [c] are read off the caller's own [semax_body]
+    theorem (no restatement): the contract is an entry of [G], the body
+    proved is the callee program's definition of the contract's
+    identifier, and the body proof holds in [c]. *)
+Section F01.
+Variables (RQ : val -> list VsDefs.ev -> mpred) (REG LG : val -> mpred).
+Theorem strncasecmp_matches_caller :
+  ltac:(let t := type of (Verif_prh_header.body_ngx_http_process_request_header RQ REG LG) in
+        lazymatch t with @semax_body _ ?G ?c _ _ =>
+          exact (In PD.ngx_strncasecmp_spec G /\
+                 In (fst PD.ngx_strncasecmp_spec, Gfun (Ctypes.Internal ngx_strncasecmp.f_ngx_strncasecmp))
+                    (prog_defs ngx_strncasecmp.prog) /\
+                 @semax_body D.Vprog D.Gprog c ngx_strncasecmp.f_ngx_strncasecmp PD.ngx_strncasecmp_spec) end).
+Proof.
+  split; [|split].
+  - unfold PD.Gprog. simpl. repeat (first [left; reflexivity | right]).
+  - simpl. repeat (first [left; reflexivity | right]).
+  - exact body_strncasecmp_caller_env.
+Qed.
+End F01.

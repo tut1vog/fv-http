@@ -69,6 +69,11 @@ CL2-10 的合同矩阵（`implementations/nginx/contract-matrix.tsv`）说明：
 
 这仍是合取，不是程序级链接：主定理的证明项引用的仍是各单元带 `Gprog` 假设的 `semax_body`，VST 的 `semax_func` 没有在合并后的程序上实例化（与 CL2 的 L3 相同）。MC 解除的是「这条合同有没有一份函数体证明」，不是「合并后的程序满足所有合同」。
 
+## MC-F01、MC-F02：链接与调用方的对应，自动检查
+
+- **MC-F01**（内核）：每条闭合另有一条 `*_matches_caller` 定理（`main-links.tsv` 的 `matches` 列）。它用 `type of` 从调用方自己的 `semax_body` 定理（`Link.code_contracts` 引用的那一条）读出 `Gprog` `G` 与复合类型环境 `c`，然后陈述三件事：合同在 `G` 中；被证明的函数体是被调方 Clight 程序中合同标识符所绑定的定义（`In (fst spec, Gfun (Internal f)) (prog_defs p)`）；函数体证明在 `c` 中成立。环境与 `Gprog` 不是手写的，换错了调用方或环境，定理就不成立。`ngx_strcasestrn` 内部对 `ngx_strncasecmp` 的调用另有一条，调用方是放进本单元环境后的 `ngx_strcasestrn` 函数体定理。
+- **MC-F02**（脚本）：`tools/contract-matrix.py` 要求 `e2e/MainLinks.v` 引用的 `NginxFV.<Tag>.Link*.*` 名字集合，恰好等于 `main-links.tsv` 各行 `theorem` 与 `matches` 的集合，并要求 `matches` 的审计陈述提到 `In`、`prog_defs`、`semax_body`、被调函数 `f_<fn>`、合同 `<fn>_spec` 以及调用方的函数体定理名。新增一行而不进入同内核定理，或 `MainLinks.v` 多引用一条未登记的，CI 都会失败。
+
 ## MC10：主路径合同状态
 
 | 指标 | CL2 结束 | MC 之后 |

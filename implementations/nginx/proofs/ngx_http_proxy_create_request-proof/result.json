@@ -84,6 +84,11 @@
       "file": "theories/LinkStrncasecmpPcr.v",
       "name": "LinkStrncasecmpPcr.strncasecmp_in_gprog",
       "text": "Lemma strncasecmp_in_gprog Rv Rh hkey hidden : In PD.ngx_strncasecmp_spec (Verif_pcr_spec.Gprog Rv Rh hkey hidden)."
+    },
+    {
+      "file": "theories/LinkStrncasecmpPcr.v",
+      "name": "LinkStrncasecmpPcr.strncasecmp_matches_caller",
+      "text": "Theorem strncasecmp_matches_caller : In PD.ngx_strncasecmp_spec G /\\ In (fst PD.ngx_strncasecmp_spec, Gfun (Ctypes.Internal ngx_strncasecmp.f_ngx_strncasecmp)) (prog_defs ngx_strncasecmp.prog) /\\ @semax_body D.Vprog D.Gprog c ngx_strncasecmp.f_ngx_strncasecmp PD.ngx_strncasecmp_spec, where G and c are read off the type of Verif_pcr_main.body_pcr Rv gv Rh hkey hidden (MC-F01)."
     }
   ],
   "assumptions": [

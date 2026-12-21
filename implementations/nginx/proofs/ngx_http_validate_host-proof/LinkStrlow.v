@@ -25,3 +25,21 @@ Theorem strlow_linked :
 Proof.
   split; [reflexivity | split; [reflexivity | exact body_ngx_strlow]].
 Qed.
+
+(** MC-F01: the closure matches the caller.  The caller's [Gprog] [G] and
+    composite environment [c] are read off the caller's own [semax_body]
+    theorem (no restatement): the contract is an entry of [G], the body
+    proved is the callee program's definition of the contract's
+    identifier, and the body proof holds in [c]. *)
+Theorem strlow_matches_caller :
+  ltac:(let t := type of body_ngx_http_validate_host in
+        lazymatch t with @semax_body _ ?G ?c _ _ =>
+          exact (In ngx_strlow_spec G /\
+                 In (fst ngx_strlow_spec, Gfun (Ctypes.Internal f_ngx_strlow)) (prog_defs prog) /\
+                 @semax_body Vprog Gprog_strlow c f_ngx_strlow ngx_strlow_spec) end).
+Proof.
+  split; [|split].
+  - unfold Gprog. repeat (first [left; reflexivity | right]).
+  - simpl. repeat (first [left; reflexivity | right]).
+  - exact body_ngx_strlow.
+Qed.
