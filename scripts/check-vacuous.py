@@ -32,7 +32,7 @@ passes.
 The second pass needs `dune build` and runs inside `nix develop`.
 Exits 1 on a violation.  Usage: scripts/check-vacuous.py [--text-only] [--no-prune] [--list]
 """
-import os, pathlib, re, subprocess, sys, tempfile, time
+import os, pathlib, re, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -146,6 +146,43 @@ def rocq(cmds, header=HEADER):
         return r.stdout
 
 
+# Each process of the walk loads only the modules of the names it prints
+# (a body names only constants of its own module's dependencies, so they
+# are loaded with it), not the whole HEADER: loading every head at once
+# reaches about 14 GB since the PES nginx bridges brought the connection
+# model (PCNgxConn, PCNgxConnRun) into the closure.  A process whose
+# modules' compiled closure is heavier than HEAVY_MB (about 16 bytes of
+# memory per byte of .vo) runs alone among heavy ones.
+HEAVY = int(os.environ.get("CHECK_HEAVY_MB") or 200) << 20
+heavy_lock = threading.Lock()
+VO = {lib: root / "_build" / "default" / d for d, lib in LIBS}
+vo_closure = {}
+def vo_weight(ms):
+    seen, todo = set(ms), list(ms)
+    while todo:
+        for d in deps.get(todo.pop(), ()):
+            if d not in seen:
+                seen.add(d); todo.append(d)
+    total = 0
+    for m in seen:
+        if m not in vo_closure:
+            try:
+                vo_closure[m] = (VO[mods[m][1]] / f"{m}.vo").stat().st_size
+            except OSError:
+                vo_closure[m] = 0
+        total += vo_closure[m]
+    return total
+
+
+def rocq_names(names, cmds):
+    ms = sorted({n.split(".")[1] for n in names if len(n.split(".")) > 2 and n.split(".")[1] in mods})
+    header = "".join(f"From {mods[m][1]} Require {m}.\n" for m in ms)
+    if vo_weight(ms) > HEAVY:
+        with heavy_lock:
+            return rocq(cmds, header=header)
+    return rocq(cmds, header=header)
+
+
 def independent_libraries():
     # The source scan only proposes candidates. Require their compiled
     # libraries together in a fresh process. Even a transitive dependency
@@ -172,10 +209,11 @@ def independent_libraries():
 
 
 # The chunks of one round are independent `rocq compile` runs (each loads
-# HEADER and prints its own names), so they run side by side; the results
-# are merged in chunk order, as if run one by one.  One run peaks near
-# 6 GB, so the number side by side is bounded by the memory available as
-# well as by the CPUs (a 16 GB CI runner takes two).
+# the modules of its own names, see rocq_names), so they run side by side;
+# the results are merged in chunk order, as if run one by one.  A light
+# run stays under 6 GB and a heavy one (about 8 GB) never runs beside
+# another heavy one, so the number side by side is bounded by the memory
+# available as well as by the CPUs (a 16 GB CI runner takes two).
 def default_jobs():
     cpus = os.cpu_count() or 1
     try:
@@ -189,14 +227,39 @@ def pmap(f, xs):
         return list(ex.map(f, xs))
 
 
-def chunks(xs, k):
-    # at least one chunk per CPU when there is enough to split
+def mod_of(n):
+    ps = n.split(".")
+    return ps[1] if len(ps) > 2 and ps[1] in mods else None
+
+
+def chunks_by_module(xs, k):
+    # At least one chunk per CPU when there is enough to split; a chunk
+    # never joins modules whose compiled closure
+    # together is heavier than HEAVY: a heavy module's names go in chunks
+    # of their own, so no process loads two heavy bridges at once.
+    groups = {}
+    for x in xs:
+        groups.setdefault(mod_of(x), []).append(x)
     k = max(1, min(k, -(-len(xs) // JOBS)))
-    return [xs[i:i + k] for i in range(0, len(xs), k)]
+    out, cur, cur_ms = [], [], set()
+    for m in sorted(groups, key=lambda m: (m is None, m or "")):
+        ns = groups[m]
+        if m is not None and vo_weight([m]) > HEAVY:
+            out += [ns[i:i + k] for i in range(0, len(ns), k)]
+            continue
+        for x in ns:
+            ms = cur_ms | ({m} if m else set())
+            if cur and (len(cur) >= k or vo_weight(sorted(ms)) > HEAVY):
+                out.append(cur); cur, cur_ms = [], set()
+                ms = {m} if m else set()
+            cur.append(x); cur_ms = ms
+    if cur:
+        out.append(cur)
+    return out
 
 
 def batches(label, f, names, size):
-    parts = chunks(names, size)
+    parts = chunks_by_module(names, size)
     if not parts:
         return []
     start = time.monotonic()
@@ -209,7 +272,7 @@ canon = {}
 def canonical(names):
     todo = sorted(n for n in names if n not in canon)
     def about(chunk):
-        out = rocq("".join(f"About {n}.\n" for n in chunk))
+        out = rocq_names(chunk, "".join(f"About {n}.\n" for n in chunk))
         exp = re.findall(r"Expands to: (Constant|Inductive|Constructor) (\S+)", out)
         if len(exp) != len(chunk):
             sys.exit(f"error: About gave {len(exp)} expansions for {len(chunk)} names")
@@ -228,7 +291,7 @@ def walk(rs, independent):
     while frontier:
         round_no += 1
         def prints(chunk):
-            out = rocq("".join(f"Print {n}.\nCheck Corelib.Init.Datatypes.tt.\n" for n in chunk))
+            out = rocq_names(chunk, "".join(f"Print {n}.\nCheck Corelib.Init.Datatypes.tt.\n" for n in chunk))
             parts = SEP.split(out)
             if len(parts) != len(chunk) + 1:
                 sys.exit(f"error: could not split the output of {len(chunk)} Print commands")

@@ -105,6 +105,8 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 脚本保留所有入口声明。对入口依赖闭包中其余的库，先在独立的 Rocq 进程中一起加载，确认此时 `Fail Check FvHttp.ImplContract.AcceptBound.` 成功，再加载 `ImplContract` 确认同一个 `Check` 成功。只有两步都通过，遍历才会在这些库的规范名称处停止。探测失败时自动完整遍历，未知来源的名称照常追踪。
 
+每个 `Print`、`About` 进程只加载本批名称所在的模块，不加载全部入口模块。一个常量的定义体只能引用其所在模块依赖中的常量，加载这些模块就够了。PES 的 nginx 桥接（`PESNgxChain`、`PESNgxRfc`）把连接级模型（`PCNgxConn`、`PCNgxConnRun`）带进入口闭包后，一次加载全部入口模块需要约 14 GB，超过 16 GB CI 机器上两个并行进程的余量。分批时，编译闭包超过 `CHECK_HEAVY_MB`（默认 200 MB 的 `.vo`）的模块单独成批，且这类重批次之间不并行。本地完整遍历的峰值约 9.5 GB。
+
 日志列出每批 `Print` 和 `About` 的名称数、进程数和耗时。在 `nix develop` 中完成 `dune build` 后，可分别运行 `python3 scripts/check-vacuous.py --list` 和 `python3 scripts/check-vacuous.py --no-prune --list` 对照命中列表。CI 还运行 `scripts/test_check_vacuous.py`，用小型编译样例比较两种遍历的结果，覆盖间接违规和源码扫描漏掉依赖时的回退。
 
 ## 9. 入口文档的片段

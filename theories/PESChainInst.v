@@ -13,6 +13,11 @@
       connection open.  [ReqFwdSp.qser_sp_all_profiles] gives the
       acceptance and the empty remainder for every well-formed forward;
       the keep-open flag is what is not proved in general.
+    - PES-F13 [ka_b_iff], [ka_model]: [KA_s] is decided by [ka_b], and
+      on the chain's model back end [spec_full_mr strict] it is the
+      statement that the back end reads the forward alone, whole, and
+      keeps the connection open.  Neither is a fact about a real back
+      end.
     - PES139 [pes139_rfc]: the chain with the RFC back end satisfies the
       PES guarantees on [DKA KA_s].  [pes139]: on the run of
       [ChainRun.chain_run_witness] (two requests forwarded by nginx with
@@ -45,6 +50,24 @@ Lemma ka_b_ok w : ka_b w = true -> KA_s w.
 Proof.
   unfold ka_b, KA_s. destruct (spec strict (qw_bytes (sp_w w))) as [rq [|b rest] [|]| |]; intros E; try discriminate E.
   exists rq. reflexivity.
+Qed.
+
+(** PES-F13: [KA_s] is a property of the reference parser [spec strict]
+    on one write, decided by [ka_b]; on the model back end
+    [spec_full_mr strict] of the chain it says exactly that the back end,
+    reading the forward alone, takes all of it and keeps the connection
+    open.  It says nothing about a real back end. *)
+Theorem ka_b_iff w : ka_b w = true <-> KA_s w.
+Proof.
+  split; [apply ka_b_ok|]. intros (rq & E). unfold ka_b. rewrite E. reflexivity.
+Qed.
+
+Theorem ka_model w : KA_s w <-> exists r, spec_full_mr strict (qw_bytes_sp w) = MAcc r [] false.
+Proof.
+  unfold KA_s, spec_full_mr. rewrite <- qw_bytes_sp_w. split.
+  - intros (rq & E). rewrite E. exists rq. reflexivity.
+  - intros (r & E). destruct (spec strict (qw_bytes (sp_w w))) as [rq rest c| |]; try discriminate E.
+    injection E as -> -> ->. exists r. reflexivity.
 Qed.
 
 Definition B_s : HP3 := of_parser (spec strict).
