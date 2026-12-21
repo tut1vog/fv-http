@@ -91,7 +91,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 <!-- BEGIN entry guide-paths -->
 ### 五分钟
 
-1. 仓库根目录的 `README.md`：问题、原创结果、已证与有条件的部分。
+1. 仓库根目录的 `README.md`（项目摘要与核心贡献），以及 [`results.md`](results.md)（完整研究成果、已证与有条件的部分）。
 2. [`architecture.md`](architecture.md) 第 1 节的总图。
 3. [`limitations.md`](limitations.md) 第 1、2 节。
 
