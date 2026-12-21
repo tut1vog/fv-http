@@ -40,7 +40,17 @@
 | 冲突 | `CONF-\d{2}` | `CONF-01` |
 | 结论 | `ARCN-<类别>-\d{2}` | `ARCN-CONF-01` |
 
-编号一经登记永不删除、永不复用：资产不再适用时标记撤回（`withdrawn`），证据改变生命周期（EXPIRED、WITHDRAWN、SUPERSEDED），主张与结论保留。
+编号一经登记永不删除、永不复用，也不悄悄改绑到另一个对象（AR-F16）：资产不再适用时标记撤回（`withdrawn`），证据改变生命周期（EXPIRED、WITHDRAWN、SUPERSEDED），主张、假设、冲突、信任项与结论保留。
+
+确需调整时，在 [`registry/id-migrations.json`](../registry/id-migrations.json) 中追加一条记录（只增不减）：
+
+| `action` | 含义 | 要求 |
+|---|---|---|
+| RETIRED | 编号停用 | 以后不得再登记 |
+| RENAMED | 改用新编号 | `to` 必须已登记；旧编号停用 |
+| REBOUND | 同一编号所指的对象改变（主张文字的实质修订、信任项位置调整等） | 写明原因 |
+
+每条记录含 `id`、`kind`、`action`、`date`、`reason`。各类编号绑定的对象见 [`ar-final.md`](ar-final.md) 第 7a 节。
 
 ## 4. 兼容性规则
 
@@ -50,7 +60,10 @@
 | 删除命令或输出键（I05） | FAIL | REVIEW |
 | 改变编号格式（I05） | FAIL | REVIEW |
 | 改变登记文件的 schema（I05） | FAIL | REVIEW |
-| 删除已登记的资产、主张、证据或结论编号（I06） | FAIL | REVIEW |
+| 删除已登记的编号（七类，I06） | FAIL；有 RETIRED / RENAMED 记录时 REVIEW | REVIEW |
+| 编号改绑到另一个对象（I07） | FAIL；有 REBOUND 记录时 REVIEW | REVIEW |
+| 复用已停用的编号；迁移记录格式错误（I08） | FAIL | FAIL |
+| 删改已有的迁移记录（I09） | FAIL | REVIEW |
 
 `python3 scripts/ar-final.py compat --base <提交>` 执行这些规则，CI 在 PR 上以目标分支为基准运行。`python3 scripts/ar-final.py check` 另外自检：每个命令在清单的示例编号上回答出声明的键，所有已登记编号符合格式，文件的 schema 与清单一致。
 

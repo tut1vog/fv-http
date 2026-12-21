@@ -523,6 +523,7 @@ def iface_selftest(S):
         for x in ids:
             if not pats[kind].fullmatch(x):
                 F.append(finding("FAIL", "I03", x, f"{kind} id does not match {I['ids'][kind]}"))
+    F += check_migrations(S.root)
     for path, schema in I["files"].items():
         p = os.path.join(S.root, path)
         got = json.load(open(p, encoding="utf-8")).get("schema") if os.path.exists(p) else None
@@ -536,7 +537,7 @@ def compat(base_root, head_root):
     F = []
     B, H = load_iface(base_root), load_iface(head_root)
     if not B:
-        return [finding("INFO", "I05", IFACE, "no interface at the base: nothing to stay compatible with")]
+        return [finding("INFO", "I05", IFACE, "no interface at the base: only the ids are compared")] + id_changes(base_root, head_root)
     if not H:
         return [finding("FAIL", "I05", IFACE, "interface removed")]
     major = lambda v: int(str(v).split(".")[0])
@@ -557,18 +558,105 @@ def compat(base_root, head_root):
             F.append(finding(sev, "I05", k, f"file schema changed: {v} -> {H['files'].get(k)}"))
     if set(B["envelope"]) - set(H["envelope"]):
         F.append(finding(sev, "I05", "envelope", "envelope keys removed"))
-    # ids are never reused or dropped: withdrawn assets stay, evidence changes lifecycle
-    def ids(root):
-        out = set()
-        for p, key in (("registry/assets.json", "entries"), (E.EXTERNAL, "claims"), (E.EXTERNAL, "evidence"), (CONCL, "conclusions")):
-            q = os.path.join(root, p)
-            if os.path.exists(q):
-                out |= {x["id"] for x in json.load(open(q, encoding="utf-8")).get(key, []) if isinstance(x, dict) and "id" in x}
-        return out
-    for x in sorted(ids(base_root) - ids(head_root)):
-        F.append(finding(sev, "I06", x, "id removed: withdraw it (assets) or change its lifecycle (evidence) instead"))
+    F += id_changes(base_root, head_root, sev)
     if bump and not F:
         F.append(finding("REVIEW", "I05", IFACE, f"major version {B['version']} -> {H['version']} with no breaking change"))
+    return F
+
+
+# -- AR-F16: frozen ids ---------------------------------------------------------------------
+MIGR = "registry/id-migrations.json"
+ACTIONS = {"RETIRED", "RENAMED", "REBOUND"}
+
+
+def _json(root, rel):
+    p = os.path.join(root, rel)
+    return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+
+
+def identities(root):
+    """Every registered id, with what it is bound to.  An id is rebound when
+    this identity changes: an asset's qualified name; a trust item's class,
+    form and text; a claim's layer and text; an evidence record's type and
+    reference; an assumption node's class and label; a conflict's claim and
+    evidence; a conclusion's kind."""
+    out = {}
+    for e in _json(root, "registry/assets.json").get("entries", []):
+        out[e["id"]] = ("asset", e.get("qualified_name"))
+        for i, t in enumerate(e.get("trust", [])):
+            out[f"{e['id']}#t{i}"] = ("trust", D.sha(f"{t.get('class')}|{t.get('form')}|{t.get('text')}"))
+    x = _json(root, E.EXTERNAL)
+    for c in x.get("claims", []):
+        out[c["id"]] = ("claim", D.sha(f"{c.get('layer')}|{c.get('text')}"))
+    for e in x.get("evidence", []):
+        r = e.get("ref") or {}
+        out[e["id"]] = ("evidence", f"{e.get('type')}|{r.get('path')}|{r.get('pointer') or r.get('key') or r.get('id')}")
+    for k in x.get("conflicts", []):
+        out[k["id"]] = ("conflict", f"{k.get('claim')}|{','.join(sorted(k.get('evidence', [])))}")
+    for n in _json(root, "registry/graph/semantic.json").get("nodes", []):
+        if n.get("kind") == "ASSUMPTION":
+            out[n["id"]] = ("assumption", D.sha(f"{n.get('cls')}|{n.get('label')}"))
+    for c in _json(root, CONCL).get("conclusions", []):
+        if isinstance(c, dict) and "id" in c:
+            out[c["id"]] = ("conclusion", c.get("kind"))
+    return out
+
+
+def migrations(root):
+    return [m for m in _json(root, MIGR).get("migrations", []) if isinstance(m, dict)]
+
+
+def check_migrations(root):
+    """The migration log itself, and ids that it retired coming back (reuse)."""
+    F = []
+    x = _json(root, MIGR)
+    if x.get("schema") != "ar-id-migrations/1":
+        return [finding("FAIL", "I08", MIGR, "schema must be ar-id-migrations/1")]
+    ids = identities(root)
+    for i, m in enumerate(x.get("migrations", [])):
+        w = f"{MIGR}[{i}]"
+        if not isinstance(m, dict) or {"id", "kind", "action", "date", "reason"} - set(m) or m.get("action") not in ACTIONS:
+            F.append(finding("FAIL", "I08", w, "needs id, kind, action (RETIRED, RENAMED, REBOUND), date and reason"))
+            continue
+        if m["action"] == "RENAMED" and m.get("to") not in ids:
+            F.append(finding("FAIL", "I08", m["id"], f"renamed to {m.get('to')}, which is not registered"))
+        if m["action"] in ("RETIRED", "RENAMED") and m["id"] in ids:
+            F.append(finding("FAIL", "I08", m["id"], f"{m['action']} in the migration log but registered again: an id is never reused"))
+    return F
+
+
+def id_changes(base_root, head_root, sev="FAIL"):
+    """AR-F16: registered ids are kept, never reused, never silently rebound."""
+    F = []
+    B, H = identities(base_root), identities(head_root)
+    mb, mh = migrations(base_root), migrations(head_root)
+    key = lambda m: (m.get("id"), m.get("action"), m.get("to"), m.get("date"))
+    for m in mb:
+        if key(m) not in {key(y) for y in mh}:
+            F.append(finding(sev, "I09", m.get("id"), "migration record removed: the log only grows"))
+    new = [m for m in mh if key(m) not in {key(y) for y in mb}]
+    by = {}
+    for m in new:
+        by.setdefault(m["id"], []).append(m)
+    for x, (kind, ident) in sorted(B.items()):
+        ms = by.get(x, [])
+        if x not in H:
+            m = next((m for m in ms if m["action"] in ("RETIRED", "RENAMED")), None)
+            if m:
+                F.append(finding("REVIEW", "I06", x, f"{kind} id {m['action'].lower()}" + (f" to {m.get('to')}" if m.get("to") else "") + f": {m['reason']}"))
+            else:
+                F.append(finding(sev, "I06", x, f"{kind} id removed without a migration record (withdraw it, change its lifecycle, "
+                                               f"or record it in {MIGR})"))
+        elif H[x] != (kind, ident):
+            m = next((m for m in ms if m["action"] == "REBOUND"), None)
+            what = "now names a different kind of object" if H[x][0] != kind else f"is bound to a different {kind}"
+            if m:
+                F.append(finding("REVIEW", "I07", x, f"{what} (recorded: {m['reason']})"))
+            else:
+                F.append(finding(sev, "I07", x, f"{what} without a REBOUND migration record"))
+    retired = {m["id"] for m in mb + mh if m.get("action") in ("RETIRED", "RENAMED")}
+    for x in sorted(set(H) & retired):
+        F.append(finding("FAIL", "I08", x, "a retired id is registered again: an id is never reused"))
     return F
 
 

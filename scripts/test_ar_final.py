@@ -214,6 +214,26 @@ def ext(fn):
     return lambda d: edit_json(d, E.EXTERNAL, fn)
 
 
+def sem(fn):
+    return lambda d: edit_json(d, "registry/graph/semantic.json", fn)
+
+
+def assets(fn):
+    return lambda d: edit_json(d, "registry/assets.json", fn)
+
+
+def migr(ms):
+    return lambda d: edit_json(d, F.MIGR, lambda x: x["migrations"].extend(ms))
+
+
+def entry(x, aid):
+    return next(e for e in x["entries"] if e["id"] == aid)
+
+
+def claim_of(x, cid):
+    return next(c for c in x["claims"] if c["id"] == cid)
+
+
 def iface(fn):
     return lambda d: edit_json(d, F.IFACE, fn)
 
@@ -293,6 +313,39 @@ def compat_cases():
     out.append(("an evidence id removed", None if has(r, "FAIL", "I06", "AREV-VAL-WITNESS-RECHECK") else "not FAIL"))
     r = run(iface(lambda x: x["ids"].__setitem__("claim", "ARCL-.*")))
     out.append(("an id pattern changed", None if has(r, "FAIL", "I05", "claim") else "not FAIL"))
+    # AR-F16: every kind of frozen id
+    r = run(ext(lambda x: x.__setitem__("conflicts", [k for k in x["conflicts"] if k["id"] != "CONF-02"])))
+    out.append(("a conflict id removed", None if has(r, "FAIL", "I06", "CONF-02") else f"{r}"))
+    r = run(sem(lambda x: x.__setitem__("nodes", [n for n in x["nodes"] if n["id"] != "A:PINGORA-SCOPE"])))
+    out.append(("an assumption id removed", None if has(r, "FAIL", "I06", "A:PINGORA-SCOPE") else f"{r}"))
+    r = run(assets(lambda x: entry(x, "AR-IMPL-0004")["trust"].pop(1)))
+    out.append(("a trust item removed: the last id disappears and the next one is rebound",
+                None if has(r, "FAIL", "I06", "AR-IMPL-0004#t2") and has(r, "FAIL", "I07", "AR-IMPL-0004#t1") else f"{r}"))
+    r = run(both(assets(lambda x: entry(x, "AR-IMPL-0004")["trust"].pop(1)),
+                 migr([{"id": "AR-IMPL-0004#t2", "kind": "trust", "action": "RETIRED", "date": "2026-12-21", "reason": "测试：删去第二项后位置前移"},
+                       {"id": "AR-IMPL-0004#t1", "kind": "trust", "action": "REBOUND", "date": "2026-12-21", "reason": "测试：原 #t2 前移到 #t1"}])))
+    out.append(("the same removal recorded in the migration log", None if not any(f["severity"] == "FAIL" for f in r)
+                and has(r, "REVIEW", "I06", "AR-IMPL-0004#t2") and has(r, "REVIEW", "I07", "AR-IMPL-0004#t1") else f"{r}"))
+    r = run(ext(lambda x: claim_of(x, "ARCL-O9").__setitem__("text", "另一条主张")))
+    out.append(("a claim id rebound to a different statement", None if has(r, "FAIL", "I07", "ARCL-O9") else f"{r}"))
+    r = run(ext(lambda x: next(k for k in x["conflicts"] if k["id"] == "CONF-01").__setitem__("claim", "ARCL-O9")))
+    out.append(("a conflict id rebound to another claim", None if has(r, "FAIL", "I07", "CONF-01") else f"{r}"))
+    r = run(both(ext(lambda x: [e.__setitem__("id", "AREV-VAL-WITNESS-RECHECK-V2") for e in x["evidence"] if e["id"] == "AREV-VAL-WITNESS-RECHECK"]),
+                 migr([{"id": "AREV-VAL-WITNESS-RECHECK", "kind": "evidence", "action": "RENAMED", "to": "AREV-VAL-WITNESS-RECHECK-V2",
+                        "date": "2026-12-21", "reason": "测试"}])))
+    out.append(("an evidence id renamed through the migration log", None if not any(f["severity"] == "FAIL" for f in r)
+                and has(r, "REVIEW", "I06", "AREV-VAL-WITNESS-RECHECK") else f"{r}"))
+    b, h = T.setup(), T.setup()
+    try:
+        migr([{"id": "ARCL-O9", "kind": "claim", "action": "RETIRED", "date": "2026-12-20", "reason": "测试"}])(b)
+        r = F.compat(b, h)
+        out.append(("a migration record removed from the log", None if has(r, "FAIL", "I09", "ARCL-O9") else f"{r}"))
+        out.append(("a retired id registered again (reuse)", None if has(r, "FAIL", "I08", "ARCL-O9") else f"{r}"))
+        migr([{"id": "ARCL-O9", "kind": "claim", "action": "RETIRED", "date": "2026-12-20", "reason": "测试"}])(h)
+        out.append(("reuse is also caught on one tree", None if has(F.check_migrations(h), "FAIL", "I08", "ARCL-O9") else "not FAIL"))
+    finally:
+        shutil.rmtree(b)
+        shutil.rmtree(h)
     return out
 
 
@@ -345,7 +398,7 @@ def main():
         bad += bool(why)
     have = all(subprocess.run(["git", "-C", ROOT, "cat-file", "-e", f"{r}^{{commit}}"], capture_output=True).returncode == 0
                for rp in F.REPLAYS for r in (rp["base"], rp["head"]))
-    n = len(PROPERTIES) + len(CASES) + 8
+    n = len(PROPERTIES) + len(CASES) + 18
     if have and os.environ.get("AR_REPLAY", "1") != "0":
         for r in F.replay():
             print(("ok   " if r["ok"] else "FAIL ") + f"replay {r['id']} {r['label']}" + ("" if r["ok"] else

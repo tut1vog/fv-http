@@ -88,7 +88,7 @@ KEYS = {
     "interp":    ({"id", "label", "source"}, {"note"}),
     "model":     ({"id", "label"}, {"note"}),
     "claim":     ({"id", "layer", "text", "versions", "source"},
-                  {"assumption", "ev_claim", "assets", "model", "interpretation", "derived_from", "note"}),
+                  {"assumption", "ev_claim", "assets", "model", "interpretation", "derived_from", "establishes", "note"}),
     "evidence":  ({"id", "type", "label", "ref", "fingerprint", "origin", "sources", "applicability", "collection",
                    "reproducibility", "lifecycle", "relations"},
                   {"interpretation", "generated_from_model", "derived_from", "inputs_from", "replicates", "assumes",
@@ -319,15 +319,35 @@ class Registry:
         self.check_discharges(st)
         return self
 
-    def discharge_basis_ok(self, by, st, condition=None):
-        """A condition may leave a derivation only on a current basis: a
-        claim that is SUPPORTED now and, when the condition names an
-        assumption, is that assumption's claim (AR-F07).  A discharged
-        condition so never weakens the derived grade."""
-        c = self.claims.get(by)
-        if c is None or st.get(by, {}).get("status") != "SUPPORTED":
-            return False
-        return not (str(condition or "").startswith("A:") and c.get("assumption") != condition)
+    def discharge_verdict(self, cid, frm, x, status_of):
+        """AR-F07, AR-F15: whether a discharge record lets a condition leave a
+        derivation.  One judgement, used by the status computation, by this
+        checker and by ar-delta.py (C10, C16):
+          VALID    the basis is a claim that is SUPPORTED now; for an
+                   assumption node it is that assumption's claim; for a
+                   free-text condition the basis claim lists the condition
+                   under "establishes"; when the derivation crosses layers
+                   the basis is an implementation- or system-layer claim
+          REVIEW   a free-text condition whose basis states no correspondence
+                   with it: a person has to judge; the condition stays
+          INVALID  anything else; the condition stays
+        status_of(claim) gives the current status of a claim."""
+        by, cond = x.get("by"), str(x.get("condition") or "")
+        c, b = self.claims.get(cid, {}), self.claims.get(by)
+        if b is None:
+            return "INVALID", f"'{by}' is not a claim"
+        if status_of(by) != "SUPPORTED":
+            return "INVALID", f"'{by}' is {status_of(by)}, not SUPPORTED"
+        p = self.claims.get(frm, {})
+        if p.get("layer") in LAYERS and c.get("layer") in LAYERS and LAYERS.index(c["layer"]) > LAYERS.index(p["layer"]) \
+                and LAYERS.index(b.get("layer", "FORMAL")) < LAYERS.index("IMPLEMENTATION"):
+            return "INVALID", (f"the derivation crosses from {p['layer']} to {c['layer']}: a condition of it is discharged only by an "
+                               f"implementation-layer claim, and '{by}' is {b.get('layer')}")
+        if cond.startswith("A:"):
+            return ("VALID", "") if b.get("assumption") == cond else ("INVALID", f"'{by}' is not the claim of {cond}")
+        if cond in b.get("establishes", []):
+            return "VALID", ""
+        return "REVIEW", f"'{by}' does not state that it establishes this condition (add it to its establishes, or keep the condition)"
 
     def discharges(self):
         return [(c["id"], d["from"], x) for c in self.claims.values() for d in c.get("derived_from", []) if isinstance(d, dict)
@@ -335,11 +355,14 @@ class Registry:
 
     def check_discharges(self, st):
         for cid, frm, x in self.discharges():
-            if x.get("by") in self.claims and not self.discharge_basis_ok(x["by"], st, x.get("condition")):
-                self.err(f"{cid}.derived_from({frm})", f"condition '{x.get('condition')}' is discharged by '{x['by']}', "
-                         f"which is {st.get(x['by'], {}).get('status')}"
-                         + (f" or is not the claim of {x.get('condition')}" if str(x.get("condition")).startswith("A:") else "")
-                         + ": a discharge needs that claim SUPPORTED now; restore the condition")
+            if x.get("by") not in self.claims:
+                continue
+            v, why = self.discharge_verdict(cid, frm, x, lambda k: st.get(k, {}).get("status"))
+            w = f"{cid}.derived_from({frm})"
+            if v == "INVALID":
+                self.err(w, f"condition '{x.get('condition')}' is discharged by '{x['by']}': {why}; the condition still counts, restore it")
+            elif v == "REVIEW":
+                self.warn(w, f"condition '{x.get('condition')}' is discharged by '{x['by']}', but {why}: needs review, the condition still counts")
 
     def check_conflict_readings(self, st):
         """AR-F05: a conflict's reading is what its explanation concluded
@@ -384,8 +407,9 @@ class Registry:
                 lp, lc = LAYERS.index(p["layer"]), LAYERS.index(c["layer"])
                 if lc < lp:
                     self.err(ww, f"a {c['layer']} claim cannot be derived from a {p['layer']} claim (derivation goes up the layers)")
-                if lc > lp and (not d["conditions"] or not str(d["basis"]).strip()):
-                    self.err(ww, f"crosses from {p['layer']} to {c['layer']} without a basis and conditions")
+                if lc > lp and (not (d["conditions"] or d.get("discharged")) or not str(d["basis"]).strip()):
+                    self.err(ww, f"crosses from {p['layer']} to {c['layer']} without a basis and conditions "
+                             "(conditions kept, or discharged on an implementation-layer claim)")
             for cond in d["conditions"]:
                 if str(cond).startswith("A:") and self.sem_nodes.get(cond, {}).get("kind") != "ASSUMPTION":
                     self.err(ww, f"condition '{cond}' is not an ASSUMPTION of {SEMANTIC}")
@@ -399,6 +423,9 @@ class Registry:
                     self.err(wx, f"discharge basis '{x['by']}' is not a claim")
                 if not str(x["basis"]).strip():
                     self.err(wx, "a discharge needs a stated basis")
+        est = c.get("establishes", [])
+        if not isinstance(est, list) or not all(isinstance(y, str) and y.strip() for y in est):
+            self.err(w, "establishes must be a list of condition texts")
 
     def check_evidence(self, e):
         w = e["id"]
@@ -664,8 +691,11 @@ class Registry:
                     why.append("a machine-checked proof")
             elif c.get("derived_from"):
                 ds = [d for d in c["derived_from"] if isinstance(d, dict)]
+                kept = [x.get("condition") for d in ds for x in d.get("discharged", []) if isinstance(x, dict)
+                        and self.discharge_verdict(cid, d["from"], x, lambda k: status(k, stack + (cid,))["status"])[0] != "VALID"]
                 deriv = compose([status(d["from"], stack + (cid,)) for d in ds], [d["from"] for d in ds],
-                                [x for d in ds for x in d.get("conditions", [])])
+                                [x for d in ds for x in d.get("conditions", [])] + kept)
+                deriv["kept_by_review"] = kept
                 s, grade, conds = deriv["status"], deriv["grade"], deriv["conditions"]
                 why.append(deriv["why"])
             elif "LIMITS_SCOPE" in kinds:

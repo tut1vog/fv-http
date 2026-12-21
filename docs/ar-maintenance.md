@@ -22,7 +22,7 @@ AR v1.0 冻结后（[`ar-final.md`](ar-final.md) 第 12 节），登记靠下面
 ## 3. 复核语义关系
 
 - **信任项的处置。** 由 UNRESOLVED 改为 LINKED 或 DISCHARGED 时，写明依据；PR 报告中为 REVIEW（C04）。
-- **条件。** 派生主张的条件只能在有依据时离开：把条件移到 `discharged`，写 `by`（该条件自己的主张，当前必须是 SUPPORTED）与 `basis`（AR-F07）。直接删除为 C16 FAIL；新增条件为 C17 REVIEW。
+- **条件。** 派生主张的条件只能在有依据时离开：把条件移到 `discharged`，写 `by` 与 `basis`（AR-F07、AR-F15）。`by` 必须是当前 SUPPORTED 的主张：假设节点由它自己的主张消除；自由文本条件要求依据主张在 `establishes` 中写明这条条件，否则只算待复核，条件仍然计入；跨层派生只能由实现层或系统层主张消除。直接删除为 C16 FAIL；新增条件为 C17 REVIEW。
 - **冲突解释。** 冲突记录的读法不决定状态；`ar-evidence.py` 警告读法与当前计算不符时（G06），复核解释或更新读法（AR-F05）。
 - **结论记录。** 依据的精化边或主张变化时，`ar-final.py conclusions` 显示新的级别；依据被反驳时为 K03 REVIEW。
 
@@ -37,6 +37,10 @@ AR v1.0 冻结后（[`ar-final.md`](ar-final.md) 第 12 节），登记靠下面
 - **登记文件。** 改变某个登记文件的结构时提升它的 schema 版本，同时更新 `registry/interface.json` 的 `files`；这属于不兼容变化，需要提升接口主版本并在 [`ar-interface.md`](ar-interface.md) 写迁移（I04、I05）。
 - **工具链。** Rocq、VST 或 CompCert 升级后，原有机器证据的输入指纹改变而成为 STALE（AR-F02）；重新采集或登记新作业，旧记录转为 SUPERSEDED。
 - **纳入新的机器信息。** 例如让 `ar-ci.py` 从 nginx-unit 作业的产物读取 `audit.out`，作为 `AR-IMPL-0004` 公理维度的 CI 证据（[`ar-final.md`](ar-final.md) 第 6 节）。这是新增能力，不改变已有状态值的含义，不需要新主版本；但相关状态升级会在 PR 报告中出现（C02），须经审查。
+
+## 5a. 编号调整
+
+编号不删除、不复用、不改绑（AR-F16）。确需调整时，在同一 PR 中向 `registry/id-migrations.json` 追加记录：停用为 RETIRED，改名为 RENAMED（写 `to`），对象改变为 REBOUND（写原因）。删去资产中间的一条信任项会使后面的信任项位置前移：为消失的最后一个位置写 RETIRED，为前移的每个位置写 REBOUND，或者把该信任项保留并把处置改为 DISCHARGED。`python3 scripts/ar-final.py compat --base origin/main` 预先检查。
 
 ## 6. 检查一览
 

@@ -17,6 +17,7 @@
 | [`registry/graph/trust-base.json`](../registry/graph/trust-base.json) | 每条资产的八个问题的机器答案（AR-II） | `scripts/ar-graph.py write` 生成，不手改 |
 | [`registry/conclusions.json`](../registry/conclusions.json) | 四类研究结论（Profile 表达能力、Profile 实现一致性、ES 适用性、SD 安全性质）的登记，不含级别（AR-FINAL） | 人工；`scripts/ar-final.py check` 核对并计算级别 |
 | [`registry/interface.json`](../registry/interface.json) | 消费接口 ar/1 的清单：命令与输出键、编号格式、登记文件的 schema（AR-F12） | 人工；同一主版本内只增不减，`ar-final.py compat` 核对 |
+| [`registry/id-migrations.json`](../registry/id-migrations.json) | 已登记编号的迁移与历史保留：RETIRED、RENAMED、REBOUND（AR-F16） | 人工，只追加；`ar-final.py check` 与 `compat` 核对 |
 | `scripts/ar_rocq.py` | Rocq 源码扫描：分句、Section/Module 跟踪、声明定位、陈述的机械读法 | — |
 | `scripts/ar-check.py` | 一致性检查与覆盖率报告（`--report`） | — |
 | `scripts/test_ar_check.py` | 正常数据通过、故意破坏的数据被拒绝的回归测试 | — |

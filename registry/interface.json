@@ -21,7 +21,8 @@
   "registry/graph/semantic.json": "ar-graph-semantic/1",
   "registry/graph/trust-base.json": "ar-trust-base/1",
   "registry/conclusions.json": "ar-conclusions/1",
-  "registry/interface.json": "ar-interface/1"
+  "registry/interface.json": "ar-interface/1",
+  "registry/id-migrations.json": "ar-id-migrations/1"
  },
  "commands": {
   "asset": {"example": "AR-IMPL-0004", "keys": ["id", "type", "stage_i", "stage_ii", "stage_iii", "stage_iv", "conclusions", "gaps"]},

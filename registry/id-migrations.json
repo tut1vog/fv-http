@@ -1,0 +1,5 @@
+{
+ "schema": "ar-id-migrations/1",
+ "note": "已登记编号的迁移与历史保留（AR-F16），只追加不删除。编号永不删除、永不复用；确需调整时在这里登记：RETIRED（停用，不再出现）、RENAMED（改为 to 所指的新编号，旧编号停用）、REBOUND（同一编号所指的对象改变，例如主张文字的实质修订或信任项位置调整，须写原因）。scripts/ar-final.py compat 与 check 核对。见 docs/ar-interface.md 第 3 节。",
+ "migrations": []
+}
