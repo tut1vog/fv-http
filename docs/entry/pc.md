@@ -1,0 +1,38 @@
+<!-- Profile 符合性（PC）：入口文档中属于这条研究线的片段。
+     scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 README.md 与 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
+
+<!-- entry results-proved 1270 -->
+- PC01–PC09：Profile 符合性定义为有限观察迹包含，并给出证明规则、组合、安全迁移与函数合同规则；nginx 连接状态机对 P_nginx ∥ P_backend 的符合性；
+
+<!-- entry roadmap-done 1905 -->
+| Profile 符合性 PC01–PC10 | 完成：审计 IC、RC、RI、SR、CL、UL、MC、SAT、EX 与符合性的关系；符合性定义为有限观察迹包含（带输入域），证明规则复用 `INVEvent.ObsFwdSim`，安全迁移即 PF 的覆盖；预序、同步并行组合、终止与发散不被观察、函数合同规则；nginx 的联合模型加事件标签，连接状态机在 `Fwdable` 域上符合它，只隐藏内核接收队列；事件顺序性质（关闭后不再读）迁移到实现；剩余假设逐段登记 | [`pc.md`](pc.md) |
+
+<!-- entry limitations-scope 3150 -->
+| Profile 符合性的对象 | `PCNginx.nginx_conforms` 的实现一侧是手写的连接状态机 `CStep`，不是 Clight 程序；C 调用方与事件循环到 `CStep` 没有证明，VST 结论只对请求行解析器的一次调用实例化到执行。联合模型尚未分解为 `PCCore.Par` 乘积，后端仍是 Profile 层的读者；只做了请求方向 | [`pc.md`](pc.md) 第 PC10 节 |
+
+<!-- entry architecture-relations 6900 -->
+| nginx 实现 → nginx Profile（PC） | 已证（有限观察迹包含，域为已提交请求 `Fwdable`；实现一侧是连接状态机 `CStep`） | `PCCore.conforms_sim`、`PCCore.conforms_on_sim`、`PCCore.conforms_covers`、`PCCore.par_sim_l`、`PCCore.contract_conforms`、`PCChain.jstepl_iff`、`PCChain.model_frozen`、`PCNginx.csiml`、`PCNginx.nginx_conforms`、`PCNginx.nginx_frozen` | 只隐藏内核接收队列（`PCNginx.nginx_keeps`）；隐藏全部事件时符合性平凡（`PCCore.conforms_hide`）；终止与进展不迁移（`PCCore.conforms_not_live`）；见 [`pc.md`](pc.md) |
+
+<!-- entry guide-concepts 6000 -->
+| Profile 符合性 | `PCCore.FinTrace`、`PCCore.Conforms`、`PCCore.ConformsOn`、`PCCore.Keeps`、`PCChain.obs` | 实现的每条有限观察迹都是 Profile 的有限观察迹；观察映射可以把内部步投为空，但必须保留目标性质依赖的事件；带域的版本只看满足前提的运行 |
+
+<!-- entry theorems-lines 3000 -->
+
+## 32. Profile 符合性 PC（PC01–PC10）
+
+见 [`pc.md`](pc.md)。不修改任何已有定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PCCore.conforms_sim`、`PCCore.conforms_on_sim` | 保持观察的前向模拟推出有限观察迹包含 | 带域时域在步上向回封闭 |
+| `PCCore.conforms_hide` | 隐藏全部事件时任何实现都符合 | Profile 有初态 |
+| `PCCore.conforms_trans_vis` | 符合性跨两个观察映射传递 | 中间系统事件全部可见 |
+| `PCCore.par_sim_l`、`PCCore.par_sim_r` | 同步并行组合中一侧组件可换成符合它的实现 | Profile 事件全部可见；同步条件写在 Profile 事件上 |
+| `PCCore.conforms_covers`、`PCCore.conforms_safe_pf` | 符合性就是 PF 的覆盖，安全性质迁移 | — |
+| `PCCore.fintrace_prefix` | 有限观察迹前缀封闭 | — |
+| `PCCore.conforms_not_live`、`PCCore.conforms_diverge` | 进展不迁移；内部发散不被观察 | — |
+| `PCCore.contract_conforms`、`PCCore.contract_crash` | 部分正确合同推出调用方符合；被调方可崩溃时不成立 | 调用方步关系对结果单调 |
+| `PCChain.jstepl_iff` | 带标签的联合步与 `JStep` 迁移相同 | — |
+| `PCChain.model_frozen` | 联合模型的观察迹满足关闭后不再读 | — |
+| `PCNginx.nginx_conforms` | nginx 连接状态机的观察迹是联合模型的观察迹 | 已提交请求 `Fwdable`；`hostv` 非空 |
+| `PCNginx.nginx_frozen` | nginx 的运行里关闭后不再读 | 同上 |

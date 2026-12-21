@@ -1354,6 +1354,20 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3RefineH.ext_contract_tle`、`P3RefineH.obsLeBy_tle_trans` | v2 扩展契约推出 `ObsLeBy TLe`，后者是预序 | 残差读取器良构、相容 |
 | `P3RefineH.p3_iia_baseline` | 以上结论的汇总 | — |
 
+## 34. Profile–执行–走私对应 PES-III-B（PES51–PES60）
+
+见 [`pes-v6.md`](pes-v6.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESObs.jstep_shape`、`PESObs.xobs_counts` | 一步只增加输入或只增加提交；关闭标志单调 | — |
+| `PESObs.pes54` | 外部观察保留输入序列、提交序列与两端关闭标志 | `JExec` |
+| `PESObs.pes55` | 外部观察满足 `Guar`（写出方在观察到的输入上有运行，其输出视图延伸观察到的提交）与 `Causal`（任何前缀中提交数不超过输入数） | `SysC`、`JExec` |
+| `PESObs.pes56_nonunique`、`PESObs.wh_det` | 两条执行外部观察相同、交付量不同；其写出方是确定的 | — |
+| `PESObs.pes56_ident` | 写出方确定时，观察相同的执行有相同的写出方输出与状态 | `WDet` |
+| `PESObs.pes58` | 系统契约逐状态迁移为 ES 读取器合同（`faithful_tr`、`accept_stable`、`NoDiscard`） | `SysC`、`JExec` |
+| `PESObs.pes59` | 统一入口：内部 `SDSafeSt`、`Attr`；对应；可观察的 `Guar`、`Causal` | `SysC`、`JExec` |
+
 ## 29. Profile 3.0 P3-II-B（P321–P330）
 
 见 [`p3-v3.md`](p3-v3.md)。
