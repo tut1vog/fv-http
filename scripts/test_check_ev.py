@@ -1074,6 +1074,34 @@ MUTATIONS = MUTATIONS_V7 + MUTATIONS_V6 + [m_links_demoted, m_links_edge_dropped
 ACCEPT = [p_r3_without_r2, p_links_promoted]
 
 
+def test_frozen():
+    """--frozen (the blocking part, docs/ci.md section 11): a changed, removed or
+    unregistered frozen item fails; a mismatch outside the freeze does not."""
+    path = lambda d, n: os.path.join(d, "evidence", "ev", n)
+    cases = {
+        "unchanged": (lambda d: None, 0),
+        "report_outdated": (lambda d: open(os.path.join(d, "docs", "ev-v1.md"), "w").close(), 0),
+        "claim_changed": (lambda d: edit(d, "claims.json", lambda x: x["claims"][0].update(origin="x")), 1),
+        "claim_removed": (lambda d: edit(d, "claims.json", lambda x: x["claims"].pop(0)), 1),
+        "registration_removed": (lambda d: edit(d, "freeze.json", lambda x: x["entries"]["claims"].popitem()), 1),
+        "freeze_file_removed": (lambda d: os.remove(path(d, "freeze.json")), 1),
+        "round_removed": (lambda d: edit(d, "results.json", lambda x: x["rounds"].pop(0)), 1),
+    }
+    fails = 0
+    for name, (change, want) in cases.items():
+        d = setup()
+        try:
+            change(d)
+            p = subprocess.run([sys.executable, "-I", os.path.join(d, "scripts", "check-ev.py"), "--frozen"],
+                               capture_output=True, text=True)
+            ok = p.returncode == want and "Traceback" not in p.stderr
+            print(f"{'ok  ' if ok else 'FAIL'} frozen {name}: exit {p.returncode}" + ("" if ok else p.stdout + p.stderr))
+            fails += not ok
+        finally:
+            shutil.rmtree(d)
+    return fails
+
+
 def main():
     fails = 0
     d = setup()
@@ -1108,6 +1136,7 @@ def main():
                 print(f"ok   {m.__name__}: {out.splitlines()[0]}")
         finally:
             shutil.rmtree(d)
+    fails += test_frozen()
     print(f"test_check_ev: {len(ACCEPT)} acceptance checks, {len(MUTATIONS)} mutations; {fails} failure(s)")
     return 1 if fails else 0
 
