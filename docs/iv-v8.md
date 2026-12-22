@@ -212,7 +212,7 @@
 | 方式 | 环境 | 内容 | 何时运行 |
 | --- | --- | --- | --- |
 | `build-semantics.sh core` | Rocq 9.3 | `bridge/` 中的 7 个文件，全部定理对全局环境封闭（IV-II-C2-B 之前是 5 个文件，62 条） | `scripts/check-iv.sh`，每个 PR 的本地检查 |
-| `build-semantics.sh program` | Rocq 9.1.1、VST | 前两层的全部 18 个文件；`e2e/Audit.v` 列出的 80 条结论（IV-II-C2-B 之前是 15 个文件，74 条），公理都在 `e2e/axioms.txt` 中 | main 上的 `e2e/nginx` 任务，在一体化构建之后 |
+| `build-semantics.sh program` | Rocq 9.1.1、VST | 前两层的全部 18 个文件；`e2e/Audit.v` 列出的 86 条结论（IV-II-C2-B 时是 80 条，之前是 15 个文件，74 条），公理都在 `e2e/axioms.txt` 中 | main 上的 `e2e/nginx` 任务，在一体化构建之后 |
 
 程序侧的构建复用一体化构建已经编译的模型与 VST 单元。那些文件编译时，加载路径上也只有 `NginxFV`。
 

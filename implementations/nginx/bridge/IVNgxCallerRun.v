@@ -24,6 +24,11 @@
     - IV90 [line_cases], [head_cases], [chunk_cases], [caller_progress]: no
       answer of a parser is left out, and a caller that is not done has a
       step;
+    - IV-F20 [cut_where], [cut_line_waits], [done_outcome]: a run that
+      ended with no result of the semantics was at a point where [may_cut]
+      allows it; in the request line, the parser had no answer on the
+      bytes read; and [Done] is a complete request or a refusal, the
+      malformed chunked body apart;
     - [pieces_example]: a request that begins with an empty line, read in
       five pieces, with its line moved to a new buffer.
 
@@ -771,7 +776,7 @@ Section Progress.
       goes on, or waits for the bytes of a body with a length. *)
   Theorem caller_progress w s : CallerRun C V Call Disp PCall KR w s -> is_end (c_ph s) = false -> Answers s ->
     (exists c, c_ph s = PLen c /\ 0 < BSC.l_rest c /\ BSC.l_p c = blen (BSC.lbuf c)) \/
-    exists s', CStep C V Call Disp PCall KR s s' /\ got (c_ph s') = got (c_ph s) /\ match c_ph s' with PEnd (EEarly _) => False | _ => True end.
+    exists s', CStep C V Call Disp PCall KR s s' /\ got (c_ph s') = got (c_ph s) /\ match c_ph s' with PEnd (EEarly _ _) => False | _ => True end.
   Proof.
     intros (w1 & q0 & F & St & _) E A. pose proof (at_star _ _ _ _ _ _ _ _ St (at_start C V Call Disp PCall KR w1 q0 F)) as I. clear St F.
     destruct s as [p q ls tr]. unfold Answers in A. unfold At in I. cbn [c_ph c_rq c_ls c_tr] in *.
@@ -812,6 +817,64 @@ Section Progress.
   Qed.
 End Progress.
 
+(** ** IV-F20: where a request can end with no result *)
+
+(** The return code of a call of the loop is the one of a call on all the
+    bytes read, NGX_AGAIN included ([CL.line_stream] has the other codes). *)
+Lemma line_rc_stream c : CL.Inv 0 c -> RL.r_rc (line_call c) = RL.r_rc (pl (CL.c_w c)).
+Proof.
+  intros I. destruct (Z.eq_dec (RL.r_rc (line_call c)) RL.NGX_AGAIN) as [Rc|Na]; [|exact (proj1 (CL.line_stream 0 c I Na))].
+  pose proof I as (D & Rr & Ho & y & B). pose proof (CL.reach_bound _ _ _ _ _ Rr) as (P1 & P2).
+  revert Rc. unfold line_call. rewrite (CL.line_buffer 0 c I). unfold RL.parse.
+  assert (Es : skipn (Z.to_nat (CL.c_p0 c)) (CL.cbuf c) = skipn (Z.to_nat (CL.c_d c + CL.c_p0 c)) (CL.c_w c)) by (unfold CL.cbuf; apply CL.skipn_skipn_z; lia).
+  rewrite Es. intros Rc.
+  assert (Eo : skipn (Z.to_nat 0) (CL.c_w c) = PL.seg (CL.c_w c) 0 (CL.c_d c + CL.c_p0 c) ++ skipn (Z.to_nat (CL.c_d c + CL.c_p0 c)) (CL.c_w c))
+    by (apply PL.skipn_seg; change PL.blen with blen in *; pose proof (blen_skip (CL.c_d c) (CL.c_w c) D); unfold CL.cbuf in P2; lia).
+  rewrite Eo, RL.run_app. rewrite B.
+  destruct (skipn (Z.to_nat (CL.c_d c + CL.c_p0 c)) (CL.c_w c)) as [|b l]; [exact Rc|]. rewrite Rc. symmetry. rewrite <- Rc.
+  rewrite (MV.run_start_any _ _ _ (CL.c_x c) (MV.pshift (CL.c_d c) y)) by discriminate.
+  unfold CL.cbuf. rewrite CL.run_stream by lia. symmetry. apply CL.finish_shift_rc.
+Qed.
+
+Section Cut.
+  Variable C : Q.conf.
+  Variable V : list Z -> bool -> Prop.
+  Variable Call : S.CallR.
+  Variable Disp : S.DispR.
+  Variable PCall : P.prh_in -> P.prh_out -> Prop.
+  Variable KR : K.ka_in -> Z -> Prop.
+  Local Abbreviation Run := (CallerRun C V Call Disp PCall KR).
+
+  Theorem cut_where w s W y : Run w s -> c_ph s = PEnd (EEarly W y) ->
+    exists s1, At C V Call Disp PCall KR s1 /\ may_cut (c_ph s1) y /\ W = got (c_ph s1) /\ c_rq s1 = c_rq s /\ c_ls s1 = c_ls s /\ c_tr s1 = c_tr s.
+  Proof.
+    intros R E. destruct (run_last _ _ _ _ _ _ w s R) as (s1 & I & _ & X); [rewrite E; reflexivity|]. exists s1. split; [exact I|].
+    destruct X; cbn [c_ph c_rq c_ls c_tr] in *; try discriminate E.
+    - exfalso. revert E. unfold body_of. destruct (_ =? 1); [discriminate|]. destruct (_ <? 0); discriminate.
+    - injection E as <- <-. auto 10.
+  Qed.
+
+  (** Cut off by a failed read or by the buffers' size before any callee
+      was called: the parser has no answer on the bytes that were read.
+      So a line that is complete, or that it refuses, does not end so. *)
+  Theorem cut_line_waits w s W y : Run w s -> c_ph s = PEnd (EEarly W y) -> c_tr s = [] -> y = CutRead \/ y = CutCap ->
+    RL.r_rc (pl W) = RL.NGX_AGAIN.
+  Proof.
+    intros R E T Y. destruct (cut_where w s W y R E) as (s1 & I & M & -> & _ & _ & T1). rewrite T in T1.
+    destruct s1 as [p q ls tr]. unfold At in I. cbn [c_ph c_rq c_ls c_tr] in *. subst tr.
+    destruct p as [c|c k|h|h k|h k|c|c|e]; cbn [may_cut] in M; try contradiction.
+    - destruct I as ((w1 & St) & _). destruct M as [Rc _]. cbn [got].
+      assert (H0 : 0 <= 0 <= blen w1) by (unfold blen; lia).
+      rewrite <- (line_rc_stream c (CL.inv_star 0 _ _ (CL.inv_init 0 w1 H0) St)). exact Rc.
+    - exfalso. destruct Y as [-> | ->]; intuition discriminate.
+    - destruct I as (? & ? & ? & _ & X). discriminate X.
+    - destruct I as (? & ? & ? & ? & _ & _ & X). discriminate X.
+    - destruct I as (_ & X). exfalso. exact (app_cons_not_nil _ _ _ X).
+    - exfalso. destruct Y as [-> | ->]; discriminate M.
+    - exfalso. destruct Y as [-> | ->]; discriminate M.
+  Qed.
+End Cut.
+
 (** ** IV89: the caller refines the runs from bytes *)
 
 (** What a finished caller shows, read from the program's state: the
@@ -843,7 +906,17 @@ Definition Agrees (w : list Z) (s : cst) (r : result) : Prop :=
     from outside, and not by a malformed chunked body, which [WRun] has no
     result for. *)
 Definition Done (s : cst) : Prop :=
-  match c_ph s with PEnd (EEarly _ | EBody _) => False | PEnd _ => True | _ => False end.
+  match c_ph s with PEnd (EEarly _ _ | EBody _) => False | PEnd _ => True | _ => False end.
+
+(** [Done] is a complete request or a refusal, the malformed chunked body
+    apart (IV-F20). *)
+Theorem done_outcome s : Done s <-> exists e, c_ph s = PEnd e /\ (outcome_of e = OComplete \/ outcome_of e = ORefused) /\ forall W, e <> EBody W.
+Proof.
+  unfold Done. split.
+  - destruct (c_ph s) as [| | | | | | |e]; try contradiction. intros H. exists e. split; [reflexivity|].
+    destruct e; try contradiction; (split; [cbn; auto|intros W X; discriminate X]).
+  - intros (e & -> & O & N). destruct e as [| | | | | |W| |W []]; try exact Logic.I; [exact (N W eq_refl)|..]; cbn in O; destruct O; discriminate.
+Qed.
 
 Section Refine.
   Variable C : Q.conf.

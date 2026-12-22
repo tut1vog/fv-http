@@ -2625,6 +2625,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `IVNgxCallerRun.prh_input`、`IVNgxCallerRun.body_source`、`IVNgxCallerRun.close_source` | 头部整理、正文与关闭判定的输入是流与头部行的函数 | 处理函数、查表与关闭判定的合同 |
 | `IVNgxCallerRun.head_cases`、`IVNgxCallerRun.caller_progress` | 解析器的回答没有遗漏；没有结束的调用者总有下一步，或在等待正文 | 后者：下一个被调函数有回答 |
 | `SemCaller.line_steps`、`SemCaller.head_steps` | 请求行与头部循环的 VST 合同的每次运行都是调用者的运行 | 新请求；处理函数的回答；`allow_underscores` 关闭、`ignore_invalid_headers` 打开 |
+
+## 具体实现验证 IV-II-FINAL（IV-F20–IV-F27）
+
+见 [`iv-final.md`](iv-final.md)。这些文件不加载参考解析器、连接模型、Profile v3、SD 与 PES。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IVNgxCallerRun.cut_where`、`IVNgxCallerRun.done_outcome` | 没有结局的结束只发生在 `may_cut` 允许的位置；`Done` 恰好是正常完成与协议拒绝，格式错误的 chunked 正文除外 | — |
+| `IVNgxCallerRun.cut_line_waits` | 因读取失败或缓冲区上限在请求行中结束时，解析器在全部已读字节上没有回答 | 还没有调用任何函数 |
+| `SemCaller.line_sure`、`SemCaller.head_sure`、`SemCaller.empty_not_cut` | 合同中正常完成、交接或拒绝的请求，不会被记成没有结局的结束 | 请求行或头部循环的 VST 合同 |
+| `SemCaller.loop_order` | 每个保存的行在自己的一轮处理；结束循环的一轮是最后一轮；头部整理至多调用一次，在最后一轮 | 只有头部循环的合同 |
+| `SemCaller.handled_lines` | 全部头部行依次经过处理函数，有拒绝时循环在拒绝处结束 | 处理函数的回答 `Handled` |
+| `SemCaller.contracts_refine` | 请求行与头部循环的合同的运行合为一次调用者运行；`Done` 时有结局一致的 `WRun` | 两个合同的连接 `HRel`；`Handled`；散列表的内容；`allow_underscores` 关闭、`ignore_invalid_headers` 打开 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
