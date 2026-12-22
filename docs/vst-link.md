@@ -87,3 +87,7 @@
 ## 之后的扩展：HostLink（IV-II-B3）
 
 `e2e/HostLink.v` 与单元 `PHost`（`ngx_http_process_host-proof`）加入同一个内核。它从三份合同读出 Host 的处理：校验函数（单元 `Host`）、请求行处理函数的事件关系（单元 `RL` 中的 `Verif_process_line_defs.v`）、Host 头部的处理函数（单元 `PHost`），再与 `TargetLink`、`HandLink`、`KeepLink` 组合。闭包增加 `IVNgxHost.v`。见 [`iv-v5.md`](iv-v5.md)。
+
+## 之后的扩展：PrhLink（IV-II-B4）
+
+`e2e/PrhLink.v` 从 `ngx_http_process_request_header`（单元 `Prh`）、User-Agent 处理函数（单元 `Conn`）与 Proxy-Connection 处理函数（单元 `Uniq`）的合同读出其余的局部关系，再与 `HostLink`、`TargetLink`、`HandLink`、`KeepLink` 组合成 `local_contracts_all`。单元列表没有变化，闭包增加 `IVNgxPrh.v`。见 [`iv-v6.md`](iv-v6.md)。

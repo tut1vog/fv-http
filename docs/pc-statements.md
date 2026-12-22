@@ -27,7 +27,7 @@
 
 **声明。** 在下列条件下，nginx 1.31.10 the C program conforms to the front-end profile（C -> NStep，Profile `PCComp.NStep`）。状态：conditional。
 
-依赖 57 行：机器证明 31，人工审查 15，经验检查 1，显式前提 8，开放义务 2。
+依赖 64 行：机器证明 36，人工审查 16，经验检查 1，显式前提 8，开放义务 3。
 
 | 条件类别 | 行 |
 | --- | --- |
@@ -35,14 +35,14 @@
 | 输入域 | N10 N15 N18 |
 | 运行条件 | 无 |
 | 观察语义限制 | N16 N17 |
-| 人工前提（函数模型与调用） | N8d3 N8i2 |
+| 人工前提（函数模型与调用） | N8d3 N8f3 |
 | 源码可信性（经验检查） | N9 |
-| 人工审查 | N5 N6 N7 N8h N8i3 N8i4 N8i6 N8j2 N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
-| 开放义务 | N13 N8n |
+| 人工审查 | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8i6 N8j2 N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 开放义务 | N13 N8d5 N8n |
 
 非空见证：N14w（`PCNgxConnRun.conn_witness`；`PCNgxConnRun.conn_witness_profile`）。
 
-分层：连接保持与关闭（局部 keep-alive 判定：机器证明（只限本层），字段在判定之前的传递与判定之后的保持或清零：没有机器证明，最终连接关闭事件：没有机器证明）；头部处理（单次处理函数调用：部分机器证明，处理函数分派：部分机器证明，整个头部列表：部分机器证明）；request-target（解析函数留下的指针：部分机器证明，指针在解析与使用之间：部分机器证明）；Host 检查（请求行 Host 的提取与校验：部分机器证明，请求行与头部两处 Host 的组合：部分机器证明）。局部机器证明不等于连接级结论，见 [`pc-report.md`](pc-report.md) 的“分层结论”。
+分层：连接保持与关闭（局部 keep-alive 判定：机器证明（只限本层），字段在判定之前的传递与判定之后的保持或清零：没有机器证明，最终连接关闭事件：没有机器证明）；头部处理（单次处理函数调用：部分机器证明，处理函数分派：部分机器证明，整个头部列表：部分机器证明）；request-target（解析函数留下的指针：部分机器证明，指针在解析与使用之间：部分机器证明）；Host 检查（请求行 Host 的提取与校验：部分机器证明，请求行与头部两处 Host 的组合：部分机器证明）；头部整理结果（`ngx_http_process_request_header` 的一次调用：部分机器证明，处理函数留下的内存到这次调用的输入：部分机器证明）；五个局部合同（同时实例化：部分机器证明）。局部机器证明不等于连接级结论，见 [`pc-report.md`](pc-report.md) 的“分层结论”。
 
 Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）。
 
@@ -50,7 +50,7 @@ Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）�
 
 **声明。** 在下列条件下，nginx 1.31.10 与 HAProxy 3.5.0 the two C programs side by side conform to the chain profile（C ‖ C -> chain，Profile `PCChain.JStepL`）。状态：conditional。
 
-依赖 95 行：机器证明 50，人工审查 24，经验检查 2，显式前提 14，开放义务 5。
+依赖 103 行：机器证明 55，人工审查 26，经验检查 2，显式前提 14，开放义务 6。
 
 | 条件类别 | 行 |
 | --- | --- |
@@ -58,16 +58,16 @@ Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）�
 | 输入域 | N10 N15 N18 |
 | 运行条件 | H10 |
 | 观察语义限制 | H14a H14b N16 N17 |
-| 人工前提（函数模型与调用） | H8h3 H8j N8d3 N8i2 |
+| 人工前提（函数模型与调用） | H8h3 H8j N8d3 N8f3 |
 | 源码可信性（经验检查） | H9 N9 |
-| 人工审查 | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8h N8i3 N8i4 N8i5 N8i6 N8j2 N8j3 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
-| 开放义务 | H12 H8g H8h1 N13 N8n |
+| 人工审查 | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8i6 N8j2 N8j3 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 开放义务 | H12 H8g H8h1 N13 N8d5 N8n |
 
 组合中消去、不再是条件的单独运行前提：H12m H13（由 P0 P4 消去）。
 
 非空见证：P4w N14w（`PCNgxHapStageRun.nh_stage_witness`；`PCNgxHapStageRun.nh_stage_witness_dis`；`PCNgxConnRun.conn_witness`；`PCNgxConnRun.conn_witness_profile`）。
 
-分层：局部合同代入组合定理（关闭决策（X1）：没有机器证明，头部处理（X2）：没有机器证明，request-target（X3）：没有机器证明，Host（X4）：没有机器证明）。局部机器证明不等于连接级结论，见 [`pc-report.md`](pc-report.md) 的“分层结论”。
+分层：局部合同代入组合定理（关闭决策（X1）：没有机器证明，头部处理（X2）：没有机器证明，request-target（X3）：没有机器证明，Host（X4）：没有机器证明，头部整理结果（X5）：没有机器证明）。局部机器证明不等于连接级结论，见 [`pc-report.md`](pc-report.md) 的“分层结论”。
 
 Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFinal.pcf_p3o45`）。
 
@@ -113,7 +113,7 @@ Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFi
 | `H8h3` | PC-F21: a call of a HAProxy stage function (h1_parse_msg_hdrs, h1_parse_msg_data, h1_parse_msg_chunks, h1_parse_msg_tlrs) that does not return produces no observable step for the request it is parsing: nothing is committed, forwarded or answered before it returns, so the run is one that stops (H8h2). Not proved for the C program; general termination of HAProxy is outside the research scope | H11 P3 |
 | `H8j` | PC-F18 manual bridge: h1_process_demux (src/mux_h1.c) runs as PCHapImpl.IStepH: h1m->state is the phase, a stage call that consumes is ICall and b_del removes exactly the consumed bytes, the header stage (h1_parse_msg_hdrs) parses from the start of ibuf and consumes nothing until the section is complete, the end of the message is IDone, a parse error IErr, giving up on a full buffer IGive with hfull read on the request so far. Read from the source map, not proved | H11 P3 |
 | `N8d3` | IV45, IV46: two ends of the Host check are the environment's and not decisions about the name: ngx_pnalloc gives no memory for the lower-case copy (NGX_ERROR, closed with 500), and ngx_http_set_virtual_server selects no server (it ends the request itself). HostLine and HostCall have no answer for such a run; in nginx both end the connection, which IStep matches by SClose (N17). Which virtual server is selected, and hence the configuration used, is not modelled | N12 P3 |
-| `N8i2` | IV28, IV48: the calls of the two handlers without a proof here: ngx_http_process_user_agent appends the line and returns NGX_OK; ngx_http_process_proxy_connection refuses only from HTTP/2.0 on (ngx_http_process_host left this premise in IV-II-B3: rows N8i7 and N8d3) | N12 P3 |
+| `N8f3` | IV52, IV-F10: the environment's part of the header processing (SpecPrhCall.Env): when no server name was set, ngx_http_set_virtual_server finds a server; when the method is CONNECT, allow_connect is off (nginx's default). Where the first fails the call returns NGX_ERROR on every request (env_server), and with allow_connect on nginx accepts a CONNECT request that the model refuses (env_connect); PrhC has no answer there and nothing is concluded | N12 P3 |
 
 ### 源码可信性（经验检查）
 
@@ -135,6 +135,8 @@ Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFi
 | `N6` | PC75: every C step other than recv, the decisions and close is an IStep internal step (a parser call that waits, ngx_http_alloc_large_header_buffer, a body filter take or buffer reuse, a phase hand-over) or leaves the IStep state unchanged (event loop, timers, allocation); PC84: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N6); Expect: 100-continue writes to the client and is silent here (FE) | N12 P3 |
 | `N7` | PC77: recv, the refusals (ngx_http_finalize_request with an error), the forward (ngx_http_proxy_create_request) and the closes of nginx are the labelled IStep steps; IStep reads Host, method and target at the decision on the whole buffer (the C code at the end of the line); PC85: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N7); four refusals of the C program have no IStep refusal and are matched by SClose (N17) | N12 P3 |
 | `N8d4` | IV49: HostLine => nh_pes_s is not one checked term: HostOf HostLine is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_s one of the dune build with the premise HostOf HostR (docs/pc-cross-build.tsv, X4). At HostR := HostP V the dune build supplies the interface itself (nh_pes_sp). Same limits as N8k4 | P3 |
+| `N8f4` | IV53: at the entry of ngx_http_process_request_header, headers_in holds what the handlers left (host, the first values of content_length and transfer_encoding, connection_type), content_length_n is -1 and chunked is 0 as ngx_http_alloc_request sets them, and method and http_version are the parser's (IVNgxPrh.AtHeaders). ngx_http_process_request_headers calls it right after the last line (by reading); that the function gives connection_type, method and http_version back is proved (KeepLink.prh_keeps) | N12 P3 |
+| `N8f5` | IV59: PrhC => nh_pes_p is not one checked term: PrhOf PrhC is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_p one of the dune build with the premise PrhOf PrhR (docs/pc-cross-build.tsv, X5). At PrhR := PrhP PCall the dune build supplies the interface itself (nh_pes_pp). Same limits as N8k4 | P3 |
 | `N8h` | a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness | N12 P3 |
 | `N8i3` | IV26: at run time cmcf->headers_in_hash is a table as ngx_hash_init builds it, holding exactly the rows of ngx_http_headers_in that the build compiles in, and is looked up with the lowercase name and its hash; the 32 rows and the uses of the array and the hash are compared with the source (pc-source/headers-in-table.tsv), ngx_http_init_headers_in_hash and ngx_hash_init are read by hand | N12 P3 |
 | `N8i4` | IV23, IV27: the state the calls see is SpecHeadersIn.hst: a new request has every field NULL and connection_type 0, a chain of ngx_table_elt_t is the list of its lines, nothing between two calls writes those fields, and ngx_http_process_request_headers makes one lookup and at most one call per stored line, in order, until a handler returns an error (the call on each line is in the loop's VST contract, PrhProps.P_known, which does not say what the handler did); max_headers and allocation failures end the connection before the end of the header (N17) | N12 P3 |
@@ -159,4 +161,5 @@ Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFi
 | `H8g` | PC96: h1_parse_msg_data, h1_parse_full_contig_chunks, h1_parse_msg_chunks, h1_skip_chunk_crlf and the outer loop of h1_parse_chunk_size (realign with b_slow_realign_ofs on wrap) compose the proved pieces into HapChunked's body reader; not proved; the README notes a position computed without wrap in h1_skip_chunk_crlf | H11 P3 |
 | `H8h1` | PC96, PC-F20: http_parse_cont_len_header on an empty value (len = 0) returns what HapHeaders.cl_parse gives (functional correctness only); not proved | H11 P3 |
 | `N13` | PC78: the environment of the C program is PCNgxConn.Env (every committed request Fwdable, at most MAXOFF - 9 bytes received in total over the connection) on the IStep state it corresponds to; PC87: the sources of the conditions are listed (docs/pc-nginx-audit.md#pc87): AllFwdableN is the client's, the byte bound is stronger than the per-chunk check of ngx_http_parse_chunked, and an upstream that fails is outside (N18); that the C program stays inside Env is not shown | N12 P3 |
+| `N8d5` | IV-F09: the server name in r->headers_in.server and port. line_host_wins and header_host_else choose the effective name in the reference reader; server_bytes gives the bytes that one call of ngx_http_process_host stores. The handlers' state hst has neither field, so that the two stored fields are the chosen name after the request line and all the headers is not stated by any theorem, and the selection of the server is not a refinement. No conclusion of the connection model uses it: its decision does not read the server name | N12 P3 |
 | `N8n` | PC57, PC67: NGX_AGAIN on a full buffer that cannot grow (large_client_header_buffers): nginx answers 414/494 and closes, while c_req waits on the same stream (caller_classify); limit_abs_close holds only under LimitAsClose, an abstraction P3 has to fix, and limit_not_reject shows a refusal cannot be matched; for the Profile branch; at the connection level the implementation's limit close ends in NLClose's successor (PCNgxConn.close_state, PC-F14), but which observation the limit has is P3's | N12 P3 |

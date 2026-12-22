@@ -7,3 +7,4 @@ X1	KeepaliveOf	implementations/nginx/bridge/IVNgxClose.v	KeepLink.keepalive_of	I
 X2	HandlerContracts	implementations/nginx/bridge/IVNgxHand.v	HandLink.c_contracts	RestC Rest -> S.RunTable on T -> H.HandlerContracts on (CCall Rest) (H.gDisp T)	IVNgxHandPES.nh_pes_h	IVNgxHand.HandlerContracts on Call Disp	`Call := CCall Rest`、`Disp := gDisp T` 时的 `nh_pes_h`
 X3	TargetOf	implementations/nginx/bridge/IVNgxTarget.v	TargetLink.c_target_of	TG.TargetOf CTarget	IVNgxTargetPES.nh_pes_t	IVNgxTarget.TargetOf TgtR	`TgtR := CTarget` 时的 `nh_pes_t`
 X4	HostOf	implementations/nginx/bridge/IVNgxHost.v	HostLink.host_line_of	HB.HostOf HostLine	IVNgxHostPES.nh_pes_s	IVNgxHost.HostOf HostR	`HostR := HostLine` 时的 `nh_pes_s`
+X5	PrhOf	implementations/nginx/bridge/IVNgxPrh.v	PrhLink.prh_contract_c	BP.PrhOf PrhC	IVNgxPrhPES.nh_pes_p	IVNgxPrh.PrhOf PrhR	`PrhR := PrhC` 时的 `nh_pes_p`

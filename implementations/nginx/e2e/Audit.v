@@ -1,7 +1,7 @@
 (** Run by tools/build-e2e.sh after the build: the axioms the end-to-end
     theorems rest on, checked by tools/check-e2e-audit.py against
     e2e/axioms.txt. *)
-From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E KeepLink HandLink TargetLink HostLink.
+From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E KeepLink HandLink TargetLink HostLink PrhLink.
 Print Assumptions FvNgxE2E.Link.nginx_c_no_smuggle.
 Print Assumptions FvNgxE2E.Joint.nginx_c_sat.
 Print Assumptions FvNgxE2E.MainLinks.nginx_c_no_smuggle_mc.
@@ -55,3 +55,25 @@ Print Assumptions FvNgxE2E.HostLink.hand_contract_ch.
 Print Assumptions FvNgxE2E.HostLink.local_contracts_ch.
 Print Assumptions FvNgxE2E.HostLink.conn_evidence_ch.
 Print Assumptions FvNgxE2E.HostLink.conn_profile_ch.
+Print Assumptions FvNgxE2E.PrhLink.prh_body.
+Print Assumptions FvNgxE2E.PrhLink.ua_body.
+Print Assumptions FvNgxE2E.PrhLink.proxy_body.
+Print Assumptions FvNgxE2E.PrhLink.prh_fields.
+Print Assumptions FvNgxE2E.PrhLink.prh_call.
+Print Assumptions FvNgxE2E.PrhLink.prh_call_total.
+Print Assumptions FvNgxE2E.PrhLink.prh_contract_c.
+Print Assumptions FvNgxE2E.PrhLink.prh_total_c.
+Print Assumptions FvNgxE2E.PrhLink.prh_total_m.
+Print Assumptions FvNgxE2E.PrhLink.ua_cells.
+Print Assumptions FvNgxE2E.PrhLink.ua_call.
+Print Assumptions FvNgxE2E.PrhLink.ua_call_total.
+Print Assumptions FvNgxE2E.PrhLink.proxy_call.
+Print Assumptions FvNgxE2E.PrhLink.proxy_call_total.
+Print Assumptions FvNgxE2E.PrhLink.last_two.
+Print Assumptions FvNgxE2E.PrhLink.call_total_c.
+Print Assumptions FvNgxE2E.PrhLink.hand_contract_all.
+Print Assumptions FvNgxE2E.PrhLink.hand_total_all.
+Print Assumptions FvNgxE2E.PrhLink.local_contracts_all.
+Print Assumptions FvNgxE2E.PrhLink.conn_evidence_all.
+Print Assumptions FvNgxE2E.PrhLink.conn_profile_all.
+Print Assumptions FvNgxE2E.PrhLink.env_failure.

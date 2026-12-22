@@ -23,3 +23,5 @@ M18	ngx_http_process_request_headers (line loop: reads, buffer moves, stored lin
 M19	ngx_http_request_body_length_filter	ngx_http_request_body_chunked_filter-proof	RbProj.ostep_proj	SpecBodyCaller.v	CallerBody.length_caller	ImplDecide.c_read_body	off
 M20	ngx_http_handler (keep-alive decision)	ngx_http_handler-proof	KaRun.ka_run_model	SpecKeepalive.v	IVNgxClose.closek_contract	ImplDecide.t_close	off
 M21	ngx_http_process_host	ngx_http_process_host-proof	Verif_process_host.body_ngx_http_process_host	SpecProcessHost.v	IVNgxHost.handler_refines	NgxReq.handle (Host)	off
+M22	ngx_http_process_user_agent	ngx_http_process_connection-proof	Verif_ua.body_ngx_http_process_user_agent	-	IVNgxHand.other_same	BridgeConn.c_handle (names not followed)	off
+M23	ngx_http_process_proxy_connection	ngx_http_process_unique_header_line-proof	Verif_proxy.body_ngx_http_process_proxy_connection	-	IVNgxHand.other_same	BridgeConn.c_handle (names not followed)	off
