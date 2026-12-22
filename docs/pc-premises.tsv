@@ -64,7 +64,6 @@ N8i	HandLink.hand_contract_c	stmt:RestC	generic	-	the contracts of the three han
 N8i	HostLink.hand_contract_ch	stmt:RestC2	generic	-	the contracts of the User-Agent and Proxy-Connection handlers; PrhLink.last_two supplies them
 N8i	HostLink.hand_contract_ch	stmt:RunTable	premise	N8i3	the running hash table holds the static rows
 N8i	PrhLink.hand_contract_all	sec:HT	premise	N8i3	the running hash table holds the static rows
-N8f1	IVNgxPrh.local_contracts_p	stmt:LocalContracts	concl	-	the theorem proves it from the contracts of single calls
 N8q	PrhLink.local_contracts_all	stmt:LocalContracts	concl	-	the theorem proves it
 N8q	*	sec:HT	premise	N8i3	the running hash table holds the static rows
 N8i	HandLink.hand_contract_c	stmt:RunTable	premise	N8i3	the running hash table holds the static rows

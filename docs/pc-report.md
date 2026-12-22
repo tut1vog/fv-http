@@ -191,7 +191,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 - `N8d2`（unit:ngx_http_validate_host-proof）：`Verif_host.body_ngx_http_validate_host`
 - `N8e`（unit:ngx_http_process_request_headers-proof）：`Verif_prh.body_ngx_http_process_request_headers` `PrhHand.headers_entry` `PrhHand.headers_exit`
 - `N8f`（e2e）：`PrhLink.prh_fields` `PrhLink.prh_call` `PrhLink.prh_call_total` `PrhLink.prh_contract_c` `PrhLink.prh_total_m`
-- `N8f1`（closed）：`IVNgxPrh.prh_contract_m` `IVNgxPrh.at_rep` `IVNgxPrh.handed_over` `IVNgxPrh.record_at` `IVNgxPrh.local_contracts_p`
+- `N8f1`（closed）：`IVNgxPrh.prh_contract_m` `IVNgxPrh.at_rep` `IVNgxPrh.handed_over` `IVNgxPrh.record_at`
 - `N8f2`（unit:ngx_http_process_request_header-proof）：`Verif_prh_header.body_ngx_http_process_request_header`
 - `N8g`（unit:ngx_http_request_body_chunked_filter-proof）：`RbHand.kcalls_proj`
 - `N8i`（e2e）：`HandLink.unique_call` `HandLink.conn_call` `HandLink.line_call` `HandLink.hand_contract_c` `HandLink.hand_total_c` `HostLink.host_call` `HostLink.host_call_total` `HostLink.hand_contract_ch` `PrhLink.ua_call` `PrhLink.proxy_call` `PrhLink.last_two` `PrhLink.call_total_c` `PrhLink.hand_contract_all` `PrhLink.hand_total_all`
@@ -367,7 +367,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 - `N8d2`（unit:ngx_http_validate_host-proof）：`Verif_host.body_ngx_http_validate_host`
 - `N8e`（unit:ngx_http_process_request_headers-proof）：`Verif_prh.body_ngx_http_process_request_headers` `PrhHand.headers_entry` `PrhHand.headers_exit`
 - `N8f`（e2e）：`PrhLink.prh_fields` `PrhLink.prh_call` `PrhLink.prh_call_total` `PrhLink.prh_contract_c` `PrhLink.prh_total_m`
-- `N8f1`（closed）：`IVNgxPrh.prh_contract_m` `IVNgxPrh.at_rep` `IVNgxPrh.handed_over` `IVNgxPrh.record_at` `IVNgxPrh.local_contracts_p`
+- `N8f1`（closed）：`IVNgxPrh.prh_contract_m` `IVNgxPrh.at_rep` `IVNgxPrh.handed_over` `IVNgxPrh.record_at`
 - `N8f2`（unit:ngx_http_process_request_header-proof）：`Verif_prh_header.body_ngx_http_process_request_header`
 - `N8g`（unit:ngx_http_request_body_chunked_filter-proof）：`RbHand.kcalls_proj`
 - `N8i`（e2e）：`HandLink.unique_call` `HandLink.conn_call` `HandLink.line_call` `HandLink.hand_contract_c` `HandLink.hand_total_c` `HostLink.host_call` `HostLink.host_call_total` `HostLink.hand_contract_ch` `PrhLink.ua_call` `PrhLink.proxy_call` `PrhLink.last_two` `PrhLink.call_total_c` `PrhLink.hand_contract_all` `PrhLink.hand_total_all`
