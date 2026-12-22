@@ -76,12 +76,14 @@
     "TDAudit.writer_ctx",
     "TDAudit.comp_ctx",
     "MTPropExpr.EqQ",
-    "JCComp.keyed_comp"
+    "JCComp.keyed_comp",
+    "TDContext.dsl_not_coarsest",
+    "TDContext.probes_bytes"
    ],
    "questions": [
     "TQ-1"
    ],
-   "first_round_view": "两个极端已经算出：一条执行上得到 T₁，对全部合法读方得到恒等。有内容的情形只能在两者之间，即受限的读方类。",
+   "first_round_view": "一条执行上的商是 T₁，对全部合法读方的组件商是恒等（至少两条报文）。TD-II-A 补上了中间情形：受限读方类上商有内容，但能否丢掉字节取决于读方按哪些内容作决定。",
    "status": "HYPOTHESIS"
   },
   {
@@ -312,12 +314,14 @@
    "cost": "与答案编码的界线最模糊，需要新的非循环性判据；组件不能分别验证。",
    "existing_assets": [
     "JCOrder.answer_least",
-    "JCLocal.answers_not_local"
+    "JCLocal.answers_not_local",
+    "TDJoint.joint_spec",
+    "TDJoint.ext_lower"
    ],
    "questions": [
     "TQ-5"
    ],
-   "first_round_view": "先做小规模的否定检验，通过之后再立项。",
+   "first_round_view": "执行级已有非退化的例子（TDJoint.joint），信息少于 T₁。它不能分到两侧计算，对组件验证有没有用仍未决。",
    "status": "HYPOTHESIS"
   }
  ],
@@ -329,19 +333,28 @@
     "TD-A",
     "TD-O1"
    ],
-   "hypothesis": "存在一类有描述语言的读方，至少含固定长度、定界符与长度字段，使写方关于「该类中没有读方能区分」的商不是恒等，并且可以用一个不提目标的观察表示。",
-   "refuted_by": "对这样的每一类，都构造出一对读方能区分任意两个不同写方（像 comp_ctx 那样退化成恒等）；或者商只能用目标本身来陈述。",
+   "hypothesis": "固定读方类为合成语言（定长、定界、读完、截断）加上长度字段读方，记作 WithLen D。写方关于「该类中没有读方能区分」的商不是恒等，并且可以用一个不提目标的观察表示。读方类先于证明固定；换类要另行登记依据。",
+   "refuted_by": "对每一对不同的写方 w₁ ≠ w₂，该类中都有某个读方使两者答案不同（不同的写方对可以用不同的读方），即商是恒等；或者证明商没有不提目标的表示。",
    "supported_by": "给出表示观察并证明它与商相等，同时给出两个被合并的不同写方。",
    "value": "直接回答「Profile 应当记什么」是推导出来的还是选出来的；同时解决 CO-06。",
    "depends_on": [
     "TC-28",
     "TC-33"
    ],
-   "needs_jd": false
+   "needs_jd": false,
+   "tier": "P0",
+   "outcome": {
+    "status": "PARTIAL",
+    "text": "商不是恒等：已证明，并且边界与内容字节都有可以合并的。不提目标的表示：未决。",
+    "refs": [
+     "TDContext.len_merges",
+     "TDContext.len_forgets"
+    ]
+   }
   },
   {
    "id": "TQ-2",
-   "priority": 2,
+   "priority": 3,
    "directions": [
     "TD-C",
     "TD-O1"
@@ -354,11 +367,12 @@
     "TC-30",
     "TC-31"
    ],
-   "needs_jd": false
+   "needs_jd": false,
+   "tier": "P1"
   },
   {
    "id": "TQ-3",
-   "priority": 3,
+   "priority": 5,
    "directions": [
     "TD-B",
     "TD-O2"
@@ -371,11 +385,12 @@
     "TC-27",
     "TC-30"
    ],
-   "needs_jd": false
+   "needs_jd": false,
+   "tier": "DEFERRED"
   },
   {
    "id": "TQ-4",
-   "priority": 5,
+   "priority": 6,
    "directions": [
     "TD-E"
    ],
@@ -387,11 +402,12 @@
     "TC-15",
     "TC-34"
    ],
-   "needs_jd": false
+   "needs_jd": false,
+   "tier": "DEFERRED"
   },
   {
    "id": "TQ-5",
-   "priority": 4,
+   "priority": 2,
    "directions": [
     "TD-O4"
    ],
@@ -403,22 +419,34 @@
     "TC-20",
     "TC-22"
    ],
-   "needs_jd": true
+   "needs_jd": true,
+   "tier": "P0",
+   "outcome": {
+    "status": "PARTIAL",
+    "text": "执行级肯定：在消费终点等于报文终点的执行上，联合观察严格少于 T₁、严格多于答案，定义不提目标，可逐步计算；在整个 D1 上它与「T₁ 加消费终点」比较。组件级未决。",
+    "refs": [
+     "TDJoint.joint_below_t1",
+     "TDJoint.joint_below",
+     "TDJoint.joint_above",
+     "TDJoint.joint_ext"
+    ]
+   }
   },
   {
    "id": "TQ-6",
-   "priority": 6,
+   "priority": 4,
    "directions": [
     "TD-D"
    ],
    "hypothesis": "在受限的组件类上，用一族系统表示知识，能判定一些上下界加 T₂ 只能未决的系统，且代价可控。",
    "refuted_by": "对该类证明上下界已经不丢失影响判定的信息；或者代价等于枚举全部系统。",
    "supported_by": "一个 D1 系统类与一次具体的判定差别，加上可靠性证明。",
-   "value": "回答 T₂ 之外是否还有判定能力可得。PR 535 只有抽象例子。",
+   "value": "回答 T₂ 之外是否还有判定能力可得。JD-C-III 只有抽象例子（JCReady.family_finer）。",
    "depends_on": [
     "TC-25"
    ],
-   "needs_jd": true
+   "needs_jd": true,
+   "tier": "DEFERRED"
   }
  ],
  "interface_suggestions": [

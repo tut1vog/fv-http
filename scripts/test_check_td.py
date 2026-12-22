@@ -10,11 +10,11 @@ spec.loader.exec_module(td)
 
 class Defects(unittest.TestCase):
     def setUp(self):
-        reg, self.template, self.doc = td.load()
+        reg, self.template, self.doc, self.doc2 = td.load()
         self.reg = copy.deepcopy(reg)
 
     def errors(self):
-        return "\n".join(td.check(self.reg, self.template, self.doc)[0])
+        return "\n".join(td.check(self.reg, self.template, self.doc, self.doc2)[0])
 
     def test_clean(self):
         self.assertEqual(self.errors(), "")
@@ -40,8 +40,16 @@ class Defects(unittest.TestCase):
         self.assertIn("TC-99 is not registered", self.errors())
 
     def test_pending_needs_source(self):
-        next(c for c in self.reg["constraints"] if c["pending"])["pending"][0]["source"] = ""
+        self.reg["constraints"][0]["pending"] = [{"ref": "JCLocal.no_such_theorem", "source": ""}]
         self.assertIn("names no source", self.errors())
+
+    def test_claim_without_theorem(self):
+        next(a for a in self.reg["assumptions"] if a.get("claims"))["claims"][0]["refs"] = []
+        self.assertIn("a claim is PROVED", self.errors())
+
+    def test_open_aspect(self):
+        self.reg["quotient"][0]["refs"] = []
+        self.assertIn("names its theorems", self.errors())
 
     def test_case_identifier(self):
         self.template += "\nPH-01\n"

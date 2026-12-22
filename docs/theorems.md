@@ -2427,6 +2427,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TDAudit.comp_ctx` | 没有合法读方能区分的两个组件写方相等 | 其中一个至少两条报文；全部合法读方 |
 | `TDAudit.no_finite_contracts`、`TDAudit.no_exact_contract` | 有限多份可靠合同不能接受全部安全组合；没有一份恰好接受安全组合 | 读方类能在任意字节数处切断输入；两个目标分别成立 |
 
+## 抽象边界与表示独立性 TD-II-A（TD11–TD20）
+
+见 [`td-ii-a-v1.md`](td-ii-a-v1.md)。组件语言是合成的。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDContext.eqv_mono`、`TDContext.eqv_union`、`TDContext.mono_strict` | 对方类或性质族变大，等价关系变细，可以严格 | — |
+| `TDContext.quot_least`、`TDContext.quot_suff` | 充分的一对观察恰是细于两侧商的一对 | — |
+| `TDContext.ctx_dec_wlem` | 对任意读方类统一判定等价，蕴含弱排中律 | — |
+| `TDContext.dsl_not_coarsest`、`TDContext.dsl_dec` | 键加边界充分但不是最粗；商的关系可判定 | 合成语言 |
+| `TDContext.len_merges`、`TDContext.len_forgets` | 加入长度字段读方后，边界与内容字节仍有可合并的 | 合成语言加首字节长度 |
+| `TDContext.stream_merges`、`TDContext.probes_bytes`、`TDContext.stream_bytes` | 只看所取字节的读方类上，商不是恒等，但保留全部字节 | 后两条：至少两条报文，Q-CROSS |
+| `TDJoint.joint_spec`、`TDJoint.joint_ext`、`TDJoint.joint_write` | 联合观察的标志就是两个答案；它可以续算 | D1 |
+| `TDJoint.joint_below_t1`、`TDJoint.joint_below`、`TDJoint.joint_above`、`TDJoint.joint_not_local` | 严格少于 T₁（或 T₁ 加消费终点），严格多于答案，不是两侧观察 | 第一条：消费终点等于报文终点 |
+| `TDJoint.answers_not_ext`、`TDJoint.t1_not_ext` | 只有答案、只有 T₁ 都不能续算 | D1 |
+| `TDJoint.ext_lower` | 可续算且对 Q-CROSS 充分的观察决定未消费的长度 | 未越界；停在报文起点；剩余字节数相同 |
+
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 
 见 [`iv-v3.md`](iv-v3.md)。不修改任何冻结定义。

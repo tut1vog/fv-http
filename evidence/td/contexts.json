@@ -1,0 +1,239 @@
+{
+ "schema": "td-contexts/1",
+ "note": "TD11、TD14、TD16、TD20：TD-II-A 的固定条件、商的四个层面、读方类与综合矩阵。",
+ "fixed": {
+  "domain": "D1；组件级用 JCComp 的合成描述，写方各报文非空",
+  "questions": [
+   "Q-CROSS",
+   "Q-END"
+  ],
+  "order": "Finer：在给定的执行集上，前者相同则后者相同",
+  "equivalence": "TDContext.Eqv",
+  "refs": [
+   "JDDomain.Legal",
+   "JCComp.WOk",
+   "TDContext.Eqv"
+  ]
+ },
+ "levels": [
+  {
+   "id": "L-exec",
+   "name": "执行级",
+   "objects": "一条执行的写方区间；对方是任意合法读取记录",
+   "refs": [
+    "TDAudit.writer_ctx",
+    "TDAudit.reader_ctx"
+   ]
+  },
+  {
+   "id": "L-comp",
+   "name": "组件级",
+   "objects": "写方的分段；对方是读方类中的读方",
+   "refs": [
+    "TDContext.CtxW",
+    "TDContext.exec_not_comp"
+   ]
+  },
+  {
+   "id": "L-sys",
+   "name": "系统级",
+   "objects": "写方的集合；问题是存在一条违反的执行",
+   "refs": [
+    "TDContext.sys_single",
+    "TDContext.sys_pointwise",
+    "TDContext.sys_not_pointwise"
+   ]
+  }
+ ],
+ "quotient": [
+  {
+   "aspect": "存在性",
+   "status": "PROVED",
+   "text": "商关系总有定义，且比任何充分的一对观察都粗",
+   "refs": [
+    "TDContext.quot_least",
+    "TDContext.quot_suff"
+   ]
+  },
+  {
+   "aspect": "有效表示",
+   "status": "PARTIAL",
+   "text": "有限个读方时有可计算的表示，但它就是答案表，违反 TN-02；合成语言上不提目标的表示未决",
+   "refs": [
+    "TDContext.finite_rep"
+   ]
+  },
+  {
+   "aspect": "可计算性",
+   "status": "PROVED",
+   "text": "合成语言上可判定；对任意读方类统一判定蕴含弱排中律",
+   "refs": [
+    "TDContext.dsl_dec",
+    "TDContext.ctx_dec_wlem"
+   ]
+  },
+  {
+   "aspect": "表示复杂度",
+   "status": "OPEN",
+   "text": "没有大小度量，没有下界；商是恒等也不排除更短的等价表示",
+   "refs": []
+  }
+ ],
+ "classes": [
+  {
+   "id": "RC-1",
+   "name": "全部合法读方",
+   "definition": "JCComp.Valid",
+   "basis": "D1 的合法性；不假定读方怎样工作",
+   "scope": "最坏情形。含有根据输入总长度作决定的读方",
+   "quotient": "恒等（至少两条报文）",
+   "refs": [
+    "TDContext.valid_identity",
+    "TDContext.one_reader"
+   ],
+   "independent_basis": "PARTIAL"
+  },
+  {
+   "id": "RC-2",
+   "name": "合成语言",
+   "definition": "JCComp.InDSL",
+   "basis": "定长、定界、读完、截断四种分界方式；各种方式在协议中有对应，语言本身是合成的",
+   "scope": "一次运行中规则不变",
+   "quotient": "非恒等，可判定；键加边界严格更细",
+   "refs": [
+    "TDContext.dsl_not_coarsest",
+    "TDContext.dsl_dec"
+   ],
+   "independent_basis": "PARTIAL"
+  },
+  {
+   "id": "RC-3",
+   "name": "合成语言加长度字段",
+   "definition": "TDContext.WithLen",
+   "basis": "首字节给出后续长度；是长度字段的最小模型，不是 Content-Length 的语法",
+   "scope": "同上",
+   "quotient": "非恒等；边界与内容字节都有可以合并的",
+   "refs": [
+    "TDContext.len_merges",
+    "TDContext.len_forgets"
+   ],
+   "independent_basis": "PARTIAL"
+  },
+  {
+   "id": "RC-4",
+   "name": "只看所取字节的读方",
+   "definition": "TDContext.Stream",
+   "basis": "流式读取时，取走一条报文的决定不能依赖后面还没有到的字节；不关闭时下一条从消费终点开始。HTTP/1.1 请求的报文长度由请求自己的首部决定（RFC 9112 第 6.3 节）",
+   "scope": "不含读到连接结束的读方，不含有状态的读方；读方在报文之间跳过空行时，须把空行算进报文",
+   "quotient": "非恒等，但字节全部保留（至少两条报文）",
+   "refs": [
+    "TDContext.stream_merges",
+    "TDContext.stream_bytes"
+   ],
+   "independent_basis": "YES"
+  },
+  {
+   "id": "RC-5",
+   "name": "只通过键看字节的读方",
+   "definition": "JCComp.KeyedBy",
+   "basis": "取决于键；键须来自分界规则本身，否则是按结论选类",
+   "scope": "每个键一类",
+   "quotient": "含于键与边界的核",
+   "refs": [
+    "TDContext.keyed_ctx"
+   ],
+   "independent_basis": "NO"
+  }
+ ],
+ "matrix": [
+  {
+   "information": "到目前为止的两个答案",
+   "source": "GOAL",
+   "text": "目标本身",
+   "refs": [
+    "JCOrder.answer_least"
+   ]
+  },
+  {
+   "information": "还没有消费的报文边界",
+   "source": "CONTINUATION",
+   "text": "要求续算（TA-15）；不要求两侧分开",
+   "refs": [
+    "TDJoint.ext_lower",
+    "TDJoint.answers_not_ext"
+   ]
+  },
+  {
+   "information": "消费终点",
+   "source": "CONTINUATION",
+   "text": "要求续算；T₁ 没有这一项",
+   "refs": [
+    "TDJoint.t1_not_ext"
+   ]
+  },
+  {
+   "information": "已经消费过的边界与读方报文",
+   "source": "SIDE_SPLIT",
+   "text": "要求两侧分开观察（TA-10）",
+   "refs": [
+    "JCLocal.t1_least",
+    "TDJoint.joint_below_t1"
+   ]
+  },
+  {
+   "information": "写方的全部字节",
+   "source": "PARTNER_RANGE",
+   "text": "写方独立描述，且读方类含全部探针（TA-03、TA-11）",
+   "refs": [
+    "TDContext.probes_bytes"
+   ]
+  },
+  {
+   "information": "写方的全部边界，组件级",
+   "source": "PARTNER_RANGE",
+   "text": "读方类含能按输入总长度作决定的读方；换成 Stream 后可以合并",
+   "refs": [
+    "TDContext.valid_identity",
+    "TDContext.stream_merges"
+   ]
+  }
+ ],
+ "sources": {
+  "GOAL": "研究目标",
+  "CONTINUATION": "续算",
+  "SIDE_SPLIT": "两侧分开观察",
+  "PARTNER_RANGE": "组件独立描述与对方的范围"
+ },
+ "obligations": [
+  {
+   "id": "TO-01",
+   "text": "给出合成语言（加长度字段）上商的一个不提目标的表示，或证明没有",
+   "task": "TD15、TQ-1"
+  },
+  {
+   "id": "TO-02",
+   "text": "有独立语义依据、不含全部探针的读方类：哪些字节可以影响分界",
+   "task": "TD16、TQ-1"
+  },
+  {
+   "id": "TO-03",
+   "text": "Stream 上商的刻画：字节相同时哪些边界可以合并",
+   "task": "TD17"
+  },
+  {
+   "id": "TO-04",
+   "text": "联合观察在组件级的用法：不逐对验证，能否由两份组件描述得到它",
+   "task": "TD19、TQ-5"
+  },
+  {
+   "id": "TO-05",
+   "text": "可续算的最小观察：越界之后与停在报文中间的情形",
+   "task": "TD19"
+  },
+  {
+   "id": "TO-06",
+   "text": "对两个目标，无状态读方表示是否足够",
+   "task": "TD-F01"
+  }
+ ]
+}
