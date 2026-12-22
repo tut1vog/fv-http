@@ -347,6 +347,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 ### 具体实现验证 IV
 
 1. [`iv-v1.md`](iv-v1.md)：IV-I 基线报告。先读开头的三个问题，再读 IV07（三个前提的审计）与 IV08（组合定理）。代码在 `theories/IVHapPES.v` 与 `implementations/nginx/bridge/IVNgxHap.v`；前置阅读是 `theories/PESChain.v` 的文件头与 [`pc-final.md`](pc-final.md)。
+2. [`iv-v2.md`](iv-v2.md)：IV-II-A 试点报告。先读三个问题与 IV19 的拆分表。代码从 `implementations/nginx/bridge/IVNgxClose.v` 读起，再读 `implementations/nginx/proofs/ngx_http_handler-proof/KaDefs.v` 与 `KaRun.v`，最后读合并两者的 `implementations/nginx/e2e/KeepLink.v`。`nh_pes` 中参考读取器的含义见 [`iv-reference-reader.md`](iv-reference-reader.md)。
 <!-- END entry guide-paths -->
 
 

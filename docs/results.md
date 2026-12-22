@@ -117,6 +117,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - MT-F38–MT-F41、MT121–MT130（MT-IV-D）：研究域上的充分性；抽象与原性质判定的传递条件；全局抽象判定器的模型内反例；细化、统一性与全称性质；合法域上的可计算性传递；
 - MT-F42–MT-F45、MT131–MT140（MT-IV-FINAL）：代表元三层与模型内反例；细化的四种情形；携带数据的有限统一；定义桥接、系统级判定、停机规约、受限域与表示变换；否定结果分类；
 - MT-F46–MT-F48、MT141–MT150（MT-V-A）：抽象谓词沿可计算因子映射传递；研究上下文、候选与联合命题；分别与联合存在；目标间的蕴含与独立性；实现保证迁移；平凡满足审计；
+- IV11–IV20（IV-II-A）：nginx 1.31.10 的连接保持决策有了程序语义的证明。`ngx_http_handler`（逐字切取，结构体与位域完整）在 Clight 语义下的每次执行，运行到 `ngx_http_core_run_phases` 时 `r->keepalive` 恰好是 `SpecKeepalive.handler_keepalive` 的值（`KaRun.ka_run_model`、`KaWit.ka_run_exact`）。所以 nginx 局部合同中的关闭合同（N8k）是定理，不再是前提（`KeepLink.close_contract`）。字段在调用方之间的传递有两个函数仍靠人工审查；局部决策之后的提前关闭属于环境。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

@@ -2204,6 +2204,22 @@ EVAL-II 没有新增或修改定理。`evidence/eval/round-2/audit.json` 按源�
 ## 70. 理论解释能力评价 EVAL-III（EVAL21–EVAL30）
 
 EVAL-III 没有新增或修改定理。`evidence/eval/round-3/embeddings.json` 登记表示中经过的 7 项：`P3Embed.of_parser_obs`、`P3Core.of_rel_obs`（读取器进入 P）；`P3Chain.JProf`、`P3Chain.jprof_parchain`（两跳请求链，前端固定为 nginx 读取器模型）；`P3Codec.ftb_dec`（降级链，后端只在读完整条转发时给出请求）；`P3Resp.WrP`、`P3Resp.RdP`（响应方向，写出与读取共用一个响应类型）。每项记下保持与不保持的观察。见 [`eval-v3.md`](eval-v3.md) 第 2 节。
+
+## 具体实现验证 IV-II-A（IV11–IV20）
+
+见 [`iv-v2.md`](iv-v2.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ClightDet.step2_det`、`ClightDet.quiet_first_call` | 无外部事件的 Clight 步骤是确定的；到达指定调用的一条路径决定所有执行 | — |
+| `KaRun.handler_runs`、`KaRun.ka_run_model` | `ngx_http_handler` 从入口运行到 `ngx_http_core_run_phases`，此时 `r->keepalive` 等于 `handler_keepalive` | 内存满足 `ReqRep`（非内部请求） |
+| `KaWit.ka_run_exact` | 范围内的每组字段都有真实执行，`KaRun` 恰好是模型函数的图 | 字段在 C 类型范围内 |
+| `IVNgxClose.closek_contract` | 程序侧关闭结果等于 `t_close` | 程序关系的答案符合 `handler_keepalive` |
+| `IVNgxClose.accepted_rep`、`IVNgxClose.closek_total` | `c_req` 接受的请求都满足状态表示，关系在其上有答案 | — |
+| `IVNgxClose.final_close` | 最终关闭标志是局部决策与之后清零的析取 | 同上 |
+| `IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxCloseConn.ngx_conn_profile_k`、`IVNgxClosePES.nh_pes_k` | 连接级证据、Profile 符合性与双实现 PES 结论，不再以关闭合同为前提 | 其余四个局部合同与原有环境前提 |
+| `KeepLink.keepalive_close`、`KeepLink.close_contract` | 上面的程序关系取 Clight 执行 `KaRun ge`，在同一内核中得到关闭合同 | — |
+| `KeepLink.prh_keeps` | `ngx_http_process_request_header` 的 VST 合同归还 `method`、`http_version`、`connection_type` | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
