@@ -923,7 +923,7 @@
    ],
    "scope": "合成组件语言",
    "does_not_say": "没有说明需要保留位置的哪一部分；不涉及其他读方类。",
-   "consequence": "回答 CO-06 的举例问题，状态由 JDC 确认。",
+   "consequence": "回答 CO-06 的举例问题；JDC 已登记，限相应的非空定界字节集合（docs/jdc-closure-v1.md）。",
    "relaxed_by": "—",
    "assumptions": [
     "TA-11"
@@ -975,7 +975,7 @@
    ],
    "scope": "D1",
    "does_not_say": "不说明联合观察是答案编码，也不说明它不是。只证明两个标志不能同时去掉，没有证明每一个单独不可替代。",
-   "consequence": "非循环性须另给下界与独立语义来源；准入由 JD/JDC 判定。",
+   "consequence": "非循环性须另给下界与独立语义来源；JDC 的判定是整体不通过、剩余部分有条件（AD-01）。",
    "relaxed_by": "要求观察在续算意义下最小。",
    "assumptions": [
     "TA-10",

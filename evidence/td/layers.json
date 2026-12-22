@@ -144,7 +144,7 @@
   {
    "level": "独立于目标的解释语义",
    "status": "FOR_JD",
-   "text": "剩余部分有独立含义；两个标志与目标等价。准入由 JD/JDC 判定",
+   "text": "剩余部分有独立含义；两个标志与目标等价。JDC 判定：剩余部分有条件，标志不通过（AD-01，docs/jdc-closure-v1.md）",
    "refs": [
     "TDJoint.joint_spec",
     "TDLayer.padding_passes"
