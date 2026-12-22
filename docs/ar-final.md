@@ -94,12 +94,11 @@ AR-FINAL 审查发现三个边界问题：自由文本条件可以用任意一�
 另有结论登记的规则 K01–K05（第 4 节）与接口规则 I01–I09（第 7、7a 节）。
 
 <!-- ar-final:audit -->
-联合审计：31 条资产；FAIL 2、REVIEW 0、INFO 20。
+联合审计：31 条资产；FAIL 0、REVIEW 0、INFO 20。
 
 | 级别 | 规则 | 对象 | 说明 |
 |---|---|---|---|
-| FAIL | J06 | ar-evidence | stage IV gate: G01 AREV-WRITER-PROOFS: rerun: '.github/workflows/ci.yml' does not run 'scripts/check-legacy.sh' |
-| FAIL | J06 | ar-evidence | stage IV gate: G01 AREV-EV-TERM-DEPS: rerun: '.github/workflows/ci.yml' does not run 'python3 scripts/ev-term-deps.py --check' |
+| — | — | — | 没有 FAIL 或 REVIEW |
 <!-- /ar-final:audit -->
 
 覆盖矩阵（`ar-final.py write` 生成）：

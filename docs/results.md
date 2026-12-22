@@ -50,6 +50,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **元理论 MT-V-B1：候选准入与语义对应。** [`docs/mt-v16.md`](mt-v16.md)。冻结的 Profile v3 与 SD v1.0 目前不能装配成完整候选，逐字段映射表给出 EXACT、DERIVED、CONDITIONAL、PARTIAL、MISSING、MISMATCH；准入分数学、定义依赖、外部审查三层，数学层不蕴含充分性（`MTAdmit.admmath_not_adequate`）；判定器的三种否定已分开（`MTAdmit.decider_levels`、`MTAdmit.correct_not_computable`）；评价结果层中 `Unknown` 不是强解释也不是相反结论（`MTAdmit.unknown_not_contrary`）；精确覆盖只是充分条件（`MTAdmit.preserving_not_exact`）。不修改任何冻结定义。
 - **元理论 MT-V-B2：固定候选的联合证明义务评价与证据边界。** [`docs/mt-v17.md`](mt-v17.md)。目标对候选字段的依赖矩阵（`MTEval.dep_linked_sd` 等）；在读取派生且充分的前提下，已证明的强解释失败可以归因于证据未定案（`MTEval.strong_failure_is_evidence`）；强解释、证据定案与评价结果的六个蕴含方向，不加前提时都有反例（`MTEval.settled_not_strong`、`MTEval.strong_not_settled`、`MTEval.strongE_not_strong` 等）；缩小候选类可使联合命题不成立（`MTEval.admission_changes_joint`）；联合命题分给定、存在、模型内三种判定器版本（`MTEval.diag_exists_not_model`）。固定候选的证据等级表不扩大已有证明；Profile v3 与 SD v1.0 的联合命题仍是 OPEN。
 - **元理论 MT-V-C：跨分支综合与联合命题的证据边界。** [`docs/mt-v18.md`](mt-v18.md)。固定基线后，把各分支的结论按来源、域、观察、标准与前提登记，列出联合命题的义务总表。Profile v3 加 SD v1.0 的联合命题是 OPEN：没有证明，也没有否定。SD v1.0 在载体层与 `DToken` 等价；公共抽象、事实读取与判定器尚未给出；历史评价没有验证联合命题，也不给出 Profile v3 的表达上界。联合命题本身推不出判定对实现完备（`MTEval.joint_not_preserving`）。
+- **元理论 MT-FINAL：最终报告。** [`docs/mt-final.md`](mt-final.md)。回答五个问题：当前的终极命题、已证明的一般关系、被反例否定的推理、固定候选的结论、开放问题及所需证据。原始终极命题与当前联合命题分开陈述，互不代替。Profile v3 加 SD 1.0 只装配了一部分，联合命题是 OPEN。核心定义与陈述冻结在 [`docs/mt-v1-freeze.txt`](mt-v1-freeze.txt)。实现没有完整编码，不排除联合命题有模型内的判定（`MTEval.joint_model_without_impl_code`）。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -124,6 +125,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - MT-F49–MT-F53、MT151–MT160（MT-V-B1）：研究目标与良构性；判定器与候选分离及模型内不可计算实例；三值评价结果层；保持条件弱于精确覆盖；合并组合的完备性损失；事实读取派生与查表候选、复制候选；映射表与义务清单；
 - MT-F54–MT-F58、MT161–MT170（MT-V-B2）：对角实例的判定器状态、EVAL 状态对应、准入范围、编码覆盖五层；目标与字段依赖；解释失败的归因；共享强解释的条件；三层解释关系；准入改变联合命题；三种判定器版本；兼容矩阵与证据等级；
 - MT-F59–MT-F62、MT171–MT180（MT-V-C）：精确表达与性质表达分开；三层解释关系的六个方向各有无前提反例；联合命题推不出 `Preserving`；目标与字段依赖矩阵的 `alpha` 列补全；跨分支主张表与联合义务总表；
+- MT-F63–MT-F66、MT181–MT190（MT-FINAL）：有效表示的否定结果限定到完整对象与等价类编码；五组核心定理索引；义务 J1–J16 的类别与承接方；固定候选的装配状态；公理、经典前提、引用与冻结审计；
 - IV11–IV20（IV-II-A）：nginx 1.31.10 的连接保持决策有了程序语义的证明。`ngx_http_handler`（逐字切取，结构体与位域完整）在 Clight 语义下的每次执行，运行到 `ngx_http_core_run_phases` 时 `r->keepalive` 恰好是 `SpecKeepalive.handler_keepalive` 的值（`KaRun.ka_run_model`、`KaWit.ka_run_exact`）。所以 nginx 局部合同中的关闭合同（N8k）是定理，不再是前提（`KeepLink.close_contract`）。字段在调用方之间的传递有两个函数仍靠人工审查；局部决策之后的提前关闭属于环境。
 <!-- END entry results-proved -->
 

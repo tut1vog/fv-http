@@ -205,6 +205,7 @@ flowchart TD
 | 候选准入与判定器分离（MT-V-B1） | 数学层已定；定义依赖与外部审查不形式化 | `MTAdmit.AdmMath`、`MTAdmit.Correct`、`MTAdmit.strong_derived` | 见 [`mt-v16.md`](mt-v16.md) 第 7–10 节 |
 | 目标与候选字段的依赖（MT-V-B2） | 依赖矩阵已证；固定候选的联合评价 OPEN | `MTEval.dep_linked_sd`、`MTEval.strong_shared`、`MTEval.joint_exists_iff` | 见 [`mt-v17.md`](mt-v17.md) 第 2、7 节 |
 | 各分支结论到联合命题（MT-V-C） | 逐项登记；联合命题 OPEN | `MTJoint.Joint`、`MTAdmit.ResearchGoal`、`MTEval.joint_not_preserving` | 见 [`mt-v18.md`](mt-v18.md) 第 9 节 |
+| MT → 后续研究（MT-FINAL） | 框架与一般定理完成；义务按类别移交 | `MTAdmit.ResearchGoal`、`MTEval.JointModel`、`MTAdmit.preserving_exact_verdict` | 见 [`mt-final.md`](mt-final.md) 第 9、11 节 |
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 | nginx `ngx_http_handler`（C，Clight 语义）→ `IStep` 的关闭标志（IV-II-A） | 已证（局部决策；字段传递部分为人工审查） | `KaRun.ka_run_model`、`KaWit.ka_run_exact`、`IVNgxClose.closek_contract`、`KeepLink.close_contract`、`IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxClosePES.nh_pes_k` | 提前关闭由 `early` 或 `SClose` 表示，见 [`iv-v2.md`](iv-v2.md) |
 <!-- END entry architecture-relations -->

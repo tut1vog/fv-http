@@ -2215,6 +2215,13 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTEval.strongE_not_strong` | 不可靠的评价可以给出语义上不成立的强解释 | 评价不可靠的实例 |
 | `MTEval.strongE_not_settled` | 评价可靠、候选充分且有强评价，证据仍可以未定案 | 读取非派生的实例 |
 | `MTEval.dep_decides_dom_alpha`、`MTEval.dep_explanatory_alpha` | 判定与解释不读 `alpha` | 抽象类型不变 |
+## 74. 元理论 MT-FINAL（MT-F63–MT-F66、MT181–MT190）
+
+见 [`mt-final.md`](mt-final.md)；五组核心定理的完整索引在它的第 11 节。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTEval.joint_model_without_impl_code` | 上下文良构，任何代码都不能触到全部实现，候选仍满足 `JointModel`，且判定对每个实现双向正确 | 合成实例；参考模型 `modM` |
 
 ## 68. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
 
