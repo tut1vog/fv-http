@@ -350,6 +350,19 @@ Proof.
     apply not_commit_one. intros (E & _). revert E. vm_compute. discriminate.
 Qed.
 
+(** MT-F22: the converse of [sdsafe_count] fails on the buffered back end:
+    a reachable run satisfies semantic integrity, hence count integrity,
+    while its carrier violates [HopSI], hence is not [SDsafe]. *)
+Theorem count_not_sdsafe :
+  (HReachR (bufC mrb) xb /\ CountIntegrity mrb xb /\ ~ SDsafe (alphaX (cons_end mrb) xb)) /\
+  ~ (forall mr x, HReachR (bufC mr) x -> CountIntegrity mr x -> SDsafe (alphaX (cons_end mr) x)).
+Proof.
+  destruct classification as (SV & VC & _ & (R & S & N) & _).
+  assert (C : CountIntegrity mrb xb) by exact (VC _ _ (SV _ _ S)).
+  split; [split; [exact R|split; [exact C|intros (H & _); exact (N H)]]|].
+  intros H. exact (N (proj1 (H mrb xb R C))).
+Qed.
+
 (** MT56: the correspondence baseline is not a property of the carrier. *)
 Theorem view_not_on_carrier :
   HReachR (bufC (mr1 qp)) (x1 (mr1 qp) qp) /\ HReachR (bufC (mr1 q0)) xc /\
