@@ -695,6 +695,7 @@
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
+| `docs/research-goals.md` | 研究目标：四项目标的公式、联合命题与当前进展、各研究线的任务（README 只保留摘要） |
 | `docs/architecture.md` | 理论架构：研究线之间的关系图，逐条标出已证、概念与待证 |
 | `docs/theory-guide.md` | 理论导读：要回答的问题、核心概念与定义位置、按主题的阅读路径、文档层次 |
 | `docs/ev-protocol.md`、`docs/ev-protocol-v2.md`、`docs/ev-protocol-v3.md`、`docs/ev-protocol-v4.md`、`docs/ev-protocol-v5.md`、`docs/ev-protocol-v6.md`、`docs/ev-v1.md`、`docs/ev-v2.md`、`docs/ev-v3.md`、`docs/ev-v4.md`、`docs/ev-v5.md`、`docs/ev-v6.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议（v1 到 v6）、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、EV-II 阶段报告（修复保证 R1–R4）、EV-III 阶段报告（安全原则关系与知识增量）、EV-IV 阶段报告（nginx 实现保证矩阵与 R3 分维）、EV-V 阶段报告（回顾性对照与增量知识矩阵）、EV-VI 最终评价（陈述核对、分维评分、对外主张与 EV v1.0 闭合）、局限 |
