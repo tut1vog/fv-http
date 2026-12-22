@@ -46,7 +46,7 @@ MODS = {p.stem for p in (root / "theories").glob("*.v")}
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
 FOUNDATION = ["MTUniverse", "MTSemantics", "MTObservation", "MTContext", "MTCriterion",
               "MTExpressiveness", "MTAdequacy", "MTDecision", "MTCentral", "MTSemanticStrength",
-              "MTEffective", "MTEquivalence", "MTCharacterization", "MTMinimal", "MTSufficiency", "MTPropExpr", "MTSemAdequacy", "MTSystem", "MTEffPres", "MTFinite", "MTComput", "MTRelDec", "MTSynth", "MTJoint", "MTAdmit"]
+              "MTEffective", "MTEquivalence", "MTCharacterization", "MTMinimal", "MTSufficiency", "MTPropExpr", "MTSemAdequacy", "MTSystem", "MTEffPres", "MTFinite", "MTComput", "MTRelDec", "MTSynth", "MTJoint", "MTAdmit", "MTEval"]
 CANDIDATE_PREFIXES = ("SD", "DA", "P3", "PES", "PC")
 SD_FORBIDDEN = {
     "SDGeneric.Owns", "SDGeneric.StructIntegrity", "SDGeneric.Exclusive", "SDGeneric.WellAnchored",
