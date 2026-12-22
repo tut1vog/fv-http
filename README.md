@@ -145,7 +145,7 @@ Theorem req_unique : forall p q x r1 rest1 c1 r2 rest2 c2,
 nix develop
 dune build
 dune test --force
-scripts/check-assumptions.sh
+python3 scripts/check-axioms.py
 ```
 
 代码层证明的工具链与 CI 说明见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。

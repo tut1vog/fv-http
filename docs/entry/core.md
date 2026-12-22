@@ -50,7 +50,7 @@
 | --- | --- | --- |
 
 <!-- entry limitations-trusted 300 -->
-| Rocq 内核 | 主理论在 Rocq 9.3 下检查，不含 `Admitted`、不依赖公理 | `scripts/check-assumptions.sh` |
+| Rocq 内核 | 主理论在 Rocq 9.3 下检查，不含 `Admitted`、不依赖公理 | `scripts/check-axioms.py` |
 
 <!-- entry limitations-obligations 100 -->
 | 编号 | 内容 | 状态 |
