@@ -216,6 +216,7 @@ flowchart TD
 | nginx 请求行解析函数的指针 → 参考读者的 target `t_target`（IV-II-B2） | 已证（完整 target；解析函数按 VST 合同读出） | `SpecTarget.target_hist`、`IVNgxTarget.target_contract`、`IVNgxTarget.target_graph`、`IVNgxTarget.absolute_uri`、`TargetLink.c_target_of`、`IVNgxTargetPES.nh_pes_t` | URI 只是 absolute-form target 的一部分，两者分开陈述，见 [`iv-v4.md`](iv-v4.md) |
 | nginx 请求行与头部的 Host 处理 → 参考决策 `c_host_ok`、`NgxReq.handle`（IV-II-B3） | 已证（环境没有中止时；函数按 VST 合同读出） | `IVNgxHost.host_contract`、`IVNgxHost.handler_refines`、`IVNgxHost.accepted_hosts`、`IVNgxHost.line_host_wins`、`HostLink.host_line_of`、`HostLink.host_call`、`IVNgxHostPES.nh_pes_s` | 前提为 N8d3，见 [`iv-v5.md`](iv-v5.md) |
 | nginx 五个局部决策 → 参考决策（IV-II-B4） | 已证（环境没有中止时；关闭决策是 Clight 执行，其余按 VST 合同读出） | `SpecPrhCall.seen_spec`、`IVNgxPrh.handed_over`、`PrhLink.prh_contract_c`、`PrhLink.local_contracts_all`、`PrhLink.conn_profile_all`、`IVNgxPrhPES.nh_pes_p` | 前提为散列表内容 N8i3 与各关系中的环境、表示条件，见 [`iv-v6.md`](iv-v6.md) |
+| nginx 一个请求的五个阶段（同一份状态）→ 参考决策（IV-II-C1） | 已证（单向，对每条运行；环境没有中止时） | `IVNgxState.joint_refines`、`IVNgxState.joint_idec`、`StateLink.joint_refines_c`、`StateLink.joint_exists_c`、`StateLink.lines_state`、`IVNgxObsConn.run_obs` | 前提为散列表内容 N8i3；调用者的行为为人工审查，见 [`iv-v7.md`](iv-v7.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

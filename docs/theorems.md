@@ -2408,9 +2408,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `IVNgxPrh.at_rep`、`IVNgxPrh.handed_over` | 处理函数留下的状态，给出 `process_request_header` 的模型输入 | 内存与处理函数的状态一致（`AtHeaders`） |
 | `Verif_ua.body_ngx_http_process_user_agent`、`Verif_proxy.body_ngx_http_process_proxy_connection` | 两个处理函数的函数体证明 | 被调函数的合同 |
 | `PrhLink.prh_call`、`PrhLink.prh_contract_c`、`PrhLink.prh_total_m` | 从 VST 合同读出的头部整理结果满足合同；连接模型的每个输入都有回答 | 后者：方法码与版本在 64 位范围内 |
-| `PrhLink.last_two`、`PrhLink.hand_contract_all`、`PrhLink.hand_total_all` | 六个处理函数都从 VST 合同读出的头部处理合同；每个行列表都有回答 | 前两项中的后者：散列表的内容 |
+| `PrhLink.last_two`、`PrhLink.hand_contract_all`、`PrhLink.hand_total_all` | 六个处理函数都从 VST 合同读出的头部处理合同；每个行列表都有回答 | 前两项中的后者：散列表的内容；最后一项：每个值不以空格结尾 |
 | `PrhLink.local_contracts_all`、`PrhLink.conn_profile_all` | 五个局部合同同时实例化，以及由此得到的连接级 Profile 结论 | 散列表的内容；后者另有原有环境前提 |
 | `IVNgxPrhPES.nh_pes_p` | 双实现 PES 结论，nginx 的五个局部关系都在接口之后 | 五个接口、原有环境前提 |
+
+## 具体实现验证 IV-II-C1（IV61–IV70）
+
+见 [`iv-v7.md`](iv-v7.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IVNgxObs.idec_obs`、`IVNgxObsConn.step_obs`、`IVNgxObsConn.run_obs` | 连接模型的决策、步骤与运行只依赖头部整理结果的返回值、`content_length_n` 与 `chunked` | 两个关系的回答在这三项上相同 |
+| `IVNgxAgent.value_clean`、`IVNgxState.caller_lines` | 头部调用者保存的每个值不以空格结尾，也不含 NUL | 从请求行之后的初始状态出发 |
+| `IVNgxState.run_at_headers`、`IVNgxState.run_prh`、`IVNgxState.run_state_rep` | 头部整理与关闭判定的输入条件由前面的阶段推出 | 处理函数与头部整理的合同 |
+| `IVNgxState.joint_local`、`IVNgxState.joint_refines`、`IVNgxState.joint_idec` | 同一份状态上五个关系同时有回答；每条运行的结局等于参考决策；与三个调用者的运行合为连接模型的一次决策 | 单次调用的合同 |
+| `IVNgxState.joint_exists`、`IVNgxState.joint_accepts` | 解析器接受的行有这样的运行；参考读者接受时有接受的运行 | 每个调用有回答 |
+| `StateMem.plain_state`、`StateMem.conn_state`、`StateMem.ua_state`、`StateMem2.unique_state`、`StateMem2.proxy_state`、`StateMem2.host_state` | 六个处理函数在整块共享内存上的合同 | `ua_state`：值不以空格结尾；`host_state`：环境失败时返回 `NGX_ERROR` |
+| `StateLine.line_to_state` | 请求行函数交给头部读取的请求，保存这一行的解析结果，Host 检查用的是同一份 | 一次解析调用读完这一行 |
+| `StateLink.new_state`、`StateLink.lines_state`、`StateLink.first_value`、`StateLink.prh_to_close` | 阶段之间传递的字段，从合同的前后置条件读出 | — |
+| `StateLink.joint_refines_c`、`StateLink.joint_exists_c` | 联合精化与联合存在性，取程序的关系 | 散列表的内容；后者另需字节与长度条件、每个值不以空格结尾 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

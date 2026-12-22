@@ -143,6 +143,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - IV31–IV40（IV-II-B2）：nginx 的 request-target 合同（N8j）不再是前提。请求行解析函数按 VST 合同留在请求结构体中的指针，标出的字节区间就是完整的原始 target，与参考读者的 `t_target` 相同（`IVNgxTarget.target_contract`、`TargetLink.c_target_of`）。origin、absolute、authority 三种形式分别处理；absolute-form 的 URI 严格短于 target，所以没有用 URI 的定理代替。指针在解析之后不变、多次读取时两份合同的拼接仍是人工审查。
 - IV41–IV50（IV-II-B3）：nginx 的 Host 合同（N8d）不再是前提。请求行的检查从调用方合同的事件读出，被检查的字节恰好是解析函数两个指针标出的区间（`HostLink.host_line_of`）。`ngx_http_process_host` 整个函数有了 VST 证明，六种结局分开陈述，头部处理剩余的前提从三个处理函数减为两个（`HostLink.host_call`）。被接受的请求中两处 Host 都合法，请求行的 Host 决定服务器名；两处不同不会被拒绝（`IVNgxHost.two_hosts`）。内存分配与虚拟服务器选择是登记的环境前提。`process_request_header` 的合同由 IV-II-B4 处理。
 - IV51–IV60（IV-II-B4）：nginx 的五个局部合同全部从程序一侧实例化。`process_request_header` 的结果从 VST 合同的后置条件读出，真实调用与模型输入之间的差别由 `SpecPrhCall.Rep` 写明并证明不影响决策；User-Agent 与 Proxy-Connection 处理函数有了函数体证明。`PrhLink.local_contracts_all` 唯一的前提是散列表的内容，连接级证据与 Profile 结论不再含有关于局部决策的任意前提。环境失败时不作结论，并证明了这些条件不能省略。`headers_in.server` 与 `port` 的状态对应还没有证明（N8d5）。
+- IV61–IV70（IV-II-C1）：五个局部关系在同一份请求状态上组合。一个请求依次经过请求行、Host 检查、头部处理、头部整理与关闭判定，每个阶段从上一个阶段留下的状态出发；每条这样的运行，包括拒绝的运行，结局都等于参考决策（`StateLink.joint_refines_c`）。解析器接受的每一行都有这样的运行（`StateLink.joint_exists_c`），这是单独的定理。六个头部处理函数对共享内存的作用由 VST 合同推出，没有写到的字段由框架规则保持不变，N8i6 不再是人工审查。连接模型只依赖头部整理结果的三个分量（`IVNgxObsConn.run_obs`）。调用者的调用顺序，以及两次调用之间不写这些字段，仍靠读源码。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
