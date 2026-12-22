@@ -7,7 +7,7 @@
     framework of [MTJoint] and [MTAdmit]; it does not evaluate Profile v3
     or SD v1.0.
 
-    - MT162: field setters [set_sem] ... [set_dec] and [dep_*]: a goal is
+    - MT162: field setters [set_alpha], [set_sem] ... [set_dec] and [dep_*]: a goal is
       unchanged when a field it does not read is replaced (the matrix of
       docs/mt-v17.md).
     - MT163: [strong_failure_is_evidence], [settled_not_strong_fault]: with
@@ -20,6 +20,11 @@
     - MT165: [strong_not_settled]: strong explanation without settled
       evidence (a non-derived reading); [settled_strong_unknown]: settled
       and strong, yet no strong evaluation.
+    - MT-F60: [settled_not_strong], [strongE_not_strong],
+      [strongE_not_settled]: unconditional counterexamples for the other
+      directions.
+    - MT-F62: [set_alpha]; [joint_not_preserving]: the joint goal does not
+      make the verdict complete for the implementation.
     - MT166: [jointin_mono], [admission_changes_joint]: restricting the
       candidate class can remove the joint goal.
     - MT167: [JointExists], [JointModel], [joint_exists_iff],
@@ -32,6 +37,8 @@ From FvHttp Require Import MTJoint MTComput MTRelDec MTAdmit.
 Import ListNotations.
 
 (** ** MT162 *)
+Definition set_alpha {X : Context} (c : Candidate X) (alpha' : Ex X -> Abs c) : Candidate X :=
+  Build_Candidate X (Abs c) alpha' (Sys c) (sem c) (rep c) (sd c) (read c) (dom c) (dec c).
 Definition set_sem {X : Context} (c : Candidate X) (sem' : Sys c -> Abs c -> Prop) : Candidate X :=
   Build_Candidate X (Abs c) (alpha c) (Sys c) sem' (rep c) (sd c) (read c) (dom c) (dec c).
 Definition set_rep {X : Context} (c : Candidate X) (rep' : IC X -> Sys c) : Candidate X :=
@@ -61,6 +68,8 @@ Theorem dep_adequate_read {X : Context} (c : Candidate X) s : Adequate (set_read
 Theorem dep_adequate_dom {X : Context} (c : Candidate X) s : Adequate (set_dom c s) <-> Adequate c. Proof. reflexivity. Qed.
 Theorem dep_adequate_dec {X : Context} (c : Candidate X) s : Adequate (set_dec c s) <-> Adequate c. Proof. reflexivity. Qed.
 Theorem dep_decides_dom_read {X : Context} (c : Candidate X) s : Decides_dom (set_read c s) <-> Decides_dom c. Proof. reflexivity. Qed.
+Theorem dep_decides_dom_alpha {X : Context} (c : Candidate X) s : Decides_dom (set_alpha c s) <-> Decides_dom c. Proof. reflexivity. Qed.
+Theorem dep_explanatory_alpha {X : Context} (c : Candidate X) s : Explanatory (set_alpha c s) <-> Explanatory c. Proof. reflexivity. Qed.
 Theorem dep_explanatory_sem {X : Context} (c : Candidate X) s : Explanatory (set_sem c s) <-> Explanatory c. Proof. reflexivity. Qed.
 Theorem dep_explanatory_rep {X : Context} (c : Candidate X) s : Explanatory (set_rep c s) <-> Explanatory c. Proof. reflexivity. Qed.
 Theorem dep_explanatory_dom {X : Context} (c : Candidate X) s : Explanatory (set_dom c s) <-> Explanatory c. Proof. reflexivity. Qed.
@@ -123,6 +132,66 @@ Proof.
   - split.
     + split; [exact I|]. split; [exists true; reflexivity|]. intros a E. exact E.
     + intros ev U. apply (unknown_not_strongE fineR ev tt true); [reflexivity|apply U].
+Qed.
+
+(** ** MT-F60: the remaining directions, without conditions *)
+
+(** Settled evidence and an adequate candidate, but no strong explanation:
+    the candidate reads nothing from the facts. *)
+Theorem settled_not_strong :
+  exists c : Candidate X2, Adequate c /\ @Settled X2 (fun _ x => x = true) tt /\ ~ @Strong X2 c tt.
+Proof.
+  exists fine. split; [exact (proj1 (proj2 (proj2 fine_facts)))|].
+  split; [exact (proj1 settled_strong_unknown)|]. intros (_ & (a & R) & _). exact R.
+Qed.
+
+(** An unsound evaluation can report a strong explanation that the
+    semantics refutes. *)
+Theorem strongE_not_strong :
+  exists (c : Candidate X2) ev, ~ EvalSound c ev /\ @StrongE X2 c ev tt /\ ~ @Strong X2 c tt.
+Proof.
+  exists (set_read fine (fun _ a => a = false)), (fun _ => RTrue). split.
+  - intros S. pose proof (proj1 (S false) eq_refl) as E. cbn in E. discriminate E.
+  - split.
+    + split; [exact I|]. split; [exists false; reflexivity|]. intros a _. reflexivity.
+    + intros (_ & _ & F). pose proof (F false eq_refl) as E. cbn in E. discriminate E.
+Qed.
+
+(** A sound evaluation, an adequate candidate and a strong evaluation do not
+    settle the evidence when the reading is not derived from it. *)
+Theorem strongE_not_settled :
+  exists (c : Candidate X2) ev, Adequate c /\ EvalSound c ev /\ @StrongE X2 c ev tt /\
+    ~ @Settled X2 (fun _ _ => True) tt.
+Proof.
+  exists fineR, (fun a : bool => if a then RTrue else RFalse). split; [intros x _; reflexivity|]. split.
+  - intros [|]; split; intros E; try discriminate E; cbn; [reflexivity|discriminate].
+  - split.
+    + split; [exact I|]. split; [exists true; reflexivity|]. intros a E. cbn in E. rewrite E. reflexivity.
+    + intros (_ & _ & F). pose proof (F false I I) as E; cbn in E; discriminate E.
+Qed.
+
+(** ** MT-F62: the joint goal does not give the converse verdict *)
+
+(** Every goal holds, yet the abstract semantics allows an unsafe value
+    that no implementation execution has: the verdict is [false] on a safe
+    implementation. *)
+Definition wide : Candidate X2 :=
+  Build_Candidate X2 bool (fun x => x) unit (fun _ _ => True) (fun _ => tt) (fun a => a = true)
+    (fun _ a => a = true) (fun _ => True) (fun _ => false).
+
+Theorem joint_not_preserving : Joint wide /\ ~ Preserving wide tt /\ ~ Exact wide tt.
+Proof.
+  assert (N : ~ Preserving wide tt).
+  { intros P. assert (S : ImplSafe wide tt) by (intros x E; exact E).
+    pose proof (P S false I) as E. cbn in E. discriminate E. }
+  split; [|split; [exact N|intros E; exact (N (exact_preserving wide tt E))]].
+  split; [intros i x _; exact I|]. split; [intros j; exists (fun a => a = true); intros x _; reflexivity|].
+  split; [intros x _; reflexivity|]. split.
+  - split; [|intros i _; exact I]. intros s _. split; [discriminate|].
+    intros H. pose proof (H false I) as E. cbn in E. discriminate E.
+  - exists [tt]. split; [constructor; [intros []|constructor]|]. split; [intros h H; exact H|].
+    split; [|apply le_n]. intros h _. split; [exact I|]. split; [exists true; reflexivity|].
+    intros a E. exact E.
 Qed.
 
 (** ** MT166 *)
