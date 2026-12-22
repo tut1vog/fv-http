@@ -20,6 +20,7 @@ check-jd:
 # JD-C（候选理论的登记与比较），见 docs/jd-c-v1.md
 check-jdc:
 	python3 scripts/check-jdc.py
+	python3 scripts/test_check_jdc.py
 
 # TD（设计章程、受限上下文与联合观察）的登记检查，见 docs/td-v1.md、docs/td-ii-a-v1.md
 check-td:

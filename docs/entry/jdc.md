@@ -47,7 +47,7 @@
 | JD-C-II（JD-F15、JDC11–JDC20） | 完成：候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，T₂ 适用范围，独立性审计与可推导性矩阵；`make check-jdc` | [`jd-c-ii-v1.md`](jd-c-ii-v1.md) |
 
 <!-- entry limitations-scope 3323 -->
-- **组件描述（JD-C-II）**：组件语言是合成的，一个写方一个读方顺序读取，不表达长度字段与多字节定界符；真实组件能否这样描述未决（CO-01）。受限读方类上键是否必要未证明（CO-06）；组件合法的系统类上 T₂ 的最强性要逐类确认（CO-07）。见 [`jd-c-ii-v1.md`](jd-c-ii-v1.md) 第 11、12 节。
+- **组件描述（JD-C-II）**：组件语言是合成的，一个写方一个读方顺序读取，不表达长度字段与多字节定界符；真实组件能否这样描述未决（CO-01）。受限读方类上键加边界不是最粗的（`TDContext.dsl_not_coarsest`），定界字节位置是否必须完整保留未决（CO-06，部分解决）；组件合法的系统类上 T₂ 的最强性要逐类确认（CO-07）。见 [`jd-c-ii-v1.md`](jd-c-ii-v1.md) 第 11、12 节。
 
 <!-- entry architecture-relations 6967 -->
 | 组件描述 → T₁ 观察与组合（JD-C-II） | 定理：`JCComp.t1_derived`、`JCComp.comp_writer_bound`、`JCComp.comp_reader_bound`、`JCComp.keyed_comp` | `theories/JCComp.v`、`evidence/jd/candidates/registry.json` | 真实组件的描述（CO-01）；键的必要性（CO-06） |
@@ -207,7 +207,7 @@
 - CO-11：单独 LF 的三种读法作为读方参数；在正常请求上不起作用；nginx 模型对应「当行尾」并在每行任意行尾的请求流上一致；三种读法切分不同，原样转发的写方配「换成空格」的读方违反 Q-END。全部不含公理。
 
 <!-- entry roadmap-done 1998 -->
-| CO-11（第一部分）：单独的 LF | 完成并停止：参数 PA-08 的三个取值出自 RFC；nginx 模型取「当行尾」；模型内的 Q-END 见证；不改变准入状态；chunked 不做，扩展设计归属待 JD 与 TD 确认；`make check-jdc` | [`jd-c-co11-v1.md`](jd-c-co11-v1.md) |
+| CO-11（第一部分）：单独的 LF | 完成并停止：参数 PA-08 的三个取值出自 RFC；nginx 模型取「当行尾」；模型内的 Q-END 见证；不改变准入状态；chunked 不做，后续设计已转交 TD；`make check-jdc` | [`jd-c-co11-v1.md`](jd-c-co11-v1.md) |
 
 <!-- entry limitations-scope 3323 -->
 - **单独 LF 的读方参数（CO-11）**：只在模型内；没有取「换成空格」的已知实现，原样转发的写方也没有对应实现，所以 Q-END 见证不是已知的现实分歧；chunked 未做。见 [`jd-c-co11-v1.md`](jd-c-co11-v1.md) 第 0、7 节。
@@ -261,3 +261,33 @@
 | `JCContract.marks_not_universal` | 有合法读方，它的报文起止不等于任何无状态描述的起止 | — |
 | `JCContract.verdict_stable` | 逐维度比较的结论不是「证据不足」时，任何补全证据的方式都给出同一结论 | — |
 | `JCContract.insufficient_open`、`JCContract.insufficient_not_defect` | 「证据不足」有两种补全给出不同结论；对每一方都有补全使它不处于严格劣势 | — |
+
+<!-- entry results-main 1197 -->
+- **JDC-FINAL：评价契约的最后一轮修订与冻结（JDC-F15–F20）。** 契约修订为 `jdc-contract/1.1` 并冻结。比较结果分成关系（STRICT_A、STRICT_B、EQUAL、INCOMPARABLE、INSUFFICIENT）与适用范围（GLOBAL、SUBDOMAIN、CONDITIONAL）两部分，抽象层次不同的两方登记为 NOT_COMPARABLE。证据不足的含义改正并有新证明：已经优于对方的维度，任何补全都不会让对方严格占优。稳定性定理只保护补全证据，修订证据、候选或规则都可能改变结论。系统级候选、非组件式候选（C1、C3 可不适用）与联合观察按 TD 的四条接口建议进入同一流程。登记校验按集合核对并有回归测试。CO-06 部分解决：键加边界不是最粗的，定界字节位置是否必须保留未决。本轮没有解除阻碍现实解释的假设；JDC 进入等待候选提交。见 [`jdc-final-v1.md`](jdc-final-v1.md)。
+
+<!-- entry results-proved 1302 -->
+- JDC-FINAL：证据不足时已有的优势不会因补全而失去；EQUAL 恰为全部维度已知且相同；修订已知证据或增加维度可以改变结论。全部不含公理。
+
+<!-- entry roadmap-done 1998 -->
+| JDC-FINAL（JDC-F15–F20） | 完成：证据不足的表述，关系与适用范围分开，登记校验与回归测试，证据变化分类，数学比较与研究优先级分开，TD 接口 TI-01 至 TI-04；CO-06 部分解决；契约 `jdc-contract/1.1` 冻结，JDC 等待候选提交；`make check-jdc` | [`jdc-final-v1.md`](jdc-final-v1.md) |
+
+<!-- entry limitations-scope 3323 -->
+- **冻结的评价契约（JDC-FINAL）**：机器证明只覆盖逐维度比较规则的性质，不覆盖字段要求与决策规则；校验只核对登记的形式；证据补全是比较向量上的逻辑可能性，没有证明对应可实现的候选；CO-04、CO-08、CO-12 至 CO-16 保留。见 [`jdc-final-v1.md`](jdc-final-v1.md) 第 8、9 节。
+
+<!-- entry architecture-relations 6967 -->
+| 证据变化 → 比较结论（JDC-FINAL） | 定理：`JCContract.insufficient_one_sided`、`JCContract.equal_iff`、`JCContract.revision_unprotected` | `theories/JCContract.v`、`docs/jdc-contract-v1.md`、`evidence/jd/candidates/registry.json` | 新候选的提交（TD）；TQ-5 联合观察的准入（TD-F08） |
+
+<!-- entry guide-paths 8155 -->
+12. [`jdc-final-v1.md`](jdc-final-v1.md)：JDC-FINAL 报告，契约的最后一轮修订与冻结。第 2 节是关系与适用范围，第 4 节是证据变化，第 7 节是 CO-06。提交新候选看 [`jdc-contract-v1.md`](jdc-contract-v1.md)。
+
+<!-- entry theorems-lines 3312 -->
+
+## 评价契约的修订与冻结 JDC-FINAL（JDC-F15–F20）
+
+见 [`jdc-final-v1.md`](jdc-final-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCContract.insufficient_one_sided`、`JCContract.one_sided_example` | 一方已有优于对方的维度时，任何补全都不让对方严格占优 | — |
+| `JCContract.equal_iff` | 结论为 EQUAL 当且仅当每个维度都已知且相同 | — |
+| `JCContract.revision_unprotected` | 推翻已知维度或增加维度会改变已判出的结论；增加维度不是补全 | 例子 |
