@@ -593,6 +593,12 @@ def run_v4_cases():
     empty = ind(0, "observation", verdict="MET", why="w", strength="existing_term", term="P3Core.Obs", dimensions=[])
     out.append(("四维未确定时观察维度为空", run_v4(empty, base_f=undet), None))
     out.append(("有已确定的维时观察维度不得为空", run_v4(empty), "漏掉基准已确定的维"))
+    # 正文中的机器数字（EVAL-F12）
+    def prose(text):
+        return lambda root: open(os.path.join(root, "docs/eval-v3.md"), "a").write(text)
+    out.append(("正文数字与数据一致", run_v4(tamper=prose("组件 <!-- n:independent_component.denom -->3<!-- /n -->。")), None))
+    out.append(("正文数字与数据不一致", run_v4(tamper=prose("组件 <!-- n:independent_component.denom -->7<!-- /n -->。")), "数据为 3"))
+    out.append(("正文引用未定义的数字", run_v4(tamper=prose("<!-- n:no.such -->1<!-- /n -->")), "未定义的数字"))
     out.append(("两条主张缺一行", run_v4(base_f=two), "缺少 PH-01·CL-009"))
     out.append(("两条主张合法", run_v4(add, base_f=two), None))
     rd = v4_data()
