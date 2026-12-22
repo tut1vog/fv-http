@@ -7,9 +7,11 @@
 ## 0. 结论
 
 1. **语义充分不给出抽象判定器。** 在程序可枚举且对取反封闭的模型中，存在充分的抽象和可直接判定的性质，却没有可计算的全局抽象判定器（`MTRelDec.no_total_abstract`，实例 `MTRelDec.modn_no_total_abstract`）。
-2. **障碍在像之外。** 判定器只需在像上正确，但必须对所有抽象值停机。定义域为自然数、研究域可判定时，像上的判定器可以靠搜索得到（`MTRelDec.image_dec`）。
-3. **代表元函数是充分条件，不是必要条件**（`MTRelDec.abs_from_rep`、`MTRelDec.rep_not_needed`）。
-4. **细化要给出因子映射。** 有 `g` 时判定器可传递；只有语义上的更细不够（`MTRelDec.effective_refine`、`MTRelDec.refinement_not_effective`）。
+2. **上一实例的障碍来自模型的表达限制，不在像之外（MT-F42 更正）。** `modnM` 实例的研究域是全部 `nat × nat`，抽象像是全部 `nat`（`MTRelDec.modn_domain_total`、`MTRelDec.modn_image_total`），没有像外输入。需要分开登记两个问题：
+   - 像上判定扩展到全域判定：判定器只需在像上正确，但要对所有抽象值停机。本实例不涉及。
+   - Rocq 判定到模型内程序的转换：`MTRelDec.image_dec` 给出的是带像成员证明的 Rocq 判定数据，与 `MTRelDec.no_total_abstract` 的模型内结论不在同一层。
+3. **代表元函数是充分条件**（`MTRelDec.abs_from_rep`）。模型层它不是必要条件（`MTRelDec.no_computable_rep`）；`MTRelDec.rep_not_needed` 只说明常真性质的构造用不到代表元。见第 3 节。
+4. **细化要给出因子映射。** 有 `g` 时判定器可传递；模型复合封闭、只有语义细化时仍可能失效（`MTRelDec.effective_refine`、`MTRelDec.semantic_refinement_not_enough`）。
 5. **逐个可计算不等于一致可计算**（`MTRelDec.each_not_uniform`）；有限个性质可以合并（`MTRelDec.finite_uniform`）。
 6. **合法输入要进入定义。** 只要求在合法输入上停机并正确时，同一性质可以从不可计算变为可计算（`MTRelDec.legal_domain_matters`）。
 
@@ -47,9 +49,12 @@
 | 抽象判定器 ⇒ 语义充分 | PROVED | `MTRelDec.abs_dec_sufficient` |
 | 抽象判定器 ⇒ 原性质可判定（作为 Rocq 函数） | PROVED | `MTRelDec.abs_to_pointwise` |
 | 原性质可判定 + 充分 + 代表元函数 ⇒ 抽象判定器 | PROVED | `MTRelDec.abs_from_rep` |
-| 代表元函数是必要的 | DISPROVED | `MTRelDec.rep_not_needed` |
+| 存在抽象判定器 ⇒ 存在可计算代表元 | DISPROVED（模型 `parM`，三个对象） | `MTRelDec.no_computable_rep` |
+| 存在抽象判定器 ⇒ 存在 Rocq 代表元数据或数学代表元 | OPEN | 无反例，也无证明 |
 | `nat` 域、域可判定、抽象值可比较 ⇒ 像上判定器 | PROVED | `MTRelDec.image_dec`（要求像成员的证明） |
 | 原性质可判定 + 充分 ⇒ 全局抽象判定器 | DISPROVED（模型内） | `MTRelDec.no_total_abstract` |
+
+代表元分三层：数学代表元 `MTRelDec.MathRep`（`Prop`）、数据 `MTRelDec.RepData`、模型内可计算 `MTRelDec.ComputableRep`。数据给出数学存在（`MTRelDec.rep_data_math`）。`MTRelDec.no_computable_rep` 中研究域非空且有三个抽象值，模型复合封闭，全局抽象判定器可计算，代表元数据存在，却没有可计算的代表元；它反映的是该模型能输出的函数很少。
 
 `MTRelDec.no_total_abstract` 的构造：对象是「程序 `i` 在输入 `i` 上用燃料 `k` 已给出一个位」，性质是该位为 1，抽象丢掉燃料。性质可直接求值（`MTRelDec.qt_dec`），抽象充分（`MTRelDec.total_sufficient`）。全局抽象判定器会区分对角程序的两种回答，取反后自相矛盾。这里的「原性质可判定」指 Rocq 函数；本文没有声称它在同一模型中对配对编码可计算。
 
@@ -62,13 +67,21 @@
 | 是（恒等） | 否 | 不可计算 | `MTComput.diagonal` |
 | 是 | 是 | 可计算 | `MTRelDec.even_transferred` |
 
-细化：`MTSufficiency.refine_sufficient` 说明语义充分性沿细化保持。判定器沿细化保持需要因子映射 `g`（`MTRelDec.effective_refine`）；模型层还需要 `g` 可计算和复合封闭。
+细化（MT-F44）：`MTSufficiency.refine_sufficient` 说明语义充分性沿细化保持。判定器沿细化的情况：
+
+| 情形 | 结果 | 定理 |
+| --- | --- | --- |
+| 有因子映射 `g`（Rocq 层） | 判定器传递 | `MTRelDec.effective_refine` |
+| 模型层有可计算的 `g` 且复合封闭 | 保持 | `MTRelDec.refine_preserves`、`MTComput.preserve` |
+| 模型复合封闭，只有语义细化 | 可能失效 | `MTRelDec.semantic_refinement_not_enough` |
+| `g` 可计算，模型不复合封闭 | 可能失效 | `MTRelDec.refinement_not_effective` |
 
 ## 5. MT127、MT128：统一性
 
 | 问题 | 结论 | 定理 |
 | --- | --- | --- |
-| 有限个性质，逐个有判定数据 | 有统一判定数据（索引可比较） | `MTRelDec.finite_uniform`（Rocq 层；模型层的分派需要额外封闭性，OPEN） |
+| 有限个性质，携带数据的判定器集合 | 返回统一判定数据（索引可比较） | `MTRelDec.finite_uniform_data`，求值 `MTRelDec.finite_uniform_runs`（模型层的分派需要额外封闭性，OPEN） |
+| 有限个性质，逐个只知道判定数据存在（`inhabited`） | 只得到统一判定数据的存在（`Prop`） | `MTRelDec.finite_uniform` |
 | 一族性质，逐个模型可计算 | 不一定有统一程序 | `MTRelDec.each_not_uniform`（排中律用于选取每个成员的程序） |
 | 每个对象可判定 | 不给出「所有对象都满足」的判定；要求统一得到则推出 WLPO | `MTRelDec.pointwise_not_universal` |
 | 给定附加结构时的全称判定 | 有限列表、有限状态 | `MTFinite.obs_rep_safety`、`MTFinite.reach_dec`、`MTSystem.repr_safe`（只给归约，不给判定） |
