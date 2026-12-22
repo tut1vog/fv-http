@@ -415,6 +415,13 @@
 | `theories/JCBound.v` | JDC10：T₂ 的上下界 `Fits` 与三值判定 `Says`、`judge`，`t2_sound`、`t2_best`、`open_forced`、`upper_never_yes`；两侧抽象按键组合 `join_exact`、`join_spurious`；JD-F15：系统类上的最强性 `best_in`、`best_nonempty`、`empty_lo_gap`、`class_matters`，非空系统的判定 `judge_ne` |
 | `theories/JCCompare.v` | JDC02、JDC09：T₀ 与 T₁ 在同一接口上的比较 `info_inc`、`targets_strict`、`info_lt`、`targets_eq`，T₀ 的判定 `t0_cross`、`t0_not_end` |
 | `theories/JCComp.v` | JDC13–JDC18：合成组件语言 `rdesc`、`rspec`、`sys`，T₁ 观察的推导 `t1_derived`，组合充分性 `comp_writer_bound`、`comp_reader_bound`、`keyed_comp`、`comp_gap`，单侧事实 `answer_not_rect`，T₂ 与观察 `insufficient_unsound`、`merged_open` |
+| `theories/JCReady.v` | JDC23、JDC27、JDC28：T₁ 组件描述的忠实性 `MarksFaithful`、`faithful_enough`、`faithful_needed`；证据给出可能系统族时的上下界 `lo_of`、`hi_of`、`epist_sound`、`union_lo_unsound`、`epist_gap`，JDC-F05 的 `gap_ne_yes`、`family_finer` |
+| `theories/JCNgx.v` | CO-08：流式读者作为 T₁ 的读方 `desc_of`、`desc_valid`、`desc_cuts`；nginx 请求解析的后缀性质 `ngx_req_sfx`，切分一致 `ngx_cuts`，判定忠实 `ngx_t1`，`ngx_close_same`；长度字段与组合键 `ngx_needs_field` |
+| `theories/JCIndep.v` | JD-C-IV：读方描述的表达边界 `rdesc_not_universal`；`Simulates`、`sim_faithful`、`faithful_not_sim`；描述 nginx 的下界 `faithful_reads_field`；写方 `ngx_writer` 与系统结论 `fwd_safe`；候选无关的事实接口 `ReaderFact`、`WriterFact`、`t1_adapt` |
+| `theories/JCLen.v` | CO-10：按 RFC 9112 写成、不导入任何实现模型的长度字段读方 `len_read`、`len_body`、`len_valid`；正常请求类 `Normal`；`len_normal`，流上的切分 `stream_run`、`len_run`；见 `docs/jd-c-co10-v1.md` |
+| `theories/JCLenNgx.v` | CO-10：nginx 解析模型接受每条正常请求 `ngx_normal`（经由 `ngx_from`、`ngx_rl_eol`）；与 `len_read` 的记录一致 `len_agrees`、判定一致 `len_t1`；`normal_safe`、`split_end`、`len_spec`；类外的不一致 `len_not_faithful`、`len_no_chunked` |
+| `theories/JCLf.v` | CO-11：单独 LF 的三种 RFC 读法 `lfmode`，参数化读方 `lf_read`、`lf_valid`、`lf_normal`；每行任意行尾的正常请求 `LNormal`，与 nginx 模型一致 `ngx_lnormal`、`lf_agrees`、`lf_t1`；见证 `lf_modes`、`lf_not_faithful`、`lf_pair`；见 `docs/jd-c-co11-v1.md` |
+| `theories/JCContract.v` | JD-C-V：起止观察的不可表示 `marks_not_universal`；候选逐维度比较 `verdict_of`、`Completes`，`verdict_stable`、`insufficient_open`、`insufficient_not_defect`；见 `docs/jd-c-v-v1.md`、`docs/jdc-contract-v1.md` |
 | `theories/TDAudit.v` | TD04、TD05：核对候选形状中哪些由目标决定；对方不能区分的商 `writer_ctx`、`reader_ctx`、`comp_ctx`；可靠合同 `Sound` 的限制 `no_finite_contracts`、`no_exact_contract` |
 | `theories/TDContext.v` | TD12–TD17、TD-F01：上下文等价 `Eqv`，单调性 `eqv_mono`，商 `quot_least`、`finite_rep`、`ctx_dec_wlem`；合成语言 `dsl_not_coarsest`、`dsl_dec`；受限读方类 `WithLen`、`Stream` 与 `stream_merges`、`probes_bytes`、`keyed_ctx`；`cuts_not_bytes` |
 | `theories/TDJoint.v` | TD18、TD19：联合观察 `joint` 与 `joint_spec`、`joint_ext`；与 T₁、答案的比较 `joint_below_t1`、`joint_above`、`joint_not_local`；续算 `answers_not_ext`、`t1_not_ext`、`ext_lower` |
@@ -785,6 +792,13 @@
 | `scripts/check-td.py`、`scripts/test_check_td.py` | TD 登记表、模板与报告的一致性检查及其测试（`make check-td`） |
 | `docs/jd-c-v1.md`、`docs/entry/jdc.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05；入口文档片段 |
 | `docs/jd-c-ii-v1.md` | JD-C-II 报告（JD-F15、JDC11–JDC20）：T₂ 最强性的适用范围，候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，独立性审计，可推导性矩阵，剩余义务 CO-06、CO-07 |
+| `docs/jd-c-iii-v1.md` | JD-C-III 报告（JDC21–JDC30）：评价接口 `jdc-if/1`，证据等级，表示忠实性，IV 成果的适用性，参数来源审计，组合证据要求，保守判断，与 EVAL-FINAL 对齐，解释能力准入矩阵，CO-08 |
+| `docs/jd-c-co08-v1.md` | CO-08 报告：T₁ 读方语言的扩充，nginx 模型接入 T₁，从 C 程序到 T₁ 的链条与卡住的一层，组合键的 nginx 实例，CO-09 |
+| `docs/jd-c-iv-v1.md` | JD-C-IV 报告（JDC31–JDC40）：复杂度分解，四类描述与依赖度量，独立描述的要求，非退化准则，写方证据，候选无关的事实接口，完整语义对照，知识表示，五个问题，CO-10 |
+| `docs/jd-c-co10-v1.md` | CO-10 报告：不依赖 nginx 解析器的长度字段读方，正常请求类，与 nginx 模型的一致，规模对照，五个问题的更新 |
+| `docs/jd-c-co11-v1.md` | CO-11 报告（已停止）：单独 LF 的三种 RFC 读法作为读方参数，与 nginx 模型的一致，模型内见证 |
+| `docs/jd-c-v-v1.md` | JD-C-V 报告（JDC-F10–F14、JDC41–JDC50）：评审修订，研究域与限制来源，表达限制，准入对象，比较规则，解释接口，试登记，K1–K10 |
+| `docs/jdc-contract-v1.md` | 候选评价契约 `jdc-contract/1`：新候选最少要给出的十个字段、研究域、复杂度、解释接口、独立性与比较关系 |
 | `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
 | `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
 | `evidence/jd/round-1/` | JD-I 的登记：基线 `baseline.json`、要求 `requirements.json`、标准 `standards.json`、状态 `states.json`、决策准则 `decision-rules.json`、未解决问题 `open-questions.json`、基准审计 `benchmark-audit.json`、编码试点 `encoding-pilot*.json`、合成演练 `rehearsal/` |

@@ -528,7 +528,8 @@
     "JCComp.t1_derived",
     "JCComp.consumption_not_enough"
    ],
-   "progress": "合成原型完成（JD-C-II）；真实组件的描述未决"
+   "progress": "合成原型完成（JD-C-II）；真实组件的描述未决",
+   "priority": "最高"
   },
   {
    "id": "CO-02",
@@ -536,7 +537,8 @@
    "needed_for": "T2 的可表示性与独立性",
    "refs": [
     "JCBound.Fits"
-   ]
+   ],
+   "priority": "最高"
   },
   {
    "id": "CO-03",
@@ -549,7 +551,8 @@
     "JCComp.keyed_comp",
     "JCComp.comp_writer_bound"
    ],
-   "progress": "键的充分条件与写方下界完成（JD-C-II）；上下界的组合规则未做"
+   "progress": "键的充分条件与写方下界完成（JD-C-II）；上下界的组合规则未做",
+   "priority": "高"
   },
   {
    "id": "CO-04",
@@ -558,7 +561,8 @@
    "refs": [
     "docs/phase-2.md",
     "evidence/jd/round-1/requirements.json"
-   ]
+   ],
+   "priority": "最高"
   },
   {
    "id": "CO-05",
@@ -567,7 +571,8 @@
    "refs": [
     "JCOrder.Local",
     "JCLocal.t1_least"
-   ]
+   ],
+   "priority": "暂缓"
   },
   {
    "id": "CO-06",
@@ -576,7 +581,8 @@
    "refs": [
     "JCComp.dsl_needs_delims",
     "JCComp.dsl_keyed"
-   ]
+   ],
+   "priority": "中"
   },
   {
    "id": "CO-07",
@@ -585,7 +591,113 @@
    "refs": [
     "JCBound.best_in",
     "JCBound.class_matters"
-   ]
+   ],
+   "priority": "中"
+  },
+  {
+   "id": "CO-08",
+   "statement": "给 T1 的组件语言加入按长度字段读的读方，并按 JCReady.faithful_needed 的条件把 IV 的实现事实接到 T1 的读方描述",
+   "needed_for": "T1 的第一个有实现依据的组件事实",
+   "refs": [
+    "JCReady.faithful_needed",
+    "JCComp.rspec",
+    "JCNgx.ngx_t1",
+    "JCNgx.desc_cuts"
+   ],
+   "priority": "最高",
+   "progress": "语言扩充（JCNgx.desc_of）与模型层接入完成（JCNgx.ngx_t1）；C 到 IStep 为人工审查，依赖 IV-II-C2",
+   "part_of": "CO-01"
+  },
+  {
+   "id": "CO-09",
+   "statement": "写方一侧：至少一个真实写方的分段事实，接到 T1 的写方描述",
+   "needed_for": "T1 的组件事实两侧都有依据",
+   "refs": [
+    "JCComp.WOk",
+    "CO-08"
+   ],
+   "priority": "最高",
+   "part_of": "CO-01",
+   "progress": "模型层完成（JCIndep.fwd_safe，JD-C-IV 评审确认）；实现层剩余义务转为 CO-12",
+   "status_note": "模型层 PROVED；实现层见 CO-12"
+  },
+  {
+   "id": "CO-10",
+   "statement": "给出不依赖 nginx 解析器的长度字段读方描述，并在定义好的正常协议输入类上证明它与 nginx 模型的报文起止一致",
+   "needed_for": "T1 能否减少组件建模所需的信息（JDC40 第 2、4 问）",
+   "refs": [
+    "JCIndep.faithful_reads_field",
+    "JCNgx.ngx_t1",
+    "JCLenNgx.len_agrees",
+    "JCLenNgx.len_t1"
+   ],
+   "priority": "最高",
+   "part_of": "CO-01",
+   "progress": "完成，限正常请求类 JCLen.Normal；见 docs/jd-c-co10-v1.md；研究域选择的独立性见 JDC-F11（docs/jd-c-v-v1.md 第 2 节）"
+  },
+  {
+   "id": "CO-11",
+   "statement": "给长度字段读方加上有独立来源的偏差参数（先是单独的 LF 作行尾，再是 chunked），并证明 nginx 模型对应其中一组取值",
+   "needed_for": "T1 的独立组件描述能否表达两个读方的不同读法",
+   "refs": [
+    "JCLenNgx.len_not_faithful",
+    "JCLenNgx.len_no_chunked",
+    "JCLf.lf_agrees",
+    "JCLf.lf_pair"
+   ],
+   "priority": "停止",
+   "part_of": "CO-01",
+   "progress": "停止（JD-C-IV 与 CO-10 交叉评审）：单独的 LF 完成，登记为限定的模型内结果（JCLf.lf_agrees、JCLf.lf_pair，docs/jd-c-co11-v1.md），不改变准入状态；chunked 不做；候选扩展设计的归属待 JD 与 TD 确认"
+  },
+  {
+   "id": "CO-12",
+   "statement": "写方实现层：把 sp_values 形式（字段值前多一个空格）作为 T1 写方接入并重证 fwd_safe；upstream 写到 socket 的证据",
+   "needed_for": "CO-09 的实现层",
+   "refs": [
+    "CO-09",
+    "JCIndep.fwd_safe"
+   ],
+   "priority": "高",
+   "part_of": "CO-01"
+  },
+  {
+   "id": "CO-13",
+   "statement": "在同一适用域上比较描述规模：DS-02 与 DS-04 限制到同一研究域后的口径统一",
+   "needed_for": "JDC40 第 2 问的第二个子问题（JDC-F10）",
+   "refs": [
+    "JCLenNgx.len_agrees",
+    "CO-10"
+   ],
+   "priority": "高"
+  },
+  {
+   "id": "CO-14",
+   "statement": "组件行为所需语义信息与建模、证明成本的度量；定义数之外的口径",
+   "needed_for": "JDC40 第 2、3 问（JDC-F10）",
+   "refs": [
+    "JCIndep.faithful_not_sim"
+   ],
+   "priority": "高"
+  },
+  {
+   "id": "CO-15",
+   "statement": "rdesc 对 Q-CROSS、Q-END 及两者联合判定的可表示性",
+   "needed_for": "JDC-F13 的未决行",
+   "refs": [
+    "JCIndep.rdesc_not_universal",
+    "JCReady.faithful_needed"
+   ],
+   "priority": "中",
+   "part_of": "CO-01"
+  },
+  {
+   "id": "CO-16",
+   "statement": "研究域 JCLen.Normal 的判定程序与识别成本；第一阶段 46 个现象落在域内外的统计",
+   "needed_for": "JDC-F11、JDC43",
+   "refs": [
+    "JCLen.Normal"
+   ],
+   "priority": "高"
   }
  ],
  "interface": {
@@ -709,7 +821,12 @@
    "source": "写方自己的规范或代码",
    "refs": [
     "JCComp.WOk"
-   ]
+   ],
+   "grades": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME"
   },
   {
    "id": "MF-02",
@@ -719,7 +836,12 @@
    "refs": [
     "JCComp.rspec",
     "JCComp.interp"
-   ]
+   ],
+   "grades": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME"
   },
   {
    "id": "MF-03",
@@ -730,7 +852,12 @@
     "JCComp.cons_only",
     "JCComp.consumption_not_enough"
    ],
-   "note": "单独不够"
+   "note": "单独不够",
+   "grades": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME"
   },
   {
    "id": "MF-04",
@@ -740,7 +867,12 @@
    "refs": [
     "JCComp.key",
     "JCComp.dsl_keyed"
-   ]
+   ],
+   "grades": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME"
   },
   {
    "id": "XF-01",
@@ -947,6 +1079,1467 @@
     "JCComp.if2_open"
    ],
    "limit": "T2 形式不可靠；可靠规则在合并处只能未决"
+  },
+  {
+   "candidate": "T1",
+   "item": "读方起点与终点（nginx）",
+   "source": [
+    "NGX-R"
+   ],
+   "status": "CONDITIONAL",
+   "refs": [
+    "JCNgx.ngx_t1",
+    "JCNgx.ngx_cuts"
+   ],
+   "limit": "到 IStep 为机器证明；C 到 IStep 为人工审查",
+   "condition": "到 IStep 为机器证明；C 到 IStep 为人工审查"
+  },
+  {
+   "candidate": "T1",
+   "item": "组合，定界字节键（nginx）",
+   "source": [
+    "NGX-R"
+   ],
+   "status": "REFUTED",
+   "refs": [
+    "JCNgx.ngx_needs_field"
+   ],
+   "limit": "—"
+  }
+ ],
+ "interface_version": "jdc-if/1",
+ "interface_deps": {
+  "P": [],
+  "compose": [
+   "P"
+  ],
+  "alpha": [
+   "compose"
+  ],
+  "K": [
+   "compose",
+   "evidence"
+  ],
+  "V": [
+   "alpha",
+   "K"
+  ]
+ },
+ "grades": [
+  {
+   "id": "G-SPEC",
+   "name": "规范依据",
+   "eval": [
+    "I-NORMATIVE",
+    "I-EXISTENTIAL"
+   ],
+   "exact": false,
+   "upper": "CONDITIONAL",
+   "lower": false,
+   "note": "只说符合规范的组件可以或必须怎样；用作上界要另加实现符合规范的前提；不能作下界（EVAL57 的 S4）"
+  },
+  {
+   "id": "G-IMPL",
+   "name": "实现符合性证明",
+   "eval": [
+    "I-FORMAL"
+   ],
+   "exact": "CONDITIONAL",
+   "upper": "CONDITIONAL",
+   "lower": "CONDITIONAL",
+   "note": "在已证明的层次上精确；带环境条件、表示条件与未证明的层次；按方向分别登记（JDC-F08）：soundness 具体行为都为模型允许，completeness 模型行为都有具体依据，preservation 性质沿对应保持到具体一侧，reflection 性质从具体一侧反映回模型，exact 该层双向对应"
+  },
+  {
+   "id": "G-OBS",
+   "name": "独立观察",
+   "eval": [
+    "I-INSTANCE"
+   ],
+   "exact": false,
+   "upper": false,
+   "lower": true,
+   "note": "只说观察到的输入上发生了什么；有限次观察不能排除行为"
+  },
+  {
+   "id": "G-SAME",
+   "name": "同源陈述",
+   "eval": [],
+   "exact": false,
+   "upper": false,
+   "lower": false,
+   "note": "与待解释的结论同源，不能作解释的前提"
+  },
+  {
+   "id": "G-ASSUME",
+   "name": "假设",
+   "eval": [],
+   "exact": false,
+   "upper": false,
+   "lower": false,
+   "note": "只能标明后使用，依赖它的判定是条件结论"
+  }
+ ],
+ "parameters": [
+  {
+   "id": "PA-01",
+   "candidate": "T1",
+   "parameter": "Fixed n 的 n",
+   "role": "定长读方的报文长度",
+   "needs": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "合成",
+   "scope": "JCComp.rspec",
+   "refs": [
+    "JCComp.rspec",
+    "CO-01"
+   ]
+  },
+  {
+   "id": "PA-02",
+   "candidate": "T1",
+   "parameter": "Delim b 的 b",
+   "role": "定界字节",
+   "needs": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "合成",
+   "scope": "JCComp.rspec",
+   "refs": [
+    "JCComp.rspec",
+    "CO-01"
+   ]
+  },
+  {
+   "id": "PA-03",
+   "candidate": "T1",
+   "parameter": "Cut n 的 n",
+   "role": "读出部分后关闭",
+   "needs": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "合成",
+   "scope": "JCComp.rspec",
+   "refs": [
+    "JCComp.rspec",
+    "CO-01"
+   ]
+  },
+  {
+   "id": "PA-04",
+   "candidate": "T1",
+   "parameter": "键的字节集合 D",
+   "role": "组合所需的写方信息",
+   "needs": [
+    "G-IMPL"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "必须覆盖读方看的所有定界字节，否则 KeyedBy 不成立",
+   "scope": "JCComp.dsl_keyed",
+   "refs": [
+    "JCComp.key",
+    "JCComp.dsl_keyed",
+    "CO-01"
+   ]
+  },
+  {
+   "id": "PA-05",
+   "candidate": "T0",
+   "parameter": "每个读方的报文终点（Exact）",
+   "role": "T0 的判定对 Q-END 正确的前提",
+   "needs": [
+    "G-IMPL"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "RO-01",
+   "scope": "JDProfile.Exact",
+   "refs": [
+    "JDProfile.Exact",
+    "RO-01"
+   ]
+  },
+  {
+   "id": "PA-06",
+   "candidate": "T0",
+   "parameter": "nginx 的环境与表示条件",
+   "role": "IV 的符合性证明的前提",
+   "needs": [
+    "G-IMPL"
+   ],
+   "current": "G-IMPL",
+   "status": "CONDITIONAL",
+   "condition": "N8f3 为假设，N8f4、N8f5 为人工审查，调用循环属 IV-II-C",
+   "uncertainty": "见 docs/iv-v6.md（PR 531）",
+   "scope": "nginx 1.31.10 的五个局部决策",
+   "refs": [
+    "docs/iv-v5.md"
+   ]
+  },
+  {
+   "id": "PA-07",
+   "candidate": "T2",
+   "parameter": "下界 lo 与上界 hi",
+   "role": "系统知识",
+   "needs": [
+    "G-OBS",
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "CO-02",
+   "scope": "JCBound.Fits",
+   "refs": [
+    "JCBound.Fits",
+    "CO-02"
+   ]
+  },
+  {
+   "id": "PA-08",
+   "candidate": "T1",
+   "parameter": "单独的 LF 的读法（LfEnd、LfReject、LfSp）",
+   "role": "读方怎样分行，决定头部在哪里结束",
+   "needs": [
+    "G-SPEC",
+    "G-IMPL"
+   ],
+   "current": "G-SPEC",
+   "status": "CONDITIONAL",
+   "condition": "取值空间出自 RFC 9112 §2.2 与 RFC 9110 §5.5；nginx 取 LfEnd 只在模型层证明（JCLf.lf_agrees）；LfSp 没有已知实现",
+   "uncertainty": "每个实现取哪个值要逐个确认",
+   "scope": "JCLf.lf_read",
+   "refs": [
+    "JCLf.lf_read",
+    "JCLf.lf_agrees",
+    "JCLf.lf_not_faithful",
+    "CO-11"
+   ],
+   "note": "CO-11 的限定模型内结果；不改变 T1 或 DS-04 的准入状态"
+  }
+ ],
+ "readiness": {
+  "dimensions": [
+   "组件描述是否有独立来源",
+   "参数是否有独立依据",
+   "是否存在机制到观察的推导",
+   "组合所需事实是否可获得",
+   "是否避免直接编码答案",
+   "是否支持不完整知识",
+   "判定是否对应独立标准",
+   "是否具备独立评价资格"
+  ],
+  "cells": {
+   "T0": [
+    {
+     "math": "PROVED：Profile v3 有组件层（P3Core.SP、P3Embed.HP3）",
+     "evidence": "CONDITIONAL：nginx 的五个局部决策有实现符合性证明（G-IMPL，PR 531）；其他组件没有",
+     "assumptions": "环境 N8f3；内存 N8f4；调用循环 IV-II-C；二进制到 C",
+     "scope": "nginx 1.31.10 作为读方"
+    },
+    {
+     "math": "OPEN",
+     "evidence": "OPEN：每个读方的 Exact 没有依据（PA-05）",
+     "assumptions": "RO-01",
+     "scope": "Q-END"
+    },
+    {
+     "math": "CONDITIONAL：Profile 到 obs_pair 有定义；读方报文终点只在 Exact 上",
+     "evidence": "OPEN",
+     "assumptions": "RO-01",
+     "scope": "CReach / Exact"
+    },
+    {
+     "math": "PROVED：T0 保留字节，满足组合下界（JCComp.comp_writer_bound）",
+     "evidence": "OPEN：写方一侧没有实现证明",
+     "assumptions": "—",
+     "scope": "D1 合成语义"
+    },
+    {
+     "math": "NOT_APPLICABLE",
+     "evidence": "REFUTED：EVAL-FINAL 的 14 条推导前提 0 条确认独立，9 条同源",
+     "assumptions": "—",
+     "scope": "第一阶段 46 个现象"
+    },
+    {
+     "math": "CONDITIONAL：精化只给上界",
+     "evidence": "—",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "CONDITIONAL：SD 对 Q-CROSS 在 Exact 上正确（JCCompare.t0_cross），对 Q-END 不正确",
+     "evidence": "OPEN：SD 独立一致率无定义（EVAL-FINAL）",
+     "assumptions": "—",
+     "scope": "D1"
+    },
+    {
+     "math": "—",
+     "evidence": "否：L4 0/46；RQ-09、RQ-12、RQ-13 未满足",
+     "assumptions": "—",
+     "scope": "—"
+    }
+   ],
+   "T1": [
+    {
+     "math": "CONDITIONAL：合成语言 rspec，另有任意流式读者的形式 JCNgx.desc_of",
+     "evidence": "CONDITIONAL：nginx 读方到 IStep 为 G-IMPL（JCNgx.ngx_t1 与 bridge 的 c_req_refines），C 到 IStep 为人工审查",
+     "assumptions": "LocalContracts；PCNgxConn.Env；N5、N6、N7、N13 人工审查",
+     "scope": "nginx 作为读方，可转发的请求流"
+    },
+    {
+     "math": "OPEN",
+     "evidence": "OPEN：PA-01–PA-04 都是合成的",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "PROVED：JCComp.t1_derived；JCReady.faithful_enough、JCReady.faithful_needed；nginx 模型上 JCNgx.ngx_t1",
+     "evidence": "CONDITIONAL：同上",
+     "assumptions": "同上",
+     "scope": "D1；nginx 模型"
+    },
+    {
+     "math": "CONDITIONAL：读方受限时键充分（JCComp.keyed_comp）；nginx 不满足定界字节键（JCNgx.ngx_needs_field）；nginx 到 nginx 的系统在模型上不违反（JCIndep.fwd_safe）",
+     "evidence": "CONDITIONAL：读方到 IStep；写方的请求序列化到 C 有机器证据，socket 写出为人工审查",
+     "assumptions": "qw_ok_dev；请求序列化非空",
+     "scope": "nginx 到 nginx，正常转发"
+    },
+    {
+     "math": "CONDITIONAL：六项独立性中前三项有证据",
+     "evidence": "OPEN：事实来源、参数选择、评价数据",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "NOT_APPLICABLE：要叠加 T2",
+     "evidence": "—",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "PROVED：t1_cross、t1_end 判定 D1 的目标",
+     "evidence": "OPEN：D1 的目标与历史判断的对应未评价",
+     "assumptions": "—",
+     "scope": "D1"
+    },
+    {
+     "math": "—",
+     "evidence": "否：写方一侧没有组件事实；没有独立材料",
+     "assumptions": "—",
+     "scope": "—"
+    }
+   ],
+   "T2": [
+    {
+     "math": "NOT_APPLICABLE：沿用下层候选",
+     "evidence": "—",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "OPEN",
+     "evidence": "OPEN：PA-07",
+     "assumptions": "CO-02",
+     "scope": "—"
+    },
+    {
+     "math": "NOT_APPLICABLE",
+     "evidence": "—",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "OPEN：上下界的组合规则（CO-03）",
+     "evidence": "OPEN",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "CONDITIONAL：下界取全部可能系统的交（JCReady.epist_sound）；取并会不可靠（JCReady.union_lo_unsound）",
+     "evidence": "OPEN：依据可能同源（CO-02）",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "PROVED：JCBound.t2_sound、JCBound.judge_ne_best、JCReady.epist_sound",
+     "evidence": "OPEN",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "NOT_APPLICABLE：沿用下层候选",
+     "evidence": "—",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "—",
+     "evidence": "否：没有上下界的依据",
+     "assumptions": "—",
+     "scope": "—"
+    }
+   ]
+  },
+  "verdict": {
+   "T0": "NO",
+   "T1": "NO",
+   "T2": "NO"
+  },
+  "blocking": {
+   "T0": [
+    "CO-04",
+    "PA-05"
+   ],
+   "T1": [
+    "CO-04",
+    "CO-08",
+    "CO-12",
+    "CO-13"
+   ],
+   "T2": [
+    "CO-02",
+    "CO-04"
+   ]
+  },
+  "objects": [
+   {
+    "id": "T1",
+    "what": "通用观察与组件框架",
+    "verdict": "NO",
+    "note": "DS-04 的限定域结果不升级 T1 的准入状态（JDC-F14）"
+   },
+   {
+    "id": "DS-02",
+    "what": "nginx 解析模型的完整适配",
+    "status": "CONDITIONAL",
+    "condition": "全部输入；模型层，C 到 IStep 为人工审查",
+    "refs": [
+     "JCNgx.ngx_t1"
+    ]
+   },
+   {
+    "id": "DS-04",
+    "what": "独立的长度字段读方",
+    "status": "CONDITIONAL",
+    "condition": "研究子域 DOM-N；nginx 不提前应答并关闭",
+    "refs": [
+     "JCLenNgx.len_agrees",
+     "JCLenNgx.len_t1"
+    ]
+   },
+   {
+    "id": "DS-05",
+    "what": "DS-04 加单独 LF 参数（CO-11，已停止）",
+    "status": "CONDITIONAL",
+    "condition": "研究子域 DOM-LN；限定的模型内结果，不改变准入状态",
+    "refs": [
+     "JCLf.lf_agrees"
+    ]
+   }
+  ]
+ },
+ "components": [
+  {
+   "id": "NGX-R",
+   "candidate": "T1",
+   "component": "nginx 作为读方",
+   "description": "JCNgx.desc_of (NgxNgx.ngx_mr lim early)",
+   "chain": [
+    {
+     "layer": "T1 判定 ⇐ 描述忠实",
+     "status": "PROVED",
+     "refs": [
+      "JCNgx.ngx_t1"
+     ],
+     "directions": [
+      "exact"
+     ]
+    },
+    {
+     "layer": "T1 切分 = mstream 切分",
+     "status": "PROVED",
+     "refs": [
+      "JCNgx.ngx_cuts",
+      "JCNgx.ngx_shrinks"
+     ],
+     "directions": [
+      "exact"
+     ]
+    },
+    {
+     "layer": "ngx_mr 与 ngx_full_mr_close 同一描述",
+     "status": "PROVED",
+     "refs": [
+      "JCNgx.ngx_close_same"
+     ],
+     "directions": [
+      "exact"
+     ]
+    },
+    {
+     "layer": "IStep 决策 c_req = ngx_full_mr_close",
+     "status": "PROVED",
+     "refs": [
+      "implementations/nginx/bridge/ImplDecide.v"
+     ],
+     "directions": [
+      "exact"
+     ]
+    },
+    {
+     "layer": "调用者与整条连接的边界 = ngx_req",
+     "status": "CONDITIONAL",
+     "condition": "LocalContracts；PCNgxConn.Env",
+     "refs": [
+      "implementations/nginx/bridge/PCNgxFinal.v",
+      "implementations/nginx/bridge/PCNgxConn.v"
+     ],
+     "directions": [
+      "soundness"
+     ]
+    },
+    {
+     "layer": "五个局部合同取自 C",
+     "status": "CONDITIONAL",
+     "condition": "PR 531 未合并；RunTable；N8h、N8f4、N8i4、N8i6 人工审查；N8d3、N8f3 假设",
+     "refs": [
+      "docs/iv-v5.md"
+     ],
+     "directions": [
+      "soundness"
+     ]
+    },
+    {
+     "layer": "C 调用循环、正文过滤器、recv 对应 IStep",
+     "status": "OPEN",
+     "refs": [
+      "CO-08"
+     ],
+     "note": "人工审查 N5、N6、N7、N13，没有机器定理",
+     "directions": []
+    },
+    {
+     "layer": "二进制对应 C",
+     "status": "OPEN",
+     "refs": [
+      "CO-08"
+     ],
+     "directions": []
+    }
+   ],
+   "transfers": {
+    "No（不能发生）": "沿 soundness 保持到 IStep：IStep 的每个有输出的决策都为模型允许，模型上不违反则 IStep 上不违反（preservation，条件同链条）",
+    "Yes（能发生）": "不传递：链条中没有 completeness，模型上的违反不说明实现会产生它"
+   }
+  },
+  {
+   "id": "NGX-W",
+   "candidate": "T1",
+   "component": "nginx 作为写方（转发）",
+   "description": "JCIndep.ngx_writer ws",
+   "chain": [
+    {
+     "layer": "T1 写方 = 每个转发请求一段",
+     "status": "PROVED",
+     "directions": [
+      "exact"
+     ],
+     "refs": [
+      "JCIndep.ngx_writer"
+     ]
+    },
+    {
+     "layer": "nginx 对符合 qw_ok_dev 的请求逐个准确读取",
+     "status": "PROVED",
+     "directions": [
+      "exact"
+     ],
+     "refs": [
+      "JCIndep.fwd_safe"
+     ]
+    },
+    {
+     "layer": "C 的请求序列化写出 qw_bytes 形式的字节（字段值为 sp_values）",
+     "status": "CONDITIONAL",
+     "directions": [
+      "soundness"
+     ],
+     "condition": "默认配置（proxy_pass 不带 URI、默认请求头脚本与隐藏头、proxy_request_buffering on）；hostv 非空；正文长度小于 10^64；VST 合同读作执行为部分正确性（N8h）；与 ngx_writer 的字节差在字段值前的一个空格",
+     "refs": [
+      "implementations/nginx/bridge/BridgeProxyRequest.v"
+     ]
+    },
+    {
+     "layer": "upstream 把 buf 链写到 socket",
+     "status": "OPEN",
+     "directions": [],
+     "refs": [
+      "CO-09"
+     ],
+     "note": "人工审查 N7，没有 VST 证明"
+    }
+   ]
+  }
+ ],
+ "directions": [
+  "soundness",
+  "completeness",
+  "preservation",
+  "reflection",
+  "exact"
+ ],
+ "descriptions": [
+  {
+   "id": "DS-01",
+   "kind": "有限描述语言",
+   "what": "JCComp.rspec 的读方",
+   "roots": [
+    "JCComp.interp",
+    "JCComp.run"
+   ],
+   "definitions": 11,
+   "modules": [
+    "Bytes",
+    "JCComp"
+   ],
+   "nondegeneracy": "行为摘要",
+   "refs": [
+    "JCComp.dsl_valid"
+   ]
+  },
+  {
+   "id": "DS-02",
+   "kind": "外部语义适配",
+   "what": "desc_of 作用于 nginx 解析模型",
+   "roots": [
+    "JCNgx.desc_of",
+    "NgxNgx.ngx_mr",
+    "JCComp.run"
+   ],
+   "definitions": 176,
+   "modules": [
+    "Abnf",
+    "Bytes",
+    "CompStream",
+    "Deviation",
+    "JCComp",
+    "JCNgx",
+    "NgxChunked",
+    "NgxHeaders",
+    "NgxNgx",
+    "NgxReq",
+    "NgxReqLine",
+    "Spec"
+   ],
+   "nondegeneracy": "直接语义包装",
+   "refs": [
+    "JCNgx.ngx_t1"
+   ]
+  },
+  {
+   "id": "DS-03",
+   "kind": "外部语义适配",
+   "what": "nginx 转发写出作为 T1 写方",
+   "roots": [
+    "JCComp.sys",
+    "JCIndep.ngx_writer"
+   ],
+   "definitions": 35,
+   "modules": [
+    "Bytes",
+    "FwdSer",
+    "H1Ser",
+    "JCComp",
+    "JCIndep",
+    "JDDomain",
+    "JDProfile",
+    "ReqFwd",
+    "Spec"
+   ],
+   "nondegeneracy": "直接语义包装",
+   "refs": [
+    "JCIndep.fwd_safe"
+   ]
+  },
+  {
+   "id": "DS-04",
+   "kind": "规范读方",
+   "what": "按 RFC 9112 报文长度规则写成的长度字段读方，不含任何实现模型",
+   "roots": [
+    "JCLen.len_read",
+    "JCComp.run"
+   ],
+   "definitions": 25,
+   "modules": [
+    "Bytes",
+    "JCComp",
+    "JCLen"
+   ],
+   "nondegeneracy": "性质充分抽象",
+   "scope": "正常请求流（JCLen.Normal）；类外不忠实（JCLenNgx.len_not_faithful）",
+   "refs": [
+    "JCLen.len_valid",
+    "JCLenNgx.len_agrees",
+    "JCLenNgx.len_not_faithful"
+   ]
+  },
+  {
+   "id": "DS-05",
+   "kind": "规范读方",
+   "what": "DS-04 加上单独 LF 的三种 RFC 读法（参数 PA-08）",
+   "roots": [
+    "JCLf.lf_read",
+    "JCComp.run"
+   ],
+   "definitions": 34,
+   "modules": [
+    "Bytes",
+    "JCComp",
+    "JCLen",
+    "JCLf"
+   ],
+   "nondegeneracy": "性质充分抽象",
+   "scope": "取 LfEnd 时：每行以 CRLF 或单独 LF 结尾的正常请求流（JCLf.LNormal）",
+   "refs": [
+    "JCLf.lf_valid",
+    "JCLf.lf_agrees",
+    "JCLf.lf_not_faithful"
+   ]
+  }
+ ],
+ "nondegeneracy": [
+  "直接语义包装",
+  "行为摘要",
+  "性质充分抽象",
+  "完整模拟"
+ ],
+ "questions": [
+  {
+   "q": "T1 是否减少了最终判定所需的信息",
+   "status": "PROVED",
+   "condition": "两侧分开观察的候选类",
+   "refs": [
+    "JCLocal.t1_least"
+   ]
+  },
+  {
+   "q": "T1 是否减少了组件建模所需的信息",
+   "status": "CONDITIONAL",
+   "refs": [
+    "JCLenNgx.len_agrees",
+    "JCIndep.faithful_reads_field"
+   ],
+   "note": "下界：与 nginx 模型忠实的描述必须区分只差 Content-Length 一位数字的两个输入（具体输入对，不是一般的字段处理复杂度下界）；规模比较见 parts",
+   "condition": "正常请求类 JCLen.Normal；nginx 不提前应答并关闭",
+   "parts": [
+    {
+     "q": "是否存在定义依赖更少的独立描述",
+     "status": "CONDITIONAL",
+     "condition": "研究子域 DOM-N（JCLen.Normal）",
+     "refs": [
+      "JCLenNgx.len_agrees",
+      "JCLen.len_read"
+     ],
+     "note": "DS-04 25 个定义，DS-02 176 个，适用域不同"
+    },
+    {
+     "q": "是否存在适用域相同、定义依赖更少的描述",
+     "status": "OPEN",
+     "refs": [
+      "CO-13"
+     ]
+    },
+    {
+     "q": "是否减少组件行为所需的语义信息",
+     "status": "OPEN",
+     "refs": [
+      "CO-14"
+     ]
+    },
+    {
+     "q": "是否减少组件建模的人力或证明成本",
+     "status": "OPEN",
+     "refs": [
+      "CO-14"
+     ],
+     "note": "CO-10 的一致性证明仍经由完整解析模型"
+    }
+   ]
+  },
+  {
+   "q": "T1 是否减少了实现符合性证明成本",
+   "status": "OPEN",
+   "refs": [
+    "CO-11",
+    "JCIndep.faithful_not_sim",
+    "JCLenNgx.ngx_normal"
+   ],
+   "note": "本例没有正面证据：一致性证明仍经由完整解析模型，工作量是增加的，证出的是记录相同"
+  },
+  {
+   "q": "T1 是否能与完整实现语义解耦",
+   "status": "CONDITIONAL",
+   "refs": [
+    "JCLenNgx.len_t1",
+    "JCLenNgx.len_not_faithful"
+   ],
+   "note": "读方描述的定义闭包不含 nginx；类外的分歧还没有描述",
+   "condition": "正常请求类 JCLen.Normal；nginx 不提前应答并关闭"
+  },
+  {
+   "q": "T1 是否具有优于 T0 的现实解释证据",
+   "status": "OPEN",
+   "refs": [
+    "CO-04"
+   ],
+   "note": "两者都没有独立评价"
+  }
+ ],
+ "domains": [
+  {
+   "id": "DOM-D1",
+   "what": "D1：一个写方一个读方、单跳、顺序读取的合成执行",
+   "kind": "共同研究域",
+   "frozen": true,
+   "refs": [
+    "theories/JDDomain.v"
+   ]
+  },
+  {
+   "id": "DOM-N",
+   "what": "JCLen.Normal 组成的请求流",
+   "kind": "候选适用域",
+   "parent": "DOM-D1",
+   "definitions": 39,
+   "decidable": "OPEN",
+   "refs": [
+    "JCLen.Normal",
+    "CO-16"
+   ],
+   "restrictions": [
+    {
+     "item": "方法是非空大写字母",
+     "source": "证明便利",
+     "knowing_nginx": true,
+     "reason": "RFC 的 method 是 token，更宽；按 nginx 的 method_char 取交"
+    },
+    {
+     "item": "方法不是 CONNECT 或 TRACE",
+     "source": "候选适用",
+     "knowing_nginx": true,
+     "reason": "nginx 拒绝这两个方法；CONNECT 的目标形式不同"
+    },
+    {
+     "item": "目标以 / 开头、可见 ASCII",
+     "source": "证明便利",
+     "knowing_nginx": true,
+     "reason": "只取 origin-form；字节类按 nginx 的 URI 状态取"
+    },
+    {
+     "item": "版本 HTTP/1.1",
+     "source": "证明便利",
+     "knowing_nginx": false,
+     "reason": "只证一种版本"
+    },
+    {
+     "item": "字段名为字母、数字、-",
+     "source": "证明便利",
+     "knowing_nginx": true,
+     "reason": "RFC 的 token 更宽；nginx 对其他名字另有处理"
+    },
+    {
+     "item": "字段值为可见 ASCII、SP、HTAB，两端可见",
+     "source": "证明便利",
+     "knowing_nginx": false,
+     "reason": "排除 obs-text；两端去空白是 RFC 的读法"
+    },
+    {
+     "item": "恰好一个 Host",
+     "source": "规范",
+     "knowing_nginx": false,
+     "reason": "RFC 9112 §3.2：HTTP/1.1 请求必须恰好有一个 Host"
+    },
+    {
+     "item": "Host 为点分标签，端口至多四位",
+     "source": "证明便利",
+     "knowing_nginx": true,
+     "reason": "避开 nginx validate_host 的端口溢出与 IPv6 分支"
+    },
+    {
+     "item": "没有 Transfer-Encoding",
+     "source": "候选适用",
+     "knowing_nginx": false,
+     "reason": "DS-04 不读 chunked"
+    },
+    {
+     "item": "Content-Length 至多一个，等于正文长度",
+     "source": "规范",
+     "knowing_nginx": false,
+     "reason": "RFC 9112 §6.3 的报文长度"
+    },
+    {
+     "item": "正文短于 2^63 字节",
+     "source": "证明便利",
+     "knowing_nginx": true,
+     "reason": "nginx 的 max_off"
+    },
+    {
+     "item": "Connection 至多一个，值为 close 或 keep-alive",
+     "source": "候选适用",
+     "knowing_nginx": true,
+     "reason": "nginx 按子串找 close，与 DS-04 的整值比较在列表值上不同"
+    },
+    {
+     "item": "13 个字段名各至多一次",
+     "source": "候选适用",
+     "knowing_nginx": true,
+     "reason": "名单取 nginx 的 unique_names 加 host、connection"
+    },
+    {
+     "item": "nginx 不提前应答并关闭（Kept）",
+     "source": "环境前提",
+     "knowing_nginx": true,
+     "reason": "取决于服务器的处理结果，不是请求字节"
+    }
+   ],
+   "selection_independence": "弱：14 项限制中 9 项是在知道 nginx 行为的情况下选的",
+   "outside": "OPEN：域外材料没有统计（CO-16）；DOM-N 不取代 DOM-D1，D1 上的结论与分母不变"
+  },
+  {
+   "id": "DOM-LN",
+   "what": "JCLf.LNormal：DOM-N 的请求，每行以 CRLF 或单独 LF 结尾",
+   "kind": "候选适用域",
+   "parent": "DOM-D1",
+   "decidable": "OPEN",
+   "refs": [
+    "JCLf.LNormal"
+   ],
+   "restrictions": [
+    {
+     "item": "每行以 CRLF 或单独 LF 结尾",
+     "source": "规范",
+     "knowing_nginx": false,
+     "reason": "RFC 9112 §2.2 允许把单独的 LF 当行尾"
+    }
+   ],
+   "selection_independence": "同 DOM-N",
+   "outside": "同 DOM-N"
+  }
+ ],
+ "domain_sources": [
+  "规范",
+  "证明便利",
+  "候选适用",
+  "环境前提"
+ ],
+ "representability": [
+  {
+   "item": "完整读取记录",
+   "status": "REFUTED",
+   "refs": [
+    "JCIndep.rdesc_not_universal"
+   ]
+  },
+  {
+   "item": "起止观察（marks）",
+   "status": "REFUTED",
+   "refs": [
+    "JCContract.marks_not_universal"
+   ]
+  },
+  {
+   "item": "Q-CROSS 判定",
+   "status": "OPEN",
+   "refs": [
+    "CO-15"
+   ]
+  },
+  {
+   "item": "Q-END 判定",
+   "status": "OPEN",
+   "refs": [
+    "CO-15",
+    "JCReady.faithful_needed"
+   ],
+   "note": "faithful_needed 只覆盖没有报文结束在输入末尾的情形；odd_real 的记录不在其中"
+  },
+  {
+   "item": "两个目标联合",
+   "status": "OPEN",
+   "refs": [
+    "CO-15"
+   ]
+  }
+ ],
+ "contract": {
+  "version": "jdc-contract/1",
+  "doc": "docs/jdc-contract-v1.md",
+  "fields": [
+   {
+    "id": "C1",
+    "name": "组件描述",
+    "need": "形式不限；登记定义闭包或等价的规模度量"
+   },
+   {
+    "id": "C2",
+    "name": "观察空间",
+    "need": "观察是什么、由谁给出"
+   },
+   {
+    "id": "C3",
+    "name": "组合方法",
+    "need": "组件描述怎样得到系统观察"
+   },
+   {
+    "id": "C4",
+    "name": "安全定义",
+    "need": "目标的定义；若不是 Q-CROSS、Q-END，给出对应或说明不对应"
+   },
+   {
+    "id": "C5",
+    "name": "研究域与适用域",
+    "need": "在 DOM-D1 上还是子域上；子域逐项登记限制的来源"
+   },
+   {
+    "id": "C6",
+    "name": "参数",
+    "need": "每个非通用参数的取值来源与证据等级"
+   },
+   {
+    "id": "C7",
+    "name": "复杂度",
+    "need": "六个维度，未知的写 OPEN"
+   },
+   {
+    "id": "C8",
+    "name": "解释接口",
+    "need": "按 explanation_interface 给出输出"
+   },
+   {
+    "id": "C9",
+    "name": "独立性",
+    "need": "五类独立性各自的状态"
+   },
+   {
+    "id": "C10",
+    "name": "已知限制",
+    "need": "已证明的反例与不可表示结果"
+   }
+  ]
+ },
+ "complexity_dims": [
+  "描述",
+  "观察",
+  "组合",
+  "域识别",
+  "判定",
+  "证明"
+ ],
+ "comparison_relations": [
+  {
+   "id": "严格优势",
+   "rule": "共同研究域上，每个维度都已知，没有劣于对方的维度，至少一个优于",
+   "refs": [
+    "JCContract.verdict_stable"
+   ]
+  },
+  {
+   "id": "条件优势",
+   "rule": "只在子域上或附加条件下满足严格优势；条件随结论登记",
+   "refs": [
+    "JCContract.verdict_stable"
+   ]
+  },
+  {
+   "id": "不可比较",
+   "rule": "已知维度中双方各有优于对方的；补充证据不会改变",
+   "refs": [
+    "JCContract.verdict_stable"
+   ]
+  },
+  {
+   "id": "证据不足",
+   "rule": "有未知维度，已知维度没有双向优劣；不能判为任何一方的缺陷",
+   "refs": [
+    "JCContract.insufficient_open",
+    "JCContract.insufficient_not_defect"
+   ]
+  }
+ ],
+ "explanation_interface": {
+  "input": [
+   "案例的字节与组件身份",
+   "带证据等级的机制事实"
+  ],
+  "output": [
+   "判断：能发生、不能发生或未决",
+   "用到的事实及其证据等级",
+   "适用域",
+   "与独立结论比对的项目"
+  ],
+  "not_required": [
+   "SD 谓词",
+   "Profile 对象",
+   "T0、T1、T2 的类型"
+  ]
+ },
+ "independence_kinds": [
+  "定义",
+  "参数",
+  "研究域",
+  "机制事实",
+  "评价数据"
+ ],
+ "submissions": [
+  {
+   "id": "T0",
+   "level": "执行观察层",
+   "fields": {
+    "C1": "Profile v3 的组件层（P3Core.SP）",
+    "C2": "obs_pair",
+    "C3": "Profile 读方与写方的组合",
+    "C4": "SD 谓词；对 Q-CROSS 在 Exact 上正确，对 Q-END 不正确",
+    "C5": "DOM-D1；读方报文终点只在 Exact 上",
+    "C6": "PA-05、PA-06",
+    "C7": "见 complexity",
+    "C8": "OPEN：SD 输出未按接口登记",
+    "C9": "见 independence",
+    "C10": "JCCompare.t0_not_end"
+   },
+   "complexity": {
+    "描述": "OPEN",
+    "观察": "候选登记的定义数",
+    "组合": "OPEN",
+    "域识别": "不需要（全域）",
+    "判定": "OPEN",
+    "证明": "OPEN"
+   },
+   "independence": {
+    "定义": {
+     "status": "REFUTED",
+     "refs": [
+      "CO-04"
+     ]
+    },
+    "参数": {
+     "status": "OPEN",
+     "refs": [
+      "CO-04"
+     ]
+    },
+    "研究域": {
+     "status": "NOT_APPLICABLE",
+     "refs": [
+      "JCCompare.t0_cross"
+     ]
+    },
+    "机制事实": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCNgx.ngx_t1"
+     ],
+     "condition": "nginx 一侧有实现证明"
+    },
+    "评价数据": {
+     "status": "REFUTED",
+     "refs": [
+      "CO-04"
+     ]
+    }
+   }
+  },
+  {
+   "id": "T1",
+   "level": "执行观察层",
+   "fields": {
+    "C1": "JCComp.rdesc 与写方分段",
+    "C2": "JCLocal.t1_obs",
+    "C3": "JCComp.sys",
+    "C4": "Q-CROSS、Q-END（JCLocal.t1_exact）",
+    "C5": "DOM-D1",
+    "C6": "PA-01–PA-04",
+    "C7": "见 complexity",
+    "C8": "OPEN",
+    "C9": "见 independence",
+    "C10": "JCIndep.rdesc_not_universal、JCContract.marks_not_universal"
+   },
+   "complexity": {
+    "描述": "合成读方 11；nginx 适配 176",
+    "观察": "两侧观察中接近最小（JCLocal.t1_least）",
+    "组合": "读方不受限时写方须单射（JCComp.comp_writer_bound）",
+    "域识别": "不需要（全域）",
+    "判定": "布尔函数（JCLocal.t1_exact）",
+    "证明": "OPEN（CO-14）"
+   },
+   "independence": {
+    "定义": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCComp.t1_derived"
+     ],
+     "condition": "观察由两份描述推出"
+    },
+    "参数": {
+     "status": "OPEN",
+     "refs": [
+      "CO-04"
+     ]
+    },
+    "研究域": {
+     "status": "NOT_APPLICABLE",
+     "refs": [
+      "JCLocal.t1_least"
+     ]
+    },
+    "机制事实": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCNgx.ngx_t1"
+     ],
+     "condition": "nginx 读方在模型层"
+    },
+    "评价数据": {
+     "status": "OPEN",
+     "refs": [
+      "CO-04"
+     ]
+    }
+   }
+  },
+  {
+   "id": "DS-04",
+   "level": "T1 的组件描述实例",
+   "instance_of": "T1",
+   "fields": {
+    "C1": "JCLen.len_read（25 个定义）",
+    "C2": "同 T1",
+    "C3": "同 T1",
+    "C4": "同 T1",
+    "C5": "DOM-N",
+    "C6": "无非通用参数",
+    "C7": "见 complexity",
+    "C8": "OPEN",
+    "C9": "见 independence",
+    "C10": "JCLenNgx.len_not_faithful、JCLenNgx.len_no_chunked"
+   },
+   "complexity": {
+    "描述": "25",
+    "观察": "同 T1",
+    "组合": "同 T1",
+    "域识别": "JCLen.Normal 39 个定义；判定程序未写（CO-16）",
+    "判定": "同 T1",
+    "证明": "一致性证明经由完整解析模型（CO-14）"
+   },
+   "independence": {
+    "定义": {
+     "status": "PROVED",
+     "refs": [
+      "JCLen.len_read"
+     ]
+    },
+    "参数": {
+     "status": "NOT_APPLICABLE",
+     "refs": [
+      "JCLen.len_read"
+     ]
+    },
+    "研究域": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "CO-16"
+     ],
+     "condition": "14 项限制中 9 项知道 nginx 行为"
+    },
+    "机制事实": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCLenNgx.ngx_normal"
+     ],
+     "condition": "nginx 模型"
+    },
+    "评价数据": {
+     "status": "OPEN",
+     "refs": [
+      "CO-04"
+     ]
+    }
+   }
+  },
+  {
+   "id": "T2",
+   "level": "知识层，叠加在 T0 或 T1 上",
+   "fields": {
+    "C1": "沿用下层候选",
+    "C2": "上下界",
+    "C3": "JCBound.judge_ne",
+    "C4": "三值判定",
+    "C5": "沿用下层",
+    "C6": "PA-07",
+    "C7": "见 complexity",
+    "C8": "OPEN",
+    "C9": "见 independence",
+    "C10": "JCReady.family_finer、JCReady.union_lo_unsound"
+   },
+   "complexity": {
+    "描述": "沿用下层",
+    "观察": "上下界",
+    "组合": "OPEN（CO-03）",
+    "域识别": "沿用下层",
+    "判定": "JCBound.judge_ne",
+    "证明": "OPEN"
+   },
+   "independence": {
+    "定义": {
+     "status": "NOT_APPLICABLE",
+     "refs": [
+      "JCBound.judge_ne_best"
+     ]
+    },
+    "参数": {
+     "status": "OPEN",
+     "refs": [
+      "CO-02"
+     ]
+    },
+    "研究域": {
+     "status": "NOT_APPLICABLE",
+     "refs": [
+      "JCBound.judge_ne_best"
+     ]
+    },
+    "机制事实": {
+     "status": "OPEN",
+     "refs": [
+      "CO-02"
+     ]
+    },
+    "评价数据": {
+     "status": "OPEN",
+     "refs": [
+      "CO-04"
+     ]
+    }
+   }
+  }
+ ],
+ "submission_comparisons": [
+  {
+   "a": "T0",
+   "b": "T1",
+   "domain": "DOM-D1",
+   "relation": "证据不足",
+   "note": "信息序上不可比较（JCCompare.info_inc），解释能力维度未知",
+   "refs": [
+    "JCCompare.info_inc",
+    "CO-04"
+   ]
+  },
+  {
+   "a": "T1",
+   "b": "T2",
+   "domain": "DOM-D1",
+   "relation": "不可比较",
+   "note": "抽象层次不同：T2 叠加在下层候选上，不在同一维度上比较",
+   "refs": [
+    "JCBound.judge_ne_best"
+   ]
+  },
+  {
+   "a": "DS-04",
+   "b": "DS-02",
+   "domain": "DOM-N",
+   "relation": "证据不足",
+   "note": "描述规模 25 对 176 只在 DOM-N 上；DS-02 适用全域；语义信息与证明成本未知（CO-13、CO-14）",
+   "refs": [
+    "JCLenNgx.len_agrees",
+    "CO-13"
+   ]
+  }
+ ],
+ "knowledge": [
+  {
+   "id": "K1",
+   "what": "执行级观察充分性与组件组合充分性存在严格差距",
+   "refs": [
+    "JCComp.comp_gap",
+    "JCComp.comp_writer_bound"
+   ]
+  },
+  {
+   "id": "K2",
+   "what": "在受限候选类内，T1 具有执行级最小充分性",
+   "refs": [
+    "JCLocal.t1_least"
+   ]
+  },
+  {
+   "id": "K3",
+   "what": "只保留消费终点不能一般性恢复报文终点",
+   "refs": [
+    "JCComp.consumption_not_enough"
+   ]
+  },
+  {
+   "id": "K4",
+   "what": "对固定读方足够的信息，对全部合法读方不一定足够",
+   "refs": [
+    "JCComp.keyed_comp",
+    "JCComp.comp_writer_bound"
+   ]
+  },
+  {
+   "id": "K5",
+   "what": "对指定性质忠实可以严格弱于完整行为模拟",
+   "refs": [
+    "JCIndep.faithful_not_sim"
+   ]
+  },
+  {
+   "id": "K6",
+   "what": "单向实现精化不保证双向系统级判断",
+   "refs": [
+    "docs/jd-ii-b-v1.md"
+   ]
+  },
+  {
+   "id": "K7",
+   "what": "系统族转换为上下界可能严格损失可判定信息",
+   "refs": [
+    "JCReady.family_finer"
+   ]
+  },
+  {
+   "id": "K8",
+   "what": "无状态 rdesc 无法精确表示全部合法读取记录，也无法表示全部起止观察",
+   "refs": [
+    "JCIndep.rdesc_not_universal",
+    "JCContract.marks_not_universal"
+   ]
+  },
+  {
+   "id": "K9",
+   "what": "限定正常请求域内存在独立于完整解析器的简化描述",
+   "refs": [
+    "JCLenNgx.len_agrees"
+   ]
+  },
+  {
+   "id": "K10",
+   "what": "当前三个候选均未取得独立现实解释能力的充分证据",
+   "refs": [
+    "CO-04"
+   ]
   }
  ]
 }
