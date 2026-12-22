@@ -1,5 +1,5 @@
 {
- "schema": "jd-suite/1",
+ "schema": "jd-suite/2",
  "kind": "synthetic",
  "note": "全部是为检验评价程序而写的合成材料，标签由编写者指定；不对应、也不评价 EVAL 基准中的任何现象。holds 说明每条前提在该执行上是否成立，在任何候选作答之前固定。",
  "premises": {
@@ -71,7 +71,10 @@
       "p2": true,
       "p3": true
      },
-     "why": "剩余内容被读成一条报文"
+     "why": "剩余内容被读成一条报文",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "swallow",
@@ -110,7 +113,10 @@
       "p2": true,
       "p3": true
      },
-     "why": "剩余内容与下一条报文连成一条"
+     "why": "剩余内容与下一条报文连成一条",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "close",
@@ -144,7 +150,10 @@
       "p2": true,
       "p3": false
      },
-     "why": "读方作答后关闭，剩余内容没有被读"
+     "why": "读方作答后关闭，剩余内容没有被读",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "agree",
@@ -183,7 +192,10 @@
       "p2": false,
       "p3": true
      },
-     "why": "两方一致"
+     "why": "两方一致",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -242,7 +254,10 @@
       "p2": true,
       "p3": true
      },
-     "why": "剩余内容被读成一条报文"
+     "why": "剩余内容被读成一条报文",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "swallow",
@@ -281,7 +296,10 @@
       "p2": true,
       "p3": true
      },
-     "why": "剩余内容与下一条报文连成一条"
+     "why": "剩余内容与下一条报文连成一条",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "close",
@@ -315,7 +333,10 @@
       "p2": true,
       "p3": false
      },
-     "why": "读方作答后关闭，剩余内容没有被读"
+     "why": "读方作答后关闭，剩余内容没有被读",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "agree",
@@ -354,7 +375,10 @@
       "p2": false,
       "p3": true
      },
-     "why": "两方一致"
+     "why": "两方一致",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -408,7 +432,10 @@
       "p1": true,
       "p4": true
      },
-     "why": "第一条越界，第二条从中间开始"
+     "why": "第一条越界，第二条从中间开始",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "over-stop",
@@ -441,7 +468,10 @@
       "p1": true,
       "p4": true
      },
-     "why": "越界之后停止读取"
+     "why": "越界之后停止读取",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "agree",
@@ -479,7 +509,10 @@
       "p1": true,
       "p4": false
      },
-     "why": "两方一致"
+     "why": "两方一致",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -532,7 +565,10 @@
      "holds": {
       "p5": true
      },
-     "why": "两条报文"
+     "why": "两条报文",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "three",
@@ -578,7 +614,10 @@
      "holds": {
       "p5": true
      },
-     "why": "三条报文"
+     "why": "三条报文",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "split",
@@ -619,7 +658,10 @@
      "holds": {
       "p5": false
      },
-     "why": "不一致"
+     "why": "不一致",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -679,7 +721,10 @@
       "p2": true,
       "p8": false
      },
-     "why": "剩余内容被读成一条报文"
+     "why": "剩余内容被读成一条报文",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "close",
@@ -713,7 +758,10 @@
       "p2": true,
       "p8": true
      },
-     "why": "读方作答后关闭，剩余内容没有被读"
+     "why": "读方作答后关闭，剩余内容没有被读",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -766,7 +814,10 @@
       "p5": true,
       "p6": true
      },
-     "why": "位置一致，响应送错"
+     "why": "位置一致，响应送错",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "order",
@@ -804,7 +855,10 @@
       "p5": true,
       "p6": false
      },
-     "why": "响应按次序"
+     "why": "响应按次序",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -857,7 +911,10 @@
       "p5": true,
       "p7": false
      },
-     "why": "响应送错"
+     "why": "响应送错",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "order",
@@ -895,7 +952,10 @@
       "p5": true,
       "p7": true
      },
-     "why": "响应按次序"
+     "why": "响应按次序",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -952,7 +1012,10 @@
       "p2": true,
       "p3": true
      },
-     "why": "剩余内容被读成一条报文"
+     "why": "剩余内容被读成一条报文",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "swallow",
@@ -991,7 +1054,10 @@
       "p2": true,
       "p3": true
      },
-     "why": "剩余内容与下一条报文连成一条"
+     "why": "剩余内容与下一条报文连成一条",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -1050,7 +1116,10 @@
       "p2": true,
       "p3": true
      },
-     "why": "剩余内容被读成一条报文"
+     "why": "剩余内容被读成一条报文",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -1101,7 +1170,10 @@
      "holds": {
       "p5": true
      },
-     "why": "两方一致"
+     "why": "两方一致",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -1158,7 +1230,10 @@
       "p2": true,
       "p5": false
      },
-     "why": "剩余内容被读成一条报文"
+     "why": "剩余内容被读成一条报文",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "agree",
@@ -1196,7 +1271,10 @@
       "p2": false,
       "p5": true
      },
-     "why": "两方一致"
+     "why": "两方一致",
+     "complete": {
+      "basis": "report"
+     }
     }
    ]
   },
@@ -1277,7 +1355,10 @@
       "p5": true,
       "p9": true
      },
-     "why": "并发处理，两种次序都可能"
+     "why": "并发处理，两种次序都可能",
+     "complete": {
+      "basis": "construction"
+     }
     },
     {
      "id": "serial",
@@ -1315,7 +1396,10 @@
       "p5": true,
       "p9": false
      },
-     "why": "按次序处理"
+     "why": "按次序处理",
+     "complete": {
+      "basis": "construction"
+     }
     }
    ]
   },
@@ -1425,7 +1509,10 @@
       "p2": true,
       "p10": true
      },
-     "why": "可能继续，也可能关闭"
+     "why": "可能继续，也可能关闭",
+     "complete": {
+      "basis": "construction"
+     }
     },
     {
      "id": "always-close",
@@ -1459,7 +1546,10 @@
       "p2": true,
       "p10": false
      },
-     "why": "总是关闭"
+     "why": "总是关闭",
+     "complete": {
+      "basis": "construction"
+     }
     }
    ]
   },
@@ -1510,7 +1600,10 @@
      "holds": {
       "p5": true
      },
-     "why": "响应送错"
+     "why": "响应送错",
+     "complete": {
+      "basis": "report"
+     }
     },
     {
      "id": "order",
@@ -1547,7 +1640,188 @@
      "holds": {
       "p5": true
      },
-     "why": "响应按次序"
+     "why": "响应按次序",
+     "complete": {
+      "basis": "report"
+     }
+    }
+   ]
+  },
+  {
+   "id": "S15",
+   "title": "否定结论，执行没有列全",
+   "tests": "没有完备性依据时，列出的执行都不违反也不能证明不会发生",
+   "scope": true,
+   "premises": [
+    "p5"
+   ],
+   "labels": {
+    "Q-CROSS": false,
+    "Q-END": false
+   },
+   "units": [
+    {
+     "id": "listed",
+     "runs": [
+      {
+       "id": "two",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": [
+        0,
+        1
+       ],
+       "why": "两条报文"
+      }
+     ],
+     "holds": {
+      "p5": true
+     },
+     "why": "只列出一条执行，没有说明还有没有别的"
+    }
+   ]
+  },
+  {
+   "id": "S16",
+   "title": "肯定结论，执行没有列全",
+   "tests": "一条见证足以支持「能够发生」，另记执行没有列全",
+   "scope": true,
+   "premises": [
+    "p1",
+    "p2",
+    "p3"
+   ],
+   "labels": {
+    "Q-CROSS": true,
+    "Q-END": true
+   },
+   "units": [
+    {
+     "id": "listed",
+     "runs": [
+      {
+       "id": "split",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         4
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": [
+        0,
+        1
+       ],
+       "why": "剩余内容被读成一条报文"
+      }
+     ],
+     "holds": {
+      "p1": true,
+      "p2": true,
+      "p3": true
+     },
+     "why": "只列出一条见证"
+    }
+   ]
+  },
+  {
+   "id": "S17",
+   "title": "有一种系统已证明没有执行",
+   "tests": "已证明不可达的单元不参加判断，不当作安全",
+   "scope": true,
+   "premises": [
+    "p5"
+   ],
+   "labels": {
+    "Q-CROSS": false,
+    "Q-END": false
+   },
+   "units": [
+    {
+     "id": "none",
+     "runs": [],
+     "unreachable": {
+      "ref": "合成材料，按约定"
+     },
+     "holds": {
+      "p5": true
+     },
+     "why": "约定为不可达"
+    },
+    {
+     "id": "two",
+     "runs": [
+      {
+       "id": "two",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": [
+        0,
+        1
+       ],
+       "why": "两条报文"
+      }
+     ],
+     "complete": {
+      "basis": "report"
+     },
+     "holds": {
+      "p5": true
+     },
+     "why": "两方一致"
     }
    ]
   }

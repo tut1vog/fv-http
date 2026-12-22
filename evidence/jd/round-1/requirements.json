@@ -1,15 +1,15 @@
 {
- "schema": "jd-requirements/1",
+ "schema": "jd-requirements/2",
  "note": "kind：PROOF 数学证明，EMPIRICAL 实证观察，HYPOTHESIS 研究假设，DESIGN 设计决策。procedure：评价程序是否已能检查；material：现有材料是否已满足。取值 MET、PARTIAL、UNMET、NA。",
  "requirements": [
   {
    "id": "RQ-01",
    "task": "JD01、JD02",
    "kind": "DESIGN",
-   "statement": "研究域、目标问题（已定：Q-CROSS 与 Q-END 并列）、案例集与阈值在候选提交之前固定。候选自己声明的范围外不移出分母，记为没有表示。",
+   "statement": "研究域、目标问题（已定：域 D1，主要目标 Q-CROSS 与 Q-END 并列）、案例集与阈值在候选提交之前固定。候选自己声明的范围外不移出分母，记为没有表示。",
    "test": "比较登记提交的先后；候选声明的范围与 scope 轴分开登记",
    "procedure": "PARTIAL",
-   "material": "UNMET",
+   "material": "PARTIAL",
    "owner": "研究负责人",
    "refs": [
     "docs/mt-final.md",
@@ -49,8 +49,8 @@
    "id": "RQ-04",
    "task": "JD02、JD05",
    "kind": "DESIGN",
-   "statement": "结论的量词决定判断的单位：「能够发生」按系统判断，「发生了」按执行判断。",
-   "test": "每个案例登记单元；系统单元的结论按存在量词合并",
+   "statement": "结论的量词决定判断的单位：「能够发生」按系统判断，「发生了」按执行判断。每个单元分别登记三项：存在性判定、执行的表示覆盖、执行列全的依据。一条违反的执行足以支持肯定结论；否定结论须有列全的依据。",
+   "test": "unit_answer 分别返回判定与覆盖；没有 complete 的单元，不违反时真值记为未知（RUNS_INCOMPLETE）",
    "procedure": "MET",
    "material": "PARTIAL",
    "owner": "EVAL",
@@ -63,8 +63,8 @@
    "id": "RQ-05",
    "task": "JD05",
    "kind": "DESIGN",
-   "statement": "强解释要求符合前提的单元全部有表示。被候选排除的单元逐个公布；靠排除反例成立的强解释不计入。",
-   "test": "representation 轴；strong_formula_only 列表",
+   "statement": "强解释要求：案例已定案；符合前提的单元，列出的执行全部有表示；判定全部正确。一个成功的见证不能抵消其他执行缺少表示。没有列全依据的正例可以报告强解释，但另计入 strong_runs_incomplete。",
+   "test": "representation 轴按执行计算；PARTIALLY_REPRESENTED；strong_formula_only 列表",
    "procedure": "MET",
    "material": "NA",
    "owner": "JD",
@@ -130,14 +130,15 @@
    "id": "RQ-10",
    "task": "JD06",
    "kind": "PROOF",
-   "statement": "错误判定按来源归因。同一观察对应两种真值，是抽象丢失信息，换任何判定谓词都无法修复；否则是谓词错误。",
-   "test": "conformity 中的 fault_abstraction 与 fault_predicate",
+   "statement": "错误判定按来源归因，分四种：已证明观察不足（同一观察对应两种真值）；有充分性证明时的谓词错误；没有充分性证明时，只是当前样本上的谓词错误，根因未定；充分性声明被样本推翻。样本中没有合并，推不出整个研究域上观察充分。",
+   "test": "conformity 的 cause：OBSERVATION_INSUFFICIENT、PREDICATE、UNDETERMINED、SUFFICIENCY_CLAIM_REFUTED",
    "procedure": "MET",
    "material": "NA",
    "owner": "JD",
    "refs": [
     "MTSufficiency.obs_sufficient_iff",
     "MTSemAdequacy.not_suff_no_faithful",
+    "MTSemAdequacy.sample_not_faithful",
     "scripts/jd_eval.py"
    ]
   },
@@ -261,6 +262,49 @@
     "MTJoint.coarse_explains",
     "docs/mt-final.md"
    ]
+  },
+  {
+   "id": "RQ-20",
+   "task": "JD-F02",
+   "kind": "DESIGN",
+   "statement": "没有执行的单元默认拒绝。只有给出「没有任何执行」的证明时才接受，并且不参加判断，不当作安全。",
+   "test": "check_suite；test_empty_unit",
+   "procedure": "MET",
+   "material": "NA",
+   "owner": "JD",
+   "refs": [
+    "scripts/jd_eval.py",
+    "scripts/test_jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-21",
+   "task": "JD-F03",
+   "kind": "DESIGN",
+   "statement": "材料与作答先经统一校验：案例、单元、执行的编号唯一，字段与类型正确，区间属于研究域，引用存在。格式错误的输入被拒绝，并逐条列出原因。",
+   "test": "check_suite、check_submission；Refusals 测试",
+   "procedure": "MET",
+   "material": "NA",
+   "owner": "JD",
+   "refs": [
+    "scripts/jd_eval.py",
+    "scripts/test_jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-22",
+   "task": "JD-F05",
+   "kind": "DESIGN",
+   "statement": "受理检查失败的候选没有评分。诊断数字另放在 diagnostics，状态为 NOT_ADMITTED，不得当作成绩引用。",
+   "test": "score 的 status；test_gates",
+   "procedure": "MET",
+   "material": "NA",
+   "owner": "JD",
+   "refs": [
+    "scripts/jd_eval.py",
+    "scripts/test_jd_eval.py"
+   ]
   }
- ]
+ ],
+ "revision": "2026-12-22：交叉评审 JD-F01–F05。RQ-04、RQ-05、RQ-10 改写，RQ-20 至 RQ-22 新增；原文见 git 历史（9451ea8）。"
 }

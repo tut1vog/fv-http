@@ -3,7 +3,7 @@
  "note": "scripts/check-jd.py 重新计算并核对。",
  "evidence": {
   "PH-05/mechanism": {
-   "Q-CROSS": "UNSETTLED",
+   "Q-CROSS": "RUNS_INCOMPLETE",
    "Q-END": "SETTLED"
   },
   "PH-05/connection": {
@@ -11,8 +11,8 @@
    "Q-END": "SETTLED"
   },
   "PH-06/mechanism": {
-   "Q-CROSS": "UNSETTLED",
-   "Q-END": "UNSETTLED"
+   "Q-CROSS": "RUNS_INCOMPLETE",
+   "Q-END": "RUNS_INCOMPLETE"
   },
   "PH-06/connection": {
    "Q-CROSS": "SETTLED",
@@ -22,13 +22,13 @@
    "Q-CROSS": "SETTLED"
   },
   "PH-18/without-F-141": {
-   "Q-CROSS": "UNSETTLED"
+   "Q-CROSS": "RUNS_INCOMPLETE"
   },
   "PH-22/mechanism": {
-   "Q-CROSS": "UNSETTLED"
+   "Q-CROSS": "RUNS_INCOMPLETE"
   },
   "PH-42/mechanism": {
-   "Q-ASSOC": "UNSETTLED"
+   "Q-ASSOC": "RUNS_INCOMPLETE"
   }
  }
 }
