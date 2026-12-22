@@ -30,7 +30,7 @@
    - 内部分类完备：违反谓词恰好是命名类的并。SD 的 `BoundaryViolation` 在写方锚定、并以排中律为前提时，恰好是三种文献读法的并（`MTSDAssess.sd_internal`）。
    - 语义完备：相对一个独立标准，标准成立推出 SD 安全。
    - 外部覆盖：与带标签的有限样本一致。
-   - 一般结论：内部穷尽推不出语义完备（`MTSemAdequacy.exhaustive_not_complete`），语义完备推不出内部穷尽（`MTSemAdequacy.complete_not_exhaustive`），有限样本一致推不出忠实（`MTSemAdequacy.sample_not_faithful`）。
+   - 一般结论：内部穷尽推不出语义完备（`MTSemAdequacy.exhaustive_not_complete`），语义完备推不出内部穷尽（`MTSemAdequacy.complete_not_exhaustive`），研究域未被样本覆盖时，有限样本一致推不出忠实（`MTSemAdequacy.sample_not_faithful`）。
 4. **忠实性分阶段，每个阶段有两个方向（MT74–MT75）。**
    - 执行标准 → 观察标准 → 载体标准 → SD 谓词，三个阶段的可靠方向组合成整体可靠，完备方向组合成整体完备（`MTSemAdequacy.compose_sound`、`MTSemAdequacy.compose_complete`）。
    - 只要有一个阶段只有可靠方向，整体就可以只可靠而不完备（`MTSemAdequacy.one_way_stage`）。
@@ -85,7 +85,7 @@
 | 候选标准 | 原始来源 | 数学对象 | 规范选择 | 已证对应 | 未证前提 | 适合作独立基准？ |
 | --- | --- | --- | --- | --- | --- | --- |
 | `DADefs.DAuth` | 来源真实与授权唯一（安全工程中的认证原则） | SD 载体上的跳 | 「授权」读作写方报文的锚点与足迹 | `MTSDAssess.sd_dauth_faithful`（`PairCover`） | 共享载体本身是建模选择 | CONDITIONAL（REVIEW）：与 SD 共用载体，独立的只是谓词 |
-| `DADefs.DToken` | 起始标记的来源真实与一次使用 | SD 载体上的跳 | 起始标记读作锚点 | `MTSDAssess.sd_dtoken_faithful`（无前提） | 同上 | CONDITIONAL（REVIEW）：与 SD 等价且无条件，因此作为「独立」证据的分量较弱 |
+| `DADefs.DToken` | 起始标记的来源真实与一次使用 | SD 载体上的跳 | 起始标记读作锚点 | `MTSDAssess.sd_dtoken_faithful`（无前提） | 同上 | CONDITIONAL（REVIEW）：与 SD 数学等价、共享载体；能否作独立证据取决于规范来源审查 |
 | `MTBridge.NoReading` | RFC 9112 §11.2、PortSwigger、T-Reqs、Gudifu 的读法 | SD 载体上的三种读法 | 文献概念到 `Hidden`、`Overread`、`DupRead` 的转述 | 可靠需 `WellAnchored`，完备需排中律 | 转述是否代表作者原意 | CONDITIONAL（REVIEW + EXTERNAL） |
 | `MTBaseline.CountIntegrity` | 「不提交多于收到的请求」 | 缓冲式后端的可达运行 | 计数而非内容 | SD 可靠、不完备 | 规范条文未引用 | 适合，但较弱：只能检验 SD 的可靠方向 |
 | `MTBaseline.CommitCorrespondence` | 前端转发视图 `ReqFwd.faithful` | 同上 | 方法、目标、内容的顺序对应 | 与 SD 互不蕴含；不是载体性质 | 视图是否为规范 | 适合，用来说明 SD 不刻画请求内容 |
@@ -93,7 +93,14 @@
 | `SDAudit.RequestIntegrity` | SD 分支自己的请求完整性理论 | 首跳与末跳的跳、提交与策略 | 与 SD 由同一分支提出 | 走私是其违反的真子类（`SDConsolidate.corruption_strict`） | — | 不适合作独立基准：同源，见 MT68 的源码独立 |
 | PES `PESJoint.Attr` / `PESSys.GuarE` | 执行层归属与外部观察保证 | 联合执行状态；写方观察 | 执行层与外部观察的区分 | PES 分支内的对应 | 与 SD 载体的映射 | NOT COMPARABLE：属于另一研究对象（执行），作为 MT-III-C 的阶段一而非标准 |
 
-候选性质都不默认是「请求走私」的同义定义。`DToken` 与 SD 的无条件等价说明二者是同一概念的两种写法，而不是两个独立的证据来源。
+候选性质都不默认是「请求走私」的同义定义。关于 `DToken` 要分开四个判断（MT-F26）。数学等价本身不能说明两个定义的制定过程缺少独立性。
+
+| 判断 | 依据 |
+| --- | --- |
+| `DToken` 与 SD 数学等价 | Rocq 定理（`MTSDAssess.sd_dtoken_faithful`） |
+| 二者共享载体 | 定义依赖与数学结构 |
+| 二者规范来源是否独立 | 历史与规范来源审查（REVIEW） |
+| 二者能否作为独立证据 | 独立性评价；本文未完成（OPEN） |
 
 ## 4. MT74–MT76：分阶段的忠实性
 
@@ -127,7 +134,10 @@
 | `MTSDAssess.no_count_view_faithful` | 任何载体谓词都不能同时忠实于计数完整性与视图对应 | DISPROVED（同时忠实） |
 
 强弱标准各自能支持的主张：
-- 若 SD 忠实于某个标准 `Q`，那么对每个比 `Q` 强的标准，SD 只能主张完备；对每个比 `Q` 弱的标准，只能主张可靠。
+- 若 SD 忠实于某个标准 `Q`，它对每个蕴含 `Q` 的标准完备，对每个被 `Q` 蕴含的标准可靠（`MTSemAdequacy.between`）。
+- 严格更强（研究域中有一点满足 `Q` 而不满足该标准）时，对它完备且不可靠（`MTSemAdequacy.strictly_stronger`）。
+- 严格更弱（研究域中有一点满足该标准而不满足 `Q`）时，对它可靠且不完备（`MTSemAdequacy.strictly_weaker`）。
+- 与 `Q` 等价的标准上同样忠实（`MTSemAdequacy.equiv_faithful`）。
 - 计数完整性比视图对应弱。SD 对计数可靠，所以「SD 安全保证不多提交请求」成立。但 SD 对计数不完备，所以「不多提交就是 SD 安全」不成立。
 
 ## 6. MT78：研究域敏感性
@@ -150,9 +160,11 @@
 | 独立标准双向等价 | 指定研究域上的语义忠实 | 其他标准下的忠实；更大研究域上的忠实 | `MTSemAdequacy.faithful_excl`、`MTSemAdequacy.sub_not_sup` |
 | 单向安全迁移 | 指定方向的安全保证 | 反方向 | `MTSemAdequacy.one_way_stage` |
 | 有限历史材料评价（EVAL） | 指定材料范围内的解释一致性 | 普遍完备性 | `MTSemAdequacy.sample_not_faithful` |
-| 独立评价者一致（EVAL） | 评价过程的可重复性 | 评价标准本身的正确性 | 不可形式化，登记为 EXTERNAL |
+| 独立评价者一致（EVAL） | 评价过程的可重复性 | 评价标准本身的正确性；评价者是否真正独立 | 一致程度可作数学或统计形式化（本文未做）；独立性与依据忠实性登记为 EXTERNAL |
 
-**不从有限历史材料评价直接推出普遍完备性。** `MTSemAdequacy.sample_not_faithful` 对任意有限样本都成立，与样本的选择方式无关。
+**不从有限历史材料评价直接推出普遍完备性（MT-F23 更正）。**
+- 研究域被样本完全覆盖时，样本一致就是忠实（`MTSemAdequacy.sample_cover_faithful`）；样本在研究域内时，忠实推出样本一致（`MTSemAdequacy.faithful_sample`）。
+- 研究域中有一点不在样本内时，样本一致一般不足以推出忠实（`MTSemAdequacy.sample_not_faithful`）。反例中的标准是按样本构造的，所以它反驳的是这条推理规则，不能据此断言某个事先固定的外部标准在样本外失败。
 
 ## 8. MT80：SD 1.0 语义评价
 

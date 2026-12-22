@@ -7,14 +7,14 @@
 # require only Stdlib, PF*, PS* and MT* modules, and no foundation file
 # requires the instance files MTToy and MTBridge; the independence audit
 # scripts/mt-indep.py passes; the MT names docs/mt-v1.md and docs/mt-v2.md
-# and docs/mt-v3.md, docs/mt-v4.md, docs/mt-v5.md, docs/mt-v6.md, docs/mt-v7.md and docs/mt-v8.md cite exist.  Σ-typed definitions of MT-F02/F03/F05/F06
+# and docs/mt-v3.md, docs/mt-v4.md, docs/mt-v5.md, docs/mt-v6.md, docs/mt-v7.md, docs/mt-v8.md and docs/mt-v9.md cite exist.  Σ-typed definitions of MT-F02/F03/F05/F06
 # are checked closed too.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
 
 FOUNDATION="MTUniverse MTSemantics MTObservation MTContext MTCriterion MTExpressiveness MTAdequacy MTDecision MTCentral
-MTSemanticStrength MTEffective MTEquivalence MTCharacterization MTMinimal MTSufficiency MTPropExpr MTSemAdequacy"
+MTSemanticStrength MTEffective MTEquivalence MTCharacterization MTMinimal MTSufficiency MTPropExpr MTSemAdequacy MTSystem"
 
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/MT*.v; then
   echo "error: unfinished proof or axiom in theories/MT*.v" >&2
@@ -63,7 +63,7 @@ check_closed "metatheory" "$tmp/CheckMT.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/mt-v1.md docs/mt-v2.md docs/mt-v3.md docs/mt-v4.md docs/mt-v5.md docs/mt-v6.md docs/mt-v7.md docs/mt-v8.md; do
+for doc in docs/mt-v1.md docs/mt-v2.md docs/mt-v3.md docs/mt-v4.md docs/mt-v5.md docs/mt-v6.md docs/mt-v7.md docs/mt-v8.md docs/mt-v9.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
