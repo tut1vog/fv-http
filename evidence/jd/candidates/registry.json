@@ -614,7 +614,7 @@
       "TDLayer.key_not_needed"
      ],
      "source": "PR 542（TD-II-B，TD24），晚于 JDC-FINAL 验收",
-     "condition_note": "限合成语言 InDSL D，D 含该定界字节"
+     "condition_note": "限合成语言 InDSL D 与相应的非空定界集合（D 含该定界字节）"
     },
     {
      "q": "是否可以完全不看定界字节",
@@ -622,7 +622,8 @@
      "refs": [
       "JCComp.dsl_needs_delims"
      ],
-     "source": "JD-C-II"
+     "source": "JD-C-II",
+     "condition_note": "限相应读方类"
     },
     {
      "q": "需要定界字节位置的哪一部分",
@@ -632,7 +633,7 @@
      ]
     },
     {
-     "q": "是否存在不直接使用目标的最粗表示",
+     "q": "最粗商是否存在不直接使用目标的有效表示",
      "status": "OPEN",
      "refs": [
       "CO-06"
@@ -2971,12 +2972,12 @@
    "object": "TDJoint.joint",
    "source": "TD-II-B 第 8 节（docs/td-ii-b-v1.md，PR 542），evidence/td/layers.json 的 review",
    "criteria": "TI-04：是否独立获得、能否用于多个场景、是否依赖预期答案；另加额外信息的必要性",
-   "verdict": "作为整体不通过非循环性准入：它恰好是两个答案加剩余部分，充分性全部来自答案（JCAdmit.joint_split、TDLayer.rest_not_enough）",
+   "verdict": "作为整体不通过非循环性准入：它恰好是两个答案加剩余部分（JCAdmit.joint_split），包含答案本身，充分性不能作为抽象能力的证据；整体最小性与解释独立性未成立，增量计算用途成立",
    "parts": [
     {
      "q": "剩余部分 snd (joint e)：已写出、尚未读到的报文长度与是否停在报文起点",
      "status": "CONDITIONAL",
-     "condition": "作为观察成分准入，不作为充分观察：单独不充分；有一部分已证明无用，使用时登记多余部分或改用约化形式；候选须对它保留的每一部分给出必要性证据（TJ-4），TJ-1 至 TJ-3 不限制附加数据",
+     "condition": "作为观察成分准入，不作为充分观察：单独不充分；读方续算下有一部分已证明无用（读写双向续算下未证明），使用时登记多余部分或改用约化形式；候选须对它保留的每一部分给出必要性证据（TJ-4），TJ-1 至 TJ-3 不限制附加数据",
      "refs": [
       "JCAdmit.rest_ext",
       "TDJoint.ext_lower",
@@ -2992,7 +2993,8 @@
       "JCAdmit.joint_split",
       "JCAdmit.flags_ext",
       "TDJoint.joint_spec"
-     ]
+     ],
+     "note": "依据是标志等于答案、由目标条件逐步算出；不依据最小性。TDLayer.rest_not_enough 只说明仅有剩余部分不够，没有证明两个标志各自不可替代"
     }
    ],
    "practice": "审查联合观察时先分出与目标等价的部分，再按 TI-04 的三点与必要性审查其余部分；定义闭包检查挡不住换名重写，不能单独作为准入依据。这是 TI-04 的执行方式，不修改 jdc-contract/1.1",
