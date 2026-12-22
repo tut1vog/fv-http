@@ -87,7 +87,7 @@ Section Line.
   Proof. split; [left; reflexivity|]. unfold line_req, req_at. cbn [In]. repeat split; tauto. Qed.
 
   (** The buffer's bytes as numbers. *)
-  Local Abbreviation ub := NginxFV.RL.VerifLib.bytes.
+  Local Notation ub := NginxFV.RL.VerifLib.bytes.
 
   (** Offsets into the buffer do not wrap. *)
   Definition buf_ok (buf : val) (n : Z) : Prop :=

@@ -73,7 +73,7 @@ Definition check_ret shh shs shp host d s portp pv pool alloc q : val :=
             lazymatch p with context [temp ret_temp ?v] => exact v end
         end).
 
-Local Abbreviation ub := (map Byte.unsigned).
+Local Notation ub := (map Byte.unsigned).
 
 (** The caller asks for no copy ([alloc = 0]).  An answer is a return
     value other than NGX_ERROR (-1: [ngx_pnalloc] gave no memory for the
