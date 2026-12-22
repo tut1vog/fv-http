@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks of the registry of candidate theories (docs/jd-c-v1.md, JDC01-JDC10;
-docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20).
+docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20; docs/jd-c-iii-v1.md, JDC21-JDC30).
 
   check-jdc.py            the registry evidence/jd/candidates/registry.json:
                           every candidate fills the same adapter fields; every
@@ -11,7 +11,12 @@ docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20).
                           the identifiers and the measured sizes are in the report;
                           each candidate fills the five layers of the interface;
                           every mechanism fact names a source or why it is refused;
-                          every row of the derivability matrix names its sources
+                          every row of the derivability matrix names its sources;
+                          the interface's data dependencies have no cycle;
+                          facts and parameters name registered evidence grades;
+                          every cell of the readiness matrix records the
+                          mathematical and the evidence status, the assumptions
+                          and the scope
   check-jdc.py --measure  the project definitions each candidate's observation
                           and verdict rest on, followed through Rocq's `Print`
                           (needs `dune build theories`, inside `nix develop`);
@@ -22,7 +27,7 @@ docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20).
 import json, os, re, subprocess, sys, tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REG, DOC, DOC2 = "evidence/jd/candidates/registry.json", "docs/jd-c-v1.md", "docs/jd-c-ii-v1.md"
+REG, DOC, DOC2, DOC3 = "evidence/jd/candidates/registry.json", "docs/jd-c-v1.md", "docs/jd-c-ii-v1.md", "docs/jd-c-iii-v1.md"
 VALUES = {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}
 KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
 ADAPTER = ["component", "composition", "observation", "verdict", "knowledge", "external", "refs"]
@@ -148,6 +153,48 @@ def main():
             err(f"{who}: no source")
     audit = reg["independence"]
     refs("independence", audit["roots"] + audit["forbidden"])
+    deps = reg["interface_deps"]
+    if set(deps) != set(LAYERS):
+        err("interface_deps: one entry per layer")
+    def reach(k, seen=()):
+        if k in seen:
+            err(f"interface_deps: cycle through {k}")
+            return set()
+        return {k} | {y for x in deps.get(k, []) for y in reach(x, seen + (k,))}
+    for k in deps:
+        reach(k)
+    grades = {g["id"] for g in reg["grades"]}
+    for x in reg["facts"]:
+        for g in x.get("grades", []) + ([x["current"]] if "current" in x else []):
+            if g not in grades:
+                err(f"{x['id']}: grade {g}")
+    pids = set()
+    for x in reg["parameters"]:
+        pids.add(x["id"])
+        if x["candidate"] not in ids or not x["scope"] or not x["uncertainty"]:
+            err(f"{x['id']}: candidate, scope and uncertainty")
+        for g in x["needs"] + [x["current"]]:
+            if g not in grades:
+                err(f"{x['id']}: grade {g}")
+        cell(x["id"], x)
+    rd = reg["readiness"]
+    if set(rd["cells"]) != set(ids) or set(rd["verdict"]) != set(ids):
+        err("readiness: one column per candidate")
+    for i, col in rd["cells"].items():
+        if len(col) != len(rd["dimensions"]):
+            err(f"readiness {i}: one cell per dimension")
+        for n, c in enumerate(col):
+            if sorted(c) != ["assumptions", "evidence", "math", "scope"] or not all(c.values()):
+                err(f"readiness {i} {rd['dimensions'][n]}: math, evidence, assumptions, scope")
+            for r in re.findall(r"\b(?:[A-Z][A-Za-z0-9]*\.\w+)", c["math"] + " " + c["evidence"]):
+                if not known(r):
+                    err(f"readiness {i}: no {r}")
+    for i, bs in rd["blocking"].items():
+        for b in bs:
+            if b not in obl | pids:
+                err(f"readiness {i}: blocking {b} is not registered")
+    if any(v not in ("YES", "NO", "OPEN") for v in rd["verdict"].values()):
+        err("readiness: verdict YES, NO or OPEN")
     KINDS6 = ["定义依赖", "组件输入隔离", "单个矩形关系不可表达", "事实来源", "参数选择", "评价数据"]
     if [k["kind"] for k in audit["kinds"]] != KINDS6:
         err(f"independence: the six kinds {KINDS6}, in order")
@@ -156,7 +203,7 @@ def main():
 
     text = open(path(DOC), encoding="utf-8").read()
     text2 = open(path(DOC2), encoding="utf-8").read()
-    for i in ids + [x["id"] for x in reg["degenerate"]] + [x["id"] for x in reg["obligations"] if x["id"] not in ("CO-06", "CO-07")]:
+    for i in ids + [x["id"] for x in reg["degenerate"]] + [x["id"] for x in reg["obligations"] if x["id"] not in ("CO-06", "CO-07", "CO-08")]:
         if i not in text:
             err(f"{DOC}: {i} is not in the report")
     for i in [*facts, "CO-06", "CO-07"]:
@@ -171,6 +218,16 @@ def main():
     for r in set(re.findall(r"`(JC\w+\.\w+)`", text2)):
         if not known(r):
             err(f"{DOC2}: no {r}")
+    text3 = open(path(DOC3), encoding="utf-8").read()
+    for i in [*grades, *pids, "CO-08"]:
+        if i not in text3:
+            err(f"{DOC3}: {i} is not in the report")
+    for i in re.findall(r"\b(?:CO|DG)-\d+\b", text3):
+        if i not in {x["id"] for x in [*reg["degenerate"], *reg["obligations"]]}:
+            err(f"{DOC3}: no {i}")
+    for r in set(re.findall(r"`(JC\w+\.\w+)`", text3)):
+        if not known(r):
+            err(f"{DOC3}: no {r}")
     for i in re.findall(r"\b(?:CO|DG)-\d+\b", text):
         if i not in {x["id"] for x in [*reg["degenerate"], *reg["obligations"]]}:
             err(f"{DOC}: no {i}")

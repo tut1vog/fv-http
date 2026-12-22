@@ -73,3 +73,33 @@
 | `JCBound.best_in`、`JCBound.best_nonempty`、`JCBound.empty_lo_gap`、`JCBound.class_matters` | T₂ 最强性的适用范围 | 系统类 |
 | `JCBound.judge_ne_sound`、`JCBound.judge_ne_best` | 非空系统类上的修正判定可靠且最强 | 上界非空 |
 | `JCComp.insufficient_unsound`、`JCComp.open_rule_sound`、`JCComp.merged_open`、`JCComp.t2_if2_unsound`、`JCComp.if2_open`、`JCComp.t2_t0_exact` | 观察不充分时 T₂ 形式的判定不可靠；总答未决的规则可靠，任何可靠规则在合并的观察上只能未决；T₀ 完整接口上如此，`Exact` 上 T₂ 可靠 | — |
+
+<!-- entry results-main 1197 -->
+- **JD-C-III：现实解释能力的准入审查（JDC21–JDC30）。** 冻结第一版候选评价接口与各层的数据依赖；规定机制事实的证据等级（规范、实现证明、独立观察、同源、假设）及各自能支持的界；给出 T₁ 组件描述忠实性的充要条件：描述与真实读方在每个输入上报文起止相同；证据只给出一族可能系统时，下界取交、上界取并，T₂ 才可靠，取并作下界会错答「能发生」；审计 IV 成果对组件事实的支持与每个非通用参数的来源。准入矩阵的结论：T₀、T₁、T₂ 都还不能接受第一轮独立的现实评价。见 [`jd-c-iii-v1.md`](jd-c-iii-v1.md)。
+
+<!-- entry results-proved 1302 -->
+- JDC21–JDC30（JD-C-III）：T₁ 组件描述忠实性的充分与必要条件；证据给出可能系统族时上下界的可靠取法、错误取法与保守的代价。全部不含公理。
+
+<!-- entry roadmap-done 1998 -->
+| JD-C-III（JDC21–JDC30） | 完成：评价接口 `jdc-if/1`，证据等级，表示忠实性，IV 适用性，参数来源审计，组合证据要求，保守判断，与 EVAL-FINAL 对齐，解释能力准入矩阵（三个候选均未准入）；`make check-jdc` | [`jd-c-iii-v1.md`](jd-c-iii-v1.md) |
+
+<!-- entry limitations-scope 3323 -->
+- **现实解释准入（JD-C-III）**：三个候选都没有达到独立现实评价的准入条件；T₁ 没有真实组件的描述，合成语言表达不了按长度字段读的读方（CO-08）；证据等级是决策，不是定理。见 [`jd-c-iii-v1.md`](jd-c-iii-v1.md) 第 9、11 节。
+
+<!-- entry architecture-relations 6967 -->
+| 真实读方 → T₁ 描述的忠实性；证据 → T₂ 上下界（JD-C-III） | 定理：`JCReady.faithful_enough`、`JCReady.faithful_needed`、`JCReady.epist_sound` | `theories/JCReady.v`、`evidence/jd/candidates/registry.json` | 真实组件的描述与 IV 事实的接入（CO-08）；独立评价材料（CO-04） |
+
+<!-- entry guide-paths 8155 -->
+6. [`jd-c-iii-v1.md`](jd-c-iii-v1.md)：JD-C-III 报告。第 0 节是结论与消除了哪些假设，第 9 节是解释能力准入矩阵。定理在 `theories/JCReady.v`。
+
+<!-- entry theorems-lines 3312 -->
+
+## 现实解释能力的准入审查 JD-C-III（JDC21–JDC30）
+
+见 [`jd-c-iii-v1.md`](jd-c-iii-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCReady.faithful_enough`、`JCReady.faithful_needed` | 描述与真实读方报文起止相同，则 T₁ 的两个判定对每个写方都正确；Q-END 判定都正确则要求起止相同 | 后者：没有报文结束在输入末尾 |
+| `JCReady.epist_fits`、`JCReady.epist_sound` | 下界取可能系统的交、上界取并，每个可能系统都相容，T₂ 可靠 | 观察充分 |
+| `JCReady.union_lo_unsound`、`JCReady.epist_gap` | 下界取并会错答「能发生」；取交时可能丢掉「能发生」 | 例子 |

@@ -528,7 +528,8 @@
     "JCComp.t1_derived",
     "JCComp.consumption_not_enough"
    ],
-   "progress": "合成原型完成（JD-C-II）；真实组件的描述未决"
+   "progress": "合成原型完成（JD-C-II）；真实组件的描述未决",
+   "priority": "最高"
   },
   {
    "id": "CO-02",
@@ -536,7 +537,8 @@
    "needed_for": "T2 的可表示性与独立性",
    "refs": [
     "JCBound.Fits"
-   ]
+   ],
+   "priority": "最高"
   },
   {
    "id": "CO-03",
@@ -549,7 +551,8 @@
     "JCComp.keyed_comp",
     "JCComp.comp_writer_bound"
    ],
-   "progress": "键的充分条件与写方下界完成（JD-C-II）；上下界的组合规则未做"
+   "progress": "键的充分条件与写方下界完成（JD-C-II）；上下界的组合规则未做",
+   "priority": "高"
   },
   {
    "id": "CO-04",
@@ -558,7 +561,8 @@
    "refs": [
     "docs/phase-2.md",
     "evidence/jd/round-1/requirements.json"
-   ]
+   ],
+   "priority": "最高"
   },
   {
    "id": "CO-05",
@@ -567,7 +571,8 @@
    "refs": [
     "JCOrder.Local",
     "JCLocal.t1_least"
-   ]
+   ],
+   "priority": "暂缓"
   },
   {
    "id": "CO-06",
@@ -576,7 +581,8 @@
    "refs": [
     "JCComp.dsl_needs_delims",
     "JCComp.dsl_keyed"
-   ]
+   ],
+   "priority": "中"
   },
   {
    "id": "CO-07",
@@ -585,7 +591,18 @@
    "refs": [
     "JCBound.best_in",
     "JCBound.class_matters"
-   ]
+   ],
+   "priority": "中"
+  },
+  {
+   "id": "CO-08",
+   "statement": "给 T1 的组件语言加入按长度字段读的读方，并按 JCReady.faithful_needed 的条件把 IV 的实现事实接到 T1 的读方描述",
+   "needed_for": "T1 的第一个有实现依据的组件事实",
+   "refs": [
+    "JCReady.faithful_needed",
+    "JCComp.rspec"
+   ],
+   "priority": "最高"
   }
  ],
  "interface": {
@@ -709,7 +726,12 @@
    "source": "写方自己的规范或代码",
    "refs": [
     "JCComp.WOk"
-   ]
+   ],
+   "grades": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME"
   },
   {
    "id": "MF-02",
@@ -719,7 +741,12 @@
    "refs": [
     "JCComp.rspec",
     "JCComp.interp"
-   ]
+   ],
+   "grades": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME"
   },
   {
    "id": "MF-03",
@@ -730,7 +757,12 @@
     "JCComp.cons_only",
     "JCComp.consumption_not_enough"
    ],
-   "note": "单独不够"
+   "note": "单独不够",
+   "grades": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME"
   },
   {
    "id": "MF-04",
@@ -740,7 +772,12 @@
    "refs": [
     "JCComp.key",
     "JCComp.dsl_keyed"
-   ]
+   ],
+   "grades": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME"
   },
   {
    "id": "XF-01",
@@ -948,5 +985,388 @@
    ],
    "limit": "T2 形式不可靠；可靠规则在合并处只能未决"
   }
- ]
+ ],
+ "interface_version": "jdc-if/1",
+ "interface_deps": {
+  "P": [],
+  "compose": [
+   "P"
+  ],
+  "alpha": [
+   "compose"
+  ],
+  "K": [
+   "compose",
+   "evidence"
+  ],
+  "V": [
+   "alpha",
+   "K"
+  ]
+ },
+ "grades": [
+  {
+   "id": "G-SPEC",
+   "name": "规范依据",
+   "eval": [
+    "I-NORMATIVE",
+    "I-EXISTENTIAL"
+   ],
+   "exact": false,
+   "upper": "CONDITIONAL",
+   "lower": false,
+   "note": "只说符合规范的组件可以或必须怎样；用作上界要另加实现符合规范的前提；不能作下界（EVAL57 的 S4）"
+  },
+  {
+   "id": "G-IMPL",
+   "name": "实现符合性证明",
+   "eval": [
+    "I-FORMAL"
+   ],
+   "exact": "CONDITIONAL",
+   "upper": "CONDITIONAL",
+   "lower": "CONDITIONAL",
+   "note": "在已证明的层次上精确；带环境条件、表示条件与未证明的层次"
+  },
+  {
+   "id": "G-OBS",
+   "name": "独立观察",
+   "eval": [
+    "I-INSTANCE"
+   ],
+   "exact": false,
+   "upper": false,
+   "lower": true,
+   "note": "只说观察到的输入上发生了什么；有限次观察不能排除行为"
+  },
+  {
+   "id": "G-SAME",
+   "name": "同源陈述",
+   "eval": [],
+   "exact": false,
+   "upper": false,
+   "lower": false,
+   "note": "与待解释的结论同源，不能作解释的前提"
+  },
+  {
+   "id": "G-ASSUME",
+   "name": "假设",
+   "eval": [],
+   "exact": false,
+   "upper": false,
+   "lower": false,
+   "note": "只能标明后使用，依赖它的判定是条件结论"
+  }
+ ],
+ "parameters": [
+  {
+   "id": "PA-01",
+   "candidate": "T1",
+   "parameter": "Fixed n 的 n",
+   "role": "定长读方的报文长度",
+   "needs": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "合成",
+   "scope": "JCComp.rspec",
+   "refs": [
+    "JCComp.rspec",
+    "CO-01"
+   ]
+  },
+  {
+   "id": "PA-02",
+   "candidate": "T1",
+   "parameter": "Delim b 的 b",
+   "role": "定界字节",
+   "needs": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "合成",
+   "scope": "JCComp.rspec",
+   "refs": [
+    "JCComp.rspec",
+    "CO-01"
+   ]
+  },
+  {
+   "id": "PA-03",
+   "candidate": "T1",
+   "parameter": "Cut n 的 n",
+   "role": "读出部分后关闭",
+   "needs": [
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "合成",
+   "scope": "JCComp.rspec",
+   "refs": [
+    "JCComp.rspec",
+    "CO-01"
+   ]
+  },
+  {
+   "id": "PA-04",
+   "candidate": "T1",
+   "parameter": "键的字节集合 D",
+   "role": "组合所需的写方信息",
+   "needs": [
+    "G-IMPL"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "必须覆盖读方看的所有定界字节，否则 KeyedBy 不成立",
+   "scope": "JCComp.dsl_keyed",
+   "refs": [
+    "JCComp.key",
+    "JCComp.dsl_keyed",
+    "CO-01"
+   ]
+  },
+  {
+   "id": "PA-05",
+   "candidate": "T0",
+   "parameter": "每个读方的报文终点（Exact）",
+   "role": "T0 的判定对 Q-END 正确的前提",
+   "needs": [
+    "G-IMPL"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "RO-01",
+   "scope": "JDProfile.Exact",
+   "refs": [
+    "JDProfile.Exact",
+    "RO-01"
+   ]
+  },
+  {
+   "id": "PA-06",
+   "candidate": "T0",
+   "parameter": "nginx 的环境与表示条件",
+   "role": "IV 的符合性证明的前提",
+   "needs": [
+    "G-IMPL"
+   ],
+   "current": "G-IMPL",
+   "status": "CONDITIONAL",
+   "condition": "N8f3 为假设，N8f4、N8f5 为人工审查，调用循环属 IV-II-C",
+   "uncertainty": "见 docs/iv-v6.md（PR 531）",
+   "scope": "nginx 1.31.10 的五个局部决策",
+   "refs": [
+    "docs/iv-v5.md"
+   ]
+  },
+  {
+   "id": "PA-07",
+   "candidate": "T2",
+   "parameter": "下界 lo 与上界 hi",
+   "role": "系统知识",
+   "needs": [
+    "G-OBS",
+    "G-IMPL",
+    "G-SPEC"
+   ],
+   "current": "G-ASSUME",
+   "status": "OPEN",
+   "uncertainty": "CO-02",
+   "scope": "JCBound.Fits",
+   "refs": [
+    "JCBound.Fits",
+    "CO-02"
+   ]
+  }
+ ],
+ "readiness": {
+  "dimensions": [
+   "组件描述是否有独立来源",
+   "参数是否有独立依据",
+   "是否存在机制到观察的推导",
+   "组合所需事实是否可获得",
+   "是否避免直接编码答案",
+   "是否支持不完整知识",
+   "判定是否对应独立标准",
+   "是否具备独立评价资格"
+  ],
+  "cells": {
+   "T0": [
+    {
+     "math": "PROVED：Profile v3 有组件层（P3Core.SP、P3Embed.HP3）",
+     "evidence": "CONDITIONAL：nginx 的五个局部决策有实现符合性证明（G-IMPL，PR 531）；其他组件没有",
+     "assumptions": "环境 N8f3；内存 N8f4；调用循环 IV-II-C；二进制到 C",
+     "scope": "nginx 1.31.10 作为读方"
+    },
+    {
+     "math": "OPEN",
+     "evidence": "OPEN：每个读方的 Exact 没有依据（PA-05）",
+     "assumptions": "RO-01",
+     "scope": "Q-END"
+    },
+    {
+     "math": "CONDITIONAL：Profile 到 obs_pair 有定义；读方报文终点只在 Exact 上",
+     "evidence": "OPEN",
+     "assumptions": "RO-01",
+     "scope": "CReach / Exact"
+    },
+    {
+     "math": "PROVED：T0 保留字节，满足组合下界（JCComp.comp_writer_bound）",
+     "evidence": "OPEN：写方一侧没有实现证明",
+     "assumptions": "—",
+     "scope": "D1 合成语义"
+    },
+    {
+     "math": "NOT_APPLICABLE",
+     "evidence": "REFUTED：EVAL-FINAL 的 14 条推导前提 0 条确认独立，9 条同源",
+     "assumptions": "—",
+     "scope": "第一阶段 46 个现象"
+    },
+    {
+     "math": "CONDITIONAL：精化只给上界",
+     "evidence": "—",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "CONDITIONAL：SD 对 Q-CROSS 在 Exact 上正确（JCCompare.t0_cross），对 Q-END 不正确",
+     "evidence": "OPEN：SD 独立一致率无定义（EVAL-FINAL）",
+     "assumptions": "—",
+     "scope": "D1"
+    },
+    {
+     "math": "—",
+     "evidence": "否：L4 0/46；RQ-09、RQ-12、RQ-13 未满足",
+     "assumptions": "—",
+     "scope": "—"
+    }
+   ],
+   "T1": [
+    {
+     "math": "CONDITIONAL：合成语言 rspec；不能表达按长度字段读的读方",
+     "evidence": "OPEN：没有任何真实组件的描述",
+     "assumptions": "—",
+     "scope": "JCComp"
+    },
+    {
+     "math": "OPEN",
+     "evidence": "OPEN：PA-01–PA-04 都是合成的",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "PROVED：JCComp.t1_derived；忠实性的充要条件 JCReady.faithful_enough、JCReady.faithful_needed",
+     "evidence": "OPEN",
+     "assumptions": "合成语义",
+     "scope": "D1"
+    },
+    {
+     "math": "CONDITIONAL：读方受限时键充分（JCComp.keyed_comp）",
+     "evidence": "OPEN：KeyedBy 是对全部输入的陈述，只有 G-IMPL 或附加符合性前提的 G-SPEC 能给出",
+     "assumptions": "CO-06",
+     "scope": "—"
+    },
+    {
+     "math": "CONDITIONAL：六项独立性中前三项有证据",
+     "evidence": "OPEN：事实来源、参数选择、评价数据",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "NOT_APPLICABLE：要叠加 T2",
+     "evidence": "—",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "PROVED：t1_cross、t1_end 判定 D1 的目标",
+     "evidence": "OPEN：D1 的目标与历史判断的对应未评价",
+     "assumptions": "—",
+     "scope": "D1"
+    },
+    {
+     "math": "—",
+     "evidence": "否：没有组件事实，没有独立材料",
+     "assumptions": "—",
+     "scope": "—"
+    }
+   ],
+   "T2": [
+    {
+     "math": "NOT_APPLICABLE：沿用下层候选",
+     "evidence": "—",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "OPEN",
+     "evidence": "OPEN：PA-07",
+     "assumptions": "CO-02",
+     "scope": "—"
+    },
+    {
+     "math": "NOT_APPLICABLE",
+     "evidence": "—",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "OPEN：上下界的组合规则（CO-03）",
+     "evidence": "OPEN",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "CONDITIONAL：下界取全部可能系统的交（JCReady.epist_sound）；取并会不可靠（JCReady.union_lo_unsound）",
+     "evidence": "OPEN：依据可能同源（CO-02）",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "PROVED：JCBound.t2_sound、JCBound.judge_ne_best、JCReady.epist_sound",
+     "evidence": "OPEN",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "NOT_APPLICABLE：沿用下层候选",
+     "evidence": "—",
+     "assumptions": "—",
+     "scope": "—"
+    },
+    {
+     "math": "—",
+     "evidence": "否：没有上下界的依据",
+     "assumptions": "—",
+     "scope": "—"
+    }
+   ]
+  },
+  "verdict": {
+   "T0": "NO",
+   "T1": "NO",
+   "T2": "NO"
+  },
+  "blocking": {
+   "T0": [
+    "CO-04",
+    "PA-05"
+   ],
+   "T1": [
+    "CO-01",
+    "CO-08",
+    "CO-04"
+   ],
+   "T2": [
+    "CO-02",
+    "CO-04"
+   ]
+  }
+ }
 }
