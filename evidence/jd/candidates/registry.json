@@ -570,9 +570,12 @@
    "needed_for": "候选空间的完整性",
    "refs": [
     "JCOrder.Local",
-    "JCLocal.t1_least"
+    "JCLocal.t1_least",
+    "JCAdmit.joint_split",
+    "TDLayer.padding_passes"
    ],
-   "priority": "暂缓"
+   "priority": "暂缓",
+   "progress": "部分推进（TD-F08，AD-01）：第一个不分两侧的观察 TDJoint.joint 已审查。条件 TJ-1 至 TJ-3 不足以排除附加数据，定义闭包挡不住换名；改用先分出与目标等价的部分、再审查其余部分的做法。一般的不编码答案的条件仍未给出"
   },
   {
    "id": "CO-06",
@@ -582,34 +585,55 @@
     "JCComp.dsl_needs_delims",
     "JCComp.dsl_keyed",
     "TDContext.dsl_not_coarsest",
-    "TDContext.dsl_merges"
+    "TDContext.dsl_merges",
+    "TDLayer.key_not_needed"
    ],
    "priority": "中",
-   "progress": "部分解决（TD-F05，JDC 核对 TDContext.dsl_not_coarsest）：键加边界这一整个观察不是最粗的，已否定；InDSL D 上所有边界都必须保留，已否定（dsl_merges 的 u3、v3 字节相同、边界不同）。定界字节位置是否必须完整保留、是否存在不直接使用目标的最粗表示，仍未决：证明只用到边界不同，没有单独否定键的必要性",
+   "progress": "部分解决。TD-F05（JDC 核对 TDContext.dsl_not_coarsest，随 PR 543 登记）：键加边界不是最粗的；InDSL D 上不必保留全部边界。TD-II-B 的 TD24（TDLayer.key_not_needed，PR 542）：定界字节集合含 b 时，不必保留全部定界字节位置。这一项晚于 JDC-FINAL 的验收表（当时依据 PR 543，记为 OPEN），不改动 jdc-contract/1.1。完全不看定界字节不充分（JCComp.dsl_needs_delims）；需要位置的哪一部分、是否存在不直接使用目标的最粗表示，仍未决",
    "parts": [
     {
      "q": "键加边界是否最粗",
      "status": "REFUTED",
      "refs": [
       "TDContext.dsl_not_coarsest"
-     ]
+     ],
+     "source": "PR 540（TD-II-A），JDC 核对于 PR 543"
     },
     {
      "q": "InDSL D 上所有边界是否必须保留",
      "status": "REFUTED",
      "refs": [
       "TDContext.dsl_merges"
-     ]
+     ],
+     "source": "PR 540（TD-II-A），JDC 核对于 PR 543"
     },
     {
      "q": "定界字节位置是否必须完整保留",
+     "status": "REFUTED",
+     "refs": [
+      "TDLayer.key_not_needed"
+     ],
+     "source": "PR 542（TD-II-B，TD24），晚于 JDC-FINAL 验收",
+     "condition_note": "限合成语言 InDSL D 与相应的非空定界集合（D 含该定界字节）"
+    },
+    {
+     "q": "是否可以完全不看定界字节",
+     "status": "REFUTED",
+     "refs": [
+      "JCComp.dsl_needs_delims"
+     ],
+     "source": "JD-C-II",
+     "condition_note": "限相应读方类"
+    },
+    {
+     "q": "需要定界字节位置的哪一部分",
      "status": "OPEN",
      "refs": [
       "CO-06"
      ]
     },
     {
-     "q": "是否存在不直接使用目标的最粗表示",
+     "q": "最粗商是否存在不直接使用目标的有效表示",
      "status": "OPEN",
      "refs": [
       "CO-06"
@@ -2873,6 +2897,108 @@
    "IV 的成果足以改变现有候选的证据等级",
    "EVAL 给出新的独立评价结果",
    "评价契约被发现有实质性逻辑缺陷"
+  ],
+  "acceptance": "JDC-FINAL 最终验收通过（PR 543，合并提交 e24123c）：JDC 阶段性闭合，进入候选提交驱动的评审模式",
+  "states": [
+   {
+    "object": "JD-I 至 JD-II-B",
+    "state": "CLOSED"
+   },
+   {
+    "object": "JD-C-I 至 JD-C-V",
+    "state": "CLOSED"
+   },
+   {
+    "object": "JDC-F01–F20",
+    "state": "CLOSED"
+   },
+   {
+    "object": "jdc-contract/1.1",
+    "state": "FROZEN"
+   },
+   {
+    "object": "T0、T1、T2、DS-04 当前基准登记",
+    "state": "FROZEN"
+   },
+   {
+    "object": "K1–K10",
+    "state": "FROZEN"
+   },
+   {
+    "object": "比较关系与适用范围",
+    "state": "FROZEN"
+   },
+   {
+    "object": "独立性与证据变化分类",
+    "state": "FROZEN"
+   },
+   {
+    "object": "TD 接口 TI-01–TI-04",
+    "state": "ACCEPTED"
+   }
+  ],
+  "frozen_means": "后续评价保留可追溯的版本历史；不排除因新的研究发现发布新版本",
+  "review_notes": [
+   "两个候选之间的 INCOMPARABLE 只说明这两个候选当前各有优势；要说某种权衡在整个候选空间中不可消除，需要另外的普遍性定理"
   ]
- }
+ },
+ "formal_comparison_entry": {
+  "applies": "首次正式候选比较之前必须满足；现在不实现",
+  "status": "OPEN",
+  "source": "JDC-FINAL 最终验收第三节：check-jdc.py 接受只报告一个有利维度的 STRICT_A 登记",
+  "conditions": [
+   {
+    "id": "FE-1",
+    "what": "预先登记比较维度集合"
+   },
+   {
+    "id": "FE-2",
+    "what": "检查 outcomes 的键与预登记的维度集合一致"
+   },
+   {
+    "id": "FE-3",
+    "what": "不允许用遗漏维度代替 UNKNOWN"
+   },
+   {
+    "id": "FE-4",
+    "what": "比较结果附带两个候选的版本与评价契约的版本"
+   }
+  ]
+ },
+ "admissions": [
+  {
+   "id": "AD-01",
+   "request": "TD-F08",
+   "object": "TDJoint.joint",
+   "source": "TD-II-B 第 8 节（docs/td-ii-b-v1.md，PR 542），evidence/td/layers.json 的 review",
+   "criteria": "TI-04：是否独立获得、能否用于多个场景、是否依赖预期答案；另加额外信息的必要性",
+   "verdict": "作为整体不通过非循环性准入：它恰好是两个答案加剩余部分（JCAdmit.joint_split），包含答案本身，充分性不能作为抽象能力的证据；整体最小性与解释独立性未成立，增量计算用途成立",
+   "parts": [
+    {
+     "q": "剩余部分 snd (joint e)：已写出、尚未读到的报文长度与是否停在报文起点",
+     "status": "CONDITIONAL",
+     "condition": "作为观察成分准入，不作为充分观察：单独不充分；读方续算下有一部分已证明无用（读写双向续算下未证明），使用时登记多余部分或改用约化形式；候选须对它保留的每一部分给出必要性证据（TJ-4），TJ-1 至 TJ-3 不限制附加数据",
+     "refs": [
+      "JCAdmit.rest_ext",
+      "TDJoint.ext_lower",
+      "TDLayer.joint_not_least",
+      "TDLayer.rest_not_enough",
+      "TDLayer.padding_passes"
+     ]
+    },
+    {
+     "q": "对齐历史（两个标志）",
+     "status": "REFUTED",
+     "refs": [
+      "JCAdmit.joint_split",
+      "JCAdmit.flags_ext",
+      "TDJoint.joint_spec"
+     ],
+     "note": "依据是标志等于答案、由目标条件逐步算出；不依据最小性。TDLayer.rest_not_enough 只说明仅有剩余部分不够，没有证明两个标志各自不可替代"
+    }
+   ],
+   "practice": "审查联合观察时先分出与目标等价的部分，再按 TI-04 的三点与必要性审查其余部分；定义闭包检查挡不住换名重写，不能单独作为准入依据。这是 TI-04 的执行方式，不修改 jdc-contract/1.1",
+   "for_candidates": "候选可以把两个标志当作判定程序（C8 的判断）使用，但其充分性不计为抽象的能力；可计为候选内容的只有剩余部分"
+  }
+ ]
 }
