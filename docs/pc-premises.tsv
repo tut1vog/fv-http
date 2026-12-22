@@ -60,9 +60,12 @@ N8m	PCNgxFinal.caller_classify	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is Loc
 N8m	PCNgxFinal.caller_unproved	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
 N8m	PCNgxFinal.wait_hdr_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
 N8m	PCNgxFinal.wait_len_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
-N8i	HandLink.hand_contract_c	stmt:RestC	premise	N8i2	the contracts of the Host, User-Agent and Proxy-Connection handlers; hand_contract_ch takes the first from HostLink.host_call (N8i7, N8d3)
-N8i	HostLink.hand_contract_ch	stmt:RestC2	premise	N8i2	the contracts of the User-Agent and Proxy-Connection handlers
+N8i	HandLink.hand_contract_c	stmt:RestC	generic	-	the contracts of the three handlers left to a parameter; HostLink.host_call and PrhLink.last_two supply them
+N8i	HostLink.hand_contract_ch	stmt:RestC2	generic	-	the contracts of the User-Agent and Proxy-Connection handlers; PrhLink.last_two supplies them
 N8i	HostLink.hand_contract_ch	stmt:RunTable	premise	N8i3	the running hash table holds the static rows
+N8i	PrhLink.hand_contract_all	sec:HT	premise	N8i3	the running hash table holds the static rows
+N8q	PrhLink.local_contracts_all	stmt:LocalContracts	concl	-	the theorem proves it
+N8q	*	sec:HT	premise	N8i3	the running hash table holds the static rows
 N8i	HandLink.hand_contract_c	stmt:RunTable	premise	N8i3	the running hash table holds the static rows
 N8d1	*	stmt:HostCheck	generic	-	the callee's contract; HostLink.check_contract supplies it (N8d)
 N8i1	IVNgxHand.hand_contract	stmt:HandlerContracts	generic	-	one contract per handler and one for the lookup; HandLink.c_contracts supplies them (N8i)
@@ -114,6 +117,15 @@ P5	IVNgxHostPES.nh_pes_s	sec:Hv	premise	N11	the configured Host value is not emp
 P5	IVNgxHostPES.nh_pes_s	sec:Hpart	premise	N11	body parts concatenate
 P5	IVNgxHostPES.nh_pes_s	stmt:Env	premise	N10 N15	nginx side domain
 P5	IVNgxHostPES.nh_pes_s	stmt:IGave	premise	H10	HAProxy side domain next to nginx
+P5	IVNgxPrhPES.nh_pes_p	sec:HK	premise	N8k	the close decision behind KeepaliveOf
+P5	IVNgxPrhPES.nh_pes_p	sec:HC	premise	N8i	the single handler calls behind HandlerContracts
+P5	IVNgxPrhPES.nh_pes_p	sec:HT	premise	N8j	the target relation behind TargetOf
+P5	IVNgxPrhPES.nh_pes_p	sec:HH	premise	N8d N8h	the Host relation behind its contract; the contracts read as relations
+P5	IVNgxPrhPES.nh_pes_p	sec:HP	premise	N8f	the header processing relation behind PrhOf
+P5	IVNgxPrhPES.nh_pes_p	sec:Hv	premise	N11	the configured Host value is not empty
+P5	IVNgxPrhPES.nh_pes_p	sec:Hpart	premise	N11	body parts concatenate
+P5	IVNgxPrhPES.nh_pes_p	stmt:Env	premise	N10 N15	nginx side domain
+P5	IVNgxPrhPES.nh_pes_p	stmt:IGave	premise	H10	HAProxy side domain next to nginx
 P4e	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	LocalContracts: the five local relations are in their function models
 P4e	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
 P4e	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
