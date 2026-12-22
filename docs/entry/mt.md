@@ -18,7 +18,10 @@
 
 
 <!-- entry results-main 1175 -->
-- **元理论 MT-III-B：HTTP 执行到 SD 语义。** [`docs/mt-v6.md`](mt-v6.md)。`CommitOK` 的关系 `Rq` 固定为三个有规范来源的基准：计数、视图对应、语义完整性（`MTBaseline.baseline_chain`，每一步都严格）。缓冲式后端的每个可达运行与一个 `CompTrace` 执行锁步对应（`MTSDCarrier.buf_exec`），执行级载体就是 SD 自己的 `SDTransChain.h1hop`（`MTSDCarrier.alphaX_h1hop`）。端口观察不含读方边界：同一观察可以对应 SDsafe 与违反 `HopSI` 的两个载体（`MTSDCarrier.reader_hidden`）；在忠实、稳定、消息终点忠实的读取器上，载体是观察的函数并且 SDsafe，语义基准也成立（`MTSDCarrier.carrier_factor`、`MTSDCarrier.noclose_chain`）。SDsafe 推出计数完整性（`MTBaseline.sdsafe_count`），与视图对应、语义完整性互不蕴含（`MTBaseline.classification`）：SD 刻画边界与归属，不刻画请求内容。RFC profile 读取器上有贯通执行、观察与载体的受限正面实例（`MTBaseline.h1_instance`）。
+- **元理论 MT-III-B：HTTP 执行到 SD 语义。** [`docs/mt-v6.md`](mt-v6.md)。`CommitOK` 的关系 `Rq` 固定为三个有规范来源的基准：计数、视图对应、语义完整性（`MTBaseline.baseline_chain`，每一步都严格）。缓冲式后端的每个可达运行与一个 `CompTrace` 执行锁步对应（`MTSDCarrier.buf_exec`），执行级载体就是 SD 自己的 `SDTransChain.h1hop`（`MTSDCarrier.alphaX_h1hop`）。端口观察不含读方边界：同一观察可以对应 SDsafe 与违反 `HopSI` 的两个载体（`MTSDCarrier.reader_hidden`）；在忠实、稳定、消息终点忠实的读取器上，载体是观察的函数并且 SDsafe，读取器自身关系下的提交完整性也成立（合同是已证的充分条件）（`MTSDCarrier.carrier_factor`、`MTSDCarrier.noclose_chain`）。SDsafe 推出计数完整性（`MTBaseline.sdsafe_count`），与视图对应、语义完整性互不蕴含（`MTBaseline.classification`）：SD 刻画边界与归属，不刻画请求内容。RFC profile 读取器上有贯通执行、观察与载体的受限正面实例（`MTBaseline.h1_instance`）。
+
+<!-- entry results-main 1176 -->
+- **元理论 MT-III-B2：性质相对的表达能力。** [`docs/mt-v7.md`](mt-v7.md)。研究目标从完整行为表达改为指定安全性质的表达。观察对性质充分，当且仅当观察等价包含于性质等价（`MTPropExpr.suff_iff_incl`）；实现关系、观察等价、性质等价的两个包含都要单独证明，反方向与正方向都有有限反例（`MTPropExpr.chain_incl`、`MTPropExpr.strict_aq`、`MTPropExpr.fail_aq`）。对性质族充分等价于逐个充分，也等价于存在统一的谓词映射，不用选择原则（`MTPropExpr.uniform_iff_family`）；布尔统一映射一般要求排中律（`MTPropExpr.bool_uniform_lem`）。每个充分核都保持完整行为，当且仅当性质族区分完整行为（`MTPropExpr.all_kernels_iff`）：不区分时，安全性质所需的抽象严格弱于完整行为（`MTPropExpr.prop_weaker`）。
 
 <!-- entry results-proved 1280 -->
 - MT01–MT10（MT-I）：研究域与合法组合、非空性与标准非平凡性；实现与 Profile 的双层语义；三层观察与 α 的信息来源；Over、Under、Exact 三层上下文关系与安全迁移、单体与上下文等价的分离；独立标准的接口与轨迹层表示；三种强度的可表达性；可达观察上的可靠性、完备性与违反方向的逻辑原则；有效表示与四种可判定性；NV1–NV7 退化见证；终极命题的分解、系统级迁移、条件判定与有限非平凡实例；SD v1.0、DA、P3 的接入；
@@ -39,6 +42,9 @@
 <!-- entry results-proved 1285 -->
 - MT-F13–MT-F15、MT51–MT60（MT-III-B）：三个固定 HTTP 基准与其严格蕴含；忠实模型无反例、真实解析器上的提交运行、合成固定模型内两种判决；五个性质的分类与 SDsafe 的精确位置；执行与 `CompTrace` 的锁步对应；执行级 SD 载体与 SD 的 `h1hop` 相同；读方边界不可观察；合同下观察到载体的映射与性质保持；良构性迁移、计数可迁移、视图对应不可迁移；RFC 读取器上的受限正面实例；
 
+<!-- entry results-proved 1286 -->
+- MT-F16–MT-F18、MT61–MT70（MT-III-B2）：载体可恢复严格强于性质可表达；`Rq_sem` 与 `Rq_hap` 互不蕴含；单模型充分与模型族统一充分的区分；术语与量词表；三层等价与包含、两个方向的有限反例；核与精化；族充分的三种等价形式与有效版本；完整行为与性质族的精确关系；四种独立性登记；MT01–MT60 继承矩阵；
+
 <!-- entry roadmap-done 1970 -->
 | 元理论 MT-I（MT01–MT10） | 完成：研究域 `Universe`（先于候选固定，基础文件不依赖候选定义）；双层语义 `ProfileSpace`；三层观察与 `SecDef`；`CompOver`、`CompUnder`、`CompExact`、`SecRel` 与单体等价的分离；独立标准、轨迹层表示与独立性审计；`Overapprox`、`Expressive`、`FunctionalExpressive`（原名 `EffExpressive`）；`SafetySound`、`SafetyComplete`、`Adequate`；`Pres`、`Decidable` 与逻辑、有界、有限轨迹可判定性；NV1–NV7；`CentralQuestion`、分解与重组、`central_system`、`impl_decision`、`central_nontrivial`；合成实例 `toy_central`；SD v1.0、DA、P3 的桥接；Profile v3、SD v1.0 的义务清单。没有修改任何冻结定义 | [`mt-v1.md`](mt-v1.md) |
 
@@ -58,8 +64,11 @@
 <!-- entry roadmap-done 1975 -->
 | 元理论 MT-III-B（MT-F13–MT-F15、MT51–MT60） | 完成：`Rq_count`、`Rq_view`、`Rq_sem`、`Rq_hap`、`baseline_chain`、`count_not_view`、`view_not_sem`；`HasCommit`、`GoodCommit`、`BadRun`、`faithful_no_bad`、`spec_good_commit`、`hap_exec_commit`、`fixed_nontrivial`；`sd_count`、`sdsafe_count`、`classification`；`SDsafe`、`buf_exec`、`alphaX`、`alphaX_h1hop`、`reader_hidden`、`no_obs_decider`、`alphaO`、`carrier_factor`、`contract_sdsafe`、`faithful_commit`、`noclose_chain`、`alphaO_needs_contract`；`wf_transfer`、`count_transport`、`view_not_on_carrier`、`h1_instance`；复用登记 | [`mt-v6.md`](mt-v6.md) |
 
+<!-- entry roadmap-done 1976 -->
+| 元理论 MT-III-B2（MT-F16–MT-F18、MT61–MT70） | 完成：`EqA`、`EqQ`、`suff_iff_incl`、`incl_ia`、`chain_incl`、`strict_ia`、`strict_aq`、`fail_ia`、`fail_aq`、`kernel_suff`、`refine_rel`；`FamilySufficient`、`UniformSufficient`、`BoolUniform`、`family_iff_each`、`uniform_canonical`、`uniform_iff_family`、`bool_uniform_lem`、`conj_not_family`；`Separates`、`KeepsBehaviour`、`fam_iff_full`、`fameq_coarsest`、`all_kernels_iff`、`prop_weaker`；`carrier_to_property`、`property_not_carrier`、`PerModel`、`UniformModels`、`uniform_iff_union`、`per_model_not_uniform`、`sem_hap_incomparable`；四种独立性与继承矩阵 | [`mt-v7.md`](mt-v7.md) |
+
 <!-- entry roadmap-coverage 2570 -->
-| 元理论 MT-III-C 及以后 | HAProxy 分阶段模型与前端上下文中的执行到 SD 载体映射；真实 RFC 读取器的一般消息终点报告；带内容的载体扩展与 SD 请求完整性分层的对应；多跳链上的同一分解；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md)、[`mt-v6.md`](mt-v6.md) 尚未解决的问题 |
+| 元理论 MT-III-C 及以后 | HAProxy 分阶段模型与前端上下文中的执行到 SD 载体映射；真实 RFC 读取器的一般消息终点报告；带内容的载体扩展与 SD 请求完整性分层的对应；多跳链上的同一分解；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md)、[`mt-v6.md`](mt-v6.md)、[`mt-v7.md`](mt-v7.md) 尚未解决的问题 |
 
 <!-- entry limitations-scope 3200 -->
 | MT-I | 终极命题只有定义与抽象结果，没有在 HTTP 研究域上证明或证伪；合成实例 `MTToy` 是合成模型（E1），研究域无限；组合只有统一上下文中同质组件的形式（全是实现或全是 profile），不含混合组合；SD v1.0 与 DA 标准的对应只在 SD 载体上陈述，研究域观察到载体的映射未定义；P3 只以一元上下文接入；判定过程的可计算性是元层面的解读（闭合、无公理的 Rocq 项），没有内部的可计算性理论；标准与 SD 的独立性、代码不含判决都是源码审计，不是定理 | [`mt-v1.md`](mt-v1.md) MT03、MT09、MT10 |
@@ -78,7 +87,10 @@
 
 
 <!-- entry limitations-scope 3205 -->
-| MT-III-B | 只有缓冲式后端一个模型，HAProxy 分阶段模型与前端上下文未做；观察到 SD 载体的映射依赖读取器合同（忠实、稳定、消息终点忠实），真实 RFC 读取器的消息终点只在一个运行上验证；视图对应与语义完整性不能迁移到 SD 载体，SD 不刻画请求内容；基准的规范来源（`ReqFwd.faithful`、`CompTrace.Inv` 实例）是否就是正确的请求完整性规范，仍是人工选择；独立性是源码审计 | [`mt-v6.md`](mt-v6.md) |
+| MT-III-B | 只有缓冲式后端一个模型，HAProxy 分阶段模型与前端上下文未做；观察到 SD 载体的映射只在读取器合同（忠实、稳定、消息终点忠实）下证明，合同的必要性未证，真实 RFC 读取器的消息终点只在一个运行上验证；视图对应与语义完整性不能迁移到 SD 载体，SD 不刻画请求内容；基准的规范来源（`ReqFwd.faithful`、`CompTrace.Inv` 实例）是否就是正确的请求完整性规范，仍是人工选择；独立性是源码审计 | [`mt-v6.md`](mt-v6.md) |
+
+<!-- entry limitations-scope 3206 -->
+| MT-III-B2 | 性质相对表达能力的定理都在一般抽象层，HTTP 上只有 MT-III-B 的实例；对一切抽象的陈述用关系核表示，限定为函数核需要商或命题外延，未引入；规范独立与经验独立只登记、没有机器证据，经验独立全部 OPEN | [`mt-v7.md`](mt-v7.md) |
 
 <!-- entry architecture-graph 2400 -->
     MT["元理论 MT-I<br/>研究域、Expressive、Adequate、Decidable、CentralQuestion"] -->|已证：sd_v10_dtoken_adequate、sd_v10_dauth_adequate（条件）| H
@@ -107,7 +119,10 @@
 
 
 <!-- entry architecture-relations 6916 -->
-| HTTP 执行 → `CompTrace` 执行 → SD 载体（MT-III-B） | 已证（缓冲式后端；观察级映射需读取器合同） | `MTSDCarrier.buf_exec`、`MTSDCarrier.alphaX_h1hop`、`MTSDCarrier.carrier_factor`、`MTSDCarrier.reader_hidden`、`MTBaseline.sdsafe_count`、`MTBaseline.classification` | 执行级载体复用 `SDTransChain.h1hop` 与 `SDTransJoint.h1_bridge`；观察不含读方边界；SDsafe 只推出计数完整性，见 [`mt-v6.md`](mt-v6.md) |
+| HTTP 执行 → `CompTrace` 执行 → SD 载体（MT-III-B） | 已证（缓冲式后端；观察级映射在读取器合同下已证） | `MTSDCarrier.buf_exec`、`MTSDCarrier.alphaX_h1hop`、`MTSDCarrier.carrier_factor`、`MTSDCarrier.reader_hidden`、`MTBaseline.sdsafe_count`、`MTBaseline.classification` | 执行级载体复用 `SDTransChain.h1hop` 与 `SDTransJoint.h1_bridge`；观察不含读方边界；SDsafe 只推出计数完整性，见 [`mt-v6.md`](mt-v6.md) |
+
+<!-- entry architecture-relations 6917 -->
+| 观察 → 安全性质（MT-III-B2） | 已证（一般抽象层） | `MTPropExpr.suff_iff_incl`、`MTPropExpr.uniform_iff_family`、`MTPropExpr.all_kernels_iff`、`MTPropExpr.prop_weaker` | 性质充分是核包含；完整行为表达只在性质族区分行为时必要；复用 `MTSufficiency.refine_sufficient`，见 [`mt-v7.md`](mt-v7.md) |
 
 <!-- entry guide-concepts 6010 -->
 | 研究域（MT） | `MTUniverse.Universe`、`MTUniverse.LegalI`、`MTUniverse.CritNonTrivial` | 实现、环境、组合上下文、执行轨迹、共同观察与独立标准，先于候选对象固定；标准非平凡是研究域层面的要求，不要求单个系统同时安全与不安全 |
@@ -121,7 +136,8 @@
 | 端口轨迹（MT） | `MTPortTrace.VRun`、`MTPortTrace.par_fintrace`、`MTHttpCompose.TraceEqP`、`MTHttpCompose.H1X` | 组件自身的可见端口事件序列（静默步可改变状态）；在 `Par` 中组合运行由两侧轨迹交织而成，所以端口轨迹相等就是一切上下文中的精确表达 |
 | 有效子研究域（MT） | `MTHttpEff.H1E`、`MTHttpEff.h1_no_rawrep` | 完整 H1 的上下文与等价类都太多，没有 `list nat` 编码；代码索引的组件族与前端族组成有效子研究域，经恒等嵌入保持观察 |
 | 观察充分性（MT） | `MTSufficiency.ObsSufficient`、`MTSufficiency.SDCorrect`、`MTHttpCrit.CommitOK` | 独立标准写在执行上；它能在观察上陈述，当且仅当可达执行中同观察者同判决；SD 正确性再分为观察到 SD 载体的信息保留与 SD 谓词本身两步 |
-| SD 载体映射（MT） | `MTSDCarrier.alphaX`、`MTSDCarrier.alphaO`、`MTBaseline.SemanticIntegrity` | 执行级载体由收到的写与读取器的消费记录组成，就是 SD 的 `h1hop`；观察只决定写方，读方边界需要读取器合同；固定的 HTTP 基准分计数、视图对应、语义三层，SD 只推出计数 |
+| SD 载体映射（MT） | `MTSDCarrier.alphaX`、`MTSDCarrier.alphaO`、`MTBaseline.SemanticIntegrity` | 执行级载体由收到的写与读取器的消费记录组成，就是 SD 的 `h1hop`；观察只决定写方，读方边界目前只在读取器合同下由观察取得；固定的 HTTP 基准分计数、视图对应、语义三层，SD 只推出计数 |
+| 性质相对表达能力（MT） | `MTPropExpr.EqQ`、`MTPropExpr.FamilySufficient`、`MTPropExpr.UniformSufficient`、`MTPropExpr.Separates` | 观察对性质充分就是观察等价包含于性质等价；性质族充分等价于逐个充分与统一映射；只有性质族区分完整行为时，才必须表达完整行为 |
 <!-- entry guide-paths 8100 -->
 
 ### 元理论 MT
@@ -134,6 +150,7 @@
 4. [`mt-v4.md`](mt-v4.md)：MT-II-B 复审修正与上下文精确性。MT-F08 是观察见证与不可表达，MT-F09 是静默步与非空性，MT-F10 是有效表示边界，MT31–MT35 是端口轨迹与 `Par` 组合性，MT36–MT37 是上下文等价与反向迁移，MT38 是缓冲式后端的精确实例，MT39 是环境相对精确性，MT40 是 HTTP 表示定理。代码先读 `theories/MTPortTrace.v`，再读 `theories/MTHttpCompose.v`、`theories/MTHttpBuf.v`、`theories/MTHttpEff.v`。
 5. [`mt-v5.md`](mt-v5.md)：MT-II 收尾与 MT-III-A。MT-F11 是 H1X 最大性，MT-F12 是表示的四个层次，MT41–MT45 是执行层标准、观察充分性与三阶段分解，MT46 是独立标准清单，MT47–MT50 是 H1 执行层与独立 HTTP 基准。代码在 `theories/MTSufficiency.v`、`theories/MTHttpCrit.v`。
 6. [`mt-v6.md`](mt-v6.md)：MT-III-B。MT-F13 是三个固定基准，MT-F14 是固定模型上的非平凡性，MT-F15 是五个性质的分类；MT51–MT54 是 SD 载体、锁步执行、观察携带的信息与观察到载体的义务，MT55–MT57 是良构性、基准迁移与条件性保持，MT58 是复用登记，MT59 是受限 H1 实例。代码先读 `theories/MTSDCarrier.v`，再读 `theories/MTBaseline.v`。
+7. [`mt-v7.md`](mt-v7.md)：MT-III-B2。MT-F16–MT-F18 是 MT-III-B 的量词与关系更正；MT61 是术语与量词表，MT62–MT65 是三层等价、包含、反例与精化，MT66 是性质族，MT67 是完整行为与性质族的精确关系，MT68 是四种独立性，MT69 是继承矩阵，MT70 是八维报告与范围。代码在 `theories/MTPropExpr.v`。
 
 <!-- entry theorems-lines 3120 -->
 
@@ -209,7 +226,7 @@
 | `MTCharacterization.eqpres_needs_onto` | 缺少满射时等价保持失败 | — |
 | `MTHttp.simto_over` | 模拟关系在单独与前端两种上下文中都是 `CompOver` | — |
 | `MTHttp.h1s_overapprox` | 可模拟子域上 Profile v3 后端空间过近似 | — |
-| `MTHttp.h1_not_total` | 存在没有任何后端 profile 能模拟的组件（只关于 `SimTo`；不可表达性见第 54 节） | — |
+| `MTHttp.h1_not_total` | 存在没有任何后端 profile 能模拟的组件（只关于 `SimTo`；不可表达性见第 59 节） | — |
 | `MTHttp.stutter_ice` | 加入静默自循环的组件与原组件上下文等价 | 定义域 |
 | `MTHttp.exact_alone` | 单独上下文中精确等价就是有限轨迹集合相等 | 模拟、反向包含 |
 | `MTHttpHap.hap_over` | HAProxy 分阶段模型的观察在两种上下文中都是后端 profile 的观察 | PC 局部合同 H8a–H8g（模型层） |
@@ -280,7 +297,7 @@
 | `MTBaseline.fixed_nontrivial` | 一个固定合成模型内两种判决都有 | 急切读取器 |
 | `MTBaseline.sd_count` | `HopSI` 与 `Exclusive` 推出读方消息不多于写方消息 | 任意载体 |
 | `MTBaseline.classification` | 五个性质的蕴含与反例；SDsafe 只推出计数 | 可达运行 |
-| `MTBaseline.view_not_on_carrier` | 视图对应不是 SD 载体的函数 | 两个读取器 |
+| `MTBaseline.view_not_on_carrier` | 没有一个载体谓词对两个模型同时判定视图对应 | 两个模型的并集 |
 | `MTBaseline.wf_transfer` | 良构性从运行迁移到载体 | 任意读取器 |
 | `MTBaseline.h1_instance` | 执行、观察、载体在 RFC 读取器的运行上贯通 | profile `strict`，一个运行 |
 | `MTSDCarrier.buf_exec` | 每个可达运行与一个 `CompTrace` 执行锁步对应，记录相同 | 任意读取器 |
@@ -288,5 +305,30 @@
 | `MTSDCarrier.reader_hidden` | 同一观察对应 SDsafe 与违反 `HopSI` 的载体 | 两个读取器 |
 | `MTSDCarrier.carrier_factor` | 载体是观察的函数 | 忠实、稳定、消息终点忠实 |
 | `MTSDCarrier.contract_sdsafe` | 载体满足 `BridgeSafe` | 同上 |
-| `MTSDCarrier.noclose_chain` | 语义基准、SDsafe 与载体分解同时成立 | 忠实、稳定、从不在接受时关闭 |
+| `MTSDCarrier.noclose_chain` | 读取器自身关系下的提交完整性、SDsafe 与载体分解同时成立 | 忠实、稳定、从不在接受时关闭 |
 | `MTSDCarrier.alphaO_needs_contract` | 合同之外观察级映射判错 | 不忠实读取器 |
+
+<!-- entry theorems-lines 3178 -->
+
+## 62. 元理论 MT-III-B2（MT-F16–MT-F18、MT61–MT70）
+
+见 [`mt-v7.md`](mt-v7.md)。一般抽象层，不含 HTTP；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTPropExpr.suff_iff_incl` | 观察充分 ⇔ 观察等价包含于性质等价 | 研究域 `W` |
+| `MTPropExpr.chain_incl` | 实现关系保持观察且观察充分，推出实现关系包含于性质等价 | 两个包含分别给出 |
+| `MTPropExpr.strict_ia`、`MTPropExpr.strict_aq` | 两个包含都不可逆 | 有限模型 |
+| `MTPropExpr.fail_ia`、`MTPropExpr.fail_aq` | 两个包含都可能不成立 | 有限模型 |
+| `MTPropExpr.kernel_suff` | 同核的观察充分性相同 | 研究域 `W` |
+| `MTPropExpr.family_iff_each` | 族充分 ⇔ 每个成员充分 | — |
+| `MTPropExpr.uniform_iff_family` | 统一映射 ⇔ 族充分，不用选择原则 | — |
+| `MTPropExpr.bool_uniform_lem` | 布尔统一映射对 `unit` 上一切单成员族成立推出排中律 | — |
+| `MTPropExpr.conj_not_family` | 合取充分推不出族充分 | 有限模型 |
+| `MTPropExpr.fam_iff_full` | 族充分 ⇔ 保持完整行为 | 区分完整行为、经由完整行为 |
+| `MTPropExpr.all_kernels_iff` | 每个充分核保持完整行为 ⇔ 性质族区分完整行为 | — |
+| `MTPropExpr.prop_weaker` | 不区分时，性质族由丢失完整行为的抽象表达 | 有限模型 |
+| `MTPropExpr.property_not_carrier` | 性质充分推不出载体可恢复 | 有限模型 |
+| `MTPropExpr.uniform_iff_union`、`MTPropExpr.per_model_not_uniform` | 模型族统一充分等于不交并上充分，严格强于逐个充分 | — |
+| `MTBaseline.sem_hap_incomparable` | `Rq_sem` 与 `Rq_hap` 互不蕴含 | 具体请求 |
+

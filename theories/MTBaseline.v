@@ -57,7 +57,7 @@
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec CompSpec CompStream CompTrace ReqFwd ReqFwdSp InstH1 SpRun SpFull ChainRun PCHapImpl
-  HapFull HapTrace SDGeneric SDTrans SDCorrespondence SDSyntax SDGenericH1 SDH1 SDMsg SDContract SDTransChain
+  FwdSer HapFull HapTrace SDGeneric SDTrans SDCorrespondence SDSyntax SDGenericH1 SDH1 SDMsg SDContract SDTransChain
   INVCore INVEvent PCCore PCComp MTSufficiency MTHttp MTHttpCompose MTHttpBuf MTHttpHap MTHttpCrit MTSDCarrier.
 Import ListNotations.
 
@@ -406,4 +406,31 @@ Proof.
   { vm_compute. reflexivity. }
   exists q. split; [exact R|]. split; [reflexivity|]. split; [exact (spec_sem_all strict _ R)|].
   split; [exact E|]. split; [rewrite E; vm_compute; reflexivity|]. rewrite E. exact safe1.
+Qed.
+
+From Stdlib Require String.
+Import String.StringSyntax.
+Local Open Scope string_scope.
+
+(** ** MT-F17: HAProxy's relation and request semantics are incomparable
+
+    Both give [Rq_view] ([sem_view], [hap_view]); neither gives the
+    other.  [req_sim] compares field values up to SP runs, [R_hap]
+    compares the values of kept fields exactly and ignores trailers. *)
+Definition wsp : qwrite := mkQw FwdSer.hex (b2 "GET") (b2 "/") [(b2 "Host", b2 "a  b")] QLen [].
+Definition qsp : request := mkRequest (b2 "GET") (b2 "/") (1, 1) [(b2 "Host", b2 "a b")] [] (qtr QLen).
+Definition qtl : request := mkRequest (b2 "GET") (b2 "/") (1, 1) [(b2 "Host", b2 "a  b")] [] [(b2 "x", b2 "y")].
+
+Theorem sem_hap_incomparable : (Rq_sem qsp wsp /\ ~ Rq_hap qsp wsp) /\ (Rq_hap qtl wsp /\ ~ Rq_sem qtl wsp).
+Proof.
+  split; split.
+  - unfold Rq_sem, req_sim. cbn [qw_full req_method req_target req_version req_fields req_body req_trailers qw_m qw_t qw_fs qw_body qw_fr].
+    split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+    split; [constructor; [split; [reflexivity|vm_compute; reflexivity]|constructor]|].
+    split; [reflexivity|apply fs_sim_refl].
+  - intros (_ & _ & _ & _ & H & _). vm_compute in H. discriminate H.
+  - unfold Rq_hap, R_hap. cbn [qw_full req_method req_target req_version req_fields req_body qw_m qw_t qw_fs qw_body].
+    split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+    intros nm _. reflexivity.
+  - intros (_ & _ & _ & _ & _ & H). vm_compute in H. inversion H.
 Qed.
