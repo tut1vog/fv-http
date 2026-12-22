@@ -136,7 +136,7 @@
 | `JCNgx.ngx_needs_field` | nginx 不满足只记录定界字节位置的组合键 | 键不含 Content-Length 的两个数字 |
 
 <!-- entry results-main 1197 -->
-- **JD-C-IV：从实现模型适配走向独立组件抽象（JDC31–JDC40）。** T₁ 第一次从两侧的组件事实推出系统结论：nginx 转发的请求作为写方、nginx 解析模型作为读方，两个目标都不违反，与已有配对定理一致。任何与 nginx 报文起止一致的描述都必须读长度字段；现有的 nginx 读方描述就是完整解析器的包装（176 个定义，合成读方 11 个）。T₁ 的读方类型只能按剩余字节决定，表达不了有状态的读方。忠实性弱于模拟。对 JDC40 五个问题：只有「是否减少最终判定所需信息」为是，其余未决，系于 CO-10。见 [`jd-c-iv-v1.md`](jd-c-iv-v1.md)。
+- **JD-C-IV：从实现模型适配走向独立组件抽象（JDC31–JDC40）。** T₁ 第一次从两侧的组件事实推出系统结论：nginx 转发的请求作为写方、nginx 解析模型作为读方，两个目标都不违反，与已有配对定理一致。任何与 nginx 报文起止一致的描述都必须区分只差 Content-Length 一位数字的输入；现有的 nginx 读方描述就是完整解析器的包装（176 个定义，合成读方 11 个）。T₁ 的读方类型只能按剩余字节决定，表达不了有状态的读方。忠实性弱于模拟。对 JDC40 五个问题：只有「是否减少最终判定所需信息」为是，其余未决，系于 CO-10。见 [`jd-c-iv-v1.md`](jd-c-iv-v1.md)。
 
 <!-- entry results-proved 1302 -->
 - JDC31–JDC40（JD-C-IV）：读方描述类型的表达边界；忠实与模拟的区别；描述 nginx 的信息下界；nginx 到 nginx 的 T₁ 系统结论；候选无关的组件事实接口。全部不含公理。
@@ -168,7 +168,7 @@
 | `JCIndep.t1_adapt_legal` | 候选无关的读方、写方事实经 T₁ 适配总得到合法执行 | — |
 
 <!-- entry results-main 1197 -->
-- **CO-10：不依赖 nginx 解析器的长度字段读方。** 只按 RFC 9112 报文长度规则写成的读方，在任意条正常请求组成的流上与 nginx 模型的读取记录完全相同，所以 T₁ 的两个判定也相同，写方分段任意；不以 nginx 接受为前提。读方依赖 25 个定义，nginx 解析模型的描述是 176 个。这说明 T₁ 的组件描述可以独立于实现；但正常请求上本来就没有分歧，分歧所在的输入见 CO-11。见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md)。
+- **CO-10：不依赖 nginx 解析器的长度字段读方。** 只按 RFC 9112 报文长度规则写成的读方，在任意条正常请求组成的流上与 nginx 模型的读取记录完全相同，所以 T₁ 的两个判定也相同，写方分段任意；不以 nginx 接受为前提。读方依赖 25 个定义，nginx 解析模型的描述是 176 个，但两者适用域不同，这只说明描述规模能缩小。这说明 T₁ 的组件描述的定义可以独立于实现；研究域的选择并不独立（JD-C-V）；但正常请求上本来就没有分歧，分歧所在的输入见 CO-11。见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md)。
 
 <!-- entry results-proved 1302 -->
 - CO-10：nginx 解析模型接受每条正常请求并在预期处结束；规范读方与它在正常请求流上记录一致、T₁ 判定一致；类外不一致的见证。全部不含公理。
@@ -231,3 +231,33 @@
 | `JCLf.lf_agrees`、`JCLf.lf_t1` | 流上记录相同，T₁ 判定相同，写方分段任意 | `LNormal`；nginx 不提前应答并关闭 |
 | `JCLf.lf_modes`、`JCLf.lf_not_faithful` | 三种读法在同一请求上切分不同；只有「当行尾」可能与 nginx 模型忠实 | 例子 |
 | `JCLf.lf_pair` | 按「当行尾」定界原样转发的写方，配「换成空格」的读方违反 Q-END；配另两种都不违反 | 例子，模型内 |
+
+<!-- entry results-main 1197 -->
+- **JD-C-V：候选理论的统一比较与评价契约（JDC-F10–F14、JDC41–JDC50）。** 发布第一版候选评价契约 `jdc-contract/1`：新候选最少给出十个字段（组件描述、观察、组合、安全定义、研究域与适用域、参数来源、六维复杂度、解释接口、五类独立性、已知限制），不要求沿用 T₀、T₁、T₂ 的类型。逐维度比较的规则有两条机器证明：「证据不足」以外的结论不因补充证据而改变；「证据不足」不能算作任何一方的缺陷。T₁ 的无状态描述连起止观察也不能一般表示。CO-10 的研究域 14 项限制中 9 项是看着 nginx 选的，定义独立不等于域选择独立。三个候选按契约试登记，没有排名。见 [`jd-c-v-v1.md`](jd-c-v-v1.md)、[`jdc-contract-v1.md`](jdc-contract-v1.md)。
+
+<!-- entry results-proved 1302 -->
+- JD-C-V：无状态读方描述不能一般表示起止观察；候选逐维度比较时结论的稳定性，证据不足的两种补全与不计为缺陷。全部不含公理。
+
+<!-- entry roadmap-done 1998 -->
+| JD-C-V（JDC-F10–F14、JDC41–JDC50） | 完成：评审修订，研究域与限制来源登记，表达限制分项，准入对象分开，候选评价契约第一版与试登记；JDC 进入等待候选提交；`make check-jdc` | [`jd-c-v-v1.md`](jd-c-v-v1.md) |
+
+<!-- entry limitations-scope 3323 -->
+- **候选评价契约（JD-C-V）**：契约本身是决策，机器证明只覆盖比较规则的两条性质；试登记多数维度为 OPEN；研究域限制的来源分类是人工判断；`rdesc` 对两个目标判定的可表示性未决（CO-15）。见 [`jd-c-v-v1.md`](jd-c-v-v1.md) 第 11、12 节。
+
+<!-- entry architecture-relations 6967 -->
+| 候选提交 → 统一比较（JD-C-V） | 定理：`JCContract.verdict_stable`、`JCContract.insufficient_open`、`JCContract.insufficient_not_defect`、`JCContract.marks_not_universal` | `theories/JCContract.v`、`docs/jdc-contract-v1.md`、`evidence/jd/candidates/registry.json` | 解释能力评价材料（CO-04）；同域规模比较（CO-13） |
+
+<!-- entry guide-paths 8155 -->
+11. [`jd-c-v-v1.md`](jd-c-v-v1.md)：JD-C-V 报告，候选的统一比较。第 2 节是研究域限制的来源，第 6 节是比较关系。提交新候选看 [`jdc-contract-v1.md`](jdc-contract-v1.md)。定理在 `theories/JCContract.v`。
+
+<!-- entry theorems-lines 3312 -->
+
+## 候选理论的统一比较 JD-C-V（JDC-F10–F14、JDC41–JDC50）
+
+见 [`jd-c-v-v1.md`](jd-c-v-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCContract.marks_not_universal` | 有合法读方，它的报文起止不等于任何无状态描述的起止 | — |
+| `JCContract.verdict_stable` | 逐维度比较的结论不是「证据不足」时，任何补全证据的方式都给出同一结论 | — |
+| `JCContract.insufficient_open`、`JCContract.insufficient_not_defect` | 「证据不足」有两种补全给出不同结论；对每一方都有补全使它不处于严格劣势 | — |

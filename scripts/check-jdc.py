@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks of the registry of candidate theories (docs/jd-c-v1.md, JDC01-JDC10;
 docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20; docs/jd-c-iii-v1.md, JDC21-JDC30; docs/jd-c-co08-v1.md, CO-08;
-docs/jd-c-iv-v1.md, JDC31-JDC40; docs/jd-c-co10-v1.md, CO-10; docs/jd-c-co11-v1.md, CO-11).
+docs/jd-c-iv-v1.md, JDC31-JDC40; docs/jd-c-co10-v1.md, CO-10; docs/jd-c-co11-v1.md, CO-11; docs/jd-c-v-v1.md and docs/jdc-contract-v1.md,
+JDC-F10-F14, JDC41-JDC50).
 
   check-jdc.py            the registry evidence/jd/candidates/registry.json:
                           every candidate fills the same adapter fields; every
@@ -34,6 +35,7 @@ DOC4 = "docs/jd-c-co08-v1.md"
 DOC5 = "docs/jd-c-iv-v1.md"
 DOC6 = "docs/jd-c-co10-v1.md"
 DOC7 = "docs/jd-c-co11-v1.md"
+DOC8, DOC9 = "docs/jd-c-v-v1.md", "docs/jdc-contract-v1.md"
 VALUES = {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}
 KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
 ADAPTER = ["component", "composition", "observation", "verdict", "knowledge", "external", "refs"]
@@ -212,7 +214,7 @@ def main():
 
     text = open(path(DOC), encoding="utf-8").read()
     text2 = open(path(DOC2), encoding="utf-8").read()
-    for i in ids + [x["id"] for x in reg["degenerate"]] + [x["id"] for x in reg["obligations"] if x["id"] not in ("CO-06", "CO-07", "CO-08", "CO-09", "CO-10", "CO-11")]:
+    for i in ids + [x["id"] for x in reg["degenerate"]] + [x["id"] for x in reg["obligations"] if x["id"] not in ("CO-06", "CO-07", "CO-08", "CO-09", "CO-10", "CO-11", "CO-12", "CO-13", "CO-14", "CO-15", "CO-16")]:
         if i not in text:
             err(f"{DOC}: {i} is not in the report")
     for i in [*facts, "CO-06", "CO-07"]:
@@ -278,6 +280,59 @@ def main():
         if not known(r):
             err(f"{DOC4}: no {r}")
     text3 = open(path(DOC3), encoding="utf-8").read()
+    # JD-C-V: the contract, the domains, the trial registration
+    text8 = open(path(DOC8), encoding="utf-8").read()
+    text9 = open(path(DOC9), encoding="utf-8").read()
+    for x in reg["questions"]:
+        for y in x.get("parts", []):
+            cell("question part " + y["q"], y)
+    dom = {x["id"] for x in reg["domains"]}
+    for x in reg["domains"]:
+        refs(x["id"], x["refs"])
+        if x.get("parent") and x["parent"] not in dom:
+            err(f"{x['id']}: parent {x['parent']}")
+        for y in x.get("restrictions", []):
+            if y["source"] not in reg["domain_sources"] or not isinstance(y["knowing_nginx"], bool) or not y["reason"]:
+                err(f"{x['id']} {y['item']}: source, knowing_nginx, reason")
+    for x in reg["representability"]:
+        cell("representability " + x["item"], x)
+    fields = [f["id"] for f in reg["contract"]["fields"]]
+    if fields != [f"C{i}" for i in range(1, 11)]:
+        err("contract: fields C1-C10, in order")
+    sub = {x["id"] for x in reg["submissions"]}
+    for x in reg["submissions"]:
+        if list(x["fields"]) != fields or not all(x["fields"].values()):
+            err(f"submission {x['id']}: every contract field filled")
+        if list(x["complexity"]) != reg["complexity_dims"] or not all(x["complexity"].values()):
+            err(f"submission {x['id']}: the complexity dimensions {reg['complexity_dims']}")
+        if list(x["independence"]) != reg["independence_kinds"]:
+            err(f"submission {x['id']}: the independence kinds {reg['independence_kinds']}")
+        for k, c in x["independence"].items():
+            cell(f"submission {x['id']} {k}", c)
+    rels = {x["id"] for x in reg["comparison_relations"]}
+    for x in reg["comparison_relations"]:
+        refs(x["id"], x["refs"])
+    for x in reg["submission_comparisons"]:
+        if not {x["a"], x["b"]} <= sub | {d["id"] for d in reg["descriptions"]} or x["relation"] not in rels or x["domain"] not in dom:
+            err(f"comparison {x['a']}-{x['b']}: submissions, relation, domain")
+        refs(f"comparison {x['a']}-{x['b']}", x["refs"])
+    for x in reg["knowledge"]:
+        refs(x["id"], x["refs"])
+    for x in reg["readiness"]["objects"]:
+        if x["id"] not in set(ids) | {d["id"] for d in reg["descriptions"]}:
+            err(f"readiness object {x['id']}")
+        if "status" in x:
+            cell(f"readiness object {x['id']}", x)
+    for i in [*(f"JDC-F{n}" for n in range(10, 15)), *(f"CO-{n}" for n in range(12, 17)), *dom, *(x["id"] for x in reg["knowledge"])]:
+        if i not in text8:
+            err(f"{DOC8}: {i} is not in the report")
+    for i in fields + [reg["contract"]["version"]]:
+        if i not in text9:
+            err(f"{DOC9}: {i} is not in the contract")
+    for t, doc in ((text8, DOC8), (text9, DOC9)):
+        for r in set(re.findall(r"`(JC\w+\.\w+)`", t)):
+            if not known(r):
+                err(f"{doc}: no {r}")
     for i in [*grades, *[p for p in pids if p != "PA-08"], "CO-08"]:
         if i not in text3:
             err(f"{DOC3}: {i} is not in the report")
