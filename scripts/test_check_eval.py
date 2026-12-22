@@ -121,6 +121,7 @@ RUBRIC = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[2][1])))      # 基�
 RUBRIC3 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[3][1])))
 RUBRIC4 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[4][1])))
 RUBRIC5 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[5][1])))
+RUBRIC6 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[6][1])))
 OKC = {f"IC{i}": "pass" for i in range(1, 7)}
 
 
@@ -341,7 +342,7 @@ def make_round(root, d, rd, register=True, protocols=None, bench_commit="a" * 40
                                                 "commit": round_commit if name == rname else None})
         try:
             pv = data["object"]["protocol"]
-            block = (ce.sd_summary(d, data, RUBRIC5) if pv == "5" else
+            block = (ce.sd_summary(d, data, RUBRIC6 if pv == "6" else RUBRIC5) if pv in ("5", "6") else
                      ce.round_summary(d, data, rubric or (RUBRIC4 if pv == "4" else RUBRIC3)))
         except Exception:
             block = ""
@@ -742,6 +743,96 @@ def run_v5_cases():
     return out
 
 
+# --- 协议 v6：对象证据状态与两类一致性（EVAL-F13–F16） ---
+
+def v6_data():
+    rd = v5_data()
+    for n in rd:
+        rd[n]["round"] = "round-4b"
+    rd["object"].update(protocol="6", corrects="round-4")
+    rd["sd"]["schema"] = "eval-sd/2"
+    st = ["carrier_available", "object_instantiated", "phenomenon_matched"]
+    pf = lambda v: {"value": v, "proof": [SDPROOF], "why": "w"}
+    unk = {"value": "unknown", "why": "w"}
+    r0, r1, r2, r3 = rd["sd"]["rows"]
+    o = r0["object"]
+    o.pop("components")
+    o.update(states=st[:1], roles=[{"role": "back", "term": "P3Embed.iota1", "use": "used", "why": "w"}])
+    o.pop("instance")
+    r0["verdict"] = {"value": "NONE", "hopsi": unk, "exclusive": unk, "why": "w"}
+    r1["object"].update(states=st, instance="SDControls.p_clte", match={"by": "encoding", "why": "w"})
+    r1["verdict"].update(hopsi=pf("fails"), exclusive=pf("holds"))
+    for r in (r2, r3):
+        r["verdict"].update(hopsi=unk, exclusive=unk)
+    return rd
+
+
+def run_v6(f=None, tamper=None):
+    d, rd = round_base(), v6_data()
+    if f:
+        f(rd)
+    with tempfile.TemporaryDirectory() as root:
+        make_round(root, d, rd, rname="round-4b", others={"round-3": v4_data(), "round-4": v5_data()})
+        p = os.path.join(root, "evidence/eval/freeze.json")
+        fz = json.load(open(p))
+        for x in fz["rounds"]:
+            if x["round"] == "round-3":
+                x["commit"] = "b" * 40
+        json.dump(fz, open(p, "w"))
+        if tamper:
+            tamper(root)
+        return ce.Checker(root, git=False).run()
+
+
+def instantiate(rd):
+    o = rd["sd"]["rows"][0]["object"]
+    o.update(states=o["states"] + ["object_instantiated"], instance="SDControls.p_cl0")
+
+
+V6 = [
+    ("v6 状态跳级", srow(0, "object", "states", value=["object_instantiated"]), "按次序"),
+    ("v6 实例不存在", lambda rd: (instantiate(rd), rd["sd"]["rows"][0]["object"].update(instance="Foo.nope")), "object_instantiated 须以源码中存在的项"),
+    ("v6 derived 由构造对应", lambda rd: (instantiate(rd), rd["sd"]["rows"][0]["object"].update(
+        states=["carrier_available", "object_instantiated", "phenomenon_matched"], match={"by": "encoding", "why": "w"})),
+     "derived 的对应须由定理建立"),
+    ("v6 角色不齐", srow(0, "object", "roles", value=[]), "roles 须恰好覆盖"),
+    ("v6 角色用了别的项", srow(0, "object", "roles", 0, "term", value="P3Embed.iota2"), "所用的项不是"),
+    ("v6 encoded 缺状态", srow(1, "object", "states", value=["carrier_available"]), "由构造具备三个状态"),
+    ("v6 SAFE 缺 exclusive", srow(1, "verdict", value={"value": "SAFE", "proof": [SDPROOF], "why": "w",
+                                                       "hopsi": {"value": "holds", "proof": [SDPROOF], "why": "w"},
+                                                       "exclusive": {"value": "unknown", "why": "w"}}), "SAFE 要求"),
+    ("v6 clause 所指性质不是 fails", srow(1, "verdict", "hopsi", "value", value="holds"), "clause 所指性质"),
+    ("v6 性质值没有定理", srow(1, "verdict", "exclusive", "proof", value=[]), "须有定理链"),
+    ("v6 NONE 却有 fails", srow(0, "verdict", "hopsi", value={"value": "fails", "proof": [SDPROOF], "why": "w"}), "NONE 时"),
+    ("v6 审计改动没有说明", srow(2, "boundary", "manifest", value="no"), "corrections"),
+    ("v6 缺 corrects", lambda rd: rd["object"].pop("corrects"), "corrects"),
+    ("v6 用 eval-sd/1", lambda rd: rd["sd"].update(schema="eval-sd/1"), "eval-sd/2"),
+]
+
+
+def run_v6_cases():
+    out = [("合法 v6 轮次", run_v6(), None)]
+    out += [(n, run_v6(f), w) for n, f, w in V6]
+    out.append(("v6 审计改动并说明", run_v6(lambda rd: rd["sd"]["rows"][2].update(
+        boundary={"manifest": "no", "why": "w"}, corrections="c")), None))
+    n = ce.sd_numbers(round_base(), v6_data(), RUBRIC6)
+    want = {"boundary_property.det": "3", "boundary_property.comparable": "0", "boundary_property.X-NOT-INSTANTIATED": "1",
+            "boundary_property.X-ENCODED": "1", "boundary_property.E": "1", "boundary_property.E_K2": "1",
+            "boundary_full.E_consistent": "1", "cardinality.X-NOT-INSTANTIATED": "1", "cardinality.X-NO-CORRESPONDENCE": "2",
+            "controls.boundary_full.no": "1", "controls.boundary_full.X-NO-OBJECT": "1",
+            "state.carrier_available": "2", "state.phenomenon_matched": "1", "hopsi.fails": "1", "exclusive.holds": "1"}
+    bad = {k: (n.get(k), v) for k, v in want.items() if n.get(k) != v}
+    if bad:
+        out.append(("v6 指标", [str(bad)], "（不会出现）"))
+    # E 级缺少 K2：encoded 行的 manifest 改为 no
+    rd = v6_data()
+    rd["sd"]["rows"][1]["boundary"] = {"manifest": "no", "why": "w"}
+    n = ce.sd_numbers(round_base(), rd, RUBRIC6)
+    if (n["boundary_property.E_K2"], n["boundary_property.E_noK2"]) != ("0", "1"):
+        out.append(("v6 E 级分层", [str((n["boundary_property.E_K2"], n["boundary_property.E_noK2"]))], "（不会出现）"))
+    return out
+
+
 def main():
     fails = []
 
@@ -779,7 +870,7 @@ def main():
              "independent_component": (2, 3, 3), "independent_composition": (2, 2, 3), "independent_observation": (3, 3, 3)}
     if vm != want4:
         fails.append(f"v4 指标: {vm}")
-    v5c = run_v5_cases()
+    v5c = run_v5_cases() + run_v6_cases()
     for name, errs, want in v5c:
         expect(name, errs, want)
     hist = history_cases()
