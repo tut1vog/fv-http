@@ -19,15 +19,15 @@
 \;\land\;\mathrm{Decidable}(\mathcal P,\mathrm{SD},D)
 ```
 
-其中 $\mathcal P$ 为 HTTP 实现的 Profile 空间，$\mathrm{SD}$ 为形式化请求走私安全定义，$D$ 为安全判定算法。实现域 $\mathcal I$、合法组合方式 $\mathcal C_n$、独立安全标准 $Q$ 及观察要求在选择候选 $\mathcal P$ 之前确定，不随候选模型缩小；命题相对于它们成立与否，是本项目的研究对象。
+其中 $\mathcal P$ 为 HTTP 实现的 Profile 空间， $\mathrm{SD}$ 为形式化请求走私安全定义， $D$ 为安全判定算法。实现域 $\mathcal I$、合法组合方式 $\mathcal C_n$、独立安全标准 $Q$ 及观察要求在选择候选 $\mathcal P$ 之前确定，不随候选模型缩小；命题相对于它们成立与否，是本项目的研究对象。
 
-**1. Expressiveness（可表达性）** 研究范围内的任意 HTTP 实现，能否由某个 Profile 准确表示其安全相关行为？$\approx_{\mathrm{sec}}$ 要求在任意合法组合上下文中保持对应，而不只是单体行为一致。
+**1. Expressiveness（可表达性）** 研究范围内的任意 HTTP 实现，能否由某个 Profile 准确表示其安全相关行为？ $\approx_{\mathrm{sec}}$ 要求在任意合法组合上下文中保持对应，而不只是单体行为一致。
 
 ```math
 \forall I\in\mathcal I,\;\exists P\in\mathcal P,\quad I\approx_{\mathrm{sec}}P
 ```
 
-**2. Soundness & Completeness（可靠性与完备性）** 对任意合法的 Profile 组合，形式化走私定义能否准确刻画其所有可能执行中的走私安全性质？$Q$ 是独立于 SD 提出的安全标准（不由 SD 定义），$\alpha$ 是执行轨迹到 SD 观察模型的抽象映射。
+**2. Soundness & Completeness（可靠性与完备性）** 对任意合法的 Profile 组合，形式化走私定义能否准确刻画其所有可能执行中的走私安全性质？ $Q$ 是独立于 SD 提出的安全标准（不由 SD 定义）， $\alpha$ 是执行轨迹到 SD 观察模型的抽象映射。
 
 ```math
 \forall n\geq1,\;\forall\mathbf P\in\mathcal P^n,\;\forall C\in\mathcal C_n,\;

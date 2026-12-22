@@ -12,7 +12,7 @@ fv-http 是一个使用 Rocq 对 HTTP 协议语义、报文分帧与请求走私
 
 > 是否存在一个具有充分安全表达能力的 HTTP 行为抽象体系，以及一个可靠、完备的形式化请求走私定义，使得在明确的研究域与假设下，能够仅依赖抽象语义建立指定的安全保证，并确定这些保证的有效可判定范围？
 
-研究域（实现、合法组合方式与假设）和独立安全标准族 $\mathcal Q$ 在选择候选之前确定，不随候选缩小。$W$ 是研究域中所有合法实现组合的执行，$\alpha$ 把执行映射到抽象观察，Profile 空间 $\mathcal P$ 给出抽象语义，$\mathrm{SDsafe}$ 是抽象观察上的走私安全定义。
+研究域（实现、合法组合方式与假设）和独立安全标准族 $\mathcal Q$ 在选择候选之前确定，不随候选缩小。 $W$ 是研究域中所有合法实现组合的执行， $\alpha$ 把执行映射到抽象观察，Profile 空间 $\mathcal P$ 给出抽象语义， $\mathrm{SDsafe}$ 是抽象观察上的走私安全定义。
 
 **1. Security Expressiveness（安全表达能力）** 抽象是否保留了判断每项指定安全性质所需的信息？
 
@@ -22,7 +22,7 @@ fv-http 是一个使用 Rocq 对 HTTP 协议语义、报文分帧与请求走私
 
 $F_Q$ 对研究域中的所有实现统一，不随实现改变。这等价于：观察相同的执行，在 $Q$ 上真值相同（`MTSufficiency.obs_sufficient_iff`）。
 
-**2. Soundness & Completeness（可靠性与完备性）** 对指定的走私安全标准 $Q_s\in\mathcal Q$，SD 是否就是正确的抽象谓词？$Q_s$ 与 SD 各自独立提出，互不由对方定义；从右到左是可靠性，从左到右是完备性。
+**2. Soundness & Completeness（可靠性与完备性）** 对指定的走私安全标准 $Q_s\in\mathcal Q$，SD 是否就是正确的抽象谓词？ $Q_s$ 与 SD 各自独立提出，互不由对方定义；从右到左是可靠性，从左到右是完备性。
 
 ```math
 \forall t\in W,\quad Q_s(t)\iff\mathrm{SDsafe}(\alpha(t))
