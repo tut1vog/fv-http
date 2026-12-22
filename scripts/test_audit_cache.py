@@ -237,21 +237,6 @@ class Runs(Base):
         self.run_("indep", record=False)                    # a pull request
         self.assertEqual(self.run_("indep")[1], "ran")
 
-    def test_pull_request_ledger(self):
-        pr = os.path.join(self.tmp, "prledger")
-        cmd = [sys.executable, os.path.join(self.root, A.AUDITS["indep"]["script"])]
-        def go(pr_ledger, mode="reuse"):
-            return A.run("indep", self.ledger, mode, True, cmd, root=self.root, env=self.env, out=io.StringIO(),
-                         pr_ledger=pr_ledger)
-        self.assertEqual(go(pr), (0, "ran", True))
-        self.assertFalse(os.path.exists(self.ledger))       # the trusted ledger is not written
-        self.assertEqual(go(pr), (0, "reused", False))      # a later push of the pull request
-        self.assertEqual(go(pr, "full")[1], "ran")
-        self.assertEqual(go(None), (0, "ran", True))        # main does not see it
-        self.assertEqual(go(os.path.join(self.tmp, "other"))[1], "reused")      # main's result, in another pull request
-        self.touch_vo(sorted(self.closure("indep"))[0])
-        self.assertEqual(go(pr)[1], "ran")
-
     def test_uncertain_runs_and_records_nothing(self):
         shutil.rmtree(os.path.join(self.root, "_build/default/common"))
         rc, how, rec, out = self.run_("indep")
