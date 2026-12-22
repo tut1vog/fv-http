@@ -2426,6 +2426,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `JCContract.equal_iff` | 结论为 EQUAL 当且仅当每个维度都已知且相同 | — |
 | `JCContract.revision_unprotected` | 推翻已知维度或增加维度会改变已判出的结论；增加维度不是补全 | 例子 |
 
+## 联合观察的准入判定（TD-F08）
+
+见 [`jdc-closure-v1.md`](jdc-closure-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCAdmit.joint_split` | 联合观察等于两个答案加剩余部分 | 合法执行 |
+| `JCAdmit.rest_ext` | 剩余部分不用标志即可续算 | — |
+| `JCAdmit.flags_ext` | 标志是在旧剩余部分上逐步检查两个目标条件 | — |
+
 ## 设计章程与基本假设审查 TD-I（TD01–TD10）
 
 见 [`td-v1.md`](td-v1.md)。不定义候选，不修改任何冻结定义。
