@@ -974,6 +974,79 @@ def run_v7_cases():
     return out
 
 
+def run_v8(f=None, report=None):
+    """协议 v8：在仓库的真实 round-6 数据上直接调用 check_round_final，f 修改数据，report 修改报告文本。"""
+    c = ce.Checker(git=False)
+    for n in ("benchmark", "claims", "evidence", "sources", "baseline"):
+        c.d[n] = c.load(n)
+    rd = {n: json.load(open(c.path("evidence", "eval", "round-6", n + ".json"), encoding="utf-8")) for n in ce.ROUND_DATA_FINAL}
+    if f:
+        f(rd)
+    if report is not None:
+        rep = c.path(ce.ROUND_REPORTS["round-6"])
+        old = open(rep, encoding="utf-8").read()
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(c.path("evidence"), os.path.join(tmp, "evidence"))
+            shutil.copytree(c.path("docs"), os.path.join(tmp, "docs"))
+            shutil.copytree(c.path("theories"), os.path.join(tmp, "theories")) if os.path.isdir(c.path("theories")) else None
+            c.root = tmp
+            open(c.path(ce.ROUND_REPORTS["round-6"]), "w", encoding="utf-8").write(report(old))
+            c.check_round_final("round-6", rd, 8)
+        return c.errors
+    c.check_round_final("round-6", rd, 8)
+    return c.errors
+
+
+def run_v8_cases():
+    if not os.path.isdir(os.path.join(ce.ROOT, "evidence", "eval", "round-6")):
+        return []
+
+    def rows(name, i, **kw):
+        def f(rd):
+            rd[name]["rows"][i].update(kw)
+        return f
+
+    def drop(name, i):
+        return lambda rd: rd[name]["rows"].pop(i)
+
+    def dup(name, i):
+        return lambda rd: rd[name]["rows"].append(copy.deepcopy(rd[name]["rows"][i]))
+
+    def ib(pid, **kw):
+        def f(rd):
+            next(x for x in rd["ibasis"]["rows"] if x["id"] == pid).update(kw)
+        return f
+
+    out = [("v8 合法", run_v8(), None),
+           ("v8 缺 I 类依据行", run_v8(drop("ibasis", 0)), "须恰有一行"),
+           ("v8 非 I 类依据", run_v8(lambda rd: rd["ibasis"]["rows"].append({"id": "PR-01", "scope": "I-FORMAL", "quantifier": "match", "why": "x"})), "不是 I 类依据"),
+           ("v8 I-NORMATIVE 没有标准", run_v8(ib("PR-17", scope="I-NORMATIVE")), "须以标准文本为依据"),
+           ("v8 I-FORMAL 没有定理", run_v8(ib("PR-15", scope="I-FORMAL")), "须以已有定理"),
+           ("v8 I-INSTANCE 没有覆盖事实", run_v8(ib("PR-15", scope="I-INSTANCE")), "须有覆盖的事实"),
+           ("v8 推导缺行", run_v8(drop("splits", 0)), "须恰有一行"),
+           ("v8 推导重复", run_v8(dup("splits", 0)), "须恰有一行"),
+           ("v8 推导前提不符", run_v8(rows("splits", 0, accepted=["PR-14"])), "accepted 须是"),
+           ("v8 推导不存在", run_v8(rows("splits", 0, theorem="X.y")), "不是 round-5 的推导行"),
+           ("v8 检查缺事实", run_v8(rows("checks", 0, status="confirmed_source_example")), "facts 当且仅当"),
+           ("v8 检查多事实", run_v8(rows("checks", 0, facts=["F-001"])), "facts 当且仅当"),
+           ("v8 检查重复", run_v8(dup("checks", 0)), "须恰有一行"),
+           ("v8 更正对象错", run_v8(lambda rd: rd["object"].update(corrects="round-4b")), "corrects 须是"),
+           ("v8 轮次错", run_v8(lambda rd: rd["object"]["sd"].update(round="round-4")), "须是已锚定的协议 v6 轮次"),
+           ("v8 汇总块过期", run_v8(report=lambda t: t.replace("| S0 |", "| S9 |", 1)), "汇总块过期"),
+           ("v8 正文数字", run_v8(report=lambda t: t.replace("<!-- n:proved -->0<!-- /n -->", "<!-- n:proved -->3<!-- /n -->", 1)), "正文的 proved")]
+    c = ce.Checker(git=False)
+    for n in ("benchmark", "claims", "evidence", "sources", "baseline"):
+        c.d[n] = c.load(n)
+    rd = {n: json.load(open(c.path("evidence", "eval", "round-6", n + ".json"), encoding="utf-8")) for n in ce.ROUND_DATA_FINAL}
+    rub = c.load("rubric", 8)
+    ctx = ce.final_ctx(c.root, rd["object"])
+    n = ce.final_counts(c.d, rd, rub, ctx, c.root)
+    got = {k: n[k] for k in ("main.joint", "main.judged", "sens.S1.l4", "sens.S4.l4", "proved")}
+    want = {"main.joint": 1, "main.judged": 0, "sens.S1.l4": 2, "sens.S4.l4": 0, "proved": 0}
+    out.append(("v8 计数", [] if got == want else [f"计数 {got}"], None))
+    return out
+
+
 def main():
     fails = []
 
@@ -1011,7 +1084,7 @@ def main():
              "independent_component": (2, 3, 3), "independent_composition": (2, 2, 3), "independent_observation": (3, 3, 3)}
     if vm != want4:
         fails.append(f"v4 指标: {vm}")
-    v5c = run_v5_cases() + run_v6_cases() + run_v7_cases()
+    v5c = run_v5_cases() + run_v6_cases() + run_v7_cases() + run_v8_cases()
     for name, errs, want in v5c:
         expect(name, errs, want)
     hist = history_cases()

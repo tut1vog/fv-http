@@ -1,0 +1,35 @@
+{
+ "schema": "eval-final-object/1",
+ "round": "round-6",
+ "protocol": "8",
+ "note": "EVAL-VI（EVAL51–EVAL60，与 EVAL-F17–F20）：第一阶段候选 T0 = (Profile v3, SD v1.0) 的综合评价。更正 round-5 的 I 类依据范围、推导拆分与字节检查状态；不新增历史样本与定理，不改动已冻结的数据。",
+ "benchmark": {
+  "version": "eval-benchmark-v1",
+  "commit": "a322ea9fb9381d87daf97bf7535a432b47ce3ece"
+ },
+ "baseline": {
+  "commit": "db2cf1bef46f6c992021897a4907f3e52cd48e9e",
+  "sd_fingerprint": "906c8e586a930f8b47bddb4404e219057c9babf7d78b28355ec815eecf6dcb84",
+  "p3_core_sha256": "2a78c7f8dce7da8b07d81cc29af3c444106d2faf6b251fca4e3c343698250763",
+  "p3_statement_sha256": "c770730a1e5bc14691384f7a052f0b3f7d6a014dee3c1f84ea70c111f349f054"
+ },
+ "p3_frozen_sha256": "a3f1f107b737452c696f974ca13acda31f8bbed56796d22f6a0f1ce8ef17b0ce",
+ "sd_frozen_sha256": "3b4042d48d33478bab2e75123839438ec3c818568d16ab7f405f9898f0c13fee",
+ "representation": {
+  "round": "round-3",
+  "commit": "da3f337fa5129c9abfad0c6be72f5e78c86ae923"
+ },
+ "sd": {
+  "round": "round-4b",
+  "commit": "81cbc6c18188cf8f39d047b65c6ce5a53a1bb6e3"
+ },
+ "correspondence": {
+  "round": "round-2b",
+  "commit": "da3f337fa5129c9abfad0c6be72f5e78c86ae923"
+ },
+ "indep": {
+  "round": "round-5",
+  "commit": "7a96620334efc7b1a8222e2d51ad3051e29ad817"
+ },
+ "corrects": "round-5"
+}
