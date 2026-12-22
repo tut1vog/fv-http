@@ -1,0 +1,4351 @@
+{
+ "schema": "eval-evidence/1",
+ "note": "外部事实（EVAL04）与每个现象的六个证据槽；槽的状态只看外部来源。",
+ "facts": [
+  {
+   "id": "F-000",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "it's crucial that the back-end agrees with the front-end about where each message ends",
+   "statement": "多层架构把不同用户的请求经同一连接转发时，后端必须与前端对每条消息在哪里结束达成一致。",
+   "role": "context"
+  },
+  {
+   "id": "F-001",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "Let's imagine that the front-end prioritises the first content-length header, and the back-end prioritises the second.",
+   "statement": "示例：前端以第一个 Content-Length 为准，后端以第二个为准。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-002",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "This leaves the back-end socket poisoned with the orange data. When the legitimate green request arrives, it ends up appended onto the orange content",
+   "statement": "后端只读到一部分，剩余数据留在后端连接上，合法用户的下一个请求被接在其后。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-003",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "In real life, the dual content-length technique rarely works because many systems sensibly reject requests with multiple content-length headers.",
+   "statement": "实际中重复 Content-Length 很少奏效，因为很多系统拒绝带多个 Content-Length 的请求。",
+   "role": "context"
+  },
+  {
+   "id": "F-004",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "this exploit will primarily work on systems where the front-end simply doesn't support chunked encoding",
+   "statement": "同时带 Content-Length 与 Transfer-Encoding: chunked 的请求，在前端不支持 chunked 的系统上可以造成 desync。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-005",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "Whenever we find a way to hide the Transfer-Encoding header from one server in a chain it will fall back to using the Content-Length and we can desynchronize the whole system.",
+   "statement": "只要让链上某一台服务器看不到 Transfer-Encoding，它就退回使用 Content-Length，整个系统失去同步。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-006",
+   "source": "SRC-K2019",
+   "locator": "Detect",
+   "quote": "Let's assume the front-end server uses the Content-Length header, and the back-end uses the Transfer-Encoding header. I'll refer to this orientation as CL.TE for short.",
+   "statement": "前端用 Content-Length、后端用 Transfer-Encoding 的情形称为 CL.TE。",
+   "role": "context"
+  },
+  {
+   "id": "F-007",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "This gives the attacker the ability to prepend arbitrary content at the start of the next legitimate user's request.",
+   "statement": "攻击者因此可以在下一个合法用户请求的开头加上任意内容。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-008",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "If it's the back-end that doesn't support chunked encoding, we'll need to flip the offsets around",
+   "statement": "如果是后端不支持 chunked，则把偏移反过来（TE.CL）。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-009",
+   "source": "SRC-K2019",
+   "locator": "Detect",
+   "quote": "if the desync occurs the other way around (TE.CL) the front-end will reject the message without ever forwarding it to the back-end",
+   "statement": "命名：反方向的失步称为 TE.CL。",
+   "role": "context"
+  },
+  {
+   "id": "F-010",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "Each of these quirks is harmless if both the front-end and back-end server have it, and a major threat otherwise.",
+   "statement": "各种解析怪癖如果前后端都具有则无害，否则是严重威胁。",
+   "role": "context"
+  },
+  {
+   "id": "F-011",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "The Watchfire paper describes an alternative approach dubbed 'backward request smuggling' but this relies on pipelining between the front and back-end systems",
+   "statement": "Watchfire 描述的「反向请求走私」依赖前后端之间的流水线，很少可行。",
+   "role": "context"
+  },
+  {
+   "id": "F-012",
+   "source": "SRC-K2019",
+   "locator": "Defence",
+   "quote": "you can resolve all variants of this vulnerability by configuring the front-end server to exclusively use HTTP/2 to communicate to back-end systems, or by disabling back-end connection reuse entirely",
+   "statement": "前端只用 HTTP/2 与后端通信，或完全不复用后端连接，可以消除所有变体。",
+   "role": "context"
+  },
+  {
+   "id": "F-013",
+   "source": "SRC-K2019",
+   "locator": "Defence",
+   "quote": "Normalising requests is not an option for back-end servers - they need to outright reject ambiguous requests, and drop the associated connection.",
+   "statement": "后端不应规范化有歧义的请求，而应直接拒绝并断开连接。",
+   "role": "context"
+  },
+  {
+   "id": "F-014",
+   "source": "SRC-K2019",
+   "locator": "Conclusion",
+   "quote": "HTTP request parsing is a security-critical function, and that tolerating ambiguous messages is dangerous",
+   "statement": "HTTP 请求解析是安全关键功能，容忍有歧义的报文是危险的。",
+   "role": "context"
+  },
+  {
+   "id": "F-015",
+   "source": "SRC-K2021",
+   "locator": "Request Smuggling via HTTP/2 Downgrades",
+   "quote": "Front-ends speaking HTTP/2 almost always use HTTP/2's built-in message length. However, the back-end receiving a downgraded request doesn't have access to this data, and must use the CL or TE header.",
+   "statement": "讲 HTTP/2 的前端几乎总用 HTTP/2 内置的消息长度，接收降级请求的后端只能用 CL 或 TE。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-016",
+   "source": "SRC-K2021",
+   "locator": "Request Smuggling via HTTP/2 Downgrades",
+   "quote": "This leads to two main types of vulnerability: H2.TE and H2.CL.",
+   "statement": "由此产生两类主要问题：H2.TE 与 H2.CL。",
+   "role": "context"
+  },
+  {
+   "id": "F-017",
+   "source": "SRC-K2021",
+   "locator": "H2.CL Desync on Netflix",
+   "quote": "used a front-end that performed HTTP downgrading without verifying the content-length",
+   "statement": "Netflix 的前端降级时不核对 content-length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-018",
+   "source": "SRC-K2021",
+   "locator": "H2.CL Desync on Netflix",
+   "quote": "Thanks to the incorrect Content-Length, the back-end stopped processing the request early and the data in orange was treated as the start of another request.",
+   "statement": "因 Content-Length 不正确，后端提前结束，剩余数据被当作另一个请求的开头。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-019",
+   "source": "SRC-K2021",
+   "locator": "H2.CL Desync on Netflix",
+   "quote": "This enabled me to add an arbitrary prefix to the next request, regardless of who sent it.",
+   "statement": "可以给下一个请求（不论由谁发出）加上任意前缀。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-020",
+   "source": "SRC-K2021",
+   "locator": "H2.CL Desync on Netflix",
+   "quote": "Netflix traced this vulnerability through Zuul back to Netty, and it's now been patched and tracked as CVE-2021-21295.",
+   "statement": "Netflix 将其追溯到 Zuul 与 Netty，编号 CVE-2021-21295。",
+   "role": "context"
+  },
+  {
+   "id": "F-021",
+   "source": "SRC-K2021",
+   "locator": "H2.TE Desync on Application Load Balancer",
+   "quote": "Amazon Web Services' (AWS) Application Load Balancer failed to obey this line, and accepted requests containing Transfer-Encoding.",
+   "statement": "AWS ALB 没有遵守把连接专用字段视为畸形的要求，接受带 Transfer-Encoding 的 HTTP/2 请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-022",
+   "source": "SRC-K2021",
+   "locator": "H2.TE Desync on Application Load Balancer",
+   "quote": "After downgrading, the 'transfer-encoding: chunked' header, which was conveniently ignored by the front-end server, takes priority over the frontend-inserted Content-Length.",
+   "statement": "降级后，前端忽略的 transfer-encoding: chunked 优先于前端插入的 Content-Length，后端提前结束请求内容。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-023",
+   "source": "SRC-K2021",
+   "locator": "H2.TE Desync on Application Load Balancer",
+   "quote": "This made the back-end stop parsing the request body early and gave us the ability to redirect arbitrary users to my site",
+   "statement": "后端提前停止解析请求内容，可以把任意用户重定向。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-024",
+   "source": "SRC-K2021",
+   "locator": "H2.TE via Request Header Injection",
+   "quote": "During the downgrade, the \\r\\n triggered a request header injection vulnerability, introducing an extra header: Transfer-Encoding: chunked",
+   "statement": "降级时字段值中的 \\r\\n 造成请求头注入，加入了 Transfer-Encoding: chunked。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-025",
+   "source": "SRC-K2021",
+   "locator": "H2.X via Request Splitting",
+   "quote": "Instead of the back-end seeing 1.5 requests as usual, it saw exactly 2.",
+   "statement": "后端看到的不是通常的 1.5 个请求，而是恰好 2 个。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-026",
+   "source": "SRC-K2021",
+   "locator": "H2.X via Request Splitting",
+   "quote": "In effect, the front-end started serving each user the response to the previous user's request, indefinitely.",
+   "statement": "前端开始把上一个用户请求的响应发给每个用户，持续下去。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-027",
+   "source": "SRC-K2021",
+   "locator": "H2.X via Request Splitting",
+   "quote": "the front-end must terminate the headers with \\r\\n\\r\\n sequence. This led to it terminating the prefix, turning it into a complete standalone request",
+   "statement": "降级前端必须以空行结束头部，这使注入的前缀成为一个完整的独立请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-028",
+   "source": "SRC-K2021",
+   "locator": "H2.TE via Header Name Injection",
+   "quote": "This was easy to exploit as the server tolerated colons in header names - something else that's impossible in HTTP/1.1",
+   "statement": "服务器容忍字段名中的冒号，可以借字段名注入 transfer-encoding。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-029",
+   "source": "SRC-K2021",
+   "locator": "H2.TE via Request Line Injection",
+   "quote": "The initial hotfix also didn't filter pseudo-headers, leading to a request line injection vulnerability.",
+   "statement": "伪字段未经过滤，导致请求行注入，可用于加入 Transfer-encoding。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-030",
+   "source": "SRC-K2021",
+   "locator": "Desync-Powered Request Tunnelling",
+   "quote": "When a front-end opts to never reuse connections to the back-end, life gets really quite challenging. It's impossible to send a request that directly affects a subsequent request",
+   "statement": "前端从不复用后端连接时，不能影响后续请求，只剩请求隧道这一原语。",
+   "role": "context"
+  },
+  {
+   "id": "F-031",
+   "source": "SRC-K2021",
+   "locator": "Tunnelling Confirmation",
+   "quote": "Concatenating multiple responses is just how HTTP/1.1 keep-alive works, so we don't know whether the front-end thinks it's sending us one response (and is vulnerable) or two (and is secure).",
+   "statement": "多个响应连在一起正是 HTTP/1.1 keep-alive 的正常行为，单凭它不能判断前端认为发出的是一个响应还是两个。",
+   "role": "context"
+  },
+  {
+   "id": "F-032",
+   "source": "SRC-K2021",
+   "locator": "Tunnel Vision",
+   "quote": "The front-end server often uses the Content-Length on the back-end's response to decide how many bytes to read from the socket.",
+   "statement": "前端常按后端响应的 Content-Length 决定从连接读取多少字节。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-033",
+   "source": "SRC-K2021",
+   "locator": "Tunnel Vision",
+   "quote": "Sure enough, this led to the back-end serving only the response headers... including the Content-Length header for the undelivered body! This made the front-end over-read and serve up part of the response to the second, smuggled request",
+   "statement": "对 HEAD 后端只返回响应头（含未发送内容的 Content-Length），前端因此超读，把被走私请求的响应的一部分交给客户端。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-034",
+   "source": "SRC-K2021",
+   "locator": "Tunnelling Exploitation: Leaking Internal Headers",
+   "quote": "Classic desync attacks rely on making the two servers disagree about where the body of a request ends, but with newlines we can instead cause disagreement about where the body starts!",
+   "statement": "借助换行，可以让两台服务器对请求内容从哪里开始产生分歧。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-035",
+   "source": "SRC-K2021",
+   "locator": "Tunnelling Exploitation: Leaking Internal Headers",
+   "quote": "Both the front-end and back-end think I've sent one request, but they get confused about where the body starts.",
+   "statement": "前后端都认为只有一个请求，但对内容起点判断不同。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-036",
+   "source": "SRC-K2021",
+   "locator": "Tunnelling Exploitation: Leaking Internal Headers",
+   "quote": "This means the back-end ends up treating the internal headers as part of the 's' POST parameter",
+   "statement": "后端把前端插入的内部字段当作 POST 参数的一部分并回显。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-037",
+   "source": "SRC-K2021",
+   "locator": "Ambiguity and HTTP/2",
+   "quote": "I've observed real servers that accept multiple :path headers, and server implementations are inconsistent in which :path they process",
+   "statement": "有服务器接受多个 :path，各实现处理的 :path 不一致。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-038",
+   "source": "SRC-K2021",
+   "locator": "Ambiguity and HTTP/2",
+   "quote": "although HTTP/2 introduces the :authority header to replace the Host header, the Host header is technically still allowed",
+   "statement": ":authority 与 Host 可以同时出现，为 Host 头攻击留下空间。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-039",
+   "source": "SRC-K2021",
+   "locator": "URL Prefix Injection",
+   "quote": "Some systems, including Netlify, used it to construct a URL, without performing any validation. This lets you override the path and, in some cases, poison the cache",
+   "statement": "一些系统用 :scheme 构造 URL 而不校验，可以覆盖路径，有时可以投毒缓存。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-040",
+   "source": "SRC-K2021",
+   "locator": "URL Prefix Injection",
+   "quote": "Unlike the other techniques used in this paper, these exploits work even if the target isn't doing HTTP/2 downgrading.",
+   "statement": "与其他技术不同，这些利用不需要 HTTP/2 降级。",
+   "role": "context"
+  },
+  {
+   "id": "F-041",
+   "source": "SRC-K2021",
+   "locator": "Header Name Splitting",
+   "quote": "It's better suited to Host-header attacks, since the Host is expected to contain a colon, and servers often ignore everything after the colon",
+   "statement": "含冒号的字段名降级后可以形成 Host 字段，用于 Host 头攻击。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-042",
+   "source": "SRC-K2021",
+   "locator": "Header Name Splitting",
+   "quote": "This only rarely enables full desynchronization, due to the trailing colon appended during the downgrade",
+   "statement": "由于降级时追加的冒号，这很少能造成完整的失步。",
+   "role": "context"
+  },
+  {
+   "id": "F-043",
+   "source": "SRC-K2021",
+   "locator": "Request Line Injection",
+   "quote": "Apache's mod_proxy allows spaces in the :method, enabling request line injection. If the back-end server tolerates trailing junk in the request line, this lets you bypass block rules",
+   "statement": "Apache mod_proxy 允许 :method 含空格，后端容忍请求行末尾多余内容时可以绕过拦截规则。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-044",
+   "source": "SRC-K2021",
+   "locator": "Request Line Injection",
+   "quote": "they confirmed it within 24 hours, reserved CVE-2021-33193",
+   "statement": "Apache 确认并分配 CVE-2021-33193。",
+   "role": "context"
+  },
+  {
+   "id": "F-045",
+   "source": "SRC-K2021",
+   "locator": "Header Tampering Wrap",
+   "quote": "If you find a website with an HTTP/2 front-end that lets you send header names starting with a space, and a back-end that supports line-folding, you can tamper with other headers, including internal ones.",
+   "statement": "前端允许以空格开头的字段名、后端支持续行时，可以改写其他字段（包括内部字段）。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-046",
+   "source": "SRC-K2021",
+   "locator": "Connection",
+   "quote": "Some servers treat the first request on each connection differently, which can lead to vulnerabilities appearing intermittent or even being missed entirely.",
+   "statement": "一些服务器对每个连接上的第一个请求区别对待。",
+   "role": "context"
+  },
+  {
+   "id": "F-047",
+   "source": "SRC-K2021",
+   "locator": "Defence",
+   "quote": "avoid HTTP/2 downgrading - it's the root cause of most of these vulnerabilities. Instead, use HTTP/2 end to end.",
+   "statement": "建议避免 HTTP/2 降级，端到端使用 HTTP/2。",
+   "role": "context"
+  },
+  {
+   "id": "F-048",
+   "source": "SRC-K2022",
+   "locator": "First-request validation",
+   "quote": "I discovered that some proxies only apply this whitelist to the first request sent over a given connection.",
+   "statement": "一些代理只对连接上的第一个请求应用 Host 白名单。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-049",
+   "source": "SRC-K2022",
+   "locator": "First-request validation",
+   "quote": "This means attackers can gain access to internal websites by issuing a request to an allowed destination, followed by one for the internal site down the same connection",
+   "statement": "先发一个允许的请求，再在同一连接上发往内部站点的请求，即可访问内部站点。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-050",
+   "source": "SRC-K2022",
+   "locator": "First-request routing",
+   "quote": "occurs when the front-end uses the first request's Host header to decide which back-end to route the request to, and then routes all subsequent requests from the same client connection down the same back-end connection",
+   "statement": "前端用第一个请求的 Host 选择后端，此后同一客户端连接上的所有请求都发往同一后端连接。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-051",
+   "source": "SRC-K2022",
+   "locator": "First-request routing",
+   "quote": "This is not a vulnerability itself, but it enables an attacker to hit any back-end with an arbitrary Host header",
+   "statement": "这本身不是漏洞，但使攻击者能以任意 Host 到达任意后端。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-052",
+   "source": "SRC-K2022",
+   "locator": "The surprise factor",
+   "quote": "ALB was mysteriously adding a 'Transfer-Encoding: chunked' header while downgrading the request to HTTP/1.1 for forwarding to the back-end, without making any alterations to the message body",
+   "statement": "ALB 在降级时自行加入 Transfer-Encoding: chunked，却不改动内容。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-053",
+   "source": "SRC-K2022",
+   "locator": "The surprise factor",
+   "quote": "You don't need header obfuscation or ambiguity for request smuggling; all you need is a server taken by surprise.",
+   "statement": "请求走私不需要字段混淆或歧义，只需要一台出乎意料的服务器。",
+   "role": "context"
+  },
+  {
+   "id": "F-054",
+   "source": "SRC-K2022",
+   "locator": "Detecting connection-locked CL.TE",
+   "quote": "this creates huge numbers of false positives since the server behaviour can't be distinguished from a common, harmless feature called HTTP pipelining",
+   "statement": "在单个连接上检测会产生大量误报，因为与无害的 HTTP 流水线无法区分。",
+   "role": "context"
+  },
+  {
+   "id": "F-055",
+   "source": "SRC-K2022",
+   "locator": "Detecting connection-locked CL.TE",
+   "quote": "you can't tell whether the front-end is using the request's Content-Length and therefore vulnerable, or securely treating it as chunked and assuming the orange data has been pipelined",
+   "statement": "无法区分前端是按 Content-Length（有漏洞）还是安全地按 chunked 并把余下数据视为流水线请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-056",
+   "source": "SRC-K2022",
+   "locator": "Detecting connection-locked CL.TE",
+   "quote": "Connection-locking refers to a common behaviour whereby the front-end creates a fresh connection to the back-end for each connection established with the client.",
+   "statement": "连接锁定：前端为每个客户端连接新建一个后端连接。",
+   "role": "context"
+  },
+  {
+   "id": "F-057",
+   "source": "SRC-K2022",
+   "locator": "Detecting connection-locked CL.TE",
+   "quote": "revealed a website running IIS behind Barracuda WAF that was vulnerable to Transfer-Encoding : chunked",
+   "statement": "发现 Barracuda WAF 后的 IIS 站点对「Transfer-Encoding : chunked」存在问题。",
+   "role": "context"
+  },
+  {
+   "id": "F-058",
+   "source": "SRC-K2022",
+   "locator": "CL.0 browser-compatible desync",
+   "quote": "The front-end was using the Content-Length, but the back-end was evidently ignoring it entirely. As a result, the back-end treated the body as the start of the second request's method.",
+   "statement": "前端使用 Content-Length，后端完全忽略它，把内容当作第二个请求方法的开头。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-059",
+   "source": "SRC-K2022",
+   "locator": "CL.0 browser-compatible desync",
+   "quote": "Ignoring the CL is equivalent to treating it as having a value of 0, so this is a CL.0 desync",
+   "statement": "忽略 CL 等于把它当作 0，因此称为 CL.0。",
+   "role": "context"
+  },
+  {
+   "id": "F-060",
+   "source": "SRC-K2022",
+   "locator": "CL.0 browser-compatible desync",
+   "quote": "it was being triggered by a completely valid, specification-compliant HTTP request",
+   "statement": "触发它的是完全合规的 HTTP 请求。",
+   "role": "context"
+  },
+  {
+   "id": "F-061",
+   "source": "SRC-K2022",
+   "locator": "CL.0 browser-compatible desync",
+   "quote": "0.CL and 0.TE // unexploitable without pipelining",
+   "statement": "作者当时把 0.CL 与 0.TE 列为没有流水线就无法利用。",
+   "role": "context"
+  },
+  {
+   "id": "F-062",
+   "source": "SRC-K2022",
+   "locator": "H2.0 on amazon.com",
+   "quote": "Implementing a crude scan check for CL.0/H2.0 desync vulnerabilities revealed that they affect numerous sites including amazon.com, which ignored the CL on requests sent to /b/",
+   "statement": "amazon.com 对发往 /b/ 的请求忽略 CL（H2.0）。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-063",
+   "source": "SRC-K2022",
+   "locator": "H2.0 on amazon.com",
+   "quote": "stored random live users' complete requests, including authentication tokens, in my shopping list",
+   "statement": "随机在线用户的完整请求（含认证令牌）被存入攻击者的购物清单。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-064",
+   "source": "SRC-K2022",
+   "locator": "Client-side desync",
+   "quote": "enables a whole new class of threat I'll call client-side desync (CSD), where the desync occurs between the browser and the front-end server",
+   "statement": "客户端侧 desync 发生在浏览器与前端服务器之间。",
+   "role": "context"
+  },
+  {
+   "id": "F-065",
+   "source": "SRC-K2022",
+   "locator": "Client-side desync",
+   "quote": "The first request is crafted to desync the browser's connection and make the second request trigger a harmful response",
+   "statement": "第一个请求使浏览器的连接失步，第二个请求触发有害响应。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-066",
+   "source": "SRC-K2022",
+   "locator": "Detect",
+   "quote": "First, the server must ignore the request's Content-Length (CL).",
+   "statement": "CSD 向量的第一个条件是服务器忽略请求的 Content-Length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-067",
+   "source": "SRC-K2022",
+   "locator": "Detect",
+   "quote": "Secondly, the request must be triggerable in a web-browser cross-domain.",
+   "statement": "第二个条件是请求能由浏览器跨域发出。",
+   "role": "context"
+  },
+  {
+   "id": "F-068",
+   "source": "SRC-K2022",
+   "locator": "Detect",
+   "quote": "unfortunately some secure servers respond without waiting for the body so you'll encounter some false positives",
+   "statement": "一些安全的服务器不等内容就响应，造成误报。",
+   "role": "context"
+  },
+  {
+   "id": "F-069",
+   "source": "SRC-K2022",
+   "locator": "Detect",
+   "quote": "Other servers don't handle the CL correctly, but close every connection immediately after responding, making them unexploitable.",
+   "statement": "另一些服务器虽不正确处理 CL，但响应后立即关闭每个连接，因而不可利用。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-070",
+   "source": "SRC-K2022",
+   "locator": "Akamai - stacked HEAD",
+   "quote": "When Akamai issues a redirect, it ignores the request's Content-Length header and leaves any message body on the TCP/TLS socket.",
+   "statement": "Akamai 发重定向时忽略请求的 Content-Length，把内容留在连接上。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-071",
+   "source": "SRC-K2022",
+   "locator": "Akamai - stacked HEAD",
+   "quote": "Browsers have a mechanism where if they receive more response data than expected, they discard the connection.",
+   "statement": "浏览器收到超出预期的响应数据时会丢弃连接（stacked-response 问题）。",
+   "role": "context"
+  },
+  {
+   "id": "F-072",
+   "source": "SRC-K2022",
+   "locator": "Pause-based desync",
+   "quote": "pausing can also create new desync vulnerabilities by triggering misguided request-timeout implementations",
+   "statement": "暂停可以触发有缺陷的请求超时实现，造成新的 desync。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-073",
+   "source": "SRC-K2022",
+   "locator": "Varnish",
+   "quote": "When this happens, it leaves the connection open for reuse even though it has only read half the request off the socket. This means that if the client follows up with the second half of the HTTP request, it will be interpreted as a fresh request.",
+   "statement": "Varnish 超时后只读了半个请求却保留连接，客户端随后发送的后半部分被当作新请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-074",
+   "source": "SRC-K2022",
+   "locator": "Apache",
+   "quote": "Just like Varnish, it's vulnerable on endpoints where the server generates the response itself rather than letting the application handle the request.",
+   "statement": "Apache 在服务器自行生成响应的端点上同样受影响。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-075",
+   "source": "SRC-K2022",
+   "locator": "Server-side",
+   "quote": "For this to work, you need a front-end that will stream requests to the back-end. In particular, it needs to forward along HTTP headers without buffering the entire request body.",
+   "statement": "服务器侧利用需要以流式转发请求、不缓冲整个内容的前端。",
+   "role": "context"
+  },
+  {
+   "id": "F-076",
+   "source": "SRC-K2022",
+   "locator": "MITM-powered",
+   "quote": "the attacker can identify which packet to pause simply based on the size",
+   "statement": "中间人按大小识别并延迟浏览器请求的最后一个数据包，触发暂停 desync。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-077",
+   "source": "SRC-K2022",
+   "locator": "MITM-powered",
+   "quote": "I was able to successfully perform this attack against a standalone Apache-based website with the default configuration and a single redirect rule",
+   "statement": "针对默认配置、只有一条重定向规则的独立 Apache 站点成功实施。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-078",
+   "source": "SRC-K2022",
+   "locator": "MITM-powered",
+   "quote": "I reported the Varnish vulnerability on the 17th December, and it was patched on the 25th January as CVE-2022-23959.",
+   "statement": "Varnish 问题编号 CVE-2022-23959。",
+   "role": "context"
+  },
+  {
+   "id": "F-079",
+   "source": "SRC-K2022",
+   "locator": "Defence",
+   "quote": "Treat HTTP requests as individual entities - don't assume two requests sent down the same connection have anything in common.",
+   "statement": "建议：把每个 HTTP 请求当作独立实体，不假设同一连接上的两个请求有共同之处。",
+   "role": "context"
+  },
+  {
+   "id": "F-080",
+   "source": "SRC-K2025",
+   "locator": "The fatal flaw in HTTP/1.1",
+   "quote": "Requests are simply concatenated on the underlying TCP/TLS socket with no delimiters, and there are multiple ways to specify their length.",
+   "statement": "请求在底层连接上直接相连，没有分隔符，长度有多种指定方式。",
+   "role": "context"
+  },
+  {
+   "id": "F-081",
+   "source": "SRC-K2025",
+   "locator": "Mitigations that hide but don't fix",
+   "quote": "WAFs now use regexes to detect and block requests with an obfuscated Transfer-Encoding header",
+   "statement": "WAF 用正则表达式拦截混淆的 Transfer-Encoding，经典探测因此失效而问题未消除。",
+   "role": "context"
+  },
+  {
+   "id": "F-082",
+   "source": "SRC-K2025",
+   "locator": "Hacking 20 million websites by accident",
+   "quote": "He'd found an H2.0 desync and was able to exploit it to redirect visitors to his own website.",
+   "statement": "研究者在 Cloudflare 之后的 Heroku 站点上发现 H2.0 desync。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-083",
+   "source": "SRC-K2025",
+   "locator": "Hacking 20 million websites by accident",
+   "quote": "Wannes had discovered a HTTP/1.1 desync internal to Cloudflare's infrastructure",
+   "statement": "实际的失步发生在 Cloudflare 基础设施内部的 HTTP/1.1 连接上。",
+   "role": "context"
+  },
+  {
+   "id": "F-084",
+   "source": "SRC-K2025",
+   "locator": "\"HTTP/1 is simple\" and other lies",
+   "quote": "Lie 2: An HTTP/1.1 desync can only be caused by a parser discrepancy",
+   "statement": "作者把「HTTP/1.1 desync 只能由解析差异造成」列为错误的说法。",
+   "role": "context"
+  },
+  {
+   "id": "F-085",
+   "source": "SRC-K2025",
+   "locator": "Understanding V-H and H-V discrepancies",
+   "quote": "Visible-Hidden (V-H): The masked Host header is visible to the front-end, but hidden from the back-end",
+   "statement": "V-H：被遮蔽的字段前端可见、后端不可见；H-V 相反。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-086",
+   "source": "SRC-K2025",
+   "locator": "Turning a V-H discrepancy into a CL.0 desync",
+   "quote": "Given a V-H discrepancy, you could attempt a TE.CL exploit by hiding the Transfer-Encoding header from the back-end, or try a CL.0 exploit by hiding the Content-Length header.",
+   "statement": "有 V-H 差异时，可以对后端隐藏 Content-Length，形成 CL.0。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-087",
+   "source": "SRC-K2025",
+   "locator": "Detecting high-risk parsing",
+   "quote": "scanning a <redacted> server revealed that they don't treat \\n\\n as terminating the header block",
+   "statement": "某服务器不把 \\n\\n 当作头部块结束；直接访问无害，放在某些前端之后可被利用。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-088",
+   "source": "SRC-K2025",
+   "locator": "Exploiting H-V on IIS behind ALB",
+   "quote": "this is a H-V discrepancy: when the malformed Host header is obfuscated, ALB doesn't see it and passes the request through to the back-end server",
+   "statement": "ALB 后的 IIS：被混淆的畸形 Host 字段 ALB 看不到，后端看得到（H-V）。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-089",
+   "source": "SRC-K2025",
+   "locator": "Exploiting H-V on IIS behind ALB",
+   "quote": "The classic way to exploit a H-V discrepancy is with a CL.TE desync, as the Transfer-Encoding header usually takes precedence over the Content-Length",
+   "statement": "利用 H-V 的经典方式是 CL.TE，因为 Transfer-Encoding 通常优先于 Content-Length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-090",
+   "source": "SRC-K2025",
+   "locator": "Exploiting H-V on IIS behind ALB",
+   "quote": "Even with the H2.TE bypass fixed, attackers can still exploit this to smuggle headers, enabling IP-spoofing and sometimes complete authentication bypass.",
+   "statement": "即使 H2.TE 绕过已修复，仍可借此走私字段，造成 IP 伪造，有时完全绕过认证。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-091",
+   "source": "SRC-K2025",
+   "locator": "The 0.CL deadlock",
+   "quote": "The front-end doesn't see the Content-Length header, so it will regard the orange payload as the start of a second request.",
+   "statement": "前端看不到 Content-Length，把后续数据当作第二个请求的开头。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-092",
+   "source": "SRC-K2025",
+   "locator": "The 0.CL deadlock",
+   "quote": "The back end does see the Content-Length header, so it will wait for the body to arrive. Meanwhile, the front-end will wait for the back-end to reply.",
+   "statement": "后端看得到 Content-Length，等待内容；前端等待后端响应。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-093",
+   "source": "SRC-K2025",
+   "locator": "The 0.CL deadlock",
+   "quote": "In essence, 0.CL desync attacks usually result in an upstream connection deadlock.",
+   "statement": "0.CL 通常造成上游连接死锁。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-094",
+   "source": "SRC-K2025",
+   "locator": "Breaking the 0.CL deadlock",
+   "quote": "The key to escaping the 0.CL deadlock is to find an early-response gadget: a way to make the back-end server respond to a request without waiting for the body to arrive.",
+   "statement": "打破死锁的关键是让后端不等内容就响应的提前响应手段。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-095",
+   "source": "SRC-K2025",
+   "locator": "Breaking the 0.CL deadlock",
+   "quote": "this would result in it interpreting the start of the second request as the body of the first request",
+   "statement": "后端把第二个请求的开头当作第一个请求的内容。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-096",
+   "source": "SRC-K2025",
+   "locator": "Converting 0.CL into CL.0 with a double-desync",
+   "quote": "The first request poisons the connection with a 0.CL desync",
+   "statement": "双重失步：第一个请求以 0.CL 毒化连接，第二个请求被变为 CL.0。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-097",
+   "source": "SRC-K2025",
+   "locator": "More desync attacks are coming",
+   "quote": "It took the next discovery for me to finally realise the truth - more desync attacks are always coming.",
+   "statement": "作者的判断：总会有更多 desync 攻击出现。",
+   "role": "context"
+  },
+  {
+   "id": "F-098",
+   "source": "SRC-K2025",
+   "locator": "The Expect complexity bomb",
+   "quote": "On one site, Expect made the server forget that HEAD responses don't have a body and try to read too much data from the back-end socket, causing an upstream deadlock",
+   "statement": "Expect 使服务器忘记 HEAD 响应没有内容，从后端连接读取过多数据，造成上游死锁。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-099",
+   "source": "SRC-K2025",
+   "locator": "The Expect complexity bomb",
+   "quote": "Other misbehaviours are less harmless, such as the multiple servers that respond to Expect by disclosing memory.",
+   "statement": "多台服务器在回应 Expect 时泄露内存内容。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-100",
+   "source": "SRC-K2025",
+   "locator": "Bypassing response header removal",
+   "quote": "All HTTP/1.1 responses have one header block - unless you send Expect. As a result, the second header block often takes parsers by surprise and breaks attempts from front-end servers to remove sensitive response headers.",
+   "statement": "带 Expect 时响应有两个头部块，第二个头部块使前端删除敏感响应字段的处理失效。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-101",
+   "source": "SRC-K2025",
+   "locator": "0.CL desync via vanilla Expect - T-Mobile",
+   "quote": "makes it correctly forward the headers, but get confused by the back-end's non-100 reply and forget it still needs to receive a body from the client",
+   "statement": "前端正确转发头部，但收到后端非 100 的回复后忘记还要接收客户端的内容（作者的推测）。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-102",
+   "source": "SRC-K2025",
+   "locator": "0.CL desync via obfuscated Expect - Gitlab",
+   "quote": "\"Expect: y 100-continue\" causes a 0.CL desync on h1.sec.gitlab.net",
+   "statement": "略加混淆的 Expect 在某站点上造成 0.CL。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-103",
+   "source": "SRC-K2025",
+   "locator": "0.CL desync via obfuscated Expect - Gitlab",
+   "quote": "Response Queue Poisoning (RQP) - a high-impact attack which results in the server sending everyone random responses intended for other users",
+   "statement": "利用方式为响应队列投毒。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-104",
+   "source": "SRC-K2025",
+   "locator": "CL.0 desync via vanilla Expect - Netlify CDN",
+   "quote": "Proving that it can break servers in every possible way, Expect can also cause CL.0 desync vulnerabilities.",
+   "statement": "Expect 也能造成 CL.0。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-105",
+   "source": "SRC-K2025",
+   "locator": "CL.0 desync via obfuscated Expect - Akamai CDN",
+   "quote": "Unsurprisingly, obfuscating the Expect header revealed even more CL.0 desync vulnerabilities.",
+   "statement": "混淆的 Expect 暴露出更多 CL.0；该问题编号 CVE-2025-32094。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-106",
+   "source": "SRC-K2025",
+   "locator": "Why patching HTTP/1.1 is not enough",
+   "quote": "HTTP/1.1's fatal flaw - poor request separation - means tiny bugs often have critical impact.",
+   "statement": "请求分隔薄弱使微小的实现缺陷常有严重后果。",
+   "role": "context"
+  },
+  {
+   "id": "F-107",
+   "source": "SRC-K2025",
+   "locator": "How secure is HTTP/2 compared to HTTP/1?",
+   "quote": "upstream HTTP/2+ makes desync vulnerabilities vastly less likely",
+   "statement": "上游使用 HTTP/2 使 desync 的可能性大为降低；降级几乎没有安全收益。",
+   "role": "context"
+  },
+  {
+   "id": "F-108",
+   "source": "SRC-CRLF2026",
+   "locator": "Request Header Injection",
+   "quote": "if the $uri variable is included in the proxy_pass directive, Nginx will normalise the request path before use, url-decoding any encoded characters including CRLF sequences (%0d%0a)",
+   "statement": "nginx 的 proxy_pass 含 $uri 时，会对路径做 URL 解码（包括 %0d%0a），再用于发往上游的请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-109",
+   "source": "SRC-CRLF2026",
+   "locator": "Request Header Injection",
+   "quote": "This allows us to inject new lines into the request that is forwarded upstream of Nginx, giving us full control over the structure of that request.",
+   "statement": "因此可以向转发给上游的请求注入换行，完全控制其结构。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-110",
+   "source": "SRC-CRLF2026",
+   "locator": "HTTP Request Splitting",
+   "quote": "by splitting the request into exactly two requests and using a little automation, you could achieve Response Queue Poisoning (RQP)",
+   "statement": "把请求拆成恰好两个请求，可以造成响应队列投毒。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-111",
+   "source": "SRC-CRLF2026",
+   "locator": "HTTP Request Splitting",
+   "quote": "Two CRLF sequences in a row, are simply another boundary between requests",
+   "statement": "连续两个 CRLF 只是请求之间的又一个边界。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-112",
+   "source": "SRC-CRLF2026",
+   "locator": "Response Queue Poisoning via Request Splitting",
+   "quote": "you smuggle two complete requests, this causes the server to lose track of which response is meant to go to who",
+   "statement": "走私两个完整请求使服务器无法跟踪哪个响应属于谁。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-113",
+   "source": "SRC-CRLF2026",
+   "locator": "CRLF-Powered CL.TE Desync Attacks",
+   "quote": "By creating a request with a Content-Length header and an injected Transfer-Encoding header, we realised we could achieve a classic CL.TE desync.",
+   "statement": "带 Content-Length 并注入 Transfer-Encoding 的请求形成经典的 CL.TE。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-114",
+   "source": "SRC-CRLF2026",
+   "locator": "The Nested Response Mystery",
+   "quote": "our best guess is that the front-end performs a small over-read when processing responses",
+   "statement": "作者推测前端在处理响应时少量超读。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-115",
+   "source": "SRC-CRLF2026",
+   "locator": "The Nested Response Mystery",
+   "quote": "rather than dumping the extra data and resetting the connection when encountering more data than expected, it decides to read in that extra data and forward it",
+   "statement": "前端遇到多出的数据时不丢弃也不重置连接，而是读入并转发。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-116",
+   "source": "SRC-CRLF2026",
+   "locator": "The Nested Response Mystery",
+   "quote": "This leaves us with a small race window where an entire extra response can end up appended to other live users’ responses.",
+   "statement": "整个多出的响应可能被附加到其他在线用户的响应之后。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-117",
+   "source": "SRC-CRLF2026",
+   "locator": "Browser-Powered CRLF Desync Attacks",
+   "quote": "for the vast majority of CRLF-Powered Desync attacks you can use fetch, or even a basic browser navigation to trigger these desyncs",
+   "statement": "大多数 CRLF 引发的 desync 可以由浏览器的 fetch 或导航触发。",
+   "role": "context"
+  },
+  {
+   "id": "F-118",
+   "source": "SRC-CRLF2026",
+   "locator": "HTTP Request Tunnelling",
+   "quote": "Request tunnelling often looks exactly like request smuggling, but cross-user exploitation is prevented because keep-alive connections are not reused.",
+   "statement": "请求隧道与请求走私表象相同，但因连接不复用而不能跨用户利用。",
+   "role": "context"
+  },
+  {
+   "id": "F-119",
+   "source": "SRC-CRLF2026",
+   "locator": "Bypassing Blind Request Tunnelling",
+   "quote": "When Nginx encounters a 100-continue response that it didn’t expect, it sees a response without a Content-Length header and decides to continually read data until there isn’t any left or the connection gets closed.",
+   "statement": "nginx 遇到没有预料到的 100-continue 响应时，把它当作没有 Content-Length 的响应，一直读到没有数据或连接关闭。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-120",
+   "source": "SRC-CRLF2026",
+   "locator": "Bypassing Blind Request Tunnelling",
+   "quote": "This helpfully returns our smuggled response.",
+   "statement": "被走私请求的响应因此返回给客户端。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-121",
+   "source": "SRC-CRLF2026",
+   "locator": "Browser-Powered 0.CL",
+   "quote": "By re-using our keep-alive connections to the front-end, we were able to find clear signs of a desync",
+   "statement": "复用到前端的 keep-alive 连接，发现了 0.CL 的迹象。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-122",
+   "source": "SRC-CRLF2026",
+   "locator": "Browser-Powered IP-Locked Desyncs",
+   "quote": "This type of desync can impact users that share the same public IP",
+   "statement": "IP 锁定的失步只影响共享同一公网地址的用户。",
+   "role": "context"
+  },
+  {
+   "id": "F-123",
+   "source": "SRC-CRLF2026",
+   "locator": "Bypassing Response Header Removal",
+   "quote": "Last year in HTTP/1.1 must die we saw that the Expect header can be abused in order to cause the front-end to forget to strip sensitive response headers.",
+   "statement": "注入 Expect 同样使前端忘记删除敏感响应字段。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-124",
+   "source": "SRC-CRLF2026",
+   "locator": "Response Header Injection",
+   "quote": "Response header injection is well known, and can arise from a very similar Nginx misconfiguration.",
+   "statement": "响应头注入可以由类似的 nginx 配置错误引起。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-125",
+   "source": "SRC-CRLF2026",
+   "locator": "Reverse Desync Attacks",
+   "quote": "In theory, by injecting a short Content-Length header and finishing off a second response you can trigger a desync.",
+   "statement": "注入较短的 Content-Length 并补全第二个响应，理论上可以触发失步（反向 desync）。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-126",
+   "source": "SRC-CRLF2026",
+   "locator": "Reverse Desync Attacks",
+   "quote": "this technique is now usually blocked by the stacked-response problem",
+   "statement": "该技术现在通常被 stacked-response 问题阻断：浏览器与多数前端遇到多出的数据时丢弃并关闭连接。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-127",
+   "source": "SRC-CRLF2026",
+   "locator": "Key Takeaways",
+   "quote": "Header injections are not low-impact bugs.",
+   "statement": "头部注入不是低影响的缺陷。",
+   "role": "context"
+  },
+  {
+   "id": "F-128",
+   "source": "SRC-NODE-2022-07",
+   "locator": "CVE-2022-32213 节",
+   "quote": "The llhttp parser in the http module does not correctly parse and validate Transfer-Encoding headers.",
+   "statement": "llhttp 没有正确解析和校验 Transfer-Encoding 字段，可能导致请求走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-129",
+   "source": "SRC-NODE-2022-07",
+   "locator": "CVE-2022-32214 节",
+   "quote": "The llhttp parser in the http module does not strictly use the CRLF sequence to delimit HTTP requests.",
+   "statement": "llhttp 不严格以 CRLF 分隔 HTTP 请求，可能导致请求走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-130",
+   "source": "SRC-NODE-2022-07",
+   "locator": "CVE-2022-32215 节",
+   "quote": "The llhttp parser in the http module does not correctly handle multi-line Transfer-Encoding headers.",
+   "statement": "llhttp 没有正确处理多行的 Transfer-Encoding 字段，可能导致请求走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-131",
+   "source": "SRC-NODE-2022-09",
+   "locator": "improper fix for CVE-2022-32215 节",
+   "quote": "Due to an incomplete fix for CVE-2022-32215, the llhttp parser in the http module in Node.js v16.16.0 and 18.7.0 still",
+   "statement": "CVE-2022-32215 的修复不完整，v16.16.0 与 18.7.0 仍未正确处理多行 Transfer-Encoding。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-132",
+   "source": "SRC-NODE-2022-09",
+   "locator": "CVE-2022-32213 bypass via obs-fold mechanic 节",
+   "quote": "If the Node.js HTTP module is used as a proxy, then it incorrectly parses the transfer-encoding header as indicative of",
+   "statement": "Node.js 作为代理时，把被续行折叠的 transfer-encoding 当作 chunked。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-133",
+   "source": "SRC-NODE-2022-09",
+   "locator": "CVE-2022-32213 bypass via obs-fold mechanic 节",
+   "quote": "transfer-encoding header to the downstream server. As such this can lead to HTTP request smuggling",
+   "statement": "同时把不合法的值转发给下游服务器，可能导致请求走私；下游如何读取没有说明。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-134",
+   "source": "SRC-NODE-2022-09",
+   "locator": "CVE-2022-35256 节",
+   "quote": "does not correctly handle header fields that are not terminated",
+   "statement": "llhttp 没有正确处理不以 CRLF 结束的字段行，可能导致请求走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-135",
+   "source": "SRC-CVE-2022-32213",
+   "locator": "containers.cna.descriptions",
+   "quote": "does not correctly parse and validate Transfer-Encoding headers and can lead to HTTP Request Smuggling (HRS)",
+   "statement": "llhttp 没有正确解析和校验 Transfer-Encoding 字段，可能导致请求走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-136",
+   "source": "SRC-CVE-2022-32214",
+   "locator": "containers.cna.descriptions",
+   "quote": "does not strictly use the CRLF sequence to delimit HTTP requests. This can lead to HTTP Request Smuggling (HRS).",
+   "statement": "llhttp 不严格以 CRLF 分隔请求，可能导致请求走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-137",
+   "source": "SRC-CVE-2022-32215",
+   "locator": "containers.cna.descriptions",
+   "quote": "does not correctly handle multi-line Transfer-Encoding headers. This can lead to HTTP Request Smuggling (HRS).",
+   "statement": "llhttp 没有正确处理多行 Transfer-Encoding，可能导致请求走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-138",
+   "source": "SRC-CVE-2022-35256",
+   "locator": "containers.cna.descriptions",
+   "quote": "does not correctly handle header fields that are not terminated with CLRF. This may result in HTTP Request Smuggling.",
+   "statement": "llhttp 没有正确处理不以 CRLF 结束的字段行，可能导致请求走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-139",
+   "source": "SRC-CVE-2025-4366",
+   "locator": "containers.cna.descriptions",
+   "quote": "allows malicious HTTP requests to be injected via manipulated request bodies on cache HITs",
+   "statement": "缓存命中时，经篡改的请求内容可以注入恶意请求，影响同一 HTTP/1.1 连接上的后续请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-140",
+   "source": "SRC-CF-PINGORA",
+   "locator": "Request smuggling vulnerability in Pingora",
+   "quote": "we discovered that when caching was enabled, this logic was skipped on cache hits",
+   "statement": "启用缓存时，读完请求内容的逻辑在缓存命中时被跳过。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-141",
+   "source": "SRC-CF-PINGORA",
+   "locator": "Request smuggling vulnerability in Pingora",
+   "quote": "any unread request body left in the HTTP/1.1 connection could act as a vector for request smuggling",
+   "statement": "留在 HTTP/1.1 连接上未读的请求内容成为请求走私的载体。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-142",
+   "source": "SRC-CF-PINGORA",
+   "locator": "Request smuggling vulnerability in Pingora",
+   "quote": "the smuggled request could inject headers and its URL into a subsequent valid request sent on the same connection",
+   "statement": "被走私的请求可以把字段与 URL 注入同一连接上随后的合法请求。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-143",
+   "source": "SRC-CF-PINGORA",
+   "locator": "Request smuggling vulnerability in Pingora",
+   "quote": "misinterpret the smuggled request as the beginning of the next request",
+   "statement": "被走私的内容被误当作下一个请求的开头。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-144",
+   "source": "SRC-CF-PINGORA",
+   "locator": "What was the vulnerability?",
+   "quote": "they were able to cause visitors to Cloudflare sites to make subsequent requests to their own server",
+   "statement": "报告者能让访问者随后的请求发往报告者自己的服务器。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-145",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / double Content-Length",
+   "quote": "The cache server uses the last Content-Length header",
+   "statement": "缓存服务器使用最后一个 Content-Length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-146",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / double Content-Length",
+   "quote": "The following web servers were observed to use the first Content-Length header",
+   "statement": "所列 Web 服务器使用第一个 Content-Length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-147",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / double Content-Length",
+   "quote": "All 6 combinations of cache servers (2) and web servers (3) were tested, and all were shown to be vulnerable.",
+   "statement": "两种缓存与三种 Web 服务器的 6 种组合全部受影响。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-148",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / IIS 48K",
+   "quote": "After 49152 bytes of the body, IIS/5.0 will terminate the request, and start parsing a new request.",
+   "statement": "IIS/5.0 在请求内容达到 49152 字节后结束请求，开始解析新请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-149",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / IIS 48K",
+   "quote": "FW-1 treats it as part of the body, whereas IIS/5.0 treats it as a new request.",
+   "statement": "防火墙把这部分当作内容，IIS/5.0 当作新请求。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-150",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / CRLF SP CRLF",
+   "quote": "will treat line 4 as a continuation of line 3.",
+   "statement": "防火墙把 CRLF SP CRLF 后的行当作上一行的续行。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-151",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / CRLF SP CRLF",
+   "quote": "IIS/5.0 will interpret this input as two requests.",
+   "statement": "IIS/5.0 把同一输入解释为两个请求。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-152",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / double CR",
+   "quote": "treats this request as having a 'CR' header and thus does not terminate the headers block.",
+   "statement": "代理把单独的 CR 行当作一个字段，不结束头部块。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-153",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / double CR",
+   "quote": "IIS/5.0 parses this as a first request (lines 1-3), followed by a partial second request (lines 4-7).",
+   "statement": "IIS/5.0 解析为第一个请求加上不完整的第二个请求。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-154",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / GET with Content-Length",
+   "quote": "DeleGate assumes that the GET request does not have a body.",
+   "statement": "代理认为 GET 请求没有内容，Web 服务器按 Content-Length 等待内容。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-155",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / GET with Content-Length",
+   "quote": "DeleGate will see the contents of /poison.html in response to a request for /page_to_poison.html.",
+   "statement": "代理把另一资源的内容当作所请求页面的响应。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-156",
+   "source": "SRC-WATCHFIRE2005",
+   "locator": "HRS techniques / chunked + Content-Length",
+   "quote": "For some reason, Apache does not add its own Content-Length header.",
+   "statement": "Apache 2.0.45 读取 chunked 内容后转发，但没有加上自己的 Content-Length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-157",
+   "source": "SRC-TREQS",
+   "locator": "2.2",
+   "quote": "the entry and exitpoints disagree on the bounds of the message",
+   "statement": "请求走私的成因是入口与出口对消息边界的判断不一致。",
+   "role": "context"
+  },
+  {
+   "id": "F-158",
+   "source": "SRC-TREQS",
+   "locator": "5.2.1",
+   "quote": "ATS ignores the message body for TRACE requests, whereas Apache, HAProxy, Squid, and Varnish do not.",
+   "statement": "ATS 忽略 TRACE 请求的内容，其他服务器不忽略。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-159",
+   "source": "SRC-TREQS",
+   "locator": "5.2.1",
+   "quote": "the entrypoint (Apache or HAProxy) parses and forwards the body of the request",
+   "statement": "入口（Apache 或 HAProxy）解析并转发请求内容。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-160",
+   "source": "SRC-TREQS",
+   "locator": "5.2.2",
+   "quote": "Cloudflare and CloudFront use the Content-Length header, while Tomcat, HAProxy, and Akamai use Transfer-Encoding",
+   "statement": "某种字段变体下，Cloudflare 与 CloudFront 用 Content-Length，Tomcat、HAProxy 与 Akamai 用 Transfer-Encoding。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-161",
+   "source": "SRC-TREQS",
+   "locator": "5.2.2",
+   "quote": "Tomcat does not support chunked encoding in HTTP version 1.0.",
+   "statement": "Tomcat 在 HTTP/1.0 中不支持 chunked。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-162",
+   "source": "SRC-TREQS",
+   "locator": "5.2.3",
+   "quote": "This causes Akamai to process the request body using Content-Length and ignore Transfer-Encoding",
+   "statement": "块扩展或块变体使 Akamai 按 Content-Length 处理并忽略 Transfer-Encoding。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-163",
+   "source": "SRC-TREQS",
+   "locator": "5.2.3",
+   "quote": "Unlike HAProxy, Squid, and CloudFront, Akamai does not treat the request body as chunked-encoded.",
+   "statement": "与 HAProxy、Squid、CloudFront 不同，Akamai 不把该内容当作 chunked。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-164",
+   "source": "SRC-TREQS",
+   "locator": "5.3",
+   "quote": "We ensure that the connection between the two servers is persistent, as HRS requires this.",
+   "statement": "实验保证两台服务器之间的连接是持久的，因为请求走私需要这一点。",
+   "role": "context"
+  },
+  {
+   "id": "F-165",
+   "source": "SRC-TREQS",
+   "locator": "5.3.3",
+   "quote": "In all cases where Akamai was an entrypoint, HRS attempts succeeded except for Akamai-ATS.",
+   "statement": "Akamai 作为入口时，除 Akamai-ATS 外的组合都成功实施了走私。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-166",
+   "source": "SRC-TREQS",
+   "locator": "5.3.1",
+   "quote": "Unlike others, Varnish cleans its connection, preventing HRS.",
+   "statement": "Varnish 清理连接，阻止了走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-167",
+   "source": "SRC-TREQS",
+   "locator": "5.3.2",
+   "quote": "Apache closes the connection after receiving these requests.",
+   "statement": "收到带 Expect 变体的请求后 Apache 关闭连接。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-168",
+   "source": "SRC-TREQS",
+   "locator": "5.3.2",
+   "quote": "Servers typically re-wrote their own headers in place of our mutations.",
+   "statement": "服务器通常用自己的字段替换变体。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-169",
+   "source": "SRC-TREQS",
+   "locator": "5.3.3",
+   "quote": "the entrypoint re-wrote the mutated chunked body and therefore did not preserve the mutation.",
+   "statement": "入口重写了变体的 chunked 内容，变体没有保留。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-170",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.1",
+   "quote": "we observe a content-length value in the generated HTTP/1 request that is larger than zero yet the request has no body.",
+   "statement": "转换生成的 HTTP/1 请求 content-length 大于零却没有内容。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-171",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.2",
+   "quote": "The only difference is that the generated HTTP/1 request has a body, but its length is less than the content-length value",
+   "statement": "生成的请求有内容，但短于 content-length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-172",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.3",
+   "quote": "the generated request has a transfer-encoding and a chunked request body",
+   "statement": "生成的请求带 transfer-encoding 与 chunked 内容，但缺少最后一个块。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-173",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.4",
+   "quote": "the generated HTTP/1 request lacks not just the last chunk, but also the terminating CRLF",
+   "statement": "生成的请求既缺最后一个块，也缺结束的 CRLF。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-174",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.5",
+   "quote": "even though chunk-size is present, chunk-data, chunk-data termination, and the last chunk are all missing.",
+   "statement": "有块长度，但块数据、块结束与最后一个块都缺失。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-175",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "7.1",
+   "quote": "The origin server then waits, expecting the remaining data until a timeout occurs.",
+   "statement": "源站等待剩余数据直到超时，吞吐量下降。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-176",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "7.2",
+   "quote": "subsequent forwarded requests here are interpreted as part of the body of the mutated sequence",
+   "statement": "随后转发的请求被当作内容，从未被处理（黑洞）。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-177",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "7.1",
+   "quote": "a mutated frame sequence causes the reverse proxy to send an HTTP/1 request with an incomplete body",
+   "statement": "变异的帧序列使反向代理发出内容不完整的 HTTP/1 请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-178",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.6",
+   "quote": "yet the reverse proxy performs the protocol downgrade anyway.",
+   "statement": "字段值非法，反向代理仍然执行降级。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-179",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.7",
+   "quote": "Apache HTTP server responds with a 400 (Bad Request) status code to a request with a content-length terminated by a LF.",
+   "statement": "Apache 对以单独 LF 结束的 content-length 回 400。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-180",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.8",
+   "quote": "we still observe reverse proxies forwarding these requests.",
+   "statement": "反向代理仍转发带多个不同 content-length 的请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-181",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.9",
+   "quote": "The requests of this category have a transfer-encoding header with two or more chunked values",
+   "statement": "转换后的请求 transfer-encoding 含两个以上 chunked。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-182",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "7.5",
+   "quote": "Reverse proxies that are affected by the \"multiple forwarded requests\" anomaly, send additional requests to upstream servers.",
+   "statement": "受影响的反向代理向上游发出额外的请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-183",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.10",
+   "quote": "only a single HTTP/1 request should be generated",
+   "statement": "同一个流内只应生成一个 HTTP/1 请求，而这一类转换生成了多个。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-184",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "6.1.10",
+   "quote": "multiple HTTP/1 requests are generated as a result of the conversion",
+   "statement": "转换生成了多个 HTTP/1 请求。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-185",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "7.5",
+   "quote": "the response queue is poisoned with an \"off by one\" error until the underlying connection is killed",
+   "statement": "响应队列出现差一错位，直到底层连接被关闭。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-186",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "7.5",
+   "quote": "In the end, we did not observe the victim user receiving a response intended for the attacker.",
+   "statement": "作者最终没有观察到受害者收到发给攻击者的响应。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-187",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "7.3",
+   "quote": "becomes unresponsive even to control commands, so Caddy must be killed and manually restarted.",
+   "statement": "Caddy 失去响应，需要手动重启。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-188",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "7.4",
+   "quote": "This negative response is saved by the caching server which is now poisoned.",
+   "statement": "源站对转换请求返回的错误响应被缓存服务器保存。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-189",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "7.4",
+   "quote": "Our attempts to poison the ATS cache all failed.",
+   "statement": "对 ATS 缓存的投毒尝试全部失败。",
+   "role": "context"
+  },
+  {
+   "id": "F-190",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "7.6",
+   "quote": "Ultimately one server sees a single request, whereas the other sees two.",
+   "statement": "请求走私最终是一台服务器看到一个请求，另一台看到两个。",
+   "role": "context"
+  },
+  {
+   "id": "F-191",
+   "source": "SRC-FRAMESHIFTER",
+   "locator": "3.2",
+   "quote": "One HTTP/1 request is generated from a stream.",
+   "statement": "正常转换为一个流生成一个 HTTP/1 请求。",
+   "role": "context"
+  },
+  {
+   "id": "F-192",
+   "source": "SRC-GARDEN",
+   "locator": "2.6",
+   "quote": "if a cache server sees a request for /, and its backing server sees a request for /\\t",
+   "statement": "缓存服务器看到的路径与后端看到的路径不同。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-193",
+   "source": "SRC-GARDEN",
+   "locator": "2.6",
+   "quote": "the cache server will store the server's response (likely a 404) under the cache key /.",
+   "statement": "缓存把后端的错误响应存在另一路径的键下，其他访客收到错误。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-194",
+   "source": "SRC-GARDEN",
+   "locator": "6.1",
+   "quote": "One popular HTTP server, LiteSpeed, uses the radix inference mode of strtoll to parse Content-Length values.",
+   "statement": "LiteSpeed 用 strtoll 的进制推断解析 Content-Length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-195",
+   "source": "SRC-GARDEN",
+   "locator": "6.1",
+   "quote": "While some transducers normalize out leading 0s in Content-Length values, many do not",
+   "statement": "许多转发者不去掉 Content-Length 的前导零。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-196",
+   "source": "SRC-GARDEN",
+   "locator": "6.1",
+   "quote": "This discrepancy can be used to smuggle requests to instances of LiteSpeed deployed behind any of these transducers.",
+   "statement": "这一差异可用于向部署在这些转发者之后的 LiteSpeed 走私请求。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-197",
+   "source": "SRC-GARDEN",
+   "locator": "6.2",
+   "quote": "we discovered that Node.js allows chunk lines to be terminated by bare CR.",
+   "statement": "Node.js 允许块行以单独 CR 结束。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-198",
+   "source": "SRC-GARDEN",
+   "locator": "6.2",
+   "quote": "Apache Traffic Server, Google Cloud Classic Application Load Balancer, and Akamai GHost all accept and forward CR bytes",
+   "statement": "多个转发者接受并转发 CR 字节。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-199",
+   "source": "SRC-GARDEN",
+   "locator": "6.2",
+   "quote": "we were able to develop payloads to execute request smuggling against any of these transducers",
+   "statement": "可以针对这些转发者实施请求走私。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-200",
+   "source": "SRC-GARDEN",
+   "locator": "6.3",
+   "quote": "some HTTP implementations, including the Python standard library, accept bare CR as a header line delimiter.",
+   "statement": "Python 标准库等实现把单独 CR 当作字段行分隔符。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-201",
+   "source": "SRC-GARDEN",
+   "locator": "6.3",
+   "quote": "this discrepancy allows attackers to insert headers directly into the Python server's interpretation of the request",
+   "statement": "攻击者可以把字段直接插入 Python 服务器对请求的理解中。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-202",
+   "source": "SRC-GARDEN",
+   "locator": "6.4",
+   "quote": "Azure CDN and nghttpx both treated ,chunked as equivalent to chunked",
+   "statement": "两个转发者把「,chunked」当作 chunked。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-203",
+   "source": "SRC-GARDEN",
+   "locator": "6.4",
+   "quote": "Gunicorn, Mongoose, and Passenger all treated the ,chunked transfer coding as distinct",
+   "statement": "三个源站把「,chunked」当作不同的编码。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-204",
+   "source": "SRC-GARDEN",
+   "locator": "6.5",
+   "quote": "Mongoose's firstpass parser skips message bodies without validating that their lengths are nonnegative.",
+   "statement": "单个服务器不检查长度是否为负。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-205",
+   "source": "SRC-GUDIFU",
+   "locator": "6.1",
+   "quote": "HAProxy does not interpret the path as /admin and forwards the URI as is.",
+   "statement": "代理不把该路径当作 /admin，原样转发。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-206",
+   "source": "SRC-GUDIFU",
+   "locator": "6.1",
+   "quote": "When ATS receives it, it trims the at-sign, converting the URI to /admin and therefore serves the content.",
+   "statement": "后端去掉 @ 后把路径变为 /admin 并返回内容。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-207",
+   "source": "SRC-GUDIFU",
+   "locator": "6.2",
+   "quote": "ATS interprets the URI as /foo/bar for caching purposes,",
+   "statement": "缓存服务器以某路径为缓存键。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-208",
+   "source": "SRC-GUDIFU",
+   "locator": "6.2",
+   "quote": "As a result, ATS returns this error code to subsequent requests made for /foo/bar.",
+   "statement": "后端的 404 被缓存，后续请求得到错误。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-209",
+   "source": "SRC-GUDIFU",
+   "locator": "6.3",
+   "quote": "When HAProxy receives a request with an empty header name, it removes the header coming after this header.",
+   "statement": "代理收到字段名为空的字段时，删除其后的一个字段。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-210",
+   "source": "SRC-GUDIFU",
+   "locator": "6.3",
+   "quote": "it is forwarded by HAProxy and treated as the next request by the origin server.",
+   "statement": "转发的内容被源站当作下一个请求。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-211",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "2.3",
+   "quote": "The caching proxy on the way does not treat this character as a delimiter",
+   "statement": "缓存代理不把编码的问号当作分隔符。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-212",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "2.3",
+   "quote": "The origin server, however, honors the encoded question mark as a valid delimiter",
+   "statement": "源站把编码的问号当作分隔符。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-213",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "2.3",
+   "quote": "The proxy stores the response in the publicly accessible cache",
+   "statement": "代理把响应存入公开缓存。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-214",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "2.3",
+   "quote": "The caching proxy honors the first Host header it encounters",
+   "statement": "缓存代理使用第一个 Host 字段。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-215",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "2.3",
+   "quote": "The cloud’s origin server, however, honors the second header",
+   "statement": "源站使用第二个 Host 字段。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-216",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "2.3",
+   "quote": "The proxy then caches the malware instead […] of the legitimate resource.",
+   "statement": "代理缓存了另一主机的内容而不是合法资源。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-217",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "2.3",
+   "quote": "The proxy ignores Transfer-Encoding due to its invalid value, honors the Content-Length header instead",
+   "statement": "代理因 Transfer-Encoding 值无效而忽略它，改用 Content-Length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-218",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "2.3",
+   "quote": "the origin employs a more lenient parser that sanitizes the semi-colon inside the Transfer-Encoding header",
+   "statement": "源站的解析器更宽松，清理掉值中的分号后按 Transfer-Encoding 处理。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-219",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "2.3",
+   "quote": "An attacker can use such a payload to smuggle hidden requests through a proxy",
+   "statement": "攻击者可以借此经代理走私请求。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-220",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "6.3.1",
+   "quote": "the cache server and origin disagree on the request path",
+   "statement": "缓存服务器与源站对请求路径的判断不同。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-221",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "6.3.1",
+   "quote": "identifies the resource as \"/account.php/image.png\", a static PNG file",
+   "statement": "缓存服务器把整条路径识别为一个静态图片资源。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-222",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "6.3.1",
+   "quote": "serves \"/account.php\" instead, treating the rest as a path parameter",
+   "statement": "应用框架把末段当作路径参数，服务前面的资源。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-223",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "6.3.1",
+   "quote": "Varnish then caches the personal information served to the victim",
+   "statement": "缓存服务器缓存了提供给受害者的个人信息。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-224",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "6.3.2",
+   "quote": "Varnish ignores a malformed absolute URI in the request line, and reads the host from the Host header",
+   "statement": "一方忽略请求行中畸形的绝对 URI，从 Host 字段取主机。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-225",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "6.3.2",
+   "quote": "NGINX, instead, leniently parses the malformed URI and takes the host from there, ignoring the Host header",
+   "statement": "另一方宽松地解析畸形 URI 并从中取主机，忽略 Host 字段。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-226",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "6.3.3",
+   "quote": "NGINX processes the fat GET request and includes the body in its forwarded request",
+   "statement": "前端处理带内容的 GET 请求，并在转发的请求中带上内容。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-227",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "6.3.3",
+   "quote": "Varnish will not consume the body",
+   "statement": "后端不读取这段内容。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-228",
+   "source": "SRC-TOPCUOGLU2025",
+   "locator": "6.3.3",
+   "quote": "for persistent connections, this discrepancy can lead to HRS",
+   "statement": "在持久连接上，这一差异可以导致请求走私。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-229",
+   "source": "SRC-KLEIN2020",
+   "locator": "Variant 1",
+   "quote": "Squid ignores the “Content-Length kuku” header, and uses Content-Length: 36.",
+   "statement": "Squid 忽略畸形的 Content-Length 字段，使用另一个 Content-Length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-230",
+   "source": "SRC-KLEIN2020",
+   "locator": "Variant 1",
+   "quote": "Abyss, on the other hand, treats “Content-Length kuku” as a valid Content-Length header, and",
+   "statement": "Abyss 把畸形字段当作有效的 Content-Length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-231",
+   "source": "SRC-KLEIN2020",
+   "locator": "Variant 2",
+   "quote": "it waits 30 seconds, then attempts to fulfill the request",
+   "statement": "Web 服务器在内容不足时等待 30 秒后处理请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-232",
+   "source": "SRC-KLEIN2020",
+   "locator": "Variant 2",
+   "quote": "it reads it and silently discards it",
+   "statement": "随后到达的数据被读取并静默丢弃，之后的字节被解析为下一个请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-233",
+   "source": "SRC-KLEIN2020",
+   "locator": "Variant 5",
+   "quote": "Squid ignores this header (forwards it as-is).",
+   "statement": "Squid 忽略以 CR 开头的字段并原样转发。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-234",
+   "source": "SRC-KLEIN2020",
+   "locator": "Variant 5",
+   "quote": "Abyss respects this header.",
+   "statement": "Abyss 采用该字段。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-235",
+   "source": "SRC-KLEIN2020",
+   "locator": "Variant 3 标题",
+   "quote": "Variant 3 – HTTP/1.2 to bypass mod_security-like defense",
+   "statement": "变体 3 用 HTTP/1.2 书写被走私的请求以避开类似 mod_security 的防御；它不是新的处理差异。",
+   "role": "context"
+  },
+  {
+   "id": "F-236",
+   "source": "SRC-KLEIN2020",
+   "locator": "Variant 4 标题",
+   "quote": "Variant 4 – a plain solution",
+   "statement": "变体 4 改用 text/plain 内容类型避开参数检查；它不是新的处理差异。",
+   "role": "context"
+  },
+  {
+   "id": "F-237",
+   "source": "SRC-KLEIN2020",
+   "locator": "Signed Content-Length",
+   "quote": "Abyss and Squid treat a “Content-Length: +n” header the same way as “Content-Length: n” header",
+   "statement": "两种服务器把带正号的 Content-Length 当作同一数值；若某一方静默忽略它则可能可被利用。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-238",
+   "source": "SRC-KLEIN2020",
+   "locator": "Content-Length value with space",
+   "quote": "Nginx web server ignores a header like “Content-Length: 12 34”.",
+   "statement": "nginx 忽略「Content-Length: 12 34」；若代理把它读作某个数值则可能造成走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-239",
+   "source": "SRC-KLEIN2020",
+   "locator": "Chunky Monkey Business",
+   "quote": "I could not find a way to exploit this",
+   "statement": "某服务器忽略 Transfer-Encoding 并认为没有内容；作者没有找到利用方式。",
+   "role": "context"
+  },
+  {
+   "id": "F-240",
+   "source": "SRC-KLEIN2020",
+   "locator": "CR is Hyphenated",
+   "quote": "One web server I looked at treats a header such as “Content[CR]Length: …” as “Content-Length: …”.",
+   "statement": "某服务器把「Content[CR]Length」当作 Content-Length；若代理静默忽略该字段则可能造成走私。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-241",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.2.1",
+   "quote": "Squid processes the chunk normally, but H2O interprets it as the last chunk,",
+   "statement": "同一块长度，Squid 正常处理，H2O 当作最后一个块。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-242",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.2.2",
+   "quote": "gevent and Eventlet drop the first line of the trailer section and treat the rest payload as a new request.",
+   "statement": "两个服务器丢掉尾部字段的第一行，把其余部分当作新请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-243",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.2.3",
+   "quote": "We found several HTTP implementations that allow the use of a single LF as the line separator.",
+   "statement": "若干实现允许单独 LF 作为行分隔符。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-244",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.2.4",
+   "quote": "developers of the applications may choose to read the whole HTTP body without referring to it",
+   "statement": "应用开发者可能读取整个内容而不参照 Content-Length。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-245",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.3.2",
+   "quote": "can interfere with the application to retrieve the proper content, resulting in condition bypass.",
+   "statement": "干扰应用读取正确内容，导致条件检查被绕过。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-246",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.2.5",
+   "quote": "Apache does not refer to either CL or TE but forwards both TE and CL and the whole body to the downstream client.",
+   "statement": "Apache 不参照 CL 或 TE，把两个字段与全部内容转发给下游客户端。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-247",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.3.4",
+   "quote": "the encapsulated response will poison the response queue and be forged as the second response",
+   "statement": "封装在内容中的响应毒化响应队列，被当作第二个响应。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-248",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.2.6",
+   "quote": "it will handle them simultaneously without waiting for the response of the first request.",
+   "statement": "某服务器同时处理流水线请求，不等第一个请求的响应。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-249",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.3.3",
+   "quote": "the attacker can steal the first response that should have been sent to the victim.",
+   "statement": "攻击者可以取得本应发给受害者的响应。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-250",
+   "source": "SRC-WAFFLED",
+   "locator": "4.3",
+   "quote": "it picks the first one (i.e., fake-boundary) as the boundary value and ignores the remaining boundaries",
+   "statement": "WAF 取第一个 boundary，忽略其余。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-251",
+   "source": "SRC-WAFFLED",
+   "locator": "4.3",
+   "quote": "it takes the boundary value to be the concatenation of those two values (i.e., real-boundary)",
+   "statement": "框架把两部分拼接为 boundary。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-252",
+   "source": "SRC-WAFFLED",
+   "locator": "4.3",
+   "quote": "thereby parsing the XSS payload encapsulated between the real-boundary boundaries",
+   "statement": "框架解析出 WAF 漏看的攻击载荷。",
+   "role": "outcome"
+  },
+  {
+   "id": "F-253",
+   "source": "SRC-UNTANGLE",
+   "locator": "II.A",
+   "quote": "discrepancy attacks are safety problems resulting from hazardous interactions between technologies",
+   "statement": "差异攻击是技术之间危险交互造成的问题。",
+   "role": "context"
+  },
+  {
+   "id": "F-254",
+   "source": "SRC-HINDAWI2022",
+   "locator": "2.2.2",
+   "quote": "CL-CL (also known as Double Content-Length attack) is relatively straightforward.",
+   "statement": "CL-CL（重复 Content-Length）是四种类型之一；其余为 CL-TE、TE-CL、TE-TE。",
+   "role": "context"
+  },
+  {
+   "id": "F-255",
+   "source": "SRC-HINDAWI2022",
+   "locator": "2.2.2",
+   "quote": "Figure 6 shows a simple CL-TE example, showing that both CL and TE are used in lines 7 and 8.",
+   "statement": "CL-TE：前端用 Content-Length、后端用 Transfer-Encoding。",
+   "role": "context"
+  },
+  {
+   "id": "F-256",
+   "source": "SRC-HINDAWI2022",
+   "locator": "2.2.2",
+   "quote": "Figure 7 shows an example of TE-CL.",
+   "statement": "TE-CL：前端用 Transfer-Encoding、后端用 Content-Length。",
+   "role": "context"
+  },
+  {
+   "id": "F-257",
+   "source": "SRC-CWE444",
+   "locator": "Description",
+   "quote": "does not interpret malformed HTTP requests or responses in ways that are consistent",
+   "statement": "中间方对畸形请求或响应的解释与最终端点不一致。",
+   "role": "context"
+  },
+  {
+   "id": "F-258",
+   "source": "SRC-CWE444",
+   "locator": "Extended Description",
+   "quote": "HTTP requests or responses (\"messages\") can be malformed or unexpected",
+   "statement": "HTTP 请求或响应可能是畸形或出乎意料的，中间方与端点可能解析不同。",
+   "role": "context"
+  },
+  {
+   "id": "F-259",
+   "source": "SRC-CWE444",
+   "locator": "Demonstrative Examples / Example 1",
+   "quote": "The proxy server ignores the first header, so it assumes the request has a body of length 54 bytes.",
+   "statement": "示例 1：代理忽略第一个 Content-Length，按第二个确定长度。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-260",
+   "source": "SRC-CWE444",
+   "locator": "Demonstrative Examples / Example 1",
+   "quote": "the web server uses the first \"Content-Length\" header and considers that the first POST request has no body.",
+   "statement": "Web 服务器使用第一个 Content-Length，认为第一个请求没有内容。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-261",
+   "source": "SRC-CWE444",
+   "locator": "Demonstrative Examples / Example 2",
+   "quote": "the firewall treats the line with 49,152 copies of \"z\" and the additional lines with 71 bytes as its body",
+   "statement": "示例 2：防火墙把超长部分当作内容，Web 服务器在固定大小处另起请求。",
+   "role": "mechanism"
+  },
+  {
+   "id": "F-262",
+   "source": "SRC-CWE444",
+   "locator": "Selected Observed Examples",
+   "quote": "Node.js platform allows request smuggling via two Transfer-Encoding headers",
+   "statement": "所列实例包括经两个 Transfer-Encoding 字段的走私等；条目只有一句描述。",
+   "role": "context"
+  },
+  {
+   "id": "F-263",
+   "source": "SRC-CAPEC33",
+   "locator": "Description",
+   "quote": "An adversary abuses the flexibility and discrepancies in the parsing and interpretation of HTTP Request messages",
+   "statement": "攻击者利用 HTTP 请求解析与解释上的差异。",
+   "role": "context"
+  },
+  {
+   "id": "F-264",
+   "source": "SRC-CAPEC33",
+   "locator": "Extended Description",
+   "quote": "A maliciously crafted HTTP request, which contains a second secretly embedded HTTP request.",
+   "statement": "恶意请求中暗含第二个请求，通常借助 Content-Length 与 Transfer-Encoding。",
+   "role": "context"
+  },
+  {
+   "id": "F-265",
+   "source": "SRC-CAPEC33",
+   "locator": "Example Instances 标题",
+   "quote": "Example Instances",
+   "statement": "该节列出三个实例（含 HAProxy 1.5.3 与 Node.js、Apache 2.0.45 代理），只有简述，没有给出两方读法。",
+   "role": "context"
+  },
+  {
+   "id": "F-266",
+   "source": "SRC-CAPEC273",
+   "locator": "Description",
+   "quote": "parsed or interpreted as two or more HTTP responses by the targeted client HTTP agent",
+   "statement": "注入的内容被目标客户端解析为两个或更多响应。",
+   "role": "context"
+  },
+  {
+   "id": "F-267",
+   "source": "SRC-CAPEC273",
+   "locator": "Extended Description",
+   "quote": "add duplicate header fields that HTTP agents interpret as belonging to separate responses",
+   "statement": "攻击者加入重复字段，使 HTTP 代理把内容解释为属于不同的响应。",
+   "role": "context"
+  },
+  {
+   "id": "F-268",
+   "source": "SRC-CAPEC273",
+   "locator": "Example Instances",
+   "quote": "interpreted HTTP responses differently if HTTP response headers included a space between the header name and colon",
+   "statement": "实例：字段名与冒号之间有空格时，客户端与代理对响应的解释不同。",
+   "role": "context"
+  }
+ ],
+ "slots": [
+  {
+   "phenomenon": "PH-01",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-004",
+     "F-057",
+     "F-088",
+     "F-113",
+     "F-217"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-006",
+     "F-057",
+     "F-088",
+     "F-164",
+     "F-165",
+     "F-217"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-004",
+     "F-005",
+     "F-006",
+     "F-088",
+     "F-089",
+     "F-113",
+     "F-160",
+     "F-217",
+     "F-218",
+     "F-255"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-005",
+     "F-007",
+     "F-165",
+     "F-219"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-056",
+     "F-164"
+    ]
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-007"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-02",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-008",
+     "F-161",
+     "F-162",
+     "F-202"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-009"
+    ]
+   },
+   "readings": {
+    "status": "partial",
+    "facts": [
+     "F-005",
+     "F-008",
+     "F-156",
+     "F-161",
+     "F-162",
+     "F-163",
+     "F-202",
+     "F-203",
+     "F-256"
+    ],
+    "note": "HTTP Garden 与 T-Reqs 的部分实例没有说明下游是否改用 Content-Length"
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-005"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-03",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-001"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-000",
+     "F-146",
+     "F-149",
+     "F-195",
+     "F-196"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-001",
+     "F-145",
+     "F-146",
+     "F-148",
+     "F-149",
+     "F-194",
+     "F-195",
+     "F-229",
+     "F-230",
+     "F-254",
+     "F-259",
+     "F-260",
+     "F-261"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-002",
+     "F-147",
+     "F-149",
+     "F-196",
+     "F-260",
+     "F-261"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-000",
+     "F-002"
+    ]
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-04",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-197",
+     "F-242"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-198"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-197",
+     "F-198",
+     "F-241",
+     "F-242"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-199",
+     "F-241",
+     "F-242"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-05",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-060",
+     "F-086",
+     "F-104",
+     "F-105",
+     "F-158",
+     "F-209"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-159",
+     "F-226"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-058",
+     "F-059",
+     "F-086",
+     "F-158",
+     "F-159",
+     "F-209",
+     "F-226",
+     "F-227"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-058",
+     "F-104",
+     "F-105",
+     "F-210",
+     "F-228"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-228"
+    ]
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-06",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-094",
+     "F-096",
+     "F-101",
+     "F-102"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-091",
+     "F-154"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-091",
+     "F-092",
+     "F-101",
+     "F-154",
+     "F-233",
+     "F-234"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-092",
+     "F-093",
+     "F-095",
+     "F-102",
+     "F-121",
+     "F-155"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-092",
+     "F-121"
+    ]
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-103",
+     "F-155"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-07",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-152",
+     "F-243"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-151",
+     "F-153"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-150",
+     "F-151",
+     "F-152",
+     "F-153",
+     "F-243"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-151",
+     "F-153"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-08",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-074"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-075"
+    ]
+   },
+   "readings": {
+    "status": "partial",
+    "facts": [
+     "F-073",
+     "F-231",
+     "F-232"
+    ],
+    "note": "Klein 变体 2 的引文只是转述"
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-073",
+     "F-232"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-073"
+    ]
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-09",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-108"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-108"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-108",
+     "F-109",
+     "F-111"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-110",
+     "F-112"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-112"
+    ]
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-112"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-10",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-088",
+     "F-200"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-088"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-088",
+     "F-200"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-090",
+     "F-201"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-090"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-11",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-048"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-048"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-048"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-049"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-049"
+    ]
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-049"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-12",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-050"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-050"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-051"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-050"
+    ]
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-051"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-13",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-214"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-214"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-214",
+     "F-215"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-216"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-216"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-14",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-211"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-211"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-211",
+     "F-212"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-213"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-213"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-15",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-205"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-205",
+     "F-206"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-206"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-16",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-192"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-192",
+     "F-207"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-192",
+     "F-207"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-193",
+     "F-208"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-193",
+     "F-208"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-17",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-250"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-250"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-250",
+     "F-251"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-252"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-252"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-18",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-140"
+    ]
+   },
+   "topology": {
+    "status": "partial",
+    "facts": [
+     "F-139"
+    ],
+    "note": "上游组件没有说明"
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-139",
+     "F-140",
+     "F-141"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-139",
+     "F-142",
+     "F-143"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-139",
+     "F-141"
+    ]
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-139",
+     "F-142",
+     "F-144"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-19",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-017"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-015"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-015",
+     "F-017",
+     "F-018"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-018"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-019"
+    ]
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-019"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-20",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-021",
+     "F-024",
+     "F-028",
+     "F-029",
+     "F-052"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-015"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-015",
+     "F-021",
+     "F-022",
+     "F-024",
+     "F-028",
+     "F-052"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-022",
+     "F-023"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-023"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-21",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-062"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-062",
+     "F-083"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-062",
+     "F-082"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-063",
+     "F-082"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-063"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-22",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-177"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-177"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-170",
+     "F-171",
+     "F-172",
+     "F-173",
+     "F-174",
+     "F-175"
+    ]
+   },
+   "outcome": {
+    "status": "partial",
+    "facts": [
+     "F-175",
+     "F-176"
+    ],
+    "note": "后果节（7.1、7.2）没有指明是哪种转换异常"
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-176"
+    ]
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-176"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-23",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-027"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-027",
+     "F-182"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-025",
+     "F-027",
+     "F-182",
+     "F-183"
+    ]
+   },
+   "outcome": {
+    "status": "partial",
+    "facts": [
+     "F-025",
+     "F-184",
+     "F-185"
+    ],
+    "note": "FRAMESHIFTER 没有观察到受害者收到他人的响应"
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-026",
+     "F-185"
+    ]
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-026",
+     "F-186"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-24",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-034"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-034"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-034",
+     "F-035"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-035",
+     "F-036"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-036"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-25",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-037"
+    ]
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "partial",
+    "facts": [
+     "F-037"
+    ],
+    "note": "没有说明哪个组件取哪个 :path"
+   },
+   "outcome": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-26",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-038"
+    ]
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "outcome": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-27",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-039"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-040"
+    ]
+   },
+   "readings": {
+    "status": "partial",
+    "facts": [
+     "F-039"
+    ],
+    "note": "缓存键与资源的对应只说「有时」"
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-039"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-28",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-042"
+    ]
+   },
+   "readings": {
+    "status": "partial",
+    "facts": [
+     "F-041"
+    ],
+    "note": "只说服务器常忽略冒号之后的部分"
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-041"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-29",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-043"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-043"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-043"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-043"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-30",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-045"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-045"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-045"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-045"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-31",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-188"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-188"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-188"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-32",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-067",
+     "F-070"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-064"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-066",
+     "F-070"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-065"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-065"
+    ]
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-065"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-33",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-074",
+     "F-076"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-076",
+     "F-077"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-073"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-073",
+     "F-077"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-073"
+    ]
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-34",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "partial",
+    "facts": [
+     "F-128",
+     "F-135"
+    ],
+    "note": "只有单个解析器的缺陷描述"
+   },
+   "outcome": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-35",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "partial",
+    "facts": [
+     "F-130",
+     "F-131",
+     "F-137"
+    ],
+    "note": "只有单个解析器的缺陷描述"
+   },
+   "outcome": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-36",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "partial",
+    "facts": [
+     "F-129",
+     "F-134",
+     "F-136",
+     "F-138"
+    ],
+    "note": "只有单个解析器的缺陷描述"
+   },
+   "outcome": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-37",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "partial",
+    "facts": [
+     "F-132",
+     "F-133"
+    ],
+    "note": "只说明 Node.js 作为代理"
+   },
+   "readings": {
+    "status": "partial",
+    "facts": [
+     "F-132"
+    ],
+    "note": "下游读法没有说明"
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-133"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-38",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-244"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-244"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-245"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-245"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-39",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-033",
+     "F-098"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-032"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-032",
+     "F-033",
+     "F-098"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-033",
+     "F-098"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-40",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-100",
+     "F-119",
+     "F-123"
+    ]
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-100",
+     "F-119"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-100",
+     "F-119"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-100",
+     "F-120",
+     "F-123"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-41",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-114"
+    ]
+   },
+   "readings": {
+    "status": "partial",
+    "facts": [
+     "F-114",
+     "F-115"
+    ],
+    "note": "来源称原因只是推测"
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-116"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-116"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-42",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-248"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-249"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-249"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-43",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "stated",
+    "facts": [
+     "F-246"
+    ]
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-246"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-247"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-44",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-125"
+    ]
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-125"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-126"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-126"
+    ]
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-45",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-099"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-46",
+   "trigger": {
+    "status": "stated",
+    "facts": [
+     "F-124"
+    ]
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "outcome": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-47",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-204"
+    ]
+   },
+   "outcome": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-48",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-187"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-49",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-031",
+     "F-054",
+     "F-055"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-031",
+     "F-054"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-50",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-068"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-068"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-51",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-069"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-069",
+     "F-166",
+     "F-167"
+    ]
+   },
+   "connection": {
+    "status": "stated",
+    "facts": [
+     "F-069",
+     "F-166",
+     "F-167"
+    ]
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-52",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-168",
+     "F-169"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-168",
+     "F-169"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  },
+  {
+   "phenomenon": "PH-53",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-220",
+     "F-221",
+     "F-222"
+    ]
+   },
+   "outcome": {
+    "status": "stated",
+    "facts": [
+     "F-223"
+    ]
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "stated",
+    "facts": [
+     "F-223"
+    ]
+   }
+  },
+  {
+   "phenomenon": "PH-54",
+   "trigger": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "topology": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "readings": {
+    "status": "stated",
+    "facts": [
+     "F-224",
+     "F-225"
+    ]
+   },
+   "outcome": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "connection": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   },
+   "consequence": {
+    "status": "absent",
+    "facts": [],
+    "note": "来源没有给出"
+   }
+  }
+ ]
+}

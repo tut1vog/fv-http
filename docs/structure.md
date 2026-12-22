@@ -700,6 +700,7 @@
 | `docs/ev-protocol.md`、`docs/ev-protocol-v2.md`、`docs/ev-protocol-v3.md`、`docs/ev-protocol-v4.md`、`docs/ev-protocol-v5.md`、`docs/ev-protocol-v6.md`、`docs/ev-v1.md`、`docs/ev-v2.md`、`docs/ev-v3.md`、`docs/ev-v4.md`、`docs/ev-v5.md`、`docs/ev-v6.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议（v1 到 v6）、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、EV-II 阶段报告（修复保证 R1–R4）、EV-III 阶段报告（安全原则关系与知识增量）、EV-IV 阶段报告（nginx 实现保证矩阵与 R3 分维）、EV-V 阶段报告（回顾性对照与增量知识矩阵）、EV-VI 最终评价（陈述核对、分维评分、对外主张与 EV v1.0 闭合）、局限 |
 | `docs/eval-protocol.md` | EVAL（现有理论对公开走私研究的解释能力）的冻结协议：来源选取与逐节穷举、评价单位与去重键、L0–L5 的必要证据、独立性检查 IC1–IC8、未达到的原因代码、指标与分母、冻结次序 |
 | `docs/eval-protocol-v2.md` | EVAL 协议 v2（EVAL-F01–F04）：外部判断拆为边界、数目、归属、连接、后果五维；读取状态三分，证据可靠性与充分性分开；未达到原因的判定次序；条件推导覆盖率；冻结锚定到历史提交、不得原地更新 |
+| `docs/eval-v1.md`、`docs/entry/eval.md` | EVAL-I 报告：交叉评审后的修正（EVAL-F01–F04）、历史研究基准的规模与构成、读取状态与证据可靠性、五维外部判断、全文取得后的更正、已有成果索引、验收问题自查、局限与研究负责人的决定；汇总块由 `scripts/check-eval.py --write-summary` 生成；EVAL 研究线的入口文档片段 |
 | `docs/theorems.md` | 核心定理索引（按研究线，`scripts/check-readme-theorems.py` 核对名字），附录 A 是早期主定理的完整陈述 |
 | `docs/limitations.md` | 已知局限的统一入口：范围、可信基、外部义务、代码层证明的未接部分、各研究线模型的范围 |
 | `docs/roadmap.md` | 路线图：已完成的阶段、提高证据强度与扩大覆盖的方向、非目标 |
