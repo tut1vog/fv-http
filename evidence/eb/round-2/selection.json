@@ -1,0 +1,74 @@
+{
+ "schema": "eb-selection/1",
+ "date": "2026-12-22",
+ "task": "EB12",
+ "status": "开发性试编码的选材规则。先于任何编码提交；之后不改规则、不换样本",
+ "frame": "evidence/eval/ 冻结版本中 scope=in 且 control=false 的现象（46 个）；4 个对照全部另行纳入，只作适用性审查",
+ "salt": "215e94e74fb25730e9d05d44d5d644dc1010f950",
+ "salt_basis": "EB-I 合并提交（PR #550）的完整散列。它在本规则写出之前就已固定，编码者不能靠换盐挑样本",
+ "order": "按 SHA-256(salt:编号) 升序排列抽样框；按下列顺序逐层取前 draw 个尚未入选且满足条件的现象。条件由 scripts/eb_pilot.py 的 STRATA 计算",
+ "strata": [
+  {
+   "id": "S-DEP",
+   "draw": 2,
+   "covers": "来源之间存在依赖的材料",
+   "condition": "所引事实来自两个以上来源，而这些来源同属一个家族"
+  },
+  {
+   "id": "S-LEVEL-HOP",
+   "draw": 1,
+   "covers": "不同评价层级",
+   "condition": "连接段是 h2_h1 或 browser_server"
+  },
+  {
+   "id": "S-LEVEL-RESPONSE",
+   "draw": 1,
+   "covers": "不同评价层级",
+   "condition": "方向是响应"
+  },
+  {
+   "id": "S-LEVEL-SINGLE",
+   "draw": 1,
+   "covers": "不同评价层级",
+   "condition": "只涉及单个组件"
+  },
+  {
+   "id": "S-QUANT",
+   "draw": 1,
+   "covers": "不同量词",
+   "condition": "所引原文含 all、any、every、always、never、none、only 之一。EVAL 的 131 条现象主张量词全部是 exists，所以只能从原文措辞找"
+  },
+  {
+   "id": "S-UNDET",
+   "draw": 2,
+   "covers": "原评价无法确定结论的材料",
+   "condition": "EVAL 的 boundary 为 undetermined"
+  },
+  {
+   "id": "S-PART",
+   "draw": 2,
+   "covers": "仅有部分机制事实的材料",
+   "condition": "outcome 为 stated，而 trigger、topology、readings 至少一项不是 stated"
+  },
+  {
+   "id": "S-RICH",
+   "draw": 2,
+   "covers": "证据较充分的材料",
+   "condition": "boundary 为 yes，且 trigger、topology、readings、outcome、connection 都是 stated"
+  }
+ ],
+ "no_replacement": "样本不能编码、落在域外或没有结论时，照原样留在样本里并报告，不换别的现象",
+ "pool": "每个现象的事实池是 EVAL 为它引用的全部事实（六个槽位、五个外部维度与主张所引的并集）。池中每条事实都要有去向：编入、拆分，或写明为什么不编入。不回头找新的来源或新的引文",
+ "encoding": [
+  "结论只依据引文本身，按 docs/eb-v1.md 第 6 节的标准；不看 EVAL 的标签来定结论",
+  "EVAL 标签只在编码全部提交之后由程序作事后比较，不一致照实列出，不据此回改编码；发现编码错误时另列更正",
+  "前提与依据可以出自同一来源（事实独立）；来源独立单独统计",
+  "每个未知事实按成立与不成立都保留相容系统",
+  "全部标明开发性试编码，不声称满足 RQ-13"
+ ],
+ "disclosure": [
+  "编码者与规则制定者是同一个 agent，规则写出之前已经看过 EVAL 的全部标签、槽位状态与事实概览，所以抽样不是盲的；固定的盐与机械条件只排除了逐个挑选，不排除分层设计受已知标签影响",
+  "编码者同时参与了 EB 契约的制定，不满足 IND-REQUIRE；与候选设计线程共享项目上下文，不满足 IND-DESIGN",
+  "样本按层抽取，不按比例代表 46 个现象；由它算出的比例只描述样本"
+ ]
+}
