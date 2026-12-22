@@ -40,5 +40,5 @@ CI 先构建一次，再把各项审计并行跑；三个实现的代码层证�
 
 ## 合并前
 
-- 先合并最新的 main，再在 `nix develop` 中跑 `python3 scripts/pr-check.py`：它编译全部证明，并运行 PR 上除 VST 外拦合并的检查，清单与 CI 是同一份（[`docs/ci.md`](docs/ci.md) 第 11 节）。加 `--reports` 另跑只报告的检查（登记表证据、文档中的定理陈述等）；它们不拦合并，但每日运行会因此失败，看到警告应随手修正。
+- 先合并最新的 main，再在 `nix develop` 中跑 `python3 scripts/pr-check.py`：它编译全部证明，并运行 PR 上除 VST 外拦合并的检查，清单与 CI 是同一份（[`docs/ci.md`](docs/ci.md) 第 11 节）；没有改动 PES 与 `ImplContract` 的依赖时可加 `--fast`。加 `--reports` 另跑只报告的检查（登记表证据、文档中的定理陈述等）；它们不拦合并，但每日运行会因此失败，看到警告应随手修正。
 - 新增文件在 [`docs/structure.md`](docs/structure.md) 中加一行说明。

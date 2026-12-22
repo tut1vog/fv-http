@@ -175,8 +175,9 @@ VST 汇总任务在 PR 中跳过的目标会写明原因，它们由合并后 ma
 
 ```sh
 nix develop --command python3 scripts/pr-check.py            # 先 dune build，再跑全部拦合并的检查
+nix develop --command python3 scripts/pr-check.py --fast     # 同上，但把最慢的两项留给 CI
 nix develop --command python3 scripts/pr-check.py --reports  # 另加只报告的检查
 nix develop --command python3 scripts/pr-check.py axioms     # 只跑一组；--list 列出各组
 ```
 
-命令逐条运行，单条最多占约 9.5 GB 内存；其中 PES 冻结在本地总是从头比对，约 8 分钟。`scripts/test_pr_check.py` 核对冻结与公理检查都在拦合并的组里，并且 `ci.yml` 运行了每一组。本地通过不能代替 CI 的两点是：VST 与 `nginx-e2e` 使用另一套工具链；CI 检查的是与最新 main 合并后的结果。
+命令逐条运行，单条最多占约 9.5 GB 内存；4 核机器上编译之后全部跑完约 45 分钟。PES 审计（`pes-audit.sh`）与 `check-vacuous` 在本地总是从头运行，占其中大部分；`--fast` 不跑 PES 审计，`check-vacuous` 只做文本扫描，其余约 9 分钟，这两项由 CI 完成（输入没变时复用 main 的结果，否则重新运行）。`scripts/test_pr_check.py` 核对冻结与公理检查都在拦合并的组里，并且 `ci.yml` 运行了每一组。本地通过不能代替 CI 的两点是：VST 与 `nginx-e2e` 使用另一套工具链；CI 检查的是与最新 main 合并后的结果。
