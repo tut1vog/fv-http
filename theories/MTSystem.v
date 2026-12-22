@@ -105,6 +105,59 @@ Proof.
   - exact (proj1 (E M1) (fun u M => M) t H).
 Qed.
 
+(** ** MT-F28: when does a family separate all systems?
+
+    [cl] is a closure operator, and family equivalence implies trace
+    equality for all systems exactly when every system is closed. *)
+Section Closure.
+  Variables (T J : Type) (Qf : J -> T -> Prop).
+
+  Theorem cl_extensive M : SubS M (cl T J Qf M).
+  Proof. intros t H i S. exact (S t H). Qed.
+
+  Theorem cl_monotone M N : SubS M N -> SubS (cl T J Qf M) (cl T J Qf N).
+  Proof. intros I t C i S. apply C. exact (safe_anti M N (Qf i) I S). Qed.
+
+  Theorem safe_cl M i : SafeS (cl T J Qf M) (Qf i) <-> SafeS M (Qf i).
+  Proof.
+    split.
+    - exact (safe_anti _ _ _ (cl_extensive M)).
+    - intros S t C. exact (C i S).
+  Qed.
+
+  Theorem cl_idempotent M : TrEq (cl T J Qf (cl T J Qf M)) (cl T J Qf M).
+  Proof.
+    intros t. split.
+    - intros C i S. apply C. apply safe_cl. exact S.
+    - apply cl_extensive.
+  Qed.
+
+  Theorem separates_iff_closed :
+    (forall M N, SysEq T J Qf M N -> TrEq M N) <-> (forall M, TrEq (cl T J Qf M) M).
+  Proof.
+    split.
+    - intros H M. apply H. intros i. apply safe_cl.
+    - intros H M N E t. destruct (proj1 (syseq_iff_closure T J Qf M N) E) as (A & B). split; intros X.
+      + apply H. exact (A t X).
+      + apply H. exact (B t X).
+  Qed.
+End Closure.
+
+(** A proper family that still separates all systems: "if the trace is
+    [b] then [R]".  The constant-false property is not one of them. *)
+Definition excl (i : bool * Prop) (t : bool) : Prop := t = fst i -> snd i.
+
+Theorem proper_family_separates :
+  (forall M N, SysEq bool (bool * Prop) excl M N -> TrEq M N) /\
+  ~ exists i, forall t, excl i t <-> False.
+Proof.
+  split.
+  - apply separates_iff_closed. intros M u. split; [|apply cl_extensive].
+    intros C. assert (S : SafeS M (excl (u, M u))) by (intros t Mt E; cbn in *; subst; exact Mt).
+    exact (C (u, M u) S eq_refl).
+  - intros ([b R] & H). apply (H (negb b)). intros E. cbn in E. destruct b; discriminate E.
+Qed.
+
 Definition fstq (_ : unit) (p : bool * bool) : Prop := fst p = true.
 
 Theorem syseq_not_traces :
@@ -189,6 +242,18 @@ Section Transfer.
       + intros S o Po. apply E in Po. destruct Po as (t & It & <-). exact (S t It).
   Qed.
 End Transfer.
+
+(** MT-F27: exactness is not needed to carry one given guarantee back:
+    reflection of behaviours and of the property is enough
+    ([PFTransfer.safe_reflect]); here the abstraction does not cover. *)
+Theorem reverse_without_exact :
+  (forall o : bool, one true o -> exists t : bool, True /\ t = o) /\
+  (SafeS (fun _ : bool => True) (fun _ => True) -> SafeS (one true) (fun _ => True)) /\
+  ~ SubS (fun _ : bool => True) (one true).
+Proof.
+  split; [intros o <-; exists true; split; [exact Logic.I|reflexivity]|].
+  split; [intros _ t _; exact Logic.I|]. intros H. discriminate (H false Logic.I).
+Qed.
 
 (** Inclusion and an exact verdict, but a spurious abstract trace. *)
 Theorem no_converse_spurious :
