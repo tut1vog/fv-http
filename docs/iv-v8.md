@@ -9,11 +9,11 @@
 | 部分 | 删除 Profile v3、SD、PES | 再删除参考解析器与连接模型 |
 | --- | --- | --- |
 | 14 个 VST 单元（`model/`、`proofs/`） | 成立 | 成立 |
-| 实现语义与实现观察，15 个文件 | 成立 | 成立 |
+| 实现语义与实现观察 | 成立 | 成立 |
 | 与参考解析器、连接模型的比较：`IVNgx*`、`IVNgx*Conn`、`e2e/*Link` | 成立 | 失去陈述对象 |
 | PES 结论：`IVNgx*PES`、`IVNgxHap`、`IVHapPES` | 失去陈述对象 | 失去陈述对象 |
 
-前两行由独立构建直接验证：[`build-semantics.sh`](../implementations/nginx/tools/build-semantics.sh) 把这 15 个文件复制到空目录，加载路径上没有 `FvHttp`，也没有 `bridge/`、`e2e/` 的其他文件。脚本还确认 `From FvHttp Require Spec` 在这个环境里会失败。后两行由下面的依赖表给出。
+前两行由独立构建直接验证：[`build-semantics.sh`](../implementations/nginx/tools/build-semantics.sh) 把这些文件复制到空目录，加载路径上没有 `FvHttp`，也没有 `bridge/`、`e2e/` 的其他文件。脚本还确认 `From FvHttp Require Spec` 在这个环境里会失败。后两行由下面的依赖表给出。
 
 ## 三个问题
 
@@ -22,7 +22,7 @@
 - nginx 的实现结论不再以任何参考模型的正确性为条件；
 - `allow_connect = 0` 从语义的定义里移出，成为一个配置实例；
 - `rq_srv` 的自由度原来藏在一个存在量词里，现在是关系的参数，并登记为义务（N8t2）；
-- 从字节流到结局的运行 `WRun` 有了独立定义。它被接受时就是连接模型的决策，这一点已证明（`wire_idec`），以前只能分段引用。
+- 从字节流到结局的运行 `WRun` 有了独立定义。结局是 `RsAcc` 时，它在 [IV78](#iv78) 的条件内就是连接模型的决策（`wire_idec`），以前只能分段引用。
 
 **新增了哪些不可避免的可信前提？** 没有。N8t2 不是新的假设，而是已有抽象的登记：现有结论都不使用服务器名的长度。
 
@@ -57,8 +57,11 @@
 | `e2e/StateCs.v` | 实现语义 | — | — | — | — | — |
 | `e2e/StateMem2.v` | 实现语义 | — | — | — | — | — |
 | `e2e/StateLine.v` | 实现语义 | — | — | — | — | — |
+| `bridge/IVNgxCaller.v` | 实现语义 | — | — | — | — | — |
 | `bridge/IVNgxSemObs.v` | 实现观察 | — | — | — | — | — |
+| `bridge/IVNgxCallerRun.v` | 实现观察 | — | — | — | — | — |
 | `e2e/SemLink.v` | 实现观察 | — | — | — | — | — |
+| `e2e/SemCaller.v` | 实现观察 | — | — | — | — | — |
 | `bridge/IVNgxClose.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `bridge/IVNgxCloseConn.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `bridge/IVNgxClosePES.v` | 候选适配 | 用到 | 用到 | 用到 | 用到 | 用到 |
@@ -121,9 +124,17 @@
 | 自由度 | Host 检查与头部处理之后，它可以是规则 `Srv` 允许的任何值。所有实例取 `any_srv`，即不限制 |
 | 对真实执行的关系 | 过近似：nginx 实际的长度总在允许的值之中。`jrun_mono`：规则越窄，运行越少，所以对 `any_srv` 证明的结论对实际规则也成立 |
 | 谁读取 | `ngx_http_process_host`（已有名字时保留它）；头部整理（长度为 0 时查找虚拟服务器） |
-| 是否可观察 | 否。`result_det`：配置给出唯一回答时，请求决定结局，与长度无关 |
+| 是否可观察 | 在 `JRun` 的层面，满足下面三个条件时不可观察（`result_det`） |
 | 还差什么 | 证明 nginx 写入的长度满足 `srv_read`（请求行中有 Host 时取它，否则取头部的 Host）。这条规则来自阅读源码 |
 | 不能得出 | 任何关于服务器名、虚拟服务器选择的结论（N8d5、N8t2） |
+
+`result_det` 说的是阶段层面的观察确定性，条件是：
+
+1. 配置中查找虚拟服务器**只能成功**。这比“配置给出唯一回答”更强：唯一的回答也可以是失败，那时定理不适用；
+2. 配置中 `allow_connect` 的值唯一；
+3. 两次运行使用同样的请求行、头部行、正文与剩余字节。
+
+它不是 `WRun` 在任意字节流上的确定性。后者还没有证明（[`iv-v9.md`](iv-v9.md#iv-f19)，N8u2）。
 
 以下各项同样是抽象，登记在各自的行：处理函数的浏览器标志（IV-F11）；头部整理中的 `keep_alive_n` 与虚拟服务器事件（N8s）；`finalize` 之后的内存（N8i6）。
 
@@ -185,17 +196,23 @@
 | --- | --- |
 | `IVNgxState.target_of_calls` | 语义要求的合同推出连接模型要求的合同 |
 | `IVNgxState.joint_refines`、`StateLink.joint_refines_c` | 默认配置下，每条运行的结局等于参考决策，拒绝也在内 |
-| `IVNgxState.wire_idec`、`StateLink.wire_idec_c` | 从字节流接受的请求，是连接模型的决策 `IDec`，也是参考解析器 `c_req` 的回答 |
+| `IVNgxState.wire_idec`、`StateLink.wire_idec_c` | 在下面的条件内，`WRun` 的结局是 `RsAcc` 时，它是连接模型的决策 `IDec`，也是参考解析器 `c_req` 的回答 |
 
-`wire_idec` 要求流短于 nginx 能读的最大 chunk 长度，只针对接受的请求。
+`wire_idec` 的适用条件：
+
+- 默认配置 `conf_default`；
+- 流 `w` 满足 `SpecChunked.bytes_ok w`，且 `blen w ≤ MAXOFF - 9`；
+- 结局是 `RsAcc`。HTTP/0.9 的接受 `RsAcc09` 不在其中，拒绝也不在其中。
+
+所以它不覆盖所有被接受的字节流。它也不说一条流一定有这样的运行。
 
 <a id="iv79"></a>
 ## IV79：独立构建
 
 | 方式 | 环境 | 内容 | 何时运行 |
 | --- | --- | --- | --- |
-| `build-semantics.sh core` | Rocq 9.3 | `bridge/` 中的 5 个文件，62 条定理，全部对全局环境封闭 | `scripts/check-iv.sh`，每个 PR 的本地检查 |
-| `build-semantics.sh program` | Rocq 9.1.1、VST | 全部 15 个文件；`e2e/Audit.v` 列出的 74 条结论，公理都在 `e2e/axioms.txt` 中 | main 上的 `e2e/nginx` 任务，在一体化构建之后 |
+| `build-semantics.sh core` | Rocq 9.3 | `bridge/` 中的 7 个文件，全部定理对全局环境封闭（IV-II-C2-B 之前是 5 个文件，62 条） | `scripts/check-iv.sh`，每个 PR 的本地检查 |
+| `build-semantics.sh program` | Rocq 9.1.1、VST | 前两层的全部 18 个文件；`e2e/Audit.v` 列出的 80 条结论（IV-II-C2-B 之前是 15 个文件，74 条），公理都在 `e2e/axioms.txt` 中 | main 上的 `e2e/nginx` 任务，在一体化构建之后 |
 
 程序侧的构建复用一体化构建已经编译的模型与 VST 单元。那些文件编译时，加载路径上也只有 `NginxFV`。
 
@@ -205,6 +222,8 @@
 **使用方法。** 需要 nginx 语义的研究线只 `Require` 这些文件：
 
     From FvNgxBridge Require IVNgxReqState IVNgxSemCall IVNgxSemRun IVNgxSemObs.
+
+以下每一项都带有自己的条件，使用前先看定理的前提；哪些性质已证明、哪些没有，见 [`iv-v9.md`](iv-v9.md#iv-f19)。
 
 - 对任意满足 `Calls` 的关系陈述结论，用 `run_is_fun` 化成函数 `sem_fun` 上的计算，或用 `obs_state`、`accepted_request` 直接取事实；
 - 需要例子时用 `model_run` 与函数模型；
@@ -217,7 +236,7 @@ JD、JDC 与 TD 可以自行决定从 `result` 与 `obs` 中取什么。
 
 **不覆盖。**
 
-- 一条连接上的多个请求，以及调用循环本身（IV-II-C2-B）；
+- 一条连接上的多个请求。一个请求的调用循环见 [`iv-v9.md`](iv-v9.md)；
 - 正文解析失败的结局，与等待更多字节的流：`WRun` 没有对应的构造子；
 - 提前结束：长度上限、超时、内存不足、`keepalive` 的 15 处后续清零（N8k3）；
 - 转发给后端的请求与响应；
@@ -242,7 +261,7 @@ JD、JDC 与 TD 可以自行决定从 `result` 与 `obs` 中取什么。
 | N8t1 | 同上，取程序的关系 | 机器证明（一体化构建） |
 | N8t2 | `rq_srv` 的对应 | 未证明 |
 | N8t3 | 配置参数 | 机器证明 |
-| N8t4 | 从字节流到连接模型的决策 | 机器证明 |
+| N8t4 | 从字节流到连接模型的决策（只含 `RsAcc`，条件见 IV78） | 机器证明 |
 
 ## 路线
 

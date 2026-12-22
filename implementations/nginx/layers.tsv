@@ -16,8 +16,11 @@ e2e/StateMem.v	semantics	handlers on one shared memory
 e2e/StateCs.v	semantics	the struct layouts of three units
 e2e/StateMem2.v	semantics	handlers on one shared memory, two more units
 e2e/StateLine.v	semantics	request line to request state
+bridge/IVNgxCaller.v	semantics	the caller of one request, as steps
 bridge/IVNgxSemObs.v	observation	observations, results, runs from bytes
+bridge/IVNgxCallerRun.v	observation	what the caller's steps keep; refinement to the runs from bytes
 e2e/SemLink.v	observation	all of it at the relations of the program
+e2e/SemCaller.v	observation	the caller's steps from the contracts of its two loops
 bridge/IVNgxClose.v	adapter	reference decision
 bridge/IVNgxCloseConn.v	adapter	connection model
 bridge/IVNgxClosePES.v	adapter	PES

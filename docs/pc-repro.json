@@ -2,9 +2,9 @@
  "data": {
   "docs/pc-compositions.json": "30d6fd93cc12549f8c35b000207c45b6d0d08144aafcc855e8380bf5dec98e56",
   "docs/pc-cross-build.tsv": "21f9299524b263e8767855735aa5e010835318ebc06bc01bd2752f5c5d549bfe",
-  "docs/pc-evidence.tsv": "9d5c5a8e5dd338c80efe8f037ad22526c805b83da316440b194ebe6bd1c1ef35",
+  "docs/pc-evidence.tsv": "039ca926a2a2ebe409c1c54c24b21e5f89c0115e3db3a48596e9dca1092ef54d",
   "docs/pc-layers.tsv": "c7a34e6bc5e96b2bea214330f1957abce65fe0f1ffda29ed4d15ced9d1924d19",
-  "docs/pc-premises.tsv": "f717e86e1a23de64a8abbdf462d56612646b87b6d65c6d0ed7f9adc8463b4661",
+  "docs/pc-premises.tsv": "47e4cd8a76f4afdbf43c8f6f05d3eeaaf1f8e7efbece4a9ab598ef2b635dc6b9",
   "implementations/haproxy/pc-source/fingerprints.tsv": "c9d38971876da042dc1e43c22aac3e6c55a35ecbbd4911beaf3356ecd757dbca",
   "implementations/haproxy/pc-source/impl.json": "5e7bdd659e19f18b2df801740fc0277b9e7c2aae351beebc7c627df3752bb81f",
   "implementations/haproxy/pc-source/istep-basis.tsv": "91f0576c62a14816a26772d0df5d2a0d7aa63577f7991ee9cfdf774f5e5b1833",
@@ -45,9 +45,9 @@
   }
  },
  "outputs": {
-  "docs/pc-evidence-graph.json": "f2a47beb759ce684cf2504b87be7ec4609858a1829ff053eb708580bd9f7e014",
-  "docs/pc-report.md": "bd81cf4c450edcf21bdd8fac4fd6099ecd693e4773a73c9ce0464f82ef526e52",
-  "docs/pc-statements.md": "6b52f59b18d52b1bc78eabde136975b304ce61a8960cfdfaa1643f949461d7ab"
+  "docs/pc-evidence-graph.json": "44b0887fa87cf86236b3a0bc68b12955c88b301ae8a97d4823dfe18e54753e9a",
+  "docs/pc-report.md": "897b7b47988cad42eaf3f33a77866b1c00f17a87b58019ff3ae278cdf1305ca2",
+  "docs/pc-statements.md": "63cbd56a2c327f5687f4bb272ec681d17ca2c175d96e0bc514a943bcb4ef03f9"
  },
  "rocq": {
   "implementations/haproxy/h1/theories/H1Main.v": "8e1700befbeaee3c0495683fcaecfb5256abf9096474a633c41a3ecd9bacc860",
@@ -61,6 +61,7 @@
   "implementations/nginx/bridge/CallerCompose.v": "b1bd3001a06efc260efa691c8da3124ecbfd26711e861f5bdebd10080eb1d859",
   "implementations/nginx/bridge/CallerHandoff.v": "26e222a6bfa7bc4b3e2d11c6cc1e14f1ab8acd1278e7104ec4dd187ba7d8fc47",
   "implementations/nginx/bridge/IVNgxAgent.v": "20c11c9eac4fb07c75906486a467dae923ef116801ff45cc70257b33a74e46ae",
+  "implementations/nginx/bridge/IVNgxCallerRun.v": "7b8313d9f9a7f286cba140c571adcdc8edce2c5f64e2450bbed5c9b73d322a99",
   "implementations/nginx/bridge/IVNgxHand.v": "ba3dee266f5d527d3541cbee4ba93057dd03cafc46bdd0d244abc158803759f1",
   "implementations/nginx/bridge/IVNgxHost.v": "cbb1bb4ae0c3679500669dcd7a097dbea5ea4a71770b4f50a3620e8d113045b0",
   "implementations/nginx/bridge/IVNgxHostPES.v": "1140167e9a600c5917662d6a958bcbb203e5db824f7c4ca040abb8d01b2deabf",
@@ -93,13 +94,14 @@
   "implementations/nginx/e2e/HostLink.v": "4b95c4534f38583d762fe03d3c9ed270517b153879a1ce83315bf066503be737",
   "implementations/nginx/e2e/KeepLink.v": "03a95125a10f75775c00418a4384367ea40ddb2134a9df6bd4d8ea57231c5bee",
   "implementations/nginx/e2e/PrhLink.v": "15ebccfb03a317d01a91345a70bc63eb6e9f341ebc05bedd65ccf2119d47b608",
+  "implementations/nginx/e2e/SemCaller.v": "22f49e165f9e95ce23186fb851e31f23a88cd80eba7d1bcf7080f9e4551a4715",
   "implementations/nginx/e2e/SemHand.v": "a7a0b521334e40e26f48368a83c658a6fed4930389f9df3219ff36e77babd67c",
   "implementations/nginx/e2e/SemHost.v": "fb22d2aadeeca1b0f3758eb2bb4c0c5f542654fa59c9bd1f19bdc2455b2e230f",
   "implementations/nginx/e2e/SemLink.v": "a8a44a175a6c93406b9c3b07dcd4c02488be52bc8fda49df020623dfb7649a85",
   "implementations/nginx/e2e/SemPrh.v": "ed1604ac2db5e288945e77097b138a9d69217ee1689f450252cadd69e4dd6b6e",
   "implementations/nginx/e2e/SemTarget.v": "520f666aa19d77ce8e350d12da5ba21d5434d637645f6b34ffc8d70f2e058479",
   "implementations/nginx/e2e/StateCs.v": "0f273aac5cafbb414eff2dd8b8f50332de9c498b4f35de8d412f1dca3ec8f039",
-  "implementations/nginx/e2e/StateLine.v": "5306b2e4869827facab473d1baf75afe797748b3753c71669464dff2cd55c34b",
+  "implementations/nginx/e2e/StateLine.v": "b3a9103bb28d9e29f7814db4ba2caa92992b72211622f0062e8372432c4ceb04",
   "implementations/nginx/e2e/StateLink.v": "a91d12b6fa96fa1448720a92d3e63c32870065a7493e7f6688566ddb0206f2cb",
   "implementations/nginx/e2e/StateMem.v": "e1ac01f54694a54be5879e84ff689b48d7ccd80075e4839a9cf5c6c8cd3c68a4",
   "implementations/nginx/e2e/StateMem2.v": "1901e1bbfa1c63e97707c9220273589cd07042582586af6a3371d8cc12f45212",

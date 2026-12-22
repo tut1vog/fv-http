@@ -14,6 +14,8 @@ implementations/nginx/bridge/CallerLine.v
 implementations/nginx/bridge/HeaderLowcase.v
 implementations/nginx/bridge/HeaderReads.v
 implementations/nginx/bridge/IVNgxAgent.v
+implementations/nginx/bridge/IVNgxCaller.v
+implementations/nginx/bridge/IVNgxCallerRun.v
 implementations/nginx/bridge/IVNgxClose.v
 implementations/nginx/bridge/IVNgxCloseConn.v
 implementations/nginx/bridge/IVNgxHand.v

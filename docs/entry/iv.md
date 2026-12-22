@@ -23,7 +23,10 @@
 - IV61–IV70（IV-II-C1）：五个局部关系在同一份请求状态上组合。一个请求依次经过请求行、Host 检查、头部处理、头部整理与关闭判定，每个阶段从上一个阶段留下的状态出发；每条这样的运行，包括拒绝的运行，结局都等于参考决策（`StateLink.joint_refines_c`）。解析器接受的每一行都有这样的运行（`StateLink.joint_exists_c`），这是单独的定理。六个头部处理函数对共享内存的作用由 VST 合同推出，没有写到的字段由框架规则保持不变，N8i6 不再是人工审查。连接模型只依赖头部整理结果的三个分量（`IVNgxObsConn.run_obs`）。调用者的调用顺序，以及两次调用之间不写这些字段，仍靠读源码。
 
 <!-- entry results-proved 1360 -->
-- IV71–IV80（IV-II-C2-A）：nginx 有了一份不依赖任何候选理论的实现语义。15 个文件只依赖 `model/` 与 VST 单元，在加载路径上没有参考解析器、连接模型、Profile v3、SD 与 PES 的环境里独立编译和审计。单次调用满足合同时，一个请求的联合运行恰好是函数 `sem_fun` 的值（`IVNgxSemRun.run_is_fun`）；被接受请求的 target、URI、头部字段、正文决策与关闭决策都是请求行与头部行的函数（`IVNgxSemObs.obs_state`）。`allow_connect` 是配置参数，服务器名长度的自由度是显式参数并登记为义务（N8t2）。旧候选是这份语义的使用者：从字节流接受的请求就是连接模型的决策（`IVNgxState.wire_idec`）。一条连接上的调用循环不在其中。
+- IV71–IV80（IV-II-C2-A）：nginx 有了一份不依赖任何候选理论的实现语义。15 个文件只依赖 `model/` 与 VST 单元，在加载路径上没有参考解析器、连接模型、Profile v3、SD 与 PES 的环境里独立编译和审计。单次调用满足合同时，一个请求的联合运行恰好是函数 `sem_fun` 的值（`IVNgxSemRun.run_is_fun`）；被接受请求的 target、URI、头部字段、正文决策与关闭决策都是请求行与头部行的函数（`IVNgxSemObs.obs_state`）。`allow_connect` 是配置参数，服务器名长度的自由度是显式参数并登记为义务（N8t2）。旧候选是这份语义的使用者：默认配置下，流短于最大 chunk 长度时，`WRun` 的结局 `RsAcc`（不含 HTTP/0.9）就是连接模型的决策（`IVNgxState.wire_idec`）。一条连接上的多个请求不在其中。
+
+<!-- entry results-proved 1370 -->
+- IV81–IV90（IV-II-C2-B）：nginx 处理一个请求的调用者写成了逐步转换的机器 `CStep`，每一步只是一次读取、一次解析器调用、一次缓冲区变化或一次函数调用，不引用 `JRun` 与 `WRun`。它的每次完整运行都对应一次从字节流开始的运行，结局与程序状态一致（`IVNgxCallerRun.caller_refines`）。不论请求行分几次读取、缓冲区是否移动，请求的指针仍指向流中同样的字节；头部整理、正文与关闭判定读取的都是流与头部行的函数。请求行与头部循环的 VST 合同的每次运行，都是这个调用者的运行（`SemCaller.line_steps`、`SemCaller.head_steps`），所以这两个循环的出口与调用顺序不再靠阅读源码（N8o1–N8o4）。
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -49,11 +52,14 @@
 <!-- entry roadmap-done 2002 -->
 | 具体实现验证 IV-II-C2-A（IV71–IV80） | 完成：实现语义、实现观察、候选适配三层分开，依赖由 `scripts/check-iv-layers.py` 检查（IV-F13、IV-F14），前两层独立构建；`rq_srv` 的抽象登记为 N8t2（IV-F15）；`allow_connect` 等成为配置参数（IV-F16）；结局、观察与从字节流开始的运行有了独立定义。下一步 IV-II-C2-B（调用循环与跨调用的状态精化），然后是 IV-II-FINAL（nginx 实现语义与可信基审计）、IV-III（HAProxy 的独立实现语义）；IV-IV 视候选理论的进展决定 | [`iv-v8.md`](iv-v8.md) |
 
+<!-- entry roadmap-done 2003 -->
+| 具体实现验证 IV-II-C2-B（IV81–IV90） | 完成：独立定义的调用者及其到 `WRun` 的条件性精化（N8u）；请求行与头部循环的步骤从 VST 合同推出（N8u1）；N8o1–N8o4 由人工审查改为机器证明，N8i4、N8f4、N8j2、N8k2、N8o5 缩小。阶段结论的条件写明（IV-F17、IV-F18）；字节流运行的一般存在性与确定性登记为未证明（IV-F19，N8u2）。下一步建议做 nginx 的阶段性闭合评审（IV-II-FINAL），再决定是否转向 HAProxy 的独立实现语义（IV-III） | [`iv-v9.md`](iv-v9.md) |
+
 <!-- entry roadmap-coverage 2580 -->
-| 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o1–N8o5、N13，N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8g、H8h1、H8j、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md) |
+| 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N13，N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8g、H8h1、H8j、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md) |
 
 <!-- entry limitations-scope 3300 -->
-| 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o1–N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
+| 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
 
 <!-- entry limitations-scope 3310 -->
 | 具体实现验证 IV-II-A | 机器证明只覆盖 `ngx_http_handler` 从入口到调用 `ngx_http_core_run_phases` 的一段，配置与结构体布局固定（arm64 LP64，含 gzip，不含 SSL、HTTP/2、HTTP/3），请求不是内部请求；`ngx_http_process_request`、`ngx_http_read_early_body` 不改动相关字段是人工审查（N8k2）；之后只清零、不再置一是赋值表加审查（N8k3），提前关闭何时发生不作证明 | [`iv-v2.md`](iv-v2.md) |
@@ -74,7 +80,10 @@
 | 具体实现验证 IV-II-C1 | 联合存在性说的是合同允许的调用能够首尾相接，不是 nginx 的一次真实执行。请求创建时的初值、每一行至多调用一次、两次调用之间不写共享字段、`ngx_http_process_request` 与 `ngx_http_read_early_body` 不写相关字段，靠读源码（N8i4、N8f4、N8j2、N8k2）。请求行的交接定理针对一次解析调用读完的行。处理函数单元与其他单元的结构体按字段名对应，不是同一个布局。拒绝之后的内存没有描述。不证明通用的内存安全、并发安全与终止性 | [`iv-v7.md`](iv-v7.md) |
 
 <!-- entry limitations-scope 3370 -->
-| 具体实现验证 IV-II-C2-A | 独立语义描述一个请求，不描述一条连接上的多个请求。提前结束（长度上限、超时、内存不足、后续清零）、正文解析失败、等待更多字节的流都没有对应的结局。服务器名的长度是自由的，关于服务器名与虚拟服务器选择没有结论（N8t2、N8d5）。头部处理函数的拒绝是过近似：只要求在已保存的某个前缀上拒绝。与连接模型的比较只在默认配置下成立；从字节流开始的比较只覆盖被接受的请求。结局与观察是 nginx 自己的，不是 HTTP 观察的通用语言。独立不等于更强：合同按部分正确性读出（N8h），调用者的顺序仍靠读源码 | [`iv-v8.md`](iv-v8.md) |
+| 具体实现验证 IV-II-C2-A | 独立语义描述一个请求，不描述一条连接上的多个请求。提前结束（长度上限、超时、内存不足、后续清零）、正文解析失败、等待更多字节的流都没有对应的结局。服务器名的长度是自由的，关于服务器名与虚拟服务器选择没有结论（N8t2、N8d5）。头部处理函数的拒绝是过近似：只要求在已保存的某个前缀上拒绝。与连接模型的比较只在默认配置下成立；从字节流开始的比较只覆盖结局 `RsAcc`，不含 HTTP/0.9 与拒绝。结局与观察是 nginx 自己的，不是 HTTP 观察的通用语言。独立不等于更强：合同按部分正确性读出（N8h），调用者的顺序仍靠读源码 | [`iv-v8.md`](iv-v8.md) |
+
+<!-- entry limitations-scope 3380 -->
+| 具体实现验证 IV-II-C2-B | 精化是条件性的：调用者已经结束，没有被外部打断，也不是格式错误的 chunked 正文；请求从缓冲区起点开始，不含流水线中的后续请求。没有证明任意字节流都有这样的运行，也没有证明两次运行的结局相同（N8u2）。程序侧只覆盖请求行与头部循环，以 VST 合同为条件（N8h），处理函数的回答是前提；要求 `allow_underscores` 关闭、`ignore_invalid_headers` 打开。两个合同之间的连接、读取期间不写共享字段、头部循环之后的调用顺序仍靠读源码（N8i4、N8f4、N8j2、N8k2、N8o5） | [`iv-v9.md`](iv-v9.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -99,6 +108,9 @@
 
 <!-- entry architecture-relations 7020 -->
 | nginx 的 VST 合同与 Clight 执行 → 独立的实现语义 `JRun`、`WRun` → 参考决策与连接模型（IV-II-C2-A） | 前一步已证，不加载候选；后一步已证（默认配置；从字节流开始时只含接受的请求） | `SemLink.calls_c`、`IVNgxSemRun.run_is_fun`、`IVNgxSemObs.obs_state`、`IVNgxSemObs.accepted_request`；`IVNgxState.joint_refines`、`IVNgxState.wire_idec` | 三层与独立构建见 [`iv-v8.md`](iv-v8.md) |
+
+<!-- entry architecture-relations 7030 -->
+| nginx 的请求行与头部循环的 VST 合同 → 调用者 `CStep` → 从字节流开始的运行 `WRun`（IV-II-C2-B） | 前一步已证（只含这两个循环，处理函数的回答是前提）；后一步已证（完整运行，条件性） | `SemCaller.line_steps`、`SemCaller.head_steps`；`IVNgxCallerRun.caller_refines`、`SemCaller.caller_refines_c` | 头部循环之后的顺序靠阅读，见 [`iv-v9.md`](iv-v9.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -128,6 +140,9 @@
 
 <!-- entry guide-paths 8280 -->
 8. [`iv-v8.md`](iv-v8.md)：IV-II-C2-A 报告，只想使用 nginx 的实现语义、不接触任何候选理论时从这里开始。先读“核心问题”与“接口、覆盖与可信前提”。代码从 `implementations/nginx/bridge/IVNgxReqState.v`（状态、配置、联合运行）读起，再读 `implementations/nginx/bridge/IVNgxSemRun.v` 与 `implementations/nginx/bridge/IVNgxSemObs.v`；`wire_example` 是一个从字节流开始的完整例子。
+
+<!-- entry guide-paths 8290 -->
+9. [`iv-v9.md`](iv-v9.md)：IV-II-C2-B 报告，想知道 nginx 怎样一步步处理一个请求、哪些顺序已证明时读这一份。先读“核心结论”、IV81 的审计表与 IV90 的状态表。代码从 `implementations/nginx/bridge/IVNgxCaller.v`（阶段与转换）读起，再读 `implementations/nginx/bridge/IVNgxCallerRun.v`；`pieces_example` 是分五次读取的完整例子。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -268,8 +283,23 @@
 | --- | --- | --- |
 | `IVNgxSemRun.run_is_fun`、`IVNgxSemRun.run_exists` | 一个请求的联合运行等于函数 `sem_fun` 的值；解析器接受的每一行都有运行 | 单次调用的合同 `Calls`；后者另需每次调用有回答、配置有值 |
 | `IVNgxSemObs.obs_state`、`IVNgxSemObs.accepted_request` | 观察是请求行与头部行的函数；被接受的请求满足 Host、正文分界、CONNECT、TRACE 的条件 | 单次调用的合同 |
-| `IVNgxSemRun.run_det`、`IVNgxSemObs.result_det` | 同一配置中，请求决定结局，与服务器名的长度无关 | 配置只有一个回答；单次调用的合同 |
+| `IVNgxSemRun.run_det`、`IVNgxSemObs.result_det` | 两次 `JRun` 的观察相同，与服务器名的长度无关；不是 `WRun` 在任意流上的确定性 | 查找虚拟服务器只能成功，`allow_connect` 的值唯一；请求行、头部行、正文与剩余字节相同；单次调用的合同 |
 | `IVNgxReqState.jrun_mono`、`IVNgxSemObs.connect_configured` | 更窄的配置或服务器名规则只减少运行；同一个 CONNECT 请求，默认配置下总以 405 拒绝，打开 `allow_connect` 后总被接受 | 后者：函数模型上的例子 |
 | `IVNgxSemObs.wire_example` | 一个带正文的请求从字节流运行到接受，后面留有下一个请求的字节 | 函数模型上的例子 |
 | `SemLink.calls_c`、`SemLink.run_is_fun_c`、`SemLink.obs_state_c`、`SemLink.run_exists_c` | 上述定理取从 VST 合同与 Clight 执行读出的关系 | 散列表的内容；最后一项另需字节与长度条件、每个值不以空格结尾 |
-| `IVNgxState.target_of_calls`、`IVNgxState.wire_idec`、`StateLink.wire_idec_c` | 从字节流接受的请求是连接模型的决策，也是参考解析器的回答 | 默认配置；单次调用的合同；流短于最大 chunk 长度 |
+| `IVNgxState.target_of_calls`、`IVNgxState.wire_idec`、`StateLink.wire_idec_c` | `WRun` 的结局 `RsAcc` 是连接模型的决策，也是参考解析器的回答 | 默认配置；单次调用的合同；`bytes_ok w` 且 `blen w ≤ MAXOFF - 9`；不含 HTTP/0.9 |
+
+<!-- entry theorems-lines 3380 -->
+
+## 具体实现验证 IV-II-C2-B（IV81–IV90）
+
+见 [`iv-v9.md`](iv-v9.md)。这些文件不加载参考解析器、连接模型、Profile v3、SD 与 PES。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IVNgxCallerRun.caller_refines`、`SemCaller.caller_refines_c` | 调用者的每次完整运行都对应同一条流上的一次 `WRun`，结局与程序状态一致 | 没有被外部打断，不是格式错误的 chunked 正文；字节流；被接受的行有 target。后者另需散列表的内容 |
+| `IVNgxCallerRun.line_continuity`、`IVNgxCallerRun.lobs_continuity`、`IVNgxCallerRun.host_continuity`、`IVNgxCallerRun.target_continuity` | 任意多次读取与移动之后，请求的指针指向流中同样的字节 | 请求从缓冲区起点开始 |
+| `IVNgxCallerRun.caller_order` | 调用顺序只有一种，每个已保存的头部行恰好一次 | — |
+| `IVNgxCallerRun.prh_input`、`IVNgxCallerRun.body_source`、`IVNgxCallerRun.close_source` | 头部整理、正文与关闭判定的输入是流与头部行的函数 | 处理函数、查表与关闭判定的合同 |
+| `IVNgxCallerRun.head_cases`、`IVNgxCallerRun.caller_progress` | 解析器的回答没有遗漏；没有结束的调用者总有下一步，或在等待正文 | 后者：下一个被调函数有回答 |
+| `SemCaller.line_steps`、`SemCaller.head_steps` | 请求行与头部循环的 VST 合同的每次运行都是调用者的运行 | 新请求；处理函数的回答；`allow_underscores` 关闭、`ignore_invalid_headers` 打开 |
