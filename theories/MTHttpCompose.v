@@ -274,3 +274,50 @@ Proof.
     intros (-> & _). split; [|reflexivity]. unfold AloneTr. apply fintrace_nil. exists 0. reflexivity.
   - intros H. destruct (proj2 (H [BClose]) (conj Tc Logic.I)) as (_ & E). discriminate E.
 Qed.
+
+(** ** MT-F11: maximality of [H1X]
+
+    Contexts, environment, observations and the profile semantics of
+    [H1] and [P3B] are fixed; only membership of implementations is
+    restricted, by an arbitrary [W].  [h1w_expressive_iff]: the
+    restriction is exactly expressive iff every domain component in [W]
+    is representable; [h1w_sub_h1x]: so every exactly expressive
+    restriction lies inside [H1X].  Changing the criterion's observation,
+    the contexts or the profile space is outside this statement. *)
+Definition H1W (Q : hobs -> Prop) (W : HComp -> Prop) : Universe := restrict (H1 Q) W.
+Definition P3BW (Q : hobs -> Prop) (W : HComp -> Prop) : ProfileSpace (H1W Q W) :=
+  Build_ProfileSpace (H1W Q W) rdr (fun _ => True) hobs
+    (fun C ps _ t => match ps with [p] => ptrace p C t | _ => False end) (fun t => t).
+
+Lemma alone_eq_traceeqp c mr : (forall t, ctrace c CAlone t <-> ptrace mr CAlone t) -> TraceEqP c mr.
+Proof. intros H t0. unfold AloneTr, PTr. rewrite <- alone_iff, <- palone_iff. apply H. Qed.
+
+Theorem h1w_expressive_iff Q W :
+  Expressive (U := H1W Q W) (PS := P3BW Q W) <-> forall c, HDom c -> W c -> Representable c.
+Proof.
+  split.
+  - intros (R & T & (_ & X)) c D Wc. destruct (T c (conj D Wc)) as (p & Rp). exists p. apply alone_eq_traceeqp.
+    assert (L : @LegalI (H1W Q W) CAlone [c] tt).
+    { refine (conj Logic.I (conj (le_n 1) (conj eq_refl (conj _ Logic.I)))). constructor; [exact (conj D Wc)|constructor]. }
+    intros t. pose proof (X CAlone [c] [p] tt L (Forall2_cons _ _ Rp (Forall2_nil _)) t) as H. cbn in H.
+    split.
+    + intros Tt. destruct (proj1 H (ex_intro _ t (conj Tt eq_refl))) as (u & U & E). cbn in E. subst. exact U.
+    + intros Tt. destruct (proj2 H (ex_intro _ t (conj Tt eq_refl))) as (u & U & E). cbn in E. subst. exact U.
+  - intros Hr. exists TraceEqP. split; [intros c (D & Wc); exact (Hr c D Wc)|split; [intros c p _ _; exact Logic.I|]].
+    intros C cs ps e L F o. destruct L as (_ & _ & Len & _). cbn in Len.
+    destruct cs as [|c [|c' cs]]; try discriminate Len.
+    inversion F as [|? p ? ps' Tq Fr]; subst. inversion Fr; subst. destruct e. cbn.
+    split; intros (t & T & <-); exists t; (split; [|reflexivity]);
+      [exact (proj1 (traceeqp_ctx c p Tq C t) T)|exact (proj2 (traceeqp_ctx c p Tq C t) T)].
+Qed.
+
+Theorem h1w_sub_h1x Q W : Expressive (U := H1W Q W) (PS := P3BW Q W) ->
+  forall c, InDom (H1W Q W) c -> InDom (H1X Q) c.
+Proof. intros E c (D & Wc). split; [exact D|exact (proj1 (h1w_expressive_iff Q W) E c D Wc)]. Qed.
+
+Theorem h1x_maximal Q : Expressive (U := H1W Q Representable) (PS := P3BW Q Representable) /\
+  forall W, Expressive (U := H1W Q W) (PS := P3BW Q W) -> forall c, HDom c -> W c -> Representable c.
+Proof.
+  split; [apply h1w_expressive_iff; intros c _ R; exact R|].
+  intros W E. exact (proj1 (h1w_expressive_iff Q W) E).
+Qed.

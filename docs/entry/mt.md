@@ -13,6 +13,9 @@
 <!-- entry results-main 1173 -->
 - **元理论 MT-II-C：上下文精确性。** [`docs/mt-v4.md`](mt-v4.md)。端口轨迹在 `PCCore.Par` 下是组合的：组合运行恰好是左组件轨迹、右组件端口轨迹与逐事件端口条件的交织（`MTPortTrace.par_fintrace`），右组件端口轨迹包含提升到任意左组件组合（`MTPortTrace.par_trace_mono`），条件是同步读端口标签（读内部事件时有反例 `MTPortTrace.raw_sync_breaks`）。在 HTTP 研究域中，上下文等价恰好是端口轨迹相等（`MTHttpCompose.ice_iff_traceeq`），实现与 Profile v3 后端 profile 安全等价恰好是端口轨迹相等（`MTHttpCompose.seceq_iff_traceeqp`），可表示子域上精确可表达（`MTHttpCompose.h1x_expressive`）。第一个独立的精确实例：缓冲式后端连接与 `BStep mr` 双向模拟，在单独与每个前端上下文中观察相等（`MTHttpBuf.buf_ctx`），用 HAProxy 解析器时有提交请求的执行。复审修正：观察见证推出不可表达（`MTExpressiveness.witness_not_expressive`），整个 H1 不可表达（`MTHttp.h1_not_expressive`），但该研究域比现实 HTTP 后端宽；改变状态的静默步可以被观察（`MTHttp.silent_move_visible`）；定义域、初始状态与执行是独立义务（`MTHttp.dom_not_init`）。完整 H1 没有有效原始表示，连上下文等价类也没有 `list nat` 编码（`MTHttpEff.h1_no_rawrep`、`MTHttpEff.h1_no_class_code`，构造性对角化）；有效子研究域 `MTHttpEff.H1E` 有原始表示并保持观察嵌入 H1。HAProxy 分阶段模型的反向包含仍缺 stage 完备性。
 
+<!-- entry results-main 1174 -->
+- **元理论 MT-II 收尾与 MT-III-A：独立标准与观察充分性。** [`docs/mt-v5.md`](mt-v5.md)。H1X 是固定上下文与候选语义下最大的精确可表达子域（`MTHttpCompose.h1w_expressive_iff`、`MTHttpCompose.h1x_maximal`）。可索引、原始可表示、有效呈现分开：可索引不推出原始表示（`MTHttpEff.indexed_not_raw`），闭合族上的原始表示是闭合、可运行的项（`MTHttpEff.h1c_rawrep`），有效子研究域上精确可表达（`MTHttpEff.h1e_expressive`）。MT-III-A 把独立标准放在执行层：观察充分当且仅当标准在可达执行的观察等价类上为常值（`MTSufficiency.obs_sufficient_iff`，复用 `PSRealize.expressible_iff`）；SD 正确性拆成执行到观察、观察到 SD 载体、SD 谓词三个阶段，前两个阶段失败时任何 SD 谓词都无法修复（`MTSufficiency.sd_correct_iff`、`MTSufficiency.stage1_blocks`、`MTSufficiency.stage2_blocks`）。H1 下面加了独立的执行层（`MTHttpCrit.hobs_img`）；独立于 SD 的后端提交完整性基准 `MTHttpCrit.CommitOK` 在缓冲式后端上观察充分（`MTHttpCrit.buf_commit_sufficient`），剩下的 SD 义务只关于观察（`MTHttpCrit.buf_sd_reduces`）。
+
 <!-- entry results-proved 1280 -->
 - MT01–MT10（MT-I）：研究域与合法组合、非空性与标准非平凡性；实现与 Profile 的双层语义；三层观察与 α 的信息来源；Over、Under、Exact 三层上下文关系与安全迁移、单体与上下文等价的分离；独立标准的接口与轨迹层表示；三种强度的可表达性；可达观察上的可靠性、完备性与违反方向的逻辑原则；有效表示与四种可判定性；NV1–NV7 退化见证；终极命题的分解、系统级迁移、条件判定与有限非平凡实例；SD v1.0、DA、P3 的接入；
 
@@ -24,6 +27,9 @@
 
 <!-- entry results-proved 1283 -->
 - MT-F08–MT-F10、MT31–MT40（MT-II-C）：观察见证推出不可表达，完整 H1 不可表达；静默自循环与改变状态的内部步之分，非空性义务；完整 H1 无原始表示、无等价类编码，有效子研究域；端口轨迹、静默闭包与 `Par` 的投影、重建与组合性；H1 中上下文等价等于端口轨迹相等；反向包含提升到前端上下文；缓冲式后端的精确实例；环境相对精确性；HTTP 表示定理；
+
+<!-- entry results-proved 1284 -->
+- MT-F11、MT-F12、MT41–MT50（MT-II 收尾与 MT-III-A）：H1X 最大性；可索引、原始可表示、有效呈现的分离与闭合实例；有效子研究域的精确可表达性；执行层独立标准与可达观察充分性；观察精化；三阶段分解与逐阶段反例；H1 执行层接口；独立 HTTP 基准的观察充分性与 SD 义务的化简；
 
 <!-- entry roadmap-done 1970 -->
 | 元理论 MT-I（MT01–MT10） | 完成：研究域 `Universe`（先于候选固定，基础文件不依赖候选定义）；双层语义 `ProfileSpace`；三层观察与 `SecDef`；`CompOver`、`CompUnder`、`CompExact`、`SecRel` 与单体等价的分离；独立标准、轨迹层表示与独立性审计；`Overapprox`、`Expressive`、`FunctionalExpressive`（原名 `EffExpressive`）；`SafetySound`、`SafetyComplete`、`Adequate`；`Pres`、`Decidable` 与逻辑、有界、有限轨迹可判定性；NV1–NV7；`CentralQuestion`、分解与重组、`central_system`、`impl_decision`、`central_nontrivial`；合成实例 `toy_central`；SD v1.0、DA、P3 的桥接；Profile v3、SD v1.0 的义务清单。没有修改任何冻结定义 | [`mt-v1.md`](mt-v1.md) |
@@ -37,8 +43,11 @@
 <!-- entry roadmap-done 1973 -->
 | 元理论 MT-II-C（MT-F08–MT-F10、MT31–MT40） | 完成：`ObsWitness`、`witness_not_expressive`、`h1_not_expressive`、`h1_simto_not_total`；`HasInit`、`HasExec`、`dom_not_init`、`silent_move_visible`；`h1_no_rawrep`、`h1_no_class_code`、`H1E`、`h1e_rawrep`；`VRun`、`WStep`、`par_project`、`par_reconstruct`、`par_fintrace`、`par_trace_eq`、`raw_sync_breaks`；`ice_iff_traceeq`、`traceeqp_ctx`、`rev_ctx`；缓冲式后端 `buf_traceeq`、`buf_ctx`、`buf_seceq`、`buf_hap_exec`；`ExactOn`、`exacton_front`、`exacton_not_wider`、`eqon2_not_sym`；`seceq_iff_traceeqp`、`h1x_expressive`；MT-II-B 文档更正 | [`mt-v4.md`](mt-v4.md) |
 
+<!-- entry roadmap-done 1974 -->
+| 元理论 MT-II 收尾与 MT-III-A（MT-F11、MT-F12、MT41–MT50） | 完成：`h1w_expressive_iff`、`h1x_maximal`；`IndexedL`、`rawrep_indexed`、`indexed_not_raw`、`h1c_rawrep`、`h1e_expressive`；`ObsSufficient`、`obs_sufficient_iff`、`witness_unique`、`reach_matters`、`refine_sufficient`；`SDCorrect`、`AlphaKeeps`、`SDMatches`、`sd_correct_iff`、`stage1_blocks`、`stage2_blocks`、`three_failures`；`HRun`、`hbeta_img`、`hobs_img`；`CommitOK`、`buf_commit_sufficient`、`commit_nonvacuous`、`hidden_insufficient`、`buf_sd_reduces`；独立标准清单 | [`mt-v5.md`](mt-v5.md) |
+
 <!-- entry roadmap-coverage 2570 -->
-| 元理论 MT-III 及以后 | HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；H1 观察到 SD v1.0 载体的映射；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md) 尚未解决的问题 |
+| 元理论 MT-III-B 及以后 | H1 执行到 SD v1.0 载体的映射与 `SDMatches CommitObs`（MT-III-B、MT-III-C）；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；H1 观察到 SD v1.0 载体的映射；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md) 尚未解决的问题 |
 
 <!-- entry limitations-scope 3200 -->
 | MT-I | 终极命题只有定义与抽象结果，没有在 HTTP 研究域上证明或证伪；合成实例 `MTToy` 是合成模型（E1），研究域无限；组合只有统一上下文中同质组件的形式（全是实现或全是 profile），不含混合组合；SD v1.0 与 DA 标准的对应只在 SD 载体上陈述，研究域观察到载体的映射未定义；P3 只以一元上下文接入；判定过程的可计算性是元层面的解读（闭合、无公理的 Rocq 项），没有内部的可计算性理论；标准与 SD 的独立性、代码不含判决都是源码审计，不是定理 | [`mt-v1.md`](mt-v1.md) MT03、MT09、MT10 |
@@ -51,6 +60,9 @@
 
 <!-- entry limitations-scope 3203 -->
 | MT-II-C | 组合定理只替换一个组件，另一侧是全部可见的固定组件，观察是有限端口轨迹（不含拒绝与死锁）；完整 H1 的不可表达性来自比现实 HTTP 后端宽得多的组件（`cdlv`），不说明 Profile v3 表达不了现实实现；第一个精确实例与 profile 共享读取器，精确性在连接管理层；HAProxy 分阶段模型的反向包含未证；有效子研究域 `H1E` 只有原始表示，安全问题的可判定性未研究；「定义不引用 profile」是源码审计 | [`mt-v4.md`](mt-v4.md) |
+
+<!-- entry limitations-scope 3204 -->
+| MT-III-A | 独立基准只有一个（后端提交完整性 `CommitOK`），只在缓冲式后端上证明观察充分；请求与写的对应关系 `Rq` 是参数，其规范正确性未证；标准与 SD 的独立性是源码审计；「有效呈现」是元层面的性质；H1 观察到 SD v1.0 载体的映射尚未定义，SD 的可靠性与完备性未证 | [`mt-v5.md`](mt-v5.md) |
 
 <!-- entry architecture-graph 2400 -->
     MT["元理论 MT-I<br/>研究域、Expressive、Adequate、Decidable、CentralQuestion"] -->|已证：sd_v10_dtoken_adequate、sd_v10_dauth_adequate（条件）| H
@@ -74,6 +86,9 @@
 <!-- entry architecture-relations 6914 -->
 | 端口轨迹组合性 → HTTP 上下文精确性（MT-II-C） | 已证（H1：单个可变后端槽位，固定的 nginx 参考前端） | `MTPortTrace.par_fintrace`、`MTPortTrace.par_trace_eq`、`MTHttpCompose.ice_iff_traceeq`、`MTHttpCompose.seceq_iff_traceeqp`、`MTHttpCompose.h1x_expressive`、`MTHttpBuf.buf_ctx`、`MTHttpEff.h1_no_rawrep` | 组件级端口轨迹相等等价于一切上下文中的精确表达；缓冲式后端是第一个独立精确实例；完整 H1 无有效原始表示，有效子研究域 `H1E` 经恒等嵌入接入，见 [`mt-v4.md`](mt-v4.md) |
 
+<!-- entry architecture-relations 6915 -->
+| 执行层标准 → 观察 → SD 载体（MT-III-A） | 已证（阶段 1，缓冲式后端；阶段 2、3 未证） | `MTSufficiency.obs_sufficient_iff`、`MTSufficiency.sd_correct_iff`、`MTSufficiency.stage1_blocks`、`MTHttpCrit.buf_commit_sufficient`、`MTHttpCrit.buf_sd_reduces` | 观察充分性复用 `PSRealize.expressible_iff`；SD 正确性拆成三个可分别失败的阶段；独立基准 `CommitOK` 不引用 SD、DA、PES、P3，见 [`mt-v5.md`](mt-v5.md) |
+
 <!-- entry guide-concepts 6010 -->
 | 研究域（MT） | `MTUniverse.Universe`、`MTUniverse.LegalI`、`MTUniverse.CritNonTrivial` | 实现、环境、组合上下文、执行轨迹、共同观察与独立标准，先于候选对象固定；标准非平凡是研究域层面的要求，不要求单个系统同时安全与不安全 |
 | 上下文安全等价（MT） | `MTContext.CompOver`、`MTContext.CompExact`、`MTContext.SecRel`、`MTContext.MonoEq` | 统一关系相关的组件放进同一合法上下文，比较实现组合与 Profile 组合的观察集合；Over 层支持模型安全向实现迁移，Exact 层双向迁移；单体等价更弱 |
@@ -85,6 +100,7 @@
 | HTTP 研究域（MT） | `MTHttp.H1`、`MTHttp.HComp`、`MTHttp.P3B`、`MTHttp.SimTo` | HTTP/1.1 后端角色组件（自身的迁移系统与部署环境），单独或位于 nginx 参考前端之后；候选是以读取器为参数的 Profile v3 后端 profile；模拟给出各上下文中的观察包含 |
 | 端口轨迹（MT） | `MTPortTrace.VRun`、`MTPortTrace.par_fintrace`、`MTHttpCompose.TraceEqP`、`MTHttpCompose.H1X` | 组件自身的可见端口事件序列（静默步可改变状态）；在 `Par` 中组合运行由两侧轨迹交织而成，所以端口轨迹相等就是一切上下文中的精确表达 |
 | 有效子研究域（MT） | `MTHttpEff.H1E`、`MTHttpEff.h1_no_rawrep` | 完整 H1 的上下文与等价类都太多，没有 `list nat` 编码；代码索引的组件族与前端族组成有效子研究域，经恒等嵌入保持观察 |
+| 观察充分性（MT） | `MTSufficiency.ObsSufficient`、`MTSufficiency.SDCorrect`、`MTHttpCrit.CommitOK` | 独立标准写在执行上；它能在观察上陈述，当且仅当可达执行中同观察者同判决；SD 正确性再分为观察到 SD 载体的信息保留与 SD 谓词本身两步 |
 <!-- entry guide-paths 8100 -->
 
 ### 元理论 MT
@@ -95,6 +111,7 @@
 2. [`mt-v2.md`](mt-v2.md)：MT-I 复审修正与 MT-II-A。MT-F01 是语义命题的强度（NV6b），MT-F03 是有效命题与 Σ 类型判定器，MT11–MT13 是上下文等价与商语义，MT14–MT20 是可表达性的必要条件、充分条件、反例与表示定理。代码在 `theories/MTSemanticStrength.v`、`theories/MTEffective.v`、`theories/MTEquivalence.v`、`theories/MTCharacterization.v`、`theories/MTMinimal.v`、`theories/MTRepresentation.v`。
 3. [`mt-v3.md`](mt-v3.md)：MT-II-A 补强与第一个 HTTP 研究域。MT-F05、MT-F06 是有效命题的约化与固定候选，MT-F07 是商空间表述，MT21–MT29 是 H1 研究域、Profile v3 后端空间、过近似、上下文等价与证明义务，MT30 是第一份 HTTP 表达能力评估。代码在 `theories/MTHttp.v`、`theories/MTHttpHap.v`。
 4. [`mt-v4.md`](mt-v4.md)：MT-II-B 复审修正与上下文精确性。MT-F08 是观察见证与不可表达，MT-F09 是静默步与非空性，MT-F10 是有效表示边界，MT31–MT35 是端口轨迹与 `Par` 组合性，MT36–MT37 是上下文等价与反向迁移，MT38 是缓冲式后端的精确实例，MT39 是环境相对精确性，MT40 是 HTTP 表示定理。代码先读 `theories/MTPortTrace.v`，再读 `theories/MTHttpCompose.v`、`theories/MTHttpBuf.v`、`theories/MTHttpEff.v`。
+5. [`mt-v5.md`](mt-v5.md)：MT-II 收尾与 MT-III-A。MT-F11 是 H1X 最大性，MT-F12 是表示的四个层次，MT41–MT45 是执行层标准、观察充分性与三阶段分解，MT46 是独立标准清单，MT47–MT50 是 H1 执行层与独立 HTTP 基准。代码在 `theories/MTSufficiency.v`、`theories/MTHttpCrit.v`。
 
 <!-- entry theorems-lines 3120 -->
 
@@ -202,3 +219,26 @@
 | `MTHttpCompose.exacton_not_wider` | 受限环境上的精确性不推广到全部轨迹 | — |
 | `MTHttpBuf.buf_ctx` | 缓冲式后端与 `BStep mr` 在一切 H1 上下文中观察相等 | 任意读取器 |
 | `MTHttpBuf.buf_hap_exec` | 用 HAProxy 解析器时缓冲式后端有提交请求的执行 | — |
+
+<!-- entry theorems-lines 3170 -->
+
+## 55. 元理论 MT-II 收尾与 MT-III-A（MT-F11、MT-F12、MT41–MT50）
+
+见 [`mt-v5.md`](mt-v5.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTHttpCompose.h1w_expressive_iff` | 限制实现成员资格后精确可表达 ⇔ 限制内的定义域组件都可表示 | 固定上下文与候选语义 |
+| `MTHttpCompose.h1x_maximal` | H1X 可表达且最大 | 同上 |
+| `MTHttpEff.indexed_not_raw` | 可索引不推出原始表示 | — |
+| `MTHttpEff.h1e_expressive` | 有效子研究域上族内读取器空间精确可表达 | — |
+| `MTSufficiency.obs_sufficient_iff` | 观察充分 ⇔ 可达执行上同观察同判决 | — |
+| `MTSufficiency.witness_unique` | 观察层见证在可达观察上唯一 | — |
+| `MTSufficiency.refine_sufficient` | 观察精化保持充分性 | 可达执行上区分不少 |
+| `MTSufficiency.sd_correct_iff` | SD 正确 ⇔ 存在满足 SD 匹配的观察层见证 | — |
+| `MTSufficiency.stage1_blocks` | 观察不充分时任何 SD 都不正确 | — |
+| `MTSufficiency.stage2_blocks` | SD 映射合并标准区分的执行时任何 SD 谓词都不正确 | — |
+| `MTHttpCrit.hobs_img` | H1 执行层的可达运行投影恰好是 H1 单独观察 | — |
+| `MTHttpCrit.buf_commit_sufficient` | 后端提交完整性在缓冲式后端的端口观察上充分 | 任意读取器、任意 `Rq` |
+| `MTHttpCrit.hidden_insufficient` | 读内部状态的标准一般不充分 | — |
+| `MTHttpCrit.buf_sd_reduces` | 相对 `CommitOK` 的 SD 正确性化为观察上的 `SDMatches` | — |

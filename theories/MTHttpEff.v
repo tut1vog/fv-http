@@ -43,7 +43,7 @@
     itself is not restricted.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec CompStream CompTrace ReqFwd INVCore INVEvent PCCore PCComp
-  MTUniverse MTSemantics MTContext MTEquivalence MTEffective MTPortTrace MTHttp MTHttpCompose MTHttpBuf.
+  MTUniverse MTSemantics MTContext MTExpressiveness MTEquivalence MTEffective MTPortTrace MTHttp MTHttpCompose MTHttpBuf.
 Import ListNotations.
 
 (** ** Cantor through a retraction *)
@@ -179,3 +179,100 @@ End Eff.
 (** The raw representation of [H1E] is data: [h1e_rawrep] is closed. *)
 Example h1e_code_decodes rf ff : e_impl rf [1; 4; 2] = [bufC (rf 2)] /\ e_ctx ff [1; 4; 2] = CFront (ff 4).
 Proof. split; reflexivity. Qed.
+
+(** ** MT-F12: indexed, raw-representable, effectively presented
+
+    Four levels, weakest first:
+    - [IndexedL U]: some function from codes reaches every domain
+      implementation (a mathematical function, no computation asked);
+    - [inhabited (RawRep U)]: codes with a boolean validity decode
+      exactly to the legal compositions (contexts and environments
+      included);
+    - effectively presented: a [RawRep] given as a closed, axiom-free
+      term whose decoders compute (checked by [vm_compute] examples and
+      [Print Assumptions]); this is a property of how the term is
+      written, metatheoretic like MT08's decision procedures;
+    - decidable: a uniform decision procedure on the codes (MT-IV).
+
+    [rawrep_indexed]: RawRep gives IndexedL when every domain
+    implementation sits in some legal one-slot composition.
+    [indexed_not_raw]: the converse fails: [H1I rf] (buffered back ends
+    from a family, behind every front end) is indexed and has no
+    [RawRep], by the diagonal of [h1_no_rawrep] on its contexts.
+    [h1e_rawrep] is parametric in [rf] and [ff]: its strength is
+    "codes exist for whatever families are given"; the families may be
+    arbitrary functions.  [h1c_rawrep] is the instance on the closed
+    families [crf] (reject once [n] bytes are in hand, wait before) and
+    [cff] (nginx front end with limit [m], no early rejection, no host,
+    unbuffered, single part); its decoders run ([h1c_decodes]).
+    [h1e_expressive]: on [H1E] the profile space [P3BE] (readers of the
+    family) is exactly expressive, with the functional relation that
+    sends [bufC (rf n)] to [rf n]. *)
+Definition IndexedL (U : Universe) : Prop :=
+  exists ix : list nat -> Impl U, forall i, InDom U i -> exists r, ix r = i.
+
+Theorem rawrep_indexed (U : Universe) (R : RawRep U) (i0 : Impl U) :
+  (forall i, InDom U i -> exists C e, LegalI (U := U) C [i] e) -> IndexedL U.
+Proof.
+  intros H. exists (fun r => match rimpl R r with c :: _ => c | [] => i0 end). intros i D.
+  destruct (H i D) as (C & e & L). destruct (r_complete R C [i] e L) as (r & _ & _ & Ei & _).
+  exists r. rewrite Ei. reflexivity.
+Qed.
+
+Section Indexed.
+  Variables (rf : nat -> rdr) (Q : hobs -> Prop).
+
+  Definition H1I : Universe := restrict (H1 Q) (fun c => exists n, c = bufC (rf n)).
+
+  Theorem h1i_indexed : IndexedL H1I.
+  Proof.
+    exists (fun r => bufC (rf (hd 0 r))). intros c (_ & (n & ->)). exists [n]. reflexivity.
+  Qed.
+
+  Theorem indexed_not_raw : IndexedL H1I /\ ~ inhabited (RawRep H1I).
+  Proof.
+    split; [exact h1i_indexed|]. intros [R].
+    apply (cantor_retract (list nat) bytes enc dec (fun r x => early_of (rctx R r) x []) dec_enc).
+    intros h. set (fd := FP 0 (fun x _ => h x) [] false (fun _ => [])).
+    assert (L : @LegalI H1I (CFront fd) [bufC (rf 0)] tt).
+    { refine (conj Logic.I (conj (le_n 1) (conj eq_refl (conj _ Logic.I)))).
+      constructor; [split; [exact (buf_dom (rf 0))|exists 0; reflexivity]|constructor]. }
+    destruct (r_complete R _ _ _ L) as (r & _ & Er & _ & _). exists r. intros x. rewrite Er. reflexivity.
+  Qed.
+End Indexed.
+
+(** Closed families. *)
+Definition crf (n : nat) : rdr := fun x => if Nat.leb n (length x) then MRej else MMore.
+Definition cff (m : nat) : FrontPar := FP m (fun _ _ => false) [] false (fun b => [b]).
+
+Definition h1c_rawrep (Q : hobs -> Prop) : RawRep (H1E crf cff Q) := h1e_rawrep crf cff Q.
+
+Definition e_rdr (r : list nat) : rdr := crf (nth 2 r 0).
+
+Example h1c_decodes :
+  e_valid [1; 3; 2] = true /\ e_valid [2; 3; 2] = false /\ e_ctx cff [1; 3; 2] = CFront (cff 3) /\
+  e_impl crf [1; 3; 2] = [bufC (e_rdr [1; 3; 2])] /\
+  e_rdr [1; 3; 2] [x00; x00] = MRej /\ e_rdr [1; 3; 2] [x00] = MMore.
+Proof. vm_compute. repeat split; reflexivity. Qed.
+
+(** The profile space of [H1E] and its expressiveness. *)
+Section EffExpr.
+  Variables (rf : nat -> rdr) (ff : nat -> FrontPar) (Q : hobs -> Prop).
+
+  Definition P3BE : ProfileSpace (H1E rf ff Q) :=
+    Build_ProfileSpace (H1E rf ff Q) rdr (fun p => exists n, p = rf n) hobs
+      (fun C ps _ t => match ps with [p] => ptrace p C t | _ => False end) (fun t => t).
+
+  Definition RE (c : HComp) (p : rdr) : Prop := exists n, c = bufC (rf n) /\ p = rf n.
+
+  Theorem h1e_expressive : Expressive (U := H1E rf ff Q) (PS := P3BE).
+  Proof.
+    exists RE. split; [intros c (n & ->); exists (rf n), n; auto|split].
+    - intros c p (n & _ & ->) _. exists n. reflexivity.
+    - intros C cs ps e L F o. destruct L as (_ & _ & Len & _). cbn in Len.
+      destruct cs as [|c [|c' cs]]; try discriminate Len.
+      inversion F as [|? p ? ps' (n & -> & ->) Fr]; subst. inversion Fr; subst. destruct e. cbn.
+      split; intros (t & T & <-); exists t; (split; [|reflexivity]);
+        [exact (proj1 (buf_ctx (rf n) C t) T)|exact (proj2 (buf_ctx (rf n) C t) T)].
+  Qed.
+End EffExpr.
