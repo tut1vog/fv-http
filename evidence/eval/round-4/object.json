@@ -1,0 +1,22 @@
+{
+ "schema": "eval-sd-object/1",
+ "round": "round-4",
+ "protocol": "5",
+ "note": "EVAL-IV（EVAL31–EVAL40）：SD v1.0 判定与外部判断的一致性。表示沿用 round-3，不重新评价；SD 定义与 Profile 3.0 按冻结清单。",
+ "benchmark": {
+  "version": "eval-benchmark-v1",
+  "commit": "a322ea9fb9381d87daf97bf7535a432b47ce3ece"
+ },
+ "baseline": {
+  "commit": "db2cf1bef46f6c992021897a4907f3e52cd48e9e",
+  "sd_fingerprint": "906c8e586a930f8b47bddb4404e219057c9babf7d78b28355ec815eecf6dcb84",
+  "p3_core_sha256": "2a78c7f8dce7da8b07d81cc29af3c444106d2faf6b251fca4e3c343698250763",
+  "p3_statement_sha256": "c770730a1e5bc14691384f7a052f0b3f7d6a014dee3c1f84ea70c111f349f054"
+ },
+ "p3_frozen_sha256": "a3f1f107b737452c696f974ca13acda31f8bbed56796d22f6a0f1ce8ef17b0ce",
+ "sd_frozen_sha256": "3b4042d48d33478bab2e75123839438ec3c818568d16ab7f405f9898f0c13fee",
+ "representation": {
+  "round": "round-3",
+  "commit": "da3f337fa5129c9abfad0c6be72f5e78c86ae923"
+ }
+}

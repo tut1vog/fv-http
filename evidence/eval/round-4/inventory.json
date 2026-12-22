@@ -1,0 +1,1823 @@
+{
+ "schema": "eval-sd-inventory/1",
+ "round": "round-4",
+ "note": "协议 v5 第 4 节的检索清单，由 check-eval.py --sd-inventory 生成。use 与 object 先按陈述形状预分类（固定对象、对运行全称量化且结论为正面 SD 性质、其余），再由评价者逐条复核 instance 与 safety 条目；没有一条以某个现象的组件运行为对象给出判定值。",
+ "pattern": "\\b(BoundaryViolation|HopSI|StructIntegrity|Exclusive|SDsafe|NoBV|MsgViolation)\\b",
+ "theorems": [
+  {
+   "name": "DAAbs.preserve",
+   "file": "theories/DAAbs.v",
+   "sha256": "c9d7b9f9fd8a0e4087b3e71d98465932ce2aa9fbaad39c445731ecc8dfe0870b",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAAbs.reflect",
+   "file": "theories/DAAbs.v",
+   "sha256": "edc798eb6134e8eff3b69ebccd39599a7d458699ab343bb61b6ab2457f798070",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAAbs.evsafe_iff",
+   "file": "theories/DAAbs.v",
+   "sha256": "736706ce7b101727c5af44b218de77e38857f14f4ecf1ed305e45747695a8933",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAAbs.seq_evsafe_iff",
+   "file": "theories/DAAbs.v",
+   "sha256": "286cb91b6b362f4c221db616cb2014d2e2c33cf6b9ddcf34e462545fab40a0f6",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAAbs.preserve_needs_dtags",
+   "file": "theories/DAAbs.v",
+   "sha256": "a28011c82c0c0664323bb1b98a76b5fe03924ac36c8f6e74d009f8cd21e20fd4",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DAAbs.reflect_needs_drecv",
+   "file": "theories/DAAbs.v",
+   "sha256": "dd038ec50f59fcfef2772125b690df5e9a9f173cfff954c37325be8ed53d61d7",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DAAbs.nobv_respects",
+   "file": "theories/DAAbs.v",
+   "sha256": "c2ec9c3c3c4be06169a8ae7d7098cc3c58b0b0810b441ce1dff2671c13ba12ce",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.srcauth_si",
+   "file": "theories/DACompare.v",
+   "sha256": "bb1b1d38d00dfd5f182f6655f46bd7d849140ad9612b51e8f502ef3ebd43c5c7",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.si_halves",
+   "file": "theories/DACompare.v",
+   "sha256": "b8a5eba8f350f315cb6aae98863b03967b6f00b556fd35f1462a4d373e8bebf2",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "DACompare.dtoken_iff",
+   "file": "theories/DACompare.v",
+   "sha256": "c4a11bed07b8be2e82417c57d06606ab5e62223cb872429272ac5403111c7351",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.dtoken_bv",
+   "file": "theories/DACompare.v",
+   "sha256": "2494ea311ef546bd57a81de750736193208837b225a8bf3b95ea06a208268841",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.nobv_dauth",
+   "file": "theories/DACompare.v",
+   "sha256": "6389dbeb1dc3759c1cfa23d73b17958f2db403c18a823ce51f04a4a5a08cf85f",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "DACompare.dauth_nobv",
+   "file": "theories/DACompare.v",
+   "sha256": "17ee4c02b372115364f409f833803f302e836472878a2309c07d6b0d5649b310",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "DACompare.dauth_needs_cover",
+   "file": "theories/DACompare.v",
+   "sha256": "60209e83df3d7a368d0217477c0e1cd0d84ba639603647edcba759d2d7aa64cb",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "DACompare.nobv_dunit",
+   "file": "theories/DACompare.v",
+   "sha256": "31057c602c29d5648658963c85977c22b6bd15e8ef648e6f22e94504f7182fef",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.dunit_excl",
+   "file": "theories/DACompare.v",
+   "sha256": "f296dcb76db3ca1e50e138e4d0ebbee6ecb83edac9e6ffce4db434340e5b26d0",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.dunit_iff",
+   "file": "theories/DACompare.v",
+   "sha256": "d27baf363261fb683d914e360743ba146345293efb141994a287bd4fefbc6e1f",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.matched_si",
+   "file": "theories/DACompare.v",
+   "sha256": "78e56cc0892231ac7b10350e7b9a539230c094222ec4bd08fa5ae0dd25881758",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.nobv_matched",
+   "file": "theories/DACompare.v",
+   "sha256": "8dde524560471384cf95af961c80771564f1c189b9469c1e5fc3f1beb067847d",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.matched_excl",
+   "file": "theories/DACompare.v",
+   "sha256": "d88ca95ace51f90980718ea078fdcf487b1b016e1b4b139ebc6a07be4325ad78",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.matched_needs_inj",
+   "file": "theories/DACompare.v",
+   "sha256": "e48609427d93f98664d89102b4c7dc97ba4fac5f6fd365930dc3bc6924548060",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.nobv_resource",
+   "file": "theories/DACompare.v",
+   "sha256": "1b98906db337b9a607eb978d6b88c8dedeedb4ef49542534bd01c8ffe76b355f",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "DACompare.resource_needs_disjoint",
+   "file": "theories/DACompare.v",
+   "sha256": "83f0e75afdb4e2052976b2cf5bed3a40ce85eccdf54204fd9bfbee968d3ad5a3",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.resource_excl",
+   "file": "theories/DACompare.v",
+   "sha256": "5ca765d2444afe371b605c09b0070a99b8ac1a81a094c190be2cc96872a78190",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "DACompare.wa_coincide",
+   "file": "theories/DACompare.v",
+   "sha256": "e432572a868a5c70fd6ad06c97c56dd6bba69a805d44c88730560a9e0e0cff55",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "DACompare.inj_coincide",
+   "file": "theories/DACompare.v",
+   "sha256": "73759e729cc77a6035e65165743edb9c21ce197741e0bbb23e21ac9cb09b2b2a",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DACompare.halves_not_si",
+   "file": "theories/DACompare.v",
+   "sha256": "49c7902de28852f25c110a10dcec554b864342fbcbbe069fd79e15fa64ccc469",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DACompare.resource_not_si",
+   "file": "theories/DACompare.v",
+   "sha256": "6051a7c278808aba6a94d6f0564057fc608d983f3f180f2476a515bbcdc68583",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DACompare.matched_wa_insufficient",
+   "file": "theories/DACompare.v",
+   "sha256": "ba391a4c225a570f850c0a86b99e003cb655f611332003407ff6bcb8a9724a6f",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DACompare.auth_needs_cover_ex",
+   "file": "theories/DACompare.v",
+   "sha256": "fa6ddb3cf54aefa6610e7c66a12f6c1f73407eaa9a9ba53c0e96f6c567134c87",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DACompare.h1_coincide",
+   "file": "theories/DACompare.v",
+   "sha256": "64db7b61c2b8869d66f294ba9306509a788930bf4c32ee242fcf5cf8ed31e826",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "DACompare.h1_resource_misses",
+   "file": "theories/DACompare.v",
+   "sha256": "cee3c006c179127499bea5650dfe3d9cf9ee4e25cdfb98d905f156b22d650c25",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DAExternal.hidden_bv",
+   "file": "theories/DAExternal.v",
+   "sha256": "c993beb3ca8e8e5ab3520fc1178742501892a75510d9dff38fb6374af8b01ab6",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAExternal.overread_bv",
+   "file": "theories/DAExternal.v",
+   "sha256": "68f6388a50fbe51e1a4a72745fc82702963e919f11430c871cd0e6ef221eeca8",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAExternal.dupread_bv",
+   "file": "theories/DAExternal.v",
+   "sha256": "39a8fe5b6d1cdebcaa83e3233d31fea6e41bf09bc26e3d25178361a3664cf3d5",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAExternal.bv_readings",
+   "file": "theories/DAExternal.v",
+   "sha256": "8d7a138850c700e3c5c79ef01cb0d898b7ad6e13234e0ad189c934b987ce7b62",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAExternal.bv_iff_readings",
+   "file": "theories/DAExternal.v",
+   "sha256": "f3193985a3e8167d2de6fa127b128608b1429a404076e7349d4ff75cca3e1f4c",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAExternal.core_readings",
+   "file": "theories/DAExternal.v",
+   "sha256": "47aca3149d2e808314a56d8c8404624582348277db359a199eee02f324542097",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAExternal.ext_readings",
+   "file": "theories/DAExternal.v",
+   "sha256": "bfd35e762f81f5901bfa867cdfd56712c129d6255c37244b3c9508b7de800eff",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAExternal.overread_needs_wa",
+   "file": "theories/DAExternal.v",
+   "sha256": "e2c193c3f6830b919d4d26d90ee16c53cdd082d2ccd5948ffb08dca742cd50b2",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DAExternal.overread_only",
+   "file": "theories/DAExternal.v",
+   "sha256": "72323fc6a1846cd9ae9b18f8856aa1cfd82c8d17bc97410ae550d659c42ce926",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DAExternal.dupread_only",
+   "file": "theories/DAExternal.v",
+   "sha256": "d0fd22d3de81007966b573af331184af86a3e8f7b49c05bd8d38d4d497d64e75",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DAH1.h1_nobv_k3",
+   "file": "theories/DAH1.v",
+   "sha256": "5e526a56055a49e98e3139215b01fb439707f36b223c5098492216363437ccd8",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAH1.nobv_k3",
+   "file": "theories/DAH1.v",
+   "sha256": "091bec3d4538cda06b7424b5e562f87e2581facb57d13892ddf49605c3bf346d",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAH1Min.ae_fe_nobv",
+   "file": "theories/DAH1Min.v",
+   "sha256": "6955dc43d5db294e12475eaeeba402ddbf7ef12f3e1f6f4e1fd6cfc52fde014a",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAH1Min.feet_suffice",
+   "file": "theories/DAH1Min.v",
+   "sha256": "92ae42cf5914b642cbd7ff005efb0237e8bcc88a7d8f7e23c8c37f77ced27446",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAH3Obs.h3n_msafe_nobv",
+   "file": "theories/DAH3Obs.v",
+   "sha256": "aa57c9a127852b91563d88ee0f7b253581107665e60dd1025ed8f76f534c2985",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAH3Obs.h3n_msafe_nodup",
+   "file": "theories/DAH3Obs.v",
+   "sha256": "94f505b52c90631f7944d73a37e92ae276f5bd3001adf7b75b6c804c087e087a",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DALogic.bv_not_nobv",
+   "file": "theories/DALogic.v",
+   "sha256": "8e8fe73438891d1297162c8664f9d6ce8f1366559d811d91223528e68ef29b5e",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DALogic.nobv_nn",
+   "file": "theories/DALogic.v",
+   "sha256": "8968fba302e6282ea8030dc956e5a2d4a4e08e6206fa1b8e48518c8e7cd680be",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DALogic.not_nobv_bv",
+   "file": "theories/DALogic.v",
+   "sha256": "0c111142562ec6d177b3fe30d53da61ab959b44ddad873e898e824402f1291ee",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DALogic.chain_dec",
+   "file": "theories/DALogic.v",
+   "sha256": "77ac93830ee6103a67299b9353f8385d3331bfead16979fd8ea2ebea9f7801f9",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "DALogic.h1_si_dec",
+   "file": "theories/DALogic.v",
+   "sha256": "ab15f656eb9de508346259c52b5e81e56f1c28a3096f29039873c846b40a68ba",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DALogic.h1_bv_iff",
+   "file": "theories/DALogic.v",
+   "sha256": "55397a421084683f489b544298a945c51647bd57c82e4ceddb808e3a7929b314",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DALogic.h1_bv_or_safe",
+   "file": "theories/DALogic.v",
+   "sha256": "25d9cd815174d22cabdf0c02b91aa456bb9c8057fcd0938322e2a5e45727831b",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMinimal.feet_only_insufficient",
+   "file": "theories/DAMinimal.v",
+   "sha256": "e2f2f19ed0d3539572ebc71aac39c7f39c43d660d1d804783df99ea0dd0901da",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DAMinimal.anchors_only_insufficient",
+   "file": "theories/DAMinimal.v",
+   "sha256": "60ce427e54efd17daab22953042c7a58c024aaff9abd212735cb897af25f825b",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DAMinimal.recv_set_insufficient",
+   "file": "theories/DAMinimal.v",
+   "sha256": "a40095e4da14d941c3d759a4906e17751569c5127537b532ec04ec9d9b32279c",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "DAMinimal.ids_irrelevant",
+   "file": "theories/DAMinimal.v",
+   "sha256": "0ee05d7bbb0bcb820ecaae20dedd5d70ad0f3e18f1d966d77100d5cf8efbe3fa",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMinimal.send_set_irrelevant",
+   "file": "theories/DAMinimal.v",
+   "sha256": "4c2887bd815af743cf89ffb91298af0fa37b46f46708f93cfaa5e72f50ae1248",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMinimal.excl_nodup",
+   "file": "theories/DAMinimal.v",
+   "sha256": "724e9c492af23e2324f5fc975458ee499373f676e4837fe8190ae8b78c4a243e",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMinimal.recv_perm_irrelevant",
+   "file": "theories/DAMinimal.v",
+   "sha256": "b37f6c2872942e1980b589f2433f489c59b1cdce5867d2aa82b5aefb17c24afc",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMinimal.excl_anchor_only",
+   "file": "theories/DAMinimal.v",
+   "sha256": "0e8ae3cdc3c126338689ac85e382c5c6d33c7249668cc350efd2d05e676daf65",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMux.msafe_iff",
+   "file": "theories/DAMux.v",
+   "sha256": "8344f4bb5c19b09441d6790b005af468994be8ab5b5d1ec383e272e270757439",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMuxH23.excl_nodup_fst",
+   "file": "theories/DAMuxH23.v",
+   "sha256": "1ddec9f81262e0b3607634ca665fbf8d7e99b925c22632087fdf26f8d7347aa9",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMuxH23.h2_msafe_nobv",
+   "file": "theories/DAMuxH23.v",
+   "sha256": "9c39d6576260f5fea532896034c896b0a6ed8140bda74d08d90a5a5b9f0d41fd",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMuxH23.h2_msafe_si",
+   "file": "theories/DAMuxH23.v",
+   "sha256": "107ecdd2cd03fd189083861b696c9454bef99581cf6d0b7a34e5af9d44806ea3",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMuxH23.h3_msafe_nobv",
+   "file": "theories/DAMuxH23.v",
+   "sha256": "fe54eb3a5deae66f51547219e7195622ae388a582aa8162fe63821f3da261f4a",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "DAMuxH23.h3_msafe_nodup",
+   "file": "theories/DAMuxH23.v",
+   "sha256": "e980869c5cb40c2a5af7da7126d3bd3b4c1128f4f847d4022072e21c38f7b2d3",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "ILConsolidate.il_e2e_recv",
+   "file": "theories/ILConsolidate.v",
+   "sha256": "5e77ed6fbe50ab345db2f8927815e32dc99ad0222626a8b44e9bc0fedb7a8bc2",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILConsolidate.il_e2e_send",
+   "file": "theories/ILConsolidate.v",
+   "sha256": "d6bbcd852ad0b57820bd22c2aca57276ccfb64570fad4d26504564f0b78be98a",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.sd_safe_me",
+   "file": "theories/ILSD.v",
+   "sha256": "74dc8f4cbb1050393827e022bb185c61536d8eba26f098f795d7b92c90ca2a94",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.il_sd_safe",
+   "file": "theories/ILSD.v",
+   "sha256": "921085629d92d0fb7dbf4c186ea5e9a007a10fe4a062d5d37a90a8dca6897e50",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.il_sd_boundary",
+   "file": "theories/ILSD.v",
+   "sha256": "4dec999ae11998eab4b5dd12ef9c084ca661590be29b7a912ef2c1c0500f6167",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.il_sd_safe_strong",
+   "file": "theories/ILSD.v",
+   "sha256": "fd504fad8180d838a9df3ebbcb4015b29a0b4ee3a77358154c692ca20aa02c6d",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.il_sd_safe_w",
+   "file": "theories/ILSD.v",
+   "sha256": "5525c8b3e3aac26b2bf5aa03c1d15c19059831932a7b7a35ba9295dc35b78509",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.spec_sd_safe",
+   "file": "theories/ILSD.v",
+   "sha256": "483117a67b7c07403e6dc1739ba3b2ea2429f0dc551ffca1afad3315a9edd901",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.spec_sd_safe_sub",
+   "file": "theories/ILSD.v",
+   "sha256": "a038e6633e1eeeb83c3d7f6be461c54d2f0295e0a45f763775e709ddb800e8cd",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.spec_sd_ok",
+   "file": "theories/ILSD.v",
+   "sha256": "472c0cb0792782a78c63a052eaff38f92f8e96c0a3b5cbd48fcac963d9a1a5fa",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.spec_sd_sat",
+   "file": "theories/ILSD.v",
+   "sha256": "ac7c092b0e3137ed0f055c86ba890c78999b1bd71aef66e9acf30637102933ca",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.e2e_recv",
+   "file": "theories/ILSD.v",
+   "sha256": "8595dadfb5d6f04c5d46cdf950975768352f92dd5fa95f0d8f449cae9ba1dbb2",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.integrity_boundary",
+   "file": "theories/ILSD.v",
+   "sha256": "7fe00988065f133d295281a643060473cc57797712711babe6c1bddef8f18b12",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "ILSD.sd_closure",
+   "file": "theories/ILSD.v",
+   "sha256": "26f36a9aec7cd3479cfc9cf355747f647ad347e34eb2ae652d2544695e0087c9",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "INVInterval.tiling_si",
+   "file": "theories/INVInterval.v",
+   "sha256": "e6a80833ec18baa06ddc3b777b66eb68c0dab3f9f4a5f1cba58ef674f1b62487",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "IPBridge.ri_epol",
+   "file": "theories/IPBridge.v",
+   "sha256": "aac3402fb4a996d8e99b7a8604a955e67394d86d34804f50fa437f782015313b",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPH23Bridge.cilin_iff",
+   "file": "theories/IPH23Bridge.v",
+   "sha256": "0863ed8c0694b3446667e964644fede89d550cc925a81ee1d7ff155c800eca76",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPH23Bridge.h2lin_sound",
+   "file": "theories/IPH23Bridge.v",
+   "sha256": "c96cf70509f1c8064b5673982259a6c49147d81aa30abb24a47a44154b55e529",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPH23Bridge.h3lin_sound",
+   "file": "theories/IPH23Bridge.v",
+   "sha256": "c933fc3f346784fe25a733ee23bf071089f160104b5bdb372831d4de469db504",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPInstance7.excl_one",
+   "file": "theories/IPInstance7.v",
+   "sha256": "88ee838cdf2049f6c6f4ed2435b6fb9d99ea448aa5edb2789c7d2416e01ccae5",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPInstance7.proj_loss_sd",
+   "file": "theories/IPInstance7.v",
+   "sha256": "6e7a8eae547ee078e74bf773cbc17e5fc058857b58eeb0b0b428db5a0e48ec0c",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPInstance7.hx_lossless_not_ri",
+   "file": "theories/IPInstance7.v",
+   "sha256": "d30bb57012e12fd8ca5f13fcb8954b3f742823fe9df594c5718f61e8b784ae6f",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPInstance7.h0a_si",
+   "file": "theories/IPInstance7.v",
+   "sha256": "a9fffbd223ce92108687e2f3e493c807f515717a120456145d39346c76ca89c4",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPInstance7.srcvalid_needed",
+   "file": "theories/IPInstance7.v",
+   "sha256": "7f15218d8974b0a9848e85dfe14b51fe972b37185777fb3bc4620ec73191b5c9",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPInstance7.oexists_not_e2e_anch",
+   "file": "theories/IPInstance7.v",
+   "sha256": "69d4f26104cb37ef24a2f77f7ddf0a079cccf13bc621e41d7afd8fed3fea7b60",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPInstance9.not_excl_two",
+   "file": "theories/IPInstance9.v",
+   "sha256": "915372b6495dde9393db60a0b43b82e19583e80db18d915bf0f324a2e807ab63",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPInstance9.wocc_needs_wa",
+   "file": "theories/IPInstance9.v",
+   "sha256": "633fa839fd419c8d2f0da0491bc72e55a8e2e25dcb819858455f1f22d66a8ab6",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPInstance9.wocc_needs_nodup",
+   "file": "theories/IPInstance9.v",
+   "sha256": "ae904cb7d684a2bb385778c3368ae1f57f4bc3ed66a3604e44a468e4ce2aeddf",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPInstance9.wocc_needs_si",
+   "file": "theories/IPInstance9.v",
+   "sha256": "55302a6e8f27d8cab694e0b729e6f90fb075f9a1bc3db09196d648e0c3eabea4",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPLinearBridge.ri_linear_general",
+   "file": "theories/IPLinearBridge.v",
+   "sha256": "8dac766c65134461078a452724b14007fccb90afb166007b98094ddbf895daff",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPLinearBridge.exclusive_oexcl",
+   "file": "theories/IPLinearBridge.v",
+   "sha256": "3bb39d0bf721e9405be39fd826bf60b5599f8cc74f45a90a7376307a2afe1050",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPLinearBridge.exclusive_amatch",
+   "file": "theories/IPLinearBridge.v",
+   "sha256": "a03e1ec212610d2ec884de094142504825f44f49bd40c84e064c0f225218b325",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPLinearBridge.exclusive_wocc",
+   "file": "theories/IPLinearBridge.v",
+   "sha256": "c0dd53b9b2da24776ac50722b089ae7a4d79b7f634a45626620c31886ebd4865",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPLinearBridge.wocc_exclusive",
+   "file": "theories/IPLinearBridge.v",
+   "sha256": "2c8ae719bf722d1080bd4ae8bca4d953dbce6c4338ca9d8057d05cde3841246a",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPLinearBridge.exclusive_wocc_iff",
+   "file": "theories/IPLinearBridge.v",
+   "sha256": "5e354af4b2aed7bbcb861732dbfb6ca9698ac1be8c19495e4cc67661a4978cbc",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPMultiBridge.chain_ri_e3",
+   "file": "theories/IPMultiBridge.v",
+   "sha256": "20e8b2777d195ceab084d943862b9824cb380f900b425c6a90560ed93488362c",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPMultiBridge.chain_ri_origin",
+   "file": "theories/IPMultiBridge.v",
+   "sha256": "9560aee859f819c4c1947edc55c1f2451a359ef3eff2f055d7709b357178eb64",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPMultiBridge.e2e_not_local_ip",
+   "file": "theories/IPMultiBridge.v",
+   "sha256": "75b32e6fa5cbbe928d2e41c4b4546a114b70b7474b27a217da90a65163c31c83",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "IPSDBridge.hopsi_anch0",
+   "file": "theories/IPSDBridge.v",
+   "sha256": "f6b83316bf5233c8eb0329b47c8703cf52746bcb6a42fdb9a3884ada352db937",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPSDBridge.oexists_e2e",
+   "file": "theories/IPSDBridge.v",
+   "sha256": "0b46feb5a726847d19f77eae66d9241abd94fd8656a0310b090107929d42dd62",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPSDBridge.e2e_unique_si",
+   "file": "theories/IPSDBridge.v",
+   "sha256": "81fca0ceeeaca5a396b17ee09bfb2beaafede7cf94a25bf857199b1d6650fac5",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPSDBridge.csi_e2e",
+   "file": "theories/IPSDBridge.v",
+   "sha256": "627548bb63ff0bc160db53def83992c3957667059b053df19825b05b2f069755",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPSDBridge.ri_ternary",
+   "file": "theories/IPSDBridge.v",
+   "sha256": "8ac91142c062469ba0a9fa26863881cd376f2a465dd145d32a1c08d759b23a56",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPSDBridge.ri_wunique",
+   "file": "theories/IPSDBridge.v",
+   "sha256": "1070f94e8ce4c9d39e0b18c8ff3d0df354fe11f7de04612040427c56c1543461",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPXUnify.ipu_local_e2e",
+   "file": "theories/IPXUnify.v",
+   "sha256": "7ec78191598b2695d1338b995392359aa2fbafe86096e9c546c1888b660b10be",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "IPXUnify.ipu_h2",
+   "file": "theories/IPXUnify.v",
+   "sha256": "27462453e5a6e704c791b6b515c15860e9c67845c67fd088b7a7bf05ae0b5ca5",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "IPXUnify.ipu_h3",
+   "file": "theories/IPXUnify.v",
+   "sha256": "b1e689d43e3702fc6b7273ebb764424541f262936b86c773c9aed97ca7c094a1",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTBaseline.safe1",
+   "file": "theories/MTBaseline.v",
+   "sha256": "7c5f329e77721f3da4f459195ada8f9006e8eefe46892239fa11829d463b181f",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "MTBaseline.sd_count",
+   "file": "theories/MTBaseline.v",
+   "sha256": "573301947d3890b5e2bc6da67233cb7cbaf7ec36f83dc4344037a2d1f3924313",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTBaseline.sdsafe_count",
+   "file": "theories/MTBaseline.v",
+   "sha256": "bc70c0c9956769b3b83a32a2860e849fc292a9c5957c2395a08db5b5c1caa1d7",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTBaseline.classification",
+   "file": "theories/MTBaseline.v",
+   "sha256": "71bff8c3436703e1bf306a7b257fe18a4faef3ce788483d8b653db23a31215c0",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTBaseline.count_not_sdsafe",
+   "file": "theories/MTBaseline.v",
+   "sha256": "f5ff2044bb3e8653ed4132dc3e870bed46ae65445f891646edb5fddf48faee36",
+   "use": "instance",
+   "object": "derived",
+   "why": "固定读取器的一次运行，或对某个读取器的可达运行"
+  },
+  {
+   "name": "MTBaseline.h1_instance",
+   "file": "theories/MTBaseline.v",
+   "sha256": "f58f1240803156fafa59d1dfdb348ccf6dd065caff68d038382b761e7f445089",
+   "use": "instance",
+   "object": "derived",
+   "why": "固定读取器的一次运行，或对某个读取器的可达运行"
+  },
+  {
+   "name": "MTBridge.sd_v10_not_bv",
+   "file": "theories/MTBridge.v",
+   "sha256": "c131d61e71ccb1142d3b59264986dfd65b277516d180929284fbd00d50c46656",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTBridge.dauth_cover_needed",
+   "file": "theories/MTBridge.v",
+   "sha256": "20a0ff585df942e01e49cbaf624751c464abfd71220000aa9a6afca5e9749841",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "MTHttpCrit.buf_sd_reduces",
+   "file": "theories/MTHttpCrit.v",
+   "sha256": "65e10033cdf45cccd543c1fdc3e3845a8d10603c241a549ae518a79582080103",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSDAssess.sd_internal",
+   "file": "theories/MTSDAssess.v",
+   "sha256": "f6e2a3b36b50bc697e3e6cf1319281669c762b05920be4b70313f1bc404b6f05",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSDAssess.sd_dtoken_faithful",
+   "file": "theories/MTSDAssess.v",
+   "sha256": "9b987dd9569ed03dbf6aa5666f18041933356dd165baa6018b7286eae7632e3a",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSDAssess.sd_dauth_faithful",
+   "file": "theories/MTSDAssess.v",
+   "sha256": "f1965438e342329ed94cf0ff605a26d825e65302377a55d3cef2f7b751ce8cf9",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSDAssess.sd_count_sound",
+   "file": "theories/MTSDAssess.v",
+   "sha256": "bf896ba33a105c15b184f478eff87e68e5e86ad967e26a18b1299204cad16888",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSDAssess.sd_count_not_complete",
+   "file": "theories/MTSDAssess.v",
+   "sha256": "1533f8473757fc733fbaa02ed3b80254f7c2582983263928ab40d05e711a5cc4",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSDAssess.sd_sem_neither",
+   "file": "theories/MTSDAssess.v",
+   "sha256": "b91b14c059a48884a96634b7626989958ee2db4b3eb67b6ebdc95b881d500b71",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSDCarrier.sdsafe_nbv",
+   "file": "theories/MTSDCarrier.v",
+   "sha256": "e903e1e0c94f977d25d2ca8e177b8c1393ae9dc55e1c4146b4046d23e117bc44",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSDCarrier.nbv_iff",
+   "file": "theories/MTSDCarrier.v",
+   "sha256": "334fbece269f0223f3de2ad5ac7fee0643296bf532c79fb3f1dbdc0a59373659",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSDCarrier.contract_sdsafe",
+   "file": "theories/MTSDCarrier.v",
+   "sha256": "36c670449ce14bc2b6b4925fc3f319d0258571d2229fe19cceb58f297051a959",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "MTSDCarrier.noclose_chain",
+   "file": "theories/MTSDCarrier.v",
+   "sha256": "a71dce5219b23abeeba729f72ea3241a931473facc33b83e4f2f5b2ee72df8f2",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "MTSDCarrier.safe2",
+   "file": "theories/MTSDCarrier.v",
+   "sha256": "bc38b1e2a2ece534fbf230bb95f4dfe7707c5e859292c75301df4b8ac7226baf",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "MTSDCarrier.unsafe_b",
+   "file": "theories/MTSDCarrier.v",
+   "sha256": "16b425745850d9cdc355751ef8ecfdb074374dbc277aabb0cf6938208a05e010",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "MTSDCarrier.reader_hidden",
+   "file": "theories/MTSDCarrier.v",
+   "sha256": "a0d0fe587cb8d178c0387268abe42fd6365dc6a7c4f57bbfa6ea69a1f6d61481",
+   "use": "instance",
+   "object": "derived",
+   "why": "固定读取器的一次运行，或对某个读取器的可达运行"
+  },
+  {
+   "name": "MTSDCarrier.alphaO_needs_contract",
+   "file": "theories/MTSDCarrier.v",
+   "sha256": "92f69cb5a6c6e2af55ff53ef955e783fc4654175324b0d540a9ae5b9c19a1dc9",
+   "use": "instance",
+   "object": "derived",
+   "why": "固定读取器的一次运行，或对某个读取器的可达运行"
+  },
+  {
+   "name": "MTSDCarrier.no_obs_decider",
+   "file": "theories/MTSDCarrier.v",
+   "sha256": "3131c0890e8715d2f656925d3536be929cf5eb0e8624a80c2ab8960c99b1ed2e",
+   "use": "instance",
+   "object": "derived",
+   "why": "固定读取器的一次运行，或对某个读取器的可达运行"
+  },
+  {
+   "name": "MTSemAdequacy.adequate_pointwise",
+   "file": "theories/MTSemAdequacy.v",
+   "sha256": "d95b4d4d3a5a428956fcf131f8a0258474f87d0408ef73ff105c4189c3b0f4d4",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSufficiency.stage1_blocks",
+   "file": "theories/MTSufficiency.v",
+   "sha256": "1bbe775d393bdb800b0e04236b67a9b454e4021338ad8b18b8dece7e919bfb25",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSufficiency.stage2_blocks",
+   "file": "theories/MTSufficiency.v",
+   "sha256": "fe27aaa2a36a0625ecf027b332923e6246b93d2e01d3456a254adddbd86979ea",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "MTSufficiency.three_failures",
+   "file": "theories/MTSufficiency.v",
+   "sha256": "1dea4d6a02bbbc249fa1af01582dc1201e607544d12aae1d4cdda813d765c285",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "PESState.facts_sd",
+   "file": "theories/PESState.v",
+   "sha256": "a11961e84cf1496d3180e8ee699f585b1ea658c9a34a1c5f236999e704ad4dd5",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "PSIdent.h3_ident_obs",
+   "file": "theories/PSIdent.v",
+   "sha256": "58eecaf9966773ceeca08d06d9e78fa7e745e1ccef8ee7b749eb6daa613cb0d9",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDAudit.integrity_si",
+   "file": "theories/SDAudit.v",
+   "sha256": "56922038336bbb7b405eeca2f9d30ec092ab6cc71b192db58658091ade2f0a3e",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDAudit.si_not_integrity",
+   "file": "theories/SDAudit.v",
+   "sha256": "e75e5bfb9103ac3acc59f0b2aac83e5e70dd252070653165be3b20aff5ad39eb",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDAudit.boundary_not_integrity",
+   "file": "theories/SDAudit.v",
+   "sha256": "9d10ecb3283d00ac0e9a697cce58ecf57e1787dc9ee717b4bc8d0039b2044f13",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDAudit.corruption_not_boundary",
+   "file": "theories/SDAudit.v",
+   "sha256": "6a458cb68e43d2d55dab92fd10ca231f18f09f3378b61d0b10fb6b96cc9f05ce",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDAudit.h1_smuggling_boundary",
+   "file": "theories/SDAudit.v",
+   "sha256": "a1223b6304ad9af4d56ed883d133cbf101881deb9886b28869b67cf4c1dde2b9",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDCarrier.h1_struct_iff",
+   "file": "theories/SDCarrier.v",
+   "sha256": "b1df3ed78fe8b88b732d591ce7db85b37c5618cdefa54b79950e5a618fedba06",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDCausal.k3_depends_on_starts",
+   "file": "theories/SDCausal.v",
+   "sha256": "6df9ed9a01698239299a521a9dbe6480b24f82835d260c142fce8b3fc8f48541",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDCausal.k3_head_invariant",
+   "file": "theories/SDCausal.v",
+   "sha256": "52434a0965db9b111143a6a43bc26554b840fcc914ec2405f2be4a2ce4152333",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDCausal.k3_msg_determined",
+   "file": "theories/SDCausal.v",
+   "sha256": "ed1f0b7fd1aa5aaea5aa0c810fc210d95adf4b412966524c18ee179427d8b463",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDCausal.refviolation_split",
+   "file": "theories/SDCausal.v",
+   "sha256": "135459f6cc7f1f8b94566597188f17bec4a576915bc8f2497e4c4251b5ea1b78",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDChainInt.chain_local",
+   "file": "theories/SDChainInt.v",
+   "sha256": "6d46355d43680b824ff1279f9a6f6081e1e2b09471c08bcd0b9ead421b403b5c",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDChainInt.chain_boundary",
+   "file": "theories/SDChainInt.v",
+   "sha256": "2a2ae2100b1cc65306e98cdee747b2beff4b423736ec5835ed3f99e4ed2e516f",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDChainInt.e2e_not_local",
+   "file": "theories/SDChainInt.v",
+   "sha256": "ea56bf13d43121d7f6227623d6024ce120d60c509d899913e1e985caa7bfb166",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDChainInt.local_not_e2e",
+   "file": "theories/SDChainInt.v",
+   "sha256": "0afe3410d8c376f667f830f6036af982e6d8f8f92ef2ee79595571cc3bd2db0d",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDConsolidate.h1_exclusive",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "870397b4f9958a70d962f13d107d785d600ee994dc9b701c84a40990c4f3d717",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDConsolidate.h1_msg_boundary",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "77ae39138a3cca31acccfada1a883fa01b86a7adf5f506a89c0011ad860a5647",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDConsolidate.h1_free_boundary",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "673700d4f6612f49937268298595d4e4e24a871891d2f89435f5fdf92ff0bccf",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDConsolidate.bv_excl",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "c93c45b1aa3116b5649d80a23643433453c6d27ac8dd1a0d81c87788956af987",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDConsolidate.hna_si",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "68d9db4d0b7d0b2cc59bf91919274b3e2e3984655a22419f84f5dce4e6074b2a",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDConsolidate.hna_excl",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "f4f6a4361aaecfe9718a1e375ecab2dd005c7f7b35789dcd190ebedd44d225ac",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDConsolidate.corruption_strict",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "3c45261206db7eb49008d839b873813252b02277b97d9605f5adaf3a11b61206",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDConsolidate.integrity_exclusive",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "69c0497a25d4047cf06653d95ad3b1e3e87f88eaf50b24c01da0d7963f27a1be",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDConsolidate.exclusive_needs_anchored",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "404a818d9295269661b322564e217d56f17c2cef7c25be285c1f0b05fc043879",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDConsolidate.ri_general",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "0232abecd4a9b3b20ba2fa1b0ad49a2387206af3287c04c2157309c6c4788db1",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDConsolidate.indep_integrity",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "d917cb43fef28bfde5af582e3fca46c0ef3a24de337f24a8be4ea04ca057dfa3",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDConsolidate.indep_e2e",
+   "file": "theories/SDConsolidate.v",
+   "sha256": "87e77ab51713a65657c1ff15fcf6bd6e6ec47f1965af83bf4933b275e0860e19",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDControls.msgb_spec",
+   "file": "theories/SDControls.v",
+   "sha256": "5791a2f551e033fb958461680c37d722d8f780f1a120486b2703edda54538201",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDControls.classify_sound",
+   "file": "theories/SDControls.v",
+   "sha256": "9d5e4e6ace1df42d72693c04974f1043ca9eca948f1d05ae5ad824bccaa4cfe9",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDCore.no_smuggling_iff",
+   "file": "theories/SDCore.v",
+   "sha256": "d92df4b1c8b366d9c102a7c26c0fa4c00b10566e1a5454c550478af0a5d9c5af",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDCore.smuggling_S",
+   "file": "theories/SDCore.v",
+   "sha256": "3c4ce5f021854c475668f3e67f256a0775952d70897dab5749303d81ae40dff5",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDCore.h1_smuggling_chain",
+   "file": "theories/SDCore.v",
+   "sha256": "e5532b59f9b72d4b7f26665236811e43dec105be320f6894b7a82ab040e3cfa0",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDCore.boundary_strong_premises",
+   "file": "theories/SDCore.v",
+   "sha256": "10fe842ec31cc1a66d88e3086e6222feb1d3aa76a1186b032b45cc027bebf82b",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDCore.strong_premises_first_hop",
+   "file": "theories/SDCore.v",
+   "sha256": "52e0bc2e8160aaa3fdc6e7660dc54c149f71a76f271faba151258927967aabc4",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDCore.h0a_boundary",
+   "file": "theories/SDCore.v",
+   "sha256": "9a60a049247babfbe923a965fe48e733caffec5fa73658cb5a0a9304f03a102b",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDGeneric.si_sublist",
+   "file": "theories/SDGeneric.v",
+   "sha256": "70aa898008b185f38b87f9057fd70ad947b8d4b2ba7cd5810362975ea9b6c597",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDGeneric.si_perm",
+   "file": "theories/SDGeneric.v",
+   "sha256": "9ce47d81a495a92e0a4837fb8abace20aec8217359cf80dc817033a58ba252fc",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDGeneric.si_shrink",
+   "file": "theories/SDGeneric.v",
+   "sha256": "bd0aedaa31fd9764a81bbb320205c2bd98a4655becd480b25a7727b83a64c313",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDGeneric.si_straddle_fails",
+   "file": "theories/SDGeneric.v",
+   "sha256": "994742f75ca446f0408ace3244dd77b2cf9a75a30b4b01b8df8343694c11b0f8",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDGeneric.si_midstart_fails",
+   "file": "theories/SDGeneric.v",
+   "sha256": "12d992950c970fea1efc7124251dcca579e6ab79dc84bb70ea83f0d377e7cdeb",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDGeneric.si_not_exclusive",
+   "file": "theories/SDGeneric.v",
+   "sha256": "c7b5740ca42bab93ed4b249ba3216335e1e10f3fadcaffc2cfd7ab0ff73a0075",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDGeneric.exclusive_not_si",
+   "file": "theories/SDGeneric.v",
+   "sha256": "4f830d77e9e7ed8579b36dddd2c07169c62ed11aede85d1cd2f96ebcbaa4071e",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDGeneric.si_not_complete",
+   "file": "theories/SDGeneric.v",
+   "sha256": "04ec47cc09436d30ee9d3c897420f37713f5673325f7d4b4960eff5827880bd9",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDGeneric.si_interleaved",
+   "file": "theories/SDGeneric.v",
+   "sha256": "b0ce0d6733358d457a10613ee46b67477250c0b475e0fd77d510d5e51c0309b6",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDGenericH1.h1_si_formula",
+   "file": "theories/SDGenericH1.v",
+   "sha256": "7b89be28fa060c6cd5ff3a58d4057ed27f89cf22902cabfd3c5e953282f86b96",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDGenericH1.h1_conservative",
+   "file": "theories/SDGenericH1.v",
+   "sha256": "5d06ebc3bb9c9a6401ab5eb13ab438c1f1e98368f02e39e653e9db4dd06dd2fd",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDGenericH1.h1_offdomain",
+   "file": "theories/SDGenericH1.v",
+   "sha256": "f4c47a846029fb716e3532aaea94b33a27448a287529a2e56bd46c6bc9a55528",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDGenericH2.h2_si",
+   "file": "theories/SDGenericH2.v",
+   "sha256": "bd0359645bfefffd822feb3c75d5c2202cfe406495b0fdb74f56b70b0960a03a",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "SDGenericH2.h2_chain_si",
+   "file": "theories/SDGenericH2.v",
+   "sha256": "6d778a90107fa26fac7d94b3751119609a036a834172fe96109d28a7b047fea1",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "SDGenericH2.naive_violates",
+   "file": "theories/SDGenericH2.v",
+   "sha256": "f9fc2f15cd1e60fcc0510b999a7a870821c70a458d1e2c9a264dce3c06ab1b61",
+   "use": "instance",
+   "object": "derived",
+   "why": "固定读取器的一次运行，或对某个读取器的可达运行"
+  },
+  {
+   "name": "SDGenericH2.h2_benign",
+   "file": "theories/SDGenericH2.v",
+   "sha256": "876f2e3d61e164ffb5d0efe49f314bc5ab50f70fa3e2f6bc02ba63b4097d4fcf",
+   "use": "instance",
+   "object": "derived",
+   "why": "固定读取器的一次运行，或对某个读取器的可达运行"
+  },
+  {
+   "name": "SDGenericH2T.h2_chain_si_timed",
+   "file": "theories/SDGenericH2T.v",
+   "sha256": "238e881c7d9e025d34efbdbdc846fff22b5ea3a1f477959d23b9c42b6a480d32",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "SDGenericH2T.h2_reach_witness",
+   "file": "theories/SDGenericH2T.v",
+   "sha256": "aaf89f5e6f2bac6187da4a7522337a6976ded9ea3602439a72b88e832a3c05ac",
+   "use": "instance",
+   "object": "derived",
+   "why": "固定读取器的一次运行，或对某个读取器的可达运行"
+  },
+  {
+   "name": "SDGenericH3.h3_chain_si",
+   "file": "theories/SDGenericH3.v",
+   "sha256": "b6ec919d9b13872e315a5015d6bfdd7b4c50eb4aab57a5161da7d4d7794cc4de",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "SDGenericH3.h3_reach_witness",
+   "file": "theories/SDGenericH3.v",
+   "sha256": "b45200aefd0f2375fbb793c3e508a2fdfb4c8c2a8a70106afec5a5db6fbfbcd9",
+   "use": "instance",
+   "object": "derived",
+   "why": "固定读取器的一次运行，或对某个读取器的可达运行"
+  },
+  {
+   "name": "SDGenericH3.h3_misroute_violates",
+   "file": "theories/SDGenericH3.v",
+   "sha256": "d7baa6f9e03cd9b85e33656e47655d9d2a9249279d4e7c9b635fac016524260f",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDGenericWF.complete_not_si",
+   "file": "theories/SDGenericWF.v",
+   "sha256": "1105dd5184b8e28450214c7b9b6a0613dc7c4dd41e84e2ccd061d6ecd5b61017",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDGenericWF.h1_si_formula_incr",
+   "file": "theories/SDGenericWF.v",
+   "sha256": "69bb1c9e078f65ddbe3aca0106913d248a3b30babc98e376dc472fcfdbe3f7a6",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDLayers.provfree_decompose",
+   "file": "theories/SDLayers.v",
+   "sha256": "88cf953df94ff12248cd02e114196dda1b8a923a3c9b5c49e40e67eaa819131f",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDLayers.corrlegal_decompose",
+   "file": "theories/SDLayers.v",
+   "sha256": "7dc0129a2a6477c4b79ce7747f855126d823dac90aaa60057dd3fdf1eb66c979",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDLayers.struct_iff",
+   "file": "theories/SDLayers.v",
+   "sha256": "1b20c138060f731295bc5765340a1ee18d5ebbcce52240faee43092a00ddabbe",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDLayers.classify_duplicate",
+   "file": "theories/SDLayers.v",
+   "sha256": "9fff19d0503d49ae087363eb2dd4e9ab765135f328a7016f5dd5f0112ce005dc",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDLayers.classify_reorder",
+   "file": "theories/SDLayers.v",
+   "sha256": "184a73b6c4ab1c3456751a550c163bf7bc6d3573a14440873e17bd612aeb1dde",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDLayers.classify_internal",
+   "file": "theories/SDLayers.v",
+   "sha256": "16fcacd1f46d212620e63bd395a877c8570562567a220922639cddd8b8a549be",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDLayers.classify_unauthorized",
+   "file": "theories/SDLayers.v",
+   "sha256": "9dd8cc69d170f3a32c9f456fedd33c898435af66899d419080ddd17199d52a21",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDLayers.classify_benign",
+   "file": "theories/SDLayers.v",
+   "sha256": "cdaebe544f835142cb816257e3e8a3f0ac002e1df54dfda01ca68a76ea54e9b5",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDLayers.layers_independent",
+   "file": "theories/SDLayers.v",
+   "sha256": "11138a6fc7fbf5a1b2d26f4844375017970d9882b9bd53131605c29d93737b90",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDObsInst.si_wn",
+   "file": "theories/SDObsInst.v",
+   "sha256": "6a53792066d3f8e95d20f88f2c562240c0b75b37b40159f39fea02b81c397ee7",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDObsInst.h3_carrier_wf",
+   "file": "theories/SDObsInst.v",
+   "sha256": "63e73a4775de3ed38e9a64bf8e7ed96dea6f390d9439b837f976b38407cc04e9",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDSpec.smuggling_iff",
+   "file": "theories/SDSpec.v",
+   "sha256": "12710dafd90a56f7b0503c74ebc03937e8c7d9372b079f4b453d72690260e097",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDTrans.e2e_origin",
+   "file": "theories/SDTrans.v",
+   "sha256": "1d776ce11996aa411c1057d9e4e34fc7693931c2e523d35eb886bca51c670d45",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDTrans.e2e_exclusive",
+   "file": "theories/SDTrans.v",
+   "sha256": "ca56ef3c8a38510a723ce2051235eac3db93455a1a650c6605b947f0d0aba472",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDTrans.trans_nonvacuous",
+   "file": "theories/SDTrans.v",
+   "sha256": "243b5c5fd09261697fc02f2849614a460caac97b3938f4fee69b94b833081d28",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDTrans.hops_si_not_e2e",
+   "file": "theories/SDTrans.v",
+   "sha256": "e4e1410c05f962882fde092eed87eab56b3ebd02fc37452c50fe4219012339ad",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDTrans.e2e_needs_inj",
+   "file": "theories/SDTrans.v",
+   "sha256": "f55237890bbd4edaf936adfe03b5ec80fc07bca1d352705c3981283aae66568d",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDTrans.e2e_needs_exclusive",
+   "file": "theories/SDTrans.v",
+   "sha256": "9fb513c92cffee595891b525202d104c7137be7d58309283a4cfddc9a9ae26b4",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDTrans.sem_not_origin",
+   "file": "theories/SDTrans.v",
+   "sha256": "5b2726078389bdb561e3aee83dcc7d4f4766f19445f558ef1d064c33c63df52a",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDTransChain.e2e_writer_exclusive",
+   "file": "theories/SDTransChain.v",
+   "sha256": "aae3d26fbfde3255d163495f4c3c571eebd792cca443f5b98ba9545f5b2bd9e3",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDTransChain.excl_map",
+   "file": "theories/SDTransChain.v",
+   "sha256": "91a37660ac07cc7427ba8561eded101ad02a0b79987515a1ac8d68d6e615ccd4",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDTransChain.exec_hop_si",
+   "file": "theories/SDTransChain.v",
+   "sha256": "d6d7c2577628e38ec2ebb82fea86ff593fbf5d2bf39ad50c8e5668e8482cd691",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "SDTransChain.exec_hop_excl",
+   "file": "theories/SDTransChain.v",
+   "sha256": "5b0b41c434e27b3c26aae4ad0d8de47571b1f934d5e01da0d1e3b94bad29c7c0",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "SDTransH23.h2_h1_translation",
+   "file": "theories/SDTransH23.v",
+   "sha256": "520ade6813ca18fcd239623b48748dc639aaaed64d843d4814bebf1fe2997f29",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDTransH23.h2_writer_exclusive",
+   "file": "theories/SDTransH23.v",
+   "sha256": "a30af432c9d8f8627e630f967cb2543cc9eefe0875f2bd8cecbf59c802a6cf6b",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "SDTransH23.h3_h1_translation",
+   "file": "theories/SDTransH23.v",
+   "sha256": "28940695bc23648c62a552e811c7021d1b0401ecb901609aca52bf2a8a136c69",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDTransH23.h3_writer_exclusive",
+   "file": "theories/SDTransH23.v",
+   "sha256": "480252df0653777f489b36117917043925d73303f9d673141b780832e588b409",
+   "use": "safety",
+   "object": "derived",
+   "why": "对满足契约（忠实、稳定或报文结束忠实）的读取器的执行给出 SAFE；本轮各现象的后端组件都不满足这些契约（为来源加入的偏差读取器）"
+  },
+  {
+   "name": "SDTransJoint.joint_seg",
+   "file": "theories/SDTransJoint.v",
+   "sha256": "db14bc16fb3ae75292b480efbc148b8cda947223d085b025f28f51380db92b7c",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDTransJointH.three_hop",
+   "file": "theories/SDTransJointH.v",
+   "sha256": "b6d2ed43287f1f4a7db45c4b8332fd9c53f848648b1379492a71969cf3c4b963",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDTransJointH.h2A_own",
+   "file": "theories/SDTransJointH.v",
+   "sha256": "b596a8f1f83d48ae82490f3ab18c5c082b11d95b29afcf9c49b84117bd7bed53",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDTransJointH.h3A_own",
+   "file": "theories/SDTransJointH.v",
+   "sha256": "1fcff7ea3995077cd15cc6ad915b943e9f6f2a7c7480f62f13dc9a7766e502c3",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDTransMulti.own_exists",
+   "file": "theories/SDTransMulti.v",
+   "sha256": "028f274a75428a1163a3959840b3ed02ae5d4a38c3e7726a7efeb68e93d1c354",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDTransMulti.own_excl",
+   "file": "theories/SDTransMulti.v",
+   "sha256": "4d5fd5f847931fc4181b84da46f148c7913c12c4271bdaeb6e23b36197f3a804",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDTransMulti.owner_fn_faithful",
+   "file": "theories/SDTransMulti.v",
+   "sha256": "3763fe5adbf87bdc573af659fc8d6079844627ab023048d8147aa6a83e4b3e37",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDTransMulti.path_source",
+   "file": "theories/SDTransMulti.v",
+   "sha256": "08cf65d82194b759f259f42b5fe02d58eb45a71ca6d5baac60d15182443e7bb9",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDTransMulti.path_inj",
+   "file": "theories/SDTransMulti.v",
+   "sha256": "10d02bdaf3cf09f041efd3617f1a3a00683768e1dbf9bb37e6fc345ca7fcff24",
+   "use": "definitional",
+   "why": "关于定义之间的关系，单独不给出判定值"
+  },
+  {
+   "name": "SDTransMulti.chain_origin_r",
+   "file": "theories/SDTransMulti.v",
+   "sha256": "e7582058a0db1dbfa10b24547b820242153578ad40c89bd63cdb0b9e4fdfdc5c",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDTransMulti.chain_exclusive_r",
+   "file": "theories/SDTransMulti.v",
+   "sha256": "1359bbe2861af7413c107e28c9da73747b51a07a9dcef3f9bfeeba0ca9113dc7",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDTransMulti.chain_e2e",
+   "file": "theories/SDTransMulti.v",
+   "sha256": "9cc0d3eabbd71fd5b50bf7f3caf5c00d2ea77f1f42523b47d9005316053f17d4",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDTransMulti.chain3_e2e",
+   "file": "theories/SDTransMulti.v",
+   "sha256": "8b55ee3267bcce21140403af82e9db2bc1f2c35d603ad76a303ad6af7a3401d1",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  },
+  {
+   "name": "SDTransMulti.bridge_needs_exclusive",
+   "file": "theories/SDTransMulti.v",
+   "sha256": "170883cd342b7682d794d36aca198ac1aab07cd1c6b73090207e0b4c148f897a",
+   "use": "instance",
+   "object": "encoded",
+   "why": "固定的一跳、配置或历史，锚点与足迹直接写出"
+  },
+  {
+   "name": "SDTransStrong.chain_e2e_strong",
+   "file": "theories/SDTransStrong.v",
+   "sha256": "b73d61566f19f6ed95355b4f84e17ea0e13ad741ee3fd7dd2d052a557d227034",
+   "use": "other",
+   "why": "关于多跳、语义层、候选定义的比较或抽象义务"
+  }
+ ]
+}
