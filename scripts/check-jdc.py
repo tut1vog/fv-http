@@ -81,7 +81,7 @@ def closure(roots):
             f = os.path.join(d, "JdcMeasure.v")
             with open(f, "w") as g:
                 g.write("From FvHttp Require " + " ".join(sorted({k.split(".")[0] for k in keys})) + ".\nSet Printing All.\nSet Printing Width 1000000.\n")
-                g.writelines(f"Print {k}.\n" for k in keys)
+                g.writelines(f"Print FvHttp.{k}.\n" for k in keys)  # qualified: `Print Grammar` is a command
             r = subprocess.run(["rocq", "c", "-R", path("_build/default/theories"), "FvHttp", f], capture_output=True, text=True)
         if r.returncode:
             sys.exit(r.stdout + r.stderr)

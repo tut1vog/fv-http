@@ -10,11 +10,11 @@ spec.loader.exec_module(td)
 
 class Defects(unittest.TestCase):
     def setUp(self):
-        reg, self.template, self.doc, self.doc2, self.doc3 = td.load()
+        reg, self.template, self.doc, self.doc2, self.doc3, self.doc4 = td.load()
         self.reg = copy.deepcopy(reg)
 
     def errors(self):
-        return "\n".join(td.check(self.reg, self.template, self.doc, self.doc2, self.doc3)[0])
+        return "\n".join(td.check(self.reg, self.template, self.doc, self.doc2, self.doc3, self.doc4)[0])
 
     def test_clean(self):
         self.assertEqual(self.errors(), "")
@@ -54,6 +54,22 @@ class Defects(unittest.TestCase):
     def test_case_identifier(self):
         self.template += "\nPH-01\n"
         self.assertIn("case identifier", self.errors())
+
+    def test_concept_field(self):
+        self.reg["concepts"][0]["fields"]["C6"] = "NOT_APPLICABLE：无"
+        self.assertIn("C6 cannot be NOT_APPLICABLE", self.errors())
+
+    def test_concept_requirement(self):
+        del self.reg["concepts"][1]["nondegeneracy"]["NG-7"]
+        self.assertIn("nondegeneracy does not have exactly", self.errors())
+
+    def test_concept_independence(self):
+        self.reg["concepts"][0]["independence"]["参数"]["status"] = "CHECKED"
+        self.assertIn("参数 needs a registered status", self.errors())
+
+    def test_concept_modules(self):
+        c = {"roots": ["A.x"], "modules": ["A"]}
+        self.assertEqual(td.strays(c, lambda r: {"A.x", "NgxReq.y"}), ["NgxReq"])
 
     def test_template_item(self):
         self.template = self.template.replace("## 8. 信息损失", "## 8. 其他")

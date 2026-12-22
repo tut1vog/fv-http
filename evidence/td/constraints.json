@@ -875,7 +875,7 @@
     "写方各报文非空"
    ],
    "scope": "合成组件语言",
-   "does_not_say": "不否定联合观察在执行级信息更少，也不否定换一个执行观察。",
+   "does_not_say": "不否定联合观察在执行级信息更少，也不否定换一个执行观察。TDLayer.derives_keyed 只有信息充分的意义：它的读方描述是整个运行函数。",
    "consequence": "联合观察的信息优势留在执行层，不减少组件描述。",
    "relaxed_by": "不要求由描述推出整个联合观察，只要求答案。",
    "assumptions": [
@@ -923,7 +923,7 @@
    ],
    "scope": "合成组件语言",
    "does_not_say": "没有说明需要保留位置的哪一部分；不涉及其他读方类。",
-   "consequence": "回答 CO-06 的举例问题，状态由 JDC 确认。",
+   "consequence": "回答 CO-06 的举例问题；JDC 已登记，限相应的非空定界字节集合（docs/jdc-closure-v1.md）。",
    "relaxed_by": "—",
    "assumptions": [
     "TA-11"
@@ -941,7 +941,7 @@
     "TDContract.early_stop_lost",
     "TDContract.order_lost"
    ],
-   "states": "一对组件有合同，当且仅当读方与该写方的报文的任意重排都安全。只看所取字节且读完全部报文的读方总有合同；提前停止的读方与按总长度作决定的读方可以安全而没有合同。",
+   "states": "一对组件有合同，当且仅当读方与该写方的报文的任意重排都安全。只看所取字节、且与写方逐条报文起止一致的读方总有合同；提前停止的读方与按总长度作决定的读方可以安全而没有合同。",
    "premises": [
     "Valid",
     "Tight",
@@ -949,7 +949,7 @@
     "问题是两个目标都安全"
    ],
    "scope": "合成组件语言",
-   "does_not_say": "合同不成立不说明这一对不安全。",
+   "does_not_say": "合同不成立不说明这一对不安全。合同把拒绝算作满足，所以不说明报文得到正常处理，也不说明可用性或功能正确。",
    "consequence": "参数化合同可以按组件复用，损失是安全性依赖对方这一次写了什么的组合。",
    "relaxed_by": "允许合同描述报文的次序。",
    "assumptions": [
@@ -966,19 +966,88 @@
    "refs": [
     "TDLayer.padding_passes",
     "TDLayer.rest_not_enough",
-    "TDLayer.joint_not_least"
+    "TDLayer.joint_not_least",
+    "TDLayer.red_updates"
    ],
-   "states": "给联合观察加一个计数器，定义闭包检查与续算条件仍满足；联合观察自己也保存了无用的长度。去掉两个标志则不充分。",
+   "states": "给联合观察加一个计数器，定义闭包检查与续算条件仍满足；联合观察自己也保存了无用的长度，读与写任意交错时仍然无用。去掉两个标志则不充分。",
    "premises": [
     "D1"
    ],
    "scope": "D1",
-   "does_not_say": "不说明联合观察是答案编码，也不说明它不是。",
-   "consequence": "非循环性须另给下界与独立语义来源；准入由 JD/JDC 判定。",
+   "does_not_say": "不说明联合观察是答案编码，也不说明它不是。只证明两个标志不能同时去掉，没有证明每一个单独不可替代。",
+   "consequence": "非循环性须另给下界与独立语义来源；JDC 的判定是整体不通过、剩余部分有条件（AD-01）。",
    "relaxed_by": "要求观察在续算意义下最小。",
    "assumptions": [
     "TA-10",
     "TA-15"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-44",
+   "line": "TD",
+   "name": "足以判断目标与足以解释来源是两种要求",
+   "refs": [
+    "TDBeta.joint_no_origin",
+    "TDBeta.table_origin",
+    "TDBeta.origin_not_enough"
+   ],
+   "states": "两条合法执行可以有相同的写方、相同的联合观察（因而两个答案也相同），而读到的报文取自不同的写方报文。反过来，知道来源也判断不了 Q-END。",
+   "premises": [
+    "D1"
+   ],
+   "scope": "D1",
+   "does_not_say": "不说明来源是解释的全部内容。T₁ 也能回答来源问题。",
+   "consequence": "候选须分别说明：判断目标需要什么，解释一次执行需要什么。",
+   "relaxed_by": "—",
+   "assumptions": [
+    "TA-02",
+    "TA-10"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-45",
+   "line": "TD",
+   "name": "区间关系表不能沿中间一方复合，也不能续算",
+   "refs": [
+    "TDBeta.no_compose",
+    "TDBeta.table_not_ext",
+    "TDBeta.aligned_safe"
+   ],
+   "states": "甲对乙、乙对丙的关系表不决定甲对丙的关系表。唯一已知的可复合情形是读到的每条都是写出的某一条，而它恰好等价于两个目标都不发生。只有关系表时，不能由它得到续读之后的表。",
+   "premises": [
+    "同一串字节上的切分"
+   ],
+   "scope": "任意切分；末一条限合法执行",
+   "does_not_say": "不否定加上长度之后的关系可以复合。",
+   "consequence": "关系表对每一对执行都要重新计算，没有跨组件的证明复用。",
+   "relaxed_by": "在表中加入长度；或只使用可复合的关系。",
+   "assumptions": [
+    "TA-03"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-46",
+   "line": "TD",
+   "name": "读方之间的相容不传递，须经一个不拒绝的参照读方",
+   "refs": [
+    "TDBeta.compat_not_trans",
+    "TDBeta.hub",
+    "TDBeta.hub_rfc"
+   ],
+   "states": "两个读方相容指在同一报文上都接受时取走同样的长度。拒绝使它不传递。参照读方接受该集合的全部报文时，与它相容恰好等价于满足报文集合合同。",
+   "premises": [
+    "报文集合 M 固定"
+   ],
+   "scope": "任意 rdesc",
+   "does_not_say": "不说明参照读方与真实软件一致。",
+   "consequence": "n 个读方只须各与参照比较一次；这种复用就是合同，不是另一种能力。",
+   "relaxed_by": "—",
+   "assumptions": [
+    "TA-01",
+    "TA-03"
    ],
    "pending": []
   }

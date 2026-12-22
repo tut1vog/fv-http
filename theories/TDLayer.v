@@ -10,6 +10,8 @@
       ([derives_valid]).  [derives_bounds]: once the class has a reader that
       reads nothing they keep all boundaries, which the two answers do not
       ask for ([derives_strict]).  [derives_keyed]: a sufficient condition.
+    - TD-F10, [Computes]: a function that computes the joint observation from
+      the descriptions; [dsl_computes]: one for the synthetic language.
     - TD-F05, TD24, [key_not_needed]: in the synthetic language the
       positions of the delimiters are not needed in full.
     - TD23, TD26.  [Tight]: a reader that goes on starts where its message
@@ -24,7 +26,8 @@
     - TD-F06, [rend_not_forced]: an observation that can be continued need
       not determine the end of consumption.
     - TD28.  [rest_not_enough]: the flags are needed.  [joint_not_least]:
-      part of the rest is not.  [padding_passes]: conditions TJ-1 to TJ-3
+      part of the rest is not, also when messages are written
+      ([red_updates]).  [padding_passes]: conditions TJ-1 to TJ-3
       do not bound what is added.
 
     No axiom. *)
@@ -83,6 +86,36 @@ Qed.
 Theorem derives_keyed {K} C (k : bytes -> K) : KeyedBy C k -> Derives C (fun w => (k (concat w), wmsgs 0 w)) run.
 Proof.
   intros H w w' r r' _ _ Cr _ E Er. injection E as Ek Ew. unfold sys. rewrite Ew, (H r _ _ Cr Ek), Er. reflexivity.
+Qed.
+
+(** ** TD-F10: from information to a computation *)
+(** [Derives] says that the descriptions fix the observation.  Here a
+    function computes it from them.  It is a Rocq function without axioms, so
+    it runs and stops on every input; its cost is not studied. *)
+Definition Computes {A B} (C : rdesc -> Prop) (aw : list bytes -> A) (ar : rdesc -> B -> Prop) (f : A -> B -> jst) : Prop :=
+  forall w r b, WOk w -> C r -> ar r b -> joint (sys w r) = f (aw w) b.
+
+Theorem computes_derives {A B} C (aw : list bytes -> A) (ar : rdesc -> B) f : Computes C aw (fun r b => ar r = b) f -> Derives C aw ar.
+Proof. intros H w w' r r' O O' Cr Cr' Ew Er. rewrite (H w r _ O Cr eq_refl), (H w' r' _ O' Cr' eq_refl), Ew, Er. reflexivity. Qed.
+
+(** Some string with a given key: [z] stands for the bytes outside [D]. *)
+Definition fill (z : byte) (k : list (option byte)) : bytes := map (fun o => match o with Some x => x | None => z end) k.
+Lemma key_fill D z s : ~ In z D -> key D (fill z (key D s)) = key D s.
+Proof.
+  intros N. assert (Z : mask D z = None).
+  { unfold mask. destruct (existsb (Byte.eqb z) D) eqn:E; [|reflexivity]. apply existsb_exists in E as (y & I & E). apply eqb_iff in E. subst y. contradiction. }
+  unfold key, fill. rewrite !map_map. apply map_ext. intros x. unfold mask at 2. destruct (existsb (Byte.eqb x) D) eqn:E; [reflexivity|]. rewrite Z. unfold mask. rewrite E. reflexivity.
+Qed.
+
+(** In the synthetic language: the key, the boundaries and the finite
+    specification of the reader, not its runs. *)
+Definition dsl_joint (z : byte) (a : list (option byte) * list (nat * nat)) (sp : rspec) : jst :=
+  joint (Ex (snd a) (run (interp sp) (fill z (fst a)))).
+Theorem dsl_computes D z : ~ In z D ->
+  Computes (InDSL D) (fun w => (key D (concat w), wmsgs 0 w)) (fun r sp => SpecIn D sp /\ r = interp sp) (dsl_joint z).
+Proof.
+  intros N w r sp _ _ (I & ->). unfold dsl_joint, sys. cbn [fst snd].
+  rewrite (dsl_keyed D (interp sp) (concat w) (fill z (key D (concat w))) (ex_intro _ sp (conj I eq_refl)) (eq_sym (key_fill D z (concat w) N))). reflexivity.
 Qed.
 
 (** ** TD-F05, TD24: the key *)
@@ -367,6 +400,20 @@ Proof.
   - intros e e' _ _ E. cbv beta. rewrite E. reflexivity.
   - intros F. assert (L : Legal (Ex [(0, 1); (1, 2); (2, 4)] [(0, 2, 2)])) by legal. assert (L' : Legal (Ex [(0, 1); (1, 2); (2, 5)] [(0, 2, 2)])) by legal.
     discriminate (F _ _ L L' eq_refl).
+Qed.
+
+(** The same part is of no use when messages are also written: reads and
+    writes in any order ([TDJoint.joint_ext], [TDJoint.joint_write] are the
+    two updates). *)
+Definition upd (s : jst) (o : (nat * nat) + nat) : jst := match o with inl x => step s x | inr n => (fst s, snd s ++ [(true, n)]) end.
+Theorem red_updates os : forall s, red (fold_left upd os s) = red (fold_left upd os (red s)) /\ fst (fold_left upd os s) = fst (fold_left upd os (red s)).
+Proof.
+  assert (H : forall os s, red (fold_left upd os s) = red (fold_left upd os (red s))).
+  { induction os0 as [|o os0 IH]; intros s; cbn [fold_left].
+    - exact (red_fold [] s).
+    - rewrite IH, (IH (upd (red s) o)). f_equal. f_equal. destruct o as [x|n]; [apply red_step|].
+      destruct s as (([|], [|]), l); try reflexivity. destruct l as [|([|], m) l]; reflexivity. }
+  intros s. split; [apply H|]. rewrite <- red_flags, H, red_flags. reflexivity.
 Qed.
 
 (** Continuation and the closure of a definition do not bound what is added:

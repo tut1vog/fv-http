@@ -275,15 +275,20 @@
    "id": "TO-07",
    "text": "由协议语法给出报文集合 M，并取得真实写方与读方满足保证的证据",
    "task": "TD29、TQ-2",
-   "status": "OPEN",
-   "refs": []
+   "status": "PARTIAL",
+   "refs": [
+    "TDAlpha.rfc_code",
+    "TDAlpha.rfc_reads"
+   ]
   },
   {
    "id": "TO-08",
    "text": "跳过字节的读方与分块编码的合同；CO-11 的后续设计属于这一项",
    "task": "TD23、TD29",
-   "status": "OPEN",
-   "refs": []
+   "status": "PARTIAL",
+   "refs": [
+    "TDAlpha.rfc_inhabited"
+   ]
   }
  ]
 }

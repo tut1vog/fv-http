@@ -14,10 +14,12 @@
     - Coverage.  [covered_iff]: a pair has some contract exactly when the
       reader is safe with every sequence of the messages of [w].
       [stream_covered]: always so for a reader that decides on what it takes
-      and reads all of [w] as written.  Lost: [early_stop_lost],
+      and whose starts and ends on [w] are those of [w], message by
+      message.  A refusal meets [Reads]: safe, not served.  Lost: [early_stop_lost],
       [order_lost].
     - [contract_joint]: under a contract the joint observation has no flag
-      set and is known up to one number, how many messages were read.
+      set and is known up to one number, how many messages were read; the
+      contract does not give that number ([TDAlpha.count_open]).
     - Instances in the synthetic language: [line_reads], [counted_reads],
       [headed_reads]; [counted_not_line]: the demand can fail.
 
