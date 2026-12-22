@@ -140,7 +140,7 @@
 | MT-FINAL | 联合命题对 Profile v3 加 SD 1.0 仍是 OPEN，候选只装配了一部分；没有标准计算模型下的不可判定性定理；判定域与判定器的义务没有承接的研究线；反例多为合成实例；综合与审计由同一代理完成 | [`mt-final.md`](mt-final.md) |
 | 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o1–N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
 | 具体实现验证 IV-II-A | 机器证明只覆盖 `ngx_http_handler` 从入口到调用 `ngx_http_core_run_phases` 的一段，配置与结构体布局固定（arm64 LP64，含 gzip，不含 SSL、HTTP/2、HTTP/3），请求不是内部请求；`ngx_http_process_request`、`ngx_http_read_early_body` 不改动相关字段是人工审查（N8k2）；之后只清零、不再置一是赋值表加审查（N8k3），提前关闭何时发生不作证明 | [`iv-v2.md`](iv-v2.md) |
-| 具体实现验证 IV-II-B1 | 头部处理合同是条件性的：`ngx_http_process_user_agent`、`ngx_http_process_proxy_connection` 的合同是前提（N8i2；`ngx_http_process_host` 由 IV-II-B3 证明）；运行时散列表由静态表建成（N8i3）、处理循环与状态表示（N8i4）是人工审查；其余处理函数按 VST 合同读出，不是 Clight 执行上的证明（N8h）。用到一体化构建与 dune 构建两边定理的 PES 结论，没有由同一个内核检查（N8k4、N8i5）。单次调用不改动其他字段与元素内容，是登记的审查项（N8i6） | [`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md) |
+| 具体实现验证 IV-II-B1 | 头部处理合同是条件性的：运行时散列表由静态表建成（N8i3）、处理循环与状态表示（N8i4）是人工审查；其余处理函数按 VST 合同读出，不是 Clight 执行上的证明（N8h）。用到一体化构建与 dune 构建两边定理的 PES 结论，没有由同一个内核检查（N8k4、N8i5）。单次调用不改动其他字段与元素内容，是登记的审查项（N8i6） | [`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md) |
 | JD-I | 演练只用合成材料，封存执行来自简单的随机生成器，没有错误不说明历史泛化。历史案例只试编码了 5 个，编码者就是作者。候选表示历史案例的依据，脚本只查有无，不核对内容；不检查组合是否过度近似。执行记录只含一跳的读写区间与响应归属。没有外部审阅，也没有第二编码者 | [`jd-v1.md`](jd-v1.md) 第 11 节 |
 | JD-II-A | 研究域 D1 只是一条连接上的位置；分帧转换模型没有逐个登记为写方；合并的见证是最小的合成读方；双向连接、响应读取与组合后的观察没有实例化（RO-02 至 RO-04）；系统级提升要对具体抽象系统证明违反都有真实执行对应（RO-05）；没有外部审阅 | [`jd-ii-a-v1.md`](jd-ii-a-v1.md) 第 13 节 |
 | JD-II-B | 只研究存在性目标；例子是 D1 中最小的执行，没有对真实实现证明「抽象违反都有真实对应」；LPO 与排中律是构造性逻辑对整类表示的界，不是不可判定性，HTTP 可达执行类的判定没有研究；有界 D1 的显式列表没有构造；评价记录判定不了 `Exact` | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) 第 12 节 |
@@ -148,6 +148,7 @@
 - **组件描述（JD-C-II）**：组件语言是合成的，一个写方一个读方顺序读取，不表达长度字段与多字节定界符；真实组件能否这样描述未决（CO-01）。受限读方类上键是否必要未证明（CO-06）；组件合法的系统类上 T₂ 的最强性要逐类确认（CO-07）。见 [`jd-c-ii-v1.md`](jd-c-ii-v1.md) 第 11、12 节。
 | 具体实现验证 IV-II-B2 | target 合同只对请求行解析成功（`NGX_OK`）的行成立；asterisk 形式被解析器拒绝，CONNECT 的 authority 不会出现在被接受的请求中。nginx 没有保存原始 target 的字段，它是由指针与输入历史定义的幽灵观察。解析函数的合同按 VST 部分正确性读出（N8h）；指针在使用之前不变、单次调用与调用循环的合同如何拼接是人工审查（N8j2）；代入 `nh_pes_t` 跨越两个 Rocq 构建（N8j3） | [`iv-v4.md`](iv-v4.md) |
 | 具体实现验证 IV-II-B3 | Host 合同不说明两种由环境决定的结局：小写副本分配不到内存、选不出虚拟服务器（N8d3）。选中哪个虚拟服务器、使用哪份配置没有建模；有效的服务器名不是 Profile v3 的单独观察，它与转发时写出的 Host 的关系没有结论。`ngx_http_process_host` 的证明针对一份 C 副本，三处写法差异由脚本还原后与源码逐词比较，结构体声明不在比较范围内；合同按部分正确性读出（N8h）；代入 `nh_pes_s` 跨越两个 Rocq 构建（N8d4） | [`iv-v5.md`](iv-v5.md) |
+| 具体实现验证 IV-II-B4 | `process_request_header` 的合同不说明选不出虚拟服务器的请求，也不说明打开 `allow_connect` 之后的 CONNECT 请求（N8f3）；处理函数与这次调用之间内存不变靠读源码（N8f4）。`headers_in.server` 与 `port` 最终保存参考读者选出的名字，这一点没有证明（N8d5）。五个局部关系各自非空，不等于一次完整执行同时给出五个回答。合同按部分正确性读出（N8h）；代入 `nh_pes_p` 跨越两个 Rocq 构建（N8f5） | [`iv-v6.md`](iv-v6.md) |
 <!-- END entry limitations-scope -->
 
 ## 6. 文档

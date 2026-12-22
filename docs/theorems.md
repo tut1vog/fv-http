@@ -2396,6 +2396,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HostLink.check_contract`、`HostLink.host_line_of`、`HostLink.host_line_total` | 从 VST 合同读出的请求行检查满足 Host 合同；解析器接受的每一行都有回答 | — |
 | `HostLink.host_call`、`HostLink.hand_contract_ch` | Host 处理函数的合同，以及只剩两个处理函数前提的头部处理合同 | 后者：其余两个处理函数的合同、散列表的内容 |
 | `HostLink.local_contracts_ch`、`HostLink.conn_profile_ch`、`IVNgxHostPES.nh_pes_s` | 局部合同、连接级 Profile 与双实现 PES 结论，四个关系都来自程序一侧 | `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
+
+## 具体实现验证 IV-II-B4（IV51–IV60）
+
+见 [`iv-v6.md`](iv-v6.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SpecPrhCall.seen_spec`、`SpecPrhCall.prh_contract` | 模型在两个输入上的回答，对连接模型读取的部分相同；调用关系满足合同时，`PrhP` 在函数模型的图之内 | 输入由 `Rep` 联系；环境条件 `Env` |
+| `SpecPrhCall.env_server`、`SpecPrhCall.env_connect`、`PrhLink.env_failure` | 环境条件不能省略：失败时结果可以与模型不同 | 反例与失败情形 |
+| `IVNgxPrh.at_rep`、`IVNgxPrh.handed_over` | 处理函数留下的状态，给出 `process_request_header` 的模型输入 | 内存与处理函数的状态一致（`AtHeaders`） |
+| `Verif_ua.body_ngx_http_process_user_agent`、`Verif_proxy.body_ngx_http_process_proxy_connection` | 两个处理函数的函数体证明 | 被调函数的合同 |
+| `PrhLink.prh_call`、`PrhLink.prh_contract_c`、`PrhLink.prh_total_m` | 从 VST 合同读出的头部整理结果满足合同；连接模型的每个输入都有回答 | 后者：方法码与版本在 64 位范围内 |
+| `PrhLink.last_two`、`PrhLink.hand_contract_all`、`PrhLink.hand_total_all` | 六个处理函数都从 VST 合同读出的头部处理合同；每个行列表都有回答 | 前两项中的后者：散列表的内容 |
+| `PrhLink.local_contracts_all`、`PrhLink.conn_profile_all` | 五个局部合同同时实例化，以及由此得到的连接级 Profile 结论 | 散列表的内容；后者另有原有环境前提 |
+| `IVNgxPrhPES.nh_pes_p` | 双实现 PES 结论，nginx 的五个局部关系都在接口之后 | 五个接口、原有环境前提 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

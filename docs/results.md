@@ -139,9 +139,10 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - JD21–JD30（JD-II-B）：单个存在性目标的系统级层次（行为等价、性质等价、两项单向保证）及其严格性；过度、不足与双向近似；有限的四种读法（显式列表、覆盖列表、已证存在、双重否定）及其分界（排中律）；枚举上的搜索。JD-F06–F07：`Exact` 排除合法执行，Exact 下 SD 对 Q-CROSS 端到端正确、对 Q-END 不正确。全部不含公理。
 - JDC01–JDC10（JD-C-I）：候选比较关系；D1 上两侧观察的信息下界与 T₁ 的充分性；T₀ 与 T₁ 在两个域上的比较；T₂ 三值判定的可靠性与最优性；按共享字节的键组合两侧抽象的精确条件与反例。全部不含公理。
 - JD-F15、JDC11–JDC20（JD-C-II）：组件描述到 T₁ 观察的推导；组合充分性的写方、读方下界与键的充分条件；答案不是一对单侧谓词的合取；T₂ 在非空系统类上的修正判定；观察不充分时可靠规则只能未决。全部不含公理。
-- IV21–IV30（IV-II-B1）：nginx 的头部处理合同（N8i）不再是一整条前提。处理被写成逐行的程序关系：查一次处理函数表，至多调用一次处理函数。不可重复的头部、Connection 与普通头部三个处理函数的结果从 VST 合同读出；查表与静态表一致、字段为 NULL 当且仅当名字没有出现过、沿列表的组合都是定理（`IVNgxHand.hand_contract`、`HandLink.hand_contract_c`）。Host、User-Agent、Proxy-Connection 三个处理函数、运行时散列表的建立、处理循环与状态表示仍是单独登记的前提或人工审查。
+- IV21–IV30（IV-II-B1）：nginx 的头部处理合同（N8i）不再是一整条前提。处理被写成逐行的程序关系：查一次处理函数表，至多调用一次处理函数。不可重复的头部、Connection 与普通头部三个处理函数的结果从 VST 合同读出；查表与静态表一致、字段为 NULL 当且仅当名字没有出现过、沿列表的组合都是定理（`IVNgxHand.hand_contract`、`HandLink.hand_contract_c`）。运行时散列表的建立、处理循环与状态表示是单独登记的人工审查；Host、User-Agent、Proxy-Connection 三个处理函数由 IV-II-B3、IV-II-B4 证明。
 - IV31–IV40（IV-II-B2）：nginx 的 request-target 合同（N8j）不再是前提。请求行解析函数按 VST 合同留在请求结构体中的指针，标出的字节区间就是完整的原始 target，与参考读者的 `t_target` 相同（`IVNgxTarget.target_contract`、`TargetLink.c_target_of`）。origin、absolute、authority 三种形式分别处理；absolute-form 的 URI 严格短于 target，所以没有用 URI 的定理代替。指针在解析之后不变、多次读取时两份合同的拼接仍是人工审查。
-- IV41–IV50（IV-II-B3）：nginx 的 Host 合同（N8d）不再是前提。请求行的检查从调用方合同的事件读出，被检查的字节恰好是解析函数两个指针标出的区间（`HostLink.host_line_of`）。`ngx_http_process_host` 整个函数有了 VST 证明，六种结局分开陈述，头部处理剩余的前提从三个处理函数减为两个（`HostLink.host_call`）。被接受的请求中两处 Host 都合法，请求行的 Host 决定服务器名；两处不同不会被拒绝（`IVNgxHost.two_hosts`）。内存分配与虚拟服务器选择是登记的环境前提。五个局部合同中只剩 `process_request_header` 以任意关系的形式作为前提。
+- IV41–IV50（IV-II-B3）：nginx 的 Host 合同（N8d）不再是前提。请求行的检查从调用方合同的事件读出，被检查的字节恰好是解析函数两个指针标出的区间（`HostLink.host_line_of`）。`ngx_http_process_host` 整个函数有了 VST 证明，六种结局分开陈述，头部处理剩余的前提从三个处理函数减为两个（`HostLink.host_call`）。被接受的请求中两处 Host 都合法，请求行的 Host 决定服务器名；两处不同不会被拒绝（`IVNgxHost.two_hosts`）。内存分配与虚拟服务器选择是登记的环境前提。`process_request_header` 的合同由 IV-II-B4 处理。
+- IV51–IV60（IV-II-B4）：nginx 的五个局部合同全部从程序一侧实例化。`process_request_header` 的结果从 VST 合同的后置条件读出，真实调用与模型输入之间的差别由 `SpecPrhCall.Rep` 写明并证明不影响决策；User-Agent 与 Proxy-Connection 处理函数有了函数体证明。`PrhLink.local_contracts_all` 唯一的前提是散列表的内容，连接级证据与 Profile 结论不再含有关于局部决策的任意前提。环境失败时不作结论，并证明了这些条件不能省略。`headers_in.server` 与 `port` 的状态对应还没有证明（N8d5）。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

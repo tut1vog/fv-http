@@ -63,6 +63,7 @@ UNUSED = {
     "body_c_req": "CPJ08: the one body relation (no body, fixed length, chunked) gives c_read_body's result; same",
     "closek_contract": "IV17: the keep-alive decision of ngx_http_handler; it discharges a premise of PCNgxDecide.LocalContracts, which the main theorems do not have",
     "unique_refines": "IV24: the handler of the headers that may not repeat (M11) is NgxReq.handle on them; it discharges part of the contract lc_hand of PCNgxDecide.LocalContracts, which the main theorems do not have",
+    "other_same": "IV27, IV57: the handlers of the headers that the reference reader does not follow (M22 User-Agent, M23 Proxy-Connection) leave its state; part of the contract lc_hand of PCNgxDecide.LocalContracts, which the main theorems do not have",
     "handler_refines": "IV46: the handler of the Host header (M21) accepts exactly the lines NgxReq.handle does, when the environment does not end it; it discharges part of the contract lc_hand of PCNgxDecide.LocalContracts, which the main theorems do not have",
     "callers_c_req": "CC08: the three caller loops return c_req's three calls on one stream; same",
     "callers_run_c_req": "CPJ09: the three caller runs (projected from the VST contracts) give c_req's acceptance; a reading of the main theorems, not a step of them",

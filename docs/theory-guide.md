@@ -367,6 +367,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 3. [`iv-v3.md`](iv-v3.md)：IV-II-B1 报告。先读 IV21 的分解表与 IV28 的剩余合同。代码从 `implementations/nginx/model/SpecHeadersIn.v` 读起，再读 `implementations/nginx/bridge/IVNgxHand.v`，最后读 `implementations/nginx/e2e/HandLink.v`。
 4. [`iv-v4.md`](iv-v4.md)：IV-II-B2 报告。先读 IV31 的表，它区分原始 target、URI 与 Profile 的观察值。代码从 `implementations/nginx/model/SpecTarget.v` 读起，再读 `implementations/nginx/bridge/IVNgxTarget.v`，最后读 `implementations/nginx/e2e/TargetLink.v`。
 5. [`iv-v5.md`](iv-v5.md)：IV-II-B3 报告。先读 IV45 的六种结局与 IV47 的观察边界。代码从 `implementations/nginx/model/SpecHostCheck.v` 与 `SpecProcessHost.v` 读起，再读 `implementations/nginx/bridge/IVNgxHost.v` 与 `implementations/nginx/proofs/ngx_http_process_host-proof/HostDefs.v`，最后读 `implementations/nginx/e2e/HostLink.v`。
+6. [`iv-v6.md`](iv-v6.md)：IV-II-B4 报告。先读“剩余条件一览”与 IV-F10。代码从 `implementations/nginx/model/SpecPrhCall.v` 读起，再读 `implementations/nginx/bridge/IVNgxPrh.v`，最后读 `implementations/nginx/e2e/PrhLink.v`。
 <!-- END entry guide-paths -->
 
 
