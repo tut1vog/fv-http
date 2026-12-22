@@ -42,7 +42,7 @@
 | 事件 | 构建 | 复用 | 不构建 |
 |---|---|---|---|
 | 推到 main | 指纹不在可信账本中的目标 | 指纹在可信账本中的目标 | 与引入这组输入的提交相同、而那个提交在 main 上的运行还没结束的目标（`defer`，见下文） |
-| PR | 指纹既不在可信账本、也不在本 PR 账本中，且与 PR 基点的指纹不同的目标 | 指纹在两个账本之一中的目标 | 与 PR 基点指纹相同的目标（由 main 自己的运行验证） |
+| PR | 指纹既不在可信账本、也不在本 PR 账本中，且与 PR 基点（本次合并所基于的 main，即合并提交的第一父提交）的指纹不同的目标 | 指纹在两个账本之一中的目标 | 与 PR 基点指纹相同的目标（由 main 自己的运行验证） |
 | 每日定时（UTC 18:17）、手动触发、发布 | 全部目标，不复用任何项目证明产物 | — | — |
 
 main 的判断以可信账本为准，而不是以上一个提交为准。中间某次运行被取消或失败时，它的目标没有写入账本，下一次运行会重新构建它们。
@@ -139,22 +139,44 @@ PES 1.0 的冻结比对与依赖记录比对（`scripts/check-pes-frozen.sh`，�
 
 账户同时只有 20 台 Runner。以前一次运行至少占用 26 个任务（`build`、18 个审计、`validation`、计划、测试、四个汇总，加上要构建的 VST 目标），几个 PR 与 main 的运行同时进行时，一两分钟的审计要排队 5 到 15 分钟。现在：
 
-- 审计合并成 5 个任务：整库公理检查与 `check-assumptions`；研究线 SD、DA、ES、PF、P3、MT；研究线 INV、IL、IP、PS、PES、IV，加旧证明与端到端审计；`check-vacuous`；`ar-collect`。任务中每条命令都运行，任何一条失败，整个任务失败。
+- 审计合并成 5 个任务：`axioms`（整库公理检查与 `check-assumptions`）；`lines-1`（研究线 SD、DA、ES、PF、P3、MT）；`lines-2`（研究线 INV、IL、IP、PS、PES、IV，加旧证明、端到端与独立性审计）；`vacuous`；`records`（登记表、证据与文档，只报告）。每个任务的命令列在 `scripts/pr-check.py` 中，每条都运行；拦合并与只报告的划分见第 11 节。
 - 检查器自己的回归测试（`self-tests`）与可执行程序的对照（`validation`）只在输入改变时运行，由 `scripts/ci-scope.py` 按 PR 改动的文件决定；`validation` 的输入包括被抽取程序的 Require 闭包中的理论文件。改动无法确定时全部运行。
-- 推到 main 的运行不重复 PR 已经跑过的检查：保留 `build`、整库公理检查、全部冻结检查、`asset-registry`（一分钟内完成，含 EVAL 冻结）、`check-vacuous`、`ar-collect`（后两项写复用账本）与 VST；不跑 `self-tests`、`validation`，以及审计命令中标了 `pr:` 的几条（端到端陈述快照与证明项依赖）。
+- 推到 main 的运行不重复 PR 已经跑过的检查：保留 `build`、整库公理检查、全部冻结检查、`asset-registry`（一分钟内完成，含 EVAL 冻结）、`check-vacuous`、`ar-collect`（后两项写复用账本）与 VST；不跑 `self-tests`、`validation`，以及 `pr-check.py` 中标了 `pr` 的几条（端到端陈述快照与证明项依赖）。
 - 每日定时、手动与发布运行全部检查。因此，上面移出的检查若漏判了影响范围，或两个各自通过的 PR 合在一起才出错，最多晚一天发现。
 - 只关乎排版、不影响证明或证据的规则（例如 README 的字数）不放进 CI。
 - VST 目标在 `build` 完成之后才开始，同一运行的快速检查先拿到 Runner；PR 的 `build` 失败时不再启动 VST 构建（main 与定时运行照常构建）。
 - `nginx-unit` 同时最多 8 台（PR 上 4 台），给其他运行的快速检查留出 Runner。
 - 同一个 PR 推送新提交时，旧运行整体取消（工作流级 `concurrency`）；main 上同一目标同时只构建一次。后到的运行如果没有改这个目标，推迟给正在构建它的运行，不再排队；改了它的才排队（第 3 节）。
 
-没有设置分支保护，合并前看这次 PR 运行的全部检查。按改动的内容，实际要等的是：
+没有设置分支保护，合并前看这次 PR 运行中拦合并的检查。按改动的内容，实际要等的是：
 
 | PR 改动 | 实际要等的检查 | 通常耗时 |
 | --- | --- | --- |
-| 只改理论（`theories/`）与文档 | `build`、5 个审计、`asset-registry`；改到被抽取的理论时另加 `validation`；VST 目标的指纹不变，`vst-plan` 与四个汇总几十秒就结束 | `check-vacuous` 闭包不变时几分钟，变了约 11 分钟 |
+| 只改理论（`theories/`）与文档 | `build`、4 个审计、`asset-registry` 中的 EVAL 冻结（`records` 只报告，不必等）；改到被抽取的理论时另加 `validation`；VST 目标的指纹不变，`vst-plan` 与四个汇总几十秒就结束 | `check-vacuous` 闭包不变时几分钟，变了约 11 分钟 |
 | 改到组合定理闭包内的理论文件 | 同上，另加 `e2e-unit`（`e2e/nginx`）；只重编 `fv`、`br` 与 `e2e/` 三层 | 按改动的层；最坏（全部层都要编译）2 到 3 小时 |
 | 只改 `e2e/*.v` | 同上，另加 `e2e-unit`；其余各层取自缓存 | 安装工具链与编译 `e2e/` 的时间 |
 | 改 VST 单元、构建脚本或工具链 | 同上，另加受影响的 VST 目标与其汇总 | 按 `durations.tsv` |
 
 VST 汇总任务在 PR 中跳过的目标会写明原因，它们由合并后 main 的运行验证。审计、汇总与账本的规则都不因此放宽。
+
+## 11. 哪些检查拦合并
+
+一周的统计（2026-12-15 至 12-22）中，543 次 PR 运行有 44 次失败，其中只有 5 次是证明本身的问题，其余是名单和证据记录没同步、检查脚本出错、runner 内存耗尽等。因此只有与证明和冻结有关的检查才让 PR 失败：
+
+| | 检查 |
+| --- | --- |
+| 拦合并 | 编译（`build`）与回归语料；整库公理检查；全部冻结清单（Profile v1/v2/3.0、SD、ES、INV、IL、IP、PS、PES、旧证明陈述、端到端陈述、EV 与 EVAL 的冻结项）；各研究线脚本；`check-vacuous`、独立性检查；输入改变了的 VST 目标、`nginx-e2e`、`validation` 与检查器自测 |
+| 只报告 | 资产登记表与 CI 作业证据（`ar-*.py`，EVAL 除外）、`ar-collect`、入口文档片段、文档引用的定理陈述、EV 证据记录之间的一致性、PC 证据表（`pc-accept.sh`）、证明项依赖记录（`impl-deps-term`、`ev-term-deps`），以及这些检查器自己的测试 |
+
+- 只报告的检查在 PR 和 main 上照常运行，失败时显示为警告，写进运行摘要，任务仍为绿色。每日定时、手动与发布运行中，它们失败就让运行失败。
+- EV 证据的冻结由 `check-ev.py --frozen` 单独核对：已冻结的条目、文件和轮次被改动、删除或没有登记，仍然拦合并。
+
+**本地用同一份清单。** 除 VST、`validation` 与检查器自测外，PR 上拦合并的检查都列在 `scripts/pr-check.py` 中，CI 按组调用它，本地一条命令全部运行：
+
+```sh
+nix develop --command python3 scripts/pr-check.py            # 先 dune build，再跑全部拦合并的检查
+nix develop --command python3 scripts/pr-check.py --reports  # 另加只报告的检查
+nix develop --command python3 scripts/pr-check.py axioms     # 只跑一组；--list 列出各组
+```
+
+命令逐条运行，单条最多占约 9.5 GB 内存；其中 PES 冻结在本地总是从头比对，约 8 分钟。`scripts/test_pr_check.py` 核对冻结与公理检查都在拦合并的组里，并且 `ci.yml` 运行了每一组。本地通过不能代替 CI 的两点是：VST 与 `nginx-e2e` 使用另一套工具链；CI 检查的是与最新 main 合并后的结果。
