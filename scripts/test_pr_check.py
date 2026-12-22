@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of scripts/pr-check.py, and of what ci.yml leaves to it."""
-import contextlib, importlib.util, io, os, re, subprocess, tempfile, unittest
+import contextlib, importlib.util, io, os, re, shutil, subprocess, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("pr_check", os.path.join(HERE, "pr-check.py"))
@@ -52,19 +52,19 @@ class Tests(unittest.TestCase):
 
     def test_generated_text_is_made_first_and_taken_back(self):
         for failing in ([], ["ar-check"]):
-            seen = run(["quick", "self-tests", "records"], "", failing)[2]
+            seen = run(["corpus", "self-tests", "records"], "", failing)[2]
             i = [k for k, c in enumerate(seen) if "entry-docs.py generate" in c]
             self.assertEqual(len(i), 1)
             self.assertIn("check-pr --base BASE", seen[i[0] - 1])
             self.assertIn("test_", seen[i[0] + 1])
             self.assertIn("entry-docs.py reset --base BASE", seen[-1])
         self.assertFalse([c for c in run(["records"], "schedule")[2] if "--base" in c])     # nothing to compare with
-        self.assertFalse([c for c in run(["quick"], "")[2] if "entry-docs" in c])
+        self.assertFalse([c for c in run(["corpus"], "")[2] if "entry-docs" in c])
 
     def test_self_tests_follow_the_changed_files(self):
         def tests(changed, **kw):
             return {os.path.basename(c.split()[1]) for c in run(["self-tests"], "", changed=changed, **kw)[2] if "/test_" in c}
-        self.assertEqual(tests({"theories/Bytes.v"}), {"test_pr_check.py", "test_ci_scope.py"})
+        self.assertEqual(tests({"theories/Bytes.v"}), set())
         self.assertIn("test_ar_final.py", tests({"registry/assets.json"}))
         self.assertIn("test_vstplan.py", tests({"scripts/vst/vstplan.py"}))
         every = {os.path.basename(c[1].split()[1]) for c in P.GROUPS["self-tests"]}
@@ -131,6 +131,40 @@ class Tests(unittest.TestCase):
             self.assertEqual(P.changed_files(root, "HEAD~1"), {"a", "b", "c", "new"})
             self.assertIsNone(P.changed_files(root, "nosuch"))
 
+    def test_record(self):
+        """A pass counts for exactly the content and the main it was made on."""
+        with tempfile.TemporaryDirectory() as root:
+            def git(*a):
+                return subprocess.run(["git", "-C", root, *a], check=True, capture_output=True, text=True).stdout.strip()
+            git("init", "-q", "-b", "x"); git("config", "user.name", "t"); git("config", "user.email", "t@t")
+            def commit(name):
+                open(os.path.join(root, name), "w").close()
+                git("add", name); git("commit", "-qm", name)
+                return git("rev-parse", "HEAD")
+            main = commit("a")
+            commit("b")
+            self.assertIn("records no pass", P.verify("HEAD", root))
+            self.assertTrue(P.record(main, root))
+            self.assertIsNone(P.verify("HEAD", root))
+            passed, line = git("rev-parse", "HEAD"), git("log", "-1", "--format=%B").splitlines()[-1]
+            commit("c")
+            self.assertIn("records no pass", P.verify("HEAD", root))
+            git("commit", "-q", "--allow-empty", "-m", line)            # an old record on new content
+            self.assertIn("content changed", P.verify("HEAD", root))
+            git("checkout", "-q", "--orphan", "other"); other = commit("d")
+            git("checkout", "-q", "x")
+            git("commit", "-q", "--allow-empty", "-m", P.RECORD.format(tree=git("rev-parse", "HEAD^{tree}"), main=other))
+            self.assertIn("not part of the branch", P.verify("HEAD", root))
+            self.assertIn("no such commit", P.verify("nosuch", root))
+
+            # the hook: a branch without a record is refused; a deletion or a tag is not checked
+            os.makedirs(os.path.join(root, "scripts"))
+            shutil.copy(os.path.join(HERE, "pr-check.py"), os.path.join(root, "scripts"))
+            def hook(sha, ref="refs/heads/x"):
+                return subprocess.run([os.path.join(HERE, "hooks/pre-push"), "origin", "url"], cwd=root, capture_output=True,
+                                      text=True, input=f"refs/heads/x {sha} {ref} {'0' * 40}\n").returncode
+            self.assertEqual([hook(passed), hook(main), hook("0" * 40), hook(main, "refs/tags/v")], [0, 1, 0, 0])
+
     def test_side_by_side(self):
         """The real runner: every result is reported, the output of a failure is shown."""
         old = P.GROUPS["self-tests"]
@@ -151,12 +185,17 @@ class Tests(unittest.TestCase):
                     self.assertTrue(os.path.isfile(os.path.join(P.REPO, f)), f)
 
     def test_ci(self):
-        """The full runs run every group; pull requests and main run none."""
+        """The full runs run every group.  A pull request runs one job: the group static and the record."""
         with open(os.path.join(P.REPO, ".github/workflows/ci.yml")) as f:
             s = f.read()
         jobs = dict(zip(*[iter(re.split(r"^  ([\w-]+):\n", s[s.index("\njobs:\n"):], flags=re.M)[1:])] * 2))
+        fast = jobs.pop("fast")
+        self.assertIn("    if: github.event_name == 'pull_request'\n", fast)
+        self.assertEqual(re.findall(r"scripts/pr-check\.py (static|--\S+)", fast), ["static", "--verify"])
         groups = []
         for name, body in jobs.items():
+            if re.search(r"^    needs:", body, re.M) is None:               # the others need one of these
+                self.assertIn("    if: github.event_name != 'pull_request'", body, name)
             if "scripts/pr-check.py" not in re.sub(r"^\s*#.*", "", body, flags=re.M):
                 continue
             self.assertIn("    if: github.event_name != 'pull_request' && github.event_name != 'push'\n", body, name)
