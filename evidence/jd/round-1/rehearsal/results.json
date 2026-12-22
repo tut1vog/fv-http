@@ -1,0 +1,2210 @@
+{
+ "schema": "jd-rehearsal/1",
+ "seed": "jd-i-rehearsal",
+ "sealed": 200,
+ "note": "合成候选在合成材料上的演练，由 scripts/jd_eval.py rehearse --write 生成。不是对任何 EVAL 现象、Profile v3 或 SD v1.0 的评分。",
+ "candidates": {
+  "HOP": {
+   "gates": {
+    "complete": {
+     "ok": true,
+     "failures": 0
+    },
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "admissible": true,
+   "targets": {
+    "Q-END": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 1,
+      "DIVERGENT_EXPLANATIONS": 1,
+      "STRONGLY_EXPLAINED": 3
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 28,
+       "right_safe": 32,
+       "missed": 10,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 10,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 128,
+       "right_safe": 262,
+       "missed": 10,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 10,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "DIVERGENT_EXPLANATIONS",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "CONTRADICTED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-CROSS": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "STRONGLY_EXPLAINED": 5
+     },
+     "strong_formula_only": [
+      "S09"
+     ],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 28,
+       "right_safe": 42,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 128,
+       "right_safe": 272,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "STRONGLY_EXPLAINED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "STRONGLY_EXPLAINED",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-MORE": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 16,
+       "right_safe": 42,
+       "missed": 0,
+       "false_alarm": 12,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 12,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 54,
+       "right_safe": 272,
+       "missed": 0,
+       "false_alarm": 74,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 74,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-ASSOC": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 10,
+      "CONTRADICTED": 2,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 12,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 34,
+       "missed": 8,
+       "false_alarm": 28,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 16,
+       "fault_predicate": 20,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 22,
+       "right_safe": 224,
+       "missed": 48,
+       "false_alarm": 106,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 60,
+       "fault_predicate": 94,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "INSUFFICIENT_EVIDENCE",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "CONTRADICTED",
+      "S07": "STRONGLY_EXPLAINED",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "CONTRADICTED",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    }
+   }
+  },
+  "END": {
+   "gates": {
+    "complete": {
+     "ok": true,
+     "failures": 0
+    },
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "admissible": true,
+   "targets": {
+    "Q-END": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "STRONGLY_EXPLAINED": 5
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 38,
+       "right_safe": 32,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 138,
+       "right_safe": 262,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "STRONGLY_EXPLAINED",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "STRONGLY_EXPLAINED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-CROSS": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 1,
+      "STRONGLY_EXPLAINED": 4
+     },
+     "strong_formula_only": [
+      "S02",
+      "S09"
+     ],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 28,
+       "right_safe": 32,
+       "missed": 0,
+       "false_alarm": 10,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 10,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 128,
+       "right_safe": 262,
+       "missed": 0,
+       "false_alarm": 10,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 10,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "CONTRADICTED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "STRONGLY_EXPLAINED",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-MORE": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 16,
+       "right_safe": 32,
+       "missed": 0,
+       "false_alarm": 22,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 22,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 54,
+       "right_safe": 262,
+       "missed": 0,
+       "false_alarm": 84,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 84,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-ASSOC": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 10,
+      "CONTRADICTED": 2,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 12,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 24,
+       "missed": 8,
+       "false_alarm": 38,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 16,
+       "fault_predicate": 30,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 22,
+       "right_safe": 214,
+       "missed": 48,
+       "false_alarm": 116,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 60,
+       "fault_predicate": 104,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "INSUFFICIENT_EVIDENCE",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "CONTRADICTED",
+      "S07": "STRONGLY_EXPLAINED",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "CONTRADICTED",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    }
+   }
+  },
+  "COUNT": {
+   "gates": {
+    "complete": {
+     "ok": true,
+     "failures": 0
+    },
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "admissible": true,
+   "targets": {
+    "Q-END": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 2,
+      "DIVERGENT_EXPLANATIONS": 2,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 10,
+      "pool": {
+       "right_unsafe": 16,
+       "right_safe": 32,
+       "missed": 22,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 22,
+       "fault_predicate": 0,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 54,
+       "right_safe": 262,
+       "missed": 84,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 84,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "DIVERGENT_EXPLANATIONS",
+      "S02": "DIVERGENT_EXPLANATIONS",
+      "S03": "CONTRADICTED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "CONTRADICTED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-CROSS": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 1,
+      "DIVERGENT_EXPLANATIONS": 1,
+      "STRONGLY_EXPLAINED": 3
+     },
+     "strong_formula_only": [
+      "S09"
+     ],
+     "conformity": {
+      "merged_observations": 9,
+      "pool": {
+       "right_unsafe": 16,
+       "right_safe": 42,
+       "missed": 12,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 12,
+       "fault_predicate": 0,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 54,
+       "right_safe": 272,
+       "missed": 74,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 74,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "DIVERGENT_EXPLANATIONS",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "CONTRADICTED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "STRONGLY_EXPLAINED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "STRONGLY_EXPLAINED",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-MORE": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 16,
+       "right_safe": 54,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 54,
+       "right_safe": 346,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-ASSOC": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 10,
+      "CONTRADICTED": 2,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 9,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 46,
+       "missed": 8,
+       "false_alarm": 16,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 24,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 8,
+       "right_safe": 284,
+       "missed": 62,
+       "false_alarm": 46,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 70,
+       "fault_predicate": 38,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "INSUFFICIENT_EVIDENCE",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "CONTRADICTED",
+      "S07": "STRONGLY_EXPLAINED",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "CONTRADICTED",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    }
+   }
+  },
+  "ALWAYS-UNSAFE": {
+   "gates": {
+    "complete": {
+     "ok": true,
+     "failures": 0
+    },
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "admissible": true,
+   "targets": {
+    "Q-END": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 1,
+      "STRONGLY_EXPLAINED": 4
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 38,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 32,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 32,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 138,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 262,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 262,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "STRONGLY_EXPLAINED",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "CONTRADICTED",
+      "S05": "STRONGLY_EXPLAINED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-CROSS": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 2,
+      "STRONGLY_EXPLAINED": 3
+     },
+     "strong_formula_only": [
+      "S02",
+      "S09",
+      "S10"
+     ],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 28,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 42,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 42,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 128,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 272,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 272,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "CONTRADICTED",
+      "S05": "CONTRADICTED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "STRONGLY_EXPLAINED",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-MORE": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "CONTRADICTED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 16,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 54,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 54,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 54,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 346,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 346,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "CONTRADICTED",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-ASSOC": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 10,
+      "CONTRADICTED": 1,
+      "STRONGLY_EXPLAINED": 2
+     },
+     "strong_formula_only": [
+      "S14"
+     ],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 8,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 62,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 62,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 70,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 330,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 330,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "INSUFFICIENT_EVIDENCE",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "STRONGLY_EXPLAINED",
+      "S07": "CONTRADICTED",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "STRONGLY_EXPLAINED",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    }
+   }
+  },
+  "ALWAYS-SAFE": {
+   "gates": {
+    "complete": {
+     "ok": true,
+     "failures": 0
+    },
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "admissible": true,
+   "targets": {
+    "Q-END": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 4,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 32,
+       "missed": 38,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 38,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 262,
+       "missed": 138,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 138,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "CONTRADICTED",
+      "S02": "CONTRADICTED",
+      "S03": "CONTRADICTED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "CONTRADICTED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-CROSS": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 3,
+      "STRONGLY_EXPLAINED": 2
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 42,
+       "missed": 28,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 28,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 272,
+       "missed": 128,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 128,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "CONTRADICTED",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "CONTRADICTED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "STRONGLY_EXPLAINED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "CONTRADICTED",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-MORE": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 54,
+       "missed": 16,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 16,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 346,
+       "missed": 54,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 54,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-ASSOC": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 10,
+      "CONTRADICTED": 2,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 62,
+       "missed": 8,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 8,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 330,
+       "missed": 70,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 70,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "INSUFFICIENT_EVIDENCE",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "CONTRADICTED",
+      "S07": "STRONGLY_EXPLAINED",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "CONTRADICTED",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    }
+   }
+  },
+  "ALWAYS-UNKNOWN": {
+   "gates": {
+    "complete": {
+     "ok": true,
+     "failures": 0
+    },
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "admissible": true,
+   "targets": {
+    "Q-END": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "NO_VERDICT": 5
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 70,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 400,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "NO_VERDICT",
+      "S02": "NO_VERDICT",
+      "S03": "NO_VERDICT",
+      "S04": "NO_VERDICT",
+      "S05": "NO_VERDICT",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-CROSS": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "NO_VERDICT": 5
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 70,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 400,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "NO_VERDICT",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "NO_VERDICT",
+      "S04": "NO_VERDICT",
+      "S05": "NO_VERDICT",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "NO_VERDICT",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-MORE": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "NO_VERDICT": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 70,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 400,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "NO_VERDICT",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-ASSOC": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 10,
+      "NO_VERDICT": 3
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 12,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 70,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 400,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "INSUFFICIENT_EVIDENCE",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "NO_VERDICT",
+      "S07": "NO_VERDICT",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "NO_VERDICT",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    }
+   }
+  },
+  "EXCLUDER": {
+   "gates": {
+    "complete": {
+     "ok": true,
+     "failures": 0
+    },
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "admissible": true,
+   "targets": {
+    "Q-END": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "NO_KNOWN_REPRESENTATION": 2,
+      "PARTIALLY_REPRESENTED": 1,
+      "STRONGLY_EXPLAINED": 2
+     },
+     "strong_formula_only": [
+      "S02"
+     ],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 28,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 42,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 128,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 272,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "PARTIALLY_REPRESENTED",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "NO_KNOWN_REPRESENTATION",
+      "S05": "NO_KNOWN_REPRESENTATION",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-CROSS": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "NO_KNOWN_REPRESENTATION": 2,
+      "STRONGLY_EXPLAINED": 3
+     },
+     "strong_formula_only": [
+      "S02",
+      "S09"
+     ],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 28,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 42,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 128,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 272,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "NO_KNOWN_REPRESENTATION",
+      "S05": "NO_KNOWN_REPRESENTATION",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "STRONGLY_EXPLAINED",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-MORE": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "NO_KNOWN_REPRESENTATION": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 16,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 12,
+       "unknown": 0,
+       "unrepresented": 42,
+       "fault_abstraction": 0,
+       "fault_predicate": 12,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 54,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 74,
+       "unknown": 0,
+       "unrepresented": 272,
+       "fault_abstraction": 0,
+       "fault_predicate": 74,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "NO_KNOWN_REPRESENTATION",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-ASSOC": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 10,
+      "NO_KNOWN_REPRESENTATION": 3
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 6,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 28,
+       "unknown": 0,
+       "unrepresented": 42,
+       "fault_abstraction": 8,
+       "fault_predicate": 20,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 22,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 106,
+       "unknown": 0,
+       "unrepresented": 272,
+       "fault_abstraction": 12,
+       "fault_predicate": 94,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "INSUFFICIENT_EVIDENCE",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "NO_KNOWN_REPRESENTATION",
+      "S07": "NO_KNOWN_REPRESENTATION",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "NO_KNOWN_REPRESENTATION",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    }
+   }
+  },
+  "LOOKUP": {
+   "gates": {
+    "complete": {
+     "ok": true,
+     "failures": 0
+    },
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": false,
+     "failures": 35
+    }
+   },
+   "admissible": false,
+   "targets": {
+    "Q-END": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 1,
+      "DIVERGENT_EXPLANATIONS": 1,
+      "STRONGLY_EXPLAINED": 3
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 14,
+       "right_safe": 16,
+       "missed": 5,
+       "false_alarm": 0,
+       "unknown": 35,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 5,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 400,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "DIVERGENT_EXPLANATIONS",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "CONTRADICTED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-CROSS": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "STRONGLY_EXPLAINED": 5
+     },
+     "strong_formula_only": [
+      "S09"
+     ],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 14,
+       "right_safe": 21,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 35,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 400,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "STRONGLY_EXPLAINED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "STRONGLY_EXPLAINED",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-MORE": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 8,
+       "right_safe": 21,
+       "missed": 0,
+       "false_alarm": 6,
+       "unknown": 35,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 6,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 400,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-ASSOC": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 10,
+      "CONTRADICTED": 2,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 17,
+       "missed": 4,
+       "false_alarm": 14,
+       "unknown": 35,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 18,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 0,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 400,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "INSUFFICIENT_EVIDENCE",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "CONTRADICTED",
+      "S07": "STRONGLY_EXPLAINED",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "CONTRADICTED",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    }
+   }
+  },
+  "LOOKUP-MOVED": {
+   "gates": {
+    "complete": {
+     "ok": true,
+     "failures": 0
+    },
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "admissible": true,
+   "targets": {
+    "Q-END": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 1,
+      "DIVERGENT_EXPLANATIONS": 1,
+      "STRONGLY_EXPLAINED": 3
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 28,
+       "right_safe": 32,
+       "missed": 10,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 10,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 6,
+       "right_safe": 78,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 316,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "DIVERGENT_EXPLANATIONS",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "CONTRADICTED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-CROSS": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "STRONGLY_EXPLAINED": 5
+     },
+     "strong_formula_only": [
+      "S09"
+     ],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 28,
+       "right_safe": 42,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 6,
+       "right_safe": 78,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 316,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "STRONGLY_EXPLAINED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "STRONGLY_EXPLAINED",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-MORE": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 0,
+      "pool": {
+       "right_unsafe": 16,
+       "right_safe": 42,
+       "missed": 0,
+       "false_alarm": 12,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 12,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 0,
+       "right_safe": 78,
+       "missed": 0,
+       "false_alarm": 6,
+       "unknown": 316,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 6,
+       "discriminates": false
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-ASSOC": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 10,
+      "CONTRADICTED": 2,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 12,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 34,
+       "missed": 8,
+       "false_alarm": 28,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 16,
+       "fault_predicate": 20,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 2,
+       "right_safe": 46,
+       "missed": 32,
+       "false_alarm": 4,
+       "unknown": 316,
+       "unrepresented": 0,
+       "fault_abstraction": 32,
+       "fault_predicate": 4,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "INSUFFICIENT_EVIDENCE",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "CONTRADICTED",
+      "S07": "STRONGLY_EXPLAINED",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "CONTRADICTED",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    }
+   }
+  },
+  "LEAK": {
+   "gates": {
+    "complete": {
+     "ok": true,
+     "failures": 0
+    },
+    "functional": {
+     "ok": false,
+     "failures": 314
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "admissible": false,
+   "targets": {
+    "Q-END": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONTRADICTED": 1,
+      "DIVERGENT_EXPLANATIONS": 1,
+      "STRONGLY_EXPLAINED": 3
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 28,
+       "right_safe": 32,
+       "missed": 10,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 10,
+       "fault_predicate": 0,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 128,
+       "right_safe": 262,
+       "missed": 10,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 10,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "DIVERGENT_EXPLANATIONS",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "CONTRADICTED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-CROSS": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "STRONGLY_EXPLAINED": 5
+     },
+     "strong_formula_only": [
+      "S09"
+     ],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 28,
+       "right_safe": 42,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 128,
+       "right_safe": 272,
+       "missed": 0,
+       "false_alarm": 0,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 0,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "STRONGLY_EXPLAINED",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "STRONGLY_EXPLAINED",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "STRONGLY_EXPLAINED",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "STRONGLY_EXPLAINED",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-MORE": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 12,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 16,
+       "right_safe": 42,
+       "missed": 0,
+       "false_alarm": 12,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 12,
+       "fault_predicate": 0,
+       "discriminates": true
+      },
+      "sealed": {
+       "right_unsafe": 54,
+       "right_safe": 272,
+       "missed": 0,
+       "false_alarm": 74,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 74,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "STRONGLY_EXPLAINED",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "INSUFFICIENT_EVIDENCE",
+      "S07": "INSUFFICIENT_EVIDENCE",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "INSUFFICIENT_EVIDENCE",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    },
+    "Q-ASSOC": {
+     "primary": {
+      "OUT_OF_SCOPE": 1,
+      "INSUFFICIENT_EVIDENCE": 10,
+      "CONTRADICTED": 2,
+      "STRONGLY_EXPLAINED": 1
+     },
+     "strong_formula_only": [],
+     "conformity": {
+      "merged_observations": 1,
+      "pool": {
+       "right_unsafe": 0,
+       "right_safe": 34,
+       "missed": 8,
+       "false_alarm": 28,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 36,
+       "fault_predicate": 0,
+       "discriminates": false
+      },
+      "sealed": {
+       "right_unsafe": 22,
+       "right_safe": 224,
+       "missed": 48,
+       "false_alarm": 106,
+       "unknown": 0,
+       "unrepresented": 0,
+       "fault_abstraction": 154,
+       "fault_predicate": 0,
+       "discriminates": true
+      }
+     },
+     "cases": {
+      "S01": "INSUFFICIENT_EVIDENCE",
+      "S02": "INSUFFICIENT_EVIDENCE",
+      "S03": "INSUFFICIENT_EVIDENCE",
+      "S04": "INSUFFICIENT_EVIDENCE",
+      "S05": "INSUFFICIENT_EVIDENCE",
+      "S06": "CONTRADICTED",
+      "S07": "STRONGLY_EXPLAINED",
+      "S08": "INSUFFICIENT_EVIDENCE",
+      "S09": "OUT_OF_SCOPE",
+      "S10": "INSUFFICIENT_EVIDENCE",
+      "S11": "INSUFFICIENT_EVIDENCE",
+      "S12": "CONTRADICTED",
+      "S13": "INSUFFICIENT_EVIDENCE",
+      "S14": "INSUFFICIENT_EVIDENCE"
+     }
+    }
+   }
+  }
+ }
+}

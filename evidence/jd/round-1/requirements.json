@@ -1,0 +1,266 @@
+{
+ "schema": "jd-requirements/1",
+ "note": "kind：PROOF 数学证明，EMPIRICAL 实证观察，HYPOTHESIS 研究假设，DESIGN 设计决策。procedure：评价程序是否已能检查；material：现有材料是否已满足。取值 MET、PARTIAL、UNMET、NA。",
+ "requirements": [
+  {
+   "id": "RQ-01",
+   "task": "JD01、JD02",
+   "kind": "DESIGN",
+   "statement": "研究域、目标问题、案例集与阈值在候选提交之前固定。候选自己声明的范围外不移出分母，记为没有表示。",
+   "test": "比较登记提交的先后；候选声明的范围与 scope 轴分开登记",
+   "procedure": "PARTIAL",
+   "material": "UNMET",
+   "owner": "研究负责人",
+   "refs": [
+    "docs/mt-final.md",
+    "scripts/jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-02",
+   "task": "JD03",
+   "kind": "DESIGN",
+   "statement": "用作前提的事实与支持结论的事实不相交；一条事实同时含两者时，先拆开，拆不开就只作结论。",
+   "test": "脚本核对两个集合不相交；拆分理由逐条公布",
+   "procedure": "MET",
+   "material": "PARTIAL",
+   "owner": "EVAL",
+   "refs": [
+    "evidence/eval/benchmark.json",
+    "evidence/jd/round-1/encoding-pilot.json"
+   ]
+  },
+  {
+   "id": "RQ-03",
+   "task": "JD05",
+   "kind": "PROOF",
+   "statement": "解释集合由评价方的事实语义派生，候选不提供读取规则。否则按事实查答案的候选可以解释一切。",
+   "test": "候选只收到不带事实与标签的执行记录",
+   "procedure": "MET",
+   "material": "PARTIAL",
+   "owner": "EVAL",
+   "refs": [
+    "MTAdmit.oracle_passes",
+    "MTAdmit.ReadDerived",
+    "scripts/jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-04",
+   "task": "JD02、JD05",
+   "kind": "DESIGN",
+   "statement": "结论的量词决定判断的单位：「能够发生」按系统判断，「发生了」按执行判断。",
+   "test": "每个案例登记单元；系统单元的结论按存在量词合并",
+   "procedure": "MET",
+   "material": "PARTIAL",
+   "owner": "EVAL",
+   "refs": [
+    "evidence/eval/claims.json",
+    "scripts/test_jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-05",
+   "task": "JD05",
+   "kind": "DESIGN",
+   "statement": "强解释要求符合前提的单元全部有表示。被候选排除的单元逐个公布；靠排除反例成立的强解释不计入。",
+   "test": "representation 轴；strong_formula_only 列表",
+   "procedure": "MET",
+   "material": "NA",
+   "owner": "JD",
+   "refs": [
+    "scripts/test_jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-06",
+   "task": "JD04",
+   "kind": "DESIGN",
+   "statement": "有表示的声明必须指明一个具体的组合，以及它产生该执行的机器可查依据；组件、组合与观察由同一个见证满足。",
+   "test": "非合成材料上，缺少 system 或 ref 的作答不予受理；ref 的内容由审阅者核对，自动核对尚未实现",
+   "procedure": "PARTIAL",
+   "material": "UNMET",
+   "owner": "候选方",
+   "refs": [
+    "docs/eval-v3.md",
+    "scripts/jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-07",
+   "task": "JD05",
+   "kind": "DESIGN",
+   "statement": "判定只依赖观察：观察相同，判定必须相同。",
+   "test": "functional 检查",
+   "procedure": "MET",
+   "material": "NA",
+   "owner": "JD",
+   "refs": [
+    "scripts/test_jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-08",
+   "task": "JD05",
+   "kind": "DESIGN",
+   "statement": "判定不随执行在流中的位置改变。",
+   "test": "invariant 检查：每条记录配一条平移、放大后的记录",
+   "procedure": "MET",
+   "material": "NA",
+   "owner": "JD",
+   "refs": [
+    "scripts/test_jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-09",
+   "task": "JD08",
+   "kind": "EMPIRICAL",
+   "statement": "每个目标问题都要有已定案的正例与反例。只有正例时，恒答「违反」的候选得满分。",
+   "test": "对每个目标统计两类已定案案例；同时公布常值候选的成绩",
+   "procedure": "MET",
+   "material": "UNMET",
+   "owner": "EVAL",
+   "refs": [
+    "evidence/jd/round-1/benchmark-audit.json",
+    "scripts/test_jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-10",
+   "task": "JD06",
+   "kind": "PROOF",
+   "statement": "错误判定按来源归因。同一观察对应两种真值，是抽象丢失信息，换任何判定谓词都无法修复；否则是谓词错误。",
+   "test": "conformity 中的 fault_abstraction 与 fault_predicate",
+   "procedure": "MET",
+   "material": "NA",
+   "owner": "JD",
+   "refs": [
+    "MTSufficiency.obs_sufficient_iff",
+    "MTSemAdequacy.not_suff_no_faithful",
+    "scripts/jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-11",
+   "task": "JD06",
+   "kind": "DESIGN",
+   "statement": "四个轴全部公布，不合成单一分数。主状态只用于汇总。",
+   "test": "结果文件含每个案例的四轴",
+   "procedure": "MET",
+   "material": "NA",
+   "owner": "EVAL",
+   "refs": [
+    "evidence/jd/round-1/states.json"
+   ]
+  },
+  {
+   "id": "RQ-12",
+   "task": "JD08",
+   "kind": "DESIGN",
+   "statement": "除已知案例外，另用候选冻结之后才产生的封存材料；封存材料用过一次即转为开发材料。",
+   "test": "种子或材料散列先登记，候选冻结后公开",
+   "procedure": "MET",
+   "material": "UNMET",
+   "owner": "EVAL",
+   "refs": [
+    "scripts/jd_eval.py",
+    "scripts/test_jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-13",
+   "task": "JD08",
+   "kind": "DESIGN",
+   "statement": "事实编码者不是候选设计者。至少两名编码者独立登记单元与前提是否成立；不一致时保留所有单元，不表决。",
+   "test": "公布两份原始登记与一致率",
+   "procedure": "PARTIAL",
+   "material": "UNMET",
+   "owner": "EVAL",
+   "refs": [
+    "docs/da-external-v2.md"
+   ]
+  },
+  {
+   "id": "RQ-14",
+   "task": "JD09",
+   "kind": "DESIGN",
+   "statement": "冻结基线与每个候选使用同一份材料、同一程序和同一目标问题；已知案例上的退步逐个列出。",
+   "test": "结果文件引用同一材料散列",
+   "procedure": "MET",
+   "material": "UNMET",
+   "owner": "EVAL",
+   "refs": [
+    "scripts/jd_eval.py"
+   ]
+  },
+  {
+   "id": "RQ-15",
+   "task": "JD04",
+   "kind": "PROOF",
+   "statement": "有限材料上的反例是确定的否定；有限材料上的一致只是「在这份材料上成立」，全域结论需要证明。",
+   "test": "结论注明 TESTED 或 PROVED",
+   "procedure": "MET",
+   "material": "NA",
+   "owner": "EVAL",
+   "refs": [
+    "MTSemAdequacy.sample_not_faithful"
+   ]
+  },
+  {
+   "id": "RQ-16",
+   "task": "JD08",
+   "kind": "PROOF",
+   "statement": "评分前公布与候选无关的上限：没有独立结论的案例不可能强解释。",
+   "test": "由基准计算",
+   "procedure": "MET",
+   "material": "MET",
+   "owner": "JD",
+   "refs": [
+    "docs/research-goals.md",
+    "evidence/jd/round-1/benchmark-audit.json"
+   ]
+  },
+  {
+   "id": "RQ-17",
+   "task": "JD03、JD08",
+   "kind": "DESIGN",
+   "statement": "候选不含案例专属规则。为表达某个来源而加入的定义单独标出，相关案例只算开发表现。",
+   "test": "候选的定义清单与散列；introduced_for_source",
+   "procedure": "PARTIAL",
+   "material": "NA",
+   "owner": "候选方",
+   "refs": [
+    "docs/eval-protocol-v4.md"
+   ]
+  },
+  {
+   "id": "RQ-18",
+   "task": "JD07",
+   "kind": "DESIGN",
+   "statement": "每次评价指明目标标准，并公布它与 SD 的独立性登记。数学上与 SD 等价的标准，其一致不算经验证据。",
+   "test": "ST 登记表",
+   "procedure": "MET",
+   "material": "PARTIAL",
+   "owner": "JD、DA",
+   "refs": [
+    "evidence/jd/round-1/standards.json",
+    "DAExternal.core_readings"
+   ]
+  },
+  {
+   "id": "RQ-19",
+   "task": "JD09",
+   "kind": "PROOF",
+   "statement": "解释能力不代替其余数学目标：表达、充分、判定与实现迁移分别登记。",
+   "test": "MT 的义务表 J1–J16",
+   "procedure": "MET",
+   "material": "NA",
+   "owner": "MT",
+   "refs": [
+    "MTJoint.coarse_explains",
+    "docs/mt-final.md"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,107 @@
+{
+ "schema": "jd-open/1",
+ "questions": [
+  {
+   "id": "OQ-01",
+   "question": "研究域、目标问题与阈值取什么？",
+   "why": "决定分母与 OUT_OF_SCOPE；现有的「范围外」是模型自己的声明",
+   "owner": "研究负责人",
+   "stage": "JD-II 之前",
+   "blocks": "任何覆盖率",
+   "refs": [
+    "RQ-01"
+   ]
+  },
+  {
+   "id": "OQ-02",
+   "question": "46 个现象能否编码成已定案的单元？",
+   "why": "试点 5 个，只用机制事实时 1 个能定案",
+   "owner": "EVAL",
+   "stage": "EVAL 新轮次",
+   "blocks": "历史解释的评分",
+   "refs": [
+    "RQ-02",
+    "RQ-04",
+    "evidence/jd/round-1/encoding-pilot-result.json"
+   ]
+  },
+  {
+   "id": "OQ-03",
+   "question": "否定样本从哪里来？",
+   "why": "边界维没有「否」的外部判断",
+   "owner": "EVAL",
+   "stage": "EVAL 新基准",
+   "blocks": "误报；DR-05",
+   "refs": [
+    "RQ-09"
+   ]
+  },
+  {
+   "id": "OQ-04",
+   "question": "谁做第二编码者与外部审阅者？",
+   "why": "理论、编码与评价目前是同一个 Agent",
+   "owner": "研究负责人",
+   "stage": "JD-VI 之前",
+   "blocks": "泛化结论",
+   "refs": [
+    "RQ-13"
+   ]
+  },
+  {
+   "id": "OQ-05",
+   "question": "未找到表示的 26 个现象，是缺实例还是结构性限制？",
+   "why": "没有不可表达性证明，也没有做过构造尝试",
+   "owner": "JD",
+   "stage": "JD-II",
+   "blocks": "DR-02 与 DR-04 的区分",
+   "refs": [
+    "DR-02",
+    "docs/eval-v3.md"
+   ]
+  },
+  {
+   "id": "OQ-06",
+   "question": "SD 1.0 应对哪个外部标准负责？",
+   "why": "与 SD 等价的标准不提供经验证据；提交类标准上已知不完备或互不蕴含",
+   "owner": "JD、DA",
+   "stage": "JD-III",
+   "blocks": "SD 的外部有效性",
+   "refs": [
+    "RQ-18"
+   ]
+  },
+  {
+   "id": "OQ-07",
+   "question": "执行记录要不要扩展到字段内容、路由、缓存与多跳？",
+   "why": "当前格式只有一跳的读写位置与响应归属",
+   "owner": "JD、EVAL",
+   "stage": "JD-II、EVAL",
+   "blocks": "后果维及同边界内容差异的案例",
+   "refs": [
+    "scripts/jd_eval.py"
+   ]
+  },
+  {
+   "id": "OQ-08",
+   "question": "系统层的过度近似怎样评价？",
+   "why": "评价程序只问候选能否表示给定执行，不查 Profile 组合另外允许的执行",
+   "owner": "JD、MT",
+   "stage": "JD-IV",
+   "blocks": "系统级误报；实现级双向判定",
+   "refs": [
+    "MTEval.joint_not_preserving"
+   ]
+  },
+  {
+   "id": "OQ-09",
+   "question": "新现象对模型训练数据是否真的未见？",
+   "why": "执行 Agent 可能读过公开研究；发表日期不足以保证留出",
+   "owner": "EVAL",
+   "stage": "EVAL 新协议",
+   "blocks": "泛化结论",
+   "refs": [
+    "RQ-12"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,208 @@
+{
+ "schema": "jd-baseline/1",
+ "date": "2026-12-22",
+ "commit": "798de41816a6cae54f6192ba17e7e741eade4ce7",
+ "note": "JD 第一轮引用的版本。frozen 为 true 的文件不得改动，脚本核对工作区；其余只核对登记提交处的内容。基线之后合并的结果（包括 EVAL 按协议 v6 的轮次与 EVAL-V）不计入本轮。",
+ "objects": [
+  {
+   "id": "PROFILE-3",
+   "name": "Profile v3",
+   "version": "3.0（P3-FINAL）",
+   "anchor": "73285fd",
+   "scope": "抽象行为 Profile 的核心定义、陈述与闭包；HTTP 实例见覆盖表",
+   "files": [
+    {
+     "path": "docs/p3-v3-frozen.txt",
+     "sha256": "a3f1f107b737452c696f974ca13acda31f8bbed56796d22f6a0f1ce8ef17b0ce",
+     "frozen": true
+    },
+    {
+     "path": "docs/profile-v3-coverage.md",
+     "sha256": "68cb0deab68b13499468d0d93bfde4de6ad2524d828073f39520d2a3009314b4",
+     "frozen": false
+    },
+    {
+     "path": "docs/p3-final.md",
+     "sha256": "7274d4ae8c57595e0422a491d7ea7b0eef171b704b6aa568b69ef8125f802b21",
+     "frozen": false
+    }
+   ]
+  },
+  {
+   "id": "SD-1",
+   "name": "SD v1.0",
+   "version": "1.0，接口指纹 906c8e586a93",
+   "anchor": "docs/smuggling-core-v1.md",
+   "scope": "一跳与有限链上的边界、归属与完整性定义",
+   "files": [
+    {
+     "path": "docs/smuggling-core-v1.md",
+     "sha256": "eb1860f4049d02179a7bbf67acfe1ed4e01ed5fabba980b87a0744c370c8aa42",
+     "frozen": false
+    },
+    {
+     "path": "docs/smuggling-candidates-frozen.txt",
+     "sha256": "3b4042d48d33478bab2e75123839438ec3c818568d16ab7f405f9898f0c13fee",
+     "frozen": false
+    }
+   ]
+  },
+  {
+   "id": "MT-1",
+   "name": "MT v1.0",
+   "version": "1.0，2026-12-22 由研究负责人验收闭合",
+   "anchor": "051a6ed",
+   "scope": "候选无关的数学评价框架；联合命题 OPEN，候选装配 PARTIALLY_INSTANTIATED",
+   "files": [
+    {
+     "path": "docs/mt-v1-freeze.txt",
+     "sha256": "61a0dba1c0fdd3dfef75a63380f13db61ea290611dc1a70b22dfcfbffede2a0a",
+     "frozen": true
+    },
+    {
+     "path": "docs/mt-final.md",
+     "sha256": "1598309f5cc12dabafa15bfc855512c388779d66c25d529af87fbf79a0aeb16f",
+     "frozen": false
+    }
+   ]
+  },
+  {
+   "id": "EVAL",
+   "name": "EVAL-I 至 EVAL-IV",
+   "version": "协议 v1–v6（v6 已冻结，尚无按 v6 的轮次）；基准 eval-benchmark-v1（a322ea9）；轮次 round-2、round-2b、round-3、round-4",
+   "anchor": "eea0ed6",
+   "scope": "46 个主现象的分类、描述、局部表示与 SD 可比较性",
+   "files": [
+    {
+     "path": "evidence/eval/sources.json",
+     "sha256": "24b6320954b04dce0d646eab5e473765efec4f8cf1ed5c84adb299976bbc3240",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/claims.json",
+     "sha256": "36b853c612a75f0ec04d6fe41343b50321a800b407d0f7180414f6ef1c203052",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/evidence.json",
+     "sha256": "93caa48f68579cd0fc0db06c230b8e84b37d80f74b6e86f12a37a92aa6f907e7",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/benchmark.json",
+     "sha256": "f11296f0fb945e4703fb017ad0fc2b442f4d67ec0038971dc787b8af7223f4a1",
+     "frozen": true
+    },
+    {
+     "path": "docs/eval-protocol.md",
+     "sha256": "0e5fe9815c32cf48c5a2038993818b2f915cfffe1074fc60db68a8ac314cf30e",
+     "frozen": true
+    },
+    {
+     "path": "docs/eval-protocol-v2.md",
+     "sha256": "cb4fabcbfbff91c382e190bcf0ed99e3c8b99bf23a5c8185b59d01eb5008f299",
+     "frozen": true
+    },
+    {
+     "path": "docs/eval-protocol-v3.md",
+     "sha256": "faed637a0543df2704c8cffe367d3a6ac55b2222ed02a1ef8aa00f383b84fb03",
+     "frozen": true
+    },
+    {
+     "path": "docs/eval-protocol-v4.md",
+     "sha256": "1ea48cacfed456227f5ddb0fad85e1c82b53570d71333ca0cb2841a7bd307335",
+     "frozen": true
+    },
+    {
+     "path": "docs/eval-protocol-v5.md",
+     "sha256": "6f998f84276c03a66f51d853380a2c81eca6fae624d2d52ca2583e83a0455c7c",
+     "frozen": true
+    },
+    {
+     "path": "docs/eval-protocol-v6.md",
+     "sha256": "6be8de8a33371e89a608bd9c3e759688e9ca5ce1a41bc3461b641ad2cc87491d",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-2b/object.json",
+     "sha256": "3942b6e19dd7c0b44457e6f24d690e1d718f1799264b6ea178ad6413f75f26ff",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-2b/audit.json",
+     "sha256": "bcd7758d213fcd7cf1cb5d4cf36ea9ffc8f8e397732a22ae28e31732ee95daf1",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-2b/correspondence.json",
+     "sha256": "c75ddec39ecec93a61f9475dd833549dd78edce1c994c2588deb529619c5bcc5",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-2b/ratings.json",
+     "sha256": "b395c290cd7314bcf73d29b6dc9c5cb7c098daeb50981b345e23b6be533a6063",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-3/object.json",
+     "sha256": "4fef0867658e481ed8bfe3e2955aaad57b853ff12998016f9da583f0b00a7b76",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-3/audit.json",
+     "sha256": "234655f017153ccccce0f0843a9777a03b45b2c93d3998b46c2c6384ef0b55f5",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-3/correspondence.json",
+     "sha256": "67538746d90122eb844148256456442a2bba9d5314f5378aa7f5935b4e081770",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-3/ratings.json",
+     "sha256": "7cbfeddcfd736bd19caebad4c3e59fe2794d3fb5e7d857842555b96a73520308",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-3/embeddings.json",
+     "sha256": "4dd91fa32209f3e7361a88b4b5593f310e33a4e5332e2c531d272d83b46bb01b",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-4/object.json",
+     "sha256": "bbd6d70f817da91082943919f2d1e51c26eacd131c0300cd7e1abdb323bc6b46",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-4/inventory.json",
+     "sha256": "507f148ec4bad9057d54ae210e343578f4f5eb0cffb3de63a37c9fd9bd602fd7",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/round-4/sd.json",
+     "sha256": "409e8e3457ab5df84d856dcc2e887583795438dfbc2acc5755230be8d8f76759",
+     "frozen": true
+    },
+    {
+     "path": "evidence/eval/freeze.json",
+     "sha256": "956f6b0630a32d1bac4ae57ee28de198eeb229e61c85eac7299f897987fb3d47",
+     "frozen": false
+    }
+   ]
+  },
+  {
+   "id": "GOALS",
+   "name": "研究目标",
+   "version": "README 首页改写后的四项目标与联合命题",
+   "anchor": "docs/research-goals.md",
+   "scope": "Weak、Strong 与解释覆盖率的定义",
+   "files": [
+    {
+     "path": "docs/research-goals.md",
+     "sha256": "1035d1dcb5b4327f55a5157dac7db44e8eb0c8d2452b167a1aa0e13a2bcf58d3",
+     "frozen": false
+    }
+   ]
+  }
+ ]
+}
