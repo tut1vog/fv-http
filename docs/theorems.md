@@ -2258,6 +2258,10 @@ EVAL-III 没有新增或修改定理。`evidence/eval/round-3/embeddings.json` �
 
 EVAL-IV 没有新增或修改定理。`evidence/eval/round-4/inventory.json` 是检索清单：`theories/` 中陈述含 `BoundaryViolation`、`HopSI`、`StructIntegrity`、`Exclusive`、`SDsafe`、`NoBV` 或 `MsgViolation` 的全部 245 条定理，由 `scripts/check-eval.py --sd-inventory` 生成并核对完整。判定用到的定理链：`SDControls.ctl_*`、`wfb_spec`、`classify_sound` 与 `SDConsolidate.h1_msg_boundary`、`h1_exclusive`、`bv_excl`（配置上的 `¬HopSI` 或安全）；对应关系的依据是 `DAExternal.core_readings`（边界）与 `MTBaseline.sd_count`（数目，单向）。见 [`eval-v4.md`](eval-v4.md) 第 2、8 节。
 
+## 72. 理论解释能力评价 EVAL-V（EVAL41–EVAL50）
+
+EVAL-V 没有新增或修改定理。条件推导沿用 round-2b 的 13 条推导定理（`BodyDev.cl0_backend_smuggles`、`ConnState.pause_desync`、`Browser.csd_smuggles` 等，另有 H2Stream 与 H2Trans 中的两个计算例子），逐条登记前提依据、结果泄漏、来源特化与可满足性。一般主张的形式对应引用 `SDConsolidate.bv_excl`、`DAExternal.dupread_only`、`MTBaseline.sd_count`、`DAExternal.overread_only`、`Stream.stream_comparable`、`SDAudit.BoundaryViolation`、`DAExternal.core_readings`、`Downgrade.TransAgree` 等已有项。见 [`eval-v5.md`](eval-v5.md) 第 5、9 节。
+
 ## 具体实现验证 IV-II-A（IV11–IV20）
 
 见 [`iv-v2.md`](iv-v2.md)。不修改任何冻结定义。
